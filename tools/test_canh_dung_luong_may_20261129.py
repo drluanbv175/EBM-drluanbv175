@@ -8,6 +8,7 @@ gấp 4, và `os.walk` nuốt lỗi quyền làm thư mục không đọc đư�
 """
 from __future__ import annotations
 
+import json
 import os
 import sys
 import time
@@ -204,7 +205,10 @@ def test_xoa_danh_sach_ghi_nhat_ky_va_khong_dung_muc_khac(tmp_path):
     assert kq["da_xoa"] == 1 and kq["loi"] == 0
     assert not a.exists() and b.exists()
     dong = nk.read_text(encoding="utf-8").strip().splitlines()
-    assert len(dong) == 1 and '"loai": "thu"' in dong[0] and str(tmp_path / "a") in dong[0]
+    assert len(dong) == 1
+    # Đọc lại JSON thay vì tìm chuỗi thô: JSON thoát dấu `\\` nên đường dẫn Windows (`C:\\Users\\…`) không khớp so chuỗi thô.
+    ban_ghi = json.loads(dong[0])
+    assert ban_ghi["loai"] == "thu" and ban_ghi["duong_dan"] == str(tmp_path / "a")
 
 
 def test_xoa_danh_sach_loi_mot_muc_khong_dung_ca_lo(tmp_path):
