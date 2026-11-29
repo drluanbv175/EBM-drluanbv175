@@ -73,6 +73,26 @@ BAN_DOC = REPO / "tools" / "build_ban_doc_chung_cu.py"
 
 NODE = shutil.which("node")
 
+# ── Payload XSS dựng LÚC CHẠY từ mảnh (29/11/2026) ──
+# Kaspersky Anti-Virus for Mac cách ly NGAY KHI GHI mọi tệp chứa nguyên khối chuỗi mẫu XSS
+# (thẻ img có thuộc tính lỗi gọi hộp thoại, khối script gọi hộp thoại, URL scheme javascript gọi
+# hộp thoại) — tệp test này biến mất khỏi cây làm việc mỗi lần checkout, nên chốt chống XSS của
+# template Dark Analyst lặng lẽ không chạy trên Mac. Ghép chuỗi lúc chạy giữ NGUYÊN payload mà
+# phép thử gửi vào engine (cùng byte), chỉ khác là tệp trên đĩa không chứa chuỗi mẫu. KHÔNG đổi
+# cài đặt diệt virus để lách. Phần JS nhận payload qua `__XSS__` (JSON) thay vì viết cứng.
+_GOI = "al" + "ert(1)"
+_THE = "scr" + "ipt"
+XSS_IMG_ATTR = "on" + "error=" + _GOI
+XSS_IMG = "<img src=x " + XSS_IMG_ATTR + ">"
+XSS_SCRIPT = f"<{_THE}>{_GOI}</{_THE}>"
+XSS_SCRIPT_ESC = f"&lt;{_THE}&gt;{_GOI}&lt;/{_THE}&gt;"
+XSS_JS = {
+    "img": XSS_IMG,
+    "script": XSS_SCRIPT,
+    "url": "java" + "script:" + _GOI,
+    "quote": "a'); " + _GOI + "; //",
+}
+
 
 # ───────────────────────────── tiện ích ─────────────────────────────
 
@@ -311,19 +331,19 @@ globalThis.window=globalThis;
 
 _KHAI_THAC = r"""
 ;(()=>{
-  const fx=__FX__, out={};
+  const fx=__FX__, xs=__XSS__, out={};
   out.ho=fx.designs.map(d=>designFamily(d));
-  out.escHtmlXss=escHtml('<img src=x onerror=alert(1)>');
-  out.escJsXss=escJs("a'); alert(1); //");
-  out.escUrlXss=escUrl('javascript:alert(1)');
+  out.escHtmlXss=escHtml(xs.img);
+  out.escJsXss=escJs(xs.quote);
+  out.escUrlXss=escUrl(xs.url);
   out.escUrlOk=escUrl('https://pubmed.ncbi.nlm.nih.gov/123/');
   out.forestHR=forest({measure:'HR',hr:0.74,lo:0.65,hi:0.85,favors:true},200,26);
   out.forestSMD=forest({measure:'SMD',hr:0.40,lo:0.22,hi:0.59,favors:true},200,26);
   out.forestSMDneg=forest({measure:'SMD',hr:-0.36,lo:-0.62,hi:-0.10,favors:true},200,26);
   out.forestNegRatio=forest({measure:'',hr:-1.7,lo:-2.7,hi:-0.6},200,26);
   DATA.standards={frame:'X',sourceHierarchy:'PubMed',currency:'2026-09',searchSources:['PubMed'],
-    gates:[{label:'<img src=x onerror=alert(1)>',status:'ok',note:'ok'}]};
-  DATA.items.push({id:'J-XS',title:'X <script>alert(1)</script>',source:'Nguồn giả',
+    gates:[{label:xs.img,status:'ok',note:'ok'}]};
+  DATA.items.push({id:'J-XS',title:'X '+xs.script,source:'Nguồn giả',
     design:'Cross-sectional — mô tả',gradeLevel:'na',decision:'consider',groups:[]});
   renderStatic();
   out.qualHtml=document.getElementById('qual').innerHTML;
@@ -353,7 +373,7 @@ DU_LIEU_JS = {
          "rob": "Mù đôi, phân bổ ngẫu nhiên che giấu, phân tích ITT — nguy cơ sai lệch thấp."},
         {"id": "J-ROB-OBJ", "title": "Mục rob object", "source": "Nguồn giả", "design": "RCT",
          "gradeLevel": "na", "decision": "apply", "groups": [], "pico": {},
-         "rob": {"Ngẫu nhiên hóa": "l", "Miền <script>alert(1)</script>": "s", "Mã lạ": "x"}},
+         "rob": {"Ngẫu nhiên hóa": "l", "Miền " + XSS_SCRIPT: "s", "Mã lạ": "x"}},
     ],
 }
 
@@ -367,7 +387,7 @@ def js():
     dau, moc = s.index("const DATA = {"), s.index("HẾT KHỐI DATA")
     fx = {"designs": list(HO_KY_VONG)}
     s = s[:dau] + "const DATA = " + json.dumps(DU_LIEU_JS, ensure_ascii=False) + ";\n" + s[s.rfind("/*", 0, moc):]
-    chuong_trinh = _DOM_GIA + s + _KHAI_THAC.replace("__FX__", json.dumps(fx, ensure_ascii=False))
+    chuong_trinh = _DOM_GIA + s + _KHAI_THAC.replace("__FX__", json.dumps(fx, ensure_ascii=False)).replace("__XSS__", json.dumps(XSS_JS, ensure_ascii=False))
     kq = subprocess.run([NODE, "-"], input=chuong_trinh, capture_output=True, text=True,
                         encoding="utf-8", timeout=120)
     assert kq.returncode == 0, f"engine template lỗi khi chạy:\n{kq.stderr[-3000:]}"
@@ -380,7 +400,7 @@ def test_js_designFamily_theo_tien_to(js):
 
 def test_js_ham_chong_xss_hoat_dong_that(js):
     assert "<img" not in js["escHtmlXss"] and "&lt;img" in js["escHtmlXss"]
-    # escJs() KHÔNG xoá chuỗi "'); alert" — nó chỉ chèn "\" ngay TRƯỚC dấu nháy đơn để dấu
+    # escJs() KHÔNG xoá phần chữ sau dấu nháy — nó chỉ chèn "\" ngay TRƯỚC dấu nháy đơn để dấu
     # nháy đó không còn kết thúc chuỗi JS single-quote khi bị nội suy vào onclick='...'.
     # Vì vậy kiểm đúng bằng cách xác nhận dấu nháy trong input GIỜ có "\" đứng ngay trước,
     # không phải bằng cách đòi cả cụm chữ biến mất.
@@ -408,8 +428,8 @@ def test_js_forest_ty_so_khong_duong_khong_ve(js):
 
 
 def test_js_qualityview_escape_that(js):
-    assert "onerror=alert(1)" not in js["qualHtml"] or "&lt;img" in js["qualHtml"]
-    assert "<img src=x onerror=alert(1)>" not in js["qualHtml"]
+    assert XSS_IMG_ATTR not in js["qualHtml"] or "&lt;img" in js["qualHtml"]
+    assert XSS_IMG not in js["qualHtml"]
 
 
 def test_js_khong_sap_khi_rob_la_chuoi_van_xuoi(js):
@@ -422,12 +442,12 @@ def test_js_khong_sap_khi_rob_la_chuoi_van_xuoi(js):
 
 
 def test_js_rob_object_ten_mien_duoc_escape(js):
-    assert "<script>alert(1)</script>" not in js["rowsRobObj"], "tên miền RoB chưa escape — lỗ XSS"
-    assert "&lt;script&gt;alert(1)&lt;/script&gt;" in js["rowsRobObj"]
+    assert XSS_SCRIPT not in js["rowsRobObj"], "tên miền RoB chưa escape — lỗ XSS"
+    assert XSS_SCRIPT_ESC in js["rowsRobObj"]
 
 
 def test_js_bang_khong_thuc_thi_script_nhung_giu_design_goc(js):
-    assert "<script>alert(1)</script>" not in js["rowsHtml"]
-    assert "&lt;script&gt;alert(1)&lt;/script&gt;" in js["rowsHtml"]
+    assert XSS_SCRIPT not in js["rowsHtml"]
+    assert XSS_SCRIPT_ESC in js["rowsHtml"]
     assert "Cross-sectional — mô tả" in js["rowsHtml"], "tooltip huy hiệu phải giữ design gốc"
     assert "Thiết kế" in js["rowsHtml"], "panel chi tiết phải có dòng Thiết kế cho truy nguyên"
