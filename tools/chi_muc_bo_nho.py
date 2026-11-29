@@ -256,7 +256,7 @@ def dong_hom_viec(thu_muc: Path | None = None, toi_da: int = 3) -> str | None:
         return "  ⚪ 🧠 bộ nhớ: không đọc được MEMORY.md — python3 tools/chi_muc_bo_nho.py"
     vd = " · ".join(m["tieu"] for m in kq["viec_do"][:toi_da])
     if len(kq["viec_do"]) > toi_da:
-        vd += f" … (đủ: python3 tools/chi_muc_bo_nho.py --viec-do)"
+        vd += " … (đủ: python3 tools/chi_muc_bo_nho.py --viec-do)"
     ns = muc_ngan_sach(kq)
     ns_txt = f"MEMORY.md {kq['so_dong']}/{TRAN_DONG} dòng"
     if ns != "🟢" or kq["can_doi"] or kq["mo_coi_gom"]:
