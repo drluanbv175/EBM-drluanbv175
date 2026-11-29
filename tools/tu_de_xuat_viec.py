@@ -2579,13 +2579,21 @@ def main() -> int:
                         "chủ đề lâu nhất (máy làm A2/A4/B2, rồi mở phiên /cap-nhat-chung-cu theo phiếu)",
                         "~/.ebm-venv/bin/python ops/orchestrator.py --cu-nhat 3 --online"))  # python3 hệ thống thiếu thư viện engine (26/10)
 
-    # ⑤ Kho toàn văn + chỉ mục RAG
+    # ⑤ Kho toàn văn + chỉ mục RAG — đo bằng CHÍNH rag_toan_van.chi_muc_lech (29/11/2026: bản cũ chỉ so giờ sửa XML với
+    # vec.npy ⇒ PDF/HTML mới vào kho không bao giờ báo, và chỉ mục chỉ phủ XML PMC mà bảng vẫn im như «đủ»).
     kho = DASH / "toan_van_oa"
-    xmls = list(kho.glob("PMID-*.xml"))
-    vec = kho / ".rag" / "vec.npy"
-    if xmls and vec.exists() and max(f.stat().st_mtime for f in xmls) > vec.stat().st_mtime:
-        de_xuat.append((2, "🤖", "Chỉ mục RAG cũ hơn kho toàn văn — dựng lại",
-                        "~/.ebm-venv/bin/python tools/rag_toan_van.py --dung-index"))
+    if kho.is_dir():
+        try:
+            sp = _ilu_mea.spec_from_file_location("_rtv_tdxv", Path(__file__).resolve().parent / "rag_toan_van.py")
+            rtv = _ilu_mea.module_from_spec(sp)
+            sp.loader.exec_module(rtv)
+            n_lech, mo_ta = rtv.chi_muc_lech(kho)
+        except Exception as exc:  # noqa: BLE001 — cảm biến hỏng phải hiện ra, không im như «khớp»
+            _ghi_chet(["", "chỉ mục RAG"], f"lỗi {type(exc).__name__}")
+        else:
+            if n_lech:
+                de_xuat.append((2, "🤖", f"Chỉ mục RAG lệch kho toàn văn ({mo_ta}) — dựng lại",
+                                "~/.ebm-venv/bin/python tools/rag_toan_van.py --dung-index"))
 
     # ⑥ Đề tài thật — việc người gần nhất (đọc readiness C1a)
     out = _chay([str(VENV_PY),

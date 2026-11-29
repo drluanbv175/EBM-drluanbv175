@@ -2354,7 +2354,10 @@ def bh56_cong_cu_moi_phai_co_day():
             return False, f"{tool} MỒ CÔI — không doctrine/nhịp nào gọi (họ BH41)"
     kho = goc / "EBM-Dashboards" / "toan_van_oa"
     vec = kho / ".rag" / "vec.npy"
-    xmls = list(kho.glob("PMID-*.xml"))
+    # 29/11/2026: chỉ mục nay phủ MỌI tệp toàn văn hợp lệ (XML PMC, PDF/HTML Unpaywall·TDM·phiên Chrome) ⇒ độ tươi đo
+    # trên đúng tập đó (rag_toan_van.tep_ung_vien) — bản cũ chỉ nhìn XML nên PDF/HTML mới vào kho không bao giờ làm đỏ.
+    rtv = _nap(goc / "tools" / "rag_toan_van.py", "_rtv_bh56")
+    xmls = [kho / t for t in rtv.tep_ung_vien(kho)] if kho.is_dir() else []
     if xmls and vec.exists():
         moi_nhat = max(f.stat().st_mtime for f in xmls)
         if moi_nhat - vec.stat().st_mtime > 8 * 86400:
