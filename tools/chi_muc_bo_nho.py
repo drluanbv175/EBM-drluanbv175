@@ -19,6 +19,12 @@ LUẬT PHÂN LOẠI (chỉ xét phần mô tả sau dấu «—» của dòng tr
     cách hôm nay ≥ `--tuoi` ngày, mặc định 14) thì `--nen` dời sang tầng 2.
   • còn lại: KHÔNG RÕ — không tự dời; `--doi <tệp.md>` dời có chủ ý từng dòng (agent đã đọc tệp chủ đề).
 
+TỆP MỒ CÔI (vá 29/11/2026 — đo thật: 111/309 tệp không có dòng ở chỉ mục nào ⇒ phiên sau KHÔNG BAO GIỜ thấy chúng):
+  • dự án / tham chiếu mồ côi: `--nen` GOM vào tầng 2 một dòng dựng từ frontmatter (name + description) — chỉ nối
+    thêm, không đụng tệp chủ đề; `--kiem-nen` mã 1 khi còn ⇒ `tu_sua_chua.py` tự gom mỗi phiên.
+  • LUẬT LÀM VIỆC mồ côi (feedback/user): KHÔNG tự gom — luật cũ có thể đã bị thay; báo 🟠 ở đo + hòm việc để agent
+    ĐỌC rồi đưa dòng lên MEMORY.md (còn hiệu lực) hoặc ghi rõ đã thay.
+
 LỆNH (chạy khô mặc định; ghi luôn sao lưu `MEMORY.md.bak-<giờ>` trước; viết LF):
     python3 tools/chi_muc_bo_nho.py                 # đo: dòng/ký tự so trần, mục đóng đủ tuổi, việc dở, tệp mồ côi
     python3 tools/chi_muc_bo_nho.py --nen [--ap-dung]
@@ -60,6 +66,36 @@ _NGAY_TEP = re.compile(r"(\d{4})-(\d{2})-(\d{2})")
 _GIU = re.compile(r"đừng|cấm|\bgiữ\b|KHÔNG cài", re.IGNORECASE)
 _DO = re.compile(r"chờ|treo|\bnợ\b|\bhạn\b|\bcòn\b|chưa|ký lại|tách phiên", re.IGNORECASE)
 _DONG = re.compile(r"ĐÃ GỘP|đã gộp|\bĐÓNG\b|\bXONG\b|đã áp|ĐÃ ÁP|ĐÃ LOẠI")
+_LOAI_LUAT = ("feedback", "user")
+_FM_TRUONG = re.compile(r"^\s*(name|description|type):\s*(.*?)\s*$")
+
+
+def dau_tep(p: Path) -> dict:
+    """name/description/type từ frontmatter (thuần, chịu được hai khuôn cũ–mới); thiếu ⇒ suy từ tên tệp."""
+    kq: dict[str, str] = {}
+    try:
+        vb = p.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        vb = ""
+    if vb.startswith("---"):
+        for dong in vb.split("\n")[1:40]:
+            if dong.strip() == "---":
+                break
+            m = _FM_TRUONG.match(dong)
+            if m and m[1] not in kq:
+                kq[m[1]] = m[2].strip().strip('"').strip("'")
+    loai = kq.get("type") or re.split(r"[-_]", p.stem, maxsplit=1)[0]
+    return {"name": kq.get("name") or p.stem, "description": kq.get("description", ""), "type": loai.lower()}
+
+
+def dong_tu_tep(p: Path, tran: int = 160) -> str:
+    """Một dòng chỉ mục `- [name](tệp) — mô tả` dựng từ frontmatter; mô tả một dòng, cắt ở ranh giới từ."""
+    d = dau_tep(p)
+    mo = re.sub(r"\s+", " ", d["description"]).strip()
+    if len(mo) > tran:
+        mo = mo[:tran].rsplit(" ", 1)[0] + " …"
+    ten = d["name"].replace("[", "(").replace("]", ")")
+    return f"- [{ten}]({p.name})" + (f" — {mo}" if mo else "")
 
 
 def tim_thu_muc(chi_dinh: str | None = None) -> Path | None:
@@ -68,14 +104,18 @@ def tim_thu_muc(chi_dinh: str | None = None) -> Path | None:
         if ung:
             p = Path(ung).expanduser()
             return p if (p / TEN_CHI_MUC).is_file() else None
+    # Import NGOÀI try (vá 29/11/2026): bản đầu import một tên KHÔNG tồn tại (`goc_repo_chinh`) trong
+    # `try/except Exception` ⇒ lỗi bị nuốt, máy thật luôn ⚪ «không tìm thấy bộ nhớ» — chốt chống quên câm
+    # đúng nơi cần nó. Tên sai phải VỠ TO; chỉ lỗi lúc chạy (git/hệ tệp) mới quy về ⚪.
+    sys.path.insert(0, str(REPO / "tools"))
+    from dong_bo_skill_claude_codex import _resolve_repo_root  # noqa: E402  (chịu được .git ngoài cây — B1)
+    from sync_memory import MemoryProject, find_local_memory  # noqa: E402  (cùng bộ dò của sync_memory)
     try:
-        sys.path.insert(0, str(REPO / "tools"))
-        from dong_bo_skill_claude_codex import goc_repo_chinh  # noqa: E402
-        from sync_memory import claude_project_slug  # noqa: E402
-        p = Path.home() / ".claude" / "projects" / claude_project_slug(goc_repo_chinh()) / "memory"
-        return p if (p / TEN_CHI_MUC).is_file() else None
-    except Exception:
+        goc = _resolve_repo_root(REPO / "tools")
+        p = find_local_memory(MemoryProject("gốc", goc, goc / "memory-sync"), root=goc).path
+    except (OSError, ValueError):
         return None
+    return p if p is not None and (p / TEN_CHI_MUC).is_file() else None
 
 
 def _ngay_tep(tep: str) -> date | None:
@@ -128,14 +168,18 @@ def do(thu_muc: Path, hom_nay: date | None = None, tuoi: int = TUOI_MAC_DINH) ->
     can_doi = [m for m in du_an if m["loai"] == "dong" and m["ngay"] and (hom_nay - m["ngay"]).days >= tuoi]
     luu = thu_muc / TEN_LUU_TRU
     vb_luu = luu.read_text(encoding="utf-8") if luu.is_file() else ""
-    da_chi = set(re.findall(r"\(([^)]+\.md)\)", vb + "\n" + vb_luu))
+    # Chỉ khớp đúng cú pháp liên kết `](tệp.md)`, KHÔNG vượt dòng (vá 29/11/2026: mô tả cắt ngắn còn «(» chưa đóng
+    # từng nuốt liên kết của dòng sau ⇒ 8 tệp đã gom vẫn bị đếm là mồ côi).
+    da_chi = set(re.findall(r"\]\(([^)\s]+\.md)\)", vb + "\n" + vb_luu))
     mo_coi = sorted(p.name for p in thu_muc.glob("*.md")
                     if p.name not in da_chi and p.name not in (TEN_CHI_MUC, TEN_LUU_TRU))
+    mo_coi_luat = [t for t in mo_coi if dau_tep(thu_muc / t)["type"] in _LOAI_LUAT]
     return {"so_dong": len(vb.splitlines()), "so_ky_tu": len(vb), "so_tep": len(list(thu_muc.glob("*.md"))),
             "can_doi": can_doi, "viec_do": [m for m in du_an if m["loai"] == "do"],
             "khong_ro_cu": [m for m in du_an if m["loai"] == "khong_ro" and m["ngay"]
                             and (hom_nay - m["ngay"]).days >= 30],
-            "mo_coi": mo_coi}
+            "mo_coi": mo_coi, "mo_coi_luat": mo_coi_luat,
+            "mo_coi_gom": [t for t in mo_coi if t not in mo_coi_luat]}
 
 
 def muc_ngan_sach(kq: dict) -> str:
@@ -182,6 +226,25 @@ def doi_sang_luu_tru(thu_muc: Path, dong_doi: list[dict], ly_do: str, ap_dung: b
     return len(dong_doi)
 
 
+def gom_mo_coi(thu_muc: Path, tep: list[str], ap_dung: bool) -> int:
+    """NỐI THÊM vào tầng 2 một dòng (từ frontmatter) cho mỗi tệp dự án/tham chiếu mồ côi. Không xoá, không sửa tệp
+    chủ đề; sao lưu tầng 2 trước. Trả số dòng đã/ sẽ gom."""
+    if not tep or not ap_dung:
+        return len(tep)
+    luu = thu_muc / TEN_LUU_TRU
+    if luu.is_file():
+        shutil.copy2(luu, luu.with_name(f"{TEN_LUU_TRU}.bak-{_dau_sao_luu(thu_muc)}"))
+        vb_luu = luu.read_text(encoding="utf-8")
+    else:
+        vb_luu = ("---\nname: chi-muc-luu-tru-du-an-2026\ndescription: \"Chỉ mục LƯU TRỮ — dòng chỉ mục nguyên văn của mục "
+                  "dự án đã đóng\"\nmetadata:\n  type: reference\n---\n")
+    them = "\n".join(dong_tu_tep(thu_muc / t) for t in tep)
+    vb_luu = (vb_luu.rstrip("\n") + f"\n\n## Gom mồ côi {datetime.now():%d/%m/%Y} — tệp không có dòng ở chỉ mục nào "
+              f"(dòng dựng từ frontmatter; tools/chi_muc_bo_nho.py --nen)\n{them}\n")
+    luu.write_text(vb_luu, encoding="utf-8", newline="\n")
+    return len(tep)
+
+
 def dong_hom_viec(thu_muc: Path | None = None, toi_da: int = 3) -> str | None:
     """MỘT dòng cho hòm việc lúc mở phiên. Không có bộ nhớ ⇒ None (hòm vẫn chạy bình thường)."""
     thu_muc = thu_muc or tim_thu_muc()
@@ -193,11 +256,15 @@ def dong_hom_viec(thu_muc: Path | None = None, toi_da: int = 3) -> str | None:
         return "  ⚪ 🧠 bộ nhớ: không đọc được MEMORY.md — python3 tools/chi_muc_bo_nho.py"
     vd = " · ".join(m["tieu"] for m in kq["viec_do"][:toi_da])
     if len(kq["viec_do"]) > toi_da:
-        vd += f" … (đủ: python3 tools/chi_muc_bo_nho.py --viec-do)"
+        vd += " … (đủ: python3 tools/chi_muc_bo_nho.py --viec-do)"
     ns = muc_ngan_sach(kq)
     ns_txt = f"MEMORY.md {kq['so_dong']}/{TRAN_DONG} dòng"
-    if ns != "🟢" or kq["can_doi"]:
-        ns_txt += f" {ns} — {len(kq['can_doi'])} mục đã đóng nên dời: python3 tools/chi_muc_bo_nho.py --nen --ap-dung"
+    if ns != "🟢" or kq["can_doi"] or kq["mo_coi_gom"]:
+        ns_txt += (f" {ns} — {len(kq['can_doi'])} mục đã đóng nên dời, {len(kq['mo_coi_gom'])} tệp mồ côi nên gom: "
+                   "python3 tools/chi_muc_bo_nho.py --nen --ap-dung")
+    if kq["mo_coi_luat"]:
+        ns_txt += (f" · 🟠 {len(kq['mo_coi_luat'])} luật làm việc mồ côi (phiên sau không thấy) — đọc rồi đưa lên "
+                   "MEMORY.md: python3 tools/chi_muc_bo_nho.py")
     return f"  🧠 {len(kq['viec_do'])} việc dở theo bộ nhớ{': ' + vd if vd else ''} · {ns_txt}"
 
 
@@ -222,9 +289,9 @@ def main(argv: list[str] | None = None) -> int:
     kq = do(thu_muc, tuoi=a.tuoi)
 
     if a.kiem_nen:
-        if kq["can_doi"]:
-            print(f"🟡 {len(kq['can_doi'])} mục dự án đã đóng ≥ {a.tuoi} ngày còn ở MEMORY.md — "
-                  "python3 tools/chi_muc_bo_nho.py --nen --ap-dung")
+        if kq["can_doi"] or kq["mo_coi_gom"]:
+            print(f"🟡 {len(kq['can_doi'])} mục dự án đã đóng ≥ {a.tuoi} ngày còn ở MEMORY.md · "
+                  f"{len(kq['mo_coi_gom'])} tệp dự án/tham chiếu mồ côi — python3 tools/chi_muc_bo_nho.py --nen --ap-dung")
             return 1
         if not a.im_khi_on:
             print("🟢 không có mục đã đóng nào cần dời")
@@ -255,6 +322,13 @@ def main(argv: list[str] | None = None) -> int:
         print(f"{dong_tu} {n} dòng sang {TEN_LUU_TRU}:")
         for m in dong_doi:
             print(f"  → {m['dong'].strip()}")
+        if a.nen and kq["mo_coi_gom"]:
+            g = gom_mo_coi(thu_muc, kq["mo_coi_gom"], a.ap_dung)
+            print(f"{'Đã gom' if a.ap_dung else 'Sẽ gom (chạy khô)'} {g} tệp mồ côi vào {TEN_LUU_TRU} (dòng từ frontmatter).")
+            n += g
+        if kq["mo_coi_luat"]:
+            print(f"🟠 {len(kq['mo_coi_luat'])} luật làm việc mồ côi KHÔNG tự gom — đọc rồi đưa lên MEMORY.md: "
+                  + ", ".join(kq["mo_coi_luat"]))
         if not a.ap_dung and n:
             print("  Thêm --ap-dung để ghi (sao lưu MEMORY.md trước).")
         if a.ap_dung:
@@ -266,7 +340,8 @@ def main(argv: list[str] | None = None) -> int:
     if a.json:
         print(json.dumps({"ngan_sach": ns, "so_dong": kq["so_dong"], "so_ky_tu": kq["so_ky_tu"], "so_tep": kq["so_tep"],
                           "can_doi": [m["tep"] for m in kq["can_doi"]], "viec_do": len(kq["viec_do"]),
-                          "khong_ro_cu": [m["tep"] for m in kq["khong_ro_cu"]], "mo_coi": kq["mo_coi"]},
+                          "khong_ro_cu": [m["tep"] for m in kq["khong_ro_cu"]], "mo_coi": kq["mo_coi"],
+                          "mo_coi_luat": kq["mo_coi_luat"], "mo_coi_gom": kq["mo_coi_gom"]},
                          ensure_ascii=False, indent=2))
     else:
         print(f"{ns} MEMORY.md: {kq['so_dong']}/{TRAN_DONG} dòng · {kq['so_ky_tu']:,}/{TRAN_KY_TU:,} ký tự · "
@@ -274,8 +349,11 @@ def main(argv: list[str] | None = None) -> int:
         print(f"  • {len(kq['can_doi'])} mục dự án đã đóng ≥ {a.tuoi} ngày nên dời (--nen --ap-dung)")
         print(f"  • {len(kq['viec_do'])} việc dở (--viec-do)")
         print(f"  • {len(kq['khong_ro_cu'])} mục ≥ 30 ngày không rõ trạng thái — đọc tệp chủ đề rồi --doi nếu đã đóng")
-        print(f"  • {len(kq['mo_coi'])} tệp không có dòng ở chỉ mục nào (mồ côi)")
-    return 1 if ns != "🟢" or kq["can_doi"] else 0
+        print(f"  • {len(kq['mo_coi_gom'])} tệp dự án/tham chiếu mồ côi — gom vào tầng 2 bằng --nen --ap-dung")
+        if kq["mo_coi_luat"]:
+            print(f"  • 🟠 {len(kq['mo_coi_luat'])} luật làm việc mồ côi — đọc rồi đưa lên MEMORY.md: "
+                  + ", ".join(kq["mo_coi_luat"]))
+    return 1 if ns != "🟢" or kq["can_doi"] or kq["mo_coi"] else 0
 
 
 if __name__ == "__main__":
