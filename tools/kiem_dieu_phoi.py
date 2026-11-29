@@ -97,23 +97,39 @@ SKILL_DA_GO_CHO_TAI_KHOAN = {
 _TEP_PY = re.compile(r"([\w./-]+\.py)\b")
 
 
+def trang_thai_lenh_con(token: str, dong: str, goc: Path = REPO) -> str:
+    """«co» · «khong» · «khong_kiem_duoc» — token có phải lệnh con của một công cụ `.py` nhắc CÙNG DÒNG không.
+
+    «co»: một công cụ cùng dòng đọc được và khai token thành chuỗi NGUYÊN VĂN (lệnh con argparse).
+    «khong»: dòng không nhắc công cụ nào, hoặc có công cụ đọc được mà không khai token.
+    «khong_kiem_duoc»: dòng có nhắc công cụ nhưng KHÔNG công cụ nào đọc được (bản sao trần — CI giám sát tuần chỉ
+    checkout repo gốc, `medical-ebm-automation/tools/…` vắng). 29/11/2026: trạng thái này từng bị gộp vào «khong»
+    ⇒ `chan-doan-lm` vẫn 🔴 trên CI dù cây đầy đủ 🟢 — giám sát tuần sẽ đỏ mỗi thứ Hai, che lỗi thật. Theo BH82:
+    «không kiểm được» là ⚪ có khai báo, không phải ✗ giả."""
+    co_cong_cu = doc_duoc = False
+    for duong in _TEP_PY.findall(dong):
+        co_cong_cu = True
+        for ung in (goc / duong, goc / "medical-ebm-automation" / duong):
+            try:
+                if ung.is_file():
+                    nd = ung.read_text(encoding="utf-8", errors="replace")
+                    doc_duoc = True
+                    if f'"{token}"' in nd or f"'{token}'" in nd:
+                        return "co"
+            except OSError:
+                continue
+    return "khong_kiem_duoc" if co_cong_cu and not doc_duoc else "khong"
+
+
 def la_lenh_con_cua_cong_cu(token: str, dong: str, goc: Path = REPO) -> bool:
     """Token nằm cùng dòng với một công cụ `.py` mà công cụ ấy khai token thành chuỗi NGUYÊN VĂN (lệnh con argparse)
     ⇒ là lệnh con, KHÔNG phải tham chiếu agent/skill.
 
     29/11/2026: `chan-doan-lm` (lệnh con của `bieu_do_hoi_quy.py`, nhắc trong phan-tich-thong-ke.md) bị nghi «gõ nhầm»
     chỉ vì trùng 10 ký tự đầu với agent `chan-doan-xac-suat` ⇒ BH44 đỏ GIẢ. Kiểm bằng chính mã nguồn công cụ, không
-    bằng danh sách tay; công cụ không đọc được (bản sao trần) ⇒ False — vẫn nghi như cũ (fail-closed)."""
-    for duong in _TEP_PY.findall(dong):
-        for ung in (goc / duong, goc / "medical-ebm-automation" / duong):
-            try:
-                if ung.is_file():
-                    nd = ung.read_text(encoding="utf-8", errors="replace")
-                    if f'"{token}"' in nd or f"'{token}'" in nd:
-                        return True
-            except OSError:
-                continue
-    return False
+    bằng danh sách tay; công cụ không đọc được (bản sao trần) ⇒ False — `main()` xếp ca đó vào ⚪ «không kiểm được»
+    qua `trang_thai_lenh_con`, không xếp vào 🔴."""
+    return trang_thai_lenh_con(token, dong, goc) == "co"
 
 
 def phan_loai_runtime(rt: set[str], nguon: set[str]) -> tuple[list[str], list[str]]:
@@ -159,6 +175,7 @@ def main() -> int:
 
     # ① tham chiếu nghi hỏng — không phân giải được mà giống một tên thật
     nghi_hong: dict[str, list[str]] = {}
+    khong_kiem_duoc: dict[str, list[str]] = {}   # ⚪ mọi lần nhắc cạnh công cụ VẮNG trên bản sao này (BH82)
     duoc_goi: set[str] = set()
     for p in sorted(AG.glob("*.md")):
         s = p.read_text(encoding="utf-8", errors="replace")
@@ -175,7 +192,12 @@ def main() -> int:
             if any(t[:10] == m[:10] for t in phan_giai if len(t) >= 10 and len(m) >= 10):
                 # mọi lần nhắc đều là lệnh con của công cụ cùng dòng ⇒ không phải tham chiếu (một lần đứng riêng vẫn nghi)
                 dong_chua = [d for d in s.splitlines() if f"`{m}`" in d]
-                if dong_chua and all(la_lenh_con_cua_cong_cu(m, d) for d in dong_chua):
+                tt = {trang_thai_lenh_con(m, d, REPO) for d in dong_chua}
+                if dong_chua and tt == {"co"}:
+                    continue
+                if dong_chua and "khong" not in tt:
+                    # có lần nhắc cạnh công cụ VẮNG (bản sao trần), không lần nào bị bác ⇒ ⚪, không phải 🔴 giả
+                    khong_kiem_duoc.setdefault(m, []).append(p.name)
                     continue
                 nghi_hong.setdefault(m, []).append(p.name)
 
@@ -201,6 +223,11 @@ def main() -> int:
             print(f"   `{t}` ← {', '.join(fs[:4])}")
     else:
         print("  ✓ ① mọi tham chiếu agent/skill đều phân giải được")
+    if khong_kiem_duoc:
+        print(f"  ⚪ ① {len(khong_kiem_duoc)} tham chiếu KHÔNG KIỂM ĐƯỢC trên bản sao này — công cụ nhắc cùng dòng vắng "
+              "(bản sao trần); cây đầy đủ mới phân xử được:")
+        for t, fs in sorted(khong_kiem_duoc.items()):
+            print(f"   `{t}` ← {', '.join(fs[:4])}")
 
     if mo_coi:
         print(f"\n🔴 ② {len(mo_coi)} agent KHÔNG file nào gọi tới — với dây chuyền là không tồn tại:")

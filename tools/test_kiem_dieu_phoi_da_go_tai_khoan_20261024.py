@@ -43,3 +43,65 @@ def test_lenh_con_cua_cong_cu_cung_dong_khong_phai_tham_chieu(tmp_path):
     assert not KD.la_lenh_con_cua_cong_cu("chan-doan-xx", dong, goc=tmp_path), "công cụ không khai token ⇒ vẫn nghi"
     assert not KD.la_lenh_con_cua_cong_cu("chan-doan-lm", dong, goc=tmp_path / "khong-co"), \
         "không đọc được công cụ (bản sao trần) ⇒ fail-closed, vẫn nghi"
+
+
+# ── 29/11/2026: bản sao trần (CI giám sát tuần chỉ checkout repo gốc) ⇒ ⚪ «không kiểm được», không 🔴 giả ──
+
+_DONG_LM = "- Hồi quy: `medical-ebm-automation/tools/bieu_do_hoi_quy.py forest` · `chan-doan-lm` (bốn đồ thị)"
+
+
+def test_ba_trang_thai_lenh_con(tmp_path):
+    cc = tmp_path / "medical-ebm-automation" / "tools"
+    cc.mkdir(parents=True)
+    (cc / "bieu_do_hoi_quy.py").write_text('ap.add_argument("lenh", choices=("spline", "chan-doan-lm"))\n',
+                                           encoding="utf-8", newline="\n")
+    assert KD.trang_thai_lenh_con("chan-doan-lm", _DONG_LM, goc=tmp_path) == "co"
+    assert KD.trang_thai_lenh_con("chan-doan-xx", _DONG_LM, goc=tmp_path) == "khong", "công cụ đọc được, không khai"
+    assert KD.trang_thai_lenh_con("chan-doan-lm", "gọi `chan-doan-lm`", goc=tmp_path) == "khong", "dòng không công cụ"
+    assert KD.trang_thai_lenh_con("chan-doan-lm", _DONG_LM, goc=tmp_path / "tran") == "khong_kiem_duoc"
+    # có một công cụ đọc được (không khai) cạnh một công cụ vắng ⇒ đã đọc được ⇒ «khong», không phải ⚪
+    hai = _DONG_LM + " · `medical-ebm-automation/tools/vang.py`"
+    assert KD.trang_thai_lenh_con("chan-doan-xx", hai, goc=tmp_path) == "khong"
+
+
+def _cay_agent(tmp_path: Path, dong_ptk: str) -> Path:
+    ag = tmp_path / ".claude" / "agents"
+    ag.mkdir(parents=True)
+    (ag / "chan-doan-xac-suat.md").write_text("Nối sang `phan-tich-thong-ke`.\n", encoding="utf-8", newline="\n")
+    (ag / "phan-tich-thong-ke.md").write_text(f"Gọi `chan-doan-xac-suat`.\n{dong_ptk}\n", encoding="utf-8",
+                                              newline="\n")
+    return ag
+
+
+def _chay_main(monkeypatch, capsys, goc: Path, ag: Path) -> tuple[int, str]:
+    monkeypatch.setattr(KD, "AG", ag)
+    monkeypatch.setattr(KD, "REPO", goc)
+    monkeypatch.setattr(KD, "_skill_nguon", lambda: set())
+    monkeypatch.setattr(KD, "_skill_runtime", lambda: (None, set()))
+    monkeypatch.setattr(sys, "argv", ["kiem_dieu_phoi.py"])
+    ma = KD.main()
+    return ma, capsys.readouterr().out
+
+
+def test_main_ban_sao_tran_la_trang_khong_do(tmp_path, monkeypatch, capsys):
+    ag = _cay_agent(tmp_path, _DONG_LM)                  # không có medical-ebm-automation/ ⇒ bản sao trần
+    ma, out = _chay_main(monkeypatch, capsys, tmp_path, ag)
+    assert ma == 0, out
+    assert "⚪ ① 1 tham chiếu KHÔNG KIỂM ĐƯỢC" in out and "`chan-doan-lm` ← phan-tich-thong-ke.md" in out
+    assert "🔴 ①" not in out and "🟢 Điều phối sạch." in out
+
+
+def test_main_cay_day_du_van_phan_xu_nghiem(tmp_path, monkeypatch, capsys):
+    cc = tmp_path / "medical-ebm-automation" / "tools"
+    cc.mkdir(parents=True)
+    (cc / "bieu_do_hoi_quy.py").write_text('choices=("spline",)\n', encoding="utf-8", newline="\n")
+    ag = _cay_agent(tmp_path, _DONG_LM)                  # công cụ ĐỌC ĐƯỢC mà không khai `chan-doan-lm` ⇒ vẫn 🔴
+    ma, out = _chay_main(monkeypatch, capsys, tmp_path, ag)
+    assert ma == 1 and "🔴 ① 1 tham chiếu KHÔNG phân giải được" in out and "⚪ ①" not in out, out
+
+
+def test_main_mot_lan_dung_rieng_van_do_tren_ban_sao_tran(tmp_path, monkeypatch, capsys):
+    # một lần nhắc cạnh công cụ vắng + một lần đứng riêng (không công cụ) ⇒ lần đứng riêng là «khong» ⇒ vẫn 🔴
+    ag = _cay_agent(tmp_path, _DONG_LM + "\nRồi gọi `chan-doan-lm` để chẩn đoán.")
+    ma, out = _chay_main(monkeypatch, capsys, tmp_path, ag)
+    assert ma == 1 and "🔴 ①" in out, out
