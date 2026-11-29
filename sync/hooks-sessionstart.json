@@ -80,6 +80,12 @@
         },
         {
           "type": "command",
+          "command": "D=\"${CLAUDE_PROJECT_DIR:-$PWD}\"; if [ -f \"$D/tools/canh_dung_luong_may.py\" ]; then cd \"$D\"; PY=\"$(command -v python3 || command -v python)\"; if [ -n \"$PY\" ]; then \"$PY\" tools/canh_dung_luong_may.py --doc; else echo \"⚠ CHỐT canh_dung_luong_may KHÔNG CHẠY — không tìm thấy python3 lẫn python\"; fi; else echo \"⚠ CHỐT canh_dung_luong_may KHÔNG CHẠY — không thấy $D/tools/canh_dung_luong_may.py\"; fi; true",
+          "timeout": 15,
+          "statusMessage": "Canh dung lượng máy (đọc kết quả nền, tự dọn mỗi 6 giờ)…"
+        },
+        {
+          "type": "command",
           "command": "D=\"${CLAUDE_PROJECT_DIR:-$PWD}\"; if [ -f \"$D/tools/api_khi_can.py\" ]; then cd \"$D\"; PY=\"$(command -v python3 || command -v python)\"; if [ -n \"$PY\" ]; then \"$PY\" tools/api_khi_can.py --nen --im-khi-on; else echo \"⚠ CHỐT api_khi_can KHÔNG CHẠY — không tìm thấy python3 lẫn python\"; fi; else echo \"⚠ CHỐT api_khi_can KHÔNG CHẠY — không thấy $D/tools/api_khi_can.py\"; fi; true",
           "timeout": 10,
           "statusMessage": "API Claude khi cần (xét mỗi 6 giờ, chạy nền)…"
