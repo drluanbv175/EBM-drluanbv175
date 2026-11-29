@@ -24,6 +24,9 @@ tuyên bố một cơ chế an toàn KHÔNG tồn tại trong khi nó đang ch�
 CÔNG CỤ NÀY CHỈ ĐO VÀ BÁO. Nó KHÔNG tự `git fetch`, KHÔNG tự đổi nhánh, KHÔNG tự
 `unshallow` — chạm vào cây mã của bác sĩ là quyết định của bác sĩ, và một lần fetch
 tự động trong hook có thể kéo về hàng trăm MB trên mạng bệnh viện.
+(29/11/2026 bác sĩ đã quyết: cây CHÍNH được tự kéo tua nhanh mỗi phiên — việc đó ở
+`tools/tu_keo_repo.py`, gọi từ `tu_sua_chua.py`, dùng chung `NHANH_CHINH` dưới đây.
+Công cụ này vẫn chỉ đo.)
 
 LUẬT BH08 ÁP TRIỆT ĐỂ Ở ĐÂY: thiếu ref để so KHÔNG phải là «có vấn đề», nó là
 «CHƯA KIỂM ĐƯỢC». Chỉ báo đỏ khi CHỨNG MINH được cây đang lạc hậu (có ref, đếm ra

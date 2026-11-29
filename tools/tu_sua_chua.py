@@ -92,6 +92,28 @@ def _cong_cu_ghi_cowork() -> str:
 DONG_BO_COWORK = _cong_cu_ghi_cowork()
 
 
+def _cong_cu_cay_chinh(ten: str) -> str:
+    """Đường dẫn công cụ `tools/<ten>` của CÂY CHÍNH (không phải worktree phiên đang đứng).
+
+    29/11/2026: phiên mới của app có thể mở trong worktree (`~/claude-worktrees`), và hook gọi tu_sua_chua TỪ đó.
+    `sync_memory.py` suy gốc từ vị trí tệp của chính nó ⇒ chạy bản của worktree là đồng bộ nhầm thư mục
+    (`<worktree>/memory-sync` không phải mirror thật trên OneDrive). Cùng họ lỗi với `_cong_cu_ghi_cowork`.
+    Không dò được cây chính hoặc cây chính chưa có tệp ⇒ lùi về đường dẫn tương đối như cũ."""
+    try:
+        import importlib.util as _ilu
+        sp = _ilu.spec_from_file_location("_tsc_dbcc", Path(__file__).resolve().parent / "dong_bo_skill_claude_codex.py")
+        mod = _ilu.module_from_spec(sp)
+        sys.modules["_tsc_dbcc"] = mod
+        sp.loader.exec_module(mod)
+        duong = Path(mod._resolve_repo_root(Path(__file__).resolve().parent)) / "tools" / ten
+        return str(duong) if duong.is_file() else f"tools/{ten}"
+    except (OSError, subprocess.SubprocessError, ValueError, ImportError):
+        return f"tools/{ten}"
+
+
+SYNC_MEMORY = _cong_cu_cay_chinh("sync_memory.py")
+
+
 def chay(lenh: list[str], nhan: str) -> tuple[int, str]:
     try:
         r = subprocess.run(lenh, cwd=REPO, capture_output=True, text=True, timeout=900, encoding="utf-8", errors="replace")
@@ -119,6 +141,13 @@ def chay(lenh: list[str], nhan: str) -> tuple[int, str]:
 #   ⑤ CLOUD=False vì trùng việc: hook cloud đã tự gọi kiem_cau_hinh_nguoi_dung.py riêng
 #       (--tao-neu-thieu) TRƯỚC bước này; gọi lại ở đây chỉ tốn thời gian, không sai nhưng dư.
 VIEC_MAY = [
+    # Thêm 29/11/2026 — bác sĩ hỏi «Có tự động tải repo…chưa» rồi chốt «Tiếp tục làm 2 vấn đề còn lại». PHẢI đứng ĐẦU:
+    # mọi việc sau chạy script từ cây chính — kéo trước thì chúng chạy mã mới (cây lạc hậu ⇒ lượt tuần 29/09 chạy mã
+    # chưa có bản vá đã gộp). Chỉ tua nhanh, chỉ nhánh chính, không thao tác dở, không lệch, an toàn OneDrive không 🔴;
+    # mọi điều kiện ở docstring tu_keo_repo.py. Cloud=False: container clone mới mỗi phiên.
+    ("Cây chính hai repo lạc hậu GitHub (tự kéo tua nhanh)",
+     [PY, "tools/tu_keo_repo.py", "--im-khi-on"],
+     [PY, "tools/tu_keo_repo.py", "--ap-dung", "--im-khi-on"], False),
     # Thêm 27/08/2026 — PHẢI đứng TRƯỚC dong_bo_skill: sự cố BH77 tái phát lần 2
     # (OneDrive đồng bộ lại bản «Claude Science» cũ từ máy kia đè lên 2 skill đã
     # Việt hoá) cho thấy nếu đồng bộ chạy TRƯỚC khi nguồn được khôi phục, chính
@@ -185,6 +214,12 @@ VIEC_MAY = [
     # đầu; mục dự án ĐÃ ĐÓNG ≥ 14 ngày dời NGUYÊN VĂN sang chỉ mục lưu trữ (không mất gì, tệp chủ đề còn nguyên, có sao
     # lưu). Luật phân loại tất định ở docstring chi_muc_bo_nho.py; mục mang lời dặn «đừng/cấm/giữ» không bao giờ bị dời.
     # Cloud=False: container không có bộ nhớ của máy.
+    # Thêm 29/11/2026 (cùng lời bác sĩ ở mục đầu) — PHẢI đứng TRƯỚC mục nén chỉ mục: kéo dòng chỉ mục máy kia về TRƯỚC
+    # rồi mới nén. sync_memory chạy tay mỗi máy từ 08/2026 ⇒ đổi máy là quên. Chỉ mục gộp theo mục, ba phía (bản gốc riêng
+    # máy ở ~/.claude/ebm-sync-memory-base, ngoài OneDrive) — không còn «mới hơn đè cả tệp» làm mất dòng máy kia (01/10).
+    ("Bộ nhớ máy này ↔ OneDrive (máy kia) chưa đồng bộ",
+     [PY, SYNC_MEMORY, "--dry-run", "--im-khi-on"],
+     [PY, SYNC_MEMORY, "--im-khi-on"], False),
     ("Chỉ mục bộ nhớ còn mục đã đóng (MEMORY.md phình)",
      [PY, "tools/chi_muc_bo_nho.py", "--kiem-nen", "--im-khi-on"],
      [PY, "tools/chi_muc_bo_nho.py", "--nen", "--ap-dung"], False),
