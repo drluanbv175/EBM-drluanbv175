@@ -284,6 +284,21 @@ class TestDonViNgoaiTuyen(_Nen):
                                     verify_that=False)
         self.assertFalse([c for c in goi if Path(c[1]).name == "kiem_ngu_nghia_api.py"], goi)
 
+    def test_buoc_ngu_nghia_api_chuyen_loi_duyet(self):
+        """29/11/2026: chính sách tự chạy TẮT từ 22/11 ⇒ --duyet-api "<nguyên văn>" phải tới công cụ con thành --duyet;
+        không có cờ thì lệnh không mang --duyet (công cụ con tự báo TẮT)."""
+        rc, out, goi, _ = self.chay(DASH_CHI_THIEU_STANDARDS, True, self._gia_co_docx(_gia_day_chuyen()),
+                                    verify_that=False, them_argv=["--duyet-api", "Chạy kiểm API"])
+        self.assertEqual(rc, 0, out)
+        api = [c for c in goi if Path(c[1]).name == "kiem_ngu_nghia_api.py"]
+        self.assertEqual(len(api), 1, goi)
+        self.assertEqual(api[0][2:], ["--dashboard", api[0][3], "--online", "--goi-api", "--duyet", "Chạy kiểm API"])
+        rc, out, goi, _ = self.chay(DASH_CHI_THIEU_STANDARDS, True, self._gia_co_docx(_gia_day_chuyen()),
+                                    verify_that=False)
+        api = [c for c in goi if Path(c[1]).name == "kiem_ngu_nghia_api.py"]
+        self.assertEqual(len(api), 1, goi)
+        self.assertNotIn("--duyet", api[0])
+
     def test_buoc_ngu_nghia_api_sap_khong_doc_thanh_nghi(self):
         """Rà độc lập 20/11/2026: công cụ con sập (mã 1, không có dòng «Tổng:») không được in «API nghi lệch»."""
         goc = _gia_day_chuyen()

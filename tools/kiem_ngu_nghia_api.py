@@ -24,6 +24,11 @@ CÔNG CỤ NÀY CHỈ ĐO, KHÔNG CHẶN
   `sync/api-khi-can.json` → `tu_chay.ngu_nghia_xuat_goi` là true (vắng/hỏng ⇒ không gọi), tối đa `TRAN_GOI_MOI_GOI` lượt
   mỗi dashboard. GIỮ MÙ bộ vàng: mục thật của bộ vàng còn CHƯA có nhãn bác sĩ bị bỏ qua (không gọi, không in) — kết quả máy
   không được lộ trước khi bác sĩ gắn nhãn.
+- LỜI DUYỆT (29/11/2026): từ 22/11 chính sách để `tu_chay.ngu_nghia_xuat_goi` = false («gọi Claude API khi tôi duyệt»), nhưng
+  PR #492 chỉ thêm `--duyet` cho `api_khi_can.py` ⇒ bước xuất gói KHÔNG có đường nào chạy được kể cả khi bác sĩ đã duyệt
+  trong chat. Nay `--dashboard … --goi-api --duyet "<NGUYÊN VĂN lời duyệt>"` chạy được khi chính sách là false (KHÔNG khi
+  chính sách vắng/hỏng — cơ chế TẮT HẲN), và lời duyệt được ghi vào sổ `~/.ebm-api-khi-can.json` → `duyet_xuat_goi`
+  (khoá riêng, không trộn vào `luot` mà hòm việc đọc). Lời duyệt rỗng ⇒ từ chối, không chi tiền.
 - Mọi luật an toàn của một lượt gọi đi qua cầu nối dùng chung `medical-ebm-automation/tools/api_claude_nc.py`: khoá từ
   biến môi trường/kho bí mật (không bao giờ in), trần chi phí tháng TRƯỚC khi gửi, kiểm `stop_reason` trước khi đọc, sổ chi
   phí theo nguồn «kiem_ngu_nghia_api», nhật ký sức khoẻ cho hòm việc. Không có cầu nối (phiên một-repo) ⇒ ⚪, không gọi.
@@ -804,18 +809,51 @@ def kiem_dashboard_api(dash: Path, *, cau_noi, goi_api: bool, online: bool, clie
     return 1 if (so_nghi or loi or dung_vi) else 0
 
 
-def chay_buoc_xuat(dash: Path, *, online: bool, goi_api: bool, tep_cs: Path | None = None, **kw) -> int:
-    """Cửa vào của bộ năm: chính sách tắt/vắng/hỏng ⇒ ⚪ mã 2 và KHÔNG chạy gì (không gọi, không in kết quả cũ trong bộ
-    đệm); bật ⇒ chấm dashboard."""
+def _akc():
+    return _nap("_kna_akc", Path(__file__).resolve().parent / "api_khi_can.py")
+
+
+def ghi_so_duyet(dash: Path, duyet: str, ma: int, *, akc=None, tep_so: Path | None = None,
+                 bay_gio: dt.datetime | None = None) -> None:
+    """Ghi NGUYÊN VĂN lời duyệt của bác sĩ + kết quả lượt vào sổ `~/.ebm-api-khi-can.json` → `duyet_xuat_goi` (≤ 100 bản
+    ghi). Dùng `doc_so`/`ghi_so` của `api_khi_can.py` (ghi nguyên tử; dưới pytest không bao giờ ghi sổ thật). Khoá riêng —
+    KHÔNG nối vào `luot`: giác quan hòm việc đọc `luot[-1].viec` theo tên việc của vòng `api_khi_can`."""
+    akc = akc or _akc()
+    so = akc.doc_so(tep_so)
+    ds = so.get("duyet_xuat_goi") if isinstance(so.get("duyet_xuat_goi"), list) else []
+    ds.append({"luc": (bay_gio or dt.datetime.now()).isoformat(timespec="seconds"), "loi": duyet.strip(),
+               "viec": KHOA_CHINH_SACH, "dashboard": Path(dash).name, "ma": ma})
+    so["duyet_xuat_goi"] = ds[-100:]
+    akc.ghi_so(so, tep_so)
+
+
+def chay_buoc_xuat(dash: Path, *, online: bool, goi_api: bool, tep_cs: Path | None = None, duyet: str | None = None,
+                   tep_so: Path | None = None, akc=None, **kw) -> int:
+    """Cửa vào của bộ năm: chính sách vắng/hỏng ⇒ ⚪ mã 2, KHÔNG chạy gì kể cả có lời duyệt (cơ chế TẮT HẲN); chính sách
+    false và KHÔNG có lời duyệt ⇒ ⚪ mã 2 (không gọi, không in kết quả cũ trong bộ đệm); chính sách true, hoặc false nhưng
+    có `duyet` = NGUYÊN VĂN lời duyệt của bác sĩ trong chat (22/11/2026: «gọi Claude API khi tôi duyệt») ⇒ chấm dashboard;
+    lượt GỌI THẬT nhờ lời duyệt được ghi sổ."""
+    if duyet is not None and len(duyet.strip()) < 2:
+        print("❌ --duyet phải là NGUYÊN VĂN lời duyệt của bác sĩ trong chat (không rỗng) — không chạy, không chi tiền.")
+        print("Tổng: không chạy (lời duyệt rỗng) — không chi tiền")
+        return 2
     cs = bat_trong_chinh_sach(tep_cs)
-    if cs is not True:
+    if cs is None or (cs is False and duyet is None):
         ly = "vắng/hỏng" if cs is None else "false"
         print(f"⚪ Bộ kiểm ngữ nghĩa API TẮT — chính sách sync/api-khi-can.json → tu_chay.{KHOA_CHINH_SACH} {ly}.")
+        if cs is False:
+            print("   Bác sĩ duyệt gọi Claude API trong chat ⇒ chạy lại kèm --duyet \"<NGUYÊN VĂN lời duyệt>\" "
+                  "(bộ năm: --duyet-api \"…\").")
         print("Tổng: không chạy (chính sách tắt) — không chi tiền")
         return 2
+    if cs is False and goi_api:
+        print(f"✓ Chạy theo lời duyệt của bác sĩ trong chat: «{duyet.strip()}» (chính sách tự chạy đang TẮT).")
     if "cau_noi" not in kw:
         kw["cau_noi"] = nap_cau_noi()
-    return kiem_dashboard_api(dash, online=online, goi_api=goi_api, **kw)
+    ma = kiem_dashboard_api(dash, online=online, goi_api=goi_api, **kw)
+    if cs is False and goi_api:
+        ghi_so_duyet(dash, duyet, ma, akc=akc, tep_so=tep_so)
+    return ma
 
 
 def loc_giu_mu(muc_ds: list[dict], bvk, *, ca_muc_cho_nhan: bool = False) -> list[dict]:
@@ -840,9 +878,15 @@ def main(argv: list[str] | None = None) -> int:
                     help="chấm CẢ mục thật còn chờ nhãn (phần B — tập kiểm độc lập); chỉ dùng SAU khi bác sĩ gắn nhãn xong")
     ap.add_argument("--dashboard", help="bước xuất gói: chấm mục apply có PMID của MỘT dashboard (cảnh báo)")
     ap.add_argument("--online", action="store_true", help="với --dashboard: tải tóm tắt PubMed còn thiếu")
+    ap.add_argument("--duyet", default=None,
+                    help="với --dashboard: NGUYÊN VĂN lời duyệt của bác sĩ trong chat — cho chạy khi chính sách "
+                         "tu_chay.ngu_nghia_xuat_goi = false (22/11/2026: «gọi Claude API khi tôi duyệt»); ghi vào sổ")
     a = ap.parse_args(argv)
+    if a.duyet is not None and not a.dashboard:
+        print("❌ --duyet chỉ dùng cùng --dashboard.")
+        return 2
     if a.dashboard:
-        return chay_buoc_xuat(Path(a.dashboard), online=a.online, goi_api=a.goi_api, model=a.model)
+        return chay_buoc_xuat(Path(a.dashboard), online=a.online, goi_api=a.goi_api, model=a.model, duyet=a.duyet)
     bvk = _bvk()
     if not bvk.TEP_BO_VANG.is_file():
         print(f"⚪ chưa có {bvk.TEP_BO_VANG}")

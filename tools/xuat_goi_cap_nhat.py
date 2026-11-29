@@ -560,6 +560,9 @@ def main() -> int:
                     help="bỏ bước ⑧ ghi EndNote — cho lượt lịch (ranh giới quyền lượt lịch BH173: lượt lịch không ghi EndNote)")
     ap.add_argument("--khong-api", action="store_true",
                     help="bỏ bước ④-quinquies (kiểm ngữ nghĩa bằng Claude API, tính phí) cho lượt này")
+    ap.add_argument("--duyet-api", default=None,
+                    help="NGUYÊN VĂN lời duyệt của bác sĩ trong chat cho bước ④-quinquies (gọi Claude API, tính phí) — "
+                         "cần vì chính sách tu_chay.ngu_nghia_xuat_goi = false từ 22/11/2026; chuyển thẳng thành --duyet")
     a = ap.parse_args()
 
     dash = Path(a.dashboard).resolve()
@@ -707,7 +710,10 @@ def main() -> int:
         print("④-quinquies ⚠ Bỏ qua: thiếu tools/kiem_ngu_nghia_api.py")
     else:
         print("④-quinquies Kiểm ngữ nghĩa bằng Claude API (quần thể/chiều/điều kiện — CHƯA HIỆU CHUẨN, chỉ cảnh báo)…")
-        rc, out = run([py, str(KNA), "--dashboard", str(dash), "--online", "--goi-api"], timeout=1800)
+        lenh_api = [py, str(KNA), "--dashboard", str(dash), "--online", "--goi-api"]
+        if a.duyet_api is not None:      # 29/11/2026: chính sách tự chạy TẮT từ 22/11 ⇒ chỉ chạy khi có lời duyệt trong chat
+            lenh_api += ["--duyet", a.duyet_api]
+        rc, out = run(lenh_api, timeout=1800)
         result["ngu_nghia_api_ma"] = rc
         tong = [dong for dong in out.splitlines() if dong.startswith("Tổng:")]
         print("   " + (tong[-1] if tong else (out.strip().splitlines() or ["không rõ"])[-1][:160]))

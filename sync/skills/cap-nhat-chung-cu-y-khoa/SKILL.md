@@ -464,7 +464,10 @@ tệp, fail-closed: PMC giấy phép CC · bản thảo tác giả NIH · Unpayw
 Chrome, Unpaywall không giấy phép) CHỈ khi NXB «cấm» còn uỷ quyền ghi sổ có hiệu lực lúc gọi; không xác định được ⇒
 không gửi) và
 phán quần thể · chiều · điều kiện của từng mục `apply` có PMID. Chỉ gọi API khi `sync/api-khi-can.json` →
-`tu_chay.ngu_nghia_xuat_goi` là true; tối đa 40 lượt mới mỗi dashboard (~0,012 USD/lượt); `--khong-api` bỏ bước. Mục thật của
+`tu_chay.ngu_nghia_xuat_goi` là true, HOẶC khi bác sĩ duyệt trong chat (chính sách để false từ 22/11/2026 «gọi Claude API khi
+tôi duyệt») — lúc đó chạy `python3 tools/xuat_goi_cap_nhat.py <dashboard> --online --duyet-api "<NGUYÊN VĂN lời duyệt>"`
+(hoặc chỉ bước này: `tools/kiem_ngu_nghia_api.py --dashboard <dashboard> --online --goi-api --duyet "<…>"`); lời duyệt
+ghi vào sổ `~/.ebm-api-khi-can.json` → `duyet_xuat_goi`; KHÔNG tự đặt lời duyệt khi bác sĩ chưa nói; tối đa 40 lượt mới mỗi dashboard (~0,012 USD/lượt); `--khong-api` bỏ bước. Mục thật của
 bộ vàng còn chờ nhãn bị ẩn (GIỮ MÙ; thiếu bộ vàng ⇒ không gọi). Dòng `🟠 [ITEM-xx] … API nghi lệch …` (quần thể/chiều) = GỢI Ý
 đọc lại nguồn như 🟠 của ④-ter; `🟡` = chỉ trục điều kiện (báo nhiều nhất); «không chạy xong» = công cụ lỗi, không phải nghi —
 không bao giờ là lý do tự đổi `decision`/`gradeLevel`. **Độ bắt lỗi đo được** (`python3 tools/do_nhay_api_ngu_nghia.py`, báo cáo
