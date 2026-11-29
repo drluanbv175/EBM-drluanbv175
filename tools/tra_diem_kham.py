@@ -55,6 +55,7 @@ Dùng:  python3 tools/tra_diem_kham.py "copd đợt cấp bộ ba"
 from __future__ import annotations
 
 import json
+import functools
 import math
 import re
 import sys
@@ -76,8 +77,10 @@ NGUON_DUYET = {"from_doctor_master", "from_dashboard_master"}
 STATE = GOC / "state"          # nơi ghi nhật ký/tín hiệu — test đổi được để KHÔNG ghi vào state thật
 
 
+@functools.lru_cache(maxsize=1 << 16)
 def _bo_dau(s: str) -> str:
-    """Gấp dấu về ASCII thường. GẤP CẢ «đ»→«d»: NFD không tách được «đ» nên bản cũ giữ nguyên «đau»/«điều» — trong khi
+    """Gấp dấu về ASCII thường. Có bộ đệm GIỚI HẠN (hàm thuần): dựng chỉ mục gọi ~4 triệu lần trên một vốn từ vài chục nghìn
+    từ — đo 29/11/2026 chiếm ~60% thời gian lượt tra lạnh; giới hạn kích thước vì máy chủ MCP sống lâu cũng gọi hàm này. GẤP CẢ «đ»→«d»: NFD không tách được «đ» nên bản cũ giữ nguyên «đau»/«điều» — trong khi
     danh sách từ chung viết «dau»/«dieu» ⇒ mọi từ có «đ» lọt thành token đặc hiệu (nguyên nhân số 1 của thẻ lạc đề)."""
     # NFKD (không phải NFD): «CHA₂DS₂-VASc» (chỉ số dưới) phải trùng «CHA2DS2-VASc» gõ ASCII.
     s = unicodedata.normalize("NFKD", (s or "").replace("đ", "d").replace("Đ", "D"))
@@ -210,16 +213,54 @@ def _phu_dinh_tu_chuoi(seq: list[str]) -> set[str]:
 
 
 _CHI_MUC: dict = {"khoa": None, "du_lieu": None}
+_CHI_MUC_QUAN_THE: dict = {"khoa": None, "du_lieu": None}   # biến thể tiêu đề + quần thể (lượt dự phòng, 29/11/2026)
 
 
-def _dung_chi_muc(cards: list[dict]) -> dict:
-    """Chỉ mục toàn kho: token nào xuất hiện ở bao nhiêu thẻ (IDF), và từng thẻ có những từ/cặp từ nào."""
+def _quan_the(c: dict) -> str:
+    """Trường quần thể `pico.population` của thẻ (rỗng nếu vắng/sai kiểu)."""
+    pico = c.get("pico") if isinstance(c.get("pico"), dict) else {}
+    return str(pico.get("population") or "").strip()
+
+
+_RE_DAU_LINH_VUC = re.compile(r"\s+[—–-]\s+|:|\s\(")
+
+
+def _linh_vuc(c: dict) -> str:
+    """NHÃN LĨNH VỰC của thẻ = phần đầu tên chủ đề dashboard nguồn (`source.title` trước « — », «:», « (»): «COPD», «Hội
+    chứng ruột kích thích», «Hen phế quản người lớn ngoại trú»… Đo 29/11/2026: 3.249/3.249 thẻ đã duyệt có trường này, 120
+    nhãn khác nhau. Đây là BỆNH CHÍNH của thẻ — khác quần thể, nơi bệnh kèm cũng được liệt kê («…mất ngủ (ung thư, đau mạn,
+    hội chứng ruột kích thích…)»)."""
+    src = c.get("source") if isinstance(c.get("source"), dict) else {}
+    return _RE_DAU_LINH_VUC.split(str(src.get("title") or ""), maxsplit=1)[0].strip()
+
+
+def _cap_co_dau(van_ban: str) -> dict:
+    """Cặp từ KỀ NHAU theo dạng gấp dấu → tập các cặp DẠNG CÓ DẤU tương ứng («viem","da» → {("viêm","đa"), ("viêm","da")}).
+
+    Vì sao (29/11/2026): kiểm «kề nhau» trên dạng gấp dấu coi «viêm ĐA khớp»/«viêm ĐA dây» là «viêm DA» ⇒ câu «viêm da» ra
+    thẻ viêm mạch do thấp và viêm khớp vảy nến (bộ vàng). Câu hỏi có ràng buộc dấu ở một vế thì cặp kề ở thẻ cũng phải đúng dấu.
+    Tách từ MỘT lượt trên NFC rồi suy hai dạng song song (cùng độ dài, như `_phan_tich_cau_hoi`), KHÔNG gộp cụm cố định."""
+    hoa = _RE_TU.findall(unicodedata.normalize("NFC", _RE_KY_HIEU_BO.sub(" ", van_ban or "")))
+    gap = [_DONG_NGHIA.get(_bo_dau(t), _bo_dau(t)) for t in hoa]
+    tho = [_DONG_NGHIA_THO.get(t.lower(), t.lower()) for t in hoa]
+    ra: dict = {}
+    for i in range(len(gap) - 1):
+        ra.setdefault((gap[i], gap[i + 1]), set()).add((tho[i], tho[i + 1]))
+    return ra
+
+
+def _dung_chi_muc(cards: list[dict], quan_the: bool = False) -> dict:
+    """Chỉ mục toàn kho: token nào xuất hiện ở bao nhiêu thẻ (IDF), và từng thẻ có những từ/cặp từ nào.
+
+    `quan_the=True` (29/11/2026): «tiêu đề» của thẻ gồm thêm `pico.population` — CHỈ dùng cho lượt DỰ PHÒNG của
+    `tra_chi_tiet` khi lượt theo tiêu đề không ra thẻ nào (xem đó). Mặc định giữ nguyên hành vi cũ."""
+    bo_dem = _CHI_MUC_QUAN_THE if quan_the else _CHI_MUC
     # Khoá theo NỘI DUNG (id + tiêu đề + độ dài khuyến cáo), không theo id(list): khoá cũ (id, len) trả chỉ mục CŨ khi thẻ bị
     # sửa tại chỗ cùng độ dài, và trả nhầm khi id được tái dùng sau khi danh sách bị giải phóng.
-    khoa = hash(tuple((str(c.get("id")), str(c.get("topic")), str(c.get("pico_question")),
+    khoa = hash(tuple((str(c.get("id")), str(c.get("topic")), str(c.get("pico_question")), _quan_the(c),
                        len(str(c.get("recommendation") or ""))) for c in cards))
-    if _CHI_MUC["khoa"] == khoa:
-        return _CHI_MUC["du_lieu"]
+    if bo_dem["khoa"] == khoa:
+        return bo_dem["du_lieu"]
     df: Counter = Counter()
     df_cap: Counter = Counter()
     df_cap2: Counter = Counter()
@@ -229,13 +270,29 @@ def _dung_chi_muc(cards: list[dict]) -> dict:
     # trên kho thật: chặn nhầm cả «hen»/«gut» sẽ mất độ phủ cho đúng câu hỏi phổ biến nhất) — xem `tra_chi_tiet`.
     bien_the_dau: dict[str, Counter] = {}
     the: list[dict] = []
-    for c in cards:
-        tieu_de = f"{c.get('topic', '')} {c.get('pico_question', '')}"
+    # Lượt QUẦN THỂ luôn chạy SAU lượt tiêu đề trên CÙNG danh sách thẻ (cùng khoá) ⇒ dùng lại phần không đổi giữa hai lượt
+    # (token khuyến cáo — phần đắt nhất —, quần thể, nhãn lĩnh vực, tiêu đề gốc) thay vì tách lại: lượt trượt lạnh 1,46 s.
+    luot_1 = _CHI_MUC["du_lieu"]["the"] if quan_the and _CHI_MUC["khoa"] == khoa else None
+    for i, c in enumerate(cards):
+        cu = luot_1[i] if luot_1 is not None else None
+        qt = _quan_the(c)
+        tieu_de_goc = f"{c.get('topic', '')} {c.get('pico_question', '')}"
+        tieu_de = tieu_de_goc + (f" {qt}" if quan_the else "")
         dai = _tach(tieu_de)
-        rec = set(_tach(str(c.get("recommendation") or "")))
-        the.append({"chinh": set(dai), "cap": set(zip(dai, dai[1:])), "cap2": set(zip(dai, dai[2:])), "rec": rec,
-                    "tho": set(_tach_tho(tieu_de)), "rec_tho": set(_tach_tho(str(c.get("recommendation") or ""))),
-                    "phu_dinh": _phu_dinh_tu_chuoi(dai), "tieu_de_goc": tieu_de})
+        chinh, tho = set(dai), set(_tach_tho(tieu_de))
+        if cu is not None:
+            chung = {k: cu[k] for k in ("rec", "rec_tho", "qt", "qt_tho", "lv", "lv_tho")}
+            chung.update(chinh_goc=cu["chinh"], tho_goc=cu["tho"])
+        else:
+            rec_vb, lv = str(c.get("recommendation") or ""), _linh_vuc(c)
+            chung = {"rec": set(_tach(rec_vb)), "rec_tho": set(_tach_tho(rec_vb)), "qt": set(_tach(qt)),
+                     "qt_tho": set(_tach_tho(qt)), "lv": set(_tach(lv)), "lv_tho": set(_tach_tho(lv)),
+                     "chinh_goc": set(_tach(tieu_de_goc)) if quan_the else chinh,
+                     "tho_goc": set(_tach_tho(tieu_de_goc)) if quan_the else tho}
+        rec = chung["rec"]
+        # «cap_tho» (cặp kề DẠNG CÓ DẤU) tính TRỄ ở `_ke` — chỉ cần khi câu hỏi ràng buộc dấu và thẻ đã có cặp gấp dấu.
+        the.append({"chinh": chinh, "cap": set(zip(dai, dai[1:])), "cap2": set(zip(dai, dai[2:])), "tho": tho,
+                    "phu_dinh": _phu_dinh_tu_chuoi(dai), "tieu_de_goc": tieu_de, **chung})
         df.update(set(dai) | rec)
         df_cap.update(set(zip(dai, dai[1:])))
         df_cap2.update(set(zip(dai, dai[2:])))
@@ -245,7 +302,7 @@ def _dung_chi_muc(cards: list[dict]) -> dict:
     idf = {t: math.log((n + 1) / (k + 0.5)) + 1.0 for t, k in df.items()}
     du_lieu = {"df": df, "df_cap": df_cap, "df_cap2": df_cap2, "idf": idf, "idf_toi_da": math.log((n + 1) / 0.5) + 1.0,
                "the": the, "bien_the_dau": bien_the_dau}
-    _CHI_MUC.update({"khoa": khoa, "du_lieu": du_lieu})
+    bo_dem.update({"khoa": khoa, "du_lieu": du_lieu})
     return du_lieu
 
 
@@ -264,6 +321,7 @@ def _phan_tich_cau_hoi(cau_hoi: str) -> dict:
     tho = [_DONG_NGHIA_THO.get(t.lower(), t.lower()) for t in hoa]
     dau = [_DONG_NGHIA.get(_bo_dau(t), _bo_dau(t)) for t in hoa]
     chuoi: list[str] = []
+    dau_chuoi: dict[int, str] = {}      # vị trí trong `chuoi` → dạng CÓ DẤU bắt buộc (như `raw` của token nội dung)
     ket: list[tuple[str, str | None]] = []
     dinh_danh: list[tuple[str, str]] = []
     hoa_viet_tat: dict[str, str] = {}   # fold → dạng VIẾT HOA nguyên văn (DM, MI, PSA…) — đòi khớp ĐÚNG DẠNG ở thẻ, không lẫn chữ thường
@@ -324,13 +382,20 @@ def _phan_tich_cau_hoi(cau_hoi: str) -> dict:
         # từ nhập nhằng gõ ĐÚNG ASCII («da» = da, «nao»…) đòi khớp CHÍNH dạng đó ở thẻ: «ung thư da» không được ra «ung thư dạ dày»
         raw = tho[k] if (len(tt) <= 4 and (tho[k] != tt or tt in _Y_KHOA_CO_DAU)) else None
         ket.append((tt, raw))
+        if raw is not None:
+            dau_chuoi[len(chuoi) - 1] = raw
         # VIẾT TẮT IN HOA (DM, MI, PSA, HA…) — chỉ «RA» có bảng bung riêng; mọi viết-tắt-hoa 2-4 chữ KHÁC đều đi qua đường
         # gấp-dấu thường nên trùng chữ THƯỜNG đồng âm («DM»≈«ĐM», «MI»≈«mì», «PSA»≈«PsA», «HA»≈«hạ»). Ghi lại DẠNG HOA NGUYÊN
         # VĂN; `tra_chi_tiet` đòi khớp ĐÚNG chuỗi hoa đó (phân biệt hoa/thường) trong tiêu đề thẻ trước khi nhận (phản biện 22/09).
         if 2 <= len(hoa[k]) <= 4 and hoa[k].isupper() and hoa[k].isalpha():
             hoa_viet_tat[tt] = hoa[k]
         k += 1
+    cap_dau: dict[tuple[str, str], tuple[str | None, str | None]] = {}
+    for i in range(len(chuoi) - 1):
+        if i in dau_chuoi or i + 1 in dau_chuoi:
+            cap_dau.setdefault((chuoi[i], chuoi[i + 1]), (dau_chuoi.get(i), dau_chuoi.get(i + 1)))
     return {"tk": list(dict.fromkeys(ket)), "chuoi": chuoi, "dinh_danh": list(dict.fromkeys(dinh_danh)),
+            "cap_dau": cap_dau,
             "bo_nhap_nhang": bo_nhap_nhang, "so_lan": Counter(t for t, _ in ket), "hoa_viet_tat": hoa_viet_tat,
             "phu_dinh": _phu_dinh_tu_chuoi(dau)}
 
@@ -498,7 +563,23 @@ def tra_chi_tiet(cau_hoi: str, cards: list[dict]) -> tuple[list[dict], str]:
     """Như `tra` nhưng trả thêm loại kết cục rỗng: 'khop' | 'khong_co' (không thẻ nào ĐẾN GẦN chủ đề) | 'khop_yeu' (có thẻ
     đã qua neo + phủ tiêu đề ≥50% nhưng dưới ngưỡng tin cậy — KHÔNG hiển thị, chỉ để ghi sổ). 'khop_yeu' là CẬN-TRÚNG thật:
     bản trước gán nó cho mọi thẻ chỉ chạm một từ chung ⇒ 83/97 câu ra khop_yeu và khoảng trống thật (viêm họng, ung thư vú…)
-    bị loại khỏi số đếm miss."""
+    bị loại khỏi số đếm miss.
+
+    HAI LƯỢT (29/11/2026): lượt 1 khớp trên tiêu đề (chủ đề + câu PICO) như cũ. Chỉ khi lượt 1 KHÔNG ra thẻ nào mới chạy
+    lượt 2 coi quần thể `pico.population` là một phần tiêu đề, với ĐỦ mọi luật chặt của lượt 1. Vì sao không gộp quần thể
+    ngay từ lượt 1: đo trên sổ thật, gộp ngang hàng làm bộ vàng tụt 74 → 62/80 — thẻ dự phòng MIGRAINE «ở người tăng huyết
+    áp» trả lời câu hỏi tăng huyết áp. Thẻ ra ở lượt 2 mang `_khop_quan_the=True` để màn hình nói rõ đã khớp qua quần thể."""
+    ket, loai = _tra_mot_luot(cau_hoi, cards, quan_the=False)
+    if ket:
+        return ket, loai
+    ket2, loai2 = _tra_mot_luot(cau_hoi, cards, quan_the=True)
+    if ket2:
+        return [dict(c, _khop_quan_the=True) for c in ket2], "khop"
+    return [], ("khop_yeu" if "khop_yeu" in (loai, loai2) else "khong_co")
+
+
+def _tra_mot_luot(cau_hoi: str, cards: list[dict], quan_the: bool) -> tuple[list[dict], str]:
+    """Một lượt khớp (xem `tra_chi_tiet`); `quan_the` chọn biến thể chỉ mục."""
     pt = _phan_tich_cau_hoi(cau_hoi)
     tk_nd = pt["tk"]
     if not tk_nd:
@@ -507,8 +588,23 @@ def tra_chi_tiet(cau_hoi: str, cards: list[dict]) -> tuple[list[dict], str]:
         # «dau chan» gõ trần: «chan» (chân) bị bỏ như «chẩn» ⇒ còn mỗi «dau» khớp mọi thẻ đau ngực. Câu chỉ còn MỘT token sau khi
         # bỏ từ nhập nhằng thì không đủ tin cậy để trả thẻ (phản biện 22/09: «đau chân»=khong_co nhưng «dau chan»=3 thẻ đau ngực).
         return [], "khong_co"
-    ci = _dung_chi_muc(cards)
+    ci = _dung_chi_muc(cards, quan_the=quan_the)
     idf, df, n = ci["idf"], ci["df"], max(1, len(cards))
+
+    def _ke(cp: tuple, t: dict) -> bool:
+        """Cặp `cp` kề nhau ở tiêu đề thẻ — VÀ đúng dạng có dấu khi câu hỏi ràng buộc dấu ở một vế («viêm da» ≠ «viêm đa»).
+        Cặp không có bản có-dấu ở thẻ (cụm cố định đã gộp, mã định danh) thì giữ phép kiểm gấp dấu như cũ."""
+        if cp not in t["cap"]:
+            return False
+        ra, rb = pt["cap_dau"].get(cp, (None, None))
+        if ra is None and rb is None:
+            return True
+        if "cap_tho" not in t:
+            t["cap_tho"] = _cap_co_dau(t["tieu_de_goc"])
+        cac = t["cap_tho"].get(cp)
+        if not cac:
+            return True
+        return any((ra is None or x == ra) and (rb is None or y == rb) for x, y in cac)
     folds = [t for t, _r in tk_nd]
     # NGOÀI PHẠM VI: từ đặc hiệu ≥4 ký tự KHÔNG có ở BẤT KỲ thẻ nào toàn kho (vd «dengue») ⇒ chủ đề chưa được giám sát.
     if any(len(t) >= 4 and t not in df for t in folds):
@@ -599,11 +695,11 @@ def tra_chi_tiet(cau_hoi: str, cards: list[dict]) -> tuple[list[dict], str]:
                    [cp for cp in cap_cau if cp[0] in _TIEN_TO_DOI_NGHIA] + \
                    [cp for cp in pt["dinh_danh"] if cp[0] in kc_fold or cp[1] in kc_fold]
         co_hiem = any(w[tk[0]] >= dac_hieu for tk in kc)              # đã khớp một từ HIẾM ở tiêu đề = tự nó nêu chủ đề
-        if any(cp not in t["cap"] for cp in bat_buoc):
+        if any(not _ke(cp, t) for cp in bat_buoc):
             continue
         if any(cp not in t["cap"] and cp not in t["cap2"] for cp in cap_cach if cp[0] in kc_fold and cp[1] in kc_fold):
             continue
-        if cap_cau and not co_hiem and not any(cp in t["cap"] for cp in cap_cau):
+        if cap_cau and not co_hiem and not any(_ke(cp, t) for cp in cap_cau):
             continue
         # TỪ GHÉP CHỈ MỘT VẾ: thẻ chỉ mang MỘT nửa của một cặp đã biết là từ ghép trong kho («giáp» của «cường giáp», «phổi»
         # của «viêm phổi»), vế kia cũng có ở câu hỏi nhưng KHÔNG khớp — trước đây chỉ áp cho câu ≤3 token nên câu dài («kháng
@@ -636,18 +732,36 @@ def tra_chi_tiet(cau_hoi: str, cards: list[dict]) -> tuple[list[dict], str]:
             and cov_tieu_de >= _NGUONG_TIEU_DE
         if not dat:
             continue
-        cap_khop = sum(w[a] + w[b] for a, b in cap_cau if (a, b) in t["cap"])
+        cap_khop = sum(w[a] + w[b] for a, b in cap_cau if _ke((a, b), t))
         # Người gõ KHÔNG dấu («hen») khớp mọi biến thể có dấu («hen» ≠ «hẹn») — gấp dấu là cố ý cho người gõ nhanh, nên
         # không dùng làm ngưỡng loại; chỉ xếp thẻ mang ĐÚNG dạng người gõ lên trước thẻ chỉ trùng sau khi gấp dấu.
         chinh_xac = sum(0.3 * w[tk[0]] for tk in kc if tk[1] is None and tk[0] in t["tho"])
-        diem.append((khoi + cap_khop + chinh_xac, str(c.get("date_added") or ""), c, sorted({tk[0] for tk in kc + kr})))
+        # PHỦ TRỌN: mọi token nội dung của câu hỏi có ở tiêu đề, quần thể HOẶC nhãn lĩnh vực của thẻ.
+        tron = all(khop(tk, t["chinh"] | t["qt"] | t["lv"], t["tho"] | t["qt_tho"] | t["lv_tho"]) for tk in tk_nd)
+        # ĐÚNG LĨNH VỰC (chỉ có nghĩa ở lượt quần thể): token chỉ khớp nhờ QUẦN THỂ (không có ở tiêu đề gốc) cũng phải nằm
+        # trong nhãn lĩnh vực — tức là bệnh CHÍNH của thẻ, không phải bệnh kèm được liệt kê trong quần thể.
+        dung_lv = all(khop(tk, t["lv"], t["lv_tho"]) for tk in kc if not khop(tk, t["chinh_goc"], t["tho_goc"]))
+        diem.append((khoi + cap_khop + chinh_xac, str(c.get("date_added") or ""), c, sorted({tk[0] for tk in kc + kr}),
+                     tron, dung_lv))
     if not diem:
         return [], ("khop_yeu" if gan_dat else "khong_co")
+    # ĐÚNG QUẦN THỂ (29/11/2026): có thẻ PHỦ TRỌN câu hỏi ở tiêu đề + quần thể thì bỏ thẻ chỉ phủ một phần — thẻ thiếu hẳn
+    # một từ của câu hỏi ở cả tiêu đề lẫn quần thể thường là SAI QUẦN THỂ. Đo trên sổ thật: «COPD bạch cầu ái toan» ra 3 thẻ
+    # HEN/EGPA/viêm dạ dày ái toan (không thẻ nào có «COPD» ở tiêu đề hay quần thể) và đẩy thẻ GOLD «bạch cầu ái toan định
+    # hướng ICS» (quần thể «COPD đang dùng thuốc giãn phế quản…») ra khỏi top 3. Không thẻ nào phủ trọn ⇒ giữ nguyên.
+    if any(x[4] for x in diem):
+        diem = [x for x in diem if x[4]]
+    # Lượt QUẦN THỂ: có thẻ ĐÚNG LĨNH VỰC thì bỏ thẻ chỉ nhắc chủ đề như bệnh kèm. Đo trên sổ thật: «hội chứng ruột kích thích
+    # điều trị» (lượt tiêu đề rỗng vì tên bệnh chỉ ở quần thể) ra thẻ calprotectin của Crohn, GERD kháng trị, CBT mất ngủ —
+    # cả ba nhắc IBS trong quần thể và MỚI hơn nên thắng khi hoà điểm — trong khi 28 thẻ nhãn «Hội chứng ruột kích thích» bị
+    # đẩy ra ngoài. Không thẻ nào đúng lĩnh vực ⇒ giữ nguyên.
+    if quan_the and any(x[5] for x in diem):
+        diem = [x for x in diem if x[5]]
     diem.sort(key=lambda x: x[1], reverse=True)     # cùng điểm ⇒ thẻ cập nhật GẦN đây hơn trước (sắp ổn định)
     diem.sort(key=lambda x: -x[0])
     ra: list[dict] = []
     da_thay: dict = {}
-    for _d, _ngay, c, khop_tk in diem:
+    for _d, _ngay, c, khop_tk, _tron, _dung_lv in diem:
         _src = c.get("source") if isinstance(c.get("source"), dict) else {}
         khoa = (_bo_dau(str(c.get("recommendation") or ""))[:400], str(_src.get("pmid") or ""))
         if khoa in da_thay:
@@ -754,7 +868,8 @@ def in_quick_view(cau_hoi: str, ket: list[dict], vq: set[str], giay: float, loai
         print(f"  ▶ [{str(c.get('decision') or '?').upper()}] {tieu_de}")
         print(f"    Khuyến cáo: {rec}{co}")
         if c.get("_khop"):
-            print(f"    (khớp theo: {', '.join(c['_khop'])})")
+            print(f"    (khớp theo: {', '.join(c['_khop'])}"
+                  + (" — qua QUẦN THỂ của thẻ, đọc tiêu đề trước khi dựa vào" if c.get("_khop_quan_the") else "") + ")")
         if c.get("_xung_dot"):
             print("    ⚠️ Có thẻ KHÁC quyết định cho cùng khuyến cáo — đối chiếu EBM-Dashboards/quyet-dinh-da-duyet.json "
                   "và mau-thuan-da-duyet.json trước khi dựa vào.")
