@@ -34,7 +34,10 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 THU_MUC_STATE = REPO / "state"
 TEP_KET_QUA = THU_MUC_STATE / "chot-hoi-quy-gan-nhat.json"
-TEP_KHOA = THU_MUC_STATE / "chot-hoi-quy-nen.khoa"
+# Khoá chống chạy chồng là của TỪNG MÁY và chỉ sống vài phút ⇒ đặt NGOÀI cây OneDrive (cùng chỗ `tu_khoi_dong.py`).
+# Đặt trong `state/` thì OneDrive kịp tải lên rồi thấy tệp bị xoá ⇒ hộp «Remove files from OneDrive?» (29/11/2026).
+THU_MUC_KHOA = Path(os.environ.get("EBM_KHOA_DIR") or (Path.home() / ".claude" / "ebm-khoa"))
+TEP_KHOA = THU_MUC_KHOA / "chot-hoi-quy-nen.khoa"
 
 NGUONG_CU_GIO = 72          # cũ hơn ⇒ «CHƯA ĐO ĐƯỢC», không bao giờ là «xanh»
 NGUONG_LAM_MOI_GIO = 6      # cũ hơn ⇒ phóng lượt nền mới
@@ -142,6 +145,7 @@ def _ghi_nguyen_tu(duong_dan: Path, noi_dung: str) -> None:
 def _lay_khoa() -> bool:
     """Tạo khoá nguyên tử. False nếu lượt khác đang giữ khoá còn hiệu lực."""
     THU_MUC_STATE.mkdir(parents=True, exist_ok=True)
+    TEP_KHOA.parent.mkdir(parents=True, exist_ok=True)
     if TEP_KHOA.exists() and not khoa_con_hieu_luc(_bay_gio()):
         try:
             TEP_KHOA.unlink()

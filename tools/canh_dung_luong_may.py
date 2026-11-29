@@ -48,7 +48,10 @@ for _s in (sys.stdout, sys.stderr):
 REPO = Path(__file__).resolve().parent.parent
 TEP_STATE = REPO / "state" / "canh-dung-luong-may.json"
 TEP_NHAT_KY = REPO / "state" / "canh-dung-luong-may-nhat-ky.jsonl"
-TEP_KHOA = REPO / "state" / "canh-dung-luong-may.khoa"
+# Khoá chống chạy chồng là của TỪNG MÁY ⇒ đặt NGOÀI cây OneDrive (cùng chỗ `tu_khoi_dong.py`); để trong `state/`
+# thì OneDrive tải lên rồi thấy tệp bị xoá ⇒ hộp «Remove files from OneDrive?» (29/11/2026).
+THU_MUC_KHOA = Path(os.environ.get("EBM_KHOA_DIR") or (Path.home() / ".claude" / "ebm-khoa"))
+TEP_KHOA = THU_MUC_KHOA / "canh-dung-luong-may.khoa"
 
 GIB = 1024 ** 3
 MIB = 1024 ** 2

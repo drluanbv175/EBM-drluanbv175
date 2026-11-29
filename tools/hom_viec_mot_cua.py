@@ -32,7 +32,10 @@ for _s in (sys.stdout, sys.stderr):
 
 REPO = Path(__file__).resolve().parent.parent
 TEP = REPO / "state" / "hom-viec.json"
-KHOA = REPO / "state" / "hom-viec.khoa"
+# Khoá chống chạy chồng là của TỪNG MÁY ⇒ đặt NGOÀI cây OneDrive (cùng chỗ `tu_khoi_dong.py`); để trong `state/`
+# thì OneDrive tải lên rồi thấy tệp bị xoá ⇒ hộp «Remove files from OneDrive?» (29/11/2026).
+THU_MUC_KHOA = Path(os.environ.get("EBM_KHOA_DIR") or (Path.home() / ".claude" / "ebm-khoa"))
+KHOA = THU_MUC_KHOA / "hom-viec.khoa"
 HAN_GIO = 12
 KHOA_HET_HAN_PHUT = 10
 TOI_DA_DONG = 12
@@ -127,6 +130,7 @@ def phong_nen() -> bool:
 def lam_moi(tep: Path | None = None) -> int:
     tep = tep or TEP
     tep.parent.mkdir(parents=True, exist_ok=True)
+    KHOA.parent.mkdir(parents=True, exist_ok=True)
     if KHOA.exists() and not _khoa_con_hieu_luc():
         try:
             KHOA.unlink()
