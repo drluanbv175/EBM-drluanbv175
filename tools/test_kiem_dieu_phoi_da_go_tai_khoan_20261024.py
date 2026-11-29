@@ -28,3 +28,18 @@ def test_skill_tro_lai_nguon_thi_khong_con_la_da_go():
 def test_moi_dong_da_go_co_ly_do_va_khong_trung_skill_dung_san():
     assert all(str(v).strip() for v in KD.SKILL_DA_GO_CHO_TAI_KHOAN.values())
     assert not set(KD.SKILL_DA_GO_CHO_TAI_KHOAN) & KD.SKILL_DUNG_SAN
+
+
+def test_lenh_con_cua_cong_cu_cung_dong_khong_phai_tham_chieu(tmp_path):
+    """29/11/2026: `chan-doan-lm` là lệnh con của bieu_do_hoi_quy.py ⇒ không được nghi «gõ nhầm agent» (BH44 đỏ giả)."""
+    cc = tmp_path / "medical-ebm-automation" / "tools"
+    cc.mkdir(parents=True)
+    (cc / "bieu_do_hoi_quy.py").write_text('ap.add_argument("lenh", choices=("spline", "chan-doan-lm"))\n',
+                                           encoding="utf-8")
+    dong = "- Hồi quy: `medical-ebm-automation/tools/bieu_do_hoi_quy.py forest` · `chan-doan-lm` (bốn đồ thị)"
+    assert KD.la_lenh_con_cua_cong_cu("chan-doan-lm", dong, goc=tmp_path)
+    assert not KD.la_lenh_con_cua_cong_cu("chan-doan-lm", "gọi `chan-doan-lm` để chẩn đoán", goc=tmp_path), \
+        "đứng riêng, không có công cụ cùng dòng ⇒ vẫn nghi"
+    assert not KD.la_lenh_con_cua_cong_cu("chan-doan-xx", dong, goc=tmp_path), "công cụ không khai token ⇒ vẫn nghi"
+    assert not KD.la_lenh_con_cua_cong_cu("chan-doan-lm", dong, goc=tmp_path / "khong-co"), \
+        "không đọc được công cụ (bản sao trần) ⇒ fail-closed, vẫn nghi"
