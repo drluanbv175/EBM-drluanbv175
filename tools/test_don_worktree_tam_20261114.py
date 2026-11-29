@@ -261,7 +261,9 @@ def test_dong_bao_noi_ro_tong_va_so_go_duoc(tmp_path):
     viec, _ = dwt.giac_quan(_dung_goc(tmp_path, muc), tep_so_do=tmp_path / "vang.json")
     assert len(viec) == 1
     dong = viec[0][2]
-    assert f"{dwt.NGUONG_SO} worktree tạm có thể gỡ" in dong
+    # 29/11/2026: không có ảnh chụp phân loại thì số này là CẬN TRÊN chưa phân loại — không được gọi là «có thể gỡ»
+    assert f"{dwt.NGUONG_SO} worktree tạm CHƯA phân loại sạch/dở" in dong and "tối đa" in dong
+    assert "có thể gỡ" not in dong
     assert f"tổng {dwt.NGUONG_SO + 1}" in dong and "luôn được giữ" in dong
 
 

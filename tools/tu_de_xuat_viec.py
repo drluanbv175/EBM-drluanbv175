@@ -1455,19 +1455,22 @@ def giac_quan_worktree_tich_tu() -> list[tuple[int, str, str, str]]:
     (`~/Library/Metadata`) phình lên 9,9 GB; không bộ đếm nào nhìn chỗ đó nên nó lớn âm thầm tới khi đĩa gần đầy. Logic ở
     `tools/don_worktree_tam.giac_quan` (một nguồn cho CLI và bảng này): chỉ ĐẾM thư mục nên tức thì, không gọi git; dung lượng chỉ
     nói khi có ảnh chụp lượt quét đầy đủ còn hạn. Ngoại tuyến. Vắng thư mục gốc hoặc đọc không được ⇒ giác quan chết (⚪), KHÔNG
-    phải «worktree vẫn trong ngưỡng»."""
+    phải «worktree vẫn trong ngưỡng». VÁ 29/11/2026: 🛎 chỉ khi phần GỠ ĐƯỢC vượt ngưỡng; tổng dung lượng vượt mà phần gỡ
+    được không vượt ⇒ dòng ⓘ (trước đó 🛎 «36 có thể gỡ» trong khi chỉ 6 sạch — chạy lệnh xong dòng vẫn còn mãi)."""
     _SO_GIAC_QUAN["chay"] += 1
     nhan = ["", "worktree tạm tích tụ"]
     try:
         sp = _ilu_mea.spec_from_file_location("_dwt_tdxv", Path(__file__).resolve().parent / "don_worktree_tam.py")
         dwt = _ilu_mea.module_from_spec(sp)
         sp.loader.exec_module(dwt)
-        viec, chet = dwt.giac_quan()
+        thong_tin: list[str] = []
+        viec, chet = dwt.giac_quan(thong_tin=thong_tin)
     except Exception as exc:  # noqa: BLE001 — cảm biến hỏng phải hiện ra
         _ghi_chet(nhan, f"lỗi {type(exc).__name__}")
         return []
     for c in chet:
         _ghi_chet(nhan, c)
+    _THONG_TIN.extend(thong_tin)  # 29/11/2026: tổng GB vượt ngưỡng mà phần gỡ được không vượt ⇒ ⓘ, không phải 🛎
     return viec
 
 
