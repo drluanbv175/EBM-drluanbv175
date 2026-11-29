@@ -115,3 +115,84 @@ def test_tu_sua_chua_co_muc_chi_muc_bo_nho():
     s = (HERE / "tu_sua_chua.py").read_text(encoding="utf-8")
     assert '"tools/chi_muc_bo_nho.py", "--kiem-nen", "--im-khi-on"' in s
     assert '"tools/chi_muc_bo_nho.py", "--nen", "--ap-dung"], False)' in s
+
+
+def test_tu_do_thu_muc_bo_nho_that_khong_nuot_loi_import(tmp_path, monkeypatch):
+    """Vá 29/11/2026: không chỉ định thư mục ⇒ phải dò THẬT qua bộ dò cây chính + sync_memory.
+
+    Bản đầu import tên không tồn tại trong `try/except Exception` ⇒ trên máy thật luôn ⚪ mà mọi test
+    (đều đặt EBM_MEMORY_DIR) vẫn xanh. Ở đây đi đúng đường tự dò: dựng thư mục projects giả mang đúng
+    tên Claude Code tính cho cây chính, rồi đòi `tim_thu_muc()` trả về đúng nó.
+    """
+    monkeypatch.delenv("EBM_MEMORY_DIR", raising=False)
+    sys.path.insert(0, str(HERE))
+    import dong_bo_skill_claude_codex as DB
+    import sync_memory as SM
+    goc = DB._resolve_repo_root(HERE)
+    du_an = tmp_path / "projects"
+    mem = du_an / SM.claude_project_slug(goc) / "memory"
+    mem.mkdir(parents=True)
+    (mem / "MEMORY.md").write_text("# Memory Index\n", encoding="utf-8")
+    monkeypatch.setattr(SM, "PROJECTS", du_an)
+    assert CM.tim_thu_muc() == mem
+    (mem / "MEMORY.md").unlink()
+    assert CM.tim_thu_muc() is None, "thiếu MEMORY.md ⇒ ⚪, không đoán"
+
+
+def _mo_coi(d: Path) -> None:
+    (d / "project-mo-coi-2026-08-01.md").write_text(
+        "---\nname: project-mo-coi\ndescription: \"Việc cũ không ai trỏ tới — PR #5 đã gộp\"\nmetadata:\n  type: project\n---\nx\n",
+        encoding="utf-8")
+    (d / "reference-mo-coi.md").write_text("---\nname: ref-x\ndescription: Bảng DNS\ntype: reference\n---\n", encoding="utf-8")
+    (d / "feedback-luat-mo-coi.md").write_text(
+        "---\nname: luat-x\ndescription: Hỏi tự sát trước khi kê thuốc ngủ\nmetadata:\n  type: feedback\n---\n", encoding="utf-8")
+
+
+def test_mo_coi_du_an_duoc_gom_tang_hai_luat_thi_bao_khong_gom(tmp_path, monkeypatch, capsys):
+    """Vá 29/11/2026: 111/309 tệp thật mồ côi ⇒ phiên sau không bao giờ thấy. Dự án/tham chiếu ⇒ gom tầng 2
+    (dòng từ frontmatter, chỉ nối thêm); luật làm việc ⇒ 🟠, KHÔNG tự gom (luật có thể đã bị thay)."""
+    d = _bo_nho(tmp_path)
+    monkeypatch.setenv("EBM_MEMORY_DIR", str(d))
+    CM.main(["--nen", "--ap-dung"])          # dọn mục đã đóng của fixture trước — để mã 1 dưới đây CHỈ do mồ côi
+    assert CM.main(["--kiem-nen", "--im-khi-on"]) == 0, "nền phải sạch, nếu không phép thử mồ côi bị che"
+    _mo_coi(d)
+    kq = CM.do(d)
+    assert kq["mo_coi_gom"] == ["project-mo-coi-2026-08-01.md", "reference-mo-coi.md"]
+    assert kq["mo_coi_luat"] == ["feedback-luat-mo-coi.md"]
+    assert CM.main(["--kiem-nen", "--im-khi-on"]) == 1, "còn mồ côi gom được ⇒ tu_sua_chua phải ra tay"
+    assert CM.main(["--nen"]) == 0 and "project-mo-coi" not in (d / "chi-muc-luu-tru-du-an-2026.md").read_text(
+        encoding="utf-8"), "chạy khô không ghi"
+    assert CM.main(["--nen", "--ap-dung"]) == 0
+    luu = (d / "chi-muc-luu-tru-du-an-2026.md").read_text(encoding="utf-8")
+    assert "- [project-mo-coi](project-mo-coi-2026-08-01.md) — Việc cũ không ai trỏ tới — PR #5 đã gộp" in luu
+    assert "- [ref-x](reference-mo-coi.md) — Bảng DNS" in luu
+    assert "feedback-luat-mo-coi.md" not in luu, "luật làm việc không được tự gom"
+    assert list(d.glob("chi-muc-luu-tru-du-an-2026.md.bak-*")), "phải sao lưu tầng 2 trước khi ghi"
+    kq2 = CM.do(d)
+    assert kq2["mo_coi_gom"] == [] and kq2["mo_coi_luat"] == ["feedback-luat-mo-coi.md"]
+    assert CM.main(["--kiem-nen", "--im-khi-on"]) == 0, "luật mồ côi không làm vòng tự sửa lặp vô hạn"
+    capsys.readouterr()
+    assert CM.main([]) == 1 and "🟠 1 luật làm việc mồ côi" in capsys.readouterr().out
+    hv = _nap("hom_viec_mot_cua").dong_bo_nho()
+    assert "🟠 1 luật làm việc mồ côi" in hv
+
+
+def test_dong_tu_tep_mot_dong_cat_ranh_gioi_tu(tmp_path):
+    p = tmp_path / "project-dai.md"
+    p.write_text("---\nname: dai\ndescription: " + "chữ dài " * 60 + "\n---\n", encoding="utf-8")
+    dong = CM.dong_tu_tep(p)
+    assert "\n" not in dong and dong.endswith(" …") and len(dong) < 200
+    q = tmp_path / "feedback_khong_fm.md"
+    q.write_text("nội dung không frontmatter\n", encoding="utf-8")
+    assert CM.dau_tep(q)["type"] == "feedback", "thiếu frontmatter ⇒ suy loại từ tiền tố tên tệp"
+
+
+def test_ngoac_chua_dong_khong_nuot_lien_ket_dong_sau(tmp_path):
+    """Vá 29/11/2026: mô tả bị cắt còn «(» chưa đóng từng nuốt liên kết của dòng sau (regex vượt dòng)."""
+    d = _bo_nho(tmp_path)
+    for t in ("project-a-2026-01-01.md", "project-b-2026-01-02.md"):
+        (d / t).write_text("---\nname: x\n---\n", encoding="utf-8")
+    (d / "chi-muc-luu-tru-du-an-2026.md").write_text(
+        "---\nname: x\n---\n- [a](project-a-2026-01-01.md) — mô tả cắt (chưa đóng …\n"
+        "- [b](project-b-2026-01-02.md) — dòng sau\n", encoding="utf-8")
+    assert CM.do(d)["mo_coi"] == [], "cả hai tệp đều đã có dòng chỉ mục"
