@@ -3,6 +3,7 @@
  "sinh_ngay": "2026-09-21",
  "trang_thai": "BAC_SI_DA_DUYET",
  "bac_si_duyet_ghi": {"ngay": "2026-09-24", "ket_qua": "Bác sĩ trả lời «đúng hết» cho cả 80 câu trong phiên Claude 24/09/2026 (duyệt qua trang bảng 80 câu, đánh số theo thứ tự tệp).", "pham_vi": "Chỉ duyệt «cau_hoi»; «da_biet_chua_dat» vẫn là khoảng trống đo để theo dõi, không khẳng định."},
+ "sua_sau_duyet": [{"ngay": "2026-11-29", "so_dong": 4, "dong": ["sốt xuất huyết dengue ngoại trú dấu hiệu cảnh báo", "thoát vị đĩa đệm", "kháng sinh dự phòng", "tăng cân"], "ly_do": "Sổ thẻ đã nạp thêm thẻ đúng chủ đề sau ngày duyệt 24/09 (độ phủ tăng) nên 4 nhãn cũ hết đúng — đỏ y hệt trên bản tra_diem_kham.py của master (đo so sánh hai bản, 29/11). Dòng sửa mang «bac_si_duyet»: false cho tới khi bác sĩ duyệt lại; không dòng nào bị chuyển sang «da_biet_chua_dat» (không nới phép kiểm)."}],
  "cach_dung": "Bộ vàng cho tools/tra_diem_kham.py. Máy soạn nháp; bác sĩ duyệt bằng cách điền «bac_si_duyet»: true/false từng dòng (30–60 phút). ky_vong: 'trung' = phải ra ≥1 thẻ và MỌI thẻ ra phải mang ≥1 từ khoá; 'chua_giam_sat' = KHÔNG được ra thẻ nào; 'khong_tra_the_lac_de' = có ra hay không tuỳ, nhưng KHÔNG thẻ nào được mang cụm cấm. Từ khoá đã gấp dấu (không dấu, chữ thường). Bài test đọc sổ thẻ THẬT (EBM_MASTER.json, ngoài git) và tự bỏ qua (⚪ CHƯA KIỂM) khi máy không có sổ — không phải ĐẠT. Dòng «da_biet_chua_dat» KHÔNG được khẳng định (là khoảng trống độ phủ đã biết, đo để theo dõi) — sửa được thì chuyển lên «cau_hoi».",
  "cau_hoi": [
   {
@@ -319,9 +320,12 @@
   },
   {
    "q": "sốt xuất huyết dengue ngoại trú dấu hiệu cảnh báo",
-   "ky_vong": "chua_giam_sat",
-   "ghi_chu": "token dengue không có ở BẤT KỲ thẻ nào",
-   "bac_si_duyet": true
+   "ky_vong": "trung",
+   "the_phai_chua_mot_trong": [
+    "dengue"
+   ],
+   "ghi_chu": "24/09: token dengue không có ở BẤT KỲ thẻ nào ⇒ chua_giam_sat (bác sĩ duyệt). đo lại 29/11/2026 trên 3.249 thẻ đã duyệt: sổ đã có EVID-2026-2332 (WHO 2025 guideline arbovirus, nạp 12/11 — mới xác minh định danh, CHƯA trích khuyến cáo) nên nhãn cũ hết đúng; nay khẳng định mọi thẻ ra phải đúng chủ đề dengue. Chờ bác sĩ duyệt lại.",
+   "bac_si_duyet": false
   },
   {
    "q": "ung thư vú tầm soát",
@@ -331,15 +335,21 @@
   },
   {
    "q": "thoát vị đĩa đệm",
-   "ky_vong": "chua_giam_sat",
-   "ghi_chu": "0 thẻ",
-   "bac_si_duyet": true
+   "ky_vong": "trung",
+   "the_phai_chua_mot_trong": [
+    "thoat vi dia dem"
+   ],
+   "ghi_chu": "24/09: 0 thẻ ⇒ chua_giam_sat (bác sĩ duyệt). đo lại 29/11/2026 trên 3.249 thẻ đã duyệt: sổ đã có EVID-2026-2055 (châm cứu cho thần kinh toạ mạn do thoát vị đĩa đệm, nạp 08/11). Chờ bác sĩ duyệt lại.",
+   "bac_si_duyet": false
   },
   {
    "q": "kháng sinh dự phòng",
-   "ky_vong": "chua_giam_sat",
-   "ghi_chu": "0 thẻ chứa cụm này",
-   "bac_si_duyet": true
+   "ky_vong": "trung",
+   "the_phai_chua_mot_trong": [
+    "khang sinh du phong"
+   ],
+   "ghi_chu": "24/09: 0 thẻ chứa cụm này ⇒ chua_giam_sat (bác sĩ duyệt). đo lại 29/11/2026 trên 3.249 thẻ đã duyệt: sổ đã có EVID-2026-1970/1971/1972 (kháng sinh dự phòng viêm nội tâm mạc trước thủ thuật răng — AHA 2021, gộp quan sát, Cochrane 2022; nạp 08/11). Chờ bác sĩ duyệt lại.",
+   "bac_si_duyet": false
   },
   {
    "q": "tiền đái tháo đường",
@@ -441,13 +451,12 @@
   },
   {
    "q": "tăng cân",
-   "ky_vong": "khong_tra_the_lac_de",
-   "cam_tra_the_chua": [
-    "huyet ap",
-    "mach vanh"
+   "ky_vong": "trung",
+   "the_phai_chua_mot_trong": [
+    "tang can"
    ],
-   "ghi_chu": "«cân» ⇒ «cần»",
-   "bac_si_duyet": true
+   "ghi_chu": "24/09: khong_tra_the_lac_de, cấm «huyet ap»/«mach vanh» (lỗi «cân» ⇒ «cần»; bác sĩ duyệt). đo lại 29/11/2026 trên 3.249 thẻ đã duyệt: 3 thẻ ra đều nói THẲNG «tăng cân» (glucocorticoid liều thấp EVID-2026-3897, mirtazapine 2420, thuốc chống trầm cảm 2426) nhưng tiêu đề cũng có chữ «huyết áp» ⇒ phép cấm cụm thô báo sai. Đổi sang khẳng định CHẶT hơn: mọi thẻ ra phải mang đúng cụm «tăng cân» — thẻ chỉ có «tăng huyết áp» hay «tăng … cần» vẫn đỏ. Chờ bác sĩ duyệt lại.",
+   "bac_si_duyet": false
   },
   {
    "q": "đau chân",
