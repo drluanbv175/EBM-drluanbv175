@@ -111,7 +111,50 @@ def _missing_markers(path: Path, markers: list[str]) -> list[str]:
 # Lịch sử nay nằm nguyên văn ở audit/NHAT-KY-SU-CO.md (tới 01/10/2026) và audit/nhat-ky/
 # (từ 01/10/2026). Vượt ngân sách ⇒ FAIL, để sự cố mới được ghi vào nhật ký thay vì làm
 # CLAUDE.md phình trở lại.
-NGAN_SACH_CLAUDE_MD = 60_000
+# 29/11/2026 — tách HAI TẦNG (bác sĩ: «Làm tất cả vấn đề đảm bảo sử dụng token hiệu quả…»): luật chi tiết §2–§3,
+# §6.2–§7, §8 dời NGUYÊN VĂN sang `.claude/rules/*.md` (nạp theo `paths:`), CLAUDE.md còn 30.227 ký tự. Ngân sách hạ
+# 60.000 → 34.000 để tầng 1 không phình lại; luật chi tiết mới vào đúng tệp tầng 2.
+NGAN_SACH_CLAUDE_MD = 34_000
+THU_MUC_TANG_HAI = ROOT / ".claude" / "rules"
+_CON_TRO_TANG_HAI = re.compile(r"`([a-z0-9-]+\.md)`")
+
+
+def tep_tang_hai(thu_muc: Path | None = None) -> dict[str, Path]:
+    """Các tệp tầng 2 (`.claude/rules/*.md`), khoá là tên tệp."""
+    thu_muc = thu_muc or THU_MUC_TANG_HAI
+    return {p.name: p for p in sorted(thu_muc.glob("*.md"))} if thu_muc.is_dir() else {}
+
+
+def check_tang_hai(claude_md: Path | None = None, thu_muc: Path | None = None) -> dict[str, Any]:
+    """Hợp đồng hai tầng của CLAUDE.md (29/11/2026). Ba luật:
+      1. Mỗi tệp tầng 2 phải được CLAUDE.md nhắc tên (không có tệp luật mồ côi mà không phiên nào biết để đọc).
+      2. Mỗi tên `<x>.md` CLAUDE.md nhắc kèm chữ «tầng 2» trên cùng dòng phải có tệp thật (con trỏ không gãy).
+      3. Mỗi tệp tầng 2 phải mở đầu bằng frontmatter có `paths:` — thiếu thì Claude Code nạp nó MỌI lượt, mất
+         đúng mục đích tiết kiệm token của việc tách tầng.
+    """
+    claude_md = claude_md or ROOT_DOCS["CLAUDE.md"]
+    tep = tep_tang_hai(thu_muc)
+    loi: list[str] = []
+    if not claude_md.exists():
+        return {"name": "claude_md_tang_hai", "status": "FAIL", "errors": [f"không thấy {claude_md}"]}
+    van_ban = _read(claude_md)
+    for ten, duong in tep.items():
+        if ten not in van_ban:
+            loi.append(f".claude/rules/{ten} không được CLAUDE.md nhắc tới — tệp luật mồ côi, không phiên nào biết để đọc")
+        dau = _read(duong).split("\n---\n", 1)[0]
+        if not (dau.startswith("---\n") and "\npaths:" in dau):
+            loi.append(f".claude/rules/{ten} thiếu frontmatter `paths:` — Claude Code sẽ nạp nó MỌI lượt")
+    for so, dong in enumerate(van_ban.splitlines(), 1):
+        if "tầng 2" not in dong:
+            continue
+        for ten in _CON_TRO_TANG_HAI.findall(dong):
+            if ten not in tep:
+                loi.append(f"CLAUDE.md:{so}: con trỏ tầng 2 `{ten}` không có tệp .claude/rules/{ten}")
+    ket_qua: dict[str, Any] = {"name": "claude_md_tang_hai", "status": "FAIL" if loi else "PASS",
+                               "so_tep": len(tep)}
+    if loi:
+        ket_qua["errors"] = list(dict.fromkeys(loi))
+    return ket_qua
 
 
 def check_claude_md_budget(path: Path | None = None,
@@ -241,7 +284,9 @@ def check_tac_vu_lich_trong_doctrine(
          đâu, kể cả ngoài dấu huyền.
     Không đọc được sổ kỳ vọng hoặc thư mục nguồn ⇒ FAIL (không đo được không phải «ổn»).
     """
-    tai_lieu = ROOT_DOCS if tai_lieu is None else tai_lieu
+    # 29/11/2026: tầng 2 (`.claude/rules/*.md`) là doctrine ngang CLAUDE.md — luật dời sang đó không được lọt chốt.
+    tai_lieu = ({**ROOT_DOCS, **{f".claude/rules/{t}": p for t, p in tep_tang_hai().items()}}
+                if tai_lieu is None else tai_lieu)
     thu_muc = thu_muc_tac_vu or THU_MUC_TAC_VU_LICH
     so = so_ky_vong or SO_LICH_KY_VONG
     da_bo = TAC_VU_LICH_DA_BO if da_bo is None else da_bo
@@ -461,6 +506,7 @@ def run_verification() -> dict[str, Any]:
     checks = [
         check_root_docs(),
         check_claude_md_budget(),
+        check_tang_hai(),
         check_nhat_ky_su_co(),
         check_tac_vu_lich_trong_doctrine(),
         check_medical_docs(),

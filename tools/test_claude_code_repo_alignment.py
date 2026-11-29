@@ -47,6 +47,7 @@ def test_claude_code_repo_alignment_overall_passes():
         "claude_md_budget",
         "nhat_ky_su_co",  # 01/10/2026: tệp nhật ký cũ đóng băng + quy ước audit/nhat-ky/
         "doctrine_tac_vu_lich",  # 14/11/2026: doctrine không nhắc tác vụ lịch đã bỏ
+        "claude_md_tang_hai",  # 29/11/2026: CLAUDE.md hai tầng — .claude/rules/ có paths:, con trỏ không gãy
         "medical_repo_docs",
         "tracked_contract_files",
         "agent_health",  # 19/11/2026: thay agent_sync_health khi gỡ bản sao Codex

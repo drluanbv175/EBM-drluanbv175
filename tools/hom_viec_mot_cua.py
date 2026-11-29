@@ -151,6 +151,22 @@ def lam_moi(tep: Path | None = None) -> int:
             pass
 
 
+def dong_bo_nho() -> str | None:
+    """MỘT dòng «🧠 việc dở theo bộ nhớ» (29/11/2026 — bác sĩ: «…không bị quên giữa các phiên»).
+
+    Bảng `state/hom-viec.json` chỉ biết việc mà các giác quan đo được; việc dở ghi trong bộ nhớ phiên (PR chờ gộp của phiên
+    trước, quyết định treo, «tách phiên») thì không giác quan nào thấy. Đọc MEMORY.md tại chỗ (< 50 ms, không mạng). Lỗi bất kỳ
+    ⇒ None: hòm việc không bao giờ chết vì dòng phụ này."""
+    try:
+        thu_muc = str(Path(__file__).resolve().parent)
+        if thu_muc not in sys.path:
+            sys.path.insert(0, thu_muc)
+        import chi_muc_bo_nho as _cmbn
+        return _cmbn.dong_hom_viec()
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Hòm việc một cửa — ≤ 12 dòng việc của bác sĩ (đọc bảng sinh sẵn)")
     ap.add_argument("--doc", action="store_true", help="in hòm việc từ state/hom-viec.json (mặc định)")
@@ -162,6 +178,9 @@ def main(argv: list[str] | None = None) -> int:
     d = doc()
     for dong in dong_hom(d):
         print(dong)
+    bo_nho = dong_bo_nho()
+    if bo_nho:
+        print(bo_nho)
     tuoi = tuoi_gio(d) if d else None
     if a.lam_moi_nen and (d is None or tuoi is None or tuoi > HAN_GIO):
         phong_nen()

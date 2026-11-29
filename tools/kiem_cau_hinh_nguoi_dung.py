@@ -30,6 +30,10 @@ BA RANH GIỚI:
     python3 tools/kiem_cau_hinh_nguoi_dung.py            # kiểm, chỉ đọc
     python3 tools/kiem_cau_hinh_nguoi_dung.py --ap-dung  # khôi phục (có sao lưu)
 
+KHOÁ LỒNG (29/11/2026): khối `khoa_con` của bản khai khai khoá con một cấp, vd
+`env.CLAUDE_AUTOCOMPACT_PCT_OVERRIDE`. Ghi đúng khoá con đó, giữ nguyên mọi khoá con
+khác của `env` — gán cả khối `env` sẽ xoá biến môi trường riêng của máy.
+
 Mã thoát: 0 = khớp · 1 = lệch/thiếu · 2 = không ghi được.
 """
 from __future__ import annotations
@@ -116,6 +120,8 @@ def main() -> int:
     if not khai:
         print(f"⚠ Chưa có bản khai {KHAI.name} — không biết phải giữ khoá nào.", file=sys.stderr)
         return 1
+    khai_con = {k: v for k, v in ((doc_json(KHAI) or {}).get("khoa_con") or {}).items()
+                if isinstance(v, dict)}
     vua_tao = False
     # 02/09/2026 — GỘP HAI VÁ CÙNG NGÀY, hai phiên khác nhau:
     #   · phiên cloud: `--tao-neu-thieu` DỰNG settings.json khi máy chưa có;
@@ -152,10 +158,20 @@ def main() -> int:
         dang_co = hien.get(ten, "(KHÔNG CÓ)")
         if dang_co != muon:
             lech.append((ten, dang_co, muon))
+    # Khoá lồng: so theo từng khoá con, không so cả khối.
+    lech_con: list[tuple[str, str, object, object]] = []
+    for khoi, con in khai_con.items():
+        dang_khoi = hien.get(khoi) if isinstance(hien.get(khoi), dict) else {}
+        for ten_con, m in con.items():
+            muon = m.get("gia_tri")
+            dang_co = dang_khoi.get(ten_con, "(KHÔNG CÓ)")
+            if dang_co != muon:
+                lech_con.append((khoi, ten_con, dang_co, muon))
 
-    if not lech:
+    so_con = sum(len(v) for v in khai_con.values())
+    if not lech and not lech_con:
         if not a.im_khi_on:
-            print(f"🟢 {len(khai)} khoá người dùng khớp bản khai.")
+            print(f"🟢 {len(khai) + so_con} khoá người dùng khớp bản khai.")
         # Khoá khớp bản khai KHÔNG có nghĩa giá trị đã khai còn ĐỦ: kho skill lớn
         # dần theo mỗi lần cài plugin. Chỉ nói khi ĐO ĐƯỢC là đã vượt.
         do = do_ngan_sach()
@@ -168,8 +184,13 @@ def main() -> int:
             return 1
         return 0
 
-    print(f"🔴 {len(lech)} khoá người dùng LỆCH bản khai "
+    print(f"🔴 {len(lech) + len(lech_con)} khoá người dùng LỆCH bản khai "
           f"— nhiều khả năng app vừa ghi đè settings.json:")
+    for khoi, ten_con, dang_co, muon in lech_con:
+        print(f"   • {khoi}.{ten_con}: đang là {dang_co!r}, phải là {muon!r}")
+        ly_do = (khai_con[khoi][ten_con].get("ly_do") or "").strip()
+        if ly_do:
+            print(f"     {ly_do}")
     for ten, dang_co, muon in lech:
         print(f"   • {ten}: đang là {dang_co!r}, phải là {muon!r}")
         ly_do = (khai[ten].get("ly_do") or "").strip()
@@ -201,22 +222,32 @@ def main() -> int:
         thuc = doc_json_nghiem(SETTINGS) if SETTINGS.exists() else {}
         for ten, _cu, muon in lech:
             thuc[ten] = muon              # CHỈ khoá đã khai; không đụng khoá khác
+        for khoi, ten_con, _cu, muon in lech_con:
+            if not isinstance(thuc.get(khoi), dict):
+                thuc[khoi] = {}
+            thuc[khoi][ten_con] = muon    # CHỈ khoá con đã khai; giữ khoá con khác
         SETTINGS.write_text(json.dumps(thuc, ensure_ascii=False, indent=2) + "\n",
                             encoding="utf-8", newline="\n")
         local = SETTINGS.parent / "settings.local.json"
         if local.is_file():
             loc = doc_json_nghiem(local)
             giu = [(ten, muon) for ten, _cu, muon in lech if ten in loc and loc[ten] != muon]
-            if giu:
+            # `.local` đè từng khoá con ⇒ khoá con nằm ở `.local` mà lệch thì sửa ở đó luôn.
+            giu_con = [(khoi, ten_con, muon) for khoi, ten_con, _cu, muon in lech_con
+                       if isinstance(loc.get(khoi), dict) and ten_con in loc[khoi]
+                       and loc[khoi][ten_con] != muon]
+            if giu or giu_con:
                 shutil.copy2(local, local.with_name(f"settings.local.json.bak-{dau_thoi_gian}"))
                 for ten, muon in giu:
                     loc[ten] = muon
+                for khoi, ten_con, muon in giu_con:
+                    loc[khoi][ten_con] = muon
                 local.write_text(json.dumps(loc, ensure_ascii=False, indent=2) + "\n",
                                  encoding="utf-8", newline="\n")
     except (OSError, ValueError) as exc:
         print(f"✗ Không ghi được {SETTINGS}: {exc}", file=sys.stderr)
         return 2
-    print(f"\n✓ Đã khôi phục {len(lech)} khoá"
+    print(f"\n✓ Đã khôi phục {len(lech) + len(lech_con)} khoá"
           + (f" (sao lưu {luu.name})." if luu else " (file mới, không cần sao lưu)."))
     print("   Mở lại Claude Code để danh sách skill được dựng theo ngân sách mới.")
     return 0
