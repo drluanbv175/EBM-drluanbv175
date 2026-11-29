@@ -109,7 +109,7 @@ def quet_day_du(goc: str | Path | None = None, chay=None, do_dung_luong: bool = 
     chay = chay or _chay_git
     nh = quet_nhanh(goc)
     khung = {"sach": [], "ban": [], "sao_luu": [], "khong_worktree": [], "chua_do": [],
-             "byte_sach": 0, "byte_tong": 0}
+             "byte_sach": 0, "byte_tong": 0, "byte_sach_theo_ten": {}}
     if not nh["do_duoc"]:
         return {**nh, **khung}
     if not tu_tiem and shutil.which("git") is None:
@@ -136,6 +136,7 @@ def quet_day_du(goc: str | Path | None = None, chay=None, do_dung_luong: bool = 
         else:
             kq["sach"].append(ten)
             kq["byte_sach"] += b
+            kq["byte_sach_theo_ten"][ten] = b
     return kq
 
 
@@ -200,6 +201,20 @@ def don(ten_ds: list[str], goc: str | Path | None = None, ap_dung: bool = False,
     return kq
 
 
+def sau_khi_go(kq: dict, da_go: list[str]) -> dict:
+    """Kết quả quét sau khi đã gỡ `da_go`: trừ đúng số và byte của những cái đã gỡ (ảnh chụp không được đếm cái đã mất)."""
+    bo = set(da_go)
+    theo_ten = kq.get("byte_sach_theo_ten") or {}
+    tru = sum(int(theo_ten.get(t, 0)) for t in bo)
+    moi = dict(kq)
+    moi["sach"] = [t for t in kq.get("sach") or [] if t not in bo]
+    moi["byte_sach_theo_ten"] = {t: b for t, b in theo_ten.items() if t not in bo}
+    moi["byte_sach"] = max(0, int(kq.get("byte_sach", 0)) - tru)
+    moi["byte_tong"] = max(0, int(kq.get("byte_tong", 0)) - tru)
+    moi["tong"] = max(0, int(kq.get("tong", 0)) - len(bo & set(kq.get("sach") or [])))
+    return moi
+
+
 def ghi_so_do(kq: dict, tep: Path | None = None, bay_gio: dt.datetime | None = None) -> None:
     """Ghi ảnh chụp lượt quét đầy đủ để giác quan nói được về DUNG LƯỢNG mà không phải quét lại."""
     tep = tep or SO_DO
@@ -208,10 +223,32 @@ def ghi_so_do(kq: dict, tep: Path | None = None, bay_gio: dt.datetime | None = N
         tep.write_text(json.dumps({
             "do_luc": (bay_gio or dt.datetime.now()).isoformat(timespec="seconds"),
             "tong": kq.get("tong", 0), "so_sach": len(kq.get("sach") or []),
+            "so_ung_vien": sum(len(kq.get(k) or []) for k in ("sach", "ban", "chua_do")),
+            "so_ban": len(kq.get("ban") or []),
             "byte_tong": kq.get("byte_tong", 0), "byte_sach": kq.get("byte_sach", 0),
         }, ensure_ascii=False, indent=1), encoding="utf-8", newline="\n")
     except OSError:
         pass
+
+
+def _doc_so_do(tep: Path | None = None, bay_gio: dt.datetime | None = None) -> dict | None:
+    """Ảnh chụp lượt quét đầy đủ gần nhất còn hạn, dạng dict {gb_tong, gb_sach, so_sach, so_ung_vien, so_ban, ngay};
+    quá hạn/hỏng/vắng ⇒ None. `so_sach`/`so_ung_vien`/`so_ban` = None khi ảnh chụp kiểu cũ không ghi khoá đó."""
+    tep = tep or SO_DO
+    try:
+        d = json.loads(tep.read_text(encoding="utf-8"))
+        luc = dt.datetime.fromisoformat(str(d["do_luc"]))
+        if ((bay_gio or dt.datetime.now()) - luc).days > HAN_SO_DO_NGAY:
+            return None
+
+        def _so(k):
+            v = d.get(k)
+            return int(v) if isinstance(v, int) and not isinstance(v, bool) and v >= 0 else None
+        return {"gb_tong": float(d["byte_tong"]) / _GB, "gb_sach": float(d.get("byte_sach", 0)) / _GB,
+                "so_sach": _so("so_sach"), "so_ung_vien": _so("so_ung_vien"), "so_ban": _so("so_ban"),
+                "ngay": luc.strftime("%d/%m")}
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return None
 
 
 def _so_do_gan_nhat(tep: Path | None = None, bay_gio: dt.datetime | None = None) -> tuple[float | None, float | None, str]:
@@ -231,29 +268,74 @@ def _so_do_gan_nhat(tep: Path | None = None, bay_gio: dt.datetime | None = None)
 
 
 def giac_quan(goc: str | Path | None = None, quet_fn=None, tep_so_do: Path | None = None,
-              bay_gio: dt.datetime | None = None) -> tuple[list[tuple[int, str, str, str]], list[str]]:
-    """Giác quan cho hòm việc: (việc, lý do chưa đo được). Chỉ ĐẾM (tức thì) — dung lượng lấy từ ảnh chụp còn hạn, nếu có.
+              bay_gio: dt.datetime | None = None,
+              thong_tin: list[str] | None = None) -> tuple[list[tuple[int, str, str, str]], list[str]]:
+    """Giác quan cho hòm việc: (việc, lý do chưa đo được). Chỉ ĐẾM (tức thì) — phân loại sạch/dở và dung lượng lấy từ ảnh
+    chụp lượt quét đầy đủ còn hạn, nếu có. Không đo được ⇒ ([], [lý do]) — một dòng ⚪, KHÔNG BAO GIỜ đọc thành «worktree
+    vẫn trong ngưỡng».
 
-    Không đo được ⇒ ([], [lý do]) — một dòng ⚪, KHÔNG BAO GIỜ đọc thành «worktree vẫn trong ngưỡng»."""
+    VÁ 29/11/2026 — báo đỏ giả không bao giờ tắt. Đo 29/11: bảng ghi «36 worktree tạm có thể gỡ … vượt ngưỡng 40» kèm 🛎,
+    trong khi lượt quét đầy đủ cùng ngày chỉ thấy 6 worktree SẠCH (0,22 GB); 30 cái còn việc dở của phiên khác. Ba lỗi:
+    (1) «36 có thể gỡ» là số worktree git CHƯA phân loại, không phải số gỡ được; (2) «vượt ngưỡng 40» in cả khi lý do thật
+    là dung lượng; (3) ngưỡng GB so với TỔNG dung lượng — gồm bản sao lưu, thư mục thường, worktree còn việc dở, những thứ
+    lệnh được đề xuất KHÔNG BAO GIỜ gỡ — nên chạy lệnh xong dòng 🛎 vẫn còn mãi. Nay:
+      · 🛎 (máy làm được) CHỈ khi phần GỠ ĐƯỢC vượt ngưỡng: số sạch (theo ảnh chụp; worktree tạo SAU lượt quét tính là
+        có thể gỡ — cận trên) hoặc dung lượng sạch. Không có ảnh chụp còn hạn ⇒ số ứng viên chưa phân loại là cận trên,
+        dòng nói rõ «chưa phân loại».
+      · tổng dung lượng vượt ngưỡng mà phần gỡ được KHÔNG vượt ⇒ dòng ⓘ (vào `thong_tin`): con số thật, không phải việc
+        của máy; tổng vượt ngưỡng GẤP ⇒ 👤 ưu tiên 1 — phần giữ lại (bản sao lưu, việc dở) cần bác sĩ quyết.
+      · dòng chỉ ghi «vượt ngưỡng …» theo đúng ngưỡng đã vượt."""
     nh = (quet_fn or quet_nhanh)(goc)
     if not nh.get("do_duoc"):
         return [], [str(nh.get("ly_do") or "không đo được số worktree tạm")]
     tong = int(nh.get("tong") or 0)
     ung = len(nh.get("ung_vien") or [])
-    gb, _gb_sach, ngay = _so_do_gan_nhat(tep_so_do, bay_gio)
-    if ung >= NGUONG_SO_GAP or (gb is not None and gb >= NGUONG_GB_GAP):
-        uu = 1
-    elif ung >= NGUONG_SO or (gb is not None and gb >= NGUONG_GB):
-        uu = 2
+    sd = _doc_so_do(tep_so_do, bay_gio)
+    phan_loai = sd is not None and sd["so_sach"] is not None and sd["so_ung_vien"] is not None
+    if phan_loai:
+        moi = max(0, ung - sd["so_ung_vien"])        # worktree tạo SAU lượt quét đầy đủ — chưa phân loại
+        go_duoc = min(ung, sd["so_sach"] + moi)      # đã gỡ bớt sau lượt quét ⇒ không vượt số đang có
+        gb_go = sd["gb_sach"]
     else:
-        return [], []
-    them = f" ≈ {gb:.1f} GB (đo {ngay})" if gb is not None else ""
-    giu = tong - ung
-    dong = (f"{ung} worktree tạm có thể gỡ ở {goc_worktree(goc)}{them} — vượt ngưỡng {NGUONG_SO} "
-            f"(tổng {tong}; {giu} bản sao lưu/thư mục thường luôn được giữ); "
-            "chỉ worktree SẠCH mới gỡ, cái còn thay đổi chưa commit giữ nguyên")
-    return [(uu, "🛎", dong, "python3 tools/don_worktree_tam.py")], []
+        moi, go_duoc, gb_go = 0, ung, None           # cận trên: chưa biết cái nào sạch
+    gb_tong = sd["gb_tong"] if sd is not None else None
+    ngay = sd["ngay"] if sd is not None else ""
 
+    vuot: list[str] = []
+    uu = 0
+    if go_duoc >= NGUONG_SO:
+        uu = 1 if go_duoc >= NGUONG_SO_GAP else 2
+        vuot.append(f"{NGUONG_SO_GAP if uu == 1 else NGUONG_SO} worktree")
+    if gb_go is not None and gb_go >= NGUONG_GB:
+        uu_gb = 1 if gb_go >= NGUONG_GB_GAP else 2
+        uu = min(uu, uu_gb) if uu else uu_gb
+        vuot.append(f"{NGUONG_GB_GAP if uu_gb == 1 else NGUONG_GB:.1f} GB gỡ được")
+    giu = tong - go_duoc
+    if uu:
+        if phan_loai:
+            them = f" (lượt quét đầy đủ {ngay}: {sd['so_sach']} sạch ≈ {gb_go:.2f} GB"
+            them += f"; {moi} tạo sau lượt quét, chưa phân loại)" if moi else ")"
+            dau = f"{go_duoc} worktree tạm gỡ được ở {goc_worktree(goc)}{them}"
+        else:
+            dau = (f"{go_duoc} worktree tạm CHƯA phân loại sạch/dở ở {goc_worktree(goc)} — số gỡ được tối đa, "
+                   "lệnh dưới phân loại rồi chỉ gỡ cái sạch")
+        dong = (f"{dau} — vượt ngưỡng {' và '.join(vuot)} (tổng {tong}; {giu} còn việc dở/bản sao lưu/thư mục thường "
+                "luôn được giữ); chỉ worktree SẠCH mới gỡ, cái còn thay đổi chưa commit giữ nguyên")
+        return [(uu, "🛎", dong, "python3 tools/don_worktree_tam.py")], []
+
+    if gb_tong is not None and gb_tong >= NGUONG_GB:
+        go_txt = (f"chỉ {go_duoc} worktree sạch ≈ {gb_go:.2f} GB gỡ được" if phan_loai
+                  else "chưa phân loại phần gỡ được")
+        ban = f"{sd['so_ban']} worktree còn việc dở, " if sd.get("so_ban") is not None else ""
+        dong = (f"Worktree tạm chiếm ≈ {gb_tong:.1f} GB ở {goc_worktree(goc)} (đo {ngay}) — vượt ngưỡng "
+                f"{NGUONG_GB_GAP if gb_tong >= NGUONG_GB_GAP else NGUONG_GB:.1f} GB nhưng {go_txt}; phần còn lại là "
+                f"{ban}bản sao lưu và thư mục thường — máy không gỡ")
+        if gb_tong >= NGUONG_GB_GAP:
+            return [(1, "👤", dong + " — bác sĩ quyết phần giữ lại (bản sao lưu cũ, worktree bỏ dở)",
+                     "python3 tools/don_worktree_tam.py")], []
+        if thong_tin is not None:
+            thong_tin.append(dong)
+    return [], []
 
 def _in_bang(kq: dict) -> None:
     g = goc_worktree()
@@ -293,6 +375,8 @@ def main(argv: list[str] | None = None) -> int:
         ghi_so_do(kq)
         d = don(kq["sach"], a.goc, ap_dung=a.ap_dung)
         if a.ap_dung:
+            if d["da"]:
+                ghi_so_do(sau_khi_go(kq, d["da"]))
             print(f"\n  ✓ đã gỡ {len(d['da'])} worktree · bỏ qua {len(d['bo_qua'])} · lỗi {len(d['loi'])}")
             for ten, vi in d["bo_qua"][:10]:
                 print(f"     ⏸ {ten} — {vi}")
