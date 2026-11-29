@@ -94,6 +94,28 @@ SKILL_DA_GO_CHO_TAI_KHOAN = {
 }
 
 
+_TEP_PY = re.compile(r"([\w./-]+\.py)\b")
+
+
+def la_lenh_con_cua_cong_cu(token: str, dong: str, goc: Path = REPO) -> bool:
+    """Token nằm cùng dòng với một công cụ `.py` mà công cụ ấy khai token thành chuỗi NGUYÊN VĂN (lệnh con argparse)
+    ⇒ là lệnh con, KHÔNG phải tham chiếu agent/skill.
+
+    29/11/2026: `chan-doan-lm` (lệnh con của `bieu_do_hoi_quy.py`, nhắc trong phan-tich-thong-ke.md) bị nghi «gõ nhầm»
+    chỉ vì trùng 10 ký tự đầu với agent `chan-doan-xac-suat` ⇒ BH44 đỏ GIẢ. Kiểm bằng chính mã nguồn công cụ, không
+    bằng danh sách tay; công cụ không đọc được (bản sao trần) ⇒ False — vẫn nghi như cũ (fail-closed)."""
+    for duong in _TEP_PY.findall(dong):
+        for ung in (goc / duong, goc / "medical-ebm-automation" / duong):
+            try:
+                if ung.is_file():
+                    nd = ung.read_text(encoding="utf-8", errors="replace")
+                    if f'"{token}"' in nd or f"'{token}'" in nd:
+                        return True
+            except OSError:
+                continue
+    return False
+
+
 def phan_loai_runtime(rt: set[str], nguon: set[str]) -> tuple[list[str], list[str]]:
     """(skill runtime KHÔNG có nguồn — 🔴, skill đã gỡ có chủ ý còn ở runtime chờ bác sĩ gỡ khỏi tài khoản — 👤)."""
     da_go = set(SKILL_DA_GO_CHO_TAI_KHOAN) - nguon
@@ -151,6 +173,10 @@ def main() -> int:
                 continue
             # chỉ nghi khi giống RẤT DÀI một tên thật — dấu hiệu đổi tên/gõ nhầm
             if any(t[:10] == m[:10] for t in phan_giai if len(t) >= 10 and len(m) >= 10):
+                # mọi lần nhắc đều là lệnh con của công cụ cùng dòng ⇒ không phải tham chiếu (một lần đứng riêng vẫn nghi)
+                dong_chua = [d for d in s.splitlines() if f"`{m}`" in d]
+                if dong_chua and all(la_lenh_con_cua_cong_cu(m, d) for d in dong_chua):
+                    continue
                 nghi_hong.setdefault(m, []).append(p.name)
 
     # ② agent không ai gọi
