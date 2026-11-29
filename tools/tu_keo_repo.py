@@ -1,0 +1,231 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""TỰ KÉO HAI REPO KHI MỞ PHIÊN — cây CHÍNH luôn ở bản mới nhất trên GitHub (chỉ tua nhanh).
+
+VÌ SAO CÓ (29/11/2026). Bác sĩ hỏi «Có tự động tải repo, skill hay những vấn đề cần thiết chưa». Đo sống: skill,
+cấu hình, chỉ mục bộ nhớ đã tự động mỗi phiên; repo thì KHÔNG — `kiem_cay_lam_viec.py` cố ý chỉ đo và báo,
+`dong_bo_tat_ca.py` làn git chỉ nói «N commit chưa KÉO». Bác sĩ chốt: «Tiếp tục làm 2 vấn đề còn lại, PR xanh
+thì gộp cho tôi». Hại của cây lạc hậu đã có thật: phiên mới đọc mã cũ rồi chẩn sai (BH93 — báo «chưa vá» thứ đã
+vá); lịch nền và `tu_khoi_dong` chạy script TỪ cây chính nên chạy luôn mã cũ (memory 29/09/2026, lượt tuần sập
+vì cây chưa có bản vá đã gộp). Công cụ này được `tu_sua_chua.py` gọi ĐẦU TIÊN mỗi phiên (Mac và Windows), để mọi
+việc tự sửa sau nó chạy trên mã mới.
+
+CHỈ KÉO KHI ĐỦ MỌI ĐIỀU KIỆN — thiếu một là KHÔNG chạm cây, chỉ in lý do:
+  1. không phải phiên Cloud (container clone mới mỗi phiên, không có gì để kéo);
+  2. cây CHÍNH — gốc dò qua `--git-common-dir`/`ebm.cayChinh` (`dong_bo_skill_claude_codex._resolve_repo_root`),
+     repo y khoa ở vị trí lồng/anh em (`kiem_cay_lam_viec.cac_cay_can_soi`); KHÔNG BAO GIỜ đụng worktree phiên;
+  3. đang đứng ở nhánh CHÍNH khai báo (`kiem_cay_lam_viec.NHANH_CHINH` — một nơi định nghĩa); không đổi nhánh hộ;
+  4. không có thao tác git dở (merge · rebase · cherry-pick · revert · `index.lock`);
+  5. chỉ LẠC HẬU, không có commit cục bộ chưa đẩy (lệch hai phía ⇒ không tự gộp);
+  6. `sync_safety_check.py` không 🔴 (chỉ gọi khi thật sự có commit cần kéo — chốt mất ~10 giây);
+  7. `git merge --ff-only` — git tự từ chối khi sửa đổi chưa commit (thường của phiên khác) trùng tệp sắp đổi.
+KHÔNG commit · KHÔNG push · KHÔNG stash/reset/checkout · KHÔNG đổi nhánh. Không hỏi được GitHub, không phải repo,
+chốt an toàn không chạy được ⇒ ⚪ «chưa kiểm được» (mã 0 khi chưa biết cây lạc hậu) — «không đo được» KHÔNG phải
+«có vấn đề» (BH08), cũng KHÔNG phải «khớp».
+
+Dùng:
+    python3 tools/tu_keo_repo.py               # kiểm (có fetch, không đổi cây)
+    python3 tools/tu_keo_repo.py --ap-dung     # kéo tua nhanh nơi đủ điều kiện
+    … --im-khi-on                              # im khi khớp (cho tu_sua_chua/hook)
+
+Mã thoát: 0 = mọi cây khớp GitHub (hoặc chưa kiểm được) · 1 = còn cây lạc hậu (đã kéo xong thì lượt kiểm sau trả 0).
+"""
+from __future__ import annotations
+
+import argparse
+import importlib.util
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+from typing import Callable
+
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+
+TOOLS = Path(__file__).resolve().parent
+FETCH_CON_MOI_GIAY = 90          # vừa fetch trong chừng ấy giây ⇒ không fetch lại (lượt kiểm → sửa → kiểm của tu_sua_chua)
+HAN_MANG_GIAY = 30
+# Biến môi trường định vị repo: rò từ hook pre-commit/pytest sang tiến trình con là git chạy nhầm repo
+# (memory 27/10/2026 — «biến GIT_* rò rỉ làm mọi phép kiểm chạy sai thư mục»).
+_BIEN_GIT_DINH_VI = ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY",
+                     "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_PREFIX", "GIT_NAMESPACE")
+_THAO_TAC_DO = ("MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "rebase-merge", "rebase-apply", "index.lock")
+
+
+def _nap(ten: str):
+    """Nạp một công cụ cùng thư mục theo đường dẫn tệp (không phụ thuộc sys.path nơi gọi).
+
+    Đăng ký vào `sys.modules` TRƯỚC khi chạy (dataclass của module cần). Gọi ở MỨC ĐẦU TỆP, ngoài mọi `try`:
+    tên/tệp sai phải VỠ TO — bản nháp đầu nạp trong `try/except Exception` nên lỗi import bị nuốt thành ⚪ «chưa
+    kiểm được» im lặng (đúng bẫy memory 29/11 của chi_muc_bo_nho)."""
+    ten_mod = f"_tkr_{ten}"
+    spec = importlib.util.spec_from_file_location(ten_mod, TOOLS / f"{ten}.py")
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[ten_mod] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+_KCL = _nap("kiem_cay_lam_viec")              # NHANH_CHINH · ten_repo · cac_cay_can_soi — một nơi định nghĩa
+_DBS = _nap("dong_bo_skill_claude_codex")     # _resolve_repo_root — chịu được .git ngoài cây (B1)
+
+
+def _git(cay: Path, *args: str, timeout: int = HAN_MANG_GIAY) -> tuple[int, str]:
+    """Chạy git trong `cay`; trả (mã, stdout+stderr đã strip). Không bao giờ ném; không bao giờ hỏi mật khẩu."""
+    env = {k: v for k, v in os.environ.items() if k not in _BIEN_GIT_DINH_VI}
+    env["GIT_TERMINAL_PROMPT"] = "0"
+    try:
+        r = subprocess.run(["git", *args], cwd=cay, capture_output=True, text=True, encoding="utf-8",
+                           errors="replace", timeout=timeout, env=env)
+        return r.returncode, ((r.stdout or "") + (r.stderr or "")).strip()
+    except (OSError, subprocess.SubprocessError):
+        return 99, ""
+
+
+def _duong_git(cay: Path, ten: str) -> Path | None:
+    ma, ra = _git(cay, "rev-parse", "--path-format=absolute", "--git-path", ten)
+    return Path(ra.splitlines()[-1]) if ma == 0 and ra else None
+
+
+def cac_cay_chinh() -> list[Path]:
+    """Cây CHÍNH của repo gốc + repo y khoa (không bao giờ là worktree phiên)."""
+    return _KCL.cac_cay_can_soi(_DBS._resolve_repo_root(TOOLS))
+
+
+def soi(cay: Path, nhanh_chinh: dict[str, str] | None = None) -> dict:
+    """Đo MỘT cây (có fetch nhánh chính nếu lần fetch trước đã cũ). Không đổi cây làm việc.
+
+    `trang_thai` ∈ khop · can_keo · sai_nhanh · dang_do · lech · chua_kiem."""
+    nhanh_chinh = _KCL.NHANH_CHINH if nhanh_chinh is None else nhanh_chinh
+    kq: dict = {"cay": cay, "ten": cay.name, "trang_thai": "chua_kiem", "ly_do": ""}
+    if _git(cay, "rev-parse", "--is-inside-work-tree")[1] != "true":
+        kq["ly_do"] = "không phải cây git"
+        return kq
+    ten = _KCL.ten_repo(cay)
+    kq["ten"] = ten
+    chinh = nhanh_chinh.get(ten)
+    if not chinh:
+        kq["ly_do"] = f"repo «{ten}» không có nhánh chính khai báo"
+        return kq
+    kq["chinh"] = chinh
+    kq["nhanh"] = _git(cay, "rev-parse", "--abbrev-ref", "HEAD")[1]
+    fetch_head = _duong_git(cay, "FETCH_HEAD")
+    moi = fetch_head is not None and fetch_head.is_file() and time.time() - fetch_head.stat().st_mtime < FETCH_CON_MOI_GIAY
+    if not moi:
+        ma, ra = _git(cay, "fetch", "-q", "origin", chinh)
+        if ma != 0:
+            kq["ly_do"] = "không hỏi được GitHub (mạng?)" + (f" — {ra.splitlines()[-1]}" if ra else "")
+            return kq
+    ref = f"origin/{chinh}"
+    if _git(cay, "rev-parse", "--verify", "--quiet", ref)[0] != 0:
+        kq["ly_do"] = f"không có ref {ref}"
+        return kq
+    sau = _git(cay, "rev-list", "--count", f"HEAD..{ref}")
+    truoc = _git(cay, "rev-list", "--count", f"{ref}..HEAD")
+    if sau[0] != 0 or truoc[0] != 0:
+        kq["ly_do"] = "không đếm được commit (cây nông?)"
+        return kq
+    kq["sau"], kq["truoc"], kq["ref"] = int(sau[1]), int(truoc[1]), ref
+    if kq["sau"] == 0:
+        kq["trang_thai"] = "khop"
+    elif kq["nhanh"] != chinh:
+        kq["trang_thai"] = "sai_nhanh"
+        kq["ly_do"] = f"cây chính đang ở nhánh «{kq['nhanh']}», không phải {chinh} — không đổi nhánh hộ"
+    elif any((p := _duong_git(cay, t)) is not None and p.exists() for t in _THAO_TAC_DO):
+        kq["trang_thai"] = "dang_do"
+        kq["ly_do"] = "đang có thao tác git dở (merge/rebase/cherry-pick hoặc index.lock)"
+    elif kq["truoc"] > 0:
+        kq["trang_thai"] = "lech"
+        kq["ly_do"] = f"có {kq['truoc']} commit cục bộ chưa đẩy — lệch hai phía, không tự gộp"
+    else:
+        kq["trang_thai"] = "can_keo"
+    return kq
+
+
+def an_toan_onedrive(goc: Path) -> int:
+    """Mã thoát của `sync_safety_check.py` của cây gốc (0 xanh · 1 vàng · 2 đỏ); không chạy được ⇒ 99."""
+    try:
+        return subprocess.run([sys.executable, str(goc / "tools" / "sync_safety_check.py")], cwd=goc,
+                              capture_output=True, timeout=180).returncode
+    except (OSError, subprocess.SubprocessError):
+        return 99
+
+
+def keo(kq: dict) -> tuple[bool, str]:
+    """`git merge --ff-only` lên ref nhánh chính. Trả (thành công, mô tả)."""
+    cay = kq["cay"]
+    cu = _git(cay, "rev-parse", "--short=8", "HEAD")[1]
+    ma, ra = _git(cay, "merge", "--ff-only", "-q", kq["ref"], timeout=180)
+    if ma != 0:
+        dong = [d for d in ra.splitlines() if d.strip()]
+        return False, "git từ chối tua nhanh (sửa đổi chưa commit trùng tệp sắp đổi?)" + (
+            f" — {dong[0].strip()}" if dong else "")
+    moi = _git(cay, "rev-parse", "--short=8", "HEAD")[1]
+    return True, f"{cu}→{moi}"
+
+
+def chay(ap_dung: bool, im: bool, cac_cay: list[Path] | None = None,
+         an_toan: Callable[[Path], int] | None = None, moi_truong: dict | None = None,
+         nhanh_chinh: dict[str, str] | None = None) -> int:
+    """Đo (và kéo nếu `ap_dung`) mọi cây chính. Trả mã thoát (xem docstring đầu tệp)."""
+    env = os.environ if moi_truong is None else moi_truong
+    noi = (lambda *_: None) if im else print
+    if str(env.get("CLAUDE_CODE_REMOTE", "")).lower() == "true":
+        noi("⚪ phiên Cloud — container clone mới mỗi phiên, không tự kéo.")
+        return 0
+    try:
+        cac_cay = cac_cay_chinh() if cac_cay is None else cac_cay
+    except (OSError, subprocess.SubprocessError, ValueError) as e:   # chỉ lỗi LÚC CHẠY (git/hệ tệp) mới là ⚪
+        noi(f"⚪ không dò được cây chính ({type(e).__name__}: {e}) — chưa kiểm được.")
+        return 0
+    an_toan = an_toan_onedrive if an_toan is None else an_toan
+    ket_qua = [soi(c, nhanh_chinh) for c in cac_cay]
+    con_lac_hau = False
+    ma_an_toan: int | None = None
+    for kq in ket_qua:
+        nhan = f"{kq['ten']} ({kq.get('chinh', '?')})"
+        tt = kq["trang_thai"]
+        if tt == "khop":
+            noi(f"🟢 {nhan}: khớp GitHub")
+            continue
+        if tt == "chua_kiem":
+            noi(f"⚪ {nhan}: chưa kiểm được — {kq['ly_do']}")
+            continue
+        if tt != "can_keo":
+            con_lac_hau = True
+            print(f"🟡 {nhan}: lạc hậu {kq['sau']} commit — không tự kéo: {kq['ly_do']}")
+            continue
+        if not ap_dung:
+            con_lac_hau = True
+            print(f"⬇ {nhan}: lạc hậu {kq['sau']} commit — kéo được (chạy --ap-dung)")
+            continue
+        if ma_an_toan is None:
+            ma_an_toan = an_toan(cac_cay[0])
+        if ma_an_toan not in (0, 1):
+            con_lac_hau = True
+            ly_do = ("sync_safety_check báo 🔴 DỪNG (đợi OneDrive xanh)" if ma_an_toan == 2
+                     else "chốt an toàn OneDrive không chạy được — chưa biết an toàn")
+            print(f"🟡 {nhan}: lạc hậu {kq['sau']} commit — không tự kéo: {ly_do}")
+            continue
+        ok, mo_ta = keo(kq)
+        if ok:
+            print(f"⬇ {nhan}: đã kéo {kq['sau']} commit ({mo_ta})")
+        else:
+            con_lac_hau = True
+            print(f"🟡 {nhan}: lạc hậu {kq['sau']} commit — {mo_ta}")
+    return 1 if con_lac_hau else 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description="Tự kéo (chỉ tua nhanh) cây chính của hai repo khi đủ điều kiện an toàn")
+    ap.add_argument("--ap-dung", action="store_true", help="kéo thật nơi đủ điều kiện (mặc định chỉ kiểm)")
+    ap.add_argument("--im-khi-on", action="store_true", help="im khi mọi cây khớp hoặc chưa kiểm được")
+    a = ap.parse_args(argv)
+    return chay(a.ap_dung, a.im_khi_on)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

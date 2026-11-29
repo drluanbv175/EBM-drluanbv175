@@ -37,12 +37,30 @@ TÌM THƯ MỤC BỘ NHỚ CỤC BỘ (từng dự án, Mac lẫn Windows):
 CHỐT CHỐNG TRỘN: trước khi ghi, so đường dẫn THẬT (đi theo symlink/junction). Thư mục cục bộ của hai dự
 án trùng/lồng nhau, hoặc thư mục cục bộ của dự án này trùng/chứa mirror của dự án kia ⇒ TỪ CHỐI cả hai.
 
+CHỈ MỤC `MEMORY.md` GỘP THEO MỤC, BA PHÍA (29/11/2026 — bác sĩ: «Tiếp tục làm 2 vấn đề còn lại», tức cho
+đồng bộ bộ nhớ TỰ CHẠY mỗi phiên). «Mới hơn thắng» cho cả tệp chỉ mục từng làm mất dòng của máy kia (đo 01/10:
+hai phía rẽ nhánh, mirror có 5 mục local không có — memory `feedback-sync-memory-gop-chi-muc-truoc`); tự chạy mỗi
+phiên thì rủi ro đó thành thường trực. Nay `MEMORY.md` đi đường riêng:
+  • một phía chưa đổi so với LẦN ĐỒNG BỘ TRƯỚC CỦA MÁY NÀY (bản gốc lưu ở `~/.claude/ebm-sync-memory-base/`,
+    NGOÀI OneDrive, riêng từng máy) ⇒ lấy nguyên tệp của phía kia;
+  • cả hai đã đổi ⇒ gộp từng dòng theo khoá = tệp đích trong ngoặc (`gop_chi_muc`): mục chỉ một phía thêm ⇒
+    giữ; mục một phía xoá/dời mà phía kia không sửa ⇒ xoá theo (để `chi_muc_bo_nho --nen` không bị hồi sinh);
+    một phía sửa ⇒ lấy bản sửa; cả hai sửa ⇒ bản chỉ mục mới hơn thắng.
+  • CHƯA có bản gốc (lần đầu trên một máy) ⇒ giữ NGUYÊN bản mới hơn, không xoá dòng nào; từ bản cũ chỉ thêm DÒNG
+    CHỈ MỤC mà tệp đích chưa được bất kỳ tệp nào khác của phía mới trỏ tới (chỉ mục lưu trữ tầng 2, mục «Dòng chỉ
+    mục cũ» cuối tệp chủ đề) và KHÔNG thêm dòng chữ cũ. Đo 29/11 trên dữ liệu thật: chỉ mục Windows dừng ở 02/10
+    (`sync/memory/MEMORY.md`, 96 dòng) — hợp ngây thơ với mirror 149 dòng sẽ hồi sinh 40 mục đã dời + 5 dòng chữ
+    cũ (194/200 dòng); cả 40 mục đều đã nằm ở chỉ mục lưu trữ ⇒ luật này thêm 0, không mục nào thành mồ côi.
+Bản gốc phải riêng từng máy: dùng chung một bản gốc trên OneDrive thì mục máy kia vừa thêm bị đọc thành «máy
+này đã xoá».
+
 Dùng:
   python3 tools/sync_memory.py            # đồng bộ 2 chiều
   python3 tools/sync_memory.py --dry-run  # in từng cặp (cục bộ ↔ mirror) và việc sẽ làm, KHÔNG ghi
+  … --im-khi-on                           # cho hook/tu_sua_chua: im khi không có gì; cùng --dry-run ⇒ mã 1 khi CÓ việc
 
 Mã thoát: 0 xong (kể cả dự án bỏ qua vì thiếu nguyên liệu) · 1 cần bác sĩ xem (ứng viên mơ hồ, lỗi chép
-tệp) · 2 TỪ CHỐI vì hai dự án chung/lồng thư mục (đồng bộ sẽ trộn bộ nhớ).
+tệp; hoặc `--dry-run --im-khi-on` thấy có việc) · 2 TỪ CHỐI vì hai dự án chung/lồng thư mục (đồng bộ sẽ trộn bộ nhớ).
 Giới hạn: chỉ đồng bộ tệp .md/.json ở TẦNG ĐẦU (như bản cũ); không đọc `CLAUDE_CONFIG_DIR` hay cài đặt
 `autoMemoryDirectory` của Claude Code (máy bác sĩ không đặt).
 """
@@ -50,7 +68,10 @@ Giới hạn: chỉ đồng bộ tệp .md/.json ở TẦNG ĐẦU (như bản c
 from __future__ import annotations
 
 import argparse
+import contextlib
+import io
 import os
+import re
 import shutil
 import sys
 import unicodedata
@@ -67,6 +88,9 @@ if hasattr(sys.stdout, "reconfigure"):
 PROJECT_ROOT = Path(__file__).resolve().parents[1]          # thư mục "Claude AI" (repo gốc)
 MIRROR = PROJECT_ROOT / "memory-sync"                        # bản mirror trong OneDrive (gitignored)
 PROJECTS = Path.home() / ".claude" / "projects"
+CHI_MUC = "MEMORY.md"
+TEN_THU_MUC_GOC = "ebm-sync-memory-base"                     # cạnh `projects/`, riêng từng máy, ngoài OneDrive
+_DONG_MUC = re.compile(r"^- \[[^\]]*\]\(([^)\s]+\.md)\)")    # dòng chỉ mục; khoá = tệp đích
 
 # Quy tắc đặt tên thư mục dự án của Claude Code — đọc trực tiếp trong mã Claude Code 2.1.284 (01/10/2026):
 #   k(e)  = e.replace(/[^a-zA-Z0-9]/g, "-")      thay TỪNG mã UTF-16 (ký tự ngoài BMP ⇒ hai dấu '-')
@@ -234,12 +258,170 @@ def _copy(src: Path, dst: Path, dry: bool) -> None:
     shutil.copy2(src, dst)                                    # copy2 giữ mtime → so sánh đúng
 
 
-def sync_pair(local: Path, mirror: Path, dry: bool) -> tuple[int, int, int, int]:
-    """Đồng bộ hai chiều MỘT cặp (cục bộ ↔ mirror), in từng việc. Trả (đẩy, kéo, không đổi, lỗi)."""
+# ── Chỉ mục MEMORY.md: gộp theo mục, ba phía ──────────────────────────────────────────────────────────────────
+def _cac_muc(van_ban: str) -> list[tuple[str | None, str]]:
+    """Tách chỉ mục thành [(khoá, dòng)] (thuần). Dòng chỉ mục ⇒ khoá «f:<tệp đích>»; dòng chữ khác ⇒ «t:<chữ>»;
+    dòng trống ⇒ khoá None. Khoá lặp (hai dòng cùng trỏ một tệp) được đánh số «#2», «#3»… để không nuốt nhau."""
+    ra: list[tuple[str | None, str]] = []
+    dem: dict[str, int] = {}
+    for dong in van_ban.splitlines():
+        if not dong.strip():
+            ra.append((None, dong))
+            continue
+        m = _DONG_MUC.match(dong)
+        khoa = f"f:{m.group(1)}" if m else f"t:{dong.strip()}"
+        dem[khoa] = dem.get(khoa, 0) + 1
+        ra.append((khoa if dem[khoa] == 1 else f"{khoa}#{dem[khoa]}", dong))
+    return ra
+
+
+def gop_chi_muc(moi: str, cu: str, goc: str | None, da_tro: frozenset[str] = frozenset()) -> str:
+    """Gộp hai bản chỉ mục theo từng mục (thuần — luật ở docstring đầu tệp).
+
+    `moi` = bản chỉ mục mới hơn (làm khung, giữ thứ tự và dòng trống của nó); `cu` = bản phía kia; `goc` = bản
+    lúc máy này đồng bộ lần trước (None = chưa có ⇒ không bao giờ xoá; từ `cu` chỉ thêm dòng chỉ mục có tệp đích
+    KHÔNG nằm trong `da_tro` — tập tệp đã được tệp khác của phía mới trỏ tới). Mục chỉ có ở `cu` được chèn ngay
+    sau mục đứng trước nó trong `cu`."""
+    a, b = _cac_muc(moi), _cac_muc(cu)
+    o = {k: d for k, d in _cac_muc(goc)} if goc is not None else {}
+    b_map = {k: d for k, d in b if k}
+
+    def khong_sua(khoa: str, dong: str) -> bool:      # dòng này y nguyên bản gốc ⇒ phía mang nó KHÔNG đổi mục này
+        return khoa in o and o[khoa] == dong
+
+    ra: list[tuple[str | None, str]] = []
+    for khoa, dong in a:
+        if khoa is None:
+            ra.append((None, dong))
+        elif khoa in b_map:
+            dong_b = b_map[khoa]
+            ra.append((khoa, dong_b if dong_b != dong and khong_sua(khoa, dong) else dong))
+        elif not khong_sua(khoa, dong):             # phía kia không có: giữ nếu phía này thêm/sửa
+            ra.append((khoa, dong))                  # (y nguyên gốc ⇒ phía kia đã xoá/dời ⇒ bỏ theo)
+    co_mat = {k for k, _ in ra if k}
+    truoc: str | None = None
+    for khoa, dong in b:
+        if khoa is None:
+            continue
+        if khoa not in co_mat:
+            if khong_sua(khoa, dong):                # phía mới đã xoá/dời, phía này không sửa ⇒ không hồi sinh
+                continue
+            if goc is None and (khoa.startswith("t:") or khoa[2:].split("#")[0] in da_tro):
+                continue                             # lần đầu: không thêm chữ cũ / mục đã dời sang tệp khác
+            vi_tri = 0
+            if truoc is not None:
+                vi_tri = max(i for i, (k, _) in enumerate(ra) if k == truoc) + 1
+            ra.insert(vi_tri, (khoa, dong))
+            co_mat.add(khoa)
+        truoc = khoa
+    van_ban = "\n".join(d for _, d in ra)
+    return van_ban + ("\n" if moi.endswith("\n") or not moi else "")
+
+
+def _doc(p: Path) -> str:
+    return p.read_text(encoding="utf-8")
+
+
+def tep_da_duoc_tro(thu_muc: Path) -> frozenset[str]:
+    """Tệp đích được một DÒNG CHỈ MỤC trong tệp .md khác `MEMORY.md` của thư mục trỏ tới (chỉ mục lưu trữ, mục
+    «Dòng chỉ mục cũ» cuối tệp chủ đề). Chỉ dùng khi chưa có bản gốc — tệp không đọc được thì bỏ qua."""
+    ra: set[str] = set()
+    for p in _files(thu_muc).values():
+        if p.name == CHI_MUC or p.suffix != ".md":
+            continue
+        try:
+            dong_cac = p.read_text(encoding="utf-8", errors="replace").splitlines()
+        except OSError:
+            continue
+        for dong in dong_cac:
+            m = _DONG_MUC.match(dong.strip())
+            if m:
+                ra.add(m.group(1))
+    return frozenset(ra)
+
+
+def _ghi(p: Path, van_ban: str) -> None:
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(van_ban, encoding="utf-8", newline="\n")
+
+
+def _dong_bo_chi_muc(lp: Path | None, mp: Path | None, local: Path, mirror: Path, base: Path | None,
+                     dry: bool) -> tuple[str, str] | None:
+    """Đồng bộ RIÊNG `MEMORY.md` của một cặp. Trả (hành động, lý do) hoặc None khi không có gì đổi.
+
+    Hành động ∈ «đẩy» · «kéo» · «gộp». Ghi bản gốc mới (riêng máy) sau mỗi lần ra kết quả, kể cả khi không đổi gì,
+    để lần sau phân biệt được «phía nào đã đổi». Đọc lại tệp cục bộ ngay trước khi ghi: phiên khác vừa sửa ⇒ bỏ
+    lượt này (lượt sau gộp tiếp), không đè."""
+    lt = _doc(lp) if lp else None
+    mt = _doc(mp) if mp else None
+    gt = _doc(base) if base is not None and base.is_file() else None
+    if lt is None and mt is None:
+        return None
+    if lt is None or mt is None:                       # một phía chưa có ⇒ chép nguyên như mọi tệp khác
+        hanh_dong, ket_qua = ("đẩy", lt) if lt is not None else ("kéo", mt)
+        ly_do = "chỉ có ở cục bộ" if lt is not None else "chỉ có ở mirror"
+    elif lt == mt:
+        hanh_dong, ket_qua, ly_do = None, lt, ""
+    elif gt is not None and lt == gt:
+        hanh_dong, ket_qua, ly_do = "kéo", mt, "chỉ mirror đổi từ lần đồng bộ trước"
+    elif gt is not None and mt == gt:
+        hanh_dong, ket_qua, ly_do = "đẩy", lt, "chỉ cục bộ đổi từ lần đồng bộ trước"
+    else:
+        moi_la_cuc_bo = lp.stat().st_mtime >= mp.stat().st_mtime
+        moi, cu = (lt, mt) if moi_la_cuc_bo else (mt, lt)
+        da_tro = tep_da_duoc_tro(local if moi_la_cuc_bo else mirror) if gt is None else frozenset()
+        ket_qua = gop_chi_muc(moi, cu, gt, da_tro)
+        if ket_qua == lt:
+            hanh_dong = "đẩy"                          # bản gộp = nguyên bản cục bộ ⇒ chỉ cần đẩy
+        elif ket_qua == mt:
+            hanh_dong = "kéo"
+        else:
+            hanh_dong = "gộp"
+        ly_do = ("cả hai phía đã đổi — gộp theo mục" if gt is not None
+                 else "chưa có bản gốc — giữ bản mới hơn, chỉ thêm mục chưa có nơi nào trỏ tới")
+    if dry:
+        return (hanh_dong, ly_do) if hanh_dong else None
+    if lp is not None and _doc(lp) != lt:              # phiên khác vừa sửa chỉ mục ⇒ để lượt sau
+        raise OSError("chỉ mục cục bộ vừa bị phiên khác sửa — để lượt sau gộp tiếp, không đè")
+    if hanh_dong == "kéo":
+        _copy(mp, local / CHI_MUC, dry=False)
+    elif hanh_dong == "đẩy":
+        _copy(lp, mirror / CHI_MUC, dry=False)
+    elif hanh_dong == "gộp":
+        _ghi(local / CHI_MUC, ket_qua)
+        shutil.copy2(local / CHI_MUC, mirror / CHI_MUC)        # hai phía cùng nội dung, cùng mtime
+    if base is not None:
+        _ghi(base, ket_qua)
+    return (hanh_dong, ly_do) if hanh_dong else None
+
+
+def sync_pair(local: Path, mirror: Path, dry: bool, base: Path | None = None) -> tuple[int, int, int, int]:
+    """Đồng bộ hai chiều MỘT cặp (cục bộ ↔ mirror), in từng việc. Trả (đẩy, kéo, không đổi, lỗi).
+
+    `base` = tệp bản gốc chỉ mục RIÊNG máy này (None ⇒ chỉ mục khác nhau thì hợp theo mục, không xoá dòng nào).
+    Chỉ mục được gộp hai phía tính là một lần đẩy + một lần kéo."""
     lf, mf = _files(local), _files(mirror)
     pushed = pulled = same = errors = 0
     will = "sẽ " if dry else ""
-    for name in sorted(set(lf) | set(mf)):
+    if CHI_MUC in lf or CHI_MUC in mf:
+        try:
+            kq = _dong_bo_chi_muc(lf.get(CHI_MUC), mf.get(CHI_MUC), local, mirror, base, dry)
+        except (OSError, UnicodeDecodeError) as exc:
+            errors += 1
+            print(f"    ✗ {CHI_MUC}: không đồng bộ được ({type(exc).__name__}: {exc})")
+        else:
+            if kq is None:
+                same += 1
+            else:
+                hanh_dong, ly_do = kq
+                if hanh_dong in ("đẩy", "gộp"):
+                    pushed += 1
+                if hanh_dong in ("kéo", "gộp"):
+                    pulled += 1
+                nhan = {"đẩy": "→ {}đẩy lên mirror ", "kéo": "← {}kéo về cục bộ  ",
+                        "gộp": "⇄ {}gộp chỉ mục    "}[hanh_dong].format(will)
+                print(f"    {nhan}: {CHI_MUC}  ({ly_do})")
+    for name in sorted((set(lf) | set(mf)) - {CHI_MUC}):
         lp, mp = lf.get(name), mf.get(name)
         try:
             if lp and not mp:                                # chỉ có ở local → đẩy lên mirror
@@ -269,10 +451,23 @@ def sync_pair(local: Path, mirror: Path, dry: bool) -> tuple[int, int, int, int]
     return pushed, pulled, same, errors
 
 
+def tep_goc_chi_muc(local: Path, projects_dir: Path) -> Path:
+    """Bản gốc chỉ mục của MỘT dự án trên MÁY NÀY: `<projects_dir>/../ebm-sync-memory-base/<tên thư mục dự án>.md`.
+
+    Ngoài OneDrive và riêng máy — xem docstring đầu tệp vì sao không được dùng chung."""
+    return projects_dir.parent / TEN_THU_MUC_GOC / f"{local.parent.name}.md"
+
+
 def sync_all(projects: tuple[MemoryProject, ...] | None = None, projects_dir: Path | None = None,
-             root: Path | None = None, dry: bool = False) -> int:
-    """Đồng bộ mọi dự án — mỗi dự án đúng MỘT cặp (cục bộ ↔ mirror riêng). Trả mã thoát (xem đầu tệp)."""
+             root: Path | None = None, dry: bool = False, thong_ke: dict | None = None) -> int:
+    """Đồng bộ mọi dự án — mỗi dự án đúng MỘT cặp (cục bộ ↔ mirror riêng). Trả mã thoát (xem đầu tệp).
+
+    `thong_ke` (nếu truyền) được cộng dồn số tệp «day» (đẩy) · «keo» (kéo) · «loi» — cho chế độ `--im-khi-on`."""
     projects = MEMORY_PROJECTS if projects is None else projects
+    projects_dir = PROJECTS if projects_dir is None else projects_dir
+    thong_ke = {} if thong_ke is None else thong_ke
+    for k in ("day", "keo", "loi"):
+        thong_ke.setdefault(k, 0)
     code = 0
     found: dict[str, LocalMemory] = {}
     for project in projects:
@@ -313,7 +508,11 @@ def sync_all(projects: tuple[MemoryProject, ...] | None = None, projects_dir: Pa
         if not local.path.exists() and not project.mirror.exists():
             print("  ⚪ Cả hai phía chưa có bộ nhớ — không có gì để đồng bộ.")
             continue
-        pushed, pulled, same, errors = sync_pair(local.path, project.mirror, dry)
+        pushed, pulled, same, errors = sync_pair(local.path, project.mirror, dry,
+                                                 base=tep_goc_chi_muc(local.path, projects_dir))
+        thong_ke["day"] += pushed
+        thong_ke["keo"] += pulled
+        thong_ke["loi"] += errors
         tag = "[DRY-RUN] " if dry else ""
         print(f"  {tag}→ đẩy lên mirror: {pushed} · ← kéo về cục bộ: {pulled} · không đổi: {same}"
               + (f" · ✗ lỗi: {errors}" if errors else ""))
@@ -335,11 +534,31 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Đồng bộ bộ nhớ Claude qua OneDrive — mỗi dự án một mirror riêng")
     ap.add_argument("--dry-run", action="store_true",
                     help="In từng cặp (cục bộ ↔ mirror) và việc sẽ làm, không ghi")
+    ap.add_argument("--im-khi-on", action="store_true",
+                    help="im khi không có gì; cùng --dry-run thì trả mã 1 khi CÓ việc (lệnh kiểm của tu_sua_chua)")
     args = ap.parse_args(argv)
-    print("═" * 60)
-    print("  ĐỒNG BỘ BỘ NHỚ CLAUDE ↔ OneDrive (an toàn, không xóa)")
-    print("═" * 60)
-    return sync_all(dry=args.dry_run)
+    if str(os.environ.get("CLAUDE_CODE_REMOTE", "")).lower() == "true":
+        if not args.im_khi_on:
+            print("⚪ Phiên Cloud — container không có bộ nhớ của máy, không có gì để đồng bộ.")
+        return 0
+    if not args.im_khi_on:
+        print("═" * 60)
+        print("  ĐỒNG BỘ BỘ NHỚ CLAUDE ↔ OneDrive (an toàn, không xóa)")
+        print("═" * 60)
+        return sync_all(dry=args.dry_run)
+    tk: dict = {}
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        code = sync_all(dry=args.dry_run, thong_ke=tk)
+    if code != 0:
+        print(buf.getvalue(), end="")
+        return code
+    if args.dry_run:
+        return 1 if (tk["day"] or tk["keo"]) else 0
+    if tk["keo"]:
+        print(f"🧠 Bộ nhớ: đã kéo {tk['keo']} tệp từ OneDrive (máy kia) · đẩy {tk['day']} tệp — "
+              "chi tiết: python3 tools/sync_memory.py --dry-run")
+    return 0
 
 
 if __name__ == "__main__":
