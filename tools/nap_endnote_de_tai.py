@@ -806,9 +806,35 @@ def _chay_bien_nhan(study: str, thu_muc: Path, *, endnote, kho: Path | None, bc:
     print(f"   📄 Biên nhận toàn văn: {len(bn['muc'])} TLTK — có {dem.get('co', 0)} · còn làn chưa thử "
           f"{dem.get('chua_thu_het', 0)} · KHÔNG lấy được {dem.get('khong_lay_duoc', 0)} · chưa đo {dem.get('khong_do', 0)}"
           f" → {tep.name} ({kq['trang_thai']})")
-    if dem.get("khong_lay_duoc"):
-        print(f"   🔴 Có TLTK không lấy được toàn văn ⇒ loại: (repo y khoa) python3 tools/toan_van_trich_dan.py loai-bo "
-              f"--study {study} --ap-dung, rồi sinh lại đề cương nộp và gỡ khỏi nhóm EndNote của đề tài.")
+    n_phai_loai, n_giu, n_cho_kiem = dem_phai_loai(kq)
+    if n_phai_loai:
+        print(f"   🔴 {n_phai_loai} TLTK không lấy được toàn văn và không được giữ hợp lệ ⇒ loại: (repo y khoa) python3 "
+              f"tools/toan_van_trich_dan.py loai-bo --study {study} --ap-dung, rồi sinh lại đề cương nộp và gỡ khỏi nhóm "
+              "EndNote của đề tài.")
+    tep_giu = kq.get("giu_tep") or "tệp giữ trích dẫn chuẩn"
+    if n_cho_kiem:
+        print(f"   🟡 {n_cho_kiem} TLTK không lấy được toàn văn được giữ theo lời bác sĩ ({tep_giu}) nhưng CHỜ kiểm lại rút "
+              "bài (quá hạn/vắng) — chưa loại, chưa đạt: kiểm rút bài rồi chạy lại.")
+    if n_giu:
+        print(f"   🟢 {n_giu} TLTK không lấy được toàn văn được GIỮ hợp lệ theo lời bác sĩ ({tep_giu}; đủ ba tiêu chí chuẩn "
+              "trích dẫn, đo lại mỗi lần chạy) — không loại.")
+
+
+def dem_phai_loai(kq: dict) -> tuple[int, int, int]:
+    """(phải loại, giữ hợp lệ, giữ chờ kiểm lại rút bài) trong các TLTK «không lấy được toàn văn».
+
+    Cùng luật với `toan_van_trich_dan.danh_gia` (tập `duoc_giu` = «giu», «cho_kiem») và lệnh `loai-bo` (bỏ qua bài được
+    giữ). 29/11/2026 — đo trên C1a: 7 TLTK «không lấy được» đều giữ hợp lệ (DAT_CO_GIU, G10-AUTO-12 PASS) mà công cụ vẫn
+    in 🔴 «phải loại» — báo đỏ giả. Kết quả đánh giá không có danh sách từng TLTK (mô-đun cũ/giả) ⇒ giữ cách báo cũ: mọi
+    bài «không lấy được» là phải loại (fail-closed — không bao giờ xanh vì thiếu dữ kiện)."""
+    dem = kq.get("dem") or {}
+    ds = kq.get("tltk")
+    if not isinstance(ds, list):
+        return int(dem.get("khong_lay_duoc") or 0), 0, 0
+    khong_lay = [x for x in ds if isinstance(x, dict) and x.get("ket_luan") == "khong_lay_duoc"]
+    giu = sum(1 for x in khong_lay if x.get("giu") == "giu")
+    cho_kiem = sum(1 for x in khong_lay if x.get("giu") == "cho_kiem")
+    return len(khong_lay) - giu - cho_kiem, giu, cho_kiem
 
 
 def ma_thoat(bc: dict) -> int:
