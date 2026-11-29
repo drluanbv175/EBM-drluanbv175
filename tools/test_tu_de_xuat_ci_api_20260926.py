@@ -6,6 +6,8 @@ CẬP NHẬT HỢP ĐỒNG cùng ngày (mục #9, không phải nới test): `do
 `nhanh` và URL mang `branch=` — không lọc nhánh thì run xanh của nhánh `claude/*` che nhánh mặc định
 đỏ. Assertion URL chính xác được sửa cho đúng hợp đồng mới; payload giả mang `head_branch` khớp nhánh.
 Test hồi quy riêng của phần lọc nhánh: test_tu_de_xuat_viec_20260926_ci_nhanh_mac_dinh.py.
+CẬP NHẬT HỢP ĐỒNG 29/11/2026: URL API mang `per_page=10` (cảm biến chọn lượt hoàn tất gần nhất KHÔNG bị
+hàng đợi huỷ) — test riêng: test_tu_de_xuat_ci_bo_luot_huy_20261129.py.
 """
 from __future__ import annotations
 
@@ -68,7 +70,7 @@ def test_doc_phan_quyet_dung_workflow(tmp_path):
                                                            "head_branch": "master"}]}, bat))
     assert kq == "failure"
     assert bat == ["https://api.github.com/repos/chu/kho/actions/workflows/ci.yml/runs"
-                   "?status=completed&per_page=1&branch=master"]
+                   "?status=completed&per_page=10&branch=master"]
     assert M._GIAC_QUAN_CHET == [] and M._SO_GIAC_QUAN["chay"] == 1
 
 
