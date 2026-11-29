@@ -12176,6 +12176,58 @@ def bh184_ban_thao_tap_chi_khong_nhan_may_va_do_trang():
     return True, "agent ghi nhãn ở tệp hướng dẫn; công cụ chặn nhãn máy trong bản thảo, cho qua bản sạch"
 
 
+def bh185_giac_quan_ci_canh_moi_workflow():
+    """29/11 — cảm biến CI của hòm việc viết cứng MỘT workflow mỗi repo (`offline-ci.yml`, `kiem-tinh-da-nen.yml`)
+    trong khi hai repo có 5 workflow. Giả lập 30 kịch bản thiết kế (`gia-lap-16.yml`, lịch đêm) đỏ 5 đêm liền 25→29/11,
+    giám sát tuần (`giam-sat-dinh-ky.yml`) đỏ 23/11 — không một dòng hòm việc; chỉ được vá vì phiên khác tình cờ gặp.
+    Vá: `tu_de_xuat_viec.giac_quan_ci` TỰ DÒ `.github/workflows/` (`workflow_can_canh`), canh mọi workflow có
+    push/lịch; `timed_out`/`startup_failure` cũng đỏ.
+    Kiểm HÀNH VI: (1) `main()` thực sự GỌI `giac_quan_ci` (nút lời gọi AST, không khớp chữ cả tệp) và không còn đọc
+    CI bằng một tên workflow viết cứng; (2) chạy `giac_quan_ci` trên repo THẬT với bộ đọc giả: mọi workflow có
+    push/lịch trên đĩa đều được hỏi, và phán quyết «failure» của workflow lịch thành dòng ưu tiên 0."""
+    import ast
+    tep = REPO / "tools" / "tu_de_xuat_viec.py"
+    try:
+        cay = ast.parse(tep.read_text(encoding="utf-8"))
+    except (OSError, SyntaxError) as exc:
+        return False, f"không đọc được tu_de_xuat_viec.py ({type(exc).__name__})"
+    ham_main = next((n for n in cay.body if isinstance(n, ast.FunctionDef) and n.name == "main"), None)
+    if ham_main is None:
+        return False, "tu_de_xuat_viec.py không còn hàm main()"
+    goi = [n for n in ast.walk(ham_main) if isinstance(n, ast.Call)]
+    if not any(isinstance(g.func, ast.Name) and g.func.id == "giac_quan_ci" for g in goi):
+        return False, "main() không gọi giac_quan_ci — giác quan CI lại viết cứng/không canh workflow nào"
+    viet_cung = [g.lineno for g in goi if isinstance(g.func, ast.Name) and g.func.id == "doc_ci_mot_repo"
+                 and any(isinstance(a, ast.Constant) and str(a.value).endswith((".yml", ".yaml")) for a in g.args)]
+    if viet_cung:
+        return False, f"main() đọc CI bằng tên workflow viết cứng (dòng {viet_cung}) — workflow khác không ai canh"
+    m = _nap(tep, "_bh185_tdxv")
+    tong_hoi = 0
+    for ten_repo, duong in (("gốc", REPO), ("y khoa", m._GOC_MEA)):
+        thu_muc = duong / ".github" / "workflows"
+        if not thu_muc.is_dir():
+            continue
+        kich_hoat = {p.name: m.kich_hoat_workflow(p.read_text(encoding="utf-8"))
+                     for p in [*thu_muc.glob("*.yml"), *thu_muc.glob("*.yaml")]}
+        can_canh = sorted(w for w, kh in kich_hoat.items() if not kh or kh & {"push", "schedule"})
+        lich = sorted(w for w, kh in kich_hoat.items() if "schedule" in kh)
+        hoi: list = []
+
+        def doc(ten_ci, cwd_ci, wf, co_gh=None, _hoi=hoi, _lich=lich):
+            _hoi.append(wf)
+            return ("failure" if wf in _lich else "success"), "nhanh-mac-dinh"
+        ra = m.giac_quan_ci(((ten_repo, duong),), co_gh=False, doc=doc)
+        if sorted(hoi) != can_canh:
+            return False, f"repo {ten_repo}: canh {sorted(hoi)} ≠ workflow có push/lịch trên đĩa {can_canh}"
+        do = sorted(r[3].split("--workflow ")[1].split()[0] for r in ra if r[0] == 0)
+        if do != lich:
+            return False, f"repo {ten_repo}: workflow lịch đỏ {lich} nhưng dòng ưu tiên 0 chỉ có {do}"
+        tong_hoi += len(hoi)
+    if tong_hoi < 2:
+        return False, f"chỉ canh {tong_hoi} workflow — repo gốc có ít nhất 2 (kiem-tinh-da-nen, giam-sat-dinh-ky)"
+    return True, f"giác quan CI canh {tong_hoi} workflow (tự dò), workflow lịch đỏ ⇒ ưu tiên 0"
+
+
 BAI_HOC = [
     ("BH01", "12/08", "Cổng không được `return` sớm che luật item", bh01_khong_return_som),
     ("BH02", "12/08", "Parser giữ nguyên giá trị có nháy kép", bh02_parser_giu_nguyen_nhay_kep),
@@ -12348,6 +12400,7 @@ BAI_HOC = [
     ("BH182", "17/11", "Cổng thấy MỌI mục — chặn mục viết khoá có nháy (VKDT_TamThanKinh ITEM-63…68 kiểu {\"id\": …} vô hình với cổng, quét chủ đề, hub; cổng PASS 12 ngày): luật 2b chặn cứng, kho không còn mục khoá nháy", bh182_cong_thay_moi_muc_khong_co_muc_khoa_nhay),
     ("BH183", "19/11", "Word hồ sơ dựng bằng md_sang_docx_times đúng chuẩn trình bày (4 bản Word G1 BTM ra bảng 12pt — đỏ ở G1/G10) và chèn được hình/biểu đồ của chương dự kiến kết quả: exports/ ⇒ bảng 11pt; ảnh thật; tên căn giữa", bh183_word_ho_so_bang_11pt_va_co_hinh),
     ("BH184", "19/11", "Bản thảo nộp tạp chí không mang nhãn/ghi chú máy (gói YDTH175 BTM chèn «[BẢN NHÁP AI]» vào bản thảo, thư, cam kết) và số trang do Word đếm (đếm tay ghi «chưa đo», Word 15/10 trang)", bh184_ban_thao_tap_chi_khong_nhan_may_va_do_trang),
+    ("BH185", "29/11", "Giác quan CI canh MỌI workflow có run trên nhánh mặc định (viết cứng 1 workflow/repo ⇒ giả lập 30 kịch bản đỏ 5 đêm 25→29/11, giám sát tuần đỏ 23/11, hòm việc im lặng): tự dò .github/workflows, timed_out/startup_failure là đỏ", bh185_giac_quan_ci_canh_moi_workflow),
     ("BH122", "27/09", "Chu trình chứng cứ không kéo 🔴 «rút bỏ hẳn» cho ca đính-chính-bị-rút bác sĩ đã ký", bh122_chu_trinh_khong_ra_do_gia_cho_dinh_chinh_da_ky),
     ("BH150", "02/10", "Làn trình duyệt có người: FDA 401 là mã chặn bot; máy mở trang, bác sĩ tự xác nhận, máy ghi bằng chứng; lô không dừng vì chặn bot; Scopus/WoS/DynaMed chỉ thành ứng viên khi xác minh được", bh150_lan_trinh_duyet_co_nguoi_chan_bot_va_tai_khoan_bac_si),
     ("BH123", "27/09", "Sổ xác minh nhận bằng chứng trình duyệt thật cho miền chặn kiểm tự động, đúng như cổng", bh123_so_xac_minh_nhan_bang_chung_trinh_duyet_nhu_cong),

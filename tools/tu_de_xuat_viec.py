@@ -156,6 +156,108 @@ def _nhanh_khai_bao(duong_repo: Path) -> str:
     return bang.get(ten, "")
 
 
+# Sự kiện tạo run TRÊN NHÁNH MẶC ĐỊNH — workflow có một trong hai thì cảm biến CI phải canh.
+_SU_KIEN_NHANH_MAC_DINH = frozenset({"push", "schedule"})
+# Phán quyết của run đã hoàn tất mà là LỖI THẬT (ưu tiên 0). `startup_failure` = workflow hỏng ngay từ đầu (YAML sai,
+# quyền thiếu) — đúng loại đỏ mà không ai thấy nếu chỉ đọc «failure». `cancelled` không vào đây: hàng đợi tự huỷ run
+# cũ khi có run mới là chuyện thường.
+_KET_LUAN_DO = frozenset({"failure", "timed_out", "startup_failure"})
+_KHOA_ON_RE = re.compile(r"""^(?:on|"on"|'on'|true)\s*:\s*(.*?)\s*(?:#.*)?$""")
+_KHOA_CON_RE = re.compile(r"^(\s+)([A-Za-z_][A-Za-z0-9_-]*)\s*:")
+
+
+def kich_hoat_workflow(van_ban: str) -> set[str]:
+    """Tập sự kiện khai ở khoá `on:` của một workflow GitHub Actions — đọc chữ, KHÔNG cần PyYAML.
+
+    Công cụ chạy bằng `python3` hệ thống (có thể thiếu PyYAML), nên đọc ba dạng hay gặp: `on: push` ·
+    `on: [push, pull_request]` · khối nhiều dòng (chỉ lấy khoá CẤP MỘT dưới `on:` — `branches:` lồng bên trong
+    không phải sự kiện). Không thấy khoá `on:` hoặc khối rỗng ⇒ tập rỗng (bên gọi coi là «không rõ» và VẪN canh).
+    """
+    dong = van_ban.splitlines()
+    for i, d in enumerate(dong):
+        m = _KHOA_ON_RE.match(d)
+        if not m:
+            continue
+        sau = m.group(1)
+        if sau:
+            return {x.strip().strip("\"'") for x in sau.strip("[]").split(",") if x.strip()}
+        ra: set[str] = set()
+        thut_cap_mot = None
+        for d2 in dong[i + 1:]:
+            if not d2.strip() or d2.lstrip().startswith("#"):
+                continue
+            if not d2[0].isspace():
+                break                                    # hết khối `on:`
+            m2 = _KHOA_CON_RE.match(d2)
+            if not m2:
+                continue
+            thut = len(m2.group(1))
+            if thut_cap_mot is None:
+                thut_cap_mot = thut
+            if thut == thut_cap_mot:
+                ra.add(m2.group(2))
+        return ra
+    return set()
+
+
+def workflow_can_canh(duong_repo: Path) -> tuple[list[str], list[str]]:
+    """(workflow PHẢI canh, workflow không có run trên nhánh mặc định) của một repo — TỰ DÒ `.github/workflows/`.
+
+    Vì sao (29/11/2026): cảm biến CI từng viết cứng MỘT workflow mỗi repo (`offline-ci.yml`, `kiem-tinh-da-nen.yml`).
+    Đo cùng ngày: repo có 5 workflow, 3 chạy theo lịch không ai canh — giả lập 30 kịch bản thiết kế
+    (`gia-lap-16.yml`) đỏ 5 đêm liền 25→29/11, giám sát tuần (`giam-sat-dinh-ky.yml`) đỏ 23/11 (và 3 tuần liền
+    26/10→02/11), hòm việc không có dòng nào; lỗi chỉ được vá vì phiên khác tình cờ gặp. Thêm workflow mới thì cảm
+    biến tự thấy — không còn danh sách cứng để quên cập nhật.
+    Workflow chỉ có `pull_request`/`workflow_dispatch` không tạo run trên nhánh mặc định ⇒ trả ở danh sách thứ hai
+    (bên gọi in thông tin, không báo «không đo được» mỗi lượt). Không đọc được tệp hoặc không thấy `on:` ⇒ vẫn canh
+    (đọc CI là cách duy nhất biết workflow có chạy không — không im lặng bỏ qua).
+    """
+    thu_muc = duong_repo / ".github" / "workflows"
+    if not thu_muc.is_dir():
+        return [], []
+    canh: list[str] = []
+    bo: list[str] = []
+    for p in sorted([*thu_muc.glob("*.yml"), *thu_muc.glob("*.yaml")], key=lambda x: x.name):
+        try:
+            kh = kich_hoat_workflow(p.read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError):
+            kh = set()
+        (canh if (not kh or kh & _SU_KIEN_NHANH_MAC_DINH) else bo).append(p.name)
+    return canh, bo
+
+
+def giac_quan_ci(cac_repo, co_gh: bool | None = None, doc=None) -> list[tuple]:
+    """Dòng đề xuất của giác quan CI cho từng (tên repo, đường dẫn) — MỌI workflow có run trên nhánh mặc định.
+
+    Phán quyết đỏ (`_KET_LUAN_DO`) ⇒ ưu tiên 0; không đọc được / chưa có run hoàn tất ⇒ ưu tiên 2 (KHÔNG BIẾT ≠ CÓ
+    VẤN ĐỀ, BH08); xanh ⇒ không dòng nào. Workflow chỉ chạy trên PR/chạy tay ⇒ ghi `_THONG_TIN`. `doc` thay
+    `doc_ci_mot_repo` khi kiểm thử.
+    """
+    doc = doc or doc_ci_mot_repo
+    ra: list[tuple] = []
+    for ten_repo, cwd_ci in cac_repo:
+        ds_canh, ds_bo = workflow_can_canh(cwd_ci)
+        if ds_bo:
+            _THONG_TIN.append(f"CI repo {ten_repo}: {len(ds_bo)} workflow chỉ chạy trên PR/chạy tay, không có run "
+                              f"trên nhánh mặc định để canh: {', '.join(ds_bo)}")
+        for wf in ds_canh:
+            ten_ci = f"{ten_repo} · {wf}"
+            kq_ci, nhanh = doc(ten_ci, cwd_ci, wf, co_gh=co_gh)
+            nhan = f"[{nhanh}]" if nhanh else "[nhánh mặc định: KHÔNG xác định]"
+            loc = f"--branch {nhanh}" if nhanh else "--branch <nhánh-mặc-định>"
+            if kq_ci in _KET_LUAN_DO:
+                ra.append((0, "🤖", f"CI repo {ten_ci} {nhan} {kq_ci.upper()} — đọc log, sửa tới xanh, "
+                           "đừng để đỏ qua đêm",
+                           f"cd \"{cwd_ci.name}\" && gh run list --workflow {wf} {loc} --limit 3 "
+                           "&& gh run view <id> --log-failed"))
+            elif kq_ci != "success":
+                # đang chạy / gh lỗi / mạng / chưa có run — KHÔNG BIẾT ≠ CÓ VẤN ĐỀ (BH08): mức nhắc
+                ra.append((2, "🤖", f"Chưa đọc được phán quyết CI repo {ten_ci} {nhan} "
+                           f"(thấy: {kq_ci or 'rỗng'}) — kiểm tay khi tiện",
+                           f"cd \"{cwd_ci.name}\" && gh run list --workflow {wf} {loc} --limit 3"))
+    return ra
+
+
 def _nhanh_mac_dinh(duong_repo: Path, urlopen=None, co_gh: bool | None = None) -> str:
     """Nhánh MẶC ĐỊNH của repo để lọc cảm biến CI (26/09/2026).
 
@@ -1667,7 +1769,6 @@ def giac_quan_kiem_may_api(goc_mea: Path | None = None) -> list[tuple[int, str, 
     except Exception as exc:  # noqa: BLE001 — cảm biến hỏng phải hiện ra
         _ghi_chet(nhan, f"lỗi {type(exc).__name__}")
         return []
-    lenh_kiem = {"A12": "kiem_noi_dung_trich_dan.py", "PHAN_BIEN": "phan_bien_may_de_cuong.py"}
     cs = _chinh_sach_api_khi_can()
     tu_chay_de_cuong = bool(cs and cs["tu_chay"]["de_cuong"])
     viec: list[tuple[int, str, str, str]] = []
@@ -2516,24 +2617,9 @@ def main() -> int:
     # «thấy: HTTP» dai dẳng nhiều lượt bảng thật ra là hỏi NHẦM REPO.
     # Sửa 26/09/2026: CHỈ đọc run của NHÁNH MẶC ĐỊNH (xem `_nhanh_mac_dinh`) — run xanh của nhánh
     # `claude/*` từng che nhánh mặc định đỏ sau mỗi lần merge. Dòng đề xuất in tên nhánh.
-    co_gh = bool(shutil.which("gh"))
-    for ten_ci, cwd_ci, wf in (("y khoa", _GOC_MEA, "offline-ci.yml"),
-                               ("gốc", REPO, "kiem-tinh-da-nen.yml")):
-        if not (cwd_ci / ".github" / "workflows" / wf).exists():
-            continue
-        kq_ci, nhanh = doc_ci_mot_repo(ten_ci, cwd_ci, wf, co_gh=co_gh)
-        nhan = f"[{nhanh}]" if nhanh else "[nhánh mặc định: KHÔNG xác định]"
-        loc = f"--branch {nhanh}" if nhanh else "--branch <nhánh-mặc-định>"
-        if kq_ci == "failure":
-            de_xuat.append((0, "🤖", f"CI repo {ten_ci} {nhan} FAILURE — đọc log, sửa tới xanh, "
-                            "đừng để đỏ qua đêm",
-                            f"cd \"{cwd_ci.name}\" && gh run list --workflow {wf} {loc} --limit 3 "
-                            "&& gh run view <id> --log-failed"))
-        elif kq_ci != "success":
-            # đang chạy / gh lỗi / mạng — KHÔNG BIẾT ≠ CÓ VẤN ĐỀ (BH08): mức nhắc
-            de_xuat.append((2, "🤖", f"Chưa đọc được phán quyết CI repo {ten_ci} {nhan} "
-                            f"(thấy: {kq_ci or 'rỗng'}) — kiểm tay khi tiện",
-                            f"gh run list --workflow {wf} {loc} --limit 3"))
+    # Sửa 29/11/2026: canh MỌI workflow có run trên nhánh mặc định (tự dò — `workflow_can_canh`), không còn MỘT tên
+    # viết cứng mỗi repo; `timed_out`/`startup_failure` cũng là đỏ (`_KET_LUAN_DO`).
+    de_xuat += giac_quan_ci((("y khoa", _GOC_MEA), ("gốc", REPO)), co_gh=bool(shutil.which("gh")))
 
     # ⑦c GIÁC QUAN GIT (bài «40 file chưa commit mà tưởng cây sạch»): đếm file
     # bẩn + commit chưa đẩy ở cả hai repo. Chỉ ĐẾM và BÁO — không tự add của ai.
