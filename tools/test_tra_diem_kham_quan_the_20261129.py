@@ -148,7 +148,8 @@ class LuotQuanThe(unittest.TestCase):
         ket = [dict(c, _khop=["jak"]) for c in ket]
         buf = io.StringIO()
         with redirect_stdout(buf):
-            tdk.in_quick_view("viêm khớp dạng thấp JAK nguy cơ tim mạch", ket, set(), 0.01, loai)
+            # ghi=False: lượt tra trong test không phải lượt tra thật — không được ghi vào state/nhat-ky-tac-dong.jsonl
+            tdk.in_quick_view("viêm khớp dạng thấp JAK nguy cơ tim mạch", ket, set(), 0.01, loai, ghi=False)
         self.assertIn("qua QUẦN THỂ", buf.getvalue())
 
     def test_luot_tieu_de_da_ra_the_thi_quan_the_khong_chen_vao(self):
