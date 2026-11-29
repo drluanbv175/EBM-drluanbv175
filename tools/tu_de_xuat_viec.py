@@ -1924,8 +1924,61 @@ def _doc_agent_origin_y_khoa(ten: str) -> bytes | None:
     return r.stdout if r.returncode == 0 else None
 
 
+_PR_MO_CACHE: dict[str, list[tuple[int, str, list[str], bool]] | None] = {}
+
+
+def _pr_mo_cham_agent(orr: str, chay=None) -> list[tuple[int, str, list[str], bool]] | None:
+    """PR MỞ của `orr` kèm danh sách tệp: [(số, nhánh head, [đường dẫn], là nháp)] — gọi gh MỘT lần mỗi repo mỗi lượt.
+
+    Phiên Cloud / gh lỗi / JSON lạ ⇒ None (không biết), KHÔNG phải «không có PR»."""
+    if orr in _PR_MO_CACHE:
+        return _PR_MO_CACHE[orr]
+    chay = chay or (lambda lenh: _chay(lenh, giay=45))
+    kq = None
+    if not la_phien_cloud():
+        try:
+            prs = json.loads(chay(["gh", "pr", "list", "--repo", orr, "--state", "open", "--limit", "50", "--json",
+                                   "number,headRefName,isDraft,files"]))
+            if isinstance(prs, list):
+                kq = [(int(x["number"]), str(x.get("headRefName") or ""),
+                       [str(f.get("path") or "") for f in (x.get("files") or [])], bool(x.get("isDraft")))
+                      for x in prs]
+        except (ValueError, KeyError, TypeError):
+            kq = None
+    _PR_MO_CACHE[orr] = kq
+    return kq
+
+
+def _doc_agent_pr_mo(ten: str, chay=None) -> list[tuple[str, int, bool, bytes]] | None:
+    """Bản `.claude/agents/<ten>` trong MỌI PR mở (cả hai repo) có chạm tệp đó: [(«gốc»/«y khoa», số PR, nháp, nội dung)].
+
+    Nội dung đọc qua `gh api …/contents?ref=<nhánh head>` (raw). Một repo không đọc được danh sách PR ⇒ None cho cả hàm (không
+    biết ⇒ cảm biến giữ hành vi cũ «cần PR cặp», không giấu lệch). Một PR đọc nội dung lỗi ⇒ bỏ riêng PR đó."""
+    chay = chay or (lambda lenh: _chay(lenh, giay=45))
+    duong_tep = f".claude/agents/{ten}"
+    ra = []
+    for nhan, duong in (("gốc", REPO), ("y khoa", _GOC_MEA)):
+        orr = _owner_repo_tu_remote(duong) if duong.exists() else ""
+        if not orr:
+            return None
+        prs = _pr_mo_cham_agent(orr, chay=chay)
+        if prs is None:
+            return None
+        for so, nhanh, tep, nhap in prs:
+            if duong_tep not in tep or not nhanh:
+                continue
+            try:
+                r = subprocess.run(["gh", "api", "-H", "Accept: application/vnd.github.raw",
+                                    f"repos/{orr}/contents/{duong_tep}?ref={nhanh}"], capture_output=True, timeout=45)
+            except (OSError, subprocess.TimeoutExpired):
+                continue
+            if r.returncode == 0:
+                ra.append((nhan, so, nhap, r.stdout))
+    return ra
+
+
 def giac_quan_agent_lech(goc_agents: Path, mea_agents: Path,
-                         doc_origin=None) -> list[tuple[int, str, str]]:
+                         doc_origin=None, doc_pr_mo=None) -> list[tuple]:
     """Agent `.claude/agents/*.md` của repo GỐC phải trùng từng byte bản ở repo Y KHOA (PM-15, kiểm toàn diện 02/10/2026).
 
     Chỉ một tệp doctrine (`_CONNECTOR-CHUNG-CU.md`, BH107) từng được so; cặp PR #77↔#61 cho thấy gộp một bên là hai bản lệch mà không
@@ -1936,7 +1989,13 @@ def giac_quan_agent_lech(goc_agents: Path, mea_agents: Path,
     là «cây y khoa trên máy chưa kéo», KHÔNG phải «thiếu PR cặp». Đo 21/11: PR cặp y khoa #351 đã gộp mà hòm việc vẫn báo «2 lệch
     nội dung — đồng bộ bằng PR CẶP» vì cây chính sau origin 5 commit (phiên khác giữ thay đổi chồng lấn) — làm theo sẽ mở PR TRÙNG.
     Nay tách hai dòng: cần PR cặp ⇒ `tools/dong_bo_agent_y_khoa.py --ap-dung --mo-pr`; chỉ cần kéo cây ⇒ `git pull --ff-only`.
-    Không có `doc_origin` (hoặc đọc origin lỗi cho một tệp) ⇒ coi tệp đó như cần PR cặp — hành vi cũ, không giấu lệch."""
+    Không có `doc_origin` (hoặc đọc origin lỗi cho một tệp) ⇒ coi tệp đó như cần PR cặp — hành vi cũ, không giấu lệch.
+
+    VÁ 29/11/2026 — `doc_pr_mo(tên) -> [(«gốc»/«y khoa», số PR, nháp, nội dung)] | None`: chiều NGƯỢC của vá 21/11. Đo 29/11: PR y
+    khoa #444 (bản cặp dao-duc-dang-ky) ĐÃ gộp, PR cặp gốc #518 đã mở và chỉ chờ bác sĩ gộp — mà bảng vẫn báo 🤖 «đồng bộ bằng PR
+    CẶP», làm theo là mở PR TRÙNG. Nay tệp lệch mà một PR mở ở repo này mang ĐÚNG nội dung của repo kia (gộp xong là hết lệch) ⇒
+    dòng riêng «PR cặp đã mở — chờ gộp» (cờ thứ tư «👤»: gộp là thẩm quyền bác sĩ), không còn ở dòng 🤖. PR mở chạm tệp mà nội dung
+    KHÁC bản bên kia ⇒ vẫn là lệch cần xử lý (PR đó chưa đồng bộ). `doc_pr_mo` trả None/ném lỗi ⇒ hành vi cũ."""
     _SO_GIAC_QUAN["chay"] += 1
     if not (goc_agents.is_dir() and mea_agents.is_dir()):
         _ghi_chet(["", "agent gốc ↔ y khoa"], "thiếu một trong hai thư mục .claude/agents")
@@ -1955,7 +2014,20 @@ def giac_quan_agent_lech(goc_agents: Path, mea_agents: Path,
                     keo_cay.append(n)
             except Exception:  # noqa: BLE001 — đọc origin lỗi ⇒ giữ ở nhóm «cần PR cặp» (không giấu lệch)
                 pass
-    lech_pr = [n for n in lech if n not in keo_cay]
+    cho_gop: dict[str, list[str]] = {}
+    if doc_pr_mo is not None:
+        for n in lech:
+            if n in keo_cay:
+                continue
+            try:
+                ban_pr = doc_pr_mo(n)
+            except Exception:  # noqa: BLE001 — đọc PR lỗi ⇒ giữ ở nhóm «cần PR cặp» (không giấu lệch)
+                ban_pr = None
+            for nhan, so, nhap, noi_dung in ban_pr or []:
+                ben_kia = mea[n] if nhan == "gốc" else goc[n]
+                if noi_dung == ben_kia.read_bytes():
+                    cho_gop.setdefault(n, []).append(f"{nhan} #{so}" + (" nháp" if nhap else ""))
+    lech_pr = [n for n in lech if n not in keo_cay and n not in cho_gop]
     ra = []
     mo_ta = []
     if lech_pr:
@@ -1970,6 +2042,11 @@ def giac_quan_agent_lech(goc_agents: Path, mea_agents: Path,
         ra.append((3, f"Agent: origin y khoa ĐÃ trùng gốc nhưng cây y khoa trên máy chưa kéo ({len(keo_cay)}: "
                       f"{', '.join(keo_cay[:4])}{'…' if len(keo_cay) > 4 else ''}) — không mở PR cặp trùng",
                    "git -C medical-ebm-automation pull --ff-only  # khi phiên khác không giữ thay đổi chồng lấn"))
+    if cho_gop:
+        ds = [f"{n} ← {', '.join(v)}" for n, v in sorted(cho_gop.items())]
+        ra.append((3, f"Agent gốc ↔ y khoa: {len(ds)} lệch đã có PR cặp MỞ, chờ bác sĩ gộp ({'; '.join(ds[:4])}"
+                      f"{'…' if len(ds) > 4 else ''}) — không mở PR cặp trùng",
+                   "nêu SỐ PR muốn gộp trong chat", "👤"))
     return ra
 
 
@@ -2850,9 +2927,10 @@ def main() -> int:
         de_xuat.append((uu, "👤", dong, lenh))
     for uu, dong, lenh in giac_quan_the_tuan_chua_quyet(_bst_mea.duong_goc("queue", REPO) or (REPO / "queue")):
         de_xuat.append((uu, "👤", dong, lenh))
-    for uu, dong, lenh in giac_quan_agent_lech(REPO / ".claude" / "agents", _GOC_MEA / ".claude" / "agents",
-                                               doc_origin=_doc_agent_origin_y_khoa):
-        de_xuat.append((uu, "🤖", dong, lenh))
+    for dong_lech in giac_quan_agent_lech(REPO / ".claude" / "agents", _GOC_MEA / ".claude" / "agents",
+                                          doc_origin=_doc_agent_origin_y_khoa, doc_pr_mo=_doc_agent_pr_mo):
+        uu, dong, lenh = dong_lech[:3]
+        de_xuat.append((uu, dong_lech[3] if len(dong_lech) > 3 else "🤖", dong, lenh))
     if a.json:
         de_xuat.sort(key=lambda x: x[0])
         ghi_json(de_xuat, list(_GIAC_QUAN_CHET), a.json, _SO_GIAC_QUAN["chay"], list(_CHUA_DO))
