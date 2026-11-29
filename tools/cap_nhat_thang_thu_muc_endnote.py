@@ -323,6 +323,36 @@ def toan_van_kho(pmids: list[str], kho: Path) -> dict[str, bool] | None:
     return {pm: tt[pm] in dtv.TRANG_THAI_DA_PHU for pm in tt}
 
 
+def gan_co_tep_kho(pt: dict, kho: Path, dtv=None) -> None:
+    """Gắn `tep_kho` cho từng mục có PMID: kho có TỆP toàn văn thật (`doc_toan_van_co_nguoi.tep_toan_van_that` — cùng nguồn
+    `in_pdf_toan_van_kho.chon_nguon` và bước gắn kho dùng) ⇒ máy in/gắn PDF EndNote được; không có tệp ⇒ False.
+
+    VÁ 30/11/2026: «toan_van» của mục là «ĐÃ ĐỌC toàn văn» (`bao_phu_cuc_bo`, gồm cả bác sĩ đọc trực tiếp/làn trình duyệt
+    không lưu bản) — KHÔNG phải «kho có tệp». Đo 29/11: phiếu 2026-11 có 165 mục thiếu PDF EndNote, chạy đúng lệnh 🛎
+    `--hoan-thien --ghi-endnote --ghi` gắn được 0 — 162 mục không có tệp nào trong kho (bài không truy cập mở), 3 mục đã đọc
+    nhưng không lưu bản. Kho vắng/đọc lỗi ⇒ không gắn khoá (None — không biết, giác quan giữ hành vi cũ)."""
+    if not Path(kho).is_dir():
+        return
+    try:
+        dtv = dtv or _cong_cu("doc_toan_van_co_nguoi.py")
+    except Exception:  # noqa: BLE001 — không nạp được ⇒ không biết, không đoán
+        return
+    cache: dict[str, bool | None] = {}
+    for tm in pt.get("thu_muc") or []:
+        for lc in tm.get("lat_cat") or []:
+            for m in lc.get("muc") or []:
+                pm = m.get("pmid")
+                if not pm:
+                    continue
+                if pm not in cache:
+                    try:
+                        cache[pm] = bool(dtv.tep_toan_van_that(Path(kho), str(pm)))
+                    except Exception:  # noqa: BLE001 — một PMID đọc lỗi ⇒ không biết, không thành «không có tệp»
+                        cache[pm] = None
+                if cache[pm] is not None:
+                    m["tep_kho"] = cache[pm]
+
+
 def doc_so_no(dash_dir: Path) -> set[tuple[str, str, str]]:
     """Khoá (dashboard, item, pmid) của sổ nợ toàn văn apply (`so_toan_van.doc_so_no`); vắng/hỏng ⇒ rỗng (cổng coi như vắng)."""
     try:
@@ -632,7 +662,8 @@ def viec_muc(pt: dict) -> dict:
         for lc in tm.get("lat_cat") or []:
             for m in lc.get("muc") or []:
                 ctx = {"thu_muc": tm["ten"], "tep": lc.get("tep"), "id": m["id"], "pmid": m.get("pmid"), "doi": m.get("doi"),
-                       "decision": m["decision"], "sao": m.get("sao"), "no_trong_so": m.get("no_trong_so")}
+                       "decision": m["decision"], "sao": m.get("sao"), "no_trong_so": m.get("no_trong_so"),
+                       "tep_kho": m.get("tep_kho")}
                 k_dd = m.get("pmid") or m.get("doi") or f"{lc.get('tep')}:{m['id']}"
 
                 def them(nhom_viec: str, ctx=ctx, k_dd=k_dd) -> None:
@@ -983,8 +1014,9 @@ def dung_phieu(pt: dict, vm: dict, *, thang: str, sinh_luc: str, che_do: str, qu
     # 2. việc máy
     L += ["## 2. Việc máy (`--hoan-thien` làm được, không phán đoán y khoa)", "",
           f"- Mục apply/consider có toàn văn cần gom OA: {len(vm['pmid_gom'])} PMID",
-          f"- Mục chưa có PDF trong EndNote: {len(vm['thieu_pdf'])} → `python3 tools/in_pdf_toan_van_kho.py --pmid … --ap-dung` rồi "
-          "`python3 tools/nap_endnote_chu_de.py --gan-kho --pmid … --ap-dung`",
+          f"- Mục chưa có PDF trong EndNote: {len(vm['thieu_pdf'])} — {chia_thieu_pdf(vm['thieu_pdf'])['mo_ta']} → "
+          "`python3 tools/in_pdf_toan_van_kho.py --pmid … --ap-dung` rồi `python3 tools/nap_endnote_chu_de.py --gan-kho --pmid … "
+          "--ap-dung` (chỉ gắn được mục kho CÓ tệp; mục kho chưa có tệp cần làn trình duyệt có uỷ quyền — mục 1)",
           f"- Mục chưa có bản ghi EndNote: {len(vm['chua_ban_ghi'])} → `python3 tools/nap_endnote_chu_de.py --file <dashboard> --ap-dung`",
           f"- Mục thiếu khối «EBM · ĐỌC NHANH»: {len(vm['thieu_khoi'])} → `python3 tools/nap_endnote_chu_de.py --tom-tat-vi --file "
           "<dashboard> --ap-dung`",
@@ -1086,12 +1118,33 @@ def giac_quan(dash_dir: Path, hom_nay: dt.date | None = None) -> tuple[list[tupl
         viec.append((3, "👤", f"Phiếu tháng {thang}: {nb} thư mục có dashboard mà chủ đề chưa có watchlist — bác sĩ duyệt đề xuất",
                      f"EBM-Dashboards/watchlist.de-xuat.json khoá {KHOA_DE_XUAT}"))
     vm = d.get("viec_muc") or {}
-    n_pdf, n_khoi = len(vm.get("thieu_pdf") or []), len(vm.get("thieu_khoi") or [])
-    if n_pdf or n_khoi:
-        viec.append((3, "🛎", f"Phiếu tháng {thang}: {n_pdf} mục apply/consider chưa có PDF trong EndNote · {n_khoi} thiếu khối "
+    chia = chia_thieu_pdf(vm.get("thieu_pdf") or [])
+    n_may, n_khoi = chia["co"] + chia["chua_biet"], len(vm.get("thieu_khoi") or [])
+    # 30/11/2026: 🛎 chỉ cho phần MÁY gắn được (kho có tệp, hoặc phiếu kiểu cũ chưa phân loại); mục kho CHƯA có tệp ⇒ 👤
+    if n_may or n_khoi:
+        loai = f" ({chia['mo_ta_may']})" if n_may else ""
+        viec.append((3, "🛎", f"Phiếu tháng {thang}: {n_may} mục apply/consider chưa có PDF trong EndNote{loai} · {n_khoi} thiếu khối "
                               "tiếng Việt — máy gắn kho/tóm tắt được, lượt lịch không ghi EndNote ⇒ cần phiên Claude",
                      "python3 tools/cap_nhat_thang_thu_muc_endnote.py --hoan-thien --ghi-endnote --ghi"))
+    if chia["khong"]:
+        viec.append((3, "👤", f"Phiếu tháng {thang}: {chia['khong']} mục apply/consider chưa có PDF trong EndNote vì kho CHƯA có tệp "
+                              "toàn văn (không truy cập mở — máy đã gom OA, gắn kho được 0) — muốn có PDF: làn trình duyệt có uỷ "
+                              "quyền (bác sĩ tự đăng nhập/vượt chặn) hoặc bác sĩ tự gắn; không phải cổng toàn văn (mục apply chưa "
+                              f"đọc toàn văn: {len(vm.get('apply_thieu_tv') or [])})",
+                     f"mở EBM-Dashboards/derivatives/{TIEN_TO_TEP}{thang}.md"))
     return viec, None
+
+
+def chia_thieu_pdf(thieu_pdf: list) -> dict:
+    """Chia mục thiếu PDF EndNote theo `tep_kho`: co (kho có tệp — máy gắn được) · khong (kho chưa có tệp — cần làn trình
+    duyệt có uỷ quyền/bác sĩ) · chua_biet (phiếu kiểu cũ / kho không đọc được — máy chạy để phân loại)."""
+    co = sum(1 for x in thieu_pdf if isinstance(x, dict) and x.get("tep_kho") is True)
+    khong = sum(1 for x in thieu_pdf if isinstance(x, dict) and x.get("tep_kho") is False)
+    chua_biet = len(thieu_pdf) - co - khong
+    may = [f"{co} kho có tệp toàn văn"] if co else []
+    may += [f"{chua_biet} chưa phân loại tệp kho"] if chua_biet else []
+    return {"co": co, "khong": khong, "chua_biet": chua_biet, "mo_ta_may": " · ".join(may),
+            "mo_ta": f"kho có tệp toàn văn {co} · kho CHƯA có tệp {khong}" + (f" · chưa phân loại {chua_biet}" if chua_biet else "")}
 
 
 # ───────────────────────── điều phối ─────────────────────────
@@ -1156,6 +1209,7 @@ def thu_thap_va_phan_tich(hom_nay: dt.date, bay_gio: dt.datetime) -> tuple[dict 
                    watchlist=watchlist, hom_nay=hom_nay, lan_dau=lan_dau, bo_qua=rac | bo_qua_cau_hinh(ch))
     if loi_tv:
         pt["khong_do"].insert(0, f"thư viện EndNote: {loi_tv}")
+    gan_co_tep_kho(pt, dash_dir / "toan_van_oa")
     return pt, None, {"dash_dir": dash_dir}
 
 
