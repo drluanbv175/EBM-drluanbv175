@@ -904,10 +904,39 @@ def _la_duong_tinh(bg: dict) -> bool:
     return bool(bg.get("da_rut")) or _la_eoc(bg)
 
 
+# Phán quyết hợp lệ của một bản ghi `da_rut` — `quet_ledger_hub` đặt `da_rut` cho cả EoC nên EoC cũng nằm đây.
+TRANG_THAI_PHAN_QUYET_DA_RUT = ("retracted", "expression_of_concern")
+
+
+def giu_phan_quyet_da_rut(bg: dict, trang_thai: str, luc: str, nguon: str) -> bool:
+    """Luật bất đối xứng ở CHỖ GHI — mọi nhánh ghi kết quả kiểm rút bài gọi hàm này trước khi ghi (thêm 30/11/2026).
+
+    Bản ghi đang ĐÃ RÚT (`da_rut`) mà lượt này trả trạng thái KHÁC 'retracted' («ok», «unresolved», EoC) ⇒ trả True và
+    KHÔNG chạm nhóm phán quyết (`ghi_chu_rut`, `kiem_rut_luc`…): nguồn không thấy ≠ bài còn nguyên vẹn, và một EoC không
+    được hạ phán quyết rút xuống «quan ngại». Lượt kiểm vẫn để dấu vết ở trường NGOÀI nhóm phán quyết
+    (`kiem_khong_xac_nhan`); EoC bổ sung thêm cờ dính `quan_ngai`. Máy không bao giờ tự lật dương tính về OK — muốn gỡ
+    phải qua sổ ký của bác sĩ.
+
+    Vì sao có: `lenh_quet`, `kiem_rut_bai_theo_doi`, `quet_ledger_hub` (phần PMID) và nhánh EoC của
+    `kiem_rut_lai_dich_danh` ghi thẳng `ghi_chu_rut=<trạng thái>` cả khi bản ghi đang `da_rut` ⇒ bản ghi TRỘN `da_rut=True`
+    + `ghi_chu_rut='ok'`; `_ban_ghi_cong` trả `tinh_trang='ok'` nên verify_dashboard xếp bài ĐÃ RÚT vào nhánh «CÓ QUAN NGẠI
+    (EoC)» và bỏ qua miễn trừ «bản đính chính bị rút» đã ký (đo 30/11/2026: pmid:41110921 làm 4 dashboard FAIL sai nhãn)."""
+    if not bg.get("da_rut") or trang_thai == "retracted":
+        return False
+    bg["kiem_khong_xac_nhan"] = {"luc": luc, "ket_qua": trang_thai, "nguon": nguon}
+    if trang_thai == "expression_of_concern":
+        bg["quan_ngai"] = True
+    return True
+
+
 def _ban_ghi_cong(khoa: str, bg: dict) -> dict:
-    """Khuôn bản ghi dương tính trả cho cổng/bản đọc — EoC chưa rút mang `tinh_trang='expression_of_concern'`."""
+    """Khuôn bản ghi dương tính trả cho cổng/bản đọc — EoC chưa rút mang `tinh_trang='expression_of_concern'`.
+
+    Phòng thủ phía đọc (30/11/2026): bản ghi `da_rut` mà `ghi_chu_rut` không phải phán quyết dương tính (sổ cũ bị một lượt
+    «ok» ghi đè) ⇒ `tinh_trang='retracted'` — cổng không bao giờ nhận «ok»/«unresolved» cho một bài ĐÃ RÚT."""
     if bg.get("da_rut"):
-        tinh_trang = bg.get("ghi_chu_rut") or "retracted"
+        gc = bg.get("ghi_chu_rut")
+        tinh_trang = gc if gc in TRANG_THAI_PHAN_QUYET_DA_RUT else "retracted"
     else:
         tinh_trang = "expression_of_concern"
     return {
@@ -1304,6 +1333,9 @@ def kiem_rut_bai_theo_doi(muc: dict, nguon: dict, so: dict) -> None:
         if tt not in TRANG_THAI_DOI_DA_BIET:
             chua += 1
             continue
+        if giu_phan_quyet_da_rut(muc[khoa], tt, bay_gio, "crossref"):
+            print(f"  ⚠ {doi}: lượt này trả '{tt}' nhưng sổ đang ĐÃ RÚT — GIỮ phán quyết (luật bất đối xứng).")
+            continue
         muc[khoa]["kiem_rut_luc"] = bay_gio
         muc[khoa]["ghi_chu_rut"] = tt
         if tt == "retracted":
@@ -1449,6 +1481,9 @@ def kiem_rut_lai_dich_danh(ids: list[str]) -> int:
                     bg["thong_bao_rut"] = (info["retraction_notice"] or {}).get("pmid", "")
                 nhan = ("ĐÃ RÚT & ĐĂNG LẠI BẢN SỬA" if bg["rut_va_thay"] else "ĐÃ BỊ RÚT")
                 print(f"  🔴 {khoa}: {nhan} — đã cập nhật bản ghi")
+                thay_doi += 1
+            elif tt == "expression_of_concern" and giu_phan_quyet_da_rut(bg, tt, bay_gio, "chain"):
+                print(f"  ⚠ {khoa}: lượt này trả EoC nhưng sổ đang ĐÃ RÚT — GIỮ phán quyết rút, thêm cờ quan ngại.")
                 thay_doi += 1
             elif tt == "expression_of_concern":
                 bg["kiem_rut_luc"] = bay_gio
@@ -1630,6 +1665,9 @@ def lenh_quet(files: list[Path], vong: int) -> int:
                 ly_do_chua_tra[trang_thai] = (info or {}).get("reason", "")
                 continue
 
+            if giu_phan_quyet_da_rut(muc[khoa], trang_thai, bay_gio, (info or {}).get("source") or "chain"):
+                print(f"  ⚠ {pmid}: lượt này trả '{trang_thai}' nhưng sổ đang ĐÃ RÚT — GIỮ phán quyết (luật bất đối xứng).")
+                continue
             muc[khoa]["kiem_rut_luc"] = bay_gio
             muc[khoa]["ghi_chu_rut"] = trang_thai
             if trang_thai == "retracted":
@@ -1951,12 +1989,19 @@ def quet_ledger_hub(vong: int = 1) -> None:
         pm, doi = src.get("pmid"), (src.get("doi") or "").lower()
         if pm:
             bg = muc.get(f"pmid:{pm}")
+            # Bản ghi ĐÃ RÚT là phán quyết vĩnh viễn — lượt hub không hỏi lại (hỏi lại chỉ có thể ra «ok»/EoC vốn không được
+            # phép đè nó, mà còn kéo PMID này qua mọi vòng vì `kiem_rut_luc` không bao giờ được làm mới). Tái kiểm có chủ
+            # đích: `--kiem-rut-lai`.
+            if bg and bg.get("da_rut"):
+                continue
             if not (bg and bg.get("ghi_chu_rut") and (bg.get("kiem_rut_luc") or "") > han):
                 can_pmid.append(str(pm))
         elif doi:
             # Vá 03/10/2026: hub ghi DOI chữ thường, sổ có thể giữ khoá viết hoa ⇒ xét MỌI biến thể.
-            if not any(muc[k].get("ghi_chu_rut") and (muc[k].get("kiem_rut_luc") or "") > han
-                       for k in cac_khoa_trong_so(muc, f"doi:{doi}")):
+            cac_k = cac_khoa_trong_so(muc, f"doi:{doi}")
+            if any(muc[k].get("da_rut") for k in cac_k):
+                continue  # như PMID ở trên: phán quyết rút không hỏi lại trong lượt hub
+            if not any(muc[k].get("ghi_chu_rut") and (muc[k].get("kiem_rut_luc") or "") > han for k in cac_k):
                 can_doi.append(doi)
     can_pmid, can_doi = sorted(set(can_pmid)), sorted(set(can_doi))
     print(f"HUB: cần kiểm {len(can_pmid)} PMID + {len(can_doi)} DOI (chưa có phán quyết còn hạn)")
@@ -1982,6 +2027,8 @@ def quet_ledger_hub(vong: int = 1) -> None:
                     k = f"pmid:{p}"
                     bg = muc.setdefault(k, {"loai": "pmid", "gia_tri": p,
                                             "cac_dashboard": ["(hub-only)"]})
+                    if giu_phan_quyet_da_rut(bg, tt, bay_gio, v.get("source") or "chain"):
+                        continue  # luật bất đối xứng: «ok»/EoC không hạ phán quyết rút cũ
                     bg["ghi_chu_rut"] = tt
                     bg["kiem_rut_luc"] = bay_gio
                     bg["nguon_xac_minh"] = v.get("source") or "chain"
@@ -2005,8 +2052,8 @@ def quet_ledger_hub(vong: int = 1) -> None:
                     for k in (cac_khoa_trong_so(muc, f"doi:{d}") or [chuan_hoa_khoa(f"doi:{d}")]):
                         bg = muc.setdefault(k, {"loai": "doi", "gia_tri": d,
                                                 "cac_dashboard": ["(hub-only)"]})
-                        if tt == "ok" and bg.get("da_rut"):
-                            continue  # luật bất đối xứng: «ok» không ghi đè dương tính cũ
+                        if giu_phan_quyet_da_rut(bg, tt, bay_gio, "crossref"):
+                            continue  # luật bất đối xứng: «ok»/EoC không hạ phán quyết rút cũ
                         bg["ghi_chu_rut"] = tt
                         bg["kiem_rut_luc"] = bay_gio
                         bg["nguon_xac_minh"] = "crossref"
@@ -2035,6 +2082,47 @@ def quet_ledger_hub(vong: int = 1) -> None:
         print(f"ℹ {len(moi_tran)} bản ghi hub MỚI chưa xác minh tồn tại — chạy tiếp "
               "`python3 tools/so_xac_minh_nguon.py --phu-mo-coi --vong 3` để sổ hội tụ (chưa phủ thì chúng tính là hết hiệu lực).")
 
+def ban_ghi_phan_quyet_tron(muc: dict) -> list[str]:
+    """Khoá các bản ghi TRỘN: `da_rut=True` mà `ghi_chu_rut` không phải phán quyết dương tính (sổ cũ bị lượt «ok» ghi đè)."""
+    return sorted(k for k, bg in muc.items()
+                  if isinstance(bg, dict) and bg.get("da_rut")
+                  and bg.get("ghi_chu_rut") not in TRANG_THAI_PHAN_QUYET_DA_RUT)
+
+
+def sua_phan_quyet_tron(ap_dung: bool = False) -> int:
+    """Khôi phục bản ghi TRỘN về phán quyết rút — CHẠY KHÔ mặc định, `ap_dung=True` mới ghi (thêm 30/11/2026).
+
+    Chỉ làm đúng một việc mà luật bất đối xứng đòi: `ghi_chu_rut` của bản ghi `da_rut` về 'retracted'. Giá trị cũ không bị
+    xoá — chuyển sang `kiem_khong_xac_nhan` (cùng khuôn `giu_phan_quyet_da_rut` ghi từ nay). `kiem_rut_luc` GIỮ NGUYÊN: mốc
+    kiểm của phán quyết rút gốc đã bị lượt «ok» ghi đè, không đoán lại. Không đụng `da_rut`, `rut_va_thay`, thông báo hay
+    liên kết dashboard; ghi qua `ghi_so` (khoá + gộp + nguyên tử). Mã: 0 không có bản ghi trộn / đã sửa · 1 còn bản ghi
+    trộn (chạy khô)."""
+    so = doc_so()
+    muc = so["muc"]
+    tron = ban_ghi_phan_quyet_tron(muc)
+    if not tron:
+        print("✓ Không có bản ghi trộn (da_rut mà ghi_chu_rut không dương tính).")
+        return 0
+    bay_gio = dt.datetime.now().isoformat(timespec="seconds")
+    for k in tron:
+        bg = muc[k]
+        print(f"  {'↻' if ap_dung else '·'} {k}: ghi_chu_rut={bg.get('ghi_chu_rut')!r} → 'retracted' "
+              f"(kiem_rut_luc={bg.get('kiem_rut_luc')!r} giữ nguyên)")
+        if not ap_dung:
+            continue
+        if bg.get("ghi_chu_rut") is not None:
+            bg["kiem_khong_xac_nhan"] = {"luc": bg.get("kiem_rut_luc"), "ket_qua": bg.get("ghi_chu_rut"),
+                                         "nguon": bg.get("nguon_xac_minh") or ""}
+        bg["ghi_chu_rut"] = "retracted"
+        bg["phuc_hoi_phan_quyet_luc"] = bay_gio
+    if not ap_dung:
+        print(f"Chạy khô: {len(tron)} bản ghi trộn. Thêm --ap-dung để ghi.")
+        return 1
+    ghi_so(so)
+    print(f"Đã khôi phục {len(tron)} bản ghi. Chạy lại verify_dashboard cho các dashboard liên quan.")
+    return 0
+
+
 def main() -> int:
     for s in (sys.stdout, sys.stderr):
         try:
@@ -2057,6 +2145,9 @@ def main() -> int:
                          "MỒ CÔI mà --quet không bao giờ chạm tới (định danh chỉ xuất "
                          "hiện ở trường phụ như replacesPmid). Luật bất đối xứng giữ "
                          "nguyên: KHÔNG bao giờ xoá dương tính cũ.")
+    ap.add_argument("--sua-phan-quyet-tron", action="store_true",
+                    help="khôi phục bản ghi da_rut bị lượt «ok» ghi đè ghi_chu_rut về 'retracted' (chạy khô mặc định)")
+    ap.add_argument("--ap-dung", action="store_true", help="dùng với --sua-phan-quyet-tron: ghi thật vào sổ")
     ap.add_argument("--cuu-so-hong", action="store_true",
                     help="CHỈ cho sổ HỎNG: giữ nguyên bản hỏng (.hong-<thời điểm>.json) rồi cứu các dương tính "
                          "rút bài bằng regex vào sổ mới. Không bao giờ tự chạy.")
@@ -2080,6 +2171,8 @@ def main() -> int:
 
 def _chay_lenh(a) -> int:
     """Thân lệnh CLI — tách khỏi main() để mọi đường ĐỌC/GHI sổ cùng đi qua một rào `SoHongLoi`."""
+    if getattr(a, "sua_phan_quyet_tron", False):
+        return sua_phan_quyet_tron(bool(getattr(a, "ap_dung", False)))
     if a.phu_mo_coi:
         vd = _nap_verify_dashboard()
         so = doc_so()
