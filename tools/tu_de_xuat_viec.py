@@ -162,6 +162,17 @@ _SU_KIEN_NHANH_MAC_DINH = frozenset({"push", "schedule"})
 # quyền thiếu) — đúng loại đỏ mà không ai thấy nếu chỉ đọc «failure». `cancelled` không vào đây: hàng đợi tự huỷ run
 # cũ khi có run mới là chuyện thường.
 _KET_LUAN_DO = frozenset({"failure", "timed_out", "startup_failure"})
+# Lượt bị hàng đợi tự huỷ (`cancelled` — concurrency huỷ lượt cũ khi có lượt mới) KHÔNG phải phán quyết về mã: đọc lượt
+# hoàn tất GẦN NHẤT không bị huỷ trong `_SO_RUN_XET` lượt. Đo 29/11/2026: offline-ci repo y khoa có 2 lượt bị huỷ
+# (12:04, 12:20) xen giữa hai lượt xanh ⇒ cảm biến đọc đúng lượt huỷ và báo «chưa đọc được phán quyết» dù lượt xanh
+# ngay trước đó vẫn là phán quyết mới nhất. Cả loạt đều bị huỷ ⇒ trả lượt đầu («cancelled» ⇒ 🟡, KHÔNG BAO GIỜ xanh).
+_SO_RUN_XET = 10
+_JQ_RUN_CO_PHAN_QUYET = '((map(select(.conclusion != "cancelled")) | .[0]) // .[0]) | .conclusion + " " + .headBranch'
+
+
+def chon_run_co_phan_quyet(runs: list[dict]) -> dict | None:
+    """Lượt đầu tiên (mới nhất) không bị huỷ; cả loạt bị huỷ ⇒ lượt đầu; rỗng ⇒ None — cùng luật `_JQ_RUN_CO_PHAN_QUYET`."""
+    return next((r for r in runs if r.get("conclusion") != "cancelled"), runs[0] if runs else None)
 _KHOA_ON_RE = re.compile(r"""^(?:on|"on"|'on'|true)\s*:\s*(.*?)\s*(?:#.*)?$""")
 _KHOA_CON_RE = re.compile(r"^(\s+)([A-Za-z_][A-Za-z0-9_-]*)\s*:")
 
@@ -325,7 +336,8 @@ def doc_ci_qua_api(duong_repo: Path, wf: str, nhanh: str, urlopen=None) -> str:
     đường LÙI khi máy không có `gh` (phiên Cloud: đo 26/09/2026, `gh` vắng nên cảm biến CI luôn ⚪
     «không đo được» dù API đọc được cả hai repo). Trả `conclusion` («success»/«failure»/…) của run
     ĐÃ HOÀN TẤT gần nhất (`status=completed`; sửa 26/09/2026: bản đầu lấy run mới nhất kể cả đang
-    chạy ⇒ `conclusion=null` và bảng báo 🟡 «rỗng» mỗi lần vừa push/merge).
+    chạy ⇒ `conclusion=null` và bảng báo 🟡 «rỗng» mỗi lần vừa push/merge) mà KHÔNG bị hàng đợi huỷ
+    (`chon_run_co_phan_quyet`, 29/11/2026).
     Lọc `branch=` (26/09/2026): không lọc thì run xanh của nhánh `claude/*` che nhánh mặc định đỏ.
     Phòng thủ thêm: run trả về mang `head_branch` khác `nhanh` ⇒ không đo được. `nhanh` rỗng ⇒ không
     đo được, KHÔNG BAO GIỜ gửi truy vấn không lọc nhánh.
@@ -341,14 +353,14 @@ def doc_ci_qua_api(duong_repo: Path, wf: str, nhanh: str, urlopen=None) -> str:
     if not repo:
         _ghi_chet(["api.github.com", wf], "không suy được owner/repo")
         return ""
-    tham_so = urllib.parse.urlencode({"status": "completed", "per_page": 1, "branch": nhanh})
+    tham_so = urllib.parse.urlencode({"status": "completed", "per_page": _SO_RUN_XET, "branch": nhanh})
     url = f"https://api.github.com/repos/{repo}/actions/workflows/{wf}/runs?{tham_so}"
     try:
         mo = urlopen or urllib.request.urlopen
         with mo(urllib.request.Request(url, headers={"Accept": "application/vnd.github+json"}),
                 timeout=20) as r:
             du_lieu = json.loads(r.read().decode("utf-8"))
-        run = (du_lieu.get("workflow_runs") or [None])[0]
+        run = chon_run_co_phan_quyet(du_lieu.get("workflow_runs") or [])
     except Exception as exc:  # noqa: BLE001 — mọi lỗi đều là «không đo được»
         _ghi_chet(["api.github.com", wf], f"không đọc được ({type(exc).__name__})")
         return ""
@@ -415,9 +427,9 @@ def doc_ci_mot_repo(ten_ci: str, cwd_ci: Path, wf: str, co_gh: bool | None = Non
         if lan:
             (ngu or time.sleep)(_NGHI_THU_LAI_GH)
         chet_truoc = len(_GIAC_QUAN_CHET)
-        out = _chay(["gh", "run", "list", "--workflow", wf, "--branch", nhanh, "--limit", "1", "--status", "completed",
-                     "--json", "conclusion,headBranch", "--jq",
-                     ".[0].conclusion + \" \" + .[0].headBranch"], giay=30, cwd=cwd_ci)
+        out = _chay(["gh", "run", "list", "--workflow", wf, "--branch", nhanh, "--status", "completed", "--limit",
+                     str(_SO_RUN_XET), "--json", "conclusion,headBranch", "--jq", _JQ_RUN_CO_PHAN_QUYET],
+                    giay=30, cwd=cwd_ci)
         khong_chay = len(_GIAC_QUAN_CHET) > chet_truoc       # `_chay` tự ghi: quá giờ / không khởi động được / traceback
         la_tra_loi, kq_ci, dau = (False, "", "") if khong_chay else _doc_tra_loi_gh(out)
         if la_tra_loi:

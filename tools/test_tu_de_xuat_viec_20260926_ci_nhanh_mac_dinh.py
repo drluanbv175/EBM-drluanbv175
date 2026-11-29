@@ -9,6 +9,8 @@ FAILURE) vì cảm biến đọc «run hoàn tất mới nhất» trên MỌI nh
   • đường `gh`: DÒNG thi hành có `--branch`, và headBranch trả về được SO với nhánh.
 
 Ngoại tuyến: `urlopen` giả, `_chay` giả, repo git dựng trong thư mục tạm.
+CẬP NHẬT HỢP ĐỒNG 29/11/2026: URL API mang `per_page=10` (cảm biến chọn lượt hoàn tất gần nhất KHÔNG bị
+hàng đợi huỷ) — test riêng: test_tu_de_xuat_ci_bo_luot_huy_20261129.py.
 """
 from __future__ import annotations
 
@@ -86,7 +88,7 @@ def test_url_api_co_branch_urlencode(tmp_path):
                               {"conclusion": "failure", "head_branch": NHANH_YK}]}}, bat))
     assert kq == "failure"
     assert bat == ["https://api.github.com/repos/chu/kho/actions/workflows/ci.yml/runs"
-                   "?status=completed&per_page=1&branch=feat%2Fr1-1-2-design-gap-remediation"]
+                   "?status=completed&per_page=10&branch=feat%2Fr1-1-2-design-gap-remediation"]
     assert M._GIAC_QUAN_CHET == []
 
 
