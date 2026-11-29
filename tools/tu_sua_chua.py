@@ -181,6 +181,13 @@ VIEC_MAY = [
     ("Khoá cấu hình người dùng bị app xoá",
      [PY, "tools/kiem_cau_hinh_nguoi_dung.py", "--im-khi-on"],
      [PY, "tools/kiem_cau_hinh_nguoi_dung.py", "--ap-dung"], False),
+    # 29/11/2026 — bác sĩ: «…không bị quên giữa các phiên». MEMORY.md nạp vào MỌI lượt và Claude Code chỉ đọc ~200 dòng
+    # đầu; mục dự án ĐÃ ĐÓNG ≥ 14 ngày dời NGUYÊN VĂN sang chỉ mục lưu trữ (không mất gì, tệp chủ đề còn nguyên, có sao
+    # lưu). Luật phân loại tất định ở docstring chi_muc_bo_nho.py; mục mang lời dặn «đừng/cấm/giữ» không bao giờ bị dời.
+    # Cloud=False: container không có bộ nhớ của máy.
+    ("Chỉ mục bộ nhớ còn mục đã đóng (MEMORY.md phình)",
+     [PY, "tools/chi_muc_bo_nho.py", "--kiem-nen", "--im-khi-on"],
+     [PY, "tools/chi_muc_bo_nho.py", "--nen", "--ap-dung"], False),
     ("Kho plugin/skill thiếu so với mốc",
      [PY, "tools/kiem_plugin_day_du.py", "--im-khi-on"],
      None, False),                # cài lại plugin cần mạng + quyết định của bác sĩ

@@ -2,7 +2,7 @@
   "_ghi_chu": "KHAI BÁO các khoá trong ~/.claude/settings.json PHẢI SỐNG SÓT sau khi app ghi đè. Đi qua git nên hai máy dùng cùng một bản. App Claude ghi đè settings.json sau một số đợt cập nhật — đã đo hai lần trên Mac (17/08/2026: kho 839→1311 skill; 21/08/2026: 870→1319). Đợt ghi đè đó xoá cờ enabledPlugins (đã có kiem_co_tat_plugin_trung.py khôi phục) VÀ xoá luôn bản vá ngân sách skill, mà trước 22/08/2026 KHÔNG công cụ nào khôi phục khoá này.",
   "_vi_sao_quan_trong": "Mất skillListingBudgetFraction thì Claude Code lùi về mặc định 0.01 = 8.000 ký tự cho danh sách skill, trong khi kho ~869 skill cần ~45.000 ký tự chỉ để hiện đủ TÊN (vượt 5,6 lần). Vượt thì Claude Code CẮT: rụng mô tả trước, rồi rụng luôn skill. Triệu chứng đúng như bác sĩ mô tả nhiều tháng: «skill cài rồi mà gọi không được», và «lúc đủ lúc không đủ» vì mỗi phiên lọt vào ngân sách một tập khác nhau. File vẫn ĐỦ trên đĩa — chỉ là model không được cho biết chúng tồn tại.",
   "_nguon_quyet_dinh": "CLAUDE.md mục «NGUYÊN NHÂN GỐC của gọi plugin mà không có» — đặt trên Mac 10/08/2026, đặt trên Windows 12/08/2026, CÙNG giá trị.",
-  "_ranh_gioi": "Công cụ kiem_cau_hinh_nguoi_dung.py CHỈ ghi đúng các khoá liệt kê ở đây, luôn sao lưu trước, và KHÔNG bao giờ đụng enabledPlugins hay khoá nào khác.",
+  "_ranh_gioi": "Công cụ kiem_cau_hinh_nguoi_dung.py CHỈ ghi đúng các khoá liệt kê ở đây, luôn sao lưu trước, và KHÔNG bao giờ đụng enabledPlugins hay khoá nào khác. Khối «khoa_con» là khoá LỒNG một cấp (vd env.<BIẾN>): chỉ ghi đúng khoá con đã khai, giữ nguyên mọi khoá con khác của cùng khối.",
   "khoa": {
     "skillListingBudgetFraction": {
       "gia_tri": 0.1,
@@ -11,6 +11,14 @@
     "skillListingMaxDescChars": {
       "gia_tri": 80,
       "ly_do": "Trần chống vọt chi phí. Không có trần, cửa sổ lớn hơn 200k sẽ khiến Claude Code bơm mô tả đầy đủ (216.449 ký tự ≈ 54.000 token mỗi lượt). Có trần: ≤16.000 token (cửa sổ 200k) hoặc ≤31.000 (cửa sổ 1M)."
+    }
+  },
+  "khoa_con": {
+    "env": {
+      "CLAUDE_AUTOCOMPACT_PCT_OVERRIDE": {
+        "gia_tri": "40",
+        "ly_do": "Bác sĩ 29/11/2026: «Làm tất cả vấn đề đảm bảo sử dụng token hiệu quả». Nén ngữ cảnh tự động ở 40% cửa sổ thay vì gần đầy: mỗi lượt gửi lại ít ngữ cảnh cũ hơn ⇒ ít token hơn cho phiên dài. Giá trị là CHUỖI vì đây là biến môi trường. Phần nhớ giữa các phiên do bộ nhớ memory/ + luật bàn giao đảm nhận, không dựa vào ngữ cảnh dài."
+      }
     }
   }
 }
