@@ -21,6 +21,17 @@
           }
         ]
       }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "D=\"${CLAUDE_PROJECT_DIR:-$PWD}\"; if [ -f \"$D/tools/nhac_ban_giao_cuoi_luot.py\" ]; then PY=\"$(command -v python3 || command -v python)\"; if [ -n \"$PY\" ]; then \"$PY\" \"$D/tools/nhac_ban_giao_cuoi_luot.py\"; fi; fi; true",
+            "timeout": 15
+          }
+        ]
+      }
     ]
   }
 }
