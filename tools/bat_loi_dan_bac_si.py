@@ -65,7 +65,9 @@ TRAN_TRICH = 600            # ký tự tối đa chép cho một mục
 TRAN_LUOT_GO = 1500         # lượt gõ dài hơn (sau khi bỏ khối dán) ⇒ lời nhắc máy, không phải lời dặn
 NGUONG_CA_NGUYEN_CAU = 400  # lượt gõ ngắn hơn ⇒ chép cả lượt (giữ ngữ cảnh); dài hơn ⇒ chỉ chép các câu khớp
 
-_KHOI_DAN = re.compile(r"<pasted_content\b[^>]*>.*?</pasted_content>", re.S | re.I)
+# Thẻ ĐÓNG cũng mang thuộc tính (`</pasted_content id="…">`) — đo 30/11/2026: khớp cứng `</pasted_content>` bỏ sót khối,
+# lượt gõ thành > 1.500 ký tự và lời dặn «Hãy ghi nhớ…» kèm khối dán bị bỏ qua im lặng.
+_KHOI_DAN = re.compile(r"<pasted_content\b[^>]*>.*?</pasted_content\b[^>]*>", re.S | re.I)
 _KHOI_MA = re.compile(r"```.*?```", re.S)
 _TACH_CAU = re.compile(r"(?<=[.!?;])\s+|\n+")
 
@@ -156,6 +158,11 @@ def bat(prompt: str) -> dict | None:
     trich = re.sub(r"\s*\n\s*", " ⏎ ", trich).replace("«", "“").replace("»", "”").strip()
     if len(trich) > TRAN_TRICH:
         trich = trich[: TRAN_TRICH - 1].rstrip() + "…"
+    # Lời dặn thường TRỎ vào khối bác sĩ dán kèm («Hãy ghi nhớ …» + danh sách luật). Khối dán không chép (có thể chứa PII,
+    # không phải lời gõ) — chỉ đánh dấu để agent chuẩn hoá đọc nó từ chính lượt gõ đó.
+    dan = sum(len(m.group(0)) for m in _KHOI_DAN.finditer(prompt or ""))
+    if dan:
+        trich += f" [+ khối dán {dan} ký tự kèm theo]"
     return {"loai": loai, "trich": trich, "pii": nghi_pii(van)}
 
 

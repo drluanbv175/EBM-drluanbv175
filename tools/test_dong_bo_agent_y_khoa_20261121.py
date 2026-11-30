@@ -217,3 +217,11 @@ def test_sinh_trach_nhiem_nhac_commit_khi_goc_doi(tmp_path):
     _g(goc, "commit", "-qam", "sinh lai khoi")
     ma3, dong3 = D.sinh_trach_nhiem(goc, mea)
     assert ma3 == 0 and "đã khớp" in dong3[0], "sinh lại không đổi gì ⇒ mã 0"
+
+
+def test_tieu_de_pr_cap_nhieu_tep_khong_vuot_tran_github():
+    """30/11/2026: luật mới cho cả đội đổi 65 tệp ⇒ tiêu đề ghép đủ tên > 256 ký tự ⇒ GitHub từ chối mở PR cặp."""
+    ten = [f"agent-so-{i:02d}-co-ten-dai.md" for i in range(65)]
+    td = D.tieu_de_pr_cap(ten)
+    assert len(td) <= 256 and "65 tệp" in td and ten[0] in td
+    assert D.tieu_de_pr_cap(["a.md", "b.md"]) == "chore(agents): đồng bộ bản sao a.md, b.md với nguồn gốc"

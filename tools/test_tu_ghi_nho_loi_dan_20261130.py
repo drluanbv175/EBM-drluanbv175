@@ -72,6 +72,28 @@ def test_khong_bat_cau_hoi_tin_he_thong_khoi_dan(cau):
     assert bld.bat(cau) is None
 
 
+# Dạng THẬT của app (đo 30/11/2026): thẻ ĐÓNG cũng mang id. Lượt gõ này từng bị bỏ qua im lặng vì khối dán không được gỡ
+# ⇒ > 1.500 ký tự ⇒ coi là lời nhắc máy.
+_LUOT_DAN_THAT = (
+    "Hãy ghi nhớ đối với hệ thống nghiên cứu y khoa và cập nhật chứng cứ y khoa \n\n<pasted_content id=\"6f3c\">\n"
+    + "* Khi giải quyết bất kỳ vấn đề nào trong nghiên cứu y khoa … Tìm nguyên nhân gốc (Root Cause Analysis);\n" * 20
+    + "</pasted_content id=\"6f3c\">\n"
+)
+
+
+def test_bat_loi_dan_kem_khoi_dan_the_dong_co_id():
+    kq = bld.bat(_LUOT_DAN_THAT)
+    assert kq is not None and kq["loai"] == "lời dặn"
+    assert kq["trich"].startswith("Hãy ghi nhớ đối với hệ thống nghiên cứu y khoa")
+    assert "Root Cause" not in kq["trich"]                     # khối dán KHÔNG chép
+    assert "[+ khối dán" in kq["trich"]                         # nhưng đánh dấu để agent đọc
+
+
+@pytest.mark.parametrize("dong", ["</pasted_content>", "</pasted_content id=\"6f3c\">"])
+def test_chi_co_khoi_dan_thi_khong_bat(dong):
+    assert bld.bat(f"<pasted_content id=\"6f3c\">Từ nay không bao giờ được dùng --no-verify{dong}") is None
+
+
 def test_luot_go_dai_chi_chep_cau_khop_va_cat_tran():
     van = "Tôi đã đọc báo cáo hôm qua về hệ thống. " * 12 + "Từ nay luôn luôn báo số token trước khi chạy agent."
     kq = bld.bat(van)
