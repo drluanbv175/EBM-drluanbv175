@@ -275,7 +275,14 @@ def dong_hom_viec(thu_muc: Path | None = None, toi_da: int = 3) -> str | None:
     if kq["mo_coi_luat"]:
         ns_txt += (f" · 🟠 {len(kq['mo_coi_luat'])} luật làm việc mồ côi (phiên sau không thấy) — đọc rồi đưa lên "
                    "MEMORY.md: python3 tools/chi_muc_bo_nho.py")
-    return f"  🧠 {len(kq['viec_do'])} việc dở theo bộ nhớ{': ' + vd if vd else ''} · {ns_txt}"
+    # 30/11/2026 — lời dặn hook tự bắt mà phiên trước chưa kịp chuẩn hoá: phiên mới thấy ngay lúc mở (mắt xích 3).
+    # Nạp lười vì bat_loi_dan_bac_si nạp module này ở đầu tệp; vẫn NGOÀI try — tên sai phải vỡ to ở test.
+    if str(REPO / "tools") not in sys.path:
+        sys.path.insert(0, str(REPO / "tools"))
+    import bat_loi_dan_bac_si as _bld  # noqa: E402
+
+    ld = _bld.dong_tom_tat(thu_muc)
+    return f"  🧠 {len(kq['viec_do'])} việc dở theo bộ nhớ{': ' + vd if vd else ''} · {ns_txt}" + (f" · {ld}" if ld else "")
 
 
 def main(argv: list[str] | None = None) -> int:

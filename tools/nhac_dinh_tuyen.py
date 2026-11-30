@@ -8,6 +8,11 @@ trí nhớ (tự bắt 3 trích dẫn sai). Hook đưa kết quả của bộ đ
 
 Chỉ nói khi câu là CHỦ ĐỀ chứng cứ hoặc CA lâm sàng; câu khác (gộp PR, «đã bấm G10», tin của agent…) ⇒ im lặng, không tốn
 token. Mọi lỗi ⇒ im lặng và mã 0: hook nhắc không bao giờ được chặn lượt gõ của bác sĩ.
+
+30/11/2026 — cùng tiến trình này gọi thêm `tools/bat_loi_dan_bac_si.py` (TỰ GHI NHỚ): câu có lời dặn đứng / quyết định của
+bác sĩ ⇒ chép nguyên văn vào sổ bộ nhớ + nhắc agent chuẩn hoá. Gộp vào đây thay vì khai hook thứ hai vì: một tiến trình
+Python mỗi lượt gõ, và phiên mở ở repo y khoa (cầu nối `nhac_dinh_tuyen_cau_noi.py` chạy đúng tệp này) được bắt luôn.
+Hai phần chạy trong hai khối try riêng: phần ghi nhớ hỏng không làm mất lời nhắc định tuyến và ngược lại.
 """
 
 from __future__ import annotations
@@ -51,17 +56,41 @@ def loi_nhac(cau: str) -> str:
     return ""
 
 
+def ghi_nho(du_lieu: object) -> str:
+    """Phần TỰ GHI NHỚ (tools/bat_loi_dan_bac_si.py) — trả additionalContext hoặc chuỗi rỗng."""
+    tools = str(GOC / "tools")
+    if tools not in sys.path:
+        sys.path.insert(0, tools)
+    import bat_loi_dan_bac_si
+
+    return bat_loi_dan_bac_si.xu_ly_hook(du_lieu if isinstance(du_lieu, dict) else {})
+
+
 def main() -> int:
     try:
         if hasattr(sys.stdout, "reconfigure"):
             sys.stdout.reconfigure(encoding="utf-8")
         du_lieu = json.loads(sys.stdin.read() or "{}")
+    except Exception:  # noqa: BLE001 — hook nhắc tuyệt đối không được chặn lượt gõ
+        return 0
+    phan: list[str] = []
+    try:
         nhac = loi_nhac(du_lieu.get("prompt", "") if isinstance(du_lieu, dict) else "")
         if nhac:
-            print(json.dumps({"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": nhac}},
-                             ensure_ascii=False))
-    except Exception:  # noqa: BLE001 — hook nhắc tuyệt đối không được chặn lượt gõ
+            phan.append(nhac)
+    except Exception:  # noqa: BLE001
         pass
+    try:
+        phan.append(ghi_nho(du_lieu))
+    except Exception:  # noqa: BLE001 — sổ ghi nhớ hỏng không được làm mất lời nhắc định tuyến
+        pass
+    noi = "\n\n".join(x for x in phan if x)
+    if noi:
+        try:
+            print(json.dumps({"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": noi}},
+                             ensure_ascii=False))
+        except Exception:  # noqa: BLE001
+            pass
     return 0
 
 
