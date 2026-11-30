@@ -247,10 +247,35 @@ def test_stop_chi_xet_luot_cuoi_va_bo_qua_ban_tom_tat_nen(bo_nho, tmp_path):
     assert "§0.12" in nbg.ly_do_chan(_vao(nen))            # nén ngữ cảnh giữa lượt không xoá lần giao trước nó
 
 
-@pytest.mark.parametrize("lenh", ["git stash push -m tam", "git status && git log -1", "echo gh pr list"])
+@pytest.mark.parametrize("lenh", ["git stash push -m tam", "git status && git log -1", "echo gh pr list",
+                                  'echo "nhớ git push sau khi test xanh"', "grep -n 'gh pr merge' tools/x.py",
+                                  # heredoc ghi tệp THƯỜNG (không phải bộ nhớ) có dòng lệnh mẫu ⇒ là dữ liệu, không phải giao việc
+                                  "cat > huong-dan.md <<'EOF'\nCách gộp:\ngh pr merge 12 --squash\ngit push origin x\nEOF"])
 def test_stop_lenh_khong_phai_giao_viec(bo_nho, tmp_path, lenh):
     tep = _transcript(tmp_path, [_go("Làm"), _cong_cu("Bash", command=lenh)])
     assert nbg.ly_do_chan(_vao(tep)) == ""
+
+
+# Ca THẬT 30/11/2026 (lần chạy thật đầu tiên): lệnh ghi bàn giao vào bộ nhớ có chữ «gh pr merge» trong thân heredoc
+# ⇒ bản đầu coi nó là lần giao việc cuối, không thấy lần ghi bộ nhớ nào SAU nó ⇒ chặn nhầm.
+_GHI_BAN_GIAO_HEREDOC = ("M=$HOME/.claude/projects/-p/memory && cat >> $M/project-a.md <<'EOF'\n"
+                         "- 16:57: #533 ĐÃ GỘP (đặt `gh pr merge --auto --squash --match-head-commit`)\n"
+                         "gh pr merge 533 --squash\ngit push origin x\nEOF")
+
+
+@pytest.mark.parametrize("dong_giua", [
+    [_cong_cu("Bash", command=_GHI_BAN_GIAO_HEREDOC)],                                          # chỉ ghi bàn giao
+    [_cong_cu("Bash", command="gh pr merge 533 --auto --squash"), _cong_cu("Bash", command=_GHI_BAN_GIAO_HEREDOC)],
+    [_cong_cu("Bash", command="git push -u origin x && cat >> \"$HOME/.claude/projects/-p/memory/project-a.md\" <<'EOF'\nx\nEOF")],
+])
+def test_stop_khong_chan_nham_lenh_ghi_bo_nho_nhac_chu_gh_pr(bo_nho, tmp_path, dong_giua):
+    tep = _transcript(tmp_path, [_go("<task-notification>xong</task-notification>"), *dong_giua])
+    assert nbg.ly_do_chan(_vao(tep)) == ""
+
+
+def test_stop_heredoc_ghi_tep_roi_push_that_van_la_giao_viec(bo_nho, tmp_path):
+    tep = _transcript(tmp_path, [_go("Đẩy"), _cong_cu("Bash", command="cat <<EOF > ghi-chu.txt\ngit push\nEOF\ngit push origin b")])
+    assert "§0.12" in nbg.ly_do_chan(_vao(tep))
 
 
 def test_stop_khong_lap_vo_han_va_tat_tren_cloud(bo_nho, tmp_path, monkeypatch):

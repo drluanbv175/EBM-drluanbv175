@@ -40,7 +40,23 @@ import bat_loi_dan_bac_si as _bld  # noqa: E402  (nạp ngoài try — tên sai 
 
 KHOI = 1 << 20
 TRAN_DOC = 64 << 20
-GIAO_VIEC = re.compile(r"\bgh\s+pr\s+(?:create|merge)\b|\bgit\b(?:(?!\bstash\b)[^\n;&|])*?\bpush\b")
+# «Giao việc» chỉ tính khi `gh pr create|merge` / `git … push` đứng ở VỊ TRÍ LỆNH (đầu lệnh, sau `&&` `||` `;` `|` `(`, xuống
+# dòng, `$(`; cho phép tiền tố gán biến `X=y`). Vá 30/11/2026 — lần chạy thật ĐẦU TIÊN chặn nhầm: chính lệnh ghi bàn giao
+# vào bộ nhớ (`cat >> memory/… <<'EOF'`) có dòng chữ «đặt `gh pr merge --auto …`» trong thân heredoc ⇒ bị coi là một lần
+# giao việc, và không có lần ghi bộ nhớ nào SAU nó. Thân heredoc được bỏ trước khi so (`_bo_heredoc`).
+GIAO_VIEC = re.compile(r"(?:^|[;&|(\n]|\$\()\s*(?:[A-Za-z_]\w*=\S*\s+)*"
+                       r"(?:gh\s+pr\s+(?:create|merge)\b|git\b(?:(?!\bstash\b)[^\n;&|])*?\bpush\b)")
+_HEREDOC = re.compile(r"<<-?\s*(['\"]?)([A-Za-z_]\w*)\1[^\n]*\n.*?\n[ \t]*\2[ \t]*(?=\n|$)", re.S)
+
+
+def _bo_heredoc(lenh: str) -> str:
+    """Bỏ THÂN heredoc (dữ liệu, không phải lệnh) — giữ dòng mở để phần lệnh còn lại vẫn đọc được."""
+    return _HEREDOC.sub(lambda m: m.group(0).split("\n", 1)[0], lenh)
+
+
+def la_giao_viec(lenh: str) -> bool:
+    """Lệnh Bash này có GIAO việc (mở/gộp PR, đẩy nhánh) không — chỉ xét phần là lệnh thật."""
+    return bool(GIAO_VIEC.search(_bo_heredoc(lenh)))
 _CONG_CU_GHI = {"Write", "Edit", "MultiEdit", "NotebookEdit"}
 
 
@@ -127,8 +143,9 @@ def ly_do_chan(du_lieu: dict) -> str:
     tep = Path(str(du_lieu.get("transcript_path") or "")).expanduser()
     if tep.is_file():
         cc = cong_cu_luot_cuoi(tep)
-        giao = [i for i, (t, v) in enumerate(cc) if t == "Bash" and GIAO_VIEC.search(str(v.get("command") or ""))]
-        if giao and not any(_cham_bo_nho(t, v, thu_muc) for t, v in cc[giao[-1] + 1:]):
+        giao = [i for i, (t, v) in enumerate(cc) if t == "Bash" and la_giao_viec(str(v.get("command") or ""))]
+        # Tính TỪ lần giao cuối (kể cả chính nó): `git push && cat >> memory/…` là giao rồi ghi trong cùng một lệnh.
+        if giao and not any(_cham_bo_nho(t, v, thu_muc) for t, v in cc[giao[-1]:]):
             phan.append("🧠 Lượt này đã GIAO việc (gh pr create/merge hoặc git push) mà sau đó CHƯA ghi bàn giao bộ nhớ "
                         "(CLAUDE.md §0.12): 3–5 dòng đã làm · còn gì · nguyên văn quyết định bác sĩ · bẫy → tệp chủ đề + "
                         "1 dòng MEMORY.md. Đã ghi đủ ở lượt trước / việc dở chưa đổi gì thì kết thúc lượt.")
