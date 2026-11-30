@@ -1705,12 +1705,106 @@ def kiem_cap_pmid_doi(pmids, ket_qua_pmid, strict, errors, warns, oks):
                    "của mục)." % (khop, so))
 
 
+# ── DOI vắng trên Crossref, PubMed có ĐÚNG MỘT bản ghi mang ĐÚNG DOI đó (thêm 30/11/2026) ─────────────────────────────
+# Đo 30/11/2026: 5 DOI trích trong dashboard (tiền tố 10.19723 · 10.22037 · 10.26355 · 10.36131 · 10.7417) trả Crossref
+# 404 — DOI do cơ quan đăng ký khác Crossref cấp, hoặc nhà xuất bản không nộp metadata cho Crossref — nên cổng --online
+# gọi chúng là «nghi DOI bịa/sai» và sổ xác minh nguồn không bao giờ nhận. Cả 5 có ĐÚNG MỘT bản ghi PubMed mà chính
+# PubMed ghi DOI trùng từng ký tự (esearch `"<doi>"[doi]` → 1 PMID; esummary `articleids` → cùng DOI). Luật nhận hẹp:
+# ĐÚNG MỘT PMID VÀ DOI PubMed ghi cho PMID đó = DOI cần kiểm (sau `chuan_hoa_doi`). Vì sao phải so lại DOI: PubMed dịch
+# thẻ `[doi]` sang trường `[Publisher ID]` (đo cùng ngày: `querytranslation` = `"10.19723/…"[Publisher ID]`) — trường
+# này còn chứa mã khác của nhà xuất bản, chỉ đếm kết quả là có thể nhận nhầm bài. 0 kết quả, nhiều kết quả, lỗi mạng,
+# DOI lệch ⇒ GIỮ phán quyết Crossref (False): đường PubMed chỉ NÂNG một DOI có thật, không bao giờ biến «Crossref 404»
+# thành «không biết». DOI nhận theo đường này kiểm rút bài qua CHUỖI 3 TẦNG của PMID (sổ xác minh nguồn đọc
+# `nguon_xac_minh_doi`) — Crossref `updated-by` không có bản ghi nào để hỏi.
+# doi chuẩn hoá → PMID PubMed xác nhận (chỉ đặt khi Crossref 404 và PubMed khớp đúng luật trên)
+_PMID_CUA_DOI_QUA_PUBMED = {}
+ESEARCH_PUBMED_URL = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&retmode=json&term="
+
+
+def _esearch_pmid_theo_doi(doi, retries=2):
+    """Danh sách PMID mà PubMed esearch trả cho `"<doi>"[doi]`. Trả (danh_sách | None, mô tả); None = không hỏi được.
+    `count` phải khớp số PMID trả về (esearch cắt `idlist` ở 20) — lệch là không đếm được, không đoán."""
+    url = ESEARCH_PUBMED_URL + urllib.parse.quote('"%s"[doi]' % doi, safe="")
+    last_err = None
+    for attempt in range(retries + 1):
+        try:
+            with source_urlopen(url, timeout=15) as r:
+                raw = r.read().decode("utf-8", "replace")
+            j = json.loads(raw)
+            es = j.get("esearchresult") if isinstance(j, dict) else None
+            ids = es.get("idlist") if isinstance(es, dict) else None
+            if not isinstance(ids, list):
+                raise ValueError("PubMed esearch không trả idlist (nghi trang chặn/quá tải)")
+            ids = [str(x).strip() for x in ids]
+            if str(es.get("count", "")).strip() != str(len(ids)):
+                return None, "PubMed esearch báo %s bản ghi nhưng trả %d PMID" % (es.get("count"), len(ids))
+            return ids, ""
+        except urllib.error.HTTPError as e:
+            last_err = e
+            if e.code in (429, 500, 502, 503, 504) and attempt < retries:
+                time.sleep(1.5 * (attempt + 1))
+                continue
+            return None, "PubMed esearch lỗi: %s" % e
+        except Exception as e:
+            last_err = e
+            if attempt < retries:
+                time.sleep(1.5 * (attempt + 1))
+                continue
+            return None, "PubMed esearch lỗi: %s" % e
+    return None, "PubMed esearch hết lượt thử lại (%s)" % last_err
+
+
+def tra_pmid_theo_doi(doi, retries=2):
+    """PMID mà PubMed xác nhận cho DOI. Trả (pmid, tiêu đề) khi nhận; (None, lý do) khi không.
+
+    Nhận khi và chỉ khi esearch trả ĐÚNG MỘT PMID VÀ DOI PubMed ghi cho PMID đó (esummary `articleids`/`elocationid`,
+    hoặc Europe PMC SRC:MED khi NCBI chặn — đúng đường `verify_pmid_online`) trùng DOI cần kiểm sau `chuan_hoa_doi`."""
+    dich = chuan_hoa_doi(doi)
+    if not re.fullmatch(r"10\.\d{4,9}/\S+", dich):
+        return None, "không phải DOI"
+    ids, ly_do = _esearch_pmid_theo_doi(dich, retries=retries)
+    if ids is None:
+        return None, ly_do
+    if len(ids) != 1:
+        return None, "PubMed trả %d bản ghi cho DOI (luật nhận: đúng 1)" % len(ids)
+    pmid = ids[0]
+    if not pmid.isdigit():
+        return None, "PubMed trả PMID lạ %r" % pmid
+    ok, tieu_de, _nam = verify_pmid_online(pmid, retries=retries)
+    if ok is not True:
+        return None, "không đọc được bản ghi PMID %s (%s)" % (pmid, tieu_de)
+    doi_pubmed = (_DOI_CUA_PMID.get(pmid) or {}).get("doi", "")
+    if doi_pubmed != dich:
+        return None, "PMID %s mang DOI %r, không phải DOI cần kiểm" % (pmid, doi_pubmed or "(PubMed không ghi DOI)")
+    return pmid, tieu_de or ""
+
+
+def _doi_vang_crossref(doi, retries=2):
+    """Crossref trả 404: hỏi PubMed theo `tra_pmid_theo_doi`. Nhận ⇒ (True, mô tả kèm PMID); không ⇒ (False, …)."""
+    pmid, mo_ta = tra_pmid_theo_doi(doi, retries=retries)
+    if pmid:
+        _PMID_CUA_DOI_QUA_PUBMED[chuan_hoa_doi(doi)] = pmid
+        return True, "qua PubMed PMID %s (Crossref 404) — %s" % (pmid, mo_ta)
+    return False, "DOI không tồn tại trên Crossref (404); PubMed không xác nhận: %s" % mo_ta
+
+
+def nguon_xac_minh_doi(doi):
+    """Lần `verify_doi_online` GẦN NHẤT của DOI này được nhận theo đường nào: ("pubmed", PMID) khi Crossref 404 và
+    PubMed xác nhận; ngược lại ("crossref", ""). Chỉ có nghĩa ngay SAU một lần `verify_doi_online` trả True cho DOI
+    đó."""
+    pmid = _PMID_CUA_DOI_QUA_PUBMED.get(chuan_hoa_doi(doi))
+    return ("pubmed", pmid) if pmid else ("crossref", "")
+
+
 def verify_doi_online(doi, retries=2):
     """Tri-state (True/False/None), phân giải DOI qua Crossref API (miễn phí, không cần key).
     Vá 2026-07-12: trước đây DOI chỉ kiểm ĐỊNH DẠNG (regex), không bao giờ phân giải thật —
     DOI bịa đúng định dạng (vd '10.1136/ard-2024-225452') PASS sạch qua cổng. Tái hiện thật:
     EBM_MASTER card EVID-2026-0270 mang DOI này, 404 khi tự tay tra doi.org/Crossref.
-    Cùng nguyên tắc fail-closed như verify_pmid_online — lỗi mạng KHÔNG được coi là đã xác minh."""
+    Cùng nguyên tắc fail-closed như verify_pmid_online — lỗi mạng KHÔNG được coi là đã xác minh.
+    Vá 30/11/2026: Crossref 404 ⇒ hỏi PubMed (`_doi_vang_crossref`, xem khối `_PMID_CUA_DOI_QUA_PUBMED`); vẫn trả 2
+    phần tử — muốn biết DOI đã được nhận theo đường nào thì gọi `nguon_xac_minh_doi` ngay sau đó."""
+    _PMID_CUA_DOI_QUA_PUBMED.pop(chuan_hoa_doi(doi), None)
     url = "https://api.crossref.org/works/" + urllib.parse.quote(doi, safe="")
     last_err = None
     for attempt in range(retries + 1):
@@ -1721,7 +1815,7 @@ def verify_doi_online(doi, retries=2):
             return True, title
         except urllib.error.HTTPError as e:
             if e.code == 404:
-                return False, "DOI không tồn tại trên Crossref (404)"
+                return _doi_vang_crossref(doi, retries)
             last_err = e
             if e.code in (429, 500, 502, 503, 504) and attempt < retries:
                 time.sleep(1.5 * (attempt + 1))
@@ -2155,7 +2249,8 @@ def main():
     # 3b) Xác minh DOI online qua Crossref (vá 2026-07-12 — xem docstring module: DOI bịa
     # đúng định dạng trước đây PASS sạch qua cổng, kể cả với --online).
     if a.online and dois:
-        oks.append("Đang xác minh %d DOI qua Crossref…" % len(set(d for _, d, _ in dois)))
+        oks.append("Đang xác minh %d DOI qua Crossref (404 ⇒ hỏi PubMed: đúng 1 PMID mang đúng DOI)…"
+                   % len(set(d for _, d, _ in dois)))
         seen_doi = {}
         net_calls_doi = 0
         for iid, d, date_version in dois:
