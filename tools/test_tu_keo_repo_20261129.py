@@ -235,3 +235,46 @@ def test_tu_sua_chua_keo_dau_tien_va_dong_bo_bo_nho_truoc_nen_chi_muc():
     assert i_sync < i_nen
     assert tsc.VIEC_MAY[i_sync][1][2:] == ["--dry-run", "--im-khi-on"]
     assert tsc.VIEC_MAY[i_sync][2][2:] == ["--im-khi-on"] and tsc.VIEC_MAY[i_sync][3] is False
+
+
+# ── 30/11/2026: kéo được mã mới ⇒ phóng làm mới hòm việc ở nền (hòm từng báo «7 PR chờ gộp» 11 giờ sau khi đã gộp) ──────
+def test_keo_thanh_cong_thi_goi_sau_khi_keo_dung_mot_lan(kho):
+    origin, a, b = kho
+    goi: list[int] = []
+    assert TKR.chay(True, im=True, cac_cay=[a], an_toan=_AnToan(0), moi_truong={},
+                    sau_khi_keo=lambda: goi.append(1)) == 0
+    assert goi == [1], "vừa kéo xong ⇒ bảng hòm việc sinh trước lần kéo đã cũ, phải phóng làm mới"
+    goi.clear()
+    assert TKR.chay(True, im=True, cac_cay=[a], an_toan=_AnToan(0), moi_truong={},
+                    sau_khi_keo=lambda: goi.append(1)) == 0
+    assert goi == [], "không có gì để kéo ⇒ không phóng (không đốt lượt nền vô ích)"
+
+
+def test_chi_kiem_hoac_khong_duoc_keo_thi_khong_goi_sau_khi_keo(kho):
+    origin, a, b = kho
+    goi: list[int] = []
+    TKR.chay(False, im=True, cac_cay=[a], an_toan=_AnToan(0), moi_truong={}, sau_khi_keo=lambda: goi.append(1))
+    TKR.chay(True, im=True, cac_cay=[a], an_toan=_AnToan(2), moi_truong={}, sau_khi_keo=lambda: goi.append(1))
+    assert goi == [] and _head(a) != _head(b)
+
+
+def test_sau_khi_keo_loi_khong_lam_hong_viec_keo(kho):
+    origin, a, b = kho
+
+    def _vo():
+        raise RuntimeError("giả lập lỗi phóng nền")
+    assert TKR.chay(True, im=True, cac_cay=[a], an_toan=_AnToan(0), moi_truong={}, sau_khi_keo=_vo) == 0
+    assert _head(a) == _head(b)
+
+
+def test_main_noi_phong_hom_viec_nen_va_module_nap_ngoai_try():
+    cay = ast.parse((_TOOLS / "tu_keo_repo.py").read_text(encoding="utf-8"))
+    main = next(n for n in cay.body if isinstance(n, ast.FunctionDef) and n.name == "main")
+    goi_chay = [n for n in ast.walk(main) if isinstance(n, ast.Call) and getattr(n.func, "id", "") == "chay"]
+    assert any(k.arg == "sau_khi_keo" and getattr(k.value, "id", "") == "phong_hom_viec_nen"
+               for c in goi_chay for k in c.keywords), "main() phải truyền sau_khi_keo=phong_hom_viec_nen"
+    nap_dau_tep = [n for n in cay.body if isinstance(n, ast.Assign) and isinstance(n.value, ast.Call)
+                   and getattr(n.value.func, "id", "") == "_nap"]
+    assert any(isinstance(n.value.args[0], ast.Constant) and n.value.args[0].value == "hom_viec_mot_cua"
+               for n in nap_dau_tep), "hom_viec_mot_cua nạp ở MỨC ĐẦU TỆP (tên sai phải vỡ to, không bị try nuốt)"
+    assert callable(TKR._HV.phong_nen)

@@ -196,3 +196,35 @@ def test_ngoac_chua_dong_khong_nuot_lien_ket_dong_sau(tmp_path):
         "---\nname: x\n---\n- [a](project-a-2026-01-01.md) — mô tả cắt (chưa đóng …\n"
         "- [b](project-b-2026-01-02.md) — dòng sau\n", encoding="utf-8")
     assert CM.do(d)["mo_coi"] == [], "cả hai tệp đều đã có dòng chỉ mục"
+
+
+# ── 30/11/2026: chạm ngưỡng cảnh báo ⇒ tuổi dời mục ĐÃ ĐÓNG tự co 14 → 7 ngày ──────────────────────────────────────────
+def test_tuoi_tu_dong_co_khi_cham_nguong():
+    assert CM.tuoi_tu_dong(100, 5000) == CM.TUOI_MAC_DINH == 14
+    assert CM.tuoi_tu_dong(100, CM.CANH_KY_TU) == CM.TUOI_KHI_DAY == 7
+    assert CM.tuoi_tu_dong(CM.CANH_DONG, 100) == 7
+    assert CM.TUOI_KHI_DAY < CM.TUOI_MAC_DINH
+
+
+def test_chi_muc_day_thi_doi_muc_dong_7_ngay_nhung_khong_dong_muc_do_giu(tmp_path):
+    d = _bo_nho(tmp_path)
+    hom_nay = date(2026, 12, 6)                         # mục «Việc mới đã gộp» (28/11) nay 8 ngày tuổi
+    kq = CM.do(d, hom_nay=hom_nay)
+    assert kq["tuoi"] == 14 and "project-moi-2026-11-28.md" not in [m["tep"] for m in kq["can_doi"]], \
+        "trong ngân sách ⇒ giữ đủ 14 ngày"
+    (d / "MEMORY.md").write_text(CHI_MUC + "\n" + "x" * CM.CANH_KY_TU + "\n", encoding="utf-8")
+    kq = CM.do(d, hom_nay=hom_nay)
+    tep = [m["tep"] for m in kq["can_doi"]]
+    assert kq["tuoi"] == 7 and "project-moi-2026-11-28.md" in tep, "chạm ngưỡng ⇒ mục ĐÃ ĐÓNG ≥ 7 ngày được dời"
+    assert "project-dung-2026-09-01.md" not in tep and "project-do-2026-11-01.md" not in tep, \
+        "luật GIỮ/DỞ không đổi khi tự co"
+    assert [m["tep"] for m in CM.do(d, hom_nay=hom_nay, tuoi=14)["can_doi"]] == ["project-cu-2026-10-01.md"], \
+        "--tuoi chỉ định thắng tự co"
+
+
+def test_main_khong_tuoi_dung_tu_co_va_bao_dung_so_ngay(tmp_path, monkeypatch, capsys):
+    d = _bo_nho(tmp_path)
+    (d / "MEMORY.md").write_text(CHI_MUC + "\n" + "x" * CM.CANH_KY_TU + "\n", encoding="utf-8")
+    monkeypatch.setenv("EBM_MEMORY_DIR", str(d))
+    CM.main(["--kiem-nen"])
+    assert "≥ 7 ngày" in capsys.readouterr().out

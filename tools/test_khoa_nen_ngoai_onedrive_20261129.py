@@ -113,6 +113,9 @@ def test_hom_viec_lam_moi_khoa_ngoai_state(tmp_path, monkeypatch):
         return _Xong()
 
     monkeypatch.setattr(m.subprocess, "run", _chay_gia)
+    # 30/11/2026: lam_moi còn đọc HEAD (git) để ghi `dau_head` — chặn ở đây vì phép thử này chỉ về CHỖ ĐẶT KHOÁ, và
+    # `_chay_gia` giả lập DUY NHẤT lời gọi tu_de_xuat_viec (không để git chạy trên repo thật trong phép thử).
+    monkeypatch.setattr(m, "dau_head", lambda goc=None: {})
     assert m.lam_moi(tep) == 0
     assert thay == [["hom-viec.khoa", "|"]], f"khoá ở sai chỗ giữa lượt chạy: {thay}"
     assert _khoa_trong(k) == [] and _khoa_trong(st) == [], "xong phải nhả khoá, không để lại tệp nào"
