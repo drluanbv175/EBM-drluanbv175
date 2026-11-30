@@ -128,7 +128,7 @@ def test_so_hong_coi_nhu_vang(tmp_path):
 # ── (5) main truyền tên dashboard ───────────────────────────────────────────────────────────────
 def test_main_truyen_ten_dashboard_vao_cong():
     ma = _VD.read_text(encoding="utf-8")
-    i = ma.index("        kiem_doc_nguon_chinh_thuc_apply(items, Path(a.file)")
+    i = ma.index('        kiem_doc_nguon_chinh_thuc_apply(items, _tep_canh(a.file, "toan_van_oa")')
     dong_goi = ma[i:ma.index(")\n", i)]
     assert "ten_dashboard=Path(a.file).stem" in dong_goi
     assert D.TEN_SO_NO == V.TEN_SO_NO_NGUON

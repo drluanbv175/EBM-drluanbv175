@@ -783,6 +783,25 @@ def strict_source_checks(data_block, items, *, today=None):
     return errors, warns, oks
 
 
+# SỔ CẠNH DASHBOARD — một nguồn cho cả bản sao trong hub (30/11/2026). Mọi sổ của cổng (miễn trừ rút bài, bằng chứng mở bằng
+# trình duyệt, sổ nợ, kho `toan_van_oa/`) nằm cạnh dashboard ở `EBM-Dashboards/`. `EBM_MASTER/tools/sync_all.py` chép DASHBOARD
+# sang `EBM_MASTER/WEB_DASHBOARDS/` nhưng KHÔNG chép sổ — đo 30/11: 4 bản sao TienLuongSuyTim trùng từng byte với bản gốc ĐẠT
+# lại FAIL ở hub vì cổng không thấy `rut-bai-da-xem-xet.json` bác sĩ đã ký ⇒ phán quyết phụ thuộc chỗ đặt tệp. Không chép sổ sang
+# hub (hai bản chữ ký sẽ trôi lệch): bản sao hub thiếu sổ cạnh nó thì đọc sổ của `EBM-Dashboards/` cùng gốc. Chỉ đúng bố cục hub
+# `<gốc>/EBM_MASTER/WEB_DASHBOARDS/`; thư mục khác (fixture, bản sao trần) giữ hành vi cũ — vắng sổ là vắng.
+def _tep_canh(duong_dashboard, ten):
+    """Đường dẫn sổ/kho ``ten`` dùng cho ``duong_dashboard``: cạnh dashboard; bản sao hub thiếu thì lấy của EBM-Dashboards."""
+    thu_muc = Path(duong_dashboard).resolve().parent
+    tep = thu_muc / ten
+    if tep.exists():
+        return tep
+    if thu_muc.name == "WEB_DASHBOARDS" and thu_muc.parent.name == "EBM_MASTER":
+        nguon = thu_muc.parent.parent / "EBM-Dashboards" / ten
+        if nguon.exists():
+            return nguon
+    return tep
+
+
 # BẢO ĐẢM ĐỌC TOÀN VĂN (04/10/2026 — bác sĩ: «Hãy xây dựng đảm bảo việc đọc toàn văn cho tôi»). Luật «appraisalCompleteness»
 # ở strict_source_checks chỉ chặn khi mục TỰ KHAI 'partial' — đo 04/10: 27 mục apply (20 PMID) không có toàn văn trong kho vẫn
 # qua cổng vì không khai (hệ thống DẶN nhưng không KIỂM). Nay cổng ĐO thẳng kho `toan_van_oa/` cạnh dashboard, cùng định nghĩa
@@ -1203,7 +1222,7 @@ def kiem_provenance_goi_moi(data_block, errors, warns, oks, *, ten_tep, duong_so
         return  # gói CŨ: miễn trừ hợp lệ (chỉ cảnh báo của strict_source_checks)
     hom_nay = hom_nay or date.today()
     ten = Path(ten_tep).stem
-    han, no, loi_so = doc_so_no_provenance(duong_so_no or (Path(ten_tep).resolve().parent / TEN_SO_NO_PROVENANCE))
+    han, no, loi_so = doc_so_no_provenance(duong_so_no or _tep_canh(ten_tep, TEN_SO_NO_PROVENANCE))
     if loi_so:
         warns.append(loi_so)
     cach = ("ghi lượt tìm của CHÍNH bản vào DATA.standards — searchSources:[\"<CSDL> — <truy vấn nguyên văn> (<ngày>)\"] + "
@@ -1784,7 +1803,7 @@ def xac_minh_url_bang_trinh_duyet(url, duong_dashboard, hom_nay=None):
     Mục hợp lệ: `tieu_de` (tiêu đề trang thật, ≥ 10 ký tự) · `cach` (cách kiểm) · `ngay` YYYY-MM-DD
     không ở tương lai và không quá URL_TRINH_DUYET_HAN_NGAY ngày."""
     hom_nay = hom_nay or date.today()
-    tep = Path(duong_dashboard).resolve().parent / SO_URL_TRINH_DUYET
+    tep = _tep_canh(duong_dashboard, SO_URL_TRINH_DUYET)
     try:
         du_lieu = json.loads(tep.read_text(encoding="utf-8"))
     except FileNotFoundError:
@@ -2069,9 +2088,9 @@ def main():
         oks.extend(so)
         if not a.online:
             warns.append("--strict-sources đang chạy offline: đã kiểm hợp đồng nguồn, nhưng chưa phân giải thật PMID/DOI. Dashboard thật nên chạy thêm --online.")
-        kiem_toan_van_apply(items, Path(a.file).resolve().parent / "toan_van_oa", errors, warns, oks,
+        kiem_toan_van_apply(items, _tep_canh(a.file, "toan_van_oa"), errors, warns, oks,
                             ten_dashboard=Path(a.file).stem)
-        kiem_doc_nguon_chinh_thuc_apply(items, Path(a.file).resolve().parent / "toan_van_oa", errors, warns, oks,
+        kiem_doc_nguon_chinh_thuc_apply(items, _tep_canh(a.file, "toan_van_oa"), errors, warns, oks,
                                         ten_dashboard=Path(a.file).stem)
         kiem_provenance_goi_moi(data, errors, warns, oks, ten_tep=a.file)
 
@@ -2473,7 +2492,8 @@ def _da_xem_xet_thong_bao_dinh_chinh(duong_dan, record):
     hợp lệ khi hội đủ MỌI điều kiện, thiếu một ⇒ ``None`` ⇒ cổng tiếp tục chặn (fail-closed):
       • sổ xác minh đánh cờ ``sua_loi_bi_rut`` (chỉ khi MỌI thông báo đều đọc được tiêu đề và
         đều là đính chính bị rút, Retraction Watch không có phán quyết dương tính riêng);
-      • ``rut-bai-da-xem-xet.json`` (cùng thư mục dashboard) có mục khớp ``khoa``;
+      • ``rut-bai-da-xem-xet.json`` (cùng thư mục dashboard; bản sao hub đọc sổ của EBM-Dashboards — ``_tep_canh``)
+        có mục khớp ``khoa``;
       • DẤU VÂN TAY khớp: tập ``thong_bao_ids`` bác sĩ ký == tập thông báo rút HIỆN TẠI. Xuất hiện
         thêm/đổi một thông báo (vd một vụ rút bài THẬT sau này) ⇒ vân tay lệch ⇒ chặn lại;
       • ``da_xem_boi`` · ``ngay`` (YYYY-MM-DD) · ``ly_do`` (≥ 20 ký tự) đều có — «đã xem xét» phải
@@ -2486,8 +2506,7 @@ def _da_xem_xet_thong_bao_dinh_chinh(duong_dan, record):
     if not van_tay:
         return None
     try:
-        du_lieu = json.loads((Path(duong_dan).resolve().parent / SO_RUT_BAI_DA_XEM_XET)
-                             .read_text(encoding="utf-8"))
+        du_lieu = json.loads(_tep_canh(duong_dan, SO_RUT_BAI_DA_XEM_XET).read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
     if not isinstance(du_lieu, dict):

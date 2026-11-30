@@ -117,8 +117,8 @@ def test_cong_khong_kho_la_chua_do(tmp_path):
 
 def test_cong_duoc_goi_trong_main_sau_kiem_toan_van():
     ma = _VD.read_text(encoding="utf-8")
-    i = ma.index("        kiem_toan_van_apply(items, Path(a.file)")
-    assert ma.index("        kiem_doc_nguon_chinh_thuc_apply(items, Path(a.file)") > i
+    i = ma.index('        kiem_toan_van_apply(items, _tep_canh(a.file, "toan_van_oa")')
+    assert ma.index('        kiem_doc_nguon_chinh_thuc_apply(items, _tep_canh(a.file, "toan_van_oa")') > i
 
 
 def test_hai_ban_git_cua_cong_trung_byte():
