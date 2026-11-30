@@ -84,6 +84,30 @@ NEW_KET_THUC_2211 = NEW_KET_THUC + (
     '   không ghi thêm, không gia hạn.\n'
 )
 
+# THÊM 30/11/2026 — bác sĩ: «Hãy ghi nhớ đối với hệ thống nghiên cứu y khoa và cập nhật chứng cứ y khoa», kèm sáu ý. Bốn ý
+# đã có (nguyên tắc tổng · 8 nguyên tắc đề cương · đọc từng chữ `so_doc_de_cuong.py` · quay lại sửa rồi khoá = mục 5). Hai ý
+# MỚI nối thành mục 8–9: (8) mười nguyên tắc khi giải quyết bất kỳ vấn đề nào; (9) phân vai bác sĩ ↔ hệ. Cặp
+# (NEW_KET_THUC_2211 → NEW_KET_THUC_3011) chỉ NỐI THÊM; agent mới nhận thẳng bản đủ qua BLOCK.
+NEW_KET_THUC_3011 = NEW_KET_THUC_2211 + (
+    '8. GIẢI QUYẾT VẤN ĐỀ — MƯỜI NGUYÊN TẮC (bác sĩ 30/11/2026; áp cho nghiên cứu VÀ cập nhật chứng cứ): khi xử lý bất kỳ\n'
+    '   vấn đề nào (sai thiết kế, sai cỡ mẫu, thiên lệch, xung đột lợi ích, dữ liệu bất thường, kết quả không phù hợp,\n'
+    '   nguồn bị rút/lệch…): (1) dựa trên bằng chứng; (2) quyền lợi người tham gia/người bệnh lên hàng đầu; (3) minh\n'
+    '   bạch, trung thực — nêu lỗi, không giấu, không làm đẹp số; (4) tìm NGUYÊN NHÂN GỐC — sửa nơi sinh ra lỗi, không vá\n'
+    '   triệu chứng ở khâu sau; (5) hiệu chỉnh VÀ phòng ngừa tái diễn — lỗi thật thành một chốt hồi quy; (6) đánh giá lại\n'
+    '   sau khi sửa — chạy lại chốt của khâu đó, đột biến phải đỏ đúng chỗ; (7) kiểm soát thay đổi — sửa qua công cụ của\n'
+    '   khâu, khoá rồi mới sinh lại khâu sau, có vết (sổ cái/commit/nhật ký); (8) khách quan — đo bằng công cụ, không\n'
+    '   đoán, «không đo được» không là «đạt»; (9) tuân thủ chuẩn quốc tế đúng phiên bản hiện hành; (10) cải tiến liên tục\n'
+    '   — bài học vào `audit/nhat-ky/` + luật/chốt. Ánh xạ từng nguyên tắc → công cụ: `_TU-CHINH-SUA-PROTOCOL.md` §0.\n'
+    '9. PHÂN VAI (bác sĩ 30/11/2026): «Việc của tôi sẽ là chốt đề tài nghiên cứu, mục tiêu nghiên cứu và đưa số liệu thật\n'
+    '   vào; Việc của hệ thống và của bạn thực hiện các vấn đề còn lại cho tôi một sản phẩm nghiên cứu y khoa tốt nhất.»\n'
+    '   ⇒ mọi khâu khác hệ làm tới khi đạt chuẩn xác định trước của khâu đó (bộ chấm `gN_quality_gate.py`, tiêu chí A7\n'
+    '   `tieu_chuan_hoan_thien.py`, mục 8); không đẩy việc về bác sĩ. Ô quyết định của người (mục 4) và chữ ký pháp lý\n'
+    '   vẫn trình thành GÓI KÝ đã chuẩn bị (mục 6) — máy không tự ký, không tự điền thay.\n'
+)
+
+# Bản khối kết hiện hành — chốt BH40 đòi MỌI agent mang đủ bản này (luật mới nhất không được trôi tụt).
+KET_THUC_HIEN_HANH = NEW_KET_THUC_3011
+
 BLOCK = f"""
 
 {MARKER}
@@ -99,7 +123,7 @@ khuyến cáo điều trị, an toàn thuốc, thống kê y khoa hoặc tài li
      gắn nhãn `[CẦN...]` khi thiếu dữ liệu, có disclaimer. R14 HARD-RED khi gói CÓ
 {NEW_RUT_BAI}{NEW_BLOCK_LOP2_LINE}2. Nếu còn lỗi đỏ, thiếu nguồn, nghi sai guideline, thiếu cảnh báo nguy cơ hại, hoặc có PII:
    không phát hành như khuyến cáo; trả về dạng `[CẦN BÁC SĨ PHÁN ĐỊNH]` / `[CẦN KIỂM CHỨNG]`.
-{NEW_KET_THUC_2211}"""
+{KET_THUC_HIEN_HANH}"""
 
 
 def is_agent(path: Path) -> bool:
@@ -115,6 +139,7 @@ THAY_THE: list[tuple[str, str]] = [
     (OLD_RUT_BAI, NEW_RUT_BAI),
     (OLD_KET_THUC, NEW_KET_THUC),
     (NEW_KET_THUC, NEW_KET_THUC_2211),
+    (NEW_KET_THUC_2211, NEW_KET_THUC_3011),
 ]
 
 

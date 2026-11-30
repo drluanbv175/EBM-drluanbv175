@@ -1696,7 +1696,10 @@ def bh40_luat_toan_doi_phai_lan_duoc_xuong_moi_agent():
     Nay `THAY_THE` là một DANH SÁCH cặp: thêm luật = thêm một dòng, chạy `--refresh`.
 
     Kiểm HÀNH VI: (a) cơ chế phải nhận nhiều cặp; (b) luật rút bài phải có mặt ở MỌI
-    agent — thiếu một file cũng là một agent trả lời bằng trí nhớ về chuyện sau ngày cắt.
+    agent — thiếu một file cũng là một agent trả lời bằng trí nhớ về chuyện sau ngày cắt;
+    (c) (30/11/2026) bản khối kết HIỆN HÀNH (`KET_THUC_HIEN_HANH` — nay gồm mười nguyên tắc
+    giải quyết vấn đề + phân vai bác sĩ ↔ hệ) phải nằm trong BLOCK, là đích của một cặp
+    refresh, và có ở MỌI agent — luật mới nhất của bác sĩ không được dừng ở cổng.
     """
     e = _nap(REPO / "tools" / "enforce_agent_guardrails.py", "eag_bh40")
     if not isinstance(getattr(e, "THAY_THE", None), list) or len(e.THAY_THE) < 2:
@@ -1713,7 +1716,19 @@ def bh40_luat_toan_doi_phai_lan_duoc_xuong_moi_agent():
     if thieu:
         return False, (f"{len(thieu)} agent thiếu luật kiểm rút bài (vd {thieu[0]}) — "
                        "sẽ trả lời bằng trí nhớ về một sự kiện có thể sau ngày cắt")
-    return True, f"{len(e.THAY_THE)} cặp lan được; {len(ds)} agent đều có luật kiểm rút bài"
+    hien_hanh = getattr(e, "KET_THUC_HIEN_HANH", None)
+    if not hien_hanh or hien_hanh not in e.BLOCK:
+        return False, "khối chung không mang bản luật kết hiện hành — agent mới cấy sẽ thiếu luật mới nhất"
+    if hien_hanh not in [moi for _, moi in e.THAY_THE]:
+        return False, ("bản luật kết hiện hành không là đích của cặp refresh nào — agent đã cấy bản cũ "
+                       "sẽ không bao giờ được nâng lên")
+    thieu_moi = [p.name for p in ds
+                 if e.MARKER in (vb := p.read_text(encoding="utf-8", errors="replace")) and hien_hanh not in vb]
+    if thieu_moi:
+        return False, (f"{len(thieu_moi)} agent thiếu bản luật kết hiện hành (vd {thieu_moi[0]}) — chạy "
+                       "tools/enforce_agent_guardrails.py --refresh")
+    return True, (f"{len(e.THAY_THE)} cặp lan được; {len(ds)} agent đều có luật kiểm rút bài "
+                  "và bản luật kết hiện hành")
 
 
 def bh41_cong_cu_chung_cu_khong_duoc_mo_coi():
