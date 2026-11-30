@@ -182,6 +182,27 @@ def canh_bao_staged(repo: Path, mea: Path | None, nhanh: str) -> list[str]:
             "  (quên bước này ⇒ agent y khoa dạy luật cũ; BH107/hòm việc chỉ bắt được sau vài giờ — sự cố 20/11/2026)"]
 
 
+TRAN_TIEU_DE = 200  # GitHub từ chối tiêu đề PR > 256 ký tự; chừa lề
+
+
+def tieu_de_pr_cap(ten: list[str]) -> str:
+    """Tiêu đề commit/PR cặp. Nhiều tệp ⇒ đếm + vài tên đầu; danh sách đủ nằm ở thân.
+
+    Đo 30/11/2026: luật mới cho CẢ đội đổi 65 tệp ⇒ tiêu đề ghép đủ tên dài hơn 256 ký tự ⇒ `gh pr create` bị GitHub từ
+    chối, PR cặp không mở được dù nhánh đã đẩy.
+    """
+    day_du = f"chore(agents): đồng bộ bản sao {', '.join(ten)} với nguồn gốc"
+    if len(day_du) <= TRAN_TIEU_DE:
+        return day_du
+    dau: list[str] = []
+    for t in ten:
+        if len(f"chore(agents): đồng bộ bản sao {len(ten)} tệp ({', '.join([*dau, t])}, …) với nguồn gốc") > TRAN_TIEU_DE:
+            break
+        dau.append(t)
+    giua = f" ({', '.join(dau)}, …)" if dau else ""
+    return f"chore(agents): đồng bộ bản sao {len(ten)} tệp{giua} với nguồn gốc"
+
+
 def ap_dung(repo: Path, mea: Path, nhanh: str, ten: list[str], *, mo_pr: bool, luc: dt.datetime | None = None,
             chay: Callable[..., subprocess.CompletedProcess] = subprocess.run,
             goc_wt: Path | None = None) -> tuple[int, list[str]]:
@@ -221,10 +242,11 @@ def ap_dung(repo: Path, mea: Path, nhanh: str, ten: list[str], *, mo_pr: bool, l
     env.setdefault("EBM_WORKSPACE_ROOT", str(mea.parent if (mea.parent / ".githooks" / "pre-commit").exists() else repo))
     them = [f"{THU_MUC_AGENT}/{t}" for t in ten] + [TEP_REGISTRY, "runtime/manifests/agent_source_manifest.csv"]
     chay(["git", "-C", str(wt), "add", "--", *them], capture_output=True, text=True)
-    tieu_de = f"chore(agents): đồng bộ bản sao {', '.join(ten)} với nguồn gốc"
+    tieu_de = tieu_de_pr_cap(ten)
     than = (f"Repo gốc đổi {len(ten)} tệp agent mà bản sao trong repo y khoa chưa nhận. Chép nguyên văn bản HEAD của gốc, "
             "sinh lại manifest (scripts/regenerate_agent_manifest.py --write), cập nhật MANIFEST_SELF_CHECK_SHA256, --check đạt. "
-            "Dựng bằng tools/dong_bo_agent_y_khoa.py.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>")
+            f"Dựng bằng tools/dong_bo_agent_y_khoa.py.\n\nTệp: {', '.join(ten)}."
+            "\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>")
     r = chay(["git", "-C", str(wt), "commit", "-q", "-m", tieu_de, "-m", than], capture_output=True, text=True, env=env)
     if r.returncode != 0:
         return 3, [f"✗ commit hỏng (pre-commit?): {((r.stderr or '') + (r.stdout or '')).strip()[-400:]} — worktree {wt}"]
