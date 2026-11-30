@@ -40,6 +40,9 @@ def goc(tmp_path):
     _ghi(g / NGUON / "ingest_dashboard.py", "# ban 1\n")
     _ghi(g / NGUON / "ledger_ids.py", "# ledger\n")
     _ghi(g / NGUON / "manage_ledger.py", "# quan ly\n")
+    # 30/11/2026: repo hợp lệ có thêm dedupe.py + sync_all.py trong nguồn (DANH_SACH mở rộng)
+    _ghi(g / NGUON / "dedupe.py", "# loai trung\n")
+    _ghi(g / NGUON / "sync_all.py", "# dong bo\n")
     _ghi(g / NGUON / "PHIEN-BAN-DA-BIET.json", "{}\n")
     _git(g, "add", "-A")
     _git(g, "commit", "-q", "-m", "v1")
@@ -48,6 +51,8 @@ def goc(tmp_path):
     _ghi(g / "EBM_MASTER" / "tools" / "ingest_dashboard.py", "# ban 1\n")
     _ghi(g / "EBM_MASTER" / "tools" / "ledger_ids.py", "# ledger\n")
     _ghi(g / "EBM_MASTER" / "tools" / "manage_ledger.py", "# quan ly\n")
+    _ghi(g / "EBM_MASTER" / "tools" / "dedupe.py", "# loai trung\n")
+    _ghi(g / "EBM_MASTER" / "tools" / "sync_all.py", "# dong bo\n")
     return g
 
 
