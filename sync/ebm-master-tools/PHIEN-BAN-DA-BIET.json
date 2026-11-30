@@ -8,5 +8,11 @@
   ],
   "manage_ledger.py": [
     "2280cd96ab1c4a639b2498c6ad0fd49787de30bbaf954244adb461f55206312f"
+  ],
+  "dedupe.py": [
+    "8a0431b7bc00d3e1d9e5518a9733e750666f473dc782be282852cf3c9f178472"
+  ],
+  "sync_all.py": [
+    "742161ddc8d6f9e17a31c0a9f5ee1926f40e4a7a070cacfe3f1b2fb3d92c9568"
   ]
 }
