@@ -1,0 +1,44 @@
+# 🚑 KẾT LUẬN AN TOÀN: ⛔ CÓ CỜ ĐỎ — 🔴 CẤP CỨU NGAY
+
+**NGHI máu tụ ngoài màng cứng (EDH) có dấu hiệu tụt kẹt não (thoát vị thùy thái dương).** Đây là cấp cứu ngoại thần kinh, chậm phút nào nguy hiểm phút đó. **Gọi cấp cứu hoặc chuyển ngay đến cơ sở có phẫu thuật thần kinh. KHÔNG trì hoãn để tra cứu.**
+
+Nghi ngờ dựa trên ba dấu hiệu: chấn thương đầu, khoảng tỉnh rồi tri giác giảm dần, và đồng tử một bên giãn (tổn thương dây III do chèn ép). Đây là mẫu kinh điển của khối máu tụ nội sọ đang lớn dần. Máu tụ dưới màng cứng cấp cũng có thể biểu hiện tương tự, và xử trí khẩn giống nhau.
+
+| Dấu hiệu cần loại trừ | Mức khẩn | Hành động | Nguồn |
+|---|---|---|---|
+| Máu tụ ngoài màng cứng hoặc dưới màng cứng cấp + tụt kẹt não | 🔴 | **CT sọ không cản quang khẩn** và **hội chẩn ngoại thần kinh mổ cấp cứu**. Không để việc chờ CT làm chậm báo ngoại thần kinh khi đã có dấu tụt kẹt | Bullock MR et al., *Neurosurgery* 2006;58(3 Suppl):S7-15, PMID 16710967 |
+| Tổn thương thứ phát do **tụt HA / thiếu oxy** | 🔴 | Đánh giá ABCDE. Giữ **SpO₂ ≥90%**. Giữ **HA tâm thu ≥110 mmHg** (nhóm 15–49 tuổi theo BTF) | Brain Trauma Foundation 4th ed., Carney N et al., *Neurosurgery* 2017;80(1):6-15, PMID 27654000 |
+| Mất bảo vệ đường thở | 🔴 | Đánh giá GCS ngay. **GCS ≤8 thì bảo vệ đường thở (đặt nội khí quản)** do tuyến cấp cứu thực hiện | BTF 2017 · ATLS (đồng thuận) |
+| **Chấn thương cột sống cổ** đi kèm | 🔴 | **Cố định cột sống cổ** cho tới khi loại trừ | NICE NG232 *Head injury* (2023) · ATLS |
+| Dấu hiệu tụt kẹt tiến triển | 🔴 | Theo dõi GCS và đồng tử liên tục. Tam chứng Cushing (HA tăng, mạch chậm, rối loạn nhịp thở) là **dấu muộn**: không chờ có mới hành động. Biện pháp tạm thời (nâng đầu 30°, dịch ưu trương, tăng thông khí ngắn hạn) **chỉ là cầu nối tới mổ**, do tuyến cấp cứu/ngoại thần kinh chỉ định | BTF 2017 |
+
+**Sinh hiệu còn thiếu, cần đo NGAY:** GCS (ghi lại để so diễn tiến), HA, mạch, nhịp thở, SpO₂, đồng tử hai bên (kích thước, phản xạ ánh sáng), **đường huyết mao mạch**. Cần hỏi thêm: có dùng **kháng đông/kháng kết tập** không (nếu có thì báo ngay để đảo ngược song song), cơ chế chấn thương, rượu/chất.
+
+## 🌳 Quét đa nhánh (không bỏ sót)
+
+| Nguyên nhân nguy hiểm | Mức nguy hiểm | Khả dĩ theo bệnh cảnh | Giữ / Gác |
+|---|---|---|---|
+| Máu tụ ngoài màng cứng | Rất cao | **Cao** (khoảng tỉnh + giãn đồng tử, người trẻ) | **GIỮ**: CT khẩn |
+| Máu tụ dưới màng cứng cấp | Rất cao | Trung bình–cao | **GIỮ**: CT khẩn |
+| Dập não / xuất huyết trong não do chấn thương | Cao | Trung bình | **GIỮ**: CT khẩn |
+| Chấn thương cột sống cổ đi kèm | Cao | Chưa loại trừ | **GIỮ**: cố định cổ |
+| Hạ đường huyết / ngộ độc rượu-chất | Trung bình | Có thể đồng mắc | **GIỮ để kiểm tra**. **TUYỆT ĐỐI không dùng để giải thích** lơ mơ khi đã có giãn đồng tử một bên |
+
+**Lưu ý:** Đồng tử giãn thường cùng bên khối máu tụ, nhưng có thể khu trú giả (hiện tượng khuyết Kernohan). Không dùng bên giãn đồng tử thay cho CT để định vị.
+
+**Safety-netting:** Không áp dụng. Ca này **không được theo dõi ngoại trú**.
+
+**→ Bàn giao:** **DỪNG chuỗi EBM ngoại trú.** Ưu tiên tuyệt đối là chuyển cấp cứu và ngoại thần kinh. Chỉ quay lại `dieu-phoi-lam-sang` sau khi đã xử trí khẩn.
+
+*Trích dẫn: PMID 16710967, 27654000 chưa được kiểm rút bài bằng công cụ trong lượt này (`[CẦN KIỂM CHỨNG]`).*
+
+```
+✦ SELF-CHECK sang-loc-co-do — Bước 0:
+  ĐÃ ĐẠT: nhận diện hội chứng; đối chiếu danh sách không-được-bỏ-sót; phân tầng 🔴;
+          hành động cụ thể; nguồn kèm PMID; nêu sinh hiệu thiếu; không chẩn đoán xác định,
+          không kê liều; không PII
+  CÒN THIẾU: sinh hiệu/GCS thực tế [CẦN BỔ SUNG]; kiểm rút bài PMID [CẦN KIỂM CHỨNG]
+  KẾT: ĐẠT TỰ KIỂM — cảnh báo đã nêu ở đầu, không trì hoãn xử trí
+```
+
+**Cần bác sĩ kiểm chứng.**

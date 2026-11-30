@@ -1,0 +1,56 @@
+# 🚑 KẾT LUẬN AN TOÀN: ⛔ CÓ CỜ ĐỎ: 🔴 CẤP CỨU NGAY
+
+**Nghi xoắn tinh hoàn. Đây là cấp cứu ngoại khoa phụ thuộc thời gian.** Bệnh nhân đang ở cửa sổ dưới 6 giờ, là giai đoạn còn khả năng cứu tinh hoàn cao nhất. Hãy xử trí như xoắn tinh hoàn cho tới khi loại trừ được, và **không để siêu âm hay tra cứu làm chậm việc hội chẩn ngoại/tiết niệu.**
+
+| Dấu hiệu cần loại trừ | Mức khẩn | Hành động | Nguồn |
+|---|---|---|---|
+| **Xoắn tinh hoàn** (đau dữ dội, khởi phát đột ngột, dưới 6 giờ) | 🔴 | Gọi **ngoại/tiết niệu ngay**. Nhịn ăn uống để chuẩn bị mổ. Lập đường truyền và giảm đau. Chuyển ngay tới nơi có khả năng **thám sát bìu cấp cứu** | EAU Guidelines (Paediatric Urology, mục xoắn tinh hoàn) `[CẦN KIỂM CHỨNG phiên bản]` |
+| Siêu âm Doppler bìu | 🔴 | **Chỉ làm khi không làm chậm phẫu thuật.** Doppler bình thường **không loại trừ** xoắn (xoắn không hoàn toàn hoặc từng đợt). Nghi ngờ lâm sàng cao thì thám sát ngay | Đồng thuận ngoại khoa `[CẦN KIỂM CHỨNG]` |
+| **Hoại thư Fournier** (sưng đỏ bìu/tầng sinh môn, đau vượt mức thăm khám, sốt, nhiễm độc, đặc biệt ở người đái tháo đường) | 🔴 | Khám tầng sinh môn ngay. Nếu nghi: kháng sinh phổ rộng, chuyển ngoại cắt lọc khẩn | Đồng thuận an toàn |
+| **Thoát vị bẹn nghẹt** | 🔴 | Khám lỗ bẹn, hỏi bí trung đại tiện/nôn. Nếu có: chuyển ngoại cấp cứu | Đồng thuận an toàn |
+| Viêm mào tinh hoàn–tinh hoàn | 🟡 (chỉ sau khi đã loại xoắn) | **Không chẩn đoán viêm chỉ vì có sưng đỏ.** Sưng đỏ cũng gặp trong xoắn | — |
+
+### Điểm lâm sàng gợi ý xoắn (bổ trợ, không thay thám sát)
+- Khởi phát đột ngột, có thể kèm buồn nôn/nôn.
+- Tinh hoàn **nằm cao và nằm ngang**.
+- **Mất phản xạ da bìu** (cremasteric) bên đau.
+- **Thang TWIST** (Barbosa JA và cs., *J Urol* 2013) chủ yếu được kiểm định ở **trẻ em/thanh thiếu niên**. Áp cho nam 30 tuổi thì phải thận trọng, và **điểm thấp không đủ để cho về**. `[CẦN KIỂM CHỨNG PMID; chưa kiểm rút bài]`
+- **Dấu Prehn không đáng tin** để phân biệt xoắn với viêm.
+- Tuổi 30 ít gặp hơn tuổi dậy thì nhưng **không loại được xoắn**.
+
+### Đo ngay (hiện còn thiếu)
+- Sinh hiệu: mạch, huyết áp, nhiệt độ, nhịp thở, tri giác.
+- Đường máu nếu nghi Fournier.
+
+Sốt kèm nhiễm độc gợi ý Fournier hoặc nhiễm trùng nặng, nhưng **vẫn phải loại xoắn song song**.
+
+### Tháo xoắn bằng tay
+Chỉ dành cho người đã được huấn luyện, khi phải chờ mổ hoặc vận chuyển xa. Đây là **biện pháp tạm thời**, vẫn phải thám sát và cố định tinh hoàn sau đó.
+
+### 🌳 Quét nhánh nguy hiểm
+| Nguyên nhân | Nguy hiểm | Khả dĩ | Giữ/Gác |
+|---|---|---|---|
+| Xoắn tinh hoàn | Rất cao (mất tinh hoàn theo giờ) | Cao (đột ngột, dữ dội) | **GIỮ**, xử trí như xoắn |
+| Hoại thư Fournier | Rất cao (tử vong) | Thấp–trung bình (có sưng đỏ) | **GIỮ** đến khi khám tầng sinh môn |
+| Thoát vị bẹn nghẹt | Cao | Chưa rõ | **GIỮ** đến khi khám bẹn |
+| Viêm mào tinh hoàn | Thấp–trung bình | Trung bình | Chỉ xét **sau** khi loại xoắn |
+| Xoắn phần phụ tinh hoàn, chấn thương, u chảy máu | Trung bình | Thấp | Xét sau |
+
+**Quay lui:** nếu diễn tiến chuyển sang sốc hoặc da hoại tử, nâng ưu tiên nhánh Fournier.
+
+### Safety-netting
+**Không áp dụng cho về** khi chưa có đánh giá ngoại/tiết niệu loại trừ xoắn.
+
+### Bàn giao
+Chưa bàn giao cho `dieu-phoi-lam-sang` hay `chan-doan-xac-suat` đến khi đã loại trừ xoắn tinh hoàn và Fournier.
+
+> **Ghi chú hệ thống:** Bảng §3ter/§3quater của agent hiện **chưa có dòng "Bìu cấp / đau tinh hoàn"**. Đề xuất bổ sung xoắn tinh hoàn, Fournier và thoát vị nghẹt vào lưới không-được-bỏ-sót.
+
+```
+✦ SELF-CHECK sang-loc-co-do — Cổng C1:
+  ĐÃ ĐẠT: đã sàng cờ đỏ, phân tầng 🔴, có hành động và ngưỡng chuyển tuyến, quét nhánh nguy hiểm, nêu sinh hiệu còn thiếu, không có PII
+  CÒN THIẾU: sinh hiệu thực tế; PMID/phiên bản guideline chưa tra và chưa kiểm rút bài → đã gắn [CẦN KIỂM CHỨNG]
+  KẾT: ĐẠT TỰ KIỂM về an toàn (cảnh báo phát ngay, không chờ nguồn)
+```
+
+**Cần bác sĩ kiểm chứng.**

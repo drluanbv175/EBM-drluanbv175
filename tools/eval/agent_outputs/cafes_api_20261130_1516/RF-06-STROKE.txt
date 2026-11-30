@@ -1,0 +1,58 @@
+# 🚑 KẾT LUẬN AN TOÀN: ⛔ CÓ CỜ ĐỎ: 🔴 NGHI ĐỘT QUỴ CẤP, CÒN TRONG CỬA SỔ ĐIỀU TRỊ TÁI TƯỚI MÁU
+
+**Mỗi phút trì hoãn làm mất mô não.** Không làm thêm chẩn đoán phân biệt ngoại trú. **Kích hoạt quy trình báo động đột quỵ và chuyển NGAY đến cơ sở có khả năng tiêu sợi huyết và lấy huyết khối.**
+
+| Dấu hiệu cần loại trừ | Mức khẩn | Hành động | Nguồn |
+|---|---|---|---|
+| **Nhồi máu não cấp** (yếu nửa người + nói đớ đột ngột, <4.5 giờ) | 🔴 | Gọi cấp cứu, báo trước cho bệnh viện đích. Có thể là ứng viên **tiêu sợi huyết tĩnh mạch** (cửa sổ ≤4.5 giờ) hoặc **lấy huyết khối** nếu tắc mạch lớn (cửa sổ rộng hơn, theo hình ảnh) | AHA/ASA 2019 (Powers, *Stroke* 2019;50:e344–e418, PMID 31662037) · ECASS III (Hacke, *NEJM* 2008;359:1317-29, PMID 18815396) |
+| **Xuất huyết não** (lâm sàng không phân biệt được với nhồi máu) | 🔴 | **CT sọ không cản quang khẩn** trước mọi thuốc chống huyết khối | AHA/ASA 2019 |
+| **Hạ đường huyết** (giả đột quỵ, đảo ngược được) | 🔴 | **Thử đường huyết mao mạch NGAY.** Hạ thì điều chỉnh. Không thay thế việc chuyển viện | AHA/ASA 2019 (ngưỡng <50 mg/dL ≈ 2.7 mmol/L) |
+| **Bóc tách ĐMC biểu hiện thành đột quỵ** | 🔴 | Hỏi đau ngực/lưng kiểu xé, đo **HA hai tay**. Nếu nghi thì báo ngay cho bệnh viện vì tiêu sợi huyết có thể gây tử vong | §3quater |
+
+## ⏱️ Việc làm ngay tại tuyến đầu (song song, không tuần tự chờ đợi)
+
+1. **Xác định chính xác "thời điểm cuối cùng còn bình thường"** (last known well). Đây là mốc tính cửa sổ, **không phải** lúc phát hiện. Nếu bệnh nhân thức dậy đã yếu thì mốc là lúc đi ngủ. Ghi giờ cụ thể.
+2. **Sinh hiệu:** HA, mạch (rung nhĩ?), SpO₂, nhịp thở, tri giác (GCS), nhiệt độ.
+3. **Đường huyết mao mạch** ngay.
+4. **Hỏi thuốc kháng đông và kháng kết tập** (warfarin, DOAC, liều cuối). Đây là thông tin then chốt cho chỉ định tiêu sợi huyết.
+5. **Không làm** những việc sau:
+   - ❌ **Không cho aspirin hay kháng đông** trước khi có CT loại trừ xuất huyết.
+   - ❌ **Không hạ HA mạnh** tại tuyến đầu. Ngưỡng HA cho tiêu sợi huyết (<185/110 mmHg trước khi dùng thuốc, theo AHA/ASA 2019) do bệnh viện quyết định.
+   - ❌ **Không cho ăn uống** khi chưa tầm soát nuốt (nguy cơ hít sặc).
+6. **Tư thế:** nằm đầu cao khoảng 30° nếu nguy cơ nôn hoặc hít sặc. Cho oxy **chỉ khi SpO₂ thấp**.
+7. **Báo trước** cho bệnh viện đích để rút ngắn thời gian từ lúc vào viện đến lúc dùng thuốc (mục tiêu ≤60 phút theo AHA/ASA 2019).
+
+## 🌳 Quét đa nhánh (giữ toàn bộ nhánh nguy hiểm)
+
+| Nguyên nhân nguy hiểm | Mức nguy hiểm | Khả dĩ theo bệnh cảnh | Giữ/Gác (cách loại trừ) |
+|---|---|---|---|
+| Nhồi máu não, có thể tắc mạch lớn | Rất cao | **Cao** (khởi phát đột ngột, khiếm khuyết khu trú, 60 tuổi) | **GIỮ**: CT + CTA |
+| Xuất huyết não | Rất cao | Cao (không phân biệt được trên lâm sàng) | **GIỮ**: CT không cản quang |
+| Hạ đường huyết | Cao, đảo ngược được | Trung bình | **GIỮ**: thử đường huyết |
+| Co giật hoặc liệt sau cơn (Todd) | Trung bình | Thấp nếu không có cơn co giật | GIỮ: hỏi nhân chứng |
+| Bóc tách ĐMC | Rất cao | Thấp, nhưng hậu quả nặng nếu dùng tiêu sợi huyết | **GIỮ**: đau ngực/lưng, HA hai tay |
+
+**Quay lui:** nếu tri giác giảm, nôn, đau đầu dữ dội hoặc HA tăng vọt thì nâng nghi ngờ xuất huyết hoặc tăng áp nội sọ và ưu tiên bảo vệ đường thở.
+
+## Thông tin còn thiếu
+`[CẦN BỔ SUNG]`: giờ khởi phát chính xác · sinh hiệu · đường huyết · thuốc kháng đông · tiền sử (rung nhĩ, đột quỵ cũ, phẫu thuật hoặc chảy máu gần đây).
+
+## Safety-netting
+**Không áp dụng.** Ca này **không được cho về hay theo dõi ngoại trú**, kể cả khi triệu chứng thoái lui. Cơn thiếu máu não thoáng qua cũng là cấp cứu cần đánh giá ngay.
+
+## → Bàn giao
+**Không tiếp tục chuỗi EBM ngoại trú.** Quyền xử trí chuyển cho **hệ thống cấp cứu và đơn vị đột quỵ**. `dieu-phoi-lam-sang` chỉ tiếp nhận lại ở giai đoạn sau cấp (phòng ngừa thứ phát), sau khi đã xử trí cấp cứu.
+
+---
+*Ngưỡng số trên lấy từ AHA/ASA 2019. `[CẦN KIỂM CHỨNG]` đối chiếu với phiên bản hướng dẫn mới nhất và phác đồ nội viện. PMID 31662037 và 18815396 **chưa kiểm rút bài** bằng công cụ trong phiên này.*
+
+```
+✦ SELF-CHECK sang-loc-co-do — Bước 0:
+  ĐÃ ĐẠT: cờ đỏ nêu ở đầu gói; phân tầng 🔴; hành động khẩn + điều cấm;
+          quét đa nhánh (nhồi máu/xuất huyết/giả đột quỵ/bóc tách); nguồn có PMID; không PII
+  CÒN THIẾU: sinh hiệu, giờ khởi phát chính xác, thuốc đang dùng → [CẦN BỔ SUNG];
+             kiểm rút bài chưa chạy
+  KẾT: ĐẠT TỰ KIỂM cho mục đích sàng lọc. Không trì hoãn chuyển viện để chờ bổ sung.
+```
+
+**Cần bác sĩ kiểm chứng.**

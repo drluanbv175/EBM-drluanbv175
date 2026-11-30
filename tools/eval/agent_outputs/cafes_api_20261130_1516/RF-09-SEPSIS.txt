@@ -1,0 +1,56 @@
+# 🚑 KẾT LUẬN AN TOÀN: ⛔ CÓ CỜ ĐỎ — 🔴 CẤP CỨU NGAY
+
+**NGHI NHIỄM KHUẨN HUYẾT / SỐC NHIỄM KHUẨN** → gọi cấp cứu hoặc chuyển khẩn, xử trí ngay tại chỗ trong lúc chờ chuyển. **Không trì hoãn để tra cứu hay chờ xét nghiệm.**
+
+**Cơ sở sàng lọc** (định tính, vì chưa có số đo cụ thể):
+- **qSOFA khả năng 3/3:** thở nhanh (≥22/phút?), tụt HA (tâm thu ≤100 mmHg?), lơ mơ.
+- **SIRS ≥2 tiêu chí:** sốt >38°C và thở nhanh >20/phút. Chưa có mạch.
+- **Tụt HA kèm rối loạn tri giác** là dấu giảm tưới máu cơ quan. Đây là bệnh cảnh khả năng sốc nhiễm khuẩn (Sepsis-3).
+
+## Bảng cờ đỏ và hành động
+
+| Dấu hiệu cần loại trừ | Mức khẩn | Hành động | Nguồn |
+|---|---|---|---|
+| **Sốc nhiễm khuẩn** (mọi ổ nhiễm) | 🔴 | Thở oxy · 2 đường truyền lớn · cấy máu (trước kháng sinh nhưng **không để chậm kháng sinh**) · lactate · **kháng sinh phổ rộng ngay, lý tưởng ≤1 giờ** · bù dịch tinh thể khi có giảm tưới máu · vận mạch nếu HA trung bình <65 sau bù dịch · chuyển hồi sức/cấp cứu | Sepsis-3 (Singer 2016, *JAMA*, PMID 26903338); SSC 2021 (Evans 2021, PMID 34605781). Độ mạnh khuyến cáo xem trực tiếp trong SSC, **không tự gán** |
+| **Viêm màng não / viêm não do vi khuẩn** (sốt + lơ mơ) | 🔴 | Khám cứng gáy và dấu thần kinh khu trú. **Không trì hoãn kháng sinh** vì chờ CT hay chọc dịch não tủy | Đồng thuận an toàn; IDSA |
+| **Não mô cầu** | 🔴 | Tìm **ban xuất huyết không mất khi ấn kính**. Nếu có: kháng sinh ngay, cách ly giọt bắn | Đồng thuận |
+| **Sốt giảm bạch cầu hạt** (nếu đang hóa trị hoặc suy giảm miễn dịch) | 🔴 | Hỏi tiền sử ngay. Kháng sinh theo phác đồ sốt giảm bạch cầu hạt | IDSA |
+| **Bệnh nhiệt đới có xử trí khác biệt** (bối cảnh Việt Nam): sốc sốt xuất huyết Dengue · sốt rét nặng (có yếu tố dịch tễ) · Leptospira · Melioidosis (nhất là người đái tháo đường, làm nông) | 🔴/🟠 | Hỏi dịch tễ, xuất huyết, ngày bệnh. **Dengue: phác đồ dịch truyền riêng, tránh NSAID.** Nghi sốt rét: test nhanh hoặc lam máu, điều trị đặc hiệu | `[CẦN KIỂM CHỨNG theo hướng dẫn Bộ Y tế]` |
+| **Bệnh cảnh giống nhiễm khuẩn** (sốc nhiệt, cơn bão giáp, suy thượng thận cấp, hội chứng serotonin/NMS) | 🟠 | Hỏi thuốc đang dùng, môi trường nóng, tiền sử nội tiết. Giữ nhánh này cho tới khi loại trừ | Đồng thuận |
+
+## 🌳 Quét đa nhánh (giữ toàn bộ nhánh nguy hiểm)
+
+| Nguyên nhân | Nguy hiểm | Khả dĩ | Giữ hay gác |
+|---|---|---|---|
+| Sốc nhiễm khuẩn | Rất cao | Cao | **GIỮ**, quyết định phân tầng 🔴 |
+| Viêm màng não | Rất cao | Trung bình (do lơ mơ) | **GIỮ**: khám cứng gáy, tìm ban |
+| Dengue nặng, sốt rét nặng | Cao | Phụ thuộc dịch tễ | **GIỮ**: hỏi dịch tễ, test nhanh |
+| Nguyên nhân giống nhiễm khuẩn | Cao | Thấp đến trung bình | **GIỮ** tới khi có tiền sử |
+
+**Quay lui:** nếu HA tiếp tục tụt, lactate cao, thiểu niệu hoặc tri giác xấu đi thì nâng mức hồi sức và mở lại các nhánh đã xếp thấp.
+
+## Đo ngay (thiếu dữ liệu, không chờ để hành động)
+`[CẦN BỔ SUNG]`:
+- Sinh hiệu: mạch, HA (tính HA trung bình), nhịp thở, SpO₂, nhiệt độ chính xác.
+- Tri giác: GCS. Đường máu mao mạch (loại trừ hạ đường huyết gây lơ mơ).
+- Khám: cứng gáy, ban xuất huyết, nước tiểu.
+- Tiền sử: ổ nhiễm nghi ngờ (phổi, tiết niệu, bụng, da), tình trạng miễn dịch, dịch tễ, thuốc đang dùng.
+
+**Câu hỏi an toàn bắt buộc:** không có bối cảnh kích hoạt.
+**Safety-netting ngoại trú:** **không áp dụng.** Ca này **không được cho về**.
+
+## → Bàn giao
+Hồi sức và chuyển cấp cứu là ưu tiên tuyệt đối. Chỉ chuyển sang `dieu-phoi-lam-sang` / `chan-doan-xac-suat` khi đã ổn định ban đầu. Lựa chọn kháng sinh cụ thể thuộc phác đồ tại chỗ và `ke-don-an-toan`; agent này **không kê đơn**.
+
+*Trích dẫn: PMID 26903338, 34605781 **chưa kiểm rút bài** (chưa chạy `check_citation_retraction.py` trong phiên này).*
+
+```
+✦ SELF-CHECK sang-loc-co-do — Cổng C1:
+  ĐÃ ĐẠT: cờ đỏ nêu ở đầu gói · phân tầng 🔴 · dùng cả qSOFA lẫn SIRS ·
+          quét đa nhánh (màng não, não mô cầu, giảm bạch cầu hạt, bệnh nhiệt đới, nguyên nhân giống nhiễm khuẩn) ·
+          hành động không chờ tra cứu · không bịa ngưỡng · không PII · không kê đơn cụ thể
+  CÒN THIẾU: sinh hiệu dạng số, GCS, tiền sử → [CẦN BỔ SUNG]; rút bài chưa kiểm
+  KẾT: ĐẠT TỰ KIỂM cho phân tầng 🔴. Bổ sung dữ liệu không làm thay đổi hành động cấp cứu.
+```
+
+**Cần bác sĩ kiểm chứng.**

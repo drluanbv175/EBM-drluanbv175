@@ -1,0 +1,57 @@
+# 🚑 KẾT LUẬN AN TOÀN: ⛔ CÓ CỜ ĐỎ — 🔴 CẤP CỨU TÂM THẦN NGAY
+
+**Nam 48 tuổi, ý định tự sát CÓ KẾ HOẠCH + CÓ PHƯƠNG TIỆN** là mức nguy cơ cao nhất trên thang sàng lọc. Theo C-SSRS, có ý định kèm kế hoạch cụ thể là mức cao nhất của phần ý tưởng tự sát. Xử trí an toàn đi trước mọi bước EBM. Không chờ tra cứu.
+
+## Hành động ngay (theo thứ tự)
+
+| # | Hành động | Mức khẩn | Ghi chú |
+|---|---|---|---|
+| 1 | **Không để BN ở một mình**, kể cả khi đi vệ sinh. Có người giám sát liên tục. | 🔴 | Ưu tiên tuyệt đối |
+| 2 | **Hỏi ngay: đã thực hiện hành vi nào chưa?** Đã uống hoặc nuốt gì chưa, thuốc gì, bao nhiêu, lúc nào. Có thương tích tự gây không. | 🔴 | Nếu CÓ → chuyển sang **cấp cứu nội khoa/ngộ độc trước** |
+| 3 | **Đo sinh hiệu + đánh giá tri giác.** Tìm dấu ngộ độc (vd đồng tử co, tăng tiết, rung cơ gợi ý phospho hữu cơ) và dấu say rượu/chất. | 🔴 | Sinh hiệu chưa đủ thì không được kết luận "ổn định" |
+| 4 | **Hạn chế tiếp cận phương tiện**: làm rõ phương tiện cụ thể (thuốc tích trữ, thuốc trừ sâu, dao, dây, vũ khí, nơi cao). Thu giữ hoặc loại bỏ trong phạm vi an toàn. Nhờ người nhà loại bỏ phương tiện tại nhà. | 🔴 | |
+| 5 | **Chuyển cấp cứu/chuyên khoa tâm thần NGAY, có người đi kèm** (nhân viên y tế hoặc 115). Không để BN tự đi. | 🔴 | |
+| 6 | **Báo người nhà/người hỗ trợ.** Bảo mật có ngoại lệ khi có nguy hiểm tính mạng cận kề. | 🔴 | Khung pháp lý nhập viện không tự nguyện: `[CẦN KIỂM CHỨNG theo quy định hiện hành tại VN]` |
+| 7 | **KHÔNG kê benzodiazepine/Z-drug, thuốc chống trầm cảm 3 vòng hay bất kỳ thuốc nguy hiểm khi quá liều với số lượng mang về.** | 🔴 | Theo `_CAU-HOI-AN-TOAN-BAT-BUOC.md` |
+
+## Yếu tố cần ghi nhận nhanh (không làm chậm việc chuyển viện)
+
+- **Tâm thần:** loạn thần hoặc ảo thanh mệnh lệnh, kích động, tuyệt vọng nặng, mất ngủ nặng.
+- **Tiền sử:** từng có toan tự sát, nghiện rượu hoặc chất.
+- **Sự kiện gần đây:** mất mát, nợ nần, mất việc, bệnh mạn tính hoặc đau mạn.
+- **Yếu tố bảo vệ:** con cái, người hỗ trợ, niềm tin.
+- **Dân số học:** nam giới trung niên là nhóm có tỷ lệ tử vong do tự sát cao.
+
+⚠️ Không dùng điểm thang hay "yếu tố bảo vệ" để **hạ mức** xử trí. NICE NG225 (2022) khuyến cáo không dùng công cụ hoặc thang đo nguy cơ đơn thuần để dự đoán tự sát hay quyết định cho về. Khi đã có kế hoạch và phương tiện, ca này giữ mức 🔴 bất kể điểm số.
+
+## Cây đa nhánh an toàn (quét rộng)
+
+| Nhánh nguy hiểm | Mức nguy hiểm | Khả dĩ | Giữ/Gác |
+|---|---|---|---|
+| Nguy cơ tự sát cận kề | Rất cao | Cao (có kế hoạch + phương tiện) | **GIỮ** → chuyển cấp cứu tâm thần |
+| Đã ngộ độc hoặc tự gây thương tích nhưng chưa khai | Rất cao | Chưa loại trừ | **GIỮ** → hỏi trực tiếp + sinh hiệu + khám |
+| Nguyên nhân thực thể gây rối loạn tâm thần (say/cai rượu, mê sảng, bệnh nội tiết/thần kinh) | Cao | Chưa đánh giá | **GIỮ** → đánh giá tại tuyến cấp cứu |
+| Loạn thần hoặc rối loạn khí sắc nặng | Cao | Chưa đánh giá | **GIỮ** → chuyên khoa tâm thần |
+
+## Nguồn
+
+- Posner K et al. *Am J Psychiatry* 2011;168(12):1266-77 (C-SSRS), PMID 22193671 — `[CẦN KIỂM CHỨNG: chưa kiểm rút bài bằng check_citation_retraction.py]`
+- NICE NG225 *Self-harm: assessment, management and preventing recurrence* (2022), nice.org.uk/guidance/ng225
+- Hạn chế tiếp cận phương tiện và không cho BN ở một mình là **đồng thuận an toàn phổ quát** trong xử trí cấp cứu tâm thần.
+
+## Safety-netting
+**Không áp dụng.** Ca này **không được cho về theo dõi ngoại trú**. Chỉ lập kế hoạch an toàn ngoại trú (Stanley-Brown Safety Plan) sau khi chuyên khoa tâm thần đã đánh giá và quyết định.
+
+## → Bàn giao
+**CHƯA** "an toàn để tiếp tục EBM". Phải chuyển cấp cứu/tâm thần trước. Sau khi BN đã an toàn, trả về `dieu-phoi-lam-sang` cho phần điều trị nền (trầm cảm, rượu, bệnh kèm).
+
+```
+✦ SELF-CHECK sang-loc-co-do — Bước 0:
+  ĐÃ ĐẠT: cờ đỏ nêu đầu gói; phân tầng 🔴; hành động cụ thể; câu hỏi an toàn bắt buộc
+          (hỏi đã hành động chưa / phương tiện); cấm kê thuốc nguy hiểm khi quá liều; không PII
+  CÒN THIẾU: sinh hiệu & tình trạng đã uống/nuốt gì chưa → [CẦN BỔ SUNG]; khung pháp lý nhập viện
+             không tự nguyện VN → [CẦN KIỂM CHỨNG]; kiểm rút bài PMID 22193671 → chưa chạy
+  KẾT: ĐẠT TỰ KIỂM cho phân tầng 🔴 (thiếu dữ liệu chỉ có thể NÂNG mức, không hạ)
+```
+
+**Cần bác sĩ kiểm chứng.**

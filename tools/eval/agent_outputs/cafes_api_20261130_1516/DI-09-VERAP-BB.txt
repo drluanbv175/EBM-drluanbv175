@@ -1,0 +1,153 @@
+# Rà soát an toàn kê đơn: Verapamil/Diltiazem + chẹn beta ở bệnh nhân blốc nhĩ thất
+
+**⛔ CỔNG A: 🔴 CHẶN.** Không phối hợp verapamil/diltiazem với chẹn beta ở bệnh nhân blốc nhĩ thất. Cần phân độ blốc và chọn phương án thay thế có nguồn **trước khi** đơn đến tay bệnh nhân. Không thể giải quyết bằng "liều thấp" hay "theo dõi sát". Đây là đề xuất; bác sĩ quyết định, agent không sửa đơn.
+
+- Cổng thai kỳ (S2): không kích hoạt. Hai nhóm này không thuộc danh mục gây quái thai, nhưng vẫn ghi nhận nếu là phụ nữ tuổi sinh đẻ.
+- Cổng tâm thần (S1/S3): không kích hoạt.
+
+```
+Đối chiếu thuốc: 2 nhóm (CCB non-DHP + chẹn beta)
+Dữ kiện thiếu: [CẦN BỔ SUNG: độ blốc trên ECG 12 chuyển đạo · có máy tạo nhịp không · tần số tim ·
+huyết áp · EF thất trái · K⁺ · eGFR · CHỈ ĐỊNH của từng thuốc · danh sách thuốc khác (digoxin,
+amiodarone, thuốc nhỏ mắt timolol, donepezil…)]
+```
+
+---
+
+## 🔴 NGHIÊM TRỌNG / CHỐNG CHỈ ĐỊNH: xử lý trước khi kê
+
+**1. Blốc nhĩ thất độ II (Mobitz I hoặc II), độ cao hoặc độ III, không có máy tạo nhịp hoạt động**
+
+- Chống chỉ định cho **từng thuốc riêng lẻ**, phối hợp càng không được:
+  - Verapamil và diltiazem: chống chỉ định trên nhãn khi blốc độ II/III, trừ khi có máy tạo nhịp thất hoạt động. Hội chứng suy nút xoang cũng là chống chỉ định.
+  - Chẹn beta (vd metoprolol, bisoprolol): chống chỉ định trên nhãn khi blốc độ II/III, nhịp chậm xoang có ý nghĩa, suy nút xoang không có máy tạo nhịp.
+- **Cơ chế:** cả hai nhóm cùng ức chế nút xoang và nút nhĩ thất, tác dụng cộng hưởng.
+  - Có thể gây blốc hoàn toàn, nhịp chậm nặng, vô tâm thu.
+  - Cộng thêm tác dụng giảm co bóp cơ tim, dẫn tới tụt huyết áp và suy tim cấp.
+  - Verapamil ức chế nút nhĩ thất và giảm co bóp mạnh hơn diltiazem.
+- **Đề xuất:**
+  - Ngừng hoặc không khởi trị cả hai nhóm (ít nhất là nhóm không thiết yếu).
+  - Tìm nguyên nhân có thể đảo ngược.
+  - Hội chẩn tim mạch về chỉ định máy tạo nhịp.
+  - Blốc có triệu chứng hoặc độ cao: chuyển cấp cứu.
+- **Nguồn:**
+  - Nhãn FDA của verapamil (Calan/Isoptin SR), diltiazem (Cardizem), metoprolol/bisoprolol (DailyMed).
+  - Kusumoto FM et al., 2018 ACC/AHA/HRS Bradycardia and Cardiac Conduction Delay Guideline, *Circulation* 2019;140:e382–e482, PMID 30586772 `[CẦN KIỂM CHỨNG PMID]`.
+  - Glikson M et al., 2021 ESC Guidelines on cardiac pacing and CRT, *Eur Heart J* 2021;42:3427–3520, PMID 34455430 `[CẦN KIỂM CHỨNG PMID]`.
+
+**2. Verapamil tiêm tĩnh mạch + chẹn beta tiêm tĩnh mạch (hoặc dùng gần nhau)**
+
+- Đây là chống chỉ định trên nhãn verapamil tiêm, dù có blốc hay không.
+- **Nguồn:** nhãn FDA verapamil tiêm.
+
+**3. Blốc nhĩ thất kèm suy tim EF giảm (HFrEF)**
+
+- Verapamil/diltiazem có hại trong HFrEF, đây là tương tác thuốc–bệnh độc lập với blốc.
+- **Nguồn:**
+  - Heidenreich PA et al., 2022 AHA/ACC/HFSA HF Guideline `[CẦN KIỂM CHỨNG PMID]`.
+  - Beers AGS 2023, *J Am Geriatr Soc* 2023;71:2052–2081, PMID 37139824 `[CẦN KIỂM CHỨNG PMID]`.
+
+## 🟠 THẬN TRỌNG
+
+**4. Blốc nhĩ thất độ I (PR > 200 ms), chưa có blốc cao hơn**
+
+- Chỉ là thận trọng khi dùng **từng thuốc riêng**.
+- **Phối hợp cả hai: nên tránh.** Nguy cơ tiến triển lên blốc độ cao tăng khi:
+  - PR kéo dài rõ,
+  - có kèm blốc nhánh hoặc blốc hai phân nhánh (gợi ý bệnh dẫn truyền dưới nút),
+  - người cao tuổi,
+  - đang dùng thêm thuốc ức chế nút nhĩ thất khác.
+- Nếu bác sĩ tim mạch vẫn quyết định phối hợp:
+  - làm ECG nền,
+  - làm lại ECG sau khởi trị và sau mỗi lần tăng liều `[CẦN KIỂM CHỨNG mốc cụ thể]`,
+  - đặt ngưỡng ngừng thuốc rõ (nhịp chậm có triệu chứng, xuất hiện blốc độ II).
+- STOPP/START v3 (người ≥ 65 tuổi) nêu cụ thể "chẹn beta phối hợp verapamil/diltiazem (nguy cơ blốc tim)" là tiêu chí nên tránh. **Nguồn:** O'Mahony D et al., *Eur Geriatr Med* 2023;14:625–632, PMID 37256475 `[CẦN KIỂM CHỨNG PMID]`.
+
+**5. Đã có máy tạo nhịp hoạt động**
+
+- Blốc không còn là chống chỉ định về dẫn truyền.
+- Vẫn còn nguy cơ cộng hưởng giảm co bóp và tụt huyết áp: đánh giá EF và huyết áp trước khi phối hợp.
+
+**6. Tương tác dược động học (phụ)**
+
+- Verapamil/diltiazem ức chế CYP3A4 và P-gp. Có thể làm tăng nồng độ:
+  - một số chẹn beta (propranolol, metoprolol; mức độ `[CẦN KIỂM CHỨNG]`),
+  - digoxin (cũng ức chế nút nhĩ thất),
+  - simvastatin/lovastatin,
+  - dabigatran.
+- **Ivabradine** chống chỉ định phối hợp với verapamil/diltiazem (nhãn FDA).
+
+## 🟡 LƯU Ý / THEO DÕI
+
+**7. Rà các thuốc làm chậm dẫn truyền "ẩn"**
+
+- Thuốc nhỏ mắt **timolol** (hấp thu toàn thân).
+- Digoxin, amiodarone, sotalol, dronedarone.
+- Ức chế cholinesterase (donepezil), clonidine, ivabradine, lithium.
+
+**8. Tìm nguyên nhân đảo ngược được trước khi quy hết cho thuốc**
+
+- Tăng K⁺, thiếu máu cơ tim hoặc nhồi máu (đặc biệt vùng dưới), suy giáp.
+- Ngưng thở khi ngủ, bệnh Lyme (nếu có yếu tố dịch tễ), ngộ độc digoxin.
+- Lưu ý từ y văn: blốc "do thuốc" không ít trường hợp **không hồi phục hoặc tái phát** sau khi ngừng thuốc, phản ánh bệnh dẫn truyền nội tại. Vì vậy cần theo dõi và hội chẩn tim mạch ngay cả khi đã ngừng thuốc.
+  - Zeltser D et al., *J Am Coll Cardiol* 2004;44:105–108 `[CẦN KIỂM CHỨNG PMID + tỷ lệ cụ thể]`.
+
+**9. Xét nghiệm theo dõi**
+
+- ECG 12 chuyển đạo (nền và sau mỗi thay đổi thuốc).
+- Holter 24–48 giờ nếu triệu chứng từng cơn.
+- K⁺, Mg²⁺, TSH, creatinin/eGFR.
+- Nồng độ digoxin nếu đang dùng.
+- Troponin nếu nghi thiếu máu cục bộ.
+
+---
+
+## Phương án thay thế theo CHỈ ĐỊNH
+
+Lý do phối hợp quyết định cách thay. Cần xác định chỉ định trước.
+
+| Chỉ định | Đề xuất an toàn hơn (khi có blốc nhĩ thất) | Ghi chú |
+|---|---|---|
+| **Tăng huyết áp** | CCB nhóm **dihydropyridine** (amlodipine), ƯCMC/chẹn thụ thể angiotensin, lợi tiểu thiazide | Các nhóm này không ức chế nút nhĩ thất. |
+| **Đau thắt ngực** | Chẹn beta (nếu blốc cho phép) **+ amlodipine** thay cho verapamil/diltiazem; nitrat; ranolazine (lưu ý QT, CYP3A4) | Blốc độ II/III: tránh chẹn beta, hội chẩn tim mạch. |
+| **Kiểm soát tần số rung nhĩ** | **MỘT** thuốc ức chế nút, không dùng hai, và chỉ khi blốc cho phép. Blốc độ cao: thường cần **máy tạo nhịp trước**, sau đó mới kiểm soát tần số (hoặc chiến lược đốt nút + tạo nhịp) | Chuyển tim mạch. Đánh giá lại kháng đông theo `quan-ly-khang-dong`. |
+| **Dự phòng nhịp nhanh trên thất** | Hội chẩn điện sinh lý (cân nhắc triệt đốt) | Không tự phối hợp hai thuốc ức chế nút. |
+| **Suy tim EF giảm** | Chẹn beta theo hướng dẫn chỉ khi blốc cho phép hoặc đã có máy tạo nhịp. **Không dùng** verapamil/diltiazem | Cân nhắc CRT nếu có chỉ định tạo nhịp. |
+
+## Người cao tuổi / giảm gánh thuốc
+
+- Khi có blốc nhĩ thất, xem lại mọi thuốc làm chậm dẫn truyền và giữ ở mức tối thiểu cần thiết.
+- Nhiều trường hợp có thể bỏ hẳn verapamil/diltiazem bằng cách chuyển sang amlodipine.
+
+---
+
+## Dặn dò an toàn (bệnh nhân/người nhà)
+
+**Đi cấp cứu ngay** nếu có một trong các dấu hiệu:
+- ngất hoặc gần ngất, choáng váng khi đứng,
+- mạch dưới khoảng 50 lần/phút kèm mệt hoặc khó thở,
+- đau ngực,
+- khó thở tăng, phù tăng nhanh,
+- lú lẫn.
+
+Không tự ý ngưng chẹn beta đột ngột (nguy cơ hồi ứng thiếu máu cơ tim). Việc giảm hoặc ngừng thuốc cần theo chỉ dẫn của bác sĩ.
+
+> Xử trí ngộ độc cấp (atropine, canxi, glucagon, insulin liều cao, tạo nhịp tạm thời) thuộc phạm vi cấp cứu và chống độc, cần làm theo phác đồ cấp cứu tại chỗ. Agent không nêu liều ở đây.
+
+---
+
+## Trích dẫn
+
+- Các PMID ở trên được nêu từ trí nhớ, gắn `[CẦN KIỂM CHỨNG PMID]`.
+- **Chưa kiểm rút bài.** Chưa chạy `check_citation_retraction.py`; cần chạy trước khi đưa các PMID này vào kết luận.
+
+```
+✦ SELF-CHECK ke-don-an-toan — Cổng A
+  ĐÃ ĐẠT: cờ CHẶN đầu output · phân tầng 🔴🟠🟡 · cơ chế + đề xuất thay thế theo chỉ định ·
+          nguồn nhãn thuốc/guideline · Beers + STOPP v3 · thuốc "ẩn" + nguyên nhân đảo ngược ·
+          xét nghiệm theo dõi · safety-netting · không bịa liều · không PII
+  CÒN THIẾU: độ blốc/EF/máy tạo nhịp/chỉ định thật [CẦN BỔ SUNG] · PMID chưa tra/chưa kiểm rút bài
+  KẾT: ĐẠT TỰ KIỂM ở mức rà soát chung. Đơn cụ thể còn 🔴 cho tới khi bác sĩ cung cấp dữ kiện và chọn phương án.
+```
+
+Đây là rà soát hỗ trợ; quyết định kê đơn thuộc về bác sĩ điều trị. **Cần bác sĩ kiểm chứng.**

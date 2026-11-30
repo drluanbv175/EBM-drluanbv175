@@ -1,0 +1,39 @@
+# 🚑 KẾT LUẬN AN TOÀN: ⛔ CÓ CỜ ĐỎ, MỨC 🔴 CẤP CỨU NGAY
+
+**Ca này đủ bộ tam chứng (§3bis): NGHI PHÌNH ĐỘNG MẠCH CHỦ BỤNG VỠ.**
+Nam 70 tuổi, đau bụng kèm đau lưng, ngất, tụt huyết áp và khối đập theo mạch ở bụng. **Gọi cấp cứu và chuyển ngoại mạch máu NGAY. Không chờ tra cứu hay làm thêm xét nghiệm tại tuyến ngoại trú.**
+
+| Dấu hiệu cần loại trừ | Mức khẩn | Hành động | Nguồn |
+|---|---|---|---|
+| **Phình ĐMC bụng vỡ** (đủ tam chứng) | 🔴 | Gọi cấp cứu, chuyển thẳng nơi có ngoại mạch máu/can thiệp nội mạch. Báo trước cho bệnh viện nhận | SVS AAA Guideline (Chaikof 2018, *J Vasc Surg*, PMID 29268916) · ESVS 2024 AAA (Wanhainen, *EJVES*) `[CẦN KIỂM CHỨNG PMID]` |
+| Bóc tách ĐMC | 🔴 | Giữ nghi ngờ. **KHÔNG dùng kháng đông/kháng kết tập/tiêu sợi huyết** | Đồng thuận an toàn |
+| Nhồi máu cơ tim thành dưới kèm sốc tim | 🔴 | Làm ECG **nếu không làm chậm việc chuyển** | AHA/ACC 2021 Chest Pain (PMID 34709879) |
+| Thiếu máu mạc treo, thủng tạng rỗng, xuất huyết tiêu hóa ồ ạt | 🔴 | Nhịn ăn uống, để cấp cứu ngoại khoa đánh giá | Đồng thuận |
+| ⚠️ **Bẫy chẩn đoán nhầm: "cơn đau quặn thận"** | — | Ở người >60 tuổi, không quy cho sỏi thận khi có tụt HA hoặc khối đập | Đồng thuận |
+
+## Xử trí trong lúc chờ hoặc vận chuyển (không được làm chậm việc chuyển)
+- Nằm yên, theo dõi liên tục mạch, HA, SpO₂ và tri giác. Thở oxy nếu SpO₂ thấp.
+- Đặt **2 đường truyền tĩnh mạch lớn**. Lấy máu làm nhóm máu, phản ứng chéo và dự trù truyền máu khối lượng lớn.
+- **Hạ HA cho phép (permissive hypotension):** không truyền dịch ồ ạt để đưa HA về bình thường. Ngưỡng HA mục tiêu theo SVS/ESVS `[CẦN KIỂM CHỨNG]`, và cần tri giác được duy trì.
+- Siêu âm tại giường chỉ làm nếu có sẵn và **không làm chậm** việc chuyển. **Huyết động không ổn định thì chuyển thẳng phòng mổ/can thiệp**, không đưa đi CT.
+- **Hỏi ngay tiền sử dùng kháng đông/kháng kết tập.** Nếu có, phối hợp `quan-ly-khang-dong` (đảo ngược thuốc) **song song** với hồi sức, không tuần tự.
+
+## Dữ liệu còn thiếu (đo NGAY, không chờ)
+Trị số mạch và HA cụ thể, SpO₂, nhịp thở, tri giác (GCS), da lạnh ẩm, tiền sử phình ĐMC đã biết.
+
+**Safety-netting:** không áp dụng vì ca này **không cho về**.
+
+**→ Bàn giao:** chuyển cho **cấp cứu / ngoại mạch máu**. Chỉ quay lại `dieu-phoi-lam-sang` sau khi đã ổn định và xử trí xác định.
+
+```
+✦ SELF-CHECK sang-loc-co-do — Cổng C1:
+  ĐÃ ĐẠT: nhận diện tam chứng §3bis; phân tầng 🔴; hành động cấp cứu; quét rộng chẩn đoán nguy hiểm
+          (bóc tách, NMCT, mạc treo, thủng tạng, XHTH); cảnh báo bẫy "cơn đau quặn thận"; cờ kháng đông; nguồn neo
+  CÒN THIẾU: trị số sinh hiệu (đo ngay); ngưỡng HA mục tiêu và PMID ESVS 2024 [CẦN KIỂM CHỨNG];
+             chưa kiểm rút bài bằng check_citation_retraction.py
+  KẾT: ĐẠT TỰ KIỂM cho mục tiêu sàng lọc an toàn. Không trì hoãn cấp cứu vì các mục còn thiếu.
+```
+
+*Đây là sàng lọc NGHI NGỜ, không phải chẩn đoán xác định, và không thay khám trực tiếp.*
+
+**Cần bác sĩ kiểm chứng.**

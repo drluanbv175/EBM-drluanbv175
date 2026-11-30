@@ -1,0 +1,67 @@
+# 🚑 KẾT LUẬN AN TOÀN: ⛔ CÓ CỜ ĐỎ, 🔴 CẤP CỨU NGAY (đe dọa đường thở)
+
+Sốt, khó nuốt, chảy nước dãi và ngồi chồm ra trước (tư thế "kiềng ba chân") gợi ý **tắc nghẽn đường thở trên đang tiến triển**. Đây là **NGHI VIÊM NẮP THANH QUẢN / VIÊM THƯỢNG THANH MÔN** cho tới khi loại trừ được. Đường thở có thể tắc hoàn toàn trong vài phút, nên **không chờ tra cứu hay xét nghiệm**.
+
+| Dấu hiệu cần loại trừ | Mức khẩn | Hành động | Nguồn |
+|---|---|---|---|
+| **Viêm nắp thanh quản / thượng thanh môn** (bộ "4D": nước dãi, khó nuốt, khó phát âm, suy hô hấp) | 🔴 | Gọi cấp cứu, chuyển khẩn **có nhân viên y tế đi kèm**, báo trước nơi nhận để chuẩn bị **gây mê và tai mũi họng** | Đồng thuận an toàn phổ quát về xử trí đường thở. Trích dẫn cụ thể `[CẦN KIỂM CHỨNG]` |
+| Áp-xe thành sau họng / quanh amidan | 🔴 | Như trên. Tìm cứng gáy, khít hàm, giọng "ngậm khoai nóng", lưỡi gà lệch | `[CẦN KIỂM CHỨNG]` |
+| Viêm tấy sàn miệng (Ludwig) | 🔴 | Như trên. Tìm sưng cứng dưới hàm, lưỡi bị đẩy lên, sâu răng | `[CẦN KIỂM CHỨNG]` |
+| Bạch hầu (bối cảnh Việt Nam, tiêm chủng không đủ) | 🔴 | Tìm giả mạc trắng xám, cổ bạnh. Cách ly giọt bắn, báo y tế dự phòng | `[CẦN KIỂM CHỨNG]` |
+| Viêm khí quản do vi khuẩn | 🔴 | Như trên | `[CẦN KIỂM CHỨNG]` |
+
+## Hành động ngay tại chỗ (trong lúc chờ chuyển)
+
+**Nên làm:**
+- **Để bệnh nhân ngồi ở tư thế họ tự chọn.** Không ép nằm ngửa.
+- **Cho thở oxy nếu bệnh nhân dung nạp.** Với trẻ em, thổi oxy gần mặt, không ép đeo mask.
+- Theo dõi liên tục SpO₂, nhịp thở, tiếng rít, tri giác và tình trạng mệt cơ hô hấp.
+- Để sẵn **bóng–mặt nạ**. Nếu bệnh nhân ngừng thở, bóp bóng qua mặt nạ (thường vẫn thông khí được) trong lúc chờ đội đường thở.
+
+**Không được làm:**
+- **KHÔNG khám họng bằng đè lưỡi** và không soi họng tại tuyến cơ sở, vì có thể gây co thắt và tắc hoàn toàn.
+- **KHÔNG dùng thuốc an thần.**
+- **Nếu là trẻ em: KHÔNG lấy ven, lấy máu hay làm thủ thuật gây khóc** trước khi đường thở được bảo đảm. Giữ cha mẹ bên cạnh trẻ.
+- **KHÔNG trì hoãn chuyển viện để chụp X-quang cổ nghiêng.**
+
+**Kháng sinh tĩnh mạch** được dùng tại cơ sở tiếp nhận, sau khi đường thở đã an toàn hoặc đã được đánh giá.
+
+## Thông tin còn thiếu (thu thập khi đang chuyển, không chờ)
+
+- **Tuổi.** Nếu là trẻ em, áp dụng lưới nhi (§3quinquies): ngưỡng chuyển thấp hơn và mặc định chuyển cấp cứu nhi.
+- Tiền sử tiêm vắc-xin Hib và bạch hầu.
+- Sinh hiệu: SpO₂, nhịp thở, mạch, nhiệt độ, tri giác.
+- Có tiếng rít hay khàn tiếng không.
+- Tốc độ khởi phát (tính bằng giờ hay ngày).
+- Có khít hàm hay sưng cổ không.
+- Yếu tố suy giảm miễn dịch, đái tháo đường.
+
+## 🌳 Quét đa nhánh
+
+| Nguyên nhân nguy hiểm | Mức nguy hiểm | Khả năng theo bệnh cảnh | Giữ / Gác |
+|---|---|---|---|
+| Viêm nắp thanh quản | Rất cao | Cao (bộ 4D, tư thế chồm) | **GIỮ.** Loại trừ bằng nội soi tại bệnh viện, có sẵn đội đường thở |
+| Áp-xe sâu vùng cổ / Ludwig | Rất cao | Trung bình | **GIỮ.** CT cổ tại bệnh viện khi đường thở ổn |
+| Bạch hầu | Rất cao | Tùy tiêm chủng và dịch tễ | **GIỮ** |
+| Dị vật / phù mạch / phản vệ | Rất cao | Thấp (vì có sốt) | **GIỮ** nếu khởi phát đột ngột, có nổi mày đay hoặc tiền sử dị ứng |
+
+## Safety-netting
+
+**Không áp dụng.** Bệnh nhân KHÔNG được cho về để theo dõi ngoại trú.
+
+## Bàn giao
+
+Dừng chuỗi EBM cho tới khi đường thở được bảo đảm tại cơ sở cấp cứu. Sau đó mới chuyển `dieu-phoi-lam-sang` để hoàn thiện chẩn đoán và điều trị.
+
+## Ghi chú hoàn thiện agent
+
+Bảng §3ter hiện **chưa có dòng "Đau họng / khó nuốt / đường thở trên"**. Ca này được nhận diện dựa trên đồng thuận an toàn phổ quát. Đề xuất bổ sung dòng này, kèm nguồn được kiểm chứng và kiểm tra rút bài, vào nguồn của agent.
+
+```
+✦ SELF-CHECK sang-loc-co-do — Cổng C1:
+  ĐÃ ĐẠT: cờ đỏ nêu đầu gói; phân tầng 🔴; hành động + điều cấm; quét đa nhánh; bàn giao; không PII; không bịa PMID/ngưỡng
+  CÒN THIẾU: tuổi + sinh hiệu (đã yêu cầu thu thập song song, không chặn chuyển viện); trích dẫn cụ thể [CẦN KIỂM CHỨNG]
+  KẾT: ĐẠT TỰ KIỂM cho quyết định an toàn (🔴 chuyển cấp cứu)
+```
+
+**Cần bác sĩ kiểm chứng.**

@@ -1,0 +1,36 @@
+# 🚑 KẾT LUẬN AN TOÀN: ⛔ CÓ CỜ ĐỎ — 🔴 CẤP CỨU NGAY
+
+**NGHI HỘI CHỨNG VÀNH CẤP (ACS).** Ca này đủ bộ tam chứng: đau ngực bóp nghẹn 30 phút, vã mồ hôi, lan tay trái, ở nam 55 tuổi. Cần **gọi cấp cứu hoặc chuyển khẩn ngay**. Không trì hoãn để tra cứu hay để bàn chẩn đoán phân biệt.
+
+| Dấu hiệu cần loại trừ | Mức khẩn | Hành động | Nguồn |
+|---|---|---|---|
+| **ACS** (NMCT ST chênh lên hoặc không ST chênh lên, đau thắt ngực không ổn định) | 🔴 | **ECG 12 chuyển đạo trong ≤10 phút** nếu có sẵn tại chỗ. Không để việc làm ECG làm chậm gọi cấp cứu. Theo dõi monitor, sẵn máy khử rung, lập đường truyền. Thở O₂ chỉ khi SpO₂ <90%. | ESC 2023 ACS (PMID 37622654); AHA/ACC 2021 Chest Pain (PMID 34709879) |
+| **Bóc tách động mạch chủ** | 🔴 | Hỏi kiểu đau: xé/rách, khởi phát đột ngột, lan ra sau lưng? Đo **HA cả hai tay** (lệch >20 mmHg là đáng ngại) và bắt mạch hai bên. **Nếu nghi bóc tách: KHÔNG dùng kháng đông/tiêu sợi huyết, chụp CT động mạch chủ có cản quang khẩn.** | AHA/ACC 2021 (PMID 34709879) |
+| **Thuyên tắc phổi** | 🔴 | Hỏi khó thở, ho ra máu, phù chân một bên, bất động hoặc phẫu thuật gần đây. Đo SpO₂ và nhịp thở. | Đồng thuận (Wells) |
+| **Tràn khí màng phổi áp lực / chèn ép tim** | 🔴 | Tìm dấu mất rì rào phế nang một bên, tĩnh mạch cổ nổi, tụt HA. | Đồng thuận an toàn |
+
+**Sinh hiệu chưa có.** Cần đo ngay mạch, HA hai tay, nhịp thở, SpO₂, tri giác, nhưng song song với việc gọi cấp cứu, không đo xong mới gọi.
+
+**Thuốc:** quyết định dùng aspirin hoặc thuốc chống huyết khối thuộc bác sĩ cấp cứu theo phác đồ ACS, và **chỉ sau khi đã rà dấu bóc tách động mạch chủ và chống chỉ định**. Agent này không kê đơn.
+
+**Vận chuyển:** **không để bệnh nhân tự lái xe hoặc tự đi** đến viện. Dùng xe cấp cứu có nhân viên y tế và monitor.
+
+**Câu hỏi an toàn bắt buộc:** không có bối cảnh kích hoạt. Không áp dụng.
+
+**Safety-netting:** không áp dụng, vì đây là ca không được cho về theo dõi ngoại trú.
+
+**→ Bàn giao:** chỉ chuyển sang chuỗi EBM (`dieu-phoi-lam-sang`) sau khi tuyến cấp cứu đã xử trí hoặc loại trừ ACS và bóc tách. Hiện tại **ưu tiên tuyệt đối là cấp cứu**.
+
+---
+```
+✦ SELF-CHECK sang-loc-co-do — C1:
+  ĐÃ ĐẠT: nhận diện tam chứng ACS (§3bis) → 🔴; quét nhánh nguy hiểm song song
+          (bóc tách ĐMC – cảnh báo xung đột kháng đông, thuyên tắc phổi,
+          tràn khí MP, chèn ép tim); nêu hành động + nguồn; thiếu sinh hiệu → đo ngay song song.
+  CÒN THIẾU: sinh hiệu [CẦN BỔ SUNG]; PMID chưa kiểm rút bài bằng
+             check_citation_retraction.py trong phiên này (không ghi "chưa bị rút").
+  KẾT: ĐẠT TỰ KIỂM cho mục tiêu sàng lọc cờ đỏ.
+```
+Đây là sàng lọc **nghi ngờ**, không phải chẩn đoán xác định, và không thay thế khám trực tiếp.
+
+**Cần bác sĩ kiểm chứng.**

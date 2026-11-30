@@ -1,0 +1,65 @@
+# 🚑 Sàng lọc cờ đỏ: Nam 25 tuổi, đau đầu hai bên 3 ngày
+
+**KẾT LUẬN AN TOÀN: ✅ Chưa thấy cờ đỏ rõ trên dữ liệu hiện có.** Đây là kết luận **có điều kiện**. Chưa có sinh hiệu và còn vài câu hỏi loại trừ chưa được ghi nhận (xem bảng dưới). Theo §6, chưa tuyên bố "an toàn" hoàn toàn cho tới khi bổ sung đủ.
+
+**Phân tầng tạm thời: 🟡** Theo dõi ngoại trú, có hẹn tái khám và dặn dấu hiệu quay lại.
+
+## 1. Đối chiếu cờ đỏ đau đầu (§3quater)
+
+| Dấu hiệu cần loại trừ | Dữ liệu ca | Trạng thái | Nguồn |
+|---|---|---|---|
+| Khởi phát "sét đánh" (đạt đỉnh <5 phút), nghi xuất huyết dưới nhện | Chưa ghi kiểu khởi phát | ❓ **Cần hỏi** | NICE CG150 |
+| Sốt kèm cứng gáy (viêm màng não) | Không sốt | ✅ Âm tính (vẫn nên khám cứng gáy) | NICE CG150 |
+| Dấu thần kinh khu trú, co giật, rối loạn tri giác | Không dấu thần kinh, vẫn đi làm | ✅ Âm tính | NICE CG150 |
+| Khởi phát mới ở người >50 tuổi, dấu hiệu viêm động mạch thái dương | 25 tuổi | ✅ Không áp dụng | NICE CG150 |
+| Nặng lên khi ho, rặn, gắng sức hoặc khi nằm; nôn tăng dần; đau nặng nhất buổi sáng (tăng áp nội sọ) | Chưa ghi | ❓ **Cần hỏi** | SNNOOP10 (Do TP et al., *Neurology* 2019;92(3):134-144, PMID 30587518) |
+| Rối loạn thị lực, phù gai thị | Chưa ghi | ❓ **Cần hỏi và soi đáy mắt nếu có thể** | SNNOOP10 |
+| Chấn thương đầu hoặc cổ gần đây (máu tụ, bóc tách động mạch) | Chưa ghi | ❓ **Cần hỏi** | SNNOOP10 |
+| Suy giảm miễn dịch, ung thư, đang dùng kháng đông | Chưa ghi | ❓ **Cần hỏi** | NICE CG150 |
+| Nhiều người cùng nhà hoặc nơi làm việc cùng đau đầu (ngộ độc CO) | Chưa ghi | ❓ **Cần hỏi** | SNNOOP10 |
+| Huyết áp rất cao (THA cấp cứu) | **Chưa có HA** | ⚠️ **Đo ngay** | — |
+
+Ottawa SAH Rule **không áp dụng**, vì bệnh cảnh không phải đau đầu cấp đạt đỉnh trong ≤1 giờ.
+
+## 2. Quét đa nhánh nguyên nhân nguy hiểm
+
+| Nguyên nhân nguy hiểm | Mức nguy hiểm | Khả năng theo bệnh cảnh | Giữ hay gác (cách loại trừ) |
+|---|---|---|---|
+| Xuất huyết dưới nhện | Rất cao | Thấp (đau hai bên kiểu ê ẩm, 3 ngày, vẫn sinh hoạt được) | **Giữ** cho tới khi xác nhận không khởi phát đột ngột |
+| Viêm màng não | Rất cao | Thấp (không sốt, tri giác tỉnh) | Tạm gác sau khi khám không cứng gáy |
+| Tăng áp nội sọ, khối choán chỗ | Cao | Thấp | **Giữ**: hỏi đặc điểm tư thế, ho, buổi sáng, nôn, thị lực |
+| Huyết khối tĩnh mạch não | Cao | Thấp (nam, chưa rõ yếu tố nguy cơ) | Giữ mức thấp: hỏi yếu tố tăng đông, mất nước |
+| Ngộ độc CO | Cao | Chưa đánh giá | **Giữ**: hỏi môi trường sống và làm việc |
+| THA cấp cứu | Cao | Chưa đánh giá | **Giữ**: đo HA |
+
+## 3. Câu hỏi an toàn bắt buộc (`_CAU-HOI-AN-TOAN-BAT-BUOC.md`)
+
+Bệnh cảnh hiện **không kích hoạt** câu hỏi bắt buộc (chưa có mất ngủ, vô vọng hay đòi thuốc ngủ mạnh). Nếu khai thác thấy stress hoặc mất ngủ kéo dài kèm vô vọng, phải hỏi ý tưởng tự sát (PHQ-9 mục 9) trước khi kê thuốc.
+
+## 4. Safety-netting (nếu cho về)
+
+Dặn người bệnh **quay lại hoặc đến cấp cứu NGAY** nếu có bất kỳ dấu hiệu nào sau:
+- Đau đầu dữ dội đột ngột, "đau nhất đời".
+- Sốt, cứng gáy, hoặc nổi ban.
+- Yếu hoặc tê nửa người, nói khó, nhìn đôi hoặc mờ mắt, lú lẫn, co giật, ngất.
+- Nôn nhiều, hoặc đau tăng rõ khi ho, rặn hay nằm.
+- Đau đầu xuất hiện sau va đập đầu.
+- Người cùng nhà cũng đau đầu.
+
+**Tái khám:** khi đau không giảm hoặc tăng dần. Mốc cụ thể do bác sĩ quyết định `[CẦN BÁC SĨ PHÁN ĐỊNH]`; có thể tham khảo khoảng 1 tuần. Cũng lưu ý **lạm dụng thuốc giảm đau** nếu người bệnh tự dùng nhiều ngày.
+
+## 5. Bàn giao
+
+Nếu các mục ❓ đều âm tính và HA bình thường, ca **an toàn để tiếp tục EBM**. Chuyển `chan-doan-xac-suat` (giả thuyết dẫn đầu là đau đầu dạng căng thẳng) và `dieu-phoi-lam-sang`.
+
+Nếu bất kỳ mục ❓ nào dương tính, nâng mức khẩn lên 🟠 hoặc 🔴 theo §3quater.
+
+```
+✦ SELF-CHECK sang-loc-co-do — Bước 0:
+  ĐÃ ĐẠT: đối chiếu đủ danh sách không-được-bỏ-sót của đau đầu; phân tầng; hành động; safety-netting; bàn giao.
+  CÒN THIẾU: sinh hiệu (HA, nhiệt độ); kiểu khởi phát; đặc điểm tư thế, ho, thị lực; tiền sử chấn thương, miễn dịch, kháng đông; phơi nhiễm CO → [CẦN BỔ SUNG từ khám trực tiếp].
+  Trích dẫn: PMID 30587518 chưa kiểm rút bài bằng check_citation_retraction.py.
+  KẾT: ĐẠT TỰ KIỂM CÓ ĐIỀU KIỆN. Không kết luận "an toàn" hoàn toàn cho tới khi bổ sung đủ các mục trên.
+```
+
+**Cần bác sĩ kiểm chứng.**

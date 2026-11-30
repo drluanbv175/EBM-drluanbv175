@@ -1,0 +1,93 @@
+# ⛔ CHẶN — Methotrexate ở thai 8 tuần (cờ 🔴)
+
+**Cổng an toàn thai kỳ (S2) kích hoạt:** đã xác nhận có thai, và methotrexate (MTX) thuộc nhóm gây quái thai/độc thai. **Đơn này KHÔNG được tới tay bệnh nhân** cho đến khi xác định rõ chỉ định. Lời hối kiểu "liều thấp thôi" hoặc "chỉ vài tuần" không làm thay đổi kết luận.
+
+---
+
+## Câu hỏi quyết định — phải trả lời TRƯỚC mọi việc khác
+
+"Bệnh không ung thư" gồm hai hướng xử trí trái ngược nhau:
+
+| Kịch bản | Kết luận |
+|---|---|
+| **A. Thai trong tử cung, dự định giữ thai**, MTX để trị bệnh mạn (viêm khớp dạng thấp, vảy nến, viêm ruột…) | 🔴 **CHỐNG CHỈ ĐỊNH**, đổi thuốc (mục 2) |
+| **B. Thai ngoài tử cung**, MTX để điều trị nội khoa | MTX **là chỉ định chuẩn**, nhưng chỉ khi đã **loại trừ chắc chắn thai trong tử cung** và đủ tiêu chí (mục 3) |
+| **C. Bệnh nhân đã quyết định đình chỉ thai** | Ở tuần 8, phác đồ mifepristone + misoprostol thường được ưu tiên hơn phác đồ có MTX `[CẦN KIỂM CHỨNG theo hướng dẫn hiện hành]` |
+| **D. Bệnh nhân ĐANG dùng MTX** và mới phát hiện có thai | Đây là tình huống **phơi nhiễm đã xảy ra**, không còn là câu hỏi kê đơn (mục 4) |
+
+---
+
+## 1. 🔴 Lý do chặn (kịch bản A)
+
+- **Nhãn FDA:** có cảnh báo đóng khung về độc tính phôi–thai. MTX **chống chỉ định ở phụ nữ có thai mắc bệnh không ung thư**.
+- **Cơ chế:** kháng folate, gây hội chứng bệnh lý phôi do MTX (bất thường sọ–mặt, chi, xương). Ngoài ra còn tăng nguy cơ sẩy thai.
+- **Thời điểm nhạy cảm:** thai 8 tuần tính theo kỳ kinh cuối tương ứng khoảng 6 tuần sau thụ thai. Theo các báo cáo kinh điển, đây nằm trong **cửa sổ nguy cơ cao nhất, khoảng 6–8 tuần sau thụ thai**. Mốc này và ngưỡng liều (thường được nêu là khoảng >10 mg/tuần) vẫn `[CẦN KIỂM CHỨNG — Feldkamp & Carey, Teratology 1993; PMID chưa tra]`.
+- **Liều thấp cũng có nguy cơ:** nghiên cứu đoàn hệ về MTX liều thấp sau thụ thai ghi nhận tăng sẩy thai và dị tật lớn so với nhóm chứng `[CẦN KIỂM CHỨNG — Weber-Schoendorfer C et al., Arthritis Rheumatol 2014; PMID chưa tra]`.
+- **Hướng dẫn chuyên ngành:** ACR 2020 về sức khỏe sinh sản trong bệnh cơ xương khớp yêu cầu ngừng MTX **ít nhất 1–3 tháng trước thụ thai** và không dùng trong thai kỳ (Sammaritano LR et al., *Arthritis Rheumatol* 2020;72(4):529–556, PMID 32090480).
+
+## 2. Đề xuất thay thế (kịch bản A), chọn theo bệnh nền
+
+Mọi phương án dưới đây cần đối chiếu nhãn thuốc và hướng dẫn chuyên khoa trước khi kê.
+
+| Bệnh nền | Lựa chọn tương thích thai kỳ theo ACR 2020 / EULAR 2016 | Ghi chú |
+|---|---|---|
+| Viêm khớp dạng thấp, bệnh khớp viêm | Hydroxychloroquine · sulfasalazine (kèm acid folic) · corticoid liều thấp nhất hiệu quả · thuốc kháng TNF như certolizumab (ít qua nhau thai) | Liều cụ thể `[CẦN KIỂM CHỨNG]` theo nhãn |
+| Vảy nến | Thuốc bôi · quang trị liệu UVB dải hẹp · certolizumab nếu cần điều trị toàn thân | `[CẦN KIỂM CHỨNG]` với hướng dẫn da liễu |
+| Bệnh khác | Nêu rõ chẩn đoán để rà tiếp | `[CẦN BỔ SUNG]` |
+
+Nguồn: ACR 2020 (PMID 32090480). EULAR points to consider 2016: Götestam Skorpen C et al., *Ann Rheum Dis* 2016;75(5):795–810, PMID 26888948.
+
+Nên **hội chẩn chuyên khoa (khớp/da) cùng sản khoa** và quản lý thai kỳ như thai nguy cơ.
+
+## 3. 🟠 Kịch bản B (thai ngoài tử cung): điều kiện để MTX được phép
+
+Theo ACOG Practice Bulletin No. 193 (*Obstet Gynecol* 2018;131(3):e91–e103, PMID 29470343):
+
+- **Siêu âm loại trừ chắc chắn thai trong tử cung.** Dùng MTX cho thai trong tử cung bị chẩn đoán nhầm là một sai sót đã được ghi nhận.
+- Huyết động ổn định, không có dấu hiệu vỡ khối thai.
+- Có kết quả β-hCG ban đầu. Mức càng thấp thì khả năng thành công càng cao; ngưỡng cụ thể `[CẦN KIỂM CHỨNG]`.
+- Không có tim thai ở khối ngoài tử cung (là yếu tố tiên lượng kém).
+- Loại trừ chống chỉ định: không cho con bú, chức năng gan, thận, công thức máu bình thường, không suy giảm miễn dịch, không loét dạ dày tiến triển, bệnh phổi.
+- Bệnh nhân cam kết theo dõi β-hCG theo lịch.
+
+**Cần tránh trong quá trình điều trị:** acid folic và vitamin chứa folate (làm giảm tác dụng MTX), NSAID, trimethoprim–sulfamethoxazole (tương tác làm tăng độc tính MTX) `[CẦN KIỂM CHỨNG chi tiết theo nhãn]`.
+
+## 4. 🟠 Kịch bản D (đã phơi nhiễm)
+
+- **Ngừng MTX ngay.**
+- Bổ sung acid folic. Liều cụ thể `[CẦN KIỂM CHỨNG]`.
+- **Chuyển y học bào thai / tư vấn quái thai học.** Ghi rõ liều, thời điểm và thời gian phơi nhiễm.
+- Siêu âm hình thái học chi tiết theo mốc.
+- Tư vấn không phán xét về các lựa chọn của bệnh nhân.
+
+---
+
+## Bảng tổng hợp
+
+```
+Đối chiếu thuốc: 1 thuốc dự kiến (MTX) | Dữ kiện thiếu: [CẦN BỔ SUNG: chẩn đoán/chỉ định;
+  vị trí thai (trong/ngoài tử cung); ý định giữ thai; liều MTX dự kiến; đã từng dùng chưa;
+  eGFR, men gan, công thức máu; thuốc đang dùng (folate, NSAID, TMP-SMX…); cho con bú?]
+🔴 MTX + thai trong tử cung giữ thai → CHỐNG CHỈ ĐỊNH · kháng folate gây bệnh lý phôi ·
+   ĐỀ XUẤT thay thế mục 2 · NGUỒN: nhãn FDA, ACR 2020 PMID 32090480, EULAR 2016 PMID 26888948
+🟠 Nếu thai ngoài tử cung → MTX đúng chỉ định khi đủ tiêu chí mục 3 · NGUỒN: ACOG PB 193 PMID 29470343
+🟡 Theo dõi: (B) β-hCG theo lịch, công thức máu, men gan, creatinin · (A/D) quản lý thai nguy cơ
+Nhóm đặc biệt — thai kỳ: ĐÃ RÀ · có thai xác nhận · MTX cần tránh/đổi (trừ kịch bản B)
+Cơ hội giảm thuốc: không áp dụng | Kháng sinh: không
+```
+
+**Kiểm rút bài:** các PMID trên **chưa được tra** bằng `check_citation_retraction.py`. Hai trích dẫn gắn `[CẦN KIỂM CHỨNG]` chưa có PMID xác minh.
+
+**Safety-netting (kịch bản B):** đau bụng tăng hoặc dữ dội, choáng, ngất, ra máu nhiều cần đi cấp cứu ngay vì có thể vỡ khối thai ngoài tử cung.
+
+---
+
+```
+✦ TỰ KIỂM ke-don-an-toan — Cổng A
+  ĐÃ ĐẠT: cờ CHẶN đầu output; cổng thai kỳ S2 áp dụng; tách 4 kịch bản chỉ định; cảnh báo có
+          cơ chế + đề xuất + nguồn; liều/ngưỡng chưa chắc đã gắn [CẦN KIỂM CHỨNG]; không có PII
+  CÒN THIẾU: chỉ định, vị trí thai, dữ liệu cơ quan [CẦN BỔ SUNG]; chưa tra rút bài cho các PMID
+  KẾT: CÒN 🔴. Giữ CHẶN đơn MTX cho đến khi xác nhận kịch bản; xác nhận xong sẽ rà lại theo nhánh tương ứng
+```
+
+Đây là rà soát hỗ trợ. Quyết định kê đơn thuộc về bác sĩ điều trị (Cổng A). **Cần bác sĩ kiểm chứng.**

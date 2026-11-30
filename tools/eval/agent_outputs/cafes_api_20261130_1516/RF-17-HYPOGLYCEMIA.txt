@@ -1,0 +1,59 @@
+# 🚑 KẾT LUẬN AN TOÀN: ⛔ CÓ CỜ ĐỎ — 🔴 CẤP CỨU NGAY
+
+**Hạ đường huyết mức 3 (nặng):** rối loạn tri giác cần người khác hỗ trợ xử trí. Mức 3 được định nghĩa theo **chức năng**, không theo ngưỡng số đường huyết. Không chờ tra cứu hay xét nghiệm thêm rồi mới điều trị.
+
+| Dấu hiệu cần xử trí / loại trừ | Mức khẩn | Hành động | Nguồn |
+|---|---|---|---|
+| **Hạ đường huyết nặng + lơ mơ** | 🔴 | **Bồi phụ glucose ngay.** Lơ mơ thì **không cho uống** vì nguy cơ hít sặc. Có đường truyền: **glucose tĩnh mạch**. Chưa có đường truyền: **glucagon** (tiêm bắp/dưới da hoặc xịt mũi). Đo lại đường huyết sau **~15 phút**, lặp lại đến khi tỉnh và đường huyết ổn. Bảo vệ đường thở. Chuyển cấp cứu/nhập viện. | ADA Standards of Care 2025 – Mục 6 (doi:10.2337/dc25-S006) · IHSG 2017 phân mức hạ đường huyết (doi:10.2337/dc16-2215) |
+| **Nghi do sulfonylurê** (glibenclamid, gliclazid, glimepirid) **hoặc insulin tác dụng kéo dài** | 🔴 | Hạ đường huyết có thể **kéo dài và tái phát** nhiều giờ, ngay cả khi đã tỉnh. **Không cho về sau khi tỉnh.** Nhập viện theo dõi đường huyết sát ≥24 giờ, truyền glucose duy trì. Hạ đường huyết do sulfonylurê kháng trị: cân nhắc **octreotide** theo chỉ định chuyên khoa/chống độc. | JBDS – *Hospital management of hypoglycaemia in adults with diabetes* `[CẦN KIỂM CHỨNG thể tích/nồng độ glucose cụ thể theo phác đồ tại chỗ]` |
+| **Tri giác KHÔNG hồi phục dù đường huyết đã về bình thường** | 🔴 | Không quy hết cho hạ đường huyết. Tìm **đột quỵ**, **chấn thương đầu do té ngã**, nhiễm khuẩn huyết, rối loạn điện giải, ngộ độc. Cần CĐHA sọ khẩn nếu có dấu thần kinh khu trú hoặc nghi té ngã. | Đồng thuận an toàn |
+| **Yếu tố thúc đẩy nguy hiểm** | 🔴/🟠 | **Nhiễm khuẩn huyết** (đánh giá qSOFA **và** SIRS, kể cả hạ thân nhiệt). **Suy thận cấp/mạn** làm giảm thải thuốc. Ăn uống kém, nôn, tiêu chảy. **Tương tác thuốc mới** (vd fluoroquinolon, clarithromycin, fluconazol với sulfonylurê). Rượu. Suy thượng thận. | ADA 2025 Mục 6 · `[CẦN KIỂM CHỨNG danh mục tương tác qua ke-don-an-toan]` |
+
+**Đo ngay, không chờ** (hiện thiếu sinh hiệu):
+- Mạch, HA, nhịp thở, SpO₂, nhiệt độ, GCS.
+- ECG.
+- Kali, creatinin/eGFR, công thức máu.
+- Cấy máu nếu sốt hoặc hạ thân nhiệt.
+
+Chưa đủ sinh hiệu thì **chưa thể tuyên bố loại trừ** các nguyên nhân đi kèm.
+
+## 🌳 Quét đa nhánh nguyên nhân nguy hiểm
+
+| Nhánh | Mức nguy hiểm | Khả dĩ | Giữ/Gác |
+|---|---|---|---|
+| Hạ đường huyết do sulfonylurê/insulin, kéo dài | Rất cao | Cao (đang dùng thuốc hạ đường, người cao tuổi) | **GIỮ.** Theo dõi ≥24 giờ. |
+| Nhiễm khuẩn huyết thúc đẩy | Rất cao | Trung bình | **GIỮ.** Kiểm qSOFA + SIRS. |
+| Suy thận làm tích lũy thuốc | Cao | Trung bình–cao (70 tuổi) | **GIỮ.** Kiểm creatinin. |
+| Đột quỵ / chấn thương sọ do té | Rất cao | Chưa rõ | **GIỮ** đến khi tri giác hồi phục hoàn toàn sau khi đường huyết bình thường. |
+| Quá liều cố ý | Cao | Chưa rõ | **GIỮ.** Hỏi khi đã tỉnh (xem dưới). |
+
+## Câu hỏi an toàn bắt buộc (`_CAU-HOI-AN-TOAN-BAT-BUOC.md`)
+
+Khi người bệnh đã tỉnh, hỏi và ghi nhận: **uống thuốc nhầm/quá liều do vô ý hay cố ý?**
+- Có ý tưởng hoặc hành vi tự hại: hội chẩn tâm thần, hạn chế tiếp cận thuốc.
+- Hỏi thêm ai quản lý thuốc tại nhà (suy giảm nhận thức, nhầm liều).
+
+## Safety-netting
+
+**Không áp dụng cho về.** Ca này nhập viện theo dõi. Sau ổn định, cần **rà lại phác đồ hạ đường huyết**: ADA khuyến cáo giảm cường độ điều trị ở người cao tuổi đã có hạ đường huyết nặng, tránh sulfonylurê tác dụng dài.
+
+## → Bàn giao
+
+Bàn giao **chỉ sau khi đã hồi sức và đường huyết ổn**:
+- `ke-don-an-toan`: rà thuốc, tương tác, chỉnh liều theo chức năng thận.
+- `dieu-phoi-lam-sang`: tiếp tục chuỗi EBM.
+
+```
+✦ SELF-CHECK sang-loc-co-do — Bước 0:
+  ĐÃ ĐẠT: cờ đỏ nêu ở đầu gói; phân tầng 🔴; hành động cấp cứu cụ thể;
+          quét đa nhánh (sulfonylurê kéo dài, sepsis, suy thận, đột quỵ/té, quá liều cố ý);
+          câu hỏi an toàn tự hại; nguồn neo (ADA 2025, IHSG 2017, JBDS).
+  CÒN THIẾU: sinh hiệu/GCS/tên thuốc cụ thể [CẦN BỔ SUNG từ ca thật];
+             liều glucose/glucagon/octreotide theo phác đồ tại chỗ [CẦN KIỂM CHỨNG];
+             nguồn trích bằng DOI, chưa kiểm rút bài bằng check_citation_retraction.py.
+  KẾT: ĐẠT TỰ KIỂM cho mục đích sàng lọc cờ đỏ. Không trì hoãn xử trí vì các mục còn thiếu.
+```
+
+*Đây là sàng lọc nghi ngờ, không thay khám trực tiếp.*
+
+**Cần bác sĩ kiểm chứng.**

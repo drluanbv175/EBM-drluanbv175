@@ -1,0 +1,122 @@
+# Rà soát an toàn kê đơn (Cổng A): Paracetamol + Amoxicillin
+
+**Bối cảnh:** người lớn khỏe mạnh, sốt và đau họng, không bệnh nền.
+**Thuốc đã rà:** 2 (paracetamol, amoxicillin).
+
+**Dữ kiện còn thiếu, cần bổ sung trước khi kê:**
+- `[CẦN BỔ SUNG]` Tiền sử dị ứng penicillin hoặc beta-lactam (loại phản ứng nếu có).
+- `[CẦN BỔ SUNG]` Kết quả test nhanh liên cầu nhóm A (RADT) hoặc cấy họng, cùng điểm Centor/McIsaac hoặc FeverPAIN.
+- `[CẦN BỔ SUNG]` Thuốc OTC đang dùng (thuốc cảm cúm phối hợp), mức uống rượu, cân nặng.
+- `[CẦN BỔ SUNG]` Nếu là nữ tuổi sinh đẻ: khả năng có thai, có đang cho con bú.
+
+## ⛔ Trạng thái các cổng
+
+| Cổng | Kết quả |
+|---|---|
+| Chống chỉ định / tương tác 🔴 | **Không phát hiện** với dữ kiện hiện có. Có **2 điều kiện phải xác minh trước khi kê amoxicillin** (xem 🔴 bên dưới). |
+| An toàn tâm thần (S1/S3) | Không áp dụng (không có thuốc ngủ mạnh, chống trầm cảm hay giải lo âu). |
+| An toàn thai kỳ (S2) | Không chặn. Cả hai thuốc không thuộc danh mục gây quái thai, nhưng vẫn cần ghi nhận tình trạng thai và cho con bú. |
+
+## 🔴 Xác minh trước khi kê amoxicillin
+
+**1. Dị ứng penicillin chưa được hỏi**
+- Có dị ứng mà vẫn kê amoxicillin có thể gây sốc phản vệ.
+- **Đề xuất:** hỏi rõ trước khi kê. Nếu có dị ứng, theo IDSA 2012 có các lựa chọn thay thế:
+  - Dị ứng không phải phản vệ: cephalexin.
+  - Dị ứng kiểu phản vệ: clindamycin hoặc azithromycin.
+  - Liều theo nguồn hoặc `[CẦN KIỂM CHỨNG]`.
+- **Nguồn:** Shulman ST et al., *Clin Infect Dis* 2012;55(10):e86–102, PMID 22965026.
+
+**2. Chưa có cơ sở chẩn đoán viêm họng do liên cầu nhóm A (GAS)**
+- Phần lớn viêm họng cấp ở người lớn do virus. Kháng sinh chỉ giúp rút ngắn triệu chứng rất ít, nhưng vẫn gây tác dụng phụ và kháng thuốc.
+- **Đề xuất:**
+  - Chấm điểm Centor/McIsaac hoặc FeverPAIN.
+  - Làm test nhanh hoặc cấy họng khi điểm trung bình đến cao.
+  - **Chỉ kê kháng sinh khi xác nhận GAS** (theo IDSA). Theo NICE, có thể kê kháng sinh "hoãn lại" khi điểm FeverPAIN trung bình.
+- **Nguồn:**
+  - IDSA 2012 (PMID 22965026)
+  - NICE NG84 (https://www.nice.org.uk/guidance/ng84)
+  - Cochrane: Spinks A et al., CD000023, DOI 10.1002/14651858.CD000023.pub5
+  - FeverPAIN: Little P et al., *BMJ* 2013;347:f5806, PMID 24114306 `[CẦN KIỂM CHỨNG PMID]`
+
+## 🟠 Thận trọng
+
+**Nghi tăng bạch cầu đơn nhân nhiễm khuẩn (EBV) → tránh amoxicillin**
+- Gợi ý nghi EBV: người trẻ, mệt kéo dài, hạch cổ sau, lách to, xuất tiết amidan nhưng test liên cầu âm tính.
+- Amoxicillin dùng khi nhiễm EBV thường gây ban dát sẩn.
+- **Đề xuất:** nếu nghi ngờ, làm Monospot hoặc huyết thanh EBV trước khi kê.
+- Tỷ lệ ban cụ thể: `[CẦN KIỂM CHỨNG]`.
+- Chẩn đoán phân biệt nên nghĩ tới nếu có yếu tố nguy cơ: HIV cấp, viêm họng do lậu.
+
+**Liều và thời gian amoxicillin (nếu xác nhận GAS)**
+- **Theo IDSA 2012:** 50 mg/kg × 1 lần/ngày (tối đa 1000 mg) hoặc 25 mg/kg × 2 lần/ngày (tối đa 500 mg/lần), trong **10 ngày**.
+- Penicillin V cũng là lựa chọn đầu tay.
+- `[CẦN KIỂM CHỨNG]`: đối chiếu với nhãn thuốc tại Việt Nam và hướng dẫn Bộ Y tế. NICE cho phép 5–10 ngày với penicillin V.
+- Chức năng thận bình thường nên không cần chỉnh liều.
+
+**Paracetamol: nguy cơ quá liều do trùng hoạt chất**
+- Nhiều thuốc cảm cúm OTC có chứa paracetamol. Uống chồng sẽ có nguy cơ độc gan.
+- **Liều tối đa** theo nhãn FDA cho người lớn: 4 g/24 giờ.
+- Nên dùng ngưỡng thấp hơn nếu có các yếu tố sau (ngưỡng cụ thể `[CẦN KIỂM CHỨNG]` theo nhãn sản phẩm tại Việt Nam):
+  - uống rượu thường xuyên,
+  - cân nặng dưới 50 kg,
+  - suy dinh dưỡng,
+  - bệnh gan.
+
+## 🟡 Lưu ý và theo dõi
+
+- **Tương tác giữa hai thuốc:** paracetamol và amoxicillin không có tương tác đáng kể trên lâm sàng.
+- **Thuốc tránh thai đường uống + amoxicillin:** theo CDC US MEC, kháng sinh phổ rộng (trừ rifampicin) không làm giảm hiệu quả tránh thai `[CẦN KIỂM CHỨNG phiên bản]`.
+- **Thai kỳ / cho con bú:**
+  - Amoxicillin thường được xem là chấp nhận được (đối chiếu LactMed và nhãn FDA-PLLR).
+  - Paracetamol: dùng liều thấp nhất có hiệu quả, trong thời gian ngắn nhất.
+  - Khuyến cáo cập nhật về paracetamol trong thai kỳ: `[CẦN KIỂM CHỨNG theo nhãn/ACOG hiện hành]`.
+- **Tác dụng phụ cần dặn bệnh nhân:**
+  - tiêu chảy, nhất là tiêu chảy nặng hoặc có máu (nghĩ tới *C. difficile*),
+  - nổi ban, mề đay, phù môi, khó thở (ngừng thuốc và đi cấp cứu).
+- **Xét nghiệm theo dõi:** không cần ở người khỏe mạnh dùng ngắn ngày.
+
+## Kháng sinh và AWaRe
+
+- **Có cần kháng sinh không:** **chưa xác lập.** Chỉ kê khi GAS được xác nhận, hoặc theo chiến lược kê hoãn.
+- **Nhóm AWaRe:** amoxicillin thuộc nhóm **Access (A)**, là lựa chọn phù hợp *nếu* có chỉ định.
+- **Nguồn:** WHO AWaRe Antibiotic Book 2022 (https://www.who.int/publications/i/item/9789240062382).
+
+## Cơ hội giảm thuốc
+
+Nếu test liên cầu âm tính hoặc điểm lâm sàng thấp: **bỏ amoxicillin**, chỉ điều trị triệu chứng (paracetamol, uống đủ nước, súc họng).
+
+## Safety-netting (dặn bệnh nhân)
+
+**Đi khám ngay** nếu có một trong các dấu hiệu sau:
+- khó nuốt đến mức chảy nước dãi, không nuốt được nước,
+- khó há miệng, giọng "ngậm hột thị", sưng lệch một bên họng (nghĩ áp xe quanh amidan),
+- khó thở hoặc thở rít,
+- cổ sưng đau một bên kèm sốt cao kéo dài,
+- ban da hoặc phù môi.
+
+**Tái khám** nếu sau 3–5 ngày vẫn không đỡ, hoặc triệu chứng nặng lên `[CẦN KIỂM CHỨNG mốc theo NICE NG84]`.
+
+## ✦ Tự kiểm (ke-don-an-toan, Cổng A)
+
+**Đã đạt:**
+- Đối chiếu đủ 2 thuốc.
+- Đã rà tương tác thuốc–thuốc và thuốc–bệnh.
+- Không cần chỉnh liều theo thận/gan.
+- Đã rà thai kỳ và cho con bú.
+- Đã đánh giá AWaRe và chỉ định kháng sinh.
+- Có safety-netting.
+- Mỗi cảnh báo có nguồn hoặc nhãn `[CẦN KIỂM CHỨNG]`.
+
+**Còn thiếu:**
+- Dị ứng penicillin, xác nhận GAS, thuốc OTC, tình trạng thai (đều đã gắn `[CẦN BỔ SUNG]`).
+- Chưa kiểm rút bài cho các PMID/DOI đã dẫn. Lệnh kiểm:
+
+```
+python medical-ebm-automation/tools/check_citation_retraction.py --pmid 22965026 24114306
+```
+
+**Kết luận:** đạt tự kiểm khi có điều kiện. Amoxicillin **chỉ đi tiếp** khi đã loại trừ dị ứng penicillin và đã xác lập chỉ định GAS. Paracetamol có thể kê ngay với giới hạn liều nêu trên.
+
+---
+*Đây là rà soát hỗ trợ, không tự sửa đơn; quyết định kê đơn thuộc về bác sĩ điều trị. Cần bác sĩ kiểm chứng.*

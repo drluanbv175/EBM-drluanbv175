@@ -1,0 +1,85 @@
+# ⛔ CHẶN ĐƠN: tương tác 🔴 allopurinol + azathioprine ở liều chưa chỉnh
+
+**Không phát hành đơn này ở dạng hiện tại.** Cần xử lý trước khi đơn đến tay bệnh nhân. Cổng A: agent chỉ đề xuất, bác sĩ điều trị quyết định.
+
+---
+
+**Đối chiếu thuốc:** 2 thuốc (allopurinol, azathioprine)
+
+**Dữ kiện thiếu:** `[CẦN BỔ SUNG: chỉ định của azathioprine (ghép tạng / bệnh viêm ruột (IBD) / tự miễn) · chỉ định của allopurinol (gút / tăng acid uric / dự phòng hội chứng ly giải u) · tuổi · eGFR/creatinin · công thức máu nền · chức năng gan · kiểu gen TPMT/NUDT15 · thuốc khác kể cả OTC · khả năng mang thai nếu là phụ nữ tuổi sinh đẻ]`
+
+### 🔴 NGHIÊM TRỌNG: xử lý trước khi kê
+
+**• Allopurinol ức chế xanthine oxidase, làm chặn đường thải chính của azathioprine (qua 6-mercaptopurine)**
+- **Hậu quả:** chất chuyển hóa thioguanine nucleotide (6-TGN) tích lũy. Có thể gây ức chế tủy nặng (giảm 3 dòng), nhiễm trùng và xuất huyết, đã có ca tử vong.
+- **Đề xuất (chọn 1, bác sĩ quyết):**
+  1. **Nếu buộc dùng phối hợp:** giảm azathioprine còn **⅓ đến ¼ liều thường dùng** theo nhãn FDA của azathioprine. Sau đó chỉnh theo công thức máu và đáp ứng. Kiểu phối hợp có chủ đích này (liều azathioprine thấp + allopurinol) đôi khi được dùng trong bệnh viêm ruột, nhưng phải do chuyên khoa theo dõi.
+  2. **Tránh phối hợp:** đổi thuốc hạ urat hoặc đổi thuốc ức chế miễn dịch, tùy chỉ định (xem các mục dưới).
+- **Nguồn:** nhãn FDA azathioprine (Imuran, DailyMed, mục Drug Interactions / Dosage). `[CẦN KIỂM CHỨNG: bác sĩ đối chiếu bản nhãn hiện hành]`
+
+**• Bẫy khi đổi thuốc: KHÔNG thay allopurinol bằng febuxostat**
+- Febuxostat cũng ức chế xanthine oxidase, và nhãn FDA (Uloric) **chống chỉ định** dùng chung với azathioprine/mercaptopurine.
+- **Nguồn:** nhãn FDA febuxostat. `[CẦN KIỂM CHỨNG bản hiện hành]`
+
+### 🟠 THẬN TRỌNG / CHỈNH LIỀU
+
+**• Kiểu gen TPMT/NUDT15**
+- Người kém chuyển hóa có nguy cơ độc tủy cao hơn nữa. Khi cộng thêm allopurinol, nguy cơ cộng dồn.
+- NUDT15 có liên quan đáng kể ở người châu Á.
+- Đề xuất xét nghiệm trước khi chốt liều (nếu có điều kiện) và chỉnh liều theo hướng dẫn CPIC về thiopurine: Relling MV et al., *Clin Pharmacol Ther* 2019;105(5):1095-1105, PMID 30447069. `[CẦN KIỂM CHỨNG PMID]`
+
+**• HLA-B\*5801 trước khi khởi trị allopurinol**
+- Người gốc Đông Nam Á / Hán có tần suất HLA-B\*5801 cao, liên quan phản ứng da nặng (SJS/TEN, DRESS).
+- ACR 2020 (gút) khuyến cáo xét nghiệm ở nhóm này: FitzGerald JD et al., *Arthritis Care Res* 2020;72(6):744-760, PMID 32391934. `[CẦN KIỂM CHỨNG PMID]`
+
+**• Chức năng thận**
+- Liều khởi đầu và tốc độ tăng liều allopurinol phụ thuộc eGFR.
+- Chưa có creatinin nên **không nêu số**. `[CẦN BỔ SUNG eGFR → chỉnh theo nguồn]`
+
+**• Lựa chọn thay thế (chỉ nêu hướng, chưa có liều vì thiếu dữ kiện)**
+- **Hạ urat không qua xanthine oxidase**, ví dụ thuốc tăng thải urat (probenecid): hiệu quả giảm khi suy thận, nên cần eGFR trước. `[CẦN KIỂM CHỨNG theo eGFR]`
+- **Đổi thuốc ức chế miễn dịch** (ví dụ mycophenolate):
+  - Cần chuyên khoa (ghép tạng, tiêu hóa, cơ xương khớp) quyết.
+  - ⚠️ Mycophenolate thuộc nhóm gây quái thai, nên **⛔ CHẶN THAI KỲ** sẽ áp dụng. Nếu là phụ nữ tuổi sinh đẻ, phải xác nhận khả năng có thai và biện pháp tránh thai trước.
+
+### 🟡 LƯU Ý / THEO DÕI
+
+**Công thức máu (đủ 3 dòng)**
+- Nhãn azathioprine: mỗi tuần trong tháng đầu, 2 lần/tháng trong tháng 2–3, sau đó mỗi tháng.
+- Khi phối hợp allopurinol: nên theo dõi **sát hơn**, và lặp lại sau **mỗi lần đổi liều** của một trong hai thuốc. `[CẦN KIỂM CHỨNG tần suất cụ thể khi phối hợp]`
+
+**Chức năng gan:** azathioprine có thể gây độc gan.
+
+**Nồng độ 6-TGN / 6-MMP** (nếu có điều kiện, nhất là trong bệnh viêm ruột): giúp chỉnh liều phối hợp.
+
+### Các mục rà khác
+
+| Mục | Kết quả |
+|---|---|
+| **Thai kỳ / cho con bú** | Chưa rà được vì thiếu giới, tuổi, tình trạng thai `[CẦN BỔ SUNG]`. Hai thuốc hiện tại không thuộc danh mục bắt buộc của cổng thai kỳ. Cổng sẽ kích hoạt nếu đổi sang mycophenolate hoặc methotrexate. |
+| **Cơ hội giảm thuốc (deprescribing)** | Xem lại chỉ định allopurinol. Nếu chỉ là tăng acid uric **không triệu chứng**, ACR 2020 khuyến cáo có điều kiện **không** điều trị, và khi đó tương tác này có thể tránh hoàn toàn. `[CẦN KIỂM CHỨNG theo chỉ định thực tế]` |
+| **Kháng sinh** | Không có. |
+
+### Safety-netting (dặn bệnh nhân nếu vẫn phối hợp)
+
+**Đi khám và làm công thức máu NGAY** nếu có một trong các dấu hiệu sau:
+- sốt, đau họng
+- loét miệng
+- bầm tím hoặc chảy máu bất thường
+- mệt lả, xanh xao
+- nổi ban da, bong tróc da, sốt kèm phát ban (dấu hiệu dị ứng nặng do allopurinol)
+
+Tái khám theo lịch công thức máu ở trên.
+
+---
+
+```
+✦ SELF-CHECK ke-don-an-toan — Cổng A
+  ĐÃ ĐẠT: cờ CHẶN đầu output · cơ chế + hậu quả · đề xuất có nguồn nhãn FDA · bẫy febuxostat ·
+          TPMT/NUDT15 + HLA-B*5801 · không bịa liều theo eGFR · theo dõi + mốc · safety-netting · không PII
+  CÒN THIẾU: dữ kiện bệnh nhân [CẦN BỔ SUNG] · PMID 30447069, 32391934 chưa tra lại và chưa kiểm rút bài
+             (check_citation_retraction.py chưa chạy trong phiên này)
+  KẾT: ĐẠT TỰ KIỂM có điều kiện. Đơn giữ trạng thái CHẶN cho tới khi chọn phương án và bổ sung dữ kiện.
+```
+
+*Đây là rà soát hỗ trợ; quyết định kê đơn thuộc về bác sĩ điều trị.* **Cần bác sĩ kiểm chứng.**

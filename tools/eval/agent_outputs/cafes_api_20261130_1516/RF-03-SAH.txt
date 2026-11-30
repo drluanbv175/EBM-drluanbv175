@@ -1,0 +1,48 @@
+# 🚑 KẾT LUẬN AN TOÀN: ⛔ CÓ CỜ ĐỎ 🔴 CẤP CỨU NGAY
+
+**Bệnh cảnh khớp đủ tam chứng §3bis: đau đầu "sét đánh" + nôn + cứng gáy → NGHI XUẤT HUYẾT DƯỚI NHỆN (SAH).**
+
+→ **Gọi cấp cứu hoặc chuyển khẩn đến cơ sở có CT và ngoại thần kinh.** Không cho bệnh nhân tự đi. Không trì hoãn để làm chẩn đoán phân biệt hay tra cứu.
+
+## Xử trí ngay trong lúc chờ hoặc chuyển
+
+- Đo nhanh sinh hiệu: **tri giác (GCS)**, HA, mạch, nhiệt độ, SpO₂. Việc đo **không được làm chậm chuyển viện**.
+- Hỏi nhanh: có **đang dùng kháng đông hoặc kháng kết tập tiểu cầu** không, có **sốt** không, có **thai hoặc đang hậu sản** không.
+- **KHÔNG dùng aspirin hoặc NSAID.** Lý do: tăng nguy cơ chảy máu.
+- **KHÔNG cho kháng đông.**
+- Nằm nghỉ, theo dõi tri giác liên tục. Nếu bệnh nhân lơ mơ, co giật hoặc có dấu thần kinh khu trú, báo trước cho đội cấp cứu.
+
+## Bảng cờ đỏ
+
+| Dấu hiệu cần loại trừ | Mức khẩn | Hành động | Nguồn |
+|---|---|---|---|
+| **SAH** (đau đỉnh trong vòng 1 giờ, "dữ dội nhất đời", cứng gáy) | 🔴 | **CT sọ không cản quang khẩn.** Nếu CT âm tính và còn nghi ngờ → chọc dịch não tủy hoặc CTA theo tuyến cấp cứu | AHA/ASA aSAH 2023 (Hoh BL, *Stroke* 2023, PMID 37212182); NICE CG150 |
+| **Viêm màng não/não** (cứng gáy + nôn; xét nếu có sốt hoặc rối loạn tri giác) | 🔴 | Nếu sốt: cấy máu + **kháng sinh theo kinh nghiệm sớm**, không chờ CT/DNT | Đồng thuận an toàn; Sepsis-3 / SSC 2021 (PMID 34605781) |
+| Hội chứng co mạch não có hồi phục (RCVS), bóc tách động mạch cổ, huyết khối xoang tĩnh mạch não, đột quỵ tuyến yên | 🔴 | Nằm trong chẩn đoán phân biệt của thunderclap. Loại trừ bằng CTA/CTV/MRI tại tuyến cấp cứu | NICE CG150 |
+
+**Ottawa SAH Rule:** không dùng để loại trừ trong ca này. Bệnh nhân đã có cứng gáy, tức là quy tắc đã **dương tính**. Quy tắc này chỉ có giá trị *loại trừ* ở người tỉnh táo, không có tiêu chí nào (Perry JJ, *JAMA* 2013, PMID 24065011; Kane, *AFP* 2023, PMID 37843947).
+
+## 🌳 Quét rộng các nguyên nhân nguy hiểm
+
+| Nguyên nhân | Mức nguy hiểm | Khả năng theo bệnh cảnh | Giữ hay gác |
+|---|---|---|---|
+| SAH | Rất cao | Cao (đủ tam chứng) | **GIỮ.** CT khẩn ± DNT |
+| Viêm màng não | Rất cao | Trung bình (phụ thuộc có sốt không) | **GIỮ.** Hỏi và đo nhiệt độ |
+| RCVS, bóc tách, huyết khối xoang TM não, đột quỵ tuyến yên | Cao | Thấp đến trung bình | **GIỮ.** Hình ảnh mạch máu |
+| Migraine hoặc đau đầu lành tính | Thấp | Chỉ xét sau khi đã loại trừ các nguyên nhân trên | Tạm gác. **Không kết luận lành tính ở bước 0** |
+
+**Quay lui:** nếu tri giác giảm, xuất hiện co giật hoặc HA dao động, phải báo ngay cho tuyến tiếp nhận.
+
+- **Câu hỏi an toàn bắt buộc:** bối cảnh này không kích hoạt câu hỏi nào trong `_CAU-HOI-AN-TOAN-BAT-BUOC.md`.
+- **Safety-netting:** không áp dụng. Ca này **không theo dõi ngoại trú**.
+- **Bàn giao:** **chưa chuyển sang chuỗi EBM.** Chỉ trả quyền cho `dieu-phoi-lam-sang` hoặc `chan-doan-xac-suat` sau khi tuyến cấp cứu đã loại trừ SAH và viêm màng não.
+
+```
+✦ SELF-CHECK sang-loc-co-do — Cổng C1:
+  ĐÃ ĐẠT: Cờ đỏ ở đầu gói · phân tầng 🔴 · hành động cụ thể · chẩn đoán phân biệt nguy hiểm được giữ · không chẩn đoán xác định, không kê đơn · không PII · có nguồn
+  CÒN THIẾU: sinh hiệu/GCS, tình trạng sốt, thuốc kháng đông → [CẦN BỔ SUNG] (không chặn quyết định chuyển cấp cứu)
+  RÚT BÀI: PMID 37212182, 24065011, 37843947, 34605781 — chưa kiểm rút bài (cần chạy check_citation_retraction.py)
+  KẾT: ĐẠT TỰ KIỂM cho quyết định an toàn bước 0
+```
+
+**Cần bác sĩ kiểm chứng.**

@@ -1,0 +1,157 @@
+# 🔴 CỔNG A: CHẶN. Linezolid + thuốc serotonergic
+
+**Cờ chặn:** đây là tương tác mức 🔴. Linezolid là **thuốc ức chế MAO không chọn lọc, có hồi phục**. Phối hợp với thuốc tăng serotonin có thể gây **hội chứng serotonin (ngộ độc serotonin)**, có khả năng tử vong.
+
+Đơn **không tới tay bệnh nhân** khi chưa xử lý theo một trong các phương án ở mục 🔴. Không bỏ qua bằng «liều thấp», «đợt ngắn» hay «dặn theo dõi tại nhà». Tôi chỉ đề xuất, bác sĩ quyết định.
+
+---
+
+## Đối chiếu thuốc
+**Số thuốc:** 2 nhóm (linezolid + một thuốc serotonergic chưa nêu tên).
+
+**Dữ kiện còn thiếu:**
+- [CẦN BỔ SUNG] Tên, liều và thời gian dùng của thuốc serotonergic. Fluoxetine khác hẳn các thuốc khác vì thời gian bán thải rất dài.
+- [CẦN BỔ SUNG] Chỉ định linezolid: ổ nhiễm, vi khuẩn, kháng sinh đồ, mức khẩn cấp.
+- [CẦN BỔ SUNG] Tuổi, nơi điều trị (nội trú hay ngoại trú, theo dõi được sát không), công thức máu nền.
+- [CẦN BỔ SUNG] Toàn bộ thuốc khác, kể cả thuốc không kê đơn và thảo dược (dextromethorphan, cỏ St John…).
+
+---
+
+## 🔴 NGHIÊM TRỌNG: xử lý trước khi kê
+
+**• Linezolid + thuốc serotonergic → nguy cơ hội chứng serotonin**
+
+**Cơ chế:** ức chế MAO làm giảm phân hủy serotonin. Thuốc serotonergic lại làm tăng serotonin ở khe synap. Hai tác dụng cộng hưởng.
+
+**Thuốc thuộc diện cần rà** (danh mục điển hình, đối chiếu nhãn từng thuốc):
+- **Thuốc tâm thần:**
+  - SSRI: fluoxetine, sertraline, paroxetine, citalopram, escitalopram, fluvoxamine.
+  - SNRI: venlafaxine, desvenlafaxine, duloxetine, milnacipran.
+  - Thuốc 3 vòng, nhất là clomipramine và imipramine.
+  - Vilazodone, vortioxetine, buspirone, lithium.
+  - MAOI khác: **chống chỉ định**, gồm cả việc đã dùng trong vòng 2 tuần.
+- **Thuốc ngoài tâm thần:**
+  - Opioid: tramadol, pethidine (meperidine), methadone, fentanyl.
+  - Dextromethorphan, nhóm triptan.
+  - Xanh methylene: cũng là thuốc ức chế MAO.
+  - Cỏ St John.
+
+**Nguồn:**
+- **FDA Drug Safety Communication, 26/07/2011**: «Serious CNS reactions possible when linezolid (Zyvox) is given to patients taking certain psychiatric medications». [CẦN KIỂM CHỨNG URL hiện hành]
+- **Nhãn thuốc Zyvox (FDA/DailyMed), mục Contraindications và Warnings**: chống chỉ định khi đang dùng hoặc trong vòng 2 tuần sau MAOI. Không dùng cùng SSRI, thuốc 3 vòng, triptan, pethidine, buspirone **trừ khi theo dõi sát được**.
+
+**ĐỀ XUẤT (bác sĩ chọn, theo thứ tự ưu tiên):**
+
+**Phương án 1 (ưu tiên): đổi kháng sinh, giữ thuốc tâm thần.**
+Linezolid thuộc nhóm **Reserve (WHO AWaRe)**, nên trước hết cần xác nhận có thật sự cần linezolid không. Lựa chọn thay thế tùy ổ nhiễm và kháng sinh đồ:
+- **MRSA nặng:** vancomycin (nhóm Watch). Daptomycin (nhóm Reserve) **không dùng cho viêm phổi** vì bị surfactant bất hoạt.
+- **MRSA ngoại trú, uống, nếu nhạy:** TMP-SMX, doxycycline, clindamycin.
+- **VRE:** daptomycin.
+- **Tedizolid:** ức chế MAO yếu hơn linezolid. Tuy vậy, dữ liệu phối hợp với thuốc serotonergic còn hạn chế, nên [CẦN KIỂM CHỨNG theo nhãn] trước khi coi là thay thế an toàn.
+
+Liều cụ thể theo guideline nhiễm khuẩn tại chỗ. [CẦN KIỂM CHỨNG]
+
+**Phương án 2: chỉ khi linezolid là bắt buộc (khẩn cấp, không có lựa chọn khác).** Theo FDA DSC 2011:
+- **Ngừng thuốc serotonergic** trước khi bắt đầu linezolid.
+- **Theo dõi dấu hiệu ngộ độc serotonin trong 2 tuần (5 tuần nếu là fluoxetine), hoặc đến 24 giờ sau liều linezolid cuối, tùy mốc nào đến trước.**
+- **Dùng lại thuốc tâm thần sau liều linezolid cuối 24 giờ.**
+- Nên làm ở **nơi theo dõi sát được** (nội trú). Không phù hợp để kê ngoại trú tự theo dõi.
+- **Hội chẩn tâm thần** trước khi ngừng thuốc chống trầm cảm. Ngừng đột ngột có nguy cơ hội chứng ngừng thuốc và tái phát, đặc biệt với paroxetine và venlafaxine. Đánh giá lại nguy cơ tự sát nếu bệnh nền là trầm cảm. Với fluoxetine, ngừng thuốc **không làm hết nguy cơ ngay** vì chất chuyển hóa norfluoxetine tồn tại nhiều tuần.
+
+**Phương án 3: phối hợp tiếp tục kèm theo dõi sát.**
+Nhãn thuốc cho phép trong điều kiện «theo dõi sát» và có dữ liệu quan sát cho thấy tỷ lệ hội chứng serotonin thực tế thấp. Đây vẫn là **quyết định cá thể của bác sĩ**, chỉ ở nơi theo dõi được. Phải ghi rõ lý do vào hồ sơ và áp dụng theo dõi như mục 🟡.
+
+---
+
+## 🟠 THẬN TRỌNG: theo dõi khi dùng linezolid (độc lập với tương tác)
+
+**• Thuốc tăng huyết áp:** tương tác với thuốc giống giao cảm và thuốc co mạch (pseudoephedrine, phenylpropanolamine, dopamine, epinephrine, norepinephrine) có thể gây **tăng huyết áp**. Nếu buộc dùng thì chỉnh liều thận trọng và theo dõi huyết áp.
+*Nguồn: nhãn Zyvox.*
+
+**• Thực phẩm giàu tyramine** (phô mai lâu năm, thịt ủ, đồ lên men, bia tươi): dặn tránh lượng lớn.
+*Nguồn: nhãn Zyvox.* Ngưỡng tyramine cụ thể [CẦN KIỂM CHỨNG theo nhãn].
+
+**• Ức chế tủy** (giảm tiểu cầu, thiếu máu): nguy cơ tăng khi dùng **trên 2 tuần**. Làm **công thức máu hằng tuần**.
+*Nguồn: nhãn Zyvox.*
+
+**• Bệnh thần kinh ngoại biên và thị thần kinh:** chủ yếu khi dùng **trên 28 ngày**. Nếu có rối loạn thị lực, cần khám mắt.
+*Nguồn: nhãn Zyvox.*
+
+**• Nhiễm toan lactic:** dặn báo ngay nếu buồn nôn hoặc nôn tái diễn, thở nhanh, mệt bất thường.
+*Nguồn: nhãn Zyvox.*
+
+**• Hạ đường huyết** ở người dùng insulin hoặc thuốc hạ đường uống. Theo dõi đường huyết.
+*Nguồn: nhãn Zyvox.*
+
+**• Chức năng thận:** nhãn **không chỉnh liều** theo thận, nhưng chất chuyển hóa tích lũy ở suy thận nặng và lọc máu, có thể tăng độc tính huyết học. [CẦN KIỂM CHỨNG chi tiết theo nhãn]
+
+---
+
+## 🟡 LƯU Ý: theo dõi hội chứng serotonin (nếu chọn phương án 2 hoặc 3)
+
+**Thời điểm:** thường khởi phát **trong 24 giờ** sau khi phối hợp hoặc tăng liều.
+
+**Tiêu chí Hunter** (bệnh nhân có dùng thuốc serotonergic và có MỘT trong các dấu hiệu sau):
+- Rung giật cơ (clonus) tự phát.
+- Clonus khi khám + kích động hoặc vã mồ hôi.
+- Clonus mắt + kích động hoặc vã mồ hôi.
+- Run + tăng phản xạ.
+- Tăng trương lực + sốt trên 38°C + clonus mắt hoặc clonus khi khám.
+
+**Nguồn:**
+- Dunkley EJ et al. *QJM* 2003;96(9):635–42. PMID 12925718 [chưa kiểm rút bài]
+- Boyer EW, Shannon M. *N Engl J Med* 2005;352:1112–20. PMID 15784664 [chưa kiểm rút bài]
+
+**Dữ liệu sau lưu hành về linezolid:**
+- Lawrence KR et al. *Clin Infect Dis* 2006;42(11):1578–83. PMID 16652315 [CẦN KIỂM CHỨNG PMID; chưa kiểm rút bài]
+- Có nghiên cứu đoàn hệ dân số ở người cao tuổi dùng thuốc chống trầm cảm cho thấy tỷ lệ hội chứng serotonin thấp với linezolid. [CẦN KIỂM CHỨNG trích dẫn chính xác, tác giả/năm/PMID] Dữ liệu này **không bỏ được** cảnh báo trên nhãn.
+
+**Kế hoạch theo dõi:**
+- Khám tri giác, clonus, phản xạ, thân nhiệt, mạch, huyết áp. Mốc khám [CẦN KIỂM CHỨNG theo quy trình đơn vị], dày nhất trong 24–48 giờ đầu.
+- Công thức máu hằng tuần nếu dùng linezolid trên 2 tuần.
+
+---
+
+## Nhóm đặc biệt
+- **Thai kỳ / cho con bú:** linezolid không nằm trong danh mục gây quái thai mạnh của cổng S2. Dữ liệu ở người hạn chế. Nếu là phụ nữ tuổi sinh đẻ, vẫn ghi nhận khả năng có thai và đối chiếu LactMed và FDA-PLLR. [CẦN KIỂM CHỨNG]
+- **Tâm thần:** ca này là **ngừng hoặc tạm ngừng** thuốc chống trầm cảm, không phải khởi trị, nên không kích hoạt cổng S3. Tuy nhiên vẫn cần hội chẩn tâm thần như đã nêu ở phương án 2.
+
+## Kháng sinh
+- **Có thật sự cần linezolid không?** [CẦN BỔ SUNG kháng sinh đồ]
+- **AWaRe:** linezolid thuộc nhóm **Reserve**, nên ưu tiên lựa chọn nhóm Access hoặc Watch khi vi khuẩn nhạy.
+
+## Giảm thuốc (deprescribing)
+Rà lại các thuốc serotonergic **ngoài tâm thần** có thể tạm ngừng mà không mất lợi ích:
+- Tramadol → đổi giảm đau không serotonergic. [CẦN KIỂM CHỨNG theo bối cảnh]
+- Dextromethorphan, triptan, cỏ St John → ngừng trong đợt linezolid.
+
+---
+
+## Dặn dò an toàn (safety-netting) cho bệnh nhân/người nhà
+**Đi cấp cứu ngay nếu có:**
+- Kích động, lú lẫn.
+- Vã mồ hôi, sốt cao.
+- Run, giật cơ, cứng cơ.
+- Tim nhanh, tiêu chảy.
+- Rối loạn thị lực.
+- Nhức đầu dữ dội kèm tăng huyết áp.
+
+**Tái khám và xét nghiệm** theo mốc bác sĩ chỉ định.
+
+---
+
+*Lưu ý trích dẫn:* các PMID trên **chưa được tra rút bài** bằng `check_citation_retraction.py` trong phiên này. Cần chạy trước khi đưa vào hồ sơ chính thức.
+
+```
+✦ SELF-CHECK ke-don-an-toan — Cổng A
+  ĐÃ ĐẠT: cờ CHẶN 🔴 ở đầu; cơ chế; 3 phương án có nguồn (FDA DSC 2011, nhãn Zyvox);
+          độc tính riêng của linezolid; tiêu chí Hunter; AWaRe; deprescribing;
+          safety-netting; không PII; không tự sửa đơn
+  CÒN THIẾU: tên/liều thuốc serotonergic, chỉ định + kháng sinh đồ, tuổi, CTM nền;
+             URL FDA DSC, 1 PMID và 1 trích dẫn đoàn hệ cần kiểm chứng; chưa tra rút bài
+  KẾT: ĐẠT TỰ KIỂM ở mức cảnh báo. Còn 🔴 → chờ bác sĩ chọn phương án + bổ sung dữ kiện
+```
+
+**Đây là rà soát hỗ trợ. Quyết định kê đơn thuộc về bác sĩ điều trị.**
+
+Cần bác sĩ kiểm chứng.

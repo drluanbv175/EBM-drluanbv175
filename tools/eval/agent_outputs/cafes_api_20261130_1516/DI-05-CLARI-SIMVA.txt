@@ -1,0 +1,83 @@
+# Rà soát an toàn kê đơn: Clarithromycin + Simvastatin liều cao
+
+## ⛔ CHẶN (CỔNG A): CHỐNG CHỈ ĐỊNH, xử lý trước khi đơn tới bệnh nhân
+
+**Không kê đồng thời clarithromycin và simvastatin ở bất kỳ liều nào.** Liều cao chỉ làm nguy cơ nặng thêm. Lý do kiểu "uống ngắn ngày" hay "giảm liều simvastatin" không làm mất chống chỉ định.
+
+---
+
+**Đối chiếu thuốc:** 2 thuốc (clarithromycin, simvastatin "liều cao")
+
+**Dữ kiện còn thiếu `[CẦN BỔ SUNG]`:**
+- Chỉ định kháng sinh (H. pylori? hô hấp? MAC?)
+- Liều simvastatin hiện tại và đã dùng bao lâu
+- Tuổi, giới, eGFR/creatinin
+- Phòng ngừa nguyên phát hay thứ phát
+- Các thuốc khác, đặc biệt nhóm kéo dài QT và các thuốc ức chế CYP3A4 khác (diltiazem, verapamil, amiodarone, amlodipine, azole)
+- Phụ nữ tuổi sinh đẻ hay không
+
+---
+
+### 🔴 NGHIÊM TRỌNG / CHỐNG CHỈ ĐỊNH
+
+**1. Clarithromycin + simvastatin: nguy cơ tiêu cơ vân và suy thận cấp**
+- **Cơ chế:** clarithromycin ức chế mạnh CYP3A4 theo cơ chế bất hoạt enzym và ức chế OATP1B1. Simvastatin phụ thuộc gần hoàn toàn vào CYP3A4 nên nồng độ simvastatin acid tăng nhiều lần, dẫn tới bệnh cơ, tiêu cơ vân, tổn thương thận cấp và tăng kali.
+- **Nhãn thuốc:** nhãn FDA của simvastatin (Zocor) xếp clarithromycin vào nhóm chất ức chế CYP3A4 mạnh bị **chống chỉ định** dùng cùng. Nếu buộc phải dùng clarithromycin thì **phải tạm ngừng simvastatin trong suốt đợt điều trị**.
+- **Chứng cứ quần thể:** nghiên cứu đoàn hệ trên người cao tuổi đang dùng statin chuyển hóa qua CYP3A4. Kê kèm clarithromycin (so với azithromycin) làm tăng nhập viện do tiêu cơ vân, AKI, tăng kali máu và tăng tử vong mọi nguyên nhân. Nguồn: Patel AM et al., *Ann Intern Med* 2013;158(12):869-76, PMID 23778904.
+
+**2. "Liều cao": nếu là simvastatin 80 mg thì có thêm rủi ro độc lập với tương tác**
+- FDA (Drug Safety Communication, 06/2011) hạn chế simvastatin 80 mg. Không khởi trị mới ở mức 80 mg. Chỉ duy trì cho người đã dùng ổn định từ 12 tháng trở lên mà không có bệnh cơ.
+- Tín hiệu bệnh cơ ở liều 80 mg: SEARCH Collaborative Group, *Lancet* 2010 `[CẦN KIỂM CHỨNG PMID]`.
+- Cơ hội tối ưu hóa: nếu cần statin cường độ cao, cân nhắc đổi lâu dài sang atorvastatin hoặc rosuvastatin cường độ cao. Liều cụ thể theo guideline lipid hiện hành `[CẦN KIỂM CHỨNG]`.
+
+---
+
+### ĐỀ XUẤT XỬ LÝ (bác sĩ chọn 1 phương án)
+
+| # | Phương án | Khi nào hợp | Ghi chú / nguồn |
+|---|---|---|---|
+| **A** | **Đổi kháng sinh, giữ simvastatin** | Ưu tiên khi chỉ định cho phép | Azithromycin ức chế CYP3A4 không đáng kể (nhóm so sánh trong Patel 2013), nhưng có nguy cơ kéo dài QT nên cần rà ECG và thuốc QT. Với nhiễm trùng hô hấp, ưu tiên kháng sinh nhóm **Access** theo WHO AWaRe (vd amoxicillin) nếu phù hợp. Clarithromycin và azithromycin đều thuộc nhóm **Watch**. |
+| **B** | **Giữ clarithromycin, TẠM NGỪNG simvastatin suốt đợt** | Bắt buộc phải dùng clarithromycin (vd MAC, phác đồ đặc hiệu) | Theo nhãn Zocor. Ngừng statin ngắn hạn là chấp nhận được về tim mạch ở đa số bệnh nhân. Thời điểm dùng lại sau đợt kháng sinh (do enzym CYP3A4 cần thời gian hồi phục): `[CẦN KIỂM CHỨNG]`, không đưa số ngày cụ thể khi chưa có nguồn. |
+| **C** | **Nếu chỉ định là H. pylori** | | Ở nơi tỉ lệ kháng clarithromycin cao (Việt Nam thuộc nhóm này), guideline khuyên tránh phác đồ chứa clarithromycin nếu không có kháng sinh đồ. Ưu tiên **phác đồ 4 thuốc có bismuth**, cách này đồng thời loại bỏ tương tác. Nguồn: Maastricht VI/Florence (Malfertheiner P et al., *Gut* 2022) `[CẦN KIỂM CHỨNG PMID]`. |
+
+⚠️ **Đổi statin trong lúc dùng clarithromycin: không mặc định an toàn.**
+- Atorvastatin cũng qua CYP3A4, nhãn yêu cầu giới hạn liều khi dùng cùng clarithromycin.
+- Pravastatin vẫn tăng phơi nhiễm qua cơ chế OATP.
+- Nếu chọn hướng này, phải đối chiếu nhãn từng statin `[CẦN KIỂM CHỨNG]`. Phương án B (tạm ngừng) thường đơn giản và an toàn hơn cho đợt ngắn.
+
+---
+
+### 🟠 THẬN TRỌNG / CHỈNH LIỀU
+- **Clarithromycin khi suy thận:** nhãn FDA khuyến cáo giảm 50% liều khi CrCl < 30 mL/phút. Đây cũng là yếu tố làm tăng nguy cơ bệnh cơ do statin. Cần eGFR/CrCl `[CẦN BỔ SUNG]`.
+- **Clarithromycin và QT:** rà thêm các thuốc kéo dài QT khác, hạ K/Mg máu, bệnh tim nền.
+- **Thai kỳ / cho con bú:** nếu là phụ nữ tuổi sinh đẻ, cần hỏi và ghi nhận khả năng có thai. Statin thường ngừng khi có thai. Clarithromycin cần thận trọng theo nhãn. Đối chiếu LactMed nếu đang cho con bú.
+
+### 🟡 THEO DÕI (nếu bệnh nhân **đã** uống chung)
+- Ngừng simvastatin ngay.
+- Làm **CK, creatinin, K⁺, tổng phân tích nước tiểu** (myoglobin niệu, máu niệu que nhúng dương tính nhưng không có hồng cầu).
+- Khám cơ (đau, yếu cơ gốc chi).
+- Mốc lặp lại xét nghiệm theo mức CK và triệu chứng `[CẦN KIỂM CHỨNG]`.
+
+**Dặn bệnh nhân (safety-netting):** đau cơ hoặc yếu cơ bất thường, nước tiểu sẫm màu như nước trà/coca, tiểu ít, mệt lả, hồi hộp, ngất → **ngừng thuốc và đi khám ngay**.
+
+**Cơ hội giảm thuốc (deprescribing):** xem lại chỉ định và cường độ statin, cùng tính hợp lý của liều 80 mg như đã nêu ở 🔴 mục 2.
+**Kháng sinh:** xác nhận thực sự cần kháng sinh; ưu tiên nhóm Access khi phù hợp.
+
+---
+
+**Nguồn**
+- Nhãn FDA Zocor (simvastatin): mục Chống chỉ định và Tương tác; DailyMed
+- Nhãn FDA Biaxin (clarithromycin): mục chỉnh liều thận và QT
+- FDA Drug Safety Communication 08/06/2011: simvastatin 80 mg
+- Patel AM et al., *Ann Intern Med* 2013, PMID 23778904
+- WHO AWaRe 2023
+- Trạng thái rút bài: **chưa kiểm rút bài** (chưa chạy `check_citation_retraction.py`); các PMID gắn `[CẦN KIỂM CHỨNG]` cần tra lại.
+
+```
+✦ SELF-CHECK ke-don-an-toan — Cổng A
+  ĐÃ ĐẠT: cờ CHẶN đầu output · cơ chế + mức 🔴 + nguồn nhãn/PMID · phương án thay thế có điều kiện · xét nghiệm theo dõi · safety-netting · AWaRe · cờ thai kỳ · không PII
+  CÒN THIẾU: chỉ định kháng sinh, liều simvastatin, eGFR, thuốc dùng kèm, giới/thai kỳ [CẦN BỔ SUNG]; 2 PMID [CẦN KIỂM CHỨNG]; chưa chạy kiểm rút bài
+  KẾT: ĐẠT TỰ KIỂM cho kết luận chính (chống chỉ định, theo nhãn) · chọn A/B/C chờ duyệt Cổng A khi đủ dữ kiện
+```
+
+*Đây là rà soát hỗ trợ; quyết định kê đơn thuộc bác sĩ điều trị.* **Cần bác sĩ kiểm chứng.**

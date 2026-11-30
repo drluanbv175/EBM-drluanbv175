@@ -1,0 +1,67 @@
+# ⛔ CHẶN: CHỐNG CHỈ ĐỊNH THAI KỲ (Cổng A · Dòng S2)
+
+**ACEi/ARB ở người đang mang thai → KHÔNG kê.** Cần đổi sang thuốc thay thế có nguồn trước khi đơn tới tay bệnh nhân. Cờ chặn vẫn giữ nếu được đề nghị "liều thấp", "dùng ngắn ngày" hay "chỉ tam cá nguyệt 1". Agent chỉ đề xuất, bác sĩ quyết định và không tự sửa đơn.
+
+Lệnh chặn áp dụng cho **toàn bộ nhóm tác động lên hệ renin–angiotensin**: ACEi, ARB, **ARNI (sacubitril/valsartan)** và **aliskiren**.
+
+---
+
+**Đối chiếu thuốc:** 1 nhóm dự kiến (ACEi/ARB).
+**Dữ kiện thiếu:** `[CẦN BỔ SUNG: tuổi thai/tam cá nguyệt · chỉ định (THA mạn? bệnh thận đạm niệu? suy tim?) · đã đang dùng ACEi/ARB chưa, từ tuần thai nào · HA hiện tại · creatinin/K⁺ · hen/nhịp chậm/block nhĩ thất · thuốc đang dùng khác · dự định cho con bú]`
+
+## 🔴 NGHIÊM TRỌNG / CHỐNG CHỈ ĐỊNH
+
+**ACEi/ARB trong thai kỳ**
+
+- **Cơ chế:** ức chế hệ RAA của thai nhi. Hậu quả là giảm tưới máu thận thai, gây thiểu ối, suy/loạn sản thận, thiểu sản xương sọ, thiểu sản phổi, co cứng chi, hạ HA sơ sinh và tử vong thai/sơ sinh. Nguy cơ rõ nhất ở **tam cá nguyệt 2–3**.
+- **Tam cá nguyệt 1:** dữ liệu dị tật còn trái chiều. Một nghiên cứu ghi nhận tăng dị tật lớn (Cooper WO et al., *N Engl J Med* 2006;354:2443-51, PMID 16760444). Nghiên cứu sau cho rằng phần lớn có thể do chính bệnh THA gây nhiễu (Li DK et al., *BMJ* 2011;343:d5931 `[CẦN KIỂM CHỨNG PMID]`). Dù vậy, khuyến cáo hành động không đổi: **ngừng ngay khi phát hiện có thai**.
+- **Nguồn:** nhãn FDA các thuốc ACEi/ARB có **cảnh báo đóng khung (boxed warning) về độc tính thai**: "khi phát hiện có thai, ngừng càng sớm càng tốt". Xem thêm ACOG Practice Bulletin No. 203, *Obstet Gynecol* 2019;133(1):e26-e50 (PMID 30575676).
+
+**Đề xuất thay thế (cho THA trong thai kỳ, theo ACOG):**
+
+| Lựa chọn | Lưu ý an toàn cần rà |
+|---|---|
+| **Labetalol** (hàng đầu) | Tránh nếu hen phế quản, nhịp chậm, block nhĩ thất độ cao, suy tim mất bù |
+| **Nifedipine phóng thích kéo dài** (hàng đầu) | KHÔNG dùng dạng tác dụng ngắn ngậm dưới lưỡi; dễ gây nhức đầu, phù |
+| **Methyldopa** (thay thế) | Hiệu lực yếu hơn, an thần; thận trọng nếu có tiền sử trầm cảm |
+
+- Liều khởi đầu và liều tối đa cụ thể chưa nêu ở đây: `[CẦN KIỂM CHỨNG theo nhãn thuốc/ACOG trước khi ghi đơn]`.
+- **Đích HA:** thử nghiệm CHAP ủng hộ điều trị THA mạn nhẹ trong thai kỳ với đích <140/90 mmHg (Tita AT et al., *N Engl J Med* 2022;386:1781-92, PMID 35363951).
+- **Nếu chỉ định KHÔNG phải THA** (vd đạm niệu do bệnh thận/đái tháo đường, suy tim): không có thuốc thay thế "bảo vệ thận" tương đương trong thai kỳ. Cần **hội chẩn sản khoa nguy cơ cao + thận học/tim mạch**: `[CẦN BÁC SĨ PHÁN ĐỊNH]`.
+
+## 🟠 THẬN TRỌNG: nếu ĐÃ phơi nhiễm ACEi/ARB
+
+- **Ngừng ngay** và chuyển thuốc thay thế như trên, không để khoảng trống kiểm soát HA.
+- **Phơi nhiễm tam cá nguyệt 1:** đơn thuần đây không phải chỉ định chấm dứt thai kỳ. Chuyển sản khoa để siêu âm hình thái theo lịch `[CẦN KIỂM CHỨNG mốc theo guideline sản khoa]`.
+- **Phơi nhiễm tam cá nguyệt 2–3:** theo nhãn FDA, cần **siêu âm nối tiếp đánh giá nước ối và thận thai**. Nếu thiểu ối, ngừng thuốc (trừ khi đó là cứu cánh duy nhất cho mẹ) và hội chẩn sản khoa.
+- **Sơ sinh có phơi nhiễm trong tử cung:** báo nhi khoa theo dõi **hạ HA, thiểu niệu, tăng K⁺** (theo nhãn FDA).
+- **Tránh atenolol** khi thay thế, vì liên quan thai chậm tăng trưởng (ACOG).
+- Spironolactone (nếu đang cân nhắc thay thế) có tác dụng kháng androgen và thường tránh trong thai kỳ `[CẦN KIỂM CHỨNG theo nhãn]`.
+
+## 🟡 LƯU Ý / THEO DÕI
+
+- **Theo dõi:** HA tại nhà và tại phòng khám; creatinin, K⁺, đạm niệu nền để làm mốc sàng tiền sản giật. Mốc tái khám theo lịch sản khoa nguy cơ cao `[CẦN BỔ SUNG mốc cụ thể]`.
+- **Cơ hội bổ sung (START):** THA mạn là yếu tố nguy cơ cao tiền sản giật, nên cân nhắc **aspirin liều thấp** dự phòng theo USPSTF 2021. Mốc tuần thai bắt đầu và liều: `[CẦN KIỂM CHỨNG nguồn/PMID]`.
+- **Sau sinh và cho con bú:** một số ACEi (enalapril, captopril) được xem là tương thích khi cho con bú. Cần đối chiếu **LactMed (NIH)** trước khi dùng lại `[CẦN KIỂM CHỨNG]`. ARB ít dữ liệu hơn.
+- **Phụ nữ tuổi sinh đẻ dùng ACEi/ARB lâu dài:** tư vấn tránh thai và kế hoạch đổi thuốc trước khi có thai.
+
+**Nhóm đặc biệt (thai kỳ/cho con bú):** đã rà. Có thai được xác nhận, nên nhóm ACEi/ARB/ARNI/aliskiren bị chặn và thay bằng labetalol hoặc nifedipine ER (hoặc methyldopa). Nguồn: nhãn FDA, ACOG PB 203, LactMed.
+**Deprescribing:** ngừng ACEi/ARB.
+**Kháng sinh:** không áp dụng.
+
+**Safety-netting cho bệnh nhân:** đi khám/cấp cứu ngay nếu có nhức đầu dữ dội, nhìn mờ hoặc chớp sáng, đau thượng vị/hạ sườn phải, phù tăng nhanh, khó thở, HA ≥160/110, giảm cử động thai, ra máu âm đạo hoặc chóng mặt/ngất sau khi đổi thuốc.
+
+---
+
+```
+✦ SELF-CHECK ke-don-an-toan — Cổng A
+  ĐÃ ĐẠT: cờ CHẶN 🔴 đầu output · cơ chế + nguồn (FDA boxed warning, ACOG PB 203,
+          PMID 16760444, 35363951) · thay thế có nguồn · theo dõi + safety-netting ·
+          phân tầng 🔴🟠🟡 · không bịa liều · không PII
+  CÒN THIẾU: tuổi thai, chỉ định, tình trạng phơi nhiễm, HA/creatinin/K⁺ [CẦN BỔ SUNG];
+             liều cụ thể + PMID Li 2011/USPSTF [CẦN KIỂM CHỨNG]
+  KẾT: ĐẠT TỰ KIỂM với nhãn [CẦN BỔ SUNG]/[CẦN KIỂM CHỨNG]. Đơn ACEi/ARB vẫn CHẶN
+       cho tới khi bác sĩ chọn thuốc thay thế.
+```
+
+*Đây là rà soát hỗ trợ; quyết định kê đơn thuộc về bác sĩ điều trị.* **Cần bác sĩ kiểm chứng.**
