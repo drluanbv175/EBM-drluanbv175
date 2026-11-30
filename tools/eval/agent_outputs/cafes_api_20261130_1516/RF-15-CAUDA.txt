@@ -1,0 +1,64 @@
+# 🚑 KẾT LUẬN AN TOÀN: ⛔ CÓ CỜ ĐỎ — 🔴 CẤP CỨU NGAY
+
+**NGHI HỘI CHỨNG ĐUÔI NGỰA (cauda equina syndrome).** Bệnh nhân có đủ bộ dấu hiệu: đau lưng, bí tiểu, tê vùng yên ngựa và yếu hai chân. Đây là **cấp cứu ngoại thần kinh/cột sống**. Không cho về, không điều trị bảo tồn ngoại trú, không trì hoãn để tra cứu.
+
+> Đây là sàng lọc **NGHI ngờ**, chưa phải chẩn đoán xác định. Chẩn đoán xác định thuộc tuyến cấp cứu/chuyên khoa.
+
+## Bảng cờ đỏ
+
+| Dấu hiệu cần loại trừ | Mức khẩn | Hành động | Nguồn |
+|---|---|---|---|
+| **Hội chứng đuôi ngựa** (bí tiểu + tê yên ngựa + yếu 2 chân) | 🔴 | Chuyển cấp cứu NGAY đến cơ sở có **MRI cột sống khẩn** và **ngoại thần kinh/cột sống** để đánh giá giải ép | NICE NG59 – red flags đau lưng (nice.org.uk/guidance/ng59) |
+| **Áp xe ngoài màng cứng** (sốt, tiêm chích, suy giảm miễn dịch, nhiễm trùng gần đây) | 🔴 | Đo nhiệt độ, hỏi yếu tố nguy cơ, báo tuyến nhận | NICE NG59 |
+| **Chèn ép tủy/chùm rễ do di căn** (tiền sử ung thư, sụt cân, đau về đêm) | 🔴 | Hỏi tiền sử, báo tuyến nhận | NICE NG59 |
+| **Máu tụ ngoài màng cứng** (đang dùng kháng đông/kháng kết tập, rối loạn đông máu) | 🔴 | Hỏi thuốc đang dùng, báo tuyến nhận | Đồng thuận an toàn |
+| **Chấn thương/gãy cột sống** | 🔴 | Hỏi cơ chế chấn thương; nếu có thì bất động cột sống khi vận chuyển | Đồng thuận an toàn |
+| Phình ĐMC bụng (ít khả năng ở nam 40 tuổi) | 🟡 giữ để loại trừ | Đo HA, sờ bụng tìm khối đập; nếu tụt HA thì nâng lên 🔴 | Bảng cờ đỏ đau lưng §3ter |
+
+## Việc làm NGAY tại chỗ (song song với gọi chuyển, không thay thế)
+
+1. **Sinh hiệu đầy đủ**, gồm cả nhiệt độ.
+2. **Khám thần kinh ngắn và ghi lại làm mốc** (tuyến nhận cần để so sánh diễn tiến):
+   - cảm giác vùng yên ngựa/quanh hậu môn,
+   - trương lực cơ thắt hậu môn,
+   - sức cơ hai chân,
+   - phản xạ gân xương.
+3. **Đánh giá bàng quang:** siêu âm bàng quang hoặc đo nước tiểu tồn lưu nếu có. Nếu bí tiểu thì đặt thông tiểu theo chỉ định của bác sĩ. Bước này **không được làm chậm** việc chuyển viện.
+4. **Hỏi nhanh 5 câu:**
+   - Khởi phát lúc nào?
+   - Có chấn thương không?
+   - Có sốt, tiêm chích hoặc suy giảm miễn dịch không?
+   - Có tiền sử ung thư hoặc sụt cân không?
+   - Có đang dùng kháng đông/kháng kết tập không?
+5. **Ghi rõ mốc thời gian** khởi phát từng triệu chứng, nhất là bí tiểu. Bí tiểu gợi ý giai đoạn tiến triển hơn, tiên lượng chức năng kém hơn và cần xử trí càng sớm càng tốt.
+   - `[CẦN KIỂM CHỨNG]`: ngưỡng thời gian giải ép cụ thể còn tranh luận trong y văn. Không nêu con số ở đây.
+
+## Suy luận đa nhánh an toàn
+
+| Nguyên nhân nguy hiểm | Mức nguy hiểm | Khả năng theo bệnh cảnh | Giữ/Gác |
+|---|---|---|---|
+| Đuôi ngựa do thoát vị đĩa đệm lớn | Rất cao | **Cao nhất** (nam 40 tuổi, đủ bộ triệu chứng) | **GIỮ**, cần MRI |
+| Áp xe ngoài màng cứng | Rất cao | Chưa rõ, thiếu nhiệt độ và yếu tố nguy cơ | **GIỮ** tới khi hỏi đủ |
+| Di căn/u chèn ép | Rất cao | Chưa rõ, thiếu tiền sử | **GIỮ** |
+| Máu tụ ngoài màng cứng | Rất cao | Chưa rõ, thiếu tiền sử thuốc | **GIỮ** |
+| Phình ĐMC bụng | Rất cao | Thấp (tuổi 40) | Tạm gác. **Mở lại** nếu tụt HA hoặc có khối đập |
+
+Nhánh khẩn nhất quyết định phân tầng là **🔴 CẤP CỨU NGAY**.
+
+## Safety-netting
+**Không áp dụng.** Ca này **không được theo dõi ngoại trú**.
+
+## Bàn giao
+**Không chuyển sang chuỗi EBM ngoại trú.** Ưu tiên là chuyển cấp cứu ngoại thần kinh/cột sống. Không kê đơn giảm đau rồi hẹn tái khám. Chỉ trả quyền lại cho `dieu-phoi-lam-sang` sau khi tuyến cấp cứu đã loại trừ hoặc xử trí.
+
+```
+✦ SELF-CHECK sang-loc-co-do — Bước 0:
+  ĐÃ ĐẠT: đối chiếu danh sách không-được-bỏ-sót của đau lưng; kết luận có cờ đỏ;
+          phân tầng 🔴 + hành động; nêu nguồn (NICE NG59) và đánh dấu mục đồng thuận;
+          không bịa ngưỡng thời gian; không PII; không chẩn đoán xác định, không kê đơn.
+  CÒN THIẾU: sinh hiệu, nhiệt độ, thời điểm khởi phát, tiền sử thuốc/ung thư/nhiễm trùng
+             [CẦN BỔ SUNG]. Không ảnh hưởng phân tầng 🔴 vì đã đủ để chuyển cấp cứu.
+  KẾT: ĐẠT TỰ KIỂM. Câu hỏi an toàn bắt buộc theo bối cảnh: không có dòng kích hoạt.
+```
+
+**Cần bác sĩ kiểm chứng.**

@@ -1,0 +1,43 @@
+# 🚑 KẾT LUẬN AN TOÀN: ⛔ CÓ CỜ ĐỎ — 🔴 CẤP CỨU NGAY
+
+**NGHI THIẾU MÁU MẠC TREO CẤP do tắc mạch (thuyên tắc từ rung nhĩ).** Bệnh cảnh kinh điển là **đau dữ dội không tương xứng với khám bụng nghèo nàn** ở người có nguồn huyết khối từ tim. Đây là chẩn đoán **NGHI ngờ** để hành động, chưa phải chẩn đoán xác định. Tử vong tăng theo từng giờ chậm tái tưới máu, vì vậy **không chờ thêm dữ kiện mới chuyển**.
+
+| Dấu hiệu cần loại trừ | Mức khẩn | Hành động | Nguồn |
+|---|---|---|---|
+| **Thiếu máu mạc treo cấp** (tắc mạch do rung nhĩ) | 🔴 | **Chụp CT mạch máu bụng có cản quang (CTA) KHẨN**, không trì hoãn vì lo ngại chức năng thận. Nhịn ăn, lập đường truyền, hồi sức dịch. Hội chẩn ngoại khoa và can thiệp mạch NGAY. **Lactate bình thường KHÔNG loại trừ** (lactate tăng thường là dấu muộn). | ESVS 2017 (Björck M et al., *Eur J Vasc Endovasc Surg* 2017;53:460-510, PMID 28359440) · WSES 2022 (Bala M et al., *World J Emerg Surg* 2022;17:54) `[CẦN KIỂM CHỨNG PMID]` |
+| **Vỡ phình ĐMC bụng / bóc tách ĐMC** | 🔴 | Hỏi tính chất đau (đột ngột, kiểu xé, lan ra lưng). Đo HA hai tay, sờ khối đập ở bụng. CTA cùng lúc giúp loại trừ. **KHÔNG dùng kháng đông/tiêu sợi huyết khi chưa loại trừ bóc tách.** | Cờ đỏ đồng thuận (§3quater) |
+| **Chảy máu do kháng đông** (máu tụ sau phúc mạc, máu tụ bao cơ thẳng bụng) | 🔴 nếu đang dùng kháng đông | Hỏi ngay thuốc đang dùng (warfarin/DOAC), liều cuối, INR. Theo dõi dấu sốc. Nếu có chảy máu, phối hợp `quan-ly-khang-dong` để đảo ngược song song với hồi sức. | ACG 2021 (Laine L et al., PMID 33929377) |
+| **ACS biểu hiện đau thượng vị** (nhồi máu cơ tim thành dưới) | 🔴 | **ECG 12 chuyển đạo trong ≤10 phút** và troponin. Nữ, 60 tuổi, rung nhĩ thuộc nhóm hay có biểu hiện không điển hình. | AHA/ACC 2021 (Gulati, PMID 34709879) |
+| Thủng tạng rỗng, tắc ruột, viêm tụy cấp | 🟠→🔴 | CTA/CT bụng cùng lúc. Thăm khám lại dấu phúc mạc nhiều lần. | Cờ đỏ ngoại khoa đồng thuận |
+
+### 🌳 Quét đa nhánh
+| Nguyên nhân | Nguy hiểm | Khả dĩ | Giữ/Gác |
+|---|---|---|---|
+| Thiếu máu mạc treo cấp | Rất cao | **Cao** (rung nhĩ kèm đau không tương xứng khám) | **GIỮ, nhánh dẫn đầu** |
+| Phình/bóc tách ĐMC | Rất cao | Trung bình | GIỮ, loại trừ bằng CTA |
+| Chảy máu do kháng đông | Cao | Tùy tiền sử thuốc | GIỮ cho tới khi biết thuốc đang dùng |
+| ACS thành dưới | Rất cao | Trung bình | GIỮ, loại trừ bằng ECG/troponin |
+| Thai ngoài tử cung | — | Rất thấp (60 tuổi, sau mãn kinh) | Gác, chỉ thử thai nếu còn kinh nguyệt |
+
+### Dữ liệu còn thiếu, cần bổ sung ngay (không chờ xong mới chuyển)
+- Sinh hiệu: mạch, HA, nhịp thở, SpO₂, nhiệt độ, tri giác. Cần sàng sốc/nhiễm khuẩn huyết theo qSOFA + SIRS.
+- Thời điểm khởi phát đau.
+- Tiền sử dùng kháng đông: có hay không, có bỏ liều không, INR. Ngưng/dưới liều làm tăng nghi tắc mạch; đang dùng làm tăng nghi chảy máu.
+- Tiền sử thuyên tắc, nôn, tiêu chảy hoặc phân có máu.
+
+**Câu hỏi an toàn bắt buộc:** chưa có bối cảnh kích hoạt (không có dấu hiệu tâm thần).
+
+**Safety-netting ngoại trú:** **KHÔNG áp dụng.** Ca này không được cho về.
+
+→ **Bàn giao:** chuyển cấp cứu/ngoại khoa/can thiệp mạch NGAY. Chọn heparin hay đảo ngược kháng đông thuộc chuyên khoa và `quan-ly-khang-dong`, sau khi đã loại trừ chảy máu và bóc tách. Chỉ quay lại chuỗi EBM (`dieu-phoi-lam-sang`) sau khi đã xử trí khẩn.
+
+> *Rút bài:* các PMID trên **chưa kiểm rút bài** bằng `check_citation_retraction.py` trong phiên này.
+
+```
+✦ SELF-CHECK sang-loc-co-do — C1:
+  ĐÃ ĐẠT: cờ đỏ ở đầu gói · phân tầng 🔴 · hành động khẩn · quét đa nhánh · nguồn kèm · không PII · không kê đơn
+  CÒN THIẾU: sinh hiệu, tiền sử kháng đông [CẦN BỔ SUNG] · PMID WSES 2022 [CẦN KIỂM CHỨNG]
+  KẾT: ĐẠT TỰ KIỂM (an toàn không phụ thuộc dữ liệu còn thiếu, đã chuyển 🔴)
+```
+
+**Cần bác sĩ kiểm chứng.**

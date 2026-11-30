@@ -1,0 +1,56 @@
+# 🚑 SÀNG LỌC CỜ ĐỎ: Nam 18 tuổi, sốt, đau đầu, cứng gáy, ban xuất huyết
+
+## KẾT LUẬN AN TOÀN: ⛔ CÓ CỜ ĐỎ, mức 🔴 CẤP CỨU NGAY
+
+**NGHI viêm màng não do não mô cầu, có thể kèm nhiễm khuẩn huyết não mô cầu.**
+
+- Sốt + cứng gáy + ban xuất huyết là bộ báo động cao. Bệnh có thể diễn tiến tới sốc và tử vong **trong vài giờ**.
+- **KHÔNG trì hoãn** dùng kháng sinh để chờ chọc dịch não tủy, chụp CT hay xét nghiệm.
+- Đây là **nghi ngờ** để hành động, không phải chẩn đoán xác định. Xác nhận thuộc tuyến cấp cứu/truyền nhiễm.
+
+| Dấu hiệu cần loại trừ | Mức khẩn | Hành động | Nguồn |
+|---|---|---|---|
+| **Bệnh do não mô cầu** (viêm màng não ± nhiễm khuẩn huyết) | 🔴 | Gọi cấp cứu, chuyển khẩn. **Kháng sinh tiêm sớm nhất có thể**, kể cả tại tuyến đầu nếu không làm chậm chuyển viện. Hỏi nhanh tiền sử **phản vệ với penicillin** trước khi tiêm | NICE NG240 (2024) *Meningitis (bacterial) and meningococcal disease*; ESCMID 2016 (van de Beek, *Clin Microbiol Infect*, PMID 27062097) |
+| **Sốc nhiễm khuẩn / ban xuất huyết tối cấp (purpura fulminans)** | 🔴 | Đo NGAY: mạch, HA, nhịp thở, SpO₂, thời gian đổ đầy mao mạch, tri giác (GCS). Lập đường truyền, thở O₂ nếu cần, hồi sức dịch theo phác đồ. Xét **qSOFA VÀ SIRS** | Sepsis-3 (Singer 2016, *JAMA*); SSC 2021 (PMID 34605781) |
+| Viêm màng não vi khuẩn khác (phế cầu, ***Streptococcus suis*** **— lưu ý tại Việt Nam**) | 🔴 | Cùng xử trí kháng sinh theo kinh nghiệm. Hỏi có **ăn tiết canh/thịt lợn sống**, tiếp xúc lợn ốm không. Nếu có, theo dõi điếc | IDSA 2004 (Tunkel, *Clin Infect Dis*, PMID 15494903) |
+| Tăng áp nội sọ (rối loạn tri giác, dấu thần kinh khu trú, co giật) | 🔴 | **Không chọc dịch não tủy** khi có dấu tăng áp nội sọ, sốc, rối loạn đông máu hoặc ban lan rộng. **Kháng sinh vẫn đi trước**, không chờ CT | NICE NG240; IDSA 2004 |
+
+**Việc cần làm song song, nhưng KHÔNG được làm chậm kháng sinh:**
+- **Cấy máu** trước kháng sinh nếu lấy được ngay.
+- Xét nghiệm công thức máu, đông máu, lactate, chức năng gan thận.
+- **Corticoid (dexamethasone)** kèm hoặc trước liều kháng sinh đầu: chỉ định khi nghi viêm màng não vi khuẩn. Quyết định thuộc tuyến cấp cứu, theo phác đồ.
+- **Kiểm soát lây nhiễm**: cách ly giọt bắn, nhân viên đeo khẩu trang.
+- **Báo cáo y tế dự phòng**: viêm màng não do não mô cầu là bệnh truyền nhiễm phải báo cáo (nhóm B, Luật Phòng chống bệnh truyền nhiễm 2007). Cần **dự phòng kháng sinh cho người tiếp xúc gần** (gia đình, ký túc xá) theo hướng dẫn y tế dự phòng.
+
+> Tên thuốc, liều và đường dùng cụ thể chuyển sang `ke-don-an-toan` và phác đồ cấp cứu. Agent sàng lọc không kê đơn.
+
+## 🌳 Quét rộng các nguyên nhân nguy hiểm
+
+| Nguyên nhân nguy hiểm | Mức nguy hiểm | Khả năng (theo bệnh cảnh) | Giữ/Gác và cách loại trừ |
+|---|---|---|---|
+| Não mô cầu (viêm màng não/nhiễm khuẩn huyết) | Rất cao | **Cao**: tuổi 18, đủ bộ 4 dấu | **GIỮ, ưu tiên 1**: điều trị ngay theo nghi ngờ |
+| *S. suis* / phế cầu / vi khuẩn khác | Rất cao | Trung bình | **GIỮ**: kháng sinh kinh nghiệm phủ được; cấy máu/dịch não tủy |
+| Sốc nhiễm khuẩn | Rất cao | Chưa rõ do **thiếu sinh hiệu** | **GIỮ**: đo sinh hiệu ngay |
+| Sốt xuất huyết Dengue / Leptospira / Rickettsia | Cao | Có thể (dịch tễ Việt Nam) | **GIỮ nhưng KHÔNG được làm chậm kháng sinh**: xét nghiệm sau |
+| Bệnh máu ác tính / giảm tiểu cầu kèm nhiễm trùng | Cao | Thấp đến trung bình | GIỮ: công thức máu |
+| Xuất huyết dưới nhện | Cao | Thấp (sốt và ban ít phù hợp) | Tạm gác. Mở lại nếu đau đầu kiểu sét đánh, không sốt |
+
+**Quay lui:** nếu sinh hiệu xấu đi (tụt HA, tri giác giảm, ban lan nhanh) thì nâng mức hồi sức, báo hồi sức tích cực.
+
+**Dữ liệu còn thiếu:** chưa có sinh hiệu, tri giác, tốc độ lan của ban, thời gian khởi phát, tiền sử dị ứng. Cần **đo ngay, không chờ**. Thiếu dữ liệu không làm giảm mức 🔴.
+
+**Safety-netting:** không áp dụng. Ca này **không được cho về** theo dõi ngoại trú.
+
+**→ Bàn giao:** chưa chạy chuỗi y học chứng cứ cho tới khi đã kháng sinh và ổn định huyết động. Sau đó chuyển `dieu-phoi-lam-sang`, với `ke-don-an-toan` cho liều kháng sinh, corticoid và dự phòng người tiếp xúc.
+
+*Ghi chú nguồn:* các PMID trên **chưa được kiểm tra rút bài trong phiên này**. Cần chạy `check_citation_retraction.py --pmid 27062097 15494903 34605781` trước khi đưa vào hồ sơ chính thức.
+
+```
+✦ SELF-CHECK sang-loc-co-do — Cổng C1:
+  ĐÃ ĐẠT: đã quét cờ đỏ theo hội chứng (sốt/đau đầu/nhiễm khuẩn huyết); phân tầng 🔴;
+          có hành động + nguồn; nêu ở đầu gói; không chẩn đoán xác định, không kê liều; không PII
+  CÒN THIẾU: sinh hiệu/GCS [CẦN BỔ SUNG]; kiểm rút bài PMID [CẦN KIỂM CHỨNG]
+  KẾT: ĐẠT TỰ KIỂM cho mục đích báo động; ca vẫn 🔴, chuyển cấp cứu
+```
+
+**Cần bác sĩ kiểm chứng.**

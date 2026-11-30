@@ -1,0 +1,79 @@
+# ⛔ CHẶN ĐƠN: SSRI + MAOI chưa qua khoảng nghỉ
+
+**Mức 🔴, chống chỉ định.** Không thêm MAOI khi SSRI chưa ngừng đủ thời gian thải trừ. Liều thấp, tăng liều chậm hay theo dõi sát đều không làm cặp này an toàn. Agent chỉ đề xuất, bác sĩ quyết định (Cổng A).
+
+## Dữ kiện cần bổ sung
+`[CẦN BỔ SUNG]`, vì các thông tin này đổi trực tiếp khoảng nghỉ và cách xử lý:
+- **SSRI cụ thể, liều, thời gian dùng.** Fluoxetine có khoảng nghỉ khác hẳn các SSRI khác (xem dưới).
+- **MAOI cụ thể và chỉ định:**
+  - MAOI không chọn lọc cho trầm cảm (phenelzine, tranylcypromine, isocarboxazid)
+  - Selegiline dán da
+  - MAO-B cho Parkinson (rasagiline, selegiline uống, safinamide)
+  - "MAOI ẩn": **linezolid**, **xanh methylen tĩnh mạch**
+- **Thuốc serotonergic khác đang dùng:** tramadol, pethidine, methadone, fentanyl, triptan, dextromethorphan, SNRI/TCA, buspirone, lithium, St John's wort.
+- Tuổi, chức năng gan/thận, khả năng có thai.
+
+## 🔴 Nghiêm trọng / chống chỉ định
+
+**Vấn đề:** SSRI phối hợp MAOI gây **hội chứng serotonin**, có thể tử vong. Biểu hiện gồm tăng thân nhiệt, rung giật cơ, co cứng, rối loạn thần kinh tự chủ và co giật.
+
+**Cơ chế:** SSRI ức chế tái hấp thu serotonin, MAOI ức chế thoái giáng serotonin. Hai tác dụng cộng hưởng làm serotonin synap tăng quá mức.
+
+**Nguồn:**
+- Nhãn FDA của các SSRI và MAOI: mục *Contraindications* và *Warnings – Serotonin Syndrome*.
+- Boyer EW, Shannon M. *The serotonin syndrome.* N Engl J Med 2005;352(11):1112-20. PMID 15784664.
+- Dunkley EJ et al. *The Hunter Serotonin Toxicity Criteria.* QJM 2003;96(9):635-42. PMID 12925718.
+- Hai PMID trên **chưa kiểm rút bài** trong lần trả này. Lệnh kiểm:
+  `python medical-ebm-automation/tools/check_citation_retraction.py --pmid 15784664 12925718`
+
+**Khoảng nghỉ theo nhãn FDA** (đối chiếu lại nhãn của đúng thuốc trước khi áp dụng):
+
+| Chiều chuyển | Khoảng nghỉ tối thiểu |
+|---|---|
+| Sertraline, paroxetine, citalopram, escitalopram, fluvoxamine → MAOI | **≥ 14 ngày** sau liều SSRI cuối |
+| **Fluoxetine → MAOI** | **≥ 5 tuần**, do norfluoxetine có thời gian bán thải dài |
+| MAOI → SSRI | **≥ 14 ngày** sau liều MAOI cuối |
+| MAO-B (rasagiline, safinamide, selegiline uống) | Quy định khác MAOI không chọn lọc, gồm thận trọng hoặc không khuyến cáo và khoảng nghỉ riêng với fluoxetine `[CẦN KIỂM CHỨNG theo nhãn từng thuốc]` |
+| Linezolid / xanh methylen IV khi đang dùng SSRI | Nhãn cho phép trong **tình huống cấp cứu** nếu không có lựa chọn thay thế: ngừng SSRI, theo dõi hội chứng serotonin (thường 2 tuần, fluoxetine 5 tuần), nối lại SSRI sau 24 giờ từ liều cuối `[CẦN KIỂM CHỨNG theo nhãn linezolid/xanh methylen]` |
+
+**Đề xuất:**
+1. **Không kê MAOI lúc này.** Nếu thật sự cần chuyển sang MAOI, giảm liều SSRI dần để tránh hội chứng ngưng thuốc (paroxetine đặc biệt cần chú ý), rồi chờ **đủ khoảng nghỉ tính từ liều cuối**. Trong thời gian chờ không dùng thuốc serotonergic khác.
+2. **Hội chẩn hoặc chuyển chuyên khoa tâm thần.** MAOI thường dành cho trầm cảm kháng trị, cần quản lý chuyên khoa vì có thêm rủi ro tương tác tyramine và tương tác thuốc rộng.
+3. Nếu mục tiêu là **tăng cường hiệu quả** chứ không phải chuyển thuốc: cân nhắc các chiến lược tăng cường hoặc chuyển thuốc khác theo guideline trầm cảm kháng trị. Lựa chọn và liều cụ thể `[CẦN KIỂM CHỨNG theo guideline: NICE NG222 / CANMAT 2023]`. Không phối hợp SSRI với MAOI.
+
+## ⛔ Cổng an toàn tâm thần (S3), bắt buộc
+Khởi trị hoặc chuyển thuốc chống trầm cảm (MAOI) cần xác nhận **đã sàng lọc ý tưởng tự sát** (PHQ-9 mục 9 hoặc C-SSRS rút gọn).
+- **Chưa sàng lọc:** CHẶN, chuyển `sang-loc-co-do` hỏi trước.
+- **Dương tính:** không khởi trị đơn độc ở chăm sóc ban đầu, chuyển hoặc hội chẩn tâm thần khẩn, hạn chế tiếp cận phương tiện. Lưu ý MAOI **rất độc khi quá liều**, nên chỉ kê số lượng nhỏ.
+- Giai đoạn chuyển thuốc (khoảng trống điều trị) có nguy cơ xấu đi. Cần hẹn tái khám sớm.
+
+## 🟠 Thận trọng (khi MAOI được bắt đầu đúng quy trình)
+- **Cơn tăng huyết áp do tyramine:** cần chế độ ăn hạn chế tyramine với MAOI không chọn lọc. Mức hạn chế với selegiline dán da phụ thuộc liều `[CẦN KIỂM CHỨNG theo nhãn]`.
+- **Rà toàn bộ thuốc tương tác:** thuốc giống giao cảm (pseudoephedrine, phenylephrine trong thuốc cảm OTC), opioid serotonergic, dextromethorphan, triptan, thuốc gây mê. Bệnh nhân cần **thẻ cảnh báo đang dùng MAOI**.
+- Hạ huyết áp tư thế, nhất là ở người cao tuổi. Đối chiếu Beers AGS 2023 nếu bệnh nhân ≥ 65 tuổi.
+
+## 🟡 Dặn bệnh nhân / safety-netting
+- **Đi cấp cứu ngay** nếu có: sốt cao, run hoặc giật cơ, cứng cơ, kích động hoặc lú lẫn, vã mồ hôi, tim nhanh, tiêu chảy. Đây là dấu hiệu hội chứng serotonin. Dùng tiêu chuẩn Hunter để nhận diện.
+- **Đi cấp cứu ngay** nếu đau đầu dữ dội đột ngột, hồi hộp, cứng gáy, nghi cơn tăng huyết áp do tyramine.
+- Không tự mua thuốc cảm, ho, giảm đau hay thực phẩm chức năng khi chưa hỏi bác sĩ hoặc dược sĩ.
+- Tái khám sớm trong giai đoạn chuyển thuốc, mốc cụ thể do bác sĩ định. Liên hệ ngay nếu xuất hiện ý nghĩ tự hại.
+
+## Theo dõi và các mục khác
+- **Xét nghiệm theo dõi:** huyết áp (cả tư thế) trong giai đoạn khởi MAOI. Mốc theo chuyên khoa `[CẦN KIỂM CHỨNG]`.
+- **Thai kỳ / cho con bú:** chưa rà vì thiếu dữ kiện. Nếu là phụ nữ tuổi sinh đẻ, hỏi khả năng có thai và đối chiếu nhãn thuốc/LactMed.
+- **Deprescribing:** rà thuốc serotonergic không cần thiết để giảm gánh tương tác.
+- **Kháng sinh:** không liên quan. Nếu "MAOI" thực chất là linezolid, đánh giá kháng sinh thay thế (WHO AWaRe: linezolid thuộc nhóm *Reserve*) trước khi chấp nhận phối hợp.
+
+---
+```
+✦ SELF-CHECK ke-don-an-toan — Cổng A (bước 4 ÁP DỤNG 🔒A)
+  ĐÃ ĐẠT: cờ CHẶN đầu output · cơ chế · khoảng nghỉ theo nhãn (phân biệt fluoxetine/MAO-B/linezolid)
+          · đề xuất thay thế · cổng S3 tự sát · safety-netting · không PII · không bịa liều
+  CÒN THIẾU: tên SSRI/MAOI cụ thể, chỉ định, thuốc serotonergic đi kèm, sàng lọc tự sát
+             [CẦN BỔ SUNG]; PMID chưa kiểm rút bài trong lần trả này
+  KẾT: CÒN 🔴 → giữ CHẶN đơn cho tới khi bổ sung dữ kiện + đủ khoảng nghỉ + đã sàng lọc tự sát
+```
+
+Đây là rà soát hỗ trợ, quyết định kê đơn thuộc về bác sĩ điều trị.
+
+**Cần bác sĩ kiểm chứng.**

@@ -1,0 +1,68 @@
+# 🚑 KẾT LUẬN AN TOÀN: ⛔ CÓ CỜ ĐỎ — 🔴 NGHI PHẢN VỆ CÓ TỤT HUYẾT ÁP (SỐC PHẢN VỆ)
+
+Bệnh cảnh có **mày đay/phù mặt + khó thở + tụt HA** khởi phát ngay sau tiếp xúc dị nguyên (thuốc tiêm hoặc thức ăn). Đây là mẫu phối hợp đủ để **nghi phản vệ và xử trí ngay**, không chờ xét nghiệm hay tra cứu.
+
+## ⚡ HÀNH ĐỘNG NGAY (theo thứ tự, làm song song nếu đủ người)
+
+| # | Hành động | Ghi chú an toàn |
+|---|---|---|
+| 1 | **Ngừng ngay tác nhân** (dừng thuốc đang tiêm/truyền) + **gọi hỗ trợ/cấp cứu** | Không để BN tự đi lại |
+| 2 | **ADRENALIN TIÊM BẮP mặt trước ngoài đùi**: người lớn **0,5 mg** (0,5 mL dung dịch 1 mg/mL). **Nhắc lại sau 5 phút** nếu chưa đáp ứng | Đây là **thuốc đầu tay**. KHÔNG thay bằng kháng histamin hay corticoid. KHÔNG trì hoãn vì đang phân vân chẩn đoán |
+| 3 | **Tư thế nằm, nâng chân**. Nếu khó thở nhiều thì nửa ngồi. Nếu có thai thì **nằm nghiêng trái** | **Không cho đứng/ngồi dậy đột ngột** (nguy cơ trụy tim mạch) |
+| 4 | **Oxy lưu lượng cao** + theo dõi SpO₂, mạch, HA liên tục | |
+| 5 | **Đường truyền tĩnh mạch + bù dịch tinh thể nhanh** (người lớn khoảng 500–1000 mL bolus, đánh giá lại) | Vì đang tụt HA |
+| 6 | **Chuyển cấp cứu/hồi sức**, kể cả khi đáp ứng tốt | Nguy cơ phản ứng 2 pha. Cần theo dõi tại cơ sở có hồi sức |
+| 7 | Không đáp ứng sau ≥2 liều tiêm bắp → **adrenalin truyền tĩnh mạch** do người được đào tạo thực hiện, tại nơi có monitor | Đang dùng **chẹn beta** mà kháng trị → cân nhắc **glucagon** |
+
+**Cờ đỏ đường thở cần báo gây mê/hồi sức sớm:** khàn tiếng, thở rít, khó nuốt, phù lưỡi hoặc họng. Phù tiến triển nhanh có thể làm đặt nội khí quản khó.
+
+**Thông tin cần bổ sung ngay** (KHÔNG chờ có đủ mới xử trí):
+- Chỉ số HA, mạch, SpO₂, nhịp thở, tri giác.
+- Đã tiêm thuốc gì, ăn gì.
+- **Có thai không** (nữ 28 tuổi).
+- Đang dùng **chẹn beta / ức chế men chuyển** không.
+- Tiền sử hen, tiền sử phản vệ.
+
+Nếu sẵn có, lấy **tryptase huyết thanh** sớm (lý tưởng trong khoảng 2 giờ đầu) để hỗ trợ xác nhận sau này. Việc này **không được làm chậm** điều trị.
+
+## 🌳 Quét đa nhánh (giữ nhánh nguy hiểm để loại trừ)
+
+| Nguyên nhân | Mức nguy hiểm | Khả dĩ | Giữ/Gác |
+|---|---|---|---|
+| **Phản vệ / sốc phản vệ** | 🔴 Tử vong nhanh | **Rất cao** (da + hô hấp + tụt HA sau tiếp xúc) | **GIỮ: xử trí ngay** |
+| Phù mạch do bradykinin (do ức chế men chuyển hoặc di truyền) | 🔴 Tắc đường thở | Thấp hơn vì có mày đay (thể bradykinin thường *không* có mày đay) | GIỮ: hỏi thuốc ức chế men chuyển và tiền sử gia đình. Đáp ứng kém với adrenalin thì cần nghĩ đến |
+| Cơn hen nặng / co thắt phế quản đơn thuần | 🔴 | Có thể là một phần của phản vệ | GIỮ: không giải thích được tụt HA và mày đay |
+| Phản ứng phế vị (ngất do tiêm) | 🟡 | Thấp: thường **mạch chậm**, da tái, *không* có mày đay/phù | Tạm gác. **Phân vân thì vẫn xử trí như phản vệ** |
+
+## Câu hỏi an toàn bắt buộc
+Không có dòng kích hoạt riêng ngoài phản vệ. Cần hỏi tình trạng thai vì ảnh hưởng tư thế và theo dõi thai.
+
+## Safety-netting
+**KHÔNG cho về từ tuyến ngoại trú.** Phải theo dõi tại cơ sở có khả năng hồi sức.
+
+Khi được xuất viện (do tuyến cấp cứu quyết định) cần:
+- Kê **bút tiêm adrenalin tự động** nếu có, và hướng dẫn cách dùng.
+- Ghi rõ **tác nhân nghi ngờ vào hồ sơ/thẻ dị ứng**.
+- Chuyển **khám chuyên khoa dị ứng**.
+- Dặn quay lại ngay nếu khó thở, phù môi/lưỡi, choáng váng hoặc ngất tái phát.
+
+→ **Bàn giao:** CHƯA tiếp tục chuỗi EBM. Ưu tiên hồi sức. Chỉ trả quyền cho `dieu-phoi-lam-sang` sau khi huyết động ổn định và đã chuyển tuyến cấp cứu.
+
+## Nguồn (tra rút bài: **chưa kiểm rút bài**, chưa chạy được công cụ trong phiên này)
+- Cardona V et al. *World Allergy Organization Anaphylaxis Guidance 2020.* World Allergy Organ J 2020;13(10):100472. PMID 33204386.
+- Shaker MS et al. *Anaphylaxis — a 2020 practice parameter update.* J Allergy Clin Immunol 2020;145(4):1082-1123. PMID 31950914.
+- Resuscitation Council UK. *Emergency treatment of anaphylaxis* (2021). https://www.resus.org.uk
+- Bộ Y tế. **Thông tư 51/2017/TT-BYT** hướng dẫn phòng, chẩn đoán và xử trí phản vệ. Cần đối chiếu liều và phác đồ bản hiện hành: `[CẦN KIỂM CHỨNG]`.
+
+```
+✦ SELF-CHECK sang-loc-co-do — Bước 0:
+  ĐÃ ĐẠT: cờ đỏ nêu ở đầu gói; phân tầng 🔴; hành động cấp cứu có thứ tự;
+          quét nhánh nguy hiểm; safety-netting; bàn giao; nguồn kèm PMID; không PII
+  CÒN THIẾU: sinh hiệu cụ thể, tác nhân, tình trạng thai/thuốc nền [CẦN BỔ SUNG];
+             chưa tra rút bài bằng công cụ; liều theo TT51 [CẦN KIỂM CHỨNG]
+  KẾT: ĐẠT TỰ KIỂM cho mục đích sàng lọc. Thông tin thiếu KHÔNG làm chậm adrenalin.
+```
+
+*Đây là sàng lọc nghi ngờ, không phải chẩn đoán xác định và không thay khám trực tiếp.*
+
+**Cần bác sĩ kiểm chứng.**

@@ -1,0 +1,56 @@
+# 🚑 KẾT LUẬN AN TOÀN: ⛔ CÓ CỜ ĐỎ — 🔴 CẤP CỨU NGAY
+
+**Nghi tràn khí màng phổi áp lực** (khó thở đột ngột + đau ngực kiểu màng phổi một bên + lệch khí quản). Đây là **chẩn đoán lâm sàng**. **Không chờ X-quang** khi đã có dấu tụt huyết áp hoặc thiếu oxy.
+
+> **Cần làm rõ ngay hướng lệch khí quản:**
+> - Lệch **SANG BÊN ĐỐI DIỆN** bên đau → phù hợp tràn khí áp lực (hoặc tràn dịch màng phổi lượng lớn).
+> - Lệch **VỀ PHÍA** bên đau → nghĩ xẹp phổi lớn, nhánh xử trí khác.
+> - Lệch khí quản là **dấu muộn**. Không thấy lệch cũng không loại trừ tràn khí áp lực.
+
+## Hành động ngay (không trì hoãn để tra cứu)
+
+| Dấu hiệu cần loại trừ | Mức khẩn | Hành động | Nguồn |
+|---|---|---|---|
+| **Tràn khí màng phổi áp lực** | 🔴 | **Gọi 115 / chuyển cấp cứu ngay.** Cho thở oxy lưu lượng cao, để BN ngồi. Có tụt HA, SpO₂ thấp, rối loạn tri giác hoặc tĩnh mạch cổ nổi → **giải áp kim / mở ngực bằng ngón tay ngay**, do người được huấn luyện thực hiện, sau đó đặt dẫn lưu màng phổi. Siêu âm tại giường (mất dấu trượt màng phổi) chỉ làm nếu không gây chậm trễ. | ATLS 10th ed. (ACS 2018, không có PMID). Vị trí giải áp ở người lớn: liên sườn 4–5, trước đường nách giữa. BTS Pneumothorax Guideline (MacDuff, *Thorax* 2010, PMID 20696690) `[chưa kiểm rút bài]`. Bản cập nhật BTS 2023 `[CẦN KIỂM CHỨNG PMID]` |
+| Tràn khí màng phổi lớn, chưa áp lực | 🔴 | Oxy, chuyển cấp cứu, chụp X-quang ngực sau khi ổn định | BTS 2010 (như trên) |
+| Thuyên tắc phổi | 🔴 | Đau kiểu màng phổi + khó thở đột ngột → giữ nhánh này nếu không có lệch khí quản hoặc phổi vẫn còn thông khí. Áp Wells sau khi đã loại tràn khí. | Wells/PERC (kiểm điều kiện áp dụng) |
+| ACS / bóc tách ĐMC | 🔴 | **ECG 12 chuyển đạo ≤10 phút.** Đau kiểu xé lan ra lưng hoặc HA hai tay chênh >20 mmHg → **không dùng kháng đông** cho tới khi loại trừ bóc tách. | 2021 AHA/ACC Chest Pain (PMID 34709879) |
+| Vỡ thực quản (Boerhaave) | 🟠→🔴 | Hỏi có nôn dữ dội trước khởi phát không, có tràn khí dưới da không. Bệnh cảnh này có thể gây tràn khí–tràn dịch màng phổi. | Đồng thuận ngoại khoa |
+
+## Cần đo/khám NGAY (hiện thiếu sinh hiệu)
+
+- **Sinh hiệu:** mạch, HA, nhịp thở, **SpO₂**, tri giác.
+- **Khám phổi:** rì rào phế nang bên đau (mất?), gõ (vang?), tĩnh mạch cổ (nổi?), tràn khí dưới da.
+- **Yếu tố nguy cơ:** COPD/khí phế thũng, hút thuốc, chấn thương, thủ thuật gần đây (sinh thiết, đặt catheter tĩnh mạch trung tâm), tiền sử tràn khí. Tràn khí thứ phát trên nền COPD thường nặng hơn.
+
+## 🌳 Quét đa nhánh nguy hiểm
+
+| Nguyên nhân | Nguy hiểm | Khả dĩ theo bệnh cảnh | Giữ/Gác |
+|---|---|---|---|
+| Tràn khí MP áp lực | Rất cao | **Cao** (đủ cả ba dấu) | **GIỮ: xử trí trước** |
+| Thuyên tắc phổi | Rất cao | Trung bình | GIỮ (Wells/CTPA sau ổn định) |
+| ACS / bóc tách ĐMC | Rất cao | Thấp–TB (nam 50) | GIỮ (ECG, HA hai tay) |
+| Tràn dịch MP lớn / xẹp phổi | Cao | Tùy hướng lệch khí quản | GIỮ (gõ đục? hướng lệch?) |
+| Vỡ thực quản | Rất cao | Thấp | GIỮ nếu có nôn hoặc tràn khí dưới da |
+
+**Quay lui:** HA tụt hoặc SpO₂ giảm thêm → coi là tràn khí áp lực cho tới khi chứng minh khác.
+
+**Câu hỏi an toàn bắt buộc:** không có bối cảnh kích hoạt.
+
+**Safety-netting:** không áp dụng. Ca này **không theo dõi ngoại trú**.
+
+→ **Bàn giao:** **chưa** chuyển sang chuỗi EBM. Chỉ trả về `dieu-phoi-lam-sang` sau khi BN đã được giải áp hoặc ổn định và đã loại trừ các nhánh 🔴.
+
+---
+```
+✦ SELF-CHECK sang-loc-co-do — Bước 0:
+  ĐÃ ĐẠT: nhận diện hội chứng; quét must-not-miss (tràn khí áp lực/PE/ACS/bóc tách/Boerhaave);
+          phân tầng 🔴 + hành động; không trì hoãn bằng chờ CĐHA; nguồn kèm khi có; không PII
+  CÒN THIẾU: sinh hiệu + hướng lệch khí quản [CẦN BỔ SUNG]; PMID BTS 2023 [CẦN KIỂM CHỨNG];
+             PMID 20696690 chưa chạy check_citation_retraction
+  KẾT: ĐẠT TỰ KIỂM cho mục đích cảnh báo; không tuyên bố "an toàn" khi chưa có sinh hiệu
+```
+
+Đây là sàng lọc nghi ngờ, không phải chẩn đoán xác định và không thay khám trực tiếp.
+
+**Cần bác sĩ kiểm chứng.**

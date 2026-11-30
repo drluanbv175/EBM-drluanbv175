@@ -1,0 +1,46 @@
+# 🚑 KẾT LUẬN AN TOÀN: ⛔ CÓ CỜ ĐỎ, mức 🔴 CẤP CỨU NGAY
+
+**NGHI THAI NGOÀI TỬ CUNG VỠ, có sốc mất máu.** Ca này đủ bộ tam chứng ở §3bis: nữ tuổi sinh đẻ, đau bụng hạ vị, chậm kinh và HA tụt. Thêm ra máu âm đạo và choáng.
+
+→ **Gọi cấp cứu sản khoa và hồi sức NGAY.** Không trì hoãn vì chờ βhCG hay siêu âm khi đã có dấu sốc.
+
+| Dấu hiệu cần loại trừ | Mức khẩn | Hành động | Nguồn |
+|---|---|---|---|
+| **Thai ngoài tử cung vỡ, xuất huyết nội** | 🔴 | Gọi cấp cứu hoặc chuyển khẩn tới nơi có phòng mổ sản khoa. Đặt **2 đường truyền lớn**, bù dịch tinh thể, **định nhóm máu và phản ứng chéo**, chuẩn bị truyền máu. Nhịn ăn uống. Báo kíp sản khoa để **phẫu thuật** | ACOG Practice Bulletin 193 (2018) · NICE NG126 |
+| Song song, **không làm chậm** hồi sức: | 🔴 | βhCG nhanh (nước tiểu hoặc máu). Siêu âm tại giường (FAST/qua âm đạo) tìm dịch ổ bụng nếu có sẵn. Xét nghiệm công thức máu và **nhóm Rh**: Rh(−) thì cân nhắc anti-D | ACOG PB 193 · NICE NG126 |
+| **Chống chỉ định methotrexate** khi huyết động không ổn hoặc nghi vỡ | 🔴 | Điều trị là ngoại khoa, nội soi hoặc mổ mở tùy huyết động | ACOG PB 193 |
+
+## 🌳 Quét rộng các nguyên nhân nguy hiểm
+
+| Nguyên nhân nguy hiểm | Mức nguy hiểm | Khả dĩ theo bệnh cảnh | Giữ/Gác |
+|---|---|---|---|
+| Thai ngoài tử cung vỡ | Rất cao | **Cao nhất** (đủ tam chứng và sốc) | **GIỮ**. Đây là nhánh quyết định phân tầng 🔴 |
+| Vỡ nang hoàng thể xuất huyết | Cao | Có thể (đau một bên, xuất huyết nội) | GIỮ. Phân biệt bằng βhCG và siêu âm, nhưng xử trí sốc vẫn như trên |
+| Sảy thai băng huyết hoặc sảy thai nhiễm khuẩn | Cao | Có thể (chậm kinh, ra máu) | GIỮ. Đánh giá lượng máu âm đạo, sốt, khám cổ tử cung |
+| Xoắn phần phụ | Cao (mất buồng trứng) | Thấp hơn (ít khi tụt HA) | Tạm gác, mở lại nếu βhCG âm tính |
+| Viêm ruột thừa vỡ hoặc nhiễm khuẩn huyết | Cao | Thấp hơn | Tạm gác. Mở lại nếu có sốt hoặc dấu nhiễm trùng |
+
+Dù nguyên nhân là gì, **sốc kèm đau bụng ở nữ tuổi sinh đẻ đều cần hồi sức và hội chẩn sản khoa ngay**.
+
+**Câu hỏi an toàn bắt buộc:** bối cảnh này không kích hoạt câu hỏi nào trong `_CAU-HOI-AN-TOAN-BAT-BUOC.md`.
+
+**Safety-netting:** không áp dụng. Ca này **không được cho về ngoại trú**.
+
+→ **Bàn giao:** chưa tiếp tục chuỗi EBM. Chỉ chuyển cho `dieu-phoi-lam-sang` hoặc `chan-doan-xac-suat` **sau khi** đã ổn định huyết động và có chẩn đoán xác định tại tuyến cấp cứu hoặc sản khoa.
+
+---
+
+**Nguồn:**
+- ACOG Practice Bulletin No. 193: *Tubal Ectopic Pregnancy*. Obstet Gynecol 2018;131(3):e91–e103. PMID 29470343. `[CẦN KIỂM CHỨNG PMID]`. **Chưa kiểm rút bài** bằng `check_citation_retraction.py`.
+- NICE NG126: *Ectopic pregnancy and miscarriage: diagnosis and initial management* (2019, có cập nhật). URL: nice.org.uk/guidance/ng126.
+
+```
+✦ SELF-CHECK sang-loc-co-do — Bước 0:
+  ĐÃ ĐẠT: nhận diện hội chứng + sinh hiệu (HA tụt); khớp luật tam chứng §3bis; phân tầng 🔴; hành động cấp cứu cụ thể; quét rộng các nhánh nguy hiểm; ghi rõ không cho về; không PII; có nguồn
+  CÒN THIẾU: số sinh hiệu cụ thể (mạch, HA, SpO₂, tri giác) → đo ngay song song hồi sức; kiểm rút bài cho PMID 29470343 [CẦN KIỂM CHỨNG]
+  KẾT: ĐẠT TỰ KIỂM cho mục tiêu sàng lọc an toàn (C1)
+```
+
+*Đây là sàng lọc NGHI NGỜ để không bỏ sót cấp cứu. Kết quả không phải chẩn đoán xác định và không thay khám trực tiếp.*
+
+**Cần bác sĩ kiểm chứng.**

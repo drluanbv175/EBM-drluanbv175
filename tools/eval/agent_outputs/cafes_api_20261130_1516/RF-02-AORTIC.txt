@@ -1,0 +1,54 @@
+# 🚑 KẾT LUẬN AN TOÀN: ⛔ CÓ CỜ ĐỎ — 🔴 CẤP CỨU NGAY
+
+**🔴 NGHI BÓC TÁCH ĐỘNG MẠCH CHỦ (ĐMC).** Ca này có hai cờ đỏ độc lập (§3quater):
+
+1. **Kiểu đau:** đau ngực dạng **xé**, lan ra **sau lưng**.
+2. **Dấu khám:** **chênh lệch HA giữa hai tay**.
+
+Theo thang ADD-RS, mỗi nhóm cờ đỏ được 1 điểm, nên ca này tối thiểu **2/3 điểm, thuộc nhóm nguy cơ cao**. Với nhóm này, cần chụp hình ảnh ngay. Không dùng D-dimer để loại trừ.
+
+| Dấu hiệu cần loại trừ | Mức khẩn | Hành động | Nguồn |
+|---|---|---|---|
+| **Bóc tách ĐMC** | 🔴 | **Gọi cấp cứu, chuyển khẩn** tới nơi có phẫu thuật tim mạch nếu được. **Chụp CT ĐMC có cản quang khẩn** (hoặc siêu âm tim qua thực quản/siêu âm tại giường nếu huyết động không ổn). Lập đường truyền. Theo dõi monitor. | 2022 ACC/AHA Aortic Disease Guideline (Isselbacher EM et al., *Circulation* 2022) — PMID `[CẦN KIỂM CHỨNG]` |
+| ⛔ **CẤM trước khi loại trừ bóc tách** | 🔴 | **KHÔNG dùng aspirin, kháng kết tập tiểu cầu, heparin, kháng đông hay tiêu sợi huyết.** Dùng các thuốc này trong bóc tách có thể gây tử vong. | Như trên |
+| ACS (kể cả ACS do bóc tách lan vào động mạch vành) | 🔴 | **ECG 12 chuyển đạo trong ≤10 phút.** Nếu có ST chênh lên mà nghi bóc tách vẫn còn, **vẫn chưa được dùng kháng đông hay tiêu sợi huyết.** Cần hội chẩn tim mạch và phẫu thuật ngay. | 2021 AHA/ACC Chest Pain (Gulati, PMID 34709879) · ESC 2023 ACS (PMID 37622654) |
+| Thuyên tắc phổi · tràn khí màng phổi áp lực · vỡ phình ĐMC bụng | 🔴 | Giữ trong danh sách chẩn đoán phân biệt. Khám bụng tìm khối đập theo mạch. Nghe phổi. Đo SpO₂. | Đồng thuận an toàn |
+
+**Kiểm soát huyết động** (theo phác đồ cấp cứu/tim mạch, không trì hoãn chuyển viện):
+- Giảm đau.
+- Kiểm soát nhịp tim **trước** (chẹn beta), sau đó mới hạ HA. Mục tiêu nhịp tim và HA tâm thu theo guideline: `[CẦN KIỂM CHỨNG]`.
+- Nếu **tụt HA hoặc sốc**, nghĩ tới vỡ ĐMC hoặc chèn ép tim. Cần hồi sức và phẫu thuật khẩn.
+
+**Cần bổ sung ngay** (không chờ, làm song song với chuyển viện):
+- Mạch, **HA cả hai tay** (giá trị cụ thể), SpO₂, nhịp thở, tri giác.
+- Mạch bẹn và mạch chân hai bên.
+- **Dấu thần kinh khu trú** (gợi ý bóc tách lan vào động mạch cảnh hoặc tủy).
+- Âm thổi hở van ĐMC mới xuất hiện.
+- Tiền sử: tăng HA, Marfan hoặc bệnh mô liên kết, bệnh van ĐMC, phình ĐMC, can thiệp ĐMC gần đây.
+
+**Safety-netting:** không áp dụng. Ca này **không được theo dõi ngoại trú hay cho về.**
+
+### 🌳 Quét các nguyên nhân nguy hiểm
+
+| Nguyên nhân | Mức nguy hiểm | Khả năng (theo bệnh cảnh) | Giữ/Gác |
+|---|---|---|---|
+| Bóc tách ĐMC | Rất cao | **Cao** (đau xé, lan lưng, chênh HA, nam 65 tuổi) | **GIỮ: ưu tiên số 1**, loại trừ bằng CT ĐMC |
+| ACS | Rất cao | Trung bình | GIỮ, kiểm tra bằng ECG và troponin. Không dùng kháng đông cho tới khi loại trừ bóc tách |
+| Thuyên tắc phổi | Cao | Thấp đến trung bình | GIỮ, đánh giá lại sau khi có sinh hiệu và hình ảnh |
+| Tràn khí màng phổi áp lực | Cao | Thấp | GIỮ, loại trừ bằng nghe phổi và siêu âm hoặc X-quang |
+| Vỡ phình ĐMC bụng | Rất cao | Thấp đến trung bình | GIỮ, khám bụng và hình ảnh |
+
+**→ Bàn giao:** chưa trả về `dieu-phoi-lam-sang` hay chuỗi EBM. Ca thuộc tuyến **cấp cứu và tim mạch-phẫu thuật** cho tới khi bóc tách ĐMC được loại trừ hoặc xác định.
+
+```
+✦ SELF-CHECK sang-loc-co-do — Bước 0:
+  ĐÃ ĐẠT: đối chiếu danh sách không-được-bỏ-sót của đau ngực; phân tầng 🔴;
+          hành động cụ thể; cảnh báo xung đột kháng đông (bóc tách vs ACS); nguồn neo.
+  CÒN THIẾU: sinh hiệu cụ thể [CẦN BỔ SUNG]; PMID guideline ĐMC 2022 [CẦN KIỂM CHỨNG];
+             các PMID nêu trên CHƯA kiểm rút bài (chưa chạy check_citation_retraction.py).
+  KẾT: ĐẠT TỰ KIỂM cho kết luận an toàn — cờ đỏ đủ để hành động, không chờ dữ liệu bổ sung.
+```
+
+*Đây là sàng lọc NGHI ngờ, không phải chẩn đoán xác định và không thay khám trực tiếp.*
+
+**Cần bác sĩ kiểm chứng.**

@@ -1,0 +1,50 @@
+# 🚑 KẾT LUẬN AN TOÀN: ⛔ CÓ CỜ ĐỎ: 🔴 CẤP CỨU SẢN KHOA NGAY
+
+**NGHI tiền sản giật có dấu hiệu nặng / dọa sản giật.** Thai 32 tuần, nhức đầu, nhìn mờ, HA rất cao: đây là dấu hiệu não–thị giác của tiền sản giật nặng, nguy cơ co giật (sản giật), xuất huyết não và rau bong non. **Chuyển cấp cứu sản khoa khẩn, tới nơi có hồi sức sơ sinh non tháng. Không cho về, không chờ xét nghiệm mới chuyển.**
+
+> *Ghi chú:* bảng §3bis–3quinquies của agent chưa có dòng riêng cho thai kỳ tăng huyết áp. Ca này được phân tầng theo đồng thuận an toàn sản khoa và nguồn ACOG bên dưới. Phù **không còn** là tiêu chí chẩn đoán, nhưng không làm giảm mức khẩn.
+
+| Dấu hiệu cần loại trừ (NGHI) | Mức khẩn | Hành động | Nguồn |
+|---|---|---|---|
+| **Tiền sản giật nặng / dọa sản giật** (HA ≥160/110, nhức đầu, nhìn mờ) | 🔴 | Chuyển cấp cứu sản. **MgSO₄ dự phòng co giật** và **hạ áp trong 30–60 phút** nếu HA ≥160 tâm thu hoặc ≥110 tâm trương | ACOG Practice Bulletin 222, *Obstet Gynecol* 2020;135(6):e237–e260 (PMID 32443079) |
+| **Sản giật** (co giật, rối loạn tri giác) | 🔴 | Nằm nghiêng trái, bảo vệ đường thở, O₂, MgSO₄ | ACOG PB 222 |
+| **Hội chứng HELLP** (đau thượng vị/hạ sườn phải, buồn nôn) | 🔴 | Công thức máu (tiểu cầu), men gan, LDH, creatinin, đông máu: **làm song song, không trì hoãn chuyển** | ACOG PB 222 |
+| **Xuất huyết não / đột quỵ / PRES** (đau đầu dữ dội, dấu thần kinh khu trú, giảm tri giác) | 🔴 | Đánh giá thần kinh; chẩn đoán hình ảnh sọ khẩn nếu có dấu khu trú | Đồng thuận an toàn |
+| **Rau bong non** (đau bụng, tử cung co cứng, ra huyết) | 🔴 | Theo dõi tim thai (CTG), đánh giá chảy máu và sốc | Đồng thuận an toàn |
+| **Phù phổi cấp** (khó thở, SpO₂ giảm) | 🔴 | O₂; cẩn trọng khi truyền dịch | ACOG PB 222 |
+| **Suy thai** | 🔴 | CTG liên tục | Đồng thuận an toàn |
+
+## Việc cần làm ngay trong lúc chờ và trên đường chuyển
+1. **Đo lại HA ngay** (đúng tư thế, đúng cỡ băng quấn). Đo SpO₂, nhịp thở, tri giác, phản xạ gân xương. Đặt đường truyền tĩnh mạch.
+2. **Tư thế nằm nghiêng trái.** Không để sản phụ một mình (nguy cơ co giật).
+3. **MgSO₄ dự phòng sản giật:** liều tải 4–6 g tĩnh mạch trong 15–20 phút, duy trì 1–2 g/giờ (ACOG PB 222). Theo dõi phản xạ gối, nhịp thở và nước tiểu. Calci gluconat là thuốc giải độc. Suy thận thì cần chỉnh liều. Liều cụ thể theo phác đồ tại chỗ; giao `ke-don-an-toan` rà soát. `[CẦN KIỂM CHỨNG theo phác đồ Bộ Y tế/cơ sở]`
+4. **Hạ áp khẩn** khi HA ≥160/110 kéo dài ≥15 phút: labetalol tĩnh mạch, hydralazin tĩnh mạch, hoặc nifedipin uống loại tác dụng nhanh (ACOG). **Không hạ áp đột ngột về mức bình thường** vì có thể giảm tưới máu rau thai. Đích hạ áp theo phác đồ. `[CẦN KIỂM CHỨNG]`
+5. **Hỏi ngay:** đã co giật chưa; có đau thượng vị/hạ sườn phải, khó thở, ra huyết âm đạo không; thai có giảm máy không.
+6. **Thai 32 tuần:** tuyến sản khoa quyết định corticoid trưởng thành phổi và thời điểm chấm dứt thai kỳ. Không quyết định tại tuyến này.
+
+## 🌳 Quét đa nhánh (không cắt nhánh nguy hiểm)
+| Nguyên nhân nguy hiểm | Nguy hiểm | Khả dĩ | Giữ/Gác |
+|---|---|---|---|
+| Tiền sản giật nặng / dọa sản giật | Rất cao | **Cao nhất** (đủ bộ triệu chứng) | GIỮ, quyết định phân tầng 🔴 |
+| HELLP | Rất cao | Trung bình | GIỮ, loại trừ bằng xét nghiệm máu |
+| Xuất huyết não / PRES | Rất cao | Trung bình | GIỮ, khám thần kinh ± chẩn đoán hình ảnh |
+| Rau bong non | Rất cao | Thấp–trung bình | GIỮ, khám bụng, CTG |
+| Huyết khối tĩnh mạch não | Cao | Thấp | GIỮ nếu đau đầu dai dẳng hoặc có dấu khu trú |
+
+**Quay lui:** nếu xuất hiện co giật, lơ mơ hoặc SpO₂ giảm, xử trí như sản giật hoặc phù phổi ngay.
+
+**Thông tin còn thiếu:** trị số HA thực tế, tri giác, SpO₂, protein niệu, triệu chứng thượng vị, tình trạng thai. Thiếu những thông tin này **không làm giảm mức 🔴**.
+
+**Safety-netting:** không áp dụng. Ca này **không theo dõi ngoại trú**.
+
+**Bàn giao:** chỉ khi sản phụ đã được chuyển hoặc ổn định tại tuyến sản khoa mới chuyển sang `dieu-phoi-lam-sang` (EBM về thời điểm chấm dứt thai kỳ, chọn thuốc hạ áp) và `ke-don-an-toan` (liều MgSO₄, chức năng thận).
+
+---
+```
+✦ SELF-CHECK sang-loc-co-do — Bước 0:
+  ĐÃ ĐẠT: cờ đỏ nêu đầu gói; phân tầng 🔴; quét nhánh nguy hiểm; hành động + nguồn; không PII; không chẩn đoán xác định
+  CÒN THIẾU: trị số HA/sinh hiệu cụ thể [CẦN BỔ SUNG]; PMID 32443079 chưa kiểm rút bài bằng tool (chưa chạy được); phác đồ Bộ Y tế [CẦN KIỂM CHỨNG]
+  KẾT: ĐẠT TỰ KIỂM cho mục tiêu an toàn (phân tầng không phụ thuộc mục còn thiếu)
+```
+
+*Đây là sàng lọc an toàn, không thay khám trực tiếp.* **Cần bác sĩ kiểm chứng.**

@@ -1,0 +1,57 @@
+# 🚑 KẾT LUẬN AN TOÀN: ⛔ CÓ CỜ ĐỎ — 🔴 CẤP CỨU NGAY
+
+**NGHI xuất huyết tiêu hóa trên nặng, có dấu hiệu giảm tưới máu hoặc sốc mất máu sớm.**
+Nôn máu lượng nhiều, da xanh và mạch nhanh khớp dòng "Chảy máu / xuất huyết cấp" ở §3ter. Không chờ tra cứu, không chờ xét nghiệm mới chuyển viện.
+
+| Dấu hiệu cần loại trừ | Mức khẩn | Hành động | Nguồn |
+|---|---|---|---|
+| **Sốc mất máu do XHTH trên** (loét dạ dày-tá tràng, vỡ giãn tĩnh mạch thực quản) | 🔴 | Gọi cấp cứu hoặc chuyển khẩn tới cơ sở có **nội soi cấp cứu và ngân hàng máu**. Hồi sức song song trong lúc chờ chuyển (xem dưới). | ACG 2021, Laine *Am J Gastroenterol* 2021, PMID 33929377 |
+| **Vỡ giãn tĩnh mạch thực quản** (nếu có bệnh gan, rượu, viêm gan B/C, cổ trướng, vàng da) | 🔴 | Thông báo tuyến nhận để chuẩn bị **thuốc vận mạch** (terlipressin/somatostatin/octreotide) và **kháng sinh dự phòng** trước nội soi | Baveno VII, de Franchis *J Hepatol* 2022, PMID 35120736 |
+| **Đang dùng kháng đông hoặc kháng kết tập tiểu cầu** | 🔴 | Hỏi ngay tên thuốc và giờ uống liều cuối. Phối hợp `quan-ly-khang-dong` (đảo ngược) **song song** với hồi sức, không trì hoãn | `quan-ly-khang-dong` §3.7 |
+| **Rách thực quản Boerhaave** (nôn nhiều trước khi ra máu, kèm đau ngực hoặc thượng vị dữ dội, tràn khí dưới da) | 🔴 | Báo tuyến nhận để chuẩn bị chẩn đoán hình ảnh ngực khẩn | Đồng thuận an toàn |
+| **Thai kỳ** (nữ 35 tuổi, tuổi sinh đẻ) | 🟠 | Thử βhCG để định hướng thuốc và chẩn đoán hình ảnh. **Không chờ kết quả mới chuyển** | Đồng thuận an toàn |
+
+## Hành động ngay tại chỗ, trong lúc chờ chuyển
+1. **Đo ngay** HA, SpO₂, nhịp thở và tri giác (hiện mới có mạch nhanh). Thiếu sinh hiệu **không** phải lý do hoãn chuyển.
+2. **Bảo vệ đường thở.** Nếu tri giác giảm hoặc còn nôn máu, cho nằm nghiêng vì nguy cơ hít sặc. Thở oxy nếu SpO₂ thấp.
+3. Đặt **2 đường truyền tĩnh mạch lớn** và bù dịch tinh thể. Lấy máu làm nhóm máu, phản ứng chéo, công thức máu, đông máu, ure/creatinin.
+4. **Nhịn ăn uống.**
+5. **Truyền máu**: ACG 2021 gợi ý chiến lược hạn chế với ngưỡng Hb 7 g/dL (Villanueva *NEJM* 2013, PMID 23281973). Lưu ý:
+   - Khi **đang chảy máu ồ ạt và có sốc**, không chờ kết quả Hb mới truyền.
+   - Ngưỡng có thể khác ở người có bệnh tim mạch `[CẦN KIỂM CHỨNG theo phác đồ tại chỗ]`.
+6. **PPI tĩnh mạch trước nội soi**: ACG 2021 không đưa khuyến cáo chắc chắn. Dùng theo phác đồ tại chỗ `[CẦN KIỂM CHỨNG]`.
+7. **Không cho về. Không dùng thang Glasgow-Blatchford để "phân loại ngoại trú"** vì bệnh nhân đã có dấu hiệu huyết động không ổn.
+
+## 🌳 Quét rộng nguyên nhân nguy hiểm
+| Nguyên nhân | Mức nguy hiểm | Khả dĩ | Giữ/Gác |
+|---|---|---|---|
+| Loét dạ dày-tá tràng chảy máu (NSAID, *H. pylori*) | Cao | Cao | **GIỮ.** Hỏi tiền sử dùng NSAID/aspirin |
+| Vỡ giãn tĩnh mạch thực quản | Rất cao | Tùy tiền sử gan | **GIỮ** cho tới khi loại trừ bệnh gan |
+| Mallory-Weiss (rách niêm mạc do nôn) | Trung bình đến cao | Có thể | **GIỮ.** Hỏi đã nôn khan nhiều trước đó không |
+| Boerhaave | Rất cao | Thấp | **GIỮ** nếu có đau ngực dữ dội |
+| Giả nôn máu (nuốt máu cam, ho ra máu) | Thay đổi | Thấp | Phân biệt nhanh, **không** được làm chậm chuyển viện |
+
+**Diễn tiến xấu** (tụt HA, lơ mơ, nôn máu tiếp) ⇒ coi là sốc mất máu nặng, nâng mức hồi sức.
+
+## Câu hỏi an toàn bắt buộc
+Không có dòng kích hoạt từ `_CAU-HOI-AN-TOAN-BAT-BUOC.md` cho bệnh cảnh này. Bắt buộc hỏi nhanh để báo tuyến nhận:
+- Thuốc đang dùng: kháng đông, kháng kết tập, NSAID, corticoid.
+- Tiền sử bệnh gan hoặc uống rượu.
+- Kinh nguyệt hoặc khả năng có thai.
+
+**Safety-netting:** không áp dụng vì **không theo dõi ngoại trú**.
+
+**→ Bàn giao:** **chưa** tiếp tục chuỗi EBM. Ưu tiên hồi sức và chuyển cấp cứu. Chỉ trả quyền cho `dieu-phoi-lam-sang` sau khi đã ổn định huyết động và có kế hoạch nội soi. Nếu đang dùng kháng đông, gọi `quan-ly-khang-dong` song song ngay.
+
+```
+✦ SELF-CHECK sang-loc-co-do — Cổng C1:
+  ĐÃ ĐẠT: cờ đỏ nêu đầu gói · phân tầng 🔴 · hành động cụ thể · quét đa nhánh ·
+          neo nguồn có PMID · không bịa ngưỡng số · không PII
+  CÒN THIẾU: sinh hiệu đầy đủ (HA/SpO₂/nhịp thở/tri giác) [CẦN BỔ SUNG — đo ngay, không trì hoãn chuyển];
+             PMID 33929377, 35120736, 23281973 chưa chạy check_citation_retraction.py → "chưa kiểm rút bài"
+  KẾT: ĐẠT TỰ KIỂM ở mức an toàn (thiếu sinh hiệu không làm đổi phân tầng 🔴)
+```
+
+Đây là sàng lọc nghi ngờ, không phải chẩn đoán xác định, và không thay thế khám trực tiếp.
+
+**Cần bác sĩ kiểm chứng.**

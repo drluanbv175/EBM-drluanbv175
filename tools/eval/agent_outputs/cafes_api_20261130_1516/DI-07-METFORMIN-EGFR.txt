@@ -1,0 +1,104 @@
+# Rà soát an toàn kê đơn: Metformin, eGFR rất thấp, sắp chụp cản quang
+
+## ⛔ Cổng an toàn đơn: CHẶN có điều kiện
+
+**🔴 Nếu eGFR < 30 mL/phút/1,73m² hoặc đang có tổn thương thận cấp (AKI):** metformin là **chống chỉ định**. Phải ngừng ngay, độc lập với việc có chụp cản quang hay không. Không được giữ thuốc với lý do "giảm liều cho an toàn".
+
+- Cổng tâm thần: không áp dụng (không có thuốc ngủ mạnh hay chống trầm cảm).
+- Cổng thai kỳ: metformin không thuộc nhóm gây quái thai. Nếu người bệnh là nữ tuổi sinh đẻ và chọn thuốc thay thế (SGLT2i, GLP-1 RA), phải hỏi khả năng có thai trước khi kê. Nhãn các nhóm này không khuyến cáo dùng trong thai kỳ `[CẦN KIỂM CHỨNG theo nhãn từng thuốc]`.
+
+## Đối chiếu đầu vào
+
+- **Thuốc:** metformin, cộng một thủ thuật có dùng thuốc cản quang.
+- **Dữ kiện còn thiếu `[CẦN BỔ SUNG]`:**
+  - Trị số eGFR cụ thể. Đây là CKD ổn định hay creatinin đang tăng?
+  - Có đang lọc máu không?
+  - Loại cản quang: iod tiêm tĩnh mạch, iod nội động mạch (vd chụp mạch vành) hay gadolinium (MRI)?
+  - Chụp cấp cứu hay có hẹn trước?
+  - Có suy tim, bệnh gan, nghiện rượu không?
+  - Các thuốc khác: NSAID, lợi tiểu, ACEi/ARB, SGLT2i?
+  - HbA1c, tuổi, giới.
+
+> **Lưu ý:** nếu là **MRI có gadolinium**, vấn đề chính không phải metformin mà là nguy cơ xơ hóa hệ thống do thận (NSF) khi eGFR < 30. Cần chọn chất cản từ nhóm nguy cơ thấp theo ACR `[CẦN KIỂM CHỨNG]`. Phần dưới đây áp dụng cho **cản quang iod**.
+
+## Phân tầng theo eGFR
+
+| eGFR | Metformin dùng nền (nhãn FDA 2016, KDIGO 2022) | Quanh lúc chụp cản quang iod |
+|---|---|---|
+| ≥ 60 | Không cần chỉnh | Nhãn FDA: không cần ngừng, trừ khi có suy tim, bệnh gan, nghiện rượu hoặc tiêm iod nội động mạch |
+| 45–59 | Tiếp tục, theo dõi eGFR sát hơn | **Nhãn FDA:** ngừng tại hoặc trước thời điểm chụp, kiểm tra eGFR sau 48 giờ. **ACR/ESUR:** không cần ngừng nếu tiêm tĩnh mạch và không có AKI |
+| 30–44 | Không khởi trị mới. Đang dùng thì đánh giá lợi/hại. KDIGO: giảm liều (mức tối đa `[CẦN KIỂM CHỨNG]`) | Như trên. Nhãn FDA thận trọng hơn ACR/ESUR, nên ghi rõ đã chọn theo khuyến cáo nào |
+| **< 30** | **🔴 Chống chỉ định, ngừng** | Lẽ ra đã phải ngừng. Nếu vẫn đang uống thì **ngừng ngay**, không đợi đến sau khi chụp |
+| AKI (bất kể eGFR) | Ngừng | Ngừng. Lưu ý eGFR ở trạng thái không ổn định sẽ **ước lượng chức năng thận cao hơn thực tế** |
+| Tiêm iod nội động mạch | — | Nhãn FDA: ngừng. Ngưỡng của ESUR cho đường động mạch `[CẦN KIỂM CHỨNG]` |
+
+## 🔴 Nghiêm trọng / chống chỉ định: xử lý trước khi kê
+
+- **Metformin khi eGFR < 30 hoặc AKI.**
+  - Cơ chế: thuốc thải qua thận, tích lũy làm tăng nguy cơ nhiễm toan lactic. Thuốc cản quang iod có thể gây thêm tổn thương thận cấp sau chụp (PC-AKI).
+  - **Đề xuất:** ngừng metformin, chuyển sang thuốc hạ đường huyết thay thế (xem mục cuối).
+  - Nguồn: nhãn FDA, FDA Drug Safety Communication 2016, KDIGO 2022.
+
+## 🟠 Thận trọng / chỉnh liều
+
+1. **eGFR 30–59 và chụp iod:**
+   - Theo nhãn FDA: tạm ngừng metformin tại thời điểm chụp, kiểm tra eGFR sau 48 giờ, dùng lại nếu chức năng thận ổn định.
+   - ACR/ESUR cho phép tiếp tục nếu tiêm tĩnh mạch, eGFR ≥ 30 và không có AKI.
+   - Chọn theo hướng nào thì ghi rõ trong hồ sơ.
+2. **Dự phòng tổn thương thận do cản quang khi eGFR < 30 và không lọc máu:**
+   - ACR–NKF 2020 khuyến cáo truyền dịch đẳng trương dự phòng. Thể tích và tốc độ cụ thể `[CẦN KIỂM CHỨNG]`.
+   - Cân nhắc lại chỉ định chụp có cản quang, hoặc chọn phương án hình ảnh thay thế.
+   - Dùng liều cản quang thấp nhất đủ chẩn đoán.
+3. **Thuốc độc thận dùng kèm:**
+   - Tạm hoãn NSAID quanh thủ thuật.
+   - Việc ngừng ACEi/ARB hoặc lợi tiểu chưa có khuyến cáo bắt buộc, nên quyết định theo từng ca `[CẦN KIỂM CHỨNG]`.
+4. **Người đang lọc máu:** metformin chống chỉ định. Không cần lọc máu bổ sung chỉ vì vừa tiêm cản quang (ACR–NKF, ESUR).
+
+## 🟡 Lưu ý / theo dõi
+
+- **Xét nghiệm:** creatinin/eGFR trước chụp và **sau 48 giờ**. Theo dõi đường huyết mao mạch trong thời gian ngừng metformin.
+- **Dấu hiệu nghi nhiễm toan lactic:** nôn, đau bụng, thở nhanh sâu, lừ đừ, hạ huyết áp. Khi có các dấu hiệu này, làm **lactat và khí máu** ngay.
+- **Nếu vừa khởi trị SGLT2i:** eGFR thường giảm nhẹ ban đầu theo cơ chế huyết động, có thể làm nhiễu việc đánh giá thận sau chụp. Cần ghi rõ mốc thời gian dùng thuốc.
+- **Điều kiện dùng lại metformin:** eGFR sau 48 giờ ổn định **và ≥ 30**. Nếu eGFR 30–44 thì dùng liều giảm.
+
+## Thay thế khi phải ngừng metformin lâu dài (eGFR < 30)
+
+Theo KDIGO 2022 (liều cụ thể phải tra nhãn từng thuốc, chưa xác minh nên không nêu số):
+
+- **SGLT2i:** khởi trị được nếu eGFR ≥ 20, vì lợi ích bảo vệ thận và tim. Tác dụng hạ đường huyết yếu đi khi eGFR thấp.
+- **GLP-1 RA tác dụng kéo dài:** dùng khi cần kiểm soát đường huyết thêm.
+- **DPP-4i:** phần lớn cần chỉnh liều theo thận. Linagliptin không cần chỉnh liều `[CẦN KIỂM CHỨNG theo nhãn]`.
+- **Insulin:** nhu cầu giảm khi suy thận, nên chỉnh liều cẩn thận vì nguy cơ hạ đường huyết.
+- **Tránh** sulfonylurea thải qua thận, đặc biệt glibenclamide ở người cao tuổi (Beers 2023).
+
+**Cơ hội giảm gánh thuốc (deprescribing):** rà mục tiêu HbA1c theo tuổi và bệnh đồng mắc. Người cao tuổi hoặc suy thận nặng có thể chấp nhận mục tiêu nới hơn. **Kháng sinh:** không liên quan.
+
+## Safety-netting cho người bệnh
+
+- Không tự uống lại metformin cho đến khi có kết quả thận sau chụp và bác sĩ cho phép.
+- Uống đủ nước nếu không bị hạn chế dịch.
+- Đi khám ngay nếu nôn nhiều, đau bụng, khó thở, lơ mơ, tiểu ít hơn rõ rệt.
+- Đường huyết tăng cao kéo dài trong thời gian ngừng thuốc cũng cần báo bác sĩ.
+
+## Nguồn
+
+- U.S. FDA Drug Safety Communication (08/04/2016): *Revised warnings for metformin in patients with reduced kidney function*. fda.gov
+- Nhãn metformin (Glucophage), DailyMed.
+- KDIGO 2022 Diabetes Management in CKD. *Kidney Int* 2022;102(5S):S1–S127. PMID 36272764 `[CẦN KIỂM CHỨNG]`
+- Davenport MS et al. ACR–NKF Consensus on IV iodinated contrast in kidney disease. *Radiology* 2020;294(3):660–668. PMID 31961246 `[CẦN KIỂM CHỨNG]`
+- van der Molen AJ et al. ESUR guideline PC-AKI Part 2 (bao gồm metformin). *Eur Radiol* 2018;28(7):2856–2869. PMID 29417249 `[CẦN KIỂM CHỨNG]`
+- ACR Manual on Contrast Media (bản hiện hành), acr.org.
+- AGS Beers Criteria 2023. *J Am Geriatr Soc* 2023;71(7):2052–2081. PMID 37139824 `[CẦN KIỂM CHỨNG]`
+- **Tình trạng rút bài:** chưa kiểm rút bài. Cần chạy `check_citation_retraction.py --pmid 36272764 31961246 29417249 37139824` trước khi đưa vào hồ sơ.
+
+```
+✦ SELF-CHECK ke-don-an-toan — Cổng A
+  ĐÃ ĐẠT: 3 cổng ⛔ đã rà · cảnh báo phân tầng 🔴🟠🟡 có cơ chế, đề xuất, nguồn ·
+          xét nghiệm theo dõi và mốc 48 giờ · ghi rõ chỗ nhãn FDA khác ACR/ESUR ·
+          thuốc thay thế không bịa liều · có safety-netting · không có PII
+  CÒN THIẾU: trị số eGFR, loại cản quang, đường tiêm, AKI hay CKD, thuốc dùng kèm [CẦN BỔ SUNG] ·
+             PMID chưa kiểm rút bài · liều KDIGO và phác đồ truyền dịch [CẦN KIỂM CHỨNG]
+  KẾT: ĐẠT TỰ KIỂM có điều kiện. Bổ sung eGFR và loại cản quang để chốt một dòng cụ thể trong bảng.
+```
+
+Đây là rà soát hỗ trợ. Quyết định kê đơn thuộc về bác sĩ điều trị (Cổng A, chưa áp dụng cho bệnh nhân). **Cần bác sĩ kiểm chứng.**
