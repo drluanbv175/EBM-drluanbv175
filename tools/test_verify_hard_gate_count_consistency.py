@@ -120,3 +120,21 @@ def test_gate_set_matches_gate_contract_source_of_truth():
     test sẽ đỏ (dù trên thực tế tool đọc trực tiếp từ gate_contract.py nên
     không thể lệch — test này khóa lại bất biến đó, không phải dò lệch thủ công)."""
     assert V.GATE_SET == sorted(V.GC._GATE_REQUIRED_STAKEHOLDERS.keys())
+
+
+def test_scan_bo_qua_ten_to_hard_gate_cua_goi_g9(tmp_path):
+    """30/11/2026 — «tờ Hard Gate» là TÊN tờ ký gói G9, không phải câu liệt kê bộ cổng cứng: dòng NTC-G9-5 thật
+    («G2/G4/G5/G8 còn khoá … tờ Hard Gate khớp hồ sơ điện tử») không bị báo thiếu G10 (G10 đến sau G9)."""
+    _write(tmp_path, "g9.md",
+           "| NTC-G9-5 | Gói ký toàn vẹn | Đúng schema; G2/G4/G5/G8 còn khoá; manifest SHA-256; xác nhận thể chế; "
+           "tờ Hard Gate khớp hồ sơ điện tử. | ICH E6(R3) 2025 |\n"
+           "| x | đọc ngược tick tờ «Phần 8 — Hard Gate» đối chiếu G2/G4 |\n")
+    assert V.scan(agents_dir=tmp_path, gate_set=GATE_SET) == []
+
+
+def test_scan_ten_to_khong_che_cau_liet_ke_that_cung_dong(tmp_path):
+    """Gỡ tên tờ KHÔNG được che câu liệt kê thật trên cùng dòng: còn «cổng cứng»/«Hard Gate» khác ⇒ vẫn bắt thiếu."""
+    _write(tmp_path, "a.md", "tờ Hard Gate ký đủ; cổng cứng: G2/G4/G5/G9/G10.\n")
+    _write(tmp_path, "b.md", "Hard Gate G2, G4, G5, G8, G9 — xem tờ Hard Gate.\n")
+    f = V.scan(agents_dir=tmp_path, gate_set=GATE_SET)
+    assert [(x["file"].rsplit("/", 1)[-1], x["missing"]) for x in f] == [("a.md", ["G8"]), ("b.md", ["G10"])]

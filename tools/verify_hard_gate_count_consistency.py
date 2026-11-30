@@ -88,6 +88,11 @@ GATE_SET = sorted(GC._GATE_REQUIRED_STAKEHOLDERS.keys())
 # "điểm dừng cứng" thêm 2026-07-16 — đồng nghĩa THẬT đã lọt lưới bản đầu (xem
 # _KHUNG-DANH-GIA-KHA-THI.md, phát hiện qua audit đối kháng vòng 2).
 _HARD_GATE_PHRASE = re.compile(r"cổng cứng|điểm dừng cứng|hard gate", re.IGNORECASE)
+# 30/11/2026: «tờ Hard Gate» / «tờ «Phần 8 — Hard Gate»» là TÊN tờ ký của gói G9, không phải câu liệt kê bộ cổng
+# cứng. Dòng NTC-G9-5 (nguyên tắc riêng cổng đã duyệt: «G2/G4/G5/G8 còn khoá … tờ Hard Gate khớp hồ sơ điện tử»)
+# bị báo thiếu G10 — đúng nghĩa vì G10 đến SAU G9. Chỉ gỡ đúng cụm tên tờ trước khi dò; «cổng cứng»/«Hard Gate»
+# ở chỗ khác trên cùng dòng vẫn bị dò như cũ.
+_TEN_TO_HARD_GATE = re.compile(r"\btờ\s+«?\s*(?:Phần\s*\d+\s*[—–-]\s*)?Hard Gate\s*»?", re.IGNORECASE)
 
 
 def _gates_mentioned_on_line(line: str) -> set[str]:
@@ -109,7 +114,7 @@ def scan(agents_dir: Path = AGENTS_DIR, gate_set: list[str] = None) -> list[dict
         except OSError:
             continue
         for i, line in enumerate(lines, start=1):
-            if not _HARD_GATE_PHRASE.search(line):
+            if not _HARD_GATE_PHRASE.search(_TEN_TO_HARD_GATE.sub(" ", line)):
                 continue
             mentioned = {g for g in gate_set if re.search(rf"\b{g}\b", line)}
             if len(mentioned) < 2:
