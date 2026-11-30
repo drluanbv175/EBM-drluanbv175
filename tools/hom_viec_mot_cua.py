@@ -7,8 +7,11 @@ VÌ SAO CÓ. Đo 02/10: quét 986 sự kiện SessionStart trong nhật ký phi�
 mạng, nhiều công cụ) — quá chậm cho hook đầu phiên. Nên công cụ này:
   • `--doc` (hook dùng): đọc bảng ĐÃ SINH SẴN `state/hom-viec.json`, in ≤ 12 dòng — việc 👤 (thẩm quyền bác sĩ) trước theo ưu tiên,
     rồi 🛎 (máy làm được nhưng chưa ai chạy), 🤖 chỉ đếm một dòng. Nhanh (< 1 giây), không gọi mạng.
-  • bảng vắng / cũ hơn 12 giờ ⇒ nói rõ «cũ N giờ», và với `--lam-moi-nen` phóng một lượt làm mới Ở NỀN (tách tiến trình; khoá chống
-    chạy chồng) để lần mở phiên sau có bảng tươi. Không bao giờ chặn phiên, mã thoát 0.
+  • bảng vắng / cũ hơn 6 giờ / MÃ ĐÃ ĐỔI sau khi sinh bảng ⇒ nói rõ, và với `--lam-moi-nen` phóng một lượt làm mới Ở NỀN
+    (tách tiến trình; khoá chống chạy chồng) để lần mở phiên sau có bảng tươi. Không bao giờ chặn phiên, mã thoát 0.
+  • MÃ ĐÃ ĐỔI (30/11/2026): `--lam-moi` ghi kèm `dau_head` = HEAD cây chính hai repo LÚC SINH bảng; `--doc` so với HEAD
+    hiện tại (git cục bộ, không mạng). Đo thật 30/11: bảng sinh 04:15 vẫn báo «7 PR chờ bác sĩ gộp» tới 15:40, dù cả 7 đã
+    gộp lúc 04:28 và cây đã kéo về — hạn cũ 12 giờ chưa tới nên không ai làm mới. Bảng cũ chưa có `dau_head` ⇒ chỉ xét tuổi.
   • `--lam-moi`: chạy `tu_de_xuat_viec.py --gon --json state/hom-viec.json` ngay (tác vụ lịch/gói tuần dùng).
 
 Chỉ ĐỌC và NHẮC — không tự làm việc 👤 nào. Chạy cả Mac lẫn Windows (`sys.executable`, `start_new_session`/`DETACHED_PROCESS`).
@@ -36,7 +39,7 @@ TEP = REPO / "state" / "hom-viec.json"
 # thì OneDrive tải lên rồi thấy tệp bị xoá ⇒ hộp «Remove files from OneDrive?» (29/11/2026).
 THU_MUC_KHOA = Path(os.environ.get("EBM_KHOA_DIR") or (Path.home() / ".claude" / "ebm-khoa"))
 KHOA = THU_MUC_KHOA / "hom-viec.khoa"
-HAN_GIO = 12
+HAN_GIO = 6                # bằng hạn của chot_hoi_quy_nen.py (HV-01); 12 giờ từng để PR đã gộp nằm trong hòm cả buổi
 KHOA_HET_HAN_PHUT = 10
 TOI_DA_DONG = 12
 
@@ -57,6 +60,45 @@ def tuoi_gio(d: dict, bay_gio: datetime | None = None) -> float | None:
         return None
 
 
+def dau_head(goc: Path | None = None) -> dict[str, str]:
+    """HEAD hiện tại của cây chính hai repo (gốc + `medical-ebm-automation/`), dạng {tên: sha}. Chỉ git CỤC BỘ (< 0,1 s,
+    không mạng). Repo nào không đọc được thì bỏ khỏi kết quả — không đoán."""
+    goc = goc or REPO
+    ra: dict[str, str] = {}
+    for ten, cay in (("goc", goc), ("y_khoa", goc / "medical-ebm-automation")):
+        if not cay.is_dir():
+            continue
+        try:
+            r = subprocess.run(["git", "-C", str(cay), "rev-parse", "HEAD"], capture_output=True, text=True, timeout=5,
+                               encoding="utf-8", errors="replace")
+        except (OSError, subprocess.SubprocessError):
+            continue
+        sha = (r.stdout or "").strip()
+        if r.returncode == 0 and len(sha) >= 40:
+            ra[ten] = sha
+    return ra
+
+
+def ma_da_doi(d: dict | None, hien: dict[str, str]) -> bool:
+    """Thuần. True khi bảng có `dau_head` và ít nhất MỘT repo đo được nay có HEAD khác lúc sinh bảng. Bảng không có
+    `dau_head` (sinh trước 30/11/2026) hoặc repo không đo được ⇒ False — không suy «đổi» từ chỗ không đo được."""
+    cu = (d or {}).get("dau_head")
+    if not isinstance(cu, dict):
+        return False
+    return any(isinstance(v, str) and bool(hien.get(k)) and hien[k] != v for k, v in cu.items())
+
+
+def _ghi_dau_head(tep: Path, dau: dict[str, str]) -> None:
+    """Thêm `dau_head` vào bảng vừa sinh (ghi nguyên tử, cùng khuôn tệp tạm với `tu_de_xuat_viec.ghi_json`)."""
+    d = doc(tep)
+    if d is None or not dau:
+        return
+    d["dau_head"] = dau
+    tam = tep.with_name(tep.name + f".tam-{os.getpid()}")
+    tam.write_text(json.dumps(d, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")
+    os.replace(tam, tep)
+
+
 def _muc_chua_do(d: dict) -> list:
     """Mục ⚪ «chưa đo được» của bảng (khoá `chua_do`, 14/11/2026). Bảng cũ không có khoá ⇒ []. Khoá có mà sai kiểu (không phải
     danh sách) ⇒ MỘT mục ⚪ nói rõ — bảng hỏng không bao giờ đọc thành «không còn gì chưa đo»."""
@@ -68,8 +110,9 @@ def _muc_chua_do(d: dict) -> list:
     return [f"khoá chua_do của bảng sai kiểu ({type(v).__name__}) — làm mới: python3 tools/hom_viec_mot_cua.py --lam-moi"]
 
 
-def dong_hom(d: dict | None, bay_gio: datetime | None = None, toi_da: int = TOI_DA_DONG) -> list[str]:
-    """Các dòng in ra (≤ toi_da). Thuần — không I/O."""
+def dong_hom(d: dict | None, bay_gio: datetime | None = None, toi_da: int = TOI_DA_DONG,
+             doi_ma: bool = False) -> list[str]:
+    """Các dòng in ra (≤ toi_da). Thuần — không I/O. `doi_ma`: HEAD đã đổi sau khi sinh bảng (xem `ma_da_doi`)."""
     if d is None:
         return ["📥 HÒM VIỆC: chưa có bảng (state/hom-viec.json) — đang dựng ở nền; xem ngay: python3 tools/tu_de_xuat_viec.py"]
     viec = [v for v in d["viec"] if isinstance(v, dict)]
@@ -78,6 +121,8 @@ def dong_hom(d: dict | None, bay_gio: datetime | None = None, toi_da: int = TOI_
     may = [v for v in viec if v.get("ai") == "🤖"]
     tuoi = tuoi_gio(d, bay_gio)
     cu = f" · ⚠ bảng cũ {tuoi:.0f} giờ" if tuoi is not None and tuoi > HAN_GIO else ""
+    if doi_ma:
+        cu += " · ⚠ mã đã đổi sau khi sinh bảng (gộp/kéo mới) — dòng PR/cổng có thể đã cũ, đang làm mới ở nền"
     ra = [f"📥 HÒM VIỆC — {len(bac_si)} việc của bác sĩ · {len(chuong)} chờ người chạy · {len(may)} máy tự lo"
           f" (sinh {str(d.get('sinh_luc', '?'))[:16].replace('T', ' ')}{cu})"]
     cho = toi_da - 2
@@ -143,9 +188,16 @@ def lam_moi(tep: Path | None = None) -> int:
         print("⏳ đang có lượt làm mới hòm việc khác — không chạy chồng")
         return 0
     try:
+        dau = dau_head()          # đo TRƯỚC khi sinh: mã đổi trong lúc chạy thì lần đọc sau vẫn thấy lệch ⇒ làm mới lại
         r = subprocess.run([sys.executable, str(REPO / "tools" / "tu_de_xuat_viec.py"), "--gon", "--json", str(tep)],
                            cwd=str(REPO), capture_output=True, text=True, timeout=300, encoding="utf-8", errors="replace")
-        return 0 if r.returncode == 0 and doc(tep) is not None else 2
+        if r.returncode != 0 or doc(tep) is None:
+            return 2
+        try:
+            _ghi_dau_head(tep, dau)
+        except OSError:
+            pass                  # thiếu dấu HEAD chỉ làm mất cảm biến «mã đã đổi»; bảng vẫn dùng được
+        return 0
     except (OSError, subprocess.SubprocessError):
         return 2
     finally:
@@ -180,13 +232,14 @@ def main(argv: list[str] | None = None) -> int:
     if a.lam_moi:
         return lam_moi()
     d = doc()
-    for dong in dong_hom(d):
+    doi = ma_da_doi(d, dau_head()) if d and isinstance(d.get("dau_head"), dict) else False
+    for dong in dong_hom(d, doi_ma=doi):
         print(dong)
     bo_nho = dong_bo_nho()
     if bo_nho:
         print(bo_nho)
     tuoi = tuoi_gio(d) if d else None
-    if a.lam_moi_nen and (d is None or tuoi is None or tuoi > HAN_GIO):
+    if a.lam_moi_nen and (d is None or tuoi is None or tuoi > HAN_GIO or doi):
         phong_nen()
     return 0
 

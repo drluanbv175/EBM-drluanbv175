@@ -71,6 +71,7 @@ def _nap(ten: str):
 
 _KCL = _nap("kiem_cay_lam_viec")              # NHANH_CHINH · ten_repo · cac_cay_can_soi — một nơi định nghĩa
 _DBS = _nap("dong_bo_skill_claude_codex")     # _resolve_repo_root — chịu được .git ngoài cây (B1)
+_HV = _nap("hom_viec_mot_cua")                # phong_nen — làm mới hòm việc ở nền sau khi kéo (30/11/2026)
 
 
 def _git(cay: Path, *args: str, timeout: int = HAN_MANG_GIAY) -> tuple[int, str]:
@@ -167,10 +168,24 @@ def keo(kq: dict) -> tuple[bool, str]:
     return True, f"{cu}→{moi}"
 
 
+def phong_hom_viec_nen() -> bool:
+    """Vừa kéo mã mới ⇒ bảng hòm việc (PR chờ gộp, cổng…) sinh trước lần kéo đã cũ: phóng `hom_viec_mot_cua --lam-moi` Ở NỀN
+    (30/11/2026 — đo thật: hòm báo «7 PR chờ gộp» 11 giờ sau khi cả 7 đã gộp). Hook hòm việc chạy SONG SONG với hook này nên
+    không tự thấy lần kéo của chính phiên đó. Lỗi LÚC CHẠY ⇒ False; việc kéo không bao giờ hỏng vì việc phụ này (module
+    nạp ở đầu tệp, ngoài `try` — tên sai thì vỡ to)."""
+    try:
+        return bool(_HV.phong_nen())
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return False
+
+
 def chay(ap_dung: bool, im: bool, cac_cay: list[Path] | None = None,
          an_toan: Callable[[Path], int] | None = None, moi_truong: dict | None = None,
-         nhanh_chinh: dict[str, str] | None = None) -> int:
-    """Đo (và kéo nếu `ap_dung`) mọi cây chính. Trả mã thoát (xem docstring đầu tệp)."""
+         nhanh_chinh: dict[str, str] | None = None, sau_khi_keo: Callable[[], object] | None = None) -> int:
+    """Đo (và kéo nếu `ap_dung`) mọi cây chính. Trả mã thoát (xem docstring đầu tệp).
+
+    `sau_khi_keo`: gọi MỘT lần nếu có ít nhất một cây vừa kéo thành công (`main` truyền `phong_hom_viec_nen`; phép thử
+    không truyền ⇒ không phóng tiến trình thật)."""
     env = os.environ if moi_truong is None else moi_truong
     noi = (lambda *_: None) if im else print
     if str(env.get("CLAUDE_CODE_REMOTE", "")).lower() == "true":
@@ -184,6 +199,7 @@ def chay(ap_dung: bool, im: bool, cac_cay: list[Path] | None = None,
     an_toan = an_toan_onedrive if an_toan is None else an_toan
     ket_qua = [soi(c, nhanh_chinh) for c in cac_cay]
     con_lac_hau = False
+    da_keo = False
     ma_an_toan: int | None = None
     for kq in ket_qua:
         nhan = f"{kq['ten']} ({kq.get('chinh', '?')})"
@@ -212,10 +228,16 @@ def chay(ap_dung: bool, im: bool, cac_cay: list[Path] | None = None,
             continue
         ok, mo_ta = keo(kq)
         if ok:
+            da_keo = True
             print(f"⬇ {nhan}: đã kéo {kq['sau']} commit ({mo_ta})")
         else:
             con_lac_hau = True
             print(f"🟡 {nhan}: lạc hậu {kq['sau']} commit — {mo_ta}")
+    if da_keo and sau_khi_keo is not None:
+        try:
+            sau_khi_keo()
+        except Exception:  # noqa: BLE001
+            pass
     return 1 if con_lac_hau else 0
 
 
@@ -224,7 +246,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--ap-dung", action="store_true", help="kéo thật nơi đủ điều kiện (mặc định chỉ kiểm)")
     ap.add_argument("--im-khi-on", action="store_true", help="im khi mọi cây khớp hoặc chưa kiểm được")
     a = ap.parse_args(argv)
-    return chay(a.ap_dung, a.im_khi_on)
+    return chay(a.ap_dung, a.im_khi_on, sau_khi_keo=phong_hom_viec_nen)
 
 
 if __name__ == "__main__":

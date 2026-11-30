@@ -16,7 +16,9 @@ LUẬT PHÂN LOẠI (chỉ xét phần mô tả sau dấu «—» của dòng tr
   • GIỮ (lời dặn đứng): có «đừng», «cấm», «giữ», «KHÔNG cài». Không bao giờ tự dời.
   • DỞ: có «chờ», «treo», «nợ», «hạn», «còn», «chưa», «ký lại», «tách phiên». Hiện ở hòm việc, không dời.
   • ĐÓNG: có «ĐÃ GỘP», «ĐÓNG», «XONG», «đã áp», «ĐÃ LOẠI» và KHÔNG có dấu DỞ/GIỮ. Đủ tuổi (ngày trong tên tệp
-    cách hôm nay ≥ `--tuoi` ngày, mặc định 14) thì `--nen` dời sang tầng 2.
+    cách hôm nay ≥ `--tuoi` ngày) thì `--nen` dời sang tầng 2. Không chỉ định `--tuoi` ⇒ TỰ CO: 14 ngày khi chỉ mục
+    trong ngân sách, 7 ngày khi đã chạm ngưỡng cảnh báo (vá 30/11/2026 — đo thật: 13.494/13.000 ký tự 🟡 mà «0 mục đóng
+    ≥ 14 ngày», tức máy tự sửa đứng nhìn chỉ mục phình vì mỗi phiên thêm dòng nhanh hơn mục đủ 14 ngày).
   • còn lại: KHÔNG RÕ — không tự dời; `--doi <tệp.md>` dời có chủ ý từng dòng (agent đã đọc tệp chủ đề).
 
 TỆP MỒ CÔI (vá 29/11/2026 — đo thật: 111/309 tệp không có dòng ở chỉ mục nào ⇒ phiên sau KHÔNG BAO GIỜ thấy chúng):
@@ -60,6 +62,7 @@ CANH_DONG = 170
 TRAN_KY_TU = 16000
 CANH_KY_TU = 13000
 TUOI_MAC_DINH = 14
+TUOI_KHI_DAY = 7           # chạm ngưỡng cảnh báo ⇒ mục ĐÃ ĐÓNG được dời sớm hơn (luật DỞ/GIỮ không đổi)
 
 _DONG_MUC = re.compile(r"^- \[(?P<tieu>[^\]]+)\]\((?P<tep>[^)]+\.md)\)(?:\s*[—-]\s*(?P<mo>.*))?$")
 _NGAY_TEP = re.compile(r"(\d{4})-(\d{2})-(\d{2})")
@@ -158,9 +161,16 @@ def _la_du_an(muc: str) -> bool:
     return muc.lower().startswith("dự án")
 
 
-def do(thu_muc: Path, hom_nay: date | None = None, tuoi: int = TUOI_MAC_DINH) -> dict:
+def tuoi_tu_dong(so_dong: int, so_ky_tu: int) -> int:
+    """Thuần. Tuổi tối thiểu để dời mục đã đóng khi người gọi không chỉ định: chạm ngưỡng cảnh báo ⇒ TUOI_KHI_DAY."""
+    return TUOI_KHI_DAY if so_dong >= CANH_DONG or so_ky_tu >= CANH_KY_TU else TUOI_MAC_DINH
+
+
+def do(thu_muc: Path, hom_nay: date | None = None, tuoi: int | None = None) -> dict:
     hom_nay = hom_nay or date.today()
     vb = (thu_muc / TEN_CHI_MUC).read_text(encoding="utf-8")
+    if tuoi is None:
+        tuoi = tuoi_tu_dong(len(vb.splitlines()), len(vb))
     muc = doc_muc(vb)
     du_an = [m for m in muc if _la_du_an(m["muc"])]
     for m in du_an:
@@ -174,7 +184,7 @@ def do(thu_muc: Path, hom_nay: date | None = None, tuoi: int = TUOI_MAC_DINH) ->
     mo_coi = sorted(p.name for p in thu_muc.glob("*.md")
                     if p.name not in da_chi and p.name not in (TEN_CHI_MUC, TEN_LUU_TRU))
     mo_coi_luat = [t for t in mo_coi if dau_tep(thu_muc / t)["type"] in _LOAI_LUAT]
-    return {"so_dong": len(vb.splitlines()), "so_ky_tu": len(vb), "so_tep": len(list(thu_muc.glob("*.md"))),
+    return {"so_dong": len(vb.splitlines()), "so_ky_tu": len(vb), "so_tep": len(list(thu_muc.glob("*.md"))), "tuoi": tuoi,
             "can_doi": can_doi, "viec_do": [m for m in du_an if m["loai"] == "do"],
             "khong_ro_cu": [m for m in du_an if m["loai"] == "khong_ro" and m["ngay"]
                             and (hom_nay - m["ngay"]).days >= 30],
@@ -273,7 +283,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--thu-muc", help="thư mục memory/ (mặc định: EBM_MEMORY_DIR hoặc bộ nhớ cây chính)")
     ap.add_argument("--nen", action="store_true", help="dời mục dự án ĐÃ ĐÓNG đủ tuổi sang tầng 2")
     ap.add_argument("--doi", nargs="+", metavar="TEP", help="dời có chủ ý các dòng trỏ tới các tệp này")
-    ap.add_argument("--tuoi", type=int, default=TUOI_MAC_DINH, help="số ngày tối thiểu để dời mục đã đóng")
+    ap.add_argument("--tuoi", type=int, default=None,
+                    help=f"số ngày tối thiểu để dời mục đã đóng (mặc định tự co: {TUOI_MAC_DINH}, chạm ngưỡng cảnh báo ⇒ {TUOI_KHI_DAY})")
     ap.add_argument("--viec-do", action="store_true", help="liệt kê việc dở theo bộ nhớ")
     ap.add_argument("--kiem-nen", action="store_true",
                     help="chỉ kiểm có mục đã đóng cần dời không (mã 1 nếu có) — dùng cho tu_sua_chua.py")
@@ -290,7 +301,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if a.kiem_nen:
         if kq["can_doi"] or kq["mo_coi_gom"]:
-            print(f"🟡 {len(kq['can_doi'])} mục dự án đã đóng ≥ {a.tuoi} ngày còn ở MEMORY.md · "
+            print(f"🟡 {len(kq['can_doi'])} mục dự án đã đóng ≥ {kq['tuoi']} ngày còn ở MEMORY.md · "
                   f"{len(kq['mo_coi_gom'])} tệp dự án/tham chiếu mồ côi — python3 tools/chi_muc_bo_nho.py --nen --ap-dung")
             return 1
         if not a.im_khi_on:
@@ -316,7 +327,7 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"⚠ Không có dòng chỉ mục cho: {', '.join(sorted(thieu))}")
             ly_do = "dời có chủ ý (đã đọc tệp chủ đề)"
         else:
-            dong_doi, ly_do = kq["can_doi"], f"mục dự án ĐÃ ĐÓNG ≥ {a.tuoi} ngày (tools/chi_muc_bo_nho.py --nen)"
+            dong_doi, ly_do = kq["can_doi"], f"mục dự án ĐÃ ĐÓNG ≥ {kq['tuoi']} ngày (tools/chi_muc_bo_nho.py --nen)"
         n = doi_sang_luu_tru(thu_muc, dong_doi, ly_do, a.ap_dung)
         dong_tu = "Đã dời" if a.ap_dung else "Sẽ dời (chạy khô)"
         print(f"{dong_tu} {n} dòng sang {TEN_LUU_TRU}:")
@@ -346,7 +357,7 @@ def main(argv: list[str] | None = None) -> int:
     else:
         print(f"{ns} MEMORY.md: {kq['so_dong']}/{TRAN_DONG} dòng · {kq['so_ky_tu']:,}/{TRAN_KY_TU:,} ký tự · "
               f"{kq['so_tep']} tệp bộ nhớ")
-        print(f"  • {len(kq['can_doi'])} mục dự án đã đóng ≥ {a.tuoi} ngày nên dời (--nen --ap-dung)")
+        print(f"  • {len(kq['can_doi'])} mục dự án đã đóng ≥ {kq['tuoi']} ngày nên dời (--nen --ap-dung)")
         print(f"  • {len(kq['viec_do'])} việc dở (--viec-do)")
         print(f"  • {len(kq['khong_ro_cu'])} mục ≥ 30 ngày không rõ trạng thái — đọc tệp chủ đề rồi --doi nếu đã đóng")
         print(f"  • {len(kq['mo_coi_gom'])} tệp dự án/tham chiếu mồ côi — gom vào tầng 2 bằng --nen --ap-dung")
