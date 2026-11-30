@@ -70,6 +70,7 @@ import importlib.util
 import json
 import re
 import sys
+import urllib.parse
 from pathlib import Path
 
 
@@ -821,7 +822,7 @@ def con_hieu_luc(ban_ghi: dict) -> tuple[bool, str]:
     # đã bị chạm vào thật: một mục đổi từ PMID đã rút sang DOI của CHÍNH bài đã rút
     # thì cổng thôi cảnh báo. Một định danh đi kèm bảo đảm nào thì phải chịu đúng
     # phép kiểm của bảo đảm đó — không phụ thuộc nó được ghi bằng kiểu nào (BH24).
-    co_doi = ban_ghi.get("loai") == "doi" or ban_ghi.get("doi_rut_tu_url")
+    co_doi = ban_ghi.get("loai") == "doi" or ban_ghi.get("doi_rut_tu_url") or ban_ghi.get("doi_trang_dich")
     if ban_ghi.get("loai") == "pmid" or co_doi:
         if tuoi_rut is None:
             return False, "chưa kiểm rút bài lần nào"
@@ -1146,6 +1147,23 @@ def gom_nguon(files: list[Path], vd) -> dict[str, set[str]]:
     return nguon
 
 
+def gom_doi_cung_muc(files: list[Path], vd) -> dict[str, set[str]]:
+    """{khoá url CHUẨN: {DOI ở trường `doi` của CÙNG mục}} (thêm 30/11/2026) — để `xac_minh_mot` nhận một URL là trang
+    đích Crossref đăng ký cho đúng DOI đó (`_xac_minh_url_qua_doi_cung_muc`). Chỉ cặp url + doi hợp lệ trong MỘT mục."""
+    ra: dict[str, set[str]] = {}
+    for f in files:
+        try:
+            html = f.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        db = vd.extract_data_block(html)
+        for ch in (vd.split_items(db) if db else ()):
+            u, d = vd.field(ch, "url"), vd.field(ch, "doi")
+            if u and u.startswith("http") and d and vd.DOI_RE.match(d):
+                ra.setdefault(chuan_hoa_khoa(f"url:{u}"), set()).add(d)
+    return ra
+
+
 _PMID_THAM_KHAO = re.compile(r"\bPMID\s*:?\s*(\d{1,9})\b", re.I)
 _DOI_THAM_KHAO = re.compile(r"10\.\d{4,9}/[^\s'\"<>]+")
 
@@ -1178,7 +1196,7 @@ def dong_bo_lien_ket_dashboard(
     return thay_doi
 
 
-def xac_minh_mot(khoa: str, vd) -> dict | None:
+def xac_minh_mot(khoa: str, vd, doi_cung_muc: set[str] | None = None) -> dict | None:
     """Xác minh MỘT nguồn. Trả bản ghi khi THÀNH CÔNG, None khi không.
 
     None nghĩa là "chưa biết" — caller KHÔNG được ghi gì vào sổ. Đây là chỗ duy
@@ -1196,8 +1214,7 @@ def xac_minh_mot(khoa: str, vd) -> dict | None:
         ok, mo_ta, *_ = _goi_linh_hoat(vd.verify_doi_online, gt)
         if ok is not True:
             return None
-        return {"loai": "doi", "gia_tri": gt, "xac_minh_luc": bay_gio,
-                "tieu_de": mo_ta, "nguon_xac_minh": "crossref"}
+        return _gan_nguon_doi({"loai": "doi", "gia_tri": gt, "xac_minh_luc": bay_gio, "tieu_de": mo_ta}, vd, gt)
     if loai == "url":
         # VÁ 14/08/2026 — MỘT DOI GHI DƯỚI DẠNG URL VẪN LÀ DOI.
         # Trước đó mọi mục `url:` chỉ được kiểm "địa chỉ có phản hồi" (`http`), trong
@@ -1211,9 +1228,8 @@ def xac_minh_mot(khoa: str, vd) -> dict | None:
         if m_doi:
             ok, mo_ta, *_ = _goi_linh_hoat(vd.verify_doi_online, m_doi.group(1))
             if ok is True:
-                return {"loai": "url", "gia_tri": gt, "xac_minh_luc": bay_gio,
-                        "tieu_de": mo_ta, "nguon_xac_minh": "crossref",
-                        "doi_rut_tu_url": m_doi.group(1)}
+                return _gan_nguon_doi({"loai": "url", "gia_tri": gt, "xac_minh_luc": bay_gio, "tieu_de": mo_ta,
+                                       "doi_rut_tu_url": m_doi.group(1)}, vd, m_doi.group(1))
             # Crossref không phân giải được → LÙI về kiểm HTTP, đúng mức bảo đảm cũ.
             # Không tự hạ thành "không xác minh": HTTP vẫn là bằng chứng thật, chỉ yếu hơn.
         ok, mo_ta, *_ = _goi_linh_hoat(vd.verify_url_online, gt)
@@ -1221,10 +1237,87 @@ def xac_minh_mot(khoa: str, vd) -> dict | None:
             # VÁ 27/09/2026 — MIỀN CHẶN KIỂM TỰ ĐỘNG (vd www.fda.gov): cổng nhận bằng chứng đã mở bằng TRÌNH DUYỆT THẬT,
             # còn sổ gọi `verify_url_online` KHÔNG kèm đường dashboard nên không bao giờ tra bằng chứng đó ⇒ mục fda.gov
             # «chưa xác minh» vĩnh viễn, bước A4 của orchestrator đỏ mãi dù cổng B2 cho qua (đo 27/09: Orlistat_AKI_FDA).
-            return _xac_minh_bang_trinh_duyet(gt, vd)
+            return _xac_minh_bang_trinh_duyet(gt, vd) or _xac_minh_url_qua_doi_cung_muc(gt, vd, doi_cung_muc)
         return {"loai": "url", "gia_tri": gt, "xac_minh_luc": bay_gio,
                 "tieu_de": mo_ta, "nguon_xac_minh": "http"}
     return None
+
+
+def _gan_nguon_doi(bg: dict, vd, doi: str) -> dict:
+    """Ghi vào bản ghi DOI ĐƯỜNG mà cổng vừa nhận nó (thêm 30/11/2026): `nguon_xac_minh` «crossref», hoặc «pubmed»
+    kèm `pmid_xac_minh` khi Crossref 404 mà PubMed có đúng một PMID mang đúng DOI này
+    (`verify_dashboard.nguon_xac_minh_doi`). `vd` cũ/giả không có hàm đó, hoặc trả gì lạ ⇒ «crossref» như trước —
+    không đoán PMID."""
+    nguon, pmid = "crossref", ""
+    ham = getattr(vd, "nguon_xac_minh_doi", None)
+    if callable(ham):
+        try:
+            kq = ham(doi)
+        except Exception:  # noqa: BLE001 — hàm phụ không được làm hỏng DOI đã xác minh
+            kq = None
+        if isinstance(kq, tuple) and len(kq) == 2 and kq[0] == "pubmed" and str(kq[1] or "").strip().isdigit():
+            nguon, pmid = "pubmed", str(kq[1]).strip()
+    bg["nguon_xac_minh"] = nguon
+    if pmid:
+        bg["pmid_xac_minh"] = pmid
+    return bg
+
+
+def _chuan_url(u: str) -> str:
+    """So hai URL: lược chữ hoa ở scheme/host, dấu «/» cuối và phần «#…»; đường dẫn và query giữ NGUYÊN (có phân biệt
+    hoa/thường — cùng lý lẽ `chuan_hoa_khoa`)."""
+    t = urllib.parse.urlsplit(str(u or "").strip())
+    return urllib.parse.urlunsplit((t.scheme.lower(), t.netloc.lower(), t.path.rstrip("/"), t.query, ""))
+
+
+def trang_dich_crossref(doi: str, vd) -> tuple[str, str]:
+    """(URL trang đích Crossref đăng ký cho DOI — `resource.primary.URL`, tiêu đề). Không lấy được ⇒ ("", "")."""
+    mo = getattr(vd, "source_urlopen", None)
+    if not callable(mo):
+        return "", ""
+    try:
+        with mo("https://api.crossref.org/works/" + urllib.parse.quote(doi, safe=""), timeout=20) as r:
+            m = json.loads(r.read().decode("utf-8")).get("message") or {}
+    except Exception:  # noqa: BLE001 — không lấy được = không nhận, không phải lỗi
+        return "", ""
+    if not isinstance(m, dict):
+        return "", ""
+    url = ((m.get("resource") or {}).get("primary") or {}).get("URL") or ""
+    tieu_de = "; ".join(m.get("title") or [])
+    return (url, tieu_de) if isinstance(url, str) else ("", "")
+
+
+def _xac_minh_url_qua_doi_cung_muc(url: str, vd, cac_doi: set[str] | None) -> dict | None:
+    """URL mà kiểm tự động không mở được (vd 403) nhưng ĐÚNG LÀ trang đích Crossref đăng ký cho một DOI ghi ở CÙNG mục
+    ⇒ bản ghi «đã xác minh qua DOI cùng mục»; ngược lại None (vẫn «chưa xác minh» như cũ).
+
+    Vì sao có (đo 30/11/2026): mục ADA Standards of Care 2026 §10 ghi URL
+    `diabetesjournals.org/care/article/49/…/S216/…` cạnh PMID 41358899 + DOI 10.2337/dc26-S010; diabetesjournals.org trả
+    HTTP 403 cho mọi truy cập tự động nên bản ghi URL «chưa xác minh» vĩnh viễn, dù URL trùng TỪNG KÝ TỰ với
+    `resource.primary.URL` mà Crossref ghi cho đúng DOI đó (và DOI đó là DOI PubMed ghi cho PMID). Luật nhận hẹp: chỉ
+    DOI của CÙNG mục, chỉ trang đích CHÍNH (không nhận `link` toàn văn hay tên miền giống nhau), so sau `_chuan_url`.
+    Bản ghi mang `doi_trang_dich` nên phải qua kiểm rút bài của DOI như một DOI (`con_hieu_luc`,
+    `kiem_rut_bai_theo_doi`)."""
+    for doi in sorted(cac_doi or ()):
+        dich, tieu_de = trang_dich_crossref(doi, vd)
+        if dich and _chuan_url(dich) == _chuan_url(url):
+            ngay = dt.datetime.now().isoformat(timespec="seconds")
+            return {"loai": "url", "gia_tri": url, "xac_minh_luc": ngay,
+                    "tieu_de": f"trang đích Crossref của DOI {doi} cùng mục — {tieu_de}".rstrip(" —"),
+                    "nguon_xac_minh": "crossref_trang_dich", "doi_trang_dich": doi}
+    return None
+
+
+def pmid_xac_minh_cua_doi(bg: dict) -> str:
+    """PMID mà PubMed xác nhận cho một bản ghi DOI vắng trên Crossref (`pmid_xac_minh`); rỗng với mọi bản ghi khác.
+
+    Bản ghi DOI có PMID này kiểm rút bài qua CHUỖI 3 TẦNG của PMID (`kiem_rut_doi_qua_pmid`) thay vì Crossref
+    `updated-by`: Crossref không có bản ghi nên luôn trả «unresolved» và gắn nhầm cờ «nghi định danh ma» cho một DOI
+    PubMed đã xác nhận."""
+    if not isinstance(bg, dict) or bg.get("loai") not in ("doi", "url"):
+        return ""
+    p = str(bg.get("pmid_xac_minh") or "").strip()
+    return p if p.isdigit() else ""
 
 
 def _xac_minh_bang_trinh_duyet(url: str, vd) -> dict | None:
@@ -1272,6 +1365,7 @@ def kiem_rut_bai_theo_doi(muc: dict, nguon: dict, so: dict) -> None:
     """
     nguon_chuan = _nguon_chuan(nguon)
     can = []
+    can_pm: list[tuple[str, str]] = []  # (khoá, PMID): DOI vắng Crossref, PubMed xác nhận ⇒ chuỗi 3 tầng
     for khoa, bg in muc.items():
         # Bản ghi ĐÃ đánh dấu rút bài trước đây bị bỏ qua vĩnh viễn, nên khi thêm một
         # trường mới (vd `rut_va_thay`) nó KHÔNG BAO GIỜ được ghi vào các bản ghi cũ —
@@ -1284,7 +1378,7 @@ def kiem_rut_bai_theo_doi(muc: dict, nguon: dict, so: dict) -> None:
         if bg.get("da_rut") and "rut_va_thay" in bg:
             continue
         # DOI ghi dạng URL cũng là DOI — cùng lý lẽ của BH24.
-        doi = bg.get("gia_tri") if bg.get("loai") == "doi" else bg.get("doi_rut_tu_url")
+        doi = bg.get("gia_tri") if bg.get("loai") == "doi" else (bg.get("doi_rut_tu_url") or bg.get("doi_trang_dich"))
         if not doi:
             continue
         t = _tuoi_ngay(bg.get("kiem_rut_luc"))
@@ -1292,7 +1386,18 @@ def kiem_rut_bai_theo_doi(muc: dict, nguon: dict, so: dict) -> None:
         # rồi đăng lại bản sửa" ⇒ phải hỏi lại BẤT KỂ vừa kiểm hôm nay, nếu không câu
         # chữ sai sẽ đóng băng vĩnh viễn.
         if t is None or t > HAN_RUT_BAI_NGAY or "rut_va_thay" not in bg:
-            can.append((khoa, doi))
+            pmid_pm = pmid_xac_minh_cua_doi(bg)
+            if pmid_pm:
+                can_pm.append((khoa, pmid_pm))
+            else:
+                can.append((khoa, doi))
+    if can_pm:
+        # Vá 30/11/2026: DOI vắng Crossref mà PubMed xác nhận — hỏi Crossref chỉ ra «unresolved», gắn nhầm «nghi ma».
+        print(f"\n── Tra rút bài cho {len(can_pm)} DOI vắng Crossref qua PMID PubMed xác nhận (chuỗi 3 tầng) ──")
+        _ghi_pm, chua_pm = kiem_rut_doi_qua_pmid(muc, can_pm, dt.datetime.now().isoformat(timespec="seconds"))
+        if chua_pm:
+            print(f"  ⚠ {chua_pm} DOI KHÔNG tra được lần này — giữ nguyên CHƯA kiểm, KHÔNG coi là sạch.")
+        ghi_so(so)
     if not can:
         return
 
@@ -1403,6 +1508,57 @@ def kiem_rut_bai(pmids: list[str]) -> dict[str, dict]:
         return {}
 
 
+TRANG_THAI_RUT_DA_BIET = ("ok", "retracted", "expression_of_concern", "unresolved")
+
+
+def kiem_rut_doi_qua_pmid(muc: dict, cap: list[tuple[str, str]], bay_gio: str) -> tuple[int, int]:
+    """Kiểm rút bài cho DOI mà PubMed xác nhận (Crossref 404) qua CHUỖI 3 TẦNG của PMID; ghi vào bản ghi DOI.
+
+    `cap` = [(khoá DOI trong sổ, PMID)]. Trả (số bản ghi đã ghi phán quyết, số bản ghi CHƯA tra được). Cùng luật nhánh
+    PMID của `lenh_quet`: danh sách trạng thái ĐÓNG (`TRANG_THAI_RUT_DA_BIET`) — trạng thái lạ/rỗng giữ «chưa kiểm»,
+    không ghi gì; `giu_phan_quyet_da_rut` trước mọi lần ghi (dương tính cũ không bao giờ bị «ok»/«unresolved»/EoC hạ
+    xuống); «unresolved» ⇒ `nghi_ma`. «ok» — chuỗi đã lấy được bản ghi — gỡ cờ `nghi_ma` cũ (do Crossref không có bản
+    ghi; cờ này KHÔNG phải tín hiệu dương, xem `_la_chua_phan_xu`) và để dấu vết `nghi_ma_da_go`."""
+    cap = [(k, p) for k, p in cap if k in muc and str(p).isdigit()]
+    if not cap:
+        return 0, 0
+    kq = kiem_rut_bai(sorted({p for _k, p in cap}))
+    da_ghi = chua = 0
+    for khoa, pmid in cap:
+        bg = muc[khoa]
+        info = kq.get(pmid) or {}
+        tt = info.get("status", "")
+        if tt not in TRANG_THAI_RUT_DA_BIET:
+            chua += 1
+            continue
+        if giu_phan_quyet_da_rut(bg, tt, bay_gio, info.get("source") or "chain"):
+            print(f"  ⚠ {khoa} (PMID {pmid}): lượt này trả '{tt}' nhưng sổ đang ĐÃ RÚT — GIỮ phán quyết "
+                  f"(luật bất đối xứng).")
+            continue
+        bg["kiem_rut_luc"] = bay_gio
+        bg["ghi_chu_rut"] = tt
+        bg["kiem_rut_qua_pmid"] = pmid
+        da_ghi += 1
+        if tt == "retracted":
+            bg["da_rut"] = True
+            bg["rut_va_thay"] = bool(info.get("retract_and_replace"))
+            _gan_dau_hieu_thong_bao(bg, info)
+            nhan = "ĐÃ RÚT & ĐĂNG LẠI BẢN SỬA" if info.get("retract_and_replace") else "ĐÃ BỊ RÚT"
+            print(f"  🔴 {khoa} (PMID {pmid}): {nhan}")
+        elif tt == "expression_of_concern":
+            bg["quan_ngai"] = True
+            print(f"  🟠 {khoa} (PMID {pmid}): có Expression of Concern — bác sĩ đọc lại")
+        elif tt == "unresolved":
+            bg["nghi_ma"] = True
+            print(f"  🟠 {khoa} (PMID {pmid}): chuỗi rút bài không lấy được bản ghi (nghi định danh ma) — rà tay")
+        elif bg.pop("nghi_ma", None):
+            bg["nghi_ma_da_go"] = {
+                "luc": bay_gio,
+                "ly_do": f"PubMed xác nhận PMID {pmid} ghi đúng DOI này; chuỗi rút bài lấy được bản ghi "
+                         f"({info.get('source') or 'chain'})"}
+    return da_ghi, chua
+
+
 def kiem_rut_doi(doi_can: list[str]) -> dict[str, dict]:
     """Tra rút bài cho nhóm DOI qua Crossref `updated-by` (CrossrefRetraction của repo y khoa). Lỗi ⇒ {} (mọi DOI giữ
     «chưa kiểm», KHÔNG coi là sạch). Tách thành hàm riêng (08/11/2026) để `--phu-mo-coi` dùng chung và test chặn được mạng."""
@@ -1502,6 +1658,23 @@ def kiem_rut_lai_dich_danh(ids: list[str]) -> int:
             else:
                 print(f"  ⚠ {khoa}: chưa tra được ({tt or 'không rõ'}) — giữ nguyên.")
     if doi_can:
+        # Vá 30/11/2026: DOI mà sổ ghi PMID PubMed xác nhận (Crossref 404) kiểm qua chuỗi 3 tầng của PMID — Crossref
+        # chỉ trả «unresolved» («chưa tra được») nên `--phu-mo-coi` để nhóm này quá hạn kiểm rút bài vĩnh viễn.
+        cap_pm, doi_cr = [], []
+        for doi in doi_can:
+            pm = [(k, pmid_xac_minh_cua_doi(muc[k])) for k in cac_khoa_trong_so(muc, f"doi:{doi}")
+                  if pmid_xac_minh_cua_doi(muc[k])]
+            if pm:
+                cap_pm.extend(pm)
+            else:
+                doi_cr.append(doi)
+        if cap_pm:
+            ghi_pm, chua_pm = kiem_rut_doi_qua_pmid(muc, cap_pm, bay_gio)
+            thay_doi += ghi_pm
+            if chua_pm:
+                print(f"  ⚠ {chua_pm} DOI (qua PMID) chưa tra được — giữ nguyên.")
+        doi_can = doi_cr
+    if doi_can:
         kq_doi = kiem_rut_doi(doi_can)
         for doi in doi_can:
             # Vá 03/10/2026: bản cũ ghi `doi:`+casefold ⇒ đẻ bản ghi chữ thường bên cạnh bản cũ viết hoa. Nay ghi vào
@@ -1542,6 +1715,7 @@ def lenh_quet(files: list[Path], vong: int) -> int:
     so = doc_so()
     muc = so["muc"]
     nguon = gom_nguon(files, vd)
+    doi_cung_muc = gom_doi_cung_muc(files, vd)
     print(f"Gom được {len(nguon)} nguồn khác nhau từ {len(files)} dashboard.")
 
     # Đối soát TRƯỚC khi gọi mạng để việc loại một citation đã rút có hiệu lực ngay,
@@ -1582,7 +1756,9 @@ def lenh_quet(files: list[Path], vong: int) -> int:
         that_bai = []
         for khoa in can_lam:
             dich = khoa_ghi.get(khoa, khoa)
-            ban_ghi = xac_minh_mot(dich, vd)
+            # Chỉ truyền DOI cùng mục khi CÓ — giữ lời gọi 2 đối số cho mọi bản thay thế `xac_minh_mot` đang dùng.
+            dcm = doi_cung_muc.get(khoa)
+            ban_ghi = xac_minh_mot(dich, vd, dcm) if dcm else xac_minh_mot(dich, vd)
             if ban_ghi is None:
                 that_bai.append(khoa)
                 continue
@@ -2004,7 +2180,16 @@ def quet_ledger_hub(vong: int = 1) -> None:
             if not any(muc[k].get("ghi_chu_rut") and (muc[k].get("kiem_rut_luc") or "") > han for k in cac_k):
                 can_doi.append(doi)
     can_pmid, can_doi = sorted(set(can_pmid)), sorted(set(can_doi))
-    print(f"HUB: cần kiểm {len(can_pmid)} PMID + {len(can_doi)} DOI (chưa có phán quyết còn hạn)")
+    # Vá 30/11/2026: DOI mà sổ ghi PMID PubMed xác nhận (Crossref 404) đi chuỗi 3 tầng của PMID, không hỏi Crossref.
+    cap_pm = []
+    for d in list(can_doi):
+        pm = [(k, pmid_xac_minh_cua_doi(muc[k])) for k in cac_khoa_trong_so(muc, f"doi:{d}")
+              if pmid_xac_minh_cua_doi(muc[k])]
+        if pm:
+            cap_pm.extend(pm)
+            can_doi.remove(d)
+    print(f"HUB: cần kiểm {len(can_pmid)} PMID + {len(can_doi)} DOI + {len(cap_pm)} DOI qua PMID "
+          f"(chưa có phán quyết còn hạn)")
     khoa_truoc = set(muc)  # để cuối lượt đếm bản ghi TRẦN mới tạo (vá 14/11/2026)
 
     sys.path.insert(0, str(_bst_qlh.duong_goc("medical-ebm-automation", REPO)
@@ -2039,6 +2224,10 @@ def quet_ledger_hub(vong: int = 1) -> None:
                         if tt == "retracted":
                             _gan_dau_hieu_thong_bao(bg, v)
                     ghi += 1
+        if cap_pm:
+            ghi_pm, _chua_pm = kiem_rut_doi_qua_pmid(muc, cap_pm, bay_gio)
+            ghi += ghi_pm
+            cap_pm = [(k, p) for k, p in cap_pm if not (muc[k].get("kiem_rut_luc") or "") > han]
         for i in range(0, len(can_doi), 20):
             lo = can_doi[i:i + 20]
             try:
@@ -2070,7 +2259,8 @@ def quet_ledger_hub(vong: int = 1) -> None:
         can_doi = [d for d in can_doi
                    if not any((muc[k].get("kiem_rut_luc") or "") > han for k in cac_khoa_trong_so(muc, f"doi:{d}"))]
     ghi_so(so)
-    print(f"✓ ghi {ghi} phán quyết vào sổ · còn KHÔNG BIẾT: {len(can_pmid)} PMID + {len(can_doi)} DOI")
+    print(f"✓ ghi {ghi} phán quyết vào sổ · còn KHÔNG BIẾT: {len(can_pmid)} PMID + {len(can_doi)} DOI"
+          f" + {len(cap_pm)} DOI qua PMID")
     # Lượt này chỉ kiểm RÚT BÀI: định danh hub chưa có trong sổ được tạo dưới dạng bản ghi TRẦN (chưa xác minh tồn tại) ⇒
     # chưa hiệu lực cho tới khi `--phu-mo-coi` chạy. Đo 14/11/2026: 52 bản ghi như vậy (12–13/11) đứng ở «xem tay» vì không
     # lượt nào phủ mồ côi sau `--quet-ledger` chạy lẻ. Nói ra ngay tại đây thay vì để báo cáo sau gọi sai tên.
@@ -2194,7 +2384,9 @@ def _chay_lenh(a) -> int:
             print(f"── Vòng {v}/{a.vong} — còn {len(can)} ──")
             con_lai = []
             for khoa in can:
-                bg_moi = xac_minh_mot(khoa, vd)
+                # URL từng nhận qua trang đích Crossref của DOI cùng mục (30/11/2026): xác minh lại bằng CHÍNH DOI đó.
+                dtd = muc[khoa].get("doi_trang_dich")
+                bg_moi = xac_minh_mot(khoa, vd, {dtd}) if dtd else xac_minh_mot(khoa, vd)
                 if bg_moi is None:
                     con_lai.append(khoa)
                     continue
