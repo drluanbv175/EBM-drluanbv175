@@ -1813,6 +1813,55 @@ def giac_quan_kiem_may_api(goc_mea: Path | None = None) -> list[tuple[int, str, 
     return viec
 
 
+def giac_quan_cong_chan(goc_mea: Path | None = None, giay: int = 180) -> list[tuple[int, str, str, str]]:
+    """CỔNG NGHIÊN CỨU ĐANG CHẶN (30/11/2026) — bác sĩ: «Khi cổng chặn hãy thông báo,việc mở cổng,cho qua cổng là quyền
+    quyết định của tôi».
+
+    Chạy `medical-ebm-automation/tools/nguyen_tac_cong.py thong-bao --json` (chỉ ĐỌC exports, không gọi mạng, ~6 s):
+    mã 0 ⇒ không cổng nào chặn; mã 3 ⇒ danh sách cổng chặn (chờ ký · khâu cần hoàn thiện · ĐÃ khoá mà nay bị chặn).
+    Mỗi cổng chặn ⇒ một việc 👤 ưu tiên 2: nêu lý do chặn và hai lựa chọn — hệ làm tiếp, hoặc bác sĩ quyết cho qua
+    (agent chỉ ghi nguyên văn bằng `cho-qua`, không tự mở cổng). Công cụ vắng / mã khác / JSON hỏng ⇒ giác quan CHẾT
+    (⚪), không bao giờ là «không cổng nào chặn»."""
+    _SO_GIAC_QUAN["chay"] += 1
+    nhan = ["", "cổng nghiên cứu đang chặn"]
+    goc_mea = goc_mea or _GOC_MEA
+    cong_cu = goc_mea / "tools" / "nguyen_tac_cong.py"
+    if not cong_cu.is_file():
+        _ghi_chet(nhan, "repo y khoa chưa có nguyen_tac_cong.py")
+        return []
+    py = str(VENV_PY) if VENV_PY.is_file() else sys.executable
+    try:
+        r = subprocess.run([py, "-B", str(cong_cu), "thong-bao", "--json"], capture_output=True, text=True,
+                           timeout=giay, cwd=goc_mea, encoding="utf-8", errors="replace")
+    except subprocess.TimeoutExpired:
+        _ghi_chet(nhan, f"quá {giay}s")
+        return []
+    except (OSError, subprocess.SubprocessError):
+        _ghi_chet(nhan, "không chạy được")
+        return []
+    if r.returncode not in (0, 3):
+        _ghi_chet(nhan, f"mã thoát {r.returncode}")
+        return []
+    dong = [d for d in (r.stdout or "").splitlines() if d.strip().startswith("[")]
+    try:
+        ds = json.loads(dong[-1]) if dong else None
+    except ValueError:
+        ds = None
+    if not isinstance(ds, list) or (r.returncode == 3) != bool(ds):
+        _ghi_chet(nhan, "đầu ra không đọc được")
+        return []
+    viec: list[tuple[int, str, str, str]] = []
+    for x in ds:
+        st, g = x.get("study", "?"), x.get("gate", "?")
+        ly = [str(v) for v in (x.get("ly_do_chan") or [])]
+        mo_ta_ly = (ly[0][:140] + (f" (+{len(ly) - 1} lý do)" if len(ly) > 1 else "")) if ly else "không rõ lý do"
+        khoa = " — ĐÃ KHOÁ nhưng nay bị chặn" if x.get("da_khoa") else ""
+        viec.append((2, "👤", f"Cổng {g} · {st} ĐANG CHẶN{khoa}: {mo_ta_ly} — hệ làm tiếp, hoặc bác sĩ quyết cho qua "
+                              "(mở/cho qua cổng là QUYỀN CỦA BÁC SĨ)",
+                     f"cd medical-ebm-automation && python3 tools/nguyen_tac_cong.py trinh-ky --study {st} --cong {g}"))
+    return viec
+
+
 def _nap_api_khi_can():
     """Nạp `tools/api_khi_can.py` (cùng repo) — một nguồn duy nhất cho luật đọc chính sách và sổ; lỗi ⇒ None."""
     try:
@@ -2826,6 +2875,9 @@ def main() -> int:
 
     # ⑦t KIỂM MÁY CLAUDE API (18/11/2026): báo cáo A12/phản biện máy CŨ so với đề cương, hoặc phát hiện chưa duyệt — xem docstring.
     de_xuat += giac_quan_kiem_may_api()  # đúng khuôn (ưu tiên, nhãn 👤, mô tả, lệnh)
+
+    # ⑦t2 CỔNG NGHIÊN CỨU ĐANG CHẶN (30/11/2026): bác sĩ «Khi cổng chặn hãy thông báo…» — xem docstring.
+    de_xuat += giac_quan_cong_chan()  # đúng khuôn (ưu tiên, nhãn 👤, mô tả, lệnh)
 
     # ⑦u API CLAUDE KHI CẦN (18/11/2026): cơ chế tự chạy chết/lỗi, hoặc kiểm lạc chủ đề tự động có mục nghi lạc — xem docstring.
     de_xuat += giac_quan_api_khi_can()  # đúng khuôn (ưu tiên, nhãn 👤, mô tả, lệnh)
