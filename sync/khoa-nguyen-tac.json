@@ -1,0 +1,156 @@
+{
+ "_about": "KHOÁ CHỐT các bộ nguyên tắc của hệ — chỉ bác sĩ được đổi (bác sĩ 01/12/2026, nguyên văn ở KNT-01.9). Kiểm: python3 tools/khoa_nguyen_tac.py (chốt `khoa_nguyen_tac` ở pre-commit + CI qua verify_claude_code_repo_alignment.py). Bộ có bản ghi duyệt mà nội dung đổi ⇒ ĐỎ tới khi bác sĩ duyệt lại. Bộ chưa có bản ghi ⇒ ⚪ dự thảo (không bao giờ tính là đã khoá) — hệ trình gói TQ-11 bằng `goi-duyet`. Đổi ý = thêm bản ghi vào so_duyet (nối chuỗi băm), KHÔNG sửa bản cũ.",
+ "phien_ban": "1.0",
+ "bo": [
+  {
+   "ma": "KNT-01",
+   "ten": "Lời bác sĩ — nguyên tắc nền của hệ nghiên cứu và chứng cứ (nguyên văn)",
+   "loai": "loi_bac_si",
+   "nguoi_dat": "bác sĩ",
+   "mo_ta": "Chính lời bác sĩ; nơi áp dụng phải chứa đúng nguyên văn.",
+   "muc": [
+    {
+     "ma": "KNT-01.1",
+     "ten": "Nguyên tắc tổng nghiên cứu",
+     "ngay": "22/11/2026 · nhắc lại 01/12/2026",
+     "nguyen_van": "Mỗi quyết định trong nghiên cứu phải dựa trên bằng chứng khoa học, được thực hiện một cách đạo đức, được kiểm chứng khách quan, và chỉ được chuyển sang bước tiếp theo khi bước hiện tại đã đạt chuẩn xác định trước.",
+     "ap_tai": [
+      "CLAUDE.md",
+      ".claude/agents/dieu-phoi-nghien-cuu.md"
+     ]
+    },
+    {
+     "ma": "KNT-01.2",
+     "ten": "Mười nguyên tắc giải quyết vấn đề",
+     "ngay": "30/11/2026 · nhắc lại 01/12/2026",
+     "nguyen_van": "Khi giải quyết bất kỳ vấn đề nào trong nghiên cứu y khoa (sai thiết kế, sai cỡ mẫu, thiên lệch, xung đột lợi ích, dữ liệu bất thường, kết quả không phù hợp...), nên tuân thủ các nguyên tắc :Dựa trên bằng chứng (Evidence-Based);Đặt quyền lợi người tham gia lên hàng đầu;Minh bạch và trung thực;Tìm nguyên nhân gốc (Root Cause Analysis);Hiệu chỉnh và phòng ngừa tái diễn;Đánh giá lại sau khi sửa;Kiểm soát thay đổi;Tính khách quan;Tuân thủ chuẩn quốc tế;Cải tiến liên tục.",
+     "ap_tai": [
+      ".claude/agents/_TU-CHINH-SUA-PROTOCOL.md"
+     ]
+    },
+    {
+     "ma": "KNT-01.3",
+     "ten": "Quay lại bước sai để sửa, đạt chuẩn thì khoá",
+     "ngay": "30/11/2026 · nhắc lại 01/12/2026",
+     "nguyen_van": "Khi phát hiện một vấn đề không đúng trong quy trình thực hiện nghiên cứu thì hệ thống phải quay lại bước đó để sửa, kiểm tra lại, sau khi đạt chuẩn thì \"khóa\" bước đó và mới cho phép chuyển sang bước tiếp theo.",
+     "ap_tai": [
+      ".claude/agents/_TU-CHINH-SUA-PROTOCOL.md"
+     ]
+    },
+    {
+     "ma": "KNT-01.4",
+     "ten": "Hoàn thiện từng cổng rồi mới chuyển cổng",
+     "ngay": "01/12/2026",
+     "nguyen_van": "Xây dựng hệ thống với từng cổng phải đảm bảo sự hoàn thiện từng cổng,khi một cổng chưa hoàn thiện thì hệ thống phải quay lại bước đó để sửa, kiểm tra lại, sau khi đạt chuẩn thì \"khóa\" bước đó và mới cho phép chuyển sang bước tiếp theo.",
+     "ap_tai": []
+    },
+    {
+     "ma": "KNT-01.5",
+     "ten": "Phân vai bác sĩ — hệ thống",
+     "ngay": "30/11/2026 · nhắc lại 01/12/2026",
+     "nguyen_van": "Việc của tôi sẽ là chốt đề tài nghiên cứu,mục tiêu nghiên cứu và đưa số liệu thật vào;Việc của hệ thống và của bạn thực hiện các vấn đề còn lại cho tôi một sản phẩm nghiên cứu y khoa tốt nhất.",
+     "ap_tai": [
+      ".claude/agents/dieu-phoi-nghien-cuu.md"
+     ]
+    },
+    {
+     "ma": "KNT-01.6",
+     "ten": "Tám nguyên tắc của đề cương nghiên cứu",
+     "ngay": "22/11/2026 · nhắc lại 01/12/2026",
+     "nguyen_van": "Tính trung thực và minh bạch (Integrity),Tính khoa học (Scientific Validity),Tính đạo đức (Ethical Conduct),Tính khách quan (Objectivity),Tính tái lập (Reproducibility),Tính hợp lệ và tin cậy (Validity & Reliability),Tôn trọng đối tượng nghiên cứu,Kiểm soát chất lượng liên tục",
+     "ap_tai": []
+    },
+    {
+     "ma": "KNT-01.7",
+     "ten": "Đọc từng câu từng chữ đề cương",
+     "ngay": "01/12/2026",
+     "nguyen_van": "Đề cương được hoàn thiện phải đọc từng câu từng chữ giúp tôi để đảm bảo không có sự sai sót dù là lỗi nhỏ nhất.",
+     "ap_tai": []
+    },
+    {
+     "ma": "KNT-01.8",
+     "ten": "Cổng chặn: báo — mở/cho qua là quyền bác sĩ",
+     "ngay": "30/11/2026",
+     "nguyen_van": "Khi cổng chặn hãy thông báo, việc mở cổng, cho qua cổng là quyền quyết định của tôi",
+     "ap_tai": []
+    },
+    {
+     "ma": "KNT-01.9",
+     "ten": "Khoá chốt nguyên tắc — chỉ bác sĩ được đổi",
+     "ngay": "01/12/2026",
+     "nguyen_van": "Nguyên tắc của hệ thống,của các cổng,của các Agent được hoàn thiện và khóa chốt các nguyên tắc và chỉ tôi mới có quyền thay đổi và chỉnh sửa.",
+     "ap_tai": []
+    }
+   ],
+   "ten_ngan": "lời bác sĩ"
+  },
+  {
+   "ma": "KNT-02",
+   "ten": "Nguyên tắc duyệt NTD-00…15 + danh mục thẩm quyền TQ-01…15",
+   "loai": "uy_quyen",
+   "nguoi_dat": "bác sĩ duyệt nguyên văn 01/12/2026",
+   "kiem": "nguyen_tac_duyet",
+   "mo_ta": "Khoá riêng: sync/nguyen-tac-duyet.json (sổ duyệt nối chuỗi băm).",
+   "ten_ngan": "nguyên tắc duyệt"
+  },
+  {
+   "ma": "KNT-03",
+   "ten": "8 nguyên tắc chung + 58 nguyên tắc riêng 11 cổng G0–G10 + NTC-XN",
+   "loai": "uy_quyen",
+   "nguoi_dat": "bác sĩ duyệt nguyên văn 30/11/2026",
+   "kiem": "nguyen_tac_cong_y_khoa",
+   "mo_ta": "Khoá riêng: config/nguyen_tac_cong.json + BAM_DA_DUYET của tools/nguyen_tac_cong.py (repo y khoa).",
+   "ten_ngan": "nguyên tắc 11 cổng"
+  },
+  {
+   "ma": "KNT-04",
+   "ten": "Luật vận hành cốt lõi của hệ (CLAUDE.md §0, 13 luật)",
+   "loai": "khoi",
+   "tep": "CLAUDE.md",
+   "tu": "## 0. Luật vận hành cốt lõi",
+   "den": "## 1. Điều phối agent",
+   "nguoi_dat": "hệ soạn từ lời dặn của bác sĩ",
+   "mo_ta": "13 luật nạp mọi phiên: ngôn ngữ, đo đúng chỗ, ranh giới thẩm quyền, token, OneDrive, kiểm đột biến, giao sản phẩm, không sổ nợ, không quên giữa phiên, nguyên tắc duyệt.",
+   "ten_ngan": "luật vận hành CLAUDE.md §0"
+  },
+  {
+   "ma": "KNT-05",
+   "ten": "Khối guardrail bắt buộc của mọi agent (nguyên tắc của Agent)",
+   "loai": "hang_python",
+   "tep": "tools/enforce_agent_guardrails.py",
+   "hang": "BLOCK",
+   "nguoi_dat": "hệ soạn từ lời dặn của bác sĩ",
+   "mo_ta": "Khối mà enforce_agent_guardrails.py cấy vào cuối MỌI agent: liêm chính R1–R7, rút bài phải tra, ô quyết định của người, nguyên tắc tổng, giao sản phẩm, không sổ nợ, mười nguyên tắc giải quyết vấn đề, phân vai.",
+   "ten_ngan": "guardrail mọi agent"
+  },
+  {
+   "ma": "KNT-06",
+   "ten": "Rubric liêm chính đầu ra R1–R7 (+R8) và chất lượng lâm sàng Q1–Q7",
+   "loai": "khoi",
+   "tep": ".claude/agents/tham-dinh-dau-ra.md",
+   "tu": "## 3. LỚP 1",
+   "den": "## 3ter.",
+   "nguoi_dat": "hệ soạn (Med-PaLM 2)",
+   "mo_ta": "Chốt kiểm cuối trước khi trả bác sĩ.",
+   "ten_ngan": "rubric R1–R7/Q1–Q7"
+  }
+ ],
+ "so_duyet": [
+  {
+   "truoc": "",
+   "ngay": "2026-12-01",
+   "vai": "BAC_SI",
+   "loai": "khoa_theo_lenh",
+   "loi_nguyen_van": "Nguyên tắc của hệ thống,của các cổng,của các Agent được hoàn thiện và khóa chốt các nguyên tắc và chỉ tôi mới có quyền thay đổi và chỉnh sửa.",
+   "nguon": "lời bác sĩ trong phiên chat 01/12/2026",
+   "ghi_chu": "KNT-01 là chính lời bác sĩ (nguyên văn, không qua biên soạn) ⇒ khoá theo lệnh khoá; các bộ do hệ soạn (KNT-04/05/06) chưa có lời duyệt nội dung ⇒ để ⚪ và trình gói TQ-11.",
+   "pham_vi": [
+    "KNT-01"
+   ],
+   "bam": {
+    "KNT-01": "80462deb2760db20cbfd1c9c74a374d4e5d59e10cfc57ebb5b3e12ae6377333f"
+   },
+   "bam_ban_ghi": "444881f5aa4c8cb49c26a5967c1040a6da6aafbb59501043498397a743f972a5"
+  }
+ ]
+}
