@@ -46,12 +46,12 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import hashlib
-import importlib.util
 import json
 import os
 import re
 import subprocess
 import sys
+import types
 from pathlib import Path
 from typing import Any
 
@@ -124,17 +124,32 @@ def _trich_khoi(van: str, tu: str, den: str | None) -> str | None:
     return "\n".join(dong[i:vt_den[0]])
 
 
+def _thi_hanh_nguon(p: Path, ten: str) -> types.ModuleType:
+    """Thi hành mô-đun biên dịch THẲNG từ văn bản nguồn — không qua bộ nạp importlib.
+
+    Bộ nạp importlib dùng lại `__pycache__/*.pyc` khi tệp đổi trong cùng giây mà giữ nguyên kích thước (mtime
+    của .pyc tính theo giây): CI #551 sửa hằng «A»→«B» vẫn đọc ra hằng cũ ⇒ báo KHOÁ giả. Phép đo khoá phải
+    đo NGUỒN đang nằm trên đĩa, không đo bytecode. Lỗi khi thi hành được ném lên cho nơi gọi quyết định."""
+    mod = types.ModuleType(ten)
+    mod.__file__ = str(p)
+    cu = sys.modules.get(ten)
+    sys.modules[ten] = mod  # dataclass/typing tra mô-đun theo tên trong lúc thi hành
+    try:
+        exec(compile(p.read_text(encoding="utf-8"), str(p), "exec"), mod.__dict__)  # noqa: S102 — tệp trong repo
+    finally:
+        if cu is None:
+            sys.modules.pop(ten, None)
+        else:
+            sys.modules[ten] = cu
+    return mod
+
+
 def _hang_python(goc: Path, tep: str, hang: str) -> str | None:
     p = goc / tep
     if not p.is_file():
         return None
-    ten = "_knt_" + re.sub(r"\W", "_", tep)
-    spec = importlib.util.spec_from_file_location(ten, p)
-    if spec is None or spec.loader is None:
-        return None
-    mod = importlib.util.module_from_spec(spec)
     try:
-        spec.loader.exec_module(mod)
+        mod = _thi_hanh_nguon(p, "_knt_" + re.sub(r"\W", "_", tep))
     except Exception:  # noqa: BLE001 — nạp hỏng thì nói «không đo được», không đỏ giả
         return None
     gt = getattr(mod, hang, None)
@@ -171,12 +186,7 @@ def bam_bo(bo: dict, goc: Path) -> str | None:
 
 # ───────────────────────────── bộ ủy quyền: gọi đúng phép kiểm của bộ đã có khoá riêng
 def _nap_mo_dun(p: Path, ten: str):
-    spec = importlib.util.spec_from_file_location(ten, p)
-    if spec is None or spec.loader is None:
-        return None
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
+    return _thi_hanh_nguon(p, ten)
 
 
 def _cay_chinh(goc: Path) -> Path | None:

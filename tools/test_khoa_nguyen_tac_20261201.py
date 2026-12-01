@@ -208,3 +208,21 @@ def test_giac_quan_hong_la_giac_quan_chet_khong_phai_on():
     assert T.giac_quan_khoa_nguyen_tac(hong) == []
     assert len(T._GIAC_QUAN_CHET) == truoc + 1 and "khoá nguyên tắc" in T._GIAC_QUAN_CHET[-1]
     del T._GIAC_QUAN_CHET[truoc:]
+
+
+def test_hang_python_do_nguon_khong_do_pyc_cu(tmp_path):
+    """CI #551: bộ nạp importlib dùng lại .pyc khi nguồn đổi cùng giây, cùng kích thước ⇒ KHOÁ giả. Tái hiện tất
+    định: biên dịch .pyc, sửa nguồn giữ nguyên độ dài, trả mtime về như cũ — phép đo vẫn phải thấy hằng MỚI."""
+    import importlib.util
+    import os
+    import py_compile
+
+    p = tmp_path / "m.py"
+    p.write_text('BLOCK = "khối A"\n', encoding="utf-8", newline="\n")
+    st = p.stat()
+    py_compile.compile(str(p), cfile=importlib.util.cache_from_source(str(p)), doraise=True,
+                       invalidation_mode=py_compile.PycInvalidationMode.TIMESTAMP)
+    p.write_text('BLOCK = "khối B"\n', encoding="utf-8", newline="\n")
+    os.utime(p, ns=(st.st_atime_ns, st.st_mtime_ns))
+    assert K._hang_python(tmp_path, "m.py", "BLOCK") == "khối B"
+    assert K._nap_mo_dun(p, "_knt_thu").BLOCK == "khối B"
