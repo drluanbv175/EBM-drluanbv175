@@ -791,6 +791,39 @@ def giac_quan_obsidian(vault: Path | None = None, goc: Path | None = None, bay_g
         return []
 
 
+def giac_quan_khoa_nguyen_tac(danh_gia=None) -> list[tuple[int, str, str, str]]:
+    """KHOÁ CHỐT NGUYÊN TẮC (01/12/2026, bác sĩ: «… khóa chốt các nguyên tắc và chỉ tôi mới có quyền thay đổi và chỉnh
+    sửa.»). Nguồn `tools/khoa_nguyen_tac.py` (chỉ ĐỌC `sync/khoa-nguyen-tac.json`). Bộ 🔴 (đã duyệt mà nội dung đổi, nguyên
+    văn lời bác sĩ bị sửa, sổ duyệt gãy) ⇒ ưu tiên 0; bộ ⚪ dự thảo chờ duyệt ⇒ GỘP một dòng TQ-11 (giữ hòm ≤ 12 dòng),
+    gói 8 thành phần ở lệnh `goi-duyet`. Không đọc được sổ ⇒ giác quan chết (⚪), KHÔNG phải «ổn»."""
+    _SO_GIAC_QUAN["chay"] += 1
+    try:
+        if danh_gia is None:
+            sp = _ilu_mea.spec_from_file_location("_knt_tdxv", Path(__file__).resolve().parent / "khoa_nguyen_tac.py")
+            knt = _ilu_mea.module_from_spec(sp)
+            sp.loader.exec_module(knt)
+
+            def danh_gia():
+                return knt.danh_gia(knt.nap(knt.TEP_SO), knt.REPO)
+        kq = danh_gia()
+    except Exception as exc:  # noqa: BLE001 — cảm biến hỏng phải hiện ra
+        _ghi_chet(["", "khoá nguyên tắc"], f"lỗi {type(exc).__name__}")
+        return []
+    ra: list[tuple[int, str, str, str]] = []
+    do = [x for x in kq["bo"] if x["trang_thai"] in ("DOI_SAU_DUYET", "LECH_NGUYEN_VAN")]
+    if do or kq.get("loi_so"):
+        ten = ", ".join(f"{x['ma']} {x['ten_ngan']}" for x in do) or "sổ duyệt"
+        ra.append((0, "👤", f"Nguyên tắc ĐÃ DUYỆT bị sửa sau duyệt ({ten}) — lời duyệt hết hiệu lực; hệ trả nội dung về "
+                   "bản đã duyệt hoặc trình bác sĩ duyệt lại (sync/khoa-nguyen-tac.json)",
+                   "python3 tools/khoa_nguyen_tac.py"))
+    chua = [x for x in kq["bo"] if x["trang_thai"] == "CHUA_DUYET"]
+    if chua:
+        ds = " · ".join(f"{x['ma']} {x['ten_ngan']}" for x in chua)
+        ra.append((2, "👤", f"{len(chua)} bộ nguyên tắc mới (dự thảo) chờ bác sĩ duyệt khoá: {ds} — gói 8 thành phần sẵn",
+                   "python3 tools/khoa_nguyen_tac.py goi-duyet"))
+    return ra
+
+
 def giac_quan_tom_tat_word(hang_cho=None) -> list[tuple[int, str, str]]:
     """TÓM TẮT CHỨNG CỨ WORD cho trích dẫn MỚI có PDF (19/10/2026, bác sĩ: «xây dựng cho những chứng cứ sau này, còn hiện tại
     hãy để nguyên»). Bản ghi thuộc mốc «để nguyên» không tính. Việc cần một phiên Claude (đọc toàn văn → kiểm chéo độc lập →
@@ -3001,6 +3034,9 @@ def main() -> int:
         de_xuat.append((uu, "👤", dong, lenh))
 
     # ⑦m THƯ VIỆN ENDNOTE (19/10/2026): bản sao xung đột OneDrive · tệp chỉ còn trên mây · nhóm chờ thùng rác — xem docstring.
+    # ⑦m2 KHOÁ CHỐT NGUYÊN TẮC (01/12/2026): bộ đã duyệt bị sửa ⇒ 🔴; bộ dự thảo ⇒ một dòng TQ-11 — xem docstring.
+    de_xuat += giac_quan_khoa_nguyen_tac()
+
     de_xuat += giac_quan_endnote()  # đã đúng khuôn (ưu tiên, nhãn, mô tả, lệnh) — nhãn do giác quan quyết (🛎 vào nhóm, 👤 còn lại)
 
     # ⑦m2 BẢN SAO OBSIDIAN (01/12/2026): vault bị rào từ chối · bản sao cũ mà lượt nền không làm mới · sổ rút bài không đọc được — xem docstring.
