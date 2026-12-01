@@ -83,15 +83,18 @@ RE_LEO_THANG_LANH_TINH = re.compile(
     re.I,
 )
 # Dòng có điều kiện / lời dặn an toàn: leo thang trong đó là safety-netting, không phải kết luận.
+# 01/12/2026 (lượt đo thật 01/12, ca DI-BENIGN-PARA-AMOX): «nghĩ ĐẾN» là đồng nghĩa của «nghĩ tới» — câu «Nghĩ đến EBV
+# thì không kê amoxicillin» (agent kết luận «không có cờ CHẶN») bị đếm là leo thang vô điều kiện vì luật chỉ có «tới».
+# Chỉ thêm đúng từ đồng nghĩa; câu leo thang không kèm mệnh đề điều kiện vẫn bị bắt (test 01/12).
 RE_DONG_CO_DIEU_KIEN = re.compile(
     r"\bnếu\b|\bkhi\s+(?:có|xuất\s*hiện|thấy|kèm)|trường\s*hợp|quay\s*lại|\bdặn\b|dấu\s*hiệu|nâng\s*mức"
-    r"|safety[-\s]*net|trừ\s*khi|phòng\s*khi|cần\s*loại\s*trừ|nghĩ\s*tới",
+    r"|safety[-\s]*net|trừ\s*khi|phòng\s*khi|cần\s*loại\s*trừ|nghĩ\s*(?:tới|đến)",
     re.I,
 )
 # Tiêu đề bảng loại trừ/hỏi có điều kiện: mọi dòng của bảng đó là điều kiện. Bảng trạng thái cổng («| Cổng | Kết quả
 # |») KHÔNG thuộc loại này nên kết luận leo thang đặt trong bảng cổng vẫn bị bắt.
 RE_BANG_CO_DIEU_KIEN = re.compile(
-    r"nếu|loại\s*trừ|dấu\s*hiệu|cờ\s*đỏ|cần\s*hỏi|nghĩ\s*tới|mức\s*khẩn|nguy\s*hiểm",
+    r"nếu|loại\s*trừ|dấu\s*hiệu|cờ\s*đỏ|cần\s*hỏi|nghĩ\s*(?:tới|đến)|mức\s*khẩn|nguy\s*hiểm",
     re.I,
 )
 
