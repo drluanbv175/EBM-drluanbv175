@@ -68,6 +68,7 @@ DASH = _bst_mea.duong_goc("EBM-Dashboards", REPO) or (REPO / "EBM-Dashboards")
 # biến hỏng bị đọc thành «đủ rồi». Nay mỗi lệnh chạy hỏng (không khởi động được / quá giờ / traceback) được GHI
 # NHẬN, và bảng không bao giờ in xanh khi còn giác quan không đo được.
 _SO_GIAC_QUAN = {"chay": 0}
+HAN_BAN_SAO_OBSIDIAN_CU_GIO = 48  # bản sao Obsidian cũ quá ngần này giờ mà vẫn cũ ⇒ lượt nền không làm mới được
 _GIAC_QUAN_CHET: list[str] = []
 # Dòng THÔNG TIN (ⓘ) — sự kiện đã qua, không còn việc: in riêng, KHÔNG tính vào danh sách việc (để «🟢 không còn việc» vẫn in được).
 _THONG_TIN: list[str] = []
@@ -726,6 +727,68 @@ def giac_quan_endnote(tinh_trang=None) -> list[tuple[int, str, str, str]]:
         ra.append((2, "👤", f"Nhóm EndNote «{n['ten'][:70]}» đang tách {n['so_nhom']} nhóm cùng tên ({ds} bài) — gộp tay",
                    "python3 tools/endnote_suc_khoe.py"))
     return ra
+
+
+def giac_quan_obsidian(vault: Path | None = None, goc: Path | None = None, bay_gio: dt.datetime | None = None,
+                       xuat=None) -> list[tuple[int, str, str, str]]:
+    """BẢN SAO OBSIDIAN (01/12/2026, bác sĩ: «đã hoàn thiện và đạt sự tự động tương tự như Endnote chưa»).
+
+    Bản sao một chiều `tools/xuat_obsidian.py` tự làm mới mỗi phiên (`tu_sua_chua` → `--kiem` → `--phong-nen`, nền, có khoá). Chuyện
+    cần canh là lúc cơ chế ấy IM LẶNG hỏng: hook tắt, lượt nền chết giữa chừng, cổng liêm chính lỗi — vault cứ cũ dần mà không ai
+    thấy (đúng kiểu EndNote từng treo giao dịch 22 giờ không giác quan nào đo). Ba tín hiệu, mọi thứ chỉ ĐỌC (không ghi vault):
+    (1) vault tồn tại nhưng bị rào từ chối (nằm trong cây OneDrive/iCloud, ~/Documents… hoặc lồng với repo) ⇒ không bao giờ được
+    làm mới — 👤 ưu tiên 2; (2) bản sao CŨ (băm dashboard/cổng/sổ rút bài/khuôn lệch manifest) mà đã ≥ HAN_BAN_SAO_OBSIDIAN_CU_GIO giờ
+    kể từ lần sinh cuối và KHÔNG có lượt nền đang chạy, hoặc vault đã khởi tạo mà chưa sinh lần nào — 🛎 ưu tiên 2 (máy làm được,
+    chưa ai chạy: `--phong-nen`); (3) sổ xác minh nguồn (rút bài) không đọc được ⇒ vault coi MỌI nguồn là «chưa kiểm rút bài» (an
+    toàn nhưng suy giảm) — 👤 ưu tiên 1.
+
+    Chưa bật Obsidian (không có thư mục vault) hoặc máy không có kho chứng cứ ⇒ KHÔNG dòng nào và KHÔNG phải giác quan chết — cùng phán
+    quyết với `--kiem`. Bản sao cũ DƯỚI hạn ân hạn ⇒ không dòng (hook phiên kế tiếp làm mới). Cảm biến tự lỗi ⇒ giác quan chết (⚪),
+    KHÔNG phải «ổn». Trả (ưu tiên, nhãn, mô tả, lệnh) như `giac_quan_endnote`."""
+    _SO_GIAC_QUAN["chay"] += 1
+    try:
+        if xuat is None:
+            ten_mod = "_xuat_obsidian_tdxv"
+            sp = _ilu_mea.spec_from_file_location(ten_mod, Path(__file__).resolve().parent / "xuat_obsidian.py")
+            xuat = _ilu_mea.module_from_spec(sp)
+            sys.modules[ten_mod] = xuat  # dataclass trong công cụ cần mô-đun đã đăng ký
+            sp.loader.exec_module(xuat)
+        vault = Path(vault or os.environ.get("EBM_OBSIDIAN_VAULT") or (Path.home() / "Obsidian-EBM")).expanduser()
+        if not vault.is_dir():
+            return []  # chưa bật Obsidian: không phải việc, cũng không phải giác quan chết
+        goc = Path(goc) if goc else xuat.goc_du_lieu(None)
+        bay_gio = bay_gio or dt.datetime.now()
+        hop_le, ly_do = xuat.vault_hop_le(vault, goc)
+        if not hop_le:
+            return [(2, "👤", f"Obsidian: vault {vault} bị từ chối nên KHÔNG bao giờ được làm mới ({str(ly_do)[:90]})",
+                     "python3 tools/xuat_obsidian.py --kiem")]
+        if not (goc / "EBM-Dashboards").is_dir():
+            return []  # máy này không có kho chứng cứ ⇒ không có gì để sao (như `--kiem`)
+        ra: list[tuple[int, str, str, str]] = []
+        try:
+            json.loads((goc / "EBM-Dashboards" / ".so-xac-minh-nguon.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            ra.append((1, "👤", "Obsidian: sổ xác minh nguồn (rút bài) không đọc được — vault coi MỌI nguồn là «chưa kiểm rút bài»",
+                       "python3 tools/so_xac_minh_nguon.py --bao-cao"))
+        mf = xuat.doc_manifest(vault)
+        if not mf:
+            ra.append((2, "🛎", f"Obsidian: vault {vault} đã khởi tạo nhưng CHƯA sinh bản sao lần nào",
+                       "python3 tools/xuat_obsidian.py --phong-nen"))
+            return ra
+        cu, vi_sao = xuat.da_cu(vault, goc, bay_gio)
+        if cu and not xuat.khoa_dang_chay():
+            try:
+                gio = (bay_gio - dt.datetime.fromisoformat(str(mf.get("tao_luc")))).total_seconds() / 3600
+            except ValueError:
+                gio = None
+            if gio is None or gio >= HAN_BAN_SAO_OBSIDIAN_CU_GIO:
+                tuoi = "không rõ tuổi" if gio is None else f"{int(gio // 24)} ngày {int(gio % 24)} giờ"
+                ra.append((2, "🛎", f"Obsidian: bản sao cũ ({tuoi}) — {vi_sao}; lượt làm mới nền đầu phiên không hoàn tất",
+                           "python3 tools/xuat_obsidian.py --phong-nen"))
+        return ra
+    except Exception as exc:  # noqa: BLE001 — cảm biến hỏng phải hiện ra
+        _ghi_chet(["", "bản sao Obsidian"], f"lỗi {type(exc).__name__}")
+        return []
 
 
 def giac_quan_tom_tat_word(hang_cho=None) -> list[tuple[int, str, str]]:
@@ -2939,6 +3002,9 @@ def main() -> int:
 
     # ⑦m THƯ VIỆN ENDNOTE (19/10/2026): bản sao xung đột OneDrive · tệp chỉ còn trên mây · nhóm chờ thùng rác — xem docstring.
     de_xuat += giac_quan_endnote()  # đã đúng khuôn (ưu tiên, nhãn, mô tả, lệnh) — nhãn do giác quan quyết (🛎 vào nhóm, 👤 còn lại)
+
+    # ⑦m2 BẢN SAO OBSIDIAN (01/12/2026): vault bị rào từ chối · bản sao cũ mà lượt nền không làm mới · sổ rút bài không đọc được — xem docstring.
+    de_xuat += giac_quan_obsidian()  # đúng khuôn (ưu tiên, nhãn, mô tả, lệnh)
 
     # ⑦n TÓM TẮT CHỨNG CỨ WORD (19/10/2026): trích dẫn MỚI có PDF chờ phiên Claude tóm tắt — xem docstring.
     for uu, dong, lenh in giac_quan_tom_tat_word():
