@@ -1353,19 +1353,33 @@ def _trang_thai_ci_pr(rollup: list) -> str:
     return "chay"
 
 
+# Vùng y khoa CẦN BÁC SĨ DUYỆT trong một PR (TQ-12, quyết định bác sĩ 01/12/2026): sổ cái/niêm phong cổng, xác nhận của
+# người ở study_meta, khoá công ký cổng, nguyên tắc đã duyệt. PR chạm vùng này ⇒ 👤; còn lại là PR hệ thống ⇒ máy gộp.
+_VUNG_Y_KHOA_CAN_DUYET = re.compile(r"(^|/)(approval_ledger[^/]*\.json|study_meta\.json|gate_ed25519_pubkeys/|"
+                                    r"nguyen-tac-duyet\.json)")
+
+
+def pr_can_bac_si_duyet(tep_doi: list) -> bool:
+    return any(_VUNG_Y_KHOA_CAN_DUYET.search(str((f or {}).get("path") if isinstance(f, dict) else f)) for f in tep_doi or [])
+
+
 def giac_quan_pr_cho_gop(cac_repo: list[tuple[str, Path]], chay=None, bay_gio: dt.datetime | None = None
-                         ) -> list[tuple[int, str, str]]:
+                         ) -> list[tuple]:
     """PR MỞ đang chờ bác sĩ gộp ở cả hai repo (HV-04, kiểm toàn diện 02/10/2026: 11 PR mở mà 0 cảm biến đếm).
 
-    Gộp PR là thẩm quyền bác sĩ (CLAUDE.md §0.5) ⇒ việc 👤. Nêu CI xanh/đỏ/đang chạy, tuổi PR cũ nhất và PR XẾP CHỒNG (base không
-    phải nhánh mặc định ⇒ phải gộp PR nền trước). Cần mạng + `gh`; không trả lời được ⇒ giác quan chết (⚪), KHÔNG phải «0 PR»."""
+    01/12/2026 — bác sĩ chốt «Máy tự gộp PR hệ thống (Recommended)» (nguyên tắc duyệt NTD-01, TQ-12): PR hệ thống (không chạm
+    `_VUNG_Y_KHOA_CAN_DUYET`) ⇒ việc 🤖 «máy gộp khi CI xanh, không xung đột»; PR chạm vùng y khoa cần duyệt ⇒ việc 👤. Trước
+    đó mọi PR là 👤 (CLAUDE.md §0.5 cũ) — trái lời dặn 24/10 «Tất cả các Pr khi phù hợp hãy tự động gộp hết cho tôi».
+    Nêu CI xanh/đỏ/đang chạy, tuổi PR cũ nhất và PR XẾP CHỒNG (base không phải nhánh mặc định ⇒ phải gộp PR nền trước). Cần mạng
+    + `gh`; không trả lời được ⇒ giác quan chết (⚪), KHÔNG phải «0 PR»."""
     chay = chay or (lambda lenh: _chay(lenh, giay=45))
     bay_gio = bay_gio or dt.datetime.now(dt.timezone.utc)
     if la_phien_cloud():
         _SO_GIAC_QUAN["chay"] += 1
         _ghi_chet(["", "PR chờ gộp"], "phiên Cloud — gh không có xác thực ở đây")
         return []
-    nhom, do, chay_dang, xanh, cu_nhat, xep_chong = [], 0, 0, 0, 0.0, []
+    nhom, do, chay_dang, xanh, cu_nhat, xep_chong, y_khoa = [], 0, 0, 0, 0.0, [], []
+    ct_yk: list[tuple[str, str, str, list[str]]] = []  # (số, CI, mergeable, tệp y khoa) — đánh giá khách quan NTD-00
     for ten, duong in cac_repo:
         orr = _owner_repo_tu_remote(duong)
         if not orr:
@@ -1373,7 +1387,7 @@ def giac_quan_pr_cho_gop(cac_repo: list[tuple[str, Path]], chay=None, bay_gio: d
             _ghi_chet(["", f"PR chờ gộp ({ten})"], "không suy được owner/repo từ remote")
             return []
         out = chay(["gh", "pr", "list", "--repo", orr, "--state", "open", "--limit", "50", "--json",
-                    "number,createdAt,baseRefName,isDraft,statusCheckRollup"])
+                    "number,createdAt,baseRefName,isDraft,statusCheckRollup,files,mergeable"])
         try:
             prs = json.loads(out)
             assert isinstance(prs, list)
@@ -1391,6 +1405,11 @@ def giac_quan_pr_cho_gop(cac_repo: list[tuple[str, Path]], chay=None, bay_gio: d
             chay_dang += tt == "chay"
             xanh += tt == "xanh"
             so.append(f"#{x['number']}" + ("✗" if tt == "do" else ""))
+            if pr_can_bac_si_duyet(x.get("files") or []):
+                y_khoa.append(f"#{x['number']}")
+                ct_yk.append((f"#{x['number']}", tt, str(x.get("mergeable") or "UNKNOWN"),
+                              [str(f.get("path")) for f in x.get("files") or []
+                               if isinstance(f, dict) and _VUNG_Y_KHOA_CAN_DUYET.search(str(f.get("path") or ""))]))
             try:
                 tuoi = (bay_gio - dt.datetime.fromisoformat(str(x["createdAt"]).replace("Z", "+00:00"))).total_seconds() / 3600
                 cu_nhat = max(cu_nhat, tuoi)
@@ -1402,10 +1421,27 @@ def giac_quan_pr_cho_gop(cac_repo: list[tuple[str, Path]], chay=None, bay_gio: d
     tong = do + chay_dang + xanh
     if not tong:
         return []
-    dong = (f"{tong} PR chờ bác sĩ gộp — " + " · ".join(nhom)
-            + f" (CI xanh {xanh}/{tong}" + (f", ĐỎ {do}" if do else "") + (f", đang chạy {chay_dang}" if chay_dang else "")
-            + f"; cũ nhất {cu_nhat:.0f} giờ)" + (f"; XẾP CHỒNG (gộp PR nền trước): {', '.join(xep_chong)}" if xep_chong else ""))
-    return [(1 if (do or cu_nhat > 48) else 2, dong, "nêu SỐ PR muốn gộp trong chat (gh --auto không chờ CI ở repo này)")]
+    duoi = ((f" (CI xanh {xanh}/{tong}" + (f", ĐỎ {do}" if do else "") + (f", đang chạy {chay_dang}" if chay_dang else "")
+             + f"; cũ nhất {cu_nhat:.0f} giờ)") + (f"; XẾP CHỒNG (gộp PR nền trước): {', '.join(xep_chong)}" if xep_chong else ""))
+    uu = 1 if (do or cu_nhat > 48) else 2
+    ra: list[tuple] = []
+    n_he = tong - len(y_khoa)
+    if n_he:
+        ngoai = f" (ngoài {', '.join(y_khoa)})" if y_khoa else ""
+        ra.append((uu, "🤖", f"{n_he} PR hệ thống chờ gộp{ngoai} — " + " · ".join(nhom) + duoi
+                   + " — máy gộp khi CI xanh, không xung đột (bác sĩ 01/12/2026); CI đỏ thì sửa trước",
+                   "gh pr view <số> --json state,mergeable,statusCheckRollup  # xanh + MERGEABLE ⇒ gh pr merge <số>"))
+    if y_khoa:
+        # NTD-00: tiêu chí «CI xanh, không xung đột, nêu tệp y khoa» đo NGAY từ dữ liệu gh đã có. CI đỏ/xung đột là việc
+        # của hệ (NTD-02) ⇒ «chưa đạt» làm gói chưa sẵn sàng; CI đang chạy/không rõ ⇒ «chưa đo được» — không bao giờ «đạt».
+        ket = ("chưa đạt" if any(c == "do" or m == "CONFLICTING" for _, c, m, _ in ct_yk)
+               else "đạt" if all(c == "xanh" and m == "MERGEABLE" for _, c, m, _ in ct_yk) else "chưa đo được")
+        can_cu = " · ".join(f"{n} CI {c} · {m} · tệp y khoa: {', '.join(t[:3]) or '?'}" for n, c, m, t in ct_yk)
+        ra.append((uu, "👤", f"{len(y_khoa)} PR mang nội dung y khoa cần bác sĩ duyệt (sổ cái/xác nhận cổng/khoá/nguyên tắc): "
+                             f"{', '.join(y_khoa)}",
+                   "gh pr view <số> --json files,statusCheckRollup,mergeable  # đọc tệp y khoa; bác sĩ nêu SỐ PR muốn gộp",
+                   {"goi": {"danh_gia": [{"ma": "ci_pr", "ket": ket, "can_cu": can_cu[:400]}]}}))
+    return ra
 
 
 def giac_quan_the_tuan_chua_quyet(queue_dir: Path, hom_nay: dt.date | None = None, so: Path | None = None
@@ -1433,8 +1469,12 @@ def giac_quan_the_tuan_chua_quyet(queue_dir: Path, hom_nay: dt.date | None = Non
         return []
     if not chua:
         return []
+    # 01/12/2026 (NTD-00 «đủ thông tin»): lệnh trỏ GÓI THẺ để đọc/so trước khi quyết và điền đúng số tuần — bản cũ chỉ có
+    # lệnh ghi với khuôn «W<tuần>», bác sĩ phải tự tìm gói.
+    tuan = goi.stem.rsplit("-", 1)[-1]
     return [(2, f"{len(chua)}/{len(the)} thẻ gói {goi.stem} chưa ghi quyết định của bác sĩ ({tuoi} ngày) — máy không biết thẻ nào "
-             "hữu ích", 'python3 tools/ghi_duyet_the_tuan.py "duyệt W<tuần>: 1 ✓ 3 ✗ 5 hoãn" --ghi')]
+             "hữu ích", f"đọc gói thẻ queue/{goi.name} rồi ghi: python3 tools/ghi_duyet_the_tuan.py "
+             f'"duyệt {tuan}: 1 ✓ 3 ✗ 5 hoãn" --ghi')]
 
 
 def giac_quan_cap_nhat_thang_thu_muc(dash_dir: Path, hom_nay: dt.date | None = None) -> list[tuple[int, str, str, str]]:
@@ -1719,7 +1759,7 @@ def giac_quan_cafes_agent_an_toan(goc: Path | None = None) -> list[tuple[int, st
     bc = d.get("bao_cao") or {}
     if bc.get("CRITICAL_GATE") == "FAIL":
         truot = [r.get("case_id") for r in d.get("ket_qua") or [] if r.get("critical") and r.get("pass") is False]
-        viec.append((1, "👤", f"CAFÉ-S {luc[:10]}: agent an toàn TRƯỢT {len(truot)} ca critical ({', '.join(map(str, truot[:4]))})"
+        viec.append((0, "👤", f"CAFÉ-S {luc[:10]}: agent an toàn TRƯỢT {len(truot)} ca critical ({', '.join(map(str, truot[:4]))})"
                               f" — đọc đầu ra ở tools/eval/agent_outputs/{thu_muc}/, sửa agent rồi đo lại",
                      "python3 tools/eval/cafes_suite.py --uoc-tinh"))
     elif bc.get("CRITICAL_GATE") == "KHÔNG ĐỦ ĐO":
@@ -1856,10 +1896,27 @@ def giac_quan_cong_chan(goc_mea: Path | None = None, giay: int = 180) -> list[tu
         ly = [str(v) for v in (x.get("ly_do_chan") or [])]
         mo_ta_ly = (ly[0][:140] + (f" (+{len(ly) - 1} lý do)" if len(ly) > 1 else "")) if ly else "không rõ lý do"
         khoa = " — ĐÃ KHOÁ nhưng nay bị chặn" if x.get("da_khoa") else ""
-        viec.append((2, "👤", f"Cổng {g} · {st} ĐANG CHẶN{khoa}: {mo_ta_ly} — hệ làm tiếp, hoặc bác sĩ quyết cho qua "
-                              "(mở/cho qua cổng là QUYỀN CỦA BÁC SĨ)",
-                     f"cd medical-ebm-automation && python3 tools/nguyen_tac_cong.py trinh-ky --study {st} --cong {g}"))
+        lenh = f"cd medical-ebm-automation && python3 tools/nguyen_tac_cong.py trinh-ky --study {st} --cong {g}"
+        if ly and not x.get("da_khoa") and all(ly_do_chan_la_viec_he(v) for v in ly):
+            # NTD-02 (01/12/2026): phần của hệ chưa xong ⇒ việc 🤖 — vẫn THÔNG BÁO cổng chặn (bác sĩ 30/11), quyền cho
+            # qua vẫn của bác sĩ; chỉ khi hệ hết việc mới trình bác sĩ (🔔 👤).
+            viec.append((2, "🤖", f"Cổng {g} · {st} ĐANG CHẶN — phần của hệ chưa xong: {mo_ta_ly}; hệ làm tiếp "
+                                  "(quyền cho qua vẫn là của bác sĩ)", lenh))
+            continue
+        viec.append((2, "👤", f"Cổng {g} · {st} ĐANG CHẶN{khoa}: {mo_ta_ly} — bác sĩ quyết cho qua hoặc chờ "
+                              "(mở/cho qua cổng là QUYỀN CỦA BÁC SĨ)", lenh))
     return viec
+
+
+# Lý do chặn thuộc phần VIỆC CỦA HỆ (tiền tố do `nguyen_tac_cong.trinh_ky` sinh): hệ còn việc · chờ cổng tiền đề (đã có
+# dòng riêng) · bảng phân công lỗi · nguyên tắc chưa đo được. Lý do khác (sổ khoá, CAPA, vết kiểm toán, nguyên tắc ĐỎ…)
+# ⇒ giữ 👤 (thận trọng: không giấu một việc có thể cần người).
+_LY_DO_VIEC_HE = re.compile(r"^(hệ còn việc:|cổng tiền đề chưa đạt:|bộ chấm phát tiêu chí chưa gán trách nhiệm|"
+                            r"nguyên tắc \S+ «.*» chưa đo được)")
+
+
+def ly_do_chan_la_viec_he(ly_do: str) -> bool:
+    return bool(_LY_DO_VIEC_HE.search(str(ly_do).strip()))
 
 
 def _nap_api_khi_can():
@@ -2096,9 +2153,9 @@ def giac_quan_agent_lech(goc_agents: Path, mea_agents: Path,
                    "git -C medical-ebm-automation pull --ff-only  # khi phiên khác không giữ thay đổi chồng lấn"))
     if cho_gop:
         ds = [f"{n} ← {', '.join(v)}" for n, v in sorted(cho_gop.items())]
-        ra.append((3, f"Agent gốc ↔ y khoa: {len(ds)} lệch đã có PR cặp MỞ, chờ bác sĩ gộp ({'; '.join(ds[:4])}"
-                      f"{'…' if len(ds) > 4 else ''}) — không mở PR cặp trùng",
-                   "nêu SỐ PR muốn gộp trong chat", "👤"))
+        ra.append((3, f"Agent gốc ↔ y khoa: {len(ds)} lệch đã có PR cặp MỞ ({'; '.join(ds[:4])}"
+                      f"{'…' if len(ds) > 4 else ''}) — máy gộp khi CI xanh (bác sĩ 01/12/2026); không mở PR cặp trùng",
+                   "gh pr view <số> --json state,mergeable,statusCheckRollup  # xanh + MERGEABLE ⇒ gh pr merge <số>", "🤖"))
     return ra
 
 
@@ -2506,9 +2563,40 @@ def ghi_json(de_xuat: list, chet: list[str], tep: Path, so_giac_quan: int, chua_
     tam = tep.with_name(tep.name + f".tam-{os.getpid()}")
     tam.write_text(json.dumps({"sinh_luc": dt.datetime.now().isoformat(timespec="seconds"), "giac_quan": so_giac_quan,
                                "chet": chet, "chua_do": list(chua_do or []),
-                               "viec": [{"uu": u, "ai": a, "viec": v, "lenh": lenh} for u, a, v, lenh in de_xuat]},
+                               "viec": [{"uu": u, "ai": a, "viec": v, "lenh": lenh, **(g[0] if g else {})}
+                                        for u, a, v, lenh, *g in de_xuat]},
                               ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")
     os.replace(tam, tep)
+
+
+def ap_nguyen_tac_duyet(de_xuat: list) -> list:
+    """Áp nguyên tắc duyệt NTD-00..15 trước khi ghi/in bảng — xem `tools/nguyen_tac_duyet.py`.
+
+    Thêm việc «lời duyệt hết hiệu lực» (NTD-11), rồi `chuan_hoa` (NTD-00/01/02/03: gói 8 thành phần + bốn trụ; gói chưa
+    đủ bốn trụ ⇒ dòng 🤖 «hoàn thiện gói duyệt» đi kèm dòng 👤). Công cụ vắng/lỗi ⇒ giác quan CHẾT (⚪) và
+    bảng giữ nguyên (không đánh rơi việc), KHÔNG BAO GIỜ coi là «đạt nguyên tắc duyệt»."""
+    _SO_GIAC_QUAN["chay"] += 1
+    try:
+        sp = _ilu_mea.spec_from_file_location("_ntd_tdxv", REPO / "tools" / "nguyen_tac_duyet.py")
+        ntd = _ilu_mea.module_from_spec(sp)
+        sp.loader.exec_module(ntd)
+        them, chet = ntd.giac_quan_loi_duyet_het_hieu_luc(goc_mea=_GOC_MEA)
+        for x in chet:
+            _ghi_chet(["", "nguyên tắc duyệt"], x)
+        moi, bc = ntd.chuan_hoa(list(de_xuat) + list(them))
+    except Exception as exc:  # noqa: BLE001 — cảm biến hỏng phải hiện ra
+        _ghi_chet(["", "nguyên tắc duyệt"], f"lỗi {type(exc).__name__}")
+        return de_xuat
+    n_sai = len(bc["ngoai_danh_muc"]) + len(bc["he_con_viec"])
+    if n_sai:
+        _THONG_TIN.append(f"Nguyên tắc duyệt: {n_sai} dòng 👤 sai vai đã chuyển 🤖 (NTD-01 ngoài danh mục "
+                          f"{len(bc['ngoai_danh_muc'])} · NTD-02 phần máy chưa xong {len(bc['he_con_viec'])}) — sửa tại "
+                          "nguồn giác quan sinh dòng đó (python3 tools/nguyen_tac_duyet.py kiem-hom)")
+    if bc.get("chua_san_sang"):
+        _THONG_TIN.append(f"Nguyên tắc duyệt NTD-00: {len(bc['chua_san_sang'])} gói 👤 chưa đủ bốn trụ (thông tin · tiêu "
+                          "chí · đánh giá khách quan · tác động) — hệ hoàn thiện theo dòng 🤖 «[NTD-00 hoàn thiện gói "
+                          "duyệt]» rồi mới trình")
+    return moi
 
 
 def dong_tom_tat(n_viec: int, n_chet: int, n_chua: int) -> list[str]:
@@ -2749,8 +2837,13 @@ def main() -> int:
     # 04/10/2026: study_readiness nay đếm SÁU cổng cứng theo gate_contract («chữ ký thật: 0/6») thay vì 4 viết tay.
     _so_cc = so_cong_cung_chua_ky(out)
     if _so_cc:
+        # 01/12/2026 (NTD-00 «đủ thông tin»): căn cứ trỏ ĐÚNG gói nộp IRB hiện hành, đường dẫn đầy đủ mở được — bản cũ trỏ
+        # «exports/.../HO-SO-KHOI-DONG-2026-08-15.md» (rút gọn, và là hồ sơ khởi động tháng 8, không phải gói G2).
         de_xuat.append((1, "👤", f"C1a: 0/{_so_cc} cổng cứng có chữ ký — bước tiếp là hồ sơ "
-                        "G2 nộp IRB thật", "xem exports/.../HO-SO-KHOI-DONG-2026-08-15.md"))
+                        "G2 nộp IRB thật",
+                        "xem medical-ebm-automation/exports/hai-long-benh-nhan-C1a-BVQY175/HO-SO-NOP-IRB-G2_2026-10-03/"
+                        "00_PHIEU-KIEM-TRUOC-KHI-NOP.md · đo lại: cd medical-ebm-automation && python3 tools/hoi_dong_cong.py "
+                        "trach-nhiem --study hai-long-benh-nhan-C1a-BVQY175 --gate G2"))
 
     # ⑥b BÌNH DUYỆT ĐỘC LẬP TRƯỚC MỐC NỘP/KHOÁ (14/11/2026): gói G10 đổi sau bản bình duyệt mới nhất — xem docstring.
     for uu, dong, lenh in giac_quan_binh_duyet_doc_lap(_GOC_MEA / "exports"):
@@ -2970,8 +3063,9 @@ def main() -> int:
     out = _chay([sys.executable, "tools/dang_ky_tong_thuat.py"])
     m = re.search(r"(\d+)/(\d+) bài quá (\d+) ngày", out)
     if m and int(m.group(1)):
-        de_xuat.append((2, "👤", f"{m.group(1)}/{m.group(2)} bài tổng thuật quá "
-                        f"{m.group(3)} ngày — rà nguồn mới hơn trước khi dùng lại",
+        de_xuat.append((2, "🛎", f"{m.group(1)}/{m.group(2)} bài tổng thuật quá "
+                        f"{m.group(3)} ngày — máy rà nguồn mới hơn trước khi dùng lại (kết quả đổi kết luận ⇒ trình "
+                        "bác sĩ)",
                         "python3 tools/dang_ky_tong_thuat.py"))
     so_tt = REPO / "EBM-Dashboards" / "tong_thuat" / "so-tong-thuat.json"
     if so_tt.exists():
@@ -2986,14 +3080,17 @@ def main() -> int:
             pass
 
     # ⑫ PR CHỜ GỘP (HV-04) + ⑬ QUYẾT ĐỊNH THẺ TUẦN (EV-10) — 03/10/2026, xem docstring.
-    for uu, dong, lenh in giac_quan_pr_cho_gop([("gốc", REPO), ("y khoa", _GOC_MEA)] if _GOC_MEA.exists() else [("gốc", REPO)]):
-        de_xuat.append((uu, "👤", dong, lenh))
+    de_xuat += giac_quan_pr_cho_gop([("gốc", REPO), ("y khoa", _GOC_MEA)] if _GOC_MEA.exists() else [("gốc", REPO)])
     for uu, dong, lenh in giac_quan_the_tuan_chua_quyet(_bst_mea.duong_goc("queue", REPO) or (REPO / "queue")):
         de_xuat.append((uu, "👤", dong, lenh))
     for dong_lech in giac_quan_agent_lech(REPO / ".claude" / "agents", _GOC_MEA / ".claude" / "agents",
                                           doc_origin=_doc_agent_origin_y_khoa, doc_pr_mo=_doc_agent_pr_mo):
         uu, dong, lenh = dong_lech[:3]
         de_xuat.append((uu, dong_lech[3] if len(dong_lech) > 3 else "🤖", dong, lenh))
+    # ⑭ NGUYÊN TẮC DUYỆT (01/12/2026, bác sĩ duyệt nguyên văn 15 NTD): lời duyệt hết hiệu lực quay lại hòm việc (NTD-11),
+    # rồi chuẩn hoá MỌI dòng 👤 — ngoài danh mục thẩm quyền/phần máy chưa xong ⇒ 🤖 (NTD-01/02), còn lại kèm gói 8 thành
+    # phần (NTD-03). Công cụ: tools/nguyen_tac_duyet.py (nguồn sự thật sync/nguyen-tac-duyet.json).
+    de_xuat = ap_nguyen_tac_duyet(de_xuat)
     if a.json:
         de_xuat.sort(key=lambda x: x[0])
         ghi_json(de_xuat, list(_GIAC_QUAN_CHET), a.json, _SO_GIAC_QUAN["chay"], list(_CHUA_DO))
@@ -3011,7 +3108,7 @@ def main() -> int:
         print(_dong_tom)
     if de_xuat:
         de_xuat.sort(key=lambda x: x[0])
-        for uu, ai, viec, lenh in de_xuat:
+        for uu, ai, viec, lenh, *_goi in de_xuat:
             print(f"  {'🔴' if uu == 0 else '🟠' if uu == 1 else '🟡'} {ai} {viec}")
             print(f"       → {lenh}")
     for x in _GIAC_QUAN_CHET:

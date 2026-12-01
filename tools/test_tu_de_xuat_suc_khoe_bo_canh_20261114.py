@@ -282,7 +282,9 @@ def test_dong_khong_mang_bieu_tuong_trang_thai_cua_cong_cu(tmp_path) -> None:
 # Nối dây: main() thật phải gọi giác quan và đưa dòng vào bảng hòm việc (--json)
 # ---------------------------------------------------------------------------------------------------------------------
 def test_main_dua_dong_bo_canh_vao_bang_hom_viec(monkeypatch, tmp_path) -> None:
-    moc = (2, "👤", "DÒNG-MỐC-BỘ-CANH-20261114", "lệnh mốc")
+    # Dòng mốc phải là dòng 👤 THẬT về thẩm quyền (TQ-09 cài launchd) — chuan_hoa (NTD-01, 01/12/2026) chuyển dòng
+    # 👤 ngoài danh mục thẩm quyền sang 🤖, nên chuỗi tổng hợp vô nghĩa không còn là fixture hợp lệ.
+    moc = (2, "👤", "DÒNG-MỐC-BỘ-CANH-20261114: 1/3 bộ canh nền CHƯA cài agent launchd", "lệnh mốc")
     goi: list[int] = []
 
     def gia(*a, **k):

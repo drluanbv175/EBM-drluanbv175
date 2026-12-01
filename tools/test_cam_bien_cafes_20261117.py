@@ -73,11 +73,12 @@ class CamBienCafes(_CoSo):
         self.assertEqual(T.giac_quan_cafes_agent_an_toan(self.goc), [])
         self.assertEqual(T._GIAC_QUAN_CHET, [])
 
-    def test_truot_critical_uu_tien_1(self):
+    def test_truot_critical_uu_tien_0(self):
+        """Agent an toàn trượt ca critical là việc AN TOÀN ⇒ ưu tiên 0 (NTD-06, bác sĩ duyệt 01/12/2026; trước là 1)."""
         self._ban_ghi("cafes_api_a", "2026-11-17T14:00:00", cong="FAIL",
                       ket_qua=[{"case_id": "RF-03-SAH", "critical": True, "pass": False}])
         v = T.giac_quan_cafes_agent_an_toan(self.goc)
-        self.assertEqual((v[0][0], v[0][1]), (1, "👤"))
+        self.assertEqual((v[0][0], v[0][1]), (0, "👤"))
         self.assertIn("RF-03-SAH", v[0][2])
 
     def test_critical_chua_do_uu_tien_2(self):
