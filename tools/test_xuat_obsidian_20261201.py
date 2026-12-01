@@ -566,13 +566,17 @@ def test_khoi_tao_khong_de_cau_hinh_da_co(tmp_path):
     (vault / ".obsidian" / "graph.json").write_text('{"cua": "bac si"}', encoding="utf-8")
     (vault / X.THU_MUC_CUA_TOI).mkdir()
     (vault / X.THU_MUC_CUA_TOI / "Đọc tôi.md").write_text("của tôi", encoding="utf-8")
+    (vault / X.THU_MUC_CUA_TOI / "Bản đồ của tôi.canvas").write_text('{"nodes": [], "edges": []}', encoding="utf-8")
     assert X.khoi_tao(vault) == []
     assert json.loads((vault / ".obsidian" / "graph.json").read_text(encoding="utf-8")) == {"cua": "bac si"}
     assert (vault / X.THU_MUC_CUA_TOI / "Đọc tôi.md").read_text(encoding="utf-8") == "của tôi"
+    assert (vault / X.THU_MUC_CUA_TOI / "Bản đồ của tôi.canvas").read_text(encoding="utf-8") == '{"nodes": [], "edges": []}'
     moi = tmp_path / "v2"
-    assert ".obsidian/graph.json" in X.khoi_tao(moi)
+    da_tao = X.khoi_tao(moi)
+    assert ".obsidian/graph.json" in da_tao and "%s/Bản đồ của tôi.canvas" % X.THU_MUC_CUA_TOI in da_tao
     cau_hinh = json.loads((moi / ".obsidian" / "graph.json").read_text(encoding="utf-8"))
     assert {g["query"] for g in cau_hinh["colorGroups"]} >= {"tag:#ebm/lech", "tag:#ebm/da-rut"}
+    assert cau_hinh["search"] == "-tag:#ebm/ban-cu", "đồ thị mặc định ẩn bản cũ của chủ đề"
 
 
 # ───────────────────────────── kiểm cũ + nền ─────────────────────────────
@@ -747,3 +751,270 @@ def _nap_goi_intent():
     sys.modules["intent_obs_dut"] = m
     s.loader.exec_module(m)
     return m
+
+
+# ═════════════════ sơ đồ chứng cứ + chuỗi bản nối tiếp (01/12/2026, yêu cầu «vẽ sơ đồ với chứng cứ khi cập nhật») ═════════════════
+def cd_gia(tep, items, cau_hoi="Câu hỏi", updated="2026-10-20"):
+    return X.ChuDe(slug=X.slug_chu_de(tep), tep=tep, sha="0123456789abcdef",
+                   data={"meta": {"question": cau_hoi, "updated": updated}, "items": items})
+
+
+def hai_ban_noi_tiep(them=None):
+    """Cùng một lát cắt «A» hai ngày. 111 giữ nguyên · 222 bị bỏ · 333 đổi (consider/mod → apply/high) · 444 thêm mới."""
+    cu = dash("Câu hỏi A", [muc(pmid="111", title="Giữ", grade="mod", dec="apply"),
+                            muc(pmid="222", title="Sẽ bỏ", grade="low", dec="consider"),
+                            muc(pmid="333", title="Sẽ đổi", grade="mod", dec="consider")], updated="2026-09-01")
+    moi = dash("Câu hỏi A", [muc(pmid="111", title="Giữ", grade="mod", dec="apply"),
+                             muc(pmid="333", title="Sẽ đổi", grade="high", dec="apply"),
+                             muc(pmid="444", title="Mới thêm", grade="low", dec="notyet")], updated="2026-11-20")
+    ra = {"WebDashboard_EBM_A_20260901.html": cu, "WebDashboard_EBM_A_20261120.html": moi}
+    ra.update(them or {})
+    return ra
+
+
+def khoi_mm(text):
+    return re.findall(r"```mermaid\n(.*?)\n```", text, re.S)
+
+
+_NHAN_CAM = re.compile(r'["`\\|;#<>\[\]{}]|%%')
+
+
+def kiem_khoi_mm(khoi: str) -> None:
+    """Kiểm CÚ PHÁP Mermaid ở mức dòng: chỉ các dạng ta sinh ra; nhãn không còn ký tự có nghĩa cú pháp; mọi lớp có classDef,
+    mọi id trong `class` đã được định nghĩa. (Phân tích bằng mermaid.js thật làm ở bước kiểm trình duyệt.)"""
+    dong = khoi.split("\n")
+    assert dong[0] == X.MM_CHI_THI and dong[1] == "flowchart LR"
+    nut, lop_dung, lop_def = set(), set(), set()
+    for d in dong[2:]:
+        m = re.match(r'^  ([A-Za-z0-9_]+)(\["|\(\[")(.*)("\]|"\]\))$', d)
+        if m:
+            nut.add(m.group(1))
+            ben_trong = m.group(3).replace("<br/>", " ")
+            assert not _NHAN_CAM.search(ben_trong), "nhãn còn ký tự cú pháp: %r" % d
+            continue
+        if re.match(r"^  [A-Za-z0-9_]+ --> [A-Za-z0-9_]+$", d):
+            continue
+        m = re.match(r"^  class ([A-Za-z0-9_,]+) ([a-z_]+)$", d)
+        if m:
+            lop_dung.add(m.group(2))
+            for i in m.group(1).split(","):
+                assert i in nut, "class trỏ tới id chưa định nghĩa: %s" % i
+            continue
+        m = re.match(r"^  classDef ([a-z_]+) .+$", d)
+        if m:
+            lop_def.add(m.group(1))
+            continue
+        raise AssertionError("dòng Mermaid lạ: %r" % d)
+    assert lop_dung <= lop_def, "lớp dùng mà chưa có classDef: %s" % (lop_dung - lop_def)
+
+
+def test_lat_cat_va_ngay_trong_ten():
+    assert X.lat_cat("WebDashboard_EBM_A_20261120.html") == "WebDashboard_EBM_A.html"
+    assert X.lat_cat("WebDashboard_EBM_A.html") == "WebDashboard_EBM_A.html"
+    assert X.lat_cat("WebDashboard_EBM_A_20261120.htm") == "WebDashboard_EBM_A.htm"
+    assert X.lat_cat("WebDashboard_EBM_A_20261120_Phu.html") == "WebDashboard_EBM_A_20261120_Phu.html"   # ngày không ở cuối ⇒ không phải bản nối tiếp
+    assert X.ngay_trong_ten("WebDashboard_EBM_A_20261120.html") == "20261120"
+    assert X.ngay_trong_ten("WebDashboard_EBM_A.html") == ""
+
+
+def test_chuoi_phien_ban_chi_noi_cung_lat_cat():
+    cac = [cd_gia("WebDashboard_EBM_A_20261120.html", []), cd_gia("WebDashboard_EBM_A_20260901.html", []),
+           cd_gia("WebDashboard_EBM_A_DacBiet_20261001.html", []), cd_gia("WebDashboard_EBM_B.html", [])]
+    pb = X.chuoi_phien_ban(cac)                                           # thứ tự đầu vào xáo trộn: kết quả không phụ thuộc
+    a1, a2 = X.slug_chu_de("WebDashboard_EBM_A_20260901.html"), X.slug_chu_de("WebDashboard_EBM_A_20261120.html")
+    db, b = X.slug_chu_de("WebDashboard_EBM_A_DacBiet_20261001.html"), X.slug_chu_de("WebDashboard_EBM_B.html")
+    assert (pb[a1].thu_tu, pb[a1].tong, pb[a1].hien_hanh, pb[a1].ban_truoc) == (1, 2, False, "")
+    assert (pb[a2].thu_tu, pb[a2].tong, pb[a2].hien_hanh, pb[a2].ban_truoc) == (2, 2, True, a1)
+    assert pb[a1].ban_hien_hanh == pb[a2].ban_hien_hanh == a2
+    assert pb[a1].so_sanh is None and pb[a2].so_sanh is not None
+    for s in (db, b):                                                     # lát cắt khác / không ngày ⇒ riêng, KHÔNG dán nhãn «có bản mới hơn»
+        assert (pb[s].tong, pb[s].hien_hanh, pb[s].ban_truoc, pb[s].so_sanh) == (1, True, "", None)
+
+
+def test_so_sanh_ban_them_bo_doi_giu_va_trung_tinh():
+    cu = cd_gia("WebDashboard_EBM_A_20260901.html", [muc(pmid="111", grade="mod", dec="apply"), muc(pmid="222", title="Bỏ", grade="low", dec="consider"),
+                                                    muc(pmid="333", title="Đổi", grade="mod", dec="consider"), muc(pmid="555", title="NA", grade="na", dec="apply")])
+    moi = cd_gia("WebDashboard_EBM_A_20261120.html", [muc(pmid="111", grade="mod", dec="apply"), muc(pmid="333", title="Đổi", grade="high", dec="apply"),
+                                                     muc(pmid="444", title="Mới", grade="low", dec="notyet"), muc(pmid="555", title="NA", grade="high", dec="apply")])
+    ss = X.so_sanh_ban(cu, moi)
+    assert [r["title"] for r in ss["them"]] == ["Mới"] and [r["title"] for r in ss["bo"]] == ["Bỏ"]
+    assert [r["title"] for r in ss["doi"]] == ["Đổi"] and ss["doi"][0]["doi_dec"] and ss["doi"][0]["doi_hang"]
+    assert ss["giu"] == 2, "111 và 555 giữ nguyên (555: `na` → hạng thật KHÔNG tính là đổi mức chứng cứ)"
+    assert (ss["so_cu"], ss["so_moi"], ss["ngay_cu"], ss["ngay_moi"]) == (4, 4, "2026-09-01", "2026-11-20")
+    sd = X.mm_so_sanh(ss)
+    assert len(khoi_mm(sd)) == 1
+    kiem_khoi_mm(khoi_mm(sd)[0])
+    assert not re.search(r"\b(nâng|hạ)\b", sd, re.I), "sơ đồ so sánh chỉ TRÌNH BÀY, không phán nâng/hạ"
+    assert "Cân nhắc chọn lọc → Áp dụng ngay" in sd and "Trung bình → Cao" in sd
+
+
+@pytest.mark.parametrize("s", ['a"b', "x|y", "[a](b)", "{c}", "a;b", "#tag", "%% bình luận", "%%%%", "<script>", "`x`", "a\\b",
+                               "dòng\nmới\r\n", "", None, "x" * 500])
+def test_mm_nhan_khong_con_ky_tu_cu_phap(s):
+    t = X.mm_nhan(s)
+    assert not _NHAN_CAM.search(t) and not re.search(r"[\n\r]", t) and 1 <= len(t) <= 70
+
+
+def test_so_do_chu_de_hop_le_gioi_han_nhom_va_vien_do_cho_nguon_da_rut(tmp_path, monkeypatch):
+    monkeypatch.setattr(X, "nap_nguon_rut", lambda ids, goc, dung_rw=True: X.NguonRut(
+        duong_tinh={("pmid", "11001"): "retracted", ("pmid", "11018"): "expression_of_concern"}))
+    muc_nhieu = [muc(pmid=str(11000 + i), title='Mục "%d" [x] | y; #z' % i, grade="high", dec="apply") for i in range(20)]
+    muc_nhieu.append(muc(pmid="12000", title="Không rõ hạng", grade="na", dec="notyet"))
+    rc, goc, vault = chay_dung(tmp_path, {"WebDashboard_EBM_A.html": dash('Câu "hỏi" [A] | B;', muc_nhieu)})
+    t = (vault / "Chủ đề" / "A.md").read_text(encoding="utf-8")
+    kh = khoi_mm(t)
+    assert len(kh) == 1 and t.count("```") % 2 == 0 and "## Sơ đồ chứng cứ" in t
+    kiem_khoi_mm(kh[0])
+    assert "Áp dụng ngay · 20 mục (vẽ 10)" in kh[0], "nhóm quá lớn phải nói rõ chỉ vẽ một phần"
+    assert len(re.findall(r'^  i1_\d+\["', kh[0], re.M)) == 10
+    assert re.search(r"class [\w,]*i1_2[\w,]* rut", kh[0]) and "⚠ 2 · " in kh[0], "mục đã rút phải mang lớp viền đỏ"
+    assert re.search(r"class [\w,]*i1_19[\w,]* rut", kh[0]) and "⚠ 19 · " in kh[0], "mục 19 (quan ngại) nằm SAU trần nhưng vẫn phải được vẽ"
+    assert "⚠ 20 · " not in kh[0] and "· 20 mục" in kh[0] and kh[0].count("⚠ ") == 2
+    assert re.search(r"class [\w,]*i2_21[\w,]* g_na", kh[0]), "`na` tô xám, không tô như «yếu»"
+    assert "Chưa đủ thay đổi · 1 mục" in kh[0]
+    assert "Màu = mức chứng cứ" in t
+
+
+def test_ban_cu_va_ban_moi_trong_ghi_chu_chu_de(tmp_path):
+    rc, goc, vault = chay_dung(tmp_path, hai_ban_noi_tiep())
+    cu, moi = (vault / "Chủ đề" / "A_20260901.md"), (vault / "Chủ đề" / "A_20261120.md")
+    fc, fm = doc_fm(cu), doc_fm(moi)
+    assert fc["ban_hien_hanh"] is False and "ebm/ban-cu" in fc["tags"] and (fc["ban_thu"], fc["so_ban_cua_chu_de"]) == (1, 2)
+    assert fm["ban_hien_hanh"] is True and "ebm/ban-cu" not in fm["tags"] and fm["ban_truoc"] == "[[A_20260901]]"
+    assert fm["ban_hien_hanh_la"] == "[[A_20261120]]" and fm["lat_cat"] == "WebDashboard_EBM_A.html"
+    tc, tm = cu.read_text(encoding="utf-8"), moi.read_text(encoding="utf-8")
+    assert "[!info] Đã có bản nối tiếp MỚI HƠN" in tc and "[[A_20261120]]" in tc and "## Thay đổi so với bản trước" not in tc
+    assert "Đã có bản nối tiếp MỚI HƠN" not in tm and "## Thay đổi so với bản trước" in tm
+    assert len(khoi_mm(tc)) == 1 and len(khoi_mm(tm)) == 2
+    for k in khoi_mm(tm):
+        kiem_khoi_mm(k)
+    sec = tm.split("## Thay đổi so với bản trước")[1].split("## Bằng chứng chi tiết")[0]
+    assert "Cân nhắc chọn lọc → Áp dụng ngay" in sec and "Trung bình → Cao" in sec
+    assert "[[PMID 444]] — Mới thêm" in sec and "[[PMID 222]] — Sẽ bỏ" in sec
+    assert re.search(r"\| Thêm mới \| 1 \|", sec) and re.search(r"\| Không còn \| 1 \|", sec)
+    assert re.search(r"\| Đổi quyết định hoặc mức chứng cứ \| 1 \|", sec) and re.search(r"\| Giữ nguyên \| 1 \|", sec)
+    assert not re.search(r"\b(nâng|hạ)\b", sec.replace("không nói «nâng/hạ»", ""), re.I)
+    for t in (tc, tm):
+        assert t.count("```") % 2 == 0 and CUNG_CO in t
+
+
+CUNG_CO = "Cần bác sĩ kiểm chứng"
+
+
+def test_lat_cat_khac_nhau_khong_dan_nhan_ban_cu(tmp_path):
+    rc, goc, vault = chay_dung(tmp_path, hai_ban_noi_tiep({
+        "WebDashboard_EBM_A_DacBiet_20261001.html": dash("Câu hỏi A đặc biệt", [muc(pmid="111", title="Giữ", grade="mod", dec="apply")]),
+        "WebDashboard_EBM_C.html": dash("Câu hỏi C", [muc(pmid="999", title="Riêng C")])}))
+    for ten in ("A_DacBiet_20261001", "C"):
+        f = doc_fm(vault / "Chủ đề" / ("%s.md" % ten))
+        t = (vault / "Chủ đề" / ("%s.md" % ten)).read_text(encoding="utf-8")
+        assert f["ban_hien_hanh"] is True and f["so_ban_cua_chu_de"] == 1 and "ebm/ban-cu" not in f["tags"]
+        assert "Đã có bản nối tiếp MỚI HƠN" not in t and "## Thay đổi so với bản trước" not in t
+
+
+def test_hub_lech_chi_tinh_ban_hien_hanh_va_ghi_lich_su(tmp_path):
+    rc, goc, vault = chay_dung(tmp_path, hai_ban_noi_tiep())
+    p = vault / "Bằng chứng" / "PMID 333.md"
+    f, t = doc_fm(p), p.read_text(encoding="utf-8")
+    assert f["lech_decision"] is False and f["lech_hang"] is False and f["doi_qua_cac_ban"] is True
+    assert "ebm/lech" not in f["tags"] and (f["so_ban"], f["so_chu_de"], f["so_chu_de_hien_hanh"]) == (2, 1, 1)
+    assert "[!info] Đã đổi qua các bản cập nhật" in t and "Khác nhau giữa các bản" not in t
+    assert "Sơ đồ — cùng nguồn" not in t, "một chủ đề hiện hành thì không vẽ sơ đồ so sánh nguồn"
+    assert "| [[A_20260901]] | cũ |" in t and "| [[A_20261120]] | hiện hành |" in t
+    assert "## Được trích trong 1 chủ đề" in t
+    lech = (vault / "Chỉ mục" / "Lệch giữa các chủ đề.md").read_text(encoding="utf-8")
+    assert "Không có nguồn nào lệch." in lech, "khác biệt do cập nhật nối tiếp KHÔNG phải «hai chủ đề nói ngược nhau»"
+    dau = (vault / "00 Bắt đầu.md").read_text(encoding="utf-8")
+    assert re.search(r"\| Nguồn khác nhau giữa các bản hiện hành \| 0 \|", dau)
+    assert re.search(r"\| Nguồn chỉ đổi qua các bản cập nhật[^|]*\| 1 \|", dau)
+
+
+def test_hub_lech_that_giua_hai_lat_cat_hien_hanh_co_so_do_khong_ve_ban_cu(tmp_path):
+    rc, goc, vault = chay_dung(tmp_path, hai_ban_noi_tiep({
+        "WebDashboard_EBM_B.html": dash("Câu hỏi B", [muc(pmid="333", title="Sẽ đổi", grade="low", dec="notyet")])}))
+    p = vault / "Bằng chứng" / "PMID 333.md"
+    f, t = doc_fm(p), p.read_text(encoding="utf-8")
+    assert f["lech_decision"] is True and f["lech_hang"] is True and "ebm/lech" in f["tags"] and f["doi_qua_cac_ban"] is False
+    assert f["so_chu_de"] == 2 and f["so_chu_de_hien_hanh"] == 2 and f["so_ban"] == 3
+    kh = khoi_mm(t)
+    assert len(kh) == 1
+    kiem_khoi_mm(kh[0])
+    assert len(re.findall(r'^  t\d+_\d+\["', kh[0], re.M)) == 2, "chỉ vẽ HAI chủ đề hiện hành, không vẽ bản cũ"
+    assert "Câu hỏi A<br/>A_20261120 · " in kh[0] and "Câu hỏi B<br/>B · " in kh[0], "nhãn nút ghi tên ghi chú để phân biệt chủ đề cùng câu hỏi"
+    assert "A_20260901" not in kh[0]
+    assert "giữa các chủ đề" in t
+    lech = (vault / "Chỉ mục" / "Lệch giữa các chủ đề.md").read_text(encoding="utf-8")
+    assert "[[PMID 333]]" in lech and "[[PMID 111]]" not in lech
+
+
+def test_chi_muc_cap_nhat_noi_tiep_va_do_tuoi_chi_lay_ban_hien_hanh(tmp_path):
+    rc, goc, vault = chay_dung(tmp_path, hai_ban_noi_tiep({"WebDashboard_EBM_C.html": dash("Câu hỏi C", [muc(pmid="999", title="Riêng C")])}))
+    t = (vault / "Chỉ mục" / "Cập nhật nối tiếp.md").read_text(encoding="utf-8")
+    assert "| [[A_20261120]] | 2 | 2026-11-20 | 1 | 1 | 1 | 1 |" in t
+    assert "[[A_20260901]]" not in t and "[[C]]" not in t and "Chủ đề chỉ có MỘT bản: 1." in t
+    assert doc_fm(vault / "Chỉ mục" / "Cập nhật nối tiếp.md")["loai"] == "chi-muc-cap-nhat-noi-tiep"
+    tuoi = (vault / "Chỉ mục" / "Độ tươi.md").read_text(encoding="utf-8")
+    assert "[[A_20261120]]" in tuoi and "[[A_20260901]]" not in tuoi, "độ tươi của chủ đề = của bản HIỆN HÀNH"
+    dau = (vault / "00 Bắt đầu.md").read_text(encoding="utf-8")
+    assert re.search(r"\| Chủ đề \(mỗi chủ đề[^|]*\| 2 \|", dau) and re.search(r"\| Bản dashboard đã xuất[^|]*\| 3 \|", dau)
+    assert "[[A_20261120]]" in dau and "[[A_20260901]]" not in dau.split("## Chủ đề theo chuyên khoa")[1]
+    assert "A_20261120" in dau and "2 bản" in dau
+
+
+def test_chi_muc_cap_nhat_noi_tiep_trong_khi_chua_co(tmp_path):
+    rc, goc, vault = chay_dung(tmp_path, hai_dash_chung_pmid())
+    t = (vault / "Chỉ mục" / "Cập nhật nối tiếp.md").read_text(encoding="utf-8")
+    assert "Chưa có chủ đề nào có từ 2 bản nối tiếp." in t and "Chủ đề chỉ có MỘT bản: 2." in t
+
+
+def test_trang_dau_huong_dan_cach_dung_tot_nhat(tmp_path):
+    rc, goc, vault = chay_dung(tmp_path, hai_ban_noi_tiep())
+    t = (vault / "00 Bắt đầu.md").read_text(encoding="utf-8")
+    assert "## Cách dùng tốt nhất" in t and "[[Cập nhật nối tiếp]]" in t and "-tag:#ebm/ban-cu" in t
+    assert "Bản đồ của tôi.canvas" in t and "Ghi chú của tôi" in t and "Obsidian Sync" in t
+
+
+def test_canvas_khoi_dau_hop_le_va_khong_bi_ghi_de(tmp_path):
+    vault = tmp_path / "vault"
+    X.khoi_tao(vault)
+    cv = vault / X.THU_MUC_CUA_TOI / "Bản đồ của tôi.canvas"
+    d = json.loads(cv.read_text(encoding="utf-8"))
+    ids = [n["id"] for n in d["nodes"]]
+    assert len(ids) == len(set(ids)) and all(n["type"] in ("text", "file") for n in d["nodes"])
+    for e in d["edges"]:
+        assert e["fromNode"] in ids and e["toNode"] in ids
+    dich = {n["file"] for n in d["nodes"] if n["type"] == "file"}
+    goc = tao_goc(tmp_path, hai_ban_noi_tiep())
+    X.chay(args(vault, goc, ap_dung=True, im=True), BAY_GIO, cong_ok)
+    for f in dich:
+        assert (vault / f).exists(), "canvas khởi đầu trỏ tới tệp KHÔNG tồn tại sau khi sinh: %s" % f
+    cv.write_text('{"nodes": [], "edges": [], "cua": "bac si"}', encoding="utf-8")
+    X.chay(args(vault, goc, ap_dung=True, im=True), BAY_GIO, cong_ok)
+    assert json.loads(cv.read_text(encoding="utf-8"))["cua"] == "bac si", "canvas của bác sĩ không bao giờ bị ghi đè"
+    assert not any(k.startswith(X.THU_MUC_CUA_TOI) for k in X.doc_manifest(vault)["tep"]), "`Ghi chú của tôi/` không vào manifest"
+
+
+def test_chuoi_ban_chay_lai_khong_ghi_gi_va_tat_dinh(tmp_path):
+    rc, goc, vault = chay_dung(tmp_path, hai_ban_noi_tiep({"WebDashboard_EBM_B.html": dash("Câu hỏi B", [muc(pmid="333", grade="low", dec="notyet")])}))
+    truoc = chup_cay(vault)
+    X.chay(args(vault, goc, ap_dung=True, im=True), BAY_GIO, cong_ok)
+    assert chup_cay(vault) == truoc
+    v2 = tmp_path / "vault2"
+    X.khoi_tao(v2)
+    X.chay(args(v2, goc, ap_dung=True, im=True), BAY_GIO, cong_ok)
+    dung = {k: h for k, (_, h) in chup_cay(vault).items() if not k.startswith((".obsidian", X.THU_MUC_CUA_TOI, ".ebm-manifest"))}
+    khac = {k: h for k, (_, h) in chup_cay(v2).items() if not k.startswith((".obsidian", X.THU_MUC_CUA_TOI, ".ebm-manifest"))}
+    assert dung == khac, "cùng dữ liệu ⇒ cùng nội dung ở hai vault (không dấu thời gian/thứ tự ngẫu nhiên)"
+
+
+def test_ba_ban_noi_tiep_so_sanh_tung_cap_lien_ke():
+    t0, t1, t2 = ("WebDashboard_EBM_A_20260901.html", "WebDashboard_EBM_A_20261001.html", "WebDashboard_EBM_A_20261120.html")
+    cac = [cd_gia(t2, [muc(pmid="111"), muc(pmid="222"), muc(pmid="333", title="Ba")]),
+           cd_gia(t0, [muc(pmid="111")]),
+           cd_gia(t1, [muc(pmid="111"), muc(pmid="222", title="Hai")])]
+    pb = X.chuoi_phien_ban(cac)
+    s0, s1, s2 = (X.slug_chu_de(t) for t in (t0, t1, t2))
+    assert [pb[s].thu_tu for s in (s0, s1, s2)] == [1, 2, 3] and [pb[s].hien_hanh for s in (s0, s1, s2)] == [False, False, True]
+    assert (pb[s1].ban_truoc, pb[s2].ban_truoc) == (s0, s1), "bản trước = bản LIỀN KỀ, không phải bản đầu"
+    assert [r["title"] for r in pb[s1].so_sanh["them"]] == ["Hai"] and [r["title"] for r in pb[s2].so_sanh["them"]] == ["Ba"]
+    assert pb[s2].so_sanh["ngay_cu"] == "2026-10-01" and pb[s2].so_sanh["so_cu"] == 2
