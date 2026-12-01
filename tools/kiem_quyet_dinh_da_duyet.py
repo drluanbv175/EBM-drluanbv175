@@ -23,6 +23,21 @@ Ba mức, tách «không biết» khỏi «có vấn đề» (BH08):
   🔴 LỆCH — tái phạm quyết định đã duyệt (mã thoát 2)
   ⚪ không kiểm được — file/item biến mất, đổi tên (mã thoát 1; không đỏ oan)
 
+BẢN THAY (01/12/2026)
+=====================
+Bước loại trùng `EBM_MASTER/tools/dedupe.py` (sync_all) DỜI bản cũ có cùng
+«danh tính» (bộ PMID) với một bản nối tiếp mới hơn vào
+`EBM_MASTER/BACKUPS/duplicates_<ngày>/EBM-Dashboards__<tên>`. Sổ vẫn ghi tên
+file cũ ⇒ ca thật 30/11: 179/284 quyết định rơi về ⚪ «FILE không còn» dù bản
+nối tiếp vẫn mang đúng quyết định. Nay khi file nêu trong sổ không còn:
+  1. tìm bản sao loại trùng trong BACKUPS/duplicates_* (bản lưu hồ sơ gốc);
+  2. tìm BẢN THAY trong EBM-Dashboards/ cùng danh tính (dùng CHÍNH hàm
+     `identity`/`ngay_phien_ban` của dedupe.py — một nguồn sự thật);
+  3. lấy mục gốc trong bản sao, neo theo (pmid, doi, url) — rỗng cả ba thì
+     theo tiêu đề — rồi tìm mục tương ứng ở bản thay (ưu tiên cùng ITEM id);
+  4. so kỳ vọng trên bản thay. Không xác định DUY NHẤT được ⇒ ⚪, không bao
+     giờ ✓ đoán mò.
+
 Chốt chỉ ĐO và BÁO — không ghi vào dashboard (BH10). Muốn áp lại quyết định,
 bác sĩ ra lệnh riêng. Cần bác sĩ kiểm chứng.
 """
@@ -30,6 +45,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -42,6 +58,7 @@ for _s in (sys.stdout, sys.stderr):
 REPO = Path(__file__).resolve().parents[1]
 DASH = REPO / "EBM-Dashboards"
 SO = DASH / "quyet-dinh-da-duyet.json"
+HUB = REPO / "EBM_MASTER"
 
 
 def _nap_vd():
@@ -52,9 +69,105 @@ def _nap_vd():
     return mod
 
 
-def kiem(so_path: Path = SO, dash_dir: Path = DASH) -> tuple[list[str], list[str], list[str]]:
+def _nap_dd(hub: Path):
+    """Nạp `dedupe.py` — nguồn DUY NHẤT của «danh tính» dashboard và «ngày phiên bản».
+
+    Không nạp được ⇒ None ⇒ các quyết định trỏ vào file đã bị loại trùng báo ⚪ (fail-closed,
+    không bao giờ ✓ khi không đo được)."""
+    duong = hub / "tools" / "dedupe.py"
+    if not duong.exists():
+        return None
+    try:
+        spec = importlib.util.spec_from_file_location("_dd_qd", duong)
+        mod = importlib.util.module_from_spec(spec)
+        sys.modules["_dd_qd"] = mod
+        spec.loader.exec_module(mod)
+        return mod
+    except Exception:  # noqa: BLE001 — nạp hỏng là «không đo được», không giết cả chốt
+        return None
+
+
+def _ban_sao_loai_trung(ten: str, dash_dir: Path, hub: Path) -> Path | None:
+    """Bản sao mà dedupe.py đã dời vào BACKUPS/duplicates_*/<thư mục>__<tên> (đợt MỚI nhất trước)."""
+    kho = hub / "BACKUPS"
+    if not kho.is_dir():
+        return None
+    for dot in sorted(kho.glob("duplicates_*"), reverse=True):
+        ung = dot / f"{dash_dir.name}__{ten}"
+        if ung.is_file():
+            return ung
+    return None
+
+
+def _ban_thay(ban_sao: Path, dash_dir: Path, dd, chi_muc: dict) -> str | None:
+    """Tên dashboard HIỆN HÀNH cùng danh tính với `ban_sao` — đúng luật «giữ» của dedupe.py."""
+    idv = dd.identity(str(ban_sao))
+    if not idv:
+        return None
+    if not chi_muc:
+        for fn in sorted(os.listdir(dash_dir)):
+            if fn.startswith("WebDashboard_EBM_") and fn.endswith(".html"):
+                chi_muc.setdefault(dd.identity(str(dash_dir / fn)), []).append(fn)
+    ung = chi_muc.get(idv) or []
+    if not ung:
+        return None
+    return sorted(ung, key=lambda f: (not dd.is_default_skin(f), -dd.ngay_phien_ban(f), len(f)))[0]
+
+
+def _chuan(x) -> str:
+    return " ".join(str(x or "").split()).lower()
+
+
+def _tim_muc(vd, items: list, muc_id, pmid_kv):
+    """Tìm mục trong một gói theo ITEM id (ưu tiên) hoặc PMID — luật gốc của chốt."""
+    if muc_id:
+        return next((c for c in items if vd.field(c, "id") == muc_id), None)
+    if pmid_kv:
+        return next((c for c in items if (vd.field(c, "pmid") or "").strip() == pmid_kv), None)
+    return None
+
+
+def _muc_o_ban_thay(vd, goc, items_thay: list):
+    """Mục ở bản thay tương ứng mục gốc; trả (mục, lý_do_không_xác_định).
+
+    Neo (pmid, doi, url) — cả ba rỗng thì theo tiêu đề. Nhiều ứng viên ⇒ ưu tiên cùng ITEM id,
+    rồi cùng tiêu đề; vẫn không DUY NHẤT ⇒ (None, lý do) — không đoán."""
+    moc = tuple(_chuan(vd.field(goc, k)) for k in ("pmid", "doi", "url"))
+    tieu_de = _chuan(vd.field(goc, "title"))
+    if any(moc):
+        ung = [c for c in items_thay if tuple(_chuan(vd.field(c, k)) for k in ("pmid", "doi", "url")) == moc]
+    elif tieu_de:
+        ung = [c for c in items_thay if _chuan(vd.field(c, "title")) == tieu_de]
+    else:
+        return None, "mục gốc không có pmid/doi/url/tiêu đề để neo"
+    if not ung:
+        return None, "mục đã duyệt không còn trong bản thay"
+    if len(ung) == 1:
+        return ung[0], ""
+    cung_id = [c for c in ung if vd.field(c, "id") == vd.field(goc, "id")]
+    if len(cung_id) == 1:
+        return cung_id[0], ""
+    cung_td = [c for c in ung if _chuan(vd.field(c, "title")) == tieu_de]
+    if len(cung_td) == 1:
+        return cung_td[0], ""
+    return None, f"{len(ung)} mục cùng nguồn ở bản thay, không xác định duy nhất"
+
+
+def _doc_items(vd, f: Path, cache: dict) -> list:
+    """Đọc + cache danh sách mục của một gói (ném lỗi nếu khối DATA hỏng)."""
+    k = str(f)
+    if k not in cache:
+        cache[k] = vd.split_items(vd.extract_data_block(f.read_text(encoding="utf-8", errors="replace")))
+    return cache[k]
+
+
+def kiem(so_path: Path = SO, dash_dir: Path = DASH,
+         hub: Path = HUB) -> tuple[list[str], list[str], list[str]]:
     """Trả (khop, lech, khong_kiem_duoc) — hàm thuần để chốt BH đột biến bằng fixture."""
     vd = _nap_vd()
+    dd = None
+    dd_da_nap = False
+    chi_muc: dict = {}
     du_lieu = json.loads(so_path.read_text(encoding="utf-8"))
     khop: list[str] = []
     lech: list[str] = []
@@ -81,25 +194,45 @@ def kiem(so_path: Path = SO, dash_dir: Path = DASH) -> tuple[list[str], list[str
         try:
             f = dash_dir / ten
             if not f.exists():
-                mu.append(f"{nhan} — FILE không còn (đổi tên? xoá?)")
-                continue
-            if ten not in cache:
+                ban_sao = _ban_sao_loai_trung(ten, dash_dir, hub)
+                if ban_sao is None:
+                    mu.append(f"{nhan} — FILE không còn (đổi tên? xoá?)")
+                    continue
+                if not dd_da_nap:
+                    dd, dd_da_nap = _nap_dd(hub), True
+                if dd is None:
+                    mu.append(f"{nhan} — file đã bị loại trùng ({ban_sao.parent.name}) nhưng không nạp được "
+                              "dedupe.py để tìm bản thay")
+                    continue
+                thay = _ban_thay(ban_sao, dash_dir, dd, chi_muc)
+                if thay is None:
+                    mu.append(f"{nhan} — file đã bị loại trùng ({ban_sao.parent.name}) nhưng không còn bản "
+                              "cùng bộ nguồn trong EBM-Dashboards/")
+                    continue
                 try:
-                    blk = vd.extract_data_block(f.read_text(encoding="utf-8", errors="replace"))
-                    cache[ten] = vd.split_items(blk)
+                    goc = _tim_muc(vd, _doc_items(vd, ban_sao, cache), muc_id, pmid_kv)
+                    items_thay = _doc_items(vd, dash_dir / thay, cache)
+                except Exception as e:  # noqa: BLE001 — khối DATA hỏng là «không kiểm được»
+                    mu.append(f"{nhan} — khối DATA bản sao/bản thay không đọc được: {e}")
+                    continue
+                if goc is None:
+                    mu.append(f"{nhan} — ITEM biến mất khỏi bản sao loại trùng")
+                    continue
+                muc, ly_do_mu = _muc_o_ban_thay(vd, goc, items_thay)
+                if muc is None:
+                    mu.append(f"{nhan} — bản thay {thay}: {ly_do_mu}")
+                    continue
+                nhan = f"{nhan} → bản thay {thay} · {vd.field(muc, 'id')}"
+            else:
+                try:
+                    items = _doc_items(vd, f, cache)
                 except Exception as e:  # noqa: BLE001 — khối DATA hỏng là «không kiểm được», không phải «lệch»
-                    cache[ten] = []
                     mu.append(f"{nhan} — khối DATA không đọc được: {e}")
                     continue
-            items = cache[ten]
-            muc = None
-            if muc_id:
-                muc = next((c for c in items if vd.field(c, "id") == muc_id), None)
-            elif pmid_kv:
-                muc = next((c for c in items if (vd.field(c, "pmid") or "").strip() == pmid_kv), None)
-            if muc is None:
-                mu.append(f"{nhan} — ITEM biến mất khỏi gói")
-                continue
+                muc = _tim_muc(vd, items, muc_id, pmid_kv)
+                if muc is None:
+                    mu.append(f"{nhan} — ITEM biến mất khỏi gói")
+                    continue
             loi_muc = []
             for truong, ky_vong in qd["ky_vong"].items():
                 thuc = (vd.field(muc, truong) or "").strip()
