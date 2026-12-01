@@ -4,15 +4,22 @@
 
 - «Tôi đang có Obsidian, việc kết nối vào Obsidian có tốt cho hệ thống nghiên cứu và cập nhật chứng cứ của tôi không»
 - «Hãy hoàn thiện vấn đề kết nối Obsidian giúp tôi, giúp hệ thống nghiên cứu y khoa và cập nhật chứng cứ y khoa ngày càng hoàn thiện hơn»
+- «Với Obsidian thì cách sử dụng và kết nối như thế nào là tốt nhất hãy cho tôi để xuất thực hiện ,vẽ sơ đồ với chứng cứ cũng rất hay khi cập nhật»
 
 ## Quyết định thiết kế (và vì sao)
 
 Trả lời câu hỏi đầu: **tốt, nhưng CHỈ khi là gương MỘT CHIỀU, chỉ đọc**. Hai chiều (Obsidian sửa ngược về dashboard/sổ cái) bị loại vì
 ghi chú tự viết không qua cổng liêm chính — đưa vào hệ là mở đường cho chứng cứ không kiểm chứng (CLAUDE.md §0.5, §6).
 
-Giá trị Obsidian thêm mà 249 trang HTML rời không có: **liên kết ngược + đồ thị** giữa các chủ đề qua cùng một nguồn. Đo thật trên kho
-sống (ảnh chụp 01/12/2026, bằng chính công cụ): 247/249 dashboard được xuất; 2550 hồ sơ nguồn; 1384 nguồn trích ở ≥ 2 chủ đề;
-**149 nguồn mang `decision`/`gradeLevel` KHÁC nhau** giữa các mục (118 khác `decision`, 97 khác mức chứng cứ). Hệ chỉ ĐẶT CẠNH — không đoán bên nào đúng.
+Giá trị Obsidian thêm mà 249 trang HTML rời không có: **liên kết ngược + đồ thị** giữa các chủ đề qua cùng một nguồn, và (từ lượt thứ hai) **sơ đồ
+chứng cứ + chuỗi bản cập nhật**. Đo thật trên kho sống (ảnh chụp 01/12/2026, bằng chính công cụ): 247/249 dashboard được xuất = **117 chủ đề**
+(lát cắt = tên dashboard bỏ ngày) + 130 bản cũ nối tiếp; 2550 hồ sơ nguồn; **274 nguồn được bản hiện hành của ≥ 2 chủ đề cùng trích**; **139 nguồn
+mang `decision`/`gradeLevel` KHÁC nhau giữa các bản hiện hành** (111 khác `decision`, 73 khác mức chứng cứ, 45 khác cả hai) và thêm 10 nguồn chỉ đổi
+qua các bản cập nhật. Hệ chỉ ĐẶT CẠNH — không đoán bên nào đúng.
+
+**ĐÍNH CHÍNH (cùng ngày, lượt hai):** bản đầu báo «1384 nguồn ≥ 2 chủ đề / 149 lệch (118 khác `decision`, 97 khác mức)» — SỐ PHÌNH vì đếm cả các bản cũ
+của cùng một chủ đề như thể là chủ đề khác (một nguồn có mặt ở 5 bản nối tiếp của MỘT chủ đề không phải «5 chủ đề»). Phát hiện khi làm sơ đồ so sánh bản
+(bài học: **đo đúng chỗ — con số này của TẬP HỢP hay của MỘT phần tử?** §0.2). Đừng trích lại 1384/149.
 
 Công cụ: `tools/xuat_obsidian.py` (+ `tools/test_xuat_obsidian_20261201.py`). Luật chi tiết: tầng 2 `chung-cu-chi-tiet.md` §6.5.
 
@@ -33,11 +40,26 @@ Công cụ: `tools/xuat_obsidian.py` (+ `tools/test_xuat_obsidian_20261201.py`).
 - `tu_sua_chua.VIEC_MAY`: kiểm `--kiem`, sửa `--phong-nen`, `cloud=False` — máy chưa `--khoi-tao` không bao giờ bị nhắc.
 - Router `tools/orchestrator/intent.py`: câu có «Obsidian» ⇒ `cong_cu` → công cụ; ca lâm sàng vẫn thắng (over-route sang nơi có sàng cờ đỏ là chiều an toàn).
 
+## Sơ đồ chứng cứ + chuỗi bản nối tiếp (lượt hai, cùng ngày)
+
+| Thành phần | Điểm cốt lõi |
+|---|---|
+| «Sơ đồ chứng cứ» ở mỗi ghi chú chủ đề | Mermaid (lõi Obsidian): câu hỏi → nhóm quyết định → nguồn; màu = mức chứng cứ, `na` xám (≠ yếu), viền đỏ = đã rút/quan ngại; trần 10 mục/nhóm NHƯNG mục đã rút LUÔN được vẽ (không giấu sau trần) |
+| «Thay đổi so với bản trước» ở bản mới | sơ đồ + bảng nguồn thêm/bớt/đổi quyết định hoặc mức chứng cứ; từ ngữ trung tính, không «nâng/hạ» |
+| Bản cũ | tag `ebm/ban-cu` + khung «Đã có bản nối tiếp MỚI HƠN»; đồ thị mặc định lọc `-tag:#ebm/ban-cu` |
+| «Lệch» | CHỈ giữa các bản HIỆN HÀNH; khác biệt chỉ ở bản cũ ⇒ «Đã đổi qua các bản cập nhật» |
+| Chỉ mục `Cập nhật nối tiếp` | điểm bắt đầu SAU mỗi lần cập nhật chứng cứ |
+| Canvas khởi đầu | `Ghi chú của tôi/Bản đồ của tôi.canvas` (JSON Canvas, tạo bởi `--khoi-tao`; hệ không bao giờ ghi lại) |
+
+Sơ đồ rộng: đo trên mermaid 12.4.0, sơ đồ chủ đề lớn nhất cao 9352 px khi nút hẹp → thêm chỉ thị `%%{init}%%` (nút rộng hơn) + trần 10 mục/nhóm → 3387 px.
+
 ## Kiểm hồi quy
 
-- 55 test (`test_xuat_obsidian_20261201.py`): toàn vẹn nội dung ghi chú (safety, `normativeBasis`, RoB, disclaimer, YAML), không tự phán, rút bài bất đối xứng, cổng + cache, bất biến idempotent, không mất dữ liệu, khoá nền, ba điểm nối.
-- **Đột biến: bắt 31/31 — 22 ở công cụ, 7 ở hai điểm nối (`tu_sua_chua`, `xuat_goi_cap_nhat`), 2 ở router; phục hồi xanh sau mỗi bộ.** Bản đầu của test tìm ra một lỗi THẬT (manifest ghi lại mỗi lượt) — đã sửa trước khi giao.
-- Test cũ liên quan hai tệp đã sửa: 465 qua · 2 bỏ qua (không đỏ). `ruff` sạch. `verify_claude_code_repo_alignment.py` PASS (CLAUDE.md trong ngân sách).
+- 84 test (`test_xuat_obsidian_20261201.py`): toàn vẹn nội dung ghi chú (safety, `normativeBasis`, RoB, disclaimer, YAML), không tự phán, rút bài bất đối xứng, cổng + cache, bất biến idempotent, không mất dữ liệu, khoá nền, ba điểm nối; + chuỗi bản (3 bản liền kề, lát cắt khác không dán nhãn), so sánh bản trung tính, nhãn Mermaid an toàn (15 mẫu thù địch), cú pháp từng dòng khối Mermaid, mục đã rút luôn được vẽ, lệch chỉ ở bản hiện hành, canvas không bị ghi đè.
+- **Đột biến: bắt 58/58 — 49 ở công cụ (22 lượt đầu + 27 lượt hai), 7 ở hai điểm nối (`tu_sua_chua`, `xuat_goi_cap_nhat`), 2 ở router; phục hồi xanh sau mỗi bộ.** Lượt đầu tìm ra một lỗi THẬT (manifest ghi lại mỗi lượt); lượt hai tìm ra hai lỗi thật trong chính công cụ: chuỗi `%%%` còn sót `%%` (mở bình luận Mermaid) sau khi thay một lần, và sơ đồ cao 9352 px.
+- **Mermaid thật:** `mermaid.parse` trên TOÀN BỘ 751 khối sinh từ vault thật — mermaid.js 11.17.2 VÀ 12.4.0 (cdnjs, ghim phiên bản): 751/751 qua; 3/3 khối hỏng đối chứng bị từ chối (phép kiểm không «xanh giả»). Dựng thật (render) ba mẫu tiêu biểu và xem bằng mắt.
+- **Vault thật** (`~/Obsidian-EBM`, 2803 ghi chú sinh ra): 0 liên kết gãy · 0 YAML lỗi · 0 câu cấm · 0 thiếu «Cần bác sĩ kiểm chứng» · canvas trỏ tệp có thật; lượt hai đổi 0, không tệp nào đổi mtime.
+- Test cũ liên quan hai tệp đã sửa: 465 qua · 2 bỏ qua (không đỏ). `ruff` sạch trên hai tệp của việc này. `verify_claude_code_repo_alignment.py` PASS (CLAUDE.md trong ngân sách).
 
 ## Mở vault trong Obsidian (một lần, thao tác trong ứng dụng)
 
