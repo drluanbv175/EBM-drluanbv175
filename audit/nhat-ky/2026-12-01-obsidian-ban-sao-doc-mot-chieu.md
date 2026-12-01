@@ -5,6 +5,7 @@
 - «Tôi đang có Obsidian, việc kết nối vào Obsidian có tốt cho hệ thống nghiên cứu và cập nhật chứng cứ của tôi không»
 - «Hãy hoàn thiện vấn đề kết nối Obsidian giúp tôi, giúp hệ thống nghiên cứu y khoa và cập nhật chứng cứ y khoa ngày càng hoàn thiện hơn»
 - «Với Obsidian thì cách sử dụng và kết nối như thế nào là tốt nhất hãy cho tôi để xuất thực hiện ,vẽ sơ đồ với chứng cứ cũng rất hay khi cập nhật»
+- «Vấn đề Obsidian đã hoàn thiện và đạt sự tự động tương tự như Endnote chưa»
 
 ## Quyết định thiết kế (và vì sao)
 
@@ -64,3 +65,12 @@ Sơ đồ rộng: đo trên mermaid 12.4.0, sơ đồ chủ đề lớn nhất c
 ## Mở vault trong Obsidian (một lần, thao tác trong ứng dụng)
 
 Obsidian → «Mở thư mục làm vault» → chọn `~/Obsidian-EBM`. Công cụ cố ý KHÔNG ghi vào cấu hình ứng dụng Obsidian (ranh giới ⑧: không đổi cài đặt ứng dụng/tài khoản). Hai vault cũ của bác sĩ không bị đụng.
+
+## Lượt ba — đo «ngang EndNote chưa» và đóng phần trong thẩm quyền (01/12/2026)
+
+Đo bằng lệnh (không suy ra): LÕI tự làm mới **ngang** EndNote — bước ⑩ của `xuat_goi_cap_nhat.py` + `tu_sua_chua` (`--kiem` → `--phong-nen`, nền, khoá ngoài OneDrive, mã thoát 0/1/2/3), và Obsidian còn không cần ứng dụng mở.
+**Chưa ngang** ở ba mắt xích EndNote có: giác quan hòm việc · chốt bài học · máy chủ MCP/tác vụ lịch nền. Hai mắt xích đầu thuộc thẩm quyền máy ⇒ đã làm:
+`tu_de_xuat_viec.giac_quan_obsidian` (chỉ đọc; 👤 vault bị rào · 🛎 bản sao cũ ≥ 48 giờ mà lượt nền không làm mới · 👤 sổ rút bài không đọc được; chưa bật ⇒ im lặng) và **BH186**
+(sinh vault thật từ ba dashboard giả rồi soi: bản cũ không thành chủ đề, khác biệt giữa các bản của MỘT chủ đề không là «lệch», chạy lại 0 tệp đổi, đổi khuôn ⇒ cũ, `%%%`, mục đã rút luôn được vẽ, vault OneDrive bị từ chối, `main()` gọi giác quan).
+Kiểm: 21 test mới; đột biến **24/24** (15 giác quan + 9 công cụ qua BH186) — lần đầu 22/24, hai đột biến sống (`hang_hien_hanh` trả cả bản cũ; lệch tính cả bản cũ) vì kịch bản BH186 thiếu ca «nguồn chỉ đổi QUA các bản» ⇒ thêm PMID 444 rồi bắt đủ. Giác quan trên vault thật: 0 dòng, 0,4 giây.
+**Còn lại — cần bác sĩ duyệt cấu hình:** tác vụ lịch nền riêng cho Obsidian và máy chủ MCP (vault là Markdown thuần nên MCP giá trị thấp; `--kiem` đã đóng vai trạng thái). **Chưa đo được:** một chu kỳ tự động THẬT không người trông (từ lúc dashboard đổi tới khi vault tự mới), bác sĩ đã mở vault trong ứng dụng chưa, chạy thật trên Windows.

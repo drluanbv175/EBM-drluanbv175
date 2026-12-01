@@ -12197,6 +12197,131 @@ def bh184_ban_thao_tap_chi_khong_nhan_may_va_do_trang():
     return True, "agent ghi nhãn ở tệp hướng dẫn; công cụ chặn nhãn máy trong bản thảo, cho qua bản sạch"
 
 
+def bh186_ban_sao_obsidian_ban_cu_khong_thanh_chu_de_va_khong_lam_ban_vault():
+    """01/12 — bản sao Obsidian (`tools/xuat_obsidian.py`, PR #548/#550) từng vấp những lỗi CÓ THẬT ngay khi làm:
+    (1) ĐẾM PHÌNH — «1384 nguồn trùng / 149 lệch» do coi bản cũ của CÙNG một chủ đề (cùng tên dashboard, khác ngày) là chủ đề khác;
+    số đúng là 274 / 139. (2) `%%%` trong nhãn sơ đồ: bộ lọc chỉ thay `%%` một lần nên còn sót `%%` — Mermaid hiểu là BÌNH LUẬN và
+    vỡ cả sơ đồ. (3) Chạy lại làm bẩn vault (ghi đè tệp không đổi ⇒ Obsidian đánh chỉ mục lại, OneDrive/Time Machine rung). (4) Trần
+    10 mục/nhóm giấu mất mục ĐÃ RÚT — mục nguy hiểm nhất lại là mục biến mất khỏi sơ đồ. (5) Vault đặt trong cây OneDrive: hàng nghìn
+    tệp nhỏ sinh lại ⇒ hộp «Remove files from OneDrive?». (6) Đổi khuôn ghi chú mà bản sao cũ không bị coi là cũ ⇒ vault giữ khuôn lỗi
+    thời mãi. (7) Giác quan hòm việc `giac_quan_obsidian` viết xong mà `main()` không gọi ⇒ bản sao im lặng hỏng không ai thấy.
+    Kiểm HÀNH VI trên mã sống (công cụ nạp bản RIÊNG của chốt, khoá/vault/dữ liệu đều trong thư mục tạm — không chạm vault thật):
+    sinh vault thật từ ba dashboard giả (A cũ, A mới cùng lát cắt, B chung PMID với A) rồi soi."""
+    import ast
+    import datetime as dt
+    import hashlib
+    import tempfile
+    tep = REPO / "tools" / "xuat_obsidian.py"
+    if not tep.exists():
+        return False, "thiếu tools/xuat_obsidian.py"
+    m = _nap(tep, "_bh186_xuat")
+    with tempfile.TemporaryDirectory(prefix="bh186-") as tam:
+        tam = Path(tam)
+        goc, vault = tam / "goc", tam / "vault"
+        (goc / "EBM-Dashboards" / "tools").mkdir(parents=True)
+        (goc / "EBM-Dashboards" / "tools" / "verify_dashboard.py").write_text("import sys\nsys.exit(0)\n", encoding="utf-8")
+
+        def muc(pmid, dec, grade="mod"):
+            return {"id": "X", "title": "Mục " + pmid, "source": "Nguồn", "org": "Tổ chức", "dateVersion": "2026", "design": "RCT",
+                    "population": "Người lớn", "gradeSource": "GRADE", "gradeLevel": grade, "decision": dec,
+                    "action": "Hành động", "references": ["Tài liệu"], "pmid": pmid}
+
+        def dash(cau_hoi, items, ngay):
+            d = {"meta": {"eyebrow": "Thử", "question": cau_hoi, "pico": {"P": "p", "I": "i", "C": "c", "O": "o"}, "updated": ngay},
+                 "summary": {"conclusion": "K", "doNow": ["A"], "dontDo": ["B"], "redFlags": ["C"]}, "items": items}
+            return "<html><script>const DATA = " + json.dumps(d, ensure_ascii=False) + ";</script></html>"
+        for ten, html in (
+                ("WebDashboard_EBM_A_20260901.html", dash("Câu hỏi A", [muc("111", "apply"), muc("222", "consider"), muc("444", "consider")], "2026-09-01")),
+                ("WebDashboard_EBM_A_20261120.html", dash("Câu hỏi A", [muc("111", "apply"), muc("333", "apply", "high"), muc("444", "apply")], "2026-11-20")),
+                ("WebDashboard_EBM_B.html", dash("Câu hỏi B", [muc("111", "notyet")], "2026-11-20"))):
+            (goc / "EBM-Dashboards" / ten).write_text(html, encoding="utf-8")
+        ok_tam, ly_do = m.vault_hop_le(vault, goc)
+        if not ok_tam:
+            return False, f"thư mục tạm của máy nằm trong cây đồng bộ ({ly_do[:80]}) — chốt không dựng được vault thử"
+        # (5) vault trong cây OneDrive phải bị từ chối
+        if m.vault_hop_le(tam / "OneDrive-Personal" / "Obsidian-EBM", goc)[0]:
+            return False, "vault nằm trong cây OneDrive KHÔNG bị từ chối — sinh hàng nghìn tệp sẽ làm OneDrive rung (hộp «Remove»)"
+        m.THU_MUC_KHOA = tam / "khoa"
+        m.TEP_KHOA = tam / "khoa" / "obsidian-ban-sao.khoa"
+        m.nap_nguon_rut = lambda ids, g, dung_rw=True: m.NguonRut()      # sổ rỗng, hermetic — chỉ trong bản nạp riêng này
+        m.khoi_tao(vault)
+        a = m.lap_parser().parse_args(["--vault", str(vault), "--goc-du-lieu", str(goc), "--ap-dung", "--im"])
+        bay_gio = dt.datetime(2026, 12, 1, 12, 0, 0)
+
+        def cong_ok(duong, g):
+            return {"ma": 0, "loi": [], "ly_do": ""}
+        rc = m.chay(a, bay_gio, cong_ok)
+        if rc != 0:
+            return False, f"sinh vault thử trả mã {rc} (kỳ vọng 0)"
+        bc = vault / m.THU_MUC_BANG_CHUNG / "PMID 111.md"
+        if not bc.exists():
+            return False, "không thấy hồ sơ nguồn «PMID 111» — bản sao không sinh hồ sơ nguồn"
+        fm = bc.read_text(encoding="utf-8")
+        # (1) A cũ + A mới + B cùng PMID 111: 3 BẢN nhưng chỉ 2 CHỦ ĐỀ hiện hành; B khác decision ⇒ lệch THẬT giữa hai bản hiện hành
+        for khoa, mong in (("so_ban", "3"), ("so_chu_de_hien_hanh", "2")):
+            kq = re.search(r"^%s: (\S+)$" % khoa, fm, re.M)
+            if not kq or kq.group(1) != mong:
+                return False, f"hồ sơ PMID 111: {khoa}={kq.group(1) if kq else '(thiếu)'} (kỳ vọng {mong}) — bản cũ lại bị đếm như chủ đề khác"
+        if not re.search(r"^lech_decision: true$", fm, re.M):
+            return False, "A hiện hành (apply) và B (notyet) cùng PMID 111 mà hồ sơ không đánh dấu lệch quyết định"
+        # PMID 222 chỉ còn ở bản A CŨ ⇒ không còn chủ đề hiện hành nào mang nó, và KHÔNG được báo «lệch»
+        cu = vault / m.THU_MUC_BANG_CHUNG / "PMID 222.md"
+        if cu.exists() and re.search(r"^lech_(decision|hang): true$", cu.read_text(encoding="utf-8"), re.M):
+            return False, "PMID 222 chỉ ở bản cũ mà bị báo lệch — khác biệt giữa các bản của MỘT chủ đề không phải hai chủ đề nói ngược nhau"
+        # PMID 444: cùng MỘT chủ đề A, bản cũ «consider» → bản mới «apply» — đó là LỊCH SỬ cập nhật, không phải hai chủ đề nói ngược nhau
+        # (lỗi 149→139: đếm khác biệt giữa các bản của một chủ đề như «lệch»)
+        ls = (vault / m.THU_MUC_BANG_CHUNG / "PMID 444.md").read_text(encoding="utf-8")
+        if re.search(r"^lech_decision: true$", ls, re.M) or not re.search(r"^doi_qua_cac_ban: true$", ls, re.M):
+            return False, "PMID 444 chỉ đổi quyết định QUA các bản của một chủ đề mà bị báo «lệch» (hoặc thiếu doi_qua_cac_ban) — con số lệch lại phình"
+        ghi_cu = (vault / "Chủ đề" / (m.slug_chu_de("WebDashboard_EBM_A_20260901.html") + ".md")).read_text(encoding="utf-8")
+        ghi_moi = (vault / "Chủ đề" / (m.slug_chu_de("WebDashboard_EBM_A_20261120.html") + ".md")).read_text(encoding="utf-8")
+        if "ebm/ban-cu" not in ghi_cu or "ebm/ban-cu" in ghi_moi:
+            return False, "thẻ «ebm/ban-cu» không đúng chỗ: chỉ bản A CŨ được gắn, bản hiện hành thì không"
+        # (3) chạy lại KHÔNG chạm tệp nào (nội dung + mtime)
+        def chup():
+            return {str(q.relative_to(vault)): (q.stat().st_mtime_ns, hashlib.sha256(q.read_bytes()).hexdigest())
+                    for q in vault.rglob("*") if q.is_file()}
+        truoc = chup()
+        if m.chay(m.lap_parser().parse_args(["--vault", str(vault), "--goc-du-lieu", str(goc), "--ap-dung", "--im"]),
+                  bay_gio + dt.timedelta(minutes=1), cong_ok) != 0:
+            return False, "lượt chạy lại trả mã khác 0"
+        sau = chup()
+        if sau != truoc:
+            khac = sorted(k for k in set(truoc) | set(sau) if truoc.get(k) != sau.get(k))
+            return False, f"chạy lại làm đổi {len(khac)} tệp (vd {khac[:2]}) — phải 0, không thì Obsidian/OneDrive rung mỗi phiên"
+        # (6) đổi khuôn ⇒ bản sao thành cũ
+        mf_p = vault / m.TEN_MANIFEST
+        mf = json.loads(mf_p.read_text(encoding="utf-8"))
+        mf["phien_ban_khuon"] = m.PHIEN_BAN_KHUON - 1
+        mf_p.write_text(json.dumps(mf), encoding="utf-8")
+        cu_khong, vi_sao = m.da_cu(vault, goc, bay_gio)
+        if not cu_khong or "khuôn" not in vi_sao:
+            return False, f"manifest khuôn cũ mà da_cu = ({cu_khong}, {vi_sao!r}) — vault sẽ giữ khuôn lỗi thời mãi"
+    # (2) nhãn sơ đồ không còn ký tự cú pháp, kể cả %%%
+    for xau in ("x %%% y", "%%%%", 'a"b|c;d#e[f]{g}<h>`i`'):
+        nhan = m.mm_nhan(xau)
+        if "%%" in nhan or re.search(r'["`\\|;#<>\[\]{}]', nhan):
+            return False, f"mm_nhan({xau!r}) = {nhan!r} còn ký tự cú pháp Mermaid"
+    # (4) trần số mục/nhóm KHÔNG giấu mục đã rút
+    ms = [{"idx": i, "ma": "da-rut" if i == 14 else "da-kiem-con-han"} for i in range(15)]
+    ve = m._chon_ve(ms, 10)
+    if len(ve) > 10 or not any(x["idx"] == 14 for x in ve):
+        return False, f"_chon_ve: {len(ve)} mục, mục ĐÃ RÚT {'có' if any(x['idx'] == 14 for x in ve) else 'BỊ GIẤU'} — trần không được giấu mục đã rút"
+    # (7) giác quan hòm việc phải được main() GỌI và kết quả được gộp
+    try:
+        cay = ast.parse((REPO / "tools" / "tu_de_xuat_viec.py").read_text(encoding="utf-8"))
+    except (OSError, SyntaxError) as exc:
+        return False, f"không đọc được tu_de_xuat_viec.py ({type(exc).__name__})"
+    ham_main = next((n for n in cay.body if isinstance(n, ast.FunctionDef) and n.name == "main"), None)
+    if ham_main is None:
+        return False, "tu_de_xuat_viec.py không còn hàm main()"
+    goi = [n for n in ast.walk(ham_main) if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id == "giac_quan_obsidian"]
+    gop = [n for n in ast.walk(ham_main) if isinstance(n, ast.AugAssign) and any(n.value is g for g in goi)]
+    if len(goi) != 1 or len(gop) != 1:
+        return False, f"main() gọi giac_quan_obsidian {len(goi)} lần, gộp kết quả {len(gop)} lần (kỳ vọng 1/1) — bản sao Obsidian hỏng thì không ai thấy"
+    return True, "bản sao Obsidian: 3 bản/2 chủ đề hiện hành, khác biệt giữa các bản của một chủ đề không phải lệch, chạy lại 0 tệp đổi, đổi khuôn ⇒ cũ, %%% sạch, mục đã rút luôn được vẽ, vault OneDrive bị từ chối, giác quan hòm việc được gọi"
+
+
 def bh185_giac_quan_ci_canh_moi_workflow():
     """29/11 — cảm biến CI của hòm việc viết cứng MỘT workflow mỗi repo (`offline-ci.yml`, `kiem-tinh-da-nen.yml`)
     trong khi hai repo có 5 workflow. Giả lập 30 kịch bản thiết kế (`gia-lap-16.yml`, lịch đêm) đỏ 5 đêm liền 25→29/11,
@@ -12422,6 +12547,7 @@ BAI_HOC = [
     ("BH183", "19/11", "Word hồ sơ dựng bằng md_sang_docx_times đúng chuẩn trình bày (4 bản Word G1 BTM ra bảng 12pt — đỏ ở G1/G10) và chèn được hình/biểu đồ của chương dự kiến kết quả: exports/ ⇒ bảng 11pt; ảnh thật; tên căn giữa", bh183_word_ho_so_bang_11pt_va_co_hinh),
     ("BH184", "19/11", "Bản thảo nộp tạp chí không mang nhãn/ghi chú máy (gói YDTH175 BTM chèn «[BẢN NHÁP AI]» vào bản thảo, thư, cam kết) và số trang do Word đếm (đếm tay ghi «chưa đo», Word 15/10 trang)", bh184_ban_thao_tap_chi_khong_nhan_may_va_do_trang),
     ("BH185", "29/11", "Giác quan CI canh MỌI workflow có run trên nhánh mặc định (viết cứng 1 workflow/repo ⇒ giả lập 30 kịch bản đỏ 5 đêm 25→29/11, giám sát tuần đỏ 23/11, hòm việc im lặng): tự dò .github/workflows, timed_out/startup_failure là đỏ", bh185_giac_quan_ci_canh_moi_workflow),
+    ("BH186", "01/12", "Bản sao Obsidian: bản CŨ của cùng chủ đề không bị đếm như chủ đề khác (1384→274, 149→139), chạy lại không đổi tệp nào, đổi khuôn ⇒ cũ, nhãn sơ đồ sạch kể cả %%%, mục ĐÃ RÚT luôn được vẽ, vault trong OneDrive bị từ chối, giác quan hòm việc được gọi", bh186_ban_sao_obsidian_ban_cu_khong_thanh_chu_de_va_khong_lam_ban_vault),
     ("BH122", "27/09", "Chu trình chứng cứ không kéo 🔴 «rút bỏ hẳn» cho ca đính-chính-bị-rút bác sĩ đã ký", bh122_chu_trinh_khong_ra_do_gia_cho_dinh_chinh_da_ky),
     ("BH150", "02/10", "Làn trình duyệt có người: FDA 401 là mã chặn bot; máy mở trang, bác sĩ tự xác nhận, máy ghi bằng chứng; lô không dừng vì chặn bot; Scopus/WoS/DynaMed chỉ thành ứng viên khi xác minh được", bh150_lan_trinh_duyet_co_nguoi_chan_bot_va_tai_khoan_bac_si),
     ("BH123", "27/09", "Sổ xác minh nhận bằng chứng trình duyệt thật cho miền chặn kiểm tự động, đúng như cổng", bh123_so_xac_minh_nhan_bang_chung_trinh_duyet_nhu_cong),
