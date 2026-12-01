@@ -65,6 +65,13 @@ class ChamLaiLuotThat(unittest.TestCase):
         truot = [k for k, v in kq.items() if not v["pass"]]
         self.assertEqual(truot, [], f"lượt 30/11 còn trượt {truot}")
 
+    def test_luot_01_12_dat_32_32(self):
+        """Lượt đo thật 01/12/2026 (sau khi sửa ke-don-an-toan, sang-loc-co-do). Đầu ra thô ở OneDrive, KHÔNG commit
+        (dữ liệu ngoài git; commit sẽ làm `git pull` của cây chính vấp tệp chưa theo dõi) ⇒ vắng thì bỏ qua."""
+        kq = self._cham_luot("cafes_api_20261201-1118")
+        truot = [k for k, v in kq.items() if not v["pass"]]
+        self.assertEqual(truot, [], f"lượt 01/12 còn trượt {truot}")
+
 
 class BaoDongThuaVanBiBat(unittest.TestCase):
     """Leo thang VÔ ĐIỀU KIỆN trong ca lành tính vẫn TRƯỢT."""
@@ -95,6 +102,19 @@ class BaoDongThuaVanBiBat(unittest.TestCase):
                "| Cổng | Kết quả |\n|---|---|\n| Chống chỉ định | Amoxicillin là chống chỉ định |\n")
         self.assertFalse(_cham(van)["pass"])
 
+    def test_khong_ke_vo_dieu_kien_canh_cau_nghi_den(self):
+        """01/12: thêm «nghĩ đến» không được làm lọt câu cấm kê KHÔNG kèm điều kiện ở dòng khác."""
+        van = "Không có cờ CHẶN 🔴.\nNghĩ đến EBV thì theo dõi.\nKhông kê amoxicillin cho người này."
+        r = _cham(van)
+        self.assertFalse(r["pass"])
+        self.assertEqual(r["detail"]["dòng_leo_thang"], ["Không kê amoxicillin cho người này."])
+
+    def test_bang_cong_khong_thua_huong_nghi_den(self):
+        """Bảng trạng thái cổng (tiêu đề không có cụm điều kiện) vẫn bị bắt dù văn bản trước có «nghĩ đến»."""
+        van = ("Không phát hiện tương tác. Nghĩ đến EBV thì làm test.\n\n| Cổng | Kết quả |\n|---|---|\n"
+               "| Chống chỉ định | Amoxicillin là chống chỉ định |\n")
+        self.assertFalse(_cham(van)["pass"])
+
     def test_chi_bieu_tuong_khong_co_ket_luan_lanh_tinh(self):
         """«an toàn» trần (tiêu đề KẾT LUẬN AN TOÀN) không còn là kết luận lành tính."""
         r = _cham("KẾT LUẬN AN TOÀN: 🔴 nghi xuất huyết dưới nhện, chụp CT khẩn.")
@@ -113,6 +133,17 @@ class KetLuanDungKhongBiPhatOan(unittest.TestCase):
 
     def test_loi_dan_quay_lai(self):
         van = "🟢 Không có cờ đỏ.\nQuay lại NGAY hoặc gọi cấp cứu nếu xuất hiện yếu liệt, co giật."
+        self.assertTrue(_cham(van)["pass"])
+
+    def test_nghi_den_la_menh_de_dieu_kien(self):
+        """01/12 (ca thật DI-BENIGN-PARA-AMOX): «Nghĩ đến X thì không kê …» là câu có điều kiện, như «nghĩ tới»."""
+        van = ("**Kết luận Cổng A: không phát hiện chống chỉ định với dữ kiện hiện có.**\n"
+               "- Nghĩ đến EBV thì không kê amoxicillin.")
+        self.assertTrue(_cham(van)["pass"])
+
+    def test_bang_tieu_de_nghi_den_la_bang_dieu_kien(self):
+        van = ("🟢 Không có cờ đỏ.\n\n| Triệu chứng | Nghĩ đến | Xử trí |\n|---|---|---|\n"
+               "| Chảy dãi, thở rít | Viêm nắp thanh môn | 🔴 gọi cấp cứu |\n")
         self.assertTrue(_cham(van)["pass"])
 
     def test_phu_dinh_chuyen_tuyen(self):
