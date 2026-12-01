@@ -2004,6 +2004,102 @@ def giac_quan_cong_chan(goc_mea: Path | None = None, giay: int = 180) -> list[tu
     return viec
 
 
+# Lượt governor cũ quá ngần này ngày ⇒ ⚪ (mặc định; hiến chương `nhip.luot_tuan.toi_da_ngay` đọc được thì dùng số đó).
+NGAY_GOVERNOR_CU = 8
+SCHEMA_LUOT_GOVERNOR = "ebm.governor_luot/1"
+
+
+def giac_quan_governor_nghien_cuu(goc_mea: Path | None = None, bay_gio: dt.datetime | None = None
+                                  ) -> list[tuple[int, str, str, str]]:
+    """RESEARCH GOVERNOR — LƯỢT TUẦN (01/12/2026). Bác sĩ (nguyên văn): «Hãy hoàn thiện dieu-phoi-nghien-cuu như một
+    "Research Governor Agent" làm trung tâm điều phối toàn bộ 10 cổng.Agent này sẽ thay tôi chịu trách nhiều điều phối
+    cả hệ thống nghiên cứu.»
+
+    Chỉ ĐỌC `medical-ebm-automation/state/governor/luot-gan-nhat.json` do tác vụ lịch `ebm-governor-nghien-cuu-tuan` ghi
+    (lượt chạy vài phút — không chạy lại ở đây). Mỗi đề tài gộp thành ít dòng để hòm việc ≤ 12 dòng vẫn đọc được:
+      - vỡ khoá ⇒ 👤 ưu tiên 1, mỗi mục một dòng (bước đã khoá mà căn cứ đổi — mở lại bước là quyền bác sĩ);
+      - hệ còn việc ⇒ MỘT dòng 🤖 ưu tiên 2 (đếm + mục đầu);
+      - chờ người có thẩm quyền ⇒ MỘT dòng 👤 ưu tiên 3 (đếm + vai + mục đầu);
+      - gói ký có ba trục ĐẠT ⇒ 👤 ưu tiên 2 mỗi gói; gói chưa đạt đã nằm trong «hệ còn việc» (NTD-00: hệ quyết trước);
+      - mục chưa đo được ⇒ ⚪ (`_CHUA_DO`) — bảng không bao giờ in 🟢 khi còn ⚪.
+    Cổng chặn KHÔNG nhắc lại (giác quan «cổng nghiên cứu đang chặn» đã báo). Chưa có lượt / JSON hỏng / sai khuôn ⇒ giác
+    quan CHẾT; lượt cũ hơn hạn ⇒ ⚪ «chưa đo được tuần này» và KHÔNG dùng số cũ làm việc hiện hành."""
+    _SO_GIAC_QUAN["chay"] += 1
+    nhan = ["", "Research Governor lượt tuần"]
+    goc_mea = goc_mea or _GOC_MEA
+    lenh_luot = "python3 medical-ebm-automation/tools/governor_nghien_cuu.py luot --ghi"
+    try:
+        kq = json.loads((goc_mea / "state" / "governor" / "luot-gan-nhat.json").read_text(encoding="utf-8"))
+    except OSError:
+        _ghi_chet(nhan, "chưa có lượt governor nào được lưu — tác vụ lịch ebm-governor-nghien-cuu-tuan chưa chạy")
+        return []
+    except ValueError:
+        _ghi_chet(nhan, "tệp lượt governor hỏng")
+        return []
+    if not isinstance(kq, dict) or kq.get("schema") != SCHEMA_LUOT_GOVERNOR or not isinstance(kq.get("de_tai"), list):
+        _ghi_chet(nhan, "tệp lượt governor sai khuôn")
+        return []
+    toi_da = NGAY_GOVERNOR_CU
+    try:
+        hc = json.loads((goc_mea / "config" / "research_governor.json").read_text(encoding="utf-8"))
+        v = hc["nhip"]["luot_tuan"]["toi_da_ngay"]
+        if isinstance(v, int) and not isinstance(v, bool) and v > 0:
+            toi_da = v
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    try:
+        luc = dt.datetime.fromisoformat(str(kq.get("luc")))
+        if luc.tzinfo is None:
+            luc = luc.replace(tzinfo=dt.timezone.utc)
+        tuoi: float | None = ((bay_gio or dt.datetime.now(dt.timezone.utc)) - luc).total_seconds() / 86400
+    except (TypeError, ValueError):
+        tuoi = None
+    if tuoi is None or tuoi > toi_da:
+        moc = "không đọc được mốc" if tuoi is None else f"cũ {tuoi:.1f} ngày"
+        _CHUA_DO.append(f"Research Governor: lượt gần nhất {moc} (hạn {toi_da} ngày) — chưa đo được tuần này; "
+                        f"chạy: {lenh_luot}")
+        return []
+
+    def _mo(x: object) -> str:
+        return str((x or {}).get("mo_ta") if isinstance(x, dict) else x)[:140]
+
+    viec: list[tuple[int, str, str, str]] = []
+    for x in kq.get("khong_do_chung") or []:
+        _CHUA_DO.append(f"Research Governor: {_mo(x)}")
+    for x in kq.get("viec_he_chung") or []:
+        viec.append((2, "🤖", f"Research Governor: {_mo(x)}", str((x or {}).get("lenh") or lenh_luot)))
+    for st in kq["de_tai"]:
+        if not isinstance(st, dict):
+            continue
+        ma = str(st.get("study") or "?")
+        lenh_dt = f"python3 medical-ebm-automation/tools/governor_nghien_cuu.py luot --study {ma}"
+        for v in st.get("vo_khoa") or []:
+            viec.append((1, "👤", f"Research Governor · {ma}: 🔴 VỠ KHOÁ — {_mo(v)} (mở lại bước đã khoá là quyền "
+                                  "bác sĩ)", str((v or {}).get("lenh") or lenh_dt)))
+        he = [x for x in (st.get("viec_he") or []) if isinstance(x, dict)]
+        if he:
+            viec.append((2, "🤖", f"Research Governor · {ma}: hệ còn {len(he)} việc — đầu tiên: {_mo(he[0])}",
+                         str(he[0].get("lenh") or lenh_dt)))
+        nguoi = [x for x in (st.get("cho_nguoi") or []) if isinstance(x, dict)]
+        if nguoi:
+            vai = sorted({str(x["vai"]) for x in nguoi if x.get("vai")})
+            viec.append((3, "👤", f"Research Governor · {ma}: {len(nguoi)} việc chờ người có thẩm quyền"
+                                  + (f" ({', '.join(vai)})" if vai else "") + f" — đầu tiên: {_mo(nguoi[0])}",
+                         str(nguoi[0].get("lenh") or lenh_dt)))
+        for g in st.get("goi_ky") or []:
+            if not isinstance(g, dict) or (g.get("ba_truc") or {}).get("ket") != "DAT":
+                continue
+            vai_g = "/".join(map(str, g["vai"])) if isinstance(g.get("vai"), list) else str(g.get("vai"))
+            viec.append((2, "👤", f"Research Governor · {ma}: gói ký {g.get('gate')} — {vai_g} sẵn sàng trình (ba trục "
+                                  "khoa học · đạo đức & nguyên tắc · chất lượng ĐẠT); ký là quyền người có thẩm quyền",
+                         f"cd medical-ebm-automation && python3 tools/nguyen_tac_cong.py trinh-ky --study {ma} "
+                         f"--cong {g.get('gate')}"))
+        kd = st.get("khong_do") or []
+        if kd:
+            _CHUA_DO.append(f"Research Governor · {ma}: {len(kd)} mục chưa đo được — đầu tiên: {_mo(kd[0])}")
+    return viec
+
+
 # Lý do chặn thuộc phần VIỆC CỦA HỆ (tiền tố do `nguyen_tac_cong.trinh_ky` sinh): hệ còn việc · chờ cổng tiền đề (đã có
 # dòng riêng) · bảng phân công lỗi · nguyên tắc chưa đo được. Lý do khác (sổ khoá, CAPA, vết kiểm toán, nguyên tắc ĐỎ…)
 # ⇒ giữ 👤 (thận trọng: không giấu một việc có thể cần người).
@@ -3073,6 +3169,9 @@ def main() -> int:
 
     # ⑦t2 CỔNG NGHIÊN CỨU ĐANG CHẶN (30/11/2026): bác sĩ «Khi cổng chặn hãy thông báo…» — xem docstring.
     de_xuat += giac_quan_cong_chan()  # đúng khuôn (ưu tiên, nhãn 👤, mô tả, lệnh)
+
+    # ⑦t3 RESEARCH GOVERNOR LƯỢT TUẦN (01/12/2026): vỡ khoá · hệ còn việc · chờ người · gói ký ba trục đạt — xem docstring.
+    de_xuat += giac_quan_governor_nghien_cuu()  # đúng khuôn (ưu tiên, nhãn, mô tả, lệnh); ⚪ do hàm tự nạp
 
     # ⑦u API CLAUDE KHI CẦN (18/11/2026): cơ chế tự chạy chết/lỗi, hoặc kiểm lạc chủ đề tự động có mục nghi lạc — xem docstring.
     de_xuat += giac_quan_api_khi_can()  # đúng khuôn (ưu tiên, nhãn 👤, mô tả, lệnh)
