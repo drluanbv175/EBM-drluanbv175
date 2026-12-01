@@ -267,6 +267,14 @@ VIEC_MAY = [
     ("Việt hoá plugin bị bản cập nhật trả về tiếng Anh",
      [PY_YAML, "tools/vietnamize/apply_vi.py", "--tu-quet", "--im-khi-on"],
      [PY_YAML, "tools/vietnamize/apply_vi.py", "--tu-quet"], True),
+    # Thêm 01/12/2026 — bác sĩ: «Hãy hoàn thiện vấn đề kết nối Obsidian…». Bản sao Obsidian là gương MỘT CHIỀU, chỉ ĐỌC,
+    # sinh từ dashboard ĐÃ QUA cổng liêm chính (tools/xuat_obsidian.py). `--kiem` nhanh (chỉ so băm, KHÔNG chạy cổng):
+    # mã 0 khi vault chưa bật (chưa `--khoi-tao`) hoặc còn mới ⇒ máy không dùng Obsidian không bị nhắc. Lệnh sửa chỉ PHÓNG lượt
+    # làm mới ở NỀN (lần đầu ~4 phút vì chạy cổng cho ~250 dashboard — hook SessionStart chỉ có 60 giây); lượt nền có khoá
+    # ngoài OneDrive (~/.claude/ebm-khoa/) và nhường CPU. Cloud=False: container không có vault của bác sĩ.
+    ("Bản sao Obsidian lệch so với dashboard đã qua cổng (làm mới ở nền)",
+     [PY, "tools/xuat_obsidian.py", "--kiem", "--im"],
+     [PY, "tools/xuat_obsidian.py", "--phong-nen", "--im"], False),
 ]
 
 
