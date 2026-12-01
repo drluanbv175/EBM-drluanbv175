@@ -424,13 +424,23 @@ def agent_doi(goc: Path = GOC) -> Tuple[List[str], Optional[str]]:
     return doi, luc
 
 
-def can_cafes(cs: Dict[str, Any], goc: Path = GOC, bay_gio: Optional[dt.datetime] = None) -> Tuple[Optional[Dict], str]:
-    """(việc cần hoặc None, ghi chú). Chưa có lượt đo nào ⇒ lượt đầu do bác sĩ quyết, không tự chạy."""
+def can_cafes(cs: Dict[str, Any], goc: Path = GOC, bay_gio: Optional[dt.datetime] = None,
+              co_duyet: bool = False) -> Tuple[Optional[Dict], str]:
+    """(việc cần hoặc None, ghi chú). Chưa có lượt đo nào ⇒ lượt đầu do bác sĩ quyết, không tự chạy.
+
+    01/12/2026: `co_duyet` = có NGUYÊN VĂN lời duyệt của bác sĩ trong chat (`--duyet`). Khoảng cách tối thiểu
+    `cafes_cach_ngay_toi_thieu` là nhịp của lượt TỰ CHẠY; bác sĩ đã duyệt thì không áp — bản cũ vẫn chặn ⇒ hòm việc đề
+    xuất «duyệt trong chat thì chạy --duyet» mà lệnh đó không làm gì. Vẫn đòi agent ĐÃ đổi (không đổi ⇒ không có gì để đo).
+    """
     doi, luc = agent_doi(goc)
     if luc is None:
+        if co_duyet:
+            return {"agent_doi": [], "luc_do_truoc": ""}, "lượt đầu — bác sĩ đã duyệt"
         return None, "chưa có lượt đo CAFÉ-S nào — lượt đầu do bác sĩ quyết"
     if not doi:
         return None, ""
+    if co_duyet:
+        return {"agent_doi": doi, "luc_do_truoc": luc}, "bác sĩ đã duyệt — không chờ khoảng cách tối thiểu"
     try:
         moc = dt.datetime.fromisoformat(luc[:19])
     except ValueError:
@@ -458,7 +468,7 @@ def chay_cafes(viec: Dict[str, Any], goc: Path = GOC,
 
 # ─────────────────────────── điều phối ───────────────────────────
 def xet(cs: Dict[str, Any], chi: Tuple[str, ...] = VIEC, goc: Path = GOC, goc_mea: Path = GOC_MEA,
-        bay_gio: Optional[dt.datetime] = None) -> Dict[str, Dict[str, Any]]:
+        bay_gio: Optional[dt.datetime] = None, co_duyet: bool = False) -> Dict[str, Dict[str, Any]]:
     """Phát hiện việc cần cho từng loại (miễn phí, không gọi API)."""
     ra: Dict[str, Dict[str, Any]] = {}
     if "chu_de" in chi:
@@ -473,7 +483,7 @@ def xet(cs: Dict[str, Any], chi: Tuple[str, ...] = VIEC, goc: Path = GOC, goc_me
         c, ly = can_de_cuong(goc_mea)
         ra["de_cuong"] = {"can": c, "uoc_usd": 0.15 * len(c), "ghi_chu": ly, "do_duoc": not ly}
     if "cafes" in chi:
-        v, ly = can_cafes(cs, goc, bay_gio)
+        v, ly = can_cafes(cs, goc, bay_gio, co_duyet=co_duyet)
         ra["cafes"] = {"can": [v] if v else [], "uoc_usd": 3.0 if v else 0.0, "ghi_chu": ly, "do_duoc": True}
     return ra
 
@@ -497,7 +507,7 @@ def chay(chi: Tuple[str, ...] = VIEC, goc: Path = GOC, goc_mea: Path = GOC_MEA, 
         so = doc_so()
         so["lan_xet_cuoi"] = bay_gio.isoformat(timespec="seconds")
         ghi_so(so)
-        phat_hien = xet(cs, chi, goc, goc_mea, bay_gio)
+        phat_hien = xet(cs, chi, goc, goc_mea, bay_gio, co_duyet=duyet is not None)
         luot: Dict[str, Any] = {"luc": bay_gio.isoformat(timespec="seconds"), "viec": {}}
         if duyet is not None:
             luot["duyet"] = {"loi": duyet.strip(), "chi": list(chi),
