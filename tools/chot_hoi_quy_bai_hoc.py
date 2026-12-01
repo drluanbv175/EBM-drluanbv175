@@ -8455,7 +8455,10 @@ def bh154_hom_viec_mot_cua_pr_va_quyet_dinh_the_tuan():
         pr = [{"number": 93, "createdAt": "2026-10-02T00:00:00Z", "baseRefName": "claude/nen", "isDraft": False,
                "statusCheckRollup": [{"conclusion": "SUCCESS"}]}]
         ra = td.giac_quan_pr_cho_gop([("gốc", REPO)], chay=lambda lenh: _json.dumps(pr))
-        if not ra or "XẾP CHỒNG" not in ra[0][1]:
+        # 01/12/2026 (#546): mỗi việc trả về đổi thành (ưu tiên, người làm, nội dung, lệnh) — đọc NỘI DUNG theo chữ
+        # (ô nào nêu #93), không theo chỉ số cứng: chỉ số [1] cũ nay là ô «🤖» ⇒ chốt đỏ giả dù hành vi vẫn đúng.
+        noi_dung = [v for v in (ra[0] if ra else ()) if isinstance(v, str) and "#93" in v]
+        if not noi_dung or "XẾP CHỒNG" not in noi_dung[0]:
             return False, "PR xếp chồng không được nêu — bác sĩ có thể gộp sai thứ tự"
     finally:
         td._owner_repo_tu_remote = goc_or
