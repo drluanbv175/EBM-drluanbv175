@@ -18,6 +18,7 @@ import unicodedata
 from pathlib import Path
 from typing import Any
 
+import khoa_nguyen_tac as knt
 import kiem_suc_khoe_agent as ska
 import muc_luc_nhat_ky as nk
 
@@ -445,6 +446,28 @@ def check_tracked_contract_files() -> dict[str, Any]:
     }
 
 
+def check_khoa_nguyen_tac(tep: Path | None = None, goc: Path | None = None) -> dict[str, Any]:
+    """Khoá chốt nguyên tắc (bác sĩ 01/12/2026: «… chỉ tôi mới có quyền thay đổi và chỉnh sửa.»): bộ ĐÃ duyệt mà nội
+    dung đổi, nguyên văn lời bác sĩ bị sửa ở nơi áp dụng, hay sổ duyệt gãy chuỗi ⇒ FAIL (chặn commit). Bộ chưa duyệt
+    (⚪) và bộ không đo được trên bản sao này không phải FAIL — ghi ra `ghi_chu`, không bao giờ tính là đã khoá."""
+    try:
+        d = knt.nap(tep or knt.TEP_SO)
+    except (OSError, ValueError) as e:
+        return {"name": "khoa_nguyen_tac", "status": "FAIL", "errors": [f"không đọc được sync/khoa-nguyen-tac.json: {e}"]}
+    kq = knt.danh_gia(d, goc or ROOT)
+    loi = list(kq["loi_so"]) + [f"{x['ma']} {x['trang_thai']}: " + "; ".join(x.get("ghi_chu") or [])
+                                for x in kq["bo"] if x["trang_thai"] in knt.DO]
+    ket_qua: dict[str, Any] = {"name": "khoa_nguyen_tac", "status": "FAIL" if loi else "PASS",
+                               "dem": kq["dem"]}
+    chua = [f"{x['ma']} {x['trang_thai']}" for x in kq["bo"] if x["trang_thai"] in (knt.CHUA, knt.KDD)]
+    if chua:
+        ket_qua["ghi_chu"] = chua + ["⚪ KHÔNG phải đã khoá — trình gói: python3 tools/khoa_nguyen_tac.py goi-duyet"]
+    if loi:
+        ket_qua["errors"] = loi + ["Sửa nguyên tắc đã duyệt cần LỜI DUYỆT MỚI của bác sĩ "
+                                   "(tools/khoa_nguyen_tac.py ghi-duyet) — hoặc trả nội dung về đúng bản đã duyệt."]
+    return ket_qua
+
+
 def check_agent_health() -> dict[str, Any]:
     """Sức khoẻ NGUỒN `.claude/agents` (frontmatter · guardrail · disclaimer · agent cốt lõi) — `kiem_suc_khoe_agent`."""
     bc = ska.danh_gia()
@@ -508,6 +531,7 @@ def run_verification() -> dict[str, Any]:
         check_claude_md_budget(),
         check_tang_hai(),
         check_nhat_ky_su_co(),
+        check_khoa_nguyen_tac(),
         check_tac_vu_lich_trong_doctrine(),
         check_medical_docs(),
         check_tracked_contract_files(),
