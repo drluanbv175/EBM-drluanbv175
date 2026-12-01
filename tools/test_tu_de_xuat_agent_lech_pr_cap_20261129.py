@@ -3,7 +3,10 @@
 
 Đo 29/11: PR y khoa #444 (bản cặp `dao-duc-dang-ky.md`) đã gộp, PR cặp gốc #518 đã mở và chỉ chờ bác sĩ gộp, mà bảng tự đề xuất
 vẫn báo 🤖 «đồng bộ bằng PR CẶP» — làm theo là mở PR TRÙNG. Các ca dưới khoá: PR mở mang ĐÚNG nội dung bên kia ⇒ dòng 👤 «chờ
-gộp»; PR mở mà nội dung khác ⇒ vẫn 🤖; không đọc được PR ⇒ hành vi cũ (không giấu lệch). Ngoại tuyến, không gọi gh/mạng."""
+gộp»; PR mở mà nội dung khác ⇒ vẫn 🤖; không đọc được PR ⇒ hành vi cũ (không giấu lệch). Ngoại tuyến, không gọi gh/mạng.
+
+Đổi 01/12/2026 (bác sĩ duyệt «Máy tự gộp PR hệ thống», NTD/TQ-12): PR cặp agent là PR HỆ THỐNG ⇒ dòng «chờ gộp» nay là 🤖
+(máy gộp khi CI xanh, không xung đột), không còn 👤; phần «không mở PR cặp trùng» giữ nguyên."""
 from __future__ import annotations
 
 import ast
@@ -42,7 +45,8 @@ def test_pr_goc_mang_dung_ban_y_khoa_la_cho_gop(tmp_path):
     g, m = _dung(tmp_path, {"a.md": CU}, {"a.md": MOI})
     ra = TD.giac_quan_agent_lech(g, m, doc_origin=lambda _n: MOI, doc_pr_mo=lambda _n: [("gốc", 518, False, MOI)])
     assert len(ra) == 1, ra
-    assert _bieu(ra[0]) == "👤" and ra[0][0] == 3
+    assert _bieu(ra[0]) == "🤖" and ra[0][0] == 3
+    assert "máy gộp khi CI xanh" in ra[0][1] and "gh pr merge" in ra[0][2]
     assert "a.md ← gốc #518" in ra[0][1] and "không mở PR cặp trùng" in ra[0][1]
     assert "dong_bo_agent_y_khoa" not in ra[0][2]
 
@@ -50,7 +54,7 @@ def test_pr_goc_mang_dung_ban_y_khoa_la_cho_gop(tmp_path):
 def test_pr_y_khoa_mang_dung_ban_goc_la_cho_gop(tmp_path):
     g, m = _dung(tmp_path, {"a.md": MOI}, {"a.md": CU})
     ra = TD.giac_quan_agent_lech(g, m, doc_origin=lambda _n: CU, doc_pr_mo=lambda _n: [("y khoa", 301, True, MOI)])
-    assert len(ra) == 1 and _bieu(ra[0]) == "👤"
+    assert len(ra) == 1 and _bieu(ra[0]) == "🤖"
     assert "a.md ← y khoa #301 nháp" in ra[0][1]
 
 
@@ -82,10 +86,11 @@ def test_keo_cay_xet_truoc_pr_va_hai_nhom_tach_dong(tmp_path):
         return [("gốc", 518, False, MOI)] if n == "cho.md" else []
     ra = TD.giac_quan_agent_lech(g, m, doc_origin={"keo.md": MOI}.get, doc_pr_mo=pr_mo)
     assert "keo.md" not in goi, "tệp chỉ cần kéo cây y khoa ⇒ không cần hỏi PR"
-    dong = {_bieu(r) + str(r[0]): r[1] for r in ra}
-    assert "1 lệch nội dung (pr.md)" in dong["🤖2"]
-    assert "chưa kéo (1: keo.md)" in dong["🤖3"]
-    assert "cho.md ← gốc #518" in dong["👤3"]
+    # Ba dòng tách riêng; hai dòng ưu tiên 3 nay cùng 🤖 nên khoá theo NỘI DUNG, không theo (biểu tượng, ưu tiên).
+    assert any(r[0] == 2 and _bieu(r) == "🤖" and "1 lệch nội dung (pr.md)" in r[1] for r in ra), ra
+    assert any(r[0] == 3 and _bieu(r) == "🤖" and "chưa kéo (1: keo.md)" in r[1] for r in ra), ra
+    assert any(r[0] == 3 and _bieu(r) == "🤖" and "cho.md ← gốc #518" in r[1] for r in ra), ra
+    assert len(ra) == 3, ra
 
 
 def test_pr_mo_cham_agent_doc_mot_lan_va_bat_loi(monkeypatch):

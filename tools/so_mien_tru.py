@@ -515,8 +515,8 @@ def giac_quan(**kw) -> tuple[list[tuple[int, str, str, str]], list[str], list[st
         if nhom["a_con_lai"]:
             gc, lenh = _lenh("a_con_lai")
             viec.append((3, "👤", f"{len(nhom['a_con_lai'])}/{kq['lat_cat_lam_moi_duoc']} chủ đề còn mục KẾ THỪA mang "
-                                  f"provenanceUnknown (lượt mới đã ghi; cờ gỡ được khi mục cũ được tìm lại): "
-                                  f"{_ds(nhom['a_con_lai'])}{gc}", lenh))
+                                  f"provenanceUnknown (lượt mới đã ghi; cờ gỡ được khi mục cũ được tìm lại; "
+                                  f"≈ 0,5–0,8 triệu token/chủ đề): {_ds(nhom['a_con_lai'])}{gc}", lenh))
     mt = kq.get("marker_tang")
     if mt:
         ngay, tang = mt

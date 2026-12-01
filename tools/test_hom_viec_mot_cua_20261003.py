@@ -97,6 +97,7 @@ def test_giac_quan_the_tuan(tmp_path, monkeypatch):
     so = tmp_path / "so.jsonl"
     ra = TD.giac_quan_the_tuan_chua_quyet(q, so=so)
     assert len(ra) == 1 and "7/7 thẻ gói tuan-2026-W40" in ra[0][1] and "ghi_duyet_the_tuan.py" in ra[0][2]
+    assert "queue/tuan-2026-W40.md" in ra[0][2] and '"duyệt W40:' in ra[0][2], "trỏ gói thẻ + đúng số tuần (NTD-00)"
     GD.ghi(GD.phan_tich("W40: 1 ✓ 2 ✓ 3 ✓ 4 ✓ 5 ✓ 6 ✓ 7 ✗", THE7)[0], "đủ", so)
     assert TD.giac_quan_the_tuan_chua_quyet(q, so=so) == [], "đủ 7 quyết định ⇒ hết việc"
     _goi(q, ngay_tuoi=1)
@@ -122,9 +123,10 @@ def test_pr_cho_gop_dem_ci_xep_chong_va_bo_nhap(khong_cloud):
     prs = [_pr(89, 30, "xanh"), _pr(93, 10, "chay", base="claude/cong-mien-chan"), _pr(97, 5, "xanh", draft=True)]
     ra = TD.giac_quan_pr_cho_gop([("gốc", Path("."))], chay=lambda lenh: json.dumps(prs))
     assert len(ra) == 1
-    uu, dong, lenh = ra[0]
-    assert "2 PR chờ bác sĩ gộp" in dong and "#89" in dong and "#97" not in dong, "PR nháp không tính"
-    assert "XẾP CHỒNG" in dong and "#93→claude/cong-mien-chan" in dong and uu == 2 and "SỐ PR" in lenh
+    uu, ai, dong, lenh = ra[0]
+    # 01/12/2026 — bác sĩ chốt «Máy tự gộp PR hệ thống»: PR không chạm vùng y khoa cần duyệt ⇒ việc 🤖 máy gộp khi xanh
+    assert ai == "🤖" and "2 PR hệ thống chờ gộp" in dong and "#89" in dong and "#97" not in dong, "PR nháp không tính"
+    assert "XẾP CHỒNG" in dong and "#93→claude/cong-mien-chan" in dong and uu == 2 and "gh pr merge" in lenh
 
 
 def test_pr_do_hoac_cu_la_uu_tien_cao(khong_cloud):

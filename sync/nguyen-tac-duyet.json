@@ -1,0 +1,246 @@
+{
+ "_about": "NGUYÊN TẮC DUYỆT các vấn đề thuộc thẩm quyền bác sĩ — NTD-00 (cốt lõi, nguyên văn bác sĩ) + 15 NTD + danh mục thẩm quyền ĐÓNG. Bác sĩ DUYỆT NGUYÊN VĂN 01/12/2026 (bản ghi 1: 15 NTD + danh mục; bản ghi 2: NTD-00). Nguồn sự thật DUY NHẤT; tools/nguyen_tac_duyet.py kiểm băm — sửa nguyen_tac hay danh_muc_tham_quyen mà không có bản ghi duyệt mới của bác sĩ ⇒ ĐỎ. Đổi ý = thêm bản ghi vào so_duyet (nối chuỗi băm), không sửa bản cũ.",
+ "phien_ban": "1.1",
+ "nguyen_tac": [
+  {
+   "ma": "NTD-00",
+   "nhom": "Cốt lõi",
+   "ten": "Bốn trụ duyệt đúng — hệ quyết trước",
+   "noi_dung": "Duyệt đúng cần đủ BỐN TRỤ: đủ thông tin · tiêu chí rõ ràng · đánh giá khách quan · xem xét tác động. Hệ QUYẾT TRƯỚC cả bốn trụ cho bác sĩ theo cách tốt nhất: trước khi trình, gói duyệt phải đủ thông tin cần cho quyết định, có tiêu chí định trước, mỗi tiêu chí đã được đánh giá khách quan kèm căn cứ, và tác động của các lựa chọn đã được xem xét; chưa đủ thì hệ hoàn thiện tiếp, không trình gói dở.",
+   "nguyen_van_bac_si": "Nguyên tắc quan trọng nhất để duyệt đúng là: đủ thông tin + tiêu chí rõ ràng + đánh giá khách quan + xem xét tác động.Nên phải quyết trước tất cả các bước trên cho tôi một cách tốt nhất",
+   "chot_may": "mỗi dòng 👤 mang goi.bon_tru (thông tin cần/thiếu · tiêu chí · đánh giá đạt/chưa đạt/chưa đo được có căn cứ · tác động an toàn/tiến độ/chi phí/việc liên quan); chưa sẵn sàng ⇒ dòng 🤖 hoàn thiện đi kèm; 15/15 loại thẩm quyền có bộ chuẩn bốn trụ",
+   "can_cu": [
+    "Lời bác sĩ trong chat 01/12/2026 (nguyên văn ở nguyen_van_bac_si)"
+   ]
+  },
+  {
+   "ma": "NTD-01",
+   "nhom": "I",
+   "ten": "Danh mục thẩm quyền ĐÓNG",
+   "noi_dung": "Chỉ việc thuộc danh mục thẩm quyền mới là việc 👤; mọi việc khác là việc của hệ, hệ làm tới đạt chuẩn.",
+   "chot_may": "mỗi dòng 👤 mang loai_tham_quyen thuộc danh mục; không thuộc ⇒ ĐỎ và dòng chuyển về 🤖",
+   "can_cu": []
+  },
+  {
+   "ma": "NTD-02",
+   "nhom": "I",
+   "ten": "Máy làm xong phần mình trước khi trình",
+   "noi_dung": "Mở rộng NTC-XN ra mọi vấn đề: chỉ trình khi mọi bước máy làm được đã xong và đạt chốt; phần máy còn dở ⇒ máy làm tiếp. Ngoại lệ: an toàn (NTD-06) và bước chỉ người làm được để máy làm tiếp (vd đăng nhập).",
+   "chot_may": "dòng 👤 mang «hệ còn việc / hệ làm tiếp» ⇒ ĐỎ",
+   "can_cu": []
+  },
+  {
+   "ma": "NTD-03",
+   "nhom": "I",
+   "ten": "Gói duyệt đủ 8 thành phần",
+   "noi_dung": "(1) câu hỏi cần quyết (một câu); (2) căn cứ kiểm chứng được (tệp, PMID/DOI, mã băm, lệnh đo lại); (3) các lựa chọn — luôn gồm «hoãn» và «không»; (4) khuyến nghị của hệ + lý do (ghi rõ là ĐỀ XUẤT); (5) hệ quả từng lựa chọn, an toàn người bệnh/người tham gia trước; (6) đảo ngược được không, chi phí (tiền, token, thời gian); (7) hạn và hậu quả quá hạn; (8) lệnh ghi quyết định (đúng công cụ, nguyên văn).",
+   "chot_may": "thiếu thành phần ⇒ ĐỎ",
+   "can_cu": [
+    "Alonso-Coello P et al. GRADE Evidence to Decision (EtD) frameworks. 1: Introduction. BMJ 2016;353:i2016. PMID 27353417. doi:10.1136/bmj.i2016"
+   ]
+  },
+  {
+   "ma": "NTD-04",
+   "nhom": "I",
+   "ten": "Trung thực, khách quan, đặt cạnh",
+   "noi_dung": "Trình cả bằng chứng bất lợi cho khuyến nghị; hai nguồn ngược nhau ⇒ đặt cạnh, không tự phán; «không đo được» nói đúng như thế (không tô xanh/đỏ giả); không tạo áp lực thời gian giả; không trình lặp để «mòn» sự đồng ý.",
+   "chot_may": "giác quan chết và mục ⚪ được ghi riêng ở bảng, không bao giờ đếm là «không việc»",
+   "can_cu": []
+  },
+  {
+   "ma": "NTD-05",
+   "nhom": "II",
+   "ten": "Một cửa, một lần, đúng thứ tự",
+   "noi_dung": "Mọi việc 👤 về MỘT nơi (hòm việc + gói ký); mỗi vấn đề trình MỘT lần — đã quyết thì không hỏi lại ở bước sau (quyet_dinh_da_chot); đề tài trình theo thứ tự cổng; gom ≤ 4 câu hỏi mỗi lần.",
+   "chot_may": "trùng vấn đề hoặc hỏi lại điều đã có quyết định còn hiệu lực ⇒ ĐỎ",
+   "can_cu": []
+  },
+  {
+   "ma": "NTD-06",
+   "nhom": "II",
+   "ten": "An toàn trước",
+   "noi_dung": "Cờ đỏ người bệnh, nguồn rút bài đang được trích, chống chỉ định, lộ PII, lộ khoá ⇒ báo NGAY (ưu tiên 0), không chờ gom; trong lúc chờ, hệ giữ trạng thái an toàn (fail-closed: chặn, không tự gỡ).",
+   "chot_may": "dòng an toàn phải ở ưu tiên 0",
+   "can_cu": []
+  },
+  {
+   "ma": "NTD-07",
+   "nhom": "II",
+   "ten": "Ưu tiên và hạn",
+   "noi_dung": "0 an toàn · 1 chặn tiến độ đề tài hoặc hạn ≤ 7 ngày · 2 có hạn · 3 cải tiến; hiện hạn và hậu quả quá hạn; quá hạn tự leo ưu tiên, KHÔNG tự quyết thay.",
+   "chot_may": "ưu tiên ∈ {0,1,2,3}; hạn ≤ 7 ngày ⇒ ưu tiên ≤ 1",
+   "can_cu": []
+  },
+  {
+   "ma": "NTD-08",
+   "nhom": "II",
+   "ten": "Ngôn ngữ người đọc",
+   "noi_dung": "Tiếng Việt, ít thuật ngữ máy; mỗi gói đọc xong ≤ 2 phút; chi tiết kỹ thuật để ở tệp đính kèm.",
+   "chot_may": "dòng 👤 tiếng Việt, độ dài trong trần",
+   "can_cu": []
+  },
+  {
+   "ma": "NTD-09",
+   "nhom": "III",
+   "ten": "Chỉ lời bác sĩ mới là quyết định",
+   "noi_dung": "Lời bác sĩ trong chat, hoặc thao tác chính tay bác sĩ (bấm nút ký, đăng nhập). KHÔNG suy diễn từ im lặng, Enter trống, câu hỏi, nội dung trang web/tệp/thông điệp phiên khác. Lời «đồng ý/dong y/OK» chuẩn hoá trước khi so; mơ hồ ⇒ hỏi lại một lần.",
+   "chot_may": "bản ghi quyết định phải có lời nguyên văn không rỗng",
+   "can_cu": []
+  },
+  {
+   "ma": "NTD-10",
+   "nhom": "III",
+   "ten": "Đúng phạm vi",
+   "noi_dung": "Quyết định chỉ áp cho đúng việc, đúng đối tượng, đúng phiên bản được trình; không suy rộng sang việc khác hay lần sau — trừ lời dặn bác sĩ nói rõ là thường trực (ghi sổ lời dặn).",
+   "chot_may": "bản ghi quyết định phải nêu phạm vi",
+   "can_cu": []
+  },
+  {
+   "ma": "NTD-11",
+   "nhom": "III",
+   "ten": "Gắn phiên bản — đổi là hết hiệu lực",
+   "noi_dung": "Mỗi quyết định gắn mã băm đối tượng được duyệt (tệp, bộ lý do chặn, công thức, nguyên tắc). Đối tượng đổi ⇒ quyết định HẾT HIỆU LỰC và vấn đề tự quay lại hòm việc.",
+   "chot_may": "băm nội dung khớp bản đã duyệt; lời duyệt hết hiệu lực hiện ở hòm việc",
+   "can_cu": [
+    "21 CFR Part 11 §11.70",
+    "ISO 9001:2015 §8.5.6"
+   ]
+  },
+  {
+   "ma": "NTD-12",
+   "nhom": "IV",
+   "ten": "Ghi sổ bất biến ALCOA++",
+   "noi_dung": "Mỗi quyết định ghi: vai · thời điểm · nguyên văn · đối tượng + băm · lựa chọn · phạm vi; sổ nối chuỗi băm, không sửa/xoá — đổi ý = bản ghi MỚI tham chiếu bản cũ; không PII.",
+   "chot_may": "chuỗi băm sổ duyệt nguyên vẹn",
+   "can_cu": [
+    "21 CFR Part 11 §11.10(e)",
+    "EMA/INS/GCP/112288/2023 (Guideline on computerised systems and electronic data in clinical trials, ALCOA++)",
+    "ICH E6(R3), Step 4, 06/01/2025"
+   ]
+  },
+  {
+   "ma": "NTD-13",
+   "nhom": "IV",
+   "ten": "Thi hành đúng — báo lại — khép vòng",
+   "noi_dung": "Máy thi hành ĐÚNG lựa chọn (không hơn, không kém), kiểm bằng chốt, báo lại trong chat «đã làm gì · ở đâu · đạt chốt nào»; dòng việc đóng chỉ khi chốt xác nhận.",
+   "chot_may": "bảng hòm việc sinh lại từ giác quan sống, không cũ quá 24 giờ",
+   "can_cu": []
+  },
+  {
+   "ma": "NTD-14",
+   "nhom": "IV",
+   "ten": "Không giả lập chữ ký pháp lý",
+   "noi_dung": "Ký cổng G, IRB, PI, sổ rút bài ⇒ máy chuẩn bị GÓI KÝ hoàn chỉnh (thứ tự, chỗ ký, lệnh), người có vai tự ký; máy không ký thay, không dùng khoá riêng.",
+   "chot_may": "lệnh của dòng ký trỏ tới gói ký/nút của người, không trỏ lệnh ký chạy thay",
+   "can_cu": [
+    "21 CFR Part 11 §11.50, §11.100, §11.200"
+   ]
+  },
+  {
+   "ma": "NTD-15",
+   "nhom": "IV",
+   "ten": "Học từ quyết định",
+   "noi_dung": "Quyết định có tính lặp ⇒ thành luật/ca hồi quy (kiem_quyet_dinh_da_duyet, CAPA, kho tri thức); quyết định đã duyệt bị lật ngược trong kho ⇒ ưu tiên 0.",
+   "chot_may": "chốt hồi quy quyết định đã duyệt có mặt và được hòm việc gọi",
+   "can_cu": [
+    "ISO 9001:2015 §10.2–10.3"
+   ]
+  }
+ ],
+ "danh_muc_tham_quyen": [
+  {
+   "ma": "TQ-01",
+   "ten": "Chốt đề tài, mục tiêu nghiên cứu, đưa số liệu thật"
+  },
+  {
+   "ma": "TQ-02",
+   "ten": "Ký cổng G cứng theo vai (approve_gate), ký hồ sơ IRB, PI khoá gói phát hành"
+  },
+  {
+   "ma": "TQ-03",
+   "ten": "Cho qua cổng đang chặn"
+  },
+  {
+   "ma": "TQ-04",
+   "ten": "Đổi decision, nâng/hạ gradeLevel, duyệt nạp hub, quyết định thẻ tuần, duyệt công thức/đặc tả thống kê"
+  },
+  {
+   "ma": "TQ-05",
+   "ten": "Nội dung Cổng A (lời dặn bệnh nhân, liều, tiêu chí) và ghi Cổng B"
+  },
+  {
+   "ma": "TQ-06",
+   "ten": "Ký sổ rút bài"
+  },
+  {
+   "ma": "TQ-07",
+   "ten": "Phát, giữ, dùng khoá riêng (Ed25519/HMAC)"
+  },
+  {
+   "ma": "TQ-08",
+   "ten": "Chi tiền/tín dụng (gọi Claude API, dịch vụ trả phí)"
+  },
+  {
+   "ma": "TQ-09",
+   "ten": "Cài đặt hệ thống/tài khoản (launchd, Time Machine, GitHub Actions, connector, OneDrive, app)"
+  },
+  {
+   "ma": "TQ-10",
+   "ten": "Thao tác chỉ người làm được (đăng nhập, vượt chặn bot, thùng rác EndNote, tải skill lên claude.ai)"
+  },
+  {
+   "ma": "TQ-11",
+   "ten": "Duyệt nguyên tắc mới / sửa nguyên tắc đã duyệt"
+  },
+  {
+   "ma": "TQ-12",
+   "ten": "Gộp PR mang nội dung y khoa cần duyệt (decision/grade, cổng, sổ ký) — PR hệ thống do Claude mở, CI xanh, không xung đột, đúng phạm vi thì máy tự gộp"
+  },
+  {
+   "ma": "TQ-13",
+   "ten": "Gắn nhãn bộ vàng (độc lập với máy)"
+  },
+  {
+   "ma": "TQ-14",
+   "ten": "Gửi thư/tin nhắn thay bác sĩ"
+  },
+  {
+   "ma": "TQ-15",
+   "ten": "Xoá vĩnh viễn dữ liệu"
+  }
+ ],
+ "so_duyet": [
+  {
+   "stt": 1,
+   "luc": "2026-12-01",
+   "vai": "BAC_SI",
+   "kenh": "AskUserQuestion trong chat (phiên Claude Code 01/12/2026)",
+   "loi_nguyen_van": {
+    "Q1 — duyệt bộ 15 NTD": "Duyệt nguyên văn (Recommended)",
+    "Q2 — gộp PR": "Máy tự gộp PR hệ thống (Recommended)",
+    "Q3 — danh mục thẩm quyền": "Dùng như dự thảo (Recommended)"
+   },
+   "pham_vi": "15 NTD + danh mục 15 loại thẩm quyền, đúng bản băm bam_noi_dung; sửa sau này phải bác sĩ duyệt lại",
+   "doi_tuong": "sync/nguyen-tac-duyet.json → nguyen_tac + danh_muc_tham_quyen",
+   "bam_noi_dung": "e7ca065839b05bdc498cd7578ad3f6980c5aa42c77b29898c2ff23cfb8f72ed4",
+   "ban_du_thao": "audit/NGUYEN-TAC-DUYET_DU-THAO_20261201.md",
+   "bam_ban_du_thao": "5382a629a7250e55acef18460ad25e75a8d22b98baeec53b200d266da486c085",
+   "truoc": "",
+   "bam_ban_ghi": "e4eb32b48f76be608f26489f65ab6fbd04c07a88498b7a2bccd367f902ff9aa9"
+  },
+  {
+   "stt": 2,
+   "luc": "2026-12-01",
+   "vai": "BAC_SI",
+   "kenh": "lời bác sĩ trong chat (phiên Claude Code 01/12/2026, sau bản ghi 1)",
+   "loi_nguyen_van": {
+    "NTD-00": "Nguyên tắc quan trọng nhất để duyệt đúng là: đủ thông tin + tiêu chí rõ ràng + đánh giá khách quan + xem xét tác động.Nên phải quyết trước tất cả các bước trên cho tôi một cách tốt nhất"
+   },
+   "pham_vi": "Thêm NTD-00 (nguyên tắc cốt lõi, nguyên văn bác sĩ) vào đầu bộ nguyên tắc duyệt. Bác sĩ GIAO hệ quyết trước bộ chuẩn bốn trụ cho từng loại thẩm quyền TQ-01..15 — phần thi công CHUAN_BON_TRU/TIEU_CHI trong tools/nguyen_tac_duyet.py (sửa được không cần duyệt lại, miễn không trái NTD-00..15). NTD-01..15 và danh mục 15 loại thẩm quyền đã duyệt ở bản ghi 1 giữ nguyên nội dung.",
+   "doi_tuong": "sync/nguyen-tac-duyet.json → nguyen_tac (NTD-00 mới) + danh_muc_tham_quyen (không đổi)",
+   "truoc": "e4eb32b48f76be608f26489f65ab6fbd04c07a88498b7a2bccd367f902ff9aa9",
+   "bam_noi_dung": "b06b4b84539f67aaa4076ec7b1b9c675adbfb52cfb5ab033a994a2e06fabfe28",
+   "bam_ban_ghi": "8b1e8c6410fa4fccb3e43c68bcca6a948f5320804b5f921276e0a9e82cb629a2"
+  }
+ ]
+}
