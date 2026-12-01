@@ -364,6 +364,46 @@ def test_cafes_chi_khi_agent_doi_va_du_khoang_cach(tmp_path, akc):
     assert v == {"agent_doi": ["sang-loc-co-do"], "luc_do_truoc": "2026-11-17T14:00:00"}
 
 
+def test_cafes_bac_si_da_duyet_thi_khong_cho_khoang_cach(tmp_path, akc):
+    """★ Lỗi thật 01/12/2026: hòm việc đề xuất «duyệt thì chạy `--duyet`», bác sĩ duyệt, nhưng luật chờ
+    30 ngày vẫn chặn ⇒ lệnh đề xuất không làm gì. Khoảng cách tối thiểu là luật cho lượt TỰ CHẠY; bác sĩ đã
+    duyệt thì chỉ còn điều kiện «agent an toàn thực sự đổi» (agent không đổi ⇒ vẫn không chạy, không tốn tiền)."""
+    cs = akc.doc_chinh_sach()
+    v, ly = akc.can_cafes(cs, tmp_path, co_duyet=True)                                    # chưa có lượt nào
+    assert v == {"agent_doi": [], "luc_do_truoc": ""} and "bác sĩ đã duyệt" in ly
+    _cafes(tmp_path, "2026-11-17T14:00:00")
+    assert akc.can_cafes(cs, tmp_path, dt.datetime(2026, 12, 1), co_duyet=True) == (None, "")  # agent không đổi
+    (tmp_path / ".claude" / "agents" / "sang-loc-co-do.md").write_text("đã sửa", encoding="utf-8", newline="\n")
+    assert akc.can_cafes(cs, tmp_path, dt.datetime(2026, 12, 1))[0] is None                # tự chạy: vẫn chờ
+    v, ly = akc.can_cafes(cs, tmp_path, dt.datetime(2026, 12, 1), co_duyet=True)
+    assert v == {"agent_doi": ["sang-loc-co-do"], "luc_do_truoc": "2026-11-17T14:00:00"}
+    assert "bác sĩ đã duyệt" in ly
+
+
+def test_xet_that_co_duyet_toi_duoc_can_cafes(tmp_path, akc):
+    """Đi qua `xet` THẬT (không giả): duyệt ⇒ có việc CAFÉ-S trước 30 ngày; không duyệt ⇒ chưa."""
+    _cafes(tmp_path, "2026-11-17T14:00:00", sua_agent=True)
+    cs = akc.doc_chinh_sach()
+    co = akc.xet(cs, ("cafes",), tmp_path, tmp_path, dt.datetime(2026, 12, 1), co_duyet=True)["cafes"]
+    khong = akc.xet(cs, ("cafes",), tmp_path, tmp_path, dt.datetime(2026, 12, 1))["cafes"]
+    assert co["can"] == [{"agent_doi": ["sang-loc-co-do"], "luc_do_truoc": "2026-11-17T14:00:00"}]
+    assert co["uoc_usd"] == 3.0 and khong["can"] == [] and khong["uoc_usd"] == 0.0
+
+
+def test_chay_co_loi_duyet_thi_truyen_co_duyet_cho_cafes(tmp_path, akc, monkeypatch):
+    """`chay(duyet=…)` phải tới được nhánh bỏ khoảng cách; không duyệt thì không."""
+    thay = []
+
+    def _xet(*a, co_duyet=False, **k):
+        thay.append(co_duyet)
+        return {"cafes": {"can": [], "uoc_usd": 0.0, "ghi_chu": "", "do_duoc": True}}
+
+    monkeypatch.setattr(akc, "xet", _xet)
+    assert akc.chay(chi=("cafes",), goc=tmp_path, bay_gio=dt.datetime(2026, 12, 1, 9), duyet="Duyệt (a)") == 0
+    assert akc.chay(chi=("cafes",), goc=tmp_path, bay_gio=dt.datetime(2026, 12, 1, 10)) == 0
+    assert thay == [True, False]
+
+
 def test_chay_cafes_doc_cong_critical_cua_luot_moi(tmp_path, akc):
     _cafes(tmp_path, "2026-11-17T14:00:00", sua_agent=True)
     viec = {"agent_doi": ["sang-loc-co-do"], "luc_do_truoc": "2026-11-17T14:00:00"}
@@ -405,7 +445,7 @@ def test_chinh_sach_hong_la_tat_han(tmp_path, akc, noi_dung):
 # ════════════════ điều phối · khoá · hook ════════════════
 
 def test_chay_tron_luot_ghi_so_va_tat_theo_chinh_sach(tmp_path, akc, monkeypatch):
-    monkeypatch.setattr(akc, "xet", lambda cs, chi, goc, goc_mea, bay_gio: {
+    monkeypatch.setattr(akc, "xet", lambda cs, chi, goc, goc_mea, bay_gio, co_duyet=False: {
         "chu_de": {"can": [{"tep": tmp_path / "WebDashboard_A_20261101.html", "so_muc": 1, "uoc_usd": 0}], "ghi_chu": "",
                    "do_duoc": True},
         "de_cuong": {"can": [], "ghi_chu": "repo y khoa chưa có duyet_kiem_may_api.py", "do_duoc": False},
@@ -546,7 +586,7 @@ def test_giac_quan_luot_loi_ncbi_khong_bao_kiem_console(tmp_path, tdx, akc):
 # ════════════════ 22/11/2026 — chỉ gọi API khi bác sĩ duyệt ════════════════
 
 def _xet_co_viec(tmp_path):
-    return lambda cs, chi, goc, goc_mea, bay_gio: {
+    return lambda cs, chi, goc, goc_mea, bay_gio, co_duyet=False: {
         "chu_de": {"can": [{"tep": tmp_path / "WebDashboard_A_20261101.html", "so_muc": 1, "uoc_usd": 0.02}],
                    "ghi_chu": "", "do_duoc": True, "uoc_usd": 0.02},
         "de_cuong": {"can": [], "ghi_chu": "", "do_duoc": True, "uoc_usd": 0.0},
