@@ -335,6 +335,15 @@ def _ton_tai(p: str, ctx: dict) -> bool:
     return any(x.exists() for x in _ung_vien_duong(p, ctx))
 
 
+def _mat_khong_do_duoc(mat: list[str], ctx: dict) -> str | None:
+    """Tệp «không thấy» khi KHÔNG có repo y khoa cạnh repo gốc (bản sao trần CI/Cloud một repo) thì không phân biệt
+    được «thiếu thật» với «nằm ở repo vắng mặt» ⇒ trả lời do «chưa đo được» (CLAUDE.md §0.2: không báo đỏ giả)."""
+    if mat and not Path(ctx["goc_mea"]).is_dir():
+        return (f"không kiểm được {', '.join(mat)}: không có repo y khoa cạnh repo gốc ({Path(ctx['goc_mea']).name}"
+                " vắng) — chạy trên máy có cả hai repo")
+    return None
+
+
 def _dg_tham_quyen(ctx: dict) -> tuple[str, str]:
     return "đạt", f"{ctx['loai']} «{ctx['ten_loai']}» thuộc danh mục đóng (NTD-01)"
 
@@ -355,6 +364,9 @@ def _dg_can_cu(ctx: dict) -> tuple[str, str]:
                 else ("chưa đo được", "dòng việc không nêu tệp hay lệnh nào để kiểm lại"))
     khuon = [p for p in tep if re.search(r"\.\.\.|…|<[^>]*>", p)]
     mat = [p for p in tep if p not in khuon and not _ton_tai(p, ctx)]
+    vang = None if khuon else _mat_khong_do_duoc(mat, ctx)
+    if vang:
+        return "chưa đo được", vang
     if khuon or mat:
         return "chưa đạt", "; ".join(([f"đường dẫn rút gọn/khuôn không mở được: {', '.join(khuon)}"] if khuon else [])
                                      + ([f"không thấy tệp: {', '.join(mat)}"] if mat else []))
@@ -368,6 +380,9 @@ def _dg_cong_cu_ghi(ctx: dict) -> tuple[str, str]:
         return ("đạt", "ghi bằng lời bác sĩ trong chat hoặc thao tác chính tay (không cần công cụ)") if lg.strip() \
             else ("chưa đạt", "gói không có lệnh ghi quyết định")
     mat = [x for x in cc if not _ton_tai(x, ctx)]
+    vang = _mat_khong_do_duoc(mat, ctx)
+    if vang:
+        return "chưa đo được", vang
     return ("chưa đạt", f"công cụ ghi không có: {', '.join(mat)}") if mat else ("đạt", f"công cụ ghi có thật: {', '.join(cc)}")
 
 

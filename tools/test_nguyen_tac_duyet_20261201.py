@@ -405,14 +405,24 @@ def test_goi_chua_du_tru_giu_tham_quyen_va_sinh_dong_may_hoan_thien():
     (LENH_THAT, "đạt", "bo_vang_kiem_ngu_nghia.py"),
     ("nêu số trong chat", "chưa đo được", "không nêu tệp"),
 ])
-def test_can_cu_phai_mo_duoc(lenh, ket, doan):
-    g = N.goi_duyet("Nhóm EndNote «x» còn 2 bản ghi chờ chuyển vào thùng rác", lenh, "TQ-10")
+def test_can_cu_phai_mo_duoc(lenh, ket, doan, tmp_path):
+    g = N.goi_duyet("Nhóm EndNote «x» còn 2 bản ghi chờ chuyển vào thùng rác", lenh, "TQ-10", goc_mea=tmp_path)
     d = next(x for x in g["bon_tru"]["danh_gia"] if x["ma"] == "can_cu")
     assert d["ket"] == ket and doan in d["can_cu"], d
 
 
-def test_trach_nhiem_cong_la_phep_do_khach_quan():
+def _mea_co_cong_cu(tmp_path, *ten):
+    """Gốc y khoa giả có đúng các công cụ ghi — phép thử KHÔNG phụ thuộc repo y khoa thật (CI bản sao trần)."""
+    goc = tmp_path / "mea-cc"
+    (goc / "tools").mkdir(parents=True)
+    for t in ten:
+        (goc / "tools" / t).write_text("# gia\n", encoding="utf-8", newline="\n")
+    return goc
+
+
+def test_trach_nhiem_cong_la_phep_do_khach_quan(tmp_path):
     goi_lenh = []
+    goc = _mea_co_cong_cu(tmp_path, "approve_gate.py")
 
     def chay(kl):
         def _f(lenh):
@@ -420,11 +430,11 @@ def test_trach_nhiem_cong_la_phep_do_khach_quan():
             return 0, json.dumps({"ket_luan": kl, "so_dat": 9, "so_tieu_chi": 18, "trang_thai_song": "X"})
         return _f
     viec = "C1a: 0/6 cổng cứng có chữ ký — bước tiếp là hồ sơ G2 nộp IRB thật"
-    g = N.goi_duyet(viec, LENH_THAT, "TQ-02", chay=chay("AGENT_XONG_CHO_NGUOI"))
+    g = N.goi_duyet(viec, LENH_THAT, "TQ-02", goc_mea=goc, chay=chay("AGENT_XONG_CHO_NGUOI"))
     d = next(x for x in g["bon_tru"]["danh_gia"] if x["ma"] == "trach_nhiem_cong")
     assert d["ket"] == "đạt" and g["bon_tru"]["san_sang_quyet"]
     assert goi_lenh[0][-6:] == ["trach-nhiem", "--study", "hai-long-benh-nhan-C1a-BVQY175", "--gate", "G2", "--json"]
-    g = N.goi_duyet(viec, LENH_THAT, "TQ-02", chay=chay("AGENT_CON_VIEC"))
+    g = N.goi_duyet(viec, LENH_THAT, "TQ-02", goc_mea=goc, chay=chay("AGENT_CON_VIEC"))
     assert not g["bon_tru"]["san_sang_quyet"], "phần agent chưa xong ⇒ chưa được trình ký (NTD-02)"
 
     def hong(_lenh):
@@ -516,3 +526,21 @@ def test_dong_c1a_tro_goi_irb_day_du_tren_dong_thi_hanh():
             if not x.lstrip().startswith("#")]
     assert not any("exports/.../HO-SO-KHOI-DONG" in x for x in than), "căn cứ rút gọn không mở được (NTD-00)"
     assert any("HO-SO-NOP-IRB-G2_2026-10-03/" in x for x in than)
+
+
+def test_vang_repo_y_khoa_la_chua_do_duoc_khong_phai_chua_dat(tmp_path):
+    """Bản sao trần (CI/Cloud một repo): công cụ ghi/tệp căn cứ nằm ở repo y khoa vắng mặt ⇒ «chưa đo được»
+    (không báo đỏ giả), và cũng KHÔNG BAO GIỜ «đạt» (không báo xanh giả) — CLAUDE.md §0.2."""
+    viec = "C1a: 0/6 cổng cứng có chữ ký — bước tiếp là hồ sơ G2 nộp IRB thật"
+    vang = tmp_path / "khong-co-repo-y-khoa"
+    g = N.goi_duyet(viec, LENH_THAT, "TQ-02", goc_mea=vang,
+                    chay=lambda _l: (0, json.dumps({"ket_luan": "AGENT_XONG_CHO_NGUOI"})))
+    d = next(x for x in g["bon_tru"]["danh_gia"] if x["ma"] == "cong_cu_ghi")
+    assert d["ket"] == "chưa đo được" and "approve_gate.py" in d["can_cu"], d
+    assert not g["bon_tru"]["san_sang_quyet"]
+    g = N.goi_duyet("x", "mở tools/khong_co_that_20261201.py", "TQ-10", goc_mea=vang)
+    d = next(x for x in g["bon_tru"]["danh_gia"] if x["ma"] == "can_cu")
+    assert d["ket"] == "chưa đo được" and "khong_co_that_20261201.py" in d["can_cu"], d
+    g = N.goi_duyet("x", "xem exports/.../HO-SO.md và tools/khong_co_that_20261201.py", "TQ-10", goc_mea=vang)
+    d = next(x for x in g["bon_tru"]["danh_gia"] if x["ma"] == "can_cu")
+    assert d["ket"] == "chưa đạt", "đường dẫn rút gọn là lỗi thật, vắng repo cũng không che được"
