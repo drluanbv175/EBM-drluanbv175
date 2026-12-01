@@ -200,6 +200,11 @@ VIEC_CONG_CU: list[tuple[list[str], str, str]] = [
     # KHÔNG có cue trơn «thẻ tuần»: «đọc toàn văn các thẻ tuần» là việc ĐỌC BÀI (ghép thử với PR toàn văn 03/10 bắt được).
     (["duyệt thẻ", "ghi quyết định thẻ", "quyết định thẻ tuần", "duyệt gói tuần", "ghi duyệt"],
      "tools/ghi_duyet_the_tuan.py", "ghi ĐÚNG lời bác sĩ trên thẻ gói tuần (máy không tự quyết)"),
+    # 01/12/2026 — bản sao Obsidian (gương ĐỌC-MỘT-CHIỀU của dashboard đã qua cổng). Đứng TRƯỚC «làm mới chứng cứ»: câu có chữ
+    # «Obsidian» là việc về bản sao, không phải làm mới chủ đề. Cue duy nhất «obsidian» — tên riêng, không trùng từ y khoa nào.
+    (["obsidian"],
+     "tools/xuat_obsidian.py", "bản sao Obsidian ĐỌC-MỘT-CHIỀU của kho chứng cứ (`--khoi-tao` một lần → `--ap-dung`; `--kiem` đo độ cũ; "
+     "vault ngoài OneDrive/iCloud; không bao giờ ghi ngược về dashboard/sổ cái)"),
     # 20/09/2026 (T3-05): năng lực mới CÓ CHỦ nhưng chưa có cửa vào router (đo: unknown).
     (["làm mới chứng cứ", "cập nhật chứng cứ chủ đề", "chủ đề nào cũ", "chủ đề nào lâu", "độ tươi chứng cứ",
       "làm mới chủ đề"],

@@ -560,6 +560,8 @@ def main() -> int:
                     help="bỏ bước ⑧ ghi EndNote — cho lượt lịch (ranh giới quyền lượt lịch BH173: lượt lịch không ghi EndNote)")
     ap.add_argument("--khong-api", action="store_true",
                     help="bỏ bước ④-quinquies (kiểm ngữ nghĩa bằng Claude API, tính phí) cho lượt này")
+    ap.add_argument("--khong-obsidian", action="store_true",
+                    help="bỏ bước ⑩ (phóng làm mới bản sao Obsidian ở nền) cho lượt này")
     ap.add_argument("--duyet-api", default=None,
                     help="NGUYÊN VĂN lời duyệt của bác sĩ trong chat cho bước ④-quinquies (gọi Claude API, tính phí) — "
                          "cần vì chính sách tu_chay.ngu_nghia_xuat_goi = false từ 22/11/2026; chuyển thẳng thành --duyet")
@@ -812,6 +814,23 @@ def main() -> int:
         print("   ⚪ Bỏ qua (không có --online — gói đọc cần tra rút bài).")
     else:
         buoc_tom_tat_word(py, dash)
+
+    # ── ⑩ Bản sao Obsidian (bác sĩ 01/12/2026: «hoàn thiện vấn đề kết nối Obsidian…») — vừa có dashboard mới ⇒ phóng lượt
+    # làm mới gương ĐỌC-MỘT-CHIỀU ở NỀN (tools/xuat_obsidian.py --phong-nen: chỉ so băm rồi tách tiến trình; không chờ).
+    # Best-effort NHƯ ⑤ ⑥ ⑧: tiện ích đọc, KHÔNG phải cổng — không đổi rc_final. Vault chưa bật (chưa `--khoi-tao`) ⇒ một dòng ⚪.
+    # Dưới pytest KHÔNG phóng (dashboard của test là dữ liệu giả).
+    print("⑩ Bản sao Obsidian…")
+    XUAT_OBS = ROOT / "tools" / "xuat_obsidian.py"
+    if _dang_kiem_thu():
+        print("   ⚪ Bỏ qua trong lượt test.")
+    elif a.khong_obsidian:
+        print("   ⚪ Bỏ qua (--khong-obsidian).")
+    elif not XUAT_OBS.exists():
+        print("   ⚠ Bỏ qua: thiếu tools/xuat_obsidian.py")
+    else:
+        rc, out = run([py, str(XUAT_OBS), "--phong-nen"], timeout=120)
+        dong = [x.strip() for x in out.splitlines() if x.strip()]
+        print("   " + (dong[-1][:200] if dong else ("✓ không có gì phải làm" if rc == 0 else "⚠ không rõ (mã %d)" % rc)))
 
     # VÁ 13/08/2026 — TIÊU ĐỀ PHẢI NÓI ĐÚNG SỰ THẬT.
     # Bản cũ in "── Bộ năm đã sẵn sàng ──" VÔ ĐIỀU KIỆN, kể cả khi chỉ sinh được 3/5.

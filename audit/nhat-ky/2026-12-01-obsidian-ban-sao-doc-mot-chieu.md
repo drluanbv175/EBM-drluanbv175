@@ -1,0 +1,44 @@
+# 01/12/2026 — Kết nối Obsidian: bản sao ĐỌC MỘT CHIỀU của kho chứng cứ (không phải «sổ tay hai chiều»)
+
+## Chỉ thị (nguyên văn bác sĩ, 01/12/2026)
+
+- «Tôi đang có Obsidian, việc kết nối vào Obsidian có tốt cho hệ thống nghiên cứu và cập nhật chứng cứ của tôi không»
+- «Hãy hoàn thiện vấn đề kết nối Obsidian giúp tôi, giúp hệ thống nghiên cứu y khoa và cập nhật chứng cứ y khoa ngày càng hoàn thiện hơn»
+
+## Quyết định thiết kế (và vì sao)
+
+Trả lời câu hỏi đầu: **tốt, nhưng CHỈ khi là gương MỘT CHIỀU, chỉ đọc**. Hai chiều (Obsidian sửa ngược về dashboard/sổ cái) bị loại vì
+ghi chú tự viết không qua cổng liêm chính — đưa vào hệ là mở đường cho chứng cứ không kiểm chứng (CLAUDE.md §0.5, §6).
+
+Giá trị Obsidian thêm mà 249 trang HTML rời không có: **liên kết ngược + đồ thị** giữa các chủ đề qua cùng một nguồn. Đo thật trên kho
+sống (ảnh chụp 01/12/2026, bằng chính công cụ): 247/249 dashboard được xuất; 2550 hồ sơ nguồn; 1384 nguồn trích ở ≥ 2 chủ đề;
+**149 nguồn mang `decision`/`gradeLevel` KHÁC nhau** giữa các mục (118 khác `decision`, 97 khác mức chứng cứ). Hệ chỉ ĐẶT CẠNH — không đoán bên nào đúng.
+
+Công cụ: `tools/xuat_obsidian.py` (+ `tools/test_xuat_obsidian_20261201.py`). Luật chi tiết: tầng 2 `chung-cu-chi-tiet.md` §6.5.
+
+## Các bẫy đã lường trước (mỗi bẫy có test)
+
+| Bẫy | Cách chặn |
+|---|---|
+| Vault trong OneDrive/iCloud: hàng nghìn tệp nhỏ tái sinh → đồng bộ rồi, hộp «Remove» (đã xảy ra 29/11 với tệp tạo-rồi-xoá) | `vault_hop_le` từ chối OneDrive/CloudStorage/iCloud/Dropbox/Google Drive/`~/Documents`/`~/Desktop`/chồng cây repo. Đo 01/12: `~/Documents` máy này BẬT iCloud ⇒ vault cũ `~/Documents/Obsidian Vault` không dùng. Mặc định `~/Obsidian-EBM`. Khoá lượt nền ở `~/.claude/ebm-khoa/` (không ở `state/` — bài học PR #515) |
+| Mất ghi chú bác sĩ | manifest băm từng tệp sinh ra; chỉ ghi đè/xoá tệp có trong manifest còn nguyên băm; tệp sửa tay → `_ban-sua-tay/*.bak` rồi mới ghi đè; tệp lạ trùng tên không đụng; `Ghi chú của tôi/` không bao giờ chạm; van an toàn: chủ đề giảm quá nửa ⇒ không xoá |
+| Rút bài «xanh giả» | gộp bất đối xứng: dương tính nêu ngay; «đã kiểm» chỉ khi sổ có dấu vết CÒN HẠN; sổ hỏng/vắng ⇒ TOÀN BỘ «chưa kiểm rút bài» + cảnh báo trang đầu. Đo 01/12: 2 nguồn đã rút được nêu (trong đó `PMID 41110921` thuộc dashboard `TienLuongSuyTim_*` qua cổng nhờ miễn trừ bác sĩ ký — vault nêu «sửa lỗi bị rút») |
+| Dashboard hỏng lọt vào vault | chỉ xuất khi `verify_dashboard.py` (ngoại tuyến) mã 0; FAIL/không đo được/giả-mẫu/công cụ ⇒ liệt kê ở «Chỉ mục/Không xuất», không vứt âm thầm; cache cổng theo băm dashboard + băm cổng, hết hạn 7 ngày |
+| Hook SessionStart chỉ có 60 giây, lần đầu ~4 phút (chạy cổng ~250 dashboard) | kiểm `--kiem` chỉ so băm (nhanh); sửa = `--phong-nen` tách tiến trình, có khoá, `nice`; lượt nền nhả khoá ở MỌI đường thoát |
+| Ghi lại không đổi gì vẫn làm Obsidian đánh chỉ mục lại + ghi đĩa | ghi nguyên tử (tmp + `os.replace`, LF); kết xuất tất định (không dấu thời gian lượt chạy); manifest chỉ ghi khi nội dung đổi (test bắt được lỗi này — manifest từng bị ghi mỗi lượt vì `tao_luc`) |
+
+## Nối dây chuyền (không ai gọi thì không tồn tại)
+
+- Bước ⑩ của `xuat_goi_cap_nhat.py`: phóng `--phong-nen` sau bộ năm (best-effort, KHÔNG đổi mã thoát; `--khong-obsidian` tắt; pytest bỏ qua).
+- `tu_sua_chua.VIEC_MAY`: kiểm `--kiem`, sửa `--phong-nen`, `cloud=False` — máy chưa `--khoi-tao` không bao giờ bị nhắc.
+- Router `tools/orchestrator/intent.py`: câu có «Obsidian» ⇒ `cong_cu` → công cụ; ca lâm sàng vẫn thắng (over-route sang nơi có sàng cờ đỏ là chiều an toàn).
+
+## Kiểm hồi quy
+
+- 55 test (`test_xuat_obsidian_20261201.py`): toàn vẹn nội dung ghi chú (safety, `normativeBasis`, RoB, disclaimer, YAML), không tự phán, rút bài bất đối xứng, cổng + cache, bất biến idempotent, không mất dữ liệu, khoá nền, ba điểm nối.
+- **Đột biến: bắt 31/31 — 22 ở công cụ, 7 ở hai điểm nối (`tu_sua_chua`, `xuat_goi_cap_nhat`), 2 ở router; phục hồi xanh sau mỗi bộ.** Bản đầu của test tìm ra một lỗi THẬT (manifest ghi lại mỗi lượt) — đã sửa trước khi giao.
+- Test cũ liên quan hai tệp đã sửa: 465 qua · 2 bỏ qua (không đỏ). `ruff` sạch. `verify_claude_code_repo_alignment.py` PASS (CLAUDE.md trong ngân sách).
+
+## Mở vault trong Obsidian (một lần, thao tác trong ứng dụng)
+
+Obsidian → «Mở thư mục làm vault» → chọn `~/Obsidian-EBM`. Công cụ cố ý KHÔNG ghi vào cấu hình ứng dụng Obsidian (ranh giới ⑧: không đổi cài đặt ứng dụng/tài khoản). Hai vault cũ của bác sĩ không bị đụng.
