@@ -82,13 +82,11 @@ LINK_CAO, LINK_RONG = 60, 440  # nút «📎 mở sơ đồ trích dẫn của n
 RONG_KHUNG_TOI_THIEU = 2 * NUT_RONG + 3 * KHE   # khung hẹp hơn thì nhãn khung bị cắt
 TOI_DA_NGUON_NHOM = 80         # nguồn vẽ trong MỘT sơ đồ nhóm (đo thật 02/12: nhiều nhất 30 nguồn chung + 23 nguồn cầu nối)
 TOI_DA_NGOAI_NHOM = 40         # chủ đề nhóm khác vẽ ở cột phải
-TOI_DA_LIEN_QUAN_MM = 6        # hàng xóm vẽ trong sơ đồ Mermaid của một chủ đề / nguồn cùng trích ở sơ đồ của một nguồn
-TOI_DA_CHU_DE_MM = 8           # chủ đề vẽ trong sơ đồ Mermaid của một nguồn
+TOI_DA_LIEN_QUAN_MM = 6        # hàng xóm vẽ trong sơ đồ Mermaid của một chủ đề / nguồn trích cùng ở sơ đồ của một nguồn
 VONG_TRONG_TAM = 4             # số lượt sắp trọng tâm (Sugiyama) giữa cột chủ đề và cột nguồn
 COT_NHOM_X = (0, 640, 1300)    # sơ đồ nhóm: cột chủ đề của nhóm · cột nguồn · cột chủ đề nhóm khác
 RONG_NGUON_NHOM, CAO_NGUON_NHOM = 360, 120
 MAU_HEX = {"1": "#c62828", "2": "#e65100", "4": "#2e7d32", "5": "#00838f"}   # cùng nghĩa màu Canvas, dùng cho Mermaid
-DEC_NGAN = {"apply": "Áp dụng ngay", "consider": "Cân nhắc", "notyet": "Chưa đủ"}
 
 
 # ───────────────────────────── dữ liệu vào ─────────────────────────────
@@ -1035,71 +1033,58 @@ def dong_lien_quan(bd: BanDo, slug: str, cua_chu_de: dict | None = None) -> list
 
 
 def so_do_mm_nguon(bd: BanDo, ten: str) -> list:
-    """Sơ đồ Mermaid của một nguồn: các chủ đề trích nó (trái, đường tô theo quyết định của từng chủ đề) — nguồn (giữa) — các nguồn
-    thường được trích cùng (phải, số trên đường = số chủ đề chung). Rỗng nếu nguồn chỉ có một chủ đề hiện hành."""
-    ts = list(bd.chu_de_cua.get(ten) or [])
-    if len(ts) < 2:          # một chủ đề ⇒ không thể có cặp trích cùng (cặp cần ≥ 2 chủ đề CHUNG) ⇒ không có gì để nối
+    """Sơ đồ Mermaid «trích cùng» của một nguồn: HÌNH SAO — nguồn ở giữa, ≤ 6 nguồn được ≥ 2 chủ đề trích CÙNG nó chia hai phía (số
+    trên đường = số chủ đề chung; đỏ = nguồn kia đã rút/quan ngại; bấm tên để mở). Phía CHỦ ĐỀ không vẽ ở đây: hồ sơ nguồn đã có
+    «Sơ đồ — cùng nguồn» (nguồn → quyết định → chủ đề, kèm mức chứng cứ) — vẽ lại là trùng (pytest toàn bộ 02/12/2026 bắt được hai
+    khối cùng nội dung). Rỗng nếu không có cặp trích cùng."""
+    tat_ca = bd.cap_cung_trich.get(ten) or []
+    cung = tat_ca[:TOI_DA_LIEN_QUAN_MM]
+    if not cung:
         return []
-    cung = (bd.cap_cung_trich.get(ten) or [])[:TOI_DA_LIEN_QUAN_MM]
-    # Nguồn nhiều chủ đề (vd. nguồn nền 30+ chủ đề) không vẽ hết: ưu tiên chủ đề có quyết định THIỂU SỐ (chỗ lệch hiện ra trước),
-    # rồi theo tên ⇒ tất định.
-    khoa_dec = {s: tuple(sorted(_dec(bd, ten, s))) for s in ts}
-    tan = {}
-    for k in khoa_dec.values():
-        tan[k] = tan.get(k, 0) + 1
-    hien = sorted(ts, key=lambda s: (tan[khoa_dec[s]], s))[:TOI_DA_CHU_DE_MM]
     L = ["```mermaid", "flowchart LR"]
     lk = []
     nhan, bam = _nhan_mm_ghi_chu(ten)
     L.append('    S0(("%s"))' % nhan)
     if bam:
         lk.append("S0")
-    for i, s in enumerate(hien, 1):
-        nhan, bam = _nhan_mm_ghi_chu(s)
-        L.append('    T%d["%s"]' % (i, nhan))
-        if bam:
-            lk.append("T%d" % i)
     for i, (t, _) in enumerate(cung, 1):
         nhan, bam = _nhan_mm_ghi_chu(t)
         L.append('    N%d["%s"]' % (i, nhan))
         if bam:
             lk.append("N%d" % i)
-    if len(ts) > len(hien):
-        L.append('    TK["… và %d chủ đề khác"]' % (len(ts) - len(hien)))
+    if len(tat_ca) > len(cung):
+        L.append('    NK["… và %d nguồn khác"]' % (len(tat_ca) - len(cung)))
     mau = []
-    for i, s in enumerate(hien, 1):
-        decs = _dec(bd, ten, s)
-        L.append("    T%d ---|%s| S0" % (i, _mm(" / ".join(DEC_NGAN[d] for d in ("apply", "consider", "notyet") if d in decs) or "—", 40)))
-        mau.append(_mau_quyet_dinh(decs))
-    if len(ts) > len(hien):
-        L.append("    TK -.- S0")
-        mau.append(None)
     for i, (t, k) in enumerate(cung, 1):
-        L.append("    S0 -.-|%d chủ đề chung| N%d" % (k, i))
+        if i % 2:                                   # lẻ sang trái, chẵn sang phải ⇒ sao cân hai phía
+            L.append("    N%d ---|%d chủ đề chung| S0" % (i, k))
+        else:
+            L.append("    S0 ---|%d chủ đề chung| N%d" % (k, i))
         mau.append(MAU_RUT if bd.nguon[t].rut else None)
+    if len(tat_ca) > len(cung):
+        L.append("    S0 -.- NK")
+        mau.append(None)
     return _ket_mm(L, mau, lk, "S0")
 
 
 def dong_cung_trich(bd: BanDo, ten: str, cua_nguon: dict | None = None) -> list:
-    """Mục «Sơ đồ liên kết của nguồn» (Mermaid + liên kết sơ đồ trích dẫn của nhóm) và «Thường được trích cùng» của một hồ sơ nguồn.
-    Rỗng nếu nguồn chỉ có một chủ đề hiện hành. `cua_nguon`: {tên nguồn: [(tên canvas, nhãn)]}."""
-    mm = so_do_mm_nguon(bd, ten)
-    if not mm:
-        return []
+    """Phần «kết nối» của một hồ sơ nguồn: dòng 📎 tới sơ đồ trích dẫn của (các) nhóm có vẽ nguồn này, rồi mục «Thường được trích
+    cùng» (Mermaid hình sao + bảng). Rỗng nếu nguồn không nằm trên sơ đồ nhóm nào và không có cặp trích cùng.
+    `cua_nguon`: {tên nguồn: [(tên canvas, nhãn)]}."""
     kq = bd.cap_cung_trich.get(ten) or []
-    L = ["## Sơ đồ liên kết của nguồn", "",
-         "*Trái: chủ đề hiện hành trích nguồn này (chữ trên đường = quyết định của chủ đề đó: xanh lá «Áp dụng ngay», xanh lơ «Cân nhắc», "
-         "xám «Chưa đủ», cam = cùng chủ đề ghi cả hai thái cực). Phải: nguồn thường được trích cùng. Bấm tên để mở. Trình bày, không phán đúng/sai.*", ""]
-    L.extend(mm)
-    L.append("")
     so_do = (cua_nguon or {}).get(ten) or []
+    if not kq and not so_do:
+        return []
+    L = []
     if so_do:
-        L.append("📎 Trên sơ đồ trích dẫn: " + " · ".join(
-            "[[%s.canvas|%s]]" % (t, nh if nh != NHOM_RIENG else "chủ đề riêng lẻ") for t, nh in so_do))
-        L.append("")
+        L.extend(["📎 Nguồn này trên **sơ đồ trích dẫn** (chủ đề ↔ từng nguồn, đường tô theo quyết định của từng chủ đề): " + " · ".join(
+            "[[%s.canvas|%s]]" % (t, nh if nh != NHOM_RIENG else "chủ đề riêng lẻ") for t, nh in so_do), ""])
     if kq:
         L.extend(["## Thường được trích cùng", "",
-                  "*Nguồn khác được ≥ 2 chủ đề trích CÙNG với nguồn này (thường là hướng dẫn và thử nghiệm làm nền cho nó).*", ""])
+                  "*Nguồn khác được ≥ 2 chủ đề trích CÙNG với nguồn này (thường là hướng dẫn và thử nghiệm làm nền cho nó). Số trên đường = số "
+                  "chủ đề chung; đỏ = nguồn kia đã rút/quan ngại; bấm tên để mở. Trích cùng ≠ cùng kết luận.*", ""])
+        L.extend(so_do_mm_nguon(bd, ten))
+        L.append("")
         L.extend(_bang(["Nguồn", "Tiêu đề", "Chủ đề chung"], [["[[%s]]" % t, _tieu_de(bd, t, 80), str(k)] for t, k in kq[:TOI_DA_CUNG_TRICH]]))
         if len(kq) > TOI_DA_CUNG_TRICH:
             L.append("")

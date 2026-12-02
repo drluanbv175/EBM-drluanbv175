@@ -182,9 +182,9 @@ def test_cap_cung_trich_doi_xung_va_can_hai_chu_de_chung():
     assert bd.cap_cung_trich["P"] == [("Q", 2), ("R", 2)]
     assert bd.cap_cung_trich["Q"] == [("P", 2)] and "S" not in bd.cap_cung_trich
     van = B.dong_cung_trich(bd, "P")
-    assert van[0] == "## Sơ đồ liên kết của nguồn" and "```mermaid" in van
-    bang = van[van.index("## Thường được trích cùng"):]
-    assert any("[[Q]]" in d and "Tiêu đề Q" in d for d in bang)
+    assert van[0] == "## Thường được trích cùng" and "```mermaid" in van
+    assert van.index("```mermaid") < next(i for i, d in enumerate(van) if d.startswith("| Nguồn |")), "sơ đồ trước bảng"
+    assert any("[[Q]]" in d and "Tiêu đề Q" in d for d in van)
     assert B.dong_cung_trich(bd, "S") == [], "nguồn chỉ một chủ đề, không cặp trích cùng: không thêm mục"
 
 
@@ -632,28 +632,33 @@ def test_nhan_mm_ten_xau_rut_gon_va_khong_gan_lien_ket():
     assert next(d for d in mm if "internal-link" in d).strip() == "class C0 internal-link", "tên có ngoặc: không gắn liên kết (sơ đồ gãy)"
 
 
-def test_so_do_mm_nguon_uu_tien_quyet_dinh_thieu_so_va_dem_phan_con_lai():
-    ts = ["T%02d" % i for i in range(B.TOI_DA_CHU_DE_MM + 4)]
-    dong = [(s, "apply", "mod") for s in ts[:-1]] + [(ts[-1], "notyet", "mod")]
-    bd = B.phan_tich(cd(*ts), [B.NguonBD(ten="P", tieu_de="P", dong=tuple(dong))])
+def _kieu_mm(L):
+    return {int(m.group(1)): m.group(2) for m in (re.match(r"\s+linkStyle (\d+) stroke:(#\w+)", d) for d in L) if m}
+
+
+def test_so_do_mm_nguon_hinh_sao_trich_cung_tran_va_khong_ve_lai_chu_de():
+    # P được 3 chủ đề trích; mỗi Q_i được đúng 2 trong 3 chủ đề ấy trích cùng ⇒ P có TOI_DA + 2 cặp trích cùng
+    n = B.TOI_DA_LIEN_QUAN_MM + 2
+    nguon = [ng("P", "A", "B", "C")] + [ng("Q%02d" % i, "A", "B") for i in range(n)]
+    bd = B.phan_tich(cd("A", "B", "C"), nguon)
     mm = _mm_khoi(B.so_do_mm_nguon(bd, "P"))
-    assert mm[1].strip() == 'S0(("P"))' and '    T1["%s"]' % ts[-1] in mm, "chủ đề quyết định thiểu số vẽ TRƯỚC"
-    assert any('TK["… và %d chủ đề khác"]' % (len(ts) - B.TOI_DA_CHU_DE_MM) in d for d in mm)
-    assert "    T1 ---|Chưa đủ| S0" in mm and "    T2 ---|Áp dụng ngay| S0" in mm
-    style = {int(m.group(1)): m.group(2) for m in (re.match(r"\s+linkStyle (\d+) stroke:(#\w+)", d) for d in mm) if m}
-    assert 0 not in style and style[1] == B.MAU_HEX[B.MAU_AP_DUNG], "«Chưa đủ» để xám, «Áp dụng ngay» xanh lá"
+    canh = [d for d in mm if "chủ đề chung|" in d]
+    assert mm[1].strip() == 'S0(("P"))' and len(canh) == B.TOI_DA_LIEN_QUAN_MM
+    assert sum(d.strip().startswith("S0 ") for d in canh) == 3 and sum(d.strip().endswith(" S0") for d in canh) == 3, "sao cân hai phía"
+    assert any('NK["… và %d nguồn khác"]' % (n - B.TOI_DA_LIEN_QUAN_MM) in d for d in mm) and "    S0 -.- NK" in mm
+    assert not any(re.search(r'"(A|B|C)"', d) for d in mm), "phía chủ đề đã có ở «Sơ đồ — cùng nguồn» của hồ sơ nguồn: không vẽ lại"
+    assert next(d for d in mm if "internal-link" in d).strip() == "class S0,%s internal-link" % ",".join(
+        "N%d" % i for i in range(1, B.TOI_DA_LIEN_QUAN_MM + 1))
     assert B.so_do_mm_nguon(B.phan_tich(cd("A"), [ng("Q", "A")]), "Q") == []
+    assert B.so_do_mm_nguon(B.phan_tich(cd("A", "B"), [ng("Q", "A", "B")]), "Q") == [], "hai chủ đề nhưng không cặp trích cùng: rỗng"
 
 
 def test_so_do_mm_nguon_nguon_trich_cung_da_rut_to_do():
     bd = B.phan_tich(cd("A", "B"), [ng("P", "A", "B"), ng("R", "A", "B", rut=True)])
-
-    def kieu(L):
-        return {int(m.group(1)): m.group(2) for m in (re.match(r"\s+linkStyle (\d+) stroke:(#\w+)", d) for d in L) if m}
     mm = _mm_khoi(B.so_do_mm_nguon(bd, "P"))
-    assert "    S0 -.-|2 chủ đề chung| N1" in mm and '    N1["R"]' in mm
-    assert kieu(mm).get(2) == B.MAU_HEX[B.MAU_RUT], "nguồn trích cùng đã rút: đường đỏ (đường thứ 3, sau hai đường chủ đề)"
-    assert 2 not in kieu(_mm_khoi(B.so_do_mm_nguon(bd, "R"))), "nguồn trích cùng chưa rút: đường xám"
+    assert "    N1 ---|2 chủ đề chung| S0" in mm and '    N1["R"]' in mm
+    assert _kieu_mm(mm).get(0) == B.MAU_HEX[B.MAU_RUT], "nguồn trích cùng đã rút: đường đỏ"
+    assert 0 not in _kieu_mm(_mm_khoi(B.so_do_mm_nguon(bd, "R"))), "nguồn trích cùng chưa rút: đường xám"
 
 
 def test_dong_lien_quan_va_cung_trich_co_lien_ket_so_do_nhom():
@@ -666,8 +671,11 @@ def test_dong_lien_quan_va_cung_trich_co_lien_ket_so_do_nhom():
     cau = "\n".join(kq.cung_trich["CAU"])
     sd_d = next(s for s in B.danh_sach_so_do(kq.ban_do) if "D" in s.chu_de)
     assert ("[[%s.canvas|" % sd_a.ten) in cau and ("[[%s.canvas|" % sd_d.ten) in cau, "nguồn cầu nối có trên sơ đồ của CẢ hai nhóm"
-    assert "## Thường được trích cùng" not in cau, "CAU không có cặp trích cùng: chỉ có sơ đồ"
-    assert "CHI_A" not in kq.cung_trich and "NEN" in kq.cung_trich, "nguồn nền vẫn có sơ đồ chủ đề trích nó"
+    assert "## Thường được trích cùng" not in cau and "```mermaid" not in cau, "CAU không có cặp trích cùng: chỉ có liên kết sơ đồ nhóm"
+    assert "CHI_A" not in kq.cung_trich and "NEN" not in kq.cung_trich, \
+        "nguồn nền: không trên sơ đồ nhóm, không cặp trích cùng — phía chủ đề do «Sơ đồ — cùng nguồn» của hồ sơ nguồn lo"
+    s1 = kq.cung_trich["S1"]
+    assert s1[0].startswith("📎 ") and "## Thường được trích cùng" in s1
 
 
 def test_than_trang_liet_ke_so_do_nhom():
