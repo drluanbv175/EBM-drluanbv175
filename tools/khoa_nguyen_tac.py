@@ -52,6 +52,7 @@ import re
 import subprocess
 import sys
 import types
+import unicodedata
 from pathlib import Path
 from typing import Any
 
@@ -69,7 +70,14 @@ KHOA, DOI, LECH, CHUA, KDD = "KHOA", "DOI_SAU_DUYET", "LECH_NGUYEN_VAN", "CHUA_D
 DO = (DOI, LECH)
 BIEU = {KHOA: "🔒", DOI: "🔴", LECH: "🔴", CHUA: "⚪", KDD: "⚪"}
 LOAI_BO = ("loi_bac_si", "khoi", "hang_python", "uy_quyen")
-DAU_TIENG_VIET = re.compile(r"[ăâđêôơưàáảãạèéẻẽẹìíỉĩịòóỏõọùúủũụỳýỷỹỵ]", re.I)
+# Dấu tiếng Việt = chữ riêng của tiếng Việt: bộ một dấu (ă â đ ê ô ơ ư + thanh) VÀ cả khối Latin mở rộng U+1EA0–U+1EF9
+# (ấ ầ ậ ế ệ ố ộ ớ ự…). Bộ cũ thiếu 60 chữ hai dấu ⇒ «duyệt», «Gộp» bị từ chối oan (02/12/2026).
+DAU_TIENG_VIET = re.compile(r"[ăâđêôơưàáảãạèéẻẽẹìíỉĩịòóỏõọùúủũụỳýỷỹỵ\u1ea0-\u1ef9]", re.I)
+
+
+def co_dau_tieng_viet(loi: str) -> bool:
+    """Lời có chữ riêng của tiếng Việt không? So trên bản NFC (lời gõ dạng tổ hợp «e + dấu» vẫn nhận); lời LƯU vào sổ giữ nguyên."""
+    return bool(DAU_TIENG_VIET.search(unicodedata.normalize("NFC", loi or "")))
 
 
 # ───────────────────────────── băm (khuôn chung với tools/nguyen_tac_duyet.py)
@@ -345,7 +353,7 @@ def goi_duyet(d: dict, kq: dict) -> list[dict]:
 def ghi_duyet(tep: Path, loi: str, ma_bo: list[str], ap_dung: bool, goc: Path = REPO,
               ngay: str | None = None) -> tuple[int, str]:
     loi = (loi or "").strip()
-    if len(loi) < 10 or not DAU_TIENG_VIET.search(loi):
+    if len(loi) < 10 or not co_dau_tieng_viet(loi):
         return 2, "TỪ CHỐI: cần lời NGUYÊN VĂN của bác sĩ (tiếng Việt, ≥ 10 ký tự) — không ghi lời suy diễn"
     d = nap(tep)
     loi_so = kiem_so(d.get("so_duyet") or [])
