@@ -142,8 +142,10 @@ def bang_canh_chu_de(thu_muc_chu_de: str, co_nhom: bool = True) -> str:
 
 
 def bang_canh_nguon(thu_muc_bang_chung: str) -> str:
-    """Hồ sơ nguồn (PMID/DOI) — lệch quyết định/mức chứng cứ giữa các chủ đề, đã rút/quan ngại, được nhiều chủ đề cùng trích."""
-    cot = ["file.name", "note.so_chu_de_hien_hanh", "note.so_ban", "note.lech_decision", "note.lech_hang", "note.rut_bai"]
+    """Hồ sơ nguồn (PMID/DOI) — lệch quyết định/mức chứng cứ giữa các chủ đề, đã rút/quan ngại, được nhiều chủ đề cùng trích; nguồn
+    đỡ mục «Áp dụng» theo tình trạng bản tóm tắt chứng cứ tiếng Việt (02/12/2026: «co» · «chua-co» · «khong-do-duoc»)."""
+    cot = ["file.name", "note.so_chu_de_hien_hanh", "note.so_ban", "note.lech_decision", "note.lech_hang", "note.rut_bai",
+           "note.tom_tat_tieng_viet"]
     return _tep({
         "filters": {"and": ['file.inFolder("%s")' % thu_muc_bang_chung]},
         "properties": {
@@ -153,12 +155,17 @@ def bang_canh_nguon(thu_muc_bang_chung: str) -> str:
             "note.lech_decision": {"displayName": "Lệch quyết định"},
             "note.lech_hang": {"displayName": "Lệch mức chứng cứ"},
             "note.rut_bai": {"displayName": "Tình trạng rút bài"},
+            "note.tom_tat_tieng_viet": {"displayName": "Tóm tắt tiếng Việt"},
         },
         "views": [
             _bang("Lệch quyết định", cot, "note.so_chu_de_hien_hanh", "DESC", loc="lech_decision == true"),
             _bang("Lệch mức chứng cứ", cot, "note.so_chu_de_hien_hanh", "DESC", loc="lech_hang == true"),
             _bang("Đã rút / quan ngại", cot, "file.name", loc={"or": ['rut_bai == "da-rut"', 'rut_bai == "quan-ngai"']}),
             _bang("Nhiều chủ đề cùng trích", cot, "note.so_chu_de_hien_hanh", "DESC", loc="so_chu_de_hien_hanh >= 2"),
+            _bang("Áp dụng — có tóm tắt tiếng Việt", cot, "note.so_chu_de_hien_hanh", "DESC",
+                  loc={"and": ["co_ap_dung == true", 'tom_tat_tieng_viet == "co"']}),
+            _bang("Áp dụng — CHƯA có tóm tắt tiếng Việt", cot, "file.name",
+                  loc={"and": ["co_ap_dung == true", 'tom_tat_tieng_viet == "chua-co"']}),
         ],
     })
 

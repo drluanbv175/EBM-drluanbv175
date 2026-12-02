@@ -227,12 +227,23 @@ def test_bang_chu_de_chi_lay_ban_hien_hanh_va_tinh_tuoi_theo_hom_nay():
     assert any("groupBy" in v and v["groupBy"]["property"] == "note.chuyen_khoa" for v in c["views"])
 
 
-def test_bang_nguon_co_bon_khung_nhin_va_loc_rut_bai_dung_hai_trang_thai():
+def test_bang_nguon_co_sau_khung_nhin_va_loc_rut_bai_dung_hai_trang_thai():
     c = CAU_TRUC["nguon"]()
     ten = [v["name"] for v in c["views"]]
-    assert ten == ["Lệch quyết định", "Lệch mức chứng cứ", "Đã rút / quan ngại", "Nhiều chủ đề cùng trích"]
+    assert ten == ["Lệch quyết định", "Lệch mức chứng cứ", "Đã rút / quan ngại", "Nhiều chủ đề cùng trích",
+                   "Áp dụng — có tóm tắt tiếng Việt", "Áp dụng — CHƯA có tóm tắt tiếng Việt"]
     rut = next(v for v in c["views"] if v["name"].startswith("Đã rút"))
     assert rut["filters"] == {"or": ['rut_bai == "da-rut"', 'rut_bai == "quan-ngai"']}
+
+
+def test_bang_nguon_loc_tom_tat_tieng_viet_khong_lan_khong_do_duoc_voi_chua_co():
+    """«khong-do-duoc» (kho không đọc được) KHÔNG được rơi vào khung «CHƯA có» — không đo được ≠ thiếu (02/12/2026)."""
+    c = CAU_TRUC["nguon"]()
+    chua = next(v for v in c["views"] if v["name"] == "Áp dụng — CHƯA có tóm tắt tiếng Việt")
+    co = next(v for v in c["views"] if v["name"] == "Áp dụng — có tóm tắt tiếng Việt")
+    assert chua["filters"] == {"and": ["co_ap_dung == true", 'tom_tat_tieng_viet == "chua-co"']}
+    assert co["filters"] == {"and": ["co_ap_dung == true", 'tom_tat_tieng_viet == "co"']}
+    assert "note.tom_tat_tieng_viet" in c["properties"] and "note.tom_tat_tieng_viet" in chua["order"]
 
 
 def test_bang_de_tai_chi_lay_ghi_chu_de_tai_va_tinh_do_cu_theo_hom_nay():

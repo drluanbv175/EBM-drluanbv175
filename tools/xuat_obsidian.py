@@ -91,7 +91,7 @@ for _s in (sys.stdout, sys.stderr):
 
 REPO = Path(__file__).resolve().parents[1]
 
-PHIEN_BAN_KHUON = 2                       # đổi khuôn ghi chú ⇒ tăng số này để ép sinh lại toàn bộ
+PHIEN_BAN_KHUON = 3                       # đổi khuôn ghi chú ⇒ tăng số này để ép sinh lại toàn bộ (3: tóm tắt tiếng Việt + bản đồ v2, 02/12/2026)
 TEN_MANIFEST = ".ebm-manifest.json"
 # THỨ TỰ ĐỌC của thư mục gốc (02/12/2026, bác sĩ: «Sắp xếp như vậy không khoa học»): Obsidian xếp danh sách tệp theo TÊN
 # nên chữ cái đầu quyết định thứ tự (Bằng chứng, Chỉ mục, Chủ đề… = vần a-b-c, không theo logic). Tiền tố số = thứ tự đọc,
@@ -200,6 +200,16 @@ try:
     BD = nap_module(Path(__file__).with_name("obsidian_ban_do.py"), "obsidian_ban_do")
 except Exception:  # noqa: BLE001
     BD = None
+
+
+# Bản tóm tắt chứng cứ tiếng Việt (02/12/2026): trình bày lại NGUYÊN VĂN `TomTatChungCu/_nguon/<khoá>.json` (đã qua cổng + kiểm chéo)
+# ngay trong hồ sơ nguồn. Không nạp được ⇒ TẮT lớp này, lượt sinh vẫn chạy và báo rõ.
+try:
+    TT = nap_module(Path(__file__).with_name("obsidian_tom_tat.py"), "obsidian_tom_tat")
+except Exception:  # noqa: BLE001
+    TT = None
+
+TRANG_THAI_TOM_TAT = ("co", "chua-co", "khong-do-duoc")
 
 
 def khung_nhin_bases() -> dict[str, str]:
@@ -1174,19 +1184,35 @@ def danh_gia_lech(h: HoSoHub) -> dict:
     return d
 
 
-def render_hub(h: HoSoHub, ten_map: dict | None = None, de_tai_trich: list | None = None, cung_trich: list | None = None) -> str:
-    """`de_tai_trich`: mã các đề tài nghiên cứu (hệ G0–G10) trích nguồn này — liên kết NGƯỢC; None/rỗng ⇒ không thêm gì."""
+def trang_thai_tom_tat(kho, h: HoSoHub):
+    """(bản tóm tắt | None, trạng thái «co»/«chua-co»/«khong-do-duoc»). Kho không đo được ⇒ «khong-do-duoc», KHÔNG phải «chưa có»."""
+    if TT is None or kho is None or not kho.do_duoc:
+        return None, "khong-do-duoc"
+    ban = kho.tra(h.pmid, h.doi)
+    return ban, ("co" if ban is not None else "chua-co")
+
+
+def render_hub(h: HoSoHub, ten_map: dict | None = None, de_tai_trich: list | None = None, cung_trich: list | None = None,
+               kho_tom_tat=None) -> str:
+    """`de_tai_trich`: mã các đề tài nghiên cứu (hệ G0–G10) trích nguồn này — liên kết NGƯỢC; None/rỗng ⇒ không thêm gì.
+    `kho_tom_tat`: kho bản tóm tắt tiếng Việt (`obsidian_tom_tat.KhoTomTat`); None ⇒ không đo được, không in phần tóm tắt."""
     lech = danh_gia_lech(h)
     ten = (ten_map or {}).get((h.loai, h.gia_tri)) or ten_hub(h.loai, h.gia_tri)
     co_lech = lech["lech_decision"] or lech["lech_hang"]
-    tags = ["ebm/bang-chung"] + (["ebm/lech"] if co_lech else []) + (["ebm/da-rut"] if h.rut in ("da-rut", "quan-ngai") else [])
+    da_rut = h.rut in ("da-rut", "quan-ngai")
+    tags = ["ebm/bang-chung"] + (["ebm/lech"] if co_lech else []) + (["ebm/da-rut"] if da_rut else [])
     cur = hang_hien_hanh(h)
+    co_ap_dung = any(r["dec"] == "apply" for r in cur)
+    ban_tt, tt_tom_tat = trang_thai_tom_tat(kho_tom_tat, h)
+    if tt_tom_tat == "co":
+        tags.append("ebm/tom-tat-tieng-viet")
     fm = khung_yaml({"ebm_sinh_tu_dong": True, "ebm_khuon": PHIEN_BAN_KHUON, "loai": "bang-chung",
                      "pmid": h.pmid, "doi": h.doi, "so_ban": len(h.dong), "so_chu_de": len({r.get("lc", r["slug"]) for r in h.dong}),
                      "so_chu_de_hien_hanh": len({r.get("lc", r["slug"]) for r in cur}),
                      "lech_decision": lech["lech_decision"], "lech_hang": lech["lech_hang"],
                      "doi_qua_cac_ban": lech["doi_qua_cac_ban"],
-                     "khac_co_so_phan_hang": lech["khac_co_so"], "rut_bai": h.rut, "can_bac_si_kiem_chung": True, "tags": tags})
+                     "khac_co_so_phan_hang": lech["khac_co_so"], "rut_bai": h.rut, "co_ap_dung": co_ap_dung,
+                     "tom_tat_tieng_viet": tt_tom_tat, "can_bac_si_kiem_chung": True, "tags": tags})
     L = [fm, "", "# %s" % ten, "**%s**" % esc_md(h.dong[0]["title"] or "(không tiêu đề)")]
     lk = []
     if h.pmid:
@@ -1217,6 +1243,8 @@ def render_hub(h: HoSoHub, ten_map: dict | None = None, de_tai_trich: list | Non
         L.extend(["> [!info] Khác cơ sở phân hạng",
                   "> Một số chủ đề ghi «Không phân hạng» (nguồn quy phạm không dùng GRADE), số khác ghi hạng GRADE. "
                   "`na` không có nghĩa là chứng cứ yếu.", ""])
+    if TT is not None and tt_tom_tat != "khong-do-duoc":
+        L.extend(TT.dau_hub(ban_tt, rut=da_rut, co_ap_dung=co_ap_dung))
     if len(cur) >= 2:
         L.extend(["## Sơ đồ — cùng nguồn, các chủ đề hiện hành", "", mm_hub(ten, h.dong[0]["title"], cur), "", CHU_THICH_SO_DO, ""])
     L.append("## Được trích trong %d chủ đề" % len({r.get("lc", r["slug"]) for r in h.dong}))
@@ -1232,6 +1260,9 @@ def render_hub(h: HoSoHub, ten_map: dict | None = None, de_tai_trich: list | Non
     if cung_trich:
         L.append("")
         L.extend(cung_trich)
+    if ban_tt is not None and not da_rut:
+        L.append("")
+        L.extend(TT.phan_hub(ban_tt, vi_tri=TT.vi_tri_tu_hub(cur), nhan_rut=NHAN_RUT[h.rut]))
     L.extend(["", "*Ghi chú riêng của bạn: tạo trong `%s/` và đặt liên kết `[[%s]]` — ghi chú sẽ hiện ở «Liên kết ngược». Hệ không bao giờ ghi vào thư mục đó. %s.*" % (THU_MUC_CUA_TOI, ten, CUNG_CO_KIEM_CHUNG)])
     return "\n".join(L).rstrip() + "\n"
 
@@ -1499,10 +1530,11 @@ def tep_ban_do(kq) -> dict[str, str]:
 
 
 def dung_ban_sao(cac_chu_de: list[ChuDe], khong: list[dict], nguon_rut: NguonRut, hom_nay: dt.date,
-                 de_tai: list | None = None, de_tai_cu: dict | None = None) -> dict[str, str]:
+                 de_tai: list | None = None, de_tai_cu: dict | None = None, kho_tom_tat=None) -> dict[str, str]:
     """TOÀN BỘ nội dung vault: {đường dẫn tương đối: văn bản}. Hàm thuần — cùng đầu vào cho cùng đầu ra.
     `de_tai`: lớp nghiên cứu đã đo (None = không đo được/không có); `de_tai_cu`: phần `de_tai` của manifest lần trước,
-    chỉ để giữ liên kết NGƯỢC ở hồ sơ nguồn khi lượt này không đo được lớp nghiên cứu."""
+    chỉ để giữ liên kết NGƯỢC ở hồ sơ nguồn khi lượt này không đo được lớp nghiên cứu. `kho_tom_tat`: kho bản tóm tắt tiếng Việt
+    (None = không đo được ⇒ hồ sơ nguồn không có phần tóm tắt, thuộc tính `tom_tat_tieng_viet: khong-do-duoc`)."""
     ra: dict[str, str] = {}
     pb = chuoi_phien_ban(cac_chu_de)
     hub = gom_hub(cac_chu_de, nguon_rut, pb)
@@ -1518,7 +1550,8 @@ def dung_ban_sao(cac_chu_de: list[ChuDe], khong: list[dict], nguon_rut: NguonRut
     trich = trich_theo_hub(de_tai, de_tai_cu) if NC is not None else {}
     for k, h in sorted(hub.items()):
         ra["%s/%s.md" % (THU_MUC_BANG_CHUNG, ten_map[k])] = render_hub(h, ten_map, trich.get(k),
-                                                                       kq_bd.cung_trich.get(ten_map[k]) if kq_bd else None)
+                                                                       kq_bd.cung_trich.get(ten_map[k]) if kq_bd else None,
+                                                                       kho_tom_tat=kho_tom_tat)
     ra.update(dung_chi_muc(cac_chu_de, khong, hub, dem_rut, nguon_rut, hom_nay, ten_map, pb,
                            de_tai=de_tai if NC is not None else None, co_lop_cu=bool(de_tai_cu), co_ban_do=kq_bd is not None))
     if NC is not None and de_tai is not None:
@@ -1527,6 +1560,25 @@ def dung_ban_sao(cac_chu_de: list[ChuDe], khong: list[dict], nguon_rut: NguonRut
     if kq_bd is not None:
         ra.update(tep_ban_do(kq_bd))
     return ra
+
+
+def dem_tom_tat(ban_moi: dict[str, str]) -> dict[str, int]:
+    """Đếm trên CHÍNH các hồ sơ nguồn vừa dựng (không đếm lại từ kho): có bản (`co`), đang hiện đầy đủ (`hien` — trừ bài đã rút),
+    nguồn đỡ mục «Áp dụng» mà CHƯA có bản (`ap_dung_chua_co`)."""
+    d = {"co": 0, "hien": 0, "ap_dung_chua_co": 0}
+    if TT is None:
+        return d
+    for rel, van in ban_moi.items():
+        if not rel.startswith(THU_MUC_BANG_CHUNG + "/"):
+            continue
+        dau = van.split("\n---\n", 1)[0]
+        if '\ntom_tat_tieng_viet: "co"' in dau:
+            d["co"] += 1
+            if "\n## %s\n" % TT.TEN_MUC in van:
+                d["hien"] += 1
+        elif '\ntom_tat_tieng_viet: "chua-co"' in dau and "\nco_ap_dung: true" in dau:
+            d["ap_dung_chua_co"] += 1
+    return d
 
 
 # ───────────────────────────── ghi vault an toàn ─────────────────────────────
@@ -1785,6 +1837,14 @@ def da_cu(vault: Path, goc: Path, bay_gio: dt.datetime) -> tuple[bool, str]:
         sha_so = ""
     if sha_so != mf.get("so_rut_sha", ""):
         return True, "sổ xác minh nguồn (rút bài) đã đổi"
+    if TT is not None:
+        # Kho tóm tắt tiếng Việt: vân tay RẺ (tên·cỡ·mtime). Không đo được (chưa khai EndNote/OneDrive chưa tải) ⇒ KHÔNG tính là cũ.
+        try:
+            vt = TT.van_tay(TT.thu_muc_mac_dinh())
+        except Exception:  # noqa: BLE001
+            vt = None
+        if vt is not None and vt != (mf.get("tom_tat") or {}).get("van_tay"):
+            return True, "kho tóm tắt chứng cứ tiếng Việt (TomTatChungCu) đã đổi"
     for ten, rec in nguon.items():
         try:
             luc = dt.datetime.fromisoformat(str(rec.get("cong_luc")))
@@ -1912,10 +1972,20 @@ def _chay_chinh(a, bay_gio: dt.datetime | None = None, ham_cong=chay_cong) -> in
         except OSError as e:
             print("✗ Không đổi tên được thư mục (OneDrive đang khoá? Obsidian đang giữ?): %s — KHÔNG ghi gì thêm." % e, file=sys.stderr)
             return 3
+        kho_tt = TT.nap_kho(TT.thu_muc_mac_dinh()) if TT is not None else None
+        so_tt_cu = int((mf.get("tom_tat") or {}).get("so") or 0)
+        if (kho_tt is None or not kho_tt.do_duoc) and so_tt_cu > 0:
+            # Lần trước vault CÓ bản tóm tắt; lượt này không đọc được kho ⇒ ghi tiếp sẽ XOÁ chúng khỏi mọi hồ sơ nguồn. Không đo được
+            # ≠ đã hết: dừng, không ghi gì, nói rõ (KN-09).
+            print("⚪ Không đọc được kho tóm tắt chứng cứ tiếng Việt (%s) — lần trước vault có %d bản; KHÔNG ghi để khỏi xoá tóm tắt "
+                  "khỏi vault. Chờ OneDrive tải xong thư mục EndNote/TomTatChungCu rồi chạy lại." % (
+                      kho_tt.loi if kho_tt is not None else "không nạp được tools/obsidian_tom_tat.py", so_tt_cu), file=sys.stderr)
+            return 3
         duoc, khong, nguon_moi = thu_thap(goc, mf.get("nguon") or {}, bay_gio, ham_cong)
         nguon_rut = nap_nguon_rut(tat_ca_dinh_danh(duoc), goc)
         de_tai = NC.thu_thap(goc) if NC is not None else None       # None = lớp nghiên cứu không đo được lượt này
-        ban_moi = dung_ban_sao(duoc, khong, nguon_rut, hom_nay, de_tai, mf.get("de_tai"))
+        ban_moi = dung_ban_sao(duoc, khong, nguon_rut, hom_nay, de_tai, mf.get("de_tai"), kho_tom_tat=kho_tt)
+        dem_tt = dem_tom_tat(ban_moi)
         so_giu_nc = _giu_lop_nghien_cuu(vault, mf, ban_moi) if (NC is not None and de_tai is None) else 0
         kq = ghi_ban_sao(vault, ban_moi, mf, a.ap_dung, a.chap_nhan_giam, bay_gio.strftime("%Y%m%d-%H%M%S"))
         if a.ap_dung:
@@ -1930,6 +2000,8 @@ def _chay_chinh(a, bay_gio: dt.datetime | None = None, ham_cong=chay_cong) -> in
                 manifest["de_tai"] = NC.muc_manifest(de_tai, khoa_cua_tham_khao, bay_gio)
             elif mf.get("de_tai"):
                 manifest["de_tai"] = mf["de_tai"]                    # không đo được ⇒ giữ nguyên bản ghi lần trước
+            if kho_tt is not None and kho_tt.do_duoc:
+                manifest["tom_tat"] = {"van_tay": TT.van_tay(kho_tt.thu_muc), "so": dem_tt["co"]}
             # Chỉ ghi khi NỘI DUNG thật sự đổi (không kể `tao_luc`): chạy lại không đổi gì thì không chạm tệp nào
             # (đỡ làm Obsidian đánh chỉ mục lại và đỡ ghi đĩa vô ích).
             if {k: v for k, v in manifest.items() if k != "tao_luc"} != {k: v for k, v in mf_tren_dia.items() if k != "tao_luc"}:
@@ -1956,6 +2028,16 @@ def _chay_chinh(a, bay_gio: dt.datetime | None = None, ham_cong=chay_cong) -> in
             "(đổi tên thư mục bằng Obsidian thì Obsidian tự sửa liên kết)" % (len(gay), THU_MUC_CUA_TOI, ", ".join(gay[:3])))
     if nguon_rut.loi:
         noi("  ⚠ %s" % nguon_rut.loi)
+    if TT is None:
+        noi("  ⚠ Lớp «Tóm tắt tiếng Việt» TẮT: không nạp được tools/obsidian_tom_tat.py")
+    elif kho_tt is None or not kho_tt.do_duoc:
+        noi("  ⚪ Tóm tắt tiếng Việt: không đo được kho (%s) — hồ sơ nguồn ghi «khong-do-duoc», không phải «chưa có»" % (
+            kho_tt.loi if kho_tt is not None else "?"))
+    else:
+        noi("  Tóm tắt tiếng Việt: %d hồ sơ nguồn có bản đầy đủ · %d nguồn «Áp dụng» CHƯA có · %d ẩn vì đã rút/quan ngại · kho %d bản%s" % (
+            dem_tt["hien"], dem_tt["ap_dung_chua_co"], dem_tt["co"] - dem_tt["hien"], kho_tt.so_tep,
+            (" · ⚠ %d tệp hỏng/trùng: %s" % (len(kho_tt.hong) + len(kho_tt.trung), "; ".join((kho_tt.hong + kho_tt.trung)[:2])))
+            if (kho_tt.hong or kho_tt.trung) else ""))
     if NC is None:
         noi("  ⚠ Lớp «Nghiên cứu» TẮT: không nạp được tools/obsidian_nghien_cuu.py — không đo được hệ nghiên cứu lượt này")
     elif de_tai is None:
