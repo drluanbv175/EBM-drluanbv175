@@ -78,8 +78,10 @@ def _vault_voi_manifest(tmp_path: Path, tao_luc: str, cong_luc: str | None = Non
     mf = {"phien_ban_khuon": X.PHIEN_BAN_KHUON, "tao_luc": tao_luc,
           "nguon": {"WebDashboard_A.html": {"sha": X.sha16(DASH_A), "verify_sha": X.sha16(CONG),
                                             "cong_luc": cong_luc or _gio_truoc(1)}},
-          # vault vừa sinh có đủ khung nhìn Bases (02/12/2026): `da_cu` coi thiếu/đổi khung nhìn là «cũ»
-          "so_rut_sha": X.sha16(SO), "tep": {rel: X.sha16(van) for rel, van in X.khung_nhin_bases().items()}}
+          # vault vừa sinh có đủ khung nhìn Bases (02/12/2026): `da_cu` coi thiếu/đổi khung nhìn là «cũ»; cũng có trang «Bản đồ tổng quan»
+          # (02/12/2026: thiếu trang ⇒ «cũ», để lượt nền đầu tiên sau khi gộp tự dựng bản đồ)
+          "so_rut_sha": X.sha16(SO), "tep": dict({rel: X.sha16(van) for rel, van in X.khung_nhin_bases().items()},
+                                                 **({X.DUONG_BAN_DO_TRANG: "0" * 16} if X.BD is not None else {}))}
     mf.update(ghi_de)
     (vault / X.TEN_MANIFEST).write_text(json.dumps(mf), encoding="utf-8")
     return vault

@@ -99,11 +99,36 @@ def _bang(ten: str, cot: list[str], sap: str | None = None, huong: str = "ASC", 
     return v
 
 
-def bang_canh_chu_de(thu_muc_chu_de: str) -> str:
-    """Chủ đề (BẢN HIỆN HÀNH) — độ tươi sống, mục «Áp dụng ngay», dấu hiệu rút bài, chưa kiểm rút bài, theo chuyên khoa."""
+def bang_canh_chu_de(thu_muc_chu_de: str, co_nhom: bool = True) -> str:
+    """Chủ đề (BẢN HIỆN HÀNH) — độ tươi sống, mục «Áp dụng ngay», dấu hiệu rút bài, chưa kiểm rút bài, theo chuyên khoa;
+    `co_nhom`: có khung nhìn «Theo nhóm chứng cứ» (chỉ khi bản đồ tổng quan được dựng — thuộc tính `nhom_chu_de` mới có)."""
     # Cột QUAN TRỌNG đứng trước (cửa sổ hẹp chỉ thấy vài cột đầu): tên · ngày · tuổi hôm nay · ba chỉ báo an toàn · phần mô tả
     cot = ["file.name", "note.cap_nhat_ngay", "formula.tuoi_thang", "note.so_muc_apply", "note.rut_bai_dau_hieu",
            "note.chua_kiem_rut_bai", "note.chuyen_khoa", "note.so_muc"]
+    thuoc_tinh = {
+        "file.name": {"displayName": "Chủ đề"},
+        "note.cap_nhat_ngay": {"displayName": "Cập nhật"},
+        "formula.tuoi_thang": {"displayName": "Tuổi hôm nay (tháng)"},
+        "note.so_muc_apply": {"displayName": "Mục «Áp dụng ngay»"},
+        "note.rut_bai_dau_hieu": {"displayName": "Mục đã rút/quan ngại"},
+        "note.chua_kiem_rut_bai": {"displayName": "Mục CHƯA kiểm rút bài"},
+        "note.chuyen_khoa": {"displayName": "Chuyên khoa"},
+        "note.so_muc": {"displayName": "Số mục"},
+    }
+    khung = [
+        _bang("Cũ nhất trước", cot, "note.cap_nhat_ngay"),
+        _bang("Quá %d tháng chưa cập nhật" % THANG_TRE, cot, "note.cap_nhat_ngay", loc="formula.tuoi_thang >= %d" % THANG_TRE),
+        _bang("Có mục «Áp dụng ngay»", cot, "note.so_muc_apply", "DESC", loc="so_muc_apply > 0"),
+        _bang("Có mục đã rút/quan ngại", cot, "note.rut_bai_dau_hieu", "DESC", loc="rut_bai_dau_hieu > 0"),
+        _bang("Còn mục chưa kiểm rút bài", cot, "note.chua_kiem_rut_bai", "DESC", loc="chua_kiem_rut_bai > 0"),
+        _bang("Theo chuyên khoa", cot, "note.cap_nhat_ngay", nhom="note.chuyen_khoa"),
+    ]
+    if co_nhom:
+        # Nhóm chung nguồn của «Bản đồ tổng quan» (02/12/2026): thuộc tính `nhom_chu_de` do bộ sinh ghi; nhóm do DỮ LIỆU quyết định,
+        # không phải chuyên khoa (trường `chuyen_khoa` của dashboard phần lớn ghi «Cập nhật chứng cứ» nên nhóm theo nó ít giúp).
+        thuoc_tinh["note.nhom_chu_de"] = {"displayName": "Nhóm chứng cứ"}
+        khung.append(_bang("Theo nhóm chứng cứ (chung nguồn)", ["file.name", "note.nhom_chu_de"] + cot[1:], "note.cap_nhat_ngay",
+                           nhom="note.nhom_chu_de"))
     return _tep({
         "filters": {"and": ['file.inFolder("%s")' % thu_muc_chu_de, "ban_hien_hanh == true"]},
         "formulas": {
@@ -111,24 +136,8 @@ def bang_canh_chu_de(thu_muc_chu_de: str) -> str:
             # «08 tháng 6 năm 2026»); không có ngày ⇒ để TRỐNG (không đoán «mới» hay «cũ»)
             "tuoi_thang": "if(cap_nhat_ngay, ((today() - date(cap_nhat_ngay)).days / %s).floor())" % NGAY_TRONG_THANG,
         },
-        "properties": {
-            "file.name": {"displayName": "Chủ đề"},
-            "note.cap_nhat_ngay": {"displayName": "Cập nhật"},
-            "formula.tuoi_thang": {"displayName": "Tuổi hôm nay (tháng)"},
-            "note.so_muc_apply": {"displayName": "Mục «Áp dụng ngay»"},
-            "note.rut_bai_dau_hieu": {"displayName": "Mục đã rút/quan ngại"},
-            "note.chua_kiem_rut_bai": {"displayName": "Mục CHƯA kiểm rút bài"},
-            "note.chuyen_khoa": {"displayName": "Chuyên khoa"},
-            "note.so_muc": {"displayName": "Số mục"},
-        },
-        "views": [
-            _bang("Cũ nhất trước", cot, "note.cap_nhat_ngay"),
-            _bang("Quá %d tháng chưa cập nhật" % THANG_TRE, cot, "note.cap_nhat_ngay", loc="formula.tuoi_thang >= %d" % THANG_TRE),
-            _bang("Có mục «Áp dụng ngay»", cot, "note.so_muc_apply", "DESC", loc="so_muc_apply > 0"),
-            _bang("Có mục đã rút/quan ngại", cot, "note.rut_bai_dau_hieu", "DESC", loc="rut_bai_dau_hieu > 0"),
-            _bang("Còn mục chưa kiểm rút bài", cot, "note.chua_kiem_rut_bai", "DESC", loc="chua_kiem_rut_bai > 0"),
-            _bang("Theo chuyên khoa", cot, "note.cap_nhat_ngay", nhom="note.chuyen_khoa"),
-        ],
+        "properties": thuoc_tinh,
+        "views": khung,
     })
 
 
@@ -183,10 +192,11 @@ def bang_canh_de_tai(thu_muc_nghien_cuu: str) -> str:
 
 
 def dung_khung_nhin(thu_muc_chi_muc: str, thu_muc_chu_de: str, thu_muc_bang_chung: str,
-                    thu_muc_nghien_cuu: str | None) -> dict[str, str]:
-    """{đường dẫn tương đối: văn bản .base}. Khung nhìn đề tài chỉ có khi lớp «Nghiên cứu» được nạp (`thu_muc_nghien_cuu` ≠ None)."""
+                    thu_muc_nghien_cuu: str | None, co_nhom: bool = True) -> dict[str, str]:
+    """{đường dẫn tương đối: văn bản .base}. Khung nhìn đề tài chỉ có khi lớp «Nghiên cứu» được nạp (`thu_muc_nghien_cuu` ≠ None);
+    khung nhìn «Theo nhóm chứng cứ» chỉ có khi bản đồ tổng quan được dựng (`co_nhom`)."""
     ra = {
-        "%s/%s" % (thu_muc_chi_muc, TEN_BANG_CHU_DE): bang_canh_chu_de(thu_muc_chu_de),
+        "%s/%s" % (thu_muc_chi_muc, TEN_BANG_CHU_DE): bang_canh_chu_de(thu_muc_chu_de, co_nhom),
         "%s/%s" % (thu_muc_chi_muc, TEN_BANG_NGUON): bang_canh_nguon(thu_muc_bang_chung),
     }
     if thu_muc_nghien_cuu:
