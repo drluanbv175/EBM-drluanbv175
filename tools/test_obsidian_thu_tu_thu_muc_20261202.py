@@ -203,7 +203,8 @@ def test_chay_thu_khong_dung_o_dia_va_noi_se_doi_ten(tmp_path, capsys):
     truoc, mf_truoc = chup(vault), doc_mf(vault)
     assert chay(vault, goc, ap_dung=False, im=False) == 0
     out = capsys.readouterr().out
-    assert "SẼ đổi tên 4 thư mục" in out and "CHƯA tính" in out, out
+    assert "SẼ đổi tên 4 thư mục" in out and "CHƯA tính được" in out, out
+    assert "· xoá " not in out and "· mới " not in out, "chạy thử in số mới/xoá đo trên đĩa CHƯA đổi tên — gây hiểu nhầm: " + out
     assert chup(vault) == truoc and doc_mf(vault) == mf_truoc
     assert (vault / "Bằng chứng").is_dir() and not (vault / X.THU_MUC_BANG_CHUNG).exists()
 

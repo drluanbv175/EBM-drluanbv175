@@ -1816,15 +1816,18 @@ def _chay_chinh(a, bay_gio: dt.datetime | None = None, ham_cong=chay_cong) -> in
         if giu_khoa:
             nha_khoa()
     tieu = "ĐÃ GHI" if a.ap_dung else "CHẠY THỬ (không ghi)"
-    noi("Obsidian %s: %d chủ đề xuất · %d không xuất · %d hồ sơ nguồn · mới %d · đổi %d · giữ %d · xoá %d" % (
-        tieu, len(duoc), len(khong), sum(1 for k in ban_moi if k.startswith(THU_MUC_BANG_CHUNG + "/")),
-        kq["moi"], kq["doi"], kq["giu"], kq["xoa"]))
+    # Chạy thử khi còn thư mục chờ đổi tên: các số mới/đổi/giữ/xoá đo trên đĩa CHƯA đổi tên (mọi tệp hiện «mới», mọi tệp cũ hiện «xoá») —
+    # in ra sẽ gây hiểu nhầm nặng («xoá 2805») nên KHÔNG in; nói thẳng là chưa tính được.
+    so_tep = ("mới/đổi/giữ/xoá CHƯA tính được (còn đổi tên thư mục)" if (doi_ten and not a.ap_dung)
+              else "mới %d · đổi %d · giữ %d · xoá %d" % (kq["moi"], kq["doi"], kq["giu"], kq["xoa"]))
+    noi("Obsidian %s: %d chủ đề xuất · %d không xuất · %d hồ sơ nguồn · %s" % (
+        tieu, len(duoc), len(khong), sum(1 for k in ban_moi if k.startswith(THU_MUC_BANG_CHUNG + "/")), so_tep))
     if doi_ten:
         cap = " · ".join("%s → %s" % c for c in doi_ten)
         if a.ap_dung:
             noi("  ✓ Đã đổi tên %d thư mục theo thứ tự đọc: %s" % (len(doi_ten), cap))
         else:
-            noi("  ⏳ Chạy thử: SẼ đổi tên %d thư mục theo thứ tự đọc (%s) — số đếm ở dòng trên CHƯA tính việc đổi tên" % (len(doi_ten), cap))
+            noi("  ⏳ Chạy thử: SẼ đổi tên %d thư mục theo thứ tự đọc (%s) — mỗi thư mục MỘT lệnh rename, tệp giữ nguyên" % (len(doi_ten), cap))
     gay = tham_chieu_duong_dan_cu(vault)
     if gay:
         noi("  ⚠ %d tệp trong «%s/» còn trỏ bằng ĐƯỜNG DẪN vào tên thư mục cũ nên sẽ gãy: %s — thư mục đó của bác sĩ, hệ KHÔNG sửa hộ "

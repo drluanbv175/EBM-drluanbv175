@@ -10,7 +10,9 @@
 - Vault đã sinh được CHUYỂN TIẾP: lượt `--ap-dung` đầu tiên đổi tên mỗi thư mục bằng MỘT lệnh `rename` (không chép/xoá từng tệp ⇒ OneDrive thấy một lần đổi tên, không phải ~2.800 tệp mất rồi hiện) và đổi khoá manifest theo, giữ nguyên mã băm (tệp bác sĩ sửa tay vẫn được nhận ra, vẫn được lưu `.bak`).
 - Fail-closed: có cả tên cũ lẫn tên mới ⇒ DỪNG (mã 3), không đụng gì; thư mục trùng tên nhưng không do hệ sinh (manifest không có tệp trong đó) và liên kết tượng trưng ⇒ không đụng; chạy thử không đụng đĩa; `--kiem` báo CŨ khi còn tên cũ nên lượt đầu phiên tự chuyển tiếp.
 - `Ghi chú của tôi/` vẫn KHÔNG bị ghi: ghi chú/canvas của bác sĩ trỏ bằng ĐƯỜNG DẪN vào tên cũ chỉ bị CẢNH BÁO (liên kết chỉ có TÊN ghi chú như `[[PMID 123]]` không gãy vì Obsidian phân giải theo tên).
-- Chốt: `tools/test_obsidian_thu_tu_thu_muc_20261202.py` 16 test; đột biến **20/20** bị bắt (lần đầu 19/20: M10 «đổi khoá manifest cả khi thư mục tên cũ còn» lọt vì điều kiện thừa — đơn giản hoá mã rồi siết test theo hành vi liên kết tượng trưng, KHÔNG nới assertion); phục hồi xanh; 229 test Obsidian đạt.
+- Chốt: `tools/test_obsidian_thu_tu_thu_muc_20261202.py` 16 test; đột biến **21/21** bị bắt (lần đầu 19/20: M10 «đổi khoá manifest cả khi thư mục tên cũ còn» lọt vì điều kiện thừa — đơn giản hoá mã rồi siết test theo hành vi liên kết tượng trưng, KHÔNG nới assertion); phục hồi xanh; 229 test Obsidian đạt.
+
+- Chạy thử trên vault thật cho thấy lỗi trình bày: khi còn thư mục chờ đổi tên, số «mới 2805 · xoá 2805» đo trên đĩa CHƯA đổi tên nghe như sắp xoá hàng loạt ⇒ nay chạy thử KHÔNG in các số đó mà nói «CHƯA tính được» (đột biến M21 chốt).
 
 **Bẫy.**
 (a) KHÔNG áp bản mới lên vault thật TRƯỚC khi gộp vào master: mã master cũ chạy lại sẽ coi mọi khoá tên mới là «mồ côi», xoá ~2.800 tệp rồi sinh lại theo tên cũ (rào `giam_manh` đếm tiền tố `Chủ đề/` cũ nên không chặn) ⇒ OneDrive rung dữ dội. Thứ tự đúng: gộp → kéo cây chính → `--ap-dung` trên vault.
