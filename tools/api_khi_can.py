@@ -18,10 +18,12 @@ BA VIỆC
             cũng tính là đã kiểm. Chấm bằng chính cổng `check_topic_relevance` (thiếu SDK ⇒ cổng tự sang ~/.ebm-venv);
             có mục nghi lạc / không chắc / lỗi ⇒ báo cáo `EBM-Dashboards/derivatives/KIEM-CHU-DE-KHI-CAN_<lúc>.md`
             để bác sĩ rà. Máy KHÔNG gỡ mục nào.
-  de_cuong  KIỂM ĐỀ CƯƠNG KHI ĐỔI. Báo cáo A12 / phản biện máy mà `duyet_kiem_may_api.tinh_trang_tat_ca` (repo y khoa,
-            PR #306 của phiên khác) KHẲNG ĐỊNH là cũ (đề cương đổi sau lượt kiểm) ⇒ chạy lại công cụ đó `--goi-api`.
+  de_cuong  KIỂM ĐỀ CƯƠNG KHI ĐỔI. Báo cáo A12 / phản biện máy / kiểm tổng quan G0-T3/T4 (từ 02/12/2026) mà
+            `duyet_kiem_may_api.tinh_trang_tat_ca` (repo y khoa, PR #306 của phiên khác) KHẲNG ĐỊNH là cũ (đề cương đổi sau lượt kiểm) ⇒ chạy lại công cụ đó `--goi-api`.
             «Không khẳng định được» KHÔNG tự chạy. Cầu nối y khoa dùng THEO TÍN DỤNG tài khoản (bác sĩ 21/11/2026 — không trần
             tháng tự đặt); tài khoản hết tín dụng / chạm giới hạn Console ⇒ cầu nối tự dừng và lượt này dừng theo.
+            (02/12/2026) Mỗi việc A12 kéo theo LỚP TOÀN VĂN cùng đề tài (`kiem_trich_dan_toan_van.py`), chạy SAU khi A12
+            ghi báo cáo mới; A12 còn hiệu lực, còn mục chưa phân xử mà lớp toàn văn chưa chạy cho đúng lượt đó ⇒ cũng cần.
   cafes     CAFÉ-S KHI AGENT AN TOÀN ĐỔI. Vân tay agent khác lượt đo gần nhất VÀ lượt đó cách ≥ N ngày (mặc định 30).
 
 KHÔNG có ở đây (cố ý): hội đồng cổng (triệu tập phải hỏi bác sĩ — CLAUDE.md §1); ambient scribe / đọc ảnh (dữ liệu
@@ -73,7 +75,20 @@ SO = Path(os.environ.get("EBM_SO_API_KHI_CAN") or _SO_THAT)   # kiểm thử tr�
 HAN_KHOA_GIO = 3
 GIAY_DE_CUONG = 1800
 GIAY_CAFES = 3600
-CONG_CU_DE_CUONG = {"A12": "kiem_noi_dung_trich_dan.py", "PHAN_BIEN": "phan_bien_may_de_cuong.py"}
+CONG_CU_DE_CUONG = {"A12": "kiem_noi_dung_trich_dan.py", "PHAN_BIEN": "phan_bien_may_de_cuong.py",
+                    "G0": "kiem_tong_quan_g0_api.py", "A12_TOAN_VAN": "kiem_trich_dan_toan_van.py"}
+# 02/12/2026: bác sĩ duyệt «6 việc» gồm cả kiểm tổng quan tài liệu G0-T3/T4 của hai đề tài, nhưng gói chỉ biết A12 +
+# phản biện máy ⇒ hai việc G0 (báo cáo CŨ theo `duyet_kiem_may_api`) không được nhận diện, không chạy. Loại «G0» của
+# `duyet_kiem_may_api` chạy bằng `kiem_tong_quan_g0_api.py --goi-api` (mã 0/1 xong · 2 không kiểm được), không Batch.
+# 02/12/2026 (CAPA-20261202-02, repo y khoa): A12 so câu khẳng định với TIÊU ĐỀ + ABSTRACT, nên mọi chi tiết chỉ có ở
+# phương pháp/bảng của toàn văn đều thành cờ — phân xử bằng toàn văn cùng ngày: cờ A12 đúng 2/33 (BTM) và 0/24 (C1a).
+# Lớp toàn văn (`kiem_trich_dan_toan_van.py`; lượt 21/11 gỡ 8/12 cặp BTM) KHÔNG nằm trong gói duyệt nên không chạy
+# («Toàn văn đã giải quyết 0»). Nay mỗi việc A12 kéo theo việc LỚP TOÀN VĂN cùng đề tài, chạy SAU khi A12 ghi báo cáo
+# mới (A12 còn chờ Batch/lỗi ⇒ HOÃN sang lượt sau, không chi); A12 còn hiệu lực mà lớp toàn văn chưa chạy cho đúng lượt
+# đó (`a12_luc` ≠ `luc` của A12) và còn mục chưa phân xử ⇒ cũng cần. Không đọc được hai báo cáo ⇒ không khẳng định ⇒
+# không thêm việc (cùng luật «không khẳng định được KHÔNG tự chạy»).
+LOP_TOAN_VAN = "A12_TOAN_VAN"
+BAO_CAO_A12_JSON = "A12_KIEM_NOI_DUNG_{study}.json"
 # 21/11/2026 (bác sĩ: tối ưu Claude API): A12 chạy NỀN ⇒ qua Batch BẤT ĐỒNG BỘ của y khoa #389 (−50% mọi token).
 # `--batch`: chưa có batch chờ ⇒ nộp (mã 4); có ⇒ lấy kết quả (xong ⇒ ghi báo cáo, mã 0/1; chưa xong ⇒ mã 4). Mã 4 là
 # «đang chờ batch», KHÔNG phải lỗi — lượt nền sau báo cáo vẫn cũ nên tự gọi lại và lấy kết quả. Đề cương đổi sau khi
@@ -90,8 +105,11 @@ GIA_SONNET = (2.0, 10.0)   # USD / triệu token vào · ra (Sonnet 5.5) — ch�
 # 02/12/2026 (sự cố: bác sĩ duyệt «≤ 0,90 USD» theo ước cố định 0,15 USD/việc ⇒ ước 0,60 cho 4 việc, chi thật
 # ≈ 1,36): ước mỗi việc đề cương = max(chi phí THẬT ghi ở đầu báo cáo lần trước × HE_SO_DU_PHONG, SAN_UOC_DE_CUONG).
 # Sàn đo thật 02/12/2026: A12 (Batch) 0,25–0,32 · phản biện máy (Sonnet + thẩm tra Opus) 0,33–0,46 USD/việc.
-BAO_CAO_DE_CUONG = {"A12": "A12_KIEM_NOI_DUNG_{study}.md", "PHAN_BIEN": "PHAN_BIEN_MAY_{study}.md"}
-SAN_UOC_DE_CUONG = {"A12": 0.35, "PHAN_BIEN": 0.50}
+# Lớp toàn văn ghi chi phí THẬT ở khoá «usd» của báo cáo JSON (đo 21/11/2026: BTM 0,23 · C1a 0,23 USD).
+# Kiểm tổng quan G0 đo thật 18/11/2026: BTM 0,43 · C1a 0,36 USD (đầu báo cáo .md).
+BAO_CAO_DE_CUONG = {"A12": "A12_KIEM_NOI_DUNG_{study}.md", "PHAN_BIEN": "PHAN_BIEN_MAY_{study}.md",
+                    "G0": "G0_KIEM_TONG_QUAN_{study}.md", "A12_TOAN_VAN": "A12_TOAN_VAN_{study}.json"}
+SAN_UOC_DE_CUONG = {"A12": 0.35, "PHAN_BIEN": 0.50, "G0": 0.50, "A12_TOAN_VAN": 0.30}
 HE_SO_DU_PHONG = 1.2
 SO_DONG_DAU_BAO_CAO = 12
 _USD_BAO_CAO_RE = re.compile(r"≈\s*([0-9]+(?:[.,][0-9]+)?)\s*USD")
@@ -121,7 +139,14 @@ def bao_cao_de_cuong(goc_mea: Path, x: Dict[str, Any]) -> Path:
 
 def chi_phi_bao_cao(tep: Path) -> Optional[float]:
     """Tổng chi phí THẬT ghi ở đầu báo cáo (mọi «≈ N USD» trong SO_DONG_DAU_BAO_CAO dòng đầu — phản biện máy ghi hai
-    dòng: lượt đọc + lượt thẩm tra). None khi tệp vắng/không đọc được/không ghi chi phí."""
+    dòng: lượt đọc + lượt thẩm tra). Báo cáo JSON (lớp toàn văn) ⇒ khoá «usd». None khi tệp vắng/không đọc được/không
+    ghi chi phí."""
+    if tep.suffix == ".json":
+        try:
+            v = json.loads(tep.read_text(encoding="utf-8")).get("usd")
+        except (OSError, ValueError, AttributeError):
+            return None
+        return round(float(v), 4) if isinstance(v, (int, float)) and not isinstance(v, bool) and v >= 0 else None
     try:
         with tep.open(encoding="utf-8") as f:
             dau = [next(f, "") for _ in range(SO_DONG_DAU_BAO_CAO)]
@@ -390,7 +415,54 @@ def can_de_cuong(goc_mea: Path = GOC_MEA) -> Tuple[List[Dict[str, Any]], str]:
             if b.get("cu") is True and b.get("loai") in CONG_CU_DE_CUONG:
                 ra.append({"study": t["study"], "loai": b["loai"], "ten": b.get("ten") or b["loai"],
                            "ly_do": str(b.get("ly_do") or "")})
-    return ra, ""
+    return ra + viec_lop_toan_van(tt, ra, goc_mea), ""
+
+
+def toan_van_khop_luot_a12(goc_mea: Path, study: str) -> Optional[bool]:
+    """Lớp toàn văn đã chạy cho ĐÚNG lượt A12 hiện hành chưa: True khớp · False khẳng định chưa (báo cáo toàn văn vắng,
+    hoặc `a12_luc` khác `luc` của A12) · None không khẳng định được (báo cáo A12 vắng/hỏng/không có `luc`)."""
+    thu_muc = goc_mea / "exports" / study / "kiem_may_api"
+    try:
+        luc = json.loads((thu_muc / BAO_CAO_A12_JSON.format(study=study)).read_text(encoding="utf-8")).get("luc")
+    except (OSError, ValueError, AttributeError):
+        return None
+    if not luc:
+        return None
+    tep_tv = thu_muc / BAO_CAO_DE_CUONG[LOP_TOAN_VAN].format(study=study)
+    if not tep_tv.is_file():
+        return False
+    try:
+        tv = json.loads(tep_tv.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return isinstance(tv, dict) and tv.get("a12_luc") == luc
+
+
+def viec_lop_toan_van(tt: List[Dict[str, Any]], ra: List[Dict[str, Any]], goc_mea: Path) -> List[Dict[str, Any]]:
+    """Việc LỚP TOÀN VĂN (02/12/2026): (1) đề tài có việc A12 trong gói ⇒ lớp toàn văn chạy SAU A12 (`sau_a12`);
+    (2) A12 còn hiệu lực, còn mục chưa phân xử, lớp toàn văn KHẲNG ĐỊNH chưa chạy cho đúng lượt đó ⇒ chạy ngay."""
+    co_a12 = {x["study"] for x in ra if x["loai"] == "A12"}
+    them: List[Dict[str, Any]] = []
+    for t in tt:
+        s = t.get("study")
+        if not s:
+            continue
+        if s in co_a12:
+            them.append({"study": s, "loai": LOP_TOAN_VAN, "ten": "lớp toàn văn của A12", "sau_a12": True,
+                         "ly_do": "chạy sau A12 mới — A12 chỉ so với abstract; bỏ lớp này thì cờ A12 chưa được đối "
+                                  "chiếu toàn văn (đo 02/12/2026: cờ đúng 2/33 và 0/24)"})
+            continue
+        b12 = next((b for b in t.get("bao_cao") or [] if b.get("loai") == "A12"), None)
+        if not b12 or b12.get("cu") is not False:
+            continue
+        try:
+            chua = int(b12.get("chua_duyet") or 0)
+        except (TypeError, ValueError):
+            continue
+        if chua > 0 and toan_van_khop_luot_a12(goc_mea, s) is False:
+            them.append({"study": s, "loai": LOP_TOAN_VAN, "ten": "lớp toàn văn của A12", "sau_a12": False,
+                         "ly_do": f"A12 hiện hành còn {chua} mục chưa phân xử mà lớp toàn văn chưa chạy cho lượt này"})
+    return them
 
 
 def _co_batch_bat_dong_bo(tep: Path) -> bool:
@@ -416,9 +488,18 @@ def chay_de_cuong(can: List[Dict[str, Any]], goc_mea: Path = GOC_MEA,
         chay = _chay_lenh
     py = python_venv() or sys.executable
     ket, dung = [], ""
+    hoan: List[Dict[str, Any]] = []
     da_chi = 0.0
     for x in can:
         uoc = float(x.get("uoc_usd") or uoc_de_cuong_mot(x, goc_mea))
+        if x.get("loai") == LOP_TOAN_VAN and x.get("sau_a12"):
+            a12 = next((k for k in ket if k["study"] == x["study"] and k["loai"] == "A12"), None)
+            if a12 is None or not a12["ok"] or a12.get("dang_cho_batch"):
+                # A12 chưa ghi báo cáo mới (đang chờ Batch / lỗi / sập — sập đã làm ok = False / chưa chạy) ⇒ lớp toàn
+                # văn sẽ đọc A12 cũ: hoãn, không chi
+                hoan.append({"study": x["study"], "loai": LOP_TOAN_VAN,
+                             "ly_do": "A12 cùng đề tài chưa ghi báo cáo mới — lượt sau chạy"})
+                continue
         if tran_usd is not None and da_chi + uoc > tran_usd + 1e-9:
             dung = (f"dừng: việc kế ({x['study']} · {x['loai']}, ước ~{uoc:.2f} USD) sẽ vượt trần bác sĩ duyệt "
                     f"{tran_usd:.2f} USD (đã chi ~{da_chi:.2f}) — trình bác sĩ duyệt thêm")
@@ -433,6 +514,9 @@ def chay_de_cuong(can: List[Dict[str, Any]], goc_mea: Path = GOC_MEA,
         batch = x["loai"] in CO_BATCH_BAT_DONG_BO and _co_batch_bat_dong_bo(tep)
         ma, duoi = chay(lenh + (["--batch"] if batch else []), goc_mea, GIAY_DE_CUONG)
         ghi_chu = ""
+        if x["loai"] == LOP_TOAN_VAN and ma == 2:
+            ghi_chu = ("⚪ lớp toàn văn không kiểm được (mã 2: A12 thiếu/cũ, không có toàn văn trong kho, hoặc lỗi API) "
+                       "— cờ A12 còn lại agent đọc toàn văn rồi phân xử")
         if batch and ma == 3:  # đề cương/lời dặn đổi sau khi nộp ⇒ sổ batch cũ lệch bản: chạy thường lượt này
             ghi_chu = "batch cũ lệch bản hiện hành (sổ batch giữ nguyên — xem Claude Console) ⇒ đã chạy thường"
             ma, duoi = chay(lenh, goc_mea, GIAY_DE_CUONG)
@@ -462,7 +546,7 @@ def chay_de_cuong(can: List[Dict[str, Any]], goc_mea: Path = GOC_MEA,
     so_loi = sum(1 for k in ket if not k["ok"])
     return {"ket_qua": "loi" if so_loi else "ok", "da_chay": len(ket), "so_loi": so_loi, "dung": dung,
             "dang_cho_batch": sum(1 for k in ket if k.get("dang_cho_batch")), "chi_usd": round(da_chi, 2),
-            "con_lai": len(can) - len(ket), "chi_tiet": ket}
+            "con_lai": len(can) - len(ket) - len(hoan), "hoan": hoan, "chi_tiet": ket}
 
 
 # ─────────────────────────── việc 3 — CAFÉ-S khi agent an toàn đổi ───────────────────────────
@@ -648,6 +732,7 @@ def _tom_tat(r: Dict[str, Any]) -> str:
         s = f"đã chạy {r['da_chay']} công cụ · {r['so_loi']} lỗi"
         s += f" · chi ~{r['chi_usd']:.2f} USD" if r.get("chi_usd") is not None else ""
         s += f" · còn {r['con_lai']} việc chưa chạy" if r.get("con_lai") else ""
+        s += f" · hoãn {len(r['hoan'])} lớp toàn văn (chờ A12 ghi báo cáo mới)" if r.get("hoan") else ""
         return s + (f" · {r['dung']}" if r.get("dung") else "")
     return f"mã {r.get('ma_thoat')} · cổng critical {r.get('critical_gate') or '?'}"
 
