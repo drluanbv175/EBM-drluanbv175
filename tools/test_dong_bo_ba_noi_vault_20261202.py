@@ -446,3 +446,35 @@ def test_anh_chup_hong_khong_lam_sap_luot_dung(tmp_path):
     (tmp_path / "state").mkdir()
     (tmp_path / "state" / DC.TEP_ANH_CHUP.name).write_text("{ không phải json", encoding="utf-8")
     assert X.doc_anh_doi_chieu(tmp_path) is None and X.van_tay_doi_chieu(tmp_path) is None
+
+
+# ───────────── bảng đề tài: danh mục không đọc được ⇒ ⚪, nguồn danh mục + TLTK không định danh nói rõ (03/12/2026) ─────────────
+def _trang_de_tai(de_tai) -> str:
+    return "\n".join(DBN.trang(_anh([_hang("pmid:1", "dong_bo")], de_tai=de_tai), lambda k: None, lambda k: "co", lambda d: None, DC.NHAN))
+
+
+def test_trang_de_tai_khong_doc_duoc_danh_muc_la_trang_khong_phai_0_thieu_0():
+    van = _trang_de_tai([{"ma": "C1", "so_tltk": 0, "danh_muc_do_duoc": False, "ly_do_danh_muc": "không đọc được danh mục TLTK (X)",
+                          "co_trong_endnote": None, "chi_thung_rac": None, "thieu": [], "rut_bai": []}])
+    assert "| C1 | ⚪ không đọc được danh mục | ⚪ | ⚪ | ⚪ | ⚪ |" in van and "| C1 | 0 |" not in van
+    assert "- C1: không đọc được danh mục TLTK (X)" in van and "không định danh (sách" not in van
+
+
+def test_trang_de_tai_ghi_nguon_khong_dinh_danh_canh_bao_va_lenh_nap_khi_thieu():
+    nguon = "DE_CUONG_NOP_HOI_DONG_C1.md (mục TÀI LIỆU THAM KHẢO)"
+    van = _trang_de_tai([
+        {"ma": "C1", "so_tltk": 57, "khong_dinh_danh": 3, "nguon_danh_muc": nguon, "danh_muc_do_duoc": True, "ly_do_danh_muc": "",
+         "lenh_nap": "python3 tools/nap_endnote_de_tai.py --study C1", "co_trong_endnote": 55, "chi_thung_rac": 0,
+         "thieu": ["1", "2"], "rut_bai": []},
+        {"ma": "B2", "so_tltk": 4, "khong_dinh_danh": 0, "nguon_danh_muc": "DANH_MUC_TRICH_DAN_B2.json", "danh_muc_do_duoc": True,
+         "ly_do_danh_muc": "đề cương hỏng — đã lùi nguồn", "lenh_nap": "x", "co_trong_endnote": 4, "chi_thung_rac": 0, "thieu": [],
+         "rut_bai": []}])
+    assert "| C1 | 57 (+3 không định danh) | 55 | 0 | 2 | — |" in van and "| B2 | 4 | 4 | 0 | 0 | — |" in van
+    assert "- C1: danh mục từ `%s`; thiếu ⇒ `python3 tools/nap_endnote_de_tai.py --study C1` (chạy khô trước)" % nguon in van
+    assert "- B2: danh mục từ `DANH_MUC_TRICH_DAN_B2.json`; ⚠ đề cương hỏng — đã lùi nguồn" in van and "`x`" not in van
+    assert "không định danh (sách, văn bản quy phạm) không đối chiếu được" in van
+
+
+def test_trang_de_tai_so_hong_trong_anh_chup_khong_lam_sap_luot_dung():
+    van = _trang_de_tai([{"ma": "C1", "so_tltk": "abc", "khong_dinh_danh": "xyz", "co_trong_endnote": None, "thieu": []}])
+    assert "| C1 | 0 | ⚪ | ⚪ | ⚪ | ⚪ |" in van

@@ -185,13 +185,31 @@ def trang(anh: dict | None, ten_cua, tom_tat_cua, slug_cua, nhan: dict, loi: str
     if de_tai:
         L.extend(["## Đề tài nghiên cứu ↔ EndNote", "",
                   "| Đề tài | Tài liệu tham khảo | Có trong EndNote | Chỉ trong thùng rác | Thiếu | Gắn «đã rút» |", "|---|---|---|---|---|---|"])
+        ghi_chu: list[str] = []
         for d in de_tai:
-            if d.get("co_trong_endnote") is None:
-                L.append("| %s | %d | ⚪ | ⚪ | ⚪ | ⚪ |" % (_o(d.get("ma")), int(d.get("so_tltk") or 0)))
+            kdd = _so(d.get("khong_dinh_danh"))
+            so = "%d%s" % (_so(d.get("so_tltk")), (" (+%d không định danh)" % kdd) if kdd else "")
+            if d.get("danh_muc_do_duoc") is False:            # không đọc được danh mục ⇒ ⚪, KHÔNG BAO GIỜ «0 · thiếu 0»
+                L.append("| %s | ⚪ không đọc được danh mục | ⚪ | ⚪ | ⚪ | ⚪ |" % _o(d.get("ma")))
+            elif d.get("co_trong_endnote") is None:
+                L.append("| %s | %s | ⚪ | ⚪ | ⚪ | ⚪ |" % (_o(d.get("ma")), so))
             else:
-                L.append("| %s | %d | %d | %d | %d | %s |" % (_o(d.get("ma")), int(d.get("so_tltk") or 0), d["co_trong_endnote"],
+                L.append("| %s | %s | %d | %d | %d | %s |" % (_o(d.get("ma")), so, d["co_trong_endnote"],
                                                          int(d.get("chi_thung_rac") or 0), len(d.get("thieu") or []),
                                                          ("🔴 %d" % len(d["rut_bai"])) if d.get("rut_bai") else "—"))
+            nguon = str(d.get("nguon_danh_muc") or "")
+            if d.get("danh_muc_do_duoc") is False:
+                ghi_chu.append("%s: %s" % (d.get("ma"), d.get("ly_do_danh_muc") or "không rõ lý do"))
+            elif nguon:
+                ghi_chu.append("%s: danh mục từ `%s`%s%s" % (
+                    d.get("ma"), nguon, ("; ⚠ " + str(d["ly_do_danh_muc"])) if d.get("ly_do_danh_muc") else "",
+                    ("; thiếu ⇒ `%s` (chạy khô trước)" % d["lenh_nap"]) if d.get("thieu") and d.get("lenh_nap") else ""))
+        if ghi_chu:
+            L.append("")
+            L.extend("- %s" % _o(g) for g in ghi_chu)
+            if any(_so(d.get("khong_dinh_danh")) for d in de_tai):
+                L.append("- *Tài liệu không định danh (sách, văn bản quy phạm) không đối chiếu được theo PMID/DOI — tìm trong nhóm "
+                         "EndNote của đề tài.*")
         L.append("")
     L.extend(_cach_lam_moi())
     return L

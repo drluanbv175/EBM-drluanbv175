@@ -790,3 +790,69 @@ def test_mo_dun_nghien_cuu_co_du_8_ranh_gioi_trong_docstring():
 # ───────────────────────────── đồ thị cho vault mới ─────────────────────────────
 def test_cau_hinh_do_thi_co_nhom_mau_de_tai():
     assert any(g["query"] == "tag:#ebm/de-tai" for g in X.CAU_HINH_DO_THI["colorGroups"])
+
+
+# ───────────── danh mục TLTK: đề cương nộp là nguồn chuẩn (03/12/2026 — C1a 60 TLTK bị báo 9/0) ─────────────
+DE_CUONG_MAU = """# Đề cương thử
+
+## 1. Đặt vấn đề
+
+Nội dung có trích dẫn [1, 2].
+
+## 18. TÀI LIỆU THAM KHẢO
+
+1. Tác giả A. Bài một. Tạp chí. 2020;1(1):1-2. PMID: 11111111.
+2. Tác giả B. Bài hai. Tạp chí Việt. 2021;2(2):3-4. doi:10.51298/VMJ.v1i1.99.
+3. Bộ Y tế. Thông tư 01/2020/TT-BYT. Hà Nội: Bộ Y tế; 2020.
+
+## Phụ lục
+"""
+
+
+def _de_cuong(e: Path, than: str) -> None:
+    (e / (NC.TEP_DE_CUONG % e.name)).write_text(than, encoding="utf-8")
+
+
+def test_danh_muc_tltk_uu_tien_de_cuong_nop_dem_rieng_tai_lieu_khong_dinh_danh(tmp_path):
+    e = tao_y_khoa(tmp_path, pmids=("222",)) / "exports" / MA
+    _de_cuong(e, DE_CUONG_MAU)
+    d = NC.doc_danh_muc_tltk(e, {"pmids": ["5"]})
+    assert [(r["pmid"], r["doi"]) for r in d["tham_khao"]] == [("11111111", ""), ("", "10.51298/vmj.v1i1.99")], \
+        "đề cương thắng DANH_MUC và study_meta; DOI chuẩn hoá đúng bộ đọc của công cụ nạp EndNote"
+    assert d["khong_dinh_danh"] == 1 and d["nguon"] == "%s (mục TÀI LIỆU THAM KHẢO)" % (NC.TEP_DE_CUONG % MA)
+    assert d["canh_bao"] == [] and NC.doc_tham_khao(e, {}) == (d["tham_khao"], d["nguon"])
+
+
+def test_danh_muc_tltk_de_cuong_hong_hay_rong_thi_lui_nguon_va_noi_ra(tmp_path):
+    e = tao_y_khoa(tmp_path, pmids=("222",)) / "exports" / MA
+    _de_cuong(e, "# Đề cương\n\nKhông có mục tài liệu.\n")
+    d = NC.doc_danh_muc_tltk(e)
+    assert d["nguon"] == "DANH_MUC_TRICH_DAN_%s.json" % MA and [r["pmid"] for r in d["tham_khao"]] == ["222"]
+    assert len(d["canh_bao"]) == 1 and "ValueError" in d["canh_bao"][0] and "lùi nguồn" in d["canh_bao"][0]
+    _de_cuong(e, "# Đề cương\n\n## TÀI LIỆU THAM KHẢO\n\n## Phụ lục\n")
+    d = NC.doc_danh_muc_tltk(e)
+    assert d["nguon"].startswith("DANH_MUC_") and len(d["canh_bao"]) == 1 and "rỗng" in d["canh_bao"][0]
+
+
+def test_danh_muc_tltk_meta_none_tu_doc_study_meta_meta_rong_thi_khong(tmp_path):
+    e = tao_y_khoa(tmp_path, meta_them={"pmids": ["7", "8"]}) / "exports" / MA
+    (e / ("DANH_MUC_TRICH_DAN_%s.json" % MA)).unlink()
+    d = NC.doc_danh_muc_tltk(e)
+    assert [r["pmid"] for r in d["tham_khao"]] == ["7", "8"] and d["nguon"] == "study_meta.json (pmids)"
+    rong = NC.doc_danh_muc_tltk(e, {})
+    assert rong["nguon"] == "" and rong["tham_khao"] == [] and rong["khong_dinh_danh"] == 0
+
+
+def test_ghi_chu_de_tai_neu_tai_lieu_khong_dinh_danh_va_canh_bao_lui_nguon(tmp_path):
+    y = tao_y_khoa(tmp_path, pmids=("1",))
+    _de_cuong(y / "exports" / MA, DE_CUONG_MAU)
+    d = NC.doc_de_tai(y, MA)
+    assert d.khong_dinh_danh == 1 and len(d.tham_khao) == 2 and d.nguon_tham_khao.startswith("DE_CUONG_NOP_HOI_DONG_")
+    van = NC.render_de_tai(d, HOM_NAY, tra_trong)
+    assert "Ngoài ra **1** tài liệu tham khảo không có PMID/DOI" in van and "## Tài liệu tham khảo của đề tài (2)" in van
+    nen = van.count("> [!warning]")
+    d.canh_bao_tham_khao = ["đề cương nộp hỏng"]
+    van = NC.render_de_tai(d, HOM_NAY, tra_trong)
+    assert "> [!warning] đề cương nộp hỏng" in van and van.count("> [!warning]") == nen + 1
+    d.khong_dinh_danh, d.tham_khao = 0, []
+    assert "Không đọc được danh mục tài liệu tham khảo có định danh" in NC.render_de_tai(d, HOM_NAY, tra_trong)

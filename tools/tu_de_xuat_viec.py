@@ -918,6 +918,10 @@ def giac_quan_doi_chieu_ba_noi(anh: dict | None = None, bay_gio: dt.datetime | N
         ob = [h["id"] for h in hang if h.get("trang_thai") == "thieu_obsidian"]
         if ob and (anh.get("obsidian") or {}).get("do_duoc"):
             ra.append((3, "🛎", f"Obsidian: {len(ob)} nguồn «Áp dụng» chưa có hồ sơ trong vault ({_ds_ngan(ob)})", "python3 tools/xuat_obsidian.py --phong-nen"))
+        for d in bang.get("de_tai") or []:
+            if d.get("danh_muc_do_duoc") is False:        # không đọc được danh mục ⇒ đề tài KHÔNG ĐO ĐƯỢC, không phải «đủ»
+                ra.append((3, "🛎", f"Đề tài {d['ma']}: không đọc được danh mục tài liệu tham khảo — đối chiếu EndNote không đo được "
+                           f"({str(d.get('ly_do_danh_muc') or 'không rõ')[:120]})", "python3 tools/doi_chieu_ba_noi.py"))
         if en.get("do_duoc"):
             for d in bang.get("de_tai") or []:
                 if d.get("rut_bai"):
@@ -925,7 +929,9 @@ def giac_quan_doi_chieu_ba_noi(anh: dict | None = None, bay_gio: dt.datetime | N
                                f"({_ds_ngan(d['rut_bai'])})", "python3 tools/kiem_rut_bai_endnote.py"))
                 if d.get("thieu"):
                     ra.append((2, "🛎", f"Đề tài {d['ma']}: {len(d['thieu'])}/{d.get('so_tltk')} tài liệu tham khảo chưa có trong EndNote "
-                               f"({_ds_ngan(d['thieu'])})", f"python3 tools/nap_endnote_chu_de.py --de-tai {d['ma']}"))
+                               f"({_ds_ngan(d['thieu'])})",
+                               # lệnh nạp ĐÚNG danh mục bộ đối chiếu đã đọc; ảnh chụp cũ (chưa có khoá) ⇒ lệnh cũ
+                               str(d.get("lenh_nap") or f"python3 tools/nap_endnote_chu_de.py --de-tai {d['ma']}")))
         return ra
     except Exception as exc:  # noqa: BLE001 — cảm biến hỏng phải hiện ra
         _ghi_chet(["", "đối chiếu ba nơi"], f"lỗi {type(exc).__name__}")
