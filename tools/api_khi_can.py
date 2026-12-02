@@ -87,6 +87,55 @@ DAU_HIEU_HET_TIN_DUNG = ("hết tín dụng", "hettindung")
 DAU_HIEU_HET_TRAN = ("trần chi phí", "kiểm được trần", "ngân sách", "hetngansach") + DAU_HIEU_HET_TIN_DUNG
 MAC_DINH = {"chu_de_toi_da_moi_luot": 60, "cafes_cach_ngay_toi_thieu": 30, "nen_cach_gio_toi_thieu": 6}
 GIA_SONNET = (2.0, 10.0)   # USD / triệu token vào · ra (Sonnet 5.5) — chỉ để IN ước tính, không dùng chặn
+# 02/12/2026 (sự cố: bác sĩ duyệt «≤ 0,90 USD» theo ước cố định 0,15 USD/việc ⇒ ước 0,60 cho 4 việc, chi thật
+# ≈ 1,36): ước mỗi việc đề cương = max(chi phí THẬT ghi ở đầu báo cáo lần trước × HE_SO_DU_PHONG, SAN_UOC_DE_CUONG).
+# Sàn đo thật 02/12/2026: A12 (Batch) 0,25–0,32 · phản biện máy (Sonnet + thẩm tra Opus) 0,33–0,46 USD/việc.
+BAO_CAO_DE_CUONG = {"A12": "A12_KIEM_NOI_DUNG_{study}.md", "PHAN_BIEN": "PHAN_BIEN_MAY_{study}.md"}
+SAN_UOC_DE_CUONG = {"A12": 0.35, "PHAN_BIEN": 0.50}
+HE_SO_DU_PHONG = 1.2
+SO_DONG_DAU_BAO_CAO = 12
+_USD_BAO_CAO_RE = re.compile(r"≈\s*([0-9]+(?:[.,][0-9]+)?)\s*USD")
+# Trần trong lời duyệt của bác sĩ: «≤ 0,90 USD», «tối đa 1 USD», «không quá $2»… — có trần ⇒ KHÔNG chi vượt.
+_TRAN_DUYET_RE = re.compile(
+    r"(?:≤|<=|=<|tối đa|trần|không quá|dưới)\s*~?\s*"
+    r"(?:\$\s*([0-9]+(?:[.,][0-9]+)?)|([0-9]+(?:[.,][0-9]+)?)\s*(?:USD|\$|đô))", re.IGNORECASE)
+
+
+def _so_thuc(chu: str) -> float:
+    return float(chu.replace(",", "."))
+
+
+def tran_tu_loi_duyet(duyet: Optional[str]) -> Optional[float]:
+    """Trần USD nêu trong NGUYÊN VĂN lời duyệt (nhỏ nhất nếu nêu nhiều); None khi lời duyệt không nêu trần."""
+    if not duyet:
+        return None
+    so = [_so_thuc(m.group(1) or m.group(2)) for m in _TRAN_DUYET_RE.finditer(duyet)]
+    return min(so) if so else None
+
+
+def bao_cao_de_cuong(goc_mea: Path, x: Dict[str, Any]) -> Path:
+    """Đường dẫn báo cáo của công cụ đề cương (nơi công cụ y khoa ghi chi phí thật ở đầu tệp)."""
+    return (goc_mea / "exports" / x["study"] / "kiem_may_api"
+            / BAO_CAO_DE_CUONG[x["loai"]].format(study=x["study"]))
+
+
+def chi_phi_bao_cao(tep: Path) -> Optional[float]:
+    """Tổng chi phí THẬT ghi ở đầu báo cáo (mọi «≈ N USD» trong SO_DONG_DAU_BAO_CAO dòng đầu — phản biện máy ghi hai
+    dòng: lượt đọc + lượt thẩm tra). None khi tệp vắng/không đọc được/không ghi chi phí."""
+    try:
+        with tep.open(encoding="utf-8") as f:
+            dau = [next(f, "") for _ in range(SO_DONG_DAU_BAO_CAO)]
+    except OSError:
+        return None
+    so = [_so_thuc(m.group(1)) for dong in dau for m in _USD_BAO_CAO_RE.finditer(dong)]
+    return round(sum(so), 4) if so else None
+
+
+def uoc_de_cuong_mot(x: Dict[str, Any], goc_mea: Path = GOC_MEA) -> float:
+    """Ước chi phí MỘT việc đề cương: lần trước × dự phòng, không thấp hơn sàn đo thật của loại việc."""
+    san = SAN_UOC_DE_CUONG.get(x.get("loai"), max(SAN_UOC_DE_CUONG.values()))
+    truoc = chi_phi_bao_cao(bao_cao_de_cuong(goc_mea, x)) if x.get("loai") in BAO_CAO_DE_CUONG else None
+    return round(max(san, (truoc or 0.0) * HE_SO_DU_PHONG), 2)
 
 
 # ─────────────────────────── rào pytest ───────────────────────────
@@ -354,15 +403,31 @@ def _co_batch_bat_dong_bo(tep: Path) -> bool:
 
 
 def chay_de_cuong(can: List[Dict[str, Any]], goc_mea: Path = GOC_MEA,
-                  chay: Optional[Callable[[List[str], Path, int], Tuple[int, str]]] = None) -> Dict[str, Any]:
-    """Chạy lại công cụ kiểm có báo cáo cũ. Mã 0/1 = chạy xong (1 = có phát hiện cần duyệt); khác = lỗi. Chạm trần ⇒ dừng."""
+                  chay: Optional[Callable[[List[str], Path, int], Tuple[int, str]]] = None,
+                  tran_usd: Optional[float] = None) -> Dict[str, Any]:
+    """Chạy lại công cụ kiểm có báo cáo cũ. Mã 0/1 = chạy xong (1 = có phát hiện cần duyệt); khác = lỗi. Chạm trần ⇒ dừng.
+
+    `tran_usd` (trần trong lời duyệt của bác sĩ): TRƯỚC mỗi việc, đã chi + ước việc kế > trần ⇒ dừng, không chạy tiếp.
+    «Đã chi» = chi phí THẬT ở đầu báo cáo khi công cụ vừa ghi lại báo cáo; chưa có (lô Batch mới nộp, công cụ lỗi) ⇒
+    tính bằng ước (thiên về an toàn: không bao giờ coi việc đã gọi API là miễn phí)."""
     if chay is None:
         if _duoi_pytest():
             return {"ket_qua": "bo_qua", "ly_do": "dưới pytest không gọi API thật"}
         chay = _chay_lenh
     py = python_venv() or sys.executable
     ket, dung = [], ""
+    da_chi = 0.0
     for x in can:
+        uoc = float(x.get("uoc_usd") or uoc_de_cuong_mot(x, goc_mea))
+        if tran_usd is not None and da_chi + uoc > tran_usd + 1e-9:
+            dung = (f"dừng: việc kế ({x['study']} · {x['loai']}, ước ~{uoc:.2f} USD) sẽ vượt trần bác sĩ duyệt "
+                    f"{tran_usd:.2f} USD (đã chi ~{da_chi:.2f}) — trình bác sĩ duyệt thêm")
+            break
+        bao_cao = bao_cao_de_cuong(goc_mea, x)
+        try:
+            truoc_mtime = bao_cao.stat().st_mtime
+        except OSError:
+            truoc_mtime = None
         tep = goc_mea / "tools" / CONG_CU_DE_CUONG[x["loai"]]
         lenh = [py, str(tep), "--study", x["study"], "--goi-api"]
         batch = x["loai"] in CO_BATCH_BAT_DONG_BO and _co_batch_bat_dong_bo(tep)
@@ -376,8 +441,16 @@ def chay_de_cuong(can: List[Dict[str, Any]], goc_mea: Path = GOC_MEA,
         # trước đây bị đọc thành «chạy xong, có phát hiện». Mã 1 kèm traceback ⇒ LỖI.
         sap = ma == 1 and ("Traceback (most recent call last)" in duoi  # đuôi chỉ giữ 600 ký tự ⇒ nhận cả dòng File
                            or re.search(r'File ".+", line \d+', duoi) is not None)
+        try:
+            moi_ghi = bao_cao.stat().st_mtime != truoc_mtime
+        except OSError:
+            moi_ghi = False
+        that = chi_phi_bao_cao(bao_cao) if moi_ghi else None
+        chi_viec = that if that is not None else uoc
+        da_chi += chi_viec
         ket.append({"study": x["study"], "loai": x["loai"], "ma_thoat": ma, "ok": (ma in (0, 1) and not sap) or cho,
                     "co_phat_hien": ma == 1 and not sap, "sap": sap, "dang_cho_batch": cho, "ghi_chu": ghi_chu,
+                    "uoc_usd": round(uoc, 2), "chi_usd": round(chi_viec, 4), "chi_la_that": that is not None,
                     "duoi": duoi[-200:]})
         # Không phân biệt hoa thường: thông điệp vượt trần chính của cầu nối mở đầu «Trần chi phí Claude API tháng…»
         # (viết hoa) — so khớp phân biệt hoa thường từng bỏ sót nó (đo 18/11/2026 sau khi y khoa #306 gộp).
@@ -388,7 +461,8 @@ def chay_de_cuong(can: List[Dict[str, Any]], goc_mea: Path = GOC_MEA,
             break
     so_loi = sum(1 for k in ket if not k["ok"])
     return {"ket_qua": "loi" if so_loi else "ok", "da_chay": len(ket), "so_loi": so_loi, "dung": dung,
-            "dang_cho_batch": sum(1 for k in ket if k.get("dang_cho_batch")), "chi_tiet": ket}
+            "dang_cho_batch": sum(1 for k in ket if k.get("dang_cho_batch")), "chi_usd": round(da_chi, 2),
+            "con_lai": len(can) - len(ket), "chi_tiet": ket}
 
 
 # ─────────────────────────── việc 3 — CAFÉ-S khi agent an toàn đổi ───────────────────────────
@@ -481,7 +555,9 @@ def xet(cs: Dict[str, Any], chi: Tuple[str, ...] = VIEC, goc: Path = GOC, goc_me
                             "ghi_chu": f"không đo được: {type(exc).__name__}: {exc}"[:200]}
     if "de_cuong" in chi:
         c, ly = can_de_cuong(goc_mea)
-        ra["de_cuong"] = {"can": c, "uoc_usd": 0.15 * len(c), "ghi_chu": ly, "do_duoc": not ly}
+        for x in c:
+            x["uoc_usd"] = uoc_de_cuong_mot(x, goc_mea)
+        ra["de_cuong"] = {"can": c, "uoc_usd": round(sum(x["uoc_usd"] for x in c), 2), "ghi_chu": ly, "do_duoc": not ly}
     if "cafes" in chi:
         v, ly = can_cafes(cs, goc, bay_gio, co_duyet=co_duyet)
         ra["cafes"] = {"can": [v] if v else [], "uoc_usd": 3.0 if v else 0.0, "ghi_chu": ly, "do_duoc": True}
@@ -509,9 +585,13 @@ def chay(chi: Tuple[str, ...] = VIEC, goc: Path = GOC, goc_mea: Path = GOC_MEA, 
         ghi_so(so)
         phat_hien = xet(cs, chi, goc, goc_mea, bay_gio, co_duyet=duyet is not None)
         luot: Dict[str, Any] = {"luc": bay_gio.isoformat(timespec="seconds"), "viec": {}}
+        tran = tran_tu_loi_duyet(duyet)
+        con_lai: Optional[float] = tran
         if duyet is not None:
             luot["duyet"] = {"loi": duyet.strip(), "chi": list(chi),
                              "uoc_usd": round(sum(float((phat_hien.get(v) or {}).get("uoc_usd") or 0) for v in chi), 2)}
+            if tran is not None:
+                luot["duyet"]["tran_usd"] = tran
         for v in chi:
             p = phat_hien.get(v) or {"can": [], "ghi_chu": "", "do_duoc": True}
             if not cs["tu_chay"][v] and duyet is None:
@@ -520,12 +600,21 @@ def chay(chi: Tuple[str, ...] = VIEC, goc: Path = GOC, goc_mea: Path = GOC_MEA, 
             if not p["can"]:
                 luot["viec"][v] = {"ket_qua": "khong_can" if p["do_duoc"] else "khong_do_duoc", "ghi_chu": p["ghi_chu"]}
                 continue
+            uoc_v = float(p.get("uoc_usd") or 0)
+            if v != "de_cuong" and con_lai is not None and uoc_v > con_lai + 1e-9:
+                # 02/12/2026: lời duyệt có trần ⇒ không chạy việc mà riêng ước đã vượt phần trần còn lại.
+                luot["viec"][v] = {"ket_qua": "vuot_tran", "so_can": len(p["can"]), "uoc_usd": round(uoc_v, 2),
+                                   "con_lai_usd": round(con_lai, 2)}
+                continue
             if v == "chu_de":
                 luot["viec"][v] = chay_chu_de(p["can"], cs, goc, goi_cong)
             elif v == "de_cuong":
-                luot["viec"][v] = chay_de_cuong(p["can"], goc_mea, chay_lenh)
+                luot["viec"][v] = chay_de_cuong(p["can"], goc_mea, chay_lenh, tran_usd=con_lai)
             else:
                 luot["viec"][v] = chay_cafes(p["can"][0], goc, chay_lenh)
+            if con_lai is not None:
+                chi_v = luot["viec"][v].get("chi_usd") if v == "de_cuong" else uoc_v
+                con_lai = max(0.0, con_lai - float(chi_v if chi_v is not None else uoc_v))
         so = doc_so()
         so["luot"].append(luot)
         ghi_so(so)
@@ -547,13 +636,19 @@ def _tom_tat(r: Dict[str, Any]) -> str:
         return ("⚪ " if kq == "khong_do_duoc" else "không có việc") + (f" — {r['ghi_chu']}" if r.get("ghi_chu") else "")
     if kq == "bo_qua":
         return f"bỏ qua — {r.get('ly_do')}"
+    if kq == "vuot_tran":
+        return (f"KHÔNG chạy — ước ~{r.get('uoc_usd', 0):.2f} USD vượt phần trần duyệt còn lại "
+                f"{r.get('con_lai_usd', 0):.2f} USD ({r.get('so_can', 0)} việc) — trình bác sĩ duyệt thêm")
     if "da_cham" in r:
         s = (f"đã chấm {r['da_cham']} dashboard · {r['so_lac']} mục nghi lạc · {r['so_khong_chac']} không chắc · "
              f"{r['so_loi']} lỗi")
         s += f" · còn {r['con_lai']} để lượt sau" if r.get("con_lai") else ""
         return s + (f" · {r['dung']}" if r.get("dung") else "") + (f" · báo cáo {r['bao_cao']}" if r.get("bao_cao") else "")
     if "da_chay" in r:
-        return f"đã chạy {r['da_chay']} công cụ · {r['so_loi']} lỗi" + (f" · {r['dung']}" if r.get("dung") else "")
+        s = f"đã chạy {r['da_chay']} công cụ · {r['so_loi']} lỗi"
+        s += f" · chi ~{r['chi_usd']:.2f} USD" if r.get("chi_usd") is not None else ""
+        s += f" · còn {r['con_lai']} việc chưa chạy" if r.get("con_lai") else ""
+        return s + (f" · {r['dung']}" if r.get("dung") else "")
     return f"mã {r.get('ma_thoat')} · cổng critical {r.get('critical_gate') or '?'}"
 
 
@@ -576,7 +671,8 @@ def _mo_ta_viec(x: Dict[str, Any]) -> str:
     if "tep" in x:
         return f"{Path(x['tep']).name} ({x['so_muc']} mục)"
     if "study" in x:
-        return f"{x['study']} · {x['ten']} — {x['ly_do']}"
+        uoc = f" · ước ~{x['uoc_usd']:.2f} USD" if x.get("uoc_usd") is not None else ""
+        return f"{x['study']} · {x['ten']}{uoc} — {x['ly_do']}"
     return "agent đổi: " + ", ".join(x.get("agent_doi", []))
 
 
