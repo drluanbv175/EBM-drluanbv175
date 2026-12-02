@@ -1328,6 +1328,7 @@ def giac_quan_bo_canh_nen(thu_muc_la: Path | None = None, thu_muc_tools: Path | 
 _SHA_RE = re.compile(r"[0-9a-f]{40,64}")
 # Tiêu đề ngắn/chung chung («wip», «fix») dễ trùng tình cờ một dòng của commit gộp — không dùng để suy «đã gộp».
 _TIEU_DE_TOI_THIEU_SQUASH = 20
+_RE_SO_PR_CUOI = re.compile(r"\s+\(#\d+\)$")  # «(#n)» cuối tiêu đề — GitHub thêm khi gộp
 
 
 def _nen_nhanh_chinh_remote(duong: Path) -> str:
@@ -1365,7 +1366,9 @@ def _commit_gop_squash(duong: Path, nen: str, ung_vien: set[str]) -> set[str]:
         p = d.split("\x00")
         if len(p) != 3 or not _SHA_RE.fullmatch(p[0]) or not p[1].isdigit():
             return set()
-        rieng[p[0]] = (int(p[1]), p[2].strip())
+        # 02/12/2026: tiêu đề cục bộ có thể TỰ mang «(#n)» (vd «… PR cặp agent từ gốc (#549)»); dòng trong commit gộp đã bị
+        # bỏ «(#n)» cuối ở dưới ⇒ phải chuẩn hoá HAI phía như nhau, không thì không bao giờ khớp (báo «chưa đẩy» oan — PR #463).
+        rieng[p[0]] = (int(p[1]), _RE_SO_PR_CUOI.sub("", p[2].strip()))
     if not rieng:
         return set()
     tu = dt.datetime.fromtimestamp(min(ct for ct, _ in rieng.values()), tz=dt.timezone.utc).isoformat()
@@ -1376,7 +1379,7 @@ def _commit_gop_squash(duong: Path, nen: str, ung_vien: set[str]) -> set[str]:
         if not ct.strip().isdigit():
             return set()
         for dong in than.splitlines():
-            dong = re.sub(r"\s+\(#\d+\)$", "", dong.strip().removeprefix("*").strip())
+            dong = _RE_SO_PR_CUOI.sub("", dong.strip().removeprefix("*").strip())
             if dong:
                 moi_nhat[dong] = max(moi_nhat.get(dong, 0), int(ct))
     return {sha for sha, (ct, tieu_de) in rieng.items()
