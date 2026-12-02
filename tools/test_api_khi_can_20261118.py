@@ -213,7 +213,9 @@ def test_chi_bao_cao_khang_dinh_cu_moi_tu_chay(tmp_path, akc):
                                        {"loai": "PHAN_BIEN", "ten": "PB", "cu": None, "ly_do": "chưa có mã băm"}]},
           {"study": "c1a", "bao_cao": [{"loai": "A12", "ten": "A12", "cu": False, "ly_do": "khớp"}]}]
     can, ly = akc.can_de_cuong(_mea(tmp_path, tt))
-    assert ly == "" and [(x["study"], x["loai"]) for x in can] == [("btm", "A12")]
+    # 02/12/2026: việc A12 kéo theo lớp toàn văn cùng đề tài (chạy sau A12) — c1a A12 còn hiệu lực, không có mục chưa
+    # phân xử ⇒ không thêm; PB «không khẳng định được» ⇒ vẫn không chạy.
+    assert ly == "" and [(x["study"], x["loai"]) for x in can] == [("btm", "A12"), ("btm", "A12_TOAN_VAN")]
 
 
 def test_thieu_cong_cu_y_khoa_la_khong_do_duoc(tmp_path, akc):
