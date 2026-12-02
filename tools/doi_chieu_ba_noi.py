@@ -147,18 +147,26 @@ def phan_loai_de_tai(de_tai: dict, endnote: dict, *, tag_rut_bai: str) -> dict:
     """Một đề tài: bao nhiêu tài liệu tham khảo có trong EndNote. Không đo được EndNote HAY không đọc được danh mục TLTK
     (`do_duoc` False) ⇒ các số là None (không đếm là thiếu, không bao giờ «0 · thiếu 0»)."""
     ids = list(de_tai.get("tltk") or [])
+    bi_danh = de_tai.get("bi_danh") or {}
     ra = {"ma": de_tai["ma"], "so_tltk": len(ids), "khong_dinh_danh": int(de_tai.get("khong_dinh_danh") or 0),
           "nguon_danh_muc": str(de_tai.get("nguon") or ""), "danh_muc_do_duoc": de_tai.get("do_duoc", True) is not False,
           "ly_do_danh_muc": str(de_tai.get("ly_do") or ""), "lenh_nap": str(de_tai.get("lenh_nap") or LENH_XEM_DOI_CHIEU),
-          "co_trong_endnote": None, "chi_thung_rac": None, "thieu": [], "rut_bai": []}
+          "co_trong_endnote": None, "chi_thung_rac": None, "thieu": [], "rut_bai": [], "khop_dinh_danh_phu": []}
     if not ra["danh_muc_do_duoc"] or not endnote.get("do_duoc"):
         return ra
     co = rac = 0
     for i in ids:
-        bg = (endnote.get("ban_ghi") or {}).get(i) or []
+        # Một TLTK mang cả PMID lẫn DOI có mặt khi BẤT KỲ định danh nào khớp bản ghi (cùng luật `nap_endnote_de_tai.ma_ban_ghi`:
+        # PMID rồi DOI). Đo 03/12/2026: TLTK 36 của C1a nằm trong EndNote (bản ghi chỉ mang DOI, Accession Number trống) mà bị báo
+        # «thiếu» vì chỉ tra PMID — báo đỏ giả, lệch với công cụ nạp («đã có 56»).
+        theo_id = endnote.get("ban_ghi") or {}
+        bg_chinh = list(theo_id.get(i) or [])
+        bg = bg_chinh + [b for a in bi_danh.get(i) or [] for b in theo_id.get(a) or []]   # đếm theo TLTK: trùng bản ghi vô hại
         song = _ban_ghi_song(bg)
         if song:
             co += 1
+            if not _ban_ghi_song(bg_chinh):
+                ra["khop_dinh_danh_phu"].append(i)   # có trong EndNote nhưng bản ghi thiếu PMID — nói ra, không im
             the: set[str] = set()
             for b in song:
                 the |= set((endnote.get("tag") or {}).get(str(b["rec"]), ()) or ())
@@ -261,7 +269,8 @@ def lenh_nap_de_tai(ma: str, nguon: str) -> str:
 
 def doc_de_tai(goc: Path, NC) -> list[dict]:
     """Đề tài thật + định danh tài liệu tham khảo (PMID trần, hoặc DOI khi không có PMID) theo `NC.doc_danh_muc_tltk` — CÙNG
-    danh mục vault trình bày và công cụ nạp EndNote đọc. Không đọc được danh mục ⇒ `do_duoc=False` + lý do: KHÔNG BAO GIỜ
+    danh mục vault trình bày và công cụ nạp EndNote đọc. `bi_danh` = {định danh chính: [định danh phụ]} (TLTK có cả PMID lẫn
+    DOI ⇒ DOI là phụ) để phép đếm khớp BẤT KỲ định danh nào. Không đọc được danh mục ⇒ `do_duoc=False` + lý do: KHÔNG BAO GIỜ
     «0 TLTK · thiếu 0» (xanh giả — đo 03/12/2026: C1a 60 TLTK bị báo 0 vì bộ đối chiếu bỏ `study_meta` và không đọc đề cương).
     Không có repo y khoa ⇒ []."""
     goc_y = NC.tim_goc_y_khoa(goc)
@@ -270,18 +279,31 @@ def doc_de_tai(goc: Path, NC) -> list[dict]:
     ra = []
     for ma in NC.liet_ke_de_tai(goc_y):
         dm = NC.doc_danh_muc_tltk(goc_y / "exports" / ma)
-        ids = []
+        ids: list[str] = []
+        bi_danh: dict[str, list[str]] = {}
         for r in dm.get("tham_khao") or []:
-            i = str(r.get("pmid") or "").strip() or str(r.get("doi") or "").strip()
+            p = str(r.get("pmid") or "").strip()
+            d = str(r.get("doi") or "").strip()
+            i = p or d
             if i and i not in ids:
                 ids.append(i)
+            if p and d and d not in bi_danh.setdefault(p, []):
+                bi_danh[p].append(d)
         nguon = str(dm.get("nguon") or "")
         canh_bao = [str(c) for c in dm.get("canh_bao") or []]
-        ra.append({"ma": ma, "tltk": ids, "nguon": nguon, "khong_dinh_danh": int(dm.get("khong_dinh_danh") or 0),
+        ra.append({"ma": ma, "tltk": ids, "bi_danh": bi_danh, "nguon": nguon, "khong_dinh_danh": int(dm.get("khong_dinh_danh") or 0),
                    "do_duoc": bool(nguon), "lenh_nap": lenh_nap_de_tai(ma, nguon),
                    "ly_do": "; ".join(canh_bao) if nguon else "; ".join(canh_bao + [
                        "không đọc được danh mục TLTK (mục TLTK của đề cương nộp, DANH_MUC_TRICH_DAN, study_meta.pmids)"])})
     return ra
+
+
+def ids_can_tra(ap_dung: dict, de_tai: list[dict]) -> list[str]:
+    """Mọi định danh phải tra trong EndNote: nguồn Áp dụng + TLTK đề tài + định danh PHỤ (DOI của TLTK có cả PMID) — thiếu
+    định danh phụ thì bản ghi chỉ mang DOI không bao giờ được thấy."""
+    ids = [dinh_danh_tra(k) for k in ap_dung] + [i for d in de_tai for i in d.get("tltk") or []] + \
+        [a for d in de_tai for v in (d.get("bi_danh") or {}).values() for a in v]
+    return sorted(set(ids))
 
 
 def dau_van(goc: Path, thu_vien: Path | None) -> str:
@@ -320,8 +342,7 @@ def chup(goc: Path | None = None, thu_vien: Path | None = ..., vault: Path | Non
         ds = ttw.ngu_canh_dashboard()
         ap_dung = nguon_ap_dung_hien_hanh(ds, ttw, gt, lambda loai, gt_: X.ten_hub(loai, gt_)) if ds else {}
         de_tai = doc_de_tai(goc, NC)
-        ids = [dinh_danh_tra(k) for k in ap_dung] + [i for d in de_tai for i in d["tltk"]]
-        endnote = doc_endnote(thu_vien, sorted(set(ids)), sk, gt)
+        endnote = doc_endnote(thu_vien, ids_can_tra(ap_dung, de_tai), sk, gt)
         vt = doc_vault(X, vault)
         # KHÔNG thấy dashboard ⇒ «0 nguồn Áp dụng» là KHÔNG ĐO ĐƯỢC, tuyệt đối không phải «đồng bộ hết» (xanh giả)
         he = {"do_duoc": bool(ds), "ly_do": "" if ds else "không thấy dashboard nào (EBM-Dashboards vắng) — không xét được mục Áp dụng"}
@@ -568,6 +589,8 @@ def in_bang(anh: dict, ra=print) -> None:
             if d["thieu"]:
                 ra("  thiếu: %s ⇒ %s (chạy khô trước)" % (", ".join(d["thieu"][:8]) + (" …" if len(d["thieu"]) > 8 else ""),
                                                         d.get("lenh_nap") or LENH_XEM_DOI_CHIEU))
+            if d.get("khop_dinh_danh_phu"):
+                ra("  có trong EndNote qua DOI, bản ghi thiếu PMID ở Accession Number: %s" % ", ".join(d["khop_dinh_danh_phu"][:8]))
         if d.get("danh_muc_do_duoc") is not False and d.get("ly_do_danh_muc"):
             ra("  ⚠ %s" % d["ly_do_danh_muc"])
     ra("Cần bác sĩ kiểm chứng.")

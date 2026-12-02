@@ -642,6 +642,27 @@ def test_lien_quan_chi_lay_chu_de_hien_hanh_khong_lay_ban_cu():
     assert kq["chu_de"] == ["chu-de-hien-hanh"], "chủ đề của bản cũ không được lẫn vào"
 
 
+def test_tra_tltk_co_ca_pmid_lan_doi_tim_ho_so_khoa_doi_khi_khong_co_khoa_pmid():
+    """Mục chứng cứ chỉ ghi DOI ⇒ hồ sơ nguồn khoá DOI; TLTK đề tài mang cả PMID lẫn DOI vẫn phải thấy hồ sơ (cùng luật đối
+    chiếu EndNote: khớp BẤT KỲ định danh nào), không báo «chưa có hồ sơ» oan. Có khoá PMID thì khoá PMID thắng."""
+    kd = X.khoa_hub("", X.chuan_doi("10.7759/cureus.77345"))
+    h = X.HoSoHub("DOI", kd[1], doi=kd[1], dong=[{"slug": "cd", "title": "t", "cur": True, "lc": "a"}], rut="chua-kiem-rut-bai")
+    tra = X.lap_tra({kd: h}, {kd: "DOI hồ sơ"})
+    kq = tra({"pmid": "39944421", "doi": "10.7759/CUREUS.77345"})
+    assert kq["ten"] == "DOI hồ sơ" and kq["chu_de"] == ["cd"]
+    assert tra({"pmid": "39944421", "doi": ""})["ten"] is None
+    hp = X.HoSoHub("PMID", "39944421", pmid="39944421", dong=[], rut="chua-kiem-rut-bai")
+    tra2 = X.lap_tra({kd: h, ("PMID", "39944421"): hp}, {kd: "DOI hồ sơ", ("PMID", "39944421"): "PMID hồ sơ"})
+    assert tra2({"pmid": "39944421", "doi": "10.7759/cureus.77345"})["ten"] == "PMID hồ sơ"
+
+
+def test_trich_theo_hub_ghi_ca_khoa_phu_doi_cho_lien_ket_nguoc():
+    d = NC.DeTai(ma="DT", tieu_de="t", tham_khao=[{"pmid": "39944421", "doi": "10.7759/cureus.77345"}, {"pmid": "", "doi": "10.1234/y"}])
+    t = X.trich_theo_hub([d], None)
+    assert t[("PMID", "39944421")] == ["DT"] and t[X.khoa_hub("", X.chuan_doi("10.7759/cureus.77345"))] == ["DT"]
+    assert t[X.khoa_hub("", X.chuan_doi("10.1234/y"))] == ["DT"] and len(t) == 3
+
+
 def test_khong_co_repo_y_khoa_tu_dau_thi_khong_sinh_lop_va_manifest_khong_co_de_tai(tmp_path):
     rc, goc, vault = chay_xong(tmp_path)
     assert rc == 0
