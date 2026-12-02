@@ -16,6 +16,7 @@ from __future__ import annotations
 import ast
 import datetime as dt
 import importlib.util
+import inspect
 import json
 import os
 import subprocess
@@ -222,6 +223,29 @@ def test_de_tai_dem_co_thung_rac_thieu_va_rut_bai():
     en = endnote({"1": [ban_ghi(1)], "2": [ban_ghi(2, thung_rac=True)], "4": [ban_ghi(4)]}, {"4": [RUT]})
     r = DC.phan_loai_de_tai({"ma": "DT", "tltk": ["1", "2", "3", "4"]}, en, tag_rut_bai=RUT)
     assert (r["so_tltk"], r["co_trong_endnote"], r["chi_thung_rac"], r["thieu"], r["rut_bai"]) == (4, 2, 1, ["3"], ["4"])
+
+
+def test_de_tai_tltk_co_ca_pmid_lan_doi_khop_qua_doi_khi_ban_ghi_thieu_pmid_khong_bao_thieu():
+    """Đo 03/12/2026: TLTK 36 của C1a (PMID 39944421 + DOI 10.7759/cureus.77345) nằm trong EndNote (bản ghi 6499 chỉ mang DOI)
+    mà bị báo «thiếu» vì chỉ tra PMID — báo đỏ giả, lệch công cụ nạp. Khớp BẤT KỲ định danh nào ⇒ có, và NÓI RA là khớp phụ."""
+    en = endnote({"10.7/b": [ban_ghi(2)], "3": [ban_ghi(3)], "10.7/c": [ban_ghi(3)]}, {})
+    dt_ = {"ma": "DT", "tltk": ["1", "2", "3"], "bi_danh": {"2": ["10.7/b"], "3": ["10.7/c"], "1": ["10.7/a"]}}
+    r = DC.phan_loai_de_tai(dt_, en, tag_rut_bai=RUT)
+    assert (r["co_trong_endnote"], r["chi_thung_rac"], r["thieu"]) == (2, 0, ["1"])
+    assert r["khop_dinh_danh_phu"] == ["2"], "TLTK 3 khớp PMID trực tiếp — không phải khớp phụ"
+
+
+def test_de_tai_ban_ghi_chinh_trong_thung_rac_ma_dinh_danh_phu_con_song_la_co():
+    en = endnote({"2": [ban_ghi(2, thung_rac=True)], "10.7/b": [ban_ghi(9)]}, {"9": [RUT]})
+    r = DC.phan_loai_de_tai({"ma": "DT", "tltk": ["2"], "bi_danh": {"2": ["10.7/b"]}}, en, tag_rut_bai=RUT)
+    assert (r["co_trong_endnote"], r["chi_thung_rac"], r["thieu"], r["rut_bai"]) == (1, 0, [], ["2"])
+    assert r["khop_dinh_danh_phu"] == ["2"]
+
+
+def test_de_tai_cung_ban_ghi_qua_hai_dinh_danh_khong_dem_hai_lan():
+    en = endnote({"2": [ban_ghi(5)], "10.7/b": [ban_ghi(5)]}, {})
+    r = DC.phan_loai_de_tai({"ma": "DT", "tltk": ["2"], "bi_danh": {"2": ["10.7/b"]}}, en, tag_rut_bai=RUT)
+    assert (r["so_tltk"], r["co_trong_endnote"], r["khop_dinh_danh_phu"]) == (1, 1, [])
 
 
 def test_de_tai_endnote_khong_do_duoc_thi_so_la_none_khong_phai_khong():
@@ -465,6 +489,23 @@ def test_doc_de_tai_lay_pmid_roi_den_doi_khu_trung_bo_rong(tmp_path):
     tk = {"DT": [{"pmid": "1"}, {"pmid": "1"}, {"doi": "10.1/x"}, {"pmid": "", "doi": ""}, {}, {"pmid": " 2 "}]}
     r = DC.doc_de_tai(tmp_path, NcGia(tmp_path, ["DT"], tk))
     assert [d["ma"] for d in r] == ["DT"] and r[0]["tltk"] == ["1", "10.1/x", "2"] and r[0]["do_duoc"] is True
+    assert r[0]["bi_danh"] == {}
+
+
+def test_ids_can_tra_gom_nguon_ap_dung_tltk_va_dinh_danh_phu_khong_trung():
+    de_tai = [{"ma": "A", "tltk": ["1", "10.1/x"], "bi_danh": {"1": ["10.7/b"]}}, {"ma": "B", "tltk": ["1"]}]
+    assert DC.ids_can_tra({"pmid:5": {}, "doi:10.9/z": {}}, de_tai) == ["1", "10.1/x", "10.7/b", "10.9/z", "5"]
+    # khớp DÒNG THI HÀNH của `chup` (không khớp bình luận): lượt đo thật phải tra đúng danh sách này
+    assert any(d.strip().startswith("endnote = doc_endnote(thu_vien, ids_can_tra(ap_dung, de_tai)")
+               for d in inspect.getsource(DC.chup).splitlines())
+
+
+def test_doc_de_tai_tltk_co_ca_pmid_lan_doi_giu_doi_lam_dinh_danh_phu(tmp_path):
+    tk = {"DT": [{"pmid": "39944421", "doi": "10.7759/cureus.77345"}, {"pmid": "39944421", "doi": "10.7759/cureus.77345"},
+                 {"pmid": "", "doi": "10.1111/x"}, {"pmid": "7", "doi": ""}]}
+    r = DC.doc_de_tai(tmp_path, NcGia(tmp_path, ["DT"], tk))
+    assert r[0]["tltk"] == ["39944421", "10.1111/x", "7"]
+    assert r[0]["bi_danh"] == {"39944421": ["10.7759/cureus.77345"]}
 
 
 def test_dau_van_doi_khi_dashboard_doi_ten_hoac_co_va_khi_sdb_doi(tmp_path):
@@ -885,6 +926,16 @@ def test_in_bang_liet_ke_nguon_loi_va_de_tai(tmp_path, capsys):
     assert "PMID 2" in van and "chưa có trong EndNote" in van and "Đề tài DT1: 2 TLTK có PMID/DOI · có trong EndNote 1" in van
     assert "thiếu 1" in van and "thiếu: 9 ⇒ python3 tools/doi_chieu_ba_noi.py" in van    # không rõ nguồn danh mục ⇒ chỉ lệnh xem
     assert "PMID 1 [" not in van                     # nguồn đồng bộ không bị liệt kê như lỗi
+    assert "qua DOI" not in van
+
+
+def test_in_bang_noi_ro_tltk_khop_qua_doi_vi_ban_ghi_thieu_pmid(tmp_path, capsys):
+    a = anh_mau(tmp_path, en=endnote({"10.7/b": [ban_ghi(2)]}, {}),
+                de_tai=[{"ma": "DT1", "tltk": ["2", "9"], "bi_danh": {"2": ["10.7/b"]}}])
+    DC.in_bang(a)
+    van = capsys.readouterr().out
+    assert "có trong EndNote 1" in van and "thiếu: 9 ⇒" in van and "thiếu: 2" not in van
+    assert "có trong EndNote qua DOI, bản ghi thiếu PMID ở Accession Number: 2" in van
 
 
 # ───────────────────────────── (4) GIÁC QUAN HÒM VIỆC ─────────────────────────────

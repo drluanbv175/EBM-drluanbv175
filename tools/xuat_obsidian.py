@@ -1488,6 +1488,12 @@ def lap_tra(hub: dict, ten_map: dict):
     def tra(r: dict) -> dict:
         k = khoa_cua_tham_khao(r)
         h = hub.get(k) if k else None
+        if h is None and chuan_pmid(r.get("pmid")) and chuan_doi(r.get("doi")):
+            # TLTK mang cả PMID lẫn DOI mà hồ sơ nguồn chỉ có khoá DOI (mục chứng cứ ghi DOI, không ghi PMID): thử khoá phụ —
+            # cùng luật với `doi_chieu_ba_noi` (khớp BẤT KỲ định danh nào), không thì báo «chưa có hồ sơ» oan.
+            kd = khoa_hub("", chuan_doi(r.get("doi")))
+            if hub.get(kd) is not None:
+                k, h = kd, hub[kd]
         if h is None:
             return {"ten": None, "rut_ma": "", "rut_duong": False, "chu_de": [],
                     "rut_nhan": "chưa kiểm ở đây (nguồn chưa có hồ sơ trong kho chứng cứ của vault)"}
@@ -1505,6 +1511,9 @@ def trich_theo_hub(de_tai: list | None, de_tai_cu: dict | None) -> dict:
                 k = khoa_cua_tham_khao(r)
                 if k:
                     ra.setdefault(k, set()).add(d.ma)
+                if k and k[0] == "PMID" and chuan_doi(r.get("doi")):
+                    # khoá phụ DOI: hồ sơ nguồn chỉ mang khoá DOI vẫn nhận liên kết ngược (cùng luật `lap_tra`)
+                    ra.setdefault(khoa_hub("", chuan_doi(r.get("doi"))), set()).add(d.ma)
     else:
         for ma, rec in (de_tai_cu or {}).items():
             for k in (rec or {}).get("khoa") or []:
