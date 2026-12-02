@@ -1086,6 +1086,27 @@ def tep_phieu(dash_dir: Path, thang: str) -> tuple[Path, Path]:
 
 # ───────────────────────── giác quan hòm việc (tu_de_xuat_viec.py gọi) ─────────────────────────
 
+def _dong_de_xuat_watchlist(dash_dir: Path, thang: str, nb: int) -> tuple[int, str, str, str]:
+    """Dòng hòm việc cho nhóm (b). 02/12/2026 (NTD-02 — máy xong phần mình trước khi trình): đề xuất do phiếu ghi luôn ở
+    trạng thái `CHUA_SOAN_TRUY_VAN` (máy lịch không soạn truy vấn lâm sàng — BH10) ⇒ bác sĩ KHÔNG có gì để duyệt. Còn mục
+    chưa soạn ⇒ 🤖: phiên Claude soạn truy vấn theo tầng + đo sản lượng rồi mới trình. Mọi mục đã soạn ⇒ 👤 như cũ. Tệp đề
+    xuất vắng/hỏng ⇒ giữ dòng 👤 cũ (chốt NTD-00 tự báo gói chưa đủ; không giấu việc)."""
+    goc = (3, "👤", f"Phiếu tháng {thang}: {nb} thư mục có dashboard mà chủ đề chưa có watchlist — bác sĩ duyệt đề xuất",
+           f"EBM-Dashboards/watchlist.de-xuat.json khoá {KHOA_DE_XUAT}")
+    try:
+        dx = json.loads((Path(dash_dir) / "watchlist.de-xuat.json").read_text(encoding="utf-8")).get(KHOA_DE_XUAT) or {}
+        muc = [m for m in dx.get("chu_de") or [] if isinstance(m, dict)]
+    except (OSError, ValueError, AttributeError):
+        return goc
+    chua = [m for m in muc if m.get("trang_thai") == "CHUA_SOAN_TRUY_VAN" or not m.get("queries")]
+    if not muc or not chua:
+        return goc
+    return (3, "🤖", f"Phiếu tháng {thang}: {nb} thư mục có dashboard mà chủ đề chưa có watchlist — {len(chua)}/{len(muc)} đề "
+                    "xuất CHƯA soạn truy vấn ⇒ phiên Claude soạn truy vấn theo tầng (guideline · sr_ma · rct · moi_vao_pubmed) "
+                    "và đo sản lượng TRƯỚC khi trình bác sĩ (NTD-02)",
+            f"EBM-Dashboards/watchlist.de-xuat.json khoá {KHOA_DE_XUAT} → `queries`; đo: python3 tools/kiem_san_luong_giam_sat.py")
+
+
 def giac_quan(dash_dir: Path, hom_nay: dt.date | None = None) -> tuple[list[tuple[int, str, str, str]], str | None]:
     """([(ưu tiên, 👤|🛎, việc, lệnh)], lý do ⚪ | None). Chưa có phiếu THÁNG NÀY ⇒ ⚪ (không phải «không có việc»). Có phiếu ⇒
     đếm thư mục (a) mà CHƯA có bản dashboard mới hơn bản phiếu ghi (bản nối tiếp đã làm thì tự rơi khỏi dòng nhắc) — 👤; mục
@@ -1103,20 +1124,32 @@ def giac_quan(dash_dir: Path, hom_nay: dt.date | None = None) -> tuple[list[tupl
         return [], f"phiếu {js.name} không đọc được ({type(e).__name__})"
     moi = dashboards_moi_nhat(dash_dir)
     a = [tm for tm in d.get("thu_muc") or [] if tm.get("nhom") == "a"]
-    con = 0
+    chua_lam = []
     for tm in a:
         da_lam = any(lc.get("ngay") and moi.get(lc.get("khoa"), {}).get("ngay", "") > lc["ngay"].replace("-", "")
                      for lc in tm.get("lat_cat") or [])
-        con += not da_lam
+        if not da_lam:
+            chua_lam.append(tm)
     viec = []
-    if con:
-        viec.append((2, "👤", f"Phiếu cập nhật tháng thư mục EndNote {thang}: {len(a)} thư mục cần bản nối tiếp (còn {con} chưa làm) — "
-                        f"bác sĩ duyệt danh sách (agent ≈ {UOC_TINH_NOI_TIEP[0]:g}–{UOC_TINH_NOI_TIEP[1]:g} triệu token/chủ đề)"
-                     .replace(".", ","), f"mở EBM-Dashboards/derivatives/{TIEN_TO_TEP}{thang}.md"))
+    if chua_lam:
+        # 02/12/2026 (NTD-00 — gói trình đủ bốn trụ): dòng cũ không nêu LÝ DO phải chạy lẫn PHẠM VI chạy ⇒ gói duyệt chi
+        # (TQ-08) bị chốt NTD-00 xếp «chưa sẵn sàng». Cả hai lấy từ CHÍNH phiếu: thư mục (a) ưu tiên = có guideline/đồng
+        # thuận mới (hoặc M1/quá hạn tuổi), theo dõi = chỉ có ≥ NGUONG_SR_RCT tổng quan/RCT mới; phạm vi = đúng các lát
+        # `--topic` của thư mục chưa làm (mỗi lát một lệnh orchestrator ở §1.2 của phiếu).
+        n_ut = sum(1 for tm in chua_lam if tm.get("uu_tien"))
+        lat = [str(lc.get("lat")) for tm in chua_lam for lc in tm.get("lat_cat") or [] if lc.get("lat")]
+        ly_do = (f"dashboard CŨ so với chứng cứ mới: {n_ut} có guideline/đồng thuận mới hoặc quá hạn · "
+                 f"{len(chua_lam) - n_ut} chỉ có ≥ {NGUONG_SR_RCT} tổng quan/RCT mới")
+        pham_vi = (f"phạm vi {len(lat)} chủ đề, mỗi chủ đề một lệnh: python3 ops/orchestrator.py --topic \"{lat[0]}\" --online"
+                   + (f" … (+{len(lat) - 1} chủ đề ở §1.2)" if len(lat) > 1 else "")) if lat else \
+            "phiếu không ghi lát cắt `--topic` nào — mở §1.2"
+        viec.append((2, "👤", f"Phiếu cập nhật tháng thư mục EndNote {thang}: {len(a)} thư mục cần bản nối tiếp (còn {len(chua_lam)} "
+                        f"chưa làm) — {ly_do} — bác sĩ duyệt danh sách (agent ≈ {UOC_TINH_NOI_TIEP[0]:g}–"
+                        f"{UOC_TINH_NOI_TIEP[1]:g} triệu token/chủ đề)".replace(".", ","),
+                     f"mở EBM-Dashboards/derivatives/{TIEN_TO_TEP}{thang}.md §1.2 — {pham_vi}"))
     nb = sum(1 for tm in d.get("thu_muc") or [] if tm.get("nhom") == "b")
     if nb:
-        viec.append((3, "👤", f"Phiếu tháng {thang}: {nb} thư mục có dashboard mà chủ đề chưa có watchlist — bác sĩ duyệt đề xuất",
-                     f"EBM-Dashboards/watchlist.de-xuat.json khoá {KHOA_DE_XUAT}"))
+        viec.append(_dong_de_xuat_watchlist(dash_dir, thang, nb))
     vm = d.get("viec_muc") or {}
     chia = chia_thieu_pdf(vm.get("thieu_pdf") or [])
     n_may, n_khoi = chia["co"] + chia["chua_biet"], len(vm.get("thieu_khoi") or [])

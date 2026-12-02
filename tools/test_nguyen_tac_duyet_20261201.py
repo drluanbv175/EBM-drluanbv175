@@ -427,7 +427,9 @@ def test_trach_nhiem_cong_la_phep_do_khach_quan(tmp_path):
     def chay(kl):
         def _f(lenh):
             goi_lenh.append(lenh)
-            return 0, json.dumps({"ket_luan": kl, "so_dat": 9, "so_tieu_chi": 18, "trang_thai_song": "X"})
+            # mã thoát THẬT của trach-nhiem theo kết luận (0 hoàn chỉnh · 1 còn việc) — fixture không được trả mã sai
+            return (0 if kl in N.KET_LUAN_AGENT_XONG else 1), json.dumps({"ket_luan": kl, "so_dat": 9, "so_tieu_chi": 18,
+                                                                           "trang_thai_song": "X"})
         return _f
     viec = "C1a: 0/6 cổng cứng có chữ ký — bước tiếp là hồ sơ G2 nộp IRB thật"
     g = N.goi_duyet(viec, LENH_THAT, "TQ-02", goc_mea=goc, chay=chay("AGENT_XONG_CHO_NGUOI"))

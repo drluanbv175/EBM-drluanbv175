@@ -386,8 +386,16 @@ def _dg_cong_cu_ghi(ctx: dict) -> tuple[str, str]:
     return ("chưa đạt", f"công cụ ghi không có: {', '.join(mat)}") if mat else ("đạt", f"công cụ ghi có thật: {', '.join(cc)}")
 
 
+# Kết luận «phần agent của cổng HOÀN CHỈNH» — đúng tập mã thoát 0 của `hoi_dong_cong.ma_thoat_trach_nhiem` (repo y khoa):
+# DAT_TIEU_CHI (mọi tiêu chí đạt — vd G3 không có vai ký) · AGENT_XONG_CHO_NGUOI. Vá 02/12/2026: bản cũ chỉ nhận
+# AGENT_XONG_CHO_NGUOI ⇒ gói «cổng G3 BTM đang chặn» bị báo «phần agent chưa xong» trong khi trach-nhiem trả DAT_TIEU_CHI
+# 27/27 tiêu chí, mã 0.
+KET_LUAN_AGENT_XONG = ("DAT_TIEU_CHI", "AGENT_XONG_CHO_NGUOI")
+
+
 def _dg_trach_nhiem(ctx: dict) -> tuple[str, str]:
-    """Phần agent của cổng hoàn chỉnh ⇔ `hoi_dong_cong.py trach-nhiem --json` kết luận AGENT_XONG_CHO_NGUOI (CLAUDE.md §1)."""
+    """Phần agent của cổng hoàn chỉnh ⇔ `hoi_dong_cong.py trach-nhiem --json` mã 0 với kết luận thuộc KET_LUAN_AGENT_XONG
+    (CLAUDE.md §1). Mã thoát phải khớp kết luận (0 ⇔ hoàn chỉnh) — lệch ⇒ «chưa đo được», không đoán bên nào đúng."""
     chu = f"{ctx['viec']} {ctx['lenh']}"
     m_dt = _RE_DE_TAI.search(chu)
     st = m_dt.group(0) if m_dt else next((v for k, v in BI_DANH_DE_TAI.items() if re.search(rf"\b{k}\b", chu)), None)
@@ -403,9 +411,14 @@ def _dg_trach_nhiem(ctx: dict) -> tuple[str, str]:
         d = json.loads(out)
     except (OSError, subprocess.SubprocessError, ValueError) as exc:
         return "chưa đo được", f"{lenh_in} lỗi {type(exc).__name__}"
+    if not isinstance(d, dict):
+        return "chưa đo được", f"{lenh_in} trả JSON không phải đối tượng"
     kl = str(d.get("ket_luan") or "")
     tom = f"{lenh_in} → {kl} · {d.get('so_dat')}/{d.get('so_tieu_chi')} tiêu chí · sống {d.get('trang_thai_song')}"
-    return ("đạt" if kl == "AGENT_XONG_CHO_NGUOI" else "chưa đạt"), tom
+    xong = kl in KET_LUAN_AGENT_XONG
+    if kl == "KHONG_DO_DUOC" or (ma == 0) != xong:
+        return "chưa đo được", f"{tom} — mã thoát {ma} không khớp kết luận"
+    return ("đạt" if xong else "chưa đạt"), tom
 
 
 def _dg_ci_pr(ctx: dict) -> tuple[str, str]:
@@ -431,7 +444,7 @@ TIEU_CHI: dict[str, tuple[str, Any, bool]] = {
     "can_cu": ("Căn cứ mở/chạy lại được — tệp tồn tại, không đường dẫn rút gọn", _dg_can_cu, True),
     "cong_cu_ghi": ("Có đường ghi quyết định đúng loại (công cụ/nút có thật, hoặc lời bác sĩ trong chat)",
                     _dg_cong_cu_ghi, True),
-    "trach_nhiem_cong": ("Phần agent của cổng hoàn chỉnh — trach-nhiem kết luận AGENT_XONG_CHO_NGUOI",
+    "trach_nhiem_cong": ("Phần agent của cổng hoàn chỉnh — trach-nhiem mã 0 (DAT_TIEU_CHI hoặc AGENT_XONG_CHO_NGUOI)",
                          _dg_trach_nhiem, True),
     "ci_pr": ("PR: CI xanh, không xung đột, nêu tệp y khoa chạm tới", _dg_ci_pr, True),
     "ly_do_chay": ("Có lý do phải chạy/làm lại: kết quả hiện có đã cũ/đổi/nợ hạn/chưa đo",
