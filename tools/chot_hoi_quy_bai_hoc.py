@@ -12273,8 +12273,8 @@ def bh186_ban_sao_obsidian_ban_cu_khong_thanh_chu_de_va_khong_lam_ban_vault():
         ls = (vault / m.THU_MUC_BANG_CHUNG / "PMID 444.md").read_text(encoding="utf-8")
         if re.search(r"^lech_decision: true$", ls, re.M) or not re.search(r"^doi_qua_cac_ban: true$", ls, re.M):
             return False, "PMID 444 chỉ đổi quyết định QUA các bản của một chủ đề mà bị báo «lệch» (hoặc thiếu doi_qua_cac_ban) — con số lệch lại phình"
-        ghi_cu = (vault / "Chủ đề" / (m.slug_chu_de("WebDashboard_EBM_A_20260901.html") + ".md")).read_text(encoding="utf-8")
-        ghi_moi = (vault / "Chủ đề" / (m.slug_chu_de("WebDashboard_EBM_A_20261120.html") + ".md")).read_text(encoding="utf-8")
+        ghi_cu = (vault / m.THU_MUC_CHU_DE / (m.slug_chu_de("WebDashboard_EBM_A_20260901.html") + ".md")).read_text(encoding="utf-8")
+        ghi_moi = (vault / m.THU_MUC_CHU_DE / (m.slug_chu_de("WebDashboard_EBM_A_20261120.html") + ".md")).read_text(encoding="utf-8")
         if "ebm/ban-cu" not in ghi_cu or "ebm/ban-cu" in ghi_moi:
             return False, "thẻ «ebm/ban-cu» không đúng chỗ: chỉ bản A CŨ được gắn, bản hiện hành thì không"
         # (3) chạy lại KHÔNG chạm tệp nào (nội dung + mtime)

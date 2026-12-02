@@ -458,8 +458,9 @@ def render_de_tai(d: DeTai, hom_nay: dt.date, tra) -> str:
     tra_cuu = tra_hop_nhat(d, tra, hom_nay)
     duong = [(r, t) for r, t in tra_cuu if t.get("rut_duong")]
     co = [(r, t) for r, t in tra_cuu if t.get("ten")]
+    # `do_ngay` = ngày đo (ISO): ghi chú chỉ là ẢNH CHỤP lúc đó; khung nhìn Bases «Bảng canh đề tài» tính độ cũ theo hôm nay.
     fm = _khung_yaml({"ebm_sinh_tu_dong": True, "loai": "de-tai-nghien-cuu", "ma_de_tai": d.ma, "do_duoc": d.do_duoc,
-                      "khau_dang_mo": d.khau_dang_mo, "so_tltk": len(d.tham_khao), "so_tltk_co_ho_so": len(co),
+                      "do_ngay": hom_nay.isoformat(), "khau_dang_mo": d.khau_dang_mo, "so_tltk": len(d.tham_khao), "so_tltk_co_ho_so": len(co),
                       "tltk_da_rut_hoac_quan_ngai": len(duong), "can_bac_si_kiem_chung": True,
                       "tags": ["ebm/de-tai"] + (["ebm/da-rut"] if duong else [])})
     L = [fm, "", "# Đề tài: %s" % _esc(d.tieu_de), "**Mã:** `%s`" % d.ma, "",

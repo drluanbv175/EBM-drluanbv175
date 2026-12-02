@@ -1,0 +1,194 @@
+#!/usr/bin/env python3
+"""Khung nhìn Bases cho vault Obsidian — bảng SỐNG, sắp xếp/lọc được, KHÔNG cần plugin (Bases là plugin LÕI của Obsidian).
+
+Vì sao có (02/12/2026, bác sĩ: «tiếp tục nâng cấp và hoàn thiện»): các trang chỉ mục (`Độ tươi`, `Lệch giữa các chủ đề`…) là bảng
+TĨNH Markdown — tính một lần lúc sinh, không bấm cột để sắp xếp được, và tuổi của chủ đề đứng yên ở ngày sinh. Bases đọc thẳng
+các thuộc tính (frontmatter) mà bộ sinh ĐÃ ghi sẵn (`cap_nhat`, `so_muc_apply`, `rut_bai_dau_hieu`, `lech_decision`…) nên không đổi
+nội dung ghi chú nào, và tính TUỔI theo NGÀY HÔM NAY ngay khi mở — «chủ đề này đã bao lâu chưa cập nhật» luôn đúng dù bản sao
+chưa được sinh lại.
+
+Nguyên tắc (giữ nguyên các luật của vault):
+- ĐỌC MỘT CHIỀU: tệp `.base` là khung nhìn, KHÔNG ghi gì vào ghi chú, không đổi `decision`/`gradeLevel`, không phán đúng/sai.
+- Sinh TỰ ĐỘNG, tất định (không in giờ chạy), thuộc manifest như mọi tệp sinh tự động — bác sĩ bấm sắp xếp cột trong Obsidian thì
+  Obsidian ghi lại tệp ⇒ lượt sinh sau coi là «sửa tay» (lưu `.bak` rồi ghi lại bản chuẩn). Muốn giữ khung nhìn riêng: nhân bản
+  tệp `.base` sang `Ghi chú của tôi/` (hệ không bao giờ ghi vào đó).
+- Chỉ dùng cú pháp có trong tài liệu chính thức (help.obsidian.md → Bases syntax): `filters` · `formulas` · `properties` · `views`,
+  hàm `file.inFolder()` · `today()` · `date()` · `if()`. Công cụ KHÔNG nhập thư viện YAML — khối YAML do bộ phát nhỏ ở đây viết
+  (CI chỉ có pytest) và được test khoá nguyên văn.
+- Đo bằng Obsidian THẬT (ảnh/cây AX), không chỉ test chuỗi: 02/12/2026 đã mở từng khung nhìn ở Obsidian 1.15.1.
+
+Hàm chính: `dung_khung_nhin(thu_muc) -> {đường dẫn tương đối: văn bản .base}` (thuần, tất định).
+"""
+from __future__ import annotations
+
+import json
+import re
+
+TEN_BANG_CHU_DE = "Bảng canh chủ đề.base"
+TEN_BANG_NGUON = "Bảng canh nguồn.base"
+TEN_BANG_DE_TAI = "Bảng canh đề tài.base"
+
+THANG_TRE = 12                                # chủ đề quá 12 tháng chưa cập nhật = «cũ» (cùng ngưỡng 🟡 của trang «Độ tươi»)
+NGAY_TRONG_THANG = 30.44                      # 365,25 / 12 — đổi ngày → tháng; làm tròn XUỐNG (đủ tháng mới tính)
+
+
+# ───────────────────────────── bộ phát YAML tối giản ─────────────────────────────
+# Chuỗi trùng từ khoá YAML phải được đặt trong nháy (nếu không YAML đọc thành bool/null).
+_TU_KHOA_YAML = {"true", "false", "null", "yes", "no", "on", "off", "y", "n", "~"}
+
+
+def _khoa(k: str) -> str:
+    return k if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_.]*", k) else json.dumps(k, ensure_ascii=False)
+
+
+def _vo_huong(v) -> str:
+    """Giá trị vô hướng. Chuỗi có nháy kép (biểu thức) ⇒ nháy đơn cho dễ đọc; còn lại nháy kép kiểu JSON (hợp lệ YAML)."""
+    if isinstance(v, bool):
+        return "true" if v else "false"
+    if isinstance(v, (int, float)):
+        return repr(v)
+    s = str(v)
+    if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_.]*", s) and s.lower() not in _TU_KHOA_YAML:
+        return s                                          # định danh/kiểu (table, ASC, note.cap_nhat…): để trần cho dễ đọc
+    if "'" not in s and '"' in s:
+        return "'" + s + "'"
+    return json.dumps(s, ensure_ascii=False)
+
+
+def phat_yaml(obj, muc: int = 0) -> list[str]:
+    """dict/list/vô hướng → các dòng YAML (thụt 2 dấu cách). Chỉ đủ cho khuôn `.base`; thứ tự khoá = thứ tự chèn."""
+    le = "  " * muc
+    ra: list[str] = []
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            if isinstance(v, (dict, list)) and v:
+                ra.append("%s%s:" % (le, _khoa(k)))
+                ra.extend(phat_yaml(v, muc + 1))
+            else:
+                ra.append("%s%s: %s" % (le, _khoa(k), "{}" if isinstance(v, dict) else "[]" if isinstance(v, list) else _vo_huong(v)))
+    elif isinstance(obj, list):
+        for it in obj:
+            if isinstance(it, (dict, list)) and it:
+                con = phat_yaml(it, muc + 1)
+                ra.append(le + "- " + con[0][len(le) + 2:])          # dòng đầu của phần tử nằm ngay sau «- »
+                ra.extend(con[1:])
+            else:
+                ra.append("%s- %s" % (le, "{}" if isinstance(it, dict) else "[]" if isinstance(it, list) else _vo_huong(it)))
+    else:
+        ra.append(le + _vo_huong(obj))
+    return ra
+
+
+def _tep(noi_dung: dict) -> str:
+    return "\n".join(phat_yaml(noi_dung)) + "\n"
+
+
+# ───────────────────────────── ba khung nhìn ─────────────────────────────
+def _bang(ten: str, cot: list[str], sap: str | None = None, huong: str = "ASC", loc=None, nhom: str | None = None,
+          gioi_han: int | None = None) -> dict:
+    v: dict = {"type": "table", "name": ten}
+    if gioi_han:
+        v["limit"] = gioi_han
+    if loc:
+        v["filters"] = loc
+    if nhom:
+        v["groupBy"] = {"property": nhom, "direction": "ASC"}
+    v["order"] = cot
+    if sap:
+        v["sort"] = [{"property": sap, "direction": huong}]
+    return v
+
+
+def bang_canh_chu_de(thu_muc_chu_de: str) -> str:
+    """Chủ đề (BẢN HIỆN HÀNH) — độ tươi sống, mục «Áp dụng ngay», dấu hiệu rút bài, chưa kiểm rút bài, theo chuyên khoa."""
+    # Cột QUAN TRỌNG đứng trước (cửa sổ hẹp chỉ thấy vài cột đầu): tên · ngày · tuổi hôm nay · ba chỉ báo an toàn · phần mô tả
+    cot = ["file.name", "note.cap_nhat_ngay", "formula.tuoi_thang", "note.so_muc_apply", "note.rut_bai_dau_hieu",
+           "note.chua_kiem_rut_bai", "note.chuyen_khoa", "note.so_muc"]
+    return _tep({
+        "filters": {"and": ['file.inFolder("%s")' % thu_muc_chu_de, "ban_hien_hanh == true"]},
+        "formulas": {
+            # tuổi theo NGÀY HÔM NAY lúc mở. Dùng `cap_nhat_ngay` (ISO, bộ sinh đã chuẩn hoá từ `meta.updated` — dashboard có khi ghi
+            # «08 tháng 6 năm 2026»); không có ngày ⇒ để TRỐNG (không đoán «mới» hay «cũ»)
+            "tuoi_thang": "if(cap_nhat_ngay, ((today() - date(cap_nhat_ngay)).days / %s).floor())" % NGAY_TRONG_THANG,
+        },
+        "properties": {
+            "file.name": {"displayName": "Chủ đề"},
+            "note.cap_nhat_ngay": {"displayName": "Cập nhật"},
+            "formula.tuoi_thang": {"displayName": "Tuổi hôm nay (tháng)"},
+            "note.so_muc_apply": {"displayName": "Mục «Áp dụng ngay»"},
+            "note.rut_bai_dau_hieu": {"displayName": "Mục đã rút/quan ngại"},
+            "note.chua_kiem_rut_bai": {"displayName": "Mục CHƯA kiểm rút bài"},
+            "note.chuyen_khoa": {"displayName": "Chuyên khoa"},
+            "note.so_muc": {"displayName": "Số mục"},
+        },
+        "views": [
+            _bang("Cũ nhất trước", cot, "note.cap_nhat_ngay"),
+            _bang("Quá %d tháng chưa cập nhật" % THANG_TRE, cot, "note.cap_nhat_ngay", loc="formula.tuoi_thang >= %d" % THANG_TRE),
+            _bang("Có mục «Áp dụng ngay»", cot, "note.so_muc_apply", "DESC", loc="so_muc_apply > 0"),
+            _bang("Có mục đã rút/quan ngại", cot, "note.rut_bai_dau_hieu", "DESC", loc="rut_bai_dau_hieu > 0"),
+            _bang("Còn mục chưa kiểm rút bài", cot, "note.chua_kiem_rut_bai", "DESC", loc="chua_kiem_rut_bai > 0"),
+            _bang("Theo chuyên khoa", cot, "note.cap_nhat_ngay", nhom="note.chuyen_khoa"),
+        ],
+    })
+
+
+def bang_canh_nguon(thu_muc_bang_chung: str) -> str:
+    """Hồ sơ nguồn (PMID/DOI) — lệch quyết định/mức chứng cứ giữa các chủ đề, đã rút/quan ngại, được nhiều chủ đề cùng trích."""
+    cot = ["file.name", "note.so_chu_de_hien_hanh", "note.so_ban", "note.lech_decision", "note.lech_hang", "note.rut_bai"]
+    return _tep({
+        "filters": {"and": ['file.inFolder("%s")' % thu_muc_bang_chung]},
+        "properties": {
+            "file.name": {"displayName": "Nguồn"},
+            "note.so_chu_de_hien_hanh": {"displayName": "Số chủ đề hiện hành trích"},
+            "note.so_ban": {"displayName": "Số bản dashboard"},
+            "note.lech_decision": {"displayName": "Lệch quyết định"},
+            "note.lech_hang": {"displayName": "Lệch mức chứng cứ"},
+            "note.rut_bai": {"displayName": "Tình trạng rút bài"},
+        },
+        "views": [
+            _bang("Lệch quyết định", cot, "note.so_chu_de_hien_hanh", "DESC", loc="lech_decision == true"),
+            _bang("Lệch mức chứng cứ", cot, "note.so_chu_de_hien_hanh", "DESC", loc="lech_hang == true"),
+            _bang("Đã rút / quan ngại", cot, "file.name", loc={"or": ['rut_bai == "da-rut"', 'rut_bai == "quan-ngai"']}),
+            _bang("Nhiều chủ đề cùng trích", cot, "note.so_chu_de_hien_hanh", "DESC", loc="so_chu_de_hien_hanh >= 2"),
+        ],
+    })
+
+
+def bang_canh_de_tai(thu_muc_nghien_cuu: str) -> str:
+    """Đề tài nghiên cứu G0–G10 — cổng đang mở, độ cũ của LẦN ĐO (tính theo hôm nay), đề tài không đo được."""
+    cot = ["file.name", "note.khau_dang_mo", "note.do_duoc", "note.do_ngay", "formula.do_cu_ngay", "note.so_tltk",
+           "note.so_tltk_co_ho_so", "note.tltk_da_rut_hoac_quan_ngai"]
+    return _tep({
+        "filters": {"and": ['file.inFolder("%s")' % thu_muc_nghien_cuu, 'loai == "de-tai-nghien-cuu"']},
+        "formulas": {
+            # độ cũ của ảnh chụp tình trạng (ghi chú đề tài chỉ là bản chụp lúc `do_ngay`); thiếu `do_ngay` ⇒ trống
+            "do_cu_ngay": "if(do_ngay, (today() - date(do_ngay)).days)",
+        },
+        "properties": {
+            "file.name": {"displayName": "Đề tài"},
+            "note.khau_dang_mo": {"displayName": "Cổng đang mở"},
+            "note.do_duoc": {"displayName": "Đo được"},
+            "note.do_ngay": {"displayName": "Đo ngày"},
+            "formula.do_cu_ngay": {"displayName": "Lần đo cách hôm nay (ngày)"},
+            "note.so_tltk": {"displayName": "Số TLTK"},
+            "note.so_tltk_co_ho_so": {"displayName": "TLTK có hồ sơ nguồn"},
+            "note.tltk_da_rut_hoac_quan_ngai": {"displayName": "TLTK đã rút/quan ngại"},
+        },
+        "views": [
+            _bang("Cổng đang mở", cot, "note.khau_dang_mo"),
+            _bang("Lần đo cũ nhất trước", cot, "note.do_ngay"),
+            _bang("Không đo được", cot, "file.name", loc="do_duoc == false"),
+        ],
+    })
+
+
+def dung_khung_nhin(thu_muc_chi_muc: str, thu_muc_chu_de: str, thu_muc_bang_chung: str,
+                    thu_muc_nghien_cuu: str | None) -> dict[str, str]:
+    """{đường dẫn tương đối: văn bản .base}. Khung nhìn đề tài chỉ có khi lớp «Nghiên cứu» được nạp (`thu_muc_nghien_cuu` ≠ None)."""
+    ra = {
+        "%s/%s" % (thu_muc_chi_muc, TEN_BANG_CHU_DE): bang_canh_chu_de(thu_muc_chu_de),
+        "%s/%s" % (thu_muc_chi_muc, TEN_BANG_NGUON): bang_canh_nguon(thu_muc_bang_chung),
+    }
+    if thu_muc_nghien_cuu:
+        ra["%s/%s" % (thu_muc_chi_muc, TEN_BANG_DE_TAI)] = bang_canh_de_tai(thu_muc_nghien_cuu)
+    return ra
