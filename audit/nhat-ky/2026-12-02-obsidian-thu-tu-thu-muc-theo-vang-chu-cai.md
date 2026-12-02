@@ -18,3 +18,4 @@
 (a) KHÔNG áp bản mới lên vault thật TRƯỚC khi gộp vào master: mã master cũ chạy lại sẽ coi mọi khoá tên mới là «mồ côi», xoá ~2.800 tệp rồi sinh lại theo tên cũ (rào `giam_manh` đếm tiền tố `Chủ đề/` cũ nên không chặn) ⇒ OneDrive rung dữ dội. Thứ tự đúng: gộp → kéo cây chính → `--ap-dung` trên vault.
 (b) Đổi tên/thứ tự thư mục lần nữa ⇒ thêm cặp vào `THU_MUC_TEN_CU` để vault đang dùng được chuyển tiếp.
 (c) Trong test, mô phỏng «vault kiểu cũ» phải đổi cả khoá manifest, nếu không phép thử đi qua nhánh khác (chỉ đổi khoá) và đột biến «không đổi khoá» lọt.
+(d) CI `windows-latest` đỏ 3 test (xanh trên Mac): test dựng tệp giả có băm ghi vào manifest bằng `Path.write_text`, Windows đổi `\n` → `\r\n` nên băm trên đĩa lệch ⇒ công cụ coi là «sửa tay». Tệp giả mà băm phải khớp manifest thì ghi bằng hàm ghi của công cụ (`ghi_nguyen_tu`, `newline="\n"`). Đo trên Mac xanh KHÔNG đủ cho test đụng băm tệp — CI Windows là phép đo thật.
