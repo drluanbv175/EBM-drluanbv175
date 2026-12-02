@@ -36,7 +36,8 @@
         "tools/test_xuat_obsidian_20261201.py::test_cong_fail_khong_xuat_va_duoc_liet_ke",
         "tools/test_xuat_obsidian_20261201.py::test_vang_so_khong_bao_gio_la_sach",
         "tools/test_xuat_obsidian_20261201.py::test_da_kiem_chi_khi_so_co_dau_vet",
-        "tools/test_xuat_obsidian_20261201.py::test_so_hong_thanh_chua_kiem_toan_bo"
+        "tools/test_xuat_obsidian_20261201.py::test_so_hong_thanh_chua_kiem_toan_bo",
+        "tools/test_dong_bo_ba_noi_vault_20261202.py::test_dung_ban_sao_khong_co_anh_chup_thi_chua_do_khong_phai_dong_bo"
       ]}
     },
     "KN-03": {
@@ -72,14 +73,16 @@
     "KN-05": {
       "endnote": {"chot": [
         "BH165",
-        "tools/test_cap_nhat_thang_thu_muc_endnote_20261112.py::test_khai_lich_va_quyen_nhat_quan"
+        "tools/test_cap_nhat_thang_thu_muc_endnote_20261112.py::test_khai_lich_va_quyen_nhat_quan",
+        "tools/test_dong_bo_ba_noi_vault_20261202.py::test_pham_vi_ghi_co_lenh_ghi_that_moi_phong_chay_kho_thi_khong"
       ], "ghi_chu": "bước ⑧ của xuat_goi_cap_nhat.py + tác vụ tháng cap-nhat-thang-ebm; bước GHI chỉ phiên có người (KN-08)"},
       "obsidian": {"chot": [
         "tools/test_xuat_obsidian_20261201.py::test_buoc_10_phong_nen_khi_binh_thuong_va_khong_doi_rc_final",
         "tools/test_xuat_obsidian_20261201.py::test_buoc_10_nam_sau_buoc_9_va_truoc_tieu_de_tom_tat",
         "tools/test_xuat_obsidian_20261201.py::test_tu_sua_chua_co_muc_obsidian_kiem_nhanh_va_sua_o_nen",
         "tools/test_xuat_obsidian_20261201.py::test_cua_vao_router_obsidian_ve_dung_chu_va_khong_cuop_ca_lam_sang",
-        "tools/test_obsidian_giac_quan_hom_viec_20261201.py::test_main_that_su_goi_giac_quan_obsidian"
+        "tools/test_obsidian_giac_quan_hom_viec_20261201.py::test_main_that_su_goi_giac_quan_obsidian",
+        "tools/test_xuat_obsidian_20261201.py::test_dong_bo_ba_noi_luot_ghi_mang_van_tay_va_phong_nguoc_chi_khi_ap_dung"
       ]}
     },
     "KN-06": {
@@ -98,8 +101,11 @@
       "endnote": {"chot": [
         "tools/test_endnote_giao_dich_treo_20261103.py::test_giao_dich_treo_tinh_tuoi_theo_gio_mo",
         "tools/test_endnote_giao_dich_treo_20261103.py::test_tinh_trang_giao_dich_ngan_khong_bao",
-        "tools/test_cap_nhat_thang_thu_muc_endnote_20261112.py::test_giac_quan_trang_khi_chua_co_phieu_va_dem_con_lai"
-      ], "ghi_chu": "độ tươi của EndNote theo sự kiện (bước ⑧ sau mỗi bộ năm) + phiếu tháng canh chủ đề thiếu bản nối tiếp; hạn đo được là giao dịch ghi treo"},
+        "tools/test_cap_nhat_thang_thu_muc_endnote_20261112.py::test_giac_quan_trang_khi_chua_co_phieu_va_dem_con_lai",
+        "tools/test_dong_bo_ba_noi_vault_20261202.py::test_tha_khoa_that_moi_phong_khoa_tam_hay_khoa_nguoi_khac_thi_khong",
+        "tools/test_dong_bo_ba_noi_vault_20261202.py::test_ghi_theo_su_kien_phong_khi_noi_dung_moi_khong_phong_khi_chi_do_lai",
+        "tools/test_dong_bo_ba_noi_vault_20261202.py::test_can_phong_lai_chua_bat_khong_bao_cu_co_anh_tuoi_thi_khong"
+      ], "ghi_chu": "độ tươi của EndNote theo sự kiện (bước ⑧ sau mỗi bộ năm) + phiếu tháng canh chủ đề thiếu bản nối tiếp; hạn đo được là giao dịch ghi treo · Đồng bộ ba nơi theo SỰ KIỆN (02/12/2026): nhả khoá ghi EndNote THẬT sau ≥ 1 lệnh ghi (`khoa_ghi_endnote._tha_khoa` — chỗ mọi đường ghi cùng đi qua) ⇒ `doi_chieu_ba_noi.py --phong-nen` (chỉ ĐỌC EndNote) ⇒ ảnh chụp có nội dung mới ⇒ làm mới vault (trang «Đồng bộ ba nơi» + `dong_bo_endnote` của hồ sơ nguồn); lượt làm mới vault thấy ảnh chụp thiếu/cũ ≥ 6 giờ/lệch dữ liệu nguồn ⇒ phóng đo lại. Hạn tươi ảnh chụp = 6 giờ (HAN_ANH_CHUP_GIO). CÒN HỞ NÓI THẬT: sửa TAY trong EndNote (không qua hệ) chỉ được bắt ở lần kích hoạt kế tiếp (đầu phiên/lượt làm mới vault)."},
       "obsidian": {
         "chot": [
           "tools/test_obsidian_giac_quan_hom_viec_20261201.py::test_ban_sao_cu_nhung_trong_han_an_han_khong_dong_nao",
@@ -108,7 +114,8 @@
           "tools/test_so_xac_minh_lam_moi_obsidian_20261202.py::test_ghi_so_that_dang_ky_lam_moi_obsidian_khi_thoat",
           "tools/test_so_xac_minh_lam_moi_obsidian_20261202.py::test_khi_thoat_phong_dung_lenh_o_nen_tach_tien_trinh",
           "tools/test_so_xac_minh_lam_moi_obsidian_20261202.py::test_lenh_phong_khop_cong_cu_xuat_obsidian_that",
-          "tools/test_so_xac_minh_lam_moi_obsidian_20261202.py::test_ghi_so_thuc_su_goi_ham_danh_dau_sau_khi_ghi_thanh_cong"
+          "tools/test_so_xac_minh_lam_moi_obsidian_20261202.py::test_ghi_so_thuc_su_goi_ham_danh_dau_sau_khi_ghi_thanh_cong",
+          "tools/test_dong_bo_ba_noi_vault_20261202.py::test_da_cu_theo_van_tay_doi_chieu_va_trang_dong_bo"
         ],
         "ghi_chu": "Làm mới theo SỰ KIỆN (02/12/2026): mọi lần ghi sổ rút bài thành công trên sổ THẬT của cây có dữ liệu + cổng (ghi_so — một cửa duy nhất) đăng ký phóng `xuat_obsidian.py --phong-nen` ở NỀN lúc tiến trình thoát; công cụ ấy tự so băm (tươi thì không làm gì), có khoá, chặn khi số chủ đề giảm mạnh. Cộng hook đầu phiên (tu_sua_chua) + bước ⑩ sau bộ năm. Hạn tươi đo được = giác quan hòm việc (báo từ 48 giờ). CÒN HỞ NÓI THẬT: sửa tay dashboard giữa một phiên dài (không qua bộ năm, không ghi sổ) chỉ được làm mới ở đầu phiên kế tiếp — hòm việc canh từ 48 giờ. Đo đầu-cuối ngoài pytest 02/12/2026: ghi sổ ở thư mục thử ⇒ nhật ký chuỗi cho thấy `--phong-nen` rồi `--ap-dung --trong-nen` chạy thật."
       }
@@ -130,12 +137,14 @@
       "endnote": {"chot": [
         "BH165",
         "tools/test_endnote_da_nen_cau_hinh_20261015.py::test_main_cau_hinh_hong_bao_hong_khong_bao_chua_cau_hinh",
-        "tools/test_endnote_giao_dich_treo_20261103.py::test_tinh_trang_va_main_bao_do_khi_treo"
+        "tools/test_endnote_giao_dich_treo_20261103.py::test_tinh_trang_va_main_bao_do_khi_treo",
+        "tools/test_dong_bo_ba_noi_vault_20261202.py::test_phong_doi_chieu_nuot_loi_khong_lam_hong_luot_ghi"
       ]},
       "obsidian": {"chot": [
         "tools/test_xuat_obsidian_20261201.py::test_buoc_10_phong_nen_khi_binh_thuong_va_khong_doi_rc_final",
         "tools/test_xuat_obsidian_20261201.py::test_cong_chua_do_duoc_khong_xuat",
-        "tools/test_obsidian_giac_quan_hom_viec_20261201.py::test_cam_bien_tu_loi_la_giac_quan_chet_khong_phai_on"
+        "tools/test_obsidian_giac_quan_hom_viec_20261201.py::test_cam_bien_tu_loi_la_giac_quan_chet_khong_phai_on",
+        "tools/test_dong_bo_ba_noi_vault_20261202.py::test_anh_chup_hong_khong_lam_sap_luot_dung"
       ]}
     },
     "KN-10": {

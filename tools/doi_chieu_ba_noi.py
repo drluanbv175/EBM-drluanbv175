@@ -284,6 +284,9 @@ def chup(goc: Path | None = None, thu_vien: Path | None = ..., vault: Path | Non
     sk = _nap("_sk_dcbn", "endnote_suc_khoe.py")
     if thu_vien is ...:
         thu_vien = sk.thu_vien_cau_hinh()
+    # Vân tay dữ liệu nguồn lấy TRƯỚC khi đo: EndNote/dashboard đổi giữa lúc đo ⇒ vân tay lệch ⇒ lượt sau (hoặc lượt đo lại của
+    # `ghi_theo_su_kien`) thấy ngay, không bị che bởi vân tay lấy sau khi đo.
+    dv = dau_van(goc, thu_vien)
     if doc_nguon is not None:
         ap_dung, de_tai, endnote, vt = doc_nguon()
         he = {"do_duoc": True, "ly_do": ""}
@@ -301,7 +304,7 @@ def chup(goc: Path | None = None, thu_vien: Path | None = ..., vault: Path | Non
         he = {"do_duoc": bool(ds), "ly_do": "" if ds else "không thấy dashboard nào (EBM-Dashboards vắng) — không xét được mục Áp dụng"}
     bang = doi_chieu(ap_dung, de_tai, endnote, vt, tag_ap_dung=gt.TAG_AP_DUNG, tag_rut_bai=gt.TAG_RUT_BAI)
     return {"phien_ban": PHIEN_BAN, "do_luc": bay_gio.isoformat(timespec="seconds"),
-            "dau_van": dau_van(goc, thu_vien),
+            "dau_van": dv,
             "he_chung_cu": he,
             "endnote": {"bat": bool(endnote.get("bat")), "do_duoc": bool(endnote.get("do_duoc")), "ly_do": endnote.get("ly_do", ""),
                         "so_ban_ghi": endnote.get("so_ban_ghi")},
@@ -398,6 +401,17 @@ def nha_khoa(tep: Path | None = None) -> None:
         pass
 
 
+def _tach(lenh: list[str]) -> None:
+    """Chạy `lenh` ở tiến trình NỀN tách hẳn, nhường CPU. Ném OSError khi không tạo được tiến trình."""
+    kw: dict = {"stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL, "stdin": subprocess.DEVNULL, "cwd": str(REPO)}
+    if os.name == "nt":
+        kw["creationflags"] = 0x00000008 | 0x08000000 | 0x00004000
+    else:
+        kw["start_new_session"] = True
+        kw["preexec_fn"] = lambda: os.nice(10)
+    subprocess.Popen(lenh, **kw)
+
+
 def phong_nen(spawner=None, tep_khoa: Path | None = None) -> bool:
     """Phóng `--ghi --trong-nen` ở nền (hook chỉ có 60 giây). True nếu đã phóng; lượt khác đang chạy ⇒ False."""
     tep_khoa = tep_khoa or TEP_KHOA
@@ -407,18 +421,85 @@ def phong_nen(spawner=None, tep_khoa: Path | None = None) -> bool:
     if spawner is not None:
         spawner(lenh)
         return True
-    kw: dict = {"stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL, "stdin": subprocess.DEVNULL, "cwd": str(REPO)}
-    if os.name == "nt":
-        kw["creationflags"] = 0x00000008 | 0x08000000 | 0x00004000
-    else:
-        kw["start_new_session"] = True
-        kw["preexec_fn"] = lambda: os.nice(10)
     try:
-        subprocess.Popen(lenh, **kw)
+        _tach(lenh)
     except OSError:
         nha_khoa(tep_khoa)
         return False
     return True
+
+
+# ───────────────────────────── chuỗi sự kiện EndNote → ảnh chụp → vault (02/12/2026) ─────────────────────────────
+# Bác sĩ 02/12/2026: «…đảm bảo tự động đồng bộ với hệ thống và với Endnote». Ba đường kích hoạt, không đường nào cần người nhớ:
+#   ① nhả khoá ghi EndNote (`khoa_ghi_endnote._phong_doi_chieu`) ⇒ `--phong-nen` ⇒ đo + ghi ảnh chụp;
+#   ② ảnh chụp có NỘI DUNG mới ⇒ `phong_obsidian()` ⇒ `xuat_obsidian.py --phong-nen` (trang «Đồng bộ ba nơi» + thuộc tính hồ sơ nguồn);
+#   ③ lượt làm mới vault (dashboard/sổ rút bài đổi) thấy ảnh chụp cũ ⇒ `can_phong_lai()` ⇒ `phong_nen()`.
+# Không lặp vô tận: ② chỉ phóng khi vân tay NỘI DUNG đổi; ③ chỉ phóng khi ảnh chụp thiếu/cũ/lệch dữ liệu nguồn — sau một lượt ① cả hai
+# đều tắt. Mọi phóng nuốt lỗi (KN-09), không chạy dưới pytest, không gọi mạng/API, không ghi EndNote.
+def van_tay_noi_dung(anh: dict | None) -> str | None:
+    """Vân tay phần ảnh chụp vault TRÌNH BÀY — KHÔNG gồm giờ đo và cột Obsidian (vault tự biết hồ sơ nào có khi dựng). Cùng nội dung ⇒
+    cùng vân tay ⇒ lượt làm mới 6 giờ một lần không làm vault ghi lại. Không có ảnh chụp ⇒ None."""
+    if not anh:
+        return None
+    b = anh.get("bang") or {}
+    hang = []
+    for h in b.get("hang") or []:
+        tt = h.get("trang_thai")
+        hang.append([h.get("id"), h.get("khoa"), "dong_bo" if tt == "thieu_obsidian" else tt, h.get("endnote"), h.get("so_ban_ghi"),
+                     h.get("toan_van"), h.get("sao"), h.get("rut_bai"), h.get("dat_sao"), h.get("chu_de"), h.get("tieu_de")])
+    return sha16({"he": anh.get("he_chung_cu"), "endnote": anh.get("endnote"), "hang": sorted(hang, key=str),
+                  "de_tai": b.get("de_tai")})
+
+
+def _dang_kiem_thu() -> bool:
+    return "pytest" in sys.modules or bool(os.environ.get("PYTEST_CURRENT_TEST"))
+
+
+def phong_obsidian(spawner=None) -> bool:
+    """Phóng `xuat_obsidian.py --phong-nen` ở nền: nó tự so vân tay (tươi thì không làm gì), có khoá, vault chưa bật thì bỏ qua.
+    Không bao giờ ném; dưới pytest không phóng; tắt bằng EBM_KHONG_LAM_MOI_OBSIDIAN=1 (cùng công tắc với sổ rút bài)."""
+    try:
+        if os.environ.get("EBM_KHONG_LAM_MOI_OBSIDIAN") == "1":
+            return False
+        cong_cu = REPO / "tools" / "xuat_obsidian.py"
+        if not cong_cu.is_file():
+            return False
+        lenh = [sys.executable, str(cong_cu), "--phong-nen", "--im", "--goc-du-lieu", str(REPO)]
+        if spawner is not None:
+            spawner(lenh)
+            return True
+        if _dang_kiem_thu():
+            return False
+        _tach(lenh)
+        return True
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def can_phong_lai(goc: Path | None = None, bay_gio: dt.datetime | None = None, thu_vien: Path | None = ...) -> bool:
+    """Ảnh chụp của cây dữ liệu `goc` cần đo lại? (thiếu · ≥ hạn · dashboard/EndNote đổi). Chưa khai EndNote VÀ chưa từng đo ⇒
+    False (chưa bật ≠ hỏng). Nhanh: không đo gì, chỉ so vân tay."""
+    goc = Path(goc) if goc else REPO
+    if thu_vien is ...:
+        thu_vien = _nap("_sk_dcbn", "endnote_suc_khoe.py").thu_vien_cau_hinh()
+    anh = doc_anh_chup(goc / "state" / TEP_ANH_CHUP.name)
+    if anh is None and thu_vien is None:
+        return False
+    return can_lam_moi(anh, dau_van(goc, thu_vien), bay_gio)[0]
+
+
+def ghi_theo_su_kien(tep: Path, bay_gio: dt.datetime, *, chup_fn, dau_van_fn, phong_fn) -> dict:
+    """Đo → ghi ảnh chụp; dữ liệu nguồn đổi TRONG lúc đo ⇒ đo lại đúng MỘT lần; nội dung trình bày đổi ⇒ phóng làm mới vault.
+    `chup_fn()` trả ảnh chụp; `dau_van_fn()` vân tay dữ liệu nguồn HIỆN TẠI; `phong_fn()` phóng làm mới vault."""
+    vt_cu = van_tay_noi_dung(doc_anh_chup(tep))
+    anh = chup_fn()
+    da_ghi = ghi_anh_chup(anh, tep, bay_gio)
+    do_lai = dau_van_fn() != anh.get("dau_van")
+    if do_lai:
+        anh = chup_fn()
+        da_ghi = ghi_anh_chup(anh, tep, bay_gio) or da_ghi
+    moi = da_ghi and van_tay_noi_dung(doc_anh_chup(tep)) != vt_cu
+    return {"anh": anh, "da_ghi": da_ghi, "do_lai": do_lai, "phong": bool(moi and phong_fn())}
 
 
 # ───────────────────────────── trình bày + CLI ─────────────────────────────
@@ -484,11 +565,19 @@ def main(argv: list[str] | None = None) -> int:
             if cu:
                 print("ảnh chụp đối chiếu ba nơi cần làm mới: %s" % ly_do)
             return 1 if cu else 0
-        anh = chup(bay_gio=bay_gio)
         if a.ghi:
-            da_ghi = ghi_anh_chup(anh, bay_gio=bay_gio)
+            sk = _nap("_sk_dcbn", "endnote_suc_khoe.py")
+            kq = ghi_theo_su_kien(TEP_ANH_CHUP, bay_gio, chup_fn=lambda: chup(bay_gio=bay_gio),
+                                  dau_van_fn=lambda: dau_van(REPO, sk.thu_vien_cau_hinh()), phong_fn=phong_obsidian)
+            anh, da_ghi = kq["anh"], kq["da_ghi"]
             if not a.im:
                 print("đã ghi %s" % TEP_ANH_CHUP if da_ghi else "không đổi — giữ ảnh chụp cũ")
+                if kq["do_lai"]:
+                    print("  (dữ liệu đổi trong lúc đo — đã đo lại một lần)")
+                if kq["phong"]:
+                    print("  nội dung đổi — đã phóng làm mới Obsidian ở nền")
+        else:
+            anh = chup(bay_gio=bay_gio)
         if a.json:
             print(json.dumps(anh, ensure_ascii=False, indent=1))
         elif not a.im:

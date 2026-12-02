@@ -141,23 +141,36 @@ def bang_canh_chu_de(thu_muc_chu_de: str, co_nhom: bool = True) -> str:
     })
 
 
-def bang_canh_nguon(thu_muc_bang_chung: str) -> str:
+# Trạng thái `dong_bo_endnote` CẦN XỬ LÝ (trùng `obsidian_dong_bo.CAN_XU_LY` trừ «thieu_obsidian» — hồ sơ đang mở thì đã có ở vault).
+# «khong_do_duoc»/«chua_do» KHÔNG vào khung nhìn này: không đo được ≠ chưa đồng bộ (không báo đỏ giả); trang «Đồng bộ ba nơi» nói rõ.
+DONG_BO_CAN_XU_LY = ("rut_bai_con_apply", "thieu_endnote", "chi_trong_thung_rac", "thieu_toan_van", "thieu_sao")
+
+
+def bang_canh_nguon(thu_muc_bang_chung: str, co_dong_bo: bool = False) -> str:
     """Hồ sơ nguồn (PMID/DOI) — lệch quyết định/mức chứng cứ giữa các chủ đề, đã rút/quan ngại, được nhiều chủ đề cùng trích; nguồn
-    đỡ mục «Áp dụng» theo tình trạng bản tóm tắt chứng cứ tiếng Việt (02/12/2026: «co» · «chua-co» · «khong-do-duoc»)."""
+    đỡ mục «Áp dụng» theo tình trạng bản tóm tắt chứng cứ tiếng Việt (02/12/2026: «co» · «chua-co» · «khong-do-duoc»).
+    `co_dong_bo`: thêm cột + khung nhìn «Áp dụng — chưa đồng bộ EndNote» (thuộc tính `dong_bo_endnote`, chỉ khi lớp đồng bộ ba nơi bật)."""
     cot = ["file.name", "note.so_chu_de_hien_hanh", "note.so_ban", "note.lech_decision", "note.lech_hang", "note.rut_bai",
-           "note.tom_tat_tieng_viet"]
+           "note.tom_tat_tieng_viet"] + (["note.dong_bo_endnote"] if co_dong_bo else [])
+    thuoc_tinh = {
+        "file.name": {"displayName": "Nguồn"},
+        "note.so_chu_de_hien_hanh": {"displayName": "Số chủ đề hiện hành trích"},
+        "note.so_ban": {"displayName": "Số bản dashboard"},
+        "note.lech_decision": {"displayName": "Lệch quyết định"},
+        "note.lech_hang": {"displayName": "Lệch mức chứng cứ"},
+        "note.rut_bai": {"displayName": "Tình trạng rút bài"},
+        "note.tom_tat_tieng_viet": {"displayName": "Tóm tắt tiếng Việt"},
+    }
+    if co_dong_bo:
+        thuoc_tinh["note.dong_bo_endnote"] = {"displayName": "Đồng bộ EndNote"}
+    # cột của khung nhìn này: trạng thái đồng bộ ngay sau tên (cửa sổ hẹp chỉ thấy vài cột đầu)
+    cot_dong_bo = ["file.name", "note.dong_bo_endnote", "note.tom_tat_tieng_viet", "note.so_chu_de_hien_hanh", "note.rut_bai"]
+    them = ([_bang("Áp dụng — chưa đồng bộ EndNote", cot_dong_bo, "note.dong_bo_endnote",
+                   loc={"or": ['dong_bo_endnote == "%s"' % t for t in DONG_BO_CAN_XU_LY]})] if co_dong_bo else [])
     return _tep({
         "filters": {"and": ['file.inFolder("%s")' % thu_muc_bang_chung]},
-        "properties": {
-            "file.name": {"displayName": "Nguồn"},
-            "note.so_chu_de_hien_hanh": {"displayName": "Số chủ đề hiện hành trích"},
-            "note.so_ban": {"displayName": "Số bản dashboard"},
-            "note.lech_decision": {"displayName": "Lệch quyết định"},
-            "note.lech_hang": {"displayName": "Lệch mức chứng cứ"},
-            "note.rut_bai": {"displayName": "Tình trạng rút bài"},
-            "note.tom_tat_tieng_viet": {"displayName": "Tóm tắt tiếng Việt"},
-        },
-        "views": [
+        "properties": thuoc_tinh,
+        "views": them + [
             _bang("Lệch quyết định", cot, "note.so_chu_de_hien_hanh", "DESC", loc="lech_decision == true"),
             _bang("Lệch mức chứng cứ", cot, "note.so_chu_de_hien_hanh", "DESC", loc="lech_hang == true"),
             _bang("Đã rút / quan ngại", cot, "file.name", loc={"or": ['rut_bai == "da-rut"', 'rut_bai == "quan-ngai"']}),
@@ -199,12 +212,13 @@ def bang_canh_de_tai(thu_muc_nghien_cuu: str) -> str:
 
 
 def dung_khung_nhin(thu_muc_chi_muc: str, thu_muc_chu_de: str, thu_muc_bang_chung: str,
-                    thu_muc_nghien_cuu: str | None, co_nhom: bool = True) -> dict[str, str]:
+                    thu_muc_nghien_cuu: str | None, co_nhom: bool = True, co_dong_bo: bool = False) -> dict[str, str]:
     """{đường dẫn tương đối: văn bản .base}. Khung nhìn đề tài chỉ có khi lớp «Nghiên cứu» được nạp (`thu_muc_nghien_cuu` ≠ None);
-    khung nhìn «Theo nhóm chứng cứ» chỉ có khi bản đồ tổng quan được dựng (`co_nhom`)."""
+    khung nhìn «Theo nhóm chứng cứ» chỉ có khi bản đồ tổng quan được dựng (`co_nhom`); «Áp dụng — chưa đồng bộ EndNote» chỉ khi
+    lớp đồng bộ ba nơi bật (`co_dong_bo`)."""
     ra = {
         "%s/%s" % (thu_muc_chi_muc, TEN_BANG_CHU_DE): bang_canh_chu_de(thu_muc_chu_de, co_nhom),
-        "%s/%s" % (thu_muc_chi_muc, TEN_BANG_NGUON): bang_canh_nguon(thu_muc_bang_chung),
+        "%s/%s" % (thu_muc_chi_muc, TEN_BANG_NGUON): bang_canh_nguon(thu_muc_bang_chung, co_dong_bo),
     }
     if thu_muc_nghien_cuu:
         ra["%s/%s" % (thu_muc_chi_muc, TEN_BANG_DE_TAI)] = bang_canh_de_tai(thu_muc_nghien_cuu)

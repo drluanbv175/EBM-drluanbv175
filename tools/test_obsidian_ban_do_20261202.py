@@ -888,6 +888,8 @@ def test_da_cu_bao_cu_khi_chua_co_trang_ban_do(tmp_path):
     (goc / "EBM-Dashboards").mkdir(parents=True)
     mf = {"phien_ban_khuon": X.PHIEN_BAN_KHUON, "tao_luc": "2026-12-02T10:00:00", "nguon": {}, "so_rut_sha": "",
           "tep": {rel: X.sha16(van) for rel, van in X.khung_nhin_bases().items()}}
+    if X.DBN is not None:
+        mf["tep"][X.DUONG_DONG_BO] = "0" * 16          # trang «Đồng bộ ba nơi» có sẵn: phép thử này chỉ xét trang bản đồ
     (vault / X.TEN_MANIFEST).write_text(json.dumps(mf), encoding="utf-8")
     cu, vi_sao = X.da_cu(vault, goc, dt.datetime(2026, 12, 2, 11, 0, 0))
     assert cu is True and "bản đồ tổng quan" in vi_sao
