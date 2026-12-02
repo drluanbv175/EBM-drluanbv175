@@ -58,10 +58,23 @@ Như vậy dòng «kiểm tra chéo» thêm vào khuôn ở bản vá đầu ch�
 
 Phép đo mới đã bắt đúng lỗi gốc ở khuôn ngay lượt chạy đầu. Phép đo không cần nới.
 
+**Phát hiện thứ ba — giả lập cục bộ trước khi đẩy.** Agent chạy lại giả lập ở máy cho ba thiết kế đại diện (gộp, định tính,
+cohort) trước khi đẩy bản vá khuôn. Gộp và định tính đạt. Cohort đỏ ở K20 «Tính tái lập», do một cụm từ trong câu phần
+mềm mới viết của khuôn: «các phân tích phụ». Bộ dò hợp đồng SAP (`hop_dong_sap.menh_de_phan_tich_phu`) đọc mọi mệnh đề
+ngoài §9 chứa cụm đó như một lời hứa phân tích phụ. Lời hứa không có mục đặc tả thì `chay_sap_g6` báo lỗi và chặn G6 lẫn
+biểu đồ. Bộ dò làm đúng việc của nó — câu khuôn mới là chỗ sai.
+- Câu phần mềm viết lại thành «các mô hình đã khai trong kế hoạch này».
+- Test tham số hoá 6 thiết kế thêm chốt: §10 của khuôn không chứa mệnh đề phân tích phụ nào.
+- Thêm một đột biến đưa lại cụm cũ vào câu khuôn; đột biến này bị bắt.
+
+Sau bản vá, giả lập cohort cục bộ cho «Đề cương nộp … mã 0», biểu đồ G6 vẽ đủ 10. Bài học: một câu khuôn mới phải qua đủ
+các bộ đọc văn bản hạ nguồn (hợp đồng SAP, K20, đặc tả G6), không chỉ qua phép đo mà nó được viết ra để làm xanh.
+
 **Kiểm hồi quy.**
-- `medical-ebm-automation/tests/test_kiem_cheo_phan_mem_de_cuong_20261202.py`: 12 test.
-- Đột biến 12/12 bị bắt, phục hồi xanh. Trong đó có đột biến gỡ cả hai chỗ cam kết của C1a; gỡ một chỗ thì chỗ kia vẫn đủ,
-  đúng thiết kế.
+- `medical-ebm-automation/tests/test_kiem_cheo_phan_mem_de_cuong_20261202.py`: 18 test (thêm 6 test khuôn theo thiết kế).
+- Đột biến 16/16 bị bắt, phục hồi xanh. Trong đó có đột biến gỡ cả hai chỗ cam kết của C1a (gỡ một chỗ thì chỗ kia vẫn
+  đủ, đúng thiết kế), các đột biến đưa lại ô mời khai ở ba nhánh khuôn và đột biến đưa lại cụm «các phân tích phụ».
+- Giả lập vòng đời chạy cục bộ: gộp, định tính, cohort đều đạt.
 - 1837 test liên quan đạt.
 - Trên dữ liệu thật: TN-QC-08 ⚪→🟢 ở cả hai đề tài; TN-TT-08 🟢 ở cả hai. Bản đề cương C1a cũ («chỉ R») cho 🔴, có nêu
   Python.
