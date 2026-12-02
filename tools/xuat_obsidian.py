@@ -194,11 +194,20 @@ except Exception:  # noqa: BLE001
     BS = None
 
 
+# Bản đồ tổng quan (02/12/2026): bản đồ chủ đề/đề tài (Canvas), liên kết «Chủ đề liên quan»/«Thường được trích cùng».
+# Không nạp được ⇒ TẮT lớp này, lượt sinh vẫn chạy.
+try:
+    BD = nap_module(Path(__file__).with_name("obsidian_ban_do.py"), "obsidian_ban_do")
+except Exception:  # noqa: BLE001
+    BD = None
+
+
 def khung_nhin_bases() -> dict[str, str]:
     """Các tệp `.base` của vault ({đường dẫn: văn bản}); rỗng khi mô-đun khung nhìn không nạp được."""
     if BS is None:
         return {}
-    return BS.dung_khung_nhin(THU_MUC_CHI_MUC, THU_MUC_CHU_DE, THU_MUC_BANG_CHUNG, NC.THU_MUC if NC is not None else None)
+    return BS.dung_khung_nhin(THU_MUC_CHI_MUC, THU_MUC_CHU_DE, THU_MUC_BANG_CHUNG, NC.THU_MUC if NC is not None else None,
+                              co_nhom=BD is not None)
 
 
 # Tên thư mục TRƯỚC khi đánh số thứ tự đọc → tên mới. Vault sinh trước 02/12/2026 còn tên cũ: lượt ghi đầu tiên đổi tên cả thư mục
@@ -960,7 +969,8 @@ def thay_doi_so_voi_ban_truoc(pb: PhienBan, ten_map: dict | None) -> list[str]:
     return L
 
 
-def render_chu_de(cd: ChuDe, nguon_rut: NguonRut, ten_map: dict | None = None, pb: PhienBan | None = None) -> tuple[str, dict]:
+def render_chu_de(cd: ChuDe, nguon_rut: NguonRut, ten_map: dict | None = None, pb: PhienBan | None = None,
+                  lien_quan: list | None = None, nhom: str | None = None) -> tuple[str, dict]:
     """Ghi chú một chủ đề (trung thành với dashboard) + sơ đồ chứng cứ + (nếu có bản trước) phần thay đổi so với bản trước."""
     meta, summ, etd = cd.data.get("meta", {}) or {}, cd.data.get("summary", {}) or {}, cd.data.get("etd", {}) or {}
     items = cd.data.get("items") or []
@@ -1038,6 +1048,8 @@ def render_chu_de(cd: ChuDe, nguon_rut: NguonRut, ten_map: dict | None = None, p
         "rut_bai_dau_hieu": dem["da-rut"] + dem["quan-ngai"], "chua_kiem_rut_bai": dem["chua-kiem-rut-bai"],
         "can_bac_si_kiem_chung": True,
     }
+    if nhom:
+        truong["nhom_chu_de"] = nhom                 # nhóm chung nguồn (bản đồ tổng quan) — để Bases/Search nhóm theo
     tags = ["ebm/chu-de", "ebm/khoa/" + thang_tag(cs)] + (["ebm/da-rut"] if duong_tinh else [])
     if pb is not None:
         truong.update({"lat_cat": pb.lat_cat, "ban_thu": pb.thu_tu, "so_ban_cua_chu_de": pb.tong, "ban_hien_hanh": pb.hien_hanh,
@@ -1080,6 +1092,8 @@ def render_chu_de(cd: ChuDe, nguon_rut: NguonRut, ten_map: dict | None = None, p
         L.extend(["## Sơ đồ chứng cứ", "", mm_chu_de(q, muc_so_do), "", CHU_THICH_SO_DO, ""])
     if pb is not None and pb.so_sanh:
         L.extend(thay_doi_so_voi_ban_truoc(pb, ten_map))
+    if lien_quan:
+        L.extend(lien_quan)
     L.append("## Bằng chứng chi tiết")
     L.append("")
     L.extend(than)
@@ -1160,7 +1174,7 @@ def danh_gia_lech(h: HoSoHub) -> dict:
     return d
 
 
-def render_hub(h: HoSoHub, ten_map: dict | None = None, de_tai_trich: list | None = None) -> str:
+def render_hub(h: HoSoHub, ten_map: dict | None = None, de_tai_trich: list | None = None, cung_trich: list | None = None) -> str:
     """`de_tai_trich`: mã các đề tài nghiên cứu (hệ G0–G10) trích nguồn này — liên kết NGƯỢC; None/rỗng ⇒ không thêm gì."""
     lech = danh_gia_lech(h)
     ten = (ten_map or {}).get((h.loai, h.gia_tri)) or ten_hub(h.loai, h.gia_tri)
@@ -1215,6 +1229,9 @@ def render_hub(h: HoSoHub, ten_map: dict | None = None, de_tai_trich: list | Non
     if de_tai_trich and NC is not None:
         L.append("")
         L.extend(NC.phan_hub_nguoc(de_tai_trich))
+    if cung_trich:
+        L.append("")
+        L.extend(cung_trich)
     L.extend(["", "*Ghi chú riêng của bạn: tạo trong `%s/` và đặt liên kết `[[%s]]` — ghi chú sẽ hiện ở «Liên kết ngược». Hệ không bao giờ ghi vào thư mục đó. %s.*" % (THU_MUC_CUA_TOI, ten, CUNG_CO_KIEM_CHUNG)])
     return "\n".join(L).rstrip() + "\n"
 
@@ -1250,7 +1267,7 @@ def _cuoi() -> list[str]:
 
 def dung_chi_muc(cac_chu_de: list[ChuDe], khong: list[dict], hub: dict, dem_rut: dict, nguon_rut: NguonRut,
                  hom_nay: dt.date, ten_map: dict | None = None, pb: dict | None = None,
-                 de_tai: list | None = None, co_lop_cu: bool = False) -> dict[str, str]:
+                 de_tai: list | None = None, co_lop_cu: bool = False, co_ban_do: bool = False) -> dict[str, str]:
     """Các trang chỉ mục + trang đầu. Mọi thứ tất định theo dữ liệu (không in giờ chạy) để chạy lại không đổi tệp.
     `de_tai` (lớp nghiên cứu đã đo) hiện số đề tài ở bảng số liệu; `co_lop_cu` giữ liên kết tới chỉ mục đề tài khi lượt này
     không đo được lớp đó nhưng lần trước đã có."""
@@ -1371,6 +1388,8 @@ def dung_chi_muc(cac_chu_de: list[ChuDe], khong: list[dict], hub: dict, dem_rut:
                                             if co_lop_cu else []))))
     co_de_tai = de_tai is not None or co_lop_cu
     L.extend(["", "## Bắt đầu từ đâu", ""]
+             + (["- [[%s]] — **toàn cảnh**: các chủ đề xếp thành nhóm chung nguồn, nguồn cầu nối, đề tài nghiên cứu chạm tới phần nào (có bản đồ Canvas)."
+                 % BD.TEN_TRANG] if co_ban_do and BD is not None else [])
              + (["- [[%s]] — đề tài nghiên cứu thật: cổng G0–G10 đang ở đâu, chờ ai ký, trích nguồn nào (nối với kho chứng cứ hai chiều)."
                  % NC.TEN_CHI_MUC] if co_de_tai and NC is not None else [])
              + ["- [[Cập nhật nối tiếp]] — sau mỗi lần cập nhật chứng cứ: chủ đề nào có bản mới, thêm/bớt/đổi gì.",
@@ -1437,6 +1456,48 @@ def trich_theo_hub(de_tai: list | None, de_tai_cu: dict | None) -> dict:
     return {k: sorted(v) for k, v in ra.items()}
 
 
+DUONG_BAN_DO_TRANG = "%s/%s.md" % (THU_MUC_CHI_MUC, BD.TEN_TRANG if BD is not None else "Bản đồ tổng quan")
+DUONG_BAN_DO_CHU_DE = "%s/%s.canvas" % (THU_MUC_CHI_MUC, BD.TEN_CANVAS_CHU_DE if BD is not None else "Bản đồ chủ đề")
+DUONG_BAN_DO_DE_TAI = "%s/%s.canvas" % (NC.THU_MUC if NC is not None else "02 Nghiên cứu",
+                                       BD.TEN_CANVAS_DE_TAI if BD is not None else "Bản đồ đề tài")
+
+
+def ban_do_tong_quan(cac_chu_de: list[ChuDe], hub: dict, pb: dict, ten_map: dict, de_tai: list | None, de_tai_cu: dict | None,
+                     hom_nay: dt.date):
+    """Dựng bản đồ tổng quan từ dữ liệu ĐÃ có (chỉ bản hiện hành của chủ đề). Hàm thuần; không đụng đĩa."""
+    chu_de = [BD.ChuDeBD(slug=cd.slug, cau_hoi=str((cd.data.get("meta") or {}).get("question") or cd.slug))
+              for cd in cac_chu_de if pb[cd.slug].hien_hanh]
+    nguon = []
+    for k, h in sorted(hub.items()):
+        cur = hang_hien_hanh(h)
+        if cur:
+            nguon.append(BD.NguonBD(ten=ten_map[k], tieu_de=cur[0]["title"], rut=h.rut in ("da-rut", "quan-ngai"),
+                                    dong=tuple((r["slug"], r["dec"], r["grade"]) for r in cur)))
+    dt_bd = None
+    if NC is not None and de_tai is not None:
+        tra = lap_tra(hub, ten_map)
+        dt_bd = []
+        for d in de_tai:
+            theo: dict = {}
+            for _, t in NC.tra_hop_nhat(d, tra, hom_nay):
+                if t.get("ten"):
+                    theo.setdefault(t["ten"], (t["ten"], bool(t.get("rut_duong")), tuple(t.get("chu_de") or ())))
+            dt_bd.append(BD.DeTaiBD(ma=NC.ten_tep(d.ma), khau=d.khau_dang_mo, do_duoc=d.do_duoc, so_tltk=len(d.tham_khao),
+                                    nguon=tuple(theo[t] for t in sorted(theo))))
+    return BD.dung_ban_do(chu_de, nguon, dt_bd, co_de_tai=(dt_bd is not None) or bool(de_tai_cu))
+
+
+def tep_ban_do(kq) -> dict[str, str]:
+    """Các tệp của bản đồ tổng quan: trang chỉ mục + canvas chủ đề (+ canvas đề tài khi lớp nghiên cứu đo được)."""
+    L = [khung_yaml({"ebm_sinh_tu_dong": True, "ebm_khuon": PHIEN_BAN_KHUON, "loai": "chi-muc-ban-do", "tags": ["ebm/chi-muc"]}), ""]
+    L.extend(kq.than_trang)
+    L.extend(_cuoi())
+    ra = {DUONG_BAN_DO_TRANG: "\n".join(L) + "\n", DUONG_BAN_DO_CHU_DE: kq.canvas_chu_de}
+    if kq.canvas_de_tai is not None:
+        ra[DUONG_BAN_DO_DE_TAI] = kq.canvas_de_tai
+    return ra
+
+
 def dung_ban_sao(cac_chu_de: list[ChuDe], khong: list[dict], nguon_rut: NguonRut, hom_nay: dt.date,
                  de_tai: list | None = None, de_tai_cu: dict | None = None) -> dict[str, str]:
     """TOÀN BỘ nội dung vault: {đường dẫn tương đối: văn bản}. Hàm thuần — cùng đầu vào cho cùng đầu ra.
@@ -1447,18 +1508,24 @@ def dung_ban_sao(cac_chu_de: list[ChuDe], khong: list[dict], nguon_rut: NguonRut
     hub = gom_hub(cac_chu_de, nguon_rut, pb)
     ten_map = lap_ten_hub(hub.keys())
     dem_rut: dict[str, dict] = {}
+    kq_bd = ban_do_tong_quan(cac_chu_de, hub, pb, ten_map, de_tai, de_tai_cu, hom_nay) if BD is not None else None
     for cd in cac_chu_de:
-        van, dem = render_chu_de(cd, nguon_rut, ten_map, pb.get(cd.slug))
+        van, dem = render_chu_de(cd, nguon_rut, ten_map, pb.get(cd.slug),
+                                 lien_quan=kq_bd.lien_quan.get(cd.slug) if kq_bd else None,
+                                 nhom=kq_bd.nhom.get(cd.slug) if kq_bd else None)
         ra["%s/%s.md" % (THU_MUC_CHU_DE, cd.slug)] = van
         dem_rut[cd.slug] = dem
     trich = trich_theo_hub(de_tai, de_tai_cu) if NC is not None else {}
     for k, h in sorted(hub.items()):
-        ra["%s/%s.md" % (THU_MUC_BANG_CHUNG, ten_map[k])] = render_hub(h, ten_map, trich.get(k))
+        ra["%s/%s.md" % (THU_MUC_BANG_CHUNG, ten_map[k])] = render_hub(h, ten_map, trich.get(k),
+                                                                       kq_bd.cung_trich.get(ten_map[k]) if kq_bd else None)
     ra.update(dung_chi_muc(cac_chu_de, khong, hub, dem_rut, nguon_rut, hom_nay, ten_map, pb,
-                           de_tai=de_tai if NC is not None else None, co_lop_cu=bool(de_tai_cu)))
+                           de_tai=de_tai if NC is not None else None, co_lop_cu=bool(de_tai_cu), co_ban_do=kq_bd is not None))
     if NC is not None and de_tai is not None:
         ra.update(NC.dung_lop(de_tai, hom_nay, lap_tra(hub, ten_map)))
     ra.update(khung_nhin_bases())
+    if kq_bd is not None:
+        ra.update(tep_ban_do(kq_bd))
     return ra
 
 
@@ -1694,6 +1761,8 @@ def da_cu(vault: Path, goc: Path, bay_gio: dt.datetime) -> tuple[bool, str]:
     for rel, van in khung_nhin_bases().items():
         if tep_mf.get(rel) != sha16(van):
             return True, "khung nhìn Bases chưa có hoặc đã đổi (%s)" % rel
+    if BD is not None and DUONG_BAN_DO_TRANG not in tep_mf:
+        return True, "bản đồ tổng quan chưa có (%s)" % DUONG_BAN_DO_TRANG
     thu_muc = goc / "EBM-Dashboards"
     cac = {p.name: p for p in thu_muc.glob("WebDashboard_*.html")}
     nguon = mf.get("nguon") or {}
