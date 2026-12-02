@@ -23,10 +23,16 @@ GIÁ TRỊ THẬT (đo 01/12/2026 bằng chính công cụ này trên kho sống
     là «hiện hành», bản cũ gắn tag `ebm/ban-cu` và khung «Đã có bản nối tiếp MỚI HƠN». Lát cắt khác nhau của cùng chủ đề gốc là
     BỔ SUNG cho nhau, không bao giờ gắn nhãn «bản cũ». Chỉ mục «Cập nhật nối tiếp» liệt kê chủ đề có ≥ 2 bản.
   • Chỉ mục «Cần kiểm rút bài» / «Độ tươi» / «Không xuất» nói THẲNG phần chưa đo được, không im lặng như xanh.
+  • LỚP «NGHIÊN CỨU» (02/12/2026, bác sĩ: «Kết nối Obsidian với hệ thống nghiên cứu y khoa và cập nhật chứng cứ y khoa đã đạt trạng
+    thái hoàn thiện tốt nhất»; đo trước đó: vault không có một chữ nào về hệ G0–G10): mỗi đề tài thật ở `exports/<mã>/` của repo y
+    khoa có ghi chú `Nghiên cứu/<mã>.md` (sơ đồ 11 cổng, cổng đang mở, việc chờ ký CHỈ nêu VAI, tài liệu tham khảo ↔ hồ sơ nguồn
+    «Bằng chứng/PMID n» hai chiều) và chỉ mục «Đề tài nghiên cứu». Trạng thái cổng đo bằng `buoc_dang_mo.py --json` (tiến trình con
+    chỉ đọc) — xem `tools/obsidian_nghien_cuu.py`. Máy không có repo y khoa ⇒ «không đo được», GIỮ NGUYÊN lớp lần trước, không bịa.
 
 RANH GIỚI — đọc kỹ trước khi sửa (đây là chỗ công cụ này dễ gây hại nhất)
   1. MỘT CHIỀU: hệ → vault. Công cụ KHÔNG đọc ngược gì từ vault, KHÔNG ghi vào dashboard, sổ cái, `EBM_MASTER`, sổ xác
      minh nguồn. Ghi chú bác sĩ tự viết trong vault không phải chứng cứ đã qua cổng và không bao giờ đi ngược vào hệ.
+     Lớp «Nghiên cứu» cũng chỉ ĐỌC: không ghi vào repo y khoa, `exports/`, sổ cái, `study_meta.json`; không chép chữ ký/khoá/dữ liệu thô/PII.
   2. KHÔNG tự phán: không đổi `decision`, không nâng/hạ `gradeLevel`; `na` ≠ «chứng cứ yếu».
   3. RÚT BÀI bất đối xứng (CLAUDE.md §6): dương tính từ sổ/nền Retraction Watch ⇒ nêu NGAY; «đã kiểm» chỉ khi sổ có dấu vết
      kiểm CÒN HẠN; mọi trường hợp còn lại là «CHƯA KIỂM rút bài» — tuyệt đối không viết «chưa bị rút». Sổ hỏng/không đọc
@@ -161,6 +167,14 @@ def nap_module(duong: Path, ten: str):
     sys.modules[ten] = m
     spec.loader.exec_module(m)
     return m
+
+
+# Lớp «Nghiên cứu» (02/12/2026): nối hệ nghiên cứu G0–G10 vào vault. Không nạp được ⇒ lớp này TẮT và lượt sinh báo rõ,
+# KHÔNG làm sập phần chứng cứ (KN-09: lỗi phải lộ ra, kết nối phụ không chặn dây chuyền).
+try:
+    NC = nap_module(Path(__file__).with_name("obsidian_nghien_cuu.py"), "obsidian_nghien_cuu")
+except Exception:  # noqa: BLE001 — mọi lỗi nạp đều dẫn tới cùng một xử lý: tắt lớp, nói ra
+    NC = None
 
 
 _DAU_HIEU_DONG_BO = ("onedrive", "cloudstorage", "mobile documents", "dropbox", "google drive", "googledrive", "icloud")
@@ -984,7 +998,8 @@ def danh_gia_lech(h: HoSoHub) -> dict:
     return d
 
 
-def render_hub(h: HoSoHub, ten_map: dict | None = None) -> str:
+def render_hub(h: HoSoHub, ten_map: dict | None = None, de_tai_trich: list | None = None) -> str:
+    """`de_tai_trich`: mã các đề tài nghiên cứu (hệ G0–G10) trích nguồn này — liên kết NGƯỢC; None/rỗng ⇒ không thêm gì."""
     lech = danh_gia_lech(h)
     ten = (ten_map or {}).get((h.loai, h.gia_tri)) or ten_hub(h.loai, h.gia_tri)
     co_lech = lech["lech_decision"] or lech["lech_hang"]
@@ -1035,6 +1050,9 @@ def render_hub(h: HoSoHub, ten_map: dict | None = None) -> str:
     for r in h.dong:
         L.append("| [[%s]] | %s | %s | %s | %s | %s |" % (r["slug"], "hiện hành" if r.get("cur", True) else "cũ", o_bang(GRADE.get(r["grade"], r["grade"])),
                                                          o_bang(DEC.get(r["dec"], r["dec"])), o_bang(r["grade_source"])[:140], o_bang(r["title"])[:140]))
+    if de_tai_trich and NC is not None:
+        L.append("")
+        L.extend(NC.phan_hub_nguoc(de_tai_trich))
     L.extend(["", "*Ghi chú riêng của bạn: tạo trong `%s/` và đặt liên kết `[[%s]]` — ghi chú sẽ hiện ở «Liên kết ngược». Hệ không bao giờ ghi vào thư mục đó. %s.*" % (THU_MUC_CUA_TOI, ten, CUNG_CO_KIEM_CHUNG)])
     return "\n".join(L).rstrip() + "\n"
 
@@ -1055,8 +1073,11 @@ def _cuoi() -> list[str]:
 
 
 def dung_chi_muc(cac_chu_de: list[ChuDe], khong: list[dict], hub: dict, dem_rut: dict, nguon_rut: NguonRut,
-                 hom_nay: dt.date, ten_map: dict | None = None, pb: dict | None = None) -> dict[str, str]:
-    """Các trang chỉ mục + trang đầu. Mọi thứ tất định theo dữ liệu (không in giờ chạy) để chạy lại không đổi tệp."""
+                 hom_nay: dt.date, ten_map: dict | None = None, pb: dict | None = None,
+                 de_tai: list | None = None, co_lop_cu: bool = False) -> dict[str, str]:
+    """Các trang chỉ mục + trang đầu. Mọi thứ tất định theo dữ liệu (không in giờ chạy) để chạy lại không đổi tệp.
+    `de_tai` (lớp nghiên cứu đã đo) hiện số đề tài ở bảng số liệu; `co_lop_cu` giữ liên kết tới chỉ mục đề tài khi lượt này
+    không đo được lớp đó nhưng lần trước đã có."""
     ra: dict[str, str] = {}
     ten_map = ten_map or {}
     pb = pb if pb is not None else chuoi_phien_ban(cac_chu_de)
@@ -1167,9 +1188,16 @@ def dung_chi_muc(cac_chu_de: list[ChuDe], khong: list[dict], hub: dict, dem_rut:
                                          ["Nguồn khác nhau giữa các bản hiện hành", str(len(lech))],
                                          ["Nguồn chỉ đổi qua các bản cập nhật (bản hiện hành không còn lệch)", str(n_doi_ban)],
                                          ["Nguồn đã rút/có quan ngại", str(len(duong))],
-                                         ["Dữ liệu mới nhất đến ngày", moi_nhat.isoformat() if moi_nhat else "không rõ"]]))
-    L.extend(["", "## Bắt đầu từ đâu", "",
-              "- [[Cập nhật nối tiếp]] — sau mỗi lần cập nhật chứng cứ: chủ đề nào có bản mới, thêm/bớt/đổi gì.",
+                                         ["Dữ liệu mới nhất đến ngày", moi_nhat.isoformat() if moi_nhat else "không rõ"]]
+                                        + ([["Đề tài nghiên cứu (hệ G0–G10) đã soi", "%d (đo được %d)" % (len(de_tai), sum(1 for d in de_tai if d.do_duoc))]]
+                                           if de_tai is not None else
+                                           ([["Đề tài nghiên cứu (hệ G0–G10)", "⚪ lượt này không đo được — các ghi chú đề tài giữ nguyên bản lần trước"]]
+                                            if co_lop_cu else []))))
+    co_de_tai = de_tai is not None or co_lop_cu
+    L.extend(["", "## Bắt đầu từ đâu", ""]
+             + (["- [[%s]] — đề tài nghiên cứu thật: cổng G0–G10 đang ở đâu, chờ ai ký, trích nguồn nào (nối với kho chứng cứ hai chiều)."
+                 % NC.TEN_CHI_MUC] if co_de_tai and NC is not None else [])
+             + ["- [[Cập nhật nối tiếp]] — sau mỗi lần cập nhật chứng cứ: chủ đề nào có bản mới, thêm/bớt/đổi gì.",
               "- [[Lệch giữa các chủ đề]] — cùng một nguồn, quyết định/mức chứng cứ khác nhau (bản hiện hành): bác sĩ so.",
               "- [[Cần kiểm rút bài]] — đã rút trước, số mục chưa kiểm theo chủ đề.",
               "- [[Độ tươi]] — chủ đề cũ nhất cần cập nhật.",
@@ -1195,8 +1223,47 @@ def dung_chi_muc(cac_chu_de: list[ChuDe], khong: list[dict], hub: dict, dem_rut:
     return ra
 
 
-def dung_ban_sao(cac_chu_de: list[ChuDe], khong: list[dict], nguon_rut: NguonRut, hom_nay: dt.date) -> dict[str, str]:
-    """TOÀN BỘ nội dung vault: {đường dẫn tương đối: văn bản}. Hàm thuần — cùng đầu vào cho cùng đầu ra."""
+def khoa_cua_tham_khao(r: dict) -> tuple[str, str] | None:
+    """Khoá hub của một tài liệu tham khảo của đề tài (`{"pmid","doi"}` thô) — CÙNG chuẩn hoá với hồ sơ nguồn."""
+    return khoa_hub(chuan_pmid(r.get("pmid")), chuan_doi(r.get("doi")))
+
+
+def lap_tra(hub: dict, ten_map: dict):
+    """Hàm tra cho lớp nghiên cứu: tài liệu tham khảo → hồ sơ nguồn trong vault (nếu có) + rút bài + chủ đề HIỆN HÀNH chung nguồn.
+    Rút bài BẤT ĐỐI XỨNG: không có hồ sơ ⇒ «chưa kiểm ở đây», KHÔNG BAO GIỜ «chưa bị rút»."""
+    def tra(r: dict) -> dict:
+        k = khoa_cua_tham_khao(r)
+        h = hub.get(k) if k else None
+        if h is None:
+            return {"ten": None, "rut_ma": "", "rut_duong": False, "chu_de": [],
+                    "rut_nhan": "chưa kiểm ở đây (nguồn chưa có hồ sơ trong kho chứng cứ của vault)"}
+        return {"ten": ten_map.get(k) or ten_hub(*k), "rut_ma": h.rut, "rut_nhan": NHAN_RUT[h.rut],
+                "rut_duong": h.rut in ("da-rut", "quan-ngai"), "chu_de": sorted({x["slug"] for x in hang_hien_hanh(h)})}
+    return tra
+
+
+def trich_theo_hub(de_tai: list | None, de_tai_cu: dict | None) -> dict:
+    """{khoá hub: [mã đề tài trích]} — từ lớp vừa đo; không đo được lớp thì dùng bản ghi của manifest lần trước."""
+    ra: dict = {}
+    if de_tai is not None:
+        for d in de_tai:
+            for r in d.tham_khao:
+                k = khoa_cua_tham_khao(r)
+                if k:
+                    ra.setdefault(k, set()).add(d.ma)
+    else:
+        for ma, rec in (de_tai_cu or {}).items():
+            for k in (rec or {}).get("khoa") or []:
+                if isinstance(k, (list, tuple)) and len(k) == 2:
+                    ra.setdefault((str(k[0]), str(k[1])), set()).add(ma)
+    return {k: sorted(v) for k, v in ra.items()}
+
+
+def dung_ban_sao(cac_chu_de: list[ChuDe], khong: list[dict], nguon_rut: NguonRut, hom_nay: dt.date,
+                 de_tai: list | None = None, de_tai_cu: dict | None = None) -> dict[str, str]:
+    """TOÀN BỘ nội dung vault: {đường dẫn tương đối: văn bản}. Hàm thuần — cùng đầu vào cho cùng đầu ra.
+    `de_tai`: lớp nghiên cứu đã đo (None = không đo được/không có); `de_tai_cu`: phần `de_tai` của manifest lần trước,
+    chỉ để giữ liên kết NGƯỢC ở hồ sơ nguồn khi lượt này không đo được lớp nghiên cứu."""
     ra: dict[str, str] = {}
     pb = chuoi_phien_ban(cac_chu_de)
     hub = gom_hub(cac_chu_de, nguon_rut, pb)
@@ -1206,9 +1273,13 @@ def dung_ban_sao(cac_chu_de: list[ChuDe], khong: list[dict], nguon_rut: NguonRut
         van, dem = render_chu_de(cd, nguon_rut, ten_map, pb.get(cd.slug))
         ra["%s/%s.md" % (THU_MUC_CHU_DE, cd.slug)] = van
         dem_rut[cd.slug] = dem
+    trich = trich_theo_hub(de_tai, de_tai_cu) if NC is not None else {}
     for k, h in sorted(hub.items()):
-        ra["%s/%s.md" % (THU_MUC_BANG_CHUNG, ten_map[k])] = render_hub(h, ten_map)
-    ra.update(dung_chi_muc(cac_chu_de, khong, hub, dem_rut, nguon_rut, hom_nay, ten_map, pb))
+        ra["%s/%s.md" % (THU_MUC_BANG_CHUNG, ten_map[k])] = render_hub(h, ten_map, trich.get(k))
+    ra.update(dung_chi_muc(cac_chu_de, khong, hub, dem_rut, nguon_rut, hom_nay, ten_map, pb,
+                           de_tai=de_tai if NC is not None else None, co_lop_cu=bool(de_tai_cu)))
+    if NC is not None and de_tai is not None:
+        ra.update(NC.dung_lop(de_tai, hom_nay, lap_tra(hub, ten_map)))
     return ra
 
 
@@ -1317,6 +1388,7 @@ CAU_HINH_DO_THI = {
         {"query": "tag:#ebm/lech", "color": {"a": 1, "rgb": 14042437}},
         {"query": "tag:#ebm/chu-de", "color": {"a": 1, "rgb": 4886745}},
         {"query": "tag:#ebm/bang-chung", "color": {"a": 1, "rgb": 4170858}},
+        {"query": "tag:#ebm/de-tai", "color": {"a": 1, "rgb": 11032055}},
     ],
     "collapse-display": True, "showArrow": False, "textFadeMultiplier": 0, "nodeSizeMultiplier": 1,
     "lineSizeMultiplier": 1, "collapse-forces": True, "centerStrength": 0.52, "repelStrength": 10, "linkStrength": 1,
@@ -1463,7 +1535,33 @@ def da_cu(vault: Path, goc: Path, bay_gio: dt.datetime) -> tuple[bool, str]:
             continue
         if (bay_gio - luc).days >= HAN_CONG_NGAY:
             return True, "kết quả cổng đã quá %d ngày" % HAN_CONG_NGAY
+    if NC is not None:
+        # Lớp nghiên cứu: so dấu vân tay thư mục đề tài (rẻ, không chạy công cụ đo). Máy không có repo y khoa ⇒ không đo được,
+        # KHÔNG tính là cũ (không báo đỏ giả). Lỗi bất ngờ ở đây cũng không làm sập `--kiem`.
+        try:
+            cu_nc, vi_sao = NC.da_cu(goc, mf.get("de_tai"), bay_gio)
+        except Exception:  # noqa: BLE001
+            cu_nc, vi_sao = False, ""
+        if cu_nc:
+            return True, "lớp nghiên cứu: " + vi_sao
     return False, ""
+
+
+def _giu_lop_nghien_cuu(vault: Path, mf: dict, ban_moi: dict) -> int:
+    """Lượt này KHÔNG đo được lớp nghiên cứu (máy không có repo y khoa): giữ nguyên các tệp lớp này của lần trước thay vì xoá
+    (không đo được ≠ đã hết). Chỉ giữ tệp còn NGUYÊN băm của lần sinh trước (tệp bác sĩ sửa tay thì theo luật chung)."""
+    n = 0
+    for rel, h in (mf.get("tep") or {}).items():
+        if rel in ban_moi or not (rel.startswith(NC.TIEN_TO) or rel == NC.DUONG_CHI_MUC):
+            continue
+        try:
+            b = _trong_vault(vault, rel).read_bytes()
+        except (OSError, ValueError):
+            continue
+        if sha16(b) == h:
+            ban_moi[rel] = b.decode("utf-8")
+            n += 1
+    return n
 
 
 # ───────────────────────────── điều phối ─────────────────────────────
@@ -1550,7 +1648,9 @@ def _chay_chinh(a, bay_gio: dt.datetime | None = None, ham_cong=chay_cong) -> in
         mf = doc_manifest(vault)
         duoc, khong, nguon_moi = thu_thap(goc, mf.get("nguon") or {}, bay_gio, ham_cong)
         nguon_rut = nap_nguon_rut(tat_ca_dinh_danh(duoc), goc)
-        ban_moi = dung_ban_sao(duoc, khong, nguon_rut, hom_nay)
+        de_tai = NC.thu_thap(goc) if NC is not None else None       # None = lớp nghiên cứu không đo được lượt này
+        ban_moi = dung_ban_sao(duoc, khong, nguon_rut, hom_nay, de_tai, mf.get("de_tai"))
+        so_giu_nc = _giu_lop_nghien_cuu(vault, mf, ban_moi) if (NC is not None and de_tai is None) else 0
         kq = ghi_ban_sao(vault, ban_moi, mf, a.ap_dung, a.chap_nhan_giam, bay_gio.strftime("%Y%m%d-%H%M%S"))
         if a.ap_dung:
             so_p = thu_muc / ".so-xac-minh-nguon.json"
@@ -1560,6 +1660,10 @@ def _chay_chinh(a, bay_gio: dt.datetime | None = None, ham_cong=chay_cong) -> in
                 sha_so = ""
             manifest = {"phien_ban_khuon": PHIEN_BAN_KHUON, "tao_luc": bay_gio.replace(microsecond=0).isoformat(),
                         "nguon": nguon_moi, "so_rut_sha": sha_so, "tep": kq["tep_moi"]}
+            if NC is not None and de_tai is not None:
+                manifest["de_tai"] = NC.muc_manifest(de_tai, khoa_cua_tham_khao, bay_gio)
+            elif mf.get("de_tai"):
+                manifest["de_tai"] = mf["de_tai"]                    # không đo được ⇒ giữ nguyên bản ghi lần trước
             # Chỉ ghi khi NỘI DUNG thật sự đổi (không kể `tao_luc`): chạy lại không đổi gì thì không chạm tệp nào
             # (đỡ làm Obsidian đánh chỉ mục lại và đỡ ghi đĩa vô ích).
             if {k: v for k, v in manifest.items() if k != "tao_luc"} != {k: v for k, v in mf.items() if k != "tao_luc"}:
@@ -1573,6 +1677,14 @@ def _chay_chinh(a, bay_gio: dt.datetime | None = None, ham_cong=chay_cong) -> in
         kq["moi"], kq["doi"], kq["giu"], kq["xoa"]))
     if nguon_rut.loi:
         noi("  ⚠ %s" % nguon_rut.loi)
+    if NC is None:
+        noi("  ⚠ Lớp «Nghiên cứu» TẮT: không nạp được tools/obsidian_nghien_cuu.py — không đo được hệ nghiên cứu lượt này")
+    elif de_tai is None:
+        noi("  ⚪ Lớp «Nghiên cứu» không đo được (máy này không có medical-ebm-automation) — giữ nguyên %d tệp lần trước" % so_giu_nc)
+    else:
+        n_do = sum(1 for d in de_tai if d.do_duoc)
+        noi("  Nghiên cứu: %d đề tài · đo được %d%s" % (len(de_tai), n_do, ("" if n_do == len(de_tai) else
+            " · ⚪ %d KHÔNG đo được: %s" % (len(de_tai) - n_do, ", ".join(d.ma for d in de_tai if not d.do_duoc)))))
     if kq["sua_tay_da_luu"]:
         noi("  ✓ %d tệp đã bị sửa tay — bản sửa được lưu `.bak` trong %s/ rồi mới ghi đè" % (kq["sua_tay_da_luu"], THU_MUC_BAN_SUA_TAY))
     if kq["tep_la_bo_qua"]:
