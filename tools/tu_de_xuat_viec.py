@@ -729,13 +729,54 @@ def giac_quan_endnote(tinh_trang=None) -> list[tuple[int, str, str, str]]:
     return ra
 
 
+def duong_dan_cau_hinh_obsidian() -> Path | None:
+    """`obsidian.json` của máy này — nơi Obsidian ghi danh sách vault nó BIẾT. `EBM_OBSIDIAN_CAU_HINH` thắng (test / máy lạ).
+    Mac `~/Library/Application Support/obsidian` · Windows `%APPDATA%\\obsidian` · Linux `$XDG_CONFIG_HOME|~/.config/obsidian`."""
+    env = os.environ.get("EBM_OBSIDIAN_CAU_HINH")
+    if env:
+        return Path(env).expanduser()
+    if sys.platform == "darwin":
+        return Path.home() / "Library" / "Application Support" / "obsidian" / "obsidian.json"
+    if sys.platform.startswith("win"):
+        goc_ung_dung = os.environ.get("APPDATA")
+        return Path(goc_ung_dung) / "obsidian" / "obsidian.json" if goc_ung_dung else None
+    return Path(os.environ.get("XDG_CONFIG_HOME") or (Path.home() / ".config")) / "obsidian" / "obsidian.json"
+
+
+def _duong_dan_chuan(p: Path | str) -> str:
+    return os.path.normcase(os.path.realpath(os.path.expanduser(str(p))))
+
+
+def vault_da_dang_ky_trong_obsidian(vault: Path, cau_hinh: Path | None = None) -> bool | None:
+    """Obsidian đã BIẾT thư mục vault này chưa? True = đã · False = chưa (mở Obsidian lên là KHÔNG thấy vault này) · None = không
+    đo được (không có/không đọc được/sai cấu trúc `obsidian.json`). Chỉ ĐỌC; so đường dẫn sau khi chuẩn hoá (symlink, `..`, dấu `/`)."""
+    cau_hinh = cau_hinh if cau_hinh is not None else duong_dan_cau_hinh_obsidian()
+    if cau_hinh is None:
+        return None
+    try:
+        d = json.loads(Path(cau_hinh).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    cac_vault = d.get("vaults") if isinstance(d, dict) else None
+    if not isinstance(cac_vault, dict):
+        return None
+    muc_tieu = _duong_dan_chuan(vault)
+    for v in cac_vault.values():
+        p = v.get("path") if isinstance(v, dict) else None
+        if isinstance(p, str) and p and _duong_dan_chuan(p) == muc_tieu:
+            return True
+    return False
+
+
 def giac_quan_obsidian(vault: Path | None = None, goc: Path | None = None, bay_gio: dt.datetime | None = None,
                        xuat=None) -> list[tuple[int, str, str, str]]:
     """BẢN SAO OBSIDIAN (01/12/2026, bác sĩ: «đã hoàn thiện và đạt sự tự động tương tự như Endnote chưa»).
 
     Bản sao một chiều `tools/xuat_obsidian.py` tự làm mới mỗi phiên (`tu_sua_chua` → `--kiem` → `--phong-nen`, nền, có khoá). Chuyện
     cần canh là lúc cơ chế ấy IM LẶNG hỏng: hook tắt, lượt nền chết giữa chừng, cổng liêm chính lỗi — vault cứ cũ dần mà không ai
-    thấy (đúng kiểu EndNote từng treo giao dịch 22 giờ không giác quan nào đo). Ba tín hiệu, mọi thứ chỉ ĐỌC (không ghi vault):
+    thấy (đúng kiểu EndNote từng treo giao dịch 22 giờ không giác quan nào đo). Bốn tín hiệu (tín hiệu (4) thêm 02/12/2026: bản sao
+    đã sinh mà Obsidian CHƯA biết thư mục ⇒ 👤 ưu tiên 2; không đọc được `obsidian.json` ⇒ giác quan chết ⚪, KHÔNG phải «ổn»),
+    mọi thứ chỉ ĐỌC (không ghi vault, không ghi cấu hình Obsidian):
     (1) vault tồn tại nhưng bị rào từ chối (nằm trong cây OneDrive/iCloud, ~/Documents… hoặc lồng với repo) ⇒ không bao giờ được
     làm mới — 👤 ưu tiên 2; (2) bản sao CŨ (băm dashboard/cổng/sổ rút bài/khuôn lệch manifest) mà đã ≥ HAN_BAN_SAO_OBSIDIAN_CU_GIO giờ
     kể từ lần sinh cuối và KHÔNG có lượt nền đang chạy, hoặc vault đã khởi tạo mà chưa sinh lần nào — 🛎 ưu tiên 2 (máy làm được,
@@ -775,6 +816,15 @@ def giac_quan_obsidian(vault: Path | None = None, goc: Path | None = None, bay_g
             ra.append((2, "🛎", f"Obsidian: vault {vault} đã khởi tạo nhưng CHƯA sinh bản sao lần nào",
                        "python3 tools/xuat_obsidian.py --phong-nen"))
             return ra
+        # (4) bản sao đã sinh nhưng OBSIDIAN CHƯA BIẾT thư mục này ⇒ bác sĩ mở Obsidian lên chỉ thấy vault rỗng (ca thật 02/12/2026:
+        # 2804 ghi chú nằm yên ở ~/Obsidian-EBM, Obsidian chỉ đăng ký hai vault khác). Mọi phép đo trước đo phía SINH, không đo phía NGƯỜI.
+        dang_ky = vault_da_dang_ky_trong_obsidian(vault)
+        if dang_ky is False:
+            ra.append((2, "👤", f"Obsidian: bản sao ở {vault} đã sinh nhưng Obsidian CHƯA biết thư mục này — mở Obsidian bác sĩ sẽ thấy vault RỖNG "
+                       "(File ▸ Open Vault… ▸ «Mở» ▸ ⌘⇧G ▸ gõ đường dẫn ▸ «Mở»)",
+                       f"open -a Obsidian  # rồi mở thư mục {vault} làm vault"))
+        elif dang_ky is None:
+            _ghi_chet(["", "vault đã đăng ký trong Obsidian"], "không đọc được obsidian.json")
         cu, vi_sao = xuat.da_cu(vault, goc, bay_gio)
         if cu and not xuat.khoa_dang_chay():
             try:

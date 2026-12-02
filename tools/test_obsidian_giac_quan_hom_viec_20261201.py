@@ -47,6 +47,17 @@ def moi_truong(tmp_path, monkeypatch):
     monkeypatch.setattr(X, "THU_MUC_KHOA", tmp_path / "khoa")
     monkeypatch.setattr(X, "TEP_KHOA", tmp_path / "khoa" / "obsidian-ban-sao.khoa")
     monkeypatch.setattr(TD, "_GIAC_QUAN_CHET", [])
+    # cấu hình Obsidian GIẢ (không đọc obsidian.json thật của máy): mặc định Obsidian đã biết `tmp_path/vault`
+    dat_cau_hinh(monkeypatch, tmp_path, [tmp_path / "vault"])
+
+
+def dat_cau_hinh(monkeypatch, tmp_path: Path, cac_vault: list[Path], ten: str = "obsidian.json") -> Path:
+    cau_hinh = tmp_path / "cau-hinh-obsidian" / ten
+    cau_hinh.parent.mkdir(parents=True, exist_ok=True)
+    cau_hinh.write_text(json.dumps({"vaults": {f"id{i}": {"path": str(p), "ts": 1, "open": True} for i, p in enumerate(cac_vault)}}),
+                        encoding="utf-8")
+    monkeypatch.setenv("EBM_OBSIDIAN_CAU_HINH", str(cau_hinh))
+    return cau_hinh
 
 
 def _goc(tmp_path: Path, so: bytes | None = SO) -> Path:
@@ -239,3 +250,120 @@ def test_chay_that_tren_cay_nay_khong_ne_ngoai_le(tmp_path, monkeypatch):
     assert TD.giac_quan_obsidian() == [] and TD._GIAC_QUAN_CHET == []
     assert not (tmp_path / "chua-bat").exists()
     assert os.environ["EBM_OBSIDIAN_VAULT"].endswith("chua-bat")
+
+
+# ── tín hiệu (4) — Obsidian CHƯA BIẾT thư mục vault (02/12/2026) ────────────────────────────────────────────────────
+# Ca thật: bác sĩ «vẫn chưa thấy nội dung gì» — 2804 ghi chú nằm ở ~/Obsidian-EBM nhưng obsidian.json chỉ có hai vault khác. Mọi phép
+# đo trước đo phía SINH (tệp có/đúng/tươi), không ai đo phía NGƯỜI («mở Obsidian lên có thấy không»).
+def _dong_chua_biet(ra):
+    return [x for x in ra if "CHƯA biết thư mục" in x[2]]
+
+
+def test_vault_da_dang_ky_khong_co_dong_chua_biet(tmp_path):
+    ra = _chay(_vault_voi_manifest(tmp_path, _gio_truoc(1)), _goc(tmp_path))
+    assert ra == [] and TD._GIAC_QUAN_CHET == []
+
+
+def test_vault_chua_dang_ky_la_viec_cua_bac_si_va_noi_ro_vault_rong(tmp_path, monkeypatch):
+    vault = _vault_voi_manifest(tmp_path, _gio_truoc(1))
+    dat_cau_hinh(monkeypatch, tmp_path, [tmp_path / "OneDrive" / "Obsidian Vault", tmp_path / "OneDrive" / "Obsidian"])
+    ra = _chay(vault, _goc(tmp_path))
+    dong = _dong_chua_biet(ra)
+    assert len(dong) == 1 and ra == dong
+    uu_tien, nhan, mo_ta, lenh = dong[0]
+    assert (uu_tien, nhan) == (2, "👤")
+    assert str(vault) in mo_ta and "RỖNG" in mo_ta and "Open Vault" in mo_ta and str(vault) in lenh
+    assert TD._GIAC_QUAN_CHET == [], "đo được và kết luận «chưa đăng ký» là việc, không phải giác quan chết"
+
+
+def test_chi_doc_khong_ghi_vault_va_khong_ghi_cau_hinh_obsidian(tmp_path, monkeypatch):
+    vault = _vault_voi_manifest(tmp_path, _gio_truoc(1))
+    cau_hinh = dat_cau_hinh(monkeypatch, tmp_path, [tmp_path / "vault-khac"])
+    chup = lambda d: {str(p.relative_to(d)): (p.stat().st_mtime_ns, p.read_bytes()) for p in sorted(d.rglob("*")) if p.is_file()}
+    truoc_v, truoc_c = chup(vault), (cau_hinh.stat().st_mtime_ns, cau_hinh.read_bytes())
+    assert len(_dong_chua_biet(_chay(vault, _goc(tmp_path)))) == 1
+    assert chup(vault) == truoc_v and (cau_hinh.stat().st_mtime_ns, cau_hinh.read_bytes()) == truoc_c
+
+
+@pytest.mark.parametrize("ten_hong, noi_dung", [
+    ("khong-co.json", None),                      # Obsidian chưa từng chạy trên máy này
+    ("hong.json", "{không phải json"),
+    ("sai-cau-truc.json", json.dumps(["vaults"])),
+    ("thieu-vaults.json", json.dumps({"x": 1})),
+    ("vaults-sai-kieu.json", json.dumps({"vaults": [1, 2]})),
+])
+def test_khong_do_duoc_obsidian_json_la_giac_quan_chet_khong_phai_on(tmp_path, monkeypatch, ten_hong, noi_dung):
+    vault = _vault_voi_manifest(tmp_path, _gio_truoc(1))
+    cau_hinh = tmp_path / "cau-hinh-hong" / ten_hong
+    if noi_dung is not None:
+        cau_hinh.parent.mkdir(parents=True)
+        cau_hinh.write_text(noi_dung, encoding="utf-8")
+    monkeypatch.setenv("EBM_OBSIDIAN_CAU_HINH", str(cau_hinh))
+    ra = _chay(vault, _goc(tmp_path))
+    assert ra == [], "không đo được thì KHÔNG khẳng định «chưa biết» (báo đỏ giả)"
+    assert len(TD._GIAC_QUAN_CHET) == 1 and "đăng ký trong Obsidian" in TD._GIAC_QUAN_CHET[0], "…và KHÔNG im lặng như xanh"
+
+
+def test_so_duong_dan_sau_chuan_hoa_symlink_dau_cham_dau_gach_cuoi(tmp_path, monkeypatch):
+    vault = _vault_voi_manifest(tmp_path, _gio_truoc(1))
+    lien_ket = tmp_path / "lien-ket-den-vault"
+    try:
+        lien_ket.symlink_to(vault, target_is_directory=True)
+    except (OSError, NotImplementedError):  # Windows không đặc quyền: bỏ phần symlink, vẫn thử `..` và dấu gạch cuối
+        lien_ket = None
+    ung_vien = [str(vault) + os.sep, str(tmp_path / "x" / ".." / "vault"), str(tmp_path / "." / "vault")]
+    if lien_ket is not None:
+        ung_vien.append(str(lien_ket))
+    goc = _goc(tmp_path)   # dựng MỘT lần: `_goc` không cho tạo lại thư mục
+    for p in ung_vien:
+        dat_cau_hinh(monkeypatch, tmp_path, [Path(p)])
+        assert _dong_chua_biet(_chay(vault, goc)) == [], p
+
+
+def test_vault_chua_sinh_ban_sao_thi_khong_dong_chua_biet(tmp_path, monkeypatch):
+    """Chưa có manifest ⇒ chưa có nội dung nào để thấy: chỉ dòng «chưa sinh bản sao», không thêm dòng đăng ký."""
+    vault = tmp_path / "vault"
+    vault.mkdir()
+    dat_cau_hinh(monkeypatch, tmp_path, [tmp_path / "vault-khac"])
+    ra = _chay(vault, _goc(tmp_path))
+    assert len(ra) == 1 and "CHƯA sinh bản sao" in ra[0][2] and _dong_chua_biet(ra) == []
+
+
+def test_cung_luc_chua_dang_ky_va_ban_sao_cu_hai_dong_rieng(tmp_path, monkeypatch):
+    vault = _vault_voi_manifest(tmp_path, _gio_truoc(60), so_rut_sha="lech")   # 60 giờ ≥ hạn 48 giờ và băm sổ lệch ⇒ cũ
+    dat_cau_hinh(monkeypatch, tmp_path, [tmp_path / "vault-khac"])
+    ra = _chay(vault, _goc(tmp_path))
+    assert len(ra) == 2 and len(_dong_chua_biet(ra)) == 1 and sum("bản sao cũ" in x[2] for x in ra) == 1
+
+
+@pytest.mark.parametrize("nen_tang, kiem", [
+    ("darwin", lambda p, h, a: p == h / "Library" / "Application Support" / "obsidian" / "obsidian.json"),
+    ("linux", lambda p, h, a: p == h / ".config" / "obsidian" / "obsidian.json"),
+    ("win32", lambda p, h, a: p == Path(a) / "obsidian" / "obsidian.json"),
+])
+def test_duong_dan_cau_hinh_theo_he_dieu_hanh(tmp_path, monkeypatch, nen_tang, kiem):
+    monkeypatch.delenv("EBM_OBSIDIAN_CAU_HINH", raising=False)
+    monkeypatch.delenv("XDG_CONFIG_HOME", raising=False)
+    monkeypatch.setenv("APPDATA", str(tmp_path / "AppData"))
+    monkeypatch.setattr(Path, "home", classmethod(lambda cls: tmp_path / "nha"))
+    monkeypatch.setattr(TD.sys, "platform", nen_tang)
+    assert kiem(TD.duong_dan_cau_hinh_obsidian(), tmp_path / "nha", tmp_path / "AppData")
+
+
+def test_bien_moi_truong_thang_he_dieu_hanh_va_windows_thieu_appdata_la_none(tmp_path, monkeypatch):
+    monkeypatch.setenv("EBM_OBSIDIAN_CAU_HINH", str(tmp_path / "x.json"))
+    assert TD.duong_dan_cau_hinh_obsidian() == tmp_path / "x.json"
+    monkeypatch.delenv("EBM_OBSIDIAN_CAU_HINH")
+    monkeypatch.delenv("APPDATA", raising=False)
+    monkeypatch.setattr(TD.sys, "platform", "win32")
+    assert TD.duong_dan_cau_hinh_obsidian() is None
+    assert TD.vault_da_dang_ky_trong_obsidian(tmp_path / "vault") is None
+
+
+def test_giac_quan_that_goi_ham_do_dang_ky():
+    """`giac_quan_obsidian` PHẢI thật sự gọi `vault_da_dang_ky_trong_obsidian` (nút AST — không khớp bình luận/chuỗi)."""
+    cay = ast.parse((REPO / "tools" / "tu_de_xuat_viec.py").read_text(encoding="utf-8"))
+    ham = next(n for n in cay.body if isinstance(n, ast.FunctionDef) and n.name == "giac_quan_obsidian")
+    goi = [n for n in ast.walk(ham) if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)
+           and n.func.id == "vault_da_dang_ky_trong_obsidian"]
+    assert len(goi) == 1
