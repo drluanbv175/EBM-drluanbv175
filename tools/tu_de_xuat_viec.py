@@ -2153,6 +2153,29 @@ NGAY_GOVERNOR_CU = 8
 SCHEMA_LUOT_GOVERNOR = "ebm.governor_luot/1"
 
 
+def _qms_doi_sau(goc_mea: Path, ma: str, luc: dt.datetime) -> str | None:
+    """Tệp TRẠNG THÁI QMS của đề tài (sổ khoá `qms/SO_KHOA.json`, phiếu `qms/CAPA/*.json`) sửa SAU mốc lượt ⇒ tên tệp mới
+    nhất + giờ sửa; không có/không đọc được ⇒ None. Chỉ hai loại tệp trạng thái đó — sự kiện mở/đóng vỡ khoá đi qua chúng
+    (đóng CAPA, chụp lại sổ khoá); vết kiểm toán `VET_KIEM_TOAN.jsonl` không xét (nhật ký, không phải trạng thái).
+    Lượt governor chỉ ĐỌC hai loại tệp này nên chạy lượt không tự làm lượt «cũ»."""
+    if not ma or any(c in ma for c in "/\\") or ma.startswith("."):
+        return None
+    qms = goc_mea / "exports" / ma / "qms"
+    tep = [qms / "SO_KHOA.json", *sorted((qms / "CAPA").glob("*.json"))] if qms.is_dir() else []
+    moi: tuple[float, str] | None = None
+    for p in tep:
+        try:
+            t = p.stat().st_mtime
+        except OSError:
+            continue
+        if moi is None or t > moi[0]:
+            moi = (t, p.relative_to(qms).as_posix())
+    if moi is None or moi[0] <= luc.timestamp():
+        return None
+    giu = dt.datetime.fromtimestamp(moi[0], dt.timezone.utc).isoformat(timespec="minutes")
+    return f"qms/{moi[1]} ({giu})"
+
+
 def giac_quan_governor_nghien_cuu(goc_mea: Path | None = None, bay_gio: dt.datetime | None = None
                                   ) -> list[tuple[int, str, str, str]]:
     """RESEARCH GOVERNOR — LƯỢT TUẦN (01/12/2026). Bác sĩ (nguyên văn): «Hãy hoàn thiện dieu-phoi-nghien-cuu như một
@@ -2167,7 +2190,9 @@ def giac_quan_governor_nghien_cuu(goc_mea: Path | None = None, bay_gio: dt.datet
       - gói ký có ba trục ĐẠT ⇒ 👤 ưu tiên 2 mỗi gói; gói chưa đạt đã nằm trong «hệ còn việc» (NTD-00: hệ quyết trước);
       - mục chưa đo được ⇒ ⚪ (`_CHUA_DO`) — bảng không bao giờ in 🟢 khi còn ⚪.
     Cổng chặn KHÔNG nhắc lại (giác quan «cổng nghiên cứu đang chặn» đã báo). Chưa có lượt / JSON hỏng / sai khuôn ⇒ giác
-    quan CHẾT; lượt cũ hơn hạn ⇒ ⚪ «chưa đo được tuần này» và KHÔNG dùng số cũ làm việc hiện hành."""
+    quan CHẾT; lượt cũ hơn hạn ⇒ ⚪ «chưa đo được tuần này» và KHÔNG dùng số cũ làm việc hiện hành. Sổ khoá/CAPA của MỘT
+    đề tài sửa SAU mốc lượt (`_qms_doi_sau`) ⇒ kết quả lượt của riêng đề tài đó ⇒ ⚪ «chưa đo lại» (03/12/2026: CAPA đã
+    đóng mà vẫn in «🔴 VỠ KHOÁ» ưu tiên 1 — báo đỏ giả)."""
     _SO_GIAC_QUAN["chay"] += 1
     nhan = ["", "Research Governor lượt tuần"]
     goc_mea = goc_mea or _GOC_MEA
@@ -2217,6 +2242,13 @@ def giac_quan_governor_nghien_cuu(goc_mea: Path | None = None, bay_gio: dt.datet
             continue
         ma = str(st.get("study") or "?")
         lenh_dt = f"python3 medical-ebm-automation/tools/governor_nghien_cuu.py luot --study {ma}"
+        # Sổ khoá / CAPA của đề tài đổi SAU lượt ⇒ kết quả lượt của đề tài này không còn là hiện hành (03/12/2026: CAPA
+        # đóng 4 giờ sau lượt mà hòm việc vẫn báo «🔴 VỠ KHOÁ» ưu tiên 1 — báo đỏ giả). ⚪, không dùng số cũ.
+        moi = _qms_doi_sau(goc_mea, ma, luc)
+        if moi:
+            _CHUA_DO.append(f"Research Governor · {ma}: lượt {luc.isoformat(timespec='minutes')} cũ hơn thay đổi "
+                            f"{moi} — kết quả của đề tài này chưa đo lại; chạy: {lenh_luot}")
+            continue
         for v in st.get("vo_khoa") or []:
             viec.append((1, "👤", f"Research Governor · {ma}: 🔴 VỠ KHOÁ — {_mo(v)} (mở lại bước đã khoá là quyền "
                                   "bác sĩ)", str((v or {}).get("lenh") or lenh_dt)))
