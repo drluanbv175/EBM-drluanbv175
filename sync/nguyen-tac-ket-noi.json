@@ -145,7 +145,7 @@
           "tools/test_endnote_da_nen_cau_hinh_20261015.py::test_ngoai_mac_chua_cau_hinh_chi_thang_xuat_xml_khong_day_ghi_cau_hinh",
           "tools/test_endnote_da_nen_cau_hinh_20261015.py::test_sua_abstract_ngoai_mac_xet_nen_tang_truoc_cau_hinh"
         ],
-        "chua_do": "Chạy thật trên Windows chưa đo — mới có chốt suy giảm giả lập bằng `sys.platform`."
+        "chua_do": "Chưa đo trên MÁY Windows của bác sĩ với kho thật. Đã có: bài trông chừng môi trường (`test_chot_that_cua_he_khong_bi_bo_qua_tren_moi_truong_dang_chay`) chạy THẬT mọi chốt pytest của sổ trên CI windows-latest (dữ liệu giả; chốt bị bỏ qua thì CI đỏ) cùng chốt suy giảm giả lập bằng `sys.platform`."
       },
       "obsidian": {
         "chot": [
@@ -154,19 +154,25 @@
           "tools/test_xuat_obsidian_20261201.py::test_khoa_nen_ngoai_cay_onedrive",
           "tools/test_xuat_obsidian_20261201.py::test_vault_trong_cay_dong_bo_bi_tu_choi_va_khong_tao_gi"
         ],
-        "chua_do": "Chạy thật trên Windows chưa đo."
+        "chua_do": "Chưa đo trên MÁY Windows của bác sĩ với kho thật. Đã có: bài trông chừng môi trường (`test_chot_that_cua_he_khong_bi_bo_qua_tren_moi_truong_dang_chay`) chạy THẬT mọi chốt pytest của sổ trên CI windows-latest (dữ liệu giả; chốt bị bỏ qua thì CI đỏ)."
       }
     },
     "KN-11": {
       "endnote": {"chot": [
         "tools/test_endnote_loai_tru_thung_rac_20261018.py::test_su_co_18_10_khong_nhap_lai_doi_bac_si_da_loai_bai_khac_van_nap",
         "tools/test_endnote_khong_post_nhom_da_co_20261024.py::test_nap_vao_nhom_da_co_khong_sinh_nhom_trung_ma_ghi_hang_cho",
-        "tools/test_endnote_khong_post_nhom_da_co_20261024.py::test_nap_ten_moi_tao_dung_mot_nhom"
+        "tools/test_endnote_khong_post_nhom_da_co_20261024.py::test_nap_ten_moi_tao_dung_mot_nhom",
+        "tools/test_nguyen_tac_ket_noi_20261202.py::test_importorskip_cap_mo_dun_la_chot_gia",
+        "tools/test_nguyen_tac_ket_noi_20261202.py::test_importorskip_qua_ham_tro_giup_cua_chot_la_chot_gia",
+        "tools/test_nguyen_tac_ket_noi_20261202.py::test_chay_chot_bi_bo_qua_la_ma_1_khong_phai_dat"
       ]},
       "obsidian": {"chot": [
         "tools/test_xuat_obsidian_20261201.py::test_chay_lai_khong_ghi_gi_va_manifest_khop",
         "tools/test_xuat_obsidian_20261201.py::test_chuoi_ban_chay_lai_khong_ghi_gi_va_tat_dinh",
         "tools/test_xuat_obsidian_20261201.py::test_tat_dinh_khong_co_dau_thoi_gian",
+        "tools/test_nguyen_tac_ket_noi_20261202.py::test_importorskip_cap_mo_dun_la_chot_gia",
+        "tools/test_nguyen_tac_ket_noi_20261202.py::test_importorskip_qua_ham_tro_giup_cua_chot_la_chot_gia",
+        "tools/test_nguyen_tac_ket_noi_20261202.py::test_chay_chot_bi_bo_qua_la_ma_1_khong_phai_dat",
         "BH186"
       ]}
     },
