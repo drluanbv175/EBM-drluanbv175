@@ -64,6 +64,7 @@ còn xoá mất bản ghi của nhau; dương tính rút bài trên đĩa không
 from __future__ import annotations
 
 import argparse
+import atexit
 import datetime as dt
 import glob
 import importlib.util
@@ -547,6 +548,69 @@ def _thay_nguyen_tu(tam: Path, dich: Path) -> None:
             time.sleep(0.1)
 
 
+# ───────────────────────────── làm mới bản sao Obsidian khi sổ rút bài ĐỔI (KN-07, 02/12/2026)
+# Ca thật: sổ này đổi lúc 21:03 mà vault Obsidian (gương một chiều, tự động HOÀN TOÀN) chỉ được làm mới lúc 05:06 sáng hôm sau —
+# hook đầu phiên không bắn trong phiên dài, còn tiến trình ghi sổ không biết có bản sao nào cần tươi. `ghi_so` là MỘT CỬA ghi
+# sổ này, nên đây là chỗ đúng để phát tín hiệu «dữ liệu đổi» — theo SỰ KIỆN, không tốn token, không cần tác vụ lịch.
+#
+# Ranh giới (đọc trước khi sửa):
+#   • Kết nối PHỤ: mọi lỗi ở đây bị nuốt — KHÔNG BAO GIỜ đổi mã thoát, nội dung sổ hay làm chậm việc ghi (KN-09). Việc làm mới
+#     chạy ở tiến trình NỀN, tách hẳn, sau khi tiến trình ghi đã xong (atexit) — `ghi_so` chỉ đánh dấu «sổ thật đã đổi».
+#   • CHỈ khi ghi ĐÚNG sổ thật (`SO` còn là đường lúc nạp mô-đun; test/hồi quy đổi `SO` sang thư mục tạm thì KHÔNG phóng),
+#     NGOÀI test (`pytest` đã nạp ⇒ không), còn dashboard thật VÀ cổng `tools/verify_dashboard.py` cạnh sổ (worktree/bản
+#     sao trần/thư mục thử không đủ ⇒ không — đúng điều kiện công cụ xuất cần để làm được việc),
+#     và chưa tắt bằng biến môi trường EBM_KHONG_LAM_MOI_OBSIDIAN=1.
+#   • Chỉ PHÓNG `xuat_obsidian.py --phong-nen`: công cụ ấy tự bỏ qua khi vault chưa bật, tự so băm (bản sao còn tươi thì
+#     KHÔNG làm gì), có khoá chống chạy chồng, và chặn khi số chủ đề giảm mạnh. Không ghi gì ngoài vault; không gọi API.
+_SO_THAT = SO
+_DA_DANH_DAU_SO_THAT_DOI = False
+
+
+def _dang_chay_kiem_thu() -> bool:
+    import os
+    return "pytest" in sys.modules or bool(os.environ.get("PYTEST_CURRENT_TEST"))
+
+
+def _co_the_lam_moi_obsidian() -> bool:
+    import os
+    if os.environ.get("EBM_KHONG_LAM_MOI_OBSIDIAN") == "1":
+        return False
+    if _dang_chay_kiem_thu():
+        return False
+    return (SO == _SO_THAT and any(DASH.glob("WebDashboard_*.html"))
+            and (DASH / "tools" / "verify_dashboard.py").is_file())
+
+
+def _lam_moi_obsidian_khi_thoat() -> None:
+    """Chạy lúc tiến trình thoát: phóng `xuat_obsidian.py --phong-nen` ở NỀN, tách tiến trình. Nuốt mọi lỗi."""
+    try:
+        import os
+        import subprocess
+        cong_cu = Path(__file__).resolve().with_name("xuat_obsidian.py")
+        if not cong_cu.is_file():
+            return
+        lenh = [sys.executable, str(cong_cu), "--phong-nen", "--im", "--goc-du-lieu", str(REPO)]
+        kw: dict = {"stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL, "stdin": subprocess.DEVNULL, "cwd": str(REPO)}
+        if os.name == "nt":
+            kw["creationflags"] = 0x00000008 | 0x08000000 | 0x00004000   # DETACHED | NO_WINDOW | BELOW_NORMAL_PRIORITY
+        else:
+            kw["start_new_session"] = True
+        subprocess.Popen(lenh, **kw)
+    except Exception:
+        pass
+
+
+def _ghi_nhan_so_that_da_doi() -> None:
+    """Sau một lần ghi sổ THÀNH CÔNG: nếu là sổ thật thì đăng ký MỘT lần việc làm mới Obsidian lúc thoát. Không bao giờ ném."""
+    global _DA_DANH_DAU_SO_THAT_DOI
+    try:
+        if not _DA_DANH_DAU_SO_THAT_DOI and _co_the_lam_moi_obsidian():
+            _DA_DANH_DAU_SO_THAT_DOI = True
+            atexit.register(_lam_moi_obsidian_khi_thoat)
+    except Exception:
+        pass
+
+
 def ghi_so(so: dict, *, ghi_de_so_hong: bool = False) -> None:
     """Ghi sổ dưới KHOÁ, GỘP với sổ trên đĩa, NGUYÊN TỬ.
 
@@ -628,6 +692,7 @@ def ghi_so(so: dict, *, ghi_de_so_hong: bool = False) -> None:
             raise
         if isinstance(so, _SoDaDoc):
             so._anh_goc = du_lieu.encode("utf-8")
+        _ghi_nhan_so_that_da_doi()
     finally:
         khoa_so.__exit__(None, None, None)
 
