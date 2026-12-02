@@ -180,6 +180,20 @@
     "KNT-06": "956bb8d813e3b809450d804800f82fb025c5bb17f33ef87c6f7b34322509cffa"
    },
    "bam_ban_ghi": "bd760d5101be08acb46bb071382c1621437e2082cb018b9d6ffeeedbb6729e89"
+  },
+  {
+   "truoc": "bd760d5101be08acb46bb071382c1621437e2082cb018b9d6ffeeedbb6729e89",
+   "ngay": "2026-12-02",
+   "vai": "BAC_SI",
+   "loai": "duyet",
+   "loi_nguyen_van": "duyệt KNT-07",
+   "pham_vi": [
+    "KNT-07"
+   ],
+   "bam": {
+    "KNT-07": "59e3b58d8baf83222e9b350a0bb15d3a1e5c107a0db8f5c4ef670fa3ec8ebb70"
+   },
+   "bam_ban_ghi": "e4f9356bc15ede2e2c1e76e65ce0fa7c94dfa086442cd79aaafa5e2f0885a041"
   }
  ]
 }

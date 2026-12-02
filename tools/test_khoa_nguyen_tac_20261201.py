@@ -50,12 +50,14 @@ def test_so_that_cua_he_khong_do_va_loi_bac_si_da_khoa():
     assert not kq["co_do"], [(x["ma"], x["ghi_chu"]) for x in kq["bo"] if x["trang_thai"] in K.DO] + kq["loi_so"]
     tt = {x["ma"]: x["trang_thai"] for x in kq["bo"]}
     assert tt["KNT-01"] == K.KHOA and tt["KNT-02"] == K.KHOA
-    # 02/12/2026 bác sĩ duyệt nguyên văn KNT-04/05/06 («Duyệt nguyên văn cả hai nhóm (Recommended)») ⇒ 🔒; bộ do hệ
-    # soạn mà chưa có lời duyệt nội dung của bác sĩ (KNT-07) vẫn ⚪ — không được tự thành 🔒
-    assert {tt["KNT-04"], tt["KNT-05"], tt["KNT-06"]} == {K.KHOA}
-    assert tt["KNT-07"] == K.CHUA
-    bg = next(b for b in K.nap(K.TEP_SO)["so_duyet"] if set(b.get("pham_vi") or []) == {"KNT-04", "KNT-05", "KNT-06"})
+    # 02/12/2026 bác sĩ duyệt nguyên văn KNT-04/05/06 («Duyệt nguyên văn cả hai nhóm (Recommended)») rồi KNT-07 («duyệt KNT-07»)
+    # ⇒ 🔒. Quy tắc «bộ chưa có lời duyệt của bác sĩ thì vẫn ⚪, không tự thành 🔒» được gác ở test fixture bên dưới.
+    assert {tt["KNT-04"], tt["KNT-05"], tt["KNT-06"], tt["KNT-07"]} == {K.KHOA}
+    so = K.nap(K.TEP_SO)["so_duyet"]
+    bg = next(b for b in so if set(b.get("pham_vi") or []) == {"KNT-04", "KNT-05", "KNT-06"})
     assert bg["vai"] == "BAC_SI" and bg["loi_nguyen_van"] == "Duyệt nguyên văn cả hai nhóm (Recommended)"
+    b7 = next(b for b in so if set(b.get("pham_vi") or []) == {"KNT-07"})
+    assert b7["vai"] == "BAC_SI" and b7["loi_nguyen_van"] == "duyệt KNT-07" and b7["ngay"] == "2026-12-02"
     assert tt["KNT-03"] in (K.KHOA, K.KDD)  # KDD khi bản sao không có repo y khoa (CI) — nói ra, không xanh giả
 
 
@@ -135,6 +137,46 @@ def test_ghi_duyet_tu_choi(tmp_path, loi, bo, mong):
     truoc = tep.read_text(encoding="utf-8")
     ma, td = K.ghi_duyet(tep, loi, bo, True, goc)
     assert ma != 0 and mong in td and tep.read_text(encoding="utf-8") == truoc
+
+
+def test_bo_chu_dau_tieng_viet_phu_moi_chu_viet_hai_dau():
+    """Ca thật 02/12/2026: «duyệt KNT-07» (chỉ có «ệ») bị từ chối oan vì bộ chữ cũ thiếu 60 chữ hai dấu (ệ ộ ậ ế ự…)."""
+    ca = [chr(c) for c in range(0x1EA0, 0x1EFA) if chr(c).isalpha()]
+    ca += list("ăâđêôơưĂÂĐÊÔƠƯ")
+    thieu = [c for c in ca if not K.co_dau_tieng_viet(c)]
+    assert thieu == [], "".join(thieu)
+    assert len(ca) == 90 + 14, "khối U+1EA0–U+1EF9 có 90 chữ + 14 chữ một dấu ăâđêôơư hoa/thường"
+
+
+@pytest.mark.parametrize("loi", [
+    "duyệt KNT-07",                                  # ca thật: chỉ có «ệ»
+    "Gộp nhé bác sĩ nói",                            # chỉ có «ộ»
+    "Đồng ý khoá nguyên tắc",
+])
+def test_loi_tieng_viet_that_duoc_nhan_va_luu_nguyen_van(tmp_path, loi):
+    goc, tep = _repo(tmp_path)
+    ma, td = K.ghi_duyet(tep, loi, ["KNT-04"], True, goc, ngay="2026-12-02")
+    assert ma == 0, td
+    assert K.nap(tep)["so_duyet"][-1]["loi_nguyen_van"] == loi.strip(), "phải lưu NGUYÊN VĂN, không chuẩn hoá"
+
+
+def test_loi_dang_to_hop_nfd_van_duoc_nhan_va_luu_nguyen_van(tmp_path):
+    """Bàn phím/ứng dụng có thể đưa chữ Việt dạng TỔ HỢP (e + mũ + chấm dưới): không còn chữ dựng sẵn nào, chỉ NFC mới nhận ra."""
+    import unicodedata
+    loi = unicodedata.normalize("NFD", "duyệt KNT-07")
+    assert loi != "duyệt KNT-07" and not K.DAU_TIENG_VIET.search(loi), "bài này phải thật sự không còn chữ dựng sẵn"
+    goc, tep = _repo(tmp_path)
+    ma, td = K.ghi_duyet(tep, loi, ["KNT-04"], True, goc, ngay="2026-12-02")
+    assert ma == 0, td
+    assert K.nap(tep)["so_duyet"][-1]["loi_nguyen_van"] == loi, "lưu đúng từng byte bác sĩ gửi, không chuẩn hoá"
+
+
+@pytest.mark.parametrize("loi", ["duyet KNT-07", "approve KNT-07 now", "ok ok ok ok ok ok"])
+def test_loi_khong_dau_tieng_viet_van_bi_tu_choi(tmp_path, loi):
+    goc, tep = _repo(tmp_path)
+    truoc = tep.read_text(encoding="utf-8")
+    ma, td = K.ghi_duyet(tep, loi, ["KNT-04"], True, goc)
+    assert ma == 2 and "NGUYÊN VĂN" in td and tep.read_text(encoding="utf-8") == truoc
 
 
 def test_ghi_duyet_chay_kho_mac_dinh_khong_ghi(tmp_path):
