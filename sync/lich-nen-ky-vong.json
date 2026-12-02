@@ -9,6 +9,10 @@
                  "tu_ngay": "2026-12-03",
                  "_ghi_chu": "14/11/2026: tác vụ là phiên agent thuần (không script ghi log) — lệnh đầu lượt ghi BẮT ĐẦU, lệnh cuối lượt ghi KẾT THÚC qua tools/ghi_dau_vet_lich.py (giờ do máy lấy). Trước đó khai khong-co ⇒ cảm biến chỉ in ⚪ «không canh được». tu_ngay (đính chính PR #339): kỳ 03/12/2026 là kỳ ĐẦU có lệnh ghi dấu vết trong SKILL — từ mốc này máy có bản chạy mà thiếu log ⇒ 🔴 kỳ lỡ (kể cả khi lệnh --bat-dau đầu tiên bị cắt vì chưa áp quyền); kỳ trước mốc không xét bằng log."}},
     {"id": "kiem-rut-bai-kho-thang", "cron": "30 18 4 * *", "tu_ngay": "2026-10-04", "grace_gio": 30,
-     "dau_vet": {"loai": "log-ket-thuc", "path": "state/kiem-rut-bai-kho.log"}}
+     "dau_vet": {"loai": "log-ket-thuc", "path": "state/kiem-rut-bai-kho.log"}},
+    {"id": "ebm-governor-nghien-cuu-tuan", "cron": "30 18 * * 0", "tu_ngay": "2026-12-06", "grace_gio": 30,
+     "dau_vet": {"loai": "log-ket-thuc", "path": "state/governor-nghien-cuu-tuan.log", "ghi_boi": "tools/ghi_dau_vet_lich.py",
+                 "tu_ngay": "2026-12-06",
+                 "_ghi_chu": "01/12/2026: lượt tuần của Research Governor (dieu-phoi-nghien-cuu) — bác sĩ yêu cầu governor thay bác sĩ điều phối toàn hệ nghiên cứu. Phiên agent thuần ⇒ BẮT ĐẦU/KẾT THÚC qua tools/ghi_dau_vet_lich.py. Cron PHẢI khớp nhip.luot_tuan của medical-ebm-automation/config/research_governor.json (governor_nghien_cuu.py hien-chuong đỏ khi lệch). Kỳ đầu 06/12/2026 (Chủ nhật đầu tiên sau khi gộp)."}}
   ]
 }

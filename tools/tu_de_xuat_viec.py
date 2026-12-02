@@ -68,6 +68,7 @@ DASH = _bst_mea.duong_goc("EBM-Dashboards", REPO) or (REPO / "EBM-Dashboards")
 # biến hỏng bị đọc thành «đủ rồi». Nay mỗi lệnh chạy hỏng (không khởi động được / quá giờ / traceback) được GHI
 # NHẬN, và bảng không bao giờ in xanh khi còn giác quan không đo được.
 _SO_GIAC_QUAN = {"chay": 0}
+HAN_BAN_SAO_OBSIDIAN_CU_GIO = 48  # bản sao Obsidian cũ quá ngần này giờ mà vẫn cũ ⇒ lượt nền không làm mới được
 _GIAC_QUAN_CHET: list[str] = []
 # Dòng THÔNG TIN (ⓘ) — sự kiện đã qua, không còn việc: in riêng, KHÔNG tính vào danh sách việc (để «🟢 không còn việc» vẫn in được).
 _THONG_TIN: list[str] = []
@@ -726,6 +727,68 @@ def giac_quan_endnote(tinh_trang=None) -> list[tuple[int, str, str, str]]:
         ra.append((2, "👤", f"Nhóm EndNote «{n['ten'][:70]}» đang tách {n['so_nhom']} nhóm cùng tên ({ds} bài) — gộp tay",
                    "python3 tools/endnote_suc_khoe.py"))
     return ra
+
+
+def giac_quan_obsidian(vault: Path | None = None, goc: Path | None = None, bay_gio: dt.datetime | None = None,
+                       xuat=None) -> list[tuple[int, str, str, str]]:
+    """BẢN SAO OBSIDIAN (01/12/2026, bác sĩ: «đã hoàn thiện và đạt sự tự động tương tự như Endnote chưa»).
+
+    Bản sao một chiều `tools/xuat_obsidian.py` tự làm mới mỗi phiên (`tu_sua_chua` → `--kiem` → `--phong-nen`, nền, có khoá). Chuyện
+    cần canh là lúc cơ chế ấy IM LẶNG hỏng: hook tắt, lượt nền chết giữa chừng, cổng liêm chính lỗi — vault cứ cũ dần mà không ai
+    thấy (đúng kiểu EndNote từng treo giao dịch 22 giờ không giác quan nào đo). Ba tín hiệu, mọi thứ chỉ ĐỌC (không ghi vault):
+    (1) vault tồn tại nhưng bị rào từ chối (nằm trong cây OneDrive/iCloud, ~/Documents… hoặc lồng với repo) ⇒ không bao giờ được
+    làm mới — 👤 ưu tiên 2; (2) bản sao CŨ (băm dashboard/cổng/sổ rút bài/khuôn lệch manifest) mà đã ≥ HAN_BAN_SAO_OBSIDIAN_CU_GIO giờ
+    kể từ lần sinh cuối và KHÔNG có lượt nền đang chạy, hoặc vault đã khởi tạo mà chưa sinh lần nào — 🛎 ưu tiên 2 (máy làm được,
+    chưa ai chạy: `--phong-nen`); (3) sổ xác minh nguồn (rút bài) không đọc được ⇒ vault coi MỌI nguồn là «chưa kiểm rút bài» (an
+    toàn nhưng suy giảm) — 👤 ưu tiên 1.
+
+    Chưa bật Obsidian (không có thư mục vault) hoặc máy không có kho chứng cứ ⇒ KHÔNG dòng nào và KHÔNG phải giác quan chết — cùng phán
+    quyết với `--kiem`. Bản sao cũ DƯỚI hạn ân hạn ⇒ không dòng (hook phiên kế tiếp làm mới). Cảm biến tự lỗi ⇒ giác quan chết (⚪),
+    KHÔNG phải «ổn». Trả (ưu tiên, nhãn, mô tả, lệnh) như `giac_quan_endnote`."""
+    _SO_GIAC_QUAN["chay"] += 1
+    try:
+        if xuat is None:
+            ten_mod = "_xuat_obsidian_tdxv"
+            sp = _ilu_mea.spec_from_file_location(ten_mod, Path(__file__).resolve().parent / "xuat_obsidian.py")
+            xuat = _ilu_mea.module_from_spec(sp)
+            sys.modules[ten_mod] = xuat  # dataclass trong công cụ cần mô-đun đã đăng ký
+            sp.loader.exec_module(xuat)
+        vault = Path(vault or os.environ.get("EBM_OBSIDIAN_VAULT") or (Path.home() / "Obsidian-EBM")).expanduser()
+        if not vault.is_dir():
+            return []  # chưa bật Obsidian: không phải việc, cũng không phải giác quan chết
+        goc = Path(goc) if goc else xuat.goc_du_lieu(None)
+        bay_gio = bay_gio or dt.datetime.now()
+        hop_le, ly_do = xuat.vault_hop_le(vault, goc)
+        if not hop_le:
+            return [(2, "👤", f"Obsidian: vault {vault} bị từ chối nên KHÔNG bao giờ được làm mới ({str(ly_do)[:90]})",
+                     "python3 tools/xuat_obsidian.py --kiem")]
+        if not (goc / "EBM-Dashboards").is_dir():
+            return []  # máy này không có kho chứng cứ ⇒ không có gì để sao (như `--kiem`)
+        ra: list[tuple[int, str, str, str]] = []
+        try:
+            json.loads((goc / "EBM-Dashboards" / ".so-xac-minh-nguon.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            ra.append((1, "👤", "Obsidian: sổ xác minh nguồn (rút bài) không đọc được — vault coi MỌI nguồn là «chưa kiểm rút bài»",
+                       "python3 tools/so_xac_minh_nguon.py --bao-cao"))
+        mf = xuat.doc_manifest(vault)
+        if not mf:
+            ra.append((2, "🛎", f"Obsidian: vault {vault} đã khởi tạo nhưng CHƯA sinh bản sao lần nào",
+                       "python3 tools/xuat_obsidian.py --phong-nen"))
+            return ra
+        cu, vi_sao = xuat.da_cu(vault, goc, bay_gio)
+        if cu and not xuat.khoa_dang_chay():
+            try:
+                gio = (bay_gio - dt.datetime.fromisoformat(str(mf.get("tao_luc")))).total_seconds() / 3600
+            except ValueError:
+                gio = None
+            if gio is None or gio >= HAN_BAN_SAO_OBSIDIAN_CU_GIO:
+                tuoi = "không rõ tuổi" if gio is None else f"{int(gio // 24)} ngày {int(gio % 24)} giờ"
+                ra.append((2, "🛎", f"Obsidian: bản sao cũ ({tuoi}) — {vi_sao}; lượt làm mới nền đầu phiên không hoàn tất",
+                           "python3 tools/xuat_obsidian.py --phong-nen"))
+        return ra
+    except Exception as exc:  # noqa: BLE001 — cảm biến hỏng phải hiện ra
+        _ghi_chet(["", "bản sao Obsidian"], f"lỗi {type(exc).__name__}")
+        return []
 
 
 def giac_quan_khoa_nguyen_tac(danh_gia=None) -> list[tuple[int, str, str, str]]:
@@ -1941,6 +2004,102 @@ def giac_quan_cong_chan(goc_mea: Path | None = None, giay: int = 180) -> list[tu
     return viec
 
 
+# Lượt governor cũ quá ngần này ngày ⇒ ⚪ (mặc định; hiến chương `nhip.luot_tuan.toi_da_ngay` đọc được thì dùng số đó).
+NGAY_GOVERNOR_CU = 8
+SCHEMA_LUOT_GOVERNOR = "ebm.governor_luot/1"
+
+
+def giac_quan_governor_nghien_cuu(goc_mea: Path | None = None, bay_gio: dt.datetime | None = None
+                                  ) -> list[tuple[int, str, str, str]]:
+    """RESEARCH GOVERNOR — LƯỢT TUẦN (01/12/2026). Bác sĩ (nguyên văn): «Hãy hoàn thiện dieu-phoi-nghien-cuu như một
+    "Research Governor Agent" làm trung tâm điều phối toàn bộ 10 cổng.Agent này sẽ thay tôi chịu trách nhiều điều phối
+    cả hệ thống nghiên cứu.»
+
+    Chỉ ĐỌC `medical-ebm-automation/state/governor/luot-gan-nhat.json` do tác vụ lịch `ebm-governor-nghien-cuu-tuan` ghi
+    (lượt chạy vài phút — không chạy lại ở đây). Mỗi đề tài gộp thành ít dòng để hòm việc ≤ 12 dòng vẫn đọc được:
+      - vỡ khoá ⇒ 👤 ưu tiên 1, mỗi mục một dòng (bước đã khoá mà căn cứ đổi — mở lại bước là quyền bác sĩ);
+      - hệ còn việc ⇒ MỘT dòng 🤖 ưu tiên 2 (đếm + mục đầu);
+      - chờ người có thẩm quyền ⇒ MỘT dòng 👤 ưu tiên 3 (đếm + vai + mục đầu);
+      - gói ký có ba trục ĐẠT ⇒ 👤 ưu tiên 2 mỗi gói; gói chưa đạt đã nằm trong «hệ còn việc» (NTD-00: hệ quyết trước);
+      - mục chưa đo được ⇒ ⚪ (`_CHUA_DO`) — bảng không bao giờ in 🟢 khi còn ⚪.
+    Cổng chặn KHÔNG nhắc lại (giác quan «cổng nghiên cứu đang chặn» đã báo). Chưa có lượt / JSON hỏng / sai khuôn ⇒ giác
+    quan CHẾT; lượt cũ hơn hạn ⇒ ⚪ «chưa đo được tuần này» và KHÔNG dùng số cũ làm việc hiện hành."""
+    _SO_GIAC_QUAN["chay"] += 1
+    nhan = ["", "Research Governor lượt tuần"]
+    goc_mea = goc_mea or _GOC_MEA
+    lenh_luot = "python3 medical-ebm-automation/tools/governor_nghien_cuu.py luot --ghi"
+    try:
+        kq = json.loads((goc_mea / "state" / "governor" / "luot-gan-nhat.json").read_text(encoding="utf-8"))
+    except OSError:
+        _ghi_chet(nhan, "chưa có lượt governor nào được lưu — tác vụ lịch ebm-governor-nghien-cuu-tuan chưa chạy")
+        return []
+    except ValueError:
+        _ghi_chet(nhan, "tệp lượt governor hỏng")
+        return []
+    if not isinstance(kq, dict) or kq.get("schema") != SCHEMA_LUOT_GOVERNOR or not isinstance(kq.get("de_tai"), list):
+        _ghi_chet(nhan, "tệp lượt governor sai khuôn")
+        return []
+    toi_da = NGAY_GOVERNOR_CU
+    try:
+        hc = json.loads((goc_mea / "config" / "research_governor.json").read_text(encoding="utf-8"))
+        v = hc["nhip"]["luot_tuan"]["toi_da_ngay"]
+        if isinstance(v, int) and not isinstance(v, bool) and v > 0:
+            toi_da = v
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    try:
+        luc = dt.datetime.fromisoformat(str(kq.get("luc")))
+        if luc.tzinfo is None:
+            luc = luc.replace(tzinfo=dt.timezone.utc)
+        tuoi: float | None = ((bay_gio or dt.datetime.now(dt.timezone.utc)) - luc).total_seconds() / 86400
+    except (TypeError, ValueError):
+        tuoi = None
+    if tuoi is None or tuoi > toi_da:
+        moc = "không đọc được mốc" if tuoi is None else f"cũ {tuoi:.1f} ngày"
+        _CHUA_DO.append(f"Research Governor: lượt gần nhất {moc} (hạn {toi_da} ngày) — chưa đo được tuần này; "
+                        f"chạy: {lenh_luot}")
+        return []
+
+    def _mo(x: object) -> str:
+        return str((x or {}).get("mo_ta") if isinstance(x, dict) else x)[:140]
+
+    viec: list[tuple[int, str, str, str]] = []
+    for x in kq.get("khong_do_chung") or []:
+        _CHUA_DO.append(f"Research Governor: {_mo(x)}")
+    for x in kq.get("viec_he_chung") or []:
+        viec.append((2, "🤖", f"Research Governor: {_mo(x)}", str((x or {}).get("lenh") or lenh_luot)))
+    for st in kq["de_tai"]:
+        if not isinstance(st, dict):
+            continue
+        ma = str(st.get("study") or "?")
+        lenh_dt = f"python3 medical-ebm-automation/tools/governor_nghien_cuu.py luot --study {ma}"
+        for v in st.get("vo_khoa") or []:
+            viec.append((1, "👤", f"Research Governor · {ma}: 🔴 VỠ KHOÁ — {_mo(v)} (mở lại bước đã khoá là quyền "
+                                  "bác sĩ)", str((v or {}).get("lenh") or lenh_dt)))
+        he = [x for x in (st.get("viec_he") or []) if isinstance(x, dict)]
+        if he:
+            viec.append((2, "🤖", f"Research Governor · {ma}: hệ còn {len(he)} việc — đầu tiên: {_mo(he[0])}",
+                         str(he[0].get("lenh") or lenh_dt)))
+        nguoi = [x for x in (st.get("cho_nguoi") or []) if isinstance(x, dict)]
+        if nguoi:
+            vai = sorted({str(x["vai"]) for x in nguoi if x.get("vai")})
+            viec.append((3, "👤", f"Research Governor · {ma}: {len(nguoi)} việc chờ người có thẩm quyền"
+                                  + (f" ({', '.join(vai)})" if vai else "") + f" — đầu tiên: {_mo(nguoi[0])}",
+                         str(nguoi[0].get("lenh") or lenh_dt)))
+        for g in st.get("goi_ky") or []:
+            if not isinstance(g, dict) or (g.get("ba_truc") or {}).get("ket") != "DAT":
+                continue
+            vai_g = "/".join(map(str, g["vai"])) if isinstance(g.get("vai"), list) else str(g.get("vai"))
+            viec.append((2, "👤", f"Research Governor · {ma}: gói ký {g.get('gate')} — {vai_g} sẵn sàng trình (ba trục "
+                                  "khoa học · đạo đức & nguyên tắc · chất lượng ĐẠT); ký là quyền người có thẩm quyền",
+                         f"cd medical-ebm-automation && python3 tools/nguyen_tac_cong.py trinh-ky --study {ma} "
+                         f"--cong {g.get('gate')}"))
+        kd = st.get("khong_do") or []
+        if kd:
+            _CHUA_DO.append(f"Research Governor · {ma}: {len(kd)} mục chưa đo được — đầu tiên: {_mo(kd[0])}")
+    return viec
+
+
 # Lý do chặn thuộc phần VIỆC CỦA HỆ (tiền tố do `nguyen_tac_cong.trinh_ky` sinh): hệ còn việc · chờ cổng tiền đề (đã có
 # dòng riêng) · bảng phân công lỗi · nguyên tắc chưa đo được. Lý do khác (sổ khoá, CAPA, vết kiểm toán, nguyên tắc ĐỎ…)
 # ⇒ giữ 👤 (thận trọng: không giấu một việc có thể cần người).
@@ -2976,6 +3135,9 @@ def main() -> int:
 
     de_xuat += giac_quan_endnote()  # đã đúng khuôn (ưu tiên, nhãn, mô tả, lệnh) — nhãn do giác quan quyết (🛎 vào nhóm, 👤 còn lại)
 
+    # ⑦m2 BẢN SAO OBSIDIAN (01/12/2026): vault bị rào từ chối · bản sao cũ mà lượt nền không làm mới · sổ rút bài không đọc được — xem docstring.
+    de_xuat += giac_quan_obsidian()  # đúng khuôn (ưu tiên, nhãn, mô tả, lệnh)
+
     # ⑦n TÓM TẮT CHỨNG CỨ WORD (19/10/2026): trích dẫn MỚI có PDF chờ phiên Claude tóm tắt — xem docstring.
     for uu, dong, lenh in giac_quan_tom_tat_word():
         de_xuat.append((uu, "🛎", dong, lenh))
@@ -3007,6 +3169,9 @@ def main() -> int:
 
     # ⑦t2 CỔNG NGHIÊN CỨU ĐANG CHẶN (30/11/2026): bác sĩ «Khi cổng chặn hãy thông báo…» — xem docstring.
     de_xuat += giac_quan_cong_chan()  # đúng khuôn (ưu tiên, nhãn 👤, mô tả, lệnh)
+
+    # ⑦t3 RESEARCH GOVERNOR LƯỢT TUẦN (01/12/2026): vỡ khoá · hệ còn việc · chờ người · gói ký ba trục đạt — xem docstring.
+    de_xuat += giac_quan_governor_nghien_cuu()  # đúng khuôn (ưu tiên, nhãn, mô tả, lệnh); ⚪ do hàm tự nạp
 
     # ⑦u API CLAUDE KHI CẦN (18/11/2026): cơ chế tự chạy chết/lỗi, hoặc kiểm lạc chủ đề tự động có mục nghi lạc — xem docstring.
     de_xuat += giac_quan_api_khi_can()  # đúng khuôn (ưu tiên, nhãn 👤, mô tả, lệnh)

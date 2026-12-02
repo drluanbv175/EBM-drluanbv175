@@ -227,6 +227,8 @@ TAC_VU_LICH_DA_BO: dict[str, str] = {
     "cap-nhat-thang-thu-muc-endnote": "audit/nhat-ky/2026-11-13-gop-lich-nen-mot-tac-vu-thang.md",
     "giam-sat-acc-aha-quy": "audit/nhat-ky/2026-11-13-gop-lich-nen-mot-tac-vu-thang.md",
     "kiem-thang-diem-quy": "audit/nhat-ky/2026-11-13-bo-tac-vu-kiem-thang-diem-quy.md",
+    # 01/12/2026: routine chạy tay rà hồ sơ đề tài QY175 — thay bằng lượt tuần Research Governor.
+    "ebm-nckh-qy175": "audit/nhat-ky/2026-12-01-research-governor-luot-tuan.md",
 }
 THU_MUC_TAC_VU_LICH = ROOT / "sync" / "scheduled-tasks"
 SO_LICH_KY_VONG = ROOT / "sync" / "lich-nen-ky-vong.json"

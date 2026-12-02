@@ -90,6 +90,20 @@
       "khong_chay": ["python3 tools/quyen_lich_nen.py --ap-dung",
                      "python3 tools/cap_nhat_thang_thu_muc_endnote.py --hoan-thien --ghi-endnote --ghi"],
       "ghi": ["alerts/**"]
+    },
+    "ebm-governor-nghien-cuu-tuan": {
+      "_ghi_chu": "01/12/2026: lượt tuần Research Governor — chỉ lệnh ĐO/BÁO (governor gọi đúng LENH_DUOC_GOI chỉ-đọc, tự cấm cờ --ghi/--ap-dung/--write với công cụ con; cờ --ghi của chính governor chỉ lưu medical-ebm-automation/state/governor/, thư mục bị git bỏ qua). Không khai approve_gate, so_khoa chup, capa xac-nhan-pi, cho-qua. Lệnh --ap-dung chỉ IN cho bác sĩ tự chạy ⇒ khong_chay.",
+      "lenh": [
+        "python3 tools/ghi_dau_vet_lich.py ebm-governor-nghien-cuu-tuan --bat-dau",
+        "python3 tools/ghi_dau_vet_lich.py ebm-governor-nghien-cuu-tuan --ma *",
+        "python3 tools/quyen_lich_nen.py --tac-vu ebm-governor-nghien-cuu-tuan",
+        "python3 tools/sync_safety_check.py",
+        "~/.ebm-venv/bin/python medical-ebm-automation/tools/governor_nghien_cuu.py hien-chuong",
+        "~/.ebm-venv/bin/python medical-ebm-automation/tools/governor_nghien_cuu.py luot --ghi",
+        "~/.ebm-venv/bin/python medical-ebm-automation/tools/governor_nghien_cuu.py bao-cao"
+      ],
+      "khong_chay": ["python3 tools/quyen_lich_nen.py --ap-dung"],
+      "ghi": ["alerts/**", "state/**"]
     }
   }
 }
