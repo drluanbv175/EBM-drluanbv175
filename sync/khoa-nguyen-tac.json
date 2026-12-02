@@ -162,6 +162,24 @@
     "KNT-01": "80462deb2760db20cbfd1c9c74a374d4e5d59e10cfc57ebb5b3e12ae6377333f"
    },
    "bam_ban_ghi": "444881f5aa4c8cb49c26a5967c1040a6da6aafbb59501043498397a743f972a5"
+  },
+  {
+   "truoc": "444881f5aa4c8cb49c26a5967c1040a6da6aafbb59501043498397a743f972a5",
+   "ngay": "2026-12-02",
+   "vai": "BAC_SI",
+   "loai": "duyet",
+   "loi_nguyen_van": "Duyệt nguyên văn cả hai nhóm (Recommended)",
+   "pham_vi": [
+    "KNT-04",
+    "KNT-05",
+    "KNT-06"
+   ],
+   "bam": {
+    "KNT-04": "0b4380b6a8d9a17dc1e93937561d45fe3f12ec3a03252705e12ee195943862cf",
+    "KNT-05": "8a286b3f2deb7a3216f609ab131444507de686e5daeb16bcf8e1ebf7058a64ad",
+    "KNT-06": "956bb8d813e3b809450d804800f82fb025c5bb17f33ef87c6f7b34322509cffa"
+   },
+   "bam_ban_ghi": "bd760d5101be08acb46bb071382c1621437e2082cb018b9d6ffeeedbb6729e89"
   }
  ]
 }
