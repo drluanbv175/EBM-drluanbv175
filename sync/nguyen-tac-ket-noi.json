@@ -104,14 +104,13 @@
         "chot": [
           "tools/test_obsidian_giac_quan_hom_viec_20261201.py::test_ban_sao_cu_nhung_trong_han_an_han_khong_dong_nao",
           "tools/test_obsidian_giac_quan_hom_viec_20261201.py::test_ban_sao_cu_qua_han_la_viec_may_lam_duoc_chua_ai_chay",
-          "tools/test_xuat_obsidian_20261201.py::test_kiem_chua_bat_va_cu_moi"
+          "tools/test_xuat_obsidian_20261201.py::test_kiem_chua_bat_va_cu_moi",
+          "tools/test_so_xac_minh_lam_moi_obsidian_20261202.py::test_ghi_so_that_dang_ky_lam_moi_obsidian_khi_thoat",
+          "tools/test_so_xac_minh_lam_moi_obsidian_20261202.py::test_khi_thoat_phong_dung_lenh_o_nen_tach_tien_trinh",
+          "tools/test_so_xac_minh_lam_moi_obsidian_20261202.py::test_lenh_phong_khop_cong_cu_xuat_obsidian_that",
+          "tools/test_so_xac_minh_lam_moi_obsidian_20261202.py::test_ghi_so_thuc_su_goi_ham_danh_dau_sau_khi_ghi_thanh_cong"
         ],
-        "chua_dat": {
-          "ly_do": "Đường làm mới tự động chỉ có hook đầu phiên (tu_sua_chua) và bước ⑩ sau bộ năm; trong một phiên dài không đường nào chạy. Đo 02/12/2026: bản sao cũ ~8 giờ (sổ rút bài đổi 01/12 21:03, làm mới 02/12 05:06) và giác quan hòm việc chỉ báo từ 48 giờ.",
-          "cho": "TQ-09",
-          "viec": "tác vụ lịch nền nhẹ chạy `xuat_obsidian.py --kiem` rồi `--phong-nen` (khoảng 12 giây khi chỉ làm mới, không API), khai ở sync/lich-nen-ky-vong.json + sync/quyen-lich-nen.json — cấu hình hệ thống do bác sĩ duyệt; kèm hạn tươi ≤ 24 giờ [CẦN BÁC SĨ ẤN ĐỊNH]",
-          "con_thieu": {"khong_co_chuoi": "xuat_obsidian", "trong": ["sync/scheduled-tasks", "sync/lich-nen-ky-vong.json"]}
-        }
+        "ghi_chu": "Làm mới theo SỰ KIỆN (02/12/2026): mọi lần ghi sổ rút bài thành công trên sổ THẬT của cây có dữ liệu + cổng (ghi_so — một cửa duy nhất) đăng ký phóng `xuat_obsidian.py --phong-nen` ở NỀN lúc tiến trình thoát; công cụ ấy tự so băm (tươi thì không làm gì), có khoá, chặn khi số chủ đề giảm mạnh. Cộng hook đầu phiên (tu_sua_chua) + bước ⑩ sau bộ năm. Hạn tươi đo được = giác quan hòm việc (báo từ 48 giờ). CÒN HỞ NÓI THẬT: sửa tay dashboard giữa một phiên dài (không qua bộ năm, không ghi sổ) chỉ được làm mới ở đầu phiên kế tiếp — hòm việc canh từ 48 giờ. Đo đầu-cuối ngoài pytest 02/12/2026: ghi sổ ở thư mục thử ⇒ nhật ký chuỗi cho thấy `--phong-nen` rồi `--ap-dung --trong-nen` chạy thật."
       }
     },
     "KN-08": {
