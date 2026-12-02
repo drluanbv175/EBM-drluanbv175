@@ -39,6 +39,25 @@ Không phép đo nào nối câu phần mềm của đề cương với động 
   - Phép đo mới **TN-TT-08** (ô sap × trung thực) so câu «Phần mềm» với động cơ của đặc tả G6. Nguồn động cơ duy nhất là
     `LOAI_R`. Phép đo không đọc «R²» thành phần mềm R. Câu còn chỗ trống, hoặc thiếu đặc tả, thì không tạo kết quả.
 
+**Phát hiện thêm trên CI — chính khuôn là gốc chung.** Lượt CI đầu của PR có 27 kịch bản giả lập vòng đời
+(`gia-lap-16-kich-ban`) đỏ ở TN-TT-08, gần như toàn bộ. Câu phần mềm của đề cương giả lập không nêu Python, trong khi đặc tả
+G6 chạy 4–9 phân tích bằng Python. Lý do: §10 của `run_g4_auto.py` ở cả ba nhánh đều để ô mời khai một phần mềm mà G6
+không chạy:
+- nhánh chung: «[CẦN — R v4.x / Stata v18 / SPSS v29]»;
+- nhánh gộp: «[CẦN — R v4.x (metafor/meta) / Stata v18 (meta) / RevMan 5.4]», trong khi G6 gộp bằng Python
+  `phan_tich_thiet_ke_dac_thu.py` và metafor chỉ chạy lại để kiểm chéo;
+- nhánh định tính: chỉ hỏi phần mềm QDA, dù đặc tả có thể có phần định lượng chạy Python.
+
+Như vậy dòng «kiểm tra chéo» thêm vào khuôn ở bản vá đầu chưa đủ. Bản vá đã sửa thêm:
+- Khuôn khai đúng động cơ G6 ở cả ba nhánh. Nhánh chung và nhánh gộp không còn ô trống; nhánh định tính giữ ô cho phần
+  mềm mã hoá định tính và in sẵn vế Python cho phần định lượng.
+- Đồ gá test theo khuôn cũ được cập nhật theo khuôn mới; các đồ gá này có chốt «khuôn đổi hình dạng thì báo».
+- Test mới tham số hoá 6 thiết kế: câu phần mềm đã qua lớp làm sạch phải nêu Python. Riêng nhánh gộp phải cam kết R
+  metafor ở vai kiểm tra chéo.
+- Thông điệp TN-TT-08 đưa ý chính lên đầu, vì K20 cắt cụt phần trích câu khai.
+
+Phép đo mới đã bắt đúng lỗi gốc ở khuôn ngay lượt chạy đầu. Phép đo không cần nới.
+
 **Kiểm hồi quy.**
 - `medical-ebm-automation/tests/test_kiem_cheo_phan_mem_de_cuong_20261202.py`: 12 test.
 - Đột biến 12/12 bị bắt, phục hồi xanh. Trong đó có đột biến gỡ cả hai chỗ cam kết của C1a; gỡ một chỗ thì chỗ kia vẫn đủ,
