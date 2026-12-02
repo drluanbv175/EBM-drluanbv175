@@ -152,6 +152,79 @@ def test_pytestmark_skip_ca_tep_la_chot_gia(tmp_path):
     assert _o(kq)["trang_thai"] == N.DO and any("pytestmark" in x for x in _o(kq)["loi"])
 
 
+# ── bỏ qua ĐỘNG (importorskip): ca thật 02/12/2026 — CI bản sao trần thiếu PyYAML làm 30 chốt Obsidian không chạy mà «xanh»
+def test_importorskip_cap_mo_dun_la_chot_gia(tmp_path):
+    kq = N.danh_gia(_dung(tmp_path, test_src='import pytest\nyaml = pytest.importorskip("yaml")\ndef test_a():\n    pass\n'))
+    o = _o(kq)
+    assert o["trang_thai"] == N.DO and any("importorskip" in x and "mô-đun" in x for x in o["loi"]), o["loi"]
+    assert N.ma_thoat(kq) == 1
+
+
+def test_skip_cap_mo_dun_allow_module_level_la_chot_gia(tmp_path):
+    src = 'import pytest\ntry:\n    import yaml\nexcept ImportError:\n    pytest.skip("thiếu", allow_module_level=True)\ndef test_a():\n    pass\n'
+    o = _o(N.danh_gia(_dung(tmp_path, test_src=src)))
+    assert o["trang_thai"] == N.DO and any("allow_module_level" in x for x in o["loi"]), o["loi"]
+
+
+def test_importorskip_qua_ham_tro_giup_cua_chot_la_chot_gia(tmp_path):
+    src = ('import pytest\n'
+           'def doc():\n    return pytest.importorskip("yaml")\n'
+           'def test_a():\n    doc()\n')
+    o = _o(N.danh_gia(_dung(tmp_path, test_src=src)))
+    assert o["trang_thai"] == N.DO and any("importorskip" in x and "`doc`" in x for x in o["loi"]), o["loi"]
+
+
+def test_importorskip_qua_fixture_cua_chot_la_chot_gia(tmp_path):
+    src = ('import pytest\n'
+           '@pytest.fixture\ndef thu_vien():\n    return pytest.importorskip("yaml")\n'
+           'def test_a(thu_vien):\n    assert thu_vien\n')
+    o = _o(N.danh_gia(_dung(tmp_path, test_src=src)))
+    assert o["trang_thai"] == N.DO and any("`thu_vien`" in x for x in o["loi"]), o["loi"]
+
+
+def test_importorskip_qua_fixture_chi_xin_bang_tham_so_van_bi_bat(tmp_path):
+    """Fixture chỉ được XIN qua tham số, thân bài không nhắc tên — đúng kiểu thật; đột biến «bỏ dò tham số» từng lọt."""
+    src = ('import pytest\n'
+           '@pytest.fixture\ndef thu_vien():\n    return pytest.importorskip("yaml")\n'
+           'def test_a(thu_vien):\n    assert True\n')
+    o = _o(N.danh_gia(_dung(tmp_path, test_src=src)))
+    assert o["trang_thai"] == N.DO and any("`thu_vien`" in x for x in o["loi"]), o["loi"]
+
+
+def test_ham_tro_giup_goi_vong_tron_khong_treo_va_van_ket_luan_dung(tmp_path):
+    """Hai hàm trợ giúp gọi nhau vòng tròn: công cụ phải kết thúc (không lặp vô hạn) — sạch thì ✅, có importorskip thì 🔴."""
+    sach = ('def a():\n    return b()\ndef b():\n    return a()\n'
+            'def test_a():\n    a()\n')
+    assert N.danh_gia(_dung(tmp_path / "s", test_src=sach))["loi"] == []
+    ban = ('import pytest\ndef a():\n    return b()\ndef b():\n    pytest.importorskip("yaml")\n    return a()\n'
+           'def test_a():\n    a()\n')
+    o = _o(N.danh_gia(_dung(tmp_path / "b", test_src=ban)))
+    assert o["trang_thai"] == N.DO and any("`b`" in x for x in o["loi"]), o["loi"]
+
+
+def test_importorskip_bac_cau_hai_tang_van_bi_bat(tmp_path):
+    src = ('import pytest\n'
+           'def tang2():\n    return pytest.importorskip("yaml")\n'
+           'def tang1():\n    return tang2()\n'
+           'def test_a():\n    tang1()\n')
+    o = _o(N.danh_gia(_dung(tmp_path, test_src=src)))
+    assert o["trang_thai"] == N.DO and any("`tang2`" in x for x in o["loi"]), o["loi"]
+
+
+def test_importorskip_cua_bai_khac_khong_lam_do_chot_sach(tmp_path):
+    """Chỉ bài/hàm mà CHỐT thật sự dùng mới tính; bài kiểm RIÊNG cần gói tuỳ chọn trong cùng tệp thì chốt sạch vẫn ✅."""
+    src = ('import pytest\n'
+           'def test_a():\n    assert True\n'
+           'def test_rieng_can_yaml():\n    pytest.importorskip("yaml")\n')
+    kq = N.danh_gia(_dung(tmp_path, test_src=src))
+    assert kq["loi"] == [] and _o(kq)["trang_thai"] == N.DAT
+
+
+def test_chuoi_importorskip_trong_chuoi_hay_binh_luan_khong_tinh(tmp_path):
+    src = 'import pytest\nCHUOI = "pytest.importorskip(\'yaml\')"\n# pytest.importorskip("yaml")\ndef test_a():\n    pass\n'
+    assert N.danh_gia(_dung(tmp_path, test_src=src))["loi"] == []
+
+
 def test_tep_test_loi_cu_phap_la_do_khong_vang(tmp_path):
     kq = N.danh_gia(_dung(tmp_path, test_src="def test_a(:\n"))
     assert _o(kq)["trang_thai"] == N.DO and any("biên dịch" in x for x in _o(kq)["loi"])
@@ -381,6 +454,41 @@ def test_chay_goi_dung_lenh_khong_de_bytecode_trong_cay_onedrive(tmp_path, monke
     assert goi["env"]["PYTHONPYCACHEPREFIX"] and goi["env"]["PYTHONDONTWRITEBYTECODE"] == "1" and goi["cwd"] == str(goc)
 
 
+def test_chay_goi_pytest_kem_rs_de_thay_chot_bi_bo_qua(tmp_path, monkeypatch):
+    goc = _dung(tmp_path)
+    monkeypatch.setattr(N, "python_co_pytest", lambda: "/py")
+    goi: dict = {}
+    monkeypatch.setattr(N.subprocess, "run", lambda lenh, **kw: goi.update(lenh=lenh) or _Kq(0))
+    N.chay_chot_test(N.danh_gia(goc), goc)
+    assert "-rs" in goi["lenh"]
+
+
+def test_chay_chot_bi_bo_qua_la_ma_1_khong_phai_dat(tmp_path, monkeypatch):
+    """pytest thoát 0 khi chỉ có `skipped` — nhưng chốt không chạy thì KHÔNG đo được, không được báo xanh."""
+    goc = _dung(tmp_path)
+    monkeypatch.setattr(N, "python_co_pytest", lambda: "/py")
+    out = "SKIPPED [1] tools/test_mau.py:3: could not import 'yaml': No module named 'yaml'\n1 passed, 1 skipped in 0.1s"
+    monkeypatch.setattr(N.subprocess, "run", lambda lenh, **kw: _Kq(0, out))
+    ma, ghi = N.chay_chot_test(N.danh_gia(goc), goc)
+    assert ma == 1 and "BỎ QUA" in ghi and "could not import 'yaml'" in ghi and "KHÔNG phải đạt" in ghi
+    assert N.main(["--chay", "--goc", str(goc)]) == 1
+
+
+def test_chay_khong_bo_qua_thi_van_xanh_ma_0(tmp_path, monkeypatch):
+    goc = _dung(tmp_path)
+    monkeypatch.setattr(N, "python_co_pytest", lambda: "/py")
+    monkeypatch.setattr(N.subprocess, "run", lambda lenh, **kw: _Kq(0, "2 passed in 0.1s"))
+    assert N.chay_chot_test(N.danh_gia(goc), goc)[0] == 0
+
+
+def test_chay_ep_thong_dich_vien_khi_co_tham_so_py(tmp_path, monkeypatch):
+    goc = _dung(tmp_path)
+    monkeypatch.setattr(N, "python_co_pytest", lambda: pytest.fail("không được tự dò khi đã ép py"))
+    goi: dict = {}
+    monkeypatch.setattr(N.subprocess, "run", lambda lenh, **kw: goi.update(lenh=lenh) or _Kq(0))
+    assert N.chay_chot_test(N.danh_gia(goc), goc, py="/py-ep")[0] == 0 and goi["lenh"][0] == "/py-ep"
+
+
 def test_chay_test_do_thi_ma_1(tmp_path, monkeypatch):
     goc = _dung(tmp_path)
     monkeypatch.setattr(N, "python_co_pytest", lambda: "/py")
@@ -444,3 +552,15 @@ def test_chot_can_chinh_do_khi_khong_doc_duoc_so(tmp_path):
     (goc / "sync/nguyen-tac-ket-noi.json").write_text("{hỏng", encoding="utf-8")
     kq = V.check_nguyen_tac_ket_noi(goc=goc)
     assert kq["status"] == "FAIL" and kq["errors"]
+
+
+# ───────────────────────────── bài trông chừng MÔI TRƯỜNG ĐANG CHẠY (CI hay máy bác sĩ)
+def test_chot_that_cua_he_khong_bi_bo_qua_tren_moi_truong_dang_chay():
+    """Chạy THẬT mọi chốt pytest của sổ bằng CHÍNH thông dịch viên đang chạy bộ test — trên CI là môi trường bản sao trần
+    (không PyYAML/python-docx…). Chốt nào bị bỏ qua thì đỏ ngay: ca 02/12/2026 cả tệp Obsidian bị bỏ qua trên cả 3 môi
+    trường CI mà không ai thấy vì «skipped» không làm CI đỏ. KHÔNG được khai bài này vào sổ chốt (sẽ tự gọi lại chính nó)."""
+    kq = N.danh_gia(REPO)
+    assert kq["loi"] == [], kq["loi"]
+    ma, ghi = N.chay_chot_test(kq, REPO, py=sys.executable)
+    assert ma == 0, ghi
+

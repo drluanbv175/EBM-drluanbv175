@@ -30,7 +30,7 @@ Dùng:
   python3 tools/nguyen_tac_ket_noi.py tra KN-07       # chữ nguyên tắc + từng ô
   python3 tools/nguyen_tac_ket_noi.py kiem --chay     # thêm: chạy THẬT các chốt test bằng pytest (chậm hơn)
   python3 tools/nguyen_tac_ket_noi.py kiem --json
-Mã thoát: 0 không 🔴 · 1 có 🔴 (hay chốt test chạy đỏ) · 2 không đọc được §6.6/sổ · 3 `--chay` không dựng được pytest.
+Mã thoát: 0 không 🔴 · 1 có 🔴 (hay chốt test chạy đỏ/bị bỏ qua) · 2 không đọc được §6.6/sổ · 3 `--chay` không dựng được pytest.
 `--chay` KHÔNG chạy chốt bài học BH (đã có `tools/chot_hoi_quy_bai_hoc.py` chạy trọn bộ) — chỉ kiểm chúng có trong bảng.
 
 Ranh giới: công cụ CHỈ ĐỌC (không sửa sổ, không sửa §6.6, không đụng EndNote/vault, không gọi mạng/API). Nội dung
@@ -163,6 +163,51 @@ def _hong_tep_test(cay: ast.Module) -> bool:
     return False
 
 
+def _ten_loi_goi(n: ast.expr) -> str:
+    """Tên cuối của hàm được gọi: `pytest.importorskip(...)` → 'importorskip'."""
+    return n.attr if isinstance(n, ast.Attribute) else (n.id if isinstance(n, ast.Name) else "")
+
+
+def _goi_importorskip(nut: ast.AST) -> bool:
+    return any(isinstance(c, ast.Call) and _ten_loi_goi(c.func) == "importorskip" for c in ast.walk(nut))
+
+
+def _bo_qua_cap_mo_dun(cay: ast.Module) -> str | None:
+    """Tên kiểu bỏ qua khi tệp bỏ qua CẢ TỆP lúc thiếu gói: `importorskip(...)` hay `skip(..., allow_module_level=True)` ở
+    mức mô-đun (ngoài hàm/lớp). Ca thật 02/12/2026: `pytest.importorskip("yaml")` đầu tệp làm 30 chốt của cột Obsidian
+    KHÔNG chạy trên cả 3 môi trường CI (CI bản sao trần không cài PyYAML) mà vẫn «xanh»."""
+    for nut in cay.body:
+        if isinstance(nut, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            continue
+        for c in ast.walk(nut):
+            if isinstance(c, ast.Call):
+                ten = _ten_loi_goi(c.func)
+                if ten == "importorskip":
+                    return "importorskip"
+                if ten == "skip" and any(k.arg == "allow_module_level" for k in c.keywords):
+                    return "skip(allow_module_level=True)"
+    return None
+
+
+def _importorskip_qua_tro_giup(cay: ast.Module, ham: ast.AST) -> str | None:
+    """Tên hàm gọi `importorskip` khi chốt `ham` — trực tiếp hay qua hàm/fixture cấp mô-đun nó dùng (theo tên, bắc cầu) —
+    phụ thuộc gói tuỳ chọn; None nếu không."""
+    cap_mo_dun = {n.name: n for n in cay.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
+    da_xet: set[int] = set()
+    hang: list[ast.AST] = [ham]
+    while hang:
+        n = hang.pop()
+        if id(n) in da_xet:
+            continue
+        da_xet.add(id(n))
+        if _goi_importorskip(n):
+            return getattr(n, "name", "?")
+        ten = {x.id for x in ast.walk(n) if isinstance(x, ast.Name)}
+        ten |= {a.arg for a in ast.walk(n) if isinstance(a, ast.arg)}  # tham số = fixture
+        hang.extend(cap_mo_dun[t] for t in sorted(ten) if t in cap_mo_dun)
+    return None
+
+
 class _KhoCay:
     """Nạp mỗi tệp test một lần; không nạp được/không biên dịch được là điều phải NÓI RA."""
 
@@ -196,11 +241,20 @@ def kiem_chot(chot: Any, goc: Path, kho: _KhoCay, bh: set[str]) -> str | None:
         return f"{tep}: {cay}"
     if _hong_tep_test(cay):
         return f"{tep}: cả tệp bị `pytestmark` skip/xfail — chốt giả"
+    kieu = _bo_qua_cap_mo_dun(cay)
+    if kieu:
+        return (f"{tep}: `{kieu}` ở mức mô-đun — thiếu gói thì CẢ TỆP bị bỏ qua (CI bản sao trần không cài gói tuỳ chọn), "
+                "chốt không chạy mà vẫn «xanh»; dời vào đúng bài cần gói hay bỏ phụ thuộc")
     for nut in ast.walk(cay):
         if isinstance(nut, (ast.FunctionDef, ast.AsyncFunctionDef)) and nut.name == ham:
             nhan = {_nhan_decorator(d) for d in nut.decorator_list}
             hong = sorted(nhan & set(_NHAN_BO_QUA))
-            return f"{chot} bị `{hong[0]}` — chốt giả" if hong else None
+            if hong:
+                return f"{chot} bị `{hong[0]}` — chốt giả"
+            qua = _importorskip_qua_tro_giup(cay, nut)
+            if qua:
+                return (f"{chot} phụ thuộc `importorskip` (gọi ở `{qua}`) — thiếu gói thì bị bỏ qua, chốt không chạy mà vẫn «xanh»")
+            return None
     return f"{tep} không có hàm `{ham}`"
 
 
@@ -355,25 +409,32 @@ def python_co_pytest() -> str | None:
     return None
 
 
-def chay_chot_test(kq: dict[str, Any], goc: Path = REPO, timeout: int = 1800) -> tuple[int, str]:
-    """Chạy MỌI chốt dạng pytest của các ô không đỏ. (mã, ghi chú) — 0 xanh · 1 có test đỏ · 3 không dựng được pytest."""
+def chay_chot_test(kq: dict[str, Any], goc: Path = REPO, timeout: int = 1800, py: str | None = None) -> tuple[int, str]:
+    """Chạy MỌI chốt dạng pytest của các ô không đỏ. (mã, ghi chú) — 0 xanh · 1 có test đỏ HOẶC chốt bị BỎ QUA (không đo
+    được ≠ đạt) · 3 không dựng được pytest. `py` ép thông dịch viên (bài trông chừng môi trường dùng chính thông dịch viên
+    đang chạy bộ test)."""
     ids = sorted({c for x in kq["o"] for c in x.get("chot", []) if _CHOT_TEST.match(c)})
     if not ids:
         return 0, "không có chốt pytest để chạy"
-    py = python_co_pytest()
+    py = py or python_co_pytest()
     if py is None:
         return 3, "không dựng được pytest (thiếu ~/.ebm-venv lẫn pytest ở thông dịch viên hiện tại) — KHÔNG đo được, không phải «đạt»"
     nodeids = [f"{m.group(1)}::{m.group(2)}" for m in (_CHOT_TEST.match(c) for c in ids) if m]
     with tempfile.TemporaryDirectory(prefix="nkn_pyc_") as tam:
         env = {**os.environ, "PYTHONPYCACHEPREFIX": tam, "PYTHONDONTWRITEBYTECODE": "1"}
         try:
-            r = subprocess.run([py, "-B", "-m", "pytest", "-q", "-p", "no:cacheprovider", *nodeids], cwd=str(goc), env=env,
+            r = subprocess.run([py, "-B", "-m", "pytest", "-q", "-rs", "-p", "no:cacheprovider", *nodeids], cwd=str(goc), env=env,
                                capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout)
         except subprocess.TimeoutExpired:
             return 1, f"pytest quá {timeout} giây — coi như ĐỎ"
-    duoi = "\n".join((r.stdout or "").strip().splitlines()[-12:])
-    return (0 if r.returncode == 0 else 1), f"{len(nodeids)} chốt pytest: " + (duoi.splitlines()[-1] if duoi else f"mã {r.returncode}") + \
-        ("" if r.returncode == 0 else "\n" + duoi)
+    dong = (r.stdout or "").strip().splitlines()
+    duoi = "\n".join(dong[-12:])
+    cuoi = duoi.splitlines()[-1] if duoi else f"mã {r.returncode}"
+    if r.returncode == 0 and re.search(r"\b\d+ skipped\b", cuoi):
+        bo = [d for d in dong if d.startswith("SKIPPED")]
+        return 1, (f"{len(nodeids)} chốt pytest: {cuoi}\nCHỐT BỊ BỎ QUA lúc chạy thật — không đo được, KHÔNG phải đạt:\n"
+                   + "\n".join(bo[:12]))
+    return (0 if r.returncode == 0 else 1), f"{len(nodeids)} chốt pytest: " + cuoi + ("" if r.returncode == 0 else "\n" + duoi)
 
 
 # ───────────────────────────── in ra

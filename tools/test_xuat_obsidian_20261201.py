@@ -20,7 +20,11 @@ from pathlib import Path
 
 import pytest
 
-yaml = pytest.importorskip("yaml")
+# KHÔNG `pytest.importorskip("yaml")` ở mức mô-đun (02/12/2026): CI bản sao trần không cài PyYAML nên cả tệp từng bị bỏ
+# qua trên cả 3 môi trường — 30 chốt của cột Obsidian không chạy mà vẫn «xanh». PyYAML chỉ cần ở hai bài kiểm RIÊNG về
+# tính hợp lệ YAML (gọi `_yaml()` bên trong bài, thiếu gói thì bài đó ⚪, các chốt vẫn chạy).
+def _yaml():
+    return pytest.importorskip("yaml")
 
 REPO = Path(__file__).resolve().parents[1]
 _spec = importlib.util.spec_from_file_location("xuat_obsidian_dut", REPO / "tools" / "xuat_obsidian.py")
@@ -115,11 +119,22 @@ def chay_dung(tmp_path, dashboards, **kw):
     return rc, goc, vault
 
 
+def phan_tich_khung(khung: str) -> dict:
+    """Đọc frontmatter mà `khung_yaml` của công cụ sinh ra — mỗi dòng `khoá: <giá trị JSON>` (chuỗi/danh sách ⇒ JSON,
+    bool/int giữ nguyên, đều là JSON hợp lệ) — chỉ bằng thư viện chuẩn để chốt chạy được ở mọi môi trường."""
+    ra = {}
+    for dong in khung.split("\n"):
+        khoa, tach, gia_tri = dong.partition(": ")
+        assert tach, "dòng frontmatter sai khuôn `khoá: giá trị`: %r" % dong
+        ra[khoa] = json.loads(gia_tri)
+    return ra
+
+
 def doc_fm(duong: Path) -> dict:
     t = duong.read_text(encoding="utf-8")
     m = re.match(r"---\n(.*?)\n---\n", t, re.S)
     assert m, "thiếu frontmatter: %s" % duong
-    return yaml.safe_load(m.group(1))
+    return phan_tich_khung(m.group(1))
 
 
 def chup_cay(thu_muc: Path) -> dict:
@@ -161,7 +176,7 @@ def test_esc_md_va_o_bang():
 def test_khung_yaml_chiu_chuoi_xau():
     xau = 'có "nháy" và : dấu hai chấm\ndòng hai — ‘unicode’ \\ gạch'
     fm = X.khung_yaml({"a": xau, "b": True, "c": 3, "d": ["x: y", "z"]})
-    d = yaml.safe_load(re.match(r"---\n(.*?)\n---$", fm, re.S).group(1))
+    d = _yaml().safe_load(re.match(r"---\n(.*?)\n---$", fm, re.S).group(1))
     assert d["a"] == xau and d["b"] is True and d["c"] == 3 and d["d"] == ["x: y", "z"]
 
 
@@ -205,6 +220,23 @@ def test_moi_ghi_chu_co_loi_canh_bao_va_yaml_hop_le(tmp_path):
         n += 1
         assert "Cần bác sĩ kiểm chứng" in p.read_text(encoding="utf-8"), p
         assert doc_fm(p)["ebm_sinh_tu_dong"] is True
+    assert n >= 8
+
+
+def test_phan_tich_khung_thu_vien_chuan_khop_yaml_that_tren_moi_ghi_chu(tmp_path):
+    """Bài trông chừng bộ đọc bằng thư viện chuẩn: nơi CÓ PyYAML, kết quả phải GIỐNG HỆT `yaml.safe_load` trên MỌI ghi chú
+    sinh ra — để bộ đọc đơn giản không trôi khỏi YAML thật (nơi thiếu PyYAML bài này ⚪, không phải đạt)."""
+    yaml = _yaml()
+    rc, goc, vault = chay_dung(tmp_path, hai_dash_chung_pmid())
+    assert rc == 0
+    n = 0
+    for p in vault.rglob("*.md"):
+        if X.THU_MUC_CUA_TOI in p.parts:
+            continue
+        m = re.match(r"---\n(.*?)\n---\n", p.read_text(encoding="utf-8"), re.S)
+        assert m, p
+        assert phan_tich_khung(m.group(1)) == yaml.safe_load(m.group(1)), p
+        n += 1
     assert n >= 8
 
 
