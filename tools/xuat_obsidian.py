@@ -187,6 +187,20 @@ try:
 except Exception:  # noqa: BLE001 — mọi lỗi nạp đều dẫn tới cùng một xử lý: tắt lớp, nói ra
     NC = None
 
+# Khung nhìn Bases (02/12/2026): bảng sống sắp xếp/lọc được, đọc các thuộc tính đã có. Không nạp được ⇒ TẮT khung nhìn, lượt sinh vẫn chạy.
+try:
+    BS = nap_module(Path(__file__).with_name("obsidian_bases.py"), "obsidian_bases")
+except Exception:  # noqa: BLE001
+    BS = None
+
+
+def khung_nhin_bases() -> dict[str, str]:
+    """Các tệp `.base` của vault ({đường dẫn: văn bản}); rỗng khi mô-đun khung nhìn không nạp được."""
+    if BS is None:
+        return {}
+    return BS.dung_khung_nhin(THU_MUC_CHI_MUC, THU_MUC_CHU_DE, THU_MUC_BANG_CHUNG, NC.THU_MUC if NC is not None else None)
+
+
 # Tên thư mục TRƯỚC khi đánh số thứ tự đọc → tên mới. Vault sinh trước 02/12/2026 còn tên cũ: lượt ghi đầu tiên đổi tên cả thư mục
 # bằng MỘT thao tác `rename` (không chép/xoá từng tệp ⇒ OneDrive thấy một lần đổi tên, không phải ~2.800 tệp mất rồi hiện).
 THU_MUC_TEN_CU = {"Chỉ mục": THU_MUC_CHI_MUC, "Chủ đề": THU_MUC_CHU_DE, "Bằng chứng": THU_MUC_BANG_CHUNG}
@@ -407,14 +421,31 @@ def chuan_doi(v) -> str:
     return s if re.fullmatch(r"10\.\d{4,9}/\S+", s) else ""
 
 
+_NGAY_VI = re.compile(r"^(?:ngày\s+)?(\d{1,2})\s+tháng\s+(\d{1,2})\s*,?\s+năm\s+(\d{4})\b", re.IGNORECASE)
+
+
 def doc_ngay(s) -> dt.date | None:
+    """Ngày từ `meta.updated` của dashboard: ISO `2026-06-08`, `08/06/2026`, hoặc chữ Việt «08 tháng 6 năm 2026» (7 dashboard ghi
+    kiểu này — trước 02/12/2026 bị coi «không rõ» ở trang Độ tươi). Không đọc được ⇒ None (KHÔNG đoán)."""
     s = str(s or "").strip()
     for dang in ("%Y-%m-%d", "%d/%m/%Y"):
         try:
             return dt.datetime.strptime(s[:10], dang).date()
         except ValueError:
             continue
+    m = _NGAY_VI.match(s)
+    if m:
+        try:
+            return dt.date(int(m.group(3)), int(m.group(2)), int(m.group(1)))
+        except ValueError:
+            return None
     return None
+
+
+def ngay_iso(s) -> str:
+    """Ngày chuẩn ISO của `meta.updated` (thuộc tính `cap_nhat_ngay` cho Bases); không đọc được ⇒ chuỗi rỗng."""
+    d = doc_ngay(s)
+    return d.isoformat() if d else ""
 
 
 def so_thang_giua(a: dt.date, b: dt.date) -> int:
@@ -1000,7 +1031,8 @@ def render_chu_de(cd: ChuDe, nguon_rut: NguonRut, ten_map: dict | None = None, p
     cs = chuyen_khoa(meta)
     truong = {
         "ebm_sinh_tu_dong": True, "ebm_khuon": PHIEN_BAN_KHUON, "loai": "chu-de", "title": q, "aliases": [q],
-        "chuyen_khoa": cs, "cap_nhat": str(meta.get("updated", "")), "nguon_dashboard": cd.tep, "dashboard_sha": cd.sha,
+        "chuyen_khoa": cs, "cap_nhat": str(meta.get("updated", "")), "cap_nhat_ngay": ngay_iso(meta.get("updated")),
+        "nguon_dashboard": cd.tep, "dashboard_sha": cd.sha,
         "cong_lien_chinh": "PASS-ngoai-tuyen", "so_muc": len(items),
         "so_muc_apply": sum(1 for it in items if it.get("decision") == "apply"),
         "rut_bai_dau_hieu": dem["da-rut"] + dem["quan-ngai"], "chua_kiem_rut_bai": dem["chua-kiem-rut-bai"],
@@ -1198,6 +1230,20 @@ def _chan_chi_muc(ten: str, loai: str, mo_ta: str) -> list[str]:
             "# %s" % ten, mo_ta, ""]
 
 
+def _dong_khung_nhin(co_de_tai: bool) -> list[str]:
+    """Dòng liên kết tới các khung nhìn Bases ở trang đầu (rỗng khi mô-đun khung nhìn không nạp được)."""
+    if BS is None:
+        return []
+    ra = ["- [[%s]] — bảng SỐNG, bấm cột để sắp xếp, đổi khung nhìn ở thanh trên: chủ đề cũ nhất · quá %d tháng chưa cập nhật · có mục "
+          "«Áp dụng ngay» · đã rút/quan ngại · chưa kiểm rút bài · theo chuyên khoa. Tuổi tính theo NGÀY HÔM NAY lúc mở." % (BS.TEN_BANG_CHU_DE, BS.THANG_TRE),
+          "- [[%s]] — nguồn lệch quyết định/mức chứng cứ giữa các chủ đề, đã rút/quan ngại, được nhiều chủ đề cùng trích." % BS.TEN_BANG_NGUON]
+    if co_de_tai and NC is not None:
+        ra.append("- [[%s]] — đề tài nghiên cứu: cổng đang mở, lần đo cách hôm nay bao nhiêu ngày, đề tài không đo được." % BS.TEN_BANG_DE_TAI)
+    ra.append("  *Muốn giữ khung nhìn riêng: nhân bản tệp `.base` sang `%s/` (hệ không bao giờ ghi vào đó; sửa trực tiếp tệp ở đây sẽ bị ghi lại "
+              "bản chuẩn ở lần sinh sau, bản sửa lưu `.bak`).*" % THU_MUC_CUA_TOI)
+    return ra
+
+
 def _cuoi() -> list[str]:
     return ["", "---", "*%s. Quay lại: [[%s]]*" % (CUNG_CO_KIEM_CHUNG, TEN_TRANG_DAU[:-3])]
 
@@ -1331,7 +1377,9 @@ def dung_chi_muc(cac_chu_de: list[ChuDe], khong: list[dict], hub: dict, dem_rut:
               "- [[Lệch giữa các chủ đề]] — cùng một nguồn, quyết định/mức chứng cứ khác nhau (bản hiện hành): bác sĩ so.",
               "- [[Cần kiểm rút bài]] — đã rút trước, số mục chưa kiểm theo chủ đề.",
               "- [[Độ tươi]] — chủ đề cũ nhất cần cập nhật.",
-              "- [[Không xuất]] — dashboard bị loại và lý do.", "",
+              "- [[Không xuất]] — dashboard bị loại và lý do."]
+             + _dong_khung_nhin(co_de_tai) +
+             ["",
               "## Cách dùng tốt nhất", "",
               "1. **Đọc một chủ đề:** xem «Sơ đồ chứng cứ» trước (câu hỏi → nhóm quyết định → nguồn; màu = mức chứng cứ, viền đỏ = đã rút/quan ngại), rồi mới đọc chi tiết.",
               "2. **Sau mỗi lần cập nhật chứng cứ:** mở [[Cập nhật nối tiếp]] → vào bản hiện hành → «Thay đổi so với bản trước» (sơ đồ + bảng nguồn thêm/bớt/đổi). Bản cũ có khung «Đã có bản nối tiếp mới hơn».",
@@ -1339,7 +1387,7 @@ def dung_chi_muc(cac_chu_de: list[ChuDe], khong: list[dict], hub: dict, dem_rut:
               "4. **Đồ thị (Graph view):** bộ lọc `-tag:#ebm/ban-cu` ẩn bản cũ; `tag:#ebm/lech` chỉ nguồn lệch; «Local graph» (ghi chú → biểu tượng đồ thị) cho thấy một nguồn nối với chủ đề nào. Màu: đỏ = lệch, xám đậm = đã rút.",
               ("5. **Ghi chú của bạn:** tạo trong `%s/`, gõ hai dấu ngoặc vuông mở rồi tên hồ sơ nguồn (ví dụ PMID 40500141) → ghi chú của bạn hiện ở «Liên kết ngược» của nguồn. "
                "Vẽ tay: Canvas `%s/Bản đồ của tôi.canvas` (kéo ghi chú từ danh sách tệp vào).") % (THU_MUC_CUA_TOI, THU_MUC_CUA_TOI),
-              ("6. **An toàn:** chỉ dùng plugin lõi (Graph, Backlinks, Canvas, Properties, Search, Tags). Không bật Obsidian Sync/iCloud "
+              ("6. **An toàn:** chỉ dùng plugin lõi (Graph, Backlinks, Canvas, Properties, Search, Tags, Bases). Không bật Obsidian Sync/iCloud "
                "cho vault này; không sửa ghi chú sinh tự động (sẽ bị ghi đè; bản sửa được lưu ở `%s/`).") % THU_MUC_BAN_SUA_TAY,
               "", "## Chủ đề theo chuyên khoa (bản hiện hành)", ""])
     for ck in sorted(nhom):
@@ -1410,6 +1458,7 @@ def dung_ban_sao(cac_chu_de: list[ChuDe], khong: list[dict], nguon_rut: NguonRut
                            de_tai=de_tai if NC is not None else None, co_lop_cu=bool(de_tai_cu)))
     if NC is not None and de_tai is not None:
         ra.update(NC.dung_lop(de_tai, hom_nay, lap_tra(hub, ten_map)))
+    ra.update(khung_nhin_bases())
     return ra
 
 
@@ -1641,6 +1690,10 @@ def da_cu(vault: Path, goc: Path, bay_gio: dt.datetime) -> tuple[bool, str]:
         return True, str(e)
     if mf.get("phien_ban_khuon") != PHIEN_BAN_KHUON:
         return True, "khuôn ghi chú đã đổi"
+    tep_mf = mf.get("tep") or {}
+    for rel, van in khung_nhin_bases().items():
+        if tep_mf.get(rel) != sha16(van):
+            return True, "khung nhìn Bases chưa có hoặc đã đổi (%s)" % rel
     thu_muc = goc / "EBM-Dashboards"
     cac = {p.name: p for p in thu_muc.glob("WebDashboard_*.html")}
     nguon = mf.get("nguon") or {}
