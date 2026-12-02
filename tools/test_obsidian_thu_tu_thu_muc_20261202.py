@@ -100,10 +100,12 @@ def vault_moi(tmp_path: Path):
     X.khoi_tao(vault)
     assert chay(vault, goc) == 0
     nc = vault / X.NC.THU_MUC / "de-tai-thu.md"
-    nc.parent.mkdir(parents=True, exist_ok=True)
-    nc.write_text("ghi chú đề tài giả\n", encoding="utf-8")
+    van = "ghi chú đề tài giả\n"
+    # Ghi bằng chính hàm ghi của công cụ (newline="\n"): `Path.write_text` trên Windows đổi \n → \r\n nên băm trên đĩa lệch băm
+    # trong manifest ⇒ công cụ coi là «bác sĩ sửa tay» (CI windows-latest 02/12/2026 đỏ 3 test vì đúng lỗi này).
+    X.ghi_nguyen_tu(nc, van)
     mf = doc_mf(vault)
-    mf["tep"][X.NC.THU_MUC + "/de-tai-thu.md"] = X.sha16(nc.read_text(encoding="utf-8"))
+    mf["tep"][X.NC.THU_MUC + "/de-tai-thu.md"] = X.sha16(van)
     ghi_mf(vault, mf)
     return goc, vault
 
