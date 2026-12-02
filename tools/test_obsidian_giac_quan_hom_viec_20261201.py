@@ -367,3 +367,18 @@ def test_giac_quan_that_goi_ham_do_dang_ky():
     goi = [n for n in ast.walk(ham) if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)
            and n.func.id == "vault_da_dang_ky_trong_obsidian"]
     assert len(goi) == 1
+
+
+def test_giac_quan_lay_vault_tu_loi_khai_cua_bac_si_khi_khong_truyen_vault(tmp_path, monkeypatch):
+    """02/12/2026: bác sĩ chuyển vault vào OneDrive — công cụ làm mới đọc vault từ `~/.ebm-obsidian-vault.json`; giác quan PHẢI canh
+    đúng vault ấy (không canh nhầm `~/Obsidian-EBM` cũ rồi im lặng như «ổn»)."""
+    nha = tmp_path / "nha"
+    nha.mkdir()
+    monkeypatch.setattr(Path, "home", classmethod(lambda cls: nha))
+    monkeypatch.delenv("EBM_OBSIDIAN_VAULT", raising=False)
+    goc = _goc(tmp_path)
+    vault = _vault_voi_manifest(tmp_path, _gio_truoc(100), phien_ban_khuon=X.PHIEN_BAN_KHUON - 1)   # khuôn lệch + 100 giờ ⇒ 🛎 cũ
+    assert TD.giac_quan_obsidian(vault=None, goc=goc, bay_gio=BAY_GIO, xuat=X) == [], "chưa khai ⇒ canh ~/Obsidian-EBM (không có)"
+    (nha / X.TEN_TEP_KHAI_VAULT).write_text(json.dumps({"vault": str(vault)}), encoding="utf-8")
+    ra = TD.giac_quan_obsidian(vault=None, goc=goc, bay_gio=BAY_GIO, xuat=X)
+    assert sum("bản sao cũ" in x[2] for x in ra) == 1, "đã khai ⇒ phải canh đúng vault đã khai"
