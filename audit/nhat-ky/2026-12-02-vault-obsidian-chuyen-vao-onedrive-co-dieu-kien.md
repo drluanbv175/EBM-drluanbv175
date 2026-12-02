@@ -1,0 +1,21 @@
+# 02/12/2026 — Vault Obsidian chuyển từ ~/Obsidian-EBM vào OneDrive: nới rào «vault ngoài cây đồng bộ» CÓ ĐIỀU KIỆN theo lời bác sĩ
+
+**Lời bác sĩ (nguyên văn).** «Tôi có thư mục cho Obsidian ở Onedrive;Có thể di chuyển hết vào đó giúp tôi được không». Khi được báo nguy cơ và hỏi lại, bác sĩ chọn thư mục «Obsidian Vault» và chọn «Chuyển ngay, bất chấp tình trạng OneDrive».
+
+**Xung đột luật.** Công cụ `tools/xuat_obsidian.py` (rào `vault_hop_le`, ranh giới ⑤ §6.5) từ chối mọi vault trong cây OneDrive/iCloud vì hai lý do đã đo: OneDrive từng bật hộp «Remove» vì tệp tạo-rồi-xoá; vault sinh lại hàng nghìn tệp mỗi vài giờ. Lúc bác sĩ yêu cầu, nhật ký OneDrive đang tăng nóng (+20 MB/phút lúc 16:09). Bác sĩ vẫn quyết định chuyển — quyết định thuộc bác sĩ, không phải việc máy tự gỡ rào.
+
+**Đã làm.**
+- **Nới có điều kiện, không bỏ rào.** Mặc định vẫn từ chối. Chỉ thư mục bác sĩ khai ở `~/.ebm-obsidian-vault.json` (`vault` + `cho_phep_onedrive` đúng kiểu `true` + chữ `duyet` nguyên văn) mới được đặt trong cây OneDrive; không miễn lây cho thư mục con; iCloud/Dropbox/Google Drive, `~/Documents`, `~/Desktop`, cây repo/dữ liệu vẫn bị từ chối. Công cụ không tự tạo tệp khai. Hàm mới `doc_khai_vault`, `vault_mac_dinh` (thứ tự: `--vault` → env `EBM_OBSIDIAN_VAULT` → tệp khai → `~/Obsidian-EBM`); giác quan hòm việc `giac_quan_obsidian` dùng cùng hàm chọn vault nên canh đúng vault đã khai.
+- **Chuyển dữ liệu.** `rsync -a --backup --backup-dir=~/.ebm-backup/obsidian-vault-onedrive-20261202` từ `~/Obsidian-EBM` sang `OneDrive/Obsidian Vault`: 2.811 tệp, đối chiếu băm toàn bộ — chỉ `.obsidian/workspace.json` khác (Obsidian đang mở vault cũ nên ghi lại trong lúc chép). 5 tệp cấu hình `.obsidian` có sẵn ở đích bị ghi đè đã sao lưu ngoài OneDrive; ghi chú trống «Chưa đặt tên» và `backlink.json` của đích giữ nguyên. Bản gốc `~/Obsidian-EBM` GIỮ NGUYÊN, chưa xoá.
+- **Làm mới ở vị trí mới** bằng công cụ của nhánh này (`--phong-nen`, nền, khoá ngoài OneDrive): xong 16:22, `--kiem` mã 0.
+- **Đo phía người dùng (bài học 02/12):** mở bằng `obsidian://open?vault=Obsidian%20Vault`; `obsidian.json` ghi vault `open`; Obsidian ghi lại `.obsidian/workspace.json` ở vault mới với tab «00 Bắt đầu.md».
+- **Kiểm:** +23 test (`tools/test_obsidian_vault_onedrive_20261202.py`) + 1 test giác quan; đột biến **13/13** bị bắt (nhận cả chuỗi/số thay cho `true` · bỏ chữ duyệt · không so đường dẫn khai · miễn mọi dấu hiệu đồng bộ · luôn miễn · bỏ tệp khai khỏi chọn vault · nhận khai sai kiểu · đọc khai không theo `home` · điều phối và giác quan dùng lại mặc định cũ · bỏ biến môi trường · bỏ rào Documents/Desktop · bỏ rào lồng repo). Chốt BH186 xanh; ma trận KN 24/24 ✅; khoá nguyên tắc 7 🔒.
+
+**Bẫy.**
+- Một đột biến từng bị tính «bắt» oan: test mới của tôi đỏ ngay cả khi chưa đột biến (dựng «bản sao cũ» thiếu lệch khuôn). Chạy test phục hồi SAU bộ đột biến mới lộ ra — luôn đọc dòng «PHỤC HỒI».
+- Khối §6.6 của `chung-cu-chi-tiet.md` (khoá KNT-07) còn dòng «không đặt vault trong OneDrive» (mục «Việc KHÔNG làm (cả hai)»): KHÔNG sửa khi chưa có lời «duyệt sửa» nguyên văn của bác sĩ. Dòng này nay lệch thực tế; chờ bác sĩ duyệt sửa.
+- Cây chính còn chạy mã cũ tới khi gộp PR: mã cũ mặc định `~/Obsidian-EBM`, không biết tệp khai ⇒ bản sao cũ ở đó vẫn có thể được làm mới. Vô hại nhưng thừa; hết sau khi gộp và kéo.
+- Obsidian đã đăng ký cả vault cũ (`~/Obsidian-EBM`) lẫn «Obsidian Vault»; đừng xoá vault cũ khi chưa đóng nó trong Obsidian (ứng dụng sẽ báo thiếu thư mục). Ghi chú bác sĩ viết tay ở `Ghi chú của tôi/` của vault cũ sau lúc chép phải chép bù trước khi bỏ vault cũ.
+- OneDrive: đo lúc 16:26 nhật ký tăng nóng (+17 MB/phút) nhưng đã tăng nóng từ TRƯỚC khi chép (16:09) và hạ về 🟢 lúc 16:27 (60 MB). Không kết luận được chép vault có làm nặng thêm hay không; bác sĩ xem biểu tượng OneDrive để biết còn «đang đồng bộ»/hộp «Remove» không.
+
+**Giới hạn nói thật.** Rào mới chỉ ngăn nhầm lẫn, không chặn được hộp «Remove» hay nhật ký OneDrive tăng nóng nếu chúng tái diễn. Vault trong OneDrive vẫn là nơi hàng nghìn tệp được sinh lại mỗi lần làm mới; nếu OneDrive lại rung, cách lùi là xoá tệp khai `~/.ebm-obsidian-vault.json` (công cụ trở về `~/Obsidian-EBM` và từ chối vault OneDrive) rồi chuyển lại.
