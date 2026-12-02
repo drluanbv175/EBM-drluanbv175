@@ -24,6 +24,7 @@ _TAP_CHECK = {
     "claude_md_budget",
     "nhat_ky_su_co",  # 01/10/2026: tệp nhật ký cũ đóng băng + quy ước audit/nhat-ky/
     "khoa_nguyen_tac",  # 01/12/2026: bộ nguyên tắc đã duyệt bị sửa ⇒ chặn commit (chỉ bác sĩ được đổi)
+    "nguyen_tac_ket_noi",  # 02/12/2026: sổ chốt KN-01…KN-12 khớp §6.6, ô chưa đạt có thẩm quyền + điều kiện tự kiểm
     "doctrine_tac_vu_lich",  # 14/11/2026: doctrine không nhắc tác vụ lịch đã bỏ
     "claude_md_tang_hai",  # 29/11/2026: CLAUDE.md hai tầng — .claude/rules/ có paths:, con trỏ không gãy
     "medical_repo_docs",
