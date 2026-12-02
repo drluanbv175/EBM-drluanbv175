@@ -69,6 +69,7 @@ DASH = _bst_mea.duong_goc("EBM-Dashboards", REPO) or (REPO / "EBM-Dashboards")
 # NHẬN, và bảng không bao giờ in xanh khi còn giác quan không đo được.
 _SO_GIAC_QUAN = {"chay": 0}
 HAN_BAN_SAO_OBSIDIAN_CU_GIO = 48  # bản sao Obsidian cũ quá ngần này giờ mà vẫn cũ ⇒ lượt nền không làm mới được
+HAN_DOI_CHIEU_BA_NOI_CU_GIO = 48  # ảnh chụp «đối chiếu ba nơi» cũ quá ngần này giờ ⇒ lượt nền không làm mới được
 _GIAC_QUAN_CHET: list[str] = []
 # Dòng THÔNG TIN (ⓘ) — sự kiện đã qua, không còn việc: in riêng, KHÔNG tính vào danh sách việc (để «🟢 không còn việc» vẫn in được).
 _THONG_TIN: list[str] = []
@@ -838,6 +839,96 @@ def giac_quan_obsidian(vault: Path | None = None, goc: Path | None = None, bay_g
         return ra
     except Exception as exc:  # noqa: BLE001 — cảm biến hỏng phải hiện ra
         _ghi_chet(["", "bản sao Obsidian"], f"lỗi {type(exc).__name__}")
+        return []
+
+
+def _ds_ngan(ids: list, toi_da: int = 6) -> str:
+    ids = [str(i) for i in ids]
+    return ", ".join(ids[:toi_da]) + (f" … (+{len(ids) - toi_da})" if len(ids) > toi_da else "")
+
+
+def giac_quan_doi_chieu_ba_noi(anh: dict | None = None, bay_gio: dt.datetime | None = None,
+                               da_khai_endnote: bool | None = None,
+                               tep: Path | None = None) -> list[tuple[int, str, str, str]]:
+    """ĐỐI CHIẾU BA NƠI (02/12/2026, bác sĩ: «Kết nối sao thể hiện đồng bộ các trích dẫn áp dụng trong thực hành lâm sàng trong
+    Endnote … Xây dựng cơ chế đồng bộ tự động giữa hệ thống nghiên cứu y khoa và cập nhật chứng cứ với Endnote và Obsidian»).
+
+    Trước đây giác quan EndNote canh SỨC KHOẺ thư viện, giác quan gắn tag canh THẺ ★ — nhưng KHÔNG ai hỏi «nguồn chính của mục ÁP
+    DỤNG trong dashboard hiện hành có THẬT trong EndNote không»: một nguồn không nạp được (không lấy được metadata ⇒ «KHÔNG nhập bản
+    ghi đó») rơi im lặng. Nguồn: ảnh chụp `state/doi-chieu-ba-noi.json` do `tools/doi_chieu_ba_noi.py` ghi (chỉ ĐỌC ở đây; làm mới
+    ở nền bởi `tu_sua_chua`). 🔴/👤 nguồn Áp dụng mang thẻ «⛔ Đã rút bài» · 🛎 nguồn Áp dụng chưa có trong EndNote (chạy khô nạp rồi nạp
+    — CHỈ phiên có người, KN-08) · 👤 chỉ còn trong thùng rác (bác sĩ quyết khôi phục) · 🛎 có trong EndNote chưa có toàn văn · 🛎 thiếu hồ
+    sơ Obsidian · 🛎 tài liệu tham khảo của đề tài chưa có trong EndNote · 🛎 ảnh chụp cũ ≥ HAN_DOI_CHIEU_BA_NOI_CU_GIO giờ. «Thiếu thẻ ★» đã có
+    giác quan `giac_quan_gan_tag_endnote` — không lặp ở đây. Chưa khai EndNote và chưa từng đo ⇒ im lặng (CHƯA BẬT, không phải chết);
+    không đọc được dashboard/EndNote ⇒ giác quan chết (⚪), KHÔNG phải «đồng bộ». Trả (ưu tiên, nhãn, mô tả, lệnh) như `giac_quan_endnote`."""
+    _SO_GIAC_QUAN["chay"] += 1
+    try:
+        sp = _ilu_mea.spec_from_file_location("_dcbn_tdxv", Path(__file__).resolve().parent / "doi_chieu_ba_noi.py")
+        dc = _ilu_mea.module_from_spec(sp)
+        sp.loader.exec_module(dc)
+        lam_moi = "python3 tools/doi_chieu_ba_noi.py --phong-nen"
+        if anh is None:
+            anh = dc.doc_anh_chup(tep)
+        if anh is None:
+            if da_khai_endnote is None:
+                spk = _ilu_mea.spec_from_file_location("_sk_dcbn_tdxv", Path(__file__).resolve().parent / "endnote_suc_khoe.py")
+                sk = _ilu_mea.module_from_spec(spk)
+                spk.loader.exec_module(sk)
+                da_khai_endnote = sk.thu_vien_cau_hinh() is not None
+            if not da_khai_endnote:
+                return []                      # chưa bật EndNote, chưa từng đo ⇒ im lặng
+            return [(2, "🛎", "Đối chiếu ba nơi: CHƯA có ảnh chụp (nguồn «Áp dụng» ↔ EndNote ↔ Obsidian chưa từng được so)", lam_moi)]
+        he, en = anh.get("he_chung_cu") or {}, anh.get("endnote") or {}
+        if not he.get("do_duoc"):
+            _ghi_chet(["", "đối chiếu ba nơi"], str(he.get("ly_do") or "không đo được dashboard")[:120])
+            return []
+        if en.get("bat") and not en.get("do_duoc"):
+            _ghi_chet(["", "đối chiếu ba nơi"], "EndNote: " + str(en.get("ly_do") or "không đọc được")[:110])
+            return []
+        ra: list[tuple[int, str, str, str]] = []
+        tuoi = dc.tuoi_gio(anh, bay_gio)
+        if tuoi is None or tuoi >= HAN_DOI_CHIEU_BA_NOI_CU_GIO:
+            t = "không rõ tuổi" if tuoi is None else f"{int(tuoi // 24)} ngày {int(tuoi % 24)} giờ"
+            ra.append((2, "🛎", f"Đối chiếu ba nơi: ảnh chụp cũ ({t}) — lượt làm mới nền đầu phiên không hoàn tất", lam_moi))
+        bang = anh.get("bang") or {}
+        hang = bang.get("hang") or []
+        if en.get("do_duoc"):
+            rut = [h["id"] for h in hang if h.get("trang_thai") == "rut_bai_con_apply"]
+            if rut:
+                ra.append((0, "👤", f"🔴 {len(rut)} nguồn của mục «Áp dụng» mang thẻ «⛔ Đã rút bài» trong EndNote ({_ds_ngan(rut)}) — "
+                           "bác sĩ xem; hệ KHÔNG tự đổi decision", "python3 tools/kiem_rut_bai_endnote.py"))
+            theo_dash = bang.get("thieu_endnote_theo_dashboard") or {}
+            tong_thieu = sum(len(v) for v in theo_dash.values())
+            for dash, ids in list(theo_dash.items())[:3]:
+                ra.append((2, "🛎", f"EndNote: {len(ids)} nguồn «Áp dụng» chưa có bản ghi ({_ds_ngan(ids, 4)}) — chạy khô nạp, rồi nạp trong phiên có "
+                           f"người (chủ đề {dash[:60]})", f"python3 tools/nap_endnote_chu_de.py --file EBM-Dashboards/{dash}"))
+            if len(theo_dash) > 3:
+                ra.append((2, "🛎", f"EndNote: còn {sum(len(v) for v in list(theo_dash.values())[3:])} nguồn «Áp dụng» chưa có bản ghi ở {len(theo_dash) - 3} "
+                           f"chủ đề khác (tổng {tong_thieu})", "python3 tools/doi_chieu_ba_noi.py"))
+            rac = [h["id"] for h in hang if h.get("trang_thai") == "chi_trong_thung_rac"]
+            if rac:
+                ra.append((2, "👤", f"EndNote: {len(rac)} nguồn «Áp dụng» chỉ còn trong THÙNG RÁC ({_ds_ngan(rac)}) — bác sĩ quyết khôi phục "
+                           "(hệ không có công cụ khôi phục/xoá)", "python3 tools/doi_chieu_ba_noi.py"))
+            tv = [h["id"] for h in hang if h.get("trang_thai") == "thieu_toan_van"]
+            if tv:
+                pm = [i.split()[1] for i in tv if i.startswith("PMID ")]
+                ra.append((3, "🛎", f"EndNote: {len(tv)} nguồn «Áp dụng» có bản ghi nhưng CHƯA có toàn văn ({_ds_ngan(tv)}) — làn gom OA → làn "
+                           "Chrome uỷ quyền", "python3 tools/gom_toan_van_dashboard.py --pmid %s --unpaywall" % " ".join(pm[:6]) if pm
+                           else "python3 tools/doi_chieu_ba_noi.py"))
+        ob = [h["id"] for h in hang if h.get("trang_thai") == "thieu_obsidian"]
+        if ob and (anh.get("obsidian") or {}).get("do_duoc"):
+            ra.append((3, "🛎", f"Obsidian: {len(ob)} nguồn «Áp dụng» chưa có hồ sơ trong vault ({_ds_ngan(ob)})", "python3 tools/xuat_obsidian.py --phong-nen"))
+        if en.get("do_duoc"):
+            for d in bang.get("de_tai") or []:
+                if d.get("rut_bai"):
+                    ra.append((0, "👤", f"🔴 Đề tài {d['ma']}: {len(d['rut_bai'])} tài liệu tham khảo mang thẻ «⛔ Đã rút bài» trong EndNote "
+                               f"({_ds_ngan(d['rut_bai'])})", "python3 tools/kiem_rut_bai_endnote.py"))
+                if d.get("thieu"):
+                    ra.append((2, "🛎", f"Đề tài {d['ma']}: {len(d['thieu'])}/{d.get('so_tltk')} tài liệu tham khảo chưa có trong EndNote "
+                               f"({_ds_ngan(d['thieu'])})", f"python3 tools/nap_endnote_chu_de.py --de-tai {d['ma']}"))
+        return ra
+    except Exception as exc:  # noqa: BLE001 — cảm biến hỏng phải hiện ra
+        _ghi_chet(["", "đối chiếu ba nơi"], f"lỗi {type(exc).__name__}")
         return []
 
 
@@ -3190,6 +3281,9 @@ def main() -> int:
 
     # ⑦m2 BẢN SAO OBSIDIAN (01/12/2026): vault bị rào từ chối · bản sao cũ mà lượt nền không làm mới · sổ rút bài không đọc được — xem docstring.
     de_xuat += giac_quan_obsidian()  # đúng khuôn (ưu tiên, nhãn, mô tả, lệnh)
+
+    # ⑦m3 ĐỐI CHIẾU BA NƠI (02/12/2026): nguồn «Áp dụng» ↔ EndNote ↔ Obsidian ↔ đề tài — xem docstring.
+    de_xuat += giac_quan_doi_chieu_ba_noi()
 
     # ⑦n TÓM TẮT CHỨNG CỨ WORD (19/10/2026): trích dẫn MỚI có PDF chờ phiên Claude tóm tắt — xem docstring.
     for uu, dong, lenh in giac_quan_tom_tat_word():
