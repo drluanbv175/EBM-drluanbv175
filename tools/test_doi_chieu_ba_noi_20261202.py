@@ -452,8 +452,9 @@ class NcGia:
     def liet_ke_de_tai(self, goc_y):
         return self.ma
 
-    def doc_tham_khao(self, thu_muc, _):
-        return self.tham_khao[thu_muc.name], []
+    def doc_danh_muc_tltk(self, thu_muc):
+        return {"tham_khao": self.tham_khao[thu_muc.name], "nguon": "DANH_MUC_TRICH_DAN_%s.json" % thu_muc.name,
+                "khong_dinh_danh": 0, "canh_bao": []}
 
 
 def test_doc_de_tai_khong_co_repo_y_khoa_la_danh_sach_rong(tmp_path):
@@ -463,7 +464,7 @@ def test_doc_de_tai_khong_co_repo_y_khoa_la_danh_sach_rong(tmp_path):
 def test_doc_de_tai_lay_pmid_roi_den_doi_khu_trung_bo_rong(tmp_path):
     tk = {"DT": [{"pmid": "1"}, {"pmid": "1"}, {"doi": "10.1/x"}, {"pmid": "", "doi": ""}, {}, {"pmid": " 2 "}]}
     r = DC.doc_de_tai(tmp_path, NcGia(tmp_path, ["DT"], tk))
-    assert r == [{"ma": "DT", "tltk": ["1", "10.1/x", "2"]}]
+    assert [d["ma"] for d in r] == ["DT"] and r[0]["tltk"] == ["1", "10.1/x", "2"] and r[0]["do_duoc"] is True
 
 
 def test_dau_van_doi_khi_dashboard_doi_ten_hoac_co_va_khi_sdb_doi(tmp_path):
@@ -881,7 +882,8 @@ def test_in_bang_liet_ke_nguon_loi_va_de_tai(tmp_path, capsys):
                 de_tai=[{"ma": "DT1", "tltk": ["1", "9"]}])
     DC.in_bang(a)
     van = capsys.readouterr().out
-    assert "PMID 2" in van and "chưa có trong EndNote" in van and "Đề tài DT1: 2 TLTK · có trong EndNote 1" in van and "thiếu 1" in van
+    assert "PMID 2" in van and "chưa có trong EndNote" in van and "Đề tài DT1: 2 TLTK có PMID/DOI · có trong EndNote 1" in van
+    assert "thiếu 1" in van and "thiếu: 9 ⇒ python3 tools/doi_chieu_ba_noi.py" in van    # không rõ nguồn danh mục ⇒ chỉ lệnh xem
     assert "PMID 1 [" not in van                     # nguồn đồng bộ không bị liệt kê như lỗi
 
 
@@ -1013,9 +1015,11 @@ def test_khong_dat_luat_sao_khong_ra_dong_nao(tmp_path):
 
 def test_de_tai_thieu_tltk_xep_nap_theo_de_tai_va_rut_bai_la_uu_tien_0(tmp_path):
     en = endnote({"111": [ban_ghi(1)], "7": [ban_ghi(7)]}, {"1": [SAO], "7": [RUT]})
-    ra = gq(snap(tmp_path, en=en, de_tai=[{"ma": "DT-1", "tltk": ["7", "8", "9"]}]))
+    nguon = "DE_CUONG_NOP_HOI_DONG_DT-1.md (mục TÀI LIỆU THAM KHẢO)"
+    ra = gq(snap(tmp_path, en=en, de_tai=[{"ma": "DT-1", "tltk": ["7", "8", "9"], "nguon": nguon, "do_duoc": True,
+                                           "lenh_nap": DC.lenh_nap_de_tai("DT-1", nguon)}]))
     thieu = dong(ra, "chưa có trong EndNote")
-    assert len(thieu) == 1 and thieu[0][1] == "🛎" and thieu[0][3] == "python3 tools/nap_endnote_chu_de.py --de-tai DT-1"
+    assert len(thieu) == 1 and thieu[0][1] == "🛎" and thieu[0][3] == "python3 tools/nap_endnote_de_tai.py --study DT-1"
     assert "2/3" in thieu[0][2]
     rut = [x for x in ra if x[0] == 0]
     assert len(rut) == 1 and "DT-1" in rut[0][2] and rut[0][3] == "python3 tools/kiem_rut_bai_endnote.py"
@@ -1145,3 +1149,70 @@ def test_state_nam_ngoai_git_de_khong_lam_ban_cay_lam_viec():
     assert "/*" in gi.splitlines() and "!/state" not in gi.splitlines()
     assert DC.TEP_ANH_CHUP.name == "doi-chieu-ba-noi.json"
     assert _nap("_dcbn_goc", "doi_chieu_ba_noi.py").TEP_ANH_CHUP.parent.name == "state"
+
+
+# ───────────── danh mục TLTK đề tài: không đọc được ≠ «0 · thiếu 0» (03/12/2026 — C1a 60 TLTK bị báo 0) ─────────────
+def test_lenh_nap_de_tai_dung_cong_cu_theo_nguon_danh_muc():
+    assert DC.lenh_nap_de_tai("A", "DE_CUONG_NOP_HOI_DONG_A.md (mục TÀI LIỆU THAM KHẢO)") == "python3 tools/nap_endnote_de_tai.py --study A"
+    assert DC.lenh_nap_de_tai("A", "DANH_MUC_TRICH_DAN_A.json") == "python3 tools/nap_endnote_chu_de.py --de-tai A"
+    assert DC.lenh_nap_de_tai("A", "study_meta.json (pmids)") == DC.LENH_XEM_DOI_CHIEU == DC.lenh_nap_de_tai("A", "")
+
+
+class NcKhongDoc(NcGia):
+    def doc_danh_muc_tltk(self, thu_muc):
+        return {"tham_khao": [], "nguon": "", "khong_dinh_danh": 0,
+                "canh_bao": ["đề cương nộp `X` không đọc được mục TLTK (ValueError) — đã lùi nguồn"]}
+
+
+def test_khong_doc_duoc_danh_muc_la_khong_do_duoc_khong_bao_gio_0_thieu_0(tmp_path, capsys):
+    dt_ = DC.doc_de_tai(tmp_path, NcKhongDoc(tmp_path, ["C1"], {}))
+    assert dt_[0]["do_duoc"] is False and "ValueError" in dt_[0]["ly_do"] and "không đọc được danh mục" in dt_[0]["ly_do"]
+    en = endnote({"1": [ban_ghi(1)]}, {})
+    h = DC.phan_loai_de_tai(dt_[0], en, tag_rut_bai=RUT)
+    assert h["danh_muc_do_duoc"] is False and h["co_trong_endnote"] is None and h["chi_thung_rac"] is None and h["thieu"] == []
+    a = anh_mau(tmp_path, en=en, de_tai=dt_)
+    DC.in_bang(a)
+    van = capsys.readouterr().out
+    assert "Đề tài C1: danh mục TLTK KHÔNG ĐO ĐƯỢC — " in van and "ValueError" in van and "thiếu 0" not in van
+    ra = gq(a)
+    d = dong(ra, "không đọc được danh mục")
+    assert len(d) == 1 and d[0][1] == "🛎" and "C1" in d[0][2] and d[0][3] == DC.LENH_XEM_DOI_CHIEU
+    # EndNote CHƯA BẬT vẫn báo (danh mục hỏng là chuyện của hệ nghiên cứu); bật mà không đọc được ⇒ cả giác quan ⚪ (thiết kế cũ)
+    assert len(dong(gq(anh_mau(tmp_path, en=endnote(do_duoc=False, bat=False), de_tai=dt_)), "không đọc được danh mục")) == 1
+
+
+def test_danh_muc_doc_duoc_mang_nguon_khong_dinh_danh_lenh_nap_va_canh_bao_lui_nguon(tmp_path, capsys):
+    class NcDocDuoc(NcGia):
+        def doc_danh_muc_tltk(self, thu_muc):
+            return {"tham_khao": [{"pmid": "1", "doi": ""}, {"pmid": "", "doi": "10.1/x"}], "khong_dinh_danh": 3,
+                    "nguon": "DE_CUONG_NOP_HOI_DONG_C1.md (mục TÀI LIỆU THAM KHẢO)", "canh_bao": ["cảnh báo thử"]}
+    dt_ = DC.doc_de_tai(tmp_path, NcDocDuoc(tmp_path, ["C1"], {}))
+    assert dt_[0]["do_duoc"] is True and dt_[0]["khong_dinh_danh"] == 3 and dt_[0]["ly_do"] == "cảnh báo thử"
+    assert dt_[0]["lenh_nap"] == "python3 tools/nap_endnote_de_tai.py --study C1" and dt_[0]["tltk"] == ["1", "10.1/x"]
+    a = anh_mau(tmp_path, en=endnote({"1": [ban_ghi(1)]}, {}), de_tai=dt_)
+    h = a["bang"]["de_tai"][0]
+    assert h["co_trong_endnote"] == 1 and h["thieu"] == ["10.1/x"] and h["khong_dinh_danh"] == 3
+    DC.in_bang(a)
+    van = capsys.readouterr().out
+    assert "Đề tài C1: 2 TLTK có PMID/DOI (+3 không định danh) [DE_CUONG_NOP_HOI_DONG_C1.md" in van
+    assert "thiếu: 10.1/x ⇒ python3 tools/nap_endnote_de_tai.py --study C1 (chạy khô trước)" in van and "  ⚠ cảnh báo thử" in van
+    t = dong(gq(a), "chưa có trong EndNote")
+    assert len(t) == 1 and t[0][3] == "python3 tools/nap_endnote_de_tai.py --study C1" and "1/2" in t[0][2]
+
+
+def test_doc_de_tai_that_doc_de_cuong_nop_qua_obsidian_nghien_cuu_that(tmp_path):
+    nc_that = _nap("_nc_dcbn_test", "obsidian_nghien_cuu.py")
+    e = tmp_path / "medical-ebm-automation" / "exports" / "C1"
+    e.mkdir(parents=True)
+    (tmp_path / "medical-ebm-automation" / "tools").mkdir()
+    (tmp_path / "medical-ebm-automation" / "tools" / nc_that.TEN_CONG_CU).write_text("", encoding="utf-8")
+    (e / "study_meta.json").write_text(json.dumps({"title": "Đề tài", "pmids": ["9"]}), encoding="utf-8")
+    (e / "DE_CUONG_NOP_HOI_DONG_C1.md").write_text(
+        "# Đề cương\n\n## TÀI LIỆU THAM KHẢO\n\n1. A. Bài. TC. 2020;1:1. PMID: 12345678.\n2. B. Bài. TC. 2021;2:2. doi:10.1234/AB.\n"
+        "3. Bộ Y tế. Quyết định 1. Hà Nội: Bộ Y tế; 2020.\n", encoding="utf-8")
+    r = DC.doc_de_tai(tmp_path, nc_that)
+    assert [(d["ma"], d["tltk"], d["khong_dinh_danh"], d["do_duoc"]) for d in r] == [("C1", ["12345678", "10.1234/ab"], 1, True)]
+    assert r[0]["lenh_nap"] == "python3 tools/nap_endnote_de_tai.py --study C1"
+    (e / "DE_CUONG_NOP_HOI_DONG_C1.md").unlink()                  # lùi về study_meta.pmids (bản cũ bỏ qua meta ⇒ 0)
+    r = DC.doc_de_tai(tmp_path, nc_that)
+    assert r[0]["tltk"] == ["9"] and r[0]["do_duoc"] is True and r[0]["lenh_nap"] == DC.LENH_XEM_DOI_CHIEU

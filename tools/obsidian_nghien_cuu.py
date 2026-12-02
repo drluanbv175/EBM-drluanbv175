@@ -37,6 +37,7 @@ from __future__ import annotations
 
 import datetime as dt
 import hashlib
+import importlib.util
 import json
 import os
 import re
@@ -133,6 +134,8 @@ class DeTai:
     goi_ky: list = field(default_factory=list)      # [{thu_tu, gate, loai, vai, cach_khoa}]
     tham_khao: list = field(default_factory=list)   # [{"pmid": str, "doi": str}] — giá trị THÔ, bên gọi chuẩn hoá
     nguon_tham_khao: str = ""
+    khong_dinh_danh: int = 0                        # TLTK không có PMID/DOI (sách, văn bản quy phạm) — không vào `tham_khao`
+    canh_bao_tham_khao: list = field(default_factory=list)   # nguồn danh mục ưu tiên có mà đọc hỏng (đã lùi nguồn)
     dau_van_tay: str = ""
     bien_nhan: dict = field(default_factory=dict)   # {pmid: {"status","source"}} từ A12_RETRACTION_RECEIPT.json
     bien_nhan_luc: str = ""                          # checked_at_utc của biên nhận
@@ -207,10 +210,34 @@ def dau_van_tay(thu_muc: Path) -> str:
     return h.hexdigest()[:16]
 
 
-def doc_tham_khao(thu_muc: Path, meta) -> tuple[list[dict], str]:
-    """Danh mục tài liệu tham khảo: ưu tiên `DANH_MUC_TRICH_DAN_<mã>.json` (`trich_dan`), rồi `study_meta.pmids`. Không trùng, giữ thứ tự."""
+TEP_DE_CUONG = "DE_CUONG_NOP_HOI_DONG_%s.md"
+_BO_DOC_DE_CUONG: list = []                 # [hàm doc_tltk] — nạp lười MỘT lần
+
+
+def _doc_tltk_de_cuong(tep: Path) -> list[dict]:
+    """Mục «TÀI LIỆU THAM KHẢO» của đề cương nộp → [{so, van_ban, pmid, doi}] bằng CHÍNH bộ đọc của công cụ nạp TLTK đề tài vào
+    EndNote (`nap_endnote_de_tai.doc_tltk`) — một danh sách cho cả EndNote, vault lẫn bộ đối chiếu, không hai sự thật. Ném lỗi khi
+    không đọc được (bên gọi ghi lý do rồi lùi nguồn)."""
+    if not _BO_DOC_DE_CUONG:
+        sp = importlib.util.spec_from_file_location("_nedt_obsidian_nc", Path(__file__).resolve().with_name("nap_endnote_de_tai.py"))
+        m = importlib.util.module_from_spec(sp)
+        sp.loader.exec_module(m)
+        _BO_DOC_DE_CUONG.append(m.doc_tltk)
+    return _BO_DOC_DE_CUONG[0](tep)
+
+
+def doc_danh_muc_tltk(thu_muc: Path, meta=None) -> dict:
+    """Danh mục tài liệu tham khảo của MỘT đề tài → {"tham_khao": [{"pmid", "doi"}] (có định danh, không trùng, giữ thứ tự),
+    "nguon": tên nguồn đã dùng ("" = KHÔNG đọc được gì — bên gọi báo «không đo được», không bao giờ «0 TLTK»), "khong_dinh_danh":
+    số TLTK không có PMID/DOI (sách, văn bản quy phạm — không đối chiếu theo định danh được), "canh_bao": [lý do lùi nguồn]}.
+
+    Thứ tự nguồn: ① mục TLTK của đề cương nộp `DE_CUONG_NOP_HOI_DONG_<mã>.md` — danh mục THẬT đã nộp, cũng là danh mục
+    `nap_endnote_de_tai.py` nạp vào EndNote → ② `DANH_MUC_TRICH_DAN_<mã>.json` (`trich_dan`) → ③ `study_meta.pmids`
+    (`meta=None` ⇒ tự đọc `study_meta.json`). Đề cương có mà đọc hỏng ⇒ ghi cảnh báo rồi mới lùi (không im lặng).
+    Đo 03/12/2026: C1a không có DANH_MUC, đề cương 60 TLTK, `study_meta.pmids` chỉ 9 ⇒ vault báo 9, bộ đối chiếu báo 0."""
     ra: list[dict] = []
     thay: set = set()
+    canh_bao: list[str] = []
 
     def them(pmid, doi) -> None:
         p = re.sub(r"\D", "", str(pmid or "")) if pmid else ""
@@ -220,19 +247,45 @@ def doc_tham_khao(thu_muc: Path, meta) -> tuple[list[dict], str]:
             thay.add(khoa)
             ra.append({"pmid": p, "doi": d})
 
+    tep_dc = thu_muc / (TEP_DE_CUONG % thu_muc.name)
+    if tep_dc.is_file():
+        try:
+            ds = _doc_tltk_de_cuong(tep_dc)
+        except Exception as exc:  # noqa: BLE001 — đề cương hỏng/thiếu mục TLTK: nói ra rồi lùi nguồn
+            ds = []
+            canh_bao.append("đề cương nộp `%s` không đọc được mục TLTK (%s) — đã lùi nguồn" % (tep_dc.name, type(exc).__name__))
+        if ds:
+            khong = 0
+            for r in ds:
+                if r.get("pmid") or r.get("doi"):
+                    them(r.get("pmid"), r.get("doi"))
+                else:
+                    khong += 1
+            return {"tham_khao": ra, "nguon": "%s (mục TÀI LIỆU THAM KHẢO)" % tep_dc.name, "khong_dinh_danh": khong,
+                    "canh_bao": canh_bao}
+        if not canh_bao:
+            canh_bao.append("đề cương nộp `%s` có mục TLTK rỗng — đã lùi nguồn" % tep_dc.name)
     dm = _doc_json(thu_muc / ("DANH_MUC_TRICH_DAN_%s.json" % thu_muc.name))
     if isinstance(dm, dict) and isinstance(dm.get("trich_dan"), list):
         for r in dm["trich_dan"]:
             if isinstance(r, dict):
                 them(r.get("pmid"), r.get("doi"))
         if ra:
-            return ra, "DANH_MUC_TRICH_DAN_%s.json" % thu_muc.name
+            return {"tham_khao": ra, "nguon": "DANH_MUC_TRICH_DAN_%s.json" % thu_muc.name, "khong_dinh_danh": 0, "canh_bao": canh_bao}
+    if meta is None:
+        meta = _doc_json(thu_muc / "study_meta.json")
     if isinstance(meta, dict) and isinstance(meta.get("pmids"), list):
         for v in meta["pmids"]:
             them(v, None)
         if ra:
-            return ra, "study_meta.json (pmids)"
-    return ra, ""
+            return {"tham_khao": ra, "nguon": "study_meta.json (pmids)", "khong_dinh_danh": 0, "canh_bao": canh_bao}
+    return {"tham_khao": ra, "nguon": "", "khong_dinh_danh": 0, "canh_bao": canh_bao}
+
+
+def doc_tham_khao(thu_muc: Path, meta) -> tuple[list[dict], str]:
+    """(tài liệu có định danh, nguồn) — dạng gọn của `doc_danh_muc_tltk`."""
+    d = doc_danh_muc_tltk(thu_muc, meta)
+    return d["tham_khao"], d["nguon"]
 
 
 def doc_bien_nhan_rut(thu_muc: Path) -> tuple[dict, str]:
@@ -345,7 +398,9 @@ def doc_de_tai(goc_y: Path, ma: str, ham_do=do_trang_thai) -> DeTai:
     if isinstance(meta, dict):
         tieu = str(meta.get("title") or meta.get("topic") or "").strip()
     dt_ = DeTai(ma=ma, tieu_de=tieu[:240] or ma, dau_van_tay=dau_van_tay(thu_muc))
-    dt_.tham_khao, dt_.nguon_tham_khao = doc_tham_khao(thu_muc, meta)
+    dm = doc_danh_muc_tltk(thu_muc, meta if isinstance(meta, dict) else {})
+    dt_.tham_khao, dt_.nguon_tham_khao = dm["tham_khao"], dm["nguon"]
+    dt_.khong_dinh_danh, dt_.canh_bao_tham_khao = dm["khong_dinh_danh"], dm["canh_bao"]
     dt_.bien_nhan, dt_.bien_nhan_luc = doc_bien_nhan_rut(thu_muc)
     kq = ham_do(goc_y, ma)
     if not kq.get("ok"):
@@ -504,8 +559,14 @@ def render_de_tai(d: DeTai, hom_nay: dt.date, tra) -> str:
             L.append("")
     L.append("## Tài liệu tham khảo của đề tài (%d)" % len(d.tham_khao))
     L.append("")
+    for cb in d.canh_bao_tham_khao:
+        L.extend(["> [!warning] %s" % _o(cb), ""])
+    if d.khong_dinh_danh:
+        L.extend(["Ngoài ra **%d** tài liệu tham khảo không có PMID/DOI (sách, văn bản quy phạm) — không đối chiếu được theo định danh, "
+                  "không liệt kê ở bảng dưới (xem `%s`)." % (d.khong_dinh_danh, d.nguon_tham_khao), ""])
     if not d.tham_khao:
-        L.extend(["Không đọc được danh mục tài liệu tham khảo của đề tài (không có `DANH_MUC_TRICH_DAN_%s.json` hay `study_meta.pmids`)." % d.ma, ""])
+        L.extend(["Không đọc được danh mục tài liệu tham khảo có định danh của đề tài (không có mục TLTK trong `%s`, "
+                  "`DANH_MUC_TRICH_DAN_%s.json` hay `study_meta.pmids`)." % (TEP_DE_CUONG % d.ma, d.ma), ""])
     else:
         phu = sum(1 for r in d.tham_khao if r.get("pmid") and r["pmid"] in d.bien_nhan)
         L.append("Nguồn danh sách: `%s`. **%d/%d** nguồn có hồ sơ trong kho chứng cứ của vault; %d nguồn CHƯA có hồ sơ ở đây "

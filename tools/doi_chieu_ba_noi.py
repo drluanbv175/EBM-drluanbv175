@@ -49,6 +49,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 TEP_ANH_CHUP = REPO / "state" / "doi-chieu-ba-noi.json"
+LENH_XEM_DOI_CHIEU = "python3 tools/doi_chieu_ba_noi.py"
 THU_MUC_KHOA = Path(os.environ.get("EBM_KHOA_DIR") or (Path.home() / ".claude" / "ebm-khoa"))
 TEP_KHOA = THU_MUC_KHOA / "doi-chieu-ba-noi.khoa"
 
@@ -143,10 +144,14 @@ def phan_loai_nguon(muc: dict, endnote: dict, vault: dict, *, tag_ap_dung: str, 
 
 
 def phan_loai_de_tai(de_tai: dict, endnote: dict, *, tag_rut_bai: str) -> dict:
-    """Một đề tài: bao nhiêu tài liệu tham khảo có trong EndNote. Không đo được EndNote ⇒ các số là None (không đếm là thiếu)."""
+    """Một đề tài: bao nhiêu tài liệu tham khảo có trong EndNote. Không đo được EndNote HAY không đọc được danh mục TLTK
+    (`do_duoc` False) ⇒ các số là None (không đếm là thiếu, không bao giờ «0 · thiếu 0»)."""
     ids = list(de_tai.get("tltk") or [])
-    ra = {"ma": de_tai["ma"], "so_tltk": len(ids), "co_trong_endnote": None, "chi_thung_rac": None, "thieu": [], "rut_bai": []}
-    if not endnote.get("do_duoc"):
+    ra = {"ma": de_tai["ma"], "so_tltk": len(ids), "khong_dinh_danh": int(de_tai.get("khong_dinh_danh") or 0),
+          "nguon_danh_muc": str(de_tai.get("nguon") or ""), "danh_muc_do_duoc": de_tai.get("do_duoc", True) is not False,
+          "ly_do_danh_muc": str(de_tai.get("ly_do") or ""), "lenh_nap": str(de_tai.get("lenh_nap") or LENH_XEM_DOI_CHIEU),
+          "co_trong_endnote": None, "chi_thung_rac": None, "thieu": [], "rut_bai": []}
+    if not ra["danh_muc_do_duoc"] or not endnote.get("do_duoc"):
         return ra
     co = rac = 0
     for i in ids:
@@ -244,20 +249,38 @@ def doc_vault(X, vault: Path | None = None) -> dict:
     return {"bat": True, "do_duoc": True, "ly_do": "", "nguon": nguon}
 
 
+def lenh_nap_de_tai(ma: str, nguon: str) -> str:
+    """Lệnh nạp TLTK thiếu vào EndNote — ĐÚNG công cụ đọc cùng danh mục với bộ đối chiếu (chạy khô mặc định): đề cương nộp ⇒
+    `nap_endnote_de_tai.py --study`; DANH_MUC_TRICH_DAN ⇒ `nap_endnote_chu_de.py --de-tai`; nguồn khác ⇒ chỉ xem lại."""
+    if nguon.startswith("DE_CUONG_NOP_HOI_DONG_"):
+        return "python3 tools/nap_endnote_de_tai.py --study %s" % ma
+    if nguon.startswith("DANH_MUC_TRICH_DAN_"):
+        return "python3 tools/nap_endnote_chu_de.py --de-tai %s" % ma
+    return LENH_XEM_DOI_CHIEU
+
+
 def doc_de_tai(goc: Path, NC) -> list[dict]:
-    """Đề tài thật + định danh tài liệu tham khảo (PMID trần, hoặc DOI khi không có PMID). Không có repo y khoa ⇒ []."""
+    """Đề tài thật + định danh tài liệu tham khảo (PMID trần, hoặc DOI khi không có PMID) theo `NC.doc_danh_muc_tltk` — CÙNG
+    danh mục vault trình bày và công cụ nạp EndNote đọc. Không đọc được danh mục ⇒ `do_duoc=False` + lý do: KHÔNG BAO GIỜ
+    «0 TLTK · thiếu 0» (xanh giả — đo 03/12/2026: C1a 60 TLTK bị báo 0 vì bộ đối chiếu bỏ `study_meta` và không đọc đề cương).
+    Không có repo y khoa ⇒ []."""
     goc_y = NC.tim_goc_y_khoa(goc)
     if not goc_y:
         return []
     ra = []
     for ma in NC.liet_ke_de_tai(goc_y):
-        tham_khao, _loi = NC.doc_tham_khao(goc_y / "exports" / ma, None)
+        dm = NC.doc_danh_muc_tltk(goc_y / "exports" / ma)
         ids = []
-        for r in tham_khao:
+        for r in dm.get("tham_khao") or []:
             i = str(r.get("pmid") or "").strip() or str(r.get("doi") or "").strip()
             if i and i not in ids:
                 ids.append(i)
-        ra.append({"ma": ma, "tltk": ids})
+        nguon = str(dm.get("nguon") or "")
+        canh_bao = [str(c) for c in dm.get("canh_bao") or []]
+        ra.append({"ma": ma, "tltk": ids, "nguon": nguon, "khong_dinh_danh": int(dm.get("khong_dinh_danh") or 0),
+                   "do_duoc": bool(nguon), "lenh_nap": lenh_nap_de_tai(ma, nguon),
+                   "ly_do": "; ".join(canh_bao) if nguon else "; ".join(canh_bao + [
+                       "không đọc được danh mục TLTK (mục TLTK của đề cương nộp, DANH_MUC_TRICH_DAN, study_meta.pmids)"])})
     return ra
 
 
@@ -533,11 +556,20 @@ def in_bang(anh: dict, ra=print) -> None:
         if h["trang_thai"] != "dong_bo":
             ra("  - %s [%s] %s — %s" % (h["id"], NHAN[h["trang_thai"]], h["tieu_de"][:70], ", ".join(h["chu_de"][:1])))
     for d in b["de_tai"]:
-        if d["co_trong_endnote"] is None:
-            ra("Đề tài %s: %d TLTK — EndNote không đo được" % (d["ma"], d["so_tltk"]))
+        kdd = (" (+%d không định danh)" % d["khong_dinh_danh"]) if d.get("khong_dinh_danh") else ""
+        if d.get("danh_muc_do_duoc") is False:
+            ra("Đề tài %s: danh mục TLTK KHÔNG ĐO ĐƯỢC — %s" % (d["ma"], d.get("ly_do_danh_muc") or "không rõ"))
+        elif d["co_trong_endnote"] is None:
+            ra("Đề tài %s: %d TLTK có PMID/DOI%s — EndNote không đo được" % (d["ma"], d["so_tltk"], kdd))
         else:
-            ra("Đề tài %s: %d TLTK · có trong EndNote %d · thùng rác %d · thiếu %d" % (
-                d["ma"], d["so_tltk"], d["co_trong_endnote"], d["chi_thung_rac"], len(d["thieu"])))
+            ra("Đề tài %s: %d TLTK có PMID/DOI%s%s · có trong EndNote %d · thùng rác %d · thiếu %d" % (
+                d["ma"], d["so_tltk"], kdd, (" [%s]" % d["nguon_danh_muc"]) if d.get("nguon_danh_muc") else "",
+                d["co_trong_endnote"], d["chi_thung_rac"], len(d["thieu"])))
+            if d["thieu"]:
+                ra("  thiếu: %s ⇒ %s (chạy khô trước)" % (", ".join(d["thieu"][:8]) + (" …" if len(d["thieu"]) > 8 else ""),
+                                                        d.get("lenh_nap") or LENH_XEM_DOI_CHIEU))
+        if d.get("danh_muc_do_duoc") is not False and d.get("ly_do_danh_muc"):
+            ra("  ⚠ %s" % d["ly_do_danh_muc"])
     ra("Cần bác sĩ kiểm chứng.")
 
 
