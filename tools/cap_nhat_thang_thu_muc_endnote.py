@@ -106,6 +106,11 @@ UOC_TINH_WORD9 = (0.3, 0.6)     # triệu token / bài ⑨ (đo 12/11/2026: CPIC
 
 TIEN_TO_TEP = "CAP-NHAT-THANG-THU-MUC_"
 KHOA_DE_XUAT = "_de_xuat_thu_muc_endnote"
+# Vòng đời một đề xuất watchlist (02/12/2026): phiếu tháng ghi CHUA_SOAN_TRUY_VAN (máy lịch không soạn truy vấn lâm sàng —
+# BH10) → phiên Claude soạn `queries` 4 tầng + ghi số đo `san_luong_90_ngay` (kiem_san_luong_giam_sat.py) → bác sĩ duyệt ⇒
+# `ap_dung_de_xuat_watchlist.py --thu-muc-endnote --ap-dung` thêm chủ đề + ánh xạ rồi đánh dấu DA_AP_DUNG.
+TT_CHUA_SOAN = "CHUA_SOAN_TRUY_VAN"
+TT_DA_AP_DUNG = "DA_AP_DUNG"
 CO_TAM_DUNG_MAC_DINH = Path.home() / ".ebm-worktrees" / "_giao-viec-c2" / "TAM-DUNG-ENDNOTE"
 TIEN_TO_NC_TT = ("NC ·", "TT ·")
 TIEN_TO_EBM = "EBM ·"
@@ -860,7 +865,7 @@ def de_xuat_watchlist(pt: dict, thang: str, sinh_luc: str) -> dict:
                         "can_bac_si": ("gợi ý gần tên chỉ để bác sĩ xem — máy KHÔNG ghép (BH28); nếu một mục watchlist đã phủ chủ đề "
                                        "thì chỉ khai ánh xạ ở giam-sat-chu-de.json → muc") if lc.get("goi_y_wl") else
                                       "soạn truy vấn theo tầng (guideline · sr_ma · rct · moi_vao_pubmed edat loc_thiet_ke:false)",
-                        "trang_thai": "CHUA_SOAN_TRUY_VAN"})
+                        "trang_thai": TT_CHUA_SOAN})
     return {"_about": (f"ĐỀ XUẤT của phiếu cập nhật tháng thư mục EndNote {thang} (máy soạn {sinh_luc}, CHƯA ÁP DỤNG): chủ đề gốc có "
                        "dashboard mà không mục watchlist nào canh. `query` chỉ là từ khoá hạt giống lấy từ TÊN thư mục tiếng Anh của "
                        "bác sĩ (máy không dịch, không soạn truy vấn lâm sàng — BH10); `queries` để phiên người soạn theo tầng và đo "
@@ -869,9 +874,36 @@ def de_xuat_watchlist(pt: dict, thang: str, sinh_luc: str) -> dict:
             "thang": thang, "sinh_luc": sinh_luc, "chu_de": muc}
 
 
+def _da_soan(m: object) -> bool:
+    """Mục đề xuất đã có truy vấn do phiên người soạn (không còn ở trạng thái phiếu vừa sinh)."""
+    return (isinstance(m, dict) and m.get("trang_thai") != TT_CHUA_SOAN and isinstance(m.get("queries"), list)
+            and bool(m["queries"]) and bool(m.get("chu_de_goc")))
+
+
+def giu_ban_da_soan(cu: object, moi: dict) -> dict:
+    """02/12/2026: phiếu tháng sinh lại khối đề xuất với `queries: null` ⇒ nếu ghi đè thẳng thì truy vấn 4 tầng + số đo
+    sản lượng mà phiên Claude đã soạn (chưa kịp duyệt) bị xoá mỗi tháng (chỉ còn trong bản .bak). Giữ nguyên mục ĐÃ SOẠN
+    của cùng `chu_de_goc`, chỉ cập nhật dữ kiện phiếu (thư mục, group_id, dashboard). Mục không còn trong phiếu mới (đã có
+    watchlist canh) thì rơi khỏi khối như cũ."""
+    cu_ds = {m["chu_de_goc"]: m for m in ((cu or {}).get("chu_de") or [] if isinstance(cu, dict) else []) if _da_soan(m)}
+    if not cu_ds:
+        return moi
+    ra = []
+    for m in moi.get("chu_de") or []:
+        c = cu_ds.get(m.get("chu_de_goc"))
+        if c is None:
+            ra.append(m)
+            continue
+        g = dict(c)
+        g.update({k: m[k] for k in ("thu_muc", "group_id", "dashboard") if k in m})
+        ra.append(g)
+    return dict(moi, chu_de=ra)
+
+
 def ghi_de_xuat(tep: Path, khoi: dict) -> str:
     """Ghi khối đề xuất vào `watchlist.de-xuat.json` dưới KHOA_DE_XUAT — GIỮ NGUYÊN mọi khoá khác (đề xuất của đợt khác),
-    sao lưu trước, ghi nguyên tử. Tệp vắng ⇒ tạo mới. Tệp hỏng ⇒ KHÔNG ghi (không đè thứ chưa đọc được)."""
+    sao lưu trước, ghi nguyên tử. Tệp vắng ⇒ tạo mới. Tệp hỏng ⇒ KHÔNG ghi (không đè thứ chưa đọc được). Mục đã soạn truy
+    vấn của cùng chủ đề gốc được GIỮ (`giu_ban_da_soan`)."""
     cu: dict = {}
     if tep.exists():
         try:
@@ -880,7 +912,8 @@ def ghi_de_xuat(tep: Path, khoi: dict) -> str:
             return f"⚪ không ghi đề xuất: {tep.name} hỏng ({type(e).__name__}) — sửa tay trước"
         if not isinstance(cu, dict):
             return f"⚪ không ghi đề xuất: {tep.name} không phải đối tượng JSON"
-        if cu.get(KHOA_DE_XUAT, {}).get("chu_de") == khoi["chu_de"]:
+        khoi = giu_ban_da_soan(cu.get(KHOA_DE_XUAT), khoi)
+        if isinstance(cu.get(KHOA_DE_XUAT), dict) and cu[KHOA_DE_XUAT].get("chu_de") == khoi["chu_de"]:
             return f"= {tep.name}: đề xuất không đổi"
         shutil.copyfile(tep, tep.with_name(f"{tep.name}.bak-{dt.datetime.now():%Y%m%d-%H%M%S}-truoc-thu-muc-endnote"))
     cu[KHOA_DE_XUAT] = khoi
@@ -1086,11 +1119,12 @@ def tep_phieu(dash_dir: Path, thang: str) -> tuple[Path, Path]:
 
 # ───────────────────────── giác quan hòm việc (tu_de_xuat_viec.py gọi) ─────────────────────────
 
-def _dong_de_xuat_watchlist(dash_dir: Path, thang: str, nb: int) -> tuple[int, str, str, str]:
+def _dong_de_xuat_watchlist(dash_dir: Path, thang: str, nb: int) -> tuple[int, str, str, str] | None:
     """Dòng hòm việc cho nhóm (b). 02/12/2026 (NTD-02 — máy xong phần mình trước khi trình): đề xuất do phiếu ghi luôn ở
     trạng thái `CHUA_SOAN_TRUY_VAN` (máy lịch không soạn truy vấn lâm sàng — BH10) ⇒ bác sĩ KHÔNG có gì để duyệt. Còn mục
-    chưa soạn ⇒ 🤖: phiên Claude soạn truy vấn theo tầng + đo sản lượng rồi mới trình. Mọi mục đã soạn ⇒ 👤 như cũ. Tệp đề
-    xuất vắng/hỏng ⇒ giữ dòng 👤 cũ (chốt NTD-00 tự báo gói chưa đủ; không giấu việc)."""
+    chưa soạn HOẶC chưa có số đo sản lượng ⇒ 🤖: phiên Claude soạn truy vấn theo tầng + đo sản lượng rồi mới trình. Mọi mục
+    đã soạn + đo ⇒ 👤 kèm số đo và lệnh xem trước (chạy khô) của công cụ áp dụng. Mọi mục đã áp (DA_AP_DUNG) ⇒ None (không
+    còn việc). Tệp đề xuất vắng/hỏng ⇒ giữ dòng 👤 cũ (chốt NTD-00 tự báo gói chưa đủ; không giấu việc)."""
     goc = (3, "👤", f"Phiếu tháng {thang}: {nb} thư mục có dashboard mà chủ đề chưa có watchlist — bác sĩ duyệt đề xuất",
            f"EBM-Dashboards/watchlist.de-xuat.json khoá {KHOA_DE_XUAT}")
     try:
@@ -1098,13 +1132,28 @@ def _dong_de_xuat_watchlist(dash_dir: Path, thang: str, nb: int) -> tuple[int, s
         muc = [m for m in dx.get("chu_de") or [] if isinstance(m, dict)]
     except (OSError, ValueError, AttributeError):
         return goc
-    chua = [m for m in muc if m.get("trang_thai") == "CHUA_SOAN_TRUY_VAN" or not m.get("queries")]
-    if not muc or not chua:
+    con = [m for m in muc if m.get("trang_thai") != TT_DA_AP_DUNG]
+    if muc and not con:
+        return None
+    if not con:
         return goc
-    return (3, "🤖", f"Phiếu tháng {thang}: {nb} thư mục có dashboard mà chủ đề chưa có watchlist — {len(chua)}/{len(muc)} đề "
-                    "xuất CHƯA soạn truy vấn ⇒ phiên Claude soạn truy vấn theo tầng (guideline · sr_ma · rct · moi_vao_pubmed) "
-                    "và đo sản lượng TRƯỚC khi trình bác sĩ (NTD-02)",
-            f"EBM-Dashboards/watchlist.de-xuat.json khoá {KHOA_DE_XUAT} → `queries`; đo: python3 tools/kiem_san_luong_giam_sat.py")
+
+    def _so_do(m: dict) -> int | None:
+        sl = m.get("san_luong_90_ngay")
+        t = sl.get("tong") if isinstance(sl, dict) else None
+        return t if isinstance(t, int) and not isinstance(t, bool) else None
+
+    chua = [m for m in con if m.get("trang_thai") == TT_CHUA_SOAN or not m.get("queries") or _so_do(m) is None]
+    if chua:
+        return (3, "🤖", f"Phiếu tháng {thang}: {nb} thư mục có dashboard mà chủ đề chưa có watchlist — {len(chua)}/{len(con)} "
+                        "đề xuất CHƯA soạn truy vấn hoặc chưa đo sản lượng ⇒ phiên Claude soạn truy vấn theo tầng (guideline · "
+                        "sr_ma · rct · moi_vao_pubmed) và đo sản lượng TRƯỚC khi trình bác sĩ (NTD-02)",
+                f"EBM-Dashboards/watchlist.de-xuat.json khoá {KHOA_DE_XUAT} → `queries` + `san_luong_90_ngay`; đo: "
+                "python3 tools/kiem_san_luong_giam_sat.py --watchlist <bản nháp>")
+    so = "; ".join(f"{m.get('chu_de_goc') or str(m.get('thu_muc'))[:30]} {_so_do(m)}" for m in con)
+    return (3, "👤", f"Phiếu tháng {thang}: {len(con)} chủ đề có dashboard mà chưa có watchlist — truy vấn 4 tầng ĐÃ SOẠN, "
+                    f"sản lượng 90 ngày đã đo ({so} bản ghi) — bác sĩ duyệt thêm vào watchlist + ánh xạ giám sát",
+            "xem trước (chạy khô): python3 tools/ap_dung_de_xuat_watchlist.py --thu-muc-endnote · duyệt ⇒ thêm --ap-dung")
 
 
 def giac_quan(dash_dir: Path, hom_nay: dt.date | None = None) -> tuple[list[tuple[int, str, str, str]], str | None]:
@@ -1148,8 +1197,9 @@ def giac_quan(dash_dir: Path, hom_nay: dt.date | None = None) -> tuple[list[tupl
                         f"{UOC_TINH_NOI_TIEP[1]:g} triệu token/chủ đề)".replace(".", ","),
                      f"mở EBM-Dashboards/derivatives/{TIEN_TO_TEP}{thang}.md §1.2 — {pham_vi}"))
     nb = sum(1 for tm in d.get("thu_muc") or [] if tm.get("nhom") == "b")
-    if nb:
-        viec.append(_dong_de_xuat_watchlist(dash_dir, thang, nb))
+    dong_b = _dong_de_xuat_watchlist(dash_dir, thang, nb) if nb else None
+    if dong_b:
+        viec.append(dong_b)
     vm = d.get("viec_muc") or {}
     chia = chia_thieu_pdf(vm.get("thieu_pdf") or [])
     n_may, n_khoi = chia["co"] + chia["chua_biet"], len(vm.get("thieu_khoi") or [])

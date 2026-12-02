@@ -132,7 +132,9 @@ def test_dong_a_thu_muc_da_lam_roi_khoi_dem_va_pham_vi(tmp_path):
 
 def _dx(*trang_thai):
     return {cn.KHOA_DE_XUAT: {"chu_de": [
-        {"thu_muc": f"T{i}", "trang_thai": t, "queries": None if t == "CHUA_SOAN_TRUY_VAN" else {"guideline": "q"}}
+        {"thu_muc": f"T{i}", "trang_thai": t, "queries": None if t == "CHUA_SOAN_TRUY_VAN" else [{"tang": "guideline"}],
+         # 02/12/2026: mục «đã soạn» phải kèm số đo sản lượng mới là xong phần máy (NTD-02)
+         "san_luong_90_ngay": None if t == "CHUA_SOAN_TRUY_VAN" else {"tong": 50}}
         for i, t in enumerate(trang_thai)]}}
 
 
