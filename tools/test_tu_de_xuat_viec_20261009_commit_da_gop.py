@@ -169,3 +169,25 @@ def test_squash_pr_mot_commit_tieu_de_kem_so_pr(tmp_path):
     ct: dict = {}
     assert M.dem_commit_chua_co_tren_remote(cay, ct) == (0, [])
     assert len(ct["gop_squash"]) == 1
+
+
+def test_tieu_de_cuc_bo_tu_mang_so_pr_van_nhan_la_da_gop(tmp_path):
+    """★ Lỗi thật 02/12/2026 (PR #463 repo y khoa): commit cục bộ có tiêu đề TỰ kết thúc bằng «(#549)» (nhắc PR cặp ở repo
+    kia). Dòng «* … (#549)» trong commit gộp bị bỏ «(#n)» khi chuẩn hoá còn tiêu đề cục bộ thì không ⇒ không bao giờ khớp ⇒
+    hòm việc báo «1 commit chưa có trên remote» cho việc đã gộp. Hai phía phải chuẩn hoá như nhau."""
+    td = "fix(phan-cong): đăng ký công cụ vào sổ phân công + PR cặp agent từ gốc (#549)"
+    cay, gh = _repo(tmp_path)
+    _g(cay, "switch", "-q", "-c", "phu")
+    _commit(cay, "p1.txt", "1\n", td, "2026-10-03T12:00:00+07:00")
+    _commit(cay, "p2.txt", "2\n", _TD2, "2026-10-03T13:00:00+07:00")
+    _g(cay, "switch", "-q", "main")
+    _g(gh, "pull", "-q")
+    (gh / "p1.txt").write_text("1\n", encoding="utf-8", newline="\n")
+    (gh / "p2.txt").write_text("2\n", encoding="utf-8", newline="\n")
+    _g(gh, "add", "p1.txt", "p2.txt")
+    _g(gh, "commit", "-q", "-m", f"Gộp PR (#463)\n\n* {td}\n\n* {_TD2}", ngay="2026-10-03T16:37:00+07:00")
+    _g(gh, "push", "-q", "origin", "main")
+    _g(cay, "fetch", "-q", "origin")
+    ct: dict = {}
+    assert M.dem_commit_chua_co_tren_remote(cay, ct) == (0, [])
+    assert len(ct["gop_squash"]) == 2 and ct["nhanh_da_gop"] == ["phu"]
