@@ -794,7 +794,7 @@ def giac_quan_obsidian(vault: Path | None = None, goc: Path | None = None, bay_g
             xuat = _ilu_mea.module_from_spec(sp)
             sys.modules[ten_mod] = xuat  # dataclass trong công cụ cần mô-đun đã đăng ký
             sp.loader.exec_module(xuat)
-        vault = Path(vault or os.environ.get("EBM_OBSIDIAN_VAULT") or (Path.home() / "Obsidian-EBM")).expanduser()
+        vault = Path(vault or xuat.vault_mac_dinh()).expanduser()
         if not vault.is_dir():
             return []  # chưa bật Obsidian: không phải việc, cũng không phải giác quan chết
         goc = Path(goc) if goc else xuat.goc_du_lieu(None)

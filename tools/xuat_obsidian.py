@@ -38,6 +38,8 @@ RANH GIỚI — đọc kỹ trước khi sửa (đây là chỗ công cụ này 
      được 01/12/2026: `~/Documents` của máy này BẬT iCloud Drive; hàng nghìn tệp nhỏ sinh lại sẽ làm đám mây đồng bộ rồi (iCloud
      còn «tối ưu dung lượng» đẩy tệp thành chỉ-trên-mây); OneDrive từng bật hộp «Remove» vì tệp tạo-rồi-xoá. Vault sinh được
      TÁI SINH trên mỗi máy ⇒ không cần đồng bộ. Mặc định `~/Obsidian-EBM` (Windows: `%USERPROFILE%\\Obsidian-EBM`).
+     NGOẠI LỆ có điều kiện (02/12/2026, bác sĩ chọn đặt vault trong OneDrive dù biết nguy cơ): CHỈ cây OneDrive, CHỈ thư mục bác sĩ
+     tự khai ở `~/.ebm-obsidian-vault.json` (kèm chữ `duyet`); công cụ không tự tạo tệp khai, mặc định vẫn từ chối.
   6. KHÔNG mất dữ liệu của bác sĩ: chỉ ghi đè/xoá tệp CÓ TRONG manifest và còn nguyên băm; tệp bị sửa tay được sao lưu sang
      `_ban-sua-tay/` (đuôi `.bak`, Obsidian không đánh chỉ mục) rồi mới ghi đè; tệp lạ trùng tên KHÔNG bị đụng; thư mục
      `Ghi chú của tôi/` không bao giờ bị ghi/xoá; van an toàn: số chủ đề xuất giảm quá nửa ⇒ không xoá (nghi mất đồng bộ).
@@ -164,13 +166,61 @@ def nap_module(duong: Path, ten: str):
 
 
 _DAU_HIEU_DONG_BO = ("onedrive", "cloudstorage", "mobile documents", "dropbox", "google drive", "googledrive", "icloud")
+# Dấu hiệu của riêng cây OneDrive (macOS: ~/Library/CloudStorage/OneDrive-…). CHỈ cây OneDrive mới được miễn, và chỉ khi bác sĩ
+# khai (xem `doc_khai_vault`); iCloud/Dropbox/Google Drive, `~/Documents`, `~/Desktop` và cây repo/dữ liệu vẫn LUÔN bị từ chối.
+_DAU_HIEU_ONEDRIVE = ("onedrive", "cloudstorage")
+TEN_TEP_KHAI_VAULT = ".ebm-obsidian-vault.json"
+
+
+def doc_khai_vault(home: Path | None = None) -> dict | None:
+    """Lời khai vault của bác sĩ ở `~/.ebm-obsidian-vault.json` (theo máy, NGOÀI mọi cây đồng bộ). Chỉ ĐỌC; thiếu/hỏng/sai kiểu ⇒ None.
+    Khuôn: {"vault": "<đường dẫn>", "cho_phep_onedrive": true, "duyet": "<nguyên văn lời bác sĩ>", "ngay": "YYYY-MM-DD"}.
+    Công cụ KHÔNG tự tạo tệp này: nó là chữ của bác sĩ cho phép đặt vault trong OneDrive, không phải cấu hình sinh tự động."""
+    nha = Path(home) if home else Path.home()
+    try:
+        d = json.loads((nha / TEN_TEP_KHAI_VAULT).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    if not isinstance(d, dict) or not isinstance(d.get("vault"), str) or not d["vault"].strip():
+        return None
+    return d
+
+
+def vault_mac_dinh(home: Path | None = None) -> Path:
+    """Vault dùng khi không có `--vault`: biến môi trường `EBM_OBSIDIAN_VAULT` → lời khai của bác sĩ → `~/Obsidian-EBM`.
+    Chỉ CHỌN đường dẫn; hợp lệ hay không do `vault_hop_le` phán."""
+    nha = Path(home) if home else Path.home()
+    env = os.environ.get("EBM_OBSIDIAN_VAULT")
+    if env:
+        return Path(env).expanduser()
+    khai = doc_khai_vault(nha)
+    if khai:
+        return Path(khai["vault"]).expanduser()
+    return nha / "Obsidian-EBM"
+
+
+def _khai_cho_onedrive(r: Path, home: Path | None) -> bool:
+    """Bác sĩ đã khai đúng thư mục `r` được đặt trong OneDrive? Đòi ĐỦ: cùng đường dẫn · `cho_phep_onedrive` đúng kiểu `true` ·
+    có chữ `duyet` (nguyên văn lời bác sĩ). Thiếu bất kỳ điều kiện nào ⇒ không miễn (đóng theo mặc định)."""
+    khai = doc_khai_vault(home)
+    if not khai or khai.get("cho_phep_onedrive") is not True or not str(khai.get("duyet") or "").strip():
+        return False
+    try:
+        return Path(khai["vault"]).expanduser().resolve() == r
+    except (OSError, ValueError, RuntimeError):
+        return False
 
 
 def vault_hop_le(vault: Path, goc: Path | None = None, home: Path | None = None) -> tuple[bool, str]:
-    """Vault phải NGOÀI cây đồng bộ đám mây và NGOÀI repo/cây dữ liệu. Trả (hợp lệ, lý do nếu không)."""
+    """Vault phải NGOÀI cây đồng bộ đám mây và NGOÀI repo/cây dữ liệu. Trả (hợp lệ, lý do nếu không).
+    Ngoại lệ DUY NHẤT (02/12/2026, bác sĩ chuyển vault vào OneDrive): thư mục được bác sĩ khai trong `~/.ebm-obsidian-vault.json`
+    (`doc_khai_vault`) thì được đặt trong cây OneDrive; mọi cây đồng bộ khác và các rào còn lại giữ nguyên."""
     r = Path(vault).expanduser().resolve()
     thanh = [p.lower() for p in r.parts]
+    cho_onedrive = _khai_cho_onedrive(r, home)
     for dau in _DAU_HIEU_DONG_BO:
+        if cho_onedrive and dau in _DAU_HIEU_ONEDRIVE:
+            continue
         if any(dau in p for p in thanh):
             return False, "đường dẫn chứa «%s» — cây đồng bộ đám mây (hàng nghìn tệp nhỏ sinh lại sẽ làm đám mây đồng bộ rồi)" % dau
     nha = Path(home).resolve() if home else Path.home().resolve()
@@ -1480,7 +1530,7 @@ def chay(a, bay_gio: dt.datetime | None = None, ham_cong=chay_cong) -> int:
 def _chay_chinh(a, bay_gio: dt.datetime | None = None, ham_cong=chay_cong) -> int:
     bay_gio = bay_gio or dt.datetime.now()
     hom_nay = dt.date.fromisoformat(a.hom_nay) if a.hom_nay else bay_gio.date()
-    vault = Path(a.vault).expanduser() if a.vault else Path(os.environ.get("EBM_OBSIDIAN_VAULT") or (Path.home() / "Obsidian-EBM"))
+    vault = Path(a.vault).expanduser() if a.vault else vault_mac_dinh()
     goc = goc_du_lieu(a.goc_du_lieu)
 
     def noi(s: str) -> None:
@@ -1492,7 +1542,8 @@ def _chay_chinh(a, bay_gio: dt.datetime | None = None, ham_cong=chay_cong) -> in
         if a.kiem:
             noi("⚪ Obsidian: vault %s không hợp lệ (%s) — bỏ qua" % (vault, ly_do))
             return 0
-        print("✗ Vault không hợp lệ: %s\n  Chọn thư mục NGOÀI cây đồng bộ (mặc định ~/Obsidian-EBM): --vault <đường dẫn>" % ly_do, file=sys.stderr)
+        print("✗ Vault không hợp lệ: %s\n  Chọn thư mục NGOÀI cây đồng bộ (mặc định ~/Obsidian-EBM): --vault <đường dẫn>\n"
+              "  (muốn đặt trong OneDrive: bác sĩ tự khai thư mục ở ~/%s)" % (ly_do, TEN_TEP_KHAI_VAULT), file=sys.stderr)
         return 2
 
     if a.khoi_tao:
@@ -1591,7 +1642,7 @@ def _chay_chinh(a, bay_gio: dt.datetime | None = None, ham_cong=chay_cong) -> in
 
 def lap_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(description="Bản sao đọc một chiều của kho chứng cứ sang Obsidian (xem docstring).")
-    ap.add_argument("--vault", default=None, help="thư mục vault (mặc định $EBM_OBSIDIAN_VAULT hoặc ~/Obsidian-EBM)")
+    ap.add_argument("--vault", default=None, help="thư mục vault (mặc định $EBM_OBSIDIAN_VAULT, rồi lời khai ~/.ebm-obsidian-vault.json, rồi ~/Obsidian-EBM)")
     ap.add_argument("--goc-du-lieu", default=None, help="thư mục chứa EBM-Dashboards/ (mặc định: repo này hoặc cây chính)")
     ap.add_argument("--khoi-tao", action="store_true", help="tạo vault + cấu hình đồ thị (không ghi đè tệp đã có)")
     ap.add_argument("--ap-dung", action="store_true", help="THẬT SỰ ghi vault (mặc định chỉ chạy thử)")
