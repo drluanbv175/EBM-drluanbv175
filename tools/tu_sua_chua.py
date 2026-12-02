@@ -275,6 +275,12 @@ VIEC_MAY = [
     ("Bản sao Obsidian lệch so với dashboard đã qua cổng (làm mới ở nền)",
      [PY, "tools/xuat_obsidian.py", "--kiem", "--im"],
      [PY, "tools/xuat_obsidian.py", "--phong-nen", "--im"], False),
+    # ĐỐI CHIẾU BA NƠI (02/12/2026): ảnh chụp «nguồn Áp dụng ↔ EndNote ↔ Obsidian ↔ đề tài» làm mới ở nền. CHỈ ĐỌC (EndNote qua sdb.eni
+    # chế độ ro; không AppleScript, không ghi thư viện/vault) nên chạy được ở lượt không người trông; `--kiem` mã 0 khi chưa bật EndNote.
+    # Việc GHI (nạp bản ghi thiếu, gắn thẻ) vẫn do phiên có người — giác quan `giac_quan_doi_chieu_ba_noi` chỉ xếp 🛎.
+    ("Ảnh chụp đối chiếu ba nơi (nguồn Áp dụng ↔ EndNote ↔ Obsidian) cũ hoặc lệch dữ liệu (làm mới ở nền)",
+     [PY, "tools/doi_chieu_ba_noi.py", "--kiem"],
+     [PY, "tools/doi_chieu_ba_noi.py", "--phong-nen"], False),
 ]
 
 
