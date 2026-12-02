@@ -10,7 +10,7 @@ GIÁ TRỊ THẬT (đo 01/12/2026 bằng chính công cụ này trên kho sống
   • 247 bản dashboard = 117 CHỦ ĐỀ (lát cắt: cùng tên bỏ ngày) + 130 bản cũ nối tiếp. 2550 hồ sơ nguồn (PMID/DOI); 274 nguồn được
     bản HIỆN HÀNH của ≥ 2 chủ đề cùng trích. Trong đó 139 nguồn mang `decision` hoặc `gradeLevel` (không kể `na`) KHÁC nhau giữa
     các bản hiện hành: 111 khác `decision`, 73 khác mức chứng cứ (45 khác cả hai); thêm 10 nguồn chỉ đổi qua các bản cập nhật
-    (bản hiện hành không còn lệch). Không trang HTML nào cho thấy điều đó; ghi chú «Bằng chứng/PMID n» đặt các bản cạnh nhau
+    (bản hiện hành không còn lệch). Không trang HTML nào cho thấy điều đó; ghi chú «04 Bằng chứng/PMID n» đặt các bản cạnh nhau
     (luật CLAUDE.md §6: hai bản ngược nhau ⇒ chỉ ĐẶT CẠNH, không đoán bên nào đúng, không đổi `decision`). Số đo thay đổi theo
     kho — chạy lại công cụ để có số mới. (Bản đầu của công cụ này từng báo «1384 nguồn ≥ 2 chủ đề / 149 lệch» vì đếm cả bản cũ
     của cùng một chủ đề như thể là chủ đề khác — đã đính chính: hai bản nối tiếp của MỘT chủ đề không phải «hai chủ đề».)
@@ -25,9 +25,13 @@ GIÁ TRỊ THẬT (đo 01/12/2026 bằng chính công cụ này trên kho sống
   • Chỉ mục «Cần kiểm rút bài» / «Độ tươi» / «Không xuất» nói THẲNG phần chưa đo được, không im lặng như xanh.
   • LỚP «NGHIÊN CỨU» (02/12/2026, bác sĩ: «Kết nối Obsidian với hệ thống nghiên cứu y khoa và cập nhật chứng cứ y khoa đã đạt trạng
     thái hoàn thiện tốt nhất»; đo trước đó: vault không có một chữ nào về hệ G0–G10): mỗi đề tài thật ở `exports/<mã>/` của repo y
-    khoa có ghi chú `Nghiên cứu/<mã>.md` (sơ đồ 11 cổng, cổng đang mở, việc chờ ký CHỈ nêu VAI, tài liệu tham khảo ↔ hồ sơ nguồn
-    «Bằng chứng/PMID n» hai chiều) và chỉ mục «Đề tài nghiên cứu». Trạng thái cổng đo bằng `buoc_dang_mo.py --json` (tiến trình con
+    khoa có ghi chú `02 Nghiên cứu/<mã>.md` (sơ đồ 11 cổng, cổng đang mở, việc chờ ký CHỈ nêu VAI, tài liệu tham khảo ↔ hồ sơ nguồn
+    «04 Bằng chứng/PMID n» hai chiều) và chỉ mục «Đề tài nghiên cứu». Trạng thái cổng đo bằng `buoc_dang_mo.py --json` (tiến trình con
     chỉ đọc) — xem `tools/obsidian_nghien_cuu.py`. Máy không có repo y khoa ⇒ «không đo được», GIỮ NGUYÊN lớp lần trước, không bịa.
+  • THỨ TỰ ĐỌC thư mục gốc (02/12/2026, bác sĩ: «Sắp xếp như vậy không khoa học»): Obsidian xếp theo TÊN nên thư mục có tiền tố số
+    — 01 Chỉ mục · 02 Nghiên cứu · 03 Chủ đề · 04 Bằng chứng · «Ghi chú của tôi» (của bác sĩ, không đánh số, nằm cuối). Vault sinh
+    trước đó còn tên cũ: lượt `--ap-dung` đầu tiên đổi tên thư mục bằng MỘT lệnh `rename` mỗi thư mục (xem `doi_ten_thu_muc`), đổi
+    khoá manifest theo, giữ nguyên mã băm; có cả tên cũ lẫn tên mới ⇒ DỪNG (`XungDotThuMuc`), không đụng gì.
 
 RANH GIỚI — đọc kỹ trước khi sửa (đây là chỗ công cụ này dễ gây hại nhất)
   1. MỘT CHIỀU: hệ → vault. Công cụ KHÔNG đọc ngược gì từ vault, KHÔNG ghi vào dashboard, sổ cái, `EBM_MASTER`, sổ xác
@@ -38,7 +42,7 @@ RANH GIỚI — đọc kỹ trước khi sửa (đây là chỗ công cụ này 
      kiểm CÒN HẠN; mọi trường hợp còn lại là «CHƯA KIỂM rút bài» — tuyệt đối không viết «chưa bị rút». Sổ hỏng/không đọc
      được ⇒ TOÀN BỘ thành «chưa kiểm» kèm cảnh báo ở trang đầu, không bao giờ trượt về xanh.
   4. CHỈ dashboard qua cổng liêm chính `verify_dashboard.py` (ngoại tuyến) mới được xuất; FAIL/không đo được/giả-mẫu/công cụ
-     ⇒ KHÔNG xuất và được LIỆT KÊ ở «Chỉ mục/Không xuất» (không vứt âm thầm). Kết quả cổng cache theo băm dashboard + băm cổng,
+     ⇒ KHÔNG xuất và được LIỆT KÊ ở «01 Chỉ mục/Không xuất» (không vứt âm thầm). Kết quả cổng cache theo băm dashboard + băm cổng,
      hết hạn sau 7 ngày.
   5. VAULT PHẢI NẰM NGOÀI mọi cây đồng bộ đám mây: OneDrive, iCloud (Desktop & Documents), Dropbox, Google Drive. Lý do đo
      được 01/12/2026: `~/Documents` của máy này BẬT iCloud Drive; hàng nghìn tệp nhỏ sinh lại sẽ làm đám mây đồng bộ rồi (iCloud
@@ -89,9 +93,14 @@ REPO = Path(__file__).resolve().parents[1]
 
 PHIEN_BAN_KHUON = 2                       # đổi khuôn ghi chú ⇒ tăng số này để ép sinh lại toàn bộ
 TEN_MANIFEST = ".ebm-manifest.json"
-THU_MUC_CHU_DE = "Chủ đề"
-THU_MUC_BANG_CHUNG = "Bằng chứng"
-THU_MUC_CHI_MUC = "Chỉ mục"
+# THỨ TỰ ĐỌC của thư mục gốc (02/12/2026, bác sĩ: «Sắp xếp như vậy không khoa học»): Obsidian xếp danh sách tệp theo TÊN
+# nên chữ cái đầu quyết định thứ tự (Bằng chứng, Chỉ mục, Chủ đề… = vần a-b-c, không theo logic). Tiền tố số = thứ tự đọc,
+# đi từ ĐIỀU HƯỚNG → ỨNG DỤNG → TỔNG HỢP → NGUỒN GỐC: 01 Chỉ mục (bảng canh, nơi bắt đầu tìm) · 02 Nghiên cứu (đề tài G0–G10
+# dùng chứng cứ) · 03 Chủ đề (chứng cứ tổng hợp theo chủ đề) · 04 Bằng chứng (hồ sơ nguồn PMID/DOI). «Ghi chú của tôi» KHÔNG
+# đánh số: của BẠN, và chữ cái đứng sau chữ số nên luôn nằm cuối. `00 Bắt đầu.md` là tệp (Obsidian xếp thư mục trước tệp).
+THU_MUC_CHI_MUC = "01 Chỉ mục"
+THU_MUC_CHU_DE = "03 Chủ đề"
+THU_MUC_BANG_CHUNG = "04 Bằng chứng"
 THU_MUC_CUA_TOI = "Ghi chú của tôi"
 THU_MUC_BAN_SUA_TAY = "_ban-sua-tay"
 TEN_TRANG_DAU = "00 Bắt đầu.md"
@@ -177,6 +186,77 @@ try:
     NC = nap_module(Path(__file__).with_name("obsidian_nghien_cuu.py"), "obsidian_nghien_cuu")
 except Exception:  # noqa: BLE001 — mọi lỗi nạp đều dẫn tới cùng một xử lý: tắt lớp, nói ra
     NC = None
+
+# Tên thư mục TRƯỚC khi đánh số thứ tự đọc → tên mới. Vault sinh trước 02/12/2026 còn tên cũ: lượt ghi đầu tiên đổi tên cả thư mục
+# bằng MỘT thao tác `rename` (không chép/xoá từng tệp ⇒ OneDrive thấy một lần đổi tên, không phải ~2.800 tệp mất rồi hiện).
+THU_MUC_TEN_CU = {"Chỉ mục": THU_MUC_CHI_MUC, "Chủ đề": THU_MUC_CHU_DE, "Bằng chứng": THU_MUC_BANG_CHUNG}
+if NC is not None:
+    THU_MUC_TEN_CU["Nghiên cứu"] = NC.THU_MUC
+
+
+class XungDotThuMuc(Exception):
+    """Có cả thư mục tên cũ lẫn tên mới: không biết bên nào là bản thật ⇒ DỪNG, không đụng gì."""
+
+
+def ke_hoach_doi_ten(vault: Path, mf: dict) -> list[tuple[str, str]]:
+    """Các cặp (tên cũ, tên mới) của thư mục CẦN đổi tên. Chỉ tính thư mục do HỆ sinh (manifest có tệp trong đó): thư mục trùng
+    tên của người khác, liên kết tượng trưng, hay thư mục không do hệ sinh ⇒ KHÔNG đụng. Có cả hai tên ⇒ `XungDotThuMuc`."""
+    tep = mf.get("tep") or {}
+    kq: list[tuple[str, str]] = []
+    for cu, moi in THU_MUC_TEN_CU.items():
+        d_cu = vault / cu
+        if d_cu.is_symlink() or not d_cu.is_dir():
+            continue
+        if not any(k.startswith(cu + "/") for k in tep):
+            continue
+        if (vault / moi).exists():
+            raise XungDotThuMuc("đã có cả «%s» lẫn «%s» trong vault — hệ không biết bên nào là bản thật, KHÔNG đổi tên, "
+                                "KHÔNG ghi. Dời một bên đi rồi chạy lại." % (cu, moi))
+        kq.append((cu, moi))
+    return kq
+
+
+def doi_ten_thu_muc(vault: Path, mf: dict, ap_dung: bool) -> tuple[dict, list[tuple[str, str]]]:
+    """Đưa vault cũ về tên thư mục theo thứ tự đọc. Trả (manifest đã đổi khoá, các cặp thư mục cần/đã đổi tên).
+    • `ap_dung`: đổi tên thật (mỗi thư mục MỘT lệnh `rename`, cùng ổ ⇒ nguyên tử), rồi đổi khoá manifest theo.
+    • Chạy thử: không đụng đĩa, trả manifest GỐC khi còn thư mục chờ đổi (số đếm của lượt thử không tính việc đổi tên).
+    • Manifest còn khoá tên cũ mà KHÔNG có thư mục thật để đổi tên (bác sĩ đổi tên bằng Obsidian, lượt trước chết giữa chừng sau khi
+      đổi tên, hay tên cũ chỉ là liên kết tượng trưng) ⇒ chỉ đổi khoá manifest: tệp nằm (hoặc sẽ được ghi) ở tên mới, còn thứ nằm
+      sau tên cũ KHÔNG còn bị coi là của hệ ⇒ không bị quét xoá.
+    Mã băm tệp giữ NGUYÊN ⇒ tệp bác sĩ đã sửa tay vẫn được nhận ra và vẫn được lưu `.bak` trước khi ghi đè."""
+    ke_hoach = ke_hoach_doi_ten(vault, mf)
+    if ke_hoach and not ap_dung:
+        return mf, ke_hoach
+    for cu, moi in ke_hoach:
+        os.rename(vault / cu, vault / moi)
+    tep = {}
+    for rel, h in (mf.get("tep") or {}).items():
+        for cu, moi in THU_MUC_TEN_CU.items():
+            if rel.startswith(cu + "/"):
+                rel = moi + rel[len(cu):]
+                break
+        tep[rel] = h
+    return dict(mf, tep=tep), ke_hoach
+
+
+def tham_chieu_duong_dan_cu(vault: Path) -> list[str]:
+    """Chỉ ĐỌC `Ghi chú của tôi/`: ghi chú/canvas của bác sĩ còn trỏ bằng ĐƯỜNG DẪN vào tên thư mục cũ (`[[Chỉ mục/…]]`,
+    `"file":"Chỉ mục/…"`) sẽ gãy sau khi đổi tên. Hệ KHÔNG sửa hộ (thư mục đó của bác sĩ) — chỉ nêu tên tệp để bác sĩ sửa
+    (đổi tên thư mục BẰNG Obsidian thì Obsidian tự sửa các liên kết đó). Liên kết chỉ có TÊN ghi chú (`[[PMID 123]]`) không gãy."""
+    thu_muc = vault / THU_MUC_CUA_TOI
+    if not thu_muc.is_dir():
+        return []
+    mau = re.compile(r"(?:\"file\"\s*:\s*\"|\[\[|\]\()(%s)/" % "|".join(re.escape(c) for c in THU_MUC_TEN_CU))
+    gay: list[str] = []
+    for p in sorted(thu_muc.rglob("*")):
+        if p.suffix not in (".md", ".canvas") or not p.is_file():
+            continue
+        try:
+            if mau.search(p.read_text(encoding="utf-8")):
+                gay.append(p.relative_to(vault).as_posix())
+        except (OSError, UnicodeDecodeError):
+            continue
+    return gay
 
 
 _DAU_HIEU_DONG_BO = ("onedrive", "cloudstorage", "mobile documents", "dropbox", "google drive", "googledrive", "icloud")
@@ -1457,7 +1537,7 @@ CANVAS_KHOI_DAU = {
         {"id": "cau-hoi", "type": "text", "x": 200, "y": -100, "width": 320, "height": 140,
          "text": "**Câu hỏi lâm sàng của tôi**\n\n(viết tại đây)"},
         {"id": "tong-quan", "type": "file", "file": TEN_TRANG_DAU, "x": -300, "y": 160, "width": 360, "height": 320},
-        {"id": "noi-tiep", "type": "file", "file": "Chỉ mục/Cập nhật nối tiếp.md", "x": 120, "y": 160, "width": 400, "height": 320},
+        {"id": "noi-tiep", "type": "file", "file": THU_MUC_CHI_MUC + "/Cập nhật nối tiếp.md", "x": 120, "y": 160, "width": 400, "height": 320},
     ],
     "edges": [{"id": "e1", "fromNode": "cau-hoi", "fromSide": "bottom", "toNode": "noi-tiep", "toSide": "top",
                "label": "sau cập nhật: xem thay đổi"}],
@@ -1554,6 +1634,11 @@ def da_cu(vault: Path, goc: Path, bay_gio: dt.datetime) -> tuple[bool, str]:
     mf = doc_manifest(vault)
     if not mf:
         return True, "chưa có manifest (chưa sinh lần nào)"
+    try:
+        if ke_hoach_doi_ten(vault, mf):
+            return True, "thư mục còn tên cũ — cần đổi theo thứ tự đọc (01 Chỉ mục · 02 Nghiên cứu · 03 Chủ đề · 04 Bằng chứng)"
+    except XungDotThuMuc as e:
+        return True, str(e)
     if mf.get("phien_ban_khuon") != PHIEN_BAN_KHUON:
         return True, "khuôn ghi chú đã đổi"
     thu_muc = goc / "EBM-Dashboards"
@@ -1696,7 +1781,15 @@ def _chay_chinh(a, bay_gio: dt.datetime | None = None, ham_cong=chay_cong) -> in
             print("⏳ Đang có một lượt khác — bỏ qua", file=sys.stderr)
             return 3
     try:
-        mf = doc_manifest(vault)
+        mf_tren_dia = doc_manifest(vault)        # bản NGUYÊN VĂN trên đĩa: so sánh "manifest có đổi không" phải dùng bản này
+        try:
+            mf, doi_ten = doi_ten_thu_muc(vault, mf_tren_dia, a.ap_dung)
+        except XungDotThuMuc as e:
+            print("✗ %s" % e, file=sys.stderr)
+            return 3
+        except OSError as e:
+            print("✗ Không đổi tên được thư mục (OneDrive đang khoá? Obsidian đang giữ?): %s — KHÔNG ghi gì thêm." % e, file=sys.stderr)
+            return 3
         duoc, khong, nguon_moi = thu_thap(goc, mf.get("nguon") or {}, bay_gio, ham_cong)
         nguon_rut = nap_nguon_rut(tat_ca_dinh_danh(duoc), goc)
         de_tai = NC.thu_thap(goc) if NC is not None else None       # None = lớp nghiên cứu không đo được lượt này
@@ -1717,7 +1810,7 @@ def _chay_chinh(a, bay_gio: dt.datetime | None = None, ham_cong=chay_cong) -> in
                 manifest["de_tai"] = mf["de_tai"]                    # không đo được ⇒ giữ nguyên bản ghi lần trước
             # Chỉ ghi khi NỘI DUNG thật sự đổi (không kể `tao_luc`): chạy lại không đổi gì thì không chạm tệp nào
             # (đỡ làm Obsidian đánh chỉ mục lại và đỡ ghi đĩa vô ích).
-            if {k: v for k, v in manifest.items() if k != "tao_luc"} != {k: v for k, v in mf.items() if k != "tao_luc"}:
+            if {k: v for k, v in manifest.items() if k != "tao_luc"} != {k: v for k, v in mf_tren_dia.items() if k != "tao_luc"}:
                 ghi_nguyen_tu(vault / TEN_MANIFEST, json.dumps(manifest, ensure_ascii=False, indent=1, sort_keys=True) + "\n")
     finally:
         if giu_khoa:
@@ -1726,6 +1819,16 @@ def _chay_chinh(a, bay_gio: dt.datetime | None = None, ham_cong=chay_cong) -> in
     noi("Obsidian %s: %d chủ đề xuất · %d không xuất · %d hồ sơ nguồn · mới %d · đổi %d · giữ %d · xoá %d" % (
         tieu, len(duoc), len(khong), sum(1 for k in ban_moi if k.startswith(THU_MUC_BANG_CHUNG + "/")),
         kq["moi"], kq["doi"], kq["giu"], kq["xoa"]))
+    if doi_ten:
+        cap = " · ".join("%s → %s" % c for c in doi_ten)
+        if a.ap_dung:
+            noi("  ✓ Đã đổi tên %d thư mục theo thứ tự đọc: %s" % (len(doi_ten), cap))
+        else:
+            noi("  ⏳ Chạy thử: SẼ đổi tên %d thư mục theo thứ tự đọc (%s) — số đếm ở dòng trên CHƯA tính việc đổi tên" % (len(doi_ten), cap))
+    gay = tham_chieu_duong_dan_cu(vault)
+    if gay:
+        noi("  ⚠ %d tệp trong «%s/» còn trỏ bằng ĐƯỜNG DẪN vào tên thư mục cũ nên sẽ gãy: %s — thư mục đó của bác sĩ, hệ KHÔNG sửa hộ "
+            "(đổi tên thư mục bằng Obsidian thì Obsidian tự sửa liên kết)" % (len(gay), THU_MUC_CUA_TOI, ", ".join(gay[:3])))
     if nguon_rut.loi:
         noi("  ⚠ %s" % nguon_rut.loi)
     if NC is None:
@@ -1746,7 +1849,7 @@ def _chay_chinh(a, bay_gio: dt.datetime | None = None, ham_cong=chay_cong) -> in
     for k in khong[:5]:
         noi("  ✗ không xuất %s: %s" % (k["tep"], k["ly_do"][:140]))
     if len(khong) > 5:
-        noi("  … và %d dashboard nữa (xem «Chỉ mục/Không xuất»)" % (len(khong) - 5))
+        noi("  … và %d dashboard nữa (xem «%s/Không xuất»)" % (len(khong) - 5, THU_MUC_CHI_MUC))
     for e in kq["loi"][:3]:
         noi("  ✗ lỗi ghi: %s" % e)
     return 3 if kq["loi"] else 0

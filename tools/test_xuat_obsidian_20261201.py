@@ -199,13 +199,13 @@ def test_chu_de_trung_thanh_va_co_loi_canh_bao(tmp_path):
              effect={"measure": "RR", "hr": 0.84, "ci": "0.74–0.95"}, monitoring="Theo dõi gan", vn="Bối cảnh VN thử")
     rc, goc, vault = chay_dung(tmp_path, {"WebDashboard_EBM_A.html": dash("Câu hỏi A?", [it])})
     assert rc == 0
-    t = (vault / "Chủ đề" / "A.md").read_text(encoding="utf-8")
+    t = (vault / X.THU_MUC_CHU_DE / "A.md").read_text(encoding="utf-8")
     for must in ("Câu hỏi A?", "P: p · I: i · C: c · O: o", "Kết luận thử", "Làm A", "Không B", "Cờ C", "PMID 111",
                  "GRADE: Cao", "Quyết định: Áp dụng ngay", "Không dùng ở phụ nữ có thai", "contraindication",
                  "aHR 1,02", "RR = 0.84 (95% CI 0.74–0.95)", "Theo dõi gan", "Bối cảnh VN thử", "Tài liệu thử",
                  "Cần bác sĩ kiểm chứng", "[[PMID 111]]"):
         assert must in t, must
-    fm = doc_fm(vault / "Chủ đề" / "A.md")
+    fm = doc_fm(vault / X.THU_MUC_CHU_DE / "A.md")
     assert fm["ebm_sinh_tu_dong"] is True and fm["can_bac_si_kiem_chung"] is True and fm["so_muc"] == 1
     assert fm["so_muc_apply"] == 1 and fm["cong_lien_chinh"] == "PASS-ngoai-tuyen"
 
@@ -242,34 +242,34 @@ def test_phan_tich_khung_thu_vien_chuan_khop_yaml_that_tren_moi_ghi_chu(tmp_path
 
 def test_hub_lech_decision_dat_canh_nhau(tmp_path):
     rc, goc, vault = chay_dung(tmp_path, hai_dash_chung_pmid("apply", "notyet"))
-    fm = doc_fm(vault / "Bằng chứng" / "PMID 111.md")
+    fm = doc_fm(vault / X.THU_MUC_BANG_CHUNG / "PMID 111.md")
     assert fm["lech_decision"] is True and fm["so_chu_de"] == 2 and "ebm/lech" in fm["tags"]
-    t = (vault / "Bằng chứng" / "PMID 111.md").read_text(encoding="utf-8")
+    t = (vault / X.THU_MUC_BANG_CHUNG / "PMID 111.md").read_text(encoding="utf-8")
     assert "[[A]]" in t and "[[B]]" in t and "[!warning] Khác nhau giữa các bản" in t
     assert "không đổi `decision`" in t and "giữa các chủ đề" in t
-    chi = (vault / "Chỉ mục" / "Lệch giữa các chủ đề.md").read_text(encoding="utf-8")
+    chi = (vault / X.THU_MUC_CHI_MUC / "Lệch giữa các chủ đề.md").read_text(encoding="utf-8")
     assert "[[PMID 111]]" in chi
 
 
 def test_hub_cung_decision_khong_lech(tmp_path):
     rc, goc, vault = chay_dung(tmp_path, hai_dash_chung_pmid("consider", "consider"))
-    fm = doc_fm(vault / "Bằng chứng" / "PMID 111.md")
+    fm = doc_fm(vault / X.THU_MUC_BANG_CHUNG / "PMID 111.md")
     assert fm["lech_decision"] is False and fm["lech_hang"] is False and "ebm/lech" not in fm["tags"]
-    assert "Không có nguồn nào lệch" in (vault / "Chỉ mục" / "Lệch giữa các chủ đề.md").read_text(encoding="utf-8")
+    assert "Không có nguồn nào lệch" in (vault / X.THU_MUC_CHI_MUC / "Lệch giữa các chủ đề.md").read_text(encoding="utf-8")
 
 
 def test_na_lan_hang_that_khong_phai_lech_hang(tmp_path):
     rc, goc, vault = chay_dung(tmp_path, hai_dash_chung_pmid("consider", "consider", gr_a="na", gr_b="mod"))
-    fm = doc_fm(vault / "Bằng chứng" / "PMID 111.md")
+    fm = doc_fm(vault / X.THU_MUC_BANG_CHUNG / "PMID 111.md")
     assert fm["lech_hang"] is False and fm["khac_co_so_phan_hang"] is True
-    t = (vault / "Bằng chứng" / "PMID 111.md").read_text(encoding="utf-8")
+    t = (vault / X.THU_MUC_BANG_CHUNG / "PMID 111.md").read_text(encoding="utf-8")
     assert "[!info] Khác cơ sở phân hạng" in t and "[!warning]" not in t.split("---", 2)[2]
     assert "không có nghĩa là chứng cứ yếu" in t
 
 
 def test_hai_hang_that_khac_nhau_la_lech_hang(tmp_path):
     rc, goc, vault = chay_dung(tmp_path, hai_dash_chung_pmid("consider", "consider", gr_a="high", gr_b="low"))
-    fm = doc_fm(vault / "Bằng chứng" / "PMID 111.md")
+    fm = doc_fm(vault / X.THU_MUC_BANG_CHUNG / "PMID 111.md")
     assert fm["lech_hang"] is True and fm["lech_decision"] is False
 
 
@@ -277,15 +277,15 @@ def test_lech_trong_cung_mot_chu_de_noi_dung_dung_pham_vi(tmp_path):
     it1 = muc(pmid="222", title="Mục 1", dec="apply")
     it2 = muc(pmid="222", title="Mục 2", dec="notyet")
     rc, goc, vault = chay_dung(tmp_path, {"WebDashboard_EBM_A.html": dash("A", [it1, it2])})
-    t = (vault / "Bằng chứng" / "PMID 222.md").read_text(encoding="utf-8")
-    assert "giữa các mục trong cùng một chủ đề" in t and doc_fm(vault / "Bằng chứng" / "PMID 222.md")["so_chu_de"] == 1
+    t = (vault / X.THU_MUC_BANG_CHUNG / "PMID 222.md").read_text(encoding="utf-8")
+    assert "giữa các mục trong cùng một chủ đề" in t and doc_fm(vault / X.THU_MUC_BANG_CHUNG / "PMID 222.md")["so_chu_de"] == 1
 
 
 def test_khong_tu_phan_dinh_decision_hay_grade(tmp_path):
     """Bản sao KHÔNG đổi decision/gradeLevel: giá trị trong ghi chú đúng từng mục của dashboard."""
     rc, goc, vault = chay_dung(tmp_path, hai_dash_chung_pmid("apply", "notyet", "na", "low"))
-    ta = (vault / "Chủ đề" / "A.md").read_text(encoding="utf-8")
-    tb = (vault / "Chủ đề" / "B.md").read_text(encoding="utf-8")
+    ta = (vault / X.THU_MUC_CHU_DE / "A.md").read_text(encoding="utf-8")
+    tb = (vault / X.THU_MUC_CHU_DE / "B.md").read_text(encoding="utf-8")
     assert "GRADE: Không phân hạng · Quyết định: Áp dụng ngay" in ta
     assert "GRADE: Thấp · Quyết định: Chưa đủ thay đổi" in tb
 
@@ -293,8 +293,8 @@ def test_khong_tu_phan_dinh_decision_hay_grade(tmp_path):
 def test_hub_doi_khi_khong_co_pmid_va_muc_chi_url(tmp_path):
     it = [muc(doi="10.1000/xyz", title="Chỉ DOI"), muc(title="Chỉ URL", url="https://example.org/x")]
     rc, goc, vault = chay_dung(tmp_path, {"WebDashboard_EBM_A.html": dash("A", it)})
-    assert (vault / "Bằng chứng" / "DOI 10.1000_xyz.md").exists()
-    t = (vault / "Chủ đề" / "A.md").read_text(encoding="utf-8")
+    assert (vault / X.THU_MUC_BANG_CHUNG / "DOI 10.1000_xyz.md").exists()
+    t = (vault / X.THU_MUC_CHU_DE / "A.md").read_text(encoding="utf-8")
     assert "https://example.org/x" in t and "không có PMID/DOI" in t
 
 
@@ -302,9 +302,9 @@ def test_ten_hub_trung_khong_lam_sap_luot(tmp_path):
     it = [muc(doi="10.1000/ab#c", title="1"), muc(doi="10.1000/ab^c", title="2")]
     rc, goc, vault = chay_dung(tmp_path, {"WebDashboard_EBM_A.html": dash("A", it)})
     assert rc == 0
-    ten = sorted(p.name for p in (vault / "Bằng chứng").glob("*.md"))
+    ten = sorted(p.name for p in (vault / X.THU_MUC_BANG_CHUNG).glob("*.md"))
     assert len(ten) == 2 and len(set(ten)) == 2
-    t = (vault / "Chủ đề" / "A.md").read_text(encoding="utf-8")
+    t = (vault / X.THU_MUC_CHU_DE / "A.md").read_text(encoding="utf-8")
     lk = set(re.findall(r"hồ sơ: \[\[([^\]]+)\]\]", t))
     assert lk == {n[:-3] for n in ten}
 
@@ -331,13 +331,13 @@ def test_duong_tinh_rut_bai_neu_ngay(tmp_path, monkeypatch):
     monkeypatch.setattr(X, "nap_nguon_rut", lambda ids, goc, dung_rw=True: X.NguonRut(
         duong_tinh={("pmid", "111"): "retracted"}, ghi={("pmid", "111"): "Kiểm ngày 2026-11-20."}))
     rc, goc, vault = chay_dung(tmp_path, hai_dash_chung_pmid("consider", "consider"))
-    fm = doc_fm(vault / "Bằng chứng" / "PMID 111.md")
+    fm = doc_fm(vault / X.THU_MUC_BANG_CHUNG / "PMID 111.md")
     assert fm["rut_bai"] == "da-rut" and "ebm/da-rut" in fm["tags"]
-    t = (vault / "Bằng chứng" / "PMID 111.md").read_text(encoding="utf-8")
+    t = (vault / X.THU_MUC_BANG_CHUNG / "PMID 111.md").read_text(encoding="utf-8")
     assert "[!danger] ĐÃ BỊ RÚT" in t and "Kiểm ngày 2026-11-20." in t
-    cd = (vault / "Chủ đề" / "A.md").read_text(encoding="utf-8")
-    assert "[!danger] CÓ NGUỒN ĐÃ RÚT" in cd and doc_fm(vault / "Chủ đề" / "A.md")["rut_bai_dau_hieu"] == 1
-    chi = (vault / "Chỉ mục" / "Cần kiểm rút bài.md").read_text(encoding="utf-8")
+    cd = (vault / X.THU_MUC_CHU_DE / "A.md").read_text(encoding="utf-8")
+    assert "[!danger] CÓ NGUỒN ĐÃ RÚT" in cd and doc_fm(vault / X.THU_MUC_CHU_DE / "A.md")["rut_bai_dau_hieu"] == 1
+    chi = (vault / X.THU_MUC_CHI_MUC / "Cần kiểm rút bài.md").read_text(encoding="utf-8")
     assert "## Đã rút / có quan ngại (1)" in chi and "[[PMID 111]]" in chi
 
 
@@ -345,30 +345,30 @@ def test_quan_ngai_khong_bi_goi_la_da_rut(tmp_path, monkeypatch):
     monkeypatch.setattr(X, "nap_nguon_rut", lambda ids, goc, dung_rw=True: X.NguonRut(
         duong_tinh={("pmid", "111"): "expression_of_concern"}))
     rc, goc, vault = chay_dung(tmp_path, hai_dash_chung_pmid())
-    assert doc_fm(vault / "Bằng chứng" / "PMID 111.md")["rut_bai"] == "quan-ngai"
+    assert doc_fm(vault / X.THU_MUC_BANG_CHUNG / "PMID 111.md")["rut_bai"] == "quan-ngai"
 
 
 def test_vang_so_khong_bao_gio_la_sach(tmp_path):
     rc, goc, vault = chay_dung(tmp_path, hai_dash_chung_pmid())
-    fm = doc_fm(vault / "Bằng chứng" / "PMID 111.md")
+    fm = doc_fm(vault / X.THU_MUC_BANG_CHUNG / "PMID 111.md")
     assert fm["rut_bai"] == "chua-kiem-rut-bai"
     for p in vault.rglob("*.md"):
         t = p.read_text(encoding="utf-8")
         assert not re.search(r"chưa bị rút", t, re.I), p
-    t = (vault / "Bằng chứng" / "PMID 111.md").read_text(encoding="utf-8")
+    t = (vault / X.THU_MUC_BANG_CHUNG / "PMID 111.md").read_text(encoding="utf-8")
     assert "CHƯA KIỂM rút bài" in t and "không có nghĩa là bài còn nguyên vẹn" in t
 
 
 def test_da_kiem_chi_khi_so_co_dau_vet(tmp_path, monkeypatch):
     monkeypatch.setattr(X, "nap_nguon_rut", lambda ids, goc, dung_rw=True: X.NguonRut(da_kiem={("pmid", "111")}))
     rc, goc, vault = chay_dung(tmp_path, hai_dash_chung_pmid())
-    assert doc_fm(vault / "Bằng chứng" / "PMID 111.md")["rut_bai"] == "da-kiem-con-han"
+    assert doc_fm(vault / X.THU_MUC_BANG_CHUNG / "PMID 111.md")["rut_bai"] == "da-kiem-con-han"
 
 
 def test_so_hong_thanh_chua_kiem_toan_bo(tmp_path, monkeypatch):
     monkeypatch.setattr(X, "nap_nguon_rut", lambda ids, goc, dung_rw=True: X.NguonRut(loi="không đọc được sổ rút bài (thử)"))
     rc, goc, vault = chay_dung(tmp_path, hai_dash_chung_pmid())
-    assert doc_fm(vault / "Bằng chứng" / "PMID 111.md")["rut_bai"] == "chua-kiem-rut-bai"
+    assert doc_fm(vault / X.THU_MUC_BANG_CHUNG / "PMID 111.md")["rut_bai"] == "chua-kiem-rut-bai"
     dau = (vault / X.TEN_TRANG_DAU).read_text(encoding="utf-8")
     assert "[!danger] Không đọc được nguồn rút bài" in dau and "không đọc được sổ rút bài (thử)" in dau
 
@@ -407,17 +407,17 @@ def test_cong_fail_khong_xuat_va_duoc_liet_ke(tmp_path):
     d = {"WebDashboard_EBM_Tot.html": dash("Tốt", [muc(pmid="111")]),
          "WebDashboard_EBM_Hong.html": dash("Hỏng GATE_FAIL", [muc(pmid="999")])}
     rc, goc, vault = chay_dung(tmp_path, d, ham_cong=cong_theo_noi_dung)
-    assert (vault / "Chủ đề" / "Tot.md").exists() and not (vault / "Chủ đề" / "Hong.md").exists()
-    assert not (vault / "Bằng chứng" / "PMID 999.md").exists()
-    kx = (vault / "Chỉ mục" / "Không xuất.md").read_text(encoding="utf-8")
+    assert (vault / X.THU_MUC_CHU_DE / "Tot.md").exists() and not (vault / X.THU_MUC_CHU_DE / "Hong.md").exists()
+    assert not (vault / X.THU_MUC_BANG_CHUNG / "PMID 999.md").exists()
+    kx = (vault / X.THU_MUC_CHI_MUC / "Không xuất.md").read_text(encoding="utf-8")
     assert "WebDashboard_EBM_Hong.html" in kx and "cổng liêm chính FAIL" in kx and "lỗi giả lập" in kx
 
 
 def test_cong_chua_do_duoc_khong_xuat(tmp_path):
     rc, goc, vault = chay_dung(tmp_path, {"WebDashboard_EBM_A.html": dash("A", [muc(pmid="111")])},
                                ham_cong=lambda d, g: {"ma": None, "loi": [], "ly_do": "quá giờ"})
-    assert not (vault / "Chủ đề" / "A.md").exists()
-    assert "CHƯA ĐO ĐƯỢC" in (vault / "Chỉ mục" / "Không xuất.md").read_text(encoding="utf-8")
+    assert not (vault / X.THU_MUC_CHU_DE / "A.md").exists()
+    assert "CHƯA ĐO ĐƯỢC" in (vault / X.THU_MUC_CHI_MUC / "Không xuất.md").read_text(encoding="utf-8")
 
 
 def test_gia_mau_cong_cu_va_hong_deu_bi_loai_co_ly_do(tmp_path):
@@ -427,8 +427,8 @@ def test_gia_mau_cong_cu_va_hong_deu_bi_loai_co_ly_do(tmp_path):
     d = {"WebDashboard_EBM_Mau.html": mau, "WebDashboard_EBM_CongCu.html": cong_cu, "WebDashboard_EBM_Hong.html": "<html>không có dữ liệu</html>",
          "WebDashboard_EBM_Tot.html": dash("Tốt", [muc(pmid="111")])}
     rc, goc, vault = chay_dung(tmp_path, d)
-    assert [p.name for p in (vault / "Chủ đề").glob("*.md")] == ["Tot.md"]
-    kx = (vault / "Chỉ mục" / "Không xuất.md").read_text(encoding="utf-8")
+    assert [p.name for p in (vault / X.THU_MUC_CHU_DE).glob("*.md")] == ["Tot.md"]
+    kx = (vault / X.THU_MUC_CHI_MUC / "Không xuất.md").read_text(encoding="utf-8")
     assert "giả/mẫu" in kx and "công cụ hỗ trợ" in kx and "không đọc được khối DATA" in kx
 
 
@@ -503,7 +503,7 @@ def test_khong_ghi_ngoai_vault_va_khong_dong_toi_nguon(tmp_path):
 
 def test_sua_tay_duoc_sao_luu_roi_moi_ghi_de(tmp_path):
     rc, goc, vault = chay_dung(tmp_path, hai_dash_chung_pmid())
-    f = vault / "Chủ đề" / "A.md"
+    f = vault / X.THU_MUC_CHU_DE / "A.md"
     f.write_text(f.read_text(encoding="utf-8") + "\nGHI CHÚ TAY CỦA BÁC SĨ\n", encoding="utf-8")
     dat_goc(goc, "WebDashboard_EBM_A.html", dash("Chủ đề A đã đổi", [muc(pmid="111", doi="10.1000/aaa", title="Mục A")]))
     X.chay(args(vault, goc, ap_dung=True, im=True), BAY_GIO, cong_ok)
@@ -516,12 +516,12 @@ def test_tep_la_trung_ten_khong_bi_de(tmp_path):
     goc = tao_goc(tmp_path, {"WebDashboard_EBM_A.html": dash("A", [muc(pmid="111")])})
     vault = tmp_path / "vault"
     X.khoi_tao(vault)
-    (vault / "Chủ đề").mkdir()
-    la = vault / "Chủ đề" / "A.md"
+    (vault / X.THU_MUC_CHU_DE).mkdir()
+    la = vault / X.THU_MUC_CHU_DE / "A.md"
     la.write_text("TỆP CỦA BÁC SĨ — không phải do hệ sinh\n", encoding="utf-8")
     X.chay(args(vault, goc, ap_dung=True, im=True), BAY_GIO, cong_ok)
     assert la.read_text(encoding="utf-8") == "TỆP CỦA BÁC SĨ — không phải do hệ sinh\n"
-    assert "Chủ đề/A.md" not in X.doc_manifest(vault)["tep"]
+    assert X.THU_MUC_CHU_DE + "/A.md" not in X.doc_manifest(vault)["tep"]
 
 
 def test_ghi_chu_cua_toi_va_tep_ngoai_khong_bao_gio_bi_dung(tmp_path):
@@ -543,13 +543,13 @@ def test_mo_coi_chi_xoa_khi_thuoc_manifest_va_sua_tay_duoc_luu(tmp_path):
     d["WebDashboard_EBM_C.html"] = dash("C", [muc(pmid="333")])
     d["WebDashboard_EBM_D.html"] = dash("D", [muc(pmid="444")])
     rc, goc, vault = chay_dung(tmp_path, d)
-    b = vault / "Chủ đề" / "B.md"
+    b = vault / X.THU_MUC_CHU_DE / "B.md"
     b.write_text(b.read_text(encoding="utf-8") + "\nSỬA TAY\n", encoding="utf-8")
     (goc / "EBM-Dashboards" / "WebDashboard_EBM_B.html").unlink()
     X.chay(args(vault, goc, ap_dung=True, im=True), BAY_GIO, cong_ok)
     assert not b.exists()
     assert any("SỬA TAY" in p.read_text(encoding="utf-8") for p in (vault / X.THU_MUC_BAN_SUA_TAY).glob("*.bak"))
-    assert "Chủ đề/B.md" not in X.doc_manifest(vault)["tep"]
+    assert X.THU_MUC_CHU_DE + "/B.md" not in X.doc_manifest(vault)["tep"]
 
 
 def test_van_an_toan_giam_manh_khong_xoa(tmp_path):
@@ -558,9 +558,9 @@ def test_van_an_toan_giam_manh_khong_xoa(tmp_path):
     for c in "BCD":
         (goc / "EBM-Dashboards" / ("WebDashboard_EBM_%s.html" % c)).unlink()   # còn 1/4 < 50%
     X.chay(args(vault, goc, ap_dung=True, im=True), BAY_GIO, cong_ok)
-    assert all((vault / "Chủ đề" / ("%s.md" % c)).exists() for c in "ABCD"), "nghi mất đồng bộ ⇒ KHÔNG xoá"
+    assert all((vault / X.THU_MUC_CHU_DE / ("%s.md" % c)).exists() for c in "ABCD"), "nghi mất đồng bộ ⇒ KHÔNG xoá"
     X.chay(args(vault, goc, ap_dung=True, im=True, chap_nhan_giam=True), BAY_GIO, cong_ok)
-    assert [c for c in "ABCD" if (vault / "Chủ đề" / ("%s.md" % c)).exists()] == ["A"]
+    assert [c for c in "ABCD" if (vault / X.THU_MUC_CHU_DE / ("%s.md" % c)).exists()] == ["A"]
 
 
 def test_thieu_cong_hoac_dashboard_thi_khong_xuat_va_khong_xoa(tmp_path):
@@ -589,7 +589,7 @@ def test_trong_vault_chan_thoat_khoi_vault(tmp_path):
     with pytest.raises(ValueError):
         X._trong_vault(tmp_path / "vault", "../ngoai.md")
     with pytest.raises(ValueError):
-        X._trong_vault(tmp_path / "vault", "Chủ đề/../../ngoai.md")
+        X._trong_vault(tmp_path / "vault", X.THU_MUC_CHU_DE + "/../../ngoai.md")
 
 
 def test_khoi_tao_khong_de_cau_hinh_da_co(tmp_path):
@@ -893,7 +893,7 @@ def test_so_do_chu_de_hop_le_gioi_han_nhom_va_vien_do_cho_nguon_da_rut(tmp_path,
     muc_nhieu = [muc(pmid=str(11000 + i), title='Mục "%d" [x] | y; #z' % i, grade="high", dec="apply") for i in range(20)]
     muc_nhieu.append(muc(pmid="12000", title="Không rõ hạng", grade="na", dec="notyet"))
     rc, goc, vault = chay_dung(tmp_path, {"WebDashboard_EBM_A.html": dash('Câu "hỏi" [A] | B;', muc_nhieu)})
-    t = (vault / "Chủ đề" / "A.md").read_text(encoding="utf-8")
+    t = (vault / X.THU_MUC_CHU_DE / "A.md").read_text(encoding="utf-8")
     kh = khoi_mm(t)
     assert len(kh) == 1 and t.count("```") % 2 == 0 and "## Sơ đồ chứng cứ" in t
     kiem_khoi_mm(kh[0])
@@ -909,7 +909,7 @@ def test_so_do_chu_de_hop_le_gioi_han_nhom_va_vien_do_cho_nguon_da_rut(tmp_path,
 
 def test_ban_cu_va_ban_moi_trong_ghi_chu_chu_de(tmp_path):
     rc, goc, vault = chay_dung(tmp_path, hai_ban_noi_tiep())
-    cu, moi = (vault / "Chủ đề" / "A_20260901.md"), (vault / "Chủ đề" / "A_20261120.md")
+    cu, moi = (vault / X.THU_MUC_CHU_DE / "A_20260901.md"), (vault / X.THU_MUC_CHU_DE / "A_20261120.md")
     fc, fm = doc_fm(cu), doc_fm(moi)
     assert fc["ban_hien_hanh"] is False and "ebm/ban-cu" in fc["tags"] and (fc["ban_thu"], fc["so_ban_cua_chu_de"]) == (1, 2)
     assert fm["ban_hien_hanh"] is True and "ebm/ban-cu" not in fm["tags"] and fm["ban_truoc"] == "[[A_20260901]]"
@@ -938,15 +938,15 @@ def test_lat_cat_khac_nhau_khong_dan_nhan_ban_cu(tmp_path):
         "WebDashboard_EBM_A_DacBiet_20261001.html": dash("Câu hỏi A đặc biệt", [muc(pmid="111", title="Giữ", grade="mod", dec="apply")]),
         "WebDashboard_EBM_C.html": dash("Câu hỏi C", [muc(pmid="999", title="Riêng C")])}))
     for ten in ("A_DacBiet_20261001", "C"):
-        f = doc_fm(vault / "Chủ đề" / ("%s.md" % ten))
-        t = (vault / "Chủ đề" / ("%s.md" % ten)).read_text(encoding="utf-8")
+        f = doc_fm(vault / X.THU_MUC_CHU_DE / ("%s.md" % ten))
+        t = (vault / X.THU_MUC_CHU_DE / ("%s.md" % ten)).read_text(encoding="utf-8")
         assert f["ban_hien_hanh"] is True and f["so_ban_cua_chu_de"] == 1 and "ebm/ban-cu" not in f["tags"]
         assert "Đã có bản nối tiếp MỚI HƠN" not in t and "## Thay đổi so với bản trước" not in t
 
 
 def test_hub_lech_chi_tinh_ban_hien_hanh_va_ghi_lich_su(tmp_path):
     rc, goc, vault = chay_dung(tmp_path, hai_ban_noi_tiep())
-    p = vault / "Bằng chứng" / "PMID 333.md"
+    p = vault / X.THU_MUC_BANG_CHUNG / "PMID 333.md"
     f, t = doc_fm(p), p.read_text(encoding="utf-8")
     assert f["lech_decision"] is False and f["lech_hang"] is False and f["doi_qua_cac_ban"] is True
     assert "ebm/lech" not in f["tags"] and (f["so_ban"], f["so_chu_de"], f["so_chu_de_hien_hanh"]) == (2, 1, 1)
@@ -954,7 +954,7 @@ def test_hub_lech_chi_tinh_ban_hien_hanh_va_ghi_lich_su(tmp_path):
     assert "Sơ đồ — cùng nguồn" not in t, "một chủ đề hiện hành thì không vẽ sơ đồ so sánh nguồn"
     assert "| [[A_20260901]] | cũ |" in t and "| [[A_20261120]] | hiện hành |" in t
     assert "## Được trích trong 1 chủ đề" in t
-    lech = (vault / "Chỉ mục" / "Lệch giữa các chủ đề.md").read_text(encoding="utf-8")
+    lech = (vault / X.THU_MUC_CHI_MUC / "Lệch giữa các chủ đề.md").read_text(encoding="utf-8")
     assert "Không có nguồn nào lệch." in lech, "khác biệt do cập nhật nối tiếp KHÔNG phải «hai chủ đề nói ngược nhau»"
     dau = (vault / "00 Bắt đầu.md").read_text(encoding="utf-8")
     assert re.search(r"\| Nguồn khác nhau giữa các bản hiện hành \| 0 \|", dau)
@@ -964,7 +964,7 @@ def test_hub_lech_chi_tinh_ban_hien_hanh_va_ghi_lich_su(tmp_path):
 def test_hub_lech_that_giua_hai_lat_cat_hien_hanh_co_so_do_khong_ve_ban_cu(tmp_path):
     rc, goc, vault = chay_dung(tmp_path, hai_ban_noi_tiep({
         "WebDashboard_EBM_B.html": dash("Câu hỏi B", [muc(pmid="333", title="Sẽ đổi", grade="low", dec="notyet")])}))
-    p = vault / "Bằng chứng" / "PMID 333.md"
+    p = vault / X.THU_MUC_BANG_CHUNG / "PMID 333.md"
     f, t = doc_fm(p), p.read_text(encoding="utf-8")
     assert f["lech_decision"] is True and f["lech_hang"] is True and "ebm/lech" in f["tags"] and f["doi_qua_cac_ban"] is False
     assert f["so_chu_de"] == 2 and f["so_chu_de_hien_hanh"] == 2 and f["so_ban"] == 3
@@ -975,17 +975,17 @@ def test_hub_lech_that_giua_hai_lat_cat_hien_hanh_co_so_do_khong_ve_ban_cu(tmp_p
     assert "Câu hỏi A<br/>A_20261120 · " in kh[0] and "Câu hỏi B<br/>B · " in kh[0], "nhãn nút ghi tên ghi chú để phân biệt chủ đề cùng câu hỏi"
     assert "A_20260901" not in kh[0]
     assert "giữa các chủ đề" in t
-    lech = (vault / "Chỉ mục" / "Lệch giữa các chủ đề.md").read_text(encoding="utf-8")
+    lech = (vault / X.THU_MUC_CHI_MUC / "Lệch giữa các chủ đề.md").read_text(encoding="utf-8")
     assert "[[PMID 333]]" in lech and "[[PMID 111]]" not in lech
 
 
 def test_chi_muc_cap_nhat_noi_tiep_va_do_tuoi_chi_lay_ban_hien_hanh(tmp_path):
     rc, goc, vault = chay_dung(tmp_path, hai_ban_noi_tiep({"WebDashboard_EBM_C.html": dash("Câu hỏi C", [muc(pmid="999", title="Riêng C")])}))
-    t = (vault / "Chỉ mục" / "Cập nhật nối tiếp.md").read_text(encoding="utf-8")
+    t = (vault / X.THU_MUC_CHI_MUC / "Cập nhật nối tiếp.md").read_text(encoding="utf-8")
     assert "| [[A_20261120]] | 2 | 2026-11-20 | 1 | 1 | 1 | 1 |" in t
     assert "[[A_20260901]]" not in t and "[[C]]" not in t and "Chủ đề chỉ có MỘT bản: 1." in t
-    assert doc_fm(vault / "Chỉ mục" / "Cập nhật nối tiếp.md")["loai"] == "chi-muc-cap-nhat-noi-tiep"
-    tuoi = (vault / "Chỉ mục" / "Độ tươi.md").read_text(encoding="utf-8")
+    assert doc_fm(vault / X.THU_MUC_CHI_MUC / "Cập nhật nối tiếp.md")["loai"] == "chi-muc-cap-nhat-noi-tiep"
+    tuoi = (vault / X.THU_MUC_CHI_MUC / "Độ tươi.md").read_text(encoding="utf-8")
     assert "[[A_20261120]]" in tuoi and "[[A_20260901]]" not in tuoi, "độ tươi của chủ đề = của bản HIỆN HÀNH"
     dau = (vault / "00 Bắt đầu.md").read_text(encoding="utf-8")
     assert re.search(r"\| Chủ đề \(mỗi chủ đề[^|]*\| 2 \|", dau) and re.search(r"\| Bản dashboard đã xuất[^|]*\| 3 \|", dau)
@@ -995,7 +995,7 @@ def test_chi_muc_cap_nhat_noi_tiep_va_do_tuoi_chi_lay_ban_hien_hanh(tmp_path):
 
 def test_chi_muc_cap_nhat_noi_tiep_trong_khi_chua_co(tmp_path):
     rc, goc, vault = chay_dung(tmp_path, hai_dash_chung_pmid())
-    t = (vault / "Chỉ mục" / "Cập nhật nối tiếp.md").read_text(encoding="utf-8")
+    t = (vault / X.THU_MUC_CHI_MUC / "Cập nhật nối tiếp.md").read_text(encoding="utf-8")
     assert "Chưa có chủ đề nào có từ 2 bản nối tiếp." in t and "Chủ đề chỉ có MỘT bản: 2." in t
 
 

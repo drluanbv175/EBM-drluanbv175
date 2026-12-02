@@ -539,14 +539,14 @@ def test_chay_sinh_lop_nghien_cuu_va_noi_hai_chieu(tmp_path):
     tao_y_khoa(goc, bien_nhan={"111": "ok", "999": "ok"})
     rc, goc, vault = chay_xong(tmp_path, goc)
     assert rc == 0
-    gc = vault / "Nghiên cứu" / (MA + ".md")
-    assert gc.is_file() and (vault / "Chỉ mục" / "Đề tài nghiên cứu.md").is_file()
+    gc = vault / NC.THU_MUC / (MA + ".md")
+    assert gc.is_file() and (vault / X.THU_MUC_CHI_MUC / "Đề tài nghiên cứu.md").is_file()
     van = doc(gc)
     assert "[[PMID 111]]" in van and "chưa có hồ sơ trong vault" in van, "111 có hồ sơ, 999 thì không"
     assert re.search(r"\[\[(A|B)\]\] \| 1", van)
-    hub = doc(vault / "Bằng chứng" / "PMID 111.md")
+    hub = doc(vault / X.THU_MUC_BANG_CHUNG / "PMID 111.md")
     assert "## Đề tài nghiên cứu trích nguồn này" in hub and "[[%s]]" % MA in hub
-    assert "Đề tài nghiên cứu trích nguồn" not in doc(vault / "Bằng chứng" / "PMID 222.md")
+    assert "Đề tài nghiên cứu trích nguồn" not in doc(vault / X.THU_MUC_BANG_CHUNG / "PMID 222.md")
     dau = doc(vault / X.TEN_TRANG_DAU)
     assert "[[Đề tài nghiên cứu]]" in dau and "Đề tài nghiên cứu (hệ G0–G10) đã soi" in dau
 
@@ -598,9 +598,9 @@ def test_khong_co_repo_y_khoa_giu_nguyen_lop_cu_khong_xoa_khong_bia(tmp_path):
     goc = tmp_path / "goc"
     tao_y_khoa(goc, bien_nhan={"111": "ok"})
     rc, goc, vault = chay_xong(tmp_path, goc)
-    gc = vault / "Nghiên cứu" / (MA + ".md")
-    chi = vault / "Chỉ mục" / "Đề tài nghiên cứu.md"
-    truoc = {p: doc(p) for p in (gc, chi, vault / "Bằng chứng" / "PMID 111.md")}
+    gc = vault / NC.THU_MUC / (MA + ".md")
+    chi = vault / X.THU_MUC_CHI_MUC / "Đề tài nghiên cứu.md"
+    truoc = {p: doc(p) for p in (gc, chi, vault / X.THU_MUC_BANG_CHUNG / "PMID 111.md")}
     dau_truoc = doc(vault / X.TEN_TRANG_DAU)
     de_tai_cu = X.doc_manifest(vault)["de_tai"]
     shutil.rmtree(goc / "medical-ebm-automation")
@@ -622,7 +622,7 @@ def test_khong_co_repo_y_khoa_ghi_chu_de_tai_bi_sua_tay_thi_luu_ban_sua_khong_gi
     goc = tmp_path / "goc"
     tao_y_khoa(goc)
     rc, goc, vault = chay_xong(tmp_path, goc)
-    gc = vault / "Nghiên cứu" / (MA + ".md")
+    gc = vault / NC.THU_MUC / (MA + ".md")
     gc.write_text(doc(gc) + "\nBÁC SĨ VIẾT THÊM\n", encoding="utf-8")
     shutil.rmtree(goc / "medical-ebm-automation")
     rc2, *_ = chay_xong(tmp_path, goc, vault)
@@ -645,7 +645,7 @@ def test_lien_quan_chi_lay_chu_de_hien_hanh_khong_lay_ban_cu():
 def test_khong_co_repo_y_khoa_tu_dau_thi_khong_sinh_lop_va_manifest_khong_co_de_tai(tmp_path):
     rc, goc, vault = chay_xong(tmp_path)
     assert rc == 0
-    assert not (vault / "Nghiên cứu").exists() and not (vault / "Chỉ mục" / "Đề tài nghiên cứu.md").exists()
+    assert not (vault / NC.THU_MUC).exists() and not (vault / X.THU_MUC_CHI_MUC / "Đề tài nghiên cứu.md").exists()
     assert "de_tai" not in X.doc_manifest(vault)
     assert "[[Đề tài nghiên cứu]]" not in doc(vault / X.TEN_TRANG_DAU)
 
@@ -655,11 +655,11 @@ def test_cong_cu_do_hong_thi_ghi_khong_do_duoc_va_manifest_nho_lan_thu(tmp_path)
     tao_y_khoa(goc, do="RAW:hỏng")
     rc, goc, vault = chay_xong(tmp_path, goc)
     assert rc == 0
-    van = doc(vault / "Nghiên cứu" / (MA + ".md"))
+    van = doc(vault / NC.THU_MUC / (MA + ".md"))
     assert "⚪ Không đo được" in van and "```mermaid" not in van
     r = X.doc_manifest(vault)["de_tai"][MA]
     assert r["do_duoc"] is False and r["thu_luc"] == BAY_GIO.replace(microsecond=0).isoformat()
-    assert "⚪" in doc(vault / "Chỉ mục" / "Đề tài nghiên cứu.md")
+    assert "⚪" in doc(vault / X.THU_MUC_CHI_MUC / "Đề tài nghiên cứu.md")
 
 
 def test_nguon_da_rut_o_vault_thanh_khung_do_dau_ghi_chu_de_tai(tmp_path, monkeypatch):
@@ -668,16 +668,16 @@ def test_nguon_da_rut_o_vault_thanh_khung_do_dau_ghi_chu_de_tai(tmp_path, monkey
     goc = tmp_path / "goc"
     tao_y_khoa(goc)
     rc, goc, vault = chay_xong(tmp_path, goc)
-    van = doc(vault / "Nghiên cứu" / (MA + ".md"))
+    van = doc(vault / NC.THU_MUC / (MA + ".md"))
     assert "[!danger] Đề tài đang trích 1 nguồn" in van and "ebm/da-rut" in doc_fm(van)["tags"]
-    assert "🔴 1" in doc(vault / "Chỉ mục" / "Đề tài nghiên cứu.md")
+    assert "🔴 1" in doc(vault / X.THU_MUC_CHI_MUC / "Đề tài nghiên cứu.md")
 
 
 def test_bien_nhan_a12_duong_tinh_cho_nguon_ngoai_vault_van_thanh_khung_do(tmp_path):
     goc = tmp_path / "goc"
     tao_y_khoa(goc, bien_nhan={"999": "retracted", "111": "ok"})
     rc, goc, vault = chay_xong(tmp_path, goc)
-    van = doc(vault / "Nghiên cứu" / (MA + ".md"))
+    van = doc(vault / NC.THU_MUC / (MA + ".md"))
     assert "[!danger] Đề tài đang trích 1 nguồn" in van and "PMID 999" in van and "CẦN XEM" in van
 
 
@@ -708,8 +708,8 @@ def test_de_tai_gia_khong_duoc_soi_vao_vault(tmp_path):
     goc = tmp_path / "goc"
     tao_y_khoa(goc, meta_them={"study_kind": "synthetic_test"})
     rc, goc, vault = chay_xong(tmp_path, goc)
-    assert not (vault / "Nghiên cứu" / (MA + ".md")).exists()
-    assert "so_de_tai: 0" in doc(vault / "Chỉ mục" / "Đề tài nghiên cứu.md")
+    assert not (vault / NC.THU_MUC / (MA + ".md")).exists()
+    assert "so_de_tai: 0" in doc(vault / X.THU_MUC_CHI_MUC / "Đề tài nghiên cứu.md")
 
 
 def test_chay_thu_khong_ghi_vault_va_khong_ghi_manifest(tmp_path):
@@ -737,7 +737,7 @@ def test_ghi_chu_de_tai_bi_sua_tay_thi_luu_ban_sua_roi_moi_ghi_de(tmp_path):
     goc = tmp_path / "goc"
     y = tao_y_khoa(goc)
     rc, goc, vault = chay_xong(tmp_path, goc)
-    gc = vault / "Nghiên cứu" / (MA + ".md")
+    gc = vault / NC.THU_MUC / (MA + ".md")
     gc.write_text(doc(gc) + "\nBÁC SĨ VIẾT THÊM\n", encoding="utf-8")
     (y / "exports" / MA / "approval_ledger.json").write_text("[]", encoding="utf-8")      # buộc sinh lại
     chay_xong(tmp_path, goc, vault)
@@ -749,7 +749,7 @@ def test_mermaid_cua_ghi_chu_de_tai_khong_dung_chi_thi_init_va_khong_ba_dau_phan
     goc = tmp_path / "goc"
     tao_y_khoa(goc)
     rc, goc, vault = chay_xong(tmp_path, goc)
-    van = doc(vault / "Nghiên cứu" / (MA + ".md"))
+    van = doc(vault / NC.THU_MUC / (MA + ".md"))
     khoi = re.findall(r"```mermaid\n(.*?)\n```", van, re.S)
     assert len(khoi) == 1 and khoi[0].startswith("flowchart LR") and "%%%" not in khoi[0]
 
@@ -776,8 +776,8 @@ def test_nap_that_bai_thi_tat_lop_va_khong_lam_sap_phan_chung_cu(tmp_path, monke
     goc = tmp_path / "goc"
     tao_y_khoa(goc)
     rc, goc, vault = chay_xong(tmp_path, goc)
-    assert rc == 0 and (vault / "Chủ đề").is_dir()
-    assert not (vault / "Nghiên cứu").exists()
+    assert rc == 0 and (vault / X.THU_MUC_CHU_DE).is_dir()
+    assert not (vault / NC.THU_MUC).exists()
     assert X.da_cu(vault, goc, BAY_GIO)[0] is False
 
 

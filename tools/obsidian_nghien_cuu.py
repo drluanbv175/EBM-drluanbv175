@@ -8,13 +8,13 @@ nửa «hệ nghiên cứu» KHÔNG có gì — hai đề tài thật (C1a, BTM)
 trích một bài đã bị rút hay đang dựa trên chủ đề chứng cứ vừa có bản cập nhật. Mô-đun này thêm lớp nối đó.
 
 GIÁ TRỊ (đều CHỈ ĐỌC, hệ → vault):
-  • `Nghiên cứu/<mã đề tài>.md` — trạng thái G0–G10 ĐO TRỰC TIẾP bằng công cụ chính thức `buoc_dang_mo.py --json`
+  • `02 Nghiên cứu/<mã đề tài>.md` — trạng thái G0–G10 ĐO TRỰC TIẾP bằng công cụ chính thức `buoc_dang_mo.py --json`
     (chấm sống, chỉ đọc), sơ đồ cổng, gói chữ ký (chỉ ghi VAI cần ký), danh mục tài liệu tham khảo của đề tài.
-  • Liên kết HAI CHIỀU với kho chứng cứ: ghi chú đề tài → hồ sơ nguồn `Bằng chứng/PMID n` và → các chủ đề chứng cứ có chung
+  • Liên kết HAI CHIỀU với kho chứng cứ: ghi chú đề tài → hồ sơ nguồn `04 Bằng chứng/PMID n` và → các chủ đề chứng cứ có chung
     nguồn (xếp theo số nguồn chung); hồ sơ nguồn có thêm mục «Đề tài nghiên cứu trích nguồn này» (liên kết ngược).
   • Cờ đỏ cắt ngang hai hệ: nguồn mà đề tài trích đã bị rút / có quan ngại (theo chuỗi rút bài bất đối xứng của vault) ⇒
     khung đỏ ĐẦU ghi chú đề tài.
-  • `Chỉ mục/Đề tài nghiên cứu.md` — bảng đề tài × cổng G0–G10, việc chờ chữ ký theo VAI.
+  • `01 Chỉ mục/Đề tài nghiên cứu.md` — bảng đề tài × cổng G0–G10, việc chờ chữ ký theo VAI.
 
 RANH GIỚI (cộng thêm vào 8 ranh giới của `xuat_obsidian.py`; vi phạm là lỗi):
   A. CHỈ ĐỌC: không ghi vào `exports/`, sổ cái `approval_ledger*.json`, `study_meta.json`, sổ xác minh. Công cụ đo chạy
@@ -45,10 +45,13 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-THU_MUC = "Nghiên cứu"
+# Tiền tố số = THỨ TỰ ĐỌC trong danh sách tệp Obsidian (xem `xuat_obsidian.py`, khối hằng số thư mục). `THU_MUC_CHI_MUC` ở đây
+# phải trùng `xuat_obsidian.THU_MUC_CHI_MUC` (không import ngược được: mô-đun kia nạp mô-đun này) — có test đối chiếu hai bên.
+THU_MUC = "02 Nghiên cứu"
 TIEN_TO = THU_MUC + "/"
+THU_MUC_CHI_MUC = "01 Chỉ mục"
 TEN_CHI_MUC = "Đề tài nghiên cứu"
-DUONG_CHI_MUC = "Chỉ mục/%s.md" % TEN_CHI_MUC
+DUONG_CHI_MUC = "%s/%s.md" % (THU_MUC_CHI_MUC, TEN_CHI_MUC)
 CUNG_CO_KIEM_CHUNG = "Cần bác sĩ kiểm chứng"
 CAC_CONG = ["G%d" % i for i in range(11)]
 HAN_DO_GIAY = 180                 # tối đa cho MỘT lượt đo một đề tài (đo thật ~5 giây)
