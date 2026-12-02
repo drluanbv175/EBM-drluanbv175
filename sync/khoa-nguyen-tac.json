@@ -133,6 +133,17 @@
    "nguoi_dat": "hệ soạn (Med-PaLM 2)",
    "mo_ta": "Chốt kiểm cuối trước khi trả bác sĩ.",
    "ten_ngan": "rubric R1–R7/Q1–Q7"
+  },
+  {
+   "ma": "KNT-07",
+   "ten": "Nguyên tắc chuẩn mực cho kết nối ngoài EndNote · Obsidian (KN-01…KN-12)",
+   "loai": "khoi",
+   "tep": ".claude/rules/chung-cu-chi-tiet.md",
+   "tu": "### 6.6 Nguyên tắc chuẩn mực cho KẾT NỐI NGOÀI",
+   "den": "## 7. Tầng cuộc gặp",
+   "nguoi_dat": "hệ soạn theo lời bác sĩ 02/12/2026",
+   "mo_ta": "12 nguyên tắc: hướng dữ liệu và thẩm quyền, chỉ sản phẩm qua cổng, không mất dữ liệu bác sĩ, ghi có kiểm soát, năm bậc tự động (tự chạy · tự canh · độ tươi · không vượt thẩm quyền · lỗi lộ ra), Mac+Windows, kiểm đột biến, đổi qua bác sĩ. Sổ gắn chốt: sync/nguyen-tac-ket-noi.json.",
+   "ten_ngan": "kết nối EndNote · Obsidian"
   }
  ],
  "so_duyet": [

@@ -21,6 +21,7 @@ from typing import Any
 import khoa_nguyen_tac as knt
 import kiem_suc_khoe_agent as ska
 import muc_luc_nhat_ky as nk
+import nguyen_tac_ket_noi as nkn
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -470,6 +471,24 @@ def check_khoa_nguyen_tac(tep: Path | None = None, goc: Path | None = None) -> d
     return ket_qua
 
 
+def check_nguyen_tac_ket_noi(goc: Path | None = None) -> dict[str, Any]:
+    """Nguyên tắc chuẩn mực kết nối ngoài EndNote · Obsidian (bác sĩ 02/12/2026): chốt khai không tồn tại/bị skip, §6.6 lệch
+    sổ chốt, ô trống, ô CHƯA ĐẠT thiếu trường/sai thẩm quyền/đã CŨ ⇒ FAIL (chặn commit). Ô 🟠 chưa đạt và ⚪ chưa đo KHÔNG
+    phải FAIL (việc lấp thuộc thẩm quyền bác sĩ) nhưng được NÓI RA ở `ghi_chu`, không bao giờ tính là đạt."""
+    try:
+        kq = nkn.danh_gia(goc or ROOT)
+    except nkn.KhongDocDuoc as e:
+        return {"name": "nguyen_tac_ket_noi", "status": "FAIL", "errors": [str(e)]}
+    ket_qua: dict[str, Any] = {"name": "nguyen_tac_ket_noi", "status": "FAIL" if kq["loi"] else "PASS", "dem": kq["dem"]}
+    cham = [f"{x['ma']}/{x['ket_noi']} " + ("CHƯA ĐẠT" if x["trang_thai"] == nkn.CHUA_DAT else "CHƯA ĐO")
+            for x in kq["o"] if x["trang_thai"] in (nkn.CHUA_DAT, nkn.CHUA_DO)]
+    if cham:
+        ket_qua["ghi_chu"] = cham + ["⚪/🟠 KHÔNG phải đã đạt chuẩn — xem: python3 tools/nguyen_tac_ket_noi.py"]
+    if kq["loi"]:
+        ket_qua["errors"] = kq["loi"]
+    return ket_qua
+
+
 def check_agent_health() -> dict[str, Any]:
     """Sức khoẻ NGUỒN `.claude/agents` (frontmatter · guardrail · disclaimer · agent cốt lõi) — `kiem_suc_khoe_agent`."""
     bc = ska.danh_gia()
@@ -534,6 +553,7 @@ def run_verification() -> dict[str, Any]:
         check_tang_hai(),
         check_nhat_ky_su_co(),
         check_khoa_nguyen_tac(),
+        check_nguyen_tac_ket_noi(),
         check_tac_vu_lich_trong_doctrine(),
         check_medical_docs(),
         check_tracked_contract_files(),
