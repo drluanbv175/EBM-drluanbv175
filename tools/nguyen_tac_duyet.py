@@ -301,6 +301,10 @@ _LENH_GHI_TQ04: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"biến phái sinh", re.I),
      "thống kê viên/PI tự chạy: cd medical-ebm-automation && python3 tools/bien_phai_sinh.py duyet --study <mã> "
      "--vai THONG_KE_VIEN|PI --tham-chieu <mã người duyệt> --bien <tên biến> --ap-dung"),
+    # 02/12/2026: chủ đề mới từ phiếu tháng thư mục EndNote — trước đây chỉ chép tay sau khi duyệt (không có lệnh ghi)
+    (re.compile(r"chưa có watchlist", re.I),
+     "python3 tools/ap_dung_de_xuat_watchlist.py --thu-muc-endnote --ap-dung  (xem trước: bỏ --ap-dung; thêm "
+     "--chu-de <chuỗi> để duyệt từng chủ đề)"),
 ]
 
 
