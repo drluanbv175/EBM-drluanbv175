@@ -1,0 +1,186 @@
+{
+  "schema": "nguyen_tac_ket_noi/v1",
+  "mo_ta": "Sổ GẮN CHỐT của 12 nguyên tắc chuẩn mực cho kết nối ngoài (EndNote · Obsidian). CHỮ của nguyên tắc nằm ở .claude/rules/chung-cu-chi-tiet.md §6.6 (đó là phần bác sĩ duyệt và khoá — KNT-07); tệp này chỉ nói mỗi ô «nguyên tắc × kết nối» được chốt nào gác. `python3 tools/nguyen_tac_ket_noi.py` ĐỎ khi chốt không tồn tại/bị skip, khi nguyên tắc ở §6.6 thiếu trong sổ (hay ngược lại), khi ô trống, hoặc khi ô khai CHƯA ĐẠT mà điều kiện thiếu đã được lấp (khẳng định cũ). Bác sĩ giao 02/12/2026: «Hãy xây dựng nguyên tắc chuẩn mực cho các kết nối Endnote,Obsidian ,đảm bảo sự tự động tốt nhất và tuân theo các nguyên tắc của hệ thống».",
+  "ket_noi": {
+    "endnote": {
+      "ten": "EndNote — thư viện tham khảo của bác sĩ (OneDrive/EndNote)",
+      "huong": "hệ → thư viện, GHI CÓ CỔNG (chạy khô mặc định); đọc ngược chỉ để đo trạng thái",
+      "tran_tu_dong": "phần GHI cần macOS + ứng dụng EndNote đang mở + người có mặt; máy chuẩn bị mọi thứ, canh, xếp việc 🛎 cho phiên Claude có người"
+    },
+    "obsidian": {
+      "ten": "Obsidian — bản sao ĐỌC MỘT CHIỀU của kho chứng cứ (~/Obsidian-EBM)",
+      "huong": "hệ → vault, không đọc ngược",
+      "tran_tu_dong": "tự động HOÀN TOÀN không cần người (phải đạt trọn KN-05…KN-07)"
+    }
+  },
+  "ma_tran": {
+    "KN-01": {
+      "endnote": {"chot": [
+        "tools/test_endnote_da_nen_cau_hinh_20261015.py::test_chua_xac_minh_khoi_doc_nhanh_ghi_ro_va_khong_noi_da_qua_cong",
+        "tools/test_endnote_ket_noi_20261019.py::test_mcp_cong_cu_ghi_chay_kho_mac_dinh_va_loi_tra_ve_isError",
+        "tools/test_endnote_nhom_trung_ten_20261021.py::test_ban_sao_khong_mo_tep_that_va_khong_sinh_tep_canh_thu_vien"
+      ]},
+      "obsidian": {"chot": [
+        "tools/test_xuat_obsidian_20261201.py::test_khong_ghi_ngoai_vault_va_khong_dong_toi_nguon",
+        "tools/test_xuat_obsidian_20261201.py::test_khong_tu_phan_dinh_decision_hay_grade",
+        "tools/test_xuat_obsidian_20261201.py::test_hub_lech_decision_dat_canh_nhau"
+      ]}
+    },
+    "KN-02": {
+      "endnote": {"chot": [
+        "tools/test_endnote_canh_rut_bai_roi_nhom_20261107.py::test_bai_rut_mat_tu_cach_ap_dung_va_can_tag_rut",
+        "tools/test_endnote_canh_rut_bai_roi_nhom_20261107.py::test_nen_qua_han_khong_bao_gio_xanh",
+        "tools/test_endnote_da_nen_cau_hinh_20261015.py::test_chua_xac_minh_khoi_doc_nhanh_ghi_ro_va_khong_noi_da_qua_cong"
+      ]},
+      "obsidian": {"chot": [
+        "tools/test_xuat_obsidian_20261201.py::test_cong_fail_khong_xuat_va_duoc_liet_ke",
+        "tools/test_xuat_obsidian_20261201.py::test_vang_so_khong_bao_gio_la_sach",
+        "tools/test_xuat_obsidian_20261201.py::test_da_kiem_chi_khi_so_co_dau_vet",
+        "tools/test_xuat_obsidian_20261201.py::test_so_hong_thanh_chua_kiem_toan_bo"
+      ]}
+    },
+    "KN-03": {
+      "endnote": {"chot": [
+        "tools/test_endnote_ket_noi_20261019.py::test_khong_chuoi_lenh_nao_chua_delete_record",
+        "tools/test_endnote_ket_noi_20261019.py::test_nut_thung_rac_chi_hien_ban_ghi_khong_xoa",
+        "tools/test_endnote_loai_tru_thung_rac_20261018.py::test_su_co_18_10_khong_nhap_lai_doi_bac_si_da_loai_bai_khac_van_nap",
+        "tools/test_endnote_giao_dich_treo_20261103.py::test_sao_luu_giua_giao_dich_cuon_lai_ve_trang_thai_da_commit"
+      ]},
+      "obsidian": {"chot": [
+        "tools/test_xuat_obsidian_20261201.py::test_sua_tay_duoc_sao_luu_roi_moi_ghi_de",
+        "tools/test_xuat_obsidian_20261201.py::test_ghi_chu_cua_toi_va_tep_ngoai_khong_bao_gio_bi_dung",
+        "tools/test_xuat_obsidian_20261201.py::test_van_an_toan_giam_manh_khong_xoa",
+        "tools/test_xuat_obsidian_20261201.py::test_mo_coi_chi_xoa_khi_thuoc_manifest_va_sua_tay_duoc_luu",
+        "tools/test_xuat_obsidian_20261201.py::test_tep_la_trung_ten_khong_bi_de"
+      ]}
+    },
+    "KN-04": {
+      "endnote": {"chot": [
+        "tools/test_endnote_chan_ghi_khong_kho_20261017.py::test_ap_dung_khong_kho_bi_tu_choi_truoc_khi_dung_endnote",
+        "tools/test_endnote_ket_noi_20261019.py::test_moi_lenh_ghi_cua_endnotemac_qua_khoa_truoc_khi_chay",
+        "tools/test_endnote_giao_dich_treo_20261103.py::test_khoa_ghi_tu_choi_khi_treo_truoc_khi_lay_khoa",
+        "tools/test_endnote_khong_post_nhom_da_co_20261024.py::test_endnote_mac_khong_post_vao_ten_da_co_nhom",
+        "BH165", "BH169", "BH170", "BH177"
+      ]},
+      "obsidian": {"chot": [
+        "tools/test_xuat_obsidian_20261201.py::test_chay_thu_khong_ghi_vault",
+        "tools/test_xuat_obsidian_20261201.py::test_phong_nen_co_khoa_va_nha_khoa",
+        "tools/test_xuat_obsidian_20261201.py::test_luot_nen_nha_khoa_ca_khi_thoat_som",
+        "tools/test_xuat_obsidian_20261201.py::test_chay_lai_khong_ghi_gi_va_manifest_khop"
+      ]}
+    },
+    "KN-05": {
+      "endnote": {"chot": [
+        "BH165",
+        "tools/test_cap_nhat_thang_thu_muc_endnote_20261112.py::test_khai_lich_va_quyen_nhat_quan"
+      ], "ghi_chu": "bước ⑧ của xuat_goi_cap_nhat.py + tác vụ tháng cap-nhat-thang-ebm; bước GHI chỉ phiên có người (KN-08)"},
+      "obsidian": {"chot": [
+        "tools/test_xuat_obsidian_20261201.py::test_buoc_10_phong_nen_khi_binh_thuong_va_khong_doi_rc_final",
+        "tools/test_xuat_obsidian_20261201.py::test_buoc_10_nam_sau_buoc_9_va_truoc_tieu_de_tom_tat",
+        "tools/test_xuat_obsidian_20261201.py::test_tu_sua_chua_co_muc_obsidian_kiem_nhanh_va_sua_o_nen",
+        "tools/test_xuat_obsidian_20261201.py::test_cua_vao_router_obsidian_ve_dung_chu_va_khong_cuop_ca_lam_sang",
+        "tools/test_obsidian_giac_quan_hom_viec_20261201.py::test_main_that_su_goi_giac_quan_obsidian"
+      ]}
+    },
+    "KN-06": {
+      "endnote": {"chot": [
+        "tools/test_endnote_ket_noi_20261019.py::test_giac_quan_endnote_canh_bao_va_nhom_cho_hay_chet_khi_khong_do_duoc",
+        "tools/test_endnote_giao_dich_treo_20261103.py::test_hom_viec_xep_giao_dich_treo_uu_tien_0"
+      ]},
+      "obsidian": {"chot": [
+        "tools/test_obsidian_giac_quan_hom_viec_20261201.py::test_chua_bat_obsidian_khong_dong_nao_va_khong_phai_giac_quan_chet",
+        "tools/test_obsidian_giac_quan_hom_viec_20261201.py::test_cam_bien_tu_loi_la_giac_quan_chet_khong_phai_on",
+        "tools/test_obsidian_giac_quan_hom_viec_20261201.py::test_giac_quan_chi_doc_khong_ghi_vao_vault",
+        "tools/test_obsidian_giac_quan_hom_viec_20261201.py::test_ban_sao_cu_qua_han_la_viec_may_lam_duoc_chua_ai_chay"
+      ]}
+    },
+    "KN-07": {
+      "endnote": {"chot": [
+        "tools/test_endnote_giao_dich_treo_20261103.py::test_giao_dich_treo_tinh_tuoi_theo_gio_mo",
+        "tools/test_endnote_giao_dich_treo_20261103.py::test_tinh_trang_giao_dich_ngan_khong_bao",
+        "tools/test_cap_nhat_thang_thu_muc_endnote_20261112.py::test_giac_quan_trang_khi_chua_co_phieu_va_dem_con_lai"
+      ], "ghi_chu": "độ tươi của EndNote theo sự kiện (bước ⑧ sau mỗi bộ năm) + phiếu tháng canh chủ đề thiếu bản nối tiếp; hạn đo được là giao dịch ghi treo"},
+      "obsidian": {
+        "chot": [
+          "tools/test_obsidian_giac_quan_hom_viec_20261201.py::test_ban_sao_cu_nhung_trong_han_an_han_khong_dong_nao",
+          "tools/test_obsidian_giac_quan_hom_viec_20261201.py::test_ban_sao_cu_qua_han_la_viec_may_lam_duoc_chua_ai_chay",
+          "tools/test_xuat_obsidian_20261201.py::test_kiem_chua_bat_va_cu_moi"
+        ],
+        "chua_dat": {
+          "ly_do": "Đường làm mới tự động chỉ có hook đầu phiên (tu_sua_chua) và bước ⑩ sau bộ năm; trong một phiên dài không đường nào chạy. Đo 02/12/2026: bản sao cũ ~8 giờ (sổ rút bài đổi 01/12 21:03, làm mới 02/12 05:06) và giác quan hòm việc chỉ báo từ 48 giờ.",
+          "cho": "TQ-09",
+          "viec": "tác vụ lịch nền nhẹ chạy `xuat_obsidian.py --kiem` rồi `--phong-nen` (khoảng 12 giây khi chỉ làm mới, không API), khai ở sync/lich-nen-ky-vong.json + sync/quyen-lich-nen.json — cấu hình hệ thống do bác sĩ duyệt; kèm hạn tươi ≤ 24 giờ [CẦN BÁC SĨ ẤN ĐỊNH]",
+          "con_thieu": {"khong_co_chuoi": "xuat_obsidian", "trong": ["sync/scheduled-tasks", "sync/lich-nen-ky-vong.json"]}
+        }
+      }
+    },
+    "KN-08": {
+      "endnote": {"chot": [
+        "tools/test_cap_nhat_thang_thu_muc_endnote_20261112.py::test_luot_lich_khong_ghi_endnote_du_rao_xanh",
+        "tools/test_cap_nhat_thang_thu_muc_endnote_20261112.py::test_ghi_endnote_chi_di_cung_hoan_thien",
+        "tools/test_cap_nhat_thang_thu_muc_endnote_20261112.py::test_rao_ghi_endnote_co_khoa_giao_dich_nen_tang",
+        "BH173"
+      ]},
+      "obsidian": {"chot": [
+        "tools/test_xuat_obsidian_20261201.py::test_buoc_10_khong_phong_duoi_pytest_hoac_khi_tat_hoac_thieu_cong_cu",
+        "tools/test_xuat_obsidian_20261201.py::test_khoi_tao_khong_de_cau_hinh_da_co",
+        "tools/test_xuat_obsidian_20261201.py::test_vault_trong_cay_dong_bo_bi_tu_choi_va_khong_tao_gi"
+      ]}
+    },
+    "KN-09": {
+      "endnote": {"chot": [
+        "BH165",
+        "tools/test_endnote_da_nen_cau_hinh_20261015.py::test_main_cau_hinh_hong_bao_hong_khong_bao_chua_cau_hinh",
+        "tools/test_endnote_giao_dich_treo_20261103.py::test_tinh_trang_va_main_bao_do_khi_treo"
+      ]},
+      "obsidian": {"chot": [
+        "tools/test_xuat_obsidian_20261201.py::test_buoc_10_phong_nen_khi_binh_thuong_va_khong_doi_rc_final",
+        "tools/test_xuat_obsidian_20261201.py::test_cong_chua_do_duoc_khong_xuat",
+        "tools/test_obsidian_giac_quan_hom_viec_20261201.py::test_cam_bien_tu_loi_la_giac_quan_chet_khong_phai_on"
+      ]}
+    },
+    "KN-10": {
+      "endnote": {
+        "chot": [
+          "tools/test_endnote_da_nen_cau_hinh_20261015.py::test_ngoai_mac_chua_cau_hinh_chi_thang_xuat_xml_khong_day_ghi_cau_hinh",
+          "tools/test_endnote_da_nen_cau_hinh_20261015.py::test_sua_abstract_ngoai_mac_xet_nen_tang_truoc_cau_hinh"
+        ],
+        "chua_do": "Chạy thật trên Windows chưa đo — mới có chốt suy giảm giả lập bằng `sys.platform`."
+      },
+      "obsidian": {
+        "chot": [
+          "tools/test_xuat_obsidian_20261201.py::test_ten_tep_hop_le_moi_he_dieu_hanh",
+          "tools/test_xuat_obsidian_20261201.py::test_ghi_nguyen_tu_newline_lf",
+          "tools/test_xuat_obsidian_20261201.py::test_khoa_nen_ngoai_cay_onedrive",
+          "tools/test_xuat_obsidian_20261201.py::test_vault_trong_cay_dong_bo_bi_tu_choi_va_khong_tao_gi"
+        ],
+        "chua_do": "Chạy thật trên Windows chưa đo."
+      }
+    },
+    "KN-11": {
+      "endnote": {"chot": [
+        "tools/test_endnote_loai_tru_thung_rac_20261018.py::test_su_co_18_10_khong_nhap_lai_doi_bac_si_da_loai_bai_khac_van_nap",
+        "tools/test_endnote_khong_post_nhom_da_co_20261024.py::test_nap_vao_nhom_da_co_khong_sinh_nhom_trung_ma_ghi_hang_cho",
+        "tools/test_endnote_khong_post_nhom_da_co_20261024.py::test_nap_ten_moi_tao_dung_mot_nhom"
+      ]},
+      "obsidian": {"chot": [
+        "tools/test_xuat_obsidian_20261201.py::test_chay_lai_khong_ghi_gi_va_manifest_khop",
+        "tools/test_xuat_obsidian_20261201.py::test_chuoi_ban_chay_lai_khong_ghi_gi_va_tat_dinh",
+        "tools/test_xuat_obsidian_20261201.py::test_tat_dinh_khong_co_dau_thoi_gian",
+        "BH186"
+      ]}
+    },
+    "KN-12": {
+      "endnote": {"chot": [
+        "tools/test_khoa_nguyen_tac_20261201.py::test_duyet_roi_sua_mot_chu_la_do_tra_ve_la_khoa",
+        "tools/test_khoa_nguyen_tac_20261201.py::test_chot_can_chinh_chan_commit_khi_nguyen_tac_da_duyet_bi_sua",
+        "tools/test_nguyen_tac_ket_noi_20261202.py::test_bo_ket_noi_nam_trong_so_khoa_va_tro_dung_muc_6_6"
+      ]},
+      "obsidian": {"chot": [
+        "tools/test_khoa_nguyen_tac_20261201.py::test_duyet_roi_sua_mot_chu_la_do_tra_ve_la_khoa",
+        "tools/test_khoa_nguyen_tac_20261201.py::test_chot_can_chinh_chan_commit_khi_nguyen_tac_da_duyet_bi_sua",
+        "tools/test_nguyen_tac_ket_noi_20261202.py::test_bo_ket_noi_nam_trong_so_khoa_va_tro_dung_muc_6_6"
+      ]}
+    }
+  }
+}
