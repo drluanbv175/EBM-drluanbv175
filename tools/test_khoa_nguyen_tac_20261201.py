@@ -50,8 +50,12 @@ def test_so_that_cua_he_khong_do_va_loi_bac_si_da_khoa():
     assert not kq["co_do"], [(x["ma"], x["ghi_chu"]) for x in kq["bo"] if x["trang_thai"] in K.DO] + kq["loi_so"]
     tt = {x["ma"]: x["trang_thai"] for x in kq["bo"]}
     assert tt["KNT-01"] == K.KHOA and tt["KNT-02"] == K.KHOA
-    # bộ do hệ soạn chưa có lời duyệt nội dung của bác sĩ ⇒ ⚪, không được tự thành 🔒
-    assert {tt["KNT-04"], tt["KNT-05"], tt["KNT-06"]} == {K.CHUA}
+    # 02/12/2026 bác sĩ duyệt nguyên văn KNT-04/05/06 («Duyệt nguyên văn cả hai nhóm (Recommended)») ⇒ 🔒; bộ do hệ
+    # soạn mà chưa có lời duyệt nội dung của bác sĩ (KNT-07) vẫn ⚪ — không được tự thành 🔒
+    assert {tt["KNT-04"], tt["KNT-05"], tt["KNT-06"]} == {K.KHOA}
+    assert tt["KNT-07"] == K.CHUA
+    bg = next(b for b in K.nap(K.TEP_SO)["so_duyet"] if set(b.get("pham_vi") or []) == {"KNT-04", "KNT-05", "KNT-06"})
+    assert bg["vai"] == "BAC_SI" and bg["loi_nguyen_van"] == "Duyệt nguyên văn cả hai nhóm (Recommended)"
     assert tt["KNT-03"] in (K.KHOA, K.KDD)  # KDD khi bản sao không có repo y khoa (CI) — nói ra, không xanh giả
 
 
