@@ -194,6 +194,20 @@
     "KNT-07": "59e3b58d8baf83222e9b350a0bb15d3a1e5c107a0db8f5c4ef670fa3ec8ebb70"
    },
    "bam_ban_ghi": "e4f9356bc15ede2e2c1e76e65ce0fa7c94dfa086442cd79aaafa5e2f0885a041"
+  },
+  {
+   "truoc": "e4f9356bc15ede2e2c1e76e65ce0fa7c94dfa086442cd79aaafa5e2f0885a041",
+   "ngay": "2026-12-02",
+   "vai": "BAC_SI",
+   "loai": "duyet",
+   "loi_nguyen_van": "duyệt sửa KN-10",
+   "pham_vi": [
+    "KNT-07"
+   ],
+   "bam": {
+    "KNT-07": "b8b774a9ef0f97d549f1e22c6d07c5c5df12ae4b9ec0217841e8c1124adc3bdf"
+   },
+   "bam_ban_ghi": "60209a1aa44867054f3709ce5591198904acb5aaa87e1ff407e56ee585b08259"
   }
  ]
 }

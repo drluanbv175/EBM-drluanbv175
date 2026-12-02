@@ -144,7 +144,7 @@
           "tools/test_endnote_da_nen_cau_hinh_20261015.py::test_ngoai_mac_chua_cau_hinh_chi_thang_xuat_xml_khong_day_ghi_cau_hinh",
           "tools/test_endnote_da_nen_cau_hinh_20261015.py::test_sua_abstract_ngoai_mac_xet_nen_tang_truoc_cau_hinh"
         ],
-        "chua_do": "Chưa đo trên MÁY Windows của bác sĩ với kho thật. Đã có: bài trông chừng môi trường (`test_chot_that_cua_he_khong_bi_bo_qua_tren_moi_truong_dang_chay`) chạy THẬT mọi chốt pytest của sổ trên CI windows-latest (dữ liệu giả; chốt bị bỏ qua thì CI đỏ) cùng chốt suy giảm giả lập bằng `sys.platform`."
+        "ghi_chu": "Bác sĩ chỉ dùng MacBook (nguyên văn 02/12/2026: «Tôi không sử dụng Windows cho hệ thống và chỉ dùng Macbook») nên không có máy Windows thật để đo; nguyên văn KN-10 (§6.6, bác sĩ duyệt sửa 02/12/2026: «duyệt sửa KN-10») coi ô ĐẠT khi CI windows-latest chạy thật mọi chốt (dữ liệu giả; chốt bị bỏ qua thì CI đỏ — bài `test_chot_that_cua_he_khong_bi_bo_qua_tren_moi_truong_dang_chay`) và chốt suy giảm giả lập `sys.platform` xanh. Phần ghi EndNote (AppleScript) chỉ chạy trên macOS: ngoài Mac chỉ xuất XML, không đẩy cấu hình, không lỗi. Khi bác sĩ dùng Windows với kho thật thì ô trở lại ⚪ cho đến khi đo."
       },
       "obsidian": {
         "chot": [
@@ -153,7 +153,7 @@
           "tools/test_xuat_obsidian_20261201.py::test_khoa_nen_ngoai_cay_onedrive",
           "tools/test_xuat_obsidian_20261201.py::test_vault_trong_cay_dong_bo_bi_tu_choi_va_khong_tao_gi"
         ],
-        "chua_do": "Chưa đo trên MÁY Windows của bác sĩ với kho thật. Đã có: bài trông chừng môi trường (`test_chot_that_cua_he_khong_bi_bo_qua_tren_moi_truong_dang_chay`) chạy THẬT mọi chốt pytest của sổ trên CI windows-latest (dữ liệu giả; chốt bị bỏ qua thì CI đỏ)."
+        "ghi_chu": "Bác sĩ chỉ dùng MacBook (nguyên văn 02/12/2026: «Tôi không sử dụng Windows cho hệ thống và chỉ dùng Macbook») nên không có máy Windows thật để đo; nguyên văn KN-10 (§6.6, bác sĩ duyệt sửa 02/12/2026: «duyệt sửa KN-10») coi ô ĐẠT khi CI windows-latest chạy thật mọi chốt (dữ liệu giả; chốt bị bỏ qua thì CI đỏ — bài `test_chot_that_cua_he_khong_bi_bo_qua_tren_moi_truong_dang_chay`) và chốt suy giảm xanh. Khoá nền nằm ngoài cây OneDrive, tên tệp hợp lệ mọi hệ điều hành, ghi LF, vault trong cây đồng bộ bị từ chối. Khi bác sĩ dùng Windows với kho thật thì ô trở lại ⚪ cho đến khi đo."
       }
     },
     "KN-11": {
