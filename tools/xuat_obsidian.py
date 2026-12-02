@@ -1494,8 +1494,9 @@ DUONG_BAN_DO_DE_TAI = "%s/%s.canvas" % (NC.THU_MUC if NC is not None else "02 Ng
 
 
 def ban_do_tong_quan(cac_chu_de: list[ChuDe], hub: dict, pb: dict, ten_map: dict, de_tai: list | None, de_tai_cu: dict | None,
-                     hom_nay: dt.date):
-    """Dựng bản đồ tổng quan từ dữ liệu ĐÃ có (chỉ bản hiện hành của chủ đề). Hàm thuần; không đụng đĩa."""
+                     hom_nay: dt.date, kho_tom_tat=None):
+    """Dựng bản đồ tổng quan từ dữ liệu ĐÃ có (chỉ bản hiện hành của chủ đề). Hàm thuần; không đụng đĩa.
+    `kho_tom_tat`: kho bản tóm tắt tiếng Việt — nguồn có bản được đánh dấu 🇻🇳 trên sơ đồ trích dẫn (không đo được ⇒ không đánh dấu)."""
     chu_de = [BD.ChuDeBD(slug=cd.slug, cau_hoi=str((cd.data.get("meta") or {}).get("question") or cd.slug))
               for cd in cac_chu_de if pb[cd.slug].hien_hanh]
     nguon = []
@@ -1503,7 +1504,8 @@ def ban_do_tong_quan(cac_chu_de: list[ChuDe], hub: dict, pb: dict, ten_map: dict
         cur = hang_hien_hanh(h)
         if cur:
             nguon.append(BD.NguonBD(ten=ten_map[k], tieu_de=cur[0]["title"], rut=h.rut in ("da-rut", "quan-ngai"),
-                                    dong=tuple((r["slug"], r["dec"], r["grade"]) for r in cur)))
+                                    dong=tuple((r["slug"], r["dec"], r["grade"]) for r in cur),
+                                    tom_tat=trang_thai_tom_tat(kho_tom_tat, h)[1] == "co"))
     dt_bd = None
     if NC is not None and de_tai is not None:
         tra = lap_tra(hub, ten_map)
@@ -1519,11 +1521,14 @@ def ban_do_tong_quan(cac_chu_de: list[ChuDe], hub: dict, pb: dict, ten_map: dict
 
 
 def tep_ban_do(kq) -> dict[str, str]:
-    """Các tệp của bản đồ tổng quan: trang chỉ mục + canvas chủ đề (+ canvas đề tài khi lớp nghiên cứu đo được)."""
+    """Các tệp của bản đồ tổng quan: trang chỉ mục + canvas chủ đề + sơ đồ trích dẫn từng nhóm (+ canvas đề tài khi lớp nghiên cứu
+    đo được)."""
     L = [khung_yaml({"ebm_sinh_tu_dong": True, "ebm_khuon": PHIEN_BAN_KHUON, "loai": "chi-muc-ban-do", "tags": ["ebm/chi-muc"]}), ""]
     L.extend(kq.than_trang)
     L.extend(_cuoi())
     ra = {DUONG_BAN_DO_TRANG: "\n".join(L) + "\n", DUONG_BAN_DO_CHU_DE: kq.canvas_chu_de}
+    for ten, van in sorted(kq.canvas_nhom.items()):
+        ra["%s/%s/%s.canvas" % (THU_MUC_CHI_MUC, BD.THU_MUC_NHOM, ten)] = van
     if kq.canvas_de_tai is not None:
         ra[DUONG_BAN_DO_DE_TAI] = kq.canvas_de_tai
     return ra
@@ -1540,7 +1545,7 @@ def dung_ban_sao(cac_chu_de: list[ChuDe], khong: list[dict], nguon_rut: NguonRut
     hub = gom_hub(cac_chu_de, nguon_rut, pb)
     ten_map = lap_ten_hub(hub.keys())
     dem_rut: dict[str, dict] = {}
-    kq_bd = ban_do_tong_quan(cac_chu_de, hub, pb, ten_map, de_tai, de_tai_cu, hom_nay) if BD is not None else None
+    kq_bd = ban_do_tong_quan(cac_chu_de, hub, pb, ten_map, de_tai, de_tai_cu, hom_nay, kho_tom_tat) if BD is not None else None
     for cd in cac_chu_de:
         van, dem = render_chu_de(cd, nguon_rut, ten_map, pb.get(cd.slug),
                                  lien_quan=kq_bd.lien_quan.get(cd.slug) if kq_bd else None,

@@ -182,8 +182,10 @@ def test_cap_cung_trich_doi_xung_va_can_hai_chu_de_chung():
     assert bd.cap_cung_trich["P"] == [("Q", 2), ("R", 2)]
     assert bd.cap_cung_trich["Q"] == [("P", 2)] and "S" not in bd.cap_cung_trich
     van = B.dong_cung_trich(bd, "P")
-    assert van[0] == "## Thường được trích cùng" and any("[[Q]]" in d and "Tiêu đề Q" in d for d in van)
-    assert B.dong_cung_trich(bd, "S") == []
+    assert van[0] == "## Sơ đồ liên kết của nguồn" and "```mermaid" in van
+    bang = van[van.index("## Thường được trích cùng"):]
+    assert any("[[Q]]" in d and "Tiêu đề Q" in d for d in bang)
+    assert B.dong_cung_trich(bd, "S") == [], "nguồn chỉ một chủ đề, không cặp trích cùng: không thêm mục"
 
 
 # ───────────────────────────── Canvas chủ đề ─────────────────────────────
@@ -344,8 +346,88 @@ def test_canvas_chu_de_hop_le_moi_chu_de_mot_nut_trong_dung_khung():
     assert slug_nut["K1S01"].get("color") == B.MAU_LECH and "🟠" in slug_nut["K1S01"]["text"]
     assert "color" not in slug_nut["K0S03"]
     assert any(n["text"].startswith("# Bản đồ chủ đề") for n in c["nodes"] if n["type"] == "text"), "thiếu chú giải"
+    id_nhom = {n["id"] for n in nhom}
+    slug_cua_id = {n["id"]: s for s, n in slug_nut.items()}
     for e in c["edges"]:
-        assert {e["fromNode"], e["toNode"]} <= {n["id"] for n in nhom}, "cạnh nhóm phải nối hai KHUNG"
+        assert e.get("toEnd") == "none", "quan hệ «chung nguồn» đối xứng: không mũi tên"
+        if {e["fromNode"], e["toNode"]} <= id_nhom:
+            continue
+        a, b = slug_cua_id[e["fromNode"]], slug_cua_id[e["toNode"]]
+        assert bd.nhom_cua[a] == bd.nhom_cua[b] != B.NHOM_RIENG, "đường chủ đề–chủ đề chỉ nối hai chủ đề CÙNG một nhóm thật"
+    # nút 📎 mở sơ đồ trích dẫn: mỗi nhóm một nút, nằm trong khung của nhóm, không đè nút chủ đề
+    lk = [n for n in c["nodes"] if n["type"] == "text" and n["text"].startswith("📎 ")]
+    assert len(lk) == len(B.danh_sach_so_do(bd))
+    for c_ in bd.cum:
+        g = next(n for n in nhom if n["label"].startswith(c_.nhan + " "))
+        n_lk = next(n for n in lk if ("— %s]]" % c_.nhan) in n["text"])
+        assert _trong(n_lk, g) and ("[[%s.canvas|" % B.ten_canvas_nhom(c_)) in n_lk["text"]
+    for a in lk:
+        assert not any(_chong(a, b) for b in van), "nút 📎 đè lên nút chủ đề"
+
+
+def test_canvas_chu_de_duong_noi_chu_de_dung_tap_cap_dung_mau_dung_so():
+    """Đường chủ đề–chủ đề = ĐÚNG tập cặp cùng nhóm chung ≥ 2 nguồn (không thiếu, không thừa); nhãn = số nguồn chung;
+    đỏ khi trong nguồn chung có nguồn đã rút, cam khi đối nghịch, còn lại xám."""
+    chu_de = cd("A", "B", "C", "D", "E")
+    nguon = [ng("N1", "A", "B"), ng("N2", "A", "B"), ng("N3", "A", "B", rut=True),
+             ng("N4", ("B", "apply", "mod"), ("C", "notyet", "mod")), ng("N5", "B", "C"),
+             ng("N6", "A", "C"), ng("N7", "A", "C"),
+             ng("N8", "D", "E"), ng("N9", "D", "E"), ng("N10", "C", "D")]
+    bd = B.phan_tich(chu_de, nguon)
+    assert bd.canh[("A", "B")]["rut"] == 1 and bd.canh[("A", "C")]["rut"] == 0
+    c = _hop_le_canvas(B.canvas_chu_de(bd))
+    ten = {n["id"]: re.search(r"\[\[([^\]]+)\]\]", n["text"]).group(1) for n in c["nodes"]
+           if n["type"] == "text" and n["text"].startswith(("[[", "🔴", "🟠"))}
+    cd_cd = {tuple(sorted((ten[e["fromNode"]], ten[e["toNode"]]))): e for e in c["edges"] if e["fromNode"] in ten}
+    mong = {k for k, e in bd.canh.items() if e["n"] >= B.NGUONG_CHUNG and bd.nhom_cua[k[0]] == bd.nhom_cua[k[1]] != B.NHOM_RIENG}
+    assert set(cd_cd) == mong and ("C", "D") not in cd_cd, "C–D chung 1 nguồn: không vẽ"
+    assert cd_cd[("A", "B")]["label"] == "3" and cd_cd[("A", "B")]["color"] == B.MAU_RUT
+    assert cd_cd[("B", "C")]["color"] == B.MAU_LECH and "color" not in cd_cd[("A", "C")]
+    # CÙNG nhóm nhưng chỉ chung 1 nguồn (A–C) ⇒ không vẽ đường
+    bd2 = B.phan_tich(cd("A", "B", "C"), [ng("M1", "A", "B"), ng("M2", "A", "B"), ng("M3", "B", "C"), ng("M4", "B", "C"), ng("M5", "A", "C")])
+    assert bd2.nhom_cua["A"] == bd2.nhom_cua["C"] != B.NHOM_RIENG, "dữ liệu thử: A và C phải cùng một nhóm"
+    c2 = _hop_le_canvas(B.canvas_chu_de(bd2))
+    ten2 = {n["id"]: re.search(r"\[\[([^\]]+)\]\]", n["text"]).group(1) for n in c2["nodes"]
+            if n["type"] == "text" and n["text"].startswith(("[[", "🔴", "🟠"))}
+    assert {tuple(sorted((ten2[e["fromNode"]], ten2[e["toNode"]]))) for e in c2["edges"] if e["fromNode"] in ten2} == {("A", "B"), ("B", "C")}, \
+        "A–C cùng nhóm nhưng chung 1 nguồn: không vẽ"
+
+
+def test_canvas_chu_de_canh_tam_giac_noi_day_dinh_khong_vong_ngang():
+    """Hồi quy (Obsidian thật 02/12): nhóm 3 chủ đề xếp tam giác; cạnh nút trên ↔ nút dưới-chéo phải đi đáy→đỉnh, không ra phía bên
+    rồi cong vòng ngược (so |dx| với |dy| thô trên nút rộng gấp 3 lần cao)."""
+    bd = B.phan_tich(cd("A", "B", "C"), [ng("N%d" % i, *ab) for i, ab in enumerate((("A", "B"),) * 3 + (("A", "C"),) * 3 + (("B", "C"),) * 2)])
+    c = _hop_le_canvas(B.canvas_chu_de(bd))
+    nut = {n["id"]: n for n in c["nodes"]}
+    for e in c["edges"]:
+        a, b = nut[e["fromNode"]], nut[e["toNode"]]
+        if abs(a["y"] - b["y"]) >= B.NUT_CAO:
+            assert {e["fromSide"], e["toSide"]} == {"top", "bottom"}, e
+
+
+def test_vi_tri_vong_khong_chong_va_tat_dinh():
+    assert B._vi_tri_vong(0)[0] == [] and B._vi_tri_vong(1) == ([(0, 0)], B.NUT_RONG, B.NUT_CAO)
+    for n in range(2, 16):
+        goc, rong, cao = B._vi_tri_vong(n)
+        assert len(goc) == n and goc == B._vi_tri_vong(n)[0]
+        assert min(x for x, _ in goc) == 0 and min(y for _, y in goc) == 0
+        assert rong == max(x for x, _ in goc) + B.NUT_RONG and cao == max(y for _, y in goc) + B.NUT_CAO
+        for i, a in enumerate(goc):
+            for b in goc[i + 1:]:
+                assert abs(a[0] - b[0]) >= B.NUT_RONG + B.KHE or abs(a[1] - b[1]) >= B.NUT_CAO + B.KHE, (n, a, b)
+
+
+def test_thu_tu_vong_cap_noi_manh_nam_ke_nhau():
+    # chuỗi mạnh A–B(9)–C(8)–D(7); A–D chỉ 2 ⇒ quanh vòng A, B, C, D (dây cung ngắn cho cặp mạnh)
+    nguon = []
+    for (a, b), w in {("A", "B"): 9, ("B", "C"): 8, ("C", "D"): 7, ("A", "D"): 2}.items():
+        nguon += [ng("%s%s%d" % (a, b, k), a, b) for k in range(w)]
+    bd = B.phan_tich(cd("A", "B", "C", "D"), nguon)
+    assert B._thu_tu_vong(bd, ["A", "D", "C", "B"]) == ["A", "B", "C", "D"], "xếp theo độ nối, không theo thứ tự vào"
+    assert B._thu_tu_vong(bd, []) == []
+    # cặp chung 1 nguồn KHÔNG có đường vẽ ⇒ không được kéo hai chủ đề lại kề nhau (hoà ⇒ giữ thứ tự vào)
+    mot = SimpleNamespace(canh={("A", "C"): {"n": 1}, ("B", "C"): {"n": 1}})
+    assert B._thu_tu_vong(mot, ["A", "B", "C"]) == ["A", "B", "C"]
 
 
 def test_canvas_chu_de_tat_dinh_khi_doi_thu_tu_dau_vao():
@@ -370,6 +452,230 @@ def test_nhan_nut_khong_lam_gay_lien_ket():
     t = json.loads(B.canvas_chu_de(bd))["nodes"][1]["text"]
     assert t.startswith("[[A]]\n") and "[[gãy]]" not in t and "\n" not in t[len("[[A]]\n"):]
     assert len(t) <= len("[[A]]\n") + B.TRAN_CAU_HOI
+
+
+# ───────────────────────────── sơ đồ trích dẫn từng nhóm ─────────────────────────────
+def _du_lieu_so_do():
+    """Nhóm {A, B, C} + nhóm {D, E}; X riêng lẻ nối ra qua NX; Y riêng lẻ không nối ai; một nguồn nền."""
+    nhieu = ["T%02d" % i for i in range(B.TRAN_NGUON_NEN + 1)]
+    chu_de = cd("A", "B", "C", "D", "E", "X", "Y", *nhieu)
+    nguon = [ng("S1", ("A", "apply", "mod"), ("B", "consider", "mod"), ("C", "notyet", "mod")),
+             ng("S2", "A", "B"), ng("S3", "B", "C"), ng("S4", "A", "C"),
+             ng("CAU", ("A", "apply", "mod"), ("D", "apply", "mod"), rut=True),
+             ng("DE1", "D", "E"), ng("DE2", "D", "E"),
+             ng("NX", ("X", "consider", "mod"), ("E", "apply", "mod")),
+             ng("CHI_A", "A"), ng("Y1", "Y"),
+             ng("NEN", "A", "B", *nhieu)]
+    for i in range(0, len(nhieu) - 1, 2):
+        nguon += [ng("TT%d_%d" % (i, k), nhieu[i], nhieu[i + 1]) for k in range(2)]
+    return chu_de, nguon
+
+
+def test_chon_nguon_dung_dieu_kien_va_bo_nguon_nen():
+    bd = B.phan_tich(*_du_lieu_so_do())
+    nhom_abc = next(c for c in bd.cum if "A" in c.thanh_vien)
+    chon, tong = B._chon_nguon(bd, nhom_abc.thanh_vien)
+    ten = [t for t, _, _ in chon]
+    assert set(ten) == {"S1", "S2", "S3", "S4", "CAU"} and tong == 5
+    assert "NEN" not in ten and "CHI_A" not in ten, "nguồn nền và nguồn chỉ một chủ đề trong nhóm, không nối ra: không vẽ"
+    assert ten[0] == "CAU", "nguồn đã rút luôn được ưu tiên khi cắt trần"
+    assert dict((t, (tr, ngo)) for t, tr, ngo in chon)["CAU"] == (["A"], ["D"])
+
+
+def test_chon_nguon_cat_tran_va_noi_ro():
+    tv = ["A", "B"]
+    nguon = [ng("P%03d" % i, "A", "B") for i in range(B.TOI_DA_NGUON_NHOM + 7)] + [ng("Z_RUT", "A", "B", rut=True)]
+    bd = B.phan_tich(cd(*tv), nguon)
+    chon, tong = B._chon_nguon(bd, tv)
+    assert len(chon) == B.TOI_DA_NGUON_NHOM and tong == B.TOI_DA_NGUON_NHOM + 8 and chon[0][0] == "Z_RUT"
+    sd = B.danh_sach_so_do(bd)[0]
+    van = "\n".join(n["text"] for n in json.loads(B.canvas_nhom(bd, sd, {}))["nodes"])
+    assert "Vẽ %d/%d nguồn" % (B.TOI_DA_NGUON_NHOM, B.TOI_DA_NGUON_NHOM + 8) in van, "cắt trần phải nói rõ"
+
+
+def test_danh_sach_so_do_rieng_le_chi_khi_co_nguon_noi_ra():
+    bd = B.phan_tich(*_du_lieu_so_do())
+    ds = B.danh_sach_so_do(bd)
+    assert [sd.so for sd in ds][-1] == 0 and ds[-1].ten == B.TEN_CANVAS_LE
+    le = ds[-1]
+    assert le.chu_de == ["X"] and [t for t, _, _ in le.nguon] == ["NX"], "Y không nối ai: không vẽ"
+    assert len({sd.ten for sd in ds}) == len(ds), "tên tệp canvas trùng"
+    bd2 = B.phan_tich(cd("A", "B", "Y"), [ng("S1", "A", "B"), ng("S2", "A", "B"), ng("Y1", "Y")])
+    assert [sd.so for sd in B.danh_sach_so_do(bd2)] == [1], "không chủ đề lẻ nào nối ra ⇒ không dựng sơ đồ riêng lẻ"
+
+
+def test_ten_canvas_nhom_an_toan_lam_lien_ket():
+    c = B.Cum(so=3, thanh_vien=[], dai_dien=['Ten/xau:co*ky?tu"<cam>|#^[x]_' + "z" * 60 + "_20261102"])
+    t = B.ten_canvas_nhom(c)
+    assert t.startswith("Nhóm 03 — ") and not re.search(r'[\\/:*?"<>|#^\[\]…]', t)
+    assert len(t) <= len("Nhóm 03 — ") + 40
+    assert B.ten_canvas_nhom(B.Cum(so=4, thanh_vien=[])) == "Nhóm 04"
+
+
+def test_canvas_nhom_ba_cot_mau_theo_quyet_dinh_va_dau_hieu():
+    chu_de, nguon = _du_lieu_so_do()
+    nguon = [B.NguonBD(ten=n.ten, tieu_de=n.tieu_de, rut=n.rut, dong=n.dong, tom_tat=(n.ten == "S2")) for n in nguon]
+    kq = B.dung_ban_do(chu_de, nguon)
+    bd = kq.ban_do
+    sd = next(s for s in B.danh_sach_so_do(bd) if "A" in s.chu_de)
+    c = _hop_le_canvas(kq.canvas_nhom[sd.ten])
+    theo = {}
+    for n in c["nodes"]:
+        m = re.search(r"\[\[([^\]|]+)\]\]", n["text"])
+        if m and not n["text"].startswith("#"):
+            theo.setdefault(m.group(1), n)
+    assert {theo[s]["x"] for s in ("A", "B", "C")} == {B.COT_NHOM_X[0]}
+    assert {theo[t]["x"] for t in ("S1", "S2", "S3", "S4", "CAU")} == {B.COT_NHOM_X[1]}
+    assert theo["D"]["x"] == B.COT_NHOM_X[2], "chủ đề nhóm khác ở cột phải"
+    assert theo["CAU"]["text"].startswith("🔴 [[CAU]]") and theo["CAU"]["color"] == B.MAU_RUT
+    assert theo["S2"]["text"].startswith("🇻🇳 [[S2]]") and "🇻🇳" not in theo["S3"]["text"]
+    dich = kq.ban_do.nhom_cua["D"]
+    assert ("↗ [[%s.canvas|%s]]" % (next(s.ten for s in B.danh_sach_so_do(bd) if "D" in s.chu_de), dich)) in theo["D"]["text"]
+    canh = {(e["fromNode"], e["toNode"]): e for e in c["edges"]}
+    mau = lambda a, b: canh[(theo[a]["id"], theo[b]["id"])].get("color")  # noqa: E731
+    assert mau("A", "S1") == B.MAU_AP_DUNG and mau("B", "S1") == B.MAU_CAN_NHAC and mau("C", "S1") is None
+    assert mau("CAU", "D") == B.MAU_AP_DUNG, "màu đường sang cột phải theo quyết định của chủ đề NGOÀI nhóm"
+    assert all(e.get("toEnd") == "none" for e in c["edges"])
+    for cot in B.COT_NHOM_X:
+        nut = sorted((n for n in c["nodes"] if n["x"] == cot and not n["text"].startswith("#")), key=lambda n: n["y"])
+        assert all(a["y"] + a["height"] <= b["y"] for a, b in zip(nut, nut[1:])), "nút trong một cột chồng nhau"
+
+
+def test_canvas_nhom_cam_khi_mot_chu_de_ghi_ca_hai_thai_cuc():
+    bd = B.phan_tich(cd("A", "B"), [ng("P1", ("A", "apply", "mod"), ("A", "notyet", "mod"), ("B", "consider", "mod")), ng("P2", "A", "B")])
+    sd = B.danh_sach_so_do(bd)[0]
+    c = json.loads(B.canvas_nhom(bd, sd, {}))
+    id_a = next(n["id"] for n in c["nodes"] if n["text"].startswith("🟠 [[A]]") or n["text"].startswith("[[A]]"))
+    id_p1 = next(n["id"] for n in c["nodes"] if "[[P1]]" in n["text"])
+    assert next(e for e in c["edges"] if (e["fromNode"], e["toNode"]) == (id_a, id_p1))["color"] == B.MAU_LECH
+
+
+def test_xep_doc_day_xuong_khi_chong_va_cot_trai_khong_chong():
+    assert B._xep_doc([("b", 10), ("a", 0), ("c", 500)], 100) == {"a": 0, "b": 100, "c": 500}
+    # bốn chủ đề cùng trích đúng hai nguồn ⇒ cùng muốn một độ cao ⇒ phải đẩy xuống, không chồng
+    bd = B.phan_tich(cd("A", "B", "C", "D"), [ng("P1", "A", "B", "C", "D"), ng("P2", "A", "B", "C", "D")])
+    c = json.loads(B.canvas_nhom(bd, B.danh_sach_so_do(bd)[0], {}))
+    trai = sorted((n for n in c["nodes"] if n["x"] == B.COT_NHOM_X[0] and not n["text"].startswith("#")), key=lambda n: n["y"])
+    assert len(trai) == 4 and all(a["y"] + a["height"] <= b["y"] for a, b in zip(trai, trai[1:]))
+
+
+def test_canvas_nhom_cat_tran_chu_de_ngoai_va_noi_ro(monkeypatch):
+    monkeypatch.setattr(B, "TOI_DA_NGOAI_NHOM", 1)
+    bd = B.phan_tich(cd("A", "B", "X1", "X2"),
+                     [ng("P1", "A", "B"), ng("P2", "A", "B"), ng("Q1", "A", "X1"), ng("Q2", "A", "X2"), ng("Q3", "B", "X2")])
+    sd = next(s for s in B.danh_sach_so_do(bd) if s.so == 1)
+    c = json.loads(B.canvas_nhom(bd, sd, {}))
+    phai = [n for n in c["nodes"] if n["x"] == B.COT_NHOM_X[2]]
+    assert [re.search(r"\[\[([^\]|]+)\]\]", n["text"]).group(1) for n in phai] == ["X2"], "vượt trần: giữ chủ đề ngoài chung NHIỀU nguồn nhất"
+    assert {e["toNode"] for e in c["edges"]} & {n["id"] for n in phai} == {phai[0]["id"]}
+    assert "1/2 chủ đề ngoài" in next(n["text"] for n in c["nodes"] if n["text"].startswith("#")), "cắt trần phải nói rõ"
+
+
+def test_trong_tam_go_duong_cat_nhau():
+    # đồ thị PHẲNG (a1–p · a2–q,r · a3–s) đưa vào lộn thứ tự (đang có đường cắt): sau sắp trọng tâm KHÔNG còn cặp đường nào cắt nhau
+    ke_trai = {"a1": ["p"], "a2": ["q", "r"], "a3": ["s"]}
+    ke_giua = {"p": ["a1"], "q": ["a2"], "r": ["a2"], "s": ["a3"]}
+    vt0, vg0 = {"a3": 0, "a1": 1, "a2": 2}, {"r": 0, "s": 1, "p": 2, "q": 3}
+    canh0 = [(vt0[s], vg0[t]) for s, ts in ke_trai.items() for t in ts]
+    assert any((a[0] - b[0]) * (a[1] - b[1]) < 0 for i, a in enumerate(canh0) for b in canh0[i + 1:]), "dữ liệu thử phải có đường cắt"
+    trai, giua = B._trong_tam(["a3", "a1", "a2"], ["r", "s", "p", "q"], ke_trai, ke_giua)
+    vt, vg = {s: i for i, s in enumerate(trai)}, {t: i for i, t in enumerate(giua)}
+    canh = [(vt[s], vg[t]) for s, ts in ke_trai.items() for t in ts]
+    assert not any((a[0] - b[0]) * (a[1] - b[1]) < 0 for i, a in enumerate(canh) for b in canh[i + 1:])
+    assert B._trong_tam(["a3", "a1", "a2"], ["r", "s", "p", "q"], ke_trai, ke_giua) == (trai, giua)
+
+
+def test_so_do_tat_dinh_khi_doi_thu_tu_dau_vao():
+    chu_de, nguon = _du_lieu_so_do()
+    chuan = B.dung_ban_do(chu_de, nguon)
+    for hat in range(3):
+        r = random.Random(hat)
+        a, b = chu_de[:], nguon[:]
+        r.shuffle(a)
+        r.shuffle(b)
+        kq = B.dung_ban_do(a, b)
+        assert kq.canvas_nhom == chuan.canvas_nhom and kq.canvas_chu_de == chuan.canvas_chu_de
+        assert kq.lien_quan == chuan.lien_quan and kq.cung_trich == chuan.cung_trich
+
+
+# ───────────────────────────── Mermaid ở chủ đề / nguồn ─────────────────────────────
+def _mm_khoi(L: list) -> list:
+    van = "\n".join(L)
+    return van.split("```mermaid\n", 1)[1].split("```", 1)[0].splitlines()
+
+
+def test_so_do_mm_chu_de_hinh_sao_hai_phia_lien_ket_va_mau():
+    slugs = ["Z%d" % i for i in range(B.TOI_DA_LIEN_QUAN_MM + 2)]
+    nguon = []
+    for i, s in enumerate(slugs):
+        nguon += [ng("N%d_%d" % (i, k), "A", s, rut=(i == 0 and k == 0)) for k in range(2 * (len(slugs) - i))]
+    nguon += [ng("DN", ("A", "apply", "mod"), ("Z1", "notyet", "mod"))]
+    bd = B.phan_tich(cd("A", *slugs), nguon)
+    mm = _mm_khoi(B.so_do_mm_chu_de(bd, "A"))
+    canh = [d for d in mm if "nguồn chung|" in d]
+    assert len(canh) == B.TOI_DA_LIEN_QUAN_MM, "tối đa 6 hàng xóm"
+    assert sum(d.strip().startswith("C0 ") for d in canh) == 3 and sum(d.strip().endswith(" C0") for d in canh) == 3, "sao cân hai phía"
+    assert not any(re.match(r"\s+H\d+ -", d) and "C0" not in d for d in mm), "không vẽ đường giữa các hàng xóm"
+    style = {int(m.group(1)): m.group(2) for m in (re.match(r"\s+linkStyle (\d+) stroke:(#\w+)", d) for d in mm) if m}
+    assert style[0] == B.MAU_HEX[B.MAU_RUT] and style[1] == B.MAU_HEX[B.MAU_LECH] and max(style) < len(canh)
+    lk = next(d for d in mm if "internal-link" in d)
+    assert lk.strip() == "class C0,H1,H2,H3,H4,H5,H6 internal-link"
+    assert B.so_do_mm_chu_de(bd, "KHONG_CO") == []
+
+
+def test_nhan_mm_ten_xau_rut_gon_va_khong_gan_lien_ket():
+    assert B._nhan_mm_ghi_chu("PMID 123") == ("PMID 123", True)
+    nhan, bam = B._nhan_mm_ghi_chu('Ten (xau) "co" [ngoac]_20261102')
+    assert bam is False and not re.search(r'["\[\]{}()|<>#%;]', nhan)
+    bd = B.phan_tich(cd("A", "B(x)"), [ng("N1", "A", "B(x)"), ng("N2", "A", "B(x)")])
+    mm = _mm_khoi(B.so_do_mm_chu_de(bd, "A"))
+    assert next(d for d in mm if "internal-link" in d).strip() == "class C0 internal-link", "tên có ngoặc: không gắn liên kết (sơ đồ gãy)"
+
+
+def test_so_do_mm_nguon_uu_tien_quyet_dinh_thieu_so_va_dem_phan_con_lai():
+    ts = ["T%02d" % i for i in range(B.TOI_DA_CHU_DE_MM + 4)]
+    dong = [(s, "apply", "mod") for s in ts[:-1]] + [(ts[-1], "notyet", "mod")]
+    bd = B.phan_tich(cd(*ts), [B.NguonBD(ten="P", tieu_de="P", dong=tuple(dong))])
+    mm = _mm_khoi(B.so_do_mm_nguon(bd, "P"))
+    assert mm[1].strip() == 'S0(("P"))' and '    T1["%s"]' % ts[-1] in mm, "chủ đề quyết định thiểu số vẽ TRƯỚC"
+    assert any('TK["… và %d chủ đề khác"]' % (len(ts) - B.TOI_DA_CHU_DE_MM) in d for d in mm)
+    assert "    T1 ---|Chưa đủ| S0" in mm and "    T2 ---|Áp dụng ngay| S0" in mm
+    style = {int(m.group(1)): m.group(2) for m in (re.match(r"\s+linkStyle (\d+) stroke:(#\w+)", d) for d in mm) if m}
+    assert 0 not in style and style[1] == B.MAU_HEX[B.MAU_AP_DUNG], "«Chưa đủ» để xám, «Áp dụng ngay» xanh lá"
+    assert B.so_do_mm_nguon(B.phan_tich(cd("A"), [ng("Q", "A")]), "Q") == []
+
+
+def test_so_do_mm_nguon_nguon_trich_cung_da_rut_to_do():
+    bd = B.phan_tich(cd("A", "B"), [ng("P", "A", "B"), ng("R", "A", "B", rut=True)])
+
+    def kieu(L):
+        return {int(m.group(1)): m.group(2) for m in (re.match(r"\s+linkStyle (\d+) stroke:(#\w+)", d) for d in L) if m}
+    mm = _mm_khoi(B.so_do_mm_nguon(bd, "P"))
+    assert "    S0 -.-|2 chủ đề chung| N1" in mm and '    N1["R"]' in mm
+    assert kieu(mm).get(2) == B.MAU_HEX[B.MAU_RUT], "nguồn trích cùng đã rút: đường đỏ (đường thứ 3, sau hai đường chủ đề)"
+    assert 2 not in kieu(_mm_khoi(B.so_do_mm_nguon(bd, "R"))), "nguồn trích cùng chưa rút: đường xám"
+
+
+def test_dong_lien_quan_va_cung_trich_co_lien_ket_so_do_nhom():
+    kq = B.dung_ban_do(*_du_lieu_so_do())
+    sd_a = next(s for s in B.danh_sach_so_do(kq.ban_do) if "A" in s.chu_de)
+    a = "\n".join(kq.lien_quan["A"])
+    assert ("[[%s.canvas|mở sơ đồ]]" % sd_a.ten) in a and "```mermaid" in a
+    assert a.index("```mermaid") < a.index("| Chủ đề |"), "sơ đồ trước bảng"
+    assert "📎" not in "\n".join(kq.lien_quan["Y"]), "chủ đề không nằm trên sơ đồ nào: không liên kết giả"
+    cau = "\n".join(kq.cung_trich["CAU"])
+    sd_d = next(s for s in B.danh_sach_so_do(kq.ban_do) if "D" in s.chu_de)
+    assert ("[[%s.canvas|" % sd_a.ten) in cau and ("[[%s.canvas|" % sd_d.ten) in cau, "nguồn cầu nối có trên sơ đồ của CẢ hai nhóm"
+    assert "## Thường được trích cùng" not in cau, "CAU không có cặp trích cùng: chỉ có sơ đồ"
+    assert "CHI_A" not in kq.cung_trich and "NEN" in kq.cung_trich, "nguồn nền vẫn có sơ đồ chủ đề trích nó"
+
+
+def test_than_trang_liet_ke_so_do_nhom():
+    kq = B.dung_ban_do(*_du_lieu_so_do())
+    van = "\n".join(kq.than_trang)
+    for sd in B.danh_sach_so_do(kq.ban_do):
+        assert "[[%s.canvas|" % sd.ten in van
+    assert "> 📎 [[%s.canvas|" % B.danh_sach_so_do(kq.ban_do)[0].ten in van
 
 
 # ───────────────────────────── Canvas đề tài ─────────────────────────────
@@ -508,6 +814,42 @@ def test_dung_ban_sao_co_trang_canvas_muc_lien_quan_va_tat_dinh():
     assert "🟠" in trang, "Tim «Áp dụng» ↔ Thận «Chưa đủ» với PMID 101 là đối nghịch"
     phoi = a["%s/Phoi_20261101.md" % X.THU_MUC_CHU_DE]
     assert 'nhom_chu_de: "%s"' % B.NHOM_RIENG in phoi
+
+
+def test_dung_ban_sao_ghi_so_do_nhom_va_danh_dau_tom_tat_tieng_viet():
+    ds = _kho()
+    a = X.dung_ban_sao(ds, [], X.NguonRut(), HOM_NAY)
+    so_do = [r for r in a if r.startswith("%s/%s/" % (X.THU_MUC_CHI_MUC, B.THU_MUC_NHOM))]
+    assert so_do and all(r.endswith(".canvas") for r in so_do)
+    for r in so_do:
+        _hop_le_canvas(a[r])
+    tim = a["%s/Tim_20261101.md" % X.THU_MUC_CHU_DE]
+    ten = so_do[0].rsplit("/", 1)[1][:-len(".canvas")]
+    assert "[[%s.canvas|mở sơ đồ]]" % ten in tim, "chủ đề trỏ tới ĐÚNG tệp sơ đồ đã ghi"
+    assert "🇻🇳 [[" not in "".join(a[r] for r in so_do), "không đo được kho tóm tắt ⇒ không đánh dấu"
+    pb = X.chuoi_phien_ban(ds)
+    hub = X.gom_hub(ds, X.NguonRut(), pb)
+    ten_map = X.lap_ten_hub(hub.keys())
+    kho = X.TT.KhoTomTat(do_duoc=True, theo_pmid={"101": object()})
+    kq = X.ban_do_tong_quan(ds, hub, pb, ten_map, None, None, HOM_NAY, kho)
+    assert kq.ban_do.nguon["PMID 101"].tom_tat is True and kq.ban_do.nguon["PMID 102"].tom_tat is False
+    assert any("🇻🇳 [[PMID 101]]" in v for v in kq.canvas_nhom.values())
+    assert X.ban_do_tong_quan(ds, hub, pb, ten_map, None, None, HOM_NAY, X.TT.KhoTomTat()).ban_do.nguon["PMID 101"].tom_tat is False, \
+        "kho không đo được ≠ có bản"
+
+
+def test_dung_ban_sao_noi_kho_tom_tat_that_vao_so_do_nhom(tmp_path):
+    """Đi trọn đường thật: kho TomTatChungCu trên đĩa → nap_kho → dung_ban_sao ⇒ 🇻🇳 trên sơ đồ nhóm KHỚP mục tóm tắt ở hồ sơ nguồn."""
+    tm = tmp_path / "TomTatChungCu"
+    (tm / "_nguon").mkdir(parents=True)
+    (tm / "_nguon" / "PMID-101.json").write_text(json.dumps(
+        {"phien_ban_khuon": 2, "khoa": "PMID-101", "pmid": "101", "doi": "", "loai_thiet_ke": "rct", "thiet_ke_mo_ta": "Thử nghiệm ngẫu nhiên"},
+        ensure_ascii=False), encoding="utf-8")
+    a = X.dung_ban_sao(_kho(), [], X.NguonRut(), HOM_NAY, kho_tom_tat=X.TT.nap_kho(tm))
+    so_do = "".join(v for r, v in a.items() if r.startswith("%s/%s/" % (X.THU_MUC_CHI_MUC, B.THU_MUC_NHOM)))
+    assert "🇻🇳 [[PMID 101]]" in so_do and "🇻🇳 [[PMID 102]]" not in so_do
+    assert "## Tóm tắt chứng cứ tiếng Việt" in a["%s/PMID 101.md" % X.THU_MUC_BANG_CHUNG]
+    assert "## Tóm tắt chứng cứ tiếng Việt" not in a["%s/PMID 102.md" % X.THU_MUC_BANG_CHUNG]
 
 
 def test_khong_nap_duoc_module_ban_do_thi_khong_co_gi_nua_voi(monkeypatch):
