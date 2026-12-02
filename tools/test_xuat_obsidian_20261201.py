@@ -1050,3 +1050,37 @@ def test_ba_ban_noi_tiep_so_sanh_tung_cap_lien_ke():
     assert (pb[s1].ban_truoc, pb[s2].ban_truoc) == (s0, s1), "bản trước = bản LIỀN KỀ, không phải bản đầu"
     assert [r["title"] for r in pb[s1].so_sanh["them"]] == ["Hai"] and [r["title"] for r in pb[s2].so_sanh["them"]] == ["Ba"]
     assert pb[s2].so_sanh["ngay_cu"] == "2026-10-01" and pb[s2].so_sanh["so_cu"] == 2
+
+
+# ───────────────────────────── đồng bộ ba nơi: lượt GHI thật (02/12/2026) ─────────────────────────────
+def test_dong_bo_ba_noi_luot_ghi_mang_van_tay_va_phong_nguoc_chi_khi_ap_dung(tmp_path, monkeypatch):
+    """Lượt `--ap-dung` thật: trang «Đồng bộ ba nơi» vào vault + manifest mang vân tay ảnh chụp; ảnh chụp đổi ⇒ `--kiem` báo cũ;
+    ghi lại ⇒ hồ sơ nguồn mang trạng thái. Phóng ngược (đo lại ảnh chụp cũ) CHỈ sau lượt GHI, không sau chạy thử."""
+    if X.DBN is None or X.DC is None:
+        pytest.skip("lớp đồng bộ ba nơi không nạp được")
+    goi = []
+    monkeypatch.setattr(X, "phong_doi_chieu_neu_cu", lambda goc: goi.append(Path(goc)) or False)
+    rc, goc, vault = chay_dung(tmp_path, {"WebDashboard_EBM_A.html": dash("Câu hỏi A", [muc(pmid="111", dec="apply")])})
+    assert rc == 0 and goi == [goc]
+    mf = json.loads((vault / X.TEN_MANIFEST).read_text(encoding="utf-8"))
+    assert mf["doi_chieu"] == {"van_tay": None} and X.DUONG_DONG_BO in mf["tep"]
+    assert "⚪ CHƯA ĐO ĐƯỢC" in (vault / X.DUONG_DONG_BO).read_text(encoding="utf-8")
+    assert X.da_cu(vault, goc, BAY_GIO) == (False, "")
+    bang = {"hang": [{"id": "PMID 111", "khoa": "pmid:111", "chu_de": ["WebDashboard_EBM_A.html"], "tieu_de": "T", "dat_sao": True,
+                      "endnote": "thieu", "so_ban_ghi": 0, "toan_van": None, "sao": "chua_xet", "rut_bai": False, "obsidian": "co",
+                      "trang_thai": "thieu_endnote"}], "de_tai": []}
+    anh = {"phien_ban": X.DC.PHIEN_BAN, "do_luc": "2026-12-01T11:00:00+07:00", "dau_van": "dv", "he_chung_cu": {"do_duoc": True, "ly_do": ""},
+           "endnote": {"bat": True, "do_duoc": True, "ly_do": "", "so_ban_ghi": 10}, "obsidian": {"bat": True, "do_duoc": True, "ly_do": ""},
+           "bang": bang, "vet": X.DC.sha16(bang)}
+    (goc / "state").mkdir()
+    (goc / "state" / X.DC.TEP_ANH_CHUP.name).write_text(json.dumps(anh), encoding="utf-8")
+    cu, vi_sao = X.da_cu(vault, goc, BAY_GIO)
+    assert cu is True and "đối chiếu" in vi_sao
+    assert X.chay(args(vault, goc, im=True), BAY_GIO, cong_ok) == 0 and goi == [goc], "chạy thử: không phóng gì"
+    assert X.chay(args(vault, goc, ap_dung=True, im=True), BAY_GIO, cong_ok) == 0 and goi == [goc, goc]
+    mf = json.loads((vault / X.TEN_MANIFEST).read_text(encoding="utf-8"))
+    assert mf["doi_chieu"] == {"van_tay": X.DC.van_tay_noi_dung(anh)} and X.da_cu(vault, goc, BAY_GIO) == (False, "")
+    hub = (vault / X.THU_MUC_BANG_CHUNG / "PMID 111.md").read_text(encoding="utf-8")
+    assert doc_fm(vault / X.THU_MUC_BANG_CHUNG / "PMID 111.md")["dong_bo_endnote"] == "thieu_endnote" and "**EndNote:** chưa có" in hub
+    trang = (vault / X.DUONG_DONG_BO).read_text(encoding="utf-8")
+    assert "## Cần xử lý (1)" in trang and "| [[PMID 111]] |" in trang and "| [[%s]] |" % X.slug_chu_de("WebDashboard_EBM_A.html") in trang

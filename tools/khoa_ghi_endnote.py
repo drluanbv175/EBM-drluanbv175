@@ -186,6 +186,37 @@ def _tha_khoa(tep: Path | None = None) -> None:
             tep.unlink()
         except OSError:
             pass
+        if Path(tep) == _TEP_KHOA_THAT:
+            _phong_doi_chieu()
+
+
+# ── Sự kiện «EndNote vừa được ghi» (02/12/2026) ──
+# Bác sĩ 02/12/2026: «…đảm bảo tự động đồng bộ với hệ thống và với Endnote». Đo cùng ngày: đối chiếu ba nơi (hệ ↔ EndNote ↔
+# Obsidian) chỉ làm mới lúc MỞ PHIÊN ⇒ nạp/gắn thẻ/gắn tệp giữa phiên không hiện ở vault tới phiên sau. Khoá ghi được NHẢ (tiến trình
+# thoát, hoặc hết khối `giu_khoa_ghi` của máy chủ MCP) đúng sau khi có ≥ 1 lệnh ghi thật — chỗ duy nhất mọi đường ghi cùng đi qua.
+# Ranh giới: kết nối PHỤ — nuốt mọi lỗi, không đổi kết quả/độ trễ lượt ghi (KN-09); chỉ PHÓNG `doi_chieu_ba_noi.py --phong-nen` (chỉ
+# ĐỌC EndNote, có khoá riêng, tự xâu tiếp làm mới vault khi nội dung đổi); chỉ khi nhả ĐÚNG tệp khoá thật (chốt hồi quy/test trỏ khoá
+# vào thư mục tạm ⇒ không phóng); dưới pytest/ngoài macOS không phóng; tắt bằng EBM_KHONG_DOI_CHIEU_SAU_GHI=1.
+_TEP_KHOA_THAT = TEP_KHOA
+
+
+def _phong_doi_chieu(spawner=None, bo_qua=None) -> bool:
+    """Phóng `doi_chieu_ba_noi.py --phong-nen` ở NỀN, tách tiến trình. True nếu đã phóng. Không bao giờ ném."""
+    try:
+        if os.environ.get("EBM_KHONG_DOI_CHIEU_SAU_GHI") == "1" or (bo_qua or _bo_qua)():
+            return False
+        cong_cu = Path(__file__).resolve().with_name("doi_chieu_ba_noi.py")
+        if not cong_cu.is_file():
+            return False
+        lenh = [sys.executable, str(cong_cu), "--phong-nen"]
+        if spawner is not None:
+            spawner(lenh)
+            return True
+        subprocess.Popen(lenh, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL,
+                         cwd=str(cong_cu.parents[1]), start_new_session=True)
+        return True
+    except Exception:  # noqa: BLE001 — kết nối phụ: không bao giờ làm hỏng lượt ghi
+        return False
 
 
 def _tha_khi_thoat() -> None:

@@ -8,13 +8,21 @@ nguồn nào nối các mảng, đề tài nghiên cứu chạm tới phần nà
 dữ liệu hệ đã có:
 
 1. **Bản đồ chủ đề** (Canvas): chủ đề được gom thành NHÓM theo số nguồn chung (thuật toán gom cộng đồng tham lam
-   Clauset–Newman–Moore, số nguyên, TẤT ĐỊNH). Mỗi nhóm là một khung; đường nối giữa các khung ghi số nguồn chung; viền
-   đỏ = chủ đề có nguồn đã rút/quan ngại; cam = có nguồn mà hai chủ đề ra quyết định ĐỐI NGHỊCH («Áp dụng ngay» ↔ «Chưa đủ thay đổi»;
-   chênh nhẹ «Áp dụng» ↔ «Cân nhắc» chiếm 148/177 cặp lệch đo thật 02/12/2026 nên không tô — vẫn đủ ở «Lệch giữa các chủ đề»).
-2. **Bản đồ đề tài** (Canvas): đề tài nghiên cứu G0–G10 → nguồn tài liệu tham khảo có hồ sơ trong kho → chủ đề lâm sàng
+   Clauset–Newman–Moore, số nguyên, TẤT ĐỊNH). Mỗi nhóm là một khung, chủ đề xếp VÒNG trong khung và có ĐƯỜNG NỐI giữa hai chủ
+   đề cùng nhóm chung ≥ 2 nguồn (số trên đường = số nguồn chung; dây cung không đè nút khác); đường nối giữa các khung ghi số
+   nguồn nối hai nhóm; viền/đường đỏ = có nguồn đã rút/quan ngại; cam = có nguồn mà hai chủ đề ra quyết định ĐỐI NGHỊCH
+   («Áp dụng ngay» ↔ «Chưa đủ thay đổi»; chênh nhẹ «Áp dụng» ↔ «Cân nhắc» chiếm 148/177 cặp lệch đo thật 02/12/2026 nên không tô
+   — vẫn đủ ở «Lệch giữa các chủ đề»). Mỗi khung có nút 📎 mở sơ đồ trích dẫn của nhóm.
+2. **Sơ đồ trích dẫn từng nhóm** (Canvas, thư mục «Sơ đồ trích dẫn theo nhóm»; bác sĩ 02/12/2026: «không có sự kết nối giữa
+   các vấn đề và giữa các trích dẫn»): chủ đề của nhóm (trái) — TỪNG nguồn được ≥ 2 chủ đề ấy cùng trích hoặc nối sang nhóm
+   khác (giữa; 🔴 rút/quan ngại, 🇻🇳 có bản tóm tắt chứng cứ tiếng Việt) — chủ đề nhóm khác (phải, ↗ mở sơ đồ nhóm kia). Màu
+   đường = quyết định của chủ đề với nguồn đó (xanh lá «Áp dụng ngay», xanh lơ «Cân nhắc», xám «Chưa đủ», cam = cùng chủ đề ghi
+   cả hai thái cực). Hai cột sắp trọng tâm (kiểu Sugiyama) cho ít đường cắt; trần số nguồn/chủ đề ngoài, cắt trần thì nói rõ.
+3. **Bản đồ đề tài** (Canvas): đề tài nghiên cứu G0–G10 → nguồn tài liệu tham khảo có hồ sơ trong kho → chủ đề lâm sàng
    cùng trích nguồn đó (nơi một nguồn bị rút sẽ lan tới).
-3. **Trang «Bản đồ tổng quan»** + mục «Chủ đề liên quan» ở mỗi chủ đề + mục «Thường được trích cùng» ở mỗi nguồn: các liên
-   kết Obsidian thật ⇒ Graph view/Local graph/Backlinks cho thấy hàng xóm gần nhất thay vì cả cục len.
+4. **Trang «Bản đồ tổng quan»** + mục «Chủ đề liên quan» ở mỗi chủ đề (sơ đồ Mermaid hình sao, bấm tên để mở) + mục «Sơ đồ liên
+   kết của nguồn»/«Thường được trích cùng» ở mỗi nguồn (Mermaid: chủ đề trích nó, chữ trên đường = quyết định — nguồn trích
+   cùng): các liên kết Obsidian thật ⇒ Graph view/Local graph/Backlinks cho thấy hàng xóm gần nhất thay vì cả cục len.
 
 Nguyên tắc (giữ nguyên luật của vault):
 - ĐỌC MỘT CHIỀU, chỉ TRÌNH BÀY: không đổi `decision`/`gradeLevel`, không phán bên nào đúng, không nâng/hạ mức chứng cứ. Hai chủ
@@ -42,6 +50,8 @@ from dataclasses import dataclass, field
 TEN_TRANG = "Bản đồ tổng quan"
 TEN_CANVAS_CHU_DE = "Bản đồ chủ đề"
 TEN_CANVAS_DE_TAI = "Bản đồ đề tài"
+THU_MUC_NHOM = "Sơ đồ trích dẫn theo nhóm"   # thư mục con (trong «01 Chỉ mục») chứa mỗi nhóm một canvas chủ đề ↔ nguồn ↔ chủ đề nhóm khác
+TEN_CANVAS_LE = "Riêng lẻ — chủ đề và nguồn nối ra ngoài"
 CUNG_CO_KIEM_CHUNG = "Cần bác sĩ kiểm chứng"
 
 NGUONG_CHUNG = 2          # hai chủ đề «gần nhau» khi chung ≥ 2 nguồn (chung 1 nguồn có thể là nguồn đại cương, không đủ để gom nhóm)
@@ -66,7 +76,17 @@ CHU_GIAI_RONG, CHU_GIAI_CAO = 980, 270
 
 MAU_NHOM = ("4", "5", "6")     # xanh lá · xanh lơ · tím — cố ý KHÔNG dùng đỏ/cam/vàng (dành cho cảnh báo)
 MAU_RUT, MAU_LECH = "1", "2"   # đỏ · cam
+MAU_AP_DUNG, MAU_CAN_NHAC = "4", "5"   # đường chủ đề → nguồn trong sơ đồ nhóm: xanh lá «Áp dụng ngay» · xanh lơ «Cân nhắc» (xám = «Chưa đủ»)
 NHOM_RIENG = "Riêng lẻ"
+LINK_CAO, LINK_RONG = 60, 440  # nút «📎 mở sơ đồ trích dẫn của nhóm» đặt ngay dưới nhãn khung
+RONG_KHUNG_TOI_THIEU = 2 * NUT_RONG + 3 * KHE   # khung hẹp hơn thì nhãn khung bị cắt
+TOI_DA_NGUON_NHOM = 80         # nguồn vẽ trong MỘT sơ đồ nhóm (đo thật 02/12: nhiều nhất 30 nguồn chung + 23 nguồn cầu nối)
+TOI_DA_NGOAI_NHOM = 40         # chủ đề nhóm khác vẽ ở cột phải
+TOI_DA_LIEN_QUAN_MM = 6        # hàng xóm vẽ trong sơ đồ Mermaid của một chủ đề / nguồn trích cùng ở sơ đồ của một nguồn
+VONG_TRONG_TAM = 4             # số lượt sắp trọng tâm (Sugiyama) giữa cột chủ đề và cột nguồn
+COT_NHOM_X = (0, 640, 1300)    # sơ đồ nhóm: cột chủ đề của nhóm · cột nguồn · cột chủ đề nhóm khác
+RONG_NGUON_NHOM, CAO_NGUON_NHOM = 360, 120
+MAU_HEX = {"1": "#c62828", "2": "#e65100", "4": "#2e7d32", "5": "#00838f"}   # cùng nghĩa màu Canvas, dùng cho Mermaid
 
 
 # ───────────────────────────── dữ liệu vào ─────────────────────────────
@@ -82,6 +102,7 @@ class NguonBD:
     tieu_de: str = ""
     rut: bool = False              # đã rút / có quan ngại
     dong: tuple = ()               # ((slug chủ đề, decision, gradeLevel), ...) — CHỈ bản hiện hành
+    tom_tat: bool = False          # có bản tóm tắt chứng cứ tiếng Việt đầy đủ trong hồ sơ nguồn (🇻🇳 trên sơ đồ)
 
 
 @dataclass(frozen=True)
@@ -110,7 +131,7 @@ class Cum:
 class BanDo:
     chu_de: dict
     nguon: dict
-    canh: dict                      # {(a, b): {"n": int, "khac": int, "nghich": int, "nguon": [tên...]}} a < b, chỉ nguồn không phải nền
+    canh: dict                      # {(a, b): {"n", "khac", "nghich", "rut": int, "nguon": [tên...]}} a < b, chỉ nguồn không phải nền
     cum: list
     le: list
     nen: list                       # [(tên nguồn, số chủ đề)]
@@ -120,6 +141,7 @@ class BanDo:
     nghich: set                     # chủ đề có nguồn mà hai chủ đề ra quyết định ĐỐI NGHỊCH (Áp dụng ngay ↔ Chưa đủ thay đổi)
     canh_cum: list                  # [{"a": so, "b": so, "n": int, "nghich": int, "rut": bool}] đã lọc để vẽ
     cap_cung_trich: dict            # {tên nguồn: [(tên nguồn khác, số chủ đề chung)]}
+    chu_de_cua: dict = field(default_factory=dict)   # {tên nguồn: [slug chủ đề hiện hành trích nó]} (kể cả nguồn nền)
 
 
 @dataclass
@@ -131,6 +153,7 @@ class KetQua:
     lien_quan: dict                 # {slug: [dòng markdown]}
     cung_trich: dict                # {tên nguồn: [dòng markdown]}
     nhom: dict                      # {slug: "Nhóm 03" | "Riêng lẻ"}
+    canvas_nhom: dict = field(default_factory=dict)   # {tên tệp (không đuôi): JSON Canvas} — sơ đồ trích dẫn của từng nhóm
 
 
 # ───────────────────────────── tiện ích ─────────────────────────────
@@ -259,9 +282,11 @@ def phan_tich(chu_de: list, nguon: list, tran_nen: int = TRAN_NGUON_NEN, nguong:
             continue
         for i, a in enumerate(ts):
             for b in ts[i + 1:]:
-                e = canh.setdefault((a, b), {"n": 0, "khac": 0, "nghich": 0, "nguon": []})
+                e = canh.setdefault((a, b), {"n": 0, "khac": 0, "nghich": 0, "rut": 0, "nguon": []})
                 e["n"] += 1
                 e["nguon"].append(n.ten)
+                if n.rut:
+                    e["rut"] += 1
                 if _khac_nhau(n, a, b):
                     e["khac"] += 1
                 if _doi_nghich(n, a, b):
@@ -337,7 +362,7 @@ def phan_tich(chu_de: list, nguon: list, tran_nen: int = TRAN_NGUON_NEN, nguong:
     for t in cap_cung:
         cap_cung[t].sort(key=lambda x: (-x[1], x[0]))
     return BanDo(chu_de=cd, nguon=ng, canh=canh, cum=cum, le=le, nen=nen, cau_noi=cau_noi, nhom_cua=nhom_cua, rut=rut, nghich=nghich,
-                 canh_cum=canh_cum, cap_cung_trich=cap_cung)
+                 canh_cum=canh_cum, cap_cung_trich=cap_cung, chu_de_cua=topics_of)
 
 
 # ───────────────────────────── Canvas ─────────────────────────────
@@ -355,6 +380,81 @@ def _kich_thuoc_khung(n: int) -> tuple:
     cot = max(1, min(5, math.ceil(math.sqrt(n))))
     hang = math.ceil(n / cot)
     return cot, hang, KHE + cot * (NUT_RONG + KHE), DAU_NHOM + hang * (NUT_CAO + KHE)
+
+
+def _w(bd: BanDo, a: str, b: str) -> int:
+    """Số nguồn chung của hai chủ đề nếu đủ ngưỡng «gần nhau», ngược lại 0."""
+    e = bd.canh.get(_khoa_cap(a, b))
+    return e["n"] if e and e["n"] >= NGUONG_CHUNG else 0
+
+
+def _thu_tu_vong(bd: BanDo, tv: list) -> list:
+    """Thứ tự các chủ đề quanh vòng: chuỗi tham lam — bắt đầu từ chủ đề nối chặt nhất (đầu `tv`), mỗi bước lấy chủ đề chung nhiều
+    nguồn nhất với chủ đề vừa đặt (hoà: với chủ đề đầu vòng, rồi thứ tự trong `tv`) ⇒ cặp nối mạnh nằm KỀ nhau, dây cung ngắn."""
+    con = list(tv)
+    ra = [con.pop(0)] if con else []
+    while con:
+        k = max(range(len(con)), key=lambda i: (_w(bd, ra[-1], con[i]), _w(bd, ra[0], con[i]), -i))
+        ra.append(con.pop(k))
+    return ra
+
+
+def _vi_tri_vong(n: int) -> tuple:
+    """([(x, y) góc trên-trái từng nút], rộng, cao) của n nút đặt quanh một ellipse, gốc ở góc trên-trái khung bao.
+
+    Vì sao vòng (bác sĩ 02/12: «không có sự kết nối giữa các vấn đề»): đường nối giữa các chủ đề trong nhóm là DÂY CUNG — không đè
+    lên nút khác như khi xếp lưới. Bán trục tăng từng nấc (số nguyên) tới khi mọi cặp nút cách nhau ≥ KHE theo một trục; sin/cos
+    làm tròn 6 chữ số trước khi nhân ⇒ cùng kết quả trên mọi máy."""
+    if n <= 1:
+        return [(0, 0)] * n, NUT_RONG, NUT_CAO
+    huong = [(round(math.sin(2 * math.pi * i / n), 6), round(-math.cos(2 * math.pi * i / n), 6)) for i in range(n)]
+    nac = 0
+    while True:
+        nac += 1
+        rx, ry = 160 + 20 * nac, 60 + 8 * nac
+        tam = [(int(round(rx * sx)), int(round(ry * sy))) for sx, sy in huong]
+        if all(abs(a[0] - b[0]) >= NUT_RONG + KHE or abs(a[1] - b[1]) >= NUT_CAO + KHE for i, a in enumerate(tam) for b in tam[i + 1:]):
+            break
+    x0, y0 = min(x for x, _ in tam), min(y for _, y in tam)
+    goc = [(x - x0, y - y0) for x, y in tam]
+    return goc, max(x for x, _ in goc) + NUT_RONG, max(y for _, y in goc) + NUT_CAO
+
+
+def _bo_cuc_khung(bd: BanDo, tv: list, vong: bool, co_lien_ket: bool) -> tuple:
+    """(rộng, cao, [(slug, x, y)] toạ độ tương đối trong khung, (x, y, rộng) nút liên kết | None) của một khung nhóm.
+    Nhóm thật xếp VÒNG; khung «riêng lẻ» (không có đường nối bên trong) xếp lưới cho gọn."""
+    dau = DAU_NHOM + ((LINK_CAO + KHE) if co_lien_ket else 0)
+    if vong:
+        thu_tu = _thu_tu_vong(bd, tv)
+        goc, rong, cao = _vi_tri_vong(len(thu_tu))
+        rong_khung = max(rong + 2 * KHE, RONG_KHUNG_TOI_THIEU)
+        lech = (rong_khung - rong) // 2
+        nut = [(s, lech + x, dau + y) for s, (x, y) in zip(thu_tu, goc)]
+        cao_khung = dau + cao + KHE
+    else:
+        cot, _, rong_khung, cao0 = _kich_thuoc_khung(len(tv))
+        nut = [(s, KHE + (i % cot) * (NUT_RONG + KHE), dau + (i // cot) * (NUT_CAO + KHE)) for i, s in enumerate(tv)]
+        cao_khung = cao0 + (dau - DAU_NHOM)
+    lk = (KHE, DAU_NHOM, min(LINK_RONG, rong_khung - 2 * KHE)) if co_lien_ket else None
+    return rong_khung, cao_khung, nut, lk
+
+
+def _canh_canvas(id_: str, tu_nut: str, tu: tuple, den_nut: str, den: tuple, nhan: str = "", mau: str | None = None,
+                 ti_le: tuple = (1, 1)) -> dict:
+    """Cạnh Canvas KHÔNG mũi tên (quan hệ «chung nguồn» là đối xứng); cạnh nối hai nút theo phía đối diện gần nhất.
+    `ti_le` = (rộng, cao) để so độ lệch ngang/dọc THEO KÍCH THƯỚC NÚT: nút chủ đề rộng gấp ~3 lần cao, so thô |dx| với |dy| làm
+    cạnh nối nút trên với nút dưới-chéo ra phía bên rồi cong vòng ngược lại (thấy trên Obsidian thật 02/12/2026)."""
+    dx, dy = den[0] - tu[0], den[1] - tu[1]
+    if abs(dx) * ti_le[1] >= abs(dy) * ti_le[0]:
+        p1, p2 = ("right", "left") if dx > 0 else ("left", "right")
+    else:
+        p1, p2 = ("bottom", "top") if dy > 0 else ("top", "bottom")
+    e = {"id": id_, "fromNode": tu_nut, "fromSide": p1, "toNode": den_nut, "toSide": p2, "toEnd": "none"}
+    if nhan:
+        e["label"] = nhan
+    if mau:
+        e["color"] = mau
+    return e
 
 
 def _thu_tu_dat(bd: BanDo) -> list:
@@ -492,11 +592,16 @@ def _hop(pos: dict, so: int) -> tuple:
     return x + r / 2.0, y + c / 2.0
 
 
-def canvas_chu_de(bd: BanDo) -> str:
+def canvas_chu_de(bd: BanDo, ten_so_do: dict | None = None) -> str:
+    """Bản đồ chủ đề: mỗi nhóm một khung, chủ đề xếp VÒNG trong khung, ĐƯỜNG NỐI giữa hai chủ đề chung ≥ 2 nguồn (số trên đường =
+    số nguồn chung), đường nối giữa các khung, và trong mỗi khung một nút 📎 mở sơ đồ trích dẫn của nhóm.
+    `ten_so_do`: {số nhóm (0 = riêng lẻ): tên tệp canvas sơ đồ trích dẫn}; None ⇒ tự tính."""
+    if ten_so_do is None:
+        ten_so_do = {sd.so: sd.ten for sd in danh_sach_so_do(bd)}
     nodes: list = []
     pos: dict = {}                       # {số nhóm (0 = riêng lẻ): (x, y, rộng, cao)}
-    kich = {c.so: _kich_thuoc_khung(len(c.thanh_vien)) for c in bd.cum}
     cum_theo_so = {c.so: c for c in bd.cum}
+    bo_cuc = {c.so: _bo_cuc_khung(bd, c.thanh_vien, True, c.so in ten_so_do) for c in bd.cum}
     luoi = _dat_luoi(bd)
     khoi = [(so, cum_theo_so[so].thanh_vien) for so in sorted(luoi, key=lambda s: (luoi[s][1], luoi[s][0]))]
     # Lưới: mỗi cột rộng bằng khung rộng nhất của cột, mỗi hàng cao bằng khung cao nhất của hàng; khung căn giữa ô
@@ -504,8 +609,8 @@ def canvas_chu_de(bd: BanDo) -> str:
     rong_cot: dict = {}
     cao_hang: dict = {}
     for so, (c, r) in luoi.items():
-        rong_cot[c] = max(rong_cot.get(c, 0), kich[so][2])
-        cao_hang[r] = max(cao_hang.get(r, 0), kich[so][3])
+        rong_cot[c] = max(rong_cot.get(c, 0), bo_cuc[so][0])
+        cao_hang[r] = max(cao_hang.get(r, 0), bo_cuc[so][1])
     x_cot, y_hang = {}, {}
     x = y = 0
     for c in sorted(rong_cot):
@@ -513,12 +618,12 @@ def canvas_chu_de(bd: BanDo) -> str:
     for r in sorted(cao_hang):
         y_hang[r], y = y, y + cao_hang[r] + KHE_NHOM_Y
     for so, (c, r) in luoi.items():
-        rong, cao = kich[so][2], kich[so][3]
+        rong, cao = bo_cuc[so][0], bo_cuc[so][1]
         pos[so] = (x_cot[c] + (rong_cot[c] - rong) // 2, y_hang[r] + (cao_hang[r] - cao) // 2, rong, cao)
     if bd.le:
         khoi.append((0, bd.le))
-        kich[0] = _kich_thuoc_khung(len(bd.le))
-        pos[0] = (0, y, kich[0][2], kich[0][3])
+        bo_cuc[0] = _bo_cuc_khung(bd, bd.le, False, 0 in ten_so_do)
+        pos[0] = (0, y, bo_cuc[0][0], bo_cuc[0][1])
     for so, tv in khoi:
         px, py, rong, cao = pos[so]
         if so == 0:
@@ -532,43 +637,43 @@ def canvas_chu_de(bd: BanDo) -> str:
         if mau:
             g["color"] = mau
         nodes.append(g)
-    for so, tv in khoi:
-        px, py, rong, cao = pos[so]
-        cot = kich[so][0]
-        for i, s in enumerate(tv):
+    for so, _ in khoi:
+        lk = bo_cuc[so][3]
+        if lk:
+            nodes.append({"id": _id("lien-ket-so-do", so), "type": "text",
+                          "text": "📎 [[%s.canvas|Sơ đồ trích dẫn — %s]]" % (ten_so_do[so], cum_theo_so[so].nhan if so else "chủ đề riêng lẻ"),
+                          "x": pos[so][0] + lk[0], "y": pos[so][1] + lk[1], "width": lk[2], "height": LINK_CAO})
+    tam_nut: dict = {}
+    for so, _ in khoi:
+        px, py = pos[so][0], pos[so][1]
+        for s, rx, ry in bo_cuc[so][2]:
             nut = {"id": _id("chu-de", s), "type": "text", "text": _nhan_nut_chu_de(bd, s),
-                   "x": px + KHE + (i % cot) * (NUT_RONG + KHE), "y": py + DAU_NHOM + (i // cot) * (NUT_CAO + KHE),
-                   "width": NUT_RONG, "height": NUT_CAO}
+                   "x": px + rx, "y": py + ry, "width": NUT_RONG, "height": NUT_CAO}
             m = _mau_nut(bd, s)
             if m:
                 nut["color"] = m
             nodes.append(nut)
+            tam_nut[s] = (px + rx + NUT_RONG / 2.0, py + ry + NUT_CAO / 2.0)
     nodes.append({"id": _id("chu-giai"), "type": "text", "x": 0, "y": -(CHU_GIAI_CAO + 90), "width": CHU_GIAI_RONG, "height": CHU_GIAI_CAO,
                   "text": ("# Bản đồ chủ đề\n"
                            "Mỗi **khung** là một NHÓM chủ đề chung nhiều nguồn chứng cứ (gom tự động theo số nguồn chung, không theo chuyên khoa). "
-                           "**Đường nối** giữa hai khung ghi số nguồn chung; đường **cam** = trong các nguồn chung có nguồn mà hai chủ đề ra quyết định "
-                           "ĐỐI NGHỊCH (một bên «Áp dụng ngay», một bên «Chưa đủ thay đổi»).\n\n"
+                           "**Đường giữa hai chủ đề** = hai chủ đề chung ≥ %d nguồn (số trên đường = số nguồn chung); **đường giữa hai khung** "
+                           "ghi số nguồn nối hai nhóm. Đường **đỏ** = trong các nguồn chung có nguồn đã rút/quan ngại; **cam** = có nguồn mà hai chủ đề "
+                           "ra quyết định ĐỐI NGHỊCH (một bên «Áp dụng ngay», một bên «Chưa đủ thay đổi»).\n\n"
                            "🔴 viền đỏ = chủ đề có nguồn đã rút/quan ngại · 🟠 viền cam = có nguồn bị hai chủ đề nhìn ĐỐI NGHỊCH. "
-                           "Chênh nhẹ hơn (Áp dụng ngay ↔ Cân nhắc chọn lọc, rất thường gặp) không tô màu — xem «Lệch giữa các chủ đề».\n\n"
+                           "📎 trong mỗi khung mở **sơ đồ trích dẫn** của nhóm: chủ đề ↔ từng nguồn ↔ chủ đề nhóm khác.\n\n"
                            "Chung nguồn ≠ chung kết luận; sơ đồ chỉ TRÌNH BÀY, không đổi quyết định hay mức chứng cứ. "
-                           "Ctrl/Cmd + bấm tên chủ đề để mở ghi chú. %s." % CUNG_CO_KIEM_CHUNG)})
+                           "Ctrl/Cmd + bấm tên để mở ghi chú. %s." % (NGUONG_CHUNG, CUNG_CO_KIEM_CHUNG))})
     edges: list = []
     for e in bd.canh_cum:
-        ax, ay = _hop(pos, e["a"])
-        bx, by = _hop(pos, e["b"])
-        dx, dy = bx - ax, by - ay
-        if abs(dx) >= abs(dy):
-            tu, den = ("right", "left") if dx > 0 else ("left", "right")
-        else:
-            tu, den = ("bottom", "top") if dy > 0 else ("top", "bottom")
         nhan = "%d nguồn chung" % e["n"] + (" · %d đối nghịch" % e["nghich"] if e["nghich"] else "")
-        ed = {"id": _id("canh-cum", e["a"], e["b"]), "fromNode": _id("nhom", e["a"]), "fromSide": tu,
-              "toNode": _id("nhom", e["b"]), "toSide": den, "label": nhan}
-        if e["rut"]:
-            ed["color"] = MAU_RUT
-        elif e["nghich"]:
-            ed["color"] = MAU_LECH
-        edges.append(ed)
+        edges.append(_canh_canvas(_id("canh-cum", e["a"], e["b"]), _id("nhom", e["a"]), _hop(pos, e["a"]), _id("nhom", e["b"]),
+                                  _hop(pos, e["b"]), nhan, MAU_RUT if e["rut"] else (MAU_LECH if e["nghich"] else None)))
+    for (a, b), e in sorted(bd.canh.items()):
+        if e["n"] < NGUONG_CHUNG or bd.nhom_cua.get(a) != bd.nhom_cua.get(b) or bd.nhom_cua.get(a, NHOM_RIENG) == NHOM_RIENG:
+            continue
+        edges.append(_canh_canvas(_id("canh-cd", a, b), _id("chu-de", a), tam_nut[a], _id("chu-de", b), tam_nut[b], str(e["n"]),
+                                  MAU_RUT if e["rut"] else (MAU_LECH if e["nghich"] else None), ti_le=(NUT_RONG + KHE, NUT_CAO + KHE)))
     return json_canvas(nodes, edges)
 
 
@@ -650,6 +755,189 @@ def chu_de_ve_nguon(bd: BanDo, ten: str) -> list:
     return sorted({s for s, _, _ in n.dong if s in bd.chu_de})
 
 
+# ───────────────────────────── sơ đồ trích dẫn của từng nhóm ─────────────────────────────
+@dataclass
+class SoDo:
+    so: int                         # số nhóm; 0 = riêng lẻ
+    nhan: str                       # «Nhóm 03» | «Riêng lẻ»
+    ten: str                        # tên tệp canvas (không đuôi), dùng làm đích liên kết
+    chu_de: list                    # chủ đề ở cột trái
+    nguon: list                     # [(tên nguồn, [chủ đề trong nhóm], [chủ đề ngoài nhóm])] đã chọn để vẽ
+    tong_nguon: int                 # số nguồn đủ điều kiện trước khi cắt trần
+
+
+def _ten_tep_an_toan(s: str) -> str:
+    """Tên tệp dùng được làm đích `[[…]]`: thay ký tự hệ tệp/Obsidian cấm hoặc làm gãy liên kết (\\ / : * ? \" < > | # ^ [ ])."""
+    t = re.sub(r'[\\/:*?"<>|#^\[\]]', "-", str(s))
+    return re.sub(r"\s+", " ", t).strip(" .-")
+
+
+def ten_canvas_nhom(c: Cum) -> str:
+    """«Nhóm 03 — <chủ đề đại diện bỏ hậu tố ngày, ≤ 40 ký tự>» (cắt thẳng, không thêm «…» vào tên tệp)."""
+    if not c.dai_dien:
+        return c.nhan
+    return _ten_tep_an_toan("%s — %s" % (c.nhan, re.sub(r"_\d{8}$", "", str(c.dai_dien[0]))[:40]))
+
+
+def _chon_nguon(bd: BanDo, thanh_vien: list) -> tuple:
+    """Nguồn vẽ trong sơ đồ của một nhóm: được ≥ 2 chủ đề của nhóm cùng trích, HOẶC nối một chủ đề của nhóm sang chủ đề ngoài nhóm.
+    Nguồn nền không vẽ (nối mọi thứ). Ưu tiên khi vượt trần: nguồn đã rút/quan ngại → nhiều chủ đề trong nhóm → nhiều chủ đề ngoài.
+    Trả về (đã chọn, tổng số đủ điều kiện)."""
+    tv = set(thanh_vien)
+    nen = {t for t, _ in bd.nen}
+    ung = []
+    for ten in sorted(bd.chu_de_cua):
+        if ten in nen:
+            continue
+        ts = bd.chu_de_cua[ten]
+        trong = [s for s in ts if s in tv]
+        ngoai = [s for s in ts if s not in tv]
+        if trong and (len(trong) >= 2 or ngoai):
+            ung.append((ten, trong, ngoai))
+    ung.sort(key=lambda x: (not bd.nguon[x[0]].rut, -len(x[1]), -len(x[2]), x[0]))
+    return ung[:TOI_DA_NGUON_NHOM], len(ung)
+
+
+def danh_sach_so_do(bd: BanDo) -> list:
+    """Mỗi nhóm một sơ đồ trích dẫn; thêm một sơ đồ «riêng lẻ» cho chủ đề riêng lẻ CÓ nguồn nối ra ngoài (không có thì không dựng)."""
+    ra = []
+    for c in bd.cum:
+        chon, tong = _chon_nguon(bd, c.thanh_vien)
+        ra.append(SoDo(c.so, c.nhan, ten_canvas_nhom(c), list(c.thanh_vien), chon, tong))
+    if bd.le:
+        chon, tong = _chon_nguon(bd, bd.le)
+        co = sorted({s for _, trong, _ in chon for s in trong})
+        if co:
+            ra.append(SoDo(0, NHOM_RIENG, TEN_CANVAS_LE, co, chon, tong))
+    return ra
+
+
+def _tb(ds: list, mac_dinh: float) -> float:
+    return sum(ds) / len(ds) if ds else mac_dinh
+
+
+def _trong_tam(trai: list, giua: list, ke_trai: dict, ke_giua: dict) -> tuple:
+    """Sắp hai cột theo TRỌNG TÂM (kiểu Sugiyama) để đường nối ít cắt nhau: nguồn xếp theo vị trí trung bình của các chủ đề trích nó,
+    rồi chủ đề xếp theo vị trí trung bình các nguồn của nó; lặp VONG_TRONG_TAM lượt. Hoà ⇒ giữ thứ tự lượt trước, rồi theo tên."""
+    for _ in range(VONG_TRONG_TAM):
+        vt = {s: i for i, s in enumerate(trai)}
+        cu = {t: i for i, t in enumerate(giua)}
+        giua = sorted(giua, key=lambda t: (_tb([vt[s] for s in ke_giua[t]], len(trai)), cu[t], t))
+        vt_g = {t: i for i, t in enumerate(giua)}
+        trai = sorted(trai, key=lambda s: (_tb([vt_g[t] for t in ke_trai[s]], len(giua)), vt[s], s))
+    return trai, giua
+
+
+def _xep_doc(muc_tieu: list, buoc: int) -> dict:
+    """{tên: y}: mỗi nút muốn nằm ở y mục tiêu (ngang trọng tâm các nguồn của nó); xếp theo mục tiêu, đẩy xuống khi chồng nút trên."""
+    ra: dict = {}
+    truoc = None
+    for ten, y in sorted(muc_tieu, key=lambda x: (x[1], x[0])):
+        if truoc is not None and y < truoc + buoc:
+            y = truoc + buoc
+        ra[ten] = y
+        truoc = y
+    return ra
+
+
+def _mau_quyet_dinh(decs: set) -> str | None:
+    """Màu đường chủ đề — nguồn theo quyết định của CHỦ ĐỀ đó với nguồn đó (xám = «Chưa đủ thay đổi» hoặc không ghi)."""
+    if {"apply", "notyet"} <= decs:
+        return MAU_LECH
+    if "apply" in decs:
+        return MAU_AP_DUNG
+    if "consider" in decs:
+        return MAU_CAN_NHAC
+    return None
+
+
+def _dec(bd: BanDo, ten: str, slug: str) -> set:
+    return {d for s, d, _ in bd.nguon[ten].dong if s == slug}
+
+
+def canvas_nhom(bd: BanDo, sd: SoDo, cua_chu_de: dict) -> str:
+    """Sơ đồ trích dẫn của MỘT nhóm: chủ đề của nhóm (trái) — nguồn chung/nguồn cầu nối (giữa) — chủ đề nhóm khác cùng trích (phải).
+    Đường tô theo quyết định của chủ đề với nguồn; nguồn ghi 🔴 rút/quan ngại, 🇻🇳 có bản tóm tắt tiếng Việt. `cua_chu_de`:
+    {slug: (tên canvas, nhãn nhóm)} để chủ đề nhóm khác có liên kết ↗ sang sơ đồ của nhóm đó."""
+    ke_giua = {ten: list(trong) for ten, trong, _ in sd.nguon}
+    ke_trai: dict = {s: [] for s in sd.chu_de}
+    ke_phai: dict = {}
+    for ten, trong, ngoai in sd.nguon:
+        for s in trong:
+            ke_trai.setdefault(s, []).append(ten)
+        for s in ngoai:
+            ke_phai.setdefault(s, []).append(ten)
+    trai, giua = _trong_tam(list(sd.chu_de), [t for t, _, _ in sd.nguon], ke_trai, ke_giua)
+    phai_tat_ca = sorted(ke_phai, key=lambda s: (-len(ke_phai[s]), s))
+    phai = phai_tat_ca[:TOI_DA_NGOAI_NHOM]
+    buoc_ng = CAO_NGUON_NHOM + KHE
+    y_ng = {t: i * buoc_ng for i, t in enumerate(giua)}
+
+    def _muc_tieu(ds):
+        tam = [y_ng[t] + CAO_NGUON_NHOM // 2 for t in ds]
+        return (sum(tam) // len(tam) if tam else len(giua) * buoc_ng) - NUT_CAO // 2
+
+    y_trai = _xep_doc([(s, _muc_tieu(ke_trai.get(s, []))) for s in trai], NUT_CAO + KHE)
+    y_phai = _xep_doc([(s, _muc_tieu(ke_phai[s])) for s in phai], NUT_CAO + KHE)
+    la_nhom = sd.so != 0
+    nodes: list = []
+    id_trai = {s: _id("sd-cd", sd.ten, s) for s in trai}
+    id_giua = {t: _id("sd-ng", sd.ten, t) for t in giua}
+    id_phai = {s: _id("sd-ngoai", sd.ten, s) for s in phai}
+    for s in trai:
+        nut = {"id": id_trai[s], "type": "text", "text": _nhan_nut_chu_de(bd, s), "x": COT_NHOM_X[0], "y": y_trai[s],
+               "width": NUT_RONG, "height": NUT_CAO}
+        m = _mau_nut(bd, s)
+        if m:
+            nut["color"] = m
+        nodes.append(nut)
+    for ten, trong, ngoai in sorted(sd.nguon, key=lambda x: y_ng[x[0]]):
+        n = bd.nguon[ten]
+        nut = {"id": id_giua[ten], "type": "text", "x": COT_NHOM_X[1], "y": y_ng[ten], "width": RONG_NGUON_NHOM, "height": CAO_NGUON_NHOM,
+               "text": "%s%s[[%s]]\n%s\n%d chủ đề %s · %d ngoài" % (
+                   "🔴 " if n.rut else "", "🇻🇳 " if n.tom_tat else "", ten, _gon(n.tieu_de, 44), len(trong),
+                   "trong nhóm" if la_nhom else "riêng lẻ", len(ngoai))}
+        if n.rut:
+            nut["color"] = MAU_RUT
+        nodes.append(nut)
+    for s in phai:
+        dich = cua_chu_de.get(s)
+        co = ("🔴 " if s in bd.rut else "") + ("🟠 " if s in bd.nghich else "")
+        di = ("↗ [[%s.canvas|%s]]" % dich) if dich else bd.nhom_cua.get(s, NHOM_RIENG)
+        nut = {"id": id_phai[s], "type": "text", "text": "%s[[%s]]\n%s" % (co, s, di), "x": COT_NHOM_X[2], "y": y_phai[s],
+               "width": NUT_RONG, "height": NUT_CAO}
+        m = _mau_nut(bd, s)
+        if m:
+            nut["color"] = m
+        nodes.append(nut)
+    chu_giai_cao = 380
+    nodes.append({"id": _id("sd-chu-giai", sd.ten), "type": "text", "x": 0, "y": -(chu_giai_cao + 80),
+                  "width": COT_NHOM_X[2] + NUT_RONG, "height": chu_giai_cao,
+                  "text": ("# %s — sơ đồ trích dẫn\n"
+                           "**Trái:** %d chủ đề %s · **giữa:** nguồn được ≥ 2 chủ đề ấy cùng trích, hoặc nối sang chủ đề khác · "
+                           "**phải:** chủ đề %s cùng trích các nguồn đó (↗ mở sơ đồ của nhóm kia).\n\n"
+                           "**Màu đường** = quyết định của CHỦ ĐỀ ở đầu kia với nguồn đó: xanh lá «Áp dụng ngay» · xanh lơ «Cân nhắc chọn lọc» · "
+                           "xám «Chưa đủ thay đổi» · cam = cùng chủ đề ghi cả «Áp dụng ngay» lẫn «Chưa đủ thay đổi». Một nguồn có cả đường xanh lá "
+                           "lẫn đường xám = hai chủ đề nhìn ĐỐI NGHỊCH — đọc lại nguồn.\n\n"
+                           "🔴 = nguồn đã rút/quan ngại · 🇻🇳 = hồ sơ nguồn có bản tóm tắt chứng cứ tiếng Việt đầy đủ.\n\n"
+                           "Vẽ %d/%d nguồn (ưu tiên nguồn đã rút, rồi nguồn nhiều chủ đề trong nhóm) · %d/%d chủ đề ngoài; nguồn nền "
+                           "(> %d chủ đề cùng trích) không vẽ. Chung nguồn ≠ chung kết luận — chỉ trình bày, không đổi quyết định hay mức chứng cứ. "
+                           "[[%s.canvas|← Bản đồ chủ đề]] · [[%s]]. %s.") % (
+                      sd.nhan if la_nhom else "Chủ đề riêng lẻ", len(trai), "của nhóm" if la_nhom else "riêng lẻ (chưa chung đủ %d nguồn với chủ đề nào)" % NGUONG_CHUNG,
+                      "nhóm khác" if la_nhom else "khác", len(giua), sd.tong_nguon, len(phai), len(phai_tat_ca), TRAN_NGUON_NEN,
+                      TEN_CANVAS_CHU_DE, TEN_TRANG, CUNG_CO_KIEM_CHUNG)})
+    edges: list = []
+    for ten, trong, ngoai in sd.nguon:
+        for s in trong:
+            edges.append(_canh_canvas(_id("sd-e1", sd.ten, s, ten), id_trai[s], (0, 0), id_giua[ten], (1, 0),
+                                      mau=_mau_quyet_dinh(_dec(bd, ten, s))))
+        for s in ngoai:
+            if s in id_phai:
+                edges.append(_canh_canvas(_id("sd-e2", sd.ten, ten, s), id_giua[ten], (0, 0), id_phai[s], (1, 0),
+                                          mau=_mau_quyet_dinh(_dec(bd, ten, s))))
+    return json_canvas(nodes, edges)
+
+
 # ───────────────────────────── liên kết Obsidian thật ─────────────────────────────
 def lien_quan(bd: BanDo, slug: str) -> list:
     """Hàng xóm của một chủ đề theo số nguồn chung: [(slug, số nguồn chung, số nguồn khác quyết định/mức)]."""
@@ -663,8 +951,56 @@ def lien_quan(bd: BanDo, slug: str) -> list:
     return ra
 
 
-def dong_lien_quan(bd: BanDo, slug: str) -> list:
-    """Mục «Chủ đề liên quan» của một chủ đề (rỗng nếu chủ đề không thuộc bản đồ — vd. bản cũ)."""
+def _nhan_mm_ghi_chu(ten: str) -> tuple:
+    """(nhãn nút Mermaid, bấm được?). Nhãn TRÙNG tên ghi chú thì Obsidian cho bấm mở (lớp `internal-link`); tên có ký tự cú pháp
+    Mermaid thì rút gọn an toàn và không gắn liên kết (thà không bấm được còn hơn sơ đồ gãy)."""
+    return (ten, True) if _mm(ten, 500) == ten else (_mm(ten_ngan(ten, 40), 40), False)
+
+
+def _ket_mm(L: list, mau_canh: list, nut_lk: list, nut_tam: str) -> list:
+    """Đuôi khối Mermaid chung: tô đường theo màu, đánh dấu nút trung tâm, gắn liên kết Obsidian."""
+    for i, m in enumerate(mau_canh):
+        if m:
+            L.append("    linkStyle %d stroke:%s,stroke-width:3px" % (i, MAU_HEX[m]))
+    L.append("    classDef trung_tam fill:#fff3e0,stroke:#e65100,stroke-width:2px,color:#111")
+    L.append("    class %s trung_tam" % nut_tam)
+    if nut_lk:
+        L.append("    class %s internal-link" % ",".join(nut_lk))
+    L.append("```")
+    return L
+
+
+def so_do_mm_chu_de(bd: BanDo, slug: str) -> list:
+    """Sơ đồ Mermaid «hàng xóm» của một chủ đề: HÌNH SAO — chủ đề ở giữa, ≤ 6 chủ đề chung nhiều nguồn nhất chia hai phía, số trên
+    đường = số nguồn chung. Đỏ = trong nguồn chung có nguồn đã rút/quan ngại; cam = đối nghịch.
+    Không vẽ đường giữa các hàng xóm (đo trên Obsidian thật 02/12/2026: thêm các đường đó làm Mermaid xếp hàng xóm thành chuỗi dài,
+    chữ nhỏ không đọc được) — quan hệ giữa các chủ đề trong nhóm nằm ở sơ đồ trích dẫn của nhóm."""
+    hien = lien_quan(bd, slug)[:TOI_DA_LIEN_QUAN_MM]
+    if not hien:
+        return []
+    ma = {slug: "C0"}
+    ma.update({s: "H%d" % i for i, (s, _, _, _) in enumerate(hien, 1)})
+    L = ["```mermaid", "flowchart LR"]
+    lk = []
+    for s, m in ma.items():
+        nhan, bam = _nhan_mm_ghi_chu(s)
+        L.append('    %s["%s"]' % (m, nhan))
+        if bam:
+            lk.append(m)
+    mau = []
+    for i, (s, n, _, _) in enumerate(hien):
+        e = bd.canh[_khoa_cap(slug, s)]
+        if i % 2:                                   # hàng xóm lẻ sang trái, chẵn sang phải ⇒ sao cân hai phía
+            L.append("    %s ---|%d nguồn chung| C0" % (ma[s], n))
+        else:
+            L.append("    C0 ---|%d nguồn chung| %s" % (n, ma[s]))
+        mau.append(MAU_RUT if e["rut"] else (MAU_LECH if e["nghich"] else None))
+    return _ket_mm(L, mau, lk, "C0")
+
+
+def dong_lien_quan(bd: BanDo, slug: str, cua_chu_de: dict | None = None) -> list:
+    """Mục «Chủ đề liên quan» của một chủ đề (rỗng nếu chủ đề không thuộc bản đồ — vd. bản cũ). `cua_chu_de`: {slug: (tên canvas, nhãn)}
+    ⇒ thêm liên kết tới sơ đồ trích dẫn của nhóm."""
     if slug not in bd.chu_de:
         return []
     kq = lien_quan(bd, slug)
@@ -673,10 +1009,17 @@ def dong_lien_quan(bd: BanDo, slug: str) -> list:
          "*%s*%s. Chung nguồn ≠ chung kết luận — hệ chỉ ĐẶT CẠNH, không đổi quyết định/mức chứng cứ. Toàn cảnh: [[%s]]." % (
              ("Nhóm chứng cứ: **%s**" % nhom) if nhom != NHOM_RIENG else "Chủ đề **riêng lẻ**: chưa chung đủ %d nguồn với chủ đề nào" % NGUONG_CHUNG,
              (" · 🔴 có nguồn đã rút/quan ngại" if slug in bd.rut else ""), TEN_TRANG), ""]
+    dich = (cua_chu_de or {}).get(slug)
+    if dich:
+        L.append("📎 Sơ đồ trích dẫn của %s (chủ đề ↔ từng nguồn ↔ chủ đề nhóm khác): [[%s.canvas|mở sơ đồ]]" % (
+            dich[1] if dich[1] != NHOM_RIENG else "các chủ đề riêng lẻ", dich[0]))
+        L.append("")
     if not kq:
         L.append("Không chung nguồn nào với chủ đề khác (không kể nguồn nền) — đây KHÔNG phải kết luận «không liên quan», chỉ là kho chưa có nguồn nối.")
         L.append("")
         return L
+    L.extend(so_do_mm_chu_de(bd, slug))
+    L.append("")
     hien = kq[:TOI_DA_LIEN_QUAN]
     L.extend(_bang(["Chủ đề", "Nguồn chung", "Khác quyết định/mức", "Đối nghịch"], [
         ["[[%s]]" % s, str(n), str(khac) if khac else "—", ("🟠 %d" % nghich) if nghich else "—"] for s, n, khac, nghich in hien]))
@@ -689,18 +1032,64 @@ def dong_lien_quan(bd: BanDo, slug: str) -> list:
     return L
 
 
-def dong_cung_trich(bd: BanDo, ten: str) -> list:
-    """Mục «Thường được trích cùng» của một hồ sơ nguồn (rỗng nếu không có cặp nào chung ≥ 2 chủ đề)."""
-    kq = bd.cap_cung_trich.get(ten) or []
-    if not kq:
+def so_do_mm_nguon(bd: BanDo, ten: str) -> list:
+    """Sơ đồ Mermaid «trích cùng» của một nguồn: HÌNH SAO — nguồn ở giữa, ≤ 6 nguồn được ≥ 2 chủ đề trích CÙNG nó chia hai phía (số
+    trên đường = số chủ đề chung; đỏ = nguồn kia đã rút/quan ngại; bấm tên để mở). Phía CHỦ ĐỀ không vẽ ở đây: hồ sơ nguồn đã có
+    «Sơ đồ — cùng nguồn» (nguồn → quyết định → chủ đề, kèm mức chứng cứ) — vẽ lại là trùng (pytest toàn bộ 02/12/2026 bắt được hai
+    khối cùng nội dung). Rỗng nếu không có cặp trích cùng."""
+    tat_ca = bd.cap_cung_trich.get(ten) or []
+    cung = tat_ca[:TOI_DA_LIEN_QUAN_MM]
+    if not cung:
         return []
-    L = ["## Thường được trích cùng", "",
-         "*Nguồn khác được ≥ 2 chủ đề trích CÙNG với nguồn này (thường là hướng dẫn và thử nghiệm làm nền cho nó). Trình bày, không phán đúng/sai.*", ""]
-    L.extend(_bang(["Nguồn", "Tiêu đề", "Chủ đề chung"], [["[[%s]]" % t, _tieu_de(bd, t, 80), str(k)] for t, k in kq[:TOI_DA_CUNG_TRICH]]))
-    if len(kq) > TOI_DA_CUNG_TRICH:
+    L = ["```mermaid", "flowchart LR"]
+    lk = []
+    nhan, bam = _nhan_mm_ghi_chu(ten)
+    L.append('    S0(("%s"))' % nhan)
+    if bam:
+        lk.append("S0")
+    for i, (t, _) in enumerate(cung, 1):
+        nhan, bam = _nhan_mm_ghi_chu(t)
+        L.append('    N%d["%s"]' % (i, nhan))
+        if bam:
+            lk.append("N%d" % i)
+    if len(tat_ca) > len(cung):
+        L.append('    NK["… và %d nguồn khác"]' % (len(tat_ca) - len(cung)))
+    mau = []
+    for i, (t, k) in enumerate(cung, 1):
+        if i % 2:                                   # lẻ sang trái, chẵn sang phải ⇒ sao cân hai phía
+            L.append("    N%d ---|%d chủ đề chung| S0" % (i, k))
+        else:
+            L.append("    S0 ---|%d chủ đề chung| N%d" % (k, i))
+        mau.append(MAU_RUT if bd.nguon[t].rut else None)
+    if len(tat_ca) > len(cung):
+        L.append("    S0 -.- NK")
+        mau.append(None)
+    return _ket_mm(L, mau, lk, "S0")
+
+
+def dong_cung_trich(bd: BanDo, ten: str, cua_nguon: dict | None = None) -> list:
+    """Phần «kết nối» của một hồ sơ nguồn: dòng 📎 tới sơ đồ trích dẫn của (các) nhóm có vẽ nguồn này, rồi mục «Thường được trích
+    cùng» (Mermaid hình sao + bảng). Rỗng nếu nguồn không nằm trên sơ đồ nhóm nào và không có cặp trích cùng.
+    `cua_nguon`: {tên nguồn: [(tên canvas, nhãn)]}."""
+    kq = bd.cap_cung_trich.get(ten) or []
+    so_do = (cua_nguon or {}).get(ten) or []
+    if not kq and not so_do:
+        return []
+    L = []
+    if so_do:
+        L.extend(["📎 Nguồn này trên **sơ đồ trích dẫn** (chủ đề ↔ từng nguồn, đường tô theo quyết định của từng chủ đề): " + " · ".join(
+            "[[%s.canvas|%s]]" % (t, nh if nh != NHOM_RIENG else "chủ đề riêng lẻ") for t, nh in so_do), ""])
+    if kq:
+        L.extend(["## Thường được trích cùng", "",
+                  "*Nguồn khác được ≥ 2 chủ đề trích CÙNG với nguồn này (thường là hướng dẫn và thử nghiệm làm nền cho nó). Số trên đường = số "
+                  "chủ đề chung; đỏ = nguồn kia đã rút/quan ngại; bấm tên để mở. Trích cùng ≠ cùng kết luận.*", ""])
+        L.extend(so_do_mm_nguon(bd, ten))
         L.append("")
-        L.append("… và %d nguồn khác chung ít chủ đề hơn." % (len(kq) - TOI_DA_CUNG_TRICH))
-    L.append("")
+        L.extend(_bang(["Nguồn", "Tiêu đề", "Chủ đề chung"], [["[[%s]]" % t, _tieu_de(bd, t, 80), str(k)] for t, k in kq[:TOI_DA_CUNG_TRICH]]))
+        if len(kq) > TOI_DA_CUNG_TRICH:
+            L.append("")
+            L.append("… và %d nguồn khác chung ít chủ đề hơn." % (len(kq) - TOI_DA_CUNG_TRICH))
+        L.append("")
     return L
 
 
@@ -724,16 +1113,26 @@ def _so_do_nhom(bd: BanDo) -> list:
     return L
 
 
-def than_trang(bd: BanDo, de_tai: list | None, co_de_tai: bool) -> list:
-    """Phần thân của «Bản đồ tổng quan» (bên gọi thêm khung YAML và chân trang)."""
+def than_trang(bd: BanDo, de_tai: list | None, co_de_tai: bool, so_do: list | None = None) -> list:
+    """Phần thân của «Bản đồ tổng quan» (bên gọi thêm khung YAML và chân trang). `so_do`: danh sách sơ đồ trích dẫn từng nhóm
+    (None ⇒ tự tính)."""
+    if so_do is None:
+        so_do = danh_sach_so_do(bd)
+    ten_so_do = {sd.so: sd.ten for sd in so_do}
     n_cd = len(bd.chu_de)
+    n_canh_cd = sum(1 for (a, b), e in bd.canh.items()
+                    if e["n"] >= NGUONG_CHUNG and bd.nhom_cua.get(a) == bd.nhom_cua.get(b) != NHOM_RIENG)
     L = ["# %s" % TEN_TRANG,
          "Nhìn **toàn cảnh** kho chứng cứ và các đề tài nghiên cứu: chủ đề nào gần nhau, nguồn nào nối các mảng, đề tài nghiên cứu chạm tới phần nào. "
          "Sinh tự động, một chiều, từ dữ liệu hệ đã có — **chỉ trình bày**: không đổi quyết định hay mức chứng cứ, không phải nguồn chứng cứ mới. "
          "%s." % CUNG_CO_KIEM_CHUNG, "",
          "## Mở nhanh", "",
-         "- [[%s.canvas]] — **bản đồ chủ đề**: %d chủ đề hiện hành xếp thành %d nhóm chung nguồn; đường nối cam = nguồn chung bị hai chủ đề ra quyết định ĐỐI NGHỊCH; "
-         "viền đỏ = có nguồn đã rút/quan ngại." % (TEN_CANVAS_CHU_DE, n_cd, len(bd.cum))]
+         "- [[%s.canvas]] — **bản đồ chủ đề**: %d chủ đề hiện hành xếp thành %d nhóm chung nguồn, %d đường nối giữa các chủ đề trong nhóm "
+         "(số trên đường = số nguồn chung); đường cam = nguồn chung bị hai chủ đề ra quyết định ĐỐI NGHỊCH; đỏ / viền đỏ = có nguồn đã rút/quan ngại."
+         % (TEN_CANVAS_CHU_DE, n_cd, len(bd.cum), n_canh_cd)]
+    if so_do:
+        L.append("- **Sơ đồ trích dẫn từng nhóm** — chủ đề ↔ TỪNG nguồn (màu theo quyết định, 🔴 rút bài, 🇻🇳 có tóm tắt tiếng Việt) ↔ chủ đề nhóm khác: "
+                 + " · ".join("[[%s.canvas|%s]]" % (sd.ten, sd.nhan if sd.so else "riêng lẻ") for sd in so_do))
     if co_de_tai:
         L.append("- [[%s.canvas]] — **bản đồ đề tài**: đề tài nghiên cứu → nguồn tài liệu tham khảo có hồ sơ → chủ đề lâm sàng cùng trích." % TEN_CANVAS_DE_TAI)
     L.extend(["- Mỗi **chủ đề** có mục «Chủ đề liên quan» và mỗi **nguồn** có mục «Thường được trích cùng» — đó là liên kết thật: mở **Local graph** "
@@ -759,6 +1158,8 @@ def than_trang(bd: BanDo, de_tai: list | None, co_de_tai: bool) -> list:
         L.append("")
         for c in bd.cum:
             L.append("> [!abstract]- %s · %d chủ đề · %s" % (c.nhan, len(c.thanh_vien), _gon(" · ".join(ten_ngan(s, 24) for s in c.dai_dien), 90)))
+            if c.so in ten_so_do:
+                L.append("> 📎 [[%s.canvas|Sơ đồ trích dẫn của %s]]" % (ten_so_do[c.so], c.nhan))
             if c.nguon_noi:
                 L.append("> Nguồn nối nhiều chủ đề trong nhóm: " + "; ".join("[[%s]] (%d chủ đề)" % (t, k) for t, k in c.nguon_noi))
             for s in sorted(c.thanh_vien):
@@ -843,9 +1244,21 @@ def dung_ban_do(chu_de: list, nguon: list, de_tai: list | None = None, co_de_tai
     `co_de_tai`: có đặt liên kết tới bản đồ đề tài ở trang tổng quan không (mặc định: có khi `de_tai` không None)."""
     bd = phan_tich(chu_de, nguon)
     co_dt = (de_tai is not None) if co_de_tai is None else co_de_tai
-    return KetQua(ban_do=bd, canvas_chu_de=canvas_chu_de(bd),
+    so_do = danh_sach_so_do(bd)
+    cua_chu_de = {s: (sd.ten, sd.nhan) for sd in so_do for s in sd.chu_de}
+    cua_nguon: dict = {}
+    for sd in so_do:
+        for t, _, _ in sd.nguon:
+            cua_nguon.setdefault(t, []).append((sd.ten, sd.nhan))
+    cung_trich = {}
+    for t in sorted(bd.chu_de_cua):
+        dong = dong_cung_trich(bd, t, cua_nguon)
+        if dong:
+            cung_trich[t] = dong
+    return KetQua(ban_do=bd, canvas_chu_de=canvas_chu_de(bd, {sd.so: sd.ten for sd in so_do}),
                   canvas_de_tai=canvas_de_tai(bd, de_tai) if (de_tai is not None and de_tai) else None,
-                  than_trang=than_trang(bd, de_tai, co_dt),
-                  lien_quan={s: dong_lien_quan(bd, s) for s in sorted(bd.chu_de)},
-                  cung_trich={t: dong_cung_trich(bd, t) for t in sorted(bd.cap_cung_trich)},
-                  nhom={s: bd.nhom_cua.get(s, NHOM_RIENG) for s in sorted(bd.chu_de)})
+                  than_trang=than_trang(bd, de_tai, co_dt, so_do),
+                  lien_quan={s: dong_lien_quan(bd, s, cua_chu_de) for s in sorted(bd.chu_de)},
+                  cung_trich=cung_trich,
+                  nhom={s: bd.nhom_cua.get(s, NHOM_RIENG) for s in sorted(bd.chu_de)},
+                  canvas_nhom={sd.ten: canvas_nhom(bd, sd, cua_chu_de) for sd in so_do})
