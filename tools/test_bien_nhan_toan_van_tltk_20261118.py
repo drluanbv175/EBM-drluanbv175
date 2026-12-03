@@ -386,3 +386,18 @@ def test_ma_thoat_lan_oa_khong_do_duoc_la_con_viec():
     assert T.ma_thoat(sach) == T.MA_OK
     assert T.ma_thoat({**sach, "gom_toan_van": GOM_TRON}) == T.MA_OK
     assert T.ma_thoat({**sach, "gom_toan_van": {"do_duoc": {}, "khong_do_duoc": ["không thấy kho"]}}) == T.MA_MOT_PHAN
+
+
+def test_bien_nhan_phu_dinh_danh_luan_cu_ngoai_tltk(tmp_path):
+    """03/12/2026 — chuẩn khoá bước 1: định danh trong văn bản luận cứ của khâu (vd G0) ngoài TLTK cũng được đo toàn văn;
+    mô-đun y khoa cũ (không có `muc_luan_cu`) ⇒ chỉ TLTK như trước."""
+    d = _de_tai(tmp_path)
+    tvt = _tvt_gia()
+    tvt.muc_luan_cu = lambda out, study, tltk: [
+        {"tai_lieu": "LUAN_CU_G0", "ten": "văn bản luận cứ G0", "so": -1, "van": "", "khoa": ["pmid:44444444"]}]
+    bn = T.bien_nhan_toan_van(S, d, endnote=EN, kho=None, bc={}, tvt=tvt)
+    assert len(bn["muc"]) == 5
+    m = bn["muc"][-1]
+    assert (m["tai_lieu"], m["so"], m["khoa"], m["toan_van"], m["nguon"]) == (
+        "LUAN_CU_G0", -1, ["pmid:44444444"], False, None)  # EndNote đo được mà chưa có bản ghi ⇒ thiếu
+    assert len(T.bien_nhan_toan_van(S, d, endnote=EN, kho=None, bc={}, tvt=_tvt_gia())["muc"]) == 4
