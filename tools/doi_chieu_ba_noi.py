@@ -50,6 +50,8 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 TEP_ANH_CHUP = REPO / "state" / "doi-chieu-ba-noi.json"
 LENH_XEM_DOI_CHIEU = "python3 tools/doi_chieu_ba_noi.py"
+# Nguồn chỉ khớp qua DOI ⇒ công cụ xét từng bản ghi (03/12/2026): chỉ điền PMID vào Accession Number TRỐNG; mã khác (WoS) giữ nguyên
+LENH_DIEN_PMID = "python3 tools/dien_pmid_endnote.py"
 THU_MUC_KHOA = Path(os.environ.get("EBM_KHOA_DIR") or (Path.home() / ".claude" / "ebm-khoa"))
 TEP_KHOA = THU_MUC_KHOA / "doi-chieu-ba-noi.khoa"
 
@@ -149,7 +151,7 @@ def phan_loai_nguon(muc: dict, endnote: dict, vault: dict, *, tag_ap_dung: str, 
     return {"id": nhan_dinh_danh(muc["khoa"]), "khoa": muc["khoa"], "chu_de": list(muc.get("chu_de") or [])[:3],
             "tieu_de": str(muc.get("tieu_de") or "")[:140], "dat_sao": bool(muc.get("dat_sao")), "endnote": en,
             "so_ban_ghi": len(song), "toan_van": toan_van, "sao": sao, "rut_bai": rut, "obsidian": ob, "trang_thai": tt,
-            # có trong EndNote nhưng chỉ qua DOI (bản ghi thiếu PMID ở Accession Number) — nói ra, không im
+            # có trong EndNote nhưng chỉ qua DOI (Accession Number không mang PMID: trống, hay mã nguồn nhập như WoS) — nói ra
             "khop_dinh_danh_phu": en == "co" and not _ban_ghi_song(ban_ghi_chinh)}
 
 
@@ -593,8 +595,9 @@ def in_bang(anh: dict, ra=print) -> None:
         if h["trang_thai"] != "dong_bo":
             ra("  - %s [%s] %s — %s" % (h["id"], NHAN[h["trang_thai"]], h["tieu_de"][:70], ", ".join(h["chu_de"][:1])))
     if b.get("khop_dinh_danh_phu"):
-        ra("  nguồn có trong EndNote qua DOI, bản ghi thiếu PMID ở Accession Number: %s" % (
-            ", ".join(b["khop_dinh_danh_phu"][:8]) + (" …" if len(b["khop_dinh_danh_phu"]) > 8 else "")))
+        ra("  nguồn có trong EndNote qua DOI, Accession Number không mang PMID: %s ⇒ xét: %s (chạy khô; chỉ điền ô trống, "
+           "mã WoS giữ nguyên)" % (", ".join(b["khop_dinh_danh_phu"][:8]) + (" …" if len(b["khop_dinh_danh_phu"]) > 8 else ""),
+                                  LENH_DIEN_PMID))
     for d in b["de_tai"]:
         kdd = (" (+%d không định danh)" % d["khong_dinh_danh"]) if d.get("khong_dinh_danh") else ""
         if d.get("danh_muc_do_duoc") is False:
@@ -609,7 +612,8 @@ def in_bang(anh: dict, ra=print) -> None:
                 ra("  thiếu: %s ⇒ %s (chạy khô trước)" % (", ".join(d["thieu"][:8]) + (" …" if len(d["thieu"]) > 8 else ""),
                                                         d.get("lenh_nap") or LENH_XEM_DOI_CHIEU))
             if d.get("khop_dinh_danh_phu"):
-                ra("  có trong EndNote qua DOI, bản ghi thiếu PMID ở Accession Number: %s" % ", ".join(d["khop_dinh_danh_phu"][:8]))
+                ra("  có trong EndNote qua DOI, Accession Number không mang PMID: %s ⇒ xét: %s (chạy khô)" % (
+                    ", ".join(d["khop_dinh_danh_phu"][:8]), LENH_DIEN_PMID))
         if d.get("danh_muc_do_duoc") is not False and d.get("ly_do_danh_muc"):
             ra("  ⚠ %s" % d["ly_do_danh_muc"])
     ra("Cần bác sĩ kiểm chứng.")
