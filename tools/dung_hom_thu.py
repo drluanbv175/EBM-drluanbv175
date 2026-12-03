@@ -482,6 +482,36 @@ def chon_goi_moi_nhat(thu_muc: Path) -> Path | None:
     return goi[-1] if goi else None
 
 
+GIAY_TOI_DA_SINH_BANG = 540   # = hom_viec_mot_cua.GIAY_TOI_DA_SINH_BANG (chốt test giữ hai số bằng nhau)
+_DAU_MUC_VIEC_CHO = "<section><div class='dau-muc'><h2 class='muc'><span class='so'>V.</span>Việc chờ bác sĩ</h2></div>"
+
+
+def khoi_viec_cho_bac_si(chay=None) -> str:
+    """Mục V. «Việc chờ bác sĩ»: dòng 👤/🛎 (kèm dòng lệnh «→» ngay sau) của `tu_de_xuat_viec.py --gon`.
+
+    03/12/2026: trần = GIAY_TOI_DA_SINH_BANG (bảng đầy đủ đo 305 giây — trần 300 cũ cắt ngang); lỗi/quá trần ⇒ mục ghi «CHƯA
+    ĐO ĐƯỢC», không biến mất im lặng như «không còn việc chờ bác sĩ» (bản cũ `except: pass`). Không có dòng nào ⇒ ""."""
+    chay = chay or subprocess.run
+    try:
+        r = chay([sys.executable, "tools/tu_de_xuat_viec.py", "--gon"], capture_output=True, text=True,
+                 timeout=GIAY_TOI_DA_SINH_BANG, cwd=REPO, encoding="utf-8", errors="replace")
+    except (OSError, subprocess.SubprocessError) as exc:
+        ly_do = f"quá {GIAY_TOI_DA_SINH_BANG} giây" if isinstance(exc, subprocess.TimeoutExpired) else type(exc).__name__
+        return (_DAU_MUC_VIEC_CHO + f"<div class='li'>⚪ CHƯA ĐO ĐƯỢC ({_inline(ly_do)}) — không có nghĩa là không còn việc; "
+                "xem <code>python3 tools/hom_viec_mot_cua.py --doc</code></div></section>")
+    loc, giu = [], False
+    for ln in (r.stdout or "").splitlines():
+        if "👤" in ln or "🛎" in ln:  # 🛎 = máy làm được nhưng chưa ai chạy — lỡ lịch NẶNG không được lọt (T2-02)
+            loc.append(f"<div class='li'>{_inline(ln.strip())}</div>")
+            giu = True
+        elif giu and "→" in ln:
+            loc.append(f"<div class='li lenh'>{_inline(ln.strip())}</div>")
+            giu = False
+        else:
+            giu = False
+    return (_DAU_MUC_VIEC_CHO + "\n".join(loc) + "</section>") if loc else ""
+
+
 def main() -> int:
     hom_nay = dt.datetime.now()
     khoi: list[str] = []
@@ -550,24 +580,9 @@ def main() -> int:
     if khoi_tt:
         khoi.append(khoi_tt)
 
-    try:
-        r = subprocess.run([sys.executable, "tools/tu_de_xuat_viec.py", "--gon"],
-                           capture_output=True, text=True, timeout=300, cwd=REPO, encoding="utf-8", errors="replace")
-        loc, giu = [], False
-        for ln in (r.stdout or "").splitlines():
-            if "👤" in ln or "🛎" in ln:  # 🛎 = máy làm được nhưng chưa ai chạy — lỡ lịch NẶNG không được lọt (T2-02)
-                loc.append(f"<div class='li'>{_inline(ln.strip())}</div>")
-                giu = True
-            elif giu and "→" in ln:
-                loc.append(f"<div class='li lenh'>{_inline(ln.strip())}</div>")
-                giu = False
-            else:
-                giu = False
-        if loc:
-            khoi.append("<section><div class='dau-muc'><h2 class='muc'><span class='so'>V.</span>Việc chờ bác sĩ</h2></div>"
-                        + "\n".join(loc) + "</section>")
-    except (OSError, subprocess.SubprocessError):
-        pass
+    k_vc = khoi_viec_cho_bac_si()
+    if k_vc:
+        khoi.append(k_vc)
 
     khoi_vi = khoi_ung_vien(REPO / "EBM-Dashboards" / "surveillance" / "ung-vien-ngoai-quet.jsonl")
     if khoi_vi:
