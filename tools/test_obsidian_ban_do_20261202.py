@@ -890,6 +890,8 @@ def test_da_cu_bao_cu_khi_chua_co_trang_ban_do(tmp_path):
           "tep": {rel: X.sha16(van) for rel, van in X.khung_nhin_bases().items()}}
     if X.DBN is not None:
         mf["tep"][X.DUONG_DONG_BO] = "0" * 16          # trang «Đồng bộ ba nơi» có sẵn: phép thử này chỉ xét trang bản đồ
+    if X.TD is not None:
+        mf["tep"][X.DUONG_THAY_DOI] = "0" * 16         # trang «Thay đổi gần đây» có sẵn (03/12/2026): cùng lý do
     (vault / X.TEN_MANIFEST).write_text(json.dumps(mf), encoding="utf-8")
     cu, vi_sao = X.da_cu(vault, goc, dt.datetime(2026, 12, 2, 11, 0, 0))
     assert cu is True and "bản đồ tổng quan" in vi_sao

@@ -139,6 +139,7 @@ class DeTai:
     dau_van_tay: str = ""
     bien_nhan: dict = field(default_factory=dict)   # {pmid: {"status","source"}} từ A12_RETRACTION_RECEIPT.json
     bien_nhan_luc: str = ""                          # checked_at_utc của biên nhận
+    su_kien_ky: list = field(default_factory=list)  # [{luc, gate, quyet_dinh, vai}] — bản ghi sổ cái, CHƯA kiểm chữ ký
 
 
 def _doc_json(p: Path):
@@ -391,6 +392,23 @@ def do_trang_thai(goc_y: Path, ma: str, chay=None) -> dict:
     return {"ok": True, "du_lieu": d}
 
 
+def doc_su_kien_ky(thu_muc: Path) -> list[dict]:
+    """Mốc ký của sổ cái `approval_ledger.json` cho trang «Thay đổi gần đây» — CHỈ ĐỌC, chỉ 4 trường (thời điểm, cổng, quyết
+    định, vai). KHÔNG chép chữ ký, băm, mã định danh người ký; bỏ bản ghi tổng hợp (`is_synthetic`); không đọc được ⇒ [].
+    Đây KHÔNG phải phép xác minh chữ ký — trạng thái cổng đã xác minh vẫn lấy từ `buoc_dang_mo`."""
+    so = _doc_json(thu_muc / "approval_ledger.json")
+    if not isinstance(so, list):
+        return []
+    ra = []
+    for r in so:
+        if not isinstance(r, dict) or r.get("is_synthetic"):
+            continue
+        ra.append({"luc": str(r.get("timestamp_utc") or ""), "gate": str(r.get("gate_id") or ""),
+                   "quyet_dinh": str(r.get("decision") or "").strip().upper(),
+                   "vai": str(r.get("reviewer_role") or "").strip().upper()})
+    return ra
+
+
 def doc_de_tai(goc_y: Path, ma: str, ham_do=do_trang_thai) -> DeTai:
     thu_muc = goc_y / "exports" / ma
     meta = _doc_json(thu_muc / "study_meta.json")
@@ -402,6 +420,7 @@ def doc_de_tai(goc_y: Path, ma: str, ham_do=do_trang_thai) -> DeTai:
     dt_.tham_khao, dt_.nguon_tham_khao = dm["tham_khao"], dm["nguon"]
     dt_.khong_dinh_danh, dt_.canh_bao_tham_khao = dm["khong_dinh_danh"], dm["canh_bao"]
     dt_.bien_nhan, dt_.bien_nhan_luc = doc_bien_nhan_rut(thu_muc)
+    dt_.su_kien_ky = doc_su_kien_ky(thu_muc)
     kq = ham_do(goc_y, ma)
     if not kq.get("ok"):
         dt_.loi = str(kq.get("loi") or "không đo được")[:200]

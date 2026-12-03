@@ -218,6 +218,13 @@ try:
 except Exception:  # noqa: BLE001
     DC = DBN = None
 
+# Thay đổi gần đây (03/12/2026): MỘT dòng thời gian cho bản cập nhật chứng cứ + chữ ký cổng (`tools/obsidian_thay_doi.py`, hàm
+# thuần). Không nạp được ⇒ TẮT trang này, lượt sinh vẫn chạy.
+try:
+    TD = nap_module(Path(__file__).with_name("obsidian_thay_doi.py"), "obsidian_thay_doi")
+except Exception:  # noqa: BLE001
+    TD = None
+
 TRANG_THAI_TOM_TAT = ("co", "chua-co", "khong-do-duoc")
 
 
@@ -1449,6 +1456,8 @@ def dung_chi_muc(cac_chu_de: list[ChuDe], khong: list[dict], hub: dict, dem_rut:
                  % NC.TEN_CHI_MUC] if co_de_tai and NC is not None else [])
              + (["- [[%s]] — nguồn «Áp dụng ngay» ↔ EndNote: có bản ghi chưa, có toàn văn, gắn ★, gắn «đã rút», có tóm tắt tiếng Việt "
                  "chưa; tự làm mới sau mỗi lần hệ ghi EndNote." % DBN.TEN_TRANG] if co_dong_bo and DBN is not None else [])
+             + (["- [[%s]] — **có gì mới**: một dòng thời gian cho chủ đề mới, bản cập nhật nối tiếp và chữ ký cổng của đề tài."
+                 % TD.TEN_TRANG] if TD is not None else [])
              + ["- [[Cập nhật nối tiếp]] — sau mỗi lần cập nhật chứng cứ: chủ đề nào có bản mới, thêm/bớt/đổi gì.",
               "- [[Lệch giữa các chủ đề]] — cùng một nguồn, quyết định/mức chứng cứ khác nhau (bản hiện hành): bác sĩ so.",
               "- [[Cần kiểm rút bài]] — đã rút trước, số mục chưa kiểm theo chủ đề.",
@@ -1572,6 +1581,29 @@ def tep_ban_do(kq) -> dict[str, str]:
 DUONG_DONG_BO = "%s/%s.md" % (THU_MUC_CHI_MUC, DBN.TEN_TRANG if DBN is not None else "Đồng bộ ba nơi")
 
 
+DUONG_THAY_DOI = "%s/%s.md" % (THU_MUC_CHI_MUC, TD.TEN_TRANG if TD is not None else "Thay đổi gần đây")
+
+
+def trang_thay_doi(cac_chu_de: list[ChuDe], pb: dict, de_tai: list | None) -> str:
+    """Trang «Thay đổi gần đây»: chủ đề mới/bản nối tiếp (ngày trong tên tệp) + chữ ký cổng (bản ghi sổ cái). Hàm thuần."""
+    chu_de = []
+    for cd in cac_chu_de:
+        p_ = pb.get(cd.slug)
+        ss = (p_.so_sanh if p_ else None) or {}
+        chu_de.append({"slug": cd.slug, "ngay8": ngay_trong_ten(cd.tep),
+                       "tieu_de": str(((cd.data.get("meta") or {}).get("question")) or ""),
+                       "thu_tu": p_.thu_tu if p_ else 1, "tong": p_.tong if p_ else 1, "ban_truoc": p_.ban_truoc if p_ else "",
+                       "them": len(ss.get("them") or []), "bo": len(ss.get("bo") or []), "doi": len(ss.get("doi") or [])})
+    su_kien = TD.su_kien_chu_de(chu_de)
+    co_de_tai = NC is not None and de_tai is not None
+    if co_de_tai:
+        su_kien += TD.su_kien_ky([{"ten": NC.ten_tep(d.ma), "su_kien_ky": getattr(d, "su_kien_ky", [])} for d in de_tai])
+    dau = _chan_chi_muc(TD.TEN_TRANG, "chi-muc-thay-doi-gan-day",
+                        "Dòng thời gian chung: chủ đề mới, bản cập nhật chứng cứ nối tiếp, chữ ký cổng G0–G10 của đề tài thật — "
+                        "mới nhất trước.")
+    return TD.dung_trang(su_kien, dau, _cuoi(), co_de_tai=co_de_tai)
+
+
 def lap_tra_doi_chieu(hub: dict, cac_chu_de: list[ChuDe]):
     """(khoá_hub_cua, slug_cua): khoá đối chiếu ba nơi («pmid:…»/«doi:…») → khoá hồ sơ nguồn của vault (PMID trước, DOI khi hồ sơ chỉ
     có DOI — CÙNG chuẩn hoá `chuan_pmid`/`chuan_doi`); tên tệp dashboard → slug chủ đề của lượt này (không có ⇒ None)."""
@@ -1663,6 +1695,8 @@ def dung_ban_sao(cac_chu_de: list[ChuDe], khong: list[dict], nguon_rut: NguonRut
                            co_dong_bo=co_dong_bo))
     if co_dong_bo:
         ra[DUONG_DONG_BO] = trang_dong_bo(anh_doi_chieu, hub, ten_map, cac_chu_de, kho_tom_tat)
+    if TD is not None:
+        ra[DUONG_THAY_DOI] = trang_thay_doi(cac_chu_de, pb, de_tai)
     if NC is not None and de_tai is not None:
         ra.update(NC.dung_lop(de_tai, hom_nay, lap_tra(hub, ten_map)))
     ra.update(khung_nhin_bases())
@@ -1954,6 +1988,8 @@ def da_cu(vault: Path, goc: Path, bay_gio: dt.datetime) -> tuple[bool, str]:
             return True, "khung nhìn Bases chưa có hoặc đã đổi (%s)" % rel
     if BD is not None and DUONG_BAN_DO_TRANG not in tep_mf:
         return True, "bản đồ tổng quan chưa có (%s)" % DUONG_BAN_DO_TRANG
+    if TD is not None and DUONG_THAY_DOI not in tep_mf:
+        return True, "trang thay đổi gần đây chưa có (%s)" % DUONG_THAY_DOI
     if lop_dong_bo_bat():
         if DUONG_DONG_BO not in tep_mf:
             return True, "trang đồng bộ ba nơi chưa có (%s)" % DUONG_DONG_BO
