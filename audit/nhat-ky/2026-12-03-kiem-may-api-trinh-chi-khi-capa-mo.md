@@ -77,6 +77,27 @@ Bác sĩ (nguyên văn, 03/12/2026): «Làm A,B mở CAPA cho P1;Tiếp tục n�
     - không nối phép đo vào dòng thi hành.
   - Đo trên dữ liệu thật ngày 03/12: `('G0', 'CAPA-20261203-01')` ⇒ dòng ưu tiên 1 👤 thành ưu tiên 3 🤖 ⏳.
 
+## Cùng đợt đo: PR đổi nguyên tắc có khoá bị xếp «PR hệ thống — máy gộp khi CI xanh»
+
+- Bảng 19:51 ghi: «4 PR hệ thống chờ gộp (ngoài #491, #496) — … y khoa: #491 #494 #495 #496».
+- **#495 bị xếp sai.** PR này đổi ánh xạ NTC-G1-2 trong `config/nguyen_tac_cong.json` (KNT-03, khoá băm
+  `BAM_DA_DUYET`) và còn chờ bác sĩ duyệt nguyên văn.
+- **Nguyên nhân:** bộ lọc `_VUNG_Y_KHOA_CAN_DUYET` (TQ-12) chỉ có sổ cái, `study_meta`, khoá công và
+  `sync/nguyen-tac-duyet.json`. Nó thiếu hai tệp nguyên tắc có khoá:
+  - `config/nguyen_tac_cong.json`;
+  - `sync/khoa-nguyen-tac.json` — danh mục và sổ duyệt mọi bộ KNT. Sửa hợp lệ khối KNT-04…07 bắt buộc ghi sổ này.
+- **Tài liệu đã đúng từ trước:** CLAUDE.md §0.5, `dieu-phoi-nghien-cuu` R-15 và `_NGUYEN-TAC-DUYET.md` đều ghi «PR chạm
+  khoá/nguyên tắc ⇒ TQ-12». Chỉ mã lệch so với tài liệu.
+- **Thêm một sai lệch:** #495 và gốc #596 (PR nháp chờ duyệt) lúc đo không còn là nháp. Đã chuyển lại thành nháp
+  bằng `gh pr ready --undo`.
+- **Cách vá:** thêm `nguyen_tac_cong\.json` và `khoa-nguyen-tac\.json` vào bộ lọc. Khớp dư theo tiền tố là hành vi sẵn
+  có và nghiêng về phía an toàn, nên giữ nguyên.
+- **Kiểm:**
+  - `tools/test_pr_can_duyet_nguyen_tac_khoa_20261203.py`: 11 test, gồm ca mô phỏng đúng hình dạng #495 ⇒ dòng 👤,
+    không lọt vào dòng 🤖.
+  - Đột biến 5/5 bị bắt: bỏ từng tệp, bỏ cả hai, nới quá rộng làm mã công cụ thành việc bác sĩ.
+  - Đo trên danh sách tệp thật của #495: `pr_can_bac_si_duyet` = True.
+
 ## Kiểm chung
 
-- Các bộ test hòm việc liên quan (27 tệp): 407 đạt, 1 bỏ qua. `ruff` sạch.
+- Các bộ test hòm việc + PR liên quan (30 tệp): 431 đạt, 1 bỏ qua. `ruff` sạch.

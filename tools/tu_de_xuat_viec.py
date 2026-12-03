@@ -1681,8 +1681,12 @@ def _trang_thai_ci_pr(rollup: list) -> str:
 
 # Vùng y khoa CẦN BÁC SĨ DUYỆT trong một PR (TQ-12, quyết định bác sĩ 01/12/2026): sổ cái/niêm phong cổng, xác nhận của
 # người ở study_meta, khoá công ký cổng, nguyên tắc đã duyệt. PR chạm vùng này ⇒ 👤; còn lại là PR hệ thống ⇒ máy gộp.
+# 03/12/2026: thêm hai tệp nguyên tắc CÓ KHOÁ mà bản đầu bỏ sót — `config/nguyen_tac_cong.json` (KNT-03: 8 + 58 nguyên tắc
+# cổng, khoá bằng BAM_DA_DUYET; đổi ánh xạ tiêu chí là quyền bác sĩ) và `sync/khoa-nguyen-tac.json` (danh mục + sổ duyệt
+# của mọi bộ khoá KNT — sửa khối KNT-04…07 hợp lệ PHẢI ghi sổ này). Đo 03/12: PR y khoa #495 (đổi ánh xạ NTC-G1-2, chờ bác
+# sĩ duyệt) từng bị xếp «PR hệ thống — máy gộp khi CI xanh».
 _VUNG_Y_KHOA_CAN_DUYET = re.compile(r"(^|/)(approval_ledger[^/]*\.json|study_meta\.json|gate_ed25519_pubkeys/|"
-                                    r"nguyen-tac-duyet\.json)")
+                                    r"nguyen-tac-duyet\.json|nguyen_tac_cong\.json|khoa-nguyen-tac\.json)")
 
 
 def pr_can_bac_si_duyet(tep_doi: list) -> bool:
