@@ -550,8 +550,8 @@ def test_ids_can_tra_gom_nguon_ap_dung_tltk_va_dinh_danh_phu_khong_trung():
     assert DC.ids_can_tra({"pmid:5": {}, "doi:10.9/z": {}}, de_tai) == ["1", "10.1/x", "10.7/b", "10.9/z", "5"]
     # DOI phụ của nguồn Áp dụng khoá PMID cũng phải được tra (không có ⇒ bản ghi chỉ mang DOI bị báo «thiếu» oan)
     assert DC.ids_can_tra({"pmid:5": {"doi_phu": " 10.5/p "}, "pmid:6": {"doi_phu": ""}}, []) == ["10.5/p", "5", "6"]
-    # khớp DÒNG THI HÀNH của `chup` (không khớp bình luận): lượt đo thật phải tra đúng danh sách này
-    assert any(d.strip().startswith("endnote = doc_endnote(thu_vien, ids_can_tra(ap_dung, de_tai)")
+    # khớp DÒNG THI HÀNH của `chup` (không khớp bình luận): lượt đo thật phải tra đúng danh sách này (+ mọi hồ sơ nguồn, 03/12/2026)
+    assert any(d.strip() == "endnote = doc_endnote(thu_vien, ids_can_tra(ap_dung, de_tai, nguon), sk, gt)"
                for d in inspect.getsource(DC.chup).splitlines())
 
 

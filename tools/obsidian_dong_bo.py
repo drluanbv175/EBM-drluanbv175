@@ -151,6 +151,22 @@ def dong_mo(hang: dict | None, goc_pdf) -> str | None:
     return "**Mở nhanh:** " + " · ".join(phan)
 
 
+def mo_nhanh_theo_hub(anh: dict | None, khoa_hub_cua) -> dict:
+    """{khoá hồ sơ vault: hàng mở} từ `bang.mo_nhanh` của ảnh chụp (lối mở EndNote cho hồ sơ NGOÀI Áp dụng, 03/12/2026) — hàng dạng
+    `dong_mo` đọc được (`endnote: co`). Một hồ sơ có cả khoá PMID lẫn DOI trong ảnh chụp ⇒ lấy khoá PMID (nó đã gồm bản ghi tra qua
+    DOI phụ). Ảnh chụp cũ chưa có khoá / mục hỏng ⇒ bỏ qua (hồ sơ không in dòng — không đoán). Thuần."""
+    bang = (anh or {}).get("bang")
+    mn = bang.get("mo_nhanh") if isinstance(bang, dict) else None
+    if not isinstance(mn, dict):
+        return {}
+    ra: dict = {}
+    for khoa in sorted(mn, key=lambda x: (not str(x).startswith("pmid:"), str(x))):
+        k = khoa_hub_cua(khoa)
+        if k is not None and k not in ra and isinstance(mn[khoa], dict):
+            ra[k] = {**mn[khoa], "endnote": "co"}
+    return ra
+
+
 def o_endnote_tltk(ct: dict | None, goc_pdf) -> str:
     """Ô «EndNote» của MỘT tài liệu tham khảo trong ghi chú đề tài (`chi_tiet` của ảnh chụp). Không có dòng ⇒ ⚪ (chưa đo — không
     phải «chưa có»)."""

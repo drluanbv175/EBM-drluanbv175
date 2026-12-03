@@ -121,6 +121,29 @@ def mo_endnote(song: list[dict]) -> dict:
     return {"rec": rec[:TOI_DA_REC], "tep": tep[:TOI_DA_TEP], "tom_tat_pdf": tom[:TOI_DA_TEP], "tep_mat": mat}
 
 
+def mo_nhanh_ngoai_ap_dung(nguon: dict[str, str], ap_dung: dict, endnote: dict) -> dict[str, dict]:
+    """Lối MỞ cho MỌI hồ sơ nguồn NGOÀI mục Áp dụng (03/12/2026, bác sĩ «Làm 1,2 và 3»): {khoá: {rec, tep?, tom_tat_pdf?, tep_mat?}}
+    chỉ cho nguồn có bản ghi EndNote CÒN SỐNG (khoá rỗng bị bỏ cho ảnh chụp gọn). `nguon` = {khoá: DOI phụ} (`nguon_moi_ho_so`).
+    Khớp PMID rồi DOI phụ, một bản ghi đếm một lần — cùng luật `phan_loai_nguon`. Không có bản ghi ⇒ không có khoá (nguồn ngoài Áp dụng
+    không bắt buộc có trong EndNote — không phải «thiếu»). EndNote không đo được ⇒ {} (vault không in gì, không đoán). Thuần."""
+    if not endnote.get("do_duoc"):
+        return {}
+    theo_id = endnote.get("ban_ghi") or {}
+    ra: dict[str, dict] = {}
+    for khoa, doi_phu in sorted(nguon.items()):
+        if khoa in ap_dung:
+            continue                      # nguồn Áp dụng đã mang lối mở trong hàng đối chiếu của nó
+        bg = list(theo_id.get(dinh_danh_tra(khoa)) or [])
+        da_co = {b.get("rec") for b in bg}
+        doi_phu = str(doi_phu or "").strip()
+        if doi_phu:
+            bg += [b for b in theo_id.get(doi_phu) or [] if b.get("rec") not in da_co]
+        mo = mo_endnote(_ban_ghi_song(bg))
+        if mo["rec"]:
+            ra[khoa] = {k: v for k, v in mo.items() if v}
+    return ra
+
+
 def phan_loai_nguon(muc: dict, endnote: dict, vault: dict, *, tag_ap_dung: str, tag_rut_bai: str) -> dict:
     """Một nguồn chính của mục Áp dụng → hàng đối chiếu. `muc` = {khoa, chu_de, tieu_de, dat_sao, ten_vault}.
     `endnote` = {do_duoc, ban_ghi: {id: [{rec, thung_rac, so_tep}]}, tag: {rec: [tên]}}; `vault` = {bat, do_duoc, nguon: set|None}.
@@ -234,8 +257,10 @@ def phan_loai_de_tai(de_tai: dict, endnote: dict, *, tag_rut_bai: str) -> dict:
     return ra
 
 
-def doi_chieu(ap_dung: dict[str, dict], de_tai: list[dict], endnote: dict, vault: dict, *, tag_ap_dung: str, tag_rut_bai: str) -> dict:
-    """Ba nơi → một bảng. Thuần và tất định (không giờ chạy): cùng đầu vào ⇒ cùng đầu ra."""
+def doi_chieu(ap_dung: dict[str, dict], de_tai: list[dict], endnote: dict, vault: dict, *, tag_ap_dung: str, tag_rut_bai: str,
+              nguon_khac: dict[str, str] | None = None) -> dict:
+    """Ba nơi → một bảng. Thuần và tất định (không giờ chạy): cùng đầu vào ⇒ cùng đầu ra. `nguon_khac` = mọi hồ sơ nguồn của dashboard
+    ({khoá: DOI phụ}); có thì bảng thêm `mo_nhanh` (lối mở EndNote cho hồ sơ ngoài Áp dụng — `mo_nhanh_ngoai_ap_dung`)."""
     hang = [phan_loai_nguon(m, endnote, vault, tag_ap_dung=tag_ap_dung, tag_rut_bai=tag_rut_bai)
             for _, m in sorted(ap_dung.items())]
     dem = {t: 0 for t in TRANG_THAI}
@@ -251,11 +276,14 @@ def doi_chieu(ap_dung: dict[str, dict], de_tai: list[dict], endnote: dict, vault
         if h["trang_thai"] == "thieu_endnote":
             for d in h["chu_de"][:1]:
                 theo_dash.setdefault(d, []).append(h["id"])
-    return {"tong": len(hang), "dem": dem, "phu": phu, "thieu_endnote_theo_dashboard": {k: v for k, v in sorted(theo_dash.items())},
-            "khop_dinh_danh_phu": [h["id"] for h in hang if h.get("khop_dinh_danh_phu")],
-            "can_dien_pmid": [h["id"] for h in hang if h.get("can_dien_pmid")],
-            "hang": [h for h in hang if h["trang_thai"] != "dong_bo"] + [h for h in hang if h["trang_thai"] == "dong_bo"],
-            "de_tai": [phan_loai_de_tai(d, endnote, tag_rut_bai=tag_rut_bai) for d in sorted(de_tai, key=lambda x: x["ma"])]}
+    ra = {"tong": len(hang), "dem": dem, "phu": phu, "thieu_endnote_theo_dashboard": {k: v for k, v in sorted(theo_dash.items())},
+          "khop_dinh_danh_phu": [h["id"] for h in hang if h.get("khop_dinh_danh_phu")],
+          "can_dien_pmid": [h["id"] for h in hang if h.get("can_dien_pmid")],
+          "hang": [h for h in hang if h["trang_thai"] != "dong_bo"] + [h for h in hang if h["trang_thai"] == "dong_bo"],
+          "de_tai": [phan_loai_de_tai(d, endnote, tag_rut_bai=tag_rut_bai) for d in sorted(de_tai, key=lambda x: x["ma"])]}
+    if nguon_khac is not None:
+        ra["mo_nhanh"] = mo_nhanh_ngoai_ap_dung(nguon_khac, ap_dung, endnote)
+    return ra
 
 
 # ───────────────────────────── ĐỌC DỮ LIỆU THẬT (chỉ đọc) ─────────────────────────────
@@ -418,12 +446,25 @@ def doc_de_tai(goc: Path, NC) -> list[dict]:
     return ra
 
 
-def ids_can_tra(ap_dung: dict, de_tai: list[dict]) -> list[str]:
+def nguon_moi_ho_so(ds: dict) -> dict[str, str]:
+    """{khoá: DOI phụ} cho MỌI nguồn khoá PMID/DOI của dashboard (`ttw.ngu_canh_dashboard()`) — mỗi khoá là một hồ sơ nguồn của
+    vault. DOI phụ: nguồn khoá PMID mang kèm DOI (cùng luật `nguon_ap_dung_hien_hanh`); khoá DOI ⇒ "". Thuần."""
+    ra: dict[str, str] = {}
+    for khoa, v in ds.items():
+        loai, _, gia_tri = str(khoa).partition(":")
+        if loai not in ("pmid", "doi") or not gia_tri:
+            continue
+        ra[khoa] = str(v.get("doi") or "").strip() if loai == "pmid" and isinstance(v, dict) else ""
+    return ra
+
+
+def ids_can_tra(ap_dung: dict, de_tai: list[dict], nguon_khac: dict[str, str] | None = None) -> list[str]:
     """Mọi định danh phải tra trong EndNote: nguồn Áp dụng + TLTK đề tài + định danh PHỤ (DOI của nguồn Áp dụng/TLTK có cả
-    PMID) — thiếu định danh phụ thì bản ghi chỉ mang DOI không bao giờ được thấy."""
+    PMID) — thiếu định danh phụ thì bản ghi chỉ mang DOI không bao giờ được thấy. `nguon_khac`: mọi hồ sơ nguồn (lối «Mở nhanh»)."""
     ids = [dinh_danh_tra(k) for k in ap_dung] + [i for d in de_tai for i in d.get("tltk") or []] + \
         [a for d in de_tai for v in (d.get("bi_danh") or {}).values() for a in v] + \
-        [str(m.get("doi_phu") or "").strip() for m in ap_dung.values() if str(m.get("doi_phu") or "").strip()]
+        [str(m.get("doi_phu") or "").strip() for m in ap_dung.values() if str(m.get("doi_phu") or "").strip()] + \
+        [x for k, d in (nguon_khac or {}).items() for x in (dinh_danh_tra(k), str(d or "").strip()) if x]
     return sorted(set(ids))
 
 
@@ -443,7 +484,8 @@ def dau_van(goc: Path, thu_vien: Path | None) -> str:
 
 def chup(goc: Path | None = None, thu_vien: Path | None = ..., vault: Path | None = None,
          bay_gio: dt.datetime | None = None, *, doc_nguon=None) -> dict:
-    """Đo ba nơi và trả ảnh chụp. `doc_nguon` (test) thay cho đọc dữ liệu thật: trả (ap_dung, de_tai, endnote, vault)."""
+    """Đo ba nơi và trả ảnh chụp. `doc_nguon` (test) thay cho đọc dữ liệu thật: trả (ap_dung, de_tai, endnote, vault) hoặc thêm phần
+    tử thứ năm `nguon_khac` (mọi hồ sơ nguồn — lối «Mở nhanh»)."""
     goc = Path(goc) if goc else REPO
     bay_gio = bay_gio or dt.datetime.now().astimezone()
     gt = _nap("_gt_dcbn", "gan_tag_endnote.py")
@@ -454,7 +496,9 @@ def chup(goc: Path | None = None, thu_vien: Path | None = ..., vault: Path | Non
     # `ghi_theo_su_kien`) thấy ngay, không bị che bởi vân tay lấy sau khi đo.
     dv = dau_van(goc, thu_vien)
     if doc_nguon is not None:
-        ap_dung, de_tai, endnote, vt = doc_nguon()
+        kq = tuple(doc_nguon())
+        ap_dung, de_tai, endnote, vt = kq[:4]
+        nguon = kq[4] if len(kq) > 4 else None
         he = {"do_duoc": True, "ly_do": ""}
     else:
         ttw = _nap("_ttw_dcbn", "tom_tat_chung_cu_word.py")
@@ -463,11 +507,13 @@ def chup(goc: Path | None = None, thu_vien: Path | None = ..., vault: Path | Non
         ds = ttw.ngu_canh_dashboard()
         ap_dung = nguon_ap_dung_hien_hanh(ds, ttw, gt, lambda loai, gt_: X.ten_hub(loai, gt_)) if ds else {}
         de_tai = doc_de_tai(goc, NC)
-        endnote = doc_endnote(thu_vien, ids_can_tra(ap_dung, de_tai), sk, gt)
+        # mọi hồ sơ nguồn của vault (không chỉ Áp dụng) — lối «Mở nhanh» toàn văn từ vault (03/12/2026); cảm biến đọc một lượt
+        nguon = nguon_moi_ho_so(ds) if ds else {}
+        endnote = doc_endnote(thu_vien, ids_can_tra(ap_dung, de_tai, nguon), sk, gt)
         vt = doc_vault(X, vault)
         # KHÔNG thấy dashboard ⇒ «0 nguồn Áp dụng» là KHÔNG ĐO ĐƯỢC, tuyệt đối không phải «đồng bộ hết» (xanh giả)
         he = {"do_duoc": bool(ds), "ly_do": "" if ds else "không thấy dashboard nào (EBM-Dashboards vắng) — không xét được mục Áp dụng"}
-    bang = doi_chieu(ap_dung, de_tai, endnote, vt, tag_ap_dung=gt.TAG_AP_DUNG, tag_rut_bai=gt.TAG_RUT_BAI)
+    bang = doi_chieu(ap_dung, de_tai, endnote, vt, tag_ap_dung=gt.TAG_AP_DUNG, tag_rut_bai=gt.TAG_RUT_BAI, nguon_khac=nguon)
     return {"phien_ban": PHIEN_BAN, "do_luc": bay_gio.isoformat(timespec="seconds"),
             "dau_van": dv,
             "he_chung_cu": he,
@@ -616,7 +662,8 @@ def van_tay_noi_dung(anh: dict | None) -> str | None:
                      # lối mở từ vault (bản ghi, tệp toàn văn) cũng là phần TRÌNH BÀY: gắn PDF mới ⇒ vault phải làm mới
                      h.get("rec"), h.get("tep"), h.get("tom_tat_pdf"), h.get("tep_mat"), h.get("can_dien_pmid")])
     return sha16({"he": anh.get("he_chung_cu"), "endnote": anh.get("endnote"), "hang": sorted(hang, key=str),
-                  "de_tai": b.get("de_tai")})
+                  # lối mở của mọi hồ sơ ngoài Áp dụng (03/12/2026) — gắn/mất PDF ở đó cũng phải làm mới vault
+                  "de_tai": b.get("de_tai"), "mo_nhanh": b.get("mo_nhanh")})
 
 
 def _dang_kiem_thu() -> bool:
