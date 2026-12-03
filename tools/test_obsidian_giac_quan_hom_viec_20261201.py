@@ -85,7 +85,11 @@ def _vault_voi_manifest(tmp_path: Path, tao_luc: str, cong_luc: str | None = Non
                                                  **({X.DUONG_BAN_DO_TRANG: "0" * 16} if X.BD is not None else {}),
                                                  **({X.DUONG_DONG_BO: "0" * 16} if X.DBN is not None else {}),
                                                  # … và trang «Thay đổi gần đây» (03/12/2026: thiếu trang ⇒ «cũ», cùng lý do)
-                                                 **({X.DUONG_THAY_DOI: "0" * 16} if X.TD is not None else {}))}
+                                                 **({X.DUONG_THAY_DOI: "0" * 16} if X.TD is not None else {}),
+                                                 # … và trang «Việc đang chờ» (03/12/2026: thiếu trang/vân tay lệch ⇒ «cũ»)
+                                                 **({X.DUONG_VIEC_CHO: "0" * 16} if X.VC is not None else {}))}
+    if X.VC is not None:
+        mf["viec_cho"] = {"van_tay": X.van_tay_viec_cho(tmp_path / "goc")}
     mf.update(ghi_de)
     (vault / X.TEN_MANIFEST).write_text(json.dumps(mf), encoding="utf-8")
     return vault

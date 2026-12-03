@@ -36,7 +36,7 @@
         "tools/test_doi_chieu_ba_noi_20261202.py::test_nguon_co_ca_pmid_lan_doi_khop_qua_doi_khi_ban_ghi_thieu_pmid_khong_bao_thieu_endnote", "tools/test_dien_pmid_endnote_20261203.py::test_cam_bien_doc_duoc_dang_pmid_tien_to_moi_kieu_khoang_trang_va_hoa_thuong", "tools/test_mo_toan_van_endnote_20261203.py::test_ban_ghi_chi_co_pdf_tom_tat_KHONG_tinh_la_co_toan_van", "tools/test_mo_toan_van_endnote_20261203.py::test_kiem_tep_tren_dia_tach_toan_van_tom_tat_va_dem_tep_mat", "tools/test_mo_toan_van_endnote_20261203.py::test_de_tai_endnote_khong_do_duoc_thi_khong_co_so_toan_van_khong_chi_tiet", "tools/test_mo_nhanh_moi_ho_so_20261203.py::test_mo_nhanh_ngoai_ap_dung_endnote_khong_do_duoc_thi_rong"
       ]},
       "obsidian": {"chot": [
-        "tools/test_dong_bo_ba_noi_vault_20261202.py::test_trang_de_tai_khong_doc_duoc_danh_muc_la_trang_khong_phai_0_thieu_0",
+        "tools/test_dong_bo_ba_noi_vault_20261202.py::test_trang_de_tai_khong_doc_duoc_danh_muc_la_trang_khong_phai_0_thieu_0", "tools/test_obsidian_viec_cho_20261203.py::test_khong_do_duoc_khong_bao_gio_thanh_khong_con_viec",
         "tools/test_obsidian_nghien_cuu_20261202.py::test_tra_tltk_co_ca_pmid_lan_doi_tim_ho_so_khoa_doi_khi_khong_co_khoa_pmid",
         "tools/test_xuat_obsidian_20261201.py::test_cong_fail_khong_xuat_va_duoc_liet_ke",
         "tools/test_xuat_obsidian_20261201.py::test_vang_so_khong_bao_gio_la_sach",
@@ -87,7 +87,7 @@
         "tools/test_xuat_obsidian_20261201.py::test_tu_sua_chua_co_muc_obsidian_kiem_nhanh_va_sua_o_nen",
         "tools/test_xuat_obsidian_20261201.py::test_cua_vao_router_obsidian_ve_dung_chu_va_khong_cuop_ca_lam_sang",
         "tools/test_obsidian_giac_quan_hom_viec_20261201.py::test_main_that_su_goi_giac_quan_obsidian",
-        "tools/test_xuat_obsidian_20261201.py::test_dong_bo_ba_noi_luot_ghi_mang_van_tay_va_phong_nguoc_chi_khi_ap_dung"
+        "tools/test_xuat_obsidian_20261201.py::test_dong_bo_ba_noi_luot_ghi_mang_van_tay_va_phong_nguoc_chi_khi_ap_dung", "tools/test_obsidian_viec_cho_20261203.py::test_lam_moi_xong_moi_phong_obsidian_va_chi_cho_bang_chuan", "tools/test_obsidian_viec_cho_20261203.py::test_hom_viec_phong_obsidian_dung_lenh_va_cong_tac"
       ]}
     },
     "KN-06": {
@@ -120,9 +120,9 @@
           "tools/test_so_xac_minh_lam_moi_obsidian_20261202.py::test_khi_thoat_phong_dung_lenh_o_nen_tach_tien_trinh",
           "tools/test_so_xac_minh_lam_moi_obsidian_20261202.py::test_lenh_phong_khop_cong_cu_xuat_obsidian_that",
           "tools/test_so_xac_minh_lam_moi_obsidian_20261202.py::test_ghi_so_thuc_su_goi_ham_danh_dau_sau_khi_ghi_thanh_cong",
-          "tools/test_dong_bo_ba_noi_vault_20261202.py::test_da_cu_theo_van_tay_doi_chieu_va_trang_dong_bo", "tools/test_mo_toan_van_endnote_20261203.py::test_van_tay_noi_dung_doi_khi_gan_them_toan_van_hay_tom_tat", "tools/test_mo_nhanh_moi_ho_so_20261203.py::test_van_tay_noi_dung_doi_khi_lo_mo_doi_khong_doi_theo_gio_do"
+          "tools/test_dong_bo_ba_noi_vault_20261202.py::test_da_cu_theo_van_tay_doi_chieu_va_trang_dong_bo", "tools/test_mo_toan_van_endnote_20261203.py::test_van_tay_noi_dung_doi_khi_gan_them_toan_van_hay_tom_tat", "tools/test_mo_nhanh_moi_ho_so_20261203.py::test_van_tay_noi_dung_doi_khi_lo_mo_doi_khong_doi_theo_gio_do", "tools/test_obsidian_viec_cho_20261203.py::test_da_cu_thieu_trang_hoac_van_tay_lech_la_cu", "tools/test_obsidian_viec_cho_20261203.py::test_van_tay_muc_ngay_va_khong_phu_thuoc_ly_do_khong_do_duoc"
         ],
-        "ghi_chu": "Làm mới theo SỰ KIỆN (02/12/2026): mọi lần ghi sổ rút bài thành công trên sổ THẬT của cây có dữ liệu + cổng (ghi_so — một cửa duy nhất) đăng ký phóng `xuat_obsidian.py --phong-nen` ở NỀN lúc tiến trình thoát; công cụ ấy tự so băm (tươi thì không làm gì), có khoá, chặn khi số chủ đề giảm mạnh. Cộng hook đầu phiên (tu_sua_chua) + bước ⑩ sau bộ năm. Hạn tươi đo được = giác quan hòm việc (báo từ 48 giờ). CÒN HỞ NÓI THẬT: sửa tay dashboard giữa một phiên dài (không qua bộ năm, không ghi sổ) chỉ được làm mới ở đầu phiên kế tiếp — hòm việc canh từ 48 giờ. Đo đầu-cuối ngoài pytest 02/12/2026: ghi sổ ở thư mục thử ⇒ nhật ký chuỗi cho thấy `--phong-nen` rồi `--ap-dung --trong-nen` chạy thật."
+        "ghi_chu": "Làm mới theo SỰ KIỆN (02/12/2026): mọi lần ghi sổ rút bài thành công trên sổ THẬT của cây có dữ liệu + cổng (ghi_so — một cửa duy nhất) đăng ký phóng `xuat_obsidian.py --phong-nen` ở NỀN lúc tiến trình thoát; công cụ ấy tự so băm (tươi thì không làm gì), có khoá, chặn khi số chủ đề giảm mạnh. Cộng hook đầu phiên (tu_sua_chua) + bước ⑩ sau bộ năm. Hạn tươi đo được = giác quan hòm việc (báo từ 48 giờ). CÒN HỞ NÓI THẬT: sửa tay dashboard giữa một phiên dài (không qua bộ năm, không ghi sổ) chỉ được làm mới ở đầu phiên kế tiếp — hòm việc canh từ 48 giờ. Đo đầu-cuối ngoài pytest 02/12/2026: ghi sổ ở thư mục thử ⇒ nhật ký chuỗi cho thấy `--phong-nen` rồi `--ap-dung --trong-nen` chạy thật. · Trang «Việc đang chờ» (03/12/2026): hòm việc sinh bảng xong (`hom_viec_mot_cua.lam_moi`, đầu phiên + tác vụ lịch) ⇒ phóng `xuat_obsidian.py --phong-nen`; `da_cu` so vân tay trang ở mức NGÀY (nội dung đổi hoặc sang ngày đo mới ⇒ cũ; đo lại cùng ngày y hệt ⇒ không ghi); độ cũ tính theo HÔM NAY bằng khối Bases sống trong trang. Lượt governor ghi mới mà hòm việc chưa làm mới ⇒ bắt ở `--kiem` đầu phiên kế tiếp (tu_sua_chua)."
       }
     },
     "KN-08": {
@@ -184,7 +184,7 @@
         "tools/test_xuat_obsidian_20261201.py::test_chay_lai_khong_ghi_gi_va_manifest_khop",
         "tools/test_xuat_obsidian_20261201.py::test_chuoi_ban_chay_lai_khong_ghi_gi_va_tat_dinh",
         "tools/test_xuat_obsidian_20261201.py::test_tat_dinh_khong_co_dau_thoi_gian",
-        "tools/test_obsidian_thay_doi_20261203.py::test_dung_ban_sao_co_trang_va_lien_ket_o_trang_dau", "tools/test_mo_toan_van_endnote_20261203.py::test_dung_ban_sao_ho_so_nguon_ap_dung_co_dong_mo_nhanh",
+        "tools/test_obsidian_thay_doi_20261203.py::test_dung_ban_sao_co_trang_va_lien_ket_o_trang_dau", "tools/test_mo_toan_van_endnote_20261203.py::test_dung_ban_sao_ho_so_nguon_ap_dung_co_dong_mo_nhanh", "tools/test_obsidian_viec_cho_20261203.py::test_main_ghi_van_tay_vao_manifest_va_chay_lai_khong_doi",
         "tools/test_nguyen_tac_ket_noi_20261202.py::test_importorskip_cap_mo_dun_la_chot_gia",
         "tools/test_nguyen_tac_ket_noi_20261202.py::test_importorskip_qua_ham_tro_giup_cua_chot_la_chot_gia",
         "tools/test_nguyen_tac_ket_noi_20261202.py::test_chay_chot_bi_bo_qua_la_ma_1_khong_phai_dat",
