@@ -348,6 +348,7 @@ def ghi_so_do(kq: dict, tep: Path | None = None, bay_gio: dt.datetime | None = N
             "tong": kq.get("tong", 0), "so_sach": len(kq.get("sach") or []),
             "so_ung_vien": sum(len(kq.get(k) or []) for k in ("sach", "ban", "pr_mo", "moi", "chua_do")),
             "so_ban": len(kq.get("ban") or []),
+            "so_pr_mo": len(kq.get("pr_mo") or []), "so_moi": len(kq.get("moi") or []),
             "byte_tong": kq.get("byte_tong", 0), "byte_sach": kq.get("byte_sach", 0),
         }, ensure_ascii=False, indent=1), encoding="utf-8", newline="\n")
     except OSError:
@@ -355,8 +356,8 @@ def ghi_so_do(kq: dict, tep: Path | None = None, bay_gio: dt.datetime | None = N
 
 
 def _doc_so_do(tep: Path | None = None, bay_gio: dt.datetime | None = None) -> dict | None:
-    """Ảnh chụp lượt quét đầy đủ gần nhất còn hạn, dạng dict {gb_tong, gb_sach, so_sach, so_ung_vien, so_ban, ngay};
-    quá hạn/hỏng/vắng ⇒ None. `so_sach`/`so_ung_vien`/`so_ban` = None khi ảnh chụp kiểu cũ không ghi khoá đó."""
+    """Ảnh chụp lượt quét đầy đủ gần nhất còn hạn, dạng dict {gb_tong, gb_sach, so_sach, so_ung_vien, so_ban, so_pr_mo,
+    so_moi, ngay}; quá hạn/hỏng/vắng ⇒ None. Các khoá `so_*` = None khi ảnh chụp kiểu cũ không ghi khoá đó."""
     tep = tep or SO_DO
     try:
         d = json.loads(tep.read_text(encoding="utf-8"))
@@ -369,6 +370,7 @@ def _doc_so_do(tep: Path | None = None, bay_gio: dt.datetime | None = None) -> d
             return int(v) if isinstance(v, int) and not isinstance(v, bool) and v >= 0 else None
         return {"gb_tong": float(d["byte_tong"]) / _GB, "gb_sach": float(d.get("byte_sach", 0)) / _GB,
                 "so_sach": _so("so_sach"), "so_ung_vien": _so("so_ung_vien"), "so_ban": _so("so_ban"),
+                "so_pr_mo": _so("so_pr_mo"), "so_moi": _so("so_moi"),
                 "ngay": luc.strftime("%d/%m")}
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         return None
@@ -442,14 +444,19 @@ def giac_quan(goc: str | Path | None = None, quet_fn=None, tep_so_do: Path | Non
         else:
             dau = (f"{go_duoc} worktree tạm CHƯA phân loại sạch/dở ở {goc_worktree(goc)} — số gỡ được tối đa, "
                    "lệnh dưới phân loại rồi chỉ gỡ cái sạch")
-        dong = (f"{dau} — vượt ngưỡng {' và '.join(vuot)} (tổng {tong}; {giu} còn việc dở/bản sao lưu/thư mục thường "
-                "luôn được giữ); chỉ worktree SẠCH mới gỡ, cái còn thay đổi chưa commit giữ nguyên")
+        dong = (f"{dau} — vượt ngưỡng {' và '.join(vuot)} (tổng {tong}; {giu} được giữ — còn việc dở/PR đang mở/"
+                f"hoạt động < {GIU_MOI_HOAT_DONG_GIO:g} giờ/bản sao lưu/thư mục thường luôn được giữ); chỉ worktree SẠCH, "
+                "không PR mở, không hoạt động gần đây mới gỡ, cái còn thay đổi chưa commit giữ nguyên")
         return [(uu, "🛎", dong, "python3 tools/don_worktree_tam.py")], []
 
     if gb_tong is not None and gb_tong >= NGUONG_GB:
         go_txt = (f"chỉ {go_duoc} worktree sạch ≈ {gb_go:.2f} GB gỡ được" if phan_loai
                   else "chưa phân loại phần gỡ được")
         ban = f"{sd['so_ban']} worktree còn việc dở, " if sd.get("so_ban") is not None else ""
+        if sd.get("so_pr_mo"):
+            ban += f"{sd['so_pr_mo']} worktree có PR đang mở, "
+        if sd.get("so_moi"):
+            ban += f"{sd['so_moi']} worktree hoạt động < {GIU_MOI_HOAT_DONG_GIO:g} giờ (phiên khác có thể đang làm), "
         dong = (f"Worktree tạm chiếm ≈ {gb_tong:.1f} GB ở {goc_worktree(goc)} (đo {ngay}) — vượt ngưỡng "
                 f"{NGUONG_GB_GAP if gb_tong >= NGUONG_GB_GAP else NGUONG_GB:.1f} GB nhưng {go_txt}; phần còn lại là "
                 f"{ban}bản sao lưu và thư mục thường — máy không gỡ")

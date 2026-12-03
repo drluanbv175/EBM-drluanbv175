@@ -215,3 +215,55 @@ def test_bang_in_noi_ro_nhom_giu_vi_moi_hoat_dong(tmp_path, monkeypatch, capsys)
     assert dwt.main(["--goc", str(goc)]) == 0
     ra = capsys.readouterr().out
     assert "giữ — hoạt động < 24 giờ:    1" in ra and "chạy khô: 0 worktree sẽ được gỡ" in ra
+
+
+# ───────────────────────── giác quan hòm việc kể đủ nhóm giữ (03/12/2026, sau lượt dọn thật) ─────────────────────────
+
+def _so_do_that(tmp: Path, **kv) -> Path:
+    import datetime as dt
+    d = {"do_luc": dt.datetime.now().isoformat(timespec="seconds"), "tong": 0, "byte_tong": 0, "byte_sach": 0}
+    d.update(kv)
+    p = tmp / "so-do.json"
+    p.write_text(json.dumps(d), encoding="utf-8", newline="\n")
+    return p
+
+
+def test_anh_chup_ghi_so_pr_mo_va_so_moi(tmp_path):
+    tep = tmp_path / "so_do.json"
+    dwt.ghi_so_do({"tong": 6, "sach": [], "ban": ["b"], "pr_mo": ["c", "d"], "moi": ["e", "f", "g"], "chua_do": [],
+                   "byte_tong": 0, "byte_sach": 0}, tep)
+    d = json.loads(tep.read_text(encoding="utf-8"))
+    assert d["so_pr_mo"] == 2 and d["so_moi"] == 3
+
+
+def test_dong_thong_tin_ke_ca_nhom_moi_hoat_dong_va_pr_mo(tmp_path):
+    """★ Ca thật 03/12 sau lượt dọn: 0 sạch, 31 dở, 2 PR mở, 40 mới hoạt động, tổng ≈ 4,6 GB. Dòng ⓘ cũ chỉ kể «31 worktree
+    còn việc dở, bản sao lưu và thư mục thường» — bỏ sót 42 worktree đang được giữ vì lý do khác."""
+    goc = tmp_path / "wt"
+    goc.mkdir()
+    for i in range(73):
+        (goc / f"w{i:03}").mkdir()
+        (goc / f"w{i:03}" / ".git").write_text("gitdir: /noi/khac", encoding="utf-8", newline="\n")
+    sd = _so_do_that(tmp_path, tong=166, so_sach=0, so_ung_vien=73, so_ban=31, so_pr_mo=2, so_moi=40,
+                     byte_tong=int(4.6 * (1 << 30)), byte_sach=0)
+    tt: list[str] = []
+    viec, chet = dwt.giac_quan(goc, tep_so_do=sd, thong_tin=tt)
+    assert viec == [] and chet == [] and len(tt) == 1
+    assert "31 worktree còn việc dở" in tt[0] and "2 worktree có PR đang mở" in tt[0]
+    assert "40 worktree hoạt động < 24 giờ" in tt[0] and "máy không gỡ" in tt[0]
+
+
+def test_dong_viec_ke_ca_pr_mo_va_moi_hoat_dong_trong_nhom_giu(tmp_path):
+    """Dòng 🛎 (phần gỡ được vượt ngưỡng) phải nói phần giữ gồm cả PR đang mở và hoạt động gần đây — đo trên CHÍNH dòng sinh ra."""
+    goc = tmp_path / "wt"
+    goc.mkdir()
+    n = dwt.NGUONG_SO + 10
+    for i in range(n):
+        (goc / f"w{i:03}").mkdir()
+        (goc / f"w{i:03}" / ".git").write_text("gitdir: /noi/khac", encoding="utf-8", newline="\n")
+    sd = _so_do_that(tmp_path, tong=n, so_sach=dwt.NGUONG_SO, so_ung_vien=n, so_ban=4, so_pr_mo=2, so_moi=4,
+                     byte_tong=int(1 * (1 << 30)), byte_sach=0)
+    viec, _ = dwt.giac_quan(goc, tep_so_do=sd)
+    assert len(viec) == 1 and viec[0][1] == "🛎"
+    dong = viec[0][2]
+    assert "PR đang mở" in dong and "hoạt động < 24 giờ" in dong and "luôn được giữ" in dong
