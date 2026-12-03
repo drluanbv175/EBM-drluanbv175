@@ -2097,7 +2097,21 @@ def giac_quan_kiem_may_api(goc_mea: Path | None = None) -> list[tuple[int, str, 
     viec: list[tuple[int, str, str, str]] = []
     for t in tt:
         s = t["study"]
+        # 03/12/2026 — đề tài còn CAPA mở ⇒ đề cương đang sửa: chạy lại kiểm máy lúc này là chi tiền trên bản sắp đổi
+        # (báo cáo cũ ngay khi CAPA sửa xong). Mọi báo cáo CŨ của đề tài gộp thành MỘT dòng ⏳, không trình bác sĩ duyệt
+        # chi — khớp governor ⑫ («triệu tập trên bản đã khoá lại»). Không đọc được phiếu ⇒ giữ 👤 như cũ (thận trọng).
+        capa_mo = None if tu_chay_de_cuong else _capa_dang_mo(goc_mea, s)
+        cu_cho_capa = [b for b in t["bao_cao"] if capa_mo and not b.get("hong") and b.get("cu") is True]
+        if cu_cho_capa:
+            ten = "; ".join(b["ten"] for b in cu_cho_capa)
+            viec.append((3, "🤖", f"Kiểm máy API {s}: {len(cu_cho_capa)} báo cáo đã CŨ ({ten}) — ⏳ chưa tới lượt: đề tài "
+                                  f"còn CAPA mở ({', '.join(capa_mo)}; đề cương đang sửa); chạy lại trên bản đã khoá lại — "
+                                  "CAPA đóng thì hòm việc tự trình bác sĩ duyệt (~0,15 USD/lượt)",
+                         f"cd medical-ebm-automation && python3 tools/capa.py ds --study {s} --mo"))
+        gop = {id(b) for b in cu_cho_capa}
         for b in t["bao_cao"]:
+            if id(b) in gop:
+                continue
             if b.get("hong"):
                 viec.append((2, "🛎", f"Kiểm máy API {s}: báo cáo {b['tep_bao_cao']} hỏng — không đọc được; hệ chạy lại",
                              f"cd medical-ebm-automation && python3 tools/duyet_kiem_may_api.py tinh-trang --study {s}"))
@@ -2179,6 +2193,29 @@ def giac_quan_cong_chan(goc_mea: Path | None = None, giay: int = 180) -> list[tu
 # Lượt governor cũ quá ngần này ngày ⇒ ⚪ (mặc định; hiến chương `nhip.luot_tuan.toi_da_ngay` đọc được thì dùng số đó).
 NGAY_GOVERNOR_CU = 8
 SCHEMA_LUOT_GOVERNOR = "ebm.governor_luot/1"
+
+
+def _capa_dang_mo(goc_mea: Path, ma: str) -> list[str] | None:
+    """Mã các phiếu CAPA CÒN MỞ của đề tài (`exports/<ma>/qms/CAPA/CAPA-*.json`, trạng thái ∉ DONG/HUY — cùng luật
+    `capa.py ds --mo`). Không có phiếu nào ⇒ []. Tên đề tài lạ, phiếu hỏng/không đọc được ⇒ None: «không đo được» không
+    bao giờ được coi là «không có CAPA mở» lẫn «có CAPA mở» — nơi gọi giữ hành vi cũ."""
+    if not ma or any(c in ma for c in "/\\") or ma.startswith("."):
+        return None
+    thu_muc = goc_mea / "exports" / ma / "qms" / "CAPA"
+    if not thu_muc.is_dir():
+        return []
+    mo: list[str] = []
+    for p in sorted(thu_muc.glob("CAPA-*.json")):
+        try:
+            phieu = json.loads(p.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return None
+        tt = phieu.get("trang_thai") if isinstance(phieu, dict) else None
+        if not isinstance(tt, str) or not tt:
+            return None
+        if tt not in ("DONG", "HUY"):
+            mo.append(str(phieu.get("ma") or p.stem))
+    return mo
 
 
 def _qms_doi_sau(goc_mea: Path, ma: str, luc: dt.datetime) -> str | None:
