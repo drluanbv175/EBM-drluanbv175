@@ -1,4 +1,4 @@
-# 03/12/2026 — Hòm việc xin bác sĩ duyệt chi Claude API chạy lại kiểm máy trên đề cương đang sửa theo CAPA
+# 03/12/2026 — Hòm việc trình việc của khâu sau khi khâu trước đang mở bởi CAPA: xin duyệt chi API kiểm máy trên đề cương đang sửa, và «C1a: bước tiếp là G2 nộp IRB»
 
 Bác sĩ (nguyên văn, 03/12/2026): «Làm A,B mở CAPA cho P1;Tiếp tục nâng cấp».
 
@@ -46,6 +46,37 @@ Bác sĩ (nguyên văn, 03/12/2026): «Làm A,B mở CAPA cho P1;Tiếp tục n�
   - giấu báo cáo hỏng;
   - gắn nhãn 👤;
   - bỏ mã CAPA khỏi mô tả.
-- Các bộ test hòm việc liên quan (26 tệp): 390 đạt, 1 bỏ qua.
 - Đo trên dữ liệu thật ngày 03/12, trước khi gộp: 6 dòng 👤 → 2 dòng 🤖 ⏳ (mỗi đề tài một dòng: «3 báo cáo đã CŨ …
   CAPA-20261203-01»). Giác quan không chết.
+
+## Cùng lớp lỗi, phát hiện khi đo lại hòm việc: «C1a: bước tiếp là hồ sơ G2 nộp IRB thật» (ưu tiên 1, 👤)
+
+- Khối ⑥ của `tu_de_xuat_viec.py` suy «bước tiếp» từ một con số: study_readiness báo «chữ ký thật: 0/6» thì ghi
+  «bước tiếp là hồ sơ G2 nộp IRB thật». Nó không đọc thứ tự khâu.
+- Cùng lúc đó, `buoc_dang_mo --json` đo khâu cần hoàn thiện của C1a là **G0**, đang MỞ CÓ KIỂM SOÁT bởi
+  CAPA-20261203-01 (trích dẫn khâu trước). Nộp IRB lúc này là nộp đề cương đang sửa.
+- **Cách vá:**
+  - `khau_can_hoan_thien(goc_mea, ma)` đọc `buoc_dang_mo.py --study <ma> --json`. Đây là cùng phép đo thứ tự khâu mà
+    governor, `approve_gate.py` và `thong-bao` dùng.
+  - Kết quả đọc được là khâu cần hoàn thiện cùng mã CAPA của đúng khâu đó.
+  - Không đọc được ⇒ `None`, ghi giác quan chết (⚪). Các trường hợp không đọc được: công cụ vắng, mã thoát 3, JSON
+    hỏng, sai khuôn, hoặc khâu không đúng dạng `G<n>`.
+  - Hàm thuần `viec_cong_cung_c1a(so_cc, khau)` quyết định dòng hiện ra:
+    - khâu đứng trước G2 ⇒ 🤖 ưu tiên 3 «⏳ hồ sơ G2 nộp IRB chưa tới lượt: khâu cần hoàn thiện là G0 (đang MỞ CÓ
+      KIỂM SOÁT bởi …)»;
+    - khâu là G2 hay sau G2, hoặc không đo được ⇒ giữ nguyên dòng 👤 cũ (nguyên chữ, bộ phân loại NTD vẫn khớp TQ-02).
+- **Kiểm:**
+  - `tools/test_hom_viec_c1a_g2_theo_khau_20261203.py`: 17 test.
+  - Đột biến 12/12 bị bắt:
+    - ngưỡng G2 thành G3, ngưỡng G2 thành G1;
+    - luôn trình 👤; nhãn 👤 cho dòng chờ;
+    - bỏ mã CAPA; lấy CAPA của khâu khác;
+    - mã thoát 3 vẫn đọc; bỏ kiểm khuôn; bỏ rào dạng khâu;
+    - không ghi giác quan chết;
+    - bỏ đối số `--json`;
+    - không nối phép đo vào dòng thi hành.
+  - Đo trên dữ liệu thật ngày 03/12: `('G0', 'CAPA-20261203-01')` ⇒ dòng ưu tiên 1 👤 thành ưu tiên 3 🤖 ⏳.
+
+## Kiểm chung
+
+- Các bộ test hòm việc liên quan (27 tệp): 407 đạt, 1 bỏ qua. `ruff` sạch.

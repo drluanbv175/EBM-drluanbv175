@@ -107,6 +107,64 @@ def so_cong_cung_chua_ky(out: str) -> str | None:
     return m.group(1) if m else None
 
 
+C1A = "hai-long-benh-nhan-C1a-BVQY175"
+
+
+def khau_can_hoan_thien(goc_mea: Path, ma: str, giay: int = 180) -> tuple[str, str | None] | None:
+    """Khâu CẦN HOÀN THIỆN của đề tài theo `medical-ebm-automation/tools/buoc_dang_mo.py --json` (chỉ ĐỌC exports, ~9 s)
+    + mã CAPA nếu khâu đó đang MỞ CÓ KIỂM SOÁT. Đây là phép đo DUY NHẤT của thứ tự khâu mà governor, `approve_gate.py`
+    và `nguyen_tac_cong thong-bao` cùng dùng — hòm việc không tự suy «bước tiếp» từ số chữ ký.
+    Công cụ vắng · mã thoát 3 · JSON hỏng/sai khuôn ⇒ None (không đo được) và ghi giác quan chết — nơi gọi giữ hành vi cũ."""
+    nhan = ["", f"khâu đang mở {ma}"]
+    cong_cu = goc_mea / "tools" / "buoc_dang_mo.py"
+    if not cong_cu.is_file():
+        _ghi_chet(nhan, "repo y khoa chưa có buoc_dang_mo.py")
+        return None
+    py = str(VENV_PY) if VENV_PY.is_file() else sys.executable
+    _SO_GIAC_QUAN["chay"] += 1
+    try:
+        r = subprocess.run([py, "-B", str(cong_cu), "--study", ma, "--json"], capture_output=True, text=True,
+                           timeout=giay, cwd=goc_mea, encoding="utf-8", errors="replace")
+    except subprocess.TimeoutExpired:
+        _ghi_chet(nhan, f"quá {giay}s")
+        return None
+    except (OSError, subprocess.SubprocessError):
+        _ghi_chet(nhan, "không chạy được")
+        return None
+    try:
+        kq = json.loads(r.stdout or "") if r.returncode != 3 else None
+    except ValueError:
+        kq = None
+    khau = kq.get("khau_can_hoan_thien") if isinstance(kq, dict) and kq.get("schema") == "buoc_dang_mo/v1" else None
+    if not isinstance(khau, str) or not re.fullmatch(r"G\d{1,2}", khau):
+        _ghi_chet(nhan, f"mã thoát {r.returncode}, đầu ra không đọc được")
+        return None
+    capa = next((c.get("mo_boi_capa") for c in kq.get("cong") or []
+                 if isinstance(c, dict) and c.get("gate") == khau), None)
+    return khau, (capa if isinstance(capa, str) and capa else None)
+
+
+def viec_cong_cung_c1a(so_cc: str, khau: tuple[str, str | None] | None) -> tuple[int, str, str, str]:
+    """Dòng hòm việc khi C1a chưa có chữ ký cổng cứng nào (03/12/2026).
+
+    Sự cố: bảng 03/12 19:51 đặt ở ưu tiên 1 dòng 👤 «bước tiếp là hồ sơ G2 nộp IRB thật» trong khi `buoc_dang_mo` đo khâu
+    cần hoàn thiện của C1a là G0, đang MỞ CÓ KIỂM SOÁT bởi CAPA-20261203-01 (trích dẫn khâu trước) — nộp IRB lúc này là
+    nộp đề cương đang sửa. Khâu cần hoàn thiện đứng TRƯỚC G2 ⇒ ⏳ (🤖 ưu tiên 3): G2 chỉ trình trên đề cương đã khoá lại.
+    Khâu là G2 hoặc sau, hay không đo được (None) ⇒ giữ dòng 👤 cũ (thận trọng: không giấu việc của bác sĩ)."""
+    if khau and int(khau[0][1:]) < 2:
+        g, capa = khau
+        mo = f" (đang MỞ CÓ KIỂM SOÁT bởi {capa})" if capa else ""
+        return (3, "🤖", f"C1a: 0/{so_cc} cổng cứng có chữ ký — ⏳ hồ sơ G2 nộp IRB chưa tới lượt: khâu cần hoàn thiện là "
+                         f"{g}{mo}; G2 chỉ trình trên đề cương đã khoá lại {g}",
+                f"cd medical-ebm-automation && python3 tools/buoc_dang_mo.py --study {C1A}")
+    # 01/12/2026 (NTD-00 «đủ thông tin»): căn cứ trỏ ĐÚNG gói nộp IRB hiện hành, đường dẫn đầy đủ mở được — bản cũ trỏ
+    # «exports/.../HO-SO-KHOI-DONG-2026-08-15.md» (rút gọn, và là hồ sơ khởi động tháng 8, không phải gói G2).
+    return (1, "👤", f"C1a: 0/{so_cc} cổng cứng có chữ ký — bước tiếp là hồ sơ G2 nộp IRB thật",
+            f"xem medical-ebm-automation/exports/{C1A}/HO-SO-NOP-IRB-G2_2026-10-03/"
+            f"00_PHIEU-KIEM-TRUOC-KHI-NOP.md · đo lại: cd medical-ebm-automation && python3 tools/hoi_dong_cong.py "
+            f"trach-nhiem --study {C1A} --gate G2")
+
+
 def _chay(lenh: list[str], giay: int = 120, cwd: Path | None = None) -> str:
     _SO_GIAC_QUAN["chay"] += 1
     try:
@@ -3270,13 +3328,8 @@ def main() -> int:
     # 04/10/2026: study_readiness nay đếm SÁU cổng cứng theo gate_contract («chữ ký thật: 0/6») thay vì 4 viết tay.
     _so_cc = so_cong_cung_chua_ky(out)
     if _so_cc:
-        # 01/12/2026 (NTD-00 «đủ thông tin»): căn cứ trỏ ĐÚNG gói nộp IRB hiện hành, đường dẫn đầy đủ mở được — bản cũ trỏ
-        # «exports/.../HO-SO-KHOI-DONG-2026-08-15.md» (rút gọn, và là hồ sơ khởi động tháng 8, không phải gói G2).
-        de_xuat.append((1, "👤", f"C1a: 0/{_so_cc} cổng cứng có chữ ký — bước tiếp là hồ sơ "
-                        "G2 nộp IRB thật",
-                        "xem medical-ebm-automation/exports/hai-long-benh-nhan-C1a-BVQY175/HO-SO-NOP-IRB-G2_2026-10-03/"
-                        "00_PHIEU-KIEM-TRUOC-KHI-NOP.md · đo lại: cd medical-ebm-automation && python3 tools/hoi_dong_cong.py "
-                        "trach-nhiem --study hai-long-benh-nhan-C1a-BVQY175 --gate G2"))
+        # 03/12/2026: «bước tiếp» lấy từ phép đo thứ tự khâu (buoc_dang_mo), không suy từ số chữ ký — xem docstring.
+        de_xuat.append(viec_cong_cung_c1a(_so_cc, khau_can_hoan_thien(_GOC_MEA, C1A)))
 
     # ⑥b BÌNH DUYỆT ĐỘC LẬP TRƯỚC MỐC NỘP/KHOÁ (14/11/2026): gói G10 đổi sau bản bình duyệt mới nhất — xem docstring.
     for uu, dong, lenh in giac_quan_binh_duyet_doc_lap(_GOC_MEA / "exports"):
