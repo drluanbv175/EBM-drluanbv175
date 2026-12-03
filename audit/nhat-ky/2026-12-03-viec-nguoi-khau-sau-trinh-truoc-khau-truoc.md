@@ -16,7 +16,7 @@ Lượt governor sau gộp cho «việc hệ 0». Hòm việc (`tu_de_xuat_viec.
 2. Ở bước ⑤ governor, trục «cần xem» luôn vào 👤, không xét cổng chịu trách nhiệm có tới lượt hay chưa. Trường `cong_trach_nhiem` đã có sẵn trong JSON NQ nhưng không được dùng.
 3. `nguyen_tac_cong.thong_bao` ghi luật «cổng chưa tới lượt (chặn vì cổng trước) KHÔNG báo», nhưng chỉ lọc theo `vi_tri`. Một khâu `KHAU_CAN_HOAN_THIEN` bị chặn chỉ vì cổng tiền đề vẫn lọt qua. Phép quét mặc định không loại `synthetic_test`, trong khi Research Governor đã loại.
 
-**Cách vá** (PR y khoa drluanbv175/medical-ebm-automation — nhánh `fix/governor-viec-nguoi-khau-sau-20261203`):
+**Cách vá** (PR y khoa drluanbv175/medical-ebm-automation#489):
 - `governor_nghien_cuu.cong_tien_de_chua_khoa`: khâu cần hoàn thiện còn chờ cổng tiền đề chưa khoá thì việc người của khâu đó vào ⏳, giữ vai và ghi rõ điều kiện tới lượt («G5 chờ G2, G4 khoá trước»). Cổng tiền đề đã khoá hết (dữ liệu mâu thuẫn) thì không hoãn.
 - `governor_nghien_cuu.cong_xem_chua_toi_luot`: trục «cần xem» mà MỌI cổng chịu trách nhiệm đều chưa khoá, không phải khâu hiện hành và nằm sau khâu đang mở thì vào ⏳. Có cổng đã khoá (kể cả khoá ngoài thứ tự) hoặc cổng hiện hành thì trình ngay. Lệch kết cục chính (`vai_giai_quyet`) KHÔNG bao giờ hoãn.
 - `nguyen_tac_cong.chi_chan_vi_cong_truoc`: cổng chưa khoá mà mọi lý do chặn đều là «cổng tiền đề chưa đạt» thì không báo. Cổng ĐÃ khoá thì luôn báo.
