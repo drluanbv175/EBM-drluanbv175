@@ -158,32 +158,47 @@ def tra_dinh_danh(thu_vien: Path, dinh_danh: list[str]) -> dict[str, list[dict]]
     """{PMID|DOI: [{rec, tieu_de, nam, thung_rac, so_tep, tep, acc}]} — tra trên cơ sở dữ liệu, không qua giao diện EndNote.
 
     `tep` (03/12/2026): đường dẫn TƯƠNG ĐỐI của tệp đính kèm trong `<thư viện>.Data/PDF/` (theo `file_pos`) — để vault Obsidian mở
-    thẳng toàn văn; `acc`: Accession Number (rỗng = ô trống — chỗ duy nhất `dien_pmid_endnote` được điền; mã WoS thì giữ nguyên)."""
+    thẳng toàn văn; `acc`: Accession Number (rỗng = ô trống — chỗ duy nhất `dien_pmid_endnote` được điền; mã WoS thì giữ nguyên).
+
+    Đọc MỘT LƯỢT (03/12/2026): bảng `refs` không có chỉ mục trên Accession Number/DOI, nên mỗi định danh một câu SQL là một lượt quét
+    trọn bảng — đo trên thư viện thật: 5777 định danh (mọi hồ sơ nguồn của vault) mất 57,5 giây. Nay quét `refs` và `file_res` mỗi
+    bảng một lần; KHOÁ SO KHỚP do CHÍNH SQLite chuẩn hoá (`trim`, `lower`, `replace` trong câu SELECT) nên luật khớp y hệt câu
+    `WHERE … = ?` cũ (so chuỗi nhị phân), thứ tự bản ghi theo `id` như lượt quét bảng cũ, tệp theo `file_pos, rowid`."""
     kn = _ket_noi(thu_vien)
     ra: dict[str, list[dict]] = {}
     try:
-        for dd in dinh_danh:
-            dd = (dd or "").strip()
-            if not dd:
-                continue
-            if re.fullmatch(r"\d{1,9}", dd):
-                # «PMID: n» trong Accession Number cũng là PMID n — cùng luật công cụ nạp (`nap_endnote_chu_de._la_pmid_khac`,
-                # `gan_kho` tra cả tiền tố). Đo 03/12/2026: rec 6336 mang «PMID: 35687369» mà bộ đối chiếu ba nơi chỉ thấy qua
-                # DOI vì cảm biến này đòi số trần.
-                dong = kn.execute("SELECT id, title, year, trash_state, accession_number FROM refs WHERE trim(accession_number) = ? "
-                                  "OR replace(lower(trim(accession_number)), ' ', '') = ?", (dd, "pmid:" + dd))
-            else:
-                dong = kn.execute("SELECT id, title, year, trash_state, accession_number FROM refs "
-                                  "WHERE lower(trim(electronic_resource_number)) IN (?, ?)",
-                                  (_chuan_doi(dd), "https://doi.org/" + _chuan_doi(dd)))
-            ra[dd] = []
-            for i, t, y, tr, acc in dong.fetchall():
-                tep = [str(p) for (p,) in kn.execute("SELECT file_path FROM file_res WHERE refs_id = ? ORDER BY file_pos, rowid",
-                                                     (i,)).fetchall()]
-                ra[dd].append({"rec": i, "tieu_de": (t or "")[:200], "nam": y or "", "thung_rac": bool(tr), "so_tep": len(tep),
-                               "tep": tep, "acc": str(acc or "").strip()[:80]})
+        theo_acc: dict[str, list[int]] = {}       # trim(acc) → [id]
+        theo_pmid_tt: dict[str, list[int]] = {}   # replace(lower(trim(acc)), ' ', '') → [id]   («PMID: n» ⇒ «pmid:n»)
+        theo_doi: dict[str, list[int]] = {}       # lower(trim(DOI)) → [id]
+        hang: dict[int, tuple] = {}
+        for i, t, y, tr, acc, a1, a2, e in kn.execute(
+                "SELECT id, title, year, trash_state, accession_number, trim(accession_number), "
+                "replace(lower(trim(accession_number)), ' ', ''), lower(trim(electronic_resource_number)) FROM refs ORDER BY id"):
+            hang[i] = (t, y, tr, acc)
+            for chi_muc, khoa in ((theo_acc, a1), (theo_pmid_tt, a2), (theo_doi, e)):
+                chi_muc.setdefault(khoa, []).append(i)        # NULL ⇒ khoá None: không định danh chuỗi nào tra trúng
+        tep_theo_rec: dict[int, list[str]] = {}
+        for r, p in kn.execute("SELECT refs_id, file_path FROM file_res ORDER BY refs_id, file_pos, rowid"):
+            tep_theo_rec.setdefault(r, []).append(str(p))
     finally:
         kn.close()
+    for dd in dinh_danh:
+        dd = (dd or "").strip()
+        if not dd:
+            continue
+        if re.fullmatch(r"\d{1,9}", dd):
+            # «PMID: n» trong Accession Number cũng là PMID n — cùng luật công cụ nạp (`nap_endnote_chu_de._la_pmid_khac`,
+            # `gan_kho` tra cả tiền tố). Đo 03/12/2026: rec 6336 mang «PMID: 35687369» mà bộ đối chiếu ba nơi chỉ thấy qua
+            # DOI vì cảm biến này đòi số trần.
+            ids = set(theo_acc.get(dd, ())) | set(theo_pmid_tt.get("pmid:" + dd, ()))
+        else:
+            ids = set(theo_doi.get(_chuan_doi(dd), ())) | set(theo_doi.get("https://doi.org/" + _chuan_doi(dd), ()))
+        ra[dd] = []
+        for i in sorted(ids):
+            t, y, tr, acc = hang[i]
+            tep = list(tep_theo_rec.get(i, ()))
+            ra[dd].append({"rec": i, "tieu_de": (t or "")[:200], "nam": y or "", "thung_rac": bool(tr), "so_tep": len(tep),
+                           "tep": tep, "acc": str(acc or "").strip()[:80]})
     return ra
 
 

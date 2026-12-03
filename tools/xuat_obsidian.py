@@ -1214,12 +1214,14 @@ def trang_thai_tom_tat(kho, h: HoSoHub):
 
 
 def render_hub(h: HoSoHub, ten_map: dict | None = None, de_tai_trich: list | None = None, cung_trich: list | None = None,
-               kho_tom_tat=None, dong_bo: dict | None = None, co_dong_bo: bool = False, goc_pdf: str | None = None) -> str:
+               kho_tom_tat=None, dong_bo: dict | None = None, co_dong_bo: bool = False, goc_pdf: str | None = None,
+               mo_nhanh: dict | None = None) -> str:
     """`de_tai_trich`: mã các đề tài nghiên cứu (hệ G0–G10) trích nguồn này — liên kết NGƯỢC; None/rỗng ⇒ không thêm gì.
     `kho_tom_tat`: kho bản tóm tắt tiếng Việt (`obsidian_tom_tat.KhoTomTat`); None ⇒ không đo được, không in phần tóm tắt.
     `co_dong_bo`: lớp đồng bộ ba nơi bật; `dong_bo`: hàng đối chiếu của nguồn này (None ⇒ «chưa đo»). Chỉ nguồn «Áp dụng» (hoặc có
     hàng đối chiếu) mới mang thuộc tính `dong_bo_endnote` + dòng «EndNote:». `goc_pdf`: thư mục PDF của thư viện EndNote (ảnh chụp
-    đối chiếu) — có thì thêm dòng «Mở nhanh» (toàn văn + tóm tắt tiếng Việt đã gắn trong EndNote, số bản ghi), 03/12/2026."""
+    đối chiếu) — có thì thêm dòng «Mở nhanh» (toàn văn + tóm tắt tiếng Việt đã gắn trong EndNote, số bản ghi), 03/12/2026.
+    `mo_nhanh`: lối mở của hồ sơ NGOÀI Áp dụng (`DBN.mo_nhanh_theo_hub`) — mọi hồ sơ có bản ghi EndNote đều có dòng «Mở nhanh»."""
     lech = danh_gia_lech(h)
     ten = (ten_map or {}).get((h.loai, h.gia_tri)) or ten_hub(h.loai, h.gia_tri)
     co_lech = lech["lech_decision"] or lech["lech_hang"]
@@ -1260,7 +1262,9 @@ def render_hub(h: HoSoHub, ten_map: dict | None = None, de_tai_trich: list | Non
         L.append("")
     if co_dong_en:
         L.extend([DBN.dong_hub(dong_bo, DC.NHAN), ""])
-        mo = DBN.dong_mo(dong_bo, goc_pdf)
+    if DBN is not None and co_dong_bo:
+        # nguồn Áp dụng: lối mở trong hàng đối chiếu; mọi hồ sơ khác (hoặc Áp dụng chưa có hàng): lối mở của ảnh chụp (03/12/2026)
+        mo = DBN.dong_mo(dong_bo if dong_bo is not None else mo_nhanh, goc_pdf)
         if mo:
             L.extend([mo, ""])
     if co_lech:
@@ -1673,10 +1677,12 @@ def dung_ban_sao(cac_chu_de: list[ChuDe], khong: list[dict], nguon_rut: NguonRut
     ten_map = lap_ten_hub(hub.keys())
     co_dong_bo = lop_dong_bo_bat()
     hang_dong_bo: dict = {}
+    mo_nhanh_hub: dict = {}
     # thư mục PDF của thư viện EndNote — lối «mở toàn văn» từ hồ sơ nguồn và ghi chú đề tài (03/12/2026)
     goc_pdf = ((anh_doi_chieu or {}).get("endnote") or {}).get("thu_muc_pdf") if co_dong_bo else None
     if co_dong_bo and anh_doi_chieu:
         khoa_hub_cua, _ = lap_tra_doi_chieu(hub, cac_chu_de)
+        mo_nhanh_hub = DBN.mo_nhanh_theo_hub(anh_doi_chieu, khoa_hub_cua)
         # cột Obsidian tính lại theo CHÍNH lượt dựng này (ảnh chụp đo vault của lần trước) — cùng luật với trang «Đồng bộ ba nơi»
         for r in DBN.hang_hien(anh_doi_chieu, lambda khoa: ten_map.get(khoa_hub_cua(khoa)) if khoa_hub_cua(khoa) else None):
             k = khoa_hub_cua(r.get("khoa"))
@@ -1695,7 +1701,8 @@ def dung_ban_sao(cac_chu_de: list[ChuDe], khong: list[dict], nguon_rut: NguonRut
         ra["%s/%s.md" % (THU_MUC_BANG_CHUNG, ten_map[k])] = render_hub(h, ten_map, trich.get(k),
                                                                        kq_bd.cung_trich.get(ten_map[k]) if kq_bd else None,
                                                                        kho_tom_tat=kho_tom_tat, dong_bo=hang_dong_bo.get(k),
-                                                                       co_dong_bo=co_dong_bo, goc_pdf=goc_pdf)
+                                                                       co_dong_bo=co_dong_bo, goc_pdf=goc_pdf,
+                                                                       mo_nhanh=mo_nhanh_hub.get(k))
     ra.update(dung_chi_muc(cac_chu_de, khong, hub, dem_rut, nguon_rut, hom_nay, ten_map, pb,
                            de_tai=de_tai if NC is not None else None, co_lop_cu=bool(de_tai_cu), co_ban_do=kq_bd is not None,
                            co_dong_bo=co_dong_bo))

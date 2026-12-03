@@ -858,7 +858,8 @@ def giac_quan_doi_chieu_ba_noi(anh: dict | None = None, bay_gio: dt.datetime | N
     ghi đó») rơi im lặng. Nguồn: ảnh chụp `state/doi-chieu-ba-noi.json` do `tools/doi_chieu_ba_noi.py` ghi (chỉ ĐỌC ở đây; làm mới
     ở nền bởi `tu_sua_chua`). 🔴/👤 nguồn Áp dụng mang thẻ «⛔ Đã rút bài» · 🛎 nguồn Áp dụng chưa có trong EndNote (chạy khô nạp rồi nạp
     — CHỈ phiên có người, KN-08) · 👤 chỉ còn trong thùng rác (bác sĩ quyết khôi phục) · 🛎 có trong EndNote chưa có toàn văn · 🛎 thiếu hồ
-    sơ Obsidian · 🛎 tài liệu tham khảo của đề tài chưa có trong EndNote · 🛎 bản ghi chỉ khớp qua DOI có ô Accession Number TRỐNG
+    sơ Obsidian · 🛎 tài liệu tham khảo của đề tài chưa có trong EndNote · 🛎 tài liệu tham khảo của đề tài có trong EndNote nhưng chưa
+    gắn toàn văn (03/12/2026) · 🛎 bản ghi chỉ khớp qua DOI có ô Accession Number TRỐNG
     (điền PMID có kiểm soát — 03/12/2026; ô mang mã khác như Web of Science KHÔNG phải việc, ảnh chụp cũ chưa có khoá ⇒ im, không
     nhắc mãi) · 🛎 ảnh chụp cũ ≥ HAN_DOI_CHIEU_BA_NOI_CU_GIO giờ. «Thiếu thẻ ★» đã có
     giác quan `giac_quan_gan_tag_endnote` — không lặp ở đây. Chưa khai EndNote và chưa từng đo ⇒ im lặng (CHƯA BẬT, không phải chết);
@@ -942,6 +943,17 @@ def giac_quan_doi_chieu_ba_noi(anh: dict | None = None, bay_gio: dt.datetime | N
                                f"({_ds_ngan(d['thieu'])})",
                                # lệnh nạp ĐÚNG danh mục bộ đối chiếu đã đọc; ảnh chụp cũ (chưa có khoá) ⇒ lệnh cũ
                                str(d.get("lenh_nap") or f"python3 tools/nap_endnote_chu_de.py --de-tai {d['ma']}")))
+                # TLTK CÓ trong EndNote mà chưa gắn toàn văn (03/12/2026: C1a 14/57 — trước đây không dòng nào nói ra). Chỉ đọc
+                # `chi_tiet` (tệp toàn văn CÒN trên đĩa, PDF tóm tắt không tính); ảnh chụp cũ chưa có khoá ⇒ im, không đoán
+                ct = d.get("chi_tiet")
+                khong_tv = [str(c.get("id")) for c in ct if isinstance(c, dict) and c.get("trang_thai") == "co" and not c.get("tep")] \
+                    if isinstance(ct, list) else []
+                if khong_tv:
+                    pm = [i for i in khong_tv if i.isdigit()]
+                    ra.append((3, "🛎", f"Đề tài {d['ma']}: {len(khong_tv)}/{d.get('co_trong_endnote')} tài liệu tham khảo có trong EndNote "
+                               f"nhưng CHƯA có toàn văn ({_ds_ngan(khong_tv)}) — làn gom OA → làn Chrome uỷ quyền",
+                               "python3 tools/gom_toan_van_dashboard.py --pmid %s --unpaywall" % " ".join(pm[:6]) if pm
+                               else "python3 tools/doi_chieu_ba_noi.py"))
         return ra
     except Exception as exc:  # noqa: BLE001 — cảm biến hỏng phải hiện ra
         _ghi_chet(["", "đối chiếu ba nơi"], f"lỗi {type(exc).__name__}")
