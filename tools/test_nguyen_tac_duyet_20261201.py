@@ -235,8 +235,19 @@ def _mea(tmp_path, *de_tai):
     return goc
 
 
-def _chay_gia(theo_de_tai):
+def _bdm_g5(da_khoa):
+    """Đầu ra giả `buoc_dang_mo.py --json` với trạng thái khoá của G5 (G0, G1 đã khoá)."""
+    return (1, json.dumps({"cong": [{"gate": "G0", "da_khoa": True}, {"gate": "G1", "da_khoa": True},
+                                    {"gate": "G5", "da_khoa": da_khoa, "ly_do_khoa": "giả"}]}))
+
+
+def _chay_gia(theo_de_tai, bdm=None):
+    """Bộ chạy giả: `bien_phai_sinh.py kiem` theo đề tài; `buoc_dang_mo.py` mặc định G5 ĐÃ khoá (tới lượt duyệt)."""
+    bdm = bdm if bdm is not None else _bdm_g5(True)
+
     def chay(lenh):
+        if any(str(x).endswith("buoc_dang_mo.py") for x in lenh):
+            return bdm
         st = lenh[lenh.index("--study") + 1]
         v = theo_de_tai[st]
         return (0, json.dumps(v)) if isinstance(v, dict) else v
@@ -267,6 +278,30 @@ def test_giac_quan_het_hieu_luc_ra_viec_bac_si_kem_lenh_duyet_dung_de_tai(tmp_pa
     goi = ra[0][4]["goi"]
     assert ra[0][4]["loai"] == "TQ-04" and "bien_phai_sinh.py duyet --study c1a" in goi["lenh_ghi"]
     assert "--bien PhieuHopLe" in goi["lenh_ghi"] and "log -p" in goi["can_cu"]
+
+
+_HET = {"bien": [{"ten": "PhieuHopLe", "trang_thai": ["HET_HIEU_LUC"]}]}
+
+
+def test_giac_quan_g5_chua_khoa_la_chua_toi_luot_khong_trinh(tmp_path):
+    """03/12/2026: công thức chỉ dùng ở G6 — C1a (G2, G4 chưa ký, G5 chưa khoá) từng hiện 🟠👤 «duyệt lại PhieuHopLe»
+    trước khâu trước. G5 chưa khoá ⇒ không trình, không ghi «không đo được»."""
+    goc = _mea(tmp_path, ("c1a", "real"))
+    viec, chet = N.giac_quan_loi_duyet_het_hieu_luc(goc_mea=goc, chay=_chay_gia({"c1a": _HET}, _bdm_g5(False)))
+    assert viec == [] and chet == []
+
+
+@pytest.mark.parametrize("bdm", [_bdm_g5(None), (0, "không phải json"), (3, "{}"),
+                                 (0, json.dumps({"cong": [{"gate": "G0", "da_khoa": True}]}))])
+def test_giac_quan_khong_do_duoc_g5_van_trinh_kem_ly_do(tmp_path, bdm):
+    goc = _mea(tmp_path, ("c1a", "real"))
+    viec, chet = N.giac_quan_loi_duyet_het_hieu_luc(goc_mea=goc, chay=_chay_gia({"c1a": _HET}, bdm))
+    assert len(viec) == 1 and viec[0][1] == "👤"
+    assert len(chet) == 1 and "không đo được G5" in chet[0] and "vẫn trình" in chet[0]
+
+
+def test_cong_da_khoa_thieu_cong_cu(tmp_path):
+    assert N.cong_da_khoa(tmp_path, "x", "G5") == (None, "repo y khoa chưa có tools/buoc_dang_mo.py")
 
 
 def test_giac_quan_bao_nguyen_tac_bi_sua(tmp_path, cau_hinh):
