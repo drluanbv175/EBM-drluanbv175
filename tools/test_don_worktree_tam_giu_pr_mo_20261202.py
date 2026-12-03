@@ -14,6 +14,7 @@ import importlib.util
 import json
 import shutil
 import subprocess
+import time
 from pathlib import Path
 
 import pytest
@@ -57,6 +58,9 @@ def _gia_chay(nhanh: dict[str, str], remote: dict[str, str | None] | None = None
             return (2, "") if r is None else (0, r + "\n")
         if a[:2] == ["rev-parse", "--git-common-dir"]:
             return 1, ""
+        if a[:3] == ["log", "-1", "--format=%ct"]:
+            # 03/12/2026: worktree giả là worktree CŨ — commit HEAD năm 2001 (chốt «mới hoạt động» không áp)
+            return 0, "1000000000\n"
         if a[:2] == ["worktree", "remove"]:
             shutil.rmtree(a[-1], ignore_errors=True)
             return 0, ""
@@ -164,10 +168,11 @@ def test_git_that_khong_remote_van_go_duoc_va_co_remote_hoi_pr(tmp_path):
     g("worktree", "add", "-q", "-b", "nhanh-pr", str(goc / "nhanh-pr"))
     g("worktree", "add", "-q", "-b", "nhanh-xong", str(goc / "nhanh-xong"))
     dem: list = []
-    kq = dwt.quet_day_du(goc, do_dung_luong=False, pr_mo_fn=_pr({"nhanh-pr"}, dem))
+    sau = time.time() + 48 * 3600       # 03/12/2026: worktree vừa tạo được giữ 24 giờ — giả lập «48 giờ sau»
+    kq = dwt.quet_day_du(goc, do_dung_luong=False, pr_mo_fn=_pr({"nhanh-pr"}, dem), bay_gio=sau)
     assert sorted(kq["sach"]) == ["nhanh-pr", "nhanh-xong"] and dem == [], "chưa có origin ⇒ không thể có PR"
     g("remote", "add", "origin", REMOTE)
-    kq = dwt.quet_day_du(goc, do_dung_luong=False, pr_mo_fn=_pr({"nhanh-pr"}, dem))
+    kq = dwt.quet_day_du(goc, do_dung_luong=False, pr_mo_fn=_pr({"nhanh-pr"}, dem), bay_gio=sau)
     assert kq["pr_mo"] == ["nhanh-pr"] and kq["sach"] == ["nhanh-xong"] and dem == [REMOTE]
-    d = dwt.don(["nhanh-pr", "nhanh-xong"], goc, ap_dung=True, pr_mo_fn=_pr({"nhanh-pr"}))
+    d = dwt.don(["nhanh-pr", "nhanh-xong"], goc, ap_dung=True, pr_mo_fn=_pr({"nhanh-pr"}), bay_gio=sau)
     assert d["da"] == ["nhanh-xong"] and (goc / "nhanh-pr").is_dir()

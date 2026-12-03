@@ -10,6 +10,7 @@ import importlib.util
 import json
 import shutil
 import subprocess
+import time
 from pathlib import Path
 
 import pytest
@@ -52,6 +53,9 @@ def _gia_chay(trang_thai: dict[str, str | None], remove_ok: bool = True, nhat_ky
         if list(args[:2]) == ["status", "--porcelain"]:
             v = trang_thai.get(ten, "")
             return (1, "") if v is None else (0, v)
+        if list(args[:3]) == ["log", "-1", "--format=%ct"]:
+            # 03/12/2026: worktree giả là worktree CŨ — commit HEAD năm 2001 (chốt «mới hoạt động» không áp)
+            return 0, "1000000000\n"
         if list(args[:2]) == ["worktree", "remove"]:
             if not remove_ok:
                 return 1, ""
@@ -234,9 +238,10 @@ def test_git_that_phan_loai_dung(tmp_path):
     g("worktree", "add", "-q", "-b", "sach", str(goc / "sach"))
     g("worktree", "add", "-q", "-b", "ban", str(goc / "ban"))
     (goc / "ban" / "moi.txt").write_text("chưa commit", encoding="utf-8")
-    kq = dwt.quet_day_du(goc)
+    sau = time.time() + 48 * 3600       # 03/12/2026: worktree vừa tạo được giữ 24 giờ — giả lập «48 giờ sau»
+    kq = dwt.quet_day_du(goc, bay_gio=sau)
     assert kq["do_duoc"] and kq["sach"] == ["sach"] and kq["ban"] == ["ban"]
-    assert dwt.don(kq["sach"], goc, ap_dung=True)["da"] == ["sach"]
+    assert dwt.don(kq["sach"], goc, ap_dung=True, bay_gio=sau)["da"] == ["sach"]
     assert not (goc / "sach").exists() and (goc / "ban").is_dir()
 
 
