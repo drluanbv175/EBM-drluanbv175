@@ -164,7 +164,11 @@ def tra_dinh_danh(thu_vien: Path, dinh_danh: list[str]) -> dict[str, list[dict]]
             if not dd:
                 continue
             if re.fullmatch(r"\d{1,9}", dd):
-                dong = kn.execute("SELECT id, title, year, trash_state FROM refs WHERE trim(accession_number) = ?", (dd,))
+                # «PMID: n» trong Accession Number cũng là PMID n — cùng luật công cụ nạp (`nap_endnote_chu_de._la_pmid_khac`,
+                # `gan_kho` tra cả tiền tố). Đo 03/12/2026: rec 6336 mang «PMID: 35687369» mà bộ đối chiếu ba nơi chỉ thấy qua
+                # DOI vì cảm biến này đòi số trần.
+                dong = kn.execute("SELECT id, title, year, trash_state FROM refs WHERE trim(accession_number) = ? "
+                                  "OR replace(lower(trim(accession_number)), ' ', '') = ?", (dd, "pmid:" + dd))
             else:
                 dong = kn.execute("SELECT id, title, year, trash_state FROM refs WHERE lower(trim(electronic_resource_number)) "
                                   "IN (?, ?)", (_chuan_doi(dd), "https://doi.org/" + _chuan_doi(dd)))
