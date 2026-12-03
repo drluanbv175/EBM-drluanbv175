@@ -218,6 +218,44 @@ def test_tieu_de_bi_cat_va_chu_de_toi_da_ba():
     assert len(h["tieu_de"]) == 140 and h["chu_de"] == ["A", "B", "C"]
 
 
+def test_nguon_co_ca_pmid_lan_doi_khop_qua_doi_khi_ban_ghi_thieu_pmid_khong_bao_thieu_endnote():
+    """Đo 03/12/2026: 4 nguồn Áp dụng (vd PMID 29368949 + DOI 10.1177/0333102417738202 — ICHD-3, bản ghi 5809 chỉ mang DOI) nằm
+    trong EndNote mà bị báo «thiếu EndNote» vì chỉ tra PMID — báo đỏ giả. Khớp BẤT KỲ định danh ⇒ có, và nói ra là khớp phụ."""
+    m = dict(muc(), doi_phu="10.1234/x")
+    en = endnote({"10.1234/x": [ban_ghi(7)]}, {"7": [SAO]})
+    h = hang(m, en, vault())
+    assert (h["trang_thai"], h["endnote"], h["so_ban_ghi"], h["khop_dinh_danh_phu"]) == ("dong_bo", "co", 1, True)
+    assert tt(muc(), en, vault()) == "thieu_endnote", "không có DOI phụ thì vẫn thiếu — không đoán"
+
+
+def test_nguon_khop_pmid_truc_tiep_khong_phai_khop_phu_va_cung_ban_ghi_khong_dem_hai_lan():
+    m = dict(muc(), doi_phu="10.1234/x")
+    en = endnote({"111": [ban_ghi(5)], "10.1234/x": [ban_ghi(5)]}, {"5": [SAO]})
+    h = hang(m, en, vault())
+    assert (h["so_ban_ghi"], h["khop_dinh_danh_phu"], h["trang_thai"]) == (1, False, "dong_bo")
+
+
+def test_nguon_ban_ghi_pmid_trong_thung_rac_ma_ban_ghi_doi_con_song_la_co_va_doc_the_cua_ban_song():
+    m = dict(muc(), doi_phu="10.1234/x")
+    en = endnote({"111": [ban_ghi(5, thung_rac=True)], "10.1234/x": [ban_ghi(9)]}, {"9": [SAO, RUT]})
+    h = hang(m, en, vault())
+    assert (h["endnote"], h["khop_dinh_danh_phu"], h["trang_thai"]) == ("co", True, "rut_bai_con_apply")
+
+
+def test_nguon_hai_ban_ghi_khac_nhau_qua_pmid_va_doi_dem_la_hai_ban_ghi_that():
+    m = dict(muc(), doi_phu="10.1234/x")
+    en = endnote({"111": [ban_ghi(5)], "10.1234/x": [ban_ghi(6)]}, {"5": [SAO]})
+    h = hang(m, en, vault())
+    assert (h["so_ban_ghi"], h["khop_dinh_danh_phu"]) == (2, False)    # bản trùng thật — không giấu
+
+
+def test_nguon_chi_trong_thung_rac_qua_ca_hai_dinh_danh_van_la_thung_rac_khong_phai_thieu():
+    m = dict(muc(), doi_phu="10.1234/x")
+    en = endnote({"10.1234/x": [ban_ghi(6, thung_rac=True)]}, {})
+    h = hang(m, en, vault())
+    assert (h["trang_thai"], h["khop_dinh_danh_phu"]) == ("chi_trong_thung_rac", False)
+
+
 # ───────────────────────────── (1b) đề tài + bảng gộp ─────────────────────────────
 def test_de_tai_dem_co_thung_rac_thieu_va_rut_bai():
     en = endnote({"1": [ban_ghi(1)], "2": [ban_ghi(2, thung_rac=True)], "4": [ban_ghi(4)]}, {"4": [RUT]})
@@ -284,6 +322,14 @@ def test_bang_tat_dinh_cung_dau_vao_cung_dau_ra_bat_ke_thu_tu_khoa():
     ap2 = dict(reversed(list(ap1.items())))
     en = endnote({"1": [ban_ghi(1)]}, {})
     assert DC.sha16(_bang(ap1, en)) == DC.sha16(_bang(ap2, en))
+
+
+def test_bang_liet_ke_nguon_khop_qua_dinh_danh_phu():
+    ap = {"pmid:111": dict(muc("pmid:111"), doi_phu="10.1234/x"), "pmid:222": dict(muc("pmid:222"), doi_phu="10.1234/y")}
+    en = endnote({"10.1234/x": [ban_ghi(1)], "222": [ban_ghi(2)]})
+    b = _bang(ap, en)
+    assert b["khop_dinh_danh_phu"] == ["PMID 111"] and b["dem"]["thieu_endnote"] == 0
+    assert b["thieu_endnote_theo_dashboard"] == {}
 
 
 def test_bang_khong_nguon_ap_dung_la_khong_khong_gia_vo_dong_bo():
@@ -353,6 +399,13 @@ def test_nguon_ap_dung_luat_sao_nhan_ca_ngu_canh_day_du_khong_chi_ban_hien_hanh(
     gt = GtGia(tra=False)
     ra, _ = doc_nguon({"pmid:1": ngu_canh}, gt)
     assert gt.da_goi == [ngu_canh] and ra["pmid:1"]["dat_sao"] is False
+
+
+def test_nguon_ap_dung_giu_doi_cua_khoa_pmid_lam_dinh_danh_phu():
+    theo_khoa = {"pmid:1": [nc()], "pmid:2": [nc()], "doi:10.1/x": [nc()]}
+    ds = {"pmid:1": {"pmid": "1", "doi": " 10.1234/a "}, "pmid:2": {"pmid": "2"}, "doi:10.1/x": {"doi": "10.9/khac"}}
+    ra = DC.nguon_ap_dung_hien_hanh(ds, TtwGia(theo_khoa), GtGia(), lambda loai, g: "%s %s" % (loai, g))
+    assert (ra["pmid:1"]["doi_phu"], ra["pmid:2"]["doi_phu"], ra["doi:10.1/x"]["doi_phu"]) == ("10.1234/a", "", "")
 
 
 def test_nguon_ap_dung_bo_khoa_la_va_khoa_rong_chuyen_doi_doi_sang_hoa():
@@ -495,6 +548,8 @@ def test_doc_de_tai_lay_pmid_roi_den_doi_khu_trung_bo_rong(tmp_path):
 def test_ids_can_tra_gom_nguon_ap_dung_tltk_va_dinh_danh_phu_khong_trung():
     de_tai = [{"ma": "A", "tltk": ["1", "10.1/x"], "bi_danh": {"1": ["10.7/b"]}}, {"ma": "B", "tltk": ["1"]}]
     assert DC.ids_can_tra({"pmid:5": {}, "doi:10.9/z": {}}, de_tai) == ["1", "10.1/x", "10.7/b", "10.9/z", "5"]
+    # DOI phụ của nguồn Áp dụng khoá PMID cũng phải được tra (không có ⇒ bản ghi chỉ mang DOI bị báo «thiếu» oan)
+    assert DC.ids_can_tra({"pmid:5": {"doi_phu": " 10.5/p "}, "pmid:6": {"doi_phu": ""}}, []) == ["10.5/p", "5", "6"]
     # khớp DÒNG THI HÀNH của `chup` (không khớp bình luận): lượt đo thật phải tra đúng danh sách này
     assert any(d.strip().startswith("endnote = doc_endnote(thu_vien, ids_can_tra(ap_dung, de_tai)")
                for d in inspect.getsource(DC.chup).splitlines())
@@ -937,6 +992,15 @@ def test_in_bang_noi_ro_tltk_khop_qua_doi_vi_ban_ghi_thieu_pmid(tmp_path, capsys
     assert "có trong EndNote 1" in van and "thiếu: 9 ⇒" in van and "thiếu: 2" not in van
     assert "có trong EndNote qua DOI, bản ghi thiếu PMID ở Accession Number: 2" in van
 
+
+
+def test_in_bang_noi_ro_nguon_ap_dung_khop_qua_doi_vi_ban_ghi_thieu_pmid(tmp_path, capsys):
+    a = anh_mau(tmp_path, ap_dung={"pmid:1": dict(muc("pmid:1"), doi_phu="10.1234/a"), "pmid:2": muc("pmid:2")},
+                en=endnote({"10.1234/a": [ban_ghi(1)]}, {"1": [SAO]}), vt=vault(nguon=("PMID 1", "PMID 2")))
+    DC.in_bang(a)
+    van = capsys.readouterr().out
+    assert "nguồn có trong EndNote qua DOI, bản ghi thiếu PMID ở Accession Number: PMID 1" in van
+    assert "PMID 2 [" in van and "PMID 1 [" not in van     # PMID 2 thiếu thật vẫn bị liệt kê; PMID 1 không bị báo thiếu oan
 
 # ───────────────────────────── (4) GIÁC QUAN HÒM VIỆC ─────────────────────────────
 def snap(tmp_path, **kw):

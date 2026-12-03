@@ -92,8 +92,16 @@ def _ban_ghi_song(ban_ghi: list[dict]) -> list[dict]:
 
 def phan_loai_nguon(muc: dict, endnote: dict, vault: dict, *, tag_ap_dung: str, tag_rut_bai: str) -> dict:
     """Một nguồn chính của mục Áp dụng → hàng đối chiếu. `muc` = {khoa, chu_de, tieu_de, dat_sao, ten_vault}.
-    `endnote` = {do_duoc, ban_ghi: {id: [{rec, thung_rac, so_tep}]}, tag: {rec: [tên]}}; `vault` = {bat, do_duoc, nguon: set|None}."""
-    ban_ghi = (endnote.get("ban_ghi") or {}).get(dinh_danh_tra(muc["khoa"])) or []
+    `endnote` = {do_duoc, ban_ghi: {id: [{rec, thung_rac, so_tep}]}, tag: {rec: [tên]}}; `vault` = {bat, do_duoc, nguon: set|None}.
+    `muc["doi_phu"]` (nguồn khoá PMID có DOI) là định danh PHỤ: nguồn có mặt khi BẤT KỲ định danh nào khớp — cùng luật với TLTK
+    đề tài và `nap_endnote_de_tai.ma_ban_ghi` (PMID rồi DOI). Đo 03/12/2026: cả 4 nguồn «thiếu EndNote» (29368949, 35687369,
+    38033089, 39255973) đều nằm trong EndNote (bản ghi 5809/6336/5217/5204 chỉ mang DOI, Accession Number trống) — báo đỏ giả."""
+    theo_id = endnote.get("ban_ghi") or {}
+    ban_ghi_chinh = list(theo_id.get(dinh_danh_tra(muc["khoa"])) or [])
+    doi_phu = str(muc.get("doi_phu") or "").strip()
+    da_co = {b.get("rec") for b in ban_ghi_chinh}
+    # cùng một bản ghi thấy qua cả PMID lẫn DOI chỉ đếm MỘT lần (`so_ban_ghi` là số bản ghi thật, >1 nghĩa là bản trùng)
+    ban_ghi = ban_ghi_chinh + ([b for b in theo_id.get(doi_phu) or [] if b.get("rec") not in da_co] if doi_phu else [])
     song = _ban_ghi_song(ban_ghi)
     if not endnote.get("do_duoc"):
         en = "khong_do"
@@ -140,7 +148,9 @@ def phan_loai_nguon(muc: dict, endnote: dict, vault: dict, *, tag_ap_dung: str, 
         tt = "dong_bo"
     return {"id": nhan_dinh_danh(muc["khoa"]), "khoa": muc["khoa"], "chu_de": list(muc.get("chu_de") or [])[:3],
             "tieu_de": str(muc.get("tieu_de") or "")[:140], "dat_sao": bool(muc.get("dat_sao")), "endnote": en,
-            "so_ban_ghi": len(song), "toan_van": toan_van, "sao": sao, "rut_bai": rut, "obsidian": ob, "trang_thai": tt}
+            "so_ban_ghi": len(song), "toan_van": toan_van, "sao": sao, "rut_bai": rut, "obsidian": ob, "trang_thai": tt,
+            # có trong EndNote nhưng chỉ qua DOI (bản ghi thiếu PMID ở Accession Number) — nói ra, không im
+            "khop_dinh_danh_phu": en == "co" and not _ban_ghi_song(ban_ghi_chinh)}
 
 
 def phan_loai_de_tai(de_tai: dict, endnote: dict, *, tag_rut_bai: str) -> dict:
@@ -198,6 +208,7 @@ def doi_chieu(ap_dung: dict[str, dict], de_tai: list[dict], endnote: dict, vault
             for d in h["chu_de"][:1]:
                 theo_dash.setdefault(d, []).append(h["id"])
     return {"tong": len(hang), "dem": dem, "phu": phu, "thieu_endnote_theo_dashboard": {k: v for k, v in sorted(theo_dash.items())},
+            "khop_dinh_danh_phu": [h["id"] for h in hang if h.get("khop_dinh_danh_phu")],
             "hang": [h for h in hang if h["trang_thai"] != "dong_bo"] + [h for h in hang if h["trang_thai"] == "dong_bo"],
             "de_tai": [phan_loai_de_tai(d, endnote, tag_rut_bai=tag_rut_bai) for d in sorted(de_tai, key=lambda x: x["ma"])]}
 
@@ -217,8 +228,12 @@ def nguon_ap_dung_hien_hanh(ds: dict, ttw, gt, ten_vault) -> dict[str, dict]:
         if not hien_hanh:
             continue
         chu_de = sorted({str(x.get("dashboard") or "") for x in hien_hanh if x.get("dashboard")})
+        v = ds.get(khoa)
+        # nguồn khoá PMID mang kèm DOI (đo 03/12/2026: 2827/2936 khoá PMID có DOI) ⇒ DOI là định danh phụ khi tra EndNote
+        doi_phu = str(v.get("doi") or "").strip() if loai == "pmid" and isinstance(v, dict) else ""
         ra[khoa] = {"khoa": khoa, "chu_de": chu_de, "tieu_de": str(hien_hanh[0].get("tieu_de_muc") or ""),
-                    "dat_sao": bool(gt.dat_ap_dung_tin_cay(ngu_canh)), "ten_vault": ten_vault(loai.upper(), gia_tri)}
+                    "dat_sao": bool(gt.dat_ap_dung_tin_cay(ngu_canh)), "ten_vault": ten_vault(loai.upper(), gia_tri),
+                    "doi_phu": doi_phu}
     return ra
 
 
@@ -299,10 +314,11 @@ def doc_de_tai(goc: Path, NC) -> list[dict]:
 
 
 def ids_can_tra(ap_dung: dict, de_tai: list[dict]) -> list[str]:
-    """Mọi định danh phải tra trong EndNote: nguồn Áp dụng + TLTK đề tài + định danh PHỤ (DOI của TLTK có cả PMID) — thiếu
-    định danh phụ thì bản ghi chỉ mang DOI không bao giờ được thấy."""
+    """Mọi định danh phải tra trong EndNote: nguồn Áp dụng + TLTK đề tài + định danh PHỤ (DOI của nguồn Áp dụng/TLTK có cả
+    PMID) — thiếu định danh phụ thì bản ghi chỉ mang DOI không bao giờ được thấy."""
     ids = [dinh_danh_tra(k) for k in ap_dung] + [i for d in de_tai for i in d.get("tltk") or []] + \
-        [a for d in de_tai for v in (d.get("bi_danh") or {}).values() for a in v]
+        [a for d in de_tai for v in (d.get("bi_danh") or {}).values() for a in v] + \
+        [str(m.get("doi_phu") or "").strip() for m in ap_dung.values() if str(m.get("doi_phu") or "").strip()]
     return sorted(set(ids))
 
 
@@ -576,6 +592,9 @@ def in_bang(anh: dict, ra=print) -> None:
     for h in b["hang"]:
         if h["trang_thai"] != "dong_bo":
             ra("  - %s [%s] %s — %s" % (h["id"], NHAN[h["trang_thai"]], h["tieu_de"][:70], ", ".join(h["chu_de"][:1])))
+    if b.get("khop_dinh_danh_phu"):
+        ra("  nguồn có trong EndNote qua DOI, bản ghi thiếu PMID ở Accession Number: %s" % (
+            ", ".join(b["khop_dinh_danh_phu"][:8]) + (" …" if len(b["khop_dinh_danh_phu"]) > 8 else "")))
     for d in b["de_tai"]:
         kdd = (" (+%d không định danh)" % d["khong_dinh_danh"]) if d.get("khong_dinh_danh") else ""
         if d.get("danh_muc_do_duoc") is False:
