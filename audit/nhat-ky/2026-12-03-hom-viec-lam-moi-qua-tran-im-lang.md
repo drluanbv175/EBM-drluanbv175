@@ -8,6 +8,7 @@ Bác sĩ (nguyên văn, 03/12/2026): «Làm A,B mở CAPA cho P1;Tiếp tục n�
   vẫn là bản 20:18 sinh từ HEAD cũ 4cbe1547, nên các bản vá vừa gộp không hiện trên bảng.
 - Chiều cùng ngày đã gặp đúng hiện tượng này: lượt nền không ghi bảng, phải chạy tay. Lúc đó chưa tìm ra gốc.
 - Đo trực tiếp: `tu_de_xuat_viec.py --gon --json` chạy **305 giây**, mã 0, trên máy thật với nhiều phiên cùng chạy.
+  Đo lại trên cây chính sau khi gộp #598 (629734e9): **323 giây**, mã 0. Thời gian đang tăng dần theo số giác quan.
 
 ## Nguyên nhân gốc
 
@@ -21,7 +22,7 @@ Bác sĩ (nguyên văn, 03/12/2026): «Làm A,B mở CAPA cho P1;Tiếp tục n�
 
 ## Cách vá
 
-- `hom_viec_mot_cua.GIAY_TOI_DA_SINH_BANG = 540`. Trần này lớn hơn 1,5 × số đo thật và nhỏ hơn hạn khoá 600 giây, nên
+- `hom_viec_mot_cua.GIAY_TOI_DA_SINH_BANG = 540`. Trần này lớn hơn 1,5 × số đo lớn nhất (323 giây) và nhỏ hơn hạn khoá 600 giây, nên
   không lượt nào chạy chồng. Chốt test giữ cả hai quan hệ.
 - `lam_moi` thất bại thì in `❌ làm mới hòm việc thất bại: …` ra stderr, gồm:
   - quá trần;
@@ -41,3 +42,7 @@ Bác sĩ (nguyên văn, 03/12/2026): «Làm A,B mở CAPA cho P1;Tiếp tục n�
   - im lặng ở mã lỗi, ở quá trần, ở lỗi hệ điều hành; bỏ dòng cuối stderr;
   - hòm thư lệch trần; hòm thư im lặng; `main` không gọi hàm mới; hòm thư lấy cả dòng 🤖.
 - Các bộ test hòm việc và hòm thư liên quan: 65 đạt.
+- Bảng thật sinh trên cây chính sau #598: 6 dòng 👤 «Kiểm máy API» → 2 dòng 🤖 ⏳; «C1a: bước tiếp là G2» → 🤖 ⏳;
+  #495 vào nhóm 👤 «PR mang nội dung y khoa cần bác sĩ duyệt»; việc của bác sĩ 18 → 11.
+- Thời gian sinh bảng vẫn tăng theo số giác quan. Khi vượt 540 giây, `lam_moi` sẽ báo ❌ rõ ràng thay vì im lặng; lúc đó
+  phải giảm thời gian sinh bảng (đo giác quan chậm nhất), không nâng trần quá hạn khoá.

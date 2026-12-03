@@ -26,7 +26,7 @@ DHT = importlib.util.module_from_spec(_sp)
 sys.modules["_dht_qua_tran"] = DHT
 _sp.loader.exec_module(DHT)
 
-DO_THAT_GIAY = 305   # số đo 03/12/2026 của một lượt sinh bảng đầy đủ
+DO_THAT_GIAY = 323   # số đo LỚN NHẤT 03/12/2026 của một lượt sinh bảng đầy đủ trên cây chính (305 rồi 323 giây)
 
 
 # ─────────────────────────────────────────────────────────── trần thời gian
