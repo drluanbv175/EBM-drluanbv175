@@ -14,6 +14,7 @@ import importlib.util
 import json
 import shutil
 import subprocess
+import time
 from pathlib import Path
 
 import pytest
@@ -175,6 +176,7 @@ def test_ap_dung_ghi_lai_anh_chup_sau_khi_go(tmp_path, monkeypatch):
     (goc / "ban" / "moi.txt").write_text("chưa commit", encoding="utf-8")
     so_do = tmp_path / "state" / "so-do.json"
     monkeypatch.setattr(dwt, "SO_DO", so_do)
+    monkeypatch.setattr(dwt, "_bay_gio", lambda: time.time() + 48 * 3600)  # 03/12: worktree vừa tạo được giữ 24 giờ
     assert dwt.main(["--goc", str(goc), "--ap-dung"]) == 0
     assert not (goc / "sach").exists()
     d = json.loads(so_do.read_text(encoding="utf-8"))

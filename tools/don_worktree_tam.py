@@ -16,6 +16,12 @@ LUẬT AN TOÀN — rút từ chính lượt dọn 307 worktree ngày 14/11:
   • (02/12/2026) nhánh của worktree đang có PR MỞ ⇒ GIỮ, dù sạch. Đo 02/12: chạy khô xếp 44 worktree «gỡ được», trong đó có
     worktree của 7 PR đang mở — kể cả worktree PR y khoa #471 nơi bác sĩ (vai PI) sắp chạy lệnh ghi xác nhận; sạch chỉ có nghĩa
     «đã commit», không có nghĩa «xong việc». Có nhánh + có remote `origin` mà KHÔNG hỏi được GitHub ⇒ «chưa đo được», không gỡ.
+  • (03/12/2026) worktree có HOẠT ĐỘNG GIT trong `GIU_MOI_HOAT_DONG_GIO` giờ ⇒ GIỮ, dù sạch và không có PR mở. Đo 03/12: chạy
+    khô xếp 65 worktree «gỡ được», trong đó `ap-dung-da-dinh-danh-20261203` mới tạo 6 phút trước bởi một phiên khác đang
+    làm (chưa sửa gì nên còn sạch, chưa tới bước mở PR) và 38 cái khác hoạt động trong 24 giờ qua. `--ap-dung` lúc đó gỡ mất
+    chỗ làm việc của phiên đang chạy. Mốc hoạt động = max(thời điểm commit của HEAD, mtime `logs/HEAD` và `HEAD` trong thư mục
+    git RIÊNG của worktree — ghi khi tạo/checkout/commit/reset). KHÔNG dùng mtime `index`: chính `git status` của lượt quét có
+    thể ghi lại index ⇒ mọi worktree trông như vừa hoạt động. Không đo được mốc nào ⇒ «chưa đo được», không gỡ.
 
 Mất thư mục gốc hoặc máy không có git ⇒ nói rõ CHƯA ĐO ĐƯỢC; không bao giờ đọc thành «không có gì để dọn».
 Chạy cả Mac lẫn Windows: đường dẫn từ `Path.home()`/biến môi trường, dung lượng đo bằng `st_size` (Windows không có `st_blocks`).
@@ -30,6 +36,7 @@ import os
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 for _s in (sys.stdout, sys.stderr):
@@ -46,6 +53,7 @@ NGUONG_SO_GAP = 100     # vượt ⇒ nhắc gấp (ưu tiên 1)
 NGUONG_GB = 3.0
 NGUONG_GB_GAP = 6.0
 HAN_SO_DO_NGAY = 7      # ảnh chụp cũ hơn ngần này thì không dùng để nói về dung lượng
+GIU_MOI_HOAT_DONG_GIO = 24.0  # có hoạt động git trong ngần này giờ ⇒ giữ (phiên khác có thể đang làm), dù sạch, không PR
 
 _TU_KHOA_SAO_LUU = ("saoluu", "sao-luu", "sao_luu", "backup")
 _GB = 1 << 30
@@ -115,6 +123,44 @@ def ly_do_giu_pr(d: Path, chay, pr_mo_fn, bo_nho: dict | None = None) -> str | N
     return "pr_mo" if nhanh in ds else None
 
 
+def _bay_gio() -> float:
+    """Đồng hồ (epoch giây) — tách riêng để bộ kiểm giả lập được «48 giờ sau»."""
+    return time.time()
+
+
+def moc_hoat_dong(d: Path, chay) -> float | None:
+    """Mốc hoạt động git gần nhất (epoch giây) của worktree `d`: max(thời điểm commit của HEAD, mtime `logs/HEAD`/`HEAD`
+    trong thư mục git riêng của worktree). KHÔNG đọc mtime `index` — `git status` của chính lượt quét có thể ghi lại index.
+    Không đo được mốc nào ⇒ None (người gọi xếp «chưa đo được»)."""
+    moc: list[float] = []
+    rc, out = chay(["log", "-1", "--format=%ct"], d)
+    v = (out or "").strip()
+    if rc == 0 and v.isdigit():
+        moc.append(float(v))
+    rc, out = chay(["rev-parse", "--git-dir"], d)
+    gd = (out or "").strip()
+    if rc == 0 and gd:
+        pg = Path(gd)
+        if not pg.is_absolute():
+            pg = d / pg
+        for ten in ("logs/HEAD", "HEAD"):
+            try:
+                moc.append((pg / ten).stat().st_mtime)
+            except OSError:
+                pass
+    return max(moc) if moc else None
+
+
+def ly_do_giu_moi(d: Path, chay, bay_gio: float | None = None) -> str | None:
+    """Vì sao một worktree SẠCH, không PR mở, vẫn phải giữ vì mới hoạt động: «moi» (hoạt động < GIU_MOI_HOAT_DONG_GIO giờ)
+    · «chua_do» (không đo được mốc) · None (gỡ được)."""
+    moc = moc_hoat_dong(d, chay)
+    if moc is None:
+        return "chua_do"
+    tuoi_gio = ((bay_gio if bay_gio is not None else _bay_gio()) - moc) / 3600.0
+    return "moi" if tuoi_gio < GIU_MOI_HOAT_DONG_GIO else None
+
+
 def quet_nhanh(goc: str | Path | None = None) -> dict:
     """ĐẾM thư mục con, KHÔNG gọi git — tức thì, dùng cho giác quan đầu phiên."""
     g = goc_worktree(goc)
@@ -146,14 +192,16 @@ def dung_luong(d: Path) -> int:
     return t
 
 
-def quet_day_du(goc: str | Path | None = None, chay=None, do_dung_luong: bool = True, pr_mo_fn=None) -> dict:
-    """Phân loại TỪNG worktree: sạch · còn việc dở · PR đang mở · bản sao lưu · không phải worktree · chưa đo được."""
+def quet_day_du(goc: str | Path | None = None, chay=None, do_dung_luong: bool = True, pr_mo_fn=None,
+                bay_gio: float | None = None) -> dict:
+    """Phân loại TỪNG worktree: sạch · còn việc dở · PR đang mở · mới hoạt động · bản sao lưu · không phải worktree ·
+    chưa đo được."""
     tu_tiem = chay is not None          # người gọi tự lo đường gọi git (bộ kiểm) ⇒ không đòi git trên máy
     chay = chay or _chay_git
     pr_mo_fn = pr_mo_fn or _pr_mo_gh
     bo_nho: dict = {}
     nh = quet_nhanh(goc)
-    khung = {"sach": [], "ban": [], "pr_mo": [], "sao_luu": [], "khong_worktree": [], "chua_do": [],
+    khung = {"sach": [], "ban": [], "pr_mo": [], "moi": [], "sao_luu": [], "khong_worktree": [], "chua_do": [],
              "byte_sach": 0, "byte_tong": 0, "byte_sach_theo_ten": {}}
     if not nh["do_duoc"]:
         return {**nh, **khung}
@@ -185,6 +233,13 @@ def quet_day_du(goc: str | Path | None = None, chay=None, do_dung_luong: bool = 
         elif giu == "chua_do":
             kq["chua_do"].append(ten)           # không hỏi được PR ⇒ KHÔNG BAO GIỜ tính là gỡ được
         else:
+            giu_moi = ly_do_giu_moi(d, chay, bay_gio)
+            if giu_moi == "moi":
+                kq["moi"].append(ten)           # vừa hoạt động ⇒ phiên khác có thể đang làm, giữ
+                continue
+            if giu_moi == "chua_do":
+                kq["chua_do"].append(ten)       # không đo được mốc hoạt động ⇒ KHÔNG BAO GIỜ tính là gỡ được
+                continue
             kq["sach"].append(ten)
             kq["byte_sach"] += b
             kq["byte_sach_theo_ten"][ten] = b
@@ -217,7 +272,8 @@ def _repo_chinh(d: Path, chay) -> Path:
     return cay if cay is not None and cay.is_dir() else d
 
 
-def don(ten_ds: list[str], goc: str | Path | None = None, ap_dung: bool = False, chay=None, pr_mo_fn=None) -> dict:
+def don(ten_ds: list[str], goc: str | Path | None = None, ap_dung: bool = False, chay=None, pr_mo_fn=None,
+        bay_gio: float | None = None) -> dict:
     """Gỡ worktree SẠCH. Kiểm lại trạng thái (kể cả PR đang mở) NGAY TRƯỚC khi gỡ — không tin danh sách quét trước đó."""
     chay = chay or _chay_git
     pr_mo_fn = pr_mo_fn or _pr_mo_gh
@@ -248,6 +304,13 @@ def don(ten_ds: list[str], goc: str | Path | None = None, ap_dung: bool = False,
             continue
         if giu == "chua_do":
             kq["bo_qua"].append((ten, "không hỏi được PR đang mở (chưa đo được)"))
+            continue
+        giu_moi = ly_do_giu_moi(d, chay, bay_gio)
+        if giu_moi == "moi":
+            kq["bo_qua"].append((ten, f"có hoạt động git trong {GIU_MOI_HOAT_DONG_GIO:g} giờ qua — phiên khác có thể đang làm"))
+            continue
+        if giu_moi == "chua_do":
+            kq["bo_qua"].append((ten, "không đo được mốc hoạt động (chưa đo được)"))
             continue
         if not ap_dung:
             kq["da"].append(ten)
@@ -283,7 +346,7 @@ def ghi_so_do(kq: dict, tep: Path | None = None, bay_gio: dt.datetime | None = N
         tep.write_text(json.dumps({
             "do_luc": (bay_gio or dt.datetime.now()).isoformat(timespec="seconds"),
             "tong": kq.get("tong", 0), "so_sach": len(kq.get("sach") or []),
-            "so_ung_vien": sum(len(kq.get(k) or []) for k in ("sach", "ban", "pr_mo", "chua_do")),
+            "so_ung_vien": sum(len(kq.get(k) or []) for k in ("sach", "ban", "pr_mo", "moi", "chua_do")),
             "so_ban": len(kq.get("ban") or []),
             "byte_tong": kq.get("byte_tong", 0), "byte_sach": kq.get("byte_sach", 0),
         }, ensure_ascii=False, indent=1), encoding="utf-8", newline="\n")
@@ -407,6 +470,7 @@ def _in_bang(kq: dict) -> None:
     print(f"  ✓ gỡ được (sạch)        : {len(kq['sach']):4}  ({kq['byte_sach']/_GB:.2f} GB)")
     print(f"  ⏸ giữ — còn việc dở     : {len(kq['ban']):4}")
     print(f"  ⏸ giữ — PR đang mở      : {len(kq.get('pr_mo') or []):4}")
+    print(f"  ⏸ giữ — hoạt động < {GIU_MOI_HOAT_DONG_GIO:g} giờ: {len(kq.get('moi') or []):4}  (phiên khác có thể đang làm)")
     print(f"  ⏸ giữ — là bản sao lưu  : {len(kq['sao_luu']):4}")
     print(f"  ⏸ giữ — không phải worktree: {len(kq['khong_worktree']):4}")
     if kq["chua_do"]:
