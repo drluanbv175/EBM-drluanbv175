@@ -182,10 +182,12 @@ def test_da_cu_bao_cu_khi_chua_co_trang_thay_doi(tmp_path):
     goc = tmp_path / "goc"
     (goc / "EBM-Dashboards").mkdir(parents=True)
     tep = {rel: X.sha16(van) for rel, van in X.khung_nhin_bases().items()}
-    for rel, co in ((X.DUONG_BAN_DO_TRANG, X.BD), (X.DUONG_DONG_BO, X.DBN)):
+    for rel, co in ((X.DUONG_BAN_DO_TRANG, X.BD), (X.DUONG_DONG_BO, X.DBN), (X.DUONG_VIEC_CHO, X.VC)):
         if co is not None:
             tep[rel] = "0" * 16
     mf = {"phien_ban_khuon": X.PHIEN_BAN_KHUON, "tao_luc": "2026-12-03T10:00:00", "nguon": {}, "so_rut_sha": "", "tep": tep}
+    if X.VC is not None:                               # trang «Việc đang chờ» có sẵn, khớp bản chụp: phép thử này chỉ xét trang thay đổi
+        mf["viec_cho"] = {"van_tay": X.van_tay_viec_cho(goc)}
     (vault / X.TEN_MANIFEST).write_text(json.dumps(mf), encoding="utf-8", newline="\n")
     cu, vi_sao = X.da_cu(vault, goc, dt.datetime(2026, 12, 3, 11, 0, 0))
     assert cu is True and "trang thay đổi gần đây chưa có" in vi_sao

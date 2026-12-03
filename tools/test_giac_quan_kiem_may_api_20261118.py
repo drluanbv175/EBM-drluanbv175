@@ -122,3 +122,103 @@ def test_giac_quan_duoc_noi_vao_hom_viec():
     """Giác quan không ai gọi thì với hòm việc nó không tồn tại (luật §6.4)."""
     than = (HERE / "tu_de_xuat_viec.py").read_text(encoding="utf-8")
     assert any(d.strip().startswith("de_xuat += giac_quan_kiem_may_api()") for d in than.splitlines())
+
+
+# ─────────────────────────────────────────────────────────── 03/12/2026 — đề tài còn CAPA mở ⇒ ⏳, không trình chi API
+def _capa(goc: Path, study: str, ma: str, trang_thai: str | None, *, hong: bool = False) -> None:
+    import json  # noqa: PLC0415
+
+    d = goc / "exports" / study / "qms" / "CAPA"
+    d.mkdir(parents=True, exist_ok=True)
+    than = "{không phải json" if hong else json.dumps({"ma": ma, "trang_thai": trang_thai}, ensure_ascii=False)
+    (d / f"{ma}.json").write_text(than, encoding="utf-8", newline="\n")
+
+
+_HAI_CU = [_bc(cu=True, ly_do="đề cương đổi", chua_duyet=9),
+           _bc(loai="PHAN_BIEN", ten="phản biện máy đề cương", cu=True, ly_do="đề cương đổi", chua_duyet=3)]
+
+
+def test_capa_mo_thi_bao_cao_cu_gop_mot_dong_cho_toi_luot(tmp_path, tdx, monkeypatch):
+    """Sự cố 03/12: hòm việc trình 6 dòng 👤 «duyệt chi API chạy lại» trên đề cương đang sửa theo CAPA — chi xong thì báo
+    cáo cũ ngay. CAPA mở ⇒ MỘT dòng ⏳ (🤖) cho cả đề tài, nêu mã CAPA; không còn dòng 👤 nào."""
+    monkeypatch.setattr(tdx, "_chinh_sach_api_khi_can", lambda: None)
+    goc = _mea(tmp_path, _tool([{"study": "btm", "do_duoc": True, "bao_cao": list(_HAI_CU)}]))
+    _capa(goc, "btm", "CAPA-20261202-01", "DONG")
+    _capa(goc, "btm", "CAPA-20261203-01", "DANG_KHAC_PHUC")
+    viec = tdx.giac_quan_kiem_may_api(goc)
+    assert len(viec) == 1
+    uu, nhan, mo_ta, lenh = viec[0]
+    assert (uu, nhan) == (3, "🤖") and "⏳" in mo_ta and "2 báo cáo đã CŨ" in mo_ta
+    assert "CAPA-20261203-01" in mo_ta and "CAPA-20261202-01" not in mo_ta
+    assert "kiểm nội dung trích dẫn A12" in mo_ta and "phản biện máy đề cương" in mo_ta
+    assert "--duyet" not in lenh and "capa.py ds --study btm --mo" in lenh
+
+
+@pytest.mark.parametrize("trang_thai", ["DONG", "HUY"])
+def test_capa_da_dong_hay_huy_thi_trinh_bac_si_nhu_cu(tmp_path, tdx, monkeypatch, trang_thai):
+    monkeypatch.setattr(tdx, "_chinh_sach_api_khi_can", lambda: None)
+    goc = _mea(tmp_path, _tool([{"study": "btm", "do_duoc": True, "bao_cao": list(_HAI_CU)}]))
+    _capa(goc, "btm", "CAPA-20261203-01", trang_thai)
+    viec = tdx.giac_quan_kiem_may_api(goc)
+    assert [v[1] for v in viec] == ["👤", "👤"] and all("--duyet" in v[3] for v in viec)
+
+
+def test_khong_doc_duoc_phieu_capa_thi_giu_viec_bac_si(tmp_path, tdx, monkeypatch):
+    """Phiếu hỏng ⇒ «không đo được»: không được coi là «có CAPA mở» để giấu việc của bác sĩ."""
+    monkeypatch.setattr(tdx, "_chinh_sach_api_khi_can", lambda: None)
+    goc = _mea(tmp_path, _tool([{"study": "btm", "do_duoc": True, "bao_cao": list(_HAI_CU)}]))
+    _capa(goc, "btm", "CAPA-20261203-01", "DANG_KHAC_PHUC")
+    _capa(goc, "btm", "CAPA-20261204-01", None, hong=True)
+    assert [v[1] for v in tdx.giac_quan_kiem_may_api(goc)] == ["👤", "👤"]
+
+
+def test_capa_mo_chi_anh_huong_dung_de_tai_do(tmp_path, tdx, monkeypatch):
+    monkeypatch.setattr(tdx, "_chinh_sach_api_khi_can", lambda: None)
+    tt = [{"study": "btm", "do_duoc": True, "bao_cao": [_bc(cu=True, ly_do="đề cương đổi")]},
+          {"study": "c1a", "do_duoc": True, "bao_cao": [_bc(cu=True, ly_do="đề cương đổi")]}]
+    goc = _mea(tmp_path, _tool(tt))
+    _capa(goc, "btm", "CAPA-20261203-01", "MO")
+    viec = tdx.giac_quan_kiem_may_api(goc)
+    assert {(v[1], "btm" in v[2]) for v in viec} == {("🤖", True), ("👤", False)}
+
+
+def test_capa_mo_khong_giau_bao_cao_hong_va_muc_chua_phan_xu(tmp_path, tdx, monkeypatch):
+    """Chỉ báo cáo CŨ chờ tới lượt; báo cáo hỏng (lỗi của hệ) và mục chưa phân xử của báo cáo còn hiệu lực vẫn hiện."""
+    monkeypatch.setattr(tdx, "_chinh_sach_api_khi_can", lambda: None)
+    tt = [{"study": "btm", "do_duoc": True, "bao_cao": [
+        _bc(cu=True, ly_do="đề cương đổi"),
+        _bc(loai="G0", ten="kiểm tổng quan tài liệu G0-T3/T4", cu=None, chua_duyet=2, can_duyet=5),
+        {"loai": "PHAN_BIEN", "hong": True, "tep_bao_cao": "PB_X.json"}]}]
+    goc = _mea(tmp_path, _tool(tt))
+    _capa(goc, "btm", "CAPA-20261203-01", "CHO_DANH_GIA_HIEU_LUC")
+    viec = tdx.giac_quan_kiem_may_api(goc)
+    assert sorted(v[1] for v in viec) == ["🛎", "🛎", "🤖"]
+    assert any("hỏng" in v[2] for v in viec) and any("2/5" in v[2] for v in viec)
+    assert all(v[1] != "👤" for v in viec)
+
+
+def test_chinh_sach_tu_chay_khong_doi_khi_capa_mo(tmp_path, tdx, monkeypatch):
+    """Nhánh TỰ CHẠY (bác sĩ đã duyệt chính sách) giữ nguyên — giác quan này không tự đổi chính sách chi tiền."""
+    monkeypatch.setattr(tdx, "_chinh_sach_api_khi_can",
+                        lambda: {"tu_chay": {"chu_de": True, "de_cuong": True, "cafes": True}})
+    goc = _mea(tmp_path, _tool([{"study": "btm", "do_duoc": True, "bao_cao": [_bc(cu=True, ly_do="đề cương đổi")]}]))
+    _capa(goc, "btm", "CAPA-20261203-01", "MO")
+    (uu, nhan, _m, lenh), = tdx.giac_quan_kiem_may_api(goc)
+    assert (uu, nhan) == (3, "🛎") and lenh == "python3 tools/api_khi_can.py --chay --chi de_cuong"
+
+
+@pytest.mark.parametrize("ma", ["", "../x", "a/b", ".an"])
+def test_capa_dang_mo_ten_de_tai_la_thi_khong_do_duoc(tmp_path, tdx, ma):
+    assert tdx._capa_dang_mo(tmp_path, ma) is None
+
+
+def test_capa_dang_mo_khong_co_thu_muc_la_rong(tmp_path, tdx):
+    assert tdx._capa_dang_mo(tmp_path, "btm") == []
+
+
+@pytest.mark.parametrize("than", ['{"ma": "CAPA-X"}', '{"ma": "CAPA-X", "trang_thai": ""}', '["MO"]'])
+def test_phieu_capa_thieu_trang_thai_la_khong_do_duoc(tmp_path, tdx, than):
+    d = tmp_path / "exports" / "btm" / "qms" / "CAPA"
+    d.mkdir(parents=True)
+    (d / "CAPA-X.json").write_text(than, encoding="utf-8", newline="\n")
+    assert tdx._capa_dang_mo(tmp_path, "btm") is None
