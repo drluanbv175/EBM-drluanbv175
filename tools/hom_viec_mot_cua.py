@@ -41,6 +41,11 @@ THU_MUC_KHOA = Path(os.environ.get("EBM_KHOA_DIR") or (Path.home() / ".claude" /
 KHOA = THU_MUC_KHOA / "hom-viec.khoa"
 HAN_GIO = 6                # bằng hạn của chot_hoi_quy_nen.py (HV-01); 12 giờ từng để PR đã gộp nằm trong hòm cả buổi
 KHOA_HET_HAN_PHUT = 10
+# Trần thời gian một lượt sinh bảng (03/12/2026). Đo 03/12: `tu_de_xuat_viec.py --gon --json` chạy 305 giây trên máy thật
+# (nhiều phiên cùng chạy) — trần cũ 300 giây cắt ngang rồi `lam_moi` trả mã 2 IM LẶNG, bảng đứng ở bản cũ cả buổi (hai lần
+# trong ngày, lần đầu tưởng «lượt nền không ghi bảng»). Trần phải NHỎ HƠN hạn khoá (`KHOA_HET_HAN_PHUT`): còn chạy mà khoá đã
+# hết hạn thì lượt khác chạy chồng. Chốt test giữ quan hệ này.
+GIAY_TOI_DA_SINH_BANG = 540
 TOI_DA_DONG = 12
 
 
@@ -190,8 +195,13 @@ def lam_moi(tep: Path | None = None) -> int:
     try:
         dau = dau_head()          # đo TRƯỚC khi sinh: mã đổi trong lúc chạy thì lần đọc sau vẫn thấy lệch ⇒ làm mới lại
         r = subprocess.run([sys.executable, str(REPO / "tools" / "tu_de_xuat_viec.py"), "--gon", "--json", str(tep)],
-                           cwd=str(REPO), capture_output=True, text=True, timeout=300, encoding="utf-8", errors="replace")
+                           cwd=str(REPO), capture_output=True, text=True, timeout=GIAY_TOI_DA_SINH_BANG,
+                           encoding="utf-8", errors="replace")
         if r.returncode != 0 or doc(tep) is None:
+            # Thất bại phải NÓI RA (03/12/2026): mã 2 im lặng từng để bảng cũ nằm đó mà không ai biết lượt làm mới hỏng.
+            duoi = ((r.stderr or r.stdout or "").strip().splitlines() or [""])[-1][:200]
+            print(f"❌ làm mới hòm việc thất bại: tu_de_xuat_viec.py mã {r.returncode}"
+                  + ("" if r.returncode else " nhưng bảng không đọc được") + (f" — {duoi}" if duoi else ""), file=sys.stderr)
             return 2
         try:
             _ghi_dau_head(tep, dau)
@@ -200,7 +210,12 @@ def lam_moi(tep: Path | None = None) -> int:
         if tep == TEP:
             phong_obsidian()      # trang «Việc đang chờ» của vault đọc bảng này (đường làm mới theo sự kiện, KN-05/KN-07)
         return 0
-    except (OSError, subprocess.SubprocessError):
+    except subprocess.TimeoutExpired:
+        print(f"❌ làm mới hòm việc thất bại: tu_de_xuat_viec.py chạy quá {GIAY_TOI_DA_SINH_BANG} giây — bảng giữ bản cũ",
+              file=sys.stderr)
+        return 2
+    except (OSError, subprocess.SubprocessError) as exc:
+        print(f"❌ làm mới hòm việc thất bại: {type(exc).__name__}: {exc}"[:300], file=sys.stderr)
         return 2
     finally:
         try:
