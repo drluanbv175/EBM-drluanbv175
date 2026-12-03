@@ -858,7 +858,9 @@ def giac_quan_doi_chieu_ba_noi(anh: dict | None = None, bay_gio: dt.datetime | N
     ghi đó») rơi im lặng. Nguồn: ảnh chụp `state/doi-chieu-ba-noi.json` do `tools/doi_chieu_ba_noi.py` ghi (chỉ ĐỌC ở đây; làm mới
     ở nền bởi `tu_sua_chua`). 🔴/👤 nguồn Áp dụng mang thẻ «⛔ Đã rút bài» · 🛎 nguồn Áp dụng chưa có trong EndNote (chạy khô nạp rồi nạp
     — CHỈ phiên có người, KN-08) · 👤 chỉ còn trong thùng rác (bác sĩ quyết khôi phục) · 🛎 có trong EndNote chưa có toàn văn · 🛎 thiếu hồ
-    sơ Obsidian · 🛎 tài liệu tham khảo của đề tài chưa có trong EndNote · 🛎 ảnh chụp cũ ≥ HAN_DOI_CHIEU_BA_NOI_CU_GIO giờ. «Thiếu thẻ ★» đã có
+    sơ Obsidian · 🛎 tài liệu tham khảo của đề tài chưa có trong EndNote · 🛎 bản ghi chỉ khớp qua DOI có ô Accession Number TRỐNG
+    (điền PMID có kiểm soát — 03/12/2026; ô mang mã khác như Web of Science KHÔNG phải việc, ảnh chụp cũ chưa có khoá ⇒ im, không
+    nhắc mãi) · 🛎 ảnh chụp cũ ≥ HAN_DOI_CHIEU_BA_NOI_CU_GIO giờ. «Thiếu thẻ ★» đã có
     giác quan `giac_quan_gan_tag_endnote` — không lặp ở đây. Chưa khai EndNote và chưa từng đo ⇒ im lặng (CHƯA BẬT, không phải chết);
     không đọc được dashboard/EndNote ⇒ giác quan chết (⚪), KHÔNG phải «đồng bộ». Trả (ưu tiên, nhãn, mô tả, lệnh) như `giac_quan_endnote`."""
     _SO_GIAC_QUAN["chay"] += 1
@@ -915,6 +917,14 @@ def giac_quan_doi_chieu_ba_noi(anh: dict | None = None, bay_gio: dt.datetime | N
                 ra.append((3, "🛎", f"EndNote: {len(tv)} nguồn «Áp dụng» có bản ghi nhưng CHƯA có toàn văn ({_ds_ngan(tv)}) — làn gom OA → làn "
                            "Chrome uỷ quyền", "python3 tools/gom_toan_van_dashboard.py --pmid %s --unpaywall" % " ".join(pm[:6]) if pm
                            else "python3 tools/doi_chieu_ba_noi.py"))
+            # chỉ ô Accession Number TRỐNG là việc (công cụ điền không bao giờ ghi đè mã khác); ảnh cũ không có khoá ⇒ im
+            can = [str(i) for i in bang["can_dien_pmid"]] if isinstance(bang.get("can_dien_pmid"), list) else []
+            for d in bang.get("de_tai") or []:
+                if isinstance(d.get("can_dien_pmid"), list):
+                    can += [f"{d.get('ma')}: {i}" for i in d["can_dien_pmid"]]
+            if can:
+                ra.append((3, "🛎", f"EndNote: {len(can)} bản ghi chỉ khớp qua DOI, ô Accession Number TRỐNG ({_ds_ngan(can)}) — điền PMID "
+                           "có kiểm soát: chạy khô, rồi --ap-dung trong phiên có người", "python3 tools/dien_pmid_endnote.py"))
         ob = [h["id"] for h in hang if h.get("trang_thai") == "thieu_obsidian"]
         if ob and (anh.get("obsidian") or {}).get("do_duoc"):
             ra.append((3, "🛎", f"Obsidian: {len(ob)} nguồn «Áp dụng» chưa có hồ sơ trong vault ({_ds_ngan(ob)})", "python3 tools/xuat_obsidian.py --phong-nen"))

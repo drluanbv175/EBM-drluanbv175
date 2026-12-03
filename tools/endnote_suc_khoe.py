@@ -155,7 +155,10 @@ def _chuan_doi(doi: str) -> str:
 
 
 def tra_dinh_danh(thu_vien: Path, dinh_danh: list[str]) -> dict[str, list[dict]]:
-    """{PMID|DOI: [{rec, tieu_de, nam, thung_rac, so_tep}]} — tra trên cơ sở dữ liệu, không qua giao diện EndNote."""
+    """{PMID|DOI: [{rec, tieu_de, nam, thung_rac, so_tep, tep, acc}]} — tra trên cơ sở dữ liệu, không qua giao diện EndNote.
+
+    `tep` (03/12/2026): đường dẫn TƯƠNG ĐỐI của tệp đính kèm trong `<thư viện>.Data/PDF/` (theo `file_pos`) — để vault Obsidian mở
+    thẳng toàn văn; `acc`: Accession Number (rỗng = ô trống — chỗ duy nhất `dien_pmid_endnote` được điền; mã WoS thì giữ nguyên)."""
     kn = _ket_noi(thu_vien)
     ra: dict[str, list[dict]] = {}
     try:
@@ -167,14 +170,18 @@ def tra_dinh_danh(thu_vien: Path, dinh_danh: list[str]) -> dict[str, list[dict]]
                 # «PMID: n» trong Accession Number cũng là PMID n — cùng luật công cụ nạp (`nap_endnote_chu_de._la_pmid_khac`,
                 # `gan_kho` tra cả tiền tố). Đo 03/12/2026: rec 6336 mang «PMID: 35687369» mà bộ đối chiếu ba nơi chỉ thấy qua
                 # DOI vì cảm biến này đòi số trần.
-                dong = kn.execute("SELECT id, title, year, trash_state FROM refs WHERE trim(accession_number) = ? "
+                dong = kn.execute("SELECT id, title, year, trash_state, accession_number FROM refs WHERE trim(accession_number) = ? "
                                   "OR replace(lower(trim(accession_number)), ' ', '') = ?", (dd, "pmid:" + dd))
             else:
-                dong = kn.execute("SELECT id, title, year, trash_state FROM refs WHERE lower(trim(electronic_resource_number)) "
-                                  "IN (?, ?)", (_chuan_doi(dd), "https://doi.org/" + _chuan_doi(dd)))
-            ra[dd] = [{"rec": i, "tieu_de": (t or "")[:200], "nam": y or "", "thung_rac": bool(tr),
-                       "so_tep": kn.execute("SELECT count(*) FROM file_res WHERE refs_id = ?", (i,)).fetchone()[0]}
-                      for i, t, y, tr in dong.fetchall()]
+                dong = kn.execute("SELECT id, title, year, trash_state, accession_number FROM refs "
+                                  "WHERE lower(trim(electronic_resource_number)) IN (?, ?)",
+                                  (_chuan_doi(dd), "https://doi.org/" + _chuan_doi(dd)))
+            ra[dd] = []
+            for i, t, y, tr, acc in dong.fetchall():
+                tep = [str(p) for (p,) in kn.execute("SELECT file_path FROM file_res WHERE refs_id = ? ORDER BY file_pos, rowid",
+                                                     (i,)).fetchall()]
+                ra[dd].append({"rec": i, "tieu_de": (t or "")[:200], "nam": y or "", "thung_rac": bool(tr), "so_tep": len(tep),
+                               "tep": tep, "acc": str(acc or "").strip()[:80]})
     finally:
         kn.close()
     return ra

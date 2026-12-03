@@ -16,6 +16,8 @@ Cần bác sĩ kiểm chứng.
 """
 from __future__ import annotations
 
+from urllib.parse import quote
+
 TEN_TRANG = "Đồng bộ ba nơi"
 LENH_XEM = "python3 tools/doi_chieu_ba_noi.py"
 LENH_GHI = "python3 tools/doi_chieu_ba_noi.py --ghi"
@@ -88,6 +90,107 @@ def dong_hub(hang: dict | None, nhan: dict) -> str:
         phan.append(SAO[hang["sao"]].replace("**", ""))
     dau = {"rut_bai_con_apply": "", "dong_bo": "✅ "}.get(tt, "🟠 ")      # nhãn «rút bài» tự mang 🔴 — không in hai lần
     return "**EndNote:** %s · %s%s — [[%s]]" % (" · ".join(phan), dau, nhan.get(tt, tt), TEN_TRANG)
+
+
+# ───────── Lối MỞ từ vault sang EndNote (03/12/2026, bác sĩ: «Việc kết nối Endnote và Obsidian tiếp tục nâng cấp tốt nhất») ─────────
+# Đo trước khi làm: hồ sơ nguồn chỉ ghi «EndNote: có · toàn văn có» — biết là có mà không mở được; muốn đọc toàn văn phải sang
+# EndNote tìm tay. Nay ảnh chụp đối chiếu mang số bản ghi + đường dẫn tệp đính kèm CÒN trên đĩa ⇒ vault dựng liên kết `file://`
+# (Obsidian mở bằng ứng dụng mặc định của máy). Chỉ ĐỌC: không chép PDF vào vault (KN-01, không toàn văn NXB trong vault).
+def _tuyet_doi(s: str) -> bool:
+    return s.startswith("/") or (len(s) > 2 and s[0].isalpha() and s[1] == ":" and s[2] == "/")
+
+
+def url_tep(goc_pdf, p) -> str | None:
+    """`file://` của MỘT tệp đính kèm: đường dẫn tuyệt đối (tệp LIÊN KẾT) giữ nguyên; tương đối (tệp CHÉP vào thư viện) ghép vào
+    `goc_pdf` (`<thư viện>.Data/PDF`). Tương đối có `..`/ổ đĩa/thành phần rỗng, hay thiếu gốc tuyệt đối ⇒ None (không đoán).
+    Mã hoá phần trăm (khoảng trắng, ngoặc, chữ Việt) để liên kết Markdown không gãy. Thuần — không đọc đĩa."""
+    s = str(p or "").replace("\\", "/")
+    if not s:
+        return None
+    if _tuyet_doi(s):
+        duong = s
+    else:
+        phan = s.split("/")
+        g = str(goc_pdf or "").replace("\\", "/").rstrip("/")
+        if not all(phan) or ":" in phan[0] or not g or not _tuyet_doi(g):
+            return None
+        duong = g + "/" + s
+    if ".." in duong.split("/"):  # chặn cả tuyệt đối lẫn tương đối (một chỗ kiểm duy nhất)
+        return None
+    return "file://" + quote(duong if duong.startswith("/") else "/" + duong, safe="/:")
+
+
+def _lien_ket_tep(goc_pdf, tep, tom_tat, rut_gon: bool = False) -> list[str]:
+    """[«[📄 Toàn văn](…)», «[🇻🇳 Tóm tắt tiếng Việt (PDF)](…)»] — tệp không dựng được URL thì bỏ (không in liên kết gãy)."""
+    ra = []
+    tv = [u for u in (url_tep(goc_pdf, p) for p in (tep or [])) if u]
+    for i, u in enumerate(tv):
+        ra.append("[📄 %s%s](%s)" % ("toàn văn" if rut_gon else "Toàn văn", (" %d" % (i + 1)) if len(tv) > 1 else "", u))
+    for u in [u for u in (url_tep(goc_pdf, p) for p in (tom_tat or [])) if u][:1]:
+        ra.append("[🇻🇳 %s](%s)" % ("tóm tắt" if rut_gon else "Tóm tắt tiếng Việt (PDF)", u))
+    return ra
+
+
+def _so_ban_ghi(rec) -> str:
+    ds = [str(int(r)) for r in (rec or []) if str(r).strip().isdigit()]
+    return ", ".join("#" + r for r in ds)
+
+
+def dong_mo(hang: dict | None, goc_pdf) -> str | None:
+    """Dòng «Mở nhanh» của hồ sơ nguồn: toàn văn + bản tóm tắt tiếng Việt (PDF) đã gắn trong EndNote + số bản ghi. Không có hàng /
+    không có trong EndNote / ảnh chụp cũ chưa có số bản ghi ⇒ None (không in dòng — dòng «EndNote:» đã nói trạng thái)."""
+    if not hang or hang.get("endnote") != "co" or not _so_ban_ghi(hang.get("rec")):
+        return None
+    phan = _lien_ket_tep(goc_pdf, hang.get("tep"), hang.get("tom_tat_pdf"))
+    if not [p for p in phan if p.startswith("[📄")]:
+        # có tệp mà không dựng được liên kết (thiếu gốc thư mục PDF / đường dẫn lạ) ≠ chưa gắn toàn văn — nói đúng cái nào
+        phan.append("toàn văn có trong EndNote (không dựng được liên kết)" if hang.get("tep") else "chưa gắn toàn văn trong EndNote")
+    phan.append("bản ghi EndNote %s (trường Record Number)" % _so_ban_ghi(hang.get("rec")))
+    if _so(hang.get("tep_mat")):
+        phan.append("⚠ %d tệp đính kèm không còn trên đĩa" % _so(hang.get("tep_mat")))
+    return "**Mở nhanh:** " + " · ".join(phan)
+
+
+def o_endnote_tltk(ct: dict | None, goc_pdf) -> str:
+    """Ô «EndNote» của MỘT tài liệu tham khảo trong ghi chú đề tài (`chi_tiet` của ảnh chụp). Không có dòng ⇒ ⚪ (chưa đo — không
+    phải «chưa có»)."""
+    if not isinstance(ct, dict):
+        return "⚪"
+    tt = ct.get("trang_thai")
+    if tt == "thieu":
+        return "**chưa có**"
+    if tt == "thung_rac":
+        return "chỉ trong thùng rác"
+    if tt != "co":
+        return "⚪"
+    phan = [_so_ban_ghi(ct.get("rec")) or "có"] + _lien_ket_tep(goc_pdf, ct.get("tep"), ct.get("tom_tat_pdf"), rut_gon=True)
+    if not [p for p in phan if p.startswith("[📄")]:
+        phan.append("có toàn văn (không dựng được liên kết)" if ct.get("tep") else "**chưa có toàn văn**")
+    return " · ".join(phan)
+
+
+def endnote_de_tai(anh: dict | None, ma: str):
+    """(ô(r) → chuỗi, dòng tóm tắt) cho ghi chú đề tài `ma` từ ảnh chụp; EndNote/danh mục không đo được hay ảnh chụp chưa có
+    `chi_tiet` (bản cũ) ⇒ None — ghi chú giữ bảng như trước, không cột ⚪ hàng loạt."""
+    if not anh or not (anh.get("endnote") or {}).get("do_duoc"):
+        return None
+    d = next((x for x in ((anh.get("bang") or {}).get("de_tai") or []) if isinstance(x, dict) and x.get("ma") == ma), None)
+    if not d or d.get("co_trong_endnote") is None or not isinstance(d.get("chi_tiet"), list):
+        return None
+    goc = (anh.get("endnote") or {}).get("thu_muc_pdf")
+    theo_id = {str(c.get("id")): c for c in d["chi_tiet"] if isinstance(c, dict)}
+
+    def o(r: dict) -> str:
+        k = str(r.get("pmid") or "").strip() or str(r.get("doi") or "").strip()
+        return o_endnote_tltk(theo_id.get(k), goc)
+
+    co, tv = _so(d.get("co_trong_endnote")), _so(d.get("co_toan_van"))
+    # KHÔNG in giờ đo (đổi mỗi lần đo ⇒ ghi chú ghi lại vô ích); giờ đo ở trang «Đồng bộ ba nơi»
+    dong = ("**EndNote:** %d/%d tài liệu có bản ghi · có toàn văn %d · chưa có toàn văn %d · chưa có bản ghi %d%s — bấm 📄 để mở "
+            "toàn văn ngay từ đây; giờ đo ở [[%s]]." % (
+                co, _so(d.get("so_tltk")), tv, co - tv, len(d.get("thieu") or []),
+                (" · chỉ trong thùng rác %d" % _so(d.get("chi_thung_rac"))) if _so(d.get("chi_thung_rac")) else "", TEN_TRANG))
+    return o, dong
 
 
 def thuoc_tinh(anh: dict | None, ten_cua) -> dict:
