@@ -132,3 +132,20 @@ def test_schema_khop_governor_khi_co_repo_y_khoa(tdx):
         pytest.skip("cây này không có repo y khoa — đối chiếu ở máy có cả hai repo")
     nguon = gov.read_text(encoding="utf-8")
     assert f'SCHEMA_LUOT = "{tdx.SCHEMA_LUOT_GOVERNOR}"' in nguon
+
+
+def test_goi_ky_chi_trinh_khi_chuan_khoa_dat(tmp_path, tdx):
+    """Bước 2 bác sĩ duyệt 03/12/2026: chỉ khoá khi MỌI chuẩn của khâu đã đo và đều đạt ⇒ gói ký mà chuẩn khoá chưa DAT
+    (governor ⑧b) ký xong cũng bị từ chối khoá ⇒ không trình. Lượt cũ chưa có trường «chuan_khoa» ⇒ cách cũ."""
+    dat = {"ket": "DAT"}
+    kq = _luot(st={"goi_ky": [
+        {"gate": "G1", "vai": "PI", "ba_truc": dat, "chuan_khoa": {"ket": "DAT"}},
+        {"gate": "G2", "vai": "PI", "ba_truc": dat, "chuan_khoa": {"ket": "CHUA_DO"}},
+        {"gate": "G3", "vai": "PI", "ba_truc": dat, "chuan_khoa": {"ket": "KHONG_DO"}},
+        {"gate": "G4", "vai": "PI", "ba_truc": dat, "chuan_khoa": "DAT"},
+        {"gate": "G5", "vai": "PI", "ba_truc": dat}]})
+    viec = tdx.giac_quan_governor_nghien_cuu(_mea(tmp_path, kq), bay_gio=BAY_GIO)
+    goi = [v[2] for v in viec if "gói ký" in v[2]]
+    assert len(goi) == 2, goi
+    assert "gói ký G1" in goi[0] and "chuẩn khoá ĐẠT" in goi[0]
+    assert "gói ký G5" in goi[1] and "chuẩn khoá" not in goi[1]

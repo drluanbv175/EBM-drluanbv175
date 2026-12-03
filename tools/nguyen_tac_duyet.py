@@ -425,6 +425,154 @@ def _dg_trach_nhiem(ctx: dict) -> tuple[str, str]:
     return ("đạt" if xong else "chưa đạt"), tom
 
 
+def _de_tai_va_cong(ctx: dict) -> tuple[str | None, list[str]]:
+    """Đề tài (mã đủ hoặc bí danh C1a/BTM) và MỌI cổng GN nêu trên dòng việc + lệnh (theo thứ tự cổng)."""
+    chu = f"{ctx['viec']} {ctx['lenh']}"
+    m_dt = _RE_DE_TAI.search(chu)
+    st = m_dt.group(0) if m_dt else next((v for k, v in BI_DANH_DE_TAI.items() if re.search(rf"\b{k}\b", chu)), None)
+    return st, sorted({f"G{x}" for x in _RE_CONG.findall(chu)}, key=lambda g: int(g[1:]))
+
+
+# mã thoát hợp đồng của phan_tich_tac_dong.py theo mức (0 THẤP · 1 TRUNG_BINH/CAO · 2 không đo được)
+_MA_TAC_DONG = {"THAP": 0, "TRUNG_BINH": 1, "CAO": 1}
+# nguồn trạng thái khoá mà phan_tich_tac_dong.py khai (từ bước 3, 03/12/2026) → nhãn trong căn cứ của gói
+_NGUON_KHOA = {"so_khoa": "theo sổ khoá", "buoc_dang_mo": "theo tiến độ — đề tài chưa có sổ khoá"}
+
+
+def danh_sach_tac_dong(st: str, cong: list[str], goc_mea: Path, chay) -> tuple[str, str]:
+    """Danh sách khâu bị ảnh hưởng khi đổi các khâu `cong` của đề tài `st` — chạy `phan_tich_tac_dong.py` (repo y khoa)
+    cho TỪNG khâu. Trả («đạt», danh sách) hoặc («chưa đo được», lý do) — không bao giờ «đạt» khi danh sách chưa đủ tin:
+    JSON hỏng · thiếu `anh_huong` · mã thoát lệch mức · còn phép đo khoá/tài liệu/nhất quán chưa đo (riêng sổ cái lỗi
+    chỉ mất phần chữ ký, vẫn có danh sách khâu)."""
+    phan = []
+    for g in cong:
+        lenh = [sys.executable, "-B", str(Path(goc_mea) / "tools" / "phan_tich_tac_dong.py"), "--study", st,
+                "--cong", g, "--json"]
+        lenh_in = f"cd medical-ebm-automation && python3 tools/phan_tich_tac_dong.py --study {st} --cong {g}"
+        try:
+            ma, out = chay(lenh)
+            d = json.loads(out)
+        except (OSError, subprocess.SubprocessError, ValueError) as exc:
+            return "chưa đo được", f"{lenh_in} lỗi {type(exc).__name__}"
+        if not isinstance(d, dict) or not isinstance(d.get("anh_huong"), list):
+            return "chưa đo được", f"{lenh_in} không trả danh sách khâu bị ảnh hưởng"
+        muc = d.get("muc_do")
+        lech = [str(x) for x in d.get("khong_do") or [] if not str(x).startswith("sổ cái phê duyệt")]
+        if muc not in _MA_TAC_DONG or ma != _MA_TAC_DONG[muc] or lech:
+            return "chưa đo được", (f"{lenh_in} → {muc} (mã {ma}) — danh sách chưa đủ tin: "
+                                    + ("; ".join(lech[:2]) or "mã thoát không khớp mức"))
+        nk = d.get("nguon_khoa")
+        if nk not in _NGUON_KHOA:
+            # Đo thật 03/12/2026: bản phan_tich_tac_dong.py trước bước 3 lấy khoá theo TIẾN ĐỘ ⇒ C1a báo «ĐÃ KHOÁ: không»
+            # trong khi G0/G1/G3 đang khoá ở sổ khoá — nhận nó là xanh giả.
+            return "chưa đo được", (f"{lenh_in} không khai nguồn trạng thái khoá (bản trước bước 3 lấy khoá theo tiến"
+                                    " độ, báo sai khâu đang mở theo CAPA là chưa khoá) — cần bản lấy khoá từ SỔ KHOÁ")
+        ah = [a for a in d["anh_huong"] if isinstance(a, dict)]
+        khoa = [str(a.get("gate")) for a in ah if a.get("da_khoa") is True]
+        ky = [f"{a.get('gate')} ({', '.join(sorted({str(v) for v in a['chu_ky']}))})" for a in ah if a.get("chu_ky")]
+        phan.append(f"{lenh_in} → mức {muc} · khâu bị ảnh hưởng: {', '.join(str(a.get('gate')) for a in ah) or '—'}"
+                    f" · ĐÃ KHOÁ ({_NGUON_KHOA[nk]}): {', '.join(khoa) or 'không'} · có chữ ký: {', '.join(ky) or 'không'}")
+    return "đạt", " | ".join(phan)
+
+
+def _dg_tac_dong_khau(ctx: dict) -> tuple[str, str]:
+    """Bước 3 bác sĩ duyệt 03/12/2026: «Khi bác sĩ ra quyết định mới chạm tới khâu đã khoá: gói trình phải kèm đủ danh
+    sách các khâu bị ảnh hưởng (lấy từ `phan_tich_tac_dong.py`). Thiếu danh sách đó thì máy chặn.»
+
+    Căn cứ của tiêu chí CHÍNH LÀ danh sách đó (khâu bị ảnh hưởng · khâu ĐÃ KHOÁ · khâu có chữ ký) ⇒ gói luôn mang nó.
+    Không tính được ⇒ «chưa đo được» ⇒ gói chưa sẵn sàng, hệ hoàn thiện (NTD-00) — không bao giờ «đạt» cho có.
+    Dòng không chạm đề tài (vd quyết định chứng cứ) ⇒ «đạt» kèm lý do. Dòng PR: giác quan PR chờ gộp đo từ TỆP của PR
+    (`danh_gia_tac_dong_pr`) và ghi đè; tự đo từ chữ của dòng PR thì «chưa đo được» (PR y khoa thường chạm
+    exports/<đề tài> — không đoán là «không chạm»)."""
+    st, cong = _de_tai_va_cong(ctx)
+    if not st:
+        if re.search(r"#\d+", ctx["viec"]):
+            return "chưa đo được", ("dòng PR không nêu đề tài/khâu — danh sách khâu bị ảnh hưởng phải tính từ TỆP của PR"
+                                    " (giác quan PR chờ gộp của tu_de_xuat_viec.py)")
+        return "đạt", "dòng việc không chạm khâu của đề tài nào — không có khâu đã khoá bị kéo theo"
+    if not cong:
+        return "chưa đo được", (f"dòng việc chạm đề tài {st} nhưng không nêu khâu GN — không tính được danh sách khâu bị"
+                                " ảnh hưởng")
+    return danh_sach_tac_dong(st, cong, ctx["goc_mea"], ctx["chay"])
+
+
+# Nội dung KHOÁ của một khâu — CÙNG LUẬT `so_khoa.cong_cua_tep`/`cong_bi_cham` của repo y khoa (dự báo phá khoá ở
+# pre-commit): tệp `GN_*` nằm thẳng trong exports/<đề tài>/, đuôi nội dung, trừ checkpoint/QUALITY_REPORT/bản tạm; cộng
+# `study_meta.json → gate_params.GN` đổi giữa hai phía. Tệp khác (đề cương thống nhất, A12_*, qms/, sổ cái…) không thuộc
+# nội dung khoá của khâu nào — CAPA trong qms/ tự mang danh sách (`capa.py tac-dong`, repo y khoa chặn khi thiếu).
+_RE_TEP_DE_TAI_PR = re.compile(r"^exports/([^/]+)/([^/]+)$")
+_RE_TEP_KHAU = re.compile(r"^(G(?:10|[0-9]))_")
+_DUOI_NOI_DUNG_KHOA = (".md", ".json", ".csv", ".r", ".py", ".txt", ".yaml", ".yml")
+_LOAI_TRU_KHOA = re.compile(r"QUALITY_REPORT|\.bak|~\$")
+_CONG = tuple(f"G{i}" for i in range(11))
+
+
+def khau_noi_dung_khoa(ten: str) -> str | None:
+    """Khâu mà tệp tên `ten` (trong exports/<đề tài>/) thuộc NỘI DUNG KHOÁ; None khi không thuộc."""
+    m = _RE_TEP_KHAU.match(ten)
+    if not m:
+        return None
+    g = m.group(1)
+    if ten == f"{g}_checkpoint.json" or _LOAI_TRU_KHOA.search(ten) or Path(ten).suffix.lower() not in _DUOI_NOI_DUNG_KHOA:
+        return None
+    return g
+
+
+def khau_pr_cham(tep: list[str], doc_meta) -> tuple[dict[str, list[str]], list[str]]:
+    """{đề tài: [khâu]} mà các tệp đổi chạm vào nội dung khoá + lỗi đo. `doc_meta(đường_dẫn)` ⇒ (study_meta trước,
+    study_meta sau) — None là tệp vắng ở phía đó; ném lỗi khi không đọc được (⇒ lỗi đo, không đoán «không đổi»)."""
+    theo: dict[str, list[str]] = {}
+    for p in tep:
+        m = _RE_TEP_DE_TAI_PR.match(str(p))
+        if m:
+            theo.setdefault(m.group(1), []).append(m.group(2))
+    cham: dict[str, list[str]] = {}
+    loi: list[str] = []
+    for st, ds in theo.items():
+        g = {x for x in map(khau_noi_dung_khoa, ds) if x}
+        if "study_meta.json" in ds:
+            duong = f"exports/{st}/study_meta.json"
+            try:
+                truoc, sau = doc_meta(duong)
+                gp_t = (truoc or {}).get("gate_params") or {}
+                gp_s = (sau or {}).get("gate_params") or {}
+                g |= {c for c in _CONG if gp_t.get(c) != gp_s.get(c)}
+            except Exception as exc:  # noqa: BLE001 — không đọc được hai phía ⇒ không suy được khâu đổi
+                loi.append(f"{duong}: không đọc được hai phía ({type(exc).__name__}) — không suy được gate_params đổi")
+        if g:
+            cham[st] = sorted(g, key=lambda x: int(x[1:]))
+    return cham, loi
+
+
+def danh_gia_tac_dong_pr(ds_pr: list[tuple[str, list[str], Any]], goc_mea: Path | None = None, chay=None) -> dict:
+    """Tiêu chí «tac_dong_khau» cho dòng PR y khoa chờ gộp (TQ-12), đo từ TỆP của từng PR: (số PR, tệp đổi, doc_meta).
+    Mỗi PR chạm khâu ⇒ danh sách khâu bị ảnh hưởng từ `phan_tich_tac_dong.py`; PR nào chưa đo được ⇒ cả tiêu chí «chưa đo
+    được» (gói chưa sẵn sàng, hệ hoàn thiện) — không bao giờ «đạt» khi thiếu danh sách của một PR."""
+    goc_mea = Path(goc_mea or goc_y_khoa())
+    chay = chay or (lambda ds: _chay_lenh(ds, cwd=goc_mea))
+    dem: dict[tuple[str, tuple[str, ...]], tuple[str, str]] = {}
+    dat: list[str] = []
+    chua: list[str] = []
+    for so, tep, doc_meta in ds_pr:
+        cham, loi = khau_pr_cham(tep, doc_meta)
+        if loi:
+            chua.append(f"{so}: " + "; ".join(loi))
+            continue
+        if not cham:
+            dat.append(f"{so}: không chạm nội dung khoá của khâu nào (tệp GN_* / gate_params.GN — cùng luật so_khoa"
+                       " du-bao)")
+            continue
+        for st, cong in cham.items():
+            k = (st, tuple(cong))
+            if k not in dem:
+                dem[k] = danh_sach_tac_dong(st, cong, goc_mea, chay)
+            ket, cc = dem[k]
+            (dat if ket == "đạt" else chua).append(f"{so} {st} chạm {', '.join(cong)}: {cc}")
+    if chua:
+        return {"ma": "tac_dong_khau", "ket": "chưa đo được", "can_cu": " | ".join(chua + dat)}
+    return {"ma": "tac_dong_khau", "ket": "đạt", "can_cu": " | ".join(dat) or "không có PR y khoa chờ gộp"}
+
+
 def _dg_ci_pr(ctx: dict) -> tuple[str, str]:
     m = re.search(r"#(\d+)", ctx["viec"])
     return "chưa đo được", (f"gh pr view {m.group(1)} --json statusCheckRollup,mergeable,files" if m
@@ -451,6 +599,8 @@ TIEU_CHI: dict[str, tuple[str, Any, bool]] = {
     "trach_nhiem_cong": ("Phần agent của cổng hoàn chỉnh — trach-nhiem mã 0 (DAT_TIEU_CHI hoặc AGENT_XONG_CHO_NGUOI)",
                          _dg_trach_nhiem, True),
     "ci_pr": ("PR: CI xanh, không xung đột, nêu tệp y khoa chạm tới", _dg_ci_pr, True),
+    "tac_dong_khau": ("Quyết định chạm khâu đề tài ⇒ gói kèm ĐỦ danh sách khâu bị ảnh hưởng (phan_tich_tac_dong.py) — "
+                      "khâu đã khoá, khâu có chữ ký (bước 3, bác sĩ 03/12/2026)", _dg_tac_dong_khau, True),
     "ly_do_chay": ("Có lý do phải chạy/làm lại: kết quả hiện có đã cũ/đổi/nợ hạn/chưa đo",
                    _tc_mau(r"CŨ|ĐỔI|HẾT HIỆU LỰC|NỢ|provenanceUnknown|chưa có nhãn|chưa đo|chưa có lượt", "lý do",
                            "kết quả hiện có vẫn còn hiệu lực — hoãn được"), False),
@@ -497,7 +647,7 @@ def _ct(thong_tin: list, tieu_chi: list[str], an_toan: str, tien_do: str, chi_ph
 # Bộ chuẩn bốn trụ cho TỪNG loại thẩm quyền (hệ quyết trước theo lời giao của bác sĩ 01/12/2026). {han}/{chi_phi} được
 # điền từ chính dòng việc; không có thì nói đúng thế (không bịa hạn/số tiền).
 CHUAN_BON_TRU: dict[str, dict] = {
-    "TQ-01": _ct([_TT_DE_TAI], ["doi_tuong_ro"],
+    "TQ-01": _ct([_TT_DE_TAI], ["doi_tuong_ro", "tac_dong_khau"],
                  "Không chạm người bệnh; chốt sai đề tài/mục tiêu/số liệu ⇒ mọi cổng sau làm lại",
                  "Chốt ⇒ cổng sau chạy tiếp; hoãn ⇒ đề tài đứng ở khâu này · hạn: {han}",
                  "Không tốn tiền; đổi sau khi chốt ⇒ sinh lại các khâu sau (thời gian)", "Mọi cổng G sau phụ thuộc"),
@@ -510,7 +660,7 @@ CHUAN_BON_TRU: dict[str, dict] = {
                  "Cho qua ⇒ đề tài đi tiếp; chờ ⇒ đứng tới khi đủ điều kiện · hạn: {han}",
                  "Không tốn tiền; lời cho qua tự hết hiệu lực khi bộ lý do đổi", "Cổng sau; vết kiểm toán của đề tài"),
     "TQ-04": _ct([("đối tượng (thẻ/mục/công thức/chủ đề)", r"thẻ|mục|công thức|chủ đề|ITEM|biến|watchlist|decision|"
-                   r"gradeLevel|hub")], ["doi_tuong_ro", "dat_canh"],
+                   r"gradeLevel|hub")], ["doi_tuong_ro", "dat_canh", "tac_dong_khau"],
                  "Đổi decision/grade/công thức ⇒ đổi khuyến cáo hoặc kết quả phân tích; hoãn giữ bản đang dùng (an toàn mặc"
                  " định)", "Duyệt ⇒ hệ áp và chạy lại chốt; hoãn ⇒ giữ nguyên · hạn: {han}",
                  "Không tốn tiền; đảo được bằng quyết định mới (gắn băm)",
@@ -544,7 +694,7 @@ CHUAN_BON_TRU: dict[str, dict] = {
                  "Nguyên tắc chi phối mọi lần trình sau — duyệt sai lan rộng; chưa duyệt ⇒ giữ bộ đang hiệu lực",
                  "Chưa duyệt ⇒ máy không nạp vào mã/agent · hạn: {han}", "Không tốn tiền; đảo bằng lời duyệt mới",
                  "Mọi agent/công cụ áp nguyên tắc này"),
-    "TQ-12": _ct([("số PR", r"#\d+")], ["ci_pr"],
+    "TQ-12": _ct([("số PR", r"#\d+")], ["ci_pr", "tac_dong_khau"],
                  "Nội dung y khoa vào nhánh chính ⇒ được dây chuyền dùng", "Chưa gộp ⇒ nội dung chưa dùng · hạn: {han}",
                  "Không tốn tiền; hoàn tác bằng PR ngược", "Nhánh chính, CI, bản sao đồng bộ"),
     "TQ-13": _ct([("bộ vàng + số mục", r"bộ vàng|\d+ mục")], ["nhan_doc_lap"],

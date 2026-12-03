@@ -1693,8 +1693,32 @@ def pr_can_bac_si_duyet(tep_doi: list) -> bool:
     return any(_VUNG_Y_KHOA_CAN_DUYET.search(str((f or {}).get("path") if isinstance(f, dict) else f)) for f in tep_doi or [])
 
 
-def giac_quan_pr_cho_gop(cac_repo: list[tuple[str, Path]], chay=None, bay_gio: dt.datetime | None = None
-                         ) -> list[tuple]:
+def _doc_meta_pr(orr: str, base: str, head: str, chay):
+    """Bộ đọc `study_meta.json` HAI PHÍA của một PR (nhánh nền · nhánh PR) qua `gh api` — cho tiêu chí «tac_dong_khau»
+    (bước 3, 03/12/2026): gate_params.GN đổi là khâu GN bị chạm. Tệp vắng ở một phía (HTTP 404) ⇒ None; trả lời khác
+    không phải JSON đối tượng ⇒ ném lỗi (⇒ «chưa đo được», không đoán «không đổi»)."""
+    from urllib.parse import quote  # noqa: PLC0415
+
+    def _mot(duong: str, ref: str):
+        if not ref:
+            raise ValueError("PR thiếu tên nhánh")
+        out = chay(["gh", "api", "-H", "Accept: application/vnd.github.raw",
+                    f"repos/{orr}/contents/{quote(duong, safe='/')}?ref={quote(ref, safe='')}"])
+        try:
+            d = json.loads(out)
+        except ValueError:
+            if "HTTP 404" in out:
+                return None
+            raise
+        if not isinstance(d, dict):
+            raise ValueError("study_meta.json không phải đối tượng JSON")
+        return d
+
+    return lambda duong: (_mot(duong, base), _mot(duong, head))
+
+
+def giac_quan_pr_cho_gop(cac_repo: list[tuple[str, Path]], chay=None, bay_gio: dt.datetime | None = None,
+                         chay_ptd=None) -> list[tuple]:
     """PR MỞ đang chờ bác sĩ gộp ở cả hai repo (HV-04, kiểm toàn diện 02/10/2026: 11 PR mở mà 0 cảm biến đếm).
 
     01/12/2026 — bác sĩ chốt «Máy tự gộp PR hệ thống (Recommended)» (nguyên tắc duyệt NTD-01, TQ-12): PR hệ thống (không chạm
@@ -1710,6 +1734,8 @@ def giac_quan_pr_cho_gop(cac_repo: list[tuple[str, Path]], chay=None, bay_gio: d
         return []
     nhom, do, chay_dang, xanh, cu_nhat, xep_chong, y_khoa = [], 0, 0, 0, 0.0, [], []
     ct_yk: list[tuple[str, str, str, list[str]]] = []  # (số, CI, mergeable, tệp y khoa) — đánh giá khách quan NTD-00
+    ds_td: list[tuple] = []  # (số PR, MỌI tệp đổi, bộ đọc study_meta hai phía) — tiêu chí tac_dong_khau (bước 3)
+    goc_mea = next((d for t, d in cac_repo if t == "y khoa"), _GOC_MEA)
     for ten, duong in cac_repo:
         orr = _owner_repo_tu_remote(duong)
         if not orr:
@@ -1717,7 +1743,7 @@ def giac_quan_pr_cho_gop(cac_repo: list[tuple[str, Path]], chay=None, bay_gio: d
             _ghi_chet(["", f"PR chờ gộp ({ten})"], "không suy được owner/repo từ remote")
             return []
         out = chay(["gh", "pr", "list", "--repo", orr, "--state", "open", "--limit", "50", "--json",
-                    "number,createdAt,baseRefName,isDraft,statusCheckRollup,files,mergeable"])
+                    "number,createdAt,baseRefName,headRefName,isDraft,statusCheckRollup,files,mergeable"])
         try:
             prs = json.loads(out)
             assert isinstance(prs, list)
@@ -1740,6 +1766,8 @@ def giac_quan_pr_cho_gop(cac_repo: list[tuple[str, Path]], chay=None, bay_gio: d
                 ct_yk.append((f"#{x['number']}", tt, str(x.get("mergeable") or "UNKNOWN"),
                               [str(f.get("path")) for f in x.get("files") or []
                                if isinstance(f, dict) and _VUNG_Y_KHOA_CAN_DUYET.search(str(f.get("path") or ""))]))
+                ds_td.append((f"#{x['number']}", [str(f.get("path")) for f in x.get("files") or [] if isinstance(f, dict)],
+                              _doc_meta_pr(orr, str(x.get("baseRefName") or ""), str(x.get("headRefName") or ""), chay)))
             try:
                 tuoi = (bay_gio - dt.datetime.fromisoformat(str(x["createdAt"]).replace("Z", "+00:00"))).total_seconds() / 3600
                 cu_nhat = max(cu_nhat, tuoi)
@@ -1770,8 +1798,23 @@ def giac_quan_pr_cho_gop(cac_repo: list[tuple[str, Path]], chay=None, bay_gio: d
         ra.append((uu, "👤", f"{len(y_khoa)} PR mang nội dung y khoa cần bác sĩ duyệt (sổ cái/xác nhận cổng/khoá/nguyên tắc): "
                              f"{', '.join(y_khoa)}",
                    "gh pr view <số> --json files,statusCheckRollup,mergeable  # đọc tệp y khoa; bác sĩ nêu SỐ PR muốn gộp",
-                   {"goi": {"danh_gia": [{"ma": "ci_pr", "ket": ket, "can_cu": can_cu[:400]}]}}))
+                   {"goi": {"danh_gia": [{"ma": "ci_pr", "ket": ket, "can_cu": can_cu[:400]},
+                                         _danh_gia_tac_dong_pr(ds_td, goc_mea, chay_ptd)]}}))
     return ra
+
+
+def _danh_gia_tac_dong_pr(ds_td: list, goc_mea: Path, chay_ptd=None) -> dict:
+    """Bước 3 bác sĩ duyệt 03/12/2026 — gói trình gộp PR y khoa phải kèm ĐỦ danh sách khâu bị ảnh hưởng, tính từ TỆP của
+    PR (`nguyen_tac_duyet.danh_gia_tac_dong_pr` → `phan_tich_tac_dong.py`). Công cụ vắng/lỗi ⇒ «chưa đo được» (gói
+    chưa sẵn sàng), không bao giờ «đạt»."""
+    try:
+        sp = _ilu_mea.spec_from_file_location("_ntd_pr_tdxv", REPO / "tools" / "nguyen_tac_duyet.py")
+        ntd = _ilu_mea.module_from_spec(sp)
+        sp.loader.exec_module(ntd)
+        return ntd.danh_gia_tac_dong_pr(ds_td, goc_mea, chay_ptd)
+    except Exception as exc:  # noqa: BLE001 — phép đo hỏng phải hiện ra
+        return {"ma": "tac_dong_khau", "ket": "chưa đo được",
+                "can_cu": f"không tính được danh sách khâu bị ảnh hưởng của PR: lỗi {type(exc).__name__}"}
 
 
 def giac_quan_the_tuan_chua_quyet(queue_dir: Path, hom_nay: dt.date | None = None, so: Path | None = None
@@ -2392,9 +2435,17 @@ def giac_quan_governor_nghien_cuu(goc_mea: Path | None = None, bay_gio: dt.datet
         for g in st.get("goi_ky") or []:
             if not isinstance(g, dict) or (g.get("ba_truc") or {}).get("ket") != "DAT":
                 continue
+            # Bước 2 bác sĩ duyệt 03/12/2026: chỉ khoá khi MỌI chuẩn của khâu đã đo và đều đạt ⇒ gói ký mà chuẩn khoá
+            # chưa DAT (governor ⑧b) sẽ bị từ chối khoá sau khi ký — không trình (việc hệ đã có dòng 🤖). Lượt governor
+            # cũ chưa có trường «chuan_khoa» ⇒ giữ cách cũ (không đoán).
+            ck = g.get("chuan_khoa")
+            if ck is not None and (not isinstance(ck, dict) or ck.get("ket") != "DAT"):
+                continue
             vai_g = "/".join(map(str, g["vai"])) if isinstance(g.get("vai"), list) else str(g.get("vai"))
             viec.append((2, "👤", f"Research Governor · {ma}: gói ký {g.get('gate')} — {vai_g} sẵn sàng trình (ba trục "
-                                  "khoa học · đạo đức & nguyên tắc · chất lượng ĐẠT); ký là quyền người có thẩm quyền",
+                                  "khoa học · đạo đức & nguyên tắc · chất lượng ĐẠT"
+                                  + (" · chuẩn khoá ĐẠT" if ck is not None else "")
+                                  + "); ký là quyền người có thẩm quyền",
                          f"cd medical-ebm-automation && python3 tools/nguyen_tac_cong.py trinh-ky --study {ma} "
                          f"--cong {g.get('gate')}"))
         kd = st.get("khong_do") or []
