@@ -28,6 +28,12 @@ nằm ở mục ⑤ của `governor_nghien_cuu.do_mot_de_tai`.
     liệu và nằm sau khâu đang mở) ⇒ gắn «chưa tới lượt … sau khi <khâu> khoá»;
   - có một cổng thiếu đã tới lượt ⇒ giữ là việc hệ thường;
   - lệch mềm và lệch cứng giữ nguyên.
+- Tận gốc ở tầng kết luận: governor có nhóm riêng ⏳ `cho_toi_luot`. Nhóm này nhận việc hệ của khâu chưa tới lượt từ
+  ⑤ (trục trên), ⑥ (hợp đồng SAP khi G4 chưa được làm tiếp, trước là nhãn trong «việc hệ») và ② (việc «chờ cổng
+  tiền đề» của `hoi_dong_cong`). Kết luận đề tài và hòm việc chỉ tính 🤖 làm được ngay. Nhóm ⏳ vẫn in đủ trong báo
+  cáo một trang. Agent `dieu-phoi-nghien-cuu` được dạy nhóm mới cùng lúc.
+  - Trước khi vá, hòm việc ghi «🤖 hệ còn 6 việc» cho C1a, cả 6 đều chờ chữ ký G2/G4; nay kết luận C1a là 👤 chờ người.
+  - BTM chỉ còn 1 việc hệ làm ngay: kết cục chính lệch mềm, cần chủ nhiệm giải trình.
 
 **Quét toàn governor** (03/12, đo bản vá trên dữ liệu cây chính, chỉ đọc):
 - ② chỉ xét khâu cần hoàn thiện.
@@ -35,13 +41,18 @@ nằm ở mục ⑤ của `governor_nghien_cuu.do_mot_de_tai`.
 - ⑦ bỏ qua cổng chỉ bị chặn vì cổng tiền đề.
 - ⑧ chỉ xét gói ký.
 - Các mục G5 của C1a đã mang «chưa tới lượt: chờ …» từ `hoi_dong_cong`.
-- Kết quả: không còn dòng việc nào của khâu chưa tới lượt bị giao làm ngay.
+- Kết quả: sau khi có nhóm ⏳, không còn dòng việc nào của khâu chưa tới lượt bị giao làm ngay.
 
 **Kiểm hồi quy.**
-- `medical-ebm-automation/tests/test_governor_nhat_quan_chua_toi_luot_20261203.py`: 10 ca.
-- Đột biến 9/9 bị bắt, tệp phục hồi đúng byte.
-- 305 test governor, nhất quán, hội đồng cổng và kiểm đề cương đạt.
-- Dữ liệu thật BTM ra đúng «chưa tới lượt: nguồn còn thiếu ở G4, G10 … sau khi G2 khoá»; C1a không đổi.
+- `medical-ebm-automation/tests/test_governor_nhat_quan_chua_toi_luot_20261203.py`: 14 ca (gồm nhóm ⏳, kết luận
+  CHO_NGUOI theo hình C1a, ⏳ không bao giờ thành 🟢 «đã khoá hết»). Test #485 và test phân loại cũ được siết thêm:
+  việc ⏳ không còn nằm trong 🤖.
+- Đột biến 17/17 bị bắt, tệp phục hồi đúng byte.
+- 334 test governor, nhất quán, hội đồng cổng, kiểm đề cương, bước đang mở và gói ký đạt.
+- Dữ liệu thật (03/12, bản vá trên dữ liệu cây chính, chỉ đọc):
+  - BTM: 🤖 1 (kết cục chính lệch mềm) · ⏳ 2 (Alpha «chưa tới lượt: nguồn còn thiếu ở G4, G10 … sau khi G2 khoá»;
+    hợp đồng SAP) · 👤 3. Kết luận CO_VIEC_HE.
+  - C1a: 🤖 0 · ⏳ 6 (G5 chờ G2/G4) · 👤 5. Kết luận CHO_NGUOI (trước là CO_VIEC_HE).
 
 **Bài học.** Vá một lỗi khuôn (ở đây là «bỏ qua thứ tự khâu») thì phải QUÉT mọi chỗ cùng khuôn trong cùng công cụ
 trước khi báo xong. Vá đúng một chỗ đã thấy thì lỗi chỉ dời sang mục kế bên.
