@@ -392,7 +392,10 @@ def _vault_moi(tmp_path, goc, **ghi_de):
     mf = {"phien_ban_khuon": X.PHIEN_BAN_KHUON, "tao_luc": "2026-12-02T10:00:00", "nguon": {}, "so_rut_sha": "",
           "tep": dict({rel: X.sha16(van) for rel, van in X.khung_nhin_bases().items()},
                       **{X.DUONG_BAN_DO_TRANG: "0" * 16, X.DUONG_DONG_BO: "0" * 16},
-                      **({X.DUONG_THAY_DOI: "0" * 16} if X.TD is not None else {}))}
+                      **({X.DUONG_THAY_DOI: "0" * 16} if X.TD is not None else {}),
+                      **({X.DUONG_VIEC_CHO: "0" * 16} if X.VC is not None else {}))}
+    if X.VC is not None:                               # trang «Việc đang chờ» (03/12/2026) khớp hai bản chụp hiện tại của `goc`
+        mf["viec_cho"] = {"van_tay": X.van_tay_viec_cho(goc)}
     mf.update(ghi_de)
     (vault / X.TEN_MANIFEST).write_text(json.dumps(mf), encoding="utf-8")
     return vault

@@ -197,6 +197,8 @@ def lam_moi(tep: Path | None = None) -> int:
             _ghi_dau_head(tep, dau)
         except OSError:
             pass                  # thiếu dấu HEAD chỉ làm mất cảm biến «mã đã đổi»; bảng vẫn dùng được
+        if tep == TEP:
+            phong_obsidian()      # trang «Việc đang chờ» của vault đọc bảng này (đường làm mới theo sự kiện, KN-05/KN-07)
         return 0
     except (OSError, subprocess.SubprocessError):
         return 2
@@ -205,6 +207,37 @@ def lam_moi(tep: Path | None = None) -> int:
             KHOA.unlink()
         except OSError:
             pass
+
+
+def _dang_kiem_thu() -> bool:
+    return "pytest" in sys.modules or bool(os.environ.get("PYTEST_CURRENT_TEST"))
+
+
+def phong_obsidian(spawner=None) -> bool:
+    """Bảng vừa sinh ⇒ phóng `xuat_obsidian.py --phong-nen` ở nền (03/12/2026, trang «Việc đang chờ»). Lượt đó tự so vân tay
+    (nội dung y hệt trong cùng ngày ⇒ không ghi gì), có khoá, vault chưa bật ⇒ bỏ qua. Không bao giờ ném (KN-09); dưới pytest
+    không phóng; tắt bằng EBM_KHONG_LAM_MOI_OBSIDIAN=1 (cùng công tắc với các đường làm mới vault khác)."""
+    try:
+        if os.environ.get("EBM_KHONG_LAM_MOI_OBSIDIAN") == "1":
+            return False
+        cong_cu = REPO / "tools" / "xuat_obsidian.py"
+        if not cong_cu.is_file():
+            return False
+        lenh = [sys.executable, str(cong_cu), "--phong-nen", "--im", "--goc-du-lieu", str(REPO)]
+        if spawner is not None:
+            spawner(lenh)
+            return True
+        if _dang_kiem_thu():
+            return False
+        kw: dict = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL, "cwd": str(REPO)}
+        if os.name == "nt":
+            kw["creationflags"] = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+        else:
+            kw["start_new_session"] = True
+        subprocess.Popen(lenh, **kw)
+        return True
+    except Exception:  # noqa: BLE001
+        return False
 
 
 def dong_bo_nho() -> str | None:

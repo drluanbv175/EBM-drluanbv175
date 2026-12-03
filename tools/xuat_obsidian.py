@@ -225,6 +225,13 @@ try:
 except Exception:  # noqa: BLE001
     TD = None
 
+# Việc đang chờ (03/12/2026): gương MỘT CHIỀU của hòm việc + lượt Research Governor (`tools/obsidian_viec_cho.py`). Không nạp được
+# ⇒ TẮT trang này, lượt sinh vẫn chạy.
+try:
+    VC = nap_module(Path(__file__).with_name("obsidian_viec_cho.py"), "obsidian_viec_cho")
+except Exception:  # noqa: BLE001
+    VC = None
+
 TRANG_THAI_TOM_TAT = ("co", "chua-co", "khong-do-duoc")
 
 
@@ -1462,6 +1469,8 @@ def dung_chi_muc(cac_chu_de: list[ChuDe], khong: list[dict], hub: dict, dem_rut:
                  "chưa; tự làm mới sau mỗi lần hệ ghi EndNote." % DBN.TEN_TRANG] if co_dong_bo and DBN is not None else [])
              + (["- [[%s]] — **có gì mới**: một dòng thời gian cho chủ đề mới, bản cập nhật nối tiếp và chữ ký cổng của đề tài."
                  % TD.TEN_TRANG] if TD is not None else [])
+             + (["- [[%s]] — **đang chờ gì**: gói ký theo thứ tự, việc chờ bác sĩ, ⏳ chờ tới lượt, giờ đo — gương một chiều của hòm việc "
+                 "và Research Governor (quyết định vẫn trong chat)." % VC.TEN_TRANG] if VC is not None else [])
              + ["- [[Cập nhật nối tiếp]] — sau mỗi lần cập nhật chứng cứ: chủ đề nào có bản mới, thêm/bớt/đổi gì.",
               "- [[Lệch giữa các chủ đề]] — cùng một nguồn, quyết định/mức chứng cứ khác nhau (bản hiện hành): bác sĩ so.",
               "- [[Cần kiểm rút bài]] — đã rút trước, số mục chưa kiểm theo chủ đề.",
@@ -1588,6 +1597,46 @@ DUONG_DONG_BO = "%s/%s.md" % (THU_MUC_CHI_MUC, DBN.TEN_TRANG if DBN is not None 
 DUONG_THAY_DOI = "%s/%s.md" % (THU_MUC_CHI_MUC, TD.TEN_TRANG if TD is not None else "Thay đổi gần đây")
 
 
+DUONG_VIEC_CHO = "%s/%s.md" % (THU_MUC_CHI_MUC, VC.TEN_TRANG if VC is not None else "Việc đang chờ")
+
+
+def doc_viec_cho(goc: Path) -> tuple:
+    """(hòm việc, lượt governor) của cây dữ liệu `goc` — CHỈ ĐỌC; mô-đun không nạp được ⇒ (None, None)."""
+    if VC is None:
+        return None, None
+    return VC.doc_hom_viec(goc), VC.doc_governor(goc)
+
+
+def van_tay_viec_cho(goc: Path) -> str | None:
+    """Vân tay trang «Việc đang chờ» (mức ngày) theo hai bản chụp HIỆN TẠI; mô-đun không nạp được ⇒ None."""
+    if VC is None:
+        return None
+    hv, gv = doc_viec_cho(goc)
+    return VC.van_tay(hv, gv, thu_muc_chi_muc=THU_MUC_CHI_MUC)
+
+
+def trang_viec_cho(viec_cho: tuple | None, de_tai: list | None) -> str:
+    """Trang «Việc đang chờ». `viec_cho` = (hòm việc, governor) đã đọc (`doc_viec_cho`); None ⇒ cả hai ⚪ «không đo được».
+    Liên kết sang ghi chú đề tài CHỈ khi lớp nghiên cứu đo được lượt này (không đặt liên kết tới ghi chú có thể không tồn tại)."""
+    hv, gv = viec_cho if viec_cho is not None else (None, None)
+    if hv is None:
+        hv = VC.Nguon(VC.TEP_HOM_VIEC.as_posix(), None, "không được đưa vào lượt dựng")
+    if gv is None:
+        gv = VC.Nguon((Path(VC.TEN_REPO_Y_KHOA) / VC.TEP_GOVERNOR).as_posix(), None, "không được đưa vào lượt dựng")
+    co_ghi_chu = {d.ma for d in de_tai} if (NC is not None and de_tai is not None) else set()
+    tt = {"ebm_sinh_tu_dong": True, "ebm_khuon": PHIEN_BAN_KHUON, "loai": VC.LOAI,
+          "do_duoc_hom_viec": hv.du_lieu is not None, "do_ngay_hom_viec": VC.ngay_do(hv, VC.KHOA_LUC_HOM_VIEC),
+          "do_duoc_governor": gv.du_lieu is not None, "do_ngay_governor": VC.ngay_do(gv, VC.KHOA_LUC_GOVERNOR),
+          **VC.dem(hv, gv), "tags": ["ebm/chi-muc"]}
+    L = [khung_yaml(tt), "", "# %s" % VC.TEN_TRANG,
+         "Việc đang chờ của bác sĩ và của hệ nghiên cứu: gói ký theo thứ tự, việc chờ bác sĩ, ⏳ chờ tới lượt, việc máy đang lo, chỗ "
+         "chưa đo được — kèm giờ đo của từng nguồn.", ""]
+    L += VC.dung_trang(hv, gv, thu_muc_chi_muc=THU_MUC_CHI_MUC,
+                       ten_ghi_chu_de_tai=lambda ma: NC.ten_tep(ma) if ma in co_ghi_chu else None)
+    L += _cuoi()
+    return "\n".join(L).rstrip() + "\n"
+
+
 def trang_thay_doi(cac_chu_de: list[ChuDe], pb: dict, de_tai: list | None) -> str:
     """Trang «Thay đổi gần đây»: chủ đề mới/bản nối tiếp (ngày trong tên tệp) + chữ ký cổng (bản ghi sổ cái). Hàm thuần."""
     chu_de = []
@@ -1661,12 +1710,13 @@ def trang_dong_bo(anh: dict | None, hub: dict, ten_map: dict, cac_chu_de: list[C
 
 def dung_ban_sao(cac_chu_de: list[ChuDe], khong: list[dict], nguon_rut: NguonRut, hom_nay: dt.date,
                  de_tai: list | None = None, de_tai_cu: dict | None = None, kho_tom_tat=None,
-                 anh_doi_chieu: dict | None = None) -> dict[str, str]:
+                 anh_doi_chieu: dict | None = None, viec_cho: tuple | None = None) -> dict[str, str]:
     """TOÀN BỘ nội dung vault: {đường dẫn tương đối: văn bản}. Hàm thuần — cùng đầu vào cho cùng đầu ra.
     `de_tai`: lớp nghiên cứu đã đo (None = không đo được/không có); `de_tai_cu`: phần `de_tai` của manifest lần trước,
     chỉ để giữ liên kết NGƯỢC ở hồ sơ nguồn khi lượt này không đo được lớp nghiên cứu. `kho_tom_tat`: kho bản tóm tắt tiếng Việt
     (None = không đo được ⇒ hồ sơ nguồn không có phần tóm tắt, thuộc tính `tom_tat_tieng_viet: khong-do-duoc`).
-    `anh_doi_chieu`: ảnh chụp đối chiếu ba nơi (`doi_chieu_ba_noi.doc_anh_chup`); None ⇒ trang «Đồng bộ ba nơi» ghi ⚪ chưa đo."""
+    `anh_doi_chieu`: ảnh chụp đối chiếu ba nơi (`doi_chieu_ba_noi.doc_anh_chup`); None ⇒ trang «Đồng bộ ba nơi» ghi ⚪ chưa đo.
+    `viec_cho`: (hòm việc, lượt governor) đã đọc (`doc_viec_cho`); None ⇒ trang «Việc đang chờ» ghi ⚪ không đo được."""
     ra: dict[str, str] = {}
     pb = chuoi_phien_ban(cac_chu_de)
     hub = gom_hub(cac_chu_de, nguon_rut, pb)
@@ -1703,6 +1753,8 @@ def dung_ban_sao(cac_chu_de: list[ChuDe], khong: list[dict], nguon_rut: NguonRut
         ra[DUONG_DONG_BO] = trang_dong_bo(anh_doi_chieu, hub, ten_map, cac_chu_de, kho_tom_tat)
     if TD is not None:
         ra[DUONG_THAY_DOI] = trang_thay_doi(cac_chu_de, pb, de_tai)
+    if VC is not None:
+        ra[DUONG_VIEC_CHO] = trang_viec_cho(viec_cho, de_tai)
     if NC is not None and de_tai is not None:
         ra.update(NC.dung_lop(de_tai, hom_nay, lap_tra(hub, ten_map),
                               endnote_cua=(lambda ma: DBN.endnote_de_tai(anh_doi_chieu, ma)) if co_dong_bo else None))
@@ -1997,6 +2049,12 @@ def da_cu(vault: Path, goc: Path, bay_gio: dt.datetime) -> tuple[bool, str]:
         return True, "bản đồ tổng quan chưa có (%s)" % DUONG_BAN_DO_TRANG
     if TD is not None and DUONG_THAY_DOI not in tep_mf:
         return True, "trang thay đổi gần đây chưa có (%s)" % DUONG_THAY_DOI
+    if VC is not None:
+        if DUONG_VIEC_CHO not in tep_mf:
+            return True, "trang việc đang chờ chưa có (%s)" % DUONG_VIEC_CHO
+        # vân tay mức NGÀY: hòm việc làm mới mỗi phiên mà nội dung y hệt trong cùng ngày thì không ghi vault
+        if van_tay_viec_cho(goc) != (mf.get("viec_cho") or {}).get("van_tay"):
+            return True, "việc đang chờ (hòm việc/Research Governor) đã đổi hoặc sang ngày đo mới"
     if lop_dong_bo_bat():
         if DUONG_DONG_BO not in tep_mf:
             return True, "trang đồng bộ ba nơi chưa có (%s)" % DUONG_DONG_BO
@@ -2173,7 +2231,9 @@ def _chay_chinh(a, bay_gio: dt.datetime | None = None, ham_cong=chay_cong) -> in
         nguon_rut = nap_nguon_rut(tat_ca_dinh_danh(duoc), goc)
         de_tai = NC.thu_thap(goc) if NC is not None else None       # None = lớp nghiên cứu không đo được lượt này
         anh_dc = doc_anh_doi_chieu(goc)
-        ban_moi = dung_ban_sao(duoc, khong, nguon_rut, hom_nay, de_tai, mf.get("de_tai"), kho_tom_tat=kho_tt, anh_doi_chieu=anh_dc)
+        viec_cho = doc_viec_cho(goc)
+        ban_moi = dung_ban_sao(duoc, khong, nguon_rut, hom_nay, de_tai, mf.get("de_tai"), kho_tom_tat=kho_tt, anh_doi_chieu=anh_dc,
+                               viec_cho=viec_cho)
         dem_tt = dem_tom_tat(ban_moi)
         so_giu_nc = _giu_lop_nghien_cuu(vault, mf, ban_moi) if (NC is not None and de_tai is None) else 0
         kq = ghi_ban_sao(vault, ban_moi, mf, a.ap_dung, a.chap_nhan_giam, bay_gio.strftime("%Y%m%d-%H%M%S"))
@@ -2193,6 +2253,8 @@ def _chay_chinh(a, bay_gio: dt.datetime | None = None, ham_cong=chay_cong) -> in
                 manifest["tom_tat"] = {"van_tay": TT.van_tay(kho_tt.thu_muc), "so": dem_tt["co"]}
             if lop_dong_bo_bat():
                 manifest["doi_chieu"] = {"van_tay": DC.van_tay_noi_dung(anh_dc)}
+            if VC is not None:
+                manifest["viec_cho"] = {"van_tay": VC.van_tay(viec_cho[0], viec_cho[1], thu_muc_chi_muc=THU_MUC_CHI_MUC)}
             # Chỉ ghi khi NỘI DUNG thật sự đổi (không kể `tao_luc`): chạy lại không đổi gì thì không chạm tệp nào
             # (đỡ làm Obsidian đánh chỉ mục lại và đỡ ghi đĩa vô ích).
             if {k: v for k, v in manifest.items() if k != "tao_luc"} != {k: v for k, v in mf_tren_dia.items() if k != "tao_luc"}:
