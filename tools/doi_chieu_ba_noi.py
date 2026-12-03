@@ -92,6 +92,35 @@ def _ban_ghi_song(ban_ghi: list[dict]) -> list[dict]:
     return [b for b in ban_ghi if not b.get("thung_rac")]
 
 
+TOI_DA_TEP = 6          # đường dẫn tệp đính kèm tối đa giữ cho MỘT nguồn (đo 03/12/2026: tối đa 2 tệp/bản ghi)
+TOI_DA_REC = 5
+
+
+def _o_pmid_trong(b: dict) -> bool:
+    """Accession Number của bản ghi còn TRỐNG (chỗ `dien_pmid_endnote` được điền)? Cảm biến cũ không có khoá `acc` ⇒ coi như
+    trống (không biết là mã WoS thì vẫn nêu việc như trước — không im)."""
+    return not str(b.get("acc") or "").strip()
+
+
+def mo_endnote(song: list[dict]) -> dict:
+    """Lối MỞ từ vault (03/12/2026): số bản ghi EndNote còn sống + đường dẫn TƯƠNG ĐỐI của tệp đính kèm CÒN trên đĩa (theo thứ tự
+    bản ghi rồi `file_pos`), số tệp đính kèm mất. Thuần — `tep`/`tep_mat` do `doc_endnote` đã kiểm trên đĩa."""
+    rec: list[int] = []
+    tep: list[str] = []
+    tom: list[str] = []
+    mat = 0
+    for b in sorted(song, key=lambda x: int(x.get("rec") or 0)):
+        r = int(b.get("rec") or 0)
+        if r and r not in rec:
+            rec.append(r)
+        for ds, nguon in ((tep, b.get("tep")), (tom, b.get("tom_tat_pdf"))):
+            for p in nguon or []:
+                if str(p) not in ds:
+                    ds.append(str(p))
+        mat += int(b.get("tep_mat") or 0)
+    return {"rec": rec[:TOI_DA_REC], "tep": tep[:TOI_DA_TEP], "tom_tat_pdf": tom[:TOI_DA_TEP], "tep_mat": mat}
+
+
 def phan_loai_nguon(muc: dict, endnote: dict, vault: dict, *, tag_ap_dung: str, tag_rut_bai: str) -> dict:
     """Một nguồn chính của mục Áp dụng → hàng đối chiếu. `muc` = {khoa, chu_de, tieu_de, dat_sao, ten_vault}.
     `endnote` = {do_duoc, ban_ghi: {id: [{rec, thung_rac, so_tep}]}, tag: {rec: [tên]}}; `vault` = {bat, do_duoc, nguon: set|None}.
@@ -148,11 +177,15 @@ def phan_loai_nguon(muc: dict, endnote: dict, vault: dict, *, tag_ap_dung: str, 
         tt = "thieu_obsidian"
     else:
         tt = "dong_bo"
+    chi_doi = en == "co" and not _ban_ghi_song(ban_ghi_chinh)
     return {"id": nhan_dinh_danh(muc["khoa"]), "khoa": muc["khoa"], "chu_de": list(muc.get("chu_de") or [])[:3],
             "tieu_de": str(muc.get("tieu_de") or "")[:140], "dat_sao": bool(muc.get("dat_sao")), "endnote": en,
             "so_ban_ghi": len(song), "toan_van": toan_van, "sao": sao, "rut_bai": rut, "obsidian": ob, "trang_thai": tt,
             # có trong EndNote nhưng chỉ qua DOI (Accession Number không mang PMID: trống, hay mã nguồn nhập như WoS) — nói ra
-            "khop_dinh_danh_phu": en == "co" and not _ban_ghi_song(ban_ghi_chinh)}
+            "khop_dinh_danh_phu": chi_doi,
+            # …và CHỈ khi ô Accession Number còn TRỐNG mới là việc (điền PMID); mã WoS giữ nguyên — không nhắc mãi (03/12/2026)
+            "can_dien_pmid": chi_doi and any(_o_pmid_trong(b) for b in song),
+            **mo_endnote(song)}
 
 
 def phan_loai_de_tai(de_tai: dict, endnote: dict, *, tag_rut_bai: str) -> dict:
@@ -163,10 +196,11 @@ def phan_loai_de_tai(de_tai: dict, endnote: dict, *, tag_rut_bai: str) -> dict:
     ra = {"ma": de_tai["ma"], "so_tltk": len(ids), "khong_dinh_danh": int(de_tai.get("khong_dinh_danh") or 0),
           "nguon_danh_muc": str(de_tai.get("nguon") or ""), "danh_muc_do_duoc": de_tai.get("do_duoc", True) is not False,
           "ly_do_danh_muc": str(de_tai.get("ly_do") or ""), "lenh_nap": str(de_tai.get("lenh_nap") or LENH_XEM_DOI_CHIEU),
-          "co_trong_endnote": None, "chi_thung_rac": None, "thieu": [], "rut_bai": [], "khop_dinh_danh_phu": []}
+          "co_trong_endnote": None, "chi_thung_rac": None, "co_toan_van": None, "thieu": [], "rut_bai": [],
+          "khop_dinh_danh_phu": [], "can_dien_pmid": [], "chi_tiet": []}
     if not ra["danh_muc_do_duoc"] or not endnote.get("do_duoc"):
         return ra
-    co = rac = 0
+    co = rac = tv = 0
     for i in ids:
         # Một TLTK mang cả PMID lẫn DOI có mặt khi BẤT KỲ định danh nào khớp bản ghi (cùng luật `nap_endnote_de_tai.ma_ban_ghi`:
         # PMID rồi DOI). Đo 03/12/2026: TLTK 36 của C1a nằm trong EndNote (bản ghi chỉ mang DOI, Accession Number trống) mà bị báo
@@ -177,8 +211,14 @@ def phan_loai_de_tai(de_tai: dict, endnote: dict, *, tag_rut_bai: str) -> dict:
         song = _ban_ghi_song(bg)
         if song:
             co += 1
+            mo = mo_endnote(song)
+            tv += 1 if mo["tep"] else 0
+            # mỗi TLTK một dòng «mở» cho ghi chú đề tài trong vault: bản ghi EndNote + tệp toàn văn (03/12/2026)
+            ra["chi_tiet"].append({"id": i, "trang_thai": "co", **mo})
             if not _ban_ghi_song(bg_chinh):
                 ra["khop_dinh_danh_phu"].append(i)   # có trong EndNote nhưng bản ghi thiếu PMID — nói ra, không im
+                if any(_o_pmid_trong(b) for b in song):
+                    ra["can_dien_pmid"].append(i)    # chỉ ô Accession Number TRỐNG mới là việc; mã WoS giữ nguyên
             the: set[str] = set()
             for b in song:
                 the |= set((endnote.get("tag") or {}).get(str(b["rec"]), ()) or ())
@@ -186,9 +226,11 @@ def phan_loai_de_tai(de_tai: dict, endnote: dict, *, tag_rut_bai: str) -> dict:
                 ra["rut_bai"].append(i)
         elif bg:
             rac += 1
+            ra["chi_tiet"].append({"id": i, "trang_thai": "thung_rac", "rec": [], "tep": [], "tom_tat_pdf": [], "tep_mat": 0})
         else:
             ra["thieu"].append(i)
-    ra.update(co_trong_endnote=co, chi_thung_rac=rac)
+            ra["chi_tiet"].append({"id": i, "trang_thai": "thieu", "rec": [], "tep": [], "tom_tat_pdf": [], "tep_mat": 0})
+    ra.update(co_trong_endnote=co, chi_thung_rac=rac, co_toan_van=tv)
     return ra
 
 
@@ -211,6 +253,7 @@ def doi_chieu(ap_dung: dict[str, dict], de_tai: list[dict], endnote: dict, vault
                 theo_dash.setdefault(d, []).append(h["id"])
     return {"tong": len(hang), "dem": dem, "phu": phu, "thieu_endnote_theo_dashboard": {k: v for k, v in sorted(theo_dash.items())},
             "khop_dinh_danh_phu": [h["id"] for h in hang if h.get("khop_dinh_danh_phu")],
+            "can_dien_pmid": [h["id"] for h in hang if h.get("can_dien_pmid")],
             "hang": [h for h in hang if h["trang_thai"] != "dong_bo"] + [h for h in hang if h["trang_thai"] == "dong_bo"],
             "de_tai": [phan_loai_de_tai(d, endnote, tag_rut_bai=tag_rut_bai) for d in sorted(de_tai, key=lambda x: x["ma"])]}
 
@@ -239,6 +282,62 @@ def nguon_ap_dung_hien_hanh(ds: dict, ttw, gt, ten_vault) -> dict[str, dict]:
     return ra
 
 
+def tep_an_toan(rel) -> bool:
+    """Đường dẫn TƯƠNG ĐỐI của tệp đính kèm EndNote (tệp chép vào `<thư viện>.Data/PDF/`): không `..`, không ổ đĩa, không thành
+    phần rỗng — khác thế thì không dựng liên kết (không trỏ ra ngoài thư mục PDF của thư viện)."""
+    s = str(rel or "").replace("\\", "/")
+    phan = s.split("/")
+    return bool(s) and not s.startswith("/") and ".." not in phan and ":" not in phan[0] and all(phan)
+
+
+def la_tuyet_doi(p) -> bool:
+    """EndNote lưu HAI kiểu tệp đính kèm (đo 03/12/2026, `file_res`): tệp CHÉP vào thư viện ghi đường dẫn tương đối
+    («9972781639/PMID-10023943.pdf»); tệp LIÊN KẾT ghi đường dẫn tuyệt đối (bản tóm tắt tiếng Việt `…/TomTatChungCu/PMID-n_TomTatChungCu.pdf`)."""
+    s = str(p or "")
+    return s.startswith("/") or (len(s) > 2 and s[0].isalpha() and s[1] == ":" and s[2] in "\\/")
+
+
+def duong_tep(p, thu_muc_pdf) -> Path | None:
+    """Đường dẫn THẬT trên đĩa của một tệp đính kèm; đường dẫn tương đối không an toàn ⇒ None."""
+    s = str(p or "")
+    if not s:
+        return None
+    if la_tuyet_doi(s):
+        return Path(s)
+    return Path(thu_muc_pdf) / s.replace("\\", "/") if tep_an_toan(s) else None
+
+
+DAU_TOM_TAT = "_TomTatChungCu"          # đuôi tên PDF tóm tắt chứng cứ tiếng Việt (`tom_tat_chung_cu_word.py pdf-hoa`)
+
+
+def la_tom_tat(p) -> bool:
+    """PDF bản TÓM TẮT tiếng Việt của hệ (không phải toàn văn bài báo) — không bao giờ tính là «có toàn văn»."""
+    ten = str(p or "").replace("\\", "/").rsplit("/", 1)[-1]
+    return ten.rsplit(".", 1)[0].endswith(DAU_TOM_TAT)
+
+
+def _con_tren_dia(p: Path | None) -> bool:
+    try:
+        return p is not None and p.is_file()
+    except (OSError, ValueError):
+        return False
+
+
+def kiem_tep_tren_dia(ban_ghi: dict[str, list[dict]], thu_muc_pdf: Path) -> None:
+    """Tách tệp đính kèm CÒN trên đĩa thành `tep` (toàn văn) và `tom_tat_pdf` (bản tóm tắt tiếng Việt); `tep_mat` đếm tệp mất;
+    `so_tep` = số tệp TOÀN VĂN còn (03/12/2026). Một dòng `file_res` mà tệp đã mất, hay chỉ có PDF tóm tắt, KHÔNG được tính là
+    «có toàn văn» (xanh giả)."""
+    for ds in ban_ghi.values():
+        for b in ds:
+            if "tep" not in b:
+                continue
+            con = [p for p in b["tep"] if _con_tren_dia(duong_tep(p, thu_muc_pdf))]
+            b["tep_mat"] = len(b["tep"]) - len(con)
+            b["tom_tat_pdf"] = [p for p in con if la_tom_tat(p)]
+            b["tep"] = [p for p in con if not la_tom_tat(p)]
+            b["so_tep"] = len(b["tep"])
+
+
 def doc_endnote(thu_vien: Path | None, ids: list[str], sk, gt) -> dict:
     """Đọc `sdb.eni` chỉ-đọc. Không khai/không đọc được ⇒ {do_duoc: False, ly_do}. KHÔNG BAO GIỜ coi «không đọc được» là «thiếu»."""
     if thu_vien is None:
@@ -247,6 +346,8 @@ def doc_endnote(thu_vien: Path | None, ids: list[str], sk, gt) -> dict:
         if not Path(thu_vien).is_file():
             return {"bat": True, "do_duoc": False, "ly_do": "tệp thư viện .enl vắng (OneDrive chưa tải về?)"}
         ban_ghi = sk.tra_dinh_danh(Path(thu_vien), ids)
+        thu_muc_pdf = Path(thu_vien).with_suffix(".Data") / "PDF"
+        kiem_tep_tren_dia(ban_ghi, thu_muc_pdf)
         kn = sk._ket_noi(Path(thu_vien))
         try:
             _ten_tag, tag_theo_rec = gt.doc_tag(kn)
@@ -257,7 +358,9 @@ def doc_endnote(thu_vien: Path | None, ids: list[str], sk, gt) -> dict:
         return {"bat": True, "do_duoc": False, "ly_do": "%s: %s" % (type(e).__name__, str(e)[:160])}
     return {"bat": True, "do_duoc": True, "ly_do": "", "ban_ghi": ban_ghi,
             "tag": {str(r): sorted(t) for r, t in tag_theo_rec.items()},
-            "so_ban_ghi": int((dem or {}).get("trong_thu_vien") or 0)}
+            "so_ban_ghi": int((dem or {}).get("trong_thu_vien") or 0),
+            # thư mục gốc của tệp đính kèm — vault dựng liên kết «mở toàn văn» từ đây + đường dẫn tương đối của từng nguồn
+            "thu_muc_pdf": str(thu_muc_pdf)}
 
 
 def doc_vault(X, vault: Path | None = None) -> dict:
@@ -369,7 +472,8 @@ def chup(goc: Path | None = None, thu_vien: Path | None = ..., vault: Path | Non
             "dau_van": dv,
             "he_chung_cu": he,
             "endnote": {"bat": bool(endnote.get("bat")), "do_duoc": bool(endnote.get("do_duoc")), "ly_do": endnote.get("ly_do", ""),
-                        "so_ban_ghi": endnote.get("so_ban_ghi")},
+                        "so_ban_ghi": endnote.get("so_ban_ghi"),
+                        **({"thu_muc_pdf": str(endnote["thu_muc_pdf"])} if endnote.get("thu_muc_pdf") else {})},
             "obsidian": {"bat": bool(vt.get("bat")), "do_duoc": bool(vt.get("do_duoc")), "ly_do": vt.get("ly_do", "")},
             "bang": bang, "vet": sha16(bang)}
 
@@ -508,7 +612,9 @@ def van_tay_noi_dung(anh: dict | None) -> str | None:
     for h in b.get("hang") or []:
         tt = h.get("trang_thai")
         hang.append([h.get("id"), h.get("khoa"), "dong_bo" if tt == "thieu_obsidian" else tt, h.get("endnote"), h.get("so_ban_ghi"),
-                     h.get("toan_van"), h.get("sao"), h.get("rut_bai"), h.get("dat_sao"), h.get("chu_de"), h.get("tieu_de")])
+                     h.get("toan_van"), h.get("sao"), h.get("rut_bai"), h.get("dat_sao"), h.get("chu_de"), h.get("tieu_de"),
+                     # lối mở từ vault (bản ghi, tệp toàn văn) cũng là phần TRÌNH BÀY: gắn PDF mới ⇒ vault phải làm mới
+                     h.get("rec"), h.get("tep"), h.get("tom_tat_pdf"), h.get("tep_mat"), h.get("can_dien_pmid")])
     return sha16({"he": anh.get("he_chung_cu"), "endnote": anh.get("endnote"), "hang": sorted(hang, key=str),
                   "de_tai": b.get("de_tai")})
 
@@ -571,6 +677,23 @@ NHAN = {"khong_do_duoc": "không đo được", "rut_bai_con_apply": "🔴 gắn
         "thieu_obsidian": "chưa có hồ sơ trong Obsidian", "dong_bo": "đồng bộ"}
 
 
+def _in_khop_phu(b: dict, dau: str, ra=print) -> None:
+    """Nguồn khớp qua DOI: CHỈ ô Accession Number trống mới là việc (chỉ lệnh điền); mã khác (Web of Science) là ĐÚNG, nói một
+    lần, không chỉ lệnh — đo 03/12/2026: 3 bản ghi WoS bị nhắc «xét điền PMID» mãi dù công cụ không bao giờ ghi vào đó.
+    Ảnh chụp cũ không có `can_dien_pmid` ⇒ mọi nguồn khớp phụ vẫn coi là việc (như trước)."""
+    phu = list(b.get("khop_dinh_danh_phu") or [])
+    if not phu:
+        return
+    can = list(b["can_dien_pmid"]) if isinstance(b.get("can_dien_pmid"), list) else phu
+    khac = [i for i in phu if i not in can]
+    if can:
+        ra("%s, Accession Number TRỐNG: %s ⇒ điền: %s (chạy khô; chỉ điền ô trống)" % (
+            dau, ", ".join(can[:8]) + (" …" if len(can) > 8 else ""), LENH_DIEN_PMID))
+    if khac:
+        ra("%s, Accession Number mang mã khác (vd Web of Science) — khớp qua DOI là đúng, không cần làm gì: %s" % (
+            dau, ", ".join(khac[:8]) + (" …" if len(khac) > 8 else "")))
+
+
 def in_bang(anh: dict, ra=print) -> None:
     b, en, ob = anh["bang"], anh["endnote"], anh["obsidian"]
     ra("ĐỐI CHIẾU BA NƠI — đo lúc %s" % anh["do_luc"].replace("T", " "))
@@ -594,10 +717,10 @@ def in_bang(anh: dict, ra=print) -> None:
     for h in b["hang"]:
         if h["trang_thai"] != "dong_bo":
             ra("  - %s [%s] %s — %s" % (h["id"], NHAN[h["trang_thai"]], h["tieu_de"][:70], ", ".join(h["chu_de"][:1])))
-    if b.get("khop_dinh_danh_phu"):
-        ra("  nguồn có trong EndNote qua DOI, Accession Number không mang PMID: %s ⇒ xét: %s (chạy khô; chỉ điền ô trống, "
-           "mã WoS giữ nguyên)" % (", ".join(b["khop_dinh_danh_phu"][:8]) + (" …" if len(b["khop_dinh_danh_phu"]) > 8 else ""),
-                                  LENH_DIEN_PMID))
+    _in_khop_phu(b, "  nguồn có trong EndNote qua DOI", ra)
+    mat = [h["id"] for h in b["hang"] if int(h.get("tep_mat") or 0)]
+    if mat:
+        ra("  ⚠ tệp đính kèm EndNote KHÔNG còn trên đĩa (không tính là có toàn văn): %s" % ", ".join(mat[:8]))
     for d in b["de_tai"]:
         kdd = (" (+%d không định danh)" % d["khong_dinh_danh"]) if d.get("khong_dinh_danh") else ""
         if d.get("danh_muc_do_duoc") is False:
@@ -605,15 +728,14 @@ def in_bang(anh: dict, ra=print) -> None:
         elif d["co_trong_endnote"] is None:
             ra("Đề tài %s: %d TLTK có PMID/DOI%s — EndNote không đo được" % (d["ma"], d["so_tltk"], kdd))
         else:
-            ra("Đề tài %s: %d TLTK có PMID/DOI%s%s · có trong EndNote %d · thùng rác %d · thiếu %d" % (
+            ra("Đề tài %s: %d TLTK có PMID/DOI%s%s · có trong EndNote %d%s · thùng rác %d · thiếu %d" % (
                 d["ma"], d["so_tltk"], kdd, (" [%s]" % d["nguon_danh_muc"]) if d.get("nguon_danh_muc") else "",
-                d["co_trong_endnote"], d["chi_thung_rac"], len(d["thieu"])))
+                d["co_trong_endnote"], (" (toàn văn %d)" % d["co_toan_van"]) if d.get("co_toan_van") is not None else "",
+                d["chi_thung_rac"], len(d["thieu"])))
             if d["thieu"]:
                 ra("  thiếu: %s ⇒ %s (chạy khô trước)" % (", ".join(d["thieu"][:8]) + (" …" if len(d["thieu"]) > 8 else ""),
                                                         d.get("lenh_nap") or LENH_XEM_DOI_CHIEU))
-            if d.get("khop_dinh_danh_phu"):
-                ra("  có trong EndNote qua DOI, Accession Number không mang PMID: %s ⇒ xét: %s (chạy khô)" % (
-                    ", ".join(d["khop_dinh_danh_phu"][:8]), LENH_DIEN_PMID))
+            _in_khop_phu(d, "  có trong EndNote qua DOI", ra)
         if d.get("danh_muc_do_duoc") is not False and d.get("ly_do_danh_muc"):
             ra("  ⚠ %s" % d["ly_do_danh_muc"])
     ra("Cần bác sĩ kiểm chứng.")

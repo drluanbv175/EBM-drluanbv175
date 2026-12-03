@@ -1214,11 +1214,12 @@ def trang_thai_tom_tat(kho, h: HoSoHub):
 
 
 def render_hub(h: HoSoHub, ten_map: dict | None = None, de_tai_trich: list | None = None, cung_trich: list | None = None,
-               kho_tom_tat=None, dong_bo: dict | None = None, co_dong_bo: bool = False) -> str:
+               kho_tom_tat=None, dong_bo: dict | None = None, co_dong_bo: bool = False, goc_pdf: str | None = None) -> str:
     """`de_tai_trich`: mã các đề tài nghiên cứu (hệ G0–G10) trích nguồn này — liên kết NGƯỢC; None/rỗng ⇒ không thêm gì.
     `kho_tom_tat`: kho bản tóm tắt tiếng Việt (`obsidian_tom_tat.KhoTomTat`); None ⇒ không đo được, không in phần tóm tắt.
     `co_dong_bo`: lớp đồng bộ ba nơi bật; `dong_bo`: hàng đối chiếu của nguồn này (None ⇒ «chưa đo»). Chỉ nguồn «Áp dụng» (hoặc có
-    hàng đối chiếu) mới mang thuộc tính `dong_bo_endnote` + dòng «EndNote:»."""
+    hàng đối chiếu) mới mang thuộc tính `dong_bo_endnote` + dòng «EndNote:». `goc_pdf`: thư mục PDF của thư viện EndNote (ảnh chụp
+    đối chiếu) — có thì thêm dòng «Mở nhanh» (toàn văn + tóm tắt tiếng Việt đã gắn trong EndNote, số bản ghi), 03/12/2026."""
     lech = danh_gia_lech(h)
     ten = (ten_map or {}).get((h.loai, h.gia_tri)) or ten_hub(h.loai, h.gia_tri)
     co_lech = lech["lech_decision"] or lech["lech_hang"]
@@ -1259,6 +1260,9 @@ def render_hub(h: HoSoHub, ten_map: dict | None = None, de_tai_trich: list | Non
         L.append("")
     if co_dong_en:
         L.extend([DBN.dong_hub(dong_bo, DC.NHAN), ""])
+        mo = DBN.dong_mo(dong_bo, goc_pdf)
+        if mo:
+            L.extend([mo, ""])
     if co_lech:
         pham_vi = "giữa các chủ đề" if len({r.get("lc", r["slug"]) for r in cur}) >= 2 else "giữa các mục trong cùng một chủ đề"
         khac = " và ".join(x for x, on in (("**quyết định**", lech["lech_decision"]), ("**mức chứng cứ**", lech["lech_hang"])) if on)
@@ -1669,6 +1673,8 @@ def dung_ban_sao(cac_chu_de: list[ChuDe], khong: list[dict], nguon_rut: NguonRut
     ten_map = lap_ten_hub(hub.keys())
     co_dong_bo = lop_dong_bo_bat()
     hang_dong_bo: dict = {}
+    # thư mục PDF của thư viện EndNote — lối «mở toàn văn» từ hồ sơ nguồn và ghi chú đề tài (03/12/2026)
+    goc_pdf = ((anh_doi_chieu or {}).get("endnote") or {}).get("thu_muc_pdf") if co_dong_bo else None
     if co_dong_bo and anh_doi_chieu:
         khoa_hub_cua, _ = lap_tra_doi_chieu(hub, cac_chu_de)
         # cột Obsidian tính lại theo CHÍNH lượt dựng này (ảnh chụp đo vault của lần trước) — cùng luật với trang «Đồng bộ ba nơi»
@@ -1689,7 +1695,7 @@ def dung_ban_sao(cac_chu_de: list[ChuDe], khong: list[dict], nguon_rut: NguonRut
         ra["%s/%s.md" % (THU_MUC_BANG_CHUNG, ten_map[k])] = render_hub(h, ten_map, trich.get(k),
                                                                        kq_bd.cung_trich.get(ten_map[k]) if kq_bd else None,
                                                                        kho_tom_tat=kho_tom_tat, dong_bo=hang_dong_bo.get(k),
-                                                                       co_dong_bo=co_dong_bo)
+                                                                       co_dong_bo=co_dong_bo, goc_pdf=goc_pdf)
     ra.update(dung_chi_muc(cac_chu_de, khong, hub, dem_rut, nguon_rut, hom_nay, ten_map, pb,
                            de_tai=de_tai if NC is not None else None, co_lop_cu=bool(de_tai_cu), co_ban_do=kq_bd is not None,
                            co_dong_bo=co_dong_bo))
@@ -1698,7 +1704,8 @@ def dung_ban_sao(cac_chu_de: list[ChuDe], khong: list[dict], nguon_rut: NguonRut
     if TD is not None:
         ra[DUONG_THAY_DOI] = trang_thay_doi(cac_chu_de, pb, de_tai)
     if NC is not None and de_tai is not None:
-        ra.update(NC.dung_lop(de_tai, hom_nay, lap_tra(hub, ten_map)))
+        ra.update(NC.dung_lop(de_tai, hom_nay, lap_tra(hub, ten_map),
+                              endnote_cua=(lambda ma: DBN.endnote_de_tai(anh_doi_chieu, ma)) if co_dong_bo else None))
     ra.update(khung_nhin_bases())
     if kq_bd is not None:
         ra.update(tep_ban_do(kq_bd))

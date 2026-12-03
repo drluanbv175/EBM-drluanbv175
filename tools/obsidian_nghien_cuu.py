@@ -526,9 +526,11 @@ def _bang(tieu_de: list[str], hang: list[list[str]]) -> list[str]:
            ["| " + " | ".join(h) + " |" for h in hang]
 
 
-def render_de_tai(d: DeTai, hom_nay: dt.date, tra) -> str:
+def render_de_tai(d: DeTai, hom_nay: dt.date, tra, endnote=None) -> str:
     """Ghi chú một đề tài. `tra(tham_khao_i)` → {"ten": tên hồ sơ hub|None, "rut_ma": str, "rut_nhan": str, "rut_duong": bool,
-    "chu_de": [slug bản hiện hành…]} (bên gọi dựng từ hub của vault). Hàm thuần, tất định theo đầu vào."""
+    "chu_de": [slug bản hiện hành…]} (bên gọi dựng từ hub của vault). Hàm thuần, tất định theo đầu vào.
+    `endnote` (03/12/2026): (ô(tham_khao_i) → chuỗi, dòng tóm tắt) từ ảnh chụp đối chiếu ba nơi (`obsidian_dong_bo.endnote_de_tai`)
+    ⇒ bảng TLTK thêm cột «EndNote» (số bản ghi + liên kết mở toàn văn/tóm tắt tiếng Việt); None ⇒ bảng như cũ."""
     tra_cuu = tra_hop_nhat(d, tra, hom_nay)
     duong = [(r, t) for r, t in tra_cuu if t.get("rut_duong")]
     co = [(r, t) for r, t in tra_cuu if t.get("ten")]
@@ -593,11 +595,13 @@ def render_de_tai(d: DeTai, hom_nay: dt.date, tra) -> str:
                      d.nguon_tham_khao, len(co), len(d.tham_khao), len(d.tham_khao) - len(co),
                      ("ngày " + d.bien_nhan_luc[:10]) if d.bien_nhan_luc else "không có", phu, len(d.tham_khao)))
         L.append("")
+        if endnote:
+            L.extend([endnote[1], ""])
         hang = []
         for r, t in tra_cuu[:TRAN_BANG_TLTK]:
             hang.append([_ten_lien_ket(t, r), ("[[%s]]" % t["ten"]) if t.get("ten") else "chưa có hồ sơ trong vault",
-                         _o(t.get("rut_nhan", ""))])
-        L.extend(_bang(["Nguồn", "Hồ sơ trong kho chứng cứ", "Rút bài"], hang))
+                         _o(t.get("rut_nhan", ""))] + ([endnote[0](r).replace("\n", " ").replace("|", "／")] if endnote else []))
+        L.extend(_bang(["Nguồn", "Hồ sơ trong kho chứng cứ", "Rút bài"] + (["EndNote"] if endnote else []), hang))
         if len(tra_cuu) > TRAN_BANG_TLTK:
             L.append("*… và %d nguồn nữa (danh mục đầy đủ ở `%s`).*" % (len(tra_cuu) - TRAN_BANG_TLTK, d.nguon_tham_khao))
         L.append("")
@@ -667,9 +671,10 @@ def render_chi_muc(ds: list[DeTai], hom_nay: dt.date, tra) -> str:
     return "\n".join(L).rstrip() + "\n"
 
 
-def dung_lop(ds: list[DeTai], hom_nay: dt.date, tra) -> dict[str, str]:
-    """{đường dẫn tương đối: văn bản} của cả lớp (mỗi đề tài một ghi chú + chỉ mục)."""
-    ra = {duong_ghi_chu(d.ma): render_de_tai(d, hom_nay, tra) for d in ds}
+def dung_lop(ds: list[DeTai], hom_nay: dt.date, tra, endnote_cua=None) -> dict[str, str]:
+    """{đường dẫn tương đối: văn bản} của cả lớp (mỗi đề tài một ghi chú + chỉ mục). `endnote_cua(mã)` → tham số `endnote` của
+    `render_de_tai` (None = không có cột EndNote cho đề tài đó)."""
+    ra = {duong_ghi_chu(d.ma): render_de_tai(d, hom_nay, tra, endnote_cua(d.ma) if endnote_cua else None) for d in ds}
     ra[DUONG_CHI_MUC] = render_chi_muc(ds, hom_nay, tra)
     return ra
 

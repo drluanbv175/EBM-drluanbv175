@@ -990,7 +990,8 @@ def test_in_bang_noi_ro_tltk_khop_qua_doi_vi_ban_ghi_thieu_pmid(tmp_path, capsys
     DC.in_bang(a)
     van = capsys.readouterr().out
     assert "có trong EndNote 1" in van and "thiếu: 9 ⇒" in van and "thiếu: 2" not in van
-    assert "có trong EndNote qua DOI, Accession Number không mang PMID: 2 ⇒ xét: python3 tools/dien_pmid_endnote.py" in van
+    # bản ghi giả không có khoá `acc` ⇒ coi như ô trống (cảm biến cũ) — vẫn là việc, như trước 03/12/2026
+    assert "có trong EndNote qua DOI, Accession Number TRỐNG: 2 ⇒ điền: python3 tools/dien_pmid_endnote.py" in van
 
 
 
@@ -999,7 +1000,7 @@ def test_in_bang_noi_ro_nguon_ap_dung_khop_qua_doi_vi_ban_ghi_thieu_pmid(tmp_pat
                 en=endnote({"10.1234/a": [ban_ghi(1)]}, {"1": [SAO]}), vt=vault(nguon=("PMID 1", "PMID 2")))
     DC.in_bang(a)
     van = capsys.readouterr().out
-    assert "nguồn có trong EndNote qua DOI, Accession Number không mang PMID: PMID 1 ⇒ xét: python3 tools/dien_pmid_endnote.py" in van
+    assert "nguồn có trong EndNote qua DOI, Accession Number TRỐNG: PMID 1 ⇒ điền: python3 tools/dien_pmid_endnote.py" in van
     assert "PMID 2 [" in van and "PMID 1 [" not in van     # PMID 2 thiếu thật vẫn bị liệt kê; PMID 1 không bị báo thiếu oan
 
 # ───────────────────────────── (4) GIÁC QUAN HÒM VIỆC ─────────────────────────────
