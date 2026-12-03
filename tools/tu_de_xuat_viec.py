@@ -2420,6 +2420,14 @@ def giac_quan_governor_nghien_cuu(goc_mea: Path | None = None, bay_gio: dt.datet
                             f"{moi} — kết quả của đề tài này chưa đo lại; chạy: {lenh_luot}")
             continue
         for v in st.get("vo_khoa") or []:
+            if isinstance(v, dict) and v.get("nguon") == "so_khoa_hieu_luc":
+                # Bước 4 bác sĩ duyệt 03/12/2026 (governor ⑭): «Nếu một lỗi hệ thống cùng loại tái diễn thì Research
+                # Governor báo đỏ.» Việc phải làm là sửa BIỆN PHÁP của cơ chế hỏng (CAPA hệ thống), KHÔNG phải mở thêm
+                # khoá ⇒ không gắn nhãn «mở lại bước đã khoá»; giữ đủ chữ để thấy «TÁI DIỄN».
+                viec.append((1, "👤", f"Research Governor · {ma}: 🔴 {str(v.get('mo_ta'))[:260]} (chỉ tiêu bước 4: "
+                                      "0 lần mở khoá do lỗi hệ thống — hệ sửa biện pháp của cơ chế này qua CAPA hệ "
+                                      "thống, không mở thêm khoá)", str(v.get("lenh") or lenh_dt)))
+                continue
             viec.append((1, "👤", f"Research Governor · {ma}: 🔴 VỠ KHOÁ — {_mo(v)} (mở lại bước đã khoá là quyền "
                                   "bác sĩ)", str((v or {}).get("lenh") or lenh_dt)))
         he = [x for x in (st.get("viec_he") or []) if isinstance(x, dict)]

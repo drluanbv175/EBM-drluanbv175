@@ -149,3 +149,21 @@ def test_goi_ky_chi_trinh_khi_chuan_khoa_dat(tmp_path, tdx):
     assert len(goi) == 2, goi
     assert "gói ký G1" in goi[0] and "chuẩn khoá ĐẠT" in goi[0]
     assert "gói ký G5" in goi[1] and "chuẩn khoá" not in goi[1]
+
+
+def test_bien_phap_khoa_chua_hieu_luc_khong_gan_nhan_mo_lai_khau(tmp_path, tdx):
+    """Bước 4 bác sĩ duyệt 03/12/2026 (governor ⑭): mục đỏ nguồn so_khoa_hieu_luc là «biện pháp khoá chưa hiệu lực» —
+    báo đỏ ưu tiên 1, đủ chữ để thấy TÁI DIỄN, KHÔNG gắn nhãn «mở lại bước đã khoá» (việc là sửa biện pháp)."""
+    mo_ta = ("BIỆN PHÁP KHOÁ CHƯA HIỆU LỰC — c1a G1 (CAPA-20261210-01, 2026-12-10T08:00:00Z): mở khoá do LỖI HỆ THỐNG "
+             "LH-01 «khoá khi chuẩn của khâu chưa đạt hoặc chưa đo» — x · TÁI DIỄN cùng loại (đã gặp: btm "
+             "CAPA-20261203-01)")
+    kq = _luot(st={"vo_khoa": [{"nguon": "so_khoa_hieu_luc", "mo_ta": mo_ta, "lenh": "x hieu-luc"},
+                               {"nguon": "so_khoa", "mo_ta": "G1 KHOÁ BỊ PHÁ", "lenh": "x kiem"}]})
+    viec = tdx.giac_quan_governor_nghien_cuu(_mea(tmp_path, kq), bay_gio=BAY_GIO)
+    do = [v for v in viec if v[0] == 1]
+    assert len(do) == 2
+    hl = [v for v in do if "BIỆN PHÁP KHOÁ" in v[2]]
+    assert len(hl) == 1 and "TÁI DIỄN" in hl[0][2] and "VỠ KHOÁ" not in hl[0][2] and hl[0][3] == "x hieu-luc"
+    assert "mở lại bước đã khoá" not in hl[0][2] and "chỉ tiêu bước 4" in hl[0][2]
+    vo = [v for v in do if "KHOÁ BỊ PHÁ" in v[2]]
+    assert len(vo) == 1 and "🔴 VỠ KHOÁ" in vo[0][2] and "mở lại bước đã khoá là quyền bác sĩ" in vo[0][2]
