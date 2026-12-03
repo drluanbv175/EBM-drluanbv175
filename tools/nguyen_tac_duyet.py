@@ -816,9 +816,45 @@ def cong_thuc_het_hieu_luc(goc_mea: Path | None = None, chay=None, giay: int = 1
     return het, khong_do
 
 
+# Khâu DÙNG công thức biến phái sinh: tính SAU khi khoá G5, dùng ở G6 (repo y khoa `g5_quality_gate.py` — «calc» sau
+# khoá; governor `_MT_KHAU["DC-PHAI-SINH"] = "G6"`). Lời duyệt lại chỉ là việc của người khi G5 ĐÃ khoá.
+CONG_TRUOC_DUNG_CONG_THUC = "G5"
+
+
+def cong_da_khoa(goc_mea: Path, st: str, gate: str, chay=None, giay: int = 180) -> tuple[bool | None, str]:
+    """(cổng `gate` của đề tài đã khoá chưa — None = không đo được, lý do). Đo bằng `buoc_dang_mo.py --json` của repo y
+    khoa (chỉ ĐỌC; chính công cụ mà chốt thứ tự khâu và governor dùng)."""
+    cong_cu = goc_mea / "tools" / "buoc_dang_mo.py"
+    if chay is None and not cong_cu.is_file():
+        return None, "repo y khoa chưa có tools/buoc_dang_mo.py"
+
+    def _chay_that(lenh: list[str]) -> tuple[int, str]:
+        r = subprocess.run(lenh, capture_output=True, text=True, timeout=giay, cwd=goc_mea, encoding="utf-8",
+                           errors="replace")
+        return r.returncode, r.stdout
+
+    try:
+        ma, out = (chay or _chay_that)([sys.executable, "-B", str(cong_cu), "--study", st, "--json"])
+        d = json.loads(out)
+    except (OSError, subprocess.SubprocessError, ValueError) as exc:
+        return None, f"buoc_dang_mo {type(exc).__name__}"
+    if ma not in (0, 1, 2) or not isinstance(d, dict):
+        return None, f"buoc_dang_mo mã thoát {ma}"
+    for c in d.get("cong") or []:
+        if isinstance(c, dict) and c.get("gate") == gate:
+            k = c.get("da_khoa")
+            return (k if isinstance(k, bool) else None), str(c.get("ly_do_khoa") or "")
+    return None, f"buoc_dang_mo không có dòng {gate}"
+
+
 def giac_quan_loi_duyet_het_hieu_luc(tep_nt: Path = TEP_NT, goc_mea: Path | None = None, chay=None
                                      ) -> tuple[list[tuple], list[str]]:
-    """(việc 👤, lý do không đo được) cho hòm việc: lời duyệt bị băm vô hiệu phải QUAY LẠI hòm việc (NTD-11)."""
+    """(việc 👤, lý do không đo được) cho hòm việc: lời duyệt bị băm vô hiệu phải QUAY LẠI hòm việc (NTD-11).
+
+    THỨ TỰ KHÂU (03/12/2026 — cùng lớp lỗi với governor #489): công thức biến phái sinh chỉ dùng ở G6, nên lời duyệt lại
+    là việc của người CHỈ khi G5 đã khoá. G5 chưa khoá ⇒ chưa tới lượt, không trình (governor ⑫ giữ mục ⏳ «DC-PHAI-SINH
+    … thuộc G6»; C1a từng hiện 🟠👤 «duyệt lại PhieuHopLe» khi G2, G4 còn chưa ký). Không đo được G5 ⇒ VẪN trình kèm
+    lý do không đo được (chiều an toàn: thừa một dòng còn hơn giấu một việc thật)."""
     viec: list[tuple[int, str, str, str]] = []
     chet: list[str] = []
     try:
@@ -834,7 +870,14 @@ def giac_quan_loi_duyet_het_hieu_luc(tep_nt: Path = TEP_NT, goc_mea: Path | None
     theo_de_tai: dict[str, list[str]] = {}
     for st, ten in het:
         theo_de_tai.setdefault(st, []).append(ten)
+    goc_mea = goc_mea or goc_y_khoa()
     for st, ds in theo_de_tai.items():
+        khoa, ly = cong_da_khoa(goc_mea, st, CONG_TRUOC_DUNG_CONG_THUC, chay)
+        if khoa is False:
+            continue  # chưa tới lượt — xem docstring
+        if khoa is None:
+            chet.append(f"công thức biến phái sinh {st}: không đo được {CONG_TRUOC_DUNG_CONG_THUC} đã khoá chưa ({ly}) "
+                        "— vẫn trình")
         viec.append((1, "👤", f"{st}: công thức biến phái sinh {', '.join(ds)} đã ĐỔI sau khi duyệt — lời duyệt HẾT HIỆU "
                               "LỰC; thống kê viên/PI đọc thay đổi rồi duyệt lại",
                      f"cd medical-ebm-automation && python3 tools/bien_phai_sinh.py kiem --study {st}",
