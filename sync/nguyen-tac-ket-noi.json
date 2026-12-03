@@ -32,7 +32,8 @@
         "tools/test_endnote_canh_rut_bai_roi_nhom_20261107.py::test_nen_qua_han_khong_bao_gio_xanh",
         "tools/test_endnote_da_nen_cau_hinh_20261015.py::test_chua_xac_minh_khoi_doc_nhanh_ghi_ro_va_khong_noi_da_qua_cong",
         "tools/test_doi_chieu_ba_noi_20261202.py::test_khong_doc_duoc_danh_muc_la_khong_do_duoc_khong_bao_gio_0_thieu_0",
-        "tools/test_doi_chieu_ba_noi_20261202.py::test_de_tai_tltk_co_ca_pmid_lan_doi_khop_qua_doi_khi_ban_ghi_thieu_pmid_khong_bao_thieu"
+        "tools/test_doi_chieu_ba_noi_20261202.py::test_de_tai_tltk_co_ca_pmid_lan_doi_khop_qua_doi_khi_ban_ghi_thieu_pmid_khong_bao_thieu",
+        "tools/test_doi_chieu_ba_noi_20261202.py::test_nguon_co_ca_pmid_lan_doi_khop_qua_doi_khi_ban_ghi_thieu_pmid_khong_bao_thieu_endnote"
       ]},
       "obsidian": {"chot": [
         "tools/test_dong_bo_ba_noi_vault_20261202.py::test_trang_de_tai_khong_doc_duoc_danh_muc_la_trang_khong_phai_0_thieu_0",
