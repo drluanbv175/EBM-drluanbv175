@@ -44,3 +44,30 @@ hiện đúng vai trò của mình».
 - `tests/test_so_khoa_bo_nguon_tltk_20261203.py` (repo y khoa): 10 test.
 - Kiểm đột biến: 8/8 đột biến bị bắt, phục hồi xanh.
 - Phát lại sự cố thật (#490, sổ khoá trước CAPA): 🔴 G0 (34445940) · G1 (34445940) · G3 (10.1093/ije/dyl129, 16279131).
+
+**Bổ sung cùng ngày — nguyên tắc P-13 (bác sĩ, nguyên văn).** «Một cổng đã khóa không bao giờ bị chỉnh sửa trực tiếp;
+nó chỉ được thay thế bằng một phiên bản mới thông qua quy trình thay đổi có kiểm soát.»
+
+Lời này đến sau khi đo sổ khoá thật. Từ 02/12 00:07 có 4 CAPA, 8 lần mở khoá và 1 lần khoá bị phá không qua CAPA.
+Không lần nào do nguyên tắc sai:
+- C1a 02/12: công cụ ghi đè G1 đang khoá.
+- BTM 02/12: quyết định hợp lệ của bác sĩ, nhưng nội dung khoá bị sửa trước khi mở.
+- BTM 03/12: G1 được khoá khi ô TN-QC-10 còn ⚪.
+- C1a 03/12: thứ tự thi công ngược, và gói quyết định sót G0.
+
+Khoá cũ chỉ ghi lại trạng thái rồi «khoá lại» đè dấu, nên phiên bản đã khoá không có bản đối chiếu bất biến.
+
+Thi công trong PR y khoa cùng ngày:
+- `so_khoa.py` v2: mỗi lần khoá ghi phiên bản vN, kèm bản lưu `qms/luu_tru/GN/vN/` (MANIFEST SHA-256, chỉ-đọc, không ghi
+  lại).
+- `mo` = mở phiên bản mới v(N+1). Trước khi mở, vN phải có bản lưu: lấy từ tệp làm việc, hoặc từ lịch sử git khi nội
+  dung đã lệch; không lấy được thì từ chối mở.
+- Khoá lại ⇒ vN «đã bị thay thế».
+- `kiem` dựng lại dấu từ bản lưu của mọi phiên bản.
+- Thêm lệnh `luu-tru` (chuyển sổ cũ) và `phien-ban` (xem lịch sử).
+- Hiến chương: P-13 · R-22 · R-04/F-03 sửa.
+
+Kiểm:
+- `tests/test_so_khoa_phien_ban_bat_bien_20261203.py`: 16 test; đột biến 11/11 bị bắt.
+- Chạy thử trên sổ thật (chỉ đọc): C1a và BTM, 6 cổng đều lưu được v1 từ tệp làm việc.
+- Đường git với C1a: tìm ra 253c37db cho cả G0, G1, G3.
