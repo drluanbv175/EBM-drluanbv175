@@ -65,7 +65,7 @@ Thi công trong PR y khoa cùng ngày:
 - Khoá lại ⇒ vN «đã bị thay thế».
 - `kiem` dựng lại dấu từ bản lưu của mọi phiên bản.
 - Thêm lệnh `luu-tru` (chuyển sổ cũ) và `phien-ban` (xem lịch sử).
-- Hiến chương: P-13 · R-22 · R-04/F-03 sửa.
+- Hiến chương: P-13 · R-25 (lúc soạn là R-22; đổi số vì PR song song #498 đã dùng R-22…R-24) · R-04/F-03 sửa.
 
 Kiểm:
 - `tests/test_so_khoa_phien_ban_bat_bien_20261203.py`: 16 test; đột biến 11/11 bị bắt.

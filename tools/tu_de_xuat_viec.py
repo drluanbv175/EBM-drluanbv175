@@ -2303,6 +2303,10 @@ def _qms_doi_sau(goc_mea: Path, ma: str, luc: dt.datetime) -> str | None:
     return f"qms/{moi[1]} ({giu})"
 
 
+# Trình thông dịch cho lệnh gợi ý governor: venv có `cryptography` (SKILL ebm-governor-nghien-cuu-tuan dùng đúng lệnh này).
+PY_VENV_GOVERNOR = "~/.ebm-venv/bin/python"
+
+
 def giac_quan_governor_nghien_cuu(goc_mea: Path | None = None, bay_gio: dt.datetime | None = None
                                   ) -> list[tuple[int, str, str, str]]:
     """RESEARCH GOVERNOR — LƯỢT TUẦN (01/12/2026). Bác sĩ (nguyên văn): «Hãy hoàn thiện dieu-phoi-nghien-cuu như một
@@ -2323,7 +2327,9 @@ def giac_quan_governor_nghien_cuu(goc_mea: Path | None = None, bay_gio: dt.datet
     _SO_GIAC_QUAN["chay"] += 1
     nhan = ["", "Research Governor lượt tuần"]
     goc_mea = goc_mea or _GOC_MEA
-    lenh_luot = "python3 medical-ebm-automation/tools/governor_nghien_cuu.py luot --ghi"
+    # venv, KHÔNG python3 hệ thống: thiếu `cryptography` ⇒ chữ ký sổ cái không kiểm được, số đo cổng lệch (03/12/2026 —
+    # lượt chạy theo gợi ý cũ ghi đè lượt đúng: C1a 74,7 thay vì 83,3, 2 «cổng chặn» giả). Cùng lệnh với SKILL tác vụ lịch.
+    lenh_luot = f"{PY_VENV_GOVERNOR} medical-ebm-automation/tools/governor_nghien_cuu.py luot --ghi"
     try:
         kq = json.loads((goc_mea / "state" / "governor" / "luot-gan-nhat.json").read_text(encoding="utf-8"))
     except OSError:
@@ -2368,7 +2374,7 @@ def giac_quan_governor_nghien_cuu(goc_mea: Path | None = None, bay_gio: dt.datet
         if not isinstance(st, dict):
             continue
         ma = str(st.get("study") or "?")
-        lenh_dt = f"python3 medical-ebm-automation/tools/governor_nghien_cuu.py luot --study {ma}"
+        lenh_dt = f"{PY_VENV_GOVERNOR} medical-ebm-automation/tools/governor_nghien_cuu.py luot --study {ma}"
         # Sổ khoá / CAPA của đề tài đổi SAU lượt ⇒ kết quả lượt của đề tài này không còn là hiện hành (03/12/2026: CAPA
         # đóng 4 giờ sau lượt mà hòm việc vẫn báo «🔴 VỠ KHOÁ» ưu tiên 1 — báo đỏ giả). ⚪, không dùng số cũ.
         moi = _qms_doi_sau(goc_mea, ma, luc)
