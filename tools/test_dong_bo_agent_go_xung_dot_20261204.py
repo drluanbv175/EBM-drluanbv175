@@ -83,7 +83,9 @@ def _cay(tmp_path: Path) -> Path:
     p = tmp_path / "yk"
     p.mkdir(parents=True)
     _g(p, "init", "-q", "-b", "main")
-    for k, v in (("user.email", "t@t.invalid"), ("user.name", "t"), ("core.hooksPath", "/dev/null")):
+    # core.autocrlf=false: runner Windows mặc định đổi LF→CRLF khi checkout/merge ⇒ băm agent lệch kỳ vọng của fixture.
+    for k, v in (("user.email", "t@t.invalid"), ("user.name", "t"), ("core.hooksPath", "/dev/null"),
+                 ("core.autocrlf", "false")):
         _g(p, "config", k, v)
     _ghi(p, ".claude/agents/a.md", "A0\n")
     _ghi(p, ".claude/agents/b.md", "B0\n")
