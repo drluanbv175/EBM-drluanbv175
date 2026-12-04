@@ -152,7 +152,7 @@ def test_goi_ky_chi_trinh_khi_chuan_khoa_dat(tmp_path, tdx):
 
 
 def test_bien_phap_khoa_chua_hieu_luc_khong_gan_nhan_mo_lai_khau(tmp_path, tdx):
-    """Bước 4 bác sĩ duyệt 03/12/2026 (governor ⑭): mục đỏ nguồn so_khoa_hieu_luc là «biện pháp khoá chưa hiệu lực» —
+    """Bước 4 bác sĩ duyệt 03/12/2026 (governor ⑮): mục đỏ nguồn so_khoa_hieu_luc là «biện pháp khoá chưa hiệu lực» —
     báo đỏ ưu tiên 1, đủ chữ để thấy TÁI DIỄN, KHÔNG gắn nhãn «mở lại bước đã khoá» (việc là sửa biện pháp)."""
     mo_ta = ("BIỆN PHÁP KHOÁ CHƯA HIỆU LỰC — c1a G1 (CAPA-20261210-01, 2026-12-10T08:00:00Z): mở khoá do LỖI HỆ THỐNG "
              "LH-01 «khoá khi chuẩn của khâu chưa đạt hoặc chưa đo» — x · TÁI DIỄN cùng loại (đã gặp: btm "

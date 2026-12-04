@@ -27,21 +27,21 @@ cùng cơ chế (LH-01) lặp ở HAI đề tài, với hai loại vấn đề V
    trích dẫn); chạy khô: C1a G0 bị từ chối (toàn văn 13/25, rút bài trong luận cứ), G1/G3 theo thứ tự khâu; BTM G1
    (TN-QC-10).
 2. **Chỉ khoá khi chuẩn DAT** — `so_khoa chup` từ chối khoá (TU_CHOI_KHOA) khi còn 🔴/⚪; bỏ cách chụp lại trạng
-   thái; gói ký chỉ trình khi `chuan_khoa kiem --truoc-ky` DAT (governor ⑧b); governor ⑬ kiểm toán mỗi lượt.
+   thái; gói ký chỉ trình khi `chuan_khoa kiem --truoc-ky` DAT (governor ⑧b); governor ⑭ kiểm toán mỗi lượt.
 3. **Quyết định chạm khâu đã khoá kèm đủ khâu bị ảnh hưởng** — `capa.py tac-dong` (khoá lấy từ SỔ KHOÁ qua
    `phan_tich_tac_dong.py`; trước đây lấy tiến độ `buoc_dang_mo` ⇒ C1a «không đo được», 10,7 s) chặn
    `capa chuyen`/`cap-nhat`/`so_khoa mo`; gói trình TQ-01/04/12 thiếu danh sách ⇒ chưa sẵn sàng.
 4. **Đo hiệu lực** — `so_khoa mo` bắt buộc nguyên nhân (quyết định bác sĩ + nguyên văn | lỗi hệ thống + cơ chế
    LH-01…04); `so_khoa hieu-luc`: sau mốc 2026-12-03T13:00:00Z, mở do lỗi hệ thống / không ghi nguyên nhân ⇒ 🔴
-   (governor ⑭, hòm việc «BIỆN PHÁP KHOÁ CHƯA HIỆU LỰC»); trước mốc ⇒ phân loại hồi cứu một lần (`phan-loai-mo`).
+   (governor ⑮, hòm việc «BIỆN PHÁP KHOÁ CHƯA HIỆU LỰC»); trước mốc ⇒ phân loại hồi cứu một lần (`phan-loai-mo`).
 
-Hiến chương: R-25 · R-26 · R-27 · F-21 (bỏ trống R-22…R-24/F-18…F-20 cho PR song song #498).
+Hiến chương: R-26 · R-27 · R-28 · F-21 (R-22…R-24/F-18…F-20 thuộc PR song song #498; R-25 là phiên bản khoá bất biến P-13 của #597 — hai PR đó gộp trước nên đổi số 04/12/2026).
 
 ## Kiểm hồi quy
 
 - Repo y khoa: đột biến bước 2 23/23 · bước 3 28/28 + 8/8 · bước 4 23/23 + governor 9/9; 721 test liên quan đạt
   (03/12/2026).
-- Repo gốc: đột biến bước 3 21/21; hòm việc ⑭ 3/3.
+- Repo gốc: đột biến bước 3 21/21; hòm việc ⑮ 3/3.
 - Đo thật sau vá (03/12/2026, trước khi gộp): `hieu-luc` 🟢 0 lần mở sau mốc; đường nền 8 lần chưa phân loại
   (C1a 4, BTM 4) — phân loại hồi cứu sau khi gộp.
 
