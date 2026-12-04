@@ -30,10 +30,18 @@ Nguồn chép là bản ĐÃ COMMIT (HEAD) của checkout gốc — thay đổi 
   • `--vao <worktree y khoa>` (23/11/2026): chép agent khác nhau vào một worktree y khoa ĐANG CÓ (vd nhánh tích hợp), sinh lại
     manifest, thay SHA, `--check`; KHÔNG commit. `--sinh-trach-nhiem` chạy trước `tools/sinh_tai_lieu_trach_nhiem.py --ghi` của
     cây đích vào nguồn agent gốc (khi bảng PHAN_CONG đổi) — gốc có tệp đổi thì dừng, nhắc commit ở gốc rồi chạy lại.
+  • `--go-xung-dot <worktree y khoa>` (04/12/2026): gỡ xung đột SỔ ĐĂNG KÝ AGENT khi đang `git merge` nhánh chính vào một PR
+    y khoa. Hằng `MANIFEST_SELF_CHECK_SHA256` ghim cứng ⇒ hai PR cùng đổi agent LUÔN xung đột ở `runtime/agent_registry.py`
+    (+ đôi khi manifest) — phiên 04/12 gặp 6 lần (#495 ×3, #500 ×2, #505 ×2), mỗi lần gỡ tay 7 bước. Công cụ chỉ làm khi AN TOÀN:
+    đang có MERGE_HEAD (không hỗ trợ rebase/cherry-pick) · chỉ registry/manifest còn xung đột · phía nhánh chỉ đổi registry ở hằng
+    SHA và dòng chú thích. Khi đó: lấy registry + manifest của phía được gộp (MERGE_HEAD), sinh lại manifest từ agent ĐÃ GỘP của
+    cây, thay SHA kèm chú thích ngày, `--check`, `git add` hai tệp. KHÔNG commit, KHÔNG đẩy — người chạy test rồi commit. Mã
+    thoát: 0 đã gỡ (hoặc không có xung đột sổ) · 1 không an toàn để tự gỡ (in lý do, không đụng tệp) · 2 không đo được · 3 hỏng.
 Dùng:  python3 tools/dong_bo_agent_y_khoa.py                     # báo cáo
        python3 tools/dong_bo_agent_y_khoa.py --ap-dung [--mo-pr]  # dựng PR cặp
        python3 tools/dong_bo_agent_y_khoa.py --vao ~/.ebm-worktrees/<cây> [--sinh-trach-nhiem]
        python3 tools/dong_bo_agent_y_khoa.py --staged             # chốt pre-commit (chỉ nhắc)
+       python3 tools/dong_bo_agent_y_khoa.py --go-xung-dot ~/.ebm-worktrees/<cây PR đang merge>
 Mã thoát (báo cáo/--ap-dung): 0 khớp hết / đã dựng xong · 1 còn việc (PR cặp hoặc kéo cây) · 2 không đo được (vắng repo y khoa,
 không đọc được origin) · 3 dựng PR cặp hỏng (manifest/--check/commit).
 """
@@ -61,6 +69,9 @@ REPO = Path(__file__).resolve().parents[1]
 NHANH_Y_KHOA = "feat/r1-1-2-design-gap-remediation"
 THU_MUC_AGENT = ".claude/agents"
 TEP_REGISTRY = "runtime/agent_registry.py"
+TEP_MANIFEST = "runtime/manifests/agent_source_manifest.csv"
+# Dòng registry phía nhánh được phép khác điểm chung khi tự gỡ: chú thích, dòng trống, dòng hex SHA của hằng.
+MAU_DONG_CHO_PHEP = re.compile(r'\s*(?:#.*)?|\s*"[0-9a-f]{64}"\s*')
 MAU_SHA_MOI = re.compile(r"Self-check SHA-256 của manifest MỚI:\s*([0-9a-f]{64})")
 MAU_HANG_SHA = re.compile(r'(MANIFEST_SELF_CHECK_SHA256 = \(\n\s*")([0-9a-f]{64})("\n\))')
 
@@ -336,6 +347,86 @@ def dong_bo_vao_cay(repo: Path, cay: Path, *, luc: dt.datetime | None = None,
     return 0, [f"✓ đã chép {len(ten)} agent vào {cay}: {', '.join(ten)}; manifest + SHA mới, --check đạt (chưa commit)"] + dong
 
 
+def _dong_doi(repo: Path, tu: str, toi: str, duong: str) -> list[str] | None:
+    """Các dòng +/- (GIỮ dấu, bỏ tiêu đề hunk) của `git diff -U0 tu toi -- duong`; None khi git lỗi."""
+    rc, out = _git(repo, "diff", "-U0", "--no-color", tu, toi, "--", duong)
+    if rc != 0:
+        return None
+    ra = []
+    for d in out.decode("utf-8", "replace").split("\n"):
+        if d.startswith(("+++", "---", "@@", "diff ", "index ", "new file", "deleted file")):
+            continue
+        if d[:1] in "+-" and d:
+            ra.append(d)
+    return ra
+
+
+def go_xung_dot_registry(cay: Path, *, luc: dt.datetime | None = None,
+                         chay: Callable[..., subprocess.CompletedProcess] = subprocess.run) -> tuple[int, list[str]]:
+    """Gỡ xung đột sổ đăng ký agent trong một phép `git merge` ĐANG DỞ ở cây y khoa (04/12/2026). Trả (mã, dòng):
+    0 đã gỡ / không có xung đột sổ · 1 không an toàn để tự gỡ (không đụng tệp) · 2 không đo được · 3 manifest/SHA/--check hỏng.
+    Chỉ tự gỡ khi: có MERGE_HEAD · mọi tệp còn xung đột thuộc {registry, manifest} · phía nhánh (HEAD) chỉ đổi registry ở
+    hằng SHA/dòng chú thích so với điểm chung. Lấy registry + manifest của MERGE_HEAD, sinh lại manifest từ agent ĐÃ GỘP của
+    cây, thay SHA kèm chú thích, `--check`, `git add`. KHÔNG commit."""
+    luc = luc or dt.datetime.now()
+    if not (cay / THU_MUC_AGENT).is_dir() or not (cay / TEP_REGISTRY).is_file():
+        return 2, [f"⚪ {cay} không phải cây y khoa (thiếu {THU_MUC_AGENT} hoặc {TEP_REGISTRY})"]
+    rc, out = _git(cay, "rev-parse", "-q", "--verify", "MERGE_HEAD")
+    if rc != 0:
+        return 2, ["⚪ không có phép `git merge` đang dở (thiếu MERGE_HEAD) — công cụ chỉ gỡ xung đột của merge, "
+                   "không hỗ trợ rebase/cherry-pick (luật: gộp nhánh chính bằng merge, không rebase)"]
+    merge_head = out.decode().strip()
+    rc, out = _git(cay, "diff", "--name-only", "--diff-filter=U")
+    if rc != 0:
+        return 2, ["⚪ không đọc được danh sách tệp xung đột"]
+    xung_dot = sorted(x for x in out.decode("utf-8", "replace").split("\n") if x)
+    so = {TEP_REGISTRY, TEP_MANIFEST}
+    ngoai = [x for x in xung_dot if x not in so]
+    if ngoai:
+        return 1, [f"🟠 còn {len(ngoai)} tệp xung đột ngoài sổ đăng ký: {', '.join(ngoai[:8])} — gỡ tay (giữ ý cả hai phía) "
+                   "rồi chạy lại; công cụ chỉ gỡ registry/manifest"]
+    if not xung_dot:
+        return 0, ["✓ không có tệp xung đột nào — không cần gỡ sổ đăng ký"]
+    rc, out = _git(cay, "merge-base", "HEAD", merge_head)
+    if rc != 0:
+        return 2, ["⚪ không tìm được điểm chung HEAD ↔ MERGE_HEAD"]
+    goc_chung = out.decode().strip()
+    doi = _dong_doi(cay, goc_chung, "HEAD", TEP_REGISTRY)
+    if doi is None:
+        return 2, ["⚪ không đọc được thay đổi registry phía nhánh"]
+    la = [d for d in doi if not MAU_DONG_CHO_PHEP.fullmatch(d[1:])]
+    if la:
+        vd = next((d for d in la if d[0] == "+"), la[0])
+        return 1, [f"🟠 phía nhánh đổi {TEP_REGISTRY} NGOÀI hằng SHA/chú thích ({len(la)} dòng, vd «{vd[:80]}») — "
+                   "lấy bản của nhánh chính sẽ làm mất thay đổi đó; gỡ tay"]
+    rc, _ = _git(cay, "checkout", merge_head, "--", TEP_REGISTRY, TEP_MANIFEST)
+    if rc != 0:
+        return 3, [f"✗ không lấy được {TEP_REGISTRY}/{TEP_MANIFEST} từ MERGE_HEAD"]
+    r = chay([sys.executable, "-B", "scripts/regenerate_agent_manifest.py", "--write"], cwd=cay, capture_output=True, text=True,
+             encoding="utf-8", errors="replace")
+    m = MAU_SHA_MOI.search(r.stdout or "")
+    if r.returncode != 0 or not m:
+        return 3, [f"✗ sinh lại manifest hỏng (mã {r.returncode}) ở {cay} — registry/manifest đang là bản MERGE_HEAD"]
+    tom = _git(cay, "log", "-1", "--format=%h %s", merge_head)[1].decode("utf-8", "replace").strip()
+    reg = cay / TEP_REGISTRY
+    try:
+        reg.write_text(cap_nhat_sha(reg.read_text(encoding="utf-8"), m.group(1),
+                                    f"{luc:%d/%m/%Y}: gộp nhánh chính (tới {textwrap.shorten(tom, 72, placeholder='…')}) — gỡ xung đột sổ đăng ký agent, sinh "
+                                    "lại manifest (tools/dong_bo_agent_y_khoa.py --go-xung-dot)."),
+                       encoding="utf-8", newline="\n")
+    except ValueError as e:
+        return 3, [f"✗ {e}"]
+    r = chay([sys.executable, "-B", "scripts/regenerate_agent_manifest.py", "--check"], cwd=cay, capture_output=True, text=True,
+             encoding="utf-8", errors="replace")
+    if r.returncode != 0:
+        return 3, [f"✗ regenerate_agent_manifest.py --check KHÔNG đạt ở {cay}"]
+    if _git(cay, "add", "--", TEP_REGISTRY, TEP_MANIFEST)[0] != 0:
+        return 3, ["✗ git add registry/manifest hỏng"]
+    return 0, [f"✓ đã gỡ xung đột sổ đăng ký ở {cay}: registry + manifest theo MERGE_HEAD {merge_head[:8]}, SHA mới "
+               f"{m.group(1)[:12]}…, --check đạt, đã `git add` (CHƯA commit) — chạy test rồi commit với "
+               "EBM_WORKSPACE_ROOT=<gốc OneDrive>"]
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="PR cặp cho agent gốc → bản sao repo y khoa (báo cáo mặc định)")
     ap.add_argument("--nhanh", default=NHANH_Y_KHOA, help="nhánh mặc định của repo y khoa")
@@ -344,9 +435,15 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--mo-pr", action="store_true", help="cùng --ap-dung: đẩy nhánh và mở PR bằng gh")
     ap.add_argument("--vao", type=Path, default=None,
                     help="chép agent (HEAD gốc) vào worktree y khoa ĐANG CÓ + manifest + SHA + --check; không commit")
+    ap.add_argument("--go-xung-dot", type=Path, default=None,
+                    help="gỡ xung đột sổ đăng ký agent của phép git merge đang dở ở worktree y khoa; không commit")
     ap.add_argument("--sinh-trach-nhiem", action="store_true",
                     help="cùng --vao: sinh lại khối trách nhiệm agent ở gốc theo PHAN_CONG của cây đích trước khi chép")
     a = ap.parse_args(argv)
+    if a.go_xung_dot is not None:
+        ma, dong = go_xung_dot_registry(a.go_xung_dot.expanduser().resolve())
+        print("\n".join(dong))
+        return ma
     if a.vao is not None:
         cay = a.vao.expanduser().resolve()
         if a.sinh_trach_nhiem:
