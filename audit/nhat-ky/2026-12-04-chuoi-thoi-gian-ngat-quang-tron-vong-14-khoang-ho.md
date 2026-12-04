@@ -1,4 +1,4 @@
-# 04/12/2026 — Chuỗi thời gian ngắt quãng: kịch bản trọn vòng lộ mười ba khoảng hở từ cỡ mẫu G3 tới bản thảo G7 và gói G10
+# 04/12/2026 — Chuỗi thời gian ngắt quãng: kịch bản trọn vòng lộ mười bốn khoảng hở từ cỡ mẫu G3 tới bản thảo G7 và gói G10
 
 **Bối cảnh.** Bác sĩ (04/12/2026, nguyên văn): «Thực hiện nâng cấp hệ thống tốt nhất theo đề xuất». Việc (c) của đề
 xuất: thêm biến thể chuỗi thời gian ngắt quãng (interrupted time series, ITS) và chạy kịch bản trọn vòng
@@ -129,6 +129,22 @@ hồi quy phân đoạn + kiểm chéo R nlme/emmeans + SPSS MIXED (103ddb0c), k
   gian)». 9 đột biến KC-ITS-BANG1-LOAI, -NHOM, -BO, -KHONG-KD, -NHAN-KD, KC-ITS-G7-NHAN-GIAI-DOAN, -DV-NHOM,
   -TIEU-DE-BANG1, -TIEU-DE-BANG1-KHUNG.
 
+## Khoảng hở 14 — (lộ trên CI) mốc sinh checkpoint G3 là lúc GHI, không phải lúc ĐỌC thượng nguồn
+
+- **Triệu chứng:** CI PR y khoa #510 (head 633290e8) đỏ ở `gia-lap (cohort_its)`: «⛔ cohort_its G10 = BLOCKED
+  ['G10-AUTO-03', 'G10-HUMAN-05']» — `run_g10_assemble` mã 3 «chạy lại mọi cổng stale trước G10». Trên Mac lượt 6
+  PASS vì G3 chỉ mới hơn G2 100,9 s (< dung sai cùng đợt 120 s).
+- **Nguyên nhân gốc (đo):** bộ giả lập chạy lại G3 sau khi G2 ký (G3 đọc design_code của G2). G3 của ITS mô phỏng
+  REML-AR(1) cho N chính + 9 ô bảng độ nhạy — riêng bảng độ nhạy 86 s trên Mac, ô lực 90 % × hiệu ứng 0,8 tìm tới
+  186 điểm sau mất 37 s; máy CI chậm ≈ 2,2 lần — rồi mới ghi checkpoint. `pipeline_freshness` coi mtime checkpoint
+  là lúc cổng «đọc» thượng nguồn (ngầm giả định bộ sinh chạy tức thì) ⇒ G2 — phụ thuộc HAI CHIỀU G2↔G3 vì nhúng N
+  của G3 — bị báo cũ dù G3 đọc G2 sau khi G2 ký. Mốc cuối lượt còn sai theo chiều nguy hiểm: thượng nguồn đổi TRONG
+  lúc bộ sinh chạy trông như đã được đọc. Nhớ đệm mô phỏng không cứu được (59/67 lượt mô phỏng là duy nhất).
+- **Vá (424b13e3):** `pipeline_freshness.ghi_checkpoint_moc_doc_dau_vao` — checkpoint mang mtime = lúc bộ sinh bắt
+  đầu đọc thượng nguồn (mốc ở tương lai ⇒ giữ mtime lúc ghi); `run_g3_auto` lấy mốc ngay sau `parse_args`. Không nới
+  `SAME_RUN_TOLERANCE_S`, không miễn trừ. `tests/test_g3_moc_doc_dau_vao_20261205.py` 4 ca (gồm đối chứng tái hiện
+  «G2 cũ vì G3» và ca thượng nguồn đổi trong lúc G3 chạy); 4 đột biến KC-G3-MOC-DOC-UTIME, -TUONG-LAI, -GHI, -LUC.
+
 ## Dạy agent
 
 `phan-tich-thong-ke` (bản gốc + bản trong repo y khoa, manifest sinh lại): danh mục hình `its` và lệnh
@@ -150,8 +166,16 @@ trỏ DÒNG SAP §9 (không phải cụm trơn ở §8). Đột biến KC-ITS-KB
   định kỳ 358 mục, 100 mục KC-ITS-* — mọi mục mới bị bắt.
 - Lượt 6 lộ thêm một lỗi trình bày nhỏ (§5/Bàn luận «…thiết kế này., N = 40…» khi mô tả bộ tính kết thúc bằng dấu
   chấm) — vá `bo_cham_cuoi_g7`, 3 đột biến KC-ITS-G7-CHAM-CUOI*.
+- Sau khoảng hở 14: lượt trọn vòng 7 ngoại tuyến PASS G10, G3 − G2 = 16,5 s (lượt 6: 100,9 s) — cặp «thượng nguồn
+  mới hơn» duy nhất, `find_stale_gates` rỗng; `kiem_gia_lap_16 --kich-ban cohort_its` mã 0; bộ liên quan 675 đạt;
+  sổ đột biến 362 mục.
 - PR y khoa: drluanbv175/medical-ebm-automation#510.
 
 **Bẫy cho lần sau:** biến thể thiết kế chạy trên mã chuỗi của thiết kế khác (ITS trên `cohort`) thì MỌI khâu đọc mã
 chuỗi (nhãn G1, đơn vị G3/G7, Bảng 1 G6, danh mục hình, Hình 2 G10, yếu tố nhiễu G10) phải hỏi biến thể trước — tra
 `bien_the_thiet_ke.tra(meta)` trước khi rơi về khuôn của mã chuỗi.
+
+**Bẫy thứ hai:** bộ sinh cổng chạy LÂU (mô phỏng, tải mạng) phải ghi checkpoint bằng mốc ĐỌC đầu vào
+(`ghi_checkpoint_moc_doc_dau_vao`) — mốc cuối lượt làm cặp phụ thuộc hai chiều G2↔G3 «cũ» giả trên máy chậm và che
+thượng nguồn đổi giữa lượt. Lượt Mac PASS sát ngưỡng (100,9/120 s) không phải bằng chứng CI sẽ PASS — soát khoảng
+cách mtime các cặp phụ thuộc sau mỗi lượt trọn vòng.
