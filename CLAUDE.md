@@ -122,6 +122,7 @@ Bất biến luôn áp dụng:
 
 ## 8. Hệ nghiên cứu G0–G10 (`medical-ebm-automation/`) → tầng 2 `nghien-cuu-chi-tiet.md` (ĐỌC trước khi sửa cổng/đề tài)
 - Mỗi đề tài một thư mục `exports/<study>/`. Cổng cứng và vai: nguồn sự thật DUY NHẤT `tools/gate_contract.py::_GATE_REQUIRED_STAKEHOLDERS` (doctrine đếm khớp: `tools/verify_hard_gate_count_consistency.py`). Bác sĩ điền xác nhận ở `exports/<study>/study_meta.json → gate_params.Gx`, KHÔNG ở tệp `.md` (bị ghi đè khi chạy lại).
+- **Phiên bản khoá bất biến** (P-13, bác sĩ 03/12): cổng đã khoá không sửa trực tiếp — chỉ thay bằng phiên bản mới qua CAPA (`so_khoa.py mo` → sửa → khoá vN+1; vN giữ bản lưu băm `qms/luu_tru/`) → tầng 2.
 - Cả 11 cổng có `tools/gN_quality_gate.py`; `approve_gate.py` chấm quality gate TRƯỚC khi ghi ledger. Tên artifact là HỢP ĐỒNG — không đổi. G3 không ký nhưng CHẶN CỨNG; effect size phải có nguồn (PMID/DOI/MCID) — không bịa. G8 đòi báo cáo của người phản biện THẬT (máy không sinh).
 - Lệnh: `python3 tools/study_readiness.py --study <mã>` (cố ý bi quan) · `python3 tools/list_studies.py` · `python3 tools/kiem_chi_tiet_he_nghien_cuu.py --study <mã>` · `python3 tools/nhat_quan_xuyen_cong.py --study <mã>` · `python3 tools/verify_exports_integrity.py`.
 - Sửa văn bản hàng loạt phải bảo vệ placeholder; số liệu đề cương phải có nguồn thật. Đề tài thật: `hai-long-benh-nhan-C1a-BVQY175` · `btm-dtd2-ngoai-tru-BVQY175` — tiến độ: `study_readiness.py`.
