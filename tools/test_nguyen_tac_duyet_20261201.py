@@ -337,8 +337,8 @@ def test_cong_chan_phan_he_chua_xong_la_viec_may_van_thong_bao(tmp_path, tdx):
 
 def _pr(so, ci="xanh", files=()):
     roll = {"xanh": [{"conclusion": "SUCCESS"}], "do": [{"conclusion": "FAILURE"}]}[ci]
-    return {"number": so, "createdAt": "2026-12-01T00:00:00Z", "baseRefName": "master", "isDraft": False,
-            "statusCheckRollup": roll, "files": [{"path": f} for f in files]}
+    return {"number": so, "createdAt": "2026-12-01T00:00:00Z", "baseRefName": "master", "headRefName": f"nhanh/pr-{so}",
+            "isDraft": False, "statusCheckRollup": roll, "files": [{"path": f} for f in files]}
 
 
 def test_pr_he_thong_may_gop_pr_y_khoa_bac_si_duyet(tdx, monkeypatch):
@@ -492,12 +492,20 @@ def test_phep_danh_gia_hong_la_chua_do_duoc(monkeypatch):
     assert d["ket"] == "chưa đo được" and "RuntimeError" in d["can_cu"] and not g["bon_tru"]["san_sang_quyet"]
 
 
+TD_DAT = {"ma": "tac_dong_khau", "ket": "đạt", "can_cu": "#9: không chạm nội dung khoá của khâu nào"}
+
+
 def test_danh_gia_cua_giac_quan_nguon_duoc_dung():
     viec = "1 PR mang nội dung y khoa cần bác sĩ duyệt (sổ cái/xác nhận cổng/khoá/nguyên tắc): #9"
     lenh = "gh pr view <số> --json files,statusCheckRollup,mergeable"
     g = N.goi_duyet(viec, lenh, "TQ-12")
     assert next(x for x in g["bon_tru"]["danh_gia"] if x["ma"] == "ci_pr")["ket"] == "chưa đo được"
     g = N.goi_duyet(viec, lenh, "TQ-12", ghi_de={"danh_gia": [{"ma": "ci_pr", "ket": "đạt", "can_cu": "#9 CI xanh"}]})
+    # Bước 3 (bác sĩ 03/12/2026): CI xanh mà gói THIẾU danh sách khâu bị ảnh hưởng ⇒ máy chặn (gói chưa sẵn sàng).
+    assert not g["bon_tru"]["san_sang_quyet"]
+    assert any("danh sách khâu bị ảnh hưởng" in x for x in g["bon_tru"]["con_thieu"]), g["bon_tru"]["con_thieu"]
+    g = N.goi_duyet(viec, lenh, "TQ-12", ghi_de={"danh_gia": [{"ma": "ci_pr", "ket": "đạt", "can_cu": "#9 CI xanh"},
+                                                               TD_DAT]})
     assert g["bon_tru"]["san_sang_quyet"], g["bon_tru"]["con_thieu"]
     g = N.goi_duyet(viec, lenh, "TQ-12", ghi_de={"danh_gia": [{"ma": "ci_pr", "ket": "chưa đạt", "can_cu": "#9 CI do"}]})
     assert not g["bon_tru"]["san_sang_quyet"], "CI đỏ là việc của hệ ⇒ chưa trình"
@@ -544,6 +552,8 @@ def test_pr_y_khoa_mang_danh_gia_ci(tdx, monkeypatch):
     def chay(prs):
         def _f(lenh):
             lenh_da_goi.append(lenh)
+            if lenh[:2] == ["gh", "api"]:  # study_meta hai phía (tiêu chí tac_dong_khau): gate_params không đổi
+                return json.dumps({"gate_params": {"G1": {"x": 1}}})
             return json.dumps(prs)
         return _f
     do = {**_pr(2, ci="do", files=["exports/c1a/study_meta.json"]), "mergeable": "MERGEABLE"}
@@ -581,3 +591,188 @@ def test_vang_repo_y_khoa_la_chua_do_duoc_khong_phai_chua_dat(tmp_path):
     g = N.goi_duyet("x", "xem exports/.../HO-SO.md và tools/khong_co_that_20261201.py", "TQ-10", goc_mea=vang)
     d = next(x for x in g["bon_tru"]["danh_gia"] if x["ma"] == "can_cu")
     assert d["ket"] == "chưa đạt", "đường dẫn rút gọn là lỗi thật, vắng repo cũng không che được"
+
+
+# ───────────────────────── bước 3 (bác sĩ 03/12/2026): gói kèm ĐỦ danh sách khâu bị ảnh hưởng ─────────────────────────
+def _ptd(muc="CAO", ma=1, khong_do=(), anh=None, nguon="so_khoa"):
+    """Thay `phan_tich_tac_dong.py --json` (ngoại tuyến); ghi lại lệnh đã gọi."""
+    anh = anh if anh is not None else [
+        {"gate": "G1", "quan_he": "goc", "da_khoa": True, "co_tai_lieu": True, "chu_ky": []},
+        {"gate": "G4", "quan_he": "ha_nguon", "da_khoa": False, "co_tai_lieu": True,
+         "chu_ky": ["STATISTICIAN", "STATISTICIAN"]}]
+    goi = []
+
+    def _f(lenh):
+        goi.append(lenh)
+        d = {"muc_do": muc, "anh_huong": anh, "khong_do": list(khong_do)}
+        if nguon is not None:
+            d["nguon_khoa"] = nguon
+        return ma, json.dumps(d)
+    _f.goi = goi
+    return _f
+
+
+def _ctx(viec, chay=None):
+    return {"viec": viec, "lenh": "x", "goi": {}, "goc_mea": Path("/khong-co-repo-y-khoa"), "chay": chay or _ptd()}
+
+
+def test_tac_dong_khau_la_tieu_chi_chuan_bi_cua_quyet_dinh_cham_khau():
+    for tq in ("TQ-01", "TQ-04", "TQ-12"):
+        assert "tac_dong_khau" in N.CHUAN_BON_TRU[tq]["tieu_chi"], tq
+    assert N.TIEU_CHI["tac_dong_khau"][2] is True, "tiêu chí CHUẨN BỊ ⇒ thiếu danh sách thì gói chưa sẵn sàng (máy chặn)"
+
+
+def test_tac_dong_khau_dong_khong_cham_de_tai_la_dat():
+    ket, cc = N._dg_tac_dong_khau(_ctx("3 mục apply có nguồn tổng hợp mới hơn"))
+    assert ket == "đạt" and "không chạm khâu" in cc
+
+
+@pytest.mark.parametrize("viec", ["1 PR mang nội dung y khoa cần bác sĩ duyệt: #9", "C1a: đổi mục tiêu nghiên cứu"])
+def test_tac_dong_khau_khong_suy_duoc_khau_la_chua_do(viec):
+    assert N._dg_tac_dong_khau(_ctx(viec))[0] == "chưa đo được"
+
+
+def test_tac_dong_khau_do_duoc_thi_can_cu_la_chinh_danh_sach():
+    ch = _ptd()
+    ket, cc = N._dg_tac_dong_khau(_ctx("C1a: đổi mục tiêu ở G1 và G0 sau khi đã khoá", ch))
+    assert ket == "đạt"
+    assert "khâu bị ảnh hưởng: G1, G4" in cc and "ĐÃ KHOÁ (theo sổ khoá): G1" in cc and "G4 (STATISTICIAN)" in cc
+    assert [x[-2] for x in ch.goi] == ["G0", "G1"], "mỗi khâu nêu trên dòng một lượt, theo thứ tự khâu"
+    assert ch.goi[0][-5:-2] == ["--study", "hai-long-benh-nhan-C1a-BVQY175", "--cong"]
+
+
+@pytest.mark.parametrize("ptd", [_ptd(ma=0), _ptd(muc="KHONG_DO_DUOC", ma=2), _ptd(muc="LA", ma=1),
+                                 _ptd(khong_do=["G4: trạng thái khoá/tài liệu không đo được"])])
+def test_tac_dong_khau_danh_sach_chua_du_tin_la_chua_do(ptd):
+    assert N._dg_tac_dong_khau(_ctx("C1a: đổi G1", ptd))[0] == "chưa đo được"
+
+
+@pytest.mark.parametrize("tra", [(1, "{hỏng"), (1, json.dumps({"muc_do": "CAO"})), (1, "[]")])
+def test_tac_dong_khau_json_hong_hoac_thieu_danh_sach_la_chua_do(tra):
+    assert N._dg_tac_dong_khau(_ctx("C1a: đổi G1", lambda _l: tra))[0] == "chưa đo được"
+
+
+def test_tac_dong_khau_so_cai_loi_van_co_danh_sach_khau():
+    assert N._dg_tac_dong_khau(_ctx("C1a: đổi G1", _ptd(khong_do=["sổ cái phê duyệt: ValueError: x"])))[0] == "đạt"
+
+
+@pytest.mark.parametrize("ten,khau", [
+    ("G1_A2_PROTOCOL_DESIGN_x.md", "G1"), ("G10_A14_x.json", "G10"), ("G1_checkpoint.json", None),
+    ("G1_QUALITY_REPORT.json", None), ("G1_A2_x.docx", None), ("G1_A2_x.md.bak", None),
+    ("A12_CITATION_VERIFICATION_x.md", None), ("DE_CUONG_THONG_NHAT_x.md", None), ("g1_x.md", None)])
+def test_khau_noi_dung_khoa_cung_luat_so_khoa_du_bao(ten, khau):
+    assert N.khau_noi_dung_khoa(ten) == khau
+
+
+def test_khau_pr_cham_tep_gn_va_gate_params_doi():
+    def meta(duong):
+        assert duong == "exports/a/study_meta.json"
+        return ({"gate_params": {"G0": {"p": 1}, "G3": {"n": 1}}},
+                {"gate_params": {"G0": {"p": 2}, "G3": {"n": 1}}, "khoa_khac": 1})
+    cham, loi = N.khau_pr_cham(["exports/a/G2_X.md", "exports/a/qms/CAPA-1.json", "exports/a/study_meta.json",
+                                "exports/b/A12_X.md", "tools/x.py", "exports/a/G2_checkpoint.json",
+                                "exports/a/approval_ledger.json"], meta)
+    assert cham == {"a": ["G0", "G2"]} and loi == []
+
+
+def test_khau_pr_cham_study_meta_moi_hoac_khong_doc_duoc():
+    cham, loi = N.khau_pr_cham(["exports/a/study_meta.json"], lambda d: (None, {"gate_params": {"G1": 1}}))
+    assert cham == {"a": ["G1"]} and loi == []
+
+    def hong(_d):
+        raise ValueError("x")
+    cham, loi = N.khau_pr_cham(["exports/a/study_meta.json", "exports/a/G3_X.md"], hong)
+    assert cham == {"a": ["G3"]} and len(loi) == 1 and "exports/a/study_meta.json" in loi[0]
+
+
+def test_danh_gia_tac_dong_pr_gop_moi_pr_do_mot_lan_moi_khau():
+    ch = _ptd()
+    dg = N.danh_gia_tac_dong_pr([("#1", ["exports/a/G1_X.md"], None), ("#2", ["exports/a/G1_Y.md"], None),
+                                 ("#3", ["exports/a/A12_X.md"], None)], Path("/khong-co"), ch)
+    assert dg["ma"] == "tac_dong_khau" and dg["ket"] == "đạt"
+    assert "#1 a chạm G1" in dg["can_cu"] and "#2 a chạm G1" in dg["can_cu"] and "#3: không chạm" in dg["can_cu"]
+    assert len(ch.goi) == 1, "cùng (đề tài, khâu) chỉ đo một lần"
+
+
+def test_danh_gia_tac_dong_pr_mot_pr_chua_do_thi_ca_tieu_chi_chua_do():
+    def hong(_d):
+        raise OSError("mạng")
+    dg = N.danh_gia_tac_dong_pr([("#1", ["exports/a/G1_X.md"], None), ("#2", ["exports/b/study_meta.json"], hong)],
+                                Path("/khong-co"), _ptd())
+    assert dg["ket"] == "chưa đo được" and dg["can_cu"].startswith("#2") and "#1 a chạm G1" in dg["can_cu"]
+    dg = N.danh_gia_tac_dong_pr([("#1", ["exports/a/G1_X.md"], None)], Path("/khong-co"),
+                                _ptd(muc="KHONG_DO_DUOC", ma=2))
+    assert dg["ket"] == "chưa đo được"
+
+
+def _gh_pr(prs, meta_theo_ref=None, api_tra=None):
+    goi = []
+
+    def _f(lenh):
+        goi.append(lenh)
+        if lenh[:2] == ["gh", "api"]:
+            if api_tra is not None:
+                return api_tra(lenh)
+            return json.dumps((meta_theo_ref or {}).get(lenh[-1].rsplit("?ref=", 1)[1], {}))
+        return json.dumps(prs)
+    _f.goi = goi
+    return _f
+
+
+def test_giac_quan_pr_mang_danh_sach_khau_tinh_tu_tep_cua_pr(tdx, monkeypatch):
+    monkeypatch.delenv("CLAUDE_CODE_REMOTE", raising=False)
+    monkeypatch.setattr(tdx, "_owner_repo_tu_remote", lambda d: "chu/repo")
+    pr = {**_pr(7, files=["exports/c1a/study_meta.json"]), "mergeable": "MERGEABLE"}
+    gh = _gh_pr([pr], {"master": {"gate_params": {"G1": {"muc_tieu": "cũ"}}},
+                       "nhanh%2Fpr-7": {"gate_params": {"G1": {"muc_tieu": "mới"}}}})
+    ch = _ptd()
+    ra = tdx.giac_quan_pr_cho_gop([("gốc", Path("."))], chay=gh, chay_ptd=ch)
+    dg = {d["ma"]: d for d in ra[-1][4]["goi"]["danh_gia"]}
+    assert dg["tac_dong_khau"]["ket"] == "đạt" and "#7 c1a chạm G1" in dg["tac_dong_khau"]["can_cu"]
+    assert "ĐÃ KHOÁ (theo sổ khoá): G1" in dg["tac_dong_khau"]["can_cu"]
+    api = [x for x in gh.goi if x[:2] == ["gh", "api"]]
+    assert [x[-1] for x in api] == ["repos/chu/repo/contents/exports/c1a/study_meta.json?ref=master",
+                                    "repos/chu/repo/contents/exports/c1a/study_meta.json?ref=nhanh%2Fpr-7"]
+    assert "headRefName" in gh.goi[0][gh.goi[0].index("--json") + 1].split(",")
+    out, _ = N.chuan_hoa(ra)
+    assert out[-1][1] == "👤" and out[-1][4]["goi"]["bon_tru"]["san_sang_quyet"], out[-1][4]["goi"]["bon_tru"]
+
+
+def test_giac_quan_pr_khong_doc_duoc_study_meta_thi_goi_chua_san_sang(tdx, monkeypatch):
+    monkeypatch.delenv("CLAUDE_CODE_REMOTE", raising=False)
+    monkeypatch.setattr(tdx, "_owner_repo_tu_remote", lambda d: "chu/repo")
+    pr = {**_pr(7, files=["exports/c1a/study_meta.json"]), "mergeable": "MERGEABLE"}
+    gh = _gh_pr([pr], api_tra=lambda _l: "error connecting to api.github.com")
+    ra = tdx.giac_quan_pr_cho_gop([("gốc", Path("."))], chay=gh, chay_ptd=_ptd())
+    dg = {d["ma"]: d for d in ra[-1][4]["goi"]["danh_gia"]}
+    assert dg["tac_dong_khau"]["ket"] == "chưa đo được"
+    out, _ = N.chuan_hoa(ra)
+    assert out[-1][1] == "🤖", "gói thiếu danh sách khâu ⇒ máy chặn: dòng 🤖 hoàn thiện đi kèm"
+
+
+def test_giac_quan_pr_study_meta_moi_o_nhanh_pr_la_404_mot_phia(tdx, monkeypatch):
+    monkeypatch.delenv("CLAUDE_CODE_REMOTE", raising=False)
+    monkeypatch.setattr(tdx, "_owner_repo_tu_remote", lambda d: "chu/repo")
+    pr = {**_pr(7, files=["exports/moi/study_meta.json"]), "mergeable": "MERGEABLE"}
+    gh = _gh_pr([pr], api_tra=lambda x: ("gh: Not Found (HTTP 404)" if x[-1].endswith("=master")
+                                         else json.dumps({"gate_params": {"G0": {"p": 1}}})))
+    ra = tdx.giac_quan_pr_cho_gop([("gốc", Path("."))], chay=gh, chay_ptd=_ptd())
+    dg = {d["ma"]: d for d in ra[-1][4]["goi"]["danh_gia"]}
+    assert dg["tac_dong_khau"]["ket"] == "đạt" and "#7 moi chạm G0" in dg["tac_dong_khau"]["can_cu"]
+
+
+def test_giac_quan_pr_cong_cu_vang_la_chua_do_khong_phai_dat(tdx, tmp_path):
+    dg = tdx._danh_gia_tac_dong_pr([("#1", ["exports/a/G1_X.md"], None)], tmp_path, _ptd())
+    assert dg["ket"] == "đạt"
+    tdx.REPO = tmp_path  # nguyen_tac_duyet.py vắng
+    dg = tdx._danh_gia_tac_dong_pr([("#1", ["exports/a/G1_X.md"], None)], tmp_path, _ptd())
+    assert dg["ma"] == "tac_dong_khau" and dg["ket"] == "chưa đo được" and "lỗi" in dg["can_cu"]
+
+
+def test_tac_dong_khau_ban_cong_cu_khong_khai_nguon_khoa_la_chua_do():
+    """Đo thật 03/12/2026: bản trước bước 3 (khoá theo tiến độ) báo C1a «ĐÃ KHOÁ: không» khi G0/G1/G3 đang khoá."""
+    ket, cc = N._dg_tac_dong_khau(_ctx("C1a: đổi G1", _ptd(nguon=None)))
+    assert ket == "chưa đo được" and "SỔ KHOÁ" in cc
+    assert N._dg_tac_dong_khau(_ctx("C1a: đổi G1", _ptd(nguon="la")))[0] == "chưa đo được"
+    ket, cc = N._dg_tac_dong_khau(_ctx("C1a: đổi G1", _ptd(nguon="buoc_dang_mo")))
+    assert ket == "đạt" and "ĐÃ KHOÁ (theo tiến độ — đề tài chưa có sổ khoá): G1" in cc

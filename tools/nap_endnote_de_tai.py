@@ -726,6 +726,11 @@ def bien_nhan_toan_van(study: str, thu_muc: Path, *, endnote, kho: Path | None, 
     gắn) · False khi EndNote đo được mà không có (kể cả TLTK chưa có bản ghi) · None khi không đọc được trường tệp."""
     hom_nay = hom_nay or date.today()
     tltk, van_ban = tvt.tltk_de_tai(thu_muc, study)
+    # 03/12/2026 (chuẩn khoá — bước 1 bác sĩ duyệt): định danh trong VĂN BẢN LUẬN CỨ của từng khâu mà không có trong TLTK
+    # cũng phải có biên nhận (luật toàn văn 18/11 áp cho MỌI trích dẫn của nghiên cứu). Kiểm toán khoá thật: 8 định danh
+    # G0 của C1a chưa từng được đo. Repo y khoa chưa có `muc_luan_cu` ⇒ chỉ TLTK như trước.
+    if hasattr(tvt, "muc_luan_cu"):
+        tltk = list(tltk) + list(tvt.muc_luan_cu(thu_muc, study, tltk))
     cu, _loi = tvt.doc_bien_nhan(thu_muc, study)
     thu_muc_tv = Path(thu_muc) / THU_MUC_TOAN_VAN
     ds = []

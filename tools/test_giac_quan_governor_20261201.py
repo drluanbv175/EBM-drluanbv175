@@ -132,3 +132,38 @@ def test_schema_khop_governor_khi_co_repo_y_khoa(tdx):
         pytest.skip("cây này không có repo y khoa — đối chiếu ở máy có cả hai repo")
     nguon = gov.read_text(encoding="utf-8")
     assert f'SCHEMA_LUOT = "{tdx.SCHEMA_LUOT_GOVERNOR}"' in nguon
+
+
+def test_goi_ky_chi_trinh_khi_chuan_khoa_dat(tmp_path, tdx):
+    """Bước 2 bác sĩ duyệt 03/12/2026: chỉ khoá khi MỌI chuẩn của khâu đã đo và đều đạt ⇒ gói ký mà chuẩn khoá chưa DAT
+    (governor ⑧b) ký xong cũng bị từ chối khoá ⇒ không trình. Lượt cũ chưa có trường «chuan_khoa» ⇒ cách cũ."""
+    dat = {"ket": "DAT"}
+    kq = _luot(st={"goi_ky": [
+        {"gate": "G1", "vai": "PI", "ba_truc": dat, "chuan_khoa": {"ket": "DAT"}},
+        {"gate": "G2", "vai": "PI", "ba_truc": dat, "chuan_khoa": {"ket": "CHUA_DO"}},
+        {"gate": "G3", "vai": "PI", "ba_truc": dat, "chuan_khoa": {"ket": "KHONG_DO"}},
+        {"gate": "G4", "vai": "PI", "ba_truc": dat, "chuan_khoa": "DAT"},
+        {"gate": "G5", "vai": "PI", "ba_truc": dat}]})
+    viec = tdx.giac_quan_governor_nghien_cuu(_mea(tmp_path, kq), bay_gio=BAY_GIO)
+    goi = [v[2] for v in viec if "gói ký" in v[2]]
+    assert len(goi) == 2, goi
+    assert "gói ký G1" in goi[0] and "chuẩn khoá ĐẠT" in goi[0]
+    assert "gói ký G5" in goi[1] and "chuẩn khoá" not in goi[1]
+
+
+def test_bien_phap_khoa_chua_hieu_luc_khong_gan_nhan_mo_lai_khau(tmp_path, tdx):
+    """Bước 4 bác sĩ duyệt 03/12/2026 (governor ⑮): mục đỏ nguồn so_khoa_hieu_luc là «biện pháp khoá chưa hiệu lực» —
+    báo đỏ ưu tiên 1, đủ chữ để thấy TÁI DIỄN, KHÔNG gắn nhãn «mở lại bước đã khoá» (việc là sửa biện pháp)."""
+    mo_ta = ("BIỆN PHÁP KHOÁ CHƯA HIỆU LỰC — c1a G1 (CAPA-20261210-01, 2026-12-10T08:00:00Z): mở khoá do LỖI HỆ THỐNG "
+             "LH-01 «khoá khi chuẩn của khâu chưa đạt hoặc chưa đo» — x · TÁI DIỄN cùng loại (đã gặp: btm "
+             "CAPA-20261203-01)")
+    kq = _luot(st={"vo_khoa": [{"nguon": "so_khoa_hieu_luc", "mo_ta": mo_ta, "lenh": "x hieu-luc"},
+                               {"nguon": "so_khoa", "mo_ta": "G1 KHOÁ BỊ PHÁ", "lenh": "x kiem"}]})
+    viec = tdx.giac_quan_governor_nghien_cuu(_mea(tmp_path, kq), bay_gio=BAY_GIO)
+    do = [v for v in viec if v[0] == 1]
+    assert len(do) == 2
+    hl = [v for v in do if "BIỆN PHÁP KHOÁ" in v[2]]
+    assert len(hl) == 1 and "TÁI DIỄN" in hl[0][2] and "VỠ KHOÁ" not in hl[0][2] and hl[0][3] == "x hieu-luc"
+    assert "mở lại bước đã khoá" not in hl[0][2] and "chỉ tiêu bước 4" in hl[0][2]
+    vo = [v for v in do if "KHOÁ BỊ PHÁ" in v[2]]
+    assert len(vo) == 1 and "🔴 VỠ KHOÁ" in vo[0][2] and "mở lại bước đã khoá là quyền bác sĩ" in vo[0][2]
