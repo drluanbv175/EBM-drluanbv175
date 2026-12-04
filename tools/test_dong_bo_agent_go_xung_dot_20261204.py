@@ -62,7 +62,7 @@ MANIFEST_SELF_CHECK_SHA256 = (
 
 
 def _g(repo: Path, *args: str, check: bool = True) -> subprocess.CompletedProcess:
-    return subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, check=check)
+    return subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, encoding="utf-8", errors="replace", check=check)
 
 
 def _ghi(p: Path, ten: str, nd: str) -> None:
@@ -73,7 +73,7 @@ def _ghi(p: Path, ten: str, nd: str) -> None:
 def _sinh_lai(p: Path, ghi_chu: str) -> None:
     """Đổi agent xong thì làm đúng như PR thật: sinh manifest, thay SHA vào registry kèm chú thích, commit."""
     r = subprocess.run([sys.executable, "-B", "scripts/regenerate_agent_manifest.py", "--write"], cwd=p,
-                       capture_output=True, text=True, check=True)
+                       capture_output=True, text=True, encoding="utf-8", errors="replace", check=True)
     sha = re.search(r"MỚI: ([0-9a-f]{64})", r.stdout).group(1)
     reg = p / "runtime/agent_registry.py"
     reg.write_text(D.cap_nhat_sha(reg.read_text(encoding="utf-8"), sha, ghi_chu), encoding="utf-8", newline="\n")
@@ -120,7 +120,7 @@ def _xung_dot(p: Path) -> list[str]:
 
 def _check(p: Path) -> int:
     return subprocess.run([sys.executable, "-B", "scripts/regenerate_agent_manifest.py", "--check"], cwd=p,
-                          capture_output=True, text=True).returncode
+                          capture_output=True, text=True, encoding="utf-8", errors="replace").returncode
 
 
 def test_go_xung_dot_that_sha_theo_agent_da_gop_va_khong_commit(tmp_path):

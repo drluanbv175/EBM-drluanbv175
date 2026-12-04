@@ -402,7 +402,8 @@ def go_xung_dot_registry(cay: Path, *, luc: dt.datetime | None = None,
     rc, _ = _git(cay, "checkout", merge_head, "--", TEP_REGISTRY, TEP_MANIFEST)
     if rc != 0:
         return 3, [f"✗ không lấy được {TEP_REGISTRY}/{TEP_MANIFEST} từ MERGE_HEAD"]
-    r = chay([sys.executable, "-B", "scripts/regenerate_agent_manifest.py", "--write"], cwd=cay, capture_output=True, text=True)
+    r = chay([sys.executable, "-B", "scripts/regenerate_agent_manifest.py", "--write"], cwd=cay, capture_output=True, text=True,
+             encoding="utf-8", errors="replace")
     m = MAU_SHA_MOI.search(r.stdout or "")
     if r.returncode != 0 or not m:
         return 3, [f"✗ sinh lại manifest hỏng (mã {r.returncode}) ở {cay} — registry/manifest đang là bản MERGE_HEAD"]
@@ -415,7 +416,8 @@ def go_xung_dot_registry(cay: Path, *, luc: dt.datetime | None = None,
                        encoding="utf-8", newline="\n")
     except ValueError as e:
         return 3, [f"✗ {e}"]
-    r = chay([sys.executable, "-B", "scripts/regenerate_agent_manifest.py", "--check"], cwd=cay, capture_output=True, text=True)
+    r = chay([sys.executable, "-B", "scripts/regenerate_agent_manifest.py", "--check"], cwd=cay, capture_output=True, text=True,
+             encoding="utf-8", errors="replace")
     if r.returncode != 0:
         return 3, [f"✗ regenerate_agent_manifest.py --check KHÔNG đạt ở {cay}"]
     if _git(cay, "add", "--", TEP_REGISTRY, TEP_MANIFEST)[0] != 0:
