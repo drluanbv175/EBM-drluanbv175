@@ -2424,6 +2424,53 @@ def _qms_doi_sau(goc_mea: Path, ma: str, luc: dt.datetime) -> str | None:
 # Trình thông dịch cho lệnh gợi ý governor: venv có `cryptography` (SKILL ebm-governor-nghien-cuu-tuan dùng đúng lệnh này).
 PY_VENV_GOVERNOR = "~/.ebm-venv/bin/python"
 
+# 05/12/2026 (kiểm toán, việc N1): ba lớp hệ thống của governor (kiểm chứng · giám sát agent · quy chuẩn) đo SỐNG qua
+# `governor_nghien_cuu.py lop-he --json` thay cho phần tương ứng của lượt tuần đã lưu. `nguon` = tên công cụ bỏ «.py»
+# (governor `do_lop_he`); `tools/obsidian_viec_cho.py` giữ bản sao cùng tập — test đối chiếu.
+NGUON_LOP_HE_GOVERNOR = frozenset({"kiem_chung_he_thong", "giam_sat_agent", "lop_quy_chuan"})
+SCHEMA_LOP_HE_GOVERNOR = "ebm.governor_lop_he/1"
+
+
+def lop_he_governor_song(goc_mea: Path, giay: int = 300) -> dict | None:
+    """Đo SỐNG ba lớp hệ thống bằng `medical-ebm-automation/tools/governor_nghien_cuu.py lop-he --json` (chỉ đọc, ~7 s,
+    không cần `cryptography`). Phân loại mục nằm DUY NHẤT ở governor (`do_lop_he`) — ở đây chỉ kiểm khuôn.
+
+    Sự cố 05/12/2026 (N1): hòm việc chép «Kiểm chứng hệ thống: 16 mục chưa đo được» từ lượt tuần 04/12 trong khi
+    `kiem_chung_he_thong.py kiem --json` sống còn 4 mục chờ đo lại — ảnh chụp tuần không biết lượt nền đã làm tươi.
+    Repo y khoa vắng công cụ ⇒ None lặng (bố cục thử nghiệm). Chạy lỗi · quá giờ · JSON sai khuôn · mã thoát lệch danh
+    sách mục (lệnh `lop-he` chưa có ở repo y khoa ⇒ mã 3, đầu ra rỗng) ⇒ giác quan CHẾT + None — nơi gọi dùng ảnh chụp
+    tuần kèm nhãn tuổi, không bao giờ trình số cũ như số đo hiện hành."""
+    cong_cu = goc_mea / "tools" / "governor_nghien_cuu.py"
+    if not cong_cu.is_file():
+        return None
+    nhan = ["", "ba lớp hệ thống đo sống"]
+    _SO_GIAC_QUAN["chay"] += 1
+    py = str(VENV_PY) if VENV_PY.is_file() else sys.executable
+    try:
+        r = subprocess.run([py, "-B", str(cong_cu), "lop-he", "--json"], capture_output=True, text=True,
+                           timeout=giay, cwd=goc_mea, encoding="utf-8", errors="replace")
+    except subprocess.TimeoutExpired:
+        _ghi_chet(nhan, f"quá {giay}s")
+        return None
+    except (OSError, subprocess.SubprocessError):
+        _ghi_chet(nhan, "không chạy được")
+        return None
+    try:
+        kq = json.loads(r.stdout or "")
+    except ValueError:
+        kq = None
+    if (not isinstance(kq, dict) or kq.get("schema") != SCHEMA_LOP_HE_GOVERNOR
+            or not isinstance(kq.get("khong_do"), list) or not isinstance(kq.get("viec_he"), list)
+            or not all(isinstance(x, dict) for x in kq["khong_do"] + kq["viec_he"])):
+        _ghi_chet(nhan, f"mã thoát {r.returncode}, đầu ra không đọc được (repo y khoa đã có lệnh lop-he chưa?)")
+        return None
+    # Mã thoát nói một đằng, danh sách nói một nẻo ⇒ không tin cả hai (fail-closed, không đoán chiều).
+    ky_vong = 2 if kq["khong_do"] else (1 if kq["viec_he"] else 0)
+    if kq.get("ma_thoat") != r.returncode or ky_vong != r.returncode:
+        _ghi_chet(nhan, f"kết quả tự mâu thuẫn (mã {r.returncode}, JSON {kq.get('ma_thoat')!r}, mục suy ra {ky_vong})")
+        return None
+    return kq
+
 
 def giac_quan_governor_nghien_cuu(goc_mea: Path | None = None, bay_gio: dt.datetime | None = None
                                   ) -> list[tuple[int, str, str, str]]:
@@ -2442,24 +2489,37 @@ def giac_quan_governor_nghien_cuu(goc_mea: Path | None = None, bay_gio: dt.datet
     Cổng chặn KHÔNG nhắc lại (giác quan «cổng nghiên cứu đang chặn» đã báo). Chưa có lượt / JSON hỏng / sai khuôn ⇒ giác
     quan CHẾT; lượt cũ hơn hạn ⇒ ⚪ «chưa đo được tuần này» và KHÔNG dùng số cũ làm việc hiện hành. Sổ khoá/CAPA của MỘT
     đề tài sửa SAU mốc lượt (`_qms_doi_sau`) ⇒ kết quả lượt của riêng đề tài đó ⇒ ⚪ «chưa đo lại» (03/12/2026: CAPA đã
-    đóng mà vẫn in «🔴 VỠ KHOÁ» ưu tiên 1 — báo đỏ giả)."""
+    đóng mà vẫn in «🔴 VỠ KHOÁ» ưu tiên 1 — báo đỏ giả).
+    Ba lớp hệ thống (`nguon` ∈ NGUON_LOP_HE_GOVERNOR) đo SỐNG mỗi lần (`lop_he_governor_song`, 05/12/2026 — N1) và
+    thay mục cùng nguồn của lượt tuần; không đo sống được ⇒ dùng mục của lượt tuần kèm nhãn «ảnh chụp lượt tuần …»."""
     _SO_GIAC_QUAN["chay"] += 1
     nhan = ["", "Research Governor lượt tuần"]
     goc_mea = goc_mea or _GOC_MEA
     # venv, KHÔNG python3 hệ thống: thiếu `cryptography` ⇒ chữ ký sổ cái không kiểm được, số đo cổng lệch (03/12/2026 —
     # lượt chạy theo gợi ý cũ ghi đè lượt đúng: C1a 74,7 thay vì 83,3, 2 «cổng chặn» giả). Cùng lệnh với SKILL tác vụ lịch.
     lenh_luot = f"{PY_VENV_GOVERNOR} medical-ebm-automation/tools/governor_nghien_cuu.py luot --ghi"
+    # 05/12/2026 (N1): ba lớp hệ thống đo SỐNG — độc lập với lượt tuần, nên vẫn báo khi lượt tuần vắng/cũ/hỏng.
+    song = lop_he_governor_song(goc_mea)
+    viec_song: list[tuple[int, str, str, str]] = []
+    if song is not None:
+        gio = str(song.get("luc") or "")[11:16]
+        nhan_song = f"Research Governor (đo sống {gio} UTC)" if gio else "Research Governor (đo sống)"
+        for x in song["khong_do"]:
+            _CHUA_DO.append(f"{nhan_song}: {str(x.get('mo_ta'))[:140]}")
+        for x in song["viec_he"]:
+            viec_song.append((2, "🤖", f"{nhan_song}: {str(x.get('mo_ta'))[:140]}",
+                              str(x.get("lenh") or "python3 tools/governor_nghien_cuu.py lop-he")))
     try:
         kq = json.loads((goc_mea / "state" / "governor" / "luot-gan-nhat.json").read_text(encoding="utf-8"))
     except OSError:
         _ghi_chet(nhan, "chưa có lượt governor nào được lưu — tác vụ lịch ebm-governor-nghien-cuu-tuan chưa chạy")
-        return []
+        return viec_song
     except ValueError:
         _ghi_chet(nhan, "tệp lượt governor hỏng")
-        return []
+        return viec_song
     if not isinstance(kq, dict) or kq.get("schema") != SCHEMA_LUOT_GOVERNOR or not isinstance(kq.get("de_tai"), list):
         _ghi_chet(nhan, "tệp lượt governor sai khuôn")
-        return []
+        return viec_song
     toi_da = NGAY_GOVERNOR_CU
     try:
         hc = json.loads((goc_mea / "config" / "research_governor.json").read_text(encoding="utf-8"))
@@ -2479,16 +2539,26 @@ def giac_quan_governor_nghien_cuu(goc_mea: Path | None = None, bay_gio: dt.datet
         moc = "không đọc được mốc" if tuoi is None else f"cũ {tuoi:.1f} ngày"
         _CHUA_DO.append(f"Research Governor: lượt gần nhất {moc} (hạn {toi_da} ngày) — chưa đo được tuần này; "
                         f"chạy: {lenh_luot}")
-        return []
+        return viec_song
 
     def _mo(x: object) -> str:
         return str((x or {}).get("mo_ta") if isinstance(x, dict) else x)[:140]
 
-    viec: list[tuple[int, str, str, str]] = []
+    def _la_lop_he(x: object) -> bool:
+        return isinstance(x, dict) and x.get("nguon") in NGUON_LOP_HE_GOVERNOR
+
+    # Mục ba lớp của lượt tuần: đã đo sống ⇒ bỏ (số sống thay thế); không đo sống được ⇒ giữ, GHI RÕ là ảnh chụp tuần.
+    nhan_chup = f" (ảnh chụp lượt tuần {luc.isoformat(timespec='minutes')} — chưa đo sống được)"
+    viec: list[tuple[int, str, str, str]] = list(viec_song)
     for x in kq.get("khong_do_chung") or []:
-        _CHUA_DO.append(f"Research Governor: {_mo(x)}")
+        if _la_lop_he(x) and song is not None:
+            continue
+        _CHUA_DO.append(f"Research Governor: {_mo(x)}" + (nhan_chup if _la_lop_he(x) else ""))
     for x in kq.get("viec_he_chung") or []:
-        viec.append((2, "🤖", f"Research Governor: {_mo(x)}", str((x or {}).get("lenh") or lenh_luot)))
+        if _la_lop_he(x) and song is not None:
+            continue
+        viec.append((2, "🤖", f"Research Governor: {_mo(x)}" + (nhan_chup if _la_lop_he(x) else ""),
+                     str((x or {}).get("lenh") or lenh_luot)))
     for st in kq["de_tai"]:
         if not isinstance(st, dict):
             continue
