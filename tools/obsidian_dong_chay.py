@@ -271,6 +271,44 @@ KHOANG = {k.ma: k for k in BANG_KHOANG}
 
 
 # ───────────────────────────── phân loại (thuần) ─────────────────────────────
+
+_VD_MOD = None
+
+
+def _bo_nhan_don_vi(s: str) -> str:
+    """Bỏ họ nhãn «[CẦN … đơn vị / Việt Nam / tại cơ sở …]» khỏi chữ HIỆN (vòng 4, bác sĩ 05/12/2026: «Bỏ dòng xác nhận tại đơn vị
+    với tất cả vấn đề tương tự»). Luật ở MỘT nơi — `obsidian_van_de.bo_nhan_don_vi`, nạp theo đường dẫn cạnh tệp này; không nạp
+    được ⇒ giữ nguyên chữ (không đoán). Phép ĐO (`RE_NEN_CHUA`) vẫn chạy trên chữ gốc."""
+    global _VD_MOD
+    if _VD_MOD is None:
+        import importlib.util
+        import sys
+        mod = sys.modules.get("obsidian_van_de")      # xuat_obsidian đã nạp cùng tên ⇒ dùng lại, không nạp hai bản
+        if mod is None:
+            try:
+                spec = importlib.util.spec_from_file_location("obsidian_van_de", Path(__file__).with_name("obsidian_van_de.py"))
+                mod = importlib.util.module_from_spec(spec)
+                sys.modules["obsidian_van_de"] = mod  # dataclass cần mô-đun có mặt trong sys.modules lúc thi hành
+                spec.loader.exec_module(mod)
+            except Exception:                        # noqa: BLE001 — không nạp được ⇒ giữ chữ gốc, test chốt bắt
+                sys.modules.pop("obsidian_van_de", None)
+                mod = None
+        _VD_MOD = mod if mod is not None and hasattr(mod, "bo_nhan_don_vi") else False
+    return _VD_MOD.bo_nhan_don_vi(s) if _VD_MOD else s
+
+
+def o_so_nen(c) -> str:
+    """Ô «Số nền tại đơn vị» của một chỉ số: có số nền ⇒ ✅ + chữ; chưa có ⇒ «⏳ chưa có số nền», kèm ghi chú gốc nếu sau khi bỏ
+    nhãn đơn vị vẫn còn chữ."""
+    goc = _o(c.nen)
+    hien = _bo_nhan_don_vi(goc).lstrip("⏳ ")
+    if c.co_nen:
+        return "✅ " + (_o(hien, 60) or _o(goc, 60))
+    if not goc:
+        return "⏳ chưa có số nền — ô trống"
+    return "⏳ chưa có số nền" + ((" — " + _o(hien, 60)) if hien.strip() else "")
+
+
 def ho_thiet_ke(design) -> tuple[str, bool]:
     """(họ, thuộc bảng của cổng?). Bảng của cổng: tiền tố DÀI NHẤT khớp — cùng luật `verify_dashboard.design_khong_nhan_dien`."""
     d = str(design or "").strip().lower()
@@ -694,8 +732,7 @@ def trang(cds: list, *, de_tai: list | None, kts: list | None, trien_khai: Trien
                 ", ".join(g.chi_so) or "—", _o(g.bat_dau) or "—", ", ".join("PMID %s" % p for p in g.nguon) or "—"))
         cs = chi_so_dung(trien_khai)
         L += ["", "| Chỉ số | Tên | Loại | Số nền tại đơn vị |", "|---|---|---|---|"]
-        L += ["| %s | %s | %s | %s |" % (c.ma, _o(c.ten, 110), _o(c.loai) or "—", ("✅ " + _o(c.nen, 60)) if c.co_nen
-                                         else ("⏳ chưa có số nền — " + (_o(c.nen, 60) or "ô trống"))) for c in cs]
+        L += ["| %s | %s | %s | %s |" % (c.ma, _o(c.ten, 110), _o(c.loai) or "—", o_so_nen(c)) for c in cs]
         L.append("")
 
     # ⑥ Nghiên cứu

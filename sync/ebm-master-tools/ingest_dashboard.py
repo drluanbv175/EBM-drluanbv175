@@ -1065,6 +1065,23 @@ def _acquire_standalone_ledger_lock():
         pass
 
 
+def ten_sao_luu_khong_de(backups: str, stamp: str, nhan: str) -> str:
+    """Đường dẫn tệp sao lưu CHƯA tồn tại: «EBM_MASTER_<ngày>_<nhãn>.json», trùng thì thêm «-2», «-3»…
+
+    Sự cố 05/12/2026: chạy tuần tự nhiều lệnh `--ap-dung` cùng ngày (K07 nhóm A, 8 chủ đề) — tên cũ chỉ có ngày + nhãn
+    nên mỗi lần ghi ĐÈ bản sao lưu trước; còn lại duy nhất trạng thái trước lần ghi CUỐI, mất trạng thái trước cả loạt.
+    Bản sao lưu là đường đảo ngược của Cổng B — không bao giờ được ghi đè."""
+    goc = os.path.join(backups, "EBM_MASTER_%s_%s.json" % (stamp, nhan))
+    if not os.path.exists(goc):
+        return goc
+    n = 2
+    while True:
+        p = os.path.join(backups, "EBM_MASTER_%s_%s-%d.json" % (stamp, nhan, n))
+        if not os.path.exists(p):
+            return p
+        n += 1
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("files", nargs="+")
@@ -1154,7 +1171,9 @@ def main():
     if ghi_that:
         backups = os.path.join(hub, "BACKUPS")
         os.makedirs(backups, exist_ok=True)
-        shutil.copy(master_path, os.path.join(backups, "EBM_MASTER_%s_%s.json" % (stamp, nhan_sao_luu)))
+        tep_sao_luu = ten_sao_luu_khong_de(backups, stamp, nhan_sao_luu)
+        shutil.copy(master_path, tep_sao_luu)
+        print("Sao lưu sổ cái trước khi ghi: BACKUPS/%s" % os.path.basename(tep_sao_luu))
 
     # Chỉ mục chống trùng dựng SAU bước nối tiếp: thẻ cập nhật tại chỗ có thể đã đổi DOI/PMID/topic.
     existing = {

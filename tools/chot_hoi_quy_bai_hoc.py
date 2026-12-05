@@ -12322,6 +12322,59 @@ def bh186_ban_sao_obsidian_ban_cu_khong_thanh_chu_de_va_khong_lam_ban_vault():
     return True, "bản sao Obsidian: 3 bản/2 chủ đề hiện hành, khác biệt giữa các bản của một chủ đề không phải lệch, chạy lại 0 tệp đổi, đổi khuôn ⇒ cũ, %%% sạch, mục đã rút luôn được vẽ, vault OneDrive bị từ chối, giác quan hòm việc được gọi"
 
 
+def bh187_cong_dem_muc_doc_lap_voi_bo_tach():
+    """05/12 — `split_items` của cổng (và cầu nạp sổ cái hub, build_library, make_derivatives — cùng mốc) chỉ cắt mục ở `{`
+    ngay sau là `id:`. `RoiLoanTuongTacNaoRuot_VanDong_20261129` khai `pmid`/`doi`/`design` TRƯỚC `id` ở 16/26 mục ⇒ cổng
+    chỉ thấy 10 mục, PASS 29/11; sổ cái hub chỉ có 10 thẻ của chủ đề; 5 nguồn vắng khỏi sổ xác minh nguồn. Lộ ra khi lấp
+    khoảng trống K04 của trang «Dòng chảy chứng cứ». Bất biến BH182 để lại («đếm bằng phép KHÔNG phụ thuộc bộ tách») nay
+    thành luật 2c: đếm mục bằng cân ngoặc (bỏ qua chuỗi/chú thích), CHẶN CỨNG mục không mở đầu bằng `id` và bộ tách cắt
+    thừa. Kiểm HÀNH VI: CLI thật của cổng trên dashboard tạm + quét DỮ LIỆU SỐNG: phép đếm độc lập khớp bộ tách ở mọi
+    dashboard trong kho."""
+    import importlib.util as _iu
+    import subprocess
+    import tempfile as _tf
+    cong = REPO / "sync/skills/cap-nhat-chung-cu-y-khoa/tools/verify_dashboard.py"
+    if cong.read_bytes() != (REPO / "sync/skills/dark-analyst/tools/verify_dashboard.py").read_bytes():
+        return False, "hai bản verify_dashboard.py trong git lệch byte (luật «4 bản đồng bộ byte»)"
+    khuon = ('<html><script>const DATA = { meta: { question: "T" }, items: [ {id:"ITEM-1", title:"A", pmid:"12345678"}, '
+             '%s ], summary: { conclusion: "x", doNow: [], dontDo: [], redFlags: [] } };</script></html>')
+    ca = (('{pmid:"23456789", id:"ITEM-2", title:"B"}', "không mở đầu bằng khoá id", True),
+          ('{id:"ITEM-2", title:"B", con:[{id:"O1"}]}', "đếm cân ngoặc", True),
+          ('{id:"ITEM-2", title:"B } { lạ", pmid:"23456789"}', "không mở đầu bằng khoá id", False),
+          ('{id:"ITEM-2", title:"B } { lạ", pmid:"23456789"}', "đếm cân ngoặc", False))
+    with _tf.TemporaryDirectory() as d:
+        for muc, dau, phai_chan in ca:
+            p = Path(d) / "dash.html"
+            p.write_text(khuon % muc, encoding="utf-8")
+            r = subprocess.run([sys.executable, "-B", str(cong), str(p)], capture_output=True, text=True,
+                               encoding="utf-8", timeout=120)
+            if (dau in r.stdout + r.stderr) != phai_chan:
+                return False, (f"cổng {'KHÔNG chặn' if phai_chan else 'báo oan'} mục {muc[:30]}… — mục bị gộp/cắt vô hình "
+                               "với mọi luật cấp mục và sổ cái hub")
+            dong = [ln.strip() for ln in (r.stdout + r.stderr).splitlines() if dau in ln]
+            if phai_chan and (r.returncode == 0 or not dong[0].startswith("✗")):
+                return False, f"cổng báo «{dau}» nhưng không phải LỖI CỨNG (mã {r.returncode}) — không chặn"
+    kho = REPO / "EBM-Dashboards"
+    if not kho.is_dir():
+        return True, "cổng chặn mục không mở đầu bằng id và bộ tách cắt thừa, không báo oan · không có kho dashboard trên máy này để quét"
+    spec = _iu.spec_from_file_location("_bh187_vd", cong)
+    vd = _iu.module_from_spec(spec)
+    spec.loader.exec_module(vd)
+    lech = []
+    for f in sorted(kho.glob("WebDashboard_*.html")):
+        data = vd.extract_data_block(f.read_text(encoding="utf-8", errors="replace"))
+        if not data:
+            continue
+        ds, dong = vd.muc_theo_ngoac(data)
+        if ds is None or not dong:
+            continue
+        can = [m for m in ds if not m[2]]
+        if any(not m[1] for m in can) or len(can) != len(vd.split_items(data)):
+            lech.append(f.name)
+    if lech:
+        return False, f"{len(lech)} dashboard có mục bị gộp/cắt (cổng/hub không thấy riêng): {', '.join(lech[:3])}"
+    return True, "cổng đếm mục độc lập với bộ tách, chặn mục bị gộp/cắt, không báo oan · mọi dashboard trong kho: phép đếm khớp bộ tách"
+
 def bh185_giac_quan_ci_canh_moi_workflow():
     """29/11 — cảm biến CI của hòm việc viết cứng MỘT workflow mỗi repo (`offline-ci.yml`, `kiem-tinh-da-nen.yml`)
     trong khi hai repo có 5 workflow. Giả lập 30 kịch bản thiết kế (`gia-lap-16.yml`, lịch đêm) đỏ 5 đêm liền 25→29/11,
@@ -12548,6 +12601,7 @@ BAI_HOC = [
     ("BH184", "19/11", "Bản thảo nộp tạp chí không mang nhãn/ghi chú máy (gói YDTH175 BTM chèn «[BẢN NHÁP AI]» vào bản thảo, thư, cam kết) và số trang do Word đếm (đếm tay ghi «chưa đo», Word 15/10 trang)", bh184_ban_thao_tap_chi_khong_nhan_may_va_do_trang),
     ("BH185", "29/11", "Giác quan CI canh MỌI workflow có run trên nhánh mặc định (viết cứng 1 workflow/repo ⇒ giả lập 30 kịch bản đỏ 5 đêm 25→29/11, giám sát tuần đỏ 23/11, hòm việc im lặng): tự dò .github/workflows, timed_out/startup_failure là đỏ", bh185_giac_quan_ci_canh_moi_workflow),
     ("BH186", "01/12", "Bản sao Obsidian: bản CŨ của cùng chủ đề không bị đếm như chủ đề khác (1384→274, 149→139), chạy lại không đổi tệp nào, đổi khuôn ⇒ cũ, nhãn sơ đồ sạch kể cả %%%, mục ĐÃ RÚT luôn được vẽ, vault trong OneDrive bị từ chối, giác quan hòm việc được gọi", bh186_ban_sao_obsidian_ban_cu_khong_thanh_chu_de_va_khong_lam_ban_vault),
+    ("BH187", "05/12", "Cổng đếm mục ĐỘC LẬP với bộ tách (RoiLoanTuongTacNaoRuot_VanDong 16/26 mục khai pmid trước id ⇒ cổng thấy 10, PASS 29/11, sổ cái thiếu 16 thẻ): luật 2c chặn mục không mở đầu bằng id và bộ tách cắt thừa, kho không còn dashboard lệch", bh187_cong_dem_muc_doc_lap_voi_bo_tach),
     ("BH122", "27/09", "Chu trình chứng cứ không kéo 🔴 «rút bỏ hẳn» cho ca đính-chính-bị-rút bác sĩ đã ký", bh122_chu_trinh_khong_ra_do_gia_cho_dinh_chinh_da_ky),
     ("BH150", "02/10", "Làn trình duyệt có người: FDA 401 là mã chặn bot; máy mở trang, bác sĩ tự xác nhận, máy ghi bằng chứng; lô không dừng vì chặn bot; Scopus/WoS/DynaMed chỉ thành ứng viên khi xác minh được", bh150_lan_trinh_duyet_co_nguoi_chan_bot_va_tai_khoan_bac_si),
     ("BH123", "27/09", "Sổ xác minh nhận bằng chứng trình duyệt thật cho miền chặn kiểm tự động, đúng như cổng", bh123_so_xac_minh_nhan_bang_chung_trinh_duyet_nhu_cong),

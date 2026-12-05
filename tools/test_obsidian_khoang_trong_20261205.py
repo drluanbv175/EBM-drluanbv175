@@ -276,7 +276,7 @@ def test_xuat_obsidian_sinh_hai_trang_va_muc_trong_chu_de(goc_vault):
     assert "## %s" % KT.TEN_MUC in chu_de and "Thấp do không chính xác" in chu_de
     assert "Thuốc Y — chưa đủ chứng cứ" in chu_de and KT.cum_tu_cam(tong + de_xuat + chu_de) == []
     bat_dau = (vault / X.TEN_TRANG_DAU).read_text(encoding="utf-8")
-    assert "[[%s]]" % KT.TEN_TRANG in bat_dau and "[[%s]]" % KT.TEN_TRANG_DE_XUAT in bat_dau
+    assert X.lien_trang_dau(KT.TEN_TRANG, X.DUONG_KHOANG_TRONG) in bat_dau and X.lien_trang_dau(KT.TEN_TRANG_DE_XUAT, X.DUONG_DE_XUAT) in bat_dau
 
 
 def test_hai_trang_o_chi_muc_khong_sinh_thu_muc_nghien_cuu(goc_vault):

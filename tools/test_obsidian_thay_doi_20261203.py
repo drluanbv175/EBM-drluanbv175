@@ -164,7 +164,7 @@ def test_dung_ban_sao_co_trang_va_lien_ket_o_trang_dau():
     assert "🆕 Chủ đề mới: [[A_20261101]] — Câu hỏi chủ đề" in t, "tiêu đề lấy từ câu hỏi của dashboard"
     if X.NC is not None:
         assert "✍️ [[DT-THU]] · G4 · APPROVED · STATISTICIAN (bản ghi sổ cái)" in t and "## 19/11/2026" in t
-    assert "[[Thay đổi gần đây]]" in a[X.TEN_TRANG_DAU]
+    assert X.lien_trang_dau("Thay đổi gần đây", X.DUONG_THAY_DOI) in a[X.TEN_TRANG_DAU]
     assert X.dung_ban_sao(kho, [], X.NguonRut(), HOM_NAY + dt.timedelta(days=40), de_tai=de_tai)[X.DUONG_THAY_DOI] == t, \
         "mở vault sau 40 ngày, dữ liệu y hệt ⇒ trang y hệt"
 
@@ -172,7 +172,7 @@ def test_dung_ban_sao_co_trang_va_lien_ket_o_trang_dau():
 def test_khong_nap_duoc_mo_dun_thi_tat_trang_luot_sinh_van_chay(monkeypatch):
     monkeypatch.setattr(X, "TD", None)
     a = X.dung_ban_sao([_cd("WebDashboard_EBM_A_20261101.html")], [], X.NguonRut(), HOM_NAY)
-    assert X.DUONG_THAY_DOI not in a and "[[Thay đổi gần đây]]" not in a[X.TEN_TRANG_DAU]
+    assert X.DUONG_THAY_DOI not in a and "Thay đổi gần đây]" not in a[X.TEN_TRANG_DAU]   # «X]» bắt cả [[X]] lẫn [X](…)
     assert "%s/A_20261101.md" % X.THU_MUC_CHU_DE in a
 
 
@@ -193,6 +193,8 @@ def test_da_cu_bao_cu_khi_chua_co_trang_thay_doi(tmp_path):
     if X.DCC is not None:                              # trang «Dòng chảy chứng cứ» có sẵn, khớp sổ cái/gói triển khai (05/12/2026)
         mf["tep"][X.DUONG_DONG_CHAY] = "0" * 16
         mf["dong_chay"] = {"van_tay": X.van_tay_dong_chay(goc)}
+    if X.VD is not None:                               # lớp «Hồ sơ vấn đề lâm sàng» có sẵn, đúng khuôn hiện hành (05/12/2026)
+        mf["van_de"] = {"phien_ban": X.VD.PHIEN_BAN}
     (vault / X.TEN_MANIFEST).write_text(json.dumps(mf), encoding="utf-8", newline="\n")
     cu, vi_sao = X.da_cu(vault, goc, dt.datetime(2026, 12, 3, 11, 0, 0))
     assert cu is True and "trang thay đổi gần đây chưa có" in vi_sao
