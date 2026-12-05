@@ -381,7 +381,7 @@ def test_dung_ban_sao_co_trang_lien_ket_trang_dau_va_muc_chi_o_ban_hien_hanh():
     cu, moi = _hai_ban()
     a = X.dung_ban_sao([cu, moi], [], X.NguonRut(), dt.date(2026, 12, 5),
                        dong_chay=_dc({cu.tep: 2, "WebDashboard_EBM_VanDeCuThe_A_20261201.html": 5}))
-    assert X.DUONG_DONG_CHAY in a and "[[%s]]" % D.TEN_TRANG in a[X.TEN_TRANG_DAU]
+    assert X.DUONG_DONG_CHAY in a and X.lien_trang_dau(D.TEN_TRANG, X.DUONG_DONG_CHAY) in a[X.TEN_TRANG_DAU]
     t_moi, t_cu = a["%s/%s.md" % (X.THU_MUC_CHU_DE, moi.slug)], a["%s/%s.md" % (X.THU_MUC_CHU_DE, cu.slug)]
     assert "## %s" % D.TEN_MUC in t_moi and "## %s" % D.TEN_MUC not in t_cu
     assert "chỉ có 2 thẻ của bản cũ" in t_moi, "thẻ của bản NGÀY LỚN HƠN (chưa xuất) không tính là bản cũ"
@@ -413,7 +413,7 @@ def test_tat_mo_dun_thi_luot_sinh_van_chay(monkeypatch):
     monkeypatch.setattr(X, "DCC", None)
     _, moi = _hai_ban()
     a = X.dung_ban_sao([moi], [], X.NguonRut(), dt.date(2026, 12, 5), dong_chay=None)
-    assert X.DUONG_DONG_CHAY not in a and "[[%s]]" % D.TEN_TRANG not in a[X.TEN_TRANG_DAU]
+    assert X.DUONG_DONG_CHAY not in a and "%s]" % D.TEN_TRANG not in a[X.TEN_TRANG_DAU]   # «X]» bắt cả [[X]] lẫn [X](…)
     assert "## %s" % D.TEN_MUC not in a["%s/%s.md" % (X.THU_MUC_CHU_DE, moi.slug)]
     assert X.doc_dong_chay(Path("/khong-co")) is None and X.van_tay_dong_chay(Path("/khong-co")) is None
 

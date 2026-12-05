@@ -265,7 +265,7 @@ def test_dung_ban_sao_co_trang_lien_ket_o_trang_dau_va_thuoc_tinh_cho_bases():
                        viec_cho=(hv, gv))
     t = a[X.DUONG_VIEC_CHO]
     assert X.DUONG_VIEC_CHO == "%s/Việc đang chờ.md" % X.THU_MUC_CHI_MUC
-    assert "[[Việc đang chờ]]" in a[X.TEN_TRANG_DAU]
+    assert X.lien_trang_dau("Việc đang chờ", X.DUONG_VIEC_CHO) in a[X.TEN_TRANG_DAU]
     assert t.startswith("---\n") and "\n# Việc đang chờ\n" in t and "- 🟠 Ký G2 · `TQ-02`" in t
     dau = t.split("\n---\n", 1)[0]
     for k in ('loai: "%s"' % VC.LOAI, "do_duoc_hom_viec: true", 'do_ngay_hom_viec: "2026-12-03"', "do_duoc_governor: true",
@@ -297,7 +297,7 @@ def test_lop_nghien_cuu_khong_do_duoc_thi_khong_dat_lien_ket_de_tai():
 def test_khong_nap_duoc_mo_dun_thi_tat_trang_luot_sinh_van_chay(monkeypatch):
     monkeypatch.setattr(X, "VC", None)
     a = X.dung_ban_sao([_cd("WebDashboard_EBM_A_20261101.html")], [], X.NguonRut(), dt.date(2026, 12, 3))
-    assert X.DUONG_VIEC_CHO not in a and "[[Việc đang chờ]]" not in a[X.TEN_TRANG_DAU]
+    assert X.DUONG_VIEC_CHO not in a and "Việc đang chờ]" not in a[X.TEN_TRANG_DAU]   # «X]» bắt cả [[X]] lẫn [X](…)
     assert "%s/A_20261101.md" % X.THU_MUC_CHU_DE in a
     assert X.doc_viec_cho(Path("/khong-co")) == (None, None) and X.van_tay_viec_cho(Path("/khong-co")) is None
 
@@ -315,6 +315,8 @@ def _vault_tuoi(tmp_path, goc):
     if X.DCC is not None:                              # trang «Dòng chảy chứng cứ» có sẵn, khớp sổ cái/gói triển khai (05/12/2026)
         mf["tep"][X.DUONG_DONG_CHAY] = "0" * 16
         mf["dong_chay"] = {"van_tay": X.van_tay_dong_chay(goc)}
+    if X.VD is not None:                               # lớp «Hồ sơ vấn đề lâm sàng» có sẵn, đúng khuôn hiện hành (05/12/2026)
+        mf["van_de"] = {"phien_ban": X.VD.PHIEN_BAN}
     return vault, mf
 
 

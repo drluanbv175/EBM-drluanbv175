@@ -370,7 +370,8 @@ def test_so_hong_thanh_chua_kiem_toan_bo(tmp_path, monkeypatch):
     rc, goc, vault = chay_dung(tmp_path, hai_dash_chung_pmid())
     assert doc_fm(vault / X.THU_MUC_BANG_CHUNG / "PMID 111.md")["rut_bai"] == "chua-kiem-rut-bai"
     dau = (vault / X.TEN_TRANG_DAU).read_text(encoding="utf-8")
-    assert "[!danger] Không đọc được nguồn rút bài" in dau and "không đọc được sổ rút bài (thử)" in dau
+    # Trang đầu chế độ hồ sơ vấn đề (05/12/2026, vòng 3): cảnh báo là MỘT dòng trích dẫn in đậm — không callout (trình xem chuẩn hiện thô)
+    assert "> **Không đọc được nguồn rút bài:** không đọc được sổ rút bài (thử)" in dau and "[!danger]" not in dau
 
 
 def test_nap_nguon_rut_that_voi_so_tam(tmp_path):
@@ -1011,8 +1012,16 @@ def test_chi_muc_cap_nhat_noi_tiep_va_do_tuoi_chi_lay_ban_hien_hanh(tmp_path):
     assert "[[A_20261120]]" in tuoi and "[[A_20260901]]" not in tuoi, "độ tươi của chủ đề = của bản HIỆN HÀNH"
     dau = (vault / "00 Bắt đầu.md").read_text(encoding="utf-8")
     assert re.search(r"\| Chủ đề \(mỗi chủ đề[^|]*\| 2 \|", dau) and re.search(r"\| Bản dashboard đã xuất[^|]*\| 3 \|", dau)
-    assert "[[A_20261120]]" in dau and "[[A_20260901]]" not in dau.split("## Chủ đề theo chuyên khoa")[1]
-    assert "A_20261120" in dau and "2 bản" in dau
+    # Từ 05/12/2026 trang đầu liệt kê HỒ SƠ VẤN ĐỀ (một trang mỗi chủ đề hiện hành) thay cho danh sách tên ghi chú: bản cũ không lên
+    # danh sách, vẫn truy được từ hồ sơ («Các bản trước») và ghi chú chi tiết.
+    # Từ vòng 3 (05/12/2026) liên kết của trang đầu + hồ sơ là liên kết Markdown chuẩn, đường dẫn tương đối mã hoá %20.
+    phan = dau.split("## Vấn đề lâm sàng theo chuyên khoa")[1].split("## Phụ lục kỹ thuật")[0]
+    assert "[Câu hỏi A](00%20Vấn%20đề%20lâm%20sàng/Câu%20hỏi%20A.md)" in phan and "A_20260901" not in phan, \
+        "trang đầu chỉ liệt kê bản HIỆN HÀNH"
+    hs = (vault / X.VD.THU_MUC / "Câu hỏi A.md").read_text(encoding="utf-8")
+    assert "| Hồ sơ chứng cứ đầy đủ | [Mở hồ sơ chứng cứ đầy đủ của dashboard](../03%20Chủ%20đề/A_20261120.md) |" in hs
+    assert "Các bản trước (1): [bản 01/09/2026](../03%20Chủ%20đề/A_20260901.md)" in hs
+    assert len(list((vault / X.VD.THU_MUC).glob("*.md"))) == 2, "một hồ sơ cho MỖI chủ đề hiện hành (A, C) — không cho bản cũ"
 
 
 def test_chi_muc_cap_nhat_noi_tiep_trong_khi_chua_co(tmp_path):
@@ -1024,7 +1033,7 @@ def test_chi_muc_cap_nhat_noi_tiep_trong_khi_chua_co(tmp_path):
 def test_trang_dau_huong_dan_cach_dung_tot_nhat(tmp_path):
     rc, goc, vault = chay_dung(tmp_path, hai_ban_noi_tiep())
     t = (vault / "00 Bắt đầu.md").read_text(encoding="utf-8")
-    assert "## Cách dùng tốt nhất" in t and "[[Cập nhật nối tiếp]]" in t and "-tag:#ebm/ban-cu" in t
+    assert "## Cách dùng tốt nhất" in t and "[Cập nhật nối tiếp](01%20Chỉ%20mục/Cập%20nhật%20nối%20tiếp.md)" in t and "-tag:#ebm/ban-cu" in t
     assert "Bản đồ của tôi.canvas" in t and "Ghi chú của tôi" in t and "Obsidian Sync" in t
 
 

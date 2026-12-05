@@ -569,7 +569,7 @@ def test_xuat_obsidian_khong_anh_chup_thi_lop_tat(goc_vault):
     goc, vault = goc_vault
     assert _chay(goc, vault) == 0
     assert not (vault / X.DUONG_CHUYEN_KHOA).exists()
-    assert "[[%s]]" % CK.TEN_TRANG not in (vault / X.TEN_TRANG_DAU).read_text(encoding="utf-8")
+    assert "%s]" % CK.TEN_TRANG not in (vault / X.TEN_TRANG_DAU).read_text(encoding="utf-8")   # «X]» bắt cả [[X]] lẫn [X](…)
     assert X.da_cu(vault, goc, BAY_GIO) == (False, "")
 
 
@@ -583,7 +583,7 @@ def test_xuat_obsidian_sinh_ban_do_chuyen_khoa_va_chay_lai_khong_doi(goc_vault):
     assert 'loai: "ban-do-chuyen-khoa"' in tong and 'loai: "chuyen-khoa-endnote"' in tm and 'chuyen_khoa: "Tim mạch"' in tm
     assert "[[A_20261201]] (gắn)" in tm, "khoá phiếu tháng EBM_A → slug bản hiện hành"
     assert "Thuốc Y — chưa đủ chứng cứ" in tm and "Thuốc X giảm tử vong" in tm
-    assert "[[%s]]" % CK.TEN_TRANG in (vault / X.TEN_TRANG_DAU).read_text(encoding="utf-8")
+    assert X.lien_trang_dau(CK.TEN_TRANG, X.DUONG_CHUYEN_KHOA) in (vault / X.TEN_TRANG_DAU).read_text(encoding="utf-8")
     assert X.da_cu(vault, goc, BAY_GIO) == (False, "")
     truoc = {p: p.read_bytes() for p in (vault / X.DUONG_CHUYEN_KHOA, trang_tm)}
     assert _chay(goc, vault) == 0
