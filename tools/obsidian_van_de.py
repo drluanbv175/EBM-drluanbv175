@@ -9,7 +9,7 @@ Lớp này KHÔNG thêm dữ liệu mới: nó sắp lại đúng các trường
   ① Nghiên cứu  — ai được nghiên cứu, thiết kế gì, nguồn nào (PMID/DOI)
   ② Độ chắc chắn — bằng chứng chắc đến đâu (GRADE, ai chấm; căn cứ chuẩn mực khi nguồn không phân hạng)
   ③ Khuyến cáo  — quyết định: áp dụng ngay · cân nhắc chọn lọc · chưa đủ để đổi thực hành
-  ④ Phòng khám  — làm gì hôm nay với người bệnh, điều kiện tại đơn vị
+  ④ Phòng khám  — làm gì hôm nay với người bệnh, trong bối cảnh Việt Nam
   ⑤ Người bệnh  — được gì (con số kết cục), mất gì (an toàn), theo dõi gì
   ⑥ Còn mở      — câu hỏi chưa được trả lời → hướng nghiên cứu (lấy từ lớp khoảng trống)
 và chỉ ra CHỖ CHUỖI BỊ ĐỨT ở từng khâu theo luật đo được (docstring `cho_dut`). Mỗi vấn đề có MỘT trang ở «00 Vấn đề lâm sàng»;
@@ -27,6 +27,19 @@ Vòng 3 (bác sĩ 05/12/2026: «Trình bày này không đúng chuẩn quốc t�
   - liên kết Markdown chuẩn `[chữ](đường%20dẫn.md)` (`doi_lien_ket`) thay `[[…]]` — Obsidian phân giải được (đo bằng
     `obsidian eval`: đường dẫn tương đối, mã hoá %20 đều trúng tệp) và mọi trình xem Markdown hiện thành liên kết bấm được;
     mục lục đầu trang, mã khuyến cáo bấm tới thẻ, PubMed/DOI bấm ra nguồn gốc.
+
+Vòng 4 (bác sĩ 05/12/2026: «Với cách trình bày này cũng chưa đạt chuẩn,hãy chỉnh sửa thể hiện được văn phong,đạt chuẩn quốc
+tế;Bỏ dòng xác nhận tại đơn vị với tất cả vấn đề tương tự ;Hãy hoàn thiện tất cả trong Obsidian»):
+  - thẻ khuyến cáo theo cấu trúc trình bày khuyến cáo của GRADE / RIGHT (mục 13a–c, 14) / MAGICapp: hàng tiêu đề bảng là TÊN
+    khuyến cáo; rồi theo thứ tự nội dung khuyến cáo → quyết định thực hành → độ chắc chắn của bằng chứng (GRADE), người đánh giá,
+    cơ sở của khuyến cáo → đối tượng → hiệu quả trên kết cục → tác hại → theo dõi → bối cảnh Việt Nam → loại bằng chứng → tài
+    liệu tham khảo kiểu Vancouver (ICMJE) có liên kết PubMed/DOI. Bỏ cột «Thành phần | Nội dung», bỏ số khoanh ①–⑤ ở từng hàng
+    (số khoanh chỉ còn ở sơ đồ sáu khâu), bỏ hàng «Khuyến cáo» lặp tiêu đề;
+  - bỏ cụm từ «[CẦN XÁC NHẬN TẠI ĐƠN VỊ]» khỏi MỌI trang vault (`bo_nhan_don_vi`, `bo_nhan_don_vi_data`). Bác sĩ nói rõ
+    cùng ngày: «Chỉ là bỏ cụm từ [CẦN XÁC NHẬN TẠI ĐƠN VỊ]» ⇒ ngoặc chỉ có cụm thì bỏ cả ngoặc và dọn dấu câu treo; ngoặc có cụm
+    kèm chữ khác («[CẦN XÁC NHẬN TẠI ĐƠN VỊ — CANMAT không nêu tần suất]») thì chỉ bỏ cụm, giữ phần chữ còn lại. KHÔNG xoá chữ nào
+    khác (không bỏ vế, không bỏ câu, không đụng văn xuôi ngoài ngoặc hay nhãn khác như «[CẦN ĐỌC TOÀN VĂN]», «[CẦN XÁC NHẬN]»).
+    Chỉ đổi bản sao vault — dashboard, bản đọc, Word không đổi.
 """
 from __future__ import annotations
 
@@ -37,7 +50,7 @@ from dataclasses import dataclass
 from urllib.parse import quote
 
 THU_MUC = "00 Vấn đề lâm sàng"
-PHIEN_BAN = 3                  # đổi khuôn trang hồ sơ ⇒ tăng số này (manifest `van_de.phien_ban`) — KHÔNG đụng PHIEN_BAN_KHUON chung
+PHIEN_BAN = 4                  # đổi khuôn trang hồ sơ ⇒ tăng số này (manifest `van_de.phien_ban`) — KHÔNG đụng PHIEN_BAN_KHUON chung
 CUNG_CO_KIEM_CHUNG = "Cần bác sĩ kiểm chứng"
 CHUA_XEP = "Chưa xếp chuyên khoa"
 BAN_TIN = "Bản tin cập nhật và công cụ"
@@ -50,25 +63,45 @@ TRAN_CAU_HOI_MO = 15
 RE_BAN_TIN = re.compile(r"(?i)uptodate|bản tin|cập nhật[^·]*tuần|\btuần\b|công cụ|congcu|capnhattuan")
 _TACH = re.compile(r"\s+[—–]\s+|:\s+|\s+·\s+|\s+-\s+|;\s+")
 
-GRADE = {"high": "Cao", "mod": "Trung bình", "low": "Thấp", "vlow": "Rất thấp", "na": "Không phân hạng GRADE", "": "Không phân hạng GRADE"}
+GRADE = {"high": "Cao", "mod": "Trung bình", "low": "Thấp", "vlow": "Rất thấp", "na": "Không phân hạng theo GRADE",
+         "": "Không phân hạng theo GRADE"}
 NHAN_GRADE = "Mức chắc chắn của bằng chứng (GRADE)"   # GRADE «certainty of evidence»
 NHAN_DEC = "Quyết định thực hành"
-DEC = {"apply": "Áp dụng ngay", "consider": "Cân nhắc chọn lọc", "notyet": "Chưa đủ để đổi thực hành", "": "Chưa ghi quyết định"}
+DEC = {"apply": "Áp dụng ngay", "consider": "Cân nhắc chọn lọc", "notyet": "Chưa đủ bằng chứng để thay đổi thực hành",
+       "": "Chưa ghi quyết định"}
+# Loại bằng chứng: dashboard ghi «design» bằng tên tiếng Anh ở ĐẦU chuỗi («Guideline», «RCT — đa trung tâm», «Meta — tổng quan
+# Cochrane»…). Đo 05/12/2026 trên 7190 mục: 1682 giá trị khác nhau nhưng đầu chuỗi chỉ thuộc vài loại dưới đây ⇒ dịch ĐÚNG đầu
+# chuỗi sang thuật ngữ tiếng Việt chuẩn, phần mô tả sau giữ nguyên văn; đầu chuỗi lạ ⇒ hiện nguyên văn (không đoán).
+LOAI_BANG_CHUNG = {"guideline": "Hướng dẫn thực hành lâm sàng", "rct": "Thử nghiệm ngẫu nhiên có đối chứng (RCT)",
+                   "meta": "Tổng quan hệ thống và phân tích gộp", "cohort": "Nghiên cứu đoàn hệ",
+                   "consensus": "Đồng thuận chuyên gia", "narrative review": "Tổng quan tường thuật",
+                   "cross-sectional": "Nghiên cứu cắt ngang", "cross-sectional study": "Nghiên cứu cắt ngang",
+                   "case-control": "Nghiên cứu bệnh – chứng", "case series": "Loạt ca bệnh",
+                   "systematic review": "Tổng quan hệ thống", "meta-analysis": "Phân tích gộp",
+                   "systematic review dta": "Tổng quan hệ thống độ chính xác chẩn đoán",
+                   "meta-analysis dta": "Phân tích gộp độ chính xác chẩn đoán", "review": "Tổng quan"}
+RE_DAU_THIET_KE = re.compile(r"^\s*([A-Za-z][A-Za-z -]*?)\s*(?=$|\s[—–]\s|\s*\(|,)")
 THU_TU_DEC = ("apply", "consider", "notyet", "")
+# Nhóm bằng chứng (cột tóm tắt mục 5): mã của `_loai_thiet_ke` ⇒ chữ đầy đủ cho người đọc (không dùng «/» viết tắt).
+NHOM_BANG_CHUNG = {"nhãn thuốc/cơ quan quản lý": "Nhãn thuốc, cơ quan quản lý", "hướng dẫn/đồng thuận": "Hướng dẫn, đồng thuận",
+                   "tổng quan/gộp": "Tổng quan hệ thống, phân tích gộp", "thử nghiệm ngẫu nhiên": "Thử nghiệm ngẫu nhiên",
+                   "quan sát": "Nghiên cứu quan sát", "khác": "Khác"}
 # Đúng 5 mã `NORMATIVE_BASES` của cổng `verify_dashboard.py` (mã lạ ⇒ hiện nguyên mã, cổng đã chặn ở nguồn).
-CHUAN_MUC = {"contraindication": "chống chỉ định", "drug-label": "nhãn thuốc của cơ quan quản lý",
-             "official-classification": "phân loại/tiêu chuẩn chính thức", "guideline-strong-rec": "khuyến cáo mạnh của hướng dẫn",
-             "guideline-explicit-criteria": "bộ tiêu chí tường minh của hướng dẫn (vd Beers, STOPP/START)"}
+CHUAN_MUC = {"contraindication": "chống chỉ định", "drug-label": "nhãn thuốc được cơ quan quản lý phê duyệt",
+             "official-classification": "phân loại hoặc tiêu chuẩn chính thức",
+             "guideline-strong-rec": "khuyến cáo mạnh của hướng dẫn thực hành",
+             "guideline-explicit-criteria": "bộ tiêu chí tường minh của hướng dẫn thực hành (ví dụ Beers, STOPP/START)"}
 STRENGTH = {"strong": "Mạnh", "weak": "Yếu/có điều kiện", "conditional": "Có điều kiện"}
 ETD = (("problem", "Vấn đề"), ("desirable", "Lợi ích mong muốn"), ("undesirable", "Tác hại"), ("certainty", "Độ chắc chắn"),
        ("values", "Giá trị – ưu tiên của người bệnh"), ("balance", "Cân bằng lợi – hại"), ("resources", "Nguồn lực"),
        ("equity", "Công bằng"), ("acceptability", "Chấp nhận"), ("feasibility", "Khả thi"), ("recommendation", "Khuyến cáo"),
        ("strength", "Độ mạnh"))
 KHAU = (("1", "①", "Nghiên cứu", "ai được nghiên cứu, thiết kế gì, nguồn nào (PMID/DOI)"),
-        ("2", "②", "Độ chắc chắn", "bằng chứng chắc chắn đến đâu — mức GRADE và người chấm; nguồn không phân hạng thì dựa căn cứ "
-                                   "chuẩn mực nào"),
-        ("3", "③", "Khuyến cáo", "chứng cứ thành quyết định: áp dụng ngay · cân nhắc chọn lọc · chưa đủ để đổi thực hành"),
-        ("4", "④", "Phòng khám", "làm gì hôm nay với người bệnh, cần điều kiện gì tại đơn vị"),
+        ("2", "②", "Độ chắc chắn", "bằng chứng chắc chắn đến đâu — mức GRADE và người đánh giá; nguồn không phân hạng thì dựa "
+                                   "trên cơ sở chuẩn mực nào"),
+        ("3", "③", "Khuyến cáo", "chứng cứ thành quyết định: áp dụng ngay · cân nhắc chọn lọc · chưa đủ bằng chứng để thay đổi "
+                                 "thực hành"),
+        ("4", "④", "Phòng khám", "làm gì hôm nay với người bệnh, trong bối cảnh Việt Nam"),
         ("5", "⑤", "Người bệnh", "được gì (con số kết cục), mất gì (an toàn), theo dõi gì"),
         ("6", "⑥", "Còn mở", "câu hỏi chưa được trả lời — chỗ cần nghiên cứu tiếp, rồi quay lại ①"))
 MM_KIEU = ("classDef lanh fill:#e8f5e9,stroke:#2e7d32,color:#111",
@@ -100,6 +133,13 @@ RE_CAP_NHAT = re.compile(r"(?i)^(?:\(\d+\)\s*)?(?:bản nối tiếp|bản hợp
 RE_CAU_KIEM_CHUNG = re.compile(r"(?i)^cần bác sĩ kiểm chứng\b")   # trang đã có lời nhắc ở đầu và cuối ⇒ không lặp trong kết luận
 _VIET_TAT = re.compile(r"(?:\b(?:vd|v\.v|tr|cs|al|ts|bs|ths|pgs|gs|dr|mr|ms|no|fig|vol|tb|st|sl|n)|(?<![\w])[A-ZĐ])\.$", re.I)
 RE_MA_MUC = re.compile(r"(?<![\w-])ITEM-(\d+)(?!\d)")
+# NHÃN «[CẦN XÁC NHẬN TẠI ĐƠN VỊ]» — bác sĩ 05/12/2026: «Bỏ dòng xác nhận tại đơn vị với tất cả vấn đề tương tự», rồi nói rõ «Chỉ là
+# bỏ cụm từ [CẦN XÁC NHẬN TẠI ĐƠN VỊ]». Nhãn = MỘT ngoặc vuông chứa cụm đó (kể cả khi ngoặc có thêm chữ giải thích: «[CẦN XÁC NHẬN TẠI
+# ĐƠN VỊ — đếm 2 tuần đầu làm nền]», «[BHYT CẦN XÁC NHẬN TẠI ĐƠN VỊ]» — cả ngoặc là một nhãn). «CẦN XÁC NHẬN» viết hoa như mọi nhãn
+# thật; ngoặc khác giữ nguyên.
+RE_NHAN_DON_VI = re.compile(r"\[[^\[\]]*?CẦN\s+XÁC\s+NHẬN\s+TẠI\s+ĐƠN\s+VỊ[^\[\]]*\]", re.IGNORECASE)
+RE_CUM_TU_DON_VI = re.compile(r"CẦN\s+XÁC\s+NHẬN\s+TẠI\s+ĐƠN\s+VỊ", re.IGNORECASE)
+_KET_CAU = ".!?…"
 
 
 @dataclass(frozen=True)
@@ -129,6 +169,7 @@ class Muc:
     ma: str = ""                   # id của mục trong dashboard (ITEM-NN) — mã mà kết luận dẫn chiếu
     pmid: str = ""                 # PMID đã chuẩn hoá ⇒ liên kết PubMed
     doi: str = ""                  # DOI đã chuẩn hoá ⇒ liên kết doi.org
+    tai_lieu: tuple = ()           # references — trích dẫn kiểu Vancouver của dashboard, nguyên văn
 
 
 @dataclass(frozen=True)
@@ -253,7 +294,11 @@ def gan_lien_ma(text: str, muc) -> str:
 def tach_cau(s) -> list:
     """Tách chữ dashboard thành câu (theo thứ tự gốc, không bỏ chữ nào): cắt sau «. ! ?» + khoảng trắng khi chữ kế tiếp viết hoa,
     là số hoặc mở ngoặc/ngoặc kép; KHÔNG cắt trong ngoặc, sau chữ viết tắt («vd.», «TS.», «et al.») hay chữ cái đơn («A.»)."""
-    t = _o(s)
+    return _tach_cau_tho(_o(s))
+
+
+def _tach_cau_tho(t: str, mo: str = "«(\"“") -> list:
+    """Thân của `tach_cau` trên chữ ĐÃ chuẩn hoá (không thoát Markdown). `mo` = ký tự mở câu mới sau dấu chấm."""
     ra, bd, sau, n = [], 0, 0, len(t)
     for i, c in enumerate(t):
         if c in "([{":
@@ -262,12 +307,84 @@ def tach_cau(s) -> list:
             sau = max(0, sau - 1)
         elif c in ".!?" and sau == 0 and i + 2 < n and t[i + 1] == " ":
             k = t[i + 2]
-            if (k.isupper() or k.isdigit() or k in "«(\"“") and not _VIET_TAT.search(t[bd:i + 1]):
+            if (k.isupper() or k.isdigit() or k in mo) and not _VIET_TAT.search(t[bd:i + 1]):
                 ra.append(t[bd:i + 1].strip())
                 bd = i + 2
     if t[bd:].strip():
         ra.append(t[bd:].strip())
     return ra
+
+
+# ───────────────────────────── bỏ nhãn «[CẦN XÁC NHẬN TẠI ĐƠN VỊ]» ─────────────────────────────
+def _phan_con_lai_trong_ngoac(trong: str) -> str:
+    """Chữ còn lại trong một ngoặc sau khi bỏ cụm «CẦN XÁC NHẬN TẠI ĐƠN VỊ» cùng dấu nối dính với nó («—», «:», «,», chữ «về» ngay
+    sau cụm). Ví dụ «CẦN XÁC NHẬN TẠI ĐƠN VỊ — CANMAT không nêu tần suất» ⇒ «CANMAT không nêu tần suất»; «BHYT CẦN XÁC NHẬN TẠI ĐƠN
+    VỊ» ⇒ «BHYT»; chỉ có cụm ⇒ rỗng."""
+    t = trong
+    while True:
+        m = RE_CUM_TU_DON_VI.search(t)
+        if not m:
+            return t.strip()
+        truoc = t[:m.start()].rstrip(" \t,;:—–-")
+        sau = re.sub(r"^[\s,;:—–-]*(?:về\s+)?", "", t[m.end():], flags=re.IGNORECASE).strip()
+        t = truoc + (" — " if truoc.strip() and sau else "") + sau
+
+
+def bo_nhan_don_vi(s) -> str:
+    """Chữ dashboard đã bỏ cụm «[CẦN XÁC NHẬN TẠI ĐƠN VỊ]» (bác sĩ 05/12/2026: «Chỉ là bỏ cụm từ [CẦN XÁC NHẬN TẠI ĐƠN VỊ]»).
+    Chữ không có cụm trong ngoặc ⇒ trả NGUYÊN đối tượng cũ. Ngoặc chỉ có cụm ⇒ bỏ cả ngoặc, rồi chỉ dọn dấu do chỗ bỏ để lại (khoảng
+    trắng thừa, khoảng trắng trước dấu câu, ngoặc tròn rỗng, «:»/«—» treo, dấu phân cách lặp); nhãn đứng đầu câu thì viết hoa chữ
+    đầu phần còn lại. Ngoặc có cụm kèm chữ khác ⇒ chỉ bỏ cụm, GIỮ ngoặc với phần chữ còn lại. Văn xuôi ngoài ngoặc, nhãn khác
+    («[CẦN ĐỌC TOÀN VĂN]», «[CẦN XÁC NHẬN]»…), ngắt dòng: giữ nguyên. Không xoá chữ nào khác."""
+    if not isinstance(s, str):
+        return s
+    t = unicodedata.normalize("NFC", s)
+    if not RE_NHAN_DON_VI.search(t):
+        return s
+    ra, bd = [], 0
+    for m in RE_NHAN_DON_VI.finditer(t):
+        con = _phan_con_lai_trong_ngoac(m.group(0)[1:-1])
+        if con:                                        # ngoặc còn chữ khác ⇒ giữ ngoặc, chỉ bỏ cụm
+            ra.append(t[bd:m.start()] + "[" + con + "]")
+            bd = m.end()
+            continue
+        truoc = "".join(ra) + t[bd:m.start()]
+        dau_cau = not truoc.strip() or truoc.rstrip()[-1:] in _KET_CAU
+        ra = [truoc]
+        bd = m.end()
+        if dau_cau:                                    # nhãn mở câu ⇒ phần sau là đầu câu mới
+            bd += re.match(r"[ \t:;,—–-]*", t[bd:]).end()
+            if truoc.strip():
+                ra.append(" ")
+            if t[bd:bd + 1].islower():
+                ra.append(t[bd].upper())
+                bd += 1
+    t = "".join(ra) + t[bd:]
+    t = re.sub(r"\(\s*\)", "", t)
+    t = re.sub(r"[ \t]+", " ", t)
+    t = re.sub(r"[ \t]+(?:[:—–]|-(?=[ \t]))[ \t]*(?=[.,;:!?…)]|$)", "", t)  # «tại VN: [nhãn].» ⇒ «tại VN.»; «… — [nhãn])» ⇒ «…)»
+    t = re.sub(r":[ \t]*(?=[.,;!?…)]|$)", "", t)
+    t = re.sub(r"[ \t]+([.,;:!?…)])", r"\1", t)
+    t = re.sub(r",[ \t]*(?=[,;])", "", t)                     # «X, [nhãn], Y» ⇒ «X, Y»
+    t = re.sub(r";[ \t]*(?=;)", "", t)
+    t = re.sub(r"([,;])[ \t]*(?=[.!?…)])", "", t)            # «, .» do bỏ nhãn giữa hai dấu
+    t = re.sub(r"[ \t]+\n|\n[ \t]+", "\n", t)
+    return t.strip()
+
+
+def bo_nhan_don_vi_data(o):
+    """Bản sao khối DATA (hoặc dữ liệu tóm tắt) đã bỏ nhãn «[CẦN XÁC NHẬN TẠI ĐƠN VỊ]» ở MỌI chuỗi; phần tử danh sách chỉ có mỗi nhãn
+    (sau khi bỏ thành rỗng) thì bỏ khỏi danh sách. Không sửa dữ liệu đầu vào."""
+    if isinstance(o, dict):
+        return {k: bo_nhan_don_vi_data(v) for k, v in o.items()}
+    if isinstance(o, list):
+        ra = []
+        for v in o:
+            x = bo_nhan_don_vi_data(v)
+            if not (isinstance(v, str) and v.strip() and x == ""):
+                ra.append(x)
+        return ra
+    return bo_nhan_don_vi(o)
 
 
 def ket_luan_cau_truc(s) -> tuple:
@@ -489,13 +606,14 @@ def cho_dut(v: VanDe) -> dict:
       ② DUT «Áp dụng ngay» trên chứng cứ Thấp/Rất thấp; «Áp dụng ngay» không phân hạng mà không khai căn cứ chuẩn mực;
       ③ DUT «Áp dụng ngay» chưa ghi việc làm cụ thể (action); chủ đề chưa có khung lợi – hại (EtD);
       ④ DUT chưa có danh sách «nên làm» / «cờ đỏ»;
-         CHO mục áp dụng mang nhãn «[CẦN…]» ở bối cảnh VN (điều kiện tại đơn vị chờ bác sĩ xác nhận); bản này chưa có thẻ nào trong
-         sổ cái (Cổng B — bác sĩ duyệt nạp);
+         CHO bản này chưa có thẻ nào trong sổ cái (Cổng B — bác sĩ duyệt nạp);
       ⑤ DUT «Áp dụng ngay» không có con số lợi ích cho người bệnh mà cũng không dựa căn cứ chuẩn mực; «Áp dụng ngay» chưa ghi theo dõi.
     ⑥ (câu hỏi còn mở) không phải «đứt» — là đầu vào của nghiên cứu; trình bày riêng.
     Đo trên kho thật 05/12/2026: gộp nhãn «[CẦN…]» vào «đứt» làm ④ cam ở 105/117 vấn đề — tín hiệu mất nghĩa, và sai bản chất (đó
     là việc chờ xác nhận, không phải dữ liệu thiếu). Câu ngắn dùng cho bảng trang đầu: bác sĩ 05/12/2026 chê ô chỉ có ký hiệu «②»,
-    «④» là không hiểu «đứt ở gì, chờ gì» ⇒ mỗi ô ghi bằng lời: khâu + thiếu gì + bao nhiêu."""
+    «④» là không hiểu «đứt ở gì, chờ gì» ⇒ mỗi ô ghi bằng lời: khâu + thiếu gì + bao nhiêu.
+    Vòng 4 (bác sĩ 05/12/2026: «Bỏ dòng xác nhận tại đơn vị với tất cả vấn đề tương tự»): BỎ luật CHO «mục áp dụng mang nhãn
+    [CẦN…] ở bối cảnh VN» — vault không còn nêu việc «xác nhận điều kiện tại đơn vị»."""
     ap = [m for m in v.muc if m.dec == "apply"]
     d: dict = {k[0]: [] for k in KHAU[:5]}
     rut = [m for m in v.muc if m.rut in ("da-rut", "quan-ngai")]
@@ -524,10 +642,6 @@ def cho_dut(v: VanDe) -> dict:
         d["4"].append((DUT, "chưa có danh sách «nên làm ngay»", "chưa có danh sách việc nên làm"))
     if not v.co_do:
         d["4"].append((DUT, "chưa có danh sách cờ đỏ / ngưỡng chuyển tuyến", "chưa có danh sách cờ đỏ"))
-    bc = [m for m in ap if "[CẦN" in m.boi_canh]
-    if bc:
-        d["4"].append((CHO, "%d khuyến cáo áp dụng chờ bác sĩ xác nhận điều kiện tại đơn vị — nhãn «[CẦN…]» (%s)" % (len(bc), _ds_so(bc)),
-                       "%d khuyến cáo cần xác nhận điều kiện tại đơn vị" % len(bc)))
     if v.the_so_cai == 0:
         d["4"].append((CHO, "chưa có thẻ nào của bản này trong sổ cái EBM_MASTER (Cổng B — bác sĩ duyệt nạp)",
                        "chưa nạp sổ cái (Cổng B)"))
@@ -679,41 +793,66 @@ def _tai_lieu(m: Muc) -> str:
     return " · ".join(x)
 
 
+def loai_bang_chung(s: str) -> str:
+    """«design» của dashboard ⇒ loại bằng chứng bằng thuật ngữ tiếng Việt chuẩn: dịch ĐÚNG đầu chuỗi tiếng Anh đã biết
+    (`LOAI_BANG_CHUNG`), phần mô tả sau giữ nguyên văn; đầu chuỗi lạ hoặc đã viết tiếng Việt ⇒ giữ nguyên văn (không đoán)."""
+    t = _o_bang(s)
+    m = RE_DAU_THIET_KE.match(t)
+    vi = LOAI_BANG_CHUNG.get(m.group(1).strip().lower()) if m else None
+    if not vi:
+        return t
+    con = re.sub(r"^[—–,]\s*", "", t[m.end():].strip())
+    if not con:
+        return vi
+    return vi + (" " if con.startswith("(") else " — ") + con
+
+
+def _tham_khao(m: Muc) -> str:
+    """Ô «Tài liệu tham khảo»: trích dẫn kiểu Vancouver của dashboard, mỗi tài liệu một dòng, chữ nguyên văn; dashboard không ghi
+    ⇒ nguồn · tổ chức · năm (như dashboard ghi)."""
+    ds = [_o_bang(x) for x in m.tai_lieu if _o(x)]
+    if ds:
+        return "<br>".join(ds) if len(ds) == 1 else "<br>".join("%d. %s" % (i, x) for i, x in enumerate(ds, 1))
+    return " · ".join(x for x in (_o_bang(m.nguon),
+                                  _o_bang(m.to_chuc) if m.to_chuc and m.to_chuc not in m.nguon else "",
+                                  _o_bang(m.nam) if m.nam and m.nam not in m.nguon else "") if x)
+
+
 def _the(m: Muc) -> list[str]:
-    """Khuyến cáo MỘT mục: tiêu đề «Khuyến cáo <mã>» + bảng «thành phần → nội dung», mỗi thành phần MỘT hàng theo khâu ①→⑤, chữ
-    dashboard NGUYÊN VĂN. Bác sĩ 05/12/2026 chê khối chữ liền («trình bày phải rõ ràng … hàng ra hàng») ⇒ bảng, không phải đoạn văn."""
+    """Khuyến cáo MỘT mục: tiêu đề «Khuyến cáo <mã>» + bảng hai cột, chữ dashboard NGUYÊN VĂN.
+
+    Vòng 4 (bác sĩ 05/12/2026: «Với cách trình bày này cũng chưa đạt chuẩn, hãy chỉnh sửa thể hiện được văn phong, đạt chuẩn quốc
+    tế»): bỏ ký hiệu khâu ①–⑤ và hàng «Khuyến cáo» lặp tiêu đề; tên khuyến cáo nằm ở hàng tiêu đề bảng. Thứ tự hàng theo cách trình
+    bày một khuyến cáo của GRADE/MAGICapp và RIGHT (mục 13a–c, 14): nội dung thực hành → quyết định → mức chắc chắn và người đánh
+    giá → cơ sở → đối tượng → lợi ích → tác hại → theo dõi → bối cảnh Việt Nam → loại bằng chứng → tài liệu tham khảo → tài liệu
+    gốc. Ô trống thì bỏ hàng (không in «chưa ghi» cho mọi trường), trừ ba hàng cốt lõi luôn hiện."""
     L = ["#### %s" % tieu_de_the(m), ""]
     if m.rut == "da-rut":
         L += ["> **Nguồn đã bị rút** — không dùng khuyến cáo này; xem hồ sơ nguồn.", ""]
     elif m.rut == "quan-ngai":
         L += ["> **Nguồn có quan ngại** (expression of concern) — xem hồ sơ nguồn trước khi dùng.", ""]
-    nguon = " · ".join(x for x in (_o_bang(m.thiet_ke), _o_bang(m.nguon),
-                                   _o_bang(m.to_chuc) if m.to_chuc and m.to_chuc not in m.nguon else "",
-                                   _o_bang(m.nam) if m.nam and m.nam not in m.nguon else "") if x)
-    hang = [GRADE.get(m.grade, _o_bang(m.grade))]
-    if m.grade_by:
-        hang.append("Người chấm: %s" % _o_bang(m.grade_by))
-    if m.chuan_muc:
-        hang.append("Căn cứ chuẩn mực: %s" % CHUAN_MUC.get(m.chuan_muc, _o_bang(m.chuan_muc)))
+    cm = CHUAN_MUC.get(m.chuan_muc, _o_bang(m.chuan_muc)) if m.chuan_muc else ""
     quyet = ["**%s**" % DEC.get(m.dec, _o_bang(m.dec))] + (["Lưu ý: %s" % _o_bang(m.canh_bao)] if m.canh_bao else [])
     if m.loi_ich:
         loi = _o_bang(m.loi_ich)
-    elif m.chuan_muc:
-        loi = "Không có con số kết cục — khuyến cáo dựa %s" % CHUAN_MUC.get(m.chuan_muc, _o_bang(m.chuan_muc))
+    elif cm:
+        loi = "Nguồn không báo cáo hiệu quả định lượng trên kết cục; khuyến cáo dựa trên %s." % cm
     else:
-        loi = "Dashboard chưa ghi con số kết cục"
-    hang_bang = [("Khuyến cáo", "**%s**" % (_o_bang(m.tieu_de) or "(không tiêu đề)")),
-                 ("① Nguồn và thiết kế", nguon or "Dashboard chưa ghi nguồn"),
-                 ("Tài liệu gốc", _tai_lieu(m)),
-                 ("Đối tượng áp dụng" if _la_huong_dan(m) else "Đối tượng nghiên cứu", _o_bang(m.quan_the) if m.quan_the else ""),
-                 ("② " + NHAN_GRADE, "<br>".join(hang)),
-                 ("③ " + NHAN_DEC, "<br>".join(quyet)),
-                 ("④ Việc làm tại phòng khám", _o_bang(m.hanh_dong) or "Dashboard chưa ghi việc làm cụ thể"),
-                 ("Điều kiện áp dụng tại Việt Nam", _o_bang(m.boi_canh)),
-                 ("⑤ Lợi ích cho người bệnh", loi),
+        loi = "Chưa ghi nhận số liệu hiệu quả trên kết cục."
+    hang_bang = [("Thực hành tại phòng khám", _o_bang(m.hanh_dong) or "Chưa ghi nội dung thực hành cụ thể."),
+                 (NHAN_DEC, "<br>".join(quyet)),
+                 (NHAN_GRADE, GRADE.get(m.grade, _o_bang(m.grade))),
+                 ("Người đánh giá độ chắc chắn", _o_bang(m.grade_by)),
+                 ("Cơ sở của khuyến cáo", cm[:1].upper() + cm[1:]),
+                 ("Đối tượng áp dụng" if _la_huong_dan(m) else "Đối tượng nghiên cứu", _o_bang(m.quan_the)),
+                 ("Hiệu quả trên kết cục", loi),
                  ("Tác hại và an toàn", _o_bang(m.an_toan)),
-                 ("Theo dõi", _o_bang(m.theo_doi))]
-    L += ["| Thành phần | Nội dung |", "|---|---|"]
+                 ("Theo dõi", _o_bang(m.theo_doi)),
+                 ("Bối cảnh Việt Nam", _o_bang(m.boi_canh)),
+                 ("Loại bằng chứng", loai_bang_chung(m.thiet_ke)),
+                 ("Tài liệu tham khảo", _tham_khao(m)),
+                 ("Tài liệu gốc", _tai_lieu(m))]
+    L += ["| Khuyến cáo | **%s** |" % (_o_bang(m.tieu_de) or "Không có tiêu đề"), "|---|---|"]
     L += ["| %s | %s |" % (k, t) for k, t in hang_bang if t]
     return L + [""]
 
@@ -789,16 +928,17 @@ def trang(v: VanDe, ten_trang: str, ten_kt: str = "", ten_de_xuat: str = "", ten
         L.append("")
     # 5 — khuyến cáo
     L += ["## " + MUC[4], "",
-          "Mã là mã khuyến cáo của dashboard — kết luận ở mục 2 dẫn chiếu theo mã này. Bấm mã để mở chi tiết: nguồn, mức chắc chắn, "
-          "quyết định, việc làm ở phòng khám, lợi ích và tác hại cho người bệnh.", "",
-          "| Mã | Khuyến cáo | %s | %s | Loại nguồn |" % (NHAN_DEC, NHAN_GRADE), "|---|---|---|---|---|"]
+          "Mã là mã khuyến cáo của dashboard; kết luận ở mục 2 dẫn chiếu theo mã này. Bấm mã để xem chi tiết từng khuyến cáo: "
+          "thực hành tại phòng khám, quyết định, mức chắc chắn của bằng chứng, hiệu quả và tác hại trên người bệnh, tài liệu tham "
+          "khảo.", "",
+          "| Mã | Khuyến cáo | %s | %s | Loại bằng chứng |" % (NHAN_DEC, NHAN_GRADE), "|---|---|---|---|---|"]
     xep = [m for dec in THU_TU_DEC for m in v.muc if m.dec == dec] + [m for m in v.muc if m.dec not in THU_TU_DEC]
     for m in xep:
         L.append("| %s | %s%s | %s | %s | %s |" % (lien_md(ma_hien(m), neo(tieu_de_the(m))), _o_bang(m.tieu_de) or "(không tiêu đề)",
                                                   " — **nguồn đã rút**" if m.rut == "da-rut" else
                                                   (" — **nguồn có quan ngại**" if m.rut == "quan-ngai" else ""),
                                                   DEC.get(m.dec, _o_bang(m.dec)), GRADE.get(m.grade, _o_bang(m.grade)),
-                                                  _loai_thiet_ke(m.thiet_ke).capitalize()))
+                                                  NHOM_BANG_CHUNG.get(_loai_thiet_ke(m.thiet_ke), "Khác")))
     L.append("")
     for dec in THU_TU_DEC:
         ms = [m for m in v.muc if m.dec == dec]
@@ -890,7 +1030,7 @@ def khoa_van(s: str) -> str:
 COT_TRANG_DAU = (("Vấn đề lâm sàng", "Tên vấn đề — bấm để mở hồ sơ đọc theo sáu khâu."),
                  ("Khuyến cáo", "Số khuyến cáo theo quyết định: áp dụng ngay · cân nhắc chọn lọc · chưa đủ để áp dụng."),
                  ("Chuỗi chứng cứ còn thiếu", "Khâu nào thiếu dữ liệu hoặc chứng cứ và thiếu gì — hệ thống bổ sung tại dashboard nguồn."),
-                 ("Chờ bác sĩ duyệt", "Việc thuộc thẩm quyền bác sĩ: xác nhận điều kiện tại đơn vị, duyệt nạp sổ cái (Cổng B)."),
+                 ("Chờ bác sĩ duyệt", "Việc thuộc thẩm quyền bác sĩ, ví dụ duyệt nạp sổ cái (Cổng B)."),
                  ("Câu hỏi nghiên cứu còn mở", "Số khuyến cáo chứng cứ chưa trả lời trọn, chia theo lý do — đầu vào cho đề tài nghiên cứu."),
                  ("Cập nhật", "Ngày cập nhật của bản dashboard hiện hành."))
 
