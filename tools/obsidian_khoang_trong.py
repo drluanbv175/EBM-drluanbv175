@@ -495,8 +495,9 @@ def khung_de_xuat(g: KhoangTrong) -> list:
             ra.append("**Cắt ngang — khoảng cách giữa khuyến cáo và thực hành:** tỷ lệ «%s» đang được áp dụng «%s» tại phòng khám "
                       "và lý do không áp dụng." % (qt or "người bệnh đủ chỉ định", cth or "khuyến cáo"))
     if "boi_canh" in g.loai_kt:
-        ra.append("**Bối cảnh Việt Nam:** dashboard còn điểm «[CẦN XÁC NHẬN TẠI ĐƠN VỊ]» — một đề tài mô tả tại chỗ có thể "
-                  "bắt đầu từ chính điểm này.")
+        # Vòng 4 (bác sĩ 05/12/2026: «Bỏ dòng xác nhận tại đơn vị với tất cả vấn đề tương tự»): không trích nhãn, nói đúng khoảng trống.
+        ra.append("**Bối cảnh Việt Nam:** dashboard chưa có dữ liệu trong nước cho một số khuyến cáo của câu hỏi này — một đề tài "
+                  "mô tả tại chỗ có thể lấp khoảng trống đó.")
     ra.append("**FINER:** khả thi và đạo đức — CẦN PI QUYẾT; cỡ mẫu chỉ tính ở G3 với effect size có nguồn (PMID/DOI/MCID). "
               "Chọn khung này ⇒ `dieu-phoi-nghien-cuu` mở G0 với PICO dưới đây.")
     return ra
