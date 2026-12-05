@@ -28,6 +28,7 @@ import argparse
 import importlib.util
 import json
 import os
+import re
 import subprocess
 import sys
 from datetime import datetime, timedelta
@@ -115,6 +116,14 @@ def _git_cuc_bo(cay: Path, *args: str) -> tuple[int, str]:
         return 99, ""
 
 
+def ten_repo_tu_url(url: str) -> str:
+    """Tên repo từ URL remote: https · ssh `git@host:a/b.git` · proxy cục bộ · ĐƯỜNG DẪN tệp, kể cả dấu `\\` của Windows
+    (CI Windows 05/12/2026: origin cục bộ `C:\\…\\EBM-drluanbv175.git`, tách theo «/» ra cả đường dẫn ⇒ không nhận repo ⇒
+    cảm biến im). Cùng mẫu với `kiem_cay_lam_viec.ten_repo`, thêm `\\`. Không khớp ⇒ «»."""
+    m = re.search(r"([\w.-]+?)(?:\.git)?[/\\]?$", url.strip())
+    return m.group(1) if m else ""
+
+
 def do_cay_cham(goc: Path | None = None, bay_gio: datetime | None = None, git=None) -> list[dict]:
     """Mỗi cây chính (gốc, y khoa) thiếu lượt gộp của `origin/<nhánh chính>`: {ten, ref, so_luot, gio_cu_nhat}.
 
@@ -131,7 +140,7 @@ def do_cay_cham(goc: Path | None = None, bay_gio: datetime | None = None, git=No
         ma, url = git(cay, "remote", "get-url", "origin")
         if ma != 0 or not url:
             continue
-        nhanh = _KCL.NHANH_CHINH.get(url.rstrip("/").rsplit("/", 1)[-1].removesuffix(".git"))
+        nhanh = _KCL.NHANH_CHINH.get(ten_repo_tu_url(url))
         if not nhanh:
             continue
         ref = f"origin/{nhanh}"
