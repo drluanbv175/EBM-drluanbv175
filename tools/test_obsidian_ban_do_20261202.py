@@ -814,7 +814,7 @@ def test_dung_ban_sao_co_trang_canvas_muc_lien_quan_va_tat_dinh():
     assert 'nhom_chu_de: "Nhóm 01"' in tim
     cu = a["%s/Tim_20261001.md" % X.THU_MUC_CHU_DE]
     assert "## Chủ đề liên quan" not in cu and "nhom_chu_de" not in cu, "bản CŨ không vào bản đồ"
-    assert "[[Bản đồ tổng quan]]" in a[X.TEN_TRANG_DAU]
+    assert X.lien_trang_dau("Bản đồ tổng quan", X.DUONG_BAN_DO_TRANG) in a[X.TEN_TRANG_DAU]
     hub = a["%s/PMID 101.md" % X.THU_MUC_BANG_CHUNG]
     assert "## Thường được trích cùng" in hub and "[[PMID 102]]" in hub.split("## Thường được trích cùng", 1)[1]
     trang = a[X.DUONG_BAN_DO_TRANG]
@@ -864,7 +864,7 @@ def test_khong_nap_duoc_module_ban_do_thi_khong_co_gi_nua_voi(monkeypatch):
     monkeypatch.setattr(X, "BD", None)
     a = X.dung_ban_sao(_kho(), [], X.NguonRut(), HOM_NAY)
     assert X.DUONG_BAN_DO_TRANG not in a and X.DUONG_BAN_DO_CHU_DE not in a
-    assert "[[Bản đồ tổng quan]]" not in a[X.TEN_TRANG_DAU]
+    assert "Bản đồ tổng quan]" not in a[X.TEN_TRANG_DAU]   # «X]» bắt cả [[X]] lẫn [X](…)
     assert not any("## Chủ đề liên quan" in v or "## Thường được trích cùng" in v or "nhom_chu_de" in v for v in a.values())
 
 
@@ -900,6 +900,8 @@ def test_da_cu_bao_cu_khi_chua_co_trang_ban_do(tmp_path):
         mf["dong_chay"] = {"van_tay": X.van_tay_dong_chay(goc)}
     if X.KT is not None:                               # trang «Bản đồ vấn đề và khoảng trống» + «Khoảng trống và đề xuất nghiên cứu» (05/12/2026): thiếu trang ⇒ «cũ», cùng lý do
         mf["tep"][X.DUONG_KHOANG_TRONG] = mf["tep"][X.DUONG_DE_XUAT] = "0" * 16
+    if X.VD is not None:                               # lớp «Hồ sơ vấn đề lâm sàng» có sẵn, đúng khuôn hiện hành (05/12/2026)
+        mf["van_de"] = {"phien_ban": X.VD.PHIEN_BAN}
     (vault / X.TEN_MANIFEST).write_text(json.dumps(mf), encoding="utf-8")
     cu, vi_sao = X.da_cu(vault, goc, dt.datetime(2026, 12, 2, 11, 0, 0))
     assert cu is True and "bản đồ tổng quan" in vi_sao

@@ -257,6 +257,14 @@ except Exception:  # noqa: BLE001
 if CAY_CK is None:
     CK = None
 
+# Hồ sơ vấn đề lâm sàng (05/12/2026): mỗi chủ đề hiện hành MỘT trang đọc theo sáu khâu nghiên cứu → độ tin cậy → khuyến cáo →
+# phòng khám → người bệnh → câu hỏi còn mở, chỉ ra chỗ chuỗi bị đứt; trang đầu liệt kê vấn đề theo chuyên khoa của cây nhóm
+# EndNote (`tools/obsidian_van_de.py`, hàm thuần). Không nạp được ⇒ TẮT lớp này, trang đầu giữ bố cục cũ.
+try:
+    VD = nap_module(Path(__file__).with_name("obsidian_van_de.py"), "obsidian_van_de")
+except Exception:  # noqa: BLE001
+    VD = None
+
 TRANG_THAI_TOM_TAT = ("co", "chua-co", "khong-do-duoc")
 
 
@@ -600,6 +608,7 @@ class ChuDe:
     sha: str
     data: dict
     cong_ma: int = 0
+    data_goc: dict | None = None   # dữ liệu dashboard NGUYÊN VĂN (trước khi bỏ nhãn đơn vị) — chỉ để đo, không hiện lên vault
 
 
 def slug_chu_de(ten_tep: str) -> str:
@@ -767,18 +776,40 @@ def _num(x) -> str:
     return str(int(x)) if isinstance(x, float) and x == int(x) else str(x)
 
 
+# Ô `ci` mở đầu bằng một khoảng số («0.59–0.95», «1,02 đến 1,37») mới được gắn nhãn «95% CI». Đo 05/12/2026: 162 mục không có
+# ước lượng điểm ghi văn mô tả kết cục vào `ci` («8,83 so với 10,38 tử vong/1.000 người-năm; p=0,03…») — gắn nhãn «95% CI» lên
+# văn đó là trình bày sai số liệu.
+RE_DAU_KHOANG_TIN_CAY = re.compile(r"^\s*[-−]?\d+(?:[.,]\d+)?\s*%?\s*(?:[-–—]|to\b|đến|tới)\s*[-−]?\d")
+
+
 def hieu_so(e) -> str:
+    """Hiệu số định lượng của một mục: «<thước đo> = <ước lượng> (95% CI <khoảng>)». Không có ước lượng điểm ⇒ «<kết cục>: <mô tả>»
+    — nhãn «95% CI» chỉ gắn khi ô `ci` thật sự là một khoảng số; tên kết cục (`measure`) không bao giờ bị bỏ."""
     if not isinstance(e, dict):
         return ""
-    val, ci = e.get("hr"), e.get("ci", "")
+    val, ci = e.get("hr"), re.sub(r"\s+", " ", str(e.get("ci") or "")).strip()
+    do = re.sub(r"\s+", " ", str(e.get("measure") or "")).strip()
     if val is None and not ci:
         return ""
-    p = []
+    khoang = bool(RE_DAU_KHOANG_TIN_CAY.match(ci))
     if val is not None:
-        p.append("%s = %s" % (e.get("measure") or "Hiệu số", _num(val)))
-    if ci:
-        p.append("(95%% CI %s)" % ci)
-    return " ".join(p)
+        dau = "%s = %s" % (do or "Hiệu số", _num(val))
+        if not ci:
+            return dau
+        return dau + ((" (95%% CI %s)" % ci) if khoang else "; " + ci)
+    nd = ("95%% CI %s" % ci) if khoang else ci
+    return "%s: %s" % (do, nd) if do else nd
+
+
+def chu_hieu_qua(it: dict) -> str:
+    """Văn mô tả hiệu quả của mục: `effectText` cấp mục, không có thì `effect.effectText` lồng (đo 05/12/2026: 29 mục chỉ ghi ở
+    dạng lồng — trước đây thẻ báo nhầm «chưa ghi nhận số liệu hiệu quả»)."""
+    e = it.get("effect") if isinstance(it, dict) else None
+    for x in (it.get("effectText") if isinstance(it, dict) else None, e.get("effectText") if isinstance(e, dict) else None):
+        t = re.sub(r"\s+", " ", str(x or "")).strip()
+        if t:
+            return t
+    return ""
 
 
 def dong_ds(xs) -> str:
@@ -1072,8 +1103,9 @@ def render_chu_de(cd: ChuDe, nguon_rut: NguonRut, ten_map: dict | None = None, p
         eff = hieu_so(it.get("effect"))
         if eff:
             than.append("- **Hiệu số:** %s" % esc_md(eff))
-        if it.get("effectText"):
-            than.append("- **Hiệu số (mô tả):** %s" % esc_md(it["effectText"]))
+        mo_ta = chu_hieu_qua(it)
+        if mo_ta:
+            than.append("- **Hiệu số (mô tả):** %s" % esc_md(mo_ta))
         g_ = GRADE.get(it.get("gradeLevel", ""), it.get("gradeLevel", ""))
         d_ = DEC.get(it.get("decision", ""), it.get("decision", ""))
         gd = " · ".join(x for x in (("GRADE: %s" % g_) if g_ else "", ("Quyết định: %s" % d_) if d_ else "") if x)
@@ -1374,7 +1406,8 @@ def _cuoi() -> list[str]:
 def dung_chi_muc(cac_chu_de: list[ChuDe], khong: list[dict], hub: dict, dem_rut: dict, nguon_rut: NguonRut,
                  hom_nay: dt.date, ten_map: dict | None = None, pb: dict | None = None,
                  de_tai: list | None = None, co_lop_cu: bool = False, co_ban_do: bool = False,
-                 co_dong_bo: bool = False, co_chuyen_khoa: bool = False, co_dong_chay: bool = False) -> dict[str, str]:
+                 co_dong_bo: bool = False, co_chuyen_khoa: bool = False, co_dong_chay: bool = False,
+                 van_de: tuple | None = None) -> dict[str, str]:
     """Các trang chỉ mục + trang đầu. Mọi thứ tất định theo dữ liệu (không in giờ chạy) để chạy lại không đổi tệp.
     `de_tai` (lớp nghiên cứu đã đo) hiện số đề tài ở bảng số liệu; `co_lop_cu` giữ liên kết tới chỉ mục đề tài khi lượt này
     không đo được lớp đó nhưng lần trước đã có."""
@@ -1472,15 +1505,21 @@ def dung_chi_muc(cac_chu_de: list[ChuDe], khong: list[dict], hub: dict, dem_rut:
     n_doi_ban = sum(1 for h in hub.values() if danh_gia_lech(h)["doi_qua_cac_ban"])
     moi_nhat = max((d for d, _ in dong_tuoi if d), default=None)
     L = [khung_yaml({"ebm_sinh_tu_dong": True, "ebm_khuon": PHIEN_BAN_KHUON, "loai": "trang-dau", "tags": ["ebm/trang-dau"]}), "",
-         "# Kho chứng cứ EBM — bản sao đọc", "",
-         "> [!warning] %s" % CUNG_CO_KIEM_CHUNG,
-         "> Vault này do hệ **sinh tự động, một chiều** từ các dashboard đã qua cổng liêm chính. Không sửa ở đây: nội dung nằm ở dashboard "
-         "gốc, sinh lại bằng `python3 tools/xuat_obsidian.py --ap-dung`. Chỉ ĐỀ XUẤT; bác sĩ duyệt mới áp dụng cho bệnh nhân. "
-         "Ghi chú riêng của bạn đặt trong `%s/`." % THU_MUC_CUA_TOI, ""]
+         ("# Kho chứng cứ EBM — đọc theo vấn đề lâm sàng" if van_de is not None else "# Kho chứng cứ EBM — bản sao đọc"), ""]
+    if van_de is not None:
+        # chế độ vấn đề (vòng 3, bác sĩ 05/12/2026): KHÔNG callout — trình xem Markdown chuẩn hiện thô `[!warning]`; mục lục bấm được
+        L.extend(["> **%s.** Vault này do hệ sinh tự động, một chiều, từ các dashboard đã qua cổng liêm chính; không sửa ở đây. Hệ chỉ "
+                  "đề xuất — bác sĩ duyệt mới áp dụng cho người bệnh. Ghi chú riêng của bạn đặt trong `%s/`." % (CUNG_CO_KIEM_CHUNG, THU_MUC_CUA_TOI),
+                  "", VD.muc_luc_trang_dau(), ""])
+    else:
+        L.extend(["> [!warning] %s" % CUNG_CO_KIEM_CHUNG,
+                  "> Vault này do hệ **sinh tự động, một chiều** từ các dashboard đã qua cổng liêm chính. Không sửa ở đây: nội dung nằm ở "
+                  "dashboard gốc, sinh lại bằng `python3 tools/xuat_obsidian.py --ap-dung`. Chỉ ĐỀ XUẤT; bác sĩ duyệt mới áp dụng cho bệnh "
+                  "nhân. Ghi chú riêng của bạn đặt trong `%s/`." % THU_MUC_CUA_TOI, ""])
     if nguon_rut.loi:
-        L.extend(["> [!danger] Không đọc được nguồn rút bài", "> " + nguon_rut.loi, ""])
-    L.append("## Số liệu")
-    L.extend(bang_md(["Mục", "Giá trị"], [["Chủ đề (mỗi chủ đề = một tên dashboard, có thể nhiều bản nối tiếp)", str(len(hien))],
+        L.extend(["> **Không đọc được nguồn rút bài:** " + nguon_rut.loi, ""] if van_de is not None else
+                 ["> [!danger] Không đọc được nguồn rút bài", "> " + nguon_rut.loi, ""])
+    so_lieu = (bang_md(["Mục", "Giá trị"], [["Chủ đề (mỗi chủ đề = một tên dashboard, có thể nhiều bản nối tiếp)", str(len(hien))],
                                          ["Bản dashboard đã xuất (mọi bản nối tiếp)", str(len(cac_chu_de))],
                                          ["Dashboard không xuất", str(len(khong))],
                                          ["Mục chứng cứ (mọi bản)", str(n_muc)], ["Hồ sơ nguồn (PMID/DOI)", str(len(hub))],
@@ -1494,8 +1533,7 @@ def dung_chi_muc(cac_chu_de: list[ChuDe], khong: list[dict], hub: dict, dem_rut:
                                            ([["Đề tài nghiên cứu (hệ G0–G10)", "⚪ lượt này không đo được — các ghi chú đề tài giữ nguyên bản lần trước"]]
                                             if co_lop_cu else []))))
     co_de_tai = de_tai is not None or co_lop_cu
-    L.extend(["", "## Bắt đầu từ đâu", ""]
-             + (["- [[%s]] — **toàn cảnh**: các chủ đề xếp thành nhóm chung nguồn, nguồn cầu nối, đề tài nghiên cứu chạm tới phần nào (có bản đồ Canvas)."
+    bat_dau = ((["- [[%s]] — **toàn cảnh**: các chủ đề xếp thành nhóm chung nguồn, nguồn cầu nối, đề tài nghiên cứu chạm tới phần nào (có bản đồ Canvas)."
                  % BD.TEN_TRANG] if co_ban_do and BD is not None else [])
              + (["- [[%s]] — **dòng chảy chứng cứ**: sáu khâu tạo chứng cứ → thẩm định → khuyến cáo → điểm khám → người bệnh → "
                  "nghiên cứu, đo trên kho thật; khoảng trống của từng khâu và hàng lấp theo thẩm quyền." % DCC.TEN_TRANG]
@@ -1519,18 +1557,41 @@ def dung_chi_muc(cac_chu_de: list[ChuDe], khong: list[dict], hub: dict, dem_rut:
               "- [[Cần kiểm rút bài]] — đã rút trước, số mục chưa kiểm theo chủ đề.",
               "- [[Độ tươi]] — chủ đề cũ nhất cần cập nhật.",
               "- [[Không xuất]] — dashboard bị loại và lý do."]
-             + _dong_khung_nhin(co_de_tai) +
-             ["",
-              "## Cách dùng tốt nhất", "",
-              "1. **Đọc một chủ đề:** xem «Sơ đồ chứng cứ» trước (câu hỏi → nhóm quyết định → nguồn; màu = mức chứng cứ, viền đỏ = đã rút/quan ngại), rồi mới đọc chi tiết.",
+             + _dong_khung_nhin(co_de_tai))
+    cach_dung = [("1. **Đọc một vấn đề:** mở hồ sơ vấn đề ở bảng «Vấn đề lâm sàng theo chuyên khoa» — đi theo sơ đồ sáu khâu, đọc «Hôm nay "
+                  "ở phòng khám», rồi mở thẻ của khuyến cáo định dùng; cần chi tiết nguồn thì theo liên kết «chi tiết đầy đủ»."
+                  if van_de is not None else
+                  "1. **Đọc một chủ đề:** xem «Sơ đồ chứng cứ» trước (câu hỏi → nhóm quyết định → nguồn; màu = mức chứng cứ, viền đỏ = đã rút/quan ngại), rồi mới đọc chi tiết."),
               "2. **Sau mỗi lần cập nhật chứng cứ:** mở [[Cập nhật nối tiếp]] → vào bản hiện hành → «Thay đổi so với bản trước» (sơ đồ + bảng nguồn thêm/bớt/đổi). Bản cũ có khung «Đã có bản nối tiếp mới hơn».",
               "3. **So giữa các chủ đề:** [[Lệch giữa các chủ đề]] → hồ sơ nguồn → «Sơ đồ — cùng nguồn». Hệ chỉ đặt cạnh; đọc lại nguồn rồi mới quyết.",
               "4. **Đồ thị (Graph view):** bộ lọc `-tag:#ebm/ban-cu` ẩn bản cũ; `tag:#ebm/lech` chỉ nguồn lệch; «Local graph» (ghi chú → biểu tượng đồ thị) cho thấy một nguồn nối với chủ đề nào. Màu: đỏ = lệch, xám đậm = đã rút.",
               ("5. **Ghi chú của bạn:** tạo trong `%s/`, gõ hai dấu ngoặc vuông mở rồi tên hồ sơ nguồn (ví dụ PMID 40500141) → ghi chú của bạn hiện ở «Liên kết ngược» của nguồn. "
                "Vẽ tay: Canvas `%s/Bản đồ của tôi.canvas` (kéo ghi chú từ danh sách tệp vào).") % (THU_MUC_CUA_TOI, THU_MUC_CUA_TOI),
               ("6. **An toàn:** chỉ dùng plugin lõi (Graph, Backlinks, Canvas, Properties, Search, Tags, Bases). Không bật Obsidian Sync/iCloud "
-               "cho vault này; không sửa ghi chú sinh tự động (sẽ bị ghi đè; bản sửa được lưu ở `%s/`).") % THU_MUC_BAN_SUA_TAY,
-              "", "## Chủ đề theo chuyên khoa (bản hiện hành)", ""])
+               "cho vault này; không sửa ghi chú sinh tự động (sẽ bị ghi đè; bản sửa được lưu ở `%s/`).") % THU_MUC_BAN_SUA_TAY]
+    if van_de is not None:
+        ds_vd, ten_vd = van_de
+        L.extend(VD.phan_cach_doc())
+        L.extend(["## " + VD.TIEU_DE_MUON, "",
+                  "- **Có một người bệnh với vấn đề X** → tìm X ở bảng dưới → mở hồ sơ → «Hôm nay ở phòng khám», rồi đọc thẻ của "
+                  "khuyến cáo định dùng."]
+                 + (["- **Vấn đề nào còn thiếu chứng cứ, nên nghiên cứu gì** → [[%s]]." % KT.TEN_TRANG_DE_XUAT] if KT is not None else [])
+                 + (["- **Có gì mới** → [[%s]]." % TD.TEN_TRANG] if TD is not None else [])
+                 + (["- **Đề tài nghiên cứu của tôi đang ở đâu** → [[%s]]." % NC.TEN_CHI_MUC] if co_de_tai and NC is not None else [])
+                 + (["- **Toàn kho đứt ở khâu nào** → [[%s]]." % DCC.TEN_TRANG] if co_dong_chay and DCC is not None else [])
+                 + [""])
+        L.extend(VD.phan_van_de(ds_vd, ten_vd))
+        L.extend(["## " + VD.TIEU_DE_PHU_LUC, "",
+                  "*Dành cho việc quản lý kho; đọc vấn đề lâm sàng thì dùng phần trên.*", "", "### Số liệu kho"])
+        L.extend(so_lieu)
+        L.extend(["", "### Các trang tổng hợp", ""] + bat_dau + ["", "### Cách dùng tốt nhất", ""] + cach_dung + [""])
+        L.extend(["---", "*%s. Không PII.*" % CUNG_CO_KIEM_CHUNG])
+        ra[TEN_TRANG_DAU] = "\n".join(L).rstrip() + "\n"
+        return ra
+    L.append("## Số liệu")
+    L.extend(so_lieu)
+    L.extend(["", "## Bắt đầu từ đâu", ""] + bat_dau + ["", "## Cách dùng tốt nhất", ""] + cach_dung
+             + ["", "## Chủ đề theo chuyên khoa (bản hiện hành)", ""])
     for ck in sorted(nhom):
         L.append("### %s (%d)" % (esc_md(ck), len(nhom[ck])))
         for cd in sorted(nhom[ck], key=lambda c: c.slug):
@@ -1653,19 +1714,23 @@ def vao_khoang_trong(cac_chu_de: list[ChuDe], pb: dict, nguon_rut: NguonRut, ten
         if not pb[cd.slug].hien_hanh:
             continue
         meta, etd = cd.data.get("meta", {}) or {}, cd.data.get("etd", {}) or {}
+        # Cờ «chưa có dữ liệu trong nước» đo trên chữ GỐC: vault đã bỏ nhãn đơn vị khỏi chữ hiện, nhưng khoảng trống bối cảnh Việt
+        # Nam (loại `boi_canh` của hợp đồng G0) vẫn là một khoảng trống nghiên cứu thật.
+        goc_items = (cd.data_goc if cd.data_goc is not None else cd.data).get("items") or []
         muc = []
         for idx, it in enumerate(cd.data.get("items") or [], 1):
             pmid, doi = dinh_danh_muc(it)
             k = khoa_hub(pmid, doi)
             ma, _ = nguon_rut.tra(pmid, doi)
+            vn_goc = str((goc_items[idx - 1] if idx <= len(goc_items) and isinstance(goc_items[idx - 1], dict) else {}).get("vn") or "")
             nam = _RE_NAM.search(str(it.get("dateVersion") or ""))
-            hs = hieu_so(it.get("effect")) or re.sub(r"\s+", " ", str(it.get("effectText") or "")).strip()[:120]
+            hs = hieu_so(it.get("effect")) or chu_hieu_qua(it)[:120]
             muc.append(KT.MucVao(slug=cd.slug, idx=idx, tieu_de=str(it.get("title") or "(không tiêu đề)"),
                                  dec=str(it.get("decision") or ""), grade=str(it.get("gradeLevel") or ""),
                                  pico=KT.pico_tu_dashboard(it.get("pico")), thiet_ke=str(it.get("design") or ""),
                                  khoa=k, ten_nguon=(ten_map or {}).get(k, "") if k else "", nam=nam.group(0) if nam else "",
                                  hieu_so=hs, ci_qua_moc=KT.ci_qua_moc(it.get("effect")), chuan_muc=bool(it.get("normativeBasis")),
-                                 rut=ma in ("da-rut", "quan-ngai"), vn_can_xac_nhan="[CẦN" in str(it.get("vn") or "")))
+                                 rut=ma in ("da-rut", "quan-ngai"), vn_can_xac_nhan="[CẦN" in vn_goc))
         ra.append(KT.ChuDeVao(slug=cd.slug, cau_hoi=str(meta.get("question") or cd.slug), nhom=(nhom_cua or {}).get(cd.slug, ""),
                               chac_chan=str(etd.get("certainty") or "") if isinstance(etd, dict) else "", muc=tuple(muc)))
     return ra
@@ -1956,6 +2021,111 @@ def trang_dong_bo(anh: dict | None, hub: dict, ten_map: dict, cac_chu_de: list[C
     return "\n".join(L).rstrip() + "\n"
 
 
+TEN_CHI_MUC_CO_DINH = ("Lệch giữa các chủ đề", "Cần kiểm rút bài", "Độ tươi", "Cập nhật nối tiếp", "Không xuất")
+
+
+def _chuoi_ds(xs) -> tuple:
+    """Danh sách chữ của dashboard (summary.doNow/dontDo/redFlags) — bỏ phần tử rỗng, giữ nguyên văn."""
+    return tuple(str(x) for x in (xs if isinstance(xs, list) else []) if str(x).strip())
+
+
+def vao_van_de(cac_chu_de: list[ChuDe], pb: dict, nguon_rut: NguonRut, ten_map: dict, kt: dict | None, dc: dict | None,
+               mo_hinh_ck: dict | None) -> list:
+    """Đầu vào THUẦN của lớp hồ sơ vấn đề: mỗi chủ đề HIỆN HÀNH một `VD.VanDe`, mục chép đúng trường dashboard + hồ sơ nguồn + mã
+    rút bài của lượt dựng + phân loại khoảng trống (lớp khoảng trống); chuyên khoa theo cây nhóm EndNote (`mo_hinh_ck`)."""
+    loai_kt: dict = {}
+    if kt is not None:
+        for cdv in kt["chu_de"]:
+            for m in cdv.muc:
+                loai_kt[(cdv.slug, m.idx)] = KT.phan_loai(m)
+    kts_theo: dict = {}
+    if kt is not None:
+        for g in kt["kts"]:
+            da: set = set()
+            for m in g.muc:
+                if m.slug not in da:
+                    da.add(m.slug)
+                    kts_theo.setdefault(m.slug, []).append((g.hang, tuple(g.loai), m.idx, m.tieu_de))
+    dc_theo = {c.slug: c for c in (dc or {}).get("cds") or []}
+    diem = VD.diem_chuyen_khoa(mo_hinh_ck)
+    ra = []
+    for cd in sorted(cac_chu_de, key=lambda c: c.slug):
+        if not pb[cd.slug].hien_hanh:
+            continue
+        meta, summ, etd = cd.data.get("meta") or {}, cd.data.get("summary") or {}, cd.data.get("etd")
+        summ = summ if isinstance(summ, dict) else {}
+        muc = []
+        for idx, it in enumerate(cd.data.get("items") or [], 1):
+            pmid, doi = dinh_danh_muc(it)
+            k = khoa_hub(pmid, doi)
+            ma, _ = nguon_rut.tra(pmid, doi)
+            loi_ich = chu_hieu_qua(it) or hieu_so(it.get("effect"))
+            muc.append(VD.Muc(idx=idx, tieu_de=str(it.get("title") or ""), nguon=str(it.get("source") or ""),
+                              to_chuc=str(it.get("org") or ""), nam=str(it.get("dateVersion") or ""), thiet_ke=str(it.get("design") or ""),
+                              quan_the=str(it.get("population") or ""), ho_so=(ten_map or {}).get(k, "") if k else "",
+                              co_dinh_danh=bool(pmid or doi), rut=ma, grade=str(it.get("gradeLevel") or ""),
+                              grade_by=str(it.get("gradeBy") or ""), chuan_muc=str(it.get("normativeBasis") or ""),
+                              dec=str(it.get("decision") or ""), hanh_dong=str(it.get("action") or ""), boi_canh=str(it.get("vn") or ""),
+                              loi_ich=loi_ich, an_toan=str(it.get("safety") or ""), theo_doi=str(it.get("monitoring") or ""),
+                              canh_bao=str(it.get("flag") or ""), loai_kt=loai_kt.get((cd.slug, idx), ()),
+                              ma=str(it.get("id") or ""), pmid=pmid, doi=doi,
+                              tai_lieu=tuple(str(x) for x in (it.get("references") or []) if isinstance(x, (str, int, float)))))
+        pico = meta.get("pico") if isinstance(meta.get("pico"), dict) else {}
+        pico_t = tuple((x, " · ".join(map(str, pico[x])) if isinstance(pico[x], list) else str(pico[x]))
+                       for x in ("P", "I", "C", "O") if pico.get(x))
+        etd_t = tuple((k, str(etd[k])) for k, _ in VD.ETD if isinstance(etd, dict) and str(etd.get(k) or "").strip())
+        ck, ck_phu = VD.chon_chuyen_khoa(diem.get(cd.slug), "%s %s" % (cd.slug, meta.get("eyebrow") or ""))
+        ban_cu = tuple(c.slug for c in sorted((c for c in cac_chu_de if c.slug != cd.slug and lat_cat(c.tep) == lat_cat(cd.tep)),
+                                              key=lambda c: (ngay_trong_ten(c.tep), c.slug), reverse=True))
+        cdc = dc_theo.get(cd.slug)
+        ra.append(VD.VanDe(slug=cd.slug, cau_hoi=str(meta.get("question") or cd.slug), pico=pico_t, cap_nhat=str(meta.get("updated") or ""),
+                           ket_luan=str(summ.get("conclusion") or ""), nen_lam=_chuoi_ds(summ.get("doNow")),
+                           khong_nen=_chuoi_ds(summ.get("dontDo")), co_do=_chuoi_ds(summ.get("redFlags")), etd=etd_t, muc=tuple(muc),
+                           chuyen_khoa=ck, ck_phu=ck_phu, so_ban=pb[cd.slug].tong, ban_cu=ban_cu,
+                           kts=tuple(sorted(kts_theo.get(cd.slug, []))), de_tai=tuple(cdc.de_tai) if cdc is not None else (),
+                           the_so_cai=cdc.the_ban_nay if cdc is not None else None, co_kt=kt is not None))
+    return ra
+
+
+def lien_trang_dau(ten: str, duong: str) -> str:
+    """Chữ liên kết mà TRANG ĐẦU dùng để trỏ tới ghi chú `duong` (tên hiển thị `ten`): chế độ hồ sơ vấn đề ⇒ liên kết Markdown chuẩn
+    (đường dẫn từ gốc vault, mã hoá — `VD.doi_lien_ket`); bố cục cũ (mô-đun vấn đề không nạp) ⇒ `[[ten]]`. Một chỗ cho test mọi lớp."""
+    if VD is None:
+        return "[[%s]]" % ten
+    return VD.lien_md(ten, VD.ma_hoa_duong(duong))
+
+
+def tep_van_de(van_de: list, ten: dict, mo_hinh_ck: dict | None) -> dict[str, str]:
+    """Các trang hồ sơ vấn đề ở «00 Vấn đề lâm sàng» (một trang mỗi chủ đề hiện hành)."""
+    ten_ck = {c["ten"]: c["trang"] for c in (mo_hinh_ck or {}).get("chuyen_khoa") or [] if c.get("trang")}
+    ra = {}
+    for v in van_de:
+        L = [khung_yaml(VD.truong_yaml(v, PHIEN_BAN_KHUON)), ""]
+        L.extend(VD.trang(v, ten[v.slug], ten_kt=KT.TEN_TRANG if KT is not None else "",
+                          ten_de_xuat=KT.TEN_TRANG_DE_XUAT if KT is not None else "", ten_ck=ten_ck, ten_trang_dau=TEN_TRANG_DAU[:-3]))
+        ra["%s/%s.md" % (VD.THU_MUC, ten[v.slug])] = "\n".join(L).rstrip() + "\n"
+    return ra
+
+
+def bo_nhan_don_vi_vault(cac_chu_de: list[ChuDe], kho_tom_tat=None) -> list[ChuDe]:
+    """Vòng 4 (bác sĩ 05/12/2026: «Bỏ dòng xác nhận tại đơn vị với tất cả vấn đề tương tự»): bỏ họ nhãn «[CẦN … đơn vị / Việt
+    Nam / tại cơ sở …]» khỏi chữ HIỆN trên vault — dữ liệu dashboard của mọi chủ đề và bản tóm tắt tiếng Việt trong hồ sơ nguồn.
+    Dashboard, bản đọc, PDF/Word giữ nguyên (vault là gương đọc). Chủ đề trả về là BẢN SAO mang `data` đã lọc và `data_goc` nguyên
+    văn (phép đo khoảng trống «chưa có dữ liệu trong nước» vẫn chạy trên chữ gốc). Luật bỏ ở MỘT nơi:
+    `obsidian_van_de.bo_nhan_don_vi_data`; không nạp được mô-đun ⇒ trả nguyên (lượt sinh đã báo mô-đun hỏng). Gọi lại không đổi
+    gì (luật bất biến khi áp lần hai)."""
+    if VD is None:
+        return list(cac_chu_de)
+    if kho_tom_tat is not None and getattr(kho_tom_tat, "do_duoc", False):
+        da_loc: set[int] = set()            # một bản có thể nằm ở cả bảng PMID lẫn bảng DOI ⇒ lọc mỗi đối tượng một lần
+        for ban in list(kho_tom_tat.theo_pmid.values()) + list(kho_tom_tat.theo_doi.values()):
+            if id(ban) not in da_loc:
+                da_loc.add(id(ban))
+                ban.tt = VD.bo_nhan_don_vi_data(ban.tt)
+    return [ChuDe(slug=cd.slug, tep=cd.tep, sha=cd.sha, data=VD.bo_nhan_don_vi_data(cd.data), cong_ma=cd.cong_ma,
+                  data_goc=cd.data_goc if cd.data_goc is not None else cd.data) for cd in cac_chu_de]
+
+
 def dung_ban_sao(cac_chu_de: list[ChuDe], khong: list[dict], nguon_rut: NguonRut, hom_nay: dt.date,
                  de_tai: list | None = None, de_tai_cu: dict | None = None, kho_tom_tat=None,
                  anh_doi_chieu: dict | None = None, viec_cho: tuple | None = None,
@@ -1970,6 +2140,7 @@ def dung_ban_sao(cac_chu_de: list[ChuDe], khong: list[dict], nguon_rut: NguonRut
     `ung_vien`: tệp ứng viên chứng cứ của lớp khoảng trống (`doc_ung_vien`); None ⇒ trang đề xuất ghi «chưa có lượt tìm».
     `dong_chay`: (sổ cái, gói triển khai) đã đọc (`doc_dong_chay`); None ⇒ khâu ④/⑤ của trang «Dòng chảy chứng cứ» ghi ⚪."""
     ra: dict[str, str] = {}
+    cac_chu_de = bo_nhan_don_vi_vault(cac_chu_de, kho_tom_tat)
     pb = chuoi_phien_ban(cac_chu_de)
     hub = gom_hub(cac_chu_de, nguon_rut, pb)
     ten_map = lap_ten_hub(hub.keys())
@@ -2007,11 +2178,6 @@ def dung_ban_sao(cac_chu_de: list[ChuDe], khong: list[dict], nguon_rut: NguonRut
                                                                        kho_tom_tat=kho_tom_tat, dong_bo=hang_dong_bo.get(k),
                                                                        co_dong_bo=co_dong_bo, goc_pdf=goc_pdf,
                                                                        mo_nhanh=mo_nhanh_hub.get(k))
-    ra.update(dung_chi_muc(cac_chu_de, khong, hub, dem_rut, nguon_rut, hom_nay, ten_map, pb,
-                           de_tai=de_tai if NC is not None else None, co_lop_cu=bool(de_tai_cu), co_ban_do=kq_bd is not None,
-                           co_dong_bo=co_dong_bo,
-                           co_chuyen_khoa=bool(CK is not None and kt is not None and chuyen_khoa is not None and chuyen_khoa[0] is not None),
-                           co_dong_chay=dc is not None))
     if dc is not None:
         ra[DUONG_DONG_CHAY] = trang_dong_chay(dc, {cd.slug for cd in cac_chu_de})
     if co_dong_bo:
@@ -2033,6 +2199,28 @@ def dung_ban_sao(cac_chu_de: list[ChuDe], khong: list[dict], nguon_rut: NguonRut
         # `chuyen_khoa` = (ảnh chụp cây, phiếu tháng); không có ảnh chụp ⇒ lớp TẮT (không sinh trang)
         if CK is not None and chuyen_khoa is not None and chuyen_khoa[0] is not None:
             ra.update(tep_chuyen_khoa(chuyen_khoa[0], chuyen_khoa[1], kt, khoa_sang_slug(cac_chu_de, pb), de_tai=ten_dt))
+    co_ck = bool(CK is not None and kt is not None and chuyen_khoa is not None and chuyen_khoa[0] is not None)
+    van_de = None
+    if VD is not None:
+        mo_hinh_ck = None
+        if co_ck:
+            ten_dt = {d.ma: NC.ten_tep(d.ma) for d in de_tai} if (NC is not None and de_tai is not None) else {}
+            mo_hinh_ck = CK.dung_mo_hinh(chuyen_khoa[0], chuyen_khoa[1], kt["chu_de"], kt["kts"], khoa_sang_slug(cac_chu_de, pb), KT,
+                                         de_tai=ten_dt)
+        vd_ds = vao_van_de(cac_chu_de, pb, nguon_rut, ten_map, kt, dc, mo_hinh_ck)
+        # tên trang hồ sơ phải DUY NHẤT trong cả vault (liên kết Obsidian phân giải theo tên) ⇒ dựng SAU mọi lớp khác
+        da_dung = {Path(k).stem for k in ra} | {TEN_TRANG_DAU[:-3]} | set(TEN_CHI_MUC_CO_DINH)
+        vd_ten = VD.dat_ten(vd_ds, da_dung)
+        ra.update(tep_van_de(vd_ds, vd_ten, mo_hinh_ck))
+        van_de = (vd_ds, vd_ten)
+    ra.update(dung_chi_muc(cac_chu_de, khong, hub, dem_rut, nguon_rut, hom_nay, ten_map, pb,
+                           de_tai=de_tai if NC is not None else None, co_lop_cu=bool(de_tai_cu), co_ban_do=kq_bd is not None,
+                           co_dong_bo=co_dong_bo, co_chuyen_khoa=co_ck, co_dong_chay=dc is not None, van_de=van_de))
+    if van_de is not None:
+        # hồ sơ vấn đề + trang đầu: `[[…]]` ⇒ liên kết Markdown chuẩn (bấm được ở mọi trình xem; Obsidian phân giải đường dẫn tương đối)
+        duong = VD.ban_do_duong(ra)
+        for rel in [k for k in ra if k.startswith(VD.THU_MUC + "/")] + [TEN_TRANG_DAU]:
+            ra[rel] = VD.doi_lien_ket(ra[rel], rel, duong)
     return ra
 
 
@@ -2333,6 +2521,8 @@ def da_cu(vault: Path, goc: Path, bay_gio: dt.datetime) -> tuple[bool, str]:
             return True, "cây chuyên khoa EndNote hoặc phiếu tháng thư mục đã đổi"
     if TD is not None and DUONG_THAY_DOI not in tep_mf:
         return True, "trang thay đổi gần đây chưa có (%s)" % DUONG_THAY_DOI
+    if VD is not None and (mf.get("van_de") or {}).get("phien_ban") != VD.PHIEN_BAN:
+        return True, "lớp hồ sơ vấn đề lâm sàng chưa có hoặc đã đổi khuôn (%s)" % VD.THU_MUC
     if DCC is not None:
         if DUONG_DONG_CHAY not in tep_mf:
             return True, "trang dòng chảy chứng cứ chưa có (%s)" % DUONG_DONG_CHAY
@@ -2553,6 +2743,8 @@ def _chay_chinh(a, bay_gio: dt.datetime | None = None, ham_cong=chay_cong) -> in
                 manifest["khoang_trong"] = {"van_tay": KT.van_tay_ung_vien(ung_vien)}
             if DCC is not None:
                 manifest["dong_chay"] = {"van_tay": vt_dc}
+            if VD is not None:
+                manifest["van_de"] = {"phien_ban": VD.PHIEN_BAN}
             if CK is not None:
                 manifest["chuyen_khoa"] = {"van_tay": ("%s:%s" % (CAY_CK.van_tay(cay_ck), CK.van_tay_phieu(phieu_ck))
                                                        if cay_ck is not None else "")}

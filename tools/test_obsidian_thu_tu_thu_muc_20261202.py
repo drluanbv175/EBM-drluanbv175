@@ -146,6 +146,7 @@ def test_ten_thu_muc_theo_dung_thu_tu_doc():
         assert t.startswith("0%d " % i), t
     assert not re.match(r"^\d", X.THU_MUC_CUA_TOI), "«Ghi chú của tôi» là của bác sĩ — không đánh số"
     assert X.TEN_TRANG_DAU.startswith("00 ")
+    assert X.VD is None or (X.VD.THU_MUC.startswith("00 ") and X.VD.THU_MUC < X.THU_MUC_CHI_MUC), "hồ sơ vấn đề đứng trước «01 Chỉ mục»"
     assert X.NC.THU_MUC_CHI_MUC == X.THU_MUC_CHI_MUC and X.NC.DUONG_CHI_MUC.startswith(X.THU_MUC_CHI_MUC + "/")
     assert set(X.THU_MUC_TEN_CU) == {"Chỉ mục", "Nghiên cứu", "Chủ đề", "Bằng chứng"}
     assert set(X.THU_MUC_TEN_CU.values()) == {X.THU_MUC_CHI_MUC, X.NC.THU_MUC, X.THU_MUC_CHU_DE, X.THU_MUC_BANG_CHUNG}
@@ -154,7 +155,10 @@ def test_ten_thu_muc_theo_dung_thu_tu_doc():
 def test_vault_moi_chi_co_ten_theo_thu_tu_doc(tmp_path):
     goc, vault = vault_moi(tmp_path)
     con = sorted(p.name for p in vault.iterdir() if p.is_dir() and not p.name.startswith("."))
-    assert con == sorted([X.THU_MUC_CHI_MUC, X.NC.THU_MUC, X.THU_MUC_CHU_DE, X.THU_MUC_BANG_CHUNG, X.THU_MUC_CUA_TOI])
+    # «00 Vấn đề lâm sàng» (05/12/2026): hồ sơ đọc theo vấn đề đứng ĐẦU danh sách thư mục
+    assert con == sorted([X.THU_MUC_CHI_MUC, X.NC.THU_MUC, X.THU_MUC_CHU_DE, X.THU_MUC_BANG_CHUNG, X.THU_MUC_CUA_TOI]
+                         + ([X.VD.THU_MUC] if X.VD is not None else []))
+    assert X.VD is None or con[0] == X.VD.THU_MUC
     for cu in X.THU_MUC_TEN_CU:
         assert not (vault / cu).exists(), "tên cũ %s còn lại" % cu
     assert all(k.split("/")[0] in con or "/" not in k for k in doc_mf(vault)["tep"])

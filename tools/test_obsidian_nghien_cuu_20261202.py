@@ -548,7 +548,7 @@ def test_chay_sinh_lop_nghien_cuu_va_noi_hai_chieu(tmp_path):
     assert "## Đề tài nghiên cứu trích nguồn này" in hub and "[[%s]]" % MA in hub
     assert "Đề tài nghiên cứu trích nguồn" not in doc(vault / X.THU_MUC_BANG_CHUNG / "PMID 222.md")
     dau = doc(vault / X.TEN_TRANG_DAU)
-    assert "[[Đề tài nghiên cứu]]" in dau and "Đề tài nghiên cứu (hệ G0–G10) đã soi" in dau
+    assert X.lien_trang_dau("Đề tài nghiên cứu", X.NC.DUONG_CHI_MUC) in dau and "Đề tài nghiên cứu (hệ G0–G10) đã soi" in dau
 
 
 def test_chay_lai_khong_doi_gi_ke_ca_manifest(tmp_path):
@@ -611,6 +611,8 @@ def test_khong_co_repo_y_khoa_giu_nguyen_lop_cu_khong_xoa_khong_bia(tmp_path):
         assert p.is_file() and doc(p) == van, "lớp nghiên cứu phải được GIỮ NGUYÊN khi không đo được: %s" % p.name
     assert X.doc_manifest(vault)["de_tai"] == de_tai_cu
     dau = doc(vault / X.TEN_TRANG_DAU)
+    # Lớp cũ giữ nguyên, trang chỉ mục KHÔNG được sinh lại ở lượt này ⇒ trang đầu giữ `[[…]]` (không đoán đường dẫn — Obsidian vẫn
+    # phân giải theo tên); `VD.doi_lien_ket` chỉ đổi liên kết tới tệp CÓ trong lượt sinh.
     assert "⚪ lượt này không đo được" in dau and "[[Đề tài nghiên cứu]]" in dau, "trang đầu phải NÓI không đo được, không lặng lẽ bỏ dòng"
     assert "đã soi" in dau_truoc and "đã soi" not in dau
 
