@@ -543,6 +543,19 @@ def _ratio_favors_decided(effect: dict) -> bool | None:
     return favors
 
 
+def dong_chu_hieu_so(item: dict) -> str:
+    """Dòng `effectText` dưới tên mục khi hàng đang vẽ biểu đồ rừng.
+
+    Biểu đồ chỉ cho thấy ước lượng tương đối (HR/OR/RR, MD…). `effectText` mang phần còn lại
+    đúng như nguồn: hiệu số tuyệt đối, NNT/NNH, kết cục phụ. Trước 05/12/2026, mục có cả hai
+    thì chỉ hiện biểu đồ, nên NNT do thí điểm T ghi vào `effectText` không tới được người đọc.
+    """
+    txt = item.get("effectText")
+    if not isinstance(txt, str) or not txt.strip():
+        return ""
+    return f'<small class="efftx">{esc(txt.strip())}</small>'
+
+
 def plot_row(item: dict, ax: LogAxis) -> str:
     eff = item.get("effect") or {}
     tone, label = DECISION.get(item.get("decision"), ("neutral", "Chưa đủ đổi"))
@@ -594,12 +607,14 @@ def plot_row(item: dict, ax: LogAxis) -> str:
             f'<div class="wh" style="left:{ax.pos(lo):.2f}%"></div>'
             f'<div class="wh" style="left:{ax.pos(hi):.2f}%"></div>'
             f'<div class="dot" style="left:{ax.pos(hr):.2f}%"></div></div>')
+        chu = dong_chu_hieu_so(item)
     else:
         txt = esc(item.get("effectText") or "không có tỷ số đơn lẻ")
         plot = f'<div class="plot"><span class="na">{txt}</span></div>'
+        chu = ""
 
     return (f'<div class="trial {tone}">'
-            f'<div class="name">{name}<small>{sub}</small></div>{plot}'
+            f'<div class="name">{name}<small>{sub}</small>{chu}</div>{plot}'
             f'<div class="tagcell"><span class="tag t-{tone}">{esc(label)}</span></div></div>')
 
 
@@ -639,7 +654,7 @@ def plot_row_diff(item: dict, ax: LinearAxis) -> str:
         f'<div class="dot" style="left:{ax.pos(hr):.2f}%"></div></div>')
 
     return (f'<div class="trial {tone}">'
-            f'<div class="name">{name}<small>{sub}</small></div>{plot}'
+            f'<div class="name">{name}<small>{sub}</small>{dong_chu_hieu_so(item)}</div>{plot}'
             f'<div class="tagcell"><span class="tag t-{tone}">{esc(label)}</span></div></div>')
 
 
@@ -1278,6 +1293,7 @@ transition:background .18s ease}
 .trial:hover{background:var(--surface)}
 .trial .name{font-size:15.5px;font-weight:700;line-height:1.35;text-wrap:pretty}
 .trial .name small{display:block;font-weight:400;font-size:13px;color:var(--ink-3);margin-top:4px}
+.trial .name small.efftx{font-size:12.5px;line-height:1.45;color:var(--ink-2)}
 .trial .name .num{font-family:var(--mono);font-variant-numeric:tabular-nums;color:var(--ink-2)}
 .plot{position:relative;height:26px}
 .gl{position:absolute;top:2px;bottom:2px;width:1px;background:var(--rule)}

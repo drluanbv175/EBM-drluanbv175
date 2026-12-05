@@ -190,6 +190,8 @@
   .g-high{background:#dcfce7;color:var(--g-high)}.g-mod{background:#fef9c3;color:var(--g-mod)}.g-low{background:#ffedd5;color:var(--g-low)}.g-vlow{background:#fee2e2;color:var(--g-vlow)}.g-na{background:var(--surface-3);color:var(--muted)}
   .effect{font-family:var(--mono);font-weight:600}.effect.fav{color:var(--g-high)}.effect.harm{color:var(--g-vlow)}.effect.ns{color:var(--muted)}
   .ci{color:var(--faint);font-size:10px;font-family:var(--mono)}
+  .efftx{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-width:240px;margin-top:2px;font-size:10px;line-height:1.3;color:var(--muted);white-space:normal}
+  .efftext{margin-top:8px;font-size:12px;line-height:1.5;color:var(--ink-2);white-space:pre-line}
   .mforest svg{display:block}
   .robmini{display:flex;gap:3px}.robmini i{width:11px;height:11px;border-radius:50%;display:inline-block}
   .rl{background:var(--g-high)}.rs{background:var(--g-mod)}.rh{background:var(--g-vlow)}
@@ -841,7 +843,7 @@ function renderCenter(){
 function tableView(arr){
   const rows=arr.map(e=>{
     const dm=DESIGN_META[designFamily(e.design)], gm=GRADE_META[e.gradeLevel]||GRADE_META.na, dec=DEC_META[e.decision]||DEC_META.consider;
-    const eff=e.effect?`<span class="effect ${e.effect.favors?'fav':(e.effect.favors===false?'harm':'ns')}">${e.effect.hr!=null?e.effect.hr.toFixed(2):escHtml(e.effect.measure||'')}</span> <span class="ci">${e.effect.ci?'('+escHtml(e.effect.ci)+')':''}</span>`:(e.effectText?`<span class="effect ns" style="font-size:10.5px">${escHtml(e.effectText)}</span>`:'<span class="effect ns">—</span>');
+    const eff=e.effect?`<span class="effect ${e.effect.favors?'fav':(e.effect.favors===false?'harm':'ns')}">${e.effect.hr!=null?e.effect.hr.toFixed(2):escHtml(e.effect.measure||'')}</span> <span class="ci">${e.effect.ci?'('+escHtml(e.effect.ci)+')':''}</span>${e.effectText?`<span class="efftx" title="${escHtml(e.effectText)}">${escHtml(e.effectText)}</span>`:''}`:(e.effectText?`<span class="effect ns" style="font-size:10.5px">${escHtml(e.effectText)}</span>`:'<span class="effect ns">—</span>');
     const pips=Array.from({length:4},(_,i)=>`<span class="pip ${i<gm[2]?'on':''}"></span>`).join('');
     const robEs=robEntries(e.rob);
     const robm=robEs?robEs.map(([,r])=>`<i class="${RM[r][0]}" title="${RM[r][1]}"></i>`).join('')
@@ -908,7 +910,7 @@ function renderDetail(){
   const statsHtml=(eff||e.effectText)?`<div class="dsec"><h3>∑ Hiệu số (đúng như nguồn báo cáo)</h3><div class="stats">
       <div class="stat"><div class="l">${escHtml(eff?(eff.measure||'Hiệu số'):'Hiệu số')}</div><div class="n" style="color:${eff&&eff.favors?'var(--g-high)':'var(--ink)'}">${eff&&eff.hr!=null?eff.hr.toFixed(2):escHtml(e.effectText||'—')}</div><div class="x">${eff?'95% CI '+escHtml(eff.ci||'—'):''}</div></div>
       ${eff?`<div class="stat"><div class="l">Forest</div><div style="margin-top:6px">${miniForest(eff)}</div><div class="x">${effectScale(eff)==='difference'?'vạch 0 · thang tuyến tính':'ngưỡng 1.0 · thang log'}</div></div>`:''}
-    </div></div>`:'';
+    </div>${eff&&eff.hr!=null&&e.effectText?`<div class="efftext">${escHtml(e.effectText)}</div>`:''}</div>`:'';
   const robEsFull=robEntries(e.rob);
   const robFull=robEsFull?robEsFull.map(([d,r])=>`<div class="r"><span>${escHtml(d)}</span><i class="${RM[r][0]}">${RM[r][1]}</i></div>`).join(''):'';
   const robHtml=robEsFull?`<div class="dsec"><h3>◉ Nguy cơ sai lệch (RoB 2)</h3><div class="robfull">${robFull}</div></div>`
