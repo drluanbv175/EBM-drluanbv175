@@ -97,3 +97,50 @@ Chốt cũ chỉ kiểm nội dung đúng hay sai. Không chốt nào kiểm «�
 - Nhãn căn cứ chuẩn mực được chốt khớp đúng 5 mã `NORMATIVE_BASES` của cổng (đọc bằng `ast`).
 - Toàn bộ test Obsidian: 644 đạt.
 - Vault thử dựng trên dữ liệu thật, ngoài OneDrive: exporter mã 0, 117 hồ sơ, 0 liên kết gãy thật.
+
+## Góp ý vòng 3 của bác sĩ — chuẩn quốc tế, văn phong, liên kết (05/12/2026)
+
+Nguyên văn: «Trình bày này không đúng chuẩn quốc tế và đảm bảo văn phong;Tạo Hyperlink để truy cập nhanh;». Hai ảnh kèm theo:
+một khối «[!tip] Kết luận» hiện thô thành bức tường chữ (lẫn mã ITEM và câu biên tập), và bảng trang đầu có liên kết `[[…]]` thô.
+
+**Nguyên nhân.**
+
+1. Callout `> [!…]` là cú pháp riêng của Obsidian. Trình xem Markdown chuẩn hiện nguyên chữ `[!tip]` và gộp mọi dòng thành một đoạn.
+2. Kết luận dashboard là MỘT chuỗi dài: câu cốt lõi, rồi các câu «Bản …/Sửa theo toàn văn … <ngày>» nối đuôi theo thời gian. Hồ
+   sơ chép nguyên chuỗi, nên câu mới nhất nằm cuối đoạn.
+3. Liên kết `[[…]]` chỉ bấm được trong Obsidian. Mã «ITEM-NN» trong chữ không trỏ tới đâu.
+
+**Đo trước khi sửa.**
+
+- Liên kết Markdown chuẩn trong Obsidian 1.15.1, đo bằng `obsidian eval`: phân giải được đường dẫn tương đối `../`, chữ mã hoá `%20`, và
+  neo `#Tiêu%20đề`. Neo chỉ trúng khi chữ neo khớp ĐÚNG chữ tiêu đề, nên tiêu đề mục chỉ dùng chữ, số, dấu chấm, khoảng trắng.
+- Trên 249 dashboard: mọi mục có `id`; `id` khác vị trí ở 1995/7190 mục; kết luận nhắc ITEM-NN 776 lần. Vì vậy thẻ phải mang mã gốc
+  (ITEM-NN), không đánh số lại.
+- Trên 117 hồ sơ: chữ một bản cập nhật trung vị 575, p90 2308, tối đa 4948 ký tự. Nhét vào ô bảng thì thành bức tường chữ mới.
+
+**Cách vá.**
+
+- Bỏ mọi callout. Chỉ dùng tiêu đề, danh sách đánh số, bảng, và trích dẫn MỘT dòng.
+- Thuật ngữ theo GRADE: «Mức chắc chắn của bằng chứng (GRADE)», «Quyết định thực hành»; khâu ② đổi tên «Độ chắc chắn».
+- Kết luận tách câu (không cắt trong ngoặc, sau chữ viết tắt hay chữ cái đơn), đánh số theo thứ tự gốc. Câu «Cần bác sĩ kiểm chứng»
+  bỏ khỏi kết luận vì trang đã có lời nhắc đầu và cuối.
+- Các bản cập nhật tách theo ngày, MỚI NHẤT trước, mỗi bản một nhãn ngày, mỗi câu một dòng — như mục «What's new» của tổng quan
+  Cochrane. Ghép lại thì đủ nguyên văn, không rơi chữ nào; có test chốt điều này.
+- Thẻ khuyến cáo mang tiêu đề «Khuyến cáo ITEM-NN». Mã quá xấu cho neo thì lùi về «Khuyến cáo số N», không bịa mã.
+- Mỗi «ITEM-NN» trong chữ thành liên kết tới thẻ CÙNG trang, khớp theo số. Mã không có thẻ giữ chữ thường.
+- Liên kết ngoài: PubMed và doi.org (DOI mã hoá ngoặc). Mục lục bấm được ở đầu trang hồ sơ và trang đầu. Có dòng «Liên kết nhanh».
+- Exporter đổi mọi `[[…]]` của hồ sơ và trang đầu sang liên kết Markdown tương đối (`[chữ](../thư%20mục/tệp.md)`). Tên trùng nhiều tệp
+  hoặc không có trong vault thì GIỮ `[[…]]`, không đoán đường dẫn. Khối mã không bị đụng.
+
+**Bẫy gặp khi đo trên dữ liệu thật.**
+
+- Chữ gốc «[ITEM-12: …]» sau khi gắn liên kết thành «[[ITEM-12](…)», và Obsidian đọc «[[» là mở liên kết vault. Vá: thoát «[»
+  đứng trước, thành «\[».
+- Fixture test thiếu `id` nên tiêu đề thẻ thành «Khuyến cáo số 2». Vá fixture cho giống dữ liệu thật (0 mục thiếu id), không nới
+  assertion.
+
+**Kiểm.**
+
+- Test lớp: 55. Toàn bộ test Obsidian đạt.
+- Kiểm đột biến vòng 3: 23 luật mới, cộng 35 luật cũ đã chỉnh mốc.
+- Vault thử trên dữ liệu thật, ngoài OneDrive: 117 hồ sơ, 19 951 liên kết Markdown, 0 gãy tệp, 0 gãy neo.

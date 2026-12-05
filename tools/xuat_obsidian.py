@@ -1481,13 +1481,20 @@ def dung_chi_muc(cac_chu_de: list[ChuDe], khong: list[dict], hub: dict, dem_rut:
     n_doi_ban = sum(1 for h in hub.values() if danh_gia_lech(h)["doi_qua_cac_ban"])
     moi_nhat = max((d for d, _ in dong_tuoi if d), default=None)
     L = [khung_yaml({"ebm_sinh_tu_dong": True, "ebm_khuon": PHIEN_BAN_KHUON, "loai": "trang-dau", "tags": ["ebm/trang-dau"]}), "",
-         ("# Kho chứng cứ EBM — đọc theo vấn đề lâm sàng" if van_de is not None else "# Kho chứng cứ EBM — bản sao đọc"), "",
-         "> [!warning] %s" % CUNG_CO_KIEM_CHUNG,
-         "> Vault này do hệ **sinh tự động, một chiều** từ các dashboard đã qua cổng liêm chính. Không sửa ở đây: nội dung nằm ở dashboard "
-         "gốc, sinh lại bằng `python3 tools/xuat_obsidian.py --ap-dung`. Chỉ ĐỀ XUẤT; bác sĩ duyệt mới áp dụng cho bệnh nhân. "
-         "Ghi chú riêng của bạn đặt trong `%s/`." % THU_MUC_CUA_TOI, ""]
+         ("# Kho chứng cứ EBM — đọc theo vấn đề lâm sàng" if van_de is not None else "# Kho chứng cứ EBM — bản sao đọc"), ""]
+    if van_de is not None:
+        # chế độ vấn đề (vòng 3, bác sĩ 05/12/2026): KHÔNG callout — trình xem Markdown chuẩn hiện thô `[!warning]`; mục lục bấm được
+        L.extend(["> **%s.** Vault này do hệ sinh tự động, một chiều, từ các dashboard đã qua cổng liêm chính; không sửa ở đây. Hệ chỉ "
+                  "đề xuất — bác sĩ duyệt mới áp dụng cho người bệnh. Ghi chú riêng của bạn đặt trong `%s/`." % (CUNG_CO_KIEM_CHUNG, THU_MUC_CUA_TOI),
+                  "", VD.muc_luc_trang_dau(), ""])
+    else:
+        L.extend(["> [!warning] %s" % CUNG_CO_KIEM_CHUNG,
+                  "> Vault này do hệ **sinh tự động, một chiều** từ các dashboard đã qua cổng liêm chính. Không sửa ở đây: nội dung nằm ở "
+                  "dashboard gốc, sinh lại bằng `python3 tools/xuat_obsidian.py --ap-dung`. Chỉ ĐỀ XUẤT; bác sĩ duyệt mới áp dụng cho bệnh "
+                  "nhân. Ghi chú riêng của bạn đặt trong `%s/`." % THU_MUC_CUA_TOI, ""])
     if nguon_rut.loi:
-        L.extend(["> [!danger] Không đọc được nguồn rút bài", "> " + nguon_rut.loi, ""])
+        L.extend(["> **Không đọc được nguồn rút bài:** " + nguon_rut.loi, ""] if van_de is not None else
+                 ["> [!danger] Không đọc được nguồn rút bài", "> " + nguon_rut.loi, ""])
     so_lieu = (bang_md(["Mục", "Giá trị"], [["Chủ đề (mỗi chủ đề = một tên dashboard, có thể nhiều bản nối tiếp)", str(len(hien))],
                                          ["Bản dashboard đã xuất (mọi bản nối tiếp)", str(len(cac_chu_de))],
                                          ["Dashboard không xuất", str(len(khong))],
@@ -1541,7 +1548,7 @@ def dung_chi_muc(cac_chu_de: list[ChuDe], khong: list[dict], hub: dict, dem_rut:
     if van_de is not None:
         ds_vd, ten_vd = van_de
         L.extend(VD.phan_cach_doc())
-        L.extend(["## Muốn làm gì?", "",
+        L.extend(["## " + VD.TIEU_DE_MUON, "",
                   "- **Có một người bệnh với vấn đề X** → tìm X ở bảng dưới → mở hồ sơ → «Hôm nay ở phòng khám», rồi đọc thẻ của "
                   "khuyến cáo định dùng."]
                  + (["- **Vấn đề nào còn thiếu chứng cứ, nên nghiên cứu gì** → [[%s]]." % KT.TEN_TRANG_DE_XUAT] if KT is not None else [])
@@ -1550,7 +1557,7 @@ def dung_chi_muc(cac_chu_de: list[ChuDe], khong: list[dict], hub: dict, dem_rut:
                  + (["- **Toàn kho đứt ở khâu nào** → [[%s]]." % DCC.TEN_TRANG] if co_dong_chay and DCC is not None else [])
                  + [""])
         L.extend(VD.phan_van_de(ds_vd, ten_vd))
-        L.extend(["## Phụ lục kỹ thuật (quản lý kho)", "",
+        L.extend(["## " + VD.TIEU_DE_PHU_LUC, "",
                   "*Dành cho việc quản lý kho; đọc vấn đề lâm sàng thì dùng phần trên.*", "", "### Số liệu kho"])
         L.extend(so_lieu)
         L.extend(["", "### Các trang tổng hợp", ""] + bat_dau + ["", "### Cách dùng tốt nhất", ""] + cach_dung + [""])
@@ -2032,7 +2039,8 @@ def vao_van_de(cac_chu_de: list[ChuDe], pb: dict, nguon_rut: NguonRut, ten_map: 
                               grade_by=str(it.get("gradeBy") or ""), chuan_muc=str(it.get("normativeBasis") or ""),
                               dec=str(it.get("decision") or ""), hanh_dong=str(it.get("action") or ""), boi_canh=str(it.get("vn") or ""),
                               loi_ich=loi_ich, an_toan=str(it.get("safety") or ""), theo_doi=str(it.get("monitoring") or ""),
-                              canh_bao=str(it.get("flag") or ""), loai_kt=loai_kt.get((cd.slug, idx), ())))
+                              canh_bao=str(it.get("flag") or ""), loai_kt=loai_kt.get((cd.slug, idx), ()),
+                              ma=str(it.get("id") or ""), pmid=pmid, doi=doi))
         pico = meta.get("pico") if isinstance(meta.get("pico"), dict) else {}
         pico_t = tuple((x, " · ".join(map(str, pico[x])) if isinstance(pico[x], list) else str(pico[x]))
                        for x in ("P", "I", "C", "O") if pico.get(x))
@@ -2048,6 +2056,14 @@ def vao_van_de(cac_chu_de: list[ChuDe], pb: dict, nguon_rut: NguonRut, ten_map: 
                            kts=tuple(sorted(kts_theo.get(cd.slug, []))), de_tai=tuple(cdc.de_tai) if cdc is not None else (),
                            the_so_cai=cdc.the_ban_nay if cdc is not None else None, co_kt=kt is not None))
     return ra
+
+
+def lien_trang_dau(ten: str, duong: str) -> str:
+    """Chữ liên kết mà TRANG ĐẦU dùng để trỏ tới ghi chú `duong` (tên hiển thị `ten`): chế độ hồ sơ vấn đề ⇒ liên kết Markdown chuẩn
+    (đường dẫn từ gốc vault, mã hoá — `VD.doi_lien_ket`); bố cục cũ (mô-đun vấn đề không nạp) ⇒ `[[ten]]`. Một chỗ cho test mọi lớp."""
+    if VD is None:
+        return "[[%s]]" % ten
+    return VD.lien_md(ten, VD.ma_hoa_duong(duong))
 
 
 def tep_van_de(van_de: list, ten: dict, mo_hinh_ck: dict | None) -> dict[str, str]:
@@ -2151,6 +2167,11 @@ def dung_ban_sao(cac_chu_de: list[ChuDe], khong: list[dict], nguon_rut: NguonRut
     ra.update(dung_chi_muc(cac_chu_de, khong, hub, dem_rut, nguon_rut, hom_nay, ten_map, pb,
                            de_tai=de_tai if NC is not None else None, co_lop_cu=bool(de_tai_cu), co_ban_do=kq_bd is not None,
                            co_dong_bo=co_dong_bo, co_chuyen_khoa=co_ck, co_dong_chay=dc is not None, van_de=van_de))
+    if van_de is not None:
+        # hồ sơ vấn đề + trang đầu: `[[…]]` ⇒ liên kết Markdown chuẩn (bấm được ở mọi trình xem; Obsidian phân giải đường dẫn tương đối)
+        duong = VD.ban_do_duong(ra)
+        for rel in [k for k in ra if k.startswith(VD.THU_MUC + "/")] + [TEN_TRANG_DAU]:
+            ra[rel] = VD.doi_lien_ket(ra[rel], rel, duong)
     return ra
 
 

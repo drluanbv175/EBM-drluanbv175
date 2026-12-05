@@ -164,7 +164,7 @@ def test_dung_ban_sao_co_trang_va_lien_ket_o_trang_dau():
     assert "🆕 Chủ đề mới: [[A_20261101]] — Câu hỏi chủ đề" in t, "tiêu đề lấy từ câu hỏi của dashboard"
     if X.NC is not None:
         assert "✍️ [[DT-THU]] · G4 · APPROVED · STATISTICIAN (bản ghi sổ cái)" in t and "## 19/11/2026" in t
-    assert "[[Thay đổi gần đây]]" in a[X.TEN_TRANG_DAU]
+    assert X.lien_trang_dau("Thay đổi gần đây", X.DUONG_THAY_DOI) in a[X.TEN_TRANG_DAU]
     assert X.dung_ban_sao(kho, [], X.NguonRut(), HOM_NAY + dt.timedelta(days=40), de_tai=de_tai)[X.DUONG_THAY_DOI] == t, \
         "mở vault sau 40 ngày, dữ liệu y hệt ⇒ trang y hệt"
 
@@ -172,7 +172,7 @@ def test_dung_ban_sao_co_trang_va_lien_ket_o_trang_dau():
 def test_khong_nap_duoc_mo_dun_thi_tat_trang_luot_sinh_van_chay(monkeypatch):
     monkeypatch.setattr(X, "TD", None)
     a = X.dung_ban_sao([_cd("WebDashboard_EBM_A_20261101.html")], [], X.NguonRut(), HOM_NAY)
-    assert X.DUONG_THAY_DOI not in a and "[[Thay đổi gần đây]]" not in a[X.TEN_TRANG_DAU]
+    assert X.DUONG_THAY_DOI not in a and "Thay đổi gần đây]" not in a[X.TEN_TRANG_DAU]   # «X]» bắt cả [[X]] lẫn [X](…)
     assert "%s/A_20261101.md" % X.THU_MUC_CHU_DE in a
 
 
