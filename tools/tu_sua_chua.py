@@ -300,6 +300,13 @@ VIEC_MAY = [
     ("Ảnh chụp đối chiếu ba nơi (nguồn Áp dụng ↔ EndNote ↔ Obsidian) cũ hoặc lệch dữ liệu (làm mới ở nền)",
      [PY, "tools/doi_chieu_ba_noi.py", "--kiem"],
      [PY, "tools/doi_chieu_ba_noi.py", "--phong-nen"], False),
+    # ỨNG VIÊN CHỨNG CỨ CHO KHOẢNG TRỐNG (05/12/2026, bác sĩ: «…tìm các chứng cứ giúp giải quyết các vấn đề…»): trang «Khoảng trống
+    # và đề xuất nghiên cứu» trên vault đọc `state/khoang-trong-ung-vien.json`. `--kiem` < 1 giây, KHÔNG mạng (chỉ đọc ngày của tệp):
+    # mã 1 khi chưa tìm hoặc quá 30 ngày. Lệnh sửa chỉ PHÓNG `--ghi` ở nền (~20 nguồn × ~6 lời gọi PubMed miễn phí, nghỉ 0,4 giây/lời
+    # gọi, khoá ngoài OneDrive); ứng viên là CANDIDATE — không đụng dashboard/quyết định. Cloud=False: container không có vault.
+    ("Ứng viên chứng cứ cho khoảng trống chưa tìm hoặc quá 30 ngày (tìm lại ở nền)",
+     [PY, "tools/tim_chung_cu_khoang_trong.py", "--kiem"],
+     [PY, "tools/tim_chung_cu_khoang_trong.py", "--phong-nen"], False),
 ]
 if RW_Y_KHOA:
     # NỀN RETRACTION WATCH (05/12/2026): bản tải 07/11 quá hạn 30 ngày vào 07/12 mà tác vụ tháng 04/12 chỉ tải khi «> 30 ngày»

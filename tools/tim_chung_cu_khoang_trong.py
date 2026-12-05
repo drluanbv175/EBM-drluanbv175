@@ -1,0 +1,557 @@
+#!/usr/bin/env python3
+"""Tìm CHỨNG CỨ ỨNG VIÊN cho các khoảng trống ưu tiên của kho (lớp «Bản đồ vấn đề và khoảng trống» trên Obsidian).
+
+Vì sao có (05/12/2026), bác sĩ yêu cầu:
+«…giúp tìm ra các khoảng trống, những vấn đề chưa được rõ ràng sau đó giúp đưa ra cho tôi đề xuất cho nghiên cứu và tìm các
+chứng cứ giúp giải quyết các vấn đề áp dụng cho thực hành lâm sàng một cách tốt nhất».
+`obsidian_khoang_trong` xếp hạng khoảng trống từ các trường dashboard. Công cụ này đi tìm, cho từng khoảng trống ưu tiên có
+PMID, các bài MỚI HƠN nguồn đang dùng có thể giải quyết nó. Nguồn tìm là PubMed E-utilities (miễn phí, không khoá):
+- tổng quan hệ thống / phân tích gộp / guideline — liên kết `pubmed_pubmed_reviews`, dùng lại `kiem_chung_cu_vuot_qua`;
+- RCT — liên kết bài tương tự `pubmed_pubmed`, lọc loại «Randomized Controlled Trial»;
+- tìm theo từ chủ đề — ≤ 4 từ chủ đề đầu của tiêu đề nguồn (AND, [tiab]) + loại bài cao + năm > nguồn (`cau_tim`, tất định;
+  câu tìm lưu kèm kết quả để tái lập). Thêm vì liên kết «reviews» của nguồn là guideline rất nhiễu (đo 05/12: 6 nguồn đầu
+  bảng ⇒ 4 nguồn 0 ứng viên đúng chủ đề).
+Ứng viên phải CHUNG TỪ CHỦ ĐỀ với tiêu đề nguồn (bỏ khung câu «Screening for… / Interventions for… / systematic review…»):
+liên kết PubMed trả nhiều bài lạc chủ đề cùng khung câu; số bài bị loại ghi lại (`so_lac`) để bác sĩ thấy.
+Mỗi ứng viên được tra rút bài bằng CLI chuỗi 3 tầng của repo y khoa (`dat_canh_chung_cu_moi._tra_rut_bai`).
+
+Ranh giới:
+- Ứng viên là CANDIDATE chưa thẩm định: KHÔNG vào dashboard, KHÔNG đổi quyết định/mức chứng cứ. Muốn dùng cho bệnh nhân phải
+  qua dây chuyền `cap-nhat-chung-cu-y-khoa` (cổng liêm chính, Cổng A/B nguyên vẹn).
+- Bất đối xứng:
+  - không hỏi được PubMed ⇒ `do_duoc: false` (⚪ chưa biết), KHÔNG BAO GIỜ thành «không có bài mới»;
+  - đã hỏi được mà 0 ứng viên ≠ «không có chứng cứ mới» (chỉ là liên kết PubMed không thấy);
+  - một phần lỗi nhưng đã thấy ứng viên ⇒ vẫn giữ ứng viên (tín hiệu dương nhận từ bất kỳ đâu) và ghi rõ phần lỗi;
+  - rút bài chỉ lấy nhãn của công cụ chuỗi 3 tầng; không tra được ⇒ «⚠️ chưa kiểm rút bài».
+- Không gửi định danh người dùng ra ngoài (User-Agent chung của hệ). Không chép tóm tắt/toàn văn NXB, chỉ ghi
+  PMID · năm · loại · tiêu đề · tạp chí.
+- Chạy thử mặc định: chỉ IN. `--ghi` mới ghi `<gốc>/state/khoang-trong-ung-vien.json` (gộp với kết quả cũ, từng nguồn mang
+  ngày tìm của nó), rồi phóng làm mới vault Obsidian ở nền (vân tay tệp ứng viên đổi ⇒ vault cũ).
+
+Cách dùng:
+- `python3 tools/tim_chung_cu_khoang_trong.py [--top 20]` — chạy thử, in kết quả.
+- `python3 tools/tim_chung_cu_khoang_trong.py --ghi` — ghi tệp ứng viên + làm mới vault.
+- `python3 tools/tim_chung_cu_khoang_trong.py --kiem` — < 1 giây, không mạng: mã 1 khi chưa tìm hoặc lượt gần nhất đã quá
+  `HAN_NGAY` ngày (mục tự sửa mỗi phiên dùng).
+- `python3 tools/tim_chung_cu_khoang_trong.py --phong-nen` — phóng `--ghi` ở nền nếu `--kiem` báo cũ.
+
+Mã thoát: 0 ổn · 1 (`--kiem`) cũ/chưa có · 2 không hỏi được PubMed lần nào · 3 không có dữ liệu để tìm.
+"""
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import importlib.util
+import json
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+for _s in (sys.stdout, sys.stderr):
+    try:
+        _s.reconfigure(encoding="utf-8", line_buffering=True)
+    except (AttributeError, ValueError):
+        pass
+
+TOOLS = Path(__file__).resolve().parent
+HAN_NGAY = 30                 # một nguồn đã tìm trong vòng chừng này ngày thì lượt sau bỏ qua (trừ --lam-lai)
+TOP_MAC_DINH = 20
+SO_RCT_TOI_DA = 3
+SO_TUONG_TU_XET = 60          # số bài tương tự đầu danh sách (xếp theo độ giống của PubMed) đem lọc RCT
+NGHI_GIUA_LOI_GOI = 0.4       # giây — dưới ngưỡng 3 lời gọi/giây của NCBI khi không có khoá
+DUNG_SAU_LOI_LIEN_TIEP = 4    # NCBI không trả lời chừng này nguồn liên tiếp ⇒ dừng lượt (đừng dội vào IP đang bị chặn)
+TEP_KHOA = Path.home() / ".cache" / "ebm-locks" / "tim-chung-cu-khoang-trong.khoa"
+HAN_KHOA_GIAY = 3600
+
+
+def _nap(ten: str, tep: str):
+    spec = importlib.util.spec_from_file_location(ten, TOOLS / tep)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[ten] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _x():
+    return _nap("xuat_obsidian", "xuat_obsidian.py")
+
+
+def _kt():
+    return _nap("obsidian_khoang_trong", "obsidian_khoang_trong.py")
+
+
+# ───────────────────────────── PubMed ─────────────────────────────
+def _pubmed():
+    return _nap("_kcvq_tim_kt", "kiem_chung_cu_vuot_qua.py")
+
+
+# Từ chung/khung câu tiếng Anh KHÔNG mang chủ đề — bỏ trước khi so tiêu đề ứng viên với tiêu đề nguồn. Đo 05/12/2026: liên kết
+# `pubmed_pubmed_reviews` của một nguồn về gánh nặng kháng cholinergic trả «Interventions for preventing falls…», của khuyến cáo
+# USPSTF tuyến giáp trả «Screening for Celiac Disease: USPSTF…» — cùng khung câu, khác chủ đề (bài học cũ: cosine tiêu đề không
+# tách được lạc/đúng vì trùng khung câu). Bỏ khung câu rồi đòi CHUNG TỪ CHỦ ĐỀ thì các cặp đó tách được.
+_TU_CHUNG_EN = frozenset("""
+a an the of in on for and or with without to from by at as vs versus among between into over under after before during within
+is are was were be been being its their this that these those than not no non how what which who whom
+study studies trial trials randomized randomised controlled clinical systematic review reviews meta analysis analyses metaanalysis
+network umbrella guideline guidelines recommendation recommendations statement consensus update updated practice evidence based
+task force preventive services us uspstf society association american european international national comprehensive management
+treatment treatments therapy therapies therapeutic patients patient people person persons adults adult older elderly children
+effect effects efficacy effectiveness comparative safety outcomes outcome risk risks associated association use using used care
+interventions intervention approach approaches role new cochrane database report results prospective retrospective cohort
+observational population screening disease diseases disorder disorders chronic acute primary secondary prevention preventing
+year years living one two three early late post prior pre reducing reduce reduction individual individuals experiencing
+high low strategy strategies pharmacological pharmacologic nonpharmacological among factor factors impact following related pilot
+program phase lesson lessons learned advance advances current focused perspective overview evaluation assessment implication
+implications women men american european canadian british japanese chinese korean australian asian world college academy
+federation institute foundation organization joint expert panel working group service
+""".split())
+# Tên tổ chức trong tiêu đề guideline («American Heart Association/American Stroke Association») — bỏ cả cụm để «heart» của tên
+# hội không thành từ chủ đề của một guideline đột quỵ.
+_RE_TO_CHUC = r"\b(american|european|canadian|british|japanese|chinese|korean|australian|asian|world)\s+[a-z ]{0,40}?" \
+              r"(association|society|college|academy|federation|foundation|organization)\b"
+
+
+def _so_it(w: str) -> str:
+    """Bỏ số nhiều tiếng Anh đơn giản: -ies → -y; -s (trừ -ss, -us, -is)."""
+    if len(w) > 4 and w.endswith("ies"):
+        return w[:-3] + "y"
+    if len(w) > 4 and w.endswith("s") and not w.endswith(("ss", "us", "is")):
+        return w[:-1]
+    return w
+
+
+def tu_khoa_en_thu_tu(tieu_de: str) -> list:
+    """Từ chủ đề của một tiêu đề tiếng Anh THEO THỨ TỰ xuất hiện (chữ thường, tách gạch nối, bỏ số nhiều đơn giản, bỏ khung
+    câu, bỏ trùng)."""
+    import re as _re
+    ra: list = []
+    t = _re.sub(_RE_TO_CHUC, " ", str(tieu_de or "").lower())
+    for w in _re.findall(r"[a-z][a-z0-9]+", t.replace("-", " ")):
+        if w in _TU_CHUNG_EN:
+            continue
+        w = _so_it(w)
+        if len(w) > 2 and w not in _TU_CHUNG_EN and w not in ra:
+            ra.append(w)
+    return ra
+
+
+def tu_khoa_en(tieu_de: str) -> frozenset:
+    return frozenset(tu_khoa_en_thu_tu(tieu_de))
+
+
+SO_TU_TIM = 4                  # số từ chủ đề đầu tiên của tiêu đề nguồn đem tìm (AND, trường tiêu đề/tóm tắt)
+LOAI_TIM = ('(systematic review[pt] OR meta-analysis[pt] OR guideline[pt] OR practice guideline[pt] OR '
+            'randomized controlled trial[pt])')
+
+
+def cau_tim(tieu_de_goc: str, nam_goc: int | None, so_tu: int = SO_TU_TIM) -> str:
+    """Câu tìm PubMed TẤT ĐỊNH từ tiêu đề nguồn: ≤ `so_tu` từ chủ đề đầu tiên (AND, [tiab]; từ ≥ 5 ký tự cắt đuôi `*` để bắt cả
+    số nhiều, vì [tiab] không tự biến hình) · loại bài cao · năm > nguồn. Tiêu đề không có từ chủ đề ⇒ "" (không tìm)."""
+    tu = tu_khoa_en_thu_tu(tieu_de_goc)[:so_tu]
+    if not tu:
+        return ""
+    cau = "(%s) AND %s" % (" AND ".join(("%s*[tiab]" if len(w) >= 5 else "%s[tiab]") % w for w in tu), LOAI_TIM)
+    if nam_goc:
+        cau += " AND %d:3000[dp]" % (nam_goc + 1)
+    return cau
+
+
+def khop_chu_de(nguon_tk: frozenset, tieu_de_uv: str) -> tuple | None:
+    """Từ chủ đề chung giữa nguồn và ứng viên nếu ĐỦ (≥ 2, hoặc = số từ chủ đề của nguồn khi nguồn chỉ có 1); không đủ ⇒ None.
+    Nguồn không có từ chủ đề nào (tiêu đề vắng) ⇒ () = chưa đối chiếu được, giữ ứng viên."""
+    if not nguon_tk:
+        return ()
+    chung = nguon_tk & tu_khoa_en(tieu_de_uv)
+    return tuple(sorted(chung)) if len(chung) >= min(2, len(nguon_tk)) else None
+
+
+def thong_tin_nguon(pmids: list[str], goi=None) -> dict | None:
+    """{pmid: (năm | None, tiêu đề)} từ esummary (một lời gọi cho cả lô). None ⇒ không hỏi được."""
+    if not pmids:
+        return {}
+    pm = _pubmed()
+    goi = goi or pm._goi
+    s = goi("%sesummary.fcgi?db=pubmed&retmode=json&id=%s" % (pm.EUTILS, ",".join(pmids)))
+    if s is None or s.get("error") or "result" not in s:
+        return None
+    ra = {}
+    for p in pmids:
+        m = (s.get("result") or {}).get(p) or {}
+        if m and not m.get("error"):
+            ra[p] = (pm._nam(str(m.get("pubdate") or "")), str(m.get("title") or ""))
+    return ra
+
+
+def _loai_tong_quan(pubtype) -> str:
+    pts = " ".join(pubtype or []).lower()
+    if "guideline" in pts:
+        return "Guideline"
+    if "meta-analysis" in pts:
+        return "Phân tích gộp"
+    return "Tổng quan hệ thống"
+
+
+def _loai_moi(pubtype) -> str:
+    pts = " ".join(pubtype or []).lower()
+    return "RCT" if ("randomized controlled trial" in pts and not any(x in pts for x in ("meta-analysis", "systematic review",
+                                                                                          "guideline"))) else _loai_tong_quan(pubtype)
+
+
+# (linkname, lọc loại bài, nhãn loại, số bài liên kết đầu danh sách đem xét, số ứng viên tối đa, xếp mới nhất trước?)
+TUYEN = {
+    "tong_quan": ("pubmed_pubmed_reviews", lambda pts: any(x in pts for x in ("systematic review", "meta-analysis", "guideline")),
+                  _loai_tong_quan, 40, 4, True),
+    "rct": ("pubmed_pubmed", lambda pts: "randomized controlled trial" in pts, lambda _pt: "RCT", SO_TUONG_TU_XET, SO_RCT_TOI_DA,
+            False),
+    "tu_khoa": ("", lambda pts: any(x in pts for x in ("systematic review", "meta-analysis", "guideline",
+                                                       "randomized controlled trial")), _loai_moi, 20, 3, False),
+}
+
+
+def lien_ket_moi_hon(pmid: str, tuyen: str, nam_goc: int | None, nguon_tk: frozenset, goi=None, tieu_de_goc: str = "") -> dict | None:
+    """Ứng viên MỚI HƠN qua một tuyến PubMed (liên kết `tong_quan`/`rct`, hoặc tìm theo từ chủ đề `tu_khoa`), lọc loại bài +
+    CHUNG TỪ CHỦ ĐỀ với nguồn. Trả {"ung_vien": [...], "so_lac": n} — đã hỏi được (danh sách có thể rỗng); None — không hỏi được."""
+    linkname, loc, loai_cua, so_xet, toi_da, moi_truoc = TUYEN[tuyen]
+    pm = _pubmed()
+    goi = goi or pm._goi
+    if tuyen == "tu_khoa":
+        import urllib.parse as _up
+        cau, ids = "", []
+        for so_tu in (SO_TU_TIM, 2):          # 4 từ AND quá hẹp (0 kết quả) ⇒ nới về 2 từ đầu, một lần
+            cau_thu = cau_tim(tieu_de_goc, nam_goc, so_tu)
+            if not cau_thu or cau_thu == cau:
+                break
+            cau = cau_thu
+            j = goi("%sesearch.fcgi?db=pubmed&retmode=json&sort=relevance&retmax=%d&term=%s" % (pm.EUTILS, so_xet, _up.quote(cau)))
+            if j is None or j.get("error") or "esearchresult" not in j:
+                return None
+            ids = [str(x) for x in ((j.get("esearchresult") or {}).get("idlist") or [])]
+            if ids:
+                break
+            time.sleep(NGHI_GIUA_LOI_GOI)
+        if not cau:
+            return {"ung_vien": [], "so_lac": 0}
+    else:
+        j = goi("%selink.fcgi?dbfrom=pubmed&db=pubmed&retmode=json&linkname=%s&id=%s" % (pm.EUTILS, linkname, pmid))
+        if j is None or j.get("error") or "linksets" not in j:
+            return None
+        ids = []
+        for ls in (j.get("linksets") or []):
+            for db in (ls.get("linksetdbs") or []):
+                ids += [str(x) for x in (db.get("links") or [])]
+    ids = [i for i in dict.fromkeys(ids) if i != str(pmid)][:so_xet]
+    if not ids:
+        return {"ung_vien": [], "so_lac": 0, **({"cau_tim": cau} if tuyen == "tu_khoa" else {})}
+    time.sleep(NGHI_GIUA_LOI_GOI)
+    s = goi("%sesummary.fcgi?db=pubmed&retmode=json&id=%s" % (pm.EUTILS, ",".join(ids)))
+    if s is None or s.get("error") or "result" not in s:
+        return None
+    ra, lac, doc_duoc = [], 0, 0
+    for i in ids:
+        m = (s.get("result") or {}).get(i)
+        if not m or m.get("error"):
+            continue
+        doc_duoc += 1
+        n = pm._nam(str(m.get("pubdate") or ""))
+        pts = " ".join(m.get("pubtype") or []).lower()
+        if n is None or (nam_goc is not None and n <= nam_goc) or not loc(pts):
+            continue
+        tieu_de = str(m.get("title") or "")
+        khop = khop_chu_de(nguon_tk, tieu_de)
+        if khop is None:
+            lac += 1
+            continue
+        ra.append({"pmid": i, "nam": n, "tieu_de": tieu_de[:200], "tap_chi": str(m.get("source") or ""),
+                   "loai": loai_cua(m.get("pubtype")), "khop": list(khop)})
+    if not doc_duoc:
+        return None            # mọi bài liên kết đều đọc lỗi từng-id ⇒ chưa kiểm được gì, KHÔNG đọc thành «không có»
+    if moi_truoc:
+        ra.sort(key=lambda x: -x["nam"])
+    kq = {"ung_vien": ra[:toi_da], "so_lac": lac}
+    if tuyen == "tu_khoa":
+        kq["cau_tim"] = cau
+    return kq
+
+
+TEN_TUYEN = {"tong_quan": "tổng quan/gộp/guideline liên kết", "rct": "RCT tương tự", "tu_khoa": "tìm theo từ chủ đề"}
+
+
+def tim_mot_nguon(pmid: str, nam_goc: int | None, tieu_de_goc: str = "", ham_lk=None) -> dict:
+    """Bản ghi kết quả cho MỘT nguồn (chưa có nhãn rút bài)."""
+    ham_lk = ham_lk or lien_ket_moi_hon
+    tk = tu_khoa_en(tieu_de_goc)
+    kq = {}
+    for t in ("tong_quan", "rct", "tu_khoa"):
+        kq[t] = ham_lk(pmid, t, nam_goc, tk, tieu_de_goc=tieu_de_goc)
+        time.sleep(NGHI_GIUA_LOI_GOI)
+    uv, thay = [], set()
+    for t in ("tong_quan", "tu_khoa", "rct"):          # tổng quan trước, rồi tìm theo từ chủ đề, rồi RCT tương tự; bỏ trùng PMID
+        for u in (kq[t] or {}).get("ung_vien") or []:
+            if u["pmid"] not in thay:
+                thay.add(u["pmid"])
+                uv.append(dict(u, tuyen=t))
+    hong = [TEN_TUYEN[t] for t in ("tong_quan", "rct", "tu_khoa") if kq[t] is None]
+    rec = {"do_duoc": bool(uv) or not hong, "nam_goc": nam_goc, "tieu_de_goc": tieu_de_goc[:200], "ung_vien": uv,
+           "so_lac": sum(int((kq[t] or {}).get("so_lac") or 0) for t in kq), "cau_tim": str((kq["tu_khoa"] or {}).get("cau_tim") or "")}
+    if hong:
+        rec["ly_do"] = "không hỏi được PubMed phần %s" % " và ".join(hong)
+    return rec
+
+
+def gan_rut_bai(ket: dict, ham_rut=None, goc: Path | None = None) -> None:
+    """Gắn nhãn rút bài (chuỗi 3 tầng) cho MỌI ứng viên chưa có nhãn. Không tra được ⇒ «⚠️ chưa kiểm rút bài» (không đoán).
+    `goc`: thư mục dữ liệu (cây chính). Chạy từ worktree thì repo y khoa không nằm cạnh tools/ ⇒ trỏ `REPO` của mô-đun mượn về
+    `goc` để CLI rút bài tìm thấy repo y khoa (đo 05/12: từ worktree mọi ứng viên rơi về «chưa kiểm» vì lý do này)."""
+    if ham_rut is None:
+        dccm = _nap("_dccm_tim_kt", "dat_canh_chung_cu_moi.py")
+        if goc is not None and (Path(goc) / "medical-ebm-automation").is_dir():
+            dccm.REPO = Path(goc)
+        ham_rut = dccm._tra_rut_bai
+    pmids = sorted({u["pmid"] for r in ket.values() for u in (r.get("ung_vien") or []) if not u.get("rut")})
+    if not pmids:
+        return
+    try:
+        nhan = ham_rut(pmids) or {}
+    except Exception:  # noqa: BLE001 — lỗi công cụ rút bài ⇒ giữ «chưa kiểm», không làm hỏng cả lượt
+        nhan = {}
+    for r in ket.values():
+        for u in (r.get("ung_vien") or []):
+            if not u.get("rut"):
+                u["rut"] = nhan.get(u["pmid"]) or "⚠️ chưa kiểm rút bài"
+
+
+# ───────────────────────────── chọn khoảng trống ─────────────────────────────
+def chon_nguon(kts: list, cu: dict, hom_nay: dt.date, top: int, lam_lai: bool = False) -> tuple[list, int]:
+    """(danh sách PMID nguồn cần tìm theo thứ tự hạng, số khoảng trống ưu tiên bỏ qua vì nguồn chỉ có DOI). Bỏ nguồn đã tìm
+    được trong `HAN_NGAY` ngày (trừ `lam_lai`); nguồn lần trước không hỏi được thì tìm lại."""
+    chon, chi_doi, thay = [], 0, set()
+    for g in kts:
+        k = g.khoa_nguon
+        if not k or k in thay:
+            continue
+        thay.add(k)
+        if not k.startswith("PMID:"):
+            chi_doi += 1
+            continue
+        rec = cu.get(k)
+        if not lam_lai and isinstance(rec, dict) and rec.get("do_duoc"):
+            try:
+                if (hom_nay - dt.date.fromisoformat(str(rec.get("do_luc") or ""))).days <= HAN_NGAY:
+                    continue
+            except ValueError:
+                pass
+        chon.append(k.split(":", 1)[1])
+        if len(chon) >= top:
+            break
+    return chon, chi_doi
+
+
+def tim(pmids: list[str], ham_nguon=None, ham_mot=None, in_ra=print) -> tuple[dict, int]:
+    """Tìm cho danh sách nguồn. Trả ({«PMID:x»: bản ghi}, số nguồn hỏi được PubMed)."""
+    ham_nguon = ham_nguon or thong_tin_nguon
+    ham_mot = ham_mot or tim_mot_nguon
+    ket: dict = {}
+    tt = ham_nguon(pmids)
+    if tt is None:
+        for p in pmids:
+            ket["PMID:" + p] = {"do_duoc": False, "ly_do": "không hỏi được PubMed (esummary năm xuất bản)", "ung_vien": []}
+        return ket, 0
+    hoi_duoc, loi_lien = 0, 0
+    for i, p in enumerate(pmids):
+        if loi_lien >= DUNG_SAU_LOI_LIEN_TIEP:
+            ket["PMID:" + p] = {"do_duoc": False, "ly_do": "lượt dừng sớm: PubMed không trả lời %d nguồn liên tiếp" % loi_lien,
+                                "ung_vien": []}
+            continue
+        nam_goc, tieu_de_goc = tt.get(p, (None, ""))
+        rec = ham_mot(p, nam_goc, tieu_de_goc)
+        ket["PMID:" + p] = rec
+        if rec.get("do_duoc") and "ly_do" not in rec:
+            hoi_duoc += 1
+            loi_lien = 0
+        elif rec.get("do_duoc"):
+            hoi_duoc += 1
+            loi_lien += 1
+        else:
+            loi_lien += 1
+        in_ra("  [%d/%d] PMID %s (%s): %s" % (i + 1, len(pmids), p, nam_goc or "?",
+                                             ("%d ứng viên · loại %d bài lạc chủ đề" % (len(rec.get("ung_vien") or []),
+                                                                                        int(rec.get("so_lac") or 0)))
+                                             if rec.get("do_duoc") else "⚪ " + str(rec.get("ly_do"))))
+        time.sleep(NGHI_GIUA_LOI_GOI)
+    return ket, hoi_duoc
+
+
+def gop_ket_qua(cu: dict | None, moi: dict, hom_nay: dt.date) -> dict:
+    """Gộp kết quả mới vào tệp cũ. Mỗi nguồn mang `do_luc` riêng. Bản cũ ĐÃ hỏi được KHÔNG bị bản mới không hỏi được đè
+    (không đo được ≠ đã hết ứng viên)."""
+    ket = dict(((cu or {}).get("ket") or {})) if isinstance(cu, dict) else {}
+    for k, rec in moi.items():
+        rec = dict(rec, do_luc=hom_nay.isoformat())
+        if not rec.get("do_duoc") and isinstance(ket.get(k), dict) and ket[k].get("do_duoc"):
+            continue
+        ket[k] = rec
+    return {"phien_ban": 1, "do_luc": hom_nay.isoformat(), "ket": dict(sorted(ket.items()))}
+
+
+# ───────────────────────────── dữ liệu kho ─────────────────────────────
+def khoang_trong_hien_hanh(goc: Path, ung_vien: dict | None):
+    """Khoảng trống của các chủ đề HIỆN HÀNH đã qua cổng (dùng cache cổng của manifest vault — chỉ dashboard đổi mới chạy
+    lại cổng). Trả (kts, lỗi | None)."""
+    X = _x()
+    KT = X.KT
+    if KT is None:
+        return [], "không nạp được tools/obsidian_khoang_trong.py"
+    thu_muc = goc / "EBM-Dashboards"
+    if not thu_muc.is_dir() or not (thu_muc / "tools" / "verify_dashboard.py").exists():
+        return [], "không có EBM-Dashboards (hoặc thiếu verify_dashboard.py) ở %s" % goc
+    try:
+        mf = X.doc_manifest(X.vault_mac_dinh())
+    except Exception:  # noqa: BLE001 — không có vault ⇒ cổng chạy lại cho mọi dashboard (chậm nhưng đúng)
+        mf = {}
+    duoc, _khong, _ = X.thu_thap(goc, mf.get("nguon") or {}, dt.datetime.now())
+    pb = X.chuoi_phien_ban(duoc)
+    nguon_rut = X.nap_nguon_rut(X.tat_ca_dinh_danh(duoc), goc)
+    de_tai = X.NC.thu_thap(goc) if X.NC is not None else None
+    trich = X.trich_theo_hub(de_tai, mf.get("de_tai")) if X.NC is not None else {}
+    vao = X.vao_khoang_trong(duoc, pb, nguon_rut, {}, None)
+    return KT.gom_khoang_trong(vao, {k: tuple(v) for k, v in (trich or {}).items()}, ung_vien), None
+
+
+def duong_tep(goc: Path) -> Path:
+    return Path(goc) / "state" / _kt().TEN_TEP_UNG_VIEN
+
+
+def doc_tep(goc: Path) -> dict | None:
+    try:
+        return _kt().kiem_ung_vien(json.loads(duong_tep(goc).read_text(encoding="utf-8")))
+    except (OSError, ValueError):
+        return None
+
+
+def tinh_trang(du_lieu: dict | None, hom_nay: dt.date) -> tuple[bool, str]:
+    """(cũ?, mô tả). Chưa có tệp / sai khuôn / ngày hỏng / quá HAN_NGAY ⇒ cũ."""
+    if not isinstance(du_lieu, dict):
+        return True, "chưa có lượt tìm ứng viên cho khoảng trống"
+    try:
+        tuoi = (hom_nay - dt.date.fromisoformat(str(du_lieu.get("do_luc") or ""))).days
+    except ValueError:
+        return True, "tệp ứng viên không ghi ngày tìm"
+    ket = du_lieu.get("ket") or {}
+    co = sum(1 for r in ket.values() if r.get("do_duoc") and r.get("ung_vien"))
+    hong = sum(1 for r in ket.values() if not r.get("do_duoc"))
+    mo_ta = "lượt gần nhất %s (%d ngày) · %d nguồn đã tìm · %d có ứng viên · %d không hỏi được" % (
+        du_lieu.get("do_luc"), tuoi, len(ket), co, hong)
+    if hong:
+        # Còn nguồn KHÔNG hỏi được PubMed (mạng chập / NCBI chặn) ⇒ «cũ», để lượt nền sau tìm lại đúng các nguồn đó (`chon_nguon`
+        # bỏ qua nguồn đã hỏi được). Đo thật 05/12/2026: một lượt 20/20 «không hỏi được» (Errno 51, chỉ NCBI) mà `--kiem` vẫn
+        # báo tươi 30 ngày ⇒ không ai thử lại — đọng im lặng. Không đo được ≠ đã tìm.
+        return True, mo_ta + " ⇒ tìm lại các nguồn không hỏi được"
+    return tuoi > HAN_NGAY, mo_ta
+
+
+# ───────────────────────────── nền ─────────────────────────────
+def _khoa_dang_chay() -> bool:
+    try:
+        return time.time() - TEP_KHOA.stat().st_mtime < HAN_KHOA_GIAY
+    except OSError:
+        return False
+
+
+def phong_nen(goc: Path, spawner=None) -> bool:
+    if _khoa_dang_chay():
+        return False
+    try:
+        TEP_KHOA.parent.mkdir(parents=True, exist_ok=True)
+        TEP_KHOA.write_text(str(os.getpid()), encoding="utf-8")
+    except OSError:
+        return False
+    lenh = [sys.executable, str(Path(__file__).resolve()), "--ghi", "--trong-nen", "--goc", str(goc)]
+    if spawner is not None:
+        spawner(lenh)
+        return True
+    kw: dict = {"stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL, "stdin": subprocess.DEVNULL, "cwd": str(TOOLS.parent)}
+    if os.name == "nt":
+        kw["creationflags"] = 0x00000008 | 0x08000000 | 0x00004000
+    else:
+        kw["start_new_session"] = True
+    try:
+        subprocess.Popen(lenh, **kw)
+    except OSError:
+        return False
+    return True
+
+
+def lam_moi_vault(goc: Path) -> None:
+    """Phóng làm mới vault Obsidian ở nền (vân tay tệp ứng viên đổi ⇒ `xuat_obsidian --phong-nen` thấy vault cũ). Bỏ qua dưới
+    pytest — test không được phóng tiến trình thật."""
+    if os.environ.get("PYTEST_CURRENT_TEST"):
+        return
+    try:
+        subprocess.run([sys.executable, str(TOOLS / "xuat_obsidian.py"), "--phong-nen", "--im", "--goc-du-lieu", str(goc)],
+                       timeout=120, capture_output=True)
+    except (OSError, subprocess.SubprocessError):
+        pass
+
+
+# ───────────────────────────── chính ─────────────────────────────
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description="Tìm chứng cứ ứng viên (PubMed) cho khoảng trống ưu tiên của kho chứng cứ")
+    ap.add_argument("--top", type=int, default=TOP_MAC_DINH, help="số nguồn (PMID) tối đa tìm trong lượt này")
+    ap.add_argument("--ghi", action="store_true", help="ghi state/khoang-trong-ung-vien.json + làm mới vault (mặc định chạy thử)")
+    ap.add_argument("--lam-lai", action="store_true", help="tìm lại cả nguồn đã tìm trong %d ngày" % HAN_NGAY)
+    ap.add_argument("--kiem", action="store_true", help="không mạng: mã 1 khi chưa tìm hoặc lượt gần nhất quá %d ngày" % HAN_NGAY)
+    ap.add_argument("--phong-nen", action="store_true", help="phóng --ghi ở nền nếu --kiem báo cũ")
+    ap.add_argument("--trong-nen", action="store_true", help=argparse.SUPPRESS)
+    ap.add_argument("--goc", default=None, help="thư mục chứa EBM-Dashboards/ và state/ (mặc định như xuat_obsidian)")
+    a = ap.parse_args(argv)
+    hom_nay = dt.date.today()
+    goc = _x().goc_du_lieu(a.goc)
+    cu = doc_tep(goc)
+    if a.kiem or a.phong_nen:
+        cu_qua, mo_ta = tinh_trang(cu, hom_nay)
+        if a.kiem:
+            print(("🟡 " if cu_qua else "✓ ") + "Ứng viên chứng cứ cho khoảng trống: " + mo_ta)
+            return 1 if cu_qua else 0
+        if cu_qua and phong_nen(goc):
+            print("⏳ Đã phóng lượt tìm ứng viên cho khoảng trống ở nền (%s)" % mo_ta)
+        return 0
+    try:
+        kts, loi = khoang_trong_hien_hanh(goc, cu)
+        if loi:
+            print("⚪ Không tìm được: %s" % loi, file=sys.stderr)
+            return 3
+        pmids, chi_doi = chon_nguon(kts, (cu or {}).get("ket") or {}, hom_nay, max(1, a.top), a.lam_lai)
+        print("Khoảng trống: %d · nguồn chọn tìm lượt này: %d%s" % (
+            len(kts), len(pmids), (" · %d khoảng trống ưu tiên có nguồn chỉ DOI (chưa tìm theo DOI)" % chi_doi) if chi_doi else ""))
+        if not pmids:
+            print("✓ Mọi nguồn ưu tiên đã tìm trong %d ngày — dùng --lam-lai để tìm lại." % HAN_NGAY)
+            return 0
+        moi, hoi_duoc = tim(pmids)
+        gan_rut_bai(moi, goc=goc)
+        for k, r in moi.items():
+            for u in r.get("ung_vien") or []:
+                print("    %s → PMID %s (%s) %s · %s · khớp: %s · %s" % (
+                    k, u["pmid"], u.get("nam"), u.get("loai"), str(u.get("tieu_de"))[:90], ", ".join(u.get("khop") or []) or "—",
+                    u.get("rut")))
+        if not a.ghi:
+            print("(chạy thử — chưa ghi; thêm --ghi để ghi tệp ứng viên và làm mới vault)")
+            return 0 if hoi_duoc else 2
+        du_lieu = gop_ket_qua(cu, moi, hom_nay)
+        p = duong_tep(goc)
+        p.parent.mkdir(parents=True, exist_ok=True)
+        _x().ghi_nguyen_tu(p, json.dumps(du_lieu, ensure_ascii=False, indent=1, sort_keys=True) + "\n")
+        print("✓ Đã ghi %s (%d nguồn)" % (p, len(du_lieu["ket"])))
+        lam_moi_vault(goc)
+        return 0 if hoi_duoc else 2
+    finally:
+        if a.trong_nen:
+            try:
+                TEP_KHOA.unlink()
+            except OSError:
+                pass
+
+
+if __name__ == "__main__":
+    sys.exit(main())

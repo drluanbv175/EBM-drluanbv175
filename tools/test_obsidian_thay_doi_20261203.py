@@ -182,7 +182,9 @@ def test_da_cu_bao_cu_khi_chua_co_trang_thay_doi(tmp_path):
     goc = tmp_path / "goc"
     (goc / "EBM-Dashboards").mkdir(parents=True)
     tep = {rel: X.sha16(van) for rel, van in X.khung_nhin_bases().items()}
-    for rel, co in ((X.DUONG_BAN_DO_TRANG, X.BD), (X.DUONG_DONG_BO, X.DBN), (X.DUONG_VIEC_CHO, X.VC)):
+    # … và trang «Bản đồ vấn đề và khoảng trống» + «Khoảng trống và đề xuất nghiên cứu» (05/12/2026): thiếu trang ⇒ «cũ», cùng lý do
+    for rel, co in ((X.DUONG_BAN_DO_TRANG, X.BD), (X.DUONG_DONG_BO, X.DBN), (X.DUONG_VIEC_CHO, X.VC),
+                    (X.DUONG_KHOANG_TRONG, X.KT), (X.DUONG_DE_XUAT, X.KT)):
         if co is not None:
             tep[rel] = "0" * 16
     mf = {"phien_ban_khuon": X.PHIEN_BAN_KHUON, "tao_luc": "2026-12-03T10:00:00", "nguon": {}, "so_rut_sha": "", "tep": tep}
