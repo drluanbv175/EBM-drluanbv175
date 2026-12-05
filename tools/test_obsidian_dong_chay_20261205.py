@@ -538,3 +538,15 @@ def test_tien_de_ingest_nap_thuong_ghi_that_va_hub_chua_moi_tep_ghi():
     ghi_ngoai = [ast.unparse(n) for n in ast.walk(main) if isinstance(n, ast.Call) and ast.unparse(n.func) in ("open", "shutil.copy")
                  and not any(x in ast.unparse(n) for x in ("master_path", "backups"))]
     assert not [g for g in ghi_ngoai if "'w'" in g or "shutil" in g], ghi_ngoai
+
+
+def test_khoang_tham_dinh_tro_lenh_trong_phien_va_van_neu_chu_de():
+    """Thí điểm T (05/12/2026): sáu khoảng trống thẩm định/hiệu số/EtD trỏ về công cụ trong phiên (🤖, không gọi API),
+    trang vẫn nêu chủ đề nhiều khoảng trống nhất để biết lấp ở đâu trước."""
+    trong_phien = {k.ma for k in D.BANG_KHOANG if k.lenh == D.LENH_TRONG_PHIEN}
+    assert trong_phien == {"K02", "K03", "K05", "K10", "K11", "K15"}
+    assert all(D.KHOANG[m].tham_quyen == "🤖" for m in trong_phien)
+    assert "tham_dinh_trong_phien.py" in D.LENH_TRONG_PHIEN
+    assert (REPO / "tools" / "tham_dinh_trong_phien.py").is_file()
+    t = "\n".join(_trang()[1])
+    assert re.search(r"\*\*K02 [^\n]*\n  - Chủ đề nhiều nhất: ", t), "khoảng trống trong phiên phải nêu chủ đề lấp trước"
