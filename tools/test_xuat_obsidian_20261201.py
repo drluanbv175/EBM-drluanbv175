@@ -1011,8 +1011,13 @@ def test_chi_muc_cap_nhat_noi_tiep_va_do_tuoi_chi_lay_ban_hien_hanh(tmp_path):
     assert "[[A_20261120]]" in tuoi and "[[A_20260901]]" not in tuoi, "độ tươi của chủ đề = của bản HIỆN HÀNH"
     dau = (vault / "00 Bắt đầu.md").read_text(encoding="utf-8")
     assert re.search(r"\| Chủ đề \(mỗi chủ đề[^|]*\| 2 \|", dau) and re.search(r"\| Bản dashboard đã xuất[^|]*\| 3 \|", dau)
-    assert "[[A_20261120]]" in dau and "[[A_20260901]]" not in dau.split("## Chủ đề theo chuyên khoa")[1]
-    assert "A_20261120" in dau and "2 bản" in dau
+    # Từ 05/12/2026 trang đầu liệt kê HỒ SƠ VẤN ĐỀ (một trang mỗi chủ đề hiện hành) thay cho danh sách tên ghi chú: bản cũ không lên
+    # danh sách, vẫn truy được từ hồ sơ («Các bản trước») và ghi chú chi tiết.
+    phan = dau.split("## Vấn đề lâm sàng theo chuyên khoa")[1].split("## Phụ lục kỹ thuật")[0]
+    assert "[[Câu hỏi A]]" in phan and "A_20260901" not in phan, "trang đầu chỉ liệt kê bản HIỆN HÀNH"
+    hs = (vault / X.VD.THU_MUC / "Câu hỏi A.md").read_text(encoding="utf-8")
+    assert "chi tiết đầy đủ: [[A_20261120]]" in hs and "Các bản trước (1): [[A_20260901]]" in hs
+    assert len(list((vault / X.VD.THU_MUC).glob("*.md"))) == 2, "một hồ sơ cho MỖI chủ đề hiện hành (A, C) — không cho bản cũ"
 
 
 def test_chi_muc_cap_nhat_noi_tiep_trong_khi_chua_co(tmp_path):
