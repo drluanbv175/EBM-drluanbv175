@@ -544,7 +544,7 @@ def test_khoang_tham_dinh_tro_lenh_trong_phien_va_van_neu_chu_de():
     """Thí điểm T (05/12/2026): sáu khoảng trống thẩm định/hiệu số/EtD trỏ về công cụ trong phiên (🤖, không gọi API),
     trang vẫn nêu chủ đề nhiều khoảng trống nhất để biết lấp ở đâu trước."""
     trong_phien = {k.ma for k in D.BANG_KHOANG if k.lenh == D.LENH_TRONG_PHIEN}
-    assert trong_phien == {"K02", "K03", "K05", "K10", "K11", "K15"}
+    assert trong_phien == {"K01", "K02", "K03", "K05", "K10", "K11", "K15"}  # K01: đơn vị thiet_ke (05/12)
     assert all(D.KHOANG[m].tham_quyen == "🤖" for m in trong_phien)
     assert "tham_dinh_trong_phien.py" in D.LENH_TRONG_PHIEN
     assert (REPO / "tools" / "tham_dinh_trong_phien.py").is_file()
