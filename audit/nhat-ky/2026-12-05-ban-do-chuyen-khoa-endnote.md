@@ -40,7 +40,9 @@ Lớp «Bản đồ vấn đề và khoảng trống» (PR #617) xếp theo ch�
      - 3 đề tài nghiên cứu.
    - Ví dụ: nhóm «EBM · COPD … đối tượng đặc biệt» chung 22 nguồn với chủ đề COPD mà vẫn tô xám.
    - Nay đọc đúng phân loại phụ và ghi chú của phiếu. Chỉ tô xám «chưa nối» khi nhóm không có chủ đề **và** không có vấn đề con nào.
-   - Sau sửa: 14 nhóm thật sự chưa có chủ đề nào. Danh sách này là khoảng trống tổng hợp cho thực hành.
+   - Sau sửa (đo lại 05/12 trên dữ liệu thật, 169 nhóm có bài): 13 nhóm không gắn và không chung ≥ 2 nguồn với chủ đề nào;
+     5 nhóm trong đó vẫn có vấn đề con qua nguồn của chính mục, nên chỉ **8 nhóm thật sự chưa nối được**.
+     Danh sách 8 nhóm này là khoảng trống tổng hợp cho thực hành. (Bản nháp đầu ghi «14» là số chưa đo lại — đã đính chính trước khi gộp.)
 
 ## Gợi ý chuyên khoa cho nhóm chưa xếp
 
