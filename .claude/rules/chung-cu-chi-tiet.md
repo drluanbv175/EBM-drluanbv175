@@ -49,6 +49,7 @@ Dựng dashboard (EW) → cổng liêm chính → an toàn thuốc (nếu liên 
 - **Trang chặn bot:** URL miền chặn thiếu/sắp hết hạn bằng chứng ⇒ `python3 tools/xac_nhan_trinh_duyet.py` (hàng chờ; `--huong-dan`). Claude MỞ trang trong khung trình duyệt; trang chặn («I am not a bot», CAPTCHA) thì BÁC SĨ tự bấm — Claude KHÔNG bấm, không giải CAPTCHA; trang thật hiện thì `--ghi URL --tieu-de --cach` (từ chối tiêu đề trang chặn/lỗi, miền chưa khai; sao lưu; tự kiểm bằng hàm của cổng). Orchestrator: B2 vướng URL chặn bot thiếu bằng chứng ⇒ 👤, lô đi tiếp. BH150.
 - Hai bản cùng chủ đề nói ngược nhau ⇒ dải cam trên bản đọc; chỉ ĐẶT CẠNH, không đoán bên nào đúng, không đổi `decision`.
 - Cổng `return` sớm hoặc parser sai (nháy lồng) từng che lỗi an toàn thật — sửa cổng xong phải kiểm cổng CHẠY TỚI các luật phía sau.
+- Mỗi mục `items[]` viết `{id:'…', …}` — khoá không nháy (2b, BH182) và `id` là khoá ĐẦU TIÊN (2c, BH187): cổng đếm mục bằng cân ngoặc độc lập với bộ tách, lệch ⇒ chặn; mọi bộ parse khác (hub, phái sinh) cắt theo mốc `{id:`.
 
 ### 6.4 Độ mới & độ tin cậy chứng cứ
 - **Một lệnh:** `python3 tools/chu_trinh_chung_cu.py [--nhanh]` — ① nguồn có THẬT (dừng nếu không) → ② độ tươi → ③ xác minh từng nguồn → ④ rút bài → ⑤ mâu thuẫn → ⑥ dây chuyền. Chỉ ĐO và BÁO, không tự áp dụng.

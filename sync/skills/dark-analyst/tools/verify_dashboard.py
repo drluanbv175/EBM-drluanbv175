@@ -223,6 +223,80 @@ def split_items(data_block):
     return chunks
 
 
+def _ky_tu_cau_truc(text, i0=0):
+    """Sinh (vị trí, ký tự) của từng ký tự NGOÀI chuỗi '…' "…" `…` và ngoài chú thích // … /* … */.
+
+    Dùng cho phép đếm mục ĐỘC LẬP với `split_items` (luật 2c): ngoặc nằm trong chuỗi (vd. «{id:'x'}» trích
+    trong ghi chú) không được tính là cấu trúc."""
+    i, n = i0, len(text)
+    while i < n:
+        c = text[i]
+        if c in "'\"`":
+            i += 1
+            while i < n and text[i] != c:
+                i += 2 if text[i] == "\\" else 1
+            i += 1
+            continue
+        if c == "/" and i + 1 < n and text[i + 1] in "/*":
+            if text[i + 1] == "/":
+                j = text.find("\n", i)
+                i = n if j == -1 else j
+            else:
+                j = text.find("*/", i + 2)
+                i = n if j == -1 else j + 2
+            continue
+        yield i, c
+        i += 1
+
+
+def muc_theo_ngoac(data_block):
+    """Đếm đối tượng mục THẬT của mảng `items` bằng cân ngoặc — KHÔNG dùng mốc `{id:` của `split_items`.
+
+    Vá 05/12/2026 (BH187): `split_items` (và cầu nạp sổ cái hub, build_library, make_derivatives — cùng mốc) chỉ
+    cắt mục ở chỗ `{` mà NGAY SAU là `id:`. Mục khai `pmid`/`doi`/`design` TRƯỚC `id` bị GỘP vào mục đứng trước:
+    vẫn hiện trên trang nhưng mọi luật cấp mục, sổ cái hub và sản phẩm phái sinh đều bỏ qua. Ca thật:
+    RoiLoanTuongTacNaoRuot_VanDong_20261129 — 26 mục, bộ tách thấy 10, cổng PASS 29/11.
+
+    Trả `(ds, dong)`: `ds` là danh sách `(id_hoặc_None, mo_dau_bang_id, khoa_co_nhay)` cho từng đối tượng cấp 1
+    của mảng `items` (khoá `items` ở cấp 1 của DATA); `dong=False` khi mảng chưa đóng trong khối (khối bị cắt —
+    «không đo được», không phải lỗi). Trả `(None, True)` khi không có `items` cấp 1 (dashboard công cụ)."""
+    sau = 0
+    k = None
+    for i, c in _ky_tu_cau_truc(data_block):
+        if c in "{[":
+            sau += 1
+        elif c in "}]":
+            sau -= 1
+        elif sau == 1 and c == ":" and re.search(r"(?<![\w$])items\s*$", data_block[max(0, i - 24):i]):
+            k = i
+            break
+    if k is None:
+        return None, True
+    m = re.compile(r"\s*\[").match(data_block, k + 1)
+    if not m:
+        return None, True
+    ds = []
+    sau = 0
+    bd = None
+    for i, c in _ky_tu_cau_truc(data_block, m.end() - 1):
+        if c in "{[":
+            sau += 1
+            if sau == 2 and c == "{":
+                bd = i
+        elif c in "}]":
+            if sau == 2 and c == "}" and bd is not None:
+                obj = data_block[bd:i + 1]
+                mid = re.search(r"""(?:^|[,{\s])["']?id["']?\s*:\s*["']([^"']*)["']""", obj)
+                ds.append((mid.group(1) if mid else None,
+                           bool(re.match(r"""\{\s*id\s*:\s*['"]""", obj)),
+                           bool(re.match(r"""\{\s*["']id["']\s*:""", obj))))
+                bd = None
+            sau -= 1
+            if sau == 0:
+                return ds, True
+    return ds, False
+
+
 def field(chunk, name):
     """Lấy giá trị chuỗi của khoá `name` trong một đoạn JS.
 
@@ -2121,6 +2195,29 @@ def main():
                       "khác." % (len(an), ", ".join(an[:8])))
 
     items = split_items(data)
+
+    # 2c) MỤC BỊ GỘP (vá 05/12/2026, BH187) — bất biến BH182 để lại: mọi đối tượng mục phải được bộ tách nhận, đếm bằng
+    # một phép KHÔNG phụ thuộc bộ tách. `split_items` chỉ cắt ở `{` ngay sau là `id:`; mục khai khoá khác TRƯỚC `id`
+    # bị gộp vào mục đứng trước — vẫn hiện trên trang, nhưng mọi luật cấp mục, sổ cái hub (cầu nạp cùng mốc) và sản
+    # phẩm phái sinh bỏ qua. Như 2b: KHÔNG dạy riêng bộ tách này (các bộ parse khác cùng giả định) — CHẶN CỨNG, buộc
+    # dữ liệu về MỘT kiểu: `id` là khoá ĐẦU TIÊN. Mục khoá có nháy đã do 2b chặn nên không đếm lại ở đây.
+    muc_that, mang_dong = muc_theo_ngoac(data)
+    if muc_that is not None:
+        can_tach = [m for m in muc_that if not m[2]]
+        gop = [(m[0] or "mục thứ %d không có id" % (k + 1)) for k, m in enumerate(can_tach) if not m[1]]
+        if not mang_dong:
+            warns.append("Không đếm được mục bằng cân ngoặc (mảng items chưa đóng trong khối DATA đã lấy) — luật 2c "
+                         "«mục bị gộp» CHƯA ĐO ĐƯỢC trên bản này, không phải đạt.")
+        elif gop:
+            errors.append("%d mục trong items[] không mở đầu bằng khoá id — bộ tách của cổng, cầu nạp sổ cái hub và "
+                          "sản phẩm phái sinh chỉ cắt ở `{id:` nên GỘP chúng vào mục đứng trước: mọi luật cấp mục bỏ "
+                          "qua, sổ cái thiếu thẻ: %s. Đưa id lên làm khoá ĐẦU TIÊN ({id:'ITEM-xx', …}) — không đổi nội "
+                          "dung." % (len(gop), ", ".join(gop[:12]) + (" …" if len(gop) > 12 else "")))
+        elif len(can_tach) != len(items):
+            errors.append("Bộ tách cắt items[] thành %d đoạn nhưng mảng có %d mục (đếm cân ngoặc) — có đối tượng con "
+                          "hoặc chuỗi chứa `{id:` nằm TRONG một mục, làm mục đó bị cắt cụt và sinh mục ma. Đổi tên khoá id "
+                          "của đối tượng con / viết lại chuỗi." % (len(items), len(can_tach)))
+
     if not items:
         if is_tool:
             # Chống lỗ hổng: dashboard CHỨNG CỨ đội lốt kind:'cong-cu' + items[] rỗng để né cổng truy nguyên.
