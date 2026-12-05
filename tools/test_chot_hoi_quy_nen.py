@@ -88,6 +88,10 @@ def state(tmp_path, monkeypatch):
     monkeypatch.setattr(nen, "TEP_KET_QUA", tmp_path / "state" / "kq.json")
     monkeypatch.setattr(nen, "TEP_KHOA", tmp_path / "state" / "khoa")
     monkeypatch.setattr(nen, "head_hien_tai", lambda: "aaa")
+    # M5 (05/12/2026): hook còn phóng kiểm chứng hệ thống của repo y khoa — trỏ sang chỗ KHÔNG có công cụ để các test
+    # đếm Popen ở đây chỉ đếm lượt `--chay` của chính bộ chốt (bộ phóng M5 kiểm riêng ở test_chot_nen_phong_kiem_chung).
+    monkeypatch.setattr(nen, "TEP_KIEM_CHUNG_Y_KHOA", tmp_path / "khong-co-y-khoa" / "kiem_chung_he_thong.py")
+    monkeypatch.setattr(nen, "THU_MUC_KHOA", tmp_path / "khoa")
     return tmp_path / "state"
 
 

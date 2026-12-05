@@ -176,7 +176,8 @@ def tra_dinh_danh(thu_vien: Path, dinh_danh: list[str], tac_gia: bool = False) -
     """{PMID|DOI: [{rec, tieu_de, nam, thung_rac, so_tep, tep, acc}]} — tra trên cơ sở dữ liệu, không qua giao diện EndNote.
 
     `tac_gia=True` (05/12/2026) thêm khoá `tac_gia`: tác giả ĐẦU kèm «và cs.» khi có nhiều tác giả (`tac_gia_dau`) — bảng TLTK
-    trên vault hiện [n] · tác giả · năm · tiêu đề thay cho DOI/PMID trần. Mặc định False ⇒ đầu ra Y HỆT bản cũ (chốt tương đương
+    trên vault hiện [n] · tác giả · năm · tiêu đề thay cho DOI/PMID trần — và khoá `tap_chi` (tên tạp chí, cột `secondary_title`;
+    hồ sơ TLTK của đề tài trên vault, 05/12/2026). Mặc định False ⇒ đầu ra Y HỆT bản cũ (chốt tương đương
     `test_mo_nhanh_moi_ho_so_20261203` so với câu SQL cũ chép nguyên văn).
 
     `tep` (03/12/2026): đường dẫn TƯƠNG ĐỐI của tệp đính kèm trong `<thư viện>.Data/PDF/` (theo `file_pos`) — để vault Obsidian mở
@@ -193,12 +194,14 @@ def tra_dinh_danh(thu_vien: Path, dinh_danh: list[str], tac_gia: bool = False) -
         theo_pmid_tt: dict[str, list[int]] = {}   # replace(lower(trim(acc)), ' ', '') → [id]   («PMID: n» ⇒ «pmid:n»)
         theo_doi: dict[str, list[int]] = {}       # lower(trim(DOI)) → [id]
         hang: dict[int, tuple] = {}
-        cot_tac_gia = "author" if "author" in _cot_refs(kn) else "NULL"     # thư viện tối giản (fixture) có thể thiếu cột
-        for i, t, y, tr, acc, a1, a2, e, au in kn.execute(
+        cot = _cot_refs(kn)
+        cot_tac_gia = "author" if "author" in cot else "NULL"     # thư viện tối giản (fixture) có thể thiếu cột
+        cot_tap_chi = "secondary_title" if "secondary_title" in cot else "NULL"
+        for i, t, y, tr, acc, a1, a2, e, au, tc in kn.execute(
                 "SELECT id, title, year, trash_state, accession_number, trim(accession_number), "
-                "replace(lower(trim(accession_number)), ' ', ''), lower(trim(electronic_resource_number)), %s "
-                "FROM refs ORDER BY id" % cot_tac_gia):
-            hang[i] = (t, y, tr, acc, au)
+                "replace(lower(trim(accession_number)), ' ', ''), lower(trim(electronic_resource_number)), %s, %s "
+                "FROM refs ORDER BY id" % (cot_tac_gia, cot_tap_chi)):
+            hang[i] = (t, y, tr, acc, au, tc)
             for chi_muc, khoa in ((theo_acc, a1), (theo_pmid_tt, a2), (theo_doi, e)):
                 chi_muc.setdefault(khoa, []).append(i)        # NULL ⇒ khoá None: không định danh chuỗi nào tra trúng
         tep_theo_rec: dict[int, list[str]] = {}
@@ -219,10 +222,11 @@ def tra_dinh_danh(thu_vien: Path, dinh_danh: list[str], tac_gia: bool = False) -
             ids = set(theo_doi.get(_chuan_doi(dd), ())) | set(theo_doi.get("https://doi.org/" + _chuan_doi(dd), ()))
         ra[dd] = []
         for i in sorted(ids):
-            t, y, tr, acc, au = hang[i]
+            t, y, tr, acc, au, tc = hang[i]
             tep = list(tep_theo_rec.get(i, ()))
             ra[dd].append({"rec": i, "tieu_de": (t or "")[:200], "nam": y or "", "thung_rac": bool(tr), "so_tep": len(tep),
-                           "tep": tep, "acc": str(acc or "").strip()[:80], **({"tac_gia": tac_gia_dau(au)} if tac_gia else {})})
+                           "tep": tep, "acc": str(acc or "").strip()[:80],
+                           **({"tac_gia": tac_gia_dau(au), "tap_chi": str(tc or "").strip()[:120]} if tac_gia else {})})
     return ra
 
 
