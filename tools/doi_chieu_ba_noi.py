@@ -297,9 +297,10 @@ def phan_loai_de_tai(de_tai: dict, endnote: dict, *, tag_rut_bai: str, rw: dict 
 
 
 def mo_ta_ban_ghi(b: dict) -> dict:
-    """Tác giả đầu · năm · tiêu đề của MỘT bản ghi EndNote (đọc `tra_dinh_danh`) — chỉ trình bày, không dùng để khớp."""
+    """Tác giả đầu · năm · tiêu đề · tạp chí của MỘT bản ghi EndNote (đọc `tra_dinh_danh`) — chỉ trình bày, không dùng để khớp.
+    Tạp chí (05/12/2026) chỉ ghi khi có — ảnh chụp/cảm biến cũ không có khoá này."""
     return {"tac_gia": str(b.get("tac_gia") or "")[:80], "nam": str(b.get("nam") or "")[:8],
-            "tieu_de": str(b.get("tieu_de") or "")[:160]}
+            "tieu_de": str(b.get("tieu_de") or "")[:160], **({"tap_chi": str(b["tap_chi"])[:120]} if b.get("tap_chi") else {})}
 
 
 TOI_DA_THUA = 40          # bản ghi «thừa» giữ trong ảnh chụp cho MỘT nhóm (đo 05/12/2026: C1a 11, BTM 1)

@@ -895,6 +895,9 @@ def test_da_cu_bao_cu_khi_chua_co_trang_ban_do(tmp_path):
     if X.VC is not None:                               # trang «Việc đang chờ» có sẵn, khớp bản chụp (03/12/2026): cùng lý do
         mf["tep"][X.DUONG_VIEC_CHO] = "0" * 16
         mf["viec_cho"] = {"van_tay": X.van_tay_viec_cho(goc)}
+    if X.DCC is not None:                              # trang «Dòng chảy chứng cứ» có sẵn, khớp sổ cái/gói triển khai (05/12/2026)
+        mf["tep"][X.DUONG_DONG_CHAY] = "0" * 16
+        mf["dong_chay"] = {"van_tay": X.van_tay_dong_chay(goc)}
     if X.KT is not None:                               # trang «Bản đồ vấn đề và khoảng trống» + «Khoảng trống và đề xuất nghiên cứu» (05/12/2026): thiếu trang ⇒ «cũ», cùng lý do
         mf["tep"][X.DUONG_KHOANG_TRONG] = mf["tep"][X.DUONG_DE_XUAT] = "0" * 16
     (vault / X.TEN_MANIFEST).write_text(json.dumps(mf), encoding="utf-8")
