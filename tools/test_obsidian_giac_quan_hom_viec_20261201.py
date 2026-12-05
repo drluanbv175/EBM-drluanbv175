@@ -93,6 +93,9 @@ def _vault_voi_manifest(tmp_path: Path, tao_luc: str, cong_luc: str | None = Non
                                                     if X.KT is not None else {}))}
     if X.VC is not None:
         mf["viec_cho"] = {"van_tay": X.van_tay_viec_cho(tmp_path / "goc")}
+    if X.DCC is not None:                              # trang «Dòng chảy chứng cứ» có sẵn, khớp sổ cái/gói triển khai (05/12/2026)
+        mf["tep"][X.DUONG_DONG_CHAY] = "0" * 16
+        mf["dong_chay"] = {"van_tay": X.van_tay_dong_chay(tmp_path / "goc")}
     mf.update(ghi_de)
     (vault / X.TEN_MANIFEST).write_text(json.dumps(mf), encoding="utf-8")
     return vault
@@ -293,7 +296,9 @@ def test_vault_chua_dang_ky_la_viec_cua_bac_si_va_noi_ro_vault_rong(tmp_path, mo
 def test_chi_doc_khong_ghi_vault_va_khong_ghi_cau_hinh_obsidian(tmp_path, monkeypatch):
     vault = _vault_voi_manifest(tmp_path, _gio_truoc(1))
     cau_hinh = dat_cau_hinh(monkeypatch, tmp_path, [tmp_path / "vault-khac"])
-    chup = lambda d: {str(p.relative_to(d)): (p.stat().st_mtime_ns, p.read_bytes()) for p in sorted(d.rglob("*")) if p.is_file()}
+    def chup(d):
+        return {str(p.relative_to(d)): (p.stat().st_mtime_ns, p.read_bytes()) for p in sorted(d.rglob("*")) if p.is_file()}
+
     truoc_v, truoc_c = chup(vault), (cau_hinh.stat().st_mtime_ns, cau_hinh.read_bytes())
     assert len(_dong_chua_biet(_chay(vault, _goc(tmp_path)))) == 1
     assert chup(vault) == truoc_v and (cau_hinh.stat().st_mtime_ns, cau_hinh.read_bytes()) == truoc_c

@@ -398,6 +398,9 @@ def _vault_moi(tmp_path, goc, **ghi_de):
                       **({X.DUONG_KHOANG_TRONG: "0" * 16, X.DUONG_DE_XUAT: "0" * 16} if X.KT is not None else {}))}
     if X.VC is not None:                               # trang «Việc đang chờ» (03/12/2026) khớp hai bản chụp hiện tại của `goc`
         mf["viec_cho"] = {"van_tay": X.van_tay_viec_cho(goc)}
+    if X.DCC is not None:                              # trang «Dòng chảy chứng cứ» có sẵn, khớp sổ cái/gói triển khai (05/12/2026)
+        mf["tep"][X.DUONG_DONG_CHAY] = "0" * 16
+        mf["dong_chay"] = {"van_tay": X.van_tay_dong_chay(goc)}
     mf.update(ghi_de)
     (vault / X.TEN_MANIFEST).write_text(json.dumps(mf), encoding="utf-8")
     return vault
