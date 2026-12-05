@@ -88,7 +88,7 @@ def test_qms_cu_hon_luot_thi_van_bao_vo_khoa(tmp_path, tdx):
     _tep(goc, "c1a", "SO_KHOA.json", LUC - dt.timedelta(hours=1))
     _tep(goc, "c1a", "CAPA/CAPA-1.json", LUC - dt.timedelta(minutes=1))
     viec = tdx.giac_quan_governor_nghien_cuu(goc, bay_gio=BAY_GIO)
-    assert [(v[0], v[1]) for v in viec] == [(1, "👤")] and "🔴 VỠ KHOÁ" in viec[0][2]
+    assert [(v[0], v[1]) for v in viec] == [(1, "🤖")] and "🔴 VỠ KHOÁ" in viec[0][2]  # 05/12: việc hệ (P-13)
     assert tdx._CHUA_DO == []
 
 
