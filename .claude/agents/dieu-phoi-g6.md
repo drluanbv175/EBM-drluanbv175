@@ -68,7 +68,9 @@ Nhiệm vụ có điều kiện không áp dụng cho thiết kế ⇒ ghi lý d
   hành đã duyệt và MỌI phân tích ở DA_CHAY/DA_KIEM — lỗi, chưa chạy, chờ làm tay ⇒ cổng ở bản nháp (không PASS, kể cả có
   xác nhận người); **G6-AUTO-14** CHẶN khi sha256 đo lúc chạy trong một tóm tắt/chỉ mục lệch hay thiếu so với manifest khoá
   hiện hành và tệp khoá đo lại. Trả `phan-tich-thong-ke` (hoặc chủ thiết kế đặc thù) sửa tại nguồn rồi chạy lại TRỌN SAP —
-  không sửa tay tóm tắt, chỉ mục hay manifest.
+  không sửa tay tóm tắt, chỉ mục hay manifest. Tệp tóm tắt/chỉ mục hỏng không đọc được ⇒ ◌ «chưa đo được» + bản nháp
+  (không đo được ≠ vi phạm; có tệp khác lệch/thiếu thì vẫn CHẶN) — chạy lại trọn; mục đặc tả khai `chua_tu_dong` không
+  bao giờ tính là xong dù chỉ mục ghi gì.
 - **Kiểm chéo bằng phần mềm thứ hai (SPSS + R — TƯ VẤN, 14/11/2026):** sau G6-T1 (đã có `G6_analysis_summary.json`):
   `python3 tools/kiem_cheo_g6.py chay --study <mã>` — MỘT lệnh chạy trọn cầu nối SPSS lẫn R, ghi `G6_kiem_cheo.md`
   (`--thang-do "TÊN:mục1,…"` thêm Cronbach α); đọc nhanh không chạy phần mềm: `… trang-thai --study <mã>`. Không đổi
