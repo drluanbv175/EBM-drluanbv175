@@ -497,6 +497,11 @@ Cổng liêm chính LUÔN chạy — thiếu `--online` thì chạy phần ngo�
   `gradeLevel:'na'` vì nguồn không dùng thang GRADE) thì khai `normativeBasis`, **KHÔNG hạ** `decision`
   (hạ một chống chỉ định hay liều theo CrCl xuống "cân nhắc" là làm GIẢM an toàn); chứng cứ **yếu thật**
   thì HẠ `decision` xuống `consider`/`notyet`. **TUYỆT ĐỐI không nâng `gradeLevel`.**
+  **Tiêu chuẩn phân loại / định nghĩa chính thức của hội chuyên ngành (06/12/2026):** văn bản tự nhận là
+  «classification criteria»/«definition» (không phải hướng dẫn thực hành) thì `design` mở đầu bằng «Tiêu chuẩn
+  phân loại» / «Phân loại chính thức» / «Định nghĩa chính thức» — KHÔNG dán nhãn «Guideline» cho có — và khai
+  `normativeBasis:"official-classification"`. Họ này CHỈ được miễn với đúng loại quy phạm đó trên `gradeLevel:'na'`;
+  khuyến cáo điều trị vẫn phải dựa guideline có phân hạng (khai `guideline-strong-rec` trên nhãn phân loại ⇒ CHẶN).
   **«Chỉ dựa Consensus» là cả HỌ ĐỒNG THUẬN (vá 26/09/2026):** mọi `design` BẮT ĐẦU bằng `consensus`
   hoặc `đồng thuận` — bất kể hoa/thường, có hậu tố hay không (`consensus`, `Consensus statement`,
   `Đồng thuận chuyên gia`, `Đồng thuận đa hội (expert consensus)`…) — đi kèm `apply` đều bị CHẶN, kể cả
