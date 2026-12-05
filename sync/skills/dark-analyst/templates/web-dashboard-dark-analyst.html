@@ -220,6 +220,8 @@
 
   .effect{font-family:var(--mono);font-weight:700}.effect.fav{color:var(--g-high)}.effect.harm{color:var(--g-vlow)}.effect.ns{color:var(--ink-2)}
   .ci{color:var(--faint);font-family:var(--mono);font-size:10px}
+  .efftx{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-width:240px;margin-top:2px;font-size:10px;line-height:1.3;color:var(--muted);white-space:normal}
+  .efftext{margin:-4px 0 12px;font-size:11.5px;line-height:1.5;color:var(--ink-2);white-space:pre-line}
   .flag{font-size:9px;font-weight:700;color:var(--g-low);border:1px solid rgba(251,146,60,.35);background:rgba(251,146,60,.1);border-radius:4px;padding:1px 5px;margin-left:6px}
   .robmini{display:flex;gap:3px}.robmini i{width:11px;height:11px;border-radius:50%}
   .rl{background:var(--g-high)}.rs{background:var(--g-mod)}.rh{background:var(--g-vlow)}
@@ -597,7 +599,7 @@ function forest(e,w,h){
   return `<svg width="${w}" height="${h}" data-scale="${sc}"><line x1="${x1}" y1="2" x2="${x1}" y2="${h-2}" stroke="var(--line-2)" stroke-dasharray="2 2"/>${ci?`<line x1="${px(e.lo)}" y1="${h/2}" x2="${px(e.hi)}" y2="${h/2}" stroke="${col}" stroke-width="2"/>`:''}<rect x="${cx-3}" y="${h/2-3}" width="6" height="6" fill="${col}" transform="rotate(45 ${cx} ${h/2})"/></svg>`;
 }
 function effCell(e){
-  if(e.effect&&e.effect.hr!=null){const f=e.effect;return `<span class="effect ${f.favors?'fav':(f.favors===false?'harm':'ns')}">${f.hr.toFixed(2)}</span> <span class="ci">(${escHtml(f.ci||'')})</span>`;}
+  if(e.effect&&e.effect.hr!=null){const f=e.effect;return `<span class="effect ${f.favors?'fav':(f.favors===false?'harm':'ns')}">${f.hr.toFixed(2)}</span> <span class="ci">(${escHtml(f.ci||'')})</span>${e.effectText?`<span class="efftx" title="${escHtml(e.effectText)}">${escHtml(e.effectText)}</span>`:''}`;}
   if(e.effectText) return `<span class="effect ns" style="font-size:10.5px">${escHtml(e.effectText)}</span>`;
   return '<span class="effect ns">—</span>';
 }
@@ -733,6 +735,7 @@ function expandRow(e){
         <div class="c"><div class="l">Hiệu số (nguồn)</div><div class="n ${(f&&f.favors)?'gr':''}">${(f&&f.hr!=null)?f.hr.toFixed(2)+' ('+escHtml(f.ci||'')+')':escHtml(e.effectText||'—')}</div></div>
         <div class="c"><div class="l">Quần thể</div><div class="n" style="font-size:11px">${escHtml(e.population||'—')}</div></div>
       </div>
+      ${(f&&f.hr!=null&&e.effectText)?`<div class="efftext">${escHtml(e.effectText)}</div>`:''}
       <div class="kvline">
         <div class="r"><span class="k">Thiết kế</span><span class="v">${escHtml(e.design||'—')}</span></div>
         <div class="r"><span class="k">Grading nguồn</span><span class="v">${escHtml(e.gradeSource||'Nguồn không cung cấp phân hạng')}</span></div>
