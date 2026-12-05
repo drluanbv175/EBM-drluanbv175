@@ -2,7 +2,7 @@
 name: cap-nhat-chung-cu-y-khoa
 description: "CỬA VÀO DUY NHẤT cho mọi câu hỏi chủ đề chứng cứ: cập nhật, tiếp cận toàn diện, chẩn đoán–điều trị theo chứng cứ mới nhất của MỘT bệnh/vấn đề lâm sàng — quét theo tầng/orchestrator → Web Dashboard \"Evidence Workbench\" (3 cột, Clinical Quick View, tab Chuẩn & chất lượng) → cổng liêm chính → bộ năm (toàn văn, EndNote) → hub. Bài tổng thuật liền mạch chỉ dựng TỪ dashboard đã qua cổng. Không phải giám sát định kỳ hay Dashboard Master."
 metadata:
-  version: 1.63.0
+  version: 1.64.0
 ---
 
 # Skill: Cập nhật chứng cứ y khoa theo vấn đề lâm sàng cụ thể
@@ -488,6 +488,8 @@ Sau bộ năm, cùng lệnh chạy tiếp (tiện ích, KHÔNG đổi mã thoát
 Cổng liêm chính LUÔN chạy — thiếu `--online` thì chạy phần ngoại tuyến (vá 26/09/2026): lỗi cứng THẬT (khoá summary lạ, nguồn đã rút trong sổ, `apply` trên chứng cứ yếu…) ⇒ **CHẶN XUẤT, mã 3** ở cả hai chế độ. Chỉ khi cổng CHƯA kết luận được (lỗi mạng, hoặc chạy không `--online`) mới vẫn xuất, bản Word tự hạ câu chữ thành "CẦN xác minh" và tiêu đề ghi «CHƯA xác minh nguồn sống» — không bao giờ khẳng định sai. Thiếu `pandoc` (bước ④) hoặc thiếu Chrome/Edge (bước ⑤) thì bỏ qua đúng bước đó kèm thông báo rõ, KHÔNG làm hỏng các bước còn lại và KHÔNG đổi mã thoát — hai bước này là tiện ích đọc, không phải cổng chất lượng.
 
 **Mục trong `items` viết khoá KHÔNG nháy** (17/11/2026, BH182): `{id:'ITEM-xx', title:'…', …}` như mọi mục khác — KHÔNG viết kiểu JSON `{"id": …}`. Cổng, quét lạc chủ đề và cầu nạp sổ cái hub chỉ nhận kiểu không nháy; mục kiểu nháy vẫn hiện trên trang nhưng MỌI luật cấp mục bỏ qua nó (ca thật: `VKDT_TamThanKinh_20261113` ITEM-63…68 chưa từng được kiểm PMID / rút bài / DOI). Cổng nay chặn cứng.
+
+**`id` là khoá ĐẦU TIÊN của mỗi mục** (05/12/2026, BH187): viết `{id:'ITEM-xx', title:'…', pmid:'…', …}` — KHÔNG đặt `pmid`/`doi`/`design` hay khoá nào khác trước `id`. Bộ tách của cổng, cầu nạp sổ cái hub và bộ sinh phái sinh chỉ cắt mục ở `{` ngay sau là `id:`; mục mở đầu bằng khoá khác bị GỘP vào mục đứng trước — vẫn hiện trên trang nhưng mọi luật cấp mục bỏ qua và sổ cái thiếu thẻ (ca thật: `RoiLoanTuongTacNaoRuot_VanDong_20261129` — 26 mục, cổng chỉ thấy 10, PASS 29/11). Cổng (luật 2c) nay đếm mục bằng cân ngoặc, độc lập với bộ tách, và chặn cứng khi lệch. Đối tượng con lồng trong mục cũng KHÔNG được mở đầu bằng `{id:`.
 
 **Cổng nguồn ①-bis xử lý HAI loại lỗi khác hẳn nhau — đừng gộp:**
 - `decision='apply'` trên `gradeLevel` na/low, hoặc `apply` chỉ dựa Consensus ⇒ **CHẶN XUẤT, mã thoát 3**.
