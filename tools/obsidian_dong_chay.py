@@ -240,8 +240,9 @@ BANG_KHOANG = (
            "agent `huong-dan-lam-sang` trong lượt cập nhật nối tiếp", "💲"),
     Khoang("K06", "3", "Nguồn có quyết định/hạng chứng cứ khác nhau giữa các chủ đề hiện hành",
            "Đặt cạnh để bác sĩ so — không đoán bên nào đúng, không đổi `decision`", "trang [[Lệch giữa các chủ đề]]", "👤"),
-    Khoang("K07", "4", "Chủ đề hiện hành chỉ có thẻ điểm khám của BẢN CŨ",
-           "Nạp nối tiếp vào sổ cái (Cổng B): chạy khô in kế hoạch → bác sĩ duyệt → thêm `--ap-dung`",
+    Khoang("K07", "4", "Chủ đề hiện hành chỉ có thẻ điểm khám ghi nguồn là BẢN CŨ (nội dung có thể đã khớp — chạy khô mới biết)",
+           "Nạp nối tiếp vào sổ cái (Cổng B): chạy khô in kế hoạch → bác sĩ duyệt → thêm `--ap-dung`; chạy khô «0 mới · 0 cập "
+           "nhật» nghĩa là thẻ đã khớp, chỉ lịch sử còn tên bản cũ",
            LENH_NOI_TIEP % "<tệp>", "👤"),
     Khoang("K08", "4", "Chủ đề hiện hành có mục «Áp dụng» nhưng chưa có thẻ điểm khám",
            "Nạp vào sổ cái (Cổng B). Nạp thường GHI THẬT ngay (không có chạy khô) ⇒ xem trước trên BẢN SAO sổ cái (`--hub`) "
