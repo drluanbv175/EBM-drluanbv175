@@ -1718,10 +1718,11 @@ def khoa_sang_slug(cac_chu_de: list, pb: dict) -> dict:
     return ra
 
 
-def tep_chuyen_khoa(cay: dict, phieu: dict | None, kt: dict, k2s: dict) -> dict[str, str]:
-    """Trang tổng «Bản đồ chuyên khoa EndNote» + một trang mỗi chuyên khoa (thư mục con của «01 Chỉ mục»)."""
+def tep_chuyen_khoa(cay: dict, phieu: dict | None, kt: dict, k2s: dict, de_tai: dict | None = None) -> dict[str, str]:
+    """Trang tổng «Bản đồ chuyên khoa EndNote» + một trang mỗi chuyên khoa (thư mục con của «01 Chỉ mục»). `de_tai` = {mã: tên
+    ghi chú đề tài} để nối nhóm EndNote mang mã đề tài về trang đề tài."""
     ra = {}
-    for rel, (loai, ten_ck, than) in CK.cac_trang(cay, phieu, kt["chu_de"], kt["kts"], k2s, KT).items():
+    for rel, (loai, ten_ck, than) in CK.cac_trang(cay, phieu, kt["chu_de"], kt["kts"], k2s, KT, de_tai=de_tai).items():
         truong = {"ebm_sinh_tu_dong": True, "ebm_khuon": PHIEN_BAN_KHUON, "loai": loai}
         if ten_ck:
             truong["chuyen_khoa"] = ten_ck
@@ -1927,7 +1928,7 @@ def dung_ban_sao(cac_chu_de: list[ChuDe], khong: list[dict], nguon_rut: NguonRut
         ra.update(tep_khoang_trong(kt, ung_vien, ten_dt.get))
         # `chuyen_khoa` = (ảnh chụp cây, phiếu tháng); không có ảnh chụp ⇒ lớp TẮT (không sinh trang)
         if CK is not None and chuyen_khoa is not None and chuyen_khoa[0] is not None:
-            ra.update(tep_chuyen_khoa(chuyen_khoa[0], chuyen_khoa[1], kt, khoa_sang_slug(cac_chu_de, pb)))
+            ra.update(tep_chuyen_khoa(chuyen_khoa[0], chuyen_khoa[1], kt, khoa_sang_slug(cac_chu_de, pb), de_tai=ten_dt))
     return ra
 
 

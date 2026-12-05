@@ -389,6 +389,59 @@ def test_cac_trang_du_va_moi_so_do_hop_cu_phap():
     assert "-.->|gợi ý 1 nhóm|" in tong and "## Giao thoa liên chuyên khoa" in tong
 
 
+def test_de_tai_cua_nhom_khop_nguyen_ma_khong_doan_theo_noi_dung():
+    dt_ = {"hai-long-benh-nhan-C1a-BVQY175": "hai-long-benh-nhan-C1a-BVQY175", "btm-dtd2-ngoai-tru-BVQY175": "btm-dtd2-ngoai-tru-BVQY175"}
+    f = CK.de_tai_cua_nhom
+    assert f("NC · hai-long-benh-nhan-C1a-BVQY175", dt_) == [("hai-long-benh-nhan-C1a-BVQY175",) * 2]
+    assert f("NC · hai-long-benh-nhan-C1a-BVQY175 · TLTK đã thay", dt_) == [("hai-long-benh-nhan-C1a-BVQY175",) * 2]
+    assert f("NC · Chăm sóc thận ĐTĐ típ 2 ngoại trú BVQY175 (btm-dtd2-ngoai-tru-BVQY175)", dt_)[0][0] == "btm-dtd2-ngoai-tru-BVQY175"
+    # đo thật 05/12: nhóm 11 cùng chủ đề hài lòng nhưng KHÔNG mang mã ⇒ không đoán
+    assert f("Đánh giá sự hài lòng tại khoa khám bệnh", dt_) == []
+    # mã là một phần của mã dài hơn / có hậu tố ⇒ không khớp
+    assert f("NC · hai-long-benh-nhan-C1a-BVQY175-v2", dt_) == [] and f("xhai-long-benh-nhan-C1a-BVQY175", dt_) == []
+    assert f("NC · hai-long-benh-nhan-C1a-BVQY175", None) == [] and f("", dt_) == []
+
+
+def test_nhom_de_tai_noi_ve_trang_de_tai_khong_vao_chua_noi():
+    cay = _cay()
+    cay["nhom"].append({"group_id": 7, "uuid": "U7", "ten": "NC · DT-01 · TLTK", "rec": [9]})
+    kts = KT.gom_khoang_trong(CHU_DE, {}, None)
+    mh = CK.dung_mo_hinh(cay, _phieu(), CHU_DE, kts, K2S, KT, de_tai={"DT-01": "DT-01"})
+    x = _nhom(mh, 7)
+    assert x["de_tai"] == [("DT-01", "DT-01")] and x["lien"] == {} and not x["kts"] and CK._co_noi(x) is True
+    assert CK._lien_txt(x) == "đề tài [[DT-01]]"
+    assert any("[[DT-01]]" in v and "KHÔNG cần dashboard riêng" in v for v in CK._viec_tiep(x, mh, KT))
+    assert not any("chưa nối với chủ đề nào" in v for v in CK._viec_tiep(x, mh, KT))
+    tr = CK.cac_trang(cay, _phieu(), CHU_DE, kts, K2S, KT, de_tai={"DT-01": "DT-01"})
+    tong = "\n".join(tr["%s.md" % CK.TEN_TRANG][2])
+    chua = tong.split("## Vấn đề chưa có chủ đề nào trên hệ")[1].split("##")[0]
+    assert "NC · DT-01" not in chua and "Một bài lẻ" in chua
+    for _rel, (_loai, _ten, than) in tr.items():
+        for k in _khoi("\n".join(than)):
+            kiem_mermaid(k)
+    # không truyền de_tai ⇒ hành vi cũ (nhóm vẫn «chưa nối»)
+    tr0 = CK.cac_trang(cay, _phieu(), CHU_DE, kts, K2S, KT)
+    assert "NC · DT-01" in "\n".join(tr0["%s.md" % CK.TEN_TRANG][2]).split("## Vấn đề chưa có chủ đề nào trên hệ")[1].split("##")[0]
+    # nhóm đề tài CÓ chủ đề: liên kết đề tài nối sau chủ đề
+    y = dict(_nhom(mh, 1), de_tai=[("DT-01", "DT-01")])
+    assert CK._lien_txt(y) == "[[SuyTim_20261201]] (gắn); đề tài [[DT-01]]"
+
+
+def test_exporter_truyen_de_tai_sang_ban_do_chuyen_khoa():
+    """Dòng THI HÀNH (AST, không khớp chuỗi cả tệp): `dung_ban_sao` gọi `tep_chuyen_khoa(..., de_tai=ten_dt)`; `tep_chuyen_khoa`
+    chuyển tiếp `de_tai` vào `CK.cac_trang`."""
+    import ast
+    cay_x = ast.parse((REPO / "tools" / "xuat_obsidian.py").read_text(encoding="utf-8"))
+    ham = {n.name: n for n in ast.walk(cay_x) if isinstance(n, ast.FunctionDef)}
+    goi = [c for c in ast.walk(ham["dung_ban_sao"]) if isinstance(c, ast.Call) and getattr(c.func, "id", "") == "tep_chuyen_khoa"]
+    assert goi and all(any(k.arg == "de_tai" and getattr(k.value, "id", "") == "ten_dt" for k in c.keywords) for c in goi)
+    cay = _cay()
+    cay["nhom"].append({"group_id": 7, "uuid": "U7", "ten": "NC · DT-01", "rec": [9]})
+    kt = {"chu_de": CHU_DE, "kts": KT.gom_khoang_trong(CHU_DE, {}, None)}
+    ra = X.tep_chuyen_khoa(cay, _phieu(), kt, K2S, de_tai={"DT-01": "DT-01"})
+    assert any("đề tài [[DT-01]]" in v for v in ra.values())
+
+
 def test_trang_chuyen_khoa_co_goi_y_khoang_trong_va_ap_dung():
     tr = _trang()
     tm = "\n".join(tr["%s/%s.md" % (CK.THU_MUC_CON, CK.ten_trang_ck("Tim mạch"))][2])

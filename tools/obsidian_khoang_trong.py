@@ -14,8 +14,8 @@ nói chỗ nào còn chưa rõ. Đo thật 05/12 trên 117 chủ đề hiện h�
 - 173 mục có 95% CI cắt qua mốc không khác biệt.
 Các tín hiệu đó vốn nằm sẵn trong dashboard đã qua cổng, nhưng không trang nào gom lại.
 
-PHÂN LOẠI — luật CỐ ĐỊNH, đọc TRƯỜNG có cấu trúc của dashboard (văn bản tự do chỉ dùng cho MỘT tín hiệu: tiêu đề mục TỰ GHI
-chứng cứ chưa đủ, `tu_neu_thieu`):
+PHÂN LOẠI — luật CỐ ĐỊNH, đọc TRƯỜNG có cấu trúc của dashboard (văn bản tự do chỉ dùng cho HAI tín hiệu do người soạn
+dashboard viết: tiêu đề mục TỰ GHI chứng cứ chưa đủ, `tu_neu_thieu`; và tiêu đề TỰ GHI đã bị phủ định/bác bỏ, `da_phu_dinh_ro`):
 - 🔴 `rut`: nguồn đã rút/có quan ngại, theo sổ rút bài của lượt dựng (bất đối xứng).
 - ⛔ `chua_du`: `decision = notyet` («Chưa đủ thay đổi») với mức Thấp/Rất thấp/không phân hạng, HOẶC tiêu đề tự ghi chứng cứ
   chưa đủ.
@@ -25,7 +25,10 @@ chứng cứ chưa đủ, `tu_neu_thieu`):
   chênh lệch: lo < 0 < hi), HOẶC tiêu đề tự ghi chứng cứ chưa đủ.
 - ✅ `ro`: «Áp dụng ngay» + mức Cao/Trung bình, không vướng loại nào ở trên.
 - ✋ `ro_khong`: «Chưa đủ thay đổi» + mức Cao/Trung bình — chứng cứ đủ chắc rằng CHƯA/KHÔNG nên đổi thực hành (vd «KHÔNG dùng
-  statin để giảm đợt cấp COPD»). Đã khá rõ, KHÔNG phải khoảng trống.
+  statin để giảm đợt cấp COPD»). Đã khá rõ, KHÔNG phải khoảng trống. Cũng xếp ✋: «Chưa đủ thay đổi» mà TIÊU ĐỀ TỰ GHI tín hiệu
+  đã bị phủ định/bác bỏ (vd «Tín hiệu lợi ích của statin từ nghiên cứu quan sát cũ — đã bị STATCOPE phủ định», mức Thấp vì mức
+  là của tín hiệu quan sát cũ; câu hỏi đã có thử nghiệm trả lời) — trừ khi tiêu đề CŨNG tự ghi chứng cứ chưa đủ. Đo 05/12/2026:
+  2 mục trong kho (cùng một mục chép sang hai chủ đề COPD), trước đó bị xếp nhầm ⛔.
 - ◻ `khac`: các mục còn lại. Nhóm này gồm `na` (nguồn không phân hạng), mà `na` KHÔNG có nghĩa là yếu, nên không xếp là
   khoảng trống.
 
@@ -114,9 +117,11 @@ TRU_THEO_DOI = 2
 TRU_KHONG_PHAN_HANG = 1
 NGUONG_CUNG_VAN_DE = 0.6  # Jaccard từ khoá tiêu đề để coi hai mục cùng nguồn là MỘT vấn đề con (mục chép sang nhiều chủ đề)
 
-# Tiêu đề mục TỰ GHI chứng cứ chưa đủ — tín hiệu văn bản DUY NHẤT được đọc (do người soạn dashboard viết, không phải máy suy).
+# Tiêu đề mục TỰ GHI chứng cứ chưa đủ — một trong HAI tín hiệu văn bản được đọc (do người soạn dashboard viết, không phải máy suy).
 RE_TU_NEU_THIEU = re.compile(r"chưa đủ (bằng chứng|chứng cứ|dữ liệu)|(chứng cứ|bằng chứng) (còn )?chưa đủ|chưa được (thử nghiệm|"
                              r"chứng minh|kiểm chứng)|chưa có (rct|thử nghiệm)|insufficient evidence|còn tranh cãi", re.I)
+# Tiêu đề mục TỰ GHI tín hiệu đã bị phủ định/bác bỏ (tín hiệu văn bản thứ hai, 05/12/2026) — chỉ đọc khi «Chưa đủ thay đổi».
+RE_TU_NEU_PHU_DINH = re.compile(r"đã bị [^.;:—]{0,60}(phủ định|bác bỏ)|\brefuted\b", re.I)
 _TU_DUNG = frozenset("và của cho ở có không là với theo các những người bệnh điều trị trong khi được từ đến hoặc nếu the in of and "
                      "for with to a an".split())
 
@@ -279,6 +284,13 @@ def tu_neu_thieu(tieu_de: str) -> bool:
     return bool(RE_TU_NEU_THIEU.search(str(tieu_de or "")))
 
 
+def da_phu_dinh_ro(m) -> bool:
+    """«Chưa đủ thay đổi» mà tiêu đề TỰ GHI đã bị phủ định/bác bỏ, KHÔNG tự ghi chứng cứ chưa đủ ⇒ đã khá rõ là không nên đổi
+    thực hành (✋), không phải khoảng trống ⛔ (05/12/2026)."""
+    td = str(m.tieu_de or "")
+    return m.dec == "notyet" and bool(RE_TU_NEU_PHU_DINH.search(td)) and not tu_neu_thieu(td)
+
+
 def tu_khoa(tieu_de: str) -> frozenset:
     """Từ khoá của tiêu đề (chữ thường, bỏ dấu câu và từ dừng) — chỉ dùng để nhận mục chép y nguyên sang nhiều chủ đề."""
     t = re.sub(r"[^\w\s]", " ", unicodedata.normalize("NFC", str(tieu_de or "")).lower())
@@ -296,7 +308,7 @@ def phan_loai(m: MucVao) -> tuple:
     thieu = tu_neu_thieu(m.tieu_de)
     if m.rut:
         co.add("rut")
-    if m.dec == "notyet" and (m.grade not in VUNG or thieu):
+    if m.dec == "notyet" and (m.grade not in VUNG or thieu) and not da_phu_dinh_ro(m):
         co.add("chua_du")
     if m.dec == "apply" and m.grade in YEU:
         co.add("ap_dung_yeu")
@@ -311,6 +323,8 @@ def trang_thai(m: MucVao, loai: tuple | None = None) -> str:
         return loai[0]
     if m.grade in VUNG and m.dec in ("apply", "notyet"):
         return "ro" if m.dec == "apply" else "ro_khong"
+    if da_phu_dinh_ro(m):
+        return "ro_khong"
     return "khac"
 
 

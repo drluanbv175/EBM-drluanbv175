@@ -147,8 +147,19 @@ def _trang_thai_phieu(rec: dict | None) -> tuple:
     return PHIEU.get(rec["nhom"], PHIEU_VANG)
 
 
-def dung_mo_hinh(cay: dict, phieu: dict | None, chu_de: list, kts: list, khoa_sang_slug: dict, KT) -> dict:
-    """Mô hình đầy đủ của bản đồ. `KT` = mô-đun lớp khoảng trống (dùng `trang_thai`, `phan_loai`)."""
+def de_tai_cua_nhom(ten_nhom: str, de_tai: dict | None) -> list:
+    """Đề tài nghiên cứu mà TÊN nhóm EndNote mang nguyên mã (vd «NC · hai-long-benh-nhan-C1a-BVQY175 · TLTK đã thay») —
+    [(mã, tên ghi chú)]. Khớp NGUYÊN mã (không là một phần của mã/từ dài hơn); nhóm không ghi mã thì không đoán theo nội dung
+    (vd «Đánh giá sự hài lòng tại khoa khám bệnh» KHÔNG được nối vào đề tài hài lòng)."""
+    ten = str(ten_nhom or "")
+    return [(ma, tg) for ma, tg in sorted((de_tai or {}).items())
+            if ma and re.search(r"(?<![\w-])%s(?![\w-])" % re.escape(ma), ten)]
+
+
+def dung_mo_hinh(cay: dict, phieu: dict | None, chu_de: list, kts: list, khoa_sang_slug: dict, KT,
+                 de_tai: dict | None = None) -> dict:
+    """Mô hình đầy đủ của bản đồ. `KT` = mô-đun lớp khoảng trống (dùng `trang_thai`, `phan_loai`). `de_tai` = {mã đề tài: tên
+    ghi chú trong «02 Nghiên cứu»} — nhóm mang mã đề tài thì nối về trang đề tài (05/12/2026)."""
     ban_ghi = cay.get("ban_ghi") or {}
     pn = (phieu or {}).get("nhom") or {}
     # chủ đề: định danh + mục
@@ -216,6 +227,7 @@ def dung_mo_hinh(cay: dict, phieu: dict | None, chu_de: list, kts: list, khoa_sa
         nhom.append({"group_id": n["group_id"], "uuid": n.get("uuid", ""), "ten": n.get("ten", ""), "rec": song,
                      "ids": ids, "so_bai": len(song), "nam_moi": max(nam) if nam else "", "phieu": rp,
                      "trang_thai": _trang_thai_phieu(rp), "lien": lien, "kts": kts_n, "dem": dem,
+                     "de_tai": de_tai_cua_nhom(n.get("ten", ""), de_tai),
                      "ro": [ro[k] for k in sorted(ro, key=lambda x: (x[0], x[1]))], "loi": n.get("loi", "")})
     theo_uuid = {n["uuid"]: n for n in nhom if n["uuid"]}
     # chuyên khoa
@@ -311,8 +323,13 @@ def dung_mo_hinh(cay: dict, phieu: dict | None, chu_de: list, kts: list, khoa_sa
 
 # ───────────────────────────── hiển thị một nhóm ─────────────────────────────
 def _co_noi(x: dict) -> bool:
-    """Nhóm có nối với hệ: có chủ đề (gắn / ≥ NGUONG_NGUON_CHUNG nguồn chung) HOẶC có vấn đề con mà nguồn nằm ngay trong nhóm."""
-    return bool(x["lien"] or x["kts"] or x["ro"])
+    """Nhóm có nối với hệ: có chủ đề (gắn / ≥ NGUONG_NGUON_CHUNG nguồn chung) HOẶC có vấn đề con mà nguồn nằm ngay trong nhóm
+    HOẶC là nhóm tài liệu của một đề tài nghiên cứu (tên nhóm mang mã đề tài)."""
+    return bool(x["lien"] or x["kts"] or x["ro"] or x.get("de_tai"))
+
+
+def _de_tai_txt(x: dict) -> str:
+    return ", ".join("[[%s]]" % tg for _ma, tg in x.get("de_tai") or [])
 
 
 def _lop_nhom(x: dict) -> str:
@@ -337,10 +354,14 @@ def _nhan_nhom(x: dict, KT) -> str:
 
 
 def _lien_txt(x: dict) -> str:
+    dt_txt = ("đề tài %s" % _de_tai_txt(x)) if x.get("de_tai") else ""
     if not x["lien"]:
+        if dt_txt:
+            return dt_txt + ("; vấn đề con nối qua từng nguồn, xem bảng" if (x["kts"] or x["ro"]) else "")
         return "— (vấn đề con nối qua từng nguồn, xem bảng)" if _co_noi(x) else "—"
     return ", ".join("[[%s]] (%s)" % (s, "gắn" if k == "gắn" else "qua %d nguồn chung" % c)
-                     for s, (k, c) in sorted(x["lien"].items(), key=lambda t: (t[1][0] != "gắn", -t[1][1], t[0])))
+                     for s, (k, c) in sorted(x["lien"].items(), key=lambda t: (t[1][0] != "gắn", -t[1][1], t[0]))) + (
+        ("; " + dt_txt) if dt_txt else "")
 
 
 def _nguon_md(m) -> str:
@@ -448,6 +469,9 @@ def _viec_tiep(x: dict, mh: dict, KT) -> list:
     if gy:
         ra.append("Nhóm chưa nằm trong bộ nhóm nào; gợi ý theo bản ghi chung: «%s» (%d/%d bài) ⇒ đồng ý thì kéo nhóm vào bộ nhóm "
                   "đó trong EndNote (máy không ghi vào EndNote)." % (gy[0], gy[1], x["so_bai"]))
+    if x.get("de_tai"):
+        ra.append("Nhóm tài liệu tham khảo của đề tài %s ⇒ trạng thái cổng, danh mục TLTK và đối chiếu EndNote ở trang đề tài; "
+                  "nhóm KHÔNG cần dashboard riêng." % _de_tai_txt(x))
     if not _co_noi(x):
         ra.append("Tài liệu trong nhóm chưa nối với chủ đề nào của hệ ⇒ muốn áp dụng cho thực hành: dựng dashboard qua cửa vào "
                   "cập nhật chứng cứ (skill `cap-nhat-chung-cu-y-khoa`) với câu hỏi của vấn đề này.")
@@ -618,7 +642,8 @@ def trang_tong(mh: dict, KT) -> list:
                       key=lambda x: (-x["so_bai"], _khoa_ten(x["ten"]), x["group_id"]))
     if chua_noi:
         L += ["## Vấn đề chưa có chủ đề nào trên hệ", "",
-              "%d nhóm EndNote có bài nhưng KHÔNG nối được chủ đề nào đã qua cổng (không gắn, không chung ≥ %d nguồn) — tài liệu bác sĩ "
+              "%d nhóm EndNote có bài nhưng KHÔNG nối được chủ đề nào đã qua cổng (không gắn, không chung ≥ %d nguồn, không mang mã "
+              "đề tài nghiên cứu) — tài liệu bác sĩ "
               "đã gom mà hệ chưa tổng hợp thành khuyến cáo: khoảng trống tổng hợp cho thực hành. Muốn dùng cho bệnh nhân: dựng dashboard "
               "qua skill `cap-nhat-chung-cu-y-khoa` với câu hỏi của vấn đề." % (len(chua_noi), NGUONG_NGUON_CHUNG), "",
               "| Vấn đề (nhóm EndNote) | Chuyên khoa | Bài | Bài mới nhất | Phiếu tháng |", "|---|---|---|---|---|"]
@@ -660,11 +685,13 @@ def trang_chua_do(ly_do: str) -> list:
             "(đọc bản sao thư viện, không ghi EndNote).", ""]
 
 
-def cac_trang(cay: dict | None, phieu: dict | None, chu_de: list, kts: list, khoa_sang_slug: dict, KT) -> dict:
-    """{đường tương đối trong «01 Chỉ mục»: (loại, tên chuyên khoa | "", dòng thân)} — exporter bọc YAML + chân trang."""
+def cac_trang(cay: dict | None, phieu: dict | None, chu_de: list, kts: list, khoa_sang_slug: dict, KT,
+              de_tai: dict | None = None) -> dict:
+    """{đường tương đối trong «01 Chỉ mục»: (loại, tên chuyên khoa | "", dòng thân)} — exporter bọc YAML + chân trang.
+    `de_tai` = {mã: tên ghi chú đề tài} (None ⇒ không nối nhóm đề tài)."""
     if not isinstance(cay, dict) or not cay.get("do_duoc"):
         return {"%s.md" % TEN_TRANG: ("ban-do-chuyen-khoa", "", trang_chua_do((cay or {}).get("ly_do", "")))}
-    mh = dung_mo_hinh(cay, phieu, chu_de, kts, khoa_sang_slug, KT)
+    mh = dung_mo_hinh(cay, phieu, chu_de, kts, khoa_sang_slug, KT, de_tai=de_tai)
     ra = {"%s.md" % TEN_TRANG: ("ban-do-chuyen-khoa", "", trang_tong(mh, KT))}
     for c in mh["chuyen_khoa"]:
         ra["%s/%s.md" % (THU_MUC_CON, c["trang"])] = ("chuyen-khoa-endnote", c["ten"], trang_ck(c, mh, KT))
