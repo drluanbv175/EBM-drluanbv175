@@ -140,6 +140,7 @@ class DeTai:
     bien_nhan: dict = field(default_factory=dict)   # {pmid: {"status","source"}} từ A12_RETRACTION_RECEIPT.json
     bien_nhan_luc: str = ""                          # checked_at_utc của biên nhận
     su_kien_ky: list = field(default_factory=list)  # [{luc, gate, quyet_dinh, vai}] — bản ghi sổ cái, CHƯA kiểm chữ ký
+    qms: dict = field(default_factory=dict)         # sổ khoá · kiểm toán khoá · CAPA (`doc_qms`) — {} khi đề tài chưa có qms/
 
 
 def _doc_json(p: Path):
@@ -187,17 +188,30 @@ def liet_ke_de_tai(goc_y: Path) -> list[str]:
     return ra
 
 
+def _tep_qms(thu_muc: Path) -> list[tuple[str, Path]]:
+    """Tệp QMS của đề tài đưa vào dấu vân tay: tầng trên cùng của `qms/` (SO_KHOA, KIEM_TOAN_KHOA, VET_KIEM_TOAN) + `qms/CAPA/*.json`.
+    Bỏ `qms/luu_tru/` (bản lưu bất biến của phiên bản cũ — không đổi trạng thái hiện hành)."""
+    ra: list[tuple[str, Path]] = []
+    for con, tien_to in ((thu_muc / "qms", "qms/"), (thu_muc / "qms" / "CAPA", "qms/CAPA/")):
+        try:
+            ra += [(tien_to + p.name, p) for p in sorted(con.iterdir()) if p.is_file()]
+        except OSError:
+            continue
+    return ra
+
+
 def dau_van_tay(thu_muc: Path) -> str:
     """Băm THỨ ĐỀ TÀI ĐANG LÀ: nội dung mọi `*.json`/`*.md` ở tầng trên cùng (bỏ bản `.bak`, `.lock`, tệp ẩn) + (tên, cỡ)
-    của tệp khác. Rẻ (không chạy công cụ đo), đổi khi sổ cái/niêm phong/checkpoint/đề cương đổi ⇒ cơ sở của «bản sao đã cũ»."""
+    của tệp khác. Rẻ (không chạy công cụ đo), đổi khi sổ cái/niêm phong/checkpoint/đề cương đổi ⇒ cơ sở của «bản sao đã cũ».
+    05/12/2026: phủ thêm `qms/` (sổ khoá, kiểm toán khoá, CAPA) — trước đó mở/đóng CAPA hay kiểm toán lại khoá KHÔNG làm trang đề
+    tài cũ đi, nên vault giữ câu trả lời cũ về cổng (đo thật 05/12: ba trang cho ba câu trả lời về BTM G3)."""
     h = hashlib.sha256()
     try:
-        tep = sorted(p for p in thu_muc.iterdir() if p.is_file())
+        tep = [(p.name, p) for p in sorted(p for p in thu_muc.iterdir() if p.is_file())]
     except OSError:
         return ""
-    for p in tep:
-        ten = p.name
-        if ten.startswith(".") or ".bak" in ten or ten.endswith((".lock", ".tmp")) or ".truoc-" in ten:
+    for ten, p in tep + _tep_qms(thu_muc):
+        if p.name.startswith(".") or ".bak" in p.name or p.name.endswith((".lock", ".tmp")) or ".truoc-" in p.name:
             continue
         h.update(ten.encode("utf-8") + b"\0")
         try:
@@ -240,13 +254,14 @@ def doc_danh_muc_tltk(thu_muc: Path, meta=None) -> dict:
     thay: set = set()
     canh_bao: list[str] = []
 
-    def them(pmid, doi) -> None:
+    def them(pmid, doi, so=None) -> None:
         p = re.sub(r"\D", "", str(pmid or "")) if pmid else ""
         d = str(doi or "").strip()
         khoa = ("P", p) if p else (("D", d.lower()) if d else None)
         if khoa and khoa not in thay:
             thay.add(khoa)
-            ra.append({"pmid": p, "doi": d})
+            # `so` (05/12/2026): số thứ tự [n] trong mục TLTK của đề cương — bảng TLTK trên vault hiện [n] · tác giả · năm · tiêu đề
+            ra.append({"pmid": p, "doi": d, **({"so": str(so).strip()} if str(so or "").strip() else {})})
 
     tep_dc = thu_muc / (TEP_DE_CUONG % thu_muc.name)
     if tep_dc.is_file():
@@ -259,7 +274,7 @@ def doc_danh_muc_tltk(thu_muc: Path, meta=None) -> dict:
             khong = 0
             for r in ds:
                 if r.get("pmid") or r.get("doi"):
-                    them(r.get("pmid"), r.get("doi"))
+                    them(r.get("pmid"), r.get("doi"), r.get("so"))
                 else:
                     khong += 1
             return {"tham_khao": ra, "nguon": "%s (mục TÀI LIỆU THAM KHẢO)" % tep_dc.name, "khong_dinh_danh": khong,
@@ -327,19 +342,53 @@ def nhan_rut_bien_nhan(d: DeTai, r: dict, hom_nay: dt.date) -> tuple[str, bool]:
     return "biên nhận A12 ghi trạng thái «%s» — không kết luận được" % (st or "trống"), False
 
 
-def tra_hop_nhat(d: DeTai, tra, hom_nay: dt.date) -> list[tuple[dict, dict]]:
-    """[(tài liệu, thông tin)] gộp hồ sơ vault + biên nhận A12. Dương tính từ BẤT KỲ nguồn nào là nhận; nhãn «đã kiểm» của
-    vault (còn hạn) thắng biên nhận; vault «chưa kiểm» thì dùng biên nhận nếu có."""
+HAN_NEN_RW_NGAY = 30              # khớp `tai_retraction_watch.HAN_NGAY` / `kiem_rut_bai_endnote.HAN_NGAY`
+
+
+def nhan_rut_rw(r: dict, rw: dict | None, hom_nay: dt.date) -> tuple[str, bool]:
+    """(nhãn, dương tính?) cho TLTK CHỈ có DOI theo nền Retraction Watch ngoại tuyến (ảnh chụp đối chiếu ba nơi, 05/12/2026).
+    TLTK có PMID hoặc nền không tra được ⇒ ("", False). BẤT ĐỐI XỨNG: rút/quan ngại nêu NGAY bất kể tuổi nền; không thấy phán quyết
+    chỉ là «chưa thấy trong danh mục ngày tải», nền quá hạn thì nói quá hạn — KHÔNG BAO GIỜ «chưa bị rút»."""
+    if r.get("pmid") or not r.get("doi") or not isinstance(rw, dict) or not rw.get("do_duoc"):
+        return "", False
+    v = (rw.get("ket_qua") or {}).get(str(r["doi"]).strip())
+    if not isinstance(v, dict):
+        return "", False
+    ngay = str(rw.get("ngay_nen") or "")
+    if v.get("ket") == "rut":
+        return ("nền Retraction Watch (tải %s) ghi ĐÃ RÚT%s — CẦN XEM, không dùng làm căn cứ"
+                % (ngay or "?", (" ngày %s" % v["ngay_rut"]) if v.get("ngay_rut") else "")), True
+    if v.get("ket") == "eoc":
+        return "nền Retraction Watch (tải %s) ghi CÓ QUAN NGẠI (Expression of Concern) — CẦN XEM" % (ngay or "?"), True
+    try:
+        tuoi = (hom_nay - dt.date.fromisoformat(ngay)).days
+    except ValueError:
+        return "nền Retraction Watch không rõ ngày tải — chưa kiểm còn hạn", False
+    if tuoi > HAN_NEN_RW_NGAY:
+        return "nền Retraction Watch tải %s đã quá hạn %d ngày — chưa kiểm còn hạn" % (ngay, HAN_NEN_RW_NGAY), False
+    return ("chưa thấy trong danh mục Retraction Watch tải %s (không có nghĩa là chưa bị rút; bài mới có thể chưa vào danh mục)"
+            % ngay), False
+
+
+def tra_hop_nhat(d: DeTai, tra, hom_nay: dt.date, rw: dict | None = None) -> list[tuple[dict, dict]]:
+    """[(tài liệu, thông tin)] gộp hồ sơ vault + biên nhận A12 + nền Retraction Watch cho TLTK chỉ-DOI (05/12/2026, `rw`). Dương
+    tính từ BẤT KỲ nguồn nào là nhận; nhãn «đã kiểm» của vault (còn hạn) thắng biên nhận/nền RW; vault «chưa kiểm» thì dùng biên
+    nhận nếu có, rồi tới nền RW (biên nhận A12 chỉ phủ PMID)."""
     ra = []
     for r in d.tham_khao:
         t = dict(tra(r))
         nhan_bn, duong_bn = nhan_rut_bien_nhan(d, r, hom_nay)
+        nhan_rw, duong_rw = nhan_rut_rw(r, rw, hom_nay)
         if t.get("rut_duong"):
             pass                                                  # vault đã dương tính: giữ nhãn của vault
         elif duong_bn:
             t["rut_nhan"], t["rut_duong"] = nhan_bn, True
+        elif duong_rw:
+            t["rut_nhan"], t["rut_duong"] = nhan_rw, True
         elif nhan_bn and t.get("rut_ma") != "da-kiem-con-han":
             t["rut_nhan"] = nhan_bn
+        elif nhan_rw and t.get("rut_ma") != "da-kiem-con-han":
+            t["rut_nhan"] = nhan_rw
         ra.append((r, t))
     return ra
 
@@ -409,6 +458,82 @@ def doc_su_kien_ky(thu_muc: Path) -> list[dict]:
     return ra
 
 
+TRAN_LY_DO_QMS = 160
+
+
+def doc_qms(thu_muc: Path) -> dict:
+    """Sổ khoá (`qms/SO_KHOA.json`, `so_khoa.py`) · kiểm toán khoá (`qms/KIEM_TOAN_KHOA.json`, `chuan_khoa.py kiem-toan`) · CAPA
+    (`qms/CAPA/*.json`) của MỘT đề tài — CHỈ ĐỌC, không tự phân loại lại: hiện đúng `ket`/`loai` công cụ chính thức đã ghi kèm giờ
+    ghi. Chưa có `qms/` ⇒ {}. Tệp hỏng ⇒ ghi vào `loi`, phần còn lại vẫn hiện (05/12/2026)."""
+    q = thu_muc / "qms"
+    if not q.is_dir():
+        return {}
+    ra: dict = {"so_khoa": {}, "tu_choi": 0, "kiem_toan": None, "capa": [], "loi": []}
+    so = _doc_json(q / "SO_KHOA.json")
+    if isinstance(so, dict) and isinstance(so.get("cong"), dict):
+        for g, v in so["cong"].items():
+            if isinstance(v, dict):
+                ra["so_khoa"][str(g)] = {"phien_ban": v.get("phien_ban_hien_hanh"), "khoa_luc": str(v.get("khoa_luc") or ""),
+                                         "mo_boi_capa": str(v.get("mo_boi_capa") or "")}
+        ra["tu_choi"] = len(so.get("tu_choi") or []) if isinstance(so.get("tu_choi"), list) else 0
+    elif (q / "SO_KHOA.json").exists():
+        ra["loi"].append("SO_KHOA.json không đọc được")
+    kt = _doc_json(q / "KIEM_TOAN_KHOA.json")
+    if isinstance(kt, dict) and isinstance(kt.get("khau"), list):
+        khau = {}
+        for x in kt["khau"]:
+            if isinstance(x, dict) and x.get("gate"):
+                ly = [str(y) for y in (x.get("do") or []) + (x.get("chua_do") or [])]
+                khau[str(x["gate"])] = {"ket": str(x.get("ket") or ""), "loai": str(x.get("loai") or ""),
+                                        "capa_mo": str(x.get("capa_mo") or ""), "ly_do": ly[0][:TRAN_LY_DO_QMS] if ly else ""}
+        ra["kiem_toan"] = {"luc": str(kt.get("luc") or ""), "ket_luan": str(kt.get("ket_luan") or ""), "khau": khau}
+    elif (q / "KIEM_TOAN_KHOA.json").exists():
+        ra["loi"].append("KIEM_TOAN_KHOA.json không đọc được")
+    try:
+        ds_capa = sorted((q / "CAPA").glob("*.json"))
+    except OSError:
+        ds_capa = []
+    for f in ds_capa:
+        c = _doc_json(f)
+        if not isinstance(c, dict):
+            ra["loi"].append("%s không đọc được" % f.name)
+            continue
+        pv = c.get("pham_vi") if isinstance(c.get("pham_vi"), dict) else {}
+        ra["capa"].append({"ma": str(c.get("ma") or f.stem), "trang_thai": str(c.get("trang_thai") or ""),
+                           "muc_do": str(c.get("muc_do") or ""), "han_xu_ly": str(c.get("han_xu_ly") or ""),
+                           "cong": [str(g) for g in (pv.get("cong") or []) if isinstance(g, str)]})
+    return ra
+
+
+def _ket_buoc(c: dict | None):
+    """Công cụ đo sống (`buoc_dang_mo`): True = đã khoá (kể cả ngoài thứ tự), False = chưa khoá, None = không đo/không rõ."""
+    if not c or c.get("khong_do"):
+        return None
+    vt = str(c.get("vi_tri") or "")
+    if vt in ("DA_KHOA", "KHOA_NGOAI_THU_TU"):
+        return True if (vt != "DA_KHOA" or c.get("da_khoa") is True) else None
+    return False if vt in VI_TRI else None
+
+
+def lech_nguon_cong(d: DeTai) -> list[dict]:
+    """Cổng mà các nguồn nói NGƯỢC nhau về «đã khoá và đạt»: công cụ đo sống · sổ khoá (khoá/đang mở bởi CAPA) · kiểm toán khoá
+    (DAT / CHUA_DAT, KHONG_DAT). «Chưa đo được»/vắng không tính là lệch. Hệ ĐẶT CẠNH, không phán bên nào đúng. Thuần."""
+    q = d.qms or {}
+    theo = _cong_theo_ma(d)
+    kt = ((q.get("kiem_toan") or {}).get("khau") or {})
+    ra = []
+    for g in CAC_CONG:
+        sk = (q.get("so_khoa") or {}).get(g)
+        b = _ket_buoc(theo.get(g)) if d.do_duoc else None
+        s = None if not sk else (False if sk.get("mo_boi_capa") else (True if sk.get("khoa_luc") else None))
+        k_ket = (kt.get(g) or {}).get("ket", "")
+        k = True if k_ket == "DAT" else (False if k_ket in ("CHUA_DAT", "KHONG_DAT") else None)
+        gia_tri = {x for x in (b, s, k) if x is not None}
+        if len(gia_tri) == 2:
+            ra.append({"gate": g, "buoc": b, "so_khoa": s, "kiem_toan": k})
+    return ra
+
+
 def doc_de_tai(goc_y: Path, ma: str, ham_do=do_trang_thai) -> DeTai:
     thu_muc = goc_y / "exports" / ma
     meta = _doc_json(thu_muc / "study_meta.json")
@@ -421,6 +546,7 @@ def doc_de_tai(goc_y: Path, ma: str, ham_do=do_trang_thai) -> DeTai:
     dt_.khong_dinh_danh, dt_.canh_bao_tham_khao = dm["khong_dinh_danh"], dm["canh_bao"]
     dt_.bien_nhan, dt_.bien_nhan_luc = doc_bien_nhan_rut(thu_muc)
     dt_.su_kien_ky = doc_su_kien_ky(thu_muc)
+    dt_.qms = doc_qms(thu_muc)
     kq = ham_do(goc_y, ma)
     if not kq.get("ok"):
         dt_.loi = str(kq.get("loi") or "không đo được")[:200]
@@ -526,12 +652,123 @@ def _bang(tieu_de: list[str], hang: list[list[str]]) -> list[str]:
            ["| " + " | ".join(h) + " |" for h in hang]
 
 
-def render_de_tai(d: DeTai, hom_nay: dt.date, tra, endnote=None) -> str:
+LENH_KIEM_TOAN = "python3 medical-ebm-automation/tools/chuan_khoa.py kiem-toan --study %s"
+NHAN_KIEM_TOAN = {"DAT": "✅ đạt", "CHUA_DO": "⚪ chưa đo được", "CHUA_DAT": "🟡 chưa đạt", "KHONG_DAT": "🔴 không đạt"}
+
+
+def _nhan_buoc(v) -> str:
+    return {True: "đã khoá", False: "chưa khoá"}.get(v, "không đo được")
+
+
+def khoi_qms(d: DeTai, hom_nay: dt.date) -> list[str]:
+    """Khối «Sổ khoá · CAPA · Kiểm toán khoá» (05/12/2026). Trước đây trang đề tài chỉ lấy trạng thái từ `buoc_dang_mo`; sổ khoá,
+    CAPA và kết quả kiểm toán khoá nằm ngoài vault ⇒ cùng một cổng có thể đọc ra ba câu trả lời ở ba nơi mà không ai thấy. Nay hiện
+    cả ba, ghi rõ giờ của ảnh chụp kiểm toán, và khi các nguồn nói NGƯỢC nhau thì đặt cảnh báo — không phán bên nào đúng."""
+    q = d.qms or {}
+    if not q:
+        return []
+    L = ["## Sổ khoá · CAPA · Kiểm toán khoá", ""]
+    kt = q.get("kiem_toan") or {}
+    luc = kt.get("luc", "")
+    tuoi = ""
+    try:
+        ngay = dt.date.fromisoformat(luc[:10])
+        tuoi = " — ảnh chụp **%d ngày** tuổi" % (hom_nay - ngay).days if (hom_nay - ngay).days >= 1 else ""
+    except ValueError:
+        pass
+    L.append("Đọc NGUYÊN VĂN `qms/` của đề tài (chỉ đọc): sổ khoá `SO_KHOA.json` (`so_khoa.py`), kiểm toán khoá `KIEM_TOAN_KHOA.json` "
+             "(`chuan_khoa.py kiem-toan`, ghi lúc **%s**%s), CAPA `qms/CAPA/`. Kiểm toán khoá là ảnh chụp lúc ghi — đo lại: `%s`." % (
+                 _o(luc) or "chưa có", tuoi, LENH_KIEM_TOAN % d.ma))
+    L.append("")
+    theo = _cong_theo_ma(d)
+    hang = []
+    for g in CAC_CONG:
+        sk = (q.get("so_khoa") or {}).get(g)
+        k = (kt.get("khau") or {}).get(g)
+        if not sk and not k:
+            continue
+        o_sk = "—" if not sk else ("mở lại bởi %s" % sk["mo_boi_capa"] if sk.get("mo_boi_capa") else
+                                   ("khoá v%s (%s)" % (_o(sk.get("phien_ban")), _o(sk.get("khoa_luc", ""))[:10]) if sk.get("khoa_luc")
+                                    else "chưa khoá"))
+        o_kt = "—" if not k else "%s · %s%s" % (NHAN_KIEM_TOAN.get(k["ket"], _o(k["ket"])), _o(k.get("loai")),
+                                               (" — " + _o(k["ly_do"])) if k.get("ly_do") else "")
+        hang.append([g, _o(o_sk), o_kt.replace("|", "／"), _nhan_buoc(_ket_buoc(theo.get(g)) if d.do_duoc else None)])
+    if hang:
+        L.extend(_bang(["Cổng", "Sổ khoá", "Kiểm toán khoá (ảnh chụp)", "Công cụ đo sống (`%s`)" % TEN_CONG_CU], hang))
+        L.append("")
+    lech = lech_nguon_cong(d)
+    if lech:
+        L.append("> [!warning] Các nguồn nói khác nhau về %s — hệ ĐẶT CẠNH, không phán bên nào đúng" % ", ".join(x["gate"] for x in lech))
+        for x in lech:
+            L.append("> - %s: công cụ đo sống «%s» · sổ khoá «%s» · kiểm toán khoá «%s»." % (
+                x["gate"], _nhan_buoc(x["buoc"]), {True: "khoá", False: "đang mở bởi CAPA"}.get(x["so_khoa"], "—"),
+                {True: "đạt", False: "chưa đạt"}.get(x["kiem_toan"], "chưa đo được")))
+        L.append("> Kiểm toán khoá cũ hơn lần đo sống thì đo lại trước khi dựa vào: `%s`." % (LENH_KIEM_TOAN % d.ma))
+        L.append("")
+    if q.get("capa"):
+        L.extend(_bang(["CAPA", "Trạng thái", "Mức", "Hạn xử lý", "Cổng"],
+                       [[_o(c["ma"]), _o(c["trang_thai"]), _o(c["muc_do"]), _o(c["han_xu_ly"]), _o(", ".join(c["cong"]))]
+                        for c in q["capa"]]))
+        L.append("")
+    if q.get("tu_choi"):
+        L.extend(["Sổ khoá ghi **%d** lần TỪ CHỐI khoá (xem `SO_KHOA.json → tu_choi`)." % q["tu_choi"], ""])
+    for loi in q.get("loi") or []:
+        L.extend(["> [!info] ⚪ %s — phần này không hiện (không có nghĩa là ổn)." % _o(loi), ""])
+    return L
+
+
+def _khoa_tltk(r: dict) -> str:
+    return str(r.get("pmid") or "").strip() or str(r.get("doi") or "").strip()
+
+
+def o_tai_lieu(r: dict, mo_ta: dict | None) -> str:
+    """Ô «Tài liệu»: [n] Tác giả (năm). Tiêu đề — đọc từ bản ghi EndNote (ảnh chụp đối chiếu); chưa có ⇒ [n] hoặc «—»."""
+    m = (mo_ta or {}).get(_khoa_tltk(r)) or {}
+    so = ("[%s] " % m["so"]) if m.get("so") else (("[%s] " % r["so"]) if r.get("so") else "")
+    tg, nam, td = m.get("tac_gia", ""), m.get("nam", ""), m.get("tieu_de", "")
+    than = ("%s%s. " % (tg, (" (%s)" % nam) if nam else "") if tg else (("(%s) " % nam) if nam else "")) + td
+    return _o((so + than).strip()) or "—"
+
+
+def khoi_nhom_endnote(n: dict | None) -> list[str]:
+    """Nhóm EndNote của đề tài ↔ danh mục TLTK hiện hành (05/12/2026, ảnh chụp đối chiếu ba nơi). Hệ CHỈ ĐỌC: không tự dời/xoá
+    bản ghi; dời bản ghi thừa sang nhóm «… · TLTK đã thay» chỉ khi bác sĩ duyệt, phiên có người."""
+    if not isinstance(n, dict):
+        return []
+    ten = _o(n.get("ten", ""))
+    if not n.get("do_duoc"):
+        return ["⚪ **Nhóm EndNote «%s»:** không đo được — %s (không có nghĩa là ổn)." % (ten, _o(n.get("ly_do") or "không rõ")), ""]
+    if n.get("co_nhom") is False:
+        return ["🟡 **Nhóm EndNote «%s»:** chưa có trong thư viện — %d tài liệu có bản ghi đang nằm ngoài nhóm." % (
+            ten, len(n.get("thieu_khoi_nhom") or [])), ""]
+    thua, ngoai = int(n.get("so_thua") or 0), list(n.get("thieu_khoi_nhom") or [])
+    L = ["%s **Nhóm EndNote «%s»:** %d bản ghi%s%s." % (
+        "🟡" if (thua or ngoai) else "🟢", ten, int(n.get("so_ban_ghi") or 0),
+        (" · **%d bản ghi không còn là TLTK hiện hành**" % thua) if thua else " · khớp danh mục TLTK hiện hành",
+        (" · %d TLTK nằm ngoài nhóm (%s)" % (len(ngoai), _o(", ".join(ngoai[:6])))) if ngoai else ""), ""]
+    if thua:
+        L.append("> [!note]- %d bản ghi trong nhóm không khớp TLTK nào của đề cương hiện hành (TLTK đã thay/bỏ)" % thua)
+        L.append("> Hệ chỉ đọc — KHÔNG tự dời/xoá. Dời sang nhóm «… · TLTK đã thay» (không xoá) khi bác sĩ duyệt, phiên có người.")
+        L.append(">")
+        L.extend("> " + x for x in _bang(["Bản ghi", "Tài liệu", "Tệp"], [
+            [str(b.get("rec")), _o("%s%s. %s" % (b.get("tac_gia") or "—", (" (%s)" % b["nam"]) if b.get("nam") else "",
+                                                 b.get("tieu_de") or "")),
+             "có" if b.get("so_tep") else "không"] for b in n.get("thua") or []]))
+        if thua > len(n.get("thua") or []):
+            L.append("> *… và %d bản ghi nữa.*" % (thua - len(n.get("thua") or [])))
+        L.append("")
+    return L
+
+
+def render_de_tai(d: DeTai, hom_nay: dt.date, tra, endnote=None, bo_sung=None) -> str:
     """Ghi chú một đề tài. `tra(tham_khao_i)` → {"ten": tên hồ sơ hub|None, "rut_ma": str, "rut_nhan": str, "rut_duong": bool,
     "chu_de": [slug bản hiện hành…]} (bên gọi dựng từ hub của vault). Hàm thuần, tất định theo đầu vào.
     `endnote` (03/12/2026): (ô(tham_khao_i) → chuỗi, dòng tóm tắt) từ ảnh chụp đối chiếu ba nơi (`obsidian_dong_bo.endnote_de_tai`)
-    ⇒ bảng TLTK thêm cột «EndNote» (số bản ghi + liên kết mở toàn văn/tóm tắt tiếng Việt); None ⇒ bảng như cũ."""
-    tra_cuu = tra_hop_nhat(d, tra, hom_nay)
+    ⇒ bảng TLTK thêm cột «EndNote» (số bản ghi + liên kết mở toàn văn/tóm tắt tiếng Việt); None ⇒ bảng như cũ.
+    `bo_sung` (05/12/2026, `obsidian_dong_bo.bo_sung_de_tai`): {mo_ta, nhom, rw} ⇒ cột «Tài liệu» [n] · tác giả · năm · tiêu đề,
+    dòng nhóm EndNote của đề tài, nhãn rút bài cho TLTK chỉ-DOI theo nền Retraction Watch; None ⇒ như cũ."""
+    bo_sung = bo_sung or {}
+    tra_cuu = tra_hop_nhat(d, tra, hom_nay, bo_sung.get("rw"))
     duong = [(r, t) for r, t in tra_cuu if t.get("rut_duong")]
     co = [(r, t) for r, t in tra_cuu if t.get("ten")]
     # `do_ngay` = ngày đo (ISO): ghi chú chỉ là ẢNH CHỤP lúc đó; khung nhìn Bases «Bảng canh đề tài» tính độ cũ theo hôm nay.
@@ -578,6 +815,7 @@ def render_de_tai(d: DeTai, hom_nay: dt.date, tra, endnote=None) -> str:
                            [[_o(k.get("thu_tu")), _o(k.get("gate")), _o(", ".join(k.get("vai") or [])), _o(k.get("cach_khoa"))]
                             for k in d.goi_ky]))
             L.append("")
+    L.extend(khoi_qms(d, hom_nay))
     L.append("## Tài liệu tham khảo của đề tài (%d)" % len(d.tham_khao))
     L.append("")
     for cb in d.canh_bao_tham_khao:
@@ -597,11 +835,15 @@ def render_de_tai(d: DeTai, hom_nay: dt.date, tra, endnote=None) -> str:
         L.append("")
         if endnote:
             L.extend([endnote[1], ""])
+        L.extend(khoi_nhom_endnote(bo_sung.get("nhom")))
+        mo_ta = bo_sung.get("mo_ta")
         hang = []
         for r, t in tra_cuu[:TRAN_BANG_TLTK]:
-            hang.append([_ten_lien_ket(t, r), ("[[%s]]" % t["ten"]) if t.get("ten") else "chưa có hồ sơ trong vault",
+            hang.append(([o_tai_lieu(r, mo_ta)] if mo_ta else []) +
+                        [_ten_lien_ket(t, r), ("[[%s]]" % t["ten"]) if t.get("ten") else "chưa có hồ sơ trong vault",
                          _o(t.get("rut_nhan", ""))] + ([endnote[0](r).replace("\n", " ").replace("|", "／")] if endnote else []))
-        L.extend(_bang(["Nguồn", "Hồ sơ trong kho chứng cứ", "Rút bài"] + (["EndNote"] if endnote else []), hang))
+        L.extend(_bang((["Tài liệu"] if mo_ta else []) + ["Nguồn", "Hồ sơ trong kho chứng cứ", "Rút bài"]
+                       + (["EndNote"] if endnote else []), hang))
         if len(tra_cuu) > TRAN_BANG_TLTK:
             L.append("*… và %d nguồn nữa (danh mục đầy đủ ở `%s`).*" % (len(tra_cuu) - TRAN_BANG_TLTK, d.nguon_tham_khao))
         L.append("")
@@ -671,10 +913,11 @@ def render_chi_muc(ds: list[DeTai], hom_nay: dt.date, tra) -> str:
     return "\n".join(L).rstrip() + "\n"
 
 
-def dung_lop(ds: list[DeTai], hom_nay: dt.date, tra, endnote_cua=None) -> dict[str, str]:
+def dung_lop(ds: list[DeTai], hom_nay: dt.date, tra, endnote_cua=None, bo_sung_cua=None) -> dict[str, str]:
     """{đường dẫn tương đối: văn bản} của cả lớp (mỗi đề tài một ghi chú + chỉ mục). `endnote_cua(mã)` → tham số `endnote` của
     `render_de_tai` (None = không có cột EndNote cho đề tài đó)."""
-    ra = {duong_ghi_chu(d.ma): render_de_tai(d, hom_nay, tra, endnote_cua(d.ma) if endnote_cua else None) for d in ds}
+    ra = {duong_ghi_chu(d.ma): render_de_tai(d, hom_nay, tra, endnote_cua(d.ma) if endnote_cua else None,
+                                             bo_sung_cua(d.ma) if bo_sung_cua else None) for d in ds}
     ra[DUONG_CHI_MUC] = render_chi_muc(ds, hom_nay, tra)
     return ra
 

@@ -419,7 +419,7 @@ class SkGia:
         self.ban_ghi_tra, self.loi = ban_ghi or {}, loi
         self.da_dong = False
 
-    def tra_dinh_danh(self, thu_vien, ids):
+    def tra_dinh_danh(self, thu_vien, ids, tac_gia=False):  # khớp chữ ký thật (tac_gia opt-in, 05/12/2026)
         if self.loi:
             raise self.loi
         return self.ban_ghi_tra

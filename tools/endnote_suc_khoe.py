@@ -154,8 +154,30 @@ def _chuan_doi(doi: str) -> str:
     return re.sub(r"^https?://(dx\.)?doi\.org/", "", (doi or "").strip(), flags=re.I).lower()
 
 
-def tra_dinh_danh(thu_vien: Path, dinh_danh: list[str]) -> dict[str, list[dict]]:
+def _cot_refs(kn: sqlite3.Connection) -> set[str]:
+    """Tên cột của bảng `refs` — đọc cột tuỳ chọn (author, year) chỉ khi có, không làm hỏng lượt đọc trên thư viện thiếu cột."""
+    try:
+        return {str(r[1]) for r in kn.execute("PRAGMA table_info(refs)")}
+    except sqlite3.Error:
+        return set()
+
+
+def tac_gia_dau(author) -> str:
+    """Ô Author của EndNote (mỗi tác giả một dòng, ngăn bằng \\r hoặc \\n; tác giả tổ chức thường mang dấu phẩy cuối như «Bộ Y tế,»)
+    → tác giả ĐẦU, thêm « và cs.» khi có ≥ 2 tác giả. Trống ⇒ "". Thuần, không đoán tên."""
+    ds = [x.strip().rstrip(",").strip() for x in re.split(r"[\r\n]+", str(author or ""))]
+    ds = [x for x in ds if x]
+    if not ds:
+        return ""
+    return ds[0][:80] + (" và cs." if len(ds) > 1 else "")
+
+
+def tra_dinh_danh(thu_vien: Path, dinh_danh: list[str], tac_gia: bool = False) -> dict[str, list[dict]]:
     """{PMID|DOI: [{rec, tieu_de, nam, thung_rac, so_tep, tep, acc}]} — tra trên cơ sở dữ liệu, không qua giao diện EndNote.
+
+    `tac_gia=True` (05/12/2026) thêm khoá `tac_gia`: tác giả ĐẦU kèm «và cs.» khi có nhiều tác giả (`tac_gia_dau`) — bảng TLTK
+    trên vault hiện [n] · tác giả · năm · tiêu đề thay cho DOI/PMID trần. Mặc định False ⇒ đầu ra Y HỆT bản cũ (chốt tương đương
+    `test_mo_nhanh_moi_ho_so_20261203` so với câu SQL cũ chép nguyên văn).
 
     `tep` (03/12/2026): đường dẫn TƯƠNG ĐỐI của tệp đính kèm trong `<thư viện>.Data/PDF/` (theo `file_pos`) — để vault Obsidian mở
     thẳng toàn văn; `acc`: Accession Number (rỗng = ô trống — chỗ duy nhất `dien_pmid_endnote` được điền; mã WoS thì giữ nguyên).
@@ -171,10 +193,12 @@ def tra_dinh_danh(thu_vien: Path, dinh_danh: list[str]) -> dict[str, list[dict]]
         theo_pmid_tt: dict[str, list[int]] = {}   # replace(lower(trim(acc)), ' ', '') → [id]   («PMID: n» ⇒ «pmid:n»)
         theo_doi: dict[str, list[int]] = {}       # lower(trim(DOI)) → [id]
         hang: dict[int, tuple] = {}
-        for i, t, y, tr, acc, a1, a2, e in kn.execute(
+        cot_tac_gia = "author" if "author" in _cot_refs(kn) else "NULL"     # thư viện tối giản (fixture) có thể thiếu cột
+        for i, t, y, tr, acc, a1, a2, e, au in kn.execute(
                 "SELECT id, title, year, trash_state, accession_number, trim(accession_number), "
-                "replace(lower(trim(accession_number)), ' ', ''), lower(trim(electronic_resource_number)) FROM refs ORDER BY id"):
-            hang[i] = (t, y, tr, acc)
+                "replace(lower(trim(accession_number)), ' ', ''), lower(trim(electronic_resource_number)), %s "
+                "FROM refs ORDER BY id" % cot_tac_gia):
+            hang[i] = (t, y, tr, acc, au)
             for chi_muc, khoa in ((theo_acc, a1), (theo_pmid_tt, a2), (theo_doi, e)):
                 chi_muc.setdefault(khoa, []).append(i)        # NULL ⇒ khoá None: không định danh chuỗi nào tra trúng
         tep_theo_rec: dict[int, list[str]] = {}
@@ -195,10 +219,10 @@ def tra_dinh_danh(thu_vien: Path, dinh_danh: list[str]) -> dict[str, list[dict]]
             ids = set(theo_doi.get(_chuan_doi(dd), ())) | set(theo_doi.get("https://doi.org/" + _chuan_doi(dd), ()))
         ra[dd] = []
         for i in sorted(ids):
-            t, y, tr, acc = hang[i]
+            t, y, tr, acc, au = hang[i]
             tep = list(tep_theo_rec.get(i, ()))
             ra[dd].append({"rec": i, "tieu_de": (t or "")[:200], "nam": y or "", "thung_rac": bool(tr), "so_tep": len(tep),
-                           "tep": tep, "acc": str(acc or "").strip()[:80]})
+                           "tep": tep, "acc": str(acc or "").strip()[:80], **({"tac_gia": tac_gia_dau(au)} if tac_gia else {})})
     return ra
 
 
@@ -429,11 +453,14 @@ def nhom_trung_ten(nhom: list[dict]) -> list[dict]:
 
 
 def _chi_tiet_rec(kn: sqlite3.Connection, r: int) -> dict:
-    h = kn.execute("SELECT title, trash_state FROM refs WHERE id = ?", (r,)).fetchone()
+    cot = _cot_refs(kn)
+    h = kn.execute("SELECT title, trash_state, %s, %s FROM refs WHERE id = ?" % (
+        "year" if "year" in cot else "NULL", "author" if "author" in cot else "NULL"), (r,)).fetchone()
     if h is None:
         return {"rec": r, "khong_con_hang": True}
     so_tep = kn.execute("SELECT count(*) FROM file_res WHERE refs_id = ?", (r,)).fetchone()[0]
-    return {"rec": r, "tieu_de": (h[0] or "")[:160], "so_tep": so_tep, "thung_rac": bool(h[1])}
+    return {"rec": r, "tieu_de": (h[0] or "")[:160], "so_tep": so_tep, "thung_rac": bool(h[1]),
+            "nam": h[2] or "", "tac_gia": tac_gia_dau(h[3])}
 
 
 def nhom_theo_ten(thu_vien: Path, ten: str, chi_tiet: bool = False) -> list[dict]:
@@ -447,6 +474,22 @@ def nhom_theo_ten(thu_vien: Path, ten: str, chi_tiet: bool = False) -> list[dict
             for n in ra:
                 n["ban_ghi"] = [_chi_tiet_rec(kn, r) for r in n["rec"] or []]
                 n["chua_co_tep"] = sum(1 for b in n["ban_ghi"] if not b.get("khong_con_hang") and not b["so_tep"])
+    return ra
+
+
+def nhom_theo_ten_ds(thu_vien: Path, ten_ds: list[str]) -> dict[str, list[dict]]:
+    """{tên: [nhóm mang tên đó (khoa_ten), mỗi nhóm RIÊNG theo group_id, kèm `ban_ghi` chi tiết]} cho NHIỀU tên trên MỘT bản sao
+    tạm (05/12/2026 — cảm biến nhóm EndNote của đề tài trong `doi_chieu_ba_noi`; mỗi lần `nhom_theo_ten` là một lần chép sdb.eni).
+    Không bao giờ trả hợp thành viên các nhóm trùng tên; thành viên không giải được ⇒ nhóm mang `loi`, `rec` None."""
+    khoa = {t: khoa_ten(t) for t in ten_ds if khoa_ten(t)}
+    with ban_sao_csdl(thu_vien) as kn:
+        tat_ca = _doc_nhom_kn(kn)
+        ra: dict[str, list[dict]] = {}
+        for t, k in khoa.items():
+            ds = [dict(n) for n in tat_ca if khoa_ten(n["ten"]) == k]
+            for n in ds:
+                n["ban_ghi"] = [_chi_tiet_rec(kn, r) for r in n["rec"] or []]
+            ra[t] = ds
     return ra
 
 

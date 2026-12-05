@@ -114,6 +114,25 @@ def _cong_cu_cay_chinh(ten: str) -> str:
 SYNC_MEMORY = _cong_cu_cay_chinh("sync_memory.py")
 
 
+def _cong_cu_y_khoa(ten: str) -> str | None:
+    """Đường dẫn `medical-ebm-automation/tools/<ten>` của CÂY CHÍNH; không có (Cloud, máy chưa có repo y khoa, worktree phiên
+    không chứa repo y khoa mà cây chính cũng không dò được) ⇒ None — mục dùng nó bị BỎ khỏi danh sách, không thành lỗi «còn việc»
+    mỗi phiên (BH08: «không áp dụng ở đây» không phải «có vấn đề»)."""
+    try:
+        cay = Path(_cong_cu_cay_chinh("sync_memory.py"))
+        goc = cay.parents[1] if cay.is_absolute() else REPO
+        for g in (goc, REPO):
+            duong = Path(g) / "medical-ebm-automation" / "tools" / ten
+            if duong.is_file():
+                return str(duong)
+    except (OSError, IndexError):
+        pass
+    return None
+
+
+RW_Y_KHOA = _cong_cu_y_khoa("tai_retraction_watch.py")
+
+
 def chay(lenh: list[str], nhan: str) -> tuple[int, str]:
     try:
         r = subprocess.run(lenh, cwd=REPO, capture_output=True, text=True, timeout=900, encoding="utf-8", errors="replace")
@@ -282,6 +301,15 @@ VIEC_MAY = [
      [PY, "tools/doi_chieu_ba_noi.py", "--kiem"],
      [PY, "tools/doi_chieu_ba_noi.py", "--phong-nen"], False),
 ]
+if RW_Y_KHOA:
+    # NỀN RETRACTION WATCH (05/12/2026): bản tải 07/11 quá hạn 30 ngày vào 07/12 mà tác vụ tháng 04/12 chỉ tải khi «> 30 ngày»
+    # ⇒ ~4 tuần canh rút bài (EndNote · dashboard · Obsidian) chạy trên nền quá hạn. `--kiem` (< 1 giây, không mạng) nay mã 1 cả khi
+    # còn ≤ 7 ngày; lệnh sửa chỉ PHÓNG `--neu-can` ở nền (khoá ngoài OneDrive, ưu tiên ~/.ebm-venv có certifi) — dữ liệu CC0
+    # (Crossref), không đụng nội dung y khoa. Cloud=False: container không giữ nền tải về giữa các phiên. Máy/cây không có repo y
+    # khoa ⇒ mục vắng (không thành «còn việc» mỗi phiên). Thêm SAU danh sách gốc để chốt AST đọc `VIEC_MAY = [...]` không vỡ.
+    VIEC_MAY.append(("Nền Retraction Watch sắp/đã quá hạn 30 ngày (tải lại ở nền)",
+                     [PY, RW_Y_KHOA, "--kiem"],
+                     [PY, RW_Y_KHOA, "--phong-nen"], False))
 
 
 def id_muc_apply(dau_ra: str) -> set[str]:

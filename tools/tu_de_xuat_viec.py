@@ -1012,10 +1012,46 @@ def giac_quan_doi_chieu_ba_noi(anh: dict | None = None, bay_gio: dt.datetime | N
                                f"nhưng CHƯA có toàn văn ({_ds_ngan(khong_tv)}) — làn gom OA → làn Chrome uỷ quyền",
                                "python3 tools/gom_toan_van_dashboard.py --pmid %s --unpaywall" % " ".join(pm[:6]) if pm
                                else "python3 tools/doi_chieu_ba_noi.py"))
+                ra.extend(_dong_nhom_de_tai(d))
+        for d in bang.get("de_tai") or []:
+            # rút bài TLTK chỉ-DOI theo nền Retraction Watch ngoại tuyến (05/12/2026) — không phụ thuộc EndNote; tín hiệu dương mới nêu
+            rw = d.get("rw_chi_doi") if isinstance(d.get("rw_chi_doi"), dict) else {}
+            duong = [i for i, v in (rw.get("ket_qua") or {}).items() if isinstance(v, dict) and v.get("ket") in ("rut", "eoc")]
+            if duong:
+                ra.append((0, "👤", f"🔴 Đề tài {d['ma']}: {len(duong)} tài liệu tham khảo chỉ có DOI mang phán quyết rút bài/quan ngại "
+                           f"trong nền Retraction Watch (tải {rw.get('ngay_nen') or '?'}) ({_ds_ngan(duong)}) — bác sĩ xem; hệ KHÔNG "
+                           "tự đổi đề cương", "python3 tools/doi_chieu_ba_noi.py"))
         return ra
     except Exception as exc:  # noqa: BLE001 — cảm biến hỏng phải hiện ra
         _ghi_chet(["", "đối chiếu ba nơi"], f"lỗi {type(exc).__name__}")
         return []
+
+
+def _dong_nhom_de_tai(d: dict) -> list[tuple[int, str, str, str]]:
+    """Nhóm EndNote của đề tài ↔ danh mục TLTK hiện hành (05/12/2026; khoá `nhom` của ảnh chụp đối chiếu ba nơi). Đo thật 05/12:
+    nhóm C1a 70 bản ghi = 59 TLTK + 11 bản ghi của TLTK đã thay, BTM thừa 1 — trước đây không dòng nào nói ra. Hệ KHÔNG tự dời/
+    xoá bản ghi (KN-08: ghi EndNote chỉ phiên có người, chạy khô trước) ⇒ 🛎. Ảnh chụp cũ chưa có khoá ⇒ im, không đoán."""
+    n = d.get("nhom")
+    if not isinstance(n, dict):
+        return []
+    ra: list[tuple[int, str, str, str]] = []
+    ten = str(n.get("ten") or "")[:70]
+    if not n.get("do_duoc"):
+        if "cùng tên" in str(n.get("ly_do") or ""):
+            ra.append((3, "🛎", f"Đề tài {d.get('ma')}: {str(n.get('ly_do'))[:160]}", "python3 tools/endnote_suc_khoe.py"))
+        return ra
+    thua = [str(b.get("rec")) for b in n.get("thua") or [] if isinstance(b, dict)]
+    if n.get("so_thua"):
+        ra.append((3, "🛎", f"Đề tài {d.get('ma')}: nhóm EndNote «{ten}» còn {n['so_thua']} bản ghi KHÔNG còn là tài liệu tham khảo "
+                   f"hiện hành (rec {_ds_ngan(thua, 6)}) — dời sang nhóm «… · TLTK đã thay» (KHÔNG xoá) trong phiên có người, chạy "
+                   "khô trước; hệ không tự dời", "python3 tools/doi_chieu_ba_noi.py"))
+    ngoai = [str(i) for i in n.get("thieu_khoi_nhom") or []]
+    if ngoai or n.get("co_nhom") is False:
+        ra.append((3, "🛎", f"Đề tài {d.get('ma')}: {len(ngoai)} tài liệu tham khảo có bản ghi EndNote nhưng nằm NGOÀI nhóm «{ten}»"
+                   + ("" if n.get("co_nhom") is not False else " (nhóm chưa có)") + (f" ({_ds_ngan(ngoai)})" if ngoai else "")
+                   + " — đưa vào nhóm bằng lượt nạp đề tài (chạy khô trước)",
+                   str(d.get("lenh_nap") or f"python3 tools/nap_endnote_de_tai.py --study {d.get('ma')}")))
+    return ra
 
 
 def giac_quan_khoa_nguyen_tac(danh_gia=None) -> list[tuple[int, str, str, str]]:
