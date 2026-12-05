@@ -112,5 +112,8 @@ def test_chay_dung_lenh_json_chi_doc(tmp_path):
 def test_dong_thi_hanh_noi_phep_do_khau():
     """Giác quan không ai gọi thì với hòm việc nó không tồn tại (luật §6.4) — khớp DÒNG THI HÀNH, không khớp cả tệp."""
     dong = [x.strip() for x in (TOOLS / "tu_de_xuat_viec.py").read_text(encoding="utf-8").splitlines()]
-    assert "de_xuat.append(viec_cong_cung_c1a(_so_cc, khau_can_hoan_thien(_GOC_MEA, C1A)))" in dong
+    # 05/12/2026: khâu đo MỘT lần vào _khau_c1a (dùng chung với dòng G0 — test_hom_viec_tham_quyen_capa_20261205).
+    assert ("_khau_c1a = khau_can_hoan_thien(_GOC_MEA, C1A) if (\"CHƯA được bác sĩ chốt\" in out or _so_cc) "
+            "else None") in dong
+    assert "de_xuat.append(viec_cong_cung_c1a(_so_cc, _khau_c1a))" in dong
     assert not any(x.startswith("de_xuat.append((1, \"👤\", f\"C1a: 0/{_so_cc}") for x in dong)
