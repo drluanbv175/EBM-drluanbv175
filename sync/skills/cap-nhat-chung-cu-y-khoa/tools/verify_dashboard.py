@@ -544,9 +544,11 @@ def _parse_exact_date(text):
 #      đồng thuận chuyên gia không phải văn bản quy phạm);
 #   2) normativeBasis khai đúng MỘT loại quy phạm trong danh sách dưới;
 #   3) gradeSource có nội dung — phân hạng hoặc nhận định NGUYÊN BẢN của nguồn.
-# Miễn trừ chỉ áp cho gradeLevel='na' (nguồn không phân hạng). Nếu nguồn CÓ
-# phân hạng và nói mức thấp ('low'/'vlow') thì vẫn chặn — đó là nguồn đã tự
-# đánh giá là yếu, không thể viện cớ quy phạm.
+# Miễn trừ áp cho gradeLevel='na' (nguồn không phân hạng). Nguồn CÓ phân hạng
+# mức thấp ('low'/'vlow') chỉ được miễn khi khai `guideline-strong-rec` VÀ
+# `gradeSource` có bằng chứng văn bản khuyến cáo MẠNH (vá 14/08/2026 — hai trục
+# GRADE: độ mạnh ≠ chất lượng chứng cứ; xem normative_exemption()). Khuyến cáo có
+# điều kiện trên chứng cứ thấp vẫn chặn. (Chú thích sửa 05/12/2026 cho khớp mã.)
 NORMATIVE_BASES = {
     "contraindication",           # chống chỉ định
     "drug-label",                 # nhãn thuốc cơ quan quản lý (FDA/EMA/DAV…)
