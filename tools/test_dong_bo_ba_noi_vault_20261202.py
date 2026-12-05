@@ -323,7 +323,7 @@ def test_dung_ban_sao_tu_anh_chup_that_cua_doi_chieu():
     assert can.startswith("2)") and can.index("PMID 555") < can.index("[[PMID 103]]"), "đã rút đứng trước thiếu EndNote"
     assert "[[Than_20261101]]" in can and "[[PMID 555]]" not in can, "PMID 555 không có hồ sơ ⇒ không bịa liên kết"
     assert "| DT-1 | 2 | 1 | 0 | 1 | — |" in trang
-    assert "[[Đồng bộ ba nơi]]" in a[X.TEN_TRANG_DAU]
+    assert X.lien_trang_dau("Đồng bộ ba nơi", X.DUONG_DONG_BO) in a[X.TEN_TRANG_DAU]
     assert "Áp dụng — chưa đồng bộ EndNote" in a["%s/%s" % (X.THU_MUC_CHI_MUC, X.BS.TEN_BANG_NGUON)]
 
 
@@ -366,7 +366,7 @@ def test_khong_nap_duoc_doi_chieu_thi_ho_so_khong_mang_dong_endnote(monkeypatch)
 def test_khong_nap_duoc_lop_dong_bo_thi_khong_co_gi_nua_voi(monkeypatch):
     monkeypatch.setattr(X, "DBN", None)
     a = X.dung_ban_sao(_kho(), [], X.NguonRut(), HOM_NAY, anh_doi_chieu=_anh([_hang("pmid:101", "dong_bo")]))
-    assert X.DUONG_DONG_BO not in a and "[[Đồng bộ ba nơi]]" not in a[X.TEN_TRANG_DAU]
+    assert X.DUONG_DONG_BO not in a and "Đồng bộ ba nơi]" not in a[X.TEN_TRANG_DAU]   # «X]» bắt cả [[X]] lẫn [X](…)
     assert not any("dong_bo_endnote" in v or "**EndNote:**" in v for v in a.values())
 
 
@@ -401,6 +401,8 @@ def _vault_moi(tmp_path, goc, **ghi_de):
     if X.DCC is not None:                              # trang «Dòng chảy chứng cứ» có sẵn, khớp sổ cái/gói triển khai (05/12/2026)
         mf["tep"][X.DUONG_DONG_CHAY] = "0" * 16
         mf["dong_chay"] = {"van_tay": X.van_tay_dong_chay(goc)}
+    if X.VD is not None:                               # lớp «Hồ sơ vấn đề lâm sàng» có sẵn, đúng khuôn hiện hành (05/12/2026)
+        mf["van_de"] = {"phien_ban": X.VD.PHIEN_BAN}
     mf.update(ghi_de)
     (vault / X.TEN_MANIFEST).write_text(json.dumps(mf), encoding="utf-8")
     return vault

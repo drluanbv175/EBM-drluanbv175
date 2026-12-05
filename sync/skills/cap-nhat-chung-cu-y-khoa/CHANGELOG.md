@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.64.0 — 2026-12-05 (cổng chặn mục không mở đầu bằng `id` — BH187)
+
+Cổng `verify_dashboard.py` (luật 2c, 2 bản trùng byte) đếm mục của `items[]` bằng cân ngoặc — bỏ qua chuỗi và chú thích, KHÔNG dùng mốc `{id:` của `split_items` — và báo LỖI CỨNG khi có mục không mở đầu bằng khoá `id` (nêu đích danh), hoặc khi bộ tách cắt ra số đoạn khác số mục (đối tượng con `{id:` lồng trong mục). Ca thật: `RoiLoanTuongTacNaoRuot_VanDong_20261129` khai `pmid`/`doi`/`design` trước `id` ở 16/26 mục ⇒ cổng chỉ thấy 10 mục và PASS 29/11; sổ cái hub chỉ có 10 thẻ của chủ đề. Mục «`id` là khoá ĐẦU TIÊN» thêm vào SKILL.md cạnh luật khoá không nháy (BH182). Đo toàn kho 05/12: 1/249 dashboard dính, 248 không báo oan.
+
 ## v1.63.0 — 2026-11-17 (cổng chặn mục viết khoá có nháy — BH182)
 
 Cổng `verify_dashboard.py` (luật 2b) báo LỖI CỨNG khi `DATA` có mục viết kiểu khoá có nháy (`{"id": …}` / `{'id': …}`). `split_items` chỉ nhận `{id:` không nháy, nên các mục đó vẫn hiện trên trang nhưng mọi luật cấp mục, quét lạc chủ đề và cầu nạp sổ cái hub đều không thấy — cổng vẫn báo PASS. Ca thật: `VKDT_TamThanKinh_20261113` ITEM-63…68 (thêm 05/11) chưa từng được kiểm PMID / rút bài / DOI; chuẩn hoá xong cả 6 qua cổng trực tuyến ngay lần đầu. Chọn CHẶN thay vì dạy bộ tách đọc thêm kiểu nháy vì còn nhiều bộ parse khác cùng giả định. SKILL.md dạy luật viết mục.
