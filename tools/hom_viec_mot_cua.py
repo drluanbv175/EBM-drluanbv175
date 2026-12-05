@@ -13,6 +13,11 @@ mạng, nhiều công cụ) — quá chậm cho hook đầu phiên. Nên công c
     hiện tại (git cục bộ, không mạng). Đo thật 30/11: bảng sinh 04:15 vẫn báo «7 PR chờ bác sĩ gộp» tới 15:40, dù cả 7 đã
     gộp lúc 04:28 và cây đã kéo về — hạn cũ 12 giờ chưa tới nên không ai làm mới. Bảng cũ chưa có `dau_head` ⇒ chỉ xét tuổi.
   • `--lam-moi`: chạy `tu_de_xuat_viec.py --gon --json state/hom-viec.json` ngay (tác vụ lịch/gói tuần dùng).
+  • CÂY CHÍNH CHẬM (05/12/2026 — kiểm toán hệ nghiên cứu, việc M6): `--doc` đo (git CỤC BỘ, ref của lần fetch gần nhất,
+    không mạng) cây chính hai repo có thiếu lượt gộp của `origin/<nhánh chính>` đã nằm đó quá 6 giờ không — tức
+    `tu_keo_repo.py` đã có nhiều lượt mà không tua nhanh được (tệp bẩn, sai nhánh, commit cục bộ). Có ⇒ dòng ⚠ ĐẦU hòm:
+    hook, hòm việc, Governor đang chạy MÃ CŨ. Đo 05/12: gốc chậm 6, y khoa chậm 15 commit; hòm việc 04/12 18:49 còn báo
+    Q5 COPE dù #507 đã gộp 17:14. Không đo được (không remote/ref, cây không phải git) ⇒ không nói gì: `tu_keo_repo` tự báo.
 
 Chỉ ĐỌC và NHẮC — không tự làm việc 👤 nào. Chạy cả Mac lẫn Windows (`sys.executable`, `start_new_session`/`DETACHED_PROCESS`).
 Cần bác sĩ kiểm chứng.
@@ -20,8 +25,10 @@ Cần bác sĩ kiểm chứng.
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import json
 import os
+import re
 import subprocess
 import sys
 from datetime import datetime, timedelta
@@ -47,6 +54,21 @@ KHOA_HET_HAN_PHUT = 10
 # hết hạn thì lượt khác chạy chồng. Chốt test giữ quan hệ này.
 GIAY_TOI_DA_SINH_BANG = 540
 TOI_DA_DONG = 12
+# M6 (05/12/2026): lượt gộp trên origin mà cây chính vẫn thiếu sau ngần này giờ ⇒ tự kéo đã lỡ nhiều phiên. Bằng HAN_GIO:
+# gộp mới (< 6 giờ) thì phiên sau `tu_keo_repo` còn kịp kéo — không báo để khỏi ồn mỗi lần vừa gộp PR.
+CAY_CHAM_GIO = HAN_GIO
+
+
+def _nap_kcl():
+    """`kiem_cay_lam_viec` (NHANH_CHINH · ten_repo — MỘT nơi định nghĩa). Nạp ở mức đầu tệp, ngoài `try`: sai tên phải vỡ to."""
+    spec = importlib.util.spec_from_file_location("_hv_kcl", Path(__file__).resolve().parent / "kiem_cay_lam_viec.py")
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules["_hv_kcl"] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+_KCL = _nap_kcl()
 
 
 def doc(tep: Path | None = None) -> dict | None:
@@ -82,6 +104,64 @@ def dau_head(goc: Path | None = None) -> dict[str, str]:
         if r.returncode == 0 and len(sha) >= 40:
             ra[ten] = sha
     return ra
+
+
+def _git_cuc_bo(cay: Path, *args: str) -> tuple[int, str]:
+    """git CỤC BỘ, trần 5 giây, không bao giờ ném."""
+    try:
+        r = subprocess.run(["git", "-C", str(cay), *args], capture_output=True, text=True, timeout=5,
+                           encoding="utf-8", errors="replace")
+        return r.returncode, (r.stdout or "").strip()
+    except (OSError, subprocess.SubprocessError):
+        return 99, ""
+
+
+def ten_repo_tu_url(url: str) -> str:
+    """Tên repo từ URL remote: https · ssh `git@host:a/b.git` · proxy cục bộ · ĐƯỜNG DẪN tệp, kể cả dấu `\\` của Windows
+    (CI Windows 05/12/2026: origin cục bộ `C:\\…\\EBM-drluanbv175.git`, tách theo «/» ra cả đường dẫn ⇒ không nhận repo ⇒
+    cảm biến im). Cùng mẫu với `kiem_cay_lam_viec.ten_repo`, thêm `\\`. Không khớp ⇒ «»."""
+    m = re.search(r"([\w.-]+?)(?:\.git)?[/\\]?$", url.strip())
+    return m.group(1) if m else ""
+
+
+def do_cay_cham(goc: Path | None = None, bay_gio: datetime | None = None, git=None) -> list[dict]:
+    """Mỗi cây chính (gốc, y khoa) thiếu lượt gộp của `origin/<nhánh chính>`: {ten, ref, so_luot, gio_cu_nhat}.
+
+    Lượt gộp = commit trên chuỗi cha-đầu (`--first-parent`) của ref — ngày commit của nó là lúc GỘP (commit gộp hay squash),
+    không phải lúc tác giả viết commit con. Chỉ ref cục bộ (lần fetch gần nhất của `tu_keo_repo`) ⇒ có thể báo THIẾU khi
+    fetch cũ, không bao giờ báo thừa. Không đo được ⇒ bỏ cây đó (không đoán)."""
+    goc = goc or REPO
+    git = git or _git_cuc_bo
+    luc = (bay_gio or datetime.now()).timestamp()
+    ra: list[dict] = []
+    for ten, cay in (("gốc", goc), ("y khoa", goc / "medical-ebm-automation")):
+        if not cay.is_dir():
+            continue
+        ma, url = git(cay, "remote", "get-url", "origin")
+        if ma != 0 or not url:
+            continue
+        nhanh = _KCL.NHANH_CHINH.get(ten_repo_tu_url(url))
+        if not nhanh:
+            continue
+        ref = f"origin/{nhanh}"
+        ma, dong = git(cay, "log", "--first-parent", "--format=%ct", f"HEAD..{ref}")
+        if ma != 0:
+            continue
+        moc = [int(x) for x in dong.split() if x.isdigit()]
+        if moc:
+            ra.append({"ten": ten, "ref": ref, "so_luot": len(moc), "gio_cu_nhat": (luc - min(moc)) / 3600})
+    return ra
+
+
+def dong_cay_cham(ds: list[dict], han_gio: float = CAY_CHAM_GIO) -> str | None:
+    """Thuần. MỘT dòng ⚠ khi có cây thiếu lượt gộp cũ hơn `han_gio`; ngược lại None."""
+    cham = [c for c in ds if c.get("gio_cu_nhat", 0) > han_gio]
+    if not cham:
+        return None
+    phan = " · ".join(f"{c['ten']} thiếu {c['so_luot']} lượt gộp của {c['ref']} (cũ nhất {c['gio_cu_nhat']:.0f} giờ)"
+                      for c in cham)
+    return (f"⚠ CÂY CHÍNH CHẬM — {phan}: hook, hòm việc, Governor đang chạy MÃ CŨ, tín hiệu dưới có thể đã lỗi thời. "
+            "Xem vì sao không tự kéo rồi kéo: python3 tools/tu_keo_repo.py --ap-dung")
 
 
 def ma_da_doi(d: dict | None, hien: dict[str, str]) -> bool:
@@ -311,6 +391,12 @@ def main(argv: list[str] | None = None) -> int:
         return lam_moi()
     d = doc()
     doi = ma_da_doi(d, dau_head()) if d and isinstance(d.get("dau_head"), dict) else False
+    try:
+        cham = dong_cay_cham(do_cay_cham())  # M6 — ĐẦU hòm: mọi dòng dưới đọc từ mã đang chạy
+    except (OSError, ValueError):
+        cham = None
+    if cham:
+        print(cham)
     for dong in dong_hom(d, doi_ma=doi):
         print(dong)
     bo_nho = dong_bo_nho()

@@ -43,7 +43,7 @@ import os
 import re
 import subprocess
 import sys
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 # Tiền tố số = THỨ TỰ ĐỌC trong danh sách tệp Obsidian (xem `xuat_obsidian.py`, khối hằng số thư mục). `THU_MUC_CHI_MUC` ở đây
@@ -53,6 +53,10 @@ TIEN_TO = THU_MUC + "/"
 THU_MUC_CHI_MUC = "01 Chỉ mục"
 TEN_CHI_MUC = "Đề tài nghiên cứu"
 DUONG_CHI_MUC = "%s/%s.md" % (THU_MUC_CHI_MUC, TEN_CHI_MUC)
+# Hồ sơ TÀI LIỆU THAM KHẢO của đề tài (N7, 05/12/2026): mỗi TLTK có PMID/DOI một ghi chú ổn định — gộp theo định danh giữa các đề
+# tài. Nằm dưới `TIEN_TO` nên lượt không đo được lớp nghiên cứu vẫn được giữ (`xuat_obsidian._giu_lop_nghien_cuu`).
+THU_MUC_TLTK = THU_MUC + "/Tài liệu tham khảo"
+TIEN_TO_TEN_TLTK = "TLTK · "
 CUNG_CO_KIEM_CHUNG = "Cần bác sĩ kiểm chứng"
 CAC_CONG = ["G%d" % i for i in range(11)]
 HAN_DO_GIAY = 180                 # tối đa cho MỘT lượt đo một đề tài (đo thật ~5 giây)
@@ -760,14 +764,20 @@ def khoi_nhom_endnote(n: dict | None) -> list[str]:
     return L
 
 
-def render_de_tai(d: DeTai, hom_nay: dt.date, tra, endnote=None, bo_sung=None) -> str:
+def render_de_tai(d: DeTai, hom_nay: dt.date, tra, endnote=None, bo_sung=None, ten_tltk=None) -> str:
     """Ghi chú một đề tài. `tra(tham_khao_i)` → {"ten": tên hồ sơ hub|None, "rut_ma": str, "rut_nhan": str, "rut_duong": bool,
     "chu_de": [slug bản hiện hành…]} (bên gọi dựng từ hub của vault). Hàm thuần, tất định theo đầu vào.
     `endnote` (03/12/2026): (ô(tham_khao_i) → chuỗi, dòng tóm tắt) từ ảnh chụp đối chiếu ba nơi (`obsidian_dong_bo.endnote_de_tai`)
     ⇒ bảng TLTK thêm cột «EndNote» (số bản ghi + liên kết mở toàn văn/tóm tắt tiếng Việt); None ⇒ bảng như cũ.
     `bo_sung` (05/12/2026, `obsidian_dong_bo.bo_sung_de_tai`): {mo_ta, nhom, rw} ⇒ cột «Tài liệu» [n] · tác giả · năm · tiêu đề,
-    dòng nhóm EndNote của đề tài, nhãn rút bài cho TLTK chỉ-DOI theo nền Retraction Watch; None ⇒ như cũ."""
+    dòng nhóm EndNote của đề tài, nhãn rút bài cho TLTK chỉ-DOI theo nền Retraction Watch; None ⇒ như cũ.
+    `ten_tltk(tham_khao_i)` (05/12/2026, N7) → tên hồ sơ TLTK trên vault ⇒ cột «Nguồn» liên kết tới hồ sơ đó; None ⇒ như cũ."""
     bo_sung = bo_sung or {}
+
+    def lk(r: dict, t: dict) -> str:
+        ten = ten_tltk(r) if ten_tltk else None
+        return ("[[%s]]" % ten) if ten else _ten_lien_ket(t, r)
+
     tra_cuu = tra_hop_nhat(d, tra, hom_nay, bo_sung.get("rw"))
     duong = [(r, t) for r, t in tra_cuu if t.get("rut_duong")]
     co = [(r, t) for r, t in tra_cuu if t.get("ten")]
@@ -783,7 +793,7 @@ def render_de_tai(d: DeTai, hom_nay: dt.date, tra, endnote=None, bo_sung=None) -
          "`approve_gate.py`. Không sửa ở đây (sẽ bị ghi đè). Đo ngày **%s**." % hom_nay.isoformat(), ""]
     if duong:
         L.extend(["> [!danger] Đề tài đang trích %d nguồn đã bị rút hoặc có quan ngại" % len(duong)]
-                 + ["> - %s: %s" % (_ten_lien_ket(t, r), t.get("rut_nhan", "")) for r, t in duong]
+                 + ["> - %s: %s" % (lk(r, t), t.get("rut_nhan", "")) for r, t in duong]
                  + ["> Không dùng làm căn cứ; mở hồ sơ nguồn để xem chi tiết và rà đề cương/danh mục trích dẫn của đề tài.", ""])
     if not d.do_duoc:
         L.extend(["> [!info] ⚪ Không đo được trạng thái cổng lượt này", "> %s. Không có nghĩa là ổn, cũng không có nghĩa là lỗi — "
@@ -832,6 +842,14 @@ def render_de_tai(d: DeTai, hom_nay: dt.date, tra, endnote=None, bo_sung=None) -
                  "(không có nghĩa là có vấn đề). Biên nhận rút bài của đề tài `A12_RETRACTION_RECEIPT.json` (%s) phủ **%d/%d** nguồn." % (
                      d.nguon_tham_khao, len(co), len(d.tham_khao), len(d.tham_khao) - len(co),
                      ("ngày " + d.bien_nhan_luc[:10]) if d.bien_nhan_luc else "không có", phu, len(d.tham_khao)))
+        if ten_tltk:
+            so_hs = sum(1 for r in d.tham_khao if ten_tltk(r))
+            L.append("")
+            # chỉ kể phần hồ sơ THỰC CÓ: không có ảnh chụp đối chiếu ⇒ không có mô tả EndNote, không cột EndNote
+            phan = (["tác giả · năm · tạp chí"] if bo_sung.get("mo_ta") else []) + ["đề tài trích", "rút bài"] + (
+                ["bản ghi EndNote"] if endnote else [])
+            L.append("**%d/%d** tài liệu có hồ sơ TLTK riêng trong `%s` (%s) — bấm vào cột «Nguồn»." % (
+                so_hs, len(d.tham_khao), THU_MUC_TLTK, " · ".join(phan)))
         L.append("")
         if endnote:
             L.extend([endnote[1], ""])
@@ -840,7 +858,7 @@ def render_de_tai(d: DeTai, hom_nay: dt.date, tra, endnote=None, bo_sung=None) -
         hang = []
         for r, t in tra_cuu[:TRAN_BANG_TLTK]:
             hang.append(([o_tai_lieu(r, mo_ta)] if mo_ta else []) +
-                        [_ten_lien_ket(t, r), ("[[%s]]" % t["ten"]) if t.get("ten") else "chưa có hồ sơ trong vault",
+                        [lk(r, t), ("[[%s]]" % t["ten"]) if t.get("ten") else "chưa có hồ sơ trong vault",
                          _o(t.get("rut_nhan", ""))] + ([endnote[0](r).replace("\n", " ").replace("|", "／")] if endnote else []))
         L.extend(_bang((["Tài liệu"] if mo_ta else []) + ["Nguồn", "Hồ sơ trong kho chứng cứ", "Rút bài"]
                        + (["EndNote"] if endnote else []), hang))
@@ -873,6 +891,144 @@ def _ten_lien_ket(t: dict, r: dict) -> str:
     if r.get("pmid"):
         return "PMID %s" % r["pmid"]
     return "DOI %s" % _o(r.get("doi"))
+
+
+# ───────────────────────────── hồ sơ tài liệu tham khảo (N7) ─────────────────────────────
+def _chuan_doi_tltk(doi) -> str:
+    d = str(doi or "").strip()
+    d = re.sub(r"^(https?://(dx\.)?doi\.org/|doi:\s*)", "", d, flags=re.I)
+    return d.lower()
+
+
+def khoa_ho_so_tltk(r: dict, doi_sang_pmid: dict | None = None) -> tuple[str, str] | None:
+    """Khoá GỘP của một TLTK giữa các đề tài: ("PMID", số) — kể cả khi đề tài này chỉ ghi DOI mà đề tài khác ghi cả PMID lẫn DOI
+    (`doi_sang_pmid`); không có PMID ⇒ ("DOI", doi chữ thường); không định danh ⇒ None."""
+    p = re.sub(r"\D", "", str(r.get("pmid") or ""))
+    d = _chuan_doi_tltk(r.get("doi"))
+    if not p and d and doi_sang_pmid:
+        p = doi_sang_pmid.get(d, "")
+    if p:
+        return ("PMID", p)
+    return ("DOI", d) if d else None
+
+
+def ten_ho_so_tltk(khoa: tuple[str, str]) -> str:
+    """«TLTK · PMID 123» / «TLTK · DOI 10.1_abc» — ký tự cấm trong tên tệp/liên kết Obsidian thay bằng «_»."""
+    gt = re.sub(r'[\\/:*?"<>|#^\[\]\x00-\x1f]', "_", khoa[1]).strip().rstrip(". ")
+    return "%s%s %s" % (TIEN_TO_TEN_TLTK, khoa[0], gt or "khong-ten")
+
+
+def duong_ho_so_tltk(ten: str) -> str:
+    return "%s/%s.md" % (THU_MUC_TLTK, ten)
+
+
+def doi_sang_pmid_cua(ds: list[DeTai]) -> dict:
+    """{doi chữ thường: PMID} từ các TLTK ghi CẢ HAI định danh (đề tài nào ghi trước thì thắng — thứ tự mã đề tài)."""
+    ra: dict = {}
+    for d in sorted(ds, key=lambda x: x.ma):
+        for r in d.tham_khao:
+            p = re.sub(r"\D", "", str(r.get("pmid") or ""))
+            dd = _chuan_doi_tltk(r.get("doi"))
+            if p and dd:
+                ra.setdefault(dd, p)
+    return ra
+
+
+def gom_ho_so_tltk(ds: list[DeTai], hom_nay: dt.date, tra, endnote_theo_ma: dict | None = None,
+                   bo_sung_theo_ma: dict | None = None) -> dict:
+    """{khoá: hồ sơ} cho mọi TLTK có định danh của các đề tài. Hồ sơ = {ten, pmid, doi, mo_ta (EndNote: tác giả/năm/tiêu đề/tạp
+    chí — đề tài nào có thì lấy), trich: [{ma, so, rut_nhan, rut_duong, endnote}], hub, chu_de}. Hàm thuần, tất định."""
+    endnote_theo_ma = endnote_theo_ma or {}
+    bo_sung_theo_ma = bo_sung_theo_ma or {}
+    doi_sang_pmid = doi_sang_pmid_cua(ds)
+    hs: dict = {}
+    for d in sorted(ds, key=lambda x: x.ma):
+        bs = bo_sung_theo_ma.get(d.ma) or {}
+        en = endnote_theo_ma.get(d.ma)
+        mo_ta = bs.get("mo_ta") or {}
+        # TLTK đề tài này chỉ ghi DOI mà đề tài khác ghi cả PMID ⇒ TRA (hồ sơ kho · biên nhận · nền RW) bằng định danh đầy đủ, để
+        # cùng một bài không mang hai nhãn rút bài khác nhau chỉ vì cách ghi; mô tả EndNote và số [n] vẫn theo bản ghi gốc.
+        goc = list(d.tham_khao)
+        du = [({**r, "pmid": doi_sang_pmid[_chuan_doi_tltk(r.get("doi"))]}
+               if not re.sub(r"\D", "", str(r.get("pmid") or "")) and _chuan_doi_tltk(r.get("doi")) in doi_sang_pmid else r)
+              for r in goc]
+        for r0, (r, t) in zip(goc, tra_hop_nhat(replace(d, tham_khao=du), tra, hom_nay, bs.get("rw"))):
+            k = khoa_ho_so_tltk(r, doi_sang_pmid)
+            if k is None:
+                continue
+            h = hs.setdefault(k, {"khoa": k, "pmid": "", "doi": "", "mo_ta": {}, "trich": [], "hub": None, "chu_de": set()})
+            p = re.sub(r"\D", "", str(r.get("pmid") or ""))
+            h["pmid"] = h["pmid"] or p or (k[1] if k[0] == "PMID" else "")
+            h["doi"] = h["doi"] or str(r.get("doi") or "").strip()
+            m = mo_ta.get(_khoa_tltk(r0)) or mo_ta.get(_khoa_tltk(r)) or {}
+            for f in ("tac_gia", "nam", "tieu_de", "tap_chi"):
+                if m.get(f) and not h["mo_ta"].get(f):
+                    h["mo_ta"][f] = m[f]
+            so = m.get("so") or r0.get("so") or ""
+            h["trich"].append({"ma": d.ma, "so": str(so), "rut_nhan": t.get("rut_nhan") or "", "rut_duong": bool(t.get("rut_duong")),
+                               "endnote": en[0](r0).replace("\n", " ") if en else None})
+            h["hub"] = h["hub"] or t.get("ten")
+            h["chu_de"].update(t.get("chu_de") or [])
+    # tên DUY NHẤT (hai DOI khác nhau chỉ ở ký tự cấm ⇒ thêm băm ngắn)
+    dung: dict = {}
+    for k in sorted(hs):
+        ten = ten_ho_so_tltk(k)
+        if ten.lower() in dung and dung[ten.lower()] != k:
+            ten = "%s · %s" % (ten, _sha16("%s:%s" % k)[:6])
+        dung[ten.lower()] = k
+        hs[k]["ten"] = ten
+        hs[k]["chu_de"] = sorted(hs[k]["chu_de"])
+    return hs
+
+
+def render_ho_so_tltk(h: dict) -> str:
+    """Hồ sơ MỘT tài liệu tham khảo. KHÔNG chép tóm tắt/toàn văn NXB — chỉ mô tả thư mục (tác giả đầu · năm · tiêu đề · tạp chí từ
+    bản ghi EndNote) + định danh. KHÔNG in ngày chạy (chạy lại không đổi tệp — KN-11). Rút bài bất đối xứng: dương tính từ BẤT KỲ đề
+    tài nào là nhận; không có nhãn ⇒ «chưa kiểm rút bài», không bao giờ «chưa bị rút»."""
+    duong = [x for x in h["trich"] if x["rut_duong"]]
+    m = h["mo_ta"]
+    fm = _khung_yaml({"ebm_sinh_tu_dong": True, "loai": "tltk-de-tai", "pmid": h["pmid"], "doi": h["doi"],
+                      "nam": m.get("nam", ""), "tap_chi": m.get("tap_chi", ""),
+                      "de_tai": sorted({x["ma"] for x in h["trich"]}), "co_ho_so_kho_chung_cu": bool(h["hub"]),
+                      "da_rut_hoac_quan_ngai": bool(duong), "can_bac_si_kiem_chung": True,
+                      "tags": ["ebm/tltk"] + (["ebm/da-rut"] if duong else [])})
+    L = [fm, "", "# %s" % h["ten"], ""]
+    tg, nam, td, tc = m.get("tac_gia", ""), m.get("nam", ""), m.get("tieu_de", ""), m.get("tap_chi", "")
+    if tg or td:
+        L.append("**Tài liệu:** %s%s%s%s" % (_o(tg) + " " if tg else "", ("(%s). " % _o(nam)) if nam else "",
+                                             (_o(td).rstrip(".") + ". ") if td else "", ("*%s*." % _o(tc)) if tc else ""))
+    else:
+        L.append("**Tài liệu:** chưa đọc được mô tả từ EndNote (không có bản ghi, hoặc ảnh chụp đối chiếu chưa có) — tra theo định danh.")
+    dd = []
+    if h["pmid"]:
+        dd.append("PMID [%s](https://pubmed.ncbi.nlm.nih.gov/%s/)" % (h["pmid"], h["pmid"]))
+    if h["doi"]:
+        dd.append("DOI [%s](https://doi.org/%s)" % (_esc(h["doi"]), h["doi"].replace(" ", "%20").replace(")", "%29")))
+    L.extend(["**Định danh:** " + " · ".join(dd), "",
+              "> [!warning] %s" % CUNG_CO_KIEM_CHUNG,
+              "> Hồ sơ **sinh tự động một chiều** từ danh mục TLTK của đề tài + bản ghi EndNote. Chỉ mô tả thư mục và định danh — "
+              "không chép tóm tắt/toàn văn của nhà xuất bản. Không sửa ở đây (sẽ bị ghi đè).", ""])
+    if duong:
+        L.extend(["> [!danger] Tài liệu đã bị rút hoặc có quan ngại"] + ["> - %s" % _o(x["rut_nhan"]) for x in duong]
+                 + ["> Không dùng làm căn cứ; rà đề cương/danh mục trích dẫn của các đề tài dưới đây.", ""])
+    co_en = any(x["endnote"] is not None for x in h["trich"])
+    L.extend(["## Đề tài trích tài liệu này", ""])
+    L.extend(_bang(["Đề tài", "Số trong đề cương", "Rút bài (theo hồ sơ của đề tài)"] + (["EndNote"] if co_en else []),
+                   [["[[%s]]" % ten_tep(x["ma"]), ("[%s]" % _o(x["so"])) if x["so"] else "—",
+                     _o(x["rut_nhan"]) or "chưa kiểm rút bài"] + ([(x["endnote"] or "⚪").replace("|", "／")] if co_en else [])
+                    for x in h["trich"]]))
+    L.extend(["", "## Hồ sơ trong kho chứng cứ", ""])
+    L.append(("[[%s]] — hồ sơ nguồn của kho chứng cứ (các mục chứng cứ dùng nguồn này, nhãn rút bài của kho)." % h["hub"]) if h["hub"]
+             else "Chưa có hồ sơ trong kho chứng cứ của vault — không có nghĩa là có vấn đề (nhiều TLTK đề tài không phải nguồn của "
+                  "dashboard chứng cứ).")
+    L.append("")
+    if h["chu_de"]:
+        L.extend(["## Chủ đề chứng cứ liên quan", "", "Chủ đề (bản HIỆN HÀNH) dùng nguồn này — hệ chỉ đặt cạnh, không phán.", ""])
+        L.extend("- [[%s]]" % s for s in h["chu_de"][:TRAN_CHU_DE_LIEN_QUAN])
+        L.append("")
+    L.extend(["---", "*%s. Không PII. Quay lại: %s · [[%s]]*" % (
+        CUNG_CO_KIEM_CHUNG, " · ".join("[[%s]]" % ten_tep(ma) for ma in sorted({x["ma"] for x in h["trich"]})), TEN_CHI_MUC)])
+    return "\n".join(L).rstrip() + "\n"
 
 
 def render_chi_muc(ds: list[DeTai], hom_nay: dt.date, tra) -> str:
@@ -913,12 +1069,22 @@ def render_chi_muc(ds: list[DeTai], hom_nay: dt.date, tra) -> str:
     return "\n".join(L).rstrip() + "\n"
 
 
-def dung_lop(ds: list[DeTai], hom_nay: dt.date, tra, endnote_cua=None, bo_sung_cua=None) -> dict[str, str]:
-    """{đường dẫn tương đối: văn bản} của cả lớp (mỗi đề tài một ghi chú + chỉ mục). `endnote_cua(mã)` → tham số `endnote` của
-    `render_de_tai` (None = không có cột EndNote cho đề tài đó)."""
-    ra = {duong_ghi_chu(d.ma): render_de_tai(d, hom_nay, tra, endnote_cua(d.ma) if endnote_cua else None,
-                                             bo_sung_cua(d.ma) if bo_sung_cua else None) for d in ds}
+def dung_lop(ds: list[DeTai], hom_nay: dt.date, tra, endnote_cua=None, bo_sung_cua=None, ho_so_tltk: bool = True) -> dict[str, str]:
+    """{đường dẫn tương đối: văn bản} của cả lớp (mỗi đề tài một ghi chú + chỉ mục + hồ sơ TLTK — N7). `endnote_cua(mã)` → tham
+    số `endnote` của `render_de_tai` (None = không có cột EndNote cho đề tài đó). `ho_so_tltk=False` ⇒ không sinh hồ sơ TLTK."""
+    en = {d.ma: (endnote_cua(d.ma) if endnote_cua else None) for d in ds}
+    bs = {d.ma: (bo_sung_cua(d.ma) if bo_sung_cua else None) for d in ds}
+    hs = gom_ho_so_tltk(ds, hom_nay, tra, en, bs) if ho_so_tltk else {}
+    doi_sang_pmid = doi_sang_pmid_cua(ds)
+
+    def ten_tltk(r: dict):
+        k = khoa_ho_so_tltk(r, doi_sang_pmid)
+        return hs[k]["ten"] if k in hs else None
+
+    ra = {duong_ghi_chu(d.ma): render_de_tai(d, hom_nay, tra, en[d.ma], bs[d.ma], ten_tltk=ten_tltk if hs else None) for d in ds}
     ra[DUONG_CHI_MUC] = render_chi_muc(ds, hom_nay, tra)
+    for h in hs.values():
+        ra[duong_ho_so_tltk(h["ten"])] = render_ho_so_tltk(h)
     return ra
 
 

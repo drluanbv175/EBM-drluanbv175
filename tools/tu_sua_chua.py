@@ -307,6 +307,12 @@ VIEC_MAY = [
     ("Ứng viên chứng cứ cho khoảng trống chưa tìm hoặc quá 30 ngày (tìm lại ở nền)",
      [PY, "tools/tim_chung_cu_khoang_trong.py", "--kiem"],
      [PY, "tools/tim_chung_cu_khoang_trong.py", "--phong-nen"], False),
+    # BẢN ĐỒ CHUYÊN KHOA ENDNOTE (05/12/2026): ảnh chụp chỉ-đọc cây bộ nhóm (chuyên khoa) → nhóm (vấn đề) → bản ghi cho trang
+    # «Bản đồ chuyên khoa EndNote» của vault. `--kiem` (< 1 giây, không mở EndNote) mã 1 khi chưa có / thư viện đổi / quá 7 ngày;
+    # lệnh sửa chỉ PHÓNG `--ghi` ở nền (đọc BẢN SAO thư viện, không ghi EndNote; khoá ngoài OneDrive). Cloud=False: không có EndNote.
+    ("Ảnh chụp cây chuyên khoa EndNote chưa có, cũ hoặc thư viện đã đổi (chụp lại ở nền)",
+     [PY, "tools/cay_chuyen_khoa_endnote.py", "--kiem"],
+     [PY, "tools/cay_chuyen_khoa_endnote.py", "--phong-nen"], False),
 ]
 if RW_Y_KHOA:
     # NỀN RETRACTION WATCH (05/12/2026): bản tải 07/11 quá hạn 30 ngày vào 07/12 mà tác vụ tháng 04/12 chỉ tải khi «> 30 ngày»

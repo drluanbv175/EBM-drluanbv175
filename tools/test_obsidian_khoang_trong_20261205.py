@@ -75,6 +75,26 @@ def test_chua_du_muc_cao_la_da_kha_ro_khong_phai_khoang_trong():
     assert KT.phan_loai(m2) == ("chua_du",)
 
 
+def test_chua_du_tu_ghi_da_bi_phu_dinh_la_da_kha_ro_khong_phai_khoang_trong():
+    """Số đo thật 05/12: mục STATCOPE chép ở hai chủ đề COPD, mức Thấp (mức của tín hiệu quan sát cũ) — trước bị xếp nhầm ⛔."""
+    td = "Tín hiệu lợi ích của statin từ nghiên cứu quan sát cũ — đã bị STATCOPE phủ định"
+    m = M(dec="notyet", grade="low", tieu_de=td)
+    assert KT.da_phu_dinh_ro(m) and KT.phan_loai(m) == () and KT.trang_thai(m) == "ro_khong"
+    assert KT.phan_loai(M(dec="notyet", grade="na", tieu_de="Giả thuyết cũ đã bị RCT bác bỏ")) == ()
+    assert KT.trang_thai(M(dec="notyet", grade="vlow", tieu_de="Hypothesis refuted by the trial")) == "ro_khong"
+    assert KT.gom_khoang_trong([CD("A", [m])]) == []
+    # tiêu đề CŨNG tự ghi chứng cứ chưa đủ ⇒ vẫn là khoảng trống ⛔
+    m2 = M(dec="notyet", grade="low", tieu_de="Đã bị một RCT nhỏ phủ định nhưng chưa đủ chứng cứ để kết luận")
+    assert not KT.da_phu_dinh_ro(m2) and KT.phan_loai(m2) == ("chua_du",)
+    # chỉ đọc khi «Chưa đủ thay đổi»: mục «Cân nhắc» mức Thấp vẫn bất định, mục rút bài vẫn 🔴
+    assert KT.phan_loai(M(dec="consider", grade="low", tieu_de=td)) == ("bat_dinh",)
+    assert KT.trang_thai(M(dec="consider", grade="na", tieu_de=td)) == "khac", "«Cân nhắc» không phân hạng: không đọc tín hiệu này"
+    assert KT.phan_loai(M(dec="notyet", grade="low", tieu_de=td, rut=True)) == ("rut",)
+    # «bị phủ định» không có «đã», hoặc «phủ định» đứng một mình ⇒ không phải tín hiệu
+    assert KT.phan_loai(M(dec="notyet", grade="low", tieu_de="Có thể bị phủ định nếu RCT ra kết quả âm")) == ("chua_du",)
+    assert KT.phan_loai(M(dec="notyet", grade="low", tieu_de="Phủ định kép trong câu hỏi khảo sát")) == ("chua_du",)
+
+
 def test_ci_cat_moc_o_muc_ap_dung_la_ket_qua_an_toan_khong_phai_bat_dinh():
     m = M(dec="apply", grade="high", ci_qua_moc=True, tieu_de="SUMMIT: ICS/LABA KHÔNG làm tăng biến cố tim mạch")
     assert KT.phan_loai(m) == () and KT.trang_thai(m) == "ro"
