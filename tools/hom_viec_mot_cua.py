@@ -209,6 +209,7 @@ def lam_moi(tep: Path | None = None) -> int:
             pass                  # thiếu dấu HEAD chỉ làm mất cảm biến «mã đã đổi»; bảng vẫn dùng được
         if tep == TEP:
             phong_obsidian()      # trang «Việc đang chờ» của vault đọc bảng này (đường làm mới theo sự kiện, KN-05/KN-07)
+            phong_doi_chieu()     # ảnh chụp đối chiếu ba nơi cũ ⇒ đo lại ở nền (điểm kích hoạt GIỮA phiên, 05/12/2026)
         return 0
     except subprocess.TimeoutExpired:
         print(f"❌ làm mới hòm việc thất bại: tu_de_xuat_viec.py chạy quá {GIAY_TOI_DA_SINH_BANG} giây — bảng giữ bản cũ",
@@ -251,6 +252,35 @@ def phong_obsidian(spawner=None) -> bool:
             kw["start_new_session"] = True
         subprocess.Popen(lenh, **kw)
         return True
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def phong_doi_chieu(can=None, phong=None) -> bool:
+    """Bảng vừa sinh ⇒ ảnh chụp đối chiếu ba nơi (`state/doi-chieu-ba-noi.json`) thiếu/≥ 6 giờ/lệch dữ liệu nguồn thì phóng
+    `doi_chieu_ba_noi.phong_nen()` (05/12/2026). Sự cố đo thật 05/12: ảnh chụp 11 giờ tuổi trong một phiên dài — điểm kích hoạt
+    duy nhất là `tu_sua_chua` lúc MỞ phiên, còn lượt làm mới hòm việc này chạy cả GIỮA phiên (sau mỗi lần `tu_keo_repo` kéo mã
+    mới) mà không đo lại. Lượt nền có khoá riêng, tự phóng làm mới vault khi nội dung đổi. Không bao giờ ném (KN-09); dưới pytest
+    không phóng; tắt bằng EBM_KHONG_LAM_MOI_OBSIDIAN=1 (cùng công tắc đường làm mới vault). `can`/`phong` (test) thay
+    `DC.can_phong_lai`/`DC.phong_nen`."""
+    try:
+        if os.environ.get("EBM_KHONG_LAM_MOI_OBSIDIAN") == "1":
+            return False
+        if phong is None and _dang_kiem_thu():
+            return False
+        if can is None or phong is None:
+            import importlib.util as _ilu
+            tep = REPO / "tools" / "doi_chieu_ba_noi.py"
+            if not tep.is_file():
+                return False
+            sp = _ilu.spec_from_file_location("_dcbn_hom_viec", tep)
+            dc = _ilu.module_from_spec(sp)
+            sp.loader.exec_module(dc)
+            can = can or dc.can_phong_lai
+            phong = phong or dc.phong_nen
+        if not can(REPO):
+            return False
+        return bool(phong())
     except Exception:  # noqa: BLE001
         return False
 

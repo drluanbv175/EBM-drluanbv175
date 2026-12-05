@@ -1764,7 +1764,8 @@ def dung_ban_sao(cac_chu_de: list[ChuDe], khong: list[dict], nguon_rut: NguonRut
         ra[DUONG_VIEC_CHO] = trang_viec_cho(viec_cho, de_tai)
     if NC is not None and de_tai is not None:
         ra.update(NC.dung_lop(de_tai, hom_nay, lap_tra(hub, ten_map),
-                              endnote_cua=(lambda ma: DBN.endnote_de_tai(anh_doi_chieu, ma)) if co_dong_bo else None))
+                              endnote_cua=(lambda ma: DBN.endnote_de_tai(anh_doi_chieu, ma)) if co_dong_bo else None,
+                              bo_sung_cua=(lambda ma: DBN.bo_sung_de_tai(anh_doi_chieu, ma)) if co_dong_bo else None))
     ra.update(khung_nhin_bases())
     if kq_bd is not None:
         ra.update(tep_ban_do(kq_bd))

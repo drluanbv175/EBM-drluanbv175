@@ -179,7 +179,9 @@ def test_chup_that_do_moi_ho_so_nguon_dong_thi_hanh():
     # khớp DÒNG THI HÀNH của `chup` (không khớp bình luận): lượt đo thật phải đưa MỌI hồ sơ nguồn vào phép tra và vào bảng
     dong = [d.strip() for d in __import__("inspect").getsource(DC.chup).splitlines()]
     assert "nguon = nguon_moi_ho_so(ds) if ds else {}" in dong
-    assert "bang = doi_chieu(ap_dung, de_tai, endnote, vt, tag_ap_dung=gt.TAG_AP_DUNG, tag_rut_bai=gt.TAG_RUT_BAI, nguon_khac=nguon)" in dong
+    # 05/12/2026: dòng thi hành thêm `rw=rw` (rút bài TLTK chỉ DOI) — vẫn ghim NGUYÊN dòng, `nguon_khac=nguon` giữ nguyên
+    assert ("bang = doi_chieu(ap_dung, de_tai, endnote, vt, tag_ap_dung=gt.TAG_AP_DUNG, tag_rut_bai=gt.TAG_RUT_BAI, "
+            "nguon_khac=nguon, rw=rw)") in dong
 
 
 def test_mo_nhanh_ngoai_ap_dung_bo_nguon_ap_dung_thung_rac_va_chua_co():

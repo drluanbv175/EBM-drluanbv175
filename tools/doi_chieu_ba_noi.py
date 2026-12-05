@@ -211,19 +211,53 @@ def phan_loai_nguon(muc: dict, endnote: dict, vault: dict, *, tag_ap_dung: str, 
             **mo_endnote(song)}
 
 
-def phan_loai_de_tai(de_tai: dict, endnote: dict, *, tag_rut_bai: str) -> dict:
+def la_chi_doi(i: str) -> bool:
+    """Định danh TLTK là DOI (TLTK không có PMID) — định danh chính luôn là PMID khi có (`doc_de_tai`)."""
+    return bool(i) and not str(i).strip().isdigit()
+
+
+def phan_loai_rw(ids: list[str], rw: dict | None) -> dict:
+    """Rút bài cho TLTK CHỈ có DOI theo nền Retraction Watch NGOẠI TUYẾN (05/12/2026). Biên nhận A12 của đề tài chỉ phủ PMID ⇒ trang
+    đề tài ghi «chưa kiểm ở đây» cho BTM 11/62, C1a 13/56 TLTK dù nền RW có chỉ mục DOI. Luật BẤT ĐỐI XỨNG (doctrine §6.4):
+    «rut»/«eoc» là tín hiệu dương — nhận ngay; KHÔNG thấy phán quyết = «chua_thay» (chưa thấy trong danh mục ngày tải), KHÔNG BAO GIỜ
+    «chưa bị rút» (bài mới chưa vào danh mục; bài được phục hồi chỉ mục trả «không biết»). Chỉ lưu NGÀY TẢI nền (không lưu tuổi —
+    tuổi đổi mỗi lần đo sẽ làm vault ghi lại vô ích); bên trình bày tự tính quá hạn. Nền không nạp được ⇒ do_duoc False + lý do."""
+    if not isinstance(rw, dict):
+        return {"do_duoc": False, "ly_do": "chưa tra nền Retraction Watch", "ngay_nen": "", "ket_qua": {}}
+    if not rw.get("do_duoc"):
+        return {"do_duoc": False, "ly_do": str(rw.get("ly_do") or "không nạp được nền Retraction Watch"), "ngay_nen": "",
+                "ket_qua": {}}
+    theo = rw.get("ket") or {}
+    kq = {}
+    for i in ids:
+        if not la_chi_doi(i):
+            continue
+        v = theo.get(i)
+        st = str((v or {}).get("status") or "")
+        kq[i] = {"ket": "rut" if st == "retracted" else ("eoc" if st == "expression_of_concern" else "chua_thay"),
+                 **({"ngay_rut": str(v.get("retraction_date") or "")[:10]} if st == "retracted" and v.get("retraction_date") else {})}
+    return {"do_duoc": True, "ly_do": "", "ngay_nen": str(rw.get("ngay_nen") or "")[:10], "ket_qua": kq}
+
+
+def phan_loai_de_tai(de_tai: dict, endnote: dict, *, tag_rut_bai: str, rw: dict | None = None) -> dict:
     """Một đề tài: bao nhiêu tài liệu tham khảo có trong EndNote. Không đo được EndNote HAY không đọc được danh mục TLTK
     (`do_duoc` False) ⇒ các số là None (không đếm là thiếu, không bao giờ «0 · thiếu 0»)."""
     ids = list(de_tai.get("tltk") or [])
     bi_danh = de_tai.get("bi_danh") or {}
+    so_theo_id = de_tai.get("so_theo_id") or {}
     ra = {"ma": de_tai["ma"], "so_tltk": len(ids), "khong_dinh_danh": int(de_tai.get("khong_dinh_danh") or 0),
           "nguon_danh_muc": str(de_tai.get("nguon") or ""), "danh_muc_do_duoc": de_tai.get("do_duoc", True) is not False,
           "ly_do_danh_muc": str(de_tai.get("ly_do") or ""), "lenh_nap": str(de_tai.get("lenh_nap") or LENH_XEM_DOI_CHIEU),
           "co_trong_endnote": None, "chi_thung_rac": None, "co_toan_van": None, "thieu": [], "rut_bai": [],
           "khop_dinh_danh_phu": [], "can_dien_pmid": [], "chi_tiet": []}
+    if ra["danh_muc_do_duoc"]:
+        ra["rw_chi_doi"] = phan_loai_rw(ids, rw)          # không phụ thuộc EndNote — nền RW là tệp trên đĩa của repo y khoa
     if not ra["danh_muc_do_duoc"] or not endnote.get("do_duoc"):
+        ra["nhom"] = phan_loai_nhom(de_tai, endnote, set(), {})
         return ra
     co = rac = tv = 0
+    rec_tltk: set[int] = set()                 # MỌI bản ghi khớp một TLTK hiện hành (sống lẫn thùng rác) — không bao giờ «thừa»
+    song_theo_id: dict[str, set[int]] = {}     # TLTK → bản ghi sống (để biết TLTK nào nằm NGOÀI nhóm đề tài)
     for i in ids:
         # Một TLTK mang cả PMID lẫn DOI có mặt khi BẤT KỲ định danh nào khớp bản ghi (cùng luật `nap_endnote_de_tai.ma_ban_ghi`:
         # PMID rồi DOI). Đo 03/12/2026: TLTK 36 của C1a nằm trong EndNote (bản ghi chỉ mang DOI, Accession Number trống) mà bị báo
@@ -232,12 +266,16 @@ def phan_loai_de_tai(de_tai: dict, endnote: dict, *, tag_rut_bai: str) -> dict:
         bg_chinh = list(theo_id.get(i) or [])
         bg = bg_chinh + [b for a in bi_danh.get(i) or [] for b in theo_id.get(a) or []]   # đếm theo TLTK: trùng bản ghi vô hại
         song = _ban_ghi_song(bg)
+        rec_tltk |= {int(b["rec"]) for b in bg if str(b.get("rec", "")).isdigit()}
+        so = {"so": str(so_theo_id[i])} if so_theo_id.get(i) else {}
         if song:
             co += 1
+            song_theo_id[i] = {int(b["rec"]) for b in song if str(b.get("rec", "")).isdigit()}
             mo = mo_endnote(song)
             tv += 1 if mo["tep"] else 0
-            # mỗi TLTK một dòng «mở» cho ghi chú đề tài trong vault: bản ghi EndNote + tệp toàn văn (03/12/2026)
-            ra["chi_tiet"].append({"id": i, "trang_thai": "co", **mo})
+            # mỗi TLTK một dòng «mở» cho ghi chú đề tài trong vault: bản ghi EndNote + tệp toàn văn (03/12/2026); 05/12/2026 thêm
+            # [n] · tác giả đầu · năm · tiêu đề ĐỌC từ bản ghi EndNote (bảng TLTK không còn chỉ DOI/PMID trần)
+            ra["chi_tiet"].append({"id": i, "trang_thai": "co", **so, **mo_ta_ban_ghi(song[0]), **mo})
             if not _ban_ghi_song(bg_chinh):
                 ra["khop_dinh_danh_phu"].append(i)   # có trong EndNote nhưng bản ghi thiếu PMID — nói ra, không im
                 if any(_o_pmid_trong(b) for b in song):
@@ -249,16 +287,77 @@ def phan_loai_de_tai(de_tai: dict, endnote: dict, *, tag_rut_bai: str) -> dict:
                 ra["rut_bai"].append(i)
         elif bg:
             rac += 1
-            ra["chi_tiet"].append({"id": i, "trang_thai": "thung_rac", "rec": [], "tep": [], "tom_tat_pdf": [], "tep_mat": 0})
+            ra["chi_tiet"].append({"id": i, "trang_thai": "thung_rac", **so, "rec": [], "tep": [], "tom_tat_pdf": [], "tep_mat": 0})
         else:
             ra["thieu"].append(i)
-            ra["chi_tiet"].append({"id": i, "trang_thai": "thieu", "rec": [], "tep": [], "tom_tat_pdf": [], "tep_mat": 0})
+            ra["chi_tiet"].append({"id": i, "trang_thai": "thieu", **so, "rec": [], "tep": [], "tom_tat_pdf": [], "tep_mat": 0})
     ra.update(co_trong_endnote=co, chi_thung_rac=rac, co_toan_van=tv)
+    ra["nhom"] = phan_loai_nhom(de_tai, endnote, rec_tltk, song_theo_id)
+    return ra
+
+
+def mo_ta_ban_ghi(b: dict) -> dict:
+    """Tác giả đầu · năm · tiêu đề của MỘT bản ghi EndNote (đọc `tra_dinh_danh`) — chỉ trình bày, không dùng để khớp."""
+    return {"tac_gia": str(b.get("tac_gia") or "")[:80], "nam": str(b.get("nam") or "")[:8],
+            "tieu_de": str(b.get("tieu_de") or "")[:160]}
+
+
+TOI_DA_THUA = 40          # bản ghi «thừa» giữ trong ảnh chụp cho MỘT nhóm (đo 05/12/2026: C1a 11, BTM 1)
+
+
+def phan_loai_nhom(de_tai: dict, endnote: dict, rec_tltk: set[int], song_theo_id: dict[str, set[int]]) -> dict:
+    """Nhóm EndNote của đề tài ↔ danh mục TLTK HIỆN HÀNH (05/12/2026). Đo thật 05/12: nhóm C1a (group 135) 70 bản ghi = 59 TLTK
+    + 11 bản ghi của TLTK ĐÃ THAY (03/12, đổi 10 TLTK sang nguồn toàn văn mở + bỏ Thach) mà không giác quan nào thấy — người mở
+    nhóm trong EndNote đọc cả bài đã bị loại. Thuần, chỉ đọc.
+
+    `thua` = bản ghi trong nhóm KHÔNG khớp định danh TLTK hiện hành nào và không phải bản ghi của TLTK KHÔNG định danh (sách, văn
+    bản quy phạm — lấy recNum từ biên nhận nạp `ENDNOTE_TLTK_<mã>.json → khong_dinh_danh.ids`). `thieu_khoi_nhom` = TLTK có bản ghi
+    sống mà không bản ghi nào nằm trong nhóm. Không đọc được nhóm ⇒ `do_duoc` False + lý do (KHÔNG BAO GIỜ «0 thừa» giả). Hai nhóm
+    trở lên cùng tên ⇒ KHÔNG gộp thành viên (cùng luật `endnote_suc_khoe.nhom_theo_ten`), báo trùng tên. Hệ KHÔNG tự dời/xoá: dời
+    bản ghi thừa sang nhóm «… · TLTK đã thay» chỉ khi bác sĩ duyệt, phiên có người (KN-08)."""
+    ten = str(de_tai.get("nhom_endnote") or "")
+    ra = {"ten": ten, "nguon_ten": str(de_tai.get("nhom_nguon") or ""), "do_duoc": False, "ly_do": "", "co_nhom": None,
+          "group_id": [], "so_ban_ghi": None, "so_thua": None, "thua": [], "thieu_khoi_nhom": []}
+    if not ten:
+        ra["ly_do"] = "không xác định được tên nhóm EndNote của đề tài"
+        return ra
+    if not endnote.get("do_duoc"):
+        ra["ly_do"] = str(endnote.get("ly_do") or "không đọc được EndNote")
+        return ra
+    if de_tai.get("do_duoc", True) is False:
+        ra["ly_do"] = "không đọc được danh mục TLTK — không xét được bản ghi thừa"
+        return ra
+    theo_ten = endnote.get("nhom_de_tai")
+    if not isinstance(theo_ten, dict) or ten not in theo_ten:
+        ra["ly_do"] = str(endnote.get("nhom_de_tai_loi") or "chưa đọc nhóm EndNote của đề tài")
+        return ra
+    ds = theo_ten[ten] or []
+    ra["group_id"] = [n.get("group_id") for n in ds]
+    if not ds:
+        ra.update(do_duoc=True, co_nhom=False, so_ban_ghi=0, so_thua=0, thieu_khoi_nhom=sorted(song_theo_id))
+        return ra
+    if len(ds) >= 2:
+        ra["ly_do"] = ("%d nhóm cùng tên «%s» (group_id %s) — không gộp thành viên; gộp nhóm trùng tên chỉ khi bác sĩ duyệt"
+                       % (len(ds), ten, ", ".join(str(g) for g in ra["group_id"])))
+        return ra
+    n = ds[0]
+    if n.get("loi") or n.get("rec") is None:
+        ra["ly_do"] = str(n.get("loi") or "không giải được thành viên nhóm")
+        return ra
+    rec_nhom = {int(r) for r in n["rec"]}
+    khong_dd = {int(r) for r in de_tai.get("rec_khong_dinh_danh") or [] if str(r).isdigit()}
+    thua = [b for b in n.get("ban_ghi") or [] if not b.get("khong_con_hang")
+            and int(b["rec"]) not in rec_tltk and int(b["rec"]) not in khong_dd]
+    thua.sort(key=lambda b: int(b["rec"]))
+    ra.update(do_duoc=True, co_nhom=True, so_ban_ghi=len(rec_nhom), so_thua=len(thua),
+              thua=[{"rec": int(b["rec"]), "so_tep": int(b.get("so_tep") or 0), "thung_rac": bool(b.get("thung_rac")),
+                     **mo_ta_ban_ghi(b)} for b in thua[:TOI_DA_THUA]],
+              thieu_khoi_nhom=sorted(i for i, r in song_theo_id.items() if r and not (r & rec_nhom)))
     return ra
 
 
 def doi_chieu(ap_dung: dict[str, dict], de_tai: list[dict], endnote: dict, vault: dict, *, tag_ap_dung: str, tag_rut_bai: str,
-              nguon_khac: dict[str, str] | None = None) -> dict:
+              nguon_khac: dict[str, str] | None = None, rw: dict | None = None) -> dict:
     """Ba nơi → một bảng. Thuần và tất định (không giờ chạy): cùng đầu vào ⇒ cùng đầu ra. `nguon_khac` = mọi hồ sơ nguồn của dashboard
     ({khoá: DOI phụ}); có thì bảng thêm `mo_nhanh` (lối mở EndNote cho hồ sơ ngoài Áp dụng — `mo_nhanh_ngoai_ap_dung`)."""
     hang = [phan_loai_nguon(m, endnote, vault, tag_ap_dung=tag_ap_dung, tag_rut_bai=tag_rut_bai)
@@ -280,7 +379,7 @@ def doi_chieu(ap_dung: dict[str, dict], de_tai: list[dict], endnote: dict, vault
           "khop_dinh_danh_phu": [h["id"] for h in hang if h.get("khop_dinh_danh_phu")],
           "can_dien_pmid": [h["id"] for h in hang if h.get("can_dien_pmid")],
           "hang": [h for h in hang if h["trang_thai"] != "dong_bo"] + [h for h in hang if h["trang_thai"] == "dong_bo"],
-          "de_tai": [phan_loai_de_tai(d, endnote, tag_rut_bai=tag_rut_bai) for d in sorted(de_tai, key=lambda x: x["ma"])]}
+          "de_tai": [phan_loai_de_tai(d, endnote, tag_rut_bai=tag_rut_bai, rw=rw) for d in sorted(de_tai, key=lambda x: x["ma"])]}
     if nguon_khac is not None:
         ra["mo_nhanh"] = mo_nhanh_ngoai_ap_dung(nguon_khac, ap_dung, endnote)
     return ra
@@ -366,6 +465,17 @@ def kiem_tep_tren_dia(ban_ghi: dict[str, list[dict]], thu_muc_pdf: Path) -> None
             b["so_tep"] = len(b["tep"])
 
 
+def doc_nhom_de_tai(thu_vien: Path | None, ten_nhom: list[str], sk) -> dict:
+    """Nhóm EndNote của các đề tài (05/12/2026) ⇒ {"nhom_de_tai": {tên: [nhóm kèm bản ghi]}} trên MỘT bản sao tạm (chỉ đọc). Đọc
+    nhóm hỏng ⇒ {"nhom_de_tai_loi": lý do} — chỉ cảm biến nhóm «không đo được», phần còn lại của ảnh chụp không hỏng theo."""
+    if thu_vien is None or not ten_nhom:
+        return {}
+    try:
+        return {"nhom_de_tai": sk.nhom_theo_ten_ds(Path(thu_vien), sorted(set(ten_nhom)))}
+    except Exception as e:  # noqa: BLE001 — cảm biến nhóm hỏng ⇒ «không đo được», không im lặng
+        return {"nhom_de_tai_loi": "không đọc được nhóm EndNote — %s: %s" % (type(e).__name__, str(e)[:120])}
+
+
 def doc_endnote(thu_vien: Path | None, ids: list[str], sk, gt) -> dict:
     """Đọc `sdb.eni` chỉ-đọc. Không khai/không đọc được ⇒ {do_duoc: False, ly_do}. KHÔNG BAO GIỜ coi «không đọc được» là «thiếu»."""
     if thu_vien is None:
@@ -373,7 +483,7 @@ def doc_endnote(thu_vien: Path | None, ids: list[str], sk, gt) -> dict:
     try:
         if not Path(thu_vien).is_file():
             return {"bat": True, "do_duoc": False, "ly_do": "tệp thư viện .enl vắng (OneDrive chưa tải về?)"}
-        ban_ghi = sk.tra_dinh_danh(Path(thu_vien), ids)
+        ban_ghi = sk.tra_dinh_danh(Path(thu_vien), ids, tac_gia=True)     # tác giả đầu cho bảng TLTK của vault (05/12/2026)
         thu_muc_pdf = Path(thu_vien).with_suffix(".Data") / "PDF"
         kiem_tep_tren_dia(ban_ghi, thu_muc_pdf)
         kn = sk._ket_noi(Path(thu_vien))
@@ -405,6 +515,28 @@ def doc_vault(X, vault: Path | None = None) -> dict:
     return {"bat": True, "do_duoc": True, "ly_do": "", "nguon": nguon}
 
 
+def doc_rw(goc: Path, dois: list[str], nap_chi_muc=None) -> dict:
+    """Tra nền Retraction Watch ngoại tuyến (CÙNG chỉ mục engine `kiem_rut_bai_endnote.nap_chi_muc` dùng) cho các DOI. Không gọi mạng,
+    không ghi gì. Không nạp được ⇒ {do_duoc: False, ly_do}. `nap_chi_muc` (test) thay bộ nạp thật."""
+    try:
+        if nap_chi_muc is None:
+            krbe = _nap("_krbe_dcbn", "kiem_rut_bai_endnote.py")
+            chi_muc, ly_do, _tuoi = krbe.nap_chi_muc(Path(goc))
+        else:
+            chi_muc, ly_do, _tuoi = nap_chi_muc()
+        if chi_muc is None:
+            return {"do_duoc": False, "ly_do": str(ly_do or "không nạp được nền Retraction Watch")}
+        moc = chi_muc.tai_ve_luc() if hasattr(chi_muc, "tai_ve_luc") else None
+        ket = {}
+        for d in dois:
+            v = chi_muc.tra_doi(d)
+            if v:
+                ket[d] = {"status": v.get("status"), "retraction_date": v.get("retraction_date")}
+        return {"do_duoc": True, "ly_do": "", "ngay_nen": moc.date().isoformat() if moc else "", "ket": ket}
+    except Exception as e:  # noqa: BLE001 — cảm biến hỏng ⇒ «không đo được», không im lặng
+        return {"do_duoc": False, "ly_do": "%s: %s" % (type(e).__name__, str(e)[:120])}
+
+
 def lenh_nap_de_tai(ma: str, nguon: str) -> str:
     """Lệnh nạp TLTK thiếu vào EndNote — ĐÚNG công cụ đọc cùng danh mục với bộ đối chiếu (chạy khô mặc định): đề cương nộp ⇒
     `nap_endnote_de_tai.py --study`; DANH_MUC_TRICH_DAN ⇒ `nap_endnote_chu_de.py --de-tai`; nguồn khác ⇒ chỉ xem lại."""
@@ -415,7 +547,59 @@ def lenh_nap_de_tai(ma: str, nguon: str) -> str:
     return LENH_XEM_DOI_CHIEU
 
 
-def doc_de_tai(goc: Path, NC) -> list[dict]:
+TIEN_TO_NHOM_DE_TAI = "NC · "       # cùng `nap_endnote_de_tai.TIEN_TO_NHOM`
+
+
+def so_rec_ma(ma) -> int | None:
+    """`<RecordID database="1" recNum="7475" />` hoặc «7475» → 7475 (cùng luật `endnote_suc_khoe.so_rec`; không dùng re — công cụ
+    chỉ nhập thư viện chuẩn tối thiểu). Không đọc được ⇒ None."""
+    t = str(ma or "").strip()
+    if t.isdigit():
+        return int(t)
+    i = t.find('recNum="')
+    if i < 0:
+        return None
+    so = t[i + 8:].split('"', 1)[0]
+    return int(so) if so.isdigit() else None
+
+
+def doc_bien_nhan_nhom(thu_muc: Path, ma: str, nhom_ghi_nho: dict | None = None) -> dict:
+    """Nhóm EndNote của đề tài + recNum của TLTK KHÔNG định danh — ĐỌC biên nhận nạp `ENDNOTE_TLTK_<mã>.json` (do
+    `nap_endnote_de_tai.py --ap-dung` ghi). Tên nhóm: biên nhận → nhóm ghi nhớ (`~/.ebm-endnote.json → nhom_theo_chu_de`, khoá
+    «DE-TAI_<mã>», CÙNG thứ tự công cụ nạp) → «NC · <mã>». Thiếu/hỏng biên nhận ⇒ rec rỗng (không đoán). Chỉ đọc."""
+    bn = None
+    try:
+        bn = json.loads((thu_muc / ("ENDNOTE_TLTK_%s.json" % ma)).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        bn = None
+    bn = bn if isinstance(bn, dict) else {}
+    rec: list[int] = []
+    kdd = bn.get("khong_dinh_danh")
+    for v in ((kdd.get("ids") if isinstance(kdd, dict) else None) or {}).values():
+        r = so_rec_ma(v)
+        if r is not None and r not in rec:
+            rec.append(r)
+    ten = str(bn.get("nhom") or "").strip()
+    nguon = "bien_nhan" if ten else ""
+    if not ten:
+        ten = str((nhom_ghi_nho or {}).get("DE-TAI_%s" % ma) or "").strip()
+        nguon = "ghi_nho" if ten else ""
+    if not ten:
+        ten, nguon = TIEN_TO_NHOM_DE_TAI + ma, "mac_dinh"
+    return {"nhom_endnote": ten, "nhom_nguon": nguon, "rec_khong_dinh_danh": sorted(rec)}
+
+
+def nhom_ghi_nho_endnote(tep: Path | None = None) -> dict:
+    """{khoá chủ đề: tên nhóm} đã ghi nhớ trong `~/.ebm-endnote.json` (chỉ đọc). Lỗi/vắng ⇒ {}."""
+    try:
+        d = json.loads((tep or (Path.home() / ".ebm-endnote.json")).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    v = d.get("nhom_theo_chu_de") if isinstance(d, dict) else None
+    return {str(k): str(x) for k, x in v.items()} if isinstance(v, dict) else {}
+
+
+def doc_de_tai(goc: Path, NC, nhom_ghi_nho: dict | None = None) -> list[dict]:
     """Đề tài thật + định danh tài liệu tham khảo (PMID trần, hoặc DOI khi không có PMID) theo `NC.doc_danh_muc_tltk` — CÙNG
     danh mục vault trình bày và công cụ nạp EndNote đọc. `bi_danh` = {định danh chính: [định danh phụ]} (TLTK có cả PMID lẫn
     DOI ⇒ DOI là phụ) để phép đếm khớp BẤT KỲ định danh nào. Không đọc được danh mục ⇒ `do_duoc=False` + lý do: KHÔNG BAO GIỜ
@@ -429,17 +613,21 @@ def doc_de_tai(goc: Path, NC) -> list[dict]:
         dm = NC.doc_danh_muc_tltk(goc_y / "exports" / ma)
         ids: list[str] = []
         bi_danh: dict[str, list[str]] = {}
+        so_theo_id: dict[str, str] = {}
         for r in dm.get("tham_khao") or []:
             p = str(r.get("pmid") or "").strip()
             d = str(r.get("doi") or "").strip()
             i = p or d
             if i and i not in ids:
                 ids.append(i)
+                if str(r.get("so") or "").strip():
+                    so_theo_id[i] = str(r["so"]).strip()
             if p and d and d not in bi_danh.setdefault(p, []):
                 bi_danh[p].append(d)
         nguon = str(dm.get("nguon") or "")
         canh_bao = [str(c) for c in dm.get("canh_bao") or []]
         ra.append({"ma": ma, "tltk": ids, "bi_danh": bi_danh, "nguon": nguon, "khong_dinh_danh": int(dm.get("khong_dinh_danh") or 0),
+                   "so_theo_id": so_theo_id, **doc_bien_nhan_nhom(goc_y / "exports" / ma, ma, nhom_ghi_nho),
                    "do_duoc": bool(nguon), "lenh_nap": lenh_nap_de_tai(ma, nguon),
                    "ly_do": "; ".join(canh_bao) if nguon else "; ".join(canh_bao + [
                        "không đọc được danh mục TLTK (mục TLTK của đề cương nộp, DANH_MUC_TRICH_DAN, study_meta.pmids)"])})
@@ -485,7 +673,7 @@ def dau_van(goc: Path, thu_vien: Path | None) -> str:
 def chup(goc: Path | None = None, thu_vien: Path | None = ..., vault: Path | None = None,
          bay_gio: dt.datetime | None = None, *, doc_nguon=None) -> dict:
     """Đo ba nơi và trả ảnh chụp. `doc_nguon` (test) thay cho đọc dữ liệu thật: trả (ap_dung, de_tai, endnote, vault) hoặc thêm phần
-    tử thứ năm `nguon_khac` (mọi hồ sơ nguồn — lối «Mở nhanh»)."""
+    tử thứ năm `nguon_khac` (mọi hồ sơ nguồn — lối «Mở nhanh») và thứ sáu `rw` (nền Retraction Watch — `doc_rw`)."""
     goc = Path(goc) if goc else REPO
     bay_gio = bay_gio or dt.datetime.now().astimezone()
     gt = _nap("_gt_dcbn", "gan_tag_endnote.py")
@@ -499,6 +687,7 @@ def chup(goc: Path | None = None, thu_vien: Path | None = ..., vault: Path | Non
         kq = tuple(doc_nguon())
         ap_dung, de_tai, endnote, vt = kq[:4]
         nguon = kq[4] if len(kq) > 4 else None
+        rw = kq[5] if len(kq) > 5 else None
         he = {"do_duoc": True, "ly_do": ""}
     else:
         ttw = _nap("_ttw_dcbn", "tom_tat_chung_cu_word.py")
@@ -506,14 +695,17 @@ def chup(goc: Path | None = None, thu_vien: Path | None = ..., vault: Path | Non
         NC = _nap("_nc_dcbn", "obsidian_nghien_cuu.py")
         ds = ttw.ngu_canh_dashboard()
         ap_dung = nguon_ap_dung_hien_hanh(ds, ttw, gt, lambda loai, gt_: X.ten_hub(loai, gt_)) if ds else {}
-        de_tai = doc_de_tai(goc, NC)
+        de_tai = doc_de_tai(goc, NC, nhom_ghi_nho_endnote())
         # mọi hồ sơ nguồn của vault (không chỉ Áp dụng) — lối «Mở nhanh» toàn văn từ vault (03/12/2026); cảm biến đọc một lượt
         nguon = nguon_moi_ho_so(ds) if ds else {}
         endnote = doc_endnote(thu_vien, ids_can_tra(ap_dung, de_tai, nguon), sk, gt)
+        if endnote.get("do_duoc"):
+            endnote.update(doc_nhom_de_tai(thu_vien, [d["nhom_endnote"] for d in de_tai if d.get("nhom_endnote")], sk))
         vt = doc_vault(X, vault)
+        rw = doc_rw(goc, sorted({i for d in de_tai for i in d.get("tltk") or [] if la_chi_doi(i)}))
         # KHÔNG thấy dashboard ⇒ «0 nguồn Áp dụng» là KHÔNG ĐO ĐƯỢC, tuyệt đối không phải «đồng bộ hết» (xanh giả)
         he = {"do_duoc": bool(ds), "ly_do": "" if ds else "không thấy dashboard nào (EBM-Dashboards vắng) — không xét được mục Áp dụng"}
-    bang = doi_chieu(ap_dung, de_tai, endnote, vt, tag_ap_dung=gt.TAG_AP_DUNG, tag_rut_bai=gt.TAG_RUT_BAI, nguon_khac=nguon)
+    bang = doi_chieu(ap_dung, de_tai, endnote, vt, tag_ap_dung=gt.TAG_AP_DUNG, tag_rut_bai=gt.TAG_RUT_BAI, nguon_khac=nguon, rw=rw)
     return {"phien_ban": PHIEN_BAN, "do_luc": bay_gio.isoformat(timespec="seconds"),
             "dau_van": dv,
             "he_chung_cu": he,
@@ -785,7 +977,31 @@ def in_bang(anh: dict, ra=print) -> None:
             _in_khop_phu(d, "  có trong EndNote qua DOI", ra)
         if d.get("danh_muc_do_duoc") is not False and d.get("ly_do_danh_muc"):
             ra("  ⚠ %s" % d["ly_do_danh_muc"])
+        dong = dong_nhom(d.get("nhom"))
+        if dong:
+            ra("  " + dong)
     ra("Cần bác sĩ kiểm chứng.")
+
+
+def dong_nhom(n: dict | None) -> str:
+    """MỘT dòng về nhóm EndNote của đề tài (dùng chung cho bảng CLI và vault). Ảnh chụp cũ chưa có khoá ⇒ ""."""
+    if not isinstance(n, dict):
+        return ""
+    ten = "«%s»" % n.get("ten", "")
+    if not n.get("do_duoc"):
+        return "⚪ Nhóm EndNote %s: không đo được — %s" % (ten, n.get("ly_do") or "không rõ")
+    if n.get("co_nhom") is False:
+        return "🟡 Nhóm EndNote %s: CHƯA có trong thư viện (%d TLTK có bản ghi nằm ngoài nhóm)" % (
+            ten, len(n.get("thieu_khoi_nhom") or []))
+    phan = ["%d bản ghi" % int(n.get("so_ban_ghi") or 0)]
+    if n.get("so_thua"):
+        phan.append("%d KHÔNG còn là TLTK hiện hành (rec %s%s)" % (
+            n["so_thua"], ", ".join(str(b["rec"]) for b in (n.get("thua") or [])[:12]),
+            " …" if int(n["so_thua"]) > 12 else ""))
+    if n.get("thieu_khoi_nhom"):
+        phan.append("%d TLTK nằm ngoài nhóm (%s)" % (len(n["thieu_khoi_nhom"]), ", ".join(n["thieu_khoi_nhom"][:6])))
+    dau = "🟡" if (n.get("so_thua") or n.get("thieu_khoi_nhom")) else "🟢"
+    return "%s Nhóm EndNote %s: %s" % (dau, ten, " · ".join(phan))
 
 
 def main(argv: list[str] | None = None) -> int:

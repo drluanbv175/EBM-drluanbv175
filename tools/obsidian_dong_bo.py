@@ -209,6 +209,29 @@ def endnote_de_tai(anh: dict | None, ma: str):
     return o, dong
 
 
+def bo_sung_de_tai(anh: dict | None, ma: str) -> dict | None:
+    """Phần BỔ SUNG cho ghi chú đề tài `ma` từ ảnh chụp đối chiếu ba nơi (05/12/2026) — dữ liệu thô, bên trình bày
+    (`obsidian_nghien_cuu`) tự dựng chữ: `mo_ta` {định danh TLTK: {so, tac_gia, nam, tieu_de}} (đọc từ bản ghi EndNote — N5),
+    `nhom` (nhóm EndNote của đề tài ↔ danh mục TLTK hiện hành — N1), `rw` (rút bài TLTK chỉ-DOI theo nền Retraction Watch — N4).
+    Ảnh chụp cũ chưa có khoá nào ⇒ khoá đó vắng (không ⚪ hàng loạt); không có đề tài/ảnh chụp ⇒ None."""
+    if not anh:
+        return None
+    d = next((x for x in ((anh.get("bang") or {}).get("de_tai") or []) if isinstance(x, dict) and x.get("ma") == ma), None)
+    if not d:
+        return None
+    ra: dict = {}
+    if (anh.get("endnote") or {}).get("do_duoc") and isinstance(d.get("chi_tiet"), list):
+        mo = {str(c.get("id")): {k: str(c.get(k) or "") for k in ("so", "tac_gia", "nam", "tieu_de")}
+              for c in d["chi_tiet"] if isinstance(c, dict) and (c.get("tieu_de") or c.get("so"))}
+        if mo:
+            ra["mo_ta"] = mo
+    if isinstance(d.get("nhom"), dict):
+        ra["nhom"] = d["nhom"]
+    if isinstance(d.get("rw_chi_doi"), dict):
+        ra["rw"] = d["rw_chi_doi"]
+    return ra or None
+
+
 def thuoc_tinh(anh: dict | None, ten_cua) -> dict:
     """Thuộc tính YAML của trang (bên gọi bọc khung YAML)."""
     if not anh:

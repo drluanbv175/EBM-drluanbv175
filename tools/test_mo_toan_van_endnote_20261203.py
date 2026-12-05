@@ -239,7 +239,7 @@ def test_doc_endnote_kiem_tep_tren_dia_va_ghi_thu_muc_pdf(tmp_path):
 
     class SkGia:
         @staticmethod
-        def tra_dinh_danh(_tv, _ids):
+        def tra_dinh_danh(_tv, _ids, tac_gia=False):  # khớp chữ ký thật (tac_gia opt-in, 05/12/2026)
             return {"11": [{"rec": 1, "so_tep": 2, "tep": ["1/a.pdf", "1/mat.pdf"], "acc": "11"}]}
 
         @staticmethod
