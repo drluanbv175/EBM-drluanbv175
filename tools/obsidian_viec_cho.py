@@ -154,6 +154,22 @@ def _ds(x) -> list[dict]:
     return [v for v in (x if isinstance(x, list) else []) if isinstance(v, dict)]
 
 
+# 05/12/2026 (kiểm toán, việc N1): ba lớp hệ thống của governor (kiểm chứng · giám sát agent · quy chuẩn). Hòm việc đo SỐNG
+# chúng (`tu_de_xuat_viec.lop_he_governor_song`) và luôn chuyển tiếp vào `chua_do`/việc 🤖 của mình (đo sống, hoặc ảnh chụp
+# tuần có nhãn tuổi khi không đo sống được). Mục cùng nguồn của LƯỢT TUẦN ở trang này chỉ dùng khi hòm việc KHÔNG đọc được —
+# trước đây cùng một lớp hiện hai lần (đếm đôi ⚪), và sau N1 còn là hai con số khác ngày trên cùng trang.
+# Cùng tập với `tu_de_xuat_viec.NGUON_LOP_HE_GOVERNOR` — test đối chiếu.
+NGUON_LOP_HE_GOVERNOR = frozenset({"kiem_chung_he_thong", "giam_sat_agent", "lop_quy_chuan"})
+
+
+def _chung_gov(gv: Nguon, khoa: str, hv: Nguon) -> list[dict]:
+    """`khong_do_chung`/`viec_he_chung` của lượt governor; bỏ mục ba lớp hệ thống khi hòm việc đọc được (hòm việc đã mang)."""
+    ds = _ds(gv.du_lieu.get(khoa)) if gv.du_lieu is not None else []
+    if hv.du_lieu is None:
+        return ds
+    return [v for v in ds if v.get("nguon") not in NGUON_LOP_HE_GOVERNOR]
+
+
 def _dong_viec_gov(v: dict, tien: str = "") -> str:
     """Một dòng việc của governor (`{nguon, mo_ta, lenh, vai?}`); `tien`: chữ đặt trước (biểu tượng, đề tài)."""
     vai = _o(v.get("vai"), 40)
@@ -178,7 +194,7 @@ def dem(hv: Nguon, gv: Nguon) -> dict:
         d["so_viec_nguoi_co_vai"] = sum(len(_ds(t.get("cho_nguoi"))) + len(_ds(t.get("cong_chan_bao"))) for t in dt_)
         d["so_cho_toi_luot"] = sum(len(_ds(t.get("cho_toi_luot"))) for t in dt_)
         d["so_vo_khoa"] = sum(len(_ds(t.get("vo_khoa"))) for t in dt_)
-        khong += sum(len(_ds(t.get("khong_do"))) for t in dt_) + len(_ds(gv.du_lieu.get("khong_do_chung")))
+        khong += sum(len(_ds(t.get("khong_do"))) for t in dt_) + len(_chung_gov(gv, "khong_do_chung", hv))
     if hv.du_lieu is not None or gv.du_lieu is not None:
         d["so_khong_do"] = khong
     return d
@@ -342,7 +358,7 @@ def dung_trang(hv: Nguon, gv: Nguon, *, thu_muc_chi_muc: str, chi_ngay: bool = F
             L.append("- 🛎 %s%s" % (_o(v.get("viec")), (" — %s" % _ma(v.get("lenh"))) if v.get("lenh") else ""))
         L.append("")
     if gv.du_lieu is not None:
-        vh = [(t, v) for t in gv_dt for v in _ds(t.get("viec_he"))] + [(None, v) for v in _ds(gv.du_lieu.get("viec_he_chung"))]
+        vh = [(t, v) for t in gv_dt for v in _ds(t.get("viec_he"))] + [(None, v) for v in _chung_gov(gv, "viec_he_chung", hv)]
         if vh:
             L += ["Việc hệ theo governor (**%d**):" % len(vh)]
             for t, v in vh:
@@ -363,7 +379,7 @@ def dung_trang(hv: Nguon, gv: Nguon, *, thu_muc_chi_muc: str, chi_ngay: bool = F
     else:
         for t in gv_dt:
             khong += [_dong_viec_gov(v, "%s · " % _de_tai(str(t.get("study") or "?"))) for v in _ds(t.get("khong_do"))]
-        khong += [_dong_viec_gov(v) for v in _ds(gv.du_lieu.get("khong_do_chung"))]
+        khong += [_dong_viec_gov(v) for v in _chung_gov(gv, "khong_do_chung", hv)]
     L += (khong or ["Không có mục nào không đo được trong hai bản chụp."]) + [""]
     return L
 

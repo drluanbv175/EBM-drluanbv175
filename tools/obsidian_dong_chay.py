@@ -222,22 +222,26 @@ LENH_NOI_TIEP = "cd EBM_MASTER && python3 tools/ingest_dashboard.py ../EBM-Dashb
 # ghi (sổ, BACKUPS/, nhật ký) đều nằm trong hub ⇒ xem trước không chạm sổ thật. Bỏ `--hub` chỉ sau khi bác sĩ duyệt Cổng B.
 HUB_BAN_SAO = "<thư mục tạm chứa BẢN SAO EBM_MASTER.json>"
 LENH_NAP = "cd EBM_MASTER && python3 tools/ingest_dashboard.py ../EBM-Dashboards/%s --hub " + HUB_BAN_SAO
+# Thẩm định/hiệu số/EtD làm TRONG PHIÊN (bác sĩ 05/12/2026: «Chỉ chạy API Claude khi các công cụ khác không thể thực hiện được
+# tác vụ») — phiên đọc toàn văn, Python kiểm trích dẫn/tính điểm/ghi bản nối tiếp.
+LENH_TRONG_PHIEN = "`python3 tools/tham_dinh_trong_phien.py` trich → kiem → ap-dung (trong phiên, không gọi Claude API)"
 BANG_KHOANG = (
     Khoang("K01", "1", "Mục có thiết kế ngoài bảng họ của cổng (không phân tầng được)",
-           "Ghi `design` theo đúng họ ở lượt cập nhật nối tiếp; tổng quan tường thuật giữ đúng tên, KHÔNG đổi thành tổng quan hệ thống",
-           "skill `cap-nhat-chung-cu-y-khoa` (bản nối tiếp)", "💲"),
+           "Ghi `design` theo đúng họ bằng đơn vị `thiet_ke` (bản nối tiếp, trích nguyên văn làm căn cứ); tổng quan tường thuật giữ "
+           "đúng tên, KHÔNG đổi thành tổng quan hệ thống; overview/umbrella review là «tổng quan hệ thống các tổng quan», không "
+           "chấm AMSTAR-2", LENH_TRONG_PHIEN, "🤖"),
     Khoang("K02", "2", "Nghiên cứu gốc / tổng quan hệ thống chưa có trường thẩm định có cấu trúc (`rob`/`critical_appraisal`)",
            "Thẩm định bằng đúng công cụ theo thiết kế (RoB 2 · ROBINS-I V2/ROBINS-E · QUADAS-3 · AMSTAR-2), ưu tiên mục «Áp dụng»",
-           "agent `tham-dinh-grade-nnt` / `tham-dinh-phe-binh`", "💲"),
+           LENH_TRONG_PHIEN, "🤖"),
     Khoang("K03", "2", "Mục «Áp dụng» chưa khai mức thẩm định (`appraisalCompleteness`)",
            "Đọc toàn văn rồi khai mức thẩm định (toàn văn bị NXB chặn ⇒ làn Chrome, bác sĩ tự vượt chặn)",
-           "agent `tham-dinh-phe-binh`", "💲"),
+           LENH_TRONG_PHIEN, "🤖"),
     Khoang("K04", "2", "Mục chưa kiểm rút bài trong 30 ngày",
            "Tra lại rút bài — gộp bất đối xứng: nguồn không tra được vẫn ghi «chưa kiểm rút bài»",
            "python3 tools/so_xac_minh_nguon.py --vong 3", "🤖"),
     Khoang("K05", "3", "Chủ đề chưa có khối Evidence-to-Decision",
            "Dựng khối GRADE EtD (10 tiêu chí + khuyến cáo và độ mạnh) — cầu nối chứng cứ → khuyến cáo",
-           "agent `huong-dan-lam-sang` trong lượt cập nhật nối tiếp", "💲"),
+           LENH_TRONG_PHIEN, "🤖"),
     Khoang("K06", "3", "Nguồn có quyết định/hạng chứng cứ khác nhau giữa các chủ đề hiện hành",
            "Đặt cạnh để bác sĩ so — không đoán bên nào đúng, không đổi `decision`", "trang [[Lệch giữa các chủ đề]]", "👤"),
     Khoang("K07", "4", "Chủ đề hiện hành chỉ có thẻ điểm khám ghi nguồn là BẢN CŨ (nội dung có thể đã khớp — chạy khô mới biết)",
@@ -251,12 +255,12 @@ BANG_KHOANG = (
     Khoang("K09", "4", "Chủ đề chưa có cờ đỏ / ngưỡng chuyển tuyến",
            "Bổ sung `summary.redFlags` có nguồn ở lượt cập nhật nối tiếp", "skill `cap-nhat-chung-cu-y-khoa`", "💲"),
     Khoang("K10", "5", "Mục «Áp dụng» từ nghiên cứu (thử nghiệm, tổng hợp, quan sát…) chưa có hiệu số nhận diện được",
-           "Trích hiệu số + 95% CI từ toàn văn (không bịa)", "agent `trich-xuat-y-van`", "💲"),
+           "Trích hiệu số + 95% CI từ toàn văn (không bịa)", LENH_TRONG_PHIEN, "🤖"),
     Khoang("K11", "5", "Mục «Áp dụng» chỉ có hiệu số tương đối (chưa có NNT/ARR)",
-           "Quy ra hiệu số tuyệt đối với nguy cơ nền CÓ NGUỒN (NNT/NNH, ARR trên 1.000)", "agent `tham-dinh-grade-nnt`", "💲"),
+           "Quy ra hiệu số tuyệt đối với nguy cơ nền CÓ NGUỒN (NNT/NNH, ARR trên 1.000)", LENH_TRONG_PHIEN, "🤖"),
     Khoang("K15", "5", "Mục «Áp dụng» là khuyến cáo / nhãn thuốc / đồng thuận chưa kèm hiệu số của chứng cứ nền",
            "Ghi hiệu số tuyệt đối của thử nghiệm/tổng quan làm nền cho khuyến cáo (nhãn an toàn: tần suất biến cố); không có thì ghi "
-           "rõ «khuyến cáo dựa trên đồng thuận/cơ chế»", "agent `tham-dinh-grade-nnt`", "💲"),
+           "rõ «khuyến cáo dựa trên đồng thuận/cơ chế»", LENH_TRONG_PHIEN, "🤖"),
     Khoang("K12", "5", "Chỉ số tác động của gói triển khai chưa có số nền tại đơn vị",
            "Đếm nền 2 tuần đầu tại phòng khám — số liệu thật của đơn vị, máy không sinh",
            "implementation/CHI-SO-TAC-DONG.md (cột Baseline)", "👤"),
@@ -778,7 +782,7 @@ def trang(cds: list, *, de_tai: list | None, kts: list | None, trien_khai: Trien
                                  % (d.ten, ", ".join(d.capa_mo), d.ma))
             elif k.ma == "K12" and trien_khai is not None and trien_khai.loi is None:
                 L.append("  - Chỉ số chờ số nền: %s." % ", ".join(c.ma for c in chi_so_dung(trien_khai) if not c.co_nen))
-            elif tq == "💲" or k.ma == "K04":
+            elif tq == "💲" or k.ma == "K04" or k.lenh == LENH_TRONG_PHIEN:
                 L.append("  - Chủ đề nhiều nhất: %s." % _top_chu_de(cds, k.ma, ten_chu_de))
             else:
                 L.append("  - Lệnh / nơi làm: %s" % _lenh(k, ten_trang_de_xuat))
