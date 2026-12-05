@@ -190,6 +190,9 @@ def test_da_cu_bao_cu_khi_chua_co_trang_thay_doi(tmp_path):
     mf = {"phien_ban_khuon": X.PHIEN_BAN_KHUON, "tao_luc": "2026-12-03T10:00:00", "nguon": {}, "so_rut_sha": "", "tep": tep}
     if X.VC is not None:                               # trang «Việc đang chờ» có sẵn, khớp bản chụp: phép thử này chỉ xét trang thay đổi
         mf["viec_cho"] = {"van_tay": X.van_tay_viec_cho(goc)}
+    if X.DCC is not None:                              # trang «Dòng chảy chứng cứ» có sẵn, khớp sổ cái/gói triển khai (05/12/2026)
+        mf["tep"][X.DUONG_DONG_CHAY] = "0" * 16
+        mf["dong_chay"] = {"van_tay": X.van_tay_dong_chay(goc)}
     (vault / X.TEN_MANIFEST).write_text(json.dumps(mf), encoding="utf-8", newline="\n")
     cu, vi_sao = X.da_cu(vault, goc, dt.datetime(2026, 12, 3, 11, 0, 0))
     assert cu is True and "trang thay đổi gần đây chưa có" in vi_sao
