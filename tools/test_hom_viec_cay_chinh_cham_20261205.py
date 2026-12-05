@@ -55,7 +55,8 @@ def test_luot_gop_cu_hon_han_bao_ca_hai_repo_kem_lenh():
     ("git@github.com:drluanbv175/medical-ebm-automation.git", "medical-ebm-automation"),
     ("http://local_proxy@127.0.0.1:41923/git/drluanbv175/medical-ebm-automation", "medical-ebm-automation"),
     ("/tmp/x/EBM-drluanbv175.git", "EBM-drluanbv175"),
-    (r"C:\Users\runneradmin\AppData\Local\Temp\pytest-0\EBM-drluanbv175.git", "EBM-drluanbv175"),  # CI Windows
+    # CI Windows: đường dẫn tệp có «\» (dạng thư mục tạm của runner; không dùng C:\Users — chốt đa nền R1)
+    (r"D:\a\_temp\pytest-0\EBM-drluanbv175.git", "EBM-drluanbv175"),
 ])
 def test_ten_repo_tu_url_moi_dang(url, ten):
     assert HV.ten_repo_tu_url(url) == ten
