@@ -25,6 +25,15 @@ BA LỆNH
           `flag` «thẩm định máy, chưa qua người kiểm» · khối `etd`. Chạy khô mặc định; `--ghi` mới ghi, rồi đọc lại tệp mới và
           so TỪNG trường với bản cũ — lệch ngoài phần định đổi ⇒ xoá tệp mới, báo lỗi.
 
+ĐƠN VỊ `thiet_ke` (K01 + nhãn sai, 05/12/2026)
+=============================================
+Sửa nhãn `design` qua BẢN NỐI TIẾP: đơn vị khai `design_cu` (phải khớp nhãn đang có), `design_moi` (phải thuộc bảng họ của
+cổng — `verify_dashboard.design_khong_nhan_dien` là False), `trich` NGUYÊN VĂN ≤ 15 từ từ toàn văn làm căn cứ, `ly_do`. Nhãn mới
+là TỔNG QUAN CÁC TỔNG QUAN (overview of reviews / umbrella review) thì `trich` phải chứa đúng cụm đó. Chỉ đổi `design` + nối
+`flag`; không đụng decision/gradeLevel/gradeSource/title.
+LUẬT «overview ≠ SR»: AMSTAR-2 là công cụ cho tổng quan hệ thống gồm nghiên cứu GỐC (Shea 2017, BMJ 358:j4008) ⇒ đơn vị
+`amstar2` trên mục mà nhãn/tiêu đề/nguồn hoặc toàn văn TỰ GỌI là overview/umbrella review bị TỪ CHỐI.
+
 BẤT BIẾN
 ========
 - KHÔNG đổi `decision`, KHÔNG đổi `gradeLevel`, KHÔNG đổi `gradeSource` — thẩm định máy là ĐỀ XUẤT, hiện kèm nhãn.
@@ -76,6 +85,11 @@ KHOA_ETD = ("problem", "desirable", "undesirable", "certainty", "values", "balan
             "acceptability", "feasibility", "recommendation", "strength")
 DO_MANH_ETD = ("strong", "conditional")
 NHAN_FLAG = "Thẩm định máy trong phiên (%s) — chưa qua người kiểm"
+NHAN_THIET_KE = "Nhãn thiết kế sửa trong phiên (%s): «%s» → «%s» — máy đề xuất, chưa qua người kiểm"
+# Tổng quan các tổng quan (overview of reviews / umbrella review / review of reviews) — KHÔNG phải tổng quan hệ thống gồm
+# nghiên cứu gốc: AMSTAR-2 không áp cho chính nó (Cochrane Handbook ch. V; báo cáo theo PRIOR).
+LA_OVERVIEW = re.compile(r"overviews? of (?:(?:systematic|cochrane|meta-analys\w*)\s+)*reviews|umbrella[- ]reviews?|"
+                         r"reviews? of (?:systematic )?reviews|tổng quan (?:hệ thống )?(?:các|của các) tổng quan", re.I)
 NHAN_ETD = (" (Dự thảo EtD do máy lập trong phiên ngày %s từ dữ liệu của dashboard này — đánh giá vận hành, cần bác sĩ "
             "duyệt.)")
 
@@ -407,6 +421,33 @@ def kiem_amstar2(dv: dict, vb: str) -> tuple[dict, list[str]]:
     return {"xep_hang": xep, "loi_then_chot": tc, "diem_yeu_khong_then_chot": yeu}, []
 
 
+def la_overview(*chuoi) -> bool:
+    """True nếu một trong các chuỗi TỰ GỌI là tổng quan các tổng quan (overview/umbrella/review of reviews)."""
+    return any(LA_OVERVIEW.search(str(c or "")) for c in chuoi)
+
+
+def kiem_thiet_ke(dv: dict, vb: str, it: dict, nhan_dien) -> tuple[dict, list[str]]:
+    """Đơn vị sửa nhãn `design`. `nhan_dien(design) -> bool` là `verify_dashboard.design_khong_nhan_dien` (True = ngoài bảng)."""
+    loi = []
+    cu, moi = str(dv.get("design_cu") or ""), str(dv.get("design_moi") or "").strip()
+    if cu != str(it.get("design") or ""):
+        loi.append("design_cu «%s» không khớp nhãn đang có «%s»" % (cu, it.get("design")))
+    if not moi:
+        loi.append("thiếu design_moi")
+    elif moi == str(it.get("design") or ""):
+        loi.append("design_moi trùng nhãn đang có")
+    elif nhan_dien(moi):
+        loi.append("design_moi «%s» ngoài bảng họ của cổng (verify_dashboard.DESIGN_FAMILIES)" % moi)
+    if not str(dv.get("ly_do") or "").strip():
+        loi.append("thiếu lý do")
+    x = kiem_trich(dv.get("trich"), vb, bat_buoc=True)
+    if x:
+        loi.append("trích: %s" % x)
+    elif la_overview(moi) and not la_overview(dv.get("trich")):
+        loi.append("nhãn mới là tổng quan các tổng quan nhưng trích dẫn không chứa cụm overview/umbrella review")
+    return {"design_moi": moi}, loi
+
+
 def kiem_agree2(dv: dict, vb: str) -> tuple[dict, list[str]]:
     loi, muc = [], dv.get("muc") or {}
     diem = {}
@@ -490,7 +531,15 @@ def kiem_don_vi(dv: dict, kho: Path, doc_dash) -> dict:
     if cc == "rob2":
         tinh, loi = kiem_rob2(dv, vb)
     elif cc == "amstar2":
+        # Đầu toàn văn (tên bài + đầu tóm tắt) — không quét cả bài: phần mở đầu của SR có thể NHẮC tới overview khác.
+        if la_overview(it.get("design"), it.get("title"), it.get("source"), vb[:1500]):
+            return {"dat": False, "loi": ["mục là TỔNG QUAN CÁC TỔNG QUAN (overview/umbrella review) — AMSTAR-2 chỉ cho tổng "
+                                          "quan hệ thống gồm nghiên cứu gốc (Shea 2017); sửa nhãn bằng đơn vị thiet_ke, "
+                                          "không chấm AMSTAR-2 cho chính overview"], "tinh": {}}
         tinh, loi = kiem_amstar2(dv, vb)
+    elif cc == "thiet_ke":
+        tinh, loi = kiem_thiet_ke(dv, vb, it, _vd(Path(kho).parent).design_khong_nhan_dien)
+        return {"dat": not loi, "loi": loi, "tinh": tinh}
     elif cc == "agree2":
         tinh, loi = kiem_agree2(dv, vb)
     else:
@@ -652,6 +701,10 @@ def doi_cho_muc(it: dict, dv: dict, kq: dict, ngay_vn: str, co_toan_van: bool, n
     """Các trường MỚI cho một mục từ kết quả đạt (không đụng decision/gradeLevel/gradeSource)."""
     cc, tinh = dv["cong_cu"], kq.get("tinh") or {}
     doi: dict = {}
+    if cc == "thiet_ke":
+        nhan = NHAN_THIET_KE % (ngay_vn, it.get("design"), dv["design_moi"].strip())
+        cu_flag = str(it.get("flag") or "").strip()
+        return {"design": dv["design_moi"].strip(), "flag": (cu_flag + " · " + nhan) if cu_flag else nhan}
     ten_cc = {"rob2": "RoB 2", "amstar2": "AMSTAR-2", "agree2": "AGREE II"}[cc]
     ca = {"cong_cu": ten_cc, "nguoi_danh_gia": nguoi, "ngay": ngay_vn, "tep_da_doc": dv.get("tep")}
     if cc == "rob2":
@@ -692,6 +745,18 @@ def doi_cho_muc(it: dict, dv: dict, kq: dict, ngay_vn: str, co_toan_van: bool, n
     cu_flag = str(it.get("flag") or "").strip()
     doi["flag"] = (cu_flag + " · " + nhan) if cu_flag and nhan not in cu_flag else (cu_flag or nhan)
     return doi
+
+
+def gop_doi(it: dict, a: dict, b: dict) -> dict:
+    """Gộp hai bộ trường mới cho CÙNG một mục (một đơn vị thẩm định + một đơn vị thiet_ke): `flag` nối phần mới của cả hai."""
+    ra = dict(a)
+    cu = str(it.get("flag") or "").strip()
+    for k, v in b.items():
+        if k != "flag":
+            ra[k] = v
+    them = [f[len(cu):].lstrip(" ·") if cu and f.startswith(cu) else f for f in (a.get("flag", ""), b.get("flag", ""))]
+    ra["flag"] = " · ".join(x for x in [cu] + them if x)
+    return ra
 
 
 def dung_noi_tiep(html: str, doi_muc: dict[str, dict], etd: dict | None, ngay: str, ghi_chu: str) -> str:
@@ -871,6 +936,7 @@ def lenh_ap_dung(a) -> int:
             ma = MA_KHONG_DO
             continue
         doi_muc: dict[str, dict] = {}
+        da_co: dict[str, set] = {}
         etd = None
         bo_qua = []
         for dv in ds:
@@ -885,10 +951,16 @@ def lenh_ap_dung(a) -> int:
             it = next(x for x in data["items"] if x.get("id") == dv["item"])
             pmid = str(it.get("pmid") or "").strip()
             co_tv = bool(pmid) and bool(vd.co_toan_van_trong_kho(pmid, dash / "toan_van_oa"))
-            if dv["item"] in doi_muc:
-                bo_qua.append("%s: hai đơn vị cùng mục — chỉ nhận đơn vị đầu" % dv["item"])
+            loai = "thiet_ke" if dv["cong_cu"] == "thiet_ke" else "tham_dinh"
+            if loai in da_co.setdefault(dv["item"], set()):
+                bo_qua.append("%s: hai đơn vị %s cùng mục — chỉ nhận đơn vị đầu" % (dv["item"], loai))
                 continue
-            doi_muc[dv["item"]] = doi_cho_muc(it, dv, r, ngay_vn, co_tv, nguoi)
+            da_co[dv["item"]].add(loai)
+            doi = doi_cho_muc(it, dv, r, ngay_vn, co_tv, nguoi)
+            if dv["item"] in doi_muc:
+                doi_muc[dv["item"]] = gop_doi(it, doi_muc[dv["item"]], doi)
+            else:
+                doi_muc[dv["item"]] = doi
         ten_moi = ten_noi_tiep(ten, ngay)
         moi = dash / ten_moi
         print("== %s → %s: %d mục%s%s" % (ten, ten_moi, len(doi_muc), " + EtD" if etd else "",

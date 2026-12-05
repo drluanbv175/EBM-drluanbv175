@@ -227,8 +227,9 @@ LENH_NAP = "cd EBM_MASTER && python3 tools/ingest_dashboard.py ../EBM-Dashboards
 LENH_TRONG_PHIEN = "`python3 tools/tham_dinh_trong_phien.py` trich → kiem → ap-dung (trong phiên, không gọi Claude API)"
 BANG_KHOANG = (
     Khoang("K01", "1", "Mục có thiết kế ngoài bảng họ của cổng (không phân tầng được)",
-           "Ghi `design` theo đúng họ ở lượt cập nhật nối tiếp; tổng quan tường thuật giữ đúng tên, KHÔNG đổi thành tổng quan hệ thống",
-           "skill `cap-nhat-chung-cu-y-khoa` (bản nối tiếp)", "💲"),
+           "Ghi `design` theo đúng họ bằng đơn vị `thiet_ke` (bản nối tiếp, trích nguyên văn làm căn cứ); tổng quan tường thuật giữ "
+           "đúng tên, KHÔNG đổi thành tổng quan hệ thống; overview/umbrella review là «tổng quan hệ thống các tổng quan», không "
+           "chấm AMSTAR-2", LENH_TRONG_PHIEN, "🤖"),
     Khoang("K02", "2", "Nghiên cứu gốc / tổng quan hệ thống chưa có trường thẩm định có cấu trúc (`rob`/`critical_appraisal`)",
            "Thẩm định bằng đúng công cụ theo thiết kế (RoB 2 · ROBINS-I V2/ROBINS-E · QUADAS-3 · AMSTAR-2), ưu tiên mục «Áp dụng»",
            LENH_TRONG_PHIEN, "🤖"),
