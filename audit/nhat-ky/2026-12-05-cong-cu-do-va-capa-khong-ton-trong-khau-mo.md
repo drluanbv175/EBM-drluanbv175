@@ -47,6 +47,16 @@ vòng đời CAPA). Mỗi nơi đọc tự suy lại trạng thái theo cách ri
 - Đo chỉ-đọc trên dữ liệu thật (05/12/2026, không gọi công cụ cổng, không đọc sổ cái): chỉ BTM CAPA-20261203-01
   (DANG_KHAC_PHUC) thiếu G0, G3 ⇒ vàng; ba CAPA đã đóng sạch ⇒ không đỏ giả. Việc mở lại G0/G3 thuộc làn CAPA của BTM.
 
+## M8 — lượt CI theo lịch bị huỷ 02/12 (đóng bằng nguyên nhân gốc, không sửa mã)
+
+Báo cáo kiểm toán ghi «lượt huỷ 02/12 chưa rõ nguyên nhân, log 404». Đo lại bằng mốc giờ `gh run list` (05/12/2026):
+lượt lịch `gia-lap-16` 46913853168 tạo 15:22:50Z khi lượt push 46911616532 (15:11:50–15:45:59Z) đang chạy CÙNG nhóm
+concurrency `gia-lap-16-refs/heads/feat/r1-1-2-design-gap-remediation` (`cancel-in-progress` chỉ bật cho pull_request)
+⇒ lượt lịch nằm chờ. 15:37:36Z lượt push mới 46916888794 vào cùng nhóm ⇒ GitHub huỷ lượt đang CHỜ lúc 15:37:38Z (cách 2
+giây; `jobs: []` vì chưa từng chạy). Lượt thay thế chạy đủ 16 kịch bản trên HEAD mới hơn và **xanh** ⇒ không mất độ
+phủ. Cảm biến CI của hòm việc đã bỏ qua lượt huỷ từ 29/11 (`tools/test_tu_de_xuat_ci_bo_luot_huy_20261129.py`). Tách
+nhóm concurrency cho lượt lịch là thay đổi GitHub Actions — không cần, và ngoài thẩm quyền agent (CLAUDE.md §0.5).
+
 ## Bài học
 
 Thêm một luật ở nơi SINH trạng thái thì phải rà mọi nơi ĐỌC trạng thái đó trong cùng đợt (đo nhất quán, hòm việc,
