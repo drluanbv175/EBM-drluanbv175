@@ -47,19 +47,53 @@ Chỗ yếu của quy trình: các chốt kiểm đúng/sai từng lớp, nhưng
      ngoặc, thêm đoạn câu hỏi cho cả cụm.
 3. **Sổ cái không đo được ≠ 0 thẻ.** `the_so_cai=None` không sinh dòng «chờ» nào và hiện «⚪ chưa đo được» (§0.2).
 
+## Góp ý vòng 2 của bác sĩ — trình bày (05/12/2026, sau bản xem trước)
+
+Nguyên văn: «Trình bày phải rõ ràng đúng chuẩn hàng không ra hàng,phải thể hiện sự chuyên nghiệp;Với những vấn đề trong bảng
+Vấn đề phải rõ ràng,áp dụng ghi như vậy sao hiểu;đứt ở gì ,chờ gì,câu hỏi gì;Tất cả các nguyên tắc đã xây dựng cho hệ thống mà đưa
+ra cách trình bày như vậy thực sự không tốt».
+
+**Nguyên nhân.** Bản đầu vi phạm đúng tiêu chí «rõ cho người đọc» của các nguyên tắc hệ thống, theo hai cách:
+
+1. Bảng trang đầu chỉ có số trơn («7 · 25 · 1») và ký hiệu khâu («②», «④»). Người đọc phải tra chú thích mới hiểu.
+2. Thẻ khuyến cáo là một khối trích dẫn nối liền ①→⑤. Trình xem Markdown chuẩn (và Obsidian khi bật «strict line breaks») gộp các
+   dòng đó thành MỘT đoạn văn.
+
+Chốt cũ chỉ kiểm nội dung đúng hay sai. Không chốt nào kiểm «ô có chữ giải nghĩa» hay «mỗi trường một hàng».
+
+**Cách vá.**
+
+- Mỗi khuyến cáo có tiêu đề có số, kèm bảng «Khâu | Nội dung», mỗi khâu một hàng; trường trống thì không sinh hàng.
+- Trang hồ sơ đánh số mục 1–8:
+  - «Thông tin chung» là bảng;
+  - có chú giải màu;
+  - bảng tóm tắt khuyến cáo đặt trước phần chi tiết;
+  - «Chuỗi chứng cứ còn thiếu» là bảng: khâu · thiếu gì · mức · người xử lý;
+  - «Câu hỏi nghiên cứu còn mở» là bảng: thứ hạng · khuyến cáo · vì sao còn mở và cần loại nghiên cứu nào.
+- Bảng trang đầu:
+  - có bảng «Cách đọc bảng»;
+  - mọi ô ghi bằng lời, ví dụ «6 áp dụng ngay», «**Độ tin cậy:** 2 khuyến cáo áp dụng dựa chứng cứ thấp», «3 khuyến cáo cần xác
+    nhận điều kiện tại đơn vị», «9 câu hỏi — 6 còn bất định…»;
+  - ngày ghi dd/mm/yyyy.
+- Chốt mới `_bang_chuan` trong test:
+  - mọi hàng đều cột với tiêu đề;
+  - không ô dữ liệu nào chỉ có số, ký hiệu ①–⑥ hay gạch;
+  - miễn đúng ba thứ: cột «Số», cột «Thứ hạng», và ô ngày.
+
 ## Kiểm hồi quy
 
-- `tools/test_obsidian_van_de_20261205.py`: 44 test.
-- Kiểm đột biến 28 luật. Các luật gồm:
+- `tools/test_obsidian_van_de_20261205.py`: 47 test (sau vòng 2).
+- Kiểm đột biến 35 luật (sau vòng 2). Các luật gồm:
   - hai mức `cho_dut`;
   - `dat_ten`;
   - `chon_chuyen_khoa`;
   - màu sơ đồ;
   - sắp theo vần;
   - `da_cu`;
-  - manifest.
+  - manifest;
+  - luật trình bày: ô bằng lời, thoát «|», ngày dd/mm/yyyy, đứt xếp trước chờ, không hàng rỗng.
 
-  Kết quả: 28/28 đột biến bị bắt, phục hồi thì xanh.
+  Kết quả: 35/35 đột biến bị bắt, phục hồi thì xanh.
 - Nhãn căn cứ chuẩn mực được chốt khớp đúng 5 mã `NORMATIVE_BASES` của cổng (đọc bằng `ast`).
-- Bộ test Obsidian cũ: 597 đạt.
+- Toàn bộ test Obsidian: 644 đạt.
 - Vault thử dựng trên dữ liệu thật, ngoài OneDrive: exporter mã 0, 117 hồ sơ, 0 liên kết gãy thật.

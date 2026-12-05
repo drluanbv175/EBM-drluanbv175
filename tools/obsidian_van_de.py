@@ -26,7 +26,7 @@ import unicodedata
 from dataclasses import dataclass
 
 THU_MUC = "00 Vấn đề lâm sàng"
-PHIEN_BAN = 1                  # đổi khuôn trang hồ sơ ⇒ tăng số này (manifest `van_de.phien_ban`) — KHÔNG đụng PHIEN_BAN_KHUON chung
+PHIEN_BAN = 2                  # đổi khuôn trang hồ sơ ⇒ tăng số này (manifest `van_de.phien_ban`) — KHÔNG đụng PHIEN_BAN_KHUON chung
 CUNG_CO_KIEM_CHUNG = "Cần bác sĩ kiểm chứng"
 CHUA_XEP = "Chưa xếp chuyên khoa"
 BAN_TIN = "Bản tin cập nhật & công cụ"
@@ -35,7 +35,6 @@ TY_LE_CK_PHU = 25              # chuyên khoa phụ: điểm ≥ chừng này % 
 NGUONG_CK_PHU = 3
 DIEM_GAN = 100                 # nhóm được NGƯỜI gắn với dashboard (phiếu tháng) nặng hơn mọi số nguồn chung
 TRAN_TIEU_DE = 80
-TRAN_KHUYEN_CAO_MO = 12        # ≤ chừng này mục «Áp dụng ngay» ⇒ thẻ mở sẵn; nhiều hơn ⇒ gập (trang dài vẫn quét được)
 TRAN_CAU_HOI_MO = 15
 RE_BAN_TIN = re.compile(r"(?i)uptodate|bản tin|cập nhật[^·]*tuần|\btuần\b|công cụ|congcu|capnhattuan")
 _TACH = re.compile(r"\s+[—–]\s+|:\s+|\s+·\s+|\s+-\s+|;\s+")
@@ -43,7 +42,6 @@ _TACH = re.compile(r"\s+[—–]\s+|:\s+|\s+·\s+|\s+-\s+|;\s+")
 GRADE = {"high": "Cao", "mod": "Trung bình", "low": "Thấp", "vlow": "Rất thấp", "na": "Không phân hạng GRADE", "": "Không phân hạng GRADE"}
 DEC = {"apply": "Áp dụng ngay", "consider": "Cân nhắc chọn lọc", "notyet": "Chưa đủ để đổi thực hành", "": "Chưa ghi quyết định"}
 THU_TU_DEC = ("apply", "consider", "notyet", "")
-CALLOUT = {"apply": "success", "consider": "info", "notyet": "note", "": "note"}
 # Đúng 5 mã `NORMATIVE_BASES` của cổng `verify_dashboard.py` (mã lạ ⇒ hiện nguyên mã, cổng đã chặn ở nguồn).
 CHUAN_MUC = {"contraindication": "chống chỉ định", "drug-label": "nhãn thuốc của cơ quan quản lý",
              "official-classification": "phân loại/tiêu chuẩn chính thức", "guideline-strong-rec": "khuyến cáo mạnh của hướng dẫn",
@@ -67,6 +65,14 @@ MM_KIEU = ("classDef lanh fill:#e8f5e9,stroke:#2e7d32,color:#111",
 MM_CHI_THI = '%%{init: {"flowchart": {"wrappingWidth": 170, "nodeSpacing": 16, "rankSpacing": 26, "padding": 6}}}%%'
 LOAI_KT = {"rut": "Nguồn đã rút / có quan ngại", "chua_du": "Chưa đủ để đổi thực hành", "ap_dung_yeu": "Áp dụng trên chứng cứ Thấp/Rất thấp",
            "bat_dinh": "Còn bất định"}
+# Vì sao mục đó là câu hỏi còn mở và cần loại nghiên cứu nào — cùng luật `obsidian_khoang_trong.phan_loai` (mã ↔ nghĩa).
+LOAI_KT_VI_SAO = {"rut": "nguồn đã rút hoặc có quan ngại — cần chứng cứ thay thế",
+                  "chua_du": "chứng cứ chưa đủ để đổi thực hành — cần nghiên cứu xác nhận",
+                  "ap_dung_yeu": "đang áp dụng trên chứng cứ Thấp/Rất thấp — cần chứng cứ chất lượng cao hơn",
+                  "bat_dinh": "kết quả còn bất định — cần nghiên cứu làm rõ lợi – hại"}
+LOAI_KT_NGAN = {"rut": "nguồn đã rút", "chua_du": "chưa đủ chứng cứ", "ap_dung_yeu": "áp dụng trên chứng cứ thấp", "bat_dinh": "còn bất định"}
+NGUOI_XU_LY = {"dut": "Hệ thống — bổ sung tại dashboard nguồn, qua lại cổng liêm chính",
+               "cho": "Bác sĩ — xác nhận hoặc duyệt (thẩm quyền bác sĩ)"}
 
 
 @dataclass(frozen=True)
@@ -135,6 +141,18 @@ def _mm(s, toi_da: int = 60) -> str:
     t = re.sub(r"%+", "%", t)
     t = re.sub(r"\s+", " ", t).strip()
     return (t[:toi_da - 1].rstrip() + "…") if len(t) > toi_da else (t or "—")
+
+
+def _o_bang(s) -> str:
+    """Chữ trong MỘT ô bảng Markdown: như `_o`, thêm thoát «|» (không làm vỡ cột)."""
+    return _o(s).replace("|", "\\|")
+
+
+def ngay_vn(s) -> str:
+    """Ngày ISO «2026-11-14» ⇒ «14/11/2026» (cách ghi ngày của người đọc); chuỗi khác giữ nguyên văn."""
+    t = _o(s)
+    m = re.fullmatch(r"(\d{4})-(\d{2})-(\d{2})", t)
+    return "%s/%s/%s" % (m.group(3), m.group(2), m.group(1)) if m else t
 
 
 def _cat(t: str, toi_da: int) -> str:
@@ -290,8 +308,8 @@ DUT, CHO = "dut", "cho"        # hai mức của một chỗ hở: «đứt» (t
 
 
 def cho_dut(v: VanDe) -> dict:
-    """{mã khâu: [(mức, câu mô tả)]} — luật đo được, KHÔNG phán chất lượng nghiên cứu. Mức DUT = chuỗi đứt vì THIẾU dữ liệu/chứng cứ;
-    mức CHO = chuỗi chờ một việc thuộc THẨM QUYỀN bác sĩ (máy không làm thay):
+    """{mã khâu: [(mức, câu đầy đủ, câu ngắn cho ô bảng)]} — luật đo được, KHÔNG phán chất lượng nghiên cứu. Mức DUT = chuỗi đứt vì
+    THIẾU dữ liệu/chứng cứ; mức CHO = chuỗi chờ một việc thuộc THẨM QUYỀN bác sĩ (máy không làm thay):
       ① DUT nguồn đã rút/có quan ngại; nghiên cứu (không phải hướng dẫn/nhãn) không có PMID/DOI ⇒ không kiểm được nguồn và rút bài;
       ② DUT «Áp dụng ngay» trên chứng cứ Thấp/Rất thấp; «Áp dụng ngay» không phân hạng mà không khai căn cứ chuẩn mực;
       ③ DUT «Áp dụng ngay» chưa ghi việc làm cụ thể (action); chủ đề chưa có khung lợi – hại (EtD);
@@ -301,47 +319,99 @@ def cho_dut(v: VanDe) -> dict:
       ⑤ DUT «Áp dụng ngay» không có con số lợi ích cho người bệnh mà cũng không dựa căn cứ chuẩn mực; «Áp dụng ngay» chưa ghi theo dõi.
     ⑥ (câu hỏi còn mở) không phải «đứt» — là đầu vào của nghiên cứu; trình bày riêng.
     Đo trên kho thật 05/12/2026: gộp nhãn «[CẦN…]» vào «đứt» làm ④ cam ở 105/117 vấn đề — tín hiệu mất nghĩa, và sai bản chất (đó
-    là việc chờ xác nhận, không phải dữ liệu thiếu)."""
+    là việc chờ xác nhận, không phải dữ liệu thiếu). Câu ngắn dùng cho bảng trang đầu: bác sĩ 05/12/2026 chê ô chỉ có ký hiệu «②»,
+    «④» là không hiểu «đứt ở gì, chờ gì» ⇒ mỗi ô ghi bằng lời: khâu + thiếu gì + bao nhiêu."""
     ap = [m for m in v.muc if m.dec == "apply"]
     d: dict = {k[0]: [] for k in KHAU[:5]}
     rut = [m for m in v.muc if m.rut in ("da-rut", "quan-ngai")]
     if rut:
-        d["1"].append((DUT, "%d nguồn ĐÃ RÚT hoặc có quan ngại — %s" % (len(rut), _ds_so(rut))))
+        d["1"].append((DUT, "%d nguồn ĐÃ RÚT hoặc có quan ngại — %s" % (len(rut), _ds_so(rut)),
+                       "%d nguồn đã rút hoặc có quan ngại" % len(rut)))
     kd = [m for m in v.muc if not m.co_dinh_danh and not _la_huong_dan(m)]
     if kd:
-        d["1"].append((DUT, "%d nghiên cứu không có PMID/DOI — không kiểm được nguồn và rút bài (%s)" % (len(kd), _ds_so(kd))))
+        d["1"].append((DUT, "%d nghiên cứu không có PMID/DOI — không kiểm được nguồn và rút bài (%s)" % (len(kd), _ds_so(kd)),
+                       "%d nghiên cứu thiếu PMID/DOI" % len(kd)))
     yeu = [m for m in ap if m.grade in ("low", "vlow")]
     if yeu:
-        d["2"].append((DUT, "%d mục «Áp dụng ngay» trên chứng cứ Thấp/Rất thấp (%s)" % (len(yeu), _ds_so(yeu))))
+        d["2"].append((DUT, "%d khuyến cáo «Áp dụng ngay» dựa chứng cứ Thấp/Rất thấp (%s)" % (len(yeu), _ds_so(yeu)),
+                       "%d khuyến cáo áp dụng dựa chứng cứ thấp" % len(yeu)))
     na = [m for m in ap if m.grade in ("na", "") and not m.chuan_muc]
     if na:
-        d["2"].append((DUT, "%d mục «Áp dụng ngay» không phân hạng mà không khai căn cứ chuẩn mực (%s)" % (len(na), _ds_so(na))))
+        d["2"].append((DUT, "%d khuyến cáo «Áp dụng ngay» không phân hạng mà không khai căn cứ chuẩn mực (%s)" % (len(na), _ds_so(na)),
+                       "%d khuyến cáo áp dụng không phân hạng, thiếu căn cứ" % len(na)))
     kh = [m for m in ap if not m.hanh_dong]
     if kh:
-        d["3"].append((DUT, "%d mục «Áp dụng ngay» chưa ghi việc làm cụ thể ở phòng khám (%s)" % (len(kh), _ds_so(kh))))
+        d["3"].append((DUT, "%d khuyến cáo «Áp dụng ngay» chưa ghi việc làm cụ thể ở phòng khám (%s)" % (len(kh), _ds_so(kh)),
+                       "%d khuyến cáo áp dụng chưa ghi việc làm" % len(kh)))
     if not v.etd:
-        d["3"].append((DUT, "chưa có khung cân nhắc lợi – hại (EtD) cho vấn đề này"))
+        d["3"].append((DUT, "chưa có khung cân nhắc lợi – hại (EtD) cho vấn đề này", "chưa có khung lợi – hại (EtD)"))
     if not v.nen_lam:
-        d["4"].append((DUT, "chưa có danh sách «nên làm ngay»"))
+        d["4"].append((DUT, "chưa có danh sách «nên làm ngay»", "chưa có danh sách việc nên làm"))
     if not v.co_do:
-        d["4"].append((DUT, "chưa có danh sách cờ đỏ / ngưỡng chuyển tuyến"))
+        d["4"].append((DUT, "chưa có danh sách cờ đỏ / ngưỡng chuyển tuyến", "chưa có danh sách cờ đỏ"))
     bc = [m for m in ap if "[CẦN" in m.boi_canh]
     if bc:
-        d["4"].append((CHO, "%d mục áp dụng chờ bác sĩ xác nhận điều kiện tại đơn vị — nhãn «[CẦN…]» (%s)" % (len(bc), _ds_so(bc))))
+        d["4"].append((CHO, "%d khuyến cáo áp dụng chờ bác sĩ xác nhận điều kiện tại đơn vị — nhãn «[CẦN…]» (%s)" % (len(bc), _ds_so(bc)),
+                       "%d khuyến cáo cần xác nhận điều kiện tại đơn vị" % len(bc)))
     if v.the_so_cai == 0:
-        d["4"].append((CHO, "chưa có thẻ nào của bản này trong sổ cái EBM_MASTER (Cổng B — bác sĩ duyệt nạp)"))
+        d["4"].append((CHO, "chưa có thẻ nào của bản này trong sổ cái EBM_MASTER (Cổng B — bác sĩ duyệt nạp)",
+                       "chưa nạp sổ cái (Cổng B)"))
     ks = [m for m in ap if not m.loi_ich and not m.chuan_muc]
     if ks:
-        d["5"].append((DUT, "%d mục «Áp dụng ngay» không có con số lợi ích cho người bệnh (%s)" % (len(ks), _ds_so(ks))))
+        d["5"].append((DUT, "%d khuyến cáo «Áp dụng ngay» không có con số lợi ích cho người bệnh (%s)" % (len(ks), _ds_so(ks)),
+                       "%d khuyến cáo áp dụng thiếu con số lợi ích" % len(ks)))
     td = [m for m in ap if not m.theo_doi]
     if td:
-        d["5"].append((DUT, "%d mục «Áp dụng ngay» chưa ghi cách theo dõi (%s)" % (len(td), _ds_so(td))))
+        d["5"].append((DUT, "%d khuyến cáo «Áp dụng ngay» chưa ghi cách theo dõi (%s)" % (len(td), _ds_so(td)),
+                       "%d khuyến cáo áp dụng chưa ghi theo dõi" % len(td)))
     return {k: x for k, x in d.items() if x}
 
 
 def khau_theo_muc(dut: dict, muc_do: str) -> list:
     """Mã các khâu có ít nhất một chỗ hở ở mức `muc_do`."""
-    return sorted(k for k, ds in dut.items() if any(m == muc_do for m, _ in ds))
+    return sorted(k for k, ds in dut.items() if any(x[0] == muc_do for x in ds))
+
+
+def o_cho_ho(dut: dict, muc_do: str, khi_trong: str, nhan_khau: bool = True) -> str:
+    """Ô bảng các chỗ hở ở mức `muc_do`, theo thứ tự khâu. `nhan_khau` ⇒ mỗi khâu MỘT dòng «**Khâu:** thiếu gì; thiếu gì»
+    (cột «còn thiếu» — người đọc cần biết khâu nào); ngược lại mỗi việc một dòng, không nhắc khâu (cột «chờ bác sĩ» — mọi việc
+    chờ đều ở khâu ④, nhắc lại chỉ gây nhiễu). Không có ⇒ `khi_trong`."""
+    ten = {k: t for k, _, t, _ in KHAU}
+    dong = []
+    for k in sorted(dut):
+        ds = [x[2] for x in dut[k] if x[0] == muc_do]
+        if not ds:
+            continue
+        if nhan_khau:
+            dong.append("**%s:** %s" % (ten[k], "; ".join(ds)))
+        else:
+            dong.extend(x[:1].upper() + x[1:] for x in ds)
+    return "<br>".join(dong) if dong else khi_trong
+
+
+def o_khuyen_cao(v: VanDe) -> str:
+    """Ô bảng «Khuyến cáo»: số khuyến cáo theo từng quyết định, ghi bằng lời, mỗi quyết định một dòng."""
+    q = dem(v)["quyet"]
+    dong = ["%d áp dụng ngay" % q["apply"], "%d cân nhắc chọn lọc" % q["consider"], "%d chưa đủ để áp dụng" % q["notyet"]]
+    khac = sum(1 for m in v.muc if m.dec not in ("apply", "consider", "notyet"))
+    if khac:
+        dong.append("%d chưa ghi quyết định" % khac)
+    return "<br>".join(dong)
+
+
+def o_cau_hoi(v: VanDe) -> str:
+    """Ô bảng «Câu hỏi nghiên cứu còn mở»: tổng số + số theo loại (vì sao còn mở); lớp khoảng trống không nạp ⇒ «Chưa đo được»."""
+    if not v.co_kt:
+        return "Chưa đo được"
+    if not v.kts:
+        return "Không có"
+    loai: dict = {}
+    for _, ma, _, _ in v.kts:
+        k = ma[0] if ma else ""
+        loai[k] = loai.get(k, 0) + 1
+    dong = ["%d câu hỏi" % len(v.kts)]
+    dong += ["%d %s" % (loai[k], LOAI_KT_NGAN.get(k, k or "chưa phân loại")) for k in sorted(loai, key=lambda x: (-loai[x], x))]
+    return "<br>".join(dong)
 
 
 def dem(v: VanDe) -> dict:
@@ -361,7 +431,8 @@ def dem(v: VanDe) -> dict:
 
 # ───────────────────────────── sơ đồ ─────────────────────────────
 def so_do(v: VanDe, dut: dict | None = None) -> list[str]:
-    """Sơ đồ Mermaid sáu khâu cho MỘT vấn đề: mỗi ô ghi số đo thật; khâu có chỗ đứt tô cam, có nguồn đã rút tô đỏ; ⑥ quay về ①."""
+    """Sơ đồ Mermaid sáu khâu cho MỘT vấn đề: mỗi ô ghi số đo thật; khâu đứt tô cam, chờ bác sĩ tô vàng, có nguồn đã rút tô đỏ;
+    ⑥ quay về ①."""
     dut = cho_dut(v) if dut is None else dut
     d = dem(v)
     tk = " · ".join("%s %d" % (t, n) for t, n in sorted(d["tk"].items(), key=lambda kv: (-kv[1], kv[0])))
@@ -371,7 +442,7 @@ def so_do(v: VanDe, dut: dict | None = None) -> list[str]:
         "2": "② Độ tin cậy<br/>Cao %d · TB %d · Thấp %d · Rất thấp %d · không phân hạng %d" % (h["high"], h["mod"], h["low"], h["vlow"], h["na"]),
         "3": "③ Khuyến cáo<br/>áp dụng %d · cân nhắc %d · chưa %d" % (d["quyet"]["apply"], d["quyet"]["consider"], d["quyet"]["notyet"]),
         "4": "④ Phòng khám<br/>nên làm %d · không nên %d · cờ đỏ %d" % (len(v.nen_lam), len(v.khong_nen), len(v.co_do)),
-        "5": "⑤ Người bệnh<br/>%d mục áp dụng: có con số lợi ích %d · dựa căn cứ chuẩn mực %d" % (d["ap"], d["co_so"], d["chuan_muc"]),
+        "5": "⑤ Người bệnh<br/>%d khuyến cáo áp dụng: có con số lợi ích %d · dựa căn cứ chuẩn mực %d" % (d["ap"], d["co_so"], d["chuan_muc"]),
         "6": ("⑥ Còn mở<br/>%d câu hỏi cho nghiên cứu" % len(v.kts)) if v.co_kt else "⑥ Còn mở<br/>chưa đo được",
     }
     L = ["```mermaid", MM_CHI_THI, "flowchart LR"]
@@ -412,153 +483,157 @@ def so_do_chung() -> list[str]:
     return L
 
 
+CHU_GIAI_MAU = ("| Màu ô | Nghĩa |", "|---|---|",
+                "| Xanh lá | Khâu liền mạch theo các luật kiểm |",
+                "| Cam | Chuỗi đứt — thiếu dữ liệu hoặc chứng cứ |",
+                "| Vàng, viền đứt | Chờ bác sĩ xác nhận hoặc duyệt |",
+                "| Đỏ | Có nguồn đã rút hoặc có quan ngại |",
+                "| Tím | Câu hỏi còn mở — đầu vào cho nghiên cứu |")
+
+
 # ───────────────────────────── trang hồ sơ ─────────────────────────────
-def _the(m: Muc, mo: bool) -> list[str]:
-    """Thẻ chuỗi chứng cứ của MỘT khuyến cáo: ① → ⑤, chữ dashboard nguyên văn."""
-    loai = "danger" if m.rut in ("da-rut", "quan-ngai") else CALLOUT.get(m.dec, "note")
-    dau = "%s · %s" % (m.idx, _o(m.tieu_de) or "(không tiêu đề)")
-    L = ["> [!%s]%s %s" % (loai, "+" if mo else "-", dau)]
-    nguon = " · ".join(x for x in (_o(m.thiet_ke), _o(m.nguon), _o(m.to_chuc) if m.to_chuc and m.to_chuc not in m.nguon else "",
-                                   _o(m.nam) if m.nam and m.nam not in m.nguon else "") if x)
-    L.append("> **① Nghiên cứu** — %s%s" % (nguon or "dashboard chưa ghi nguồn", (" · [[%s]]" % m.ho_so) if m.ho_so else ""))
+def _the(m: Muc) -> list[str]:
+    """Khuyến cáo MỘT mục: tiêu đề có số thứ tự + bảng «khâu → nội dung», mỗi khâu MỘT hàng (①→⑤), chữ dashboard NGUYÊN VĂN.
+    Bác sĩ 05/12/2026 chê khối chữ liền («trình bày phải rõ ràng … hàng ra hàng») ⇒ bảng, không phải đoạn văn nối các khâu."""
+    L = ["#### %s. %s" % (m.idx, _o(m.tieu_de) or "(không tiêu đề)"), ""]
     if m.rut == "da-rut":
-        L.append("> **⛔ Nguồn ĐÃ BỊ RÚT** — không dùng; xem hồ sơ nguồn.")
+        L += ["> [!danger] Nguồn ĐÃ BỊ RÚT — không dùng khuyến cáo này; xem hồ sơ nguồn.", ""]
     elif m.rut == "quan-ngai":
-        L.append("> **⚠ Nguồn có quan ngại (expression of concern)** — xem hồ sơ nguồn.")
-    if m.quan_the:
-        L.append("> *%s:* %s" % ("Áp dụng cho" if _la_huong_dan(m) else "Ai được nghiên cứu", _o(m.quan_the)))
-    hang = GRADE.get(m.grade, m.grade)
-    phu = []
+        L += ["> [!danger] Nguồn có quan ngại (expression of concern) — xem hồ sơ nguồn trước khi dùng.", ""]
+    nguon = " · ".join(x for x in (_o_bang(m.thiet_ke), _o_bang(m.nguon),
+                                   _o_bang(m.to_chuc) if m.to_chuc and m.to_chuc not in m.nguon else "",
+                                   _o_bang(m.nam) if m.nam and m.nam not in m.nguon else "") if x)
+    hang = [GRADE.get(m.grade, _o_bang(m.grade))]
     if m.grade_by:
-        phu.append("chấm: %s" % _o(m.grade_by))
+        hang.append("Người chấm: %s" % _o_bang(m.grade_by))
     if m.chuan_muc:
-        phu.append("căn cứ chuẩn mực: %s" % CHUAN_MUC.get(m.chuan_muc, _o(m.chuan_muc)))
-    L.append("> **② Độ tin cậy** — %s%s" % (hang, (" · " + " · ".join(phu)) if phu else ""))
-    L.append("> **③ Khuyến cáo** — %s%s" % (DEC.get(m.dec, m.dec), (" · %s" % _o(m.canh_bao)) if m.canh_bao else ""))
-    L.append("> **④ Ở phòng khám** — %s" % (_o(m.hanh_dong) or "dashboard chưa ghi việc làm cụ thể"))
-    if m.boi_canh:
-        L.append("> *Bối cảnh Việt Nam:* %s" % _o(m.boi_canh))
+        hang.append("Căn cứ chuẩn mực: %s" % CHUAN_MUC.get(m.chuan_muc, _o_bang(m.chuan_muc)))
+    quyet = ["**%s**" % DEC.get(m.dec, _o_bang(m.dec))] + (["Lưu ý: %s" % _o_bang(m.canh_bao)] if m.canh_bao else [])
     if m.loi_ich:
-        L.append("> **⑤ Người bệnh được gì** — %s" % _o(m.loi_ich))
+        loi = _o_bang(m.loi_ich)
     elif m.chuan_muc:
-        L.append("> **⑤ Người bệnh được gì** — không có con số kết cục; khuyến cáo dựa %s" % CHUAN_MUC.get(m.chuan_muc, _o(m.chuan_muc)))
+        loi = "Không có con số kết cục — khuyến cáo dựa %s" % CHUAN_MUC.get(m.chuan_muc, _o_bang(m.chuan_muc))
     else:
-        L.append("> **⑤ Người bệnh được gì** — dashboard chưa ghi con số kết cục")
-    if m.an_toan:
-        L.append("> *Cái giá / an toàn:* %s" % _o(m.an_toan))
-    if m.theo_doi:
-        L.append("> *Theo dõi:* %s" % _o(m.theo_doi))
+        loi = "Dashboard chưa ghi con số kết cục"
+    hang_bang = [("① Nguồn chứng cứ", (nguon or "Dashboard chưa ghi nguồn") + ((" · [[%s]]" % m.ho_so) if m.ho_so else "")),
+                 ("Đối tượng áp dụng" if _la_huong_dan(m) else "Đối tượng nghiên cứu", _o_bang(m.quan_the) if m.quan_the else ""),
+                 ("② Độ tin cậy", "<br>".join(hang)),
+                 ("③ Khuyến cáo", "<br>".join(quyet)),
+                 ("④ Việc làm ở phòng khám", _o_bang(m.hanh_dong) or "Dashboard chưa ghi việc làm cụ thể"),
+                 ("Điều kiện tại Việt Nam", _o_bang(m.boi_canh)),
+                 ("⑤ Lợi ích cho người bệnh", loi),
+                 ("Tác hại / an toàn", _o_bang(m.an_toan)),
+                 ("Theo dõi", _o_bang(m.theo_doi))]
+    L += ["| Khâu | Nội dung |", "|---|---|"]
+    L += ["| %s | %s |" % (k, t) for k, t in hang_bang if t]
     return L + [""]
 
 
 def trang(v: VanDe, ten_trang: str, ten_kt: str = "", ten_de_xuat: str = "", ten_ck: dict | None = None,
           ten_trang_dau: str = "00 Bắt đầu") -> list[str]:
-    """Thân trang hồ sơ của MỘT vấn đề (không gồm khung YAML). `ten_ck` = {chuyên khoa: tên trang chuyên khoa EndNote} để nối."""
+    """Thân trang hồ sơ của MỘT vấn đề (không gồm khung YAML). `ten_ck` = {chuyên khoa: tên trang chuyên khoa EndNote} để nối.
+    Bố cục đánh số 1–8; mọi dữ kiện nhiều trường đặt trong BẢNG, mỗi trường một hàng."""
     dut = cho_dut(v)
     d = dem(v)
     ten_ck = ten_ck or {}
     L = ["# %s" % ten_trang, ""]
-    mo_ta = [v.chuyen_khoa + ((" (cũng liên quan: %s)" % ", ".join(v.ck_phu)) if v.ck_phu else "")]
-    if v.cap_nhat:
-        mo_ta.append("cập nhật %s" % _o(v.cap_nhat))
-    mo_ta.append("%d điểm chứng cứ" % len(v.muc))
-    mo_ta.append("chi tiết đầy đủ: [[%s]]" % v.slug)
-    L.append("*%s*" % " · ".join(mo_ta))
-    L.append("")
     L.append("> [!warning] %s" % CUNG_CO_KIEM_CHUNG)
     L.append("> Trang sắp lại dashboard đã qua cổng liêm chính theo sáu khâu; chữ chép nguyên văn. Hệ chỉ ĐỀ XUẤT — áp dụng cho "
              "người bệnh khi bác sĩ duyệt.")
     L.append("")
-    L.append("> [!question] Câu hỏi lâm sàng")
-    L.append("> %s" % (_o(v.cau_hoi) or "dashboard chưa ghi câu hỏi"))
+    # 1 — thông tin chung
+    L += ["## 1. Thông tin chung", "", "| Mục | Nội dung |", "|---|---|"]
+    L.append("| Chuyên khoa | %s |" % (_o_bang(v.chuyen_khoa) + (("<br>Cũng liên quan: %s" % ", ".join(_o_bang(x) for x in v.ck_phu))
+                                                                  if v.ck_phu else "")))
+    L.append("| Câu hỏi lâm sàng | %s |" % (_o_bang(v.cau_hoi) or "Dashboard chưa ghi câu hỏi"))
+    pico_ten = {"P": "Đối tượng (P)", "I": "Can thiệp (I)", "C": "So sánh (C)", "O": "Kết cục (O)"}
     for k, t in v.pico:
         if t:
-            L.append("> - **%s:** %s" % (_o(k), _o(t)))
+            L.append("| %s | %s |" % (pico_ten.get(k, _o_bang(k)), _o_bang(t)))
+    L.append("| Khuyến cáo | %d — %s |" % (len(v.muc), o_khuyen_cao(v).replace("<br>", " · ")))
+    L.append("| Cập nhật lần cuối | %s |" % (ngay_vn(v.cap_nhat) or "Dashboard chưa ghi"))
+    L.append("| Ghi chú chứng cứ đầy đủ | [[%s]] |" % v.slug)
     L.append("")
-    L.append("> [!tip] Kết luận cho thực hành")
-    L.append("> %s" % (_o(v.ket_luan) or "dashboard chưa ghi kết luận"))
-    L.append("")
-    L.append("## Dòng chảy chứng cứ của vấn đề này")
-    L.append("")
-    L.append("*Đọc từ trái sang phải: nghiên cứu tạo ra chứng cứ → chứng cứ chắc đến đâu → thành khuyến cáo → làm gì ở phòng khám → "
-             "người bệnh được gì → còn câu hỏi nào, rồi quay lại nghiên cứu. Ô **xanh** = liền mạch · **cam** = chuỗi đứt (thiếu dữ "
-             "liệu/chứng cứ) · **vàng viền đứt** = chờ bác sĩ xác nhận/duyệt · **đỏ** = có nguồn đã rút. Chi tiết ở «Chuỗi bị đứt ở đâu».*")
-    L.append("")
+    # 2 — kết luận
+    L += ["## 2. Kết luận cho thực hành", "", "> [!tip] Kết luận", "> %s" % (_o(v.ket_luan) or "Dashboard chưa ghi kết luận"), ""]
+    # 3 — dòng chảy
+    L += ["## 3. Dòng chảy chứng cứ của vấn đề này", "",
+          "Đọc từ trái sang phải: nghiên cứu tạo ra chứng cứ → chứng cứ chắc đến đâu → thành khuyến cáo → làm gì ở phòng khám → "
+          "người bệnh được gì → còn câu hỏi nào, rồi quay lại nghiên cứu.", ""]
     L.extend(so_do(v, dut))
-    L.append("")
-    L.append("## Hôm nay ở phòng khám")
-    L.append("")
+    L += [""] + list(CHU_GIAI_MAU) + [""]
+    # 4 — phòng khám
+    L += ["## 4. Hôm nay ở phòng khám", ""]
     for loai, tieu, ds in (("check", "Nên làm ngay", v.nen_lam), ("failure", "Không nên làm", v.khong_nen),
                            ("danger", "Cờ đỏ — chuyển tuyến / cấp cứu", v.co_do)):
         L.append("> [!%s] %s" % (loai, tieu))
         if ds:
-            L.extend("> - %s" % _o(x) for x in ds)
+            L.extend("> %d. %s" % (i, _o(x)) for i, x in enumerate(ds, 1))
         else:
-            L.append("> dashboard chưa ghi")
+            L.append("> Dashboard chưa ghi.")
         L.append("")
-    L.append("## Từng khuyến cáo — chuỗi từ nghiên cứu đến người bệnh")
-    L.append("")
-    L.append("*Mỗi thẻ đi ①→⑤. Xanh lá = áp dụng ngay · xanh dương = cân nhắc chọn lọc · xám = chưa đủ để đổi thực hành · đỏ = nguồn "
-             "đã rút. Bấm tiêu đề thẻ để mở/gập. Số ở đầu thẻ = số mục trong ghi chú chi tiết.*")
+    # 5 — khuyến cáo
+    L += ["## 5. Các khuyến cáo — chuỗi từ nghiên cứu đến người bệnh", "",
+          "Số thứ tự trùng số mục ở ghi chú chứng cứ đầy đủ. Bảng tóm tắt trước, chi tiết từng khuyến cáo sau.", "",
+          "| Số | Khuyến cáo | Quyết định | Độ tin cậy | Loại nguồn |", "|---|---|---|---|---|"]
+    xep = [m for dec in THU_TU_DEC for m in v.muc if m.dec == dec] + [m for m in v.muc if m.dec not in THU_TU_DEC]
+    for m in xep:
+        L.append("| %s | %s%s | %s | %s | %s |" % (m.idx, _o_bang(m.tieu_de) or "(không tiêu đề)",
+                                                  " — **nguồn đã rút**" if m.rut == "da-rut" else
+                                                  (" — **nguồn có quan ngại**" if m.rut == "quan-ngai" else ""),
+                                                  DEC.get(m.dec, _o_bang(m.dec)), GRADE.get(m.grade, _o_bang(m.grade)),
+                                                  _loai_thiet_ke(m.thiet_ke).capitalize()))
     L.append("")
     for dec in THU_TU_DEC:
         ms = [m for m in v.muc if m.dec == dec]
-        if not ms:
-            continue
-        L.append("### %s (%d)" % (DEC[dec], len(ms)))
+        if ms:
+            L += ["### %s (%d)" % (DEC[dec], len(ms)), ""]
+            for m in ms:
+                L.extend(_the(m))
+    khac = [m for m in v.muc if m.dec not in THU_TU_DEC]
+    if khac:
+        L += ["### Quyết định khác (%d)" % len(khac), ""]
+        for m in khac:
+            L.extend(_the(m))
+    # 6 — chuỗi còn thiếu
+    L += ["## 6. Chuỗi chứng cứ còn thiếu ở đâu", ""]
+    hang = [(muc_do, so, ten, x[1]) for muc_do in (DUT, CHO) for k, so, ten, _ in KHAU[:5] for x in dut.get(k, []) if x[0] == muc_do]
+    if hang:
+        L += ["| Khâu | Còn thiếu gì | Mức | Người xử lý |", "|---|---|---|---|"]
+        L += ["| %s %s | %s | %s | %s |" % (so, ten, _o_bang(c), "Đứt — thiếu dữ liệu/chứng cứ" if muc_do == DUT else "Chờ bác sĩ",
+                                          NGUOI_XU_LY[muc_do]) for muc_do, so, ten, c in hang]
         L.append("")
-        mo = dec == "apply" and len(ms) <= TRAN_KHUYEN_CAO_MO
-        for m in ms:
-            L.extend(_the(m, mo or m.rut in ("da-rut", "quan-ngai")))
-    L.append("## Chuỗi bị đứt ở đâu")
-    L.append("")
-    co_dut = [(k, so, ten, c) for k, so, ten, _ in KHAU[:5] for m_, c in dut.get(k, []) if m_ == DUT]
-    co_cho = [(k, so, ten, c) for k, so, ten, _ in KHAU[:5] for m_, c in dut.get(k, []) if m_ == CHO]
-    if co_dut:
-        L.append("**Đứt — thiếu dữ liệu hoặc chứng cứ (sửa tại dashboard nguồn):**")
-        L.append("")
-        L.extend("- **%s %s** — %s" % (so, ten, c) for _, so, ten, c in co_dut)
-        L.append("")
-    if co_cho:
-        L.append("**Chờ bác sĩ — việc thuộc thẩm quyền bác sĩ:**")
-        L.append("")
-        L.extend("- **%s %s** — %s" % (so, ten, c) for _, so, ten, c in co_cho)
-        L.append("")
-    if not dut:
-        L.append("- Không phát hiện chỗ đứt nào theo các luật đo được (không có nghĩa là chứng cứ hoàn hảo).")
-    if d["chua_kiem_rut"]:
-        L.append("- ⚪ %d nguồn chưa có dấu vết kiểm rút bài còn hạn — «chưa kiểm» không có nghĩa là bài còn nguyên vẹn." % d["chua_kiem_rut"])
-    L.append("")
-    L.append("## Câu hỏi còn mở → hướng nghiên cứu")
-    L.append("")
-    if not v.co_kt:
-        L.append("⚪ Lớp khoảng trống không nạp được ở lượt này — chưa đo được, không phải «không còn câu hỏi».")
-    elif v.kts:
-        if ten_de_xuat:
-            L.append("*Khung đề xuất nghiên cứu và chứng cứ ứng viên cho từng câu hỏi: [[%s]] (tìm theo hạng #).*" % ten_de_xuat)
-            L.append("")
-        for hang, loai, idx, tieu in v.kts[:TRAN_CAU_HOI_MO]:
-            L.append("- **#%s** %s — mục %s: %s" % (hang, " · ".join(LOAI_KT.get(x, x) for x in loai), idx, _o(tieu)))
-        if len(v.kts) > TRAN_CAU_HOI_MO:
-            L.append("- … và %d câu hỏi khác%s." % (len(v.kts) - TRAN_CAU_HOI_MO, (" ở [[%s]]" % ten_kt) if ten_kt else ""))
     else:
-        L.append("- Lớp khoảng trống không xếp mục nào của vấn đề này là câu hỏi còn mở.")
+        L += ["Không phát hiện chỗ thiếu nào theo các luật kiểm (không có nghĩa là chứng cứ hoàn hảo).", ""]
+    if d["chua_kiem_rut"]:
+        L += ["⚪ %d nguồn chưa có dấu vết kiểm rút bài còn hạn — «chưa kiểm» không có nghĩa là bài còn nguyên vẹn." % d["chua_kiem_rut"], ""]
+    # 7 — câu hỏi còn mở
+    L += ["## 7. Câu hỏi nghiên cứu còn mở", ""]
+    if not v.co_kt:
+        L += ["⚪ Lớp khoảng trống không nạp được ở lượt này — chưa đo được, không phải «không còn câu hỏi».", ""]
+    elif v.kts:
+        L += ["Mỗi hàng là MỘT khuyến cáo mà chứng cứ chưa trả lời trọn — vì sao còn mở và cần loại nghiên cứu nào. Thứ hạng ưu tiên "
+              "tính trên toàn kho" + ((" — khung đề xuất nghiên cứu và chứng cứ ứng viên: [[%s]]." % ten_de_xuat) if ten_de_xuat else "."), "",
+              "| Thứ hạng | Khuyến cáo | Vì sao còn mở |", "|---|---|---|"]
+        for hang_kt, loai, idx, tieu in v.kts[:TRAN_CAU_HOI_MO]:
+            ly_do = [LOAI_KT_VI_SAO.get(x, LOAI_KT.get(x, x)) for x in loai] or ["chưa phân loại"]
+            L.append("| %s | %s. %s | %s |" % (hang_kt, idx, _o_bang(tieu), "<br>".join(x[:1].upper() + x[1:] for x in ly_do)))
+        L.append("")
+        if len(v.kts) > TRAN_CAU_HOI_MO:
+            L += ["… và %d câu hỏi khác%s." % (len(v.kts) - TRAN_CAU_HOI_MO, (" ở [[%s]]" % ten_kt) if ten_kt else ""), ""]
+    else:
+        L += ["Lớp khoảng trống không xếp khuyến cáo nào của vấn đề này là câu hỏi còn mở.", ""]
     if v.de_tai:
-        L.append("")
-        L.append("**Đề tài nghiên cứu đang chạm vấn đề này:** %s" % " · ".join("[[%s]]" % t for t in v.de_tai))
-    L.append("")
+        L += ["**Đề tài nghiên cứu đang chạm vấn đề này:** %s" % " · ".join("[[%s]]" % t for t in v.de_tai), ""]
+    # 8 — EtD
     if v.etd:
-        L.append("## Cân nhắc lợi – hại (khung EtD)")
-        L.append("")
-        L.append("| Khía cạnh | Nội dung |")
-        L.append("|---|---|")
+        L += ["## 8. Cân nhắc lợi – hại (khung EtD)", "", "| Khía cạnh | Nội dung |", "|---|---|"]
         nhan = dict(ETD)
         for k, t in v.etd:
             gt = STRENGTH.get(t, t) if k == "strength" else t
-            L.append("| %s | %s |" % (nhan.get(k, k), _o(gt).replace("|", "¦")))
+            L.append("| %s | %s |" % (nhan.get(k, k), _o_bang(gt)))
         L.append("")
-    L.append("## Xem thêm")
-    L.append("")
+    L += ["## Xem thêm", ""]
     L.append("- Ghi chú chứng cứ đầy đủ (sơ đồ nguồn, bảng chi tiết, thay đổi so với bản trước): [[%s]]" % v.slug)
     if v.ban_cu:
         L.append("- Các bản trước (%d): %s" % (len(v.ban_cu), " · ".join("[[%s]]" % s for s in v.ban_cu)))
@@ -590,43 +665,48 @@ def khoa_van(s: str) -> str:
     return "".join(c for c in t if not unicodedata.combining(c))
 
 
+COT_TRANG_DAU = (("Vấn đề lâm sàng", "Tên vấn đề — bấm để mở hồ sơ đọc theo sáu khâu."),
+                 ("Khuyến cáo", "Số khuyến cáo theo quyết định: áp dụng ngay · cân nhắc chọn lọc · chưa đủ để áp dụng."),
+                 ("Chuỗi chứng cứ còn thiếu", "Khâu nào thiếu dữ liệu hoặc chứng cứ và thiếu gì — hệ thống bổ sung tại dashboard nguồn."),
+                 ("Chờ bác sĩ duyệt", "Việc thuộc thẩm quyền bác sĩ: xác nhận điều kiện tại đơn vị, duyệt nạp sổ cái (Cổng B)."),
+                 ("Câu hỏi nghiên cứu còn mở", "Số khuyến cáo chứng cứ chưa trả lời trọn, chia theo lý do — đầu vào cho đề tài nghiên cứu."),
+                 ("Cập nhật", "Ngày cập nhật của bản dashboard hiện hành."))
+
+
 def phan_van_de(van_de: list, ten: dict) -> list[str]:
-    """Phần «Vấn đề lâm sàng theo chuyên khoa» của trang đầu."""
+    """Phần «Vấn đề lâm sàng theo chuyên khoa» của trang đầu: bảng «Cách đọc» trước, rồi mỗi chuyên khoa một bảng; MỌI ô ghi bằng
+    lời (bác sĩ 05/12/2026: «áp dụng ghi như vậy sao hiểu; đứt ở gì, chờ gì, câu hỏi gì») — không để số trơn hay ký hiệu một mình."""
     nhom: dict = {}
     for v in van_de:
         nhom.setdefault(v.chuyen_khoa, []).append(v)
     thu_tu = sorted((k for k in nhom if k not in (CHUA_XEP, BAN_TIN)), key=khoa_van) + [k for k in (BAN_TIN, CHUA_XEP) if k in nhom]
     L = ["## Vấn đề lâm sàng theo chuyên khoa", "",
-         "*Chuyên khoa theo cây nhóm EndNote của bác sĩ. Bấm tên vấn đề để mở hồ sơ. «Đứt ở» = khâu thiếu dữ liệu/chứng cứ; «Chờ bác "
-         "sĩ» = khâu chờ việc thuộc thẩm quyền bác sĩ (① nghiên cứu · ② độ tin cậy · ③ khuyến cáo · ④ phòng khám · ⑤ người bệnh); "
-         "«Câu hỏi còn mở» = số câu hỏi chuyển sang nghiên cứu.*", ""]
-    so = dict((k, s) for k, s, _, _ in KHAU)
+         "Chuyên khoa theo cây nhóm EndNote của bác sĩ; trong mỗi chuyên khoa, vấn đề xếp theo vần.", "",
+         "**Cách đọc bảng**", "", "| Cột | Ý nghĩa |", "|---|---|"]
+    L += ["| %s | %s |" % (c, y) for c, y in COT_TRANG_DAU]
+    L.append("")
+    dau_bang = "| " + " | ".join(c for c, _ in COT_TRANG_DAU) + " |"
+    ke = "|" + "---|" * len(COT_TRANG_DAU)
     for ck in thu_tu:
         ds = sorted(nhom[ck], key=lambda v: khoa_van(ten[v.slug]))
-        L.append("### %s (%d)" % (ck, len(ds)))
-        L.append("")
-        L.append("| Vấn đề | Áp dụng · cân nhắc · chưa | Đứt ở | Chờ bác sĩ | Câu hỏi còn mở | Cập nhật |")
-        L.append("|---|---|---|---|---|---|")
+        L += ["### %s (%d vấn đề)" % (ck, len(ds)), "", dau_bang, ke]
         for v in ds:
-            d = dem(v)
             dut = cho_dut(v)
-            phu = (" *(cũng: %s)*" % ", ".join(v.ck_phu)) if v.ck_phu else ""
-            L.append("| [[%s]]%s | %d · %d · %d | %s | %s | %s | %s |" % (
-                ten[v.slug], phu, d["quyet"]["apply"], d["quyet"]["consider"], d["quyet"]["notyet"],
-                " ".join(so[k] for k in khau_theo_muc(dut, DUT)) or "—", " ".join(so[k] for k in khau_theo_muc(dut, CHO)) or "—",
-                str(len(v.kts)) if v.co_kt else "⚪", _o(v.cap_nhat) or "—"))
+            phu = ("<br>*Cũng liên quan: %s*" % ", ".join(v.ck_phu)) if v.ck_phu else ""
+            L.append("| [[%s]]%s | %s | %s | %s | %s | %s |" % (
+                ten[v.slug], phu, o_khuyen_cao(v), o_cho_ho(dut, DUT, "Không phát hiện"), o_cho_ho(dut, CHO, "Không", nhan_khau=False),
+                o_cau_hoi(v), ngay_vn(v.cap_nhat) or "Chưa ghi"))
         L.append("")
     return L
 
 
 def phan_cach_doc() -> list[str]:
-    """Phần «Đọc một vấn đề theo sáu bước» của trang đầu."""
-    L = ["## Đọc một vấn đề theo sáu bước", "",
+    """Phần «Đọc một vấn đề theo sáu khâu» của trang đầu: sơ đồ + bảng khâu → câu hỏi khâu đó trả lời."""
+    L = ["## Đọc một vấn đề theo sáu khâu", "",
          "Mỗi vấn đề lâm sàng có MỘT trang hồ sơ đi đúng dòng chảy dưới đây — từ chỗ chứng cứ được tạo ra tới tác động trên người bệnh, "
-         "rồi quay lại câu hỏi cho nghiên cứu:", ""]
+         "rồi quay lại câu hỏi cho nghiên cứu.", ""]
     L.extend(so_do_chung())
-    L.append("")
-    for _, so, ten, mo_ta in KHAU:
-        L.append("- **%s %s** — %s." % (so, ten, mo_ta))
+    L += ["", "| Khâu | Trả lời câu hỏi |", "|---|---|"]
+    L += ["| %s %s | %s |" % (so, ten, mo_ta[:1].upper() + mo_ta[1:]) for _, so, ten, mo_ta in KHAU]
     L.append("")
     return L

@@ -1016,7 +1016,7 @@ def test_chi_muc_cap_nhat_noi_tiep_va_do_tuoi_chi_lay_ban_hien_hanh(tmp_path):
     phan = dau.split("## Vấn đề lâm sàng theo chuyên khoa")[1].split("## Phụ lục kỹ thuật")[0]
     assert "[[Câu hỏi A]]" in phan and "A_20260901" not in phan, "trang đầu chỉ liệt kê bản HIỆN HÀNH"
     hs = (vault / X.VD.THU_MUC / "Câu hỏi A.md").read_text(encoding="utf-8")
-    assert "chi tiết đầy đủ: [[A_20261120]]" in hs and "Các bản trước (1): [[A_20260901]]" in hs
+    assert "| Ghi chú chứng cứ đầy đủ | [[A_20261120]] |" in hs and "Các bản trước (1): [[A_20260901]]" in hs
     assert len(list((vault / X.VD.THU_MUC).glob("*.md"))) == 2, "một hồ sơ cho MỖI chủ đề hiện hành (A, C) — không cho bản cũ"
 
 
