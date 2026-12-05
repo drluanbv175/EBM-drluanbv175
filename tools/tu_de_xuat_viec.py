@@ -165,6 +165,45 @@ def viec_cong_cung_c1a(so_cc: str, khau: tuple[str, str | None] | None) -> tuple
             f"trach-nhiem --study {C1A} --gate G2")
 
 
+HUONG_DAN_G0_C1A = "HUONG_DAN_PI_CHOT_G3_G4_G10_20261017.md"
+
+
+def viec_g0_c1a(khau: tuple[str, str | None] | None, goc_mea: Path, goc: Path = REPO
+                ) -> tuple[int, str, str, str] | None:
+    """Dòng hòm việc khi study_readiness báo G0 của C1a «CHƯA được bác sĩ chốt» (05/12/2026 — kiểm toán, việc M3).
+
+    Sự cố: dòng cũ viết cứng 👤 «G0 chờ PI chốt — một cú đúp» với căn cứ là đường dẫn KHUÔN ngoặc nhọn tới
+    HUONG_DAN_…_20261017.md (khuôn không mở được — NTD-00 «đủ thông tin» chấm thiếu căn cứ) và không nhìn khâu
+    đang mở: từ 03/12 G0 của C1a đang MỞ CÓ KIỂM SOÁT bởi CAPA-20261203-01 — chốt lúc này là chốt bản đang sửa.
+    Nay lấy khâu từ `buoc_dang_mo` (`khau` của `khau_can_hoan_thien`):
+      • G0 mở bởi CAPA ⇒ 🤖: hệ sửa tại nguồn theo CAPA, kiểm bằng chốt G0, khoá lại phiên bản mới (P-13); PI chốt lại
+        G0 trên phiên bản mới khi hệ xong (NGUYÊN TẮC TỔNG (a), NTD-02 «máy làm xong phần mình trước khi trình»);
+      • G0 là khâu cần hoàn thiện, không CAPA ⇒ 👤 (TQ-01 chốt đề tài) với ĐƯỜNG DẪN THẬT tới nút và hướng dẫn — chỉ
+        nêu tệp có thật trên đĩa;
+      • khâu cần hoàn thiện ở SAU G0 ⇒ hai phép đo lệch nhau ⇒ None + ⚪ «chưa đo được» (không báo đỏ giả, không im);
+      • không đo được khâu (None) ⇒ giữ 👤 (thận trọng: không giấu việc của bác sĩ), căn cứ vẫn chỉ gồm tệp có thật."""
+    lenh_do = f"cd medical-ebm-automation && python3 tools/buoc_dang_mo.py --study {C1A}"
+    if khau and khau[0] != "G0":
+        _CHUA_DO.append(f"C1a: study_readiness báo G0 «CHƯA được bác sĩ chốt» mà buoc_dang_mo đo khâu cần hoàn thiện là "
+                        f"{khau[0]} — hai phép đo lệch, chưa kết luận; đo lại: {lenh_do}")
+        return None
+    if khau and khau[1]:
+        return (2, "🤖", f"C1a: G0 đang MỞ CÓ KIỂM SOÁT bởi {khau[1]} — hệ sửa tại nguồn theo CAPA, kiểm bằng chốt G0 và "
+                         "khoá lại phiên bản mới (P-13); PI chốt lại G0 (FINER · tính mới · ICTRP · PICO) trên phiên "
+                         "bản mới khi hệ xong",
+                f"{lenh_do} · cd medical-ebm-automation && python3 tools/capa.py xem --study {C1A} --ma {khau[1]}")
+    can_cu = []
+    nut = [t for t in ("Chot G0 C1a.command", "Chot G0 C1a.ps1") if (goc / t).is_file()]
+    if nut:
+        can_cu.append("mở «" + "» (Mac) / «".join(nut) + ("» (Windows)" if len(nut) > 1 else "»"))
+    hd = goc_mea / "exports" / C1A / HUONG_DAN_G0_C1A
+    if hd.is_file():
+        can_cu.append(f"hướng dẫn: medical-ebm-automation/exports/{C1A}/{HUONG_DAN_G0_C1A} BƯỚC 0b")
+    can_cu.append(f"đo lại: {lenh_do}; xong nhắn Claude «ghi biên bản xử lý G0»")
+    return (1, "👤", "C1a: G0 chờ PI chốt (FINER · tính mới · ICTRP · PICO)" + (" — một cú đúp" if nut else ""),
+            " — ".join(can_cu))
+
+
 def _chay(lenh: list[str], giay: int = 120, cwd: Path | None = None) -> str:
     _SO_GIAC_QUAN["chay"] += 1
     try:
@@ -2358,7 +2397,8 @@ def giac_quan_governor_nghien_cuu(goc_mea: Path | None = None, bay_gio: dt.datet
 
     Chỉ ĐỌC `medical-ebm-automation/state/governor/luot-gan-nhat.json` do tác vụ lịch `ebm-governor-nghien-cuu-tuan` ghi
     (lượt chạy vài phút — không chạy lại ở đây). Mỗi đề tài gộp thành ít dòng để hòm việc ≤ 12 dòng vẫn đọc được:
-      - vỡ khoá ⇒ 👤 ưu tiên 1, mỗi mục một dòng (bước đã khoá mà căn cứ đổi — mở lại bước là quyền bác sĩ);
+      - vỡ khoá ⇒ 🤖 ưu tiên 1, mỗi mục một dòng (bước đã khoá mà căn cứ đổi — hệ thay bằng phiên bản mới qua
+        CAPA theo P-13; 05/12/2026: trước ghi 👤 «quyền bác sĩ», trái danh mục thẩm quyền đóng NTD-01);
       - hệ còn việc ⇒ MỘT dòng 🤖 ưu tiên 2 (đếm + mục đầu);
       - chờ người có thẩm quyền ⇒ MỘT dòng 👤 ưu tiên 3 (đếm + vai + mục đầu);
       - gói ký có ba trục ĐẠT ⇒ 👤 ưu tiên 2 mỗi gói; gói chưa đạt đã nằm trong «hệ còn việc» (NTD-00: hệ quyết trước);
@@ -2430,12 +2470,19 @@ def giac_quan_governor_nghien_cuu(goc_mea: Path | None = None, bay_gio: dt.datet
                 # Bước 4 bác sĩ duyệt 03/12/2026 (governor ⑮): «Nếu một lỗi hệ thống cùng loại tái diễn thì Research
                 # Governor báo đỏ.» Việc phải làm là sửa BIỆN PHÁP của cơ chế hỏng (CAPA hệ thống), KHÔNG phải mở thêm
                 # khoá ⇒ không gắn nhãn «mở lại bước đã khoá»; giữ đủ chữ để thấy «TÁI DIỄN».
-                viec.append((1, "👤", f"Research Governor · {ma}: 🔴 {str(v.get('mo_ta'))[:260]} (chỉ tiêu bước 4: "
+                viec.append((1, "🤖", f"Research Governor · {ma}: 🔴 {str(v.get('mo_ta'))[:260]} (chỉ tiêu bước 4: "
                                       "0 lần mở khoá do lỗi hệ thống — hệ sửa biện pháp của cơ chế này qua CAPA hệ "
                                       "thống, không mở thêm khoá)", str(v.get("lenh") or lenh_dt)))
                 continue
-            viec.append((1, "👤", f"Research Governor · {ma}: 🔴 VỠ KHOÁ — {_mo(v)} (mở lại bước đã khoá là quyền "
-                                  "bác sĩ)", str((v or {}).get("lenh") or lenh_dt)))
+            # 05/12/2026 (kiểm toán, việc M2): «mở lại bước đã khoá» KHÔNG thuộc danh mục thẩm quyền đóng TQ-01..15
+            # (NTD-01) — P-13: khâu đã khoá chỉ được THAY bằng phiên bản mới qua CAPA (`so_khoa mo` → sửa tại nguồn →
+            # khoá vN+1), đó là việc hệ. Dòng cũ ghi 👤 «là quyền bác sĩ» rồi bị NTD-01 chuyển 🤖 «hệ làm» — hai nhãn
+            # ngược nhau trên cùng một dòng. Phần của người giữ đúng chỗ: PI xác nhận CAPA nghiêm trọng (gói ký
+            # `capa.py xac-nhan-pi`) và tiêu chí người trên phiên bản mới khi tới lượt.
+            viec.append((1, "🤖", f"Research Governor · {ma}: 🔴 VỠ KHOÁ — {_mo(v)} — hệ thay bằng phiên bản mới qua "
+                                  "CAPA (P-13: so_khoa mo → sửa tại nguồn → khoá vN+1); PI xác nhận CAPA nghiêm trọng "
+                                  "và tiêu chí người trên phiên bản mới khi tới lượt",
+                         str((v or {}).get("lenh") or lenh_dt)))
         he = [x for x in (st.get("viec_he") or []) if isinstance(x, dict)]
         if he:
             viec.append((2, "🤖", f"Research Governor · {ma}: hệ còn {len(he)} việc — đầu tiên: {_mo(he[0])}",
@@ -3388,17 +3435,19 @@ def main() -> int:
     out = _chay([str(VENV_PY),
                  str(_GOC_MEA / "tools" / "study_readiness.py"),
                  "--study", "hai-long-benh-nhan-C1a-BVQY175"])
-    if "CHƯA được bác sĩ chốt" in out:
-        # 17/10/2026: nút «Chot FINER» chỉ ghi 5 cờ FINER — G0 vẫn thiếu tính mới/ICTRP/PICO nên không đạt. Nút «Chot G0»
-        # (từ 11/10) làm trọn cả bốn việc; hướng dẫn từng màn hình ở HUONG_DAN_PI_CHOT_G3_G4_G10_20261017.md BƯỚC 0b.
-        de_xuat.append((1, "👤", "C1a: G0 chờ PI chốt (FINER · tính mới · ICTRP · PICO) — một cú đúp",
-                        "mở «Chot G0 C1a.command» (Mac) / .ps1 (Windows) — exports/<C1a>/"
-                        "HUONG_DAN_PI_CHOT_G3_G4_G10_20261017.md BƯỚC 0b; xong nhắn Claude «ghi biên bản xử lý G0»"))
-    # 04/10/2026: study_readiness nay đếm SÁU cổng cứng theo gate_contract («chữ ký thật: 0/6») thay vì 4 viết tay.
     _so_cc = so_cong_cung_chua_ky(out)
+    # 05/12/2026: đo khâu MỘT lần (buoc_dang_mo ~9 s) cho cả dòng G0 lẫn dòng cổng cứng.
+    _khau_c1a = khau_can_hoan_thien(_GOC_MEA, C1A) if ("CHƯA được bác sĩ chốt" in out or _so_cc) else None
+    if "CHƯA được bác sĩ chốt" in out:
+        # 17/10/2026: nút «Chot G0» làm trọn bốn việc (FINER · tính mới · ICTRP · PICO). 05/12/2026: dòng theo khâu đang
+        # mở + chỉ nêu tệp có thật — xem viec_g0_c1a.
+        _g0 = viec_g0_c1a(_khau_c1a, _GOC_MEA)
+        if _g0:
+            de_xuat.append(_g0)
+    # 04/10/2026: study_readiness nay đếm SÁU cổng cứng theo gate_contract («chữ ký thật: 0/6») thay vì 4 viết tay.
     if _so_cc:
         # 03/12/2026: «bước tiếp» lấy từ phép đo thứ tự khâu (buoc_dang_mo), không suy từ số chữ ký — xem docstring.
-        de_xuat.append(viec_cong_cung_c1a(_so_cc, khau_can_hoan_thien(_GOC_MEA, C1A)))
+        de_xuat.append(viec_cong_cung_c1a(_so_cc, _khau_c1a))
 
     # ⑥b BÌNH DUYỆT ĐỘC LẬP TRƯỚC MỐC NỘP/KHOÁ (14/11/2026): gói G10 đổi sau bản bình duyệt mới nhất — xem docstring.
     for uu, dong, lenh in giac_quan_binh_duyet_doc_lap(_GOC_MEA / "exports"):

@@ -64,7 +64,8 @@ def test_luot_day_du_gop_moi_de_tai_thanh_it_dong(tmp_path, tdx):
         "khong_do": [{"mo_ta": "hội đồng chưa đo"}]},
         khong_do_chung=[{"mo_ta": "list_studies hỏng"}], viec_he_chung=[{"mo_ta": "chụp sổ khoá", "lenh": "x chung"}])
     viec = tdx.giac_quan_governor_nghien_cuu(_mea(tmp_path, kq), bay_gio=BAY_GIO)
-    assert [(v[0], v[1]) for v in viec] == [(2, "🤖"), (1, "👤"), (2, "🤖"), (3, "👤"), (2, "👤")]
+    # 05/12/2026: vỡ khoá là việc HỆ (P-13 — thay bằng phiên bản mới qua CAPA), không phải 👤 (NTD-01).
+    assert [(v[0], v[1]) for v in viec] == [(2, "🤖"), (1, "🤖"), (2, "🤖"), (3, "👤"), (2, "👤")]
     assert viec[0][2] == "Research Governor: chụp sổ khoá" and viec[0][3] == "x chung"
     assert "c1a: 🔴 VỠ KHOÁ — G1 ĐÃ KHOÁ mà hội đồng HỎNG" in viec[1][2] and viec[1][3] == "x vo"
     assert "hệ còn 2 việc — đầu tiên: G4 ba trục chưa đạt" in viec[2][2] and viec[2][3] == "x he"
@@ -166,4 +167,5 @@ def test_bien_phap_khoa_chua_hieu_luc_khong_gan_nhan_mo_lai_khau(tmp_path, tdx):
     assert len(hl) == 1 and "TÁI DIỄN" in hl[0][2] and "VỠ KHOÁ" not in hl[0][2] and hl[0][3] == "x hieu-luc"
     assert "mở lại bước đã khoá" not in hl[0][2] and "chỉ tiêu bước 4" in hl[0][2]
     vo = [v for v in do if "KHOÁ BỊ PHÁ" in v[2]]
-    assert len(vo) == 1 and "🔴 VỠ KHOÁ" in vo[0][2] and "mở lại bước đã khoá là quyền bác sĩ" in vo[0][2]
+    assert len(vo) == 1 and "🔴 VỠ KHOÁ" in vo[0][2] and "hệ thay bằng phiên bản mới qua CAPA (P-13" in vo[0][2]
+    assert "quyền bác sĩ" not in vo[0][2] and all(v[1] == "🤖" for v in do)
