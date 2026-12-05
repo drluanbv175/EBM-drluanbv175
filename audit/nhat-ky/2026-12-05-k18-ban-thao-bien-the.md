@@ -29,6 +29,11 @@ K18 không báo thiếu những mục trên vì chuẩn của biến thể chưa
   trong cụm, tiến độ thực tế do tác giả khai ở `step_schedule_actual` (ô [CẦN] khi vắng), mẫu số ITT và hiệu ứng thời
   gian theo giai đoạn. G6 bắt chéo báo kết cục từng giai đoạn của từng trình tự, chỉ khi công thức nửa hiệu đã duyệt.
 - Giả lập bậc thang có lời khai tiến độ và câu Kết quả/kết luận đúng thiết kế.
+- CONSORT 2025 22a (số theo nhánh) và 25 (Bảng 1) chấm theo ĐƠN VỊ của chuẩn biến thể. Trọn vòng `rct_buoc_thang`
+  lần đầu trượt hai mục này: mẫu chung đòi «theo từng nhóm», trong khi CONSORT-SW 2018 mục 13a/15 báo theo điều kiện
+  hoặc trình tự được phân bổ, còn CONSORT crossover 2019 mục 13a/15 báo theo trình tự và giai đoạn.
+  `_CONSORT_BIEN_THE` thay yếu tố đơn vị của 22a, 25 theo nguyên văn chuẩn biến thể. Bậc thang còn đòi số NHẬN điều
+  kiện theo lịch. Bảng thay chỉ áp khi biến thể được khai: RCT song song vẫn đòi «nhóm», mẫu chung không nới.
 
 **Điểm yếu chốt lộ ra khi viết test (đã vá tại nguồn, không nới assertion):**
 - «kèm KTC 95%» không có số vẫn đạt yếu tố «có KTC số» ⇒ `_KTC_CO_SO` thêm lookahead loại «95 %» đứng một mình.
@@ -38,16 +43,28 @@ K18 không báo thiếu những mục trên vì chuẩn của biến thể chưa
   chứa chữ số, và có thêm mẫu «… quan sát được phân tích ở … cụm».
 - Dòng in đậm cả dòng không đánh số là TÊN MỤC với K18 (`la_tieu_de_nhan_manh`). Tiêu đề bảng sơ đồ bậc thang vì thế
   không phải bằng chứng cho 3a ⇒ G7 thêm câu dẫn văn xuôi; luật K18 giữ nguyên.
+- CONSORT 2025 24a (can thiệp như thực tế đã nhận) đạt GIẢ ở cả hai biến thể. Bậc thang: sổ sàng lọc không có hộp
+  «Nhận can thiệp…» nên G7 không in khối can thiệp đã triển khai, và 24a lấy câu mẫu số của mục 16 («… không lọc theo
+  tuân thủ») làm bằng chứng. Bắt chéo: khối in «người ở NHÓM can thiệp trước» và chỉ có giai đoạn 1. ⇒ Mẫu 24a loại
+  «tuân thủ» đứng sau «lọc theo»/«bất kể». Khối G7 nhận cả hộp «Nhận điều kiện theo lịch đã phân bổ» và gắn đơn vị
+  của biến thể: bậc thang báo theo điều kiện, bắt chéo báo theo trình tự và đủ hai giai đoạn.
+- Test 22/11 `test_g7_bac_thang_khong_nhan_ra_trinh_tu_thi_o_can` đỏ sau khi có khối G7 bậc thang (phần tóm tắt
+  nay là ô [CẦN], không còn rỗng). Assertion được viết lại theo đúng ý định gốc: số cụm theo trình tự là ô [CẦN],
+  không chép nhãn «cụm vào nhóm». Assertion không bị nới.
 
-**Kiểm hồi quy:** `tests/test_k18_bien_the_20261205.py` (30 ca: chuẩn áp dụng theo biến thể, bản thảo đủ yếu tố là
-đạt, bỏ từng yếu tố là thiếu, câu kế hoạch chép sang Kết quả không đạt, mẫu sơ đồ luồng, khối G7 bậc thang có/vắng lời
-khai, bắt chéo theo giai đoạn chỉ khi công thức nửa hiệu đã duyệt). 11 đột biến định kỳ K18BT-* trong
-`config/dot_bien_dinh_ky.json`, 11/11 bị bắt trên HEAD. Ở cấp hàm, bản thảo bậc thang đạt trọn CONSORT-SW 2018 và bản
-thảo bắt chéo đạt 14/14 mục.
+**Kiểm hồi quy:** `tests/test_k18_bien_the_20261205.py` có 43 ca: chuẩn áp dụng theo biến thể; bản thảo đủ yếu tố
+là đạt, bỏ từng yếu tố là thiếu; câu kế hoạch chép sang Kết quả không đạt; mẫu sơ đồ luồng; khối G7 bậc thang có và
+vắng lời khai; bắt chéo theo giai đoạn chỉ khi công thức nửa hiệu đã duyệt; CONSORT 2025 22a/25/24a theo đơn vị của
+biến thể; câu mẫu số không làm bằng chứng cho 24a. Sổ `config/dot_bien_dinh_ky.json` có 21 đột biến định kỳ K18BT-*.
+Ở cấp hàm, bản thảo bậc thang đạt trọn CONSORT-SW 2018 và bản thảo bắt chéo đạt 14/14 mục. Trọn vòng trên commit
+4ddce12f của repo y khoa: `rct_buoc_thang` và `rct_bat_cheo` đều khoá gói G10, 0 ô lỗi máy. 24a của cả hai lấy
+bằng chứng từ khối G7 «Can thiệp theo từng điều kiện/trình tự như đã triển khai». `cohort_its` vẫn đạt. Bắt chéo
+còn ⚪ CONSORT-ROUTINE 2021, là chuẩn có điều kiện chưa có tiêu chí K18 (cảnh báo, không tính là đạt).
 
-**Dạy agent:** `viet-ban-thao` (K18 theo biến thể; lệnh `ve_bieu_do.py mau-so-do-luong --bien-the`), `binh-duyet`
-(soát theo chuẩn của biến thể), `dieu-phoi-g7` (định tuyến mục thiếu của chuẩn biến thể), `phan-tich-thong-ke` (kết cục
-từng giai đoạn của từng trình tự trong thử nghiệm bắt chéo).
+**Dạy agent:** `viet-ban-thao` (K18 theo biến thể; CONSORT 2025 22a/25/24a theo đơn vị biến thể; lệnh
+`ve_bieu_do.py mau-so-do-luong --bien-the`), `binh-duyet` (soát theo chuẩn của biến thể), `dieu-phoi-g7` (định tuyến
+mục thiếu của chuẩn biến thể), `phan-tich-thong-ke` (kết cục từng giai đoạn của từng trình tự trong thử nghiệm bắt
+chéo).
 
 **Còn mở, có chủ đích:** CONSORT-ROUTINE 2021 (PMID 33926904) và các chuẩn biến thể khác chưa có tiêu chí K18 hiện
 báo «chưa đo» (trượt). Mỗi chuẩn cần bộ `_GHI_DE` riêng.
