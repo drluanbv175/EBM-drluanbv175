@@ -312,6 +312,9 @@ def _vault_tuoi(tmp_path, goc):
         if co is not None:
             tep[rel] = "0" * 16
     mf = {"phien_ban_khuon": X.PHIEN_BAN_KHUON, "tao_luc": "2026-12-03T10:00:00", "nguon": {}, "so_rut_sha": "", "tep": tep}
+    if X.DCC is not None:                              # trang «Dòng chảy chứng cứ» có sẵn, khớp sổ cái/gói triển khai (05/12/2026)
+        mf["tep"][X.DUONG_DONG_CHAY] = "0" * 16
+        mf["dong_chay"] = {"van_tay": X.van_tay_dong_chay(goc)}
     return vault, mf
 
 
