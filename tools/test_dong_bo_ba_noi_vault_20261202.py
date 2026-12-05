@@ -393,7 +393,9 @@ def _vault_moi(tmp_path, goc, **ghi_de):
           "tep": dict({rel: X.sha16(van) for rel, van in X.khung_nhin_bases().items()},
                       **{X.DUONG_BAN_DO_TRANG: "0" * 16, X.DUONG_DONG_BO: "0" * 16},
                       **({X.DUONG_THAY_DOI: "0" * 16} if X.TD is not None else {}),
-                      **({X.DUONG_VIEC_CHO: "0" * 16} if X.VC is not None else {}))}
+                      **({X.DUONG_VIEC_CHO: "0" * 16} if X.VC is not None else {}),
+                      # trang «Bản đồ vấn đề và khoảng trống» + «Khoảng trống và đề xuất nghiên cứu» (05/12/2026): thiếu trang ⇒ «cũ», cùng lý do
+                      **({X.DUONG_KHOANG_TRONG: "0" * 16, X.DUONG_DE_XUAT: "0" * 16} if X.KT is not None else {}))}
     if X.VC is not None:                               # trang «Việc đang chờ» (03/12/2026) khớp hai bản chụp hiện tại của `goc`
         mf["viec_cho"] = {"van_tay": X.van_tay_viec_cho(goc)}
     mf.update(ghi_de)

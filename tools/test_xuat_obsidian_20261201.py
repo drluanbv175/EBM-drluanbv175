@@ -808,6 +808,22 @@ def khoi_mm(text):
     return re.findall(r"```mermaid\n(.*?)\n```", text, re.S)
 
 
+def muc_md(text: str, tieu_de: str) -> str:
+    """Thân MỘT mục «## <tieu_de>» của ghi chú (tới mục «## » kế tiếp). Từ 05/12/2026 ghi chú chủ đề hiện hành có thêm sơ đồ
+    «Bản đồ vấn đề và khoảng trống» — phép đếm sơ đồ của một mục phải khoanh đúng mục đó, không đếm cả ghi chú."""
+    assert ("## %s\n" % tieu_de) in text, "thiếu mục %r" % tieu_de
+    return text.split("## %s\n" % tieu_de, 1)[1].split("\n## ", 1)[0]
+
+
+def bo_muc_khoang_trong(text: str) -> str:
+    """Ghi chú bỏ mục «Bản đồ vấn đề và khoảng trống» (lớp 05/12/2026, có phép thử riêng ở test_obsidian_khoang_trong_20261205)."""
+    dau = "## Bản đồ vấn đề và khoảng trống\n"
+    if dau not in text:
+        return text
+    truoc, sau = text.split(dau, 1)
+    return truoc + ("## " + sau.split("\n## ", 1)[1] if "\n## " in sau else "")
+
+
 _NHAN_CAM = re.compile(r'["`\\|;#<>\[\]{}]|%%')
 
 
@@ -815,7 +831,9 @@ def kiem_khoi_mm(khoi: str) -> None:
     """Kiểm CÚ PHÁP Mermaid ở mức dòng: chỉ các dạng ta sinh ra; nhãn không còn ký tự có nghĩa cú pháp; mọi lớp có classDef,
     mọi id trong `class` đã được định nghĩa. (Phân tích bằng mermaid.js thật làm ở bước kiểm trình duyệt.)"""
     dong = khoi.split("\n")
-    assert dong[0] == X.MM_CHI_THI and dong[1] == "flowchart LR"
+    # Chỉ thị khởi tạo: của exporter, hoặc của sơ đồ vấn đề (lớp khoảng trống 05/12/2026, nhãn dài hơn ⇒ ngắt dòng rộng hơn)
+    chi_thi = {X.MM_CHI_THI} | ({X.KT.MM_CHI_THI} if getattr(X, "KT", None) is not None else set())
+    assert dong[0] in chi_thi and dong[1] == "flowchart LR"
     nut, lop_dung, lop_def = set(), set(), set()
     for d in dong[2:]:
         m = re.match(r'^  ([A-Za-z0-9_]+)(\["|\(\[")(.*)("\]|"\]\))$', d)
@@ -894,9 +912,11 @@ def test_so_do_chu_de_hop_le_gioi_han_nhom_va_vien_do_cho_nguon_da_rut(tmp_path,
     muc_nhieu.append(muc(pmid="12000", title="Không rõ hạng", grade="na", dec="notyet"))
     rc, goc, vault = chay_dung(tmp_path, {"WebDashboard_EBM_A.html": dash('Câu "hỏi" [A] | B;', muc_nhieu)})
     t = (vault / X.THU_MUC_CHU_DE / "A.md").read_text(encoding="utf-8")
-    kh = khoi_mm(t)
+    kh = khoi_mm(muc_md(t, "Sơ đồ chứng cứ"))
     assert len(kh) == 1 and t.count("```") % 2 == 0 and "## Sơ đồ chứng cứ" in t
-    kiem_khoi_mm(kh[0])
+    assert len(khoi_mm(muc_md(t, "Bản đồ vấn đề và khoảng trống"))) == 1, "chủ đề hiện hành có đúng một sơ đồ vấn đề (05/12/2026)"
+    for k in khoi_mm(t):            # MỌI sơ đồ của ghi chú phải hợp cú pháp, kể cả sơ đồ vấn đề
+        kiem_khoi_mm(k)
     assert "Áp dụng ngay · 20 mục (vẽ 10)" in kh[0], "nhóm quá lớn phải nói rõ chỉ vẽ một phần"
     assert len(re.findall(r'^  i1_\d+\["', kh[0], re.M)) == 10
     assert re.search(r"class [\w,]*i1_2[\w,]* rut", kh[0]) and "⚠ 2 · " in kh[0], "mục đã rút phải mang lớp viền đỏ"
@@ -917,7 +937,9 @@ def test_ban_cu_va_ban_moi_trong_ghi_chu_chu_de(tmp_path):
     tc, tm = cu.read_text(encoding="utf-8"), moi.read_text(encoding="utf-8")
     assert "[!info] Đã có bản nối tiếp MỚI HƠN" in tc and "[[A_20261120]]" in tc and "## Thay đổi so với bản trước" not in tc
     assert "Đã có bản nối tiếp MỚI HƠN" not in tm and "## Thay đổi so với bản trước" in tm
-    assert len(khoi_mm(tc)) == 1 and len(khoi_mm(tm)) == 2
+    assert len(khoi_mm(bo_muc_khoang_trong(tc))) == 1 and len(khoi_mm(bo_muc_khoang_trong(tm))) == 2
+    assert "## Bản đồ vấn đề và khoảng trống" not in tc, "bản CŨ không mang bản đồ vấn đề (chỉ bản hiện hành)"
+    assert len(khoi_mm(muc_md(tm, "Bản đồ vấn đề và khoảng trống"))) == 1
     for k in khoi_mm(tm):
         kiem_khoi_mm(k)
     sec = tm.split("## Thay đổi so với bản trước")[1].split("## Bằng chứng chi tiết")[0]

@@ -232,6 +232,13 @@ try:
 except Exception:  # noqa: BLE001
     VC = None
 
+# Bản đồ vấn đề và khoảng trống (05/12/2026): đọc lại các trường dashboard để chỉ ra chỗ đã rõ/chưa rõ, xếp hạng khoảng trống,
+# khung đề xuất nghiên cứu theo luật + chứng cứ ứng viên (`tools/obsidian_khoang_trong.py`, hàm thuần). Không nạp được ⇒ TẮT lớp này.
+try:
+    KT = nap_module(Path(__file__).with_name("obsidian_khoang_trong.py"), "obsidian_khoang_trong")
+except Exception:  # noqa: BLE001
+    KT = None
+
 TRANG_THAI_TOM_TAT = ("co", "chua-co", "khong-do-duoc")
 
 
@@ -1008,7 +1015,7 @@ def thay_doi_so_voi_ban_truoc(pb: PhienBan, ten_map: dict | None) -> list[str]:
 
 
 def render_chu_de(cd: ChuDe, nguon_rut: NguonRut, ten_map: dict | None = None, pb: PhienBan | None = None,
-                  lien_quan: list | None = None, nhom: str | None = None) -> tuple[str, dict]:
+                  lien_quan: list | None = None, nhom: str | None = None, khoang_trong: list | None = None) -> tuple[str, dict]:
     """Ghi chú một chủ đề (trung thành với dashboard) + sơ đồ chứng cứ + (nếu có bản trước) phần thay đổi so với bản trước."""
     meta, summ, etd = cd.data.get("meta", {}) or {}, cd.data.get("summary", {}) or {}, cd.data.get("etd", {}) or {}
     items = cd.data.get("items") or []
@@ -1128,6 +1135,8 @@ def render_chu_de(cd: ChuDe, nguon_rut: NguonRut, ten_map: dict | None = None, p
             L.append("")
     if muc_so_do:
         L.extend(["## Sơ đồ chứng cứ", "", mm_chu_de(q, muc_so_do), "", CHU_THICH_SO_DO, ""])
+    if khoang_trong:
+        L.extend(khoang_trong)       # «Bản đồ vấn đề và khoảng trống» — chỉ bản hiện hành (05/12/2026)
     if pb is not None and pb.so_sanh:
         L.extend(thay_doi_so_voi_ban_truoc(pb, ten_map))
     if lien_quan:
@@ -1467,6 +1476,9 @@ def dung_chi_muc(cac_chu_de: list[ChuDe], khong: list[dict], hub: dict, dem_rut:
     L.extend(["", "## Bắt đầu từ đâu", ""]
              + (["- [[%s]] — **toàn cảnh**: các chủ đề xếp thành nhóm chung nguồn, nguồn cầu nối, đề tài nghiên cứu chạm tới phần nào (có bản đồ Canvas)."
                  % BD.TEN_TRANG] if co_ban_do and BD is not None else [])
+             + (["- [[%s]] — **vấn đề và khoảng trống**: từng chủ đề đã rõ ở đâu, chưa rõ ở đâu (chưa đủ để đổi thực hành · còn bất "
+                 "định · áp dụng trên chứng cứ thấp · kết luận ngược nhau); khoảng trống ưu tiên → [[%s]] (khung đề xuất nghiên cứu "
+                 "+ chứng cứ ứng viên)." % (KT.TEN_TRANG, KT.TEN_TRANG_DE_XUAT)] if KT is not None else [])
              + (["- [[%s]] — đề tài nghiên cứu thật: cổng G0–G10 đang ở đâu, chờ ai ký, trích nguồn nào (nối với kho chứng cứ hai chiều)."
                  % NC.TEN_CHI_MUC] if co_de_tai and NC is not None else [])
              + (["- [[%s]] — nguồn «Áp dụng ngay» ↔ EndNote: có bản ghi chưa, có toàn văn, gắn ★, gắn «đã rút», có tóm tắt tiếng Việt "
@@ -1595,6 +1607,72 @@ def tep_ban_do(kq) -> dict[str, str]:
     return ra
 
 
+DUONG_KHOANG_TRONG = "%s/%s.md" % (THU_MUC_CHI_MUC, KT.TEN_TRANG if KT is not None else "Bản đồ vấn đề và khoảng trống")
+# Cả hai trang ở «01 Chỉ mục»: lớp này dựng từ dashboard chứng cứ (luôn có), còn «02 Nghiên cứu» chỉ tồn tại khi có repo y khoa
+# (lớp G0–G10; máy không có repo thì thư mục đó không được sinh, và lượt không đo được sẽ giữ nguyên tệp có tiền tố đó).
+DUONG_DE_XUAT = "%s/%s.md" % (THU_MUC_CHI_MUC,
+                              KT.TEN_TRANG_DE_XUAT if KT is not None else "Khoảng trống và đề xuất nghiên cứu")
+_RE_NAM = re.compile(r"(19|20)\d{2}")
+
+
+def vao_khoang_trong(cac_chu_de: list[ChuDe], pb: dict, nguon_rut: NguonRut, ten_map: dict, nhom_cua: dict | None = None) -> list:
+    """Đầu vào THUẦN của lớp khoảng trống: CHỈ bản hiện hành; mỗi mục mang đúng các trường dashboard (quyết định, mức, PICO,
+    thiết kế, hiệu số, căn cứ chuẩn mực, nhãn «[CẦN…]» của `vn`) + khoá hồ sơ nguồn + cờ rút bài của lượt dựng. Thứ tự mục =
+    thứ tự trong dashboard (cùng số thứ tự với «Bằng chứng chi tiết»)."""
+    ra = []
+    for cd in sorted(cac_chu_de, key=lambda c: c.slug):
+        if not pb[cd.slug].hien_hanh:
+            continue
+        meta, etd = cd.data.get("meta", {}) or {}, cd.data.get("etd", {}) or {}
+        muc = []
+        for idx, it in enumerate(cd.data.get("items") or [], 1):
+            pmid, doi = dinh_danh_muc(it)
+            k = khoa_hub(pmid, doi)
+            ma, _ = nguon_rut.tra(pmid, doi)
+            nam = _RE_NAM.search(str(it.get("dateVersion") or ""))
+            hs = hieu_so(it.get("effect")) or re.sub(r"\s+", " ", str(it.get("effectText") or "")).strip()[:120]
+            muc.append(KT.MucVao(slug=cd.slug, idx=idx, tieu_de=str(it.get("title") or "(không tiêu đề)"),
+                                 dec=str(it.get("decision") or ""), grade=str(it.get("gradeLevel") or ""),
+                                 pico=KT.pico_tu_dashboard(it.get("pico")), thiet_ke=str(it.get("design") or ""),
+                                 khoa=k, ten_nguon=(ten_map or {}).get(k, "") if k else "", nam=nam.group(0) if nam else "",
+                                 hieu_so=hs, ci_qua_moc=KT.ci_qua_moc(it.get("effect")), chuan_muc=bool(it.get("normativeBasis")),
+                                 rut=ma in ("da-rut", "quan-ngai"), vn_can_xac_nhan="[CẦN" in str(it.get("vn") or "")))
+        ra.append(KT.ChuDeVao(slug=cd.slug, cau_hoi=str(meta.get("question") or cd.slug), nhom=(nhom_cua or {}).get(cd.slug, ""),
+                              chac_chan=str(etd.get("certainty") or "") if isinstance(etd, dict) else "", muc=tuple(muc)))
+    return ra
+
+
+def lop_khoang_trong(cac_chu_de: list[ChuDe], pb: dict, nguon_rut: NguonRut, ten_map: dict, kq_bd, trich: dict,
+                     ung_vien: dict | None) -> dict:
+    """{chu_de: [ChuDeVao], kts: [KhoangTrong], muc: {slug: [dòng mục trong ghi chú chủ đề]}} — hàm thuần."""
+    vao = vao_khoang_trong(cac_chu_de, pb, nguon_rut, ten_map, kq_bd.nhom if kq_bd is not None else None)
+    kts = KT.gom_khoang_trong(vao, {k: tuple(v) for k, v in (trich or {}).items()}, ung_vien)
+    return {"chu_de": vao, "kts": kts, "muc": {cd.slug: KT.muc_chu_de(cd, kts) for cd in vao}}
+
+
+def tep_khoang_trong(kt: dict, ung_vien: dict | None, ten_de_tai=None) -> dict[str, str]:
+    """Hai trang của lớp khoảng trống: bản đồ (01 Chỉ mục) + đề xuất nghiên cứu (02 Nghiên cứu)."""
+    ra = {}
+    for duong, loai, than in ((DUONG_KHOANG_TRONG, "chi-muc-khoang-trong", KT.trang_tong_quan(kt["chu_de"], kt["kts"])),
+                              (DUONG_DE_XUAT, "de-xuat-nghien-cuu", KT.trang_de_xuat(kt["chu_de"], kt["kts"], ung_vien, ten_de_tai))):
+        L = [khung_yaml({"ebm_sinh_tu_dong": True, "ebm_khuon": PHIEN_BAN_KHUON, "loai": loai, "so_khoang_trong": len(kt["kts"]),
+                         "tags": ["ebm/chi-muc"]}), ""]
+        L.extend(than)
+        L.extend(_cuoi())
+        ra[duong] = "\n".join(L) + "\n"
+    return ra
+
+
+def doc_ung_vien(goc: Path) -> dict | None:
+    """Tệp ứng viên chứng cứ của lớp khoảng trống (`<goc>/state/khoang-trong-ung-vien.json`); vắng/hỏng/sai khuôn ⇒ None."""
+    if KT is None:
+        return None
+    try:
+        return KT.kiem_ung_vien(json.loads((Path(goc) / "state" / KT.TEN_TEP_UNG_VIEN).read_text(encoding="utf-8")))
+    except (OSError, ValueError):
+        return None
+
+
 DUONG_DONG_BO = "%s/%s.md" % (THU_MUC_CHI_MUC, DBN.TEN_TRANG if DBN is not None else "Đồng bộ ba nơi")
 
 
@@ -1714,13 +1792,15 @@ def trang_dong_bo(anh: dict | None, hub: dict, ten_map: dict, cac_chu_de: list[C
 
 def dung_ban_sao(cac_chu_de: list[ChuDe], khong: list[dict], nguon_rut: NguonRut, hom_nay: dt.date,
                  de_tai: list | None = None, de_tai_cu: dict | None = None, kho_tom_tat=None,
-                 anh_doi_chieu: dict | None = None, viec_cho: tuple | None = None) -> dict[str, str]:
+                 anh_doi_chieu: dict | None = None, viec_cho: tuple | None = None,
+                 ung_vien: dict | None = None) -> dict[str, str]:
     """TOÀN BỘ nội dung vault: {đường dẫn tương đối: văn bản}. Hàm thuần — cùng đầu vào cho cùng đầu ra.
     `de_tai`: lớp nghiên cứu đã đo (None = không đo được/không có); `de_tai_cu`: phần `de_tai` của manifest lần trước,
     chỉ để giữ liên kết NGƯỢC ở hồ sơ nguồn khi lượt này không đo được lớp nghiên cứu. `kho_tom_tat`: kho bản tóm tắt tiếng Việt
     (None = không đo được ⇒ hồ sơ nguồn không có phần tóm tắt, thuộc tính `tom_tat_tieng_viet: khong-do-duoc`).
     `anh_doi_chieu`: ảnh chụp đối chiếu ba nơi (`doi_chieu_ba_noi.doc_anh_chup`); None ⇒ trang «Đồng bộ ba nơi» ghi ⚪ chưa đo.
-    `viec_cho`: (hòm việc, lượt governor) đã đọc (`doc_viec_cho`); None ⇒ trang «Việc đang chờ» ghi ⚪ không đo được."""
+    `viec_cho`: (hòm việc, lượt governor) đã đọc (`doc_viec_cho`); None ⇒ trang «Việc đang chờ» ghi ⚪ không đo được.
+    `ung_vien`: tệp ứng viên chứng cứ của lớp khoảng trống (`doc_ung_vien`); None ⇒ trang đề xuất ghi «chưa có lượt tìm»."""
     ra: dict[str, str] = {}
     pb = chuoi_phien_ban(cac_chu_de)
     hub = gom_hub(cac_chu_de, nguon_rut, pb)
@@ -1740,13 +1820,15 @@ def dung_ban_sao(cac_chu_de: list[ChuDe], khong: list[dict], nguon_rut: NguonRut
                 hang_dong_bo[k] = r
     dem_rut: dict[str, dict] = {}
     kq_bd = ban_do_tong_quan(cac_chu_de, hub, pb, ten_map, de_tai, de_tai_cu, hom_nay, kho_tom_tat) if BD is not None else None
+    trich = trich_theo_hub(de_tai, de_tai_cu) if NC is not None else {}
+    kt = lop_khoang_trong(cac_chu_de, pb, nguon_rut, ten_map, kq_bd, trich, ung_vien) if KT is not None else None
     for cd in cac_chu_de:
         van, dem = render_chu_de(cd, nguon_rut, ten_map, pb.get(cd.slug),
                                  lien_quan=kq_bd.lien_quan.get(cd.slug) if kq_bd else None,
-                                 nhom=kq_bd.nhom.get(cd.slug) if kq_bd else None)
+                                 nhom=kq_bd.nhom.get(cd.slug) if kq_bd else None,
+                                 khoang_trong=kt["muc"].get(cd.slug) if kt else None)
         ra["%s/%s.md" % (THU_MUC_CHU_DE, cd.slug)] = van
         dem_rut[cd.slug] = dem
-    trich = trich_theo_hub(de_tai, de_tai_cu) if NC is not None else {}
     for k, h in sorted(hub.items()):
         ra["%s/%s.md" % (THU_MUC_BANG_CHUNG, ten_map[k])] = render_hub(h, ten_map, trich.get(k),
                                                                        kq_bd.cung_trich.get(ten_map[k]) if kq_bd else None,
@@ -1769,6 +1851,9 @@ def dung_ban_sao(cac_chu_de: list[ChuDe], khong: list[dict], nguon_rut: NguonRut
     ra.update(khung_nhin_bases())
     if kq_bd is not None:
         ra.update(tep_ban_do(kq_bd))
+    if kt is not None:
+        ten_dt = {d.ma: NC.ten_tep(d.ma) for d in de_tai} if (NC is not None and de_tai is not None) else {}
+        ra.update(tep_khoang_trong(kt, ung_vien, ten_dt.get))
     return ra
 
 
@@ -2055,6 +2140,12 @@ def da_cu(vault: Path, goc: Path, bay_gio: dt.datetime) -> tuple[bool, str]:
             return True, "khung nhìn Bases chưa có hoặc đã đổi (%s)" % rel
     if BD is not None and DUONG_BAN_DO_TRANG not in tep_mf:
         return True, "bản đồ tổng quan chưa có (%s)" % DUONG_BAN_DO_TRANG
+    if KT is not None:
+        for duong in (DUONG_KHOANG_TRONG, DUONG_DE_XUAT):
+            if duong not in tep_mf:
+                return True, "lớp vấn đề và khoảng trống chưa có (%s)" % duong
+        if KT.van_tay_ung_vien(doc_ung_vien(goc)) != (mf.get("khoang_trong") or {}).get("van_tay", ""):
+            return True, "kết quả tìm chứng cứ ứng viên cho khoảng trống đã đổi"
     if TD is not None and DUONG_THAY_DOI not in tep_mf:
         return True, "trang thay đổi gần đây chưa có (%s)" % DUONG_THAY_DOI
     if VC is not None:
@@ -2240,8 +2331,9 @@ def _chay_chinh(a, bay_gio: dt.datetime | None = None, ham_cong=chay_cong) -> in
         de_tai = NC.thu_thap(goc) if NC is not None else None       # None = lớp nghiên cứu không đo được lượt này
         anh_dc = doc_anh_doi_chieu(goc)
         viec_cho = doc_viec_cho(goc)
+        ung_vien = doc_ung_vien(goc)
         ban_moi = dung_ban_sao(duoc, khong, nguon_rut, hom_nay, de_tai, mf.get("de_tai"), kho_tom_tat=kho_tt, anh_doi_chieu=anh_dc,
-                               viec_cho=viec_cho)
+                               viec_cho=viec_cho, ung_vien=ung_vien)
         dem_tt = dem_tom_tat(ban_moi)
         so_giu_nc = _giu_lop_nghien_cuu(vault, mf, ban_moi) if (NC is not None and de_tai is None) else 0
         kq = ghi_ban_sao(vault, ban_moi, mf, a.ap_dung, a.chap_nhan_giam, bay_gio.strftime("%Y%m%d-%H%M%S"))
@@ -2263,6 +2355,8 @@ def _chay_chinh(a, bay_gio: dt.datetime | None = None, ham_cong=chay_cong) -> in
                 manifest["doi_chieu"] = {"van_tay": DC.van_tay_noi_dung(anh_dc)}
             if VC is not None:
                 manifest["viec_cho"] = {"van_tay": VC.van_tay(viec_cho[0], viec_cho[1], thu_muc_chi_muc=THU_MUC_CHI_MUC)}
+            if KT is not None:
+                manifest["khoang_trong"] = {"van_tay": KT.van_tay_ung_vien(ung_vien)}
             # Chỉ ghi khi NỘI DUNG thật sự đổi (không kể `tao_luc`): chạy lại không đổi gì thì không chạm tệp nào
             # (đỡ làm Obsidian đánh chỉ mục lại và đỡ ghi đĩa vô ích).
             if {k: v for k, v in manifest.items() if k != "tao_luc"} != {k: v for k, v in mf_tren_dia.items() if k != "tao_luc"}:
