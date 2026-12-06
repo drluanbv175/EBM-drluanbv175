@@ -54,6 +54,23 @@ from docx.enum.table import WD_ALIGN_VERTICAL, WD_TABLE_ALIGNMENT
 from docx.oxml.ns import qn
 from docx.oxml import OxmlElement
 
+# Chuẩn trình bày DÙNG CHUNG mọi kênh (bác sĩ 06/12/2026: «đồng bộ từ hệ thống, Endnote, Obsidian…») — tệp cùng thư mục.
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+try:
+    import trinh_bay_chuan as TBC  # noqa: E402 — nguồn chuẩn trình bày toàn hệ (06/12/2026), cùng thư mục
+except ImportError:  # bản chạy ngoài git (EBM-Dashboards/tools, EBM_MASTER/skill_assets) chưa có tệp ⇒ nạp từ nguồn chuẩn của repo
+    _d = os.path.dirname(os.path.abspath(__file__))
+    while True:
+        _nguon = os.path.join(_d, "sync", "skills", "cap-nhat-chung-cu-y-khoa", "tools")
+        if os.path.isfile(os.path.join(_nguon, "trinh_bay_chuan.py")):
+            sys.path.append(_nguon)
+            break
+        _cha = os.path.dirname(_d)
+        if _cha == _d:
+            break
+        _d = _cha
+    import trinh_bay_chuan as TBC  # noqa: E402
+
 FONT = "Times New Roman"
 
 COL = dict(
@@ -206,6 +223,35 @@ def label_value_row(table, label, value, value_color=None, value_bold=False, val
     return row
 
 
+def doan_cell(cell, chinh, size=10.5, color=None, bold=False, noi_tiep=False):
+    """Ghi các đoạn NỘI DUNG của một trường mục vào ô: 1 đoạn ⇒ một đoạn văn; nhiều đoạn ⇒ mỗi câu một dòng có dấu «•» (chuẩn
+    trình bày toàn hệ — TBC.phan_doan). `noi_tiep` = viết sau nội dung đã có trong ô."""
+    for i, c in enumerate(chinh or []):
+        p = cell.add_paragraph() if (noi_tiep or i > 0) else cell.paragraphs[0]
+        p.paragraph_format.space_before = Pt(1); p.paragraph_format.space_after = Pt(2)
+        if len(chinh) > 1:
+            p.paragraph_format.left_indent = Pt(10); p.paragraph_format.first_line_indent = Pt(-8)
+            add_run(p, "•  ", size=size, color=color or COL["ink2"])
+        for doan, dam in TBC.doan_nhan_manh(TBC.hoa_dau(c)):
+            add_run(p, doan, bold=dam or bold, size=size, color=color or COL["ink2"])
+
+
+def doan_row(table, label, chinh, value_color=None, value_bold=False, value_shade=None, size=10.5):
+    """Hàng «nhãn | nội dung» của thẻ mục; nội dung = các đoạn chuẩn của trường (rỗng ⇒ «—»)."""
+    row = table.add_row()
+    lc, vc = row.cells[0], row.cells[1]
+    style_cell(lc, shading=BG["lineLight"]); style_cell(vc)
+    add_run(lc.paragraphs[0], label, bold=True, size=9.5, color=COL["muted"])
+    lc.vertical_alignment = WD_ALIGN_VERTICAL.CENTER
+    if chinh:
+        doan_cell(vc, chinh, size=size, color=value_color, bold=value_bold)
+    else:
+        add_run(vc.paragraphs[0], "—", size=size, color=value_color or COL["ink2"])
+    if value_shade:
+        style_cell(vc, shading=value_shade, borders=False)
+    return row
+
+
 def build_item_table(doc, it, w_label=3.6, w_value=12.6):
     table = doc.add_table(rows=0, cols=2)
     table.alignment = WD_TABLE_ALIGNMENT.CENTER
@@ -225,7 +271,14 @@ def build_item_table(doc, it, w_label=3.6, w_value=12.6):
     add_run(p2, src_line, size=9, color=COL["muted"])
 
     label_value_row(table, "Thiết kế", DESIGN_LABEL.get(it.get("design"), it.get("design", "—")), value_color=COL["teal"], value_bold=True)
-    label_value_row(table, "Quần thể", it.get("population"))
+    the = TBC.the_muc(it)                      # thẻ mục chuẩn — cùng tên/thứ tự trường với dashboard và Obsidian
+    chinh = {k: c for k, _, c in the["truong"]}
+    row = label_value_row(table, "Quần thể", "")
+    if it.get("population"):
+        vp = row.cells[1].paragraphs[0]
+        for r in list(vp.runs):
+            r._element.getparent().remove(r._element)
+        add_runs_nhan_manh(vp, it["population"], size=10.5, color=COL["ink2"])
 
     gm = GRADE_META.get(it.get("gradeLevel"), GRADE_META["na"])
     dm = DEC_META.get(it.get("decision"), DEC_META["consider"])
@@ -236,32 +289,49 @@ def build_item_table(doc, it, w_label=3.6, w_value=12.6):
     add_run(p, "  " + gm[0] + "  ", bold=True, size=9.5, color=COL["white"], highlight_bg=gm[1])
     add_run(p, "   ")
     add_run(p, "  " + dm[0] + "  ", bold=True, size=9.5, color=COL["white"], highlight_bg=dm[1])
-    p2 = vc.add_paragraph(); p2.paragraph_format.space_before = Pt(2); p2.paragraph_format.space_after = Pt(2)
-    add_run(p2, it.get("gradeSource") or "Nguồn không cung cấp phân hạng", italic=True, size=9, color=COL["muted"])
+    if chinh.get("gradeSource"):
+        doan_cell(vc, chinh["gradeSource"], size=9, color=COL["muted"], noi_tiep=True)
+    else:
+        p2 = vc.add_paragraph(); p2.paragraph_format.space_before = Pt(2); p2.paragraph_format.space_after = Pt(2)
+        add_run(p2, "Nguồn không cung cấp phân hạng", italic=True, size=9, color=COL["muted"])
+    if chinh.get("gradeBy"):
+        doan_row(table, TBC.ten_truong("gradeBy"), chinh["gradeBy"])
 
-    eff = it.get("effectText")
-    if not eff and it.get("effect"):
+    if chinh.get("effectText"):
+        # Nhãn hàng đổi theo LOẠI nội dung (hiệu đính văn phong 18/08/2026, theo phản hồi bác sĩ) — nay nằm ở nguồn chuẩn
+        # TBC.ten_truong để mọi kênh dùng CÙNG nhãn.
+        doan_row(table, TBC.ten_truong("effectText", it), chinh["effectText"])
+    elif it.get("effect"):
         e = it["effect"]
-        eff = f'{e.get("measure","Hiệu số")}: {e.get("hr","—")} (95% CI {e.get("ci","—")})'
-    if eff:
-        # Nhãn hàng đổi theo LOẠI nội dung (hiệu đính văn phong 18/08/2026, theo phản
-        # hồi bác sĩ): mục có effect{} định lượng mới mang nhãn «Hiệu số»; mục chỉ có
-        # effectText văn xuôi (guideline, đồng thuận, bản đồ tra cứu) mang nhãn
-        # «Tóm tắt nghiên cứu» — nhãn hứa con số mà nội dung là mục lục là sai ngăn
-        # ngữ nghĩa, người đọc mất tin vào cả những hàng đúng.
-        nhan = "Hiệu số (theo nguồn)" if it.get("effect") else "Tóm tắt nghiên cứu (theo nguồn)"
-        label_value_row(table, nhan, eff)
+        label_value_row(table, TBC.ten_truong("effectText", it), f'{e.get("measure","Hiệu số")}: {e.get("hr","—")} (95% CI {e.get("ci","—")})')
 
-    label_value_row(table, "Khuyến cáo / Hành động", it.get("action"), value_shade=BG["highlight"], size=10.5)
-    label_value_row(table, "Theo dõi", it.get("monitoring"))
-    label_value_row(table, "Áp dụng tại Việt Nam", it.get("vn"))
+    doan_row(table, TBC.ten_truong("action"), chinh.get("action"), value_shade=BG["highlight"], size=10.5)
+    doan_row(table, TBC.ten_truong("monitoring"), chinh.get("monitoring"))
+    doan_row(table, TBC.ten_truong("vn"), chinh.get("vn"))
 
     if it.get("groups"):
         label_value_row(table, "Nhóm đặc biệt liên quan", ", ".join(GROUP_LABEL.get(g, g) for g in it["groups"]))
-    if it.get("flag"):
-        label_value_row(table, "⚑ Lưu ý", it["flag"], value_color=COL["warn"], value_bold=True, value_shade=BG["warnBg"])
-    if it.get("safety"):
-        label_value_row(table, "⚑ An toàn / Chuyển tuyến", it["safety"], value_color=COL["bad"], value_shade=BG["badBg"])
+    if chinh.get("flag"):
+        doan_row(table, "⚑ " + TBC.ten_truong("flag"), chinh["flag"], value_color=COL["warn"], value_bold=True, value_shade=BG["warnBg"])
+    if chinh.get("safety"):
+        doan_row(table, "⚑ " + TBC.ten_truong("safety"), chinh["safety"], value_color=COL["bad"], value_shade=BG["badBg"])
+    if the["cho_bac_si"]:
+        doan_row(table, "⚑ " + TBC.TIEU_DE_CHO_BAC_SI, [" ".join(g["noi_dung"]) for g in the["cho_bac_si"]], value_color=COL["bad"])
+    if the["doi_chieu"]:
+        row = table.add_row(); lc, vc = row.cells
+        style_cell(lc, shading=BG["lineLight"]); style_cell(vc)
+        add_run(lc.paragraphs[0], TBC.TIEU_DE_DOI_CHIEU, bold=True, size=9.5, color=COL["muted"])
+        loai, dau = None, True
+        for g in the["doi_chieu"]:
+            if g["loai"] != loai:
+                ph = vc.paragraphs[0] if dau else vc.add_paragraph()
+                dau = False
+                ph.paragraph_format.space_before = Pt(0 if loai is None else 4); ph.paragraph_format.space_after = Pt(1)
+                add_run(ph, g["nhan"], bold=True, size=9, color=COL["ink"])
+                loai = g["loai"]
+            pg = vc.add_paragraph(); pg.paragraph_format.space_after = Pt(2); pg.paragraph_format.left_indent = Pt(8)
+            add_run(pg, ("%s · %s — " % (g["ngay"], g["truong"])) if g["ngay"] else ("%s — " % g["truong"]), size=8.5, color=COL["muted"])
+            add_runs_nhan_manh(pg, " ".join(TBC.hoa_dau(c) for c in g["noi_dung"]), size=9, color=COL["ink2"])
 
     refs = it.get("references") or []
     row = table.add_row(); lc, vc = row.cells
@@ -279,6 +349,49 @@ def build_item_table(doc, it, w_label=3.6, w_value=12.6):
     return table
 
 
+def add_runs_nhan_manh(p, text, size=11, color=None):
+    """Chữ theo chuẩn trình bày: cụm CHỮ HOA nhấn mạnh ⇒ chữ thường in đậm (TBC.doan_nhan_manh)."""
+    for doan, dam in TBC.doan_nhan_manh(text):
+        add_run(p, doan, bold=dam, size=size, color=color)
+
+
+def add_ket_luan(doc, conclusion, question="", eyebrow=""):
+    """«Kết luận thực hành» chuẩn: đoạn mở · ý đánh số · giới hạn và lưu ý · bảng lịch sử cập nhật (mới nhất trước, mỗi câu một
+    dòng) — CÙNG cấu trúc với dashboard và Obsidian (TBC.cau_truc_ket_luan)."""
+    k = TBC.cau_truc_ket_luan(conclusion)
+    add_para(doc, TBC.TIEU_DE_KET_LUAN, bold=True, size=12, color=COL["brand"], space_after=6)
+    for c in k["mo_dau"]:
+        add_runs_nhan_manh(add_para(doc, space_after=6), c)
+    for i, khoi in enumerate(k["y"], 1):
+        p = add_para(doc, space_after=4)
+        p.paragraph_format.left_indent = Pt(20); p.paragraph_format.first_line_indent = Pt(-16)
+        add_run(p, "%d.  " % i, bold=True, color=COL["brand"])
+        add_runs_nhan_manh(p, " ".join(TBC.hoa_dau(c) for c in khoi))
+    if k["luu_y"]:
+        add_para(doc, TBC.TIEU_DE_LUU_Y, bold=True, size=11, color=COL["warn"], space_before=6, space_after=4)
+        for c in k["luu_y"]:
+            p = add_para(doc, space_after=3); p.paragraph_format.left_indent = Pt(14)
+            add_run(p, "–  ", color=COL["warn"])
+            add_runs_nhan_manh(p, c, size=10.5)
+    ls = TBC.lich_su_day_du(conclusion, question, eyebrow)
+    if ls:
+        add_para(doc, TBC.TIEU_DE_LICH_SU, bold=True, size=11, color=COL["brand"], space_before=8, space_after=4)
+        table = doc.add_table(rows=1, cols=2)
+        hd = table.rows[0].cells
+        for c, chu in zip(hd, ("Ngày", "Nội dung")):
+            style_cell(c, shading=BG["lineLight"]); add_run(c.paragraphs[0], chu, bold=True, size=10)
+        for b in ls:
+            r = table.add_row().cells
+            style_cell(r[0]); style_cell(r[1])
+            add_run(r[0].paragraphs[0], b["ngay"] or "—", size=10)
+            for j, c in enumerate(b["cau"]):
+                pc = r[1].paragraphs[0] if j == 0 else r[1].add_paragraph()
+                pc.paragraph_format.space_after = Pt(2)
+                add_runs_nhan_manh(pc, TBC.hoa_dau(c), size=10)
+        set_col_widths(table, [2.6, 13.6])
+        add_para(doc, "", size=2, space_after=10)
+
+
 def add_summary_box(doc, title, entries, color_key, total_w=16.2):
     if not entries:
         return
@@ -291,7 +404,7 @@ def add_summary_box(doc, title, entries, color_key, total_w=16.2):
     for e in entries:
         p = cell.add_paragraph(); p.paragraph_format.space_after = Pt(4); p.paragraph_format.left_indent = Pt(10)
         add_run(p, "—  ", color=color, size=10)
-        add_run(p, e, size=10, color=COL["ink2"])
+        add_runs_nhan_manh(p, e, size=10, color=COL["ink2"])
     set_col_widths(table, [total_w])
     add_para(doc, "", size=2, space_after=10)
 
@@ -365,10 +478,11 @@ def build_docx(data, out_path, part_defs=None, subtitle=None, verified=False):
 
     add_para(doc, "EBM COPILOT", bold=True, size=13, color=COL["teal"], align=WD_ALIGN_PARAGRAPH.CENTER, space_before=60, space_after=4)
     add_para(doc, "Cập nhật chứng cứ · Vấn đề lâm sàng", italic=True, size=11, color=COL["muted"], align=WD_ALIGN_PARAGRAPH.CENTER, space_after=20)
-    add_para(doc, question.upper(), bold=True, size=22, color=COL["brand"], align=WD_ALIGN_PARAGRAPH.CENTER, space_after=14)
+    add_para(doc, TBC.van_ban_thuong(TBC.tach_tieu_de(question)[0]), bold=True, size=22, color=COL["brand"],
+             align=WD_ALIGN_PARAGRAPH.CENTER, space_after=14)
     if subtitle:
         add_para(doc, subtitle, size=14, align=WD_ALIGN_PARAGRAPH.CENTER, space_after=24)
-    add_para(doc, f"Cập nhật: {updated}   ·   {len(items)} mục chứng cứ   ·   đã qua cổng kiểm liêm chính",
+    add_para(doc, f"Cập nhật: {TBC.ngay_vn(updated)}   ·   {len(items)} mục chứng cứ   ·   đã qua cổng kiểm liêm chính",
              size=10.5, color=COL["muted"], align=WD_ALIGN_PARAGRAPH.CENTER, space_after=30)
 
     disc = doc.add_table(rows=1, cols=1)
@@ -394,7 +508,7 @@ def build_docx(data, out_path, part_defs=None, subtitle=None, verified=False):
     set_col_widths(disc, [16.6])
     doc.add_page_break()
 
-    add_para(doc, "MỤC LỤC", bold=True, size=16, color=COL["brand"], space_after=10)
+    add_para(doc, "Mục lục", bold=True, size=16, color=COL["brand"], space_after=10)
     doc.styles["Normal"]  # no-op to keep style ref warm
     toc_heading = doc.paragraphs[-1]; toc_heading.style = doc.styles["Heading 1"]
     add_field_code_toc(doc)
@@ -402,12 +516,14 @@ def build_docx(data, out_path, part_defs=None, subtitle=None, verified=False):
 
     summary = data.get("summary", {})
     if summary:
-        add_part_heading(doc, "TÓM TẮT THỰC HÀNH NHANH")
+        add_part_heading(doc, "Tóm tắt thực hành")
+        meta = data.get("meta", {})
         if summary.get("conclusion"):
-            add_para(doc, summary["conclusion"], size=11, space_after=12)
-        add_summary_box(doc, "✓ NÊN LÀM HIỆN NAY", summary.get("doNow"), "ok")
-        add_summary_box(doc, "⊘ KHÔNG NÊN / GIỚI HẠN", summary.get("dontDo"), "warn")
-        add_summary_box(doc, "⚑ CỜ ĐỎ / CHUYỂN TUYẾN", summary.get("redFlags"), "bad")
+            add_ket_luan(doc, summary["conclusion"], meta.get("question", ""), meta.get("eyebrow", ""))
+        ten = dict(TBC.MUC_TOM_TAT)
+        add_summary_box(doc, "✓ " + ten["doNow"], summary.get("doNow"), "ok")
+        add_summary_box(doc, "⊘ " + ten["dontDo"], summary.get("dontDo"), "warn")
+        add_summary_box(doc, "⚑ " + ten["redFlags"], summary.get("redFlags"), "bad")
         doc.add_page_break()
 
     for pi, pd in enumerate(part_defs):
@@ -420,14 +536,14 @@ def build_docx(data, out_path, part_defs=None, subtitle=None, verified=False):
             p = doc.add_paragraph(); p.style = doc.styles["Heading 2"]
             p.paragraph_format.space_before = Pt(16); p.paragraph_format.space_after = Pt(6)
             add_run(p, f'{it["id"]}. ', bold=True, size=13, color=COL["teal"])
-            add_run(p, it["title"], bold=True, size=13, color=COL["ink"])
+            add_run(p, TBC.van_ban_thuong(it["title"]), bold=True, size=13, color=COL["ink"])
             build_item_table(doc, it)
             add_para(doc, "", size=4, space_after=8)
         if pi < len(part_defs) - 1:
             doc.add_page_break()
 
     doc.add_page_break()
-    add_part_heading(doc, "NGUỒN VÀ LIÊM CHÍNH DỮ LIỆU")
+    add_part_heading(doc, "Nguồn và liêm chính dữ liệu")
     verify_footer_claim = (
         "Mọi PMID/DOI đã được xác minh khớp qua PubMed/Crossref bằng công cụ tools/verify_dashboard.py --online "
         "(đã PASS trước khi xuất tài liệu này)."
@@ -447,6 +563,8 @@ def build_docx(data, out_path, part_defs=None, subtitle=None, verified=False):
         zoom = OxmlElement("w:zoom"); settings_el.insert(0, zoom)
     zoom.set(qn("w:percent"), "100")
 
+    # CỬA RA Word (chuẩn trình bày toàn hệ, 06/12/2026): mọi chữ — kể cả nhãn viết cứng trong tệp này — theo nguồn chuẩn.
+    TBC.chuan_hoa_docx(doc)
     doc.save(out_path)
     return len(items), len(part_defs)
 

@@ -95,6 +95,8 @@ SHARED_TOOL_EXPECTATIONS = {
     "make_derivatives.py": {SKILL_TOOLS_DIR, MASTER_ASSETS_DIR, DASH_TOOLS_DIR},
     "verify_dashboard.py": {SKILL_TOOLS_DIR, MASTER_ASSETS_DIR, DASH_TOOLS_DIR},
     "surveillance_scan.py": {SKILL_TOOLS_DIR, DASH_TOOLS_DIR},
+    # Nguồn chuẩn trình bày toàn hệ (06/12/2026): make_derivatives ở cả ba nơi nạp nó cùng thư mục trước (có đường dự phòng về repo).
+    "trinh_bay_chuan.py": {SKILL_TOOLS_DIR, MASTER_ASSETS_DIR, DASH_TOOLS_DIR},
 }
 # File CỐ Ý chỉ tồn tại ở MỘT nơi (chỉ-runtime: dev harness/reskin) — KHÔNG so, KHÔNG coi là
 # drift. Ngoài danh sách này, mọi file test_*.py / conftest.py cũng được xem là chỉ-runtime.

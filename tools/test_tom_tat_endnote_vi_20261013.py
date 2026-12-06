@@ -54,7 +54,7 @@ def test_khoi_doc_nhanh_dong_dau_diem_nhan_va_truong_nguyen_ven(tmp_path):
     assert dong[0] == f"{tt.MO_DAU} ⏸️ CHƯA ĐỦ THAY ĐỔI · Chứng cứ: Trung bình · RCT 2024"
     assert dong[1] == "⭐ Colchicine dự phòng thứ phát — chưa đủ dùng thường quy"
     for chu in ("▶️ KẾT QUẢ: Kết quả chính không đạt ý nghĩa; HR 0.84 (KTC 95% 0.68–1.05)",
-                "✅ THỰC HÀNH: CHƯA thêm colchicine thường quy", "⚠️ LƯU Ý: Âm tính ở phân tích chính",
+                "✅ THỰC HÀNH: Chưa thêm colchicine thường quy",  # chuẩn toàn hệ 06/12: CHỮ HOA nhấn mạnh ⇒ chữ thường "⚠️ LƯU Ý: Âm tính ở phân tích chính",
                 "▶️ TẠI VIỆT NAM: Không khởi trị ngoài nghiên cứu", "Chủ đề: Đột quỵ · 14/06/2026",
                 "PMID 31111111 · Toàn văn: CHƯA có", "Cần bác sĩ kiểm chứng"):
         assert chu in k, chu
@@ -116,7 +116,8 @@ def test_rut_gon_bang_chon_truong_khong_cat_giua_cau(tmp_path):
     f, d = _dash("WebDashboard_X_20260614.html", [dict(MUC, effectText=dai, action=hd, vn="V" * 400)])
     k = tt.khoi_tieng_viet(tt.ngu_canh([f], _doc({f.name: d}))["pmid:31111111"], tmp_path)
     assert "Hiệu quả" not in k and "▶️ KẾT QUẢ: HR 0.84 (KTC 95% 0.68–1.05)" in k, "kết quả dài bỏ CẢ trường, giữ số đo"
-    assert f"✅ THỰC HÀNH: {tt._gon(hd)}" in k, "«Thực hành» luôn in nguyên vẹn — giữ mệnh đề điều kiện cuối câu"
+    hd_chuan = "Dùng thuốc X " + "thận trọng " * 70 + "nếu không chống chỉ định"   # chuẩn toàn hệ 06/12: hạ chữ hoa nhấn mạnh
+    assert f"✅ THỰC HÀNH: {tt._gon(hd_chuan)}" in k, "«Thực hành» luôn in nguyên vẹn — giữ mệnh đề điều kiện cuối câu"
     assert "TẠI VIỆT NAM" not in k, "trường áp dụng VN quá trần bị bỏ cả trường, không cắt"
 
 
@@ -138,7 +139,7 @@ def test_tai_lieu_tham_khao_khong_bi_gan_ket_qua_cua_nguon_chinh(tmp_path):
     ds = tt.ngu_canh([f], _doc({f.name: d}))
     k = tt.khoi_tieng_viet(ds["pmid:32222222"], tmp_path)
     assert k.startswith(f"{tt.MO_DAU} ℹ️ TÀI LIỆU THAM KHẢO BỔ TRỢ") and "nguồn chính PMID 31111111" in k
-    for chu in ("HR 0.84", "CHƯA thêm colchicine", "Không khởi trị", "Chứng cứ:", "THỰC HÀNH:", "P · ĐỐI TƯỢNG",
+    for chu in ("HR 0.84", "Chưa thêm colchicine", "Không khởi trị", "Chứng cứ:", "THỰC HÀNH:", "P · ĐỐI TƯỢNG",
                 "ĐẶT CẠNH"):
         assert chu not in k, f"kết quả/khuyến nghị của nguồn chính bị gán cho bài tham khảo: {chu}"
     assert "doi:10.1093/bbb" in ds, "trích dẫn chỉ có DOI vẫn có ngữ cảnh"
@@ -152,7 +153,7 @@ def test_phien_ban_moi_thang_ban_cu_chi_bo_sung_trich_dan_da_bi_bo(tmp_path):
     moi, d_moi = _dash("WebDashboard_X_20260614.html", [dict(MUC, action="Lời MỚI")])
     ds = tt.ngu_canh([cu, moi], _doc({cu.name: d_cu, moi.name: d_moi}))
     k111 = tt.khoi_tieng_viet(ds["pmid:31111111"], tmp_path)
-    assert "Lời MỚI" in k111 and "Lời CŨ" not in k111, "cùng chủ đề: chỉ chép bản mới nhất"
+    assert "Lời mới" in k111 and "Lời cũ" not in k111, "cùng chủ đề: chỉ chép bản mới nhất"
     k333 = tt.khoi_tieng_viet(ds["pmid:33333333"], tmp_path)
     assert "bản dashboard CŨ" in k333, "bài chỉ còn ở bản cũ vẫn có tóm tắt, ghi rõ là bản cũ"
 
@@ -180,7 +181,7 @@ def test_emoji_ngoai_bmp_doi_thanh_chu_vi_endnote_khong_luu_duoc(tmp_path):
     """Đo 13/10: EndNote đổi «🔴» thành «?» ⇒ đọc lại lệch. Khối ghi vào chỉ được chứa ký tự mặt phẳng cơ bản."""
     f, d = _dash("WebDashboard_X_20260614.html", [dict(MUC, action="🔴 ĐỌC THẬN TRỌNG 🧪 thử")])
     k = tt.khoi_tieng_viet(tt.ngu_canh([f], _doc({f.name: d}))["pmid:31111111"], tmp_path)
-    assert "✅ THỰC HÀNH: ●đỏ ĐỌC THẬN TRỌNG ◆ thử" in k
+    assert "✅ THỰC HÀNH: ●đỏ Đọc thận trọng ◆ thử" in k   # chuẩn toàn hệ 06/12: CHỮ HOA nhấn mạnh ⇒ chữ thường
     assert all(ord(c) <= 0xFFFF for c in k)
 
 

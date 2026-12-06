@@ -12375,6 +12375,63 @@ def bh187_cong_dem_muc_doc_lap_voi_bo_tach():
         return False, f"{len(lech)} dashboard có mục bị gộp/cắt (cổng/hub không thấy riêng): {', '.join(lech[:3])}"
     return True, "cổng đếm mục độc lập với bộ tách, chặn mục bị gộp/cắt, không báo oan · mọi dashboard trong kho: phép đếm khớp bộ tách"
 
+def bh188_chuan_trinh_bay_mot_nguon_cua_ra_chung():
+    """06/12 — Bác sĩ: «…kiểm tra toàn bộ vấn đề trình bày của cả hệ thống, đảm bảo đã được xây dựng đúng chuẩn chứ không thể đi tìm
+    và sửa từng vấn đề nhỏ nhặt được». Quyết định trình bày 05/12 chỉ cài ở bộ sinh Obsidian ⇒ dashboard, Word, Markdown vẫn in
+    CHỮ HOA dồn; > 1.000 chuỗi viết cứng trong 17 bộ sinh. Cách chữa: MỘT nguồn chuẩn `trinh_bay_chuan.py` + CỬA RA CHUNG ở điểm
+    ghi tệp (Markdown · Word · HTML). Khi đo toàn hệ lộ thêm lỗi thật của lõi: hàm thoát cắt khoảng trắng («**Không**coi»), DOI bị
+    chèn khoảng trắng («14651858. CD012967»), cụm nuốt ký hiệu có số («**và hoặc FEV**1»). Kiểm HÀNH VI lõi + dây nối (dòng thi
+    hành, AST): mọi bộ sinh gọi cửa ra TRƯỚC khi ghi."""
+    import ast as _ast
+    import importlib.util as _iu
+    nguon = REPO / "sync/skills/cap-nhat-chung-cu-y-khoa/tools/trinh_bay_chuan.py"
+    if nguon.read_bytes() != (REPO / "sync/skills/dark-analyst/tools/trinh_bay_chuan.py").read_bytes():
+        return False, "hai bản trinh_bay_chuan.py lệch byte — hai skill trình bày khác nhau"
+    sp = _iu.spec_from_file_location("tbc_bh188", nguon)
+    T = _iu.module_from_spec(sp)
+    sp.loader.exec_module(T)
+    if T.md_nhan_manh("KHÔNG coi gói", str.strip) != "**Không** coi gói":
+        return False, "md_nhan_manh làm mất khoảng trắng biên khi hàm thoát cắt khoảng trắng («**Không**coi»)"
+    if T.chuan_hoa("doi:10.1002/14651858.CD012967.pub2 · Tri.Fr") != "doi:10.1002/14651858.CD012967.pub2 · Tri.Fr":
+        return False, "chuan_hoa chèn khoảng trắng vào DOI/tên viết tắt — trích dẫn hiển thị sai"
+    if T.van_ban_thuong("VÀ HOẶC FEV1; hiệu lực 2023-10-09") != "Và hoặc FEV1; hiệu lực 09/10/2023":
+        return False, "cụm chữ hoa nuốt ký hiệu có số hoặc ngày ISO không đổi sang dd/mm/yyyy"
+    md = "# ĐIỂM NHẤN\n- Mục CHƯA kiểm, [[X|SUY TIM]]\n| Tài liệu | Tú và cs. (2025). HÀI LÒNG. |\n```\nKHÔNG\n```"
+    ra = T.chuan_hoa_md(md)
+    if ra != "# Điểm nhấn\n- Mục **chưa** kiểm, [[X|Suy tim]]\n| Tài liệu | Tú và cs. (2025). HÀI LÒNG. |\n```\nKHÔNG\n```" \
+            or T.chuan_hoa_md(ra) != ra:
+        return False, "cửa ra Markdown sai (tiêu đề/liên kết/trích dẫn/khối mã) hoặc không luỹ đẳng"
+    # Lượt đo cuối 06/12 trên vault thử lộ thêm hai lỗi thật: «Ở EF ≥60%» đầu câu tự lập cụm ⇒ «**Ở EF**» rồi «**ở EF**» (không
+    # luỹ đẳng, 5 ghi chú PMID); mốc có múi giờ «2026-12-04T05:56:42Z» lọt qua bộ đổi (3 ghi chú) — phép đo ISO độc lập bắt được.
+    x = "tương tác p=0,83. Ở EF ≥60%, riêng. Kết cục. **Ở NGƯỜI CAO TUỔI**, tỷ lệ"
+    if T.chuan_hoa_md(x) != "tương tác p=0,83. Ở EF ≥60%, riêng. Kết cục. **Ở người cao tuổi**, tỷ lệ":
+        return False, "chữ một ký tự đầu câu + viết tắt tự lập cụm nhấn mạnh, hoặc dấu ** che đầu câu (không luỹ đẳng)"
+    if T.van_ban_thuong("khoá lúc 2026-12-04T05:56:42Z") != "khoá lúc 04/12/2026 12:56 (giờ Việt Nam)":
+        return False, "mốc ISO có múi giờ (Z/+07:00) không đổi sang dd/mm/yyyy HH:MM giờ Việt Nam"
+
+    def goi(tep, ham, cua_ra, ghi):
+        cay = _ast.parse((REPO / tep).read_text(encoding="utf-8"))
+        fn = next((n for n in _ast.walk(cay) if isinstance(n, _ast.FunctionDef) and n.name == ham), None)
+        if fn is None:
+            return False
+        a = [n.lineno for n in _ast.walk(fn) if isinstance(n, _ast.Call) and isinstance(n.func, _ast.Attribute)
+             and isinstance(n.func.value, _ast.Name) and n.func.value.id == "TBC" and n.func.attr == cua_ra]
+        b = [n.lineno for n in _ast.walk(fn) if isinstance(n, _ast.Call) and isinstance(n.func, _ast.Attribute)
+             and n.func.attr == ghi] if ghi else a
+        return bool(a and b and min(a) <= max(b))
+    for tep, ham, cua_ra, ghi in (("tools/xuat_obsidian.py", "dung_ban_sao", "chuan_hoa_md", None),
+                                  ("sync/skills/cap-nhat-chung-cu-y-khoa/tools/make_derivatives.py", "main", "chuan_hoa_md", "write"),
+                                  ("sync/skills/cap-nhat-chung-cu-y-khoa/tools/build_dashboard_docx.py", "build_docx", "chuan_hoa_docx",
+                                   "save"),
+                                  ("tools/build_ban_doc_chung_cu.py", "main", "chuan_hoa_html", "write_text"),
+                                  # 06/12/2026: bước ④ «Word dạng HTML» — tiêu đề pandoc lấy nguyên văn `question` (24 bản lệch)
+                                  ("tools/xuat_goi_cap_nhat.py", "xuat_ban_word_html", "chuan_hoa_html", "write_text")):
+        if not goi(tep, ham, cua_ra, ghi):
+            return False, f"{tep}::{ham}() không gọi TBC.{cua_ra} trước khi ghi — kênh này lại tự trình bày riêng"
+    return True, ("nguồn chuẩn trùng byte hai skill · lõi giữ khoảng trắng/DOI/ký hiệu/ngày (cả múi giờ) · «Ở EF» không lập cụm · "
+                  "cửa ra MD đúng, luỹ đẳng · 5 bộ sinh ghi qua cửa ra")
+
+
 def bh185_giac_quan_ci_canh_moi_workflow():
     """29/11 — cảm biến CI của hòm việc viết cứng MỘT workflow mỗi repo (`offline-ci.yml`, `kiem-tinh-da-nen.yml`)
     trong khi hai repo có 5 workflow. Giả lập 30 kịch bản thiết kế (`gia-lap-16.yml`, lịch đêm) đỏ 5 đêm liền 25→29/11,
@@ -12601,6 +12658,7 @@ BAI_HOC = [
     ("BH184", "19/11", "Bản thảo nộp tạp chí không mang nhãn/ghi chú máy (gói YDTH175 BTM chèn «[BẢN NHÁP AI]» vào bản thảo, thư, cam kết) và số trang do Word đếm (đếm tay ghi «chưa đo», Word 15/10 trang)", bh184_ban_thao_tap_chi_khong_nhan_may_va_do_trang),
     ("BH185", "29/11", "Giác quan CI canh MỌI workflow có run trên nhánh mặc định (viết cứng 1 workflow/repo ⇒ giả lập 30 kịch bản đỏ 5 đêm 25→29/11, giám sát tuần đỏ 23/11, hòm việc im lặng): tự dò .github/workflows, timed_out/startup_failure là đỏ", bh185_giac_quan_ci_canh_moi_workflow),
     ("BH186", "01/12", "Bản sao Obsidian: bản CŨ của cùng chủ đề không bị đếm như chủ đề khác (1384→274, 149→139), chạy lại không đổi tệp nào, đổi khuôn ⇒ cũ, nhãn sơ đồ sạch kể cả %%%, mục ĐÃ RÚT luôn được vẽ, vault trong OneDrive bị từ chối, giác quan hòm việc được gọi", bh186_ban_sao_obsidian_ban_cu_khong_thanh_chu_de_va_khong_lam_ban_vault),
+    ("BH188", "06/12", "Chuẩn trình bày MỘT nguồn + cửa ra chung (MD · Word · HTML): bộ sinh không tự trình bày riêng; lõi giữ khoảng trắng biên («**Không**coi»), DOI («14651858. CD012967»), ký hiệu có số («FEV**1»), ngày dd/mm/yyyy", bh188_chuan_trinh_bay_mot_nguon_cua_ra_chung),
     ("BH187", "05/12", "Cổng đếm mục ĐỘC LẬP với bộ tách (RoiLoanTuongTacNaoRuot_VanDong 16/26 mục khai pmid trước id ⇒ cổng thấy 10, PASS 29/11, sổ cái thiếu 16 thẻ): luật 2c chặn mục không mở đầu bằng id và bộ tách cắt thừa, kho không còn dashboard lệch", bh187_cong_dem_muc_doc_lap_voi_bo_tach),
     ("BH122", "27/09", "Chu trình chứng cứ không kéo 🔴 «rút bỏ hẳn» cho ca đính-chính-bị-rút bác sĩ đã ký", bh122_chu_trinh_khong_ra_do_gia_cho_dinh_chinh_da_ky),
     ("BH150", "02/10", "Làn trình duyệt có người: FDA 401 là mã chặn bot; máy mở trang, bác sĩ tự xác nhận, máy ghi bằng chứng; lô không dừng vì chặn bot; Scopus/WoS/DynaMed chỉ thành ứng viên khi xác minh được", bh150_lan_trinh_duyet_co_nguoi_chan_bot_va_tai_khoan_bac_si),

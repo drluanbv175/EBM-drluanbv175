@@ -91,7 +91,7 @@ for _s in (sys.stdout, sys.stderr):
 
 REPO = Path(__file__).resolve().parents[1]
 
-PHIEN_BAN_KHUON = 3                       # đổi khuôn ghi chú ⇒ tăng số này để ép sinh lại toàn bộ (3: tóm tắt tiếng Việt + bản đồ v2 + đồng bộ ba nơi, 02/12/2026)
+PHIEN_BAN_KHUON = 5                       # đổi khuôn ghi chú ⇒ tăng số này để ép sinh lại toàn bộ (4: chuẩn trình bày toàn hệ trinh_bay_chuan; 5: chuẩn v1.2 không cắt đoạn trong ngoặc — 06/12/2026)
 TEN_MANIFEST = ".ebm-manifest.json"
 # THỨ TỰ ĐỌC của thư mục gốc (02/12/2026, bác sĩ: «Sắp xếp như vậy không khoa học»): Obsidian xếp danh sách tệp theo TÊN
 # nên chữ cái đầu quyết định thứ tự (Bằng chứng, Chỉ mục, Chủ đề… = vần a-b-c, không theo logic). Tiền tố số = thứ tự đọc,
@@ -179,6 +179,12 @@ def nap_module(duong: Path, ten: str):
     spec.loader.exec_module(m)
     return m
 
+
+# Chuẩn trình bày TOÀN HỆ (06/12/2026): nguồn DUY NHẤT `sync/skills/cap-nhat-chung-cu-y-khoa/tools/trinh_bay_chuan.py` — cùng cấu
+# trúc kết luận, thẻ mục, tên trường, chữ hoa nhấn mạnh và ngày với dashboard, Word, Markdown. BẮT BUỘC (không có bản dự phòng: thiếu
+# nguồn chuẩn thì vault lệch kênh khác — đúng lỗi bác sĩ đã nêu).
+TBC = nap_module(Path(__file__).resolve().parents[1] / "sync" / "skills" / "cap-nhat-chung-cu-y-khoa" / "tools" / "trinh_bay_chuan.py",
+                 "trinh_bay_chuan_obsidian")
 
 # Lớp «Nghiên cứu» (02/12/2026): nối hệ nghiên cứu G0–G10 vào vault. Không nạp được ⇒ lớp này TẮT và lượt sinh báo rõ,
 # KHÔNG làm sập phần chứng cứ (KN-09: lỗi phải lộ ra, kết nối phụ không chặn dây chuyền).
@@ -813,7 +819,16 @@ def chu_hieu_qua(it: dict) -> str:
 
 
 def dong_ds(xs) -> str:
-    return "\n".join("- " + esc_md(x) for x in xs) if xs else "- —"
+    return "\n".join("- " + TBC.md_nhan_manh(x, esc_md) for x in xs) if xs else "- —"
+
+
+def _dong_truong(ten: str, chinh, dau: str = "") -> list:
+    """Dòng Markdown của MỘT trường thẻ mục theo chuẩn: 1 đoạn ⇒ «- **Tên:** nội dung»; nhiều đoạn ⇒ mỗi câu một dòng con."""
+    if not chinh:
+        return []
+    if len(chinh) == 1:
+        return ["- %s**%s:** %s" % (dau, ten, TBC.md_nhan_manh(TBC.hoa_dau(chinh[0]), esc_md))]
+    return ["- %s**%s:**" % (dau, ten)] + ["    - " + TBC.md_nhan_manh(TBC.hoa_dau(c), esc_md) for c in chinh]
 
 
 def chuyen_khoa(meta: dict) -> str:
@@ -1083,7 +1098,9 @@ def render_chu_de(cd: ChuDe, nguon_rut: NguonRut, ten_map: dict | None = None, p
             duong_tinh.append((idx, str(it.get("title", "")), ma, ghi))
         muc_so_do.append({"idx": idx, "title": str(it.get("title", "")), "grade": str(it.get("gradeLevel", "")),
                           "dec": str(it.get("decision", "")), "ma": ma})
-        than.append("### %d. %s" % (idx, esc_md(it.get("title", "(không tiêu đề)"))))
+        than.append("### %d. %s" % (idx, TBC.md_nhan_manh(it.get("title") or "(không tiêu đề)", esc_md)))
+        the = TBC.the_muc(it)                      # thẻ mục chuẩn — cùng tên/thứ tự trường với dashboard và Word
+        chinh = {k: c for k, _, c in the["truong"]}
         nguon = ", ".join(x for x in (str(it.get("source", "")), str(it.get("org", "")), str(it.get("dateVersion", "") or "")) if x)
         if nguon:
             than.append("- **Nguồn:** %s" % esc_md(nguon))
@@ -1096,35 +1113,32 @@ def render_chu_de(cd: ChuDe, nguon_rut: NguonRut, ten_map: dict | None = None, p
             than.append("- **Định danh:** %s — hồ sơ: [[%s]]" % (" · ".join(ids), (ten_map or {}).get(hub) or ten_hub(*hub)))
         elif it.get("url"):
             than.append("- **Nguồn (URL):** %s" % esc_md(it["url"]))
-        dp = " · ".join(x for x in (("Thiết kế: %s" % it["design"]) if it.get("design") else "",
-                                    ("Dân số: %s" % it["population"]) if it.get("population") else "") if x)
-        if dp:
-            than.append("- " + esc_md(dp))
-        eff = hieu_so(it.get("effect"))
-        if eff:
-            than.append("- **Hiệu số:** %s" % esc_md(eff))
-        mo_ta = chu_hieu_qua(it)
-        if mo_ta:
-            than.append("- **Hiệu số (mô tả):** %s" % esc_md(mo_ta))
+        if it.get("design"):
+            than.append("- **Thiết kế:** %s" % esc_md(it["design"]))
+        if it.get("population"):
+            than.append("- **Quần thể:** %s" % TBC.md_nhan_manh(it["population"], esc_md))
         g_ = GRADE.get(it.get("gradeLevel", ""), it.get("gradeLevel", ""))
         d_ = DEC.get(it.get("decision", ""), it.get("decision", ""))
         gd = " · ".join(x for x in (("GRADE: %s" % g_) if g_ else "", ("Quyết định: %s" % d_) if d_ else "") if x)
         if gd:
             than.append("- " + esc_md(gd))
-        if it.get("gradeSource"):
-            than.append("- **Cơ sở phân hạng:** %s" % esc_md(it["gradeSource"]))
+        eff = hieu_so(it.get("effect"))
+        if eff:
+            than.append("- **Hiệu số:** %s" % esc_md(eff))
+        hq = chinh.get("effectText")
+        if not hq and not it.get("effectText"):
+            mo_ta = chu_hieu_qua(it)           # effect.effectText lồng (29 mục, đo 05/12/2026)
+            hq = TBC.phan_doan(mo_ta)["chinh"] if mo_ta else []
+        than.extend(_dong_truong(TBC.ten_truong("effectText", it), hq))
+        than.extend(_dong_truong(TBC.ten_truong("gradeSource"), chinh.get("gradeSource")))
+        than.extend(_dong_truong(TBC.ten_truong("gradeBy"), chinh.get("gradeBy")))
         if it.get("normativeBasis"):
             than.append("- **Cơ sở quy phạm:** %s" % esc_md(it["normativeBasis"]))
-        if it.get("action"):
-            than.append("- **Hành động:** %s" % esc_md(it["action"]))
-        if it.get("safety"):
-            than.append("- ⚠️ **An toàn:** %s" % esc_md(it["safety"]))
-        if it.get("monitoring"):
-            than.append("- **Theo dõi:** %s" % esc_md(it["monitoring"]))
-        if it.get("vn"):
-            than.append("- **Bối cảnh VN:** %s" % esc_md(it["vn"]))
-        if it.get("flag"):
-            than.append("- ⚠️ **Lưu ý:** %s" % esc_md(it["flag"]))
+        than.extend(_dong_truong(TBC.ten_truong("action"), chinh.get("action")))
+        than.extend(_dong_truong(TBC.ten_truong("monitoring"), chinh.get("monitoring")))
+        than.extend(_dong_truong(TBC.ten_truong("vn"), chinh.get("vn")))
+        than.extend(_dong_truong(TBC.ten_truong("safety"), chinh.get("safety"), "⚠️ "))
+        than.extend(_dong_truong(TBC.ten_truong("flag"), chinh.get("flag"), "⚠️ "))
         rob = it.get("rob")
         if isinstance(rob, dict) and rob:
             than.append("- **RoB 2:** %s" % esc_md("; ".join("%s=%s" % (k, v) for k, v in rob.items())))
@@ -1133,10 +1147,21 @@ def render_chu_de(cd: ChuDe, nguon_rut: NguonRut, ten_map: dict | None = None, p
         than.append("- **Rút bài:** %s%s" % (NHAN_RUT[ma], (" — " + ghi) if ghi else ""))
         for r in it.get("references") or []:
             than.append("- *Tài liệu:* %s" % esc_md(r))
+        if the["cho_bac_si"]:
+            than.append("- ⚑ **%s:**" % TBC.TIEU_DE_CHO_BAC_SI)
+            than.extend("    - " + TBC.noi_doan(g["noi_dung"], lambda c: TBC.md_nhan_manh(TBC.hoa_dau(c), esc_md))
+                        for g in the["cho_bac_si"])
+        if the["doi_chieu"]:
+            # Khung gập (callout «-»): ghi chú vận hành gom một chỗ, mặc định thu gọn — tương đương <details> trên dashboard.
+            than.append("")
+            than.append("> [!note]- %s (%d)" % (TBC.TIEU_DE_DOI_CHIEU, len(the["doi_chieu"])))
+            than.extend("> " + x if x else ">" for x in TBC.md_ghi_chu_muc({"cho_bac_si": [], "doi_chieu": the["doi_chieu"]}, esc_md)[2:])
         than.append("")
     cs = chuyen_khoa(meta)
+    tieu_de_sach = TBC.van_ban_thuong(TBC.tach_tieu_de(q)[0])     # tiêu đề chỉ nêu chủ đề (ghi chú phiên bản ⇒ lịch sử cập nhật)
     truong = {
-        "ebm_sinh_tu_dong": True, "ebm_khuon": PHIEN_BAN_KHUON, "loai": "chu-de", "title": q, "aliases": [q],
+        "ebm_sinh_tu_dong": True, "ebm_khuon": PHIEN_BAN_KHUON, "loai": "chu-de", "title": tieu_de_sach,
+        "aliases": [tieu_de_sach] + ([q] if q != tieu_de_sach else []),
         "chuyen_khoa": cs, "cap_nhat": str(meta.get("updated", "")), "cap_nhat_ngay": ngay_iso(meta.get("updated")),
         "nguon_dashboard": cd.tep, "dashboard_sha": cd.sha,
         "cong_lien_chinh": "PASS-ngoai-tuyen", "so_muc": len(items),
@@ -1167,23 +1192,25 @@ def render_chu_de(cd: ChuDe, nguon_rut: NguonRut, ten_map: dict | None = None, p
         for idx, tieu_de, ma, ghi in duong_tinh:
             L.append("> - Mục %d (%s): %s%s" % (idx, NHAN_RUT[ma], esc_md(tieu_de)[:160], (" — " + esc_md(ghi)) if ghi else ""))
         L.append("")
-    L.append("# %s" % esc_md(q))
-    if meta.get("eyebrow"):
-        L.append("*%s*" % esc_md(meta["eyebrow"]))
+    L.append("# %s" % esc_md(TBC.van_ban_thuong(TBC.tach_tieu_de(q)[0])))
+    if meta.get("eyebrow") and TBC.tach_eyebrow(meta["eyebrow"])[0]:
+        L.append("*%s*" % esc_md(TBC.van_ban_thuong(TBC.tach_eyebrow(meta["eyebrow"])[0])))
     pico = meta.get("pico")
     if isinstance(pico, dict):
-        pl = " · ".join("%s: %s" % (k, pico[k]) for k in ("P", "I", "C", "O") if pico.get(k))
+        pl = " · ".join("%s: %s" % (k, TBC.md_nhan_manh(pico[k], esc_md)) for k in ("P", "I", "C", "O") if pico.get(k))
         if pl:
             L.append("")
-            L.append("**Câu hỏi PICO** — %s" % esc_md(pl))
+            L.append("**Câu hỏi PICO** — %s" % pl)
     L.append("")
-    for khoa, tieu in (("conclusion", "Kết luận thực hành"), ("doNow", "Nên làm ngay"), ("dontDo", "Không nên"),
-                       ("redFlags", "Cờ đỏ / chuyển tuyến")):
+    for khoa, tieu in TBC.MUC_TOM_TAT:          # tên mục thống nhất mọi kênh
         v = summ.get(khoa)
-        if v:
-            L.append("## " + tieu)
-            L.append(esc_md(v) if isinstance(v, str) else dong_ds(v))
-            L.append("")
+        if not v:
+            continue
+        L.extend(["## " + tieu, ""])
+        if khoa == "conclusion" and isinstance(v, str):
+            L.extend(TBC.md_ket_luan(v, q, str(meta.get("eyebrow") or ""), esc_md, "###"))
+        else:
+            L.extend([TBC.md_nhan_manh(v, esc_md) if isinstance(v, str) else dong_ds(v), ""])
     if muc_so_do:
         L.extend(["## Sơ đồ chứng cứ", "", mm_chu_de(q, muc_so_do), "", CHU_THICH_SO_DO, ""])
     if khoang_trong:
@@ -1204,10 +1231,10 @@ def render_chu_de(cd: ChuDe, nguon_rut: NguonRut, ten_map: dict | None = None, p
                        ("balance", "Cân bằng lợi ích–tác hại"), ("resources", "Nguồn lực/chi phí"), ("equity", "Công bằng"),
                        ("acceptability", "Chấp nhận được"), ("feasibility", "Khả thi")):
             if etd.get(k):
-                L.append("- **%s:** %s" % (lab, esc_md(etd[k])))
+                L.append("- **%s:** %s" % (lab, TBC.md_nhan_manh(etd[k], esc_md)))
         if etd.get("recommendation"):
             stg = STRENGTH.get(etd.get("strength", ""), etd.get("strength", ""))
-            L.append("- **Khuyến cáo:** %s%s" % (esc_md(etd["recommendation"]), (" (Độ mạnh: %s)" % stg) if stg else ""))
+            L.append("- **Khuyến cáo:** %s%s" % (TBC.md_nhan_manh(etd["recommendation"], esc_md), (" (Độ mạnh: %s)" % stg) if stg else ""))
         L.append("")
     L.extend(["---", "*Bản sao đọc một chiều của kho chứng cứ EBM. %s. Không PII. Quay lại: [[%s]]*" % (CUNG_CO_KIEM_CHUNG, TEN_TRANG_DAU[:-3])])
     return "\n".join(L).rstrip() + "\n", dem
@@ -2221,6 +2248,10 @@ def dung_ban_sao(cac_chu_de: list[ChuDe], khong: list[dict], nguon_rut: NguonRut
         duong = VD.ban_do_duong(ra)
         for rel in [k for k in ra if k.startswith(VD.THU_MUC + "/")] + [TEN_TRANG_DAU]:
             ra[rel] = VD.doi_lien_ket(ra[rel], rel, duong)
+    # CỬA RA CHUNG (chuẩn trình bày toàn hệ, 06/12/2026): MỌI ghi chú .md do hệ sinh — kể cả chữ viết cứng trong mã các mô-đun
+    # obsidian_* — qua `TBC.chuan_hoa_md` (chữ hoa nhấn mạnh ⇒ chữ thường in đậm, ngày ISO ⇒ dd/mm/yyyy), không sửa từng chuỗi.
+    for rel in [k for k in ra if k.endswith(".md")]:
+        ra[rel] = TBC.chuan_hoa_md(ra[rel])
     return ra
 
 

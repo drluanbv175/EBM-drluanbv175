@@ -66,6 +66,30 @@ MA_PHIEU_CON_BAI_CHO = 1  # mã thoát của `doc_toan_van_co_nguoi.py` (phiếu
 TRAN_GIAY_DUONG_DOC = 900   # trần giây dò đường đọc online (--moi-trich-dan) — bài sau trần ghi «chưa đo được», không treo cả bộ năm
 
 
+def _nap_tbc():
+    """Nguồn chuẩn trình bày TOÀN HỆ (`sync/skills/cap-nhat-chung-cu-y-khoa/tools/trinh_bay_chuan.py`) — phiếu toàn văn là sản phẩm
+    người đọc trong `derivatives/` nên ghi qua cửa ra Markdown chung `chuan_hoa_md` (06/12/2026: phiếu từng ghi tiêu đề CHỮ HOA và mốc
+    ISO «2026-10-14T19:04:15», kênh bộ năm của `kiem_chuan_trinh_bay.py` đỏ trên mọi chủ đề). Vắng nguồn (bản sao trần) ⇒ None —
+    vẫn ghi phiếu (công cụ đo không được chết vì thiếu lớp trình bày), bộ kiểm toàn hệ sẽ báo đỏ tệp đó."""
+    duong = REPO / "sync" / "skills" / "cap-nhat-chung-cu-y-khoa" / "tools" / "trinh_bay_chuan.py"
+    if not duong.is_file():
+        return None
+    sp = importlib.util.spec_from_file_location("_tbc_tv_cd", duong)
+    m = importlib.util.module_from_spec(sp)
+    sp.loader.exec_module(m)
+    return m
+
+
+def ghi_phieu(duong: Path, dong: list) -> None:
+    """Ghi phiếu toàn văn qua cửa ra Markdown chung (mỗi lần ghi phiếu đều qua đây — `_khong_do` lẫn `main`)."""
+    van = "\n".join(dong) + "\n"
+    tbc = _nap_tbc()
+    if tbc is not None:
+        van = tbc.chuan_hoa_md(van)
+    duong.parent.mkdir(parents=True, exist_ok=True)
+    duong.write_text(van, encoding="utf-8", newline="\n")
+
+
 def _nap_gom():
     sp = importlib.util.spec_from_file_location("_gom_tv_cd", REPO / "tools" / "gom_toan_van_dashboard.py")
     m = importlib.util.module_from_spec(sp)
@@ -290,8 +314,7 @@ def _khong_do(bao_cao: Path, ly_do: str) -> int:
     dong = [f"# TOÀN VĂN THEO CHỦ ĐỀ — {datetime.now().isoformat(timespec='seconds')}", "",
             f"⚪ KHÔNG ĐO ĐƯỢC — {ly_do}", "",
             "KHÔNG kết luận «không có PMID nào» hay «cần bác sĩ»: sửa đầu vào rồi chạy lại. Cần bác sĩ kiểm chứng."]
-    bao_cao.parent.mkdir(parents=True, exist_ok=True)
-    bao_cao.write_text("\n".join(dong) + "\n", encoding="utf-8")
+    ghi_phieu(bao_cao, dong)
     print(f"⚪ KHÔNG ĐO ĐƯỢC — {ly_do}")
     print(f"→ {bao_cao}")
     return 2
@@ -393,8 +416,7 @@ def main(argv: list[str] | None = None, *, chay=_chay, kho: Path | None = None, 
             dong += ["> Bài «cần bác sĩ»: làm theo cột giải pháp rồi chạy lại lệnh này — bảng tự cập nhật. Bài không lấy được",
                      "> toàn văn bằng mọi đường ⇒ thẩm định từ tóm tắt, mục giữ trần «Cân nhắc»; KHÔNG được coi là đã đọc."]
     dong += ["", "Máy chỉ ĐO và LẤY bản hợp lệ — không đổi dashboard, không đổi decision. Cần bác sĩ kiểm chứng."]
-    a.bao_cao.parent.mkdir(parents=True, exist_ok=True)
-    a.bao_cao.write_text("\n".join(dong) + "\n", encoding="utf-8")
+    ghi_phieu(a.bao_cao, dong)
     print("\n".join(dong[:4]))
     if tom_phieu:
         print(tom_phieu)

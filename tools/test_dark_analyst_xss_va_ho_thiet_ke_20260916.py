@@ -175,7 +175,13 @@ def test_ham_chong_xss_duoc_goi_du_so_luot_toi_thieu():
     """Không chỉ ĐỊNH NGHĨA mà còn phải ĐƯỢC GỌI — bản lỗi 16/09 giữ nguyên định nghĩa (hoặc
     thậm chí xoá hẳn) nhưng phần render lõi (title/source/PICO/effect/link) không còn gọi tới."""
     html = _template_under_test()
-    assert html.count("escHtml(") >= 40, f"escHtml( chỉ còn {html.count('escHtml(')} lượt gọi — quá ít so với mốc 46"
+    # 06/12/2026: các trường văn bản (tiêu đề, khuyến cáo, hiệu số, kết luận…) nay đi qua NGUỒN CHUẨN TRÌNH BÀY (khối
+    # EBM-TRINH-BAY-CHUAN: TBC.html*, và hai hàm bọc tmH/tmNgan) — các hàm này tự thoát HTML (hành vi khoá bằng phép chạy JS thật ở
+    # tools/test_trinh_bay_chuan_20261206.py, chữ độc ở MỌI trường). Đếm cả hai họ; mốc nâng theo tổng lượt gọi hiện có (67).
+    so_thoat = (html.count("escHtml(") + len(re.findall(r"TBC\.html[A-Za-z]*\(", html))
+                + len(re.findall(r"\btm(?:H|Ngan)\(", html)))
+    assert html.count("escHtml(") >= 25, f"escHtml( chỉ còn {html.count('escHtml(')} lượt gọi (id/nguồn/PMID/thiết kế vẫn phải qua escHtml)"
+    assert so_thoat >= 60, f"hàm thoát HTML chỉ còn {so_thoat} lượt gọi — quá ít so với mốc 67"
     assert html.count("escJs(") >= 3, f"escJs( chỉ còn {html.count('escJs(')} lượt gọi"
     assert html.count("escUrl(") >= 7, f"escUrl( chỉ còn {html.count('escUrl(')} lượt gọi"
     assert html.count('rel="noopener"') >= 3, "liên kết mở tab mới thiếu rel=\"noopener\" (reverse tabnabbing)"
@@ -305,7 +311,9 @@ def test_lop4_qualityview_dung_escaping():
     m = re.search(r"function qualityView\(s\)\{.*?\n\}", html, re.S)
     assert m, "template không còn hàm qualityView()"
     than = m.group(0)
-    assert than.count("escHtml(") >= 8, "qualityView() escape quá ít lượt so với mốc — nghi mất escaping"
+    # 06/12/2026: ô chữ của qualityView (box/hint) nay qua TBC.htmlNhanManh — hàm này tự thoát HTML ⇒ đếm cả hai họ.
+    so = than.count("escHtml(") + len(re.findall(r"TBC\.html[A-Za-z]*\(", than))
+    assert so >= 8, "qualityView() escape quá ít lượt so với mốc — nghi mất escaping"
     assert "escUrl(" in than
 
 

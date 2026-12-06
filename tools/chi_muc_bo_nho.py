@@ -34,6 +34,16 @@ LỆNH (chạy khô mặc định; ghi luôn sao lưu `MEMORY.md.bak-<giờ>` tr
     python3 tools/chi_muc_bo_nho.py --viec-do [--json]
     --thu-muc <memory/>   (mặc định: biến EBM_MEMORY_DIR, rồi thư mục bộ nhớ của CÂY CHÍNH repo gốc)
 
+PR ĐÃ KHÉP MÀ DÒNG VẪN GHI «CHỜ» (vá 06/12/2026 — đo thật: 16/19 tham chiếu PR «chờ CI/chờ gộp» trong việc dở thực ra ĐÃ
+GỘP; phiên ghi «chờ CI rồi gộp», PR gộp sau đó — ở phiên khác hoặc bởi GitHub tự gộp — nên không ai sửa dòng ⇒ phiên sau
+đọc việc treo giả, đo lại từ đầu). Đọc ẢNH CHỤP PR đang mở `state/pr-mo-anh-chup.json` do giác quan PR của
+`tu_de_xuat_viec.py` ghi ở nền (lời gọi `gh` thật) — công cụ này VẪN không gọi mạng. Mỗi tham chiếu `#NNN` trong ngữ cảnh
+«chờ / lúc ghi / bật tự gộp / chưa gộp» (bỏ những cái kèm «ĐÃ GỘP») có tiền tố «gốc» / «yk|y khoa» thì xét đúng repo đó,
+không tiền tố thì xét cả hai; KHÔNG còn mở ở repo nào ⇒ «đã khép» (gộp hoặc đóng). Dòng mà MỌI tham chiếu chờ đều đã khép
+được gắn cờ ⟳ ở `--viec-do` và đếm ở dòng 🧠 của hòm việc — KHÔNG tự sửa nội dung dòng (việc khác trên dòng có thể vẫn
+dở; người/agent đọc tệp chủ đề rồi cập nhật). Ảnh chụp vắng, cũ hơn 24 giờ, hoặc thiếu (danh sách chạm trần 50 PR) ⇒ ⚪
+không kết luận — không bao giờ coi PR là đã khép khi chưa đo.
+
 Mã thoát: 0 = trong ngân sách · 1 = vượt ngưỡng cảnh báo / có mục cần dời · 2 = không tìm thấy bộ nhớ (⚪, không phải ổn).
 Không gọi mạng; chạy Mac lẫn Windows.
 """
@@ -70,6 +80,11 @@ _GIU = re.compile(r"đừng|cấm|\bgiữ\b|KHÔNG cài", re.IGNORECASE)
 _DO = re.compile(r"chờ|treo|\bnợ\b|\bhạn\b|\bcòn\b|chưa|ký lại|tách phiên", re.IGNORECASE)
 _DONG = re.compile(r"ĐÃ GỘP|đã gộp|\bĐÓNG\b|\bXONG\b|đã áp|ĐÃ ÁP|ĐÃ LOẠI")
 _LOAI_LUAT = ("feedback", "user")
+ANH_CHUP_PR = REPO / "state" / "pr-mo-anh-chup.json"
+TUOI_ANH_CHUP_GIO = 24
+_PR = re.compile(r"(?:(?P<repo>gốc|yk|y khoa)\s*(?:PR\s*)?)?#(?P<so>\d{2,5})\b")
+_NGU_CANH_CHO = re.compile(r"chờ|lúc ghi|bật tự gộp|chưa gộp", re.IGNORECASE)
+_KEM_DA_GOP = re.compile(r"^[^.;—]{0,30}?(?:ĐÃ GỘP|đã gộp)")
 _FM_TRUONG = re.compile(r"^\s*(name|description|type):\s*(.*?)\s*$")
 
 
@@ -166,7 +181,7 @@ def tuoi_tu_dong(so_dong: int, so_ky_tu: int) -> int:
     return TUOI_KHI_DAY if so_dong >= CANH_DONG or so_ky_tu >= CANH_KY_TU else TUOI_MAC_DINH
 
 
-def do(thu_muc: Path, hom_nay: date | None = None, tuoi: int | None = None) -> dict:
+def do(thu_muc: Path, hom_nay: date | None = None, tuoi: int | None = None, anh_chup: Path | None | bool = None) -> dict:
     hom_nay = hom_nay or date.today()
     vb = (thu_muc / TEN_CHI_MUC).read_text(encoding="utf-8")
     if tuoi is None:
@@ -176,6 +191,9 @@ def do(thu_muc: Path, hom_nay: date | None = None, tuoi: int | None = None) -> d
     for m in du_an:
         m["loai"] = phan_loai(m["mo_ta"])
     can_doi = [m for m in du_an if m["loai"] == "dong" and m["ngay"] and (hom_nay - m["ngay"]).days >= tuoi]
+    mo_pr = doc_anh_chup_pr(anh_chup) if anh_chup is not False else None
+    for m in du_an:
+        m["pr_khep"] = pr_da_khep(m["mo_ta"], mo_pr) if m["loai"] == "do" else None
     luu = thu_muc / TEN_LUU_TRU
     vb_luu = luu.read_text(encoding="utf-8") if luu.is_file() else ""
     # Chỉ khớp đúng cú pháp liên kết `](tệp.md)`, KHÔNG vượt dòng (vá 29/11/2026: mô tả cắt ngắn còn «(» chưa đóng
@@ -188,8 +206,61 @@ def do(thu_muc: Path, hom_nay: date | None = None, tuoi: int | None = None) -> d
             "can_doi": can_doi, "viec_do": [m for m in du_an if m["loai"] == "do"],
             "khong_ro_cu": [m for m in du_an if m["loai"] == "khong_ro" and m["ngay"]
                             and (hom_nay - m["ngay"]).days >= 30],
-            "mo_coi": mo_coi, "mo_coi_luat": mo_coi_luat,
+            "mo_coi": mo_coi, "mo_coi_luat": mo_coi_luat, "anh_chup_pr": mo_pr is not None,
             "mo_coi_gom": [t for t in mo_coi if t not in mo_coi_luat]}
+
+
+def tham_chieu_pr_cho(mo_ta: str) -> list[tuple[str | None, int]]:
+    """Thuần. Các PR (repo, số) mà dòng còn ghi CHỜ: `#NNN` có «chờ/lúc ghi/bật tự gộp/chưa gộp» trong cửa sổ 40 ký tự trước / 80 ký tự sau và
+    KHÔNG kèm «ĐÃ GỘP» ngay sau (vd «#623 ĐÃ GỘP», «#496 + #597 ĐÃ GỘP»). repo: 'goc' | 'yk' | None (không tiền tố)."""
+    ra: list[tuple[str | None, int]] = []
+    for m in _PR.finditer(mo_ta or ""):
+        if _KEM_DA_GOP.match(mo_ta[m.end():]):
+            continue
+        if not _NGU_CANH_CHO.search(mo_ta[max(0, m.start() - 40):m.end() + 80]):
+            continue
+        repo = {"gốc": "goc", "yk": "yk", "y khoa": "yk"}.get(m["repo"] or "")
+        if (repo, int(m["so"])) not in ra:
+            ra.append((repo, int(m["so"])))
+    return ra
+
+
+def doc_anh_chup_pr(duong: Path | None = None, bay_gio: datetime | None = None) -> dict[str, set[int]] | None:
+    """{'goc': {số PR đang mở}, 'yk': {...}} từ ảnh chụp nền; None (⚪) khi vắng/hỏng/cũ hơn TUOI_ANH_CHUP_GIO/thiếu repo/
+    danh sách chạm trần (không chắc đủ) — người gọi KHÔNG được kết luận PR nào đã khép."""
+    duong = duong or ANH_CHUP_PR
+    try:
+        d = json.loads(duong.read_text(encoding="utf-8"))
+        luc = datetime.fromisoformat(str(d["luc"]))
+        bay_gio = bay_gio or datetime.now(luc.tzinfo)
+        if not 0 <= (bay_gio - luc).total_seconds() <= TUOI_ANH_CHUP_GIO * 3600:
+            return None
+        ra = {}
+        for k in ("goc", "yk"):
+            r = d["repo"][k]
+            if not r.get("du"):
+                return None
+            ra[k] = {int(x) for x in r["mo"]}
+        return ra
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return None
+
+
+def pr_da_khep(mo_ta: str, mo: dict[str, set[int]] | None) -> list[str] | None:
+    """Thuần. None = không phán (không có ảnh chụp, hoặc dòng không có PR chờ, hoặc còn ít nhất một PR chờ đang mở).
+    Danh sách «#NNN (repo)» khi MỌI PR dòng còn ghi chờ đều không mở ở repo tương ứng."""
+    if mo is None:
+        return None
+    ds = tham_chieu_pr_cho(mo_ta)
+    if not ds:
+        return None
+    khep = []
+    for repo, so in ds:
+        cac = [repo] if repo else ["goc", "yk"]
+        if any(so in mo[r] for r in cac):
+            return None
+        khep.append(f"#{so}" + (f" ({'gốc' if repo == 'goc' else 'y khoa'})" if repo else ""))
+    return khep
 
 
 def muc_ngan_sach(kq: dict) -> str:
@@ -282,6 +353,10 @@ def dong_hom_viec(thu_muc: Path | None = None, toi_da: int = 3) -> str | None:
     import bat_loi_dan_bac_si as _bld  # noqa: E402
 
     ld = _bld.dong_tom_tat(thu_muc)
+    khep = [m for m in kq["viec_do"] if m.get("pr_khep")]
+    if khep:
+        ns_txt += (f" · ⟳ {len(khep)} dòng việc dở ghi PR «chờ» mà PR ĐÃ KHÉP ({', '.join(m['tieu'][:28] for m in khep[:2])}"
+                   f"{' …' if len(khep) > 2 else ''}) — đọc tệp chủ đề, cập nhật dòng: python3 tools/chi_muc_bo_nho.py --viec-do")
     return f"  🧠 {len(kq['viec_do'])} việc dở theo bộ nhớ{': ' + vd if vd else ''} · {ns_txt}" + (f" · {ld}" if ld else "")
 
 
@@ -317,12 +392,17 @@ def main(argv: list[str] | None = None) -> int:
 
     if a.viec_do:
         if a.json:
-            print(json.dumps([{k: m[k] for k in ("tieu", "tep", "mo_ta")} for m in kq["viec_do"]],
+            print(json.dumps([{k: m[k] for k in ("tieu", "tep", "mo_ta", "pr_khep")} for m in kq["viec_do"]],
                              ensure_ascii=False, indent=2))
         else:
             print(f"🧠 {len(kq['viec_do'])} việc dở theo bộ nhớ (mới nhất trước):")
             for m in kq["viec_do"]:
                 print(f"  • {m['tieu']} — {m['mo_ta']}  [{m['tep']}]")
+                if m.get("pr_khep"):
+                    print(f"      ⟳ PR dòng còn ghi chờ ĐÃ KHÉP: {', '.join(m['pr_khep'])} — cập nhật dòng sau khi đọc tệp chủ đề")
+            khep = sum(1 for m in kq["viec_do"] if m.get("pr_khep"))
+            print(f"  ⟳ {khep} dòng trỏ PR đã khép" if kq["anh_chup_pr"] else
+                  "  ⚪ chưa đối chiếu PR (ảnh chụp state/pr-mo-anh-chup.json vắng/cũ > 24 giờ/thiếu) — không phải «PR còn chờ»")
         return 0
 
     if a.nen or a.doi:

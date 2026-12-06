@@ -41,6 +41,11 @@ BAN_DOC = REPO / "tools" / "build_ban_doc_chung_cu.py"
 NODE = shutil.which("node")
 
 CHU = "HR 0,80 (0,73–0,87). Tuyệt đối: ARR 4,7 điểm %; NNT 22 (27 tháng)"
+# Chuẩn trình bày toàn hệ (06/12/2026, `trinh_bay_chuan.py`): CHỮ HOA nhấn mạnh hiện thành chữ thường in đậm; viết tắt giữ nguyên.
+CHI_CHU_CHUAN = "Khuyến cáo <strong>không</strong> dùng thường quy"
+# Khung chi tiết: mỗi câu nội dung một dòng (TBC.html_doan — nhiều đoạn ⇒ danh sách), đủ chữ, không cắt.
+EFFTEXT_CHUAN = (r'<div class="efftext"><ul class="tm-y"><li>HR 0,80 \(0,73–0,87\)\.</li>'
+                 r'<li>Tuyệt đối: ARR 4,7 điểm %; NNT 22 \(27 tháng\)</li></ul></div>')
 DOC = "<img src=x onerror=alert(1)> NNT 9"
 
 _DOM_GIA = r"""
@@ -152,7 +157,7 @@ def test_ew_danh_sach_khong_them_gi_khi_khong_co_chu(ew):
 
 def test_ew_danh_sach_duong_cu_chi_chu_giu_nguyen(ew):
     o = ew["bang"]["CHI-CHU"]
-    assert "Khuyến cáo KHÔNG dùng thường quy" in o and "efftx" not in o
+    assert CHI_CHU_CHUAN in o and "efftx" not in o
 
 
 def test_ew_danh_sach_effect_khong_hr_van_hien_chu(ew):
@@ -162,7 +167,7 @@ def test_ew_danh_sach_effect_khong_hr_van_hien_chu(ew):
 def test_ew_chi_tiet_hien_doan_chu_day_du(ew):
     o = ew["chiTiet"]["CA-HAI"]
     assert "0.80" in o, "khung chi tiết phải giữ ô HR"
-    assert re.search(r'<div class="efftext">[^<]*NNT 22 \(27 tháng\)</div>', o), "khung chi tiết phải in đủ effectText"
+    assert re.search(EFFTEXT_CHUAN, o), "khung chi tiết phải in đủ effectText"
 
 
 def test_ew_chi_tiet_khong_lap_chu_khi_khong_hr(ew):
@@ -192,13 +197,13 @@ def test_da_o_hieu_so_khong_them_gi_khi_khong_co_chu(da):
 
 
 def test_da_o_hieu_so_duong_cu_giu_nguyen(da):
-    assert "Khuyến cáo KHÔNG dùng thường quy" in da["o"]["CHI-CHU"]
+    assert CHI_CHU_CHUAN in da["o"]["CHI-CHU"]
     assert "Đáp ứng 61% so với 38%" in da["o"]["KHONG-HR"]
 
 
 def test_da_chi_tiet_hien_doan_chu_day_du(da):
     o = da["mo"]["CA-HAI"]
-    assert re.search(r'<div class="efftext">[^<]*NNT 22 \(27 tháng\)</div>', o), "khung mở rộng phải in đủ effectText"
+    assert re.search(EFFTEXT_CHUAN, o), "khung mở rộng phải in đủ effectText"
 
 
 def test_da_chi_tiet_khong_them_khi_khong_hr_hoac_khong_chu(da):

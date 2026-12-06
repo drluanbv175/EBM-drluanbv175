@@ -64,7 +64,8 @@ NHAN_GRADE = {"high": "Cao", "mod": "Trung bình", "low": "Thấp", "vlow": "R�
 # trên macOS (đã nhìn thật). Ký tự ngoài BMP bị EndNote đổi thành «?» ⇒ mọi nhãn phải nằm trong BMP (có test chốt).
 NHAN_QD = {"apply": "✅ ÁP DỤNG NGAY", "consider": "⚠️ CÂN NHẮC CHỌN LỌC", "notyet": "⏸️ CHƯA ĐỦ THAY ĐỔI"}
 NHAN_DONG = {"diem_nhan": "⭐", "ket_qua": "▶️ KẾT QUẢ", "action": "✅ THỰC HÀNH", "safety": "⛔ AN TOÀN",
-             "flag": "⚠️ LƯU Ý", "vn": "▶️ TẠI VIỆT NAM", "rut": "❌ RÚT VÀ THAY", "dat_canh": "↔️ ĐẶT CẠNH TRONG CHỦ ĐỀ",
+             "cho_bac_si": "⚑ VIỆC CHỜ BÁC SĨ",
+             "flag": "⚠️ LƯU Ý", "vn": "▶️ TẠI VIỆT NAM", "doi_chieu": "ℹ️ ĐỐI CHIẾU VÀ LỊCH SỬ THẨM ĐỊNH", "rut": "❌ RÚT VÀ THAY", "dat_canh": "↔️ ĐẶT CẠNH TRONG CHỦ ĐỀ",
              "lech": "❗ KHUYẾN NGHỊ KHÁC NHAU GIỮA CÁC CHỦ ĐỀ", "tham_khao": "ℹ️ TÀI LIỆU THAM KHẢO BỔ TRỢ",
              "may": "ℹ️ TÓM TẮT MÁY TỪ ABSTRACT",
              "may_pmc": "ℹ️ TÓM TẮT MÁY TỪ TOÀN VĂN PMC (bài không có abstract)",
@@ -145,6 +146,50 @@ def _nap():
     mod = importlib.util.module_from_spec(sp)
     sp.loader.exec_module(mod)
     return mod
+
+
+def _nap_tbc():
+    """Nguồn chuẩn trình bày TOÀN HỆ (06/12/2026; bác sĩ: «…phải luôn thể hiện sự đồng bộ từ hệ thống,Endnote,Obsidian…»)."""
+    import importlib.util  # noqa: PLC0415
+    duong = Path(__file__).resolve().parents[1] / "sync" / "skills" / "cap-nhat-chung-cu-y-khoa" / "tools" / "trinh_bay_chuan.py"
+    sp = importlib.util.spec_from_file_location("trinh_bay_chuan_endnote", duong)
+    mod = importlib.util.module_from_spec(sp)
+    sys.modules["trinh_bay_chuan_endnote"] = mod
+    sp.loader.exec_module(mod)
+    return mod
+
+
+TBC = _nap_tbc()
+
+
+def _chu_chuan(s) -> str:
+    """Phần NỘI DUNG của một trường dashboard theo chuẩn toàn hệ — ghi chú vận hành (đặt cạnh, kiểm phiên bản, lượt vượt-qua…)
+    tách khỏi nội dung (TBC.phan_doan); EndNote không ghi được chữ đậm (đo 13/10) ⇒ CHỮ HOA nhấn mạnh thành chữ thường
+    (TBC.van_ban_thuong). Nhãn dòng của khối (▶️ KẾT QUẢ…) giữ in hoa như thiết kế 13/10. Các đoạn nối bằng `TBC.noi_doan` (giữ
+    « · » giữa hai mệnh đề — 06/12/2026 nối bằng dấu cách từng dính «Cập nhật thông tin Không nới lỏng…»)."""
+    if not isinstance(s, str) or not s.strip():
+        return ""
+    return TBC.noi_doan(TBC.phan_doan(s)["chinh"], TBC.van_ban_thuong)
+
+
+# Trường của mục được in trong khối ĐỌC NHANH — ghi chú đối chiếu của chúng ra dòng riêng (`_dong_doi_chieu`).
+TRUONG_KHOI = ("effectText", "action", "safety", "flag", "vn")
+
+
+def _dong_doi_chieu(it: dict) -> list[str]:
+    """Ghi chú ĐỐI CHIẾU (thẩm định máy, mức đọc nguồn, kiểm phiên bản, đặt cạnh, lịch sử…) của các trường in trong khối: TÁCH
+    ra mục riêng như mọi kênh của chuẩn toàn hệ (TBC.the_muc → «Đối chiếu và lịch sử thẩm định»), KHÔNG bỏ. 06/12/2026: khối chỉ in
+    phần nội dung ⇒ «Thẩm định máy trong phiên … — chưa qua người kiểm» và «Đặt cạnh ITEM-07…» biến mất khỏi EndNote — mất một lời
+    nhắc minh bạch mà bác sĩ cần thấy khi đọc bản ghi."""
+    ten = {TBC.ten_truong(k, it) for k in TRUONG_KHOI}
+    ra = []
+    for g in TBC.the_muc(it)["doi_chieu"]:
+        if g.get("truong") not in ten:
+            continue
+        nd = _gon(TBC.noi_doan(g["noi_dung"], TBC.van_ban_thuong))
+        if nd:
+            ra.append(f"   – {g['nhan']} ({g['truong']}): {nd}")
+    return [f"{NHAN_DONG['doi_chieu']}:"] + ra if ra else []
 
 
 _GIU_CHO = {"—", "–", "-", "--", "n/a", "none"}
@@ -245,7 +290,7 @@ def ngu_canh(files: list[Path], doc_data) -> dict[str, dict]:
         cac_muc = [x for x in data.get("items") or [] if isinstance(x, dict)]
         for it in cac_muc:
             chung = {"dashboard": dash.name, "ngay": _ngay_dashboard(dash), "chu_de": cau_hoi,
-                     "muc": str(it.get("id") or "?"), "tieu_de": _gon(it.get("title"))}
+                     "muc": str(it.get("id") or "?"), "tieu_de": _gon(TBC.van_ban_thuong(it.get("title") or ""))}
             pm_chinh = _gon(it.get("pmid")) or None
             doi_chinh = it.get("doi")
             them(pm_chinh, doi_chinh, dict(chung, vai="muc", item=it, anh_em=cac_muc))
@@ -437,20 +482,24 @@ def _khoi_muc(nc: dict, khac: list[dict], so_tham_khao: int) -> list[str]:
     for k, nhan in NHAN_PICO:
         nd, khop = _pico_tp(it, k)
         if k == "P" and not nd:
-            nd = _gon(it.get("population"))
+            nd = _gon(_chu_chuan(it.get("population")))
         if nd:
-            dong.append(f"   {k} · {nhan}: {nd}{NHAN_KHOP.get(khop, '')}")
-    et = _gon(it.get("effectText"))
+            dong.append(f"   {k} · {nhan}: {TBC.van_ban_thuong(nd)}{NHAN_KHOP.get(khop, '')}")
+    et = _gon(_chu_chuan(it.get("effectText")))
     ket_qua = "; ".join(x for x in (et if len(et) <= TRAN_KET_QUA else "", _hieu_so(it.get("effect"))) if x)
     if ket_qua:
         dong.append(f"{NHAN_DONG['ket_qua']}: {ket_qua}")
     for khoa in ("action", "safety", "flag"):
-        v = _gon(it.get(khoa))
+        v = _gon(_chu_chuan(it.get(khoa)))
         if v:
             dong.append(f"{NHAN_DONG[khoa]}: {v}")
-    vn = _gon(it.get("vn"))
+    cho = [TBC.van_ban_thuong(x) for g in TBC.the_muc(it)["cho_bac_si"] for x in g["noi_dung"]]
+    if cho:
+        dong.append(f"{NHAN_DONG['cho_bac_si']}: " + _gon(" · ".join(cho)))
+    vn = _gon(_chu_chuan(it.get("vn")))
     if vn and len(vn) <= TRAN_VN:
         dong.append(f"{NHAN_DONG['vn']}: {vn}")
+    dong += _dong_doi_chieu(it)
     if it.get("replacementNoticePmid") or it.get("replacementNoticeDoi") or it.get("replacesPmid"):
         tb = it.get("replacementNoticePmid") or it.get("replacementNoticeDoi") or "—"
         dong.append(f"{NHAN_DONG['rut']}: bài gốc đã bị rút và thay thế (thông báo {tb}) — số liệu theo BẢN ĐÃ THAY.")
