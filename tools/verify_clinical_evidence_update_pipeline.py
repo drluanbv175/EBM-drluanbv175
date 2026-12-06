@@ -27,7 +27,7 @@ import tempfile
 from dataclasses import asdict, dataclass, replace
 from datetime import date, datetime
 from pathlib import Path
-from typing import Sequence
+from typing import Iterable, Sequence
 
 ROOT = Path(__file__).resolve().parents[1]
 DASH_TOOLS = ROOT / "EBM-Dashboards" / "tools"
@@ -252,16 +252,20 @@ def write_synthetic_dashboard(base: Path, *, updated: str | None = None) -> Path
     return dash
 
 
-def _check_no_pii(text: str) -> tuple[bool, str]:
+def _check_no_pii(text: str, ngay_cho_phep: Iterable[str] = ()) -> tuple[bool, str]:
+    """Quét mẫu PII rõ. `ngay_cho_phep`: ngày dd/mm/yyyy là SIÊU DỮ LIỆU của fixture (ngày cập nhật dashboard) — từ 06/12/2026
+    cửa ra trình bày chung (K11, BH188) ghi ngày kiểu Việt Nam nên ngày cập nhật hiện đúng dạng của ngày sinh; chỉ đúng các ngày
+    đó được miễn, mọi ngày dd/mm/yyyy khác vẫn bị coi là nghi PII."""
     patterns = [
         r"\b\d{1,2}/\d{1,2}/\d{4}\b",
         r"\b0\d{9}\b",
         r"[\w.+-]+@[\w-]+\.[\w.-]+",
         r"\b(?:CCCD|CMND|số\s*BHYT|mã\s*BN|MRN)\b",
     ]
+    mien = set(ngay_cho_phep)
     hits: list[str] = []
     for pat in patterns:
-        hits.extend(re.findall(pat, text, flags=re.I))
+        hits.extend(x for x in re.findall(pat, text, flags=re.I) if x not in mien)
     if hits:
         return False, "nghi PII: " + ", ".join(sorted(set(hits))[:5])
     return True, "không thấy mẫu PII rõ trong fixture/artifact"
@@ -298,14 +302,24 @@ def _check_library(base: Path) -> CheckResult:
     )
 
 
+def _ngay_fixture(base: Path) -> set[str]:
+    """Ngày cập nhật (dd/mm/yyyy) khai trong dashboard fixture của thư mục tạm — siêu dữ liệu, không phải PII."""
+    ra: set[str] = set()
+    for dash in base.glob("WebDashboard_*.html"):
+        for y, m, d in re.findall(r"(?:updated|lastVerified):'(\d{4})-(\d{2})-(\d{2})'", dash.read_text(encoding="utf-8")):
+            ra.add(f"{d}/{m}/{y}")
+    return ra
+
+
 def _check_derivatives(base: Path) -> CheckResult:
     outdir = base / "derivatives"
     files = sorted(outdir.glob("*.md"))
     text = "\n".join(p.read_text(encoding="utf-8", errors="ignore") for p in files)
     suffixes = {"to-dan-nguoi-benh", "slide-outline", "kich-ban-tiktok"}
     has_all_suffixes = all(any(suffix in p.name for p in files) for suffix in suffixes)
-    has_draft_labels = "BẢN NHÁP" in text and DISCLAIMER in text
-    no_pii, pii_detail = _check_no_pii(text)
+    # Nhãn nháp vẫn BẮT BUỘC; so không phân biệt hoa thường vì cửa ra K11 hạ chữ IN HOA nhấn mạnh («BẢN NHÁP» → «Bản nháp»).
+    has_draft_labels = bool(re.search(r"\bbản nháp\b", text, flags=re.I)) and DISCLAIMER in text
+    no_pii, pii_detail = _check_no_pii(text, _ngay_fixture(base))
     ok = len(files) == 3 and has_all_suffixes and has_draft_labels and no_pii
     evidence = (
         f"{len(files)} file; suffixes={has_all_suffixes}; draft/disclaimer={has_draft_labels}; "
