@@ -66,6 +66,7 @@ def _gan_gia_tri(tep: Path, ten: str):
     ("Dược động học", "co_che", True), ("Narrative review", "tuong_thuat", False), ("Tổng quan so sánh guideline (ACC/AHA)", "tuong_thuat", False),
     ("Diagnostic accuracy study", "chan_doan", False), ("Đánh giá kinh tế — mô hình Markov (CHEERS)", "kinh_te", False),
     ("", "khac", False), (None, "khac", False), ("Ý kiến chuyên gia", "khac", False),
+    ("Tiêu chuẩn phân loại ACR/EULAR 2010", "phan_loai", True), ("Official definition — HFA/HFSA/JHFS 2026", "phan_loai", True),
 ])
 def test_ho_thiet_ke_khop_tien_to_cua_cong(design, ho, trong):
     assert D.ho_thiet_ke(design) == (ho, trong)

@@ -211,8 +211,8 @@ def test_cat_dong_dai_co_dau_lung_nhung_khong_cat_lenh():
 def test_gio_governor_doi_sang_gio_viet_nam_ke_ca_qua_nua_dem():
     hv, gv = ng(hom(sinh_luc="2026-12-03T16:31:35")), ng(gov(luc="2026-12-02T18:30:00+00:00"))
     t = trang(hv, gv)
-    assert "| 16:31 03/12/2026 | ✅ đọc được |" in t, "hòm việc không múi giờ ⇒ ghi nguyên giờ máy"
-    assert "| 01:30 03/12/2026 (giờ Việt Nam) | ✅ đọc được |" in t
+    assert "| 03/12/2026 16:31 | ✅ đọc được |" in t, "hòm việc không múi giờ ⇒ ghi nguyên giờ máy"
+    assert "| 03/12/2026 01:30 (giờ Việt Nam) | ✅ đọc được |" in t
     assert VC.ngay_do(gv, VC.KHOA_LUC_GOVERNOR) == "2026-12-03", "18:30 UTC ngày 02 = 01:30 ngày 03 giờ Việt Nam"
     assert VC.ngay_do(hv, VC.KHOA_LUC_HOM_VIEC) == "2026-12-03"
 

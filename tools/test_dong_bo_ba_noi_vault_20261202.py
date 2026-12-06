@@ -331,7 +331,7 @@ def test_dung_ban_sao_khong_co_anh_chup_thi_chua_do_khong_phai_dong_bo():
     a = X.dung_ban_sao(_kho(), [], X.NguonRut(), HOM_NAY)
     assert '\ndong_bo_endnote: "chua_do"' in _fm(a[HUB_101]) and "⚪ chưa đo" in a[HUB_101]
     assert "dong_bo_endnote" not in _fm(a[HUB_102])
-    assert "⚪ CHƯA ĐO ĐƯỢC" in a[X.DUONG_DONG_BO] and "\ndo_duoc: false" in _fm(a[X.DUONG_DONG_BO])
+    assert "⚪ Chưa đo được" in a[X.DUONG_DONG_BO] and "\ndo_duoc: false" in _fm(a[X.DUONG_DONG_BO])
 
 
 def test_rut_bai_trong_endnote_gan_the_tren_ho_so_nguon():
@@ -453,7 +453,7 @@ def test_anh_chup_hong_khong_lam_sap_luot_dung(tmp_path):
     hong["he_chung_cu"] = "chuỗi lạ"                            # trình bày ném lỗi ⇒ trang nói «HỎNG», lượt dựng vẫn xong
     a = X.dung_ban_sao(_kho(), [], X.NguonRut(), HOM_NAY, anh_doi_chieu=hong)
     t = a[X.DUONG_DONG_BO]
-    assert "HỎNG" in t and "\nanh_chup_hong: true" in _fm(t) and "\ndo_duoc: false" in _fm(t)
+    assert "**hỏng**" in t and "\nanh_chup_hong: true" in _fm(t) and "\ndo_duoc: false" in _fm(t)
     (tmp_path / "state").mkdir()
     (tmp_path / "state" / DC.TEP_ANH_CHUP.name).write_text("{ không phải json", encoding="utf-8")
     assert X.doc_anh_doi_chieu(tmp_path) is None and X.van_tay_doi_chieu(tmp_path) is None

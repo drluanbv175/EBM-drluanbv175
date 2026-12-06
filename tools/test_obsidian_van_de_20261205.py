@@ -275,13 +275,13 @@ def test_the_la_bang_hai_cot_theo_thu_tu_grade_right_chep_nguyen_van():
     assert L[0] == "#### Khuyến cáo ITEM-01" and L[1] == "" and L[2] == "| Khuyến cáo | **Mục 1** |" and L[3] == "|---|---|"
     b = _bang(L)
     assert len(b) == 1 and [h[0] for h in b[0][1:]] == [
-        "Thực hành tại phòng khám", "Quyết định thực hành", "Mức chắc chắn của bằng chứng (GRADE)", "Người đánh giá độ chắc chắn",
-        "Đối tượng nghiên cứu", "Hiệu quả trên kết cục", "Tác hại và an toàn", "Theo dõi", "Bối cảnh Việt Nam", "Loại bằng chứng",
+        "Khuyến cáo / hành động", "Quyết định thực hành", "Mức chắc chắn của bằng chứng (GRADE)", "Tổ chức phân hạng",
+        "Đối tượng nghiên cứu", "Hiệu quả trên kết cục", "An toàn / chuyển tuyến", "Theo dõi", "Bối cảnh Việt Nam", "Loại bằng chứng",
         "Tài liệu tham khảo", "Tài liệu gốc"]
     hang = dict(b[0][1:])
-    assert hang["Thực hành tại phòng khám"] == "Dùng [\\[thuốc X]\\] liều A \\| B", "chữ nguyên văn; «[[»/«|» được thoát"
+    assert hang["Khuyến cáo / hành động"] == "Dùng [\\[thuốc X]\\] liều A \\| B", "chữ nguyên văn; «[[»/«|» được thoát"
     assert hang["Mức chắc chắn của bằng chứng (GRADE)"] == "Trung bình"
-    assert hang["Người đánh giá độ chắc chắn"] == "GRADE tác giả"
+    assert hang["Tổ chức phân hạng"] == "GRADE tác giả"
     assert hang["Quyết định thực hành"] == "**Áp dụng ngay**<br>Lưu ý: Thận trọng suy thận"
     assert hang["Bối cảnh Việt Nam"] == "Có thuốc tại tuyến huyện"
     assert hang["Loại bằng chứng"] == "Thử nghiệm ngẫu nhiên có đối chứng (RCT) — đa trung tâm"
@@ -292,7 +292,7 @@ def test_the_la_bang_hai_cot_theo_thu_tu_grade_right_chep_nguyen_van():
         assert cu not in t, "còn chữ của khuôn cũ: %s" % cu
     _bang_chuan(L)
     g = dict(_bang(VD._the(_m(thiet_ke="Guideline", quan_the="Người lớn COPD", an_toan="")))[0][1:])
-    assert g["Đối tượng áp dụng"] == "Người lớn COPD" and "Tác hại và an toàn" not in g, "trường trống ⇒ không có hàng rỗng"
+    assert g["Đối tượng áp dụng"] == "Người lớn COPD" and "An toàn / chuyển tuyến" not in g, "trường trống ⇒ không có hàng rỗng"
     assert g["Loại bằng chứng"] == "Hướng dẫn thực hành lâm sàng"
     assert g["Tài liệu tham khảo"] == "Nguồn thử", "dashboard không ghi trích dẫn ⇒ nguồn · tổ chức · năm"
     assert "Tài liệu gốc" not in dict(_bang(VD._the(_m(pmid="", ho_so="")))[0][1:]), "không có định danh ⇒ không có hàng rỗng"
@@ -315,7 +315,7 @@ def test_the_nguon_rut_canh_bao_do_va_cau_thieu_du_lieu_noi_thang():
     assert L[2] == "> **Nguồn đã bị rút** — không dùng khuyến cáo này; xem hồ sơ nguồn."
     assert VD._the(_m(rut="quan-ngai"))[2].startswith("> **Nguồn có quan ngại**")
     hang = dict(_bang(VD._the(_m(hanh_dong="", loi_ich="", nguon="", thiet_ke="", ho_so="", pmid="")))[0][1:])
-    assert hang["Thực hành tại phòng khám"] == "Chưa ghi nội dung thực hành cụ thể."
+    assert hang["Khuyến cáo / hành động"] == "Chưa ghi nội dung thực hành cụ thể."
     assert hang["Hiệu quả trên kết cục"] == "Chưa ghi nhận số liệu hiệu quả trên kết cục."
     assert "Tài liệu tham khảo" not in hang and "Loại bằng chứng" not in hang
 
@@ -371,7 +371,7 @@ def test_trang_dung_thu_tu_va_thong_tin_chung_la_bang():
     assert "- Các bản trước (1): [[A_20260601|bản 01/06/2026]]" in t and "**Đề tài nghiên cứu đang chạm vấn đề này:** [[Đề tài BTM]]" in t
     assert "- Nhóm EndNote của chuyên khoa Tim mạch: [[Tim mạch — nhóm EndNote]]" in t
     assert "| Độ mạnh | Mạnh |" in t and "| Khuyến cáo | Dùng \\| X |" in t and "| Cam | Chuỗi đứt — thiếu dữ liệu hoặc chứng cứ |" in t
-    assert "### Nên làm ngay\n\n1. Làm A" in t and "### Cờ đỏ — chuyển tuyến hoặc cấp cứu\n\n1. Cờ C" in t
+    assert "### Nên làm hiện nay\n\n1. Làm A" in t and "### Cờ đỏ / chuyển tuyến\n\n1. Cờ C" in t
     assert "- Sổ cái EBM_MASTER: 3 thẻ của bản này" in t
     assert L[-1] == "*Cần bác sĩ kiểm chứng.* [[00 Bắt đầu|Về trang đầu]]"
     assert "Không phát hiện chỗ thiếu nào theo các luật kiểm (không có nghĩa là chứng cứ hoàn hảo)." in t
@@ -397,7 +397,7 @@ def test_bang_tom_tat_khuyen_cao_xep_theo_quyet_dinh_roi_chi_tiet():
                        ["[ITEM-02](#Khuyến%20cáo%20ITEM-02)", "Mục 2 — **nguồn đã rút**", "Chưa đủ bằng chứng để thay đổi thực hành",
                         "Cao", "Thử nghiệm ngẫu nhiên"]]
     tieu = [x for x in L if x.startswith("### ") or x.startswith("#### ")]
-    assert tieu == ["### Nên làm ngay", "### Không nên làm", "### Cờ đỏ — chuyển tuyến hoặc cấp cứu",
+    assert tieu == ["### Nên làm hiện nay", "### Không nên / giới hạn", "### Cờ đỏ / chuyển tuyến",
                     "### Áp dụng ngay (1)", "#### Khuyến cáo ITEM-01", "### Cân nhắc chọn lọc (1)", "#### Khuyến cáo ITEM-03",
                     "### Chưa đủ bằng chứng để thay đổi thực hành (1)", "#### Khuyến cáo ITEM-02"]
     _neo_trung(L)
@@ -556,7 +556,7 @@ def test_dung_ban_sao_ho_so_chi_cho_ban_hien_hanh_va_trang_dau_co_bang():
         "vault không còn cụm từ ở bất kỳ trang nào (kể cả chữ cố định của trang đầu)"
     assert "| Bối cảnh Việt Nam | Có DOAC |" in t, "chỉ bỏ cụm từ, giữ phần còn lại"
     t2 = a["%s/Độ tươi (2).md" % VD.THU_MUC]
-    assert "| Thực hành tại phòng khám | Làm X [BHYT]. |" in t2, "ngoặc kèm chữ khác: chỉ bỏ cụm từ"
+    assert "| Khuyến cáo / hành động | Làm X [BHYT]. |" in t2, "ngoặc kèm chữ khác: chỉ bỏ cụm từ"
     assert "| Bối cảnh Việt Nam | Áp dụng được — cần xác nhận HBIG sẵn có tại cơ sở sản khoa. |" in t2, "văn xuôi giữ nguyên"
     assert "| Theo dõi | Đo lại [CẦN ĐỌC TOÀN VĂN] |" in t2, "nhãn chứng cứ giữ nguyên"
     assert "| Hiệu quả trên kết cục | Độ nhạy gộp 95,9 phần trăm |" in t2, "effect.effectText lồng được đọc"
@@ -699,7 +699,7 @@ def test_trang_ket_luan_la_danh_sach_cau_va_khoi_cap_nhat_moi_cau_mot_dong():
     L = VD.trang(v, "Bệnh A")
     t = "\n".join(L)
     assert "## 2. Kết luận cho thực hành\n\n1. Câu một nhắc [ITEM-02](#Khuyến%20cáo%20ITEM-02).\n2. Câu hai.\n" in t
-    assert ("### Diễn biến qua các bản cập nhật\n\nMới nhất trước." in t
+    assert ("### Lịch sử cập nhật\n\nMới nhất trước." in t
             and "**Cập nhật ngày 20/11/2026**\n\n- Sửa 20/11/2026: chỉnh con số.\n\n"
                 "**Cập nhật ngày 05/11/2026**\n\n- Bản 05/11/2026: thêm [ITEM-01](#Khuyến%20cáo%20ITEM-01).\n- Không đổi mục nào.\n" in t), \
         "bản cập nhật mới nhất trước, mỗi câu một dòng — không nhét đoạn dài vào ô bảng"

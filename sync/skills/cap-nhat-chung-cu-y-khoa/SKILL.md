@@ -497,6 +497,11 @@ Cổng liêm chính LUÔN chạy — thiếu `--online` thì chạy phần ngo�
   `gradeLevel:'na'` vì nguồn không dùng thang GRADE) thì khai `normativeBasis`, **KHÔNG hạ** `decision`
   (hạ một chống chỉ định hay liều theo CrCl xuống "cân nhắc" là làm GIẢM an toàn); chứng cứ **yếu thật**
   thì HẠ `decision` xuống `consider`/`notyet`. **TUYỆT ĐỐI không nâng `gradeLevel`.**
+  **Tiêu chuẩn phân loại / định nghĩa chính thức của hội chuyên ngành (06/12/2026):** văn bản tự nhận là
+  «classification criteria»/«definition» (không phải hướng dẫn thực hành) thì `design` mở đầu bằng «Tiêu chuẩn
+  phân loại» / «Phân loại chính thức» / «Định nghĩa chính thức» — KHÔNG dán nhãn «Guideline» cho có — và khai
+  `normativeBasis:"official-classification"`. Họ này CHỈ được miễn với đúng loại quy phạm đó trên `gradeLevel:'na'`;
+  khuyến cáo điều trị vẫn phải dựa guideline có phân hạng (khai `guideline-strong-rec` trên nhãn phân loại ⇒ CHẶN).
   **«Chỉ dựa Consensus» là cả HỌ ĐỒNG THUẬN (vá 26/09/2026):** mọi `design` BẮT ĐẦU bằng `consensus`
   hoặc `đồng thuận` — bất kể hoa/thường, có hậu tố hay không (`consensus`, `Consensus statement`,
   `Đồng thuận chuyên gia`, `Đồng thuận đa hội (expert consensus)`…) — đi kèm `apply` đều bị CHẶN, kể cả
@@ -520,6 +525,8 @@ dữ liệu, nội dung không sai" — một ảo ảnh. Sau khi bỏ `return` 
 trên chứng cứ yếu/không phân hạng, trên 16 dashboard** (trước chỉ thấy 4).
 
 **Chạy tiếp sau bộ năm:** `tools/drug_safety_scan.py` (nếu có thuốc + cao tuổi/đa thuốc) → `tools/build_library.py add <dashboard>.html` (tích lũy vào chỉ mục tra cứu).
+
+**Chuẩn trình bày TOÀN HỆ (bác sĩ 06/12/2026; luật CLAUDE.md tầng 2 §6.7):** mọi sản phẩm (dashboard, bộ năm, bản đọc, Obsidian, EndNote) trình bày theo MỘT nguồn `tools/trinh_bay_chuan.py` (bản JS khối `EBM-TRINH-BAY-CHUAN` trong template) — cụm CHỮ HOA nhấn mạnh ⇒ **in đậm** chữ thường, ngày dd/mm/yyyy, tài liệu tham khảo giữ nguyên văn. Mọi bộ sinh gọi cửa ra chung NGAY TRƯỚC lệnh ghi: Markdown `chuan_hoa_md` · Word `chuan_hoa_docx` · HTML `chuan_hoa_html`. Agent KHÔNG vá trình bày từng chuỗi/từng kênh/từng tệp: lỗi trình bày ⇒ sửa nguồn chuẩn (Python + JS cùng lúc, 0 lệch) hoặc cửa ra, rồi kiểm toàn hệ bằng `python3 tools/kiem_chuan_trinh_bay.py`. Bộ sinh mới ghi tài liệu chứng cứ PHẢI nối cửa ra. Tài liệu nghiên cứu (đề cương, luận văn) theo chuẩn riêng, không qua cửa ra. Chỉ đổi BỐ CỤC chữ — không đổi `decision`/`gradeLevel`/nội dung.
 
 **KHÔNG tự chạy `EBM_MASTER/tools/sync_all.py`** (đổi mặc định 2026-08-05 theo yêu cầu bác sĩ) — chỉ chạy khi bác sĩ yêu cầu riêng. ⚠️ Bỏ chạy `sync_all.py` là CHƯA ĐỦ để giữ một gói ngoài Antifacts: `tools/build_antifacts.py` quét `EBM-Dashboards/WebDashboard_*.html` bằng glob và scheduled-task `ebm-antifacts-weekly` (thay hai lịch launchd đã TẮT từ 15/08/2026) vẫn dựng lại hub từ chính thư mục đó. Muốn giữ ngoài hub thì phải khai tên file vào `EBM-Dashboards/antifacts-exclude.txt` rồi chạy lại `build_antifacts.py`.
 
