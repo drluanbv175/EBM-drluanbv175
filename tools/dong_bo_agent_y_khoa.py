@@ -37,6 +37,14 @@ Nguồn chép là bản ĐÃ COMMIT (HEAD) của checkout gốc — thay đổi 
     SHA và dòng chú thích. Khi đó: lấy registry + manifest của phía được gộp (MERGE_HEAD), sinh lại manifest từ agent ĐÃ GỘP của
     cây, thay SHA kèm chú thích ngày, `--check`, `git add` hai tệp. KHÔNG commit, KHÔNG đẩy — người chạy test rồi commit. Mã
     thoát: 0 đã gỡ (hoặc không có xung đột sổ) · 1 không an toàn để tự gỡ (in lý do, không đụng tệp) · 2 không đo được · 3 hỏng.
+    (06/12/2026) Cùng phép đó gỡ luôn xung đột SỔ ĐỘT BIẾN `config/dot_bien_dinh_ky.json`: mọi PR thêm chốt đều nối mục vào cuối
+    mảng `dot_bien` ⇒ hai PR song song LUÔN xung đột ở đuôi tệp (PR #540 gộp nền 4 lần, #537 3 lần, #542 1 lần trong một ngày;
+    mỗi phiên tự viết script gộp riêng trong scratchpad). Gộp BA CHIỀU theo khoá `ma` (điểm chung · HEAD · MERGE_HEAD): mục chỉ
+    một bên thêm/sửa/xoá ⇒ lấy thay đổi đó; hai bên sửa KHÁC nhau cùng mục, hoặc một bên xoá còn bên kia sửa ⇒ xung đột thật ⇒
+    mã 1, không đụng tệp. Khoá khác ngoài `dot_bien` cũng gộp ba chiều như thế. Thứ tự: mục theo MERGE_HEAD (nhánh chính) trước,
+    mục chỉ nhánh có nối sau. Trước khi ghi còn kiểm: không trùng `ma` ở bất kỳ phía nào và kết quả, mỗi `cu` còn ĐÚNG MỘT lần
+    trong `tep` của cây đã gộp (luật của `kiem_dot_bien_dinh_ky.py`) — sai ⇒ mã 1, nêu mục, không ghi. Định dạng JSON giữ theo
+    bản MERGE_HEAD (thụt lề, ensure_ascii=False, LF cuối tệp).
 Dùng:  python3 tools/dong_bo_agent_y_khoa.py                     # báo cáo
        python3 tools/dong_bo_agent_y_khoa.py --ap-dung [--mo-pr]  # dựng PR cặp
        python3 tools/dong_bo_agent_y_khoa.py --vao ~/.ebm-worktrees/<cây> [--sinh-trach-nhiem]
@@ -50,6 +58,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import importlib.util
+import json
 import os
 import re
 import shutil
@@ -70,6 +79,7 @@ NHANH_Y_KHOA = "feat/r1-1-2-design-gap-remediation"
 THU_MUC_AGENT = ".claude/agents"
 TEP_REGISTRY = "runtime/agent_registry.py"
 TEP_MANIFEST = "runtime/manifests/agent_source_manifest.csv"
+TEP_SO_DOT_BIEN = "config/dot_bien_dinh_ky.json"
 # Dòng registry phía nhánh được phép khác điểm chung khi tự gỡ: chú thích, dòng trống, dòng hex SHA của hằng.
 MAU_DONG_CHO_PHEP = re.compile(r'\s*(?:#.*)?|\s*"[0-9a-f]{64}"\s*')
 MAU_SHA_MOI = re.compile(r"Self-check SHA-256 của manifest MỚI:\s*([0-9a-f]{64})")
@@ -361,13 +371,127 @@ def _dong_doi(repo: Path, tu: str, toi: str, duong: str) -> list[str] | None:
     return ra
 
 
+def gop_so_dot_bien_3_chieu(chung: dict, ours: dict, theirs: dict) -> tuple[dict | None, list[str]]:
+    """Gộp BA CHIỀU sổ đột biến theo khoá `ma` (06/12/2026). `chung` = điểm chung, `ours` = HEAD (nhánh PR), `theirs` =
+    MERGE_HEAD (nhánh chính). Trả (sổ đã gộp, []) hoặc (None, [mô tả xung đột thật]). Mục chỉ một bên đổi ⇒ lấy bên đổi; hai
+    bên đổi giống nhau ⇒ một bản; hai bên đổi khác nhau, hoặc một bên xoá còn bên kia sửa ⇒ xung đột thật. Thứ tự: theo
+    `theirs`, rồi mục chỉ `ours` có (theo thứ tự `ours`). Khoá cấp trên khác `dot_bien` gộp ba chiều cùng luật."""
+    def _ban(x: object, ten: str) -> dict:
+        if not isinstance(x, dict) or not isinstance(x.get("dot_bien"), list):
+            raise ValueError(f"sổ phía {ten} không có mảng `dot_bien`")
+        return x
+    chung, ours, theirs = _ban(chung, "điểm chung"), _ban(ours, "HEAD"), _ban(theirs, "MERGE_HEAD")
+    xung: list[str] = []
+    bang: dict[str, dict[str, dict]] = {}
+    for ten, so in (("điểm chung", chung), ("HEAD", ours), ("MERGE_HEAD", theirs)):
+        ma_ds = [m.get("ma") if isinstance(m, dict) else None for m in so["dot_bien"]]
+        if any(not isinstance(x, str) or not x for x in ma_ds):
+            return None, [f"sổ phía {ten} có mục thiếu khoá `ma`"]
+        trung = sorted({x for x in ma_ds if ma_ds.count(x) > 1})
+        if trung:
+            return None, [f"sổ phía {ten} trùng mã: {', '.join(trung[:5])}"]
+        bang[ten] = {m["ma"]: m for m in so["dot_bien"]}
+    b, o, t = bang["điểm chung"], bang["HEAD"], bang["MERGE_HEAD"]
+
+    def _mot(khoa: str, vb: object, vo: object, vt: object) -> tuple[bool, object]:
+        """(giữ?, giá trị) cho một mục; None = vắng. Ghi xung đột vào `xung`."""
+        if vo == vt:
+            return vo is not None, vo
+        if vo == vb:
+            return vt is not None, vt
+        if vt == vb:
+            return vo is not None, vo
+        loai = ("một bên xoá, bên kia sửa" if vo is None or vt is None
+                else "hai bên sửa khác nhau" if vb is not None else "hai bên thêm khác nhau")
+        xung.append(f"{khoa} ({loai})")
+        return False, None
+
+    ra: list[dict] = []
+    thu_tu = [m["ma"] for m in theirs["dot_bien"]] + [m["ma"] for m in ours["dot_bien"] if m["ma"] not in t] + \
+        [ma for ma in b if ma not in t and ma not in o]
+    for ma in thu_tu:
+        giu, gt = _mot(ma, b.get(ma), o.get(ma), t.get(ma))
+        if giu:
+            ra.append(gt)  # type: ignore[arg-type]
+    kq: dict = {}
+    for k in list(theirs) + [k for k in ours if k not in theirs] + [k for k in chung if k not in theirs and k not in ours]:
+        if k == "dot_bien":
+            kq[k] = ra
+            continue
+        giu, gt = _mot(f"khoá «{k}»", chung.get(k), ours.get(k), theirs.get(k))
+        if giu:
+            kq[k] = gt
+    return (None, xung) if xung else (kq, [])
+
+
+def _dinh_dang_json(tho: str) -> int | None:
+    """Thụt lề làm bản `tho` khớp byte khi dựng lại bằng json.dumps(ensure_ascii=False); None = không nhận ra (dùng 1)."""
+    try:
+        d = json.loads(tho)
+    except ValueError:
+        return None
+    for thut in (1, 2, 4):
+        if json.dumps(d, ensure_ascii=False, indent=thut) + ("\n" if tho.endswith("\n") else "") == tho:
+            return thut
+    return None
+
+
+def chuan_bi_so_dot_bien(cay: Path, goc_chung: str, merge_head: str, bo_qua: set[str]) -> tuple[int, list[str], str | None]:
+    """Dựng NỘI DUNG sổ đột biến đã gộp ba chiều cho phép merge đang dở — KHÔNG ghi tệp. Trả (mã, dòng, văn bản): 0 + văn bản
+    sẵn sàng ghi · 1 xung đột thật / trùng mã / `cu` lệch cây (không ghi) · 2 không đọc được ba bản. `bo_qua` = tệp còn dấu
+    xung đột (không kiểm `cu` trên đó)."""
+    ban: dict[str, dict] = {}
+    tho_t = ""
+    for ten, rev in (("điểm chung", goc_chung), ("HEAD", "HEAD"), ("MERGE_HEAD", merge_head)):
+        raw = doc_git(cay, f"{rev}:{TEP_SO_DOT_BIEN}")
+        if raw is None:
+            return 2, [f"⚪ không đọc được {TEP_SO_DOT_BIEN} ở phía {ten}"], None
+        try:
+            ban[ten] = json.loads(raw.decode("utf-8"))
+        except (UnicodeDecodeError, ValueError) as e:
+            return 2, [f"⚪ {TEP_SO_DOT_BIEN} phía {ten} không phải JSON hợp lệ ({e})"], None
+        if ten == "MERGE_HEAD":
+            tho_t = raw.decode("utf-8")
+    try:
+        kq, xung = gop_so_dot_bien_3_chieu(ban["điểm chung"], ban["HEAD"], ban["MERGE_HEAD"])
+    except ValueError as e:
+        return 2, [f"⚪ {e}"], None
+    if kq is None:
+        return 1, [f"🟠 {TEP_SO_DOT_BIEN}: xung đột thật ở {len(xung)} mục ({'; '.join(xung[:5])}) — gỡ tay (giữ ý cả hai "
+                   "phía) rồi chạy lại"], None
+    lech: list[str] = []
+    for m in kq["dot_bien"]:
+        tep, cu = m.get("tep"), m.get("cu")
+        if not isinstance(tep, str) or not isinstance(cu, str) or not cu:
+            lech.append(f"{m['ma']} (thiếu `tep`/`cu`)")
+            continue
+        if tep in bo_qua:
+            continue
+        duong = cay / tep
+        if not duong.is_file():
+            lech.append(f"{m['ma']} (không có tệp {tep})")
+            continue
+        so_lan = duong.read_text(encoding="utf-8", errors="replace").count(cu)
+        if so_lan != 1:
+            lech.append(f"{m['ma']} (`cu` có {so_lan} lần trong {tep})")
+    if lech:
+        return 1, [f"🟠 {TEP_SO_DOT_BIEN}: gộp được nhưng {len(lech)} mục LỆCH cây đã gộp ({'; '.join(lech[:5])}) — sửa sổ "
+                   "cùng chốt (kiem_dot_bien_dinh_ky.py sẽ đỏ) rồi chạy lại; chưa ghi gì"], None
+    thut = _dinh_dang_json(tho_t) or 1
+    van_ban = json.dumps(kq, ensure_ascii=False, indent=thut) + ("\n" if tho_t.endswith("\n") or not tho_t else "")
+    n = (len(ban["điểm chung"]["dot_bien"]), len(ban["HEAD"]["dot_bien"]), len(ban["MERGE_HEAD"]["dot_bien"]))
+    return 0, [f"✓ sổ đột biến gộp ba chiều theo `ma`: điểm chung {n[0]} · HEAD {n[1]} · MERGE_HEAD {n[2]} ⇒ "
+               f"{len(kq['dot_bien'])} mục, 0 trùng, 0 lệch cây"], van_ban
+
+
 def go_xung_dot_registry(cay: Path, *, luc: dt.datetime | None = None,
                          chay: Callable[..., subprocess.CompletedProcess] = subprocess.run) -> tuple[int, list[str]]:
     """Gỡ xung đột sổ đăng ký agent trong một phép `git merge` ĐANG DỞ ở cây y khoa (04/12/2026). Trả (mã, dòng):
     0 đã gỡ / không có xung đột sổ · 1 không an toàn để tự gỡ (không đụng tệp) · 2 không đo được · 3 manifest/SHA/--check hỏng.
-    Chỉ tự gỡ khi: có MERGE_HEAD · mọi tệp còn xung đột thuộc {registry, manifest} · phía nhánh (HEAD) chỉ đổi registry ở
-    hằng SHA/dòng chú thích so với điểm chung. Lấy registry + manifest của MERGE_HEAD, sinh lại manifest từ agent ĐÃ GỘP của
-    cây, thay SHA kèm chú thích, `--check`, `git add`. KHÔNG commit."""
+    Chỉ tự gỡ khi: có MERGE_HEAD · mọi tệp còn xung đột thuộc {registry, manifest, sổ đột biến} · phía nhánh (HEAD) chỉ đổi
+    registry ở hằng SHA/dòng chú thích so với điểm chung · sổ đột biến gộp ba chiều được (chuan_bi_so_dot_bien mã 0). Mọi
+    điều kiện kiểm XONG mới ghi. Registry: lấy registry + manifest của MERGE_HEAD, sinh lại manifest từ agent ĐÃ GỘP của cây,
+    thay SHA kèm chú thích, `--check`, `git add`. Sổ đột biến: ghi bản gộp, `git add`. KHÔNG commit."""
     luc = luc or dt.datetime.now()
     if not (cay / THU_MUC_AGENT).is_dir() or not (cay / TEP_REGISTRY).is_file():
         return 2, [f"⚪ {cay} không phải cây y khoa (thiếu {THU_MUC_AGENT} hoặc {TEP_REGISTRY})"]
@@ -380,17 +504,26 @@ def go_xung_dot_registry(cay: Path, *, luc: dt.datetime | None = None,
     if rc != 0:
         return 2, ["⚪ không đọc được danh sách tệp xung đột"]
     xung_dot = sorted(x for x in out.decode("utf-8", "replace").split("\n") if x)
-    so = {TEP_REGISTRY, TEP_MANIFEST}
+    so = {TEP_REGISTRY, TEP_MANIFEST, TEP_SO_DOT_BIEN}
     ngoai = [x for x in xung_dot if x not in so]
     if ngoai:
         return 1, [f"🟠 còn {len(ngoai)} tệp xung đột ngoài sổ đăng ký: {', '.join(ngoai[:8])} — gỡ tay (giữ ý cả hai phía) "
-                   "rồi chạy lại; công cụ chỉ gỡ registry/manifest"]
+                   "rồi chạy lại; công cụ chỉ gỡ registry/manifest/sổ đột biến"]
     if not xung_dot:
         return 0, ["✓ không có tệp xung đột nào — không cần gỡ sổ đăng ký"]
     rc, out = _git(cay, "merge-base", "HEAD", merge_head)
     if rc != 0:
         return 2, ["⚪ không tìm được điểm chung HEAD ↔ MERGE_HEAD"]
     goc_chung = out.decode().strip()
+    dong_ra: list[str] = []
+    so_moi: str | None = None
+    if TEP_SO_DOT_BIEN in xung_dot:
+        ma_so, dong_so, so_moi = chuan_bi_so_dot_bien(cay, goc_chung, merge_head, set(xung_dot))
+        if ma_so != 0:
+            return ma_so, dong_so
+        dong_ra += dong_so
+    if not ({TEP_REGISTRY, TEP_MANIFEST} & set(xung_dot)):
+        return _ghi_so_dot_bien(cay, so_moi, dong_ra)
     doi = _dong_doi(cay, goc_chung, "HEAD", TEP_REGISTRY)
     if doi is None:
         return 2, ["⚪ không đọc được thay đổi registry phía nhánh"]
@@ -422,9 +555,24 @@ def go_xung_dot_registry(cay: Path, *, luc: dt.datetime | None = None,
         return 3, [f"✗ regenerate_agent_manifest.py --check KHÔNG đạt ở {cay}"]
     if _git(cay, "add", "--", TEP_REGISTRY, TEP_MANIFEST)[0] != 0:
         return 3, ["✗ git add registry/manifest hỏng"]
-    return 0, [f"✓ đã gỡ xung đột sổ đăng ký ở {cay}: registry + manifest theo MERGE_HEAD {merge_head[:8]}, SHA mới "
-               f"{m.group(1)[:12]}…, --check đạt, đã `git add` (CHƯA commit) — chạy test rồi commit với "
-               "EBM_WORKSPACE_ROOT=<gốc OneDrive>"]
+    return _ghi_so_dot_bien(cay, so_moi, [
+        f"✓ đã gỡ xung đột sổ đăng ký ở {cay}: registry + manifest theo MERGE_HEAD {merge_head[:8]}, SHA mới "
+        f"{m.group(1)[:12]}…, --check đạt, đã `git add` (CHƯA commit) — chạy test rồi commit với "
+        "EBM_WORKSPACE_ROOT=<gốc OneDrive>"] + dong_ra)
+
+
+def _ghi_so_dot_bien(cay: Path, van_ban: str | None, dong: list[str]) -> tuple[int, list[str]]:
+    """Bước GHI cuối của --go-xung-dot cho sổ đột biến (văn bản đã dựng và kiểm ở chuan_bi_so_dot_bien); None = không có
+    xung đột sổ ⇒ trả nguyên `dong`."""
+    if van_ban is None:
+        return 0, dong
+    try:
+        (cay / TEP_SO_DOT_BIEN).write_text(van_ban, encoding="utf-8", newline="\n")
+    except OSError as e:
+        return 3, [f"✗ không ghi được {TEP_SO_DOT_BIEN}: {e}"] + dong
+    if _git(cay, "add", "--", TEP_SO_DOT_BIEN)[0] != 0:
+        return 3, [f"✗ git add {TEP_SO_DOT_BIEN} hỏng"] + dong
+    return 0, dong + [f"✓ đã ghi + `git add` {TEP_SO_DOT_BIEN} (CHƯA commit)"]
 
 
 def main(argv: list[str] | None = None) -> int:
