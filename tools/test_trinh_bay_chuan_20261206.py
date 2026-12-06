@@ -620,6 +620,7 @@ def test_bo_kiem_kenh_notebooklm(tmp_path, monkeypatch):
     monkeypatch.setattr(K, "NLM_NGUON", nguon)
     monkeypatch.setattr(K, "NLM_CHAY", chay)
     monkeypatch.setattr(K, "NLM_RA", ra)
+    monkeypatch.setattr(K, "NLM_DASH", tmp_path / "khong_co_dashboard")   # cô lập: không đo mồ côi trên thư mục thật
     assert K.kiem_notebooklm(5)["chua_do"] == 1                      # thư mục bản chạy vắng
     chay.parent.mkdir()
     ra.mkdir()
@@ -667,3 +668,38 @@ def test_bo_kiem_bo_nam_do_ca_bo_nam_ten_day_du_va_khong_cat_dong_mem(tmp_path, 
     monkeypatch.setattr(K, "dashboard_hien_hanh", lambda: [dash])
     k = K.kiem_bo_nam(5)
     assert (k["dat"], k["vi_pham"], k["chua_do"]) == (0, 1, 0) and "ngày ISO" in k["vi_du"][0]
+
+
+NLM_XUAT = REPO / "sync" / "ebm-master-tools" / "notebooklm_export.py"
+
+
+def test_kenh_notebooklm_bao_tep_mo_coi_va_bo_xuat_doi_khong_xoa(tmp_path, monkeypatch):
+    """06/12/2026 (bác sĩ, nguyên văn: «2 tệp NotebookLM còn sót của dashboard cũ dọn đi»): tệp nguồn .md không còn dashboard
+    nguồn ⇒ bộ kiểm báo MỒ CÔI (README soạn tay không tính); bộ xuất `--don-mo-coi` DỜI sang lưu trữ theo ngày, bỏ mục manifest,
+    không ghi đè tệp đã có ở đích — không xoá hẳn."""
+    K = _nap("kiem_chuan_trinh_bay_mo_coi_20261206", REPO / "tools" / "kiem_chuan_trinh_bay.py")
+    dash, ra = tmp_path / "WEB_DASHBOARDS", tmp_path / "ra"
+    dash.mkdir()
+    ra.mkdir()
+    for ten in ("WebDashboard_EBM_A_20261020.html", "WebDashboard_EBM_VanDeCuThe_B_20261114.html"):
+        (dash / ten).write_text("<html></html>", encoding="utf-8")
+    for ten in ("A_20261020.md", "B_20261114.md", "C_20260610.md", "README_NOTEBOOKLM.md"):
+        (ra / ten).write_text(MD_RA, encoding="utf-8")
+    monkeypatch.setattr(K, "NLM_NGUON", NLM_XUAT)
+    monkeypatch.setattr(K, "NLM_CHAY", NLM_XUAT)
+    monkeypatch.setattr(K, "NLM_RA", ra)
+    monkeypatch.setattr(K, "NLM_DASH", dash)
+    k = K.kiem_notebooklm(9)
+    assert k["vi_pham"] == 1 and k["chua_do"] == 0 and "C_20260610.md" in k["vi_du"][0] and "MỒ CÔI" in k["vi_du"][0]
+    NX = _nap("notebooklm_export_test_mo_coi", NLM_XUAT)
+    mo_coi = NX.tep_mo_coi({NX.slug_of(str(p)) for p in dash.iterdir()}, out_dir=str(ra))
+    assert [Path(x).name for x in mo_coi] == ["C_20260610.md"]
+    so = {"A_20261020": {}, "C_20260610": {}}
+    da = NX.don_mo_coi(mo_coi, so, luu_tru=str(tmp_path / "luu"), ngay="20261206")
+    dich = tmp_path / "luu" / "20261206" / "C_20260610.md"
+    assert da and dich.read_text(encoding="utf-8") == MD_RA and not (ra / "C_20260610.md").exists()
+    assert so == {"A_20261020": {}} and (ra / "README_NOTEBOOKLM.md").exists()
+    (ra / "C_20260610.md").write_text("bản khác", encoding="utf-8")       # đích đã có cùng tên ⇒ không ghi đè, giữ nguyên nguồn
+    assert NX.don_mo_coi([str(ra / "C_20260610.md")], {}, luu_tru=str(tmp_path / "luu"), ngay="20261206") == []
+    assert dich.read_text(encoding="utf-8") == MD_RA and (ra / "C_20260610.md").exists()
+    assert K.kiem_notebooklm(9)["vi_pham"] == 1                            # còn mồ côi ⇒ vẫn đỏ
