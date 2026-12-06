@@ -710,10 +710,15 @@ def test_kenh_notebooklm_bao_tep_mo_coi_va_bo_xuat_doi_khong_xoa(tmp_path, monke
 _CAU_HOI_THO = "Bệnh ruột viêm — THEO DÕI AN TOÀN thuốc sinh học, cập nhật 2026-10-13"
 
 
-def _dung_dash_va_docx(tmp_path: Path) -> tuple[Path, Path]:
-    import docx  # noqa: PLC0415 — python-docx có sẵn trong môi trường test gốc
+def _dung_dash(tmp_path: Path) -> Path:
     dash = tmp_path / "WebDashboard_EBM_Thu_20261206.html"
     dash.write_text("<script>const DATA = { meta: { question: '%s' } };</script>" % _CAU_HOI_THO, encoding="utf-8")
+    return dash
+
+
+def _dung_dash_va_docx(tmp_path: Path) -> tuple[Path, Path]:
+    docx = pytest.importorskip("docx")          # nhánh thật cần python-docx (CI gốc không cài) — bản giả lập dưới chạy mọi nơi
+    dash = _dung_dash(tmp_path)
     d = docx.Document()
     d.add_paragraph("Nội dung thân bài đã đạt chuẩn.")
     p = tmp_path / "Thu_20261206_TaiLieuChiTiet.docx"
@@ -733,11 +738,32 @@ def test_word_dang_html_qua_cua_ra_chuan(tmp_path, monkeypatch, nhanh):
     """Tiêu đề trang lấy nguyên văn `question` của DATA từng hiện «THEO DÕI AN TOÀN», «2026-10-13» trên 24 bản Word dạng HTML thật
     (bản Word cùng tên đạt) — bước ④ phải đi qua `TBC.chuan_hoa_html` ở CẢ nhánh pandoc lẫn nhánh dự phòng."""
     if nhanh == "pandoc" and not shutil.which("pandoc"):
-        pytest.skip("máy không có pandoc — nhánh dự phòng vẫn được kiểm")
+        pytest.skip("máy không có pandoc — test giả lập pandoc bên dưới vẫn kiểm cửa ra")
     x = _nap("xuat_goi_cap_nhat_test_20261206", REPO / "tools" / "xuat_goi_cap_nhat.py")
     if nhanh == "du_phong":
         monkeypatch.setattr(x.shutil, "which", lambda *_a, **_k: None)
     dash, p = _dung_dash_va_docx(tmp_path)
+    out, ly = x.xuat_ban_word_html(p, dash)
+    assert out is not None, ly
+    _kiem_html_dat(out)
+
+
+def test_word_dang_html_nhanh_pandoc_gia_lap_qua_cua_ra(tmp_path, monkeypatch):
+    """Chạy được cả trên CI không có pandoc lẫn python-docx: giả lập pandoc ghi trang có tiêu đề THÔ (đúng như pandoc thật làm với
+    `--metadata title=`) ⇒ bản trả về phải đã qua cửa ra."""
+    x = _nap("xuat_goi_cap_nhat_gia_lap_20261206", REPO / "tools" / "xuat_goi_cap_nhat.py")
+    dash = _dung_dash(tmp_path)
+    p = tmp_path / "Thu_20261206_TaiLieuChiTiet.docx"
+    p.write_bytes(b"")
+
+    def pandoc_gia(cmd, *a, **k):
+        out = Path(cmd[cmd.index("-o") + 1])
+        tieu_de = next(c.split("=", 1)[1] for c in cmd if str(c).startswith("title="))
+        out.write_text("<html><head><title>%s</title></head><body><h1 class=\"title\">%s</h1>"
+                       "<p>Nội dung thân bài.</p></body></html>" % (tieu_de, tieu_de), encoding="utf-8")
+        return 0, ""
+    monkeypatch.setattr(x.shutil, "which", lambda *_a, **_k: "/usr/bin/pandoc")
+    monkeypatch.setattr(x, "run", pandoc_gia)
     out, ly = x.xuat_ban_word_html(p, dash)
     assert out is not None, ly
     _kiem_html_dat(out)
