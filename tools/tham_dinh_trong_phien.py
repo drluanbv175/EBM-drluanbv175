@@ -29,8 +29,10 @@ BA LỆNH
 =============================================
 Sửa nhãn `design` qua BẢN NỐI TIẾP: đơn vị khai `design_cu` (phải khớp nhãn đang có), `design_moi` (phải thuộc bảng họ của
 cổng — `verify_dashboard.design_khong_nhan_dien` là False), `trich` NGUYÊN VĂN ≤ 15 từ từ toàn văn làm căn cứ, `ly_do`. Nhãn mới
-là TỔNG QUAN CÁC TỔNG QUAN (overview of reviews / umbrella review) thì `trich` phải chứa đúng cụm đó. Chỉ đổi `design` + nối
-`flag`; không đụng decision/gradeLevel/gradeSource/title.
+là TỔNG QUAN CÁC TỔNG QUAN (overview of reviews / umbrella review) thì `trich` phải chứa đúng cụm đó. Nhãn mới thuộc họ «tiêu
+chuẩn phân loại / định nghĩa chính thức» (`verify_dashboard.la_phan_loai_chinh_thuc`, 06/12/2026) thì `trich` phải chứa cụm
+phân loại/định nghĩa (classification/definition) VÀ mục phải khai `normativeBasis='official-classification'` — cổng chỉ miễn
+họ này với đúng loại quy phạm đó. Chỉ đổi `design` + nối `flag`; không đụng decision/gradeLevel/gradeSource/title.
 LUẬT «overview ≠ SR»: AMSTAR-2 là công cụ cho tổng quan hệ thống gồm nghiên cứu GỐC (Shea 2017, BMJ 358:j4008) ⇒ đơn vị
 `amstar2` trên mục mà nhãn/tiêu đề/nguồn hoặc toàn văn TỰ GỌI là overview/umbrella review bị TỪ CHỐI.
 
@@ -109,6 +111,8 @@ NHAN_THIET_KE = "Nhãn thiết kế sửa trong phiên (%s): «%s» → «%s» �
 # nghiên cứu gốc: AMSTAR-2 không áp cho chính nó (Cochrane Handbook ch. V; báo cáo theo PRIOR).
 LA_OVERVIEW = re.compile(r"overviews? of (?:(?:systematic|cochrane|meta-analys\w*)\s+)*reviews|umbrella[- ]reviews?|"
                          r"reviews? of (?:systematic )?reviews|tổng quan (?:hệ thống )?(?:các|của các) tổng quan", re.I)
+# Cụm cho thấy văn bản TỰ GỌI là tiêu chuẩn phân loại / định nghĩa (đòi khi nhãn mới thuộc họ phân loại chính thức).
+LA_PHAN_LOAI = re.compile(r"classification|classify|definition|define[ds]?\b|nomenclature|phân loại|định nghĩa|danh pháp", re.I)
 NHAN_ETD = (" (Dự thảo EtD do máy lập trong phiên ngày %s từ dữ liệu của dashboard này — đánh giá vận hành, cần bác sĩ "
             "duyệt.)")
 
@@ -445,8 +449,17 @@ def la_overview(*chuoi) -> bool:
     return any(LA_OVERVIEW.search(str(c or "")) for c in chuoi)
 
 
-def kiem_thiet_ke(dv: dict, vb: str, it: dict, nhan_dien) -> tuple[dict, list[str]]:
-    """Đơn vị sửa nhãn `design`. `nhan_dien(design) -> bool` là `verify_dashboard.design_khong_nhan_dien` (True = ngoài bảng)."""
+def _loai_quy_pham(it: dict) -> str:
+    """`normativeBasis` của mục — chấp nhận chuỗi hoặc đối tượng có khoá `loai`."""
+    nb = it.get("normativeBasis")
+    if isinstance(nb, dict):
+        nb = nb.get("loai")
+    return str(nb or "").strip()
+
+
+def kiem_thiet_ke(dv: dict, vb: str, it: dict, nhan_dien, la_phan_loai=None) -> tuple[dict, list[str]]:
+    """Đơn vị sửa nhãn `design`. `nhan_dien(design) -> bool` là `verify_dashboard.design_khong_nhan_dien` (True = ngoài bảng);
+    `la_phan_loai(design) -> bool` là `verify_dashboard.la_phan_loai_chinh_thuc` (None = cổng cũ chưa có họ này)."""
     loi = []
     cu, moi = str(dv.get("design_cu") or ""), str(dv.get("design_moi") or "").strip()
     if cu != str(it.get("design") or ""):
@@ -464,6 +477,13 @@ def kiem_thiet_ke(dv: dict, vb: str, it: dict, nhan_dien) -> tuple[dict, list[st
         loi.append("trích: %s" % x)
     elif la_overview(moi) and not la_overview(dv.get("trich")):
         loi.append("nhãn mới là tổng quan các tổng quan nhưng trích dẫn không chứa cụm overview/umbrella review")
+    if moi and la_phan_loai is not None and la_phan_loai(moi):
+        if not LA_PHAN_LOAI.search(str(dv.get("trich") or "")):
+            loi.append("nhãn mới thuộc họ tiêu chuẩn phân loại / định nghĩa chính thức nhưng trích dẫn không chứa cụm "
+                       "phân loại/định nghĩa (classification/definition)")
+        if _loai_quy_pham(it) != "official-classification":
+            loi.append("nhãn mới thuộc họ tiêu chuẩn phân loại / định nghĩa chính thức nhưng mục khai normativeBasis=«%s» — "
+                       "cổng chỉ miễn họ này với 'official-classification'" % (_loai_quy_pham(it) or "trống"))
     return {"design_moi": moi}, loi
 
 
@@ -557,7 +577,8 @@ def kiem_don_vi(dv: dict, kho: Path, doc_dash) -> dict:
                                           "không chấm AMSTAR-2 cho chính overview"], "tinh": {}}
         tinh, loi = kiem_amstar2(dv, vb)
     elif cc == "thiet_ke":
-        tinh, loi = kiem_thiet_ke(dv, vb, it, _vd(Path(kho).parent).design_khong_nhan_dien)
+        vd = _vd(Path(kho).parent)
+        tinh, loi = kiem_thiet_ke(dv, vb, it, vd.design_khong_nhan_dien, getattr(vd, "la_phan_loai_chinh_thuc", None))
         return {"dat": not loi, "loi": loi, "tinh": tinh}
     elif cc == "agree2":
         tinh, loi = kiem_agree2(dv, vb)

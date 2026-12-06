@@ -130,6 +130,27 @@ DESIGN_FAMILIES = (
     "phê duyệt", "regulatory",
     "pk", "dược động", "cơ chế",
     "so sánh đa-guideline", "so sánh guideline",
+    # Họ «tiêu chuẩn phân loại / định nghĩa chính thức» — thêm 06/12/2026 (xem
+    # OFFICIAL_CLASSIFICATION_PREFIXES ngay dưới; giữ hai nơi khớp nhau).
+    "tiêu chuẩn phân loại", "phân loại chính thức", "định nghĩa chính thức",
+    "classification criteria", "official classification", "official definition",
+)
+
+# HỌ «TIÊU CHUẨN PHÂN LOẠI / ĐỊNH NGHĨA CHÍNH THỨC CỦA HỘI CHUYÊN NGÀNH» — thêm 06/12/2026
+# theo quyết định của bác sĩ (gói `audit/GOI-QUYET-DINH-P2A-SO-CAI-NHAN-THIET-KE_20261206.md`,
+# Q2, nhãn nguyên văn «B: họ riêng cho phân loại (Recommended)»).
+# Vấn đề gốc: luật miễn trừ quy phạm chỉ nhận design mở đầu bằng Guideline/Nhãn thuốc, nên mục
+# `normativeBasis='official-classification'` buộc phải dán nhãn «Guideline — …» cho cả văn bản
+# TỰ NHẬN không phải hướng dẫn thực hành (vd định nghĩa toàn cầu về suy tim 2026: «This document
+# is not a clinical practice guideline»; tiêu chuẩn ACR/EULAR 2010 tự gọi là «classification
+# criteria»). Nhãn sai bản chất làm hỏng phân tầng nguồn ở mọi bản đọc.
+# Họ này được miễn luật gradeLevel CHỈ khi `normativeBasis == 'official-classification'` — không
+# mở cho Consensus nói chung, không mở cho khuyến cáo điều trị (khuyến cáo điều trị phải dựa
+# guideline có phân hạng). Tiền tố không trùng CONSENSUS_PREFIXES; mục «Guideline — …» cũ khai
+# official-classification vẫn qua như trước (tương thích ngược).
+OFFICIAL_CLASSIFICATION_PREFIXES = (
+    "tiêu chuẩn phân loại", "phân loại chính thức", "định nghĩa chính thức",
+    "classification criteria", "official classification", "official definition",
 )
 
 
@@ -160,6 +181,12 @@ def la_consensus(design):
     """True nếu `design` thuộc HỌ ĐỒNG THUẬN (khớp tiền tố, không phân biệt hoa/thường, NFC)."""
     d = unicodedata.normalize("NFC", design or "").strip().lower()
     return d.startswith(CONSENSUS_PREFIXES)
+
+
+def la_phan_loai_chinh_thuc(design):
+    """True nếu `design` thuộc HỌ «tiêu chuẩn phân loại / định nghĩa chính thức» (tiền tố, NFC)."""
+    d = unicodedata.normalize("NFC", design or "").strip().lower()
+    return d.startswith(OFFICIAL_CLASSIFICATION_PREFIXES)
 
 
 STRICT_SOURCE_MAX_AGE_DAYS = 180
@@ -541,7 +568,9 @@ def _parse_exact_date(text):
 # Chống lách: miễn trừ KHÔNG tự suy đoán hộ. Item phải hội đủ BA điều kiện, và
 # hai trong số đó người soạn phải khai tường minh, kiểm toán được:
 #   1) design thật sự là Guideline / Nhãn thuốc (Consensus KHÔNG BAO GIỜ đủ —
-#      đồng thuận chuyên gia không phải văn bản quy phạm);
+#      đồng thuận chuyên gia không phải văn bản quy phạm); HOẶC thuộc họ «tiêu chuẩn
+#      phân loại / định nghĩa chính thức» và khai ĐÚNG `official-classification`
+#      (06/12/2026 — xem OFFICIAL_CLASSIFICATION_PREFIXES);
 #   2) normativeBasis khai đúng MỘT loại quy phạm trong danh sách dưới;
 #   3) gradeSource có nội dung — phân hạng hoặc nhận định NGUYÊN BẢN của nguồn.
 # Miễn trừ áp cho gradeLevel='na' (nguồn không phân hạng). Nguồn CÓ phân hạng
@@ -650,6 +679,22 @@ def normative_exemption(design, grade, normative_basis, grade_source):
     # low/vlow lên trên và trả True sớm ⇒ MỞ LẠI đúng lỗ hổng BH03 đã bịt: một văn
     # bản `Consensus` gõ thêm nhãn `guideline-strong-rec` là đi qua cổng. Bắt được
     # nhờ ca biên "Consensus → PHẢI chặn" trong bộ kiểm 7 ca.
+    # HỌ PHÂN LOẠI CHÍNH THỨC (06/12/2026) — nhánh RIÊNG, kiểm TRƯỚC nhánh Guideline: họ này chỉ
+    # mở đúng một cửa `official-classification` trên nguồn không phân hạng ('na'). Không có nhánh
+    # low/vlow + guideline-strong-rec như Guideline: tiêu chuẩn phân loại không phát khuyến cáo,
+    # nên một nhãn «phân loại» mà khai khuyến cáo mạnh là tự mâu thuẫn ⇒ chặn kèm lý do.
+    if la_phan_loai_chinh_thuc(design):
+        if normative_basis != "official-classification":
+            return False, ("design=%r thuộc họ «tiêu chuẩn phân loại / định nghĩa chính thức» — họ "
+                           "này CHỈ được miễn khi normativeBasis='official-classification' (đang khai "
+                           "%r); khuyến cáo điều trị phải dựa guideline có phân hạng"
+                           % (design, normative_basis))
+        if grade != "na":
+            return False, None
+        if not grade_source:
+            return False, ("có normativeBasis nhưng thiếu gradeSource — phải ghi phân hạng "
+                           "hoặc nhận định NGUYÊN BẢN của nguồn")
+        return True, None
     d = (design or "").strip().lower()
     if not any(d.startswith(p) for p in NORMATIVE_DESIGN_PREFIXES):
         return False, None  # không phải văn bản quy phạm → giữ luật gốc

@@ -42,6 +42,8 @@
     /* họ thiết kế thêm 2026-09-16 (xem DESIGN_FAMILIES trong ENGINE) */
     --sr:#4f46e5; --trial:#0369a1; --casectl:#0f766e; --caseser:#a21caf; --xsec:#4d7c0f;
     --druglabel:#c2410c; --mech:#57534e; --other:#64748b;
+    /* họ «tiêu chuẩn phân loại / định nghĩa chính thức» thêm 2026-12-06 */
+    --classif:#a16207;
     --mono:ui-monospace,"SF Mono","Menlo","Consolas",monospace;
     --sans:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
     --shadow:0 1px 2px rgba(15,23,42,.04),0 1px 3px rgba(15,23,42,.06);
@@ -177,6 +179,7 @@
   .b-xsec{background:#f7fee7;color:var(--xsec)}.b-xsec .d{background:var(--xsec)}
   .b-druglabel{background:#fff7ed;color:var(--druglabel)}.b-druglabel .d{background:var(--druglabel)}
   .b-mech{background:#f5f5f4;color:var(--mech)}.b-mech .d{background:var(--mech)}
+  .b-classif{background:#fefce8;color:var(--classif)}.b-classif .d{background:var(--classif)}
   .b-other{background:var(--surface-3);color:var(--other)}.b-other .d{background:var(--other)}
 
   .dec{display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:700;padding:2px 9px;border-radius:20px}
@@ -556,6 +559,7 @@ const DESIGN_FAMILIES=[
   ['CaseSeries','b-caseser','Ca lâm sàng / chuỗi ca','--caseser',['case series','ca lâm sàng','chuỗi ca']],
   ['CrossSectional','b-xsec','Cắt ngang','--xsec',['cross-sectional','cắt ngang']],
   ['Consensus','b-consensus','Đồng thuận','--consensus',['consensus','đồng thuận']],
+  ['Classification','b-classif','Tiêu chuẩn phân loại / định nghĩa chính thức','--classif',['tiêu chuẩn phân loại','phân loại chính thức','định nghĩa chính thức','classification criteria','official classification','official definition']],
   ['Regulatory','b-druglabel','Nhãn thuốc / cơ quan quản lý','--druglabel',['nhãn thuốc','drug label','tờ hướng dẫn sử dụng','cảnh báo','dược cảnh giác','drug safety','đặc tả nguy cơ','rà soát an toàn','kết luận tín hiệu an toàn','tín hiệu an toàn','phê duyệt','regulatory']],
   ['Mechanism','b-mech','Cơ chế / dược động học','--mech',['cơ chế','pk','dược động']]
 ];
