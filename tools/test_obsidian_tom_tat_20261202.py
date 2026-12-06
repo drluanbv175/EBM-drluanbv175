@@ -395,7 +395,7 @@ def test_luot_sinh_dua_tom_tat_vao_vault_va_ghi_manifest(moi_truong, capsys):
     a, b, c = ((bc / ("PMID %s.md" % p)).read_text(encoding="utf-8") for p in ("111", "222", "333"))
     assert "\n## Tóm tắt chứng cứ tiếng Việt\n" in a and fm(a)["tom_tat_tieng_viet"] == "co"
     assert "[!todo] Chưa có bản tóm tắt" in b and fm(b)["tom_tat_tieng_viet"] == "chua-co"
-    assert "6. Các khuyến cáo (phân hạng NGUYÊN BẢN của nguồn)" in c
+    assert "6. Các khuyến cáo (phân hạng nguyên bản của nguồn)" in c   # qua cửa ra chuẩn 06/12
     mf = json.loads((vault / X.TEN_MANIFEST).read_text(encoding="utf-8"))
     assert mf["tom_tat"] == {"van_tay": T.van_tay(tm), "so": 2}
     out = capsys.readouterr().out

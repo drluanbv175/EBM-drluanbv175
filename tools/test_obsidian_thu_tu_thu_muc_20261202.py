@@ -280,7 +280,7 @@ def test_tep_sua_tay_van_duoc_nhan_ra_va_luu_bak_sau_doi_ten(tmp_path):
     assert chay(vault, goc) == 0
     sao = list((vault / X.THU_MUC_BAN_SUA_TAY).glob("*.bak"))
     assert sao and any("BÁC SĨ GHI THÊM" in p.read_text(encoding="utf-8") for p in sao), "mất bản sửa tay của bác sĩ"
-    assert "BÁC SĨ GHI THÊM" not in (vault / X.THU_MUC_CHU_DE / chu_de.name).read_text(encoding="utf-8")
+    assert "bác sĩ ghi thêm" not in (vault / X.THU_MUC_CHU_DE / chu_de.name).read_text(encoding="utf-8").lower()
 
 
 def test_lop_nghien_cuu_cung_doi_ten_va_duoc_giu_khi_may_khong_do_duoc(tmp_path):

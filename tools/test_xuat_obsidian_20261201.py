@@ -334,9 +334,9 @@ def test_duong_tinh_rut_bai_neu_ngay(tmp_path, monkeypatch):
     fm = doc_fm(vault / X.THU_MUC_BANG_CHUNG / "PMID 111.md")
     assert fm["rut_bai"] == "da-rut" and "ebm/da-rut" in fm["tags"]
     t = (vault / X.THU_MUC_BANG_CHUNG / "PMID 111.md").read_text(encoding="utf-8")
-    assert "[!danger] ĐÃ BỊ RÚT" in t and "Kiểm ngày 2026-11-20." in t
+    assert "[!danger] Đã bị rút" in t and "Kiểm ngày 20/11/2026." in t   # chuẩn trình bày 06/12
     cd = (vault / X.THU_MUC_CHU_DE / "A.md").read_text(encoding="utf-8")
-    assert "[!danger] CÓ NGUỒN ĐÃ RÚT" in cd and doc_fm(vault / X.THU_MUC_CHU_DE / "A.md")["rut_bai_dau_hieu"] == 1
+    assert "[!danger] Có nguồn đã rút" in cd and doc_fm(vault / X.THU_MUC_CHU_DE / "A.md")["rut_bai_dau_hieu"] == 1
     chi = (vault / X.THU_MUC_CHI_MUC / "Cần kiểm rút bài.md").read_text(encoding="utf-8")
     assert "## Đã rút / có quan ngại (1)" in chi and "[[PMID 111]]" in chi
 
@@ -356,7 +356,7 @@ def test_vang_so_khong_bao_gio_la_sach(tmp_path):
         t = p.read_text(encoding="utf-8")
         assert not re.search(r"chưa bị rút", t, re.I), p
     t = (vault / X.THU_MUC_BANG_CHUNG / "PMID 111.md").read_text(encoding="utf-8")
-    assert "CHƯA KIỂM rút bài" in t and "không có nghĩa là bài còn nguyên vẹn" in t
+    assert "**Chưa kiểm** rút bài" in t and "không có nghĩa là bài còn nguyên vẹn" in t
 
 
 def test_da_kiem_chi_khi_so_co_dau_vet(tmp_path, monkeypatch):
@@ -418,7 +418,7 @@ def test_cong_chua_do_duoc_khong_xuat(tmp_path):
     rc, goc, vault = chay_dung(tmp_path, {"WebDashboard_EBM_A.html": dash("A", [muc(pmid="111")])},
                                ham_cong=lambda d, g: {"ma": None, "loi": [], "ly_do": "quá giờ"})
     assert not (vault / X.THU_MUC_CHU_DE / "A.md").exists()
-    assert "CHƯA ĐO ĐƯỢC" in (vault / X.THU_MUC_CHI_MUC / "Không xuất.md").read_text(encoding="utf-8")
+    assert "**chưa đo được**" in (vault / X.THU_MUC_CHI_MUC / "Không xuất.md").read_text(encoding="utf-8")
 
 
 def test_gia_mau_cong_cu_va_hong_deu_bi_loai_co_ly_do(tmp_path):
@@ -508,7 +508,7 @@ def test_sua_tay_duoc_sao_luu_roi_moi_ghi_de(tmp_path):
     f.write_text(f.read_text(encoding="utf-8") + "\nGHI CHÚ TAY CỦA BÁC SĨ\n", encoding="utf-8")
     dat_goc(goc, "WebDashboard_EBM_A.html", dash("Chủ đề A đã đổi", [muc(pmid="111", doi="10.1000/aaa", title="Mục A")]))
     X.chay(args(vault, goc, ap_dung=True, im=True), BAY_GIO, cong_ok)
-    assert "Chủ đề A đã đổi" in f.read_text(encoding="utf-8") and "GHI CHÚ TAY" not in f.read_text(encoding="utf-8")
+    assert "Chủ đề A đã đổi" in f.read_text(encoding="utf-8") and "ghi chú tay" not in f.read_text(encoding="utf-8").lower()
     baks = list((vault / X.THU_MUC_BAN_SUA_TAY).glob("*.bak"))
     assert len(baks) == 1 and "GHI CHÚ TAY CỦA BÁC SĨ" in baks[0].read_text(encoding="utf-8")
 
@@ -941,8 +941,8 @@ def test_ban_cu_va_ban_moi_trong_ghi_chu_chu_de(tmp_path):
     assert fm["ban_hien_hanh"] is True and "ebm/ban-cu" not in fm["tags"] and fm["ban_truoc"] == "[[A_20260901]]"
     assert fm["ban_hien_hanh_la"] == "[[A_20261120]]" and fm["lat_cat"] == "WebDashboard_EBM_A.html"
     tc, tm = cu.read_text(encoding="utf-8"), moi.read_text(encoding="utf-8")
-    assert "[!info] Đã có bản nối tiếp MỚI HƠN" in tc and "[[A_20261120]]" in tc and "## Thay đổi so với bản trước" not in tc
-    assert "Đã có bản nối tiếp MỚI HƠN" not in tm and "## Thay đổi so với bản trước" in tm
+    assert "[!info] Đã có bản nối tiếp mới hơn" in tc and "[[A_20261120]]" in tc and "## Thay đổi so với bản trước" not in tc
+    assert "đã có bản nối tiếp mới hơn" not in tm.lower() and "## Thay đổi so với bản trước" in tm
     assert len(khoi_mm(bo_muc_khoang_trong(tc))) == 1 and len(khoi_mm(bo_muc_khoang_trong(tm))) == 2
     assert "## Bản đồ vấn đề và khoảng trống" not in tc, "bản CŨ không mang bản đồ vấn đề (chỉ bản hiện hành)"
     assert len(khoi_mm(muc_md(tm, "Bản đồ vấn đề và khoảng trống"))) == 1
@@ -969,7 +969,7 @@ def test_lat_cat_khac_nhau_khong_dan_nhan_ban_cu(tmp_path):
         f = doc_fm(vault / X.THU_MUC_CHU_DE / ("%s.md" % ten))
         t = (vault / X.THU_MUC_CHU_DE / ("%s.md" % ten)).read_text(encoding="utf-8")
         assert f["ban_hien_hanh"] is True and f["so_ban_cua_chu_de"] == 1 and "ebm/ban-cu" not in f["tags"]
-        assert "Đã có bản nối tiếp MỚI HƠN" not in t and "## Thay đổi so với bản trước" not in t
+        assert "đã có bản nối tiếp mới hơn" not in t.lower() and "## Thay đổi so với bản trước" not in t
 
 
 def test_hub_lech_chi_tinh_ban_hien_hanh_va_ghi_lich_su(tmp_path):
@@ -1010,8 +1010,8 @@ def test_hub_lech_that_giua_hai_lat_cat_hien_hanh_co_so_do_khong_ve_ban_cu(tmp_p
 def test_chi_muc_cap_nhat_noi_tiep_va_do_tuoi_chi_lay_ban_hien_hanh(tmp_path):
     rc, goc, vault = chay_dung(tmp_path, hai_ban_noi_tiep({"WebDashboard_EBM_C.html": dash("Câu hỏi C", [muc(pmid="999", title="Riêng C")])}))
     t = (vault / X.THU_MUC_CHI_MUC / "Cập nhật nối tiếp.md").read_text(encoding="utf-8")
-    assert "| [[A_20261120]] | 2 | 2026-11-20 | 1 | 1 | 1 | 1 |" in t
-    assert "[[A_20260901]]" not in t and "[[C]]" not in t and "Chủ đề chỉ có MỘT bản: 1." in t
+    assert "| [[A_20261120]] | 2 | 20/11/2026 | 1 | 1 | 1 | 1 |" in t
+    assert "[[A_20260901]]" not in t and "[[C]]" not in t and "Chủ đề chỉ có **một** bản: 1." in t
     assert doc_fm(vault / X.THU_MUC_CHI_MUC / "Cập nhật nối tiếp.md")["loai"] == "chi-muc-cap-nhat-noi-tiep"
     tuoi = (vault / X.THU_MUC_CHI_MUC / "Độ tươi.md").read_text(encoding="utf-8")
     assert "[[A_20261120]]" in tuoi and "[[A_20260901]]" not in tuoi, "độ tươi của chủ đề = của bản HIỆN HÀNH"
@@ -1032,7 +1032,7 @@ def test_chi_muc_cap_nhat_noi_tiep_va_do_tuoi_chi_lay_ban_hien_hanh(tmp_path):
 def test_chi_muc_cap_nhat_noi_tiep_trong_khi_chua_co(tmp_path):
     rc, goc, vault = chay_dung(tmp_path, hai_dash_chung_pmid())
     t = (vault / X.THU_MUC_CHI_MUC / "Cập nhật nối tiếp.md").read_text(encoding="utf-8")
-    assert "Chưa có chủ đề nào có từ 2 bản nối tiếp." in t and "Chủ đề chỉ có MỘT bản: 2." in t
+    assert "Chưa có chủ đề nào có từ 2 bản nối tiếp." in t and "Chủ đề chỉ có **một** bản: 2." in t
 
 
 def test_trang_dau_huong_dan_cach_dung_tot_nhat(tmp_path):
@@ -1100,7 +1100,7 @@ def test_dong_bo_ba_noi_luot_ghi_mang_van_tay_va_phong_nguoc_chi_khi_ap_dung(tmp
     assert rc == 0 and goi == [goc]
     mf = json.loads((vault / X.TEN_MANIFEST).read_text(encoding="utf-8"))
     assert mf["doi_chieu"] == {"van_tay": None} and X.DUONG_DONG_BO in mf["tep"]
-    assert "⚪ CHƯA ĐO ĐƯỢC" in (vault / X.DUONG_DONG_BO).read_text(encoding="utf-8")
+    assert "⚪ Chưa đo được" in (vault / X.DUONG_DONG_BO).read_text(encoding="utf-8")
     assert X.da_cu(vault, goc, BAY_GIO) == (False, "")
     bang = {"hang": [{"id": "PMID 111", "khoa": "pmid:111", "chu_de": ["WebDashboard_EBM_A.html"], "tieu_de": "T", "dat_sao": True,
                       "endnote": "thieu", "so_ban_ghi": 0, "toan_van": None, "sao": "chua_xet", "rut_bai": False, "obsidian": "co",

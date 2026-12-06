@@ -1,0 +1,32 @@
+/* ▼ EBM-TRINH-BAY-CHUAN-CSS v1.1 ▼ — kiểu cho khối «Kết luận thực hành» chuẩn (nguồn: _khoi-trinh-bay-chuan.css; đồng bộ bằng
+   tools/dong_bo_khoi_trinh_bay.py). Dùng biến màu sẵn có của từng template (EW: --primary; DA: --cyan). */
+  .kl-mo{margin:0 0 6px}
+  ol.kl-y{list-style:decimal;display:block;margin:0 0 6px;padding-left:20px}
+  ol.kl-y>li{display:list-item;margin:0 0 4px;line-height:1.45}
+  ol.kl-y>li::before{content:none}
+  ol.kl-y>li::marker{color:var(--primary,var(--cyan));font-weight:700}
+  .kl-luuy{margin:6px 0;padding:6px 8px;border-left:3px solid var(--notyet,#b45309);background:var(--surface-2,transparent)}
+  .kl-luuy .kl-h{font-weight:700;font-size:.92em;margin-bottom:3px}
+  .kl-luuy ul{list-style:disc;display:block;padding-left:16px;margin:0}
+  .kl-luuy ul>li{display:list-item}
+  .kl-luuy ul>li::before{content:none}
+  details.kl-ls{margin-top:6px}
+  details.kl-ls>summary{cursor:pointer;font-weight:700;color:var(--primary,var(--cyan));font-size:.92em}
+  details.kl-ls table{border-collapse:collapse;width:100%;margin-top:4px;font-size:.92em}
+  details.kl-ls th,details.kl-ls td{border:1px solid var(--line);padding:3px 6px;text-align:left;vertical-align:top}
+  details.kl-ls td.kl-ngay{white-space:nowrap;font-variant-numeric:tabular-nums}
+  details.kl-ls .kl-cau{margin:0 0 2px}
+  .tm-p{margin:0}
+  ul.tm-y{list-style:disc;display:block;margin:0;padding-left:16px}
+  ul.tm-y>li{display:list-item;margin:0 0 2px;line-height:1.45}
+  ul.tm-y>li::before{content:none}
+  .tm-cho{margin:8px 0;padding:6px 8px;border-left:3px solid var(--danger,var(--red,#b91c1c));background:var(--surface-2,transparent)}
+  .tm-cho .kl-h{font-weight:700;font-size:.92em;margin-bottom:3px}
+  .tm-cho ul{list-style:disc;display:block;padding-left:16px;margin:0}
+  .tm-cho ul>li{display:list-item}
+  .tm-cho ul>li::before{content:none}
+  .tm-dc .tm-nhom{margin-top:6px}
+  .tm-dc .tm-nh{font-weight:700;font-size:.9em;margin-bottom:2px}
+  .tm-dc .tm-gc{margin:0 0 6px;padding-left:8px;border-left:2px solid var(--line);line-height:1.45}
+  .tm-dc .tm-gm{font-size:.85em;opacity:.75;font-variant-numeric:tabular-nums}
+/* ▲ EBM-TRINH-BAY-CHUAN-CSS ▲ */

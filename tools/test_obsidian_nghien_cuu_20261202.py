@@ -630,7 +630,7 @@ def test_khong_co_repo_y_khoa_ghi_chu_de_tai_bi_sua_tay_thi_luu_ban_sua_khong_gi
     rc2, *_ = chay_xong(tmp_path, goc, vault)
     assert rc2 == 0
     assert any("BÁC SĨ VIẾT THÊM" in doc(p) for p in (vault / X.THU_MUC_BAN_SUA_TAY).rglob("*.bak")), "bản sửa tay phải được lưu"
-    assert not gc.exists() or "BÁC SĨ VIẾT THÊM" not in doc(gc)
+    assert not gc.exists() or "bác sĩ viết thêm" not in doc(gc).lower()
 
 
 def test_lien_quan_chi_lay_chu_de_hien_hanh_khong_lay_ban_cu():
@@ -701,7 +701,7 @@ def test_bien_nhan_a12_duong_tinh_cho_nguon_ngoai_vault_van_thanh_khung_do(tmp_p
     tao_y_khoa(goc, bien_nhan={"999": "retracted", "111": "ok"})
     rc, goc, vault = chay_xong(tmp_path, goc)
     van = doc(vault / NC.THU_MUC / (MA + ".md"))
-    assert "[!danger] Đề tài đang trích 1 nguồn" in van and "PMID 999" in van and "CẦN XEM" in van
+    assert "[!danger] Đề tài đang trích 1 nguồn" in van and "PMID 999" in van and "**Cần xem**" in van
 
 
 def test_mot_chieu_khong_ghi_gi_vao_repo_y_khoa(tmp_path):
@@ -764,7 +764,7 @@ def test_ghi_chu_de_tai_bi_sua_tay_thi_luu_ban_sua_roi_moi_ghi_de(tmp_path):
     gc.write_text(doc(gc) + "\nBÁC SĨ VIẾT THÊM\n", encoding="utf-8")
     (y / "exports" / MA / "approval_ledger.json").write_text("[]", encoding="utf-8")      # buộc sinh lại
     chay_xong(tmp_path, goc, vault)
-    assert "BÁC SĨ VIẾT THÊM" not in doc(gc)
+    assert "bác sĩ viết thêm" not in doc(gc).lower()
     assert any("BÁC SĨ VIẾT THÊM" in doc(p) for p in (vault / X.THU_MUC_BAN_SUA_TAY).rglob("*.bak"))
 
 

@@ -129,7 +129,7 @@ def _luc_hien(luc: dt.datetime, chi_ngay: bool) -> str:
         luc = luc.astimezone(GIO_VN)
     if chi_ngay:
         return luc.strftime("%d/%m/%Y")
-    return luc.strftime("%H:%M %d/%m/%Y") + (" (giờ Việt Nam)" if co_mui else "")
+    return luc.strftime("%d/%m/%Y %H:%M") + (" (giờ Việt Nam)" if co_mui else "")   # thứ tự chuẩn toàn hệ (trinh_bay_chuan)
 
 
 def ngay_do(n: Nguon, khoa: str) -> str | None:

@@ -1,0 +1,540 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Chốt: CHUẨN TRÌNH BÀY TOÀN HỆ — một nguồn chuẩn, mọi kênh gọi nguồn đó, Python và JavaScript khớp nhau.
+
+VÌ SAO CÓ (bác sĩ 06/12/2026, nguyên văn):
+  «Tất cả các vấn đề,văn bản phải được trình bày đồng bộ với các tiểu chuẩn quốc tế,cấu trúc văn bản chuẩn mực ,của một chuẩn cập
+  nhật chứng cứ y khoa,của một nghiên cứu y khoa.»
+  «Không riêng gì Obsidian mà là vấn đề của hệ thống và phải luôn thể hiện sự đồng bộ từ hệ thống,Endnote,Obsidian.....»
+  «…hãy kiểm tra toàn bộ vấn đề trình bày của cả hệ thống,đảm bảo đã được xây dựng đúng chuẩn chứ không thể đi tìm và sửa từng vấn
+  đề nhỏ nhặt được»
+
+Nguyên nhân gốc: luật trình bày 05/12 chỉ cài ở bộ sinh Obsidian; dashboard, Word, bản đọc mỗi nơi tự trình bày nên lệch nhau.
+Nguồn chuẩn duy nhất: `sync/skills/cap-nhat-chung-cu-y-khoa/tools/trinh_bay_chuan.py` (bản JS: khối EBM-TRINH-BAY-CHUAN).
+
+Khoá ở đây (mã thật, fixture offline, không PII):
+  1. Hành vi lõi: CHỮ HOA nhấn mạnh ⇒ chữ thường in đậm; viết tắt, tên tác giả, nhãn [CẦN …], trích «…» giữ nguyên; danh từ riêng
+     viết hoa đúng; ngày dd/mm/yyyy; kết luận đánh số + giới hạn + lịch sử mới nhất trước; ghi chú dồn tách khỏi nội dung.
+  2. BẢO TOÀN chữ: chỉ đổi bố cục — mọi ca mẫu `bao_toan=True` và dãy chữ của đầu ra trùng đầu vào.
+  3. Python ↔ JavaScript trùng KẾT QUẢ trên cùng bộ mẫu (node; thiếu node ⇒ SKIP CÓ LÝ DO, riêng CI thì ĐỎ — chưa kiểm ≠ đạt).
+  4. Khối JS/CSS trong 4 template trùng nguồn (`tools/dong_bo_khoi_trinh_bay.py` mã 0).
+  5. DÂY NỐI: mọi bộ sinh gọi nguồn chuẩn trên DÒNG THI HÀNH (AST cho Python; dòng mã không phải chú thích cho template).
+  6. Chữ độc (XSS) ở MỌI trường văn bản không lọt ra HTML của hai template (chạy engine thật trên DOM giả).
+Kiểm đột biến: trỏ TBC_JS_UNDER_TEST / EW_TEMPLATE_UNDER_TEST / DA_TEMPLATE_UNDER_TEST tới bản đã gây đột biến.
+Cần bác sĩ kiểm chứng.
+"""
+from __future__ import annotations
+
+import ast
+import importlib.util
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+REPO = Path(__file__).resolve().parents[1]
+SKILL = REPO / "sync" / "skills" / "cap-nhat-chung-cu-y-khoa"
+NGUON = SKILL / "tools" / "trinh_bay_chuan.py"
+KHOI_JS = Path(os.environ.get("TBC_JS_UNDER_TEST") or (SKILL / "templates" / "_khoi-trinh-bay-chuan.js"))
+EW = Path(os.environ.get("EW_TEMPLATE_UNDER_TEST") or (SKILL / "templates" / "web-dashboard-evidence-workbench.html"))
+DA = Path(os.environ.get("DA_TEMPLATE_UNDER_TEST") or (SKILL / "templates" / "web-dashboard-dark-analyst.html"))
+NODE = shutil.which("node")
+
+
+def _nap(ten: str, duong: Path):
+    spec = importlib.util.spec_from_file_location(ten, str(duong))
+    m = importlib.util.module_from_spec(spec)
+    sys.modules[ten] = m
+    spec.loader.exec_module(m)
+    return m
+
+
+T = _nap("trinh_bay_chuan_test_20261206", NGUON)
+
+
+def _can_node():
+    if NODE:
+        return NODE
+    if os.environ.get("CI", "").lower() == "true":
+        pytest.fail("CI không có node — không kiểm được bản JavaScript của chuẩn trình bày (chưa kiểm ≠ đạt)")
+    pytest.skip("không có node trong PATH — CHƯA KIỂM ĐƯỢC bản JavaScript (không phải ĐẠT)")
+
+
+def _chu(s: str) -> list:
+    """Dãy từ (không phân biệt hoa thường, bỏ thẻ HTML/định dạng) — so bảo toàn chữ."""
+    return re.findall(r"\w+", re.sub(r"<[^>]+>", " ", s).lower())
+
+
+# ───────────────────────────── 1. hành vi lõi ─────────────────────────────
+@pytest.mark.parametrize("vao, ra", [
+    ("KHÔNG dùng ở bệnh nhân suy THẬN NẶNG", "<strong>Không</strong> dùng ở bệnh nhân suy <strong>thận nặng</strong>"),
+    ("ƯCMC hoặc CHẸN THỤ THỂ", "ƯCMC hoặc <strong>chẹn thụ thể</strong>"),
+    ("chứng cứ CAO cho giảm đau", "chứng cứ <strong>cao</strong> cho giảm đau"),          # từ không dấu có trong danh sách
+    ("SUY TIM mọi mức độ", "<strong>Suy tim</strong> mọi mức độ"),                       # cụm toàn từ không dấu
+    ("dữ liệu VIỆT NAM còn ít", "dữ liệu <strong>Việt Nam</strong> còn ít"),             # danh từ riêng viết hoa lại
+    ("theo CHÂU ÂU và HÀN QUỐC", "theo <strong>châu Âu</strong> và <strong>Hàn Quốc</strong>"),
+])
+def test_chu_hoa_nhan_manh_thanh_chu_thuong_in_dam(vao, ra):
+    assert T.html_nhan_manh(vao) == ra
+    assert _chu(T.html_nhan_manh(vao)) == _chu(vao)
+
+
+@pytest.mark.parametrize("giu", [
+    "ĐTĐ típ 2 + CKD", "CHA₂DS₂-VA ≥2", "DOAC ưu tiên", "aHR 0,80", "SERVE-HF và STRONG-HF", "LVEF ≤40%",
+    "Barkun AN, Saltzman JR", "Korevaar TIM, Leung AM", "Lipson DA và cs.",     # chữ viết tắt tên tác giả (đo trên kho thật)
+    "«KHÔNG dùng» theo nguồn",                                                   # trích nguyên văn
+])
+def test_viet_tat_ten_tac_gia_trich_nguyen_van_giu_nguyen(giu):
+    assert T.html_nhan_manh(giu) == T.html_nhan_manh(giu).replace("<strong>", "") and "<strong>" not in T.html_nhan_manh(giu)
+
+
+def test_nhan_he_thong_trong_ngoac_vuong_khong_doi():
+    assert T.html_nhan_manh("[CẦN NGUỒN TOÀN VĂN] KHÔNG dùng") == "[CẦN NGUỒN TOÀN VĂN] <strong>không</strong> dùng"
+
+
+def test_ngay_mot_cach_ghi():
+    assert T.ngay_vn("2026-12-06") == "06/12/2026"
+    assert T.ngay_vn("2026-12-06T08:00:00") == "06/12/2026"
+    assert T.ngay_vn("12/2026") == "12/2026"            # không phải ISO ⇒ giữ nguyên, không đoán
+
+
+def test_tieu_de_chi_neu_chu_de_ghi_chu_phien_ban_xuong_lich_su():
+    assert T.tach_tieu_de("Suy tim mạn — chẩn đoán và điều trị (cập nhật 12/11/2026: ESC 2026)") == \
+        ("Suy tim mạn — chẩn đoán và điều trị", "cập nhật 12/11/2026: ESC 2026")
+    assert T.tach_eyebrow("Tim mạch · Ngoại trú — bản nối tiếp 05/12/2026") == ("Tim mạch · Ngoại trú", ["bản nối tiếp 05/12/2026"])
+
+
+KET_LUAN = ("Suy tim phân suất tống máu giảm: dùng ĐỦ bốn nhóm thuốc nền. Khởi trị SỚM trong 2 tuần. "
+            "⚠ Chứng cứ ở người ≥80 tuổi còn hạn chế. Cập nhật 12/11/2026: thêm finerenone theo ESC 2026. "
+            "Bản nối tiếp 05/12/2026: bổ sung NNT. Cần bác sĩ kiểm chứng.")
+
+
+def test_ket_luan_danh_so_luu_y_rieng_lich_su_moi_nhat_truoc():
+    k = T.cau_truc_ket_luan(KET_LUAN)
+    assert k["bao_toan"] is True and k["kiem_chung"] is True
+    assert k["y"] == [["Suy tim phân suất tống máu giảm: dùng ĐỦ bốn nhóm thuốc nền."], ["Khởi trị SỚM trong 2 tuần."]]
+    assert k["luu_y"] == ["⚠ Chứng cứ ở người ≥80 tuổi còn hạn chế."]
+    assert [x["ngay"] for x in k["lich_su"]] == ["05/12/2026", "12/11/2026"]
+    h = T.html_ket_luan(KET_LUAN)
+    assert h.index("<ol") < h.index(T.TIEU_DE_LUU_Y) < h.index(T.TIEU_DE_LICH_SU)
+    assert h.index("05/12/2026") < h.index("12/11/2026")
+
+
+TRUONG_DON = ("Đề xuất dùng SGLT2i | ĐẶT CẠNH: ESC 2026 khác chiều (12/11/2026) · "
+              "Đã kiểm phiên bản 01/12/2026: bản mới nhất")
+
+
+def test_ghi_chu_don_trong_truong_tach_thanh_muc_rieng_ten_co_dinh():
+    pd = T.phan_doan(TRUONG_DON)
+    assert pd["bao_toan"] is True
+    assert pd["chinh"] == ["Đề xuất dùng SGLT2i"]
+    assert [(g["loai"], g["nhan"], g["ngay"]) for g in pd["ghi_chu"]] == [
+        ("dat_canh", "Đặt cạnh (chưa phán chiều)", "12/11/2026"), ("kiem_phien_ban", "Kiểm phiên bản", "01/12/2026")]
+    assert {k for k, _, _ in T.LOAI_GHI_CHU} >= {"cho_bac_si", "dat_canh", "kiem_phien_ban", "vuot_qua", "muc_doc", "lich_su"}
+
+
+def test_noi_dung_co_dau_gach_dung_khong_bi_cat():
+    pd = T.phan_doan("Liều 5 mg | tối đa 10 mg mỗi ngày")
+    assert pd["chinh"] == ["Liều 5 mg | tối đa 10 mg mỗi ngày"] and pd["ghi_chu"] == []
+
+
+MUC = {"id": "ITEM-1", "action": TRUONG_DON, "effect": {"hr": 0.8},
+       "effectText": "HR 0,80 (0,73–0,87). Lượt vượt-qua 03/12/2026: không có bản mới",
+       "flag": "CẦN BÁC SĨ duyệt chiều khuyến cáo", "monitoring": "Kali sau 1 tuần"}
+
+
+def test_the_muc_ten_truong_thong_nhat_viec_cho_bac_si_va_doi_chieu_rieng():
+    th = T.the_muc(MUC)
+    assert th["bao_toan"] is True
+    assert [(k, ten) for k, ten, _ in th["truong"]] == [
+        ("action", "Khuyến cáo / hành động"), ("effectText", "Hiệu số (theo nguồn)"), ("monitoring", "Theo dõi")]
+    assert [g["noi_dung"] for g in th["cho_bac_si"]] == [["CẦN BÁC SĨ duyệt chiều khuyến cáo"]]
+    assert [g["loai"] for g in th["doi_chieu"]] == ["dat_canh", "kiem_phien_ban", "vuot_qua"]
+    assert T.ten_truong("effectText", {}) == "Tóm tắt nghiên cứu (theo nguồn)"   # quyết định hiệu đính 18/08/2026
+    h = T.html_ghi_chu_muc(th)
+    assert T.TIEU_DE_CHO_BAC_SI in h and T.TIEU_DE_DOI_CHIEU in h
+
+
+def test_bao_toan_chu_tren_moi_ca_mau():
+    for s in (KET_LUAN, TRUONG_DON, MUC["effectText"], MUC["flag"]):
+        pd = T.phan_doan(s)
+        ra = " ".join(pd["chinh"] + [x for g in pd["ghi_chu"] for x in g["noi_dung"]])
+        if pd["kiem_chung"]:          # câu nhắc «Cần bác sĩ kiểm chứng.» tách thành cờ — sản phẩm nào cũng in lời nhắc riêng
+            ra += " Cần bác sĩ kiểm chứng."
+        assert pd["bao_toan"] is True and sorted(_chu(ra)) == sorted(_chu(s))
+
+
+# ───────────────────────────── 2. Python ↔ JavaScript ─────────────────────────────
+MAU_CHUOI = [
+    "KHÔNG dùng ở bệnh nhân suy THẬN NẶNG", "chứng cứ CAO", "SUY TIM mọi mức độ", "dữ liệu VIỆT NAM", "Barkun AN, Saltzman JR",
+    "Korevaar TIM", "[CẦN NGUỒN TOÀN VĂN] KHÔNG dùng", "«KHÔNG dùng»", "① KHÔNG dùng", "CHA₂DS₂-VA ≥2", "ĐTĐ típ 2",
+    KET_LUAN, TRUONG_DON, MUC["effectText"], "Liều 5 mg | tối đa 10 mg", "Ngày 3 tháng 12 năm 2026: rà lại 20261203",
+    "MỘT — dùng sớm. HAI — tăng liều nhanh.", "(1) đầu tiên (2) thứ hai", "<img src=x onerror=alert(1)> KHÔNG",
+    # lỗi lõi sửa 06/12/2026 — hai bản phải cùng hành vi
+    "doi:10.1002/14651858.CD012967.pub2. Xem www.NEJM.org", "TEER (TRILUMINATE, Tri.Fr): kiểm chứng.BỔ SUNG",
+    "CAT ≥ 10, VÀ HOẶC FEV1 < 50%", "sàng lọc Ý TƯỞNG TỰ SÁT trước", "Vitamin D Ở NGƯỜI CAO TUỔI",
+    "hiệu lực 2023-10-09 · cập nhật 2026-12-06T10:30 [2026-01-01] «2025-11-04» https://x.org/2026-01-01",
+    "• Kiểm 2026-11-06: PubMed. Ngày 2026-11-07. tệp bao-cao-2026-11-13.md",
+    "tương tác p=0,83. Ở EF ≥60%, riêng. Ở COPD, trích máu", "Ở SENATOR, Ý TƯỞNG TỰ SÁT", "xong.** KHÔNG DÙNG thuốc",
+    "khoá lúc 2026-12-04T05:56:42Z (G1) · ảnh chụp 2026-12-06 07:03:29+07:00 · lệch 2026-12-31T20:15:00-05:00 · sai 2026-13-45T10:00Z",
+    "2026-12-04T20:30:00Z", "Kết quả: ⚪ CHƯA ĐO ĐƯỢC", "5 m² KHÔNG đổi", "Kết luận. ⚠️ KHÔNG DÙNG",
+]
+_CHAY_JS = r"""
+const fs=require('fs');const src=fs.readFileSync(process.argv[1],'utf8');   // node -e: argv[1] là đối số đầu
+const TBC=new Function(src+';return TBC;')();
+const v=JSON.parse(fs.readFileSync(0,'utf8'));
+console.log(JSON.stringify({
+  nm:v.s.map(x=>TBC.htmlNhanManh(x)), vt:v.s.map(x=>TBC.vanBanThuong(x)), pd:v.s.map(x=>TBC.phanDoan(x)),
+  kl:v.s.map(x=>TBC.htmlKetLuan(x)), ck:v.s.map(x=>TBC.cauTrucKetLuan(x)), td:v.s.map(x=>TBC.tachTieuDe(x)),
+  ng:v.s.map(x=>TBC.ngayVn(x)), tm:v.m.map(it=>TBC.htmlGhiChuMuc(TBC.theMuc(it))),
+  tmc:v.m.map(it=>TBC.theMuc(it).truong.map(([k,t,c])=>[k,t,TBC.htmlDoan(c)])), the:TBC.THE_MUC}));
+"""
+
+
+def test_python_va_javascript_trung_ket_qua():
+    node = _can_node()
+    muc = [MUC, {"id": "X", "effectText": "Đáp ứng 61% so với 38%", "vn": "Bối cảnh VIỆT NAM: BHYT chi trả"}]
+    kq = subprocess.run([node, "-e", _CHAY_JS, str(KHOI_JS)], input=json.dumps({"s": MAU_CHUOI, "m": muc}, ensure_ascii=False),
+                        capture_output=True, text=True, encoding="utf-8", timeout=120)
+    assert kq.returncode == 0, kq.stderr[-3000:]
+    js = json.loads(kq.stdout)
+    py = json.loads(json.dumps({
+        "nm": [T.html_nhan_manh(x) for x in MAU_CHUOI], "vt": [T.van_ban_thuong(x) for x in MAU_CHUOI],
+        "pd": [T.phan_doan(x) for x in MAU_CHUOI], "kl": [T.html_ket_luan(x) for x in MAU_CHUOI],
+        "ck": [T.cau_truc_ket_luan(x) for x in MAU_CHUOI], "td": [list(T.tach_tieu_de(x)) for x in MAU_CHUOI],
+        "ng": [T.ngay_vn(x) for x in MAU_CHUOI], "tm": [T.html_ghi_chu_muc(T.the_muc(it)) for it in muc],
+        "tmc": [[[k, t, T.html_doan(c)] for k, t, c in T.the_muc(it)["truong"]] for it in muc],
+        "the": [list(x) for x in T.THE_MUC]}, ensure_ascii=False))
+    for khoa in py:
+        lech = [i for i, (a, b) in enumerate(zip(py[khoa], js[khoa])) if a != b]
+        assert len(py[khoa]) == len(js[khoa]) and not lech, (khoa, [(py[khoa][i], js[khoa][i]) for i in lech[:2]])
+
+
+def test_khoi_trinh_bay_trong_moi_template_trung_nguon():
+    kq = subprocess.run([sys.executable, str(REPO / "tools" / "dong_bo_khoi_trinh_bay.py")], capture_output=True, text=True,
+                        encoding="utf-8", timeout=120)
+    assert kq.returncode == 0, kq.stdout[-2000:] + kq.stderr[-2000:]
+
+
+def test_hai_ban_nguon_chuan_trung_byte():
+    assert NGUON.read_bytes() == (REPO / "sync" / "skills" / "dark-analyst" / "tools" / "trinh_bay_chuan.py").read_bytes()
+
+
+# ───────────────────────────── 3. dây nối ─────────────────────────────
+def _goi_tbc(nut) -> set:
+    """Tên thuộc tính TBC.<x> được GỌI trong một nút AST (chỉ dòng thi hành — chú thích/chuỗi không tính)."""
+    return {n.func.attr for n in ast.walk(nut) if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)
+            and isinstance(n.func.value, ast.Name) and n.func.value.id == "TBC"}
+
+
+def _ham(duong: Path, ten: str):
+    cay = ast.parse(duong.read_text(encoding="utf-8"))
+    for n in ast.walk(cay):
+        if isinstance(n, ast.FunctionDef) and n.name == ten:
+            return n
+    raise AssertionError("%s không còn hàm %s()" % (duong.name, ten))
+
+
+@pytest.mark.parametrize("tep, ham, can", [
+    (SKILL / "tools" / "build_dashboard_docx.py", "build_item_table", {"the_muc"}),
+    (SKILL / "tools" / "make_derivatives.py", "y_ket_luan", {"cau_truc_ket_luan"}),
+    (REPO / "tools" / "build_ban_doc_chung_cu.py", "normalize_title", {"van_ban_thuong"}),
+    (REPO / "tools" / "build_ban_doc_chung_cu.py", "nhan_manh_html", {"html_nhan_manh"}),
+    (REPO / "tools" / "build_ban_doc_chung_cu.py", "hieu_qua_chinh", {"phan_doan"}),
+    (REPO / "tools" / "obsidian_van_de.py", "_o_doan", {"md_nhan_manh"}),
+])
+def test_bo_sinh_python_goi_nguon_chuan(tep, ham, can):
+    assert can <= _goi_tbc(_ham(tep, ham)), "%s::%s() phải gọi TBC.%s" % (tep.name, ham, sorted(can))
+
+
+def test_obsidian_chu_de_goi_nguon_chuan():
+    goi = _goi_tbc(ast.parse((REPO / "tools" / "xuat_obsidian.py").read_text(encoding="utf-8")))
+    assert {"the_muc", "md_ket_luan", "md_nhan_manh", "tach_tieu_de", "van_ban_thuong"} <= goi
+
+
+@pytest.mark.parametrize("tep, ham, can", [
+    (REPO / "tools" / "tom_tat_endnote_vi.py", "_chu_chuan", {"phan_doan", "van_ban_thuong"}),
+    (REPO / "tools" / "tom_tat_endnote_vi.py", "_khoi_muc", {"the_muc"}),
+])
+def test_endnote_goi_nguon_chuan(tep, ham, can):
+    assert can <= _goi_tbc(_ham(tep, ham)), "%s::%s() phải gọi TBC.%s" % (tep.name, ham, sorted(can))
+
+
+@pytest.mark.parametrize("tep", ["build_dashboard_docx.py", "make_derivatives.py", "build_ban_doc_chung_cu.py"])
+def test_ban_sao_ky_nghe_trung_byte_giua_hai_noi(tep):
+    if tep == "build_ban_doc_chung_cu.py":
+        assert (REPO / "tools" / tep).read_bytes() == (SKILL / "tools" / tep).read_bytes()
+    else:
+        assert (SKILL / "tools" / tep).read_bytes() == (REPO / "sync" / "skills" / "dark-analyst" / "tools" / tep).read_bytes()
+
+
+_CAM_TEMPLATE = re.compile(r"escHtml\(\s*(?:e|it|s)\.(?:action|effectText|gradeSource|monitoring|vn|safety|flag|population"
+                           r"|conclusion|doNow|dontDo|redFlags)\b")
+
+
+@pytest.mark.parametrize("tpl", [EW, DA], ids=["EW", "DA"])
+def test_template_khong_in_truong_van_ban_bang_escHtml_tho(tpl):
+    """Trường văn bản phải qua TBC (tmH/tmNgan/htmlNhanManh) — escHtml thô in nguyên CHỮ HOA và ghi chú dồn."""
+    vi_pham = [ln.strip()[:160] for ln in tpl.read_text(encoding="utf-8").splitlines()
+               if not ln.lstrip().startswith(("//", "*", "/*")) and _CAM_TEMPLATE.search(ln)]
+    assert not vi_pham, vi_pham
+    s = tpl.read_text(encoding="utf-8")
+    for goi in ("TBC.htmlKetLuan(", "TBC.theMuc(", "TBC.htmlGhiChuMuc(", "TBC.htmlNhanManh(e.title"):
+        assert goi in s, "%s thiếu lời gọi %s" % (tpl.name, goi)
+
+
+# ───────────────────────────── 4. chữ độc ở mọi trường ─────────────────────────────
+DOC = "<img src=x onerror=alert(1)> KHÔNG"
+_DOM_GIA = r"""
+const __els=new Map();
+function __el(id){if(!__els.has(id))__els.set(id,{id,innerHTML:'',textContent:'',value:'',style:{},dataset:{},
+  classList:{add(){},remove(){},toggle(){},contains(){return false}},addEventListener(){},click(){},focus(){},
+  querySelector(){return __el('qs')},querySelectorAll(){return []},appendChild(){},setAttribute(){}});return __els.get(id);}
+globalThis.document={getElementById:__el,querySelector:s=>__el('qs:'+s),querySelectorAll:()=>[],
+  createElement:t=>__el('ce:'+t),addEventListener(){},title:'',body:__el('body')};
+globalThis.window=globalThis;
+"""
+
+
+def _du_lieu_doc() -> dict:
+    truong = ("title", "action", "effectText", "gradeSource", "gradeBy", "monitoring", "vn", "safety", "flag", "population")
+    it = {k: DOC for k in truong}
+    it.update({"id": "DOC-1", "source": "Nguồn giả", "design": "RCT", "gradeLevel": "moderate", "decision": "apply",
+               "groups": [], "pico": {"P": [DOC, "match"]}})
+    it2 = dict(it, id="DOC-2", effect={"measure": "HR", "hr": 0.8, "lo": 0.7, "hi": 0.9, "ci": "0,7–0,9", "favors": True})
+    return {"meta": {"eyebrow": DOC, "question": DOC, "updated": "2026-12-06", "pico": {k: DOC for k in "PICO"}},
+            "etd": {"recommendation": DOC, "strength": "strong", "benefits": DOC},
+            "summary": {"conclusion": DOC + ". Bản nối tiếp 05/12/2026: " + DOC, "doNow": [DOC], "dontDo": [DOC], "redFlags": [DOC]},
+            "items": [it, it2]}
+
+
+def _script(tpl: Path) -> str:
+    html = tpl.read_text(encoding="utf-8")
+    scripts = re.findall(r"<script>(.*?)</script>", html[html.index("<body>"):], re.S)
+    assert len(scripts) == 1
+    s = scripts[0]
+    dau, moc = s.index("const DATA = {"), s.index("HẾT KHỐI DATA")
+    return s[:dau] + "const DATA = " + json.dumps(_du_lieu_doc(), ensure_ascii=False) + ";\n" + s[s.rfind("/*", 0, moc):]
+
+
+_KHAI = {
+    "EW": r""";(()=>{for(const it of DATA.items){state.selected=it.id;renderDetail();tableView([it]);}
+          for(const t of ['cqv','tbl','li','etd','q']){try{state.tab=t;renderCenter();}catch(e){}}
+          console.log(JSON.stringify([...__els.values()].map(x=>x.innerHTML).join('\n')));})();""",
+    "DA": r""";(()=>{for(const it of DATA.items){state.open=it.id;render();}
+          console.log(JSON.stringify([...__els.values()].map(x=>x.innerHTML).join('\n')));})();""",
+}
+
+
+@pytest.mark.parametrize("ten, tpl", [("EW", EW), ("DA", DA)])
+def test_chu_doc_o_moi_truong_khong_lot_ra_html(ten, tpl):
+    node = _can_node()
+    kq = subprocess.run([node, "-"], input=_DOM_GIA + _script(tpl) + _KHAI[ten], capture_output=True, text=True,
+                        encoding="utf-8", timeout=120)
+    assert kq.returncode == 0, kq.stderr[-3000:]
+    ra = json.loads(kq.stdout.strip().splitlines()[-1])
+    assert "<img src=x" not in ra, "chữ độc lọt ra HTML của %s" % ten
+    assert ra.count("&lt;img src=x") >= 8, "phép thử không chạm đủ trường (chưa kiểm ≠ đạt)"
+    assert "<strong>không</strong>" in ra or "<strong>Không</strong>" in ra   # chuẩn nhấn mạnh có chạy trên trường đó
+
+
+# ───────────────────────────── 5. lỗi lõi phát hiện khi đo toàn hệ (06/12/2026) ─────────────────────────────
+def test_cham_trong_doi_url_ten_viet_tat_khong_bi_chen_khoang_trang():
+    assert T.chuan_hoa("doi:10.1002/14651858.CD012967.pub2") == "doi:10.1002/14651858.CD012967.pub2"
+    assert T.chuan_hoa("www.NEJM.org · Tri.Fr · mã ABC.NCT01234567") == "www.NEJM.org · Tri.Fr · mã ABC.NCT01234567"
+    assert T.chuan_hoa("kiểm chứng.BỔ SUNG; năm 2026.Bổ sung") == "kiểm chứng. BỔ SUNG; năm 2026. Bổ sung"   # câu dính vẫn tách
+
+
+def test_cum_chu_hoa_khong_nuot_ky_hieu_co_so():
+    assert T.doan_nhan_manh("CAT ≥ 10, VÀ HOẶC FEV1 < 50%") == [("CAT ≥ 10, ", False), ("và hoặc", True), (" FEV1 < 50%", False)]
+    assert T.van_ban_thuong("KHÔNG DÙNG SGLT2i") == "Không dùng SGLT2i"
+
+
+def test_chu_mot_ky_tu_co_dau_nhap_cum():
+    assert T.doan_nhan_manh("sàng lọc Ý TƯỞNG TỰ SÁT trước")[1] == ("ý tưởng tự sát", True)
+    assert T.doan_nhan_manh("Vitamin D Ở NGƯỜI CAO TUỔI")[0] == ("Vitamin D ", False)
+    # Lỗi thật 06/12/2026 (vault thử, 5 ghi chú PMID): chữ một ký tự đầu câu + viết tắt KHÔNG tự lập cụm nhấn mạnh.
+    assert T.van_ban_thuong("tương tác p=0,83. Ở EF ≥60%, riêng") == "tương tác p=0,83. Ở EF ≥60%, riêng"
+    assert T.html_nhan_manh("Ở COPD, trích máu") == "Ở COPD, trích máu"
+    assert T.doan_nhan_manh("Ở SENATOR, Ý TƯỞNG TỰ SÁT")[1] == ("ý tưởng tự sát", True)
+
+
+def test_cua_ra_markdown_dau_nhan_manh_khong_che_dau_cau():
+    # «. **Ở SENATOR**» đã có trong tệp cũ: lần chạy lại không được hạ «Ở» (điểm bất động).
+    x = "Kết cục. **Ở SENATOR**, tỷ lệ 15%. Ở EF ≥60%, riêng."
+    assert T.chuan_hoa_md(x) == x
+    assert T.chuan_hoa_md("Kết cục. **Ở NGƯỜI CAO TUỔI**, tỷ lệ") == "Kết cục. **Ở người cao tuổi**, tỷ lệ"
+
+
+def test_ngay_iso_trong_chu_hien_thi_thanh_dd_mm_yyyy():
+    x = T.van_ban_thuong("hiệu lực 2023-10-09; lúc 2026-12-06T10:30 [2026-01-01] «2025-11-04» https://x.org/2026-01-01")
+    assert x == "hiệu lực 09/10/2023; lúc 06/12/2026 10:30 [2026-01-01] «2025-11-04» https://x.org/2026-01-01"
+    assert T.van_ban_thuong("• Kiểm 2026-11-06: PubMed. Ngày 2026-11-07.") == "• Kiểm 06/11/2026: PubMed. Ngày 07/11/2026."
+    assert T.van_ban_thuong("tệp bao-cao-2026-11-13.md và x_2026-11-13") == "tệp bao-cao-2026-11-13.md và x_2026-11-13"
+
+
+def test_bieu_tuong_trang_tri_khong_che_dau_cau():
+    # Lỗi thật 06/12/2026 (pytest rộng sau khi nối cửa ra vào vault): «> [!warning] ⚪ chưa đo được» — biểu tượng đứng trước chữ
+    # che việc nhận đầu tiêu đề/đầu ô/đầu câu.
+    assert T.chuan_hoa_md("> [!warning] ⚪ CHƯA ĐO ĐƯỢC") == "> [!warning] ⚪ Chưa đo được"
+    assert T.chuan_hoa_md("| Mục | ⚪ CHƯA ĐO |") == "| Mục | ⚪ **Chưa đo** |"
+    assert T.van_ban_thuong("Kết quả: ⚪ CHƯA ĐO ĐƯỢC") == "Kết quả: ⚪ Chưa đo được"
+    assert T.van_ban_thuong("Kết luận. ⚠️ KHÔNG DÙNG") == "Kết luận. ⚠️ Không dùng"          # emoji kèm bộ chọn biến thể
+    assert T.van_ban_thuong("5 m² KHÔNG đổi") == "5 m² không đổi"                             # số mũ KHÔNG phải trang trí
+    assert T.chuan_hoa_md("> [!info] [[x|y]] KHÔNG") == "> [!info] [[x|y]] không"             # liên kết đầu tiêu đề: không viết hoa đích
+
+
+def test_moc_co_mui_gio_doi_sang_gio_viet_nam():
+    # Lỗi thật 06/12/2026: phép đo độc lập bắt «2026-12-04T05:56:42Z» còn nguyên trong vault (mẫu không nhận hậu tố múi giờ).
+    assert T.van_ban_thuong("khoá lúc 2026-12-04T05:56:42Z (G1)") == "khoá lúc 04/12/2026 12:56 (giờ Việt Nam) (G1)"
+    assert T.van_ban_thuong("ảnh chụp 2026-12-06 07:03:29+07:00.") == "ảnh chụp 06/12/2026 07:03 (giờ Việt Nam)."
+    assert T.van_ban_thuong("lệch 2026-12-31T20:15:00-05:00") == "lệch 01/01/2027 08:15 (giờ Việt Nam)"   # qua nửa đêm, sang năm
+    assert T.van_ban_thuong("sai 2026-13-45T10:00Z") == "sai 2026-13-45T10:00Z"                          # không hợp lệ ⇒ giữ nguyên
+    assert T.ngay_vn("2026-12-04T20:30:00Z") == "05/12/2026"                                            # ngày theo giờ Việt Nam
+    x = "- ghi lúc **2026-12-04T05:54:56Z** — ảnh chụp"
+    ra = T.chuan_hoa_md(x)
+    assert ra == "- ghi lúc **04/12/2026 12:54 (giờ Việt Nam)** — ảnh chụp" and T.chuan_hoa_md(ra) == ra
+
+
+def test_md_nhan_manh_giu_khoang_trang_bien_du_ham_thoat_cat():
+    # Lỗi thật 06/12/2026: hồ sơ vấn đề dùng hàm thoát cắt khoảng trắng ⇒ «**Không**coi».
+    assert T.md_nhan_manh("KHÔNG coi gói, dược sĩ KHÔNG giảm", str.strip) == "**Không** coi gói, dược sĩ **không** giảm"
+
+
+# ───────────────────────────── 6. cửa ra chung: Markdown · Word · HTML ─────────────────────────────
+MD_VAO = """---
+title: SUY TIM
+ngay: 2026-12-06
+---
+# ĐIỂM NHẤN CHO THỰC HÀNH — 2026-12-06
+- Mục CHƯA kiểm rút bài; xem [[SuyTim|SUY TIM MẠN]] và [ĐỌC THÊM](03%20Ch/SuyTim.md) #CẦN_DUYỆT
+- **KHÔNG DÙNG NSAID** ở người suy tim; tệp DAT-CANH-CHUNG-CU-MOI_2026-11-13.md
+| Mục | CẢNH BÁO |
+|---|---|
+| ĐANG DÙNG | [CẦN NGUỒN TOÀN VĂN] «KHÔNG ĐỔI» |
+| Tài liệu tham khảo | Tú LTC và cs. (2025). HÀI LÒNG NGƯỜI BỆNH. doi:10.1002/x |
+> [!warning] CẢNH BÁO RÚT BÀI
+```mermaid
+A[ĐANG DÙNG] --> B
+```
+%% ghi chú HỆ THỐNG %%
+Đích LDL-C <1,4 mmol/L VÀ giảm >50%; VIỆT NAM KHÔNG ÁP DỤNG; `KHÔNG` lúc 2026-12-06T10:30.
+"""
+MD_RA = """---
+title: SUY TIM
+ngay: 2026-12-06
+---
+# Điểm nhấn cho thực hành — 06/12/2026
+- Mục **chưa** kiểm rút bài; xem [[SuyTim|Suy tim mạn]] và [Đọc thêm](03%20Ch/SuyTim.md) #CẦN_DUYỆT
+- **Không dùng NSAID** ở người suy tim; tệp DAT-CANH-CHUNG-CU-MOI_2026-11-13.md
+| Mục | Cảnh báo |
+|---|---|
+| **Đang dùng** | [CẦN NGUỒN TOÀN VĂN] «KHÔNG ĐỔI» |
+| Tài liệu tham khảo | Tú LTC và cs. (2025). HÀI LÒNG NGƯỜI BỆNH. doi:10.1002/x |
+> [!warning] Cảnh báo rút bài
+```mermaid
+A[ĐANG DÙNG] --> B
+```
+%% ghi chú HỆ THỐNG %%
+Đích LDL-C <1,4 mmol/L **và** giảm >50%; **Việt Nam không áp dụng**; `KHÔNG` lúc 06/12/2026 10:30.
+"""
+
+
+def test_cua_ra_markdown_dung_chuan_luy_dang_bao_toan():
+    ra = T.chuan_hoa_md(MD_VAO)
+    assert ra == MD_RA
+    assert T.chuan_hoa_md(ra) == ra                                   # điểm bất động
+    import unicodedata
+    assert T.chuan_hoa_md(unicodedata.normalize("NFD", "Mục HÀI LÒNG cao")) == "Mục **hài lòng** cao"
+
+
+def test_cua_ra_markdown_chu_du_lieu_khong_mat():
+    for dong_vao, dong_ra in zip(MD_VAO.split("\n"), MD_RA.split("\n")):
+        assert T._tu_so_sanh(dong_vao) == T._tu_so_sanh(dong_ra), dong_vao
+
+
+try:
+    import docx as _docx  # noqa: F401
+    _CO_DOCX = True
+except ImportError:  # CI bản sao trần không cài python-docx
+    _CO_DOCX = False
+CAN_DOCX = pytest.mark.skipif(not _CO_DOCX, reason="cần python-docx (venv ~/.ebm-venv)")
+
+
+@CAN_DOCX
+def test_cua_ra_word_moi_run_dung_chuan():
+    from docx import Document
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+    d = Document()
+    d.add_heading("ĐIỂM NHẤN CHO THỰC HÀNH", level=1)
+    p = d.add_paragraph()
+    p.add_run("Nguồn không phân hạng ")
+    nhan = p.add_run("CÂN NHẮC CHỌN LỌC")
+    nhan.bold = True
+    shd = OxmlElement("w:shd")
+    shd.set(qn("w:val"), "clear")
+    shd.set(qn("w:fill"), "B45309")
+    nhan._element.get_or_add_rPr().append(shd)
+    d.add_paragraph("Tuyệt đối KHÔNG DÙNG ở người suy THẬN, hiệu lực 2023-10-09 [CẦN NGUỒN TOÀN VĂN]")
+    d.add_paragraph("Tú LTC và cs. (2025). HÀI LÒNG NGƯỜI BỆNH. doi:10.1002/x")
+    o = d.add_table(rows=1, cols=1).rows[0].cells[0]
+    o.paragraphs[0].add_run("ĐANG DÙNG")
+    assert T.chuan_hoa_docx(d) > 0
+    doan = [pp for pp in d.paragraphs]
+    assert doan[0].text == "Điểm nhấn cho thực hành"
+    assert doan[1].text == "Nguồn không phân hạng Cân nhắc chọn lọc"            # nhãn nền màu = đầu câu
+    van = [(r.text, bool(r.bold)) for r in doan[2].runs]
+    assert van == [("Tuyệt đối ", False), ("không dùng", True), (" ở người suy ", False), ("thận", True),
+                   (", hiệu lực 09/10/2023 [CẦN NGUỒN TOÀN VĂN]", False)]
+    assert doan[3].text == "Tú LTC và cs. (2025). HÀI LÒNG NGƯỜI BỆNH. doi:10.1002/x"   # trích dẫn: nguyên văn
+    assert [(r.text, bool(r.bold)) for r in o.paragraphs[0].runs] == [("Đang dùng", True)]
+    assert T.chuan_hoa_docx(d) == 0                                                     # luỹ đẳng
+
+
+def test_cua_ra_html_moi_nut_chu_dung_chuan():
+    vao = ('<html><head><title>SUY TIM MẠN</title><style>.X{}</style></head><body><p>Nguồn <b>X</b> KHÔNG dùng, hiệu lực '
+           '2023-10-09 &amp; [CẦN NGUỒN]</p><h2>ĐIỂM NHẤN</h2><p>Tú và cs. (2025). HÀI LÒNG.</p>'
+           '<script>var A="KHÔNG"</script><p title="ĐANG DÙNG">ĐANG DÙNG</p></body></html>')
+    ra = T.chuan_hoa_html(vao)
+    assert ra == ('<html><head><title>Suy tim mạn</title><style>.X{}</style></head><body><p>Nguồn <b>X</b> <strong>không</strong> dùng, '
+                  'hiệu lực 09/10/2023 &amp; [CẦN NGUỒN]</p><h2>Điểm nhấn</h2><p>Tú và cs. (2025). HÀI LÒNG.</p>'
+                  '<script>var A="KHÔNG"</script><p title="ĐANG DÙNG"><strong>Đang dùng</strong></p></body></html>')
+    assert T.chuan_hoa_html(ra) == ra
+
+
+# ───────────────────────────── 7. dây nối: mọi bộ sinh ghi tệp QUA cửa ra ─────────────────────────────
+def _goi_truoc(nut, truoc: str, sau_attr: str) -> bool:
+    """Trong hàm `nut`: có lời gọi TBC.<truoc> nằm TRƯỚC lời gọi <x>.<sau_attr>(…) (dòng thi hành)."""
+    a = [n.lineno for n in ast.walk(nut) if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)
+         and isinstance(n.func.value, ast.Name) and n.func.value.id == "TBC" and n.func.attr == truoc]
+    b = [n.lineno for n in ast.walk(nut) if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)
+         and n.func.attr == sau_attr and not (isinstance(n.func.value, ast.Name) and n.func.value.id == "TBC")]
+    return bool(a and b and min(a) <= max(b))
+
+
+@pytest.mark.parametrize("tep, ham, cua_ra, ghi", [
+    (REPO / "tools" / "xuat_obsidian.py", "dung_ban_sao", "chuan_hoa_md", None),
+    (SKILL / "tools" / "make_derivatives.py", "main", "chuan_hoa_md", "write"),
+    (SKILL / "tools" / "build_dashboard_docx.py", "build_docx", "chuan_hoa_docx", "save"),
+    (REPO / "tools" / "build_ban_doc_chung_cu.py", "main", "chuan_hoa_html", "write_text"),
+])
+def test_bo_sinh_ghi_tep_qua_cua_ra_chung(tep, ham, cua_ra, ghi):
+    nut = _ham(tep, ham)
+    assert cua_ra in _goi_tbc(nut), "%s::%s() phải gọi TBC.%s" % (tep.name, ham, cua_ra)
+    if ghi:
+        assert _goi_truoc(nut, cua_ra, ghi), "%s::%s(): TBC.%s phải chạy TRƯỚC .%s()" % (tep.name, ham, cua_ra, ghi)
+
+
+def test_bo_kiem_tuan_thu_do_markdown_bang_diem_bat_dong_cua_cua_ra():
+    K = _nap("kiem_chuan_trinh_bay_test_20261206", REPO / "tools" / "kiem_chuan_trinh_bay.py")
+    assert K._loi_md(MD_RA) == ""
+    assert "chưa qua cửa ra" in K._loi_md(MD_VAO)
+    assert K._loi_dong(["Tú LTC và cs. (2025). HÀI LÒNG NGƯỜI BỆNH."]) == ""          # trích dẫn không chấm
+    assert K._loi_dong(["Tuyệt đối KHÔNG dùng"]).startswith("CHỮ HOA")
+    assert K._loi_dong(["hiệu lực 2023-10-09"]).startswith("ngày ISO")
