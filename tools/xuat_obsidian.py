@@ -91,7 +91,7 @@ for _s in (sys.stdout, sys.stderr):
 
 REPO = Path(__file__).resolve().parents[1]
 
-PHIEN_BAN_KHUON = 4                       # đổi khuôn ghi chú ⇒ tăng số này để ép sinh lại toàn bộ (4: chuẩn trình bày toàn hệ trinh_bay_chuan, 06/12/2026)
+PHIEN_BAN_KHUON = 5                       # đổi khuôn ghi chú ⇒ tăng số này để ép sinh lại toàn bộ (4: chuẩn trình bày toàn hệ trinh_bay_chuan; 5: chuẩn v1.2 không cắt đoạn trong ngoặc — 06/12/2026)
 TEN_MANIFEST = ".ebm-manifest.json"
 # THỨ TỰ ĐỌC của thư mục gốc (02/12/2026, bác sĩ: «Sắp xếp như vậy không khoa học»): Obsidian xếp danh sách tệp theo TÊN
 # nên chữ cái đầu quyết định thứ tự (Bằng chứng, Chỉ mục, Chủ đề… = vần a-b-c, không theo logic). Tiền tố số = thứ tự đọc,
@@ -1149,7 +1149,8 @@ def render_chu_de(cd: ChuDe, nguon_rut: NguonRut, ten_map: dict | None = None, p
             than.append("- *Tài liệu:* %s" % esc_md(r))
         if the["cho_bac_si"]:
             than.append("- ⚑ **%s:**" % TBC.TIEU_DE_CHO_BAC_SI)
-            than.extend("    - " + " ".join(TBC.md_nhan_manh(TBC.hoa_dau(c), esc_md) for c in g["noi_dung"]) for g in the["cho_bac_si"])
+            than.extend("    - " + TBC.noi_doan(g["noi_dung"], lambda c: TBC.md_nhan_manh(TBC.hoa_dau(c), esc_md))
+                        for g in the["cho_bac_si"])
         if the["doi_chieu"]:
             # Khung gập (callout «-»): ghi chú vận hành gom một chỗ, mặc định thu gọn — tương đương <details> trên dashboard.
             than.append("")

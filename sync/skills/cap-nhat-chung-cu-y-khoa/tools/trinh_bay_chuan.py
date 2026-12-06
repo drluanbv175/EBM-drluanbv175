@@ -36,7 +36,7 @@ import html
 import re
 import unicodedata
 
-PHIEN_BAN = "1.1"
+PHIEN_BAN = "1.2"
 TIEU_DE_KET_LUAN = "Kết luận thực hành"
 TIEU_DE_LUU_Y = "Giới hạn và lưu ý"
 TIEU_DE_LICH_SU = "Lịch sử cập nhật"
@@ -844,14 +844,36 @@ def _la_mo_ghi_chu(x: str):
     return None
 
 
+def _do_sau_ngoac(s: str) -> int:
+    """Số ngoặc «(» / «[» còn MỞ ở cuối `s` (ngoặc đóng thừa không làm âm) — chỉ dùng để KHÔNG cắt đoạn bên trong ngoặc."""
+    d = 0
+    for ch in s:
+        if ch in "([":
+            d += 1
+        elif ch in ")]" and d > 0:
+            d -= 1
+    return d
+
+
 def _tach_doan(cau: str) -> list:
     """Cắt MỘT câu thành đoạn: luôn cắt tại « · »; cắt tại «; » / « — » / « | » / «. » (câu sau mở bằng chữ thường như «… ). đã kiểm
     phiên bản …» không được `tach_cau` cắt) chỉ khi phần sau mở một ghi chú (trừ «đặt cạnh» sau
-    « — »: «… — ĐẶT CẠNH, không phán bên nào đúng» là lời bình của CẢ câu, không phải đoạn mới). Dấu phân cách bị bỏ, chữ giữ nguyên."""
+    « — »: «… — ĐẶT CẠNH, không phán bên nào đúng» là lời bình của CẢ câu, không phải đoạn mới). Dấu phân cách bị bỏ, chữ giữ nguyên.
+
+    KHÔNG BAO GIỜ cắt bên trong ngoặc «( )» / «[ ]» (v1.2, 06/12/2026): «ACG 2026 (GRADE; đọc toàn văn 30/10/2026): nghi hội chứng…»
+    từng bị cắt tại «; » ⇒ nội dung còn «ACG 2026 (GRADE», toàn bộ hiệu số chạy sang ghi chú «Mức đọc nguồn» trên MỌI kênh."""
     ra = []
-    for x in re.split(r"\s+·\s+", cau):
+    phan, bd0 = [], 0
+    for m in re.finditer(r"\s+·\s+", cau):
+        if not _do_sau_ngoac(cau[:m.start()]):
+            phan.append(cau[bd0:m.start()])
+            bd0 = m.end()
+    phan.append(cau[bd0:])
+    for x in phan:
         bd = 0
         for m in re.finditer(r";\s+|\s+[—|]\s+|(?<=[.!?])\s+", x):
+            if _do_sau_ngoac(x[:m.start()]):
+                continue
             sau = x[m.end():]
             k = _la_mo_ghi_chu(sau)
             if k and not (k == "dat_canh" and "—" in m.group(0)):
@@ -859,6 +881,21 @@ def _tach_doan(cau: str) -> list:
                 bd = m.end()
         ra.append(x[bd:])
     return [y.strip() for y in ra if y.strip()]
+
+
+def noi_doan(chinh, bien=None) -> str:
+    """Ghép các đoạn NỘI DUNG (`phan_doan(...)["chinh"]`) thành MỘT dòng cho kênh không có gạch đầu dòng (khối EndNote, câu liền
+    trong bản đọc): đoạn trước đã kết bằng dấu câu «. ! ? : ;» ⇒ nối bằng dấu cách; ngược lại nối bằng « · » — đúng dấu phân cách
+    `_tach_doan` đã bỏ (v1.2, 06/12/2026: nối bằng dấu cách từng dính hai mệnh đề «Cập nhật thông tin Không nới lỏng…»).
+    `bien` (vd `van_ban_thuong`, `html_nhan_manh`) áp lên TỪNG đoạn SAU khi đã chọn dấu nối theo chữ gốc (thẻ HTML không đánh lừa
+    phép xét dấu câu cuối đoạn)."""
+    doan = [d for d in (str(x).strip() for x in (chinh or [])) if d]
+    ra = []
+    for i, d in enumerate(doan):
+        if i:
+            ra.append(" " if doan[i - 1][-1] in ".!?:;" else " · ")
+        ra.append(bien(d) if bien else d)
+    return "".join(ra)
 
 
 def _ngay_doan(x: str) -> str:
@@ -948,7 +985,7 @@ def html_ghi_chu_muc(the: dict) -> str:
     ra = []
     if the["cho_bac_si"]:
         ra.append('<div class="tm-cho"><div class="kl-h">⚑ %s</div><ul>%s</ul></div>' % (TIEU_DE_CHO_BAC_SI, "".join(
-            "<li>%s</li>" % " ".join(html_nhan_manh(hoa_dau(c)) for c in g["noi_dung"]) for g in the["cho_bac_si"])))
+            "<li>%s</li>" % noi_doan(g["noi_dung"], lambda c: html_nhan_manh(hoa_dau(c))) for g in the["cho_bac_si"])))
     if the["doi_chieu"]:
         nhom, loai = [], None
         for g in the["doi_chieu"]:
@@ -957,7 +994,7 @@ def html_ghi_chu_muc(the: dict) -> str:
                 loai = g["loai"]
             meta = ("%s · %s" % (g["ngay"], g["truong"])) if g["ngay"] else g["truong"]
             nhom[-1][1].append('<div class="tm-gc"><div class="tm-gm">%s</div><div>%s</div></div>' % (
-                html.escape(meta, quote=False), " ".join(html_nhan_manh(hoa_dau(c)) for c in g["noi_dung"])))
+                html.escape(meta, quote=False), noi_doan(g["noi_dung"], lambda c: html_nhan_manh(hoa_dau(c)))))
         ra.append('<details class="kl-ls tm-dc"><summary>%s (%d)</summary>%s</details>' % (TIEU_DE_DOI_CHIEU, len(the["doi_chieu"]), "".join(
             '<div class="tm-nhom"><div class="tm-nh">%s</div>%s</div>' % (n, "".join(x)) for n, x in nhom)))
     return "".join(ra)
@@ -976,7 +1013,7 @@ def md_ghi_chu_muc(the: dict, thoat=None, cap_tieu_de: str = "####") -> list:
     L = []
     if the["cho_bac_si"]:
         L += ["%s ⚑ %s" % (cap_tieu_de, TIEU_DE_CHO_BAC_SI), ""]
-        L += ["- " + " ".join(md_nhan_manh(hoa_dau(c), thoat) for c in g["noi_dung"]) for g in the["cho_bac_si"]] + [""]
+        L += ["- " + noi_doan(g["noi_dung"], lambda c: md_nhan_manh(hoa_dau(c), thoat)) for g in the["cho_bac_si"]] + [""]
     if the["doi_chieu"]:
         L += ["%s %s" % (cap_tieu_de, TIEU_DE_DOI_CHIEU), ""]
         loai = None
@@ -987,7 +1024,7 @@ def md_ghi_chu_muc(the: dict, thoat=None, cap_tieu_de: str = "####") -> list:
                 L.append("**%s**" % g["nhan"])
                 loai = g["loai"]
             dau = ("%s · %s — " % (g["ngay"], g["truong"])) if g["ngay"] else ("%s — " % g["truong"])
-            L.append("- " + dau + " ".join(md_nhan_manh(hoa_dau(c), thoat) for c in g["noi_dung"]))
+            L.append("- " + dau + noi_doan(g["noi_dung"], lambda c: md_nhan_manh(hoa_dau(c), thoat)))
         L.append("")
     return L
 

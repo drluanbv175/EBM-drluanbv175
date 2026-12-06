@@ -463,7 +463,7 @@ def hieu_qua_chinh(item: dict) -> str:
     txt = item.get("effectText")
     if not isinstance(txt, str) or not txt.strip():
         return ""
-    return " ".join(TBC.html_nhan_manh(c) for c in TBC.phan_doan(txt)["chinh"])
+    return TBC.noi_doan(TBC.phan_doan(txt)["chinh"], TBC.html_nhan_manh)
 
 
 def normalize_title(text: str) -> str:
@@ -1131,7 +1131,7 @@ def build_page(data: dict, source_name: str, src: Path | None = None) -> str:
   <div class="sec-head"><h2>{so_vn}. Áp dụng tại Việt Nam</h2><p>mục cần đối chiếu nguồn lực và quy trình tại đơn vị</p></div>
   <div class="flags">
     <h3>Cần xác nhận tại đơn vị trước khi áp dụng</h3>
-    <ul>{''.join(f"<li><b>{nhan_manh_html(i.get('title',''))}</b> — {' '.join(TBC.html_nhan_manh(c) for c in TBC.phan_doan(i.get('vn','')).get('chinh', []))}</li>" for i in vn_checks) or '<li>Không có mục nào cần xác nhận tại đơn vị.</li>'}</ul>
+    <ul>{''.join(f"<li><b>{nhan_manh_html(i.get('title',''))}</b> — {TBC.noi_doan(TBC.phan_doan(i.get('vn','')).get('chinh', []), TBC.html_nhan_manh)}</li>" for i in vn_checks) or '<li>Không có mục nào cần xác nhận tại đơn vị.</li>'}</ul>
   </div>
 </section>
 

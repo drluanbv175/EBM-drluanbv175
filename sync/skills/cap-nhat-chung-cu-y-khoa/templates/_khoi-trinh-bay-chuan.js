@@ -1,4 +1,4 @@
-/* ▼ EBM-TRINH-BAY-CHUAN v1.1 ▼ — bản JavaScript của sync/skills/cap-nhat-chung-cu-y-khoa/tools/trinh_bay_chuan.py (nguồn chuẩn
+/* ▼ EBM-TRINH-BAY-CHUAN v1.2 ▼ — bản JavaScript của sync/skills/cap-nhat-chung-cu-y-khoa/tools/trinh_bay_chuan.py (nguồn chuẩn
    DUY NHẤT của cấu trúc trình bày; bác sĩ 06/12/2026: mọi văn bản đồng bộ chuẩn quốc tế, đồng bộ giữa hệ thống · EndNote · Obsidian).
    KHÔNG sửa tay khối này trong template: sửa nguồn _khoi-trinh-bay-chuan.js rồi chạy tools/dong_bo_khoi_trinh_bay.py; test
    tools/test_trinh_bay_chuan_20261206.py đối chiếu Python ↔ JavaScript trên cùng bộ mẫu. */
@@ -160,9 +160,17 @@ const TBC=(()=>{
   const RE_VE_NOI_DUNG=/^(?:tuyệt đối \(|tóm tắt pubmed:|toàn văn(?: pmc)?\s*[:(]|đề xuất|áp dụng|phần áp dụng|chống chỉ định|cảnh báo|tương tác|thận trọng|liều\s*:)/iu;
   const RE_NGAY_BAT_KY=/(?<!\d)(?:(\d{1,2})\/(\d{1,2})\/(\d{4})|ngày (\d{1,2}) tháng (\d{1,2}) năm (\d{4})|(20\d\d)(0[1-9]|1[0-2])([0-3]\d))(?!\d)/u;
   const laMoGhiChu=x=>{for(const [k,r] of RE_MO_GHI_CHU)if(r.test(x))return k;return null;};
-  function tachDoan(cau){const ra=[];
-    for(const x of cau.split(/\s+·\s+/u)){let bd=0;
-      for(const m of x.matchAll(/;\s+|\s+[—|]\s+|(?<=[.!?])\s+/gu)){const k=laMoGhiChu(x.slice(m.index+m[0].length));
+  // v1.2 (06/12/2026): KHÔNG cắt bên trong ngoặc ( ) / [ ] — «ACG 2026 (GRADE; đọc toàn văn …): …» từng bị cắt tại «; ».
+  const doSauNgoac=s=>{let d=0;for(const ch of s){if(ch==='('||ch==='[')d++;else if((ch===')'||ch===']')&&d>0)d--;}return d;};
+  // v1.2: ghép đoạn giữ « · » (đoạn trước kết bằng . ! ? : ; ⇒ dấu cách) — bản JS của trinh_bay_chuan.noi_doan
+  function noiDoan(chinh,bien){const d=(chinh||[]).map(x=>String(x).trim()).filter(Boolean);let ra='';
+    d.forEach((x,i)=>{if(i)ra+='.!?:;'.includes(d[i-1].slice(-1))?' ':' · ';ra+=bien?bien(x):x;});return ra;}
+  function tachDoan(cau){const ra=[], phan=[];let bd0=0;
+    for(const m of cau.matchAll(/\s+·\s+/gu)){if(!doSauNgoac(cau.slice(0,m.index))){phan.push(cau.slice(bd0,m.index));bd0=m.index+m[0].length;}}
+    phan.push(cau.slice(bd0));
+    for(const x of phan){let bd=0;
+      for(const m of x.matchAll(/;\s+|\s+[—|]\s+|(?<=[.!?])\s+/gu)){if(doSauNgoac(x.slice(0,m.index)))continue;
+        const k=laMoGhiChu(x.slice(m.index+m[0].length));
         if(k&&!(k==='dat_canh'&&m[0].includes('—'))){ra.push(x.slice(bd,m.index));bd=m.index+m[0].length;}}
       ra.push(x.slice(bd));}
     return ra.map(y=>y.trim()).filter(Boolean);}
@@ -196,14 +204,14 @@ const TBC=(()=>{
     if(chinh.length===1)return '<p class="tm-p">'+htmlNhanManh(hoaDau(chinh[0]))+'</p>';
     return '<ul class="tm-y">'+chinh.map(c=>'<li>'+htmlNhanManh(hoaDau(c))+'</li>').join('')+'</ul>';}
   function htmlGhiChuMuc(the){const ra=[];
-    if(the.cho_bac_si.length)ra.push('<div class="tm-cho"><div class="kl-h">⚑ '+TIEU_DE_CHO_BAC_SI+'</div><ul>'+the.cho_bac_si.map(g=>'<li>'+g.noi_dung.map(c=>htmlNhanManh(hoaDau(c))).join(' ')+'</li>').join('')+'</ul></div>');
+    if(the.cho_bac_si.length)ra.push('<div class="tm-cho"><div class="kl-h">⚑ '+TIEU_DE_CHO_BAC_SI+'</div><ul>'+the.cho_bac_si.map(g=>'<li>'+noiDoan(g.noi_dung,c=>htmlNhanManh(hoaDau(c)))+'</li>').join('')+'</ul></div>');
     if(the.doi_chieu.length){const nhom=[];let loai=null;
       for(const g of the.doi_chieu){if(g.loai!==loai){nhom.push([g.nhan,[]]);loai=g.loai;}
         const meta=g.ngay?g.ngay+' · '+g.truong:g.truong;
-        nhom[nhom.length-1][1].push('<div class="tm-gc"><div class="tm-gm">'+esc(meta)+'</div><div>'+g.noi_dung.map(c=>htmlNhanManh(hoaDau(c))).join(' ')+'</div></div>');}
+        nhom[nhom.length-1][1].push('<div class="tm-gc"><div class="tm-gm">'+esc(meta)+'</div><div>'+noiDoan(g.noi_dung,c=>htmlNhanManh(hoaDau(c)))+'</div></div>');}
       ra.push('<details class="kl-ls tm-dc"><summary>'+TIEU_DE_DOI_CHIEU+' ('+the.doi_chieu.length+')</summary>'+nhom.map(([n,x])=>'<div class="tm-nhom"><div class="tm-nh">'+n+'</div>'+x.join('')+'</div>').join('')+'</details>');}
     return ra.join('');}
   return {ngayVn,chuanHoa,tachCau,cauTrucKetLuan,tachTieuDe,tachEyebrow,doanNhanManh,htmlNhanManh,vanBanThuong,lichSuDayDu,htmlKetLuan,
-    THE_MUC,tenTruong,phanDoan,theMuc,htmlDoan,htmlGhiChuMuc};
+    THE_MUC,tenTruong,phanDoan,noiDoan,theMuc,htmlDoan,htmlGhiChuMuc};
 })();
 /* ▲ EBM-TRINH-BAY-CHUAN ▲ */

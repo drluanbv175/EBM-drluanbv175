@@ -13,9 +13,11 @@ Kênh và phép đo:
               mỗi dòng chữ (Word, HTML) là ĐIỂM BẤT ĐỘNG của chuẩn (áp lần nữa không đổi gì: không còn CHỮ HOA nhấn mạnh) và
               không còn ngày ISO «2026-12-06» trong chữ hiển thị; tệp Markdown là điểm bất động của cửa ra `chuan_hoa_md`.
   obsidian    ghi chú do hệ sinh trong vault (frontmatter `ebm_sinh_tu_dong: true`): cùng phép đo như bo_nam.
+  notebooklm  bản chạy `EBM_MASTER/tools/notebooklm_export.py` trùng nguồn git `sync/ebm-master-tools/` (06/12/2026) + mọi tệp
+              `EBM_MASTER/NOTEBOOKLM_SOURCES/*.md` là điểm bất động của cửa ra `chuan_hoa_md`.
 Kênh vắng trên máy (Cloud, chưa cài vault…) ⇒ ⚪ CHƯA ĐO — không bao giờ tính là đạt.
 
-Dùng:  python3 tools/kiem_chuan_trinh_bay.py [--kenh template,dashboard,cong_cu,bo_nam,obsidian] [--json] [--vi-du N]
+Dùng:  python3 tools/kiem_chuan_trinh_bay.py [--kenh template,dashboard,cong_cu,bo_nam,obsidian,notebooklm] [--json] [--vi-du N]
 Mã thoát: 0 = mọi kênh đo được đều đạt · 1 = có vi phạm · 2 = lỗi vận hành. Cần bác sĩ kiểm chứng.
 """
 from __future__ import annotations
@@ -33,7 +35,10 @@ ROOT = Path(__file__).resolve().parents[1]
 SKILL_TOOLS = ROOT / "sync" / "skills" / "cap-nhat-chung-cu-y-khoa" / "tools"
 DASH = ROOT / "EBM-Dashboards"
 DERIV = DASH / "derivatives"
-CAC_KENH = ("template", "dashboard", "cong_cu", "bo_nam", "obsidian")
+CAC_KENH = ("template", "dashboard", "cong_cu", "bo_nam", "obsidian", "notebooklm")
+NLM_NGUON = ROOT / "sync" / "ebm-master-tools" / "notebooklm_export.py"
+NLM_CHAY = ROOT / "EBM_MASTER" / "tools" / "notebooklm_export.py"
+NLM_RA = ROOT / "EBM_MASTER" / "NOTEBOOKLM_SOURCES"
 
 
 def _nap(ten: str, duong: Path):
@@ -246,8 +251,33 @@ def kiem_obsidian(toi_da: int) -> dict:
     return k
 
 
+def kiem_notebooklm(toi_da: int) -> dict:
+    """Kênh NotebookLM: bản chạy trùng nguồn git (so nội dung chuẩn hoá CRLF→LF, bỏ khoảng trắng cuối) + mỗi tệp nguồn .md đã qua
+    cửa ra Markdown chung. Thư mục bản chạy vắng (Cloud, bản sao trần) ⇒ ⚪ CHƯA ĐO."""
+    k = _ket("notebooklm")
+    if not NLM_CHAY.parent.is_dir():
+        k["chua_do"] += 1
+        return k
+    def _chuan(b: bytes) -> bytes:
+        return b.replace(b"\r\n", b"\n").rstrip()
+    try:
+        trung = NLM_CHAY.is_file() and _chuan(NLM_CHAY.read_bytes()) == _chuan(NLM_NGUON.read_bytes())
+    except OSError:
+        trung = False
+    _ghi(k, trung, "%s lệch nguồn %s — chạy python3 tools/dong_bo_cong_cu_hub.py --ap-dung" % (_ten(NLM_CHAY), _ten(NLM_NGUON)),
+         toi_da)
+    for p in sorted(NLM_RA.glob("*.md")) if NLM_RA.is_dir() else []:
+        try:
+            s = p.read_text(encoding="utf-8")
+        except OSError:
+            continue
+        loi = _loi_md(s)
+        _ghi(k, not loi, "%s — %s" % (_ten(p), loi), toi_da)
+    return k
+
+
 KIEM = {"template": kiem_template, "dashboard": kiem_dashboard, "cong_cu": kiem_cong_cu, "bo_nam": kiem_bo_nam,
-        "obsidian": kiem_obsidian}
+        "obsidian": kiem_obsidian, "notebooklm": kiem_notebooklm}
 
 
 def main(argv=None) -> int:
