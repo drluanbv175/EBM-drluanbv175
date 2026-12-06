@@ -5,7 +5,7 @@
 
 ---
 
-**TỜ DẶN NGƯỜI BỆNH**
+**Tờ dặn người bệnh**
 **Chủ đề: Biến chứng thần kinh ở người bệnh đái tháo đường**
 *Ngày: 2026-06-07*
 
