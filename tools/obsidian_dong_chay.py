@@ -69,6 +69,9 @@ HO_CONG = {
     "quan_sat": ("cohort", "đoàn hệ", "case-control", "bệnh-chứng", "case series", "ca lâm sàng", "chuỗi ca",
                  "cross-sectional", "cắt ngang"),
     "dong_thuan": ("consensus", "đồng thuận"),
+    # Họ «tiêu chuẩn phân loại / định nghĩa chính thức» (cổng 06/12/2026, quyết định bác sĩ Q2 «B: họ riêng cho phân loại»).
+    "phan_loai": ("tiêu chuẩn phân loại", "phân loại chính thức", "định nghĩa chính thức",
+                  "classification criteria", "official classification", "official definition"),
     "quan_ly": ("nhãn thuốc", "drug label", "tờ hướng dẫn sử dụng", "cảnh báo", "dược cảnh giác", "drug safety",
                 "đặc tả nguy cơ", "rà soát an toàn", "kết luận tín hiệu an toàn", "tín hiệu an toàn", "phê duyệt", "regulatory"),
     "co_che": ("pk", "dược động", "cơ chế"),
@@ -86,6 +89,7 @@ TEN_HO = {
     "quan_sat": "Quan sát (đoàn hệ, bệnh–chứng, cắt ngang, chuỗi ca)",
     "chan_doan": "Độ chính xác chẩn đoán",
     "dong_thuan": "Đồng thuận chuyên gia",
+    "phan_loai": "Tiêu chuẩn phân loại / định nghĩa chính thức",
     "quan_ly": "Nhãn thuốc / cơ quan quản lý / dược cảnh giác",
     "co_che": "Dược động / cơ chế",
     "kinh_te": "Đánh giá kinh tế",

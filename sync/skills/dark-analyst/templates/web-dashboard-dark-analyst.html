@@ -69,7 +69,7 @@
     --cyan:#22d3ee; --blue:#60a5fa; --violet:#a78bfa; --teal:#2dd4bf; --pink:#f472b6; --green:#34d399; --amber:#fbbf24; --orange:#fb923c; --red:#f87171;
     /* họ thiết kế thêm 2026-09-16 (xem DESIGN_FAMILIES trong ENGINE) — 5 họ cũ TÁI DÙNG
        màu sẵn có (--teal/--violet/--blue/--cyan/--pink), chỉ 6 màu dưới đây là MỚI */
-    --sr:#818cf8; --trial:#38bdf8; --casectl:#fb7185; --caseser:#e879f9; --xsec:#a3e635; --stone:#a8a29e;
+    --sr:#818cf8; --trial:#38bdf8; --casectl:#fb7185; --caseser:#e879f9; --xsec:#a3e635; --stone:#a8a29e; --classif:#fde047;
     --g-high:#34d399; --g-mod:#fbbf24; --g-low:#fb923c; --g-vlow:#f87171; --g-na:#7689a6;
     --apply:#34d399; --consider:#fbbf24; --notyet:#fb923c; --danger:#f87171;
     --mono:ui-monospace,"SF Mono","Menlo","Consolas",monospace;
@@ -206,6 +206,7 @@
   .b-xsec{background:rgba(163,230,53,.12);color:var(--xsec);border-color:rgba(163,230,53,.25)}.b-xsec .d{background:var(--xsec)}
   .b-druglabel{background:rgba(251,146,60,.12);color:var(--orange);border-color:rgba(251,146,60,.25)}.b-druglabel .d{background:var(--orange)}
   .b-mech{background:rgba(168,162,158,.12);color:var(--stone);border-color:rgba(168,162,158,.25)}.b-mech .d{background:var(--stone)}
+  .b-classif{background:rgba(253,224,71,.12);color:var(--classif);border-color:rgba(253,224,71,.25)}.b-classif .d{background:var(--classif)}
   .b-other{background:rgba(118,137,166,.12);color:var(--muted);border-color:rgba(118,137,166,.25)}.b-other .d{background:var(--muted)}
 
   .dec{display:inline-flex;align-items:center;gap:5px;font-size:9.5px;font-weight:800;padding:2px 9px;border-radius:20px;white-space:nowrap}
@@ -454,6 +455,7 @@ const DESIGN_FAMILIES=[
   ['CaseSeries','b-caseser','Ca lâm sàng / chuỗi ca','--caseser',['case series','ca lâm sàng','chuỗi ca']],
   ['CrossSectional','b-xsec','Cắt ngang','--xsec',['cross-sectional','cắt ngang']],
   ['Consensus','b-consensus','Đồng thuận','--pink',['consensus','đồng thuận']],
+  ['Classification','b-classif','Tiêu chuẩn phân loại / định nghĩa chính thức','--classif',['tiêu chuẩn phân loại','phân loại chính thức','định nghĩa chính thức','classification criteria','official classification','official definition']],
   ['Regulatory','b-druglabel','Nhãn thuốc / cơ quan quản lý','--orange',['nhãn thuốc','drug label','tờ hướng dẫn sử dụng','cảnh báo','dược cảnh giác','drug safety','đặc tả nguy cơ','rà soát an toàn','kết luận tín hiệu an toàn','tín hiệu an toàn','phê duyệt','regulatory']],
   ['Mechanism','b-mech','Cơ chế / dược động học','--stone',['cơ chế','pk','dược động']]
 ];
