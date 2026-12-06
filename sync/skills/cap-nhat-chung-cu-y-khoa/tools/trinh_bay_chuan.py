@@ -36,7 +36,7 @@ import html
 import re
 import unicodedata
 
-PHIEN_BAN = "1.2"
+PHIEN_BAN = "1.3"
 TIEU_DE_KET_LUAN = "Kết luận thực hành"
 TIEU_DE_LUU_Y = "Giới hạn và lưu ý"
 TIEU_DE_LICH_SU = "Lịch sử cập nhật"
@@ -239,7 +239,16 @@ def tach_eyebrow(e) -> tuple:
 # thanh — «ƯCMC», «ĐTĐ», «CHA₂DS₂-VA», «COPD», «LVEF» không phải âm tiết ⇒ giữ nguyên. Viết tắt y khoa TRÙNG dạng âm tiết thì liệt kê
 # ở `_VIET_TAT_TRUNG_AM_TIET`. Đo 06/12/2026 trên 260 dashboard (590 cụm nhấn mạnh).
 _DAU_THANH = {"\u0300", "\u0301", "\u0303", "\u0309", "\u0323"}
-_RE_AM_TIET = re.compile(r"^(?:ngh|ng|nh|ch|gh|gi|kh|ph|qu|th|tr|[bcdđghklmnprstvx])?[aăâeêioôơuưy]{1,3}(?:ch|ng|nh|[cmnpt])?$")
+# v1.3 (06/12/2026): phần nguyên âm phải là MỘT VẦN tiếng Việt có thật — trước đó mọi dãy 1–3 nguyên âm đều được nhận nên «PII»,
+# «AGREE II», «CEA», «DEEP» bị coi là âm tiết và hạ chữ thường («**không pii**», «AGREE ii»). Bảng vần gồm cả dạng KHÔNG dấu mũ/móc
+# («LUU», «MUON», «VIET» — chữ hoa gõ không dấu) vì luật nhấn mạnh nhận cả từ không dấu ở `_TU_KHONG_DAU_NHAN_MANH`. Phép đo cùng ngày
+# trên 3.851 tệp (NotebookLM · vault · phái sinh) + chữ của 260 dashboard: đổi đúng 4 nhóm, cả 4 là sửa lỗi, không hồi quy.
+# Bản JS (`laAmTiet` trong khối EBM-TRINH-BAY-CHUAN) phải cùng bảng vần và cùng thứ tự thử phụ âm đầu.
+_VAN_CO_DAU = ("a ă â e ê i o ô ơ u ư y ai ao au ay âu ây eo êu ia iê iu oa oă oe oi oo ôi ơi ua uâ uê ui uô uơ uy ưa ưi ươ ưu yê "
+               "iêu yêu oai oay oeo uây uôi uya uyê uyu ươi ươu").split()
+VAN_HOP_LE = frozenset(_VAN_CO_DAU) | frozenset(x.translate(str.maketrans("ăâêôơư", "aaeoou")) for x in _VAN_CO_DAU)
+_PHU_AM_DAU = ("ngh", "ng", "nh", "ch", "gh", "gi", "kh", "ph", "qu", "th", "tr") + tuple("bcdđghklmnprstvx") + ("",)
+_RE_VAN = re.compile(r"^([aăâeêioôơuưy]{1,3})(?:ch|ng|nh|[cmnpt])?$")
 _VIET_TAT_TRUNG_AM_TIET = {"DOAC", "NOAC", "THA", "TIA", "CAP", "MAC", "HAP", "VAP", "MI", "PE", "CI", "MA", "TAC", "GI"}
 # Từ tiếng Việt KHÔNG dấu hay bị viết hoa để nhấn mạnh («chứng cứ CAO», «tăng liều NHANH») — luật dấu không nhận ra nên liệt kê (kế thừa
 # danh sách của bản đọc cũ). Đo 06/12/2026 trên 118 dashboard: «AN» và «TIM» trùng chữ viết tắt tên tác giả («Barkun AN», «Korevaar TIM»)
@@ -260,8 +269,19 @@ def _bo_thanh(s: str) -> str:
     return unicodedata.normalize("NFC", "".join(c for c in unicodedata.normalize("NFD", s) if c not in _DAU_THANH))
 
 
+def _cau_truc_am_tiet(w: str) -> bool:
+    """`w` (chữ thường, đã bỏ dấu thanh) = phụ âm đầu? + VẦN có thật + phụ âm cuối? — thử mọi cách tách phụ âm đầu («GIỮ» = gi+ư,
+    «GÌ» = g+i; «QUỐC» = qu+ô)."""
+    for d in _PHU_AM_DAU:
+        if w.startswith(d):
+            m = _RE_VAN.match(w[len(d):])
+            if m and m.group(1) in VAN_HOP_LE:
+                return True
+    return False
+
+
 def _la_am_tiet(tok: str) -> bool:
-    return bool(_RE_AM_TIET.match(_bo_thanh(tok.lower()))) and tok not in _VIET_TAT_TRUNG_AM_TIET
+    return _cau_truc_am_tiet(_bo_thanh(tok.lower())) and tok not in _VIET_TAT_TRUNG_AM_TIET
 
 
 def _co_dau(tok: str) -> bool:

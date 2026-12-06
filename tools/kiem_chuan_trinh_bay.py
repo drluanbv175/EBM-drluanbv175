@@ -39,6 +39,7 @@ CAC_KENH = ("template", "dashboard", "cong_cu", "bo_nam", "obsidian", "notebookl
 NLM_NGUON = ROOT / "sync" / "ebm-master-tools" / "notebooklm_export.py"
 NLM_CHAY = ROOT / "EBM_MASTER" / "tools" / "notebooklm_export.py"
 NLM_RA = ROOT / "EBM_MASTER" / "NOTEBOOKLM_SOURCES"
+NLM_DASH = ROOT / "EBM_MASTER" / "WEB_DASHBOARDS"     # thư mục dashboard bộ xuất NotebookLM đọc (--src mặc định)
 
 
 def _nap(ten: str, duong: Path):
@@ -128,6 +129,9 @@ def kiem_cong_cu(toi_da: int) -> dict:
 # ───────────────────────────── chữ hiển thị ─────────────────────────────
 def _dong_html(s: str) -> list:
     s = re.sub(r"(?is)<(script|style|code|pre)\b.*?</\1>", " ", s)
+    # Xuống dòng TRONG mã HTML là khoảng trắng, không phải ngắt dòng hiển thị (pandoc gói dòng ở cột 72): «[CẦN\nXÁC NHẬN…]» là MỘT
+    # nhãn — tách theo dòng mã từng cắt đôi nhãn ⇒ báo «CHỮ HOA còn sót» giả (06/12/2026). Chỉ thẻ khối mới ngắt dòng.
+    s = re.sub(r"\s*\n\s*", " ", s)
     s = re.sub(r"(?i)<br\s*/?>|</(p|li|div|h\d|tr|td|th)>", "\n", s)
     return [unescape(x).strip() for x in re.sub(r"<[^>]+>", " ", s).splitlines()]
 
@@ -190,6 +194,17 @@ def _tien_to_phai_sinh(dash: Path, tat_ca: set) -> str:
     return ""
 
 
+def tep_phai_sinh(dash: Path, tat_ca: set) -> list:
+    """Mọi tệp phái sinh của MỘT dashboard: (a) bộ năm mang TÊN ĐẦY ĐỦ «<stem>_ban-doc.html», «<stem>_TaiLieuChiTiet.docx|html»,
+    «<stem>_toan-van.md»; (b) Markdown của `make_derivatives` mang tiền tố ngắn «<chủ đề>_<ngày>_…». Trước 06/12/2026 bộ kiểm chỉ
+    tìm (b) — tiền tố bắt đầu từ phần thứ hai của tên — nên CHÍNH bộ năm không được đo (xanh giả trên kênh quan trọng nhất)."""
+    ten = sorted(t for t in tat_ca if t.startswith(dash.stem + "_"))
+    tt = _tien_to_phai_sinh(dash, tat_ca)
+    if tt:
+        ten += sorted(t for t in tat_ca if t.startswith(tt + "_") and t not in ten)
+    return ten
+
+
 def kiem_bo_nam(toi_da: int) -> dict:
     k = _ket("bo_nam")
     if not DERIV.is_dir():
@@ -197,11 +212,11 @@ def kiem_bo_nam(toi_da: int) -> dict:
         return k
     tat_ca = {p.name for p in DERIV.iterdir() if p.is_file()}
     for dash in dashboard_hien_hanh():
-        tt = _tien_to_phai_sinh(dash, tat_ca)
-        if not tt:
+        cac_tep = tep_phai_sinh(dash, tat_ca)
+        if not cac_tep:
             k["chua_do"] += 1
             continue
-        for ten in sorted(t for t in tat_ca if t.startswith(tt + "_")):
+        for ten in cac_tep:
             p = DERIV / ten
             try:
                 if ten.endswith(".docx"):
@@ -273,6 +288,18 @@ def kiem_notebooklm(toi_da: int) -> dict:
             continue
         loi = _loi_md(s)
         _ghi(k, not loi, "%s — %s" % (_ten(p), loi), toi_da)
+    # Tệp MỒ CÔI (dashboard nguồn đã thay/gỡ): đúng luật slug + mồ côi CỦA BỘ XUẤT (nạp nguồn git — không chép luật sang đây).
+    # Kéo cả thư mục vào NotebookLM sẽ nạp nhầm chứng cứ đã bị bản mới thay (bác sĩ 06/12/2026: «…còn sót của dashboard cũ dọn đi»).
+    dash = sorted(NLM_DASH.glob("WebDashboard_*.html")) if NLM_DASH.is_dir() else []
+    if NLM_RA.is_dir() and dash:
+        try:
+            nx = _nap("notebooklm_export_kiem", NLM_NGUON)
+            for x in nx.tep_mo_coi({nx.slug_of(str(d)) for d in dash}, out_dir=str(NLM_RA)):
+                _ghi(k, False, "%s — tệp MỒ CÔI (không còn dashboard nguồn) — chạy python3 EBM_MASTER/tools/notebooklm_export.py "
+                     "--don-mo-coi (dời sang lưu trữ, không xoá)" % _ten(Path(x)), toi_da)
+        except Exception as e:  # noqa: BLE001 — không nạp được bộ xuất ⇒ chưa đo mồ côi, KHÔNG coi là đạt
+            k["chua_do"] += 1
+            k["vi_du"].append("chưa đo tệp mồ côi: không nạp được %s (%s)" % (_ten(NLM_NGUON), type(e).__name__))
     return k
 
 

@@ -160,7 +160,8 @@ def test_dashboard_khai_ma_vang_la_khong_do_duoc(tmp_path, capsys):
     out = capsys.readouterr().out
     assert "⚪ KHÔNG ĐO ĐƯỢC" in out and "WebDashboard_KHONG_CO.html" in out
     noi = bc.read_text(encoding="utf-8")
-    assert "⚪ KHÔNG ĐO ĐƯỢC" in noi and "Không có PMID nào" not in noi.replace("«không có PMID nào»", "")
+    # Tệp phiếu qua cửa ra Markdown chung (06/12/2026) ⇒ nhãn ba trạng thái in đậm chữ thường; bản in ra màn hình giữ nguyên.
+    assert "⚪ **Không đo được**" in noi and "Không có PMID nào" not in noi.replace("«không có PMID nào»", "")
 
 
 def test_a2_json_khai_ma_vang_la_khong_do_duoc(tmp_path, capsys):

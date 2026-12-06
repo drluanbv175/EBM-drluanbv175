@@ -36,6 +36,8 @@ import json
 import glob
 import hashlib
 import argparse
+import shutil
+from datetime import date
 
 # Windows: stdout mặc định cp1252 giết print() tiếng Việt — ép UTF-8 (chốt BH55/R4)
 import sys as _sys_r4
@@ -50,6 +52,11 @@ HUB = os.path.dirname(HERE)                             # .../EBM_MASTER
 SRC_DIR = os.path.join(HUB, "WEB_DASHBOARDS")           # bản canonical đã đồng bộ
 OUT_DIR = os.path.join(HUB, "NOTEBOOKLM_SOURCES")
 MANIFEST = os.path.join(OUT_DIR, "manifest.json")
+# Tệp nguồn MỒ CÔI (dashboard nguồn đã thay bằng bản mới hoặc bị gỡ) DỜI sang đây theo ngày — KHÔNG xoá hẳn (bác sĩ 06/12/2026,
+# nguyên văn: «2 tệp NotebookLM còn sót của dashboard cũ dọn đi»). Để lại trong thư mục nguồn thì bác sĩ kéo-thả cả thư mục vào
+# NotebookLM sẽ nạp nhầm chứng cứ đã bị bản mới thay.
+LUU_TRU_MO_COI = os.path.join(HUB, "BACKUPS", "notebooklm_mo_coi")
+GIU_SOAN_TAY = ("README",)          # tệp soạn tay trong thư mục nguồn — không bao giờ là mồ côi
 
 
 def _nap_tbc():
@@ -377,6 +384,31 @@ def slug_of(path):
     return s or "capnhat"
 
 
+def tep_mo_coi(slugs, out_dir=None):
+    """Tệp .md trong thư mục nguồn NotebookLM mà KHÔNG còn dashboard nguồn (slug không thuộc `slugs`), trừ tệp soạn tay README."""
+    out_dir = out_dir or OUT_DIR
+    return sorted(p for p in glob.glob(os.path.join(out_dir, "*.md"))
+                  if os.path.splitext(os.path.basename(p))[0] not in slugs
+                  and not os.path.basename(p).startswith(GIU_SOAN_TAY))
+
+
+def don_mo_coi(mo_coi, manifest, luu_tru=None, ngay=None):
+    """DỜI từng tệp mồ côi sang `<luu_tru>/<yyyymmdd>/` (không ghi đè tệp đã có ở đó) và bỏ mục của nó khỏi manifest.
+    Trả danh sách (nguồn, đích) đã dời."""
+    dich_dir = os.path.join(luu_tru or LUU_TRU_MO_COI, ngay or date.today().strftime("%Y%m%d"))
+    os.makedirs(dich_dir, exist_ok=True)
+    da = []
+    for p in mo_coi:
+        dich = os.path.join(dich_dir, os.path.basename(p))
+        if os.path.exists(dich):
+            print("  ! GIỮ (đích đã có tệp cùng tên, không ghi đè): %s" % dich)
+            continue
+        shutil.move(p, dich)
+        manifest.pop(os.path.splitext(os.path.basename(p))[0], None)
+        da.append((p, dich))
+    return da
+
+
 def load_manifest():
     if os.path.exists(MANIFEST):
         with open(MANIFEST, encoding="utf-8") as f:
@@ -392,6 +424,8 @@ def save_manifest(m):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--src", default=SRC_DIR, help="thư mục chứa WebDashboard_*.html")
+    ap.add_argument("--don-mo-coi", action="store_true",
+                    help="DỜI tệp nguồn mồ côi (dashboard nguồn đã thay/gỡ) sang EBM_MASTER/BACKUPS/notebooklm_mo_coi/<ngày>/ — không xoá")
     a = ap.parse_args()
 
     os.makedirs(OUT_DIR, exist_ok=True)
@@ -432,6 +466,23 @@ def main():
             "md": os.path.relpath(out_path, HUB),
             "content_hash": h,
         }
+
+    # Tệp MỒ CÔI chỉ xét khi đọc ĐÚNG thư mục dashboard đầy đủ (--src mặc định) và thư mục có dashboard — đọc một thư mục con
+    # hay thư mục vắng sẽ coi nhầm mọi tệp là mồ côi.
+    if files and os.path.abspath(a.src) == os.path.abspath(SRC_DIR):
+        slugs = {slug_of(fp) for fp in files}
+        for k in [k for k in manifest if k not in slugs and not os.path.exists(os.path.join(OUT_DIR, k + ".md"))]:
+            manifest.pop(k)                                    # mục sổ không còn tệp lẫn nguồn — sổ sách, không đụng tệp
+        mo_coi = tep_mo_coi(slugs)
+        if mo_coi and a.don_mo_coi:
+            for nguon, dich in don_mo_coi(mo_coi, manifest):
+                print("  ↪ DỜI tệp mồ côi: %s → %s" % (os.path.basename(nguon), os.path.relpath(dich, HUB)))
+        elif mo_coi:
+            print("  ⚠ %d tệp MỒ CÔI (dashboard nguồn đã thay/gỡ — kéo cả thư mục vào NotebookLM sẽ nạp nhầm bản cũ): %s"
+                  % (len(mo_coi), ", ".join(os.path.basename(x) for x in mo_coi)))
+            print("    → dời sang lưu trữ (không xoá): python3 tools/notebooklm_export.py --don-mo-coi")
+    elif a.don_mo_coi:
+        print("  ⚪ KHÔNG dọn mồ côi: chỉ dọn khi đọc thư mục dashboard đầy đủ mặc định và thư mục có dashboard")
 
     save_manifest(manifest)
     print("NotebookLM sources: %d dashboard (mới %d · đổi %d · giữ %d · bỏ-giả %d · lỗi %d)"
