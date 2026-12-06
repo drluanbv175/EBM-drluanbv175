@@ -147,10 +147,10 @@ def main():
     slug = slug_of(a.file)
 
     # 1) Tờ dặn người bệnh (BẢN NHÁP)
-    patient = """# TỜ DẶN NGƯỜI BỆNH — {q}
+    patient = """# Tờ dặn người bệnh — {q}
 *Ngày: {upd}*
 
-> **BẢN NHÁP TỰ ĐỘNG** — rà lại NGÔN NGỮ PHỔ THÔNG, **BỎ liều & thuật ngữ kỹ thuật**, trước khi in/phát.
+> **Bản nháp tự động** — rà lại **ngôn ngữ phổ thông**, **bỏ liều & thuật ngữ kỹ thuật**, trước khi in/phát.
 
 **Tóm tắt**
 {conclusion}
@@ -178,7 +178,7 @@ def main():
         pm = (" · PMID " + it["pmid"]) if it["pmid"] else ""
         rows.append("{i}. **{t}**{eff} — *GRADE {gr} · {dc}*{pm} ({src})".format(
             i=i + 2, t=TBC.van_ban_thuong(it["title"]), eff=eff, gr=gr, dc=dc, pm=pm, src=it["source"]))
-    slide = """# DÀN Ý SLIDE — {q}
+    slide = """# Dàn ý slide — {q}
 *Nạp vào skill dao-tao-slide-tai-lieu-y-khoa để xuất .pptx. Giữ số liệu + PMID.*
 
 1. **Tiêu đề:** Cập nhật chứng cứ — {q} ({upd})
@@ -186,7 +186,7 @@ def main():
 {conclusion}
 {rows}
 {nslide}. **Cờ đỏ / chuyển tuyến:** {rf}
-{nslide2}. **Tài liệu tham khảo (Vancouver) + disclaimer "Cần bác sĩ kiểm chứng"**
+{nslide2}. **Tài liệu tham khảo (Vancouver) + disclaimer “Cần bác sĩ kiểm chứng”**
 
 *Mọi số liệu trích đúng nguồn từ bản cập nhật đã PASS cổng liêm chính.*
 """.format(q=q, upd=upd, conclusion="\n".join("    - " + x for x in y_kl) or "    - —", rows="\n".join(rows),
@@ -194,10 +194,10 @@ def main():
 
     # 3) Kịch bản TikTok (BẢN NHÁP)
     pts = doNow[:3]
-    tiktok = """# KỊCH BẢN TIKTOK — {q} (~45s)
+    tiktok = """# Kịch bản TikTok — {q} (~45s)
 *Giọng: HoaiMy · Phụ đề động: bật · Overlay: "Thông tin tham khảo — không thay tư vấn bác sĩ"*
 
-> **BẢN NHÁP TỰ ĐỘNG** — rà ngôn ngữ đời thường, **bỏ liều**. Video thật: skill `tao-video-tiktok`.
+> **Bản nháp tự động** — rà ngôn ngữ đời thường, **bỏ liều**. Video thật: skill `tao-video-tiktok`.
 
 **[Hook]** {hook}
 
