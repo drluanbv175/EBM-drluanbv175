@@ -2378,8 +2378,57 @@ DOC_TOI = ("# Ghi chú của tôi\n\nThư mục này của BẠN. Hệ sinh bả
            "- Sửa tay các ghi chú sinh tự động sẽ bị ghi đè ở lần sinh sau (bản sửa của bạn được lưu `.bak` trong `_ban-sua-tay/`).\n")
 
 
+# Khung «Thuộc tính» (frontmatter) của ghi chú DO HỆ SINH — bác sĩ 06/12/2026: «Phần này không cần thiết phải hiện như vậy» (ảnh khung
+# Thuộc tính của hồ sơ suy tim: ebm_sinh_tu_dong, ebm_khuon, dashboard_sha, ban_thu…). Ẩn bằng MỘT đoạn CSS của vault, CHỈ trên ghi chú
+# có thuộc tính `ebm_sinh_tu_dong` (Obsidian gắn `data-property-key` cho từng dòng thuộc tính — đo bằng `obsidian eval` 06/12/2026,
+# Chrome 150 hỗ trợ `:has`; chế độ Live Preview có luật CSS riêng của Obsidian thắng độ ưu tiên ⇒ cần `!important`, đo 06/12/2026).
+# Ghi chú riêng của bác sĩ vẫn hiện thuộc tính; dữ liệu frontmatter GIỮ NGUYÊN (Bases, tìm kiếm, bộ ghi
+# dùng tiếp) — không ghi lại tệp ghi chú nào.
+TEN_DOAN_CSS_AN_THUOC_TINH = "ebm-an-thuoc-tinh"
+KHOA_GHI_CHU_HE_SINH = "ebm_sinh_tu_dong"
+CSS_AN_THUOC_TINH = (
+    "/* Sinh bởi tools/xuat_obsidian.py — ẩn khung «Thuộc tính» của ghi chú DO HỆ SINH (có thuộc tính %s).\n"
+    "   Ghi chú của bác sĩ không bị ảnh hưởng. Muốn hiện lại: Cài đặt → Giao diện → Đoạn CSS → tắt «%s». */\n"
+    ".metadata-container:has(.metadata-property[data-property-key=\"%s\"]) { display: none !important; }\n"
+    % (KHOA_GHI_CHU_HE_SINH, TEN_DOAN_CSS_AN_THUOC_TINH, KHOA_GHI_CHU_HE_SINH))
+
+
+def dam_bao_an_thuoc_tinh(vault: Path) -> list[str]:
+    """Bảo đảm đoạn CSS ẩn khung «Thuộc tính» của ghi chú do hệ sinh có mặt; trả danh sách thay đổi (rỗng = không chạm tệp nào).
+    Đoạn CSS là tệp CỦA HỆ ⇒ lệch thì ghi lại. Chỉ BẬT đoạn CSS (thêm vào `enabledCssSnippets` của `appearance.json`, giữ mọi khoá
+    khác) ở lần ĐẦU tạo tệp: bác sĩ tắt nó trong Cài đặt thì các lượt sau KHÔNG bật lại. `appearance.json` hỏng/không phải đối tượng
+    ⇒ không sửa (trả dòng ⚪ để bật tay)."""
+    doi: list[str] = []
+    rel_css = ".obsidian/snippets/%s.css" % TEN_DOAN_CSS_AN_THUOC_TINH
+    css = vault / rel_css
+    try:
+        cu = css.read_text(encoding="utf-8")
+    except OSError:
+        cu = None
+    if cu != CSS_AN_THUOC_TINH:
+        ghi_nguyen_tu(css, CSS_AN_THUOC_TINH)
+        doi.append(rel_css)
+    if cu is not None:
+        return doi
+    ap = vault / ".obsidian" / "appearance.json"
+    try:
+        cau_hinh = json.loads(ap.read_text(encoding="utf-8")) if ap.exists() else {}
+    except (OSError, ValueError):
+        cau_hinh = None
+    ds = cau_hinh.get("enabledCssSnippets", []) if isinstance(cau_hinh, dict) else None
+    if not isinstance(ds, list):
+        return doi + ["⚪ .obsidian/appearance.json không đọc được — không sửa; bật tay: Cài đặt → Giao diện → Đoạn CSS → «%s»"
+                      % TEN_DOAN_CSS_AN_THUOC_TINH]
+    if TEN_DOAN_CSS_AN_THUOC_TINH not in ds:
+        cau_hinh["enabledCssSnippets"] = list(ds) + [TEN_DOAN_CSS_AN_THUOC_TINH]
+        ghi_nguyen_tu(ap, json.dumps(cau_hinh, ensure_ascii=False, indent=2) + "\n")
+        doi.append(".obsidian/appearance.json (bật đoạn CSS «%s»)" % TEN_DOAN_CSS_AN_THUOC_TINH)
+    return doi
+
+
 def khoi_tao(vault: Path) -> list[str]:
-    """Tạo vault nếu chưa có: thư mục + `Ghi chú của tôi/Đọc tôi.md` + cấu hình đồ thị. KHÔNG ghi đè tệp đã có."""
+    """Tạo vault nếu chưa có: thư mục + `Ghi chú của tôi/Đọc tôi.md` + cấu hình đồ thị + đoạn CSS ẩn thuộc tính của ghi chú do hệ
+    sinh. KHÔNG ghi đè tệp đã có (trừ đoạn CSS của hệ)."""
     da_tao: list[str] = []
     vault.mkdir(parents=True, exist_ok=True)
     dich = vault / THU_MUC_CUA_TOI / "Đọc tôi.md"
@@ -2394,6 +2443,7 @@ def khoi_tao(vault: Path) -> list[str]:
     if not dt_.exists():
         ghi_nguyen_tu(dt_, json.dumps(CAU_HINH_DO_THI, ensure_ascii=False, indent=2) + "\n")
         da_tao.append(".obsidian/graph.json")
+    da_tao.extend(dam_bao_an_thuoc_tinh(vault))
     return da_tao
 
 
@@ -2722,6 +2772,8 @@ def _chay_chinh(a, bay_gio: dt.datetime | None = None, ham_cong=chay_cong) -> in
         so_giu_nc = _giu_lop_nghien_cuu(vault, mf, ban_moi) if (NC is not None and de_tai is None) else 0
         kq = ghi_ban_sao(vault, ban_moi, mf, a.ap_dung, a.chap_nhan_giam, bay_gio.strftime("%Y%m%d-%H%M%S"))
         if a.ap_dung:
+            for x in dam_bao_an_thuoc_tinh(vault):
+                noi("  ⚙ %s" % x)
             so_p = thu_muc / ".so-xac-minh-nguon.json"
             try:
                 sha_so = sha16(so_p.read_bytes())

@@ -600,7 +600,12 @@ def test_khoi_tao_khong_de_cau_hinh_da_co(tmp_path):
     (vault / X.THU_MUC_CUA_TOI).mkdir()
     (vault / X.THU_MUC_CUA_TOI / "Đọc tôi.md").write_text("của tôi", encoding="utf-8")
     (vault / X.THU_MUC_CUA_TOI / "Bản đồ của tôi.canvas").write_text('{"nodes": [], "edges": []}', encoding="utf-8")
+    # Vault ĐÃ khởi tạo đủ (06/12/2026: gồm cả đoạn CSS ẩn thuộc tính của ghi chú hệ sinh — bác sĩ đã tắt nó trong Cài đặt).
+    (vault / ".obsidian" / "snippets").mkdir()
+    (vault / ".obsidian" / "snippets" / (X.TEN_DOAN_CSS_AN_THUOC_TINH + ".css")).write_text(X.CSS_AN_THUOC_TINH, encoding="utf-8")
+    (vault / ".obsidian" / "appearance.json").write_text('{"enabledCssSnippets": []}', encoding="utf-8")
     assert X.khoi_tao(vault) == []
+    assert json.loads((vault / ".obsidian" / "appearance.json").read_text(encoding="utf-8")) == {"enabledCssSnippets": []}
     assert json.loads((vault / ".obsidian" / "graph.json").read_text(encoding="utf-8")) == {"cua": "bac si"}
     assert (vault / X.THU_MUC_CUA_TOI / "Đọc tôi.md").read_text(encoding="utf-8") == "của tôi"
     assert (vault / X.THU_MUC_CUA_TOI / "Bản đồ của tôi.canvas").read_text(encoding="utf-8") == '{"nodes": [], "edges": []}'
