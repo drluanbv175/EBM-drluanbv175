@@ -1792,15 +1792,43 @@ def _doc_meta_pr(orr: str, base: str, head: str, chay):
     return lambda duong: (_mot(duong, base), _mot(duong, head))
 
 
+ANH_CHUP_PR = REPO / "state" / "pr-mo-anh-chup.json"
+_TRAN_PR_LIST = 50
+
+
+def ghi_anh_chup_pr_mo(mo: dict[str, list[int]], du: dict[str, bool], bay_gio: dt.datetime,
+                       duong: Path | None = None) -> bool:
+    """Ảnh chụp SỐ PR đang mở theo repo (06/12/2026) cho `chi_muc_bo_nho.py` đối chiếu dòng việc dở ghi «chờ» với PR đã khép
+    — bộ đó không gọi mạng nên đọc ảnh chụp này. Chỉ ghi khi đủ CẢ HAI repo; `du` False = danh sách chạm trần (không chắc đủ).
+    Ghi nguyên tử (tệp tạm + replace), LF. Trả True khi đã ghi."""
+    duong = duong or ANH_CHUP_PR
+    if set(mo) != {"goc", "yk"}:
+        return False
+    try:
+        duong.parent.mkdir(parents=True, exist_ok=True)
+        tam = duong.with_suffix(".json.tmp")
+        tam.write_text(json.dumps({"luc": bay_gio.isoformat(timespec="seconds"),
+                                   "repo": {k: {"mo": sorted(mo[k]), "du": bool(du.get(k))} for k in ("goc", "yk")}},
+                                  ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")
+        os.replace(tam, duong)
+        return True
+    except OSError:
+        return False
+
+
 def giac_quan_pr_cho_gop(cac_repo: list[tuple[str, Path]], chay=None, bay_gio: dt.datetime | None = None,
-                         chay_ptd=None) -> list[tuple]:
+                         chay_ptd=None, anh_chup: Path | None = None) -> list[tuple]:
     """PR MỞ đang chờ bác sĩ gộp ở cả hai repo (HV-04, kiểm toàn diện 02/10/2026: 11 PR mở mà 0 cảm biến đếm).
 
     01/12/2026 — bác sĩ chốt «Máy tự gộp PR hệ thống (Recommended)» (nguyên tắc duyệt NTD-01, TQ-12): PR hệ thống (không chạm
     `_VUNG_Y_KHOA_CAN_DUYET`) ⇒ việc 🤖 «máy gộp khi CI xanh, không xung đột»; PR chạm vùng y khoa cần duyệt ⇒ việc 👤. Trước
     đó mọi PR là 👤 (CLAUDE.md §0.5 cũ) — trái lời dặn 24/10 «Tất cả các Pr khi phù hợp hãy tự động gộp hết cho tôi».
     Nêu CI xanh/đỏ/đang chạy, tuổi PR cũ nhất và PR XẾP CHỒNG (base không phải nhánh mặc định ⇒ phải gộp PR nền trước). Cần mạng
-    + `gh`; không trả lời được ⇒ giác quan chết (⚪), KHÔNG phải «0 PR»."""
+    + `gh`; không trả lời được ⇒ giác quan chết (⚪), KHÔNG phải «0 PR».
+
+    06/12/2026 — đọc xong cả hai repo thì ghi ảnh chụp số PR đang mở (`ghi_anh_chup_pr_mo`) cho chỉ mục bộ nhớ. CHỈ khi gọi
+    `gh` thật (`chay` None) hoặc người gọi chỉ định `anh_chup` — dữ liệu giả của test không bao giờ lọt vào state/ thật."""
+    ghi_anh = anh_chup if anh_chup is not None else (ANH_CHUP_PR if chay is None else None)
     chay = chay or (lambda lenh: _chay(lenh, giay=45))
     bay_gio = bay_gio or dt.datetime.now(dt.timezone.utc)
     if la_phien_cloud():
@@ -1811,13 +1839,15 @@ def giac_quan_pr_cho_gop(cac_repo: list[tuple[str, Path]], chay=None, bay_gio: d
     ct_yk: list[tuple[str, str, str, list[str]]] = []  # (số, CI, mergeable, tệp y khoa) — đánh giá khách quan NTD-00
     ds_td: list[tuple] = []  # (số PR, MỌI tệp đổi, bộ đọc study_meta hai phía) — tiêu chí tac_dong_khau (bước 3)
     goc_mea = next((d for t, d in cac_repo if t == "y khoa"), _GOC_MEA)
+    anh_mo: dict[str, list[int]] = {}
+    anh_du: dict[str, bool] = {}
     for ten, duong in cac_repo:
         orr = _owner_repo_tu_remote(duong)
         if not orr:
             _SO_GIAC_QUAN["chay"] += 1
             _ghi_chet(["", f"PR chờ gộp ({ten})"], "không suy được owner/repo từ remote")
             return []
-        out = chay(["gh", "pr", "list", "--repo", orr, "--state", "open", "--limit", "50", "--json",
+        out = chay(["gh", "pr", "list", "--repo", orr, "--state", "open", "--limit", str(_TRAN_PR_LIST), "--json",
                     "number,createdAt,baseRefName,headRefName,isDraft,statusCheckRollup,files,mergeable"])
         try:
             prs = json.loads(out)
@@ -1825,6 +1855,12 @@ def giac_quan_pr_cho_gop(cac_repo: list[tuple[str, Path]], chay=None, bay_gio: d
         except (ValueError, AssertionError):
             _ghi_chet(["", f"PR chờ gộp ({ten})"], "gh không trả JSON (chưa đăng nhập / mất mạng?)")
             return []
+        khoa = {"gốc": "goc", "y khoa": "yk"}.get(ten)
+        if khoa:
+            anh_mo[khoa] = [int(x["number"]) for x in prs if isinstance(x, dict) and isinstance(x.get("number"), int)]
+            anh_du[khoa] = len(prs) < _TRAN_PR_LIST
+            if ghi_anh is not None and set(anh_mo) == {"goc", "yk"}:
+                ghi_anh_chup_pr_mo(anh_mo, anh_du, bay_gio, ghi_anh)
         prs = [x for x in prs if not x.get("isDraft")]
         if not prs:
             continue
