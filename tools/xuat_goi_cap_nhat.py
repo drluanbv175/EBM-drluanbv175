@@ -319,12 +319,41 @@ def doc_tieu_de(dash: Path) -> str:
     return dash.stem
 
 
+def _nap_tbc():
+    """Nguồn chuẩn trình bày TOÀN HỆ `trinh_bay_chuan.py` (cùng cách tìm với `build_ban_doc_chung_cu._nap_tbc`): cùng thư mục
+    trước, rồi `sync/skills/cap-nhat-chung-cu-y-khoa/tools/` của các thư mục cha. Thiếu ⇒ ImportError (fail-closed)."""
+    if "trinh_bay_chuan_xuat_goi" in sys.modules:
+        return sys.modules["trinh_bay_chuan_xuat_goi"]
+    here = Path(__file__).resolve().parent
+    for duong in [here / "trinh_bay_chuan.py"] + [cha / "sync" / "skills" / "cap-nhat-chung-cu-y-khoa" / "tools" / "trinh_bay_chuan.py"
+                                                  for cha in here.parents]:
+        if duong.is_file():
+            spec = importlib.util.spec_from_file_location("trinh_bay_chuan_xuat_goi", str(duong))
+            m = importlib.util.module_from_spec(spec)
+            sys.modules["trinh_bay_chuan_xuat_goi"] = m
+            spec.loader.exec_module(m)
+            return m
+    raise ImportError("thiếu nguồn chuẩn trình bày trinh_bay_chuan.py")
+
+
 def xuat_ban_word_html(docx_path: Path, dash: Path) -> tuple[Path | None, str]:
     """Dựng bản HTML tự chứa TỪ file .docx vừa sinh, để đọc thẳng trong khung chat.
 
     Trả về (đường dẫn hoặc None, lý do khi không sinh được).
+
+    CỬA RA HTML (06/12/2026): bản pandoc/dự phòng ghi xong PHẢI đi qua `TBC.chuan_hoa_html` rồi mới trả. Trước đó tiêu đề trang lấy
+    nguyên văn `question` của DATA (`doc_tieu_de`) hiện thành chữ ở đầu trang — «THEO DÕI AN TOÀN», «MỚI», «cập nhật 2026-10-13» —
+    nên 24 bản Word dạng HTML lệch chuẩn trong khi bản Word cùng tên đạt; PDF giữ màu dựng từ HTML này nên lệch theo.
     """
     out = docx_path.with_suffix(".html")
+
+    def qua_cua_ra() -> tuple[Path | None, str]:
+        try:
+            TBC = _nap_tbc()
+            out.write_text(TBC.chuan_hoa_html(out.read_text(encoding="utf-8")), encoding="utf-8", newline="\n")
+        except Exception as e:  # noqa: BLE001 — không qua được cửa ra ⇒ không phát hành bản lệch chuẩn
+            return None, f"không đưa được bản HTML qua cửa ra chuẩn trình bày ({e})"
+        return out, ""
     pandoc = shutil.which("pandoc")
     if not pandoc:
         # NHÁNH DỰ PHÒNG (12/08/2026): máy không có pandoc — trước đây bỏ luôn cả
@@ -338,7 +367,7 @@ def xuat_ban_word_html(docx_path: Path, dash: Path) -> tuple[Path | None, str]:
 
             dung_html_tu_docx(docx_path, out, tieu_de=doc_tieu_de(dash),
                               style=HTML_STYLE, banner=HTML_BANNER_GIU_MAU)
-            return out, ""
+            return qua_cua_ra()
         except Exception as e:  # noqa: BLE001 — bước đọc, không phải cổng chất lượng
             return None, (f"không có pandoc và nhánh dự phòng cũng lỗi ({e}); "
                           "ba sản phẩm kia KHÔNG bị ảnh hưởng")
@@ -357,7 +386,7 @@ def xuat_ban_word_html(docx_path: Path, dash: Path) -> tuple[Path | None, str]:
         for co_nhung in ("--embed-resources", "--self-contained"):
             rc, msg = run(base[:1] + [co_nhung] + base[1:])
             if rc == 0 and out.exists():
-                return out, ""
+                return qua_cua_ra()
             loi = msg.strip()
         return None, f"pandoc lỗi: {loi.splitlines()[-1] if loi else 'không rõ'}"
 
