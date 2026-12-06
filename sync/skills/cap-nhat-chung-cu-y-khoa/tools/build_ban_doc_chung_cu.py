@@ -430,48 +430,40 @@ def esc(t) -> str:
     return (str(t).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"))
 
 
-# Từ viết tắt và tên thử nghiệm phải GIỮ NGUYÊN viết hoa. Danh sách này chỉ cần
-# phủ các token TOÀN CHỮ HOA thuần ASCII; token có chữ thường lẫn vào (HFrEF) hay
-# có gạch nối kèm số (REVIVED-BCIS2) đã được bảo vệ bằng luật riêng bên dưới.
-PROTECTED = {
-    "PCI", "ASV", "MRA", "TEER", "GDMT", "ARNI", "ARB", "CRT", "ICD", "LVEF",
-    "NYHA", "BNP", "EF", "VN", "TSAT", "DOI", "PMID", "CI", "HR", "RR", "OR",
-    "KCCQ", "SGLT2", "ATTR", "CM", "IV", "MCID", "AHA", "ACC", "ESC", "WHF",
-    "HFSA", "EMA", "FDA", "WHO", "COPD", "CKD", "SPPB", "SpO", "GRADE",
-    "TOPCAT", "IRONMAN", "SUMMIT", "VICTOR", "DELIVER", "COAPT", "TRILUMINATE",
-    "ADVOR", "EMPULSE", "STRONG", "DIGIT", "SERVE", "CASTLE", "REVIVED",
-    "PARAGON", "PARADIGM", "FINEARTS", "EMPEROR", "AFFIRM", "HEART", "FID",
-}
-
-_VN_DIACRITIC = re.compile(
-    r"[ÀÁẢÃẠĂẰẮẲẴẶÂẦẤẨẪẬÈÉẺẼẸÊỀẾỂỄỆÌÍỈĨỊÒÓỎÕỌÔỒỐỔỖỘƠỜỚỞỠỢ"
-    r"ÙÚỦŨỤƯỪỨỬỮỰỲÝỶỸỴĐ]")
-
-# Từ tiếng Việt KHÔNG mang dấu — không nhận ra được bằng luật dấu ở trên, nên phải
-# liệt kê. Chỉ gồm từ thực sự hay bị viết hoa để nhấn mạnh trong khối DATA.
-VN_PLAIN = {"NHANH", "SOM", "MUON", "CAO", "THAP", "MOI", "RUNG", "TIM", "GAN",
-            "THAN", "MAU", "NANG", "NHE", "DAI", "NGAN", "AN", "TOAN"}
+# Chữ hoa nhấn mạnh / viết tắt / tên thử nghiệm: luật nằm ở nguồn chuẩn `trinh_bay_chuan.py` (doan_nhan_manh) — không giữ bản riêng.
 
 
-def _is_vn_shout(tok: str) -> bool:
-    core = tok.strip("().,;:—–")
-    return bool(_VN_DIACRITIC.search(core)) or core in VN_PLAIN
+def _nap_tbc():
+    """Nguồn chuẩn trình bày TOÀN HỆ (06/12/2026). Tệp này có hai bản trùng byte: `tools/` (gốc repo) và thư mục tools của skill —
+    tìm `trinh_bay_chuan.py` cùng thư mục trước, rồi tới nguồn chuẩn trong `sync/skills/cap-nhat-chung-cu-y-khoa/tools/`."""
+    import importlib.util
+    here = Path(__file__).resolve().parent
+    # Cùng thư mục trước; rồi đi ngược lên các thư mục cha tới gốc repo (bản chạy ngoài git nằm ở EBM-Dashboards/tools…).
+    for duong in [here / "trinh_bay_chuan.py"] + [cha / "sync" / "skills" / "cap-nhat-chung-cu-y-khoa" / "tools" / "trinh_bay_chuan.py"
+                                                  for cha in here.parents]:
+        if duong.is_file():
+            spec = importlib.util.spec_from_file_location("trinh_bay_chuan_ban_doc", str(duong))
+            m = importlib.util.module_from_spec(spec)
+            sys.modules["trinh_bay_chuan_ban_doc"] = m
+            spec.loader.exec_module(m)
+            return m
+    raise ImportError("thiếu nguồn chuẩn trình bày trinh_bay_chuan.py")
 
 
-def _is_protected(tok: str) -> bool:
-    core = tok.strip("().,;:—–")
-    if not core:
-        return True
-    if core in PROTECTED:
-        return True
-    if any(ch.islower() for ch in core):      # HFrEF, SGLT2i, HFpEF…
-        return True
-    if any(ch.isdigit() for ch in core):      # BCIS2, SGLT2…
-        return True
-    # Tên viết tắt/thử nghiệm có gạch nối, không mang dấu tiếng Việt: ATTR-CM, SERVE-HF
-    if "-" in core and not _VN_DIACRITIC.search(core):
-        return True
-    return False
+TBC = _nap_tbc()
+
+
+def nhan_manh_html(text) -> str:
+    """HTML của một dòng chữ theo chuẩn toàn hệ: bỏ ký hiệu cảnh báo dẫn đầu, CHỮ HOA nhấn mạnh ⇒ chữ thường in đậm (TBC)."""
+    return TBC.html_nhan_manh(re.sub(r"^[\s⚠️!*·—–-]+", "", str(text or "")))
+
+
+def hieu_qua_chinh(item: dict) -> str:
+    """Phần NỘI DUNG của `effectText` (bỏ ghi chú vận hành: đặt cạnh, lượt vượt-qua… — TBC.phan_doan), dạng HTML."""
+    txt = item.get("effectText")
+    if not isinstance(txt, str) or not txt.strip():
+        return ""
+    return " ".join(TBC.html_nhan_manh(c) for c in TBC.phan_doan(txt)["chinh"])
 
 
 def normalize_title(text: str) -> str:
@@ -483,34 +475,9 @@ def normalize_title(text: str) -> str:
     NHƯNG giữ nguyên từ viết tắt và tên thử nghiệm.
     """
     text = re.sub(r"^[\s⚠️!*·—–-]+", "", str(text))          # bỏ ký hiệu cảnh báo dẫn đầu
-    toks = text.split(" ")
-    caps_run: list[int] = []
-
-    def flush():
-        # Chỉ hạ chữ khi trong cụm viết hoa có ít nhất một từ tiếng Việt
-        if len(caps_run) >= 1 and any(_is_vn_shout(toks[i]) for i in caps_run):
-            for i in caps_run:
-                if not _is_protected(toks[i]):
-                    toks[i] = toks[i].lower()
-        caps_run.clear()
-
-    for idx, tok in enumerate(toks):
-        letters = [c for c in tok if c.isalpha()]
-        if letters and all(c.isupper() for c in letters):
-            caps_run.append(idx)
-        else:
-            flush()
-    flush()
-
-    out = " ".join(toks).strip()
-    # Viết hoa chữ cái đầu câu — chỉ khi từ đầu là từ thường (không phải viết tắt).
-    # Không dùng _is_protected ở đây: hàm đó coi mọi từ có chữ thường là "được bảo
-    # vệ", nên sẽ bỏ qua đúng những từ tiếng Việt vừa được hạ chữ.
-    if out:
-        first = out.split(" ")[0]
-        if not any(ch.isupper() for ch in first):
-            out = out[0].upper() + out[1:]
-    return re.sub(r"\s{2,}", " ", out)
+    # 06/12/2026: ủy quyền cho nguồn chuẩn toàn hệ (trước đây là một bản luật hạ chữ hoa RIÊNG của trang này — đúng loại lệch kênh
+    # bác sĩ đã nêu). Chữ thuần, không định dạng; chỗ cần in đậm dùng `nhan_manh_html`.
+    return TBC.van_ban_thuong(text)
 
 
 DECISION = {
@@ -553,7 +520,8 @@ def dong_chu_hieu_so(item: dict) -> str:
     txt = item.get("effectText")
     if not isinstance(txt, str) or not txt.strip():
         return ""
-    return f'<small class="efftx">{esc(txt.strip())}</small>'
+    chu = hieu_qua_chinh(item)
+    return f'<small class="efftx">{chu}</small>' if chu else ""
 
 
 def plot_row(item: dict, ax: LogAxis) -> str:
@@ -570,7 +538,7 @@ def plot_row(item: dict, ax: LogAxis) -> str:
     # decided is True: nguồn khai rõ chiều này CÓ LỢI — giữ nguyên tone/label theo quyết định,
     # KHÔNG BAO GIỜ gắn "Gây hại" chỉ vì tỷ số nằm bên phải vạch 1,0.
 
-    name = esc(normalize_title(item.get("title", "")))
+    name = nhan_manh_html(item.get("title", ""))
     sub_bits = []
     if item.get("design"):
         sub_bits.append(esc(item["design"]))
@@ -609,7 +577,7 @@ def plot_row(item: dict, ax: LogAxis) -> str:
             f'<div class="dot" style="left:{ax.pos(hr):.2f}%"></div></div>')
         chu = dong_chu_hieu_so(item)
     else:
-        txt = esc(item.get("effectText") or "không có tỷ số đơn lẻ")
+        txt = hieu_qua_chinh(item) or "không có tỷ số đơn lẻ"
         plot = f'<div class="plot"><span class="na">{txt}</span></div>'
         chu = ""
 
@@ -631,7 +599,7 @@ def plot_row_diff(item: dict, ax: LinearAxis) -> str:
     if eff.get("favors") is False and (lo > 0 or hi < 0):
         tone, label = "harm", "Gây hại"
 
-    name = esc(normalize_title(item.get("title", "")))
+    name = nhan_manh_html(item.get("title", ""))
     sub_bits = []
     if item.get("design"):
         sub_bits.append(esc(item["design"]))
@@ -664,7 +632,7 @@ def li_list(items, cls="") -> str:
     Khối `summary` trong dashboard hay viết "KHÔNG dùng…", "ĐỒNG THỜI…" để nhấn
     mạnh; trên trang đọc, nhấn mạnh thuộc về màu và độ đậm.
     """
-    return "".join(f"<li>{esc(normalize_title(x))}</li>" for x in items)
+    return "".join(f"<li>{nhan_manh_html(x)}</li>" for x in items)
 
 
 DEC_VN = {"apply": "áp dụng ngay", "consider": "cân nhắc chọn lọc",
@@ -1013,7 +981,7 @@ def build_page(data: dict, source_name: str, src: Path | None = None) -> str:
                 s += f" · {esc(f'{label_id} {ident}')}"
             return s
         lis = "".join(
-            f'<li><b>{esc(normalize_title(r.get("title","")))}</b>'
+            f'<li><b>{nhan_manh_html(r.get("title",""))}</b>'
             f'<span>{_src(r)}</span></li>' for r in rows)
         return (f'<div class="noeff {tone}"><h3>{esc(heading)} '
                 f'<span class="cnt">{len(rows)}</span></h3><ul>{lis}</ul></div>')
@@ -1095,14 +1063,14 @@ def build_page(data: dict, source_name: str, src: Path | None = None) -> str:
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{esc(meta.get('question', 'Bản đọc chứng cứ'))[:90]}</title>
+<title>{esc(TBC.van_ban_thuong(TBC.tach_tieu_de(meta.get('question', 'Bản đọc chứng cứ'))[0]))[:90]}</title>
 <style>{css}</style>
 </head>
 <body>
 <div class="wrap">
 <header>
-  <p class="eyebrow">Bản đọc sau cập nhật chứng cứ · {esc(meta.get('updated', ''))}</p>
-  <h1>{esc(normalize_title(meta.get('question', '')))}</h1>
+  <p class="eyebrow">Bản đọc sau cập nhật chứng cứ · {esc(TBC.ngay_vn(meta.get('updated', '')))}</p>
+  <h1>{esc(normalize_title(TBC.tach_tieu_de(meta.get('question', ''))[0]))}</h1>
   <p class="deck">Bản rút gọn để đọc ngay tại phòng khám: việc cần làm đứng trước, chứng cứ đặt
   sau. {deck_truc}</p>
   <div class="readout">
@@ -1128,13 +1096,13 @@ def build_page(data: dict, source_name: str, src: Path | None = None) -> str:
 <section class="sec" id="lam">
   <div class="sec-head"><h2>1. Việc cần làm</h2><p>đọc trước, chi tiết chứng cứ ở các mục sau</p></div>
   <div class="redflags">
-    <h3>Cờ đỏ — chuyển cấp cứu, không trì hoãn để tra cứu</h3>
+    <h3>{TBC.MUC_TOM_TAT[3][1]}</h3>
     <p class="sub">Xử trí an toàn đi trước mọi bước thẩm định chứng cứ.</p>
     <ul>{li_list(summary.get('redFlags', []))}</ul>
   </div>
   <div class="acts">
-    <div class="act go"><h3>Nên làm hiện nay</h3><ul>{li_list(summary.get('doNow', []))}</ul></div>
-    <div class="act stop"><h3>Không nên, hoặc chưa nên đổi</h3><ul>{li_list(summary.get('dontDo', []))}</ul></div>
+    <div class="act go"><h3>{TBC.MUC_TOM_TAT[1][1]}</h3><ul>{li_list(summary.get('doNow', []))}</ul></div>
+    <div class="act stop"><h3>{TBC.MUC_TOM_TAT[2][1]}</h3><ul>{li_list(summary.get('dontDo', []))}</ul></div>
   </div>
 </section>
 
@@ -1163,7 +1131,7 @@ def build_page(data: dict, source_name: str, src: Path | None = None) -> str:
   <div class="sec-head"><h2>{so_vn}. Áp dụng tại Việt Nam</h2><p>mục cần đối chiếu nguồn lực và quy trình tại đơn vị</p></div>
   <div class="flags">
     <h3>Cần xác nhận tại đơn vị trước khi áp dụng</h3>
-    <ul>{''.join(f"<li><b>{esc(i.get('title',''))}</b> — {esc(i.get('vn',''))}</li>" for i in vn_checks) or '<li>Không có mục nào cần xác nhận tại đơn vị.</li>'}</ul>
+    <ul>{''.join(f"<li><b>{nhan_manh_html(i.get('title',''))}</b> — {' '.join(TBC.html_nhan_manh(c) for c in TBC.phan_doan(i.get('vn','')).get('chinh', []))}</li>" for i in vn_checks) or '<li>Không có mục nào cần xác nhận tại đơn vị.</li>'}</ul>
   </div>
 </section>
 
@@ -1380,7 +1348,8 @@ def main() -> int:
         DERIV.mkdir(parents=True, exist_ok=True)
         out = DERIV / f"{stem}_ban-doc.html"
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(page, encoding="utf-8")
+    # CỬA RA HTML (chuẩn trình bày toàn hệ, 06/12/2026): cả nhãn viết cứng trong tệp này lẫn chữ dữ liệu theo nguồn chuẩn.
+    out.write_text(TBC.chuan_hoa_html(page), encoding="utf-8")
 
     n = len(data.get("items", []))
     print(f"✓ Đã ghi {out}")

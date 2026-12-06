@@ -24,6 +24,11 @@ paths:
   - "tools/xac_nhan_trinh_duyet.py"
   - "tools/tra_cuu_co_tai_khoan.py"
   - "tools/phien_uy_quyen_chrome.py"
+  - "tools/kiem_chuan_trinh_bay.py"
+  - "tools/dong_bo_khoi_trinh_bay.py"
+  - "tools/build_ban_doc_chung_cu.py"
+  - "tools/obsidian_*.py"
+  - "tools/tom_tat_endnote_vi.py"
 ---
 # Tầng 2 — Chứng cứ lâm sàng chi tiết: dây chuyền, cổng dashboard, độ mới, tầng cuộc gặp (CLAUDE.md §6.2–§7)
 
@@ -115,3 +120,15 @@ Kết nối ngoài = công cụ của bác sĩ nằm NGOÀI hệ. Sổ gắn ch�
 - `python3 tools/tra_diem_kham.py "<câu hỏi>"` — chỉ trả thẻ đã duyệt; thiên về ĐỘ CHÍNH XÁC (nhiều câu có thẻ vẫn ra «chưa giám sát»); không giải được đồng âm/đa nghĩa tiếng Việt và ngưỡng số (vd EF<35%) — LUÔN đọc TIÊU ĐỀ thẻ trước khi dựa vào. Bộ vàng `quality/eval/tra-diem-kham/bo-vang.json`: mọi câu (kể cả câu mới thêm) phải qua `bac_si_duyet`. `--demo` không ghi nhật ký; thẻ `from_engine` bị loại khỏi điểm khám.
 - `python3 tools/so_viec_chua_dong.py` — sổ việc còn treo sau khi bệnh nhân về (xét nghiệm, chuyển tuyến, tái khám…): `--them` (bắt buộc hạn) · `--dong` · `--huy --ly-do` · `--ds` · `--tuan`. Chỉ ĐO và NHẮC, không tự đóng việc; chặn PII mẫu độ chính xác cao; sổ `state/` nằm ngoài git.
 - `python3 tools/kiem_safety_net.py` — kiểm CẤU TRÚC ngân hàng cờ đỏ/lời dặn (`clinical_runtime/safety_net_templates.json`, 9 luật; R9 chặn cứng khi cờ `enforce_safety_net_templates` bật mà không hội chứng nào có nguồn). Hai trục TÁCH RIÊNG: cờ đỏ cho bác sĩ ≠ lời dặn bệnh nhân. Lời dặn do bác sĩ viết — máy KHÔNG sinh thay.
+
+### 6.7 Chuẩn trình bày TOÀN HỆ — một nguồn chuẩn, một cửa ra ở điểm ghi tệp (bác sĩ giao 06/12/2026: «Tất cả các vấn đề,văn bản phải được trình bày đồng bộ với các tiểu chuẩn quốc tế…» · «đảm bảo đã được xây dựng đúng chuẩn chứ không thể đi tìm và sửa từng vấn đề nhỏ nhặt được»)
+> Mục §6.7 đặt cuối tệp vì khối §6.6 → «## 7.» là nguyên tắc đã khoá KNT-07 (chèn vào giữa sẽ đổi khối đã duyệt).
+
+Trình bày của MỌI sản phẩm chứng cứ (dashboard, bộ năm, bản đọc, vault Obsidian, EndNote, NotebookLM) theo MỘT chuẩn; lỗi trình bày sửa ở NGUỒN CHUẨN hoặc ở CỬA RA, KHÔNG BAO GIỜ vá từng chuỗi, từng kênh, từng tệp.
+- **Nguồn chuẩn duy nhất:** `sync/skills/cap-nhat-chung-cu-y-khoa/tools/trinh_bay_chuan.py` (bản `dark-analyst` trùng byte; đăng ký ở `test_skill_pipeline_tools_mirror_parity_*` và `audit_ebm_system.py`) + bản JS khối `EBM-TRINH-BAY-CHUAN` trong `templates/_khoi-trinh-bay-chuan.js`, đồng bộ vào 4 template bằng `python3 tools/dong_bo_khoi_trinh_bay.py --ap-dung`. Sửa một bên phải sửa bên kia; Python↔JS phải 0 lệch (chốt Node trong `tools/test_trinh_bay_chuan_20261206.py`).
+- **Chuẩn chữ:** cụm CHỮ HOA nhấn mạnh tiếng Việt ⇒ **in đậm** + chữ thường (viết tắt, danh từ riêng, đầu câu giữ hoa; chữ một ký tự chỉ nhập cụm, không tự lập cụm); ngày ISO trong chữ hiển thị ⇒ dd/mm/yyyy, giờ ⇒ «dd/mm/yyyy HH:MM» (mốc có múi giờ Z/+07:00 ⇒ đổi sang giờ Việt Nam, ghi «(giờ Việt Nam)»); đầu câu/đầu ô/đầu tiêu đề viết hoa kể cả sau biểu tượng trang trí (⚪ 🔴 ①); không dính chữ ở dấu câu nhưng KHÔNG tách định danh (DOI, URL, «Tri.Fr»). Ngày, nhấn mạnh, tách đoạn kết luận (`phan_doan`, `the_muc`) đều lấy từ nguồn chuẩn — bộ sinh không tự viết luật riêng.
+- **Cửa ra chung ở điểm ghi tệp — MỌI bộ sinh gọi TRƯỚC write/save:** Markdown `chuan_hoa_md` (`make_derivatives.py`, `xuat_obsidian.py`), Word `chuan_hoa_docx` (`build_dashboard_docx.py`), HTML `chuan_hoa_html` (`build_ban_doc_chung_cu.py`). Cả ba luỹ đẳng (chạy lại = 0 đổi) và tự kiểm bảo toàn chữ — chữ dữ liệu khác đi ngoài hoa/thường và ngày ⇒ trả nguyên bản. Chữ do mã bộ sinh viết cứng cũng đi qua cửa ra nên không phải sửa từng chuỗi. Bộ sinh mới ghi tài liệu chứng cứ ⇒ PHẢI nối cửa ra (chốt `test_bo_sinh_ghi_tep_qua_cua_ra_chung` kiểm cửa ra chạy TRƯỚC lệnh ghi).
+- **Không đụng (vùng bảo vệ):** frontmatter, khối mã ``` / ~~~, chú thích %%…%% và <!--…-->, mã nội dòng, đích liên kết, thẻ HTML, URL, #tag, nhãn [ ] (nhãn hệ thống [CẦN…]), trích «…», token có «_» (tên tệp/mã); thẻ script/style/code/pre trong HTML. Chữ HIỂN THỊ của liên kết theo chuẩn. **Tài liệu tham khảo giữ NGUYÊN VĂN** (dòng/ô khớp «và cs.» · «et al.» · «doi:10.» · «năm;tập:trang») — tên bài viết hoa là của tác giả, không phải nhấn mạnh.
+- **Bộ kiểm tuân thủ toàn hệ:** `python3 tools/kiem_chuan_trinh_bay.py` — Markdown đo bằng ĐIỂM BẤT ĐỘNG của `chuan_hoa_md` (tệp ≠ cửa ra(tệp) ⇒ vi phạm) cộng phép đo ngày ISO ĐỘC LẬP bằng mẫu rộng riêng (để không mù cùng lỗi với bộ đổi); Word/HTML đo từng dòng. Đo bằng sinh thử toàn kho (bộ năm, vault ngoài OneDrive), không đo trên mẫu. Test khẳng định đầu ra ĐÃ qua cửa ra: khẳng định PHỦ ĐỊNH trên chữ («…» not in) phải so không phân biệt hoa thường — nếu không sẽ xanh rỗng khi cửa ra đổi chữ.
+- **Phạm vi:** cửa ra áp cho sản phẩm CHỨNG CỨ. Tài liệu NGHIÊN CỨU (đề cương, luận văn, `md_sang_docx_times.py`, khuôn BVQY175) theo chuẩn trình bày riêng của nó (tiêu đề chương CHỮ HOA là đúng quy cách) ⇒ KHÔNG nối cửa ra. EndNote giữ nhãn hoa theo thiết kế 13/10/2026 ở phần nhãn; phần tóm tắt tiếng Việt qua `trinh_bay_chuan` (`tools/tom_tat_endnote_vi.py`).
+- **Ranh giới:** chỉ đổi BỐ CỤC chữ; không đổi `decision`/`gradeLevel`/nội dung. Ghi chú lịch sử lẫn trong dữ liệu nguồn (dấu *, dòng «cập nhật…») muốn tách sang trường riêng ⇒ trình gói duyệt, không tự sửa dashboard. Chốt hồi quy BH188.

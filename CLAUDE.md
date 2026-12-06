@@ -103,6 +103,7 @@ Ba luật nền: (1) plugin không bao giờ là chủ của việc có cổng �
 - MẶC ĐỊNH mẫu **Evidence Workbench** (nền sáng, 3 cột, khối GRADE Evidence-to-Decision); **Dark Analyst** chỉ khi bác sĩ yêu cầu. Hai mẫu dùng CHUNG schema `DATA` (meta/summary/items[] + `etd`): `dashboard_mockups/templates/evidence-workbench-template.html` · `dark-analyst-template.html` · đặc tả `dashboard_mockups/templates/DESIGN-SPEC.md`. Dashboard mới = copy template, chỉ thay khối `DATA`.
 - Đổi bố cục cho TẤT CẢ = sửa template → đồng bộ y hệt sang `EBM_MASTER/skill_assets/web-dashboard-*.html` → `python3 EBM-Dashboards/tools/reskin_dashboards.py` (giữ `DATA`, backup `_reskin_backup/`). KHÔNG sửa tay `EBM_WEBAPP.html`/`DANH_MUC.html` (sinh lại mỗi lần sync).
 - `DATA.summary` chỉ có ĐÚNG 4 khoá: `conclusion` · `doNow` · `dontDo` · `redFlags` (khoá lạ bị vứt âm thầm trên mọi sản phẩm — cổng chặn cứng). Thêm trường mới phải nối dây ở template + 3 bộ sinh phái sinh.
+- **Trình bày TOÀN HỆ** → tầng 2 §6.7: một nguồn `trinh_bay_chuan.py` + cửa ra chung; kiểm `tools/kiem_chuan_trinh_bay.py`.
 
 ### 6.2–6.4 Dây chuyền · cổng `verify_dashboard.py` · độ mới → tầng 2 `chung-cu-chi-tiet.md` (ĐỌC trước mọi việc chứng cứ / EndNote / cổng dashboard)
 Bất biến luôn áp dụng:
