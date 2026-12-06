@@ -1,4 +1,4 @@
-/* ▼ EBM-TRINH-BAY-CHUAN v1.1 ▼ — bản JavaScript của sync/skills/cap-nhat-chung-cu-y-khoa/tools/trinh_bay_chuan.py (nguồn chuẩn
+/* ▼ EBM-TRINH-BAY-CHUAN v1.2 ▼ — bản JavaScript của sync/skills/cap-nhat-chung-cu-y-khoa/tools/trinh_bay_chuan.py (nguồn chuẩn
    DUY NHẤT của cấu trúc trình bày; bác sĩ 06/12/2026: mọi văn bản đồng bộ chuẩn quốc tế, đồng bộ giữa hệ thống · EndNote · Obsidian).
    KHÔNG sửa tay khối này trong template: sửa nguồn _khoi-trinh-bay-chuan.js rồi chạy tools/dong_bo_khoi_trinh_bay.py; test
    tools/test_trinh_bay_chuan_20261206.py đối chiếu Python ↔ JavaScript trên cùng bộ mẫu. */
@@ -160,9 +160,14 @@ const TBC=(()=>{
   const RE_VE_NOI_DUNG=/^(?:tuyệt đối \(|tóm tắt pubmed:|toàn văn(?: pmc)?\s*[:(]|đề xuất|áp dụng|phần áp dụng|chống chỉ định|cảnh báo|tương tác|thận trọng|liều\s*:)/iu;
   const RE_NGAY_BAT_KY=/(?<!\d)(?:(\d{1,2})\/(\d{1,2})\/(\d{4})|ngày (\d{1,2}) tháng (\d{1,2}) năm (\d{4})|(20\d\d)(0[1-9]|1[0-2])([0-3]\d))(?!\d)/u;
   const laMoGhiChu=x=>{for(const [k,r] of RE_MO_GHI_CHU)if(r.test(x))return k;return null;};
-  function tachDoan(cau){const ra=[];
-    for(const x of cau.split(/\s+·\s+/u)){let bd=0;
-      for(const m of x.matchAll(/;\s+|\s+[—|]\s+|(?<=[.!?])\s+/gu)){const k=laMoGhiChu(x.slice(m.index+m[0].length));
+  // v1.2 (06/12/2026): KHÔNG cắt bên trong ngoặc ( ) / [ ] — «ACG 2026 (GRADE; đọc toàn văn …): …» từng bị cắt tại «; ».
+  const doSauNgoac=s=>{let d=0;for(const ch of s){if(ch==='('||ch==='[')d++;else if((ch===')'||ch===']')&&d>0)d--;}return d;};
+  function tachDoan(cau){const ra=[], phan=[];let bd0=0;
+    for(const m of cau.matchAll(/\s+·\s+/gu)){if(!doSauNgoac(cau.slice(0,m.index))){phan.push(cau.slice(bd0,m.index));bd0=m.index+m[0].length;}}
+    phan.push(cau.slice(bd0));
+    for(const x of phan){let bd=0;
+      for(const m of x.matchAll(/;\s+|\s+[—|]\s+|(?<=[.!?])\s+/gu)){if(doSauNgoac(x.slice(0,m.index)))continue;
+        const k=laMoGhiChu(x.slice(m.index+m[0].length));
         if(k&&!(k==='dat_canh'&&m[0].includes('—'))){ra.push(x.slice(bd,m.index));bd=m.index+m[0].length;}}
       ra.push(x.slice(bd));}
     return ra.map(y=>y.trim()).filter(Boolean);}
