@@ -12423,11 +12423,13 @@ def bh188_chuan_trinh_bay_mot_nguon_cua_ra_chung():
                                   ("sync/skills/cap-nhat-chung-cu-y-khoa/tools/make_derivatives.py", "main", "chuan_hoa_md", "write"),
                                   ("sync/skills/cap-nhat-chung-cu-y-khoa/tools/build_dashboard_docx.py", "build_docx", "chuan_hoa_docx",
                                    "save"),
-                                  ("tools/build_ban_doc_chung_cu.py", "main", "chuan_hoa_html", "write_text")):
+                                  ("tools/build_ban_doc_chung_cu.py", "main", "chuan_hoa_html", "write_text"),
+                                  # 06/12/2026: bước ④ «Word dạng HTML» — tiêu đề pandoc lấy nguyên văn `question` (24 bản lệch)
+                                  ("tools/xuat_goi_cap_nhat.py", "xuat_ban_word_html", "chuan_hoa_html", "write_text")):
         if not goi(tep, ham, cua_ra, ghi):
             return False, f"{tep}::{ham}() không gọi TBC.{cua_ra} trước khi ghi — kênh này lại tự trình bày riêng"
     return True, ("nguồn chuẩn trùng byte hai skill · lõi giữ khoảng trắng/DOI/ký hiệu/ngày (cả múi giờ) · «Ở EF» không lập cụm · "
-                  "cửa ra MD đúng, luỹ đẳng · 4 bộ sinh ghi qua cửa ra")
+                  "cửa ra MD đúng, luỹ đẳng · 5 bộ sinh ghi qua cửa ra")
 
 
 def bh185_giac_quan_ci_canh_moi_workflow():

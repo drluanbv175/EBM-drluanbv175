@@ -595,6 +595,7 @@ def _goi_truoc(nut, truoc: str, sau_attr: str) -> bool:
     (SKILL / "tools" / "make_derivatives.py", "main", "chuan_hoa_md", "write"),
     (SKILL / "tools" / "build_dashboard_docx.py", "build_docx", "chuan_hoa_docx", "save"),
     (REPO / "tools" / "build_ban_doc_chung_cu.py", "main", "chuan_hoa_html", "write_text"),
+    (REPO / "tools" / "xuat_goi_cap_nhat.py", "xuat_ban_word_html", "chuan_hoa_html", "write_text"),   # bước ④ (06/12/2026)
 ])
 def test_bo_sinh_ghi_tep_qua_cua_ra_chung(tep, ham, cua_ra, ghi):
     nut = _ham(tep, ham)
@@ -703,3 +704,40 @@ def test_kenh_notebooklm_bao_tep_mo_coi_va_bo_xuat_doi_khong_xoa(tmp_path, monke
     assert NX.don_mo_coi([str(ra / "C_20260610.md")], {}, luu_tru=str(tmp_path / "luu"), ngay="20261206") == []
     assert dich.read_text(encoding="utf-8") == MD_RA and (ra / "C_20260610.md").exists()
     assert K.kiem_notebooklm(9)["vi_pham"] == 1                            # còn mồ côi ⇒ vẫn đỏ
+
+
+# ───────────────── 4. bước ④ «Word dạng HTML» qua cửa ra HTML (06/12/2026) ─────────────────
+_CAU_HOI_THO = "Bệnh ruột viêm — THEO DÕI AN TOÀN thuốc sinh học, cập nhật 2026-10-13"
+
+
+def _dung_dash_va_docx(tmp_path: Path) -> tuple[Path, Path]:
+    import docx  # noqa: PLC0415 — python-docx có sẵn trong môi trường test gốc
+    dash = tmp_path / "WebDashboard_EBM_Thu_20261206.html"
+    dash.write_text("<script>const DATA = { meta: { question: '%s' } };</script>" % _CAU_HOI_THO, encoding="utf-8")
+    d = docx.Document()
+    d.add_paragraph("Nội dung thân bài đã đạt chuẩn.")
+    p = tmp_path / "Thu_20261206_TaiLieuChiTiet.docx"
+    d.save(str(p))
+    return dash, p
+
+
+def _kiem_html_dat(out: Path) -> None:
+    k = _nap("kiem_chuan_trinh_bay_test_20261206", REPO / "tools" / "kiem_chuan_trinh_bay.py")
+    van = out.read_text(encoding="utf-8")
+    assert k._loi_dong(k._dong_html(van)) == "", k._loi_dong(k._dong_html(van))
+    assert "13/10/2026" in van and "THEO DÕI AN TOÀN" not in van
+
+
+@pytest.mark.parametrize("nhanh", ["du_phong", "pandoc"])
+def test_word_dang_html_qua_cua_ra_chuan(tmp_path, monkeypatch, nhanh):
+    """Tiêu đề trang lấy nguyên văn `question` của DATA từng hiện «THEO DÕI AN TOÀN», «2026-10-13» trên 24 bản Word dạng HTML thật
+    (bản Word cùng tên đạt) — bước ④ phải đi qua `TBC.chuan_hoa_html` ở CẢ nhánh pandoc lẫn nhánh dự phòng."""
+    if nhanh == "pandoc" and not shutil.which("pandoc"):
+        pytest.skip("máy không có pandoc — nhánh dự phòng vẫn được kiểm")
+    x = _nap("xuat_goi_cap_nhat_test_20261206", REPO / "tools" / "xuat_goi_cap_nhat.py")
+    if nhanh == "du_phong":
+        monkeypatch.setattr(x.shutil, "which", lambda *_a, **_k: None)
+    dash, p = _dung_dash_va_docx(tmp_path)
+    out, ly = x.xuat_ban_word_html(p, dash)
+    assert out is not None, ly
+    _kiem_html_dat(out)
