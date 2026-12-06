@@ -128,6 +128,9 @@ def kiem_cong_cu(toi_da: int) -> dict:
 # ───────────────────────────── chữ hiển thị ─────────────────────────────
 def _dong_html(s: str) -> list:
     s = re.sub(r"(?is)<(script|style|code|pre)\b.*?</\1>", " ", s)
+    # Xuống dòng TRONG mã HTML là khoảng trắng, không phải ngắt dòng hiển thị (pandoc gói dòng ở cột 72): «[CẦN\nXÁC NHẬN…]» là MỘT
+    # nhãn — tách theo dòng mã từng cắt đôi nhãn ⇒ báo «CHỮ HOA còn sót» giả (06/12/2026). Chỉ thẻ khối mới ngắt dòng.
+    s = re.sub(r"\s*\n\s*", " ", s)
     s = re.sub(r"(?i)<br\s*/?>|</(p|li|div|h\d|tr|td|th)>", "\n", s)
     return [unescape(x).strip() for x in re.sub(r"<[^>]+>", " ", s).splitlines()]
 
@@ -190,6 +193,17 @@ def _tien_to_phai_sinh(dash: Path, tat_ca: set) -> str:
     return ""
 
 
+def tep_phai_sinh(dash: Path, tat_ca: set) -> list:
+    """Mọi tệp phái sinh của MỘT dashboard: (a) bộ năm mang TÊN ĐẦY ĐỦ «<stem>_ban-doc.html», «<stem>_TaiLieuChiTiet.docx|html»,
+    «<stem>_toan-van.md»; (b) Markdown của `make_derivatives` mang tiền tố ngắn «<chủ đề>_<ngày>_…». Trước 06/12/2026 bộ kiểm chỉ
+    tìm (b) — tiền tố bắt đầu từ phần thứ hai của tên — nên CHÍNH bộ năm không được đo (xanh giả trên kênh quan trọng nhất)."""
+    ten = sorted(t for t in tat_ca if t.startswith(dash.stem + "_"))
+    tt = _tien_to_phai_sinh(dash, tat_ca)
+    if tt:
+        ten += sorted(t for t in tat_ca if t.startswith(tt + "_") and t not in ten)
+    return ten
+
+
 def kiem_bo_nam(toi_da: int) -> dict:
     k = _ket("bo_nam")
     if not DERIV.is_dir():
@@ -197,11 +211,11 @@ def kiem_bo_nam(toi_da: int) -> dict:
         return k
     tat_ca = {p.name for p in DERIV.iterdir() if p.is_file()}
     for dash in dashboard_hien_hanh():
-        tt = _tien_to_phai_sinh(dash, tat_ca)
-        if not tt:
+        cac_tep = tep_phai_sinh(dash, tat_ca)
+        if not cac_tep:
             k["chua_do"] += 1
             continue
-        for ten in sorted(t for t in tat_ca if t.startswith(tt + "_")):
+        for ten in cac_tep:
             p = DERIV / ten
             try:
                 if ten.endswith(".docx"):

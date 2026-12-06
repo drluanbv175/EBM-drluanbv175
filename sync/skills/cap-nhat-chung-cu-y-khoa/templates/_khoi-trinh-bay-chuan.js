@@ -1,4 +1,4 @@
-/* ▼ EBM-TRINH-BAY-CHUAN v1.2 ▼ — bản JavaScript của sync/skills/cap-nhat-chung-cu-y-khoa/tools/trinh_bay_chuan.py (nguồn chuẩn
+/* ▼ EBM-TRINH-BAY-CHUAN v1.3 ▼ — bản JavaScript của sync/skills/cap-nhat-chung-cu-y-khoa/tools/trinh_bay_chuan.py (nguồn chuẩn
    DUY NHẤT của cấu trúc trình bày; bác sĩ 06/12/2026: mọi văn bản đồng bộ chuẩn quốc tế, đồng bộ giữa hệ thống · EndNote · Obsidian).
    KHÔNG sửa tay khối này trong template: sửa nguồn _khoi-trinh-bay-chuan.js rồi chạy tools/dong_bo_khoi_trinh_bay.py; test
    tools/test_trinh_bay_chuan_20261206.py đối chiếu Python ↔ JavaScript trên cùng bộ mẫu. */
@@ -83,10 +83,16 @@ const TBC=(()=>{
     vt.forEach((a,i)=>{const b=i+1<vt.length?vt[i+1]:t.length;const x=t.slice(a,b).replace(/^\s*[—·]\s*/u,'').trim();if(x)doan.push(x);});
     return [dau,doan];}
   const DAU_THANH=/[̣̀́̃̉]/g;
-  const RE_AM_TIET=/^(?:ngh|ng|nh|ch|gh|gi|kh|ph|qu|th|tr|[bcdđghklmnprstvx])?[aăâeêioôơuưy]{1,3}(?:ch|ng|nh|[cmnpt])?$/u;
+  // v1.3 (06/12/2026): phần nguyên âm phải là MỘT VẦN có thật (cả dạng không dấu mũ/móc) — «PII», «AGREE II», «CEA» không còn bị hạ.
+  const VAN_CO_DAU='a ă â e ê i o ô ơ u ư y ai ao au ay âu ây eo êu ia iê iu oa oă oe oi oo ôi ơi ua uâ uê ui uô uơ uy ưa ưi ươ ưu yê iêu yêu oai oay oeo uây uôi uya uyê uyu ươi ươu'.split(' ');
+  const KHONG_MU=s=>s.replace(/[ăâ]/gu,'a').replace(/ê/gu,'e').replace(/[ôơ]/gu,'o').replace(/ư/gu,'u');
+  const VAN_HOP_LE=new Set([...VAN_CO_DAU,...VAN_CO_DAU.map(KHONG_MU)]);
+  const PHU_AM_DAU=['ngh','ng','nh','ch','gh','gi','kh','ph','qu','th','tr',...'bcdđghklmnprstvx'.split(''),''];
+  const RE_VAN=/^([aăâeêioôơuưy]{1,3})(?:ch|ng|nh|[cmnpt])?$/u;
+  const cauTrucAmTiet=w=>PHU_AM_DAU.some(d=>{if(!w.startsWith(d))return false;const m=RE_VAN.exec(w.slice(d.length));return !!m&&VAN_HOP_LE.has(m[1]);});
   const VIET_TAT_AM_TIET=new Set(['DOAC','NOAC','THA','TIA','CAP','MAC','HAP','VAP','MI','PE','CI','MA','TAC','GI']);
   const boThanh=s=>s.normalize('NFD').replace(DAU_THANH,'').normalize('NFC');
-  const laAmTiet=w=>RE_AM_TIET.test(boThanh(w.toLowerCase()))&&!VIET_TAT_AM_TIET.has(w);
+  const laAmTiet=w=>cauTrucAmTiet(boThanh(w.toLowerCase()))&&!VIET_TAT_AM_TIET.has(w);
   const coDau=w=>/[^\x00-\x7f]/.test(w);
   const DANH_TU_RIENG=['Việt Nam','Hàn Quốc','Nhật Bản','Trung Quốc','Hoa Kỳ','Đông Nam Á','châu Á','châu Âu','châu Phi','châu Mỹ','Bộ Y tế','Hà Nội','Hồ Chí Minh'];
   const DTR=new Map(DANH_TU_RIENG.map(x=>[x.toLowerCase(),x]));

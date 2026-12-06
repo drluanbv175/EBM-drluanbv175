@@ -218,6 +218,9 @@ MAU_CHUOI = [
     "ACG 2026 (GRADE; đọc toàn văn 30/10/2026): ≥20 u tuyến ⇒ xét nghiệm. USMSTF 2020 (đã đọc toàn văn): >10 u tuyến",
     "Cập nhật thông tin · KHÔNG nới lỏng cảnh báo ở phụ nữ", "Liều (5 mg · tối đa 10 mg) · đã kiểm phiên bản 2026",
     "1) uống sáng · 2) uống tối; đã kiểm phiên bản 2026", "[x; đặt cạnh ITEM-07] — xem thêm",
+    # v1.3 (06/12/2026): chỉ VẦN có thật mới là âm tiết — chữ viết tắt/số La Mã giữ nguyên, từ Việt (cả không dấu) vẫn hạ
+    "KHÔNG PII, KHÔNG bịa", "ĐTĐ TÍP II và GIAI ĐOẠN III", "AGREE II CHƯA chấm", "KHÔNG dùng CEA đơn độc", "LƯU Ý: KHÔNG DÙNG",
+    "GIỮ NGUYÊN QUYẾT ĐỊNH", "LUU Y MUON", "KHUYẾN CÁO MỚI NGƯỜI CAO TUỔI", "CHUYỂN TUYẾN NGAY", "theo EAU KHÔNG khuyến cáo",
 ]
 _CHAY_JS = r"""
 const fs=require('fs');const src=fs.readFileSync(process.argv[1],'utf8');   // node -e: argv[1] là đối số đầu
@@ -628,3 +631,39 @@ def test_bo_kiem_kenh_notebooklm(tmp_path, monkeypatch):
     assert (k["dat"], k["vi_pham"]) == (1, 2) and "lệch nguồn" in k["vi_du"][0] and "chưa qua cửa ra" in k["vi_du"][1]
     chay.write_text("# ban moi\r\n\n", encoding="utf-8")            # chỉ khác CRLF/khoảng trắng cuối ⇒ trùng
     assert K.kiem_notebooklm(5)["vi_pham"] == 1
+
+
+def test_v13_chi_van_co_that_moi_la_am_tiet():
+    """v1.3 (06/12/2026): «PII», «II», «III», «CEA», «DEEP», «EAU» KHÔNG phải âm tiết tiếng Việt (vần «ii», «ea», «ee», «eau» không có
+    thật) ⇒ trong cụm nhấn mạnh vẫn giữ chữ hoa; từ tiếng Việt có dấu hay gõ không dấu («LUU», «MUON») vẫn hạ. Lỗi thật trước v1.3:
+    «**KHÔNG PII.**» ⇒ «**Không pii.**» (README NotebookLM) và «AGREE II» ⇒ «AGREE ii» (dashboard)."""
+    for w in ("PII", "II", "III", "VIII", "CEA", "DEEP", "EAU", "AAN", "AE", "MAOI", "TREAT"):
+        assert not T._la_am_tiet(w), w
+    for w in ("KHÔNG", "NGƯỜI", "QUYẾT", "GIỜ", "GÌ", "GIỮA", "THUỐC", "KHUYẾN", "TRƯỚC", "ĐƯỢC", "LOẠI", "XOAY", "HUỶ", "TUYỆT",
+              "NGHIÊM", "YÊU", "ƯU", "ÍT", "ĂN", "KHUỶU", "THUỞ", "HUẤN", "QUỐC", "HOẶC", "NGHĨA", "KHUYA", "RƯỢU", "ĐIỀU", "XOONG",
+              "LUU", "MUON", "VIET", "TIEU", "RIENG", "CHIEU", "VUOT"):
+        assert T._la_am_tiet(w), w
+    assert T.van_ban_thuong("KHÔNG PII, KHÔNG bịa") == "Không PII, không bịa"
+    assert "TÍP II" not in T.van_ban_thuong("ĐTĐ TÍP II") and T.van_ban_thuong("ĐTĐ TÍP II").endswith("típ II")
+    assert T.chuan_hoa_md("**KHÔNG PII.**") == "**Không PII.**"
+
+
+def test_bo_kiem_bo_nam_do_ca_bo_nam_ten_day_du_va_khong_cat_dong_mem(tmp_path, monkeypatch):
+    """06/12/2026: (1) kênh bộ năm từng chỉ tìm tệp có tiền tố NGẮN (Markdown `make_derivatives`) ⇒ chính bộ năm «<stem>_ban-doc.html»,
+    «<stem>_TaiLieuChiTiet.docx|html», «<stem>_toan-van.md» không được đo (xanh giả); (2) xuống dòng trong mã HTML (pandoc gói cột 72)
+    từng bị coi là ngắt dòng ⇒ nhãn «[CẦN XÁC NHẬN…]» bị cắt đôi, báo «CHỮ HOA còn sót» giả."""
+    K = _nap("kiem_chuan_trinh_bay_bo_nam_20261206", REPO / "tools" / "kiem_chuan_trinh_bay.py")
+    assert K._loi_dong(K._dong_html("<p>• Finerenone — [CẦN\nXÁC NHẬN TẠI ĐƠN VỊ] về BHYT.</p>")) == ""
+    assert K._loi_dong(K._dong_html("<p>dòng một</p>\n<p>Tuyệt đối\nKHÔNG dùng</p>")).startswith("CHỮ HOA")
+    dash = tmp_path / "WebDashboard_EBM_X_20260101.html"
+    tat_ca = {"WebDashboard_EBM_X_20260101_ban-doc.html", "WebDashboard_EBM_X_20260101_TaiLieuChiTiet.docx",
+              "X_20260101_kich-ban-tiktok.md", "Y_20260101_toan-van.md", "WebDashboard_EBM_X_20251231_ban-doc.html"}
+    assert K.tep_phai_sinh(dash, tat_ca) == ["WebDashboard_EBM_X_20260101_TaiLieuChiTiet.docx",
+                                             "WebDashboard_EBM_X_20260101_ban-doc.html", "X_20260101_kich-ban-tiktok.md"]
+    deriv = tmp_path / "derivatives"
+    deriv.mkdir()
+    (deriv / "WebDashboard_EBM_X_20260101_ban-doc.html").write_text("<p>Bản đọc · 2026-01-01</p>", encoding="utf-8")
+    monkeypatch.setattr(K, "DERIV", deriv)
+    monkeypatch.setattr(K, "dashboard_hien_hanh", lambda: [dash])
+    k = K.kiem_bo_nam(5)
+    assert (k["dat"], k["vi_pham"], k["chua_do"]) == (0, 1, 0) and "ngày ISO" in k["vi_du"][0]
