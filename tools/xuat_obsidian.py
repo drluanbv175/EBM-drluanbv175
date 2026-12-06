@@ -1149,7 +1149,8 @@ def render_chu_de(cd: ChuDe, nguon_rut: NguonRut, ten_map: dict | None = None, p
             than.append("- *Tài liệu:* %s" % esc_md(r))
         if the["cho_bac_si"]:
             than.append("- ⚑ **%s:**" % TBC.TIEU_DE_CHO_BAC_SI)
-            than.extend("    - " + " ".join(TBC.md_nhan_manh(TBC.hoa_dau(c), esc_md) for c in g["noi_dung"]) for g in the["cho_bac_si"])
+            than.extend("    - " + TBC.noi_doan(g["noi_dung"], lambda c: TBC.md_nhan_manh(TBC.hoa_dau(c), esc_md))
+                        for g in the["cho_bac_si"])
         if the["doi_chieu"]:
             # Khung gập (callout «-»): ghi chú vận hành gom một chỗ, mặc định thu gọn — tương đương <details> trên dashboard.
             than.append("")

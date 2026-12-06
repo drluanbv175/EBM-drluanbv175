@@ -985,7 +985,7 @@ def html_ghi_chu_muc(the: dict) -> str:
     ra = []
     if the["cho_bac_si"]:
         ra.append('<div class="tm-cho"><div class="kl-h">⚑ %s</div><ul>%s</ul></div>' % (TIEU_DE_CHO_BAC_SI, "".join(
-            "<li>%s</li>" % " ".join(html_nhan_manh(hoa_dau(c)) for c in g["noi_dung"]) for g in the["cho_bac_si"])))
+            "<li>%s</li>" % noi_doan(g["noi_dung"], lambda c: html_nhan_manh(hoa_dau(c))) for g in the["cho_bac_si"])))
     if the["doi_chieu"]:
         nhom, loai = [], None
         for g in the["doi_chieu"]:
@@ -994,7 +994,7 @@ def html_ghi_chu_muc(the: dict) -> str:
                 loai = g["loai"]
             meta = ("%s · %s" % (g["ngay"], g["truong"])) if g["ngay"] else g["truong"]
             nhom[-1][1].append('<div class="tm-gc"><div class="tm-gm">%s</div><div>%s</div></div>' % (
-                html.escape(meta, quote=False), " ".join(html_nhan_manh(hoa_dau(c)) for c in g["noi_dung"])))
+                html.escape(meta, quote=False), noi_doan(g["noi_dung"], lambda c: html_nhan_manh(hoa_dau(c)))))
         ra.append('<details class="kl-ls tm-dc"><summary>%s (%d)</summary>%s</details>' % (TIEU_DE_DOI_CHIEU, len(the["doi_chieu"]), "".join(
             '<div class="tm-nhom"><div class="tm-nh">%s</div>%s</div>' % (n, "".join(x)) for n, x in nhom)))
     return "".join(ra)
@@ -1013,7 +1013,7 @@ def md_ghi_chu_muc(the: dict, thoat=None, cap_tieu_de: str = "####") -> list:
     L = []
     if the["cho_bac_si"]:
         L += ["%s ⚑ %s" % (cap_tieu_de, TIEU_DE_CHO_BAC_SI), ""]
-        L += ["- " + " ".join(md_nhan_manh(hoa_dau(c), thoat) for c in g["noi_dung"]) for g in the["cho_bac_si"]] + [""]
+        L += ["- " + noi_doan(g["noi_dung"], lambda c: md_nhan_manh(hoa_dau(c), thoat)) for g in the["cho_bac_si"]] + [""]
     if the["doi_chieu"]:
         L += ["%s %s" % (cap_tieu_de, TIEU_DE_DOI_CHIEU), ""]
         loai = None
@@ -1024,7 +1024,7 @@ def md_ghi_chu_muc(the: dict, thoat=None, cap_tieu_de: str = "####") -> list:
                 L.append("**%s**" % g["nhan"])
                 loai = g["loai"]
             dau = ("%s · %s — " % (g["ngay"], g["truong"])) if g["ngay"] else ("%s — " % g["truong"])
-            L.append("- " + dau + " ".join(md_nhan_manh(hoa_dau(c), thoat) for c in g["noi_dung"]))
+            L.append("- " + dau + noi_doan(g["noi_dung"], lambda c: md_nhan_manh(hoa_dau(c), thoat)))
         L.append("")
     return L
 

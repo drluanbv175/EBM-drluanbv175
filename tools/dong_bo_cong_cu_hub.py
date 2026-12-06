@@ -53,7 +53,9 @@ REPO = Path(__file__).resolve().parents[1]
 NGUON_REL = Path("sync") / "ebm-master-tools"
 DANH_SACH = ("ingest_dashboard.py", "ledger_ids.py", "manage_ledger.py",
              # 30/11/2026: hai công cụ đồng bộ hub vào git (vá GOM + loại trùng giữ bản cũ)
-             "dedupe.py", "sync_all.py")
+             "dedupe.py", "sync_all.py",
+             # 06/12/2026: kênh NotebookLM vào git để đi qua nguồn chuẩn trình bày toàn hệ (trinh_bay_chuan v1.2)
+             "notebooklm_export.py")
 SO_PHIEN_BAN = "PHIEN-BAN-DA-BIET.json"
 SO_LUONG_PHIEN_BAN = 40          # số phiên bản gần nhất trong lịch sử git đem so
 NHANH_DA_GOP = ("master", "main")

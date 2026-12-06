@@ -191,6 +191,13 @@ def test_noi_doan_giu_dau_phan_cach():
     assert T.noi_doan(["Câu một.", "câu hai", "câu ba:", "x"]) == "Câu một. câu hai · câu ba: x"
     assert T.noi_doan(["A.", "B"], T.html_nhan_manh) == "A. B"    # dấu nối xét trên chữ GỐC, không trên thẻ HTML
     assert T.noi_doan([]) == "" and T.noi_doan(None) == ""
+    # ghi chú nhiều đoạn (Markdown + HTML, Việc chờ bác sĩ + Đối chiếu) cũng giữ « · »
+    th = T.the_muc({"action": "Đánh giá khẩn. Thẩm định máy trong phiên · chưa qua người kiểm",
+                    "flag": "Cần bác sĩ duyệt chiều · ưu tiên tuần này"})
+    md = "\n".join(T.md_ghi_chu_muc(th))
+    assert "Thẩm định máy trong phiên · Chưa qua người kiểm" in md and "Cần bác sĩ duyệt chiều · Ưu tiên tuần này" in md
+    h = T.html_ghi_chu_muc(th)
+    assert "Thẩm định máy trong phiên · Chưa qua người kiểm" in h and "Cần bác sĩ duyệt chiều · Ưu tiên tuần này" in h
 
 
 # ───────────────────────────── 2. Python ↔ JavaScript ─────────────────────────────
@@ -218,7 +225,7 @@ const TBC=new Function(src+';return TBC;')();
 const v=JSON.parse(fs.readFileSync(0,'utf8'));
 console.log(JSON.stringify({
   nm:v.s.map(x=>TBC.htmlNhanManh(x)), vt:v.s.map(x=>TBC.vanBanThuong(x)), pd:v.s.map(x=>TBC.phanDoan(x)),
-  kl:v.s.map(x=>TBC.htmlKetLuan(x)), ck:v.s.map(x=>TBC.cauTrucKetLuan(x)), td:v.s.map(x=>TBC.tachTieuDe(x)),
+  nd:v.s.map(x=>TBC.noiDoan(TBC.phanDoan(x).chinh,TBC.vanBanThuong)), kl:v.s.map(x=>TBC.htmlKetLuan(x)), ck:v.s.map(x=>TBC.cauTrucKetLuan(x)), td:v.s.map(x=>TBC.tachTieuDe(x)),
   ng:v.s.map(x=>TBC.ngayVn(x)), tm:v.m.map(it=>TBC.htmlGhiChuMuc(TBC.theMuc(it))),
   tmc:v.m.map(it=>TBC.theMuc(it).truong.map(([k,t,c])=>[k,t,TBC.htmlDoan(c)])), the:TBC.THE_MUC}));
 """
@@ -226,14 +233,17 @@ console.log(JSON.stringify({
 
 def test_python_va_javascript_trung_ket_qua():
     node = _can_node()
-    muc = [MUC, {"id": "X", "effectText": "Đáp ứng 61% so với 38%", "vn": "Bối cảnh VIỆT NAM: BHYT chi trả"}]
+    muc = [MUC, {"id": "X", "effectText": "Đáp ứng 61% so với 38%", "vn": "Bối cảnh VIỆT NAM: BHYT chi trả"},
+           {"id": "Y", "action": "Đánh giá khẩn. Thẩm định máy trong phiên · CHƯA qua người kiểm",
+            "flag": "Cần bác sĩ duyệt chiều · ưu tiên tuần này"}]
     kq = subprocess.run([node, "-e", _CHAY_JS, str(KHOI_JS)], input=json.dumps({"s": MAU_CHUOI, "m": muc}, ensure_ascii=False),
                         capture_output=True, text=True, encoding="utf-8", timeout=120)
     assert kq.returncode == 0, kq.stderr[-3000:]
     js = json.loads(kq.stdout)
     py = json.loads(json.dumps({
         "nm": [T.html_nhan_manh(x) for x in MAU_CHUOI], "vt": [T.van_ban_thuong(x) for x in MAU_CHUOI],
-        "pd": [T.phan_doan(x) for x in MAU_CHUOI], "kl": [T.html_ket_luan(x) for x in MAU_CHUOI],
+        "pd": [T.phan_doan(x) for x in MAU_CHUOI],
+        "nd": [T.noi_doan(T.phan_doan(x)["chinh"], T.van_ban_thuong) for x in MAU_CHUOI], "kl": [T.html_ket_luan(x) for x in MAU_CHUOI],
         "ck": [T.cau_truc_ket_luan(x) for x in MAU_CHUOI], "td": [list(T.tach_tieu_de(x)) for x in MAU_CHUOI],
         "ng": [T.ngay_vn(x) for x in MAU_CHUOI], "tm": [T.html_ghi_chu_muc(T.the_muc(it)) for it in muc],
         "tmc": [[[k, t, T.html_doan(c)] for k, t, c in T.the_muc(it)["truong"]] for it in muc],
@@ -282,7 +292,8 @@ def test_bo_sinh_python_goi_nguon_chuan(tep, ham, can):
 
 def test_obsidian_chu_de_goi_nguon_chuan():
     goi = _goi_tbc(ast.parse((REPO / "tools" / "xuat_obsidian.py").read_text(encoding="utf-8")))
-    assert {"the_muc", "md_ket_luan", "md_nhan_manh", "tach_tieu_de", "van_ban_thuong"} <= goi
+    # noi_doan (v1.2): «Việc chờ bác sĩ» nhiều đoạn giữ « · », không ghép bằng dấu cách
+    assert {"the_muc", "md_ket_luan", "md_nhan_manh", "tach_tieu_de", "van_ban_thuong", "noi_doan"} <= goi
 
 
 def _dung_tbc(nut) -> set:
@@ -596,3 +607,24 @@ def test_bo_kiem_tuan_thu_do_markdown_bang_diem_bat_dong_cua_cua_ra():
     assert K._loi_dong(["Tú LTC và cs. (2025). HÀI LÒNG NGƯỜI BỆNH."]) == ""          # trích dẫn không chấm
     assert K._loi_dong(["Tuyệt đối KHÔNG dùng"]).startswith("CHỮ HOA")
     assert K._loi_dong(["hiệu lực 2023-10-09"]).startswith("ngày ISO")
+
+
+def test_bo_kiem_kenh_notebooklm(tmp_path, monkeypatch):
+    """Kênh NotebookLM (06/12/2026): bản chạy lệch nguồn ⇒ vi phạm; tệp .md chưa qua cửa ra ⇒ vi phạm; thư mục vắng ⇒ ⚪ chưa đo."""
+    K = _nap("kiem_chuan_trinh_bay_nlm_20261206", REPO / "tools" / "kiem_chuan_trinh_bay.py")
+    assert "notebooklm" in K.CAC_KENH and K.KIEM["notebooklm"] is K.kiem_notebooklm
+    nguon, chay, ra = tmp_path / "nguon.py", tmp_path / "tools" / "notebooklm_export.py", tmp_path / "ra"
+    monkeypatch.setattr(K, "NLM_NGUON", nguon)
+    monkeypatch.setattr(K, "NLM_CHAY", chay)
+    monkeypatch.setattr(K, "NLM_RA", ra)
+    assert K.kiem_notebooklm(5)["chua_do"] == 1                      # thư mục bản chạy vắng
+    chay.parent.mkdir()
+    ra.mkdir()
+    nguon.write_text("# ban moi\n", encoding="utf-8")
+    chay.write_text("# ban cu\n", encoding="utf-8")
+    (ra / "a.md").write_text(MD_RA, encoding="utf-8")
+    (ra / "b.md").write_text(MD_VAO, encoding="utf-8")
+    k = K.kiem_notebooklm(5)
+    assert (k["dat"], k["vi_pham"]) == (1, 2) and "lệch nguồn" in k["vi_du"][0] and "chưa qua cửa ra" in k["vi_du"][1]
+    chay.write_text("# ban moi\r\n\n", encoding="utf-8")            # chỉ khác CRLF/khoảng trắng cuối ⇒ trùng
+    assert K.kiem_notebooklm(5)["vi_pham"] == 1
