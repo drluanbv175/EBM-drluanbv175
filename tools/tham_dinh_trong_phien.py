@@ -29,10 +29,24 @@ BA LỆNH
 =============================================
 Sửa nhãn `design` qua BẢN NỐI TIẾP: đơn vị khai `design_cu` (phải khớp nhãn đang có), `design_moi` (phải thuộc bảng họ của
 cổng — `verify_dashboard.design_khong_nhan_dien` là False), `trich` NGUYÊN VĂN ≤ 15 từ từ toàn văn làm căn cứ, `ly_do`. Nhãn mới
-là TỔNG QUAN CÁC TỔNG QUAN (overview of reviews / umbrella review) thì `trich` phải chứa đúng cụm đó. Chỉ đổi `design` + nối
-`flag`; không đụng decision/gradeLevel/gradeSource/title.
+là TỔNG QUAN CÁC TỔNG QUAN (overview of reviews / umbrella review) thì `trich` phải chứa đúng cụm đó. Nhãn mới thuộc họ «tiêu
+chuẩn phân loại / định nghĩa chính thức» (`verify_dashboard.la_phan_loai_chinh_thuc`, 06/12/2026) thì `trich` phải chứa cụm
+phân loại/định nghĩa (classification/definition) VÀ mục phải khai `normativeBasis='official-classification'` — cổng chỉ miễn
+họ này với đúng loại quy phạm đó. Chỉ đổi `design` + nối `flag`; không đụng decision/gradeLevel/gradeSource/title.
 LUẬT «overview ≠ SR»: AMSTAR-2 là công cụ cho tổng quan hệ thống gồm nghiên cứu GỐC (Shea 2017, BMJ 358:j4008) ⇒ đơn vị
 `amstar2` trên mục mà nhãn/tiêu đề/nguồn hoặc toàn văn TỰ GỌI là overview/umbrella review bị TỪ CHỐI.
+
+THỬ NGHIỆM NGẪU NHIÊN CỤM · LỆCH CHÉO · KHÔNG GHI ĐÈ (06/12/2026 — lộ ra ở làn P2a)
+==========================================================================
+- `thiet_ke: "cum"`: RoB 2 bản cho thử nghiệm ngẫu nhiên CỤM (RoB 2 CRT, Eldridge và cộng sự, riskofbias.info, 2021) thêm
+  miền 1b «thời điểm nhận diện/tuyển người tham gia so với ngẫu nhiên hoá cụm» ngay sau D1 (khoá `D1b`). Trước đây công cụ chỉ
+  nhận song song/bắt chéo ⇒ phiên phải BỎ thử nghiệm cụm (INTERACT3) hoặc ép miền 1b vào D1 (Zhang 2004).
+- LỆCH CHÉO: cùng một bài (PMID của tệp đã đọc) cùng công cụ đã có thẩm định ở dashboard HIỆN HÀNH khác (hoặc ở đơn vị khác
+  trong cùng tệp kết quả) mà KẾT LUẬN khác ⇒ `kiem` in ⚠ và ghi `lech_cheo` vào `.kiem.json`; `ap-dung` ĐẶT CẠNH kết luận kia
+  trong `critical_appraisal.dat_canh`. Không đoán bên nào đúng, không chặn (hai người chấm có thể khác nhau hợp lệ).
+- KHÔNG GHI ĐÈ: mục đã có `critical_appraisal` (hoặc `rob`, với đơn vị RoB 2) khác rỗng ⇒ `ap-dung` bỏ đơn vị đó (thẩm định
+  cũ có thể của người);
+  muốn thay thì đặt cạnh qua lượt khác, không xoá âm thầm.
 
 BẤT BIẾN
 ========
@@ -71,6 +85,13 @@ TEN_MIEN_ROB = {"D1": "Ngẫu nhiên hóa", "D2": "Sai lệch can thiệp", "D3"
 # Thử nghiệm BẮT CHÉO: RoB 2 bản cho thiết kế bắt chéo thêm miền S (giai đoạn và tồn lưu) ngay sau D1.
 TEN_MIEN_ROB_CHEO = {"D1": TEN_MIEN_ROB["D1"], "DS": "Giai đoạn và tồn lưu (bắt chéo)",
                      **{k: v for k, v in TEN_MIEN_ROB.items() if k != "D1"}}
+# Thử nghiệm ngẫu nhiên CỤM: RoB 2 CRT thêm miền 1b (nhận diện/tuyển người tham gia sau khi đã biết phân bổ của cụm).
+TEN_MIEN_ROB_CUM = {"D1": TEN_MIEN_ROB["D1"], "D1b": "Nhận diện/tuyển người tham gia (thử nghiệm cụm)",
+                    **{k: v for k, v in TEN_MIEN_ROB.items() if k != "D1"}}
+THIET_KE_ROB = {None: TEN_MIEN_ROB, "song_song": TEN_MIEN_ROB, "bat_cheo": TEN_MIEN_ROB_CHEO, "cum": TEN_MIEN_ROB_CUM}
+NHAN_THIET_KE_ROB = {"bat_cheo": "Bắt chéo — RoB 2 bản cho thử nghiệm bắt chéo (thêm miền S: giai đoạn và tồn lưu)",
+                     "cum": "Ngẫu nhiên cụm — RoB 2 bản cho thử nghiệm cụm (RoB 2 CRT 2021; thêm miền 1b: nhận diện/tuyển "
+                            "người tham gia)"}
 TEN_MUC_ROB = {"l": "nguy cơ thấp", "s": "có quan ngại", "h": "nguy cơ cao"}
 # AMSTAR-2: 16 câu; câu THEN CHỐT theo Shea 2017 (bảng 3) — 2, 4, 7, 9, 11, 13, 15.
 AMSTAR_THEN_CHOT = frozenset({2, 4, 7, 9, 11, 13, 15})
@@ -90,6 +111,8 @@ NHAN_THIET_KE = "Nhãn thiết kế sửa trong phiên (%s): «%s» → «%s» �
 # nghiên cứu gốc: AMSTAR-2 không áp cho chính nó (Cochrane Handbook ch. V; báo cáo theo PRIOR).
 LA_OVERVIEW = re.compile(r"overviews? of (?:(?:systematic|cochrane|meta-analys\w*)\s+)*reviews|umbrella[- ]reviews?|"
                          r"reviews? of (?:systematic )?reviews|tổng quan (?:hệ thống )?(?:các|của các) tổng quan", re.I)
+# Cụm cho thấy văn bản TỰ GỌI là tiêu chuẩn phân loại / định nghĩa (đòi khi nhãn mới thuộc họ phân loại chính thức).
+LA_PHAN_LOAI = re.compile(r"classification|classify|definition|define[ds]?\b|nomenclature|phân loại|định nghĩa|danh pháp", re.I)
 NHAN_ETD = (" (Dự thảo EtD do máy lập trong phiên ngày %s từ dữ liệu của dashboard này — đánh giá vận hành, cần bác sĩ "
             "duyệt.)")
 
@@ -332,8 +355,8 @@ def chu_tuyet_doi(k: dict, tinh: dict, ngay: str) -> str:
 # ───────────────────────── xếp hạng theo thuật toán công bố ─────────────────────────
 
 def mien_cua(dv: dict) -> dict:
-    """Bộ miền RoB 2 của một đơn vị: thiết kế song song (5 miền) hoặc bắt chéo (thêm miền S)."""
-    return TEN_MIEN_ROB_CHEO if dv.get("thiet_ke") == "bat_cheo" else TEN_MIEN_ROB
+    """Bộ miền RoB 2 của một đơn vị: song song (5 miền) · bắt chéo (thêm miền S) · cụm (thêm miền 1b)."""
+    return THIET_KE_ROB.get(dv.get("thiet_ke"), TEN_MIEN_ROB)
 
 
 def tong_the_rob2(mien: dict, ten_mien: dict = TEN_MIEN_ROB) -> tuple[set, str]:
@@ -378,8 +401,8 @@ def _van_ban_chuan_cua(kho: Path, tep: str) -> str | None:
 
 def kiem_rob2(dv: dict, vb: str) -> tuple[dict, list[str]]:
     loi, mien = [], dv.get("mien") or {}
-    if dv.get("thiet_ke") not in (None, "song_song", "bat_cheo"):
-        loi.append("thiết kế «%s» không hỗ trợ (song_song/bat_cheo)" % dv.get("thiet_ke"))
+    if dv.get("thiet_ke") not in THIET_KE_ROB:
+        loi.append("thiết kế «%s» không hỗ trợ (song_song/bat_cheo/cum)" % dv.get("thiet_ke"))
     ten_mien = mien_cua(dv)
     thua = sorted(set(mien) - set(ten_mien))
     if thua:
@@ -426,8 +449,17 @@ def la_overview(*chuoi) -> bool:
     return any(LA_OVERVIEW.search(str(c or "")) for c in chuoi)
 
 
-def kiem_thiet_ke(dv: dict, vb: str, it: dict, nhan_dien) -> tuple[dict, list[str]]:
-    """Đơn vị sửa nhãn `design`. `nhan_dien(design) -> bool` là `verify_dashboard.design_khong_nhan_dien` (True = ngoài bảng)."""
+def _loai_quy_pham(it: dict) -> str:
+    """`normativeBasis` của mục — chấp nhận chuỗi hoặc đối tượng có khoá `loai`."""
+    nb = it.get("normativeBasis")
+    if isinstance(nb, dict):
+        nb = nb.get("loai")
+    return str(nb or "").strip()
+
+
+def kiem_thiet_ke(dv: dict, vb: str, it: dict, nhan_dien, la_phan_loai=None) -> tuple[dict, list[str]]:
+    """Đơn vị sửa nhãn `design`. `nhan_dien(design) -> bool` là `verify_dashboard.design_khong_nhan_dien` (True = ngoài bảng);
+    `la_phan_loai(design) -> bool` là `verify_dashboard.la_phan_loai_chinh_thuc` (None = cổng cũ chưa có họ này)."""
     loi = []
     cu, moi = str(dv.get("design_cu") or ""), str(dv.get("design_moi") or "").strip()
     if cu != str(it.get("design") or ""):
@@ -445,6 +477,13 @@ def kiem_thiet_ke(dv: dict, vb: str, it: dict, nhan_dien) -> tuple[dict, list[st
         loi.append("trích: %s" % x)
     elif la_overview(moi) and not la_overview(dv.get("trich")):
         loi.append("nhãn mới là tổng quan các tổng quan nhưng trích dẫn không chứa cụm overview/umbrella review")
+    if moi and la_phan_loai is not None and la_phan_loai(moi):
+        if not LA_PHAN_LOAI.search(str(dv.get("trich") or "")):
+            loi.append("nhãn mới thuộc họ tiêu chuẩn phân loại / định nghĩa chính thức nhưng trích dẫn không chứa cụm "
+                       "phân loại/định nghĩa (classification/definition)")
+        if _loai_quy_pham(it) != "official-classification":
+            loi.append("nhãn mới thuộc họ tiêu chuẩn phân loại / định nghĩa chính thức nhưng mục khai normativeBasis=«%s» — "
+                       "cổng chỉ miễn họ này với 'official-classification'" % (_loai_quy_pham(it) or "trống"))
     return {"design_moi": moi}, loi
 
 
@@ -538,7 +577,8 @@ def kiem_don_vi(dv: dict, kho: Path, doc_dash) -> dict:
                                           "không chấm AMSTAR-2 cho chính overview"], "tinh": {}}
         tinh, loi = kiem_amstar2(dv, vb)
     elif cc == "thiet_ke":
-        tinh, loi = kiem_thiet_ke(dv, vb, it, _vd(Path(kho).parent).design_khong_nhan_dien)
+        vd = _vd(Path(kho).parent)
+        tinh, loi = kiem_thiet_ke(dv, vb, it, vd.design_khong_nhan_dien, getattr(vd, "la_phan_loai_chinh_thuc", None))
         return {"dat": not loi, "loi": loi, "tinh": tinh}
     elif cc == "agree2":
         tinh, loi = kiem_agree2(dv, vb)
@@ -554,6 +594,116 @@ def kiem_don_vi(dv: dict, kho: Path, doc_dash) -> dict:
         if t:
             tinh["tuyet_doi"] = t
     return {"dat": not loi, "loi": loi, "tinh": tinh}
+
+
+# ───────────────────────── lệch chéo: cùng bài · cùng công cụ · kết luận khác ─────────────────────────
+
+TEN_CONG_CU = {"rob2": "RoB 2", "amstar2": "AMSTAR-2", "agree2": "AGREE II"}
+_MUC_ROB_CHU = {v: k for k, v in TEN_MUC_ROB.items()}
+_TEN_HIEN_HANH = re.compile(r"(WebDashboard_.+)_(\d{8})\.html")
+
+
+def pmid_cua_tep(tep: str) -> str:
+    m = re.match(r"PMID-(\d+)_", str(tep or ""))
+    return m.group(1) if m else ""
+
+
+def muc_cua_don_vi(dv: dict, tinh: dict) -> str | None:
+    """Kết luận tóm tắt SO SÁNH ĐƯỢC của một đơn vị đạt: RoB 2 → l/s/h · AMSTAR-2 → xếp hạng · AGREE II → «n/7»."""
+    cc = dv.get("cong_cu")
+    if cc == "rob2":
+        return (dv.get("tong_the") or {}).get("muc")
+    if cc == "amstar2":
+        return tinh.get("xep_hang")
+    if cc == "agree2":
+        d = (dv.get("tong_the") or {}).get("diem")
+        return "%s/7" % d if d is not None else None
+    return None
+
+
+def muc_cua_muc(cc: str, it: dict) -> str | None:
+    """Cùng phép tóm tắt, đọc từ một mục ĐÃ CÓ trong dashboard; không đọc được ⇒ None («không so được» ≠ «lệch»)."""
+    ca = it.get("critical_appraisal")
+    if not isinstance(ca, dict) or ca.get("cong_cu") != TEN_CONG_CU.get(cc):
+        return None
+    kl = str(ca.get("ket_luan") or "")
+    if cc == "rob2":
+        rob = it.get("rob")
+        if isinstance(rob, dict) and rob.get("Tổng thể") in MUC_ROB:
+            return rob["Tổng thể"]
+        m = re.search("|".join(map(re.escape, _MUC_ROB_CHU)), kl)
+        return _MUC_ROB_CHU[m.group(0)] if m else None
+    if cc == "amstar2":
+        m = re.search(r"Độ tin cậy tổng thể: (Rất thấp|Thấp|Trung bình|Cao)", kl)
+        return {v: k for k, v in XEP_AMSTAR.items()}[m.group(1)] if m else None
+    m = re.search(r"tổng thể (\d)/7", kl)
+    return "%s/7" % m.group(1) if m else None
+
+
+def ban_hien_hanh(dash: Path) -> list[Path]:
+    """Dashboard HIỆN HÀNH: mỗi gốc tên (bỏ hậu tố _YYYYMMDD) giữ bản ngày lớn nhất — bản nối tiếp thay bản trước."""
+    moi: dict[str, tuple[str, Path]] = {}
+    for f in Path(dash).glob("WebDashboard_*.html"):
+        m = _TEN_HIEN_HANH.fullmatch(f.name)
+        if m and (m.group(1) not in moi or m.group(2) > moi[m.group(1)][0]):
+            moi[m.group(1)] = (m.group(2), f)
+    return sorted(f for _, f in moi.values())
+
+
+class TimLechCheo:
+    """Tìm thẩm định đã có của CÙNG bài (PMID) bằng CÙNG công cụ ở dashboard hiện hành KHÁC chủ đề, kết luận khác.
+    Chỉ đặt cạnh — không đoán bên nào đúng, không chặn."""
+
+    def __init__(self, dash: Path, doc_dashboard):
+        self.dash, self.doc = Path(dash), doc_dashboard
+        self._hh: list[Path] | None = None
+        self._chu: dict[Path, str] = {}
+        self._data: dict[Path, dict | None] = {}
+
+    def _goc(self, ten: str) -> str:
+        m = _TEN_HIEN_HANH.fullmatch(str(ten or ""))
+        return m.group(1) if m else str(ten or "")
+
+    def tim(self, dv: dict, muc_moi: str | None) -> list[dict]:
+        cc, pmid = dv.get("cong_cu"), pmid_cua_tep(dv.get("tep"))
+        if cc not in TEN_CONG_CU or not pmid or muc_moi is None:
+            return []
+        if self._hh is None:
+            self._hh = ban_hien_hanh(self.dash)
+        ra, goc_minh, dau = [], self._goc(dv.get("dash")), "PMID-%s_" % pmid
+        for f in self._hh:
+            if self._goc(f.name) == goc_minh:
+                continue
+            if f not in self._chu:
+                self._chu[f] = f.read_text(encoding="utf-8", errors="ignore")
+            if pmid not in self._chu[f] or "critical_appraisal" not in self._chu[f]:
+                continue
+            if f not in self._data:
+                self._data[f] = self.doc(f)
+            for it in (self._data[f] or {}).get("items") or []:
+                ca = it.get("critical_appraisal")
+                if not isinstance(ca, dict):
+                    continue
+                if str(it.get("pmid") or "").strip() != pmid and not str(ca.get("tep_da_doc") or "").startswith(dau):
+                    continue
+                m = muc_cua_muc(cc, it)
+                if m is not None and m != muc_moi:
+                    ra.append({"dashboard": f.name, "item": it.get("id"), "ket_luan": ca.get("ket_luan", ""),
+                               "nguoi_danh_gia": ca.get("nguoi_danh_gia", ""), "ngay": ca.get("ngay", "")})
+        return ra
+
+
+def lech_trong_tep(cac: list[tuple[dict, str | None]]) -> dict[int, list[dict]]:
+    """Lệch GIỮA các đơn vị đạt của cùng tệp kết quả: cùng PMID + công cụ, kết luận khác ⇒ {chỉ số: [đơn vị kia]}."""
+    ra: dict[int, list[dict]] = {}
+    for i, (a, ma) in enumerate(cac):
+        for j, (b, mb) in enumerate(cac):
+            if i != j and ma is not None and mb is not None and ma != mb and a.get("cong_cu") == b.get("cong_cu") \
+                    and pmid_cua_tep(a.get("tep")) and pmid_cua_tep(a.get("tep")) == pmid_cua_tep(b.get("tep")):
+                ra.setdefault(i, []).append({"dashboard": b.get("dash"), "item": b.get("item"),
+                                             "ket_luan": "(cùng tệp kết quả) %s" % mb, "nguoi_danh_gia": "",
+                                             "ngay": ""})
+    return ra
 
 
 # ───────────────────────── ghi bản nối tiếp (JS-aware) ─────────────────────────
@@ -715,8 +865,8 @@ def doi_cho_muc(it: dict, dv: dict, kq: dict, ngay_vn: str, co_toan_van: bool, n
         doi["rob"] = rob
         ca["ket_cuc_danh_gia"] = dv.get("ket_cuc", "")
         ca["ket_luan"] = "Tổng thể: %s" % TEN_MUC_ROB[dv["tong_the"]["muc"]]
-        if dv.get("thiet_ke") == "bat_cheo":
-            ca["thiet_ke"] = "Bắt chéo — RoB 2 bản cho thử nghiệm bắt chéo (thêm miền S: giai đoạn và tồn lưu)"
+        if dv.get("thiet_ke") in NHAN_THIET_KE_ROB:
+            ca["thiet_ke"] = NHAN_THIET_KE_ROB[dv["thiet_ke"]]
         ca["mien"] = {ten_mien[k]: {"muc": TEN_MUC_ROB[mien[k]["muc"]], "ly_do": mien[k].get("ly_do", ""),
                                         "trich": mien[k].get("trich", ""), "vi_tri": mien[k].get("vi_tri", "")}
                       for k in ten_mien}
@@ -731,6 +881,8 @@ def doi_cho_muc(it: dict, dv: dict, kq: dict, ngay_vn: str, co_toan_van: bool, n
         ca["diem_mien_pct"] = tinh["diem_mien_pct"]
         ca["muc"] = dv["muc"]
         ca["ly_do_tong_the"] = dv["tong_the"].get("ly_do", "")
+    if kq.get("lech_cheo"):
+        ca["dat_canh"] = [dict(x) for x in kq["lech_cheo"]]
     doi["critical_appraisal"] = ca
     if co_toan_van:
         doi["appraisalCompleteness"] = "full"
@@ -896,17 +1048,32 @@ def lenh_kiem(a) -> int:
             bo_nho[ten] = xo.doc_dashboard(dash / ten)[0]
         return bo_nho[ten]
     kq = _doc_ket_qua(Path(a.ket_qua))
-    ra, dat = [], 0
+    ra, dat, cac = [], 0, []
+    tim = TimLechCheo(dash, lambda f: xo.doc_dashboard(f)[0])
     for dv in kq["don_vi"]:
         r = kiem_don_vi(dv, dash / "toan_van_oa", doc_dash)
+        muc = muc_cua_don_vi(dv, r["tinh"]) if r["dat"] else None
+        cac.append((dv, muc))
+        if r["dat"]:
+            r["lech_cheo"] = tim.tim(dv, muc)
         ra.append({"dash": dv.get("dash"), "item": dv.get("item"), "cong_cu": dv.get("cong_cu"), **r})
         dat += r["dat"]
         print("%s %-48s %-8s %-8s %s" % ("🟢" if r["dat"] else "🔴", str(dv.get("dash"))[27:75], dv.get("item") or "-",
                                          dv.get("cong_cu"), "; ".join(r["loi"])[:300] or json.dumps(r["tinh"],
                                                                                                     ensure_ascii=False)[:200]))
+    for i, ds in lech_trong_tep(cac).items():
+        ra[i].setdefault("lech_cheo", []).extend(ds)
+    so_lech = 0
+    for r in ra:
+        for x in r.get("lech_cheo") or []:
+            so_lech += 1
+            print("⚠ LỆCH CHÉO %s %s (%s): kết luận khác ở %s %s — «%s» — ĐẶT CẠNH, không đoán bên đúng" % (
+                str(r.get("dash"))[27:75], r.get("item"), r.get("cong_cu"), x["dashboard"][27:75], x["item"],
+                str(x["ket_luan"])[:120]))
     tep_ra = Path(str(a.ket_qua) + ".kiem.json")
     tep_ra.write_text(json.dumps({"ket_qua": ra}, ensure_ascii=False, indent=1), encoding="utf-8", newline="\n")
-    print("Đạt %d/%d đơn vị · ghi %s" % (dat, len(ra), tep_ra.name))
+    print("Đạt %d/%d đơn vị%s · ghi %s" % (dat, len(ra), (" · %d lệch chéo (đặt cạnh)" % so_lech) if so_lech else "",
+                                          tep_ra.name))
     return MA_OK if dat == len(ra) else MA_KHONG_DAT
 
 
@@ -927,6 +1094,7 @@ def lenh_ap_dung(a) -> int:
     nhom: dict[str, list] = {}
     for dv in kq["don_vi"]:
         nhom.setdefault(dv.get("dash"), []).append(dv)
+    tim_lech = TimLechCheo(dash, lambda f: xo.doc_dashboard(f)[0])
     ma = MA_OK
     for ten, ds in nhom.items():
         goc = dash / ten
@@ -939,16 +1107,27 @@ def lenh_ap_dung(a) -> int:
         da_co: dict[str, set] = {}
         etd = None
         bo_qua = []
+        dat_ds = []
         for dv in ds:
             r = kiem_don_vi(dv, dash / "toan_van_oa", lambda _t, _d=data: _d)
             if not r["dat"]:
                 bo_qua.append("%s/%s: %s" % (dv.get("item") or "etd", dv.get("cong_cu"), "; ".join(r["loi"])[:160]))
                 continue
+            dat_ds.append((dv, r))
+        cac = [(dv, muc_cua_don_vi(dv, r["tinh"])) for dv, r in dat_ds]
+        trong_tep = lech_trong_tep(cac)
+        for i, (dv, r) in enumerate(dat_ds):
+            r["lech_cheo"] = tim_lech.tim(dv, cac[i][1]) + trong_tep.get(i, [])
             if dv["cong_cu"] == "etd":
                 etd = dict(dv["etd"])
                 etd["recommendation"] = str(etd["recommendation"]).rstrip() + NHAN_ETD % ngay_vn
                 continue
             it = next(x for x in data["items"] if x.get("id") == dv["item"])
+            if dv["cong_cu"] in TEN_CONG_CU and (it.get("critical_appraisal") or
+                                                 (dv["cong_cu"] == "rob2" and it.get("rob"))):
+                bo_qua.append("%s: đã có thẩm định (critical_appraisal/rob) — KHÔNG ghi đè; đặt cạnh qua lượt khác"
+                              % dv["item"])
+                continue
             pmid = str(it.get("pmid") or "").strip()
             co_tv = bool(pmid) and bool(vd.co_toan_van_trong_kho(pmid, dash / "toan_van_oa"))
             loai = "thiet_ke" if dv["cong_cu"] == "thiet_ke" else "tham_dinh"

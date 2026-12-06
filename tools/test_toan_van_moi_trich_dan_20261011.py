@@ -7,6 +7,7 @@ Bác sĩ: «đảm bảo tất cả phải được kiểm tra, đọc và tải
 from __future__ import annotations
 
 import importlib.util
+import re
 from pathlib import Path
 
 import pytest
@@ -80,7 +81,8 @@ def test_tran_van_ap_dung_khi_khai_ro(tmp_path, kho, monkeypatch):
     noi, lenh, _ = _chay_main(tmp_path, kho, monkeypatch, extra=["--tran", "2"])
     gom = next(c for c in lenh if "gom_toan_van_dashboard.py" in c[1])
     assert gom[gom.index("--pmid") + 1: gom.index("--unpaywall")] == ["111", "222"]
-    assert "DỜI sang lượt sau: 333, 444" in noi
+    # Phiếu ghi qua cửa ra Markdown chung (06/12/2026): «DỜI» nhấn mạnh ⇒ «**dời**» — cùng nội dung, đúng chuẩn trình bày.
+    assert "**dời** sang lượt sau: 333, 444" in noi and "DỜI" not in noi
 
 
 def test_khong_co_co_thi_giu_hanh_vi_cu(tmp_path, kho, monkeypatch):
@@ -113,3 +115,13 @@ def test_bo_nam_chay_toan_van_truoc_endnote():
     assert "buoc_endnote(py, dash, verified)" in than_main[i_en:]
     than_tv = src[src.index("def buoc_toan_van("):src.index("def lenh_endnote(")]
     assert '"--moi-trich-dan"' in than_tv
+
+
+def test_phieu_ghi_qua_cua_ra_markdown_chung(tmp_path, kho, monkeypatch):
+    """06/12/2026: phiếu toàn văn là sản phẩm người đọc trong `derivatives/` ⇒ tệp phải là ĐIỂM BẤT ĐỘNG của cửa ra chung
+    `chuan_hoa_md` (không tiêu đề CHỮ HOA, không mốc ISO trong chữ hiển thị) — đúng phép đo kênh bộ năm của kiem_chuan_trinh_bay."""
+    noi, _, _ = _chay_main(tmp_path, kho, monkeypatch)
+    tbc = tv._nap_tbc()
+    assert tbc is not None and tbc.chuan_hoa_md(noi) == noi
+    assert noi.startswith("# Toàn văn theo chủ đề — ") and "TOÀN VĂN THEO CHỦ ĐỀ" not in noi
+    assert not re.search(r"20\d\d-[01]\d-[0-3]\dT", noi)

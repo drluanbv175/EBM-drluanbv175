@@ -218,7 +218,9 @@ class XepHang(unittest.TestCase):
         cheo = dict(LLLLL, DS="l")
         self.assertEqual(T.kiem_rob2(_rob(cheo, "l", thiet_ke="bat_cheo"), vb)[1], [])
         self.assertTrue(any("miền lạ" in x for x in T.kiem_rob2(_rob(cheo, "l"), vb)[1]))
-        self.assertTrue(any("không hỗ trợ" in x for x in T.kiem_rob2(_rob(LLLLL, "l", thiet_ke="cum"), vb)[1]))
+        # 06/12/2026: «cum» nay được hỗ trợ (RoB 2 CRT, thêm D1b) ⇒ thiếu D1b phải báo; thiết kế lạ thật vẫn bị từ chối.
+        self.assertTrue(any(x.startswith("D1b:") for x in T.kiem_rob2(_rob(LLLLL, "l", thiet_ke="cum"), vb)[1]))
+        self.assertTrue(any("không hỗ trợ" in x for x in T.kiem_rob2(_rob(LLLLL, "l", thiet_ke="bac_thang"), vb)[1]))
 
     def test_amstar2_shea(self):
         co = {str(i): "co" for i in range(1, 17)}

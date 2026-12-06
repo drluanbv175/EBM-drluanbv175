@@ -85,6 +85,30 @@ def items(b):
     return out
 
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+try:
+    import trinh_bay_chuan as TBC  # noqa: E402 — nguồn chuẩn trình bày toàn hệ (06/12/2026), cùng thư mục
+except ImportError:  # bản chạy ngoài git (EBM-Dashboards/tools, EBM_MASTER/skill_assets) chưa có tệp ⇒ nạp từ nguồn chuẩn của repo
+    _d = os.path.dirname(os.path.abspath(__file__))
+    while True:
+        _nguon = os.path.join(_d, "sync", "skills", "cap-nhat-chung-cu-y-khoa", "tools")
+        if os.path.isfile(os.path.join(_nguon, "trinh_bay_chuan.py")):
+            sys.path.append(_nguon)
+            break
+        _cha = os.path.dirname(_d)
+        if _cha == _d:
+            break
+        _d = _cha
+    import trinh_bay_chuan as TBC  # noqa: E402
+
+
+def y_ket_luan(conclusion):
+    """Các ý CHÍNH của kết luận theo chuẩn (đoạn mở + ý đánh số; KHÔNG gồm lịch sử cập nhật / giới hạn — sản phẩm phái sinh chỉ cần
+    thông điệp hiện hành). Chữ hoa nhấn mạnh ⇒ in đậm Markdown."""
+    k = TBC.cau_truc_ket_luan(conclusion or "")
+    return [TBC.md_nhan_manh(c) for c in k["mo_dau"]] + [" ".join(TBC.md_nhan_manh(TBC.hoa_dau(c)) for c in khoi) for khoi in k["y"]]
+
+
 def slug_of(path):
     s = os.path.basename(path)
     s = re.sub(r"^WebDashboard_EBM_(VanDeCuThe_)?", "", s)
@@ -93,7 +117,11 @@ def slug_of(path):
 
 
 def li(xs):
-    return "\n".join("- " + x for x in xs) if xs else "- —"
+    return "\n".join("- " + TBC.md_nhan_manh(x) for x in xs) if xs else "- —"
+
+
+def so(xs):
+    return "\n".join("%d. %s" % (i, x) for i, x in enumerate(xs, 1)) if xs else "—"
 
 
 def main():
@@ -109,19 +137,20 @@ def main():
 
     html = open(a.file, encoding="utf-8").read()
     b = block(html)
-    q = meta(b, "question") or "Vấn đề lâm sàng"
-    upd = meta(b, "updated") or ""
+    q = TBC.van_ban_thuong(TBC.tach_tieu_de(meta(b, "question") or "Vấn đề lâm sàng")[0])   # tiêu đề chỉ nêu chủ đề
+    upd = TBC.ngay_vn(meta(b, "updated") or "")
     conclusion = meta(b, "conclusion")
+    y_kl = y_ket_luan(conclusion)
     doNow, dontDo, redFlags = arr(b, "doNow"), arr(b, "dontDo"), arr(b, "redFlags")
     its = items(b)
     os.makedirs(a.outdir, exist_ok=True)
     slug = slug_of(a.file)
 
     # 1) Tờ dặn người bệnh (BẢN NHÁP)
-    patient = """# TỜ DẶN NGƯỜI BỆNH — {q}
+    patient = """# Tờ dặn người bệnh — {q}
 *Ngày: {upd}*
 
-> **BẢN NHÁP TỰ ĐỘNG** — rà lại NGÔN NGỮ PHỔ THÔNG, **BỎ liều & thuật ngữ kỹ thuật**, trước khi in/phát.
+> **Bản nháp tự động** — rà lại **ngôn ngữ phổ thông**, **bỏ liều & thuật ngữ kỹ thuật**, trước khi in/phát.
 
 **Tóm tắt**
 {conclusion}
@@ -137,36 +166,38 @@ def main():
 
 ---
 *Thông tin tham khảo — **không thay thế tư vấn của bác sĩ của bạn**.*
-""".format(q=q, upd=upd, conclusion=conclusion or "—", do=li(doNow), rf=li(redFlags), dont=li(dontDo))
+""".format(q=q, upd=upd, conclusion=so(y_kl), do=li(doNow), rf=li(redFlags), dont=li(dontDo))
 
     # 2) Dàn ý slide (FAITHFUL — giữ kỹ thuật + PMID)
     rows = []
     for i, it in enumerate(its, 1):
-        eff = (" — " + it["effectText"]) if it["effectText"] else ""
+        eff_chinh = TBC.phan_doan(it["effectText"])["chinh"] if it["effectText"] else []
+        eff = (" — " + " ".join(TBC.md_nhan_manh(c) for c in eff_chinh)) if eff_chinh else ""
         gr = GRADE.get(it["grade"], it["grade"] or "")
         dc = DEC.get(it["decision"], it["decision"] or "")
         pm = (" · PMID " + it["pmid"]) if it["pmid"] else ""
         rows.append("{i}. **{t}**{eff} — *GRADE {gr} · {dc}*{pm} ({src})".format(
-            i=i + 2, t=it["title"], eff=eff, gr=gr, dc=dc, pm=pm, src=it["source"]))
-    slide = """# DÀN Ý SLIDE — {q}
+            i=i + 2, t=TBC.van_ban_thuong(it["title"]), eff=eff, gr=gr, dc=dc, pm=pm, src=it["source"]))
+    slide = """# Dàn ý slide — {q}
 *Nạp vào skill dao-tao-slide-tai-lieu-y-khoa để xuất .pptx. Giữ số liệu + PMID.*
 
 1. **Tiêu đề:** Cập nhật chứng cứ — {q} ({upd})
-2. **Tóm tắt thực hành:** {conclusion}
+2. **Tóm tắt thực hành:**
+{conclusion}
 {rows}
 {nslide}. **Cờ đỏ / chuyển tuyến:** {rf}
-{nslide2}. **Tài liệu tham khảo (Vancouver) + disclaimer "Cần bác sĩ kiểm chứng"**
+{nslide2}. **Tài liệu tham khảo (Vancouver) + disclaimer “Cần bác sĩ kiểm chứng”**
 
 *Mọi số liệu trích đúng nguồn từ bản cập nhật đã PASS cổng liêm chính.*
-""".format(q=q, upd=upd, conclusion=conclusion or "—", rows="\n".join(rows),
+""".format(q=q, upd=upd, conclusion="\n".join("    - " + x for x in y_kl) or "    - —", rows="\n".join(rows),
            nslide=len(its) + 3, nslide2=len(its) + 4, rf="; ".join(redFlags) or "—")
 
     # 3) Kịch bản TikTok (BẢN NHÁP)
     pts = doNow[:3]
-    tiktok = """# KỊCH BẢN TIKTOK — {q} (~45s)
+    tiktok = """# Kịch bản TikTok — {q} (~45s)
 *Giọng: HoaiMy · Phụ đề động: bật · Overlay: "Thông tin tham khảo — không thay tư vấn bác sĩ"*
 
-> **BẢN NHÁP TỰ ĐỘNG** — rà ngôn ngữ đời thường, **bỏ liều**. Video thật: skill `tao-video-tiktok`.
+> **Bản nháp tự động** — rà ngôn ngữ đời thường, **bỏ liều**. Video thật: skill `tao-video-tiktok`.
 
 **[Hook]** {hook}
 
@@ -177,13 +208,14 @@ def main():
 
 ---
 *Bác sĩ duyệt trước khi đăng. Không dùng PII/ảnh bệnh nhân thật.*
-""".format(q=q, hook=(conclusion[:90] + "…") if conclusion else q,
+""".format(q=q, hook=(lambda h: (h[:90] + "…") if len(h) > 90 else h)(TBC.van_ban_thuong(y_kl[0].replace("**", ""))) if y_kl else q,
            pts="\n".join("• " + x for x in pts) or "• —", rf="; ".join(redFlags[:2]) or "—")
 
     written = []
     for suffix, content in [("to-dan-nguoi-benh", patient), ("slide-outline", slide), ("kich-ban-tiktok", tiktok)]:
         path = os.path.join(a.outdir, "%s_%s.md" % (slug, suffix))
-        open(path, "w", encoding="utf-8").write(content)
+        # CỬA RA Markdown (chuẩn trình bày toàn hệ, 06/12/2026): cả tiêu đề, nhãn viết cứng lẫn chữ dữ liệu theo nguồn chuẩn.
+        open(path, "w", encoding="utf-8").write(TBC.chuan_hoa_md(content))
         written.append(path)
         print("  + " + path)
     print("Đã sinh %d sản phẩm phái sinh. Slide=faithful; tờ dặn & TikTok = BẢN NHÁP cần rà ngôn ngữ phổ thông." % len(written))

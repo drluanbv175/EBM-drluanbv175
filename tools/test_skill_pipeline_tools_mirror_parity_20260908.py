@@ -42,6 +42,7 @@ TOOL_DUNG_CHUNG = (
     "drug_safety_scan.py",
     "make_derivatives.py",
     "build_dashboard_docx.py",
+    "trinh_bay_chuan.py",          # nguồn chuẩn trình bày toàn hệ (06/12/2026) — bộ sinh của cả hai skill nạp cùng thư mục
 )
 
 
