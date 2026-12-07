@@ -159,7 +159,7 @@ def _ds(x) -> list[dict]:
 # tuần có nhãn tuổi khi không đo sống được). Mục cùng nguồn của LƯỢT TUẦN ở trang này chỉ dùng khi hòm việc KHÔNG đọc được —
 # trước đây cùng một lớp hiện hai lần (đếm đôi ⚪), và sau N1 còn là hai con số khác ngày trên cùng trang.
 # Cùng tập với `tu_de_xuat_viec.NGUON_LOP_HE_GOVERNOR` — test đối chiếu.
-NGUON_LOP_HE_GOVERNOR = frozenset({"kiem_chung_he_thong", "giam_sat_agent", "lop_quy_chuan"})
+NGUON_LOP_HE_GOVERNOR = frozenset({"kiem_chung_he_thong", "giam_sat_agent", "lop_quy_chuan", "yeu_cau_hoan_thien"})
 
 
 def _chung_gov(gv: Nguon, khoa: str, hv: Nguon) -> list[dict]:
@@ -191,7 +191,8 @@ def dem(hv: Nguon, gv: Nguon) -> dict:
     if gv.du_lieu is not None:
         dt_ = _ds(gv.du_lieu.get("de_tai"))
         d["so_goi_ky"] = sum(len(_ds(t.get("goi_ky"))) for t in dt_)
-        d["so_viec_nguoi_co_vai"] = sum(len(_ds(t.get("cho_nguoi"))) + len(_ds(t.get("cong_chan_bao"))) for t in dt_)
+        d["so_viec_nguoi_co_vai"] = (sum(len(_ds(t.get("cho_nguoi"))) + len(_ds(t.get("cong_chan_bao"))) for t in dt_)
+                                     + len(_chung_gov(gv, "viec_nguoi_chung", hv)))
         d["so_cho_toi_luot"] = sum(len(_ds(t.get("cho_toi_luot"))) for t in dt_)
         d["so_vo_khoa"] = sum(len(_ds(t.get("vo_khoa"))) for t in dt_)
         khong += sum(len(_ds(t.get("khong_do"))) for t in dt_) + len(_chung_gov(gv, "khong_do_chung", hv))
@@ -327,6 +328,13 @@ def dung_trang(hv: Nguon, gv: Nguon, *, thu_muc_chi_muc: str, chi_ngay: bool = F
             for v in _ds(t.get("cong_chan_bao")):
                 L.append(_dong_viec_gov(v, "🔔 cổng chặn — bác sĩ quyết mở/cho qua · "))
             L += [_dong_viec_gov(v) for v in _ds(t.get("cho_nguoi"))]
+            L.append("")
+        # 07/12/2026 (R-29): việc 👤 của lớp hệ thống (không thuộc đề tài) — hòm việc đọc được thì nó đã mang bản sống.
+        chung_nguoi = _chung_gov(gv, "viec_nguoi_chung", hv)
+        if chung_nguoi:
+            co = True
+            L += ["### Toàn hệ — lớp hệ thống", ""]
+            L += [_dong_viec_gov(v) for v in chung_nguoi]
             L.append("")
         if not co:
             L += ["Không có việc người có vai trong lượt này.", ""]

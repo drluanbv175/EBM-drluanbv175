@@ -2463,7 +2463,9 @@ PY_VENV_GOVERNOR = "~/.ebm-venv/bin/python"
 # 05/12/2026 (kiểm toán, việc N1): ba lớp hệ thống của governor (kiểm chứng · giám sát agent · quy chuẩn) đo SỐNG qua
 # `governor_nghien_cuu.py lop-he --json` thay cho phần tương ứng của lượt tuần đã lưu. `nguon` = tên công cụ bỏ «.py»
 # (governor `do_lop_he`); `tools/obsidian_viec_cho.py` giữ bản sao cùng tập — test đối chiếu.
-NGUON_LOP_HE_GOVERNOR = frozenset({"kiem_chung_he_thong", "giam_sat_agent", "lop_quy_chuan"})
+# 07/12/2026 (R-29): lớp thứ tư — sổ yêu cầu hoàn thiện của bác sĩ (`yeu_cau_hoan_thien`); mục «chờ bác sĩ duyệt» của
+# các lớp đến qua `viec_nguoi` (sống) / `viec_nguoi_chung` (lượt tuần) ⇒ dòng 👤 ưu tiên 3, không đổi mã thoát.
+NGUON_LOP_HE_GOVERNOR = frozenset({"kiem_chung_he_thong", "giam_sat_agent", "lop_quy_chuan", "yeu_cau_hoan_thien"})
 SCHEMA_LOP_HE_GOVERNOR = "ebm.governor_lop_he/1"
 
 
@@ -2497,7 +2499,10 @@ def lop_he_governor_song(goc_mea: Path, giay: int = 300) -> dict | None:
         kq = None
     if (not isinstance(kq, dict) or kq.get("schema") != SCHEMA_LOP_HE_GOVERNOR
             or not isinstance(kq.get("khong_do"), list) or not isinstance(kq.get("viec_he"), list)
-            or not all(isinstance(x, dict) for x in kq["khong_do"] + kq["viec_he"])):
+            or not all(isinstance(x, dict) for x in kq["khong_do"] + kq["viec_he"])
+            or not isinstance(kq.setdefault("viec_nguoi", []), list)
+            or not all(isinstance(x, dict) for x in kq["viec_nguoi"])):
+        # `viec_nguoi` (07/12/2026) vắng ở repo y khoa cũ ⇒ coi là rỗng; có mà sai khuôn ⇒ không tin cả kết quả.
         _ghi_chet(nhan, f"mã thoát {r.returncode}, đầu ra không đọc được (repo y khoa đã có lệnh lop-he chưa?)")
         return None
     # Mã thoát nói một đằng, danh sách nói một nẻo ⇒ không tin cả hai (fail-closed, không đoán chiều).
@@ -2544,6 +2549,10 @@ def giac_quan_governor_nghien_cuu(goc_mea: Path | None = None, bay_gio: dt.datet
             _CHUA_DO.append(f"{nhan_song}: {str(x.get('mo_ta'))[:140]}")
         for x in song["viec_he"]:
             viec_song.append((2, "🤖", f"{nhan_song}: {str(x.get('mo_ta'))[:140]}",
+                              str(x.get("lenh") or "python3 tools/governor_nghien_cuu.py lop-he")))
+        # 07/12/2026 (R-29): mục đã có dự thảo + gói 8 thành phần, chờ lời duyệt nguyên văn của bác sĩ ⇒ 👤.
+        for x in song["viec_nguoi"]:
+            viec_song.append((3, "👤", f"{nhan_song}: {str(x.get('mo_ta'))[:140]}",
                               str(x.get("lenh") or "python3 tools/governor_nghien_cuu.py lop-he")))
     try:
         kq = json.loads((goc_mea / "state" / "governor" / "luot-gan-nhat.json").read_text(encoding="utf-8"))
@@ -2594,6 +2603,11 @@ def giac_quan_governor_nghien_cuu(goc_mea: Path | None = None, bay_gio: dt.datet
         if _la_lop_he(x) and song is not None:
             continue
         viec.append((2, "🤖", f"Research Governor: {_mo(x)}" + (nhan_chup if _la_lop_he(x) else ""),
+                     str((x or {}).get("lenh") or lenh_luot)))
+    for x in kq.get("viec_nguoi_chung") or []:
+        if _la_lop_he(x) and song is not None:
+            continue
+        viec.append((3, "👤", f"Research Governor: {_mo(x)}" + (nhan_chup if _la_lop_he(x) else ""),
                      str((x or {}).get("lenh") or lenh_luot)))
     for st in kq["de_tai"]:
         if not isinstance(st, dict):
