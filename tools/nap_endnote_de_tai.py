@@ -855,9 +855,17 @@ def _chay_bien_nhan(study: str, thu_muc: Path, *, endnote, kho: Path | None, bc:
     tep = tvt.ghi_bien_nhan(thu_muc, study, bn)
     kq = tvt.danh_gia(thu_muc, study)
     dem = kq.get("dem") or {}
-    print(f"   📄 Biên nhận toàn văn: {len(bn['muc'])} TLTK — có {dem.get('co', 0)} · còn làn chưa thử "
+    # 07/12/2026: hai TẬP khác nhau, hai dòng. `danh_gia` (G10-AUTO-12) chỉ chấm TLTK của văn bản; định danh luận cứ
+    # ngoài TLTK được chấm ở `chuan_khoa` của từng khâu. Dòng cũ in «67 TLTK — có 59 … (DAT)» trên C1a: 67 là số mục biên
+    # nhận (59 TLTK + 8 luận cứ G0), còn 59 và DAT là của riêng TLTK — 3 luận cứ chưa có toàn văn không hiện ở đâu.
+    lc = [m for m in bn["muc"] if str(m.get("tai_lieu") or "").startswith("LUAN_CU_")]
+    print(f"   📄 Biên nhận toàn văn: {len(bn['muc']) - len(lc)} TLTK — có {dem.get('co', 0)} · còn làn chưa thử "
           f"{dem.get('chua_thu_het', 0)} · KHÔNG lấy được {dem.get('khong_lay_duoc', 0)} · chưa đo {dem.get('khong_do', 0)}"
-          f" → {tep.name} ({kq['trang_thai']})")
+          f" → {tep.name} ({kq['trang_thai']}, luật toàn văn trên TLTK)")
+    if lc:
+        print(f"   📄 + {len(lc)} định danh luận cứ ngoài TLTK (KHÔNG nằm trong {kq['trang_thai']} ở trên; chấm ở chuẩn khoá "
+              f"từng khâu): {dem_luan_cu(tvt, lc)} — danh sách đủ mọi khâu: (repo y khoa) python3 tools/chuan_khoa.py "
+              f"trich-dan --study {study}")
     n_phai_loai, n_giu, n_cho_kiem = dem_phai_loai(kq)
     if n_phai_loai:
         print(f"   🔴 {n_phai_loai} TLTK không lấy được toàn văn và không được giữ hợp lệ ⇒ loại: (repo y khoa) python3 "
@@ -870,6 +878,20 @@ def _chay_bien_nhan(study: str, thu_muc: Path, *, endnote, kho: Path | None, bc:
     if n_giu:
         print(f"   🟢 {n_giu} TLTK không lấy được toàn văn được GIỮ hợp lệ theo lời bác sĩ ({tep_giu}; đủ ba tiêu chí chuẩn "
               "trích dẫn, đo lại mỗi lần chạy) — không loại.")
+
+
+def dem_luan_cu(tvt, muc: list[dict]) -> str:
+    """Đếm kết luận toàn văn của các mục luận cứ bằng ĐÚNG luật của mô-đun y khoa (`ket_luan_muc`); mô-đun cũ không có
+    luật đó ⇒ chỉ tách có/chưa có, nói rõ là chưa phân loại được (không đoán «còn làn» hay «không lấy được»)."""
+    if not hasattr(tvt, "ket_luan_muc"):
+        co = sum(1 for m in muc if m.get("toan_van") is True)
+        return f"có {co} · chưa có {len(muc) - co} (mô-đun y khoa cũ — chưa phân loại làn)"
+    dem: dict[str, int] = {}
+    for m in muc:
+        k = tvt.ket_luan_muc(m)
+        dem[k] = dem.get(k, 0) + 1
+    return (f"có {dem.get('co', 0)} · còn làn chưa thử {dem.get('chua_thu_het', 0)} · KHÔNG lấy được "
+            f"{dem.get('khong_lay_duoc', 0)} · chưa đo {dem.get('khong_do', 0)}")
 
 
 def dem_phai_loai(kq: dict) -> tuple[int, int, int]:
