@@ -37,9 +37,18 @@ bản kho khai lời tác giả, đường thật `khoi_chuan_bao_cao_g7`) và 4
 **Bẫy phụ:** câu khai đầu tiên của kịch bản chỉ khớp tiêu chí GRRAS 11 nhờ cụm «không thay người đo» — khớp do
 tình cờ. Viết lại câu khai để số người đo và số lần đo đứng gần nhau đúng như tiêu chí đòi, rồi mới tính là đạt.
 
+**CI đột biến của PR chuỗi (đo 07/12/2026, y khoa #549):** mảnh 3 và mảnh 4 đỏ vì hai đột biến sống sót, cả hai
+là chốt yếu chứ không phải lỗi mã:
+- `COX-SK-CANH-TRANH` (của #542): sau gộp, `_dac_thu(v)` của M2 trả nhánh riêng cho cờ `canh_tranh`, nên vế
+  `v.get("canh_tranh")` trong `ap_su_kien_cox` thừa và đột biến bỏ vế đó là tương đương. Đã bỏ vế thừa, mục sổ
+  trỏ vào nhánh `canh_tranh` của `_dac_thu` (giữ mã, không xoá khỏi sổ).
+- `TV1-CM-TRON-LEN` (trọn vòng đo lặp của chuỗi, CI chưa từng chạy vì chuỗi chưa có PR): mọi ca test có phần lẻ
+  ≥ 0,5 nên làm tròn thường cũng ra cùng số. Thêm test bất biến «n nhỏ nhất đạt lực» với ca phần lẻ < 0,5.
+
 **Bài học:** khi khâu dưới của một chuỗi PR xếp chồng được gộp bằng squash, lúc gộp nhánh chính vào chuỗi phải lấy
 commit gốc của khâu dưới làm điểm chung, không gỡ tay từng dòng. Gộp chữ sạch chưa phải là gộp xong: PR song song thêm
 chốt phủ toàn tập sẽ bắt dữ liệu mới của chuỗi mà không có xung đột chữ nào báo trước, nên phải chạy pytest đầy đủ và
-trọn vòng các kịch bản bị chạm trước khi đẩy.
+trọn vòng các kịch bản bị chạm trước khi đẩy. Hai đường gộp lại có thể làm một vế chặn thành thừa — chỉ
+sổ đột biến đầy đủ trên CI bắt được, nên chuỗi xếp chồng lâu không có PR là chuỗi chưa được đo đột biến.
 
 Cần bác sĩ kiểm chứng.
