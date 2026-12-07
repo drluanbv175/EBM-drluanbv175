@@ -401,3 +401,82 @@ def test_bien_nhan_phu_dinh_danh_luan_cu_ngoai_tltk(tmp_path):
     assert (m["tai_lieu"], m["so"], m["khoa"], m["toan_van"], m["nguon"]) == (
         "LUAN_CU_G0", -1, ["pmid:44444444"], False, None)  # EndNote đo được mà chưa có bản ghi ⇒ thiếu
     assert len(T.bien_nhan_toan_van(S, d, endnote=EN, kho=None, bc={}, tvt=_tvt_gia())["muc"]) == 4
+
+
+# ── 07/12/2026: làn gom gửi cả định danh ngoài đề cương nộp (bản thảo G7 · luận cứ khâu) ──────────────────────────────
+# Đo thật 07/12 (C1a): 7 định danh LUAN_CU_G0 có biên nhận `toan_van: false`, `lan_da_thu: []` dù đã chạy
+# `--gom-toan-van` — `chay()` chỉ gửi TLTK đề cương nộp cho làn gom, còn biên nhận lại đo cả luận cứ ⇒ «còn làn chưa
+# thử» vĩnh viễn, chặn khoá G0 v2.
+
+def _tvt_luan_cu(loi: bool = False):
+    tvt = _tvt_gia()
+    if loi:
+        def hong(out, study):
+            raise ValueError("TLTK hỏng")
+        tvt.tltk_de_tai = hong
+    def muc_luan_cu(out, study, tltk):
+        # cùng luật hàm thật (`toan_van_trich_dan.muc_luan_cu`): bỏ định danh đã có trong TLTK
+        da = {k for t in tltk for k in t.get("khoa") or []}
+        return [{"tai_lieu": "LUAN_CU_G0", "ten": "văn bản luận cứ G0", "so": -1, "van": "", "khoa": [k]}
+                for k in ("pmid:44444444", "doi:10.3000/lc5", "pmid:22222222") if k not in da]
+    tvt.muc_luan_cu = muc_luan_cu
+    return tvt
+
+
+def _chay_gom(tmp_path, monkeypatch, tvt, tra_ve=None):
+    monkeypatch.setattr(T.NE, "CAU_HINH", tmp_path / "ebm-endnote.json")
+    d = _de_tai(tmp_path)
+    gui: list = []
+
+    def gom_tv(ds, thu_muc_tv, kho):
+        gui.extend(ds)
+        return tra_ve(ds) if tra_ve else {"do_duoc": {"pmid": [], "doi": []}, "khong_do_duoc": []}
+    bc = T.chay([d / f"DE_CUONG_NOP_HOI_DONG_{S}.md"], S, d, endnote=None, ap_dung=False, kho=None, gom=True,
+                lay_pm=lambda pmids: {}, lay_cr=lambda doi: None, lay_ep=lambda pmids: {}, tim_pmid=lambda doi: [],
+                gom_tv=gom_tv, cau_hinh=tmp_path / "ebm-endnote.json", tvt=tvt)
+    return bc, gui, d
+
+
+def test_gom_gui_ca_dinh_danh_luan_cu_ngoai_de_cuong_khong_trung(tmp_path, monkeypatch):
+    bc, gui, _d = _chay_gom(tmp_path, monkeypatch, _tvt_luan_cu())
+    ngoai = [r for r in gui if r["so"] == -1]
+    assert [(r["pmid"], r["doi"]) for r in ngoai] == [("44444444", None), (None, "10.3000/lc5")]
+    assert [r.get("pmid") for r in gui].count("22222222") == 1, "định danh đã ở TLTK đề cương không gửi hai lần"
+    assert bc["gom_toan_van"]["ngoai_de_cuong"] == ["LUAN_CU_G0 (pmid:44444444)", "LUAN_CU_G0 (doi:10.3000/lc5)"]
+
+
+def test_gom_luan_cu_roi_bien_nhan_ghi_lan_truy_cap_mo_cho_luan_cu(tmp_path, monkeypatch):
+    """Trọn vòng: làn gom kết luận được cho định danh luận cứ ⇒ biên nhận ghi «truy_cap_mo» (hết «còn làn chưa thử»)."""
+    def tron(ds):
+        return {"do_duoc": {"pmid": [r["pmid"] for r in ds if r.get("pmid")],
+                            "doi": [r["doi"].lower() for r in ds if r.get("doi") and not r.get("pmid")]},
+                "khong_do_duoc": []}
+    tvt = _tvt_luan_cu()
+    bc, _gui, d = _chay_gom(tmp_path, monkeypatch, tvt, tra_ve=tron)
+    bn = T.bien_nhan_toan_van(S, d, endnote=EN, kho=None, bc=bc, tvt=tvt, hom_nay=date(2026, 12, 7))
+    lc = {m["khoa"][0]: m for m in bn["muc"] if m["tai_lieu"] == "LUAN_CU_G0"}
+    assert set(lc) == {"pmid:44444444", "doi:10.3000/lc5"}
+    assert [x["lan"] for x in lc["pmid:44444444"]["lan_da_thu"]] == ["truy_cap_mo"]
+    assert [x["lan"] for x in lc["doi:10.3000/lc5"]["lan_da_thu"]] == ["truy_cap_mo"]
+
+
+def test_gom_doc_luan_cu_hong_bao_khong_do_duoc_van_gom_de_cuong(tmp_path, monkeypatch):
+    bc, gui, _d = _chay_gom(tmp_path, monkeypatch, _tvt_luan_cu(loi=True))
+    assert gui and all(r["so"] != -1 for r in gui), "đề cương nộp vẫn được gom"
+    assert any("luận cứ ngoài đề cương nộp (ValueError)" in x for x in bc["gom_toan_van"]["khong_do_duoc"])
+    assert "ngoai_de_cuong" not in bc["gom_toan_van"]
+
+
+def test_gom_khong_co_mo_dun_y_khoa_chi_de_cuong_nhu_cu(tmp_path, monkeypatch):
+    monkeypatch.setattr(T, "nap_tvt", lambda thu_muc: None)
+    bc, gui, _d = _chay_gom(tmp_path, monkeypatch, None)
+    assert gui and all(r["so"] != -1 for r in gui)
+    assert "ngoai_de_cuong" not in bc["gom_toan_van"] and bc["gom_toan_van"]["khong_do_duoc"] == []
+
+
+def test_unpaywall_doi_nhan_rieng_cho_muc_ngoai_de_cuong(tmp_path):
+    gom = SimpleNamespace(_email_lich_su=lambda: "a@b.c", vi_tri_oa_duoc_luu=lambda uj, doi: ([], "không có bản mở"),
+                          _ghi_nguyen_tu=lambda dich, du_lieu: None)
+    ds = [{"so": -1, "pmid": None, "doi": "10.3000/lc5", "nhan": "LUAN_CU_G0 (doi:10.3000/lc5)"}]
+    bc = T.gom_doi_unpaywall(ds, tmp_path / "tv", gom_mod=gom, tai=lambda url: b"{}")
+    assert bc["khong_luu"] == ["LUAN_CU_G0 (doi:10.3000/lc5): không có bản mở"] and bc["da_do_doi"] == ["10.3000/lc5"]
