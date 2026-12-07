@@ -69,7 +69,7 @@ DASH = _bst_mea.duong_goc("EBM-Dashboards", REPO) or (REPO / "EBM-Dashboards")
 # không khớp chuỗi rỗng ⇒ không dòng nào được thêm ⇒ cuối bảng in «🟢 KHÔNG CÒN VIỆC NÀO» — sự im lặng của một cảm
 # biến hỏng bị đọc thành «đủ rồi». Nay mỗi lệnh chạy hỏng (không khởi động được / quá giờ / traceback) được GHI
 # NHẬN, và bảng không bao giờ in xanh khi còn giác quan không đo được.
-# 08/12/2026 (YC-21): vài giác quan CHỈ ĐỌC chậm được chạy TRƯỚC, song song (`_chay_truoc`/`_lay_truoc`). Ghi chép của luồng
+# 08/12/2026 (YC-21): vài giác quan CHỈ ĐỌC chậm được chạy TRƯỚC, song song (`_chay_truoc`/`_co_the_chay_truoc`). Ghi chép của luồng
 # chạy trước (giác quan chết, ⓘ, ⚪, số lệnh) vào BỘ ĐỆM RIÊNG của luồng và được phát lại ĐÚNG CHỖ gọi tuần tự cũ ⇒ thứ tự
 # dòng và số đếm y như chạy tuần tự; không luồng nào ghi thẳng vào danh sách chung.
 _LUONG = threading.local()
@@ -166,7 +166,7 @@ def _chay_co_bo_dem(ham, *a, **k) -> tuple[tuple[str, object], dict[str, list], 
     try:
         try:
             kq: tuple[str, object] = ("ok", ham(*a, **k))
-        except Exception as exc:  # noqa: BLE001 — chuyển nguyên ngoại lệ về chỗ gọi tuần tự (_lay_truoc ném lại)
+        except Exception as exc:  # noqa: BLE001 — chuyển nguyên ngoại lệ về chỗ gọi tuần tự (nơi tiêu thụ ném lại)
             kq = ("loi", exc)
         return kq, _LUONG.bo_dem, _LUONG.dem[0]
     finally:
@@ -200,55 +200,80 @@ def _song_song(ham, cac_dau_vao: list, so_luong: int) -> list:
 
 
 _EX_TRUOC: ThreadPoolExecutor | None = None
-_TRUOC: dict = {}
+_TRUOC: dict = {}   # hàm gốc → [((đối số, từ khoá), tương lai)] — chỉ luồng chính tiêu thụ
+_KHOA_TRUOC = threading.Lock()
 _LUONG_TRUOC = 6
 
 
-def _chay_truoc(khoa, ham, *a, **k) -> None:
-    """Đặt trước MỘT giác quan chỉ đọc chạy ngay ở luồng nền (không đợi tới lượt của nó trong main)."""
-    global _EX_TRUOC
-    if _EX_TRUOC is None:
-        _EX_TRUOC = ThreadPoolExecutor(max_workers=_LUONG_TRUOC, thread_name_prefix="giac-quan-truoc")
-    _TRUOC[khoa] = ((ham, a, k), _EX_TRUOC.submit(_chay_co_bo_dem, ham, *a, **k))
+def _co_the_chay_truoc(ham=None, *, tham_so_ra: tuple[int, ...] = ()):
+    """Bọc một giác quan CHỈ ĐỌC để `main` gọi Y NGUYÊN như cũ mà nhận kết quả đã chạy trước ở luồng nền (nếu có lời đặt
+    trước cùng đối số) — dòng thi hành trong main không đổi (luật «khớp dòng thi hành»), các chốt soi dòng gọi vẫn đúng.
+
+    `tham_so_ra`: vị trí đối số là dict ĐẦU RA (hàm ghi chi tiết vào đó) — bỏ khỏi phép so đối số; khi trúng thì chép nội
+    dung dict của lượt chạy trước sang dict của chỗ gọi. Gọi từ luồng có bộ đệm (luồng chạy trước, luồng `_song_song`) thì
+    KHÔNG tiêu thụ — chạy thẳng, nên không luồng nào phải đợi một việc còn xếp hàng sau chính nó."""
+    def boc_ngoai(f):
+        def boc(*a, **k):
+            if getattr(_LUONG, "bo_dem", None) is None:
+                trung = _tieu_thu_truoc(f, a, k, tham_so_ra)
+                if trung is not None:
+                    return trung[0]
+            return f(*a, **k)
+        boc.__wrapped__ = f
+        boc.__name__, boc.__qualname__, boc.__doc__ = f.__name__, f.__qualname__, f.__doc__
+        boc.__module__ = f.__module__
+        boc._tham_so_ra = tham_so_ra
+        return boc
+    return boc_ngoai(ham) if ham is not None else boc_ngoai
 
 
-def _nhan_ket_qua_truoc(tuong_lai):
-    """Đợi một việc đặt trước, phát lại ghi chép ĐÚNG CHỖ gọi, ném lại ngoại lệ nếu có."""
+def _bo_ra(a: tuple, tham_so_ra: tuple[int, ...]) -> tuple:
+    return tuple(None if i in tham_so_ra else x for i, x in enumerate(a))
+
+
+def _tieu_thu_truoc(f, a: tuple, k: dict, tham_so_ra: tuple[int, ...]):
+    """(kết quả,) của lời đặt trước khớp hàm + đối số, đã phát lại ghi chép ĐÚNG CHỖ gọi; None khi không có lời nào khớp."""
+    with _KHOA_TRUOC:
+        ds = _TRUOC.get(f) or []
+        for i, ((a0, k0), tuong_lai) in enumerate(ds):
+            if (_bo_ra(a0, tham_so_ra), k0) == (_bo_ra(a, tham_so_ra), k):
+                del ds[i]
+                break
+        else:
+            return None
     (loai, gia_tri), bo_dem, dem = tuong_lai.result()
+    for vt in tham_so_ra:
+        if vt < len(a) and isinstance(a[vt], dict) and isinstance(a0[vt], dict):
+            a[vt].update(a0[vt])
     _phat_lai(bo_dem, dem)
     if loai == "loi":
         raise gia_tri  # type: ignore[misc]
-    return gia_tri
+    return (gia_tri,)
 
 
-def _lay_truoc(khoa, ham, *a, **k):
-    """Kết quả giác quan đã đặt trước — phát lại ghi chép ĐÚNG CHỖ này; chưa đặt trước thì chạy ngay (y như cũ).
-
-    Lời gọi đặt trước phải TRÙNG hàm + đối số với lời gọi ở đây; lệch (ví dụ ai sửa lệnh ở main mà quên chỗ đặt trước) thì
-    bỏ kết quả đặt trước và chạy lại ngay — chậm hơn nhưng không bao giờ trả kết quả của một phép đo khác."""
-    muc = _TRUOC.pop(khoa, None)
-    if muc is None:
-        return ham(*a, **k)
-    goi_truoc, tuong_lai = muc
-    if goi_truoc != (ham, a, k):
-        tuong_lai.cancel()
-        return ham(*a, **k)
-    return _nhan_ket_qua_truoc(tuong_lai)
-
-
-def _lay_truoc_neu_co(khoa):
-    """Kết quả việc đặt trước theo khoá, hoặc None khi không có việc nào đặt trước (chỗ gọi tự chạy phép đo của nó)."""
-    muc = _TRUOC.pop(khoa, None)
-    return None if muc is None else _nhan_ket_qua_truoc(muc[1])
+def _chay_truoc(ham, *a, **k) -> bool:
+    """Đặt trước MỘT giác quan chỉ đọc chạy ngay ở luồng nền. Chỉ nhận hàm đã bọc `_co_the_chay_truoc` (hàm thay thế lúc
+    kiểm thử ⇒ bỏ qua, main gọi thẳng như cũ). Trả True khi đã đặt."""
+    global _EX_TRUOC
+    f = getattr(ham, "__wrapped__", None)
+    if f is None or not hasattr(ham, "_tham_so_ra"):
+        return False
+    with _KHOA_TRUOC:
+        if _EX_TRUOC is None:
+            _EX_TRUOC = ThreadPoolExecutor(max_workers=_LUONG_TRUOC, thread_name_prefix="giac-quan-truoc")
+        _TRUOC.setdefault(f, []).append(((a, k), _EX_TRUOC.submit(_chay_co_bo_dem, f, *a, **k)))
+    return True
 
 
 def _dong_chay_truoc() -> None:
-    """Huỷ việc đặt trước chưa lấy (không đợi) — gọi khi main kết thúc."""
+    """Huỷ việc đặt trước chưa bắt đầu, đợi việc đang chạy dở (không để luồng nền chạy tiếp sau main) — gọi khi main kết
+    thúc. Lượt thật: mọi việc đã xong từ lâu nên không tốn thêm thời gian."""
     global _EX_TRUOC
-    _TRUOC.clear()
-    if _EX_TRUOC is not None:
-        _EX_TRUOC.shutdown(wait=False, cancel_futures=True)
-        _EX_TRUOC = None
+    with _KHOA_TRUOC:
+        _TRUOC.clear()
+        ex, _EX_TRUOC = _EX_TRUOC, None
+    if ex is not None:
+        ex.shutdown(wait=True, cancel_futures=True)
 
 
 def so_cong_cung_chua_ky(out: str) -> str | None:
@@ -263,6 +288,7 @@ def so_cong_cung_chua_ky(out: str) -> str | None:
 C1A = "hai-long-benh-nhan-C1a-BVQY175"
 
 
+@_co_the_chay_truoc
 def khau_can_hoan_thien(goc_mea: Path, ma: str, giay: int = 180) -> tuple[str, str | None] | None:
     """Khâu CẦN HOÀN THIỆN của đề tài theo `medical-ebm-automation/tools/buoc_dang_mo.py --json` (chỉ ĐỌC exports, ~9 s)
     + mã CAPA nếu khâu đó đang MỞ CÓ KIỂM SOÁT. Đây là phép đo DUY NHẤT của thứ tự khâu mà governor, `approve_gate.py`
@@ -357,6 +383,7 @@ def viec_g0_c1a(khau: tuple[str, str | None] | None, goc_mea: Path, goc: Path = 
             " — ".join(can_cu))
 
 
+@_co_the_chay_truoc
 def _chay(lenh: list[str], giay: int = 120, cwd: Path | None = None) -> str:
     _SO_GIAC_QUAN["chay"] += 1
     try:
@@ -836,6 +863,7 @@ def giac_quan_url_chan_bot(dash_dir: Path) -> list[tuple[int, str, str]]:
              "python3 tools/xac_nhan_trinh_duyet.py --huong-dan  # Claude mở trang, bác sĩ tự bấm xác nhận chống bot")]
 
 
+@_co_the_chay_truoc
 def giac_quan_no_toan_van(dash_dir: Path, hom_nay: dt.date | None = None) -> list[tuple[int, str, str]]:
     """BẢO ĐẢM ĐỌC TOÀN VĂN (04/10/2026, bác sĩ: «Hãy xây dựng đảm bảo việc đọc toàn văn cho tôi»).
 
@@ -1279,6 +1307,7 @@ def giac_quan_khoa_nguyen_tac(danh_gia=None) -> list[tuple[int, str, str, str]]:
     return ra
 
 
+@_co_the_chay_truoc
 def giac_quan_tom_tat_word(hang_cho=None) -> list[tuple[int, str, str]]:
     """TÓM TẮT CHỨNG CỨ WORD cho trích dẫn MỚI có PDF (19/10/2026, bác sĩ: «xây dựng cho những chứng cứ sau này, còn hiện tại
     hãy để nguyên»). Bản ghi thuộc mốc «để nguyên» không tính. Việc cần một phiên Claude (đọc toàn văn → kiểm chéo độc lập →
@@ -1316,6 +1345,7 @@ def giac_quan_tom_tat_word(hang_cho=None) -> list[tuple[int, str, str]]:
              "python3 tools/tom_tat_chung_cu_word.py hang-cho  # rồi skill cap-nhat-chung-cu-y-khoa bước ⑨")]
 
 
+@_co_the_chay_truoc
 def giac_quan_gan_tag_endnote(ke_hoach=None) -> list[tuple[int, str, str, str]]:
     """GẮN TAG ENDNOTE (07/11/2026, bác sĩ: «mỗi lần đưa trích dẫn vào Endnote sẽ gắn Tab luôn cho tôi … gắn tab với những
     chứng cứ có độ tin cậy cao và áp dụng cho thực hành lâm sàng»). Nguồn: `tools/gan_tag_endnote.py` (chỉ đọc sdb.eni + dashboard).
@@ -1901,6 +1931,7 @@ def _commit_chua_day_cua_dinh(dinh: str, cha_cua: dict[str, list[str]], *, ca_me
     return thay if ca_merge else {c for c in thay if len(cha_cua[c]) < 2}
 
 
+@_co_the_chay_truoc(tham_so_ra=(1,))
 def dem_commit_chua_co_tren_remote(duong: Path, chi_tiet: dict | None = None) -> tuple[int | None, list[str]]:
     """(số commit CHỈ có ở nhánh cục bộ — không có trên remote nào, tên các nhánh đang giữ chúng); None = không đo được.
 
@@ -2704,6 +2735,7 @@ def giac_quan_kiem_may_api(goc_mea: Path | None = None) -> list[tuple[int, str, 
     return viec
 
 
+@_co_the_chay_truoc
 def giac_quan_cong_chan(goc_mea: Path | None = None, giay: int = 180) -> list[tuple[int, str, str, str]]:
     """CỔNG NGHIÊN CỨU ĐANG CHẶN (30/11/2026) — bác sĩ: «Khi cổng chặn hãy thông báo,việc mở cổng,cho qua cổng là quyền
     quyết định của tôi».
@@ -2866,6 +2898,7 @@ def lop_he_governor_song(goc_mea: Path, giay: int = 300) -> dict | None:
     return kq
 
 
+@_co_the_chay_truoc
 def giac_quan_governor_nghien_cuu(goc_mea: Path | None = None, bay_gio: dt.datetime | None = None
                                   ) -> list[tuple[int, str, str, str]]:
     """RESEARCH GOVERNOR — LƯỢT TUẦN (01/12/2026). Bác sĩ (nguyên văn): «Hãy hoàn thiện dieu-phoi-nghien-cuu như một
@@ -3202,6 +3235,7 @@ def _doc_agent_pr_mo(ten: str, chay=None) -> list[tuple[str, int, bool, bytes]] 
     return ra
 
 
+@_co_the_chay_truoc
 def giac_quan_agent_lech(goc_agents: Path, mea_agents: Path,
                          doc_origin=None, doc_pr_mo=None) -> list[tuple]:
     """Agent `.claude/agents/*.md` của repo GỐC phải trùng từng byte bản ở repo Y KHOA (PM-15, kiểm toàn diện 02/10/2026).
@@ -3839,11 +3873,6 @@ def liet_ke_dashboard_phai_sinh_loi_thoi(dash_dir: Path) -> list[Path]:
     return cu
 
 
-def _dem_commit_kem_chi_tiet(duong: Path) -> tuple[tuple[int | None, list[str]], dict]:
-    ct: dict = {}
-    return dem_commit_chua_co_tren_remote(duong, ct), ct
-
-
 _BAT_DAU_MAIN = time.monotonic()   # main() đặt lại; giá trị nhập mô-đun chỉ để hàm gọi ngoài main không văng
 
 
@@ -3957,12 +3986,12 @@ def main() -> int:
                                 "~/.ebm-venv/bin/python tools/rag_toan_van.py --dung-index"))
 
     # ⑥ Đề tài thật — việc người gần nhất (đọc readiness C1a)
-    out = _lay_truoc("study_readiness_c1a", _chay, [str(VENV_PY), str(_GOC_MEA / "tools" / "study_readiness.py"),
-                                                  "--study", "hai-long-benh-nhan-C1a-BVQY175"])
+    out = _chay([str(VENV_PY),
+                 str(_GOC_MEA / "tools" / "study_readiness.py"),
+                 "--study", "hai-long-benh-nhan-C1a-BVQY175"])
     _so_cc = so_cong_cung_chua_ky(out)
     # 05/12/2026: đo khâu MỘT lần (buoc_dang_mo ~9 s) cho cả dòng G0 lẫn dòng cổng cứng.
-    _khau_c1a = (_lay_truoc("khau_c1a", khau_can_hoan_thien, _GOC_MEA, C1A)
-                 if ("CHƯA được bác sĩ chốt" in out or _so_cc) else None)
+    _khau_c1a = khau_can_hoan_thien(_GOC_MEA, C1A) if ("CHƯA được bác sĩ chốt" in out or _so_cc) else None
     if "CHƯA được bác sĩ chốt" in out:
         # 17/10/2026: nút «Chot G0» làm trọn bốn việc (FINER · tính mới · ICTRP · PICO). 05/12/2026: dòng theo khâu đang
         # mở + chỉ nêu tệp có thật — xem viec_g0_c1a.
@@ -4000,12 +4029,8 @@ def main() -> int:
             # sẽ bị _chay gộp vào stdout và đếm nhầm thành "1 file chưa commit"
         st = _chay(["git", "-C", str(duong), "status", "--porcelain"], giay=20)
         n_ban = len([x for x in st.splitlines() if x.strip()])
-        _kq_truoc = _lay_truoc_neu_co(("dem_commit", str(duong)))   # 08/12 (YC-21): đã đếm sẵn ở luồng nền nếu có
-        if _kq_truoc is None:
-            chi_tiet_day: dict = {}
-            n_chua_day, nhanh_chua_day = dem_commit_chua_co_tren_remote(duong, chi_tiet_day)
-        else:
-            (n_chua_day, nhanh_chua_day), chi_tiet_day = _kq_truoc
+        chi_tiet_day: dict = {}
+        n_chua_day, nhanh_chua_day = dem_commit_chua_co_tren_remote(duong, chi_tiet_day)
         n_da_gop = (len(chi_tiet_day.get("trung_ban_va", [])) + len(chi_tiet_day.get("gop_squash", []))
                     + len(chi_tiet_day.get("merge_da_gop", [])))
         if n_da_gop:
@@ -4063,7 +4088,7 @@ def main() -> int:
         de_xuat.append((uu, "👤", dong, lenh))
 
     # ⑦k BẢO ĐẢM ĐỌC TOÀN VĂN (04/10/2026): mục apply chưa đọc toàn văn — sổ nợ có hạn, quá hạn cổng chặn — xem docstring.
-    for uu, dong, lenh in _lay_truoc("no_toan_van", giac_quan_no_toan_van, DASH):
+    for uu, dong, lenh in giac_quan_no_toan_van(DASH):
         de_xuat.append((uu, "👤", dong, lenh))
 
     # ⑦l SKILL TÀI KHOẢN CLAUDE.AI (04/10/2026, BH163): bộ skill Cowork/claude.ai/Routine nạp cũ hơn repo — xem docstring.
@@ -4083,11 +4108,11 @@ def main() -> int:
     de_xuat += giac_quan_doi_chieu_ba_noi()
 
     # ⑦n TÓM TẮT CHỨNG CỨ WORD (19/10/2026): trích dẫn MỚI có PDF chờ phiên Claude tóm tắt — xem docstring.
-    for uu, dong, lenh in _lay_truoc("tom_tat_word", giac_quan_tom_tat_word):
+    for uu, dong, lenh in giac_quan_tom_tat_word():
         de_xuat.append((uu, "🛎", dong, lenh))
 
     # ⑦o GẮN TAG ENDNOTE (07/11/2026): cặp bản ghi×tag chờ phiên Claude kéo-thả — xem docstring.
-    de_xuat += _lay_truoc("gan_tag_endnote", giac_quan_gan_tag_endnote)
+    de_xuat += giac_quan_gan_tag_endnote()
 
     # ⑦p PHIẾU CẬP NHẬT THÁNG THEO THƯ MỤC ENDNOTE (12/11/2026): thư mục cần bản nối tiếp chờ bác sĩ duyệt — xem docstring.
     de_xuat += giac_quan_cap_nhat_thang_thu_muc(DASH)  # đúng khuôn (ưu tiên, nhãn, mô tả, lệnh) — nhãn do giác quan quyết
@@ -4112,10 +4137,10 @@ def main() -> int:
     de_xuat += giac_quan_kiem_may_api()  # đúng khuôn (ưu tiên, nhãn 👤, mô tả, lệnh)
 
     # ⑦t2 CỔNG NGHIÊN CỨU ĐANG CHẶN (30/11/2026): bác sĩ «Khi cổng chặn hãy thông báo…» — xem docstring.
-    de_xuat += _lay_truoc("cong_chan", giac_quan_cong_chan)  # đúng khuôn (ưu tiên, nhãn 👤, mô tả, lệnh)
+    de_xuat += giac_quan_cong_chan()  # đúng khuôn (ưu tiên, nhãn 👤, mô tả, lệnh)
 
     # ⑦t3 RESEARCH GOVERNOR LƯỢT TUẦN (01/12/2026): vỡ khoá · hệ còn việc · chờ người · gói ký ba trục đạt — xem docstring.
-    de_xuat += _lay_truoc("governor", giac_quan_governor_nghien_cuu)  # đúng khuôn (ưu tiên, nhãn, mô tả, lệnh); ⚪ do hàm tự nạp
+    de_xuat += giac_quan_governor_nghien_cuu()  # đúng khuôn (ưu tiên, nhãn, mô tả, lệnh); ⚪ do hàm tự nạp
 
     # ⑦u API CLAUDE KHI CẦN (18/11/2026): cơ chế tự chạy chết/lỗi, hoặc kiểm lạc chủ đề tự động có mục nghi lạc — xem docstring.
     de_xuat += giac_quan_api_khi_can()  # đúng khuôn (ưu tiên, nhãn 👤, mô tả, lệnh)
@@ -4228,9 +4253,8 @@ def main() -> int:
     de_xuat += giac_quan_pr_cho_gop([("gốc", REPO), ("y khoa", _GOC_MEA)] if _GOC_MEA.exists() else [("gốc", REPO)])
     for uu, dong, lenh in giac_quan_the_tuan_chua_quyet(_bst_mea.duong_goc("queue", REPO) or (REPO / "queue")):
         de_xuat.append((uu, "👤", dong, lenh))
-    for dong_lech in _lay_truoc("agent_lech", giac_quan_agent_lech, REPO / ".claude" / "agents",
-                                _GOC_MEA / ".claude" / "agents",
-                                doc_origin=_doc_agent_origin_y_khoa, doc_pr_mo=_doc_agent_pr_mo):
+    for dong_lech in giac_quan_agent_lech(REPO / ".claude" / "agents", _GOC_MEA / ".claude" / "agents",
+                                          doc_origin=_doc_agent_origin_y_khoa, doc_pr_mo=_doc_agent_pr_mo):
         uu, dong, lenh = dong_lech[:3]
         de_xuat.append((uu, dong_lech[3] if len(dong_lech) > 3 else "🤖", dong, lenh))
     # ⑭ NGUYÊN TẮC DUYỆT (01/12/2026, bác sĩ duyệt nguyên văn 15 NTD): lời duyệt hết hiệu lực quay lại hòm việc (NTD-11),
@@ -4269,29 +4293,30 @@ def main() -> int:
         print("  👤 = thẩm quyền bác sĩ, máy không tự làm · 🤖 = máy chạy được ngay")
         print("  🛎 = máy làm được nhưng CHƯA CÓ AI chạy — cần một phiên chạy hộ (luôn hiện ở hòm thư)")
         print("  Mỗi dòng đều có SỐ ĐO đứng sau. Cần bác sĩ kiểm chứng.")
-    _dong_chay_truoc()   # huỷ việc đặt trước không dùng tới (vd khâu C1a khi không cần) — không đợi
+    _dong_chay_truoc()   # dọn việc đặt trước không dùng tới (vd khâu C1a khi không cần)
     return 0
 
 
 def _dat_truoc_giac_quan_cham() -> None:
     """Đặt trước các giác quan CHỈ ĐỌC chậm nhất (đo 08/12/2026, giây): study_readiness C1a 47 · toàn văn 23 · tóm tắt Word
     19 · cổng chặn 19 · khâu C1a 18 · gắn tag EndNote 15 · commit chưa đẩy 2 repo 16 · Governor 7 · agent lệch 7. Chạy
-    tuần tự ≈ 195 giây; song song ≈ thời gian của giác quan chậm nhất. Chỉ chọn giác quan KHÔNG đọc trạng thái
-    toàn cục nhạy thứ tự (giác quan CI dùng `_MANG_GH`, đếm lại `len(_GIAC_QUAN_CHET)` ⇒ giữ tuần tự)."""
-    _chay_truoc("study_readiness_c1a", _chay, [str(VENV_PY), str(_GOC_MEA / "tools" / "study_readiness.py"),
-                                              "--study", "hai-long-benh-nhan-C1a-BVQY175"])
-    _chay_truoc("khau_c1a", khau_can_hoan_thien, _GOC_MEA, C1A)
+    tuần tự ≈ 195 giây; song song ≈ thời gian của giác quan chậm nhất. Mỗi lời đặt trước phải TRÙNG hàm + đối số với
+    dòng gọi trong main (chốt `test_tu_de_xuat_viec_20261208_chay_truoc_song_song`); lệch thì main chạy lại (đúng, chậm).
+    Chỉ chọn giác quan KHÔNG đọc trạng thái toàn cục nhạy thứ tự (giác quan CI dùng `_MANG_GH`, đếm lại
+    `len(_GIAC_QUAN_CHET)` ⇒ giữ tuần tự). Đặt SAU main: main gọi hàm này lúc chạy, khi mô-đun đã nạp xong."""
+    _chay_truoc(_chay, [str(VENV_PY), str(_GOC_MEA / "tools" / "study_readiness.py"),
+                        "--study", "hai-long-benh-nhan-C1a-BVQY175"])
+    _chay_truoc(khau_can_hoan_thien, _GOC_MEA, C1A)
     for duong in (REPO, _GOC_MEA):
         if (duong / ".git").exists():
-            _chay_truoc(("dem_commit", str(duong)), _dem_commit_kem_chi_tiet, duong)
-    _chay_truoc("no_toan_van", giac_quan_no_toan_van, DASH)
-    _chay_truoc("tom_tat_word", giac_quan_tom_tat_word)
-    _chay_truoc("cong_chan", giac_quan_cong_chan)
-    _chay_truoc("gan_tag_endnote", giac_quan_gan_tag_endnote)
-    _chay_truoc("governor", giac_quan_governor_nghien_cuu)
-    _chay_truoc("agent_lech", giac_quan_agent_lech, REPO / ".claude" / "agents", _GOC_MEA / ".claude" / "agents",
+            _chay_truoc(dem_commit_chua_co_tren_remote, duong, {})
+    _chay_truoc(giac_quan_no_toan_van, DASH)
+    _chay_truoc(giac_quan_tom_tat_word)
+    _chay_truoc(giac_quan_cong_chan)
+    _chay_truoc(giac_quan_gan_tag_endnote)
+    _chay_truoc(giac_quan_governor_nghien_cuu)
+    _chay_truoc(giac_quan_agent_lech, REPO / ".claude" / "agents", _GOC_MEA / ".claude" / "agents",
                 doc_origin=_doc_agent_origin_y_khoa, doc_pr_mo=_doc_agent_pr_mo)
-
 
 
 if __name__ == "__main__":
