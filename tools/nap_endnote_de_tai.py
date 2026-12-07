@@ -22,7 +22,8 @@ Toàn văn: kho chung `EBM-Dashboards/toan_van_oa` (`PMID-<n>_<NGUỒN>.pdf`) r�
 (`PMID-<n>.pdf` · `DOI-<doi, ký tự lạ → _>.pdf` · `TLTK-<n>.pdf` cho TLTK không định danh; chỉ nhận tệp bắt đầu `%PDF-`).
 `--gom-toan-van` chạy làn truy cập mở: PMC + Unpaywall cho PMID (`gom_toan_van_dashboard.py`, rồi in PDF từ toàn văn XML
 bằng `in_pdf_toan_van_kho.py`), Unpaywall theo DOI cho TLTK không PMID — CÙNG cổng điều khoản (`vi_tri_oa_duoc_luu`: chỉ bản
-mang giấy phép mở). Bài thuê bao: làn trình duyệt có uỷ quyền / bác sĩ tự đặt tệp đúng tên. Bản ghi đã có tệp đính kèm mà
+mang giấy phép mở). Làn gom nhận cả định danh ngoài đề cương nộp mà biên nhận toàn văn đo — TLTK chỉ có ở bản thảo G7
+và định danh trong văn bản luận cứ của từng khâu (`muc_gom_ngoai_de_cuong`, 07/12/2026). Bài thuê bao: làn trình duyệt có uỷ quyền / bác sĩ tự đặt tệp đúng tên. Bản ghi đã có tệp đính kèm mà
 chưa có PDF toàn văn (vd chỉ có PDF tóm tắt chứng cứ) ⇒ THÊM toàn văn, giữ mọi tệp cũ (`EndNoteMac.them_tep`).
 Độ phủ = số TLTK có bản ghi mang PDF toàn văn trong EndNote / tổng TLTK — đo trên thư viện thật, không theo số dự định.
 
@@ -356,7 +357,7 @@ def gom_doi_unpaywall(ds: list[dict], thu_muc_tv: Path, gom_mod=None, tai=None) 
     for r in ds:
         if not r.get("doi") or r.get("pmid"):
             continue
-        nhan = f"TLTK {r['so']}"
+        nhan = r.get("nhan") or f"TLTK {r['so']}"
         try:
             uj = json.loads(tai(f"https://api.unpaywall.org/v2/{urllib.parse.quote(r['doi'], safe='/')}?email={email}"))
             ds_url, ly_do = gom_mod.vi_tri_oa_duoc_luu(uj, r["doi"])
@@ -570,10 +571,45 @@ def _ghi_nho_nhom(khoa: str, nhom: str, cau_hinh: Path | None) -> None:
     NE.ghi_nhom(khoa, nhom, tep)
 
 
+def muc_gom_ngoai_de_cuong(thu_muc: Path, study: str, ds: list[dict], tvt) -> tuple[list[dict], str | None]:
+    """Định danh mà biên nhận toàn văn ĐO nhưng không nằm trong TLTK đề cương nộp (`ds`): TLTK chỉ có ở bản thảo G7 và
+    định danh trong văn bản luận cứ của từng khâu (`tvt.muc_luan_cu`, vd LUAN_CU_G0) — để `--gom-toan-van` gửi cả chúng
+    vào làn truy cập mở.
+
+    07/12/2026: trước bản vá làn gom chỉ nhận `ds` ⇒ 7 định danh LUAN_CU_G0 của C1a có biên nhận `toan_van: false` với
+    `lan_da_thu: []` («còn làn chưa thử») mãi mãi dù chạy `--gom-toan-van` — khoá G0 v2 bị chặn bởi một làn không bao giờ
+    được chạy. Trả (mục, lỗi): mục khuôn `ds` với `so` = -1 (không phải số TLTK) và `nhan` để báo cáo; mô-đun y khoa vắng
+    ⇒ ([], None) như trước; đọc hỏng ⇒ ([], lỗi) để báo «không đo được», không im lặng."""
+    if tvt is None:
+        return [], None
+    try:
+        tltk, _vb = tvt.tltk_de_tai(thu_muc, study)
+        tltk = list(tltk)
+        if hasattr(tvt, "muc_luan_cu"):
+            tltk += list(tvt.muc_luan_cu(thu_muc, study, tltk))
+    except Exception as e:  # noqa: BLE001 — đọc TLTK/luận cứ hỏng: báo không đo được, không giết lượt nạp
+        return [], f"không đọc được TLTK bản thảo/luận cứ ngoài đề cương nộp ({type(e).__name__}) — chưa gửi đi gom"
+    da_pm = {str(r["pmid"]) for r in ds if r.get("pmid")}
+    da_doi = {str(r["doi"]).lower() for r in ds if r.get("doi")}
+    ra: list[dict] = []
+    for t in tltk:
+        khoa = [str(k) for k in t.get("khoa") or []]
+        pm = next((k.split(":", 1)[1] for k in khoa if k.startswith("pmid:")), None)
+        doi = next((k.split(":", 1)[1] for k in khoa if k.startswith("doi:")), None)
+        if not (pm or doi) or (pm and pm in da_pm) or (doi and doi.lower() in da_doi):
+            continue
+        if pm:
+            da_pm.add(pm)
+        if doi:
+            da_doi.add(doi.lower())
+        ra.append({"so": -1, "pmid": pm, "doi": doi, "nhan": f"{t.get('tai_lieu')} ({khoa[0]})"})
+    return ra, None
+
+
 def chay(ds_tep: list[Path], study: str, thu_muc: Path, *, endnote, ap_dung: bool, kho: Path | None,
          ten_nhom: str | None = None, gom: bool = False, loai_tru: dict | None = None,
          lay_pm=None, lay_cr=None, lay_ep=None, tim_pmid=tim_pmid_theo_doi, gom_tv=gom_toan_van,
-         cau_hinh: Path | None = None) -> dict:
+         cau_hinh: Path | None = None, tvt=None) -> dict:
     """Toàn bộ lượt nạp một đề tài. `endnote` None = chỉ lập kế hoạch (không kiểm trùng, không đo độ phủ trong EndNote).
 
     Tên nhóm (25/10/2026): `ten_nhom` (--ten-nhom) → nhóm ĐÃ GHI NHỚ của đề tài (khoá `DE-TAI_<mã>` trong `cau_hinh`, mặc định
@@ -620,7 +656,18 @@ def chay(ds_tep: list[Path], study: str, thu_muc: Path, *, endnote, ap_dung: boo
     tach = [(r, m) for r, m in tach if m is not None]
 
     if gom:
-        bc["gom_toan_van"] = gom_tv(ds, thu_muc_tv, kho)
+        # 07/12/2026: gửi cả định danh ngoài đề cương nộp mà biên nhận toàn văn đo (bản thảo G7 · luận cứ các khâu).
+        if tvt is None:
+            try:
+                tvt = nap_tvt(thu_muc)
+            except Exception:  # noqa: BLE001 — mô-đun y khoa hỏng ⇒ như vắng mô-đun, báo ở dưới
+                tvt = None
+        them, loi_them = muc_gom_ngoai_de_cuong(thu_muc, study, ds, tvt)
+        bc["gom_toan_van"] = gom_tv(ds + them, thu_muc_tv, kho)
+        if them:
+            bc["gom_toan_van"]["ngoai_de_cuong"] = [x["nhan"] for x in them]
+        if loi_them:
+            bc["gom_toan_van"].setdefault("khong_do_duoc", []).append(loi_them)
 
     def chon(d: dict):
         r = so_theo_muc.get(d.get("muc"))
@@ -894,6 +941,9 @@ def in_bao_cao(bc: dict) -> None:
             print(f"   🟠 {k}: {x}")
     g = bc.get("gom_toan_van")
     if g:
+        if g.get("ngoai_de_cuong"):
+            print(f"   làn OA gửi thêm {len(g['ngoai_de_cuong'])} định danh ngoài đề cương nộp (bản thảo G7/luận cứ): "
+                  + " · ".join(g["ngoai_de_cuong"])[:300])
         for ten in ("gom", "in_pdf"):
             if ten in g:
                 print(f"   làn OA {ten}: mã {g[ten]['ma']} · {' | '.join(g[ten]['duoi'])[:200]}")
