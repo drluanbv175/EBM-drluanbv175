@@ -54,11 +54,14 @@ thật, không ký cổng nào.
 13. **Kho A12 ngoại tuyến thiếu 4 PMID** của kịch bản (15490425, 23415868, 26858290, 38910129) — thêm vào
     `tests/fixtures/gia_lap_a12/a12_theo_pmid.json` từ lượt có mạng.
 
-## Còn mở (việc riêng)
+## Việc tách riêng — đã đóng
 
-Nhánh Cox CHUNG (không phải nguy cơ cạnh tranh) của `run_g6_auto` vẫn dùng kết cục chính làm cột biến cố: ma trận khai
-kết cục chính là biến thời gian kèm vai `su_kien` thì Cox chạy với biến cố = biến thời gian. Có từ trước M2 (vai
-`su_kien` có từ #268); đã tách thành việc riêng, không vá trong PR này.
+Nhánh Cox CHUNG (không phải nguy cơ cạnh tranh) của `run_g6_auto` từng dùng kết cục chính làm cột biến cố: ma trận khai
+kết cục chính là biến thời gian kèm vai `su_kien` thì Cox chạy với biến cố = biến thời gian. Lỗi có từ trước M2 (vai
+`su_kien` có từ #268) nên được tách thành việc riêng. Đã vá ở PR y khoa #542 (`run_g6_auto.ap_su_kien_cox`) và PR gốc
+#655 (nhật ký `2026-12-06-cox-su-kien-theo-ma-tran.md`), cả hai đã gộp 07/12/2026. Khi gộp chuỗi M2–M5 vào nhánh chính,
+hai đường cùng ghi `su_kien_col` nhưng không chồng nhau: `ap_su_kien_cox` bỏ qua khi `canh_tranh` (mã 0/1), còn
+`ap_canh_tranh` ghi mã 0/1/2; bảng biến của A7 xét nhánh cạnh tranh trước nhánh Cox.
 
 ## Kiểm hồi quy
 
