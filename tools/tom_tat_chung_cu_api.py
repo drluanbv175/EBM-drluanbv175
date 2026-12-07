@@ -24,7 +24,8 @@ DÂY CHUYỀN (mỗi bài)
      `HUONG_DAN_KIEM_CHEO`; máy dựng `kiem_cheo.json` gắn băm SHA-256 của đúng bản `tom_tat.json` đã chấm.
   4. Cổng tất định `kiem_tom_tat` + cổng `kiem_ket_qua_kiem_cheo`. Còn lỗi ⇒ SỬA (Sonnet: chỉ thay các khoá cấp 1 bị nêu,
      khoá định danh bị khoá) ⇒ kiểm chéo LẠI TOÀN BỘ bản mới (băm mới). Tối đa `SO_VONG_SUA` vòng; vẫn lỗi ⇒ «chưa đạt»,
-     KHÔNG dựng Word.
+     KHÔNG dựng Word. Bài «chưa đạt» chỉ đi tiếp khi được SỬA TRONG PHIÊN (đọc toàn văn, ghi `api/sua_trong_phien.json`
+     gắn băm bản sửa + căn cứ từng mục) rồi `--kiem-lai` mở đúng MỘT lượt kiểm chéo độc lập (`mo_kiem_lai`).
   5. Đạt cả hai cổng ⇒ `--dung` gọi `tom_tat_chung_cu_word.dung(... gan_endnote=True, ap_dung=True)` như đường cũ.
 
 RÀO
@@ -47,6 +48,8 @@ LỆNH
   python3 tools/tom_tat_chung_cu_api.py --tang1-chua-lam                       # chạy khô cho mọi bài tầng 1 chưa có
   python3 tools/tom_tat_chung_cu_api.py PMID-31816298 --goi-api --tran-usd 30 --duyet "<nguyên văn bác sĩ>"
   python3 tools/tom_tat_chung_cu_api.py PMID-31816298 --dung                   # bài đã đạt cổng ⇒ Word + PDF + gắn EndNote
+  python3 tools/tom_tat_chung_cu_api.py PMID-41081381 --kiem-lai               # chạy khô: bài «chua_dat» đã sửa đủ điều kiện?
+  python3 tools/tom_tat_chung_cu_api.py PMID-41081381 --kiem-lai --goi-api --tran-usd 1 --duyet "<nguyên văn bác sĩ>"
   python3 tools/tom_tat_chung_cu_api.py --trang-thai PMID-31816298             # trạng thái lô/bài
 Mã thoát: 0 xong (mọi bài đạt hoặc chạy khô) · 1 có bài chưa đạt · 2 không đo được (thiếu cầu nối/thư viện/gói) ·
 3 dừng vì trần / thiếu lời duyệt / hết tín dụng.
@@ -448,6 +451,61 @@ def ghi_trang_thai(goi: Path, st: Dict[str, Any]) -> None:
     (thu_muc_api(goi) / "trang_thai.json").write_text(json.dumps(st, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
+TEP_SUA_TRONG_PHIEN = "sua_trong_phien.json"
+KHOA_SUA_TRONG_PHIEN = ("nguoi_sua", "ly_do", "can_cu", "sau", "tom_tat_sha256_sau")
+
+
+def mo_kiem_lai(goi: Path, khoa: str, *, ap_dung: bool) -> Tuple[bool, str]:
+    """Bài «chua_dat» đã được SỬA TRONG PHIÊN (người/agent đọc toàn văn) ⇒ mở đúng MỘT lượt kiểm chéo độc lập trên bản mới.
+
+    Vì sao (07/12/2026): PMID-41081381 dừng «chua_dat» sau 2 vòng sửa Sonnet, còn 2 mục kiểm chéo sai có thật. Phiên Claude
+    Code tự đối chiếu bảng khuyến cáo, sửa đúng 2 trường, rồi phải SỬA TAY `trang_thai.json` để công cụ chạy lại lượt kiểm,
+    vì công cụ không có đường chính thức. Hàm này thay việc sửa tay bằng một cửa có điều kiện, fail-closed:
+      · trạng thái phải là «chua_dat» (bài khác không cần cửa này);
+      · `api/sua_trong_phien.json` có đủ `KHOA_SUA_TRONG_PHIEN`, trong đó `tom_tat_sha256_sau` TRÙNG băm `tom_tat.json` hiện
+        tại (sửa xong mà còn đổi gì nữa ⇒ không khớp ⇒ chặn);
+      · bản ghi phủ MỌI mục còn «sai» của lượt kiểm trước, mỗi mục có căn cứ (trang/nguyên văn) không rỗng;
+      · bản sửa không còn lỗi cổng tất định `kiem_tom_tat`;
+      · mỗi bản sửa (theo băm) chỉ mở kiểm lại MỘT lần — không thành vòng sửa thứ ba trá hình.
+    Không mở thêm vòng sửa nào: `vong_sua` giữ nguyên ≥ `SO_VONG_SUA`, lượt kiểm còn «sai» ⇒ lại «chua_dat».
+    `ap_dung=False` (chạy khô) chỉ kiểm điều kiện, không đổi trạng thái."""
+    st = doc_trang_thai(goi)
+    if st.get("buoc") != "chua_dat":
+        return False, f"chỉ mở kiểm lại cho bài «chua_dat» (hiện «{st.get('buoc')}»)"
+    tep = goi / "api" / TEP_SUA_TRONG_PHIEN
+    try:
+        ghi = json.loads(tep.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False, f"thiếu/hỏng api/{TEP_SUA_TRONG_PHIEN} — ghi lại lần sửa trong phiên trước khi kiểm lại"
+    thieu = [k for k in KHOA_SUA_TRONG_PHIEN if not ghi.get(k)]
+    if thieu:
+        return False, f"bản ghi sửa trong phiên thiếu khoá: {', '.join(thieu)}"
+    sha = hashlib.sha256((goi / "tom_tat.json").read_bytes()).hexdigest()
+    if ghi["tom_tat_sha256_sau"] != sha:
+        return False, "băm tom_tat.json hiện tại KHÔNG khớp bản ghi sửa trong phiên (đã đổi sau khi ghi?) — chặn"
+    if sha in (st.get("kiem_lai") or []):
+        return False, "bản sửa này đã được kiểm lại một lần — sửa tiếp (bản ghi mới) hoặc giữ «chua_dat»"
+    can_cu, sau = ghi.get("can_cu") or {}, ghi.get("sau") or {}
+    chua_phu = [x.get("duong_dan") for x in st.get("loi_kiem") or []
+                if x.get("duong_dan") not in sau or not str(can_cu.get(x.get("duong_dan")) or "").strip()]
+    if chua_phu:
+        return False, f"bản ghi chưa phủ (kèm căn cứ) mục còn sai: {', '.join(map(str, chua_phu))}"
+    loi_cong = danh_gia(goi)[0]
+    if loi_cong:
+        return False, f"bản sửa còn {len(loi_cong)} lỗi cổng tất định — sửa tiếp: {'; '.join(loi_cong[:3])}"
+    if not ap_dung:
+        return True, "đủ điều kiện kiểm lại (chạy khô — chưa đổi trạng thái)"
+    st["lich_su"].append({"cid": f"{khoa}_sua_trong_phien", "luc": dt.datetime.now().isoformat(timespec="seconds"),
+                          "loai": "SuaTrongPhien", "nguoi_sua": ghi["nguoi_sua"], "vao": 0, "ra": 0})
+    st["loi_kiem_truoc_sua_trong_phien"] = st.pop("loi_kiem", [])
+    st.pop("ly_do", None)
+    st.setdefault("kiem_lai", []).append(sha)
+    st["buoc"] = "kiem"
+    (goi / "kiem_cheo.json").unlink(missing_ok=True)  # kiểm chéo của bản cũ hết hiệu lực
+    ghi_trang_thai(goi, st)
+    return True, "đã mở một lượt kiểm chéo lại"
+
+
 def _luu_tra(goi: Path, cid: str, van_ban: str) -> None:
     (thu_muc_api(goi) / f"{cid}.txt").write_text(van_ban or "", encoding="utf-8")
 
@@ -703,6 +761,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     ap.add_argument("--tran-usd", type=float, help="trần chi của lô (USD) — theo lời duyệt của bác sĩ")
     ap.add_argument("--duyet", default="", help="nguyên văn lời duyệt của bác sĩ trong chat")
     ap.add_argument("--dung", action="store_true", help="bài đã đạt cổng ⇒ dựng Word/PDF và gắn EndNote")
+    ap.add_argument("--kiem-lai", action="store_true",
+                    help="bài «chua_dat» đã sửa trong phiên (api/sua_trong_phien.json) ⇒ một lượt kiểm chéo lại")
     ap.add_argument("--trang-thai", action="store_true", help="in trạng thái từng bài")
     ap.add_argument("--cau-noi", help="đường dẫn api_claude_nc.py")
     a = ap.parse_args(argv)
@@ -745,6 +805,16 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         if b.get("loi"):
             print(f"✗ {b.get('khoa') or ma}: {b['loi']}")
             rc = max(rc, b["ma_thoat"] if b["ma_thoat"] != 3 else 1)
+            continue
+        if a.kiem_lai:
+            ok, ly_do = mo_kiem_lai(b["goi"], b["khoa"], ap_dung=a.goi_api)
+            print(("↻ " if ok else "✗ ") + f"{b['khoa']}: kiểm lại — {ly_do}")
+            if not ok:
+                rc = max(rc, 1)
+                continue
+        elif doc_trang_thai(b["goi"]).get("buoc") == "chua_dat":
+            print(f"• {b['khoa']}: «chua_dat» — sửa trong phiên rồi dùng --kiem-lai (không tự mở vòng sửa mới)")
+            rc = max(rc, 1)
             continue
         u = {k: uoc_chi_phi_bai(API, len(b["van_ban"]), k) for k in tong}
         for k in tong:
