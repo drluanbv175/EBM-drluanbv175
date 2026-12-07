@@ -109,7 +109,13 @@ def cc_trang_thai(_a: dict) -> dict:
     try:
         en, _tv = _endnote()
         kq["endnote_dang_mo"] = True
-        kq["nhom_cho_thung_rac"] = [n for n in dict.fromkeys(en.ten_cac_nhom()) if n.startswith(mod("sk").TIEN_TO_NHOM_THUNG_RAC)]
+        # 07/12/2026: KHÔNG ghi đè `nhom_cho_thung_rac` của tinh_trang() — khoá đó đếm từ cơ sở dữ liệu và chỉ giữ nhóm CÒN bản
+        # ghi ở thư viện (cùng luật hòm việc). Bản cũ thay bằng tên nhóm lấy từ giao diện nên báo cả nhóm đã TRỐNG là việc chờ
+        # bác sĩ (đo thật 07/12: nhóm «_Cho thung rac 20261114…» 0 bản ghi). Cơ sở dữ liệu không đọc được (None) thì mới kèm
+        # tên nhóm từ giao diện, ở khoá RIÊNG: chỉ biết nhóm còn tồn tại, CHƯA đếm được bản ghi — không phải việc chờ.
+        if kq.get("nhom_cho_thung_rac") is None:
+            tien_to = mod("sk").TIEN_TO_NHOM_THUNG_RAC
+            kq["nhom_thung_rac_chua_dem"] = [n for n in dict.fromkeys(en.ten_cac_nhom()) if n.startswith(tien_to)]
     except Exception as e:  # noqa: BLE001 — báo lý do, không coi là lỗi máy chủ
         kq["endnote_dang_mo"] = False
         kq["ly_do_chua_mo"] = str(e)[:200]
@@ -285,8 +291,9 @@ def _sc(props: dict, bat_buoc: list[str] | None = None) -> dict:
 _AP = {"type": "boolean", "description": "true = GHI thật; mặc định chạy khô (chỉ báo sẽ làm gì)"}
 CONG_CU = [
     ("endnote_trang_thai", "Tình trạng thư viện EndNote: vị trí (OneDrive), bản sao xung đột, tệp chỉ còn trên mây, số bản ghi/"
-     "có tệp/thùng rác, EndNote có đang mở, nhóm chờ thùng rác, NHÓM TRÙNG TÊN (`nhom_trung_ten`: từng group_id + số bài), khoá "
-     "ghi. Chỉ đọc.", _sc({}), cc_trang_thai),
+     "có tệp/thùng rác, EndNote có đang mở, nhóm chờ thùng rác (`nhom_cho_thung_rac`: CHỈ nhóm còn bản ghi ở thư viện, đếm "
+     "từ cơ sở dữ liệu; None = không đo được, khi đó `nhom_thung_rac_chua_dem` liệt kê tên nhóm — chưa đếm, KHÔNG phải việc "
+     "chờ), NHÓM TRÙNG TÊN (`nhom_trung_ten`: từng group_id + số bài), khoá ghi. Chỉ đọc.", _sc({}), cc_trang_thai),
     ("endnote_tim", "Tra bản ghi theo PMID hoặc DOI trên cơ sở dữ liệu EndNote (chỉ đọc): recNum, tiêu đề, năm, số tệp đính kèm, "
      "có trong thùng rác không.", _sc({"dinh_danh": {"type": "array", "items": {"type": "string"}}}, ["dinh_danh"]), cc_tim),
     ("endnote_nhom", "Nhóm đọc từ sdb.eni THEO group_id (chỉ đọc, không cần EndNote mở). Không có ten_nhom: liệt kê mọi nhóm "
