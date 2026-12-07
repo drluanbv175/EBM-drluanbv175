@@ -311,3 +311,104 @@ def test_mac_dinh_chay_kho_khong_goi_api(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(TA, "chay_api", lambda *a, **k: goi.append(1) or 0)
     assert TA.main(["PMID-123"]) == 0
     assert goi == [] and "CHẠY KHÔ" in capsys.readouterr().out
+
+
+# ───────────── kiểm lại sau khi sửa trong phiên (`--kiem-lai`, 07/12/2026) ─────────────
+# PMID-41081381 dừng «chua_dat» với 2 mục sai có thật; phiên phải sửa tay `trang_thai.json` để chạy lại lượt kiểm.
+# Cửa `mo_kiem_lai` thay việc sửa tay: chỉ mở khi bản ghi sửa trong phiên gắn đúng băm, phủ mọi mục sai kèm căn cứ,
+# bản sửa không còn lỗi cổng, và mỗi bản sửa chỉ mở MỘT lượt — không thành vòng sửa thứ ba.
+
+import hashlib  # noqa: E402
+
+SAI = [{"duong_dan": "diem_nhan.ket_qua", "ket_luan": "sai", "ghi_chu": "x"},
+       {"duong_dan": "grade_de_xuat[3].ly_do", "ket_luan": "sai", "ghi_chu": "y"}]
+
+
+def _goi_chua_dat(tmp_path, *, phu=("diem_nhan.ket_qua", "grade_de_xuat[3].ly_do"), can_cu="tr.34: Strong",
+                  bo_khoa=None, bam=None) -> Path:
+    goi = _goi(tmp_path, _tom_tat())
+    (goi / "kiem_cheo.json").write_text("{}", encoding="utf-8")
+    TA.ghi_trang_thai(goi, {"buoc": "chua_dat", "vong_sua": TA.SO_VONG_SUA, "lan_soan": 1, "lan_kiem": 3,
+                            "lan_sua": 2, "gui_lai": 0, "lich_su": [], "loi_cong": [], "loi_kiem": list(SAI),
+                            "ly_do": "còn 2 mục sai"})
+    ghi = {"nguoi_sua": "Claude Code trong phiên", "ly_do": "kiểm chéo còn sai", "can_cu": {d: can_cu for d in phu},
+           "sau": {d: "bản mới" for d in phu},
+           "tom_tat_sha256_sau": bam or hashlib.sha256((goi / "tom_tat.json").read_bytes()).hexdigest()}
+    if bo_khoa:
+        ghi.pop(bo_khoa)
+    (goi / "api" / TA.TEP_SUA_TRONG_PHIEN).write_text(json.dumps(ghi, ensure_ascii=False), encoding="utf-8")
+    return goi
+
+
+def test_kiem_lai_chi_mo_mot_luot_khi_ban_ghi_khop_bam_va_phu_moi_muc_sai(tmp_path, monkeypatch):
+    monkeypatch.setattr(TA, "danh_gia", lambda goi: ([], [], []))
+    goi = _goi_chua_dat(tmp_path)
+    ok, _ = TA.mo_kiem_lai(goi, "PMID-123", ap_dung=False)
+    assert ok and TA.doc_trang_thai(goi)["buoc"] == "chua_dat", "chạy khô không đổi trạng thái"
+    ok, _ = TA.mo_kiem_lai(goi, "PMID-123", ap_dung=True)
+    st = TA.doc_trang_thai(goi)
+    assert ok and st["buoc"] == "kiem" and st["vong_sua"] == TA.SO_VONG_SUA
+    assert not (goi / "kiem_cheo.json").exists(), "kiểm chéo của bản cũ hết hiệu lực"
+    assert st["loi_kiem_truoc_sua_trong_phien"] == SAI and st["lich_su"][-1]["loai"] == "SuaTrongPhien"
+    st["buoc"] = "chua_dat"  # lượt kiểm lại vẫn còn sai ⇒ cùng bản sửa không được mở lượt thứ hai
+    TA.ghi_trang_thai(goi, st)
+    ok, ly_do = TA.mo_kiem_lai(goi, "PMID-123", ap_dung=True)
+    assert not ok and "đã được kiểm lại" in ly_do
+
+
+@pytest.mark.parametrize("ca", ["khong_ban_ghi", "thieu_khoa", "lech_bam", "chua_phu", "can_cu_rong", "con_loi_cong",
+                                "khong_phai_chua_dat"])
+def test_kiem_lai_bi_chan_fail_closed(tmp_path, monkeypatch, ca):
+    monkeypatch.setattr(TA, "danh_gia", lambda goi: ((["số 9 không có trên trang 2"] if ca == "con_loi_cong" else []),
+                                                     [], []))
+    goi = _goi_chua_dat(tmp_path, phu=("diem_nhan.ket_qua",) if ca == "chua_phu" else
+                        ("diem_nhan.ket_qua", "grade_de_xuat[3].ly_do"),
+                        can_cu="  " if ca == "can_cu_rong" else "tr.34: Strong",
+                        bo_khoa="nguoi_sua" if ca == "thieu_khoa" else None,
+                        bam="0" * 64 if ca == "lech_bam" else None)
+    if ca == "khong_ban_ghi":
+        (goi / "api" / TA.TEP_SUA_TRONG_PHIEN).unlink()
+    if ca == "khong_phai_chua_dat":
+        st = TA.doc_trang_thai(goi)
+        st["buoc"] = "xong"
+        TA.ghi_trang_thai(goi, st)
+    truoc = (goi / "api" / "trang_thai.json").read_text(encoding="utf-8")
+    ok, _ = TA.mo_kiem_lai(goi, "PMID-123", ap_dung=True)
+    assert not ok
+    assert (goi / "api" / "trang_thai.json").read_text(encoding="utf-8") == truoc, "bị chặn ⇒ trạng thái nguyên vẹn"
+    assert (goi / "kiem_cheo.json").exists()
+
+
+@can_cau_noi
+def test_kiem_lai_chay_dung_mot_luot_kiem_khong_mo_vong_sua(tmp_path, monkeypatch):
+    API = _api()
+    monkeypatch.setattr(TT, "CACHE", tmp_path / "cache")
+    monkeypatch.delenv("EBM_API_CLAUDE_TRAN_USD_THANG", raising=False)
+    monkeypatch.setattr(TA, "danh_gia", lambda goi: ([], [], []))
+    goi = _goi_chua_dat(tmp_path)
+    assert TA.mo_kiem_lai(goi, "PMID-123", ap_dung=True)[0]
+    tom = json.loads((goi / "tom_tat.json").read_text(encoding="utf-8"))
+    # lượt kiểm lại vẫn còn một mục sai ⇒ «chua_dat», tuyệt đối không có batch sửa
+    monkeypatch.setattr(TA, "danh_gia", lambda goi: ([], ["kiểm chéo diem_nhan.ket_qua: SAI"], [SAI[0]]))
+    lo = _Lo(API, lambda c, p: json.dumps({"muc": [[d, "dung", [1], ""] for d, _ in TT.cac_muc_kiem_cheo(tom)]}))
+    b = _bai(tmp_path)[0]
+    b["goi"] = goi
+    rc = TA.chay_api(API, [b], tran=1, duyet="duyệt API tóm tắt 13 bài theo phương án B, tối đa 30 USD", goi_lo=lo)
+    assert rc == 1 and b["st"]["buoc"] == "chua_dat"
+    assert [[(c.split("_")[1], m) for c, m, _ in bt] for bt in lo.batch] == [[("kiem4", TA.MODEL_KIEM)]]
+    monkeypatch.delenv("EBM_API_CLAUDE_TRAN_USD_THANG", raising=False)
+
+
+@can_cau_noi
+def test_goi_api_khong_co_kiem_lai_thi_bai_chua_dat_bi_bo_qua(tmp_path, monkeypatch, capsys):
+    API = _api()
+    monkeypatch.setattr(TA, "nap_cau_noi", lambda chi_dinh=None: API)
+    monkeypatch.setattr(TT.mod("sk"), "thu_vien_cau_hinh", lambda: tmp_path)
+    b = _bai(tmp_path)[0]
+    b.update(goi=_goi_chua_dat(tmp_path), nguon={"loai": "pdf_endnote", "tep": "PMID-123_UPW.pdf", "ly_do": "cc"},
+             thong_ke={"so_trang": 1})
+    monkeypatch.setattr(TA, "chuan_bi_bai", lambda tv, ma: dict(b))
+    goi = []
+    monkeypatch.setattr(TA, "chay_api", lambda *a, **k: goi.append(a) or 0)
+    rc = TA.main(["PMID-123", "--goi-api", "--tran-usd", "1", "--duyet", "duyệt API tóm tắt 13 bài theo phương án B"])
+    assert rc == 1 and goi == [] and "--kiem-lai" in capsys.readouterr().out
