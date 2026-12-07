@@ -480,3 +480,43 @@ def test_unpaywall_doi_nhan_rieng_cho_muc_ngoai_de_cuong(tmp_path):
     ds = [{"so": -1, "pmid": None, "doi": "10.3000/lc5", "nhan": "LUAN_CU_G0 (doi:10.3000/lc5)"}]
     bc = T.gom_doi_unpaywall(ds, tmp_path / "tv", gom_mod=gom, tai=lambda url: b"{}")
     assert bc["khong_luu"] == ["LUAN_CU_G0 (doi:10.3000/lc5): không có bản mở"] and bc["da_do_doi"] == ["10.3000/lc5"]
+
+
+def _ket_luan_that(m):
+    """Cùng luật `toan_van_trich_dan.ket_luan_muc` (hai làn bắt buộc) cho mô-đun giả."""
+    if m.get("toan_van") is True:
+        return "co"
+    if m.get("toan_van") is not False:
+        return "khong_do"
+    da = {x.get("lan") for x in m.get("lan_da_thu") or [] if x.get("ngay")}
+    return "khong_lay_duoc" if {"truy_cap_mo", "trinh_duyet"} <= da else "chua_thu_het"
+
+
+def test_dong_bien_nhan_tach_tltk_va_luan_cu(tmp_path, monkeypatch, capsys):
+    """Lỗi thật C1a 07/12: «67 TLTK — có 59 … (DAT)» — 67 là mục biên nhận (59 TLTK + 8 luận cứ), 59 và DAT chỉ của
+    TLTK; 3 luận cứ chưa có toàn văn không hiện. Nay hai dòng, mỗi dòng đếm đúng TẬP của nó."""
+    d = _de_tai(tmp_path)
+    tvt = _tvt_luan_cu()
+    tvt.ket_luan_muc = _ket_luan_that
+    monkeypatch.setattr(T, "nap_tvt", lambda _t: tvt)
+    T._chay_bien_nhan(S, d, endnote=EN, kho=None, bc={})
+    out = capsys.readouterr().out
+    assert "Biên nhận toàn văn: 4 TLTK" in out, out
+    dong_lc = next(x for x in out.splitlines() if "định danh luận cứ ngoài TLTK" in x)
+    assert "+ 2 định danh luận cứ" in dong_lc and "còn làn chưa thử 2" in dong_lc and "có 0" in dong_lc
+    assert f"chuan_khoa.py trich-dan --study {S}" in dong_lc
+
+
+def test_dong_luan_cu_mo_dun_cu_khong_doan_lan(tmp_path, monkeypatch, capsys):
+    d = _de_tai(tmp_path)
+    monkeypatch.setattr(T, "nap_tvt", lambda _t: _tvt_luan_cu())
+    T._chay_bien_nhan(S, d, endnote=EN, kho=None, bc={})
+    dong_lc = next(x for x in capsys.readouterr().out.splitlines() if "định danh luận cứ ngoài TLTK" in x)
+    assert "chưa phân loại làn" in dong_lc and "còn làn chưa thử" not in dong_lc
+
+
+def test_khong_co_luan_cu_thi_khong_in_dong_luan_cu(tmp_path, monkeypatch, capsys):
+    d = _de_tai(tmp_path)
+    monkeypatch.setattr(T, "nap_tvt", lambda _t: _tvt_gia())
+    T._chay_bien_nhan(S, d, endnote=EN, kho=None, bc={})
+    assert "định danh luận cứ ngoài TLTK" not in capsys.readouterr().out
