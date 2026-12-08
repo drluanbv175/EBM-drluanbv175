@@ -1061,8 +1061,22 @@ def _html_la_toan_van(duong):
     return _la_toan_van_kho(vb)
 
 
+# 08/12/2026 — chữ giữ chỗ của lệnh mẫu KHÔNG phải lời bác sĩ. Sự cố: bác sĩ bấm Run nguyên lệnh mẫu
+# `--bac-si-da-doc 40905426 --ghi-chu "<kết luận của bác sĩ>" --ghi` ⇒ sổ ghi chữ giữ chỗ, thẻ thành «đã đọc trực tiếp».
+# CÙNG khuôn với `tools/doc_toan_van_co_nguoi.py::_GIU_CHO` (test chốt hai bộ khuôn bằng nhau); không bắt toán tử quanh số
+# («eGFR <30») hay token kỹ thuật («/html/<doi>», «<article>») — đo trên sổ thật. Nhật ký:
+# audit/nhat-ky/2026-12-08-chu-giu-cho-lenh-mau-lot-so-loi-bac-si.md
+_GIU_CHO_LOI_BS = (re.compile(r"^\s*<[^<>]+>\s*$"), re.compile(r"<\s*[^\W\d_][^<>]*\s[^<>]*>"),
+                   re.compile(r"^\s*(?:…|\.{3})\s*$"), re.compile(r"\[\s*CẦN\b", re.I))
+
+
+def la_chu_giu_cho(s):
+    """True khi chuỗi còn chữ giữ chỗ của lệnh mẫu («<…>», «…», [CẦN …]) — dòng sổ mang nó KHÔNG phải lời bác sĩ."""
+    return any(p.search(str(s or "")) for p in _GIU_CHO_LOI_BS)
+
+
 def _bac_si_da_doc_kho(kho):
-    """PMID có trong sổ «bác sĩ đã đọc trực tiếp» (dòng hỏng bỏ qua)."""
+    """PMID có trong sổ «bác sĩ đã đọc trực tiếp» (dòng hỏng bỏ qua; dòng `ghi_chu` còn chữ giữ chỗ KHÔNG tính)."""
     tep = Path(kho) / "trinh_duyet" / "bac-si-da-doc.jsonl"
     ra = set()
     try:
@@ -1071,8 +1085,11 @@ def _bac_si_da_doc_kho(kho):
         return ra
     for dong in dong_tep:
         try:
-            ra.add(str(json.loads(dong)["pmid"]))
-        except (ValueError, KeyError, TypeError):
+            d = json.loads(dong)
+            if la_chu_giu_cho(d.get("ghi_chu")):
+                continue
+            ra.add(str(d["pmid"]))
+        except (ValueError, KeyError, TypeError, AttributeError):
             continue
     return ra
 
@@ -1184,7 +1201,7 @@ def khoa_nguon_chinh_thuc(doi, url):
 def bang_chung_nguon_chinh_thuc(kho):
     """Tập khoá nguồn chính thức CÓ bằng chứng đã đọc. Hồ sơ hợp lệ: JSON có `khoa` đúng khuôn, `cach` ∈ _CACH_DOC_NGUON,
     `so_ky_tu` ≥ SO_KY_TU_TOI_THIEU_NGUON, `sha256` 64 hex — thiếu/sai một trường ⇒ không tính (không đoán). Cộng dòng
-    `nguon` của sổ «bác sĩ đã đọc» (dòng hỏng bỏ qua)."""
+    `nguon` của sổ «bác sĩ đã đọc» (dòng hỏng hoặc `ghi_chu` còn chữ giữ chỗ bỏ qua)."""
     kho = Path(kho)
     ra = set()
     for q in sorted((kho / THU_MUC_NGUON_CHINH_THUC).glob("*.json")):
@@ -1206,10 +1223,12 @@ def bang_chung_nguon_chinh_thuc(kho):
         dong_tep = []
     for dong in dong_tep:
         try:
-            k = json.loads(dong).get("nguon")
+            d = json.loads(dong)
+            k = d.get("nguon")
+            giu_cho = la_chu_giu_cho(d.get("ghi_chu"))
         except (ValueError, AttributeError):
             continue
-        if isinstance(k, str) and re.match(r"^(?:doi:10\.|url:https?://)", k):
+        if not giu_cho and isinstance(k, str) and re.match(r"^(?:doi:10\.|url:https?://)", k):
             ra.add(k)
     return ra
 

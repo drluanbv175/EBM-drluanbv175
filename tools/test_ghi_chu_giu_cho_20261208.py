@@ -123,3 +123,56 @@ def test_ghi_uy_quyen_tu_choi_can_cu_giu_cho(tmp_path):
     assert ma == 3, bao
     assert any("GIỮ CHỖ" in x for x in bao)
     assert not (tmp_path / "uy-quyen.json").exists()
+
+
+# ───────────── Vòng 2 (08/12/2026): MỌI lối đọc/ghi sổ, không chỉ doc_toan_van_co_nguoi ─────────────
+# Bản vá đầu (#677) chỉ chặn ở doc_toan_van_co_nguoi. Rà sau gộp: CỔNG `verify_dashboard._bac_si_da_doc_kho` (4 bản đồng bộ
+# byte) + `bang_chung_nguon_chinh_thuc`, `doc_sau_toan_van._bac_si_da_doc` đọc sổ bằng lối riêng và lối ghi thứ hai
+# `doc_nguon_chinh_thuc.py bac-si-da-doc` không kiểm chữ giữ chỗ ⇒ cổng vẫn tính 40905426 là «đã đọc toàn văn».
+V = _nap("_t_vd_giu_cho", "../sync/skills/cap-nhat-chung-cu-y-khoa/tools/verify_dashboard.py")
+
+
+def _so_bsd(kho, dong):
+    (kho / "trinh_duyet").mkdir(parents=True, exist_ok=True)
+    (kho / "trinh_duyet" / "bac-si-da-doc.jsonl").write_text(
+        "".join(json.dumps(d, ensure_ascii=False) + "\n" for d in dong), encoding="utf-8")
+
+
+def test_hai_bo_khuon_giu_cho_bang_nhau():
+    """Cổng (vendor, không import tools/) giữ bản sao khuôn — chốt để hai bản không trôi lệch."""
+    assert [(p.pattern, p.flags) for p in V._GIU_CHO_LOI_BS] == [(p.pattern, p.flags) for p in D._GIU_CHO]
+
+
+def test_cong_bo_qua_dong_giu_cho_nhung_giu_dong_that(tmp_path):
+    kho = tmp_path / "toan_van_oa"
+    _so_bsd(kho, [
+        {"pmid": "40905426", "ngay": "2026-12-08", "ghi_chu": "<kết luận của bác sĩ>", "nguon": "bac_si_doc_truc_tiep"},
+        {"pmid": "11111111", "ngay": "2026-12-01", "ghi_chu": "Kết luận thật của bác sĩ", "nguon": "bac_si_doc_truc_tiep"},
+        {"pmid": "222222", "ngay": "2026-10-05"},           # khuôn cũ không có ghi_chu (chốt BH) — vẫn tính
+        {"nguon": "doi:10.1000/xyz", "ghi_chu": "<kết luận của bác sĩ>", "luc": "2026-12-08T15:00:00"},
+        {"nguon": "url:https://www.fda.gov/a", "ghi_chu": "Đã đọc nhãn FDA: giữ chống chỉ định", "luc": "2026-12-08T15:00:00"},
+    ])
+    assert V._bac_si_da_doc_kho(kho) == {"11111111", "222222"}
+    assert not V.co_toan_van_trong_kho("40905426", kho)
+    assert V.co_toan_van_trong_kho("11111111", kho)
+    nguon = V.bang_chung_nguon_chinh_thuc(kho)
+    assert "doi:10.1000/xyz" not in nguon
+    assert "url:https://www.fda.gov/a" in nguon
+
+
+def test_doc_sau_doc_so_qua_cong(tmp_path):
+    S = _nap("_t_doc_sau_giu_cho", "doc_sau_toan_van.py")
+    kho = tmp_path / "toan_van_oa"
+    _so_bsd(kho, [{"pmid": "40905426", "ghi_chu": "<kết luận của bác sĩ>"}, {"pmid": "33333333", "ghi_chu": "Đọc xong, giữ consider"}])
+    assert S._bac_si_da_doc(kho) == {"33333333"}
+
+
+def test_doc_nguon_chinh_thuc_tu_choi_ghi_chu_giu_cho(tmp_path):
+    N = _nap("_t_dnct_giu_cho", "doc_nguon_chinh_thuc.py")
+    kho = tmp_path / "toan_van_oa"
+    kho.mkdir()
+    ma, bao = N.bac_si_da_doc(kho, "10.1000/xyz", "<kết luận của bác sĩ>", ghi=True)
+    assert ma == 1 and "GIỮ CHỖ" in bao
+    assert not (kho / "trinh_duyet" / "bac-si-da-doc.jsonl").exists()
+    ma, _ = N.bac_si_da_doc(kho, "10.1000/xyz", "Đã đọc nhãn: giữ chống chỉ định", ghi=True)
+    assert ma == 0

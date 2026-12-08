@@ -428,6 +428,9 @@ def bac_si_da_doc(kho: Path, nguon: str, ghi_chu: str | None, *, ghi: bool) -> t
         return 1, "nguồn phải là DOI (10.xxxx/…) hoặc URL http(s)"
     if not ghi_chu or len(ghi_chu.strip()) < 10:
         return 1, "cần --ghi-chu là KẾT LUẬN của bác sĩ sau khi đọc (≥ 10 ký tự) — agent không tự điền"
+    if V.la_chu_giu_cho(ghi_chu):    # 08/12/2026 — lệnh mẫu chạy nguyên văn («<kết luận của bác sĩ>») không phải lời bác sĩ
+        return 1, ("--ghi-chu còn CHỮ GIỮ CHỖ của lệnh mẫu («<…>», «…», [CẦN …]) — thay bằng kết luận thật bằng lời của "
+                   "bác sĩ")
     dong = {"nguon": k, "ghi_chu": ghi_chu.strip(), "luc": dt.datetime.now().isoformat(timespec="seconds")}
     if not ghi:
         return 0, f"(chạy khô) sẽ ghi «bác sĩ đã đọc» cho {k}"
