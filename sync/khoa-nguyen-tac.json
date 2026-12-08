@@ -144,6 +144,17 @@
    "nguoi_dat": "hệ soạn theo lời bác sĩ 02/12/2026",
    "mo_ta": "12 nguyên tắc: hướng dữ liệu và thẩm quyền, chỉ sản phẩm qua cổng, không mất dữ liệu bác sĩ, ghi có kiểm soát, năm bậc tự động (tự chạy · tự canh · độ tươi · không vượt thẩm quyền · lỗi lộ ra), Mac+Windows, kiểm đột biến, đổi qua bác sĩ. Sổ gắn chốt: sync/nguyen-tac-ket-noi.json.",
    "ten_ngan": "kết nối EndNote · Obsidian"
+  },
+  {
+   "ma": "KNT-08",
+   "ten": "Khoá trạng thái ĐẠT CHUẨN của kết nối ngoài EndNote · Obsidian (24 ô × chốt gác)",
+   "loai": "khoi",
+   "tep": "sync/khoa-dat-chuan-ket-noi.json",
+   "tu": "{",
+   "den": null,
+   "nguoi_dat": "hệ ghi theo lời bác sĩ 08/12/2026 (`python3 tools/nguyen_tac_ket_noi.py khoa`)",
+   "mo_ta": "Bản khoá bánh cóc một chiều đi lên của ma trận KN-01…KN-12 × {EndNote, Obsidian}: mỗi ô đã khoá phải còn ✅ và giữ đủ chốt gác (thêm chốt được; bớt chốt, hạ ô hay sửa tay ⇒ 🔴 PHÁ KHOÁ ĐẠT CHUẨN ở tools/nguyen_tac_ket_noi.py). Khoá phiên bản 1 lúc 24/24 ô ✅, 0 🔴, 135 chốt pytest chạy thật xanh. Chữ nguyên tắc vẫn ở KNT-07.",
+   "ten_ngan": "đạt chuẩn kết nối EndNote · Obsidian"
   }
  ],
  "so_duyet": [
@@ -208,6 +219,20 @@
     "KNT-07": "b8b774a9ef0f97d549f1e22c6d07c5c5df12ae4b9ec0217841e8c1124adc3bdf"
    },
    "bam_ban_ghi": "60209a1aa44867054f3709ce5591198904acb5aaa87e1ff407e56ee585b08259"
+  },
+  {
+   "truoc": "60209a1aa44867054f3709ce5591198904acb5aaa87e1ff407e56ee585b08259",
+   "ngay": "2026-12-08",
+   "vai": "BAC_SI",
+   "loai": "duyet",
+   "loi_nguyen_van": "Cổng kết nối Obsidian và Endnote của tôi đã đạt chuẩn cho hệ thống cập nhất chứng cứ y khoa và nghiên cứu y khoa chưa;Nếu đạt hãy khoá lại,nếu chưa đạt hoàn thiện cho đạt và sau đó khoa lại cho tôi",
+   "pham_vi": [
+    "KNT-08"
+   ],
+   "bam": {
+    "KNT-08": "666c006d2d0394f5e185257e859ec4aa6d04008eddc63dc809b61da2b2883741"
+   },
+   "bam_ban_ghi": "0932a29d634b504a0a9e8e0b29bb1ff901534873a63d9ed5614bd40f8fd56348"
   }
  ]
 }
