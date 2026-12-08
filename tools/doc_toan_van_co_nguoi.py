@@ -728,6 +728,8 @@ def uy_quyen_bac_si(nxb: str | None, hom_nay: date | None = None, tep: Path | No
         ngay = _ngay_iso(m.get("ngay"))
         if ngay is None or ngay > hom_nay or len(str(m.get("can_cu") or "").strip()) < CAN_CU_UY_QUYEN_MIN:
             continue
+        if la_chu_giu_cho(m.get("can_cu")):
+            continue  # 08/12/2026: căn cứ là chữ giữ chỗ — không phải lời bác sĩ
         if m.get("het_han") not in (None, ""):
             hh = _ngay_iso(m.get("het_han"))
             if hh is None or hom_nay > hh:
@@ -818,6 +820,18 @@ _NGUON_TRUY_CAP = {"trinh_duyet_co_nguoi", "tai_khoan_bac_si", "trang_mo"}
 _LOAI = {"rct", "sr_ma", "guideline", "cohort", "case_control", "cat_ngang", "chan_doan", "khac"}
 _TY_SO = {"HR", "RR", "OR", "IRR", "SHR", "AHR", "AOR", "ARR_RATIO", "PR", "SRR", "RATE RATIO"}
 _PII = (re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+"), re.compile(r"(?<![\w])0\d{9,10}(?![\w])"), re.compile(r"(?<![A-Za-z\d])\d{12}(?!\d)"))
+# CHỮ GIỮ CHỖ của lệnh mẫu (08/12/2026, PMID 40905426): bác sĩ bấm Run nguyên lệnh mẫu `--ghi-chu "<kết luận của bác sĩ>"` mà phiên
+# Claude in trong khối một dòng ⇒ sổ ghi CHỮ GIỮ CHỖ (21 ký tự, đạt ngưỡng độ dài) và thẻ thành «BÁC SĨ ĐÃ ĐỌC TRỰC TIẾP» dù chưa có kết
+# luận nào. Bắt: CẢ chuỗi là «<…>»; ngoặc nhọn mở đầu bằng CHỮ và chứa NHIỀU TỪ («<kết luận của bác sĩ>»); «…»/«...» đứng một mình;
+# nhãn [CẦN …]. KHÔNG bắt: toán tử quanh số («eGFR <30 và >60»), một token kỹ thuật trong lý do thật («/html/<doi>», «<article> chứa
+# Get Access» — hai dòng có thật trong khong-truy-cap.jsonl, đo 08/12/2026 khi bản đầu của luật này bắt nhầm).
+_GIU_CHO = (re.compile(r"^\s*<[^<>]+>\s*$"), re.compile(r"<\s*[^\W\d_][^<>]*\s[^<>]*>"),
+            re.compile(r"^\s*(?:…|\.{3})\s*$"), re.compile(r"\[\s*CẦN\b", re.I))
+
+
+def la_chu_giu_cho(s) -> bool:
+    """True khi chuỗi còn chữ giữ chỗ của lệnh mẫu — lời bác sĩ thật không bao giờ là «<…>», «…» hay nhãn [CẦN …]."""
+    return any(p.search(str(s or "")) for p in _GIU_CHO)
 # Mục bắt buộc để hồ sơ được tính «full» (thiếu ⇒ partial: vẫn ghi, nhưng thẻ giữ trần «Cân nhắc»).
 _MUC_DU = {
     "rct": ("thiet_ke", "quan_the", "can_thiep_so_sanh", "ket_cuc_chinh", "ngau_nhien_lam_mu"),
@@ -957,6 +971,8 @@ def _khong_truy_cap(kho: Path, hom_nay: date) -> dict[str, dict]:
     for dong in tep.read_text(encoding="utf-8").splitlines():
         try:
             d = json.loads(dong)
+            if la_chu_giu_cho(d.get("ly_do")):
+                continue  # 08/12/2026: lý do là chữ giữ chỗ của lệnh mẫu — không tính
             if (hom_nay - date.fromisoformat(d["ngay"])).days <= HAN_KHONG_TRUY_CAP_NGAY:
                 # 18/11/2026: tài liệu CHỈ có DOI (TLTK đề tài: Hu & Bentler 1999, Browne & Cudeck 1992…) ghi theo DOI ⇒
                 # khoá «doi:<chữ thường>» — không bao giờ trùng khoá PMID của các nơi đọc cũ.
@@ -975,6 +991,8 @@ def _bac_si_da_doc(kho: Path) -> dict[str, dict]:
     for dong in tep.read_text(encoding="utf-8").splitlines():
         try:
             d = json.loads(dong)
+            if la_chu_giu_cho(d.get("ghi_chu")):
+                continue  # 08/12/2026: dòng ghi chữ giữ chỗ không phải kết luận của bác sĩ — không tính, không ghi đè dòng thật trước đó
             ra[str(d["pmid"])] = d
         except (ValueError, KeyError, TypeError):
             continue
@@ -1534,6 +1552,8 @@ def kiem_ghi_chu_bac_si(ghi_chu: str | None) -> list[str]:
         loi.append(f"--ghi-chu bắt buộc, ≥ {GHI_CHU_BAC_SI_MIN} ký tự — kết luận bằng lời của bác sĩ")
     elif len(s) > GHI_CHU_BAC_SI_MAX:
         loi.append(f"--ghi-chu dài {len(s)} ký tự (> {GHI_CHU_BAC_SI_MAX}) — chỉ ghi KẾT LUẬN của bác sĩ, KHÔNG chép nội dung bài")
+    if la_chu_giu_cho(s):
+        loi.append("--ghi-chu còn CHỮ GIỮ CHỖ của lệnh mẫu («<…>», «…», [CẦN …]) — thay bằng kết luận thật bằng lời của bác sĩ")
     if any(p.search(s) for p in _PII):
         loi.append("--ghi-chu có chuỗi giống thông tin định danh (email/điện thoại/số 12 chữ) — KHÔNG PII")
     return loi
@@ -1581,6 +1601,8 @@ def ghi_uy_quyen(nxb: str, can_cu: str | None, *, pham_vi: str | None = None, he
         loi.append(f"--can-cu bắt buộc, ≥ {CAN_CU_UY_QUYEN_MIN} ký tự — NGUYÊN VĂN lời bác sĩ trong chat (agent không tự soạn)")
     elif any(p.search(cc) for p in _PII):
         loi.append("--can-cu có chuỗi giống thông tin định danh (email/điện thoại/số 12 chữ) — KHÔNG PII")
+    if la_chu_giu_cho(cc):
+        loi.append("--can-cu còn CHỮ GIỮ CHỖ của lệnh mẫu — phải là NGUYÊN VĂN lời bác sĩ trong chat")
     hh = None
     if het_han not in (None, ""):
         hh = _ngay_iso(het_han)
@@ -1665,6 +1687,9 @@ def main(argv: list[str] | None = None) -> int:
         la_doi = bool(re.fullmatch(r"10\.\d{4,9}/\S+", a.khong_truy_cap))
         if not (la_doi or re.fullmatch(r"\d{6,9}", a.khong_truy_cap)) or not a.ly_do.strip():
             print("✗ cần PMID hoặc DOI đúng dạng và --ly-do (vd «tạp chí đòi mua bài, bác sĩ không có quyền»)")
+            return 3
+        if la_chu_giu_cho(a.ly_do):
+            print("✗ --ly-do còn CHỮ GIỮ CHỖ của lệnh mẫu («<…>», «…») — ghi lý do thật (vd «tạp chí đòi mua bài») — TỪ CHỐI, chưa ghi gì")
             return 3
         if danh_dau_khong_truy_cap(None if la_doi else a.khong_truy_cap, a.ly_do.strip(),
                                    doi=a.khong_truy_cap if la_doi else None) != 0:
