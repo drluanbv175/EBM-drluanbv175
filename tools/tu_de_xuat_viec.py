@@ -2145,7 +2145,7 @@ def _trang_thai_ci_pr(rollup: list) -> str:
 # của mọi bộ khoá KNT — sửa khối KNT-04…07 hợp lệ PHẢI ghi sổ này). Đo 03/12: PR y khoa #495 (đổi ánh xạ NTC-G1-2, chờ bác
 # sĩ duyệt) từng bị xếp «PR hệ thống — máy gộp khi CI xanh».
 _VUNG_Y_KHOA_CAN_DUYET = re.compile(r"(^|/)(approval_ledger[^/]*\.json|study_meta\.json|gate_ed25519_pubkeys/|"
-                                    r"nguyen-tac-duyet\.json|nguyen_tac_cong\.json|khoa-nguyen-tac\.json)")
+                                    r"nguyen-tac-duyet\.json|nguyen_tac_cong\.json|khoa-nguyen-tac\.json|khoa-dat-chuan-ket-noi\.json)")
 
 
 def pr_can_bac_si_duyet(tep_doi: list) -> bool:

@@ -24,22 +24,35 @@ Mỗi ô nguyên tắc × kết nối có đúng MỘT trong bốn trạng thái
 §6.6 thiếu trong sổ (hay ngược lại) · ô trống · `chua_dat` thiếu trường hay `cho` không thuộc danh mục thẩm quyền ·
 khẳng định CHƯA ĐẠT đã cũ.
 
+KHOÁ TRẠNG THÁI ĐẠT CHUẨN (08/12/2026). Bác sĩ, nguyên văn: «Cổng kết nối Obsidian và Endnote của tôi đã đạt chuẩn cho
+hệ thống cập nhất chứng cứ y khoa và nghiên cứu y khoa chưa;Nếu đạt hãy khoá lại,nếu chưa đạt hoàn thiện cho đạt và sau đó
+khoa lại cho tôi». KNT-07 khoá CHỮ của 12 nguyên tắc, nhưng chưa khoá việc ĐẠT: một ô hạ xuống 🟠 (khai `chua_dat` kèm
+mã TQ hợp lệ) hay một chốt bị gỡ khỏi sổ thì công cụ vẫn mã 0 — tiêu chuẩn tụt mà không chốt nào đỏ. Nay:
+  sync/khoa-dat-chuan-ket-noi.json   bản khoá: mỗi ô đã khoá ↦ tập chốt gác lúc khoá + băm; lời bác sĩ nguyên văn. Chính
+                                     tệp này là bộ KNT-08 của `tools/khoa_nguyen_tac.py` (sửa ⇒ 🔴 tới khi bác sĩ duyệt lại).
+  Bánh cóc MỘT CHIỀU ĐI LÊN: ô đã khoá phải còn ✅ và giữ ĐỦ chốt đã khoá (thêm chốt cho chặt hơn vẫn được, không cần
+  duyệt) — vi phạm ⇒ 🔴 «PHÁ KHOÁ ĐẠT CHUẨN», chặn pre-commit/CI qua `verify_claude_code_repo_alignment`.
+  `khoa --loi "<nguyên văn bác sĩ>" [--ap-dung]` chỉ khoá khi 24/24 ô ✅, 0 🔴 và `--chay` xanh; bản cũ giữ nguyên trong
+  `ban_cu` (P-13: thay bằng phiên bản mới, không sửa tại chỗ). Công cụ không tự sinh lời duyệt.
+
 Dùng:
   python3 tools/nguyen_tac_ket_noi.py                 # = kiem: tóm tắt + liệt kê mọi ô chưa đạt/chưa đo
   python3 tools/nguyen_tac_ket_noi.py ma-tran         # bảng nguyên tắc × kết nối
   python3 tools/nguyen_tac_ket_noi.py tra KN-07       # chữ nguyên tắc + từng ô
   python3 tools/nguyen_tac_ket_noi.py kiem --chay     # thêm: chạy THẬT các chốt test bằng pytest (chậm hơn)
   python3 tools/nguyen_tac_ket_noi.py kiem --json
+  python3 tools/nguyen_tac_ket_noi.py khoa --loi "<nguyên văn bác sĩ>" [--ap-dung]   # khoá trạng thái đạt (chạy khô mặc định)
 Mã thoát: 0 không 🔴 · 1 có 🔴 (hay chốt test chạy đỏ/bị bỏ qua) · 2 không đọc được §6.6/sổ · 3 `--chay` không dựng được pytest.
 `--chay` KHÔNG chạy chốt bài học BH (đã có `tools/chot_hoi_quy_bai_hoc.py` chạy trọn bộ) — chỉ kiểm chúng có trong bảng.
 
-Ranh giới: công cụ CHỈ ĐỌC (không sửa sổ, không sửa §6.6, không đụng EndNote/vault, không gọi mạng/API). Nội dung
+Ranh giới: công cụ CHỈ ĐỌC — trừ lệnh `khoa --ap-dung` ghi ĐÚNG MỘT tệp bản khoá (không sửa sổ chốt, không sửa §6.6, không đụng EndNote/vault, không gọi mạng/API). Nội dung
 nguyên tắc chỉ đổi khi bác sĩ duyệt (KNT-07, TQ-11). Cần bác sĩ kiểm chứng.
 """
 from __future__ import annotations
 
 import argparse
 import ast
+import hashlib
 import json
 import os
 import re
@@ -61,6 +74,8 @@ TEP_SO = Path("sync") / "nguyen-tac-ket-noi.json"
 TEP_VAN = Path(".claude") / "rules" / "chung-cu-chi-tiet.md"
 TEP_BH = Path("tools") / "chot_hoi_quy_bai_hoc.py"
 TEP_TQ = Path("sync") / "nguyen-tac-duyet.json"
+TEP_KHOA = Path("sync") / "khoa-dat-chuan-ket-noi.json"
+SCHEMA_KHOA = "khoa_dat_chuan_ket_noi/v1"
 MOC_TU = "### 6.6 "
 MOC_DEN = "\n## 7. "
 KET_NOI = ("endnote", "obsidian")
@@ -355,8 +370,96 @@ def danh_gia_o(o: Any, goc: Path, kho: _KhoCay, bh: set[str], tq: set[str]) -> d
     return ra
 
 
-def danh_gia(goc: Path = REPO) -> dict[str, Any]:
-    """Kiểm tĩnh toàn bộ (không chạy test). Trả {tieu_de, o, loi, dem}."""
+# ───────────────────────────── khoá trạng thái đạt chuẩn (bánh cóc một chiều đi lên)
+def _bam_o(o: Any) -> str:
+    return hashlib.sha256(json.dumps(o, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest()
+
+
+def nap_khoa(tep: Path) -> dict[str, Any] | None:
+    """Bản khoá; None khi CHƯA khoá (không có tệp). Tệp có mà hỏng ⇒ KhongDocDuoc (không bao giờ coi là «chưa khoá»)."""
+    if not tep.exists():
+        return None
+    try:
+        d = json.loads(tep.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as e:
+        raise KhongDocDuoc(f"bản khoá {tep.name} hỏng: {e}") from e
+    if not isinstance(d, dict) or d.get("schema") != SCHEMA_KHOA or not isinstance(d.get("ban_hien_hanh"), dict):
+        raise KhongDocDuoc(f"bản khoá {tep.name} sai khuôn (cần schema {SCHEMA_KHOA} + khối ban_hien_hanh)")
+    return d
+
+
+def tep_khoa_bat_buoc(goc: Path) -> bool:
+    """Bản khoá đã ĐĂNG KÝ làm bộ khoá trong sổ `sync/khoa-nguyen-tac.json` (KNT-08) ⇒ tệp phải còn. Xoá tệp là gỡ khoá
+    âm thầm (đo 08/12: xoá xong cả hai công cụ vẫn mã 0, coi như «chưa khoá») ⇒ phải 🔴. Sổ không đọc được ⇒ False — sổ
+    KNT có chốt riêng (`tools/khoa_nguyen_tac.py`), không suy đoán thay nó ở đây."""
+    try:
+        so = json.loads((goc / "sync" / "khoa-nguyen-tac.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    return any(isinstance(b, dict) and b.get("tep") == TEP_KHOA.as_posix() for b in (so.get("bo") or []))
+
+
+def kiem_khoa(khoa: dict[str, Any] | None, o_ra: list[dict[str, Any]]) -> tuple[dict[str, Any] | None, list[str]]:
+    """So trạng thái hiện tại với bản khoá. (thông tin khoá, lỗi 🔴). Chưa khoá ⇒ (None, [])."""
+    if khoa is None:
+        return None, []
+    bh = khoa["ban_hien_hanh"]
+    o = bh.get("o")
+    loi: list[str] = []
+    if not isinstance(o, dict) or not o:
+        return None, ["bản khoá không có ô nào (`ban_hien_hanh.o` trống/sai khuôn)"]
+    if bh.get("bam_o") != _bam_o(o):
+        loi.append("PHÁ KHOÁ ĐẠT CHUẨN: băm `ban_hien_hanh.o` lệch — bản khoá bị sửa tay (đổi khoá chỉ bằng `khoa` + lời bác sĩ)")
+    theo = {(x["ma"], x["ket_noi"]): x for x in o_ra}
+    so_o = 0
+    for ma, hang in sorted(o.items()):
+        for kn, chot_khoa in sorted((hang or {}).items()):
+            so_o += 1
+            x = theo.get((ma, kn))
+            if x is None:
+                loi.append(f"PHÁ KHOÁ ĐẠT CHUẨN: ô {ma}/{kn} đã khoá nay không còn trong sổ chốt/§6.6")
+                continue
+            if x["trang_thai"] != DAT:
+                loi.append(f"PHÁ KHOÁ ĐẠT CHUẨN: ô {ma}/{kn} đã khoá ✅ nay là {BIEU.get(x['trang_thai'], '?')} {x['trang_thai']}")
+            thieu = sorted(set(chot_khoa or []) - set(x.get("chot") or []))
+            if thieu:
+                loi.append(f"PHÁ KHOÁ ĐẠT CHUẨN: ô {ma}/{kn} mất {len(thieu)} chốt đã khoá: " + ", ".join(thieu[:3])
+                           + (" …" if len(thieu) > 3 else ""))
+    tt = {"phien_ban": bh.get("phien_ban"), "ngay": bh.get("ngay"), "so_o": so_o,
+          "ngoai_khoa": sum(1 for (ma, kn) in theo if kn not in (o.get(ma) or {}))}
+    return tt, loi
+
+
+def tao_ban_khoa(kq: dict[str, Any], loi_bac_si: str, ngay: str, cu: dict[str, Any] | None,
+                 dieu_kien: dict[str, Any]) -> tuple[dict[str, Any] | None, str]:
+    """Dựng bản khoá MỚI từ trạng thái hiện tại. (bản, lý do từ chối). Chỉ khoá khi mọi ô ✅ và 0 🔴."""
+    import khoa_nguyen_tac as _knt  # cùng thư mục tools/ — dùng chung phép nhận lời tiếng Việt
+    loi_bac_si = (loi_bac_si or "").strip()
+    if len(loi_bac_si) < 10 or not _knt.co_dau_tieng_viet(loi_bac_si) or re.search(r"<[^>]*>|^[\s.…]*$|\[CẦN", loi_bac_si):
+        return None, "TỪ CHỐI: cần lời NGUYÊN VĂN của bác sĩ (tiếng Việt, ≥ 10 ký tự, không phải chữ giữ chỗ) — không ghi lời suy diễn"
+    if kq["loi"]:
+        return None, f"TỪ CHỐI: còn {len(kq['loi'])} lỗi 🔴 — chỉ khoá khi chuẩn ĐẠT"
+    chua = [f"{x['ma']}/{x['ket_noi']} {BIEU[x['trang_thai']]}" for x in kq["o"] if x["trang_thai"] != DAT]
+    if chua or not kq["o"]:
+        return None, "TỪ CHỐI: chưa đạt trọn — ô chưa ✅: " + (", ".join(chua[:6]) or "không có ô nào")
+    o: dict[str, dict[str, list[str]]] = {}
+    for x in kq["o"]:
+        o.setdefault(x["ma"], {})[x["ket_noi"]] = sorted(x.get("chot") or [])
+    ban_cu = list((cu or {}).get("ban_cu") or [])
+    if cu and isinstance(cu.get("ban_hien_hanh"), dict):
+        ban_cu.append(cu["ban_hien_hanh"])
+    bh = {"phien_ban": len(ban_cu) + 1, "ngay": ngay, "vai": "BAC_SI", "loi_bac_si": loi_bac_si,
+          "dieu_kien": dieu_kien, "o": o, "bam_o": _bam_o(o)}
+    return {"schema": SCHEMA_KHOA,
+            "mo_ta": ("Bản KHOÁ trạng thái đạt chuẩn của kết nối ngoài EndNote · Obsidian: mỗi ô nguyên tắc × kết nối đã khoá "
+                      "phải còn ✅ và giữ đủ chốt gác dưới đây (thêm chốt được, bớt hay hạ ô ⇒ 🔴). Tệp do "
+                      "`python3 tools/nguyen_tac_ket_noi.py khoa` ghi; KHÔNG sửa tay — là bộ KNT-08 của "
+                      "tools/khoa_nguyen_tac.py (sửa ⇒ đỏ tới khi bác sĩ duyệt lại). Cần bác sĩ kiểm chứng."),
+            "ban_hien_hanh": bh, "ban_cu": ban_cu}, ""
+
+
+def danh_gia(goc: Path = REPO, tep_khoa: Path | None = None) -> dict[str, Any]:
+    """Kiểm tĩnh toàn bộ (không chạy test). Trả {tieu_de, o, loi, dem, khoa}."""
     so = nap_so(goc)
     van = doc_muc_6_6(goc)
     tieu_de, lap = trich_nguyen_tac(van)
@@ -389,7 +492,14 @@ def danh_gia(goc: Path = REPO) -> dict[str, Any]:
             o_ra.append(kq)
     dem = {t: sum(1 for x in o_ra if x["trang_thai"] == t) for t in (DAT, CHUA_DAT, CHUA_DO, KHONG_AP_DUNG, DO)}
     dem["nguyen_tac"] = len(tieu_de)
-    return {"tieu_de": tieu_de, "o": o_ra, "loi": loi, "dem": dem}
+    tep = tep_khoa or goc / TEP_KHOA
+    ban_khoa = nap_khoa(tep)
+    if ban_khoa is None and tep == goc / TEP_KHOA and tep_khoa_bat_buoc(goc):
+        loi.append(f"PHÁ KHOÁ ĐẠT CHUẨN: bản khoá {TEP_KHOA.as_posix()} đã đăng ký (bộ KNT-08) nhưng tệp không còn — "
+                   "khôi phục bằng `git checkout -- " + TEP_KHOA.as_posix() + "`; gỡ khoá chỉ khi bác sĩ duyệt")
+    khoa, loi_khoa = kiem_khoa(ban_khoa, o_ra)
+    loi.extend(loi_khoa)
+    return {"tieu_de": tieu_de, "o": o_ra, "loi": loi, "dem": dem, "khoa": khoa}
 
 
 # ───────────────────────────── chạy thật các chốt test
@@ -462,6 +572,12 @@ def in_tom_tat(kq: dict[str, Any]) -> None:
             print(f"  🟠 {x['ma']}/{x['ket_noi']} {x['ten']}: {cd.get('ly_do')}\n     → việc chờ {cd.get('cho')}: {cd.get('viec')}")
         elif x["trang_thai"] == CHUA_DO:
             print(f"  ⚪ {x['ma']}/{x['ket_noi']} {x['ten']}: {x.get('chua_do')}")
+    kh = kq.get("khoa")
+    if kh:
+        print(f"  🔒 KHOÁ ĐẠT CHUẨN phiên bản {kh['phien_ban']} ({kh['ngay']}): {kh['so_o']} ô — ô đã khoá phải còn ✅ và giữ đủ "
+              f"chốt; thêm chốt được, bớt/hạ ⇒ 🔴" + (f" · {kh['ngoai_khoa']} ô mới ngoài khoá" if kh["ngoai_khoa"] else ""))
+    else:
+        print("  ⚪ CHƯA KHOÁ trạng thái đạt (sync/khoa-dat-chuan-ket-noi.json vắng) — ô tụt hạng sẽ không đỏ")
     if kq["loi"]:
         print("🔴 ĐỎ:")
         for x in kq["loi"]:
@@ -475,18 +591,25 @@ def ma_thoat(kq: dict[str, Any]) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Nguyên tắc chuẩn mực cho kết nối ngoài (EndNote · Obsidian) — chỉ đọc.")
-    ap.add_argument("lenh", nargs="?", default="kiem", choices=("kiem", "ma-tran", "tra"))
+    ap.add_argument("lenh", nargs="?", default="kiem", choices=("kiem", "ma-tran", "tra", "khoa"))
     ap.add_argument("ma", nargs="?", help="mã nguyên tắc cho lệnh `tra`, vd KN-07")
     ap.add_argument("--json", action="store_true", help="in kết quả dạng JSON")
     ap.add_argument("--chay", action="store_true", help="chạy THẬT các chốt pytest (chậm)")
     ap.add_argument("--goc", default=None, help="thư mục gốc repo (mặc định: nơi công cụ nằm)")
+    ap.add_argument("--loi", default="", help="lệnh `khoa`: lời bác sĩ NGUYÊN VĂN")
+    ap.add_argument("--ap-dung", action="store_true", help="lệnh `khoa`: THẬT SỰ ghi bản khoá (mặc định chạy khô)")
+    ap.add_argument("--tep-khoa", default=None, help=argparse.SUPPRESS)
+    ap.add_argument("--ngay", default=None, help=argparse.SUPPRESS)
     a = ap.parse_args(argv)
     goc = Path(a.goc).resolve() if a.goc else REPO
+    tep_khoa = Path(a.tep_khoa) if a.tep_khoa else goc / TEP_KHOA
     try:
-        kq = danh_gia(goc)
+        kq = danh_gia(goc, tep_khoa)
     except KhongDocDuoc as e:
         print(f"⚪ KHÔNG ĐỌC ĐƯỢC — {e}")
         return 2
+    if a.lenh == "khoa":
+        return _lenh_khoa(kq, goc, tep_khoa, a.loi, a.ap_dung, a.ngay)
     if a.lenh == "tra":
         if not a.ma:
             print("cần mã nguyên tắc, vd: tra KN-07")
@@ -517,6 +640,30 @@ def main(argv: list[str] | None = None) -> int:
     if ghi_chay is not None:
         print(("🔴 " if ma == 1 else "⚪ " if ma == 3 else "🟢 ") + "--chay: " + ghi_chay)
     return ma
+
+
+def _lenh_khoa(kq: dict[str, Any], goc: Path, tep_khoa: Path, loi_bac_si: str, ap_dung: bool, ngay: str | None) -> int:
+    """Khoá trạng thái đạt: kiểm tĩnh sạch → chạy THẬT mọi chốt → dựng bản khoá → ghi khi --ap-dung."""
+    import datetime as _dt
+    ban, ly_do = tao_ban_khoa(kq, loi_bac_si, ngay or _dt.date.today().isoformat(), nap_khoa(tep_khoa), {})
+    if ban is None:
+        print(ly_do)
+        return 1 if "🔴" in ly_do or "chưa đạt" in ly_do else 2
+    m, ghi = chay_chot_test(kq, goc)
+    if m != 0:
+        print(f"TỪ CHỐI: --chay chưa xanh — {ghi}")
+        return 1 if m == 1 else 3
+    ban["ban_hien_hanh"]["dieu_kien"] = {"o_dat": f"{kq['dem'][DAT]}/{len(kq['o'])}", "do": 0, "chay": ghi.splitlines()[0]}
+    bh = ban["ban_hien_hanh"]
+    tom = (f"phiên bản {bh['phien_ban']} · {len(kq['o'])} ô · "
+           f"{sum(len(v) for h in bh['o'].values() for v in h.values())} chốt · {bh['dieu_kien']['chay']}")
+    if not ap_dung:
+        print("CHẠY KHÔ — sẽ khoá: " + tom + f"\n  lời bác sĩ: «{bh['loi_bac_si']}»\n  thêm --ap-dung để ghi {tep_khoa.name}")
+        return 0
+    tep_khoa.parent.mkdir(parents=True, exist_ok=True)
+    tep_khoa.write_text(json.dumps(ban, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")
+    print(f"🔒 đã khoá trạng thái đạt chuẩn — {tom} → {tep_khoa.as_posix()}")
+    return 0
 
 
 if __name__ == "__main__":

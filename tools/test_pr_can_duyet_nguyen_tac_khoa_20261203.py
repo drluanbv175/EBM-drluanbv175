@@ -23,6 +23,7 @@ import tu_de_xuat_viec as T  # noqa: E402
 @pytest.mark.parametrize("duong", [
     "config/nguyen_tac_cong.json",          # repo y khoa — KNT-03 (BAM_DA_DUYET)
     "sync/khoa-nguyen-tac.json",            # repo gốc — danh mục + sổ duyệt mọi bộ khoá KNT
+    "sync/khoa-dat-chuan-ket-noi.json",     # repo gốc — bản khoá ĐẠT CHUẨN kết nối EndNote · Obsidian (KNT-08, 08/12)
     "sync/nguyen-tac-duyet.json",           # đã có từ 01/12 — giữ
     "exports/btm/study_meta.json",
     "exports/btm/approval_ledger.seal.json",
@@ -36,6 +37,7 @@ def test_tep_nguyen_tac_co_khoa_va_vung_cu_deu_can_bac_si(duong):
 @pytest.mark.parametrize("duong", [
     "tools/nguyen_tac_cong.py",             # mã công cụ — đổi BAM_DA_DUYET thật thì phải đổi kèm JSON (test băm đỏ)
     "tools/khoa_nguyen_tac.py",
+    "tools/nguyen_tac_ket_noi.py",
     "tests/test_nguyen_tac_cong_20261130.py",
     "tools/test_pr_can_duyet_nguyen_tac_khoa_20261203.py",
 ])
