@@ -535,16 +535,11 @@ def _do_day_du(hs_td: Path) -> str:
 
 
 def _bac_si_da_doc(kho: Path) -> set[str]:
-    """PMID trong sổ «bác sĩ đã đọc trực tiếp» (NXB cấm AI — máy không có toàn văn); dòng hỏng bỏ qua."""
-    tep = kho / "trinh_duyet" / "bac-si-da-doc.jsonl"
-    ra: set[str] = set()
-    if tep.exists():
-        for dong in tep.read_text(encoding="utf-8").splitlines():
-            try:
-                ra.add(str(json.loads(dong)["pmid"]))
-            except (ValueError, KeyError, TypeError):
-                continue
-    return ra
+    """PMID trong sổ «bác sĩ đã đọc trực tiếp» (NXB cấm AI — máy không có toàn văn).
+
+    08/12/2026: đọc qua MỘT nguồn sự thật `verify_dashboard._bac_si_da_doc_kho` (bỏ dòng hỏng và dòng `ghi_chu` còn chữ giữ
+    chỗ của lệnh mẫu) — bản đọc riêng cũ tính cả «<kết luận của bác sĩ>» là đã đọc."""
+    return set(_nap_verify_dashboard()._bac_si_da_doc_kho(kho))
 
 
 def xu_ly_pmid(pm: str, kho: Path, *, lam_lai: bool) -> tuple[str, str]:
