@@ -19,6 +19,10 @@ CHỈ KÉO KHI ĐỦ MỌI ĐIỀU KIỆN — thiếu một là KHÔNG chạm c�
   5. chỉ LẠC HẬU, không có commit cục bộ chưa đẩy (lệch hai phía ⇒ không tự gộp);
   6. `sync_safety_check.py` không 🔴 (chỉ gọi khi thật sự có commit cần kéo — chốt mất ~10 giây);
   7. `git merge --ff-only` — git tự từ chối khi sửa đổi chưa commit (thường của phiên khác) trùng tệp sắp đổi.
+     NGOẠI LỆ DUY NHẤT (09/12/2026): mọi tệp trùng đều GIỐNG TỪNG BYTE bản ở origin (một phiên chạy công cụ trên cây
+     chính rồi cùng nội dung đã vào origin qua PR) ⇒ `git update-index` đúng các tệp đó rồi tua nhanh lại — chỉ ghi
+     CHỈ MỤC, không ghi một byte nội dung nào; lần hai vẫn hỏng ⇒ trả chỉ mục về đúng bản chụp. Chỉ cần MỘT tệp khác
+     (kể cả khác bit thực thi, là liên kết tắt, chỉ mục đang xung đột) ⇒ giữ hành vi cũ, nêu tên tệp khác.
 KHÔNG commit · KHÔNG push · KHÔNG stash/reset/checkout · KHÔNG đổi nhánh. Không hỏi được GitHub, không phải repo,
 chốt an toàn không chạy được ⇒ ⚪ «chưa kiểm được» (mã 0 khi chưa biết cây lạc hậu) — «không đo được» KHÔNG phải
 «có vấn đề» (BH08), cũng KHÔNG phải «khớp».
@@ -74,13 +78,17 @@ _DBS = _nap("dong_bo_skill_claude_codex")     # _resolve_repo_root — chịu đ
 _HV = _nap("hom_viec_mot_cua")                # phong_nen — làm mới hòm việc ở nền sau khi kéo (30/11/2026)
 
 
-def _git(cay: Path, *args: str, timeout: int = HAN_MANG_GIAY) -> tuple[int, str]:
-    """Chạy git trong `cay`; trả (mã, stdout+stderr đã strip). Không bao giờ ném; không bao giờ hỏi mật khẩu."""
+def _git(cay: Path, *args: str, timeout: int = HAN_MANG_GIAY, chi_ra: bool = False) -> tuple[int, str]:
+    """Chạy git trong `cay`; trả (mã, stdout+stderr đã strip). Không bao giờ ném; không bao giờ hỏi mật khẩu.
+
+    `chi_ra=True`: chỉ stdout, KHÔNG strip — cho đầu ra `-z` (cảnh báo ở stderr không được lẫn vào danh sách tên tệp)."""
     env = {k: v for k, v in os.environ.items() if k not in _BIEN_GIT_DINH_VI}
     env["GIT_TERMINAL_PROMPT"] = "0"
     try:
         r = subprocess.run(["git", *args], cwd=cay, capture_output=True, text=True, encoding="utf-8",
                            errors="replace", timeout=timeout, env=env)
+        if chi_ra:
+            return r.returncode, r.stdout or ""
         return r.returncode, ((r.stdout or "") + (r.stderr or "")).strip()
     except (OSError, subprocess.SubprocessError):
         return 99, ""
@@ -155,17 +163,121 @@ def an_toan_onedrive(goc: Path) -> int:
         return 99
 
 
+def _tach_z(s: str) -> list[str]:
+    return [p for p in s.split("\0") if p]
+
+
+def _ke_ten(ds: list[str], toi_da: int = 3) -> str:
+    return ", ".join(ds[:toi_da]) + (f" … (+{len(ds) - toi_da})" if len(ds) > toi_da else "")
+
+
+def _giong_ban_dich(cay: Path, ref: str, p: str, theo_bit_thuc_thi: bool) -> bool:
+    """Tệp `p` ở cây làm việc có GIỐNG TỪNG BYTE bản ở `ref` không (nội dung qua lọc .gitattributes như git so).
+
+    Đích không có tệp ⇒ giống khi cây cũng không có. Chỉ nhận tệp thường (100644/100755); liên kết tắt luôn «khác»
+    (`git hash-object` đi theo liên kết, băm tệp đích ⇒ sẽ khớp nhầm); khác bit thực thi (khi git theo dõi bit này)
+    ⇒ «khác». Không đo được ⇒ «khác» (an toàn: giữ hành vi từ chối)."""
+    duong = cay / p
+    ma, ra = _git(cay, "ls-tree", "-z", ref, "--", p, chi_ra=True)
+    if ma != 0:
+        return False
+    muc = _tach_z(ra)
+    if not muc:
+        return not os.path.lexists(duong)
+    mode, kieu, blob = muc[0].partition("\t")[0].split()
+    if kieu != "blob" or mode not in ("100644", "100755"):
+        return False
+    if duong.is_symlink() or not duong.is_file():
+        return False
+    if theo_bit_thuc_thi and bool(duong.stat().st_mode & 0o111) != (mode == "100755"):
+        return False
+    ma, bam = _git(cay, "hash-object", "--", p)
+    return ma == 0 and bam == blob
+
+
+def tep_trung(cay: Path, ref: str) -> tuple[list[str], list[str]] | None:
+    """Các tệp lần tua nhanh sẽ đổi mà ở cây đang có sửa đổi (chỉ mục hoặc cây làm việc) hoặc là tệp chưa theo dõi;
+    chia (giống từng byte bản ở `ref`, khác). None ⇒ không đo được.
+
+    `--no-renames`: đổi tên bị git gộp thành MỘT tên mới ⇒ tên cũ đang sửa dở sẽ lọt khỏi danh sách."""
+    hoi = (("diff", "--name-only", "--no-renames", "-z", "HEAD", ref),
+           ("diff", "--name-only", "--no-renames", "-z", "HEAD"),
+           ("diff", "--cached", "--name-only", "--no-renames", "-z", "HEAD"),
+           ("ls-files", "--others", "--exclude-standard", "-z"))
+    tap: list[set[str]] = []
+    for lenh in hoi:
+        ma, ra = _git(cay, *lenh, timeout=180, chi_ra=True)
+        if ma != 0:
+            return None
+        tap.append(set(_tach_z(ra)))
+    sap_doi, wt, chi_muc, chua_theo_doi = tap
+    trung = sorted((wt | chi_muc | chua_theo_doi) & sap_doi)
+    theo_bit = _git(cay, "config", "--bool", "core.filemode")[1] != "false" and os.name != "nt"
+    giong, khac = [], []
+    for p in trung:
+        (giong if _giong_ban_dich(cay, ref, p, theo_bit) else khac).append(p)
+    return giong, khac
+
+
+def _chup_chi_muc(cay: Path, ds: list[str]) -> dict[str, str | None] | None:
+    """Bản chụp mục chỉ mục của từng tệp (dòng `ls-files -s`; None = chưa có trong chỉ mục) để trả lại nếu cần.
+    Có mục đang XUNG ĐỘT (stage ≠ 0) hoặc không đọc được ⇒ None: không đụng."""
+    chup: dict[str, str | None] = {}
+    for p in ds:
+        ma, ra = _git(cay, "ls-files", "-s", "-z", "--", f":(literal){p}", chi_ra=True)
+        if ma != 0:
+            return None
+        muc = _tach_z(ra)
+        if any(m.partition("\t")[0].split()[2] != "0" for m in muc) or len(muc) > 1:
+            return None
+        chup[p] = muc[0].partition("\t")[0] if muc else None
+    return chup
+
+
+def _tra_chi_muc(cay: Path, chup: dict[str, str | None]) -> None:
+    """Trả chỉ mục về đúng bản chụp — chỉ chỉ mục, không đụng cây làm việc."""
+    for p, dong in chup.items():
+        if dong is None:
+            _git(cay, "update-index", "--force-remove", "--", p)
+        else:
+            mode, sha, _stage = dong.split()
+            _git(cay, "update-index", "--cacheinfo", f"{mode},{sha},{p}")
+
+
 def keo(kq: dict) -> tuple[bool, str]:
-    """`git merge --ff-only` lên ref nhánh chính. Trả (thành công, mô tả)."""
-    cay = kq["cay"]
+    """`git merge --ff-only` lên ref nhánh chính. Trả (thành công, mô tả).
+
+    Git từ chối mà MỌI tệp trùng đều giống từng byte bản ở origin ⇒ cập nhật chỉ mục đúng các tệp đó rồi tua nhanh lại
+    (xem docstring đầu tệp, mục 7)."""
+    cay, ref = kq["cay"], kq["ref"]
     cu = _git(cay, "rev-parse", "--short=8", "HEAD")[1]
-    ma, ra = _git(cay, "merge", "--ff-only", "-q", kq["ref"], timeout=180)
+    ma, ra = _git(cay, "merge", "--ff-only", "-q", ref, timeout=180)
+    ghi_them = ""
     if ma != 0:
         dong = [d for d in ra.splitlines() if d.strip()]
-        return False, "git từ chối tua nhanh (sửa đổi chưa commit trùng tệp sắp đổi?)" + (
+        tu_choi = "git từ chối tua nhanh (sửa đổi chưa commit trùng tệp sắp đổi?)" + (
             f" — {dong[0].strip()}" if dong else "")
+        tt = tep_trung(cay, ref)
+        if tt is None or not (tt[0] or tt[1]):
+            return False, tu_choi
+        giong, khac = tt
+        if khac:
+            return False, (f"git từ chối tua nhanh: {len(khac)} tệp đang sửa KHÁC bản GitHub — {_ke_ten(khac)} "
+                           "(để nguyên, không đụng)")
+        chup = _chup_chi_muc(cay, giong)
+        if chup is None:
+            return False, tu_choi + " · chỉ mục đang xung đột/không đọc được — không đụng"
+        ma, _ = _git(cay, "update-index", "--add", "--remove", "--", *giong)
+        if ma == 0:
+            ma, ra = _git(cay, "merge", "--ff-only", "-q", ref, timeout=180)
+        if ma != 0:
+            _tra_chi_muc(cay, chup)
+            return False, (f"git từ chối tua nhanh kể cả sau khi nhận {len(giong)} tệp giống từng byte — đã trả chỉ "
+                           "mục về như cũ")
+        ghi_them = (f"; {len(giong)} tệp đang sửa đã GIỐNG TỪNG BYTE bản GitHub nên chỉ cập nhật chỉ mục, không ghi "
+                    f"nội dung: {_ke_ten(giong)}")
     moi = _git(cay, "rev-parse", "--short=8", "HEAD")[1]
-    return True, f"{cu}→{moi}"
+    return True, f"{cu}→{moi}{ghi_them}"
 
 
 def phong_hom_viec_nen() -> bool:
