@@ -17,6 +17,7 @@ paths:
   - "medical-ebm-automation/config/kiem_chung_he_thong.json"
   - "medical-ebm-automation/config/lop_quy_chuan.json"
   - "medical-ebm-automation/config/dot_bien_dinh_ky.json"
+  - "medical-ebm-automation/config/dot_bien/**"
   - "medical-ebm-automation/tools/so_khoa.py"
   - "medical-ebm-automation/tools/chuan_khoa.py"
   - "medical-ebm-automation/tools/capa.py"
