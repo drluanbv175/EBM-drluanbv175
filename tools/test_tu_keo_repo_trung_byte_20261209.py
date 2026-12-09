@@ -60,7 +60,9 @@ def kho(tmp_path_factory: pytest.TempPathFactory):
     _g(tmp, "init", "-q", "--bare", str(origin))
     _g(origin, "symbolic-ref", "HEAD", "refs/heads/master")
     a = tmp / "a"
-    _g(tmp, "clone", "-q", str(origin), str(a))
+    # `-c core.autocrlf=false` lúc CLONE (không phải sau): runner Windows của GitHub đặt autocrlf=true toàn cục — clone
+    # trước rồi mới tắt thì tệp đã lấy ra kèm CRLF, `_day` commit luôn ⇒ origin đổi cả tệp không định đổi (đỏ giả 09/12).
+    _g(tmp, "clone", "-q", "-c", "core.autocrlf=false", str(origin), str(a))
     _g(a, "checkout", "-q", "-B", "master")
     _g(a, "config", "core.autocrlf", "false")
     _ghi(a, "x.txt", "1\n")
@@ -72,7 +74,7 @@ def kho(tmp_path_factory: pytest.TempPathFactory):
     _g(a, "commit", "-q", "-m", "c1")
     _g(a, "push", "-q", "origin", "master")
     b = tmp / "b"
-    _g(tmp, "clone", "-q", str(origin), str(b))
+    _g(tmp, "clone", "-q", "-c", "core.autocrlf=false", str(origin), str(b))
     _g(b, "config", "core.autocrlf", "false")
     return origin, a, b
 
@@ -275,7 +277,8 @@ def test_chi_muc_dang_xung_dot_thi_khong_dung(kho, capsys):
     cu = _g(a, "rev-parse", "HEAD:x.txt")
     vao = f"0 {'0' * 40}\tx.txt\n100644 {cu} 1\tx.txt\n100644 {blob} 2\tx.txt\n"
     env = {k: v for k, v in os.environ.items() if k not in _DINH_VI}
-    subprocess.run(["git", "update-index", "--index-info"], cwd=a, input=vao, text=True, check=True, env=env)
+    # stdin dạng BYTE: text=True trên Windows dịch «\n» thành «\r\n» ⇒ git đọc tên «x.txt\r», không tạo xung đột (đỏ giả 09/12).
+    subprocess.run(["git", "update-index", "--index-info"], cwd=a, input=vao.encode("utf-8"), check=True, env=env)
     head, chi_muc = _head(a), _chi_muc(a)
     assert _chay(a) == 1
     assert _head(a) == head and _chi_muc(a) == chi_muc, "chỉ mục đang xung đột — không được đụng"
