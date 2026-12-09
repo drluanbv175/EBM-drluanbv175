@@ -45,6 +45,10 @@ Nguồn chép là bản ĐÃ COMMIT (HEAD) của checkout gốc — thay đổi 
     mục chỉ nhánh có nối sau. Trước khi ghi còn kiểm: không trùng `ma` ở bất kỳ phía nào và kết quả, mỗi `cu` còn ĐÚNG MỘT lần
     trong `tep` của cây đã gộp (luật của `kiem_dot_bien_dinh_ky.py`) — sai ⇒ mã 1, nêu mục, không ghi. Định dạng JSON giữ theo
     bản MERGE_HEAD (thụt lề, ensure_ascii=False, LF cuối tệp).
+  • (09/12/2026) Repo y khoa BỎ hằng ghim `MANIFEST_SELF_CHECK_SHA256` và nhật ký nối thêm trong registry — registry tự kiểm
+    manifest TRÙNG TỪNG BYTE bản chuẩn tắc (mỗi dòng agent cách một dòng trống ⇒ hai PR sửa hai agent khác nhau gộp sạch). Mọi
+    chế độ ở trên vẫn chạy: registry còn hằng ghim (nhánh cũ) ⇒ thay SHA + chú thích như trước; đã bỏ hằng ⇒ chỉ sinh lại
+    manifest, KHÔNG đụng registry. `--go-xung-dot` khi CHỈ manifest xung đột ⇒ sinh lại manifest, giữ nguyên registry nhánh.
 Dùng:  python3 tools/dong_bo_agent_y_khoa.py                     # báo cáo
        python3 tools/dong_bo_agent_y_khoa.py --ap-dung [--mo-pr]  # dựng PR cặp
        python3 tools/dong_bo_agent_y_khoa.py --vao ~/.ebm-worktrees/<cây> [--sinh-trach-nhiem]
@@ -152,6 +156,32 @@ def cap_nhat_sha(van_ban: str, sha_moi: str, ghi_chu: str) -> str:
     return moi.replace("MANIFEST_SELF_CHECK_SHA256 = (", f"{chu_thich}\nMANIFEST_SELF_CHECK_SHA256 = (", 1)
 
 
+MAU_CON_HANG_GHIM = re.compile(r"^MANIFEST_SELF_CHECK_SHA256\s*=", re.M)
+
+
+def con_hang_ghim(van_ban: str) -> bool:
+    """Registry còn hằng ghim mã băm cả manifest (cây y khoa TRƯỚC 09/12/2026)? Khớp DÒNG THI HÀNH (đầu dòng), không
+    khớp chú thích nhắc tên hằng."""
+    return bool(MAU_CON_HANG_GHIM.search(van_ban))
+
+
+def cap_nhat_sau_sinh_lai(reg: Path, dau_ra: str, ghi_chu: str) -> str | None:
+    """Sau `regenerate_agent_manifest.py --write`. Registry còn hằng ghim ⇒ thay SHA + chú thích như cũ (nhánh cũ chưa
+    nhận thay đổi 09/12/2026). Registry đã bỏ hằng (manifest tự kiểm theo bản chuẩn tắc) ⇒ KHÔNG đụng registry: không
+    còn SHA để thay, không nối nhật ký (nhật ký nối thêm chính là điểm nóng xung đột). None = ổn; chuỗi = lỗi."""
+    van_ban = reg.read_text(encoding="utf-8")
+    if not con_hang_ghim(van_ban):
+        return None
+    m = MAU_SHA_MOI.search(dau_ra or "")
+    if not m:
+        return "registry còn hằng ghim MANIFEST_SELF_CHECK_SHA256 nhưng sinh lại manifest không in SHA mới"
+    try:
+        reg.write_text(cap_nhat_sha(van_ban, m.group(1), ghi_chu), encoding="utf-8", newline="\n")
+    except ValueError as e:
+        return str(e)
+    return None
+
+
 def ten_agent_hai_ben(repo: Path, mea: Path, nhanh: str) -> list[str]:
     """Tên `*.md` ở thư mục agent của gốc (HEAD) hợp với của origin y khoa — đủ để thấy cả agent chỉ-gốc."""
     def ds(r: Path, rev: str) -> set[str]:
@@ -245,17 +275,12 @@ def ap_dung(repo: Path, mea: Path, nhanh: str, ten: list[str], *, mo_pr: bool, l
             return 3, [f"✗ không đọc được HEAD:{THU_MUC_AGENT}/{t} ở gốc"]
         (wt / THU_MUC_AGENT / t).write_bytes(du_lieu)
     r = chay([sys.executable, "-B", "scripts/regenerate_agent_manifest.py", "--write"], cwd=wt, capture_output=True, text=True)
-    m = MAU_SHA_MOI.search(r.stdout or "")
-    if r.returncode != 0 or not m:
+    if r.returncode != 0:
         return 3, [f"✗ sinh lại manifest hỏng (mã {r.returncode}) — worktree giữ ở {wt} để xem"]
-    reg = wt / TEP_REGISTRY
-    try:
-        reg.write_text(cap_nhat_sha(reg.read_text(encoding="utf-8"), m.group(1),
-                                    f"{luc:%d/%m/%Y}: đồng bộ bản sao {', '.join(ten)} với nguồn gốc "
-                                    "(tools/dong_bo_agent_y_khoa.py)."),
-                       encoding="utf-8", newline="\n")
-    except ValueError as e:
-        return 3, [f"✗ {e} — worktree giữ ở {wt}"]
+    loi = cap_nhat_sau_sinh_lai(wt / TEP_REGISTRY, r.stdout,
+                                f"{luc:%d/%m/%Y}: đồng bộ bản sao {', '.join(ten)} với nguồn gốc (tools/dong_bo_agent_y_khoa.py).")
+    if loi:
+        return 3, [f"✗ {loi} — worktree giữ ở {wt}"]
     r = chay([sys.executable, "-B", "scripts/regenerate_agent_manifest.py", "--check"], cwd=wt, capture_output=True, text=True)
     if r.returncode != 0:
         return 3, [f"✗ regenerate_agent_manifest.py --check KHÔNG đạt — worktree giữ ở {wt}"]
@@ -265,7 +290,7 @@ def ap_dung(repo: Path, mea: Path, nhanh: str, ten: list[str], *, mo_pr: bool, l
     chay(["git", "-C", str(wt), "add", "--", *them], capture_output=True, text=True)
     tieu_de = tieu_de_pr_cap(ten)
     than = (f"Repo gốc đổi {len(ten)} tệp agent mà bản sao trong repo y khoa chưa nhận. Chép nguyên văn bản HEAD của gốc, "
-            "sinh lại manifest (scripts/regenerate_agent_manifest.py --write), cập nhật MANIFEST_SELF_CHECK_SHA256, --check đạt. "
+            "sinh lại manifest (scripts/regenerate_agent_manifest.py --write), --check đạt. "
             f"Dựng bằng tools/dong_bo_agent_y_khoa.py.\n\nTệp: {', '.join(ten)}."
             "\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>")
     r = chay(["git", "-C", str(wt), "commit", "-q", "-m", tieu_de, "-m", than], capture_output=True, text=True, env=env)
@@ -341,20 +366,16 @@ def dong_bo_vao_cay(repo: Path, cay: Path, *, luc: dt.datetime | None = None,
         (thu_muc / t).write_bytes(ban)
     ten = [t for t, _ in khac]
     r = chay([sys.executable, "-B", "scripts/regenerate_agent_manifest.py", "--write"], cwd=cay, capture_output=True, text=True)
-    m = MAU_SHA_MOI.search(r.stdout or "")
-    if r.returncode != 0 or not m:
+    if r.returncode != 0:
         return 3, [f"✗ sinh lại manifest hỏng (mã {r.returncode}) ở {cay}"] + dong
-    reg = cay / TEP_REGISTRY
-    try:
-        reg.write_text(cap_nhat_sha(reg.read_text(encoding="utf-8"), m.group(1),
-                                    f"{luc:%d/%m/%Y}: chép {len(ten)} agent từ nguồn gốc (tools/dong_bo_agent_y_khoa.py --vao)."),
-                       encoding="utf-8", newline="\n")
-    except ValueError as e:
-        return 3, [f"✗ {e}"] + dong
+    loi = cap_nhat_sau_sinh_lai(cay / TEP_REGISTRY, r.stdout,
+                                f"{luc:%d/%m/%Y}: chép {len(ten)} agent từ nguồn gốc (tools/dong_bo_agent_y_khoa.py --vao).")
+    if loi:
+        return 3, [f"✗ {loi}"] + dong
     r = chay([sys.executable, "-B", "scripts/regenerate_agent_manifest.py", "--check"], cwd=cay, capture_output=True, text=True)
     if r.returncode != 0:
         return 3, [f"✗ regenerate_agent_manifest.py --check KHÔNG đạt ở {cay}"] + dong
-    return 0, [f"✓ đã chép {len(ten)} agent vào {cay}: {', '.join(ten)}; manifest + SHA mới, --check đạt (chưa commit)"] + dong
+    return 0, [f"✓ đã chép {len(ten)} agent vào {cay}: {', '.join(ten)}; manifest sinh lại, --check đạt (chưa commit)"] + dong
 
 
 def _dong_doi(repo: Path, tu: str, toi: str, duong: str) -> list[str] | None:
@@ -524,6 +545,8 @@ def go_xung_dot_registry(cay: Path, *, luc: dt.datetime | None = None,
         dong_ra += dong_so
     if not ({TEP_REGISTRY, TEP_MANIFEST} & set(xung_dot)):
         return _ghi_so_dot_bien(cay, so_moi, dong_ra)
+    if TEP_REGISTRY not in xung_dot:
+        return _go_chi_manifest(cay, merge_head, so_moi, dong_ra, chay)
     doi = _dong_doi(cay, goc_chung, "HEAD", TEP_REGISTRY)
     if doi is None:
         return 2, ["⚪ không đọc được thay đổi registry phía nhánh"]
@@ -537,18 +560,15 @@ def go_xung_dot_registry(cay: Path, *, luc: dt.datetime | None = None,
         return 3, [f"✗ không lấy được {TEP_REGISTRY}/{TEP_MANIFEST} từ MERGE_HEAD"]
     r = chay([sys.executable, "-B", "scripts/regenerate_agent_manifest.py", "--write"], cwd=cay, capture_output=True, text=True,
              encoding="utf-8", errors="replace")
-    m = MAU_SHA_MOI.search(r.stdout or "")
-    if r.returncode != 0 or not m:
+    if r.returncode != 0:
         return 3, [f"✗ sinh lại manifest hỏng (mã {r.returncode}) ở {cay} — registry/manifest đang là bản MERGE_HEAD"]
     tom = _git(cay, "log", "-1", "--format=%h %s", merge_head)[1].decode("utf-8", "replace").strip()
-    reg = cay / TEP_REGISTRY
-    try:
-        reg.write_text(cap_nhat_sha(reg.read_text(encoding="utf-8"), m.group(1),
-                                    f"{luc:%d/%m/%Y}: gộp nhánh chính (tới {textwrap.shorten(tom, 72, placeholder='…')}) — gỡ xung đột sổ đăng ký agent, sinh "
-                                    "lại manifest (tools/dong_bo_agent_y_khoa.py --go-xung-dot)."),
-                       encoding="utf-8", newline="\n")
-    except ValueError as e:
-        return 3, [f"✗ {e}"]
+    m = MAU_SHA_MOI.search(r.stdout or "")
+    loi = cap_nhat_sau_sinh_lai(cay / TEP_REGISTRY, r.stdout,
+                                f"{luc:%d/%m/%Y}: gộp nhánh chính (tới {textwrap.shorten(tom, 72, placeholder='…')}) — gỡ xung đột sổ "
+                                "đăng ký agent, sinh lại manifest (tools/dong_bo_agent_y_khoa.py --go-xung-dot).")
+    if loi:
+        return 3, [f"✗ {loi}"]
     r = chay([sys.executable, "-B", "scripts/regenerate_agent_manifest.py", "--check"], cwd=cay, capture_output=True, text=True,
              encoding="utf-8", errors="replace")
     if r.returncode != 0:
@@ -556,9 +576,32 @@ def go_xung_dot_registry(cay: Path, *, luc: dt.datetime | None = None,
     if _git(cay, "add", "--", TEP_REGISTRY, TEP_MANIFEST)[0] != 0:
         return 3, ["✗ git add registry/manifest hỏng"]
     return _ghi_so_dot_bien(cay, so_moi, [
-        f"✓ đã gỡ xung đột sổ đăng ký ở {cay}: registry + manifest theo MERGE_HEAD {merge_head[:8]}, SHA mới "
-        f"{m.group(1)[:12]}…, --check đạt, đã `git add` (CHƯA commit) — chạy test rồi commit với "
+        f"✓ đã gỡ xung đột sổ đăng ký ở {cay}: registry + manifest theo MERGE_HEAD {merge_head[:8]}"
+        f"{f', SHA mới {m.group(1)[:12]}…' if m and con_hang_ghim((cay / TEP_REGISTRY).read_text(encoding='utf-8')) else ''}"
+        ", --check đạt, đã `git add` (CHƯA commit) — chạy test rồi commit với "
         "EBM_WORKSPACE_ROOT=<gốc OneDrive>"] + dong_ra)
+
+
+def _go_chi_manifest(cay: Path, merge_head: str, so_moi: str | None, dong_ra: list[str],
+                     chay: Callable[..., subprocess.CompletedProcess] = subprocess.run) -> tuple[int, list[str]]:
+    """Chỉ MANIFEST xung đột, registry gộp sạch (09/12/2026 — registry không còn hằng ghim nên hiếm khi xung đột): KHÔNG
+    đụng registry của nhánh; lấy tạm manifest MERGE_HEAD để gỡ dấu xung đột rồi SINH LẠI từ agent đã gộp — manifest là
+    sản phẩm phái sinh của `.claude/agents/`, không có «ý» của bên nào cần giữ. `--check` phải đạt rồi mới `git add`."""
+    if con_hang_ghim((cay / TEP_REGISTRY).read_text(encoding="utf-8")):
+        return 1, [f"🟠 chỉ manifest xung đột nhưng registry còn hằng ghim — sinh lại manifest sẽ lệch hằng mà registry "
+                   f"không xung đột để thay; gỡ tay ở {cay} (chưa đụng tệp nào)"]
+    if _git(cay, "checkout", merge_head, "--", TEP_MANIFEST)[0] != 0:
+        return 3, [f"✗ không lấy được {TEP_MANIFEST} từ MERGE_HEAD"]
+    for che_do in ("--write", "--check"):
+        r = chay([sys.executable, "-B", "scripts/regenerate_agent_manifest.py", che_do], cwd=cay, capture_output=True,
+                 text=True, encoding="utf-8", errors="replace")
+        if r.returncode != 0:
+            return 3, [f"✗ regenerate_agent_manifest.py {che_do} KHÔNG đạt ở {cay} (manifest đang là bản MERGE_HEAD)"]
+    if _git(cay, "add", "--", TEP_MANIFEST)[0] != 0:
+        return 3, [f"✗ git add {TEP_MANIFEST} hỏng"]
+    return _ghi_so_dot_bien(cay, so_moi, [
+        f"✓ chỉ manifest xung đột ở {cay}: sinh lại từ agent đã gộp (registry giữ nguyên), --check đạt, đã `git add` "
+        "(CHƯA commit) — chạy test rồi commit với EBM_WORKSPACE_ROOT=<gốc OneDrive>"] + dong_ra)
 
 
 def _ghi_so_dot_bien(cay: Path, van_ban: str | None, dong: list[str]) -> tuple[int, list[str]]:
