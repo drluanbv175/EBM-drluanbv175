@@ -1,0 +1,7 @@
+{
+  "schema": "nhip_nen_ket_noi/v1",
+  "mo_ta": "Nhịp nền làm mới kết nối EndNote · Obsidian qua agent launchd 5 phút sẵn có (tools/canh_dia_onedrive.py): ảnh chụp đối chiếu ba nơi khi cần + kiểm vault Obsidian. Chỉ đọc EndNote, không gọi API, không tốn token. Bật = cài đặt lịch nền (TQ-09) — chỉ đổi \"bat\" khi có lời duyệt nguyên văn của bác sĩ.",
+  "bat": false,
+  "chu_ky_phut": 30,
+  "duyet": null
+}

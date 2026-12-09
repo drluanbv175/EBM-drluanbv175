@@ -11,6 +11,9 @@ Chữa tận gốc là việc của bác sĩ (OneDrive → Sync Issues, xử lý
     python3 tools/canh_dia_onedrive.py --thong-bao           # thêm thông báo hệ thống macOS khi 🔴 (chống lặp: ≥60 phút/lần)
     python3 tools/canh_dia_onedrive.py --cai-launchd         # CHẠY KHÔ: in plist chạy mỗi 5 phút (macOS); thêm --ap-dung để cài; --go-launchd để gỡ
 
+NHỊP NỀN KẾT NỐI (09/12/2026, KN-07): mỗi lượt (5 phút) — nếu `sync/nhip-nen-ket-noi.json` có "bat": true, đĩa 🟢 và đã qua
+`chu_ky_phut` (mặc định 30) — làm mới ảnh chụp đối chiếu ba nơi khi cần và kiểm vault Obsidian ở nền. TẮT mặc định (TQ-09).
+
 Ngưỡng (đo thật 02/10): 🔴 đĩa trống < 10 GiB · log OneDrive > 8 GiB · log tăng ≥ 150 MB/phút hoặc ≥ 30 tệp/phút giữa hai mẫu cách ≥ 2 phút ·
 đĩa giảm đủ nhanh để cạn trong < 2 giờ. 🟡 đĩa trống < 20 GiB · log > 1 GiB · đĩa giảm ≥ 150 MB/phút (có thể chỉ là đồng bộ sau khởi động).
 KHÔNG đo được (không thấy thư mục log/không đọc được) ⇒ ⚪ nói rõ, KHÔNG báo xanh. Một mẫu đơn lẻ không chứng minh vòng lặp — tốc độ chỉ tính
@@ -228,6 +231,94 @@ def cai_launchd(ap_dung: bool, go: bool) -> int:
     return 0
 
 
+# ---- NHỊP NỀN KẾT NỐI EndNote · Obsidian (09/12/2026) ----------------------------------------------------------------
+# VÌ SAO Ở ĐÂY. KN-07 (§6.6) đòi đường làm mới phủ CẢ khoảng giữa các phiên, không gắn với «phiên mới mở». Các đường hiện có đều
+# theo SỰ KIỆN (mở phiên · nhả khoá ghi EndNote · ghi sổ rút bài · hòm việc làm mới · bước ⑩ bộ năm) ⇒ phiên dài không có sự kiện
+# thì ảnh chụp đối chiếu ba nơi quá hạn 6 giờ (đo thật: 11 giờ ngày 05/12, 7 giờ ngày 09/12) và sửa TAY trong EndNote/dashboard chỉ
+# được bắt ở lần kích hoạt kế tiếp. Agent launchd này đã chạy mỗi 5 phút (không tốn token, không cần phiên Claude) ⇒ là nhịp tim
+# rẻ nhất có sẵn. Mỗi nhịp CHỈ ĐỌC/làm mới bản sao: `doi_chieu_ba_noi.can_phong_lai` (so vân tay, ~0,01 giây) ⇒ `phong_nen()`
+# (đo chỉ-đọc EndNote; nội dung mới ⇒ tự làm mới vault) + `xuat_obsidian.py --phong-nen` (tự so vân tay, tươi thì không ghi gì).
+# KHÔNG ghi EndNote (KN-08: ghi EndNote chỉ phiên có người), không gọi API, không xoá.
+# THẨM QUYỀN: thêm một nhịp nền là cài đặt lịch nền (TQ-09) ⇒ TẮT mặc định; chỉ bật khi `sync/nhip-nen-ket-noi.json` có
+# `"bat": true` kèm lời duyệt nguyên văn của bác sĩ. Đĩa/OneDrive chưa 🟢 ⇒ nhường (không thêm tải khi OneDrive đang kẹt).
+# Không bao giờ ném, không đổi mã thoát của bộ canh đĩa; lỗi ghi vào state `nhip_ket_noi.loi` (KN-09). Tắt khẩn: EBM_KHONG_NHIP_KET_NOI=1.
+TEP_NHIP = REPO / "sync" / "nhip-nen-ket-noi.json"
+CHU_KY_MAC_DINH_PHUT = 30
+CHU_KY_TOI_THIEU_PHUT, CHU_KY_TOI_DA_PHUT = 15, 360
+
+
+def doc_cau_hinh_nhip(tep: Path | None = None) -> dict:
+    """Cấu hình nhịp nền. Vắng ⇒ tắt (chưa bật ≠ hỏng). Hỏng/sai khuôn ⇒ tắt + `loi` nói «hỏng» (KN-09: không báo «chưa cấu hình»).
+    `chu_ky_phut` ngoài [15, 360] hay không phải số nguyên ⇒ về mặc định 30."""
+    tep = tep or TEP_NHIP
+    try:
+        d = json.loads(tep.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return {"bat": False, "chu_ky_phut": CHU_KY_MAC_DINH_PHUT, "loi": None}
+    except (OSError, ValueError) as e:
+        return {"bat": False, "chu_ky_phut": CHU_KY_MAC_DINH_PHUT, "loi": f"cấu hình nhịp nền HỎNG: {type(e).__name__}"}
+    if not isinstance(d, dict) or not isinstance(d.get("bat"), bool):
+        return {"bat": False, "chu_ky_phut": CHU_KY_MAC_DINH_PHUT, "loi": "cấu hình nhịp nền HỎNG: thiếu khoá «bat» kiểu đúng/sai"}
+    ck = d.get("chu_ky_phut")
+    if not isinstance(ck, int) or not (CHU_KY_TOI_THIEU_PHUT <= ck <= CHU_KY_TOI_DA_PHUT):
+        ck = CHU_KY_MAC_DINH_PHUT
+    return {"bat": d["bat"], "chu_ky_phut": ck, "loi": None}
+
+
+def _dang_kiem_thu() -> bool:
+    return bool(os.environ.get("PYTEST_CURRENT_TEST"))
+
+
+def _nap_cong_cu(ten: str, tep: str):
+    import importlib.util as _ilu
+    sp = _ilu.spec_from_file_location(ten, REPO / "tools" / tep)
+    m = _ilu.module_from_spec(sp)
+    sp.loader.exec_module(m)
+    return m
+
+
+def _chay_nhip_that(spawner=None) -> dict:
+    """Một nhịp thật: đối chiếu ba nơi (chỉ khi cần) + kiểm vault Obsidian ở nền. Trả {doi_chieu, obsidian} = đã phóng hay không."""
+    dc = _nap_cong_cu("_dcbn_nhip_nen", "doi_chieu_ba_noi.py")
+    da_phong_dc = bool(dc.phong_nen()) if dc.can_phong_lai(REPO) else False
+    lenh = [sys.executable, str(REPO / "tools" / "xuat_obsidian.py"), "--phong-nen", "--im", "--goc-du-lieu", str(REPO)]
+    if spawner is not None:
+        spawner(lenh)
+    else:
+        subprocess.Popen(lenh, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                         start_new_session=True, cwd=str(REPO))
+    return {"doi_chieu": da_phong_dc, "obsidian": True}
+
+
+def nhip_ket_noi(muc: str, st: dict, bay_gio: float, cau_hinh: dict | None = None, chay=None) -> dict | None:
+    """Quyết định + chạy MỘT nhịp nền kết nối. Trả bản ghi state mới (`nhip_ket_noi`) hoặc None = giữ nguyên bản cũ.
+
+    Thứ tự rào: công tắc khẩn → cấu hình (tắt/hỏng) → đĩa/OneDrive chưa 🟢 ⇒ nhường → chưa tới chu kỳ ⇒ giữ → dưới pytest không có
+    `chay` tiêm vào ⇒ không chạy thật. Lỗi bất kỳ của nhịp ⇒ ghi `loi`, KHÔNG ném."""
+    cu = st.get("nhip_ket_noi") if isinstance(st.get("nhip_ket_noi"), dict) else {}
+    if os.environ.get("EBM_KHONG_NHIP_KET_NOI") == "1":
+        return {**cu, "trang_thai": "tat_khan"}
+    ch = cau_hinh if cau_hinh is not None else doc_cau_hinh_nhip()
+    if ch.get("loi"):
+        return {**cu, "trang_thai": "cau_hinh_hong", "loi": ch["loi"]}
+    if not ch.get("bat"):
+        return {**cu, "trang_thai": "chua_bat"}
+    if muc != "XANH":
+        return {**cu, "trang_thai": "nhuong_dia_chua_xanh"}
+    luc_cu = cu.get("luc")
+    if isinstance(luc_cu, (int, float)) and 0 <= bay_gio - luc_cu < ch["chu_ky_phut"] * 60:
+        return None
+    if chay is None:
+        if _dang_kiem_thu():
+            return {**cu, "trang_thai": "bo_qua_kiem_thu"}
+        chay = _chay_nhip_that
+    try:
+        kq = chay()
+        return {"luc": bay_gio, "trang_thai": "da_chay", "ket_qua": kq if isinstance(kq, dict) else {}, "loi": None}
+    except Exception as e:  # noqa: BLE001 — nhịp phụ không bao giờ làm hỏng bộ canh đĩa
+        return {"luc": bay_gio, "trang_thai": "loi", "ket_qua": {}, "loi": f"{type(e).__name__}: {str(e)[:200]}"}
+
+
 def main(argv: list[str] | None = None) -> int:
     for luong in (sys.stdout, sys.stderr):
         try:
@@ -250,6 +341,11 @@ def main(argv: list[str] | None = None) -> int:
     moi = {"mau": mau, "muc": muc, "ly_do": ly_do, "thong_bao_luc": st.get("thong_bao_luc", 0)}
     if a.thong_bao and can_thong_bao(muc, st, mau["t"]) and thong_bao_he_thong("; ".join(ly_do)):
         moi["thong_bao_luc"] = mau["t"]
+    nhip = nhip_ket_noi(muc, st, mau["t"])
+    if nhip is None:
+        nhip = st.get("nhip_ket_noi")
+    if isinstance(nhip, dict):
+        moi["nhip_ket_noi"] = nhip
     try:
         ghi_state(moi)
     except OSError as e:
