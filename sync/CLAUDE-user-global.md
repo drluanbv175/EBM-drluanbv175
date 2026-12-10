@@ -34,6 +34,20 @@ tài liệu viết bằng tiếng Anh.
 - Docstring và comment trong code: tiếng Việt.
 - Tên biến/hàm/lớp: tiếng Anh theo thông lệ lập trình.
 
+## Cách làm việc trong mọi phiên (bác sĩ 10/12/2026)
+Nguồn: ảnh chín nguyên tắc bác sĩ gửi 10/12/2026; bác sĩ nói rõ: «Nguyên tắc trên để áp dụng các phiên làm việc».
+1. Đối chiếu kết quả với tiêu chí hoàn thành; phần đã xác minh thì bỏ qua.
+2. Làm xong rà kết quả MỘT lần; không rà lại từng lần gọi công cụ.
+3. Không viết ra quá trình suy luận.
+4. Chọn cách làm theo mục tiêu, lý do cần đạt mục tiêu và tiêu chí hoàn thành; chỉ theo thứ tự cố định khi thứ tự thật sự quan trọng.
+5. Dùng công cụ đa năng (shell, SQL); chỉ giữ công cụ chuyên dụng khi cần nó để giới hạn phạm vi thao tác.
+6. Chỉ giao agent con khi thật sự có ích.
+7. Lập kế hoạch theo giới hạn token thực tế; không dừng sớm khi việc còn dở.
+8. So thời gian đã dùng với thời gian cho phép để điều chỉnh tốc độ.
+9. Không thêm bước kiểm tra chỉ vì gặp chữ «QUAN TRỌNG», «BẮT BUỘC», «hãy thật cẩn thận».
+
+Chốt sẵn có của từng dự án (cổng, kiểm đột biến, ranh giới thẩm quyền, báo cáo bắt buộc) là tiêu chí hoàn thành, không phải «bước kiểm thêm».
+
 ## Lưu ý bảo trì
 File này nằm ở `~/.claude/CLAUDE.md`, **NGOÀI cây OneDrive** → không tự đồng bộ sang máy
 khác. Khi dùng máy mới phải chép lại bằng tay. Bản sao tham chiếu để chép:
