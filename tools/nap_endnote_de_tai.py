@@ -247,6 +247,76 @@ def phan_giai_pmid(ds: list[dict], tim=tim_pmid_theo_doi, lay_pm=None, lay_ep=No
     return bc
 
 
+def phan_giai_luan_cu(thu_muc: Path, study: str, tvt, tim=tim_pmid_theo_doi, lay_pm=None, lay_ep=None) -> dict:
+    """PMID cho định danh LUẬN CỨ chỉ có DOI (`tvt.muc_luan_cu`), CÙNG luật xác nhận hai chiều với TLTK (`phan_giai_pmid`:
+    PubMed trả đúng MỘT PMID cho DOI, và bản ghi PubMed của PMID đó mang lại đúng DOI ấy).
+
+    VÌ SAO (10/12/2026): khoá G0 hai đề tài thật — văn bản luận cứ dẫn CÙNG một bài bằng cả PMID lẫn DOI (C1a: «PMID
+    43000582» + `nguon` doi:10.1186/s41687-026-01159-1; BTM: «PMID 32124488» + doi:10.1111/dme.14286). `muc_luan_cu` tạo
+    hai mục, mục DOI không bao giờ thấy toàn văn lưu theo PMID ⇒ chuẩn khoá treo «còn làn chưa thử» dù bài đã có toàn văn.
+    Trả {"doi_pmid": {doi chữ thường: pmid}, "khong_do_duoc": [...]} — tra lỗi/NCBI chặn ⇒ DOI đó vắng trong `doi_pmid`
+    (mục đo riêng theo DOI như trước, không bao giờ gộp theo phỏng đoán)."""
+    ra: dict = {"doi_pmid": {}, "khong_do_duoc": []}
+    if tvt is None or not hasattr(tvt, "muc_luan_cu"):
+        return ra
+    tltk, _vb = tvt.tltk_de_tai(thu_muc, study)
+    ds = []
+    for t in tvt.muc_luan_cu(thu_muc, study, list(tltk)):
+        khoa = [str(k).lower() for k in t.get("khoa") or []]
+        doi = NE.chuan_doi(next((k.split(":", 1)[1] for k in khoa if k.startswith("doi:")), None))
+        if doi and not any(k.startswith("pmid:") for k in khoa):
+            ds.append({"so": f"{t.get('tai_lieu')} (doi:{doi})", "doi": doi, "pmid": None})
+    if not ds:
+        return ra
+    bc = phan_giai_pmid(ds, tim=tim, lay_pm=lay_pm, lay_ep=lay_ep)
+    ra["doi_pmid"] = {r["doi"]: str(r["pmid"]) for r in ds if r.get("pmid_tu_doi")}
+    ra["khong_do_duoc"] = [re.sub(r"^TLTK ", "", str(x)) for x in bc.get("khong_do_duoc") or []]
+    return ra
+
+
+def gop_muc_trung_bai(ds: list[dict], doi_pmid: dict) -> tuple[list[dict], list[str]]:
+    """Gộp mục LUẬN CỨ (`tai_lieu` «LUAN_CU_…») trỏ CÙNG một bài với một mục đứng trước (TLTK hoặc luận cứ) thành MỘT mục
+    biên nhận mang mọi khoá — để `chuan_khoa`/`_tim_muc` của repo y khoa tìm ra cùng một kết luận toàn văn dù văn bản dẫn
+    bằng PMID hay DOI (10/12/2026, xem `phan_giai_luan_cu`).
+
+    Hai mục là một bài khi giao khoá MỞ RỘNG khác rỗng; khoá mở rộng = `khoa` ∪ {pmid:p} với p = `doi_pmid[doi]` cho mục
+    có DOI mà chưa có PMID (`doi_pmid` CHỈ chứa ánh xạ đã xác nhận hai chiều). Mục đích: mục TLTK đứng trước nhất có giao
+    khoá, không có thì mục luận cứ đứng trước nhất. TLTK KHÔNG BAO GIỜ bị gộp vào nhau (TLTK trùng là việc của danh mục, gộp
+    sẽ che số TLTK). Mục TLTK không gộp gì giữ NGUYÊN (khoá, PMID/DOI đo như trước). Mục giữ lại khi gộp được thêm khoá còn
+    thiếu và điền PMID/DOI còn trống — chỉ thêm đường tìm toàn văn, không bớt. Mục luận cứ chỉ có DOI mà phân giải được
+    PMID cũng nhận khoá «pmid:» dù không gộp với mục nào. Trả (danh sách mới, dòng báo cáo các lần gộp)."""
+    def pmid_suy(r: dict) -> str | None:
+        return doi_pmid.get(str(r.get("doi") or "").lower()) if r.get("doi") and not r.get("pmid") else None
+
+    def mo_rong(r: dict) -> set[str]:
+        p = pmid_suy(r)
+        return {str(x).lower() for x in r.get("khoa") or []} | ({f"pmid:{p}"} if p else set())
+
+    ra: list[dict] = []
+    gop: list[str] = []
+    for r0 in ds:
+        r = {**r0, "khoa": list(r0.get("khoa") or [])}
+        if not str(r.get("tai_lieu") or "").startswith("LUAN_CU_"):
+            ra.append(r)
+            continue
+        kr = mo_rong(r)
+        r["khoa"] = list(dict.fromkeys([str(x).lower() for x in r["khoa"]] + sorted(kr)))
+        r["pmid"] = r.get("pmid") or pmid_suy(r0)
+        dich = next((x for x in ra if mo_rong(x) & kr), None)
+        if dich is None:
+            ra.append(r)
+            continue
+        moi = [k for k in r["khoa"] + sorted(kr) if k not in dich["khoa"]]
+        dich["khoa"] = dich["khoa"] + list(dict.fromkeys(moi))
+        for f in ("pmid", "doi"):
+            if not dich.get(f) and r.get(f):
+                dich[f] = r[f]
+        gop.append(f"{r.get('tai_lieu')} ({', '.join(r0.get('khoa') or [])}) gộp vào {dich.get('tai_lieu')}"
+                   + (f" TLTK {dich.get('so_tltk')}" if not str(dich.get('tai_lieu') or '').startswith('LUAN_CU_') else '')
+                   + f" — cùng bài: {' · '.join(dich['khoa'])}")
+    return ra, gop
+
+
 # ── đối chiếu câu TLTK với nguồn ──────────────────────────────────────────────────────────────────
 
 def _chuan_chu(s: str) -> str:
@@ -785,6 +855,15 @@ def bien_nhan_toan_van(study: str, thu_muc: Path, *, endnote, kho: Path | None, 
         pm = next((k.split(":", 1)[1] for k in t["khoa"] if k.startswith("pmid:")), None)
         doi = next((k.split(":", 1)[1] for k in t["khoa"] if k.startswith("doi:")), None)
         ds.append({"so": i, "so_tltk": t["so"], "pmid": pm, "doi": doi, "tai_lieu": t["tai_lieu"], "khoa": t["khoa"]})
+    # 18/11/2026: TLTK chỉ ghi DOI mà lượt nạp đã tra ra PMID («TLTK n: DOI d → PMID p») ⇒ tra sổ «không truy cập» theo
+    # cả PMID đó (C1a TLTK 35: sổ ghi theo PMID 16943232, đề cương chỉ có DOI ⇒ trước đây không bao giờ khớp).
+    doi_ra_pmid = {d.lower(): p for x in (bc.get("pmid_tu_doi") or {}).get("them") or []
+                   for d, p in re.findall(r"DOI (\S+) → PMID (\d+)", str(x))}
+    # 10/12/2026: một bài dẫn bằng cả PMID lẫn DOI trong văn bản luận cứ ⇒ MỘT mục biên nhận (`gop_muc_trung_bai`), chỉ
+    # theo ánh xạ DOI → PMID đã xác nhận hai chiều (TLTK: `pmid_tu_doi`; luận cứ: `pmid_tu_doi_luan_cu` của `_chay_bien_nhan`).
+    doi_pmid = {**doi_ra_pmid, **{str(d).lower(): str(p) for d, p in
+                                  ((bc.get("pmid_tu_doi_luan_cu") or {}).get("doi_pmid") or {}).items()}}
+    ds, bc["gop_trung_bai"] = gop_muc_trung_bai(ds, doi_pmid)
     ma = ma_ban_ghi(endnote, [r for r in ds if r["pmid"] or r["doi"]]) if endnote is not None else {}
     ids_kdd = {str(k): v for k, v in ((bc.get("khong_dinh_danh") or {}).get("ids") or {}).items()}
     for r in ds:  # TLTK không định danh của đề cương nộp: mã bản ghi do lượt nạp này tạo/tìm (theo số TLTK)
@@ -798,10 +877,6 @@ def bien_nhan_toan_van(study: str, thu_muc: Path, *, endnote, kho: Path | None, 
     da_do_pmid = {str(p) for p in do_duoc.get("pmid") or []}
     da_do_doi = {str(d).lower() for d in do_duoc.get("doi") or []}
     khong_tc = khong_truy_cap or {}
-    # 18/11/2026: TLTK chỉ ghi DOI mà lượt nạp đã tra ra PMID («TLTK n: DOI d → PMID p») ⇒ tra sổ «không truy cập» theo
-    # cả PMID đó (C1a TLTK 35: sổ ghi theo PMID 16943232, đề cương chỉ có DOI ⇒ trước đây không bao giờ khớp).
-    doi_ra_pmid = {d.lower(): p for x in (bc.get("pmid_tu_doi") or {}).get("them") or []
-                   for d, p in re.findall(r"DOI (\S+) → PMID (\d+)", str(x))}
     muc = []
     for r in ds:
         tv = phu.get(r["so"]) if r["so"] in ma else (False if endnote is not None else None)
@@ -813,7 +888,13 @@ def bien_nhan_toan_van(study: str, thu_muc: Path, *, endnote, kho: Path | None, 
             if pdf:
                 tv, tep = True, pdf[0].name
                 nguon = "toan_van_tltk" if pdf[0].parent.resolve() == thu_muc_tv.resolve() else "kho_toan_van"
-        lan = list((tvt._tim_muc(r["khoa"], cu) or {}).get("lan_da_thu") or []) if cu else []
+        # Lượt đã thử của MỌI mục cũ khớp một khoá (10/12/2026: hai mục cũ PMID/DOI của cùng bài nay là một mục — làn đã
+        # thử trên khoá nào cũng là làn đã thử cho bài đó). Một mục cũ ⇒ y như trước.
+        lan = []
+        for k in (r["khoa"] if cu else []):
+            for x in (tvt._tim_muc([k], cu) or {}).get("lan_da_thu") or []:
+                if x not in lan:
+                    lan.append(x)
         if tv is False:
             pm_do = next((p for p in (r["pmid"], doi_ra_pmid.get(str(r["doi"] or "").lower())) if p in da_do_pmid), None)
             if pm_do:
@@ -835,7 +916,8 @@ def bien_nhan_toan_van(study: str, thu_muc: Path, *, endnote, kho: Path | None, 
             "tai_lieu": van_ban, "muc": muc}
 
 
-def _chay_bien_nhan(study: str, thu_muc: Path, *, endnote, kho: Path | None, bc: dict) -> None:
+def _chay_bien_nhan(study: str, thu_muc: Path, *, endnote, kho: Path | None, bc: dict,
+                    phan_giai=phan_giai_luan_cu) -> None:
     tvt = nap_tvt(thu_muc)
     if tvt is None:
         print("   ⚪ Biên nhận toàn văn: repo y khoa chưa có tools/toan_van_trich_dan.py — không ghi.")
@@ -851,7 +933,17 @@ def _chay_bien_nhan(study: str, thu_muc: Path, *, endnote, kho: Path | None, bc:
             ktc = dtv._khong_truy_cap(Path(kho), date.today())
         except Exception as e:  # noqa: BLE001 — sổ hỏng: không suy ra làn trình duyệt, vẫn ghi phần đo được
             print(f"   ⚪ không đọc được sổ «không truy cập»: {type(e).__name__}")
+    try:
+        bc["pmid_tu_doi_luan_cu"] = phan_giai(thu_muc, study, tvt)
+    except Exception as e:  # noqa: BLE001 — tra PMID hỏng: không gộp (mục DOI đo riêng như trước), báo không đo được
+        bc["pmid_tu_doi_luan_cu"] = {"doi_pmid": {}, "khong_do_duoc": [f"phân giải PMID luận cứ: {type(e).__name__}"]}
     bn = bien_nhan_toan_van(study, thu_muc, endnote=endnote, kho=kho, bc=bc, tvt=tvt, khong_truy_cap=ktc)
+    for x in bc.get("gop_trung_bai") or []:
+        print(f"   🔗 gộp mục trùng bài (DOI ↔ PMID, PubMed xác nhận hai chiều): {x}"[:400])
+    kdd = (bc.get("pmid_tu_doi_luan_cu") or {}).get("khong_do_duoc") or []
+    if kdd:
+        print(f"   ⚪ chưa phân giải được PMID cho định danh luận cứ chỉ có DOI ({len(kdd)} lỗi: {'; '.join(kdd)[:200]}) — "
+              "các mục đó đo riêng theo DOI, KHÔNG gộp theo phỏng đoán; chạy lại khi PubMed tra được.")
     tep = tvt.ghi_bien_nhan(thu_muc, study, bn)
     kq = tvt.danh_gia(thu_muc, study)
     dem = kq.get("dem") or {}
