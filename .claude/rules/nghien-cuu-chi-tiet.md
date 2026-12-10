@@ -34,6 +34,22 @@ paths:
 
 > Dời NGUYÊN VĂN khỏi CLAUDE.md ngày 29/11/2026 (bác sĩ: «Làm tất cả vấn đề đảm bảo sử dụng token hiệu quả, đảm bảo hệ thống hoạt động tốt nhất và không bị quên giữa các phiên»). Luật ở đây có hiệu lực NGANG CLAUDE.md; CLAUDE.md chỉ giữ bất biến + con trỏ. Sửa luật chi tiết: sửa tại đây. Số mục (§) giữ nguyên để các tham chiếu «CLAUDE.md §x» cũ vẫn tra được.
 
+## 0. Cách làm việc trong phiên vận hành (bác sĩ 10/12/2026)
+
+> Phạm vi — bác sĩ, nguyên văn: «Nguyên tắc trên để áp dụng các phiên làm việc còn với hệ thống nghiên cứu và cập nhật chứng cứ y khoa đã được xây dựng và hoàn thiện.» Chín nguyên tắc chép từ ảnh bác sĩ gửi cùng ngày; áp dụng cho mọi phiên làm việc với hệ nghiên cứu G0–G10 và dây chuyền cập nhật chứng cứ.
+
+1. Đối chiếu kết quả với tiêu chí hoàn thành; phần đã xác minh thì bỏ qua.
+2. Làm xong rà kết quả MỘT lần; không rà lại từng lần gọi công cụ.
+3. Không viết ra quá trình suy luận.
+4. Chọn cách làm theo mục tiêu, lý do cần đạt mục tiêu và tiêu chí hoàn thành; chỉ theo thứ tự cố định khi thứ tự thật sự quan trọng (vd chuỗi khoá G0→G10, dây chuyền bộ năm).
+5. Dùng công cụ đa năng (shell, SQL); chỉ giữ công cụ chuyên dụng khi cần nó để giới hạn phạm vi thao tác.
+6. Chỉ giao agent con khi thật sự có ích — vẫn theo §0.6 (không tự mở Workflow/nhiều agent song song).
+7. Lập kế hoạch theo giới hạn token thực tế; không dừng sớm khi việc còn dở.
+8. So thời gian đã dùng với thời gian cho phép để điều chỉnh tốc độ.
+9. Không thêm bước kiểm tra chỉ vì gặp chữ «QUAN TRỌNG», «BẮT BUỘC», «hãy thật cẩn thận».
+
+Ranh giới: chốt của chính hệ (cổng G/A/B, `verify_dashboard.py`, kiểm đột biến §0.8, ranh giới thẩm quyền §0.5, PMID/DOI + «Cần bác sĩ kiểm chứng», báo cáo 5 mục) là TIÊU CHÍ HOÀN THÀNH — không phải «bước kiểm thêm»; nguyên tắc 1–9 không nới chốt nào.
+
 ## 1 (trích) — Hội đồng cổng · trách nhiệm cổng · tiêu chuẩn hoàn thiện
 - **HỘI ĐỒNG CỔNG G0–G10** (`_HOI-DONG-CONG.md`): mỗi cổng một điều phối cổng `dieu-phoi-gN` dưới `dieu-phoi-nghien-cuu`; đầu ra mỗi nhiệm vụ được đánh giá chéo (người chấm chuyên môn + `giam-khao-cong`, rubric RQ1–RQ8) và điểm quyết định được tranh biện (`phan-bien-tranh-bien` ↔ điều phối cổng, `trong-tai-tranh-bien` phán, ≤2 vòng) trước kết luận. Danh mục + biên bản máy-kiểm-được: `medical-ebm-automation/tools/hoi_dong_cong.py`; workflow `.claude/workflows/hoi-dong-cong.js`. TƯ VẤN — không mở/chặn cổng; triệu tập phải hỏi bác sĩ. **Họp tiết kiệm** (§5): ước tính trước bằng `hoi_dong_cong.py uoc-tinh --study <mã> --gate GN|ALL` (0 agent), họp với `args.ho_so` = `ho-so --json` — chỉ chấm/tranh biện phần chưa có biên bản còn hiệu lực, gom giám khảo ≤4 đầu ra. **Lịch họp hằng ngày ĐÃ HUỶ** — `lich-hop`, `bai-hoc`, `bai_hoc_he_thong` chỉ dùng TAY khi bác sĩ gọi.
 - **TRÁCH NHIỆM CỔNG:** điều phối cổng chịu trách nhiệm kết quả mọi nhiệm vụ của cổng mình; mọi tiêu chí bộ chấm gán đúng một bên (`hoi_dong_cong.PHAN_CONG`: agent · người · cổng tiền đề). «Phần agent hoàn chỉnh» CHỈ khi `python3 medical-ebm-automation/tools/hoi_dong_cong.py trach-nhiem --study <mã> --gate GN [--ghi]` mã 0 (toàn đề tài: `--gate ALL`); mã 1 ⇒ trả về đúng điều phối cổng. Chỉ đọc, không tốn agent; không đổi ranh giới ký/cờ.
