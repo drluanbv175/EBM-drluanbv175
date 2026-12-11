@@ -201,7 +201,7 @@ def _CO_UQ(ten):
     ("https://www.fda.gov/drugs/x", "", _KHONG_UQ, "trinh_duyet", False),               # miền chặn: không cần khai điều khoản
     ("https://www.ema.europa.eu/en/x", "", _KHONG_UQ, "trinh_duyet", False),
     ("https://psychiatriapolska.pl/x", "", _KHONG_UQ, "may", False),                    # giấy phép mở cấp NXB
-    ("https://www.nice.org.uk/guidance/ng56", "", _KHONG_UQ, "trinh_duyet", True),      # chưa kiểm ⇒ đọc điều khoản trước
+    ("https://www.nice.org.uk/guidance/ng56", "", _KHONG_UQ, "bac_si", False),          # NICE «cấm» từ 11/12/2026 ⇒ bác sĩ đọc
 ])
 def test_lan_doc_theo_dieu_khoan_nxb(url, doi, uq, lan, can):
     r = D.lan_doc(url, doi, V=V, uy_quyen_fn=uq)

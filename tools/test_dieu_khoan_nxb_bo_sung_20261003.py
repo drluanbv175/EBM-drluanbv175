@@ -86,10 +86,12 @@ def test_ban_tdm_cua_nxb_tinh_la_may_co_toan_van_nhung_khong_phai_oa(tmp_path) -
     assert "tdm_nxb" in D.TRANG_THAI_MAY_CO_TOAN_VAN
 
 
-def test_nice_mdpi_who_frontiers_van_chua_kiem() -> None:
-    for url in ("https://www.nice.org.uk/guidance/ng28", "https://www.mdpi.com/2077-0383/15/11/4218",
+def test_mdpi_who_frontiers_van_chua_kiem() -> None:
+    # NICE rời nhóm «chưa kiểm» từ 11/12/2026 (điều khoản đã đọc ⇒ «cấm»; xem test_dieu_khoan_nxb_nice_20261211.py).
+    for url in ("https://www.mdpi.com/2077-0383/15/11/4218",
                 "https://iris.who.int/handle/10665/1", "https://www.frontiersin.org/articles/10.3389/x"):
         assert D.nxb_cua("", url) == (None, None), url
+    assert D.nxb_cua("", "https://www.nice.org.uk/guidance/ng28")[0] == "NICE (National Institute for Health and Care Excellence)"
 
 
 def test_ho_so_guideline_esc_tren_oup_bi_tu_choi(tmp_path) -> None:

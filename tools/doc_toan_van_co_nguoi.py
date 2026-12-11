@@ -441,6 +441,20 @@ DIEU_KHOAN_NXB: dict[str, dict] = {
                       "dùng cá nhân phi thương mại, cấm tác phẩm phái sinh và cấm đăng lại/phân phối; không có điều nào về AI/TDM "
                       "⇒ «không rõ ⇒ xử như cấm»",
         "duong_hop_le": "xin phép BTS bằng văn bản; guideline đăng ở Thorax đi theo khoá BMJ (10.1136/)"},
+    # Đọc 11/12/2026 (trình duyệt phiên Cloud, trang «Use of our content internationally» của nice.org.uk) — trả sổ nợ nguồn chính
+    # thức (NICE NG56 ở 5 bản «Người cao tuổi đa bệnh»): NICE CẤM RÕ dùng nội dung huấn luyện AI và cấm scraping; dùng ngoài Anh
+    # (trừ nghiên cứu, học tập cá nhân) phải có văn bản cho phép và giấy phép có phí, mọi việc dùng AI trên nội dung đi qua đơn API.
+    # Guideline NICE không mang tiền tố DOI riêng ⇒ khớp theo MIỀN. Bản NICE trên NCBI Bookshelf (NBK…) đã bị loại khỏi giấy phép mở.
+    "NICE (National Institute for Health and Care Excellence)": {
+        "ket_luan": "cam", "doi": (), "mien": ("nice.org.uk",),
+        "nguon": "https://www.nice.org.uk/reusing-our-content/use-of-our-content-internationally", "doc_luc": "2026-12-11",
+        "trich": "We do not licence or allow our content to be used to train AI models.",
+        "loai_nguon": "Trang «Use of our content internationally» của nice.org.uk (không ghi ngày cập nhật; đọc trên trình duyệt phiên "
+                      "Cloud 11/12/2026): không cấp phép dùng nội dung huấn luyện AI, cấm scraping trên website; dùng ngoài Anh, trừ "
+                      "nghiên cứu và học tập cá nhân, cần văn bản cho phép và giấy phép có phí; mọi việc dùng AI trên nội dung qua đơn "
+                      "NICE API ⇒ «cấm» với Claude khi chưa có giấy phép",
+        "duong_hop_le": "bác sĩ đọc trực tiếp (nghiên cứu, học tập cá nhân); dùng AI cần đơn NICE syndication API hoặc đơn "
+                        "international use of NICE content gửi reuseofcontent@nice.org.uk"},
     # Đọc 18/10/2026 trên Chrome của bác sĩ — sáu NXB có bài «consider» trong hàng chờ toàn văn bị phiên uỷ quyền từ chối «chưa kiểm
     # điều khoản»; tiền tố DOI đối chiếu Crossref /prefixes cùng ngày. Bài mang giấy phép CC của CHÍNH bài vẫn đi làn giấy phép
     # (`--nap` khai `giay_phep_cc`, hoặc tầng OA) — khoá «cam» ở đây chỉ chặn nội dung không mang giấy phép mở.
