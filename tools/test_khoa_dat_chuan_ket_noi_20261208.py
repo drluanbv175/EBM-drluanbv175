@@ -24,6 +24,7 @@ import nguyen_tac_ket_noi as N  # noqa: E402
 
 LOI = ("Cổng kết nối Obsidian và Endnote của tôi đã đạt chuẩn cho hệ thống cập nhất chứng cứ y khoa và nghiên cứu y khoa "
        "chưa;Nếu đạt hãy khoá lại,nếu chưa đạt hoàn thiện cho đạt và sau đó khoa lại cho tôi")
+LOI_V2 = "Khoá phiên bản 2 chuẩn kết nối (TQ-11)"    # bác sĩ 12/12/2026 — khoá lại sau nhóm A–G (sàn 232 chốt)
 
 
 def _o(ma: str, kn: str, chot: list[str], tt: str = N.DAT) -> dict:
@@ -180,7 +181,10 @@ def test_chua_dang_ky_thi_thieu_tep_khong_do(tmp_path):
 def test_repo_da_khoa_dat_chuan_24_o_bang_loi_bac_si():
     d = N.nap_khoa(REPO / N.TEP_KHOA)
     assert d is not None, "bản khoá đạt chuẩn phải có trong repo (bác sĩ 08/12/2026: «Nếu đạt hãy khoá lại»)"
-    assert d["ban_hien_hanh"]["loi_bac_si"] == LOI and d["ban_hien_hanh"]["vai"] == "BAC_SI"
+    hh = d["ban_hien_hanh"]
+    assert hh["phien_ban"] == 2 and hh["loi_bac_si"] == LOI_V2 and hh["vai"] == "BAC_SI"
+    v1 = [x for x in d["ban_cu"] if x["phien_ban"] == 1]     # P-13: phiên bản cũ giữ nguyên, đúng lời bác sĩ đã khoá nó
+    assert len(v1) == 1 and v1[0]["loi_bac_si"] == LOI and v1[0]["vai"] == "BAC_SI"
     kq = N.danh_gia(REPO)
     assert kq["loi"] == [] and kq["khoa"]["so_o"] == 24
 
@@ -191,5 +195,6 @@ def test_ban_khoa_la_bo_knt08_da_duyet():
     assert bo["KNT-08"]["tep"] == N.TEP_KHOA.as_posix() and bo["KNT-08"]["loai"] == "khoi"
     tt = {x["ma"]: x["trang_thai"] for x in K.danh_gia(so, REPO)["bo"]}
     assert tt["KNT-08"] == K.KHOA
-    b8 = next(b for b in so["so_duyet"] if "KNT-08" in (b.get("pham_vi") or []))
-    assert b8["vai"] == "BAC_SI" and b8["loi_nguyen_van"] == LOI
+    ds8 = [b for b in so["so_duyet"] if "KNT-08" in (b.get("pham_vi") or [])]
+    assert ds8[0]["vai"] == "BAC_SI" and ds8[0]["loi_nguyen_van"] == LOI
+    assert ds8[-1]["vai"] == "BAC_SI" and ds8[-1]["loi_nguyen_van"] == LOI_V2, "duyệt mới nhất của KNT-08 phải là lời khoá v2"

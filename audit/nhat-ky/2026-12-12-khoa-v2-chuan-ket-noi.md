@@ -34,6 +34,14 @@
   - Bộ khoá nguyên tắc: 🔒 8 khoá · 0 đỏ.
 - **Kiểm sống:** bớt một chốt thêm sau v1 (`test_phong_ngay_hong_la_trang_ma_2`) ⇒ `nguyen_tac_ket_noi.py kiem` trả mã 1; phục hồi ⇒ mã 0.
 
+## CI đỏ sau khi đẩy (Auto-fix) — test ghim cứng lời khoá v1
+- CI `kiem-tinh (ubuntu-latest, 3.11)` tại 39ade244: 1 failed / 8059 passed —
+  `tools/test_khoa_dat_chuan_ket_noi_20261208.py::test_repo_da_khoa_dat_chuan_24_o_bang_loi_bac_si` đòi bản HIỆN HÀNH mang lời
+  khoá v1. Máy chỉ chạy bộ chốt của sổ (205) nên không thấy; bộ test đầy đủ của CI bắt được.
+- Sửa test theo trạng thái hợp lệ mới, KHÔNG nới: bản hiện hành = phiên bản 2 · lời v2 · vai BAC_SI; v1 PHẢI còn nguyên trong
+  `ban_cu` với đúng lời 08/12; bản ghi duyệt KNT-08 đầu tiên = lời v1, mới nhất = lời v2. Đột biến 2/2 bị bắt.
+- Bẫy cho lần khoá v3: cập nhật `LOI_V2`/`phien_ban` của hai test này cùng PR khoá.
+
 ## Kích hoạt vận hành cùng ngày (ngoài git)
 - `python3 tools/obsidian_may_chu.py khai --loi "Khai máy chủ vault (TQ-09) và Bật cờ F/G giúp tôi" --ap-dung`
   ⇒ máy chủ ghi vault: Dr Luân BV175 (`.ebm-vault-may-chu.json` ở gốc vault).
