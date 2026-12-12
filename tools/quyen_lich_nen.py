@@ -66,7 +66,9 @@ NGUON_TAC_VU = GOC / "sync" / "scheduled-tasks"
 SETTINGS = GOC / ".claude" / "settings.local.json"
 
 # Lệnh trong backtick bắt đầu bằng trình chạy — đúng thứ lượt lịch sẽ gõ vào Bash. 14/11/2026: thêm `git`/`gh`/`cd`.
-_LENH_RE = re.compile(r"`((?:python3|~/\.ebm-venv/bin/python|bash|git|gh|cd) [^`\n]+)`")
+# 12/12/2026: thêm mọi công cụ venv (`~/.ebm-venv/bin/ruff`…) và `env` — lệnh của vòng tự thi công YC-12; trước đó lệnh
+# với đầu lệnh này lọt khỏi phép dò (SKILL gõ mà không ai kiểm đã khai ⇒ lượt lịch bị cắt ngang mà dò vẫn xanh).
+_LENH_RE = re.compile(r"`((?:python3|~/\.ebm-venv/bin/[\w.-]+|bash|git|gh|cd|env) [^`\n]+)`")
 _DAU_MOI = ("git ", "gh ", "cd ")          # đầu lệnh mới thêm 14/11/2026 — riêng nhóm này áp ngoại lệ «…» (mẫu mô tả)
 MAU_MO_TA = "…"                           # backtick có dấu ba chấm = mẫu mô tả, không phải lệnh gõ nguyên văn
 _CHO_DIEN = re.compile(r"<[^<>\n]*>")     # «<mã>», «<0|1|2>», «<phần liên quan>» — chỗ điền tham số của SKILL
@@ -164,10 +166,26 @@ def quy_tac_may(khai: dict, goc: Path = GOC) -> list[str]:
             if r not in ra:
                 ra.append(r)
         for g in tv.get("ghi", []):
-            r = f"Edit({tuyet_doi}/{g})"
-            if r not in ra:
-                ra.append(r)
+            for r in quy_tac_ghi(g, tuyet_doi):
+                if r not in ra:
+                    ra.append(r)
     return ra
+
+
+# 12/12/2026 (YC-12 — vòng tự thi công): vùng ghi NGOÀI thư mục làm việc chỉ được là worktree tạm dưới ~/.ebm-worktrees
+# (không bao giờ trong OneDrive — luật §0.7; không bao giờ ~/.ebm-secrets, ~/.claude…). Giữ nguyên «~/…» (cú pháp thư mục
+# nhà của Claude Code) và thêm Read vì lượt lịch đọc tệp ngoài thư mục làm việc cũng bị hỏi quyền.
+GHI_NGOAI_CHO_PHEP = "~/.ebm-worktrees/"
+
+
+def quy_tac_ghi(g: str, tuyet_doi: str) -> list[str]:
+    """Quy tắc permissions.allow cho MỘT mục `ghi`: tương đối thư mục làm việc ⇒ Edit tuyệt đối; «~/.ebm-worktrees/…» ⇒
+    Edit + Read giữ «~/»; mục «~/…» khác hay đường dẫn tuyệt đối ⇒ [] (không bao giờ cấp — `kiem` báo ở thieu_khai)."""
+    if g.startswith(GHI_NGOAI_CHO_PHEP) and ".." not in g.split("/"):
+        return [f"Edit({g})", f"Read({g})"]
+    if g.startswith(("~", "/")) or ".." in g.split("/"):
+        return []
+    return [f"Edit({tuyet_doi}/{g})"]
 
 
 def kiem(goc: Path = GOC, khai: dict | None = None, settings: Path | None = None, nen_tang: str | None = None,
@@ -207,6 +225,9 @@ def kiem(goc: Path = GOC, khai: dict | None = None, settings: Path | None = None
         except OSError:
             ra["khong_do"].append(f"{ten}: không đọc được {skill.relative_to(goc)}")
             continue
+        for g in tv.get("ghi", []):
+            if not quy_tac_ghi(g, "//") and (ten, f"ghi: {g}") not in ra["thieu_khai"]:
+                ra["thieu_khai"].append((ten, f"ghi: {g}"))  # vùng ghi ngoài phạm vi cho phép — không bao giờ cấp
         khong_chay = list(tv.get("khong_chay", []))
         phu = list(tv.get("lenh", [])) + khong_chay
         for c in lenh_trong_skill(vb):

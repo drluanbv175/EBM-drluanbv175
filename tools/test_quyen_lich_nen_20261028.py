@@ -143,3 +143,41 @@ def test_liet_ke_phai_sinh_cu_tra_ten_tep(tmp_path):
     ds = T.liet_ke_dashboard_phai_sinh_loi_thoi(tmp_path)
     assert [f.name for f in ds] == ["WebDashboard_EBM_VanDeCuThe_X_20261028.html"]
     assert T.dem_dashboard_phai_sinh_loi_thoi(tmp_path) == 1
+
+
+# ── 12/12/2026 — vòng tự thi công YC-12: vùng ghi worktree ngoài OneDrive + đầu lệnh venv/env ──────────────────────────
+def test_vung_ghi_worktree_giu_dau_nga_va_them_read(tmp_path):
+    khai = {"nen_tang": "darwin", "tac_vu": {"tv-mau": {"lenh": [], "ghi": ["state/**", "~/.ebm-worktrees/tu-thi-cong-*/**"]}}}
+    q = Q.quy_tac_may(khai, tmp_path)
+    assert "Edit(~/.ebm-worktrees/tu-thi-cong-*/**)" in q and "Read(~/.ebm-worktrees/tu-thi-cong-*/**)" in q
+    assert f"Edit(//{str(tmp_path).lstrip('/')}/state/**)" in q
+    assert not any("//" in x and ".ebm-worktrees" in x for x in q), "vùng ~/ không được ghép vào thư mục làm việc"
+
+
+@pytest.mark.parametrize("g", ["~/.ebm-secrets/**", "~/.claude/**", "~/Library/CloudStorage/**", "/etc/**",
+                               "~/.ebm-worktrees/../.ebm-secrets/**", "../ngoai/**"])
+def test_vung_ghi_ngoai_pham_vi_khong_bao_gio_cap_va_bi_bao(tmp_path, g):
+    khai = {"nen_tang": "darwin", "tac_vu": {"tv-mau": {"lenh": [], "ghi": [g]}}}
+    assert Q.quy_tac_may(khai, tmp_path) == []
+    goc = _goc(tmp_path, skill="không lệnh\n", khai=khai)
+    assert ("tv-mau", f"ghi: {g}") in Q.kiem(goc, nen_tang="__khong_doi_chieu_may__")["thieu_khai"]
+
+
+def test_do_lenh_dau_venv_bat_ky_va_env():
+    vb = ("`~/.ebm-venv/bin/ruff check ~/.ebm-worktrees/tu-thi-cong-<ngày>/a.py` · "
+          "`env EBM_WORKSPACE_ROOT=<thư mục> git -C x commit -m \"<t>\"` · `~/.ebm-venv/bin/python`")
+    assert Q.lenh_trong_skill(vb) == ["~/.ebm-venv/bin/ruff check ~/.ebm-worktrees/tu-thi-cong-<ngày>/a.py",
+                                      "env EBM_WORKSPACE_ROOT=<thư mục> git -C x commit -m \"<t>\""]
+
+
+def test_tu_thi_cong_chi_pr_nhap_khong_gop_khong_vuot_hook():
+    """YC-12 (bác sĩ duyệt 12/12/2026): thử 4 tuần CHỈ PR nháp. Lượt lịch không được khai lệnh gộp/tự gộp/«ready», bỏ hook,
+    ép đẩy hay viết lại lịch sử; mọi `gh pr create` phải `--draft`; ghi ngoài thư mục làm việc chỉ worktree tự thi công."""
+    tv = json.loads((REPO / "sync" / "quyen-lich-nen.json").read_text(encoding="utf-8"))["tac_vu"]["ebm-governor-tu-thi-cong"]
+    cam = ("pr merge", "--auto", "pr ready", "--no-verify", "--force", "reset --hard", "rebase", "approve_gate",
+           "khoa_he_thong", "so_khoa", "--ap-dung")
+    for c in tv["lenh"]:
+        assert not any(x in c for x in cam), c
+        if c.startswith("gh pr create"):
+            assert " --draft " in c, c
+    assert [g for g in tv["ghi"] if g.startswith("~")] == ["~/.ebm-worktrees/tu-thi-cong-*/**"]

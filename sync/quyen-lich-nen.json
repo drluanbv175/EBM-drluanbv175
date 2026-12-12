@@ -104,6 +104,30 @@
       ],
       "khong_chay": ["python3 tools/quyen_lich_nen.py --ap-dung"],
       "ghi": ["alerts/**", "state/**"]
+    },
+    "ebm-governor-tu-thi-cong": {
+      "_ghi_chu": "12/12/2026: vòng tự thi công của Research Governor (YC-12, bác sĩ duyệt «Duyệt cả ba» 12/12/2026 — thử 4 tuần, CHỈ PR nháp). Phần chọn việc/đếm CI là lệnh tất định `governor_nghien_cuu.py tu-thi-cong` (ghi state/governor/, git bỏ qua). Thi công chỉ trong worktree tạm ~/.ebm-worktrees/tu-thi-cong-* (NGOÀI OneDrive), nhánh claude/tu-thi-cong-*, đẩy nhánh đó và mở PR NHÁP vào repo y khoa — KHÔNG khai gộp/auto-merge/ready, không khai --no-verify/force, không ghi cây chính.",
+      "lenh": [
+        "python3 tools/ghi_dau_vet_lich.py ebm-governor-tu-thi-cong --bat-dau",
+        "python3 tools/ghi_dau_vet_lich.py ebm-governor-tu-thi-cong --ma *",
+        "python3 tools/quyen_lich_nen.py --tac-vu ebm-governor-tu-thi-cong",
+        "python3 tools/sync_safety_check.py",
+        "gh pr list --repo drluanbv175/medical-ebm-automation --head claude/tu-thi-cong-* --state all --json number,state,isDraft,statusCheckRollup",
+        "~/.ebm-venv/bin/python medical-ebm-automation/tools/governor_nghien_cuu.py tu-thi-cong --ket-qua * --ci xanh",
+        "~/.ebm-venv/bin/python medical-ebm-automation/tools/governor_nghien_cuu.py tu-thi-cong --ket-qua * --ci do",
+        "~/.ebm-venv/bin/python medical-ebm-automation/tools/governor_nghien_cuu.py tu-thi-cong --ghi",
+        "git -C medical-ebm-automation fetch origin --quiet",
+        "git -C medical-ebm-automation worktree add ~/.ebm-worktrees/tu-thi-cong-* -b claude/tu-thi-cong-* origin/feat/r1-1-2-design-gap-remediation",
+        "~/.ebm-venv/bin/python -B -m pytest -q -p no:cacheprovider ~/.ebm-worktrees/tu-thi-cong-*",
+        "~/.ebm-venv/bin/ruff check ~/.ebm-worktrees/tu-thi-cong-*",
+        "git -C ~/.ebm-worktrees/tu-thi-cong-* add *",
+        "env EBM_WORKSPACE_ROOT=* git -C ~/.ebm-worktrees/tu-thi-cong-* commit -m * -m *",
+        "~/.ebm-venv/bin/python -B ~/.ebm-worktrees/tu-thi-cong-*/tools/kiem_dot_bien_dinh_ky.py --goc ~/.ebm-worktrees/tu-thi-cong-* --chi *",
+        "git -C ~/.ebm-worktrees/tu-thi-cong-* push -u origin claude/tu-thi-cong-*",
+        "gh pr create --repo drluanbv175/medical-ebm-automation --draft --base feat/r1-1-2-design-gap-remediation --head claude/tu-thi-cong-* --title * --body *"
+      ],
+      "khong_chay": ["python3 tools/quyen_lich_nen.py --ap-dung"],
+      "ghi": ["alerts/**", "state/**", "~/.ebm-worktrees/tu-thi-cong-*/**"]
     }
   }
 }
