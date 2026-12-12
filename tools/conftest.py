@@ -500,6 +500,21 @@ def bo_chan_cho(duong_tep, nodeid: str) -> BoChanMang | None:
     return BoChanMang(nodeid) if tep_kin_mang(Path(str(duong_tep)).name, pham_vi_kin_mang()) else None
 
 
+# ── Cờ vault F/G GHIM TẮT trong test (12/12/2026) ──────────────────────────────────────────────────────────────────────────
+# Cờ F (`tltk_khong_dinh_danh`) và G (`vong_khoang_trong`) đọc lời khai vault THẬT `~/.ebm-obsidian-vault.json` khi biến môi
+# trường vắng. Bác sĩ bật hai cờ trên máy (12/12/2026) ⇒ 5 chốt của xuất Obsidian đỏ vì lượt xuất trong test ghi sổ vòng
+# khoảng trống: kết quả test phụ thuộc cấu hình máy (CI không có tệp khai nên không lộ). Ghim biến về «tat» cho MỌI test; test
+# cần bật thì tự `setenv(..., "bat")` hoặc `delenv` + HOME giả — cả hai chạy SAU fixture này nên vẫn thắng.
+BIEN_CO_VAULT_GHIM_TAT = ("EBM_VONG_KHOANG_TRONG", "EBM_TLTK_KHONG_DINH_DANH")
+
+
+@pytest.fixture(autouse=True)
+def ghim_co_vault_tat(monkeypatch):
+    """Autouse: cờ vault F/G mặc định TẮT trong test, bất kể lời khai vault của máy đang chạy."""
+    for bien in BIEN_CO_VAULT_GHIM_TAT:
+        monkeypatch.setenv(bien, "tat")
+
+
 @pytest.fixture(autouse=True)
 def kin_mang_ket_noi(request):
     """Autouse: test thuộc phạm vi kín mạng ⇒ trả `BoChanMang` ĐANG chặn; ngoài phạm vi ⇒ None, không đổi gì."""

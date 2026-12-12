@@ -255,7 +255,9 @@
         "tools/test_tltk_khong_dinh_danh_20261212.py::test_tat_co_thi_lop_y_het_ban_cu",
         "tools/test_tltk_khong_dinh_danh_20261212.py::test_bat_co_sinh_ho_so_noi_hai_chieu_khong_doi_ho_so_pmid_doi_va_so_tltk",
         "tools/test_tltk_khong_dinh_danh_20261212.py::test_hai_de_tai_trich_cung_van_ban_mot_ho_so_va_chay_lai_y_het",
-        "tools/test_tltk_khong_dinh_danh_20261212.py::test_ghi_vault_bat_roi_tat_manifest_go_tep_sinh_va_chay_lai_khong_doi"
+        "tools/test_tltk_khong_dinh_danh_20261212.py::test_ghi_vault_bat_roi_tat_manifest_go_tep_sinh_va_chay_lai_khong_doi",
+        "tools/test_co_vault_ghim_tat_20261212.py::test_may_da_bat_co_f_g_van_khong_lot_vao_test",
+        "tools/test_co_vault_ghim_tat_20261212.py::test_test_can_bat_co_van_tu_bat_duoc"
       ]}
     },
     "KN-12": {
