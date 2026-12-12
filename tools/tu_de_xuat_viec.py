@@ -1091,7 +1091,29 @@ def giac_quan_obsidian(vault: Path | None = None, goc: Path | None = None, bay_g
         except (OSError, ValueError):
             ra.append((1, "👤", "Obsidian: sổ xác minh nguồn (rút bài) không đọc được — vault coi MỌI nguồn là «chưa kiểm rút bài»",
                        "python3 tools/so_xac_minh_nguon.py --bao-cao"))
+        # (5) MÁY CHỦ GHI VAULT + bản xung đột OneDrive (12/12/2026, nhóm A — bác sĩ: «Làm cả A đến F»): chỉ ĐỌC tên tệp, không xoá/đổi tên.
+        mc = xuat.xet_may_chu(vault) if hasattr(xuat, "xet_may_chu") else None
+        if mc is not None:
+            chu = mc.may_chu or {}
+            if mc.trang_thai == "hong":
+                ra.append((1, "👤", "Obsidian: tệp đánh dấu máy chủ ghi vault HỎNG — vault KHÔNG được làm mới cho tới khi bác sĩ sửa/xoá tệp",
+                           "python3 tools/obsidian_may_chu.py kiem"))
+            elif mc.trang_thai == "may_la":
+                ra.append((3, "👤", f"Obsidian: máy này ({mc.may_nay.get('ten_may') or '?'}) KHÔNG phải máy chủ ghi vault "
+                           f"(máy chủ: {chu.get('ten_may') or '?'}, khai {chu.get('ngay') or '?'}) — chỉ chạy khô; đổi máy chủ cần lời bác sĩ (TQ-09)",
+                           "python3 tools/obsidian_may_chu.py kiem"))
+            elif mc.trang_thai == "chua_khai":
+                ra.append((3, "👤", "Obsidian: vault nằm trong OneDrive mà CHƯA khai máy chủ ghi — máy khác cùng ghi sẽ sinh bản xung đột "
+                           "(khai = lời bác sĩ, TQ-09)", 'python3 tools/obsidian_may_chu.py khai --loi "<lời bác sĩ>"'))
         mf = xuat.doc_manifest(vault)
+        xd = xuat.quet_ban_xung_dot(vault, mf, mc) if hasattr(xuat, "quet_ban_xung_dot") else []
+        if xd is None and getattr(xuat, "MC", None) is not None:
+            _ghi_chet(["", "bản xung đột OneDrive trong vault"], "không quét được")
+        elif xd:
+            ra.append((2, "👤", f"Obsidian: {len(xd)} bản xung đột OneDrive trong vault — hệ CHỈ liệt kê, không xoá/đổi tên "
+                       f"({_ds_ngan([x['rel'] for x in xd], 3)})", "python3 tools/obsidian_may_chu.py kiem"))
+        if mc is not None and not mc.duoc_ghi:
+            return ra  # máy này không ghi vault ⇒ độ cũ của bản sao là việc của máy chủ, không xếp 🛎 ở đây
         if not mf:
             ra.append((2, "🛎", f"Obsidian: vault {vault} đã khởi tạo nhưng CHƯA sinh bản sao lần nào",
                        "python3 tools/xuat_obsidian.py --phong-nen"))

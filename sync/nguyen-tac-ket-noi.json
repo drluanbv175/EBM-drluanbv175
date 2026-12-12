@@ -75,7 +75,14 @@
         "tools/test_xuat_obsidian_20261201.py::test_chay_thu_khong_ghi_vault",
         "tools/test_xuat_obsidian_20261201.py::test_phong_nen_co_khoa_va_nha_khoa",
         "tools/test_xuat_obsidian_20261201.py::test_luot_nen_nha_khoa_ca_khi_thoat_som",
-        "tools/test_xuat_obsidian_20261201.py::test_chay_lai_khong_ghi_gi_va_manifest_khop"
+        "tools/test_xuat_obsidian_20261201.py::test_chay_lai_khong_ghi_gi_va_manifest_khop",
+        "tools/test_vault_may_chu_xung_dot_20261212.py::test_xet_hai_may_chi_may_chu_duoc_ghi",
+        "tools/test_vault_may_chu_xung_dot_20261212.py::test_may_la_khong_ghi_mot_byte_may_chu_ghi",
+        "tools/test_vault_may_chu_xung_dot_20261212.py::test_tep_danh_dau_hong_thi_khong_ghi",
+        "tools/test_vault_may_chu_xung_dot_20261212.py::test_khai_chay_kho_mac_dinh_doi_loi_va_tu_choi_may_chu_khac",
+        "tools/test_vault_may_chu_xung_dot_20261212.py::test_quet_xung_dot_liet_ke_dung_va_khong_dung_toi_tep",
+        "tools/test_vault_may_chu_xung_dot_20261212.py::test_xung_dot_duoc_liet_ke_o_khong_xuat_khong_bi_xoa_va_chay_lai_khong_doi",
+        "tools/test_vault_may_chu_xung_dot_20261212.py::test_hom_viec_bao_xung_dot_may_la_va_chua_khai"
       ]}
     },
     "KN-05": {
