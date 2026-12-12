@@ -146,7 +146,12 @@
       "obsidian": {"chot": [
         "tools/test_xuat_obsidian_20261201.py::test_buoc_10_khong_phong_duoi_pytest_hoac_khi_tat_hoac_thieu_cong_cu",
         "tools/test_xuat_obsidian_20261201.py::test_khoi_tao_khong_de_cau_hinh_da_co",
-        "tools/test_xuat_obsidian_20261201.py::test_vault_trong_cay_dong_bo_bi_tu_choi_va_khong_tao_gi"
+        "tools/test_xuat_obsidian_20261201.py::test_vault_trong_cay_dong_bo_bi_tu_choi_va_khong_tao_gi",
+        "tools/test_nhip_nen_may_chu_20261212.py::test_cau_hinh_bat_mang_loi_bac_si_nguyen_van_va_pham_vi",
+        "tools/test_nhip_nen_may_chu_20261212.py::test_khong_phai_may_chu_thi_nhuong_khong_chay",
+        "tools/test_nhip_nen_may_chu_20261212.py::test_xet_may_chu_that_theo_co_che_nhom_a",
+        "tools/test_nhip_nen_may_chu_20261212.py::test_xet_may_chu_that_nap_dung_xuat_obsidian_cua_repo",
+        "tools/test_nhip_nen_may_chu_20261212.py::test_rao_cu_dung_truoc_phep_xet_may_chu"
       ]}
     },
     "KN-09": {
