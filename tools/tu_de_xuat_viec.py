@@ -2898,9 +2898,30 @@ def lop_he_governor_song(goc_mea: Path, giay: int = 300) -> dict | None:
     return kq
 
 
+def _khai_bao_nguon(x: object) -> tuple:
+    """Phần tử thứ 5 cho dòng 👤 của governor, từ khai báo của NGUỒN (12/12/2026, gốc lỗi NTD-01 gắn nhầm «ngoài danh
+    mục» cho 6 YC chờ TQ-11):
+      • `tham_quyen` (danh sách không rỗng) ⇒ chuyển nguyên — kiểm mã có thuộc danh mục là việc của
+        `nguyen_tac_duyet.tham_quyen_khai`;
+      • `du_thao` (danh sách đường dẫn không rỗng) ⇒ ghi đè «căn cứ» của gói: các bản dự thảo + lệnh đo lại — NTD-00 kiểm
+        từng tệp mở được (`_dg_can_cu`), nên căn cứ là tệp thật chứ không phải lời tự khai.
+    Không có gì để khai ⇒ `()` (dòng 4 trường như cũ)."""
+    if not isinstance(x, dict):
+        return ()
+    d: dict = {}
+    tq, du = x.get("tham_quyen"), x.get("du_thao")
+    if isinstance(tq, list) and tq:
+        d["tham_quyen"] = list(tq)
+    if isinstance(du, list) and du and all(isinstance(t, str) and t for t in du):
+        lenh = str(x.get("lenh") or "").strip()
+        d["goi"] = {"can_cu": f"dự thảo + gói 8 thành phần đã soạn: {', '.join(du[:6])}"
+                              + (f" (+{len(du) - 6})" if len(du) > 6 else "") + (f" · đo lại bằng: {lenh}" if lenh else "")}
+    return (d,) if d else ()
+
+
 @_co_the_chay_truoc
 def giac_quan_governor_nghien_cuu(goc_mea: Path | None = None, bay_gio: dt.datetime | None = None
-                                  ) -> list[tuple[int, str, str, str]]:
+                                  ) -> list[tuple]:
     """RESEARCH GOVERNOR — LƯỢT TUẦN (01/12/2026). Bác sĩ (nguyên văn): «Hãy hoàn thiện dieu-phoi-nghien-cuu như một
     "Research Governor Agent" làm trung tâm điều phối toàn bộ 10 cổng.Agent này sẽ thay tôi chịu trách nhiều điều phối
     cả hệ thống nghiên cứu.»
@@ -2927,7 +2948,7 @@ def giac_quan_governor_nghien_cuu(goc_mea: Path | None = None, bay_gio: dt.datet
     lenh_luot = f"{PY_VENV_GOVERNOR} medical-ebm-automation/tools/governor_nghien_cuu.py luot --ghi"
     # 05/12/2026 (N1): ba lớp hệ thống đo SỐNG — độc lập với lượt tuần, nên vẫn báo khi lượt tuần vắng/cũ/hỏng.
     song = lop_he_governor_song(goc_mea)
-    viec_song: list[tuple[int, str, str, str]] = []
+    viec_song: list[tuple] = []
     if song is not None:
         gio = str(song.get("luc") or "")[11:16]
         nhan_song = f"Research Governor (đo sống {gio} UTC)" if gio else "Research Governor (đo sống)"
@@ -2937,9 +2958,12 @@ def giac_quan_governor_nghien_cuu(goc_mea: Path | None = None, bay_gio: dt.datet
             viec_song.append((2, "🤖", f"{nhan_song}: {str(x.get('mo_ta'))[:140]}",
                               str(x.get("lenh") or "python3 tools/governor_nghien_cuu.py lop-he")))
         # 07/12/2026 (R-29): mục đã có dự thảo + gói 8 thành phần, chờ lời duyệt nguyên văn của bác sĩ ⇒ 👤.
+        # 12/12/2026: mục mang `tham_quyen` (mã TQ-xx từ sổ) + `du_thao` ⇒ phần tử thứ 5 để NTD-01 xếp đúng loại và
+        # gói NTD-00 trỏ tới đúng bản dự thảo.
         for x in song["viec_nguoi"]:
             viec_song.append((3, "👤", f"{nhan_song}: {str(x.get('mo_ta'))[:140]}",
-                              str(x.get("lenh") or "python3 tools/governor_nghien_cuu.py lop-he")))
+                              str(x.get("lenh") or "python3 tools/governor_nghien_cuu.py lop-he"),
+                              *_khai_bao_nguon(x)))
     try:
         kq = json.loads((goc_mea / "state" / "governor" / "luot-gan-nhat.json").read_text(encoding="utf-8"))
     except OSError:
@@ -2980,7 +3004,7 @@ def giac_quan_governor_nghien_cuu(goc_mea: Path | None = None, bay_gio: dt.datet
 
     # Mục ba lớp của lượt tuần: đã đo sống ⇒ bỏ (số sống thay thế); không đo sống được ⇒ giữ, GHI RÕ là ảnh chụp tuần.
     nhan_chup = f" (ảnh chụp lượt tuần {luc.isoformat(timespec='minutes')} — chưa đo sống được)"
-    viec: list[tuple[int, str, str, str]] = list(viec_song)
+    viec: list[tuple] = list(viec_song)
     for x in kq.get("khong_do_chung") or []:
         if _la_lop_he(x) and song is not None:
             continue
@@ -2994,7 +3018,7 @@ def giac_quan_governor_nghien_cuu(goc_mea: Path | None = None, bay_gio: dt.datet
         if _la_lop_he(x) and song is not None:
             continue
         viec.append((3, "👤", f"Research Governor: {_mo(x)}" + (nhan_chup if _la_lop_he(x) else ""),
-                     str((x or {}).get("lenh") or lenh_luot)))
+                     str((x or {}).get("lenh") or lenh_luot), *_khai_bao_nguon(x)))
     for st in kq["de_tai"]:
         if not isinstance(st, dict):
             continue

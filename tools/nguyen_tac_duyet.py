@@ -174,6 +174,27 @@ def phan_loai(viec: str, lenh: str = "") -> str | None:
     return None
 
 
+def tham_quyen_khai(tq: Any, ten_tq: dict[str, str] | None = None) -> str | None:
+    """Mã TQ-xx do giác quan NGUỒN khai trên dòng 👤 (khoá `tham_quyen` ở phần tử thứ 5) — đọc từ một sổ có khai thẩm
+    quyền, vd `duyet.tham_quyen` của sổ yêu cầu hoàn thiện (repo y khoa, qua governor `lop-he`).
+
+    Nhận khi có ĐÚNG MỘT mã (chuỗi, hoặc danh sách chuỗi sau khi bỏ trùng) thuộc danh mục đóng (`ten_tq`; danh mục không
+    đọc được ⇒ bộ mã của `PHAN_LOAI`). Mã lạ · ≥ 2 mã khác nhau · sai khuôn ⇒ None: `chuan_hoa` dò chữ như cũ — không bao
+    giờ tự chọn một trong nhiều mã (một gói duyệt chỉ mang một loại thẩm quyền).
+
+    12/12/2026: dòng governor «6 mục chờ bác sĩ duyệt (YC-05 … YC-19C)» không có từ khoá nào của `PHAN_LOAI` nên bị gắn
+    «NTD-01 ngoài danh mục thẩm quyền — hệ làm» dù sổ khai TQ-11 — phân loại theo chữ là phép ĐOÁN, khai báo của nguồn
+    là sự thật đã ghi sổ."""
+    if isinstance(tq, str):
+        ds = [tq]
+    elif isinstance(tq, list) and tq and all(isinstance(m, str) for m in tq):
+        ds = list(dict.fromkeys(tq))
+    else:
+        return None
+    hop_le = set(ten_tq or ()) or {m for m, _ in PHAN_LOAI}
+    return ds[0] if len(ds) == 1 and ds[0] in hop_le else None
+
+
 # ───────────────────────── NTD-03: khuôn gói duyệt theo loại thẩm quyền ─────────────────────────
 _HOAN, _KHONG = "Hoãn — giữ nguyên hiện trạng, hệ nhắc lại theo ưu tiên", "Không — từ chối, hệ ghi lý do vào sổ"
 KHUON_GOI: dict[str, dict[str, Any]] = {
@@ -804,7 +825,8 @@ def chuan_hoa(de_xuat: list, hom_nay: dt.date | None = None, ten_tq: dict[str, s
     """Áp NTD-00/01/02/03 lên danh sách việc của `tu_de_xuat_viec.py` TRƯỚC khi ghi bảng.
 
     • 👤 mang dấu hiệu «hệ còn việc / hệ làm tiếp» ⇒ ĐỎ (NTD-02), chuyển 🤖 — phần máy chưa xong thì máy làm tiếp.
-    • 👤 không thuộc danh mục ⇒ ĐỎ (NTD-01), chuyển 🤖 kèm nhãn để người đọc thấy vì sao.
+    • 👤 không thuộc danh mục ⇒ ĐỎ (NTD-01), chuyển 🤖 kèm nhãn để người đọc thấy vì sao. Loại thẩm quyền: mã giác quan
+      nguồn KHAI ở phần tử thứ 5 (`{"tham_quyen": …}`, xem `tham_quyen_khai`) thắng; không khai/khai không hợp lệ ⇒ dò chữ.
     • 👤 thuộc danh mục ⇒ thêm phần tử thứ 5 {loai, goi} — gói 8 thành phần (NTD-03) + bốn trụ (NTD-00).
     • Gói chưa đủ bốn trụ ⇒ dòng 👤 GIỮ NGUYÊN thẩm quyền, kèm dòng 🤖 «hoàn thiện gói duyệt» liệt kê đúng phần còn
       thiếu (NTD-00: hệ quyết trước và hoàn thiện cả bốn trụ — không đẩy việc chuẩn bị sang bác sĩ).
@@ -822,12 +844,13 @@ def chuan_hoa(de_xuat: list, hom_nay: dt.date | None = None, ten_tq: dict[str, s
             bc["he_con_viec"].append(viec[:160])
             ra.append((uu, "🤖", f"[NTD-02 phần máy chưa xong — hệ làm tiếp] {viec}", lenh))
             continue
-        loai = phan_loai(viec, lenh)
+        nguon = dong[4] if len(dong) > 4 and isinstance(dong[4], dict) else {}
+        loai = tham_quyen_khai(nguon.get("tham_quyen"), ten_tq) or phan_loai(viec, lenh)
         if loai is None:
             bc["ngoai_danh_muc"].append(viec[:160])
             ra.append((uu, "🤖", f"[NTD-01 ngoài danh mục thẩm quyền — hệ làm] {viec}", lenh))
             continue
-        ghi_de = (dong[4] or {}).get("goi") if len(dong) > 4 and isinstance(dong[4], dict) else None
+        ghi_de = nguon.get("goi")
         goi = goi_duyet(viec, lenh, loai, hom_nay, ghi_de, ten_tq.get(loai, ""), repo, goc_mea, chay)
         ra.append((uu, ai, viec, lenh, {"loai": loai, "goi": goi}))
         bt = goi["bon_tru"]
