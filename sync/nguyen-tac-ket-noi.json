@@ -45,7 +45,13 @@
         "tools/test_xuat_obsidian_20261201.py::test_vang_so_khong_bao_gio_la_sach",
         "tools/test_xuat_obsidian_20261201.py::test_da_kiem_chi_khi_so_co_dau_vet",
         "tools/test_xuat_obsidian_20261201.py::test_so_hong_thanh_chua_kiem_toan_bo",
-        "tools/test_dong_bo_ba_noi_vault_20261202.py::test_dung_ban_sao_khong_co_anh_chup_thi_chua_do_khong_phai_dong_bo", "tools/test_mo_toan_van_endnote_20261203.py::test_dong_mo_chua_gan_toan_van_khac_khong_dung_duoc_lien_ket", "tools/test_mo_toan_van_endnote_20261203.py::test_endnote_de_tai_none_khi_khong_do_duoc_anh_cu_hoac_khong_co_de_tai", "tools/test_mo_toan_van_endnote_20261203.py::test_o_endnote_tltk_moi_trang_thai", "tools/test_mo_nhanh_moi_ho_so_20261203.py::test_mo_nhanh_theo_hub_anh_cu_hoac_hong_thi_rong", "tools/test_mo_nhanh_moi_ho_so_20261203.py::test_dung_ban_sao_anh_cu_chua_co_mo_nhanh_thi_ho_so_ngoai_ap_dung_nhu_cu", "tools/test_ket_noi_n1_n6_20261205.py::test_nhan_rut_rw_khong_bao_gio_noi_chua_bi_rut"
+        "tools/test_dong_bo_ba_noi_vault_20261202.py::test_dung_ban_sao_khong_co_anh_chup_thi_chua_do_khong_phai_dong_bo", "tools/test_mo_toan_van_endnote_20261203.py::test_dong_mo_chua_gan_toan_van_khac_khong_dung_duoc_lien_ket", "tools/test_mo_toan_van_endnote_20261203.py::test_endnote_de_tai_none_khi_khong_do_duoc_anh_cu_hoac_khong_co_de_tai", "tools/test_mo_toan_van_endnote_20261203.py::test_o_endnote_tltk_moi_trang_thai", "tools/test_mo_nhanh_moi_ho_so_20261203.py::test_mo_nhanh_theo_hub_anh_cu_hoac_hong_thi_rong", "tools/test_mo_nhanh_moi_ho_so_20261203.py::test_dung_ban_sao_anh_cu_chua_co_mo_nhanh_thi_ho_so_ngoai_ap_dung_nhu_cu", "tools/test_ket_noi_n1_n6_20261205.py::test_nhan_rut_rw_khong_bao_gio_noi_chua_bi_rut",
+        "tools/test_quet_pii_bien_vault_20261212.py::test_bo_mau_pii_gia_bi_bat_du_moi_loai",
+        "tools/test_quet_pii_bien_vault_20261212.py::test_dinh_danh_tai_lieu_khong_bao_nham",
+        "tools/test_quet_pii_bien_vault_20261212.py::test_so_dong_dung_va_khong_chep_gia_tri",
+        "tools/test_quet_pii_bien_vault_20261212.py::test_che_do_bao_van_xuat_va_liet_ke_khong_gia_tri",
+        "tools/test_quet_pii_bien_vault_20261212.py::test_che_do_chan_khong_xuat_ghi_chu_dinh_pii",
+        "tools/test_quet_pii_bien_vault_20261212.py::test_bo_quet_loi_thi_noi_ra_khong_coi_la_sach"
       ]}
     },
     "KN-03": {

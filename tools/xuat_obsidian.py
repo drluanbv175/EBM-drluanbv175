@@ -280,6 +280,15 @@ try:
 except Exception:  # noqa: BLE001
     MC = None
 
+# Bộ quét PII TẤT ĐỊNH tại biên ghi vault (12/12/2026, nhóm C — bác sĩ: «Làm cả A đến F»): quét MỌI ghi chú ngay trước khi ghi
+# (`tools/obsidian_quet_pii.py`, cờ `EBM_VAULT_QUET_PII`: bao mặc định · chan sau khi bác sĩ xem tỷ lệ báo nhầm · tat). Chỉ nêu
+# LOẠI + số dòng, không chép giá trị. Không nạp được ⇒ trang «Không xuất» ghi ⚪ «không quét được», lượt sinh vẫn chạy.
+try:
+    QP = nap_module(Path(__file__).with_name("obsidian_quet_pii.py"), "obsidian_quet_pii")
+except Exception:  # noqa: BLE001
+    QP = None
+DUONG_KHONG_XUAT = "%s/Không xuất.md" % THU_MUC_CHI_MUC
+
 TRANG_THAI_TOM_TAT = ("co", "chua-co", "khong-do-duoc")
 
 
@@ -2297,6 +2306,30 @@ def dung_ban_sao(cac_chu_de: list[ChuDe], khong: list[dict], nguon_rut: NguonRut
     return ra
 
 
+def ap_quet_pii(ban_moi: dict[str, str], che_do: str) -> tuple[dict[str, str], dict | None]:
+    """BIÊN GHI VAULT (nhóm C, 12/12/2026): quét PII mọi ghi chú `.md` sắp ghi, liệt kê ở «Không xuất» (chỉ loại + số dòng);
+    chế độ `chan` ⇒ bỏ ghi chú dính PII khỏi bản ghi (bản cũ trong vault bị gỡ như mọi tệp sinh mồ côi). Trả (bản sau xử lý, kết quả);
+    kết quả None = không quét được (mô-đun không nạp được/lỗi) ⇒ trang ghi ⚪. `tat` ⇒ (bản nguyên vẹn, {}) và không thêm khối nào.
+    Hàm thuần theo đầu vào: chạy lại cùng đầu vào cho cùng đầu ra (KN-11)."""
+    if che_do == "tat":
+        return ban_moi, {}
+    ra = dict(ban_moi)
+    try:
+        ket = QP.quet_ban(ra, {DUONG_KHONG_XUAT}) if QP is not None else None
+    except Exception:  # noqa: BLE001 — không quét được ⇒ nói ra, không im lặng như sạch
+        ket = None
+    if che_do == "chan" and ket:
+        for rel in ket:
+            ra.pop(rel, None)
+    if DUONG_KHONG_XUAT in ra:
+        khoi = TBC.chuan_hoa_md("\n".join(QP.dong_chi_muc(ket, che_do))) if QP is not None else (
+            "\n## Ghi chú nghi chứa PII (bộ quét tại biên ghi vault)\n\n⚪ Không nạp được bộ quét PII — KHÔNG có nghĩa là không có.")
+        trang = ra[DUONG_KHONG_XUAT]
+        i = trang.rfind("\n---\n")
+        ra[DUONG_KHONG_XUAT] = (trang[:i] + "\n" + khoi + trang[i:]) if i >= 0 else (trang.rstrip("\n") + "\n" + khoi + "\n")
+    return ra, ket
+
+
 def dem_tom_tat(ban_moi: dict[str, str]) -> dict[str, int]:
     """Đếm trên CHÍNH các hồ sơ nguồn vừa dựng (không đếm lại từ kho): có bản (`co`), đang hiện đầy đủ (`hien` — trừ bài đã rút),
     nguồn đỡ mục «Áp dụng» mà CHƯA có bản (`ap_dung_chua_co`)."""
@@ -2859,6 +2892,8 @@ def _chay_chinh(a, bay_gio: dt.datetime | None = None, ham_cong=chay_cong) -> in
         ban_moi = dung_ban_sao(duoc, khong, nguon_rut, hom_nay, de_tai, mf.get("de_tai"), kho_tom_tat=kho_tt, anh_doi_chieu=anh_dc,
                                viec_cho=viec_cho, ung_vien=ung_vien, chuyen_khoa=(cay_ck, phieu_ck), dong_chay=dong_chay,
                                xung_dot=xung_dot, co_quet_xung_dot=MC is not None)
+        che_do_pii, loi_co_pii = QP.doc_che_do() if QP is not None else ("bao", "")
+        ban_moi, ket_pii = ap_quet_pii(ban_moi, che_do_pii)     # BIÊN GHI VAULT: quét PII ngay trước khi ghi (nhóm C)
         dem_tt = dem_tom_tat(ban_moi)
         so_giu_nc = _giu_lop_nghien_cuu(vault, mf, ban_moi) if (NC is not None and de_tai is None) else 0
         kq = ghi_ban_sao(vault, ban_moi, mf, a.ap_dung, a.chap_nhan_giam, bay_gio.strftime("%Y%m%d-%H%M%S"))
@@ -2946,6 +2981,18 @@ def _chay_chinh(a, bay_gio: dt.datetime | None = None, ham_cong=chay_cong) -> in
         n_do = sum(1 for d in de_tai if d.do_duoc)
         noi("  Nghiên cứu: %d đề tài · đo được %d%s" % (len(de_tai), n_do, ("" if n_do == len(de_tai) else
             " · ⚪ %d KHÔNG đo được: %s" % (len(de_tai) - n_do, ", ".join(d.ma for d in de_tai if not d.do_duoc)))))
+    if loi_co_pii:
+        noi("  ⚠ %s" % loi_co_pii)
+    if che_do_pii == "tat":
+        noi("  ⚠ Quét PII tại biên ghi vault TẮT (EBM_VAULT_QUET_PII=tat)")
+    elif ket_pii is None:
+        noi("  ⚪ Không quét được PII lượt này (không nạp được tools/obsidian_quet_pii.py) — KHÔNG có nghĩa là không có")
+    elif ket_pii:
+        noi("  ⚠ Quét PII (%s): %d ghi chú nghi chứa PII%s — chỉ nêu loại: %s · xem «%s/Không xuất»" % (
+            che_do_pii, len(ket_pii), " — ĐÃ KHÔNG xuất" if che_do_pii == "chan" else " — vẫn xuất (chế độ báo)",
+            "; ".join("%s: %s" % (r, QP.tom_loai(f)) for r, f in list(sorted(ket_pii.items()))[:3]), THU_MUC_CHI_MUC))
+    else:
+        noi("  Quét PII (%s): 0 ghi chú khớp mẫu PII" % che_do_pii)
     if MC is None:
         noi("  ⚠ Phép xét máy chủ ghi vault TẮT: không nạp được tools/obsidian_may_chu.py")
     elif mc is not None and mc.trang_thai == "may_chu":
