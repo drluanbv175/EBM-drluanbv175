@@ -18,7 +18,6 @@ Quy ước (cùng họ ⚪ «bỏ qua CÓ KHAI BÁO» của chot_hoi_quy_bai_hoc
 from __future__ import annotations
 
 import fnmatch
-import ipaddress
 import json
 import os
 import re
@@ -296,8 +295,13 @@ def pytest_sessionfinish(session, exitstatus):
 # LẠI và `_danh_do_khi_mo_mang` làm test ĐỎ ở báo cáo kể cả khi mã nuốt lỗi (không trông vào lỗi có lọt ra hay không).
 # Phạm vi = mọi tệp test có chốt trong sổ `sync/nguyen-tac-ket-noi.json` (đọc SỐNG — chốt mới vào sổ là tự kín mạng) ∪ họ
 # tệp EndNote/Obsidian (`HO_TEP_KIN_MANG`) ∪ `TEP_KIN_MANG_TUONG_MINH`. Sổ đọc hỏng ⇒ kín mạng TOÀN BỘ tools/ (chiều an
-# toàn), không bao giờ mở. KHÔNG có biến môi trường tắt. Chỉ vá socket trong tiến trình pytest — tiến trình con không được
-# phủ. Chốt: tools/test_kin_mang_chot_ket_noi_20261212.py (ô KN-11 × EndNote của sổ).
+# toàn), không bao giờ mở. KHÔNG có biến môi trường tắt. Chốt: tools/test_kin_mang_chot_ket_noi_20261212.py (ô KN-11 × EndNote).
+# MỞ RỘNG 12/12/2026 (rủi ro còn lại agent E báo): (a) TIẾN TRÌNH CON Python thừa kế `PYTHONPATH` có
+# `tools/_kin_mang_site/` + `EBM_KIN_MANG_TIEN_TRINH_CON` (đường sổ ghi) ⇒ `sitecustomize.py` ở đó vá socket y hệt và GHI mỗi
+# lần định mở mạng vào sổ; cha đọc sổ (`thu_ban_ghi_con`) nên tiến trình con nuốt lỗi vẫn ĐỎ. (b) Mã chạy LÚC NHẬP MODULE
+# test thuộc phạm vi cũng bị chặn (`pytest_make_collect_report`) — mở mạng ⇒ báo cáo thu thập ĐỎ. (c) `_socket` (lớp C, không
+# vá được) bị CẤM nhập ở tools/ — chốt tĩnh. Phép xét «nội bộ» MỘT nguồn: `tools/_kin_mang_site/_ebm_kin_mang_chung.py`.
+# Chốt: tools/test_kin_mang_mo_rong_20261212.py.
 TEP_SO_CHOT_KET_NOI = REPO / "sync" / "nguyen-tac-ket-noi.json"
 _CHOT_TEST_KET_NOI = re.compile(r"^tools/([A-Za-z0-9_]+\.py)::")
 HO_TEP_KIN_MANG = ("test_endnote*.py", "test_obsidian*.py", "test_xuat_obsidian*.py", "test_doi_chieu*.py")
@@ -307,6 +311,22 @@ TEP_KIN_MANG_TUONG_MINH = frozenset({
 })
 _PHAM_VI_KIN_MANG: list = []   # bộ đệm MỘT lần mỗi phiên pytest: [frozenset[str] | None]
 _VANG = object()               # dấu «thuộc tính không có sẵn trong __dict__» khi gỡ bản vá socket
+THU_MUC_SITE_KIN_MANG = Path(__file__).resolve().parent / "_kin_mang_site"
+BIEN_SO_TIEN_TRINH_CON = "EBM_KIN_MANG_TIEN_TRINH_CON"   # = sitecustomize.BIEN_SO (test khoá hai bên khớp)
+
+
+def _nap_kin_mang_chung():
+    """Nạp `tools/_kin_mang_site/_ebm_kin_mang_chung.py` theo đường dẫn tệp — MỘT phép xét «nội bộ» cho cả conftest lẫn
+    sitecustomize của tiến trình con."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("_ebm_kin_mang_chung_conftest",
+                                                  THU_MUC_SITE_KIN_MANG / "_ebm_kin_mang_chung.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+_KMC = _nap_kin_mang_chung()
 
 
 def tep_trong_so_chot_ket_noi(so: Path = TEP_SO_CHOT_KET_NOI) -> frozenset[str]:
@@ -348,32 +368,13 @@ def tep_kin_mang(ten_tep: str, trong_so: frozenset[str] | None) -> bool:
 
 
 def _ten_may_noi_bo(host) -> bool:
-    """Tên/địa chỉ KHÔNG rời máy: None/"" (địa chỉ cục bộ), «localhost»/«*.localhost», IP loopback (127/8, ::1, IPv4 ánh
-    xạ ::ffff:127.x). Tên kiểu «127.0.0.1.nip.io» là tên miền thật ⇒ KHÔNG nội bộ (không so tiền tố chuỗi)."""
-    if host is None:
-        return True
-    if isinstance(host, (bytes, bytearray)):
-        host = bytes(host).decode("ascii", "replace")
-    h = str(host).strip().strip("[]").lower().split("%", 1)[0]
-    if h in ("", "localhost") or h.endswith(".localhost"):
-        return True
-    try:
-        ip = ipaddress.ip_address(h)
-    except ValueError:
-        return False
-    if ip.is_loopback:
-        return True
-    anh_xa = getattr(ip, "ipv4_mapped", None)
-    return bool(anh_xa is not None and anh_xa.is_loopback)
+    """Tên/địa chỉ KHÔNG rời máy (loopback, «localhost», None) — uỷ quyền cho `_ebm_kin_mang_chung.ten_may_noi_bo`."""
+    return _KMC.ten_may_noi_bo(host)
 
 
 def _dich_noi_bo(dich) -> bool:
-    """Đích của connect/create_connection: chuỗi/bytes = socket AF_UNIX (cục bộ); bộ (host, cổng, …) ⇒ xét host."""
-    if isinstance(dich, (str, bytes, bytearray)):
-        return True
-    if not isinstance(dich, tuple) or not dich:
-        return False
-    return _ten_may_noi_bo(dich[0])
+    """Đích connect/create_connection có ở lại trong máy không — uỷ quyền cho `_ebm_kin_mang_chung.dich_noi_bo`."""
+    return _KMC.dich_noi_bo(dich)
 
 
 class KetNoiMangBiChan(OSError):
@@ -391,6 +392,8 @@ class BoChanMang:
         self.dang_chan = False
         self._goc: list[tuple[object, str, object]] = []
         self._moi_truong: list[tuple[str, str | None]] = []
+        self._so_con: str | None = None   # sổ ghi của tiến trình con (tệp tạm, xoá ở `go`)
+        self._doc_toi = 0                  # đã đọc sổ tới byte này
 
     def _chan(self, kieu: str, dich) -> None:
         mo_ta = f"{kieu} → {dich!r}"
@@ -399,8 +402,22 @@ class BoChanMang:
             f"KÍN MẠNG (tools/conftest.py · KN-11): {self.nodeid} định mở {mo_ta}. Test kết nối EndNote/Obsidian phải chạy "
             "không mạng — tiêm hàm tra giả (vd phan_giai=…, tim=…, lay_pm=…) thay vì gọi PubMed/Crossref thật.")
 
+    def thu_ban_ghi_con(self) -> None:
+        """Chép dòng MỚI trong sổ ghi của tiến trình con vào `lan_bi_chan` — tiến trình con nuốt lỗi cũng không xanh giả."""
+        if not self._so_con:
+            return
+        try:
+            with open(self._so_con, "rb") as f:
+                f.seek(self._doc_toi)
+                moi = f.read()
+        except OSError:
+            return
+        self._doc_toi += len(moi)
+        self.lan_bi_chan.extend(d for d in moi.decode("utf-8", "replace").splitlines() if d.strip())
+
     def nhan_lan_bi_chan(self) -> list[str]:
         """Test CỐ Ý thử mở mạng (chốt) nhận danh sách và xoá sổ — lần đã nhận không làm đỏ test nữa."""
+        self.thu_ban_ghi_con()
         ra = list(self.lan_bi_chan)
         self.lan_bi_chan.clear()
         self.da_bao = 0
@@ -438,6 +455,15 @@ class BoChanMang:
         for bien in ("NO_PROXY", "no_proxy"):
             self._moi_truong.append((bien, os.environ.get(bien)))
             os.environ[bien] = "*"
+        # Tiến trình con Python: sitecustomize ở THU_MUC_SITE_KIN_MANG tự vá socket khi thấy biến sổ (trả nguyên ở `go`).
+        fd, so = tempfile.mkstemp(prefix="ebm-kin-mang-con-", suffix=".log")
+        os.close(fd)
+        self._so_con, self._doc_toi = so, 0
+        cu_pp = os.environ.get("PYTHONPATH")
+        for bien, gia_tri in ((BIEN_SO_TIEN_TRINH_CON, so),
+                              ("PYTHONPATH", str(THU_MUC_SITE_KIN_MANG) + (os.pathsep + cu_pp if cu_pp else ""))):
+            self._moi_truong.append((bien, os.environ.get(bien)))
+            os.environ[bien] = gia_tri
         for doi_tuong, ten, ham in vi_tri:
             ham._ebm_kin_mang = True
             # Ghi cả việc thuộc tính có nằm SẴN trong __dict__ không: `connect` của socket.socket là kế thừa từ _socket —
@@ -447,6 +473,7 @@ class BoChanMang:
         self.dang_chan = True
 
     def go(self) -> None:
+        self.thu_ban_ghi_con()
         while self._goc:
             doi_tuong, ten, ham = self._goc.pop()
             if ham is _VANG:
@@ -459,6 +486,12 @@ class BoChanMang:
                 os.environ.pop(bien, None)
             else:
                 os.environ[bien] = gia_tri
+        if self._so_con:
+            try:
+                os.remove(self._so_con)
+            except OSError:
+                pass
+            self._so_con = None
         self.dang_chan = False
 
 
@@ -500,4 +533,34 @@ def _danh_do_khi_mo_mang(bao_cao, bo) -> bool:
 @pytest.hookimpl(hookwrapper=True)
 def pytest_runtest_makereport(item, call):
     ket_qua = yield
-    _danh_do_khi_mo_mang(ket_qua.get_result(), getattr(item, "_ebm_bo_chan_mang", None))
+    bo = getattr(item, "_ebm_bo_chan_mang", None)
+    if bo is not None:
+        bo.thu_ban_ghi_con()
+    _danh_do_khi_mo_mang(ket_qua.get_result(), bo)
+
+
+def _danh_do_thu_thap(bao_cao, bo) -> bool:
+    """Hàm THUẦN: lúc NHẬP module thuộc phạm vi có lần định mở mạng mà báo cáo thu thập vẫn «passed» ⇒ đổi thành failed kèm
+    danh sách (mã import nuốt lỗi cũng không xanh giả). Trả True khi đã đổi."""
+    if bo is None or not bo.lan_bi_chan or not bao_cao.passed:
+        return False
+    bao_cao.outcome = "failed"
+    bao_cao.longrepr = ("KÍN MẠNG (tools/conftest.py · KN-11): mã chạy LÚC NHẬP MODULE định mở mạng ra ngoài máy %d lần — "
+                        "dời lời gọi vào trong test và tiêm hàm tra giả:\n  " % len(bo.lan_bi_chan)
+                        + "\n  ".join(bo.lan_bi_chan))
+    return True
+
+
+@pytest.hookimpl(hookwrapper=True)
+def pytest_make_collect_report(collector):
+    """Kín mạng LÚC NHẬP module test thuộc phạm vi (trước mọi fixture): cài bộ chặn quanh việc thu thập module."""
+    bo = None
+    if isinstance(collector, pytest.Module):
+        bo = bo_chan_cho(getattr(collector, "path", None) or collector.fspath, collector.nodeid + " (lúc nhập module)")
+        if bo is not None:
+            bo.cai()
+    ket_qua = yield
+    if bo is None:
+        return
+    bo.go()
+    _danh_do_thu_thap(ket_qua.get_result(), bo)

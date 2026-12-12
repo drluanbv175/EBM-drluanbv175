@@ -57,7 +57,8 @@
         "tools/test_quet_pii_bien_vault_20261212.py::test_bo_quet_loi_thi_noi_ra_khong_coi_la_sach",
         "tools/test_vong_khoang_trong_20261212.py::test_mat_chuoi_la_khong_do_duoc_va_tro_lai_khong_thanh_da_lap",
         "tools/test_vong_khoang_trong_20261212.py::test_cung_ban_het_phan_loai_khong_tinh_la_lap",
-        "tools/test_vong_khoang_trong_20261212.py::test_muc_doi_ma_o_ban_moi_khong_la_lap_va_khong_dem_hai_lan"
+        "tools/test_vong_khoang_trong_20261212.py::test_muc_doi_ma_o_ban_moi_khong_la_lap_va_khong_dem_hai_lan",
+        "tools/test_hoan_thien_sau_gop_20261212.py::test_g2_va_tim_khoang_trong_dung_chung_mot_trinh_tu_nap_kho"
       ]}
     },
     "KN-03": {
@@ -223,7 +224,12 @@
         "tools/test_kin_mang_chot_ket_noi_20261212.py::test_moi_tep_trong_so_chot_va_ho_ket_noi_deu_kin_mang",
         "tools/test_kin_mang_chot_ket_noi_20261212.py::test_ket_noi_thu_trong_pham_vi_bi_chan_loopback_van_duoc",
         "tools/test_kin_mang_chot_ket_noi_20261212.py::test_mo_mang_bi_ma_nuot_van_lam_test_do",
-        "tools/test_kin_mang_chot_ket_noi_20261212.py::test_hai_test_bien_nhan_chay_xanh_khi_mang_bi_chan_doc_lap"
+        "tools/test_kin_mang_chot_ket_noi_20261212.py::test_hai_test_bien_nhan_chay_xanh_khi_mang_bi_chan_doc_lap",
+        "tools/test_kin_mang_mo_rong_20261212.py::test_tien_trinh_con_python_bi_chan_va_cha_thay_du_con_nuot_loi",
+        "tools/test_kin_mang_mo_rong_20261212.py::test_tien_trinh_con_env_chep_tu_os_environ_van_bi_chan",
+        "tools/test_kin_mang_mo_rong_20261212.py::test_tien_trinh_con_loopback_van_duoc",
+        "tools/test_kin_mang_mo_rong_20261212.py::test_module_trong_pham_vi_mo_mang_luc_nhap_lam_thu_thap_do",
+        "tools/test_kin_mang_mo_rong_20261212.py::test_khong_tep_nao_o_tools_nhap_socket_c_truc_tiep"
       ]},
       "obsidian": {"chot": [
         "tools/test_xuat_obsidian_20261201.py::test_chay_lai_khong_ghi_gi_va_manifest_khop",
