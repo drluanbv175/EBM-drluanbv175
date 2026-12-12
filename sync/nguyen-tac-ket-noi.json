@@ -134,7 +134,9 @@
         "tools/test_cap_nhat_thang_thu_muc_endnote_20261112.py::test_luot_lich_khong_ghi_endnote_du_rao_xanh",
         "tools/test_cap_nhat_thang_thu_muc_endnote_20261112.py::test_ghi_endnote_chi_di_cung_hoan_thien",
         "tools/test_cap_nhat_thang_thu_muc_endnote_20261112.py::test_rao_ghi_endnote_co_khoa_giao_dich_nen_tang",
-        "BH173"
+        "BH173",
+        "tools/test_goi_duyet_ung_vien_khoang_trong_20261212.py::test_skill_buoc_1d_lenh_da_khai_quyen_lich",
+        "tools/test_goi_duyet_ung_vien_khoang_trong_20261212.py::test_cong_cu_khong_mang_khong_ghi_tep"
       ]},
       "obsidian": {"chot": [
         "tools/test_xuat_obsidian_20261201.py::test_buoc_10_khong_phong_duoi_pytest_hoac_khi_tat_hoac_thieu_cong_cu",
