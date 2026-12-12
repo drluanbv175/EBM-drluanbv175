@@ -60,6 +60,17 @@ CÁC BƯỚC:
    (ngoài git) rồi tự phóng làm mới vault. KHÔNG ghi EndNote, KHÔNG gọi API trả phí, KHÔNG sửa dashboard/watchlist, KHÔNG đổi
    `decision`/`gradeLevel`. Mã thoát: 0 ổn · 2 KHÔNG hỏi được PubMed lần nào (⚪ — KHÔNG BAO GIỜ đọc thành «không có ứng viên»;
    NCBI chặn IP thì không thử lại) · 3 không có khoảng trống để tìm. Mã khác 0 ⇒ ghi vào báo cáo bước 7, vẫn làm tiếp bước 5.
+4d. `python3 tools/hang_cho_ban_noi_tiep.py --ghi` — HÀNG CHỜ BẢN NỐI TIẾP cho khoảng trống (12/12/2026, nhóm G5; chạy SAU 4c vì
+   đọc chính tệp ứng viên 4c vừa ghi). Chỉ nhận ứng viên tổng quan hệ thống/phân tích gộp/guideline có năm MỚI HƠN nguồn và dấu
+   «✓ không phát hiện rút bài»; ghi `state/hang-cho-ban-noi-tiep.json` (ngoài git). `tran_ngan_sach` để null cho tới khi bác sĩ
+   đặt (TQ-08) — lượt này KHÔNG chạy agent bản nối tiếp, KHÔNG gọi API, KHÔNG dùng mạng. Mã thoát: 0 xong · 2 ⚪ tệp ứng viên
+   vắng/sai khuôn (KHÔNG đọc thành «không có bản nối tiếp nào») · 3 không có dữ liệu kho. Mã khác 0 ⇒ ghi vào báo cáo bước 7.
+4e. `python3 tools/de_xuat_watchlist_khoang_trong.py --ghi` — ĐỀ XUẤT WATCHLIST cho chủ đề có khoảng trống ⛔/⚖ mà chưa mục
+   watchlist nào canh (12/12/2026, nhóm G4). Chỉ ghi khoá RIÊNG `_de_xuat_khoang_trong` trong `EBM-Dashboards/watchlist.de-xuat.json`
+   (giữ nguyên mọi khoá khác, ghi nguyên tử, chạy lại không đổi gì); KHÔNG BAO GIỜ ghi `watchlist.json` hay `giam-sat-chu-de.json`.
+   Áp dụng đề xuất là việc của bác sĩ trong phiên có người: `python3 tools/ap_dung_de_xuat_watchlist.py --thu-muc-endnote --khoa
+   _de_xuat_khoang_trong` (chạy khô) — lượt lịch không chạy lệnh đó. Mã thoát: 0 xong · 2 ⚪ KHÔNG ĐỐI CHIẾU ĐƯỢC (watchlist/ánh xạ
+   không đọc được) · 3 không có dữ liệu. Mã khác 0 ⇒ ghi vào báo cáo bước 7.
 5. GÓI DUYỆT CHỨNG CỨ: dùng công cụ Read đọc `sync/scheduled-tasks/goi-duyet-tuan-ebm/SKILL.md` (QUY TRÌNH gói duyệt — không
    còn là tác vụ lịch riêng) rồi làm TRỌN «QUY TRÌNH» 0–7, các mục «Bổ sung» và «BƯỚC CUỐI BẮT BUỘC» đúng như viết ở đó (đúng
    lệnh, đúng luật cứng: ≤7 thẻ CANDIDATE, kiểm rút bài, đọc toàn văn, mẫu thẻ, hòm thư bác sĩ, gửi tệp). Gói xuất
@@ -90,6 +101,8 @@ CÁC BƯỚC:
    · 1 có việc cho bác sĩ · 2 KHÔNG ĐO ĐƯỢC (báo nguyên văn) · 3 tham số sai. Dòng ⚪ giữ nguyên là ⚪ — KHÔNG đọc thành đạt hay lỗi.
    (c2) bước 4c — số nguồn đã tìm · số nguồn có ứng viên · số không hỏi được PubMed và mã thoát, chép đúng dòng công cụ in;
    ⚪ giữ nguyên là ⚪.
+   (c3) bước 4d/4e — số phiếu bản nối tiếp trong hàng chờ (kèm «trần ngân sách: chờ bác sĩ đặt» nếu null) · số chủ đề
+   khoảng trống chưa canh và số đề xuất watchlist mới, mã thoát từng bước; ⚪ giữ nguyên là ⚪.
    (d) bước 6b — chép nguyên các dòng tóm tắt từng việc mà công cụ in (số dashboard đã chấm, số mục nghi lạc, đường báo
    cáo; số công cụ đề cương đã chạy; CAFÉ-S cổng critical) và mã thoát; dòng ⚪ giữ nguyên là ⚪.
 

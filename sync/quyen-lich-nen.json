@@ -86,6 +86,8 @@
         "bash medical-ebm-automation/scripts/monthly_update.sh",
         "bash medical-ebm-automation/scripts/evidence_integrity_monthly.sh",
         "python3 tools/tim_chung_cu_khoang_trong.py --ghi",
+        "python3 tools/hang_cho_ban_noi_tiep.py --ghi",
+        "python3 tools/de_xuat_watchlist_khoang_trong.py --ghi",
         "python3 tools/cap_nhat_thang_thu_muc_endnote.py --quet --toi-da * --hoan-thien --ghi",
         "python3 tools/api_khi_can.py --chay"
       ],
