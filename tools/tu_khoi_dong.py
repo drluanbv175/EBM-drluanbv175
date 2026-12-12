@@ -35,6 +35,9 @@ RANH GIỚI — đọc trước khi mở rộng file này
    nào từ đây tới việc đổi `decision`/`gradeLevel` của một mục chứng cứ.
 3. Có CÔNG TẮC TẮT: tạo file `.tu-khoi-dong-tat` ở gốc repo là dừng hẳn.
 4. Không bao giờ phóng chồng: khoá theo PID, coi là treo sau `HAN_TREO_GIO`.
+5. Giãn nhịp phóng lại (CAPA-20261212-01): hai lần TỰ PHÓNG cùng một việc cách nhau
+   ít nhất `GIAN_NHIP_GIO` giờ, tối đa `TRAN_PHONG_NGAY` lần/ngày. Bị giãn nhịp thì
+   LUÔN in một dòng (kể cả `--im-khi-on`) — không im lặng.
 
 Dùng:
     python3 tools/tu_khoi_dong.py             # xem sẽ làm gì, KHÔNG phóng
@@ -50,6 +53,7 @@ import argparse
 import datetime as dt
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -104,6 +108,15 @@ OWNER = {
 }
 
 HAN_TREO_GIO = 3       # tiến trình chạy quá ngần này giờ thì coi là treo, cho phóng lại
+
+# GIÃN NHỊP PHÓNG LẠI — CAPA-20261212-01 (12/12/2026).
+# `qua_han()` coi lượt cuối LỖI/chết giữa chừng là «cần chạy lại NGAY» và không có nhịp lùi nào. Sáng 12/12 lượt tuần
+# lỗi ở bước (1)(2) mỗi lần, mà mỗi phiên mở ra lại phóng thêm một lượt: 15 lần «TỰ PHÓNG tuan» từ 06:35 tới 10:11,
+# kéo theo 5 email «[EBM Alert]» trùng nội dung. Lỗi tất định không tự hết sau vài phút — phóng lại dồn dập chỉ nhân
+# tác dụng phụ (email, tải nguồn, nguy cơ bị chặn IP). Nay đếm các dòng «TỰ PHÓNG <mã>» trong `NHAT_KY`.
+GIAN_NHIP_GIO = 6        # hai lần TỰ PHÓNG cùng một việc phải cách nhau ít nhất ngần này giờ
+TRAN_PHONG_NGAY = 2      # mỗi việc tự phóng tối đa ngần này lần trong một ngày (giờ máy)
+_DONG_TU_PHONG = re.compile(r"^===== (\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}) : TỰ PHÓNG (\S+) =====\s*$")
 
 # Khoá một lượt CỦA CHÍNH SCRIPT chủ sở hữu (`medical-ebm-automation/scripts/_khoa_mot_luot.sh`, 29/09/2026) — HỢP
 # ĐỒNG tên/vị trí với script đó: `$EBM_KHOA_DIR` hoặc `~/.claude/ebm-khoa/<tên script>.khoa/{pid,luc}`, hạn 6 giờ.
@@ -246,6 +259,43 @@ def qua_han() -> list[tuple[str, int]]:
     return ra
 
 
+def _lan_tu_phong(ma: str) -> list[dt.datetime]:
+    """Các mốc TỰ PHÓNG của việc `ma`, đọc từ dòng tiêu đề mà `phong()` ghi vào `NHAT_KY`.
+
+    Không có nhật ký (máy mới) ⇒ danh sách rỗng. Dòng sai khuôn bị bỏ qua."""
+    try:
+        noi = NHAT_KY.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return []
+    ra: list[dt.datetime] = []
+    for dong in noi.splitlines():
+        m = _DONG_TU_PHONG.match(dong)
+        if not m or m.group(2) != ma:
+            continue
+        try:
+            ra.append(dt.datetime.strptime(m.group(1), "%Y-%m-%d %H:%M:%S"))
+        except ValueError:
+            continue
+    return ra
+
+
+def ly_do_gian_nhip(ma: str, bay_gio: dt.datetime | None = None) -> str | None:
+    """Lý do CHƯA được tự phóng lại `ma` (chuỗi), hoặc None nếu được phóng.
+
+    Hai luật độc lập: trần `TRAN_PHONG_NGAY` lần trong ngày, và khoảng cách tối thiểu `GIAN_NHIP_GIO` giờ từ lần
+    gần nhất. Mốc ở TƯƠNG LAI (đồng hồ máy lùi) vẫn tính là «gần» ⇒ giãn nhịp — chiều an toàn."""
+    bay_gio = bay_gio or dt.datetime.now()
+    lan = _lan_tu_phong(ma)
+    hom_nay = [t for t in lan if t.date() == bay_gio.date()]
+    if len(hom_nay) >= TRAN_PHONG_NGAY:
+        return f"đã tự phóng {len(hom_nay)} lần hôm nay (trần {TRAN_PHONG_NGAY} lần/ngày)"
+    if lan:
+        gan = max(lan)
+        if bay_gio - gan < dt.timedelta(hours=GIAN_NHIP_GIO):
+            return f"lần tự phóng gần nhất lúc {gan:%H:%M %d/%m}, chưa đủ {GIAN_NHIP_GIO} giờ"
+    return None
+
+
 def phong(ma: str) -> tuple[bool, str]:
     """Phóng script chủ sở hữu ở NỀN, tách hẳn khỏi phiên Claude.
 
@@ -337,7 +387,19 @@ def main() -> int:
 
     # Chỉ phóng MỘT việc mỗi lượt: hai lượt quét mạng cùng lúc dễ bị nguồn chặn IP,
     # và bản thân việc bị chặn lại tạo báo động giả ở chốt kiểm nguồn.
-    ma, cach = can[0]
+    # Giãn nhịp (CAPA-20261212-01): việc vừa tự phóng gần đây thì bỏ qua — LUÔN in ra, không im lặng.
+    chon: tuple[str, int] | None = None
+    for ma_x, cach_x in can:
+        ly_do = ly_do_gian_nhip(ma_x)
+        if ly_do:
+            print(f"⏸ TỰ KHỞI ĐỘNG giãn nhịp: {OWNER[ma_x]['ten']} — {ly_do}; không tự phóng lại. "
+                  f"Lượt cuối hỏng thì đọc log rồi chạy tay: bash {OWNER[ma_x]['script'].relative_to(REPO).as_posix()}")
+            continue
+        chon = (ma_x, cach_x)
+        break
+    if chon is None:
+        return 1
+    ma, cach = chon
     ten = OWNER[ma]["ten"]
     mo_ta = "CHƯA TỪNG chạy" if cach < 0 else f"quá hạn {cach} ngày"
 
