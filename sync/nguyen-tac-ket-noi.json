@@ -23,7 +23,10 @@
       "obsidian": {"chot": [
         "tools/test_xuat_obsidian_20261201.py::test_khong_ghi_ngoai_vault_va_khong_dong_toi_nguon",
         "tools/test_xuat_obsidian_20261201.py::test_khong_tu_phan_dinh_decision_hay_grade",
-        "tools/test_xuat_obsidian_20261201.py::test_hub_lech_decision_dat_canh_nhau"
+        "tools/test_xuat_obsidian_20261201.py::test_hub_lech_decision_dat_canh_nhau",
+        "tools/test_de_xuat_watchlist_hang_cho_20261212.py::test_watchlist_json_khong_doi_mot_byte",
+        "tools/test_de_xuat_watchlist_hang_cho_20261212.py::test_de_xuat_chi_them_khoa_rieng_giu_nguyen_khoa_khac_va_chay_lai_0_doi",
+        "tools/test_de_xuat_watchlist_hang_cho_20261212.py::test_tran_ngan_sach_null_va_khong_chay_agent_khong_mang"
       ]}
     },
     "KN-02": {

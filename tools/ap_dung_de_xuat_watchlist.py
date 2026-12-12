@@ -27,6 +27,10 @@ ghi xác định cho gói quyết định NTD-03). Đường này:
   • chủ đề gốc đã ánh xạ tới mục KHÁC trong giam-sat-chu-de.json ⇒ từ chối (không âm thầm đổi ánh xạ người đã khai);
   • ghi watchlist.json + giam-sat-chu-de.json (ánh xạ) + đánh dấu DA_AP_DUNG trong watchlist.de-xuat.json — sao lưu cả ba,
     so byte, ghi nguyên tử; một bước hỏng ⇒ chép bản sao lưu đè lại các tệp đã ghi (không để nửa vời).
+KHOÁ ĐỀ XUẤT KHOẢNG TRỐNG (thêm 12/12/2026, `--khoa _de_xuat_khoang_trong`): `tools/de_xuat_watchlist_khoang_trong.py`
+(G4) soạn đề xuất cho chủ đề có khoảng trống ⛔/⚖ mà không mục watchlist nào canh, dưới khoá RIÊNG (phiếu tháng sinh lại khoá
+`_de_xuat_thu_muc_endnote` mỗi tháng nên không ghi chung). Cùng khuôn mục, cùng MỌI bất biến ở trên — chỉ đổi khoá đọc và khoá
+được đánh dấu DA_AP_DUNG; mặc định vẫn là `_de_xuat_thu_muc_endnote`.
 Mã thoát: 0 xong/không có gì để đổi · 1 đề xuất không hợp lệ (không ghi gì) · 2 không đọc/ghi được tệp.
 Sau khi áp dụng: đo lại bằng `python3 tools/kiem_san_luong_giam_sat.py`. Cần bác sĩ kiểm chứng."""
 from __future__ import annotations
@@ -53,6 +57,7 @@ GIAM_SAT = REPO / "EBM-Dashboards" / "giam-sat-chu-de.json"
 DATETYPE_HOP_LE = {"pdat", "edat"}
 TANG_MOI = "moi_vao_pubmed"
 KHOA_THU_MUC = "_de_xuat_thu_muc_endnote"   # = cap_nhat_thang_thu_muc_endnote.KHOA_DE_XUAT (test khoá hai bên khớp)
+KHOA_KHOANG_TRONG = "_de_xuat_khoang_trong"  # = de_xuat_watchlist_khoang_trong.KHOA (test khoá hai bên khớp)
 TT_CHUA_SOAN, TT_DA_AP_DUNG = "CHUA_SOAN_TRUY_VAN", "DA_AP_DUNG"
 BO_TANG_CHUAN = ("guideline", "sr_ma", "rct", TANG_MOI)
 NGUONG_MU = 3   # = kiem_san_luong_giam_sat.NGUONG_MU (test khoá hai bên khớp): tổng 4 tầng/90 ngày ≤ ngưỡng ⇒ truy vấn «mù»
@@ -146,13 +151,13 @@ def ap_dung_vao(watchlist: dict, doi: list[tuple[str, list]], hom_nay: str) -> d
     return moi
 
 
-def lap_ke_hoach_thu_muc(watchlist: dict, de_xuat: dict, giam_sat: dict, loc_ten: str = ""
+def lap_ke_hoach_thu_muc(watchlist: dict, de_xuat: dict, giam_sat: dict, loc_ten: str = "", khoa: str = KHOA_THU_MUC
                          ) -> tuple[list[dict], list[str], list[str]]:
-    """(các chủ đề sẽ THÊM [{chu_de_goc, topic}], lỗi, bỏ qua) cho khoá `_de_xuat_thu_muc_endnote`. Lỗi ở BẤT KỲ mục nào ⇒
-    người gọi không ghi gì."""
-    khoi = de_xuat.get(KHOA_THU_MUC)
+    """(các chủ đề sẽ THÊM [{chu_de_goc, topic}], lỗi, bỏ qua) cho khoá `khoa` (mặc định `_de_xuat_thu_muc_endnote`). Lỗi ở
+    BẤT KỲ mục nào ⇒ người gọi không ghi gì."""
+    khoi = de_xuat.get(khoa)
     if not isinstance(khoi, dict):
-        return [], [f"đề xuất không có khoá {KHOA_THU_MUC}"], []
+        return [], [f"đề xuất không có khoá {khoa}"], []
     muc_gs = giam_sat.get("muc") if isinstance(giam_sat, dict) else None
     if not isinstance(muc_gs, dict):
         return [], ["giam-sat-chu-de.json không có đối tượng `muc`"], []
@@ -217,7 +222,7 @@ def _ghi_nguyen_tu(p: Path, d: dict) -> None:
 
 
 def ap_dung_thu_muc(wl_p: Path, gs_p: Path, dx_p: Path, wl: dict, gs: dict, dx: dict, them: list[dict],
-                    luc: datetime) -> tuple[int, str]:
+                    luc: datetime, khoa: str = KHOA_THU_MUC) -> tuple[int, str]:
     """Ghi ba tệp (sao lưu + so byte trước). Bước nào hỏng ⇒ chép bản sao lưu đè lại tệp đã ghi. Trả (mã, thông điệp)."""
     duoi = ".bak-" + luc.strftime("%Y%m%d-%H%M%S") + "-thu-muc-endnote"
     tep = [wl_p, gs_p, dx_p]
@@ -238,7 +243,7 @@ def ap_dung_thu_muc(wl_p: Path, gs_p: Path, dx_p: Path, wl: dict, gs: dict, dx: 
         wl2["topics"].append(copy.deepcopy(x["topic"]))
         gs2["muc"][x["chu_de_goc"]] = x["topic"]["topic"]
     wl2["_updated"], gs2["_updated"] = ngay, ngay
-    for m in dx2[KHOA_THU_MUC].get("chu_de") or []:
+    for m in dx2[khoa].get("chu_de") or []:
         if isinstance(m, dict) and m.get("chu_de_goc") in goc_da and m.get("trang_thai") != TT_DA_AP_DUNG:
             m["trang_thai"] = TT_DA_AP_DUNG
             m["ap_dung_luc"] = luc.strftime("%Y-%m-%dT%H:%M")
@@ -261,13 +266,13 @@ def main_thu_muc(a: argparse.Namespace) -> int:
     except (OSError, ValueError) as e:
         print(f"✗ Không đọc được tệp: {e}")
         return 2
-    them, loi, bo_qua = lap_ke_hoach_thu_muc(wl, dx, gs, a.chu_de)
+    them, loi, bo_qua = lap_ke_hoach_thu_muc(wl, dx, gs, a.chu_de, a.khoa)
     if loi:
-        print(f"✗ ĐỀ XUẤT (thư mục EndNote) KHÔNG HỢP LỆ — {len(loi)} lỗi, KHÔNG ghi gì:")
+        print(f"✗ ĐỀ XUẤT ({a.khoa}) KHÔNG HỢP LỆ — {len(loi)} lỗi, KHÔNG ghi gì:")
         for x in loi:
             print("   ·", x)
         return 1
-    print(f"{'ÁP DỤNG' if a.ap_dung else 'CHẠY KHÔ'} (thư mục EndNote) — {len(them)} chủ đề MỚI · {len(bo_qua)} bỏ qua")
+    print(f"{'ÁP DỤNG' if a.ap_dung else 'CHẠY KHÔ'} ({a.khoa}) — {len(them)} chủ đề MỚI · {len(bo_qua)} bỏ qua")
     for x in them:
         t = x["topic"]
         print(f"  + {t['topic']}\n      {len(t['queries'])} tầng ({', '.join(q['tang'] for q in t['queries'])}) · "
@@ -281,7 +286,7 @@ def main_thu_muc(a: argparse.Namespace) -> int:
         print("\n(Chạy khô — chưa ghi gì. Thêm --ap-dung để ghi; watchlist.json, giam-sat-chu-de.json và "
               "watchlist.de-xuat.json sẽ được sao lưu trước.)")
         return 0
-    ma, tb = ap_dung_thu_muc(wl_p, gs_p, dx_p, wl, gs, dx, them, datetime.now())
+    ma, tb = ap_dung_thu_muc(wl_p, gs_p, dx_p, wl, gs, dx, them, datetime.now(), a.khoa)
     print("\n" + tb)
     if ma == 0:
         print("  Đo lại: python3 tools/kiem_phu_giam_sat.py · python3 tools/kiem_san_luong_giam_sat.py "
@@ -298,6 +303,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--thu-muc-endnote", action="store_true",
                     help=f"THÊM chủ đề MỚI từ khoá {KHOA_THU_MUC} (+ ánh xạ giam-sat-chu-de.json) thay vì đổi tầng chủ đề có sẵn")
     ap.add_argument("--giam-sat", default=str(GIAM_SAT))
+    ap.add_argument("--khoa", default=KHOA_THU_MUC, choices=(KHOA_THU_MUC, KHOA_KHOANG_TRONG),
+                    help="khoá đề xuất đọc cùng --thu-muc-endnote (mặc định %(default)s; đề xuất khoảng trống G4: "
+                         f"{KHOA_KHOANG_TRONG})")
     a = ap.parse_args(argv)
     if a.thu_muc_endnote:
         return main_thu_muc(a)
