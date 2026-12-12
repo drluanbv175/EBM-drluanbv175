@@ -492,6 +492,24 @@ def _ket_luan_that(m):
     return "khong_lay_duoc" if {"truy_cap_mo", "trinh_duyet"} <= da else "chua_thu_het"
 
 
+def _phan_giai_kin_mang(goi: dict):
+    """Đường tra PMID cho luận cứ chỉ có DOI, chạy KÍN MẠNG (12/12/2026, KN-11): giữ NGUYÊN luật `phan_giai_luan_cu`
+    thật, chỉ thay lớp tra PubMed. Trước đây hai test dưới gọi `_chay_bien_nhan` với `phan_giai` mặc định ⇒ tra eutils
+    THẬT (đo 12/12: mỗi test 1 kết nối TCP :443) mà vẫn xanh vì `phan_giai_pmid` nuốt lỗi mạng. PubMed giả trả 0 PMID cho
+    DOI giả 10.3000/lc5 — đúng kết quả tra thật của một DOI không tồn tại; không có ứng viên ⇒ không được tra metadata.
+    `goi` ghi lại mọi lần gọi để test KHẲNG ĐỊNH đường tra đã đi qua bản giả (lỗi trong bản giả bị `_chay_bien_nhan` nuốt
+    nên không thể trông vào ngoại lệ)."""
+    def tim(doi):
+        goi["tim"].append(doi)
+        return []
+
+    def lay_meta(pmids):
+        goi["meta"].append(list(pmids))
+        return {}
+    return lambda thu_muc, study, tvt: T.phan_giai_luan_cu(thu_muc, study, tvt, tim=tim, lay_pm=lay_meta,
+                                                           lay_ep=lay_meta)
+
+
 def test_dong_bien_nhan_tach_tltk_va_luan_cu(tmp_path, monkeypatch, capsys):
     """Lỗi thật C1a 07/12: «67 TLTK — có 59 … (DAT)» — 67 là mục biên nhận (59 TLTK + 8 luận cứ), 59 và DAT chỉ của
     TLTK; 3 luận cứ chưa có toàn văn không hiện. Nay hai dòng, mỗi dòng đếm đúng TẬP của nó."""
@@ -499,20 +517,24 @@ def test_dong_bien_nhan_tach_tltk_va_luan_cu(tmp_path, monkeypatch, capsys):
     tvt = _tvt_luan_cu()
     tvt.ket_luan_muc = _ket_luan_that
     monkeypatch.setattr(T, "nap_tvt", lambda _t: tvt)
-    T._chay_bien_nhan(S, d, endnote=EN, kho=None, bc={})
+    goi: dict = {"tim": [], "meta": []}
+    T._chay_bien_nhan(S, d, endnote=EN, kho=None, bc={}, phan_giai=_phan_giai_kin_mang(goi))
     out = capsys.readouterr().out
     assert "Biên nhận toàn văn: 4 TLTK" in out, out
     dong_lc = next(x for x in out.splitlines() if "định danh luận cứ ngoài TLTK" in x)
     assert "+ 2 định danh luận cứ" in dong_lc and "còn làn chưa thử 2" in dong_lc and "có 0" in dong_lc
     assert f"chuan_khoa.py trich-dan --study {S}" in dong_lc
+    assert goi == {"tim": ["10.3000/lc5"], "meta": []}, goi   # tra PMID đi qua bản giả, không tra PubMed thật
 
 
 def test_dong_luan_cu_mo_dun_cu_khong_doan_lan(tmp_path, monkeypatch, capsys):
     d = _de_tai(tmp_path)
     monkeypatch.setattr(T, "nap_tvt", lambda _t: _tvt_luan_cu())
-    T._chay_bien_nhan(S, d, endnote=EN, kho=None, bc={})
+    goi: dict = {"tim": [], "meta": []}
+    T._chay_bien_nhan(S, d, endnote=EN, kho=None, bc={}, phan_giai=_phan_giai_kin_mang(goi))
     dong_lc = next(x for x in capsys.readouterr().out.splitlines() if "định danh luận cứ ngoài TLTK" in x)
     assert "chưa phân loại làn" in dong_lc and "còn làn chưa thử" not in dong_lc
+    assert goi == {"tim": ["10.3000/lc5"], "meta": []}, goi
 
 
 def test_khong_co_luan_cu_thi_khong_in_dong_luan_cu(tmp_path, monkeypatch, capsys):
