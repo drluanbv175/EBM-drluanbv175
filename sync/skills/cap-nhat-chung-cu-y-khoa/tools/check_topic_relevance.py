@@ -182,6 +182,99 @@ _MODEL_HIEN_HANH = {"claude-sonnet-5-5", "claude-opus-5-5", "claude-opus-5", "cl
 BETA_DU_PHONG = "server-side-fallback-2026-07-01"
 MAX_TOKENS_MAC_DINH = 16000
 
+# ─────────────── SỔ CHI API THÁNG (12/12/2026, bác sĩ: «Ghi chi phí kiểm chủ đề vào sổ chi API tháng») ───────────────
+# VÌ SAO: mọi công cụ khác gọi Claude API đi qua cầu nối y khoa `medical-ebm-automation/tools/api_claude_nc.py`, ghi số
+# tiêu THẬT (theo `usage`) vào `~/.ebm-api-claude-chi-phi.json`; cổng này gọi SDK trực tiếp nên KHÔNG ghi ⇒ «đã chi tháng»
+# và trần `EBM_API_CLAUDE_TRAN_USD_THANG` của các công cụ khác bỏ sót toàn bộ lượt kiểm chủ đề (đo 12/12: bộ năm mắt và
+# mạch vành chấm 4 lượt, sổ không có dòng nào). Dùng LẠI đúng `uoc_chi_phi` + `ghi_chi_phi` của cầu nối — một bảng giá,
+# một khuôn sổ, một rào pytest — thay vì chép bảng giá vào đây. Không thấy cầu nối (bản skill chạy ngoài máy có repo y
+# khoa) ⇒ KHÔNG ghi và NÓI RÕ trong kết quả, không im lặng như đã ghi.
+NGUON_SO_CHI = "check_topic_relevance"
+BIEN_CAU_NOI = "EBM_CAU_NOI_API_CLAUDE"   # đường dẫn api_claude_nc.py (kiểm thử / worktree chưa nối repo y khoa)
+CHI_PHI_LUOT_CUOI: Optional[Dict] = None  # kết quả ghi sổ của lượt gọi gần nhất trong tiến trình
+
+
+def _tim_cau_noi() -> Optional[Path]:
+    """Đường `api_claude_nc.py`: biến môi trường trước, rồi dò NGƯỢC lên từ thư mục của chính tệp này (bản ở
+    sync/skills/…/tools, EBM-Dashboards/tools hay EBM_MASTER/skill_assets đều gặp gốc có `medical-ebm-automation/`)."""
+    tu_bien = os.environ.get(BIEN_CAU_NOI, "").strip()
+    if tu_bien:
+        p = Path(tu_bien)
+        return p if p.is_file() else None
+    for goc in Path(__file__).resolve().parents:
+        p = goc / "medical-ebm-automation" / "tools" / "api_claude_nc.py"
+        if p.is_file():
+            return p
+    return None
+
+
+def dong_chi_phi(cp: Optional[Dict]) -> str:
+    """Một dòng người đọc về chi phí lượt chấm; rỗng khi không có gì để báo."""
+    if not cp:
+        return ""
+    t = cp.get("token") or {}
+    usd = cp.get("usd")
+    tien = f"≈{usd:.4f} USD" if isinstance(usd, (int, float)) else "chưa ghi giá model"
+    vao_so = "đã ghi sổ chi tháng" if cp.get("ghi_so") else f"CHƯA vào sổ chi tháng — {cp.get('ly_do') or 'không rõ'}"
+    return (f"Chi phí lượt chấm: {tien} ({cp.get('model')}; vào {t.get('vao', 0):,} · ra {t.get('ra', 0):,} token) — "
+            f"{vao_so}")
+
+
+def _so_token(x) -> int:
+    try:
+        return max(0, int(x or 0))
+    except (TypeError, ValueError):
+        return 0
+
+
+def ghi_so_chi_thang(resp, model: str) -> Optional[Dict]:
+    """Ghi chi phí THẬT của một lượt gọi vào sổ chi API tháng qua cầu nối y khoa; trả về bản tóm tắt để in.
+
+    None khi phản hồi không mang `usage` (khách giả trong kiểm thử — không có gì để tính). Mọi lỗi đều nuốt và nêu ở
+    «ly_do»: sổ chi hỏng không bao giờ được làm hỏng lượt chấm đã trả tiền. Dưới pytest, `ghi_chi_phi` của cầu nối tự
+    từ chối ghi tệp THẬT (rào `_duoi_pytest_cham_that`)."""
+    u = getattr(resp, "usage", None)
+    if u is None:
+        return None
+    token = {"vao": _so_token(getattr(u, "input_tokens", 0)), "ra": _so_token(getattr(u, "output_tokens", 0)),
+             "cache_ghi": _so_token(getattr(u, "cache_creation_input_tokens", 0)),
+             "cache_doc": _so_token(getattr(u, "cache_read_input_tokens", 0))}
+    tom = {"model": model, "token": token, "usd": None, "ghi_so": False, "ly_do": ""}
+    cau_noi = _tim_cau_noi()
+    if cau_noi is None:
+        tom["ly_do"] = (f"không thấy cầu nối medical-ebm-automation/tools/api_claude_nc.py (đặt {BIEN_CAU_NOI}) — "
+                        "lượt này CHƯA vào sổ chi tháng")
+        return tom
+    try:
+        spec = importlib.util.spec_from_file_location("_ctr_api_claude_nc", str(cau_noi))
+        m = importlib.util.module_from_spec(spec)
+        # Phải có trong sys.modules TRƯỚC khi nạp: cầu nối dùng @dataclass + `from __future__ import annotations`,
+        # dataclasses tra sys.modules[cls.__module__] lúc dựng lớp (thiếu ⇒ AttributeError, đo 12/12).
+        sys.modules["_ctr_api_claude_nc"] = m
+        spec.loader.exec_module(m)
+        tom["usd"] = m.uoc_chi_phi(token["vao"], token["ra"], model,
+                                   cache_ghi=token["cache_ghi"], cache_doc=token["cache_doc"])
+        duong = os.environ.get("EBM_SO_CHI_PHI") or None
+
+        def _so_luot() -> int:
+            so = m.doc_so_chi_phi(duong)
+            if so.get("_khong_ghi"):
+                return -1
+            return int(((so.get("theo_nguon_thang") or {}).get(NGUON_SO_CHI) or {}).get("luot") or 0)
+
+        truoc = _so_luot()
+        if truoc < 0:
+            tom["ly_do"] = "dưới pytest — không ghi sổ chi THẬT"
+            return tom
+        m.ghi_chi_phi(tom["usd"], NGUON_SO_CHI, model, token, duong=duong)
+        # `ghi_chi_phi` nuốt mọi lỗi ⇒ ĐỌC LẠI sổ để biết lượt đã vào thật, không tin là đã ghi.
+        tom["ghi_so"] = _so_luot() > truoc
+        if not tom["ghi_so"]:
+            tom["ly_do"] = "cầu nối không ghi được sổ chi (sổ hỏng hoặc không ghi được tệp) — mở sổ xem lại"
+    except Exception as exc:  # noqa: BLE001 — sổ chi không bao giờ được làm sập lượt chấm đã trả tiền
+        tom["ly_do"] = f"ghi sổ chi lỗi: {type(exc).__name__}: {str(exc)[:160]}"
+    return tom
+
 
 def call_claude(prompt: str, *, model: Optional[str] = None, max_tokens: int = MAX_TOKENS_MAC_DINH) -> str:
     """Gọi Claude API. Đúng khuôn mẫu claude_llm() trong app/integrations/ambient_scribe.py.
@@ -220,6 +313,9 @@ def call_claude(prompt: str, *, model: Optional[str] = None, max_tokens: int = M
             model=mdl, max_tokens=max_tokens,
             messages=[{"role": "user", "content": prompt}],
         )
+    # Lượt bị cắt cụt/từ chối VẪN tính phí ⇒ ghi sổ chi TRƯỚC khi kiểm stop_reason (cùng luật cầu nối y khoa).
+    global CHI_PHI_LUOT_CUOI
+    CHI_PHI_LUOT_CUOI = ghi_so_chi_thang(resp, mdl)
     ly_do_dung = getattr(resp, "stop_reason", None)
     if ly_do_dung == "max_tokens":
         raise KetQuaApiHong(
@@ -271,12 +367,14 @@ def _cham_chu_de(html_path: str) -> Dict:
         return {"status": "skipped", "message": "Không có item nào để chấm."}
 
     prompt = build_prompt(topic, items)
+    global CHI_PHI_LUOT_CUOI
+    CHI_PHI_LUOT_CUOI = None
     try:
         raw = call_claude(prompt)
         verdicts = parse_verdicts(raw)
     except KetQuaApiHong as exc:
-        # API trả lời mà kết quả hỏng ⇒ «error» để ⑦r báo bác sĩ (bắt TRƯỚC lớp cha).
-        return {"status": "error", "message": str(exc)}
+        # API trả lời mà kết quả hỏng ⇒ «error» để ⑦r báo bác sĩ (bắt TRƯỚC lớp cha). Lượt hỏng VẪN tính phí.
+        return {"status": "error", "message": str(exc), **({"chi_phi": CHI_PHI_LUOT_CUOI} if CHI_PHI_LUOT_CUOI else {})}
     except TopicCheckError as exc:
         return {"status": "skipped", "message": str(exc)}
     except Exception as exc:  # noqa: BLE001
@@ -301,6 +399,7 @@ def _cham_chu_de(html_path: str) -> Dict:
         "off_topic": off_topic,
         "uncertain": uncertain,
         "verdicts": verdicts,
+        **({"chi_phi": CHI_PHI_LUOT_CUOI} if CHI_PHI_LUOT_CUOI else {}),
     }
 
 
@@ -568,6 +667,9 @@ def main() -> int:
         print("  ✓ Không mục nào bị nghi lạc chủ đề.")
     if result["uncertain"]:
         print(f"  ⚠ {len(result['uncertain'])} mục KHÔNG chắc chắn: {', '.join(result['uncertain'])}")
+    dong_cp = dong_chi_phi(result.get("chi_phi"))
+    if dong_cp:
+        print("  " + dong_cp)
     print("----------------------------------------------------------------")
     print("LƯU Ý: đây là gợi ý từ LLM, có sai số — không thay thế thẩm định của bác sĩ.")
     return 0
