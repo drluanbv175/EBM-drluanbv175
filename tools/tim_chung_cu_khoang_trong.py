@@ -396,27 +396,39 @@ def gop_ket_qua(cu: dict | None, moi: dict, hom_nay: dt.date) -> dict:
 
 
 # ───────────────────────────── dữ liệu kho ─────────────────────────────
-def khoang_trong_hien_hanh(goc: Path, ung_vien: dict | None):
-    """Khoảng trống của các chủ đề HIỆN HÀNH đã qua cổng (dùng cache cổng của manifest vault — chỉ dashboard đổi mới chạy
-    lại cổng). Trả (kts, lỗi | None)."""
+def nap_kho_khoang_trong(goc: Path, ung_vien: dict | None):
+    """MỘT trình tự nạp kho khoảng trống DÙNG CHUNG (12/12/2026 — trước đó `chon_ung_vien_khoang_trong.doc_kho` (G2) chép lại
+    trình tự này; sửa một bên quên bên kia ⇒ hai làn phân loại lệch nhau). Dashboard HIỆN HÀNH đã qua cổng liêm chính ngoại
+    tuyến (cache cổng của manifest vault — chỉ dashboard đổi mới chạy lại cổng) → `gom_khoang_trong`.
+    Trả (kts, tập định danh của kho, số dashboard qua cổng, lỗi | None). Chỉ ĐỌC, không mạng."""
+    goc = Path(goc)
     X = _x()
     KT = X.KT
     if KT is None:
-        return [], "không nạp được tools/obsidian_khoang_trong.py"
+        return [], frozenset(), 0, "không nạp được tools/obsidian_khoang_trong.py"
     thu_muc = goc / "EBM-Dashboards"
     if not thu_muc.is_dir() or not (thu_muc / "tools" / "verify_dashboard.py").exists():
-        return [], "không có EBM-Dashboards (hoặc thiếu verify_dashboard.py) ở %s" % goc
+        return [], frozenset(), 0, "không có EBM-Dashboards (hoặc thiếu verify_dashboard.py) ở %s" % goc.name
     try:
         mf = X.doc_manifest(X.vault_mac_dinh())
     except Exception:  # noqa: BLE001 — không có vault ⇒ cổng chạy lại cho mọi dashboard (chậm nhưng đúng)
         mf = {}
     duoc, _khong, _ = X.thu_thap(goc, mf.get("nguon") or {}, dt.datetime.now())
     pb = X.chuoi_phien_ban(duoc)
-    nguon_rut = X.nap_nguon_rut(X.tat_ca_dinh_danh(duoc), goc)
+    ids = X.tat_ca_dinh_danh(duoc)
+    nguon_rut = X.nap_nguon_rut(ids, goc)
     de_tai = X.NC.thu_thap(goc) if X.NC is not None else None
     trich = X.trich_theo_hub(de_tai, mf.get("de_tai")) if X.NC is not None else {}
     vao = X.vao_khoang_trong(duoc, pb, nguon_rut, {}, None)
-    return KT.gom_khoang_trong(vao, {k: tuple(v) for k, v in (trich or {}).items()}, ung_vien), None
+    kts = KT.gom_khoang_trong(vao, {k: tuple(v) for k, v in (trich or {}).items()}, ung_vien)
+    return kts, frozenset(ids), len(duoc), None
+
+
+def khoang_trong_hien_hanh(goc: Path, ung_vien: dict | None):
+    """Khoảng trống của các chủ đề HIỆN HÀNH đã qua cổng — qua `nap_kho_khoang_trong` (một trình tự dùng chung).
+    Trả (kts, lỗi | None)."""
+    kts, _ids, _so_duoc, loi = nap_kho_khoang_trong(goc, ung_vien)
+    return kts, loi
 
 
 def duong_tep(goc: Path) -> Path:

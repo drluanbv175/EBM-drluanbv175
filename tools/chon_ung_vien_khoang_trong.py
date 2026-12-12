@@ -344,30 +344,16 @@ def doc_tep(duong: Path) -> tuple[dict | None, str | None]:
 
 
 def doc_kho(goc: Path, du_lieu) -> tuple[dict | None, set | None, str | None]:
-    """(phân loại theo nguồn, tập PMID trong kho, lý do ⚪). CHỈ ĐỌC, ngoại tuyến: cùng trình tự với
-    `tim_chung_cu_khoang_trong.khoang_trong_hien_hanh` (dashboard qua cổng liêm chính ngoại tuyến → `gom_khoang_trong`).
+    """(phân loại theo nguồn, tập PMID trong kho, lý do ⚪). CHỈ ĐỌC, ngoại tuyến: gọi ĐÚNG trình tự dùng chung
+    `tim_chung_cu_khoang_trong.nap_kho_khoang_trong` (12/12/2026 — trước đó hàm này chép lại trình tự, rủi ro lệch hai làn).
     Lỗi bất kỳ ⇒ (None, None, lý do) — lộ ra, không nuốt (KN-09)."""
     try:
-        X = _nap("xuat_obsidian", "xuat_obsidian.py")
-        if X.KT is None:
-            return None, None, "không nạp được tools/obsidian_khoang_trong.py"
-        thu_muc = Path(goc) / "EBM-Dashboards"
-        if not thu_muc.is_dir() or not (thu_muc / "tools" / "verify_dashboard.py").exists():
-            return None, None, "không có EBM-Dashboards (hoặc thiếu verify_dashboard.py) ở %s" % Path(goc).name
-        try:
-            mf = X.doc_manifest(X.vault_mac_dinh())
-        except Exception:  # noqa: BLE001 — không có vault ⇒ cổng chạy lại mọi dashboard (chậm nhưng đúng)
-            mf = {}
-        duoc, _khong, _ = X.thu_thap(Path(goc), mf.get("nguon") or {}, dt.datetime.now())
-        if not duoc:
+        T = _nap("tim_chung_cu_khoang_trong", "tim_chung_cu_khoang_trong.py")
+        kts, ids, so_duoc, loi = T.nap_kho_khoang_trong(Path(goc), du_lieu)
+        if loi:
+            return None, None, loi
+        if not so_duoc:
             return None, None, "không dashboard nào qua cổng liêm chính — không phân loại được"
-        pb = X.chuoi_phien_ban(duoc)
-        ids = X.tat_ca_dinh_danh(duoc)
-        nguon_rut = X.nap_nguon_rut(ids, Path(goc))
-        de_tai = X.NC.thu_thap(Path(goc)) if X.NC is not None else None
-        trich = X.trich_theo_hub(de_tai, mf.get("de_tai")) if X.NC is not None else {}
-        vao = X.vao_khoang_trong(duoc, pb, nguon_rut, {}, None)
-        kts = X.KT.gom_khoang_trong(vao, {k: tuple(v) for k, v in (trich or {}).items()}, du_lieu)
         return loai_theo_nguon(kts), {x for x in ids if RE_PMID.fullmatch(str(x))}, None
     except Exception as e:  # noqa: BLE001 — kho không đọc được ⇒ ⚪ có lý do
         return None, None, "lỗi khi đọc kho: %s: %s" % (type(e).__name__, _cat(e, 120))
