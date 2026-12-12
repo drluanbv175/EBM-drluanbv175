@@ -214,7 +214,11 @@
         "tools/test_endnote_khong_post_nhom_da_co_20261024.py::test_nap_ten_moi_tao_dung_mot_nhom",
         "tools/test_nguyen_tac_ket_noi_20261202.py::test_importorskip_cap_mo_dun_la_chot_gia",
         "tools/test_nguyen_tac_ket_noi_20261202.py::test_importorskip_qua_ham_tro_giup_cua_chot_la_chot_gia",
-        "tools/test_nguyen_tac_ket_noi_20261202.py::test_chay_chot_bi_bo_qua_la_ma_1_khong_phai_dat", "tools/test_mo_nhanh_moi_ho_so_20261203.py::test_cam_bien_mot_luot_giong_het_cau_sql_cu_tren_hang_kho"
+        "tools/test_nguyen_tac_ket_noi_20261202.py::test_chay_chot_bi_bo_qua_la_ma_1_khong_phai_dat", "tools/test_mo_nhanh_moi_ho_so_20261203.py::test_cam_bien_mot_luot_giong_het_cau_sql_cu_tren_hang_kho",
+        "tools/test_kin_mang_chot_ket_noi_20261212.py::test_moi_tep_trong_so_chot_va_ho_ket_noi_deu_kin_mang",
+        "tools/test_kin_mang_chot_ket_noi_20261212.py::test_ket_noi_thu_trong_pham_vi_bi_chan_loopback_van_duoc",
+        "tools/test_kin_mang_chot_ket_noi_20261212.py::test_mo_mang_bi_ma_nuot_van_lam_test_do",
+        "tools/test_kin_mang_chot_ket_noi_20261212.py::test_hai_test_bien_nhan_chay_xanh_khi_mang_bi_chan_doc_lap"
       ]},
       "obsidian": {"chot": [
         "tools/test_xuat_obsidian_20261201.py::test_chay_lai_khong_ghi_gi_va_manifest_khop",
