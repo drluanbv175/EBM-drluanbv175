@@ -428,6 +428,15 @@ def tom_tat_bo_nam(result: dict) -> str:
 NHAN_CONG_NGOAI_TUYEN = "NGOẠI TUYẾN — chưa phân giải PMID/DOI sống"
 
 
+def loc_dong_kiem_chu_de(out: str) -> list[str]:
+    """Lọc các dòng kết quả KIỂM CHỦ ĐỀ trong đầu ra cổng liêm chính.
+
+    Gồm cả bốn nhánh của `verify_dashboard.py` (§6 `--check-topic`): «đều khớp», «NGHI … LẠC CHỦ ĐỀ»,
+    «KHÔNG CHẮC», «BỎ QUA/lỗi/Không chạy được». Trả về dòng đã bỏ khoảng trắng đầu, giữ nguyên chữ."""
+    dau_hieu = ("Kiểm chủ đề", "LẠC CHỦ ĐỀ", "kiểm chủ đề")
+    return [ln.strip() for ln in out.splitlines() if any(d in ln for d in dau_hieu)]
+
+
 def _chay_cong(py: str, dash: Path, co_online: bool, result: dict) -> tuple[int | None, bool, int]:
     """Chạy cổng liêm chính (verify_dashboard.py thường, rồi --strict-sources).
 
@@ -471,6 +480,16 @@ def _chay_cong(py: str, dash: Path, co_online: bool, result: dict) -> tuple[int 
     rc, out = run([py, VERIFY, dash] + co, cwd=VERIFY.parent.parent)
     tail = [ln for ln in out.splitlines() if ln.strip()][-1:] or [""]
     print("   " + tail[0].strip())
+    # VÁ 12/12/2026 — KẾT QUẢ KIỂM CHỦ ĐỀ KHÔNG ĐƯỢC NUỐT. Bộ năm chỉ in DÒNG CUỐI của cổng
+    # («PASS — 0 lỗi cứng, N cảnh báo»), nên cảnh báo «N item KHÔNG CHẮC/LẠC CHỦ ĐỀ» — kết quả
+    # của một lượt gọi API trả phí — biến mất khỏi mọi đầu ra; sổ kiểm chủ đề chỉ giữ số đếm, không
+    # giữ mã mục ⇒ muốn biết mục nào phải trả tiền gọi lại. Ca thật: mạch vành 20261212 có 1 mục
+    # «không chắc» mà bộ năm chỉ báo «PASS». Nay in nguyên các dòng đó và đưa vào `result`.
+    dong_chu_de = loc_dong_kiem_chu_de(out)
+    for ln in dong_chu_de:
+        print("   " + ln)
+    if co_online:
+        result["kiem_chu_de"] = dong_chu_de or ["(cổng không in dòng kiểm chủ đề nào)"]
     verified = False
     rc_loi = 0
     if rc == 0:
@@ -526,7 +545,11 @@ def _chay_cong(py: str, dash: Path, co_online: bool, result: dict) -> tuple[int 
     #     "áp dụng ngay" tựa trên chứng cứ chưa đủ mạnh.
     # Nên: lỗi an toàn thì CHẶN xuất; thiếu siêu dữ liệu thì cảnh báo.
     # strict_source_checks() tự hỗ trợ chạy ngoại tuyến (chỉ bỏ phần phân giải sống).
-    rc_s, out_s = run([py, VERIFY, dash] + co + ["--strict-sources"],
+    # VÁ 12/12/2026 — lượt nghiêm ngặt KHÔNG truyền `--check-topic`: kiểm chủ đề chỉ cảnh báo, đã
+    # chạy ở lượt thường ngay trên; truyền lại ở đây là gọi API trả phí LẦN HAI cho cùng một nội dung
+    # (đo 12/12: mỗi bộ năm `--online` chấm chủ đề hai lần) mà không thêm luật nào.
+    co_nghiem = ["--online"] if co_online else []
+    rc_s, out_s = run([py, VERIFY, dash] + co_nghiem + ["--strict-sources"],
                       cwd=VERIFY.parent.parent)
     if rc_s == 0:
         result["cong_nguon_nghiem"] = "PASS"
@@ -870,6 +893,8 @@ def main() -> int:
     for nhan, key in KHOI_BO_NAM:
         print(f"  {nhan}  {result.get(key) or '(CHƯA SINH ĐƯỢC)'}")
     print(f"  Cổng liêm chính: {result['cong_liem_chinh']}")
+    for ln in result.get("kiem_chu_de") or []:
+        print(f"    ↳ {ln}")
     print("\nCần bác sĩ kiểm chứng trước khi áp dụng cho người bệnh cụ thể.")
 
     if a.json:
