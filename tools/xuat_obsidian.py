@@ -271,6 +271,15 @@ try:
 except Exception:  # noqa: BLE001
     VD = None
 
+# Máy chủ ghi vault + bản xung đột OneDrive (12/12/2026, nhóm A — bác sĩ: «Làm cả A đến F»): vault trong OneDrive mà khoá chống chạy
+# song song chỉ là khoá CỤC BỘ từng máy ⇒ chỉ máy chủ khai ở `.ebm-vault-may-chu.json` được ghi; máy khác hạ xuống chạy khô và báo
+# (`tools/obsidian_may_chu.py`, cờ `EBM_VAULT_MAY_CHU`: bao mặc định · chan khi bác sĩ duyệt · tat). Bản xung đột chỉ được LIỆT KÊ.
+# Không nạp được ⇒ phép xét TẮT (hành vi cũ) và lượt sinh báo rõ.
+try:
+    MC = nap_module(Path(__file__).with_name("obsidian_may_chu.py"), "obsidian_may_chu")
+except Exception:  # noqa: BLE001
+    MC = None
+
 TRANG_THAI_TOM_TAT = ("co", "chua-co", "khong-do-duoc")
 
 
@@ -428,6 +437,33 @@ def vault_hop_le(vault: Path, goc: Path | None = None, home: Path | None = None)
             if r == g or g in r.parents or r in g.parents:
                 return False, "trùng hoặc lồng với cây dữ liệu/repo %s" % g
     return True, ""
+
+
+def vault_dung_chung(vault: Path) -> bool:
+    """Vault nằm trong một cây đồng bộ đám mây (OneDrive…) — tức nhiều máy cùng thấy ⇒ cần MỘT máy chủ ghi (nhóm A, 12/12/2026).
+    Vault cục bộ (`~/Obsidian-EBM`) mỗi máy tự sinh lại nên không cần máy chủ."""
+    try:
+        thanh = [p.lower() for p in Path(vault).expanduser().resolve().parts]
+    except (OSError, RuntimeError):
+        thanh = [p.lower() for p in Path(vault).parts]
+    return any(dau in p for dau in _DAU_HIEU_DONG_BO for p in thanh)
+
+
+def xet_may_chu(vault: Path):
+    """Phán quyết máy chủ ghi vault cho lượt này (`obsidian_may_chu.KetQua`); mô-đun không nạp được ⇒ None (hành vi cũ)."""
+    if MC is None:
+        return None
+    return MC.xet(vault, vault_dung_chung(vault))
+
+
+def quet_ban_xung_dot(vault: Path, mf: dict, mc=None) -> list | None:
+    """Bản xung đột OneDrive trong vault (chỉ đọc tên tệp). Lỗi/không nạp được ⇒ None (⚪ «không quét được», KHÔNG phải «không có»)."""
+    if MC is None:
+        return None
+    try:
+        return MC.quet_xung_dot(vault, MC.ten_may_biet(getattr(mc, "may_chu", None)), set((mf.get("tep") or {}).keys()))
+    except Exception:  # noqa: BLE001 — kết nối phụ: không làm sập lượt sinh, nói ra «không quét được»
+        return None
 
 
 def cay_chinh_tu_git() -> Path | None:
@@ -1434,7 +1470,7 @@ def dung_chi_muc(cac_chu_de: list[ChuDe], khong: list[dict], hub: dict, dem_rut:
                  hom_nay: dt.date, ten_map: dict | None = None, pb: dict | None = None,
                  de_tai: list | None = None, co_lop_cu: bool = False, co_ban_do: bool = False,
                  co_dong_bo: bool = False, co_chuyen_khoa: bool = False, co_dong_chay: bool = False,
-                 van_de: tuple | None = None) -> dict[str, str]:
+                 van_de: tuple | None = None, xung_dot: list | None = None, co_quet_xung_dot: bool = False) -> dict[str, str]:
     """Các trang chỉ mục + trang đầu. Mọi thứ tất định theo dữ liệu (không in giờ chạy) để chạy lại không đổi tệp.
     `de_tai` (lớp nghiên cứu đã đo) hiện số đề tài ở bảng số liệu; `co_lop_cu` giữ liên kết tới chỉ mục đề tài khi lượt này
     không đo được lớp đó nhưng lần trước đã có."""
@@ -1520,6 +1556,8 @@ def dung_chi_muc(cac_chu_de: list[ChuDe], khong: list[dict], hub: dict, dem_rut:
                       "Sửa tại nguồn (dashboard) rồi sinh lại; không sửa ở vault.")
     L.extend(bang_md(["Dashboard", "Lý do"], [["`%s`" % k["tep"], o_bang(k["ly_do"])[:300]] for k in sorted(khong, key=lambda x: x["tep"])])
              if khong else ["Không có — mọi dashboard đều đã xuất."])
+    if co_quet_xung_dot and MC is not None:
+        L.extend(MC.dong_chi_muc(xung_dot))      # bản xung đột OneDrive: CHỈ liệt kê (nhóm A, 12/12/2026)
     L.extend(_cuoi())
     ra["%s/Không xuất.md" % THU_MUC_CHI_MUC] = "\n".join(L) + "\n"
 
@@ -2157,7 +2195,8 @@ def dung_ban_sao(cac_chu_de: list[ChuDe], khong: list[dict], nguon_rut: NguonRut
                  de_tai: list | None = None, de_tai_cu: dict | None = None, kho_tom_tat=None,
                  anh_doi_chieu: dict | None = None, viec_cho: tuple | None = None,
                  ung_vien: dict | None = None, chuyen_khoa: tuple | None = None,
-                 dong_chay: tuple | None = None) -> dict[str, str]:
+                 dong_chay: tuple | None = None, xung_dot: list | None = None,
+                 co_quet_xung_dot: bool = False) -> dict[str, str]:
     """TOÀN BỘ nội dung vault: {đường dẫn tương đối: văn bản}. Hàm thuần — cùng đầu vào cho cùng đầu ra.
     `de_tai`: lớp nghiên cứu đã đo (None = không đo được/không có); `de_tai_cu`: phần `de_tai` của manifest lần trước,
     chỉ để giữ liên kết NGƯỢC ở hồ sơ nguồn khi lượt này không đo được lớp nghiên cứu. `kho_tom_tat`: kho bản tóm tắt tiếng Việt
@@ -2165,7 +2204,9 @@ def dung_ban_sao(cac_chu_de: list[ChuDe], khong: list[dict], nguon_rut: NguonRut
     `anh_doi_chieu`: ảnh chụp đối chiếu ba nơi (`doi_chieu_ba_noi.doc_anh_chup`); None ⇒ trang «Đồng bộ ba nơi» ghi ⚪ chưa đo.
     `viec_cho`: (hòm việc, lượt governor) đã đọc (`doc_viec_cho`); None ⇒ trang «Việc đang chờ» ghi ⚪ không đo được.
     `ung_vien`: tệp ứng viên chứng cứ của lớp khoảng trống (`doc_ung_vien`); None ⇒ trang đề xuất ghi «chưa có lượt tìm».
-    `dong_chay`: (sổ cái, gói triển khai) đã đọc (`doc_dong_chay`); None ⇒ khâu ④/⑤ của trang «Dòng chảy chứng cứ» ghi ⚪."""
+    `dong_chay`: (sổ cái, gói triển khai) đã đọc (`doc_dong_chay`); None ⇒ khâu ④/⑤ của trang «Dòng chảy chứng cứ» ghi ⚪.
+    `xung_dot` + `co_quet_xung_dot` (12/12/2026): bản xung đột OneDrive (`quet_ban_xung_dot`) liệt kê ở «Không xuất»; `xung_dot=None`
+    khi đã bật quét ⇒ ⚪ «không quét được»; `co_quet_xung_dot=False` ⇒ trang giữ nguyên bố cục cũ."""
     ra: dict[str, str] = {}
     cac_chu_de = bo_nhan_don_vi_vault(cac_chu_de, kho_tom_tat)
     pb = chuoi_phien_ban(cac_chu_de)
@@ -2242,7 +2283,8 @@ def dung_ban_sao(cac_chu_de: list[ChuDe], khong: list[dict], nguon_rut: NguonRut
         van_de = (vd_ds, vd_ten)
     ra.update(dung_chi_muc(cac_chu_de, khong, hub, dem_rut, nguon_rut, hom_nay, ten_map, pb,
                            de_tai=de_tai if NC is not None else None, co_lop_cu=bool(de_tai_cu), co_ban_do=kq_bd is not None,
-                           co_dong_bo=co_dong_bo, co_chuyen_khoa=co_ck, co_dong_chay=dc is not None, van_de=van_de))
+                           co_dong_bo=co_dong_bo, co_chuyen_khoa=co_ck, co_dong_chay=dc is not None, van_de=van_de,
+                           xung_dot=xung_dot, co_quet_xung_dot=co_quet_xung_dot))
     if van_de is not None:
         # hồ sơ vấn đề + trang đầu: `[[…]]` ⇒ liên kết Markdown chuẩn (bấm được ở mọi trình xem; Obsidian phân giải đường dẫn tương đối)
         duong = VD.ban_do_duong(ra)
@@ -2717,7 +2759,14 @@ def _chay_chinh(a, bay_gio: dt.datetime | None = None, ham_cong=chay_cong) -> in
               "  (muốn đặt trong OneDrive: bác sĩ tự khai thư mục ở ~/%s)" % (ly_do, TEN_TEP_KHAI_VAULT), file=sys.stderr)
         return 2
 
+    # MÁY CHỦ GHI VAULT (nhóm A, 12/12/2026): máy lạ/tệp đánh dấu hỏng ⇒ mọi đường GHI hạ xuống chạy khô và báo; chế độ chặn ⇒ mã 3.
+    mc = xet_may_chu(vault)
+    if mc is not None and mc.loi_co:
+        noi("  ⚠ %s" % mc.loi_co)
     if a.khoi_tao:
+        if mc is not None and not mc.duoc_ghi:
+            print(mc.thong_diep, file=sys.stderr)
+            return 3 if mc.chan else 0
         da_tao = khoi_tao(vault)
         noi("✓ Vault: %s" % vault)
         for t in da_tao:
@@ -2731,6 +2780,10 @@ def _chay_chinh(a, bay_gio: dt.datetime | None = None, ham_cong=chay_cong) -> in
             return 0
         if not (goc / "EBM-Dashboards").is_dir():
             noi("⚪ Obsidian: máy này không có EBM-Dashboards — không có gì để sao")
+            return 0
+        if mc is not None and not mc.duoc_ghi:
+            # máy này không được ghi vault ⇒ không phóng lượt làm mới, không báo «cũ» (máy chủ lo); hòm việc nêu trạng thái
+            noi("⚪ Obsidian: %s" % mc.thong_diep.lstrip("⚠✗ "))
             return 0
         cu, vi_sao = da_cu(vault, goc, bay_gio)
         if a.kiem:
@@ -2759,6 +2812,11 @@ def _chay_chinh(a, bay_gio: dt.datetime | None = None, ham_cong=chay_cong) -> in
               "KHÔNG xuất và KHÔNG xoá gì ở vault.", file=sys.stderr)
         return 3
 
+    bi_ha = False
+    if a.ap_dung and mc is not None and not mc.duoc_ghi:
+        print(mc.thong_diep, file=sys.stderr)
+        a.ap_dung = False                       # hạ xuống CHẠY KHÔ: không ghi một byte nào vào vault
+        bi_ha = True
     giu_khoa = False
     if a.ap_dung:
         if a.trong_nen:
@@ -2797,8 +2855,10 @@ def _chay_chinh(a, bay_gio: dt.datetime | None = None, ham_cong=chay_cong) -> in
         phieu_ck = doc_phieu_thang(goc) if cay_ck is not None else None
         vt_dc = van_tay_dong_chay(goc)
         dong_chay = doc_dong_chay(goc)
+        xung_dot = quet_ban_xung_dot(vault, mf, mc)
         ban_moi = dung_ban_sao(duoc, khong, nguon_rut, hom_nay, de_tai, mf.get("de_tai"), kho_tom_tat=kho_tt, anh_doi_chieu=anh_dc,
-                               viec_cho=viec_cho, ung_vien=ung_vien, chuyen_khoa=(cay_ck, phieu_ck), dong_chay=dong_chay)
+                               viec_cho=viec_cho, ung_vien=ung_vien, chuyen_khoa=(cay_ck, phieu_ck), dong_chay=dong_chay,
+                               xung_dot=xung_dot, co_quet_xung_dot=MC is not None)
         dem_tt = dem_tom_tat(ban_moi)
         so_giu_nc = _giu_lop_nghien_cuu(vault, mf, ban_moi) if (NC is not None and de_tai is None) else 0
         kq = ghi_ban_sao(vault, ban_moi, mf, a.ap_dung, a.chap_nhan_giam, bay_gio.strftime("%Y%m%d-%H%M%S"))
@@ -2886,6 +2946,17 @@ def _chay_chinh(a, bay_gio: dt.datetime | None = None, ham_cong=chay_cong) -> in
         n_do = sum(1 for d in de_tai if d.do_duoc)
         noi("  Nghiên cứu: %d đề tài · đo được %d%s" % (len(de_tai), n_do, ("" if n_do == len(de_tai) else
             " · ⚪ %d KHÔNG đo được: %s" % (len(de_tai) - n_do, ", ".join(d.ma for d in de_tai if not d.do_duoc)))))
+    if MC is None:
+        noi("  ⚠ Phép xét máy chủ ghi vault TẮT: không nạp được tools/obsidian_may_chu.py")
+    elif mc is not None and mc.trang_thai == "may_chu":
+        noi("  Máy chủ ghi vault: máy này (%s)" % (mc.may_nay.get("ten_may") or "?"))
+    elif mc is not None and mc.thong_diep and not bi_ha:
+        noi("  %s" % mc.thong_diep)
+    if xung_dot is None and MC is not None:
+        noi("  ⚪ Không quét được bản xung đột OneDrive lượt này (không có nghĩa là không có)")
+    elif xung_dot:
+        noi("  ⚠ %d bản xung đột OneDrive trong vault (CHỈ liệt kê — không xoá, không đổi tên): %s · xem «%s/Không xuất»" % (
+            len(xung_dot), ", ".join(x["rel"] for x in xung_dot[:3]), THU_MUC_CHI_MUC))
     if kq["sua_tay_da_luu"]:
         noi("  ✓ %d tệp đã bị sửa tay — bản sửa được lưu `.bak` trong %s/ rồi mới ghi đè" % (kq["sua_tay_da_luu"], THU_MUC_BAN_SUA_TAY))
     if kq["tep_la_bo_qua"]:
@@ -2899,6 +2970,8 @@ def _chay_chinh(a, bay_gio: dt.datetime | None = None, ham_cong=chay_cong) -> in
         noi("  … và %d dashboard nữa (xem «%s/Không xuất»)" % (len(khong) - 5, THU_MUC_CHI_MUC))
     for e in kq["loi"][:3]:
         noi("  ✗ lỗi ghi: %s" % e)
+    if bi_ha and mc is not None and mc.chan:
+        return 3                                 # chế độ chặn: máy lạ/tệp đánh dấu hỏng là LỖI lộ ra, không phải «xong»
     return 3 if kq["loi"] else 0
 
 
