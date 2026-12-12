@@ -1,7 +1,16 @@
 {
   "schema": "nhip_nen_ket_noi/v1",
   "mo_ta": "Nhịp nền làm mới kết nối EndNote · Obsidian qua agent launchd 5 phút sẵn có (tools/canh_dia_onedrive.py): ảnh chụp đối chiếu ba nơi khi cần + kiểm vault Obsidian. Chỉ đọc EndNote, không gọi API, không tốn token. Bật = cài đặt lịch nền (TQ-09) — chỉ đổi \"bat\" khi có lời duyệt nguyên văn của bác sĩ.",
-  "bat": false,
+  "bat": true,
   "chu_ky_phut": 30,
-  "duyet": null
+  "duyet": {
+    "loi": "Làm cả A đến F",
+    "vai": "BAC_SI",
+    "ngay": "2026-12-12",
+    "luc": "2026-12-12T08:46+07:00",
+    "kenh": "Claude Duet",
+    "pham_vi": "Nhóm B của bộ nâng cấp cổng EndNote · Obsidian 12/12/2026: bật nhịp nền KN-07 (chu kỳ 30 phút), CHỈ có hiệu lực trên máy chủ ghi vault (cơ chế nhóm A); máy khác nhường. Bác sĩ dán nguyên văn yêu cầu A–F rồi duyệt «Làm cả A đến F».",
+    "loai_tham_quyen": "TQ-09",
+    "hoan_tac": "\"bat\": false hoặc EBM_KHONG_NHIP_KET_NOI=1"
+  }
 }

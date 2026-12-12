@@ -273,6 +273,9 @@ def _nap_cong_cu(ten: str, tep: str):
     import importlib.util as _ilu
     sp = _ilu.spec_from_file_location(ten, REPO / "tools" / tep)
     m = _ilu.module_from_spec(sp)
+    # đăng ký trước khi chạy: công cụ có @dataclass (vd xuat_obsidian) cần sys.modules[tên] — thiếu ⇒ AttributeError lúc nạp
+    # (12/12/2026: phép xét máy chủ ghi vault của nhịp nền từng luôn «nhường» vì lỗi này — chốt test_nhip_nen_may_chu_20261212)
+    sys.modules[ten] = m
     sp.loader.exec_module(m)
     return m
 
@@ -290,11 +293,36 @@ def _chay_nhip_that(spawner=None) -> dict:
     return {"doi_chieu": da_phong_dc, "obsidian": True}
 
 
-def nhip_ket_noi(muc: str, st: dict, bay_gio: float, cau_hinh: dict | None = None, chay=None) -> dict | None:
+# MÁY CHỦ GHI VAULT (12/12/2026, nhóm B — bác sĩ: «Làm cả A đến F»): vault Obsidian nằm trong OneDrive ⇒ nhịp nền CHỈ có hiệu lực trên
+# máy chủ ghi vault khai ở `.ebm-vault-may-chu.json` (cơ chế nhóm A, `tools/obsidian_may_chu.py`). Máy khác — kể cả khi vault dùng
+# chung mà CHƯA khai máy chủ — NHƯỜNG (trạng thái `nhuong_khong_phai_may_chu`, nói rõ lý do). Vault cục bộ (không dùng chung) hoặc
+# chưa bật Obsidian ⇒ không cần máy chủ. Cờ `EBM_VAULT_MAY_CHU=tat` ⇒ bỏ phép xét (như mọi đường ghi vault).
+TRANG_THAI_MAY_CHU_DUOC_CHAY = ("may_chu", "khong_can", "tat")
+
+
+def _xet_may_chu_that() -> tuple[bool, str]:
+    """(được chạy nhịp, lý do) theo phán quyết máy chủ của `xuat_obsidian.xet_may_chu`. Không nạp được ⇒ NHƯỜNG (đóng theo mặc định)."""
+    try:
+        xo = _nap_cong_cu("_xuat_obsidian_nhip", "xuat_obsidian.py")
+        vault = xo.vault_mac_dinh()
+        if not Path(vault).is_dir():
+            return True, "chưa bật Obsidian"
+        kq = xo.xet_may_chu(vault)
+    except Exception as e:  # noqa: BLE001 — không xét được ⇒ nhường, nói rõ
+        return False, f"không xét được máy chủ ghi vault ({type(e).__name__})"
+    if kq is None:
+        return False, "không nạp được tools/obsidian_may_chu.py"
+    if kq.trang_thai in TRANG_THAI_MAY_CHU_DUOC_CHAY:
+        return True, kq.trang_thai
+    return False, f"{kq.trang_thai}: {kq.thong_diep.lstrip('⚠✗ ')[:200]}"
+
+
+def nhip_ket_noi(muc: str, st: dict, bay_gio: float, cau_hinh: dict | None = None, chay=None, may_chu=None) -> dict | None:
     """Quyết định + chạy MỘT nhịp nền kết nối. Trả bản ghi state mới (`nhip_ket_noi`) hoặc None = giữ nguyên bản cũ.
 
-    Thứ tự rào: công tắc khẩn → cấu hình (tắt/hỏng) → đĩa/OneDrive chưa 🟢 ⇒ nhường → chưa tới chu kỳ ⇒ giữ → dưới pytest không có
-    `chay` tiêm vào ⇒ không chạy thật. Lỗi bất kỳ của nhịp ⇒ ghi `loi`, KHÔNG ném."""
+    Thứ tự rào: công tắc khẩn → cấu hình (tắt/hỏng) → đĩa/OneDrive chưa 🟢 ⇒ nhường → chưa tới chu kỳ ⇒ giữ → không phải MÁY CHỦ ghi
+    vault ⇒ nhường (`may_chu` tiêm được; dưới pytest không tiêm ⇒ không xét thật) → dưới pytest không có `chay` tiêm vào ⇒ không chạy
+    thật. Lỗi bất kỳ của nhịp ⇒ ghi `loi`, KHÔNG ném."""
     cu = st.get("nhip_ket_noi") if isinstance(st.get("nhip_ket_noi"), dict) else {}
     if os.environ.get("EBM_KHONG_NHIP_KET_NOI") == "1":
         return {**cu, "trang_thai": "tat_khan"}
@@ -308,6 +336,15 @@ def nhip_ket_noi(muc: str, st: dict, bay_gio: float, cau_hinh: dict | None = Non
     luc_cu = cu.get("luc")
     if isinstance(luc_cu, (int, float)) and 0 <= bay_gio - luc_cu < ch["chu_ky_phut"] * 60:
         return None
+    if may_chu is None and not _dang_kiem_thu():
+        may_chu = _xet_may_chu_that
+    if may_chu is not None:
+        try:
+            duoc, ly_do = may_chu()
+        except Exception as e:  # noqa: BLE001
+            duoc, ly_do = False, f"không xét được máy chủ ghi vault ({type(e).__name__})"
+        if not duoc:
+            return {**cu, "trang_thai": "nhuong_khong_phai_may_chu", "ly_do": ly_do}
     if chay is None:
         if _dang_kiem_thu():
             return {**cu, "trang_thai": "bo_qua_kiem_thu"}
