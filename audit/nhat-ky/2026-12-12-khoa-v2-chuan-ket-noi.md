@@ -41,6 +41,8 @@
 - Sửa test theo trạng thái hợp lệ mới, KHÔNG nới: bản hiện hành = phiên bản 2 · lời v2 · vai BAC_SI; v1 PHẢI còn nguyên trong
   `ban_cu` với đúng lời 08/12; bản ghi duyệt KNT-08 đầu tiên = lời v1, mới nhất = lời v2. Đột biến 2/2 bị bắt.
 - Bẫy cho lần khoá v3: cập nhật `LOI_V2`/`phien_ban` của hai test này cùng PR khoá.
+- CI `kiem-tinh (windows-latest, 3.12)` tại 4e9ead01: `test_test_can_bat_co_van_tu_bat_duoc` chỉ đặt HOME giả — Windows
+  `Path.home()` đọc USERPROFILE ⇒ không thấy tệp khai giả. Thêm `USERPROFILE` giả (test đầu đã có) — KN-10 Mac lẫn Windows.
 
 ## Kích hoạt vận hành cùng ngày (ngoài git)
 - `python3 tools/obsidian_may_chu.py khai --loi "Khai máy chủ vault (TQ-09) và Bật cờ F/G giúp tôi" --ap-dung`
