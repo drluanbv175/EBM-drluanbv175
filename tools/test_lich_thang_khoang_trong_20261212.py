@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SKILL = ROOT / "sync" / "scheduled-tasks" / "cap-nhat-thang-ebm" / "SKILL.md"
 QUYEN = ROOT / "sync" / "quyen-lich-nen.json"
 LENH_KHOANG_TRONG = (
-    "python3 tools/tim_chung_cu_khoang_trong.py --ghi",
+    "python3 tools/tim_chung_cu_khoang_trong.py --phong-ngay --top 180",
     "python3 tools/hang_cho_ban_noi_tiep.py --ghi",
     "python3 tools/de_xuat_watchlist_khoang_trong.py --ghi",
 )

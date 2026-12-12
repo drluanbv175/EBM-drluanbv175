@@ -115,7 +115,10 @@
         "tools/test_vong_khoang_trong_20261212.py::test_ban_noi_tiep_trong_vault_tam_la_da_lap",
         "tools/test_vong_khoang_trong_20261212.py::test_so_duyet_doi_lam_vault_cu_va_nang_da_duyet",
         "tools/test_lich_thang_khoang_trong_20261212.py::test_buoc_4c_4d_4e_dung_thu_tu_truoc_goi_duyet",
-        "tools/test_lich_thang_khoang_trong_20261212.py::test_lenh_vong_khoang_trong_da_khai_quyen_lich"
+        "tools/test_lich_thang_khoang_trong_20261212.py::test_lenh_vong_khoang_trong_da_khai_quyen_lich",
+        "tools/test_tim_khoang_trong_phong_ngay_20261212.py::test_skill_4c_phong_nen_khong_tim_tien_canh",
+        "tools/test_tim_khoang_trong_phong_ngay_20261212.py::test_phong_nen_truyen_top_vao_luot_con",
+        "tools/test_tim_khoang_trong_phong_ngay_20261212.py::test_phong_ngay_tra_ngay_khong_mang"
       ]}
     },
     "KN-06": {
@@ -151,7 +154,9 @@
           "tools/test_so_xac_minh_lam_moi_obsidian_20261202.py::test_khi_thoat_phong_dung_lenh_o_nen_tach_tien_trinh",
           "tools/test_so_xac_minh_lam_moi_obsidian_20261202.py::test_lenh_phong_khop_cong_cu_xuat_obsidian_that",
           "tools/test_so_xac_minh_lam_moi_obsidian_20261202.py::test_ghi_so_thuc_su_goi_ham_danh_dau_sau_khi_ghi_thanh_cong",
-          "tools/test_dong_bo_ba_noi_vault_20261202.py::test_da_cu_theo_van_tay_doi_chieu_va_trang_dong_bo", "tools/test_mo_toan_van_endnote_20261203.py::test_van_tay_noi_dung_doi_khi_gan_them_toan_van_hay_tom_tat", "tools/test_mo_nhanh_moi_ho_so_20261203.py::test_van_tay_noi_dung_doi_khi_lo_mo_doi_khong_doi_theo_gio_do", "tools/test_obsidian_viec_cho_20261203.py::test_da_cu_thieu_trang_hoac_van_tay_lech_la_cu", "tools/test_obsidian_viec_cho_20261203.py::test_van_tay_muc_ngay_va_khong_phu_thuoc_ly_do_khong_do_duoc", "tools/test_ket_noi_n1_n6_20261205.py::test_dau_van_tay_phu_qms_bo_luu_tru", "tools/test_ket_noi_n1_n6_20261205.py::test_hom_viec_phong_doi_chieu_khi_cu_va_khong_bao_gio_nem", "tools/test_ket_noi_n1_n6_20261205.py::test_hom_viec_duoi_pytest_khong_phong_that_va_lam_moi_goi_doi_chieu", "tools/test_nhip_nen_ket_noi_20261209.py::test_bat_va_dia_xanh_lan_dau_thi_chay_va_ghi_luc", "tools/test_nhip_nen_ket_noi_20261209.py::test_toi_chu_ky_thi_chay_lai", "tools/test_nhip_nen_ket_noi_20261209.py::test_main_goi_nhip_va_ghi_ban_ghi_moi", "tools/test_nhip_nen_ket_noi_20261209.py::test_tep_cau_hinh_cua_repo_dung_khuon_va_bat_phai_co_loi_duyet", "tools/test_nhip_nen_ket_noi_20261209.py::test_nhip_that_chi_phong_doi_chieu_khi_can_va_luon_kiem_vault"
+          "tools/test_dong_bo_ba_noi_vault_20261202.py::test_da_cu_theo_van_tay_doi_chieu_va_trang_dong_bo", "tools/test_mo_toan_van_endnote_20261203.py::test_van_tay_noi_dung_doi_khi_gan_them_toan_van_hay_tom_tat", "tools/test_mo_nhanh_moi_ho_so_20261203.py::test_van_tay_noi_dung_doi_khi_lo_mo_doi_khong_doi_theo_gio_do", "tools/test_obsidian_viec_cho_20261203.py::test_da_cu_thieu_trang_hoac_van_tay_lech_la_cu", "tools/test_obsidian_viec_cho_20261203.py::test_van_tay_muc_ngay_va_khong_phu_thuoc_ly_do_khong_do_duoc", "tools/test_ket_noi_n1_n6_20261205.py::test_dau_van_tay_phu_qms_bo_luu_tru", "tools/test_ket_noi_n1_n6_20261205.py::test_hom_viec_phong_doi_chieu_khi_cu_va_khong_bao_gio_nem", "tools/test_ket_noi_n1_n6_20261205.py::test_hom_viec_duoi_pytest_khong_phong_that_va_lam_moi_goi_doi_chieu", "tools/test_nhip_nen_ket_noi_20261209.py::test_bat_va_dia_xanh_lan_dau_thi_chay_va_ghi_luc", "tools/test_nhip_nen_ket_noi_20261209.py::test_toi_chu_ky_thi_chay_lai", "tools/test_nhip_nen_ket_noi_20261209.py::test_main_goi_nhip_va_ghi_ban_ghi_moi", "tools/test_nhip_nen_ket_noi_20261209.py::test_tep_cau_hinh_cua_repo_dung_khuon_va_bat_phai_co_loi_duyet", "tools/test_nhip_nen_ket_noi_20261209.py::test_nhip_that_chi_phong_doi_chieu_khi_can_va_luon_kiem_vault",
+        "tools/test_tim_khoang_trong_phong_ngay_20261212.py::test_luot_nen_tu_gia_han_khoa_sau_moi_nguon",
+        "tools/test_tim_khoang_trong_phong_ngay_20261212.py::test_phong_ngay_khong_phong_chong_khi_khoa_con_hieu_luc"
         ],
         "ghi_chu": "Làm mới theo SỰ KIỆN (02/12/2026): mọi lần ghi sổ rút bài thành công trên sổ THẬT của cây có dữ liệu + cổng (ghi_so — một cửa duy nhất) đăng ký phóng `xuat_obsidian.py --phong-nen` ở NỀN lúc tiến trình thoát; công cụ ấy tự so băm (tươi thì không làm gì), có khoá, chặn khi số chủ đề giảm mạnh. Cộng hook đầu phiên (tu_sua_chua) + bước ⑩ sau bộ năm. Hạn tươi đo được = giác quan hòm việc (báo từ 48 giờ). CÒN HỞ NÓI THẬT: sửa tay dashboard giữa một phiên dài (không qua bộ năm, không ghi sổ) chỉ được làm mới ở đầu phiên kế tiếp — hòm việc canh từ 48 giờ. Đo đầu-cuối ngoài pytest 02/12/2026: ghi sổ ở thư mục thử ⇒ nhật ký chuỗi cho thấy `--phong-nen` rồi `--ap-dung --trong-nen` chạy thật. · Trang «Việc đang chờ» (03/12/2026): hòm việc sinh bảng xong (`hom_viec_mot_cua.lam_moi`, đầu phiên + tác vụ lịch) ⇒ phóng `xuat_obsidian.py --phong-nen`; `da_cu` so vân tay trang ở mức NGÀY (nội dung đổi hoặc sang ngày đo mới ⇒ cũ; đo lại cùng ngày y hệt ⇒ không ghi); độ cũ tính theo HÔM NAY bằng khối Bases sống trong trang. Lượt governor ghi mới mà hòm việc chưa làm mới ⇒ bắt ở `--kiem` đầu phiên kế tiếp (tu_sua_chua). · NHỊP NỀN THEO THỜI GIAN (09/12/2026): agent launchd 5 phút sẵn có (`tools/canh_dia_onedrive.py`) mỗi `chu_ky_phut` (mặc định 30), khi đĩa 🟢, gọi `doi_chieu_ba_noi.can_phong_lai` (so vân tay ~0,01 giây; bắt cả sửa TAY trong EndNote/dashboard) ⇒ `phong_nen()` và `xuat_obsidian.py --phong-nen` (tự so vân tay); chỉ đọc EndNote, 0 token. TẮT mặc định — bật là cài đặt lịch nền (TQ-09): `sync/nhip-nen-ket-noi.json` `\"bat\": true` + lời duyệt nguyên văn; khi còn tắt thì khe «CÒN HỞ» ở trên vẫn đúng."
       }
@@ -190,7 +195,8 @@
         "tools/test_xuat_obsidian_20261201.py::test_cong_chua_do_duoc_khong_xuat",
         "tools/test_obsidian_giac_quan_hom_viec_20261201.py::test_cam_bien_tu_loi_la_giac_quan_chet_khong_phai_on",
         "tools/test_dong_bo_ba_noi_vault_20261202.py::test_anh_chup_hong_khong_lam_sap_luot_dung",
-        "tools/test_obsidian_thay_doi_20261203.py::test_khong_nap_duoc_mo_dun_thi_tat_trang_luot_sinh_van_chay", "tools/test_ket_noi_n1_n6_20261205.py::test_doc_qms_doc_nguyen_van_va_bao_tep_hong"
+        "tools/test_obsidian_thay_doi_20261203.py::test_khong_nap_duoc_mo_dun_thi_tat_trang_luot_sinh_van_chay", "tools/test_ket_noi_n1_n6_20261205.py::test_doc_qms_doc_nguyen_van_va_bao_tep_hong",
+        "tools/test_tim_khoang_trong_phong_ngay_20261212.py::test_phong_ngay_hong_la_trang_ma_2"
       ]}
     },
     "KN-10": {

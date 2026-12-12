@@ -53,15 +53,17 @@ CÁC BƯỚC:
    xử đúng ca «bản đính chính bị rút» bác sĩ ĐÃ KÝ). Đính chính 14/11/2026: bước 4b cũ chạy lặp đúng lệnh xác minh đó sớm 3
    ngày (thiếu hai lượt phủ hub/mồ côi) và đọc mã 2 thành «có nguồn đã rút» — sai cho ca đính chính đã ký (mã 2 bật cả khi chỉ
    có khối «✅ … ĐÃ KÝ») ⇒ đã gỡ. Lượt này KHÔNG gọi công cụ sổ xác minh.
-4c. `python3 tools/tim_chung_cu_khoang_trong.py --ghi` — TÌM ỨNG VIÊN CHO KHOẢNG TRỐNG theo lịch (12/12/2026, nhóm G3 — bác sĩ:
-   «với các khoảng trống cũng phải tự động hoàn thiện giúp tôi»; thêm việc nền = TQ-09, chỉ có hiệu lực khi bác sĩ duyệt nguyên
-   văn). Chạy TRƯỚC bước 5 để ứng viên mới (đã kiểm rút bài, có PMID) vào được trần 7 thẻ của gói duyệt. Chỉ PubMed miễn phí
-   (liên kết tổng quan/phân tích gộp/guideline/RCT mới hơn nguồn), rút bài qua chuỗi 3 tầng; ghi `state/khoang-trong-ung-vien.json`
-   (ngoài git) rồi tự phóng làm mới vault. KHÔNG ghi EndNote, KHÔNG gọi API trả phí, KHÔNG sửa dashboard/watchlist, KHÔNG đổi
-   `decision`/`gradeLevel`. Mã thoát: 0 ổn · 2 KHÔNG hỏi được PubMed lần nào (⚪ — KHÔNG BAO GIỜ đọc thành «không có ứng viên»;
-   NCBI chặn IP thì không thử lại) · 3 không có khoảng trống để tìm. Mã khác 0 ⇒ ghi vào báo cáo bước 7, vẫn làm tiếp bước 5.
-4d. `python3 tools/hang_cho_ban_noi_tiep.py --ghi` — HÀNG CHỜ BẢN NỐI TIẾP cho khoảng trống (12/12/2026, nhóm G5; chạy SAU 4c vì
-   đọc chính tệp ứng viên 4c vừa ghi). Chỉ nhận ứng viên tổng quan hệ thống/phân tích gộp/guideline có năm MỚI HƠN nguồn và dấu
+4c. `python3 tools/tim_chung_cu_khoang_trong.py --phong-ngay --top 180` — TÌM ỨNG VIÊN CHO KHOẢNG TRỐNG theo lịch (12/12/2026,
+   nhóm G3 — bác sĩ: «với các khoảng trống cũng phải tự động hoàn thiện giúp tôi»; thêm việc nền = TQ-09, bác sĩ duyệt «Nâng và mở
+   PR G3» 12/12/2026). PHÓNG NỀN, KHÔNG CHỜ: đo 12/12 ≈ 9 giây/nguồn ⇒ 180 nguồn ≈ 27 phút, vượt trần 10 phút của một lệnh trong
+   lượt lịch; 720 nguồn chưa tìm ⇒ khoảng 4 tháng phủ hết (nguồn đã tìm trong 30 ngày tự bỏ qua). Khoá ngoài OneDrive chống phóng
+   chồng, lượt nền tự gia hạn khoá sau mỗi nguồn. Kết quả ghi `state/khoang-trong-ung-vien.json` (ngoài git) khi xong rồi tự làm
+   mới vault; 4d/4e/bước 5 của lượt NÀY dùng tệp hiện có, gói duyệt tuần (bước 1d) dùng kết quả mới trong ≤ 7 ngày. Chỉ PubMed
+   miễn phí (liên kết tổng quan/phân tích gộp/guideline/RCT mới hơn nguồn), rút bài qua chuỗi 3 tầng. KHÔNG ghi EndNote, KHÔNG gọi
+   API trả phí, KHÔNG sửa dashboard/watchlist, KHÔNG đổi `decision`/`gradeLevel`. Mã thoát: 0 đã phóng hoặc một lượt đang chạy ·
+   2 ⚪ KHÔNG phóng được (KHÔNG BAO GIỜ đọc thành «không có ứng viên»). Mã khác 0 ⇒ ghi vào báo cáo bước 7, vẫn làm tiếp.
+4d. `python3 tools/hang_cho_ban_noi_tiep.py --ghi` — HÀNG CHỜ BẢN NỐI TIẾP cho khoảng trống (12/12/2026, nhóm G5; đọc tệp ứng
+   viên HIỆN CÓ — lượt nền 4c xong thì lượt sau dùng). Chỉ nhận ứng viên tổng quan hệ thống/phân tích gộp/guideline có năm MỚI HƠN nguồn và dấu
    «✓ không phát hiện rút bài»; ghi `state/hang-cho-ban-noi-tiep.json` (ngoài git). `tran_ngan_sach` để null cho tới khi bác sĩ
    đặt (TQ-08) — lượt này KHÔNG chạy agent bản nối tiếp, KHÔNG gọi API, KHÔNG dùng mạng. Mã thoát: 0 xong · 2 ⚪ tệp ứng viên
    vắng/sai khuôn (KHÔNG đọc thành «không có bản nối tiếp nào») · 3 không có dữ liệu kho. Mã khác 0 ⇒ ghi vào báo cáo bước 7.
@@ -99,7 +101,8 @@ CÁC BƯỚC:
    toàn văn; danh sách bản nối tiếp (ưu tiên trước, kèm ước tính token); ⑨ chờ duyệt; toàn văn còn thiếu; đề xuất watchlist; thư
    mục có nội dung thật chưa có dashboard; kết quả từng chủ đề quét và từng bước hoàn thiện. Mã thoát của bước 6: 0 không có việc
    · 1 có việc cho bác sĩ · 2 KHÔNG ĐO ĐƯỢC (báo nguyên văn) · 3 tham số sai. Dòng ⚪ giữ nguyên là ⚪ — KHÔNG đọc thành đạt hay lỗi.
-   (c2) bước 4c — số nguồn đã tìm · số nguồn có ứng viên · số không hỏi được PubMed và mã thoát, chép đúng dòng công cụ in;
+   (c2) bước 4c — dòng trạng thái tệp hiện có (số nguồn đã tìm · có ứng viên · không hỏi được), dòng ⏳ đã phóng/đang chạy
+   và mã thoát, chép đúng dòng công cụ in;
    ⚪ giữ nguyên là ⚪.
    (c3) bước 4d/4e — số phiếu bản nối tiếp trong hàng chờ (kèm «trần ngân sách: chờ bác sĩ đặt» nếu null) · số chủ đề
    khoảng trống chưa canh và số đề xuất watchlist mới, mã thoát từng bước; ⚪ giữ nguyên là ⚪.

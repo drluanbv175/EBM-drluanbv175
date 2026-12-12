@@ -40,6 +40,26 @@ báo cáo có dòng «G3 … cần một câu duyệt TQ-09». Lượt lịch ch
   hàng chờ nhập `urllib` · đề xuất watchlist nhập `subprocess`.
 - `nguyen_tac_ket_noi.py kiem --chay`: ✅ 24/24 · 🔴 0 · khoá v1 · 191 chốt · 216 passed.
 
+## Bổ sung chiều 12/12 — nâng độ phủ 4c lên 180 nguồn/tháng, chạy nền
+**Lời bác sĩ (nguyên văn):** «Nâng và mở PR G3» (12/12/2026), trả lời đề xuất «nâng lên 180 nguồn/tháng trên nhánh G3 rồi mở PR».
+- **Đo (chỉ đọc):** 817 khoảng trống hiện hành · 721 nguồn riêng biệt · 720 nguồn chưa tìm trong 30 ngày (lượt 05/12 mới phủ 20).
+  Mặc định 20 nguồn/lượt tháng ⇒ ~36 tháng mới phủ hết. Chạy thử 3 nguồn (không ghi): 45 giây ⇒ ≈ 9 giây/nguồn kể cả kiểm rút
+  bài ⇒ 180 nguồn ≈ 27 phút, vượt trần 10 phút của một lệnh trong lượt lịch.
+- **Quyết định máy:** 4c đổi thành `python3 tools/tim_chung_cu_khoang_trong.py --phong-ngay --top 180` — phóng một lượt `--ghi` ở
+  nền (cơ chế `phong_nen` có sẵn, nay nhận `top`) rồi trả ngay; in trạng thái tệp hiện có để báo cáo (c2) có số. Lượt nền tự gia
+  hạn khoá sau mỗi nguồn (`_giu_khoa`) nên `--phong-nen` của phiên khác không phóng chồng dù lượt kéo dài quá `HAN_KHOA_GIAY`.
+  4d/4e/bước 5 của lượt tháng dùng tệp hiện có; gói duyệt tuần (bước 1d) dùng kết quả mới trong ≤ 7 ngày. 180 nguồn ≈ 540 lời gọi
+  PubMed cách 0,4 giây (dưới ngưỡng 3 lời gọi/giây của NCBI không khoá) ⇒ ~4 tháng phủ hết 720 nguồn. Đường `--phong-nen` của
+  `tu_sua_chua` (20 nguồn khi cũ) giữ nguyên.
+- `sync/quyen-lich-nen.json`: thay lệnh 4c đã khai bằng lệnh mới (cùng commit, BH173).
+- `tools/test_tim_khoang_trong_phong_ngay_20261212.py` (6 test, không mạng, không tiến trình thật) + 6 chốt THÊM vào sổ:
+  KN-05·obsidian ← SKILL/khai quyền chỉ lệnh nền · `--top` đi tới lượt con · tiến trình cha không gọi tìm/mạng; KN-07·obsidian ←
+  lượt nền gia hạn khoá · không phóng chồng khi khoá còn hiệu lực; KN-09·obsidian ← phóng hỏng ⇒ ⚪ mã 2.
+- **Kiểm:** test mới 6/6; 4 tệp khoảng trống 104 passed; bộ lịch nền + quyền lịch 227 passed; `ruff` sạch; đột biến **9/9** bị bắt
+  rồi phục hồi xanh (bỏ `--top` · bỏ kiểm khoá · phóng hỏng trả 0 · không gia hạn khoá ×2 · không truyền top · cha gọi tìm · khai
+  quyền/SKILL 4c về tiền cảnh).
+- **Hoàn tác riêng phần này:** đổi lại 4c và dòng khai về `--ghi` (20 nguồn tiền cảnh); cờ `--phong-ngay` không ai gọi thì vô hại.
+
 ## Hoàn tác
 Revert PR (SKILL + sổ quyền + test + 4 chốt + nhật ký này). Đã áp quyền thì chạy lại `python3 tools/quyen_lich_nen.py --ap-dung`
 (gỡ quyền thừa). Tắt riêng từng bước không cần revert: `EBM_HANG_CHO_NOI_TIEP=tat`, `EBM_DE_XUAT_WATCHLIST_KHOANG_TRONG=tat`.
