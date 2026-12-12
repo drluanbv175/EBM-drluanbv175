@@ -471,7 +471,17 @@ def _khoa_dang_chay() -> bool:
         return False
 
 
-def phong_nen(goc: Path, spawner=None) -> bool:
+def _giu_khoa() -> None:
+    """Lượt nền chạy dài (lịch tháng 180 nguồn ≈ 27 phút, đo 12/12/2026) tự gia hạn khoá sau mỗi nguồn — khoá chỉ hết hạn
+    `HAN_KHOA_GIAY` sau khi tiến trình thật sự dừng, nên `--phong-nen` của phiên khác không phóng chồng lượt đang chạy."""
+    try:
+        os.utime(TEP_KHOA)
+    except OSError:
+        pass
+
+
+def phong_nen(goc: Path, spawner=None, top: int | None = None) -> bool:
+    """Phóng một lượt `--ghi` ở nền (tách phiên, không chờ). `top` None ⇒ giữ mặc định `TOP_MAC_DINH` của lượt con."""
     if _khoa_dang_chay():
         return False
     try:
@@ -479,7 +489,10 @@ def phong_nen(goc: Path, spawner=None) -> bool:
         TEP_KHOA.write_text(str(os.getpid()), encoding="utf-8")
     except OSError:
         return False
-    lenh = [sys.executable, str(Path(__file__).resolve()), "--ghi", "--trong-nen", "--goc", str(goc)]
+    lenh = [sys.executable, str(Path(__file__).resolve()), "--ghi"]
+    if top is not None:
+        lenh += ["--top", str(max(1, int(top)))]
+    lenh += ["--trong-nen", "--goc", str(goc)]
     if spawner is not None:
         spawner(lenh)
         return True
@@ -515,6 +528,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--lam-lai", action="store_true", help="tìm lại cả nguồn đã tìm trong %d ngày" % HAN_NGAY)
     ap.add_argument("--kiem", action="store_true", help="không mạng: mã 1 khi chưa tìm hoặc lượt gần nhất quá %d ngày" % HAN_NGAY)
     ap.add_argument("--phong-nen", action="store_true", help="phóng --ghi ở nền nếu --kiem báo cũ")
+    ap.add_argument("--phong-ngay", action="store_true",
+                    help="phóng NGAY một lượt --ghi ở nền với --top đã cho (lượt lịch tháng; khoá chống phóng chồng vẫn áp)")
     ap.add_argument("--trong-nen", action="store_true", help=argparse.SUPPRESS)
     ap.add_argument("--goc", default=None, help="thư mục chứa EBM-Dashboards/ và state/ (mặc định như xuat_obsidian)")
     a = ap.parse_args(argv)
@@ -529,6 +544,18 @@ def main(argv: list[str] | None = None) -> int:
         if cu_qua and phong_nen(goc):
             print("⏳ Đã phóng lượt tìm ứng viên cho khoảng trống ở nền (%s)" % mo_ta)
         return 0
+    if a.phong_ngay:
+        # Lượt lịch tháng (12/12/2026): 180 nguồn ≈ 27 phút > trần 10 phút của một lệnh trong lượt lịch ⇒ phóng nền, không chờ.
+        # In trạng thái tệp HIỆN CÓ (lượt trước) để báo cáo có số; kết quả lượt nền vào tệp khi xong.
+        print("Ứng viên chứng cứ cho khoảng trống (tệp hiện có): " + tinh_trang(cu, hom_nay)[1])
+        if _khoa_dang_chay():
+            print("⏳ Một lượt tìm ứng viên đang chạy ở nền (khoá còn hiệu lực) — không phóng chồng")
+            return 0
+        if phong_nen(goc, top=a.top):
+            print("⏳ Đã phóng lượt tìm ứng viên %d nguồn ở nền — kết quả ghi %s khi xong" % (max(1, a.top), duong_tep(goc).name))
+            return 0
+        print("⚪ KHÔNG phóng được lượt tìm ứng viên ở nền (không ghi được khoá hoặc không tạo được tiến trình)", file=sys.stderr)
+        return 2
     try:
         kts, loi = khoang_trong_hien_hanh(goc, cu)
         if loi:
@@ -540,7 +567,13 @@ def main(argv: list[str] | None = None) -> int:
         if not pmids:
             print("✓ Mọi nguồn ưu tiên đã tìm trong %d ngày — dùng --lam-lai để tìm lại." % HAN_NGAY)
             return 0
-        moi, hoi_duoc = tim(pmids)
+        if a.trong_nen:
+            def _in_ra(s: str) -> None:
+                print(s)
+                _giu_khoa()
+            moi, hoi_duoc = tim(pmids, in_ra=_in_ra)
+        else:
+            moi, hoi_duoc = tim(pmids)
         gan_rut_bai(moi, goc=goc)
         for k, r in moi.items():
             for u in r.get("ung_vien") or []:
