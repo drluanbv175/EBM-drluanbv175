@@ -53,6 +53,13 @@ CÁC BƯỚC:
    xử đúng ca «bản đính chính bị rút» bác sĩ ĐÃ KÝ). Đính chính 14/11/2026: bước 4b cũ chạy lặp đúng lệnh xác minh đó sớm 3
    ngày (thiếu hai lượt phủ hub/mồ côi) và đọc mã 2 thành «có nguồn đã rút» — sai cho ca đính chính đã ký (mã 2 bật cả khi chỉ
    có khối «✅ … ĐÃ KÝ») ⇒ đã gỡ. Lượt này KHÔNG gọi công cụ sổ xác minh.
+4c. `python3 tools/tim_chung_cu_khoang_trong.py --ghi` — TÌM ỨNG VIÊN CHO KHOẢNG TRỐNG theo lịch (12/12/2026, nhóm G3 — bác sĩ:
+   «với các khoảng trống cũng phải tự động hoàn thiện giúp tôi»; thêm việc nền = TQ-09, chỉ có hiệu lực khi bác sĩ duyệt nguyên
+   văn). Chạy TRƯỚC bước 5 để ứng viên mới (đã kiểm rút bài, có PMID) vào được trần 7 thẻ của gói duyệt. Chỉ PubMed miễn phí
+   (liên kết tổng quan/phân tích gộp/guideline/RCT mới hơn nguồn), rút bài qua chuỗi 3 tầng; ghi `state/khoang-trong-ung-vien.json`
+   (ngoài git) rồi tự phóng làm mới vault. KHÔNG ghi EndNote, KHÔNG gọi API trả phí, KHÔNG sửa dashboard/watchlist, KHÔNG đổi
+   `decision`/`gradeLevel`. Mã thoát: 0 ổn · 2 KHÔNG hỏi được PubMed lần nào (⚪ — KHÔNG BAO GIỜ đọc thành «không có ứng viên»;
+   NCBI chặn IP thì không thử lại) · 3 không có khoảng trống để tìm. Mã khác 0 ⇒ ghi vào báo cáo bước 7, vẫn làm tiếp bước 5.
 5. GÓI DUYỆT CHỨNG CỨ: dùng công cụ Read đọc `sync/scheduled-tasks/goi-duyet-tuan-ebm/SKILL.md` (QUY TRÌNH gói duyệt — không
    còn là tác vụ lịch riêng) rồi làm TRỌN «QUY TRÌNH» 0–7, các mục «Bổ sung» và «BƯỚC CUỐI BẮT BUỘC» đúng như viết ở đó (đúng
    lệnh, đúng luật cứng: ≤7 thẻ CANDIDATE, kiểm rút bài, đọc toàn văn, mẫu thẻ, hòm thư bác sĩ, gửi tệp). Gói xuất
@@ -81,6 +88,8 @@ CÁC BƯỚC:
    toàn văn; danh sách bản nối tiếp (ưu tiên trước, kèm ước tính token); ⑨ chờ duyệt; toàn văn còn thiếu; đề xuất watchlist; thư
    mục có nội dung thật chưa có dashboard; kết quả từng chủ đề quét và từng bước hoàn thiện. Mã thoát của bước 6: 0 không có việc
    · 1 có việc cho bác sĩ · 2 KHÔNG ĐO ĐƯỢC (báo nguyên văn) · 3 tham số sai. Dòng ⚪ giữ nguyên là ⚪ — KHÔNG đọc thành đạt hay lỗi.
+   (c2) bước 4c — số nguồn đã tìm · số nguồn có ứng viên · số không hỏi được PubMed và mã thoát, chép đúng dòng công cụ in;
+   ⚪ giữ nguyên là ⚪.
    (d) bước 6b — chép nguyên các dòng tóm tắt từng việc mà công cụ in (số dashboard đã chấm, số mục nghi lạc, đường báo
    cáo; số công cụ đề cương đã chạy; CAFÉ-S cổng critical) và mã thoát; dòng ⚪ giữ nguyên là ⚪.
 
