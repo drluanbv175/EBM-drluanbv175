@@ -233,6 +233,20 @@
     "KNT-08": "666c006d2d0394f5e185257e859ec4aa6d04008eddc63dc809b61da2b2883741"
    },
    "bam_ban_ghi": "0932a29d634b504a0a9e8e0b29bb1ff901534873a63d9ed5614bd40f8fd56348"
+  },
+  {
+   "truoc": "0932a29d634b504a0a9e8e0b29bb1ff901534873a63d9ed5614bd40f8fd56348",
+   "ngay": "2026-12-12",
+   "vai": "BAC_SI",
+   "loai": "duyet",
+   "loi_nguyen_van": "Khoá phiên bản 2 chuẩn kết nối (TQ-11)",
+   "pham_vi": [
+    "KNT-08"
+   ],
+   "bam": {
+    "KNT-08": "40452672e9756449fa2c51a9b5ec6ee1e4cb19cf64e2f1b84974a1600c958362"
+   },
+   "bam_ban_ghi": "f8032220e84651a0686d649d18ce2dedfcb5e7f747b4a1fdeb0c914717c1d11e"
   }
  ]
 }
