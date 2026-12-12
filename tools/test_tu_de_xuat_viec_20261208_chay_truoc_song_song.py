@@ -241,15 +241,60 @@ def test_moi_loi_dat_truoc_khop_mot_dong_goi_trong_main() -> None:
     main = ham["main"]
     assert _cac_goi(main, "_dat_truoc_giac_quan_cham"), "main không gọi _dat_truoc_giac_quan_cham"
     assert len(dat) >= 8, f"chỉ còn {len(dat)} giác quan đặt trước — kiểm lại bản vá tốc độ"
+    # Nơi tiêu thụ: main + các hàm cấp mô-đun main gọi TRỰC TIẾP (12/12/2026: NTD-11 được gọi trong ap_nguyen_tac_duyet).
+    noi = [main] + [ham[t] for t in sorted({c.func.id for c in ast.walk(main) if isinstance(c, ast.Call)
+                                            and isinstance(c.func, ast.Name)} & set(ham) - {"_dat_truoc_giac_quan_cham"})]
     for g in dat:
         ten = g.args[0].id
         f = getattr(M, ten)
         assert hasattr(f, "_tham_so_ra"), f"{ten} chưa bọc @_co_the_chay_truoc — _chay_truoc sẽ bỏ qua"
         bo = f._tham_so_ra
         muon = _chu_ky(list(g.args[1:]), g.keywords, bo)
-        co = [_chu_ky(list(c.args), c.keywords, bo) for c in _cac_goi(main, ten)]
-        assert muon in co, f"đặt trước `{ast.unparse(g)}` không khớp dòng gọi nào của {ten} trong main"
+        co = [_chu_ky(list(c.args), c.keywords, bo) for n in noi for c in _cac_goi(n, ten)]
+        assert muon in co, f"đặt trước `{ast.unparse(g)}` không khớp dòng gọi nào của {ten} trong main (hay hàm main gọi)"
 
+
+def test_giac_quan_cuoi_luot_duoc_dat_truoc_20261212() -> None:
+    """YC-21 (12/12/2026): đo trên máy thật, nửa sau của main còn ba giác quan chỉ đọc chạy TUẦN TỰ trên đường găng — skill
+    tài khoản 4,5 · PR chờ gộp 2,1 · NTD-11 (lời duyệt hết hiệu lực, trong `ap_nguyen_tac_duyet`) 9,6 giây; lượt sau khởi
+    động máy (tải ~11) đo 165 > 120 giây. Ba giác quan này phải nằm trong `_dat_truoc_giac_quan_cham`, và `ap_nguyen_tac_duyet`
+    phải lấy NTD-11 qua lớp bọc `loi_duyet_het_hieu_luc` (gọi thẳng `nguyen_tac_duyet` ⇒ bỏ qua kết quả chạy trước)."""
+    cay = ast.parse(_TEP.read_text(encoding="utf-8"))
+    ham = {n.name: n for n in cay.body if isinstance(n, ast.FunctionDef)}
+    dat = {g.args[0].id for g in _cac_goi(ham["_dat_truoc_giac_quan_cham"], "_chay_truoc")}
+    thieu = {"giac_quan_skill_tai_khoan", "giac_quan_pr_cho_gop", "loi_duyet_het_hieu_luc"} - dat
+    assert not thieu, f"chưa đặt trước: {sorted(thieu)}"
+    assert _cac_goi(ham["ap_nguyen_tac_duyet"], "loi_duyet_het_hieu_luc"), "ap_nguyen_tac_duyet không lấy NTD-11 qua lớp bọc"
+
+
+def test_ntd11_dat_truoc_loi_van_thanh_giac_quan_chet(monkeypatch) -> None:
+    """Lỗi của NTD-11 ở luồng nền phải ném lại ĐÚNG CHỖ trong `ap_nguyen_tac_duyet` ⇒ giác quan chết (⚪) và bảng giữ nguyên —
+    như khi chạy tuần tự; không được nuốt lỗi thành «không có lời duyệt hết hiệu lực»."""
+    def _hong(goc_mea):
+        raise ValueError("so-nguyen-tac-hong")
+    boc = M._co_the_chay_truoc(_hong)
+    monkeypatch.setattr(M, "loi_duyet_het_hieu_luc", boc)
+    assert M._chay_truoc(M.loi_duyet_het_hieu_luc, M._GOC_MEA)
+    dong = [(2, "🤖", "việc thử", "lệnh thử")]
+    assert M.ap_nguyen_tac_duyet(list(dong)) == dong
+    assert any("nguyên tắc duyệt" in str(x) and "ValueError" in str(x) for x in _chung(M._GIAC_QUAN_CHET))
+
+
+def test_ntd11_than_ham_that_khong_nuot_loi_cua_nguyen_tac_duyet(monkeypatch, tmp_path) -> None:
+    """Thân THẬT của `loi_duyet_het_hieu_luc` (không thay bằng hàm giả): `nguyen_tac_duyet` ném lỗi ⇒ lỗi đi qua luồng nền
+    tới `ap_nguyen_tac_duyet` ⇒ giác quan chết mang đúng tên lỗi, bảng giữ nguyên. Bắt đột biến bọc try/except trong thân
+    hàm (nuốt lỗi thành «0 lời duyệt hết hiệu lực» = xanh giả)."""
+    (tmp_path / "tools").mkdir()
+    (tmp_path / "tools" / "nguyen_tac_duyet.py").write_text(
+        "class LoiNtd11Gia(Exception):\n    pass\n\n\n"
+        "def giac_quan_loi_duyet_het_hieu_luc(goc_mea=None):\n    raise LoiNtd11Gia('so-nguyen-tac-hong')\n\n\n"
+        "def chuan_hoa(ds):\n    return ds, {'ngoai_danh_muc': [], 'he_con_viec': []}\n",
+        encoding="utf-8", newline="\n")
+    monkeypatch.setattr(M, "REPO", tmp_path)
+    assert M._chay_truoc(M.loi_duyet_het_hieu_luc, M._GOC_MEA)
+    dong = [(2, "🤖", "việc thử", "lệnh thử")]
+    assert M.ap_nguyen_tac_duyet(list(dong)) == dong
+    assert any("nguyên tắc duyệt" in str(x) and "LoiNtd11Gia" in str(x) for x in _chung(M._GIAC_QUAN_CHET))
 
 def test_main_van_goi_truc_tiep_cam_bien_commit_nhieu_nhanh() -> None:
     """BH119: khối ⑦c của main phải GỌI `dem_commit_chua_co_tren_remote` — bản vá tốc độ không được tháo lời gọi đó."""

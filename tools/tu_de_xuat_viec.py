@@ -913,6 +913,7 @@ def giac_quan_no_toan_van(dash_dir: Path, hom_nay: dt.date | None = None) -> lis
     return ra
 
 
+@_co_the_chay_truoc
 def giac_quan_skill_tai_khoan(bundle: Path | None = None, hub: Path | None = None,
                               ra: Path | None = None) -> list[tuple[int, str, str]]:
     """Skill của bác sĩ trên TÀI KHOẢN claude.ai cũ hơn repo (04/10/2026, BH163).
@@ -2200,6 +2201,7 @@ def ghi_anh_chup_pr_mo(mo: dict[str, list[int]], du: dict[str, bool], bay_gio: d
         return False
 
 
+@_co_the_chay_truoc
 def giac_quan_pr_cho_gop(cac_repo: list[tuple[str, Path]], chay=None, bay_gio: dt.datetime | None = None,
                          chay_ptd=None, anh_chup: Path | None = None) -> list[tuple]:
     """PR MỞ đang chờ bác sĩ gộp ở cả hai repo (HV-04, kiểm toàn diện 02/10/2026: 11 PR mở mà 0 cảm biến đếm).
@@ -3748,6 +3750,18 @@ def ghi_json(de_xuat: list, chet: list[str], tep: Path, so_giac_quan: int, chua_
     os.replace(tam, tep)
 
 
+@_co_the_chay_truoc
+def loi_duyet_het_hieu_luc(goc_mea: Path) -> tuple[list, list[str]]:
+    """Phần NTD-11 của ⑭ — (việc 👤 «lời duyệt hết hiệu lực», lý do không đo được) từ
+    `nguyen_tac_duyet.giac_quan_loi_duyet_het_hieu_luc`. Chỉ ĐỌC và không phụ thuộc bảng việc đã dựng, nên được đặt trước ở
+    luồng nền (12/12/2026, YC-21: đo trên máy thật phần này 9,6 giây — gọi `buoc_dang_mo.py` — nằm trên đường găng ở CUỐI
+    lượt, sau mọi giác quan khác). Lỗi nạp/đo ném ra nguyên vẹn để `ap_nguyen_tac_duyet` ghi giác quan chết như cũ."""
+    sp = _ilu_mea.spec_from_file_location("_ntd11_tdxv", REPO / "tools" / "nguyen_tac_duyet.py")
+    ntd = _ilu_mea.module_from_spec(sp)
+    sp.loader.exec_module(ntd)
+    return ntd.giac_quan_loi_duyet_het_hieu_luc(goc_mea=goc_mea)
+
+
 def ap_nguyen_tac_duyet(de_xuat: list) -> list:
     """Áp nguyên tắc duyệt NTD-00..15 trước khi ghi/in bảng — xem `tools/nguyen_tac_duyet.py`.
 
@@ -3759,7 +3773,7 @@ def ap_nguyen_tac_duyet(de_xuat: list) -> list:
         sp = _ilu_mea.spec_from_file_location("_ntd_tdxv", REPO / "tools" / "nguyen_tac_duyet.py")
         ntd = _ilu_mea.module_from_spec(sp)
         sp.loader.exec_module(ntd)
-        them, chet = ntd.giac_quan_loi_duyet_het_hieu_luc(goc_mea=_GOC_MEA)
+        them, chet = loi_duyet_het_hieu_luc(_GOC_MEA)
         for x in chet:
             _ghi_chet(["", "nguyên tắc duyệt"], x)
         moi, bc = ntd.chuan_hoa(list(de_xuat) + list(them))
@@ -4341,6 +4355,12 @@ def _dat_truoc_giac_quan_cham() -> None:
     _chay_truoc(giac_quan_governor_nghien_cuu)
     _chay_truoc(giac_quan_agent_lech, REPO / ".claude" / "agents", _GOC_MEA / ".claude" / "agents",
                 doc_origin=_doc_agent_origin_y_khoa, doc_pr_mo=_doc_agent_pr_mo)
+    # 12/12/2026 (YC-21): ba giác quan chỉ đọc chạy ở NỬA SAU của main — trước đây tuần tự trên đường găng (đo: skill tài
+    # khoản 4,5 · PR chờ gộp 2,1 · NTD-11 9,6 giây). Đối số TRÙNG dòng gọi (chốt khớp dòng gọi). Giác quan PR chỉ ghi ảnh
+    # chụp state/pr-mo-anh-chup.json (ghi đè, không giác quan nào của lượt đọc lại) nên chạy sớm không đổi kết quả.
+    _chay_truoc(giac_quan_skill_tai_khoan)
+    _chay_truoc(giac_quan_pr_cho_gop, [("gốc", REPO), ("y khoa", _GOC_MEA)] if _GOC_MEA.exists() else [("gốc", REPO)])
+    _chay_truoc(loi_duyet_het_hieu_luc, _GOC_MEA)
 
 
 if __name__ == "__main__":
