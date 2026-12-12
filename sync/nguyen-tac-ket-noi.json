@@ -188,7 +188,12 @@
       "endnote": {
         "chot": [
           "tools/test_endnote_da_nen_cau_hinh_20261015.py::test_ngoai_mac_chua_cau_hinh_chi_thang_xuat_xml_khong_day_ghi_cau_hinh",
-          "tools/test_endnote_da_nen_cau_hinh_20261015.py::test_sua_abstract_ngoai_mac_xet_nen_tang_truoc_cau_hinh"
+          "tools/test_endnote_da_nen_cau_hinh_20261015.py::test_sua_abstract_ngoai_mac_xet_nen_tang_truoc_cau_hinh",
+          "tools/test_ci_macos_chot_ket_noi_20261212.py::test_co_dung_mot_job_macos_latest_co_tran_va_ghim_sha",
+          "tools/test_ci_macos_chot_ket_noi_20261212.py::test_job_macos_chay_bo_chot_6_6_bang_kiem_chay_khong_chay_ca_tools",
+          "tools/test_ci_macos_chot_ket_noi_20261212.py::test_bai_st_flags_duoc_canh_co_that_va_dung_la_bai_st_flags",
+          "tools/test_ci_macos_chot_ket_noi_20261212.py::test_buoc_st_flags_chi_xanh_khi_bai_pass_that",
+          "tools/test_ci_macos_chot_ket_noi_20261212.py::test_ci_ok_doi_job_macos_xanh_huy_hay_bo_qua_cung_la_do"
         ],
         "ghi_chu": "Bác sĩ chỉ dùng MacBook (nguyên văn 02/12/2026: «Tôi không sử dụng Windows cho hệ thống và chỉ dùng Macbook») nên không có máy Windows thật để đo; nguyên văn KN-10 (§6.6, bác sĩ duyệt sửa 02/12/2026: «duyệt sửa KN-10») coi ô ĐẠT khi CI windows-latest chạy thật mọi chốt (dữ liệu giả; chốt bị bỏ qua thì CI đỏ — bài `test_chot_that_cua_he_khong_bi_bo_qua_tren_moi_truong_dang_chay`) và chốt suy giảm giả lập `sys.platform` xanh. Phần ghi EndNote (AppleScript) chỉ chạy trên macOS: ngoài Mac chỉ xuất XML, không đẩy cấu hình, không lỗi. Khi bác sĩ dùng Windows với kho thật thì ô trở lại ⚪ cho đến khi đo."
       },

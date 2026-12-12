@@ -91,17 +91,69 @@ jobs:
           python tools/kiem_suc_khoe_agent.py
           python -m pytest tools/ -q -rs
 
+  # 12/12/2026 — lane macOS THẬT, HẸP: chỉ bộ chốt §6.6 (kết nối EndNote · Obsidian) + bài st_flags.
+  # Vì sao: ba lane trên đều Linux/Windows, nên bài `test_tep_chua_tai_dem_co_dataless` (đếm tệp EndNote «chỉ còn trên mây»
+  # bằng `os.stat_result.st_flags` — thuộc tính CHỈ macOS/BSD có) tự skip ở mọi lane: từ ngày viết (19/10/2026) chưa một lần
+  # chạy thật trên CI, mà «skipped» không làm CI đỏ. Lane «ubuntu + 3.14» chỉ phủ BẢN Python của máy Mac, không phủ HỆ ĐIỀU HÀNH.
+  # Hẹp có chủ ý: không chạy cả `pytest tools/` (đã có ở ba lane trên) — đo 12/12 trên bản sao trần, venv chỉ có pytest,
+  # HOME giả: `kiem --chay` = 140 chốt / 154 test pass, 0 skip, ~10 giây. Python 3.14 = máy Mac thật của bác sĩ (3.14.6).
+  # Không cần cờ bật/tắt: job chạy ở mọi push như ba lane trên. Cần bác sĩ kiểm chứng.
+  kiem-ket-noi-macos:
+    runs-on: macos-latest
+    timeout-minutes: 10     # đo cục bộ ~10 giây chạy chốt + khởi động runner; trần để job treo không ăn hàng giờ
+    defaults:
+      run:
+        shell: bash
+    env:
+      PYTHONUTF8: "1"
+      PYTHONIOENCODING: "utf-8"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.14"
+
+      - name: Cài pytest (bản sao trần — chốt §6.6 không cần gói nào khác)
+        run: pip install pytest
+
+      # `kiem --chay` ĐỎ (mã 1) khi một chốt đỏ HOẶC bị bỏ qua lúc chạy thật — skip không bao giờ được tính là đạt.
+      - name: Bộ chốt §6.6 kết nối ngoài — chạy THẬT trên macOS (skip là ĐỎ)
+        run: python tools/nguyen_tac_ket_noi.py kiem --chay
+
+      # Bài st_flags KHÔNG khai trong sổ chốt: sổ được chạy thật ở cả ba lane Linux/Windows (bài
+      # `test_chot_that_cua_he_khong_bi_bo_qua_tren_moi_truong_dang_chay`), nơi bài này buộc phải skip ⇒ sẽ đỏ oan. Vì vậy
+      # canh riêng ở đây, bằng CHÍNH phép đo «bỏ qua = đỏ» của tools/nguyen_tac_ket_noi.py (một nguồn), thêm: phải PASS thật
+      # (xfail/không thu được bài cũng đỏ). Chốt tĩnh + hành vi: tools/test_ci_macos_chot_ket_noi_20261212.py.
+      - name: Skip là ĐỎ — bài st_flags (SF_DATALESS) PHẢI chạy thật trên macOS
+        shell: python
+        run: |
+          import re
+          import sys
+          sys.path.insert(0, "tools")
+          import nguyen_tac_ket_noi as N
+          CHOT = "tools/test_endnote_ket_noi_20261019.py::test_tep_chua_tai_dem_co_dataless"
+          ma, ghi = N.chay_chot_test({"o": [{"chot": [CHOT]}]}, py=sys.executable)
+          print(ghi)
+          if ma == 0 and not re.search(r"\b1 passed\b", ghi):
+              print("🔴 bài st_flags không PASS thật (xfail/không thu được) — không đo được, KHÔNG phải đạt", file=sys.stderr)
+              ma = 1
+          sys.exit(ma)
+
   # MỘT tên kiểm tra ổn định cho «bảo vệ nhánh»: bật required check chỉ cần khai `ci-ok`, đổi ma trận không phải sửa lại cài đặt.
   ci-ok:
     name: ci-ok
     if: always()
-    needs: [kiem-tinh]
+    needs: [kiem-tinh, kiem-ket-noi-macos]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
-      - name: Mọi lane kiem-tinh phải xanh (huỷ/bỏ qua cũng là ĐỎ)
+      - name: Mọi lane kiem-tinh + lane macOS phải xanh (huỷ/bỏ qua cũng là ĐỎ)
         env:
           KET_QUA: ${{ needs.kiem-tinh.result }}
+          KET_QUA_MACOS: ${{ needs.kiem-ket-noi-macos.result }}
         run: |
           [ "$KET_QUA" = "success" ] || { echo "kiem-tinh: $KET_QUA" >&2; exit 1; }
-          echo "✅ mọi lane kiem-tinh xanh"
+          [ "$KET_QUA_MACOS" = "success" ] || { echo "kiem-ket-noi-macos: $KET_QUA_MACOS" >&2; exit 1; }
+          echo "✅ mọi lane kiem-tinh + lane macOS xanh"
