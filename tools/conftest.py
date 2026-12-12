@@ -17,6 +17,12 @@ Quy ước (cùng họ ⚪ «bỏ qua CÓ KHAI BÁO» của chot_hoi_quy_bai_hoc
 """
 from __future__ import annotations
 
+import fnmatch
+import ipaddress
+import json
+import os
+import re
+import socket
 import tempfile
 from pathlib import Path
 
@@ -278,3 +284,220 @@ def pytest_sessionfinish(session, exitstatus):
         print(dong)
     if os.environ.get("CI") and session.exitstatus == 0:
         session.exitstatus = 1
+
+
+# ── 12/12/2026 (KN-11): TEST KẾT NỐI ENDNOTE · OBSIDIAN CHẠY KÍN MẠNG ──────────────────────────────────────────────────────
+# Phát hiện thật (phiên rà cổng 12/12; đo lại cùng ngày bằng plugin đếm socket): hai test của
+# `test_bien_nhan_toan_van_tltk_20261118.py` gọi `_chay_bien_nhan` mà không tiêm đường tra PMID ⇒ `phan_giai_luan_cu` mặc
+# định tra PubMed eutils THẬT (mỗi test 1 getaddrinfo + 1 create_connection + 1 connect :443 — 6 lời gọi mạng, 2 kết nối
+# TCP) mà vẫn PASS, vì `phan_giai_pmid` nuốt mọi lỗi mạng thành «không đo được». Kết quả test phụ thuộc IP thoát/VPN/NCBI
+# chặn mà không ai thấy. Nay: mọi test thuộc PHẠM VI KÍN MẠNG chạy với socket bị chặn ra ngoài máy (loopback 127/8 · ::1 ·
+# «localhost» và socket AF_UNIX vẫn được). Mỗi lần định mở mạng: (1) ném `KetNoiMangBiChan` — không kết nối thật; (2) GHI
+# LẠI và `_danh_do_khi_mo_mang` làm test ĐỎ ở báo cáo kể cả khi mã nuốt lỗi (không trông vào lỗi có lọt ra hay không).
+# Phạm vi = mọi tệp test có chốt trong sổ `sync/nguyen-tac-ket-noi.json` (đọc SỐNG — chốt mới vào sổ là tự kín mạng) ∪ họ
+# tệp EndNote/Obsidian (`HO_TEP_KIN_MANG`) ∪ `TEP_KIN_MANG_TUONG_MINH`. Sổ đọc hỏng ⇒ kín mạng TOÀN BỘ tools/ (chiều an
+# toàn), không bao giờ mở. KHÔNG có biến môi trường tắt. Chỉ vá socket trong tiến trình pytest — tiến trình con không được
+# phủ. Chốt: tools/test_kin_mang_chot_ket_noi_20261212.py (ô KN-11 × EndNote của sổ).
+TEP_SO_CHOT_KET_NOI = REPO / "sync" / "nguyen-tac-ket-noi.json"
+_CHOT_TEST_KET_NOI = re.compile(r"^tools/([A-Za-z0-9_]+\.py)::")
+HO_TEP_KIN_MANG = ("test_endnote*.py", "test_obsidian*.py", "test_xuat_obsidian*.py", "test_doi_chieu*.py")
+TEP_KIN_MANG_TUONG_MINH = frozenset({
+    "test_bien_nhan_toan_van_tltk_20261118.py",   # nap_endnote_de_tai: biên nhận toàn văn qua EndNote (2 test từng gọi PubMed)
+    "test_kin_mang_chot_ket_noi_20261212.py",      # chính chốt kín mạng
+})
+_PHAM_VI_KIN_MANG: list = []   # bộ đệm MỘT lần mỗi phiên pytest: [frozenset[str] | None]
+_VANG = object()               # dấu «thuộc tính không có sẵn trong __dict__» khi gỡ bản vá socket
+
+
+def tep_trong_so_chot_ket_noi(so: Path = TEP_SO_CHOT_KET_NOI) -> frozenset[str]:
+    """Tên tệp test (trong tools/) có ít nhất một chốt `tools/<tệp>.py::<test>` ở sổ chốt kết nối. Đọc hỏng ⇒ NÉM —
+    người gọi quyết chiều an toàn (`pham_vi_kin_mang`)."""
+    d = json.loads(Path(so).read_text(encoding="utf-8"))
+    ra: set[str] = set()
+    for nguyen_tac in d["ma_tran"].values():
+        for o in nguyen_tac.values():
+            for chot in o.get("chot") or []:
+                m = _CHOT_TEST_KET_NOI.match(str(chot))
+                if m:
+                    ra.add(m.group(1))
+    return frozenset(ra)
+
+
+def pham_vi_tu_so(so: Path = TEP_SO_CHOT_KET_NOI) -> frozenset[str] | None:
+    """Tập tên tệp có chốt trong sổ; None = sổ đọc hỏng ⇒ `tep_kin_mang` kín mạng MỌI tệp (fail-closed, không mở)."""
+    try:
+        return tep_trong_so_chot_ket_noi(so)
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return None
+
+
+def pham_vi_kin_mang() -> frozenset[str] | None:
+    """`pham_vi_tu_so()` của sổ thật, đọc MỘT lần mỗi phiên pytest."""
+    if not _PHAM_VI_KIN_MANG:
+        _PHAM_VI_KIN_MANG.append(pham_vi_tu_so())
+    return _PHAM_VI_KIN_MANG[0]
+
+
+def tep_kin_mang(ten_tep: str, trong_so: frozenset[str] | None) -> bool:
+    """Hàm THUẦN: tệp test `ten_tep` (tên, không đường dẫn) có thuộc phạm vi kín mạng không. `trong_so` None (sổ hỏng) ⇒
+    True cho mọi tệp. So khớp phân biệt hoa-thường như nhau trên mọi máy (`fnmatchcase`)."""
+    if trong_so is None:
+        return True
+    return (ten_tep in trong_so or ten_tep in TEP_KIN_MANG_TUONG_MINH
+            or any(fnmatch.fnmatchcase(ten_tep, mau) for mau in HO_TEP_KIN_MANG))
+
+
+def _ten_may_noi_bo(host) -> bool:
+    """Tên/địa chỉ KHÔNG rời máy: None/"" (địa chỉ cục bộ), «localhost»/«*.localhost», IP loopback (127/8, ::1, IPv4 ánh
+    xạ ::ffff:127.x). Tên kiểu «127.0.0.1.nip.io» là tên miền thật ⇒ KHÔNG nội bộ (không so tiền tố chuỗi)."""
+    if host is None:
+        return True
+    if isinstance(host, (bytes, bytearray)):
+        host = bytes(host).decode("ascii", "replace")
+    h = str(host).strip().strip("[]").lower().split("%", 1)[0]
+    if h in ("", "localhost") or h.endswith(".localhost"):
+        return True
+    try:
+        ip = ipaddress.ip_address(h)
+    except ValueError:
+        return False
+    if ip.is_loopback:
+        return True
+    anh_xa = getattr(ip, "ipv4_mapped", None)
+    return bool(anh_xa is not None and anh_xa.is_loopback)
+
+
+def _dich_noi_bo(dich) -> bool:
+    """Đích của connect/create_connection: chuỗi/bytes = socket AF_UNIX (cục bộ); bộ (host, cổng, …) ⇒ xét host."""
+    if isinstance(dich, (str, bytes, bytearray)):
+        return True
+    if not isinstance(dich, tuple) or not dich:
+        return False
+    return _ten_may_noi_bo(dich[0])
+
+
+class KetNoiMangBiChan(OSError):
+    """Test trong PHẠM VI KÍN MẠNG định mở kết nối ra ngoài máy. Lớp con OSError để mã thật đi đúng nhánh «mạng lỗi» (không
+    sập lạ); việc làm ĐỎ test do `_danh_do_khi_mo_mang` lo, không trông vào việc lỗi có bị nuốt hay không."""
+
+
+class BoChanMang:
+    """Bộ chặn mạng của MỘT test: `cai()` vá socket, `go()` trả nguyên; ghi mọi lần định mở mạng vào `lan_bi_chan`."""
+
+    def __init__(self, nodeid: str):
+        self.nodeid = nodeid
+        self.lan_bi_chan: list[str] = []
+        self.da_bao = 0
+        self.dang_chan = False
+        self._goc: list[tuple[object, str, object]] = []
+        self._moi_truong: list[tuple[str, str | None]] = []
+
+    def _chan(self, kieu: str, dich) -> None:
+        mo_ta = f"{kieu} → {dich!r}"
+        self.lan_bi_chan.append(mo_ta)
+        raise KetNoiMangBiChan(
+            f"KÍN MẠNG (tools/conftest.py · KN-11): {self.nodeid} định mở {mo_ta}. Test kết nối EndNote/Obsidian phải chạy "
+            "không mạng — tiêm hàm tra giả (vd phan_giai=…, tim=…, lay_pm=…) thay vì gọi PubMed/Crossref thật.")
+
+    def nhan_lan_bi_chan(self) -> list[str]:
+        """Test CỐ Ý thử mở mạng (chốt) nhận danh sách và xoá sổ — lần đã nhận không làm đỏ test nữa."""
+        ra = list(self.lan_bi_chan)
+        self.lan_bi_chan.clear()
+        self.da_bao = 0
+        return ra
+
+    def cai(self) -> None:
+        bo = self
+        goc_connect, goc_connect_ex = socket.socket.connect, socket.socket.connect_ex
+        goc_tao, goc_phan_giai = socket.create_connection, socket.getaddrinfo
+
+        def connect(sock, dich, *a, **k):
+            if not _dich_noi_bo(dich):
+                bo._chan("socket.connect", dich)
+            return goc_connect(sock, dich, *a, **k)
+
+        def connect_ex(sock, dich, *a, **k):
+            if not _dich_noi_bo(dich):
+                bo._chan("socket.connect_ex", dich)
+            return goc_connect_ex(sock, dich, *a, **k)
+
+        def create_connection(dich, *a, **k):
+            if not _dich_noi_bo(dich):
+                bo._chan("socket.create_connection", dich)
+            return goc_tao(dich, *a, **k)
+
+        def getaddrinfo(host, *a, **k):
+            if not _ten_may_noi_bo(host):
+                bo._chan("socket.getaddrinfo", host)
+            return goc_phan_giai(host, *a, **k)
+
+        vi_tri = ((socket.socket, "connect", connect), (socket.socket, "connect_ex", connect_ex),
+                  (socket, "create_connection", create_connection), (socket, "getaddrinfo", getaddrinfo))
+        # Proxy cục bộ (ứng dụng VPN hay đặt HTTPS_PROXY=127.0.0.1:…) là lỗ hổng: kết nối loopback được phép rồi proxy
+        # chuyển ra ngoài. Ép urllib/requests bỏ qua mọi proxy trong lúc test kín mạng (trả nguyên ở `go`).
+        for bien in ("NO_PROXY", "no_proxy"):
+            self._moi_truong.append((bien, os.environ.get(bien)))
+            os.environ[bien] = "*"
+        for doi_tuong, ten, ham in vi_tri:
+            ham._ebm_kin_mang = True
+            # Ghi cả việc thuộc tính có nằm SẴN trong __dict__ không: `connect` của socket.socket là kế thừa từ _socket —
+            # gỡ thì XOÁ bản vá thay vì ghi đè bản gốc vào lớp con.
+            self._goc.append((doi_tuong, ten, vars(doi_tuong).get(ten, _VANG)))
+            setattr(doi_tuong, ten, ham)
+        self.dang_chan = True
+
+    def go(self) -> None:
+        while self._goc:
+            doi_tuong, ten, ham = self._goc.pop()
+            if ham is _VANG:
+                delattr(doi_tuong, ten)
+            else:
+                setattr(doi_tuong, ten, ham)
+        while self._moi_truong:
+            bien, gia_tri = self._moi_truong.pop()
+            if gia_tri is None:
+                os.environ.pop(bien, None)
+            else:
+                os.environ[bien] = gia_tri
+        self.dang_chan = False
+
+
+def bo_chan_cho(duong_tep, nodeid: str) -> BoChanMang | None:
+    """Quyết định DUY NHẤT của fixture: test ở tệp `duong_tep` nhận một bộ chặn (CHƯA cài) hay None (ngoài phạm vi)."""
+    return BoChanMang(nodeid) if tep_kin_mang(Path(str(duong_tep)).name, pham_vi_kin_mang()) else None
+
+
+@pytest.fixture(autouse=True)
+def kin_mang_ket_noi(request):
+    """Autouse: test thuộc phạm vi kín mạng ⇒ trả `BoChanMang` ĐANG chặn; ngoài phạm vi ⇒ None, không đổi gì."""
+    bo = bo_chan_cho(getattr(request.node, "path", None) or request.node.fspath, request.node.nodeid)
+    if bo is None:
+        yield None
+        return
+    request.node._ebm_bo_chan_mang = bo
+    bo.cai()
+    try:
+        yield bo
+    finally:
+        bo.go()
+
+
+def _danh_do_khi_mo_mang(bao_cao, bo) -> bool:
+    """Hàm THUẦN: pha này có lần mở mạng MỚI (chưa báo) mà báo cáo vẫn «passed» ⇒ đổi thành failed kèm danh sách — mã nuốt
+    `KetNoiMangBiChan` (vd `except Exception`) cũng không còn xanh giả. Trả True khi đã đổi."""
+    if bo is None or len(bo.lan_bi_chan) <= bo.da_bao:
+        return False
+    moi = bo.lan_bi_chan[bo.da_bao:]
+    bo.da_bao = len(bo.lan_bi_chan)
+    if not bao_cao.passed:
+        return False
+    bao_cao.outcome = "failed"
+    bao_cao.longrepr = (f"KÍN MẠNG (tools/conftest.py · KN-11): test định mở mạng ra ngoài máy {len(moi)} lần (pha "
+                        f"{bao_cao.when}); mã đã nuốt lỗi nên test tự xanh — xanh giả:\n  " + "\n  ".join(moi))
+    return True
+
+
+@pytest.hookimpl(hookwrapper=True)
+def pytest_runtest_makereport(item, call):
+    ket_qua = yield
+    _danh_do_khi_mo_mang(ket_qua.get_result(), getattr(item, "_ebm_bo_chan_mang", None))

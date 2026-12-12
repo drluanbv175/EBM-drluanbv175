@@ -44,9 +44,12 @@ def test_huy_luot_cu_cua_cung_nhanh_nhung_khong_bao_gio_huy_master():
 
 def test_co_tran_thoi_gian_cho_job_va_job_tong_ket():
     d = _doc()
-    khoi = d[d.index("\n  kiem-tinh:\n"):d.index("\n  ci-ok:\n")]   # CHỈ job kiem-tinh (ci-ok có trần riêng, không được che lỗi này)
+    # CHỈ job kiem-tinh — cắt tới tiêu đề job KẾ TIẾP (12/12: thêm job macOS nằm giữa; trần của job khác không được che lỗi này)
+    dau = d.index("\n  kiem-tinh:\n") + 1
+    sau = re.compile(r"(?m)^  [\w-]+:\s*$").search(d, dau + len("  kiem-tinh:\n"))
+    khoi = d[dau:sau.start() if sau else len(d)]
     assert re.search(r"(?m)^    timeout-minutes: \d+", khoi), "job kiem-tinh không có trần thời gian"
-    assert re.search(r"(?m)^  ci-ok:\n    name: ci-ok\n    if: always\(\)\n    needs: \[kiem-tinh\]", d)
+    assert re.search(r"(?m)^  ci-ok:\n    name: ci-ok\n    if: always\(\)\n    needs: \[kiem-tinh(, [\w-]+)*\]", d)
     assert 'needs.kiem-tinh.result' in d and '"success"' in d, "ci-ok phải đòi kiem-tinh == success (huỷ/bỏ qua cũng là đỏ)"
 
 

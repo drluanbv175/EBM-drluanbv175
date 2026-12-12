@@ -11,6 +11,7 @@
         "python3 tools/tu_de_xuat_viec.py --phai-sinh-cu",
         "python3 EBM-Dashboards/tools/surveillance_scan.py --json-report state/tuan.json",
         "python3 tools/doi_chieu_openalex.py --toan-bo --ngay 35 --max 10",
+        "python3 tools/chon_ung_vien_khoang_trong.py",
         "python3 tools/kiem_san_luong_giam_sat.py --json state/san-luong-giam-sat-gan-nhat.json --dung-lai-neu-moi-hon-ngay 2",
         "python3 tools/kiem_chuoi_0_ung_vien.py",
         "~/.ebm-venv/bin/python medical-ebm-automation/tools/check_citation_retraction.py *",

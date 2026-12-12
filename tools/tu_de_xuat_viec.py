@@ -1091,7 +1091,29 @@ def giac_quan_obsidian(vault: Path | None = None, goc: Path | None = None, bay_g
         except (OSError, ValueError):
             ra.append((1, "👤", "Obsidian: sổ xác minh nguồn (rút bài) không đọc được — vault coi MỌI nguồn là «chưa kiểm rút bài»",
                        "python3 tools/so_xac_minh_nguon.py --bao-cao"))
+        # (5) MÁY CHỦ GHI VAULT + bản xung đột OneDrive (12/12/2026, nhóm A — bác sĩ: «Làm cả A đến F»): chỉ ĐỌC tên tệp, không xoá/đổi tên.
+        mc = xuat.xet_may_chu(vault) if hasattr(xuat, "xet_may_chu") else None
+        if mc is not None:
+            chu = mc.may_chu or {}
+            if mc.trang_thai == "hong":
+                ra.append((1, "👤", "Obsidian: tệp đánh dấu máy chủ ghi vault HỎNG — vault KHÔNG được làm mới cho tới khi bác sĩ sửa/xoá tệp",
+                           "python3 tools/obsidian_may_chu.py kiem"))
+            elif mc.trang_thai == "may_la":
+                ra.append((3, "👤", f"Obsidian: máy này ({mc.may_nay.get('ten_may') or '?'}) KHÔNG phải máy chủ ghi vault "
+                           f"(máy chủ: {chu.get('ten_may') or '?'}, khai {chu.get('ngay') or '?'}) — chỉ chạy khô; đổi máy chủ cần lời bác sĩ (TQ-09)",
+                           "python3 tools/obsidian_may_chu.py kiem"))
+            elif mc.trang_thai == "chua_khai":
+                ra.append((3, "👤", "Obsidian: vault nằm trong OneDrive mà CHƯA khai máy chủ ghi — máy khác cùng ghi sẽ sinh bản xung đột "
+                           "(khai = lời bác sĩ, TQ-09)", 'python3 tools/obsidian_may_chu.py khai --loi "<lời bác sĩ>"'))
         mf = xuat.doc_manifest(vault)
+        xd = xuat.quet_ban_xung_dot(vault, mf, mc) if hasattr(xuat, "quet_ban_xung_dot") else []
+        if xd is None and getattr(xuat, "MC", None) is not None:
+            _ghi_chet(["", "bản xung đột OneDrive trong vault"], "không quét được")
+        elif xd:
+            ra.append((2, "👤", f"Obsidian: {len(xd)} bản xung đột OneDrive trong vault — hệ CHỈ liệt kê, không xoá/đổi tên "
+                       f"({_ds_ngan([x['rel'] for x in xd], 3)})", "python3 tools/obsidian_may_chu.py kiem"))
+        if mc is not None and not mc.duoc_ghi:
+            return ra  # máy này không ghi vault ⇒ độ cũ của bản sao là việc của máy chủ, không xếp 🛎 ở đây
         if not mf:
             ra.append((2, "🛎", f"Obsidian: vault {vault} đã khởi tạo nhưng CHƯA sinh bản sao lần nào",
                        "python3 tools/xuat_obsidian.py --phong-nen"))
@@ -1124,6 +1146,31 @@ def giac_quan_obsidian(vault: Path | None = None, goc: Path | None = None, bay_g
 def _ds_ngan(ids: list, toi_da: int = 6) -> str:
     ids = [str(i) for i in ids]
     return ", ".join(ids[:toi_da]) + (f" … (+{len(ids) - toi_da})" if len(ids) > toi_da else "")
+
+
+def giac_quan_vong_khoang_trong(goc: Path | None = None, vkt=None) -> list[tuple[int, str, str, str]]:
+    """SỔ VÒNG KHOẢNG TRỐNG (12/12/2026, nhóm G6·G7 — bác sĩ: «với các khoảng trống cũng phải tự động hoàn thiện giúp tôi»).
+
+    CHỈ ĐỌC `state/vong-khoang-trong.json` + `state/hang-cho-governor-khoang-trong.json` (`tools/vong_khoang_trong.py::giac_quan`):
+    🛎 bản nối tiếp đã lấp khoảng trống mà nguồn «Áp dụng» chưa đồng bộ EndNote ⇒ nạp ở phiên CÓ NGƯỜI (bước ⑧, KN-08 — máy không
+    tự ghi EndNote) · 👤 khung PICO [DỰ THẢO] cho khoảng trống tìm ≥ 2 lượt không có ứng viên (không thay bác sĩ qua G0).
+    Cờ `EBM_VONG_KHOANG_TRONG` tắt / chưa có sổ ⇒ im lặng (chưa bật ≠ chết); sổ hỏng/cảm biến lỗi ⇒ giác quan chết ⚪ (KN-06)."""
+    _SO_GIAC_QUAN["chay"] += 1
+    try:
+        if vkt is None:
+            ten_mod = "_vong_khoang_trong_tdxv"
+            sp = _ilu_mea.spec_from_file_location(ten_mod, Path(__file__).resolve().parent / "vong_khoang_trong.py")
+            vkt = _ilu_mea.module_from_spec(sp)
+            sys.modules[ten_mod] = vkt
+            sp.loader.exec_module(vkt)
+        ra, loi = vkt.giac_quan(Path(goc) if goc else REPO)
+        if loi:
+            _ghi_chet(["", "vòng khoảng trống"], loi[:120])
+            return []
+        return list(ra)
+    except Exception as exc:  # noqa: BLE001 — cảm biến hỏng phải hiện ra
+        _ghi_chet(["", "vòng khoảng trống"], f"lỗi {type(exc).__name__}")
+        return []
 
 
 def giac_quan_doi_chieu_ba_noi(anh: dict | None = None, bay_gio: dt.datetime | None = None,
@@ -4144,6 +4191,9 @@ def main() -> int:
 
     # ⑦m3 ĐỐI CHIẾU BA NƠI (02/12/2026): nguồn «Áp dụng» ↔ EndNote ↔ Obsidian ↔ đề tài — xem docstring.
     de_xuat += giac_quan_doi_chieu_ba_noi()
+
+    # ⑦m4 VÒNG KHOẢNG TRỐNG (12/12/2026, G6·G7): lấp mà chưa đồng bộ EndNote ⇒ 🛎 · khung PICO [DỰ THẢO] ⇒ 👤 — xem docstring.
+    de_xuat += giac_quan_vong_khoang_trong()
 
     # ⑦n TÓM TẮT CHỨNG CỨ WORD (19/10/2026): trích dẫn MỚI có PDF chờ phiên Claude tóm tắt — xem docstring.
     for uu, dong, lenh in giac_quan_tom_tat_word():

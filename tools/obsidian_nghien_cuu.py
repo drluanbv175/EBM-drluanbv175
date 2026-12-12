@@ -43,6 +43,7 @@ import os
 import re
 import subprocess
 import sys
+import unicodedata
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
@@ -139,6 +140,7 @@ class DeTai:
     tham_khao: list = field(default_factory=list)   # [{"pmid": str, "doi": str}] — giá trị THÔ, bên gọi chuẩn hoá
     nguon_tham_khao: str = ""
     khong_dinh_danh: int = 0                        # TLTK không có PMID/DOI (sách, văn bản quy phạm) — không vào `tham_khao`
+    ds_khong_dinh_danh: list = field(default_factory=list)   # [{"so", "van_ban"}] của chính các TLTK đó (nhóm F, 12/12/2026)
     canh_bao_tham_khao: list = field(default_factory=list)   # nguồn danh mục ưu tiên có mà đọc hỏng (đã lùi nguồn)
     dau_van_tay: str = ""
     bien_nhan: dict = field(default_factory=dict)   # {pmid: {"status","source"}} từ A12_RETRACTION_RECEIPT.json
@@ -276,13 +278,15 @@ def doc_danh_muc_tltk(thu_muc: Path, meta=None) -> dict:
             canh_bao.append("đề cương nộp `%s` không đọc được mục TLTK (%s) — đã lùi nguồn" % (tep_dc.name, type(exc).__name__))
         if ds:
             khong = 0
+            ds_khong: list[dict] = []
             for r in ds:
                 if r.get("pmid") or r.get("doi"):
                     them(r.get("pmid"), r.get("doi"), r.get("so"))
                 else:
                     khong += 1
+                    ds_khong.append({"so": str(r.get("so") or "").strip(), "van_ban": str(r.get("van_ban") or "").strip()})
             return {"tham_khao": ra, "nguon": "%s (mục TÀI LIỆU THAM KHẢO)" % tep_dc.name, "khong_dinh_danh": khong,
-                    "canh_bao": canh_bao}
+                    "ds_khong_dinh_danh": ds_khong, "canh_bao": canh_bao}
         if not canh_bao:
             canh_bao.append("đề cương nộp `%s` có mục TLTK rỗng — đã lùi nguồn" % tep_dc.name)
     dm = _doc_json(thu_muc / ("DANH_MUC_TRICH_DAN_%s.json" % thu_muc.name))
@@ -548,6 +552,7 @@ def doc_de_tai(goc_y: Path, ma: str, ham_do=do_trang_thai) -> DeTai:
     dm = doc_danh_muc_tltk(thu_muc, meta if isinstance(meta, dict) else {})
     dt_.tham_khao, dt_.nguon_tham_khao = dm["tham_khao"], dm["nguon"]
     dt_.khong_dinh_danh, dt_.canh_bao_tham_khao = dm["khong_dinh_danh"], dm["canh_bao"]
+    dt_.ds_khong_dinh_danh = list(dm.get("ds_khong_dinh_danh") or [])
     dt_.bien_nhan, dt_.bien_nhan_luc = doc_bien_nhan_rut(thu_muc)
     dt_.su_kien_ky = doc_su_kien_ky(thu_muc)
     dt_.qms = doc_qms(thu_muc)
@@ -764,14 +769,16 @@ def khoi_nhom_endnote(n: dict | None) -> list[str]:
     return L
 
 
-def render_de_tai(d: DeTai, hom_nay: dt.date, tra, endnote=None, bo_sung=None, ten_tltk=None) -> str:
+def render_de_tai(d: DeTai, hom_nay: dt.date, tra, endnote=None, bo_sung=None, ten_tltk=None, ten_kdd=None) -> str:
     """Ghi chú một đề tài. `tra(tham_khao_i)` → {"ten": tên hồ sơ hub|None, "rut_ma": str, "rut_nhan": str, "rut_duong": bool,
     "chu_de": [slug bản hiện hành…]} (bên gọi dựng từ hub của vault). Hàm thuần, tất định theo đầu vào.
     `endnote` (03/12/2026): (ô(tham_khao_i) → chuỗi, dòng tóm tắt) từ ảnh chụp đối chiếu ba nơi (`obsidian_dong_bo.endnote_de_tai`)
     ⇒ bảng TLTK thêm cột «EndNote» (số bản ghi + liên kết mở toàn văn/tóm tắt tiếng Việt); None ⇒ bảng như cũ.
     `bo_sung` (05/12/2026, `obsidian_dong_bo.bo_sung_de_tai`): {mo_ta, nhom, rw} ⇒ cột «Tài liệu» [n] · tác giả · năm · tiêu đề,
     dòng nhóm EndNote của đề tài, nhãn rút bài cho TLTK chỉ-DOI theo nền Retraction Watch; None ⇒ như cũ.
-    `ten_tltk(tham_khao_i)` (05/12/2026, N7) → tên hồ sơ TLTK trên vault ⇒ cột «Nguồn» liên kết tới hồ sơ đó; None ⇒ như cũ."""
+    `ten_tltk(tham_khao_i)` (05/12/2026, N7) → tên hồ sơ TLTK trên vault ⇒ cột «Nguồn» liên kết tới hồ sơ đó; None ⇒ như cũ.
+    `ten_kdd(tltk_khong_dinh_danh_i)` (12/12/2026, nhóm F — chỉ khi cờ bật) → tên hồ sơ TLTK không định danh ⇒ bảng riêng thay
+    câu đếm «Ngoài ra N tài liệu…»; None ⇒ như cũ."""
     bo_sung = bo_sung or {}
 
     def lk(r: dict, t: dict) -> str:
@@ -830,7 +837,9 @@ def render_de_tai(d: DeTai, hom_nay: dt.date, tra, endnote=None, bo_sung=None, t
     L.append("")
     for cb in d.canh_bao_tham_khao:
         L.extend(["> [!warning] %s" % _o(cb), ""])
-    if d.khong_dinh_danh:
+    if d.khong_dinh_danh and ten_kdd and d.ds_khong_dinh_danh:
+        L.extend(khoi_kdd_trang_de_tai(d, ten_kdd))
+    elif d.khong_dinh_danh:
         L.extend(["Ngoài ra **%d** tài liệu tham khảo không có PMID/DOI (sách, văn bản quy phạm) — không đối chiếu được theo định danh, "
                   "không liệt kê ở bảng dưới (xem `%s`)." % (d.khong_dinh_danh, d.nguon_tham_khao), ""])
     if not d.tham_khao:
@@ -1031,6 +1040,152 @@ def render_ho_so_tltk(h: dict) -> str:
     return "\n".join(L).rstrip() + "\n"
 
 
+# ─────────────── TLTK KHÔNG định danh: khoá ổn định + hồ sơ (nhóm F, 12/12/2026 — bác sĩ: «Làm cả A đến F») ───────────────
+# Sách, văn bản quy phạm trước đây chỉ được ĐẾM ở trang đề tài (nhật ký 05/12 «Giới hạn còn lại»). Cờ `EBM_TLTK_KHONG_DINH_DANH`
+# TẮT mặc định; bật ⇒ mỗi TLTK không PMID/DOI có hồ sơ riêng nối hai chiều với trang đề tài. Biến môi trường thắng; vắng ⇒ đọc
+# khoá `tltk_khong_dinh_danh: true` trong lời khai vault `~/.ebm-obsidian-vault.json` (lượt nền launchd KHÔNG thấy biến môi
+# trường của shell — chỉ biến môi trường thì lượt nền sẽ gỡ hồ sơ mà lượt tay vừa sinh). Số TLTK, danh mục có định danh và hồ sơ
+# PMID/DOI KHÔNG đổi khi bật/tắt.
+BIEN_CO_TLTK_KDD = "EBM_TLTK_KHONG_DINH_DANH"
+KHOA_KHAI_TLTK_KDD = "tltk_khong_dinh_danh"
+_CO_BAT = {"1", "bat", "true", "yes", "on", "co"}
+_CO_TAT = {"0", "tat", "false", "no", "off", "khong"}
+LOAI_KHOA_KDD = ("ISBN", "VB", "URL", "TL")     # thứ tự ưu tiên khi một TLTK mang nhiều dấu hiệu
+MO_TA_LOAI_KDD = {
+    "ISBN": "ISBN-13 chuẩn hoá (ISBN-10 đổi sang ISBN-13; sai số kiểm tra ⇒ không dùng)",
+    "VB": "số hiệu văn bản quy phạm + năm ban hành",
+    "URL": "băm SHA-256 (12 ký tự) của địa chỉ trang đã chuẩn hoá",
+    "TL": "băm SHA-256 (12 ký tự) của nguyên văn TLTK đã chuẩn hoá — đổi CHỮ của TLTK thì khoá đổi (không có ISBN/số hiệu/URL)",
+}
+_R_ISBN = re.compile(r"\bISBN(?:-1[03])?[^\S\n]*[:：]?[^\S\n]*((?:\d[\s-]?){9}[\dXx](?:[\s-]?\d){0,3})", re.I)
+_R_VB = re.compile(r"\b(?:Quyết\s+định|Thông\s+tư(?:\s+liên\s+tịch)?|Nghị\s+định|Nghị\s+quyết|Công\s+văn|Chỉ\s+thị|Luật|Pháp\s+lệnh|"
+                   r"Văn\s+bản\s+hợp\s+nhất)\s+(?:số\s+)?(\d+(?:/(?:19|20)\d{2})?/[A-ZĐ0-9]+(?:[-–][A-ZĐ0-9]+)*)", re.I)
+_R_NAM_SAU_VB = re.compile(r"^[^.;]{0,80}?(?:ngày\s+\d{1,2}[/.-]\d{1,2}[/.-]|năm\s+)((?:19|20)\d{2})\b", re.I)
+_R_URL = re.compile(r"https?://[^\s<>\[\]()]+", re.I)
+
+
+def bat_tltk_khong_dinh_danh(env: dict | None = None, home: Path | None = None) -> tuple[bool, str]:
+    """(bật?, lời báo cờ hỏng). Biến môi trường `EBM_TLTK_KHONG_DINH_DANH` thắng (bat/1 · tat/0); vắng ⇒ khoá
+    `tltk_khong_dinh_danh` (đúng kiểu `true`) trong `~/.ebm-obsidian-vault.json`; vắng/hỏng ⇒ TẮT. Giá trị lạ ⇒ TẮT + lời báo."""
+    e = os.environ if env is None else env
+    v = str(e.get(BIEN_CO_TLTK_KDD) or "").strip().lower()
+    if v in _CO_BAT:
+        return True, ""
+    if v in _CO_TAT:
+        return False, ""
+    if v:
+        return False, "cờ %s=%r không hợp lệ (bat/tat) — coi như TẮT" % (BIEN_CO_TLTK_KDD, v)
+    khai = _doc_json((Path(home) if home else Path.home()) / ".ebm-obsidian-vault.json")
+    return (isinstance(khai, dict) and khai.get(KHOA_KHAI_TLTK_KDD) is True), ""
+
+
+def _tong_isbn13(c: str) -> int:
+    return sum((1 if i % 2 == 0 else 3) * int(x) for i, x in enumerate(c))
+
+
+def _isbn13(tho: str) -> str:
+    """Chuỗi ISBN thô → ISBN-13 13 chữ số; sai độ dài/số kiểm tra ⇒ ""."""
+    c = re.sub(r"[^\dXx]", "", tho).upper()
+    if len(c) == 10 and c[:9].isdigit() and (c[9].isdigit() or c[9] == "X"):
+        if (sum((10 - i) * int(x) for i, x in enumerate(c[:9])) + (10 if c[9] == "X" else int(c[9]))) % 11:
+            return ""
+        c = "978" + c[:9]
+        return c + str((10 - _tong_isbn13(c) % 10) % 10)
+    if len(c) == 13 and c.isdigit() and c[:3] in ("978", "979"):
+        return c if _tong_isbn13(c) % 10 == 0 else ""
+    return ""
+
+
+def _chuan_van(van: str) -> str:
+    return " ".join(re.findall(r"\w+", unicodedata.normalize("NFC", van).casefold()))
+
+
+def khoa_on_dinh_kdd(van_ban: str) -> tuple[str, str] | None:
+    """Khoá ỔN ĐỊNH của một TLTK không PMID/DOI, tất định theo nguyên văn: ("ISBN", 13 số) > ("VB", "<số hiệu> (<năm>)") >
+    ("URL", băm 12) > ("TL", băm 12 của nguyên văn chuẩn hoá). Văn bản rỗng ⇒ None. Số hiệu không mang năm (Quyết định
+    «56/QĐ-BYT» lặp lại mỗi năm) ⇒ lấy năm ở «ngày dd/mm/yyyy»/«năm yyyy» ngay sau; không thấy năm ⇒ KHÔNG dùng khoá VB (tránh
+    gộp nhầm hai văn bản cùng số khác năm)."""
+    van = unicodedata.normalize("NFC", str(van_ban or "")).strip()
+    if not van:
+        return None
+    for m in _R_ISBN.finditer(van):
+        i = _isbn13(m.group(1))
+        if i:
+            return ("ISBN", i)
+    for m in _R_VB.finditer(van):
+        so = m.group(1).replace("–", "-").upper()
+        if re.search(r"/(?:19|20)\d{2}/", so):
+            return ("VB", so)
+        n = _R_NAM_SAU_VB.match(van[m.end():])
+        if n:
+            return ("VB", "%s (%s)" % (so, n.group(1)))
+    u = _R_URL.search(van)
+    if u:
+        url = u.group(0).rstrip(".,;:")
+        sc, _, con = url.partition("://")
+        host, gach, duong = con.partition("/")
+        return ("URL", _sha16("url:%s://%s%s%s" % (sc.lower(), host.lower(), gach, duong))[:12])
+    chuan = _chuan_van(van)
+    return ("TL", _sha16("tl:" + chuan)[:12]) if chuan else None
+
+
+def gom_ho_so_kdd(ds: list[DeTai]) -> dict:
+    """{khoá: hồ sơ} cho mọi TLTK KHÔNG định danh của các đề tài: {khoa, van_ban (bản của đề tài đầu theo mã), trich: [{ma, so}]}.
+    Hai đề tài trích cùng văn bản (cùng khoá) ⇒ MỘT hồ sơ. Hàm thuần, tất định (thứ tự mã đề tài, rồi thứ tự TLTK)."""
+    hs: dict = {}
+    for d in sorted(ds, key=lambda x: x.ma):
+        for r in d.ds_khong_dinh_danh:
+            k = khoa_on_dinh_kdd(r.get("van_ban"))
+            if k is None:
+                continue
+            h = hs.setdefault(k, {"khoa": k, "van_ban": r.get("van_ban") or "", "trich": []})
+            x = {"ma": d.ma, "so": str(r.get("so") or "")}
+            if x not in h["trich"]:
+                h["trich"].append(x)
+    return hs
+
+
+def render_ho_so_kdd(h: dict) -> str:
+    """Hồ sơ MỘT TLTK không định danh. Chỉ nguyên văn mô tả thư mục của chính đề cương + khoá ổn định; KHÔNG in ngày chạy (chạy lại
+    không đổi tệp — KN-11). Không có PMID/DOI ⇒ không kiểm rút bài/hiệu lực theo định danh được — nói ra (⚪), không bao giờ «chưa
+    bị rút» hay «còn hiệu lực»."""
+    loai, gt = h["khoa"]
+    fm = _khung_yaml({"ebm_sinh_tu_dong": True, "loai": "tltk-de-tai-khong-dinh-danh", "khoa_loai": loai, "khoa_gia_tri": gt,
+                      "de_tai": sorted({x["ma"] for x in h["trich"]}), "can_bac_si_kiem_chung": True,
+                      "tags": ["ebm/tltk", "ebm/tltk-khong-dinh-danh"]})
+    L = [fm, "", "# %s" % h["ten"], "", "**Tài liệu:** %s" % _esc(h["van_ban"]), "",
+         "**Định danh ổn định:** `%s:%s` — %s. Tài liệu không có PMID/DOI." % (loai.lower(), gt, MO_TA_LOAI_KDD[loai])]
+    u = _R_URL.search(h["van_ban"])
+    if u:
+        L.append("**Địa chỉ:** <%s>" % u.group(0).rstrip(".,;:"))
+    L.extend(["", "> [!warning] %s" % CUNG_CO_KIEM_CHUNG,
+              "> Hồ sơ **sinh tự động một chiều** từ mục TLTK của đề cương nộp. Không sửa ở đây (sẽ bị ghi đè).", "",
+              "> [!info] ⚪ Không có PMID/DOI — CHƯA kiểm rút bài / hiệu lực theo định danh được (không có nghĩa là chưa bị rút hay "
+              "còn hiệu lực). Văn bản quy phạm: đối chiếu văn bản thay thế ở nguồn chính thức.", "",
+              "## Đề tài trích tài liệu này", ""])
+    L.extend(_bang(["Đề tài", "Số trong đề cương"],
+                   [["[[%s]]" % ten_tep(x["ma"]), ("[%s]" % _o(x["so"])) if x["so"] else "—"] for x in h["trich"]]))
+    L.extend(["", "---", "*%s. Không PII. Quay lại: %s · [[%s]]*" % (
+        CUNG_CO_KIEM_CHUNG, " · ".join("[[%s]]" % ten_tep(ma) for ma in sorted({x["ma"] for x in h["trich"]})), TEN_CHI_MUC)])
+    return "\n".join(L).rstrip() + "\n"
+
+
+def khoi_kdd_trang_de_tai(d: DeTai, ten_kdd) -> list[str]:
+    """Bảng TLTK không định danh ở trang đề tài (cờ bật): [n] · tài liệu · liên kết hồ sơ. Không đổi số TLTK đã có."""
+    if not d.ds_khong_dinh_danh:
+        return []
+    hang = []
+    for r in d.ds_khong_dinh_danh:
+        ten = ten_kdd(r)
+        van = r.get("van_ban") or ""
+        hang.append([("[%s]" % _o(r.get("so"))) if r.get("so") else "—", _o(van[:160] + ("…" if len(van) > 160 else "")),
+                     ("[[%s]]" % ten) if ten else "⚪ không lập được khoá"])
+    return (["### Tài liệu không có PMID/DOI (%d)" % len(d.ds_khong_dinh_danh), "",
+             "Sách, văn bản quy phạm, trang web — mỗi tài liệu một hồ sơ với định danh ổn định (ISBN · số hiệu văn bản · băm URL · "
+             "băm nguyên văn). Không kiểm rút bài theo định danh được.", ""]
+            + _bang(["Số", "Tài liệu", "Hồ sơ"], hang) + [""])
+
+
 def render_chi_muc(ds: list[DeTai], hom_nay: dt.date, tra) -> str:
     """Chỉ mục «Đề tài nghiên cứu»: bảng đề tài × G0–G10 + việc chờ chữ ký theo VAI."""
     fm = _khung_yaml({"ebm_sinh_tu_dong": True, "loai": "chi-muc-de-tai", "so_de_tai": len(ds), "tags": ["ebm/chi-muc"]})
@@ -1069,9 +1224,13 @@ def render_chi_muc(ds: list[DeTai], hom_nay: dt.date, tra) -> str:
     return "\n".join(L).rstrip() + "\n"
 
 
-def dung_lop(ds: list[DeTai], hom_nay: dt.date, tra, endnote_cua=None, bo_sung_cua=None, ho_so_tltk: bool = True) -> dict[str, str]:
+def dung_lop(ds: list[DeTai], hom_nay: dt.date, tra, endnote_cua=None, bo_sung_cua=None, ho_so_tltk: bool = True,
+             tltk_khong_dinh_danh: bool | None = None) -> dict[str, str]:
     """{đường dẫn tương đối: văn bản} của cả lớp (mỗi đề tài một ghi chú + chỉ mục + hồ sơ TLTK — N7). `endnote_cua(mã)` → tham
-    số `endnote` của `render_de_tai` (None = không có cột EndNote cho đề tài đó). `ho_so_tltk=False` ⇒ không sinh hồ sơ TLTK."""
+    số `endnote` của `render_de_tai` (None = không có cột EndNote cho đề tài đó). `ho_so_tltk=False` ⇒ không sinh hồ sơ TLTK.
+    `tltk_khong_dinh_danh` (nhóm F): None ⇒ đọc cờ `bat_tltk_khong_dinh_danh()`; True ⇒ thêm hồ sơ cho TLTK không PMID/DOI."""
+    if tltk_khong_dinh_danh is None:
+        tltk_khong_dinh_danh = bat_tltk_khong_dinh_danh()[0]
     en = {d.ma: (endnote_cua(d.ma) if endnote_cua else None) for d in ds}
     bs = {d.ma: (bo_sung_cua(d.ma) if bo_sung_cua else None) for d in ds}
     hs = gom_ho_so_tltk(ds, hom_nay, tra, en, bs) if ho_so_tltk else {}
@@ -1081,10 +1240,26 @@ def dung_lop(ds: list[DeTai], hom_nay: dt.date, tra, endnote_cua=None, bo_sung_c
         k = khoa_ho_so_tltk(r, doi_sang_pmid)
         return hs[k]["ten"] if k in hs else None
 
-    ra = {duong_ghi_chu(d.ma): render_de_tai(d, hom_nay, tra, en[d.ma], bs[d.ma], ten_tltk=ten_tltk if hs else None) for d in ds}
+    kdd = gom_ho_so_kdd(ds) if (ho_so_tltk and tltk_khong_dinh_danh) else {}
+    dung = {h["ten"].lower() for h in hs.values()}
+    for k in sorted(kdd):
+        ten = ten_ho_so_tltk(k)
+        if ten.lower() in dung:          # va tên (khác tiền tố loại nên gần như không xảy ra) ⇒ thêm băm ngắn, không đè hồ sơ khác
+            ten = "%s · %s" % (ten, _sha16("kdd:%s:%s" % k)[:6])
+        dung.add(ten.lower())
+        kdd[k]["ten"] = ten
+
+    def ten_kdd(r: dict):
+        k = khoa_on_dinh_kdd(r.get("van_ban"))
+        return kdd[k]["ten"] if k in kdd else None
+
+    ra = {duong_ghi_chu(d.ma): render_de_tai(d, hom_nay, tra, en[d.ma], bs[d.ma], ten_tltk=ten_tltk if hs else None,
+                                             ten_kdd=ten_kdd if kdd else None) for d in ds}
     ra[DUONG_CHI_MUC] = render_chi_muc(ds, hom_nay, tra)
     for h in hs.values():
         ra[duong_ho_so_tltk(h["ten"])] = render_ho_so_tltk(h)
+    for h in kdd.values():
+        ra[duong_ho_so_tltk(h["ten"])] = render_ho_so_kdd(h)
     return ra
 
 
