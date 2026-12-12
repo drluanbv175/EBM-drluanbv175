@@ -1,0 +1,308 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""HÀNG CHỜ BẢN NỐI TIẾP CHO KHOẢNG TRỐNG (G5, 12/12/2026) — tự lập PHIẾU, KHÔNG chạy agent, không gọi API.
+
+VÌ SAO CÓ. Bác sĩ nói trong chat 12/12/2026, nguyên văn: «Với các chứng cứ được cập nhật theo từng vấn đề,từng chuyên khoa
+đã được đồng bộ giữa hệ thống với Endnote và Obsidian;Nhưng với những chứng cứ được cập nhật hãy xây dựng tính tự động,với
+các khoảng trống cũng phải tự động hoàn thiện giúp tôi.Hãy cho đề xuất thực hiện vấn đề trên một cách tốt nhất» và «Ghép G
+vào». `tools/tim_chung_cu_khoang_trong.py` đã tìm (PubMed) chứng cứ ỨNG VIÊN mới hơn nguồn cho các khoảng trống ưu tiên và
+ghi `state/khoang-trong-ung-vien.json`, nhưng ứng viên chỉ nằm trên vault — không có hàng chờ nào nói «chủ đề nào đáng dựng
+bản nối tiếp, vì khoảng trống nào, với bài nào, tốn chừng nào». Bản nối tiếp là việc của agent (tốn token) nên phải qua bác
+sĩ duyệt; công cụ này chỉ lập phiếu sẵn để bác sĩ duyệt một lần.
+
+PHIẾU — mỗi chủ đề (dashboard hiện hành) có ≥ 1 khoảng trống mà tệp ứng viên có bài ĐỦ ĐIỀU KIỆN:
+  • loại Tổng quan hệ thống / Phân tích gộp / Guideline (RCT không vào phiếu — một RCT đơn lẻ không đủ lý do dựng bản nối
+    tiếp; vẫn hiện trên vault);
+  • năm > năm nguồn đang dùng (`nam_goc` của bản ghi; nguồn không rõ năm ⇒ không so được ⇒ không vào, đếm ⚪);
+  • nhãn rút bài bắt đầu bằng «✓» (do chuỗi 3 tầng ghi). «⚠️ chưa kiểm rút bài» hay nhãn rút/quan ngại ⇒ không vào.
+  Mỗi phiếu: chủ đề · tệp dashboard · các khoảng trống (loại, hạng, nguồn, năm nguồn) · ứng viên · ước tính token.
+  Mọi loại khoảng trống (🔴 ⛔ 🟡 ⚖) đều xét — ứng viên giải quyết được bất kỳ loại nào.
+ƯỚC TÍNH TOKEN: repo KHÔNG có số đo token theo lượt cho một bản nối tiếp ⇒ `so_do: null` kèm «⚪ chưa có số đo»; ghi kèm
+ước tính tham khảo sẵn có `UOC_TINH_NOI_TIEP` của `tools/cap_nhat_thang_thu_muc_endnote.py` (đọc bằng `ast`, không nạp mô-đun)
+và nói rõ nguồn — không bịa số.
+TRẦN NGÂN SÁCH: `tran_ngan_sach: null` + «chờ bác sĩ đặt». Bác sĩ đã đặt (khác null) ⇒ chạy lại GIỮ NGUYÊN giá trị đó; khoá
+`quyet_dinh_bac_si` trong một phiếu cũng được giữ theo chủ đề.
+
+ĐẦU RA: `state/hang-cho-ban-noi-tiep.json` (ngoài git). Chạy khô mặc định (in); `--ghi` mới ghi, nguyên tử. Không có giờ
+chạy trong tệp — chạy lại cùng dữ liệu ⇒ 0 đổi (KN-11). Tệp ứng viên vắng/sai khuôn ⇒ ⚪ KHÔNG ĐO ĐƯỢC, không ghi, không
+bao giờ thành «0 phiếu».
+
+CỜ `EBM_HANG_CHO_NOI_TIEP`: vắng/`bao` (mặc định) ⇒ chạy khô, chỉ báo; `--ghi` mới ghi. TẮT hẳn:
+`EBM_HANG_CHO_NOI_TIEP=tat` (hoặc `0`/`off`) ⇒ in một dòng «đã tắt», mã 0, không đọc không ghi.
+
+KHÔNG làm: không chạy agent bản nối tiếp, không gọi Claude API/mạng, không dựng dashboard, không đổi `decision`/
+`gradeLevel`, không ghi EndNote/watchlist. Ứng viên là CANDIDATE chưa thẩm định. Duyệt phiếu ⇒ phiên Claude có người chạy
+skill `cap-nhat-chung-cu-y-khoa` (bản nối tiếp, cổng liêm chính, Cổng A/B nguyên vẹn) trong trần bác sĩ đặt.
+
+Cách dùng:
+  python3 tools/hang_cho_ban_noi_tiep.py [--goc <thư mục dữ liệu>]     # chạy khô
+  python3 tools/hang_cho_ban_noi_tiep.py --ghi                          # ghi state/hang-cho-ban-noi-tiep.json
+Mã thoát: 0 xong · 2 ⚪ không đo được (tệp ứng viên vắng/sai khuôn) · 3 không có dữ liệu kho. Cần bác sĩ kiểm chứng.
+"""
+from __future__ import annotations
+
+import argparse
+import ast
+import copy
+import importlib.util
+import json
+import os
+import sys
+from pathlib import Path
+
+for _s in (sys.stdout, sys.stderr):
+    try:
+        _s.reconfigure(encoding="utf-8")
+    except (AttributeError, ValueError):
+        pass
+
+TOOLS = Path(__file__).resolve().parent
+TEN_TEP = "hang-cho-ban-noi-tiep.json"
+CO = "EBM_HANG_CHO_NOI_TIEP"
+GIA_TRI_TAT = ("0", "tat", "tắt", "off", "false", "no")
+NHAN_CHO = "chờ bác sĩ duyệt"
+CHO_TRAN = "chờ bác sĩ đặt"
+LOAI_NHAN = ("Tổng quan hệ thống", "Phân tích gộp", "Guideline")   # nhãn loại do tim_chung_cu_khoang_trong ghi
+TIEN_TO_RUT_OK = "✓"
+NGUON_UOC_TINH = TOOLS / "cap_nhat_thang_thu_muc_endnote.py"
+TEN_HANG_UOC_TINH = "UOC_TINH_NOI_TIEP"
+
+_MOD: dict = {}
+
+
+def _nap(ten: str, tep: str):
+    if ten not in _MOD:
+        spec = importlib.util.spec_from_file_location(ten, TOOLS / tep)
+        mod = importlib.util.module_from_spec(spec)
+        sys.modules[ten] = mod
+        spec.loader.exec_module(mod)
+        _MOD[ten] = mod
+    return _MOD[ten]
+
+
+def _tim():
+    return _nap("_g5_tim_chung_cu_khoang_trong", "tim_chung_cu_khoang_trong.py")
+
+
+def _kt():
+    return _nap("_g5_obsidian_khoang_trong", "obsidian_khoang_trong.py")
+
+
+def co_tat(env: dict | None = None) -> bool:
+    return str((env if env is not None else os.environ).get(CO, "")).strip().lower() in GIA_TRI_TAT
+
+
+def uoc_tinh_tham_khao(tep: Path = NGUON_UOC_TINH) -> tuple | None:
+    """Ước tính token / bản nối tiếp sẵn có của repo (hằng `UOC_TINH_NOI_TIEP`), đọc bằng `ast` — không nạp mô-đun, không
+    đoán. Không đọc được ⇒ None."""
+    try:
+        cay = ast.parse(tep.read_text(encoding="utf-8"))
+    except (OSError, SyntaxError, ValueError):
+        return None
+    for nut in cay.body:
+        if isinstance(nut, ast.Assign) and any(isinstance(t, ast.Name) and t.id == TEN_HANG_UOC_TINH for t in nut.targets):
+            try:
+                v = ast.literal_eval(nut.value)
+            except ValueError:
+                return None
+            if isinstance(v, tuple) and len(v) == 2 and all(isinstance(x, (int, float)) for x in v):
+                return tuple(float(x) for x in v)
+    return None
+
+
+def o_uoc_tinh(tham_khao: tuple | None, so_chu_de: int = 1) -> dict:
+    """Ô ước tính token: KHÔNG có số đo theo lượt ⇒ ⚪; kèm ước tính tham khảo có nguồn (hoặc không có)."""
+    o = {"so_do": None, "nhan": "⚪ chưa có số đo token theo lượt cho bản nối tiếp"}
+    if tham_khao:
+        o["tham_khao_trieu_token"] = [round(tham_khao[0] * so_chu_de, 2), round(tham_khao[1] * so_chu_de, 2)]
+        o["nguon_tham_khao"] = ("tools/cap_nhat_thang_thu_muc_endnote.py · %s = %s triệu token/chủ đề (ước tính sẵn có của "
+                                "repo, không ghi ngày đo)" % (TEN_HANG_UOC_TINH, list(tham_khao)))
+    else:
+        o["nguon_tham_khao"] = "⚪ không đọc được ước tính tham khảo"
+    return o
+
+
+def ung_vien_du_dieu_kien(rec: dict) -> tuple[list, dict]:
+    """(ứng viên đủ điều kiện, đếm loại bỏ theo lý do) của MỘT bản ghi nguồn trong tệp ứng viên."""
+    dem = {"khong_phai_sr_ma_guideline": 0, "khong_moi_hon": 0, "chua_ro_rut_bai": 0}
+    try:
+        nam_goc = int(rec.get("nam_goc"))
+    except (TypeError, ValueError):
+        return [], dem
+    ra = []
+    for u in rec.get("ung_vien") or []:
+        if not isinstance(u, dict):
+            continue
+        if u.get("loai") not in LOAI_NHAN:
+            dem["khong_phai_sr_ma_guideline"] += 1
+            continue
+        try:
+            nam = int(u.get("nam"))
+        except (TypeError, ValueError):
+            dem["khong_moi_hon"] += 1
+            continue
+        if nam <= nam_goc:
+            dem["khong_moi_hon"] += 1
+            continue
+        if not str(u.get("rut") or "").startswith(TIEN_TO_RUT_OK):
+            dem["chua_ro_rut_bai"] += 1
+            continue
+        ra.append({"pmid": str(u.get("pmid")), "loai": u.get("loai"), "nam": nam, "tap_chi": u.get("tap_chi"),
+                   "tieu_de": u.get("tieu_de"), "rut": u.get("rut")})
+    return ra, dem
+
+
+def lap_hang_cho(kts: list, ung_vien: dict | None, tep_theo_slug: dict | None = None,
+                 tham_khao: tuple | None = None) -> dict | None:
+    """Hàm chính THUẦN. Tệp ứng viên None/sai khuôn ⇒ None (⚪ không đo được — KHÔNG phải 0 phiếu)."""
+    uv = _kt().kiem_ung_vien(ung_vien)
+    if uv is None:
+        return None
+    ket = uv.get("ket") or {}
+    KT = _kt()
+    dem = {"khoang_trong": len(kts), "chua_tim": 0, "khong_hoi_duoc": 0, "khong_ro_nam_nguon": 0,
+           "khong_phai_sr_ma_guideline": 0, "khong_moi_hon": 0, "chua_ro_rut_bai": 0, "khoang_trong_co_ung_vien": 0}
+    theo_slug: dict = {}
+    for g in kts:
+        rec = ket.get(g.khoa_nguon) if g.khoa_nguon else None
+        if not isinstance(rec, dict):
+            dem["chua_tim"] += 1
+            continue
+        if not rec.get("do_duoc"):
+            dem["khong_hoi_duoc"] += 1
+            continue
+        try:
+            int(rec.get("nam_goc"))
+        except (TypeError, ValueError):
+            dem["khong_ro_nam_nguon"] += 1
+            continue
+        ds, bo = ung_vien_du_dieu_kien(rec)
+        for k, v in bo.items():
+            dem[k] += v
+        if not ds:
+            continue
+        dem["khoang_trong_co_ung_vien"] += 1
+        for slug in sorted({m.slug for m in g.muc}):
+            mm = [m for m in g.muc if m.slug == slug]
+            theo_slug.setdefault(slug, []).append({
+                "khoa_gom": g.khoa_gom, "hang": g.hang, "diem": g.diem,
+                "loai": list(g.loai), "bieu_tuong": "".join(KT.LOAI[x][0] for x in g.loai if x in KT.LOAI),
+                "muc": [m.idx for m in mm], "tieu_de_muc": str(mm[0].tieu_de)[:160],
+                "nguon": g.khoa_nguon, "nam_goc": int(rec["nam_goc"]), "tieu_de_nguon": rec.get("tieu_de_goc"),
+                "ung_vien": ds})
+    phieu = []
+    for slug, kt_ds in theo_slug.items():
+        kt_ds.sort(key=lambda x: (x["hang"], x["khoa_gom"]))
+        pm = sorted({u["pmid"] for x in kt_ds for u in x["ung_vien"]})
+        phieu.append({"chu_de": slug, "dashboard": (tep_theo_slug or {}).get(slug), "nhan": NHAN_CHO,
+                      "trang_thai": "CHO_BAC_SI_DUYET", "so_khoang_trong": len(kt_ds), "so_ung_vien": len(pm),
+                      "khoang_trong": kt_ds, "uoc_tinh_token": o_uoc_tinh(tham_khao)})
+    phieu.sort(key=lambda p: (min(x["hang"] for x in p["khoang_trong"]), p["chu_de"]))
+    return {"_about": ("HÀNG CHỜ BẢN NỐI TIẾP cho khoảng trống chứng cứ (máy lập phiếu, %s): chủ đề có khoảng trống mà tệp ứng "
+                       "viên đã thấy tổng quan/phân tích gộp/guideline MỚI HƠN nguồn, rút bài ✓. KHÔNG chạy agent, không gọi "
+                       "API. Bác sĩ duyệt + đặt trần ⇒ phiên Claude có người dựng bản nối tiếp qua skill cap-nhat-chung-cu-y-khoa "
+                       "(cổng liêm chính, Cổng A/B nguyên vẹn). Cần bác sĩ kiểm chứng." % NHAN_CHO),
+            "phien_ban": 1, "sinh_tu": "tools/hang_cho_ban_noi_tiep.py",
+            "nguon_ung_vien": {"tep": "state/khoang-trong-ung-vien.json", "do_luc": uv.get("do_luc"),
+                               "van_tay": KT.van_tay_ung_vien(uv)},
+            "tran_ngan_sach": None, "tran_ngan_sach_trang_thai": CHO_TRAN,
+            "chay_agent": "KHÔNG — công cụ chỉ lập phiếu; agent chỉ chạy khi bác sĩ duyệt trong chat",
+            "so_phieu": len(phieu), "tong_uoc_tinh_token": o_uoc_tinh(tham_khao, len(phieu)), "dem": dem, "phieu": phieu}
+
+
+def gop_voi_cu(moi: dict, cu: object) -> dict:
+    """Giữ thứ BÁC SĨ đã đặt: `tran_ngan_sach` (+ trạng thái) khác null, và `quyet_dinh_bac_si` của từng phiếu (theo chủ đề)."""
+    if not isinstance(cu, dict):
+        return moi
+    ra = copy.deepcopy(moi)
+    if cu.get("tran_ngan_sach") is not None:
+        ra["tran_ngan_sach"] = cu["tran_ngan_sach"]
+        ra["tran_ngan_sach_trang_thai"] = cu.get("tran_ngan_sach_trang_thai") or "bác sĩ đã đặt"
+    qd = {p.get("chu_de"): p["quyet_dinh_bac_si"] for p in cu.get("phieu") or []
+          if isinstance(p, dict) and "quyet_dinh_bac_si" in p}
+    for p in ra["phieu"]:
+        if p["chu_de"] in qd:
+            p["quyet_dinh_bac_si"] = qd[p["chu_de"]]
+    return ra
+
+
+def ghi_hang_cho(tep: Path, moi: dict) -> tuple[int, str]:
+    """Ghi nguyên tử; không đổi ⇒ không ghi. Tệp cũ hỏng ⇒ không ghi (không đè thứ chưa đọc được — có thể có trần bác sĩ đặt)."""
+    cu = None
+    if tep.exists():
+        try:
+            cu = json.loads(tep.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as e:
+            return 2, "⚪ không ghi: %s hỏng (%s) — sửa tay trước" % (tep.name, type(e).__name__)
+    gop = gop_voi_cu(moi, cu)
+    if cu == gop:
+        return 0, "= %s: hàng chờ không đổi (0 tệp ghi)" % tep.name
+    tep.parent.mkdir(parents=True, exist_ok=True)
+    tam = tep.with_name("." + tep.name + ".tmp%d" % os.getpid())
+    tam.write_text(json.dumps(gop, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")
+    json.loads(tam.read_text(encoding="utf-8"))
+    os.replace(tam, tep)
+    return 0, "✓ %s: %d phiếu (%s; trần ngân sách: %s)" % (
+        tep.name, gop["so_phieu"], NHAN_CHO, gop["tran_ngan_sach"] if gop["tran_ngan_sach"] is not None else CHO_TRAN)
+
+
+def thu_thap(goc: Path) -> tuple[list, dict, dict | None, str | None]:
+    """(khoảng trống hiện hành, {slug: tên tệp}, tệp ứng viên | None, lỗi | None) — dùng ĐÚNG bộ nạp của G4 (một nguồn)."""
+    return _nap("_g5_de_xuat_watchlist_khoang_trong", "de_xuat_watchlist_khoang_trong.py").thu_thap(goc)
+
+
+def in_bao_cao(hc: dict | None, che_do: str, so_kt: int) -> None:
+    print("HÀNG CHỜ BẢN NỐI TIẾP CHO KHOẢNG TRỐNG (G5) — %s" % che_do)
+    if hc is None:
+        print("  ⚪ KHÔNG ĐO ĐƯỢC — tệp ứng viên state/khoang-trong-ung-vien.json vắng hoặc sai khuôn (%d khoảng trống chưa "
+              "đối chiếu). Không phải «0 phiếu». Tìm ứng viên: python3 tools/tim_chung_cu_khoang_trong.py --ghi" % so_kt)
+        return
+    d = hc["dem"]
+    print("  Tệp ứng viên lượt %s · khoảng trống %d · có ứng viên đủ điều kiện %d · ⚪ chưa tìm %d · ⚪ không hỏi được %d · "
+          "⚪ không rõ năm nguồn %d" % (hc["nguon_ung_vien"]["do_luc"], d["khoang_trong"], d["khoang_trong_co_ung_vien"],
+                                         d["chua_tim"], d["khong_hoi_duoc"], d["khong_ro_nam_nguon"]))
+    print("  Ứng viên bị loại: không phải SR/MA/guideline %d · không mới hơn nguồn %d · chưa rõ rút bài %d" % (
+        d["khong_phai_sr_ma_guideline"], d["khong_moi_hon"], d["chua_ro_rut_bai"]))
+    t = hc["tong_uoc_tinh_token"]
+    print("  PHIẾU: %d chủ đề · token: %s%s · trần ngân sách: %s · agent: KHÔNG chạy" % (
+        hc["so_phieu"], t["nhan"], (" (tham khảo ≈ %s–%s triệu)" % tuple(str(x).replace(".", ",") for x in
+                                                                        t["tham_khao_trieu_token"])) if t.get(
+            "tham_khao_trieu_token") else "", CHO_TRAN if hc["tran_ngan_sach"] is None else hc["tran_ngan_sach"]))
+    for p in hc["phieu"]:
+        print("    • %s — %d khoảng trống · %d ứng viên (%s) · %s" % (
+            p["chu_de"], p["so_khoang_trong"], p["so_ung_vien"],
+            ", ".join(sorted({"PMID %s %s %s" % (u["pmid"], u["loai"], u["nam"]) for x in p["khoang_trong"]
+                              for u in x["ung_vien"]}))[:200], NHAN_CHO))
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description="Lập hàng chờ bản nối tiếp cho khoảng trống (mặc định chạy khô; không chạy agent)")
+    ap.add_argument("--goc", default=None, help="thư mục chứa EBM-Dashboards/ và state/ (mặc định như xuat_obsidian)")
+    ap.add_argument("--ra", default=None, help="tệp hàng chờ (mặc định <goc>/state/%s)" % TEN_TEP)
+    ap.add_argument("--ghi", action="store_true", help="ghi tệp hàng chờ (mặc định chạy khô)")
+    a = ap.parse_args(argv)
+    if co_tat():
+        print("⚪ G5 hàng chờ bản nối tiếp ĐÃ TẮT bằng %s — không đọc, không ghi." % CO)
+        return 0
+    goc = Path(a.goc).expanduser().resolve() if a.goc else _tim()._x().goc_du_lieu(None)
+    kts, tep, uv, loi = thu_thap(goc)
+    if loi:
+        print("⚪ Không có dữ liệu kho: %s" % loi)
+        return 3
+    hc = lap_hang_cho(kts, uv, tep, uoc_tinh_tham_khao())
+    in_bao_cao(hc, "GHI" if a.ghi else "CHẠY KHÔ", len(kts))
+    if hc is None:
+        print("Cần bác sĩ kiểm chứng.")
+        return 2
+    if not a.ghi:
+        print("\n(Chạy khô — chưa ghi; thêm --ghi để ghi state/%s. Không chạy agent, không gọi API.)" % TEN_TEP)
+        print("Cần bác sĩ kiểm chứng.")
+        return 0
+    ma, tb = ghi_hang_cho(Path(a.ra) if a.ra else goc / "state" / TEN_TEP, hc)
+    print("\n" + tb)
+    print("Cần bác sĩ kiểm chứng.")
+    return ma
+
+
+if __name__ == "__main__":
+    sys.exit(main())
