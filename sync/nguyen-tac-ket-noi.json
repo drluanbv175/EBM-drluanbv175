@@ -192,7 +192,13 @@
         "tools/test_nguyen_tac_ket_noi_20261202.py::test_importorskip_cap_mo_dun_la_chot_gia",
         "tools/test_nguyen_tac_ket_noi_20261202.py::test_importorskip_qua_ham_tro_giup_cua_chot_la_chot_gia",
         "tools/test_nguyen_tac_ket_noi_20261202.py::test_chay_chot_bi_bo_qua_la_ma_1_khong_phai_dat",
-        "BH186", "tools/test_mo_nhanh_moi_ho_so_20261203.py::test_dung_ban_sao_ho_so_ngoai_ap_dung_co_dong_mo_nhanh"
+        "BH186", "tools/test_mo_nhanh_moi_ho_so_20261203.py::test_dung_ban_sao_ho_so_ngoai_ap_dung_co_dong_mo_nhanh",
+        "tools/test_tltk_khong_dinh_danh_20261212.py::test_khoa_on_dinh_theo_loai_va_uu_tien",
+        "tools/test_tltk_khong_dinh_danh_20261212.py::test_co_tat_mac_dinh_bien_moi_truong_thang_loi_khai",
+        "tools/test_tltk_khong_dinh_danh_20261212.py::test_tat_co_thi_lop_y_het_ban_cu",
+        "tools/test_tltk_khong_dinh_danh_20261212.py::test_bat_co_sinh_ho_so_noi_hai_chieu_khong_doi_ho_so_pmid_doi_va_so_tltk",
+        "tools/test_tltk_khong_dinh_danh_20261212.py::test_hai_de_tai_trich_cung_van_ban_mot_ho_so_va_chay_lai_y_het",
+        "tools/test_tltk_khong_dinh_danh_20261212.py::test_ghi_vault_bat_roi_tat_manifest_go_tep_sinh_va_chay_lai_khong_doi"
       ]}
     },
     "KN-12": {
