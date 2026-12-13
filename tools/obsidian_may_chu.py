@@ -69,6 +69,11 @@ SO_TOI_DA_LIET_KE = 200
 R_SO = re.compile(r"^(?P<goc>.+) (?P<so>\d{1,3})(?P<duoi>\.[^.\s]+)$")
 # `<gốc> (1).md`, `<gốc>(2).md`
 R_NGOAC = re.compile(r"^(?P<goc>.+?) ?\((?P<so>\d{1,3})\)(?P<duoi>\.[^.\s]+)$")
+# Phần SAU gạch nối của `<gốc>-<TÊN MÁY LẠ>[-N].json` — OneDrive gắn tên máy KHÁC mà máy này chưa biết (13/12/2026: bộ nhận diện
+# bỏ sót `.obsidian/workspace-C010000PK16BSL.json` vì C010000PK16BSL không có trong `ten_may_biet`). Khuôn tên máy Windows/NetBIOS:
+# chữ HOA + số (+ gạch nối), 5–15 ký tự, có ít nhất MỘT chữ số và MỘT chữ cái — tên thường («COPD-GOLD», «a-b», «ESC-2024») không
+# khớp. Vẫn đòi tệp gốc cùng thư mục tồn tại như mọi khuôn khác (`quet_xung_dot`).
+R_DUOI_MAY_LA = re.compile(r"^(?=[A-Z0-9-]*\d)(?=[A-Z0-9-]*[A-Z])[A-Z0-9][A-Z0-9-]{4,14}(?:-\d{1,3})?(?P<duoi>\.[^.\s]+)$")
 
 
 def nfc(s: str) -> str:
@@ -290,6 +295,13 @@ def _goc_cua(ten: str, may: list[str]) -> list[tuple[str, str]]:
         m = re.match(r"^(?P<goc>.+)-%s(?:-\d{1,3})?(?P<duoi>\.[^.\s]+)?$" % re.escape(t), ten, flags=re.IGNORECASE)
         if m:
             ra.append((m.group("goc") + (m.group("duoi") or ""), "may"))
+    # máy LẠ: thử mọi điểm cắt gạch nối từ trái sang (tên gốc có thể chứa gạch nối) — `quet_xung_dot` chỉ nhận khi tệp gốc tồn tại
+    for i, ch in enumerate(ten):
+        if ch != "-" or i == 0:
+            continue
+        m = R_DUOI_MAY_LA.match(ten[i + 1:])
+        if m:
+            ra.append((ten[:i] + m.group("duoi"), "may_la"))
     return ra
 
 
@@ -322,7 +334,7 @@ def quet_xung_dot(vault: Path, may: list[str], bo_qua: set | None = None) -> lis
     return ra
 
 
-NHAN_KIEU = {"may": "đuôi tên máy", "so": "đánh số", "ngoac": "số trong ngoặc"}
+NHAN_KIEU = {"may": "đuôi tên máy", "may_la": "đuôi tên máy lạ", "so": "đánh số", "ngoac": "số trong ngoặc"}
 
 
 def dong_chi_muc(xung_dot: list[dict] | None) -> list[str]:
