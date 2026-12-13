@@ -78,7 +78,8 @@
         "tools/test_xuat_obsidian_20261201.py::test_ghi_chu_cua_toi_va_tep_ngoai_khong_bao_gio_bi_dung",
         "tools/test_xuat_obsidian_20261201.py::test_van_an_toan_giam_manh_khong_xoa",
         "tools/test_xuat_obsidian_20261201.py::test_mo_coi_chi_xoa_khi_thuoc_manifest_va_sua_tay_duoc_luu",
-        "tools/test_xuat_obsidian_20261201.py::test_tep_la_trung_ten_khong_bi_de", "tools/test_ket_noi_n1_n6_20261205.py::test_o_tai_lieu_va_khoi_nhom_endnote"
+        "tools/test_xuat_obsidian_20261201.py::test_tep_la_trung_ten_khong_bi_de", "tools/test_ket_noi_n1_n6_20261205.py::test_o_tai_lieu_va_khoi_nhom_endnote",
+        "tools/test_so_khoang_trong_hop_nhat_20261213.py::test_lech_thi_khong_ghi_mot_byte_bao_do_ma_3"
       ]}
     },
     "KN-04": {
@@ -108,6 +109,7 @@
         "tools/test_hoan_thien_sau_ag_20261213.py::test_xet_may_chu_dung_che_do_tu_loi_khai",
         "tools/test_hoan_thien_sau_ag_20261213.py::test_dat_che_do_chay_kho_mac_dinh_va_ghi_that_co_sao_luu",
         "tools/test_hoan_thien_sau_ag_20261213.py::test_dat_che_do_tu_choi_khi_thieu_dieu_kien",
+        "tools/test_so_khoang_trong_hop_nhat_20261213.py::test_chay_kho_khong_ghi_state",
         "tools/test_lo_esummary_sao_luu_20261213.py::test_hai_lenh_cung_giay_khong_de_sao_luu"
       ]}
     },
@@ -132,7 +134,8 @@
         "tools/test_lich_thang_khoang_trong_20261212.py::test_lenh_vong_khoang_trong_da_khai_quyen_lich",
         "tools/test_tim_khoang_trong_phong_ngay_20261212.py::test_skill_4c_phong_nen_khong_tim_tien_canh",
         "tools/test_tim_khoang_trong_phong_ngay_20261212.py::test_phong_nen_truyen_top_vao_luot_con",
-        "tools/test_tim_khoang_trong_phong_ngay_20261212.py::test_phong_ngay_tra_ngay_khong_mang"
+        "tools/test_tim_khoang_trong_phong_ngay_20261212.py::test_phong_ngay_tra_ngay_khong_mang",
+        "tools/test_so_khoang_trong_hop_nhat_20261213.py::test_xuat_obsidian_doi_chieu_truoc_khi_ghi"
       ]}
     },
     "KN-06": {
@@ -205,7 +208,8 @@
         "tools/test_hoan_thien_sau_ag_20261213.py::test_do_deu_khoang_ho_qua_han_va_loi_la_vang",
         "tools/test_hoan_thien_sau_ag_20261213.py::test_do_deu_tinh_ca_khoang_tu_luot_cuoi_toi_hien_tai",
         "tools/test_hoan_thien_sau_ag_20261213.py::test_main_ghi_lich_su_nhip_vao_state",
-        "tools/test_hoan_thien_sau_ag_20261213.py::test_do_nhip_chi_doc_ma_thoat_theo_muc"
+        "tools/test_hoan_thien_sau_ag_20261213.py::test_do_nhip_chi_doc_ma_thoat_theo_muc",
+        "tools/test_so_khoang_trong_hop_nhat_20261213.py::test_mot_van_tay_dau_vao_cho_ca_ho"
       ]}
     },
     "KN-09": {
@@ -223,7 +227,9 @@
         "tools/test_obsidian_thay_doi_20261203.py::test_khong_nap_duoc_mo_dun_thi_tat_trang_luot_sinh_van_chay", "tools/test_ket_noi_n1_n6_20261205.py::test_doc_qms_doc_nguyen_van_va_bao_tep_hong",
         "tools/test_tim_khoang_trong_phong_ngay_20261212.py::test_phong_ngay_hong_la_trang_ma_2",
         "tools/test_hoan_thien_sau_ag_20261213.py::test_loi_khai_hong_bao_hong_khong_im_lang",
-        "tools/test_hoan_thien_sau_ag_20261213.py::test_rao_kiem_thu_dang_ghim"
+        "tools/test_hoan_thien_sau_ag_20261213.py::test_rao_kiem_thu_dang_ghim",
+        "tools/test_so_khoang_trong_hop_nhat_20261213.py::test_lech_thi_khong_ghi_mot_byte_bao_do_ma_3",
+        "tools/test_so_khoang_trong_hop_nhat_20261213.py::test_trang_cua_anh_chup_khac_la_lech"
       ]}
     },
     "KN-10": {
@@ -283,7 +289,8 @@
         "tools/test_tltk_khong_dinh_danh_20261212.py::test_hai_de_tai_trich_cung_van_ban_mot_ho_so_va_chay_lai_y_het",
         "tools/test_tltk_khong_dinh_danh_20261212.py::test_ghi_vault_bat_roi_tat_manifest_go_tep_sinh_va_chay_lai_khong_doi",
         "tools/test_co_vault_ghim_tat_20261212.py::test_may_da_bat_co_f_g_van_khong_lot_vao_test",
-        "tools/test_co_vault_ghim_tat_20261212.py::test_test_can_bat_co_van_tu_bat_duoc"
+        "tools/test_co_vault_ghim_tat_20261212.py::test_test_can_bat_co_van_tu_bat_duoc",
+        "tools/test_so_khoang_trong_hop_nhat_20261213.py::test_bat_co_moi_trang_cung_anh_chup_cung_so_va_chay_lai_khong_doi"
       ]}
     },
     "KN-12": {

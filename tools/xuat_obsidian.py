@@ -298,6 +298,25 @@ except Exception:  # noqa: BLE001
     VKT = None
 DUONG_VONG = "%s/Vòng khoảng trống.md" % THU_MUC_CHI_MUC
 
+# SỔ KHOẢNG TRỐNG HỢP NHẤT (13/12/2026, I0 — bác sĩ: bản đồ vấn đề, khoảng trống, vòng khoảng trống và mọi vấn đề phải đồng bộ cùng
+# nhau): MỘT ảnh chụp mỗi lượt nối nhóm khoảng trống (lớp KT) với mục của sổ vòng bằng mã ổn định; mọi trang của họ khoảng trống
+# mang cùng dấu ảnh chụp, lệch ⇒ KHÔNG ghi lượt này, báo 🔴 (`tools/so_khoang_trong.py`). Cờ `EBM_SO_KHOANG_TRONG_HOP_NHAT` TẮT mặc
+# định ⇒ vault, manifest, state y hệt trước. Không nạp được ⇒ lớp TẮT, lượt sinh vẫn chạy.
+try:
+    SKT = nap_module(Path(__file__).with_name("so_khoang_trong.py"), "so_khoang_trong")
+except Exception:  # noqa: BLE001
+    SKT = None
+
+
+def so_hop_nhat_bat(env: dict | None = None, home: Path | None = None) -> bool:
+    """Cờ sổ khoảng trống hợp nhất (cần cả lớp khoảng trống lẫn sổ vòng nạp được)."""
+    return SKT is not None and VKT is not None and KT is not None and SKT.bat(env, home)[0]
+
+
+def vong_bat(env: dict | None = None, home: Path | None = None) -> bool:
+    """Sổ vòng chạy khi cờ của nó BẬT hoặc sổ hợp nhất BẬT (trang «Vòng khoảng trống» là một trang của họ khoảng trống)."""
+    return VKT is not None and (VKT.bat(env, home)[0] or so_hop_nhat_bat(env, home))
+
 TRANG_THAI_TOM_TAT = ("co", "chua-co", "khong-do-duoc")
 
 
@@ -1929,9 +1948,11 @@ def van_tay_viec_cho(goc: Path) -> str | None:
     return VC.van_tay(hv, gv, thu_muc_chi_muc=THU_MUC_CHI_MUC)
 
 
-def trang_viec_cho(viec_cho: tuple | None, de_tai: list | None) -> str:
+def trang_viec_cho(viec_cho: tuple | None, de_tai: list | None, so_kt: dict | None = None, vong: dict | None = None) -> str:
     """Trang «Việc đang chờ». `viec_cho` = (hòm việc, governor) đã đọc (`doc_viec_cho`); None ⇒ cả hai ⚪ «không đo được».
-    Liên kết sang ghi chú đề tài CHỈ khi lớp nghiên cứu đo được lượt này (không đặt liên kết tới ghi chú có thể không tồn tại)."""
+    Liên kết sang ghi chú đề tài CHỈ khi lớp nghiên cứu đo được lượt này (không đặt liên kết tới ghi chú có thể không tồn tại).
+    `so_kt` (sổ khoảng trống hợp nhất BẬT, 13/12/2026): thêm mục «Khoảng trống chứng cứ» + thuộc tính đếm, đọc từ CHÍNH ảnh chụp mà
+    các trang khác của họ khoảng trống dùng; `vong` cho số khung PICO [DỰ THẢO] / khoảng trống đã lấp chưa đồng bộ."""
     hv, gv = viec_cho if viec_cho is not None else (None, None)
     if hv is None:
         hv = VC.Nguon(VC.TEP_HOM_VIEC.as_posix(), None, "không được đưa vào lượt dựng")
@@ -1942,9 +1963,17 @@ def trang_viec_cho(viec_cho: tuple | None, de_tai: list | None) -> str:
           "do_duoc_hom_viec": hv.du_lieu is not None, "do_ngay_hom_viec": VC.ngay_do(hv, VC.KHOA_LUC_HOM_VIEC),
           "do_duoc_governor": gv.du_lieu is not None, "do_ngay_governor": VC.ngay_do(gv, VC.KHOA_LUC_GOVERNOR),
           **VC.dem(hv, gv), "tags": ["ebm/chi-muc"]}
+    if so_kt is not None:
+        tt[SKT.TRUONG_NHOM] = so_kt["dem"]["nhom_mo"]
+        tt[SKT.TRUONG_MUC] = so_kt["dem"]["muc_mo"]
     L = [khung_yaml(tt), "", "# %s" % VC.TEN_TRANG,
          "Việc đang chờ của bác sĩ và của hệ nghiên cứu: gói ký theo thứ tự, việc chờ bác sĩ, ⏳ chờ tới lượt, việc máy đang lo, chỗ "
          "chưa đo được — kèm giờ đo của từng nguồn.", ""]
+    if so_kt is not None:
+        so_v = (vong or {}).get("so") or {}
+        chua_db = sum(1 for r in (so_v.get("muc") or {}).values() if r.get("trang_thai") == "da_lap" and not r.get("thay_boi"))
+        L += SKT.khoi_viec_cho(so_kt, Path(DUONG_VONG).stem, Path(DUONG_KHOANG_TRONG).stem,
+                               len(((vong or {}).get("hang_cho") or {}).get("du_thao") or []), chua_db)
     L += VC.dung_trang(hv, gv, thu_muc_chi_muc=THU_MUC_CHI_MUC,
                        ten_ghi_chu_de_tai=lambda ma: NC.ten_tep(ma) if ma in co_ghi_chu else None)
     L += _cuoi()
@@ -2212,12 +2241,13 @@ def bo_nhan_don_vi_vault(cac_chu_de: list[ChuDe], kho_tom_tat=None) -> list[ChuD
 def chuan_bi_vong(goc: Path, env: dict | None = None, home: Path | None = None) -> dict | None:
     """Đầu vào sổ vòng khoảng trống khi cờ BẬT (None khi tắt/không nạp được): sổ + hàng chờ lần trước, tập PMID bác sĩ đã duyệt
     «ap_dung» ở thẻ tuần (None = sổ duyệt không đọc được ⇒ ⚪), bộ kiểm Robinson (None ⇒ ⚪ chưa kiểm khuôn), khoá F."""
-    if VKT is None or not VKT.bat(env, home)[0]:
+    if not vong_bat(env, home):
         return None
     st = Path(goc) / "state"
     return {"so_cu": VKT.doc_so(st / VKT.TEN_TEP), "hang_cho_cu": VKT.doc_json(st / VKT.TEN_TEP_HANG_CHO),
             "da_duyet": VKT.pmid_da_duyet(st / "duyet-the-tuan.jsonl", Path(goc) / "queue"), "kiem": VKT._kiem_robinson(),
-            "khoa_kdd": getattr(NC, "khoa_on_dinh_kdd", None) if NC is not None else None}
+            "khoa_kdd": getattr(NC, "khoa_on_dinh_kdd", None) if NC is not None else None,
+            "hop_nhat": {} if so_hop_nhat_bat(env, home) else None}
 
 
 def van_tay_vong(goc: Path) -> str:
@@ -2245,23 +2275,48 @@ def ck_theo_slug(mo_hinh_ck: dict | None) -> dict:
     return {s: sorted(v - {""}) for s, v in ra.items()}
 
 
+def chu_de_vong(cac_chu_de: list[ChuDe], pb: dict) -> dict:
+    """{slug: {lat_cat, hien_hanh, tep, items}} của mọi chủ đề đã qua cổng — đầu vào CHUNG của sổ vòng và sổ hợp nhất."""
+    return {cd.slug: {"lat_cat": pb[cd.slug].lat_cat, "hien_hanh": pb[cd.slug].hien_hanh, "tep": cd.tep,
+                      "items": cd.data.get("items") or []} for cd in cac_chu_de if cd.slug in pb}
+
+
 def trang_vong(vong: dict, cac_chu_de: list[ChuDe], pb: dict, kt: dict | None, ung_vien: dict | None, anh_doi_chieu: dict | None,
-               hom_nay: dt.date, ck_cua_slug: dict | None = None) -> str:
-    """Dựng sổ + hàng chờ G7 (điền vào `vong`) và trả trang vault «Vòng khoảng trống». `kt` None ⇒ sổ None (⚪, không ghi `state/`)."""
+               hom_nay: dt.date, ck_cua_slug: dict | None = None, hop_nhat: bool = False) -> str:
+    """Dựng sổ + hàng chờ G7 (điền vào `vong`) và trả trang vault «Vòng khoảng trống». `kt` None ⇒ sổ None (⚪, không ghi `state/`).
+    `hop_nhat` (sổ hợp nhất BẬT, 13/12/2026): `so_khoang_trong` cùng đơn vị với «Bản đồ vấn đề và khoảng trống» (số NHÓM còn mở),
+    `so_muc_khoang_trong` = số MỤC còn mở tự đếm trên sổ vòng, `so_muc_lich_su` = mọi mục của sổ (kể cả đã đóng/⚪)."""
     so = hc = None
     if kt is not None:
-        chu_de = {cd.slug: {"lat_cat": pb[cd.slug].lat_cat, "hien_hanh": pb[cd.slug].hien_hanh, "tep": cd.tep,
-                            "items": cd.data.get("items") or []} for cd in cac_chu_de if cd.slug in pb}
+        chu_de = chu_de_vong(cac_chu_de, pb)
         so = VKT.giu_ngay(VKT.dung_so(kt["kts"], chu_de, ung_vien, vong.get("da_duyet"), anh_doi_chieu, vong.get("so_cu"), hom_nay,
                                       khoa_kdd=vong.get("khoa_kdd"), ck_cua_slug=ck_cua_slug), vong.get("so_cu"))
         hc = VKT.giu_ngay(VKT.hang_cho_governor(so, vong.get("kiem")), vong.get("hang_cho_cu"))
     vong["so"], vong["hang_cho"] = so, hc
     d = VKT.dem(so) if so is not None else {}
-    L = [khung_yaml({"ebm_sinh_tu_dong": True, "ebm_khuon": PHIEN_BAN_KHUON, "loai": "vong-khoang-trong",
-                     "so_khoang_trong": sum(d.values()), "tags": ["ebm/chi-muc"]}), ""]
+    tt = {"ebm_sinh_tu_dong": True, "ebm_khuon": PHIEN_BAN_KHUON, "loai": "vong-khoang-trong", "so_khoang_trong": sum(d.values()),
+          "tags": ["ebm/chi-muc"]}
+    if hop_nhat and kt is not None and so is not None:
+        tt = {"ebm_sinh_tu_dong": True, "ebm_khuon": PHIEN_BAN_KHUON, "loai": "vong-khoang-trong", "so_khoang_trong": len(kt["kts"]),
+              "so_nhom_khoang_trong": len(kt["kts"]),
+              "so_muc_khoang_trong": sum(1 for r in so["muc"].values() if r.get("con_trong") and not r.get("thay_boi")),
+              "so_muc_lich_su": sum(d.values()), "tags": ["ebm/chi-muc"]}
+    L = [khung_yaml(tt), ""]
     L.extend(VKT.trang_vault(so, hc))
     L.extend(_cuoi())
     return "\n".join(L) + "\n"
+
+
+def duong_ho_khoang_trong(co_van_de: bool) -> dict:
+    """Đường dẫn các trang thuộc họ khoảng trống — cùng một bảng cho đóng dấu và đối chiếu (`so_khoang_trong.kiem_trang`)."""
+    return {"ban_do": DUONG_KHOANG_TRONG, "de_xuat": DUONG_DE_XUAT, "vong": DUONG_VONG,
+            "viec_cho": DUONG_VIEC_CHO if VC is not None else None,
+            "trang_dau": TEN_TRANG_DAU if co_van_de else None, "van_de_thu_muc": VD.THU_MUC if co_van_de else None}
+
+
+def van_tay_so_hop_nhat(goc: Path, ung_vien=None) -> str:
+    """Vân tay đầu vào MỘT cho cả họ khoảng trống (thay HAI vân tay riêng `khoang_trong` · `vong_khoang_trong` khi cờ bật)."""
+    return sha16("%s|%s" % (KT.van_tay_ung_vien(ung_vien if ung_vien is not None else doc_ung_vien(goc)), van_tay_vong(goc)))
 
 
 def dung_ban_sao(cac_chu_de: list[ChuDe], khong: list[dict], nguon_rut: NguonRut, hom_nay: dt.date,
@@ -2281,7 +2336,11 @@ def dung_ban_sao(cac_chu_de: list[ChuDe], khong: list[dict], nguon_rut: NguonRut
     `xung_dot` + `co_quet_xung_dot` (12/12/2026): bản xung đột OneDrive (`quet_ban_xung_dot`) liệt kê ở «Không xuất»; `xung_dot=None`
     khi đã bật quét ⇒ ⚪ «không quét được»; `co_quet_xung_dot=False` ⇒ trang giữ nguyên bố cục cũ.
     `vong` (12/12/2026, G1): đầu vào sổ vòng khoảng trống (`chuan_bi_vong`); None ⇒ lớp TẮT (không trang, không sổ). Hàm ĐIỀN
-    `vong["so"]` / `vong["hang_cho"]` (None khi lớp khoảng trống không chạy) để `_chay_chinh` ghi `state/` — vault vẫn là hàm thuần."""
+    `vong["so"]` / `vong["hang_cho"]` (None khi lớp khoảng trống không chạy) để `_chay_chinh` ghi `state/` — vault vẫn là hàm thuần.
+    `vong["hop_nhat"]` (13/12/2026, I0): dict rỗng khi cờ sổ hợp nhất BẬT (`chuan_bi_vong`; None ⇒ tắt). Hàm ĐIỀN
+    `vong["hop_nhat"]["so"]` (ảnh chụp; None khi lớp khoảng trống/sổ vòng không chạy), dựng lại «Việc đang chờ» từ ảnh chụp và đóng
+    dấu ảnh chụp vào mọi trang của họ khoảng trống; đối chiếu (`so_khoang_trong.kiem_trang`) do `_chay_chinh` làm trên văn bản cuối
+    cùng (sau bộ quét PII)."""
     ra: dict[str, str] = {}
     cac_chu_de = bo_nhan_don_vi_vault(cac_chu_de, kho_tom_tat)
     pb = chuoi_phien_ban(cac_chu_de)
@@ -2371,7 +2430,20 @@ def dung_ban_sao(cac_chu_de: list[ChuDe], khong: list[dict], nguon_rut: NguonRut
             mo_hinh_ck = CK.dung_mo_hinh(chuyen_khoa[0], chuyen_khoa[1], kt["chu_de"], kt["kts"], khoa_sang_slug(cac_chu_de, pb), KT,
                                          de_tai=ten_dt)
         ra[DUONG_VONG] = trang_vong(vong, cac_chu_de, pb, kt, ung_vien, anh_doi_chieu, hom_nay,
-                                   ck_cua_slug=ck_theo_slug(mo_hinh_ck) if co_ck else None)
+                                   ck_cua_slug=ck_theo_slug(mo_hinh_ck) if co_ck else None,
+                                   hop_nhat=vong.get("hop_nhat") is not None)
+    so_hop_nhat = (vong or {}).get("hop_nhat") if VKT is not None else None
+    if so_hop_nhat is not None:
+        so_hop_nhat["so"] = None
+        if SKT is not None and kt is not None and vong is not None and vong.get("so") is not None:
+            so_kt = SKT.dung_so(kt["kts"], vong["so"], chu_de_vong(cac_chu_de, pb), VKT.phan_muc, khoa_kdd=vong.get("khoa_kdd"),
+                                hom_nay=hom_nay)
+            so_hop_nhat["so"] = so_kt
+            if VC is not None:
+                ra[DUONG_VIEC_CHO] = trang_viec_cho(viec_cho, de_tai, so_kt=so_kt, vong=vong)
+            duong_ho = duong_ho_khoang_trong(van_de is not None)
+            for rel in SKT.ho_trang(duong_ho, ra):
+                ra[rel] = SKT.dong_dau(ra[rel], so_kt, day_du=rel in (DUONG_KHOANG_TRONG, DUONG_DE_XUAT))
     # CỬA RA CHUNG (chuẩn trình bày toàn hệ, 06/12/2026): MỌI ghi chú .md do hệ sinh — kể cả chữ viết cứng trong mã các mô-đun
     # obsidian_* — qua `TBC.chuan_hoa_md` (chữ hoa nhấn mạnh ⇒ chữ thường in đậm, ngày ISO ⇒ dd/mm/yyyy), không sửa từng chuỗi.
     for rel in [k for k in ra if k.endswith(".md")]:
@@ -2750,11 +2822,14 @@ def da_cu(vault: Path, goc: Path, bay_gio: dt.datetime) -> tuple[bool, str]:
             return True, "cây chuyên khoa EndNote hoặc phiếu tháng thư mục đã đổi"
     if TD is not None and DUONG_THAY_DOI not in tep_mf:
         return True, "trang thay đổi gần đây chưa có (%s)" % DUONG_THAY_DOI
-    if VKT is not None and VKT.bat()[0]:
+    if vong_bat():
         if DUONG_VONG not in tep_mf:
             return True, "sổ vòng khoảng trống chưa có (%s)" % DUONG_VONG
         if van_tay_vong(goc) != (mf.get("vong_khoang_trong") or {}).get("van_tay"):
             return True, "sổ duyệt thẻ tuần hoặc gói tuần đã đổi (vòng khoảng trống)"
+    if so_hop_nhat_bat():
+        if van_tay_so_hop_nhat(goc) != (mf.get("so_khoang_trong") or {}).get("van_tay"):
+            return True, "sổ khoảng trống hợp nhất chưa có hoặc đầu vào của nó đã đổi"
     if VD is not None and (mf.get("van_de") or {}).get("phien_ban") != VD.PHIEN_BAN:
         return True, "lớp hồ sơ vấn đề lâm sàng chưa có hoặc đã đổi khuôn (%s)" % VD.THU_MUC
     if DCC is not None:
@@ -2968,11 +3043,25 @@ def _chay_chinh(a, bay_gio: dt.datetime | None = None, ham_cong=chay_cong) -> in
         dong_chay = doc_dong_chay(goc)
         xung_dot = quet_ban_xung_dot(vault, mf, mc)
         vong = chuan_bi_vong(goc)
+        skt = (vong or {}).get("hop_nhat")       # I0: dict rỗng khi cờ sổ hợp nhất BẬT (dung_ban_sao điền «so»), None khi tắt
         ban_moi = dung_ban_sao(duoc, khong, nguon_rut, hom_nay, de_tai, mf.get("de_tai"), kho_tom_tat=kho_tt, anh_doi_chieu=anh_dc,
                                viec_cho=viec_cho, ung_vien=ung_vien, chuyen_khoa=(cay_ck, phieu_ck), dong_chay=dong_chay,
                                xung_dot=xung_dot, co_quet_xung_dot=MC is not None, vong=vong)
         che_do_pii, loi_co_pii = QP.doc_che_do() if QP is not None else ("bao", "")
         ban_moi, ket_pii = ap_quet_pii(ban_moi, che_do_pii)     # BIÊN GHI VAULT: quét PII ngay trước khi ghi (nhóm C)
+        if skt is not None and skt.get("so") is not None:
+            # I0: đối chiếu họ khoảng trống trên VĂN BẢN CUỐI (sau PII). Lệch ⇒ không ghi gì lượt này — bộ ghi xoá tệp sinh mồ côi,
+            # nên bỏ riêng trang chỉ mục là xoá trang và trộn hai ảnh chụp; giữ nguyên vault + state cũ, báo 🔴, mã 3.
+            loi_skt = SKT.kiem_trang(skt["so"], ban_moi, duong_ho_khoang_trong(VD is not None),
+                                     bo_qua=set(ket_pii or {}) if che_do_pii == "chan" else set())
+            if loi_skt:
+                print("🔴 Sổ khoảng trống hợp nhất LỆCH (ảnh %s) — KHÔNG ghi lượt này (vault, manifest, state giữ nguyên):" % skt["so"]["anh"],
+                      file=sys.stderr)
+                for x in loi_skt[:8]:
+                    print("  ✗ %s" % x, file=sys.stderr)
+                if len(loi_skt) > 8:
+                    print("  … và %d lỗi nữa" % (len(loi_skt) - 8), file=sys.stderr)
+                return 3
         dem_tt = dem_tom_tat(ban_moi)
         so_giu_nc = _giu_lop_nghien_cuu(vault, mf, ban_moi) if (NC is not None and de_tai is None) else 0
         kq = ghi_ban_sao(vault, ban_moi, mf, a.ap_dung, a.chap_nhan_giam, bay_gio.strftime("%Y%m%d-%H%M%S"))
@@ -3005,6 +3094,11 @@ def _chay_chinh(a, bay_gio: dt.datetime | None = None, ham_cong=chay_cong) -> in
             if CK is not None:
                 manifest["chuyen_khoa"] = {"van_tay": ("%s:%s" % (CAY_CK.van_tay(cay_ck), CK.van_tay_phieu(phieu_ck))
                                                        if cay_ck is not None else "")}
+            if skt is not None and skt.get("so") is not None:
+                manifest["so_khoang_trong"] = {"van_tay": van_tay_so_hop_nhat(goc, ung_vien), "anh": skt["so"]["anh"]}
+                if not kq["loi"]:
+                    duong_so = goc / "state" / SKT.TEN_TEP
+                    VKT.ghi_nguyen_tu(duong_so, VKT.giu_ngay(skt["so"], SKT.doc_so(duong_so)))
             if vong is not None:
                 manifest["vong_khoang_trong"] = {"van_tay": van_tay_vong(goc)}
                 if vong.get("so") is not None and not kq["loi"]:
@@ -3047,6 +3141,14 @@ def _chay_chinh(a, bay_gio: dt.datetime | None = None, ham_cong=chay_cong) -> in
                 "đã ghi state/" if (a.ap_dung and not kq["loi"]) else "chạy thử, không ghi state/",
                 " · ".join("%s %d" % (VKT.NHAN[t].split(" ")[0], d_v[t]) for t in VKT.TRANG_THAI + (VKT.KHONG_DO,)),
                 len((vong.get("hang_cho") or {}).get("du_thao") or [])))
+    if skt is not None:
+        if skt.get("so") is None:
+            noi("  ⚪ Sổ khoảng trống hợp nhất: lớp khoảng trống/sổ vòng không chạy — KHÔNG dựng sổ, KHÔNG đối chiếu, KHÔNG ghi state/")
+        else:
+            d_s = skt["so"]["dem"]
+            noi("  Sổ khoảng trống hợp nhất (ảnh %s, %s): %d nhóm mở · %d mục mở · sổ vòng %d mục — họ trang khoảng trống cùng ảnh "
+                "chụp ✓" % (skt["so"]["anh"], "đã ghi state/" if (a.ap_dung and not kq["loi"]) else "chạy thử, không ghi state/",
+                            d_s["nhom_mo"], d_s["muc_mo"], d_s["muc_so_vong"]))
     if TT is None:
         noi("  ⚠ Lớp «Tóm tắt tiếng Việt» TẮT: không nạp được tools/obsidian_tom_tat.py")
     elif kho_tt is None or not kho_tt.do_duoc:
