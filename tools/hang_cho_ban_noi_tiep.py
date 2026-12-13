@@ -322,6 +322,9 @@ def in_bao_cao(hc: dict | None, che_do: str, so_kt: int) -> None:
                                          d["chua_tim"], d["khong_hoi_duoc"], d["khong_ro_nam_nguon"]))
     print("  Ứng viên bị loại: không phải SR/MA/guideline %d · không mới hơn nguồn %d · chưa rõ rút bài %d" % (
         d["khong_phai_sr_ma_guideline"], d["khong_moi_hon"], d["chua_ro_rut_bai"]))
+    if d["chua_ro_rut_bai"]:
+        print("  → %d ứng viên «chưa kiểm rút bài» bị loại khỏi phiếu — tra lại rút bài (không tìm lại PubMed): "
+              "python3 tools/tim_chung_cu_khoang_trong.py --kiem-rut --ghi" % d["chua_ro_rut_bai"])
     t = hc["tong_uoc_tinh_token"]
     print("  PHIẾU: %d chủ đề · token: %s%s · trần ngân sách: %s · agent: KHÔNG chạy" % (
         hc["so_phieu"], t["nhan"], (" (tham khảo ≈ %s–%s triệu)" % tuple(str(x).replace(".", ",") for x in

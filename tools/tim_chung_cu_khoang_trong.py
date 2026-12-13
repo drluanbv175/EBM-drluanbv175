@@ -45,6 +45,8 @@ Cách dùng:
 - `python3 tools/tim_chung_cu_khoang_trong.py --kiem` — < 1 giây, không mạng: mã 1 khi chưa tìm hoặc lượt gần nhất đã quá
   `HAN_NGAY` ngày (mục tự sửa mỗi phiên dùng).
 - `python3 tools/tim_chung_cu_khoang_trong.py --phong-nen` — phóng `--ghi` ở nền nếu `--kiem` báo cũ.
+- `python3 tools/tim_chung_cu_khoang_trong.py --kiem-rut [--ghi]` — chỉ tra lại rút bài cho ứng viên «chưa kiểm» của tệp đã có
+  (theo lô 50 PMID, không tìm lại PubMed, giữ ngày tìm). `--kiem` báo cũ khi còn «chưa kiểm» để lượt nền tự tra lại.
 
 Mã thoát: 0 ổn · 1 (`--kiem`) cũ/chưa có · 2 không hỏi được PubMed lần nào · 3 không có dữ liệu để tìm.
 """
@@ -541,8 +543,25 @@ def bo_ban_cochrane_cu(uv: list) -> tuple:
     return giu, bo
 
 
+NHAN_CHUA_KIEM = "⚠️ chưa kiểm rút bài"
+
+
+def _can_tra_rut(u: dict) -> bool:
+    """Ứng viên cần tra rút bài: chưa có nhãn, hoặc nhãn «chưa kiểm» của lượt trước (KHÔNG BIẾT phải được tra lại — bản cũ coi
+    «chưa kiểm» là đã có nhãn nên không bao giờ tra lại: đo 13/12/2026, 1.724/1.730 ứng viên kẹt «chưa kiểm» vĩnh viễn)."""
+    rut = u.get("rut")
+    return not rut or str(rut).startswith("⚠️ chưa kiểm")
+
+
+def dem_chua_kiem(ket: dict) -> int:
+    """Số ứng viên đang mang nhãn «chưa kiểm rút bài» (hoặc chưa có nhãn)."""
+    return sum(1 for r in (ket or {}).values() if isinstance(r, dict)
+               for u in (r.get("ung_vien") or []) if isinstance(u, dict) and _can_tra_rut(u))
+
+
 def gan_rut_bai(ket: dict, ham_rut=None, goc: Path | None = None) -> None:
-    """Gắn nhãn rút bài (chuỗi 3 tầng) cho MỌI ứng viên chưa có nhãn. Không tra được ⇒ «⚠️ chưa kiểm rút bài» (không đoán).
+    """Gắn nhãn rút bài (chuỗi 3 tầng) cho MỌI ứng viên chưa có nhãn hoặc còn «chưa kiểm». Không tra được ⇒ «⚠️ chưa kiểm rút
+    bài» (không đoán). Nhãn ✓/🔴 đã có giữ nguyên.
     `goc`: thư mục dữ liệu (cây chính). Chạy từ worktree thì repo y khoa không nằm cạnh tools/ ⇒ trỏ `REPO` của mô-đun mượn về
     `goc` để CLI rút bài tìm thấy repo y khoa (đo 05/12: từ worktree mọi ứng viên rơi về «chưa kiểm» vì lý do này)."""
     if ham_rut is None:
@@ -550,7 +569,7 @@ def gan_rut_bai(ket: dict, ham_rut=None, goc: Path | None = None) -> None:
         if goc is not None and (Path(goc) / "medical-ebm-automation").is_dir():
             dccm.REPO = Path(goc)
         ham_rut = dccm._tra_rut_bai
-    pmids = sorted({u["pmid"] for r in ket.values() for u in (r.get("ung_vien") or []) if not u.get("rut")})
+    pmids = sorted({u["pmid"] for r in ket.values() for u in (r.get("ung_vien") or []) if _can_tra_rut(u)})
     if not pmids:
         return
     try:
@@ -559,8 +578,8 @@ def gan_rut_bai(ket: dict, ham_rut=None, goc: Path | None = None) -> None:
         nhan = {}
     for r in ket.values():
         for u in (r.get("ung_vien") or []):
-            if not u.get("rut"):
-                u["rut"] = nhan.get(u["pmid"]) or "⚠️ chưa kiểm rút bài"
+            if _can_tra_rut(u):
+                u["rut"] = nhan.get(u["pmid"]) or NHAN_CHUA_KIEM
 
 
 # ───────────────────────────── chọn khoảng trống ─────────────────────────────
@@ -696,12 +715,43 @@ def tinh_trang(du_lieu: dict | None, hom_nay: dt.date) -> tuple[bool, str]:
     hong = sum(1 for r in ket.values() if not r.get("do_duoc"))
     mo_ta = "lượt gần nhất %s (%d ngày) · %d nguồn đã tìm · %d có ứng viên · %d không hỏi được" % (
         du_lieu.get("do_luc"), tuoi, len(ket), co, hong)
+    chua_kiem = dem_chua_kiem(ket)
+    if chua_kiem:
+        mo_ta += " · %d ứng viên «chưa kiểm rút bài»" % chua_kiem
     if hong:
         # Còn nguồn KHÔNG hỏi được PubMed (mạng chập / NCBI chặn) ⇒ «cũ», để lượt nền sau tìm lại đúng các nguồn đó (`chon_nguon`
         # bỏ qua nguồn đã hỏi được). Đo thật 05/12/2026: một lượt 20/20 «không hỏi được» (Errno 51, chỉ NCBI) mà `--kiem` vẫn
         # báo tươi 30 ngày ⇒ không ai thử lại — đọng im lặng. Không đo được ≠ đã tìm.
         return True, mo_ta + " ⇒ tìm lại các nguồn không hỏi được"
+    if chua_kiem:
+        # Ứng viên «chưa kiểm» bị hàng chờ bản nối tiếp loại (chỉ nhận ✓) ⇒ «cũ», để lượt nền tra lại rút bài (13/12/2026).
+        return True, mo_ta + " ⇒ tra lại rút bài"
     return tuoi > HAN_NGAY, mo_ta
+
+
+def tra_lai_rut_bai(cu: dict | None, goc: Path, ghi: bool, ham_rut=None) -> int:
+    """Tra lại rút bài cho ứng viên «chưa kiểm» của tệp ĐÃ có — KHÔNG tìm lại PubMed, giữ nguyên `do_luc` của lượt tìm (đổi ngày
+    tìm khi không tìm sẽ che tín hiệu «cũ» của `tinh_trang`). Mã 0: không còn «chưa kiểm»; 2: còn; 3: chưa có tệp."""
+    if not isinstance(cu, dict) or not isinstance(cu.get("ket"), dict):
+        print("⚪ Chưa có tệp ứng viên — tìm trước: python3 tools/tim_chung_cu_khoang_trong.py --ghi", file=sys.stderr)
+        return 3
+    truoc = dem_chua_kiem(cu["ket"])
+    if not truoc:
+        print("✓ Không còn ứng viên «chưa kiểm rút bài»")
+        return 0
+    gan_rut_bai(cu["ket"], ham_rut=ham_rut, goc=goc)
+    sau = dem_chua_kiem(cu["ket"])
+    do = sum(1 for r in cu["ket"].values() for u in (r.get("ung_vien") or []) if str(u.get("rut", "")).startswith("🔴"))
+    print("Tra lại rút bài: %d ứng viên «chưa kiểm» → còn %d · 🔴 rút/quan ngại (cả tệp) %d" % (truoc, sau, do))
+    if not ghi:
+        print("(chạy thử — chưa ghi; thêm --ghi để ghi nhãn mới)")
+        return 2 if sau else 0
+    cu["rut_tra_lai_luc"] = dt.date.today().isoformat()
+    p = duong_tep(goc)
+    _x().ghi_nguyen_tu(p, json.dumps(cu, ensure_ascii=False, indent=1, sort_keys=True) + "\n")
+    print("✓ Đã ghi %s" % p)
+    lam_moi_vault(goc)
+    return 2 if sau else 0
 
 
 # ───────────────────────────── nền ─────────────────────────────
@@ -771,6 +821,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--phong-nen", action="store_true", help="phóng --ghi ở nền nếu --kiem báo cũ")
     ap.add_argument("--phong-ngay", action="store_true",
                     help="phóng NGAY một lượt --ghi ở nền với --top đã cho (lượt lịch tháng; khoá chống phóng chồng vẫn áp)")
+    ap.add_argument("--kiem-rut", action="store_true",
+                    help="chỉ tra lại rút bài cho ứng viên «chưa kiểm» của tệp đã có (không tìm lại PubMed; kèm --ghi để ghi)")
     ap.add_argument("--trong-nen", action="store_true", help=argparse.SUPPRESS)
     ap.add_argument("--goc", default=None, help="thư mục chứa EBM-Dashboards/ và state/ (mặc định như xuat_obsidian)")
     a = ap.parse_args(argv)
@@ -797,6 +849,23 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         print("⚪ KHÔNG phóng được lượt tìm ứng viên ở nền (không ghi được khoá hoặc không tạo được tiến trình)", file=sys.stderr)
         return 2
+    if a.kiem_rut:
+        # Cùng khoá với lượt tìm nền: hai tiến trình cùng ghi tệp ứng viên thì bản ghi sau đè bản trước.
+        if _khoa_dang_chay():
+            print("⏳ Một lượt tìm ứng viên đang chạy ở nền (khoá còn hiệu lực) — không tra rút bài chồng; lượt đó tự tra lại")
+            return 0
+        try:
+            TEP_KHOA.parent.mkdir(parents=True, exist_ok=True)
+            TEP_KHOA.write_text(str(os.getpid()), encoding="utf-8")
+        except OSError:
+            pass
+        try:
+            return tra_lai_rut_bai(cu, goc, a.ghi)
+        finally:
+            try:
+                TEP_KHOA.unlink()
+            except OSError:
+                pass
     try:
         kts, loi = khoang_trong_hien_hanh(goc, cu)
         if loi:
@@ -807,7 +876,8 @@ def main(argv: list[str] | None = None) -> int:
             len(kts), len(pmids), (" · %d khoảng trống ưu tiên có nguồn chỉ DOI (chưa tìm theo DOI)" % chi_doi) if chi_doi else ""))
         if not pmids:
             print("✓ Mọi nguồn ưu tiên đã tìm trong %d ngày — dùng --lam-lai để tìm lại." % HAN_NGAY)
-            return 0
+            # Không có nguồn để tìm vẫn tra lại ứng viên «chưa kiểm» (lượt nền do `tinh_trang` phóng vì lý do đó).
+            return tra_lai_rut_bai(cu, goc, a.ghi) if dem_chua_kiem((cu or {}).get("ket") or {}) else 0
         if a.trong_nen:
             def _in_ra(s: str) -> None:
                 print(s)
@@ -827,6 +897,7 @@ def main(argv: list[str] | None = None) -> int:
             print("(chạy thử — chưa ghi; thêm --ghi để ghi tệp ứng viên và làm mới vault)")
             return 0 if hoi_duoc else 2
         du_lieu = gop_ket_qua(cu, moi, hom_nay)
+        gan_rut_bai(du_lieu["ket"], goc=goc)  # tra lại cả ứng viên «chưa kiểm» của các lượt trước
         p = duong_tep(goc)
         p.parent.mkdir(parents=True, exist_ok=True)
         _x().ghi_nguyen_tu(p, json.dumps(du_lieu, ensure_ascii=False, indent=1, sort_keys=True) + "\n")

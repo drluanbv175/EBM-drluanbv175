@@ -175,11 +175,17 @@ def _ket_luan_tu_abstract(xml: str, pmid: str) -> str:
     return f"(abstract không có mục kết luận — trích 2 câu cuối) {duoi}"
 
 
-def _tra_rut_bai(pmids: list[str]) -> dict[str, str]:
-    """Phán quyết rút bài qua CLI chuỗi 3 tầng (--json). Không chạy được ⇒ «chưa kiểm»."""
-    nhan = {p: "⚠️ chưa kiểm rút bài" for p in pmids}
-    if not pmids:
-        return nhan
+# Tra rút bài theo LÔ (13/12/2026). Bản cũ gọi CLI MỘT lần cho mọi PMID với trần 240 giây: đo thật 13/12 lượt khoảng trống
+# 1.594 PMID chạy trọn mất 704 giây (1.592 ok) ⇒ tiến trình bị cắt ở 240 giây, MỌI ứng viên rơi về «chưa kiểm rút bài», hàng
+# chờ bản nối tiếp tụt 579 → 0 phiếu. Chia lô thì một lô hỏng chỉ mất đúng lô đó; hai lô liền nhau hỏng trọn (mạng/nguồn sập)
+# thì dừng sớm — phần còn lại giữ «chưa kiểm» để lượt sau tra lại, không treo hàng giờ.
+LO_RUT_BAI = 50                # số PMID mỗi lần gọi CLI (đo 13/12: ~0,44 giây/PMID ⇒ ~22 giây/lô)
+TRAN_GIAY_LO_RUT = 240         # trần thời gian MỘT lô (gấp ~10 lần mức đo)
+DUNG_SAU_LO_HONG = 2           # số lô liền nhau không ra phán quyết nào thì dừng
+
+
+def _goi_cli_rut_bai(lo: list[str]) -> dict:
+    """Gọi CLI chuỗi 3 tầng cho MỘT lô PMID, trả JSON đã đọc. Lỗi tiến trình/quá trần/JSON hỏng ⇒ ném lỗi cho bên gọi."""
     import importlib.util as _ilu_mea
     _sp_mea = _ilu_mea.spec_from_file_location("_bst_dccm", Path(__file__).resolve().parent / "ban_sao_tran.py")
     _bst_mea = _ilu_mea.module_from_spec(_sp_mea)
@@ -191,22 +197,46 @@ def _tra_rut_bai(pmids: list[str]) -> dict[str, str]:
     venv_py = _bst_mea.venv_python()
     py = str(venv_py) if venv_py is not None else sys.executable
     if not cli.exists():
+        raise FileNotFoundError(str(cli))
+    r = subprocess.run([py, str(cli), "--pmids", ",".join(lo), "--json"],
+                       capture_output=True, text=True, timeout=TRAN_GIAY_LO_RUT,
+                       cwd=cli.parent.parent, encoding="utf-8", errors="replace")
+    return json.loads(r.stdout or "{}")
+
+
+def _tra_rut_bai(pmids: list[str], goi=None, lo: int = LO_RUT_BAI) -> dict[str, str]:
+    """Phán quyết rút bài qua CLI chuỗi 3 tầng (--json), theo lô `lo` PMID. PMID không có phán quyết ⇒ «chưa kiểm»
+    (KHÔNG BIẾT không được thành ok). `goi(lo) -> dict` thay CLI khi kiểm thử."""
+    nhan = {p: "⚠️ chưa kiểm rút bài" for p in pmids}
+    if not pmids:
         return nhan
-    try:
-        r = subprocess.run([py, str(cli), "--pmids", ",".join(pmids), "--json"],
-                           capture_output=True, text=True, timeout=240,
-                           cwd=cli.parent.parent, encoding="utf-8", errors="replace")
-        du_lieu = json.loads(r.stdout or "{}")
-        for p, kq in du_lieu.items():
-            st = (kq or {}).get("status", "")
-            if st in ("retracted", "retract_and_replace", "expression_of_concern"):
-                nhan[p] = (f"🔴 {kq.get('nature') or st} — notice PMID "
-                           f"{kq.get('notice_pmid', '?')}; ĐỌC PHÁN QUYẾT trước khi dùng")
-            elif st == "ok":
-                nhan[p] = f"✓ không phát hiện rút bài (tra {dt.date.today().isoformat()})"
-            # mọi status khác giữ «chưa kiểm» — KHÔNG BIẾT không được thành ok
-    except (OSError, subprocess.SubprocessError, json.JSONDecodeError):
-        pass
+    goi = goi or _goi_cli_rut_bai
+    hom_nay = dt.date.today().isoformat()
+    hong_lien = 0
+    for i in range(0, len(pmids), max(1, lo)):
+        phan = pmids[i:i + max(1, lo)]
+        co_phan_quyet = 0
+        try:
+            du_lieu = goi(phan) or {}
+            for p, kq in du_lieu.items():
+                if p not in nhan:
+                    continue
+                st = (kq or {}).get("status", "")
+                if st in ("retracted", "retract_and_replace", "expression_of_concern"):
+                    nhan[p] = (f"🔴 {kq.get('nature') or st} — notice PMID "
+                               f"{kq.get('notice_pmid', '?')}; ĐỌC PHÁN QUYẾT trước khi dùng")
+                    co_phan_quyet += 1
+                elif st == "ok":
+                    nhan[p] = f"✓ không phát hiện rút bài (tra {hom_nay})"
+                    co_phan_quyet += 1
+                # mọi status khác giữ «chưa kiểm» — KHÔNG BIẾT không được thành ok
+        except FileNotFoundError:
+            return nhan
+        except (OSError, subprocess.SubprocessError, json.JSONDecodeError, AttributeError, TypeError):
+            pass
+        hong_lien = 0 if co_phan_quyet else hong_lien + 1
+        if hong_lien >= DUNG_SAU_LO_HONG:
+            break
     return nhan
 
 
