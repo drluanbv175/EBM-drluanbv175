@@ -372,11 +372,14 @@ def _cong_noi_dung():
     return _GOM_TV or None
 
 
-def kiem_tep(tep: Path, pmid: str, ma_phien: str) -> tuple[str | None, str]:
+def kiem_tep(tep: Path, pmid: str, ma_phien: str, *, meta: dict | None = None) -> tuple[str | None, str]:
     """(loại 'html' | 'pdf' | 'pdf_nhung' | None, lý do). HTML phải mang dấu phiên ĐÚNG mã + PMID ở đầu tệp, không có giao diện tài
     khoản, và thân bài phải là TOÀN VĂN theo CÙNG cổng nội dung với `_UPW.html` (TT-04, 15/10/2026 — trước đó chỉ đòi ≥ 5 000
     byte nên trang chỉ có tóm tắt + «Purchase PDF» lọt vào kho rồi qua cổng BH161). Thân bài KHÔNG phải toàn văn mà có PDF nhúng
-    hợp lệ ⇒ 'pdf_nhung': chỉ giữ PDF (mỗi bài chỉ MỘT lần tải — không bỏ phí PDF thật)."""
+    hợp lệ ⇒ 'pdf_nhung': chỉ giữ PDF (mỗi bài chỉ MỘT lần tải — không bỏ phí PDF thật).
+
+    `meta` (13/12/2026): metadata loại bài THẬT đã tra PubMed (`_tra_loai_bai_khi_can`) — nhúng dấu loại bài vào HTML TRƯỚC khi
+    chấm, đúng bản sẽ lưu vào kho, nên lúc kiểm kho ngoại tuyến cổng kết luận giống lúc nhận."""
     try:
         co = tep.stat().st_size
         dau = tep.read_bytes()[:4096]
@@ -400,6 +403,11 @@ def kiem_tep(tep: Path, pmid: str, ma_phien: str) -> tuple[str | None, str]:
         return None, loi
     if _DAU_TAI_KHOAN.search(van_ban):
         return None, "HTML có giao diện tài khoản (Sign out/My account…) — chỉ lưu thân bài, bỏ đầu trang"
+    if meta:
+        cong = _cong_noi_dung()
+        if cong is None:
+            return None, "không nạp được cổng nội dung toàn văn (gom_toan_van_dashboard) — không nhận HTML (fail-closed)"
+        van_ban = cong.chen_dau_loai_bai(van_ban, pmid, meta)
     co = len(van_ban.encode("utf-8"))
     if co > CO_HTML[1]:
         return None, f"HTML {co} byte vượt trần {CO_HTML[1]}"
@@ -419,9 +427,34 @@ def kiem_tep(tep: Path, pmid: str, ma_phien: str) -> tuple[str | None, str]:
     return None, ly_do
 
 
+def _tra_loai_bai_khi_can(tep: Path, pmid: str, ma_phien: str, tra=None) -> tuple[dict | None, str]:
+    """(metadata loại bài để chấm lại, ghi chú). Chỉ tra PubMed khi HTML đúng dấu phiên mà luật chặt từ chối VÀ metadata «tóm lược
+    guideline» ĐỔI được kết luận (`cho_qua_neu_la_guideline`) — trang tường phí/chỉ tóm tắt không bao giờ kéo theo lượt tra.
+    Metadata phải tự nói là guideline/tóm lược/tuyên bố/đồng thuận (`loai_tom_luoc_guideline`); tra hỏng ⇒ None (luật chặt)."""
+    try:
+        van_ban = tep.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return None, ""
+    m = _DAU_PHIEN.search(van_ban[:2000])
+    cong = _cong_noi_dung()
+    if not m or m.group("ma") != ma_phien or m.group("pmid") != str(pmid) or cong is None:
+        return None, ""
+    van_ban = tach_pdf_nhung(van_ban)[0]
+    if not cong.cho_qua_neu_la_guideline(van_ban):
+        return None, ""
+    meta, ly = (tra or cong.tra_loai_bai_pubmed)(pmid)
+    if not meta:
+        return None, f"⚪ {ly or 'không tra được loại bài PubMed'} — giữ luật chặt"
+    if not cong.loai_tom_luoc_guideline(meta.get("pubtype"), meta.get("tieu_de")):
+        return None, (f"metadata {meta.get('nguon') or 'PubMed'} không nói là guideline/tóm lược (pubtype: "
+                      f"{', '.join(meta.get('pubtype') or []) or 'trống'}) — giữ luật chặt")
+    return meta, ""
+
+
 def nhan(pmid: str, tep: Path, url: str, doi: str = "", *, bay_gio: datetime | None = None, so: Path | None = None,
-         kho: Path | None = None, dtv=None) -> tuple[int, str]:
-    """Kiểm lại phạm vi + tệp ⇒ chuyển vào kho `PMID-<n>_CHR.<ext>` (không ghi đè) ⇒ ghi nhật ký phiên kèm SHA-256."""
+         kho: Path | None = None, dtv=None, tra_loai_bai=None) -> tuple[int, str]:
+    """Kiểm lại phạm vi + tệp ⇒ chuyển vào kho `PMID-<n>_CHR.<ext>` (không ghi đè) ⇒ ghi nhật ký phiên kèm SHA-256.
+    `tra_loai_bai(pmid) -> (meta | None, lý do)` thay lượt tra PubMed thật (test)."""
     bay_gio = bay_gio or _bay_gio()
     d = phien_mo(bay_gio, so)
     if not d:
@@ -432,6 +465,13 @@ def nhan(pmid: str, tep: Path, url: str, doi: str = "", *, bay_gio: datetime | N
     if ma != 0 and not (da_co and "chưa đủ nhịp" in ly_do):
         return ma, ly_do                      # cùng bài (HTML rồi PDF) không phải đợi nhịp lần hai
     loai, ly = kiem_tep(tep, pmid, d["ma"])
+    meta = None
+    if loai in (None, "pdf_nhung"):
+        meta, ghi_chu = _tra_loai_bai_khi_can(tep, pmid, d["ma"], tra_loai_bai)
+        if meta:
+            loai, ly = kiem_tep(tep, pmid, d["ma"], meta=meta)
+        elif ghi_chu:
+            ly = f"{ly} — {ghi_chu}"
     if not loai:
         return 3, ly
     kho = kho or KHO
@@ -442,6 +482,8 @@ def nhan(pmid: str, tep: Path, url: str, doi: str = "", *, bay_gio: datetime | N
         cac_tep = {"pdf": tep.read_bytes()}
     else:
         html, pdf, _loi = tach_pdf_nhung(tep.read_text(encoding="utf-8"))
+        if meta and loai == "html":
+            html = _cong_noi_dung().chen_dau_loai_bai(html, pmid, meta)  # ĐÚNG bản `kiem_tep(meta=…)` đã chấm
         cac_tep = ({} if loai == "pdf_nhung" else {"html": html.encode("utf-8")}) | ({"pdf": pdf} if pdf else {})
     dich = {k: kho / f"PMID-{pmid}{HAU_TO}.{k}" for k in cac_tep}
     co_san = [x.name for x in dich.values() if x.exists()]
@@ -460,9 +502,13 @@ def nhan(pmid: str, tep: Path, url: str, doi: str = "", *, bay_gio: datetime | N
             return 2, f"không ghi được {dich[k].name} vào kho: {e} — đã gỡ tệp dở của lượt này, thử lại được"
         da_chuyen.append(dich[k])
         sha = hashlib.sha256(noi_dung).hexdigest()
-        d["lich_su"].append({"luc": bay_gio.isoformat(timespec="seconds"), "pmid": str(pmid), "url": url, "doi": doi,
-                             "mien": _mien(url), "tep": dich[k].name, "byte": len(noi_dung), "sha256": sha, "loai": k})
-        tb.append(f"{dich[k].name} ({len(noi_dung)} byte, sha256 {sha[:16]}…)")
+        muc = {"luc": bay_gio.isoformat(timespec="seconds"), "pmid": str(pmid), "url": url, "doi": doi,
+               "mien": _mien(url), "tep": dich[k].name, "byte": len(noi_dung), "sha256": sha, "loai": k}
+        if meta and k == "html":
+            muc["loai_bai"] = {x: meta.get(x) for x in ("pubtype", "tieu_de", "nguon", "luc")}
+        d["lich_su"].append(muc)
+        tb.append(f"{dich[k].name} ({len(noi_dung)} byte, sha256 {sha[:16]}…"
+                  + (f"; tóm lược guideline theo {meta.get('nguon')}" if meta and k == "html" else "") + ")")
     try:
         _ghi(d, so)
     except OSError as e:
