@@ -20,6 +20,8 @@ import sys
 from datetime import date, timedelta
 from pathlib import Path
 
+import pytest
+
 TOOLS = Path(__file__).resolve().parent
 
 
@@ -294,3 +296,75 @@ def test_tron_vong_gom_roi_lan_chrome_moi_nhan(monkeypatch, tmp_path):
     G.tang_unpaywall(["444"])
     assert P.ket_noi_may("444", kho=tmp_path)[0] is True
 
+
+
+# ───────────────────────── HTTP 4xx dứt khoát = kết luận chắc (13/12/2026 tối) ─────────────────────────
+# Đo thật: 54/58 PMID hàng chờ chỉ vướng HTTPError 4xx (sciencedirect 403, hdl.handle.net…) ⇒ trước bản vá không bao giờ vào sổ
+# «Unpaywall đã hỏi» ⇒ cổng làn Chrome giữ ngoài làn mãi, trái lời bác sĩ («…khi các kết nối khác không thể có được…»).
+
+def _loi_http(ma: int):
+    import urllib.error
+    return urllib.error.HTTPError("https://vi-tri.example/a.pdf", ma, "x", {}, None)
+
+
+def test_phan_loai_http_dut_khoat_va_tam():
+    import urllib.error
+    for ma in (401, 403, 404, 410, 451):
+        assert G.tu_choi_http_dut_khoat(_loi_http(ma)) == ma
+    for ma in (408, 425, 429, 500, 502, 503):
+        assert G.tu_choi_http_dut_khoat(_loi_http(ma)) == 0, ma
+    assert G.tu_choi_http_dut_khoat(urllib.error.URLError("rớt mạng")) == 0
+    assert G.tu_choi_http_dut_khoat(TimeoutError()) == 0
+
+
+def _upw_vi_tri(monkeypatch, tmp_path, hanh_vi: list):
+    """Unpaywall trả N vị trí OA; `_tai_vi_tri_upw` ở vị trí i làm theo hanh_vi[i] (ngoại lệ ⇒ ném, chuỗi ⇒ không qua cổng)."""
+    monkeypatch.setattr(G, "KHO", tmp_path)
+    monkeypatch.setattr(G, "_email_lich_su", lambda: "test@example.org")
+    monkeypatch.setattr(G.time, "sleep", lambda s: None)
+    monkeypatch.setattr(G, "doi_cua_pmid", lambda pm, email, tt: "10.9999/x")
+    urls = [f"https://vi-tri{i}.example/a.pdf" for i in range(len(hanh_vi))]
+    monkeypatch.setattr(G, "vi_tri_oa_duoc_luu", lambda uj, doi, phan_giai_doi=None: (list(urls), ""))
+
+    def urlopen(req, timeout=None, context=None):
+        url = req if isinstance(req, str) else req.full_url
+        assert "api.unpaywall.org" in url, url
+        return _PhanHoi(json.dumps({"title": "x", "is_oa": True}).encode(), url)
+    monkeypatch.setattr("urllib.request.urlopen", urlopen)
+
+    def tai(pm, url, gom, rq, doi="", tieu_de=""):
+        h = hanh_vi[urls.index(url)]
+        if isinstance(h, BaseException):
+            raise h
+        return False, f"  ⚠ Unpaywall {pm}: {h}"
+    monkeypatch.setattr(G, "_tai_vi_tri_upw", tai)
+
+
+@pytest.mark.parametrize("hanh_vi, ket_luan", [
+    ([_loi_http(403)], "http_4xx"),
+    ([_loi_http(404), "không đủ dấu hiệu toàn văn"], "http_4xx"),
+    (["không đủ dấu hiệu toàn văn"], "khong_qua_cong"),
+    ([_loi_http(503)], None),
+    ([_loi_http(429)], None),
+    ([_loi_http(403), _loi_http(502)], None),
+])
+def test_tang_unpaywall_ghi_4xx_la_ket_luan_loi_tam_thi_khong(monkeypatch, tmp_path, capsys, hanh_vi, ket_luan):
+    _upw_vi_tri(monkeypatch, tmp_path, hanh_vi)
+    moi, thieu = G.tang_unpaywall(["555"])
+    assert moi == 0 and thieu == ["555"]
+    so = P.doc_so_ngay(tmp_path / G.SO_UPW_DA_THU)
+    if ket_luan is None:
+        assert "555" not in so, "lỗi tạm (5xx/429/mạng) KHÔNG phải kết luận — lượt sau phải hỏi lại"
+    else:
+        assert so["555"][1] == ket_luan
+    if any(isinstance(h, Exception) and G.tu_choi_http_dut_khoat(h) for h in hanh_vi):
+        assert "máy chủ từ chối máy" in capsys.readouterr().out
+
+
+def test_tron_vong_4xx_thi_lan_chrome_nhan(monkeypatch, tmp_path):
+    _upw_vi_tri(monkeypatch, tmp_path, [_loi_http(403)])
+    _so(tmp_path, P.SO_PMC_DA_THU, [f"555 {date.today().isoformat()}"])
+    assert P.ket_noi_may("555", kho=tmp_path)[0] is False
+    G.tang_unpaywall(["555"])
+    duoc, ly = P.ket_noi_may("555", kho=tmp_path)
+    assert duoc is True and "http_4xx" in ly

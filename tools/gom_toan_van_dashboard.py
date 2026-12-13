@@ -982,8 +982,8 @@ def ghi_so_upw_da_thu(kho: Path, ket_qua: dict[str, str], hom_nay: date | None =
     """Sổ «Unpaywall ĐÃ HỎI» — dòng «PMID yyyy-mm-dd kết-luận» (bác sĩ 13/12/2026: «Kết hợp làn Chrome và Pubmed,làn Chrome chỉ
     thực hiện khi các kết nối khác không thể có được trích dẫn và toàn văn»). Cổng `phien_uy_quyen_chrome.ket_noi_may` đọc sổ này
     cùng `khong-oa.txt`: chỉ PMID mà PubMed/PMC VÀ Unpaywall đã hỏi trong 30 ngày mà không cho toàn văn mới vào làn Chrome. Chỉ ghi
-    kết luận CHẮC (không DOI · không vị trí được lưu · chỉ URL sai bài · tải về không qua cổng · ok) — lỗi mạng không ghi (lượt sau
-    hỏi lại). Mục quá hạn rơi khỏi sổ; ghi nguyên tử."""
+    kết luận CHẮC (không DOI · không vị trí được lưu · chỉ URL sai bài · tải về không qua cổng · HTTP 4xx dứt khoát · ok) — lỗi mạng
+    tạm không ghi (lượt sau hỏi lại). Mục quá hạn rơi khỏi sổ; ghi nguyên tử."""
     if not ket_qua:
         return
     hom_nay = hom_nay or date.today()
@@ -998,6 +998,18 @@ def ghi_so_upw_da_thu(kho: Path, ket_qua: dict[str, str], hom_nay: date | None =
     for pm, kl in ket_qua.items():
         so[pm] = (hom_nay.isoformat(), kl)
     _ghi_nguyen_tu(tep, ("\n".join(f"{pm} {ngay} {kl}".rstrip() for pm, (ngay, kl) in sorted(so.items())) + "\n").encode("utf-8"))
+
+
+HTTP_TAM = frozenset({408, 425, 429})   # 4xx mang nghĩa «thử lại sau» — KHÔNG phải kết luận
+
+
+def tu_choi_http_dut_khoat(exc: BaseException) -> int:
+    """Mã HTTP 4xx máy chủ trả DỨT KHOÁT cho máy (403 chặn bot, 404/410 mất trang, 401 cần đăng nhập…); 0 khi là lỗi TẠM (5xx,
+    408/425/429, URLError, hết giờ). Đo 13/12/2026: 54/58 PMID hàng chờ chỉ vướng 4xx (sciencedirect 403, hdl.handle.net…) — xếp
+    chung với lỗi mạng tạm thì sổ «Unpaywall đã hỏi» không bao giờ ghi, cổng làn Chrome giữ bài ngoài làn mãi."""
+    import urllib.error as _ue
+    ma = exc.code if isinstance(exc, _ue.HTTPError) else None
+    return ma if isinstance(ma, int) and 400 <= ma < 500 and ma not in HTTP_TAM else 0
 
 
 def tang_unpaywall(pmids: list[str], gom=None) -> tuple[int, list[str]]:
@@ -1049,13 +1061,18 @@ def tang_unpaywall(pmids: list[str], gom=None) -> tuple[int, list[str]]:
                 con_thieu.append(pm)
                 continue
             tieu_de = str(uj.get("title") or "")
-            luu, bao, co_loi = False, [], False
+            luu, bao, co_loi, co_4xx = False, [], False, False
             for url in ds_url:
                 try:
                     luu, tin = _tai_vi_tri_upw(pm, url, gom, _rq, doi=doi, tieu_de=tieu_de)
                 except Exception as exc:  # noqa: BLE001 — vị trí này hỏng thì thử vị trí kế
-                    co_loi = True
-                    luu, tin = False, f"  ⚠ Unpaywall {pm}: {type(exc).__name__} ở {url[:80]} — thử vị trí kế"
+                    ma_http = tu_choi_http_dut_khoat(exc)
+                    if ma_http:   # 403/404/410… máy chủ trả DỨT KHOÁT cho máy ⇒ kết luận chắc, không phải lỗi mạng tạm
+                        co_4xx = True
+                        luu, tin = False, f"  ⚠ Unpaywall {pm}: HTTP {ma_http} ở {url[:80]} — máy chủ từ chối máy, thử vị trí kế"
+                    else:
+                        co_loi = True
+                        luu, tin = False, f"  ⚠ Unpaywall {pm}: {type(exc).__name__} ở {url[:80]} — thử vị trí kế"
                 bao.append(tin)
                 if luu:
                     break
@@ -1065,8 +1082,8 @@ def tang_unpaywall(pmids: list[str], gom=None) -> tuple[int, list[str]]:
                 moi_tai += 1
                 time.sleep(0.4)
             else:
-                if not co_loi:   # mọi vị trí đã tải mà không qua cổng ⇒ kết luận chắc; có lỗi mạng ⇒ lượt sau hỏi lại
-                    da_hoi[pm] = "khong_qua_cong"
+                if not co_loi:   # mọi vị trí đã thử: từ chối dứt khoát (4xx) hoặc không qua cổng ⇒ kết luận chắc; lỗi tạm ⇒ hỏi lại
+                    da_hoi[pm] = "http_4xx" if co_4xx else "khong_qua_cong"
                 con_thieu.append(pm)
         except Exception as exc:  # noqa: BLE001 — lỗi MỘT bài không giết cả lượt
             print(f"  ⚠ Unpaywall {pm}: {type(exc).__name__} — chưa lấy được, lần sau thử lại")
