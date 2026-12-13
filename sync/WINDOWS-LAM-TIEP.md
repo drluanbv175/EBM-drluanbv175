@@ -245,8 +245,7 @@ Bộ nhớ nằm ngoài OneDrive nên đây là bước **bắt buộc mỗi khi
 python tools\check_plugin_health.py
 ```
 
-Nếu báo **N2** với `$HOME/workspace/medsci-skills` → chạy `sync\fix-medsci-root.ps1`
-(phải chạy lại sau **mỗi** lần cập nhật medsci — đường dẫn cài có kèm mã phiên bản).
+(13/12/2026: bộ medsci-skills đã GỠ nên lỗi **N2** với `$HOME/workspace/medsci-skills` không còn; script `fix-medsci-root.*` đã bỏ.)
 
 ---
 

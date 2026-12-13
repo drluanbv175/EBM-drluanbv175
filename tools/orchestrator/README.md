@@ -76,14 +76,14 @@ python -m unittest discover -s tools/orchestrator/tests # toàn bộ kiểm th�
 ## Quyền sở hữu plugin
 
 Nguồn sự thật là `plugin_ownership_registry.json`; doctrine dùng chung cho Claude Code/Codex nằm tại
-`.claude/agents/_PLUGIN-ROUTING-CONTRACT.md`. `/ars-full` bị hạ thành `stage_worker`, không thay
-`dieu-phoi-nghien-cuu`; các skill lâm sàng cũng chỉ làm worker dưới `dieu-phoi-lam-sang`. Mỗi phiên
+`.claude/agents/_PLUGIN-ROUTING-CONTRACT.md`. Không worker nào của vòng đời nghiên cứu được chạy toàn trình
+(plugin ARS với `/ars-full` đã gỡ 13/12/2026); các skill lâm sàng cũng chỉ làm worker dưới `dieu-phoi-lam-sang`. Mỗi phiên
 ghi checkpoint `plugin_routing` gồm capability, owner, worker được phép và cổng. Worker ngoài
 allowlist/capability lạ bị báo chặn, không fallback sang pipeline plugin tự trị.
 
 Từ 01/09/2026, mỗi agent trong flow còn được phân giải capability hẹp của chính nó. Ví dụ,
-`dieu-phoi-nghien-cuu` vẫn sở hữu đề tài; tới G1, `thiet-ke-nghien-cuu` chọn ARS nền và chỉ gọi
-đúng planner AIPOCH khi cue chuyên biệt khớp. `worker_inventory.py` kiểm `SKILL.md` trong đúng
+`dieu-phoi-nghien-cuu` vẫn sở hữu đề tài; tới G1, `thiet-ke-nghien-cuu` tự làm (worker ARS và planner
+AIPOCH đều đã gỡ — 13/12 và 24/10/2026); worker chuyên biệt chỉ được chọn khi cue khớp. `worker_inventory.py` kiểm `SKILL.md` trong đúng
 provider; worker thiếu không làm đổi owner mà chuyển trạng thái `LOCAL_FALLBACK`.
 
 Kiểm cứng:

@@ -49,9 +49,20 @@ class TestPluginRouterSkill(unittest.TestCase):
             self.assertTrue((ROUTER / relative).is_file(), f"thiếu {relative}")
 
     def test_catalog_has_all_plugin_families(self):
+        """13/12/2026 gỡ ARS/openmed/medsci (bác sĩ duyệt) còn 4 plugin · 50 skill hợp lệ — ngưỡng đoán cũ «≥ 100 skill»
+        thay bằng bất biến cấu trúc: catalog phủ ĐÚNG PLUGIN_IDS, mỗi plugin ≥ 1 skill, không skill ngoài PLUGIN_IDS."""
         data = json.loads((ROUTER / "references/plugin-catalog.json").read_text(encoding="utf-8"))
-        self.assertEqual(len(data["plugins"]), len(load_catalog_module().PLUGIN_IDS))
-        self.assertGreaterEqual(len(data["skills"]), 100)
+        khai = set(load_catalog_module().PLUGIN_IDS)
+        self.assertEqual(len(data["plugins"]), len(khai))
+        self.assertEqual({plugin["plugin_id"] for plugin in data["plugins"]}, khai)
+        dem: dict[str, int] = {}
+        for skill in data["skills"]:
+            dem[skill["plugin_id"]] = dem.get(skill["plugin_id"], 0) + 1
+        self.assertEqual(set(dem), khai)
+        self.assertTrue(all(dem[plugin_id] >= 1 for plugin_id in khai))
+        for da_go in ("academic-research-skills@academic-research-skills", "openmed-skills@openmed-skills",
+                      "medsci-project@medsci-skills"):
+            self.assertNotIn(da_go, khai)
 
     def test_mendelian_request_khong_con_tro_toi_aipoch_da_go(self):
         """24/10/2026 bác sĩ gỡ aipoch: catalog không còn plugin đó, router không được xếp nó lên."""

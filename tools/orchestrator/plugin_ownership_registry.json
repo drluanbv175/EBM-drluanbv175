@@ -41,11 +41,6 @@
       "priority": 70,
       "may_own": false
     },
-    "academic-research-skills": {
-      "kind": "plugin",
-      "priority": 60,
-      "may_own": false
-    },
     "bio-research": {
       "kind": "plugin",
       "priority": 40,
@@ -56,18 +51,6 @@
       "priority": 40,
       "may_own": false,
       "note": "MCP tra cuu du lieu (PubMed/ICD10/FHIR). Khong bind worker cho capability co cong."
-    },
-    "openmed-skills": {
-      "kind": "plugin",
-      "priority": 10,
-      "may_own": false,
-      "note": "KHONG bind worker - xem khai bao unbound_providers."
-    },
-    "medsci-project": {
-      "kind": "plugin",
-      "priority": 10,
-      "may_own": false,
-      "note": "KHONG bind worker - xem khai bao unbound_providers."
     },
     "meta-pipe": {
       "kind": "plugin",
@@ -105,8 +88,6 @@
     "reviewed_at": "2026-09-01",
     "evidence": "Danh sach nay chi con provider chua co worker binding canonical.",
     "providers": [
-      "openmed-skills",
-      "medsci-project",
       "mattpocock-skills",
       "humanizer",
       "healthcare"
@@ -135,18 +116,6 @@
         "G10"
       ],
       "workers": [
-        {
-          "provider": "academic-research-skills",
-          "unit": "source-command-ars-full",
-          "mode": "stage_worker",
-          "allowed_stages": [
-            "G0",
-            "G1",
-            "G7",
-            "G8",
-            "G9"
-          ]
-        },
         {
           "provider": "anthropic-skills",
           "unit": "nghien-cuu-y-khoa-chuan-quoc-te",
@@ -364,15 +333,6 @@
       },
       "workers": [
         {
-          "provider": "academic-research-skills",
-          "unit": "source-command-ars-lit-review",
-          "mode": "synthesis_worker",
-          "allowed_stages": [
-            "SEARCH_PLAN",
-            "SYNTHESIS_DRAFT"
-          ]
-        },
-        {
           "provider": "anthropic-skills",
           "unit": "literature-review",
           "mode": "synthesis_worker",
@@ -401,15 +361,6 @@
         "unit": "tong-quan-y-van"
       },
       "workers": [
-        {
-          "provider": "academic-research-skills",
-          "unit": "source-command-ars-lit-review",
-          "mode": "synthesis_worker",
-          "allowed_stages": [
-            "SEARCH_PLAN",
-            "SYNTHESIS_DRAFT"
-          ]
-        },
         {
           "provider": "anthropic-skills",
           "unit": "literature-review",
@@ -456,14 +407,6 @@
       },
       "workers": [
         {
-          "provider": "academic-research-skills",
-          "unit": "source-command-ars-citation-check",
-          "mode": "audit_worker",
-          "allowed_stages": [
-            "REFERENCE_AUDIT"
-          ]
-        },
-        {
           "provider": "anthropic-skills",
           "unit": "citation-management",
           "mode": "metadata_worker",
@@ -484,25 +427,7 @@
         "provider": "local-agent",
         "unit": "thiet-ke-nghien-cuu"
       },
-      "workers": [
-        {
-          "provider": "academic-research-skills",
-          "unit": "source-command-ars-plan",
-          "mode": "planning_worker",
-          "allowed_stages": [
-            "G0",
-            "G1"
-          ]
-        },
-        {
-          "provider": "academic-research-skills",
-          "unit": "source-command-ars-outline",
-          "mode": "outline_worker",
-          "allowed_stages": [
-            "G1"
-          ]
-        }
-      ]
+      "workers": []
     },
     "research_question": {
       "risk": "medium",
@@ -513,17 +438,7 @@
         "provider": "local-agent",
         "unit": "cau-hoi-nghien-cuu"
       },
-      "workers": [
-        {
-          "provider": "academic-research-skills",
-          "unit": "source-command-ars-plan",
-          "mode": "planning_worker",
-          "allowed_stages": [
-            "PICO_PECO",
-            "FINER_DRAFT"
-          ]
-        }
-      ]
+      "workers": []
     },
     "statistical_analysis": {
       "risk": "high",
@@ -583,22 +498,6 @@
       },
       "workers": [
         {
-          "provider": "academic-research-skills",
-          "unit": "source-command-ars-abstract",
-          "mode": "draft_worker",
-          "allowed_stages": [
-            "ABSTRACT_DRAFT"
-          ]
-        },
-        {
-          "provider": "academic-research-skills",
-          "unit": "source-command-ars-revision",
-          "mode": "revision_worker",
-          "allowed_stages": [
-            "REVISION_DRAFT"
-          ]
-        },
-        {
           "provider": "anthropic-skills",
           "unit": "scientific-writing",
           "mode": "draft_worker",
@@ -621,24 +520,7 @@
       "hard_gates": [
         "G8"
       ],
-      "workers": [
-        {
-          "provider": "academic-research-skills",
-          "unit": "source-command-ars-reviewer",
-          "mode": "critique_worker",
-          "allowed_stages": [
-            "REVIEW_DRAFT"
-          ]
-        },
-        {
-          "provider": "academic-research-skills",
-          "unit": "source-command-ars-rebuttal-audit",
-          "mode": "audit_worker",
-          "allowed_stages": [
-            "REBUTTAL_AUDIT"
-          ]
-        }
-      ]
+      "workers": []
     },
     "prescribing_safety": {
       "risk": "critical",

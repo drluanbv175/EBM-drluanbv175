@@ -21,18 +21,6 @@
       "cochrane@cochrane-marketplace": {
         "so_skill": 3,
         "phien_ban": "0.3.2"
-      },
-      "academic-research-skills@academic-research-skills": {
-        "so_skill": 4,
-        "phien_ban": "3.21.2"
-      },
-      "openmed-skills@openmed-skills": {
-        "so_skill": 74,
-        "phien_ban": "129ebf3c02ff"
-      },
-      "medsci-project@medsci-skills": {
-        "so_skill": 60,
-        "phien_ban": "fb6e78dadb9a"
       }
     }
   },
