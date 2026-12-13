@@ -51,6 +51,10 @@ SCHEMA = "ebm.vong_khoang_trong/1"
 SCHEMA_HANG_CHO = "ebm.hang_cho_governor_khoang_trong/1"
 TEN_TEP = "vong-khoang-trong.json"
 TEN_TEP_HANG_CHO = "hang-cho-governor-khoang-trong.json"
+TEN_TEP_NOI_TIEP = "hang-cho-ban-noi-tiep.json"        # = hang_cho_ban_noi_tiep.TEN_TEP (test canh khớp)
+TEN_TEP_UNG_VIEN = "khoang-trong-ung-vien.json"
+LENH_LAN_CHROME_KT = "python3 tools/lan_chrome.py hang-cho --khoang-trong"
+LENH_LAP_NOI_TIEP = "python3 tools/hang_cho_ban_noi_tiep.py --ghi"
 TRANG_THAI = ("phat_hien", "co_ung_vien", "da_duyet", "da_lap", "da_dong_bo")
 KHONG_DO = "khong_do_duoc"
 NHAN = {"phat_hien": "🔎 phát hiện", "co_ung_vien": "📚 có ứng viên", "da_duyet": "✅ bác sĩ đã duyệt ứng viên",
@@ -160,6 +164,20 @@ def khoa_vong(lat_cat: str, item_id: str, nguon: str) -> str:
     return "%s|%s|%s" % (lat_cat, item_id, nguon or "-")
 
 
+def phan_muc(g, m, chu_de: dict, khoa_kdd=None) -> tuple[str, str, str] | None:
+    """(khoá vòng, ITEM, nguồn) của MỘT mục `m` thuộc khoảng trống `g` — luật khoá DUY NHẤT, dùng chung cho sổ vòng (`dung_so`) và
+    sổ khoảng trống hợp nhất (`so_khoang_trong.py`, 13/12/2026) để hai sổ không bao giờ tính khoá khác nhau. Chủ đề của mục không có
+    trong lượt (`chu_de`) ⇒ None."""
+    info = chu_de.get(m.slug)
+    if not info:
+        return None
+    items = info.get("items") or []
+    item = items[m.idx - 1] if 0 < m.idx <= len(items) and isinstance(items[m.idx - 1], dict) else {}
+    item_id = _nfc(item.get("id")).strip() or "#%d" % m.idx
+    nguon = khoa_nguon_item(g.khoa_nguon, item, khoa_kdd)
+    return khoa_vong(info["lat_cat"], item_id, nguon), item_id, nguon
+
+
 CHUA_CO_CAY = "⚪ Chưa có cây chuyên khoa EndNote"
 CHUA_XEP = "Chưa xếp chuyên khoa EndNote"
 
@@ -195,14 +213,11 @@ def dung_so(kts: list, chu_de: dict, ung_vien: dict | None, da_duyet: set | None
         rec = g.ung_vien if ung_vien is not None else None
         ok = _uv_ok(rec)
         for m in g.muc:
-            info = chu_de.get(m.slug)
-            if not info:
+            p = phan_muc(g, m, chu_de, khoa_kdd)
+            if p is None:
                 continue
-            items = info.get("items") or []
-            item = items[m.idx - 1] if 0 < m.idx <= len(items) and isinstance(items[m.idx - 1], dict) else {}
-            item_id = _nfc(item.get("id")).strip() or "#%d" % m.idx
-            nguon = khoa_nguon_item(g.khoa_nguon, item, khoa_kdd)
-            k = khoa_vong(info["lat_cat"], item_id, nguon)
+            info = chu_de[m.slug]
+            k, item_id, nguon = p
             if k in muc:
                 continue
             c = cu.get(k) or {}
@@ -442,6 +457,7 @@ def giac_quan(goc: Path, env: dict | None = None, home: Path | None = None) -> t
         ra.append((2, "🛎", "Vòng khoảng trống: %d bản nối tiếp đã lấp khoảng trống mà nguồn «Áp dụng» CHƯA đồng bộ EndNote (%s) — nạp ở "
                    "phiên có người (bước ⑧; chạy khô trước, thêm --ap-dung khi khoá ghi EndNote rảnh)" % (len(chua), ", ".join(chua[:3])),
                    "python3 tools/nap_endnote_chu_de.py --file EBM-Dashboards/%s" % chua[0]))
+    ra.extend(_viec_toan_van(Path(goc)))
     hc = doc_json(Path(goc) / "state" / TEN_TEP_HANG_CHO)
     du = (hc or {}).get("du_thao") if isinstance(hc, dict) and hc.get("schema") == SCHEMA_HANG_CHO else None
     if du:
@@ -449,6 +465,36 @@ def giac_quan(goc: Path, env: dict | None = None, home: Path | None = None) -> t
                    "chọn đề tài thì mới vào G0 (máy không thay G0)" % (len(du), SO_LUOT_TOI_THIEU_G7),
                    "python3 tools/vong_khoang_trong.py"))
     return ra, ""
+
+
+def _viec_toan_van(goc: Path) -> list[tuple[int, str, str, str]]:
+    """LÀN CHROME cho khoảng trống (13/12/2026 — bác sĩ nói trong chat, nguyên văn: «Đã xây dựng làn Chrome giúp hoàn thiện các
+    chứng cứ,khoảng trống;Hãy luôn ghi nhớ không để tôi phải nhắc lại và bỏ sót»). Đọc ô `toan_van` của
+    `state/hang-cho-ban-noi-tiep.json`: còn ứng viên đủ điều kiện CHƯA có toàn văn ⇒ 🛎 ① làn gom OA ② làn Chrome. Hàng chờ chưa
+    lập (mà đã có tệp ứng viên) / lập bằng bản cũ chưa đo toàn văn / kho không đo được ⇒ vẫn hiện một dòng — KHÔNG im như «0 thiếu»."""
+    st = goc / "state"
+    hc = doc_json(st / TEN_TEP_NOI_TIEP)
+    if not isinstance(hc, dict):
+        if (st / TEN_TEP_UNG_VIEN).exists():
+            return [(2, "🛎", "Vòng khoảng trống: có ứng viên mà CHƯA lập hàng chờ bản nối tiếp ⇒ toàn văn ứng viên chưa đo, làn Chrome "
+                     "chưa có việc — lập hàng chờ (không chạy agent, không mạng)", LENH_LAP_NOI_TIEP)]
+        return []
+    tv = hc.get("toan_van")
+    if not isinstance(tv, dict):
+        return [(2, "🛎", "Vòng khoảng trống: hàng chờ bản nối tiếp lập bằng bản cũ, CHƯA đo toàn văn ứng viên — lập lại để làn Chrome "
+                 "nhận việc", LENH_LAP_NOI_TIEP)]
+    if not tv.get("do_duoc"):
+        return [(2, "🛎", "Vòng khoảng trống: ⚪ không đo được toàn văn ứng viên (%s) — không phải «0 bài thiếu»" % (
+            tv.get("nhan") or "kho toàn văn"), LENH_LAP_NOI_TIEP)]
+    try:
+        chua = int(tv.get("chua") or 0)
+    except (TypeError, ValueError):
+        chua = 0
+    if chua <= 0:
+        return []
+    return [(2, "🛎", "Vòng khoảng trống: %d ứng viên đủ điều kiện (SR/MA/guideline mới hơn, rút bài ✓) CHƯA có toàn văn — ① làn gom "
+             "OA hợp lệ ② còn thiếu ⇒ LÀN CHROME uỷ quyền (bác sĩ mở phiên, tự bấm xác minh/đăng nhập); bản nối tiếp vẫn chờ duyệt "
+             "phiếu + trần token" % chua, LENH_LAN_CHROME_KT)]
 
 
 def main(argv: list[str] | None = None) -> int:

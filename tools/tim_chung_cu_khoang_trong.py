@@ -44,6 +44,7 @@ import datetime as dt
 import importlib.util
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -161,6 +162,17 @@ def cau_tim(tieu_de_goc: str, nam_goc: int | None, so_tu: int = SO_TU_TIM) -> st
     return cau
 
 
+def doi_esummary(m: dict) -> str:
+    """DOI của một bản ghi esummary (`articleids` idtype=doi; thiếu ⇒ `elocationid` «doi: …»); không có ⇒ "". 13/12/2026 (bác sĩ:
+    «Đã xây dựng làn Chrome giúp hoàn thiện các chứng cứ,khoảng trống»): ứng viên khoảng trống chưa có toàn văn đi LÀN CHROME, mà
+    làn cần URL bài — giữ DOI ngay từ lượt tìm thay vì đoán sau (KHÔNG đoán DOI)."""
+    for a in (m or {}).get("articleids") or []:
+        if isinstance(a, dict) and a.get("idtype") == "doi" and str(a.get("value") or "").strip().startswith("10."):
+            return str(a["value"]).strip()
+    e = re.search(r"doi:\s*(10\.\S+)", str((m or {}).get("elocationid") or ""), re.I)
+    return e.group(1).rstrip(".;,") if e else ""
+
+
 def khop_chu_de(nguon_tk: frozenset, tieu_de_uv: str) -> tuple | None:
     """Từ chủ đề chung giữa nguồn và ứng viên nếu ĐỦ (≥ 2, hoặc = số từ chủ đề của nguồn khi nguồn chỉ có 1); không đủ ⇒ None.
     Nguồn không có từ chủ đề nào (tiêu đề vắng) ⇒ () = chưa đối chiếu được, giữ ứng viên."""
@@ -272,8 +284,12 @@ def lien_ket_moi_hon(pmid: str, tuyen: str, nam_goc: int | None, nguon_tk: froze
         if khop is None:
             lac += 1
             continue
-        ra.append({"pmid": i, "nam": n, "tieu_de": tieu_de[:200], "tap_chi": str(m.get("source") or ""),
-                   "loai": loai_cua(m.get("pubtype")), "khop": list(khop)})
+        uv = {"pmid": i, "nam": n, "tieu_de": tieu_de[:200], "tap_chi": str(m.get("source") or ""),
+              "loai": loai_cua(m.get("pubtype")), "khop": list(khop)}
+        doi = doi_esummary(m)
+        if doi:
+            uv["doi"] = doi
+        ra.append(uv)
     if not doc_duoc:
         return None            # mọi bài liên kết đều đọc lỗi từng-id ⇒ chưa kiểm được gì, KHÔNG đọc thành «không có»
     if moi_truoc:
