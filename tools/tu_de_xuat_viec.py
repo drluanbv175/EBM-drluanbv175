@@ -2784,8 +2784,58 @@ def giac_quan_kiem_may_api(goc_mea: Path | None = None) -> list[tuple[int, str, 
     return viec
 
 
+_LY_DO_CAPA_CHAN = re.compile(r"^CAPA (CAPA-\d{8}-\d{2}) \(")
+_CONG_THU_TU = tuple(f"G{i}" for i in range(11))
+_MA_DE_TAI_AN_TOAN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
+
+
+def vong_khoa_chet(goc_mea: Path, study: str, gate: str, ly_do: list[str]) -> list[str] | None:
+    """VÒNG KHOÁ CHẾT (13/12/2026) — cổng chặn mà «chờ» KHÔNG BAO GIỜ tự gỡ được.
+
+    Đo thật 13/12: G0 của C1a bị chặn bởi CAPA-20261203-01 và CAPA-20261209-01. Cả hai phiếu đã xong MỌI khắc phục ở
+    khâu ≤ G0; phần còn lại nằm ở G1/G3/G4/G10. Theo nguyên tắc «khâu trước khoá trước», các khâu đó chỉ được sinh lại
+    SAU khi G0 khoá — nên CAPA không thể đóng, G0 không thể khoá, đề tài đứng vô hạn. Gói TQ-03 vẫn khuyến nghị «chờ đủ
+    điều kiện», là khuyến nghị không bao giờ đạt được.
+
+    Trả danh sách «<mã CAPA> còn <khâu sau>» khi MỌI lý do chặn đều là «CAPA <mã> (…) còn mở ở …» và với từng phiếu:
+    mọi khắc phục ở khâu ≤ cổng đã xong, và còn ≥ 1 khắc phục CHƯA xong ở khâu SAU cổng. Ngược lại ⇒ None (fail-closed):
+    lý do khác (nguyên tắc đỏ, sổ khoá, hội đồng…), mã đề tài lạ, phiếu không đọc được, khâu lạ, còn khắc phục dở ở khâu
+    ≤ cổng (việc của hệ/người ở chính khâu này), hay không còn gì ở khâu sau (CAPA chờ đánh giá hiệu lực — chờ là đúng).
+    Chỉ đổi KHUYẾN NGHỊ của gói; quyền cho qua vẫn là của bác sĩ (`nguyen_tac_cong.py cho-qua`)."""
+    if gate not in _CONG_THU_TU or not ly_do or not _MA_DE_TAI_AN_TOAN.match(str(study)):
+        return None
+    vt = _CONG_THU_TU.index(gate)
+    ra: list[str] = []
+    for v in ly_do:
+        m = _LY_DO_CAPA_CHAN.match(str(v))
+        if not m:
+            return None
+        try:
+            c = json.loads((goc_mea / "exports" / study / "qms" / "CAPA" / f"{m.group(1)}.json")
+                           .read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return None
+        kp = c.get("khac_phuc") if isinstance(c, dict) else None
+        if not isinstance(kp, list) or not kp:
+            return None
+        sau: list[str] = []
+        for h in kp:
+            k = h.get("khau") if isinstance(h, dict) else None
+            if k not in _CONG_THU_TU:
+                return None
+            if _CONG_THU_TU.index(k) <= vt:
+                if h.get("xong") is not True:
+                    return None
+            elif h.get("xong") is not True:
+                sau.append(k)
+        if not sau:
+            return None
+        ra.append(f"{m.group(1)} còn {', '.join(sorted(set(sau), key=_CONG_THU_TU.index))}")
+    return ra
+
+
 @_co_the_chay_truoc
-def giac_quan_cong_chan(goc_mea: Path | None = None, giay: int = 180) -> list[tuple[int, str, str, str]]:
+def giac_quan_cong_chan(goc_mea: Path | None = None, giay: int = 180) -> list[tuple]:
     """CỔNG NGHIÊN CỨU ĐANG CHẶN (30/11/2026) — bác sĩ: «Khi cổng chặn hãy thông báo,việc mở cổng,cho qua cổng là quyền
     quyết định của tôi».
 
@@ -2834,6 +2884,21 @@ def giac_quan_cong_chan(goc_mea: Path | None = None, giay: int = 180) -> list[tu
             # qua vẫn của bác sĩ; chỉ khi hệ hết việc mới trình bác sĩ (🔔 👤).
             viec.append((2, "🤖", f"Cổng {g} · {st} ĐANG CHẶN — phần của hệ chưa xong: {mo_ta_ly}; hệ làm tiếp "
                                   "(quyền cho qua vẫn là của bác sĩ)", lenh))
+            continue
+        vkc = None if x.get("da_khoa") else vong_khoa_chet(goc_mea, st, g, ly)
+        if vkc:
+            # 13/12/2026: «chờ» không bao giờ tự gỡ ⇒ hệ quyết trước (NTD-00): khuyến nghị CHO QUA đúng bộ lý do. Không
+            # tự cho qua — dòng vẫn 👤 TQ-03, lời bác sĩ ghi bằng `cho-qua` như mọi cổng chặn.
+            con = "; ".join(vkc)
+            viec.append((2, "👤", f"Cổng {g} · {st} ĐANG CHẶN — VÒNG KHOÁ CHẾT: {mo_ta_ly}; khắc phục ở khâu ≤ {g} đã "
+                                  f"xong ({con}) — các khâu đó chỉ được sinh lại SAU khi {g} khoá nên «chờ» không tự gỡ "
+                                  "— bác sĩ quyết cho qua đúng bộ lý do (mở/cho qua cổng là QUYỀN CỦA BÁC SĨ)", lenh,
+                         {"tham_quyen": ["TQ-03"],
+                          "goi": {"khuyen_nghi": f"ĐỀ XUẤT: CHO QUA đúng bộ lý do hiện tại — vòng khoá chết ({con}); "
+                                                 f"khắc phục ở khâu ≤ {g} đã xong, chờ không bao giờ tự đủ điều kiện",
+                                  "he_qua": f"Cho qua ⇒ {g} được chấm chuẩn khoá lại và khoá phiên bản mới; khâu sau "
+                                            "sinh lại, CAPA hoàn tất khắc phục ở khâu sau rồi đánh giá hiệu lực. "
+                                            "Chờ ⇒ đề tài đứng vô hạn"}}))
             continue
         viec.append((2, "👤", f"Cổng {g} · {st} ĐANG CHẶN{khoa}: {mo_ta_ly} — bác sĩ quyết cho qua hoặc chờ "
                               "(mở/cho qua cổng là QUYỀN CỦA BÁC SĨ)", lenh))
