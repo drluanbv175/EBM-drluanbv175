@@ -208,9 +208,11 @@ def luu_tru_phien(d: dict, tep: Path | None = None) -> Path:
 def nxb_duoc_luu(dtv, hom_nay=None) -> list[str]:
     """NXB thuộc phạm vi lưu, không thuộc KHONG_BAO_GIO: (1) có uỷ quyền đọc CÒN HIỆU LỰC (khoá «cam» của DIEU_KHOAN_NXB), hoặc
     (2) NXB mà CHÍNH điều khoản cho phép lưu bản sao để TDM phi thương mại (`TDM_CHO_PHEP_LUU` — 12/11/2026, Cambridge) — không cần
-    uỷ quyền vì NXB cho phép; trang vẫn phải nằm trên miền của NXB (xét ở `kiem`). Bộ điều khoản thiếu bảng (2) ⇒ chỉ còn (1)."""
+    uỷ quyền vì NXB cho phép; trang vẫn phải nằm trên miền của NXB (xét ở `kiem`), hoặc (3) NXB khai giấy phép mở cho nội dung
+    trên miền (`GIAY_PHEP_MO_CAP_NXB` — 13/12/2026), khớp theo URL trang. Bộ điều khoản thiếu bảng (2)/(3) ⇒ bỏ bảng đó."""
     ra = [ten for ten in dtv.DIEU_KHOAN_NXB if ten not in KHONG_BAO_GIO and dtv.uy_quyen_bac_si(ten, hom_nay)]
-    return ra + [ten for ten in (getattr(dtv, "TDM_CHO_PHEP_LUU", None) or {}) if ten not in KHONG_BAO_GIO and ten not in ra]
+    ra += [ten for ten in (getattr(dtv, "TDM_CHO_PHEP_LUU", None) or {}) if ten not in KHONG_BAO_GIO and ten not in ra]
+    return ra + [ten for ten in (getattr(dtv, "GIAY_PHEP_MO_CAP_NXB", None) or {}) if ten not in KHONG_BAO_GIO and ten not in ra]
 
 
 def nxb_cua_lan(dtv, doi: str = "", url: str = "") -> tuple[str | None, tuple[str, ...], bool]:
@@ -223,6 +225,14 @@ def nxb_cua_lan(dtv, doi: str = "", url: str = "") -> tuple[str | None, tuple[st
         return ten, tuple((d or {}).get("mien") or ()), False
     tra = getattr(dtv, "nxb_tdm_cho_phep", None)
     ten, d = tra(doi=doi, url=url) if tra else (None, None)
+    if ten:
+        return ten, tuple((d or {}).get("mien") or ()), True
+    # Giấy phép mở khai ở CẤP NXB (13/12/2026 — «Giải quyết hết hàng chờ Chrome»): nội dung trên MIỀN (và tiền tố đường dẫn, nếu
+    # khai) của NXB mang giấy phép mở ⇒ lưu bản sao như dây chuyền OA, cho cả bài KHÔNG có DOI (tầng Unpaywall cần DOI). Khớp theo
+    # URL TRANG, không theo DOI ⇒ trang luôn nằm trên miền NXB; trả cờ «chỉ miền NXB» như mục TDM (miền nền tảng của cấu hình làn
+    # — PMC, Europe PMC… — không được tính).
+    tra = getattr(dtv, "giay_phep_mo_cap_nxb", None)
+    ten, d = tra(url) if tra and url else (None, None)
     if ten:
         return ten, tuple((d or {}).get("mien") or ()), True
     return None, (), False
@@ -385,6 +395,9 @@ def kiem(pmid: str, url: str, doi: str = "", *, bay_gio: datetime | None = None,
         con = d["nghi_toi_thieu_giay"] - (bay_gio - cuoi).total_seconds()
         if con > 0:
             return 3, f"chưa đủ nhịp ở {mien} — đợi thêm {int(con) + 1} giây"
+    if la_tdm and ten in (getattr(dtv or _nap_dtv(), "GIAY_PHEP_MO_CAP_NXB", None) or {}):
+        return 0, (f"được — phiên {d['ma']}, {ten}, {mien} (nội dung trên miền này mang giấy phép mở khai ở cấp NXB — giữ đúng "
+                   "điều kiện giấy phép: ghi nguồn, không thương mại khi là NC)")
     if la_tdm:
         return 0, (f"được — phiên {d['ma']}, {ten}, {mien} (chính NXB cho phép lưu để TDM phi thương mại — giữ điều kiện: kèm "
                    "liên kết bài gốc, xoá bản lưu khi dự án kết thúc, không tải hàng loạt)")

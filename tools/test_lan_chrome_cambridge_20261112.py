@@ -119,7 +119,10 @@ def so(tmp_path, monkeypatch):
 
 
 def test_nxb_duoc_luu_co_cambridge_khi_co_phien_khong_can_uy_quyen(so) -> None:
-    assert P.nxb_duoc_luu(DTV, T0.date()) == [CUP], "chưa có uỷ quyền nào ⇒ chỉ còn NXB tự cho phép TDM"
+    # 13/12/2026: NXB khai giấy phép mở cấp NXB (`GIAY_PHEP_MO_CAP_NXB`) cũng thuộc phiên mà không cần uỷ quyền — vẫn KHÔNG có
+    # NXB «cấm» nào khi chưa uỷ quyền.
+    assert P.nxb_duoc_luu(DTV, T0.date()) == [CUP, *DTV.GIAY_PHEP_MO_CAP_NXB], \
+        "chưa có uỷ quyền nào ⇒ chỉ còn NXB tự cho phép (TDM hoặc giấy phép mở)"
     ma, tb = P.mo(LOI, bay_gio=T0, tep=so, dtv=DTV)
     assert ma == 0 and CUP in tb, tb
     assert CUP in P.doc_phien(so)["nxb"]

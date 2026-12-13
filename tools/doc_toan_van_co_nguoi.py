@@ -30,13 +30,14 @@ import argparse
 import importlib.util
 import json
 import os
+import posixpath
 import re
 import sys
 import time
 from collections.abc import Callable
 from datetime import date, datetime
 from pathlib import Path
-from urllib.parse import quote, urlparse
+from urllib.parse import quote, unquote, urlparse
 
 for _s in (sys.stdout, sys.stderr):
     try:
@@ -612,6 +613,25 @@ DIEU_KHOAN_NXB: dict[str, dict] = {
                       "tập giấy phép mở",
         "duong_hop_le": "Non-Commercial TDM License qua Site License của cơ sở thuê bao; quyền khác qua Copyright Clearance Center "
                         "(liên kết Request Permissions trên trang bài)"},
+    # Đợt 13/12/2026 (bác sĩ: «Giải quyết hết hàng chờ Chrome») — NXB của bài còn «chưa kiểm điều khoản» trong hàng chờ làn Chrome;
+    # trang điều khoản đọc trên Chrome của bác sĩ.
+    "Clinica Terapeutica (Società Editrice Universo)": {
+        "ket_luan": "cam", "doi": ("10.7417/",), "mien": ("clinicaterapeutica.it",),
+        "nguon": "https://www.clinicaterapeutica.it/profile-of-the-journal/", "doc_luc": "2026-12-13",
+        "trich": "all the articles of the journal will be published in Open Access",
+        "loai_nguon": "Trang Profile of the journal (đọc trên Chrome 13/12/2026): từ số đầu 2017 bài đăng Open Access, tải PDF miễn "
+                      "phí — nhưng KHÔNG khai giấy phép (không Creative Commons, không điều về TDM/AI), chân trang «Copyright © "
+                      "2026 La Clinica Terapeutica» ⇒ đọc miễn phí ≠ giấy phép mở ⇒ «không rõ ⇒ xử như cấm». DOI đăng ký qua mEDRA",
+        "duong_hop_le": "xin phép bằng văn bản toà soạn La Clinica Terapeutica"},
+    "Il Pensiero Scientifico Editore": {
+        "ket_luan": "cam", "doi": ("10.1714/",), "mien": ("giornaledicardiologia.it",),
+        "nguon": "https://www.giornaledicardiologia.it/norme-editoriali/", "doc_luc": "2026-12-13",
+        "trich": "Nessuna parte del materiale pubblicato potrà essere riprodotta altrove senza permesso scritto",
+        "loai_nguon": "Norme editoriali của G Ital Cardiol (đọc trên Chrome 13/12/2026): tác giả chuyển bản quyền cho Il Pensiero "
+                      "Scientifico Editore; không phần nào được sao chép nơi khác khi chưa có văn bản cho phép của NXB; không có "
+                      "giấy phép mở, không điều về TDM/AI ⇒ «cấm». Tiền tố `10.1714/` là của NXB (nhiều tạp chí) — áp chung, chiều "
+                      "chặt hơn nên an toàn; miền chỉ khai miền đã đọc",
+        "duong_hop_le": "xin phép bằng văn bản Il Pensiero Scientifico Editore"},
 }
 # GIẤY PHÉP MỞ KHAI Ở CẤP NXB (18/10/2026 — bác sĩ: «Sửa cổng để chấp nhận giấy phép CC khai ở cấp NXB khi đã đọc trang điều
 # khoản»). Bảng RIÊNG, KHÔNG gộp vào DIEU_KHOAN_NXB: bảng đó cố ý chỉ nhận «cấm» (mục khác sẽ miễn khai điều khoản cho mọi bài ở
@@ -651,6 +671,30 @@ GIAY_PHEP_MO_CAP_NXB: dict[str, dict] = {
         "trich": "the copyright will be released by the publisher under the Creative Commons Attribution Non-Commercial License",
         "ghi_chu": "Trang Information for Authors chung cho mọi tạp chí của NXB + trang e-century.us/web «All journals listed on this "
                    "page are open access». Câu giấy phép không ghi phiên bản CC BY-NC. www.ajtr.org chuyển hướng về e-century.us."},
+    # Đợt 13/12/2026 — hàng chờ làn Chrome (đọc trên Chrome của bác sĩ). `duong_dan` (tuỳ chọn): câu khai chỉ phủ một PHẦN miền ⇒
+    # URL phải nằm dưới một tiền tố đường dẫn đã khai (đã chuẩn hoá «..»), không thì không khớp.
+    "CDC (MMWR Series)": {
+        "mien": ("cdc.gov",), "duong_dan": ("/mmwr/",),
+        "giay_phep": ("public-domain",),
+        "nguon": "https://www.cdc.gov/mmwr/about.html", "doc_luc": "2026-12-13",
+        "trich": "All material in the MMWR Series is in the public domain",
+        "ghi_chu": "Câu khai chỉ phủ «MMWR Series» — các trang khác của cdc.gov có thể chứa tài liệu bên thứ ba (doctrine 11/11/2026 "
+                   "để MMWR ngoài bảng vì miền rộng hơn câu khai) ⇒ khớp cdc.gov KÈM tiền tố đường dẫn /mmwr/. DOI 10.15585/mmwr.*"},
+    "Verduci Editore (Eur Rev Med Pharmacol Sci)": {
+        "mien": ("europeanreview.org",),
+        "giay_phep": ("cc-by-nc-sa", "cc-by-nc-nd"),
+        "nguon": "https://www.europeanreview.org/journal-policies-coi-and-licensing", "doc_luc": "2026-12-13",
+        "trich": "the Publisher releases all articles under a Creative Commons Attribution-NonCommercial-ShareAlike 4.0",
+        "ghi_chu": "Trang Journal Policies, COI and Licensing: bài từ 01/2025 mang CC BY-NC-SA 4.0; bài trước 01/2025 giữ CC BY-NC-ND "
+                   "(cùng trang). Bài trên europeanreview.org thường không có DOI trong PubMed (DOI 10.26355 qua mEDRA)."},
+    "World Health Organization (WHO)": {
+        "mien": ("who.int",),
+        "giay_phep": ("cc-by-nc-sa",),
+        "nguon": "https://www.who.int/about/policies/publishing/copyright", "doc_luc": "2026-12-13",
+        "trich": "WHO’s open access applies to: all publications published by WHO CC BY-NC-SA 3.0 IGO",
+        "ghi_chu": "Ấn phẩm WHO trên who.int (gồm iris.who.int): CC BY-NC-SA 3.0 IGO, không cần xin phép. Bản lưu ở NCBI Bookshelf/"
+                   "Europe PMC KHÔNG khớp (khớp theo miền) — mở bản trên who.int. Nội dung bên thứ ba có ghi chú riêng thì theo "
+                   "ghi chú đó."},
 }
 # NXB mà CHÍNH điều khoản cho phép LƯU bản sao để khai thác văn bản và dữ liệu (TDM) phi thương mại (12/11/2026 — bác sĩ ra lệnh
 # trong chat: «Thêm Cambridge vào làn Chrome»). Bảng RIÊNG thứ ba, KHÔNG gộp vào DIEU_KHOAN_NXB (bảng đó cố ý chỉ nhận «cấm»: mục
@@ -772,14 +816,24 @@ def giay_phep_mo_cap_nxb(url: str = "") -> tuple[str | None, dict | None]:
     """(tên NXB, mục) khi `url` nằm trên miền của một NXB trong GIAY_PHEP_MO_CAP_NXB; không khớp ⇒ (None, None).
 
     So theo MIỀN của URL (đúng miền hoặc miền con ngăn bằng dấu chấm), KHÔNG theo tiền tố DOI: một bản lưu ở kho khác (Europe PMC,
-    ResearchGate…) hay miền giả «imrpress.com.vi-du.org» không được hưởng giấy phép khai ở cấp NXB."""
+    ResearchGate…) hay miền giả «imrpress.com.vi-du.org» không được hưởng giấy phép khai ở cấp NXB. Mục có `duong_dan` (13/12/2026 —
+    CDC chỉ khai cho «MMWR Series») còn đòi đường dẫn URL nằm dưới tiền tố đã khai."""
     h = _mien(url)
     if not h:
         return None, None
     for ten, d in GIAY_PHEP_MO_CAP_NXB.items():
-        if any(h == m or h.endswith("." + m) for m in d["mien"]):
+        if any(h == m or h.endswith("." + m) for m in d["mien"]) and _dung_duong_dan(url, d.get("duong_dan")):
             return ten, d
     return None, None
+
+
+def _dung_duong_dan(url: str, tien_to) -> bool:
+    """Mục không khai `duong_dan` ⇒ mọi đường dẫn; có khai ⇒ đường dẫn URL (giải mã %, chuẩn hoá «..», chữ thường) phải bằng hoặc
+    nằm dưới một tiền tố — «/mmwr/../x» hay «/mmwrx» KHÔNG khớp «/mmwr/» (13/12/2026)."""
+    if not tien_to:
+        return True
+    p = posixpath.normpath(unquote(urlparse(url or "").path or "/")).lower()
+    return any(p == t.rstrip("/").lower() or p.startswith(t.rstrip("/").lower() + "/") for t in tien_to)
 
 
 def nxb_tdm_cho_phep(doi: str = "", url: str = "") -> tuple[str | None, dict | None]:
