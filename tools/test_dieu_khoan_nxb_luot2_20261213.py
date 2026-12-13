@@ -8,7 +8,7 @@ Khoá:
     `10.19723/`) đủ trường, trích ≤ 15 từ, nhận đúng khoá theo DOI và (khi đã khai) theo miền;
   • ĐH Bắc Kinh chưa khai miền ⇒ chỉ khớp DOI; có uỷ quyền thì bản Europe PMC (miền nền tảng của cấu hình làn) được lưu;
   • 2 NXB giấy phép mở (Pain Physician, JCPSP) khớp theo miền, phiên lưu nhận bài KHÔNG DOI;
-  • JNS cấm HUẤN LUYỆN AI ⇒ «cấm» chứ không vào miền cấm AI riêng; De Gruyter vẫn ngoài mọi bảng;
+  • JNS cấm HUẤN LUYỆN AI ⇒ «cấm» chứ không vào miền cấm AI riêng; De Gruyter ngoài bảng «cấm» và bảng giấy phép mở (lượt 3 đưa vào bảng TDM);
   • doctrine §2septies nêu tên + tiền tố.
 Ngoại tuyến.
 """
@@ -84,7 +84,8 @@ def test_giay_phep_mo_moi_khop_theo_mien(url, khoa) -> None:
 
 def test_jns_cam_huan_luyen_khong_vao_mien_cam_ai_rieng_va_de_gruyter_ngoai_bang() -> None:
     assert not any("thejns" in m for m in P.MIEN_CAM_AI_RIENG)
-    for bang in (DTV.DIEU_KHOAN_NXB, DTV.GIAY_PHEP_MO_CAP_NXB, DTV.TDM_CHO_PHEP_LUU):
+    # 13/12/2026 lượt 3: De Gruyter vào bảng TDM (lời bác sĩ «Giải quyết hết hàng chờ Chrome») — vẫn ngoài bảng «cấm» và bảng mở.
+    for bang in (DTV.DIEU_KHOAN_NXB, DTV.GIAY_PHEP_MO_CAP_NXB):
         assert not any("Gruyter" in ten for ten in bang)
 
 
