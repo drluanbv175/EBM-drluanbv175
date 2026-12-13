@@ -213,6 +213,49 @@ def test_muc_doi_ma_o_ban_moi_khong_la_lap_va_khong_dem_hai_lan():
     assert "· ITEM-07 —" in van and "· ITEM-02 —" not in van, "bản ghi đã thay khoá không hiện lần hai"
 
 
+def test_mot_nguon_nhieu_muc_lap_mot_muc_la_da_lap_khong_phai_doi_ma():
+    """Ca thật 13/12/2026 (Polyp dạ dày 20261213): guideline ACG 2025 là nguồn của ITEM-05 và ITEM-13; bác sĩ duyệt nâng ITEM-05 ở
+    bản nối tiếp ⇒ ITEM-05 hết là khoảng trống, ITEM-13 vẫn mở. Luật cũ ghi ITEM-05 «đổi mã thành ITEM-13» — không bao giờ «đã lấp»."""
+    def cd(*slugs):
+        return {s: {"lat_cat": "A", "hien_hanh": s == slugs[-1], "tep": "WebDashboard_EBM_%s.html" % s,
+                    "items": [{"id": "ITEM-05", "title": "Nội soi theo dõi GIM"}, {"id": "ITEM-13", "title": "Chuyển loạn sản"}]}
+                for s in slugs}
+    m5 = M(idx=1, tieu_de="Nội soi theo dõi GIM")
+    m13 = M(idx=2, tieu_de="Chuyển loạn sản")
+    s1 = so_([G([m5]), G([m13])], cd("A_20261201"))
+    k5, k13 = "A|ITEM-05|PMID:222", "A|ITEM-13|PMID:222"
+    assert s1["muc"][k5]["con_trong"] and s1["muc"][k13]["con_trong"]
+    cd2 = cd("A_20261201", "A_20261210")
+    s2 = so_([G([M(slug="A_20261210", idx=2, tieu_de="Chuyển loạn sản")])], cd2, so_cu=s1)
+    r5 = s2["muc"][k5]
+    assert "thay_boi" not in r5, "mục cũ còn nguyên mã + tiêu đề trong bản hiện hành ⇒ KHÔNG phải đổi mã"
+    assert r5["trang_thai"] == "da_lap" and r5["slug_lap"] == "A_20261210"
+    assert s2["muc"][k13]["con_trong"] is True and s2["muc"][k13]["trang_thai"] == "phat_hien"
+    assert V.dem(s2)["da_lap"] == 1 and V.dem(s2)["phat_hien"] == 1
+    # cùng bản (không có bản nối tiếp) mà hết phân loại ⇒ vẫn KHÔNG tính là lấp dù có mục khác cùng nguồn còn mở
+    s3 = so_([G([m13])], cd("A_20261201"), so_cu=s1)
+    assert s3["muc"][k5]["trang_thai"] == "phat_hien" and "KHÔNG tính là lấp" in s3["muc"][k5]["ghi_chu"]
+    # mục cũ không còn nguyên mã + tiêu đề (đổi cả hai) ⇒ không phân định được ⇒ chiều thận trọng: coi là đổi mã, không lấp
+    cd3 = cd("A_20261201", "A_20261210")
+    cd3["A_20261210"]["items"][0] = {"id": "ITEM-06", "title": "Nội soi theo dõi GIM nguy cơ cao"}
+    s4 = so_([G([M(slug="A_20261210", idx=2, tieu_de="Chuyển loạn sản")])], cd3, so_cu=s1)
+    assert s4["muc"][k5]["thay_boi"] == k13 and s4["muc"][k5]["trang_thai"] == "phat_hien"
+    # cùng mã mà khác tiêu đề (đánh số lại) ⇒ không phải «mục cũ còn nguyên» ⇒ vẫn thận trọng
+    cd3["A_20261210"]["items"][0] = {"id": "ITEM-05", "title": "Mục khác đã đánh số lại"}
+    s5 = so_([G([M(slug="A_20261210", idx=2, tieu_de="Chuyển loạn sản")])], cd3, so_cu=s1)
+    assert s5["muc"][k5]["thay_boi"] == k13 and s5["muc"][k5]["trang_thai"] == "phat_hien"
+
+
+def test_doi_ma_chon_dung_muc_cung_tieu_de_khi_nhieu_muc_cung_nguon():
+    s1 = so_([G([M()])], CHU_DE("A_20261201"))
+    cd2 = {s: {"lat_cat": "A", "hien_hanh": s == "A_20261210", "tep": "WebDashboard_EBM_%s.html" % s,
+               "items": [{"id": "ITEM-01", "title": "Thuốc Z"}, {"id": "ITEM-07", "title": "Thuốc Y"}]}
+           for s in ("A_20261201", "A_20261210")}
+    s2 = so_([G([M(slug="A_20261210", idx=1, tieu_de="Thuốc Z")]), G([M(slug="A_20261210", idx=2, tieu_de="Thuốc Y")])], cd2,
+             so_cu=s1)
+    assert s2["muc"][K]["thay_boi"] == "A|ITEM-07|PMID:222", "đổi mã phải trỏ đúng mục cùng tiêu đề, không phải mục đầu cùng nguồn"
+
+
 def test_g7_hai_luot_rong_ra_khung_pico_du_thao_va_kiem_khuon():
     cd = CHU_DE("A_20261201")
     s1 = so_([G([M()], ung_vien=REC(do_luc="2026-12-05"))], cd)
