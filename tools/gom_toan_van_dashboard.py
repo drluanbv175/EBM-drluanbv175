@@ -289,6 +289,18 @@ def doc_dau_loai_bai(vb: str) -> dict | None:
 # nhận bằng số MỤC nội dung (ngưỡng ở trên), không bằng số từ cả trang.
 _LA_HTML = re.compile(r"<\s*(?:html|body|article|section|main|div|p|h[1-6])\b", re.I)
 _THE_DE_MUC = re.compile(r"<(h[1-6])\b[^>]*>(.*?)</\1\s*>", re.S | re.I)
+# ĐỀ MỤC DẠNG DIV (13/12/2026 — sự cố `audit/nhat-ky/2026-12-13-cong-toan-van-de-muc-div-jama.md`). JAMA Network (nền Silverchair)
+# KHÔNG dùng thẻ h1–h6: đề mục là `<div class="h3 cb section-type-section">…<div class="heading-text">Practice Considerations</div>`
+# (cấp nằm ở lớp h2–h5). Làn Chrome 13/12 từ chối PMID 35608574 (USPSTF «Screening for Primary Open-Angle Glaucoma», toàn văn thật,
+# 26 đề mục div) với «4937 từ thân bài, 0 nhóm đề mục IMRaD, 0 mục» — cổng mù cấu trúc ⇒ không luật cấu trúc nào đạt, và References
+# cũng không bị bỏ (trang tường phí JAMA có danh mục tham khảo dài sẽ lọt qua ngưỡng 6000 từ). Nay đổi khối đó thành thẻ `<hN>` TRƯỚC
+# khi đọc cấu trúc — HẸP: chỉ khi lớp của khối bọc có ĐỦ một lớp `h1`–`h6` VÀ một lớp `section-type-*`, và đề mục là khối
+# `heading-text` đầu tiên sau nó (không chứa div lồng, trong 3000 ký tự, trước khối bọc kế tiếp). `div.h3` trơn (kiểu chữ Bootstrap ở
+# thanh bên/quảng cáo) KHÔNG phải đề mục. Ngưỡng không đổi; đề mục div đi qua ĐÚNG các luật của thẻ h (tường phí · hậu bài · tóm tắt).
+_KHOI_BOC_DE_MUC_DIV = re.compile(r"""<div\b[^>]*?\bclass\s*=\s*["']([^"']*)["'][^>]*>""", re.I)
+_CHU_DE_MUC_DIV = re.compile(
+    r"""<div\b[^>]*?\bclass\s*=\s*["'][^"']*\bheading-text\b[^"']*["'][^>]*>((?:(?!<div\b).)*?)</div\s*>""", re.S | re.I)
+VUNG_DE_MUC_DIV = 3000
 _DANH_SO = r"(?:(?:\d+(?:\.\d+)*|[IVXivx]+)[.):]?\s+)?"  # «3.», «IV.», «2.1» đứng đầu đề mục
 _DUOI = r"(?:\s*\(\d+\))?\s*[:.]?"  # «References (52)», «Methods:»
 
@@ -302,9 +314,9 @@ DE_MUC_TUONG_PHI = _mau_de_muc(
     r"purchase access", r"get access(?: to (?:this|the full) article)?", r"access through your institution")
 DE_MUC_HAU_BAI = _mau_de_muc(
     r"references?(?: and notes)?", r"notes and references", r"reference list", r"bibliography", r"literature cited", r"works cited",
-    r"cited literature", r"tài liệu tham khảo", r"author information", r"authors? and affiliations", r"acknowledge?ments?",
-    r"footnotes", r"ethics declarations", r"additional information", r"rights and permissions", r"about this article",
-    r"cite this article", r"share this article", r"this article is cited by", r"cited by", r"citing articles",
+    r"cited literature", r"tài liệu tham khảo", r"author information", r"article information", r"authors? and affiliations",
+    r"acknowledge?ments?", r"footnotes", r"ethics declarations", r"additional information", r"rights and permissions",
+    r"about this article", r"cite this article", r"share this article", r"this article is cited by", r"cited by", r"citing articles",
     r"similar content being viewed by others", r"related articles", r"recommended articles")
 DE_MUC_TOM_TAT = _mau_de_muc(r"abstract", r"structured abstract", r"summary", r"key points", r"highlights", r"graphical abstract")
 NHOM_IMRAD = (
@@ -319,10 +331,32 @@ NHOM_IMRAD = (
 _NHOM_TU_KHOA_CU = {"Introduction": "mo_bai", "Methods": "phuong_phap", "Results": "ket_qua", "Discussion": "ban_luan"}
 
 
+def chuan_hoa_de_muc_div(html: str) -> str:
+    """Đổi đề mục dạng div của JAMA/Silverchair (`<div class="h3 … section-type-…">` + `<div class="heading-text">chữ</div>`) thành
+    thẻ `<h3>chữ</h3>` để `phan_tich_trang_html` đọc được cấu trúc. Khối bọc thiếu lớp `hN` hoặc lớp `section-type-*`, hay không có
+    `heading-text` trong vùng của nó ⇒ để nguyên. Chỉ thay khối `heading-text`; mọi chữ khác giữ nguyên chỗ."""
+    boc = []
+    for m in _KHOI_BOC_DE_MUC_DIV.finditer(html):
+        lop = m.group(1).split()
+        cap = [t.lower() for t in lop if re.fullmatch(r"h[1-6]", t, re.I)]
+        if cap and any(t.lower().startswith("section-type-") for t in lop):
+            boc.append((m.start(), m.end(), cap[0]))
+    ra, vi_tri = [], 0
+    for i, (_dau, cuoi, cap) in enumerate(boc):
+        het = min(boc[i + 1][0] if i + 1 < len(boc) else len(html), cuoi + VUNG_DE_MUC_DIV)
+        c = _CHU_DE_MUC_DIV.search(html, cuoi, het)
+        if not c or c.start() < vi_tri:
+            continue
+        ra += [html[vi_tri:c.start()], f"<{cap}>{c.group(1)}</{cap}>"]
+        vi_tri = c.end()
+    ra.append(html[vi_tri:])
+    return "".join(ra)
+
+
 def phan_tich_trang_html(html: str) -> dict:
     """Tách THÂN BÀI của một trang HTML theo thẻ đề mục h1–h6. Trả {than_bai (chữ thô), tuong_phi [đề mục], hau_bai [đề mục đã bỏ],
     nhom_imrad {nhóm}, so_de_muc}. Khối hậu bài kéo tới đề mục kế tiếp CÙNG CẤP hoặc cao hơn; đề mục rỗng không phải ranh giới."""
-    html = re.sub(r"<script.*?</script>|<style.*?</style>|<!--.*?-->", " ", html, flags=re.S | re.I)
+    html = chuan_hoa_de_muc_div(re.sub(r"<script.*?</script>|<style.*?</style>|<!--.*?-->", " ", html, flags=re.S | re.I))
     than, tuong_phi, hau_bai, nhom = [], [], [], set()
     vi_tri, cap_bo, cap_tom_tat, so_de_muc, so_muc, muc_cho = 0, None, None, 0, 0, False
     for m in _THE_DE_MUC.finditer(html):
