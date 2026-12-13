@@ -19,7 +19,9 @@ LỆNH
                                           ⇒ nhận và nhúng dấu loại bài vào bản lưu (tường phí/chỉ tóm tắt vẫn bị từ chối).
   hang-cho [--mien HOST] [--json TỆP]     bài chưa có toàn văn từ phiếu xác thực, theo miền + ưu tiên (áp dụng → tham khảo),
                                           bỏ bài đã có trong kho / đã ghi «không có quyền» (90 ngày); cột: có cấu hình · trong
-                                          phạm vi phiên. LUÔN in thêm dòng ỨNG VIÊN KHOẢNG TRỐNG (G5) chưa có toàn văn.
+                                          phạm vi phiên — xét TỪNG bài bằng chính phép kiểm tĩnh của `--kiem`
+                                          (`pham_vi_trang`: miền cấm AI riêng ⇒ «✗ cấm AI — bác sĩ tự đọc», NXB, miền NXB);
+                                          JSON mang `pham_vi` từng bài. LUÔN in thêm dòng ỨNG VIÊN KHOẢNG TRỐNG (G5).
   hang-cho --khoang-trong                 chỉ khối ứng viên khoảng trống: theo chủ đề, URL (DOI nếu có, không thì trang PubMed)
                                           + bảng theo NXB (tiền tố DOI, cùng phép tra --kiem), tỉ lệ có DOI
                                           và trình tự ① làn gom OA ② làn Chrome trong phiên uỷ quyền. 13/12/2026 — bác sĩ nói
@@ -302,16 +304,27 @@ def _uu_tien_va_doi(dashboards: list[Path], doc) -> tuple[dict[str, int], dict[s
     return uu, doi
 
 
-def pham_vi_nhom(phien, dtv, host: str, doi: str, url: str, duoc: set[str]) -> str:
-    """Cột «phạm vi phiên» của một nhóm miền trong `hang-cho` — CÙNG phép tra NXB với `--kiem` (12/11/2026): bảng «cấm» trước,
-    rồi NXB cho phép lưu bản sao để TDM (`TDM_CHO_PHEP_LUU`, Cambridge). Mục TDM chỉ ✓ khi chính miền của nhóm thuộc NXB — bản ở
-    kho khác (vd archive.lstmed.ac.uk mang DOI 10.1017/) thì `--kiem` từ chối nên ghi «✗ ngoài miền NXB»."""
-    ten, mien_nxb, la_tdm = phien.nxb_cua_lan(dtv, doi, url)
-    if la_tdm and not phien.mien_duoc_phep(host, mien_nxb):
-        return "✗ ngoài miền NXB"
-    if ten in duoc:
-        return "✓"
-    return "✗ chưa kiểm điều khoản" if not ten else "✗ ngoài phạm vi"
+def pham_vi_nhom(phien, dtv, host: str, doi: str, url: str, duoc: set[str], *, cau_hinh: dict | None = None) -> str:
+    """Nhãn «phạm vi phiên» của MỘT bài (URL + DOI) — gọi ĐÚNG phép kiểm tĩnh của `--kiem` (`phien.pham_vi_trang`), không chép
+    luật. 13/12/2026: bản cũ tự tra NXB rồi so `duoc` nên in «✓» cho www.auajournals.org (AUA cấm AI — `--kiem` từ chối) và cho
+    trang bên thứ ba ngoài miền NXB. `host` giữ cho tương thích lời gọi cũ; miền xét là miền của `url` — như `--kiem`. Nhãn lấy từ
+    `phien.NHAN_PHAM_VI`; loại lạ ⇒ «✗ <loại>», không bao giờ «✓»."""
+    loai = phien.pham_vi_trang(url, doi, dtv=dtv, cau_hinh=cau_hinh, duoc=duoc)[0]
+    return phien.NHAN_PHAM_VI.get(loai) or f"✗ {loai}"
+
+
+def tom_pham_vi(nhom: list[dict], phien, dtv, duoc: set[str], *, cau_hinh: dict | None = None) -> str:
+    """Cột «phạm vi phiên» của một nhóm miền: xét TỪNG bài (gắn `x["pham_vi"]` cho tệp JSON) rồi gộp. Cả nhóm cùng nhãn ⇒ nhãn đó;
+    lẫn ⇒ «nhãn ×n» xếp nhiều trước — không bao giờ in «✓» trơn khi có bài `--kiem` sẽ từ chối (13/12/2026: nhóm doi.org,
+    www.ncbi.nlm.nih.gov mang DOI nhiều NXB; bảng cũ chỉ xét bài đầu nhóm)."""
+    dem: dict[str, int] = {}
+    for x in nhom:
+        x["pham_vi"] = pham_vi_nhom(phien, dtv, x.get("mien") or "", x.get("doi") or "", x.get("url") or "", duoc,
+                                    cau_hinh=cau_hinh)
+        dem[x["pham_vi"]] = dem.get(x["pham_vi"], 0) + 1
+    if len(dem) == 1:
+        return next(iter(dem))
+    return " · ".join(f"{nhan} ×{n}" for nhan, n in sorted(dem.items(), key=lambda kv: (-kv[1], kv[0] != "✓", kv[0])))
 
 
 def dung_hang_cho_khoang_trong(hc: dict | None, da_co: set[str] | frozenset = frozenset()) -> list[dict]:
@@ -449,7 +462,7 @@ def lenh_hang_cho(mien: str | None, ra_json: Path | None, khoang_trong: bool = F
         dem = [sum(1 for x in nhom if x["uu_tien"] == i) for i in range(4)]
         cfg = tim_nxb(host, ch)[0] or ((ch.get("chuyen_huong") or {}).get(host, "") + " ↪" if host in (ch.get("chuyen_huong") or {})
                                        else "—")
-        pv = pham_vi_nhom(phien, dtv, host, nhom[0]["doi"], nhom[0]["url"], duoc)
+        pv = tom_pham_vi(nhom, phien, dtv, duoc, cau_hinh=ch)
         print(f"{host[:34]:34s} {len(nhom):4d}  {'/'.join(map(str, dem)):14s}   {cfg[:9]:9s}  {pv}")
     in_khoang_trong(kt, loi_kt, False)
     if ra_json:
