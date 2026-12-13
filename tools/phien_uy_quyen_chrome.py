@@ -52,6 +52,7 @@ import json
 import os
 import re
 import sys
+import time
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
@@ -423,22 +424,31 @@ _XML_PMC = re.compile(r"PMID-(\d{1,9})_PMC\d+\.xml", re.I)
 _SO_DEM: dict = {}
 
 
+_DEM_TOI_THIEU_NS = 2_000_000_000   # tệp sửa trong 2 giây gần nhất KHÔNG đệm (đồng hồ tệp Windows thô ~15 ms)
+
+
 def doc_so_ngay(tep: Path) -> dict[str, tuple[str, str]]:
-    """{PMID: (ngày ISO, kết luận)} của một sổ dòng «PMID yyyy-mm-dd [kết-luận]». Vắng sổ ⇒ {}. Đệm theo (đường dẫn, mtime) vì
-    `hang-cho` hỏi hàng trăm PMID một lượt."""
+    """{PMID: (ngày ISO, kết luận)} của một sổ dòng «PMID yyyy-mm-dd [kết-luận]». Vắng sổ ⇒ {}. Đệm theo (đường dẫn, mtime, cỡ)
+    vì `hang-cho` hỏi hàng trăm PMID một lượt — nhưng tệp vừa sửa (< 2 giây) luôn đọc lại, không đệm: ghi lại sổ ngay sau khi
+    đọc có thể giữ nguyên mtime (CI Windows 13/12/2026 đọc trúng bản đệm cũ)."""
     try:
-        mtime = tep.stat().st_mtime_ns
+        st = tep.stat()
     except OSError:
         return {}
+    khoa = (st.st_mtime_ns, st.st_size)
     dem = _SO_DEM.get(str(tep))
-    if not dem or dem[0] != mtime:
-        ra: dict[str, tuple[str, str]] = {}
-        for dong in tep.read_text(encoding="utf-8").splitlines():
-            phan = dong.split()
-            if phan and re.fullmatch(r"\d{1,9}", phan[0]):
-                ra[phan[0]] = (phan[1] if len(phan) > 1 else "", phan[2] if len(phan) > 2 else "")
-        dem = _SO_DEM[str(tep)] = (mtime, ra)
-    return dem[1]
+    if dem and dem[0] == khoa:
+        return dem[1]
+    ra: dict[str, tuple[str, str]] = {}
+    for dong in tep.read_text(encoding="utf-8").splitlines():
+        phan = dong.split()
+        if phan and re.fullmatch(r"\d{1,9}", phan[0]):
+            ra[phan[0]] = (phan[1] if len(phan) > 1 else "", phan[2] if len(phan) > 2 else "")
+    if time.time_ns() - st.st_mtime_ns >= _DEM_TOI_THIEU_NS:
+        _SO_DEM[str(tep)] = (khoa, ra)
+    else:
+        _SO_DEM.pop(str(tep), None)
+    return ra
 
 
 def ket_noi_may(pmid: str, *, kho: Path | None = None, hom_nay: date | None = None) -> tuple[bool, str]:

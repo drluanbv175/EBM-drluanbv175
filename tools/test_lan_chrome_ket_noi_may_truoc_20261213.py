@@ -84,6 +84,30 @@ def test_so_qua_han_30_ngay_thi_phai_hoi_lai(tmp_path):
     assert P.ket_noi_may("111", kho=tmp_path, hom_nay=HOM_NAY)[0] is True, "đúng 30 ngày vẫn trong hạn"
 
 
+def test_so_vua_ghi_lai_cung_mtime_van_doc_ban_moi(tmp_path):
+    """CI Windows 13/12/2026: ghi lại sổ ngay sau khi đọc giữ NGUYÊN mtime (đồng hồ tệp thô) ⇒ đệm trả bản cũ ⇒ cổng sai."""
+    import os
+    tep = tmp_path / P.SO_PMC_DA_THU
+    _so(tmp_path, P.SO_PMC_DA_THU, ["111 2026-11-01"])
+    mt = tep.stat().st_mtime_ns
+    assert P.doc_so_ngay(tep)["111"][0] == "2026-11-01"
+    _so(tmp_path, P.SO_PMC_DA_THU, ["111 2026-12-01"])   # cùng cỡ tệp
+    os.utime(tep, ns=(mt, mt))                           # giả lập đồng hồ thô: mtime không đổi
+    assert P.doc_so_ngay(tep)["111"][0] == "2026-12-01"
+
+
+def test_so_cu_duoc_dem_va_doi_noi_dung_thi_doc_lai(tmp_path):
+    import os
+    import time as _t
+    tep = tmp_path / P.SO_UPW_DA_THU
+    _so(tmp_path, P.SO_UPW_DA_THU, ["111 2026-12-01 khong_doi"])
+    cu = _t.time_ns() - 3_600_000_000_000
+    os.utime(tep, ns=(cu, cu))
+    assert P.doc_so_ngay(tep)["111"][1] == "khong_doi"
+    _so(tmp_path, P.SO_UPW_DA_THU, ["111 2026-12-01 khong_doi", "222 2026-12-02 ok"])
+    assert P.doc_so_ngay(tep)["222"][1] == "ok", "mtime/cỡ đổi ⇒ đọc lại"
+
+
 def test_da_co_xml_pmc_hoac_unpaywall_ok_thi_khong_can_lan_chrome(tmp_path):
     _so(tmp_path, P.SO_PMC_DA_THU, ["222 2026-12-10"])
     _so(tmp_path, P.SO_UPW_DA_THU, ["222 2026-12-12 ok", "111 2026-12-12 khong_doi"])
