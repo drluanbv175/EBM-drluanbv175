@@ -134,6 +134,22 @@
       "pdf": "meta",
       "kiem_lan_cuoi": "2026-10-17 · 4 bài (vd PMID 22002014, 41326168)"
     },
+    "karger": {
+      "mien": ["karger.com"],
+      "chon": ".article-body",
+      "min": 12000,
+      "pdf": "meta",
+      "kiem_lan_cuoi": "2026-12-13 (phiên uỷ quyền 20261213-095203, chạy thử `--cau-hinh` rồi cổng «nhan» nhận) · 2 bài Kidney Blood Press Res Open Access (PMID 38972312, 35130544 — `.article-body` 34–35 nghìn ký tự, meta citation_pdf_url) — cả hai lưu HTML + PDF nhúng; bài khoá (PMID 41790582) chuyển article-abstract?redirectedFrom=fulltext ⇒ dấu URL chung bắt",
+      "ghi_chu": "Karger thuộc bảng «cấm» của doc_toan_van_co_nguoi.DIEU_KHOAN_NXB (ngoại lệ: bài Open Access theo giấy phép CC) — làn chỉ chạy khi `phien_uy_quyen_chrome --kiem` trả «được»; cấu hình này chỉ mô tả CẤU TRÚC TRANG. doi.org đi qua «Just a moment…» của Cloudflare vài giây rồi tự qua (không có ô tick)."
+    },
+    "jospt": {
+      "mien": ["www.jospt.org"],
+      "chon": ".hlFld-Fulltext",
+      "min": 12000,
+      "pdf": "/doi/pdf/{doi}",
+      "kiem_lan_cuoi": "2026-12-13 (phiên uỷ quyền 20261213-095203, chạy thử `--cau-hinh` rồi cổng «nhan» nhận) · PMID 35881705 (J Orthop Sports Phys Ther, CPG) — lưu HTML + PDF",
+      "ghi_chu": "Nền Atypon; JOSPT thuộc bảng «cấm» của DIEU_KHOAN_NXB (13/12/2026) — làn chỉ chạy khi `phien_uy_quyen_chrome --kiem` trả «được». Bài khoá không có `.hlFld-Fulltext` ⇒ «không vùng thân bài»."
+    },
     "lww": {
       "mien": ["journals.lww.com", "www.ovid.com"],
       "chon": "article",
