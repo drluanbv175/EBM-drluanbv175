@@ -1,0 +1,199 @@
+#!/usr/bin/env python3
+"""Báo TRÙNG LẶP trong thư viện EndNote (I6, 13/12/2026) — CHỈ ĐỌC, KHÔNG GỠ.
+
+Hai giác quan, đều đọc bản sao tạm của `sdb.eni` (`endnote_suc_khoe.ban_sao_csdl`) và tệp đính kèm trên đĩa:
+  ① NHÓM TRÙNG THEO MÃ BẢN GHI — hai/ nhiều nhóm có CÙNG tập mã bản ghi (recNum) dù tên khác nhau; nhóm trùng TÊN đã có chốt riêng
+    (`endnote_suc_khoe.nhom_trung_ten`) và được in kèm để đủ bức tranh. Nhóm rỗng không tính là trùng nhau (mọi nhóm rỗng đều
+    «giống nhau» — không phải tín hiệu). Thành viên không giải được ⇒ nhóm đó «không đo được», không bị coi là khác/giống.
+  ② PDF ĐÍNH KÈM TRÙNG NỘI DUNG — băm SHA-256 tệp trong `<thư viện>.Data/PDF/` theo `file_res`; chỉ băm tệp có kích thước trùng
+    với tệp khác (nội dung giống thì kích thước giống) ⇒ không đọc lại 4 GB mỗi lượt. Tệp là bản giữ chỗ OneDrive chưa tải
+    (cờ SF_DATALESS) ⇒ KHÔNG đọc (đọc sẽ kéo tệp về) — đếm «không đo được». Cụm trùng báo theo MÃ BẢN GHI: cùng một PDF gắn
+    vào ≥ 2 bản ghi (ứng viên bản ghi trùng) hoặc một bản ghi gắn hai bản giống hệt.
+
+Ranh giới: không ghi EndNote, không AppleScript, không xoá/dời/sửa tệp, không ghi state/ — chỉ in (`--json` cho máy đọc). Gỡ
+trùng là việc của bác sĩ trong EndNote (KN-03: hệ không có công cụ xoá). Không in tiêu đề/tên tệp — chỉ mã bản ghi, mã nhóm, băm
+rút gọn, kích thước. Không đọc được thư viện ⇒ mã 2, KHÔNG BAO GIỜ «không có trùng».
+Mã thoát: 0 không có trùng · 1 có cụm trùng (thông tin, không phải lỗi hệ) · 2 không đo được · 4 tham số sai.
+Cần bác sĩ kiểm chứng.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import importlib.util
+import json
+import os
+import sys
+from pathlib import Path
+
+if hasattr(sys.stdout, "reconfigure"):
+    try:
+        sys.stdout.reconfigure(encoding="utf-8")
+    except (OSError, ValueError):
+        pass
+
+SF_DATALESS = 0x40000000      # macOS: tệp giữ chỗ của File Provider (OneDrive chưa tải nội dung về máy)
+KHOI = 1 << 20
+
+
+def _nap(ten: str, tep: str):
+    s = importlib.util.spec_from_file_location(ten, Path(__file__).resolve().with_name(tep))
+    m = importlib.util.module_from_spec(s)
+    sys.modules[ten] = m
+    s.loader.exec_module(m)
+    return m
+
+
+def nhom_trung_thanh_vien(nhom: list[dict]) -> tuple[list[dict], list[int]]:
+    """Hàm THUẦN. ([{rec_so, so_ban_ghi, nhom: [{group_id, ten}]}] các cụm ≥ 2 nhóm cùng tập mã bản ghi KHÁC RỖNG, [group_id không
+    đo được]). Thứ tự tất định theo group_id nhỏ nhất của cụm."""
+    gom: dict[tuple, list[dict]] = {}
+    khong_do: list[int] = []
+    for n in nhom:
+        if n.get("rec") is None:
+            khong_do.append(n["group_id"])
+            continue
+        khoa = tuple(sorted(set(n["rec"])))
+        if khoa:
+            gom.setdefault(khoa, []).append(n)
+    cum = [{"so_ban_ghi": len(k), "nhom": [{"group_id": n["group_id"], "ten": n.get("ten", "")} for n in sorted(ds, key=lambda x: x[
+        "group_id"])]} for k, ds in gom.items() if len(ds) >= 2]
+    return sorted(cum, key=lambda c: c["nhom"][0]["group_id"]), sorted(khong_do)
+
+
+def la_giu_cho(st) -> bool:
+    return bool(getattr(st, "st_flags", 0) & SF_DATALESS)
+
+
+def bam_tep(p: Path) -> str:
+    h = hashlib.sha256()
+    with open(p, "rb") as f:
+        for khoi in iter(lambda: f.read(KHOI), b""):
+            h.update(khoi)
+    return h.hexdigest()
+
+
+def pdf_trung(tep_theo_rec: dict[int, list[str]], duong, stat=os.stat, bam=bam_tep) -> dict:
+    """`tep_theo_rec` {recNum: [`file_path` của `file_res`]} · `duong(file_path)` ⇒ đường dẫn thật hoặc None (dùng ĐÚNG luật ghép của
+    `doi_chieu_ba_noi.duong_tep`: tương đối trong .Data/PDF, liên kết tuyệt đối giữ nguyên, tương đối không an toàn ⇒ None). Trả
+    {"cum": [{bam, kich_thuoc, so_tep, rec}], "da_bam", "tong_tep", "khong_do_duoc": {lý do: số}}. Chỉ băm nhóm cùng kích thước."""
+    khong: dict[str, int] = {}
+    theo_co: dict[int, list[tuple[int, Path]]] = {}
+    da_thay: set[tuple[int, int]] = set()
+    tong = 0
+    for rec, ds in sorted(tep_theo_rec.items()):
+        for rel in ds:
+            tong += 1
+            p = duong(rel)
+            if p is None:
+                khong["đường dẫn không an toàn/rỗng (không ghép)"] = khong.get("đường dẫn không an toàn/rỗng (không ghép)", 0) + 1
+                continue
+            try:
+                st = stat(p)
+            except OSError:
+                khong["tệp không có trên đĩa"] = khong.get("tệp không có trên đĩa", 0) + 1
+                continue
+            if la_giu_cho(st):
+                khong["bản giữ chỗ OneDrive chưa tải (không đọc để khỏi kéo về)"] = khong.get(
+                    "bản giữ chỗ OneDrive chưa tải (không đọc để khỏi kéo về)", 0) + 1
+                continue
+            khoa_tep = (st.st_dev, st.st_ino)
+            if st.st_ino and khoa_tep in da_thay:
+                # cùng MỘT tệp trên đĩa được ghép hai lần (đường dẫn lặp/liên kết cứng) — không phải hai bản trùng nội dung
+                khong["cùng một tệp được trỏ nhiều lần (không tính là trùng)"] = khong.get(
+                    "cùng một tệp được trỏ nhiều lần (không tính là trùng)", 0) + 1
+                continue
+            da_thay.add(khoa_tep)
+            theo_co.setdefault(st.st_size, []).append((rec, p))
+    theo_bam: dict[str, list[tuple[int, Path, int]]] = {}
+    da_bam = 0
+    for co, ds in theo_co.items():
+        if len(ds) < 2:
+            continue
+        for rec, p in ds:
+            try:
+                b = bam(p)
+            except OSError:
+                khong["không đọc được tệp"] = khong.get("không đọc được tệp", 0) + 1
+                continue
+            da_bam += 1
+            theo_bam.setdefault(b, []).append((rec, p, co))
+    cum = [{"bam": b[:16], "kich_thuoc": ds[0][2], "so_tep": len(ds), "rec": sorted({r for r, _, _ in ds})}
+           for b, ds in theo_bam.items() if len(ds) >= 2]
+    return {"cum": sorted(cum, key=lambda c: c["rec"]), "da_bam": da_bam, "tong_tep": tong, "khong_do_duoc": dict(sorted(khong.items()))}
+
+
+def doc_tep_dinh_kem(kn) -> dict[int, list[str]]:
+    ra: dict[int, list[str]] = {}
+    for r, p in kn.execute("SELECT refs_id, file_path FROM file_res ORDER BY refs_id, file_pos, rowid"):
+        ra.setdefault(int(r), []).append(str(p or ""))
+    return ra
+
+
+def do(thu_vien: Path, sk, DBN) -> tuple[dict | None, str]:
+    try:
+        if not Path(thu_vien).is_file():
+            return None, "tệp thư viện .enl vắng (OneDrive chưa tải về?)"
+        with sk.ban_sao_csdl(Path(thu_vien)) as kn:
+            nhom = sk._doc_nhom_kn(kn)
+            tep = doc_tep_dinh_kem(kn)
+    except Exception as e:  # noqa: BLE001 — cảm biến hỏng phải LỘ RA thành «không đo được»
+        return None, "%s: %s" % (type(e).__name__, str(e)[:160])
+    cum_nhom, khong_do = nhom_trung_thanh_vien(nhom)
+    thu_muc_pdf = Path(thu_vien).with_suffix(".Data") / "PDF"
+    pdf = pdf_trung(tep, lambda rel: DBN.duong_tep(rel, thu_muc_pdf))
+    return {"so_nhom": len(nhom), "nhom_trung_thanh_vien": cum_nhom, "nhom_khong_do_duoc": khong_do,
+            "nhom_trung_ten": sk.nhom_trung_ten(nhom), "pdf": pdf,
+            "ma": 1 if (cum_nhom or pdf["cum"]) else 0}, ""
+
+
+def in_bao_cao(kq: dict, ra=print) -> None:
+    ra("EndNote (chỉ đọc): %d nhóm · %d tệp đính kèm · băm %d tệp cùng kích thước" % (
+        kq["so_nhom"], kq["pdf"]["tong_tep"], kq["pdf"]["da_bam"]))
+    ra("① Nhóm trùng theo mã bản ghi: %d cụm" % len(kq["nhom_trung_thanh_vien"]))
+    for c in kq["nhom_trung_thanh_vien"]:
+        ra("  • %d bản ghi giống hệt ở nhóm %s" % (c["so_ban_ghi"], ", ".join("#%d" % n["group_id"] for n in c["nhom"])))
+    if kq["nhom_khong_do_duoc"]:
+        ra("  ⚪ không đo được thành viên của nhóm %s" % ", ".join("#%d" % g for g in kq["nhom_khong_do_duoc"]))
+    ra("   (nhóm trùng TÊN: %d tên)" % len(kq["nhom_trung_ten"] or []))
+    ra("② PDF đính kèm trùng nội dung: %d cụm" % len(kq["pdf"]["cum"]))
+    for c in kq["pdf"]["cum"]:
+        ra("  • băm %s · %d KB · %d tệp · bản ghi %s" % (c["bam"], c["kich_thuoc"] // 1024, c["so_tep"],
+                                                          ", ".join("#%d" % r for r in c["rec"])))
+    for ly, n in kq["pdf"]["khong_do_duoc"].items():
+        ra("  ⚪ %d tệp không đo được: %s" % (n, ly))
+    ra("Không gỡ gì — gỡ trùng là việc bác sĩ làm trong EndNote. Cần bác sĩ kiểm chứng.")
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description="Báo trùng lặp trong thư viện EndNote (chỉ đọc, không gỡ).")
+    ap.add_argument("--thu-vien", default=None, help="tệp .enl (mặc định theo ~/.ebm-endnote.json)")
+    ap.add_argument("--json", action="store_true")
+    try:
+        a = ap.parse_args(argv)
+    except SystemExit:
+        return 4
+    sk = _nap("_sk_trung_lap", "endnote_suc_khoe.py")
+    try:
+        tv = Path(a.thu_vien).expanduser() if a.thu_vien else sk.thu_vien_cau_hinh()
+    except Exception as e:  # noqa: BLE001
+        tv, loi_cfg = None, "%s" % type(e).__name__
+    else:
+        loi_cfg = ""
+    if tv is None:
+        print("⚪ KHÔNG ĐO ĐƯỢC: chưa khai thư viện EndNote (~/.ebm-endnote.json)%s" % (" — " + loi_cfg if loi_cfg else ""),
+              file=sys.stderr)
+        return 2
+    kq, loi = do(tv, sk, _nap("_dbn_trung_lap", "doi_chieu_ba_noi.py"))
+    if kq is None:
+        print("⚪ KHÔNG ĐO ĐƯỢC: %s — không có nghĩa là không có trùng." % loi, file=sys.stderr)
+        return 2
+    if a.json:
+        print(json.dumps(kq, ensure_ascii=False, indent=1))
+    else:
+        in_bao_cao(kq)
+    return kq["ma"]
+
+
+if __name__ == "__main__":
+    sys.exit(main())

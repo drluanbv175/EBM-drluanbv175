@@ -188,6 +188,7 @@ def _tha_khoa(tep: Path | None = None) -> None:
             pass
         if Path(tep) == _TEP_KHOA_THAT:
             _phong_doi_chieu()
+            _phong_anh_chup()
 
 
 # ── Sự kiện «EndNote vừa được ghi» (02/12/2026) ──
@@ -206,6 +207,38 @@ def _phong_doi_chieu(spawner=None, bo_qua=None) -> bool:
         if os.environ.get("EBM_KHONG_DOI_CHIEU_SAU_GHI") == "1" or (bo_qua or _bo_qua)():
             return False
         cong_cu = Path(__file__).resolve().with_name("doi_chieu_ba_noi.py")
+        if not cong_cu.is_file():
+            return False
+        lenh = [sys.executable, str(cong_cu), "--phong-nen"]
+        if spawner is not None:
+            spawner(lenh)
+            return True
+        subprocess.Popen(lenh, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL,
+                         cwd=str(cong_cu.parents[1]), start_new_session=True)
+        return True
+    except Exception:  # noqa: BLE001 — kết nối phụ: không bao giờ làm hỏng lượt ghi
+        return False
+
+
+def _co_anh_chup() -> bool:
+    """Cờ I5 `EBM_ENDNOTE_ANH_CHUP` (TẮT mặc định) — cùng luật `endnote_anh_chup.bat`: biến môi trường thắng; vắng ⇒ khoá
+    `endnote_anh_chup` = true trong ~/.ebm-endnote.json. Đọc hỏng ⇒ tắt."""
+    v = str(os.environ.get("EBM_ENDNOTE_ANH_CHUP") or "").strip().lower()
+    if v:
+        return v in {"1", "bat", "on", "true", "yes"}
+    try:
+        return json.loads((Path.home() / ".ebm-endnote.json").read_text(encoding="utf-8")).get("endnote_anh_chup") is True
+    except (OSError, ValueError, AttributeError):
+        return False
+
+
+def _phong_anh_chup(spawner=None, bo_qua=None, co=None) -> bool:
+    """I5 (13/12/2026): phóng `endnote_anh_chup.py --phong-nen` ở NỀN sau khi nhả khoá THẬT — ảnh chụp số đếm thư viện (chỉ ĐỌC
+    EndNote, ghi `state/endnote-anh-chup.json`, không bao giờ `EBM_MASTER` — KN-01). Cờ TẮT ⇒ không phóng. Không bao giờ ném."""
+    try:
+        if (bo_qua or _bo_qua)() or not (co or _co_anh_chup)():
+            return False
+        cong_cu = Path(__file__).resolve().with_name("endnote_anh_chup.py")
         if not cong_cu.is_file():
             return False
         lenh = [sys.executable, str(cong_cu), "--phong-nen"]
