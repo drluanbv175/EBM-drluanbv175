@@ -24,17 +24,25 @@ CỜ `EBM_VAULT_QUET_PII`
     mồ côi), liệt kê ở «Không xuất».
   • `tat` — không quét.
   Giá trị lạ ⇒ `bao` + báo cờ hỏng (KN-09).
+  BỀN (13/12/2026): biến vắng ⇒ đọc khoá `quet_pii_che_do` trong lời khai vault `~/.ebm-obsidian-vault.json` — lượt nền launchd
+  không thấy biến môi trường của shell. Chỉ bác sĩ ghi khoá:
+  `python3 tools/obsidian_may_chu.py dat-che-do --nhom quet_pii --gia-tri chan --loi "<lời>" --ap-dung` (chạy khô mặc định).
 
-HOÀN TÁC: `EBM_VAULT_QUET_PII=tat`. Cần bác sĩ kiểm chứng.
+HOÀN TÁC: `EBM_VAULT_QUET_PII=tat` (một lượt) hoặc đặt lại khoá lời khai. Cần bác sĩ kiểm chứng.
 """
 from __future__ import annotations
 
+import json
 import os
 import re
+from pathlib import Path
 
 BIEN_CO = "EBM_VAULT_QUET_PII"
 CHE_DO_HOP_LE = ("bao", "chan", "tat")
 CHE_DO_MAC_DINH = "bao"
+TEN_TEP_KHAI_VAULT = ".ebm-obsidian-vault.json"
+KHOA_KHAI_CHE_DO = "quet_pii_che_do"
+BIEN_DOC_KHAI = "EBM_VAULT_CHE_DO_TU_KHAI"     # =tat ⇒ không đọc lời khai (conftest ghim cho test) — cùng biến với nhóm A
 
 NHAN_LOAI = {
     "cccd": "số CCCD (12 số)",
@@ -83,15 +91,37 @@ MAU = {
 }
 
 
-def doc_che_do(env: dict | None = None) -> tuple[str, str]:
-    """(chế độ, lỗi cờ). Vắng ⇒ `bao`; giá trị lạ ⇒ `bao` + lời báo cờ hỏng."""
+def doc_che_do_chi_tiet(env: dict | None = None, home: Path | None = None) -> tuple[str, str, str]:
+    """(chế độ, lỗi cờ, nguồn). Biến `EBM_VAULT_QUET_PII` → khoá `quet_pii_che_do` của lời khai vault → `bao`.
+    Nguồn ∈ {"bien_moi_truong", "loi_khai_vault", "mac_dinh"}. Giá trị lạ ⇒ `bao` + lời báo cờ hỏng (KN-09).
+    Lời khai chỉ ĐỌC; `EBM_VAULT_CHE_DO_TU_KHAI=tat` và không truyền `home` ⇒ bỏ đọc lời khai (rào kiểm thử)."""
     e = os.environ if env is None else env
     v = str(e.get(BIEN_CO) or "").strip().lower()
-    if not v:
-        return CHE_DO_MAC_DINH, ""
-    if v in CHE_DO_HOP_LE:
-        return v, ""
-    return CHE_DO_MAC_DINH, "cờ %s=%r không hợp lệ (chỉ nhận %s) — coi như «bao»" % (BIEN_CO, v, "/".join(CHE_DO_HOP_LE))
+    if v:
+        if v in CHE_DO_HOP_LE:
+            return v, "", "bien_moi_truong"
+        return CHE_DO_MAC_DINH, "cờ %s=%r không hợp lệ (chỉ nhận %s) — coi như «bao»" % (
+            BIEN_CO, v, "/".join(CHE_DO_HOP_LE)), "bien_moi_truong"
+    if home is None and str(os.environ.get(BIEN_DOC_KHAI) or "").strip().lower() == "tat":
+        return CHE_DO_MAC_DINH, "", "mac_dinh"
+    try:
+        khai = json.loads(((Path(home) if home is not None else Path.home()) / TEN_TEP_KHAI_VAULT).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return CHE_DO_MAC_DINH, "", "mac_dinh"
+    if not isinstance(khai, dict) or khai.get(KHOA_KHAI_CHE_DO) is None:
+        return CHE_DO_MAC_DINH, "", "mac_dinh"
+    gk = khai.get(KHOA_KHAI_CHE_DO)
+    g = gk.strip().lower() if isinstance(gk, str) else ""
+    if g in CHE_DO_HOP_LE:
+        return g, "", "loi_khai_vault"
+    return CHE_DO_MAC_DINH, "khoá %r trong %s = %r không hợp lệ (chỉ nhận %s) — coi như «bao»" % (
+        KHOA_KHAI_CHE_DO, TEN_TEP_KHAI_VAULT, gk, "/".join(CHE_DO_HOP_LE)), "loi_khai_vault"
+
+
+def doc_che_do(env: dict | None = None, home: Path | None = None) -> tuple[str, str]:
+    """(chế độ, lỗi cờ). Biến môi trường → lời khai vault → `bao`; giá trị lạ ⇒ `bao` + lời báo cờ hỏng."""
+    che_do, loi, _ = doc_che_do_chi_tiet(env, home)
+    return che_do, loi
 
 
 def _xoa_vung(van: str) -> str:

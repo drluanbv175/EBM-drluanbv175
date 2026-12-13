@@ -356,6 +356,79 @@ def nhip_ket_noi(muc: str, st: dict, bay_gio: float, cau_hinh: dict | None = Non
         return {"luc": bay_gio, "trang_thai": "loi", "ket_qua": {}, "loi": f"{type(e).__name__}: {str(e)[:200]}"}
 
 
+# LỊCH SỬ NHỊP + ĐỘ ĐỀU 24 GIỜ (13/12/2026): state chỉ giữ nhịp CUỐI ⇒ không đo được nhịp có đều không (đo 13/12: chỉ thấy lượt
+# 06:55). Giữ một hàng giới hạn các lượt THỰC CHẠY (`da_chay`/`loi`, mỗi lượt một mốc `luc`) trong `lich_su_nhip`; lượt nhường/giữ
+# không ghi (máy khác nhường mỗi 5 phút sẽ làm hàng đầy rác). Độ đều đo trên cửa sổ 24 giờ, ngưỡng = hạn ảnh chụp đối chiếu ba nơi
+# (6 giờ, `doi_chieu_ba_noi.HAN_ANH_CHUP_GIO`) — chuẩn KN-07 đang dùng. Laptop ngủ cũng sinh khoảng hở: con số được BÁO nguyên văn,
+# không đoán nguyên nhân. Lịch sử chưa phủ đủ 24 giờ ⇒ ⚪ «chưa đo được» (≠ có vấn đề, ≠ ổn).
+LICH_SU_NHIP_TOI_DA = 200                 # ≈ 4 ngày ở chu kỳ 30 phút
+CUA_SO_DEU_GIO = 24
+HAN_KHOANG_HO_GIO = 6
+TRANG_THAI_CO_CHAY = ("da_chay", "loi")
+
+
+def ghep_lich_su_nhip(cu, nhip: dict | None, toi_da: int = LICH_SU_NHIP_TOI_DA) -> list[dict]:
+    """Hàm THUẦN: thêm lượt nhịp `nhip` vào hàng lịch sử nếu là lượt thực chạy có mốc `luc` MỚI; cắt còn `toi_da` lượt cuối.
+    Lịch sử hỏng (không phải list, phần tử sai kiểu) ⇒ bỏ phần hỏng, giữ phần hợp lệ."""
+    ds = [x for x in (cu if isinstance(cu, list) else []) if isinstance(x, dict) and isinstance(x.get("luc"), (int, float))]
+    if isinstance(nhip, dict) and nhip.get("trang_thai") in TRANG_THAI_CO_CHAY and isinstance(nhip.get("luc"), (int, float)):
+        if not ds or nhip["luc"] > ds[-1]["luc"]:
+            ds.append({"luc": nhip["luc"], "trang_thai": nhip["trang_thai"]})
+    return ds[-toi_da:]
+
+
+def do_deu_nhip(lich_su, bay_gio: float, chu_ky_phut: int = CHU_KY_MAC_DINH_PHUT, cua_so_gio: int = CUA_SO_DEU_GIO,
+                han_gio: int = HAN_KHOANG_HO_GIO) -> dict:
+    """Hàm THUẦN: độ đều của nhịp trong `cua_so_gio` giờ trước `bay_gio`.
+    Trả {muc: XANH|VANG|KHONG_DO, so_luot, ky_vong, so_loi, khoang_ho_lon_nhat_phut, khoang_ho_qua_han: [(từ, đến)], phu_du, ly_do}.
+    Khoảng hở tính giữa hai lượt liên tiếp và từ lượt cuối tới `bay_gio`. Lịch sử chưa phủ đủ cửa sổ ⇒ KHONG_DO."""
+    ds = sorted(x["luc"] for x in (lich_su if isinstance(lich_su, list) else [])
+                if isinstance(x, dict) and isinstance(x.get("luc"), (int, float)))
+    loi = sum(1 for x in (lich_su if isinstance(lich_su, list) else []) if isinstance(x, dict) and x.get("trang_thai") == "loi"
+              and isinstance(x.get("luc"), (int, float)) and x["luc"] >= bay_gio - cua_so_gio * 3600)
+    dau = bay_gio - cua_so_gio * 3600
+    trong = [t for t in ds if dau <= t <= bay_gio]
+    ky_vong = int(cua_so_gio * 60 // max(1, chu_ky_phut))
+    kq = {"muc": "KHONG_DO", "so_luot": len(trong), "ky_vong": ky_vong, "so_loi": loi, "khoang_ho_lon_nhat_phut": None,
+          "khoang_ho_qua_han": [], "phu_du": bool(ds) and ds[0] <= dau, "ly_do": ""}
+    if not kq["phu_du"]:
+        kq["ly_do"] = ("chưa có lượt nào trong lịch sử" if not ds else
+                       "lịch sử mới phủ %.1f giờ (< %d giờ)" % ((bay_gio - ds[0]) / 3600, cua_so_gio))
+        return kq
+    truoc = [t for t in ds if t < dau]
+    moc = ([truoc[-1]] if truoc else []) + trong + [bay_gio]
+    khoang = [(moc[i], moc[i + 1]) for i in range(len(moc) - 1)]
+    lon = max((b - a for a, b in khoang), default=0.0)
+    kq["khoang_ho_lon_nhat_phut"] = round(lon / 60)
+    kq["khoang_ho_qua_han"] = [(a, b) for a, b in khoang if b - a > han_gio * 3600]
+    if kq["khoang_ho_qua_han"] or loi:
+        kq["muc"] = "VANG"
+        kq["ly_do"] = "; ".join(filter(None, [
+            ("%d khoảng hở > %d giờ (lớn nhất %d phút)" % (len(kq["khoang_ho_qua_han"]), han_gio, kq["khoang_ho_lon_nhat_phut"]))
+            if kq["khoang_ho_qua_han"] else "",
+            ("%d lượt lỗi" % loi) if loi else ""]))
+    else:
+        kq["muc"] = "XANH"
+    return kq
+
+
+def in_do_deu_nhip(st: dict, bay_gio: float, cau_hinh: dict | None = None) -> int:
+    """In phép đo độ đều 24 giờ cho bác sĩ. Mã 0 = 🟢 · 1 = 🟡 · 3 = ⚪ chưa đo được."""
+    ch = cau_hinh if cau_hinh is not None else doc_cau_hinh_nhip()
+    kq = do_deu_nhip(st.get("lich_su_nhip"), bay_gio, ch.get("chu_ky_phut") or CHU_KY_MAC_DINH_PHUT)
+    bieu = {"XANH": "🟢", "VANG": "🟡", "KHONG_DO": "⚪"}[kq["muc"]]
+    gio = lambda t: datetime.fromtimestamp(t, tz=timezone.utc).astimezone().strftime("%d/%m %H:%M")  # noqa: E731
+    print(f"{bieu} NHỊP NỀN KẾT NỐI — {CUA_SO_DEU_GIO} giờ qua: {kq['so_luot']} lượt chạy (kỳ vọng ≈ {kq['ky_vong']} nếu máy thức "
+          f"liên tục, chu kỳ {ch.get('chu_ky_phut')} phút) · {kq['so_loi']} lỗi"
+          + (f" · khoảng hở lớn nhất {kq['khoang_ho_lon_nhat_phut']} phút" if kq["khoang_ho_lon_nhat_phut"] is not None else ""))
+    if kq["muc"] == "KHONG_DO":
+        print(f"   ⚪ chưa đo được: {kq['ly_do']} — KHÔNG có nghĩa là nhịp hỏng.")
+    for a, b in kq["khoang_ho_qua_han"][:10]:
+        print(f"   🟡 hở {gio(a)} → {gio(b)} ({(b - a) / 3600:.1f} giờ > hạn ảnh chụp {HAN_KHOANG_HO_GIO} giờ; máy ngủ/tắt cũng gây hở)")
+    print("   Ngưỡng = hạn ảnh chụp đối chiếu ba nơi (6 giờ). Cần bác sĩ kiểm chứng.")
+    return {"XANH": 0, "VANG": 1, "KHONG_DO": 3}[kq["muc"]]
+
+
 def main(argv: list[str] | None = None) -> int:
     for luong in (sys.stdout, sys.stderr):
         try:
@@ -369,9 +442,12 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--cai-launchd", action="store_true", help="in/cài agent launchd chạy mỗi 5 phút (macOS)")
     ap.add_argument("--go-launchd", action="store_true", help="in/gỡ agent launchd")
     ap.add_argument("--ap-dung", action="store_true", help="với --cai-launchd/--go-launchd: làm thật (mặc định chạy khô)")
+    ap.add_argument("--do-nhip", action="store_true", help="CHỈ ĐỌC: đo độ đều nhịp nền kết nối 24 giờ qua từ lịch sử (không đo đĩa)")
     a = ap.parse_args(argv)
     if a.cai_launchd or a.go_launchd:
         return cai_launchd(a.ap_dung, a.go_launchd)
+    if a.do_nhip:
+        return in_do_deu_nhip(doc_state(), time.time())
     st = doc_state()
     mau = do_mau()
     muc, ly_do = phan_loai(mau, st.get("mau"))
@@ -383,6 +459,7 @@ def main(argv: list[str] | None = None) -> int:
         nhip = st.get("nhip_ket_noi")
     if isinstance(nhip, dict):
         moi["nhip_ket_noi"] = nhip
+    moi["lich_su_nhip"] = ghep_lich_su_nhip(st.get("lich_su_nhip"), nhip)
     try:
         ghi_state(moi)
     except OSError as e:

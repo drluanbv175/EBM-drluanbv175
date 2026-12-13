@@ -505,7 +505,9 @@ def bo_chan_cho(duong_tep, nodeid: str) -> BoChanMang | None:
 # trường vắng. Bác sĩ bật hai cờ trên máy (12/12/2026) ⇒ 5 chốt của xuất Obsidian đỏ vì lượt xuất trong test ghi sổ vòng
 # khoảng trống: kết quả test phụ thuộc cấu hình máy (CI không có tệp khai nên không lộ). Ghim biến về «tat» cho MỌI test; test
 # cần bật thì tự `setenv(..., "bat")` hoặc `delenv` + HOME giả — cả hai chạy SAU fixture này nên vẫn thắng.
-BIEN_CO_VAULT_GHIM_TAT = ("EBM_VONG_KHOANG_TRONG", "EBM_TLTK_KHONG_DINH_DANH")
+# 13/12/2026: chế độ BỀN của nhóm A (`may_chu_che_do`) và C (`quet_pii_che_do`) cũng đọc lời khai vault khi biến vắng ⇒ ghim
+# `EBM_VAULT_CHE_DO_TU_KHAI=tat` (bỏ đọc lời khai; test cần đọc thì truyền `home=` tường minh — vẫn thắng rào này).
+BIEN_CO_VAULT_GHIM_TAT = ("EBM_VONG_KHOANG_TRONG", "EBM_TLTK_KHONG_DINH_DANH", "EBM_VAULT_CHE_DO_TU_KHAI")
 
 
 @pytest.fixture(autouse=True)
