@@ -166,7 +166,9 @@ def test_tinh_trang_cu_khi_chua_co_hong_doi_hoac_qua_han():
 
 
 def test_main_ghi_giu_anh_chup_tot_khi_lan_sau_khong_doc_duoc(tmp_path, monkeypatch):
-    tot = {"phien_ban": CAY.PHIEN_BAN, "do_luc": HOM_NAY.isoformat(), "do_duoc": True, "ly_do": "", "dau_van": "v1",
+    # `main()` đo tuổi ảnh chụp theo đồng hồ THẬT (`dt.date.today()`) ⇒ ảnh chụp giả phải mang ngày thật; ghim HOM_NAY cố định
+    # (05/12) làm test tự đỏ sau HAN_NGAY = 7 ngày (đo 13/12/2026: đỏ trên master — sửa fixture, không nới assertion).
+    tot = {"phien_ban": CAY.PHIEN_BAN, "do_luc": dt.date.today().isoformat(), "do_duoc": True, "ly_do": "", "dau_van": "v1",
            "chuyen_khoa": [{"uuid": "S", "ten": "Tim mạch", "nhom": ["U"]}],
            "nhom": [{"group_id": 1, "uuid": "U", "ten": "Suy tim", "rec": [1]}], "ban_ghi": {"1": ["111", "", "2024", False]}}
     lam_moi = []
