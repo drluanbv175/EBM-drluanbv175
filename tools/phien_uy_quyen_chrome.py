@@ -298,49 +298,85 @@ def mien_duoc_phep(mien: str, *nhom_mien: tuple[str, ...]) -> bool:
     return bool(mien) and any(mien == m or mien.endswith("." + m) for nhom in nhom_mien for m in nhom if m)
 
 
+# Loại kết quả của phép kiểm TĨNH `pham_vi_trang` — `lan_chrome.py hang-cho` dịch sang nhãn cột bằng NHAN_PHAM_VI, KHÔNG so
+# chuỗi lý do. Thêm loại mới thì thêm nhãn cùng lúc; loại không có nhãn ⇒ bảng in «✗ <loại>» (không bao giờ «✓»).
+PV_DUOC, PV_CAM_AI, PV_THIEU_URL = "duoc", "cam_ai", "thieu_url"
+PV_CHUA_KIEM, PV_NGOAI_PHAM_VI, PV_NGOAI_MIEN = "chua_kiem_dieu_khoan", "ngoai_pham_vi", "ngoai_mien_nxb"
+NHAN_PHAM_VI: dict[str, str] = {
+    PV_DUOC: "✓",
+    PV_CAM_AI: "✗ cấm AI — bác sĩ tự đọc",
+    PV_THIEU_URL: "✗ thiếu URL",
+    PV_CHUA_KIEM: "✗ chưa kiểm điều khoản",
+    PV_NGOAI_PHAM_VI: "✗ ngoài phạm vi",
+    PV_NGOAI_MIEN: "✗ ngoài miền NXB",
+}
+
+
+def pham_vi_trang(url: str, doi: str = "", *, dtv=None, cau_hinh: dict | None = None, hom_nay=None,
+                  duoc: set[str] | None = None) -> tuple[str, str, str | None, bool]:
+    """Phần TĨNH của `kiem` — trang này (URL + DOI) có thuộc phạm vi lưu bản sao không, KHÔNG xét phiên/trần/nhịp.
+
+    Trả (loại PV_*, lý do, tên NXB, có phải mục TDM). MỘT nguồn sự thật cho cả `--kiem` lẫn cột «phạm vi phiên» của
+    `lan_chrome.py hang-cho` (13/12/2026: bảng in «✓» cho 13 bài www.auajournals.org trong khi `--kiem` từ chối vì AUA cấm AI —
+    bảng từng chép lại một phần luật, bỏ sót miền cấm AI riêng và luật trang bên thứ ba). Thứ tự giữ nguyên như `kiem` trước khi
+    tách: miền cấm AI riêng → NXB → thiếu URL → phạm vi NXB → miền của NXB/cấu hình làn. `duoc` = `nxb_duoc_luu` đã tính sẵn
+    (người gọi lặp nhiều bài); vắng ⇒ tính tại chỗ theo `hom_nay`."""
+    mien = _mien(url)
+    # Miền cấm AI riêng xét TRƯỚC mọi thứ — bất kể NXB/DOI/uỷ quyền nào.
+    cam = [m for m in MIEN_CAM_AI_RIENG if mien_duoc_phep(mien, (m,))]
+    if cam:
+        return PV_CAM_AI, (f"trang ở {mien} có điều khoản RIÊNG cấm dùng với AI ({MIEN_CAM_AI_RIENG[cam[0]]}) — không đọc/lưu; "
+                           "xếp bài cho bác sĩ đọc trực tiếp hoặc tìm bản trên miền của NXB"), None, False
+    dtv = dtv or _nap_dtv()
+    ten, mien_nxb, la_tdm = nxb_cua_lan(dtv, doi, url)
+    # Phạm vi tính LÚC KIỂM, không chỉ theo ảnh chụp lúc mở: NXB có uỷ quyền đọc CÒN HIỆU LỰC ngay bây giờ. Bác sĩ uỷ quyền thêm
+    # NXB khi phiên đang mở (04/10: «J Rheumatol uỷ quyền») thì áp ngay; rút uỷ quyền (xoá mục/het_han) thì dừng ngay.
+    # `d["nxb"]` chỉ còn là ảnh chụp lúc mở để đối chiếu. KHONG_BAO_GIO đã bị loại sẵn trong nxb_duoc_luu.
+    if not ten and not mien:
+        # 20/11/2026: thiếu URL mà tiền tố DOI không có trong bảng (vd 10.1207 — tiền tố cũ của T&F, 10.1191 — SAGE) thì KHÔNG
+        # xác định được NXB; báo «không thuộc phạm vi» ở đây từng làm agent suýt kết luận T&F/SAGE chưa có uỷ quyền. Vẫn fail-closed.
+        return PV_THIEU_URL, "thiếu URL trang bài — chỉ PMID/DOI chưa xác định được NXB; thêm --url rồi kiểm lại", None, False
+    if duoc is None:
+        duoc = set(nxb_duoc_luu(dtv, hom_nay))
+    if not ten or ten not in duoc:
+        return (PV_NGOAI_PHAM_VI if ten else PV_CHUA_KIEM,
+                f"NXB của bài ({ten or 'chưa kiểm điều khoản'}) KHÔNG thuộc phạm vi phiên — đọc theo làn thường, không lưu",
+                ten, la_tdm)
+    if not mien:
+        return PV_THIEU_URL, "thiếu URL trang bài", ten, la_tdm
+    # NXB cho phép TDM (12/11/2026): quyền lưu đến từ điều khoản của CHÍNH NXB cho nội dung trên nền tảng của nó ⇒ trang PHẢI nằm
+    # trên miền của NXB; miền nền tảng của cấu hình làn Chrome (PMC, Europe PMC…) KHÔNG được tính — bản ở đó theo điều khoản/giấy
+    # phép riêng của nơi lưu (bản OA đi dây chuyền OA).
+    if la_tdm and not mien_duoc_phep(mien, mien_nxb):
+        return PV_NGOAI_MIEN, (f"trang ở {mien} KHÔNG thuộc miền của {ten} ({', '.join(mien_nxb) or 'chưa khai miền'}) — quyền lưu "
+                               "để TDM chỉ áp cho nội dung trên nền tảng của chính NXB; mở bài trên miền đó hoặc đi làn "
+                               "thường/dây chuyền OA"), ten, la_tdm
+    # TRANG phải nằm trên MIỀN đã khai của chính NXB đó (06/11/2026). `nxb_cua` xét tiền tố DOI TRƯỚC miền, nên bài Elsevier
+    # (DOI 10.1016/…) mở trên trang của HIỆP HỘI (uroweb.org — EAU) vẫn được báo «được» theo uỷ quyền Elsevier, trong khi chính
+    # trang hiệp hội có điều khoản RIÊNG cấm đưa nội dung guideline vào công cụ AI (agent lô 3 tầng C2 phát hiện, 06/11/2026).
+    # DOI chỉ cho biết NXB của bài, không cho biết điều khoản của trang bên thứ ba ⇒ ngoài miền đã khai thì fail-closed.
+    if not la_tdm and not mien_duoc_phep(mien, mien_nxb, mien_lan_chrome(cau_hinh)):
+        return PV_NGOAI_MIEN, (
+            f"trang ở {mien} KHÔNG thuộc miền đã khai của {ten} ({', '.join(mien_nxb) or 'chưa khai miền'}) và không có trong cấu "
+            "hình làn Chrome đã kiểm (tools/lan_chrome/cau_hinh.json) — DOI chỉ cho biết NXB của bài, không cho biết điều khoản "
+            "của trang bên thứ ba (hiệp hội, kho lưu trữ; vd uroweb.org cấm dùng với AI). Đọc điều khoản riêng của miền này; "
+            "miền thuộc chính NXB thì thêm vào DIEU_KHOAN_NXB hoặc cau_hinh.json qua PR"), ten, la_tdm
+    return PV_DUOC, "", ten, la_tdm
+
+
 def kiem(pmid: str, url: str, doi: str = "", *, bay_gio: datetime | None = None, tep: Path | None = None,
          dtv=None, cau_hinh: dict | None = None) -> tuple[int, str]:
-    """Được đọc/lưu bài này NGAY BÂY GIỜ không: phiên mở · NXB trong phạm vi · chưa quá trần miền · đủ nhịp."""
+    """Được đọc/lưu bài này NGAY BÂY GIỜ không: phiên mở · trang trong phạm vi (`pham_vi_trang`) · chưa quá trần miền · đủ nhịp."""
     bay_gio = bay_gio or _bay_gio()
     d = phien_mo(bay_gio, tep)
     if not d:
         return 3, "không có phiên uỷ quyền đang mở hôm nay — bác sĩ nói câu uỷ quyền phiên rồi `--mo`"
     if not re.fullmatch(r"\d{1,9}", str(pmid or "")):
         return 3, "PMID sai dạng"
-    # Miền cấm AI riêng xét TRƯỚC mọi thứ — bất kể NXB/DOI/uỷ quyền nào.
-    cam = [m for m in MIEN_CAM_AI_RIENG if mien_duoc_phep(_mien(url), (m,))]
-    if cam:
-        return 3, (f"trang ở {_mien(url)} có điều khoản RIÊNG cấm dùng với AI ({MIEN_CAM_AI_RIENG[cam[0]]}) — không đọc/lưu; "
-                   "xếp bài cho bác sĩ đọc trực tiếp hoặc tìm bản trên miền của NXB")
-    dtv = dtv or _nap_dtv()
-    ten, mien_nxb, la_tdm = nxb_cua_lan(dtv, doi, url)
-    # Phạm vi tính LÚC KIỂM, không chỉ theo ảnh chụp lúc mở: NXB có uỷ quyền đọc CÒN HIỆU LỰC ngay bây giờ. Bác sĩ uỷ quyền thêm
-    # NXB khi phiên đang mở (04/10: «J Rheumatol uỷ quyền») thì áp ngay; rút uỷ quyền (xoá mục/het_han) thì dừng ngay.
-    # `d["nxb"]` chỉ còn là ảnh chụp lúc mở để đối chiếu. KHONG_BAO_GIO đã bị loại sẵn trong nxb_duoc_luu.
-    if not ten and not _mien(url):
-        # 20/11/2026: thiếu URL mà tiền tố DOI không có trong bảng (vd 10.1207 — tiền tố cũ của T&F, 10.1191 — SAGE) thì KHÔNG
-        # xác định được NXB; báo «không thuộc phạm vi» ở đây từng làm agent suýt kết luận T&F/SAGE chưa có uỷ quyền. Vẫn fail-closed.
-        return 3, "thiếu URL trang bài — chỉ PMID/DOI chưa xác định được NXB; thêm --url rồi kiểm lại"
-    if not ten or ten not in nxb_duoc_luu(dtv, bay_gio.date()):
-        return 3, f"NXB của bài ({ten or 'chưa kiểm điều khoản'}) KHÔNG thuộc phạm vi phiên — đọc theo làn thường, không lưu"
+    loai, ly, ten, la_tdm = pham_vi_trang(url, doi, dtv=dtv, cau_hinh=cau_hinh, hom_nay=bay_gio.date())
+    if loai != PV_DUOC:
+        return 3, ly
     mien = _mien(url)
-    if not mien:
-        return 3, "thiếu URL trang bài"
-    # NXB cho phép TDM (12/11/2026): quyền lưu đến từ điều khoản của CHÍNH NXB cho nội dung trên nền tảng của nó ⇒ trang PHẢI nằm
-    # trên miền của NXB; miền nền tảng của cấu hình làn Chrome (PMC, Europe PMC…) KHÔNG được tính — bản ở đó theo điều khoản/giấy
-    # phép riêng của nơi lưu (bản OA đi dây chuyền OA).
-    if la_tdm and not mien_duoc_phep(mien, mien_nxb):
-        return 3, (f"trang ở {mien} KHÔNG thuộc miền của {ten} ({', '.join(mien_nxb) or 'chưa khai miền'}) — quyền lưu để TDM chỉ áp "
-                   "cho nội dung trên nền tảng của chính NXB; mở bài trên miền đó hoặc đi làn thường/dây chuyền OA")
-    # TRANG phải nằm trên MIỀN đã khai của chính NXB đó (06/11/2026). `nxb_cua` xét tiền tố DOI TRƯỚC miền, nên bài Elsevier
-    # (DOI 10.1016/…) mở trên trang của HIỆP HỘI (uroweb.org — EAU) vẫn được báo «được» theo uỷ quyền Elsevier, trong khi chính
-    # trang hiệp hội có điều khoản RIÊNG cấm đưa nội dung guideline vào công cụ AI (agent lô 3 tầng C2 phát hiện, 06/11/2026).
-    # DOI chỉ cho biết NXB của bài, không cho biết điều khoản của trang bên thứ ba ⇒ ngoài miền đã khai thì fail-closed.
-    if not la_tdm and not mien_duoc_phep(mien, mien_nxb, mien_lan_chrome(cau_hinh)):
-        return 3, (f"trang ở {mien} KHÔNG thuộc miền đã khai của {ten} ({', '.join(mien_nxb) or 'chưa khai miền'}) và không có "
-                   "trong cấu hình làn Chrome đã kiểm (tools/lan_chrome/cau_hinh.json) — DOI chỉ cho biết NXB của bài, không cho biết "
-                   "điều khoản của trang bên thứ ba (hiệp hội, kho lưu trữ; vd uroweb.org cấm dùng với AI). Đọc điều khoản riêng của "
-                   "miền này; miền thuộc chính NXB thì thêm vào DIEU_KHOAN_NXB hoặc cau_hinh.json qua PR")
     cua_mien = [x for x in d["lich_su"] if x.get("mien") == mien]
     if str(pmid) not in {x.get("pmid") for x in cua_mien} and len({x.get("pmid") for x in cua_mien}) >= d["tran_moi_mien"]:
         return 3, f"đã đủ {d['tran_moi_mien']} bài ở {mien} trong phiên này — dừng miền này (tránh bị NXB khoá tài khoản)"
