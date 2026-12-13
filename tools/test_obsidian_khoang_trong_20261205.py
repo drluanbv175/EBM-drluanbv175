@@ -391,7 +391,7 @@ def test_tim_theo_tu_khoa_noi_ve_hai_tu_khi_bon_tu_khong_ra():
     def es(url):
         return {"esearchresult": {"idlist": [] if "decline" in url else ["7"]}}
     mang = Mang({"esearch.fcgi": es, "esummary.fcgi": _tom({"7": {"pubdate": "2025", "pubtype": ["Randomized Controlled Trial"],
-                                                                 "title": "Deprescribing anticholinergic drugs in older patients"}})})
+                                                                 "title": "Deprescribing anticholinergic drugs in older patients with cognitive decline"}})})
     kq = T.lien_ket_moi_hon("9", "tu_khoa", 2023, T.tu_khoa_en(tieu_de), goi=mang, tieu_de_goc=tieu_de)
     assert [u["pmid"] for u in kq["ung_vien"]] == ["7"] and kq["ung_vien"][0]["loai"] == "RCT"
     assert "decline" not in kq["cau_tim"] and sum("esearch" in u for u in mang.goi) == 2
