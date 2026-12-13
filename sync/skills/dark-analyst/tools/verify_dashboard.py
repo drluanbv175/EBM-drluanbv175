@@ -1005,6 +1005,38 @@ _NHOM_IMRAD_KHO = (
 )
 _NHOM_TU_KHOA_CU_KHO = {"Introduction": "mo_bai", "Methods": "phuong_phap", "Results": "ket_qua", "Discussion": "ban_luan"}
 
+# CHỮ CJK (13/12/2026 — `audit/nhat-ky/2026-12-13-cong-toan-van-cjk.md`): bản sao CÙNG luật với `gom_toan_van_dashboard.dem_tu` +
+# `NHOM_IMRAD_CJK` / `DE_MUC_HAU_BAI_CJK` / `DE_MUC_TOM_TAT_CJK` (test `tools/test_cong_toan_van_cjk_20261213.py` khoá hai bản ra cùng
+# kết luận). Toàn văn tiếng Trung PMID 35435192 bị loại vì chữ Hán không có khoảng trắng (`len(x.split())` đếm cả câu là một từ) và
+# đề mục IMRaD chỉ có tiếng Anh. Mọi chỗ đếm từ dùng `_dem_tu_kho` = token khoảng trắng phần không CJK + số ký tự CJK // 2 (ước bảo
+# thủ); đề mục IMRaD tiếng Trung chỉ tính khi là THẺ đề mục; «参考文献» là hậu bài, «摘要» là tóm tắt. Ngưỡng không đổi.
+_KY_TU_CJK_KHO = re.compile(r"[\u1100-\u11ff\u3040-\u309f\u30a0-\u30ff\u3130-\u318f\u31f0-\u31ff\u3400-\u4dbf\u4e00-\u9fff"
+                            r"\uac00-\ud7af\uf900-\ufaff\uff66-\uff9f\U00020000-\U000323af]")
+_DAU_CAU_CJK_KHO = re.compile(r"[\u3000-\u303f\uff01-\uff0f\uff1a-\uff20\uff3b-\uff40\uff5b-\uff65]")
+
+
+def _dem_tu_kho(vb):
+    """Số từ tương đương (cùng thuật toán `gom_toan_van_dashboard.dem_tu`); không có ký tự CJK ⇒ đúng bằng `len(vb.split())`."""
+    so_cjk = len(_KY_TU_CJK_KHO.findall(vb))
+    if not so_cjk:
+        return len(vb.split())
+    return len(_DAU_CAU_CJK_KHO.sub(" ", _KY_TU_CJK_KHO.sub(" ", vb)).split()) + so_cjk // 2
+
+
+def _mau_de_muc_cjk_kho(*cum):
+    return re.compile(r"(?:(?:\d+(?:\.\d+)*|[IVXivx]+)[.):．、：]?\s*|[一二三四五六七八九十]+\s*[、.．]\s*)?(?:" + "|".join(cum)
+                      + r")(?:\s*[(（]\d+[)）])?\s*[:.：。]?", re.I)
+
+
+_NHOM_IMRAD_CJK_KHO = (
+    ("mo_bai", _mau_de_muc_cjk_kho(r"引言", r"前言", r"背景")),
+    ("phuong_phap", _mau_de_muc_cjk_kho(r"(?:资料|資料|材料|对象|對象)[与與和]方法", r"方法")),
+    ("ket_qua", _mau_de_muc_cjk_kho(r"结果", r"結果")),
+    ("ban_luan", _mau_de_muc_cjk_kho(r"讨论", r"討論")),
+)
+_DE_MUC_HAU_BAI_CJK_KHO = _mau_de_muc_cjk_kho(r"参考文献", r"參考文獻")
+_DE_MUC_TOM_TAT_CJK_KHO = _mau_de_muc_cjk_kho(r"摘要", r"中文摘要", r"英文摘要")
+
 
 def _chu_tho_kho(vb):
     import html as _h
@@ -1019,7 +1051,7 @@ def _phan_tich_than_bai_kho(html):
     vi_tri, cap_bo, cap_tom_tat, so_muc, muc_cho = 0, None, None, 0, False
     for m in _THE_DE_MUC_KHO.finditer(html):
         doan = html[vi_tri:m.start()]
-        if muc_cho and len(_chu_tho_kho(doan).split()) >= 40:
+        if muc_cho and _dem_tu_kho(_chu_tho_kho(doan)) >= 40:
             so_muc += 1
         muc_cho = False
         if cap_bo is None:
@@ -1036,19 +1068,19 @@ def _phan_tich_than_bai_kho(html):
         cap_bo = None
         if cap_tom_tat is not None and cap <= cap_tom_tat:
             cap_tom_tat = None
-        if _DE_MUC_HAU_BAI_KHO.fullmatch(chu):
+        if _DE_MUC_HAU_BAI_KHO.fullmatch(chu) or _DE_MUC_HAU_BAI_CJK_KHO.fullmatch(chu):
             cap_bo = cap
             continue
         than.append(" %s " % chu)
         if cap_tom_tat is not None:
             continue
-        if _DE_MUC_TOM_TAT_KHO.fullmatch(chu):
+        if _DE_MUC_TOM_TAT_KHO.fullmatch(chu) or _DE_MUC_TOM_TAT_CJK_KHO.fullmatch(chu):
             cap_tom_tat = cap
             continue
         if not _DE_MUC_TUONG_PHI_KHO.fullmatch(chu):
             muc_cho = True
-        nhom.update(ten for ten, mau in _NHOM_IMRAD_KHO if mau.fullmatch(chu))
-    if muc_cho and len(_chu_tho_kho(html[vi_tri:]).split()) >= 40:
+        nhom.update(ten for ten, mau in _NHOM_IMRAD_KHO + _NHOM_IMRAD_CJK_KHO if mau.fullmatch(chu))
+    if muc_cho and _dem_tu_kho(_chu_tho_kho(html[vi_tri:])) >= 40:
         so_muc += 1
     if cap_bo is None:
         than.append(html[vi_tri:])
@@ -1091,14 +1123,14 @@ def _la_tom_luoc_guideline_kho(vb):
 def _la_toan_van_kho(vb):
     """Văn bản NGUYÊN VĂN HTML có phải TOÀN VĂN (cùng thứ tự luật `gom_toan_van_dashboard.la_toan_van_html`)."""
     if not _LA_HTML_KHO.search(vb):
-        so_tu = len(vb.split())
+        so_tu = _dem_tu_kho(vb)
         if so_tu >= 6000:
             return True
         if any(k in vb for k in _DAU_TRANG_GIOI_THIEU_KHO):
             return False
         return so_tu >= 2500 and sum(1 for k in _DE_MUC_IMRAD if k in vb) >= 3
     than, tuong_phi, nhom_the, muc = _phan_tich_than_bai_kho(vb)
-    so_tu = len(than.split())
+    so_tu = _dem_tu_kho(than)
     imrad_the = len(nhom_the) >= 3 and so_tu >= 2500
     imrad_ngan = len(nhom_the) >= 3 and so_tu >= 1500 and muc >= 5
     tong_quan = so_tu >= 2500 and muc >= 8
