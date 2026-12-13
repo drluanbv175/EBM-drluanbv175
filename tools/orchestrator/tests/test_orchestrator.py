@@ -227,13 +227,28 @@ class TestPluginOwnership(unittest.TestCase):
         self.assertEqual(decision.owner_provider, "local-agent")
         self.assertEqual(decision.owner_unit, "dieu-phoi-nghien-cuu")
         self.assertEqual(set(decision.hard_gates), {"G2", "G4", "G5", "G8", "G9", "G10"})
-        ars_full = next(worker for worker in decision.workers if worker.unit == "source-command-ars-full")
-        self.assertEqual(ars_full.mode, "stage_worker")
+        # 13/12/2026: /ars-full (plugin academic-research-skills) đã GỠ. Bất biến cũ «/ars-full chỉ là stage_worker»
+        # tổng quát thành: mọi worker của vòng đời nghiên cứu bị giới hạn stage, không worker nào chạy toàn trình.
+        self.assertTrue(decision.workers)
+        for worker in decision.workers:
+            self.assertNotEqual(worker.mode, "pipeline_worker", worker.unit)
+            self.assertTrue(worker.allowed_stages, worker.unit)
 
     def test_unauthorized_worker_is_reported_not_silently_used(self):
-        decision = self.plugins.resolve("research_lifecycle", ["source-command-ars-full", "unknown-plugin"])
-        self.assertEqual([worker.unit for worker in decision.workers], ["source-command-ars-full"])
-        self.assertEqual(decision.blocked_requests, ("unknown-plugin",))
+        # Lệnh của plugin đã gỡ (source-command-ars-full) giờ là yêu cầu KHÔNG được phép: phải bị báo, không âm thầm dùng.
+        decision = self.plugins.resolve("research_lifecycle", ["nghien-cuu-ebm-tong-hop", "source-command-ars-full"])
+        self.assertEqual([worker.unit for worker in decision.workers], ["nghien-cuu-ebm-tong-hop"])
+        self.assertEqual(decision.blocked_requests, ("source-command-ars-full",))
+
+    def test_plugin_da_go_khong_con_trong_so_phan_quyen(self):
+        """13/12/2026 bác sĩ duyệt gỡ academic-research-skills · openmed-skills · medsci-project: không còn provider,
+        không còn binding, không còn trong danh sách unbound — sổ phân quyền không được trỏ tới plugin không tồn tại."""
+        da_go = {"academic-research-skills", "openmed-skills", "medsci-project"}
+        self.assertFalse(da_go & set(self.plugins.providers))
+        self.assertFalse(da_go & self.plugins.unbound_providers)
+        for ten in self.plugins.capabilities:
+            decision = self.plugins.resolve(ten)
+            self.assertFalse({worker.provider for worker in decision.workers} & da_go, ten)
 
     def test_unknown_capability_blocks_without_owner(self):
         decision = self.plugins.resolve("does-not-exist")
@@ -247,14 +262,17 @@ class TestPluginOwnership(unittest.TestCase):
         self.assertEqual(decision.workers, ())
 
     def test_aipoch_da_go_khong_con_worker_dac_thu(self):
-        """24/10/2026 bác sĩ gỡ aipoch: yêu cầu chung vẫn có worker ARS; yêu cầu MR không còn gắn worker aipoch nào."""
+        """24/10/2026 bác sĩ gỡ aipoch; 13/12/2026 gỡ tiếp academic-research-skills (ARS): thiết kế đề cương còn đúng
+        owner `thiet-ke-nghien-cuu`, không còn worker của hai plugin đã gỡ — cả yêu cầu chung lẫn yêu cầu MR."""
         generic = self.plugins.resolve(
             "protocol_design",
             request="Thiết kế nghiên cứu đoàn hệ về tăng huyết áp",
             stage="G1",
         )
-        generic_units = {worker.unit for worker in generic.workers}
-        self.assertIn("source-command-ars-plan", generic_units)
+        self.assertEqual(generic.owner_unit, "thiet-ke-nghien-cuu")
+        self.assertFalse(
+            {worker.provider for worker in generic.workers} & {"aipoch-medical-research", "academic-research-skills"}
+        )
 
         mr = self.plugins.resolve(
             "protocol_design",
