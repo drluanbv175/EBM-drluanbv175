@@ -14,6 +14,8 @@ chỉ thêm chốt/test; không ghi vault hay EndNote (.enl/.Data); chạy khô 
 - **Đích đặt ở `state/endnote-anh-chup.json`, KHÔNG ở `EBM_MASTER/endnote-anh-chup.json` như yêu cầu ghi.** KN-01 (đã khoá theo
   KNT-07): «Kết nối không bao giờ ghi vào sổ cái/dashboard/`EBM_MASTER`». Công cụ chặn mọi đích có phần đường dẫn `EBM_MASTER`
   (không phân biệt hoa thường) bằng mã 4. Đổi đích cần bác sĩ sửa KN-01 (TQ-11).
+- **Quyết định bác sĩ 13/12/2026 (nguyên văn): «giữ ở state/»** — đích `state/endnote-anh-chup.json` là đích chính thức; KN-01
+  giữ nguyên, không trình lại.
 - Chạy khô trên thư viện thật: 4170 bản ghi · 2 trong thùng rác · 3450 có tệp · 3927 tệp đính kèm · 178 nhóm (0 tên trùng,
   0 không đo được), 0,27 giây; không ghi tệp.
 
