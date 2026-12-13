@@ -632,6 +632,47 @@ DIEU_KHOAN_NXB: dict[str, dict] = {
                       "giấy phép mở, không điều về TDM/AI ⇒ «cấm». Tiền tố `10.1714/` là của NXB (nhiều tạp chí) — áp chung, chiều "
                       "chặt hơn nên an toàn; miền chỉ khai miền đã đọc",
         "duong_hop_le": "xin phép bằng văn bản Il Pensiero Scientifico Editore"},
+    # Đợt 13/12/2026 lượt 2 — trang điều khoản các NXB mà agent nền không đọc được (chặn bot); đọc trên Chrome của bác sĩ sau khi
+    # bác sĩ tự qua ô kiểm Cloudflare (JOSPT, thejns).
+    "JOSPT, Inc. (J Orthop Sports Phys Ther)": {
+        "ket_luan": "cam", "doi": ("10.2519/",), "mien": ("jospt.org",),
+        "nguon": "https://www.jospt.org/page/terms", "doc_luc": "2026-12-13",
+        "trich": "Content available through the services is for personal noncommercial use",
+        "loai_nguon": "Terms of Use của jospt.org (đọc trên Chrome 13/12/2026): nội dung có bản quyền, chỉ dùng cá nhân phi thương "
+                      "mại; không có điều về TDM/AI ⇒ «không rõ ⇒ xử như cấm»",
+        "duong_hop_le": "trang Permissions của JOSPT (jospt.org/page/permissions)"},
+    "Physicians Postgraduate Press (J Clin Psychiatry)": {
+        "ket_luan": "cam", "doi": ("10.4088/",), "mien": ("psychiatrist.com",),
+        "nguon": "https://www.psychiatrist.com/terms-of-use/", "doc_luc": "2026-12-13",
+        "trich": "the work may not be reproduced or transmitted in any form or by any means",
+        "loai_nguon": "Terms of Use của psychiatrist.com (đọc trên Chrome 13/12/2026): Physicians Postgraduate Press, Inc. giữ bản "
+                      "quyền; cấm sao chép, truyền, phân phối dưới mọi hình thức; không có điều về TDM/AI ⇒ «cấm»",
+        "duong_hop_le": "Reprints & Permissions của psychiatrist.com"},
+    "Chinese Medical Association Publishing House (Yiigle)": {
+        "ket_luan": "cam", "doi": ("10.3760/",), "mien": ("yiigle.com",),
+        "nguon": "https://www.yiigle.com/legalStatement", "doc_luc": "2026-12-13",
+        "trich": "任何机构及个人未经授权，不得转载、摘编这些期刊的文章",
+        "loai_nguon": "Pháp lý (法律声明) của Cơ sở dữ liệu toàn văn tạp chí Hội Y học Trung Hoa (đọc trên Chrome 13/12/2026): Hội Y học "
+                      "Trung Hoa và 《中华医学杂志》社 giữ mọi bản quyền của hơn 140 tạp chí; không tổ chức/cá nhân nào được đăng lại, "
+                      "trích biên khi chưa được phép; cấm sao chép, phân phát, dựng bản sao trên máy chủ khác ⇒ «cấm»",
+        "duong_hop_le": "văn bản cho phép của 《中华医学杂志》社有限责任公司"},
+    "JNS Publishing Group (AANS — J Neurosurg)": {
+        "ket_luan": "cam", "doi": ("10.3171/",), "mien": ("thejns.org",),
+        "nguon": "https://thejns.org/page/permissions", "doc_luc": "2026-12-13",
+        "trich": "may not be reproduced, distributed, broadcast, displayed, republished, or transmitted in any form",
+        "loai_nguon": "Trang Permissions của thejns.org (đọc trên Chrome 13/12/2026): bản quyền của American Association of "
+                      "Neurological Surgeons; cấm sao chép/phân phối dưới mọi hình thức; mục «No Generative AI Training Use» cấm "
+                      "dùng nội dung để huấn luyện AI khi chưa có văn bản cho phép ⇒ «cấm» (cấm HUẤN LUYỆN, không phải cấm mọi "
+                      "công cụ AI như AUA/EAU — nên không vào MIEN_CAM_AI_RIENG)",
+        "duong_hop_le": "văn bản cho phép của JNSPG (trang Permissions)"},
+    "Journal of Peking University Health Sciences (Beijing Da Xue Xue Bao Yi Xue Ban)": {
+        "ket_luan": "cam", "doi": ("10.19723/",), "mien": (),
+        "nguon": "https://europepmc.org/article/PMC/9069046", "doc_luc": "2026-12-13",
+        "trich": "Copyright ©2022 Journal of Peking University (Health Sciences). All rights reserved.",
+        "loai_nguon": "Dòng bản quyền của bài (PMC9069046, đọc trên Chrome 13/12/2026): «版权所有» + «All rights reserved», không "
+                      "giấy phép mở, không điều về TDM/AI ⇒ «không rõ ⇒ xử như cấm». Trang chủ tạp chí không mở được (máy chủ "
+                      "chndoi.org/bjmu.edu.cn không phản hồi khi VPN bật) ⇒ CHƯA khai miền — chỉ khớp theo tiền tố DOI",
+        "duong_hop_le": "văn bản cho phép của toà soạn 《北京大学学报(医学版)》"},
 }
 # GIẤY PHÉP MỞ KHAI Ở CẤP NXB (18/10/2026 — bác sĩ: «Sửa cổng để chấp nhận giấy phép CC khai ở cấp NXB khi đã đọc trang điều
 # khoản»). Bảng RIÊNG, KHÔNG gộp vào DIEU_KHOAN_NXB: bảng đó cố ý chỉ nhận «cấm» (mục khác sẽ miễn khai điều khoản cho mọi bài ở
@@ -695,6 +736,20 @@ GIAY_PHEP_MO_CAP_NXB: dict[str, dict] = {
         "ghi_chu": "Ấn phẩm WHO trên who.int (gồm iris.who.int): CC BY-NC-SA 3.0 IGO, không cần xin phép. Bản lưu ở NCBI Bookshelf/"
                    "Europe PMC KHÔNG khớp (khớp theo miền) — mở bản trên who.int. Nội dung bên thứ ba có ghi chú riêng thì theo "
                    "ghi chú đó."},
+    "ASIPP (Pain Physician)": {
+        "mien": ("painphysicianjournal.com",),
+        "giay_phep": ("cc-by-nc",),
+        "nguon": "https://www.painphysicianjournal.com/journals/about", "doc_luc": "2026-12-13",
+        "trich": "We operate under a Creative Commons license (CC-BY-NC)",
+        "ghi_chu": "Open Access Statement trên trang About/Copyright của Pain Physician (American Society of Interventional Pain "
+                   "Physicians). DOI 10.36076; doi.org chuyển thẳng tới PDF trên painphysicianjournal.com."},
+    "College of Physicians and Surgeons Pakistan (JCPSP)": {
+        "mien": ("jcpsp.pk",),
+        "giay_phep": ("cc-by-nc-nd",),
+        "nguon": "https://jcpsp.pk/policy.php", "doc_luc": "2026-12-13",
+        "trich": "licensing rights with creative commons (CC BY-NC-ND 4.0), with appropriate attribution to JCPSP",
+        "ghi_chu": "Open Access Policy của JCPSP: mọi bài toàn văn mở theo CC BY-NC-ND 4.0, ghi nguồn JCPSP; đăng lại cho bên thứ "
+                   "ba cần JCPSP cho phép. DOI 10.29271."},
 }
 # NXB mà CHÍNH điều khoản cho phép LƯU bản sao để khai thác văn bản và dữ liệu (TDM) phi thương mại (12/11/2026 — bác sĩ ra lệnh
 # trong chat: «Thêm Cambridge vào làn Chrome»). Bảng RIÊNG thứ ba, KHÔNG gộp vào DIEU_KHOAN_NXB (bảng đó cố ý chỉ nhận «cấm»: mục
