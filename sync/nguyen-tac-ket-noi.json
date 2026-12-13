@@ -67,6 +67,11 @@
         "tools/test_lan_chrome_khoang_trong_20261213.py::test_danh_dau_toan_van_phan_loai_dem_va_khong_doi_dau_vao",
         "tools/test_lan_chrome_khoang_trong_20261213.py::test_kho_toan_van_doc_ten_tep_va_so_khong_quyen",
         "tools/test_lan_chrome_khoang_trong_20261213.py::test_dung_hang_cho_khoang_trong_url_uu_tien_va_loai_tru",
+        "tools/test_lan_chrome_kt_theo_nxb_20261213.py::test_nhom_theo_nxb_tu_tien_to_doi_cung_phep_tra_kiem",
+        "tools/test_lan_chrome_kt_theo_nxb_20261213.py::test_moi_bai_mang_nxb_khong_doan_khi_khong_doi",
+        "tools/test_lan_chrome_kt_theo_nxb_20261213.py::test_tom_tat_in_ty_le_doi_va_canh_bao_tep_khong_doi",
+        "tools/test_lan_chrome_kt_theo_nxb_20261213.py::test_chi_tiet_in_bang_theo_nxb",
+        "tools/test_lan_chrome_kt_theo_nxb_20261213.py::test_lenh_hang_cho_nhom_truoc_khi_in_va_ghi_json",
         "tools/test_lan_chrome_khoang_trong_20261213.py::test_doi_esummary_articleids_roi_elocationid_khong_doan"
       ]}
     },

@@ -18,6 +18,7 @@ LỆNH
                                           bỏ bài đã có trong kho / đã ghi «không có quyền» (90 ngày); cột: có cấu hình · trong
                                           phạm vi phiên. LUÔN in thêm dòng ỨNG VIÊN KHOẢNG TRỐNG (G5) chưa có toàn văn.
   hang-cho --khoang-trong                 chỉ khối ứng viên khoảng trống: theo chủ đề, URL (DOI nếu có, không thì trang PubMed)
+                                          + bảng theo NXB (tiền tố DOI, cùng phép tra --kiem), tỉ lệ có DOI
                                           và trình tự ① làn gom OA ② làn Chrome trong phiên uỷ quyền. 13/12/2026 — bác sĩ nói
                                           trong chat, nguyên văn: «Đã xây dựng làn Chrome giúp hoàn thiện các chứng cứ,khoảng
                                           trống;Hãy luôn ghi nhớ không để tôi phải nhắc lại và bỏ sót». Trước đó hàng chờ chỉ đọc
@@ -64,6 +65,8 @@ CHO_MOI_LAN = 10          # giây — khoảng thử lại khi `--kiem` báo ch�
 UU_TIEN = {"apply": 0, "consider": 1, "notyet": 2, "tham_khao": 3}
 UU_TIEN_KHOANG_TRONG = 4  # ứng viên khoảng trống (G5): CANDIDATE chưa duyệt — sau mọi mục của dashboard đã qua cổng
 NGUON_KHOANG_TRONG = "khoang_trong"
+NHOM_KHONG_DOI = "(chưa có DOI — mở trang PubMed)"          # ứng viên không mang DOI: KHÔNG đoán NXB
+NHOM_CHUA_KHAI = "(NXB chưa có trong bảng điều khoản)"     # có DOI nhưng tiền tố không thuộc NXB nào đã khai
 TEN_UU_TIEN = ("áp dụng", "cân nhắc", "chưa đủ", "tham khảo")
 MAU_TEMPLATE = re.compile(r"\{(\w+)\}")
 MA_OK, MA_QUA_HAN, MA_KHONG_DO, MA_TU_CHOI = 0, 1, 2, 3
@@ -329,6 +332,32 @@ def dung_hang_cho_khoang_trong(hc: dict | None, da_co: set[str] | frozenset = fr
     return sorted(ra.values(), key=lambda x: (str(x["chu_de"]), x["pmid"]))
 
 
+def nhom_khoang_trong_theo_nxb(kt: list[dict], phien, dtv, duoc: set[str]) -> list[tuple[str, list[dict], str]]:
+    """[(nhóm, bài, phạm vi phiên)] — ứng viên khoảng trống chia theo NXB để chạy làn Chrome THEO MIỀN (trần 20 bài/miền/phiên).
+
+    13/12/2026 (bác sĩ: «Làm ở đây» — tra DOI ra NXB cho 596 ứng viên): URL ứng viên là doi.org hoặc trang PubMed nên nhóm theo
+    host (như bảng dashboard) gom tất cả vào một dòng vô nghĩa. NXB tra từ tiền tố DOI bằng CÙNG phép tra của `--kiem`
+    (`phien.nxb_cua_lan`) — bảng nói «✓» thì `--kiem` cũng cho. Gắn `x["nxb"]` (tên NXB hoặc "") cho tệp JSON. Không DOI ⇒ nhóm
+    riêng, KHÔNG đoán NXB từ tên tạp chí. Thứ tự: nhóm «✓» trước, nhiều bài trước; không bài nào rơi khỏi bảng."""
+    theo: dict[str, list[dict]] = {}
+    for x in kt:
+        doi = str(x.get("doi") or "")
+        ten = (phien.nxb_cua_lan(dtv, doi, str(x.get("url") or ""))[0] or "") if doi else ""
+        x["nxb"] = ten
+        theo.setdefault(ten or (NHOM_CHUA_KHAI if doi else NHOM_KHONG_DOI), []).append(x)
+    ra = []
+    for nhom, ds in theo.items():
+        ten = ds[0]["nxb"]
+        if nhom == NHOM_KHONG_DOI:
+            pv = "— mở PubMed, theo liên kết NXB"
+        elif not ten:
+            pv = "✗ chưa kiểm điều khoản"
+        else:
+            pv = "✓" if ten in duoc else "✗ ngoài phạm vi"
+        ra.append((nhom, ds, pv))
+    return sorted(ra, key=lambda t: (t[2] != "✓", -len(t[1]), t[0]))
+
+
 def _hang_cho_khoang_trong(da_co: set[str]) -> tuple[list[dict], str]:
     """(ứng viên khoảng trống chưa có toàn văn, lỗi «⚪ …» hoặc ""). Đọc phiếu CÙNG cách `hang_cho_ban_noi_tiep.py` lập."""
     try:
@@ -347,16 +376,27 @@ def _hang_cho_khoang_trong(da_co: set[str]) -> tuple[list[dict], str]:
     return dung_hang_cho_khoang_trong(hc, da_co), ""
 
 
-def in_khoang_trong(kt: list[dict], loi: str, chi_tiet: bool) -> None:
-    """Khối ỨNG VIÊN KHOẢNG TRỐNG của `hang-cho` — luôn in (một dòng), `--khoang-trong` in đủ trình tự chạy."""
+def in_khoang_trong(kt: list[dict], loi: str, chi_tiet: bool, nhom_nxb: list | None = None) -> None:
+    """Khối ỨNG VIÊN KHOẢNG TRỐNG của `hang-cho` — luôn in (một dòng, kèm tỉ lệ có DOI), `--khoang-trong` in bảng theo NXB và đủ
+    trình tự chạy. Có ứng viên mà KHÔNG bài nào mang DOI ⇒ cảnh báo tệp ứng viên ghi trước khi lượt tìm giữ DOI (đo 13/12/2026:
+    1910/1910 ứng viên trống DOI vì tệp ghi 09:35, mã giữ DOI gộp sau) — không để bảng NXB im lặng thành một nhóm «chưa có DOI»."""
     if loi:
         print(f"Ứng viên khoảng trống (G5) chưa có toàn văn: {loi}")
         return
     chu_de = sorted({str(x["chu_de"]) for x in kt})
-    print(f"Ứng viên khoảng trống (G5) chưa có toàn văn: {len(kt)} bài · {len(chu_de)} chủ đề"
+    co_doi = sum(1 for x in kt if x.get("doi"))
+    print(f"Ứng viên khoảng trống (G5) chưa có toàn văn: {len(kt)} bài · {len(chu_de)} chủ đề · có DOI {co_doi}/{len(kt)}"
           + ("" if chi_tiet or not kt else " — chi tiết: python3 tools/lan_chrome.py hang-cho --khoang-trong"))
+    if kt and not co_doi:
+        print("  ⚠ không ứng viên nào mang DOI — tệp ứng viên ghi trước khi lượt tìm giữ DOI: chạy lại "
+              "python3 tools/tim_chung_cu_khoang_trong.py --ghi --lam-lai --top 1000 (rồi hang_cho_ban_noi_tiep.py --ghi)")
     if not chi_tiet or not kt:
         return
+    if nhom_nxb:
+        print("Theo NXB (tra từ tiền tố DOI — cùng phép tra `phien_uy_quyen_chrome.py --kiem`):")
+        print(f"  {'NXB':44s} {'bài':>4s}  phạm vi phiên")
+        for nhom, ds, pv in nhom_nxb:
+            print(f"  {nhom[:44]:44s} {len(ds):4d}  {pv}")
     for cd in chu_de:
         nhom = [x for x in kt if str(x["chu_de"]) == cd]
         print(f"  • {cd} — {len(nhom)} bài: " + ", ".join(x["pmid"] for x in nhom[:8]) + (" …" if len(nhom) > 8 else ""))
@@ -388,14 +428,15 @@ def lenh_hang_cho(mien: str | None, ra_json: Path | None, khoang_trong: bool = F
     kt, loi_kt = _hang_cho_khoang_trong({x["pmid"] for x in ds})
     if mien:
         kt = [x for x in kt if x["mien"] == mien.lower()]
+    duoc = set(phien.nxb_duoc_luu(dtv, date.today()))
+    nhom_kt = nhom_khoang_trong_theo_nxb(kt, phien, dtv, duoc)
     if khoang_trong:
-        in_khoang_trong(kt, loi_kt, True)
+        in_khoang_trong(kt, loi_kt, True, nhom_kt)
         if ra_json:
             ra_json.write_text(json.dumps(kt, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
             print(f"Đã ghi {ra_json}")
         return MA_KHONG_DO if loi_kt else MA_OK
     ch = doc_cau_hinh()
-    duoc = set(phien.nxb_duoc_luu(dtv, date.today()))
     theo: dict[str, list[dict]] = {}
     for x in ds:
         theo.setdefault(x["mien"] or "(không URL)", []).append(x)
