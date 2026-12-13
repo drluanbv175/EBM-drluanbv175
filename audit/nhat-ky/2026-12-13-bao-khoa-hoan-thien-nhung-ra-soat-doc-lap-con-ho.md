@@ -55,3 +55,20 @@ phục G4/G10 chỉ làm được sau khi G2 khoá, nên chờ thì không bao g
 
 Test và đột biến của từng bản vá nằm trong PR tương ứng: #641 · K14 · G7 · G0. YC-24 chạy bằng
 `python3 tools/yeu_cau_hoan_thien.py kiem` (repo y khoa).
+
+## Đo lại K14 bằng Word thật (cùng đêm 13/12)
+
+Luật K14 về độ dài mới thêm trong ngày ước số trang từ ký tự với hằng 2.500 ký tự/trang. Đó là số ước đoán, chưa đo.
+Đo thật bằng cách xuất bản .docx khuôn BVQY175 sang PDF bằng Microsoft Word rồi đếm trang:
+
+- Thân BTM là 77 trang thật, trong khi K14 báo «≥ 45». Thân C1a là 97 trang thật. Mật độ thật chỉ 1.415–1.471 ký
+  tự/trang.
+- Sau khi dời chi tiết sang phụ lục lần đầu, vẫn ước theo ký tự: BTM còn 35 trang, C1a 40 trang. Phần thân còn lại
+  nhiều bảng nên ký tự đơn thuần không ước được số trang.
+- Mô hình hai thành phần (văn xuôi + hàng bảng) khớp trên 4 bản đo, sai số lớn nhất 3 trang. Sau khi dàn trang bằng
+  mô hình này, đo Word thật: **BTM 29 trang, C1a 29 trang**. Khôi phục `khoi_phuc_ban_day_du` khớp từng byte.
+
+Nguyên nhân gốc vẫn như trên: **ước thay cho đo**. Chốt mới phải được hiệu chuẩn trên sản phẩm thật trước khi tin.
+
+Còn mở: phần đặt vấn đề BTM khoảng 2,3 trang, C1a khoảng 2,5 trang. Hướng dẫn chung mục II.5 cho «tối đa là 2 trang»,
+tính cả mục tiêu. Nguồn chữ là `gate_params.G1`, ô của bác sĩ, G1 đã khoá. Phần này không dời được nên trình bác sĩ.
