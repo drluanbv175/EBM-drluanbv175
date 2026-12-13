@@ -96,8 +96,10 @@ def test_giay_phep_mo_cap_nxb_khop_theo_mien_va_tang_unpaywall_nhan(url, khoa, g
     assert duoc is True and khoa in ly, ly
 
 
+# 13/12/2026: MMWR vào bảng KÈM tiền tố đường dẫn `/mmwr/` (câu khai chỉ phủ «MMWR Series») — bất biến «không suy rộng» nay là
+# trang cdc.gov NGOÀI /mmwr/ (test_dieu_khoan_nxb_hang_cho_20261213 chốt cả «..» và tiền tố giống chữ).
 @pytest.mark.parametrize("url", ["https://www.hkmj.org/abstracts/v31n1/1.htm", "https://psychiatriapolska.pl.vi-du.org/x",
-                                 "https://www.cdc.gov/mmwr/volumes/73/rr/rr7304a1.htm"])
+                                 "https://www.cdc.gov/vaccines/hcp/acip-recs/index.html"])
 def test_giay_phep_mo_khong_suy_rong_sang_mien_khac(url) -> None:
     assert DTV.giay_phep_mo_cap_nxb(url) == (None, None), url
 
