@@ -23,6 +23,14 @@ và nói rõ nguồn — không bịa số.
 TRẦN NGÂN SÁCH: `tran_ngan_sach: null` + «chờ bác sĩ đặt». Bác sĩ đã đặt (khác null) ⇒ chạy lại GIỮ NGUYÊN giá trị đó; khoá
 `quyet_dinh_bac_si` trong một phiếu cũng được giữ theo chủ đề.
 
+TOÀN VĂN — LÀN CHROME (13/12/2026; bác sĩ nói trong chat, nguyên văn: «Đã xây dựng làn Chrome giúp hoàn thiện các chứng
+cứ,khoảng trống;Hãy luôn ghi nhớ không để tôi phải nhắc lại và bỏ sót»). Bản nối tiếp chỉ để «Áp dụng» khi đã đọc TOÀN VĂN, mà
+trước 13/12 phiếu không hề nói ứng viên nào đã có toàn văn ⇒ làn Chrome (`tools/lan_chrome.py`) bị bỏ sót khỏi vòng khoảng trống.
+Nay mỗi ứng viên mang `toan_van` ∈ {co_trong_kho · khong_quyen · chua} đo trên kho `EBM-Dashboards/toan_van_oa` (cùng phép đo với
+`lan_chrome.py hang-cho`), mỗi phiếu và cả hàng chờ có ô đếm; «chua» ⇒ ① làn gom OA (`gom_toan_van_dashboard.py --pmid … --unpaywall`)
+② còn thiếu ⇒ LÀN CHROME trong phiên uỷ quyền (`lan_chrome.py hang-cho --khoang-trong`; bác sĩ mở phiên, tự bấm xác minh/đăng
+nhập). Kho không đọc được ⇒ `toan_van.do_duoc: false` (⚪), KHÔNG BAO GIỜ thành «0 bài thiếu».
+
 ĐẦU RA: `state/hang-cho-ban-noi-tiep.json` (ngoài git). Chạy khô mặc định (in); `--ghi` mới ghi, nguyên tử. Không có giờ
 chạy trong tệp — chạy lại cùng dữ liệu ⇒ 0 đổi (KN-11). Tệp ứng viên vắng/sai khuôn ⇒ ⚪ KHÔNG ĐO ĐƯỢC, không ghi, không
 bao giờ thành «0 phiếu».
@@ -64,6 +72,10 @@ NHAN_CHO = "chờ bác sĩ duyệt"
 CHO_TRAN = "chờ bác sĩ đặt"
 LOAI_NHAN = ("Tổng quan hệ thống", "Phân tích gộp", "Guideline")   # nhãn loại do tim_chung_cu_khoang_trong ghi
 TIEN_TO_RUT_OK = "✓"
+THU_MUC_KHO = ("EBM-Dashboards", "toan_van_oa")   # kho toàn văn — CÙNG kho `lan_chrome.py hang-cho` đo
+TT_CO, TT_KHONG_QUYEN, TT_CHUA = "co_trong_kho", "khong_quyen", "chua"
+LENH_GOM_OA = "python3 tools/gom_toan_van_dashboard.py --pmid %s --unpaywall"
+LENH_LAN_CHROME = "python3 tools/lan_chrome.py hang-cho --khoang-trong"
 NGUON_UOC_TINH = TOOLS / "cap_nhat_thang_thu_muc_endnote.py"
 TEN_HANG_UOC_TINH = "UOC_TINH_NOI_TIEP"
 
@@ -147,9 +159,56 @@ def ung_vien_du_dieu_kien(rec: dict) -> tuple[list, dict]:
         if not str(u.get("rut") or "").startswith(TIEN_TO_RUT_OK):
             dem["chua_ro_rut_bai"] += 1
             continue
-        ra.append({"pmid": str(u.get("pmid")), "loai": u.get("loai"), "nam": nam, "tap_chi": u.get("tap_chi"),
-                   "tieu_de": u.get("tieu_de"), "rut": u.get("rut")})
+        x = {"pmid": str(u.get("pmid")), "loai": u.get("loai"), "nam": nam, "tap_chi": u.get("tap_chi"),
+             "tieu_de": u.get("tieu_de"), "rut": u.get("rut")}
+        if u.get("doi"):
+            x["doi"] = str(u["doi"])
+        ra.append(x)
     return ra, dem
+
+
+def kho_toan_van(goc: Path, hom_nay=None) -> tuple[set, set] | None:
+    """(PMID có trong kho toàn văn, PMID đã ghi «không có quyền» còn hạn) — CÙNG phép đo `lan_chrome.py hang-cho` (tên tệp
+    `PMID-<n>_*` + sổ `trinh_duyet/khong-truy-cap.jsonl` qua `doc_toan_van_co_nguoi._khong_truy_cap`). Kho vắng ⇒ None (⚪)."""
+    import datetime as _dt   # noqa: PLC0415
+    import re as _re   # noqa: PLC0415
+    kho = Path(goc).joinpath(*THU_MUC_KHO)
+    if not kho.is_dir():
+        return None
+    co = {m.group(1) for f in kho.glob("PMID-*") if (m := _re.match(r"PMID-(\d+)_", f.name))}
+    try:
+        khong = {k for k in _nap("_g5_doc_toan_van_co_nguoi", "doc_toan_van_co_nguoi.py")._khong_truy_cap(
+            kho, hom_nay or _dt.date.today()) if not str(k).startswith("doi:")}
+    except Exception:  # noqa: BLE001 — sổ không quyền hỏng ⇒ ⚪ cả phép đo, không đoán
+        return None
+    return co, khong
+
+
+def danh_dau_toan_van(hc: dict | None, kho: tuple[set, set] | None) -> dict | None:
+    """Gắn `toan_van` cho từng ứng viên, từng phiếu và cả hàng chờ (THUẦN, trả bản mới). `kho` None ⇒ ô ⚪ không đo được."""
+    if hc is None:
+        return None
+    ra = copy.deepcopy(hc)
+    if kho is None:
+        ra["toan_van"] = {"do_duoc": False, "nhan": "⚪ không đo được kho toàn văn — không phải «0 bài thiếu»"}
+        return ra
+    co, khong = kho
+    tong = {TT_CO: set(), TT_KHONG_QUYEN: set(), TT_CHUA: set()}
+    for p in ra.get("phieu") or []:
+        dem = {TT_CO: set(), TT_KHONG_QUYEN: set(), TT_CHUA: set()}
+        for g in p.get("khoang_trong") or []:
+            for u in g.get("ung_vien") or []:
+                tt = TT_CO if u["pmid"] in co else TT_KHONG_QUYEN if u["pmid"] in khong else TT_CHUA
+                u["toan_van"] = tt
+                dem[tt].add(u["pmid"])
+                tong[tt].add(u["pmid"])
+        p["toan_van"] = {k: len(v) for k, v in dem.items()}
+    chua = sorted(tong[TT_CHUA])
+    ra["toan_van"] = {"do_duoc": True, TT_CO: len(tong[TT_CO]), TT_KHONG_QUYEN: len(tong[TT_KHONG_QUYEN]), TT_CHUA: len(chua),
+                      "chua_pmid": chua,
+                      "lan": ("① làn gom OA: %s ② còn thiếu ⇒ LÀN CHROME (phiên uỷ quyền; bác sĩ mở phiên, tự bấm xác minh/đăng "
+                              "nhập): %s" % (LENH_GOM_OA % " ".join(chua[:6]), LENH_LAN_CHROME)) if chua else ""}
+    return ra
 
 
 def lap_hang_cho(kts: list, ung_vien: dict | None, tep_theo_slug: dict | None = None,
@@ -268,6 +327,14 @@ def in_bao_cao(hc: dict | None, che_do: str, so_kt: int) -> None:
         hc["so_phieu"], t["nhan"], (" (tham khảo ≈ %s–%s triệu)" % tuple(str(x).replace(".", ",") for x in
                                                                         t["tham_khao_trieu_token"])) if t.get(
             "tham_khao_trieu_token") else "", CHO_TRAN if hc["tran_ngan_sach"] is None else hc["tran_ngan_sach"]))
+    tv = hc.get("toan_van") or {}
+    if not tv:
+        print("  TOÀN VĂN ứng viên: ⚪ chưa đo")
+    elif not tv.get("do_duoc"):
+        print("  TOÀN VĂN ứng viên: %s" % tv.get("nhan"))
+    else:
+        print("  TOÀN VĂN ứng viên trong phiếu: %d có trong kho · %d ghi không quyền · %d CHƯA có%s" % (
+            tv[TT_CO], tv[TT_KHONG_QUYEN], tv[TT_CHUA], (" ⇒ " + tv["lan"]) if tv[TT_CHUA] else ""))
     for p in hc["phieu"]:
         print("    • %s — %d khoảng trống · %d ứng viên (%s) · %s" % (
             p["chu_de"], p["so_khoang_trong"], p["so_ung_vien"],
@@ -289,7 +356,7 @@ def main(argv: list[str] | None = None) -> int:
     if loi:
         print("⚪ Không có dữ liệu kho: %s" % loi)
         return 3
-    hc = lap_hang_cho(kts, uv, tep, uoc_tinh_tham_khao())
+    hc = danh_dau_toan_van(lap_hang_cho(kts, uv, tep, uoc_tinh_tham_khao()), kho_toan_van(goc))
     in_bao_cao(hc, "GHI" if a.ghi else "CHẠY KHÔ", len(kts))
     if hc is None:
         print("Cần bác sĩ kiểm chứng.")
