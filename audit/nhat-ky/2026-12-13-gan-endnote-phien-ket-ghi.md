@@ -27,11 +27,15 @@
   KN-09 «lỗi phải lộ ra». Lượt nào cũng chép PDF, ghi, đọc lại rỗng, dọn PDF rồi dừng. Không ai biết phải khởi động lại
   EndNote, và không có lệnh chạy lại cho các PMID đang chờ.
 
-**Đính chính chẩn đoán đầu tiên (cùng ngày, PR #741 bản 44e03704).** Bản đầu quy lỗi cho hai cửa sổ Preferences, dựa trên ghi
-chép cũ «nhập hụt vì cửa sổ Preferences đang mở» (19/10 và 12/12). Nó chặn mọi lần ghi khi thấy cửa sổ mang tên ấy. Đo lại
-cho thấy hai cửa sổ ẩn này có ở MỌI phiên EndNote 2025, kể cả phiên vừa khởi động và đang ghi bình thường. Bản vá đó vì vậy
-sẽ chặn nhầm mọi lần gắn về sau. Tự gộp đã tắt trước khi CI xong; bản vá đã thu hồi, chưa vào master. Các ghi chép 19/10 và
-12/12 không phân biệt được hai cửa sổ ẩn ấy với trạng thái bình thường, vì `ten_cua_so` khi đó liệt kê cả cửa sổ ẩn.
+**Đính chính `2026-12-13-gan-endnote-cua-so-preferences.md` (PR #741, gộp vào master 851831b0 lúc 10:59 cùng ngày).**
+- Tệp ấy quy lỗi cho hai cửa sổ Preferences, dựa trên ghi chép cũ «nhập hụt vì cửa sổ Preferences đang mở» (19/10 và
+  12/12). Bản vá của nó chặn mọi lần ghi khi thấy cửa sổ mang tên ấy.
+- Đo lại cho thấy hai cửa sổ ẩn này có ở MỌI phiên EndNote 2025, kể cả phiên vừa khởi động và đang ghi bình thường. Bản vá
+  đó vì vậy chặn nhầm MỌI lần `--gan-kho`.
+- Tự gộp đã tắt lúc 10:49, nhưng PR vẫn được gộp tay lúc 10:59. Tệp này cùng bản vá dưới đây thay nó. Tệp gốc giữ nguyên
+  theo quy ước nhật ký.
+- Các ghi chép 19/10 và 12/12 cũng không phân biệt được hai cửa sổ ẩn ấy với trạng thái bình thường, vì `ten_cua_so` khi đó
+  liệt kê cả cửa sổ ẩn.
 
 **Không phải nguyên nhân.**
 - Loại tệp: chỉ `.pdf` đi vào đường gắn. `gan_kho` lọc `PMID-<n>_*.pdf`; `phien_uy_quyen_chrome` chỉ gọi khi có `_CHR.pdf`.
@@ -56,11 +60,11 @@ sẽ chặn nhầm mọi lần gắn về sau. Tự gộp đã tắt trước kh
 - `tools/test_endnote_gan_phien_ket_ghi_20261213.py` có 7 test, dùng `EndNoteMac` thật với `_chay` giả lập đúng hành vi đã
   đo. Có hai chốt chống bản sửa sai: phiên mới có sẵn hai cửa sổ Preferences ẩn vẫn gắn bình thường, và `ten_cua_so` chỉ lấy
   cửa sổ đang hiện.
-- Trên mã master: 7 đỏ (gồm test sửa ở `test_nap_endnote_chu_de_20261011`), 1 xanh. Chốt «phiên mới có sẵn cửa sổ ẩn» đỏ trên
+- Trên mã master trước #741 (5df7125f): 7 đỏ (gồm test sửa ở `test_nap_endnote_chu_de_20261011`), 1 xanh. Chốt «phiên mới có sẵn cửa sổ ẩn» đỏ trên
   bản vá sai 44e03704.
 - Đột biến bắt 15/15 (`python -B`, `PYTHONPYCACHEPREFIX` ngoài OneDrive); khôi phục khớp băm.
-- Các bộ test EndNote: 558 passed, 2 skipped. `chot_hoi_quy_bai_hoc.py` 🟢 (BH165 ✓). `nguyen_tac_ket_noi.py kiem --chay`:
-  24/24 ✅, 264 chốt · 292 passed. Chốt mới gắn vào ô KN-04·endnote và KN-09·endnote.
+- 24 tệp test EndNote (sau khi nhập master 851831b0): 566 passed, 2 skipped. `chot_hoi_quy_bai_hoc.py` 🟢 (BH165 ✓). `nguyen_tac_ket_noi.py kiem --chay`:
+  24/24 ✅, 269 chốt · 297 passed. Chốt mới gắn vào ô KN-04·endnote và KN-09·endnote.
 
 **Đã xử lý dữ liệu.** 7/7 PMID đã gắn vào thư viện thật lúc 10:48 ngày 13/12, sau khi EndNote khởi động lại; bác sĩ cho phép.
 
