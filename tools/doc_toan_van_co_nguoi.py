@@ -750,6 +750,19 @@ GIAY_PHEP_MO_CAP_NXB: dict[str, dict] = {
         "trich": "licensing rights with creative commons (CC BY-NC-ND 4.0), with appropriate attribution to JCPSP",
         "ghi_chu": "Open Access Policy của JCPSP: mọi bài toàn văn mở theo CC BY-NC-ND 4.0, ghi nguồn JCPSP; đăng lại cho bên thứ "
                    "ba cần JCPSP cho phép. DOI 10.29271."},
+    # Lượt 3 cùng ngày — câu khai ở cấp TẠP CHÍ trên nền tảng dùng chung (reference-global.com của Paradigm lưu nhiều tạp chí của
+    # nhiều NXB, mỗi tạp chí một giấy phép) ⇒ khớp miền KÈM tiền tố đường dẫn của riêng tạp chí. Tiền tố DOI 10.2478 dùng chung cho
+    # mọi tạp chí trên Sciendo/Paradigm (gồm cả tạp chí của De Gruyter) — KHÔNG suy rộng ra cả tiền tố hay cả miền.
+    "N.G. Lupu Internal Medicine Foundation (Rom J Intern Med)": {
+        "mien": ("reference-global.com",),
+        "duong_dan": ("/journal/rjim", "/article/10.2478/rjim-*", "/download/article/10.2478/rjim-*"),
+        "giay_phep": ("cc-by-nc-nd",),
+        "nguon": "https://reference-global.com/journal/RJIM", "doc_luc": "2026-12-13",
+        "trich": "This work is licensed under the Creative Commons Attribution-NonCommercial-NoDerivatives 3.0 License.",
+        "ghi_chu": "Trang tạp chí Romanian Journal of Internal Medicine trên reference-global.com (Paradigm) ghi «Open Access» kèm "
+                   "liên kết giấy phép CC BY-NC-ND 3.0 ở đầu trang; câu trích ở trang bài 10.2478/rjim-2024-0029 (NXB in trên bài: "
+                   "N.G. Lupu Internal Medicine Foundation). DOI 10.2478/rjim-* phân giải sang reference-global.com (trước đây "
+                   "sciendo.com — miền đó CHƯA đọc nên không khai). Máy tải thẳng bị 403 ⇒ đi làn Chrome."},
 }
 # NXB mà CHÍNH điều khoản cho phép LƯU bản sao để khai thác văn bản và dữ liệu (TDM) phi thương mại (12/11/2026 — bác sĩ ra lệnh
 # trong chat: «Thêm Cambridge vào làn Chrome»). Bảng RIÊNG thứ ba, KHÔNG gộp vào DIEU_KHOAN_NXB (bảng đó cố ý chỉ nhận «cấm»: mục
@@ -884,11 +897,14 @@ def giay_phep_mo_cap_nxb(url: str = "") -> tuple[str | None, dict | None]:
 
 def _dung_duong_dan(url: str, tien_to) -> bool:
     """Mục không khai `duong_dan` ⇒ mọi đường dẫn; có khai ⇒ đường dẫn URL (giải mã %, chuẩn hoá «..», chữ thường) phải bằng hoặc
-    nằm dưới một tiền tố — «/mmwr/../x» hay «/mmwrx» KHÔNG khớp «/mmwr/» (13/12/2026)."""
+    nằm dưới một tiền tố — «/mmwr/../x» hay «/mmwrx» KHÔNG khớp «/mmwr/» (13/12/2026). Tiền tố kết thúc bằng «*» (13/12/2026 lượt
+    3 — tạp chí trên nền tảng dùng chung mà DOI của bài là MỘT đoạn đường dẫn, vd «/article/10.2478/rjim-*») khớp tiền tố THÔ ngay
+    trong đoạn cuối, sau khi đã chuẩn hoá «..» (nên «/article/10.2478/rjim-x/../../y» không lọt)."""
     if not tien_to:
         return True
     p = posixpath.normpath(unquote(urlparse(url or "").path or "/")).lower()
-    return any(p == t.rstrip("/").lower() or p.startswith(t.rstrip("/").lower() + "/") for t in tien_to)
+    return any(p.startswith(t[:-1].lower()) if t.endswith("*") else
+               (p == t.rstrip("/").lower() or p.startswith(t.rstrip("/").lower() + "/")) for t in tien_to)
 
 
 def nxb_tdm_cho_phep(doi: str = "", url: str = "") -> tuple[str | None, dict | None]:
