@@ -14,6 +14,9 @@ LỆNH
                                           vào javascript_tool; in luôn các bước kế (bấm nút đỏ · bước PDF · nhận tệp).
   pdf --pmid P [--kiem CHUỖI]             IN mã JS bước 2 cho NXB tách PDF sang trang riêng (đang đứng trên trang PDF).
   nhan --pmid P --url URL [--doi D]       nhận mọi tệp ~/Downloads/PMID-<P>_phien.* qua `phien_uy_quyen_chrome.py --nhan`.
+                                          Tóm lược guideline (13/12/2026): thân bài đủ chữ mà không IMRaD ⇒ `--nhan` tự tra
+                                          loại bài PubMed; Practice Guideline/Guideline/đồng thuận hoặc tiêu đề «synopsis…»
+                                          ⇒ nhận và nhúng dấu loại bài vào bản lưu (tường phí/chỉ tóm tắt vẫn bị từ chối).
   hang-cho [--mien HOST] [--json TỆP]     bài chưa có toàn văn từ phiếu xác thực, theo miền + ưu tiên (áp dụng → tham khảo),
                                           bỏ bài đã có trong kho / đã ghi «không có quyền» (90 ngày); cột: có cấu hình · trong
                                           phạm vi phiên. LUÔN in thêm dòng ỨNG VIÊN KHOẢNG TRỐNG (G5) chưa có toàn văn.
