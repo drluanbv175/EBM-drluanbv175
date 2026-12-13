@@ -368,3 +368,54 @@ def test_tron_vong_4xx_thi_lan_chrome_nhan(monkeypatch, tmp_path):
     G.tang_unpaywall(["555"])
     duoc, ly = P.ket_noi_may("555", kho=tmp_path)
     assert duoc is True and "http_4xx" in ly
+
+
+# ───────────────────────── API Unpaywall 404 = «Unpaywall không có DOI» là kết luận chắc (13/12/2026 đêm) ─────────────────────────
+# Đo thật: 8/13 PMID dòng ① (DOI 10.19540 CNKI · 10.3760 Chin Med J · 10.26355 ERMPS · 10.23785 Praxis · 10.15036 Arerugi) nhận
+# HTTP 404 từ chính api.unpaywall.org ở hai lượt liền ⇒ trước bản vá rơi vào nhánh «lỗi tạm», không bao giờ vào sổ ⇒ kẹt ngoài làn.
+
+def _upw_api_loi(monkeypatch, tmp_path, ma: int):
+    import urllib.error
+    monkeypatch.setattr(G, "KHO", tmp_path)
+    monkeypatch.setattr(G, "_email_lich_su", lambda: "test@example.org")
+    monkeypatch.setattr(G.time, "sleep", lambda s: None)
+    monkeypatch.setattr(G, "doi_cua_pmid", lambda pm, email, tt: "10.19540/j.cnki.x")
+
+    def urlopen(req, timeout=None, context=None):
+        url = req if isinstance(req, str) else req.full_url
+        assert "api.unpaywall.org" in url, url
+        raise urllib.error.HTTPError(url, ma, "x", {}, None)
+    monkeypatch.setattr("urllib.request.urlopen", urlopen)
+
+
+@pytest.mark.parametrize("ma, ket_luan", [(404, "khong_co_trong_upw"), (422, None), (429, None), (500, None), (503, None)])
+def test_api_unpaywall_404_la_ket_luan_ma_khac_la_loi_tam(monkeypatch, tmp_path, capsys, ma, ket_luan):
+    _upw_api_loi(monkeypatch, tmp_path, ma)
+    moi, thieu = G.tang_unpaywall(["777"])
+    assert moi == 0 and thieu == ["777"]
+    so = P.doc_so_ngay(tmp_path / G.SO_UPW_DA_THU)
+    ra = capsys.readouterr().out
+    if ket_luan is None:
+        assert "777" not in so, "422/429/5xx ở API nói về YÊU CẦU của máy — lượt sau phải hỏi lại"
+        assert "lần sau thử lại" in ra
+    else:
+        assert so["777"][1] == ket_luan
+        assert "không có trong Unpaywall (HTTP 404)" in ra
+
+
+def test_phan_loai_api_404():
+    import urllib.error
+    assert G.upw_khong_co_doi(urllib.error.HTTPError("u", 404, "x", {}, None)) is True
+    for ma in (403, 410, 422, 429, 500):
+        assert G.upw_khong_co_doi(urllib.error.HTTPError("u", ma, "x", {}, None)) is False, ma
+    assert G.upw_khong_co_doi(urllib.error.URLError("rớt mạng")) is False
+
+
+def test_tron_vong_api_404_thi_lan_chrome_nhan(monkeypatch, tmp_path):
+    _upw_api_loi(monkeypatch, tmp_path, 404)
+    _so(tmp_path, P.SO_PMC_DA_THU, [f"777 {date.today().isoformat()}"])
+    assert P.ket_noi_may("777", kho=tmp_path)[0] is False
+    G.tang_unpaywall(["777"])
+    duoc, ly = P.ket_noi_may("777", kho=tmp_path)
+    assert duoc is True and "khong_co_trong_upw" in ly
+
