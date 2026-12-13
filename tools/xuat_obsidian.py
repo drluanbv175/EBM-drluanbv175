@@ -317,6 +317,27 @@ def vong_bat(env: dict | None = None, home: Path | None = None) -> bool:
     """Sổ vòng chạy khi cờ của nó BẬT hoặc sổ hợp nhất BẬT (trang «Vòng khoảng trống» là một trang của họ khoảng trống)."""
     return VKT is not None and (VKT.bat(env, home)[0] or so_hop_nhat_bat(env, home))
 
+
+# HÒM THƯ CLAUDE DUET (13/12/2026, I2+I3): gói trích dẫn từ kênh Claude Duet đã nhận qua `tools/nhan_hop_thu_duet.py` — sổ
+# `state/hop-thu-duet.json`, hoặc sổ TẠM của giao dịch nhận (biến `EBM_HOP_THU_DUET_SO`) — sinh thư mục «05 Claude Duet/» trong
+# CÙNG lượt sinh vault. Cờ `EBM_HOP_THU_DUET` TẮT mặc định ⇒ vault, manifest y hệt trước. Không nạp được ⇒ lớp TẮT.
+try:
+    HTD = nap_module(Path(__file__).with_name("nhan_hop_thu_duet.py"), "nhan_hop_thu_duet")
+except Exception:  # noqa: BLE001
+    HTD = None
+
+
+def hop_thu_bat(env: dict | None = None, home: Path | None = None) -> bool:
+    return HTD is not None and HTD.bat(env, home)[0]
+
+
+def chuan_bi_hop_thu(goc: Path) -> dict | None:
+    """Sổ hòm thư Claude Duet cho lượt này: {"so", "loi", "van_tay"}; None khi cờ TẮT. Sổ hỏng ⇒ so None + lời báo (trang ghi ⚪)."""
+    if not hop_thu_bat():
+        return None
+    so, loi = HTD.doc_so(HTD.duong_so(goc))
+    return {"so": so, "loi": loi, "van_tay": HTD.van_tay_so(so, loi)}
+
 TRANG_THAI_TOM_TAT = ("co", "chua-co", "khong-do-duoc")
 
 
@@ -2830,6 +2851,9 @@ def da_cu(vault: Path, goc: Path, bay_gio: dt.datetime) -> tuple[bool, str]:
     if so_hop_nhat_bat():
         if van_tay_so_hop_nhat(goc) != (mf.get("so_khoang_trong") or {}).get("van_tay"):
             return True, "sổ khoảng trống hợp nhất chưa có hoặc đầu vào của nó đã đổi"
+    if hop_thu_bat():
+        if chuan_bi_hop_thu(goc)["van_tay"] != (mf.get("hop_thu_duet") or {}).get("van_tay"):
+            return True, "sổ hòm thư Claude Duet chưa có hoặc đã đổi (%s)" % HTD.THU_MUC_VAULT
     if VD is not None and (mf.get("van_de") or {}).get("phien_ban") != VD.PHIEN_BAN:
         return True, "lớp hồ sơ vấn đề lâm sàng chưa có hoặc đã đổi khuôn (%s)" % VD.THU_MUC
     if DCC is not None:
@@ -3047,6 +3071,13 @@ def _chay_chinh(a, bay_gio: dt.datetime | None = None, ham_cong=chay_cong) -> in
         ban_moi = dung_ban_sao(duoc, khong, nguon_rut, hom_nay, de_tai, mf.get("de_tai"), kho_tom_tat=kho_tt, anh_doi_chieu=anh_dc,
                                viec_cho=viec_cho, ung_vien=ung_vien, chuyen_khoa=(cay_ck, phieu_ck), dong_chay=dong_chay,
                                xung_dot=xung_dot, co_quet_xung_dot=MC is not None, vong=vong)
+        htd = chuan_bi_hop_thu(goc)          # I2+I3: None khi cờ hòm thư Claude Duet TẮT
+        if htd is not None:
+            # cùng lượt, cùng cửa ra chung (chuẩn trình bày) và cùng biên quét PII bên dưới như mọi ghi chú khác
+            chu_de_vault = {Path(r).stem for r in ban_moi if r.startswith(THU_MUC_CHU_DE + "/") and r.endswith(".md")}
+            for rel, van in HTD.dung_trang(htd["so"], chu_de_vault, htd["loi"],
+                                           dau={"ebm_sinh_tu_dong": True, "ebm_khuon": PHIEN_BAN_KHUON}).items():
+                ban_moi[rel] = TBC.chuan_hoa_md(van)
         che_do_pii, loi_co_pii = QP.doc_che_do() if QP is not None else ("bao", "")
         ban_moi, ket_pii = ap_quet_pii(ban_moi, che_do_pii)     # BIÊN GHI VAULT: quét PII ngay trước khi ghi (nhóm C)
         if skt is not None and skt.get("so") is not None:
@@ -3099,6 +3130,8 @@ def _chay_chinh(a, bay_gio: dt.datetime | None = None, ham_cong=chay_cong) -> in
                 if not kq["loi"]:
                     duong_so = goc / "state" / SKT.TEN_TEP
                     VKT.ghi_nguyen_tu(duong_so, VKT.giu_ngay(skt["so"], SKT.doc_so(duong_so)))
+            if htd is not None:
+                manifest["hop_thu_duet"] = {"van_tay": htd["van_tay"]}
             if vong is not None:
                 manifest["vong_khoang_trong"] = {"van_tay": van_tay_vong(goc)}
                 if vong.get("so") is not None and not kq["loi"]:
