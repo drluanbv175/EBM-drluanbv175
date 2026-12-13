@@ -974,6 +974,32 @@ def _tai_vi_tri_upw(pm: str, url: str, gom, _rq, *, doi: str = "", tieu_de: str 
     return True, f"  ✓ Unpaywall: {pm} → HTML ({dem_tu(vb)} từ chữ thật; định danh: {ly})"
 
 
+SO_UPW_DA_THU = "upw-da-thu.txt"
+HAN_SO_UPW_NGAY = 30
+
+
+def ghi_so_upw_da_thu(kho: Path, ket_qua: dict[str, str], hom_nay: date | None = None) -> None:
+    """Sổ «Unpaywall ĐÃ HỎI» — dòng «PMID yyyy-mm-dd kết-luận» (bác sĩ 13/12/2026: «Kết hợp làn Chrome và Pubmed,làn Chrome chỉ
+    thực hiện khi các kết nối khác không thể có được trích dẫn và toàn văn»). Cổng `phien_uy_quyen_chrome.ket_noi_may` đọc sổ này
+    cùng `khong-oa.txt`: chỉ PMID mà PubMed/PMC VÀ Unpaywall đã hỏi trong 30 ngày mà không cho toàn văn mới vào làn Chrome. Chỉ ghi
+    kết luận CHẮC (không DOI · không vị trí được lưu · chỉ URL sai bài · tải về không qua cổng · ok) — lỗi mạng không ghi (lượt sau
+    hỏi lại). Mục quá hạn rơi khỏi sổ; ghi nguyên tử."""
+    if not ket_qua:
+        return
+    hom_nay = hom_nay or date.today()
+    han = (hom_nay - __import__("datetime").timedelta(days=HAN_SO_UPW_NGAY)).isoformat()
+    tep = kho / SO_UPW_DA_THU
+    so: dict[str, tuple[str, str]] = {}
+    if tep.exists():
+        for dong in tep.read_text(encoding="utf-8").splitlines():
+            phan = dong.split()
+            if len(phan) >= 2 and phan[1] >= han:
+                so[phan[0]] = (phan[1], phan[2] if len(phan) > 2 else "")
+    for pm, kl in ket_qua.items():
+        so[pm] = (hom_nay.isoformat(), kl)
+    _ghi_nguyen_tu(tep, ("\n".join(f"{pm} {ngay} {kl}".rstrip() for pm, (ngay, kl) in sorted(so.items())) + "\n").encode("utf-8"))
+
+
 def tang_unpaywall(pmids: list[str], gom=None) -> tuple[int, list[str]]:
     """TẦNG 2 OA — Unpaywall (bác sĩ duyệt gói ② 19/08): bài không có bản PMC vẫn
     thường có bản OA HỢP PHÁP ở repository (bản tác giả tự lưu, Gold OA ngoài PMC).
@@ -993,10 +1019,12 @@ def tang_unpaywall(pmids: list[str], gom=None) -> tuple[int, list[str]]:
     SAI_BAI_UNPAYWALL.clear()
     so_sai_bai = doc_so_url_sai_bai(KHO)
     trang_thai: dict = {}
+    da_hoi: dict[str, str] = {}   # PMID → kết luận CHẮC của Unpaywall (sổ upw-da-thu.txt)
     for pm in pmids:
         try:  # DOI qua NCBI esummary, NCBI chặn/lỗi ⇒ Europe PMC
             doi = doi_cua_pmid(pm, email, trang_thai)
             if not doi:
+                da_hoi[pm] = "khong_doi"
                 con_thieu.append(pm)
                 continue
             uj = _json.loads(_rq.urlopen(
@@ -1007,6 +1035,7 @@ def tang_unpaywall(pmids: list[str], gom=None) -> tuple[int, list[str]]:
                 if ly_do:
                     BO_QUA_UNPAYWALL.append((pm, doi, ly_do))
                     print(f"  ⛔ Unpaywall {pm}: KHÔNG lưu — {ly_do}")
+                da_hoi[pm] = "dieu_khoan" if ly_do else "khong_vi_tri_oa"
                 con_thieu.append(pm)
                 continue
             # SỔ URL SAI BÀI (02/11/2026): URL đã trả bản sai bài/không kiểm được định danh còn hạn ⇒ không tải lại
@@ -1016,27 +1045,36 @@ def tang_unpaywall(pmids: list[str], gom=None) -> tuple[int, list[str]]:
                 print(f"  ⏭ Unpaywall {pm}: bỏ {url[:80]} — sổ {SO_URL_SAI_BAI} ghi {muc.get('loai')} ngày {muc.get('ngay')}")
                 ds_url.remove(url)
             if not ds_url:
+                da_hoi[pm] = "sai_bai"
                 con_thieu.append(pm)
                 continue
             tieu_de = str(uj.get("title") or "")
-            luu, bao = False, []
+            luu, bao, co_loi = False, [], False
             for url in ds_url:
                 try:
                     luu, tin = _tai_vi_tri_upw(pm, url, gom, _rq, doi=doi, tieu_de=tieu_de)
                 except Exception as exc:  # noqa: BLE001 — vị trí này hỏng thì thử vị trí kế
+                    co_loi = True
                     luu, tin = False, f"  ⚠ Unpaywall {pm}: {type(exc).__name__} ở {url[:80]} — thử vị trí kế"
                 bao.append(tin)
                 if luu:
                     break
             print("\n".join(bao[-1:] if luu else bao))
             if luu:
+                da_hoi[pm] = "ok"
                 moi_tai += 1
                 time.sleep(0.4)
             else:
+                if not co_loi:   # mọi vị trí đã tải mà không qua cổng ⇒ kết luận chắc; có lỗi mạng ⇒ lượt sau hỏi lại
+                    da_hoi[pm] = "khong_qua_cong"
                 con_thieu.append(pm)
         except Exception as exc:  # noqa: BLE001 — lỗi MỘT bài không giết cả lượt
             print(f"  ⚠ Unpaywall {pm}: {type(exc).__name__} — chưa lấy được, lần sau thử lại")
             con_thieu.append(pm)
+    try:
+        ghi_so_upw_da_thu(KHO, da_hoi)
+    except OSError as exc:   # sổ phụ hỏng không làm hỏng lượt gom — nhưng phải hiện ra
+        print(f"  ⚠ không ghi được sổ {SO_UPW_DA_THU} ({type(exc).__name__}) — làn Chrome sẽ coi các bài này là CHƯA hỏi Unpaywall")
     return moi_tai, con_thieu
 
 

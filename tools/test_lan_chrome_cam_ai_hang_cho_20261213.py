@@ -178,6 +178,10 @@ def test_lenh_hang_cho_that_in_cam_ai_cho_auajournals_va_ghi_pham_vi(tmp_path, m
         ("41000011", URL_AUA), ("41000012", "https://www.auajournals.org/doi/10.1097/JU.0000000000004322"),
         ("41000013", "https://journals.lww.com/a/b"), ("41000014", "https://doi.org/10.9999/y")], 1)]
     (goc / "derivatives" / "Vi-du_toan-van.md").write_text("\n".join(dong) + "\n", encoding="utf-8")
+    # Fixture hợp lệ theo luật 13/12/2026 (làn Chrome là cửa cuối): cả bốn bài đã hỏi PubMed/PMC + Unpaywall hôm nay, không có bản mở.
+    hom_nay = date.today().isoformat()
+    (kho / P.SO_PMC_DA_THU).write_text("".join(f"4100001{i} {hom_nay}\n" for i in range(1, 5)), encoding="utf-8")
+    (kho / P.SO_UPW_DA_THU).write_text("".join(f"4100001{i} {hom_nay} khong_vi_tri_oa\n" for i in range(1, 5)), encoding="utf-8")
     dtv = _DtvGia()
     dtv._khong_truy_cap = lambda k, h: {}
     monkeypatch.setattr(P, "KHO", kho)

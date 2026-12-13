@@ -189,9 +189,22 @@ def _kiem_co_cho(phien, pmid: str, url: str, doi: str, cho: int) -> tuple[int, s
         time.sleep(CHO_MOI_LAN)
 
 
+def ket_noi_may(phien, pmid: str) -> tuple[bool, str]:
+    """Cổng «kết nối máy trước» (bác sĩ 13/12/2026: làn Chrome chỉ khi PubMed/PMC/Unpaywall không cho toàn văn) — gọi ĐÚNG
+    `phien.ket_noi_may` (một nguồn luật). Phiên thiếu hàm ⇒ không được (fail-closed), không bao giờ coi như đã thử."""
+    f = getattr(phien, "ket_noi_may", None)
+    if not callable(f):
+        return False, "phiên uỷ quyền thiếu cổng ket_noi_may — không xác minh được kết nối máy (fail-closed)"
+    return f(str(pmid))
+
+
 def lenh_toan_van(pmid: str, url: str, doi: str, cau_hinh_tay: str | None, cho: int, *, phien=None,
                   cau_hinh: dict | None = None) -> int:
     phien = phien or _nap("phien_uy_quyen_chrome")
+    duoc, ly_kn = ket_noi_may(phien, pmid)
+    if not duoc:
+        print(f"✗ {pmid}: {ly_kn}")
+        return MA_TU_CHOI
     ma, ly = _kiem_co_cho(phien, pmid, url, doi, cho)
     print(f"{'✓' if ma == 0 else '✗'} {pmid}: {ly}")
     if ma != 0:
@@ -419,11 +432,40 @@ def in_khoang_trong(kt: list[dict], loi: str, chi_tiet: bool, nhom_nxb: list | N
         print(f"  • {cd} — {len(nhom)} bài: " + ", ".join(x["pmid"] for x in nhom[:8]) + (" …" if len(nhom) > 8 else ""))
     pm = [x["pmid"] for x in kt]
     print("Trình tự (không để sót):")
-    print(f"  ① làn gom OA hợp lệ trước: python3 tools/gom_toan_van_dashboard.py --pmid {' '.join(pm[:6])} --unpaywall")
+    print("  ① kết nối máy trước (bác sĩ 13/12: làn Chrome chỉ khi PubMed/PMC/Unpaywall không cho toàn văn): bảng trên chỉ gồm bài "
+          f"kết nối máy ĐÃ hỏi mà không cho toàn văn; bài chưa hỏi ở dòng «① Chưa vào làn Chrome» — "
+          f"python3 tools/gom_toan_van_dashboard.py --pmid {' '.join(pm[:6])} --unpaywall chạy lại an toàn")
     print("  ② còn thiếu ⇒ LÀN CHROME: bác sĩ mở phiên `python3 tools/phien_uy_quyen_chrome.py --mo \"<nguyên văn lời bác sĩ>\"`, "
           "Claude mở URL trong Chrome của bác sĩ (bác sĩ tự bấm xác minh/đăng nhập), rồi "
           "`python3 tools/lan_chrome.py toan-van --pmid <P> --url <URL sau chuyển hướng>` → `nhan`; trần 20 bài/miền, nhịp 60 giây.")
     print("  ③ có toàn văn ⇒ bản nối tiếp chỉ khi bác sĩ duyệt phiếu + đặt trần token (TQ-08) — `hang_cho_ban_noi_tiep.py`.")
+
+
+def tach_ket_noi_may(ds: list[dict], kt: list[dict], phien) -> tuple[list[dict], list[dict], list[dict]]:
+    """(bài dashboard được vào làn, ứng viên khoảng trống được vào làn, bài CHƯA qua kết nối máy). Mỗi bài mang
+    `ket_noi_may` (lý do) + `san_sang_chrome` (bool) cho tệp JSON. Bác sĩ 13/12/2026: làn Chrome là CỬA CUỐI — bài chưa hỏi
+    PubMed/PMC/Unpaywall hoặc đã có toàn văn từ đó KHÔNG nằm trong bảng làn Chrome, mà ở dòng ① (không bài nào rơi mất)."""
+    chua: list[dict] = []
+    ra: list[list[dict]] = [[], []]
+    for i, nhom in enumerate((ds, kt)):
+        for x in nhom:
+            duoc, ly = ket_noi_may(phien, x["pmid"])
+            x["ket_noi_may"], x["san_sang_chrome"] = ly, duoc
+            (ra[i] if duoc else chua).append(x)
+    return ra[0], ra[1], chua
+
+
+def in_chua_ket_noi_may(chua: list[dict], phien) -> None:
+    """Dòng ① — bài làn Chrome CHƯA nhận: kết nối máy chưa hỏi (kèm lệnh đủ PMID) hoặc đã cho toàn văn. Có bài thì luôn in."""
+    if not chua:
+        return
+    da_co = [x["pmid"] for x in chua if getattr(phien, "KHONG_CAN_CHROME", "không cần làn Chrome") in str(x.get("ket_noi_may"))]
+    can_hoi = [x["pmid"] for x in chua if x["pmid"] not in set(da_co)]
+    print(f"① Chưa vào làn Chrome — {len(chua)} bài: {len(can_hoi)} chưa hỏi kết nối máy (PubMed/PMC + Unpaywall, "
+          f"{getattr(phien, 'HAN_KET_NOI_MAY_NGAY', 30)} ngày)" + (f" · {len(da_co)} đã có toàn văn từ kết nối máy" if da_co else "")
+          + ".")
+    if can_hoi:
+        print(f"   chạy trước: python3 tools/gom_toan_van_dashboard.py --pmid {' '.join(can_hoi)} --unpaywall")
 
 
 def lenh_hang_cho(mien: str | None, ra_json: Path | None, khoang_trong: bool = False) -> int:
@@ -445,19 +487,23 @@ def lenh_hang_cho(mien: str | None, ra_json: Path | None, khoang_trong: bool = F
     kt, loi_kt = _hang_cho_khoang_trong({x["pmid"] for x in ds})
     if mien:
         kt = [x for x in kt if x["mien"] == mien.lower()]
+    ds, kt, chua = tach_ket_noi_may(ds, kt, phien)
     duoc = set(phien.nxb_duoc_luu(dtv, date.today()))
     nhom_kt = nhom_khoang_trong_theo_nxb(kt, phien, dtv, duoc)
     if khoang_trong:
         in_khoang_trong(kt, loi_kt, True, nhom_kt)
+        chua_kt = [x for x in chua if x.get("nguon_hang_cho") == NGUON_KHOANG_TRONG]
+        in_chua_ket_noi_may(chua_kt, phien)
         if ra_json:
-            ra_json.write_text(json.dumps(kt, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+            ra_json.write_text(json.dumps(kt + chua_kt, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
             print(f"Đã ghi {ra_json}")
         return MA_KHONG_DO if loi_kt else MA_OK
     ch = doc_cau_hinh()
     theo: dict[str, list[dict]] = {}
     for x in ds:
         theo.setdefault(x["mien"] or "(không URL)", []).append(x)
-    print(f"Hàng chờ làn Chrome — {len(ds)} bài chưa có toàn văn (đã trừ {len(co)} có trong kho, {len(khong)} ghi không quyền).")
+    print(f"Hàng chờ làn Chrome — {len(ds)} bài kết nối máy không cho toàn văn (đã trừ {len(co)} có trong kho, {len(khong)} ghi "
+          f"không quyền, {len(chua)} chưa qua kết nối máy).")
     print(f"{'miền':34s} {'bài':>4s}  áp/cân/chưa/tk   cấu hình   phạm vi phiên")
     for host, nhom in sorted(theo.items(), key=lambda kv: (min(x["uu_tien"] for x in kv[1]), -len(kv[1]))):
         dem = [sum(1 for x in nhom if x["uu_tien"] == i) for i in range(4)]
@@ -466,8 +512,9 @@ def lenh_hang_cho(mien: str | None, ra_json: Path | None, khoang_trong: bool = F
         pv = tom_pham_vi(nhom, phien, dtv, duoc, cau_hinh=ch)
         print(f"{host[:34]:34s} {len(nhom):4d}  {'/'.join(map(str, dem)):14s}   {cfg[:9]:9s}  {pv}")
     in_khoang_trong(kt, loi_kt, False)
+    in_chua_ket_noi_may(chua, phien)
     if ra_json:
-        ra_json.write_text(json.dumps(ds + kt, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        ra_json.write_text(json.dumps(ds + kt + chua, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
         print(f"Đã ghi {ra_json}")
     return MA_OK
 

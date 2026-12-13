@@ -52,7 +52,8 @@ import json
 import os
 import re
 import sys
-from datetime import datetime
+import time
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 for _s in (sys.stdout, sys.stderr):
@@ -408,6 +409,72 @@ def kiem(pmid: str, url: str, doi: str = "", *, bay_gio: datetime | None = None,
     return 0, f"được — phiên {d['ma']}, {ten}, {mien}"
 
 
+# ───────── CỔNG «KẾT NỐI MÁY TRƯỚC» (bác sĩ 13/12/2026 chiều) ─────────
+# Lời bác sĩ (nguyên văn): «Kết hợp làn Chrome và Pubmed,làn Chrome chỉ thực hiện khi các kết nối khác không thể có được trích dẫn
+# và toàn văn». Trước đó `lan_chrome hang-cho` chỉ IN gợi ý «① gom OA trước» — không ai kiểm, nên một lượt làn Chrome chạy theo NXB
+# mà chưa hỏi PubMed/PMC/Unpaywall cho cả hàng chờ (tốn nhịp và trần 20 bài/miền cho bài có thể đã có bản mở). Nay làn Chrome là
+# CỬA CUỐI: PMID chỉ vào làn khi kết nối máy đã được hỏi trong HAN_KET_NOI_MAY_NGAY ngày và không cho toàn văn.
+LOI_BAC_SI_KET_NOI_MAY = ("Kết hợp làn Chrome và Pubmed,làn Chrome chỉ thực hiện khi các kết nối khác không thể có được trích dẫn "
+                          "và toàn văn")
+HAN_KET_NOI_MAY_NGAY = 30
+SO_PMC_DA_THU = "khong-oa.txt"     # `gom_toan_van_dashboard` ghi «PMID yyyy-mm-dd»: PubMed/PMC (NCBI · Europe PMC) không cho bản mở
+SO_UPW_DA_THU = "upw-da-thu.txt"   # `gom_toan_van_dashboard.tang_unpaywall` ghi «PMID yyyy-mm-dd kết-luận» khi Unpaywall có kết luận
+KHONG_CAN_CHROME = "không cần làn Chrome"   # đuôi lý do khi kết nối máy ĐÃ cho toàn văn
+_XML_PMC = re.compile(r"PMID-(\d{1,9})_PMC\d+\.xml", re.I)
+_SO_DEM: dict = {}
+
+
+_DEM_TOI_THIEU_NS = 2_000_000_000   # tệp sửa trong 2 giây gần nhất KHÔNG đệm (đồng hồ tệp Windows thô ~15 ms)
+
+
+def doc_so_ngay(tep: Path) -> dict[str, tuple[str, str]]:
+    """{PMID: (ngày ISO, kết luận)} của một sổ dòng «PMID yyyy-mm-dd [kết-luận]». Vắng sổ ⇒ {}. Đệm theo (đường dẫn, mtime, cỡ)
+    vì `hang-cho` hỏi hàng trăm PMID một lượt — nhưng tệp vừa sửa (< 2 giây) luôn đọc lại, không đệm: ghi lại sổ ngay sau khi
+    đọc có thể giữ nguyên mtime (CI Windows 13/12/2026 đọc trúng bản đệm cũ)."""
+    try:
+        st = tep.stat()
+    except OSError:
+        return {}
+    khoa = (st.st_mtime_ns, st.st_size)
+    dem = _SO_DEM.get(str(tep))
+    if dem and dem[0] == khoa:
+        return dem[1]
+    ra: dict[str, tuple[str, str]] = {}
+    for dong in tep.read_text(encoding="utf-8").splitlines():
+        phan = dong.split()
+        if phan and re.fullmatch(r"\d{1,9}", phan[0]):
+            ra[phan[0]] = (phan[1] if len(phan) > 1 else "", phan[2] if len(phan) > 2 else "")
+    if time.time_ns() - st.st_mtime_ns >= _DEM_TOI_THIEU_NS:
+        _SO_DEM[str(tep)] = (khoa, ra)
+    else:
+        _SO_DEM.pop(str(tep), None)
+    return ra
+
+
+def ket_noi_may(pmid: str, *, kho: Path | None = None, hom_nay: date | None = None) -> tuple[bool, str]:
+    """(được vào làn Chrome không, lý do). ĐƯỢC chỉ khi CẢ HAI kết nối máy đã hỏi PMID này trong HAN_KET_NOI_MAY_NGAY ngày mà không
+    cho toàn văn: PubMed/PMC (sổ `khong-oa.txt`) và Unpaywall (sổ `upw-da-thu.txt`, kết luận khác «ok»). Kho đã có XML PMC hoặc sổ
+    Unpaywall ghi «ok» ⇒ KHÔNG cần làn Chrome. Kho vắng ⇒ không xác minh được ⇒ không được (fail-closed)."""
+    kho = kho or KHO
+    hom_nay = hom_nay or date.today()
+    pm = str(pmid or "")
+    if not kho.is_dir():
+        return False, f"⚪ không thấy kho {kho} — không xác minh được kết nối máy (fail-closed)"
+    co_xml = sorted(q.name for q in kho.glob(f"PMID-{pm}_PMC*.xml") if _XML_PMC.fullmatch(q.name))
+    if co_xml:
+        return False, f"đã có toàn văn từ PubMed/PMC ({co_xml[0]}) — {KHONG_CAN_CHROME}"
+    han = (hom_nay - timedelta(days=HAN_KET_NOI_MAY_NGAY)).isoformat()
+    pmc = doc_so_ngay(kho / SO_PMC_DA_THU).get(pm, ("", ""))[0]
+    upw_ngay, upw_kl = doc_so_ngay(kho / SO_UPW_DA_THU).get(pm, ("", ""))
+    if upw_kl == "ok" and upw_ngay >= han:
+        return False, f"Unpaywall đã cho toàn văn ngày {upw_ngay} — {KHONG_CAN_CHROME}"
+    thieu = [ten for ten, ngay in (("PubMed/PMC", pmc), ("Unpaywall", upw_ngay)) if not ngay or ngay < han]
+    if thieu:
+        return False, (f"chưa hỏi kết nối máy {' + '.join(thieu)} trong {HAN_KET_NOI_MAY_NGAY} ngày — chạy trước: "
+                       f"python3 tools/gom_toan_van_dashboard.py --pmid {pm} --unpaywall (bác sĩ 13/12: «{LOI_BAC_SI_KET_NOI_MAY}»)")
+    return True, f"kết nối máy không cho toàn văn (PubMed/PMC {pmc} · Unpaywall {upw_ngay}: {upw_kl or '—'}) ⇒ làn Chrome"
+
+
 _GOM_TV = None
 
 
@@ -625,6 +692,10 @@ def main(argv: list[str] | None = None) -> int:
         ma, tb = mo(a.mo)
     elif a.kiem:
         ma, tb = kiem(a.kiem, a.url, a.doi)
+        if ma == 0:   # làn Chrome là CỬA CUỐI (bác sĩ 13/12): kết nối máy chưa hỏi/đã cho toàn văn ⇒ từ chối
+            duoc, ly_kn = ket_noi_may(a.kiem)
+            if not duoc:
+                ma, tb = 3, ly_kn
     elif a.nhan:
         if not a.tep:
             print("✗ --nhan cần --tep")

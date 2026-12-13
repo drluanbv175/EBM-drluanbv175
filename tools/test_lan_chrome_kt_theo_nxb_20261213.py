@@ -115,5 +115,5 @@ def test_lenh_hang_cho_nhom_truoc_khi_in_va_ghi_json():
     i_nhom = dong.index("nhom_kt = nhom_khoang_trong_theo_nxb(kt, phien, dtv, duoc)")
     assert dong.index("duoc = set(phien.nxb_duoc_luu(dtv, date.today()))") < i_nhom
     assert "in_khoang_trong(kt, loi_kt, True, nhom_kt)" in dong, "--khoang-trong phải in bảng NXB"
-    i_ghi = dong.index('ra_json.write_text(json.dumps(kt, ensure_ascii=False, indent=1) + "\\n", encoding="utf-8")')
+    i_ghi = dong.index('ra_json.write_text(json.dumps(kt + chua_kt, ensure_ascii=False, indent=1) + "\\n", encoding="utf-8")')
     assert i_nhom < i_ghi, "gắn `nxb` cho từng bài TRƯỚC khi ghi JSON"
