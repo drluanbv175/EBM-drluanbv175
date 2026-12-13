@@ -382,7 +382,8 @@ def _hang_cho_khoang_trong(da_co: set[str]) -> tuple[list[dict], str]:
         kts, tep, uv, loi = hcb.thu_thap(goc)
         if loi:
             return [], f"⚪ không có dữ liệu kho: {loi}"
-        hc = hcb.danh_dau_toan_van(hcb.lap_hang_cho(kts, uv, tep, None), hcb.kho_toan_van(goc))
+        # Sổ ứng viên ĐÃ XEM + cờ ĐÃ TRÍCH (13/12/2026): ứng viên giả không vào phiếu ⇒ không tới làn Chrome.
+        hc = hcb.danh_dau_toan_van(hcb.lap_hang_cho(kts, uv, tep, None, hcb._tim().doc_so_da_xem(goc)), hcb.kho_toan_van(goc))
     except Exception as exc:  # noqa: BLE001 — cảm biến hỏng phải hiện ra, không im như 0
         return [], f"⚪ không đo được ({type(exc).__name__})"
     if hc is None:

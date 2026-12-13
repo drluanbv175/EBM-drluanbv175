@@ -142,8 +142,9 @@ def test_bao_cao_phieu_noi_lan_chrome(capsys):
 
 
 def test_main_that_su_gan_toan_van_tu_kho():
-    assert "hc = danh_dau_toan_van(lap_hang_cho(kts, uv, tep, uoc_tinh_tham_khao()), kho_toan_van(goc))" in \
-        _dong_thi_hanh("hang_cho_ban_noi_tiep.py"), "KN-05: main phải đo toàn văn thật"
+    # 13/12/2026: main còn đọc sổ ứng viên đã xem (test_ung_vien_da_trich_da_xem_20261213.py) — vẫn đo toàn văn thật.
+    assert "hc = danh_dau_toan_van(lap_hang_cho(kts, uv, tep, uoc_tinh_tham_khao(), _tim().doc_so_da_xem(goc)), " \
+           "kho_toan_van(goc))" in _dong_thi_hanh("hang_cho_ban_noi_tiep.py"), "KN-05: main phải đo toàn văn thật"
 
 
 # ───────────────────────────── ③ hàng chờ làn Chrome ─────────────────────────────

@@ -17,6 +17,10 @@ PHIẾU — mỗi chủ đề (dashboard hiện hành) có ≥ 1 khoảng trốn
   • nhãn rút bài bắt đầu bằng «✓» (do chuỗi 3 tầng ghi). «⚠️ chưa kiểm rút bài» hay nhãn rút/quan ngại ⇒ không vào.
   Mỗi phiếu: chủ đề · tệp dashboard · các khoảng trống (loại, hạng, nguồn, năm nguồn) · ứng viên · ước tính token.
   Mọi loại khoảng trống (🔴 ⛔ 🟡 ⚖) đều xét — ứng viên giải quyết được bất kỳ loại nào.
+  KHÔNG TRÌNH LẠI (13/12/2026 — đọc 6 phiếu/7 ứng viên thấy hầu hết là ứng viên giả): ứng viên ĐÃ TRÍCH trong dashboard hiện hành
+  cùng chủ đề (vd APAGE 41057234 ở ITEM-09/13 Polyp dạ dày) và ứng viên ĐÃ XEM (sổ `state/ung-vien-khoang-trong-da-xem.json`, kết
+  luận lạc đề/không đủ/đã trích) không vào phiếu — liệt kê kèm nhãn ở `ung_vien_khong_trinh`; khoảng trống chỉ còn ứng viên như
+  vậy không lập phiếu. Luật và sổ ở `tim_chung_cu_khoang_trong.py` (`phan_ung_vien`, `--da-xem`).
 ƯỚC TÍNH TOKEN: repo KHÔNG có số đo token theo lượt cho một bản nối tiếp ⇒ `so_do: null` kèm «⚪ chưa có số đo»; ghi kèm
 ước tính tham khảo sẵn có `UOC_TINH_NOI_TIEP` của `tools/cap_nhat_thang_thu_muc_endnote.py` (đọc bằng `ast`, không nạp mô-đun)
 và nói rõ nguồn — không bịa số.
@@ -212,16 +216,22 @@ def danh_dau_toan_van(hc: dict | None, kho: tuple[set, set] | None) -> dict | No
 
 
 def lap_hang_cho(kts: list, ung_vien: dict | None, tep_theo_slug: dict | None = None,
-                 tham_khao: tuple | None = None) -> dict | None:
-    """Hàm chính THUẦN. Tệp ứng viên None/sai khuôn ⇒ None (⚪ không đo được — KHÔNG phải 0 phiếu)."""
+                 tham_khao: tuple | None = None, da_xem: dict | None = None) -> dict | None:
+    """Hàm chính THUẦN. Tệp ứng viên None/sai khuôn ⇒ None (⚪ không đo được — KHÔNG phải 0 phiếu).
+    `da_xem`: sổ ứng viên đã xem (`tim_chung_cu_khoang_trong.doc_so_da_xem`; None ⇒ ⚪ không lọc). Ứng viên ĐÃ TRÍCH trong dashboard
+    hiện hành (`g.da_trich`) hoặc ĐÃ XEM ở mọi khoá vòng của khoảng trống (`g.khoa_vong`) KHÔNG vào phiếu — liệt kê kèm nhãn ở
+    `ung_vien_khong_trinh`; khoảng trống chỉ còn ứng viên như vậy không lập phiếu (13/12/2026)."""
     uv = _kt().kiem_ung_vien(ung_vien)
     if uv is None:
         return None
     ket = uv.get("ket") or {}
     KT = _kt()
+    T = _tim()
     dem = {"khoang_trong": len(kts), "chua_tim": 0, "khong_hoi_duoc": 0, "khong_ro_nam_nguon": 0,
-           "khong_phai_sr_ma_guideline": 0, "khong_moi_hon": 0, "chua_ro_rut_bai": 0, "khoang_trong_co_ung_vien": 0}
+           "khong_phai_sr_ma_guideline": 0, "khong_moi_hon": 0, "chua_ro_rut_bai": 0, "khoang_trong_co_ung_vien": 0,
+           "ung_vien_da_trich": 0, "ung_vien_da_xem": 0, "khoang_trong_chi_ung_vien_cu": 0, "khoang_trong_chua_gan_co_trich": 0}
     theo_slug: dict = {}
+    khong_trinh: list = []
     for g in kts:
         rec = ket.get(g.khoa_nguon) if g.khoa_nguon else None
         if not isinstance(rec, dict):
@@ -240,15 +250,31 @@ def lap_hang_cho(kts: list, ung_vien: dict | None, tep_theo_slug: dict | None = 
             dem[k] += v
         if not ds:
             continue
-        dem["khoang_trong_co_ung_vien"] += 1
+        da_trich = getattr(g, "da_trich", None)
+        khoa_vong = getattr(g, "khoa_vong", None) or {}
+        if da_trich is None:
+            dem["khoang_trong_chua_gan_co_trich"] += 1
+        co_moi = False
         for slug in sorted({m.slug for m in g.muc}):
             mm = [m for m in g.muc if m.slug == slug]
+            khoa = [khoa_vong.get("%s#%d" % (m.slug, m.idx)) for m in mm]
+            moi, cu, xem = T.phan_ung_vien(ds, (da_trich or {}).get(slug) if da_trich is not None else None,
+                                           khoa if all(khoa) else [], da_xem)
+            dem["ung_vien_da_trich"] += len(cu)
+            dem["ung_vien_da_xem"] += len(xem)
+            for u in cu + xem:
+                khong_trinh.append({"chu_de": slug, "khoa_gom": g.khoa_gom, "muc": [m.idx for m in mm], "pmid": u["pmid"],
+                                    "loai": u.get("loai"), "nam": u.get("nam"), "nhan": T.nhan_khong_trinh(u)})
+            if not moi:
+                continue
+            co_moi = True
             theo_slug.setdefault(slug, []).append({
                 "khoa_gom": g.khoa_gom, "hang": g.hang, "diem": g.diem,
                 "loai": list(g.loai), "bieu_tuong": "".join(KT.LOAI[x][0] for x in g.loai if x in KT.LOAI),
                 "muc": [m.idx for m in mm], "tieu_de_muc": str(mm[0].tieu_de)[:160],
                 "nguon": g.khoa_nguon, "nam_goc": int(rec["nam_goc"]), "tieu_de_nguon": rec.get("tieu_de_goc"),
-                "ung_vien": ds})
+                "ung_vien": moi})
+        dem["khoang_trong_co_ung_vien" if co_moi else "khoang_trong_chi_ung_vien_cu"] += 1
     phieu = []
     for slug, kt_ds in theo_slug.items():
         kt_ds.sort(key=lambda x: (x["hang"], x["khoa_gom"]))
@@ -266,7 +292,10 @@ def lap_hang_cho(kts: list, ung_vien: dict | None, tep_theo_slug: dict | None = 
                                "van_tay": KT.van_tay_ung_vien(uv)},
             "tran_ngan_sach": None, "tran_ngan_sach_trang_thai": CHO_TRAN,
             "chay_agent": "KHÔNG — công cụ chỉ lập phiếu; agent chỉ chạy khi bác sĩ duyệt trong chat",
-            "so_phieu": len(phieu), "tong_uoc_tinh_token": o_uoc_tinh(tham_khao, len(phieu)), "dem": dem, "phieu": phieu}
+            "so_phieu": len(phieu), "tong_uoc_tinh_token": o_uoc_tinh(tham_khao, len(phieu)), "dem": dem, "phieu": phieu,
+            "so_da_xem": {"tep": "state/%s" % T.TEN_TEP_DA_XEM, "do_duoc": da_xem is not None,
+                          "so_ket_luan": sum(len(v) for v in ((da_xem or {}).get("muc") or {}).values())},
+            "ung_vien_khong_trinh": sorted(khong_trinh, key=lambda x: (x["chu_de"], x["pmid"], x["khoa_gom"]))}
 
 
 def gop_voi_cu(moi: dict, cu: object) -> dict:
@@ -325,6 +354,16 @@ def in_bao_cao(hc: dict | None, che_do: str, so_kt: int) -> None:
     if d["chua_ro_rut_bai"]:
         print("  → %d ứng viên «chưa kiểm rút bài» bị loại khỏi phiếu — tra lại rút bài (không tìm lại PubMed): "
               "python3 tools/tim_chung_cu_khoang_trong.py --kiem-rut --ghi" % d["chua_ro_rut_bai"])
+    sx = hc.get("so_da_xem") or {}
+    print("  Ứng viên KHÔNG trình (vẫn liệt kê): đã trích trong dashboard hiện hành %d · đã xem %d · khoảng trống chỉ còn ứng viên "
+          "như vậy %d%s%s" % (d.get("ung_vien_da_trich", 0), d.get("ung_vien_da_xem", 0), d.get("khoang_trong_chi_ung_vien_cu", 0),
+                              "" if sx.get("do_duoc") else " · ⚪ sổ %s không đọc được — KHÔNG lọc ứng viên đã xem" % sx.get("tep"),
+                              (" · ⚪ %d khoảng trống chưa gắn được cờ trích" % d["khoang_trong_chua_gan_co_trich"])
+                              if d.get("khoang_trong_chua_gan_co_trich") else ""))
+    for x in (hc.get("ung_vien_khong_trinh") or [])[:12]:
+        print("    ◦ %s · PMID %s — %s" % (x["chu_de"], x["pmid"], x["nhan"][:150]))
+    if len(hc.get("ung_vien_khong_trinh") or []) > 12:
+        print("    ◦ … và %d nữa (đủ ở state/%s → ung_vien_khong_trinh)" % (len(hc["ung_vien_khong_trinh"]) - 12, TEN_TEP))
     t = hc["tong_uoc_tinh_token"]
     print("  PHIẾU: %d chủ đề · token: %s%s · trần ngân sách: %s · agent: KHÔNG chạy" % (
         hc["so_phieu"], t["nhan"], (" (tham khảo ≈ %s–%s triệu)" % tuple(str(x).replace(".", ",") for x in
@@ -359,7 +398,7 @@ def main(argv: list[str] | None = None) -> int:
     if loi:
         print("⚪ Không có dữ liệu kho: %s" % loi)
         return 3
-    hc = danh_dau_toan_van(lap_hang_cho(kts, uv, tep, uoc_tinh_tham_khao()), kho_toan_van(goc))
+    hc = danh_dau_toan_van(lap_hang_cho(kts, uv, tep, uoc_tinh_tham_khao(), _tim().doc_so_da_xem(goc)), kho_toan_van(goc))
     in_bao_cao(hc, "GHI" if a.ghi else "CHẠY KHÔ", len(kts))
     if hc is None:
         print("Cần bác sĩ kiểm chứng.")

@@ -47,8 +47,14 @@ Cách dùng:
 - `python3 tools/tim_chung_cu_khoang_trong.py --phong-nen` — phóng `--ghi` ở nền nếu `--kiem` báo cũ.
 - `python3 tools/tim_chung_cu_khoang_trong.py --kiem-rut [--ghi]` — chỉ tra lại rút bài cho ứng viên «chưa kiểm» của tệp đã có
   (theo lô 50 PMID, không tìm lại PubMed, giữ ngày tìm). `--kiem` báo cũ khi còn «chưa kiểm» để lượt nền tự tra lại.
+- `python3 tools/tim_chung_cu_khoang_trong.py --da-xem <PMID…> --ket-luan lac_de|khong_du|da_trich --ly-do "…" [--chu-de X]
+  [--item ITEM-xx | --khoa-vong <khoá>] [--ghi]` — ghi sổ ỨNG VIÊN ĐÃ XEM (`state/ung-vien-khoang-trong-da-xem.json`, 13/12/2026);
+  không mạng, không đổi tệp ứng viên. Cùng lúc, nơi tiêu thụ (`hang_cho_ban_noi_tiep` · `lan_chrome hang-cho --khoang-trong` ·
+  trạng thái `co_ung_vien` của `vong_khoang_trong`) gắn nhãn ứng viên ĐÃ TRÍCH trong dashboard hiện hành — xem khối «ứng viên ĐÃ
+  TRÍCH · sổ ứng viên ĐÃ XEM» trong tệp.
 
-Mã thoát: 0 ổn · 1 (`--kiem`) cũ/chưa có · 2 không hỏi được PubMed lần nào · 3 không có dữ liệu để tìm.
+Mã thoát: 0 ổn · 1 (`--kiem`) cũ/chưa có · 2 không hỏi được PubMed lần nào (`--da-xem`: sổ hỏng/tham số sai) · 3 không có dữ liệu
+để tìm (`--da-xem`: không thấy khoá vòng).
 """
 from __future__ import annotations
 
@@ -681,6 +687,7 @@ def nap_kho_khoang_trong(goc: Path, ung_vien: dict | None):
     trich = X.trich_theo_hub(de_tai, mf.get("de_tai")) if X.NC is not None else {}
     vao = X.vao_khoang_trong(duoc, pb, nguon_rut, {}, None)
     kts = KT.gom_khoang_trong(vao, {k: tuple(v) for k, v in (trich or {}).items()}, ung_vien)
+    gan_trich_va_khoa(kts, X.chu_de_vong(duoc, pb))
     return kts, frozenset(ids), len(duoc), None
 
 
@@ -689,6 +696,244 @@ def khoang_trong_hien_hanh(goc: Path, ung_vien: dict | None):
     Trả (kts, lỗi | None)."""
     kts, _ids, _so_duoc, loi = nap_kho_khoang_trong(goc, ung_vien)
     return kts, loi
+
+
+# ───────────────────────────── ứng viên ĐÃ TRÍCH · sổ ứng viên ĐÃ XEM (13/12/2026) ─────────────────────────────
+# Đo 13/12/2026 khi đọc 6 phiếu (7 ứng viên) của hàng chờ bản nối tiếp: hầu hết là ứng viên GIẢ — APAGE 2026 PMID 41057234 đã trích ở
+# ITEM-09/13 Polyp dạ dày mà vẫn được trình là ứng viên mới cho ITEM-05/14; ESO/EANS 2025 PMID 40401775 đã nằm trong `references` của
+# ITEM-14…21 BenhMachMauNao; số còn lại lạc đề hoặc không đủ đổi khoảng trống — và không chỗ nào nhớ kết luận, lượt sau trình lại.
+# Hai lớp lọc ở NƠI TIÊU THỤ (tệp ứng viên giữ nguyên kết quả tìm PubMed):
+# ① «đã trích»: PMID ứng viên có trong `pmid`/`source`/`references` của BẤT KỲ mục nào của dashboard HIỆN HÀNH cùng chủ đề — vẫn hiện,
+#   nhãn «đã trích ở ITEM-xx», KHÔNG tính là ứng viên mới (không lập phiếu, không nâng trạng thái `co_ung_vien` khi là ứng viên duy
+#   nhất). Bản cập nhật (PMID khác — `thay_ban_cu`) của bài đã trích là bài MỚI, không bị gắn cờ.
+# ② sổ «đã xem» `state/ung-vien-khoang-trong-da-xem.json`: {khoá vòng: {PMID: {ket_luan, ly_do, ngay, tieu_de}}}, khoá vòng theo
+#   `vong_khoang_trong.phan_muc`. Ứng viên đã có kết luận ở MỌI khoá vòng của khoảng trống trong chủ đề ⇒ không trình lại; bài mới
+#   hay phiên bản mới (PMID khác) vẫn trình. Ghi sổ CHỈ qua CLI `--da-xem` (chạy thử mặc định, `--ghi` mới ghi).
+# Bất đối xứng: chưa gắn được cờ trích (`da_trich` None) ⇒ không lọc gì; sổ hỏng ⇒ None ⇒ không lọc + báo ⚪, KHÔNG BAO GIỜ đè sổ hỏng.
+TEN_TEP_DA_XEM = "ung-vien-khoang-trong-da-xem.json"
+SCHEMA_DA_XEM = "ebm.ung_vien_khoang_trong_da_xem/1"
+KET_LUAN_DA_XEM = {"lac_de": "lạc đề", "khong_du": "không đủ để đổi khoảng trống", "da_trich": "đã trích trong dashboard"}
+_RE_PMID_TRICH = re.compile(r"(?:\bPMID\b\s*:?\s*|pubmed\.ncbi\.nlm\.nih\.gov/)(\d{1,9})\b", re.I)
+TRUONG_TRICH = ("source", "references")
+
+
+def _chuoi_trong(v) -> list:
+    """Mọi chuỗi trong một giá trị (chuỗi, danh sách, dict lồng)."""
+    if isinstance(v, str):
+        return [v]
+    if isinstance(v, dict):
+        return [s for x in v.values() for s in _chuoi_trong(x)]
+    if isinstance(v, (list, tuple)):
+        return [s for x in v for s in _chuoi_trong(x)]
+    return [str(v)] if isinstance(v, int) and not isinstance(v, bool) else []
+
+
+def pmid_trich_cua_muc(it) -> frozenset:
+    """PMID một mục dashboard ĐÃ TRÍCH: trường `pmid` (số) + mọi «PMID n» / URL PubMed trong `source` và `references`."""
+    if not isinstance(it, dict):
+        return frozenset()
+    ra = set()
+    p = str(it.get("pmid") or "").strip()
+    if re.fullmatch(r"\d{1,9}", p):
+        ra.add(p)
+    for k in ("pmid",) + TRUONG_TRICH:
+        for s in _chuoi_trong(it.get(k)):
+            ra.update(_RE_PMID_TRICH.findall(s))
+    return frozenset(ra)
+
+
+def chi_muc_trich(items) -> dict:
+    """{PMID: [mã mục, …]} của MỘT dashboard; mã mục = `id` («ITEM-13»), thiếu ⇒ «#<thứ tự>». Thuần, tất định."""
+    ra: dict = {}
+    for i, it in enumerate(items or [], 1):
+        if not isinstance(it, dict):
+            continue
+        ma = str(it.get("id") or "").strip() or "#%d" % i
+        for p in sorted(pmid_trich_cua_muc(it), key=int):
+            if ma not in ra.setdefault(p, []):
+                ra[p].append(ma)
+    return ra
+
+
+def _vkt():
+    return _nap("_vkt_tim_kt", "vong_khoang_trong.py")
+
+
+def gan_trich_va_khoa(kts: list, chu_de: dict, phan_muc=None) -> None:
+    """Gắn cho MỖI khoảng trống (tại chỗ): `da_trich` = {slug: chi_muc_trich(items)} của các chủ đề có mục thuộc khoảng trống, và
+    `khoa_vong` = {"<slug>#<idx>": khoá vòng} theo `vong_khoang_trong.phan_muc` (luật khoá DUY NHẤT). `chu_de` = `chu_de_vong`
+    ({slug: {lat_cat, items, …}}); chủ đề vắng ⇒ không có khoá/cờ cho mục đó (người dùng coi như chưa xem, không lọc)."""
+    phan_muc = phan_muc or _vkt().phan_muc
+    bo_dem: dict = {}
+    for g in kts:
+        g.da_trich = {s: bo_dem.setdefault(s, chi_muc_trich((chu_de.get(s) or {}).get("items")))
+                      for s in sorted({m.slug for m in g.muc}) if s in chu_de}
+        kv = {}
+        for m in g.muc:
+            p = phan_muc(g, m, chu_de)
+            if p:
+                kv["%s#%d" % (m.slug, m.idx)] = p[0]
+        g.khoa_vong = kv
+
+
+def duong_so_da_xem(goc: Path) -> Path:
+    return Path(goc) / "state" / TEN_TEP_DA_XEM
+
+
+def so_da_xem_rong() -> dict:
+    return {"schema": SCHEMA_DA_XEM, "_about": (
+        "Sổ ỨNG VIÊN KHOẢNG TRỐNG ĐÃ XEM: {khoá vòng: {PMID: kết luận}} — ứng viên đã có kết luận ở mọi khoá vòng của khoảng trống "
+        "không được trình lại trong hàng chờ bản nối tiếp (bài/phiên bản mới mang PMID khác vẫn trình). Ghi CHỈ qua "
+        "tools/tim_chung_cu_khoang_trong.py --da-xem … --ghi. Không đổi decision/gradeLevel. Cần bác sĩ kiểm chứng."), "muc": {}}
+
+
+def kiem_so_da_xem(d) -> dict | None:
+    """Sổ đúng khuôn ⇒ chính nó; sai khuôn ⇒ None (⚪). Mỗi mục: kết luận thuộc `KET_LUAN_DA_XEM`, PMID là số."""
+    if not (isinstance(d, dict) and d.get("schema") == SCHEMA_DA_XEM and isinstance(d.get("muc"), dict)):
+        return None
+    for khoa, theo in d["muc"].items():
+        if not (isinstance(khoa, str) and isinstance(theo, dict)):
+            return None
+        for p, r in theo.items():
+            if not (re.fullmatch(r"\d{1,9}", str(p)) and isinstance(r, dict) and r.get("ket_luan") in KET_LUAN_DA_XEM):
+                return None
+    return d
+
+
+def doc_so_da_xem(goc: Path) -> dict | None:
+    """Sổ đã xem: tệp vắng ⇒ sổ rỗng (chưa xem gì); tệp hỏng/sai khuôn ⇒ None (⚪ — người dùng KHÔNG lọc, KHÔNG ghi đè)."""
+    p = duong_so_da_xem(goc)
+    if not p.exists():
+        return so_da_xem_rong()
+    try:
+        return kiem_so_da_xem(json.loads(p.read_text(encoding="utf-8")))
+    except (OSError, ValueError):
+        return None
+
+
+def tra_da_xem(so: dict | None, khoa: str, pmid: str) -> dict | None:
+    r = ((((so or {}).get("muc") or {}).get(khoa)) or {}).get(str(pmid))
+    return r if isinstance(r, dict) else None
+
+
+def phan_ung_vien(ds: list, trich: dict | None, khoa: list, so: dict | None) -> tuple[list, list, list]:
+    """Chia ứng viên của MỘT khoảng trống trong MỘT chủ đề thành (mới, đã trích, đã xem) — thuần, giữ thứ tự.
+    `trich`: {PMID: [mã mục]} của dashboard hiện hành (None ⇒ chưa đo: không gắn cờ). `khoa`: khoá vòng của MỌI mục thuộc khoảng
+    trống trong chủ đề; «đã xem» khi MỌI khoá đã có kết luận cho PMID (một mục chưa xem ⇒ vẫn trình); `khoa` rỗng hoặc `so` None ⇒
+    không lọc. Ứng viên trả về là BẢN SAO; đã trích mang `da_trich` = [mã mục], đã xem mang `da_xem` = kết luận đầu tiên."""
+    moi, cu, xem = [], [], []
+    for u in ds:
+        p = str(u.get("pmid"))
+        kl = [tra_da_xem(so, k, p) for k in khoa] if (so is not None and khoa) else []
+        if kl and all(kl):
+            xem.append(dict(u, da_xem={x: kl[0].get(x, "") for x in ("ket_luan", "ly_do", "ngay")}))
+        elif trich is not None and p in trich:
+            cu.append(dict(u, da_trich=list(trich[p])))
+        else:
+            moi.append(u)
+    return moi, cu, xem
+
+
+def nhan_khong_trinh(u: dict) -> str:
+    """Nhãn một ứng viên KHÔNG trình: «đã trích ở ITEM-xx» hoặc «đã xem: <kết luận> — <lý do>»."""
+    if u.get("da_xem"):
+        x = u["da_xem"]
+        return "đã xem: %s — %s" % (KET_LUAN_DA_XEM.get(x.get("ket_luan"), x.get("ket_luan")), x.get("ly_do") or "")
+    return "đã trích ở %s" % ", ".join(u.get("da_trich") or [])
+
+
+def them_da_xem(so: dict, khoa: str, pmid: str, ket_luan: str, ly_do: str, ngay: str, tieu_de: str = "") -> tuple[dict, str]:
+    """Bản sổ MỚI có kết luận cho (khoá vòng, PMID) + mô tả thay đổi ("" = không đổi). Cùng kết luận + lý do ⇒ giữ nguyên (cả ngày)."""
+    if ket_luan not in KET_LUAN_DA_XEM:
+        raise ValueError("kết luận phải là một trong %s" % ", ".join(KET_LUAN_DA_XEM))
+    ra = json.loads(json.dumps(so))
+    cu = tra_da_xem(ra, khoa, pmid)
+    ly_do = re.sub(r"\s+", " ", str(ly_do or "")).strip()[:300]
+    if cu and cu.get("ket_luan") == ket_luan and cu.get("ly_do") == ly_do:
+        return ra, ""
+    r = {"ket_luan": ket_luan, "ly_do": ly_do, "ngay": ngay}
+    if tieu_de:
+        r["tieu_de"] = str(tieu_de)[:160]
+    ra["muc"].setdefault(khoa, {})[str(pmid)] = r
+    ra["muc"] = {k: dict(sorted(v.items(), key=lambda kv: int(kv[0]))) for k, v in sorted(ra["muc"].items())}
+    return ra, ("%s → %s" % (cu.get("ket_luan"), ket_luan) if cu else "mới: %s" % ket_luan)
+
+
+def khoa_vong_cua_ung_vien(kts: list, ket: dict, pmid: str, chu_de: str = "", item: str = "") -> list:
+    """[(khoá vòng, tiêu đề ứng viên)] của mọi mục thuộc khoảng trống HIỆN HÀNH có PMID trong danh sách ứng viên của nguồn
+    (tệp ứng viên `ket`), lọc theo `chu_de` (chuỗi con của slug hoặc khoá, không phân biệt hoa thường) và `item` (mã mục đúng)."""
+    ra: dict = {}
+    for g in kts:
+        rec = ket.get(g.khoa_nguon) if g.khoa_nguon else None
+        uv = [u for u in ((rec or {}).get("ung_vien") or []) if isinstance(u, dict) and str(u.get("pmid")) == str(pmid)]
+        if not uv:
+            continue
+        for m in g.muc:
+            k = (g.khoa_vong or {}).get("%s#%d" % (m.slug, m.idx))
+            if not k:
+                continue
+            if chu_de and chu_de.lower() not in m.slug.lower() and chu_de.lower() not in k.lower():
+                continue
+            if item and k.split("|")[1:2] != [item]:
+                continue
+            ra.setdefault(k, str(uv[0].get("tieu_de") or ""))
+    return sorted(ra.items())
+
+
+def ghi_so_da_xem(goc: Path, so: dict) -> None:
+    p = duong_so_da_xem(goc)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    _x().ghi_nguyen_tu(p, json.dumps(so, ensure_ascii=False, indent=1) + "\n")
+
+
+def lenh_da_xem(goc: Path, pmids: list, ket_luan: str, ly_do: str, khoa: list, chu_de: str, item: str, ghi: bool,
+                hom_nay: dt.date, nap_kho=None) -> int:
+    """CLI `--da-xem`: ghi kết luận cho (khoá vòng, PMID). Khoá: `--khoa-vong` chỉ định, vắng ⇒ tự tìm trong kho HIỆN HÀNH mọi mục
+    có PMID là ứng viên (lọc `--chu-de`/`--item`). Mã 0 xong (chạy thử hoặc đã ghi) · 2 sổ hỏng/tham số sai · 3 không thấy khoá."""
+    if ket_luan not in KET_LUAN_DA_XEM or not str(ly_do or "").strip():
+        print("⚪ Cần --ket-luan (%s) và --ly-do ngắn" % " | ".join(KET_LUAN_DA_XEM), file=sys.stderr)
+        return 2
+    sai = [p for p in pmids if not re.fullmatch(r"\d{1,9}", str(p))]
+    if sai:
+        print("⚪ PMID không hợp lệ: %s" % ", ".join(map(str, sai)), file=sys.stderr)
+        return 2
+    so = doc_so_da_xem(goc)
+    if so is None:
+        print("⚪ %s hỏng/sai khuôn — KHÔNG ghi đè; sửa tay trước" % TEN_TEP_DA_XEM, file=sys.stderr)
+        return 2
+    cu = doc_tep(goc)
+    ket = (cu or {}).get("ket") or {}
+    if not khoa:
+        kts, _ids, _n, loi = (nap_kho or nap_kho_khoang_trong)(goc, cu)
+        if loi:
+            print("⚪ Không đọc được kho: %s" % loi, file=sys.stderr)
+            return 3
+    viec = []
+    for p in pmids:
+        if khoa:
+            tieu = next((str(u.get("tieu_de") or "") for r in ket.values() if isinstance(r, dict)
+                         for u in (r.get("ung_vien") or []) if isinstance(u, dict) and str(u.get("pmid")) == p), "")
+            ds = [(k, tieu) for k in khoa]
+        else:
+            ds = khoa_vong_cua_ung_vien(kts, ket, p, chu_de, item)
+        if not ds:
+            print("⚪ PMID %s: không thấy là ứng viên của khoảng trống hiện hành nào%s — không ghi" % (
+                p, (" (lọc chủ đề «%s»%s)" % (chu_de, (", mục %s" % item) if item else "")) if (chu_de or item) else ""))
+            return 3
+        viec += [(k, p, t) for k, t in ds]
+    doi = 0
+    for k, p, t in viec:
+        so, mo_ta = them_da_xem(so, k, p, ket_luan, ly_do, hom_nay.isoformat(), t)
+        print("  %s PMID %s · %s%s" % ("✎" if mo_ta else "=", p, k, (" · " + mo_ta) if mo_ta else " · không đổi"))
+        doi += bool(mo_ta)
+    if not ghi:
+        print("(chạy thử — %d mục sẽ đổi; thêm --ghi để ghi state/%s)" % (doi, TEN_TEP_DA_XEM))
+        return 0
+    if doi:
+        ghi_so_da_xem(goc, so)
+        lam_moi_vault(goc)
+    print("✓ %s: %d mục đổi · tổng %d kết luận" % (TEN_TEP_DA_XEM, doi, sum(len(v) for v in so["muc"].values())))
+    return 0
 
 
 def duong_tep(goc: Path) -> Path:
@@ -825,9 +1070,18 @@ def main(argv: list[str] | None = None) -> int:
                     help="chỉ tra lại rút bài cho ứng viên «chưa kiểm» của tệp đã có (không tìm lại PubMed; kèm --ghi để ghi)")
     ap.add_argument("--trong-nen", action="store_true", help=argparse.SUPPRESS)
     ap.add_argument("--goc", default=None, help="thư mục chứa EBM-Dashboards/ và state/ (mặc định như xuat_obsidian)")
+    ap.add_argument("--da-xem", nargs="+", metavar="PMID",
+                    help="ghi kết luận ĐÃ XEM cho ứng viên vào state/%s (chạy thử; kèm --ghi để ghi)" % TEN_TEP_DA_XEM)
+    ap.add_argument("--ket-luan", choices=sorted(KET_LUAN_DA_XEM), help="kết luận cho --da-xem")
+    ap.add_argument("--ly-do", default="", help="lý do ngắn cho --da-xem")
+    ap.add_argument("--khoa-vong", action="append", default=[], help="khoá vòng chỉ định (lặp được); vắng ⇒ tự tìm trong kho")
+    ap.add_argument("--chu-de", default="", help="lọc khoá vòng tự tìm theo chuỗi con của chủ đề (slug/lát cắt)")
+    ap.add_argument("--item", default="", help="lọc khoá vòng tự tìm theo mã mục (vd ITEM-21)")
     a = ap.parse_args(argv)
     hom_nay = dt.date.today()
     goc = _x().goc_du_lieu(a.goc)
+    if a.da_xem:
+        return lenh_da_xem(goc, a.da_xem, a.ket_luan or "", a.ly_do, a.khoa_vong, a.chu_de, a.item, a.ghi, hom_nay)
     cu = doc_tep(goc)
     if a.kiem or a.phong_nen:
         cu_qua, mo_ta = tinh_trang(cu, hom_nay)
