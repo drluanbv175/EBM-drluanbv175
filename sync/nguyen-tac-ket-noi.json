@@ -74,7 +74,15 @@
         "tools/test_lan_chrome_kt_theo_nxb_20261213.py::test_tom_tat_in_ty_le_doi_va_canh_bao_tep_khong_doi",
         "tools/test_lan_chrome_kt_theo_nxb_20261213.py::test_chi_tiet_in_bang_theo_nxb",
         "tools/test_lan_chrome_kt_theo_nxb_20261213.py::test_lenh_hang_cho_nhom_truoc_khi_in_va_ghi_json",
-        "tools/test_lan_chrome_khoang_trong_20261213.py::test_doi_esummary_articleids_roi_elocationid_khong_doan"
+        "tools/test_lan_chrome_khoang_trong_20261213.py::test_doi_esummary_articleids_roi_elocationid_khong_doan",
+        "tools/test_kt_neo_chu_de_ban_thay_20261213.py::test_ung_vien_dung_chu_de_van_giu_va_khop_ghi_tu_neo",
+        "tools/test_kt_neo_chu_de_ban_thay_20261213.py::test_gioi_tu_in_mo_doan_doi_tuong",
+        "tools/test_kt_neo_chu_de_ban_thay_20261213.py::test_lien_ket_loc_lac_chu_de_qua_neo_va_dem_so_lac",
+        "tools/test_kt_neo_chu_de_ban_thay_20261213.py::test_ban_cap_nhat_doc_dung_khuon_references_that",
+        "tools/test_kt_neo_chu_de_ban_thay_20261213.py::test_ban_bi_thay_doi_sang_ban_hien_hanh",
+        "tools/test_kt_neo_chu_de_ban_thay_20261213.py::test_chuoi_cap_nhat_nhieu_buoc_toi_ban_moi_nhat",
+        "tools/test_kt_neo_chu_de_ban_thay_20261213.py::test_khong_lay_duoc_ban_moi_thi_bo_ban_cu_va_bao_thieu",
+        "tools/test_kt_neo_chu_de_ban_thay_20261213.py::test_hai_ban_cochrane_cung_ma_giu_pub_cao_nhat_xuyen_tuyen"
       ]}
     },
     "KN-03": {

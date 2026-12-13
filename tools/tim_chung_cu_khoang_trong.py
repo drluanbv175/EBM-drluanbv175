@@ -13,6 +13,17 @@ PMID, các bài MỚI HƠN nguồn đang dùng có thể giải quyết nó. Ngu
   bảng ⇒ 4 nguồn 0 ứng viên đúng chủ đề).
 Ứng viên phải CHUNG TỪ CHỦ ĐỀ với tiêu đề nguồn (bỏ khung câu «Screening for… / Interventions for… / systematic review…»):
 liên kết PubMed trả nhiều bài lạc chủ đề cùng khung câu; số bài bị loại ghi lại (`so_lac`) để bác sĩ thấy.
+Từ chung còn phải gồm ít nhất MỘT TỪ NEO — từ nêu ĐỐI TƯỢNG của nguồn (bệnh/quần thể/kết cục: đoạn sau giới từ đầu tiên
+«for/in/among/on», viết tắt bệnh được mở rộng) — vì hai từ chung toàn là từ CAN THIỆP hay KHUNG THIẾT KẾ không nói cùng vấn đề.
+Đo 13/12/2026 trên `state/khoang-trong-ung-vien.json` (734 nguồn · 1910 ứng viên): nguồn «Antibiotic prophylaxis for preventing
+bacterial endocarditis following dental procedures» (chủ đề BenhVanTim) nhận 38483067 «Antibiotic prophylaxis for leptospirosis»
+và 40231786 «Prophylactic antibiotics for uterine evacuation procedures…» chỉ vì khớp «antibiotic»+«prophylaxis»/«procedure»;
+cùng kiểu: «double»+«blind», «botulinum»+«toxin» (đau cân cơ ↔ nếp nhăn), «cognitive»+«behavioural» (đau xơ cơ ↔ ù tai).
+Ứng viên đã có BẢN CẬP NHẬT trên PubMed (esummary `references[].reftype` «Update in») được THAY bằng bản hiện hành (theo chuỗi,
+`thay_ban_cu` giữ PMID bản cũ); không lấy được bản mới ⇒ bỏ bản cũ khỏi danh sách, ghi `ban_bi_thay` và báo phần lỗi — KHÔNG
+BAO GIỜ đưa bản cũ vào hàng chờ làn Chrome. Đo 13/12/2026 trong làn Chrome: 20464758 = CD007891.pub2 (2010) — trang Cochrane ghi
+«This is not the most recent version», PubMed «Update in» 23728670 (pub3, 31/05/2013). Hai bản cùng tổng quan Cochrane (DOI
+`…CDxxxxxx.pubN`) trong một nguồn ⇒ giữ bản `pubN` cao nhất.
 Mỗi ứng viên được tra rút bài bằng CLI chuỗi 3 tầng của repo y khoa (`dat_canh_chung_cu_moi._tra_rut_bai`).
 
 Ranh giới:
@@ -141,8 +152,76 @@ def tu_khoa_en_thu_tu(tieu_de: str) -> list:
     return ra
 
 
+# ── So khớp (KHÔNG dùng cho câu tìm `cau_tim`): chuẩn chính tả Anh–Mỹ + mở rộng viết tắt bệnh. Đo 13/12/2026: «Budesonide/
+# formoterol vs. salmeterol/fluticasone in COPD» không chung từ đối tượng nào với nguồn «…in chronic obstructive pulmonary
+# disease» nếu không mở «copd»; «apnoea»/«apnea», «behavioural»/«behavioral» là cùng một từ.
+_CHINH_TA = {"apnoea": "apnea", "oesophageal": "esophageal", "oesophagitis": "esophagitis", "behavioural": "behavioral",
+             "behaviour": "behavior", "haemorrhage": "hemorrhage", "haemorrhagic": "hemorrhagic", "anaemia": "anemia",
+             "oedema": "edema", "paediatric": "pediatric", "tumour": "tumor", "diarrhoea": "diarrhea", "leukaemia": "leukemia",
+             "ischaemic": "ischemic", "ischaemia": "ischemia", "hospitalisation": "hospitalization", "programme": "program",
+             "glycaemic": "glycemic", "hypoglycaemia": "hypoglycemia", "haematological": "hematological"}
+_VIET_TAT = {"copd": ("obstructive", "pulmonary"), "aecopd": ("obstructive", "pulmonary"), "osa": ("obstructive", "sleep", "apnea"),
+             "ckd": ("kidney",), "aki": ("kidney", "injury"), "gerd": ("reflux",), "gord": ("reflux",), "ibs": ("irritable", "bowel"),
+             "ibd": ("inflammatory", "bowel"), "ptsd": ("posttraumatic", "traumatic", "stress"), "t2d": ("diabete",),
+             "t2dm": ("diabete",), "hcc": ("hepatocellular", "carcinoma"), "nafld": ("fatty", "liver"), "masld": ("steatotic", "liver"),
+             "nash": ("steatohepatitis",), "mash": ("steatohepatitis",), "uti": ("urinary", "infection"),
+             "bph": ("prostatic", "hyperplasia"), "oab": ("overactive", "bladder"), "vte": ("venous", "thromboembolism"),
+             "dvt": ("venous", "thrombosis"), "adhd": ("attention", "deficit", "hyperactivity"), "mdd": ("depressive",),
+             "gad": ("anxiety",), "sle": ("lupus", "erythematosus"), "crps": ("regional", "pain"),
+             "axspa": ("axial", "spondyloarthritis"), "hfref": ("heart", "failure"), "hfpef": ("heart", "failure"),
+             "nsclc": ("lung", "cancer")}
+
+
 def tu_khoa_en(tieu_de: str) -> frozenset:
-    return frozenset(tu_khoa_en_thu_tu(tieu_de))
+    """Từ chủ đề để SO KHỚP: như `tu_khoa_en_thu_tu`, thêm chuẩn chính tả Anh→Mỹ và từ của dạng viết đủ cho viết tắt bệnh."""
+    ra = set()
+    for w in tu_khoa_en_thu_tu(tieu_de):
+        ra.add(_CHINH_TA.get(w, w))
+        ra.update(_VIET_TAT.get(w, ()))
+    return frozenset(ra)
+
+
+# Từ KHÔNG BAO GIỜ làm NEO chủ đề (vẫn được đếm vào «≥ 2 từ chung», nhưng một mình chúng không nói hai bài cùng vấn đề): khung
+# thiết kế/thời gian, tên hội/chuyên khoa, nhóm can thiệp chung, kết cục chung, bối cảnh. Mỗi từ có mặt trong một cặp khớp lạc
+# chủ đề đo 13/12/2026 (vd «double»+«blind»: naltrexone đau xơ cơ ↔ oxytocin sa sút trí tuệ; «antibiotic»+«prophylaxis»;
+# «diagnostic»+«accuracy»: HCC ↔ hoại tử chỏm xương đùi; «eta» làm neo duy nhất của «2013 ETA Guideline: …»; từ QUẦN THỂ:
+# «…Unhealthy Alcohol Use in Adolescents and Adults» có neo duy nhất «adolescent» ⇒ loại oan bài cùng vấn đề).
+_TU_KHONG_NEO = frozenset("""
+double blind single placebo multicentre multicenter multicentric open label parallel crossover term long short week month daily
+once twice hoc ancillary pooled protocol version official guidance synopsis executive summary inform
+diagnosis diagnostic accuracy prevalence incidence test testing classification criteria
+acg aga aua eau kdigo esc esmo eular acr ats ers jrs alat aasld easl ada easd aha acc idsa nccn asco gina seom aace eta ata
+rheumatology cardiology gastroenterology hepatology endocrinology neurology urology oncology psychiatry pulmonology nephrology
+dermatology medicine physician surgeon
+antibiotic antimicrobial prophylaxis prophylactic procedure dose dosing drug medication agent inhibitor supplement
+supplementation symptom sign program
+mortality survival hospitalization death quality event adverse function
+health setting outpatient inpatient hospital clinic community dwelling age compared matched control improve influence
+adolescent youth veteran military participant resident volunteer healthy vietnamese
+""".split())
+# Giới từ mở đoạn ĐỐI TƯỢNG trong tiêu đề («X for Y», «X in Y», «X among Y», «Effect of X on Y»); đoạn dừng ở «:» «.» «;» «?».
+_RE_NOI = re.compile(r"\b(for|in|among|on)\b")
+
+
+def tu_doan_doi_tuong(tieu_de: str) -> frozenset | None:
+    """Từ chủ đề (trừ `_TU_KHONG_NEO`) của ĐOẠN ĐỐI TƯỢNG: sau giới từ đầu tiên `_RE_NOI` tới dấu ngắt câu «: . ; ?» — cộng nhãn
+    trước dấu «:» nếu giới từ đứng sau nó («Atrial fibrillation: rate control in …»). Tiêu đề không có giới từ ⇒ None."""
+    t = re.sub(_RE_TO_CHUC, " ", str(tieu_de or "").lower())
+    m = _RE_NOI.search(t)
+    if not m:
+        return None
+    doan = re.split(r"[:.;?]", t[m.end():], maxsplit=1)[0]
+    c = t.find(":")
+    if 0 <= c < m.start():
+        doan += " " + t[:c]
+    return tu_khoa_en(doan) - _TU_KHONG_NEO
+
+
+def tu_neo_chu_de(tieu_de_goc: str) -> frozenset:
+    """Từ NEO của một tiêu đề nguồn = `tu_doan_doi_tuong`; không có giới từ, hoặc đoạn rỗng (toàn từ chung: «in adult
+    patients», «in outpatient settings») ⇒ lùi về cả tiêu đề (trừ `_TU_KHONG_NEO`). Vẫn rỗng ⇒ frozenset() = không đòi neo
+    (giữ luật cũ ≥ 2 từ chung). Tất định, không mạng."""
+    return tu_doan_doi_tuong(tieu_de_goc) or (tu_khoa_en(tieu_de_goc) - _TU_KHONG_NEO)
 
 
 SO_TU_TIM = 4                  # số từ chủ đề đầu tiên của tiêu đề nguồn đem tìm (AND, trường tiêu đề/tóm tắt)
@@ -173,13 +252,102 @@ def doi_esummary(m: dict) -> str:
     return e.group(1).rstrip(".;,") if e else ""
 
 
-def khop_chu_de(nguon_tk: frozenset, tieu_de_uv: str) -> tuple | None:
-    """Từ chủ đề chung giữa nguồn và ứng viên nếu ĐỦ (≥ 2, hoặc = số từ chủ đề của nguồn khi nguồn chỉ có 1); không đủ ⇒ None.
+def khop_chu_de(nguon_tk: frozenset, tieu_de_uv: str, neo: frozenset = frozenset()) -> tuple | None:
+    """Từ chủ đề chung giữa nguồn và ứng viên nếu ĐỦ (≥ 2, hoặc = số từ chủ đề của nguồn khi nguồn chỉ có 1) VÀ — khi `neo`
+    (từ neo của nguồn, `tu_neo_chu_de`) không rỗng — gồm ít nhất một từ neo của nguồn HOẶC một từ thuộc đoạn đối tượng của
+    CHÍNH ứng viên (đối xứng: nguồn «Vitamin C to Prevent Complex Regional Pain Syndrome in Patients With Distal Radius
+    Fractures» có neo «distal radius fracture», ứng viên «Effect of Perioperative Vitamin C on the Incidence of Complex Regional
+    Pain Syndrome» nêu đối tượng của nó đúng bằng từ của nguồn ⇒ cùng vấn đề; «Antibiotic prophylaxis for leptospirosis» có đối
+    tượng «leptospirosis» không chung ⇒ lạc). Không đủ ⇒ None.
     Nguồn không có từ chủ đề nào (tiêu đề vắng) ⇒ () = chưa đối chiếu được, giữ ứng viên."""
     if not nguon_tk:
         return ()
     chung = nguon_tk & tu_khoa_en(tieu_de_uv)
-    return tuple(sorted(chung)) if len(chung) >= min(2, len(nguon_tk)) else None
+    if len(chung) < min(2, len(nguon_tk)):
+        return None
+    if neo and not (chung & neo) and not (chung & (tu_doan_doi_tuong(tieu_de_uv) or frozenset())):
+        return None             # chỉ chung từ can thiệp/khung thiết kế — khác vấn đề (đo 13/12/2026, xem đầu tệp)
+    return tuple(sorted(chung))
+
+
+SO_BUOC_CAP_NHAT = 4            # số bước tối đa theo chuỗi «Update in» (pub2 → pub3 → pub4 …), chống vòng lặp
+_RE_COCHRANE = re.compile(r"^10\.1002/14651858\.(cd\d+)(?:\.pub(\d+))?$", re.I)
+
+
+def ban_cap_nhat(m: dict) -> list:
+    """PMID các BẢN CẬP NHẬT của một bản ghi esummary: phần tử `references` có `reftype` «Update in» (PubMed
+    CommentsCorrections). Đo 13/12/2026 trên 20464758 (CD007891.pub2): `"references": [{"refsource": "…CD007891.pub3.",
+    "reftype": "Update in", "pmid": 23728670, "note": ""}]`; bản mới mang «Update of» (không phải bản cập nhật). Không có ⇒ []."""
+    ra = []
+    for r in (m or {}).get("references") or []:
+        if isinstance(r, dict) and re.sub(r"[\s_]", "", str(r.get("reftype") or "")).lower() == "updatein":
+            p = str(r.get("pmid") or "").strip()
+            if p.isdigit() and p not in ra:
+                ra.append(p)
+    return ra
+
+
+def khoa_cochrane(doi: str) -> tuple | None:
+    """(mã CD, số bản) của DOI tổng quan Cochrane `10.1002/14651858.CDxxxxxx[.pubN]` (không «.pubN» = bản 1); khác ⇒ None."""
+    m = _RE_COCHRANE.match(str(doi or "").strip())
+    return (m.group(1).upper(), int(m.group(2) or 1)) if m else None
+
+
+def _ban_hien_hanh(pmid: str, tom: dict) -> tuple:
+    """Theo chuỗi «Update in» trong các bản ghi đã có `tom` → ("xong", PMID bản hiện hành) hoặc ("thieu", PMID chưa có bản ghi).
+    Nhiều bản cập nhật ⇒ PMID lớn nhất (cấp sau). Vòng lặp/chuỗi quá dài ⇒ dừng ở bản cuối đã đi tới."""
+    p, da = str(pmid), set()
+    for _ in range(SO_BUOC_CAP_NHAT + 1):
+        da.add(p)
+        moi = [x for x in ban_cap_nhat(tom.get(p)) if x not in da]
+        if not moi:
+            return "xong", p
+        p = max(moi, key=int)
+        if p not in tom:
+            return "thieu", p
+    return "xong", p
+
+
+def thay_ban_hien_hanh(ra: list, tom: dict, goi, eutils: str, dung_uv) -> tuple:
+    """Thay mỗi ứng viên ĐÃ CÓ BẢN CẬP NHẬT bằng bản hiện hành. `ra`: ứng viên đã lọc; `tom`: {pmid: bản ghi esummary} đã có;
+    `dung_uv(pmid, bản ghi, cũ)` dựng ứng viên mới. Trả (ứng viên, [bản bị thay], thiếu_bản_mới?).
+    Bản mới chưa có ⇒ esummary thêm (một lời gọi mỗi bước chuỗi). Không lấy được ⇒ bản cũ RA KHỎI danh sách (ghi `ban_bi_thay`
+    kèm PMID bản mới) và báo thiếu — không bao giờ giữ bản cũ như ứng viên, không đoán metadata bản mới."""
+    tom = dict(tom)
+    thieu, da_tra = False, set()
+    for _ in range(SO_BUOC_CAP_NHAT):
+        can = sorted({p for u in ra for (tt, p) in [_ban_hien_hanh(u["pmid"], tom)] if tt == "thieu" and p not in da_tra}, key=int)
+        if not can:
+            break
+        da_tra.update(can)
+        time.sleep(NGHI_GIUA_LOI_GOI)
+        s = goi("%sesummary.fcgi?db=pubmed&retmode=json&id=%s" % (eutils, ",".join(can)))
+        if s is None or s.get("error") or "result" not in s:
+            thieu = True
+            break
+        for p in can:
+            m = (s.get("result") or {}).get(p)
+            if m and not m.get("error"):
+                tom[p] = m
+        if not any(p in tom for p in can):
+            thieu = True
+            break
+    moi, bi_thay, co = [], [], {u["pmid"] for u in ra if not ban_cap_nhat(tom.get(u["pmid"]))}
+    for u in ra:
+        tt, p = _ban_hien_hanh(u["pmid"], tom)
+        if p == u["pmid"]:
+            moi.append(u)
+            continue
+        if tt != "xong":
+            thieu = True
+            bi_thay.append({"pmid": u["pmid"], "ban_moi": p, "ly_do": "có bản cập nhật trên PubMed — chưa lấy được thông tin bản mới"})
+            continue
+        bi_thay.append({"pmid": u["pmid"], "ban_moi": p, "ly_do": "có bản cập nhật trên PubMed (Update in)"})
+        if p in co:
+            continue                                  # bản hiện hành đã là ứng viên — chỉ bỏ bản cũ
+        co.add(p)
+        moi.append(dung_uv(p, tom[p], u))
+    return moi, bi_thay, thieu
 
 
 def thong_tin_nguon(pmids: list[str], goi=None, lo: int = LO_ESUMMARY) -> dict | None:
@@ -269,32 +437,52 @@ def lien_ket_moi_hon(pmid: str, tuyen: str, nam_goc: int | None, nguon_tk: froze
     s = goi("%sesummary.fcgi?db=pubmed&retmode=json&id=%s" % (pm.EUTILS, ",".join(ids)))
     if s is None or s.get("error") or "result" not in s:
         return None
-    ra, lac, doc_duoc = [], 0, 0
+    neo = tu_neo_chu_de(tieu_de_goc) if tieu_de_goc else frozenset()
+
+    def dung_uv(i: str, m: dict, khop) -> dict:
+        tieu_de = str(m.get("title") or "")
+        uv = {"pmid": i, "nam": pm._nam(str(m.get("pubdate") or "")), "tieu_de": tieu_de[:200], "tap_chi": str(m.get("source") or ""),
+              "loai": loai_cua(m.get("pubtype")), "khop": list(khop)}
+        doi = doi_esummary(m)
+        if doi:
+            uv["doi"] = doi
+        return uv
+
+    ra, lac, doc_duoc, tom = [], 0, 0, {}
     for i in ids:
         m = (s.get("result") or {}).get(i)
         if not m or m.get("error"):
             continue
         doc_duoc += 1
+        tom[i] = m
         n = pm._nam(str(m.get("pubdate") or ""))
         pts = " ".join(m.get("pubtype") or []).lower()
         if n is None or (nam_goc is not None and n <= nam_goc) or not loc(pts):
             continue
-        tieu_de = str(m.get("title") or "")
-        khop = khop_chu_de(nguon_tk, tieu_de)
+        khop = khop_chu_de(nguon_tk, str(m.get("title") or ""), neo)
         if khop is None:
             lac += 1
             continue
-        uv = {"pmid": i, "nam": n, "tieu_de": tieu_de[:200], "tap_chi": str(m.get("source") or ""),
-              "loai": loai_cua(m.get("pubtype")), "khop": list(khop)}
-        doi = doi_esummary(m)
-        if doi:
-            uv["doi"] = doi
-        ra.append(uv)
+        ra.append(dung_uv(i, m, khop))
     if not doc_duoc:
         return None            # mọi bài liên kết đều đọc lỗi từng-id ⇒ chưa kiểm được gì, KHÔNG đọc thành «không có»
+
+    def dung_ban_moi(p: str, m: dict, cu: dict) -> dict:
+        # Bản hiện hành của CÙNG bài (PubMed nối «Update in») — cùng vấn đề theo xuất xứ, nên giữ từ khớp của bản cũ nếu tiêu đề
+        # bản mới đổi chữ; nhãn rút bài tra lại (không mang `rut` của bản cũ).
+        uv = dung_uv(p, m, khop_chu_de(nguon_tk, str(m.get("title") or ""), neo) or cu.get("khop") or ())
+        uv["nam"] = uv["nam"] or cu.get("nam")
+        uv["thay_ban_cu"] = cu["pmid"]
+        return uv
+
+    ra, bi_thay, thieu_ban_moi = thay_ban_hien_hanh(ra, tom, goi, pm.EUTILS, dung_ban_moi)
     if moi_truoc:
-        ra.sort(key=lambda x: -x["nam"])
+        ra.sort(key=lambda x: -(x["nam"] or 0))
     kq = {"ung_vien": ra[:toi_da], "so_lac": lac}
+    if bi_thay:
+        kq["ban_bi_thay"] = bi_thay
+    if thieu_ban_moi:
+        kq["thieu_ban_moi"] = True
     if tuyen == "tu_khoa":
         kq["cau_tim"] = cau
     return kq
@@ -311,18 +499,46 @@ def tim_mot_nguon(pmid: str, nam_goc: int | None, tieu_de_goc: str = "", ham_lk=
     for t in ("tong_quan", "rct", "tu_khoa"):
         kq[t] = ham_lk(pmid, t, nam_goc, tk, tieu_de_goc=tieu_de_goc)
         time.sleep(NGHI_GIUA_LOI_GOI)
-    uv, thay = [], set()
+    uv, thay, bi_thay = [], set(), {}
     for t in ("tong_quan", "tu_khoa", "rct"):          # tổng quan trước, rồi tìm theo từ chủ đề, rồi RCT tương tự; bỏ trùng PMID
         for u in (kq[t] or {}).get("ung_vien") or []:
             if u["pmid"] not in thay:
                 thay.add(u["pmid"])
                 uv.append(dict(u, tuyen=t))
+        for b in (kq[t] or {}).get("ban_bi_thay") or []:
+            bi_thay.setdefault(b["pmid"], b)
+    uv, cu_cochrane = bo_ban_cochrane_cu(uv)
+    for b in cu_cochrane:
+        bi_thay.setdefault(b["pmid"], b)
     hong = [TEN_TUYEN[t] for t in ("tong_quan", "rct", "tu_khoa") if kq[t] is None]
+    if any((kq[t] or {}).get("thieu_ban_moi") for t in kq):
+        hong.append("bản cập nhật (Update in)")
     rec = {"do_duoc": bool(uv) or not hong, "nam_goc": nam_goc, "tieu_de_goc": tieu_de_goc[:200], "ung_vien": uv,
            "so_lac": sum(int((kq[t] or {}).get("so_lac") or 0) for t in kq), "cau_tim": str((kq["tu_khoa"] or {}).get("cau_tim") or "")}
+    if bi_thay:
+        rec["ban_bi_thay"] = [bi_thay[k] for k in sorted(bi_thay, key=int)]
     if hong:
         rec["ly_do"] = "không hỏi được PubMed phần %s" % " và ".join(hong)
     return rec
+
+
+def bo_ban_cochrane_cu(uv: list) -> tuple:
+    """Hai ứng viên là hai bản của CÙNG tổng quan Cochrane (DOI `…CDxxxxxx.pubN`) ⇒ giữ bản `pubN` cao nhất, bản kia vào danh
+    sách bị thay. Chỉ dựa DOI do PubMed trả (không đoán); ứng viên không DOI Cochrane giữ nguyên. Trả (ứng viên, [bị thay])."""
+    cao: dict = {}
+    for u in uv:
+        k = khoa_cochrane(u.get("doi"))
+        if k and (k[0] not in cao or k[1] > cao[k[0]][0]):
+            cao[k[0]] = (k[1], u["pmid"])
+    giu, bo = [], []
+    for u in uv:
+        k = khoa_cochrane(u.get("doi"))
+        if k and cao[k[0]][1] != u["pmid"]:
+            bo.append({"pmid": u["pmid"], "ban_moi": cao[k[0]][1],
+                       "ly_do": "cùng tổng quan Cochrane %s — bản .pub%d cũ hơn .pub%d" % (k[0], k[1], cao[k[0]][0])})
+        else:
+            giu.append(u)
+    return giu, bo
 
 
 def gan_rut_bai(ket: dict, ham_rut=None, goc: Path | None = None) -> None:
@@ -602,9 +818,11 @@ def main(argv: list[str] | None = None) -> int:
         gan_rut_bai(moi, goc=goc)
         for k, r in moi.items():
             for u in r.get("ung_vien") or []:
-                print("    %s → PMID %s (%s) %s · %s · khớp: %s · %s" % (
+                print("    %s → PMID %s (%s) %s · %s · khớp: %s · %s%s" % (
                     k, u["pmid"], u.get("nam"), u.get("loai"), str(u.get("tieu_de"))[:90], ", ".join(u.get("khop") or []) or "—",
-                    u.get("rut")))
+                    u.get("rut"), (" · thay bản cũ PMID %s" % u["thay_ban_cu"]) if u.get("thay_ban_cu") else ""))
+            for b in r.get("ban_bi_thay") or []:
+                print("    %s ⟲ bỏ PMID %s — %s (bản mới PMID %s)" % (k, b["pmid"], b.get("ly_do"), b.get("ban_moi")))
         if not a.ghi:
             print("(chạy thử — chưa ghi; thêm --ghi để ghi tệp ứng viên và làm mới vault)")
             return 0 if hoi_duoc else 2
