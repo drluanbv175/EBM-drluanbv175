@@ -33,6 +33,7 @@ import sys
 import time
 from datetime import date
 from pathlib import Path
+from urllib.parse import unquote, urlparse
 
 for _s in (sys.stdout, sys.stderr):
     try:
@@ -737,11 +738,30 @@ def doi_cua_pmid(pm: str, email: str, trang_thai: dict) -> str:
     return kq[0].get("doi") or ""
 
 
-def vi_tri_oa_duoc_luu(uj: dict, doi: str, *, dtv=None) -> tuple[list[str], str]:
+MIEN_PHAN_GIAI_DOI = ("doi.org", "dx.doi.org")
+
+
+def _phan_giai_doi_mac_dinh(doi: str) -> str:
+    """URL đích ĐÃ ĐĂNG KÝ của DOI qua API handle của doi.org (`doc_toan_van_co_nguoi.tra_doi_dich`) — KHÔNG tải trang NXB.
+    Lỗi/không nạp được bảng ⇒ "" (người gọi giữ URL doi.org như cũ: cổng vẫn đóng, không lặng lẽ cho qua)."""
+    try:
+        return _nap_dtv().tra_doi_dich(doi) or ""
+    except Exception:  # noqa: BLE001 — bảng vắng (None)/lỗi mạng ⇒ không phân giải được, KHÔNG kết luận gì về giấy phép
+        return ""
+
+
+def vi_tri_oa_duoc_luu(uj: dict, doi: str, *, dtv=None, phan_giai_doi=None) -> tuple[list[str], str]:
     """Các URL OA mà CỔNG ĐIỀU KHOẢN cho lưu, theo thứ tự thử: `best_oa_location` trước, rồi các vị trí còn lại của
     `oa_locations` (18/10/2026). Trước đó tầng này chỉ xét best ⇒ bài có bản CC ở kho trường (vd PMID 42240859: best là bản
     không giấy phép, kho Glasgow có bản CC BY-SA) bị bỏ. Mỗi vị trí qua CÙNG `quyet_dinh_unpaywall` — không nới cổng.
-    Trả (danh sách URL được lưu, lý do từ chối của vị trí ĐẦU TIÊN bị chặn — để định tuyến như cũ khi không vị trí nào được)."""
+    Trả (danh sách URL được lưu, lý do từ chối của vị trí ĐẦU TIÊN bị chặn — để định tuyến như cũ khi không vị trí nào được).
+
+    VỊ TRÍ «doi.org» (13/12/2026 — `audit/nhat-ky/2026-12-13-unpaywall-vi-tri-doi-org-bo-qua-giay-phep-cap-nxb.md`): vị trí NXB
+    của bài Gold OA thường chỉ là `https://doi.org/<DOI>` (East Asian Arch Psychiatry 10.12809/eaap2507, Am J Transl Res
+    10.62347/SMMI7857, MMWR 10.15585/…). `GIAY_PHEP_MO_CAP_NXB` xét theo MIỀN của URL nên doi.org KHÔNG BAO GIỜ khớp miền NXB ⇒ bài
+    của NXB đã đọc điều khoản (EASAP, e-Century) vẫn bị «chua_kiem» và rơi xuống hàng chờ làn Chrome. `phan_giai_doi` (DOI → URL
+    đích đã đăng ký; vắng ⇒ không phân giải, hành vi cũ) thay URL doi.org bằng URL đích TRƯỚC khi xét cổng và trước khi tải — cổng
+    giữ nguyên, chỉ được xét đúng miền thật. Phân giải lỗi/rỗng/không phải http(s) ⇒ giữ URL doi.org (cổng đóng như cũ)."""
     if not uj.get("is_oa"):
         return [], ""
     best = uj.get("best_oa_location") or {}
@@ -752,6 +772,18 @@ def vi_tri_oa_duoc_luu(uj: dict, doi: str, *, dtv=None) -> tuple[list[str], str]
         if not url or url in thay:
             continue
         thay.add(url)
+        if phan_giai_doi is not None and urlparse(url).hostname in MIEN_PHAN_GIAI_DOI:
+            doi_url = unquote(urlparse(url).path.lstrip("/")) or doi
+            try:
+                dich = phan_giai_doi(doi_url) or ""
+            except Exception:  # noqa: BLE001 — resolver hỏng ⇒ giữ doi.org, cổng đóng như cũ
+                dich = ""
+            # URL đích lại là doi.org (hay miền lạ) thì cổng phía dưới tự đóng — không cần nhánh riêng
+            if urlparse(dich).scheme in ("http", "https"):
+                if dich in thay:
+                    continue
+                thay.add(dich)
+                url = dich
         ok, ly = quyet_dinh_unpaywall(doi, url, loc.get("license"), dtv=dtv)
         if ok:
             duoc.append(url)
@@ -927,7 +959,7 @@ def tang_unpaywall(pmids: list[str], gom=None) -> tuple[int, list[str]]:
             uj = _json.loads(_rq.urlopen(
                 f"https://api.unpaywall.org/v2/{doi}?email={email}", timeout=25).read())
             # CỔNG ĐIỀU KHOẢN — xét TRƯỚC khi mở nội dung (04/10/2026), cho TỪNG vị trí OA (18/10/2026)
-            ds_url, ly_do = vi_tri_oa_duoc_luu(uj, doi)
+            ds_url, ly_do = vi_tri_oa_duoc_luu(uj, doi, phan_giai_doi=_phan_giai_doi_mac_dinh)
             if not ds_url:
                 if ly_do:
                     BO_QUA_UNPAYWALL.append((pm, doi, ly_do))
