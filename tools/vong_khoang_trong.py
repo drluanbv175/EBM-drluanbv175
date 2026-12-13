@@ -238,14 +238,17 @@ def dung_so(kts: list, chu_de: dict, ung_vien: dict | None, da_duyet: set | None
                       "lan_dau": c.get("lan_dau") or ngay, "ngay_tim": ngay_tim, "ngay_tim_rong": ngay_tim_rong if not ok else [],
                       "pico": [list(x) for x in (m.pico or ())], "thiet_ke": _nfc(m.thiet_ke)[:120],
                       "boi_canh_vn": bool(getattr(m, "vn_can_xac_nhan", False))}
-    mo_theo_nguon = {(r["chu_de"], r["nguon"]): k for k, r in muc.items() if r["nguon"]}
+    mo_theo_nguon: dict[tuple, list[str]] = {}
+    for k, r in sorted(muc.items()):
+        if r["nguon"]:
+            mo_theo_nguon.setdefault((r["chu_de"], r["nguon"]), []).append(k)
     for k, c in sorted(cu.items()):
         if k in muc:
             continue
         r = {x: y for x, y in c.items() if x not in ("ghi_chu", "thay_boi", "dong_bo")}
         r["con_trong"] = False
         slug_nay = hien_hanh_cua.get(c.get("chu_de"))
-        thay = mo_theo_nguon.get((c.get("chu_de"), c.get("nguon"))) if c.get("nguon") else None
+        thay = _khoa_thay(c, mo_theo_nguon, muc, chu_de.get(slug_nay) if slug_nay else None)
         if slug_nay is None:
             # chuỗi chủ đề không có bản đã qua cổng ở lượt này (cổng đỏ, tệp đổi tên, OneDrive chưa tải) ⇒ ⚪, KHÔNG BAO GIỜ «đã lấp»
             r["trang_thai_truoc"] = c.get("trang_thai_truoc") or c.get("trang_thai")
@@ -272,6 +275,33 @@ def dung_so(kts: list, chu_de: dict, ung_vien: dict | None, da_duyet: set | None
         muc[k] = r
     return {"schema": SCHEMA, "do_ngay": ngay, "ung_vien_do_duoc": ung_vien is not None, "duyet_do_duoc": da_duyet is not None,
             "dong_bo_do_duoc": _anh_doc_duoc(anh_dong_bo), "muc": dict(sorted(muc.items()))}
+
+
+def _ten_chuan(s) -> str:
+    return " ".join(_nfc(s).casefold().split())[:200]
+
+
+def _khoa_thay(c: dict, mo_theo_nguon: dict, muc: dict, info_nay: dict | None) -> str | None:
+    """Khoá của khoảng trống CÒN MỞ đang thay bản ghi cũ `c` (mục đổi mã ở bản mới), hay None khi `c` không bị thay.
+
+    Lỗi gốc 13/12/2026 (bản nối tiếp Polyp dạ dày 20261213): một guideline (ACG 2025, PMID 40072510) là nguồn của NHIỀU mục; bác sĩ
+    duyệt nâng ITEM-05 và ITEM-14 nên hai khoảng trống đó hết, còn ITEM-13 cùng nguồn vẫn mở ⇒ luật cũ chỉ khớp (chuỗi, nguồn) nên
+    ghi ITEM-05/ITEM-14 «đổi mã thành ITEM-13», không bao giờ thành «đã lấp». Luật mới: ứng viên cùng (chuỗi, nguồn) VÀ cùng tiêu đề
+    ⇒ đổi mã; không ứng viên nào cùng tiêu đề mà mục cũ (cùng mã, cùng tiêu đề) VẪN CÒN trong bản hiện hành ⇒ chính mục đó đã hết là
+    khoảng trống, KHÔNG phải đổi mã. Không phân định được (mục cũ không còn nguyên mã+tiêu đề) ⇒ giữ chiều thận trọng: coi là đổi mã."""
+    if not c.get("nguon"):
+        return None
+    ung = mo_theo_nguon.get((c.get("chu_de"), c.get("nguon"))) or []
+    if not ung:
+        return None
+    ten_cu = _ten_chuan(c.get("tieu_de"))
+    cung_ten = [x for x in ung if _ten_chuan(muc[x].get("tieu_de")) == ten_cu]
+    if cung_ten:
+        return cung_ten[0]
+    items = (info_nay or {}).get("items") or []
+    con_muc_cu = any(isinstance(it, dict) and _nfc(it.get("id")).strip() == c.get("item")
+                     and _ten_chuan(it.get("title") or "(không tiêu đề)") == ten_cu for it in items)
+    return None if con_muc_cu else ung[0]
 
 
 def _anh_doc_duoc(anh) -> bool:
