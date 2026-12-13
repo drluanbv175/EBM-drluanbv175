@@ -16,7 +16,14 @@ LỆNH
   nhan --pmid P --url URL [--doi D]       nhận mọi tệp ~/Downloads/PMID-<P>_phien.* qua `phien_uy_quyen_chrome.py --nhan`.
   hang-cho [--mien HOST] [--json TỆP]     bài chưa có toàn văn từ phiếu xác thực, theo miền + ưu tiên (áp dụng → tham khảo),
                                           bỏ bài đã có trong kho / đã ghi «không có quyền» (90 ngày); cột: có cấu hình · trong
-                                          phạm vi phiên.
+                                          phạm vi phiên. LUÔN in thêm dòng ỨNG VIÊN KHOẢNG TRỐNG (G5) chưa có toàn văn.
+  hang-cho --khoang-trong                 chỉ khối ứng viên khoảng trống: theo chủ đề, URL (DOI nếu có, không thì trang PubMed)
+                                          và trình tự ① làn gom OA ② làn Chrome trong phiên uỷ quyền. 13/12/2026 — bác sĩ nói
+                                          trong chat, nguyên văn: «Đã xây dựng làn Chrome giúp hoàn thiện các chứng cứ,khoảng
+                                          trống;Hãy luôn ghi nhớ không để tôi phải nhắc lại và bỏ sót». Trước đó hàng chờ chỉ đọc
+                                          phiếu toàn văn của dashboard ⇒ ứng viên khoảng trống (`state/khoang-trong-ung-vien.json`)
+                                          không bao giờ tới làn. Nguồn: CÙNG phiếu của `hang_cho_ban_noi_tiep.py` (ứng viên đủ
+                                          điều kiện, `toan_van == chua`) — một nguồn, không tự lọc lại.
   nguon [--cat SRC-xxx TỆP]               trạm nguồn cần trình duyệt: lần nạp cuối, quá hạn chưa, điều kiện (tắt VPN…).
                                           --cat: cắt ĐÚNG vùng danh sách guideline đã phát hành từ văn bản trang (get_page_text)
                                           rồi nạp qua `giam_sat_to_chuc.py --nap-van-ban` (17/10: nạp cả trang WHO sinh 71 ứng
@@ -55,6 +62,8 @@ BO_LUU = THU_MUC / "bo_luu.js"
 TAI_VE = Path.home() / "Downloads"
 CHO_MOI_LAN = 10          # giây — khoảng thử lại khi `--kiem` báo chưa đủ nhịp
 UU_TIEN = {"apply": 0, "consider": 1, "notyet": 2, "tham_khao": 3}
+UU_TIEN_KHOANG_TRONG = 4  # ứng viên khoảng trống (G5): CANDIDATE chưa duyệt — sau mọi mục của dashboard đã qua cổng
+NGUON_KHOANG_TRONG = "khoang_trong"
 TEN_UU_TIEN = ("áp dụng", "cân nhắc", "chưa đủ", "tham khảo")
 MAU_TEMPLATE = re.compile(r"\{(\w+)\}")
 MA_OK, MA_QUA_HAN, MA_KHONG_DO, MA_TU_CHOI = 0, 1, 2, 3
@@ -299,7 +308,68 @@ def pham_vi_nhom(phien, dtv, host: str, doi: str, url: str, duoc: set[str]) -> s
     return "✗ chưa kiểm điều khoản" if not ten else "✗ ngoài phạm vi"
 
 
-def lenh_hang_cho(mien: str | None, ra_json: Path | None) -> int:
+def dung_hang_cho_khoang_trong(hc: dict | None, da_co: set[str] | frozenset = frozenset()) -> list[dict]:
+    """Ứng viên khoảng trống CHƯA có toàn văn (`toan_van == "chua"` do `hang_cho_ban_noi_tiep.danh_dau_toan_van` gắn), mỗi PMID
+    một lần, bỏ PMID đã nằm trong hàng chờ dashboard (`da_co` — ưu tiên dashboard thắng). URL: DOI nếu có, không thì trang PubMed
+    (KHÔNG đoán DOI; mở trang rồi theo liên kết NXB). Hàng chờ không đo được toàn văn ⇒ [] (người gọi phải nói ⚪, không nói 0)."""
+    ra: dict[str, dict] = {}
+    if not isinstance(hc, dict) or not (hc.get("toan_van") or {}).get("do_duoc"):
+        return []
+    for p in hc.get("phieu") or []:
+        for g in p.get("khoang_trong") or []:
+            for u in g.get("ung_vien") or []:
+                pm = str(u.get("pmid") or "")
+                if u.get("toan_van") != "chua" or not pm.isdigit() or pm in ra or pm in da_co:
+                    continue
+                doi = str(u.get("doi") or "").strip()
+                url = f"https://doi.org/{doi}" if doi else f"https://pubmed.ncbi.nlm.nih.gov/{pm}/"
+                ra[pm] = {"pmid": pm, "url": url, "doi": doi, "mien": (urlparse(url).hostname or "").lower(),
+                          "uu_tien": UU_TIEN_KHOANG_TRONG, "nguon_hang_cho": NGUON_KHOANG_TRONG, "chu_de": p.get("chu_de"),
+                          "goi_y": f"ứng viên khoảng trống {u.get('loai') or ''} {u.get('nam') or ''} · {p.get('chu_de')}"[:160]}
+    return sorted(ra.values(), key=lambda x: (str(x["chu_de"]), x["pmid"]))
+
+
+def _hang_cho_khoang_trong(da_co: set[str]) -> tuple[list[dict], str]:
+    """(ứng viên khoảng trống chưa có toàn văn, lỗi «⚪ …» hoặc ""). Đọc phiếu CÙNG cách `hang_cho_ban_noi_tiep.py` lập."""
+    try:
+        hcb = _nap("hang_cho_ban_noi_tiep")
+        goc = hcb._tim()._x().goc_du_lieu(None)
+        kts, tep, uv, loi = hcb.thu_thap(goc)
+        if loi:
+            return [], f"⚪ không có dữ liệu kho: {loi}"
+        hc = hcb.danh_dau_toan_van(hcb.lap_hang_cho(kts, uv, tep, None), hcb.kho_toan_van(goc))
+    except Exception as exc:  # noqa: BLE001 — cảm biến hỏng phải hiện ra, không im như 0
+        return [], f"⚪ không đo được ({type(exc).__name__})"
+    if hc is None:
+        return [], "⚪ tệp ứng viên state/khoang-trong-ung-vien.json vắng/sai khuôn — chạy tools/tim_chung_cu_khoang_trong.py --ghi"
+    if not (hc.get("toan_van") or {}).get("do_duoc"):
+        return [], "⚪ không đo được kho toàn văn"
+    return dung_hang_cho_khoang_trong(hc, da_co), ""
+
+
+def in_khoang_trong(kt: list[dict], loi: str, chi_tiet: bool) -> None:
+    """Khối ỨNG VIÊN KHOẢNG TRỐNG của `hang-cho` — luôn in (một dòng), `--khoang-trong` in đủ trình tự chạy."""
+    if loi:
+        print(f"Ứng viên khoảng trống (G5) chưa có toàn văn: {loi}")
+        return
+    chu_de = sorted({str(x["chu_de"]) for x in kt})
+    print(f"Ứng viên khoảng trống (G5) chưa có toàn văn: {len(kt)} bài · {len(chu_de)} chủ đề"
+          + ("" if chi_tiet or not kt else " — chi tiết: python3 tools/lan_chrome.py hang-cho --khoang-trong"))
+    if not chi_tiet or not kt:
+        return
+    for cd in chu_de:
+        nhom = [x for x in kt if str(x["chu_de"]) == cd]
+        print(f"  • {cd} — {len(nhom)} bài: " + ", ".join(x["pmid"] for x in nhom[:8]) + (" …" if len(nhom) > 8 else ""))
+    pm = [x["pmid"] for x in kt]
+    print("Trình tự (không để sót):")
+    print(f"  ① làn gom OA hợp lệ trước: python3 tools/gom_toan_van_dashboard.py --pmid {' '.join(pm[:6])} --unpaywall")
+    print("  ② còn thiếu ⇒ LÀN CHROME: bác sĩ mở phiên `python3 tools/phien_uy_quyen_chrome.py --mo \"<nguyên văn lời bác sĩ>\"`, "
+          "Claude mở URL trong Chrome của bác sĩ (bác sĩ tự bấm xác minh/đăng nhập), rồi "
+          "`python3 tools/lan_chrome.py toan-van --pmid <P> --url <URL sau chuyển hướng>` → `nhan`; trần 20 bài/miền, nhịp 60 giây.")
+    print("  ③ có toàn văn ⇒ bản nối tiếp chỉ khi bác sĩ duyệt phiếu + đặt trần token (TQ-08) — `hang_cho_ban_noi_tiep.py`.")
+
+
+def lenh_hang_cho(mien: str | None, ra_json: Path | None, khoang_trong: bool = False) -> int:
     phien = _nap("phien_uy_quyen_chrome")
     kho = phien.KHO
     dash = kho.parent
@@ -315,6 +385,15 @@ def lenh_hang_cho(mien: str | None, ra_json: Path | None) -> int:
     ds = dung_hang_cho(phieu, co, khong, uu, doi)
     if mien:
         ds = [x for x in ds if x["mien"] == mien.lower()]
+    kt, loi_kt = _hang_cho_khoang_trong({x["pmid"] for x in ds})
+    if mien:
+        kt = [x for x in kt if x["mien"] == mien.lower()]
+    if khoang_trong:
+        in_khoang_trong(kt, loi_kt, True)
+        if ra_json:
+            ra_json.write_text(json.dumps(kt, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+            print(f"Đã ghi {ra_json}")
+        return MA_KHONG_DO if loi_kt else MA_OK
     ch = doc_cau_hinh()
     duoc = set(phien.nxb_duoc_luu(dtv, date.today()))
     theo: dict[str, list[dict]] = {}
@@ -328,8 +407,9 @@ def lenh_hang_cho(mien: str | None, ra_json: Path | None) -> int:
                                        else "—")
         pv = pham_vi_nhom(phien, dtv, host, nhom[0]["doi"], nhom[0]["url"], duoc)
         print(f"{host[:34]:34s} {len(nhom):4d}  {'/'.join(map(str, dem)):14s}   {cfg[:9]:9s}  {pv}")
+    in_khoang_trong(kt, loi_kt, False)
     if ra_json:
-        ra_json.write_text(json.dumps(ds, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        ra_json.write_text(json.dumps(ds + kt, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
         print(f"Đã ghi {ra_json}")
     return MA_OK
 
@@ -425,6 +505,7 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("hang-cho")
     p.add_argument("--mien", default=None)
     p.add_argument("--json", type=Path, default=None)
+    p.add_argument("--khoang-trong", action="store_true", help="chỉ ứng viên khoảng trống (G5) chưa có toàn văn + trình tự chạy")
     p = sub.add_parser("nguon")
     p.add_argument("--cat", nargs=2, metavar=("SRC", "TEP"), default=None)
     a = ap.parse_args(argv)
@@ -435,7 +516,7 @@ def main(argv: list[str] | None = None) -> int:
     if a.lenh == "nhan":
         return lenh_nhan(a.pmid, a.url, a.doi, a.thu_muc)
     if a.lenh == "hang-cho":
-        return lenh_hang_cho(a.mien, a.json)
+        return lenh_hang_cho(a.mien, a.json, a.khoang_trong)
     return lenh_nguon(a.cat)
 
 
