@@ -191,6 +191,21 @@ def chuyen_khoa_cua(slug: str, ck_cua_slug: dict | None) -> list[str]:
     return sorted(ck_cua_slug.get(slug) or []) or [CHUA_XEP]
 
 
+def _tim():
+    """Bộ tìm ứng viên (`tim_chung_cu_khoang_trong`) — luật «đã trích» + sổ «đã xem» MỘT nguồn (13/12/2026)."""
+    if "_tim_vkt" not in sys.modules:
+        sp = importlib.util.spec_from_file_location("_tim_vkt", Path(__file__).with_name("tim_chung_cu_khoang_trong.py"))
+        m = importlib.util.module_from_spec(sp)
+        sys.modules["_tim_vkt"] = m
+        sp.loader.exec_module(m)
+    return sys.modules["_tim_vkt"]
+
+
+def doc_so_da_xem(goc: Path) -> dict | None:
+    """Sổ ứng viên đã xem của `<goc>/state/` (vắng ⇒ sổ rỗng; hỏng ⇒ None ⚪) — đọc qua bộ tìm, một nguồn."""
+    return _tim().doc_so_da_xem(Path(goc))
+
+
 def _uv_ok(rec) -> list[dict]:
     if not (isinstance(rec, dict) and rec.get("do_duoc")):
         return []
@@ -200,15 +215,21 @@ def _uv_ok(rec) -> list[dict]:
 
 # ───────────────────────────── dựng sổ (G1 · G6) ─────────────────────────────
 def dung_so(kts: list, chu_de: dict, ung_vien: dict | None, da_duyet: set | None, anh_dong_bo: dict | None,
-            so_cu: dict | None, hom_nay: dt.date, khoa_kdd=None, ck_cua_slug: dict | None = None) -> dict:
+            so_cu: dict | None, hom_nay: dt.date, khoa_kdd=None, ck_cua_slug: dict | None = None, da_xem: dict | None = None) -> dict:
     """Sổ mới. `kts`: [KhoangTrong] của lượt dựng (chỉ bản hiện hành đã qua cổng). `chu_de`: {slug: {lat_cat, hien_hanh, tep,
     items, eyebrow}} của MỌI chủ đề đã qua cổng lượt này. `ung_vien`: tệp ứng viên (None ⇒ ⚪). `da_duyet`: tập PMID đã duyệt (None ⇒
     ⚪). `anh_dong_bo`: ảnh chụp đối chiếu ba nơi (None ⇒ ⚪). `so_cu`: sổ lần trước (None ⇒ chưa có lịch sử). `ck_cua_slug`:
-    {slug: [chuyên khoa EndNote]} (None ⇒ chưa có cây)."""
+    {slug: [chuyên khoa EndNote]} (None ⇒ chưa có cây). `da_xem`: sổ ứng viên đã xem (`tim_chung_cu_khoang_trong.doc_so_da_xem`;
+    None ⇒ ⚪ không lọc).
+    13/12/2026: ứng viên ĐÃ TRÍCH trong dashboard hiện hành của mục (`pmid`/`source`/`references` của bất kỳ mục nào) hoặc ĐÃ XEM ở khoá
+    vòng của mục KHÔNG tính là ứng viên mới — không nâng `co_ung_vien`, ngày tìm vẫn tính là «rỗng» cho G7; ghi kèm nhãn ở
+    `ung_vien_khong_trinh` (luật `tim_chung_cu_khoang_trong.phan_ung_vien`)."""
     ngay = hom_nay.isoformat()
     cu = (so_cu or {}).get("muc") or {}
     hien_hanh_cua = {v["lat_cat"]: s for s, v in chu_de.items() if v.get("hien_hanh")}
     muc: dict[str, dict] = {}
+    T = _tim()
+    bo_trich: dict = {}
     for g in kts:
         rec = g.ung_vien if ung_vien is not None else None
         ok = _uv_ok(rec)
@@ -221,23 +242,29 @@ def dung_so(kts: list, chu_de: dict, ung_vien: dict | None, da_duyet: set | None
             if k in muc:
                 continue
             c = cu.get(k) or {}
+            if m.slug not in bo_trich:
+                bo_trich[m.slug] = T.chi_muc_trich(info.get("items"))
+            ok_moi, ok_trich, ok_xem = T.phan_ung_vien(ok, bo_trich[m.slug], [k], da_xem)
             ngay_tim = sorted(set(c.get("ngay_tim") or []) | ({str(rec.get("do_luc"))[:10]} if isinstance(rec, dict) and rec.get("do_duoc")
                                                                and rec.get("do_luc") else set()))
             ngay_tim_rong = sorted(set(c.get("ngay_tim_rong") or []) | ({str(rec.get("do_luc"))[:10]} if isinstance(rec, dict)
-                                                                         and rec.get("do_duoc") and rec.get("do_luc") and not ok else set()))
+                                                                         and rec.get("do_duoc") and rec.get("do_luc") and not ok_moi
+                                                                         else set()))
             tt = "phat_hien"
-            if ok:
+            if ok_moi:
                 tt = "co_ung_vien"
-                if da_duyet and any(x["pmid"] in da_duyet for x in ok):
-                    tt = "da_duyet"
+            if da_duyet and any(x["pmid"] in da_duyet for x in ok):
+                tt = "da_duyet"
             muc[k] = {"chu_de": info["lat_cat"], "slug_phat_hien": c.get("slug_phat_hien") or m.slug, "slug_mo_cuoi": m.slug,
                       "slug_hien_hanh": m.slug, "item": item_id, "nguon": nguon, "tieu_de": _nfc(m.tieu_de)[:200],
                       "loai": list(g.loai), "chuyen_khoa": chuyen_khoa_cua(m.slug, ck_cua_slug)[0],
                       "chuyen_khoa_ds": chuyen_khoa_cua(m.slug, ck_cua_slug), "trang_thai": tt, "con_trong": True,
-                      "ung_vien": [x["pmid"] for x in ok] if ung_vien is not None else None,
-                      "lan_dau": c.get("lan_dau") or ngay, "ngay_tim": ngay_tim, "ngay_tim_rong": ngay_tim_rong if not ok else [],
+                      "ung_vien": [x["pmid"] for x in ok_moi] if ung_vien is not None else None,
+                      "lan_dau": c.get("lan_dau") or ngay, "ngay_tim": ngay_tim, "ngay_tim_rong": ngay_tim_rong if not ok_moi else [],
                       "pico": [list(x) for x in (m.pico or ())], "thiet_ke": _nfc(m.thiet_ke)[:120],
                       "boi_canh_vn": bool(getattr(m, "vn_can_xac_nhan", False))}
+            if ok_trich or ok_xem:
+                muc[k]["ung_vien_khong_trinh"] = {x["pmid"]: T.nhan_khong_trinh(x) for x in ok_xem + ok_trich}
     mo_theo_nguon: dict[tuple, list[str]] = {}
     for k, r in sorted(muc.items()):
         if r["nguon"]:
@@ -274,7 +301,7 @@ def dung_so(kts: list, chu_de: dict, ung_vien: dict | None, da_duyet: set | None
             r["ghi_chu"] = "cùng bản mà không còn phân loại là khoảng trống — KHÔNG tính là lấp (chỉ bản nối tiếp qua cổng mới lấp)"
         muc[k] = r
     return {"schema": SCHEMA, "do_ngay": ngay, "ung_vien_do_duoc": ung_vien is not None, "duyet_do_duoc": da_duyet is not None,
-            "dong_bo_do_duoc": _anh_doc_duoc(anh_dong_bo), "muc": dict(sorted(muc.items()))}
+            "dong_bo_do_duoc": _anh_doc_duoc(anh_dong_bo), "da_xem_do_duoc": da_xem is not None, "muc": dict(sorted(muc.items()))}
 
 
 def _ten_chuan(s) -> str:
@@ -414,7 +441,8 @@ def trang_vault(so: dict | None, hang_cho: dict | None) -> list[str]:
     L.append(" · ".join("%s **%d**" % (NHAN[t], d[t]) for t in TRANG_THAI + (KHONG_DO,)))
     L.append("")
     for ten, ok in (("tệp ứng viên", so.get("ung_vien_do_duoc")), ("sổ duyệt thẻ tuần", so.get("duyet_do_duoc")),
-                    ("ảnh chụp đồng bộ ba nơi", so.get("dong_bo_do_duoc"))):
+                    ("ảnh chụp đồng bộ ba nơi", so.get("dong_bo_do_duoc")),
+                    ("sổ ứng viên đã xem (ứng viên đã xem chưa được lọc)", so.get("da_xem_do_duoc", True))):
         if not ok:
             L.append("- ⚪ %s không đọc được lượt này — trạng thái phụ thuộc nó không được nâng." % ten)
     theo: dict[str, list] = {}
@@ -429,6 +457,9 @@ def trang_vault(so: dict | None, hang_cho: dict | None) -> list[str]:
                   "| Trạng thái | Loại | Chủ đề · mục | Nguồn | Ứng viên | Ghi chú |", "|---|---|---|---|---|---|"])
         for _k, r in ds[:TRAN_DONG_MOI_CHUYEN_KHOA]:
             uv = "⚪" if r.get("ung_vien") is None else (", ".join("PMID %s" % x for x in r["ung_vien"][:3]) or "—")
+            kt_ = r.get("ung_vien_khong_trinh") or {}
+            if kt_:
+                uv += " · không trình: " + "; ".join("PMID %s %s" % (p, _o(n)[:60]) for p, n in sorted(kt_.items())[:2])
             L.append("| %s | %s | [[%s]] · %s — %s | %s | %s | %s |" % (
                 NHAN.get(r.get("trang_thai"), "⚪"), "".join(NHAN_LOAI.get(x, "") for x in r.get("loai") or []),
                 _o(r.get("slug_hien_hanh")), _o(r.get("item")), _o(r.get("tieu_de"))[:90], _o(r.get("nguon")) or "—", uv,

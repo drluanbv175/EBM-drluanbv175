@@ -192,6 +192,9 @@ class KhoangTrong:
     ung_vien: dict | None = None
     hang: int = 0
     khoa_nguon: str = ""           # «PMID:123» | «DOI:…» | "" — khoá tra tệp ứng viên (tìm theo NGUỒN)
+    # Gắn bởi `tim_chung_cu_khoang_trong.gan_trich_va_khoa` (13/12/2026); None = chưa đo (người dùng KHÔNG được suy ra «chưa trích»):
+    da_trich: dict | None = None   # {slug: {PMID: [mã mục]}} — PMID dashboard hiện hành của từng chủ đề đã trích (pmid/source/references)
+    khoa_vong: dict | None = None  # {"<slug>#<idx>": khoá vòng} — khoá `vong_khoang_trong.phan_muc` của từng mục
 
     @property
     def chinh(self) -> MucVao:

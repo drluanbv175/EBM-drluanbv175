@@ -2268,12 +2268,15 @@ def chuan_bi_vong(goc: Path, env: dict | None = None, home: Path | None = None) 
     return {"so_cu": VKT.doc_so(st / VKT.TEN_TEP), "hang_cho_cu": VKT.doc_json(st / VKT.TEN_TEP_HANG_CHO),
             "da_duyet": VKT.pmid_da_duyet(st / "duyet-the-tuan.jsonl", Path(goc) / "queue"), "kiem": VKT._kiem_robinson(),
             "khoa_kdd": getattr(NC, "khoa_on_dinh_kdd", None) if NC is not None else None,
-            "hop_nhat": {} if so_hop_nhat_bat(env, home) else None}
+            "hop_nhat": {} if so_hop_nhat_bat(env, home) else None,
+            "da_xem": VKT.doc_so_da_xem(Path(goc))}
 
 
 def van_tay_vong(goc: Path) -> str:
-    """Vân tay đầu vào RIÊNG của sổ vòng (sổ duyệt thẻ tuần + gói tuần) — ứng viên/đối chiếu ba nơi đã có vân tay của lớp mình."""
-    ds = [Path(goc) / "state" / "duyet-the-tuan.jsonl"] + sorted((Path(goc) / "queue").glob("tuan-*.md"))
+    """Vân tay đầu vào RIÊNG của sổ vòng (sổ duyệt thẻ tuần + gói tuần + sổ ứng viên đã xem) — ứng viên/đối chiếu ba nơi đã có vân
+    tay của lớp mình."""
+    ds = ([Path(goc) / "state" / "duyet-the-tuan.jsonl"] + sorted((Path(goc) / "queue").glob("tuan-*.md"))
+          + [Path(goc) / "state" / "ung-vien-khoang-trong-da-xem.json"])
     phan = []
     for x in ds:
         try:
@@ -2311,7 +2314,8 @@ def trang_vong(vong: dict, cac_chu_de: list[ChuDe], pb: dict, kt: dict | None, u
     if kt is not None:
         chu_de = chu_de_vong(cac_chu_de, pb)
         so = VKT.giu_ngay(VKT.dung_so(kt["kts"], chu_de, ung_vien, vong.get("da_duyet"), anh_doi_chieu, vong.get("so_cu"), hom_nay,
-                                      khoa_kdd=vong.get("khoa_kdd"), ck_cua_slug=ck_cua_slug), vong.get("so_cu"))
+                                      khoa_kdd=vong.get("khoa_kdd"), ck_cua_slug=ck_cua_slug, da_xem=vong.get("da_xem")),
+                          vong.get("so_cu"))
         hc = VKT.giu_ngay(VKT.hang_cho_governor(so, vong.get("kiem")), vong.get("hang_cho_cu"))
     vong["so"], vong["hang_cho"] = so, hc
     d = VKT.dem(so) if so is not None else {}
