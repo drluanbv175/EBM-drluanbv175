@@ -1027,6 +1027,39 @@ def _phan_tich_than_bai_kho(html):
     return _chu_tho_kho(" ".join(than)), tuong_phi, nhom, so_muc
 
 
+# TÓM LƯỢC GUIDELINE (13/12/2026 — sự cố `audit/nhat-ky/2026-12-13-cong-toan-van-loai-nham-tom-luoc-guideline.md`): bản sao CÙNG
+# luật với `gom_toan_van_dashboard.loai_tom_luoc_guideline` + `doc_dau_loai_bai` (test
+# `tools/test_cong_toan_van_tom_luoc_guideline_20261213.py` khoá hai bản ra cùng kết luận). Tệp `_CHR.html` mang dấu loại bài do
+# `phien_uy_quyen_chrome.py --nhan` nhúng sau khi tra PubMed (pubtype Practice Guideline/Guideline/Consensus Development
+# Conference, hoặc tiêu đề mang dấu thể loại) ⇒ thân bài ≥ 2500 từ + ≥ 3 mục nội dung là toàn văn. Dấu chỉ có hiệu lực khi tệp
+# mang dấu phiên CÙNG PMID; tường phí và trang giới thiệu kho vẫn chặn trước.
+_LOAI_BAI_GUIDELINE_KHO = frozenset({"practice guideline", "guideline", "consensus development conference",
+                                     "consensus development conference, nih"})
+_TIEU_DE_GUIDELINE_KHO = re.compile(
+    r"\b(?:synopsis|(?:clinical\s+)?practice\s+guidelines?|guidelines?\s+(?:update|summary|synopsis)|scientific\s+statement"
+    r"|consensus\s+(?:statement|report|recommendations?|guidelines?|document)|expert\s+consensus|position\s+(?:statement|paper)"
+    r"|best\s+practice\s+advice)\b", re.I)
+_DAU_PHIEN_KHO = re.compile(r"<!--\s*ebm-phien:[0-9A-Za-z_-]+\s+pmid:(\d{1,9})\b[^>]*?-->")
+_DAU_LOAI_BAI_KHO = re.compile(r"<!--\s*ebm-loai-bai\s+(\{.*?\})\s*-->", re.S)
+
+
+def _la_tom_luoc_guideline_kho(vb):
+    """Dấu loại bài ở đầu tệp phiên Chrome (CÙNG PMID với dấu phiên) nói đây là guideline/tóm lược/tuyên bố/đồng thuận."""
+    dau = vb[:4000]
+    mp, ml = _DAU_PHIEN_KHO.search(dau), _DAU_LOAI_BAI_KHO.search(dau)
+    if not mp or not ml:
+        return False
+    try:
+        d = json.loads(ml.group(1))
+    except ValueError:
+        return False
+    if not isinstance(d, dict) or str(d.get("pmid")) != mp.group(1) or not isinstance(d.get("pubtype"), list):
+        return False
+    if any(isinstance(x, str) and x.strip().lower() in _LOAI_BAI_GUIDELINE_KHO for x in d["pubtype"]):
+        return True
+    return bool(isinstance(d.get("tieu_de"), str) and _TIEU_DE_GUIDELINE_KHO.search(d["tieu_de"]))
+
+
 def _la_toan_van_kho(vb):
     """Văn bản NGUYÊN VĂN HTML có phải TOÀN VĂN (cùng thứ tự luật `gom_toan_van_dashboard.la_toan_van_html`)."""
     if not _LA_HTML_KHO.search(vb):
@@ -1048,7 +1081,9 @@ def _la_toan_van_kho(vb):
     if any(k in _chu_tho_kho(vb) for k in _DAU_TRANG_GIOI_THIEU_KHO):
         return False
     nhom = nhom_the | {n for k, n in _NHOM_TU_KHOA_CU_KHO.items() if k in than or k.upper() in than}
-    return (so_tu >= 2500 and len(nhom) >= 3) or imrad_ngan or tong_quan
+    if (so_tu >= 2500 and len(nhom) >= 3) or imrad_ngan or tong_quan:
+        return True
+    return so_tu >= 2500 and muc >= 3 and _la_tom_luoc_guideline_kho(vb)
 
 
 def _html_la_toan_van(duong):

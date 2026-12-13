@@ -206,6 +206,73 @@ SO_TU_MOT_MUC = 40  # một «mục thân bài có nội dung»: đề mục ngo
 SO_MUC_TONG_QUAN = 8  # bài không IMRaD: ≥ 2500 từ thân bài + ≥ 8 mục nội dung
 SO_TU_IMRAD_NGAN, SO_MUC_IMRAD_NGAN = 1500, 5  # bài ngắn: ≥ 3 nhóm IMRaD bằng THẺ đề mục + ≥ 1500 từ thân bài + ≥ 5 mục
 
+# TÓM LƯỢC GUIDELINE (13/12/2026 — sự cố `audit/nhat-ky/2026-12-13-cong-toan-van-loai-nham-tom-luoc-guideline.md`). Ba lượt làn
+# Chrome (14/11 · 20/11 · 13/12) từ chối PMID 39903866 — Annals «…Synopsis of the 2024 VA/DoD Clinical Practice Guidelines»,
+# PubMed ghi «Journal Article; Practice Guideline» — với «3570 từ thân bài, 2 nhóm đề mục IMRaD, 5 mục»: toàn văn THẬT của một
+# bản tóm lược guideline (đề mục theo chủ đề khuyến cáo, không IMRaD), nằm giữa hai luật cấu trúc (bài không IMRaD đòi ≥ 8 mục).
+# Ngoại lệ có CĂN CỨ METADATA, không nới ngưỡng chung: CHỈ khi metadata thật (PubMed publication type, hoặc tiêu đề PubMed mang dấu
+# thể loại) nói đây là guideline/tóm lược/tuyên bố khoa học/đồng thuận thì nhận thân bài ≥ 2500 từ + ≥ 3 mục nội dung ngoài tóm
+# tắt. Chốt chống trang không phải toàn văn GIỮ NGUYÊN và xét TRƯỚC: đề mục tường phí · dấu trang giới thiệu kho; sàn 2500 từ
+# cao gấp ~1,7 lần trang tường phí/giới thiệu dài nhất đã đo (1 463 từ), trang chỉ có tóm tắt đo được 1–233 từ và 0–1 đề mục.
+# Metadata tới cổng bằng tham số, hoặc bằng DẤU LOẠI BÀI mà `phien_uy_quyen_chrome.py --nhan` nhúng ngay sau dấu phiên khi chính
+# nó tra PubMed — để lúc kiểm kho ngoại tuyến (`doc_toan_van_co_nguoi.la_html_toan_van`, BH161 `verify_dashboard`) kết luận
+# GIỐNG lúc nhận. Dấu chỉ có hiệu lực khi tệp mang dấu phiên CÙNG PMID; tầng Unpaywall (`_UPW.html`, không có dấu phiên) giữ luật
+# chặt — không mang được căn cứ loại bài tới lúc kiểm kho.
+LOAI_BAI_GUIDELINE = frozenset({"practice guideline", "guideline", "consensus development conference",
+                                "consensus development conference, nih"})
+TIEU_DE_GUIDELINE = re.compile(
+    r"\b(?:synopsis|(?:clinical\s+)?practice\s+guidelines?|guidelines?\s+(?:update|summary|synopsis)|scientific\s+statement"
+    r"|consensus\s+(?:statement|report|recommendations?|guidelines?|document)|expert\s+consensus|position\s+(?:statement|paper)"
+    r"|best\s+practice\s+advice)\b", re.I)
+SO_MUC_GUIDELINE = 3  # tóm lược guideline: ≥ SO_TU_TOAN_VAN_IMRAD từ thân bài + ≥ 3 mục nội dung ngoài tóm tắt
+VUNG_DAU_TEP = 4000  # dấu phiên + dấu loại bài phải nằm ở đầu tệp
+_DAU_PHIEN_TV = re.compile(r"<!--\s*ebm-phien:[0-9A-Za-z_-]+\s+pmid:(\d{1,9})\b[^>]*?-->")
+_DAU_LOAI_BAI = re.compile(r"<!--\s*ebm-loai-bai\s+(\{.*?\})\s*-->", re.S)
+
+
+def loai_tom_luoc_guideline(loai_bai=None, tieu_de: str | None = None) -> str:
+    """Căn cứ metadata «đây là guideline/tóm lược/tuyên bố/đồng thuận» — chuỗi căn cứ, hoặc "" khi không có. PubMed publication
+    type xét trước tiêu đề; tiêu đề chỉ khớp cụm chỉ THỂ LOẠI (synopsis, clinical practice guideline, scientific statement…)."""
+    pt = [str(x).strip() for x in (loai_bai or ()) if str(x).strip()]
+    khop = [x for x in pt if x.lower() in LOAI_BAI_GUIDELINE]
+    if khop:
+        return f"PubMed pubtype «{khop[0]}»"
+    m = TIEU_DE_GUIDELINE.search(tieu_de or "")
+    return f"tiêu đề PubMed có «{m.group(0)}»" if m else ""
+
+
+def dau_loai_bai(pmid: str, meta: dict) -> str:
+    """Chú thích HTML mang metadata loại bài (pubtype · tiêu đề · nguồn · lúc tra) — JSON thuần ASCII, không chứa «--»."""
+    d = {"pmid": str(pmid), "pubtype": [str(x) for x in (meta.get("pubtype") or [])], "tieu_de": str(meta.get("tieu_de") or ""),
+         "nguon": str(meta.get("nguon") or ""), "luc": str(meta.get("luc") or "")}
+    s = json.dumps(d, ensure_ascii=True, sort_keys=True).replace("--", "-\\u002d")
+    return f"<!-- ebm-loai-bai {s} -->"
+
+
+def chen_dau_loai_bai(html: str, pmid: str, meta: dict) -> str:
+    """Nhúng `dau_loai_bai` ngay SAU dấu phiên của chính PMID này. Không có dấu phiên đúng PMID ⇒ trả nguyên văn (dấu không có
+    hiệu lực ngoài tệp phiên Chrome)."""
+    m = _DAU_PHIEN_TV.search(html[:VUNG_DAU_TEP])
+    if not m or m.group(1) != str(pmid):
+        return html
+    return html[:m.end()] + "\n" + dau_loai_bai(pmid, meta) + html[m.end():]
+
+
+def doc_dau_loai_bai(vb: str) -> dict | None:
+    """{pubtype, tieu_de} từ dấu loại bài ở đầu tệp — CHỈ khi tệp mang dấu phiên CÙNG PMID với dấu loại bài; hỏng ⇒ None."""
+    dau = vb[:VUNG_DAU_TEP]
+    mp, ml = _DAU_PHIEN_TV.search(dau), _DAU_LOAI_BAI.search(dau)
+    if not mp or not ml:
+        return None
+    try:
+        d = json.loads(ml.group(1))
+    except ValueError:
+        return None
+    if not isinstance(d, dict) or str(d.get("pmid")) != mp.group(1) or not isinstance(d.get("pubtype"), list):
+        return None
+    return {"pubtype": [x for x in d["pubtype"] if isinstance(x, str)],
+            "tieu_de": d["tieu_de"] if isinstance(d.get("tieu_de"), str) else ""}
+
 # ĐỌC CẤU TRÚC ĐỀ MỤC (15/10/2026 — sự cố `audit/nhat-ky/2026-10-15-cong-toan-van-tuong-phi-dai.md`). Trước đó cổng nhận chữ thô
 # cả trang và trả «toàn văn» cho MỌI trang ≥ 6000 từ, trước cả khi xét dấu nào: trang Nature Reviews Cardiology KHÔNG có quyền
 # (PMID 27811932) chỉ có Key Points · Abstract · «Access options» — thân bài ~540 từ — nhưng danh mục tham khảo kéo tổng lên
@@ -299,12 +366,16 @@ def phan_tich_trang_html(html: str) -> dict:
             "so_de_muc": so_de_muc, "so_muc_noi_dung": so_muc}
 
 
-def la_toan_van_html(vb: str) -> tuple[bool, str]:
+def la_toan_van_html(vb: str, *, loai_bai=None, tieu_de: str | None = None) -> tuple[bool, str]:
     """(có phải TOÀN VĂN?, lý do). `vb` nên là NGUYÊN VĂN HTML của trang — cổng đọc cấu trúc đề mục, mọi ngưỡng tính trên THÂN
     BÀI (đã bỏ References/hậu bài). Thứ tự: đề mục tường phí mà thân bài không tự chứng minh cấu trúc toàn văn (≥ 3 nhóm IMRaD
     bằng thẻ + ≥ 2500 từ, hoặc một trong hai luật cấu trúc cuối) ⇒ KHÔNG · ≥ 6000 từ (guideline
     dài) ⇒ CÓ · dấu trang giới thiệu kho ⇒ KHÔNG · ≥ 2500 từ + ≥ 3 nhóm IMRaD ⇒ CÓ · bài ngắn ≥ 1500 từ + ≥ 3 nhóm IMRaD bằng thẻ +
-    ≥ 5 mục ⇒ CÓ · bài không IMRaD ≥ 2500 từ + ≥ 8 mục ⇒ CÓ. Chữ thô không thẻ (tương thích ngược) thì MÙ cấu trúc: luật cũ."""
+    ≥ 5 mục ⇒ CÓ · bài không IMRaD ≥ 2500 từ + ≥ 8 mục ⇒ CÓ · TÓM LƯỢC GUIDELINE có căn cứ metadata (`loai_tom_luoc_guideline`)
+    ≥ 2500 từ + ≥ 3 mục ⇒ CÓ. Chữ thô không thẻ (tương thích ngược) thì MÙ cấu trúc: luật cũ.
+
+    `loai_bai` (PubMed publication type) / `tieu_de` (tiêu đề PubMed): metadata THẬT do người gọi tra. Cả hai vắng ⇒ đọc dấu
+    loại bài nhúng ở đầu tệp phiên Chrome (`doc_dau_loai_bai`); không có ⇒ luật chặt."""
     if not _LA_HTML.search(vb):
         so_tu = len(vb.split())
         de_muc = sum(1 for k in DE_MUC_TOAN_VAN if k in vb)
@@ -337,7 +408,64 @@ def la_toan_van_html(vb: str) -> tuple[bool, str]:
         return True, f"bài ngắn có cấu trúc IMRaD ({so_tu} từ thân bài, {len(nhom_the)} nhóm, {muc} mục{bo})"
     if tong_quan:
         return True, f"bài không IMRaD có cấu trúc ({so_tu} từ thân bài, {muc} mục nội dung{bo})"
-    return False, f"không đủ dấu hiệu toàn văn ({so_tu} từ thân bài, {len(nhom)} nhóm đề mục IMRaD, {muc} mục{bo})"
+    if loai_bai is None and tieu_de is None:
+        nhung = doc_dau_loai_bai(vb)
+        if nhung:
+            loai_bai, tieu_de = nhung["pubtype"], nhung["tieu_de"]
+    can_cu = loai_tom_luoc_guideline(loai_bai, tieu_de)
+    if can_cu and so_tu >= SO_TU_TOAN_VAN_IMRAD and muc >= SO_MUC_GUIDELINE:
+        return True, f"tóm lược guideline có cấu trúc ({can_cu}; {so_tu} từ thân bài, {muc} mục nội dung{bo})"
+    them = (f"; {can_cu} nhưng chưa đủ sàn tóm lược guideline ≥ {SO_TU_TOAN_VAN_IMRAD} từ + ≥ {SO_MUC_GUIDELINE} mục"
+            if can_cu else "")
+    return False, f"không đủ dấu hiệu toàn văn ({so_tu} từ thân bài, {len(nhom)} nhóm đề mục IMRaD, {muc} mục{bo}{them})"
+
+
+def cho_qua_neu_la_guideline(vb: str) -> bool:
+    """Metadata loại bài có ĐỔI được kết luận của cổng cho trang này không: luật chặt từ chối, nhưng nếu là tóm lược guideline thì
+    nhận. Người gọi chỉ tra PubMed khi True — trang tường phí / chỉ tóm tắt / giới thiệu kho không bao giờ kéo theo lượt tra."""
+    return not la_toan_van_html(vb, loai_bai=(), tieu_de="")[0] and la_toan_van_html(vb, loai_bai=("Guideline",))[0]
+
+
+def tra_loai_bai_pubmed(pmid: str, *, mo=None) -> tuple[dict | None, str]:
+    """Metadata loại bài THẬT của MỘT PMID: ({pubtype, tieu_de, nguon, luc}, "") hoặc (None, lý do). NCBI esummary trước; NCBI
+    chặn/lỗi ⇒ Europe PMC (SRC:MED, resultType=core — `pubTypeList`). Bản ghi phải mang ĐÚNG PMID đã hỏi. Không tra được ⇒ None:
+    cổng giữ luật chặt (chưa biết ≠ guideline). Không gửi email/định danh người dùng. `mo` thay `urlopen` (test)."""
+    import urllib.parse as _up
+    import urllib.request as _rq
+    from datetime import datetime, timezone
+    mo = mo or _rq.urlopen
+    pm = str(pmid).strip()
+    if not pm.isdigit():
+        return None, f"PMID không hợp lệ «{pm}»"
+    luc = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    loi = []
+    try:
+        du_lieu = mo("https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pubmed&retmode=json&id=" + pm,
+                     timeout=20).read()
+        if la_trang_chan_ncbi(du_lieu):
+            loi.append("NCBI đang chặn IP")
+        else:
+            r = json.loads(du_lieu)["result"][pm]
+            if str(r.get("uid")) == pm and isinstance(r.get("pubtype"), list):
+                return {"pubtype": [str(x) for x in r["pubtype"]], "tieu_de": str(r.get("title") or ""),
+                        "nguon": "PubMed esummary", "luc": luc}, ""
+            loi.append("esummary không có bản ghi đúng PMID")
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:  # URLError/timeout là OSError
+        loi.append(f"NCBI {type(e).__name__}")
+    try:
+        q = _up.quote(f"EXT_ID:{pm} AND SRC:MED")
+        js = json.loads(mo("https://www.ebi.ac.uk/europepmc/webservices/rest/search?resultType=core&format=json&pageSize=1"
+                           f"&query={q}", timeout=25).read())
+        kq = (js.get("resultList") or {}).get("result") or []
+        if kq and str(kq[0].get("pmid")) == pm:
+            pt = (kq[0].get("pubTypeList") or {}).get("pubType") or []
+            pt = [pt] if isinstance(pt, str) else pt
+            return {"pubtype": [str(x) for x in pt], "tieu_de": str(kq[0].get("title") or ""), "nguon": "Europe PMC (MED)",
+                    "luc": luc}, ""
+        loi.append("Europe PMC không có bản ghi đúng PMID")
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
+        loi.append(f"Europe PMC {type(e).__name__}")
+    return None, "không tra được loại bài (" + "; ".join(loi) + ")"
 
 
 def dem_toan_van(kho: Path) -> dict[str, set[str]]:
