@@ -50,7 +50,12 @@
         "tools/test_cong_toan_van_de_muc_div_jama_20261213.py::test_tuong_phi_jama_danh_muc_tham_khao_dai_bi_chan",
         "tools/test_cong_toan_van_de_muc_div_jama_20261213.py::test_tuong_phi_jama_de_muc_div_bi_chan",
         "tools/test_cong_toan_van_de_muc_div_jama_20261213.py::test_div_tron_khong_co_section_type_khong_la_de_muc",
-        "tools/test_cong_toan_van_de_muc_div_jama_20261213.py::test_nhan_trang_tuong_phi_jama_bi_tu_choi"
+        "tools/test_cong_toan_van_de_muc_div_jama_20261213.py::test_nhan_trang_tuong_phi_jama_bi_tu_choi",
+        "tools/test_cong_toan_van_cjk_20261213.py::test_trang_tieng_trung_chi_tom_tat_bi_tu_choi",
+        "tools/test_cong_toan_van_cjk_20261213.py::test_bai_ngan_tieng_trung_tinh_theo_tu_tuong_duong_nhu_bai_tieng_anh",
+        "tools/test_cong_toan_van_cjk_20261213.py::test_tham_khao_tieng_trung_dai_la_hau_bai",
+        "tools/test_cong_toan_van_cjk_20261213.py::test_trang_tieng_anh_giu_nguyen_ket_luan_ca_hai_ban",
+        "tools/test_cong_toan_van_cjk_20261213.py::test_nhan_trang_tieng_trung_chi_tom_tat_bi_tu_choi"
       ]},
       "obsidian": {"chot": [
         "tools/test_dong_bo_ba_noi_vault_20261202.py::test_trang_de_tai_khong_doc_duoc_danh_muc_la_trang_khong_phai_0_thieu_0", "tools/test_obsidian_viec_cho_20261203.py::test_khong_do_duoc_khong_bao_gio_thanh_khong_con_viec",
@@ -97,7 +102,10 @@
         "tools/test_kt_neo_chu_de_ban_thay_20261213.py::test_hai_ban_cochrane_cung_ma_giu_pub_cao_nhat_xuyen_tuyen",
         "tools/test_cong_toan_van_de_muc_div_jama_20261213.py::test_bai_jama_de_muc_div_qua_cong_bang_luat_chung",
         "tools/test_cong_toan_van_de_muc_div_jama_20261213.py::test_nhan_bai_jama_vao_kho_va_kiem_kho_dong_y",
-        "tools/test_cong_toan_van_de_muc_div_jama_20261213.py::test_hai_ban_cong_cung_luat_de_muc_div"
+        "tools/test_cong_toan_van_de_muc_div_jama_20261213.py::test_hai_ban_cong_cung_luat_de_muc_div",
+        "tools/test_cong_toan_van_cjk_20261213.py::test_toan_van_tieng_trung_qua_ca_hai_cong",
+        "tools/test_cong_toan_van_cjk_20261213.py::test_nhan_toan_van_tieng_trung_vao_kho_va_kiem_kho_dong_y",
+        "tools/test_cong_toan_van_cjk_20261213.py::test_hai_ban_cong_cung_luat_cjk"
       ]}
     },
     "KN-03": {

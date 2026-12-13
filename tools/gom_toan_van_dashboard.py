@@ -331,6 +331,49 @@ NHOM_IMRAD = (
 # Từ khoá cũ (chuỗi trong chữ thân bài) ánh xạ vào nhóm — giữ mọi kết luận «toàn văn» cũ không phụ thuộc đề mục thẻ.
 _NHOM_TU_KHOA_CU = {"Introduction": "mo_bai", "Methods": "phuong_phap", "Results": "ket_qua", "Discussion": "ban_luan"}
 
+# CHỮ CJK — TIẾNG TRUNG/NHẬT/HÀN (13/12/2026 — sự cố `audit/nhat-ky/2026-12-13-cong-toan-van-cjk.md`). Làn Chrome từ chối PMID
+# 35435192 (Beijing Da Xue Xue Bao Yi Xue Ban, toàn văn tiếng Trung PMC9069046, đề mục «1. 资料与方法 · 2. 结果 · 3. 讨论») với
+# «1270 từ thân bài, 2 nhóm đề mục IMRaD, 5 mục». Hai gốc: (1) chữ Hán không có khoảng trắng nên `len(x.split())` đếm cả một câu
+# tiếng Trung là MỘT «từ» — ở thân bài, ở mỗi mục (`SO_TU_MOT_MUC`) và ở nhánh chữ thô; (2) đề mục IMRaD chỉ có tiếng Anh (2 nhóm
+# đếm được là từ khoá cũ «Methods/Results» trong tóm tắt tiếng Anh). Nay: MỌI chỗ cổng đếm từ dùng `dem_tu`; đề mục IMRaD tiếng
+# Trung (giản thể/phồn thể) vào đúng nhóm CHỈ khi là THẺ đề mục (fullmatch) — KHÔNG thêm vào `_NHOM_TU_KHOA_CU` (khớp chuỗi trong
+# thân bài: «方法/结果/讨论» có trong câu văn thường ⇒ nới). Chiều chặt đi kèm: chữ Hán nay được đếm nên danh mục tham khảo tiếng
+# Trung («参考文献») phải bị bỏ khỏi thân bài như References, và «摘要» là tóm tắt như Abstract. Ngưỡng không đổi.
+_KY_TU_CJK = re.compile(r"[\u1100-\u11ff\u3040-\u309f\u30a0-\u30ff\u3130-\u318f\u31f0-\u31ff\u3400-\u4dbf\u4e00-\u9fff"
+                        r"\uac00-\ud7af\uf900-\ufaff\uff66-\uff9f\U00020000-\U000323af]")  # Hán · Kana · Hangul
+_DAU_CAU_CJK = re.compile(r"[\u3000-\u303f\uff01-\uff0f\uff1a-\uff20\uff3b-\uff40\uff5b-\uff65]")  # 、。「」，：（）… — không phải từ
+_DANH_SO_CJK = r"(?:(?:\d+(?:\.\d+)*|[IVXivx]+)[.):．、：]?\s*|[一二三四五六七八九十]+\s*[、.．]\s*)?"  # «1.» «1 » «1» «一、»
+_DUOI_CJK = r"(?:\s*[(（]\d+[)）])?\s*[:.：。]?"
+
+
+def _mau_de_muc_cjk(*cum: str) -> re.Pattern:
+    return re.compile(_DANH_SO_CJK + "(?:" + "|".join(cum) + ")" + _DUOI_CJK, re.I)
+
+
+NHOM_IMRAD_CJK = (
+    ("mo_bai", _mau_de_muc_cjk(r"引言", r"前言", r"背景")),
+    ("phuong_phap", _mau_de_muc_cjk(r"(?:资料|資料|材料|对象|對象)[与與和]方法", r"方法")),
+    ("ket_qua", _mau_de_muc_cjk(r"结果", r"結果")),
+    ("ban_luan", _mau_de_muc_cjk(r"讨论", r"討論")),
+)
+DE_MUC_HAU_BAI_CJK = _mau_de_muc_cjk(r"参考文献", r"參考文獻")
+DE_MUC_TOM_TAT_CJK = _mau_de_muc_cjk(r"摘要", r"中文摘要", r"英文摘要")
+
+
+def dem_tu(vb: str) -> int:
+    """Số TỪ TƯƠNG ĐƯƠNG của một đoạn chữ thô — đơn vị của MỌI ngưỡng số từ trong cổng (thân bài, mỗi mục, chữ thô).
+
+    Chữ Hán/Kana/Hangul không tách từ bằng khoảng trắng (tiếng Hàn chỉ tách theo cụm), nên `len(x.split())` đếm cả câu là một
+    «từ». Ở đây: token khoảng trắng của phần KHÔNG phải CJK (ký tự CJK và dấu câu CJK thay bằng khoảng trắng; dấu câu CJK không
+    tính) + số ký tự CJK // 2. Chia 2 là ước BẢO THỦ — đo trên chính ca thật 35435192: tóm tắt tiếng Trung (332 chữ Hán + token
+    Latin) ra 282 từ tương đương, trong khi tóm tắt tiếng Anh song song có 394 từ. Trang CJK phải dài hơn trang tiếng Anh mới
+    chạm cùng ngưỡng, nên ngưỡng không bị nới. Không có ký tự CJK ⇒ đúng bằng `len(vb.split())` (hành vi cũ: trang không có chữ
+    CJK giữ nguyên kết luận)."""
+    so_cjk = len(_KY_TU_CJK.findall(vb))
+    if not so_cjk:
+        return len(vb.split())
+    return len(_DAU_CAU_CJK.sub(" ", _KY_TU_CJK.sub(" ", vb)).split()) + so_cjk // 2
+
 
 def chuan_hoa_de_muc_div(html: str) -> str:
     """Đổi đề mục dạng div của JAMA/Silverchair (`<div class="h3 … section-type-…">` + `<div class="heading-text">chữ</div>`) thành
@@ -362,7 +405,7 @@ def phan_tich_trang_html(html: str) -> dict:
     vi_tri, cap_bo, cap_tom_tat, so_de_muc, so_muc, muc_cho = 0, None, None, 0, 0, False
     for m in _THE_DE_MUC.finditer(html):
         doan = html[vi_tri:m.start()]
-        if muc_cho and len(_chu_tho(doan).split()) >= SO_TU_MOT_MUC:
+        if muc_cho and dem_tu(_chu_tho(doan)) >= SO_TU_MOT_MUC:
             so_muc += 1
         muc_cho = False
         if cap_bo is None:
@@ -380,20 +423,20 @@ def phan_tich_trang_html(html: str) -> dict:
         cap_bo = None
         if cap_tom_tat is not None and cap <= cap_tom_tat:
             cap_tom_tat = None
-        if DE_MUC_HAU_BAI.fullmatch(chu):
+        if DE_MUC_HAU_BAI.fullmatch(chu) or DE_MUC_HAU_BAI_CJK.fullmatch(chu):
             cap_bo = cap
             hau_bai.append(chu)
             continue
         than.append(f" {chu} ")
         if cap_tom_tat is not None:
             continue  # tiểu mục TRONG tóm tắt có cấu trúc — không tính đề mục thân bài
-        if DE_MUC_TOM_TAT.fullmatch(chu):
+        if DE_MUC_TOM_TAT.fullmatch(chu) or DE_MUC_TOM_TAT_CJK.fullmatch(chu):
             cap_tom_tat = cap
             continue
         if not DE_MUC_TUONG_PHI.fullmatch(chu):
             muc_cho = True
-        nhom.update(ten for ten, mau in NHOM_IMRAD if mau.fullmatch(chu))
-    if muc_cho and len(_chu_tho(html[vi_tri:]).split()) >= SO_TU_MOT_MUC:
+        nhom.update(ten for ten, mau in NHOM_IMRAD + NHOM_IMRAD_CJK if mau.fullmatch(chu))
+    if muc_cho and dem_tu(_chu_tho(html[vi_tri:])) >= SO_TU_MOT_MUC:
         so_muc += 1
     if cap_bo is None:
         than.append(html[vi_tri:])
@@ -412,7 +455,7 @@ def la_toan_van_html(vb: str, *, loai_bai=None, tieu_de: str | None = None) -> t
     `loai_bai` (PubMed publication type) / `tieu_de` (tiêu đề PubMed): metadata THẬT do người gọi tra. Cả hai vắng ⇒ đọc dấu
     loại bài nhúng ở đầu tệp phiên Chrome (`doc_dau_loai_bai`); không có ⇒ luật chặt."""
     if not _LA_HTML.search(vb):
-        so_tu = len(vb.split())
+        so_tu = dem_tu(vb)
         de_muc = sum(1 for k in DE_MUC_TOAN_VAN if k in vb)
         dau = [k for k in DAU_TRANG_GIOI_THIEU if k in vb]
         if so_tu >= SO_TU_TOAN_VAN_KHONG_DE_MUC:
@@ -424,7 +467,7 @@ def la_toan_van_html(vb: str, *, loai_bai=None, tieu_de: str | None = None) -> t
         return False, f"không đủ dấu hiệu toàn văn ({so_tu} từ, {de_muc} đề mục IMRaD)"
     pt = phan_tich_trang_html(vb)
     than = pt["than_bai"]
-    so_tu, muc, nhom_the = len(than.split()), pt["so_muc_noi_dung"], pt["nhom_imrad"]
+    so_tu, muc, nhom_the = dem_tu(than), pt["so_muc_noi_dung"], pt["nhom_imrad"]
     bo = f"; bỏ {len(pt['hau_bai'])} khối hậu bài" if pt["hau_bai"] else ""
     imrad_the = len(nhom_the) >= 3 and so_tu >= SO_TU_TOAN_VAN_IMRAD
     imrad_ngan = len(nhom_the) >= 3 and so_tu >= SO_TU_IMRAD_NGAN and muc >= SO_MUC_IMRAD_NGAN
@@ -928,7 +971,7 @@ def _tai_vi_tri_upw(pm: str, url: str, gom, _rq, *, doi: str = "", tieu_de: str 
     if kl != "dung":
         return False, _tu_choi_dinh_danh(pm, url, doi, kl, ly, "HTML") + bo_jats
     _ghi_nguyen_tu(KHO / f"PMID-{pm}_UPW.html", du_lieu)
-    return True, f"  ✓ Unpaywall: {pm} → HTML ({len(vb.split())} từ chữ thật; định danh: {ly})"
+    return True, f"  ✓ Unpaywall: {pm} → HTML ({dem_tu(vb)} từ chữ thật; định danh: {ly})"
 
 
 def tang_unpaywall(pmids: list[str], gom=None) -> tuple[int, list[str]]:
