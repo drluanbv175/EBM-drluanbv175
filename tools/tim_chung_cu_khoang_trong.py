@@ -62,6 +62,9 @@ SO_RCT_TOI_DA = 3
 SO_TUONG_TU_XET = 60          # số bài tương tự đầu danh sách (xếp theo độ giống của PubMed) đem lọc RCT
 NGHI_GIUA_LOI_GOI = 0.4       # giây — dưới ngưỡng 3 lời gọi/giây của NCBI khi không có khoá
 DUNG_SAU_LOI_LIEN_TIEP = 4    # NCBI không trả lời chừng này nguồn liên tiếp ⇒ dừng lượt (đừng dội vào IP đang bị chặn)
+# esummary GET nhận tối đa ~200 UID (NCBI: nhiều hơn phải POST/chia lô). Đo 13/12/2026: lượt `--top 600` gửi 534 PMID trong MỘT URL
+# ⇒ NCBI từ chối ⇒ CẢ 534 nguồn thành «không hỏi được PubMed» dù mạng thông (do_mang_nguon: NCBI OK 1,2 giây). Chia lô ≤ 200.
+LO_ESUMMARY = 200
 TEP_KHOA = Path.home() / ".cache" / "ebm-locks" / "tim-chung-cu-khoang-trong.khoa"
 HAN_KHOA_GIAY = 3600
 
@@ -167,20 +170,26 @@ def khop_chu_de(nguon_tk: frozenset, tieu_de_uv: str) -> tuple | None:
     return tuple(sorted(chung)) if len(chung) >= min(2, len(nguon_tk)) else None
 
 
-def thong_tin_nguon(pmids: list[str], goi=None) -> dict | None:
-    """{pmid: (năm | None, tiêu đề)} từ esummary (một lời gọi cho cả lô). None ⇒ không hỏi được."""
+def thong_tin_nguon(pmids: list[str], goi=None, lo: int = LO_ESUMMARY) -> dict | None:
+    """{pmid: (năm | None, tiêu đề)} từ esummary, chia lô ≤ `lo` UID mỗi lời gọi (giới hạn GET của NCBI). Một lô không hỏi được
+    ⇒ None cho CẢ lượt (đóng theo mặc định: nguồn thiếu năm sẽ bị tìm không lọc năm — sai nghĩa — nên không trả kết quả nửa vời)."""
     if not pmids:
         return {}
     pm = _pubmed()
     goi = goi or pm._goi
-    s = goi("%sesummary.fcgi?db=pubmed&retmode=json&id=%s" % (pm.EUTILS, ",".join(pmids)))
-    if s is None or s.get("error") or "result" not in s:
-        return None
+    lo = max(1, int(lo))
     ra = {}
-    for p in pmids:
-        m = (s.get("result") or {}).get(p) or {}
-        if m and not m.get("error"):
-            ra[p] = (pm._nam(str(m.get("pubdate") or "")), str(m.get("title") or ""))
+    for k in range(0, len(pmids), lo):
+        phan = pmids[k:k + lo]
+        if k:
+            time.sleep(NGHI_GIUA_LOI_GOI)
+        s = goi("%sesummary.fcgi?db=pubmed&retmode=json&id=%s" % (pm.EUTILS, ",".join(phan)))
+        if s is None or s.get("error") or "result" not in s:
+            return None
+        for p in phan:
+            m = (s.get("result") or {}).get(p) or {}
+            if m and not m.get("error"):
+                ra[p] = (pm._nam(str(m.get("pubdate") or "")), str(m.get("title") or ""))
     return ra
 
 
