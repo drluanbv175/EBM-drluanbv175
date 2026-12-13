@@ -950,6 +950,34 @@ _TEN_TEP_TOAN_VAN = re.compile(r"PMID-(\d{1,9})_(PMC\d+\.xml|UPW\.(?:pdf|html)|W
 # IMRaD nhận đồng nghĩa (Background · Interpretation/Comment/Conclusions) khi là thẻ đề mục NGOÀI khối tóm tắt.
 _LA_HTML_KHO = re.compile(r"<\s*(?:html|body|article|section|main|div|p|h[1-6])\b", re.I)
 _THE_DE_MUC_KHO = re.compile(r"<(h[1-6])\b[^>]*>(.*?)</\1\s*>", re.S | re.I)
+# ĐỀ MỤC DẠNG DIV (13/12/2026 — `audit/nhat-ky/2026-12-13-cong-toan-van-de-muc-div-jama.md`): bản sao CÙNG luật với
+# `gom_toan_van_dashboard.chuan_hoa_de_muc_div` (test `tools/test_cong_toan_van_de_muc_div_jama_20261213.py` khoá hai bản ra cùng kết
+# luận). JAMA/Silverchair đặt đề mục trong `<div class="h3 cb section-type-section">…<div class="heading-text">…</div>` — không thẻ h1–h6.
+# HẸP: khối bọc phải có ĐỦ lớp `hN` và lớp `section-type-*`; đề mục là khối `heading-text` đầu tiên sau nó (không div lồng, ≤ 3000 ký
+# tự, trước khối bọc kế tiếp). `div.h3` trơn không phải đề mục.
+_KHOI_BOC_DE_MUC_DIV_KHO = re.compile(r"""<div\b[^>]*?\bclass\s*=\s*["']([^"']*)["'][^>]*>""", re.I)
+_CHU_DE_MUC_DIV_KHO = re.compile(
+    r"""<div\b[^>]*?\bclass\s*=\s*["'][^"']*\bheading-text\b[^"']*["'][^>]*>((?:(?!<div\b).)*?)</div\s*>""", re.S | re.I)
+
+
+def _chuan_hoa_de_muc_div_kho(html):
+    """Đề mục div JAMA/Silverchair ⇒ thẻ `<hN>` (cùng thuật toán `gom_toan_van_dashboard.chuan_hoa_de_muc_div`)."""
+    boc = []
+    for m in _KHOI_BOC_DE_MUC_DIV_KHO.finditer(html):
+        lop = m.group(1).split()
+        cap = [t.lower() for t in lop if re.fullmatch(r"h[1-6]", t, re.I)]
+        if cap and any(t.lower().startswith("section-type-") for t in lop):
+            boc.append((m.start(), m.end(), cap[0]))
+    ra, vi_tri = [], 0
+    for i, (_dau, cuoi, cap) in enumerate(boc):
+        het = min(boc[i + 1][0] if i + 1 < len(boc) else len(html), cuoi + 3000)
+        c = _CHU_DE_MUC_DIV_KHO.search(html, cuoi, het)
+        if not c or c.start() < vi_tri:
+            continue
+        ra += [html[vi_tri:c.start()], "<%s>%s</%s>" % (cap, c.group(1), cap)]
+        vi_tri = c.end()
+    ra.append(html[vi_tri:])
+    return "".join(ra)
 
 
 def _mau_de_muc_kho(*cum):
@@ -961,9 +989,9 @@ _DE_MUC_TUONG_PHI_KHO = _mau_de_muc_kho(
     r"purchase access", r"get access(?: to (?:this|the full) article)?", r"access through your institution")
 _DE_MUC_HAU_BAI_KHO = _mau_de_muc_kho(
     r"references?(?: and notes)?", r"notes and references", r"reference list", r"bibliography", r"literature cited", r"works cited",
-    r"cited literature", r"tài liệu tham khảo", r"author information", r"authors? and affiliations", r"acknowledge?ments?",
-    r"footnotes", r"ethics declarations", r"additional information", r"rights and permissions", r"about this article",
-    r"cite this article", r"share this article", r"this article is cited by", r"cited by", r"citing articles",
+    r"cited literature", r"tài liệu tham khảo", r"author information", r"article information", r"authors? and affiliations",
+    r"acknowledge?ments?", r"footnotes", r"ethics declarations", r"additional information", r"rights and permissions",
+    r"about this article", r"cite this article", r"share this article", r"this article is cited by", r"cited by", r"citing articles",
     r"similar content being viewed by others", r"related articles", r"recommended articles")
 _DE_MUC_TOM_TAT_KHO = _mau_de_muc_kho(r"abstract", r"structured abstract", r"summary", r"key points", r"highlights",
                                       r"graphical abstract")
@@ -986,7 +1014,7 @@ def _chu_tho_kho(vb):
 
 def _phan_tich_than_bai_kho(html):
     """(chữ thân bài, có đề mục tường phí?, tập nhóm IMRaD theo thẻ, số mục nội dung) — cùng thuật toán `phan_tich_trang_html`."""
-    html = re.sub(r"<script.*?</script>|<style.*?</style>|<!--.*?-->", " ", html, flags=re.S | re.I)
+    html = _chuan_hoa_de_muc_div_kho(re.sub(r"<script.*?</script>|<style.*?</style>|<!--.*?-->", " ", html, flags=re.S | re.I))
     than, tuong_phi, nhom = [], False, set()
     vi_tri, cap_bo, cap_tom_tat, so_muc, muc_cho = 0, None, None, 0, False
     for m in _THE_DE_MUC_KHO.finditer(html):
