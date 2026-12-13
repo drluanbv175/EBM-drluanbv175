@@ -136,6 +136,12 @@ def _danh_gia(t):
     ("Decisions by purchasers of healthcare were considered.", False),  # PMID 26068955, 27103611
     ("Purchase this review to read the full text.", True),
     ("Sign in to read the full review.", True),
+    # 13/12/2026 — PMID 37702300 (CD000254.pub5, 124 788 ký tự thân bài) bị báo khoá vì câu văn xuôi này
+    ("Antioxidant vitamin and mineral supplements are readily available for purchase without prescription.", False),
+    ("Cost of purchase was not reported.", False),
+    ("\nPurchase\n", True),                       # nút «Purchase» đứng riêng một dòng
+    ("Purchase PDF", True),
+    ("Purchase access to this review.", True),
 ])
 def test_cochrane_purchase_chi_khop_tu_rieng(cau, khoa):
     url = "https://www.cochranelibrary.com/cdsr/doi/10.1002/14651858.CD000001.pub2/full"
