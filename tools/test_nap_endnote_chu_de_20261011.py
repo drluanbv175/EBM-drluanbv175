@@ -780,7 +780,8 @@ def test_nhap_im_lang_bao_nhap_hut_khong_bao_so_du_dinh(N, tmp_path, monkeypatch
     N._in_bao_cao(bc)
     out = capsys.readouterr().out
     assert "nhập mới 0/4" in out and "NHẬP HỤT: 4/4" in out
-    assert "EndNote™ Preferences" in out and "tv.enl" not in out.split("Cửa sổ EndNote đang mở:")[1].splitlines()[0]
+    assert "EndNote™ Preferences" in out and "tv.enl" not in out.split("Cửa sổ EndNote đang hiện:")[1].splitlines()[0]
+    assert "thoát hẳn EndNote" in out, "nhập vẫn hụt ⇒ nói cách chữa đã đo 13/12/2026 (khởi động lại EndNote)"
     assert "nhập mới 4 " not in out, "không bao giờ in số DỰ ĐỊNH như số đã nhập"
 
 
