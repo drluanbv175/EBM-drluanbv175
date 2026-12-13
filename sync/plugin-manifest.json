@@ -10,13 +10,9 @@
   "phien_ban_so_khai": 3,
   "plugin": {
     "academic-research-skills@academic-research-skills": {
-      "can_o_may": [
-        "Mac",
-        "Windows",
-        "Cloud"
-      ],
+      "can_o_may": [],
       "da_xac_nhan": true,
-      "ly_do": "Worker VIẾT/SOÁT cho tuyến nghiên cứu: registry bind 10 lệnh ars-* (plan · outline · lit-review · full · abstract · revision · reviewer · rebuttal-audit · citation-check) ở stage G0/G1/G7/G8/G9, priority 60, may_own=false. Chủ vẫn là agent nội bộ theo bảng _PLUGIN-ROUTING-CONTRACT.md: viet-ban-thao · kiem-chung-trich-dan · binh-duyet · thiet-ke-nghien-cuu; ARS không xác nhận authorship/COI/AI và không phải chữ ký G8. Đang có ở CẢ HAI máy vì đề tài chạy ở cả hai. (dự thảo 02/09/2026 rút từ registry/doctrine đã ghi — bác sĩ duyệt rồi đặt da_xac_nhan: true) Từ 02/09/2026 cũng cài trên Cloud theo yêu cầu bác sĩ (phiên web chỉ là worker, không đổi chủ việc có cổng).",
+      "ly_do": "GỠ CÓ CHỦ Ý 13/12/2026 (bác sĩ: «Đồng ý bỏ cả ba và xoá sạch để giải phóng dung lượng»). Đo 13/12 trên 11 GB bản ghi phiên Mac: 4 lần gọi skill + 3 lần gọi lệnh ars-*, TẤT CẢ trong một phiên 31/07–03/08/2026, 0 lần từ 03/08; giấy phép CC-BY-NC-4.0; 4 skill + 16 lệnh chiếm ngân sách danh sách skill. 11 binding ars-* (G0/G1/G7/G8/G9) đều trùng chủ chuẩn viet-ban-thao · kiem-chung-trich-dan · binh-duyet · thiet-ke-nghien-cuu. Registry bỏ provider; marketplace + cache + bản clone ở gốc cây đã xoá (~603 MB). Việc nào cũng đã có chủ chuẩn theo _PLUGIN-ROUTING-CONTRACT.md. Cài lại chỉ khi bác sĩ yêu cầu, qua PR khai lại mục này + registry. Lý do cũ: Worker VIẾT/SOÁT cho tuyến nghiên cứu, priority 60, may_own=false.",
       "do_duoc_luc_ghi": {
         "Mac": 4,
         "Windows": 4
@@ -92,7 +88,7 @@
     "medsci-analysis@medsci-skills": {
       "can_o_may": [],
       "da_xac_nhan": true,
-      "ly_do": "TẮT CÓ CHỦ Ý 10/08/2026: 9 plugin medsci-* mang CÙNG một bộ 58 skill byte-identical (đã so md5). Giữ duy nhất medsci-project; 8 bản trùng tắt bằng `false` TƯỜNG MINH trong enabledPlugins — không gỡ mục (vắng mặt = BẬT; bài học 11/08: gỡ mục làm Claude Code cài lại 278 MB). App xoá cờ định kỳ → kiem_co_tat_plugin_trung.py khôi phục (BH69). Trên Mac cache đã dọn nên bật lại = cài lại qua mạng. (dự thảo 02/09/2026 rút từ registry/doctrine đã ghi — bác sĩ duyệt rồi đặt da_xac_nhan: true)",
+      "ly_do": "TẮT CÓ CHỦ Ý 10/08/2026: 9 plugin medsci-* mang CÙNG một bộ 58 skill byte-identical (đã so md5). Giữ duy nhất medsci-project; 8 bản trùng tắt bằng `false` TƯỜNG MINH trong enabledPlugins — không gỡ mục (vắng mặt = BẬT; bài học 11/08: gỡ mục làm Claude Code cài lại 278 MB). App xoá cờ định kỳ → kiem_co_tat_plugin_trung.py khôi phục (BH69). Trên Mac cache đã dọn nên bật lại = cài lại qua mạng. (dự thảo 02/09/2026 rút từ registry/doctrine đã ghi — bác sĩ duyệt rồi đặt da_xac_nhan: true) 13/12/2026: cả họ medsci-skills đã GỠ (marketplace + cache) theo lời bác sĩ «Đồng ý bỏ cả ba và xoá sạch để giải phóng dung lượng» — không còn thành viên nào giữ lại, cờ `false` không còn cần canh.",
       "do_duoc_luc_ghi": {
         "Mac": 60
       }
@@ -100,7 +96,7 @@
     "medsci-data@medsci-skills": {
       "can_o_may": [],
       "da_xac_nhan": true,
-      "ly_do": "TẮT CÓ CHỦ Ý 10/08/2026: 9 plugin medsci-* mang CÙNG một bộ 58 skill byte-identical (đã so md5). Giữ duy nhất medsci-project; 8 bản trùng tắt bằng `false` TƯỜNG MINH trong enabledPlugins — không gỡ mục (vắng mặt = BẬT; bài học 11/08: gỡ mục làm Claude Code cài lại 278 MB). App xoá cờ định kỳ → kiem_co_tat_plugin_trung.py khôi phục (BH69). Trên Mac cache đã dọn nên bật lại = cài lại qua mạng. (dự thảo 02/09/2026 rút từ registry/doctrine đã ghi — bác sĩ duyệt rồi đặt da_xac_nhan: true)",
+      "ly_do": "TẮT CÓ CHỦ Ý 10/08/2026: 9 plugin medsci-* mang CÙNG một bộ 58 skill byte-identical (đã so md5). Giữ duy nhất medsci-project; 8 bản trùng tắt bằng `false` TƯỜNG MINH trong enabledPlugins — không gỡ mục (vắng mặt = BẬT; bài học 11/08: gỡ mục làm Claude Code cài lại 278 MB). App xoá cờ định kỳ → kiem_co_tat_plugin_trung.py khôi phục (BH69). Trên Mac cache đã dọn nên bật lại = cài lại qua mạng. (dự thảo 02/09/2026 rút từ registry/doctrine đã ghi — bác sĩ duyệt rồi đặt da_xac_nhan: true) 13/12/2026: cả họ medsci-skills đã GỠ (marketplace + cache) theo lời bác sĩ «Đồng ý bỏ cả ba và xoá sạch để giải phóng dung lượng» — không còn thành viên nào giữ lại, cờ `false` không còn cần canh.",
       "do_duoc_luc_ghi": {
         "Mac": 60
       }
@@ -108,7 +104,7 @@
     "medsci-literature@medsci-skills": {
       "can_o_may": [],
       "da_xac_nhan": true,
-      "ly_do": "TẮT CÓ CHỦ Ý 10/08/2026: 9 plugin medsci-* mang CÙNG một bộ 58 skill byte-identical (đã so md5). Giữ duy nhất medsci-project; 8 bản trùng tắt bằng `false` TƯỜNG MINH trong enabledPlugins — không gỡ mục (vắng mặt = BẬT; bài học 11/08: gỡ mục làm Claude Code cài lại 278 MB). App xoá cờ định kỳ → kiem_co_tat_plugin_trung.py khôi phục (BH69). Trên Mac cache đã dọn nên bật lại = cài lại qua mạng. (dự thảo 02/09/2026 rút từ registry/doctrine đã ghi — bác sĩ duyệt rồi đặt da_xac_nhan: true)",
+      "ly_do": "TẮT CÓ CHỦ Ý 10/08/2026: 9 plugin medsci-* mang CÙNG một bộ 58 skill byte-identical (đã so md5). Giữ duy nhất medsci-project; 8 bản trùng tắt bằng `false` TƯỜNG MINH trong enabledPlugins — không gỡ mục (vắng mặt = BẬT; bài học 11/08: gỡ mục làm Claude Code cài lại 278 MB). App xoá cờ định kỳ → kiem_co_tat_plugin_trung.py khôi phục (BH69). Trên Mac cache đã dọn nên bật lại = cài lại qua mạng. (dự thảo 02/09/2026 rút từ registry/doctrine đã ghi — bác sĩ duyệt rồi đặt da_xac_nhan: true) 13/12/2026: cả họ medsci-skills đã GỠ (marketplace + cache) theo lời bác sĩ «Đồng ý bỏ cả ba và xoá sạch để giải phóng dung lượng» — không còn thành viên nào giữ lại, cờ `false` không còn cần canh.",
       "do_duoc_luc_ghi": {
         "Mac": 60
       }
@@ -116,7 +112,7 @@
     "medsci-modeling@medsci-skills": {
       "can_o_may": [],
       "da_xac_nhan": true,
-      "ly_do": "TẮT CÓ CHỦ Ý 10/08/2026: 9 plugin medsci-* mang CÙNG một bộ 58 skill byte-identical (đã so md5). Giữ duy nhất medsci-project; 8 bản trùng tắt bằng `false` TƯỜNG MINH trong enabledPlugins — không gỡ mục (vắng mặt = BẬT; bài học 11/08: gỡ mục làm Claude Code cài lại 278 MB). App xoá cờ định kỳ → kiem_co_tat_plugin_trung.py khôi phục (BH69). Trên Mac cache đã dọn nên bật lại = cài lại qua mạng. (dự thảo 02/09/2026 rút từ registry/doctrine đã ghi — bác sĩ duyệt rồi đặt da_xac_nhan: true)",
+      "ly_do": "TẮT CÓ CHỦ Ý 10/08/2026: 9 plugin medsci-* mang CÙNG một bộ 58 skill byte-identical (đã so md5). Giữ duy nhất medsci-project; 8 bản trùng tắt bằng `false` TƯỜNG MINH trong enabledPlugins — không gỡ mục (vắng mặt = BẬT; bài học 11/08: gỡ mục làm Claude Code cài lại 278 MB). App xoá cờ định kỳ → kiem_co_tat_plugin_trung.py khôi phục (BH69). Trên Mac cache đã dọn nên bật lại = cài lại qua mạng. (dự thảo 02/09/2026 rút từ registry/doctrine đã ghi — bác sĩ duyệt rồi đặt da_xac_nhan: true) 13/12/2026: cả họ medsci-skills đã GỠ (marketplace + cache) theo lời bác sĩ «Đồng ý bỏ cả ba và xoá sạch để giải phóng dung lượng» — không còn thành viên nào giữ lại, cờ `false` không còn cần canh.",
       "do_duoc_luc_ghi": {
         "Mac": 60
       }
@@ -124,19 +120,15 @@
     "medsci-presentation@medsci-skills": {
       "can_o_may": [],
       "da_xac_nhan": true,
-      "ly_do": "TẮT CÓ CHỦ Ý 10/08/2026: 9 plugin medsci-* mang CÙNG một bộ 58 skill byte-identical (đã so md5). Giữ duy nhất medsci-project; 8 bản trùng tắt bằng `false` TƯỜNG MINH trong enabledPlugins — không gỡ mục (vắng mặt = BẬT; bài học 11/08: gỡ mục làm Claude Code cài lại 278 MB). App xoá cờ định kỳ → kiem_co_tat_plugin_trung.py khôi phục (BH69). Trên Mac cache đã dọn nên bật lại = cài lại qua mạng. (dự thảo 02/09/2026 rút từ registry/doctrine đã ghi — bác sĩ duyệt rồi đặt da_xac_nhan: true)",
+      "ly_do": "TẮT CÓ CHỦ Ý 10/08/2026: 9 plugin medsci-* mang CÙNG một bộ 58 skill byte-identical (đã so md5). Giữ duy nhất medsci-project; 8 bản trùng tắt bằng `false` TƯỜNG MINH trong enabledPlugins — không gỡ mục (vắng mặt = BẬT; bài học 11/08: gỡ mục làm Claude Code cài lại 278 MB). App xoá cờ định kỳ → kiem_co_tat_plugin_trung.py khôi phục (BH69). Trên Mac cache đã dọn nên bật lại = cài lại qua mạng. (dự thảo 02/09/2026 rút từ registry/doctrine đã ghi — bác sĩ duyệt rồi đặt da_xac_nhan: true) 13/12/2026: cả họ medsci-skills đã GỠ (marketplace + cache) theo lời bác sĩ «Đồng ý bỏ cả ba và xoá sạch để giải phóng dung lượng» — không còn thành viên nào giữ lại, cờ `false` không còn cần canh.",
       "do_duoc_luc_ghi": {
         "Mac": 60
       }
     },
     "medsci-project@medsci-skills": {
-      "can_o_may": [
-        "Mac",
-        "Windows",
-        "Cloud"
-      ],
+      "can_o_may": [],
       "da_xac_nhan": true,
-      "ly_do": "Bản GIỮ LẠI trong 9 plugin medsci-* có bộ 58 skill BYTE-IDENTICAL (đã so md5). 8 bản trùng đã tắt 10/08/2026 — danh sách Windows 1405 → 941 mục, 0 năng lực mất. Tiền tố lệnh là /medsci-project:*. Từ 02/09/2026 cũng cài trên Cloud theo yêu cầu bác sĩ (phiên web chỉ là worker, không đổi chủ việc có cổng).",
+      "ly_do": "GỠ CÓ CHỦ Ý 13/12/2026 (bác sĩ: «Đồng ý bỏ cả ba và xoá sạch để giải phóng dung lượng»). Đo 13/12: 0 lần gọi trong mọi bản ghi phiên Mac từ trước tới nay; không có binding trong registry; 60 skill chiếm ngân sách danh sách skill; cache 202 MB + marketplace 166 MB + clone 68 MB. Bảng «việc hay làm» chuyển sang lệnh EBM tương đương. Registry bỏ provider; marketplace + cache + bản clone ở gốc cây đã xoá (~603 MB). Việc nào cũng đã có chủ chuẩn theo _PLUGIN-ROUTING-CONTRACT.md. Cài lại chỉ khi bác sĩ yêu cầu, qua PR khai lại mục này + registry. Lý do cũ: bản GIỮ LẠI trong 9 plugin medsci-* byte-identical, tiền tố /medsci-project:*.",
       "do_duoc_luc_ghi": {
         "Mac": 60,
         "Windows": 59
@@ -150,7 +142,7 @@
     "medsci-review@medsci-skills": {
       "can_o_may": [],
       "da_xac_nhan": true,
-      "ly_do": "TẮT CÓ CHỦ Ý 10/08/2026: 9 plugin medsci-* mang CÙNG một bộ 58 skill byte-identical (đã so md5). Giữ duy nhất medsci-project; 8 bản trùng tắt bằng `false` TƯỜNG MINH trong enabledPlugins — không gỡ mục (vắng mặt = BẬT; bài học 11/08: gỡ mục làm Claude Code cài lại 278 MB). App xoá cờ định kỳ → kiem_co_tat_plugin_trung.py khôi phục (BH69). Trên Mac cache đã dọn nên bật lại = cài lại qua mạng. (dự thảo 02/09/2026 rút từ registry/doctrine đã ghi — bác sĩ duyệt rồi đặt da_xac_nhan: true)",
+      "ly_do": "TẮT CÓ CHỦ Ý 10/08/2026: 9 plugin medsci-* mang CÙNG một bộ 58 skill byte-identical (đã so md5). Giữ duy nhất medsci-project; 8 bản trùng tắt bằng `false` TƯỜNG MINH trong enabledPlugins — không gỡ mục (vắng mặt = BẬT; bài học 11/08: gỡ mục làm Claude Code cài lại 278 MB). App xoá cờ định kỳ → kiem_co_tat_plugin_trung.py khôi phục (BH69). Trên Mac cache đã dọn nên bật lại = cài lại qua mạng. (dự thảo 02/09/2026 rút từ registry/doctrine đã ghi — bác sĩ duyệt rồi đặt da_xac_nhan: true) 13/12/2026: cả họ medsci-skills đã GỠ (marketplace + cache) theo lời bác sĩ «Đồng ý bỏ cả ba và xoá sạch để giải phóng dung lượng» — không còn thành viên nào giữ lại, cờ `false` không còn cần canh.",
       "do_duoc_luc_ghi": {
         "Mac": 60
       }
@@ -158,7 +150,7 @@
     "medsci-submission@medsci-skills": {
       "can_o_may": [],
       "da_xac_nhan": true,
-      "ly_do": "TẮT CÓ CHỦ Ý 10/08/2026: 9 plugin medsci-* mang CÙNG một bộ 58 skill byte-identical (đã so md5). Giữ duy nhất medsci-project; 8 bản trùng tắt bằng `false` TƯỜNG MINH trong enabledPlugins — không gỡ mục (vắng mặt = BẬT; bài học 11/08: gỡ mục làm Claude Code cài lại 278 MB). App xoá cờ định kỳ → kiem_co_tat_plugin_trung.py khôi phục (BH69). Trên Mac cache đã dọn nên bật lại = cài lại qua mạng. (dự thảo 02/09/2026 rút từ registry/doctrine đã ghi — bác sĩ duyệt rồi đặt da_xac_nhan: true)",
+      "ly_do": "TẮT CÓ CHỦ Ý 10/08/2026: 9 plugin medsci-* mang CÙNG một bộ 58 skill byte-identical (đã so md5). Giữ duy nhất medsci-project; 8 bản trùng tắt bằng `false` TƯỜNG MINH trong enabledPlugins — không gỡ mục (vắng mặt = BẬT; bài học 11/08: gỡ mục làm Claude Code cài lại 278 MB). App xoá cờ định kỳ → kiem_co_tat_plugin_trung.py khôi phục (BH69). Trên Mac cache đã dọn nên bật lại = cài lại qua mạng. (dự thảo 02/09/2026 rút từ registry/doctrine đã ghi — bác sĩ duyệt rồi đặt da_xac_nhan: true) 13/12/2026: cả họ medsci-skills đã GỠ (marketplace + cache) theo lời bác sĩ «Đồng ý bỏ cả ba và xoá sạch để giải phóng dung lượng» — không còn thành viên nào giữ lại, cờ `false` không còn cần canh.",
       "do_duoc_luc_ghi": {
         "Mac": 60
       }
@@ -166,7 +158,7 @@
     "medsci-writing@medsci-skills": {
       "can_o_may": [],
       "da_xac_nhan": true,
-      "ly_do": "TẮT CÓ CHỦ Ý 10/08/2026: 9 plugin medsci-* mang CÙNG một bộ 58 skill byte-identical (đã so md5). Giữ duy nhất medsci-project; 8 bản trùng tắt bằng `false` TƯỜNG MINH trong enabledPlugins — không gỡ mục (vắng mặt = BẬT; bài học 11/08: gỡ mục làm Claude Code cài lại 278 MB). App xoá cờ định kỳ → kiem_co_tat_plugin_trung.py khôi phục (BH69). Trên Mac cache đã dọn nên bật lại = cài lại qua mạng. (dự thảo 02/09/2026 rút từ registry/doctrine đã ghi — bác sĩ duyệt rồi đặt da_xac_nhan: true)",
+      "ly_do": "TẮT CÓ CHỦ Ý 10/08/2026: 9 plugin medsci-* mang CÙNG một bộ 58 skill byte-identical (đã so md5). Giữ duy nhất medsci-project; 8 bản trùng tắt bằng `false` TƯỜNG MINH trong enabledPlugins — không gỡ mục (vắng mặt = BẬT; bài học 11/08: gỡ mục làm Claude Code cài lại 278 MB). App xoá cờ định kỳ → kiem_co_tat_plugin_trung.py khôi phục (BH69). Trên Mac cache đã dọn nên bật lại = cài lại qua mạng. (dự thảo 02/09/2026 rút từ registry/doctrine đã ghi — bác sĩ duyệt rồi đặt da_xac_nhan: true) 13/12/2026: cả họ medsci-skills đã GỠ (marketplace + cache) theo lời bác sĩ «Đồng ý bỏ cả ba và xoá sạch để giải phóng dung lượng» — không còn thành viên nào giữ lại, cờ `false` không còn cần canh.",
       "do_duoc_luc_ghi": {
         "Mac": 60
       }
@@ -199,12 +191,9 @@
       }
     },
     "openmed-skills@openmed-skills": {
-      "can_o_may": [
-        "Mac",
-        "Cloud"
-      ],
+      "can_o_may": [],
       "da_xac_nhan": true,
-      "ly_do": "Worker NLP lâm sàng. Skill khử định danh của nó KHÔNG thay quan-ly-du-lieu — khử định danh/PII là việc CÓ CỔNG, chủ là agent EBM (bảng định tuyến). Từ 02/09/2026 cũng cài trên Cloud theo yêu cầu bác sĩ (phiên web chỉ là worker, không đổi chủ việc có cổng).",
+      "ly_do": "GỠ CÓ CHỦ Ý 13/12/2026 (bác sĩ: «Đồng ý bỏ cả ba và xoá sạch để giải phóng dung lượng»). Đo 13/12: 0 lần gọi trong mọi bản ghi phiên Mac từ trước tới nay; không có binding trong registry (chỉ nằm danh sách unbound); khử định danh/PII thuộc chủ chuẩn quan-ly-du-lieu (CLAUDE.md §1.1 cấm openmed:*deident*). /khu-dinh-danh chuyển sang quan-ly-du-lieu. Registry bỏ provider; marketplace + cache + bản clone ở gốc cây đã xoá (~603 MB). Việc nào cũng đã có chủ chuẩn theo _PLUGIN-ROUTING-CONTRACT.md. Cài lại chỉ khi bác sĩ yêu cầu, qua PR khai lại mục này + registry. Lý do cũ: Worker NLP lâm sàng (72 skill).",
       "do_duoc_luc_ghi": {
         "Mac": 72
       },
