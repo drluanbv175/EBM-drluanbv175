@@ -958,6 +958,38 @@ class KhongDoDuocNhom(RuntimeError):
     """Không đọc được nhóm trong sdb.eni ⇒ không biết tên đích đã có nhóm chưa ⇒ KHÔNG post (fail-closed)."""
 
 
+# Cửa sổ cài đặt của EndNote («EndNote™ Preferences», «Libraries Preferences»): khi đang mở, EndNote BỎ QUA IM LẶNG lệnh ghi
+# AppleScript — `import` trả về không lỗi mà không nhập (đo 19/10/2026; 12/12/2026 «NHẬP HỤT 24/24»), `set field "File
+# Attachments"` đọc lại ra rỗng (13/12/2026: 7/7 lần gắn toàn văn từ kho hỏng, lần thành công cuối 08/12). Cửa sổ thư viện
+# có thể tình cờ mang chữ «Preferences» trong tên tệp (.enl/.enlp/.enlx) — không tính.
+_CUA_SO_CHAN_GHI = re.compile(r"\bPreferences\b", re.I)
+_CUA_SO_THU_VIEN = re.compile(r"\.enl[px]?$", re.I)
+
+
+def la_cua_so_chan_ghi(ten: str) -> bool:
+    return bool(_CUA_SO_CHAN_GHI.search(ten or "")) and not _CUA_SO_THU_VIEN.search((ten or "").strip())
+
+
+class CuaSoChanGhi(RuntimeError):
+    """EndNote đang mở cửa sổ cài đặt ⇒ lệnh ghi sẽ/đã bị bỏ qua im lặng. Mang tên cửa sổ cần đóng và PMID còn chờ gắn
+    (người gọi in lệnh chạy lại). Kế thừa RuntimeError: mọi chỗ đang bắt lỗi ghi EndNote vẫn bắt được."""
+
+    def __init__(self, cua_so: list[str], *, pmid: list[str] | None = None, chi_tiet: str = ""):
+        self.cua_so = list(cua_so)
+        self.pmid = [p for p in (pmid or []) if p]
+        self.cho_gan = len(pmid or [])
+        ten = " · ".join(f"«{c}»" for c in self.cua_so)
+        super().__init__(f"EndNote đang mở cửa sổ {ten} — khi cửa sổ cài đặt này mở, EndNote bỏ qua im lặng lệnh ghi "
+                         "AppleScript (nhập, gắn tệp); đóng cửa sổ đó trong EndNote rồi chạy lại"
+                         + (f" ({chi_tiet})" if chi_tiet else ""))
+
+
+def cua_so_chan_ghi_cua(endnote) -> list[str]:
+    """Cửa sổ đang chặn ghi của một đối tượng EndNote; lớp không đo được (giả lập cũ, máy khác) ⇒ [] — không kết luận."""
+    do = getattr(endnote, "cua_so_chan_ghi", None)
+    return do() if callable(do) else []
+
+
 class EndNoteMac:
     """Bọc các lệnh AppleScript đã đo của EndNote. Mọi lệnh đi qua `_chay` (dễ thay khi test).
 
@@ -1026,6 +1058,22 @@ class EndNoteMac:
         except (RuntimeError, OSError, subprocess.TimeoutExpired):
             return []
         return [x.strip() for x in out.splitlines() if x.strip()]
+
+    def cua_so_chan_ghi(self) -> list[str]:
+        """Cửa sổ cài đặt đang mở làm EndNote bỏ qua lệnh ghi (`la_cua_so_chan_ghi`) — CHỈ ĐỌC. Không đọc được danh sách
+        cửa sổ ⇒ [] (không đo được ≠ có cửa sổ chặn; đọc lại sau ghi vẫn là chốt)."""
+        return [c for c in self.ten_cua_so() if la_cua_so_chan_ghi(c)]
+
+    def _loi_ghi_tep(self, thong_bao: str) -> RuntimeError:
+        """Đọc lại sau khi ghi «File Attachments» KHÔNG khớp ⇒ chẩn đoán bằng danh sách cửa sổ (13/12/2026: lỗi trơ trọi
+        «đọc lại ''» lặp 7 lần không ai biết phải đóng cửa sổ Preferences). Có cửa sổ chặn ⇒ `CuaSoChanGhi`; không ⇒
+        RuntimeError kèm các cửa sổ đang mở để chẩn đoán tiếp."""
+        cs = self.ten_cua_so()
+        chan = [c for c in cs if la_cua_so_chan_ghi(c)]
+        if chan:
+            return CuaSoChanGhi(chan, chi_tiet=thong_bao)
+        return RuntimeError(thong_bao + (f" — cửa sổ EndNote đang mở: {' · '.join(cs[:6])}" if cs
+                                         else " — không thấy/không đọc được danh sách cửa sổ EndNote"))
 
     def mo_thu_vien(self, cho_giay: int = 40) -> None:
         subprocess.run(["open", "-a", self.ung_dung, str(self.thu_vien)], check=False, capture_output=True)
@@ -1133,7 +1181,7 @@ class EndNoteMac:
         doc_lai = self._chay('set field "File Attachments" of record (item 1 of argv) to (item 2 of argv)\n'
                              'return field "File Attachments" of record (item 1 of argv)', ma, url)
         if doc_lai.strip() != url:
-            raise RuntimeError(f"EndNote không nhận tệp đính kèm cho {ma}: đọc lại {doc_lai[:120]!r}")
+            raise self._loi_ghi_tep(f"EndNote không nhận tệp đính kèm cho {ma}: đọc lại {doc_lai[:120]!r}")
 
     def them_tep(self, ma: str, url: str) -> None:
         """THÊM một tệp vào «File Attachments» mà GIỮ mọi tệp đang có (vd chỉ có PDF tóm tắt chứng cứ, chưa có toàn văn —
@@ -1147,8 +1195,9 @@ class EndNoteMac:
         doc_lai = self._chay(lenh + '\nreturn field "File Attachments" of record (item 1 of argv)', ma, "\r".join(cu + [url]))
         con = [x.strip() for x in re.split(r"[\r\n]+", doc_lai) if x.strip()]
         if url not in con or not all(x in con for x in cu):
+            loi = self._loi_ghi_tep(f"EndNote không giữ đủ tệp đính kèm cho {ma} — đã ghi trả {len(cu)} tệp cũ")
             self._chay(lenh, ma, "\r".join(cu))
-            raise RuntimeError(f"EndNote không giữ đủ tệp đính kèm cho {ma} — đã ghi trả {len(cu)} tệp cũ")
+            raise loi
 
     def doc_truong(self, ids: list[str], truong: str) -> dict[str, str]:
         """{mã bản ghi: nội dung trường} — ngăn bằng ký tự điều khiển 30/31 vì trường (Abstract) có xuống dòng.
@@ -1490,7 +1539,15 @@ def gan_kho(endnote, kho: Path | None, pmids: list[str] | None, ap_dung: bool, d
                 cap.append(({"pmid": p}, r))
     bc["co_ban_ghi"] = len(cap)
     can_gan, _ = xet_toan_van(endnote, cap, kho)
+    # KN-04 «chỉ ghi khi đã đo được trạng thái đích» (13/12/2026): cửa sổ Preferences đang mở ⇒ EndNote bỏ qua lệnh ghi im
+    # lặng. Đo TRƯỚC khi chép PDF vào .Data/PDF — trước đây mỗi lượt chép, ghi, đọc lại rỗng, xoá PDF, ném lỗi trơ trọi.
+    chan = cua_so_chan_ghi_cua(endnote) if can_gan else []
+    if chan:
+        bc["cua_so_chan_ghi"] = chan
     if ap_dung:
+        if chan:
+            raise CuaSoChanGhi(chan, pmid=[p for _r, p, _pdf in can_gan],
+                               chi_tiet=f"{len(can_gan)} PDF chờ gắn, vẫn nằm trong kho; chưa chép gì vào thư viện")
         _gan_pdf(endnote, can_gan)
         bc["gan_them_pdf"] = len(can_gan)
     else:
@@ -2334,6 +2391,12 @@ def main(argv: list[str] | None = None) -> int:
             return MA_OK if a.chi_khi_dang_mo else MA_KHONG_CHAY
         try:
             bc = gan_kho(endnote, kho, a.pmid, a.ap_dung, doi_cua=doi_cua_pmid)
+        except CuaSoChanGhi as e:  # 13/12/2026: nói đúng cửa sổ cần đóng + lệnh chạy lại, không «đọc lại ''» trơ trọi
+            print(f"✗ chưa gắn toàn văn từ kho: {e}")
+            if e.pmid:
+                print(f"   Đóng cửa sổ rồi chạy lại: python3 tools/nap_endnote_chu_de.py --gan-kho --pmid {' '.join(e.pmid)} "
+                      "--ap-dung")
+            return MA_KHONG_CHAY
         except (RuntimeError, OSError) as e:
             print(f"✗ gắn toàn văn từ kho: {type(e).__name__}: {e}"[:300])
             return MA_KHONG_CHAY
@@ -2347,6 +2410,9 @@ def main(argv: list[str] | None = None) -> int:
                   f"{f' ({phu})' if phu else ''} · {'gắn thêm' if a.ap_dung else 'sẽ gắn'} {gan}")
             if bc.get("doi_khong_do_duoc"):
                 print(f"   ⚪ chưa khớp được theo DOI (không tra được DOI: {bc['doi_khong_do_duoc']}) — chạy lại sau")
+            if bc.get("cua_so_chan_ghi"):
+                print(f"   ⚠ EndNote đang mở cửa sổ {' · '.join(f'«{c}»' for c in bc['cua_so_chan_ghi'])} — lượt --ap-dung sẽ "
+                      "bị EndNote bỏ qua im lặng; đóng cửa sổ đó trước khi ghi")
         if a.json:
             print(json.dumps(bc, ensure_ascii=False, indent=2))
         return MA_OK
