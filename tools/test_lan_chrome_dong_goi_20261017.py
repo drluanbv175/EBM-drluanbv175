@@ -140,6 +140,10 @@ class _PhienGia:
     def phien_mo(self):
         return {"ma": "20261017-1"}
 
+    def ket_noi_may(self, pmid):
+        # Fixture hợp lệ theo luật 13/12/2026 (làn Chrome là cửa cuối): bài giả đã qua PubMed/PMC + Unpaywall mà không có toàn văn.
+        return True, "kết nối máy không cho toàn văn (giả)"
+
     def main(self, argv):
         self.goi_main.append(argv)
         return 0

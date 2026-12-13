@@ -124,7 +124,9 @@ def test_khong_vi_tri_nao_qua_cong_thi_ghi_ly_do_nhu_cu(monkeypatch, tmp_path):
     uj = {"is_oa": True, "best_oa_location": BEST_CAM, "oa_locations": [BEST_CAM, repo]}
     _mang(monkeypatch, tmp_path, "10.1093/eurheartj/ehs337", uj, {}, da_goi)
     moi, thieu = g.tang_unpaywall(["23095984"])
-    assert moi == 0 and thieu == ["23095984"] and not list(tmp_path.iterdir())
+    assert moi == 0 and thieu == ["23095984"] and not list(tmp_path.glob("PMID-*")), "không lưu toàn văn nào"
+    # 13/12/2026: kết luận chắc (cổng điều khoản) vào sổ «Unpaywall đã hỏi» để làn Chrome biết kết nối máy đã thử
+    assert (tmp_path / g.SO_UPW_DA_THU).read_text(encoding="utf-8").split()[::2] == ["23095984", "dieu_khoan"]
     assert g.BO_QUA_UNPAYWALL and g.BO_QUA_UNPAYWALL[0][2].startswith("cam_co_uq")
     assert not any(x in u for u in da_goi for x in ("academic.oup.com", "repo.example"))
 
