@@ -62,7 +62,10 @@
         "tools/test_hoan_thien_sau_gop_20261212.py::test_g2_va_tim_khoang_trong_dung_chung_mot_trinh_tu_nap_kho",
         "tools/test_hoan_thien_sau_ag_20261213.py::test_loi_khai_vault_dat_che_do_khi_bien_vang",
         "tools/test_hoan_thien_sau_ag_20261213.py::test_duong_that_khong_doi_so_doc_loi_khai_cho_luot_nen",
-        "tools/test_doi_chieu_tom_tat_vault_20261213.py::test_phan_hang_moi_ban_dung_mot_hang"
+        "tools/test_doi_chieu_tom_tat_vault_20261213.py::test_phan_hang_moi_ban_dung_mot_hang",
+        "tools/test_lo_esummary_sao_luu_20261213.py::test_esummary_chia_lo_khong_qua_tran_ncbi",
+        "tools/test_lo_esummary_sao_luu_20261213.py::test_mot_lo_hong_thi_ca_luot_khong_hoi_duoc",
+        "tools/test_lo_esummary_sao_luu_20261213.py::test_luot_lon_khong_con_thanh_khong_hoi_duoc_ca_lo"
       ]}
     },
     "KN-03": {
@@ -108,7 +111,8 @@
         "tools/test_hoan_thien_sau_ag_20261213.py::test_trang_khong_xuat_noi_ro_kieu_moi",
         "tools/test_hoan_thien_sau_ag_20261213.py::test_xet_may_chu_dung_che_do_tu_loi_khai",
         "tools/test_hoan_thien_sau_ag_20261213.py::test_dat_che_do_chay_kho_mac_dinh_va_ghi_that_co_sao_luu",
-        "tools/test_hoan_thien_sau_ag_20261213.py::test_dat_che_do_tu_choi_khi_thieu_dieu_kien"
+        "tools/test_hoan_thien_sau_ag_20261213.py::test_dat_che_do_tu_choi_khi_thieu_dieu_kien",
+        "tools/test_lo_esummary_sao_luu_20261213.py::test_hai_lenh_cung_giay_khong_de_sao_luu"
       ]}
     },
     "KN-05": {

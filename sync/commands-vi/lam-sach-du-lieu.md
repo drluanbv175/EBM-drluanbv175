@@ -4,4 +4,4 @@ description: "Khảo sát và làm sạch dữ liệu theo 3 bước có bác s�
 
 Bộ dữ liệu cần làm sạch: **$ARGUMENTS**
 
-Dùng kỹ năng `clean-data`: khảo sát → gắn cờ → sinh mã. Mọi quyết định xử lý giá trị thiếu hay ngoại lai phải bác sĩ xác nhận.
+Gọi agent `quan-ly-du-lieu`: khảo sát → gắn cờ (luật miền giá trị, logic, nhất quán) → đề xuất xử lý. Mọi quyết định xử lý giá trị thiếu hay ngoại lai phải bác sĩ xác nhận — không tự ý sửa dữ liệu. Chủ chuẩn theo CLAUDE.md §1.1 (plugin medsci/ARS/openmed đã gỡ 13/12/2026).

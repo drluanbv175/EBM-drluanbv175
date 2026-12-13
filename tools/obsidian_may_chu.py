@@ -215,8 +215,18 @@ def dat_che_do_khai(khoa: str, gia_tri: str, hop_le: tuple, loi: str, ap_dung: b
     moi[khoa + "_duyet"] = {"loi": nfc(str(loi)).strip(), "ngay": luc.strftime("%Y-%m-%d"), "luc": luc.isoformat(timespec="minutes")}
     if not ap_dung:
         return 0, "CHẠY KHÔ — sẽ đặt %s = %r trong %s (thêm --ap-dung để ghi thật)." % (khoa, g, tep)
-    bak = tep.with_name(tep.name + ".bak-%s-che-do" % luc.strftime("%Y%m%d-%H%M%S"))
-    bak.write_bytes(tep.read_bytes())
+    # Tên sao lưu KHÔNG được trùng: đo 13/12/2026 hai lệnh liền nhau (A rồi C) rơi vào cùng một giây ⇒ bản sao lưu thứ hai đè bản
+    # thứ nhất (mất trạng thái trước lệnh đầu). Trùng tên ⇒ thêm hậu tố -2, -3… (mở «x» — không bao giờ ghi đè).
+    goc_ten = tep.name + ".bak-%s-%s-che-do" % (luc.strftime("%Y%m%d-%H%M%S"), khoa)
+    bak, n = tep.with_name(goc_ten), 1
+    while True:
+        try:
+            with open(bak, "xb") as f:
+                f.write(tep.read_bytes())
+            break
+        except FileExistsError:
+            n += 1
+            bak = tep.with_name("%s-%d" % (goc_ten, n))
     tam = tep.with_name(tep.name + ".tmp")
     tam.write_text(json.dumps(moi, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
     os.replace(tam, tep)
