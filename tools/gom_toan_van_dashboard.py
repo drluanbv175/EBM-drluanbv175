@@ -982,8 +982,8 @@ def ghi_so_upw_da_thu(kho: Path, ket_qua: dict[str, str], hom_nay: date | None =
     """Sổ «Unpaywall ĐÃ HỎI» — dòng «PMID yyyy-mm-dd kết-luận» (bác sĩ 13/12/2026: «Kết hợp làn Chrome và Pubmed,làn Chrome chỉ
     thực hiện khi các kết nối khác không thể có được trích dẫn và toàn văn»). Cổng `phien_uy_quyen_chrome.ket_noi_may` đọc sổ này
     cùng `khong-oa.txt`: chỉ PMID mà PubMed/PMC VÀ Unpaywall đã hỏi trong 30 ngày mà không cho toàn văn mới vào làn Chrome. Chỉ ghi
-    kết luận CHẮC (không DOI · không vị trí được lưu · chỉ URL sai bài · tải về không qua cổng · HTTP 4xx dứt khoát · ok) — lỗi mạng
-    tạm không ghi (lượt sau hỏi lại). Mục quá hạn rơi khỏi sổ; ghi nguyên tử."""
+    kết luận CHẮC (không DOI · Unpaywall không có DOI [API 404] · không vị trí được lưu · chỉ URL sai bài · tải về không qua
+    cổng · HTTP 4xx dứt khoát · ok) — lỗi mạng tạm không ghi (lượt sau hỏi lại). Mục quá hạn rơi khỏi sổ; ghi nguyên tử."""
     if not ket_qua:
         return
     hom_nay = hom_nay or date.today()
@@ -1012,6 +1012,15 @@ def tu_choi_http_dut_khoat(exc: BaseException) -> int:
     return ma if isinstance(ma, int) and 400 <= ma < 500 and ma not in HTTP_TAM else 0
 
 
+def upw_khong_co_doi(exc: BaseException) -> bool:
+    """API Unpaywall trả 404 cho `/v2/<doi>` = Unpaywall KHÔNG có DOI này ⇒ không biết vị trí OA nào — kết luận CHẮC về bài.
+    Đo 13/12/2026: 8/13 PMID dòng ① (CJCMM, Chin Med J, Eur Rev Med Pharmacol Sci, Praxis, Arerugi — DOI CNKI/10.3760/10.26355…)
+    nhận 404 ở cả hai lượt 19:15 và 19:40 ⇒ xếp chung «lỗi tạm» thì sổ «Unpaywall đã hỏi» không bao giờ ghi, cổng làn Chrome giữ
+    bài ngoài làn mãi. Mã 4xx KHÁC ở API (422 email/định dạng yêu cầu, 429) nói về YÊU CẦU của máy, không về bài ⇒ vẫn là lỗi tạm."""
+    import urllib.error as _ue
+    return isinstance(exc, _ue.HTTPError) and exc.code == 404
+
+
 def tang_unpaywall(pmids: list[str], gom=None) -> tuple[int, list[str]]:
     """TẦNG 2 OA — Unpaywall (bác sĩ duyệt gói ② 19/08): bài không có bản PMC vẫn
     thường có bản OA HỢP PHÁP ở repository (bản tác giả tự lưu, Gold OA ngoài PMC).
@@ -1021,6 +1030,7 @@ def tang_unpaywall(pmids: list[str], gom=None) -> tuple[int, list[str]]:
     Lưu PMID-<n>_UPW.pdf|.html (doc_sau không parse được PDF — phiên Claude đọc
     trực tiếp bằng skill pdf khi thẩm định). Trả (số tải được, danh sách còn thiếu)."""
     import json as _json
+    import urllib.error as _ue
     import urllib.request as _rq
     email = _email_lich_su()
     if not email:
@@ -1039,8 +1049,16 @@ def tang_unpaywall(pmids: list[str], gom=None) -> tuple[int, list[str]]:
                 da_hoi[pm] = "khong_doi"
                 con_thieu.append(pm)
                 continue
-            uj = _json.loads(_rq.urlopen(
-                f"https://api.unpaywall.org/v2/{doi}?email={email}", timeout=25).read())
+            try:
+                uj = _json.loads(_rq.urlopen(
+                    f"https://api.unpaywall.org/v2/{doi}?email={email}", timeout=25).read())
+            except _ue.HTTPError as exc:
+                if not upw_khong_co_doi(exc):
+                    raise   # 422 (email/định dạng yêu cầu), 429, 5xx… là lỗi TẠM của lượt — không phải kết luận về bài
+                da_hoi[pm] = "khong_co_trong_upw"
+                print(f"  ⛔ Unpaywall {pm}: DOI {doi} không có trong Unpaywall (HTTP 404) — kết luận, không hỏi lại trong 30 ngày")
+                con_thieu.append(pm)
+                continue
             # CỔNG ĐIỀU KHOẢN — xét TRƯỚC khi mở nội dung (04/10/2026), cho TỪNG vị trí OA (18/10/2026)
             ds_url, ly_do = vi_tri_oa_duoc_luu(uj, doi, phan_giai_doi=_phan_giai_doi_mac_dinh)
             if not ds_url:
