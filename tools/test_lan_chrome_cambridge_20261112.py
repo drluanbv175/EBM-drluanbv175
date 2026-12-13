@@ -11,7 +11,7 @@ Khoá:
   • nhận diện NXB theo tiền tố DOI (10.1017/ CUP · 10.1192/ BJP của RCPsych trên Cambridge Core) và theo miền cambridge.org — miền
     giả dạng hậu tố không khớp; `nxb_cua` (bảng «cấm», cổng `--nap`) vẫn trả «chưa kiểm»;
   • mục đủ trường, trích nguyên văn ≤ 15 từ, đủ bốn điều kiện của điều khoản, ghi lời bác sĩ + ngày;
-  • Cambridge KHÔNG nằm trong DIEU_KHOAN_NXB, De Gruyter vẫn ngoài MỌI bảng;
+  • Cambridge KHÔNG nằm trong DIEU_KHOAN_NXB, De Gruyter ngoài bảng «cấm»/mở (từ 13/12/2026 ở bảng TDM);
   • phiên: `nxb_duoc_luu` có Cambridge mà không cần uỷ quyền; `kiem` trả 0 cho trang Cambridge, 3 cho miền lạ, 3 cho bản mang DOI
     Cambridge ở miền khác (kể cả miền nền tảng của cấu hình làn như PMC); trần/nhịp/miền cấm AI riêng giữ nguyên;
   • `hang-cho` hiện «✓» ở cột phạm vi cho www.cambridge.org;
@@ -96,11 +96,13 @@ def test_muc_cambridge_du_truong_va_trich_ngan() -> None:
 def test_cambridge_ngoai_bang_cam_de_gruyter_ngoai_moi_bang() -> None:
     assert CUP not in DTV.DIEU_KHOAN_NXB and CUP not in DTV.GIAY_PHEP_MO_CAP_NXB
     assert all(d["ket_luan"] == "cam" for d in DTV.DIEU_KHOAN_NXB.values()), "DIEU_KHOAN_NXB vẫn chỉ nhận «cấm»"
+    # De Gruyter: ngoài bảng «cấm» và bảng mở; từ 13/12/2026 ở bảng TDM (lời bác sĩ «Giải quyết hết hàng chờ Chrome») — chỉ miền
+    # degruyterbrill.com (miền degruyter.com cũ không khai).
     for doi, url in (("10.1515/dx-2024-0113", ""), ("", "https://www.degruyter.com/document/doi/10.1515/dx-2024-0113/html")):
         assert DTV.nxb_cua(doi=doi, url=url) == (None, None)
-        assert DTV.nxb_tdm_cho_phep(doi=doi, url=url) == (None, None)
         assert DTV.giay_phep_mo_cap_nxb(url) == (None, None)
-    for bang in (DTV.DIEU_KHOAN_NXB, DTV.GIAY_PHEP_MO_CAP_NXB, DTV.TDM_CHO_PHEP_LUU):
+    assert DTV.nxb_tdm_cho_phep(url="https://www.degruyter.com/document/doi/10.1515/dx-2024-0113/html") == (None, None)
+    for bang in (DTV.DIEU_KHOAN_NXB, DTV.GIAY_PHEP_MO_CAP_NXB):
         assert not any("Gruyter" in ten for ten in bang)
     # Bảng TDM không chồng bảng «cấm»: một tiền tố/miền không được thuộc cả hai.
     cam_doi = {t for d in DTV.DIEU_KHOAN_NXB.values() for t in d["doi"]}
@@ -120,8 +122,8 @@ def so(tmp_path, monkeypatch):
 
 def test_nxb_duoc_luu_co_cambridge_khi_co_phien_khong_can_uy_quyen(so) -> None:
     # 13/12/2026: NXB khai giấy phép mở cấp NXB (`GIAY_PHEP_MO_CAP_NXB`) cũng thuộc phiên mà không cần uỷ quyền — vẫn KHÔNG có
-    # NXB «cấm» nào khi chưa uỷ quyền.
-    assert P.nxb_duoc_luu(DTV, T0.date()) == [CUP, *DTV.GIAY_PHEP_MO_CAP_NXB], \
+    # NXB «cấm» nào khi chưa uỷ quyền. Lượt 3 cùng ngày: bảng TDM có thêm De Gruyter (lời bác sĩ «Giải quyết hết hàng chờ Chrome»).
+    assert P.nxb_duoc_luu(DTV, T0.date()) == [*DTV.TDM_CHO_PHEP_LUU, *DTV.GIAY_PHEP_MO_CAP_NXB] and CUP in DTV.TDM_CHO_PHEP_LUU, \
         "chưa có uỷ quyền nào ⇒ chỉ còn NXB tự cho phép (TDM hoặc giấy phép mở)"
     ma, tb = P.mo(LOI, bay_gio=T0, tep=so, dtv=DTV)
     assert ma == 0 and CUP in tb, tb
@@ -146,7 +148,8 @@ def test_kiem_tra_0_cho_trang_cambridge(so, pmid, url, doi) -> None:
 
 @pytest.mark.parametrize("url, doi, can", [
     ("https://www.vi-du-nxb-la.org/article/1", "", "chưa kiểm điều khoản"),
-    ("https://www.degruyter.com/document/doi/10.1515/dx-2024-0113/html", "10.1515/dx-2024-0113", "chưa kiểm điều khoản"),
+    # De Gruyter (bảng TDM từ 13/12/2026) nhưng trang ở miền cũ degruyter.com (không khai) ⇒ ngoài miền của NXB.
+    ("https://www.degruyter.com/document/doi/10.1515/dx-2024-0113/html", "10.1515/dx-2024-0113", "KHÔNG thuộc miền của"),
     # DOI Cambridge nhưng TRANG ở nơi khác: quyền lưu để TDM chỉ áp cho nội dung trên nền tảng của chính NXB.
     ("https://archive.lstmed.ac.uk/14364/1/Sustained%20benefit_DW.docx", "10.1017/S003329172000046X", "KHÔNG thuộc miền của"),
     ("https://pmc.ncbi.nlm.nih.gov/articles/PMC0000001/", "10.1192/bjp.2021.1", "KHÔNG thuộc miền của"),

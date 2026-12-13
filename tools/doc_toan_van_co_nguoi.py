@@ -794,6 +794,28 @@ TDM_CHO_PHEP_LUU: dict[str, dict] = {
             "Cambridge theo dõi việc tải và có quyền đặt giới hạn ⇒ giữ trần bài/miền và nhịp của phiên, không tải hàng loạt",
         ),
         "quyet_dinh": "«Thêm Cambridge vào làn Chrome» (bác sĩ, chat 12/11/2026)"},
+    "De Gruyter Brill (Walter de Gruyter GmbH)": {
+        # 10.1515/ — Crossref ghi publisher «Walter de Gruyter GmbH»; doi.org phân giải sang www.degruyterbrill.com (đo trên Chrome
+        # 13/12/2026, 10.1515/dx-2024-0113). Tiền tố 10.2478/ (Sciendo/Paradigm, nền tảng dùng chung) KHÔNG thuộc mục này.
+        "doi": ("10.1515/",),
+        "mien": ("degruyterbrill.com",),
+        "nguon": "https://www.degruyterbrill.com/publishing/terms-conditions", "doc_luc": "2026-12-13",
+        "trich": "German Copyright Act (UrhG) is only permitted for non-commercial purposes.",
+        "loai_nguon": "General Terms and Conditions của De Gruyter Brill, mục 7.6 «Restrictions of use for contents and De Gruyter "
+                      "Online» — đọc trên Chrome của bác sĩ 13/12/2026 sau khi bác sĩ tự qua ô AWS WAF. 7.6.12: TDM theo § 44b "
+                      "UrhG chỉ được phép với mục đích phi thương mại, TDM thương mại dành riêng cho De Gruyter; 7.6.10 cấm lưu "
+                      "vĩnh viễn TRỪ khi qua chức năng do De Gruyter cung cấp; 7.6.9 cấm đưa nội dung cho bên thứ ba/lên mạng. "
+                      "Siêu dữ liệu dcterms.rights của bài cũng chỉ bảo lưu TDM THƯƠNG MẠI. Không có điều về AI (đã tìm "
+                      "«artificial», «machine learning») ⇒ không phải «cấm», cũng không phải giấy phép mở",
+        "dieu_kien": (
+            "chỉ mục đích PHI THƯƠNG MẠI (7.6.12)",
+            "chỉ nội dung bác sĩ truy cập HỢP PHÁP — trang đòi đăng nhập hay mua bài ⇒ không lưu",
+            "chỉ lưu bản do chức năng của De Gruyter cung cấp — trang HTML đang hiện, nút «Download Article (PDF)» (7.6.10)",
+            "không đưa bản lưu cho bên thứ ba hay lên mạng (7.6.9)",
+            "không tải hàng loạt ⇒ giữ trần bài/miền và nhịp của phiên",
+        ),
+        "quyet_dinh": "«Giải quyết hết hàng chờ Chrome» (bác sĩ, chat 13/12/2026 — hàng chờ có bài De Gruyter PMID 39422050); "
+                      "bác sĩ tự qua ô xác minh của degruyterbrill.com rồi báo «Xong» (13/12/2026)"},
 }
 # Tiêu đề guideline của ESC (cả guideline đồng chủ trì «ESC/EAS…», «ESC/ERS…») — xem mục ESC ở trên.
 _TIEU_DE_ESC_GUIDELINE = re.compile(r"\bESC(?:/[A-Z][A-Za-z]*)*\b[^.\n]{0,40}\bGuidelines?\b")

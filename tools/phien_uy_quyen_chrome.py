@@ -399,8 +399,12 @@ def kiem(pmid: str, url: str, doi: str = "", *, bay_gio: datetime | None = None,
         return 0, (f"được — phiên {d['ma']}, {ten}, {mien} (nội dung trên miền này mang giấy phép mở khai ở cấp NXB — giữ đúng "
                    "điều kiện giấy phép: ghi nguồn, không thương mại khi là NC)")
     if la_tdm:
+        # Điều kiện RIÊNG của điều khoản từng NXB (13/12/2026 — De Gruyter: chỉ lưu qua chức năng NXB cung cấp, không đưa bên thứ
+        # ba) in kèm, để người chạy làn thấy đúng điều khoản của NXB đó chứ không chỉ điều kiện chung của Cambridge.
+        rieng = ((getattr(dtv or _nap_dtv(), "TDM_CHO_PHEP_LUU", None) or {}).get(ten) or {}).get("dieu_kien") or ()
         return 0, (f"được — phiên {d['ma']}, {ten}, {mien} (chính NXB cho phép lưu để TDM phi thương mại — giữ điều kiện: kèm "
-                   "liên kết bài gốc, xoá bản lưu khi dự án kết thúc, không tải hàng loạt)")
+                   "liên kết bài gốc, xoá bản lưu khi dự án kết thúc, không tải hàng loạt"
+                   + (f"; điều kiện của chính điều khoản: {' · '.join(rieng)}" if rieng else "") + ")")
     return 0, f"được — phiên {d['ma']}, {ten}, {mien}"
 
 
