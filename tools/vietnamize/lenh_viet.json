@@ -116,54 +116,54 @@
     "than": "Bộ nghiên cứu cần gộp: **$ARGUMENTS**\n\nGọi agent `meta-phan-tich`. Chỉ gộp khi đồng nhất lâm sàng và phương pháp hợp lý — KHÔNG gộp ép."
   },
   "kiem-chuan-bao-cao": {
-    "dich": "check-reporting",
-    "mo_ta": "Đối chiếu bản thảo với 47 chuẩn báo cáo (STROBE, CONSORT, PRISMA, STARD, TRIPOD+AI…)",
-    "than": "Bản thảo cần kiểm: **$ARGUMENTS**\n\nDùng kỹ năng `check-reporting`. Chấm từng mục ĐỦ / THIẾU / MỘT PHẦN.\nChạy trước khi nộp; nếu chưa rõ nên theo chuẩn nào thì hỏi loại thiết kế trước."
+    "dich": "binh-duyet",
+    "mo_ta": "Đối chiếu bản thảo với TỪNG MỤC chuẩn báo cáo theo thiết kế (STROBE, CONSORT, PRISMA, STARD, TRIPOD+AI…)",
+    "than": "Bản thảo cần kiểm: **$ARGUMENTS**\n\n1. Đo bằng máy: `python3 medical-ebm-automation/tools/kiem_chuan_de_cuong_theo_muc.py --study <mã đề tài> --che-do ban_thao --tep <bản thảo .md>` (thêm `--thiet-ke <mã>` khi đề tài chưa khai thiết kế) — đối chiếu từng mục chuẩn báo cáo áp dụng cho thiết kế.\n2. Gọi agent `binh-duyet` đọc phần máy chưa đo được; chấm từng mục ĐỦ / THIẾU / MỘT PHẦN. Mục «chưa đo» KHÔNG tính là đạt.\nChạy trước khi nộp; nếu chưa rõ nên theo chuẩn nào thì hỏi loại thiết kế trước. Chủ chuẩn theo CLAUDE.md §1.1 (plugin medsci/ARS/openmed đã gỡ 13/12/2026)."
   },
   "chon-tap-chi": {
-    "dich": "find-journal",
+    "dich": "nop-bai-phan-hoi",
     "mo_ta": "Gợi ý tạp chí phù hợp kèm chính sách khai báo AI và phương án dự phòng nếu bị từ chối",
-    "than": "Bản thảo cần chọn nơi nộp: **$ARGUMENTS**\n\nDùng kỹ năng `find-journal`.\nLƯU Ý: chỉ số ảnh hưởng và phí đăng bài trong hồ sơ có thể đã cũ — phải kiểm lại trên trang tạp chí trước khi quyết định."
+    "than": "Bản thảo cần chọn nơi nộp: **$ARGUMENTS**\n\nGọi agent `nop-bai-phan-hoi` (phần chọn tạp chí đích): đúng phạm vi, chỉ mục uy tín, tránh tạp chí săn mồi, chính sách khai báo AI, phương án dự phòng nếu bị từ chối.\nLƯU Ý: chỉ số ảnh hưởng và phí đăng bài có thể đã cũ — phải kiểm lại trên trang tạp chí trước khi quyết định. Chủ chuẩn theo CLAUDE.md §1.1 (plugin medsci/ARS/openmed đã gỡ 13/12/2026)."
   },
   "tra-loi-phan-bien": {
-    "dich": "revise",
+    "dich": "nop-bai-phan-hoi",
     "mo_ta": "Đọc góp ý phản biện và soạn thư phản hồi có cấu trúc, trả lời từng điểm một",
-    "than": "Góp ý của phản biện: **$ARGUMENTS**\n\nDùng kỹ năng `revise`. Trả lời từng ý một, nêu rõ đã sửa ở đâu hoặc vì sao không sửa."
+    "than": "Góp ý của phản biện: **$ARGUMENTS**\n\nGọi agent `nop-bai-phan-hoi` (phần thư phản hồi phản biện). Trả lời từng ý một, nêu rõ đã sửa ở đâu hoặc vì sao không sửa. Chủ chuẩn theo CLAUDE.md §1.1 (plugin medsci/ARS/openmed đã gỡ 13/12/2026)."
   },
   "got-tieng-anh": {
-    "dich": "polish-language",
+    "dich": "hieu-dinh-song-ngu",
     "mo_ta": "Gọt tiếng Anh học thuật cho người không nói tiếng Anh bản ngữ, thống nhất thuật ngữ",
-    "than": "Đoạn cần gọt: **$ARGUMENTS**\n\nDùng kỹ năng `polish-language`. TUYỆT ĐỐI không đổi số liệu, trích dẫn hay PMID/DOI — chỉ sửa ngôn ngữ."
+    "than": "Đoạn cần gọt: **$ARGUMENTS**\n\nGọi agent `hieu-dinh-song-ngu`. TUYỆT ĐỐI không đổi số liệu, trích dẫn hay PMID/DOI — chỉ sửa ngôn ngữ; nghi sai số liệu thì gắn cờ, không tự đổi. Chủ chuẩn theo CLAUDE.md §1.1 (plugin medsci/ARS/openmed đã gỡ 13/12/2026)."
   },
   "ve-hinh-bai-bao": {
-    "dich": "make-figures",
+    "dich": "",
     "mo_ta": "Vẽ hình đạt chuẩn đăng bài: ROC, forest plot, sơ đồ CONSORT/STARD/PRISMA, Kaplan-Meier",
-    "than": "Hình cần vẽ: **$ARGUMENTS**\n\nDùng kỹ năng `make-figures`. Nêu rõ loại nghiên cứu để chọn đúng bộ hình bắt buộc."
+    "than": "Hình cần vẽ: **$ARGUMENTS**\n\n1. Xác định thiết kế, chạy `python3 medical-ebm-automation/tools/ve_bieu_do.py danh-muc --thiet-ke <thiết kế>` để lấy bộ hình bắt buộc theo chuẩn báo cáo.\n2. Vẽ bằng đúng lệnh của bảy họ công cụ chủ (`bieu_do_gop`, `bieu_do_chan_doan`, `bieu_do_song_con`, `bieu_do_mo_ta`, `bieu_do_hoi_quy`, `bieu_do_do_luong`, `bieu_do_bao_cao`); thêm `--kiem-cheo-r` khi có R, `--ngon-ngu en` cho bản thảo quốc tế.\n3. Kiểm: `python3 medical-ebm-automation/tools/ve_bieu_do.py kiem --thu-muc <thư mục hình> --thiet-ke <thiết kế>` phải mã 0.\nLoại hình công cụ chủ chưa có ⇒ báo bác sĩ, không tự chọn plugin (CLAUDE.md §1.1)."
   },
   "lam-sach-du-lieu": {
-    "dich": "clean-data",
+    "dich": "quan-ly-du-lieu",
     "mo_ta": "Khảo sát và làm sạch dữ liệu theo 3 bước có bác sĩ duyệt — không tự ý sửa dữ liệu",
-    "than": "Bộ dữ liệu cần làm sạch: **$ARGUMENTS**\n\nDùng kỹ năng `clean-data`: khảo sát → gắn cờ → sinh mã. Mọi quyết định xử lý giá trị thiếu hay ngoại lai phải bác sĩ xác nhận."
+    "than": "Bộ dữ liệu cần làm sạch: **$ARGUMENTS**\n\nGọi agent `quan-ly-du-lieu`: khảo sát → gắn cờ (luật miền giá trị, logic, nhất quán) → đề xuất xử lý. Mọi quyết định xử lý giá trị thiếu hay ngoại lai phải bác sĩ xác nhận — không tự ý sửa dữ liệu. Chủ chuẩn theo CLAUDE.md §1.1 (plugin medsci/ARS/openmed đã gỡ 13/12/2026)."
   },
   "tu-dien-du-lieu": {
-    "dich": "generate-codebook",
+    "dich": "quan-ly-du-lieu",
     "mo_ta": "Sinh từ điển dữ liệu từ file dữ liệu — gắn cờ biến mã hoá không rõ nghĩa thay vì đoán",
-    "than": "File dữ liệu: **$ARGUMENTS**\n\nDùng kỹ năng `generate-codebook`. Chạy ngay khi nhận dữ liệu mới, trước khi phân tích."
+    "than": "File dữ liệu: **$ARGUMENTS**\n\nGọi agent `quan-ly-du-lieu` dựng từ điển dữ liệu, đối chiếu đặc tả biến của `bien-so-nghien-cuu` khi đề tài đã có; biến mã hoá không rõ nghĩa thì GẮN CỜ hỏi bác sĩ, không đoán. Chạy ngay khi nhận dữ liệu mới, trước khi phân tích. Chủ chuẩn theo CLAUDE.md §1.1 (plugin medsci/ARS/openmed đã gỡ 13/12/2026)."
   },
   "xoa-dau-vet-ai": {
-    "dich": "humanize",
+    "dich": "humanizer",
     "mo_ta": "Phát hiện và xoá dấu hiệu văn phong máy trong bản thảo, giữ nguyên nội dung khoa học",
-    "than": "Đoạn cần xử lý: **$ARGUMENTS**\n\nDùng kỹ năng `humanize`. Không được đổi số liệu hay luận điểm — chỉ sửa cách diễn đạt."
+    "than": "Đoạn cần xử lý: **$ARGUMENTS**\n\nDùng kỹ năng `humanizer`. Không được đổi số liệu hay luận điểm — chỉ sửa cách diễn đạt. KHÔNG chạy trên nội dung y khoa đã qua cổng (làm lệch mệnh đề điều kiện — CLAUDE.md §1.1)."
   },
   "tu-ra-bai": {
-    "dich": "self-review",
+    "dich": "binh-duyet",
     "mo_ta": "Tự rà bản thảo của mình bằng con mắt phản biện trước khi gửi tạp chí",
-    "than": "Bản thảo cần tự rà: **$ARGUMENTS**\n\nDùng kỹ năng `self-review`. Đây là bước cuối trước khi nộp."
+    "than": "Bản thảo cần tự rà: **$ARGUMENTS**\n\nGọi agent `binh-duyet` ở vai tự rà: tính hợp lệ phương pháp, tính đúng thống kê, tuân thủ chuẩn báo cáo, liêm chính khoa học. Đây là bước cuối trước khi nộp; không thay bình duyệt độc lập G8. Chủ chuẩn theo CLAUDE.md §1.1 (plugin medsci/ARS/openmed đã gỡ 13/12/2026)."
   },
   "dang-ky-tong-quan": {
-    "dich": "prospero-registration-helper",
+    "dich": "tong-quan-y-van",
     "mo_ta": "Soạn nội dung đăng ký PROSPERO cho tổng quan hệ thống / phân tích gộp",
-    "than": "Đề tài tổng quan: **$ARGUMENTS**\n\nDùng kỹ năng `prospero-registration-helper`. Đăng ký TIỀN CỨU là yêu cầu bắt buộc của tổng quan hệ thống nghiêm túc."
+    "than": "Đề tài tổng quan: **$ARGUMENTS**\n\nGọi agent `tong-quan-y-van` soạn nội dung đăng ký PROSPERO (đề cương tổng quan theo PRISMA-P 2015). Đăng ký TIỀN CỨU là yêu cầu bắt buộc của tổng quan hệ thống nghiêm túc; nhóm nghiên cứu tự nộp trên trang PROSPERO. (Đích cũ `prospero-registration-helper` thuộc plugin aipoch đã gỡ 24/10/2026.)"
   },
   "tim-khoang-trong": {
     "dich": "khoang-trong-nghien-cuu",
@@ -171,9 +171,9 @@
     "than": "Chủ đề cần tìm khoảng trống: **$ARGUMENTS**\n\nGọi agent `khoang-trong-nghien-cuu`. Trả lời: câu hỏi này đã được giải đáp chưa, guideline nói gì, còn thiếu gì."
   },
   "lam-bang-mot": {
-    "dich": "table-1-generator",
+    "dich": "phan-tich-thong-ke",
     "mo_ta": "Dựng Bảng 1 (đặc điểm nền của quần thể nghiên cứu) từ dữ liệu",
-    "than": "Dữ liệu cần dựng Bảng 1: **$ARGUMENTS**\n\nDùng kỹ năng `table-1-generator`. Nêu rõ biến phân nhóm và các biến cần mô tả."
+    "than": "Dữ liệu cần dựng Bảng 1: **$ARGUMENTS**\n\nGọi agent `phan-tich-thong-ke`: khung Bảng 1 sinh từ SAP đã khoá (`run_g6_auto.py`), số liệu chỉ điền khi dữ liệu đã khoá G5 (`run_stats_analysis.py`). Nêu rõ biến phân nhóm và các biến cần mô tả. (Đích cũ `table-1-generator` thuộc plugin aipoch đã gỡ 24/10/2026.)"
   },
   "cap-nhat-chung-cu": {
     "dich": "cap-nhat-chung-cu-y-khoa",

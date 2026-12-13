@@ -245,16 +245,12 @@ python3 tools/vietnamize/build_danh_muc.py    # sinh lại DANH-MUC-CONG-CU.md
 
 ### Plugin nạp được nhưng chạy vào là gãy
 
-Việt hoá xong không có nghĩa plugin dùng được. Bộ **medsci-skills** là ví dụ: skill hiện đủ
+Việt hoá xong không có nghĩa plugin dùng được. Bộ **medsci-skills** từng là ví dụ: skill hiện đủ
 khi gõ `/`, gọi ra cũng bình thường, nhưng mọi lệnh bên trong đều trỏ tới
 `${MEDSCI_SKILLS_ROOT:-$HOME/workspace/medsci-skills}` — thư mục **không tồn tại** khi cài qua
-Claude Code (skill thật nằm trong `~/.claude/plugins/cache/medsci-skills/...`). Sửa bằng:
-
-```bash
-bash "$HOME/OneDrive/Claude AI/sync/fix-medsci-root.sh"
-```
-
-Chạy lại sau **mỗi lần cập nhật medsci** — đường dẫn cài có kèm mã phiên bản nên sẽ đổi.
+Claude Code (skill thật nằm trong `~/.claude/plugins/cache/medsci-skills/...`). Ngày 13/12/2026 bộ
+medsci-skills đã GỠ hẳn (bác sĩ: «Đồng ý bỏ cả ba và xoá sạch để giải phóng dung lượng»), nên script
+vá `fix-medsci-root.*` cũng đã bỏ; bài học «nạp được ≠ chạy được» vẫn giữ.
 
 Soi loại lỗi này trên **mọi** plugin bằng:
 

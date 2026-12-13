@@ -25,7 +25,8 @@ LY_DO_THIEU_SKILL = "không tìm thấy SKILL.md/lệnh trong provider đã khai
 LY_DO_KHONG_QUY_TAC = "provider chưa có quy tắc kiểm runtime"
 
 # TIỀN TỐ TÊN UNIT cho worker kiểu LỆNH (không phải SKILL.md) — riêng của
-# academic-research-skills (02/09/2026, phát hiện khi lần đầu cài THẬT plugin này).
+# academic-research-skills (02/09/2026, phát hiện khi lần đầu cài THẬT plugin này; plugin ĐÃ GỠ 13/12/2026 —
+# quy ước giữ lại cho provider lệnh về sau).
 # `plugin_ownership_registry.json` đặt tên 9 unit của provider này là
 # `source-command-ars-<tên>`, nhưng file thật trên đĩa là `commands/ars-<tên>.md`
 # (không có tiền tố) — registry chưa từng được đối chiếu với plugin cài thật, vì
@@ -71,7 +72,6 @@ class WorkerInventory:
 
         self.provider_roots = provider_roots or {
             "anthropic-skills": (ROOT / "sync/skills",) + duong("claude-cowork/anthropic-skills"),
-            "academic-research-skills": duong("academic-research-skills"),
             "meta-pipe": duong("meta-pipe"),
             "pubmed-search": duong("pubmed-search"),
             "claude-code-harness": duong("claude-code-harness-marketplace/claude-code-harness"),
@@ -91,8 +91,6 @@ class WorkerInventory:
             # sync/plugin-manifest.json). rglob() tự tìm SKILL.md ở BẤT KỲ độ sâu nào
             # bên dưới nên không cần biết tên thư mục con của từng skill.
             "bio-research": duong("life-sciences"),
-            "openmed-skills": duong("openmed-skills"),
-            "medsci-project": duong("medsci-skills/medsci-project"),
             "humanizer": duong("humanizer"),
         }
 
