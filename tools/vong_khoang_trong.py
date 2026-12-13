@@ -164,6 +164,20 @@ def khoa_vong(lat_cat: str, item_id: str, nguon: str) -> str:
     return "%s|%s|%s" % (lat_cat, item_id, nguon or "-")
 
 
+def phan_muc(g, m, chu_de: dict, khoa_kdd=None) -> tuple[str, str, str] | None:
+    """(khoá vòng, ITEM, nguồn) của MỘT mục `m` thuộc khoảng trống `g` — luật khoá DUY NHẤT, dùng chung cho sổ vòng (`dung_so`) và
+    sổ khoảng trống hợp nhất (`so_khoang_trong.py`, 13/12/2026) để hai sổ không bao giờ tính khoá khác nhau. Chủ đề của mục không có
+    trong lượt (`chu_de`) ⇒ None."""
+    info = chu_de.get(m.slug)
+    if not info:
+        return None
+    items = info.get("items") or []
+    item = items[m.idx - 1] if 0 < m.idx <= len(items) and isinstance(items[m.idx - 1], dict) else {}
+    item_id = _nfc(item.get("id")).strip() or "#%d" % m.idx
+    nguon = khoa_nguon_item(g.khoa_nguon, item, khoa_kdd)
+    return khoa_vong(info["lat_cat"], item_id, nguon), item_id, nguon
+
+
 CHUA_CO_CAY = "⚪ Chưa có cây chuyên khoa EndNote"
 CHUA_XEP = "Chưa xếp chuyên khoa EndNote"
 
@@ -199,14 +213,11 @@ def dung_so(kts: list, chu_de: dict, ung_vien: dict | None, da_duyet: set | None
         rec = g.ung_vien if ung_vien is not None else None
         ok = _uv_ok(rec)
         for m in g.muc:
-            info = chu_de.get(m.slug)
-            if not info:
+            p = phan_muc(g, m, chu_de, khoa_kdd)
+            if p is None:
                 continue
-            items = info.get("items") or []
-            item = items[m.idx - 1] if 0 < m.idx <= len(items) and isinstance(items[m.idx - 1], dict) else {}
-            item_id = _nfc(item.get("id")).strip() or "#%d" % m.idx
-            nguon = khoa_nguon_item(g.khoa_nguon, item, khoa_kdd)
-            k = khoa_vong(info["lat_cat"], item_id, nguon)
+            info = chu_de[m.slug]
+            k, item_id, nguon = p
             if k in muc:
                 continue
             c = cu.get(k) or {}

@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import ast
 import json
 import subprocess
 import sys
@@ -37,6 +38,22 @@ CONTRACT_MARKER = "_PLUGIN-ROUTING-CONTRACT.md"
 REGISTRY_MARKER = "plugin_ownership_registry.json"
 CANONICAL_GATES = {"G2", "G4", "G5", "G8", "G9", "G10"}
 ROUTER_SOURCE = ROOT / "sync/skills/plugin-router-chatgpt"
+
+
+def _plugin_ids_router(build_catalog: Path) -> set[str] | None:
+    """Đọc hằng `PLUGIN_IDS` của build_catalog.py bằng ast (không chạy mã); không đọc được ⇒ None."""
+    try:
+        cay = ast.parse(build_catalog.read_text(encoding="utf-8"))
+    except (OSError, SyntaxError, ValueError):
+        return None
+    for nut in cay.body:
+        if isinstance(nut, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "PLUGIN_IDS" for t in nut.targets):
+            try:
+                gia_tri = ast.literal_eval(nut.value)
+            except ValueError:
+                return None
+            return {str(x) for x in gia_tri}
+    return None
 ROUTER_ZIP = ROOT / "CHATGPT_SKILLS/dist/plugin-router-chatgpt.zip"
 ROUTER_ZIP_REL = "CHATGPT_SKILLS/dist/plugin-router-chatgpt.zip"
 
@@ -215,11 +232,15 @@ def verify() -> dict[str, Any]:
         errors.append("research_lifecycle khong do dieu-phoi-nghien-cuu so huu")
     if set(research.hard_gates) != CANONICAL_GATES:
         errors.append("research_lifecycle khong du 6 cong cung canonical")
-    ars_full = [worker for worker in research.workers if worker.unit == "source-command-ars-full"]
-    if len(ars_full) != 1 or ars_full[0].mode != "stage_worker":
-        errors.append("/ars-full chua bi ha cap dung thanh stage_worker")
+    # 13/12/2026: plugin academic-research-skills (/ars-full) đã GỠ khỏi hệ (bác sĩ: «Đồng ý bỏ cả ba và xoá sạch…»).
+    # Bất biến cũ «/ars-full chỉ là stage_worker» tổng quát thành: KHÔNG worker nào của vòng đời nghiên cứu được chạy
+    # toàn trình (pipeline_worker) hay không giới hạn stage — chỉ dieu-phoi-nghien-cuu đi trọn G0–G10.
+    toan_trinh = [worker.unit for worker in research.workers
+                  if worker.mode == "pipeline_worker" or not worker.allowed_stages]
+    if toan_trinh:
+        errors.append("research_lifecycle co worker toan trinh/khong gioi han stage: " + ", ".join(toan_trinh))
     else:
-        checks.append("research owner + /ars-full stage worker + 6 cong cung")
+        checks.append("research owner + moi worker gioi han stage + 6 cong cung")
 
     clinical = plugins.resolve("clinical_case")
     if clinical.owner_unit != "dieu-phoi-lam-sang":
@@ -342,9 +363,28 @@ def verify() -> dict[str, Any]:
     if catalog_path.is_file():
         try:
             catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
-            count = len(catalog.get("skills", []))
-            if count < 100:
-                errors.append(f"catalog router bat thuong: chi co {count} skill")
+            # 13/12/2026: ngưỡng cứng cũ «≥ 100 skill» giả định 7–9 plugin; gỡ ARS/openmed/medsci (bác sĩ: «Đồng ý bỏ cả
+            # ba và xoá sạch để giải phóng dung lượng») còn 4 plugin · 50 skill hợp lệ. Thay con số đoán bằng bất biến
+            # cấu trúc: catalog phủ ĐÚNG bộ PLUGIN_IDS của build_catalog.py và MỖI plugin có ≥ 1 skill — catalog bị cắt
+            # cụt (thiếu plugin, plugin rỗng, lệch danh sách khai) vẫn đỏ.
+            khai = _plugin_ids_router(ROUTER_SOURCE / "scripts/build_catalog.py")
+            co = {str(item.get("plugin_id")) for item in catalog.get("plugins", [])}
+            dem: dict[str, int] = {}
+            for skill in catalog.get("skills", []):
+                dem[str(skill.get("plugin_id"))] = dem.get(str(skill.get("plugin_id")), 0) + 1
+            if not khai:
+                errors.append("catalog router: khong doc duoc PLUGIN_IDS cua build_catalog.py")
+            else:
+                if co != khai:
+                    errors.append(
+                        f"catalog router lech PLUGIN_IDS: thieu {sorted(khai - co)} · thua {sorted(co - khai)}"
+                    )
+                rong = sorted(pid for pid in khai if dem.get(pid, 0) == 0)
+                if rong:
+                    errors.append(f"catalog router bat thuong: plugin khong co skill nao: {rong}")
+                la = sorted(pid for pid in dem if pid not in khai)
+                if la:
+                    errors.append(f"catalog router bat thuong: skill thuoc plugin ngoai PLUGIN_IDS: {la}")
         except (OSError, json.JSONDecodeError) as exc:
             errors.append(f"catalog router JSON khong hop le: {exc}")
 

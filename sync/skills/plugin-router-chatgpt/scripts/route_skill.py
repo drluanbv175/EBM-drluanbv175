@@ -18,11 +18,8 @@ STOP = {
 PLUGIN_CUES = {
     "pubmed-search": {"pubmed", "medline", "pmid", "truy van", "tim bai"},
     "meta-pipe": {"meta analysis", "phan tich gop", "forest plot", "prisma"},
-    "academic-research-skills": {"ban thao", "abstract", "phan bien", "revision", "hoc thuat"},
     "claude-code-harness": {"harness", "agent", "workflow", "kiem thu"},
     "humanizer": {"tu nhien hon", "van phong", "humanize"},
-    "openmed-skills": {"lam sang", "thuoc", "benh nhan", "y khoa"},
-    "medsci-project": {"du an khoa hoc", "nghien cuu", "phan tich du lieu"},
 }
 
 

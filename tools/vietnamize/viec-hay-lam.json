@@ -1,6 +1,6 @@
 {
   "_ghi_chu": "Bảng 'việc cần làm → gọi cái gì'. ĐÂY LÀ FILE DUY NHẤT trong bộ tra cứu mà bác sĩ SỬA TAY được — mọi thứ còn lại sinh từ máy quét. Thêm/bớt/đổi thứ tự thoải mái rồi chạy lại: python tools/vietnamize/build_trang_tra_cuu.py. Trường 'tim' là chữ được điền vào ô tìm khi bấm thẻ (viết KHÔNG DẤU cho chắc).",
-  "_cap_nhat": "2026-08-26 — thêm 4 quy trình harness sau khi bổ sung plugin claude-code-harness v5.13.1 cho máy Windows. Trong v5.13.1 chúng là SKILL chứ không phải lệnh, nên gọi bằng /claude-code-harness:<tên>. Chỉ dùng cho việc LẬP TRÌNH (repo medical-ebm-automation), KHÔNG dùng cho việc lâm sàng/nghiên cứu có cổng.",
+  "_cap_nhat": "2026-12-13 — gỡ plugin medsci-skills/academic-research-skills/openmed-skills (bác sĩ: «Đồng ý bỏ cả ba và xoá sạch để giải phóng dung lượng»): 7 việc từng trỏ /medsci-project:* chuyển sang lệnh tiếng Việt của chủ chuẩn. Trước đó: 2026-08-26 — thêm 4 quy trình harness sau khi bổ sung plugin claude-code-harness v5.13.1 cho máy Windows. Trong v5.13.1 chúng là SKILL chứ không phải lệnh, nên gọi bằng /claude-code-harness:<tên>. Chỉ dùng cho việc LẬP TRÌNH (repo medical-ebm-automation), KHÔNG dùng cho việc lâm sàng/nghiên cứu có cổng.",
   "viec": [
     {
       "viec": "Khám một ca bệnh theo 5 bước EBM",
@@ -124,38 +124,38 @@
     },
     {
       "viec": "Kiểm bản thảo theo chuẩn báo cáo",
-      "goi": "/medsci-project:check-reporting",
-      "tim": "check-reporting"
+      "goi": "/kiem-chuan-bao-cao",
+      "tim": "kiem-chuan-bao-cao"
     },
     {
       "viec": "Chọn tạp chí để nộp bài",
-      "goi": "/medsci-project:find-journal",
-      "tim": "find-journal"
+      "goi": "/chon-tap-chi",
+      "tim": "chon-tap-chi"
     },
     {
       "viec": "Viết thư phản hồi phản biện",
-      "goi": "/medsci-project:revise",
-      "tim": "revise"
+      "goi": "/tra-loi-phan-bien",
+      "tim": "tra-loi-phan-bien"
     },
     {
       "viec": "Làm sạch dữ liệu, sinh codebook",
-      "goi": "/medsci-project:clean-data",
-      "tim": "clean-data"
+      "goi": "/lam-sach-du-lieu · /tu-dien-du-lieu",
+      "tim": "lam-sach-du-lieu"
     },
     {
       "viec": "Tổng quan hệ thống / phân tích gộp",
-      "goi": "/medsci-project:meta-analysis",
-      "tim": "meta-analysis"
+      "goi": "/phan-tich-gop · tong-quan-y-van",
+      "tim": "phan-tich-gop"
     },
     {
       "viec": "Vẽ hình đạt chuẩn đăng bài",
-      "goi": "/medsci-project:make-figures",
-      "tim": "make-figures"
+      "goi": "/ve-hinh-bai-bao",
+      "tim": "ve-hinh-bai-bao"
     },
     {
       "viec": "Gọt tiếng Anh học thuật trước khi nộp",
-      "goi": "/medsci-project:polish-language",
-      "tim": "polish-language"
+      "goi": "/got-tieng-anh",
+      "tim": "got-tieng-anh"
     },
     {
       "viec": "Không biết dùng gì → hỏi hệ thống",

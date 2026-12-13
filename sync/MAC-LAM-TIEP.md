@@ -44,8 +44,7 @@ git add tools/vietnamize/DANH-MUC-CONG-CU.md && git commit -m "chore(vietnamize)
 python3 tools/check_plugin_health.py
 ```
 
-Nếu báo **N2** với `$HOME/workspace/medsci-skills` → chạy `bash sync/fix-medsci-root.sh`.
-(Máy Windows nay đã có bản tương ứng `sync/fix-medsci-root.ps1`, mới viết trong phiên này.)
+(13/12/2026: bộ medsci-skills đã GỠ nên lỗi **N2** với `$HOME/workspace/medsci-skills` không còn; script `fix-medsci-root.*` đã bỏ.)
 
 ## 4. Đồng bộ bộ nhớ (không tự chạy được, phải gõ tay)
 
@@ -70,7 +69,7 @@ phải** hồi quy của phiên này.
 | File | Ghi chú |
 |---|---|
 | `sync/*.ps1` | 4 script đã thêm BOM UTF-8 (PowerShell 5.1 không đọc được nếu thiếu) |
-| `sync/fix-medsci-root.ps1` + `.cmd` | mới, bản Windows của `fix-medsci-root.sh` |
+| `sync/fix-medsci-root.ps1` + `.cmd` | (đã bỏ 13/12/2026 cùng bộ medsci-skills) |
 | `sync/MAC-LAM-TIEP.md` | chính file này |
 | `tools/vietnamize/catalog_may/*.json` | bản chụp danh mục theo máy (cố ý gitignore) |
 

@@ -18,10 +18,7 @@ from pathlib import Path
 
 PLUGIN_IDS = (
     "humanizer@humanizer",
-    "academic-research-skills@academic-research-skills",
-    "openmed-skills@openmed-skills",
     "claude-code-harness@claude-code-harness-marketplace",
-    "medsci-project@medsci-skills",
     "meta-pipe@meta-pipe",
     "pubmed-search@pubmed-search",
 )
