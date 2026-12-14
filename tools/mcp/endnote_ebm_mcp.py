@@ -272,8 +272,9 @@ def cc_chuan_bi_thung_rac(a: dict) -> dict:
         return {"ten_nhom": ten, "so_ban_ghi": 0}
     _nap("_mcp_cntr", "chuyen_nhom_vao_thung_rac.py").hien_cho_bac_si(en, ids)
     return {"ten_nhom": ten, "so_ban_ghi": len(ids),
-            "viec_cua_bac_si": "Trong EndNote: bấm vào danh sách đang hiện → ⌘A → References → Move References to Trash; "
-                               "xong gọi endnote_kiem_thung_rac để kiểm. Công cụ KHÔNG xoá gì."}
+            "viec_cua_bac_si": "Trong EndNote: bấm vào danh sách đang hiện → ⌘A → "
+                               + _nap("_mcp_cntr", "chuyen_nhom_vao_thung_rac.py").LENH_THUNG_RAC
+                               + "; xong gọi endnote_kiem_thung_rac để kiểm. Công cụ KHÔNG xoá gì."}
 
 
 def cc_kiem_thung_rac(a: dict) -> dict:
@@ -313,7 +314,7 @@ CONG_CU = [
      "`ly_do` là lời bác sĩ. Chạy khô mặc định; ghi có sao lưu.",
      _sc({"dinh_danh": {"type": "string"}, "ly_do": {"type": "string"}, "ap_dung": _AP}, ["dinh_danh", "ly_do"]), cc_loai_tru),
     ("endnote_chuan_bi_thung_rac", "CHUẨN BỊ chuyển một nhóm «_Cho thung rac…» vào thùng rác: đưa EndNote lên trước và chỉ hiện "
-     "đúng các bản ghi đó. KHÔNG xoá gì — bác sĩ tự bấm Move References to Trash.",
+     "đúng các bản ghi đó. KHÔNG xoá gì — bác sĩ tự bấm References → Delete References… (EndNote 2025).",
      _sc({"ten_nhom": {"type": "string"}}, ["ten_nhom"]), cc_chuan_bi_thung_rac),
     ("endnote_kiem_thung_rac", "Kiểm (chỉ đọc) các bản ghi của một nhóm đã vào thùng rác chưa.",
      _sc({"ten_nhom": {"type": "string"}}, ["ten_nhom"]), cc_kiem_thung_rac),
