@@ -302,3 +302,23 @@ def test_hang_cho_chi_lenh_tra_lai_khi_con_chua_ro_rut_bai(capsys):
     assert "python3 tools/tim_chung_cu_khoang_trong.py --kiem-rut --ghi" in ra
     H.in_bao_cao(_hc(0), "chạy khô", 3)
     assert "--kiem-rut" not in capsys.readouterr().out
+
+
+# 14/12/2026 — ứng viên mang tín hiệu DƯƠNG («🔴 expression_of_concern», PMID 39233046) bị đếm vào «chưa rõ rút bài» và kèm
+# lệnh --kiem-rut thừa. Tín hiệu dương là kết luận: đếm riêng, không gợi ý tra lại, vẫn loại khỏi phiếu.
+def test_tin_hieu_rut_duong_dem_rieng_khong_phai_chua_kiem():
+    rec = {"nam_goc": 2020, "ung_vien": [
+        {"pmid": "1", "loai": "Phân tích gộp", "nam": 2025, "rut": "🔴 expression_of_concern — notice PMID ?"},
+        {"pmid": "2", "loai": "Phân tích gộp", "nam": 2025, "rut": "⚠️ chưa kiểm rút bài"},
+        {"pmid": "3", "loai": "Phân tích gộp", "nam": 2025, "rut": "✓ chưa thấy tín hiệu rút"}]}
+    ds, dem = H.ung_vien_du_dieu_kien(rec)
+    assert [x["pmid"] for x in ds] == ["3"]
+    assert dem["co_tin_hieu_rut"] == 1 and dem["chua_ro_rut_bai"] == 1
+
+
+def test_hang_cho_khong_goi_y_tra_lai_khi_chi_con_tin_hieu_duong(capsys):
+    hc = _hc(0)
+    hc["dem"]["co_tin_hieu_rut"] = 1
+    H.in_bao_cao(hc, "chạy khô", 3)
+    ra = capsys.readouterr().out
+    assert "🔴 có tín hiệu rút bài/EoC 1" in ra and "--kiem-rut" not in ra

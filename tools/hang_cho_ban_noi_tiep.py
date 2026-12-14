@@ -76,6 +76,7 @@ NHAN_CHO = "chờ bác sĩ duyệt"
 CHO_TRAN = "chờ bác sĩ đặt"
 LOAI_NHAN = ("Tổng quan hệ thống", "Phân tích gộp", "Guideline")   # nhãn loại do tim_chung_cu_khoang_trong ghi
 TIEN_TO_RUT_OK = "✓"
+TIEN_TO_RUT_OK_DO = "🔴"   # nhãn tín hiệu rút bài dương (chuỗi 3 tầng): đã rút / expression of concern
 THU_MUC_KHO = ("EBM-Dashboards", "toan_van_oa")   # kho toàn văn — CÙNG kho `lan_chrome.py hang-cho` đo
 TT_CO, TT_KHONG_QUYEN, TT_CHUA = "co_trong_kho", "khong_quyen", "chua"
 LENH_GOM_OA = "python3 tools/gom_toan_van_dashboard.py --pmid %s --unpaywall"
@@ -140,7 +141,7 @@ def o_uoc_tinh(tham_khao: tuple | None, so_chu_de: int = 1) -> dict:
 
 def ung_vien_du_dieu_kien(rec: dict) -> tuple[list, dict]:
     """(ứng viên đủ điều kiện, đếm loại bỏ theo lý do) của MỘT bản ghi nguồn trong tệp ứng viên."""
-    dem = {"khong_phai_sr_ma_guideline": 0, "khong_moi_hon": 0, "chua_ro_rut_bai": 0}
+    dem = {"khong_phai_sr_ma_guideline": 0, "khong_moi_hon": 0, "chua_ro_rut_bai": 0, "co_tin_hieu_rut": 0}
     try:
         nam_goc = int(rec.get("nam_goc"))
     except (TypeError, ValueError):
@@ -160,7 +161,13 @@ def ung_vien_du_dieu_kien(rec: dict) -> tuple[list, dict]:
         if nam <= nam_goc:
             dem["khong_moi_hon"] += 1
             continue
-        if not str(u.get("rut") or "").startswith(TIEN_TO_RUT_OK):
+        rut = str(u.get("rut") or "")
+        if rut.startswith(TIEN_TO_RUT_OK_DO):
+            # Tín hiệu DƯƠNG (đã rút / expression of concern) là KẾT LUẬN, không phải «chưa kiểm» — tra lại không đổi được
+            # (14/12/2026: PMID 39233046 mang «🔴 expression_of_concern» bị đếm vào «chưa rõ rút bài» kèm lệnh --kiem-rut thừa).
+            dem["co_tin_hieu_rut"] += 1
+            continue
+        if not rut.startswith(TIEN_TO_RUT_OK):
             dem["chua_ro_rut_bai"] += 1
             continue
         x = {"pmid": str(u.get("pmid")), "loai": u.get("loai"), "nam": nam, "tap_chi": u.get("tap_chi"),
@@ -228,7 +235,8 @@ def lap_hang_cho(kts: list, ung_vien: dict | None, tep_theo_slug: dict | None = 
     KT = _kt()
     T = _tim()
     dem = {"khoang_trong": len(kts), "chua_tim": 0, "khong_hoi_duoc": 0, "khong_ro_nam_nguon": 0,
-           "khong_phai_sr_ma_guideline": 0, "khong_moi_hon": 0, "chua_ro_rut_bai": 0, "khoang_trong_co_ung_vien": 0,
+           "khong_phai_sr_ma_guideline": 0, "khong_moi_hon": 0, "chua_ro_rut_bai": 0, "co_tin_hieu_rut": 0,
+           "khoang_trong_co_ung_vien": 0,
            "ung_vien_da_trich": 0, "ung_vien_da_xem": 0, "khoang_trong_chi_ung_vien_cu": 0, "khoang_trong_chua_gan_co_trich": 0}
     theo_slug: dict = {}
     khong_trinh: list = []
@@ -349,8 +357,9 @@ def in_bao_cao(hc: dict | None, che_do: str, so_kt: int) -> None:
     print("  Tệp ứng viên lượt %s · khoảng trống %d · có ứng viên đủ điều kiện %d · ⚪ chưa tìm %d · ⚪ không hỏi được %d · "
           "⚪ không rõ năm nguồn %d" % (hc["nguon_ung_vien"]["do_luc"], d["khoang_trong"], d["khoang_trong_co_ung_vien"],
                                          d["chua_tim"], d["khong_hoi_duoc"], d["khong_ro_nam_nguon"]))
-    print("  Ứng viên bị loại: không phải SR/MA/guideline %d · không mới hơn nguồn %d · chưa rõ rút bài %d" % (
-        d["khong_phai_sr_ma_guideline"], d["khong_moi_hon"], d["chua_ro_rut_bai"]))
+    print("  Ứng viên bị loại: không phải SR/MA/guideline %d · không mới hơn nguồn %d · chưa rõ rút bài %d · 🔴 có tín hiệu "
+          "rút bài/EoC %d" % (d["khong_phai_sr_ma_guideline"], d["khong_moi_hon"], d["chua_ro_rut_bai"],
+                              d.get("co_tin_hieu_rut", 0)))
     if d["chua_ro_rut_bai"]:
         print("  → %d ứng viên «chưa kiểm rút bài» bị loại khỏi phiếu — tra lại rút bài (không tìm lại PubMed): "
               "python3 tools/tim_chung_cu_khoang_trong.py --kiem-rut --ghi" % d["chua_ro_rut_bai"])
