@@ -142,6 +142,12 @@ def _danh_gia(t):
     ("\nPurchase\n", True),                       # nút «Purchase» đứng riêng một dòng
     ("Purchase PDF", True),
     ("Purchase access to this review.", True),
+    # 14/12/2026 — PMID 33662147 (CD013498.pub2, 233 851 ký tự thân bài) bị báo khoá vì «Get access» trần khớp văn xuôi
+    ("For two trials we did not get access to the full CSR.", False),
+    ("Participants could not get access to a clinic.", False),
+    ("\nGet access\n", True),                     # nút «Get access» đứng riêng một dòng
+    # 14/12/2026 — PMID 42677885 (CD004152.pub5): bài tường phí chỉ có tóm tắt + «Unlock the full…», dài > min
+    ("Unlock the full review", True),
 ])
 def test_cochrane_purchase_chi_khop_tu_rieng(cau, khoa):
     url = "https://www.cochranelibrary.com/cdsr/doi/10.1002/14651858.CD000001.pub2/full"
