@@ -68,3 +68,13 @@ nguyên.
 - Lệnh ghi: chỉ thi hành khi có lời duyệt nguyên văn của bác sĩ trong chat, dạng «TQ-11 G8 duyệt A» hoặc «… duyệt B: …».
   Máy sửa chuỗi, tính lại băm bằng `python3 tools/nguyen_tac_cong.py` (test khoá chữ) và ghi lời duyệt vào sổ khoá
   nguyên tắc.
+
+## 9. Cập nhật 14/12/2026 — đã thi hành phương án A
+
+- Lời bác sĩ (nguyên văn, trong chat): «TQ-11 G8 duyệt A».
+- Repo y khoa https://github.com/drluanbv175/medical-ebm-automation/pull/649: bốn chuỗi §3 nguyên văn; vết duyệt ở
+  `duyet_anh_xa` (bản ghi thứ 13) và `duyet_khung` (thứ 3); `BAM_DA_DUYET` 855b5fa6…; YC-25 ghi `da_duyet`; mục kiểm
+  soát thay đổi TD-20261214-v1-15.
+- Repo gốc https://github.com/drluanbv175/EBM-drluanbv175/pull/768: dạy `dieu-phoi-g8` và `binh-duyet`.
+- Đo: `nguyen_tac_cong.py kiem-phu` ✅ 62 nguyên tắc riêng, ⚪ 0; YC-25 🟢; 2005 test liên quan đạt.
+- Hai PR chờ lời bác sĩ cho gộp.
