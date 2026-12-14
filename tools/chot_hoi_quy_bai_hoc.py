@@ -124,16 +124,22 @@ def _goc_dash() -> Path | None:
 # (`audit/nhat-ky/2026-12-14-endnote-ket-ghi-bao-nham-tu-chot-hoi-quy.md`, BH189).
 # EBM_ENDNOTE_CHO_VAO_NHOM: hàng chờ «bác sĩ kéo vào nhóm» — EndNote giả nhập được mà không đo được nhóm sẽ xếp bài vào đó.
 _BIEN_TRANG_THAI_THAT = ("EBM_ENDNOTE_KET_GHI_TEP", "EBM_ENDNOTE_CHO_VAO_NHOM")
+# Biến BẬT/TẮT phép đo SỐNG trên ứng dụng thật (15/12/2026): `endnote_ket_ghi.do_hop_thoai` đọc hộp thoại modal của EndNote qua
+# System Events — chạy ngoài pytest thì đọc EndNote THẬT ⇒ hộp thoại «Database Is Read-Only» thật đang mở sẽ làm cửa ghi của
+# chốt BH169 ném `EndNoteDangKetGhi` (đỏ giả, cùng họ BH189). Lượt chốt tắt phép đo; chốt nào cần phép đo thì tiêm bộ chạy giả.
+_BIEN_TAT_DO_SONG = {"EBM_ENDNOTE_HOP_THOAI": "0"}
 
 
 @contextlib.contextmanager
 def cach_ly_trang_thai_that():
     """Trỏ mọi tệp trạng thái thật (`_BIEN_TRANG_THAI_THAT`) vào thư mục tạm trong khối `with`, trả lại giá trị cũ khi ra —
-    chốt đọc lẫn ghi đều không chạm trạng thái thật của bác sĩ (đọc: cờ kẹt thật làm chốt khác đỏ giả; ghi: báo nhầm)."""
-    cu = {k: os.environ.get(k) for k in _BIEN_TRANG_THAI_THAT}
+    chốt đọc lẫn ghi đều không chạm trạng thái thật của bác sĩ (đọc: cờ kẹt thật làm chốt khác đỏ giả; ghi: báo nhầm). Cùng lúc
+    TẮT các phép đo sống trên ứng dụng thật (`_BIEN_TAT_DO_SONG` — hộp thoại EndNote, 15/12/2026)."""
+    cu = {k: os.environ.get(k) for k in (*_BIEN_TRANG_THAI_THAT, *_BIEN_TAT_DO_SONG)}
     with tempfile.TemporaryDirectory(prefix="ebm-chot-trang-thai-") as tam:
         for k in _BIEN_TRANG_THAI_THAT:
             os.environ[k] = str(Path(tam) / f"{k.lower()}.json")
+        os.environ.update(_BIEN_TAT_DO_SONG)
         try:
             yield Path(tam)
         finally:
@@ -8061,6 +8067,113 @@ def bh189_ket_ghi_endnote_chi_do_backend_that():
                   "ghi, không xoá; backend thật vẫn báo; main() cách ly tệp cờ cho mọi chốt")
 
 
+def bh190_endnote_hop_thoai_database_read_only():
+    """15/12/2026 — EndNote 2025 (PID 5662, mở 04:56) mở hộp thoại MODAL lỗi cơ sở dữ liệu trong lúc OneDrive đồng bộ thư viện:
+    05:25 «Service Error: Database Is Read-Only», ~05:45 «Database error. Please verify that no other user has this library open
+    simultaneously with write access…» (cửa sổ 1 AXDialog, AXModal=true, nút OK). Lúc hộp thoại mở, `import` chạy không lỗi
+    mà không lưu (0/25, 0/1); 14/12 04:50 cũng gặp. Giác quan kẹt ghi chỉ nói «kẹt ghi» chung chung (cách chữa ⌘Q), không thấy
+    nguyên nhân, và im khi chưa có lượt ghi phát hiện. Kiểm HÀNH VI ngoại tuyến (osascript/ps giả, không chạm EndNote thật):
+    (1) đầu ra đo thật của cả hai hộp thoại tách đúng khuôn (giữ trường rỗng cuối — `str.strip()` trần nuốt \x1f) và phân loại
+    `thu_vien_chi_doc` · `loi_csdl_ghi`; (2) `danh_gia` không tệp nhớ + hộp thoại mở ⇒ `ket_ghi` kèm cách chữa OK → OneDrive xanh
+    → ⌘Q, không ghi tệp; không đo được hộp thoại khi EndNote chạy ⇒ `khong_do_duoc`; hộp thoại đã đóng ⇒ không giữ kẹt (05:37
+    bấm OK xong nhập được); (3) cửa ghi ném `EndNoteDangKetGhi` mang `cach_chua`; (4) hòm việc 🔴 ưu tiên 0 kèm lệnh đo đồng
+    bộ; (5) kịch bản AppleScript chỉ đọc: kiểm `is running` trước System Events, không bấm/gõ/đóng, không `tell` EndNote
+    (KN-08); (6) `cach_ly_trang_thai_that()` tắt phép đo sống (hộp thoại thật không làm chốt khác đỏ giả — họ BH189)."""
+    import subprocess as _sp
+    ekg = _nap(REPO / "tools/endnote_ket_ghi.py", "_bh190_ekg")
+    kg = _nap(REPO / "tools/khoa_ghi_endnote.py", "_bh190_kg")
+    td = _nap(REPO / "tools/tu_de_xuat_viec.py", "_bh190_td")
+    for ten in ("do_hop_thoai", "phan_tich_hop_thoai", "phan_loai_hop_thoai", "KICH_BAN_HOP_THOAI", "BIEN_TAT_HOP_THOAI"):
+        if not hasattr(ekg, ten):
+            return False, f"endnote_ket_ghi thiếu {ten} — giác quan không đọc được hộp thoại EndNote"
+    RS, FS, LS = "\x1e", "\x1f", "\x1d"
+    PHIEN = {"dang_chay": True, "pid": 5662, "khoi_dong_epoch": 1797285402.0, "ten": "EndNote 2025"}
+    tv = ("window", "AXStandardWindow", "false", "My EndNote Library.enl", "", "")
+    chu = {"thu_vien_chi_doc": "Service Error: Database Is Read-Only",
+           "loi_csdl_ghi": "Database error.  Please verify that no other user has this library open simultaneously with "
+                           "write access."}
+
+    def _ra(*cs):
+        return "CO_CHAY" + "".join(RS + FS.join(c) for c in cs) + "\n"
+
+    def _chay(ra, ma=0, loi=""):
+        return lambda args, **kw: _sp.CompletedProcess(args, ma, ra, loi)
+
+    # (1) tách + phân loại trên đầu ra đo thật
+    ht = {}
+    for nn, c in chu.items():
+        try:
+            ds = ekg.phan_tich_hop_thoai(_ra(("window", "AXDialog", "true", "", "EndNote" + LS + c, "OK"), tv))
+        except ValueError as e:
+            return False, f"đầu ra đo thật của hộp thoại «{c[:30]}» tách hỏng: {e}"
+        pl = ekg.phan_loai_hop_thoai(ds["cua_so"])
+        if not (pl["mo"] and pl["nguyen_nhan"] == nn):
+            return False, f"hộp thoại «{c[:40]}» phân loại {pl.get('nguyen_nhan')} — cần {nn}"
+        ht[nn] = ekg.do_hop_thoai(PHIEN, chay=_chay(_ra(("window", "AXDialog", "true", "", "EndNote" + LS + c, "OK"), tv)))
+    # (2) danh_gia phủ hộp thoại
+    with tempfile.TemporaryDirectory() as tam:
+        tep = Path(tam) / "ket-ghi.json"
+        for nn, h in ht.items():
+            kq = ekg.danh_gia(tep=tep, phien=PHIEN, hop_thoai=h)
+            if kq.get("trang_thai") != "ket_ghi" or kq.get("nguyen_nhan") != nn:
+                return False, f"hộp thoại {nn} đang mở mà danh_gia trả {kq.get('trang_thai')}/{kq.get('nguyen_nhan')}"
+            mt = kq.get("mo_ta") or ""
+            if not all(b in mt for b in ("bấm OK", "OneDrive", "⌘Q")) or not mt.index("bấm OK") < mt.index("⌘Q"):
+                return False, "cách chữa thiếu/đảo thứ tự bước đã đo (bấm OK → chờ OneDrive xanh → ⌘Q rồi mở lại)"
+        if tep.exists():
+            return False, "danh_gia ghi tệp trạng thái khi chỉ ĐO hộp thoại (hộp thoại đóng rồi vẫn bị coi là kẹt)"
+        hong = ekg.do_hop_thoai(PHIEN, chay=_chay("", 1, "osascript is not allowed assistive access. (-1719)"))
+        if ekg.danh_gia(tep=tep, phien=PHIEN, hop_thoai=hong).get("trang_thai") != "khong_do_duoc":
+            return False, "không đo được hộp thoại (thiếu quyền Trợ năng) khi EndNote chạy mà không báo «không đo được»"
+        dong = ekg.do_hop_thoai(PHIEN, chay=_chay(_ra(tv)))
+        if ekg.danh_gia(tep=tep, phien=PHIEN, hop_thoai=dong).get("trang_thai") != "khong":
+            return False, "hộp thoại đã đóng mà vẫn báo kẹt (05:37: bấm OK xong nhập được trong cùng phiên)"
+    # (3) cửa ghi
+    kq = ekg.danh_gia(phien=PHIEN, hop_thoai=ht["thu_vien_chi_doc"])
+    try:
+        kg.kiem_ket_ghi(danh_gia=lambda: kq)
+        return False, "cửa ghi cho ghi khi EndNote đang mở hộp thoại «Database Is Read-Only»"
+    except kg.EndNoteDangKetGhi as e:
+        if getattr(e, "nguyen_nhan", None) != "thu_vien_chi_doc" or "OneDrive" not in (getattr(e, "cach_chua", None) or ""):
+            return False, "cửa ghi chặn nhưng không mang nguyên nhân/cách chữa của hộp thoại"
+    # (4) hòm việc
+    ra = td.giac_quan_endnote(lambda: {"do_duoc": True, "canh_bao": [], "giao_dich_mo": {}, "ket_ghi": kq})
+    if not ra or ra[0][0] != 0 or "CHỈ-ĐỌC" not in ra[0][2] or "sync_safety_check" not in ra[0][3]:
+        return False, f"hòm việc không xếp «thư viện chỉ-đọc» 🔴 ưu tiên 0 kèm lệnh đo đồng bộ: {ra[:1]}"
+    # (5) kịch bản chỉ đọc
+    dong_tt = [d.strip() for d in ekg.KICH_BAN_HOP_THOAI.splitlines() if d.strip() and not d.strip().startswith("--")]
+    cam = re.compile(r"\b(click|keystroke|key code|perform|activate|launch|quit|close|reopen|select|delete)\b|"
+                     r"set (value|focused|selected)\b", re.I)
+    xau = [d for d in dong_tt if cam.search(d)]
+    if xau:
+        return False, f"kịch bản đo hộp thoại có lệnh tác động lên giao diện (KN-08): {xau[0][:60]}"
+    tell = [d for d in dong_tt if d.startswith("tell application")]
+    if tell != ['tell application "System Events"']:
+        return False, f"kịch bản gửi lệnh tới ứng dụng khác System Events: {tell}"
+    i_chay = next((i for i, d in enumerate(dong_tt) if "is running" in d), None)
+    if i_chay is None or i_chay > dong_tt.index(tell[0]):
+        return False, "kịch bản không kiểm `application … is running` TRƯỚC khi đọc qua System Events"
+    # (6) cách ly phép đo sống trong lượt chốt
+    cu_chay, cu_pytest = _sp.run, os.environ.pop("PYTEST_CURRENT_TEST", None)
+
+    def _cam(*a, **k):
+        raise AssertionError("phép đo gọi tiến trình con thật trong vùng cách ly")
+    _sp.run = _cam
+    try:
+        with cach_ly_trang_thai_that():
+            kq6 = ekg.do_hop_thoai(PHIEN) if sys.platform == "darwin" else {"do_duoc": None, "ly_do": "cách ly"}
+    except AssertionError as e:
+        return False, str(e)
+    finally:
+        _sp.run = cu_chay
+        if cu_pytest is not None:
+            os.environ["PYTEST_CURRENT_TEST"] = cu_pytest
+    if kq6.get("do_duoc") is not None or "cách ly" not in str(kq6.get("ly_do")):
+        return False, "cach_ly_trang_thai_that() không tắt phép đo hộp thoại EndNote thật — hộp thoại thật làm chốt khác đỏ giả"
+    return True, ("hộp thoại «Database Is Read-Only» / «Database error … write access» ⇒ kẹt ghi kèm nguyên nhân và cách chữa "
+                  "đã đo; không đo được ⇒ ⚪; cửa ghi chặn; hòm việc 🔴; kịch bản chỉ đọc; lượt chốt tắt phép đo sống")
+
+
 def bh166_nut_command_mang_bit_thuc_thi_trong_index():
     """19/10 — nút «Chuyen Nhom Vao Thung Rac.command» gộp vào master với chế độ 100644: repo đặt core.fileMode=false
     nên `chmod +x` trên đĩa KHÔNG được git ghi lại; máy kéo về nhận tệp không có quyền chạy, bác sĩ bấm đúp không chạy.
@@ -12801,6 +12914,7 @@ BAI_HOC = [
     ("BH176", "03/11", "Rà định danh tệp toàn văn ĐÃ có trong kho (cổng BH175 chỉ gác tệp mới; 39186635 và 42701440 là PDF bài khác vẫn tính «đã đọc» và gắn EndNote): mọi PDF qua cùng cổng BH175 với định danh từ PubMed/Europe PMC/Crossref, lỗi mạng không thành khớp, cách ly chỉ dời tệp đã duyệt", bh176_ra_dinh_danh_kho_toan_van_cu),
     ("BH165", "19/10", "Bước ⑧ EndNote đếm lại thư viện sau lệnh nhập (nhập im lặng ⇒ NHẬP HỤT, mã 2, dọn PDF mồ côi); build_library/make_derivatives ghi CẠNH dashboard, không theo thư mục đang đứng", bh165_nhap_endnote_dem_that_va_cong_cu_neo_dashboard),
     ("BH189", "14/12", "Cờ «EndNote KẸT GHI» chỉ do backend THẬT ghi/xoá (chốt BH165 ngoài pytest dùng EndNote giả nhập im lặng ⇒ ghi «kẹt ghi» vào ~/.ebm-endnote-ket-ghi.json lúc 20:05/20:29 ⇒ hòm việc 🔴, cửa ghi chặn ghi thật, BH169 đỏ theo; EndNote giả nhập được sẽ xoá cờ thật): điểm báo gác la_backend_that, lượt chốt cách ly tệp cờ", bh189_ket_ghi_endnote_chi_do_backend_that),
+    ("BH190", "15/12", "EndNote mở hộp thoại modal «Database Is Read-Only» / «Database error … write access» khi OneDrive đồng bộ thư viện (lệnh nhập chạy không lỗi mà không lưu 0/25) mà giác quan chỉ báo «kẹt ghi» chung chung: đọc CHỈ ĐỌC hộp thoại qua System Events ⇒ nguyen_nhan + cách chữa OK → OneDrive xanh → ⌘Q; không đo được ⇒ ⚪; cửa ghi chặn; hòm việc 🔴; lượt chốt tắt phép đo sống", bh190_endnote_hop_thoai_database_read_only),
     ("BH166", "19/10", "Nút bấm đúp .command mang bit thực thi TRONG INDEX (core.fileMode=false nuốt chmod +x); pre-commit chặn tệp .command 100644", bh166_nut_command_mang_bit_thuc_thi_trong_index),
     ("BH167", "21/10", "Nhóm EndNote đo THEO group_id trên bản sao sdb.eni (AppleScript gọi theo tên trả HỢP nhóm trùng tên ⇒ «1 nhóm 9 bài»); ghi vào tên đang có ≥2 nhóm bị từ chối", bh167_endnote_nhom_trung_ten_do_theo_group_id),
     ("BH168", "23/10", "Skill tài khoản: gương cục bộ (~/.claude/skills/synced, dừng 02/10) cũ hơn ZIP cùng nội dung ⇒ ⚪ không đo được thay vì «21 skill CŨ» đỏ giả; repo đổi sau đóng gói vẫn «cập nhật»", bh168_skill_tai_khoan_guong_cuc_bo_lac_hau),

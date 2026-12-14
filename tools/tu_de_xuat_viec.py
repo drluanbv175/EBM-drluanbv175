@@ -970,7 +970,8 @@ def giac_quan_endnote(tinh_trang=None) -> list[tuple[int, str, str, str]]:
     thay đổi khi EndNote khởi động lại. Thư viện đặt trong OneDrive theo lựa chọn của bác sĩ ⇒ canh hai rủi ro Clarivate cảnh báo:
     BẢN SAO XUNG ĐỘT đồng bộ và tệp chỉ còn trên mây (ưu tiên 1); cùng nhóm «_Cho thung rac…» còn bản ghi chờ bác sĩ chuyển vào thùng rác, bản ghi chờ bác sĩ
     kéo vào nhóm ĐÃ có (post không cộng thêm được — đo 24/10/2026) và tên nhóm đang có ≥2 nhóm riêng (ưu tiên 2). Nguồn:
-    `tools/endnote_suc_khoe.py` — chỉ đọc cơ sở dữ liệu `sdb.eni`, KHÔNG gửi AppleScript (không bật EndNote). Chưa khai thư viện /
+    `tools/endnote_suc_khoe.py` — chỉ đọc cơ sở dữ liệu `sdb.eni`, KHÔNG gửi AppleScript tới EndNote (không bật EndNote; riêng
+    khoá kẹt ghi đọc hộp thoại modal qua System Events khi EndNote ĐANG chạy — 15/12/2026). Chưa khai thư viện /
     không đọc được ⇒ giác quan chết (⚪), KHÔNG phải «ổn».
 
     Trả (ưu tiên, nhãn, mô tả, lệnh). Đưa bản ghi vào nhóm ĐÃ có là 🛎 (25/10/2026): AppleScript không làm được nhưng một phiên
@@ -1003,6 +1004,10 @@ def giac_quan_endnote(tinh_trang=None) -> list[tuple[int, str, str, str]]:
         tt = kg.get("trang_thai")
         lenh_kg = kg.get("lenh") or "python3 tools/endnote_ket_ghi.py"
         if tt == "ket_ghi":
+            # 15/12/2026: nguyên nhân đọc được từ hộp thoại EndNote đang mở («Database Is Read-Only» khi OneDrive đồng bộ thư
+            # viện) ⇒ lệnh đi kèm là phép đo đồng bộ (cách chữa: bác sĩ bấm OK → chờ OneDrive xanh → ⌘Q → mở lại).
+            if kg.get("nguyen_nhan") in ("thu_vien_chi_doc", "loi_csdl_ghi"):
+                lenh_kg = "python3 tools/sync_safety_check.py  ·  python3 tools/endnote_ket_ghi.py"
             ra.insert(0, (0, "👤", f"Thư viện EndNote: {kg.get('mo_ta') or 'phiên EndNote đang kẹt ghi'}", lenh_kg))
         elif tt == "da_khoi_dong_lai":
             ra.append((1, "🛎", f"Thư viện EndNote: {kg.get('mo_ta') or 'EndNote đã khởi động lại sau lần kẹt ghi'}", lenh_kg))

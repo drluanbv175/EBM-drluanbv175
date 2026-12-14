@@ -137,7 +137,9 @@
         "BH165", "BH169", "BH170", "BH177",
         "tools/test_hop_thu_duet_20261213.py::test_endnote_dang_khoa_huy_ca_luot",
         "tools/test_endnote_ket_ghi_20261214.py::test_cua_ghi_chan_khi_cung_phien_con_ket",
-        "tools/test_endnote_ket_ghi_20261214.py::test_ghi_truong_bo_luot_khi_cua_chan_khong_gui_lenh"
+        "tools/test_endnote_ket_ghi_20261214.py::test_ghi_truong_bo_luot_khi_cua_chan_khong_gui_lenh",
+        "tools/test_endnote_hop_thoai_chi_doc_20261215.py::test_cua_ghi_chan_va_mang_cach_chua_hop_thoai",
+        "tools/test_endnote_hop_thoai_chi_doc_20261215.py::test_endnotemac_bo_luot_ghi_voi_cach_chua_cua_hop_thoai"
       ]},
       "obsidian": {"chot": [
         "tools/test_xuat_obsidian_20261201.py::test_chay_thu_khong_ghi_vault",
@@ -210,7 +212,11 @@
         "tools/test_endnote_ket_ghi_20261214.py::test_hom_viec_khong_do_duoc_la_giac_quan_chet",
         "tools/test_endnote_ket_ghi_20261214.py::test_suc_khoe_mo_dun_hong_la_khong_do_duoc",
         "tools/test_endnote_ket_ghi_20261214.py::test_nhap_khong_bai_nao_vao_ghi_nhan_ket_kem_lenh_chay_lai",
-        "tools/test_endnote_ket_ghi_20261214.py::test_nhap_co_bai_vao_xac_nhan_het_ket"
+        "tools/test_endnote_ket_ghi_20261214.py::test_nhap_co_bai_vao_xac_nhan_het_ket",
+        "BH190",
+        "tools/test_endnote_hop_thoai_chi_doc_20261215.py::test_hop_thoai_mo_la_ket_ghi_kem_nguyen_nhan_va_cach_chua",
+        "tools/test_endnote_hop_thoai_chi_doc_20261215.py::test_khong_do_duoc_hop_thoai_khi_endnote_chay_khong_bao_gio_la_khong_ket",
+        "tools/test_endnote_hop_thoai_chi_doc_20261215.py::test_suc_khoe_va_hom_viec_bao_nguyen_nhan_uu_tien_0"
       ]},
       "obsidian": {"chot": [
         "tools/test_obsidian_giac_quan_hom_viec_20261201.py::test_chua_bat_obsidian_khong_dong_nao_va_khong_phai_giac_quan_chet",
@@ -266,7 +272,10 @@
         "tools/test_lich_thang_khoang_trong_20261212.py::test_luot_lich_thang_khong_ap_watchlist_khong_goi_api_khong_ghi_endnote",
         "tools/test_lich_thang_khoang_trong_20261212.py::test_cong_cu_g4_g5_khong_mang",
         "tools/test_endnote_anh_chup_20261213.py::test_co_tat_mac_dinh",
-        "tools/test_endnote_anh_chup_20261213.py::test_tha_khoa_phong_anh_chup_chi_khi_co_bat"
+        "tools/test_endnote_anh_chup_20261213.py::test_tha_khoa_phong_anh_chup_chi_khi_co_bat",
+        "tools/test_endnote_hop_thoai_chi_doc_20261215.py::test_kich_ban_chi_doc_kiem_dang_chay_truoc_khong_bam_khong_go",
+        "tools/test_endnote_hop_thoai_chi_doc_20261215.py::test_endnote_khong_chay_thi_khong_gui_gi",
+        "tools/test_endnote_hop_thoai_chi_doc_20261215.py::test_chot_hoi_quy_tat_do_song_va_tra_lai_bien"
       ]},
       "obsidian": {"chot": [
         "tools/test_xuat_obsidian_20261201.py::test_buoc_10_khong_phong_duoi_pytest_hoac_khi_tat_hoac_thieu_cong_cu",
@@ -304,7 +313,8 @@
         "tools/test_hop_thu_duet_20261213.py::test_ke_hoach_endnote_va_doi_chieu_ba_noi",
         "tools/test_hop_thu_duet_20261213.py::test_cau_endnote_dung_hop_dong_cam_bien_that",
         "tools/test_endnote_ket_ghi_20261214.py::test_nhap_hut_ca_lo_noi_ket_ghi_truoc",
-        "tools/test_endnote_ket_ghi_20261214.py::test_cuoi_luot_in_mot_dong_do_khi_con_ket"
+        "tools/test_endnote_ket_ghi_20261214.py::test_cuoi_luot_in_mot_dong_do_khi_con_ket",
+        "tools/test_endnote_hop_thoai_chi_doc_20261215.py::test_do_hong_la_khong_do_duoc"
       ]},
       "obsidian": {"chot": [
         "tools/test_xuat_obsidian_20261201.py::test_buoc_10_phong_nen_khi_binh_thuong_va_khong_doi_rc_final",
@@ -334,7 +344,8 @@
           "tools/test_ci_macos_chot_ket_noi_20261212.py::test_job_macos_chay_bo_chot_6_6_bang_kiem_chay_khong_chay_ca_tools",
           "tools/test_ci_macos_chot_ket_noi_20261212.py::test_bai_st_flags_duoc_canh_co_that_va_dung_la_bai_st_flags",
           "tools/test_ci_macos_chot_ket_noi_20261212.py::test_buoc_st_flags_chi_xanh_khi_bai_pass_that",
-          "tools/test_ci_macos_chot_ket_noi_20261212.py::test_ci_ok_doi_job_macos_xanh_huy_hay_bo_qua_cung_la_do"
+          "tools/test_ci_macos_chot_ket_noi_20261212.py::test_ci_ok_doi_job_macos_xanh_huy_hay_bo_qua_cung_la_do",
+          "tools/test_endnote_hop_thoai_chi_doc_20261215.py::test_ngoai_pytest_cach_ly_hay_khong_phai_mac_thi_khong_do"
         ],
         "ghi_chu": "Bác sĩ chỉ dùng MacBook (nguyên văn 02/12/2026: «Tôi không sử dụng Windows cho hệ thống và chỉ dùng Macbook») nên không có máy Windows thật để đo; nguyên văn KN-10 (§6.6, bác sĩ duyệt sửa 02/12/2026: «duyệt sửa KN-10») coi ô ĐẠT khi CI windows-latest chạy thật mọi chốt (dữ liệu giả; chốt bị bỏ qua thì CI đỏ — bài `test_chot_that_cua_he_khong_bi_bo_qua_tren_moi_truong_dang_chay`) và chốt suy giảm giả lập `sys.platform` xanh. Phần ghi EndNote (AppleScript) chỉ chạy trên macOS: ngoài Mac chỉ xuất XML, không đẩy cấu hình, không lỗi. Khi bác sĩ dùng Windows với kho thật thì ô trở lại ⚪ cho đến khi đo."
       },
