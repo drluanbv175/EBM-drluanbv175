@@ -999,15 +999,37 @@ def _ket_ghi():
     return m
 
 
-def bao_ket_ghi(nguon: str, chi_tiet: str, mau: list[str] | None = None, lenh: str | None = None) -> None:
-    """Ghi nhận DẤU HIỆU phiên EndNote kẹt ghi để giác quan hòm việc và cửa ghi thấy được ở các lượt sau (KN-06)."""
+def la_backend_that(endnote) -> bool:
+    """Đối tượng `endnote` có phải EndNote THẬT không: thể hiện `EndNoteMac` mà `_chay` (cửa DUY NHẤT gửi AppleScript tới
+    EndNote) còn nguyên — không bị lớp con thay, không bị gán đè trên thể hiện.
+
+    Vì sao (14/12/2026, `audit/nhat-ky/2026-12-14-endnote-ket-ghi-bao-nham-tu-chot-hoi-quy.md`): chốt BH165 chạy NGOÀI pytest
+    (lượt nền `chot_hoi_quy_nen.py --chay`) gọi `nap_chu_de` với EndNote GIẢ «nhập im lặng» ⇒ ghi «KẸT GHI» vào tệp THẬT
+    `~/.ebm-endnote-ket-ghi.json` lúc 20:05 và 20:29 ⇒ hòm việc 🔴, cửa ghi chặn ghi thật, chốt BH169 đỏ theo. Chiều ngược
+    lại cũng hỏng: EndNote giả nhập THÀNH CÔNG sẽ XOÁ cờ kẹt thật (xanh giả). Trạng thái kẹt ghi là sự thật về PHIÊN EndNote
+    của bác sĩ ⇒ chỉ lệnh đi tới EndNote thật mới được kết luận. Không dựa vào tên cửa sổ hay tên thư viện."""
+    if not isinstance(endnote, _LOP_ENDNOTE_THAT):  # so với lớp GỐC — test thay tên `EndNoteMac` của mô-đun không lừa được
+        return False
+    if getattr(type(endnote), "_chay", None) is not _CHAY_THAT:  # lớp con / vá `_chay` ở mức lớp giả lập AppleScript
+        return False
+    return "_chay" not in vars(endnote)  # gán đè `_chay` trên thể hiện (vd `object.__new__(EndNoteMac)` của chốt)
+
+
+def bao_ket_ghi(endnote, nguon: str, chi_tiet: str, mau: list[str] | None = None, lenh: str | None = None) -> None:
+    """Ghi nhận DẤU HIỆU phiên EndNote kẹt ghi để giác quan hòm việc và cửa ghi thấy được ở các lượt sau (KN-06).
+    CHỈ khi `endnote` là backend thật (`la_backend_that`) — EndNote giả của test/chốt không bao giờ chạm trạng thái thật."""
+    if not la_backend_that(endnote):
+        return
     m = _ket_ghi()
     if m is not None:
         m.ghi_ket_ghi(nguon, chi_tiet, mau, lenh=lenh)
 
 
-def bao_ghi_duoc(nguon: str) -> None:
-    """Một lần ghi đọc lại khớp ⇒ hết kẹt (mô-đun chỉ ghi tệp khi đang kẹt)."""
+def bao_ghi_duoc(endnote, nguon: str) -> None:
+    """Một lần ghi đọc lại khớp ⇒ hết kẹt (mô-đun chỉ ghi tệp khi đang kẹt). CHỈ khi `endnote` là backend thật — EndNote
+    giả ghi «được» không phải bằng chứng phiên thật đã hết kẹt (xanh giả)."""
+    if not la_backend_that(endnote):
+        return
     m = _ket_ghi()
     if m is not None:
         m.xac_nhan_ghi_duoc(nguon)
@@ -1198,9 +1220,9 @@ class EndNoteMac:
         doc_lai = self._chay('set field "File Attachments" of record (item 1 of argv) to (item 2 of argv)\n'
                              'return field "File Attachments" of record (item 1 of argv)', ma, url)
         if doc_lai.strip() != url:
-            bao_ket_ghi("gan_tep", f"gắn tệp cho {ma}: đọc lại {doc_lai[:60]!r}", [ma])
+            bao_ket_ghi(self, "gan_tep", f"gắn tệp cho {ma}: đọc lại {doc_lai[:60]!r}", [ma])
             raise EndNoteBoQuaGhi(f"EndNote không nhận tệp đính kèm cho {ma}: đọc lại {doc_lai[:120]!r}", self.ten_cua_so())
-        bao_ghi_duoc("gan_tep")
+        bao_ghi_duoc(self, "gan_tep")
 
     def them_tep(self, ma: str, url: str) -> None:
         """THÊM một tệp vào «File Attachments» mà GIỮ mọi tệp đang có (vd chỉ có PDF tóm tắt chứng cứ, chưa có toàn văn —
@@ -1219,10 +1241,10 @@ class EndNoteMac:
             tb = f"EndNote không giữ đủ tệp đính kèm cho {ma} — đã ghi trả {len(cu)} tệp cũ"
             # Tệp mới không vào ⇒ EndNote bỏ qua lệnh ghi (cùng hiện tượng 13/12); tệp mới vào mà mất tệp cũ ⇒ lỗi khác.
             if url not in con:
-                bao_ket_ghi("them_tep", f"thêm tệp cho {ma}: tệp mới không vào", [ma])
+                bao_ket_ghi(self, "them_tep", f"thêm tệp cho {ma}: tệp mới không vào", [ma])
                 raise EndNoteBoQuaGhi(tb, cua_so)
             raise RuntimeError(tb)
-        bao_ghi_duoc("them_tep")
+        bao_ghi_duoc(self, "them_tep")
 
     def doc_truong(self, ids: list[str], truong: str) -> dict[str, str]:
         """{mã bản ghi: nội dung trường} — ngăn bằng ký tự điều khiển 30/31 vì trường (Abstract) có xuống dòng.
@@ -1259,10 +1281,10 @@ class EndNoteMac:
               for k, (ma, gt) in enumerate(cap)}
         # 14/12/2026: CẢ lô ≥ 2 lần ghi đều đọc lại không khớp = dấu hiệu phiên kẹt ghi (một bản lệch lẻ là lỗi nội dung)
         if len(kq) >= 2 and all(v == LOI_DOC_LAI for v in kq.values()):
-            bao_ket_ghi(f"ghi_truong:{truong}", f"ghi trường «{truong}»: {len(kq)}/{len(kq)} lần đọc lại không khớp",
+            bao_ket_ghi(self, f"ghi_truong:{truong}", f"ghi trường «{truong}»: {len(kq)}/{len(kq)} lần đọc lại không khớp",
                         list(kq)[:10])
         elif any(v == "" for v in kq.values()):
-            bao_ghi_duoc(f"ghi_truong:{truong}")
+            bao_ghi_duoc(self, f"ghi_truong:{truong}")
         return kq
 
     def hien_ban_ghi(self, rec: list[int], *, trong_phien_gan_tag: bool = False) -> None:
@@ -1292,8 +1314,14 @@ class EndNoteMac:
                          "set AppleScript's text item delimiters to linefeed\nreturn g as text", self.ten)
         return [x for x in out.splitlines() if x.strip()]
 
+# Chụp lớp và cửa AppleScript GỐC lúc nạp mô-đun cho `la_backend_that` (14/12/2026): test/chốt thay `EndNoteMac` hay vá
+# `EndNoteMac._chay` sau đó đều bị coi là EndNote giả.
+_LOP_ENDNOTE_THAT = EndNoteMac
+_CHAY_THAT = EndNoteMac._chay
+
 
 # ── điều phối một chủ đề ───────────────────────────────────────────────────────────────────────────
+
 
 def lay_metadata(dd: list[dict], lay_pm=lay_pubmed, lay_cr=lay_crossref,
                  lay_ep=lay_europepmc) -> tuple[list[tuple[dict, dict]], list[str]]:
@@ -1764,12 +1792,12 @@ def nap_chu_de(dash: Path, *, endnote, ap_dung: bool, kho: Path | None, doc_data
     bc["nhap_thuc"] = len(nguon_nhap) - len(chua_vao)
     if nguon_nhap and ap_dung:  # 14/12/2026: nhập mà KHÔNG bài nào vào = dấu hiệu phiên kẹt ghi; có bài vào = ghi được
         if bc["nhap_thuc"] == 0:
-            bao_ket_ghi("nhap", f"nhập {len(nguon_nhap)} trích dẫn, 0 bài vào thư viện ({dash.name})",
+            bao_ket_ghi(endnote, "nhap", f"nhập {len(nguon_nhap)} trích dẫn, 0 bài vào thư viện ({dash.name})",
                         [_nhan_dinh_danh(m.get("pmid") or d.get("pmid"), m.get("doi") or d.get("doi"))
                          for d, m in nguon_nhap][:10],
                         lenh=f"python3 tools/nap_endnote_chu_de.py --file \"{dash}\" --ap-dung")
         else:
-            bao_ghi_duoc("nhap")
+            bao_ghi_duoc(endnote, "nhap")
     if chua_vao:
         hut = {id(d) for d in chua_vao}
         bc["nhap_hut"] = [_nhan_dinh_danh(m.get("pmid") or d.get("pmid"), m.get("doi") or d.get("doi"))
