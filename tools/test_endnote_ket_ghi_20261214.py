@@ -13,7 +13,10 @@ Các chốt dưới đây khoá:
     ghi được — một bản lệch lẻ KHÔNG phải kẹt;
   ③ cửa ghi `khoa_ghi_endnote.cho_phep_ghi` chặn khi CÙNG phiên còn kẹt; `ghi_truong` trả lý do cho từng bản ghi, không gửi lệnh;
   ④ giác quan: `endnote_suc_khoe` khoá `ket_ghi` (hỏng ⇒ «không đo được», không bao giờ «không kẹt») và hòm việc 🔴 ưu tiên 0;
-  ⑤ thông điệp: nhập hụt cả lô nói KẸT GHI + cách chữa đã đo TRƯỚC; cuối lượt in một dòng 🔴.
+  ⑤ thông điệp: nhập hụt cả lô nói KẸT GHI + cách chữa đã đo TRƯỚC; cuối lượt in một dòng 🔴;
+  ⑥ (bổ sung tối 14/12) CHỈ backend THẬT được ghi/xoá cờ: chốt BH165 chạy ngoài pytest với EndNote giả «nhập im lặng» đã ghi
+    «KẸT GHI» vào tệp thật lúc 20:05/20:29 (`audit/nhat-ky/2026-12-14-endnote-ket-ghi-bao-nham-tu-chot-hoi-quy.md`, BH189).
+    Các test ②/② bis dùng EndNote giả để kiểm LOGIC phát hiện nên khai rõ `coi_la_that` (thay cửa `la_backend_that`).
 
 Ngoại tuyến; tiến trình EndNote giả lập bằng `phien=`; mọi tệp trong tmp_path; không chạm EndNote thật.
 """
@@ -197,7 +200,14 @@ def phien_co_dinh(monkeypatch):
     return PHIEN
 
 
-def test_ca_lo_ghi_truong_khong_khop_ghi_nhan_ket(tep, tmp_path, phien_co_dinh):
+@pytest.fixture()
+def coi_la_that(monkeypatch):
+    """Khai rõ: EndNote giả của test này ĐÓNG VAI backend thật để kiểm logic phát hiện (mặc định cửa `la_backend_that` chặn
+    mọi EndNote giả — ⑥)."""
+    monkeypatch.setattr(N, "la_backend_that", lambda en: True)
+
+
+def test_ca_lo_ghi_truong_khong_khop_ghi_nhan_ket(tep, tmp_path, phien_co_dinh, coi_la_that):
     en = _EnMac(tmp_path, ket=True)
     kq = en.ghi_truong([("r1", "a"), ("r2", "b"), ("r3", "c")], "Abstract")
     assert set(kq.values()) == {N.LOI_DOC_LAI}
@@ -205,7 +215,7 @@ def test_ca_lo_ghi_truong_khong_khop_ghi_nhan_ket(tep, tmp_path, phien_co_dinh):
     assert d["ket_ghi"] and d["nguon"] == "ghi_truong:Abstract" and d["mau"] == ["r1", "r2", "r3"]
 
 
-def test_mot_ban_lech_le_khong_phai_ket(tep, tmp_path, phien_co_dinh):
+def test_mot_ban_lech_le_khong_phai_ket(tep, tmp_path, phien_co_dinh, coi_la_that):
     en = _EnMac(tmp_path, lech={"r2"})
     kq = en.ghi_truong([("r1", "a"), ("r2", "b")], "Abstract")
     assert kq == {"r1": "", "r2": N.LOI_DOC_LAI}
@@ -215,14 +225,14 @@ def test_mot_ban_lech_le_khong_phai_ket(tep, tmp_path, phien_co_dinh):
     assert not tep.exists()
 
 
-def test_ghi_truong_khop_xac_nhan_het_ket(tep, tmp_path, phien_co_dinh):
+def test_ghi_truong_khop_xac_nhan_het_ket(tep, tmp_path, phien_co_dinh, coi_la_that):
     _EnMac(tmp_path, ket=True).ghi_truong([("r1", "a"), ("r2", "b")], "Abstract")
     assert json.loads(tep.read_text(encoding="utf-8"))["ket_ghi"] is True
     _EnMac(tmp_path).ghi_truong([("r1", "a"), ("r2", "b")], "Abstract")
     assert json.loads(tep.read_text(encoding="utf-8"))["ket_ghi"] is False
 
 
-def test_gan_tep_hong_ghi_nhan_roi_nem(tep, tmp_path, phien_co_dinh):
+def test_gan_tep_hong_ghi_nhan_roi_nem(tep, tmp_path, phien_co_dinh, coi_la_that):
     with pytest.raises(N.EndNoteBoQuaGhi):
         _EnMac(tmp_path, ket=True).gan_tep('<RecordID recNum="1" />', "file:///a.pdf")
     d = json.loads(tep.read_text(encoding="utf-8"))
@@ -348,9 +358,14 @@ TN = _nap("_tnec_ket_ghi_t1214", "test_nap_endnote_chu_de_20261011.py")  # tái 
 
 
 @pytest.fixture()
-def _nhap_tam(tmp_path, monkeypatch, phien_co_dinh):
+def _nhap_moi_truong(tmp_path, monkeypatch, phien_co_dinh):
     monkeypatch.setenv("EBM_ENDNOTE_CHO_VAO_NHOM", str(tmp_path / "cho-vao-nhom.json"))
     monkeypatch.setattr(N, "_ngu", lambda *_a: None)
+
+
+@pytest.fixture()
+def _nhap_tam(_nhap_moi_truong, coi_la_that):
+    """EndNote giả «nhập im lặng» đóng vai backend thật để kiểm logic phát hiện ở đường nhập."""
 
 
 def test_nhap_khong_bai_nao_vao_ghi_nhan_ket_kem_lenh_chay_lai(tep, tmp_path, _nhap_tam):
@@ -368,3 +383,92 @@ def test_nhap_co_bai_vao_xac_nhan_het_ket(tep, tmp_path, _nhap_tam):
     bc = TN._chay(N, tmp_path, TN._EndNoteNhapImLang(tv, tre=1), kho=kho)
     assert bc["nhap_thuc"] == 4
     assert json.loads(tep.read_text(encoding="utf-8"))["ket_ghi"] is False
+
+
+# ── ⑥ CHỈ backend THẬT ghi/xoá cờ (tối 14/12: chốt BH165 ngoài pytest ghi «KẸT GHI» vào tệp thật) ─────────────────────────
+
+@pytest.fixture()
+def ngoai_pytest(monkeypatch):
+    """Như lượt nền `chot_hoi_quy_nen.py --chay`: không có PYTEST_CURRENT_TEST (rào no-op của mô-đun không còn tác dụng)."""
+    monkeypatch.delenv("PYTEST_CURRENT_TEST", raising=False)
+
+
+def test_endnote_gia_nhap_im_lang_khong_ghi_co(tep, tmp_path, _nhap_moi_truong, ngoai_pytest):
+    kho, tv = TN._kho_mot_pdf(tmp_path)
+    bc = TN._chay(N, tmp_path, TN._EndNoteNhapImLang(tv), kho=kho)
+    assert bc["nhap_thuc"] == 0 and bc["nhap_hut"]  # vẫn báo NHẬP HỤT cho lượt đó
+    assert not tep.exists()
+
+
+def test_endnote_gia_nhap_duoc_khong_xoa_co_that(tep, tmp_path, _nhap_moi_truong, ngoai_pytest):
+    EKG.ghi_ket_ghi("nhap", "kẹt thật", bay_gio=PHAT_HIEN, phien=PHIEN)
+    kho, tv = TN._kho_mot_pdf(tmp_path)
+    bc = TN._chay(N, tmp_path, TN._EndNoteNhapImLang(tv, tre=1), kho=kho)
+    assert bc["nhap_thuc"] == 4
+    assert json.loads(tep.read_text(encoding="utf-8"))["ket_ghi"] is True  # không xanh giả
+
+
+def test_endnotemac_bi_thay_chay_khong_ghi_co(tep, tmp_path, phien_co_dinh, ngoai_pytest):
+    assert _EnMac(tmp_path, ket=True).ghi_truong([("r1", "a"), ("r2", "b")], "Abstract") == {
+        "r1": N.LOI_DOC_LAI, "r2": N.LOI_DOC_LAI}
+    with pytest.raises(N.EndNoteBoQuaGhi):  # lỗi của lượt vẫn ném như cũ — chỉ cờ qua các lượt là không bị chạm
+        _EnMac(tmp_path, ket=True).gan_tep('<RecordID recNum="1" />', "file:///a.pdf")
+    en = object.__new__(N.EndNoteMac)
+    en.ung_dung, en.thu_vien, en.ten = "EndNote 2025", tmp_path / "Lib.enl", "Lib.enl"
+    en._truoc_khi_ghi = lambda ly_do: None
+    en._chay = lambda than, *ds, **kw: "\x1e\x1e"
+    en.ghi_truong([("r1", "a"), ("r2", "b")], "Abstract")
+    assert not tep.exists()
+
+
+def test_la_backend_that_phan_loai(monkeypatch):
+    that = object.__new__(N.EndNoteMac)
+    assert N.la_backend_that(that) is True
+    with monkeypatch.context() as mp:  # vá `_chay` ở mức LỚP (mọi thể hiện) ⇒ giả
+        mp.setattr(N.EndNoteMac, "_chay", lambda self, *a, **k: "")
+        assert N.la_backend_that(that) is False
+    with monkeypatch.context() as mp:  # thay tên `EndNoteMac` của mô-đun bằng lớp giả (test hàng chờ 25/10 làm vậy)
+        mp.setattr(N, "EndNoteMac", type("EndNoteMac", (), {"_chay": lambda self, *a, **k: ""}))
+        assert N.la_backend_that(N.EndNoteMac()) is False
+        assert N.la_backend_that(that) is True
+    gan = object.__new__(N.EndNoteMac)
+    gan._chay = lambda *a, **k: ""
+    assert N.la_backend_that(gan) is False
+    assert N.la_backend_that(object.__new__(_EnMac)) is False
+    assert N.la_backend_that(TN._EndNoteNhapImLang(Path("x.enl"))) is False
+    assert N.la_backend_that(None) is False
+
+
+def test_backend_that_van_bao_ket_va_het_ket(tep, tmp_path, phien_co_dinh, monkeypatch):
+    """Đối chứng dương: `_chay` NGUYÊN (chỉ thay `subprocess.run` mà nó gọi) ⇒ vẫn được ghi nhận kẹt rồi hết kẹt."""
+    import subprocess
+    luu = {}
+
+    def _run(args, input=None, **kw):  # noqa: A002
+        assert args[0] == "osascript"
+        ds = args[2:]  # osascript - <truong> r1 a r2 b
+        if luu.get("ket", True):
+            out = "\x1e" * ((len(ds) - 1) // 2)
+        else:
+            out = "".join(gt + "\x1e" for gt in ds[2::2])
+        return subprocess.CompletedProcess(args, 0, stdout=out, stderr="")
+
+    monkeypatch.setattr(N.subprocess, "run", _run)
+    monkeypatch.setattr(N.EndNoteMac, "_truoc_khi_ghi", lambda self, ly_do: None)
+    en = object.__new__(N.EndNoteMac)
+    en.ung_dung, en.thu_vien, en.ten = "EndNote 2025", tmp_path / "Lib.enl", "Lib.enl"
+    assert N.la_backend_that(en)
+    en.ghi_truong([("r1", "a"), ("r2", "b")], "Abstract")
+    assert json.loads(tep.read_text(encoding="utf-8"))["ket_ghi"] is True
+    luu["ket"] = False
+    assert en.ghi_truong([("r1", "a"), ("r2", "b")], "Abstract") == {"r1": "", "r2": ""}
+    assert json.loads(tep.read_text(encoding="utf-8"))["ket_ghi"] is False
+
+
+def test_chot_hoi_quy_bh189_xanh_va_cach_ly_tra_lai_bien(monkeypatch):
+    monkeypatch.setenv("EBM_ENDNOTE_KET_GHI_TEP", "/khong-bao-gio-ghi/that.json")
+    C = _nap("_chot_bh189_t1214", "chot_hoi_quy_bai_hoc.py")
+    ok, ct = C.bh189_ket_ghi_endnote_chi_do_backend_that()
+    assert ok, ct
+    import os
+    assert os.environ["EBM_ENDNOTE_KET_GHI_TEP"] == "/khong-bao-gio-ghi/that.json"

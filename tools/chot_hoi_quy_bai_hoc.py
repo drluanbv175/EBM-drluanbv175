@@ -44,11 +44,14 @@ Mã thoát: 0 = mọi bài học còn được canh · 1 = có bài học TÁI P
 from __future__ import annotations
 
 import argparse
+import contextlib
 import importlib.util
 import inspect
 import json
+import os
 import re
 import sys
+import tempfile
 from pathlib import Path
 
 if hasattr(sys.stdout, "reconfigure"):
@@ -112,6 +115,33 @@ def _goc_dash() -> Path | None:
     vắng ở cả hai — gọi nơi dùng phải tự xử lý, không giả định luôn có giá trị.
     """
     return _nap(REPO / "tools" / "ban_sao_tran.py", "bst_goc_dash").duong_goc("EBM-Dashboards", REPO)
+
+
+# Biến môi trường trỏ TỆP TRẠNG THÁI THẬT của máy bác sĩ mà mã sống ghi khi thấy dấu hiệu (giác quan nhớ qua các lượt).
+# Lượt chốt chạy NGOÀI pytest (lượt nền `chot_hoi_quy_nen.py --chay`) ⇒ rào «no-op dưới pytest» của các mô-đun này KHÔNG có
+# tác dụng; chốt nào dựng giả lập trên đường ghi sẽ ghi/xoá trạng thái thật. Ca thật 14/12/2026: BH165 (EndNote giả nhập im
+# lặng) ghi «KẸT GHI» vào ~/.ebm-endnote-ket-ghi.json lúc 20:05 và 20:29 ⇒ hòm việc 🔴, cửa ghi chặn ghi thật, BH169 đỏ theo
+# (`audit/nhat-ky/2026-12-14-endnote-ket-ghi-bao-nham-tu-chot-hoi-quy.md`, BH189).
+# EBM_ENDNOTE_CHO_VAO_NHOM: hàng chờ «bác sĩ kéo vào nhóm» — EndNote giả nhập được mà không đo được nhóm sẽ xếp bài vào đó.
+_BIEN_TRANG_THAI_THAT = ("EBM_ENDNOTE_KET_GHI_TEP", "EBM_ENDNOTE_CHO_VAO_NHOM")
+
+
+@contextlib.contextmanager
+def cach_ly_trang_thai_that():
+    """Trỏ mọi tệp trạng thái thật (`_BIEN_TRANG_THAI_THAT`) vào thư mục tạm trong khối `with`, trả lại giá trị cũ khi ra —
+    chốt đọc lẫn ghi đều không chạm trạng thái thật của bác sĩ (đọc: cờ kẹt thật làm chốt khác đỏ giả; ghi: báo nhầm)."""
+    cu = {k: os.environ.get(k) for k in _BIEN_TRANG_THAI_THAT}
+    with tempfile.TemporaryDirectory(prefix="ebm-chot-trang-thai-") as tam:
+        for k in _BIEN_TRANG_THAI_THAT:
+            os.environ[k] = str(Path(tam) / f"{k.lower()}.json")
+        try:
+            yield Path(tam)
+        finally:
+            for k, v in cu.items():
+                if v is None:
+                    os.environ.pop(k, None)
+                else:
+                    os.environ[k] = v
 
 
 def _nap(duong_dan: Path, ten: str):
@@ -7859,9 +7889,10 @@ def bh165_nhap_endnote_dem_that_va_cong_cu_neo_dashboard():
         dash = tam / "WebDashboard_EBM_VanDeCuThe_THA_20261019.html"
         dash.write_text("x", encoding="utf-8", newline="\n")
         en = _EnImLang(tv)
-        bc = N.nap_chu_de(dash, endnote=en, ap_dung=True, kho=None, doc_data=lambda p: du_lieu,
-                          lay_pm=lambda pmids: {p: dict(meta, pmid=p, doi=None, tieu_de="Bài " + p) for p in pmids},
-                          lay_ep=lambda pmids: {}, lay_cr=lambda doi: None, loai_tru={"doi": {}, "pmid": {}})
+        with cach_ly_trang_thai_that():  # 14/12/2026: EndNote giả không bao giờ chạm cờ «kẹt ghi» thật (BH189)
+            bc = N.nap_chu_de(dash, endnote=en, ap_dung=True, kho=None, doc_data=lambda p: du_lieu,
+                              lay_pm=lambda pmids: {p: dict(meta, pmid=p, doi=None, tieu_de="Bài " + p) for p in pmids},
+                              lay_ep=lambda pmids: {}, lay_cr=lambda doi: None, loai_tru={"doi": {}, "pmid": {}})
         if en.so_lan_nhap != 1 or bc.get("nhap_moi") != 2:
             return False, "đường nhập không chạy như ca thật (so_lan_nhap=%s, nhap_moi=%s)" % (en.so_lan_nhap, bc.get("nhap_moi"))
         if bc.get("nhap_thuc") != 0 or len(bc.get("nhap_hut") or []) != 2:
@@ -7885,6 +7916,149 @@ def bh165_nhap_endnote_dem_that_va_cong_cu_neo_dashboard():
         if (goc / "derivatives").exists() or not (kho / "derivatives").is_dir():
             return False, "make_derivatives.py tạo derivatives/ ở thư mục đang đứng"
     return True, "⑧ đếm lại thư viện sau nhập (nhập im lặng ⇒ NHẬP HỤT, mã 2) · build_library/make_derivatives ghi cạnh dashboard"
+
+
+def bh189_ket_ghi_endnote_chi_do_backend_that():
+    """14/12/2026 — cờ «phiên EndNote KẸT GHI» (`~/.ebm-endnote-ket-ghi.json`, giác quan thêm cùng ngày qua PR #776) bị chốt
+    BH165 ghi NHẦM lúc 20:05:42 và 20:29:57: lượt nền `chot_hoi_quy_nen.py --chay` chạy NGOÀI pytest, BH165 gọi `nap_chu_de`
+    với EndNote GIẢ «nhập im lặng» ⇒ `bao_ket_ghi("nhap")` ghi vào tệp THẬT (mẫu PMID 39210715 · 40811497, lệnh chạy lại trỏ
+    thư mục tạm) ⇒ hòm việc 🔴 «EndNote đang KẸT GHI», cửa ghi `khoa_ghi_endnote.cho_phep_ghi` chặn ghi thật, BH169 đỏ theo
+    (cửa ghi của nó đọc cờ thật). Chiều ngược: EndNote giả nhập THÀNH CÔNG sẽ XOÁ cờ kẹt thật (xanh giả).
+    Nguyên nhân gốc: điểm báo trong `nap_endnote_chu_de` không phân biệt backend thật/giả; rào «no-op dưới pytest» của
+    `endnote_ket_ghi` không phủ lượt chạy ngoài pytest. Kiểm HÀNH VI (tệp cờ tạm, không chạm EndNote, không chạm tệp thật):
+    (1) EndNote giả (không phải EndNoteMac) nhập im lặng ⇒ KHÔNG ghi cờ; (2) cờ kẹt có sẵn + EndNote giả nhập thành công ⇒ cờ
+    GIỮ NGUYÊN; (3) EndNoteMac có `_chay` bị thay (lớp con · gán trên thể hiện) ghi cả lô không khớp ⇒ KHÔNG ghi cờ; (4) đối
+    chứng dương: EndNoteMac với `_chay` nguyên vẫn được báo; (5) `main()` chạy MỌI chốt trong `cach_ly_trang_thai_that()`."""
+    import ast as _ast
+    import json as _js
+    import tempfile as _tf
+    N = _nap(REPO / "tools/nap_endnote_chu_de.py", "_bh189_nap")
+    if not hasattr(N, "la_backend_that"):
+        return False, "nap_endnote_chu_de chưa có la_backend_that — điểm báo kẹt ghi nhận MỌI đối tượng EndNote, kể cả EndNote giả"
+    N._ngu = lambda s: None
+    ekg = N._ket_ghi()
+    if ekg is None:
+        return False, "không nạp được tools/endnote_ket_ghi.py"
+    PHIEN = {"dang_chay": True, "pid": 23633, "khoi_dong_epoch": 1797199124.0}
+
+    class _EnGia:
+        def __init__(self, tv, vao):
+            self.thu_vien, self.vao, self.da_nhap = tv, vao, False
+
+        def tim_khop(self, gia_tri, truong):
+            if not (self.vao and self.da_nhap):
+                return {v: [] for v in gia_tri}
+            return {v: [str(i + 1)] for i, v in enumerate(gia_tri)}
+
+        def nhap(self, tep):
+            self.da_nhap = True
+
+        def thanh_vien_nhom(self, ten):
+            return []
+
+        def ten_cac_nhom(self):
+            return []
+
+        def nhom_theo_ten(self, ten):
+            return []
+
+        def dang_vao_nhom(self, ids, ten):
+            return None
+
+        def tep_dinh_kem(self, ids):
+            return {}
+
+        def ten_cua_so(self):
+            return ["Thu vien.enl"]
+
+    meta = {"loai_tl": "Journal Article", "tac_gia": ["Nguyễn, Văn A"], "tap_chi": "T", "tap_chi_viet_tat": "", "nam": "2020",
+            "tap": "1", "so": "2", "trang": "3-4", "issn": "", "tom_tat": "", "ngon_ngu": "eng", "pmcid": "", "da_rut": False,
+            "nguon_meta": "PubMed"}
+    du_lieu = {"meta": {"question": "THA"}, "items": [{"id": "ITEM-01", "pmid": "39210715"}, {"id": "ITEM-02", "pmid": "40811497"}]}
+    with cach_ly_trang_thai_that() as tam_tt, _tf.TemporaryDirectory() as tam:
+        tam = Path(tam)
+        tep = Path(os.environ.get("EBM_ENDNOTE_KET_GHI_TEP") or "/khong-dat-bien")
+        if tep.parent != tam_tt:
+            return False, f"cach_ly_trang_thai_that không trỏ tệp cờ vào thư mục tạm ({tep})"
+        cu_phien = ekg.phien_endnote
+        ekg.phien_endnote = lambda *a, **k: PHIEN  # không gọi `ps` — cố định phiên EndNote giả lập
+        try:
+            tv = tam / "Thu vien.enl"
+            tv.write_bytes(b"")
+            dash = tam / "WebDashboard_EBM_VanDeCuThe_THA_20261019.html"
+            dash.write_text("x", encoding="utf-8", newline="\n")
+
+            def _nap_chu_de(en):
+                return N.nap_chu_de(dash, endnote=en, ap_dung=True, kho=None, doc_data=lambda p: du_lieu,
+                                    lay_pm=lambda pmids: {p: dict(meta, pmid=p, doi=None, tieu_de="Bài " + p) for p in pmids},
+                                    lay_ep=lambda pmids: {}, lay_cr=lambda doi: None, loai_tru={"doi": {}, "pmid": {}})
+
+            # (1) EndNote giả nhập im lặng ⇒ không ghi cờ
+            bc = _nap_chu_de(_EnGia(tv, vao=False))
+            if bc.get("nhap_thuc") != 0:
+                return False, f"EndNote giả nhập im lặng mà nhap_thuc={bc.get('nhap_thuc')} — phép thử không đi đúng nhánh"
+            if tep.exists():
+                return False, ("EndNote GIẢ nhập im lặng đã ghi «KẸT GHI» vào tệp cờ — chốt/test chạy ngoài pytest làm hòm việc "
+                               "🔴 và cửa ghi chặn ghi thật (ca 20:05/20:29 14/12)")
+            # (2) cờ kẹt có sẵn + EndNote giả nhập thành công ⇒ cờ giữ nguyên
+            ekg.ghi_ket_ghi("nhap", "kẹt thật", ["PMID 1"], bay_gio=1797199124.0 + 3600, phien=PHIEN)
+            bc = _nap_chu_de(_EnGia(tv, vao=True))
+            if bc.get("nhap_thuc") != 2:
+                return False, f"EndNote giả nhập thành công mà nhap_thuc={bc.get('nhap_thuc')} — phép thử không đi đúng nhánh"
+            if not _js.loads(tep.read_text(encoding="utf-8")).get("ket_ghi"):
+                return False, "EndNote GIẢ nhập thành công đã XOÁ cờ kẹt ghi thật — xanh giả khi phiên EndNote của bác sĩ vẫn kẹt"
+            tep.unlink()
+
+            # (3) EndNoteMac có `_chay` bị thay ⇒ không ghi cờ
+            def _chay_ket(than, *ds, **kw):  # lệnh ghi «chạy» mà không lưu: đọc lại toàn rỗng
+                return "\x1e" * max(1, (len(ds) - 1) // 2)
+
+            class _ConGia(N.EndNoteMac):
+                def _chay(self, than, *ds, **kw):
+                    return _chay_ket(than, *ds, **kw)
+
+            the_hien = object.__new__(N.EndNoteMac)
+            the_hien._chay = _chay_ket
+            for nhan, en in (("lớp con thay _chay", object.__new__(_ConGia)), ("gán _chay trên thể hiện", the_hien)):
+                en.ung_dung, en.thu_vien, en.ten, en._csdl = "EndNote 2025", tv, tv.name, None
+                en._truoc_khi_ghi = lambda ly_do: None
+                kq = en.ghi_truong([("r1", "a"), ("r2", "b")], "Abstract")
+                if set(kq.values()) != {N.LOI_DOC_LAI}:
+                    return False, f"EndNoteMac ({nhan}) ghi trường không đi nhánh «cả lô không khớp» ({kq})"
+                if tep.exists():
+                    return False, f"EndNoteMac giả ({nhan}) ghi «KẸT GHI» vào tệp cờ — chỉ backend thật được kết luận về phiên EndNote"
+
+            # (4) đối chứng dương: `_chay` nguyên ⇒ là backend thật, vẫn được báo
+            that = object.__new__(N.EndNoteMac)
+            if not N.la_backend_that(that) or N.la_backend_that(the_hien) or N.la_backend_that(_EnGia(tv, vao=False)):
+                return False, "la_backend_that phân loại sai (EndNoteMac nguyên phải là thật; _chay bị thay/đối tượng khác là giả)"
+            N.bao_ket_ghi(that, "nhap", "đối chứng", ["PMID 2"])
+            if not tep.exists() or not _js.loads(tep.read_text(encoding="utf-8")).get("ket_ghi"):
+                return False, "backend THẬT thấy dấu hiệu mà không ghi cờ kẹt — giác quan kẹt ghi bị tắt luôn (đỏ giả ngược chiều)"
+            N.bao_ghi_duoc(that, "nhap")
+            if _js.loads(tep.read_text(encoding="utf-8")).get("ket_ghi"):
+                return False, "backend THẬT ghi được mà cờ kẹt không hết"
+        finally:
+            ekg.phien_endnote = cu_phien
+
+    # (5) main() chạy mọi chốt trong vùng cách ly — khớp DÒNG THI HÀNH (AST), không khớp chuỗi trong chú thích
+    cay = _ast.parse(Path(__file__).read_text(encoding="utf-8"))
+    ham_main = next((n for n in cay.body if isinstance(n, _ast.FunctionDef) and n.name == "main"), None)
+    if ham_main is None:
+        return False, "không thấy hàm main()"
+    co = False
+    for nut in _ast.walk(ham_main):
+        if isinstance(nut, _ast.With) and any(isinstance(w.context_expr, _ast.Call)
+                                              and getattr(w.context_expr.func, "id", "") == "cach_ly_trang_thai_that"
+                                              for w in nut.items):
+            co = any(isinstance(c, _ast.For) and isinstance(c.iter, _ast.Name) and c.iter.id == "BAI_HOC"
+                     for c in _ast.walk(nut))
+            if co:
+                break
+    if not co:
+        return False, "main() không chạy vòng BAI_HOC trong cach_ly_trang_thai_that() — chốt ngoài pytest chạm cờ trạng thái thật"
+    return True, ("cờ «EndNote kẹt ghi» chỉ do backend thật ghi/xoá: EndNote giả (đối tượng khác · lớp con · _chay gán đè) không "
+                  "ghi, không xoá; backend thật vẫn báo; main() cách ly tệp cờ cho mọi chốt")
 
 
 def bh166_nut_command_mang_bit_thuc_thi_trong_index():
@@ -12626,6 +12800,7 @@ BAI_HOC = [
     ("BH175", "02/11", "Tầng 2 Unpaywall KIỂM ĐỊNH DANH trước khi lưu (PDF bài JMIR khác vào kho thành toàn văn của PMID 38099896, tải lại mỗi lượt bộ năm): PDF/HTML/JATS qua cùng luật khop_dinh_danh của bước ⑨, URL sai bài vào sổ có hạn, lượt sau không tải lại", bh175_unpaywall_kiem_dinh_danh_truoc_khi_luu),
     ("BH176", "03/11", "Rà định danh tệp toàn văn ĐÃ có trong kho (cổng BH175 chỉ gác tệp mới; 39186635 và 42701440 là PDF bài khác vẫn tính «đã đọc» và gắn EndNote): mọi PDF qua cùng cổng BH175 với định danh từ PubMed/Europe PMC/Crossref, lỗi mạng không thành khớp, cách ly chỉ dời tệp đã duyệt", bh176_ra_dinh_danh_kho_toan_van_cu),
     ("BH165", "19/10", "Bước ⑧ EndNote đếm lại thư viện sau lệnh nhập (nhập im lặng ⇒ NHẬP HỤT, mã 2, dọn PDF mồ côi); build_library/make_derivatives ghi CẠNH dashboard, không theo thư mục đang đứng", bh165_nhap_endnote_dem_that_va_cong_cu_neo_dashboard),
+    ("BH189", "14/12", "Cờ «EndNote KẸT GHI» chỉ do backend THẬT ghi/xoá (chốt BH165 ngoài pytest dùng EndNote giả nhập im lặng ⇒ ghi «kẹt ghi» vào ~/.ebm-endnote-ket-ghi.json lúc 20:05/20:29 ⇒ hòm việc 🔴, cửa ghi chặn ghi thật, BH169 đỏ theo; EndNote giả nhập được sẽ xoá cờ thật): điểm báo gác la_backend_that, lượt chốt cách ly tệp cờ", bh189_ket_ghi_endnote_chi_do_backend_that),
     ("BH166", "19/10", "Nút bấm đúp .command mang bit thực thi TRONG INDEX (core.fileMode=false nuốt chmod +x); pre-commit chặn tệp .command 100644", bh166_nut_command_mang_bit_thuc_thi_trong_index),
     ("BH167", "21/10", "Nhóm EndNote đo THEO group_id trên bản sao sdb.eni (AppleScript gọi theo tên trả HỢP nhóm trùng tên ⇒ «1 nhóm 9 bài»); ghi vào tên đang có ≥2 nhóm bị từ chối", bh167_endnote_nhom_trung_ten_do_theo_group_id),
     ("BH168", "23/10", "Skill tài khoản: gương cục bộ (~/.claude/skills/synced, dừng 02/10) cũ hơn ZIP cùng nội dung ⇒ ⚪ không đo được thay vì «21 skill CŨ» đỏ giả; repo đổi sau đóng gói vẫn «cập nhật»", bh168_skill_tai_khoan_guong_cuc_bo_lac_hau),
@@ -12697,17 +12872,19 @@ def main() -> int:
     tran = ban_sao_git_tran()
     bst_main = _nap(REPO / "tools" / "ban_sao_tran.py", "bst_chot_main")
     ket: list[tuple[str, str, str, str, str]] = []
-    for ma, ngay, ten, ham in BAI_HOC:
-        try:
-            ok, ct = ham()
-        except KeyboardInterrupt:
-            raise
-        # Vòng 4: bắt BaseException, không chỉ Exception — một chốt lỡ ném SystemExit
-        # (đã suýt xảy ra với nap_vd bản SystemExit) sẽ giết CẢ lượt chạy giữa chừng,
-        # mọi chốt sau không được kiểm, và hook `; true` nuốt sạch không một dòng báo.
-        except BaseException as e:  # noqa: BLE001 — chốt hỏng phải LỘ RA, không im lặng xanh
-            ok, ct = False, f"chốt lỗi: {type(e).__name__}: {e}"
-        ket.append((ma, ngay, ten, phan_loai(ma, ok, tran, ct, bst_main), ct))
+    # 14/12/2026 (BH189): cả lượt chạy trong vùng cách ly trạng thái thật — chốt chạy ngoài pytest không ghi/xoá/đọc cờ thật.
+    with cach_ly_trang_thai_that():
+        for ma, ngay, ten, ham in BAI_HOC:
+            try:
+                ok, ct = ham()
+            except KeyboardInterrupt:
+                raise
+            # Vòng 4: bắt BaseException, không chỉ Exception — một chốt lỡ ném SystemExit
+            # (đã suýt xảy ra với nap_vd bản SystemExit) sẽ giết CẢ lượt chạy giữa chừng,
+            # mọi chốt sau không được kiểm, và hook `; true` nuốt sạch không một dòng báo.
+            except BaseException as e:  # noqa: BLE001 — chốt hỏng phải LỘ RA, không im lặng xanh
+                ok, ct = False, f"chốt lỗi: {type(e).__name__}: {e}"
+            ket.append((ma, ngay, ten, phan_loai(ma, ok, tran, ct, bst_main), ct))
 
     do = [k for k in ket if k[3] == "tai_phat"]
     ngoai = [k for k in ket if k[3] == "ngoai_pham_vi"]
