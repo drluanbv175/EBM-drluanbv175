@@ -437,7 +437,46 @@ def loc_dong_kiem_chu_de(out: str) -> list[str]:
     return [ln.strip() for ln in out.splitlines() if any(d in ln for d in dau_hieu)]
 
 
-def _chay_cong(py: str, dash: Path, co_online: bool, result: dict) -> tuple[int | None, bool, int]:
+# Chính sách gọi Claude API tự động (bác sĩ 22/11/2026: «gọi Claude API khi tôi duyệt»).
+TEP_CHINH_SACH_API = ROOT / "sync" / "api-khi-can.json"
+
+
+def chinh_sach_cho_kiem_chu_de(tep: Path | None = None) -> bool:
+    """`tu_chay.chu_de` của `sync/api-khi-can.json` có đúng là True không.
+
+    Tệp vắng, hỏng, thiếu khoá hay sai kiểu ⇒ False (coi như TẮT — fail-closed, đúng lệ
+    `kiem_ngu_nghia_api.bat_trong_chinh_sach`). Không bao giờ ném lỗi."""
+    try:
+        d = json.loads(Path(tep or TEP_CHINH_SACH_API).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    tc = d.get("tu_chay") if isinstance(d, dict) else None
+    return isinstance(tc, dict) and tc.get("chu_de") is True
+
+
+def quyet_kiem_chu_de(co_online: bool, khong_api: bool = False, duyet_api: str | None = None,
+                      tep_chinh_sach: Path | None = None) -> tuple[bool, str]:
+    """Có được gọi `--check-topic` (Claude API, TÍNH PHÍ) trong lượt bộ năm này không — kèm lý do.
+
+    VÌ SAO (14/12/2026): từ 17/11 bộ năm `--online` LUÔN truyền `--check-topic`, nên mỗi lần xuất gói là
+    một lượt gọi API trả phí — kể cả sau khi bác sĩ đặt chính sách `tu_chay.chu_de = false` ngày 22/11
+    («gọi Claude API khi tôi duyệt») và cả khi có `--khong-api`. Chính sách đó chỉ được `api_khi_can.py`
+    tôn trọng; bộ năm đi vòng qua nó. Thứ tự: ngoại tuyến ⇒ không; `--khong-api` ⇒ không; có lời duyệt
+    trong chat (`--duyet-api`) ⇒ có; chính sách `tu_chay.chu_de = true` ⇒ có; còn lại ⇒ không."""
+    if not co_online:
+        return False, "ngoại tuyến"
+    if khong_api:
+        return False, "--khong-api"
+    if duyet_api is not None:
+        return True, "có lời duyệt của bác sĩ (--duyet-api)"
+    if chinh_sach_cho_kiem_chu_de(tep_chinh_sach):
+        return True, "chính sách tu_chay.chu_de = true"
+    return False, ("chính sách sync/api-khi-can.json → tu_chay.chu_de không bật và lượt này chưa có lời duyệt "
+                   "của bác sĩ (--duyet-api)")
+
+
+def _chay_cong(py: str, dash: Path, co_online: bool, result: dict,
+               kiem_chu_de: bool | None = None, ly_do_kiem_chu_de: str = "") -> tuple[int | None, bool, int]:
     """Chạy cổng liêm chính (verify_dashboard.py thường, rồi --strict-sources).
 
     Trả về (ma_chan, verified, rc_loi):
@@ -468,7 +507,11 @@ def _chay_cong(py: str, dash: Path, co_online: bool, result: dict) -> tuple[int 
     # từng để «opt-in» nên dây chuyền hằng ngày KHÔNG BAO GIỜ truyền ⇒ công cụ coi như không tồn
     # tại (doctrine §6.4). Chỉ CẢNH BÁO, không vào `errors` nên không đổi mã thoát; thiếu khoá API
     # thì in rõ «BỎ QUA — thiếu ANTHROPIC_API_KEY» thay vì im lặng. Ngoại tuyến KHÔNG gọi (cần mạng).
-    co = ["--online", "--check-topic"] if co_online else []
+    # VÁ 14/12/2026 — `--check-topic` gọi Claude API TÍNH PHÍ ⇒ chỉ khi `quyet_kiem_chu_de` cho phép (chính sách
+    # `tu_chay.chu_de` hoặc lời duyệt trong chat). Người gọi không nói gì ⇒ tự quyết theo chính sách (fail-closed).
+    if kiem_chu_de is None:
+        kiem_chu_de, ly_do_kiem_chu_de = quyet_kiem_chu_de(co_online)
+    co = (["--online"] + (["--check-topic"] if kiem_chu_de else [])) if co_online else []
     if co_online:
         print("① Cổng liêm chính (--online)…")
     else:
@@ -488,8 +531,14 @@ def _chay_cong(py: str, dash: Path, co_online: bool, result: dict) -> tuple[int 
     dong_chu_de = loc_dong_kiem_chu_de(out)
     for ln in dong_chu_de:
         print("   " + ln)
-    if co_online:
+    if co_online and kiem_chu_de:
         result["kiem_chu_de"] = dong_chu_de or ["(cổng không in dòng kiểm chủ đề nào)"]
+    elif co_online:
+        dong_bo = (f"⚪ Kiểm chủ đề (--check-topic, Claude API tính phí): CHƯA CHẠY — {ly_do_kiem_chu_de or 'không được phép'}."
+                   " KHÔNG phải «đều khớp». Bác sĩ duyệt thì chạy lại bộ năm với --duyet-api \"<nguyên văn lời duyệt>\","
+                   " hoặc: python3 tools/api_khi_can.py --chay --chi chu_de --duyet \"<nguyên văn lời duyệt>\"")
+        print("   " + dong_bo)
+        result["kiem_chu_de"] = [dong_bo]
     verified = False
     rc_loi = 0
     if rc == 0:
@@ -611,12 +660,11 @@ def main() -> int:
     ap.add_argument("--khong-endnote", action="store_true",
                     help="bỏ bước ⑧ ghi EndNote — cho lượt lịch (ranh giới quyền lượt lịch BH173: lượt lịch không ghi EndNote)")
     ap.add_argument("--khong-api", action="store_true",
-                    help="bỏ bước ④-quinquies (kiểm ngữ nghĩa bằng Claude API, tính phí) cho lượt này")
+                    help="bỏ MỌI bước gọi Claude API tính phí cho lượt này: ④-quinquies (kiểm ngữ nghĩa) và kiểm chủ đề --check-topic ở cổng ①")
     ap.add_argument("--khong-obsidian", action="store_true",
                     help="bỏ bước ⑩ (phóng làm mới bản sao Obsidian ở nền) cho lượt này")
     ap.add_argument("--duyet-api", default=None,
-                    help="NGUYÊN VĂN lời duyệt của bác sĩ trong chat cho bước ④-quinquies (gọi Claude API, tính phí) — "
-                         "cần vì chính sách tu_chay.ngu_nghia_xuat_goi = false từ 22/11/2026; chuyển thẳng thành --duyet")
+                    help="NGUYÊN VĂN lời duyệt của bác sĩ trong chat cho các bước gọi Claude API tính phí: ④-quinquies (chuyển thẳng thành --duyet) và kiểm chủ đề --check-topic ở cổng ① — cần vì chính sách tu_chay.ngu_nghia_xuat_goi và tu_chay.chu_de = false từ 22/11/2026")
     a = ap.parse_args()
 
     dash = Path(a.dashboard).resolve()
@@ -642,7 +690,9 @@ def main() -> int:
     # ── ① Cổng liêm chính — LUÔN chạy (vá 26/09/2026, #11) ──────────────────────
     # Có --online: đủ luật + phân giải PMID/DOI sống. Không có --online: vẫn chạy
     # mọi luật KHÔNG cần mạng (xem _chay_cong) — không còn đường xuất bỏ qua cổng.
-    ma_chan, verified, rc_loi = _chay_cong(py, dash, a.online, result)
+    kiem_cd, ly_do_cd = quyet_kiem_chu_de(a.online, a.khong_api, a.duyet_api)
+    ma_chan, verified, rc_loi = _chay_cong(py, dash, a.online, result,
+                                           kiem_chu_de=kiem_cd, ly_do_kiem_chu_de=ly_do_cd)
     if rc_loi:
         rc_final = 1
     if ma_chan is not None:

@@ -57,7 +57,8 @@ class KiemChuDeMotLanVaKhongNuot(unittest.TestCase):
         kq: dict = {}
         buf = io.StringIO()
         with redirect_stdout(buf):
-            self.m._chay_cong(sys.executable, Path("khong-can-ton-tai.html"), co_online, kq)
+            # 14/12/2026: ca này kiểm nhánh ĐƯỢC PHÉP gọi API (chính sách/lời duyệt); nhánh cấm ở test 20261214.
+            self.m._chay_cong(sys.executable, Path("khong-can-ton-tai.html"), co_online, kq, kiem_chu_de=co_online)
         return kq, buf.getvalue()
 
     def test_online_cham_chu_de_dung_mot_lan(self):

@@ -602,7 +602,7 @@ Sau khi dựng dashboard, dùng bộ công cụ trong `tools/` để bảo đả
 **(a) Cổng kiểm liêm chính — `tools/verify_dashboard.py`** (chạy TRƯỚC khi giao):
 `python3 tools/verify_dashboard.py <dashboard>.html --online --strict-sources`
 Kiểm: mỗi item có PMID/DOI/URL truy nguyên · `gradeLevel` & `decision` hợp lệ · có disclaimer · quét PII · **tự xác minh mỗi PMID phân giải đúng trên PubMed và DOI qua Crossref** · **mục ghi CẢ `pmid` lẫn `doi` thì hai định danh phải trỏ CÙNG một bài** (DOI mà PubMed ghi cho PMID = DOI của mục; lệch ⇒ `--strict-sources` chặn) · kiểm `DATA.standards`, ngày tìm kiếm còn mới, ≥2 nguồn tìm kiếm, references[], và chặn `apply` nếu chứng cứ yếu/không phân hạng/chỉ dựa đồng thuận. FAIL → sửa trước khi giao.
-Cờ **`--check-topic`** — từ 17/11/2026 `xuat_goi_cap_nhat.py` TỰ truyền cùng `--online` (trước đó để «opt-in» nên dây chuyền hằng ngày không bao giờ gọi, doctrine §6.4): gọi LLM chấm mỗi item có LẠC CHỦ ĐỀ/chuyên khoa của dashboard không (`tools/check_topic_relevance.py` — lấp khoảng trống cổng kỹ thuật không bắt được item lạc chủ đề, vd bài sản/nhi lọt vào dashboard Tim mạch). Chỉ CẢNH BÁO, không chặn cứng; thiếu `ANTHROPIC_API_KEY` → bỏ qua êm.
+Cờ **`--check-topic`** — `xuat_goi_cap_nhat.py` truyền cùng `--online` KHI ĐƯỢC PHÉP gọi Claude API tính phí (vá 14/12/2026): chính sách `sync/api-khi-can.json` → `tu_chay.chu_de = true`, HOẶC bác sĩ duyệt trong chat (`--duyet-api "<nguyên văn>"`); `--khong-api` tắt cả bước này. Không được phép ⇒ bộ năm in «⚪ Kiểm chủ đề … CHƯA CHẠY» (KHÔNG phải «đều khớp») và chỉ lệnh chạy khi có lời duyệt (`python3 tools/api_khi_can.py --chay --chi chu_de --duyet "<…>"`). Từ 17/11 đến 14/12 cờ này luôn bật cùng `--online`, đi vòng chính sách «gọi Claude API khi tôi duyệt» (22/11). Công cụ: gọi LLM chấm mỗi item có LẠC CHỦ ĐỀ/chuyên khoa của dashboard không (`tools/check_topic_relevance.py` — lấp khoảng trống cổng kỹ thuật không bắt được item lạc chủ đề, vd bài sản/nhi lọt vào dashboard Tim mạch). Chỉ CẢNH BÁO, không chặn cứng; thiếu `ANTHROPIC_API_KEY` → bỏ qua êm.
 
 🔴 **CẶP PMID–DOI PHẢI CÙNG MỘT BÀI (thêm 04/10/2026).** Đo 04/10: 10/1164 cặp trong kho trỏ HAI bài khác nhau (3 mục
 `apply`) — phần lớn là DOI của một bài nằm trong DANH MỤC THAM KHẢO của chính bài mang PMID (bộ rút XML duyệt `.//ArticleId`).
@@ -1290,7 +1290,7 @@ Không mặc định coi Web Dashboard theo vấn đề cụ thể là bản ghi
 - `references/08-xuat-san-pham-phai-sinh.md`
 - `templates/phai-sinh-to-dan-nguoi-benh.md`
 - `templates/phai-sinh-kich-ban-tiktok.md`
-- `tools/verify_dashboard.py` (cổng kiểm liêm chính + xác minh PMID/DOI + `--strict-sources`; `--check-topic` đi kèm `--online`)
+- `tools/verify_dashboard.py` (cổng kiểm liêm chính + xác minh PMID/DOI + `--strict-sources`; `--check-topic` đi kèm `--online` khi chính sách `tu_chay.chu_de` hoặc lời duyệt cho phép)
 - `tools/check_topic_relevance.py` (LLM chấm item lạc chủ đề — chạy cùng `--online`, chỉ CẢNH BÁO, không đổi mã thoát; thiếu `ANTHROPIC_API_KEY` ⇒ in rõ «BỎ QUA», không im lặng)
 - `tools/build_library.py` (thư viện chỉ mục cập nhật → evidence-library.html)
 - `tools/make_derivatives.py` (tự sinh tờ dặn người bệnh / dàn ý slide / kịch bản TikTok → derivatives/)

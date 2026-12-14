@@ -48,12 +48,13 @@ class CongPhaiGoiKiemChuDe(unittest.TestCase):
     def _chay(self, co_online: bool) -> list[str]:
         kq: dict = {}
         with redirect_stdout(io.StringIO()):
-            self.m._chay_cong(sys.executable, Path("khong-can-ton-tai.html"), co_online, kq)
+            # 14/12/2026: kiểm chủ đề chỉ chạy khi được phép (chính sách/lời duyệt) — ca này kiểm nhánh ĐƯỢC PHÉP.
+            self.m._chay_cong(sys.executable, Path("khong-can-ton-tai.html"), co_online, kq, kiem_chu_de=co_online)
         self.assertTrue(self.goi, "phải có ít nhất một lời gọi cổng")
         return self.goi[0]
 
     def test_online_phai_truyen_check_topic(self):
-        """★ Chốt chính: thiếu cờ này thì luật lạc chủ đề im lặng không bao giờ chạy."""
+        """★ Chốt chính: khi ĐƯỢC PHÉP (chính sách tu_chay.chu_de hoặc lời duyệt — 14/12/2026) thì phải truyền cờ."""
         cmd = self._chay(True)
         self.assertIn("--online", cmd)
         self.assertIn("--check-topic", cmd)
