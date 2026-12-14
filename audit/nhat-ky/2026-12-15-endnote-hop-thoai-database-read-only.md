@@ -15,13 +15,15 @@ BH189 (cờ kẹt chỉ do backend thật ghi, `2026-12-14-endnote-ket-ghi-bao-n
   trực tiếp cũng ra 0.
 - Thư viện nằm ở `OneDrive-Personal/EndNote/My EndNote Library.enl`; `os.access W_OK` = True; `sync_safety_check.py` báo
   ⚠️ THẬN TRỌNG (OneDrive đang tải).
-- 05:37: bác sĩ bấm OK. Ngay sau đó nhập thử được 1 bài trong CÙNG phiên PID 5662 (4248→4249). Phiên chính đặt lại cờ
-  bằng `--dat-lai`.
-- Khoảng 05:45 (phiên này đo, chỉ đọc), lại có một hộp thoại modal cùng khuôn: AXDialog, AXModal=true, nút OK. Lần này
-  chữ KHÁC: «Database error. Please verify that no other user has this library open simultaneously with write access. If
+- Khoảng 05:36: bác sĩ bấm OK. Sau đó lệnh nhập lưu bình thường trong CÙNG phiên PID 5662: ChamSocMat 25/25, COPD 2/2;
+  thư viện 4.248 → 4.276 bản ghi (phiên «Cập nhật vấn đề EndNote và Obsidian» đo). Phiên chính đặt lại cờ bằng `--dat-lai`.
+- 05:38:56: `sdb.eni` và `pdb.eni` đổi, rồi EndNote bật hộp thoại modal thứ hai cùng khuôn: AXDialog, AXModal=true, tên
+  rỗng, nút OK. `lsof` chỉ thấy PID 5662 mở `.enl`/`sdb.eni`/`pdb.eni`; `sync_safety_check.py` ⚠️ (OneDrive đang tải).
+  Phiên này đo lại lúc khoảng 05:45 (chỉ đọc), vẫn thấy hộp thoại đó. Lần này chữ KHÁC:
+  «Database error. Please verify that no other user has this library open simultaneously with write access. If
   this error persists after restarting EndNote, then the library may be damaged. To repair it, please use the "Recover
   Library" command on the "Tools" menu.»
-- Khoảng 05:53, hộp thoại đã đóng; phép đo mới báo 🟢.
+- Khoảng 05:53 và lúc 05:59:51, hộp thoại đã đóng; phép đo mới báo 🟢 (`do_hop_thoai`: `mo=false`, `khac=[]`).
 - 14/12 lúc 04:50 cũng đã gặp đúng lỗi «Database Is Read-Only».
 
 Trước bản vá, giác quan (`tools/endnote_ket_ghi.py`, `endnote_suc_khoe`, hòm việc) chỉ biết «kẹt ghi» qua dấu hiệu đọc lại
@@ -58,7 +60,7 @@ sau ghi. Vì vậy:
      theo số đo: bác sĩ bấm OK → chờ OneDrive xanh (`sync_safety_check.py`) → ⌘Q → mở lại → chạy lại lượt ghi.
      Riêng `loi_csdl_ghi`: mở lại mà vẫn lỗi thì đo cấu trúc bằng `endnote_suc_khoe.py` trước khi tính tới Recover Library.
    - Không đo được hộp thoại khi EndNote đang chạy ⇒ `khong_do_duoc` ⚪, không bao giờ «không kẹt».
-   - Hộp thoại đã đóng ⇒ không giữ «kẹt» và không ghi tệp trạng thái. Lý do là số đo 05:37: bấm OK xong ghi được trong cùng
+   - Hộp thoại đã đóng ⇒ không giữ «kẹt» và không ghi tệp trạng thái. Lý do là số đo ~05:36: bấm OK xong ghi được trong cùng
      phiên; giữ «kẹt» tới khi khởi động lại sẽ chặn ghi oan. Kẹt không kèm hộp thoại vẫn do lượt ghi phát hiện như bản
      14/12, với `nguyen_nhan = chua_ro`.
 4. Cửa ghi `khoa_ghi_endnote.kiem_ket_ghi` ném `EndNoteDangKetGhi` kèm `nguyen_nhan` và `cach_chua`. Từ đó

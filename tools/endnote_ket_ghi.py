@@ -36,7 +36,7 @@ subrole AXDialog, AXModal=true, tên rỗng, nút OK). Trong lúc hộp thoại 
 thoại (KN-08 — bác sĩ bấm). `danh_gia()` phủ kết quả lên trạng thái nhớ:
   • hộp thoại lỗi đang mở ⇒ `ket_ghi` ngay (bằng chứng TRỰC TIẾP, không cần lượt ghi phát hiện), khoá `nguyen_nhan`
     = `thu_vien_chi_doc` («read-only») hoặc `loi_csdl_ghi` («database error … write access»); cách chữa: OK → chờ OneDrive
-    xanh → ⌘Q → mở lại. KHÔNG ghi nhớ sang lúc hộp thoại đã đóng: 05:37 bấm OK xong nhập được 1 bài cùng phiên (4248→4249)
+    xanh → ⌘Q → mở lại. KHÔNG ghi nhớ sang lúc hộp thoại đã đóng: ~05:36 bấm OK xong lệnh nhập lưu bình thường cùng phiên (4248→4276)
     — giữ «kẹt» tới khi khởi động lại sẽ chặn ghi oan; kẹt không kèm hộp thoại vẫn do lượt ghi phát hiện (`nguyen_nhan`
     = `chua_ro`);
   • không đo được hộp thoại (thiếu quyền Trợ năng, System Events lỗi, `ps` lỗi) khi EndNote đang chạy ⇒ `khong_do_duoc` (⚪),
@@ -91,7 +91,8 @@ _MAU_LOI_CSDL = re.compile(r"database\s+error|write\s+access", re.IGNORECASE)  #
 CACH_CHUA_HOP_THOAI = ("bác sĩ bấm OK trên hộp thoại (máy không bấm thay); chờ OneDrive đồng bộ xong (`python3 "
                        "tools/sync_safety_check.py` hết ⚠/🔴); rồi thoát hẳn EndNote (⌘Q) và mở lại thư viện; sau đó chạy lại "
                        "lượt ghi — đo 15/12/2026: lúc hộp thoại mở, lệnh nhập chạy không lỗi mà không lưu (0/25); bấm OK xong "
-                       "nhập được 1 bài nhưng hộp thoại lỗi lại hiện trong CÙNG phiên khi OneDrive còn đồng bộ")
+                       "lệnh nhập lưu bình thường (4248→4276) nhưng 05:38:56 hộp thoại lỗi khác lại hiện trong CÙNG phiên khi "
+                       "OneDrive còn đồng bộ")
 CACH_CHUA_LOI_CSDL_THEM = ("; mở lại mà vẫn báo lỗi ⇒ `python3 tools/endnote_suc_khoe.py` (đo cấu trúc sdb.eni) trước khi tính "
                            "tới Tools › Recover Library")
 _RS, _FS, _LS = "\x1e", "\x1f", "\x1d"  # tách bản ghi · trường · phần tử danh sách trong đầu ra AppleScript
@@ -474,8 +475,8 @@ def danh_gia(*, tep: Path | None = None, trang_thai: dict | None = None, phien=N
     `trang_thai`/`phien`/`hop_thoai` tiêm được để test. Trả {"trang_thai": một trong `_TRANG_THAI`, "mo_ta", "nguyen_nhan"
     (khi kẹt: khoá của `NGUYEN_NHAN`), "hop_thoai" (kết quả `do_hop_thoai`), ...}.
 
-    Hộp thoại lỗi CHỈ là bằng chứng khi ĐANG mở — không ghi nhớ sang lúc đã đóng: đo 05:37 15/12, bác sĩ bấm OK hộp thoại
-    «Database Is Read-Only» xong nhập được 1 bài trong CÙNG phiên (4248→4249); giữ «kẹt» tới khi khởi động lại sẽ chặn ghi oan.
+    Hộp thoại lỗi CHỈ là bằng chứng khi ĐANG mở — không ghi nhớ sang lúc đã đóng: đo 15/12, bác sĩ bấm OK hộp thoại
+    «Database Is Read-Only» (~05:36) xong lệnh nhập lưu bình thường trong CÙNG phiên (4248→4276); giữ «kẹt» tới khi khởi động lại sẽ chặn ghi oan.
     Kẹt mà không còn hộp thoại vẫn do lượt ghi phát hiện (đọc lại sau ghi) như bản 14/12."""
     ht = do_hop_thoai(phien) if hop_thoai is None else hop_thoai
     ph = phien if phien is not None else ht.get("phien")

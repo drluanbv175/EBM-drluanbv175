@@ -5,7 +5,7 @@ Số đo của phiên chính (15/12/2026): EndNote 2025 (PID 5662, mở 04:56) �
 AXModal=true, tên rỗng, nút OK. 05:25 chữ «EndNote, Service Error: Database Is Read-Only»; ~05:45 (phiên này đo lại) chữ
 «Database error. Please verify that no other user has this library open simultaneously with write access. …». Trong lúc hộp
 thoại mở, AppleScript `import` chạy không lỗi mà không lưu (ChamSocMat 0/25, DauCanCo 0/1); `os.access W_OK` = True; OneDrive
-đang tải (`sync_safety_check.py` ⚠). 05:37 bác sĩ bấm OK ⇒ nhập được 1 bài trong cùng phiên (4248→4249). Trước bản vá: giác
+đang tải (`sync_safety_check.py` ⚠). ~05:36 bác sĩ bấm OK ⇒ lệnh nhập lưu bình thường cùng phiên (4248→4276). Trước bản vá: giác
 quan chỉ nói «kẹt ghi» chung chung (cách chữa ⌘Q), không đọc được hộp thoại, và không thấy gì khi chưa có lượt ghi phát hiện.
 
 Các chốt khoá:
