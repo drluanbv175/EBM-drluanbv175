@@ -292,7 +292,15 @@ def _chay_lenh(lenh: List[str], cwd: Path, timeout: int) -> Tuple[int, str]:
         return 99, f"quá {timeout} giây"
     except OSError as exc:
         return 99, f"không chạy được: {exc}"
-    return r.returncode, ((r.stdout or "") + (r.stderr or "")).strip()[-600:]
+    # 14/12/2026: 600 → 2000 ký tự — đuôi 600 chỉ còn phần cuối khối «--- Logging error ---» nên không biết loại lỗi.
+    return r.returncode, ((r.stdout or "") + (r.stderr or "")).strip()[-2000:]
+
+
+def _duoi_la_loi_ghi_log(duoi: str) -> bool:
+    """Đuôi đầu ra KẾT THÚC bằng khối «--- Logging error ---» của module logging (hai dòng cuối «Message: …» rồi
+    «Arguments: …»). Khối này in traceback của MỘT lần ghi log hỏng, tiến trình vẫn chạy tiếp — không phải công cụ sập."""
+    dong = [d for d in duoi.strip().splitlines() if d.strip()]
+    return len(dong) >= 2 and dong[-1].startswith("Arguments: ") and dong[-2].startswith("Message: ")
 
 
 # ─────────────────────────── việc 1 — quét lạc chủ đề phần đổi ───────────────────────────
@@ -523,12 +531,19 @@ def chay_de_cuong(can: List[Dict[str, Any]], goc_mea: Path = GOC_MEA,
         cho = batch and ma == MA_DANG_CHO_BATCH
         # 21/11/2026: Python SẬP cũng thoát mã 1 (vd help «50%» làm kiem_noi_dung_trich_dan sập trên Python 3.14) —
         # trước đây bị đọc thành «chạy xong, có phát hiện». Mã 1 kèm traceback ⇒ LỖI.
-        sap = ma == 1 and ("Traceback (most recent call last)" in duoi  # đuôi chỉ giữ 600 ký tự ⇒ nhận cả dòng File
-                           or re.search(r'File ".+", line \d+', duoi) is not None)
         try:
             moi_ghi = bao_cao.stat().st_mtime != truoc_mtime
         except OSError:
             moi_ghi = False
+        sap = ma == 1 and ("Traceback (most recent call last)" in duoi  # đuôi bị cắt ⇒ nhận cả dòng File
+                           or re.search(r'File ".+", line \d+', duoi) is not None)
+        # 14/12/2026 (lượt duyệt chi «hai việc»): lớp toàn văn C1a ghi xong báo cáo 34/34 cặp, 0 lỗi, mã 1 (có phát
+        # hiện) nhưng đuôi là khối «--- Logging error ---» của httpx2 ⇒ bị đọc thành SẬP. Traceback CHỈ của lỗi ghi log
+        # VÀ báo cáo đã ghi mới ⇒ không sập; thiếu một trong hai ⇒ vẫn là sập (không đoán).
+        if sap and moi_ghi and _duoi_la_loi_ghi_log(duoi):
+            sap = False
+            ghi_chu = (ghi_chu + " · " if ghi_chu else "") + ("đuôi đầu ra chỉ có lỗi GHI LOG (logging) — báo cáo đã "
+                                                              "ghi mới ⇒ không tính là sập")
         that = chi_phi_bao_cao(bao_cao) if moi_ghi else None
         chi_viec = that if that is not None else uoc
         da_chi += chi_viec

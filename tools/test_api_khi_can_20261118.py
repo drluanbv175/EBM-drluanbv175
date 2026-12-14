@@ -626,3 +626,28 @@ def test_loi_duyet_rong_thi_tu_choi_khong_xet(tmp_path, akc, monkeypatch):
 def test_duyet_chi_dung_cung_chay(akc):
     assert akc.main(["--duyet", "đồng ý"]) == 2
 
+
+
+_LOI_GHI_LOG = ('--- Logging error ---\nTraceback (most recent call last):\n'
+                '  File "/x/httpx2/_client.py", line 1079, in _send_single_request\n    logger.info(\n'
+                "Message: 'HTTP Request: %s %s \"%s %d %s\"'\n"
+                "Arguments: ('POST', 'https://api.anthropic.com/v1/messages', 'HTTP/1.1', 200, 'OK')")
+
+
+def test_loi_ghi_log_khi_bao_cao_da_ghi_moi_khong_phai_sap(tmp_path, akc):
+    """14/12/2026: lớp toàn văn C1a ghi xong báo cáo (34/34 cặp, 0 lỗi) nhưng đuôi là khối «--- Logging error ---»
+    ⇒ từng bị đọc thành SẬP. Lỗi ghi log + báo cáo ghi mới ⇒ không sập; báo cáo không ghi mới ⇒ vẫn sập."""
+    viec = [{"study": "a", "loai": "PHAN_BIEN"}]
+    bc = akc.bao_cao_de_cuong(tmp_path, viec[0])
+
+    def chay(lenh, c, t):
+        bc.parent.mkdir(parents=True, exist_ok=True)
+        bc.write_text("# báo cáo", encoding="utf-8", newline="\n")
+        return 1, _LOI_GHI_LOG
+
+    k = akc.chay_de_cuong(viec, tmp_path, chay)["chi_tiet"][0]
+    assert not k["sap"] and k["ok"] and k["co_phat_hien"] and "GHI LOG" in k["ghi_chu"]
+    k = akc.chay_de_cuong(viec, tmp_path, lambda lenh, c, t: (1, _LOI_GHI_LOG))["chi_tiet"][0]
+    assert k["sap"] and not k["ok"]
+    assert akc._duoi_la_loi_ghi_log(_LOI_GHI_LOG) and not akc._duoi_la_loi_ghi_log("Traceback\nValueError: x")
+    assert not akc._duoi_la_loi_ghi_log("ValueError: hỏng thật\nArguments: (1,)")  # thiếu dòng «Message:» ngay trước
