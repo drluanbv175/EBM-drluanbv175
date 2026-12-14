@@ -85,11 +85,11 @@
     "cochrane_library": {
       "mien": ["www.cochranelibrary.com"],
       "chon": "article",
-      "khoa": "Sign in to read|\\bPurchase (?:this|the full|access|options|PDF)\\b|(?:^|\\n)[ \\t]*Purchase[ \\t]*(?:\\n|$)|Get access|Subscribe to",
+      "khoa": "Sign in to read|Unlock the full|\\bPurchase (?:this|the full|access|options|PDF)\\b|(?:^|\\n)[ \\t]*Purchase[ \\t]*(?:\\n|$)|(?:^|\\n)[ \\t]*Get access[ \\t]*(?:\\n|$)|Subscribe to",
       "min": 12000,
       "pdfXem": "(?:/cdsr/doi/[^\"'\\s]+)?/pdf/CDSR/[^\"'\\s]+\\.pdf",
       "kiem_lan_cuoi": "2026-10-17 · PMID 28898390 (CD006211.pub3, 99 trang); 2026-11-04 · 3 bài (PMID 35536541, 39312290, 39991882) — PDF thật ở /cdsr/doi/<doi>/pdf/CDSR/<CD>/<CD>.pdf; mẫu cũ chỉ bắt đuôi /pdf/CDSR/… nên dựng URL ở gốc miền ⇒ HTTP 404, đã thêm tiền tố tuỳ chọn",
-      "ghi_chu": "Khoá «Purchase» chỉ khớp CỤM TƯỜNG PHÍ («Purchase this/the full/access/options/PDF») hoặc nút «Purchase» đứng riêng một dòng (13/12/2026: chữ «purchase» trong văn xuôi — PMID 37702300 «readily available for purchase without prescription» — làm bài 124 788 ký tự bị báo khoá). Trước đó (\\b): đo 10–11/11/2026, chữ «Purchase» trần khớp «purchased»/«purchasers» trong thân bài ⇒ 4 bài đọc được bị báo khoá (PMID 27103611, 30699470, 26068955, 25062018). meta citation_pdf_url là TRANG XEM PDF (≈ 4 KB HTML) — bộ lưu đọc trang đó, tìm liên kết /pdf/CDSR/…/*.pdf rồi mới tải tệp PDF thật."
+      "ghi_chu": "Khoá «Purchase» chỉ khớp CỤM TƯỜNG PHÍ («Purchase this/the full/access/options/PDF») hoặc nút «Purchase» đứng riêng một dòng (13/12/2026: chữ «purchase» trong văn xuôi — PMID 37702300 «readily available for purchase without prescription» — làm bài 124 788 ký tự bị báo khoá). Trước đó (\\b): đo 10–11/11/2026, chữ «Purchase» trần khớp «purchased»/«purchasers» trong thân bài ⇒ 4 bài đọc được bị báo khoá (PMID 27103611, 30699470, 26068955, 25062018). 14/12/2026: (a) bài Cochrane 2026 bị tường phí (PMID 42677885, CD004152.pub5) chỉ hiện tóm tắt + «Unlock the full…» mà vẫn dài 12 959 ký tự > min 12 000 ⇒ thêm khoá «Unlock the full»; (b) «Get access» trần khớp văn xuôi «we did not get access to the full CSR» ⇒ bài đọc được PMID 33662147 (CD013498.pub2, 233 851 ký tự) bị báo khoá ⇒ «Get access» chỉ khớp khi đứng riêng một dòng (nút). meta citation_pdf_url là TRANG XEM PDF (≈ 4 KB HTML) — bộ lưu đọc trang đó, tìm liên kết /pdf/CDSR/…/*.pdf rồi mới tải tệp PDF thật."
     },
     "wiley": {
       "mien": ["onlinelibrary.wiley.com", "*.onlinelibrary.wiley.com"],
