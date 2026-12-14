@@ -983,7 +983,8 @@ def ghi_so_upw_da_thu(kho: Path, ket_qua: dict[str, str], hom_nay: date | None =
     thực hiện khi các kết nối khác không thể có được trích dẫn và toàn văn»). Cổng `phien_uy_quyen_chrome.ket_noi_may` đọc sổ này
     cùng `khong-oa.txt`: chỉ PMID mà PubMed/PMC VÀ Unpaywall đã hỏi trong 30 ngày mà không cho toàn văn mới vào làn Chrome. Chỉ ghi
     kết luận CHẮC (không DOI · Unpaywall không có DOI [API 404] · không vị trí được lưu · chỉ URL sai bài · tải về không qua
-    cổng · HTTP 4xx dứt khoát · ok) — lỗi mạng tạm không ghi (lượt sau hỏi lại). Mục quá hạn rơi khỏi sổ; ghi nguyên tử."""
+    cổng · HTTP 4xx dứt khoát · lỗi tạm lặp ≥ LOI_TAM_SO_NGAY ngày [`loi_tam_lap`, 14/12/2026] · ok) — lỗi mạng tạm MỘT lần không
+    ghi (lượt sau hỏi lại). Mục quá hạn rơi khỏi sổ; ghi nguyên tử."""
     if not ket_qua:
         return
     hom_nay = hom_nay or date.today()
@@ -998,6 +999,44 @@ def ghi_so_upw_da_thu(kho: Path, ket_qua: dict[str, str], hom_nay: date | None =
     for pm, kl in ket_qua.items():
         so[pm] = (hom_nay.isoformat(), kl)
     _ghi_nguyen_tu(tep, ("\n".join(f"{pm} {ngay} {kl}".rstrip() for pm, (ngay, kl) in sorted(so.items())) + "\n").encode("utf-8"))
+
+
+# LỖI TẠM LẶP Ở VỊ TRÍ OA (14/12/2026). Đo: 5 PMID (35347488 · 35604435 · 38148269 · 39179115 · 41930660) nằm mãi ở dòng ① «chưa
+# hỏi kết nối máy» của `lan_chrome.py hang-cho` từ 13/12: API Unpaywall TRẢ LỜI (có vị trí OA — kho lưu trữ đại học), nhưng tải
+# mọi vị trí đều URLError/5xx ở cả ba lượt gom 13/12 (×2) và 14/12. Lỗi tạm không ghi sổ «Unpaywall đã hỏi» ⇒ cổng `ket_noi_may`
+# không bao giờ cho vào làn Chrome ⇒ bài không bao giờ có toàn văn, trái lời bác sĩ («…làn Chrome chỉ thực hiện khi các kết nối
+# khác không thể có được trích dẫn và toàn văn»). Sửa: mỗi lượt mà MỌI vị trí OA chỉ hỏng vì lỗi tạm thì ghi một dòng «PMID ngày»
+# vào sổ riêng; lỗi lặp ở ≥ LOI_TAM_SO_NGAY NGÀY KHÁC NHAU trong HAN_SO_UPW_NGAY ngày ⇒ kết luận `loi_tam_lap` (kết nối máy không
+# lấy được). Một ngày nhiều lượt không đủ (sự cố mạng/VPN trong ngày). CHỈ đếm khâu TẢI vị trí — API Unpaywall lỗi (422/429/5xx)
+# hay NCBI lỗi khi tra DOI thì Unpaywall CHƯA thật sự được hỏi ⇒ không đếm. Có kết luận chắc thì xoá dòng lỗi tạm của PMID đó.
+SO_UPW_LOI_TAM = "upw-loi-tam.txt"
+LOI_TAM_SO_NGAY = 2
+
+
+def ghi_so_loi_tam(kho: Path, pmids_loi: list[str], da_ket_luan=(), hom_nay: date | None = None) -> dict[str, str]:
+    """Ghi một dòng «PMID yyyy-mm-dd» cho mỗi PMID lượt này chỉ hỏng vì lỗi tạm ở MỌI vị trí OA; bỏ dòng quá HAN_SO_UPW_NGAY ngày và
+    dòng của PMID vừa có kết luận chắc (`da_ket_luan`). Trả {PMID: "loi_tam_lap"} cho PMID đã lỗi ở ≥ LOI_TAM_SO_NGAY ngày khác
+    nhau — người gọi gộp vào sổ «Unpaywall đã hỏi»; dòng của các PMID đó cũng xoá (đã thành kết luận). Ghi nguyên tử."""
+    hom_nay = hom_nay or date.today()
+    han = (hom_nay - __import__("datetime").timedelta(days=HAN_SO_UPW_NGAY)).isoformat()
+    tep = kho / SO_UPW_LOI_TAM
+    if not pmids_loi and not tep.exists():
+        return {}
+    bo = set(da_ket_luan)
+    dong: list[tuple[str, str]] = []
+    if tep.exists():
+        for d in tep.read_text(encoding="utf-8").splitlines():
+            phan = d.split()
+            if len(phan) >= 2 and phan[1] >= han and phan[0] not in bo:
+                dong.append((phan[0], phan[1]))
+    dong += [(pm, hom_nay.isoformat()) for pm in pmids_loi if pm not in bo]
+    ngay: dict[str, set[str]] = {}
+    for pm, ng in dong:
+        ngay.setdefault(pm, set()).add(ng)
+    ket = {pm: "loi_tam_lap" for pm, ds in ngay.items() if pm in set(pmids_loi) and len(ds) >= LOI_TAM_SO_NGAY}
+    con = [(pm, ng) for pm, ng in dong if pm not in ket]
+    _ghi_nguyen_tu(tep, ("\n".join(f"{pm} {ng}" for pm, ng in con) + "\n" if con else "").encode("utf-8"))
+    return ket
 
 
 HTTP_TAM = frozenset({408, 425, 429})   # 4xx mang nghĩa «thử lại sau» — KHÔNG phải kết luận
@@ -1042,6 +1081,7 @@ def tang_unpaywall(pmids: list[str], gom=None) -> tuple[int, list[str]]:
     so_sai_bai = doc_so_url_sai_bai(KHO)
     trang_thai: dict = {}
     da_hoi: dict[str, str] = {}   # PMID → kết luận CHẮC của Unpaywall (sổ upw-da-thu.txt)
+    loi_tam: list[str] = []        # PMID mà API Unpaywall trả vị trí OA nhưng MỌI vị trí chỉ hỏng vì lỗi tạm (14/12/2026)
     for pm in pmids:
         try:  # DOI qua NCBI esummary, NCBI chặn/lỗi ⇒ Europe PMC
             doi = doi_cua_pmid(pm, email, trang_thai)
@@ -1102,10 +1142,20 @@ def tang_unpaywall(pmids: list[str], gom=None) -> tuple[int, list[str]]:
             else:
                 if not co_loi:   # mọi vị trí đã thử: từ chối dứt khoát (4xx) hoặc không qua cổng ⇒ kết luận chắc; lỗi tạm ⇒ hỏi lại
                     da_hoi[pm] = "http_4xx" if co_4xx else "khong_qua_cong"
+                else:            # lỗi tạm ⇒ đếm vào sổ lỗi tạm; lặp ≥ LOI_TAM_SO_NGAY ngày ⇒ kết luận `loi_tam_lap`
+                    loi_tam.append(pm)
                 con_thieu.append(pm)
         except Exception as exc:  # noqa: BLE001 — lỗi MỘT bài không giết cả lượt
             print(f"  ⚠ Unpaywall {pm}: {type(exc).__name__} — chưa lấy được, lần sau thử lại")
             con_thieu.append(pm)
+    try:
+        lap = ghi_so_loi_tam(KHO, loi_tam, da_ket_luan=da_hoi)
+        for pm in lap:
+            print(f"  ⛔ Unpaywall {pm}: vị trí OA hỏng vì lỗi tạm ở ≥ {LOI_TAM_SO_NGAY} ngày khác nhau — kết luận «loi_tam_lap» "
+                  "(kết nối máy không lấy được ⇒ bài được vào làn Chrome)")
+        da_hoi.update(lap)
+    except OSError as exc:   # sổ lỗi tạm hỏng: bài vẫn là «chưa hỏi» như trước — không bao giờ tự thành kết luận
+        print(f"  ⚠ không ghi được sổ {SO_UPW_LOI_TAM} ({type(exc).__name__}) — lỗi tạm lượt này không được đếm")
     try:
         ghi_so_upw_da_thu(KHO, da_hoi)
     except OSError as exc:   # sổ phụ hỏng không làm hỏng lượt gom — nhưng phải hiện ra
