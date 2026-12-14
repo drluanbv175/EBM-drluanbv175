@@ -208,9 +208,11 @@ def test_do_that_ngoai_pytest_dung_dem_5_giay(monkeypatch):
     monkeypatch.setattr(EKG.subprocess, "run", _run)
     EKG._BO_NHO_HOP_THOAI.clear()
     try:
-        a = EKG.do_hop_thoai(PHIEN, bay_gio=1000.0)
-        b = EKG.do_hop_thoai(PHIEN, bay_gio=1003.0)
-        c = EKG.do_hop_thoai(PHIEN, bay_gio=1006.0)
+        # Mốc thật sau lúc EndNote khởi động: mốc gần 1970 (vd 1000.0) làm `astimezone()` của Windows nổ Errno 22
+        # (CI windows 15/12) — fixture phải hợp lệ, không nới mã.
+        a = EKG.do_hop_thoai(PHIEN, bay_gio=1797287100.0)
+        b = EKG.do_hop_thoai(PHIEN, bay_gio=1797287103.0)
+        c = EKG.do_hop_thoai(PHIEN, bay_gio=1797287106.0)
     finally:
         EKG._BO_NHO_HOP_THOAI.clear()
     assert a["that"] is True and a["nguyen_nhan"] == b["nguyen_nhan"] == c["nguyen_nhan"] == "thu_vien_chi_doc"
