@@ -284,7 +284,7 @@ _URL_PHIEU = re.compile(r"mở (https?://\S+) trong Chrome")
 
 
 def dung_hang_cho(phieu: list[str], co_trong_kho: set[str], khong_quyen: set[str], uu_tien: dict[str, int],
-                  doi_cua: dict[str, str]) -> list[dict]:
+                  doi_cua: dict[str, str], tap_chi_cua: dict[str, str] | None = None) -> list[dict]:
     """Bài ✗ trong các phiếu (mỗi PMID một lần), trừ bài đã có trong kho / đã ghi không quyền; kèm miền + ưu tiên."""
     ra: dict[str, dict] = {}
     for van_ban in phieu:
@@ -297,10 +297,14 @@ def dung_hang_cho(phieu: list[str], co_trong_kho: set[str], khong_quyen: set[str
             ra[m.group(1)] = {"pmid": m.group(1), "url": url, "doi": doi_cua.get(m.group(1), ""),
                               "mien": (urlparse(url).hostname or "").lower(), "uu_tien": uu_tien.get(m.group(1), 3),
                               "goi_y": m.group(2).strip()[:160]}
+            if (tap_chi_cua or {}).get(m.group(1)) and not ra[m.group(1)]["doi"]:
+                ra[m.group(1)]["tap_chi"] = tap_chi_cua[m.group(1)]   # 14/12/2026: bài không DOI ⇒ NXB theo tên tạp chí
     return sorted(ra.values(), key=lambda x: (x["uu_tien"], x["mien"], x["pmid"]))
 
 
-def _uu_tien_va_doi(dashboards: list[Path], doc) -> tuple[dict[str, int], dict[str, str]]:
+def _uu_tien_va_doi(dashboards: list[Path], doc, tap_chi: dict[str, str] | None = None) -> tuple[dict[str, int], dict[str, str]]:
+    """(ưu tiên, DOI) theo PMID từ DATA các dashboard; `tap_chi` (tuỳ chọn) nhận trường `source` của mục — dùng nhận diện NXB của
+    bài KHÔNG DOI (14/12/2026: Ontario HTA PMID 34055111 chỉ có «Ont Health Technol Assess Ser» trong `source`)."""
     uu: dict[str, int] = {}
     doi: dict[str, str] = {}
     for f in dashboards:
@@ -311,18 +315,22 @@ def _uu_tien_va_doi(dashboards: list[Path], doc) -> tuple[dict[str, int], dict[s
                 uu[p] = min(uu.get(p, 9), UU_TIEN.get(it.get("decision"), 3))
                 if it.get("doi"):
                     doi.setdefault(p, str(it["doi"]).strip())
+                if tap_chi is not None and it.get("source"):
+                    tap_chi.setdefault(p, str(it["source"]).strip())
             for ref in it.get("references") or []:
                 for m in re.finditer(r"PMID[:\s]*(\d{6,9})", str(ref)):
                     uu[m.group(1)] = min(uu.get(m.group(1), 9), 3)
     return uu, doi
 
 
-def pham_vi_nhom(phien, dtv, host: str, doi: str, url: str, duoc: set[str], *, cau_hinh: dict | None = None) -> str:
+def pham_vi_nhom(phien, dtv, host: str, doi: str, url: str, duoc: set[str], *, cau_hinh: dict | None = None,
+                 tap_chi: str = "") -> str:
     """Nhãn «phạm vi phiên» của MỘT bài (URL + DOI) — gọi ĐÚNG phép kiểm tĩnh của `--kiem` (`phien.pham_vi_trang`), không chép
     luật. 13/12/2026: bản cũ tự tra NXB rồi so `duoc` nên in «✓» cho www.auajournals.org (AUA cấm AI — `--kiem` từ chối) và cho
     trang bên thứ ba ngoài miền NXB. `host` giữ cho tương thích lời gọi cũ; miền xét là miền của `url` — như `--kiem`. Nhãn lấy từ
     `phien.NHAN_PHAM_VI`; loại lạ ⇒ «✗ <loại>», không bao giờ «✓»."""
-    loai = phien.pham_vi_trang(url, doi, dtv=dtv, cau_hinh=cau_hinh, duoc=duoc)[0]
+    kw = {"tap_chi": tap_chi} if tap_chi and not doi else {}
+    loai = phien.pham_vi_trang(url, doi, dtv=dtv, cau_hinh=cau_hinh, duoc=duoc, **kw)[0]
     return phien.NHAN_PHAM_VI.get(loai) or f"✗ {loai}"
 
 
@@ -333,7 +341,7 @@ def tom_pham_vi(nhom: list[dict], phien, dtv, duoc: set[str], *, cau_hinh: dict 
     dem: dict[str, int] = {}
     for x in nhom:
         x["pham_vi"] = pham_vi_nhom(phien, dtv, x.get("mien") or "", x.get("doi") or "", x.get("url") or "", duoc,
-                                    cau_hinh=cau_hinh)
+                                    cau_hinh=cau_hinh, tap_chi=x.get("tap_chi") or "")
         dem[x["pham_vi"]] = dem.get(x["pham_vi"], 0) + 1
     if len(dem) == 1:
         return next(iter(dem))
@@ -356,6 +364,7 @@ def dung_hang_cho_khoang_trong(hc: dict | None, da_co: set[str] | frozenset = fr
                 doi = str(u.get("doi") or "").strip()
                 url = f"https://doi.org/{doi}" if doi else f"https://pubmed.ncbi.nlm.nih.gov/{pm}/"
                 ra[pm] = {"pmid": pm, "url": url, "doi": doi, "mien": (urlparse(url).hostname or "").lower(),
+                          "tap_chi": str(u.get("tap_chi") or "").strip(),
                           "uu_tien": UU_TIEN_KHOANG_TRONG, "nguon_hang_cho": NGUON_KHOANG_TRONG, "chu_de": p.get("chu_de"),
                           "goi_y": f"ứng viên khoảng trống {u.get('loai') or ''} {u.get('nam') or ''} · {p.get('chu_de')}"[:160]}
     return sorted(ra.values(), key=lambda x: (str(x["chu_de"]), x["pmid"]))
@@ -366,23 +375,41 @@ def nhom_khoang_trong_theo_nxb(kt: list[dict], phien, dtv, duoc: set[str]) -> li
 
     13/12/2026 (bác sĩ: «Làm ở đây» — tra DOI ra NXB cho 596 ứng viên): URL ứng viên là doi.org hoặc trang PubMed nên nhóm theo
     host (như bảng dashboard) gom tất cả vào một dòng vô nghĩa. NXB tra từ tiền tố DOI bằng CÙNG phép tra của `--kiem`
-    (`phien.nxb_cua_lan`) — bảng nói «✓» thì `--kiem` cũng cho. Gắn `x["nxb"]` (tên NXB hoặc "") cho tệp JSON. Không DOI ⇒ nhóm
-    riêng, KHÔNG đoán NXB từ tên tạp chí. Thứ tự: nhóm «✓» trước, nhiều bài trước; không bài nào rơi khỏi bảng."""
+    (`phien.nxb_cua_lan`) — bảng nói «✓» thì `--kiem` cũng cho. Gắn `x["nxb"]` (tên NXB hoặc "") cho tệp JSON. Không DOI ⇒ tra
+    tên tạp chí (`tap_chi`, viết tắt NLM) trong bảng ánh xạ ĐÃ ĐỌC NXB_THEO_TAP_CHI (14/12/2026) — không khớp mới vào nhóm «chưa có
+    DOI», không đoán. NXB đã thử đọc mà chưa rõ điều khoản (NXB_CHUA_RO) ⇒ nhóm riêng «✗ chưa rõ điều khoản — lý do». NXB «cấm»
+    chưa có uỷ quyền đọc ⇒ «✗ cấm AI — bác sĩ tự đọc» (như AUA). Thứ tự: nhóm «✓» trước, nhiều bài trước; không bài nào rơi
+    khỏi bảng."""
     theo: dict[str, list[dict]] = {}
+    tra_cr = getattr(dtv, "nxb_chua_ro", None)
     for x in kt:
-        doi = str(x.get("doi") or "")
-        ten = (phien.nxb_cua_lan(dtv, doi, str(x.get("url") or ""))[0] or "") if doi else ""
+        doi, tc = str(x.get("doi") or ""), str(x.get("tap_chi") or "")
+        if doi:
+            ten = phien.nxb_cua_lan(dtv, doi, str(x.get("url") or ""))[0] or ""
+        else:
+            ten = (phien.nxb_cua_lan(dtv, "", "", tap_chi=tc)[0] or "") if tc else ""
         x["nxb"] = ten
-        theo.setdefault(ten or (NHOM_CHUA_KHAI if doi else NHOM_KHONG_DOI), []).append(x)
+        cr = "" if ten or not tra_cr else (tra_cr(doi=doi, tap_chi="" if doi else tc)[0] or "")
+        if cr:
+            x["nxb_chua_ro"] = cr
+        theo.setdefault(ten or cr or (NHOM_CHUA_KHAI if doi else NHOM_KHONG_DOI), []).append(x)
+    nhan = getattr(phien, "NHAN_PHAM_VI", {}) or {}
     ra = []
     for nhom, ds in theo.items():
-        ten = ds[0]["nxb"]
-        if nhom == NHOM_KHONG_DOI:
+        ten, cr = ds[0]["nxb"], ds[0].get("nxb_chua_ro") or ""
+        if cr:
+            ly = ((getattr(dtv, "NXB_CHUA_RO", None) or {}).get(cr) or {}).get("ly_do") or ""
+            pv = f"{nhan.get(getattr(phien, 'PV_CHUA_RO', ''), '✗ chưa rõ điều khoản')} — {ly[:90]}"
+        elif nhom == NHOM_KHONG_DOI:
             pv = "— mở PubMed, theo liên kết NXB"
         elif not ten:
             pv = "✗ chưa kiểm điều khoản"
+        elif ten in duoc:
+            pv = "✓"
+        elif ((getattr(dtv, "DIEU_KHOAN_NXB", None) or {}).get(ten) or {}).get("ket_luan") == "cam":
+            pv = nhan.get(getattr(phien, "PV_CAM_AI", ""), "✗ cấm AI — bác sĩ tự đọc")
         else:
-            pv = "✓" if ten in duoc else "✗ ngoài phạm vi"
+            pv = "✗ ngoài phạm vi"
         ra.append((nhom, ds, pv))
     return sorted(ra, key=lambda t: (t[2] != "✓", -len(t[1]), t[0]))
 
@@ -423,7 +450,7 @@ def in_khoang_trong(kt: list[dict], loi: str, chi_tiet: bool, nhom_nxb: list | N
     if not chi_tiet or not kt:
         return
     if nhom_nxb:
-        print("Theo NXB (tra từ tiền tố DOI — cùng phép tra `phien_uy_quyen_chrome.py --kiem`):")
+        print("Theo NXB (tra từ tiền tố DOI, bài không DOI theo tên tạp chí — cùng phép tra `phien_uy_quyen_chrome.py --kiem`):")
         print(f"  {'NXB':44s} {'bài':>4s}  phạm vi phiên")
         for nhom, ds, pv in nhom_nxb:
             print(f"  {nhom[:44]:44s} {len(ds):4d}  {pv}")
@@ -480,8 +507,9 @@ def lenh_hang_cho(mien: str | None, ra_json: Path | None, khoang_trong: bool = F
     khong = set(dtv._khong_truy_cap(kho, date.today()))
     phieu = [f.read_text(encoding="utf-8") for f in sorted((dash / "derivatives").glob("*_toan-van.md"))]
     nap = _nap("nap_endnote_chu_de")
-    uu, doi = _uu_tien_va_doi(sorted(dash.glob("WebDashboard_*.html")), nap._nap_doc_data())
-    ds = dung_hang_cho(phieu, co, khong, uu, doi)
+    tap_chi: dict[str, str] = {}
+    uu, doi = _uu_tien_va_doi(sorted(dash.glob("WebDashboard_*.html")), nap._nap_doc_data(), tap_chi)
+    ds = dung_hang_cho(phieu, co, khong, uu, doi, tap_chi)
     if mien:
         ds = [x for x in ds if x["mien"] == mien.lower()]
     kt, loi_kt = _hang_cho_khoang_trong({x["pmid"] for x in ds})

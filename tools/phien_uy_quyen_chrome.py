@@ -216,7 +216,7 @@ def nxb_duoc_luu(dtv, hom_nay=None) -> list[str]:
     return ra + [ten for ten in (getattr(dtv, "GIAY_PHEP_MO_CAP_NXB", None) or {}) if ten not in KHONG_BAO_GIO and ten not in ra]
 
 
-def nxb_cua_lan(dtv, doi: str = "", url: str = "") -> tuple[str | None, tuple[str, ...], bool]:
+def nxb_cua_lan(dtv, doi: str = "", url: str = "", tap_chi: str = "") -> tuple[str | None, tuple[str, ...], bool]:
     """(tên NXB, miền đã khai của NXB, có phải mục TDM_CHO_PHEP_LUU) cho một bài của làn lưu bản sao.
 
     Bảng «cấm» (`nxb_cua`) xét TRƯỚC: bài khớp một NXB «cấm» thì theo luật uỷ quyền của NXB đó, dù trang ở đâu. Không khớp ⇒ tra
@@ -236,6 +236,19 @@ def nxb_cua_lan(dtv, doi: str = "", url: str = "") -> tuple[str | None, tuple[st
     ten, d = tra(url) if tra and url else (None, None)
     if ten:
         return ten, tuple((d or {}).get("mien") or ()), True
+    # 14/12/2026 (35 ứng viên khoảng trống bị chặn «chưa kiểm điều khoản»/«chưa có DOI»): URL hàng chờ là doi.org/trang PubMed nên
+    # không khớp miền nào. (a) mục giấy phép mở khai `doi` ⇒ NHẬN DIỆN NXB (cờ «chỉ miền NXB»; `pham_vi_trang` còn đòi URL trang
+    # khớp đúng mục đó). (b) bài KHÔNG DOI ⇒ tên tạp chí (NXB_THEO_TAP_CHI) — DOI luôn thắng, tên tạp chí chỉ là đường cuối.
+    tra = getattr(dtv, "nxb_giay_phep_mo_theo_doi", None)
+    ten, d = tra(doi) if tra and doi else (None, None)
+    if ten:
+        return ten, tuple((d or {}).get("mien") or ()), True
+    tra = getattr(dtv, "nxb_theo_tap_chi", None)
+    ten = (tra(tap_chi)[0] if tra and tap_chi and not doi else None)
+    for bang, la_tdm in (("DIEU_KHOAN_NXB", False), ("TDM_CHO_PHEP_LUU", True), ("GIAY_PHEP_MO_CAP_NXB", True)):
+        d = (getattr(dtv, bang, None) or {}).get(ten) if ten else None
+        if d is not None:
+            return ten, tuple(d.get("mien") or ()), la_tdm
     return None, (), False
 
 
@@ -313,6 +326,7 @@ def mien_duoc_phep(mien: str, *nhom_mien: tuple[str, ...]) -> bool:
 # chuỗi lý do. Thêm loại mới thì thêm nhãn cùng lúc; loại không có nhãn ⇒ bảng in «✗ <loại>» (không bao giờ «✓»).
 PV_DUOC, PV_CAM_AI, PV_THIEU_URL = "duoc", "cam_ai", "thieu_url"
 PV_CHUA_KIEM, PV_NGOAI_PHAM_VI, PV_NGOAI_MIEN = "chua_kiem_dieu_khoan", "ngoai_pham_vi", "ngoai_mien_nxb"
+PV_CHUA_RO = "chua_ro_dieu_khoan"   # 14/12/2026: đã thử đọc điều khoản mà chưa kết luận được (NXB_CHUA_RO) — kèm lý do
 NHAN_PHAM_VI: dict[str, str] = {
     PV_DUOC: "✓",
     PV_CAM_AI: "✗ cấm AI — bác sĩ tự đọc",
@@ -320,11 +334,12 @@ NHAN_PHAM_VI: dict[str, str] = {
     PV_CHUA_KIEM: "✗ chưa kiểm điều khoản",
     PV_NGOAI_PHAM_VI: "✗ ngoài phạm vi",
     PV_NGOAI_MIEN: "✗ ngoài miền NXB",
+    PV_CHUA_RO: "✗ chưa rõ điều khoản",
 }
 
 
 def pham_vi_trang(url: str, doi: str = "", *, dtv=None, cau_hinh: dict | None = None, hom_nay=None,
-                  duoc: set[str] | None = None) -> tuple[str, str, str | None, bool]:
+                  duoc: set[str] | None = None, tap_chi: str = "") -> tuple[str, str, str | None, bool]:
     """Phần TĨNH của `kiem` — trang này (URL + DOI) có thuộc phạm vi lưu bản sao không, KHÔNG xét phiên/trần/nhịp.
 
     Trả (loại PV_*, lý do, tên NXB, có phải mục TDM). MỘT nguồn sự thật cho cả `--kiem` lẫn cột «phạm vi phiên» của
@@ -339,7 +354,14 @@ def pham_vi_trang(url: str, doi: str = "", *, dtv=None, cau_hinh: dict | None = 
         return PV_CAM_AI, (f"trang ở {mien} có điều khoản RIÊNG cấm dùng với AI ({MIEN_CAM_AI_RIENG[cam[0]]}) — không đọc/lưu; "
                            "xếp bài cho bác sĩ đọc trực tiếp hoặc tìm bản trên miền của NXB"), None, False
     dtv = dtv or _nap_dtv()
-    ten, mien_nxb, la_tdm = nxb_cua_lan(dtv, doi, url)
+    ten, mien_nxb, la_tdm = nxb_cua_lan(dtv, doi, url, tap_chi=tap_chi)
+    if not ten:
+        # 14/12/2026: NXB đã thử đọc điều khoản mà chưa kết luận được ⇒ ✗ kèm LÝ DO, không lẫn vào «chưa kiểm» vô danh.
+        tra = getattr(dtv, "nxb_chua_ro", None)
+        cr, dcr = tra(doi=doi, tap_chi="" if doi else tap_chi) if tra else (None, None)
+        if cr:
+            return PV_CHUA_RO, (f"NXB {cr}: CHƯA RÕ điều khoản ({(dcr or {}).get('thu_luc', '')}) — {(dcr or {}).get('ly_do', '')}; "
+                                "không đọc/lưu tới khi đọc được điều khoản (dời mục sang bảng đúng qua PR)"), cr, False
     # Phạm vi tính LÚC KIỂM, không chỉ theo ảnh chụp lúc mở: NXB có uỷ quyền đọc CÒN HIỆU LỰC ngay bây giờ. Bác sĩ uỷ quyền thêm
     # NXB khi phiên đang mở (04/10: «J Rheumatol uỷ quyền») thì áp ngay; rút uỷ quyền (xoá mục/het_han) thì dừng ngay.
     # `d["nxb"]` chỉ còn là ảnh chụp lúc mở để đối chiếu. KHONG_BAO_GIO đã bị loại sẵn trong nxb_duoc_luu.
@@ -362,6 +384,12 @@ def pham_vi_trang(url: str, doi: str = "", *, dtv=None, cau_hinh: dict | None = 
         return PV_NGOAI_MIEN, (f"trang ở {mien} KHÔNG thuộc miền của {ten} ({', '.join(mien_nxb) or 'chưa khai miền'}) — quyền lưu "
                                "để TDM chỉ áp cho nội dung trên nền tảng của chính NXB; mở bài trên miền đó hoặc đi làn "
                                "thường/dây chuyền OA"), ten, la_tdm
+    # Giấy phép mở cấp NXB mà NXB được NHẬN DIỆN theo DOI/tên tạp chí (14/12/2026): giấy phép chỉ áp khi chính URL trang khớp
+    # đúng mục đó — miền, tiền tố đường dẫn, phần loại trừ (pagepressjournals.org lưu nhiều tạp chí; IMR Press loại BJHM).
+    gp = getattr(dtv, "giay_phep_mo_cap_nxb", None)
+    if ten in (getattr(dtv, "GIAY_PHEP_MO_CAP_NXB", None) or {}) and (gp(url)[0] if gp else None) != ten:
+        return PV_NGOAI_MIEN, (f"trang {url} không nằm trong phần miền/đường dẫn mà {ten} khai giấy phép mở — giấy phép cấp NXB "
+                               "chỉ áp cho đúng phần đã khai; mở bài trên trang của chính tạp chí"), ten, la_tdm
     # TRANG phải nằm trên MIỀN đã khai của chính NXB đó (06/11/2026). `nxb_cua` xét tiền tố DOI TRƯỚC miền, nên bài Elsevier
     # (DOI 10.1016/…) mở trên trang của HIỆP HỘI (uroweb.org — EAU) vẫn được báo «được» theo uỷ quyền Elsevier, trong khi chính
     # trang hiệp hội có điều khoản RIÊNG cấm đưa nội dung guideline vào công cụ AI (agent lô 3 tầng C2 phát hiện, 06/11/2026).
@@ -376,7 +404,7 @@ def pham_vi_trang(url: str, doi: str = "", *, dtv=None, cau_hinh: dict | None = 
 
 
 def kiem(pmid: str, url: str, doi: str = "", *, bay_gio: datetime | None = None, tep: Path | None = None,
-         dtv=None, cau_hinh: dict | None = None) -> tuple[int, str]:
+         dtv=None, cau_hinh: dict | None = None, tap_chi: str = "") -> tuple[int, str]:
     """Được đọc/lưu bài này NGAY BÂY GIỜ không: phiên mở · trang trong phạm vi (`pham_vi_trang`) · chưa quá trần miền · đủ nhịp."""
     bay_gio = bay_gio or _bay_gio()
     d = phien_mo(bay_gio, tep)
@@ -384,7 +412,7 @@ def kiem(pmid: str, url: str, doi: str = "", *, bay_gio: datetime | None = None,
         return 3, "không có phiên uỷ quyền đang mở hôm nay — bác sĩ nói câu uỷ quyền phiên rồi `--mo`"
     if not re.fullmatch(r"\d{1,9}", str(pmid or "")):
         return 3, "PMID sai dạng"
-    loai, ly, ten, la_tdm = pham_vi_trang(url, doi, dtv=dtv, cau_hinh=cau_hinh, hom_nay=bay_gio.date())
+    loai, ly, ten, la_tdm = pham_vi_trang(url, doi, dtv=dtv, cau_hinh=cau_hinh, hom_nay=bay_gio.date(), tap_chi=tap_chi)
     if loai != PV_DUOC:
         return 3, ly
     mien = _mien(url)
@@ -683,6 +711,7 @@ def main(argv: list[str] | None = None) -> int:
     nhom.add_argument("--trang-thai", action="store_true")
     ap.add_argument("--url", default="")
     ap.add_argument("--doi", default="")
+    ap.add_argument("--tap-chi", default="", help="tên tạp chí (viết tắt NLM) — CHỈ dùng khi bài không có DOI")
     ap.add_argument("--tep", type=Path)
     a = ap.parse_args(argv)
     if a.mo is not None:
@@ -691,7 +720,10 @@ def main(argv: list[str] | None = None) -> int:
             return 2
         ma, tb = mo(a.mo)
     elif a.kiem:
-        ma, tb = kiem(a.kiem, a.url, a.doi)
+        if a.tap_chi:   # 14/12/2026: bài KHÔNG DOI — NXB theo tên tạp chí (NXB_THEO_TAP_CHI)
+            ma, tb = kiem(a.kiem, a.url, a.doi, tap_chi=a.tap_chi)
+        else:
+            ma, tb = kiem(a.kiem, a.url, a.doi)
         if ma == 0:   # làn Chrome là CỬA CUỐI (bác sĩ 13/12): kết nối máy chưa hỏi/đã cho toàn văn ⇒ từ chối
             duoc, ly_kn = ket_noi_may(a.kiem)
             if not duoc:

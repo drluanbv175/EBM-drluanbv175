@@ -34,6 +34,7 @@ import posixpath
 import re
 import sys
 import time
+import unicodedata
 from collections.abc import Callable
 from datetime import date, datetime
 from pathlib import Path
@@ -222,7 +223,10 @@ DIEU_KHOAN_NXB: dict[str, dict] = {
         # 10.1530/eje- (14/10/2026): European Journal of Endocrinology chuyển từ Bioscientifica sang OUP từ 01/01/2023; DOI cũ
         # 10.1530/EJE-… nay phân giải sang academic.oup.com/ejendo (đo trên Chrome) ⇒ điều khoản OUP. Đặt ở khoá OUP (đứng TRƯỚC
         # khoá Bioscientifica trong bảng) để `nxb_cua` gán EJE cho OUP cả khi chỉ có DOI, không có URL.
-        "ket_luan": "cam", "doi": ("10.1093/", "10.1210/", "10.1164/", "10.1530/eje-", "10.5665/"),  # 10.5665/ SLEEP (11/11/2026)
+        # 10.1513/ (14/12/2026): Annals of the American Thoracic Society — chủ tiền tố là ATS nhưng Crossref works ghi publisher
+        # «Oxford University Press (OUP)», resource academic.oup.com/annalsats (đo 10.1513/AnnalsATS.201907-528OC và các DOI
+        # Annals ATS trong hàng chờ khoảng trống) ⇒ cùng điều khoản và uỷ quyền OUP như 10.1164 (AJRCCM).
+        "ket_luan": "cam", "doi": ("10.1093/", "10.1210/", "10.1164/", "10.1530/eje-", "10.5665/", "10.1513/"),  # 10.5665/ SLEEP
         "mien": ("academic.oup.com", "oup.com"),
         "nguon": "https://academic.oup.com/pages/legal-notice", "doc_luc": "2026-10-03",
         "trich": "use any portion of the Content in combination with any artificial intelligence (AI) tool",
@@ -257,8 +261,11 @@ DIEU_KHOAN_NXB: dict[str, dict] = {
         "duong_hop_le": "văn bản cho phép của AAP"},
     "SAGE Publishing": {
         # 10.1089/ (Mary Ann Liebert, nay thuộc Sage) và 10.4997/ (J R Coll Physicians Edinb): Crossref works ghi «SAGE Publications»,
-        # DOI phân giải về journals.sagepub.com (đo 11/11/2026).
-        "ket_luan": "cam", "doi": ("10.1177/", "10.1089/", "10.4997/"), "mien": ("journals.sagepub.com", "sagepub.com", "liebertpub.com"),
+        # DOI phân giải về journals.sagepub.com (đo 11/11/2026). 10.3233/ (IOS Press, nay thuộc Sage) và 10.1922/cdh_ (Community
+        # Dental Health — chủ tiền tố 10.1922 là Riset Publishing nên CHỈ nhận nhánh cdh_): Crossref works ghi «SAGE Publications»,
+        # resource journals.sagepub.com (đo 10.3233/BMR-220045 và 10.1922/CDH_00109Bhadauria06, 14/12/2026).
+        "ket_luan": "cam", "doi": ("10.1177/", "10.1089/", "10.4997/", "10.3233/", "10.1922/cdh_"),
+        "mien": ("journals.sagepub.com", "sagepub.com", "liebertpub.com"),
         "nguon": "https://www.sagepub.com/tdm-ai-policy", "doc_luc": "2026-10-03",
         "trich": "for any AI uses including generative AI you will need … a license from Sage",
         "loai_nguon": "Sage Policy on TDM and AI (không ghi ngày) — đọc qua WebFetch; TDM phi thương mại nội dung có quyền truy "
@@ -624,13 +631,15 @@ DIEU_KHOAN_NXB: dict[str, dict] = {
                       "2026 La Clinica Terapeutica» ⇒ đọc miễn phí ≠ giấy phép mở ⇒ «không rõ ⇒ xử như cấm». DOI đăng ký qua mEDRA",
         "duong_hop_le": "xin phép bằng văn bản toà soạn La Clinica Terapeutica"},
     "Il Pensiero Scientifico Editore": {
-        "ket_luan": "cam", "doi": ("10.1714/",), "mien": ("giornaledicardiologia.it",),
+        "ket_luan": "cam", "doi": ("10.1714/", "10.1701/"), "mien": ("giornaledicardiologia.it", "recentiprogressi.it"),
         "nguon": "https://www.giornaledicardiologia.it/norme-editoriali/", "doc_luc": "2026-12-13",
         "trich": "Nessuna parte del materiale pubblicato potrà essere riprodotta altrove senza permesso scritto",
         "loai_nguon": "Norme editoriali của G Ital Cardiol (đọc trên Chrome 13/12/2026): tác giả chuyển bản quyền cho Il Pensiero "
                       "Scientifico Editore; không phần nào được sao chép nơi khác khi chưa có văn bản cho phép của NXB; không có "
                       "giấy phép mở, không điều về TDM/AI ⇒ «cấm». Tiền tố `10.1714/` là của NXB (nhiều tạp chí) — áp chung, chiều "
-                      "chặt hơn nên an toàn; miền chỉ khai miền đã đọc",
+                      "chặt hơn nên an toàn; miền chỉ khai miền đã đọc. 14/12/2026: `10.1701/` (Recenti Progressi in Medicina — "
+                      "chủ tiền tố là Il Pensiero Scientifico, đo doi.org/api/handles) + recentiprogressi.it: chân trang trang bài "
+                      "10.1701/2681.27453 ghi «Riproduzione e diritti riservati», không giấy phép mở",
         "duong_hop_le": "xin phép bằng văn bản Il Pensiero Scientifico Editore"},
     # Đợt 13/12/2026 lượt 2 — trang điều khoản các NXB mà agent nền không đọc được (chặn bot); đọc trên Chrome của bác sĩ sau khi
     # bác sĩ tự qua ô kiểm Cloudflare (JOSPT, thejns).
@@ -673,6 +682,94 @@ DIEU_KHOAN_NXB: dict[str, dict] = {
                       "giấy phép mở, không điều về TDM/AI ⇒ «không rõ ⇒ xử như cấm». Trang chủ tạp chí không mở được (máy chủ "
                       "chndoi.org/bjmu.edu.cn không phản hồi khi VPN bật) ⇒ CHƯA khai miền — chỉ khớp theo tiền tố DOI",
         "duong_hop_le": "văn bản cho phép của toà soạn 《北京大学学报(医学版)》"},
+    # Đợt 14/12/2026 — NXB của 35 ứng viên khoảng trống bị chặn «chưa kiểm điều khoản»/«chưa có DOI» (đọc trên trình duyệt tích
+    # hợp; NXB thật tra bằng Crossref works / doi.org API). «Không rõ ⇒ xử như cấm»: chỉ dòng bản quyền, không giấy phép mở, không
+    # điều về TDM/AI. KHÔNG có uỷ quyền của bác sĩ ⇒ bảng hàng chờ in «✗ cấm AI — bác sĩ tự đọc». `mien` rỗng khi miền là nền
+    # tảng dùng chung (J-STAGE) hoặc chưa đọc được trang của chính NXB; bài không DOI nhận diện qua NXB_THEO_TAP_CHI.
+    # `doi_tru` (tuỳ chọn): nhánh của tiền tố KHÔNG thuộc mục (BJHM rời Mark Allen sang IMR Press từ 2025).
+    "Mark Allen Group (British Journal of Nursing)": {
+        "ket_luan": "cam", "doi": ("10.12968/",), "doi_tru": ("10.12968/hmed.",),
+        "mien": ("magonlinelibrary.com", "markallengroup.com"),
+        "nguon": "https://www.markallengroup.com/terms-and-conditions", "doc_luc": "2026-12-14",
+        "trich": "All Rights are reserved, including those for text and data mining, AI training",
+        "loai_nguon": "Terms and conditions của Mark Allen Group (đọc 14/12/2026): bảo lưu mọi quyền, kể cả khai thác văn bản/dữ "
+                      "liệu và huấn luyện AI ⇒ «cấm». magonlinelibrary.com chặn bot (403) — chưa đọc trang bài; khai miền theo "
+                      "chiều chặt. BJHM (10.12968/hmed.) loại ra — xem NXB_CHUA_RO",
+        "duong_hop_le": "văn bản cho phép của Mark Allen Group"},
+    "Romanian Society for Ultrasonography in Medicine and Biology (Med Ultrason)": {
+        "ket_luan": "cam", "doi": ("10.11152/",), "mien": ("medultrason.ro",),
+        "nguon": "https://www.medultrason.ro/medultrason/index.php/medultrason/article/view/4334", "doc_luc": "2026-12-14",
+        "trich": "no parts of this publication may be reproduced, stored in a retrieval system",
+        "loai_nguon": "Dòng bản quyền trên trang bài 10.11152/mu-4334 của Medical Ultrasonography (đọc 14/12/2026): cấm sao chép, "
+                      "lưu vào hệ truy xuất khi chưa được phép; không giấy phép mở, không điều về TDM/AI ⇒ «cấm»",
+        "duong_hop_le": "văn bản cho phép của toà soạn Medical Ultrasonography (SRUMB)"},
+    "Human Kinetics": {
+        "ket_luan": "cam", "doi": ("10.1123/",), "mien": ("humankinetics.com",),
+        "nguon": "https://journals.humankinetics.com/page/terms-and-conditions", "doc_luc": "2026-12-14",
+        "trich": "the reproduction or utilization of this work in any form or by any electronic",
+        "loai_nguon": "Terms and conditions của journals.humankinetics.com (đọc 14/12/2026): cấm sao chép/sử dụng dưới mọi hình thức "
+                      "điện tử khi chưa có văn bản cho phép; không điều về TDM/AI ⇒ «cấm»",
+        "duong_hop_le": "văn bản cho phép của Human Kinetics (Permissions)"},
+    "Japan Endocrine Society (Endocr J — J-STAGE)": {
+        "ket_luan": "cam", "doi": ("10.1507/",), "mien": (),
+        "nguon": "https://www.jstage.jst.go.jp/static/pages/TermsAndPolicies/ForIndividuals/-char/en", "doc_luc": "2026-12-14",
+        "trich": "the approval of the copyright holders is required for reprinting, duplication",
+        "loai_nguon": "Terms of Use (cá nhân) của J-STAGE + trang bài endocrj 68/7 EJ20-0808 (đọc 14/12/2026): bài chỉ mang dòng "
+                      "bản quyền của hội, không giấy phép CC; J-STAGE đòi chủ bản quyền cho phép khi sao chép ⇒ «không rõ ⇒ xử như "
+                      "cấm». J-STAGE là nền tảng dùng chung (mỗi tạp chí/bài một giấy phép) ⇒ KHÔNG khai miền, chỉ khớp tiền tố DOI",
+        "duong_hop_le": "văn bản cho phép của Japan Endocrine Society"},
+    "Japanese Society of Allergology (Arerugi — J-STAGE)": {
+        "ket_luan": "cam", "doi": ("10.15036/",), "mien": (),
+        "nguon": "https://www.jstage.jst.go.jp/article/arerugi/74/5/74_290/_article/-char/ja/", "doc_luc": "2026-12-14",
+        "trich": "© 2025 日本アレルギー学会",
+        "loai_nguon": "Trang bài 10.15036/arerugi.74.290 trên J-STAGE (đọc 14/12/2026): chỉ dòng bản quyền của Hội Dị ứng Nhật, "
+                      "không giấy phép CC, không điều về TDM/AI ⇒ «không rõ ⇒ xử như cấm». Nền tảng dùng chung ⇒ KHÔNG khai miền",
+        "duong_hop_le": "văn bản cho phép của 日本アレルギー学会"},
+    "China Journal of Chinese Materia Medica (CNKI)": {
+        "ket_luan": "cam", "doi": ("10.19540/",), "mien": ("cnki.net",),
+        "nguon": "https://o.oversea.cnki.net/Register/en/UserAgreement.html", "doc_luc": "2026-12-14",
+        "trich": "or conduct text mining (TDM) in any form",
+        "loai_nguon": "User Agreement của CNKI (bản tiếng Anh, đọc 14/12/2026): cấm khai thác văn bản (TDM) dưới mọi hình thức ⇒ "
+                      "«cấm». DOI 10.19540/j.cnki.cjcmm.* (中国中药杂志) phân giải qua link.cnki.net (trang lỗi chứng chỉ khi đọc); "
+                      "tiền tố áp chung, chiều chặt hơn nên an toàn",
+        "duong_hop_le": "văn bản cho phép của CNKI / toà soạn 中国中药杂志"},
+    "Aerzteverlag medinfo AG (Praxis)": {
+        "ket_luan": "cam", "doi": ("10.23785/",), "mien": ("medinfo-verlag.ch",),
+        "nguon": "https://www.medinfo-verlag.ch/verlag/agb/", "doc_luc": "2026-12-14",
+        "trich": "Einspeicherung und Verarbeitung in elektronischen Systemen",
+        "loai_nguon": "AGB của Aerzteverlag medinfo (đọc 14/12/2026): lưu và xử lý nội dung trong hệ điện tử cần NXB cho phép; "
+                      "không giấy phép mở, không điều về TDM/AI ⇒ «cấm». DOI 10.23785/PRAXIS.* đăng ký qua mEDRA",
+        "duong_hop_le": "văn bản cho phép của Aerzteverlag medinfo AG"},
+    "Health Quality Ontario (Ont Health Technol Assess Ser)": {
+        "ket_luan": "cam", "doi": (), "mien": (),
+        "nguon": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11423898/", "doc_luc": "2026-12-14",
+        "trich": "Copyright © King's Printer for Ontario, 2024",
+        "loai_nguon": "Dòng bản quyền của bài (PMC11423898 qua PMC OAI 14/12/2026; bài dashboard PMID 34055111 = PMC8129636 ghi "
+                      "«Queen's Printer for Ontario, 2021»): bản quyền Chính phủ Ontario, không giấy phép CC ⇒ «không rõ ⇒ xử như "
+                      "cấm». Trang ontariohealth.ca/terms-of-use trả 403 — CHƯA ĐỌC nên không khai miền. Bài không DOI ⇒ nhận "
+                      "diện qua NXB_THEO_TAP_CHI",
+        "duong_hop_le": "văn bản cho phép của Ontario Health"},
+    "Società Italiana di Nefrologia (G Ital Nefrol)": {
+        "ket_luan": "cam", "doi": (), "mien": ("giornaleitalianodinefrologia.it",),
+        "nguon": "https://giornaleitalianodinefrologia.it/il-giornale/", "doc_luc": "2026-12-14",
+        "trich": "© 2013-2025 Società Italiana di Nefrologia",
+        "loai_nguon": "Chân trang website Giornale Italiano di Nefrologia (đọc 14/12/2026): bản quyền của hội, không giấy phép CC, "
+                      "không điều về TDM/AI ⇒ «không rõ ⇒ xử như cấm». Bài trong hàng chờ không DOI ⇒ NXB_THEO_TAP_CHI",
+        "duong_hop_le": "văn bản cho phép của Società Italiana di Nefrologia"},
+    "Revue Médicale de Liège (Université de Liège)": {
+        "ket_luan": "cam", "doi": (), "mien": ("rmlg.uliege.be",),
+        "nguon": "https://rmlg.uliege.be/", "doc_luc": "2026-12-14",
+        "trich": "Articles réservés aux abonnés et aux étudiants de la faculté de médecine",
+        "loai_nguon": "Trang chủ Revue Médicale de Liège (đọc 14/12/2026): bài dành cho người đặt mua và sinh viên khoa y, không "
+                      "giấy phép mở, không điều về TDM/AI ⇒ «không rõ ⇒ xử như cấm». Bài không DOI ⇒ NXB_THEO_TAP_CHI",
+        "duong_hop_le": "văn bản cho phép của Revue Médicale de Liège"},
+    "InnoVision Professional Media (Altern Ther Health Med)": {
+        "ket_luan": "cam", "doi": (), "mien": ("alternative-therapies.com",),
+        "nguon": "https://alternative-therapies.com/terms-and-conditions-of-use/", "doc_luc": "2026-12-14",
+        "trich": "download a single copy of such material for your personal, non-commercial use",
+        "loai_nguon": "Terms and conditions of use của alternative-therapies.com (đọc 14/12/2026): chỉ tải MỘT bản cho dùng cá nhân "
+                      "phi thương mại; không giấy phép mở, không điều về TDM/AI ⇒ «cấm». Bài không DOI ⇒ NXB_THEO_TAP_CHI",
+        "duong_hop_le": "văn bản cho phép của InnoVision Professional Media"},
 }
 # GIẤY PHÉP MỞ KHAI Ở CẤP NXB (18/10/2026 — bác sĩ: «Sửa cổng để chấp nhận giấy phép CC khai ở cấp NXB khi đã đọc trang điều
 # khoản»). Bảng RIÊNG, KHÔNG gộp vào DIEU_KHOAN_NXB: bảng đó cố ý chỉ nhận «cấm» (mục khác sẽ miễn khai điều khoản cho mọi bài ở
@@ -680,16 +777,20 @@ DIEU_KHOAN_NXB: dict[str, dict] = {
 # OA: nhận khi URL bản OA nằm trên MIỀN CỦA CHÍNH NXB — không theo tiền tố DOI (10.1532 của The Heart Surgery Forum đăng ký cho
 # Carden Jennings Publishing trên Crossref; IMR Press chỉ lưu hộ bài cũ). `giay_phep` liệt kê MỌI giấy phép áp cho nội dung trên
 # miền đó, theo từ vựng `license` của Unpaywall; tất cả phải là giấy phép mở thì mục mới có hiệu lực. CHỈ ghi điều ĐÃ ĐỌC (nguồn +
-# ngày + trích ≤ 15 từ).
+# ngày + trích ≤ 15 từ). 14/12/2026 thêm hai trường tuỳ chọn: `doi` — tiền tố DOI CHỈ để NHẬN DIỆN NXB của bài khi URL hàng chờ là
+# doi.org (`nxb_giay_phep_mo_theo_doi`); giấy phép vẫn CHỈ áp khi URL trang khớp miền/đường dẫn (`giay_phep_mo_cap_nxb`);
+# `tru_duong_dan` — tiền tố đường dẫn trên miền KHÔNG thuộc câu khai (IMR Press lưu hộ BJHM mà bài cũ có thể là thuê bao).
 GIAY_PHEP_MO_CAP_NXB: dict[str, dict] = {
     "IMR Press": {
-        "mien": ("imrpress.com",),
+        "mien": ("imrpress.com",), "tru_duong_dan": ("/journal/BJHM/",),
         "giay_phep": ("cc-by", "cc-by-nc"),
         "nguon": "https://www.imrpress.com/page/copyright-license", "doc_luc": "2026-10-18",
         "trich": "Authors grant IMR Press a license (Creative Commons Attribution License 4.0)",
         "ghi_chu": "Bài IMR Press xuất bản: CC BY 4.0 (trang Copyright & License, cập nhật 24/12/2025). The Heart Surgery Forum do "
                    "IMR Press xuất bản từ tập 28 số 8 (2025); bài cũ hơn do NXB trước đăng theo CC BY-NC, IMR Press lưu hộ trên "
-                   "imrpress.com (ghi trên trang bài 10.1532/hsf.3547, đọc 18/10/2026) — cả hai đều là giấy phép mở."},
+                   "imrpress.com (ghi trên trang bài 10.1532/hsf.3547, đọc 18/10/2026) — cả hai đều là giấy phép mở. 14/12/2026: "
+                   "LOẠI /journal/BJHM/ — trang British Journal of Hospital Medicine trên imrpress.com ghi bài cũ của NXB trước "
+                   "đăng theo CC BY-NC HOẶC thuê bao ⇒ câu khai cấp NXB không phủ (xem NXB_CHUA_RO)."},
     # Đợt đọc 11/11/2026 — NXB mà toàn bộ nội dung trên miền của mình mang giấy phép mở (đọc trên Chrome của bác sĩ).
     "Psychiatria Polska (KRW PTP)": {
         "mien": ("psychiatriapolska.pl",),
@@ -722,7 +823,7 @@ GIAY_PHEP_MO_CAP_NXB: dict[str, dict] = {
         "ghi_chu": "Câu khai chỉ phủ «MMWR Series» — các trang khác của cdc.gov có thể chứa tài liệu bên thứ ba (doctrine 11/11/2026 "
                    "để MMWR ngoài bảng vì miền rộng hơn câu khai) ⇒ khớp cdc.gov KÈM tiền tố đường dẫn /mmwr/. DOI 10.15585/mmwr.*"},
     "Verduci Editore (Eur Rev Med Pharmacol Sci)": {
-        "mien": ("europeanreview.org",),
+        "mien": ("europeanreview.org",), "doi": ("10.26355/",),
         "giay_phep": ("cc-by-nc-sa", "cc-by-nc-nd"),
         "nguon": "https://www.europeanreview.org/journal-policies-coi-and-licensing", "doc_luc": "2026-12-13",
         "trich": "the Publisher releases all articles under a Creative Commons Attribution-NonCommercial-ShareAlike 4.0",
@@ -737,7 +838,7 @@ GIAY_PHEP_MO_CAP_NXB: dict[str, dict] = {
                    "Europe PMC KHÔNG khớp (khớp theo miền) — mở bản trên who.int. Nội dung bên thứ ba có ghi chú riêng thì theo "
                    "ghi chú đó."},
     "ASIPP (Pain Physician)": {
-        "mien": ("painphysicianjournal.com",),
+        "mien": ("painphysicianjournal.com",), "doi": ("10.36076/",),
         "giay_phep": ("cc-by-nc",),
         "nguon": "https://www.painphysicianjournal.com/journals/about", "doc_luc": "2026-12-13",
         "trich": "We operate under a Creative Commons license (CC-BY-NC)",
@@ -763,6 +864,81 @@ GIAY_PHEP_MO_CAP_NXB: dict[str, dict] = {
                    "liên kết giấy phép CC BY-NC-ND 3.0 ở đầu trang; câu trích ở trang bài 10.2478/rjim-2024-0029 (NXB in trên bài: "
                    "N.G. Lupu Internal Medicine Foundation). DOI 10.2478/rjim-* phân giải sang reference-global.com (trước đây "
                    "sciendo.com — miền đó CHƯA đọc nên không khai). Máy tải thẳng bị 403 ⇒ đi làn Chrome."},
+    # Đợt 14/12/2026 — ứng viên khoảng trống bị chặn «chưa kiểm điều khoản» (đọc trên trình duyệt tích hợp).
+    "AME Publishing Company (Ann Palliat Med)": {
+        "mien": ("apm.amegroups.org", "apm.amegroups.com"), "doi": ("10.21037/apm-",),
+        "giay_phep": ("cc-by-nc-nd",),
+        "nguon": "https://apm.amegroups.org/article/view/78289/html", "doc_luc": "2026-12-14",
+        "trich": "For all open access content, the Creative Commons licensing terms apply",
+        "ghi_chu": "Open Access Statement trên trang bài 10.21037/apm-21-1564 của Annals of Palliative Medicine: CC BY-NC-ND 4.0. "
+                   "Chỉ khai miền con của TẠP CHÍ này — tiền tố 10.21037 dùng cho mọi tạp chí AME, không suy rộng."},
+    "PAGEPress (Arch Ital Urol Androl)": {
+        "mien": ("pagepressjournals.org",), "duong_dan": ("/aiua/",), "doi": ("10.4081/aiua.",),
+        "giay_phep": ("cc-by-nc",),
+        "nguon": "https://www.pagepressjournals.org/aiua/about/submissions", "doc_luc": "2026-12-14",
+        "trich": "PAGEPress has chosen to apply the Creative Commons Attribution NonCommercial 4.0",
+        "ghi_chu": "Mục Copyright Notice của Archivio Italiano di Urologia e Andrologia (CC BY-NC 4.0). pagepressjournals.org lưu "
+                   "nhiều tạp chí ⇒ khớp miền KÈM đường dẫn /aiua/ của riêng tạp chí này."},
+    "IBEPEGE (Arq Gastroenterol — SciELO)": {
+        "mien": ("scielo.br",), "duong_dan": ("/j/ag/", "/journal/ag/"), "doi": ("10.1590/s0004-2803",),
+        "giay_phep": ("cc-by", "cc-by-nc"),
+        "nguon": "https://www.scielo.br/journal/ag/about/", "doc_luc": "2026-12-14",
+        "trich": "O periódico adota a Licença Creative Commons CC-BY 4.0",
+        "ghi_chu": "Trang About của Arquivos de Gastroenterologia trên SciELO Brasil: CC BY 4.0; Crossref ghi CC BY-NC cho bài "
+                   "10.1590/S0004-2803.24612023-154 (trước khi đổi giấy phép) — cả hai đều mở. scielo.br lưu hàng trăm tạp chí ⇒ "
+                   "khớp KÈM đường dẫn của riêng tạp chí; tiền tố 10.1590 dùng chung cho SciELO ⇒ nhận diện bằng nhánh S0004-2803."},
+    "Kare Publishing (Ulus Travma Acil Cerrahi Derg)": {
+        "mien": ("tjtes.org",), "doi": ("10.5505/tjtes.",),
+        "giay_phep": ("cc-by-nc",),
+        "nguon": "https://www.tjtes.org/policies", "doc_luc": "2026-12-14",
+        "trich": "all content is freely available",
+        "ghi_chu": "Trang Policies của Turkish Journal of Trauma & Emergency Surgery: nội dung mở, giấy phép CC BY-NC 4.0 cấp tạp "
+                   "chí; trang bài năm 2015 (10.5505/tjtes.2015.05995) không ghi giấy phép riêng. tjtes.org là site riêng của tạp "
+                   "chí. DOI phân giải sang journalagent.com/travma/ — xem mục kế."},
+    "Kare Publishing (Ulus Travma Acil Cerrahi Derg — bản journalagent.com)": {
+        "mien": ("journalagent.com",), "duong_dan": ("/travma/",),
+        "giay_phep": ("cc-by-nc",),
+        "nguon": "https://www.tjtes.org/policies", "doc_luc": "2026-12-14",
+        "trich": "all content is freely available",
+        "ghi_chu": "Cùng câu khai của tjtes.org cho bản PDF của tạp chí trên nền journalagent.com (doi.org/10.5505/tjtes.2015.05995 "
+                   "chuyển tới journalagent.com/travma/pdfs/…). journalagent.com lưu nhiều tạp chí ⇒ khớp KÈM đường dẫn /travma/."},
+}
+# NXB của bài KHÔNG có DOI — nhận diện theo TÊN TẠP CHÍ (viết tắt NLM, trường `tap_chi` của ứng viên khoảng trống; trường `source`
+# của mục dashboard). Mỗi mục trỏ một khoá của DIEU_KHOAN_NXB / TDM_CHO_PHEP_LUU / GIAY_PHEP_MO_CAP_NXB, kèm căn cứ ánh xạ. CHỈ
+# dùng khi bài không có DOI (`phien_uy_quyen_chrome.nxb_cua_lan`) — DOI luôn thắng. So sau khi chuẩn hoá (bỏ dấu, chữ thường, dấu
+# câu thành khoảng trắng): bằng nhau, hoặc tên tạp chí là một CỤM TỪ TRỌN trong chuỗi nguồn dài hơn.
+NXB_THEO_TAP_CHI: dict[str, dict] = {
+    "BMJ Clin Evid": {"nxb": "BMJ Publishing Group",
+                      "can_cu": "PMC OAI của PMC3275153 và PMC4711893 (14/12/2026): «© BMJ Publishing Group Ltd», không giấy phép "
+                                "CC; tạp chí đã ngừng, toàn văn chỉ còn trên PMC"},
+    "Pain Physician": {"nxb": "ASIPP (Pain Physician)",
+                       "can_cu": "tạp chí của American Society of Interventional Pain Physicians; bài trong PubMed thường không DOI"},
+    "Ont Health Technol Assess Ser": {"nxb": "Health Quality Ontario (Ont Health Technol Assess Ser)",
+                                      "can_cu": "PMC OAI PMC11423898 · PMC8129636 (14/12/2026): bản quyền Printer for Ontario"},
+    "G Ital Nefrol": {"nxb": "Società Italiana di Nefrologia (G Ital Nefrol)",
+                      "can_cu": "giornaleitalianodinefrologia.it — tạp chí của Società Italiana di Nefrologia (14/12/2026)"},
+    "Rev Med Liege": {"nxb": "Revue Médicale de Liège (Université de Liège)",
+                      "can_cu": "rmlg.uliege.be — tạp chí của khoa y Université de Liège (14/12/2026)"},
+    "Altern Ther Health Med": {"nxb": "InnoVision Professional Media (Altern Ther Health Med)",
+                               "can_cu": "alternative-therapies.com/about-us — InnoVision Professional Media (14/12/2026)"},
+    "Eur Rev Med Pharmacol Sci": {"nxb": "Verduci Editore (Eur Rev Med Pharmacol Sci)",
+                                  "can_cu": "europeanreview.org — Verduci Editore; DOI 10.26355 qua mEDRA thường vắng trong PubMed"},
+}
+# NXB CHƯA RÕ ĐIỀU KHOẢN — đã thử đọc mà không kết luận được (trang chặn bot, câu khai không phủ bài). KHÔNG phải «cấm» (không vào
+# DIEU_KHOAN_NXB — mục ở đó miễn khai `dieu_khoan` cho bài ở `--nap`), KHÔNG phải giấy phép mở: bài giữ ✗ kèm LÝ DO trong hàng
+# chờ thay cho «NXB chưa có trong bảng điều khoản» vô danh. Đọc được điều khoản thì dời mục sang bảng đúng qua PR.
+NXB_CHUA_RO: dict[str, dict] = {
+    "Royal Society of Chemistry (RSC)": {
+        "doi": ("10.1039/",), "thu_luc": "2026-12-14",
+        "da_thu": ("https://www.rsc.org/policies-information/terms-and-conditions/", "https://pubs.rsc.org/en/content/termsofuse",
+                   "https://www.rsc.org/journals-books-databases/librarians-information/products-prices/text-and-data-mining/"),
+        "ly_do": "trang điều khoản rsc.org/pubs.rsc.org trả 403 (Cloudflare) cho trình duyệt tích hợp và WebFetch — chưa đọc được; "
+                 "bác sĩ mở trên Chrome rồi đọc lại"},
+    "British Journal of Hospital Medicine (BJHM)": {
+        "doi": ("10.12968/hmed.",), "thu_luc": "2026-12-14",
+        "da_thu": ("https://www.imrpress.com/journal/BJHM", "https://www.imrpress.com/journal/BJHM/86/7/10.12968/hmed.2024.0716"),
+        "ly_do": "tạp chí chuyển từ Mark Allen sang IMR Press từ 2025; trang BJHM trên imrpress.com ghi bài cũ đăng theo CC BY-NC "
+                 "HOẶC thuê bao, không nói bài nào ⇒ không áp giấy phép mở cấp NXB của IMR Press"},
 }
 # NXB mà CHÍNH điều khoản cho phép LƯU bản sao để khai thác văn bản và dữ liệu (TDM) phi thương mại (12/11/2026 — bác sĩ ra lệnh
 # trong chat: «Thêm Cambridge vào làn Chrome»). Bảng RIÊNG thứ ba, KHÔNG gộp vào DIEU_KHOAN_NXB (bảng đó cố ý chỉ nhận «cấm»: mục
@@ -897,7 +1073,10 @@ def nxb_cua(doi: str = "", url: str = "", tieu_de: str = "") -> tuple[str | None
         return ten, DIEU_KHOAN_NXB[ten]
     doi, h = (doi or "").lower(), _mien(url)
     for ten, d in DIEU_KHOAN_NXB.items():
-        if any(doi.startswith(t) for t in d["doi"]) or (h and any(h == m or h.endswith("." + m) for m in d["mien"])):
+        # `doi_tru` (14/12/2026): nhánh của tiền tố đã rời NXB (10.12968/hmed. — BJHM sang IMR Press) KHÔNG khớp theo DOI; miền
+        # của NXB vẫn khớp (bản trên nền tảng của chính NXB vẫn theo điều khoản NXB đó).
+        khop_doi = any(doi.startswith(t) for t in d["doi"]) and not any(doi.startswith(t) for t in d.get("doi_tru") or ())
+        if khop_doi or (h and any(h == m or h.endswith("." + m) for m in d["mien"])):
             return ten, d
     return None, None
 
@@ -913,6 +1092,52 @@ def giay_phep_mo_cap_nxb(url: str = "") -> tuple[str | None, dict | None]:
         return None, None
     for ten, d in GIAY_PHEP_MO_CAP_NXB.items():
         if any(h == m or h.endswith("." + m) for m in d["mien"]) and _dung_duong_dan(url, d.get("duong_dan")):
+            if d.get("tru_duong_dan") and _dung_duong_dan(url, d["tru_duong_dan"]):
+                continue   # 14/12/2026: phần miền KHÔNG thuộc câu khai (IMR Press · /journal/BJHM/)
+            return ten, d
+    return None, None
+
+
+def nxb_giay_phep_mo_theo_doi(doi: str = "") -> tuple[str | None, dict | None]:
+    """(tên NXB, mục) của GIAY_PHEP_MO_CAP_NXB theo trường `doi` (tiền tố) — CHỈ NHẬN DIỆN NXB cho hàng chờ có URL doi.org.
+
+    KHÔNG cấp giấy phép: người gọi (phiên lưu bản sao) vẫn đòi `giay_phep_mo_cap_nxb(url_trang)` trả ĐÚNG NXB này (14/12/2026)."""
+    doi = (doi or "").lower()
+    if not doi:
+        return None, None
+    for ten, d in GIAY_PHEP_MO_CAP_NXB.items():
+        if any(doi.startswith(t) for t in d.get("doi") or ()):
+            return ten, d
+    return None, None
+
+
+def _chuan_tap_chi(s: str) -> str:
+    """Tên tạp chí chuẩn hoá để so: bỏ dấu (Liège → liege), chữ thường, mọi ký tự không phải chữ/số thành một khoảng trắng."""
+    s = unicodedata.normalize("NFKD", str(s or ""))
+    s = "".join(c for c in s if not unicodedata.combining(c)).lower()
+    return " ".join(re.sub(r"[^0-9a-z]+", " ", s).split())
+
+
+def nxb_theo_tap_chi(tap_chi: str = "") -> tuple[str | None, dict | None]:
+    """(tên NXB, mục ánh xạ) cho bài KHÔNG DOI theo tên tạp chí (NXB_THEO_TAP_CHI). Khớp khi tên chuẩn hoá BẰNG khoá, hoặc khoá là
+    một cụm từ TRỌN trong chuỗi (trường `source` của dashboard: «Ontario Health (Quality). Ont Health Technol Assess Ser. 2021»)
+    — «Pain Physicians Today» không khớp «Pain Physician». Không khớp ⇒ (None, None)."""
+    s = _chuan_tap_chi(tap_chi)
+    if not s:
+        return None, None
+    for khoa, m in NXB_THEO_TAP_CHI.items():
+        k = _chuan_tap_chi(khoa)
+        if k and (s == k or f" {k} " in f" {s} "):
+            return m["nxb"], m
+    return None, None
+
+
+def nxb_chua_ro(doi: str = "", tap_chi: str = "") -> tuple[str | None, dict | None]:
+    """(tên, mục) của NXB_CHUA_RO theo tiền tố DOI (hoặc tên tạp chí khi mục khai `tap_chi`); không khớp ⇒ (None, None)."""
+    doi, s = (doi or "").lower(), _chuan_tap_chi(tap_chi)
+    for ten, d in NXB_CHUA_RO.items():
+        if (doi and any(doi.startswith(t) for t in d.get("doi") or ())) or \
+                (s and any(_chuan_tap_chi(t) == s for t in d.get("tap_chi") or ())):
             return ten, d
     return None, None
 
