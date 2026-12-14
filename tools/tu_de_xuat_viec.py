@@ -995,6 +995,19 @@ def giac_quan_endnote(tinh_trang=None) -> list[tuple[int, str, str, str]]:
     if gd.get("treo"):  # 🔴 (03/11/2026): giao dịch treo 22 giờ từng bị cuộn lại khi EndNote khởi động lại
         ra.insert(0, (0, "👤", f"Thư viện EndNote: {gd.get('mo_ta') or 'EndNote giữ giao dịch ghi treo'}",
                       "python3 tools/endnote_suc_khoe.py"))
+    # 14/12/2026: phiên EndNote KẸT GHI (lệnh ghi chạy không lỗi mà không lưu — 13/12 và 14/12) do một lượt ghi phát hiện, nhớ qua
+    # các lượt ở `~/.ebm-endnote-ket-ghi.json` (`tools/endnote_ket_ghi.py`). Trước đó dấu hiệu chỉ nằm trong lượt rồi mất ⇒ hòm việc
+    # im lặng như xanh (KN-06). Khoá vắng (bản cũ) ⇒ không suy gì; `khong_do_duoc` ⇒ giác quan chết, KHÔNG phải «không kẹt».
+    kg = kq.get("ket_ghi")
+    if isinstance(kg, dict):
+        tt = kg.get("trang_thai")
+        lenh_kg = kg.get("lenh") or "python3 tools/endnote_ket_ghi.py"
+        if tt == "ket_ghi":
+            ra.insert(0, (0, "👤", f"Thư viện EndNote: {kg.get('mo_ta') or 'phiên EndNote đang kẹt ghi'}", lenh_kg))
+        elif tt == "da_khoi_dong_lai":
+            ra.append((1, "🛎", f"Thư viện EndNote: {kg.get('mo_ta') or 'EndNote đã khởi động lại sau lần kẹt ghi'}", lenh_kg))
+        elif tt == "khong_do_duoc":
+            _ghi_chet(["", "trạng thái kẹt ghi EndNote"], str(kg.get("mo_ta") or "không đo được")[:120])
     for n in kq.get("nhom_cho_thung_rac") or []:
         ra.append((2, "👤", f"Nhóm EndNote «{n['ten']}» còn {n['con_o_thu_vien']}/{n['tong']} bản ghi chờ bác sĩ chuyển vào thùng rác",
                    "bấm đúp «Chuyen Nhom Vao Thung Rac.command» ở gốc repo"))

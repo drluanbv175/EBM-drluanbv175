@@ -135,7 +135,9 @@
         "tools/test_endnote_giao_dich_treo_20261103.py::test_khoa_ghi_tu_choi_khi_treo_truoc_khi_lay_khoa",
         "tools/test_endnote_khong_post_nhom_da_co_20261024.py::test_endnote_mac_khong_post_vao_ten_da_co_nhom", "tools/test_dien_pmid_endnote_20261203.py::test_chay_kho_phan_loai_dung_tung_ca_va_khong_ghi_gi", "tools/test_dien_pmid_endnote_20261203.py::test_truong_doi_giua_luc_do_va_luc_ghi_thi_bo_qua_ban_do", "tools/test_endnote_gan_phien_ket_ghi_20261213.py::test_lo_dung_o_ban_dau_tien_hong_va_mang_pmid_con_cho",
         "BH165", "BH169", "BH170", "BH177",
-        "tools/test_hop_thu_duet_20261213.py::test_endnote_dang_khoa_huy_ca_luot"
+        "tools/test_hop_thu_duet_20261213.py::test_endnote_dang_khoa_huy_ca_luot",
+        "tools/test_endnote_ket_ghi_20261214.py::test_cua_ghi_chan_khi_cung_phien_con_ket",
+        "tools/test_endnote_ket_ghi_20261214.py::test_ghi_truong_bo_luot_khi_cua_chan_khong_gui_lenh"
       ]},
       "obsidian": {"chot": [
         "tools/test_xuat_obsidian_20261201.py::test_chay_thu_khong_ghi_vault",
@@ -197,7 +199,18 @@
     "KN-06": {
       "endnote": {"chot": [
         "tools/test_endnote_ket_noi_20261019.py::test_giac_quan_endnote_canh_bao_va_nhom_cho_hay_chet_khi_khong_do_duoc",
-        "tools/test_endnote_giao_dich_treo_20261103.py::test_hom_viec_xep_giao_dich_treo_uu_tien_0", "tools/test_mo_toan_van_endnote_20261203.py::test_hom_viec_nhac_dien_pmid_dung_o_trong_ca_nguon_ap_dung_lan_de_tai", "tools/test_mo_toan_van_endnote_20261203.py::test_hom_viec_chi_ma_wos_hoac_anh_cu_khong_nhac", "tools/test_mo_nhanh_moi_ho_so_20261203.py::test_hom_viec_nhac_tltk_de_tai_chua_co_toan_van_chi_dem_tep_toan_van", "tools/test_mo_nhanh_moi_ho_so_20261203.py::test_hom_viec_du_toan_van_anh_cu_hoac_endnote_khong_do_thi_im", "tools/test_ket_noi_n1_n6_20261205.py::test_giac_quan_dong_nhom_va_rw_duong_tinh"
+        "tools/test_endnote_giao_dich_treo_20261103.py::test_hom_viec_xep_giao_dich_treo_uu_tien_0", "tools/test_mo_toan_van_endnote_20261203.py::test_hom_viec_nhac_dien_pmid_dung_o_trong_ca_nguon_ap_dung_lan_de_tai", "tools/test_mo_toan_van_endnote_20261203.py::test_hom_viec_chi_ma_wos_hoac_anh_cu_khong_nhac", "tools/test_mo_nhanh_moi_ho_so_20261203.py::test_hom_viec_nhac_tltk_de_tai_chua_co_toan_van_chi_dem_tep_toan_van", "tools/test_mo_nhanh_moi_ho_so_20261203.py::test_hom_viec_du_toan_van_anh_cu_hoac_endnote_khong_do_thi_im", "tools/test_ket_noi_n1_n6_20261205.py::test_giac_quan_dong_nhom_va_rw_duong_tinh",
+        "tools/test_endnote_ket_ghi_20261214.py::test_ghi_nhan_roi_cung_phien_la_ket_ghi",
+        "tools/test_endnote_ket_ghi_20261214.py::test_endnote_da_thoat_hay_khoi_dong_lai_khong_con_ket",
+        "tools/test_endnote_ket_ghi_20261214.py::test_tep_hong_khong_bao_gio_la_khong_ket",
+        "tools/test_endnote_ket_ghi_20261214.py::test_ca_lo_ghi_truong_khong_khop_ghi_nhan_ket",
+        "tools/test_endnote_ket_ghi_20261214.py::test_gan_tep_hong_ghi_nhan_roi_nem",
+        "tools/test_endnote_ket_ghi_20261214.py::test_ghi_truong_khop_xac_nhan_het_ket",
+        "tools/test_endnote_ket_ghi_20261214.py::test_hom_viec_ket_ghi_la_uu_tien_0",
+        "tools/test_endnote_ket_ghi_20261214.py::test_hom_viec_khong_do_duoc_la_giac_quan_chet",
+        "tools/test_endnote_ket_ghi_20261214.py::test_suc_khoe_mo_dun_hong_la_khong_do_duoc",
+        "tools/test_endnote_ket_ghi_20261214.py::test_nhap_khong_bai_nao_vao_ghi_nhan_ket_kem_lenh_chay_lai",
+        "tools/test_endnote_ket_ghi_20261214.py::test_nhap_co_bai_vao_xac_nhan_het_ket"
       ]},
       "obsidian": {"chot": [
         "tools/test_obsidian_giac_quan_hom_viec_20261201.py::test_chua_bat_obsidian_khong_dong_nao_va_khong_phai_giac_quan_chet",
@@ -289,7 +302,9 @@
         "tools/test_ket_noi_n1_n6_20261205.py::test_doc_nhom_de_tai_loi_thanh_khong_do_duoc",
         "tools/test_endnote_gan_phien_ket_ghi_20261213.py::test_su_co_13_12_phien_ket_ghi_main_noi_cach_chua_va_lenh_chay_lai",
         "tools/test_hop_thu_duet_20261213.py::test_ke_hoach_endnote_va_doi_chieu_ba_noi",
-        "tools/test_hop_thu_duet_20261213.py::test_cau_endnote_dung_hop_dong_cam_bien_that"
+        "tools/test_hop_thu_duet_20261213.py::test_cau_endnote_dung_hop_dong_cam_bien_that",
+        "tools/test_endnote_ket_ghi_20261214.py::test_nhap_hut_ca_lo_noi_ket_ghi_truoc",
+        "tools/test_endnote_ket_ghi_20261214.py::test_cuoi_luot_in_mot_dong_do_khi_con_ket"
       ]},
       "obsidian": {"chot": [
         "tools/test_xuat_obsidian_20261201.py::test_buoc_10_phong_nen_khi_binh_thuong_va_khong_doi_rc_final",
