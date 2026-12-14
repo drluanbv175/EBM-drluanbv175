@@ -965,6 +965,9 @@ CACH_CHUA_KET_GHI = ("thoát hẳn EndNote (⌘Q — không chỉ đóng cửa s
                      "đã đo 13/12/2026: đóng cửa sổ không đỡ, khởi động lại EndNote thì ghi được ngay")
 
 
+LOI_DOC_LAI = "đọc lại không khớp nội dung vừa ghi"
+
+
 class EndNoteBoQuaGhi(RuntimeError):
     """EndNote chạy lệnh ghi «File Attachments» KHÔNG lỗi nhưng đọc lại không có tệp vừa ghi — phiên EndNote đang bỏ qua lệnh
     ghi (13/12/2026: 7/7 lần gắn hỏng «đọc lại ''» tới khi khởi động lại EndNote). Mang các PMID còn chờ gắn (người gọi in lệnh
@@ -977,6 +980,37 @@ class EndNoteBoQuaGhi(RuntimeError):
         super().__init__(f"{thong_bao} — EndNote nhận lệnh ghi mà không lưu"
                          + (f"; cửa sổ phụ đang HIỆN: {' · '.join(hien[:6])} — đóng nó trước" if hien else "")
                          + f"; {CACH_CHUA_KET_GHI}")
+
+
+def _ket_ghi():
+    """Mô-đun `tools/endnote_ket_ghi.py` (14/12/2026: nhớ trạng thái «phiên EndNote kẹt ghi» qua các lượt) — None khi nạp hỏng
+    (không bao giờ làm hỏng lượt ghi; KN-09)."""
+    m = sys.modules.get("_ekg_nap")
+    if m is None:
+        try:
+            sp = importlib.util.spec_from_file_location("_ekg_nap", Path(__file__).resolve().parent / "endnote_ket_ghi.py")
+            m = importlib.util.module_from_spec(sp)
+            sp.loader.exec_module(m)
+            m = sys.modules.setdefault("_ekg_nap", m)
+        except Exception as e:  # noqa: BLE001
+            print(f"⚠ không nạp được endnote_ket_ghi.py ({type(e).__name__}) — không ghi nhớ được trạng thái kẹt ghi",
+                  file=sys.stderr)
+            return None
+    return m
+
+
+def bao_ket_ghi(nguon: str, chi_tiet: str, mau: list[str] | None = None, lenh: str | None = None) -> None:
+    """Ghi nhận DẤU HIỆU phiên EndNote kẹt ghi để giác quan hòm việc và cửa ghi thấy được ở các lượt sau (KN-06)."""
+    m = _ket_ghi()
+    if m is not None:
+        m.ghi_ket_ghi(nguon, chi_tiet, mau, lenh=lenh)
+
+
+def bao_ghi_duoc(nguon: str) -> None:
+    """Một lần ghi đọc lại khớp ⇒ hết kẹt (mô-đun chỉ ghi tệp khi đang kẹt)."""
+    m = _ket_ghi()
+    if m is not None:
+        m.xac_nhan_ghi_duoc(nguon)
 
 
 class EndNoteMac:
@@ -1098,7 +1132,12 @@ class EndNoteMac:
         Thiếu mô-đun khoá (cây cũ) ⇒ ghi như trước kèm một dòng cảnh báo — không làm hỏng dây chuyền."""
         kg = nap_khoa_ghi()
         if kg:  # giao dịch EndNote treo ⇒ GiaoDichEndNoteTreo (03/11/2026) — bỏ lượt ghi như khi bác sĩ đang dùng
-            kg.cho_phep_ghi(getattr(self, "ung_dung", "EndNote"), ly_do, getattr(self, "thu_vien", None))
+            try:
+                kg.cho_phep_ghi(getattr(self, "ung_dung", "EndNote"), ly_do, getattr(self, "thu_vien", None))
+            except Exception as e:  # 14/12/2026: phiên đang kẹt ghi (đã phát hiện ở lượt trước) ⇒ lỗi mang cách chữa đã đo
+                if type(e).__name__ == "EndNoteDangKetGhi":
+                    raise EndNoteBoQuaGhi(f"{getattr(e, 'ngan', str(e))} — bỏ lượt «{ly_do}»") from e
+                raise
 
     def nhap(self, tep_xml: Path) -> None:
         self._truoc_khi_ghi("nhập trích dẫn mới")
@@ -1159,7 +1198,9 @@ class EndNoteMac:
         doc_lai = self._chay('set field "File Attachments" of record (item 1 of argv) to (item 2 of argv)\n'
                              'return field "File Attachments" of record (item 1 of argv)', ma, url)
         if doc_lai.strip() != url:
+            bao_ket_ghi("gan_tep", f"gắn tệp cho {ma}: đọc lại {doc_lai[:60]!r}", [ma])
             raise EndNoteBoQuaGhi(f"EndNote không nhận tệp đính kèm cho {ma}: đọc lại {doc_lai[:120]!r}", self.ten_cua_so())
+        bao_ghi_duoc("gan_tep")
 
     def them_tep(self, ma: str, url: str) -> None:
         """THÊM một tệp vào «File Attachments» mà GIỮ mọi tệp đang có (vd chỉ có PDF tóm tắt chứng cứ, chưa có toàn văn —
@@ -1177,7 +1218,11 @@ class EndNoteMac:
             self._chay(lenh, ma, "\r".join(cu))
             tb = f"EndNote không giữ đủ tệp đính kèm cho {ma} — đã ghi trả {len(cu)} tệp cũ"
             # Tệp mới không vào ⇒ EndNote bỏ qua lệnh ghi (cùng hiện tượng 13/12); tệp mới vào mà mất tệp cũ ⇒ lỗi khác.
-            raise EndNoteBoQuaGhi(tb, cua_so) if url not in con else RuntimeError(tb)
+            if url not in con:
+                bao_ket_ghi("them_tep", f"thêm tệp cho {ma}: tệp mới không vào", [ma])
+                raise EndNoteBoQuaGhi(tb, cua_so)
+            raise RuntimeError(tb)
+        bao_ghi_duoc("them_tep")
 
     def doc_truong(self, ids: list[str], truong: str) -> dict[str, str]:
         """{mã bản ghi: nội dung trường} — ngăn bằng ký tự điều khiển 30/31 vì trường (Abstract) có xuống dòng.
@@ -1202,13 +1247,23 @@ class EndNoteMac:
                 'repeat with i from 2 to (count of argv) by 2\nset r to item i of argv\n'
                 'set field f of record r to (item (i + 1) of argv)\n'
                 'set out to out & (field f of record r) & RS\nend repeat\nreturn out')
-        self._truoc_khi_ghi(f"ghi trường «{truong}» cho {len(cap)} bản ghi")
+        try:
+            self._truoc_khi_ghi(f"ghi trường «{truong}» cho {len(cap)} bản ghi")
+        except EndNoteBoQuaGhi as e:  # 14/12/2026: phiên đang kẹt ghi ⇒ không ghi, trả lý do cho TỪNG bản ghi như hợp đồng
+            return {ma: f"bỏ qua — {e}"[:240] for ma, _ in cap}
         try:
             doc_lai = self._chay(than, truong, *[x for p in cap for x in p]).split("\x1e")
         except RuntimeError as e:  # lỗi giữa lô: không biết bản nào đã ghi — lượt sau đọc lại và ghi tiếp
             return {ma: f"AppleScript lỗi giữa lô: {e}"[:200] for ma, _ in cap}
-        return {ma: ("" if k < len(doc_lai) and chuan(doc_lai[k]) == chuan(gt) else "đọc lại không khớp nội dung vừa ghi")
-                for k, (ma, gt) in enumerate(cap)}
+        kq = {ma: ("" if k < len(doc_lai) and chuan(doc_lai[k]) == chuan(gt) else LOI_DOC_LAI)
+              for k, (ma, gt) in enumerate(cap)}
+        # 14/12/2026: CẢ lô ≥ 2 lần ghi đều đọc lại không khớp = dấu hiệu phiên kẹt ghi (một bản lệch lẻ là lỗi nội dung)
+        if len(kq) >= 2 and all(v == LOI_DOC_LAI for v in kq.values()):
+            bao_ket_ghi(f"ghi_truong:{truong}", f"ghi trường «{truong}»: {len(kq)}/{len(kq)} lần đọc lại không khớp",
+                        list(kq)[:10])
+        elif any(v == "" for v in kq.values()):
+            bao_ghi_duoc(f"ghi_truong:{truong}")
+        return kq
 
     def hien_ban_ghi(self, rec: list[int], *, trong_phien_gan_tag: bool = False) -> None:
         """Đưa EndNote lên trước, CHỈ hiện và tô sáng các bản ghi này (cho bác sĩ ⌘A rồi kéo vào nhóm). Không ghi gì.
@@ -1707,6 +1762,14 @@ def nap_chu_de(dash: Path, *, endnote, ap_dung: bool, kho: Path | None, doc_data
 
     theo_pm, theo_doi, chua_vao = tra_ban_ghi_sau_nhap(endnote, dd, [d for d, _m in nguon_nhap], ma_cua)
     bc["nhap_thuc"] = len(nguon_nhap) - len(chua_vao)
+    if nguon_nhap and ap_dung:  # 14/12/2026: nhập mà KHÔNG bài nào vào = dấu hiệu phiên kẹt ghi; có bài vào = ghi được
+        if bc["nhap_thuc"] == 0:
+            bao_ket_ghi("nhap", f"nhập {len(nguon_nhap)} trích dẫn, 0 bài vào thư viện ({dash.name})",
+                        [_nhan_dinh_danh(m.get("pmid") or d.get("pmid"), m.get("doi") or d.get("doi"))
+                         for d, m in nguon_nhap][:10],
+                        lenh=f"python3 tools/nap_endnote_chu_de.py --file \"{dash}\" --ap-dung")
+        else:
+            bao_ghi_duoc("nhap")
     if chua_vao:
         hut = {id(d) for d in chua_vao}
         bc["nhap_hut"] = [_nhan_dinh_danh(m.get("pmid") or d.get("pmid"), m.get("doi") or d.get("doi"))
@@ -1890,11 +1953,14 @@ def _in_bao_cao(bc: dict) -> None:
         print(f"   🔴 NHẬP HỤT: {len(hut)}/{bc['nhap_moi']} trích dẫn KHÔNG có trong thư viện sau lệnh nhập của EndNote — "
               f"{', '.join(hut[:8])}{' …' if len(hut) > 8 else ''}")
         cs = [c for c in bc.get("cua_so_endnote") or [] if not c.lower().endswith(".enl")]  # bỏ cửa sổ thư viện
+        # 14/12/2026: lời «đóng cửa sổ phụ» từng đứng TRƯỚC — chẩn đoán đã bị bác bỏ 13/12 (hai cửa sổ Preferences ẩn có ở mọi
+        # phiên). Cả lô không bài nào vào ⇒ dấu hiệu phiên kẹt ghi: nói cách chữa ĐÃ ĐO trước.
+        if not bc.get("nhap_thuc"):
+            print(f"     Cả lô không bài nào vào ⇒ dấu hiệu phiên EndNote KẸT GHI (đã ghi nhận cho hòm việc): {CACH_CHUA_KET_GHI}.")
         if cs:
-            print(f"     Cửa sổ EndNote đang hiện: {' · '.join(cs[:6])} — hộp thoại đang hiện có thể chặn lệnh nhập.")
-        print("     Đóng cửa sổ phụ/hộp thoại trong EndNote rồi chạy lại lệnh này (công cụ tra trước khi nhập nên không "
-              "nhập trùng bài đã vào); PDF vừa đặt cho các bài hụt đã được dọn.")
-        print(f"     Vẫn hụt ⇒ {CACH_CHUA_KET_GHI}.")
+            print(f"     Cửa sổ EndNote đang hiện: {' · '.join(cs[:6])} — đóng hộp thoại đang mở rồi chạy lại.")
+        print("     Chạy lại lệnh này sau khi chữa (công cụ tra trước khi nhập nên không nhập trùng bài đã vào); PDF vừa đặt cho "
+              "các bài hụt đã được dọn." + ("" if not bc.get("nhap_thuc") else f" Vẫn hụt ⇒ {CACH_CHUA_KET_GHI}."))
     for x in loai_tru:
         print(f"   ⊘ bỏ qua theo danh sách loại trừ của bác sĩ: {x['dinh_danh']} — «{x['ly_do']}» ({x['ngay']})")
         if x.get("con_trong_thu_vien"):
@@ -2448,11 +2514,34 @@ def main(argv: list[str] | None = None) -> int:
               f"  3. hoặc trong EndNote: chọn nhóm «{tien_to}…» → References → Find Full Text (quyền truy cập của bác sĩ).")
     if a.ap_dung and endnote is not None:
         bao_gan_tag(endnote.thu_vien)
+    if endnote is not None:
+        bao_trang_thai_ket_ghi()
     if not a.ap_dung:
         print("Chạy khô — chưa nhập gì. Thêm --ap-dung để nạp thật.")
     if a.json:
         print(json.dumps(ket_qua, ensure_ascii=False, indent=2, default=str))
     return ma_thoat_nap(ket_qua)
+
+
+def bao_trang_thai_ket_ghi(danh_gia=None) -> str:
+    """Cuối lượt: phiên EndNote còn ĐANG kẹt ghi (phát hiện ở lượt này hay lượt trước, cùng phiên EndNote) ⇒ MỘT dòng 🔴 kèm
+    cách chữa đã đo và lệnh chạy lại (14/12/2026 — trước đó dấu hiệu chỉ nằm trong lượt rồi mất; KN-06). Không kẹt ⇒ im."""
+    try:
+        if danh_gia is None:
+            m = _ket_ghi()
+            if m is None:
+                return ""
+            danh_gia = m.danh_gia
+        kq = danh_gia()
+    except Exception as e:  # noqa: BLE001 — báo cáo phụ, không làm sập lượt nạp
+        dong = f"⚪ trạng thái kẹt ghi EndNote: không đo được ({type(e).__name__}: {str(e)[:120]})"
+        print(dong)
+        return dong
+    if (kq or {}).get("trang_thai") != "ket_ghi":
+        return ""
+    dong = f"🔴 {kq.get('mo_ta', 'phiên EndNote đang kẹt ghi')} — sau đó chạy lại: {kq.get('lenh', '')}".rstrip(": ")
+    print(dong)
+    return dong
 
 
 def bao_gan_tag(thu_vien: Path) -> str:

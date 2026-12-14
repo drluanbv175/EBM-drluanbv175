@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import argparse
 import html
+import importlib.util
 import json
 import os
 import re
@@ -635,7 +636,26 @@ def tinh_trang(thu_vien: Path | None = None) -> dict:
     except (OSError, sqlite3.Error, ValueError) as e:
         kq["cho_vao_nhom"] = None  # KHÔNG ĐO ĐƯỢC — khác «không còn bài chờ»
         kq["canh_bao"].append(f"không đọc được hàng chờ đưa vào nhóm: {type(e).__name__}")
+    kq["ket_ghi"] = danh_gia_ket_ghi()
     return kq
+
+
+def danh_gia_ket_ghi(danh_gia=None) -> dict:
+    """Khoá RIÊNG `ket_ghi` (14/12/2026 — `tools/endnote_ket_ghi.py`): phiên EndNote kẹt ghi đã được một lượt ghi phát hiện
+    mà CHƯA khởi động lại ⇒ 🔴 (giác quan hòm việc đọc khoá này). Mô-đun hỏng/không đo được ⇒ `khong_do_duoc`, KHÔNG BAO GIỜ
+    coi là «không kẹt»."""
+    try:
+        if danh_gia is None:
+            sp = importlib.util.spec_from_file_location("_ekg_sk", Path(__file__).resolve().parent / "endnote_ket_ghi.py")
+            m = importlib.util.module_from_spec(sp)
+            sp.loader.exec_module(m)
+            danh_gia = m.danh_gia
+        kq = danh_gia()
+        if not isinstance(kq, dict) or "trang_thai" not in kq:
+            raise ValueError("kết quả sai khuôn")
+        return kq
+    except Exception as e:  # noqa: BLE001 — cảm biến hỏng phải hiện ra (KN-06)
+        return {"trang_thai": "khong_do_duoc", "mo_ta": f"không đo được trạng thái kẹt ghi: {type(e).__name__}"}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -644,6 +664,8 @@ def main(argv: list[str] | None = None) -> int:
     a = ap.parse_args(argv)
     kq = tinh_trang()
     treo = bool((kq.get("giao_dich_mo") or {}).get("treo"))
+    kg = kq.get("ket_ghi") or {}
+    ket = kg.get("trang_thai") == "ket_ghi"
     if a.json:
         print(json.dumps(kq, ensure_ascii=False, indent=1))
     elif not kq.get("do_duoc"):
@@ -655,6 +677,10 @@ def main(argv: list[str] | None = None) -> int:
             print(f"  {dem['trong_thu_vien']} bản ghi · {dem['co_tep']} có tệp đính kèm · {dem['thung_rac']} trong thùng rác")
         if treo:
             print(f"  🔴 {kq['giao_dich_mo']['mo_ta']}")
+        if ket:
+            print(f"  🔴 {kg['mo_ta']}")
+        elif kg.get("trang_thai") in ("da_khoi_dong_lai", "khong_do_duoc"):
+            print(f"  {'🛎' if kg['trang_thai'] == 'da_khoi_dong_lai' else '⚪'} {kg['mo_ta']}")
         for c in kq["canh_bao"]:
             print(f"  🟠 {c}")
         for n in kq.get("nhom_cho_thung_rac") or []:
@@ -666,11 +692,11 @@ def main(argv: list[str] | None = None) -> int:
         for n in kq.get("cho_vao_nhom") or []:
             print(f"  👤 {len(n['rec'])} bản ghi chờ bác sĩ đưa vào nhóm «{n['ten'][:80]}» — "
                   "python3 tools/nap_endnote_chu_de.py --cho-vao-nhom")
-        if not kq["canh_bao"] and not treo:
-            print("  🟢 không có bản sao xung đột, không có tệp chỉ còn trên mây, không có giao dịch ghi treo")
+        if not kq["canh_bao"] and not treo and kg.get("trang_thai") == "khong":
+            print("  🟢 không có bản sao xung đột, không có tệp chỉ còn trên mây, không có giao dịch ghi treo, không kẹt ghi")
     if not kq.get("do_duoc"):
         return 2
-    return 1 if kq["canh_bao"] or treo else 0
+    return 1 if kq["canh_bao"] or treo or ket else 0
 
 
 if __name__ == "__main__":

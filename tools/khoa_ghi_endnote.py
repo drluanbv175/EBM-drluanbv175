@@ -13,6 +13,8 @@ trước. Hàm này:
      chờ rồi ném `DangCoTienTrinhKhacGhi`. Khoá của tiến trình đã chết hoặc quá HAN_KHOA giây ⇒ coi như bỏ. Mỗi lệnh ghi khi
      đang giữ khoá LÀM MỚI `luc_epoch` ⇒ khoá của tiến trình đang ghi dở không bị tiến trình khác coi là treo.
   3. Hiện MỘT thông báo macOS «Claude đang ghi EndNote: <lý do>» cho mỗi LẦN LẤY khoá (không lặp mỗi lệnh ghi).
+  0b. (14/12/2026, ngay sau bước 0) một lượt ghi trước đã phát hiện phiên EndNote KẸT GHI và cùng phiên ấy còn chạy
+     (`tools/endnote_ket_ghi.py`) ⇒ ném `EndNoteDangKetGhi`, không ghi vô ích — chữa: ⌘Q rồi mở lại EndNote.
   0. (03/11/2026, chạy TRƯỚC mọi bước trên) EndNote đang giữ một giao dịch ghi chưa commit quá `NGUONG_TREO_GIAY` của
      `endnote_suc_khoe` (`sdb.nal` còn header) ⇒ ném `GiaoDichEndNoteTreo`, không chờ. Sự cố 02–03/11: giao dịch treo ~22 giờ,
      các phiên vẫn ghi tiếp vào đó, EndNote khởi động lại ⇒ cuộn lại hết. Ghi thêm chỉ làm phình phần có thể mất.
@@ -60,6 +62,43 @@ class DangCoTienTrinhKhacGhi(RuntimeError):
 
 class GiaoDichEndNoteTreo(RuntimeError):
     """EndNote giữ một giao dịch ghi chưa commit quá ngưỡng — không ghi thêm vào phần có thể bị cuộn lại."""
+
+
+class EndNoteDangKetGhi(GiaoDichEndNoteTreo):
+    """(14/12/2026) Một lượt ghi trước đã phát hiện phiên EndNote KẸT GHI (lệnh ghi chạy không lỗi mà không lưu) và CÙNG phiên
+    ấy vẫn đang chạy ⇒ bỏ lượt ghi (KN-04: chỉ ghi khi đã đo được trạng thái đích). Kế thừa `GiaoDichEndNoteTreo` nên mọi chỗ
+    đang bắt lỗi «bỏ lượt ghi» vẫn bắt được. `ngan`: câu ngắn không kèm cách chữa (người gọi tự nối cách chữa của mình)."""
+
+    def __init__(self, mo_ta: str, ngan: str = ""):
+        super().__init__(mo_ta)
+        self.ngan = ngan or mo_ta
+
+
+def _ekg():
+    """Mô-đun `tools/endnote_ket_ghi.py` — nạp một lần, chỉ khi cần."""
+    m = sys.modules.get("_ekg_khoa_ghi")
+    if m is None:
+        sp = importlib.util.spec_from_file_location("_ekg_khoa_ghi", Path(__file__).resolve().parent / "endnote_ket_ghi.py")
+        m = importlib.util.module_from_spec(sp)
+        sp.loader.exec_module(m)
+        m = sys.modules.setdefault("_ekg_khoa_ghi", m)
+    return m
+
+
+def kiem_ket_ghi(*, danh_gia=None) -> None:
+    """Ném `EndNoteDangKetGhi` khi trạng thái là `ket_ghi` (cùng phiên EndNote lúc phát hiện còn chạy). Đã khởi động lại /
+    chưa từng phát hiện ⇒ cho ghi (lượt ghi ấy chính là phép xác nhận). Không đo được ⇒ cho qua kèm một dòng cảnh báo
+    (fail-open như `kiem_giao_dich_treo`: lần ghi tự đọc lại nên vẫn bắt được kẹt)."""
+    try:
+        kq = (danh_gia or _ekg().danh_gia)()
+    except Exception as e:  # noqa: BLE001 — đo hỏng không được chặn ghi, nhưng phải lộ ra
+        print(f"⚠ chưa kiểm được trạng thái kẹt ghi của EndNote ({type(e).__name__}) — ghi tiếp", file=sys.stderr)
+        return
+    if kq.get("trang_thai") == "ket_ghi":
+        ngan = f"EndNote đang kẹt ghi từ {kq.get('phat_hien_luc') or '?'} (cùng phiên EndNote, chưa khởi động lại)"
+        raise EndNoteDangKetGhi(kq.get("mo_ta") or ngan, ngan)
+    if kq.get("trang_thai") == "khong_do_duoc":
+        print(f"⚠ {kq.get('mo_ta') or 'không đo được trạng thái kẹt ghi'} — ghi tiếp (lần ghi tự đọc lại)", file=sys.stderr)
 
 
 def _sk():
@@ -321,7 +360,7 @@ def cho_phep_ghi(ung_dung: str, ly_do: str, thu_vien: Path | None = None) -> Non
     Dưới pytest không làm gì (xem docstring mô-đun)."""
     if _bo_qua():
         return
-    cho_phep_ghi_loi(ung_dung, ly_do, kiem_giao_dich=lambda: kiem_giao_dich_treo(thu_vien))
+    cho_phep_ghi_loi(ung_dung, ly_do, kiem_giao_dich=lambda: (kiem_giao_dich_treo(thu_vien), kiem_ket_ghi()))
 
 
 @contextlib.contextmanager
