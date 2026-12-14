@@ -7,16 +7,17 @@ Bác sĩ 19/10/2026: «Hãy làm tất cả 6 việc giúp tôi» (việc 5). Cl
 
   1. Liệt kê các nhóm tên bắt đầu «_Cho thung rac» kèm số bản ghi và vài tiêu đề; bác sĩ chọn nhóm, gõ «y» xác nhận.
   2. Công cụ đưa EndNote lên trước và CHỈ HIỆN đúng các bản ghi của nhóm (`show records in` + `highlight records in`).
-  3. Bác sĩ bấm vào danh sách → ⌘A → References → «Delete References…» (EndNote 2025; bản EndNote cũ gọi là «Move References
-     to Trash») — thao tác chuẩn của EndNote, vào THÙNG RÁC, khôi phục được bằng «Restore to Library». Đọc hộp xác nhận: nói
-     chuyển vào Trash thì đồng ý; nói xoá vĩnh viễn thì Cancel. Nhấn Enter ⇒ công cụ đọc `sdb.eni` (mode=ro) và báo từng bản
-     ghi đã vào thùng rác hay chưa.
-     Đo 14/12/2026: menu References của EndNote 2025 KHÔNG có mục «Move References to Trash» — hướng dẫn cũ làm bác sĩ thử
-     ba lần không ăn (audit/nhat-ky/2026-12-14-endnote-2025-ten-lenh-thung-rac.md). «Remove References From Group» (menu
-     Groups) chỉ gỡ khỏi nhóm, KHÔNG vào thùng rác.
+  3. Bác sĩ bấm vào danh sách → ⌘A → References → «Move References to Trash» (thao tác chuẩn của EndNote — vào THÙNG RÁC,
+     khôi phục được bằng «Restore to Library»). Nhấn Enter ⇒ công cụ đọc `sdb.eni` (mode=ro) và báo từng bản ghi đã vào thùng
+     rác hay chưa.
+     Đo 14/12/2026 (đính chính PR #766): menu References của EndNote 2025 ĐỔI THEO NGỮ CẢNH. Có bài được chọn trong một nhóm
+     ⇒ có «Move References to Trash» (máy bấm 5 lần, không hộp xác nhận, Trash 2 → 7). Lúc khác menu chỉ hiện «Delete
+     References…» + «Restore to Library» — KHÔNG bấm «Delete References…» (ngữ cảnh thùng rác, có thể xoá vĩnh viễn); bấm lại
+     vào một dòng trong danh sách giữa rồi mở lại menu. «Remove References From Group» (menu Groups) chỉ gỡ khỏi nhóm.
+     audit/nhat-ky/2026-12-14-dinh-chinh-menu-thung-rac-theo-ngu-canh.md.
 
 KHÔNG BAO GIỜ gọi `delete record` (đo 19/10/2026: lệnh AppleScript này xoá HẲN, không vào thùng rác). Công cụ không bấm menu
-thay bác sĩ: mục «Delete References…» chỉ bật khi danh sách có tiêu điểm bàn phím, GUI scripting không bảo đảm đúng chỗ.
+thay bác sĩ: mục «Move References to Trash» chỉ có khi danh sách có bài được chọn, GUI scripting không bảo đảm đúng chỗ.
 
 Chạy: bấm đúp `Chuyen Nhom Vao Thung Rac.command` ở gốc repo, hoặc `python3 tools/chuyen_nhom_vao_thung_rac.py`
 (`--liet-ke` chỉ liệt kê; `--kiem "<tên nhóm>"` chỉ kiểm). Mã thoát 0 xong · 1 còn bản ghi chưa vào thùng rác · 2 không làm được.
@@ -38,9 +39,9 @@ for _s in (sys.stdout, sys.stderr):
 GOC = Path(__file__).resolve().parent
 
 # Tên lệnh menu chuyển bản ghi vào THÙNG RÁC — MỘT nguồn cho mọi lời dặn (công cụ này + máy chủ MCP endnote-ebm).
-# EndNote 2025: References → «Delete References…»; bản cũ gọi «Move References to Trash» (đo menu thật 14/12/2026).
-LENH_THUNG_RAC = ("References → Delete References… (EndNote 2025; bản cũ: Move References to Trash) — đọc hộp xác nhận: "
-                  "chuyển vào Trash thì đồng ý, xoá vĩnh viễn thì Cancel")
+# Menu References của EndNote 2025 đổi theo ngữ cảnh (đo 14/12/2026, đính chính PR #766): chỉ bấm «Move References to Trash».
+LENH_THUNG_RAC = ("References → Move References to Trash (nếu menu chỉ hiện «Delete References…» / «Restore to Library» thì "
+                  "KHÔNG bấm — bấm lại vào một dòng trong danh sách giữa rồi mở lại menu)")
 
 
 

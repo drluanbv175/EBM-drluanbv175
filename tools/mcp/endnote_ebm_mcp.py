@@ -314,7 +314,7 @@ CONG_CU = [
      "`ly_do` là lời bác sĩ. Chạy khô mặc định; ghi có sao lưu.",
      _sc({"dinh_danh": {"type": "string"}, "ly_do": {"type": "string"}, "ap_dung": _AP}, ["dinh_danh", "ly_do"]), cc_loai_tru),
     ("endnote_chuan_bi_thung_rac", "CHUẨN BỊ chuyển một nhóm «_Cho thung rac…» vào thùng rác: đưa EndNote lên trước và chỉ hiện "
-     "đúng các bản ghi đó. KHÔNG xoá gì — bác sĩ tự bấm References → Delete References… (EndNote 2025).",
+     "đúng các bản ghi đó. KHÔNG xoá gì — bác sĩ tự bấm References → Move References to Trash.",
      _sc({"ten_nhom": {"type": "string"}}, ["ten_nhom"]), cc_chuan_bi_thung_rac),
     ("endnote_kiem_thung_rac", "Kiểm (chỉ đọc) các bản ghi của một nhóm đã vào thùng rác chưa.",
      _sc({"ten_nhom": {"type": "string"}}, ["ten_nhom"]), cc_kiem_thung_rac),
