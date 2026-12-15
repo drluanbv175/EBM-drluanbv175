@@ -196,9 +196,12 @@ VIEC_MAY = [
     # Thêm 14/11/2026 — bác sĩ chọn «Một chiều + tự động»: kho chứng cứ ở lại OneDrive, Cloud đọc gương tóm tắt qua git.
     # Hook đã sinh lại gương mỗi phiên nhưng không gì commit/đẩy ⇒ đo 14/11: 7 tệp đo sống chờ trên Mac 9 ngày (BH41).
     # Chỉ danh sách trắng đo sống, chỉ từ master tua nhanh được, an toàn không 🔴; tệp/commit khác để nguyên.
-    ("Dữ liệu đo sống (gương Cloud, sổ nguồn, cảnh báo) chưa lên GitHub",
+    # 16/12/2026: đẩy ở NỀN — sinh gương mất 73,8 giây > hạn 60 giây của hook ⇒ từ 29/11 hook bị cắt trước khi commit, 15 ngày
+    # không lượt nào đẩy được (gốc trong docstring tools/day_do_song_cloud.py). Kiểm lại ngay sau khi phóng vẫn báo «còn việc»
+    # tới khi lượt nền xong — đúng như các mục «(làm mới ở nền)» bên dưới.
+    ("Dữ liệu đo sống (gương Cloud, sổ nguồn, cảnh báo) chưa lên GitHub (đẩy ở nền)",
      [PY, "tools/day_do_song_cloud.py", "--im-khi-on"],
-     [PY, "tools/day_do_song_cloud.py", "--ap-dung", "--im-khi-on"], False),
+     [PY, "tools/day_do_song_cloud.py", "--phong-nen", "--im-khi-on"], False),
     ("Công cụ sổ cái hub (EBM_MASTER/tools) tụt hậu nguồn git",
      [PY, "tools/dong_bo_cong_cu_hub.py", "--im-khi-on"],
      [PY, "tools/dong_bo_cong_cu_hub.py", "--ap-dung"], False),

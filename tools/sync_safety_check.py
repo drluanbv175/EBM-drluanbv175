@@ -293,6 +293,21 @@ def _thu_muc_git_that(cay: Path) -> Path:
     return g
 
 
+# 16/12/2026: lượt Governor tuần 13/12 dừng ở đây với «fatal: Unable to read current working directory: Operation not
+# permitted» ở CẢ HAI repo. Đó là lỗi QUYỀN của tiến trình gọi git (phiên mở ở thư mục con, lệnh tự chế đường dẫn ngoài hợp
+# đồng quyền — xem tools/kiem_lich_nen.py «sai_thu_muc»), KHÔNG phải dấu hiệu `.git` hỏng. Vẫn 🔴 (fail-closed: không đo được
+# sức khoẻ git thì không thao tác git), chỉ thêm gợi ý để người đọc tìm đúng gốc thay vì đi soi `.git`.
+_DAU_LOI_QUYEN = ("Operation not permitted", "Unable to read current working directory", "Permission denied")
+
+
+def _goi_y_loi_quyen(err: str) -> str:
+    if not err or not any(d in err for d in _DAU_LOI_QUYEN):
+        return ""
+    return ("  ← lỗi QUYỀN đọc thư mục của tiến trình gọi git, chưa phải dấu hiệu .git hỏng: chạy lại từ gốc «Claude AI» "
+            "bằng đúng lệnh đã khai (lượt lịch: kiểm thư mục làm việc của tác vụ — python3 tools/kiem_lich_nen.py) trước "
+            "khi kết luận git hỏng")
+
+
 def check_git_health() -> tuple[str, list[str]]:
     """Kiểm 2 repo lồng: HEAD giải được, status chạy được (không treo), không khóa/merge dở."""
     notes, worst = [], "GREEN"
@@ -308,7 +323,7 @@ def check_git_health() -> tuple[str, list[str]]:
                 worst = "RED"
         ok_head, head, err = _run_git(["rev-parse", "--short", "HEAD"], repo, timeout=20)
         if not ok_head:
-            notes.append(f"🔴 [{rel}] HEAD không giải được: {err or '?'}")
+            notes.append(f"🔴 [{rel}] HEAD không giải được: {err or '?'}" + _goi_y_loi_quyen(err))
             worst = "RED"
             continue
         ok_st, out, err = _run_git(["status", "--porcelain"], repo, timeout=45)

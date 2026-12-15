@@ -131,6 +131,77 @@ def test_day_loi_thi_giu_commit_luot_sau_day_tiep(tmp_path):
 
 
 def test_tu_sua_chua_goi_cong_cu():
+    """16/12/2026: hook SessionStart chỉ có 60 giây mà sinh gương mất 73,8 giây ⇒ tu_sua_chua phải gọi `--phong-nen` (đẩy ở
+    nền), KHÔNG gọi `--ap-dung` đồng bộ (bị cắt trước khi commit — 15 ngày không lượt nào đẩy được, 29/11–16/12)."""
     ts = (REPO / "tools" / "tu_sua_chua.py").read_text(encoding="utf-8")
     dong = [d for d in ts.splitlines() if "day_do_song_cloud.py" in d and not d.lstrip().startswith("#")]
-    assert any('"--ap-dung"' in d for d in dong) and any('"--im-khi-on"' in d for d in dong), dong
+    assert any('"--phong-nen"' in d for d in dong) and any('"--im-khi-on"' in d for d in dong), dong
+    assert not any('"--ap-dung"' in d for d in dong), "gọi --ap-dung đồng bộ trong hook 60 giây sẽ bị cắt: " + repr(dong)
+
+
+def test_phong_nen_chi_khi_co_viec_va_giu_khoa(tmp_path):
+    _remote, may = _dung(tmp_path)
+    khoa = tmp_path / "khoa" / "dds.khoa"
+    da_phong: list[list[str]] = []
+    # không có việc ⇒ không phóng, không giữ khoá
+    assert DDS.phong_nen(may, spawner=da_phong.append, tep_khoa=khoa, moi_truong=ENV) == "khong_viec"
+    assert da_phong == [] and not khoa.exists()
+    _doi_do_song(may)
+    assert DDS.phong_nen(may, spawner=da_phong.append, tep_khoa=khoa, moi_truong=ENV) == "da_phong"
+    assert len(da_phong) == 1 and da_phong[0][-3:] == ["--ap-dung", "--im-khi-on", "--trong-nen"] and khoa.exists()
+    # đang có lượt nền giữ khoá ⇒ không phóng chồng
+    assert DDS.phong_nen(may, spawner=da_phong.append, tep_khoa=khoa, moi_truong=ENV) == "dang_chay"
+    assert len(da_phong) == 1
+    # khoá quá hạn (lượt nền chết) ⇒ lấy lại được
+    import os
+    cu = khoa.stat().st_mtime - DDS.HAN_KHOA_GIAY - 5
+    os.utime(khoa, (cu, cu))
+    assert DDS.phong_nen(may, spawner=da_phong.append, tep_khoa=khoa, moi_truong=ENV) == "da_phong"
+    # Cloud ⇒ không làm gì
+    assert DDS.phong_nen(may, spawner=da_phong.append, tep_khoa=tmp_path / "k2",
+                         moi_truong={"CLAUDE_CODE_REMOTE": "true"}) == "cloud"
+
+
+def test_phong_nen_loi_tao_tien_trinh_nha_khoa(tmp_path):
+    _remote, may = _dung(tmp_path)
+    _doi_do_song(may)
+    khoa = tmp_path / "dds.khoa"
+
+    def hong(_lenh):
+        raise OSError("khong tao duoc")
+    assert DDS.phong_nen(may, spawner=hong, tep_khoa=khoa, moi_truong=ENV) == "loi_phong"
+    assert not khoa.exists()
+
+
+def test_luot_nen_day_ghi_ket_qua_va_luon_nha_khoa(tmp_path):
+    remote, may = _dung(tmp_path)
+    _doi_do_song(may)
+    khoa = tmp_path / "dds.khoa"
+    kq = tmp_path / "state" / "kq.json"
+    assert DDS.lay_khoa(khoa)
+    ma = DDS.chay_trong_nen(may, tep_khoa=khoa, tep_ket_qua=kq, moi_truong=ENV, sinh_guong=lambda r, e: 0,
+                            an_toan=lambda r: 0)
+    assert ma == 0 and not khoa.exists()
+    assert DDS.doc_ket_qua(kq)["ma"] == 0
+    assert _g(remote, "rev-parse", "master") == _g(may, "rev-parse", "HEAD")
+    # lượt nền văng lỗi ⇒ vẫn ghi kết quả + nhả khoá (không để khoá treo 30 phút, không im lặng)
+    assert DDS.lay_khoa(khoa)
+
+    def vang(_r, _e):
+        raise RuntimeError("guong hong")
+    _doi_do_song_lai = may / "cloud-mirror/trang-thai-chung-cu.json"
+    _doi_do_song_lai.write_text("v3\n", encoding="utf-8")
+    ma2 = DDS.chay_trong_nen(may, tep_khoa=khoa, tep_ket_qua=kq, moi_truong=ENV, sinh_guong=vang, an_toan=lambda r: 0)
+    assert ma2 == 99 and not khoa.exists()
+    d = DDS.doc_ket_qua(kq)
+    assert d["ma"] == 99 and "guong hong" in d["dau_ra"]
+
+
+def test_kiem_bao_luot_nen_hong(tmp_path, capsys):
+    kq = tmp_path / "kq.json"
+    DDS.ghi_ket_qua(3, "🔴 hook pre-commit chặn commit dữ liệu đo sống", kq)
+    DDS._bao_luot_nen_hong(kq)
+    assert "mã 3" in capsys.readouterr().out
+    DDS.ghi_ket_qua(0, "ok", kq)
+    DDS._bao_luot_nen_hong(kq)
+    assert capsys.readouterr().out == ""
