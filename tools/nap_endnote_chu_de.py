@@ -1037,6 +1037,26 @@ def bao_ghi_duoc(endnote, nguon: str) -> None:
         m.xac_nhan_ghi_duoc(nguon)
 
 
+def cho_endnote_ranh(endnote, ly_do: str, *, la_nhap: bool = False) -> None:
+    """CỔNG CHỜ ENDNOTE RẢNH (15/12/2026, `endnote_suc_khoe.cho_ranh`) — mọi lệnh ghi của `EndNoteMac` gọi ngay SAU khoá ghi,
+    ngay TRƯỚC lệnh AppleScript ghi (hàm mô-đun, không phải phương thức: EndNote giả của test chép/thay phương thức ghi vẫn đi
+    qua đúng cửa này và bị `la_backend_that` cho qua — không đo thư viện thật).
+
+    Lệnh NHẬP (`la_nhap`): đủ ba điều kiện đã đo (không sdb.nal · sdb.eni và pdb.eni yên ≥ 45 giây · sdb.eni không bị khoá),
+    trần 15 phút. Không chờ: 2/4 chủ đề gặp hộp thoại «Database error» và nhập hụt — lệnh nhập phát ra khi EndNote còn ghi việc
+    nền của chủ đề trước; có chờ: 20/20 chủ đề, 0 lỗi. Lệnh ghi KHÁC (đăng nhóm, gắn tệp, ghi trường): chỉ chờ giao dịch và khoá
+    ghi đóng, trần 2 phút — không đòi yên 45 giây (chuỗi nhập → nhóm → PDF → Abstract trong MỘT chủ đề chạy 20/20 không chờ vẫn
+    0 lỗi; đòi yên sẽ thêm ≥ 45 giây cho MỖI tệp gắn). `hien_ban_ghi` (show/highlight) không ghi cơ sở dữ liệu ⇒ không qua cổng.
+    Quá trần ⇒ `EndNoteChuaRanh`: bỏ lượt, KHÔNG ghi."""
+    if not la_backend_that(endnote):
+        return
+    sk = _sk()
+    if la_nhap:
+        sk.cho_ranh(endnote.thu_vien, yen_giay=sk.YEN_GIAY_RANH, tran_giay=sk.TRAN_CHO_NHAP, ly_do=ly_do)
+    else:
+        sk.cho_ranh(endnote.thu_vien, yen_giay=0, tran_giay=sk.TRAN_CHO_GHI, buoc=2, ly_do=ly_do)
+
+
 class EndNoteMac:
     """Bọc các lệnh AppleScript đã đo của EndNote. Mọi lệnh đi qua `_chay` (dễ thay khi test).
 
@@ -1153,7 +1173,8 @@ class EndNoteMac:
     def _truoc_khi_ghi(self, ly_do: str) -> None:
         """KHOÁ GHI (19/10/2026, `tools/khoa_ghi_endnote.py`): chờ khi bác sĩ đang thao tác trên EndNote, giữ khoá giữa các
         tiến trình Claude, báo một lần «Claude đang ghi EndNote». Bác sĩ vẫn bận quá hạn ⇒ ném lỗi (bỏ lượt ghi, không chen).
-        Thiếu mô-đun khoá (cây cũ) ⇒ ghi như trước kèm một dòng cảnh báo — không làm hỏng dây chuyền."""
+        Thiếu mô-đun khoá (cây cũ) ⇒ ghi như trước kèm một dòng cảnh báo — không làm hỏng dây chuyền.
+        Mỗi lệnh ghi gọi tiếp `cho_endnote_ranh` (CỔNG CHỜ ENDNOTE RẢNH, 15/12/2026) ngay sau khoá."""
         kg = nap_khoa_ghi()
         if kg:  # giao dịch EndNote treo ⇒ GiaoDichEndNoteTreo (03/11/2026) — bỏ lượt ghi như khi bác sĩ đang dùng
             try:
@@ -1166,6 +1187,7 @@ class EndNoteMac:
 
     def nhap(self, tep_xml: Path) -> None:
         self._truoc_khi_ghi("nhập trích dẫn mới")
+        cho_endnote_ranh(self, "nhập trích dẫn mới", la_nhap=True)  # cổng chờ rảnh ĐỦ ba điều kiện (15/12/2026)
         self._chay('set x to read (POSIX file (item 1 of argv)) as «class utf8»\n'
                    'import x into document (item 2 of argv)', str(tep_xml), self.ten)
 
@@ -1199,6 +1221,7 @@ class EndNoteMac:
         if hien:
             raise NhomDaCo(ten_nhom, [n["group_id"] for n in hien])
         self._truoc_khi_ghi(f"tạo nhóm «{ten_nhom}» với {len(ids)} bản ghi")
+        cho_endnote_ranh(self, f"tạo nhóm «{ten_nhom}»")
         self._chay('set ids to items 3 thru -1 of argv\n'
                    'post records in ids in window (item 2 of argv) as (item 1 of argv) of type "CUSTOM"',
                    ten_nhom, self.ten, *ids)
@@ -1220,6 +1243,7 @@ class EndNoteMac:
     def gan_tep(self, ma: str, url: str) -> None:
         """Gắn MỘT tệp vào bản ghi rồi đọc lại — không khớp ⇒ lỗi (không im lặng coi là đã gắn)."""
         self._truoc_khi_ghi("gắn toàn văn vào bản ghi")
+        cho_endnote_ranh(self, "gắn toàn văn vào bản ghi")
         doc_lai = self._chay('set field "File Attachments" of record (item 1 of argv) to (item 2 of argv)\n'
                              'return field "File Attachments" of record (item 1 of argv)', ma, url)
         if doc_lai.strip() != url:
@@ -1231,6 +1255,7 @@ class EndNoteMac:
         """THÊM một tệp vào «File Attachments» mà GIỮ mọi tệp đang có (vd chỉ có PDF tóm tắt chứng cứ, chưa có toàn văn —
         25/10/2026), rồi đọc lại: tệp cũ mất hoặc tệp mới không vào ⇒ ghi trả trường cũ và ném lỗi."""
         self._truoc_khi_ghi("gắn toàn văn vào bản ghi")
+        cho_endnote_ranh(self, "gắn toàn văn vào bản ghi")
         cu_tho = self.doc_truong([ma], "File Attachments").get(ma)
         if cu_tho is None:
             raise RuntimeError(f"không đọc được tệp đính kèm hiện có của {ma} — không ghi (tránh mất tệp)")
@@ -1274,7 +1299,9 @@ class EndNoteMac:
                 'set out to out & (field f of record r) & RS\nend repeat\nreturn out')
         try:
             self._truoc_khi_ghi(f"ghi trường «{truong}» cho {len(cap)} bản ghi")
-        except EndNoteBoQuaGhi as e:  # 14/12/2026: phiên đang kẹt ghi ⇒ không ghi, trả lý do cho TỪNG bản ghi như hợp đồng
+            cho_endnote_ranh(self, f"ghi trường «{truong}»")
+        # 14/12/2026: phiên đang kẹt ghi · 15/12/2026: EndNote chưa rảnh tới trần ⇒ không ghi, trả lý do cho TỪNG bản ghi
+        except (EndNoteBoQuaGhi, _sk().EndNoteChuaRanh) as e:
             return {ma: f"bỏ qua — {e}"[:240] for ma, _ in cap}
         try:
             doc_lai = self._chay(than, truong, *[x for p in cap for x in p]).split("\x1e")
@@ -1840,7 +1867,10 @@ def nap_nhieu(files: list[Path], *, endnote, ap_dung: bool, kho: Path | None, te
     bác sĩ thắng tất cả và được ghi nhớ.
 
     `loai_tru` None ⇒ đọc danh sách loại trừ của bác sĩ từ `cau_hinh` (tệp hỏng ⇒ CauHinhHong — không nhập gì).
-    `tong_hop` (bản ghi tổng hợp chủ đề) chỉ chạy cho bản MỚI NHẤT của mỗi chủ đề — bản cũ không được ghi đè nội dung mới."""
+    `tong_hop` (bản ghi tổng hợp chủ đề) chỉ chạy cho bản MỚI NHẤT của mỗi chủ đề — bản cũ không được ghi đè nội dung mới.
+
+    EndNote chưa rảnh tới trần (`EndNoteChuaRanh`, 15/12/2026) ⇒ BỎ CẢ LƯỢT: chủ đề đó và mọi chủ đề sau mang `chua_ranh`,
+    không gọi ghi (mỗi chủ đề chờ thêm 15 phút vô ích nếu đi tiếp)."""
     doc_data = doc_data or _nap_doc_data()
     bang = nhom_da_ghi(cau_hinh)
     if loai_tru is None:
@@ -1848,7 +1878,8 @@ def nap_nhieu(files: list[Path], *, endnote, ap_dung: bool, kho: Path | None, te
     ket_qua: list[dict] = []
     da_tao: set[str] = set()  # nhóm đã post trong lượt này — bản kế tiếp cùng chủ đề không post lần hai (xep_vao_nhom)
     da_tong_hop: set[str] = set()
-    for f in sap_xep_phien_ban(files):  # bản MỚI NHẤT của mỗi chủ đề đứng trước
+    ds = sap_xep_phien_ban(files)  # bản MỚI NHẤT của mỗi chủ đề đứng trước
+    for i, f in enumerate(ds):
         khoa = khoa_chu_de(f)
         ten = ten_nhom or bang.get(khoa)
         th = tong_hop if tong_hop is not None and khoa not in da_tong_hop else None
@@ -1858,6 +1889,8 @@ def nap_nhieu(files: list[Path], *, endnote, ap_dung: bool, kho: Path | None, te
                             loai_tru=loai_tru, da_tao=da_tao, tien_to=tien_to, tong_hop=th, **lay)
         except (RuntimeError, OSError) as e:
             bc = {"dashboard": f.name, "loi": f"{type(e).__name__}: {e}"[:300]}
+            if isinstance(e, _sk().EndNoteChuaRanh):
+                bc["chua_ranh"] = True
         if not bc.get("loi") and bc.get("nhom"):
             moi = bang.get(khoa) != bc["nhom"]
             bang[khoa] = bc["nhom"]
@@ -1865,6 +1898,12 @@ def nap_nhieu(files: list[Path], *, endnote, ap_dung: bool, kho: Path | None, te
                 ghi_nhom(khoa, bc["nhom"], cau_hinh)
         ket_qua.append(bc)
         _in_bao_cao(bc)
+        if bc.get("chua_ranh"):
+            for g in ds[i + 1:]:
+                bo = {"dashboard": g.name, "loi": "bỏ lượt — EndNote chưa rảnh (xem chủ đề trước), chưa ghi gì", "chua_ranh": True}
+                ket_qua.append(bo)
+                _in_bao_cao(bo)
+            break
     return ket_qua
 
 
@@ -1963,7 +2002,7 @@ def chay_cho_vao_nhom(ten: str, tep: Path | None = None, endnote_cls=None) -> in
 
 def _in_bao_cao(bc: dict) -> None:
     if bc.get("loi"):
-        print(f"✗ {bc['dashboard']}: {bc['loi']}")
+        print(f"{'⚪' if bc.get('chua_ranh') else '✗'} {bc['dashboard']}: {bc['loi']}")
         return
     dau = "✓" if not bc["khong_lay_duoc"] else "◐"
     print(f"{dau} {bc['dashboard']} → nhóm «{bc['nhom']}»")
@@ -2533,7 +2572,10 @@ def main(argv: list[str] | None = None) -> int:
         tong_hop = th_mod.hook_nap(a.chua_xac_minh)
     ket_qua = nap_nhieu(files, endnote=endnote, ap_dung=a.ap_dung, kho=kho, ten_nhom=a.ten_nhom, loai_tru=loai_tru,
                         doc_data=doc_data, tien_to=tien_to, tong_hop=tong_hop)
-    if a.ap_dung and endnote is not None and not a.khong_tom_tat:
+    chua_ranh = any(b.get("chua_ranh") for b in ket_qua)
+    if chua_ranh:  # 15/12/2026: lượt đã bỏ vì EndNote chưa rảnh ⇒ không ghi tiếp tóm tắt
+        print("⚪ EndNote chưa rảnh tới trần chờ — bỏ lượt, KHÔNG ghi gì thêm (kể cả tóm tắt); chạy lại lệnh này sau.")
+    if a.ap_dung and endnote is not None and not a.khong_tom_tat and not chua_ranh:
         # mỗi trích dẫn vừa nạp có ngay tóm tắt thực hành tiếng Việt
         chay_tom_tat(endnote, files, kho, True, chua_xac_minh=a.chua_xac_minh, bo_qua=bo_qua_tom_tat())
     if a.ap_dung and endnote is not None and any(b.get("thieu_toan_van") for b in ket_qua):
