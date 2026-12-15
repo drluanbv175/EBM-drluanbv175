@@ -39,3 +39,13 @@ không đổi sổ plugin (`independent_review` vẫn của `binh-duyet`), khôn
 `verify_agent_routing.py` không tham chiếu treo, tiêu đề khớp 67. Test định tuyến mới + ba đột biến (bỏ luật, thêm
 «thống kê viên» trần, bỏ khỏi `VIEC_LE_MANH`) đều đỏ đúng chỗ rồi xanh lại. Chuẩn trích dẫn trong ba agent: 25 PMID kiểm
 rút bài bằng `check_citation_retraction.py`, không bài nào bị rút.
+
+**Sửa sau rà lại (cùng ngày):** đối chiếu §3A với `hoi_dong_cong.PHAN_CONG` (đo: 166 AUTO / 64 HUMAN = 72,2%) thấy bản đầu
+bỏ sót 5 tiêu chí người trong phạm vi vai — `thong-ke-vien-phan-bien` thiếu G3-HUMAN-04 · G3-HUMAN-06 · G4-HUMAN-02;
+`co-van-tac-gia` thiếu G7-HUMAN-03 · G9-HUMAN-05A. Nguyên nhân gốc: bảng chép tay từ trí nhớ về cổng, không sinh từ
+nguồn sự thật. Đã thêm 5 dòng; phòng tái diễn bằng chốt ở repo y khoa
+`tests/test_ba_vai_ra_doc_lap_phu_tieu_chi_nguoi_20261215.py` đọc mã HUMAN từ `PHAN_CONG` (cổng thêm tiêu chí người mà
+agent chưa có dòng ⇒ đỏ) + 9 đột biến `BVR-*` (`config/dot_bien/ba-vai-ra-doc-lap-20261215.json`), cả 9 bị bắt.
+Phân loại nháp 64 tiêu chí HUMAN thành giữ người / máy soạn người xác nhận / chuyển AUTO (phiên đám mây chuyển sang,
+chưa có lời bác sĩ duyệt) KHÔNG được áp: đổi loại tiêu chí của cổng là quyết định thẩm quyền — §3A chỉ làm phần máy,
+loại tiêu chí giữ nguyên.
