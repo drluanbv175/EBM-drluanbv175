@@ -41,17 +41,27 @@ bắt được) và 1 lượt đa nền.
   Từ đó worktree ngoài cây commit được mà vẫn chạy đủ chốt (đo: 9,9 s, không có dòng CHẶN). Hết lý do phải đặt
   `core.hooksPath=/dev/null`. Lệnh bật lại:
   `git -C "<cây chính repo y khoa>" config core.hooksPath .githooks`.
+- Pre-commit y khoa gọi hook gốc với cwd = cây chính repo gốc. Hook gốc chấm TRẠNG THÁI cây đó (agent chưa stage, lệch agent do
+  PR cặp đang mở, cổng giám sát…), không chấm cây đang commit. Một lệch ở cây chính gốc vì thế từng chặn mọi commit y khoa không
+  liên quan. Nay kết quả hook gốc CHỈ THAM KHẢO: in 8 dòng cuối + 🟡, không chặn. Không tìm thấy hook gốc thì vẫn CHẶN, vì chốt bí
+  mật/PII của repo y khoa nằm ở repo gốc. Các chốt của chính repo y khoa (manifest, quản trị agent, liêm chính `exports/`, sổ khoá,
+  Scopus, `ruff check .`, newline, bí mật) vẫn chặn như cũ.
+- `tools/bat_git_hook.py` (gốc, `tu_sua_chua` gọi mỗi phiên): `/dev/null` nay in dòng 🔴 «TẮT MỌI HOOK» kèm lệnh bật/lùi, vẫn
+  không tự ghi đè. Kiểm thêm bit thực thi của mọi hook git track 100755 (pre-push trước đây không được xét; git bỏ qua âm thầm
+  hook mất bit +x). Nhãn mục máy trong `tu_sua_chua` nêu rõ trường hợp TẮT.
 - `dieu-phoi-nghien-cuu` (vòng R-30 tự thi công) được dạy chạy kiểm nhanh trước mỗi lần đẩy.
 - CI giữ nguyên. Lệnh này không thay CI: lỗi logic, đột biến sống sót, làn Windows và giả lập vẫn chỉ CI bắt được.
 
 **Kiểm hồi quy.**
 - Repo y khoa:
-  - `tests/test_kiem_nhanh_truoc_day_20261216.py`: 21 test, dựng repo git giả với chốt newline và sổ đột biến THẬT, gồm hook
-    pre-push và pre-commit qua `ebm.cayChinh`.
-  - Mảnh `config/dot_bien/kiem-nhanh-truoc-day-20261216.json`: 15/15 đột biến bị bắt. Lần đầu KN-NEWLINE-MA-2-XANH sống sót vì
+  - `tests/test_kiem_nhanh_truoc_day_20261216.py`: 23 test, dựng repo git giả với chốt newline và sổ đột biến THẬT, gồm hook
+    pre-push, pre-commit qua `ebm.cayChinh`, hook gốc đỏ ⇒ chỉ tham khảo, thiếu hook gốc ⇒ chặn.
+  - Mảnh `config/dot_bien/kiem-nhanh-truoc-day-20261216.json`: 17/17 đột biến bị bắt. Lần đầu KN-NEWLINE-MA-2-XANH sống sót vì
     lớp dò dấu 🔴 che đường mã thoát 2, nên đã thêm test chốt giả trả mã 2 mà không in dấu lỗi.
   - TD-20261215-v1-40.
 - Repo gốc: `tools/test_kiem_nhanh_truoc_day_20261216.py` có 13 test; đột biến ad-hoc 5/5 bị bắt.
+  `tools/test_bat_git_hook_20260926.py` có 10 test (thêm 5); đột biến ad-hoc 8/8 bị bắt. Lần đầu «bat() luôn trả True» sống sót
+  ⇒ thêm test bat() phải đo lại sau khi sửa.
 
 **Đo hiệu quả trên lịch sử (16/12/2026).** Lệnh được chạy lại trên 69 commit repo y khoa: 53 commit từng làm CI đỏ, 12 commit
 CI xanh, 4 commit trước/sau sửa.
@@ -87,4 +97,4 @@ Ba ví dụ được giao:
 - Chạy đơn trên HEAD nhánh vá: 40–49 s (bước `he_that` 29–36 s), so với 40–90 phút chờ CI.
 - 65 lượt lịch sử chạy 2 song song: trung vị 37 s, tối đa 82 s.
 - Thay đổi chỉ gồm dữ liệu: ~1 s.
-- Pre-commit y khoa từ worktree: 9,9 s; pre-commit gốc: ~2–3 s.
+- Pre-commit y khoa từ worktree: 7,5–9,9 s; pre-commit gốc: ~2–3 s.

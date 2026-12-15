@@ -259,7 +259,9 @@ VIEC_MAY = [
      [PY, "tools/dung_venv_engine_cloud.py", "--ap-dung"], True),
     # Thêm 26/09/2026: container Cloud dựng mới mỗi phiên ⇒ bước «kích hoạt hook 1 lần/máy» (CLAUDE.md §2)
     # không bao giờ còn; đo thật cả hai repo core.hooksPath=None ⇒ commit trên Cloud bỏ qua cổng pre-commit.
-    ("Git hook pre-commit chưa bật (core.hooksPath)",
+    # 16/12/2026: repo y khoa nằm ở core.hooksPath=/dev/null (TẮT mọi hook) nhiều tuần mà nhãn chỉ nói «chưa bật»
+    # ⇒ nhãn nêu cả trường hợp TẮT + mất bit thực thi, trỏ lệnh in chi tiết (lệnh bật/lùi từng repo).
+    ("Git hook chưa bật / đang TẮT (core.hooksPath ≠ .githooks, kể cả /dev/null) hoặc hook mất bit thực thi — chi tiết: python3 tools/bat_git_hook.py",
      [PY, "tools/bat_git_hook.py", "--im-khi-on"],
      [PY, "tools/bat_git_hook.py", "--ap-dung"], True),
     # (Mục «Mirror Codex agent lệch nguồn» thêm 17/10/2026 đã GỠ 19/11/2026 cùng bản sao Codex — bác sĩ không còn dùng Codex.)
