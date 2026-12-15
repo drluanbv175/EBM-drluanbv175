@@ -186,8 +186,10 @@ def chay(repo: Path, *, ap_dung: bool, im: bool = False, ep_ghi: bool = False, d
         _git(repo, "add", "--", *doi)
         ngay = dt.date.today().strftime("%d/%m/%Y")
         than = "Tệp: " + ", ".join(doi) + "\n\nTự động trên Mac bằng tools/day_do_song_cloud.py (chỉ danh sách trắng đo sống)."
+        # 16/12/2026: commit THEO ĐƯỜNG DẪN (`-- <tệp>`), không commit cả chỉ mục — lượt nền chạy song song phiên khác,
+        # tệp người khác đã `git add` (vd tu_keo_repo nhận tệp giống từng byte trước khi tua nhanh) không được lọt vào.
         cm = _git(repo, "commit", "-q", "-m", f"chore(do-song): gương Cloud + sổ nguồn + cảnh báo ({ngay}, tự động trên Mac)",
-                  "-m", than, timeout=900)
+                  "-m", than, "--", *doi, timeout=900)
         if cm.returncode != 0:
             _git(repo, "reset", "-q", "--", *doi)
             print("🔴 hook pre-commit chặn commit dữ liệu đo sống — đã bỏ stage, không đẩy gì:")

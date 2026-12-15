@@ -85,6 +85,18 @@ def test_ap_dung_chi_commit_danh_sach_trang_roi_day(tmp_path):
     assert "README.md" in con and "alerts/con/" in con, "tệp ngoài danh sách trắng phải ĐỂ NGUYÊN, chưa commit"
 
 
+def test_khong_cuon_tep_phien_khac_da_stage(tmp_path):
+    """16/12/2026: lượt nền chạy song song phiên khác — tệp người khác đã `git add` (vd `tu_keo_repo` nhận tệp giống từng
+    byte trước khi tua nhanh) KHÔNG được lọt vào commit đo sống, và vẫn ở nguyên trong chỉ mục."""
+    remote, may = _dung(tmp_path)
+    _doi_do_song(may)
+    _g(may, "add", "--", "README.md")
+    assert _chay(may, ap_dung=True) == 0
+    tep = _g(remote, "show", "--name-only", "--format=", "master").split()
+    assert sorted(tep) == ["alerts/2026-11-13.md", "cloud-mirror/trang-thai-chung-cu.json"], tep
+    assert "M  README.md" in _g(may, "status", "--porcelain"), "tệp phiên khác đã stage phải còn nguyên trong chỉ mục"
+
+
 def test_chay_thu_khong_ghi_gi(tmp_path):
     remote, may = _dung(tmp_path)
     _doi_do_song(may)

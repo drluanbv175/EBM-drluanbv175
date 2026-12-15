@@ -34,7 +34,10 @@
    «lỗi quyền của tiến trình gọi git, chưa phải .git hỏng — kiểm thư mục làm việc».
 4. SKILL Governor tuần: gặp «No such file» với `tools/…` ⇒ DỪNG lượt, không tự chế đường dẫn, tin nhắn cuối
    «🔴 LƯỢT GOVERNOR TUẦN KHÔNG CHẠY — THƯ MỤC LÀM VIỆC SAI…» kèm cách sửa (không thêm lệnh mới ngoài khai quyền).
-5. Tệp chưa commit: hồ sơ `audit/*.md` + phụ lục + `tools/eval/agent_outputs/cafes_api_20261201-1118/` theo lệ
+5. Lượt đẩy đo sống commit THEO ĐƯỜNG DẪN (`git commit … -- <tệp>`), không commit cả chỉ mục: chạy nền song song
+   phiên khác nên tệp người khác đã `git add` (vd `tu_keo_repo` nhận tệp giống từng byte trước khi tua nhanh) không lọt
+   vào commit tự động lên master. Test `test_khong_cuon_tep_phien_khac_da_stage` đỏ trước khi vá, xanh sau.
+6. Tệp chưa commit: hồ sơ `audit/*.md` + phụ lục + `tools/eval/agent_outputs/cafes_api_20261201-1118/` theo lệ
    được theo dõi ⇒ commit; `audit/**/*.docx` (bản xuất Word, 0 tệp trong lịch sử git của audit/) ⇒ `.gitignore`.
 
 ## Kiểm hồi quy
@@ -42,7 +45,7 @@
 - Test: `tools/test_kiem_lich_nen_thu_muc_20261216.py` (7), thêm 4 test ở `test_day_do_song_cloud_20261114.py`,
   1 test ở `test_sync_safety_check.py`, khoá ngoài OneDrive ở `test_khoa_nen_ngoai_onedrive_20261129.py`.
   47 tệp test liên quan: 1149 passed (16/12).
-- Đột biến 10/10 bị bắt rồi phục hồi xanh: so sánh thư mục luôn bằng · bỏ đổi sang cây chính · đọc sổ app khi
+- Đột biến 10/10 bị bắt rồi phục hồi xanh (cộng test commit theo đường dẫn đỏ trước khi vá): so sánh thư mục luôn bằng · bỏ đổi sang cây chính · đọc sổ app khi
   test truyền sổ khai · lượt nền/lỗi phóng không nhả khoá · phóng khi không có việc · bỏ khoá · hook gọi lại
   `--ap-dung` đồng bộ · bỏ/gắn sai gợi ý lỗi quyền.
 - Việc của bác sĩ trong app: trang tác vụ «Research Governor» → Edit → Folder = gốc «Claude AI». Đến khi đổi,
