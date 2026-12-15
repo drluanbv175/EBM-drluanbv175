@@ -17,7 +17,7 @@ Phần đổi luật hiệu lực (câu hỏi B) CHƯA áp — chờ bác sĩ.
 |---|---|---|
 | Nguyên nhân gốc của các lần mở khoá | `python3 tools/so_khoa.py tan-suat` | 25 lần mở cổng trong 11 đợt (xem bảng dưới) |
 | Tái hiện lỗi lịch sử trên bản lưu bất biến (fixture) | `pytest tests/test_doi_chieu_nguon_g0_20261216.py` | C1a v3 bắt ĐÚNG 4 nguồn của CAPA-20261214-01/-02; BTM v2 bắt ĐÚNG 3 nguồn; bản đã sửa không báo đỏ giả |
-| Kiểm đột biến | `python3 tools/kiem_dot_bien_dinh_ky.py --chi <33 mã>` | 33/33 bị bắt (shard `config/dot_bien/khoa-on-dinh-noi-dung-g0-20261216.json`) + đột biến cũ KM-CK-NGUON-THAT vẫn bắt (34/34) |
+| Kiểm đột biến | `python3 tools/kiem_dot_bien_dinh_ky.py --chi <36 mã>` | 36/36 bị bắt (shard `config/dot_bien/khoa-on-dinh-noi-dung-g0-20261216.json`, gồm 3 đột biến bộ đọc toàn văn ngoại tuyến) + đột biến cũ KM-CK-NGUON-THAT vẫn bắt (37/37) |
 | Sổ bản ghi nguồn phủ đủ | `python3 tools/doi_chieu_nguon_g0.py kiem --study <mã>` | C1a 57/57 nguồn có bản ghi; BTM 84/84 |
 | Bảng G0 hiện hành (= bản đang khoá) | như trên | C1a v6: **6 lệch** · 0 chưa đo; BTM v4: **2 lệch** · 2 chưa đo |
 | Mọi bản lưu G0 | `… kiem --ban-luu vN` | C1a v1–v6: 15·15·15·10·9·6 lệch; BTM v1–v4: 23·23·11·2 lệch |
@@ -92,7 +92,7 @@ Nhận xét gốc: 5/6 lệch của C1a cùng một kiểu — nguồn khác nư
 2. **Căn cứ:**
    - Số đo ở trên: 15/25 lần mở khoá là lỗi nội dung.
    - Tái hiện đúng lỗi CAPA-20261214-01/-02 trên bản lưu bất biến.
-   - 33/33 đột biến bị bắt.
+   - 36/36 đột biến bị bắt (+ KM-CK-NGUON-THAT).
    - Sổ bản ghi phủ 100% nguồn của hai bảng.
 3. **Lựa chọn:**
    - **A1 — Duyệt, xử lý MỘT lần.** Bác sĩ phân xử 8 nhãn (giữ nhãn bảng kèm lý do, hoặc theo bản ghi). Hệ gom 2 nguồn ⚪ qua làn OA. Mở MỘT CAPA cho G0 của hai đề tài. Sửa bảng ở phiên bản mới. `doi_chieu_nguon_g0.py kiem` mã 0. Sau đó mới gộp PR, đặt đợt `hieu_luc`, rồi khoá lại C1a G0 v7 và BTM G0 v5 cùng lượt.
