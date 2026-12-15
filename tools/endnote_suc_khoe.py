@@ -378,6 +378,101 @@ def giao_dich_treo(thu_vien: Path, *, bay_gio: float | None = None, nguong: floa
     return gd
 
 
+# ── CỔNG CHỜ ENDNOTE RẢNH trước lệnh ghi (15/12/2026) ────────────────────────────────────────────────────────────────────
+# Đo 15/12/2026 (`audit/nhat-ky/2026-12-15-endnote-database-error-nhap-khi-chua-ranh.md`): lượt nạp nối 24 chủ đề KHÔNG chờ gặp
+# hộp thoại modal «Database error … write access» 2 lần trong 4 chủ đề (05:38:56, 07:51), lệnh nhập hụt 0/1; ngay trước lần
+# 07:51 phép đọc `mode=ro` sdb.eni báo «database is locked» — EndNote còn đang ghi việc của chủ đề trước (gắn PDF, Abstract,
+# đánh chỉ mục PDF vào pdb.eni) khi lệnh nhập kế tiếp phát ra. Vòng có chờ theo đúng ba điều kiện dưới: 20/20 chủ đề, 24 bài,
+# 0 lỗi (hai lần phải chờ 168 s và 163 s).
+YEN_GIAY_RANH = 45        # sdb.eni và pdb.eni không đổi ≥ 45 giây ⇒ EndNote đã xong việc nền
+TRAN_CHO_NHAP = 15 * 60   # trần chờ trước lệnh NHẬP; ≤ khoa_ghi_endnote.HAN_KHOA (15 phút) để khoá ghi còn hiệu lực khi nhập
+TRAN_CHO_GHI = 120        # trần chờ trước lệnh ghi khác (chỉ chờ giao dịch/khoá ghi đóng — thường không phải chờ)
+BUOC_CHO_RANH = 10        # giây giữa hai lần đo
+
+
+class EndNoteChuaRanh(RuntimeError):
+    """Chờ tới trần mà EndNote vẫn chưa rảnh (hoặc không đo được) ⇒ BỎ LƯỢT, KHÔNG ghi gì — ⚪ «không đo được», không phải lỗi
+    của thư viện. Kế thừa RuntimeError như các lỗi «bỏ lượt ghi» của khoá ghi: mọi chỗ đang bắt lỗi ghi EndNote vẫn bắt được."""
+
+    def __init__(self, ly_do_ban: str, cho_giay: float, tran_giay: float, ly_do_ghi: str = "ghi"):
+        self.ly_do_ban, self.cho_giay, self.tran_giay = ly_do_ban, cho_giay, tran_giay
+        super().__init__(f"⚪ không đo được EndNote rảnh trước «{ly_do_ghi}» sau {cho_giay:.0f} giây (trần {tran_giay:.0f}): "
+                         f"{ly_do_ban} — bỏ lượt, KHÔNG ghi gì; chạy lại khi EndNote xong việc nền (15/12/2026: nhập khi "
+                         "EndNote chưa rảnh ⇒ hộp thoại «Database error»)")
+
+
+def tep_chi_muc_pdf(thu_vien: Path) -> Path:
+    """`pdb.eni` — chỉ mục toàn văn PDF; EndNote ghi nó SAU khi gắn PDF (việc nền, kéo dài sau khi lệnh AppleScript đã trả)."""
+    return sdb(thu_vien).with_name("pdb.eni")
+
+
+def do_ranh(thu_vien: Path, *, yen_giay: float = YEN_GIAY_RANH, bay_gio: float | None = None) -> str | None:
+    """MỘT lần đo: None = EndNote RẢNH; chuỗi = lý do còn BẬN. Ba điều kiện đã đo 15/12/2026, đo theo thứ tự rẻ trước (không
+    mở sdb.eni khi đã biết EndNote đang ghi — không tranh khoá với EndNote):
+      ① không có `sdb.nal` (nhật ký giao dịch ghi của EndNote — có tệp là đang ghi);
+      ② `sdb.eni` và `pdb.eni` không đổi ≥ `yen_giay` giây (`yen_giay` = 0 ⇒ bỏ điều kiện này; thiếu pdb.eni = chưa có PDF);
+      ③ mở `sdb.eni` `mode=ro` với timeout=0 và `SELECT count(*) FROM refs` không bị «locked/busy».
+    Không đo được (thiếu sdb.eni, lỗi sqlite khác) ⇒ ném OSError/sqlite3.Error — KHÔNG BAO GIỜ coi là rảnh."""
+    goc = sdb(thu_vien)
+    if not goc.is_file():
+        raise OSError(f"không thấy cơ sở dữ liệu {goc}")
+    if tep_nhat_ky(thu_vien).exists():
+        return "EndNote đang giữ giao dịch ghi (có sdb.nal)"
+    if yen_giay > 0:
+        nay = time.time() if bay_gio is None else bay_gio
+        for tep in (goc, tep_chi_muc_pdf(thu_vien)):
+            try:
+                tuoi = nay - tep.stat().st_mtime
+            except FileNotFoundError:
+                if tep == goc:
+                    raise
+                continue  # thư viện chưa đánh chỉ mục PDF nào
+            if tuoi < yen_giay:
+                return f"{tep.name} vừa đổi {max(0, int(tuoi))} giây trước (cần yên ≥ {yen_giay:.0f} giây)"
+    try:
+        kn = sqlite3.connect(goc.resolve().as_uri() + "?mode=ro", uri=True, timeout=0)
+        try:
+            kn.execute("SELECT count(*) FROM refs").fetchone()
+        finally:
+            kn.close()
+    except sqlite3.OperationalError as e:
+        if re.search(r"locked|busy", str(e), re.I):
+            return f"sdb.eni đang bị khoá ghi ({e})"
+        raise
+    return None
+
+
+def cho_ranh(thu_vien: Path, *, yen_giay: float = YEN_GIAY_RANH, tran_giay: float = TRAN_CHO_NHAP,
+             buoc: float = BUOC_CHO_RANH, ly_do: str = "ghi", dong_ho=time.monotonic, bay_gio=time.time, ngu=time.sleep,
+             bao=None) -> float:
+    """CỔNG CHỜ ENDNOTE RẢNH: đo `do_ranh` mỗi `buoc` giây tới khi rảnh; trả số giây đã chờ. Quá `tran_giay` ⇒
+    `EndNoteChuaRanh` (bỏ lượt, KHÔNG ghi). Không đo được trong lúc chờ ⇒ coi là CHƯA rảnh (đo tiếp, tới trần thì bỏ lượt);
+    thiếu hẳn sdb.eni ⇒ bỏ lượt ngay. Đồng hồ (`dong_ho` đếm trần, `bay_gio` so mtime) và `ngu` tiêm được — test không ngủ thật.
+    `bao(dòng)` in tiến trình chờ (mặc định ra stderr — máy chủ MCP dùng stdout làm kênh giao thức)."""
+    bao = bao or (lambda dong: print(dong, file=sys.stderr, flush=True))
+    if not sdb(thu_vien).is_file():
+        raise EndNoteChuaRanh(f"không thấy cơ sở dữ liệu {sdb(thu_vien)}", 0.0, tran_giay, ly_do)
+    bat_dau = dong_ho()
+    het = bat_dau + tran_giay
+    da_bao = False
+    while True:
+        try:
+            ban = do_ranh(thu_vien, yen_giay=yen_giay, bay_gio=bay_gio())
+        except (OSError, sqlite3.Error) as e:
+            ban = f"không đo được ({type(e).__name__}: {str(e)[:120]})"
+        nay = dong_ho()
+        if ban is None:
+            if da_bao:
+                bao(f"✓ EndNote rảnh sau {nay - bat_dau:.0f} giây — {ly_do}")
+            return nay - bat_dau
+        if nay >= het:
+            raise EndNoteChuaRanh(ban, nay - bat_dau, tran_giay, ly_do)
+        if not da_bao:
+            bao(f"⏳ chờ EndNote rảnh trước «{ly_do}»: {ban} (tối đa {tran_giay:.0f} giây)")
+            da_bao = True
+        ngu(min(buoc, het - nay))
+
+
 def kiem_cau_truc(thu_vien: Path, gioi_han: int = 100) -> list[str]:
     """`PRAGMA quick_check` trên BẢN SAO TẠM của sdb.eni (03/11/2026): [] = cấu trúc lành, danh sách = dòng lỗi.
 

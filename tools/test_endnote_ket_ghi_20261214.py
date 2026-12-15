@@ -200,11 +200,29 @@ def phien_co_dinh(monkeypatch):
     return PHIEN
 
 
+def _thu_vien_ranh(tv: Path) -> Path:
+    """Thư viện RẢNH tối thiểu cho cổng chờ rảnh thật (15/12/2026): sdb.eni sqlite có bảng refs, không sdb.nal, mtime cũ.
+    Backend thật (hay EndNote giả đóng vai thật) đi qua cổng — thư viện thiếu sdb.eni thì cổng bỏ lượt, không ghi."""
+    import os
+    import sqlite3
+    import time
+    db = tv.with_suffix(".Data") / "sdb" / "sdb.eni"
+    db.parent.mkdir(parents=True, exist_ok=True)
+    kn = sqlite3.connect(db)
+    kn.execute("CREATE TABLE IF NOT EXISTS refs (id INTEGER PRIMARY KEY)")
+    kn.commit()
+    kn.close()
+    cu = time.time() - 600
+    os.utime(db, (cu, cu))
+    return tv
+
+
 @pytest.fixture()
-def coi_la_that(monkeypatch):
+def coi_la_that(monkeypatch, tmp_path):
     """Khai rõ: EndNote giả của test này ĐÓNG VAI backend thật để kiểm logic phát hiện (mặc định cửa `la_backend_that` chặn
-    mọi EndNote giả — ⑥)."""
+    mọi EndNote giả — ⑥). Backend thật đi qua cổng chờ rảnh ⇒ thư viện của `_EnMac` phải là thư viện rảnh."""
     monkeypatch.setattr(N, "la_backend_that", lambda en: True)
+    _thu_vien_ranh(tmp_path / "My EndNote Library.enl")
 
 
 def test_ca_lo_ghi_truong_khong_khop_ghi_nhan_ket(tep, tmp_path, phien_co_dinh, coi_la_that):
@@ -456,7 +474,7 @@ def test_backend_that_van_bao_ket_va_het_ket(tep, tmp_path, phien_co_dinh, monke
     monkeypatch.setattr(N.subprocess, "run", _run)
     monkeypatch.setattr(N.EndNoteMac, "_truoc_khi_ghi", lambda self, ly_do: None)
     en = object.__new__(N.EndNoteMac)
-    en.ung_dung, en.thu_vien, en.ten = "EndNote 2025", tmp_path / "Lib.enl", "Lib.enl"
+    en.ung_dung, en.thu_vien, en.ten = "EndNote 2025", _thu_vien_ranh(tmp_path / "Lib.enl"), "Lib.enl"
     assert N.la_backend_that(en)
     en.ghi_truong([("r1", "a"), ("r2", "b")], "Abstract")
     assert json.loads(tep.read_text(encoding="utf-8"))["ket_ghi"] is True
