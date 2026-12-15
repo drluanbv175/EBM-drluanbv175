@@ -17,6 +17,8 @@ LỆNH
                                           Tóm lược guideline (13/12/2026): thân bài đủ chữ mà không IMRaD ⇒ `--nhan` tự tra
                                           loại bài PubMed; Practice Guideline/Guideline/đồng thuận hoặc tiêu đề «synopsis…»
                                           ⇒ nhận và nhúng dấu loại bài vào bản lưu (tường phí/chỉ tóm tắt vẫn bị từ chối).
+  … --tap-chi "<NLM>" (toan-van, nhan)    bài KHÔNG DOI (BMJ Clin Evid, Pain Physician…): tên tạp chí chuyển nguyên cho `--kiem`
+                                          và `--nhan` — hai bước phải cùng phép nhận diện NXB (15/12/2026).
   hang-cho [--mien HOST] [--json TỆP]     bài chưa có toàn văn từ phiếu xác thực, theo miền + ưu tiên (áp dụng → tham khảo),
                                           bỏ bài đã có trong kho / đã ghi «không có quyền» (90 ngày); cột: có cấu hình · trong
                                           phạm vi phiên — xét TỪNG bài bằng chính phép kiểm tĩnh của `--kiem`
@@ -179,11 +181,13 @@ def ma_js(lenh: str) -> str:
 
 # ───────────────────────── toàn văn ─────────────────────────
 
-def _kiem_co_cho(phien, pmid: str, url: str, doi: str, cho: int) -> tuple[int, str]:
-    """`--kiem`; chưa đủ nhịp thì đợi tối đa `cho` giây (thử lại mỗi CHO_MOI_LAN giây)."""
+def _kiem_co_cho(phien, pmid: str, url: str, doi: str, cho: int, tap_chi: str = "") -> tuple[int, str]:
+    """`--kiem`; chưa đủ nhịp thì đợi tối đa `cho` giây (thử lại mỗi CHO_MOI_LAN giây). `tap_chi` (bài không DOI) chuyển nguyên
+    cho `phien.kiem` — chỉ khi có giá trị, để lời gọi cũ giữ đúng chữ ký."""
     het = time.monotonic() + max(0, cho)
+    kw = {"tap_chi": tap_chi} if tap_chi else {}
     while True:
-        ma, ly = phien.kiem(pmid, url, doi)
+        ma, ly = phien.kiem(pmid, url, doi, **kw)
         if ma == 0 or "chưa đủ nhịp" not in ly or time.monotonic() >= het:
             return ma, ly
         time.sleep(CHO_MOI_LAN)
@@ -199,13 +203,13 @@ def ket_noi_may(phien, pmid: str) -> tuple[bool, str]:
 
 
 def lenh_toan_van(pmid: str, url: str, doi: str, cau_hinh_tay: str | None, cho: int, *, phien=None,
-                  cau_hinh: dict | None = None) -> int:
+                  cau_hinh: dict | None = None, tap_chi: str = "") -> int:
     phien = phien or _nap("phien_uy_quyen_chrome")
     duoc, ly_kn = ket_noi_may(phien, pmid)
     if not duoc:
         print(f"✗ {pmid}: {ly_kn}")
         return MA_TU_CHOI
-    ma, ly = _kiem_co_cho(phien, pmid, url, doi, cho)
+    ma, ly = _kiem_co_cho(phien, pmid, url, doi, cho, tap_chi)
     print(f"{'✓' if ma == 0 else '✗'} {pmid}: {ly}")
     if ma != 0:
         return MA_TU_CHOI
@@ -247,7 +251,8 @@ def lenh_toan_van(pmid: str, url: str, doi: str, cau_hinh_tay: str | None, cho: 
           + (f"  3. pdf2 có giá trị ⇒ điều hướng tới window.__pdf2, đợi trang PDF, rồi `python3 tools/lan_chrome.py pdf --pmid {pmid}"
              + (f" --kiem {kiem}" if kiem else "") + "` → dán mã → bấm nút.\n" if c.get("pdf2") else "")
           + f"  {'4' if c.get('pdf2') else '3'}. `python3 tools/lan_chrome.py nhan --pmid {pmid} --url {json.dumps(url)}"
-          + (f" --doi {doi}" if doi else "") + "`")
+          + (f" --doi {doi}" if doi else "") + (f" --tap-chi {json.dumps(tap_chi, ensure_ascii=False)}" if tap_chi else "")
+          + "`")
     return MA_OK
 
 
@@ -264,7 +269,7 @@ def tep_tai_ve(pmid: str, thu_muc: Path) -> list[Path]:
     return sorted(ds, key=lambda p: (p.suffix.lower() != ".html", p.name))
 
 
-def lenh_nhan(pmid: str, url: str, doi: str, thu_muc: Path, *, phien=None) -> int:
+def lenh_nhan(pmid: str, url: str, doi: str, thu_muc: Path, *, phien=None, tap_chi: str = "") -> int:
     ds = tep_tai_ve(pmid, thu_muc)
     if not ds:
         print(f"✗ {pmid}: chưa thấy tệp PMID-{pmid}_phien.* trong {thu_muc} — đã bấm nút đỏ chưa?")
@@ -272,7 +277,8 @@ def lenh_nhan(pmid: str, url: str, doi: str, thu_muc: Path, *, phien=None) -> in
     phien = phien or _nap("phien_uy_quyen_chrome")
     ma_cuoi = MA_OK
     for t in ds:
-        argv = ["--nhan", str(pmid), "--tep", str(t), "--url", url] + (["--doi", doi] if doi else [])
+        argv = (["--nhan", str(pmid), "--tep", str(t), "--url", url] + (["--doi", doi] if doi else [])
+                + (["--tap-chi", tap_chi] if tap_chi else []))
         ma_cuoi = max(ma_cuoi, phien.main(argv) or 0)
     return ma_cuoi
 
@@ -627,6 +633,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--doi", default="")
     p.add_argument("--cau-hinh", default=None, help="JSON cấu hình thử cho miền CHƯA có trong cau_hinh.json")
     p.add_argument("--cho", type=int, default=100, help="đợi tối đa N giây khi chưa đủ nhịp (mặc định 100)")
+    p.add_argument("--tap-chi", default="", help="tên tạp chí (viết tắt NLM) — CHỈ khi bài không có DOI (chuyển cho --kiem/--nhan)")
     p = sub.add_parser("pdf")
     p.add_argument("--pmid", required=True)
     p.add_argument("--kiem", default="", help="chuỗi URL PDF phải chứa (PII / hậu tố DOI)")
@@ -635,6 +642,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--url", required=True)
     p.add_argument("--doi", default="")
     p.add_argument("--thu-muc", type=Path, default=TAI_VE)
+    p.add_argument("--tap-chi", default="", help="tên tạp chí (viết tắt NLM) — CHỈ khi bài không có DOI (chuyển cho --kiem/--nhan)")
     p = sub.add_parser("hang-cho")
     p.add_argument("--mien", default=None)
     p.add_argument("--json", type=Path, default=None)
@@ -643,11 +651,11 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--cat", nargs=2, metavar=("SRC", "TEP"), default=None)
     a = ap.parse_args(argv)
     if a.lenh == "toan-van":
-        return lenh_toan_van(a.pmid, a.url, a.doi, a.cau_hinh, a.cho)
+        return lenh_toan_van(a.pmid, a.url, a.doi, a.cau_hinh, a.cho, tap_chi=a.tap_chi)
     if a.lenh == "pdf":
         return lenh_pdf(a.pmid, a.kiem)
     if a.lenh == "nhan":
-        return lenh_nhan(a.pmid, a.url, a.doi, a.thu_muc)
+        return lenh_nhan(a.pmid, a.url, a.doi, a.thu_muc, tap_chi=a.tap_chi)
     if a.lenh == "hang-cho":
         return lenh_hang_cho(a.mien, a.json, a.khoang_trong)
     return lenh_nguon(a.cat)

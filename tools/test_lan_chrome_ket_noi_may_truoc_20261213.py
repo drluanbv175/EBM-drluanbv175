@@ -183,7 +183,7 @@ def test_cli_kiem_cua_phien_cung_chan(monkeypatch, tmp_path, capsys):
 def test_dong_thi_hanh_cong_dat_truoc_kiem_va_trong_cli():
     dong = _dong_thi_hanh("lan_chrome.py")
     i_cong = dong.index("duoc, ly_kn = ket_noi_may(phien, pmid)")
-    i_kiem = dong.index("ma, ly = _kiem_co_cho(phien, pmid, url, doi, cho)")
+    i_kiem = dong.index("ma, ly = _kiem_co_cho(phien, pmid, url, doi, cho, tap_chi)")   # 15/12: + tên tạp chí (bài không DOI)
     assert i_cong < i_kiem
     dp = _dong_thi_hanh("phien_uy_quyen_chrome.py")
     i = dp.index("ma, tb = kiem(a.kiem, a.url, a.doi)")
