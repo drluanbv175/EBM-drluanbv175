@@ -132,6 +132,16 @@ SINGLE_TASK_RULES: list[tuple[list[str], str, str]] = [
     (["grade", "nnt", "nnh", "evidence-to-decision"], "tham-dinh-grade-nnt", "GRADE/NNT"),
     (["guideline nói gì", "chứng cứ mới nhất", "hiệu quả không", "có bằng chứng"], "tra-cuu-chung-cu", "tra cứu chứng cứ"),
     # Nghiên cứu — việc lẻ
+    # 15/12/2026: ba vai RÀ độc lập đứng TRƯỚC vai LÀM — «rà thống kê cỡ mẫu» là xin ý kiến người rà, không xin tính lại.
+    # KHÔNG dùng «thống kê viên» trần: «PI và thống kê viên ký SAP» là chữ ký của người (G4), không phải việc của agent rà.
+    # KHÔNG dùng «quyền tác giả» trần: tiếng Việt còn nghĩa bản quyền (copyright).
+    (["rà soát thống kê", "rà thống kê", "phản biện thống kê", "thẩm định thống kê", "thống kê viên rà",
+      "thống kê viên xem", "statistical review"], "thong-ke-vien-phan-bien", "rà thống kê độc lập"),
+    (["phản biện độc lập", "phản biện ngoài", "đọc như phản biện", "independent review"],
+     "phan-bien-doc-lap", "phản biện độc lập"),
+    (["thứ tự tác giả", "tiêu chí tác giả", "tác giả liên hệ", "đứng tên tác giả", "được đứng tên",
+      "tác giả danh dự", "tranh chấp tác giả", "đóng góp tác giả", "authorship", "ghost author"],
+     "co-van-tac-gia", "cố vấn quyền tác giả"),
     (["cỡ mẫu", "bao nhiêu bệnh nhân", "đủ lực", "power"], "co-mau-nghien-cuu", "cỡ mẫu/power"),
     (["câu hỏi nghiên cứu", "pico đề tài", "finer"], "cau-hoi-nghien-cuu", "câu hỏi NC"),
     (["tổng quan hệ thống", "prisma", "systematic review"], "tong-quan-y-van", "tổng quan hệ thống"),
@@ -185,6 +195,8 @@ SINGLE_TASK_RULES: list[tuple[list[str], str, str]] = [
 VIEC_LE_MANH: set[str] = {
     "co-mau-nghien-cuu", "kiem-chung-trich-dan", "thu-thu-tai-lieu",
     "nop-bai-phan-hoi", "viet-ban-thao", "phan-tich-thong-ke", "tham-dinh-phe-binh",
+    # 15/12/2026: ba vai rà độc lập — «phản biện độc lập đề cương này» xin MỘT bản nhận xét, không khởi động G0–G10.
+    "thong-ke-vien-phan-bien", "phan-bien-doc-lap", "co-van-tac-gia",
 }
 
 # VIỆC CÓ CHỦ NHƯNG KHÔNG PHẢI AGENT — chủ là lệnh/skill/công cụ. Tách riêng vì

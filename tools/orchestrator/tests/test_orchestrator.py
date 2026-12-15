@@ -34,9 +34,10 @@ class TestRegistry(unittest.TestCase):
     def test_counts(self):
         c = self.reg.counts()
         # 06/10/2026: +14 hội đồng cổng (11 điều phối cổng + giám khảo + phản biện + trọng tài — _HOI-DONG-CONG.md).
-        self.assertEqual(c["total"], 64, "phải có đúng 64 agent")
+        # 15/12/2026: +3 vai rà độc lập (thong-ke-vien-phan-bien · phan-bien-doc-lap · co-van-tac-gia).
+        self.assertEqual(c["total"], 67, "phải có đúng 67 agent")
         self.assertEqual(c["clinical"], 21)
-        self.assertEqual(c["research"], 42)
+        self.assertEqual(c["research"], 45)
         self.assertEqual(c["guardrail"], 1)
         self.assertEqual(c["unknown"], 0, "mọi agent phải được phân cụm từ README")
 
@@ -81,6 +82,31 @@ class TestIntent(unittest.TestCase):
     def test_unknown(self):
         r = route("xin chào buổi sáng")
         self.assertEqual(r.kind, "unknown")
+
+    def test_ba_vai_ra_doc_lap(self):
+        """15/12/2026: ba vai rà độc lập có cửa vào; vai RÀ thắng vai LÀM và thắng cue đề tài."""
+        ca = [
+            ("Rà thống kê giúp tôi SAP của đề cương này", "thong-ke-vien-phan-bien"),
+            ("Phản biện thống kê phần cỡ mẫu", "thong-ke-vien-phan-bien"),
+            ("Phản biện độc lập bản thảo trước khi nộp bài", "phan-bien-doc-lap"),
+            ("phan bien doc lap ban thao nay", "phan-bien-doc-lap"),
+            ("Thứ tự tác giả của đề tài này xếp thế nào", "co-van-tac-gia"),
+            ("Ai được đứng tên trong bài báo?", "co-van-tac-gia"),
+        ]
+        for cau, dich in ca:
+            with self.subTest(cau=cau):
+                r = route(cau)
+                self.assertEqual((r.kind, r.target), ("single_task", dich))
+
+    def test_thong_ke_vien_ky_sap_khong_vao_vai_ra(self):
+        """«thống kê viên ký SAP» là chữ ký của người — không được định tuyến sang agent rà thống kê."""
+        r = route("PI và thống kê viên ký SAP")
+        self.assertNotEqual(r.target, "thong-ke-vien-phan-bien")
+
+    def test_co_do_van_thang_vai_ra(self):
+        """Cờ đỏ vẫn thắng: câu có «cấp cứu» không bao giờ thành việc lẻ của vai rà."""
+        r = route("Rà thống kê ca bệnh nhân cấp cứu ngừng tim")
+        self.assertNotEqual(r.target, "thong-ke-vien-phan-bien")
 
 
 class TestOrchestration(unittest.TestCase):
