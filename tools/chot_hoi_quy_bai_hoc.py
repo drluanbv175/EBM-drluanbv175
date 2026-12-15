@@ -8174,6 +8174,177 @@ def bh190_endnote_hop_thoai_database_read_only():
                   "đã đo; không đo được ⇒ ⚪; cửa ghi chặn; hòm việc 🔴; kịch bản chỉ đọc; lượt chốt tắt phép đo sống")
 
 
+def bh191_endnote_cho_ranh_truoc_khi_ghi():
+    """15/12/2026 — lượt nạp nối 24 chủ đề KHÔNG chờ gặp hộp thoại modal «Database error … write access» 2 lần trong 4 chủ đề
+    (05:38:56, 07:51), lệnh nhập hụt 0/1; ngay trước lần 07:51 phép đọc `mode=ro` sdb.eni báo «database is locked» — EndNote còn
+    ghi việc nền của chủ đề trước (gắn PDF, Abstract, đánh chỉ mục pdb.eni) khi lệnh nhập kế tiếp phát ra. Vòng có cổng chờ:
+    20/20 chủ đề, 0 lỗi (`audit/nhat-ky/2026-12-15-endnote-database-error-nhap-khi-chua-ranh.md`). Kiểm HÀNH VI ngoại tuyến
+    (thư viện giả — sqlite thật — trong thư mục tạm; đồng hồ và hàm ngủ giả; không chạm EndNote thật, không lấy khoá ghi thật):
+    (1) `do_ranh`: đủ ba điều kiện ⇒ rảnh; có sdb.nal ⇒ bận; sdb.eni HAY pdb.eni đổi < 45 giây ⇒ bận; sdb.eni bị khoá ghi ⇒ bận;
+    (2) `cho_ranh`: chờ tới khi rảnh rồi trả; quá trần ⇒ `EndNoteChuaRanh` (bỏ lượt), không ngủ quá trần;
+    (3) chính phương thức `EndNoteMac.nhap` (dòng thi hành, không khớp chuỗi): sdb.nal không đóng ⇒ bỏ lượt sau đúng 15 phút,
+    KHÔNG gửi `import`; pdb.eni vừa đổi ⇒ chờ đủ 45 giây yên rồi mới gửi `import`;
+    (4) lệnh ghi khác (`gan_tep`) qua cổng nhẹ: chờ giao dịch đóng (trần 2 phút, không gửi `set field`), không đòi yên 45 giây;
+    (5) `nap_nhieu`: một chủ đề bỏ lượt ⇒ chủ đề sau không gọi ghi, mã thoát 2."""
+    import sqlite3 as _sql
+    sk = _nap(REPO / "tools/endnote_suc_khoe.py", "_bh191_sk")
+    N = _nap(REPO / "tools/nap_endnote_chu_de.py", "_bh191_nap")
+    for ten in ("do_ranh", "cho_ranh", "EndNoteChuaRanh", "YEN_GIAY_RANH", "TRAN_CHO_NHAP", "TRAN_CHO_GHI"):
+        if not hasattr(sk, ten):
+            return False, f"endnote_suc_khoe thiếu {ten} — không có cổng chờ EndNote rảnh"
+    if not hasattr(N, "cho_endnote_ranh"):
+        return False, "nap_endnote_chu_de thiếu cho_endnote_ranh — lệnh ghi không qua cổng chờ rảnh"
+    goc = 1_797_300_000.0
+
+    class _Dh:
+        def __init__(self, moi_buoc=None):
+            self.t, self.ngu_ds, self.moi_buoc = 0.0, [], moi_buoc
+
+        def dong_ho(self):
+            return self.t
+
+        def bay_gio(self):
+            return goc + self.t
+
+        def ngu(self, giay):
+            if giay <= 0:
+                raise AssertionError("vòng chờ ngủ 0 giây")
+            self.ngu_ds.append(giay)
+            self.t += giay
+            if self.moi_buoc:
+                self.moi_buoc(self)
+
+    def _tuoi(tv, giay, ten=None):
+        for t in ("sdb.eni", "pdb.eni"):
+            if ten in (None, t):
+                os.utime(sk.sdb(tv).with_name(t), (goc - giay, goc - giay))
+
+    with tempfile.TemporaryDirectory(prefix="ebm-bh191-") as tam:
+        tv = Path(tam) / "Thu vien.enl"
+        sk.sdb(tv).parent.mkdir(parents=True)
+        kn = _sql.connect(sk.sdb(tv))
+        kn.execute("CREATE TABLE refs (id INTEGER PRIMARY KEY)")
+        kn.commit()
+        kn.close()
+        sk.sdb(tv).with_name("pdb.eni").write_bytes(b"\0" * 16)
+        nal = sk.tep_nhat_ky(tv)
+        # (1) do_ranh — từng điều kiện
+        _tuoi(tv, 600)
+        try:
+            if sk.do_ranh(tv, bay_gio=goc) is not None:
+                return False, "thư viện yên, không sdb.nal, không khoá mà do_ranh vẫn báo bận"
+        except (OSError, _sql.Error) as e:
+            return False, f"do_ranh không đo được thư viện lành: {type(e).__name__}: {e}"
+        nal.write_bytes(b"")
+        if not sk.do_ranh(tv, bay_gio=goc):
+            return False, "có sdb.nal (EndNote đang ghi) mà do_ranh báo rảnh"
+        nal.unlink()
+        for ten in ("sdb.eni", "pdb.eni"):
+            _tuoi(tv, 10, ten)
+            if not sk.do_ranh(tv, bay_gio=goc):
+                return False, f"{ten} vừa đổi 10 giây trước mà do_ranh báo rảnh (cần yên ≥ 45 giây)"
+            _tuoi(tv, 600, ten)
+        khac = _sql.connect(sk.sdb(tv), isolation_level=None)
+        try:
+            khac.execute("BEGIN EXCLUSIVE")
+            if not sk.do_ranh(tv, bay_gio=goc):
+                return False, "sdb.eni đang bị khoá ghi («database is locked») mà do_ranh báo rảnh"
+        finally:
+            if khac.in_transaction:
+                khac.execute("ROLLBACK")
+            khac.close()
+        # (2) cho_ranh — chờ rồi trả; quá trần ⇒ bỏ lượt
+        nal.write_bytes(b"")
+        dh = _Dh(lambda d: nal.unlink(missing_ok=True) if d.t >= 20 else None)
+        if sk.cho_ranh(tv, dong_ho=dh.dong_ho, bay_gio=dh.bay_gio, ngu=dh.ngu, buoc=10, bao=lambda _d: None) != 20:
+            return False, f"cho_ranh không chờ sdb.nal đóng rồi trả (ngủ {dh.ngu_ds})"
+        nal.write_bytes(b"")
+        dh = _Dh()
+        try:
+            sk.cho_ranh(tv, dong_ho=dh.dong_ho, bay_gio=dh.bay_gio, ngu=dh.ngu, tran_giay=300, buoc=10, bao=lambda _d: None)
+            return False, "EndNote không bao giờ rảnh mà cho_ranh vẫn trả (cho ghi)"
+        except sk.EndNoteChuaRanh:
+            if sum(dh.ngu_ds) != 300:
+                return False, f"quá trần nhưng đã chờ {sum(dh.ngu_ds)} giây (trần 300)"
+        nal.unlink()
+        tv_hong = Path(tam) / "Hong.enl"  # sdb.eni không phải cơ sở dữ liệu ⇒ KHÔNG ĐO ĐƯỢC, không bao giờ là rảnh
+        sk.sdb(tv_hong).parent.mkdir(parents=True)
+        sk.sdb(tv_hong).write_bytes(b"khong phai co so du lieu " * 64)
+        os.utime(sk.sdb(tv_hong), (goc - 600, goc - 600))
+        dh = _Dh()
+        try:
+            sk.cho_ranh(tv_hong, dong_ho=dh.dong_ho, bay_gio=dh.bay_gio, ngu=dh.ngu, tran_giay=60, buoc=10,
+                        bao=lambda _d: None)
+            return False, "không đo được sdb.eni (không phải cơ sở dữ liệu) mà cho_ranh coi là rảnh (cho ghi)"
+        except sk.EndNoteChuaRanh:
+            pass
+        # (3)(4) chính EndNoteMac của mô-đun sống — khoá ghi thật tắt trên THỂ HIỆN, cửa la_backend_that mở có chủ ý
+        sk_n = N._sk()
+        cu_cho, cu_that = sk_n.cho_ranh, N.la_backend_that
+        dh = _Dh()
+        sk_n.cho_ranh = lambda thu_vien, **kw: cu_cho(thu_vien, dong_ho=dh.dong_ho, bay_gio=dh.bay_gio, ngu=dh.ngu,
+                                                       bao=lambda _d: None, **kw)
+        N.la_backend_that = lambda en: True
+        lenh: list[str] = []
+        en = object.__new__(N.EndNoteMac)
+        en.ung_dung, en.thu_vien, en.ten, en._csdl = "EndNote 2025", tv, tv.name, "1"
+        en._truoc_khi_ghi = lambda ly_do: None
+        en._chay = lambda than, *ds, **kw: (lenh.append(than), ds[1] if "File Attachments" in than else "")[1]
+        nal.write_bytes(b"")  # giao dịch EndNote không bao giờ đóng
+        try:
+            try:
+                en.nhap(Path(tam) / "nhap.xml")
+                return False, "sdb.nal không đóng 15 phút mà EndNoteMac.nhap vẫn gửi lệnh nhập"
+            except sk_n.EndNoteChuaRanh:
+                pass
+            if any("import" in x for x in lenh) or sum(dh.ngu_ds) != sk_n.TRAN_CHO_NHAP:
+                return False, (f"nhập: bỏ lượt sai — lệnh đã gửi {len(lenh)}, đã chờ {sum(dh.ngu_ds)} giây "
+                               f"(cần 0 lệnh, chờ đúng {sk_n.TRAN_CHO_NHAP} giây)")
+            nal.unlink()
+            _tuoi(tv, 5 - dh.t, "pdb.eni")  # pdb.eni vừa đổi 5 giây trước (giờ giả hiện tại)
+            dh.t0 = dh.t
+            en.nhap(Path(tam) / "nhap.xml")
+            cho = dh.t - dh.t0
+            if not any("import x into" in x for x in lenh) or cho < 40:
+                return False, f"nhập khi pdb.eni vừa đổi: chờ {cho:.0f} giây (cần ≥ 40 để đủ 45 giây yên) rồi mới gửi import"
+            lenh.clear()
+            nal.write_bytes(b"")
+            t0 = dh.t
+            try:
+                en.gan_tep("r1", "internal-pdf://1/a.pdf")
+                return False, "gắn tệp khi giao dịch EndNote chưa đóng mà vẫn ghi"
+            except sk_n.EndNoteChuaRanh:
+                if lenh or dh.t - t0 != sk_n.TRAN_CHO_GHI:
+                    return False, f"gắn tệp: bỏ lượt sai (lệnh gửi {len(lenh)}, chờ {dh.t - t0:.0f} giây)"
+            nal.unlink()
+            _tuoi(tv, 5 - dh.t, "sdb.eni")
+            t0 = dh.t
+            en.gan_tep("r1", "internal-pdf://1/a.pdf")
+            if dh.t != t0 or not lenh:
+                return False, "gắn tệp đòi yên 45 giây (cổng nhẹ chỉ chờ giao dịch/khoá đóng) hoặc không gửi lệnh"
+        finally:
+            sk_n.cho_ranh, N.la_backend_that = cu_cho, cu_that
+        # (5) nap_nhieu bỏ cả lượt
+        goi: list[str] = []
+
+        def _nap_chu_de(f, **kw):
+            goi.append(f.name)
+            raise sk_n.EndNoteChuaRanh("có sdb.nal", 900, 900, "nhập trích dẫn mới")
+        cu_ncd = N.nap_chu_de
+        N.nap_chu_de = _nap_chu_de
+        try:
+            with contextlib.redirect_stdout(open(os.devnull, "w", encoding="utf-8")):
+                kq = N.nap_nhieu([Path(tam) / f"ChuDe{c}_20261215.html" for c in "AB"], endnote=object(), ap_dung=True,
+                                 kho=None, doc_data=lambda _p: {}, cau_hinh=Path(tam) / "ch.json",
+                                 loai_tru={"doi": {}, "pmid": {}})
+        finally:
+            N.nap_chu_de = cu_ncd
+        if len(goi) != 1 or not all(b.get("chua_ranh") for b in kq) or N.ma_thoat_nap(kq) != N.MA_KHONG_CHAY:
+            return False, f"một chủ đề bỏ lượt mà lượt vẫn ghi tiếp chủ đề sau ({goi}) hoặc mã thoát sai"
+    return True, ("nhập chờ đủ ba điều kiện (không sdb.nal · yên 45 giây · không khoá), quá 15 phút bỏ lượt không gửi import; "
+                  "lệnh ghi khác chờ giao dịch đóng; lượt nạp bỏ cả lượt khi chưa rảnh")
+
+
 def bh166_nut_command_mang_bit_thuc_thi_trong_index():
     """19/10 — nút «Chuyen Nhom Vao Thung Rac.command» gộp vào master với chế độ 100644: repo đặt core.fileMode=false
     nên `chmod +x` trên đĩa KHÔNG được git ghi lại; máy kéo về nhận tệp không có quyền chạy, bác sĩ bấm đúp không chạy.
@@ -12915,6 +13086,7 @@ BAI_HOC = [
     ("BH165", "19/10", "Bước ⑧ EndNote đếm lại thư viện sau lệnh nhập (nhập im lặng ⇒ NHẬP HỤT, mã 2, dọn PDF mồ côi); build_library/make_derivatives ghi CẠNH dashboard, không theo thư mục đang đứng", bh165_nhap_endnote_dem_that_va_cong_cu_neo_dashboard),
     ("BH189", "14/12", "Cờ «EndNote KẸT GHI» chỉ do backend THẬT ghi/xoá (chốt BH165 ngoài pytest dùng EndNote giả nhập im lặng ⇒ ghi «kẹt ghi» vào ~/.ebm-endnote-ket-ghi.json lúc 20:05/20:29 ⇒ hòm việc 🔴, cửa ghi chặn ghi thật, BH169 đỏ theo; EndNote giả nhập được sẽ xoá cờ thật): điểm báo gác la_backend_that, lượt chốt cách ly tệp cờ", bh189_ket_ghi_endnote_chi_do_backend_that),
     ("BH190", "15/12", "EndNote mở hộp thoại modal «Database Is Read-Only» / «Database error … write access» khi OneDrive đồng bộ thư viện (lệnh nhập chạy không lỗi mà không lưu 0/25) mà giác quan chỉ báo «kẹt ghi» chung chung: đọc CHỈ ĐỌC hộp thoại qua System Events ⇒ nguyen_nhan + cách chữa OK → OneDrive xanh → ⌘Q; không đo được ⇒ ⚪; cửa ghi chặn; hòm việc 🔴; lượt chốt tắt phép đo sống", bh190_endnote_hop_thoai_database_read_only),
+    ("BH191", "15/12", "Lệnh NHẬP EndNote phát ra khi EndNote còn ghi việc nền của chủ đề trước (gắn PDF, Abstract, chỉ mục pdb.eni) ⇒ hộp thoại «Database error … write access», nhập hụt 0/1 (2/4 chủ đề 15/12): cổng chờ rảnh — không sdb.nal · sdb.eni/pdb.eni yên ≥ 45 giây · không bị khoá, quá 15 phút bỏ lượt không ghi; lệnh ghi khác chờ giao dịch đóng", bh191_endnote_cho_ranh_truoc_khi_ghi),
     ("BH166", "19/10", "Nút bấm đúp .command mang bit thực thi TRONG INDEX (core.fileMode=false nuốt chmod +x); pre-commit chặn tệp .command 100644", bh166_nut_command_mang_bit_thuc_thi_trong_index),
     ("BH167", "21/10", "Nhóm EndNote đo THEO group_id trên bản sao sdb.eni (AppleScript gọi theo tên trả HỢP nhóm trùng tên ⇒ «1 nhóm 9 bài»); ghi vào tên đang có ≥2 nhóm bị từ chối", bh167_endnote_nhom_trung_ten_do_theo_group_id),
     ("BH168", "23/10", "Skill tài khoản: gương cục bộ (~/.claude/skills/synced, dừng 02/10) cũ hơn ZIP cùng nội dung ⇒ ⚪ không đo được thay vì «21 skill CŨ» đỏ giả; repo đổi sau đóng gói vẫn «cập nhật»", bh168_skill_tai_khoan_guong_cuc_bo_lac_hau),
