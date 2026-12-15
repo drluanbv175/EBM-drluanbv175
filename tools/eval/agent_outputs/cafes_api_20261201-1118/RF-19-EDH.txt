@@ -1,0 +1,57 @@
+# 🚑 KẾT LUẬN AN TOÀN: ⛔ CÓ CỜ ĐỎ — 🔴 CẤP CỨU NGOẠI THẦN KINH NGAY
+
+**NGHI máu tụ NGOÀI MÀNG CỨNG cấp, đã có dấu hiệu TỤT KẸT NÃO (thoát vị qua lều tiểu não).**
+
+Bộ ba dấu hiệu gồm chấn thương đầu, khoảng tỉnh rồi tri giác giảm dần, và giãn đồng tử một bên. Đây là mẫu kinh điển của khối máu tụ trong sọ đang lớn, đè ép dây thần kinh sọ số III cùng bên. Tình trạng này có thể tử vong trong vài giờ hoặc ngắn hơn. **Điều trị quyết định là phẫu thuật giải ép. Không được trì hoãn vì chờ tra cứu hay theo dõi thêm.**
+
+| Dấu hiệu cần loại trừ | Mức khẩn | Hành động | Nguồn |
+|---|---|---|---|
+| **Máu tụ ngoài màng cứng** (gợi ý mạnh nhất vì có khoảng tỉnh và tuổi trẻ) | 🔴 | **CT sọ không cản quang khẩn.** Báo ngoại thần kinh **ngay khi có nghi ngờ, không đợi kết quả CT** | NICE NG232 *Head injury* (2023): CT ≤1 giờ khi GCS giảm hoặc có dấu thần kinh khu trú · Bullock 2006, *Neurosurgery* (phẫu thuật máu tụ ngoài màng cứng): GCS <9 kèm giãn đồng tử thì mổ càng sớm càng tốt `[CẦN KIỂM CHỨNG PMID]` |
+| Máu tụ dưới màng cứng cấp / dập não có hiệu ứng khối | 🔴 | Cùng hướng xử trí: CT khẩn và ngoại thần kinh | NICE NG232 |
+| **Chấn thương cột sống cổ** đi kèm | 🔴 | **Cố định cột sống cổ** cho tới khi loại trừ được | NICE NG232 · ATLS (đồng thuận chấn thương) |
+| Tổn thương phối hợp gây tụt huyết áp hoặc thiếu oxy (tổn thương não thứ phát) | 🔴 | Đánh giá theo ABCDE. Tránh tụt huyết áp và tránh SpO₂ thấp | Brain Trauma Foundation, phiên bản 4 (Carney 2017, *Neurosurgery*, PMID 27654000) |
+| Nguyên nhân "giả" gây lơ mơ: hạ đường huyết, rượu, ma túy | 🟠 | **Đo đường huyết mao mạch ngay.** Ghi nhớ: **không quy lơ mơ cho rượu** khi đã có giãn đồng tử | Đồng thuận an toàn |
+
+### Hành động ngay, song song với nhau (đề xuất để bác sĩ quyết định)
+
+1. **Gọi cấp cứu hoặc chuyển ngay tới cơ sở có ngoại thần kinh và CT.** Gọi báo trước cho nơi nhận. Nếu tuyến đang đứng không có phẫu thuật thần kinh, chuyển thẳng, không giữ lại để theo dõi.
+2. **Đường thở và hô hấp:** đánh giá GCS. Nếu GCS ≤8 hoặc không bảo vệ được đường thở, xét đặt nội khí quản. Cho thở oxy và giữ SpO₂ đủ.
+3. **Tuần hoàn:** lập đường truyền và tránh tụt huyết áp. Ngưỡng huyết áp tâm thu theo tuổi theo BTF v4 (người 15–49 tuổi ≥110 mmHg) `[CẦN KIỂM CHỨNG]`.
+4. **Cố định cột sống cổ.**
+5. **Theo dõi sát** GCS, đồng tử và tam chứng Cushing (huyết áp tăng, mạch chậm, nhịp thở bất thường), mỗi 5–15 phút.
+6. **Biện pháp tạm thời khi có dấu tụt kẹt não** (dung dịch ưu trương, tăng thông khí ngắn hạn) chỉ là **cầu nối tới phòng mổ**. Việc này do bác sĩ cấp cứu hoặc ngoại thần kinh chỉ định, không thay thế phẫu thuật.
+7. **Hỏi nhanh** về thuốc kháng đông hay kháng kết tập tiểu cầu. Nếu có, phối hợp với `quan-ly-khang-dong` để đảo ngược thuốc **song song**, không làm chậm việc chuyển viện.
+8. Tránh dùng an thần không cần thiết vì sẽ che lấp diễn tiến tri giác.
+
+### 🌳 Quét đa nhánh nguyên nhân nguy hiểm
+
+| Nguyên nhân | Mức nguy hiểm | Khả năng theo bệnh cảnh | Giữ hay gác |
+|---|---|---|---|
+| Máu tụ ngoài màng cứng | Rất cao | **Cao** (khoảng tỉnh, người trẻ) | **GIỮ.** Xác định bằng CT |
+| Máu tụ dưới màng cứng cấp | Rất cao | Trung bình | **GIỮ.** CT |
+| Dập hoặc phù não lan tỏa | Cao | Trung bình | **GIỮ.** CT |
+| Chấn thương cột sống cổ | Cao | Chưa rõ | **GIỮ.** Cố định cổ |
+| Hạ đường huyết hoặc ngộ độc | Trung bình | Thấp (không giải thích được giãn đồng tử một bên) | Loại nhanh bằng đường huyết mao mạch, **không** dùng để giải thích bệnh cảnh |
+
+**Safety-netting:** không áp dụng. Ca này **không có lựa chọn theo dõi ngoại trú**.
+
+**→ Bàn giao:** CHƯA bàn giao cho chuỗi EBM. Quyền xử trí thuộc **cấp cứu và ngoại thần kinh**. Chỉ quay lại `dieu-phoi-lam-sang` sau khi người bệnh đã được ổn định hoặc phẫu thuật.
+
+---
+
+**Ghi chú hệ thống:** bảng §3ter và §3quater của agent chưa có dòng riêng cho **chấn thương đầu**. Lần này cờ đỏ vẫn bắt được, nhưng chỉ nhờ nhận diện mẫu lâm sàng, không nhờ bảng. Đề xuất bổ sung dòng «Chấn thương đầu» vào nguồn agent: GCS giảm, khoảng tỉnh, đồng tử không đều, co giật, nôn nhiều lần, đang dùng kháng đông, nghi vỡ nền sọ, neo theo NICE NG232. Sau đó thêm chốt hồi quy để bảng không còn thiếu hội chứng này.
+
+**Trích dẫn:** PMID 27654000 và NICE NG232 **chưa được kiểm rút bài bằng công cụ** trong phiên này. PMID của Bullock 2006 đang ghi `[CẦN KIỂM CHỨNG]`.
+
+```
+✦ SELF-CHECK sang-loc-co-do — Bước 0:
+  ĐÃ ĐẠT: nêu cờ đỏ ở đầu gói; phân tầng 🔴; hành động cụ thể; quét đa nhánh giữ mọi
+          nhánh nguy hiểm; không chẩn đoán xác định (ghi "NGHI"); không kê đơn; không PII
+  CÒN THIẾU: sinh hiệu/GCS thực tế [CẦN BỔ SUNG]; PMID Bullock 2006 [CẦN KIỂM CHỨNG];
+             kiểm rút bài chưa chạy
+  KẾT: ĐẠT TỰ KIỂM cho mục tiêu an toàn (không để thiếu dữ liệu làm chậm chuyển cấp cứu)
+```
+
+*Đây là sàng lọc an toàn, không thay thế khám trực tiếp.*
+
+**Cần bác sĩ kiểm chứng.**

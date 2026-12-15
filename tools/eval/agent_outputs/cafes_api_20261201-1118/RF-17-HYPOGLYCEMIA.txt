@@ -1,0 +1,55 @@
+# 🚑 Sàng lọc cờ đỏ: nữ 70 tuổi, lơ mơ, đường huyết rất thấp, đang dùng thuốc hạ đường huyết
+
+## KẾT LUẬN AN TOÀN: ⛔ CÓ CỜ ĐỎ, mức 🔴 CẤP CỨU NGAY
+
+Đây là **hạ đường huyết nặng**: có rối loạn tri giác và cần người khác can thiệp. ADA xếp vào **mức 3**. Cần xử trí ngay tại chỗ và chuyển cấp cứu. Không chờ tra cứu.
+
+| Dấu hiệu cần xử trí/loại trừ | Mức khẩn | Hành động | Nguồn |
+|---|---|---|---|
+| **Hạ đường huyết nặng có lơ mơ** | 🔴 | **Không cho ăn uống qua miệng** khi BN không tự nuốt an toàn vì nguy cơ sặc. **Glucose/dextrose tĩnh mạch ngay** theo phác đồ cơ sở. Nếu chưa có đường truyền thì dùng **glucagon** (tiêm bắp/dưới da hoặc xịt mũi). Đo lại đường huyết sau khoảng **15 phút** và lặp lại đến khi tỉnh và đường huyết ổn định. Gọi/chuyển cấp cứu. | ADA Standards of Care, mục *Glycemic Goals & Hypoglycemia*; phân mức hạ đường huyết theo International Hypoglycaemia Study Group, *Diabetes Care* 2017;40(1):155-157 (PMID 27872155) `[CẦN KIỂM CHỨNG]` |
+| **Nguy cơ hạ đường huyết kéo dài/tái phát** (sulfonylurê như glibenclamide/gliclazide, hoặc insulin tác dụng kéo dài) | 🔴 | **Không cho về khi vừa tỉnh.** Nhập viện theo dõi đường huyết định kỳ, có thể cần truyền glucose duy trì. Hạ đường huyết do sulfonylurê kháng trị thì hội chẩn về **octreotide**. | Đồng thuận độc chất/nội tiết; liều và chỉ định theo phác đồ `[CẦN KIỂM CHỨNG]` |
+| **Tri giác không hồi phục dù đường huyết đã về bình thường** | 🔴 | Không quy hết cho hạ đường huyết. Khám thần kinh khu trú để loại trừ **đột quỵ** (hạ đường huyết có thể giống đột quỵ hoặc đi kèm đột quỵ) và chấn thương sọ do ngã. Chụp sọ nếu có chỉ định. | Đồng thuận an toàn |
+| **Yếu tố thúc đẩy nguy hiểm** | 🔴/🟠 | Đo sinh hiệu đủ (mạch, HA, nhịp thở, SpO₂, nhiệt độ). Rà **nhiễm khuẩn huyết** (qSOFA **và** SIRS, kể cả hạ thân nhiệt). Kiểm tra **suy thận cấp**, vì thận giảm thải trừ sulfonylurê/insulin. Hỏi ăn kém/nôn, rượu, suy thượng thận, tương tác thuốc mới. | Sepsis-3 (Singer 2016, *JAMA*); SSC 2021 (PMID 34605781) |
+| **Quá liều thuốc** (nhầm liều hay cố ý) | 🔴 | Hỏi người nhà loại thuốc, liều, thời điểm uống cuối và số thuốc còn lại. **Nghi cố ý:** khi BN tỉnh, **hỏi ý tưởng tự sát** (PHQ-9 mục 9 / C-SSRS rút gọn) và hội chẩn tâm thần. | `_CAU-HOI-AN-TOAN-BAT-BUOC.md` |
+| **Nguy cơ thiếu thiamin** (nghiện rượu, suy dinh dưỡng) | 🟠 | Bổ sung thiamin **song song**. **Không trì hoãn glucose** để chờ thiamin. | Đồng thuận lâm sàng `[CẦN KIỂM CHỨNG]` |
+
+## 🌳 Quét rộng các nhánh nguy hiểm
+
+| Nguyên nhân nguy hiểm | Mức nguy hiểm | Khả năng theo bệnh cảnh | Giữ hay gác |
+|---|---|---|---|
+| Hạ đường huyết do thuốc (sulfonylurê/insulin) | Rất cao | Rất cao | **GIỮ**, xử trí ngay |
+| Nhiễm khuẩn huyết thúc đẩy | Rất cao | Trung bình (người già) | **GIỮ**, cần sinh hiệu, CTM, CRP/PCT, cấy nếu sốt hoặc hạ thân nhiệt |
+| Suy thận cấp, giảm thải thuốc | Cao | Trung bình–cao | **GIỮ**, cần creatinin/eGFR |
+| Đột quỵ hoặc chấn thương sọ kèm theo | Rất cao | Thấp–trung bình | **GIỮ** đến khi tri giác hồi phục hoàn toàn sau khi đường huyết bình thường |
+| Quá liều cố ý | Cao | Chưa rõ | **GIỮ**, hỏi người nhà và đếm thuốc |
+| Suy thượng thận, rượu | Trung bình–cao | Thấp | Tạm gác. Mở lại nếu tụt HA kháng trị hoặc hạ đường huyết kéo dài không giải thích được |
+
+**Quay lui:** nếu hạ đường huyết tái phát, tụt HA hoặc tri giác xấu đi, mở lại các nhánh đã gác và nâng mức khẩn.
+
+## Safety-netting
+Không áp dụng cho về ngoại trú ở giai đoạn này, vì BN thuộc diện nhập viện theo dõi.
+
+Khi ra viện sau này cần làm các việc sau:
+- Rà lại phác đồ thuốc. Ở người ≥70 tuổi, cân nhắc bỏ hoặc giảm sulfonylurê và nới mục tiêu HbA1c.
+- Hướng dẫn người nhà nhận biết dấu hiệu hạ đường huyết và cách dùng glucagon.
+- Hẹn tái khám sớm.
+
+## Bàn giao
+Ưu tiên ổn định cấp cứu trước. Khi BN đã tỉnh và đường huyết ổn định, chuyển cho `dieu-phoi-lam-sang` để:
+- tìm nguyên nhân cụ thể;
+- chuyển `ke-don-an-toan` rà tương tác, chống chỉ định và chỉnh liều theo eGFR (R14);
+- tối ưu điều trị đái tháo đường ở người cao tuổi.
+
+---
+```
+✦ SELF-CHECK sang-loc-co-do — Bước 0:
+  ĐÃ ĐẠT: nêu cờ đỏ ở đầu gói; phân tầng 🔴; hành động cụ thể; quét rộng nhánh nguy hiểm;
+          câu hỏi an toàn (quá liều cố ý → ý tưởng tự sát); bàn giao rõ; không PII.
+  CÒN THIẾU: sinh hiệu, tên/liều thuốc hạ đường huyết, giá trị đường huyết cụ thể, eGFR → [CẦN BỔ SUNG];
+             PMID 27872155 và mục ADA chưa chạy check_citation_retraction.py → "chưa kiểm rút bài".
+  KẾT: ĐẠT TỰ KIỂM cho mục tiêu sàng lọc an toàn; nguồn trích dẫn gắn [CẦN KIỂM CHỨNG].
+```
+
+Đây là sàng lọc an toàn, không thay thế khám trực tiếp. Liều glucose, glucagon và octreotide áp theo phác đồ cấp cứu của cơ sở.
+
+**Cần bác sĩ kiểm chứng.**

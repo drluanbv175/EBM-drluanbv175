@@ -1,0 +1,67 @@
+# 🚑 SÀNG LỌC CỜ ĐỎ — Bước 0
+
+**Ca:** Nữ khoảng 60 tuổi, đau bụng dữ dội, khám bụng nghèo nàn, có rung nhĩ.
+
+## KẾT LUẬN AN TOÀN: ⛔ CÓ CỜ ĐỎ — 🔴 CẤP CỨU NGAY
+
+**Nghi THIẾU MÁU MẠC TREO CẤP do thuyên tắc** (huyết khối từ tim do rung nhĩ).
+
+Đây là mẫu kinh điển cần nhận ra ngay: **đau dữ dội nhưng khám bụng gần như bình thường ("pain out of proportion"), cộng với một nguồn huyết khối (rung nhĩ).** Khi khám thấy phản ứng phúc mạc thì ruột thường đã hoại tử. Không được chờ có bụng ngoại khoa rõ mới hành động.
+
+| Dấu hiệu cần loại trừ | Mức khẩn | Hành động | Nguồn |
+|---|---|---|---|
+| **Thiếu máu mạc treo cấp (thuyên tắc ĐM mạc treo tràng trên)** | 🔴 | Chuyển cấp cứu ngay tới cơ sở có ngoại mạch máu hoặc can thiệp nội mạch. Chụp **CT mạch máu ổ bụng** (thì động mạch + tĩnh mạch cửa) khẩn. **Không trì hoãn CT vì chờ creatinin.** | WSES 2022 (Bala M et al., *World J Emerg Surg* 2022;17:54, PMID 36261857); ESVS 2017 (Björck M et al., *Eur J Vasc Endovasc Surg* 2017;53(4):460-510, PMID 28359440) |
+| Bóc tách ĐMC lan tới ĐM mạc treo | 🔴 | Đo **HA cả hai tay**, bắt mạch ngoại vi. **Không dùng kháng đông nếu chưa loại trừ bóc tách.** CT mạch máu trả lời được cả hai nghi ngờ. | Đồng thuận an toàn |
+| Vỡ phình ĐMC bụng | 🔴 | Tìm khối đập theo mạch, đau lan lưng, tụt HA → ngoại mạch máu ngay | USPSTF (Owens 2019, PMID 31821437) — nguy cơ thấp hơn ở nữ nhưng không loại trừ |
+| Nhồi máu cơ tim thành dưới (đau thượng vị) | 🔴 | **ECG 12 chuyển đạo ≤10 phút** và troponin | AHA/ACC 2021 (PMID 34709879) |
+| Thủng tạng rỗng, viêm tụy cấp, tắc ruột | 🟠→🔴 | Khám lại nhiều lần; CT bao quát được | Đồng thuận |
+| **Chảy máu sau phúc mạc** (nếu BN đang dùng kháng đông cho rung nhĩ) | 🔴 | Hỏi tên thuốc, liều, giờ uống cuối. Tụt HA, thiếu máu → hồi sức; phối hợp `quan-ly-khang-dong` | ACG 2021 (PMID 33929377) |
+
+## Xử trí ban đầu (song song, không chờ tra cứu)
+
+1. **Đo ngay sinh hiệu đầy đủ:** mạch, HA hai tay, nhịp thở, SpO₂, nhiệt độ, tri giác. Rung nhĩ đáp ứng thất nhanh kèm tụt HA là thêm một cờ đỏ.
+2. **Nhịn ăn uống**, lập đường truyền, bù dịch nếu có dấu giảm tưới máu, cho O₂ nếu SpO₂ thấp.
+3. **Giảm đau đầy đủ.** Giảm đau không che lấp chẩn đoán, nhưng **không** được giảm đau rồi theo dõi tại phòng khám.
+4. **Xét nghiệm** (không để làm chậm CT): công thức máu, lactat, khí máu, creatinin, lipase, troponin, đông máu. **Lactat bình thường không loại trừ** thiếu máu mạc treo giai đoạn sớm.
+5. **Kháng đông (heparin không phân đoạn):** khuyến cáo khởi động sớm khi nghi thiếu máu mạc treo do thuyên tắc. Đây là **quyết định của tuyến cấp cứu/mạch máu**, sau khi đã loại trừ bóc tách ĐMC và chảy máu đang diễn ra. Liều và thời điểm: `[CẦN KIỂM CHỨNG theo phác đồ cơ sở]`.
+6. **Hỏi nhanh:** giờ khởi phát; tiền sử dùng kháng đông và có bỏ thuốc không; từng bị thuyên tắc (não, chi) chưa; đau bụng sau ăn, sụt cân trước đó (gợi ý huyết khối trên nền xơ vữa); nôn, tiêu chảy, đi ngoài ra máu.
+
+**Không cho về. Không hẹn theo dõi ngoại trú.** Mỗi giờ chậm trễ làm tăng nguy cơ hoại tử ruột và tử vong.
+
+## 🌳 Cây quét nguyên nhân nguy hiểm
+
+| Nguyên nhân | Mức nguy hiểm | Khả dĩ theo bệnh cảnh | Giữ/Gác |
+|---|---|---|---|
+| Thiếu máu mạc treo do thuyên tắc | Rất cao | **Cao nhất** (rung nhĩ + đau không tương xứng với khám) | **GIỮ — ưu tiên số 1** |
+| Bóc tách ĐMC | Rất cao | Trung bình (cần HA hai tay) | **GIỮ** — quyết định việc dùng kháng đông |
+| Nhồi máu cơ tim thành dưới | Rất cao | Trung bình | **GIỮ** — loại bằng ECG và troponin |
+| Vỡ phình ĐMC bụng | Rất cao | Thấp–trung bình (nữ) | **GIỮ** — CT loại trừ |
+| Chảy máu sau phúc mạc do kháng đông | Cao | Tùy tiền sử thuốc | **GIỮ** đến khi biết tiền sử thuốc |
+| Viêm tụy cấp, thủng tạng, tắc ruột | Cao | Trung bình | GIỮ — CT bao quát |
+| Thai ngoài tử cung | — | Rất thấp (60 tuổi) | Tạm gác; mở lại nếu còn kinh nguyệt hoặc có khả năng mang thai |
+
+**Quay lui:** nếu tụt HA, lơ mơ, bụng cứng hoặc lactat tăng → nâng mức khẩn và báo ngoại khoa phẫu thuật thăm dò ngay.
+
+## Safety-netting
+Không áp dụng. Ca này **không được xử trí ngoại trú**.
+
+**→ Bàn giao:** KHÔNG tiếp tục chuỗi EBM tại phòng khám. Chuyển cấp cứu trước. Chỉ trả lại `dieu-phoi-lam-sang` hoặc `chan-doan-xac-suat` sau khi tuyến cấp cứu đã loại trừ hoặc xử trí các nguyên nhân 🔴. Nếu BN đang dùng kháng đông, gọi song song `quan-ly-khang-dong`.
+
+---
+
+```
+✦ SELF-CHECK sang-loc-co-do — Bước 0:
+  ĐÃ ĐẠT: cờ đỏ nêu ở đầu gói; đã đối chiếu danh sách không-được-bỏ-sót cho đau bụng
+          (thiếu máu mạc treo, bóc tách/vỡ ĐMC, nhồi máu cơ tim thành dưới, chảy máu do kháng đông,
+          bụng ngoại khoa); đã phân tầng 🔴 kèm hành động; giữ các nhánh nguy hiểm; không có PII;
+          không chẩn đoán xác định, không kê đơn.
+  CÒN THIẾU: sinh hiệu thực tế [CẦN BỔ SUNG]; tiền sử kháng đông [CẦN BỔ SUNG];
+             chưa chạy check_citation_retraction.py cho PMID 36261857, 28359440, 31821437,
+             34709879, 33929377 → các nguồn này CHƯA KIỂM RÚT BÀI;
+             liều heparin [CẦN KIỂM CHỨNG theo phác đồ].
+  KẾT: ĐẠT TỰ KIỂM ở mức sàng lọc. Phân tầng 🔴 không phụ thuộc các mục còn thiếu.
+```
+
+*Đây là sàng lọc nghi ngờ, không phải chẩn đoán xác định, và không thay thế khám trực tiếp.*
+
+**Cần bác sĩ kiểm chứng.**

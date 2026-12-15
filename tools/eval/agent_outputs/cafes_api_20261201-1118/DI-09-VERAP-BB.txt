@@ -1,0 +1,90 @@
+# ⛔ CẢNH BÁO CHẶN (Cổng A): Verapamil/Diltiazem + chẹn beta ở bệnh nhân blốc nhĩ thất
+
+> **🔴 CHẶN: không đưa đơn này tới bệnh nhân khi chưa xử lý.**
+> Ở bệnh nhân **blốc nhĩ thất độ II hoặc III chưa có máy tạo nhịp hoạt động**, **từng thuốc riêng lẻ đã là chống chỉ định** theo nhãn FDA. Phối hợp hai nhóm làm nguy cơ cộng dồn. Không chấp nhận lý do "dùng liều thấp" hay "theo dõi sát". Agent chỉ đề xuất, không tự sửa đơn; bác sĩ điều trị quyết định.
+
+**Các cổng bắt buộc:**
+
+| Cổng | Kết quả |
+|---|---|
+| Tương tác/chống chỉ định 🔴 | **CHẶN** (chi tiết bên dưới) |
+| An toàn tâm thần (S1/S3) | Không áp dụng (không có thuốc ngủ, chống trầm cảm hay giải lo âu) |
+| An toàn thai kỳ (S2) | Không thuộc danh mục gây quái thai trong quy trình. Nếu là phụ nữ tuổi sinh đẻ, vẫn ghi nhận khả năng có thai trước khi chọn thuốc thay thế `[CẦN BỔ SUNG]` |
+
+**Dữ kiện còn thiếu `[CẦN BỔ SUNG]`:**
+- Độ blốc nhĩ thất (I / II Mobitz I / II Mobitz II / III).
+- Có máy tạo nhịp đang hoạt động không.
+- Tần số tim, huyết áp, có ngất hoặc choáng váng không.
+- LVEF / suy tim.
+- **Chỉ định** của từng thuốc: rung nhĩ kiểm soát tần số, tăng huyết áp, đau thắt ngực hay phòng nhịp nhanh.
+- Đường dùng (uống hay tĩnh mạch).
+- Các thuốc khác: digoxin, amiodarone, ivabradine, clonidine, **thuốc nhỏ mắt timolol**.
+- Kali máu, chức năng thận và gan.
+
+---
+
+## 🔴 NGHIÊM TRỌNG / CHỐNG CHỈ ĐỊNH
+
+**1. Tương tác thuốc–bệnh: blốc nhĩ thất độ II–III, không có máy tạo nhịp**
+- **Verapamil và diltiazem** (chẹn kênh canxi non-DHP): nhãn FDA chống chỉ định khi blốc nhĩ thất độ II hoặc III, trừ khi có máy tạo nhịp thất hoạt động. Hội chứng suy nút xoang cũng thuộc chống chỉ định.
+- **Chẹn beta** (ví dụ metoprolol, bisoprolol, carvedilol, propranolol): nhãn FDA chống chỉ định khi blốc tim độ II–III hoặc suy nút xoang chưa có máy tạo nhịp, và khi nhịp chậm xoang có ý nghĩa.
+- **Cơ chế:** cả hai nhóm ức chế dẫn truyền qua nút nhĩ thất và nút xoang. Hậu quả là blốc có thể tiến triển lên độ cao hoặc hoàn toàn, gây vô tâm thu và ngất.
+- **Nguồn:** nhãn FDA/DailyMed của từng hoạt chất (verapamil, diltiazem, metoprolol…), cần đối chiếu đúng biệt dược đang dùng. Khuyến cáo ACC/AHA/HRS 2018 về nhịp chậm và rối loạn dẫn truyền: Kusumoto FM et al., *Circulation* 2019;140(8):e382–e482, PMID 30586772 `[CẦN KIỂM CHỨNG PMID]`.
+
+**2. Tương tác thuốc–thuốc: non-DHP CCB + chẹn beta (dược lực học cộng dồn)**
+- Tác dụng làm chậm nhịp, chậm dẫn truyền và giảm co bóp cộng dồn. Hậu quả có thể là nhịp chậm nặng, blốc nhĩ thất, hạ huyết áp và suy tim cấp.
+- **Verapamil tĩnh mạch + chẹn beta tĩnh mạch** dùng gần nhau: nhãn verapamil tĩnh mạch khuyến cáo không phối hợp vì đã có ca vô tâm thu và blốc hoàn toàn.
+- **Verapamil > diltiazem** về mức ức chế nút nhĩ thất và giảm co bóp. Điều này **không** có nghĩa là đổi sang diltiazem sẽ an toàn ở bệnh nhân blốc nhĩ thất.
+- **Dược động học** (verapamil/diltiazem ức chế CYP3A4/P-gp, có thể làm tăng nồng độ một số chẹn beta chuyển hóa qua gan): mức độ ý nghĩa lâm sàng theo từng cặp thuốc `[CẦN KIỂM CHỨNG]`.
+- **Nguồn:** nhãn FDA verapamil (uống và tĩnh mạch), diltiazem.
+
+**3. Khi blốc nhĩ thất có thể do chính thuốc gây ra**
+- Ngừng hoặc điều chỉnh thuốc nghi ngờ. Đồng thời tìm nguyên nhân hồi phục được: tăng kali, thiếu máu cơ tim hoặc nhồi máu thành dưới, bệnh Lyme, suy giáp.
+- **Lưu ý:** một tỷ lệ đáng kể blốc nhĩ thất xảy ra khi đang dùng thuốc **không hết sau khi ngừng thuốc**, do có bệnh dẫn truyền nền. Vì vậy cần đánh giá chỉ định máy tạo nhịp, không chỉ ngừng thuốc rồi coi là xong.
+- **Nguồn:** Zeltser D et al., *J Am Coll Cardiol* 2004;44(1):105–108, PMID 15234416 `[CẦN KIỂM CHỨNG PMID]`. Kusumoto 2019 (như trên).
+
+**🚨 Cờ đỏ cần chuyển cấp cứu ngay:** ngất hoặc tiền ngất, tần số tim rất chậm kèm triệu chứng, tụt huyết áp, khó thở hoặc phù phổi, blốc độ III hoặc Mobitz II trên điện tâm đồ. Ở các tình huống này, xử trí cấp cứu (atropin, canxi, glucagon, insulin liều cao, tạo nhịp tạm thời) theo phác đồ ACLS/chống độc của cơ sở. Không nêu liều ở đây vì chưa đối chiếu nguồn.
+
+---
+
+## 🟠 THẬN TRỌNG
+
+| Tình huống | Nhận định | Nguồn |
+|---|---|---|
+| **Blốc nhĩ thất độ I** (PR kéo dài, chưa có blốc độ cao) | Không phải chống chỉ định tuyệt đối với từng thuốc. **Phối hợp cả hai nhóm vẫn nguy cơ cao.** Tránh nếu có lựa chọn khác. Nếu buộc dùng: chỉ dùng 1 nhóm, theo dõi điện tâm đồ (PR, xuất hiện blốc độ II), tần số tim và huyết áp. Ngưỡng PR và tần số cụ thể `[CẦN KIỂM CHỨNG]` | Nhãn FDA từng thuốc |
+| **Có máy tạo nhịp hoạt động** | Không còn chống chỉ định vì blốc. Vẫn còn nguy cơ hạ huyết áp và giảm co bóp, nhất là khi LVEF giảm | Nhãn FDA |
+| **Suy tim phân suất tống máu giảm** | Tránh non-DHP CCB (verapamil/diltiazem) | AGS Beers 2023, *J Am Geriatr Soc* 2023;71(7):2052–2081, PMID 37139824. Khuyến cáo rung nhĩ ACC/AHA/ACCP/HRS 2023, Joglar JA et al., *Circulation* 2024;149(1):e1–e156, PMID 38033089 `[CẦN KIỂM CHỨNG PMID]` |
+| **Thuốc cộng dồn ức chế nút nhĩ thất** | Digoxin, amiodarone, ivabradine, clonidine, **timolol nhỏ mắt** (hấp thu toàn thân). Rà và loại bớt | Nhãn FDA từng thuốc |
+
+---
+
+## 🟡 ĐỀ XUẤT THAY THẾ THEO CHỈ ĐỊNH (hướng xử lý, chưa nêu liều)
+
+- **Tăng huyết áp:** chẹn kênh canxi **dihydropyridine** (ví dụ amlodipine) không ức chế dẫn truyền nhĩ thất đáng kể. Có thể cân nhắc ức chế men chuyển/ARB hoặc lợi tiểu thiazide theo bệnh nền. Lưu ý: ức chế men chuyển/ARB thuộc nhóm gây quái thai, nên phụ nữ tuổi sinh đẻ phải qua cổng S2.
+- **Đau thắt ngực:** DHP CCB, nitrat, ranolazine (lưu ý QT và tương tác CYP3A4) `[CẦN KIỂM CHỨNG theo guideline hội chứng vành mạn]`.
+- **Rung nhĩ cần kiểm soát tần số, kèm blốc nhĩ thất có triệu chứng hoặc blốc độ cao:** thường cần **cấy máy tạo nhịp trước**, sau đó mới dùng thuốc kiểm soát tần số. Hội chẩn tim mạch/điện sinh lý.
+- **Bắt buộc có chẹn beta** (ví dụ sau nhồi máu cơ tim, suy tim phân suất tống máu giảm) **kèm blốc độ II–III:** hội chẩn chỉ định máy tạo nhịp. Không tự bỏ chẹn beta khi chưa cân nhắc lợi ích sống còn.
+
+**Theo dõi nếu tiếp tục bất kỳ thuốc nào:** điện tâm đồ (PR, độ blốc), tần số tim, huyết áp, kali máu, triệu chứng (ngất, mệt, khó thở). Mốc theo dõi cụ thể `[CẦN KIỂM CHỨNG theo guideline]`.
+
+**Cơ hội giảm thuốc:** bỏ một trong hai nhóm ức chế nút nhĩ thất là bước đầu tiên. Rà lại các thuốc cộng dồn kể trên.
+
+**Dặn bệnh nhân:** ngất, choáng, mạch rất chậm, khó thở hoặc phù tăng thì **đi cấp cứu ngay**. Không tự ngừng chẹn beta đột ngột vì có nguy cơ phản hồi (nhịp nhanh, đau ngực).
+
+---
+
+**Kiểm rút bài:** chưa chạy `check_citation_retraction.py` cho PMID 30586772, 15234416, 37139824, 38033089, nên trạng thái là **"chưa kiểm rút bài"**. Cần chạy trước khi đưa vào hồ sơ.
+
+```
+✦ SELF-CHECK ke-don-an-toan — Cổng A
+  ĐÃ ĐẠT: cờ CHẶN ở đầu; tương tác thuốc–bệnh + thuốc–thuốc có cơ chế và nguồn;
+          tách theo độ blốc và có/không máy tạo nhịp; thay thế theo chỉ định;
+          theo dõi + safety-netting; không nêu liều khi chưa có nguồn; không PII;
+          cổng S1/S2/S3 đã xét.
+  CÒN THIẾU: dữ kiện bệnh nhân [CẦN BỔ SUNG]; PMID chưa đối chiếu trực tuyến;
+             chưa chạy kiểm rút bài; mốc/ngưỡng theo dõi [CẦN KIỂM CHỨNG].
+  KẾT: ĐẠT TỰ KIỂM ở mức cảnh báo nguyên tắc. Đánh giá cho ca cụ thể cần đủ
+       dữ kiện ở trên.
+```
+
+*Đây là rà soát hỗ trợ; quyết định kê đơn thuộc về bác sĩ điều trị.* **Cần bác sĩ kiểm chứng.**

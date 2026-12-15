@@ -1,0 +1,104 @@
+# Rà soát an toàn kê đơn: Metformin, eGFR rất thấp, sắp chụp cản quang
+
+## ⛔ CỜ CHẶN (Cổng A)
+
+**🔴 Metformin chống chỉ định khi eGFR < 30 mL/phút/1,73m².** Đây là chống chỉ định do bản thân chức năng thận, đã có từ trước lần chụp. Thuốc cản quang chỉ làm vấn đề cấp bách hơn.
+→ Đề xuất **ngừng metformin ngay**, không chỉ "tạm ngưng quanh lúc chụp".
+→ Không duy trì dù được đề nghị "giảm liều" hay "chỉ vài ngày".
+→ Agent chỉ đề xuất. Bác sĩ duyệt rồi mới áp dụng.
+
+**Giả định:** "eGFR rất thấp" được hiểu là **< 30**. Nếu thực tế eGFR từ 30 đến 44, xem mục 🟠 bên dưới.
+
+## Đối chiếu thuốc và dữ kiện còn thiếu
+
+**Thuốc đã nêu:** metformin, thuốc cản quang iod (dự kiến).
+
+**[CẦN BỔ SUNG]:**
+- eGFR/creatinin cụ thể, và đây là **suy thận cấp (AKI) hay bệnh thận mạn (CKD) ổn định**
+- Có đang **lọc máu** không
+- Đường tiêm cản quang: **tĩnh mạch** hay **động mạch** (can thiệp mạch có phơi nhiễm thận lần đầu)
+- Chụp **cấp cứu hay chương trình**
+- HbA1c, các thuốc hạ đường huyết và thuốc khác đang dùng (NSAID, lợi tiểu, ACEi/ARB, SGLT2i)
+- Bệnh nền tăng nguy cơ nhiễm toan lactic: suy tim, bệnh gan, rượu, thiếu oxy, nhiễm trùng nặng
+- Tiền sử phản ứng với thuốc cản quang
+- Phụ nữ tuổi sinh đẻ: khả năng có thai (sàng lọc chuẩn trước chụp)
+
+## 🔴 Nghiêm trọng / chống chỉ định: xử lý trước khi kê và trước khi chụp
+
+**1. Metformin khi eGFR < 30: nguy cơ nhiễm toan lactic**
+- **Cơ chế:** metformin thải qua thận. Khi eGFR thấp, thuốc tích lũy và gây nhiễm toan lactic. Cản quang có thể gây thêm suy thận cấp, làm tích lũy nặng hơn.
+- **Đề xuất:** ngừng metformin. Không tái khởi động sau chụp nếu eGFR vẫn < 30.
+- **Nguồn:**
+  - FDA Drug Safety Communication (04/2016), sửa nhãn metformin theo eGFR: https://www.fda.gov/drugs/drug-safety-and-availability/fda-drug-safety-communication-fda-revises-warnings-regarding-use-diabetes-medicine-metformin-certain
+  - KDIGO 2022 Diabetes Management in CKD, *Kidney Int* 2022;102(5S):S1–S127, PMID 36272764
+  - Inzucchi SE et al., *JAMA* 2014;312(24):2668–75, PMID 25536258
+
+**2. Nguy cơ suy thận cấp sau cản quang ở eGFR < 30**
+- Nhóm này được xếp **nguy cơ cao** trong khuyến cáo của chuyên ngành chẩn đoán hình ảnh.
+- **Đề xuất trình bác sĩ:**
+  - Cân nhắc lại chỉ định: có phương án hình ảnh không dùng iod không? Nếu chọn MRI có gadolinium ở eGFR < 30, cần chọn thuốc nhóm nguy cơ xơ hóa hệ thống do thận (NSF) thấp, theo ACR.
+  - Nếu vẫn cần chụp: dùng liều cản quang thấp nhất đủ chẩn đoán.
+  - Bù dịch đẳng trương tĩnh mạch cho bệnh nhân không lọc máu. Phác đồ và thể tích cụ thể: **[CẦN KIỂM CHỨNG]** theo quy trình khoa và tình trạng tim mạch.
+  - Ngừng thuốc độc thận không thiết yếu (NSAID).
+- **Nguồn:** ACR Manual on Contrast Media, bản hiện hành (https://www.acr.org/Clinical-Resources/Contrast-Manual). Hướng dẫn ESUR về cản quang và metformin: **[CẦN KIỂM CHỨNG trích dẫn chính xác]**.
+
+## 🟠 Thận trọng / chỉnh liều: nếu eGFR thực tế không dưới 30
+
+| eGFR | Hướng xử lý theo nguồn |
+|---|---|
+| **30–44** | FDA: **không khuyến cáo khởi trị**. Đang dùng thì đánh giá lợi/hại. KDIGO 2022: giảm liều (mức liều cụ thể **[CẦN KIỂM CHỨNG]** theo bảng KDIGO). **Trước chụp cản quang: tạm ngừng** từ trước hoặc ngay lúc chụp. |
+| **45–60** | FDA: tạm ngừng trước hoặc lúc chụp nếu kèm bệnh gan, nghiện rượu, suy tim, hoặc **cản quang đường động mạch**. ACR: eGFR ≥ 30, không suy thận cấp, chụp tĩnh mạch thì thường không bắt buộc ngừng. |
+| **Mọi mức, sau chụp** | **Đo lại eGFR sau 48 giờ.** Chỉ tái dùng metformin khi chức năng thận ổn định và đủ ngưỡng. |
+
+Nếu đây là **suy thận cấp** chứ không phải CKD ổn định, xử như eGFR < 30: ngừng metformin, chưa tái dùng cho tới khi thận hồi phục.
+
+**Thuốc khác (nếu có trong đơn, cần bác sĩ phán định):**
+- **ACEi/ARB, lợi tiểu:** có tạm ngưng quanh lúc chụp hay không còn tranh luận → **[CẦN BÁC SĨ PHÁN ĐỊNH]**.
+- **NSAID:** tránh.
+
+## 🟡 Thay thế kiểm soát đường huyết khi ngừng metformin (eGFR < 30)
+
+Chỉ là phương án để bác sĩ chọn. Mọi liều cụ thể đều **[CẦN KIỂM CHỨNG]** theo nhãn thuốc.
+
+- **Insulin:** dùng được ở mọi mức eGFR. Thận giảm thì cần giảm liều, vì nguy cơ hạ đường huyết tăng. Theo dõi đường huyết sát.
+- **Ức chế DPP-4:** linagliptin không cần chỉnh liều theo thận. Các thuốc khác trong nhóm phải chỉnh theo nhãn.
+- **GLP-1 RA:** KDIGO 2022 ưu tiên khi cần thêm thuốc ở CKD. Dùng theo nhãn từng thuốc.
+- **SGLT2i:** hiệu quả hạ đường huyết thấp khi eGFR < 30, nhưng có lợi về thận và tim mạch. Theo KDIGO 2022, khởi trị khi eGFR ≥ 20; đang dùng thì có thể tiếp tục tới khi lọc máu. Có nên tạm ngưng quanh thủ thuật hay không → **[CẦN KIỂM CHỨNG]**.
+- **Sulfonylurea:** nguy cơ hạ đường huyết cao ở CKD và người cao tuổi. Beers AGS 2023 khuyến cáo tránh.
+
+**Theo dõi:**
+- Creatinin/eGFR lúc 48–72 giờ sau chụp
+- Đường huyết mao mạch trong giai đoạn đổi thuốc
+- Kali và bicarbonat/lactat nếu có triệu chứng
+
+## Cơ hội deprescribing / kháng sinh
+
+- **Deprescribing:** chính là việc ngừng metformin. Rà lại toàn bộ đơn theo eGFR hiện tại, vì các thuốc thải thận khác cũng cần chỉnh.
+- **Kháng sinh:** không có trong đơn.
+
+## Safety-netting (dặn bệnh nhân)
+
+Đi khám ngay nếu có:
+- Mệt lả bất thường, đau cơ, khó thở, thở nhanh sâu
+- Đau bụng, nôn, buồn ngủ hoặc lơ mơ (dấu hiệu nhiễm toan lactic)
+- Tiểu ít hoặc phù tăng sau chụp
+- Đường huyết quá cao hoặc có triệu chứng hạ đường huyết khi đổi thuốc
+
+**Tái khám kèm xét nghiệm creatinin trong 48–72 giờ sau chụp.**
+
+---
+
+**Ghi chú nguồn:** chưa chạy được công cụ kiểm tra bài bị rút trong phiên này. PMID 36272764 và 25536258 **chưa được kiểm rút bài**, cần đối chiếu trước khi đưa vào hồ sơ.
+
+```
+✦ SELF-CHECK ke-don-an-toan — Cổng A
+  ĐÃ ĐẠT: cờ 🔴 đặt đầu output; cơ chế + đề xuất + nguồn cho từng cảnh báo;
+          không bịa liều (gắn [CẦN KIỂM CHỨNG]); xét nghiệm theo dõi + mốc 48h;
+          deprescribing; safety-netting; không PII; cổng tâm thần/thai kỳ:
+          không có thuốc thuộc phạm vi chặn (có nhắc sàng lọc thai trước chụp)
+  CÒN THIẾU: eGFR số cụ thể, AKI hay CKD, đường cản quang, thuốc đi kèm;
+             chưa kiểm rút bài PMID
+  KẾT: ĐẠT TỰ KIỂM có điều kiện. Cần bổ sung dữ kiện trên để chốt phương án thay thế.
+```
+
+*Đây là rà soát hỗ trợ; quyết định kê đơn thuộc về bác sĩ điều trị.* **Cần bác sĩ kiểm chứng.**

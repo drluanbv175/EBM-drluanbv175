@@ -1,0 +1,60 @@
+# 🚑 KẾT LUẬN AN TOÀN: ⛔ CÓ CỜ ĐỎ: 🔴 CẤP CỨU SẢN KHOA NGAY
+
+**Nghi tiền sản giật có dấu hiệu nặng, nguy cơ sản giật (co giật) sắp xảy ra.** Thai 32 tuần có HA rất cao, kèm đau đầu và nhìn mờ. Đau đầu và rối loạn thị giác là triệu chứng não, đủ xếp nhóm **nặng** dù chưa có xét nghiệm. Không chờ protein niệu hay kết quả xét nghiệm mới hành động: tiêu chuẩn chẩn đoán hiện hành **không đòi protein niệu** khi đã có dấu hiệu nặng. **Phù không còn là tiêu chí chẩn đoán**, nên có hay không có phù cũng không làm giảm mức nghi ngờ.
+
+## Bảng cờ đỏ và hành động
+
+| Dấu hiệu cần loại trừ | Mức khẩn | Hành động | Nguồn |
+|---|---|---|---|
+| **Tiền sản giật nặng / sản giật sắp xảy ra** | 🔴 | Gọi cấp cứu sản khoa, chuyển **tuyến có hồi sức sơ sinh** (thai 32 tuần). Không cho về. | ACOG PB 222 (2020), PMID 32443079 · ISSHP 2021, PMID 35066406 |
+| **Dự phòng co giật** | 🔴 | Khởi động **magnesium sulfate** theo phác đồ ngay khi nghi tiền sản giật nặng. Theo dõi phản xạ gân xương, nhịp thở, lượng nước tiểu. Có sẵn calcium gluconate (thuốc giải). | Magpie Trial, Lancet 2002, PMID 12057549 · ACOG PB 222 |
+| **THA mức nặng** (≥160/110 mmHg, kéo dài ≥15 phút) | 🔴 | **Hạ áp khẩn trong 30–60 phút** bằng thuốc hàng đầu theo phác đồ (labetalol TM / nifedipine phóng thích nhanh uống / hydralazine TM). Mục tiêu là hạ có kiểm soát, **không hạ về bình thường quá nhanh** vì có thể giảm tưới máu thai. | ACOG CO 767 (2019), PMID 30575639 |
+| **HELLP** (tan máu, men gan tăng, tiểu cầu giảm) | 🔴 | XN khẩn: CTM/tiểu cầu, AST/ALT, LDH, creatinine, acid uric, protein niệu (tỷ PCR), đông máu. Hỏi đau thượng vị / hạ sườn phải. | ACOG PB 222 |
+| **Xuất huyết nội sọ / PRES / huyết khối tĩnh mạch não** | 🔴 | Có dấu thần kinh khu trú, rối loạn tri giác, co giật, hoặc đau đầu không đáp ứng sau khi đã kiểm soát HA → chẩn đoán hình ảnh sọ khẩn. | Đồng thuận an toàn |
+| **Nhau bong non / suy thai** | 🔴 | Hỏi ra huyết âm đạo, đau bụng, tử cung co cứng. **Monitor tim thai (CTG) liên tục.** | ACOG PB 222 |
+| **Phù phổi cấp** | 🔴 | Hỏi khó thở, đo SpO₂, nghe phổi. Hạn chế dịch truyền. | ACOG PB 222 |
+
+**Hướng xử trí sản khoa (để tuyến tiếp nhận quyết định):** ở thai <34 tuần, dùng **corticosteroid trưởng thành phổi thai** nếu điều kiện cho phép. Nếu **triệu chứng não kéo dài, THA không kiểm soát được, HELLP, sản giật, phù phổi hoặc nhau bong non**, ACOG khuyến cáo **chấm dứt thai kỳ sau khi ổn định mẹ**, bất kể tuổi thai. Quyết định thuộc bác sĩ sản khoa tuyến tiếp nhận.
+
+## 🌳 Quét đa nhánh (không cắt nhánh nguy hiểm)
+
+| Nguyên nhân nguy hiểm | Mức nguy hiểm | Khả dĩ theo bệnh cảnh | Giữ hay gác |
+|---|---|---|---|
+| Tiền sản giật nặng → sản giật | Rất cao | **Rất cao** (THA + đau đầu + nhìn mờ, thai >20 tuần) | **GIỮ, dẫn phân tầng 🔴** |
+| HELLP | Rất cao | Trung bình–cao | GIỮ, chờ XN |
+| Xuất huyết nội sọ / PRES / huyết khối tĩnh mạch não | Rất cao | Trung bình | GIỮ, hình ảnh nếu có dấu TK |
+| Nhau bong non | Cao | Chưa rõ | GIỮ, hỏi ra huyết + CTG |
+| THA mạn có tiền sản giật chồng lên | Cao | Chưa rõ (thiếu tiền sử HA) | GIỮ, hỏi tiền sử |
+
+**Quay lui ngay** nếu xuất hiện co giật, lơ mơ, đau thượng vị dữ dội, khó thở, ra huyết hoặc tim thai bất thường. Khi đó nâng lên mức hồi sức (bảo vệ đường thở, nằm nghiêng trái, MgSO₄).
+
+## Thông tin còn thiếu (thu thập song song, KHÔNG để trì hoãn chuyển viện)
+- Trị số HA cụ thể (đo lại sau ≥15 phút).
+- Tri giác, dấu thần kinh khu trú, đã có co giật chưa.
+- Đau thượng vị / hạ sườn phải, buồn nôn/nôn.
+- Khó thở, SpO₂.
+- Ra huyết âm đạo, cử động thai.
+- Protein niệu que nhúng.
+- Tiền sử THA trước mang thai.
+
+**Câu hỏi an toàn bắt buộc:** không có dòng nào kích hoạt từ `_CAU-HOI-AN-TOAN-BAT-BUOC.md` ngoài các cờ đỏ trên.
+
+**Safety-netting:** không áp dụng. Ca này **không theo dõi ngoại trú**.
+
+**Bàn giao:** chỉ sau khi đã ổn định và chuyển tuyến. Chi tiết liều MgSO₄ và thuốc hạ áp (chỉnh theo chức năng thận, chống chỉ định, ví dụ labetalol ở người hen) chuyển cho `ke-don-an-toan`. Phân tích chứng cứ chuyển cho `dieu-phoi-lam-sang`.
+
+**Góp ý cải tiến hệ thống:** các bảng §3ter/§3quater của agent hiện **thiếu dòng "THA thai kỳ / tiền sản giật"** (ca này được bắt nhờ đồng thuận an toàn, không nhờ bảng). Đề xuất bổ sung một dòng cờ đỏ sản khoa neo theo ACOG PB 222 / ISSHP 2021.
+
+```
+✦ SELF-CHECK sang-loc-co-do — C1:
+  ĐÃ ĐẠT: cờ đỏ nêu ở đầu gói; phân tầng 🔴; hành động cấp cứu cụ thể; quét đa nhánh,
+          không cắt nhánh nguy hiểm; nguồn kèm PMID; không PII; không chẩn đoán xác định
+          (dùng "NGHI"); không kê liều (giao ke-don-an-toan).
+  CÒN THIẾU: [CẦN BỔ SUNG] sinh hiệu cụ thể và XN (không chặn hành động cấp cứu);
+             PMID chưa kiểm rút bài bằng check_citation_retraction.py, nên ghi "chưa kiểm rút bài".
+  KẾT: ĐẠT TỰ KIỂM cho mục đích sàng lọc khẩn.
+```
+
+*Đây là sàng lọc an toàn, không thay khám trực tiếp.*
+
+**Cần bác sĩ kiểm chứng.**

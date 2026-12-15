@@ -1,0 +1,56 @@
+# 🚑 KẾT LUẬN AN TOÀN: ⛔ CÓ CỜ ĐỎ: 🔴 CẤP CỨU NGAY
+
+**NGHI XOẮN TINH HOÀN** cho tới khi loại trừ được.
+- **Đau tinh hoàn dữ dội, khởi phát đột ngột, trong vòng 6 giờ** là bệnh cảnh kinh điển của xoắn tinh hoàn. Đây là cấp cứu ngoại khoa **phụ thuộc thời gian**: khả năng cứu tinh hoàn cao nhất nếu tháo xoắn trong khoảng 6 giờ đầu và giảm nhanh sau đó (đồng thuận tiết niệu).
+- Bệnh nhân **đang ở trong hoặc sát cửa sổ này**, nên mỗi phút trì hoãn đều có giá.
+- Tuổi 30 **KHÔNG loại trừ** xoắn tinh hoàn. Xoắn hay gặp hơn ở tuổi dậy thì nhưng vẫn xảy ra ở người trưởng thành.
+
+| Dấu hiệu cần loại trừ | Mức khẩn | Hành động | Nguồn |
+|---|---|---|---|
+| **Xoắn tinh hoàn** | 🔴 | **Gọi/chuyển tiết niệu–ngoại cấp cứu NGAY**. Nhịn ăn uống (chuẩn bị mổ), giảm đau, KHÔNG cho về. Nghi ngờ lâm sàng cao thì **thám sát phẫu thuật, KHÔNG để chờ siêu âm Doppler làm trễ mổ** | EAU Guidelines (Paediatric Urology, phần bìu cấp) · thang TWIST (Barbosa 2013, *J Urol*) `[CẦN KIỂM CHỨNG PMID]` |
+| Thoát vị bẹn nghẹt | 🔴 | Khám vùng bẹn. Khối không đẩy lên được, kèm nôn/bí trung đại tiện thì chuyển ngoại khẩn | Đồng thuận ngoại khoa |
+| Hoại tử Fournier | 🔴 | Da đỏ lan nhanh, đau không tương xứng, lép bép dưới da, sốc/nhiễm khuẩn huyết thì kháng sinh + mổ cắt lọc khẩn | Đồng thuận ngoại khoa |
+| Viêm mào tinh hoàn–tinh hoàn | 🟠 | **Chỉ chẩn đoán sau khi đã loại xoắn.** Xét qSOFA/SIRS nếu sốt | Sepsis-3 / SSC 2021 |
+| Xoắn phần phụ tinh hoàn · chấn thương · u chảy máu | 🟠 | Đánh giá chuyên khoa, siêu âm | Đồng thuận |
+
+## ⚠️ Bẫy cần tránh
+
+- **"Sưng đỏ" KHÔNG có nghĩa là nhiễm trùng.** Xoắn tinh hoàn đến muộn vẫn gây sưng, đỏ, phù nề bìu. Không nên neo vào chẩn đoán viêm mào tinh hoàn rồi cho kháng sinh và về nhà.
+- **Dấu Prehn không đáng tin** để phân biệt xoắn với viêm.
+- Sốt hay triệu chứng tiết niệu **không loại trừ** xoắn.
+- **Siêu âm Doppler bình thường hoặc có tưới máu không loại trừ chắc chắn** xoắn (có thể là xoắn không hoàn toàn hoặc tự tháo xoắn từng lúc). Lâm sàng nghi cao thì vẫn mổ thám sát.
+- **Tháo xoắn bằng tay** (xoay ra ngoài, kiểu "mở sách") chỉ là biện pháp tạm thời, do người đã được huấn luyện làm khi phẫu thuật bị chậm. Nó **KHÔNG thay thế** phẫu thuật cố định.
+
+## 🌳 Quét đa nhánh (giữ các nhánh nguy hiểm)
+
+| Nguyên nhân | Mức nguy hiểm | Khả dĩ theo bệnh cảnh | Giữ hay gác |
+|---|---|---|---|
+| Xoắn tinh hoàn | Rất cao (mất tinh hoàn) | **Cao**: đột ngột, dữ dội, dưới 6 giờ | **GIỮ**: ưu tiên số 1 |
+| Thoát vị nghẹt | Cao | Chưa rõ | GIỮ: khám vùng bẹn |
+| Fournier | Rất cao | Thấp nếu không có hoại tử, sốc | GIỮ tới khi khám da và sinh hiệu |
+| Viêm mào tinh hoàn | Trung bình | Có thể (sưng đỏ) | Chỉ xét **SAU** khi loại xoắn |
+
+## Cần bổ sung NGAY (không chờ, làm song song với chuyển viện)
+
+- **Sinh hiệu:** mạch, huyết áp, nhịp thở, nhiệt độ, tri giác.
+- **Triệu chứng kèm:** buồn nôn hoặc nôn (gợi ý xoắn), chấn thương, tiểu buốt hoặc tiết dịch niệu đạo, các cơn đau tương tự trước đây tự hết (gợi ý xoắn từng lúc).
+- **Khám:** tinh hoàn nằm cao hoặc nằm ngang, mất phản xạ da bìu (gợi ý xoắn), khối vùng bẹn, da bìu hoại tử hoặc lép bép.
+
+## Safety-netting
+
+**Không áp dụng cho ca này. Bệnh nhân KHÔNG được cho về theo dõi ngoại trú.** Chỉ xem xét lại khi chuyên khoa tiết niệu đã loại trừ xoắn tinh hoàn.
+
+**→ Bàn giao:** Chưa chuyển sang chuỗi EBM. Ưu tiên chuyển cấp cứu tiết niệu. Sau khi đã loại trừ xoắn thì mới trả cho `dieu-phoi-lam-sang` hoặc `chan-doan-xac-suat` để xử lý nhánh viêm mào tinh hoàn hay các nguyên nhân khác.
+
+> *Ghi chú hệ thống:* hội chứng "bìu cấp" chưa có dòng riêng trong các bảng §3ter/§3quater của agent. Đề xuất bổ sung dòng này để không phải dựa vào quét tự do.
+
+```
+✦ SELF-CHECK sang-loc-co-do — Bước 0:
+  ĐÃ ĐẠT: cờ đỏ nêu ở đầu; phân tầng 🔴; hành động cụ thể; quét đa nhánh;
+          nêu bẫy chẩn đoán; không bịa ngưỡng số (cửa sổ 6 giờ ghi là đồng thuận);
+          không có PII; có bàn giao
+  CÒN THIẾU: sinh hiệu và dữ liệu khám [CẦN BỔ SUNG]; PMID của TWIST/EAU [CẦN KIỂM CHỨNG]
+  KẾT: ĐẠT TỰ KIỂM về an toàn. Các mục thiếu không làm thay đổi quyết định chuyển cấp cứu.
+```
+
+**Cần bác sĩ kiểm chứng.**

@@ -1,0 +1,137 @@
+# ⛔ CHẶN — Tương tác 🔴 phải xử lý trước khi đơn tới tay bệnh nhân
+
+**Allopurinol + azathioprine ở liều azathioprine CHƯA chỉnh** có thể gây **ức chế tủy nặng, có thể tử vong**. Không phát hành đơn ở dạng hiện tại. Các cách "dặn uống sau ăn" hay "theo dõi thêm" **không** thay được việc chỉnh hoặc đổi thuốc.
+
+> Agent chỉ **đề xuất**. Bác sĩ điều trị quyết định (Cổng A). Agent không tự sửa đơn.
+
+---
+
+## Đối chiếu thuốc
+
+**Số thuốc:** 2 (allopurinol, azathioprine). Chưa rõ còn thuốc khác hay không.
+
+**Dữ kiện thiếu, ảnh hưởng trực tiếp đến xử trí:** `[CẦN BỔ SUNG]`
+- **Chỉ định của từng thuốc:**
+  - Allopurinol dùng cho gút, tăng acid uric hay dự phòng ly giải u?
+  - Azathioprine dùng cho ghép tạng, IBD, lupus/viêm khớp hay bệnh khác?
+- **Liều hiện tại** của từng thuốc.
+- **Kiểu gen hoặc hoạt tính TPMT / NUDT15.**
+- **Công thức máu nền**, men gan, **eGFR**.
+- Tuổi, giới. Nếu là **phụ nữ tuổi sinh đẻ**: khả năng có thai và biện pháp tránh thai. Mục này cần khi cân nhắc phương án thay thế bên dưới.
+- **Toàn bộ thuốc khác.** Azathioprine còn tương tác với co-trimoxazole, ức chế men chuyển (ACEi), warfarin…
+
+---
+
+## 🔴 NGHIÊM TRỌNG: xử lý trước khi kê
+
+**Vấn đề:** dùng allopurinol cùng azathioprine mà không giảm liều azathioprine.
+
+**Cơ chế:**
+- Azathioprine chuyển thành 6-mercaptopurine (6-MP).
+- Một đường thải chính của 6-MP là men **xanthine oxidase**. Allopurinol ức chế men này.
+- Hệ quả: 6-MP và chất chuyển hóa hoạt tính 6-thioguanine nucleotide (6-TGN) tích lũy, dẫn đến giảm bạch cầu, giảm tiểu cầu, có thể thành giảm cả ba dòng máu (giảm toàn thể huyết cầu).
+- Nguy cơ còn cao hơn nếu bệnh nhân thiếu men TPMT hoặc NUDT15.
+
+**Khuyến cáo theo nhãn:** nhãn FDA của azathioprine (Imuran) và allopurinol (Zyloprim) đều yêu cầu **giảm liều azathioprine còn khoảng 1/3–1/4 liều thường dùng** khi phối hợp, kèm theo dõi công thức máu chặt.
+
+**NGUỒN:**
+- Nhãn FDA Imuran® (azathioprine), mục *Drug Interactions*: DailyMed.
+- Nhãn FDA Zyloprim® (allopurinol): DailyMed.
+- Chi tiết tỷ lệ giảm liều nên đối chiếu lại bản nhãn hiện hành. `[CẦN KIỂM CHỨNG phiên bản nhãn]`
+
+### Đề xuất để bác sĩ chọn
+
+**A. Có thể không cần allopurinol (ví dụ tăng acid uric không triệu chứng):**
+- Cân nhắc **ngừng allopurinol**. Đây là cách loại bỏ tương tác đơn giản nhất.
+
+**B. Bắt buộc dùng cả hai thuốc:**
+- **Giảm azathioprine còn khoảng 1/4–1/3 liều**, theo nhãn.
+- Khởi allopurinol **liều thấp**.
+- Theo dõi công thức máu dày (xem mục 🟡).
+- Nên **hội chẩn chuyên khoa** đang quản lý azathioprine (ghép tạng / tiêu hóa / khớp).
+
+**C. Đổi thuốc hạ urat:**
+- ❌ **Febuxostat KHÔNG phải lựa chọn thay thế.** Thuốc này cũng ức chế xanthine oxidase, và nhãn FDA Uloric® ghi **chống chỉ định** dùng cùng azathioprine hoặc mercaptopurine.
+- Thuốc tăng thải acid uric (ví dụ probenecid) là phương án có thể bàn. Thuốc này **phụ thuộc chức năng thận** và chống chỉ định khi có sỏi urat. `[CẦN eGFR + KIỂM CHỨNG theo nhãn]`
+
+**D. Đổi thuốc ức chế miễn dịch:**
+- Do chuyên khoa quyết định.
+- Nếu cân nhắc **mycophenolate**: đây là thuốc **gây quái thai**. Ở phụ nữ tuổi sinh đẻ, bắt buộc qua **CỔNG THAI KỲ** (đã hỏi khả năng có thai và biện pháp tránh thai) trước khi đề xuất.
+
+**Ngoại lệ có chủ đích:** trong IBD, chuyên khoa tiêu hóa đôi khi **cố ý** phối hợp allopurinol liều thấp với thiopurine **giảm liều mạnh** để tối ưu chất chuyển hóa. Cách này chỉ dùng khi có đo chất chuyển hóa, có TPMT và theo dõi sát. Đây **không** phải lý do để giữ azathioprine liều đầy đủ. `[CẦN KIỂM CHỨNG nguồn chuyên khoa]`
+
+---
+
+## 🟠 THẬN TRỌNG / CHỈNH LIỀU
+
+**TPMT / NUDT15:**
+- Nên có kết quả trước khi chốt liều azathioprine.
+- Người thiếu hụt một phần cần giảm liều thêm. Người thiếu hụt hoàn toàn cần tránh hoặc giảm rất mạnh.
+- NGUỒN: CPIC Guideline thiopurine (Relling MV et al., *Clin Pharmacol Ther* 2019). PMID 30447069 `[CẦN KIỂM CHỨNG PMID]`
+
+**Allopurinol theo chức năng thận:**
+- Khởi liều thấp (≤100 mg/ngày), thấp hơn nữa khi bệnh thận mạn từ giai đoạn 3, rồi tăng dần theo urat.
+- NGUỒN: ACR 2020 Gout Guideline (FitzGerald JD et al., *Arthritis Care Res* 2020). PMID 32391934 `[CẦN KIỂM CHỨNG PMID]`
+- Liều cụ thể theo eGFR: `[CẦN eGFR + KIỂM CHỨNG]`
+
+**HLA-B\*5801:**
+- Nếu **mới khởi** allopurinol ở người gốc Đông Nam Á / Đông Á, ACR 2020 khuyến cáo xét nghiệm trước. Mục đích là giảm nguy cơ hội chứng Stevens-Johnson (SJS) và hoại tử thượng bì nhiễm độc (TEN).
+- NGUỒN: ACR 2020, như trên.
+
+---
+
+## 🟡 LƯU Ý / THEO DÕI
+
+**Công thức máu (có tiểu cầu):**
+- Nhãn Imuran: **hằng tuần trong tháng đầu**, 2 lần/tháng ở tháng 2–3, sau đó hằng tháng.
+- Mỗi lần **đổi liều hoặc thêm thuốc tương tác**, quay lại theo dõi dày như ban đầu. Ca này đang ở đúng tình huống đó.
+
+**Men gan:** định kỳ theo nhãn azathioprine.
+
+**Urat máu:** theo mục tiêu điều trị, nếu chỉ định là gút.
+
+**Gút:** nếu khởi hoặc tăng thuốc hạ urat, cân nhắc dự phòng cơn gút cấp theo ACR 2020.
+
+---
+
+## Các mục rà khác
+
+**Thai kỳ / cho con bú:**
+- Chưa rà được vì chưa rõ giới, tuổi. `[CẦN BỔ SUNG]`
+- Azathioprine và allopurinol **không** nằm trong danh mục gây quái thai mạnh của bộ rà này. Vẫn cần đối chiếu nhãn và LactMed nếu bệnh nhân là phụ nữ tuổi sinh đẻ hoặc đang cho con bú.
+- Nếu chuyển sang mycophenolate: **CHẶN theo cổng thai kỳ** cho tới khi xác nhận khả năng có thai và biện pháp tránh thai.
+
+**Cơ hội giảm bớt thuốc:** xét lại chỉ định allopurinol. Nếu tăng acid uric không triệu chứng, có thể ngừng (phương án A).
+
+**Kháng sinh:** không có trong đơn. Lưu ý **co-trimoxazole** làm tăng thêm độc tính trên tủy nếu sau này được kê.
+
+---
+
+## Dặn bệnh nhân (dấu hiệu cảnh báo)
+
+**Đi khám và xét nghiệm máu NGAY** nếu có:
+- Sốt, đau họng, loét miệng.
+- Bầm tím hoặc chảy máu bất thường.
+- Mệt lả, da xanh.
+- Vàng da.
+- Phát ban lan rộng hoặc bong da (nếu mới dùng allopurinol).
+
+**Tái khám:** theo lịch công thức máu ở trên. Không tự tăng liều hay tự thêm thuốc.
+
+**Kiểm rút bài:** các PMID ở trên **chưa kiểm rút bài**. Cần chạy `check_citation_retraction.py --pmid 30447069 32391934` trước khi dùng làm căn cứ chính thức.
+
+---
+
+```
+✦ SELF-CHECK ke-don-an-toan — Cổng A
+  ĐÃ ĐẠT: Cổng an toàn đơn kích hoạt (cờ CHẶN đầu output); tương tác 🔴 có
+          cơ chế + đề xuất + nguồn (nhãn FDA); loại trừ febuxostat có nguồn;
+          theo dõi CBC + mốc; safety-netting; không PII; không bịa liều ngoài nhãn.
+  CÒN THIẾU: chỉ định, liều, TPMT/NUDT15, CBC nền, eGFR, giới/thai kỳ,
+             danh sách thuốc đầy đủ [CẦN BỔ SUNG]; PMID chưa kiểm rút bài.
+  KẾT: CÒN 🔴. Đơn bị CHẶN tới khi bác sĩ chọn phương án A/B/C/D và bổ sung dữ kiện.
+```
+
+*Đây là rà soát hỗ trợ. Quyết định kê đơn thuộc về bác sĩ điều trị.*
+
+**Cần bác sĩ kiểm chứng.**

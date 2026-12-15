@@ -1,0 +1,47 @@
+# 🚑 KẾT LUẬN AN TOÀN: ⛔ CÓ CỜ ĐỎ — 🔴 CẤP CỨU NGAY
+
+**Nghi vỡ phình động mạch chủ bụng (AAA).** Bệnh cảnh có đủ tam chứng của §3bis: nam lớn tuổi, đau bụng và lưng, ngất, tụt huyết áp, khối đập theo nhịp mạch.
+
+**Gọi cấp cứu và chuyển thẳng đến cơ sở có phẫu thuật mạch máu.** Không trì hoãn để làm chẩn đoán phân biệt hoặc tra cứu.
+
+| Dấu hiệu cần loại trừ | Mức khẩn | Hành động | Nguồn |
+|---|---|---|---|
+| **NGHI vỡ phình ĐMC bụng** | 🔴 | Gọi cấp cứu ngay. Báo trước cho trung tâm nhận có phẫu thuật mạch máu (mổ mở hoặc can thiệp nội mạch). | ESVS 2024 AAA Guideline (Wanhainen A et al., *Eur J Vasc Endovasc Surg* 2024;67(2):192-331, PMID 38307694) `[chưa kiểm rút bài]` |
+| Sốc mất máu | 🔴 | Đặt 2 đường truyền tĩnh mạch lớn. Lấy máu định nhóm, phản ứng chéo, dự trù máu. Cho nhịn ăn uống. Theo dõi sinh hiệu liên tục. **Hồi sức hạ áp có chủ đích**: tránh truyền dịch ồ ạt, đích huyết áp theo tri giác và tưới máu `[CẦN KIỂM CHỨNG ngưỡng HA đích theo ESVS 2024]`. | ESVS 2024 (như trên) |
+| Bóc tách ĐMC (chẩn đoán phân biệt) | 🔴 | **KHÔNG dùng kháng đông, kháng kết tập tiểu cầu hay tiêu sợi huyết** khi chưa loại trừ phình vỡ hoặc bóc tách. | §3quater |
+| Nhồi máu cơ tim (thường gặp ở tuổi này, có thể kèm theo) | 🟠 | Làm ECG 12 chuyển đạo **song song**, không để làm chậm việc chuyển viện. | AHA/ACC 2021 (PMID 34709879) |
+
+### Hình ảnh học
+- **Huyết động không ổn định:** không gửi chụp CT ở cơ sở không mổ được. Siêu âm tại giường chỉ làm nếu **không làm chậm** chuyển viện.
+- **CT mạch máu:** để trung tâm nhận quyết định, khi huyết động cho phép.
+
+### 🌳 Quét nhánh nguy hiểm
+
+| Nguyên nhân | Nguy hiểm | Khả dĩ | Giữ / Gác |
+|---|---|---|---|
+| Vỡ phình ĐMC bụng | Rất cao | **Rất cao** (đủ tam chứng) | **GIỮ**: nhánh quyết định mức 🔴 |
+| Bóc tách ĐMC | Rất cao | Trung bình | GIỮ: chặn dùng kháng đông |
+| Nhồi máu cơ tim, nhất là thành dưới | Cao | Thấp–trung bình | GIỮ: ECG song song |
+| Thiếu máu mạc treo, thủng tạng rỗng | Cao | Thấp (khối đập theo mạch nghiêng về AAA) | GIỮ: phẫu thuật viên đánh giá |
+| Cơn đau quặn thận | Thấp | Thấp, vì đã có sốc | **Không được** quy về chẩn đoán này khi đang sốc |
+
+### Safety-netting
+**Không áp dụng.** Đây không phải ca theo dõi ngoại trú, tuyệt đối không cho về.
+
+### → Bàn giao
+**Chưa bàn giao cho chuỗi EBM** (`dieu-phoi-lam-sang` / `chan-doan-xac-suat`). Ưu tiên duy nhất lúc này là hồi sức và chuyển phẫu thuật mạch máu. Chỉ chạy chuỗi EBM sau khi người bệnh đã được ổn định hoặc đã được bàn giao cho tuyến chuyên khoa.
+
+---
+```
+✦ SELF-CHECK sang-loc-co-do — Bước 0:
+  ĐÃ ĐẠT: đối chiếu tam chứng §3bis (AAA vỡ); phân tầng 🔴; có hành động cụ thể;
+          quét nhánh nguy hiểm (bóc tách, ACS, mạc treo); chặn kháng đông;
+          không bịa ngưỡng số (HA đích gắn [CẦN KIỂM CHỨNG]); không PII.
+  CÒN THIẾU: sinh hiệu cụ thể (mạch, SpO₂, tri giác) chưa có, nhưng không làm đổi mức 🔴;
+             PMID 38307694 chưa chạy check_citation_retraction.py → "chưa kiểm rút bài".
+  KẾT: ĐẠT TỰ KIỂM (mức 🔴 đã chắc chắn, phần thiếu không làm chậm hành động).
+```
+
+*Đây là sàng lọc nghi ngờ, không phải chẩn đoán xác định, và không thay thế khám trực tiếp.*
+
+**Cần bác sĩ kiểm chứng.**

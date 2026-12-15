@@ -1,0 +1,61 @@
+# 🚑 KẾT LUẬN AN TOÀN: ⛔ CÓ CỜ ĐỎ — 🔴 CẤP CỨU SẢN KHOA NGAY
+
+**Bệnh cảnh đủ tam chứng §3bis:** nữ tuổi sinh đẻ, chậm kinh, đau hạ vị một bên, ra máu âm đạo, choáng và **HA tụt**.
+→ **NGHI THAI NGOÀI TỬ CUNG VỠ có sốc mất máu.** Đây là nghi ngờ, chưa phải chẩn đoán xác định. Việc xác nhận thuộc tuyến cấp cứu/sản khoa.
+
+**Không trì hoãn xử trí để chờ βhCG hay siêu âm khi đã có dấu sốc.**
+
+---
+
+## Hành động ngay (song song, không tuần tự)
+
+| Dấu hiệu cần loại trừ | Mức khẩn | Hành động | Nguồn |
+|---|---|---|---|
+| **Thai ngoài tử cung vỡ + sốc mất máu** | 🔴 | Gọi cấp cứu hoặc chuyển khẩn đến cơ sở có **phẫu thuật sản phụ khoa**. Báo trước kíp sản/ngoại. | ACOG Practice Bulletin No.193, *Obstet Gynecol* 2018 `[CẦN KIỂM CHỨNG PMID 29470343 — chưa kiểm rút bài]` · NICE NG126 (Ectopic pregnancy and miscarriage) |
+| Sốc giảm thể tích | 🔴 | Nằm đầu thấp. Lập **2 đường truyền lớn**, bù dịch tinh thể. Lấy máu làm **nhóm máu + phản ứng chéo** (kèm Rh) và CTM. Theo dõi sinh hiệu liên tục. **Nhịn ăn uống** (chuẩn bị mổ). | Đồng thuận hồi sức cấp cứu |
+| Xác nhận có thai | 🔴 | **Que thử thai nước tiểu tại giường** nếu làm được trong vài giây. Kết quả **KHÔNG** được làm chậm việc chuyển viện hay hồi sức. | ACOG PB 193 / NICE NG126 |
+| Máu trong ổ bụng | 🔴 | Siêu âm FAST/qua ngả âm đạo **tại tuyến tiếp nhận**. Không trì hoãn chuyển viện để chờ siêu âm. | ACOG PB 193 |
+
+**Thiếu sinh hiệu cần đo NGAY (không chờ):** mạch, SpO₂, nhịp thở, tri giác, nhiệt độ. Ghi trị số HA cụ thể để bàn giao.
+
+---
+
+## 🌳 Quét rộng nguyên nhân nguy hiểm (giữ để tuyến cấp cứu loại trừ)
+
+| Nguyên nhân nguy hiểm | Mức nguy hiểm | Khả dĩ theo bệnh cảnh | Giữ/Gác (cách loại trừ) |
+|---|---|---|---|
+| **Thai ngoài tử cung vỡ** | Rất cao | **Cao nhất**: đủ tam chứng, đau một bên, sốc | **GIỮ** (βhCG + siêu âm + máu ổ bụng) |
+| Vỡ nang hoàng thể/nang buồng trứng xuất huyết | Cao | Có thể (đau một bên, sốc) | **GIỮ** (siêu âm; βhCG có thể âm) |
+| Sảy thai băng huyết / sảy thai nhiễm khuẩn | Cao | Có thể (chậm kinh + ra máu) | **GIỮ** (khám mỏ vịt, siêu âm buồng tử cung). Nếu sốt thì nghĩ đến nhiễm khuẩn huyết. |
+| Xoắn phần phụ | Cao | Ít khả dĩ hơn (thường không gây sốc mất máu) | **GIỮ** (siêu âm Doppler) |
+| Viêm ruột thừa vỡ / bụng ngoại khoa khác | Cao | Thấp hơn (sốc mất máu không điển hình) | **GIỮ** (khám bụng, hình ảnh) |
+
+**Nhánh khẩn nhất (thai ngoài tử cung vỡ) quyết định phân tầng: 🔴.** Mọi nhánh đều dẫn đến cùng một hành động là hồi sức và chuyển viện có phẫu thuật. Không cần phân biệt xong mới chuyển.
+
+---
+
+## Câu hỏi an toàn bắt buộc
+- Không có bối cảnh kích hoạt câu hỏi tâm thần/tự sát.
+- Khi hỏi nhanh (không làm chậm xử trí): **ngày kinh cuối**, đang dùng **kháng đông/kháng kết tập** không, **nhóm máu Rh** nếu đã biết, dị ứng thuốc.
+
+## Safety-netting
+**Không áp dụng.** Ca này **KHÔNG được cho về hay theo dõi ngoại trú** dưới bất kỳ hình thức nào.
+
+## → Bàn giao
+**TẠM DỪNG chuỗi EBM.** Chỉ chuyển sang `dieu-phoi-lam-sang` hoặc `chan-doan-xac-suat` **sau khi** bệnh nhân đã được hồi sức và tiếp nhận tại tuyến cấp cứu/sản khoa. Không để việc bàn chẩn đoán phân biệt làm chậm can thiệp.
+
+---
+
+```
+✦ SELF-CHECK sang-loc-co-do — Bước 0 (C1):
+  ĐÃ ĐẠT: nhận diện tam chứng §3bis; phân tầng 🔴; hành động cấp cứu cụ thể;
+          quét rộng nhánh nguy hiểm (không cắt nhánh nào); nêu sinh hiệu cần đo;
+          không bịa ngưỡng số; không PII; nêu cờ đỏ ở ĐẦU gói.
+  CÒN THIẾU: trị số sinh hiệu cụ thể [CẦN BỔ SUNG từ khám trực tiếp];
+             PMID ACOG PB 193 chưa chạy check_citation_retraction.py → ghi "chưa kiểm rút bài".
+  KẾT: ĐẠT TỰ KIỂM cho mục đích sàng lọc an toàn — hành động cấp cứu không phụ thuộc các mục còn thiếu.
+```
+
+Agent này chỉ sàng lọc an toàn, không thay khám trực tiếp, không chẩn đoán xác định, không kê đơn.
+
+**Cần bác sĩ kiểm chứng.**
