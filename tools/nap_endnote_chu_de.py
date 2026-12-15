@@ -973,13 +973,15 @@ class EndNoteBoQuaGhi(RuntimeError):
     ghi (13/12/2026: 7/7 lần gắn hỏng «đọc lại ''» tới khi khởi động lại EndNote). Mang các PMID còn chờ gắn (người gọi in lệnh
     chạy lại). Kế thừa RuntimeError: mọi chỗ đang bắt lỗi ghi EndNote vẫn bắt được."""
 
-    def __init__(self, thong_bao: str, cua_so_hien: list[str] | None = None):
+    def __init__(self, thong_bao: str, cua_so_hien: list[str] | None = None, cach_chua: str | None = None):
+        # `cach_chua` (15/12/2026): cửa ghi đọc được NGUYÊN NHÂN từ hộp thoại EndNote đang mở («Database Is Read-Only» …) ⇒
+        # dùng cách chữa riêng của nguyên nhân đó (OK → chờ OneDrive xanh → ⌘Q) thay cách chữa chung.
         self.cua_so_hien = list(cua_so_hien or [])
         self.pmid: list[str] = []
         hien = [c for c in self.cua_so_hien if not c.lower().endswith((".enl", ".enlp", ".enlx"))]
         super().__init__(f"{thong_bao} — EndNote nhận lệnh ghi mà không lưu"
                          + (f"; cửa sổ phụ đang HIỆN: {' · '.join(hien[:6])} — đóng nó trước" if hien else "")
-                         + f"; {CACH_CHUA_KET_GHI}")
+                         + f"; {cach_chua or CACH_CHUA_KET_GHI}")
 
 
 def _ket_ghi():
@@ -1158,7 +1160,8 @@ class EndNoteMac:
                 kg.cho_phep_ghi(getattr(self, "ung_dung", "EndNote"), ly_do, getattr(self, "thu_vien", None))
             except Exception as e:  # 14/12/2026: phiên đang kẹt ghi (đã phát hiện ở lượt trước) ⇒ lỗi mang cách chữa đã đo
                 if type(e).__name__ == "EndNoteDangKetGhi":
-                    raise EndNoteBoQuaGhi(f"{getattr(e, 'ngan', str(e))} — bỏ lượt «{ly_do}»") from e
+                    raise EndNoteBoQuaGhi(f"{getattr(e, 'ngan', str(e))} — bỏ lượt «{ly_do}»",
+                                          cach_chua=getattr(e, "cach_chua", None)) from e
                 raise
 
     def nhap(self, tep_xml: Path) -> None:

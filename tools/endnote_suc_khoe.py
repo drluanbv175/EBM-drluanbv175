@@ -588,7 +588,9 @@ def _chan_doan_cau_truc(thu_vien: Path) -> str:
 
 
 def tinh_trang(thu_vien: Path | None = None) -> dict:
-    """Tình trạng tổng hợp (không gửi AppleScript). Khoá `canh_bao` liệt kê việc cần bác sĩ để ý."""
+    """Tình trạng tổng hợp. Khoá `canh_bao` liệt kê việc cần bác sĩ để ý. Không gửi AppleScript TỚI EndNote; riêng khoá
+    `ket_ghi` (15/12/2026) đọc CHỈ ĐỌC hộp thoại modal của EndNote qua System Events khi EndNote ĐANG chạy (không bao giờ khởi
+    động EndNote, không bấm nút) — «Database Is Read-Only» ⇒ `ket_ghi` 🔴 kèm `nguyen_nhan`."""
     thu_vien = thu_vien or thu_vien_cau_hinh()
     if thu_vien is None:
         return {"do_duoc": False, "ly_do": f"chưa khai thư viện ở {CAU_HINH}"}
@@ -642,8 +644,9 @@ def tinh_trang(thu_vien: Path | None = None) -> dict:
 
 def danh_gia_ket_ghi(danh_gia=None) -> dict:
     """Khoá RIÊNG `ket_ghi` (14/12/2026 — `tools/endnote_ket_ghi.py`): phiên EndNote kẹt ghi đã được một lượt ghi phát hiện
-    mà CHƯA khởi động lại ⇒ 🔴 (giác quan hòm việc đọc khoá này). Mô-đun hỏng/không đo được ⇒ `khong_do_duoc`, KHÔNG BAO GIỜ
-    coi là «không kẹt»."""
+    mà CHƯA khởi động lại, hoặc (15/12/2026) EndNote đang mở hộp thoại lỗi cơ sở dữ liệu (`nguyen_nhan` = `thu_vien_chi_doc`
+    · `loi_csdl_ghi`) ⇒ 🔴 (giác quan hòm việc đọc khoá này). Mô-đun hỏng/không đo được (kể cả không đo được hộp thoại khi
+    EndNote đang chạy) ⇒ `khong_do_duoc`, KHÔNG BAO GIỜ coi là «không kẹt»."""
     try:
         if danh_gia is None:
             sp = importlib.util.spec_from_file_location("_ekg_sk", Path(__file__).resolve().parent / "endnote_ket_ghi.py")

@@ -14,7 +14,10 @@ trước. Hàm này:
      đang giữ khoá LÀM MỚI `luc_epoch` ⇒ khoá của tiến trình đang ghi dở không bị tiến trình khác coi là treo.
   3. Hiện MỘT thông báo macOS «Claude đang ghi EndNote: <lý do>» cho mỗi LẦN LẤY khoá (không lặp mỗi lệnh ghi).
   0b. (14/12/2026, ngay sau bước 0) một lượt ghi trước đã phát hiện phiên EndNote KẸT GHI và cùng phiên ấy còn chạy
-     (`tools/endnote_ket_ghi.py`) ⇒ ném `EndNoteDangKetGhi`, không ghi vô ích — chữa: ⌘Q rồi mở lại EndNote.
+     (`tools/endnote_ket_ghi.py`) ⇒ ném `EndNoteDangKetGhi`, không ghi vô ích — chữa: ⌘Q rồi mở lại EndNote. (15/12/2026)
+     EndNote đang mở hộp thoại modal lỗi cơ sở dữ liệu («Database Is Read-Only» · «Database error … write access» — đọc chỉ
+     đọc qua System Events) ⇒ cũng ném `EndNoteDangKetGhi`, mang `nguyen_nhan` và cách chữa đã đo: bác sĩ bấm OK, chờ
+     OneDrive xanh, ⌘Q rồi mở lại. Máy không bấm nút, không đóng hộp thoại (KN-08).
   0. (03/11/2026, chạy TRƯỚC mọi bước trên) EndNote đang giữ một giao dịch ghi chưa commit quá `NGUONG_TREO_GIAY` của
      `endnote_suc_khoe` (`sdb.nal` còn header) ⇒ ném `GiaoDichEndNoteTreo`, không chờ. Sự cố 02–03/11: giao dịch treo ~22 giờ,
      các phiên vẫn ghi tiếp vào đó, EndNote khởi động lại ⇒ cuộn lại hết. Ghi thêm chỉ làm phình phần có thể mất.
@@ -67,11 +70,15 @@ class GiaoDichEndNoteTreo(RuntimeError):
 class EndNoteDangKetGhi(GiaoDichEndNoteTreo):
     """(14/12/2026) Một lượt ghi trước đã phát hiện phiên EndNote KẸT GHI (lệnh ghi chạy không lỗi mà không lưu) và CÙNG phiên
     ấy vẫn đang chạy ⇒ bỏ lượt ghi (KN-04: chỉ ghi khi đã đo được trạng thái đích). Kế thừa `GiaoDichEndNoteTreo` nên mọi chỗ
-    đang bắt lỗi «bỏ lượt ghi» vẫn bắt được. `ngan`: câu ngắn không kèm cách chữa (người gọi tự nối cách chữa của mình)."""
+    đang bắt lỗi «bỏ lượt ghi» vẫn bắt được. `ngan`: câu ngắn không kèm cách chữa (người gọi tự nối cách chữa của mình).
+    (15/12/2026) `nguyen_nhan` (khoá `endnote_ket_ghi.NGUYEN_NHAN`) và `cach_chua` — khác None khi nguyên nhân đọc được từ hộp
+    thoại EndNote đang mở: người gọi dùng `cach_chua` thay cách chữa chung «⌘Q rồi mở lại»."""
 
-    def __init__(self, mo_ta: str, ngan: str = ""):
+    def __init__(self, mo_ta: str, ngan: str = "", *, nguyen_nhan: str | None = None, cach_chua: str | None = None):
         super().__init__(mo_ta)
         self.ngan = ngan or mo_ta
+        self.nguyen_nhan = nguyen_nhan
+        self.cach_chua = cach_chua
 
 
 def _ekg():
@@ -95,8 +102,18 @@ def kiem_ket_ghi(*, danh_gia=None) -> None:
         print(f"⚠ chưa kiểm được trạng thái kẹt ghi của EndNote ({type(e).__name__}) — ghi tiếp", file=sys.stderr)
         return
     if kq.get("trang_thai") == "ket_ghi":
+        nn = kq.get("nguyen_nhan")
+        if (kq.get("hop_thoai") or {}).get("mo") and nn in ("thu_vien_chi_doc", "loi_csdl_ghi"):
+            m = _ekg()
+            nhan = getattr(m, "NGUYEN_NHAN", {}).get(nn, nn)
+            noi_dung = str((kq.get("hop_thoai") or {}).get("noi_dung") or "?")[:120]
+            ngan = f"EndNote đang mở hộp thoại «{noi_dung}» — {nhan}"
+            cach = getattr(m, "CACH_CHUA_HOP_THOAI", None)
+            if cach and nn == "loi_csdl_ghi":
+                cach += getattr(m, "CACH_CHUA_LOI_CSDL_THEM", "")
+            raise EndNoteDangKetGhi(kq.get("mo_ta") or ngan, ngan, nguyen_nhan=nn, cach_chua=cach)
         ngan = f"EndNote đang kẹt ghi từ {kq.get('phat_hien_luc') or '?'} (cùng phiên EndNote, chưa khởi động lại)"
-        raise EndNoteDangKetGhi(kq.get("mo_ta") or ngan, ngan)
+        raise EndNoteDangKetGhi(kq.get("mo_ta") or ngan, ngan, nguyen_nhan=nn)
     if kq.get("trang_thai") == "khong_do_duoc":
         print(f"⚠ {kq.get('mo_ta') or 'không đo được trạng thái kẹt ghi'} — ghi tiếp (lần ghi tự đọc lại)", file=sys.stderr)
 
