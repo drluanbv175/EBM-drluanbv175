@@ -600,15 +600,17 @@ def _tra_loai_bai_khi_can(tep: Path, pmid: str, ma_phien: str, tra=None) -> tupl
 
 
 def nhan(pmid: str, tep: Path, url: str, doi: str = "", *, bay_gio: datetime | None = None, so: Path | None = None,
-         kho: Path | None = None, dtv=None, tra_loai_bai=None) -> tuple[int, str]:
+         kho: Path | None = None, dtv=None, tra_loai_bai=None, tap_chi: str = "") -> tuple[int, str]:
     """Kiểm lại phạm vi + tệp ⇒ chuyển vào kho `PMID-<n>_CHR.<ext>` (không ghi đè) ⇒ ghi nhật ký phiên kèm SHA-256.
-    `tra_loai_bai(pmid) -> (meta | None, lý do)` thay lượt tra PubMed thật (test)."""
+    `tra_loai_bai(pmid) -> (meta | None, lý do)` thay lượt tra PubMed thật (test). `tap_chi` (viết tắt NLM, CHỈ cho bài không DOI)
+    chuyển nguyên cho `kiem` — 15/12/2026: thiếu tham số này thì bài không DOI qua `--kiem --tap-chi` nhưng bị `--nhan` từ chối
+    «chưa kiểm điều khoản» (BMJ Clin Evid, Pain Physician)."""
     bay_gio = bay_gio or _bay_gio()
     d = phien_mo(bay_gio, so)
     if not d:
         return 3, "không có phiên uỷ quyền đang mở hôm nay"
     dtv = dtv or _nap_dtv()
-    ma, ly_do = kiem(pmid, url, doi, bay_gio=bay_gio, tep=so, dtv=dtv)
+    ma, ly_do = kiem(pmid, url, doi, bay_gio=bay_gio, tep=so, dtv=dtv, tap_chi=tap_chi)
     da_co = any(x.get("pmid") == str(pmid) and x.get("mien") == _mien(url) for x in d["lich_su"])
     if ma != 0 and not (da_co and "chưa đủ nhịp" in ly_do):
         return ma, ly_do                      # cùng bài (HTML rồi PDF) không phải đợi nhịp lần hai
@@ -732,7 +734,10 @@ def main(argv: list[str] | None = None) -> int:
         if not a.tep:
             print("✗ --nhan cần --tep")
             return 3
-        ma, tb = nhan(a.nhan, a.tep, a.url, a.doi)
+        if a.tap_chi:   # 15/12/2026: bài KHÔNG DOI — cùng tên tạp chí như lượt `--kiem --tap-chi`
+            ma, tb = nhan(a.nhan, a.tep, a.url, a.doi, tap_chi=a.tap_chi)
+        else:
+            ma, tb = nhan(a.nhan, a.tep, a.url, a.doi)
         if ma == 0:
             print("✓ " + tb)
             # Dưới pytest không bao giờ chạm EndNote thật (EndNoteMac cũng tự chặn — hai lớp).
