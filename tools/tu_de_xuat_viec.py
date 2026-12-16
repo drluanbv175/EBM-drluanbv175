@@ -1599,8 +1599,14 @@ def phan_loai_lich_nen(phat_hien: list[dict]) -> tuple[list[tuple[int, str, str,
     """(việc 🛎, dòng thông tin ⓘ) từ phát hiện của `kiem_lich_nen.kiem()` (02/10/2026, HV-08).
 
     Kỳ CŨ đã lỡ mà kỳ sau đã chạy lại (uu ≥ 2) KHÔNG phải việc: «Run now» lúc này vô ích (kỳ sau đã chạy, vòng quét dùng con trỏ
-    tăng dần nên không hở cửa sổ). Đo: «kỳ 14/09» lặp 28 lần ở 15 phiên. Gộp thành MỘT dòng ⓘ, không tính vào danh sách việc."""
-    viec = [(p["uu"], "🛎", p["thong_diep"], "python3 tools/kiem_lich_nen.py  # rồi list_scheduled_tasks (bị xoá/tắt?) + «Run now»")
+    tăng dần nên không hở cửa sổ). Đo: «kỳ 14/09» lặp 28 lần ở 15 phiên. Gộp thành MỘT dòng ⓘ, không tính vào danh sách việc.
+
+    16/12/2026: mức «thieu_tac_vu» (tác vụ đã khai mà CHƯA tạo/đã bị xoá trong app trên máy chạy lịch) là việc 👤 TQ-09 — máy
+    không tạo tác vụ thay bác sĩ, «Run now» không có gì để bấm ⇒ không xếp 🛎."""
+    viec = [(p["uu"], "👤", p["thong_diep"] + " (TQ-09)",
+             f"python3 tools/kiem_lich_nen.py  # tạo tác vụ trong app theo sync/scheduled-tasks/{p.get('id', '<id>')}/SKILL.md")
+            if p.get("muc") == "thieu_tac_vu" else
+            (p["uu"], "🛎", p["thong_diep"], "python3 tools/kiem_lich_nen.py  # rồi list_scheduled_tasks (bị xoá/tắt?) + «Run now»")
             for p in phat_hien if p["uu"] < 2]
     cu = sum(1 for p in phat_hien if p["uu"] >= 2)
     tt = [f"{cu} kỳ lịch nền CŨ đã lỡ nhưng kỳ sau đã chạy lại — không còn việc phải làm "
