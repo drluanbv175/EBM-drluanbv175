@@ -51,6 +51,20 @@ class Nguon(NamedTuple):
 
 
 # ───────────────────────────── đọc (chỉ ĐỌC) ─────────────────────────────
+def _cat_tu(t: str, toi_da: int) -> str:
+    """Rút gọn ở RANH GIỚI TỪ (16/12/2026, bác sĩ: trình bày «khó tiếp cận», chữ bị cắt giữa từ «chu…», «m…»): chỗ cắt rơi vào
+    giữa một từ ⇒ lùi về khoảng trắng gần nhất (một khối liền không khoảng trắng ⇒ cắt cứng); bỏ dấu câu treo; thêm «…». Cùng luật ở mọi mô-đun
+    obsidian_* (chốt đồng nhất trong tools/test_obsidian_trinh_bay_khoa_hoc_20261216.py)."""
+    if len(t) <= toi_da:
+        return t
+    c = t[:max(1, toi_da - 1)]
+    if c[-1:].isalnum() and t[len(c):len(c) + 1].isalnum():
+        k = c.rfind(" ")
+        if k > 0:
+            c = c[:k]
+    return c.rstrip(" ,;:–—-·/\\") + "…"
+
+
 def _doc_json(p: Path) -> tuple[dict | None, str | None]:
     try:
         d = json.loads(p.read_text(encoding="utf-8"))
@@ -114,7 +128,7 @@ def doc_governor(goc: Path) -> Nguon:
 def _o(s, toi_da: int = TOI_DA_KY_TU) -> str:
     """Chuỗi an toàn cho một dòng Markdown: gộp khoảng trắng, bỏ ký tự phá liên kết wiki/bảng, cắt dài."""
     s = re.sub(r"\s+", " ", str(s if s is not None else "")).replace("[[", "[").replace("]]", "]").replace("|", "¦").strip()
-    return s if len(s) <= toi_da else s[: toi_da - 1].rstrip() + "…"
+    return s if len(s) <= toi_da else _cat_tu(s, toi_da)
 
 
 def _ma(s) -> str:

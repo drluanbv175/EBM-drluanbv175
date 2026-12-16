@@ -91,7 +91,7 @@ for _s in (sys.stdout, sys.stderr):
 
 REPO = Path(__file__).resolve().parents[1]
 
-PHIEN_BAN_KHUON = 5                       # đổi khuôn ghi chú ⇒ tăng số này để ép sinh lại toàn bộ (4: chuẩn trình bày toàn hệ trinh_bay_chuan; 5: chuẩn v1.2 không cắt đoạn trong ngoặc — 06/12/2026)
+PHIEN_BAN_KHUON = 6                       # đổi khuôn ghi chú ⇒ tăng số này để ép sinh lại toàn bộ (4: chuẩn trình bày toàn hệ trinh_bay_chuan; 5: chuẩn v1.2 không cắt đoạn trong ngoặc — 06/12/2026; 6: tên tổng hợp đọc được thay mã slug, cắt chữ ở ranh giới từ, trang chuyên khoa bố cục khoa học — 16/12/2026)
 TEN_MANIFEST = ".ebm-manifest.json"
 # THỨ TỰ ĐỌC của thư mục gốc (02/12/2026, bác sĩ: «Sắp xếp như vậy không khoa học»): Obsidian xếp danh sách tệp theo TÊN
 # nên chữ cái đầu quyết định thứ tự (Bằng chứng, Chỉ mục, Chủ đề… = vần a-b-c, không theo logic). Tiền tố số = thứ tự đọc,
@@ -158,6 +158,20 @@ LOI_CHUA_KIEM = ("sổ không có dấu vết kiểm còn hạn cho định danh
 
 
 # ───────────────────────────── tiện ích chung ─────────────────────────────
+def _cat_tu(t: str, toi_da: int) -> str:
+    """Rút gọn ở RANH GIỚI TỪ (16/12/2026, bác sĩ: trình bày «khó tiếp cận», chữ bị cắt giữa từ «chu…», «m…»): chỗ cắt rơi vào
+    giữa một từ ⇒ lùi về khoảng trắng gần nhất (một khối liền không khoảng trắng ⇒ cắt cứng); bỏ dấu câu treo; thêm «…». Cùng luật ở mọi mô-đun
+    obsidian_* (chốt đồng nhất trong tools/test_obsidian_trinh_bay_khoa_hoc_20261216.py)."""
+    if len(t) <= toi_da:
+        return t
+    c = t[:max(1, toi_da - 1)]
+    if c[-1:].isalnum() and t[len(c):len(c) + 1].isalnum():
+        k = c.rfind(" ")
+        if k > 0:
+            c = c[:k]
+    return c.rstrip(" ,;:–—-·/\\") + "…"
+
+
 def sha16(x) -> str:
     """Băm SHA-256 rút gọn 16 ký tự (chuỗi hoặc bytes)."""
     if isinstance(x, str):
@@ -1039,7 +1053,7 @@ def mm_nhan(s, toi_da: int = 70) -> str:
     t = re.sub(r"%+", "%", t)                       # «%%» mở bình luận Mermaid; gộp MỌI chuỗi % liên tiếp (replace một lần để sót «%%%»)
     t = re.sub(r"\s+", " ", t).strip()
     if len(t) > toi_da:
-        t = t[:toi_da - 1].rstrip() + "…"
+        t = _cat_tu(t, toi_da)
     return t or "—"
 
 
@@ -2220,6 +2234,65 @@ def vao_van_de(cac_chu_de: list[ChuDe], pb: dict, nguon_rut: NguonRut, ten_map: 
     return ra
 
 
+RE_LIEN_TRAN = re.compile(r"(?<!!)\[\[([^\[\]|#^\n\\]+)\]\]")
+
+
+def ten_hien_chu_de(cac_chu_de: list, pb: dict, vd_ten: dict | None = None) -> dict:
+    """{slug: chữ HIỂN THỊ đọc được} cho mọi liên kết tới ghi chú chủ đề (16/12/2026, bác sĩ: trình bày «rất khó để tiếp cận» —
+    ô bảng toàn mã «HoiChungDauVungPhucHop_CRPS_20261216»). Bản hiện hành = tên hồ sơ vấn đề (`VD.dat_ten`, đã duy nhất) hoặc câu
+    hỏi rút gọn; bản CŨ = tên bản hiện hành + «(bản dd/mm/yyyy)» (ngày trong tên tệp). Chỉ đổi CHỮ hiển thị, đích liên kết giữ nguyên."""
+    ten: dict = {}
+    for cd in cac_chu_de:
+        q = re.sub(r"\s+", " ", str((cd.data.get("meta") or {}).get("question") or "")).strip()
+        t = (vd_ten or {}).get(cd.slug) or ((VD.tieu_de_ngan(q) if VD is not None else _cat_tu(q, 80)) if q else "")
+        ten[cd.slug] = t or cd.slug
+    ra: dict = {}
+    for cd in cac_chu_de:
+        t = ten[cd.slug]
+        p = pb.get(cd.slug)
+        if p is not None and not p.hien_hanh and p.ban_hien_hanh in ten:
+            t = ten[p.ban_hien_hanh]
+            m = re.search(r"_(\d{4})(\d{2})(\d{2})$", cd.slug)
+            t += (" (bản %s/%s/%s)" % (m.group(3), m.group(2), m.group(1))) if m else " (bản cũ)"
+        ra[cd.slug] = re.sub(r"\s+", " ", t).replace("|", "/").replace("[", "(").replace("]", ")").strip()
+    return ra
+
+
+def gan_ten_lien_ket(text: str, ten: dict) -> str:
+    """`[[slug]]` (chưa có bí danh) ⇒ `[[slug|tên đọc được]]` (trong dòng bảng: `[[slug\\|tên]]`). Bỏ qua phần đầu YAML, khối mã,
+    nhúng `![[…]]`, mã nội dòng, liên kết đã có bí danh/neo. Luỹ đẳng (chạy lại không đổi). Một chỗ cho MỌI ghi chú của vault."""
+    if not ten or "[[" not in text:
+        return text
+    L = text.split("\n")
+    dau = 0
+    if L and L[0].strip() == "---":
+        for j in range(1, len(L)):
+            if L[j].strip() == "---":
+                dau = j + 1
+                break
+    ra, trong_khoi = [], False
+    for k, dong in enumerate(L):
+        if k < dau:
+            ra.append(dong)
+            continue
+        if dong.lstrip().startswith(("```", "~~~")):
+            trong_khoi = not trong_khoi
+            ra.append(dong)
+            continue
+        if trong_khoi or "[[" not in dong:
+            ra.append(dong)
+            continue
+        # dòng bảng (kể cả bảng trong khung chú thích «> |») ⇒ gạch đứng của bí danh phải thoát «\\|»
+        ngan = "\\|" if dong.lstrip().lstrip(">").lstrip().startswith("|") else "|"
+        # mã nội dòng `…` giữ nguyên (đoạn lẻ sau khi tách theo «`» là bên trong mã)
+        doan = dong.split("`")
+        for j in range(0, len(doan), 2):
+            doan[j] = RE_LIEN_TRAN.sub(lambda m: ("[[%s%s%s]]" % (m.group(1), ngan, ten[m.group(1).strip()]))
+                                       if m.group(1).strip() in ten else m.group(0), doan[j])
+        ra.append("`".join(doan))
+    return "\n".join(ra)
+
+
 def lien_trang_dau(ten: str, duong: str) -> str:
     """Chữ liên kết mà TRANG ĐẦU dùng để trỏ tới ghi chú `duong` (tên hiển thị `ten`): chế độ hồ sơ vấn đề ⇒ liên kết Markdown chuẩn
     (đường dẫn từ gốc vault, mã hoá — `VD.doi_lien_ket`); bố cục cũ (mô-đun vấn đề không nạp) ⇒ `[[ten]]`. Một chỗ cho test mọi lớp."""
@@ -2429,6 +2502,7 @@ def dung_ban_sao(cac_chu_de: list[ChuDe], khong: list[dict], nguon_rut: NguonRut
     co_ck = bool(CK is not None and kt is not None and chuyen_khoa is not None and chuyen_khoa[0] is not None)
     van_de = None
     mo_hinh_ck = None
+    vd_ten: dict = {}
     if VD is not None:
         if co_ck:
             ten_dt = {d.ma: NC.ten_tep(d.ma) for d in de_tai} if (NC is not None and de_tai is not None) else {}
@@ -2444,11 +2518,12 @@ def dung_ban_sao(cac_chu_de: list[ChuDe], khong: list[dict], nguon_rut: NguonRut
                            de_tai=de_tai if NC is not None else None, co_lop_cu=bool(de_tai_cu), co_ban_do=kq_bd is not None,
                            co_dong_bo=co_dong_bo, co_chuyen_khoa=co_ck, co_dong_chay=dc is not None, van_de=van_de,
                            xung_dot=xung_dot, co_quet_xung_dot=co_quet_xung_dot))
+    ten_hien = ten_hien_chu_de(cac_chu_de, pb, vd_ten)
     if van_de is not None:
         # hồ sơ vấn đề + trang đầu: `[[…]]` ⇒ liên kết Markdown chuẩn (bấm được ở mọi trình xem; Obsidian phân giải đường dẫn tương đối)
         duong = VD.ban_do_duong(ra)
         for rel in [k for k in ra if k.startswith(VD.THU_MUC + "/")] + [TEN_TRANG_DAU]:
-            ra[rel] = VD.doi_lien_ket(ra[rel], rel, duong)
+            ra[rel] = VD.doi_lien_ket(gan_ten_lien_ket(ra[rel], ten_hien), rel, duong)
     if vong is not None and VKT is not None:
         if co_ck and mo_hinh_ck is None:
             ten_dt = {d.ma: NC.ten_tep(d.ma) for d in de_tai} if (NC is not None and de_tai is not None) else {}
@@ -2472,7 +2547,7 @@ def dung_ban_sao(cac_chu_de: list[ChuDe], khong: list[dict], nguon_rut: NguonRut
     # CỬA RA CHUNG (chuẩn trình bày toàn hệ, 06/12/2026): MỌI ghi chú .md do hệ sinh — kể cả chữ viết cứng trong mã các mô-đun
     # obsidian_* — qua `TBC.chuan_hoa_md` (chữ hoa nhấn mạnh ⇒ chữ thường in đậm, ngày ISO ⇒ dd/mm/yyyy), không sửa từng chuỗi.
     for rel in [k for k in ra if k.endswith(".md")]:
-        ra[rel] = TBC.chuan_hoa_md(ra[rel])
+        ra[rel] = TBC.chuan_hoa_md(gan_ten_lien_ket(ra[rel], ten_hien))
     return ra
 
 

@@ -377,6 +377,9 @@ def _trang(cay=None, phieu="mac_dinh"):
     return CK.cac_trang(cay if cay is not None else _cay(), _phieu() if phieu == "mac_dinh" else phieu, CHU_DE, kts, K2S, KT)
 
 
+CHUA_NOI = "## 3. Vấn đề chưa có tổng hợp chứng cứ"
+
+
 def test_cac_trang_du_va_moi_so_do_hop_cu_phap():
     tr = _trang()
     assert set(tr) == {"%s.md" % CK.TEN_TRANG} | {"%s/%s.md" % (CK.THU_MUC_CON, CK.ten_trang_ck(t))
@@ -385,10 +388,10 @@ def test_cac_trang_du_va_moi_so_do_hop_cu_phap():
         for k in _khoi("\n".join(than)):
             kiem_mermaid(k)
     tong = "\n".join(tr["%s.md" % CK.TEN_TRANG][2])
-    assert "[[Chuyên khoa · Tim mạch]]" in tong and "## Vấn đề chưa có chủ đề nào trên hệ" in tong
-    assert "Một bài lẻ" in tong.split("## Vấn đề chưa có chủ đề nào trên hệ")[1].split("##")[0]
-    assert "Rung nhĩ" not in tong.split("## Vấn đề chưa có chủ đề nào trên hệ")[1].split("##")[0]
-    assert "-.->|gợi ý 1 nhóm|" in tong and "## Giao thoa liên chuyên khoa" in tong
+    assert "[[Chuyên khoa · Tim mạch\\|Tim mạch]]" in tong and CHUA_NOI in tong
+    assert "Một bài lẻ" in tong.split(CHUA_NOI)[1].split("##")[0]
+    assert "Rung nhĩ" not in tong.split(CHUA_NOI)[1].split("##")[0]
+    assert "-.->|gợi ý 1 nhóm|" in tong and "## 4. Giao thoa liên chuyên khoa" in tong
 
 
 def test_de_tai_cua_nhom_khop_nguyen_ma_khong_doan_theo_noi_dung():
@@ -413,20 +416,20 @@ def test_nhom_de_tai_noi_ve_trang_de_tai_khong_vao_chua_noi():
     assert x["de_tai"] == [("DT-01", "DT-01")] and x["lien"] == {} and not x["kts"] and CK._co_noi(x) is True
     assert CK._lien_txt(x) == "đề tài [[DT-01]]"
     assert any("[[DT-01]]" in v and "KHÔNG cần dashboard riêng" in v for v in CK._viec_tiep(x, mh, KT))
-    assert not any("chưa nối với chủ đề nào" in v for v in CK._viec_tiep(x, mh, KT))
+    assert not any("Chưa có tổng hợp chứng cứ nào" in v for v in CK._viec_tiep(x, mh, KT))
     tr = CK.cac_trang(cay, _phieu(), CHU_DE, kts, K2S, KT, de_tai={"DT-01": "DT-01"})
     tong = "\n".join(tr["%s.md" % CK.TEN_TRANG][2])
-    chua = tong.split("## Vấn đề chưa có chủ đề nào trên hệ")[1].split("##")[0]
+    chua = tong.split(CHUA_NOI)[1].split("##")[0]
     assert "NC · DT-01" not in chua and "Một bài lẻ" in chua
     for _rel, (_loai, _ten, than) in tr.items():
         for k in _khoi("\n".join(than)):
             kiem_mermaid(k)
     # không truyền de_tai ⇒ hành vi cũ (nhóm vẫn «chưa nối»)
     tr0 = CK.cac_trang(cay, _phieu(), CHU_DE, kts, K2S, KT)
-    assert "NC · DT-01" in "\n".join(tr0["%s.md" % CK.TEN_TRANG][2]).split("## Vấn đề chưa có chủ đề nào trên hệ")[1].split("##")[0]
+    assert "NC · DT-01" in "\n".join(tr0["%s.md" % CK.TEN_TRANG][2]).split(CHUA_NOI)[1].split("##")[0]
     # nhóm đề tài CÓ chủ đề: liên kết đề tài nối sau chủ đề
     y = dict(_nhom(mh, 1), de_tai=[("DT-01", "DT-01")])
-    assert CK._lien_txt(y) == "[[SuyTim_20261201]] (gắn); đề tài [[DT-01]]"
+    assert CK._lien_txt(y) == "[[SuyTim_20261201]] (tổng hợp chính); đề tài [[DT-01]]"
 
 
 def test_exporter_truyen_de_tai_sang_ban_do_chuyen_khoa():
@@ -447,16 +450,20 @@ def test_exporter_truyen_de_tai_sang_ban_do_chuyen_khoa():
 def test_trang_chuyen_khoa_co_goi_y_khoang_trong_va_ap_dung():
     tr = _trang()
     tm = "\n".join(tr["%s/%s.md" % (CK.THU_MUC_CON, CK.ten_trang_ck("Tim mạch"))][2])
-    assert "## Vấn đề gợi ý thuộc chuyên khoa này" in tm and "EBM · Suy tim cũ" in tm and "Tim mạch (2/3 bài)" in tm
+    assert "## 6. Vấn đề gợi ý thuộc chuyên khoa này" in tm and "«EBM · Suy tim cũ»" in tm and "Tim mạch (2/3 bài)" in tm
+    assert "### 6.1 Suy tim cũ" in tm, "tên hiển thị bỏ tiền tố «EBM · » của nhóm hệ; ô «Nhóm trong EndNote» giữ nguyên tên"
     assert "ck -.->|gợi ý| y0" in tm
-    assert "## Khoảng trống ưu tiên của chuyên khoa" in tm and "## Áp dụng được cho thực hành" in tm
-    assert "[[%s]]" % KT.TEN_TRANG_DE_XUAT in tm and "Phiếu tháng: đã có chứng cứ mới hơn" in tm
-    assert "ghi chú (phiếu tháng): nhóm của bản dashboard CŨ" in tm
+    assert "## 3. Khoảng trống nghiên cứu ưu tiên" in tm and "## 2. Khuyến cáo áp dụng được cho thực hành" in tm
+    assert "[[%s]]" % KT.TEN_TRANG_DE_XUAT in tm and "Có chứng cứ mới hơn — cần bản cập nhật" in tm
+    assert "Nhóm của bản tổng hợp cũ<br>• nhóm của bản dashboard CŨ" in tm, "lý do của đợt rà soát chép nguyên văn"
+    assert "phiếu tháng" not in tm.split("## 7. Phương pháp")[0].lower(), "không dùng thuật ngữ vận hành ngoài mục phương pháp"
     rong = "\n".join(tr["%s/%s.md" % (CK.THU_MUC_CON, CK.ten_trang_ck("Bộ rỗng"))][2])
     assert "chưa có nhóm nào" in rong
     con = "\n".join(tr["%s/%s.md" % (CK.THU_MUC_CON, CK.ten_trang_ck(CK.CHUA_XEP))][2])
-    assert "Gợi ý chuyên khoa |" in con and "kéo nhóm vào" not in con.split("## Từng vấn đề")[1].split("### Một bài lẻ")[0]
-    assert "chi tiết ở [[Chuyên khoa · Tim mạch]] (mục «Từng vấn đề gợi ý»)" in con, "nhóm có gợi ý: một dòng trỏ sang"
+    assert "Gợi ý chuyên khoa |" in con and "kéo nhóm vào" not in con.split("## 5. Chi tiết từng vấn đề")[1].split("### 5.2 Một bài lẻ")[0]
+    assert "chi tiết ở [[Chuyên khoa · Tim mạch#^vd-3|chuyên khoa Tim mạch, mục 6]]" in con, "nhóm có gợi ý: một dòng trỏ thẳng tới khối"
+    assert "Suy tim cũ · 3 bài · 1 áp dụng được · 1 khoảng trống ^vd-3" not in tm and "khoảng trống nghiên cứu. ^vd-3" in tm, \
+        "neo khối đích có thật ở trang được trỏ tới"
     assert "kéo nhóm vào" in tm, "chi tiết + việc tiếp theo nằm ở trang chuyên khoa được gợi ý"
     assert KT.cum_tu_cam("\n".join("\n".join(v[2]) for v in tr.values())) == []
 
@@ -481,7 +488,7 @@ def test_khong_do_duoc_la_trang_chua_do_khong_phai_rong():
         van = "\n".join(tr["%s.md" % CK.TEN_TRANG][2])
         assert "CHƯA ĐO ĐƯỢC" in van and "KHÔNG có nghĩa" in van
     van = "\n".join(_trang(phieu=None)["%s.md" % CK.TEN_TRANG][2])
-    assert "Chưa đọc được phiếu tháng" in van
+    assert "Chưa đọc được đợt rà soát định kỳ thư viện EndNote" in van
 
 
 def test_bo_nhom_trung_ten_khong_ghi_de_trang_nhau():
@@ -493,7 +500,7 @@ def test_bo_nhom_trung_ten_khong_ghi_de_trang_nhau():
     assert len(ten) == 6 and len(set(ten)) == 6, "mỗi bộ nhóm một trang, không mất trang nào"
     assert "%s/%s (2).md" % (CK.THU_MUC_CON, CK.ten_trang_ck("Tim mạch")) in tr
     tong = "\n".join(tr["%s.md" % CK.TEN_TRANG][2])
-    assert "[[%s (2)]]" % CK.ten_trang_ck("Tim mạch") in tong
+    assert "[[%s (2)\\|Tim mạch (2)]]" % CK.ten_trang_ck("Tim mạch") in tong, "hai bộ nhóm cùng tên: chữ hiển thị phân biệt"
 
 
 def test_ten_nhom_co_ky_tu_cu_phap_van_ra_mermaid_hop_le():
@@ -583,7 +590,8 @@ def test_xuat_obsidian_sinh_ban_do_chuyen_khoa_va_chay_lai_khong_doi(goc_vault):
     trang_tm = vault / X.THU_MUC_CHI_MUC / CK.THU_MUC_CON / ("%s.md" % CK.ten_trang_ck("Tim mạch"))
     tm = trang_tm.read_text(encoding="utf-8")
     assert 'loai: "ban-do-chuyen-khoa"' in tong and 'loai: "chuyen-khoa-endnote"' in tm and 'chuyen_khoa: "Tim mạch"' in tm
-    assert "[[A_20261201]] (gắn)" in tm, "khoá phiếu tháng EBM_A → slug bản hiện hành"
+    assert re.search(r"\[\[A_20261201(\\\\?\|[^\]]+)?\]\] \(tổng hợp chính\)", tm), "khoá phiếu tháng EBM_A → slug bản hiện hành"
+    assert "[[A_20261201\\|" in tm, "liên kết chủ đề trong bảng mang tên đọc được (bí danh), không phải mã slug trần"
     assert "Thuốc Y — chưa đủ chứng cứ" in tm and "Thuốc X giảm tử vong" in tm
     assert X.lien_trang_dau(CK.TEN_TRANG, X.DUONG_CHUYEN_KHOA) in (vault / X.TEN_TRANG_DAU).read_text(encoding="utf-8")
     assert X.da_cu(vault, goc, BAY_GIO) == (False, "")

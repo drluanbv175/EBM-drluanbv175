@@ -13,11 +13,19 @@ from __future__ import annotations
 import datetime as dt
 import importlib.util
 import json
+import re
 import os
 import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
+
+
+def _tran(t: str) -> str:
+    """Bỏ bí danh liên kết wiki (`[[x|tên]]`, `[[x\\|tên]]` → `[[x]]`): từ 16/12/2026 `xuat_obsidian.gan_ten_lien_ket` gắn tên đọc
+    được cho liên kết chủ đề; khẳng định ở đây kiểm ĐÍCH liên kết, tên hiển thị có chốt riêng ở
+    `test_obsidian_trinh_bay_khoa_hoc_20261216.py`."""
+    return re.sub(r"\[\[([^\[\]|\\\n]+)\\?\|[^\[\]\n]*\]\]", r"[[\1]]", t)
 
 
 def _nap(ten: str, tep: str):
@@ -319,7 +327,7 @@ def test_dung_ban_sao_tu_anh_chup_that_cua_doi_chieu():
     assert "**EndNote:** có · toàn văn có · ★ · ✅ " in a[HUB_101] and "**EndNote:** chưa có" in a[HUB_103]
     trang = a[X.DUONG_DONG_BO]
     assert trang.startswith("---\n") and '\nloai: "chi-muc-dong-bo"' in _fm(trang) and "\ndo_duoc: true" in _fm(trang)
-    can = trang.split("## Cần xử lý (", 1)[1].split("\n## ", 1)[0]
+    can = _tran(trang.split("## Cần xử lý (", 1)[1].split("\n## ", 1)[0])
     assert can.startswith("2)") and can.index("PMID 555") < can.index("[[PMID 103]]"), "đã rút đứng trước thiếu EndNote"
     assert "[[Than_20261101]]" in can and "[[PMID 555]]" not in can, "PMID 555 không có hồ sơ ⇒ không bịa liên kết"
     assert "| DT-1 | 2 | 1 | 0 | 1 | — |" in trang
@@ -351,7 +359,7 @@ def test_ho_so_chi_co_doi_va_chu_de_ghi_bang_duong_dan():
     a = X.dung_ban_sao(ds, [], X.NguonRut(), HOM_NAY, anh_doi_chieu=anh)
     hub = a["%s/DOI 10.1000_abc.md" % X.THU_MUC_BANG_CHUNG]
     assert '\ndong_bo_endnote: "thieu_toan_van"' in _fm(hub), "DOI viết hoa trong ảnh chụp vẫn khớp hồ sơ (cùng chuẩn hoá)"
-    can = a[X.DUONG_DONG_BO].split("## Cần xử lý (1)", 1)[1]
+    can = _tran(a[X.DUONG_DONG_BO].split("## Cần xử lý (1)", 1)[1])
     assert "[[DOI 10.1000_abc]]" in can and "[[Tim_20261101]]" in can, "chủ đề ghi bằng đường dẫn vẫn nối đúng ghi chú"
 
 
