@@ -11,7 +11,7 @@ Phần đổi luật hiệu lực (câu hỏi B) CHƯA áp — chờ bác sĩ.
 
 **QUYẾT ĐỊNH BÁC SĨ (ghi nguyên văn, 2026-12-16):**
 - Câu A: «Phân xử nhãn trước» (chọn đường A1) rồi «Duyệt theo đề xuất» — trả lời bảng 8 nhãn: nhãn 1, 2, 4–8 theo bản ghi; nhãn 3 (PMID 40295132) giữ «gián tiếp» vì mẫu gồm người chăm sóc trả lời thay trẻ, không có số riêng cho người lớn tự trả lời.
-- Câu B: không chọn B1 ⇒ B2 (giữ luật hiện hành; kích hoạt bằng gộp cặp PR này).
+- Câu B: bác sĩ CHƯA nói «duyệt B1» ⇒ theo mục 8 của câu B, B2 áp khi cặp PR này được gộp (đây là suy theo gói, KHÔNG phải lời bác sĩ).
 - Thi công (2026-12-16): CAPA-20261216-01 ở mỗi đề tài; mở C1a G0 v7 + G1 v6, BTM G0 v5 + G1 v5 với nguyên nhân `loi_he_thong` LH-01 (nhãn sai so với thang đã chốt 18/11, không phải quyết định mới); sửa bảng; C1a `doi_chieu_nguon_g0.py kiem` mã 0, G0/G1 PASS; đợt `DC-20261216-G0-NOI-DUNG` chuyển `hieu_luc` (yk #677 commit a5b61c04). BTM còn 2 nguồn chưa đo và luật G0-AUTO-09 chỉ đếm PMID trực tiếp (BTM chỉ còn 2 nguồn trực tiếp có DOI trong nước) ⇒ G0 BTM chưa khoá lại.
 
 ---
