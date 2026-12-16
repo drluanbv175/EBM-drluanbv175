@@ -2224,6 +2224,31 @@ def _year_of(text):
     return int(m.group(0)) if m else None
 
 
+def _nam_phien_ban_khai(date_version):
+    """Tập năm phiên bản mà item KHAI trong dateVersion — để so với năm PubMed thật.
+
+    Vá 16/12/2026: trước đây chỉ lấy năm ĐẦU TIÊN ⇒ item gom hai bài của cùng một thử nghiệm
+    (`dateVersion:'2007-10; 2009-10'`, PMID 17890232 + 19850703) bị báo «nhầm phiên bản» cho
+    bài 2009 dù chính item đã khai 2009. Chỉ mở rộng cho DANH SÁCH ở PHẦN ĐẦU chuỗi (trước «(»
+    và trước ghi chú « — »): phần sau là năm KHÔNG phải phiên bản đang trích — «thay bản BSR
+    2017/2018», «bản trước 2019», «đã kiểm phiên bản 07/11/2026», «tìm y văn tới 11/2024» — nhận
+    các năm đó sẽ để lọt đúng lỗi trích nhầm bản cũ mà luật này bắt. Ngày dạng dd/mm/yyyy hoặc
+    mm/yyyy ở phần đầu cũng bỏ (ngày kiểm/ngày tìm, không phải năm xuất bản). Năm đầu tiên của
+    cả chuỗi LUÔN nằm trong tập (giữ nguyên hành vi cũ — tập mới chỉ rộng hơn, không hẹp hơn).
+    """
+    nam = []
+    dau = _year_of(date_version)
+    if dau:
+        nam.append(dau)
+    phan_dau = re.split(r"\(|\s[\u2014\u2013]\s", date_version or "", maxsplit=1)[0]
+    phan_dau = re.sub(r"\b\d{1,2}/(?:\d{1,2}/)?(?:19|20)\d{2}\b", " ", phan_dau)
+    for m in re.finditer(r"\b(19|20)\d{2}\b", phan_dau):
+        y = int(m.group(0))
+        if y not in nam:
+            nam.append(y)
+    return nam
+
+
 _TITLE_STOPWORDS = {
     "with", "from", "that", "this", "were", "have", "been", "into", "their",
     "after", "among", "during", "study", "using", "versus", "associated",
@@ -2499,9 +2524,11 @@ def main():
                 # Vá 2026-07-12: "đúng họ guideline, sai phiên bản/năm" — overlap từ khóa cao
                 # (cùng tên guideline lặp lại qua các năm) nên heuristic trên KHÔNG bắt được;
                 # so trực tiếp năm PubMed thật với dateVersion item khai. Dung sai 1 năm (in
-                # ấn/epub lệch nhau là bình thường).
-                real_year, decl_year = _year_of(pubdate), _year_of(date_version)
-                if real_year and decl_year and abs(real_year - decl_year) > 1:
+                # ấn/epub lệch nhau là bình thường). Item khai NHIỀU phiên bản ở phần đầu
+                # dateVersion ('2007-10; 2009-10') ⇒ khớp khi gần MỘT năm đã khai (vá 16/12/2026).
+                real_year = _year_of(pubdate)
+                decl_years = _nam_phien_ban_khai(date_version)
+                if real_year and decl_years and min(abs(real_year - y) for y in decl_years) > 1:
                     msg = (
                         "[%s] PMID %s xuất bản THẬT năm %d nhưng item khai dateVersion=%s — "
                         "NGHI TRÍCH DẪN NHẦM PHIÊN BẢN/năm của cùng họ guideline."
