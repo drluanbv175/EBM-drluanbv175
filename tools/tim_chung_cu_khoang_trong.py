@@ -67,6 +67,7 @@ import re
 import subprocess
 import sys
 import time
+import urllib.parse
 from pathlib import Path
 
 for _s in (sys.stdout, sys.stderr):
@@ -614,6 +615,80 @@ def chon_nguon(kts: list, cu: dict, hom_nay: dt.date, top: int, lam_lai: bool = 
     return chon, chi_doi
 
 
+def chon_nguon_doi(kts: list, cu: dict, hom_nay: dt.date, top: int, lam_lai: bool = False) -> list[str]:
+    """DOI của khoảng trống ưu tiên mà nguồn CHỈ mang DOI (khoá «DOI:…»), theo thứ tự hạng, bỏ nguồn đã tìm được trong `HAN_NGAY`
+    ngày (trừ `lam_lai`). 16/12/2026 (bác sĩ: «Việc kiểm ra hoàn thiện chứng cứ và khoảng trống sao vấn chưa hoàn thiện…»): lượt
+    tìm cũ BỎ mọi nguồn chỉ DOI («chưa tìm theo DOI») nên khoảng trống ấy mãi đứng ở «⚪ chưa tìm» của hàng chờ — nay phân giải
+    DOI → PMID (`doi_sang_pmid`) rồi tìm như nguồn PMID, ghi kết quả dưới CHÍNH khoá «DOI:…» mà hàng chờ tra."""
+    ra, thay, tran = [], set(), max(0, int(top))
+    if not tran:
+        return ra
+    for g in kts:
+        k = str(getattr(g, "khoa_nguon", "") or "")
+        if not k.startswith("DOI:") or k in thay:
+            continue
+        thay.add(k)
+        rec = cu.get(k)
+        if not lam_lai and isinstance(rec, dict) and rec.get("do_duoc"):
+            try:
+                if (hom_nay - dt.date.fromisoformat(str(rec.get("do_luc") or ""))).days <= HAN_NGAY:
+                    continue
+            except ValueError:
+                pass
+        ra.append(k.split(":", 1)[1])
+        if len(ra) >= tran:
+            break
+    return ra
+
+
+def doi_sang_pmid(dois: list[str], goi=None) -> dict:
+    """{doi: PMID | "" | None}. PMID chỉ nhận khi PubMed `"<doi>"[aid]` trả ĐÚNG MỘT PMID và DOI của chính bản ghi esummary đó
+    TRÙNG DOI hỏi (hai chiều — cùng luật `nap_endnote_de_tai.phan_giai_pmid`; không đoán). "" = đã hỏi được mà PubMed không có
+    đúng một bản ghi khớp (KHÔNG tìm theo liên kết PubMed được); None = không hỏi được (mạng/NCBI chặn) — không phải «không có»."""
+    pm = _pubmed()
+    goi = goi or pm._goi
+    ra: dict = {}
+    for i, d in enumerate(dois):
+        if i:
+            time.sleep(NGHI_GIUA_LOI_GOI)
+        s = goi("%sesearch.fcgi?db=pubmed&retmode=json&retmax=3&term=%s" % (
+            pm.EUTILS, urllib.parse.quote('"' + d + '"[aid]')))
+        if s is None or "esearchresult" not in s:
+            ra[d] = None
+            continue
+        ids = [str(x) for x in (s.get("esearchresult") or {}).get("idlist") or []]
+        if len(ids) != 1:
+            ra[d] = ""
+            continue
+        time.sleep(NGHI_GIUA_LOI_GOI)
+        m = goi("%sesummary.fcgi?db=pubmed&retmode=json&id=%s" % (pm.EUTILS, ids[0]))
+        if m is None or "result" not in m:
+            ra[d] = None
+            continue
+        ra[d] = ids[0] if doi_esummary((m.get("result") or {}).get(ids[0]) or {}).lower() == d.strip().lower() else ""
+    return ra
+
+
+def gan_ket_qua_doi(moi: dict, doi_pmid: dict, pmid_chon: set | None = None) -> dict:
+    """Chép bản ghi tìm theo PMID sang khoá «DOI:…» của nguồn chỉ DOI (thêm `pmid_phan_giai`; bản sao sâu — không dùng chung
+    danh sách ứng viên). PMID chỉ tìm VÌ phân giải DOI (không thuộc `pmid_chon`) không giữ khoá «PMID:…» riêng — không khoảng trống
+    nào tra khoá đó. DOI không phân giải được ⇒ bản ghi `do_duoc` False có lý do — hàng chờ báo ⚪ có lời, không im lặng ở «chưa
+    tìm»; `gop_ket_qua` không để bản này đè bản cũ tốt."""
+    ra = dict(moi)
+    for d, p in doi_pmid.items():
+        k = "DOI:" + d
+        if p and isinstance(moi.get("PMID:" + p), dict):
+            ra[k] = dict(json.loads(json.dumps(moi["PMID:" + p])), pmid_phan_giai=p)
+            if pmid_chon is not None and p not in pmid_chon:
+                ra.pop("PMID:" + p, None)
+        elif p == "":
+            ra[k] = {"do_duoc": False, "ung_vien": [],
+                     "ly_do": "DOI không có đúng một bản ghi PubMed trùng DOI — không tìm theo liên kết PubMed được"}
+        else:
+            ra[k] = {"do_duoc": False, "ung_vien": [], "ly_do": "không hỏi được PubMed để phân giải DOI sang PMID"}
+    return ra
+
+
 def tim(pmids: list[str], ham_nguon=None, ham_mot=None, in_ra=print) -> tuple[dict, int]:
     """Tìm cho danh sách nguồn. Trả ({«PMID:x»: bản ghi}, số nguồn hỏi được PubMed)."""
     ham_nguon = ham_nguon or thong_tin_nguon
@@ -1126,9 +1201,18 @@ def main(argv: list[str] | None = None) -> int:
             print("⚪ Không tìm được: %s" % loi, file=sys.stderr)
             return 3
         pmids, chi_doi = chon_nguon(kts, (cu or {}).get("ket") or {}, hom_nay, max(1, a.top), a.lam_lai)
-        print("Khoảng trống: %d · nguồn chọn tìm lượt này: %d%s" % (
-            len(kts), len(pmids), (" · %d khoảng trống ưu tiên có nguồn chỉ DOI (chưa tìm theo DOI)" % chi_doi) if chi_doi else ""))
-        if not pmids:
+        dois = chon_nguon_doi(kts, (cu or {}).get("ket") or {}, hom_nay, max(1, a.top) - len(pmids), a.lam_lai)
+        doi_pmid = doi_sang_pmid(dois) if dois else {}
+        pmid_chon = set(pmids)
+        for p in doi_pmid.values():
+            if p and p not in pmids:
+                pmids.append(p)
+        print("Khoảng trống: %d · nguồn chọn tìm lượt này: %d%s%s" % (
+            len(kts), len(pmids), (" · %d khoảng trống ưu tiên có nguồn chỉ DOI" % chi_doi) if chi_doi else "",
+            (" · DOI tìm lượt này %d (phân giải ra PMID %d · không có bản ghi PubMed %d · không hỏi được %d)" % (
+                len(doi_pmid), sum(1 for p in doi_pmid.values() if p), sum(1 for p in doi_pmid.values() if p == ""),
+                sum(1 for p in doi_pmid.values() if p is None))) if doi_pmid else ""))
+        if not pmids and not doi_pmid:
             print("✓ Mọi nguồn ưu tiên đã tìm trong %d ngày — dùng --lam-lai để tìm lại." % HAN_NGAY)
             # Không có nguồn để tìm vẫn tra lại ứng viên «chưa kiểm» (lượt nền do `tinh_trang` phóng vì lý do đó).
             return tra_lai_rut_bai(cu, goc, a.ghi) if dem_chua_kiem((cu or {}).get("ket") or {}) else 0
@@ -1136,9 +1220,11 @@ def main(argv: list[str] | None = None) -> int:
             def _in_ra(s: str) -> None:
                 print(s)
                 _giu_khoa()
-            moi, hoi_duoc = tim(pmids, in_ra=_in_ra)
+            moi, hoi_duoc = tim(pmids, in_ra=_in_ra) if pmids else ({}, 0)
         else:
-            moi, hoi_duoc = tim(pmids)
+            moi, hoi_duoc = tim(pmids) if pmids else ({}, 0)
+        moi = gan_ket_qua_doi(moi, doi_pmid, pmid_chon)
+        hoi_duoc += sum(1 for p in doi_pmid.values() if p == "")  # đã hỏi được: PubMed không có bản ghi khớp DOI
         gan_rut_bai(moi, goc=goc)
         for k, r in moi.items():
             for u in r.get("ung_vien") or []:
