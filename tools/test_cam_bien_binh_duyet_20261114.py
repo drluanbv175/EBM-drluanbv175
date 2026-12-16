@@ -1,8 +1,9 @@
-"""Cảm biến «bình duyệt độc lập trước mốc nộp/khoá» của `tu_de_xuat_viec.py` — 14/11/2026.
+"""Cảm biến «bình duyệt độc lập trước mốc nộp/khoá» của `tu_de_xuat_viec.py` — 14/11/2026, viết lại 16/12/2026.
 
 Bài học 29/10/2026: một agent `binh-duyet` tìm 4 lỗi 🔴 + 10 🟠 trong gói nộp Hội đồng của C1a mà mọi cổng máy đều cho
-qua; bác sĩ duyệt cố định bước bình duyệt độc lập trước mốc nộp/khoá. Cảm biến báo 🛎 khi gói G10 đổi SAU bản bình duyệt
-mới nhất (hoặc đã lắp G10 mà chưa có bản nào), so theo NỘI DUNG (băm + mốc ghi trong tệp), không theo mtime.
+qua; bác sĩ duyệt cố định bước bình duyệt độc lập trước mốc nộp/khoá. Từ 16/12/2026 cảm biến phán CHỈ theo VÂN TAY sha256
+bản bình duyệt ghi là đã đọc (gắn với tên tệp gói, hoặc trùng băm hiện hành/manifest G10) — không theo ngày, không theo
+mtime, không theo G10_QUALITY_REPORT.json (tệp bị git bỏ qua ⇒ lệch checkpoint đã commit: C1a ⚪ suốt 03–16/12/2026).
 Ngoại tuyến, chỉ dùng thư mục tạm — không đọc exports/ thật.
 """
 from __future__ import annotations
@@ -105,6 +106,12 @@ def _denylist(*ten: str) -> str:
             + "})\n\n\ndef is_real_study_denylisted(study):\n    return False\n")
 
 
+def _van_tay(d: Path, *, bo: tuple[str, ...] = (), cu: dict[str, str] | None = None) -> str:
+    """Khối vân tay đúng khuôn `--van-tay-goi` cho gói HIỆN HÀNH của `d` (bỏ tệp trong `bo`; `cu` thay băm theo tên)."""
+    bam = dict(M.van_tay_goi(d), **(cu or {}))
+    return "".join(f"sha256 {h}  {t}\n" for t, h in bam.items() if t not in bo)
+
+
 def _binh_duyet(d: Path, ngay: str | None = "20261029", noi_dung: str = "> Bình duyệt độc lập.\n# Báo cáo\n",
                 ten: str | None = None) -> Path:
     if ten is None:
@@ -143,104 +150,194 @@ def test_vang_exports_la_giac_quan_chet(tmp_path):
 
 # ── đã lắp G10 ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 
+NOP = f"DE_CUONG_NOP_HOI_DONG_{MA}.md"
+TN = f"DE_CUONG_THONG_NHAT_{MA}.md"
+
+
+def _sua(d: Path, ten: str, them: str = "\nSửa sau bình duyệt.\n") -> None:
+    p = d / ten
+    p.write_text(p.read_text(encoding="utf-8") + them, encoding="utf-8", newline="\n")
+
+
 def test_lap_g10_chua_co_binh_duyet_nao_bao_chuong(tmp_path):
     _de_tai(tmp_path)
     kq = M.giac_quan_binh_duyet_doc_lap(tmp_path)
     assert len(kq) == 1 and kq[0][0] == 1
     assert f"Đề tài {MA}" in kq[0][1] and "CHƯA có bản bình duyệt độc lập" in kq[0][1] and "0,4 triệu token" in kq[0][1]
-    assert f"--van-tay-goi {MA}" in kq[0][2] and "binh-duyet" in kq[0][2]
+    assert "lắp 28/10/2026" in kq[0][1]
+    assert f"--van-tay-goi {MA}" in kq[0][2] and "binh-duyet" in kq[0][2] and "sha256 <hex>  <tên tệp>" in kq[0][2]
 
 
-def test_ca_that_c1a_binh_duyet_sau_ngay_lap_g10_la_da_phu(tmp_path):
-    # C1a 14/11/2026: G10 lắp 28/10 19:19, gói khớp manifest, bình duyệt 29/10 ⇒ không còn việc.
-    d = _de_tai(tmp_path)
-    _binh_duyet(d, "20261029")
+def test_ban_binh_duyet_ghi_du_van_tay_goi_hien_hanh_la_da_phu(tmp_path):
+    d = _de_tai(tmp_path, sua_sau_g10=True)   # gói lệch manifest G10 — vẫn phủ: bình duyệt đọc ĐÚNG nội dung hiện hành
+    _binh_duyet(d, "20261020", noi_dung="# Báo cáo\n" + _van_tay(d))
+    assert M.xet_binh_duyet_de_tai(d) == ("ok", "")
     assert M.giac_quan_binh_duyet_doc_lap(tmp_path) == [] and M._GIAC_QUAN_CHET == []
 
 
-def test_g10_lap_lai_sau_binh_duyet_bao_chuong(tmp_path):
-    d = _de_tai(tmp_path)
-    _binh_duyet(d, "20261025")
+# ── ca THẬT C1a 16/12/2026 — nguyên nhân giác quan chết ──────────────────────────────────────────────────────────────────
+
+def test_ca_that_c1a_binh_duyet_co_van_tay_goi_sua_sau_la_da_cu_khong_phai_chet(tmp_path):
+    # G10 lắp 03/12 (manifest NOP=h_cu); bình duyệt 04/12 ghi «sha256 <h>  <tên>» của gói đã đọc; NOP sửa 14/12 (CAPA
+    # 20261214-01). G10_QUALITY_REPORT.json (git bỏ qua) còn của lượt 22/11 với gói KHÁC ⇒ bản cũ ra ⚪ «không ràng buộc
+    # được». Đúng: so vân tay ⇒ 🟠 bình duyệt ĐÃ CŨ, nói rõ gói đã đọc là gói G10 nào.
+    d = _de_tai(tmp_path, g10="2026-12-03T19:31:30.016484", cham="2026-11-22T09:14:40+00:00")
+    _ghi_bao_cao(d, "b" * 64, "2026-11-22T09:14:40+00:00")
+    doc = _van_tay(d)
+    h_cu = M.van_tay_goi(d)[NOP]
+    _binh_duyet(d, "20261204", noi_dung="> Bình duyệt độc lập.\n\nNgày bình duyệt: 04/12/2026\n" + doc)
+    _sua(d, NOP)
     kq = M.giac_quan_binh_duyet_doc_lap(tmp_path)
-    assert len(kq) == 1 and "gói nộp đổi sau lần bình duyệt độc lập gần nhất" in kq[0][1]
-    assert "25/10/2026" in kq[0][1] and "28/10/2026" in kq[0][1]
-    assert M._GIAC_QUAN_CHET == []
+    assert M._GIAC_QUAN_CHET == [] and len(kq) == 1 and kq[0][0] == 1
+    dong = kq[0][1]
+    assert "bình duyệt độc lập ĐÃ CŨ" in dong and "bản 04/12/2026" in dong
+    assert f"đã đọc {h_cu[:12]}…, nay {M.van_tay_goi(d)[NOP][:12]}…" in dong
+    assert "DE_CUONG_NOP_HOI_DONG:" in dong and "DE_CUONG_THONG_NHAT:" not in dong      # TN còn nguyên ⇒ không bị kể
+    goi = json.loads((d / "G10_checkpoint.json").read_text(encoding="utf-8"))["release_manifest"]["package_sha256"]
+    assert f"gói đã đọc = gói G10 {goi[:12]}…" in dong and "lệch manifest G10 (DE_CUONG_NOP_HOI_DONG)" in dong
 
 
-def test_lay_ban_binh_duyet_moi_nhat(tmp_path):
+@pytest.mark.parametrize("ngay", ["20261020", "20261028", "20261029", "20261231"])
+def test_binh_duyet_khong_van_tay_la_chua_rang_buoc_khong_bao_gio_ok(tmp_path, ngay):
+    # Ngày bình duyệt trước/cùng/sau ngày lắp G10, báo cáo chấm ràng buộc đúng manifest: KHÔNG ngày nào thay được vân tay.
     d = _de_tai(tmp_path)
-    _binh_duyet(d, "20261020")
-    _binh_duyet(d, "20261030", ten=f"PHAN_BIEN_DE_CUONG_20261030_{MA}.md")
-    assert M.giac_quan_binh_duyet_doc_lap(tmp_path) == [] and M._GIAC_QUAN_CHET == []
-
-
-def test_cung_ngay_lap_g10_khong_do_duoc(tmp_path):
-    d = _de_tai(tmp_path)
-    _binh_duyet(d, "20261028")
-    assert M.giac_quan_binh_duyet_doc_lap(tmp_path) == []
-    assert len(M._GIAC_QUAN_CHET) == 1 and "cùng ngày" in M._GIAC_QUAN_CHET[0] and "--van-tay-goi" in M._GIAC_QUAN_CHET[0]
-
-
-def test_sua_goi_sau_g10_ma_binh_duyet_truoc_g10_bao_chuong(tmp_path):
-    d = _de_tai(tmp_path, sua_sau_g10=True)
-    _binh_duyet(d, "20261020")
+    _binh_duyet(d, ngay)
+    assert M.xet_binh_duyet_de_tai(d)[0] == "chua_rang_buoc"
     kq = M.giac_quan_binh_duyet_doc_lap(tmp_path)
-    assert len(kq) == 1 and "sửa sau G10" in kq[0][1]
+    assert M._GIAC_QUAN_CHET == [] and len(kq) == 1 and kq[0][0] == 2
+    assert "KHÔNG ràng buộc được với gói hiện hành" in kq[0][1] and "không ghi vân tay" in kq[0][1]
+    assert "DE_CUONG_NOP_HOI_DONG, DE_CUONG_THONG_NHAT" in kq[0][1]
+    assert f"bản {ngay[6:]}/{ngay[4:6]}/{ngay[:4]}" in kq[0][1]
 
 
-def test_sua_goi_sau_g10_ma_binh_duyet_sau_g10_khong_do_duoc(tmp_path):
-    # Tệp lệch manifest ⇒ đã sửa SAU lúc lắp, nhưng không có mốc nội dung để biết trước hay sau bình duyệt 30/10.
-    d = _de_tai(tmp_path, sua_sau_g10=True)
-    _binh_duyet(d, "20261030")
-    assert M.giac_quan_binh_duyet_doc_lap(tmp_path) == []
-    assert len(M._GIAC_QUAN_CHET) == 1 and "lệch manifest G10" in M._GIAC_QUAN_CHET[0]
-
-
-def test_tep_goi_khong_co_trong_manifest_khong_do_duoc(tmp_path):
-    d = _de_tai(tmp_path, trong_manifest=False)
-    _binh_duyet(d, "20261030")
-    assert M.giac_quan_binh_duyet_doc_lap(tmp_path) == []
-    assert len(M._GIAC_QUAN_CHET) == 1 and "không có trong manifest" in M._GIAC_QUAN_CHET[0]
-
-
-# ── bằng chứng NỘI DUNG: bản bình duyệt ghi sha256 gói ─────────────────────────────────────────────────────────────────
-
-def test_ban_binh_duyet_ghi_du_sha256_goi_hien_hanh_la_da_phu_du_ngay_cu(tmp_path):
-    d = _de_tai(tmp_path, sua_sau_g10=True)
-    bam = M.van_tay_goi(d)
-    _binh_duyet(d, "20261020", noi_dung="# Báo cáo\n" + "".join(f"sha256 {h}  {t}\n" for t, h in bam.items()))
-    assert M.giac_quan_binh_duyet_doc_lap(tmp_path) == [] and M._GIAC_QUAN_CHET == []
-
-
-def test_chi_ghi_sha256_mot_tep_khong_du_lui_ve_so_ngay(tmp_path):
+def test_van_tay_dung_ten_ma_bam_cu_la_da_cu_du_ngay_moi(tmp_path):
     d = _de_tai(tmp_path)
-    mot = M.van_tay_goi(d)[f"DE_CUONG_NOP_HOI_DONG_{MA}.md"]
-    _binh_duyet(d, "20261020", noi_dung=f"# Báo cáo\nsha256 {mot}\n")
+    doc = _van_tay(d)
+    _sua(d, TN)
+    _binh_duyet(d, "20261231", noi_dung="# Báo cáo\n" + doc)       # ngày «mới hơn» mọi mốc — không cứu được
     kq = M.giac_quan_binh_duyet_doc_lap(tmp_path)
-    assert len(kq) == 1 and "gói nộp đổi sau" in kq[0][1]
+    assert len(kq) == 1 and kq[0][0] == 1 and "ĐÃ CŨ" in kq[0][1] and "DE_CUONG_THONG_NHAT:" in kq[0][1]
 
 
-def test_sha256_cu_cua_goi_da_sua_khong_phai_bang_chung(tmp_path):
+def test_mot_tep_co_van_tay_tep_kia_khong_la_chua_rang_buoc_dung_tep(tmp_path):
+    d = _de_tai(tmp_path)
+    _binh_duyet(d, "20261029", noi_dung="# Báo cáo\n" + _van_tay(d, bo=(TN,)))
+    kq = M.giac_quan_binh_duyet_doc_lap(tmp_path)
+    assert len(kq) == 1 and kq[0][0] == 2
+    assert "sha256 của DE_CUONG_THONG_NHAT —" in kq[0][1] and "DE_CUONG_NOP_HOI_DONG" not in kq[0][1]
+
+
+def test_mot_tep_cu_mot_tep_chua_rang_buoc_bao_ca_hai(tmp_path):
+    d = _de_tai(tmp_path)
+    doc = _van_tay(d, bo=(TN,))
+    _sua(d, NOP)
+    _binh_duyet(d, "20261029", noi_dung="# Báo cáo\n" + doc)
+    kq = M.giac_quan_binh_duyet_doc_lap(tmp_path)
+    assert len(kq) == 1 and kq[0][0] == 1
+    assert "DE_CUONG_NOP_HOI_DONG:" in kq[0][1] and "chưa ràng buộc: DE_CUONG_THONG_NHAT" in kq[0][1]
+
+
+def test_hex_tro_trung_manifest_g10_gan_voi_tep_va_la_da_cu(tmp_path):
+    # Bản cũ chỉ dán băm trơ (không tên tệp). Băm trùng băm của tệp trong manifest G10 ⇒ biết bình duyệt đọc gói G10 đó.
     d = _de_tai(tmp_path, sua_sau_g10=True)
-    cu = "".join(f"sha256 {_sha(nd)}\n" for nd in (NOI_DUNG_NOP, NOI_DUNG_TN))  # băm LÚC LẮP, gói nay đã sửa
+    cu = "".join(f"sha256 {_sha(nd)}\n" for nd in (NOI_DUNG_NOP, NOI_DUNG_TN))   # băm LÚC LẮP, gói nay đã sửa
     _binh_duyet(d, "20261020", noi_dung="# Báo cáo\n" + cu)
     kq = M.giac_quan_binh_duyet_doc_lap(tmp_path)
-    assert len(kq) == 1 and "sửa sau G10" in kq[0][1]
+    assert len(kq) == 1 and kq[0][0] == 1 and "ĐÃ CŨ" in kq[0][1] and "gói đã đọc = gói G10" in kq[0][1]
 
 
-# ── ngày bình duyệt: chỉ từ tên/nội dung tệp, không bao giờ từ mtime ───────────────────────────────────────────────────
+def test_hex_tro_trung_bam_hien_hanh_la_da_phu(tmp_path):
+    d = _de_tai(tmp_path)
+    _binh_duyet(d, "20261020", noi_dung="# Báo cáo\n" + "".join(f"`{h}`\n" for h in M.van_tay_goi(d).values()))
+    assert M.giac_quan_binh_duyet_doc_lap(tmp_path) == [] and M._GIAC_QUAN_CHET == []
+
+
+def test_hex_tro_khong_trung_gi_khong_gan_duoc(tmp_path):
+    d = _de_tai(tmp_path)
+    _binh_duyet(d, "20261029", noi_dung="# Báo cáo\npackage_sha256 " + "c" * 64 + "\n")
+    assert M.xet_binh_duyet_de_tai(d)[0] == "chua_rang_buoc"
+
+
+def test_dong_mang_hai_ten_tep_khong_gan(tmp_path):
+    # Một dòng nêu cả hai tệp + một băm lạ ⇒ không biết băm của tệp nào ⇒ không gắn (không đoán).
+    d = _de_tai(tmp_path)
+    _binh_duyet(d, "20261029", noi_dung=f"# Báo cáo\n{NOP} và {TN}: sha256 {'d' * 64}\n")
+    assert M.xet_binh_duyet_de_tai(d)[0] == "chua_rang_buoc"
+
+
+def test_van_tay_ban_docx_khong_gan_cho_ban_md(tmp_path):
+    d = _de_tai(tmp_path)
+    docx = "".join(f"sha256 {'e' * 64}  {t.removesuffix('.md')}.docx\n" for t in (NOP, TN))
+    _binh_duyet(d, "20261029", noi_dung="# Báo cáo\n" + docx)
+    assert M.xet_binh_duyet_de_tai(d)[0] == "chua_rang_buoc"
+
+
+def test_bang_markdown_gan_van_tay(tmp_path):
+    d = _de_tai(tmp_path)
+    bang = "| Tệp | sha256 |\n|---|---|\n" + "".join(f"| `{t}` | `{h}` |\n" for t, h in M.van_tay_goi(d).items())
+    _binh_duyet(d, "20261029", noi_dung="# Báo cáo\n" + bang)
+    assert M.xet_binh_duyet_de_tai(d) == ("ok", "")
+
+
+def test_ban_cu_doc_dung_goi_hien_hanh_van_phu_du_ban_moi_doc_goi_khac(tmp_path):
+    # Bản 20/10 đọc đúng gói hiện hành; bản 30/10 đọc một gói đã sửa rồi gói được hoàn về ⇒ nội dung hiện hành ĐÃ được bình
+    # duyệt (bản 20/10) ⇒ phủ.
+    d = _de_tai(tmp_path)
+    _binh_duyet(d, "20261020", noi_dung="# Báo cáo\n" + _van_tay(d))
+    _binh_duyet(d, "20261030", noi_dung="# Báo cáo\n" + _van_tay(d, cu={NOP: "f" * 64}),
+                ten=f"PHAN_BIEN_DE_CUONG_20261030_{MA}.md")
+    assert M.xet_binh_duyet_de_tai(d) == ("ok", "")
+
+
+def test_lay_ban_moi_nhat_co_van_tay_de_bao(tmp_path):
+    d = _de_tai(tmp_path)
+    doc = _van_tay(d)
+    _sua(d, NOP)
+    _binh_duyet(d, "20261020", noi_dung="# Báo cáo\n" + doc)
+    _binh_duyet(d, "20261030", noi_dung="# Báo cáo\n" + doc, ten=f"PHAN_BIEN_DE_CUONG_20261030_{MA}.md")
+    _binh_duyet(d, "20261105", ten=f"PHAN_BIEN_DE_CUONG_KHONG_VAN_TAY_20261105_{MA}.md")   # mới hơn nhưng không vân tay
+    kq = M.giac_quan_binh_duyet_doc_lap(tmp_path)
+    assert len(kq) == 1 and "bản 30/10/2026 đã đọc" in kq[0][1] and "20/10/2026" not in kq[0][1]
+
+
+# ── bản nhận xét G8 (người phản biện thật / lượt Claude API có nguồn gốc) ──────────────────────────────────────────────
+
+def _nguon_goc_g8(d: Path, tep: str, sha: str) -> None:
+    (d / f"G8_PEER_REVIEW_PROVENANCE_{d.name}.json").write_text(
+        json.dumps({"schema": "x", "ban_thao": {"tep": tep, "sha256": sha, "so_dong": 3}}), encoding="utf-8", newline="\n")
+
+
+def test_nguon_goc_g8_gan_van_tay_ban_thao_da_doc(tmp_path):
+    d = _de_tai(tmp_path)
+    _binh_duyet(d, ten=f"G8_PEER_REVIEW_REPORT_{MA}.md", noi_dung="# Báo cáo phản biện\n" + _van_tay(d, bo=(NOP,)))
+    _nguon_goc_g8(d, NOP, M.van_tay_goi(d)[NOP])
+    assert M.xet_binh_duyet_de_tai(d) == ("ok", "")
+    _nguon_goc_g8(d, NOP, "a" * 64)                                 # nguồn gốc ghi băm khác ⇒ bản G8 đọc gói cũ
+    assert M.xet_binh_duyet_de_tai(d)[0] == "viec"
+
+
+@pytest.mark.parametrize("ng", ["{hỏng", json.dumps({"ban_thao": {"tep": "", "sha256": "a" * 64}}), json.dumps([1])])
+def test_nguon_goc_g8_hong_khong_gan_va_khong_vo(tmp_path, ng):
+    d = _de_tai(tmp_path)
+    _binh_duyet(d, ten=f"G8_PEER_REVIEW_REPORT_{MA}.md", noi_dung="# Báo cáo phản biện\n")
+    (d / f"G8_PEER_REVIEW_PROVENANCE_{MA}.json").write_text(ng, encoding="utf-8", newline="\n")
+    assert M.xet_binh_duyet_de_tai(d)[0] == "chua_rang_buoc"
+
+
+def test_nguon_goc_g8_khong_gan_cho_ban_phan_bien_khac(tmp_path):
+    d = _de_tai(tmp_path)
+    _binh_duyet(d, "20261029")
+    _nguon_goc_g8(d, NOP, M.van_tay_goi(d)[NOP])           # chỉ thuộc G8_PEER_REVIEW_REPORT — tệp này không có
+    assert M.xet_binh_duyet_de_tai(d)[0] == "chua_rang_buoc"
+
+
+# ── ngày chỉ để HIỂN THỊ: từ tên/phần đầu nội dung, không mtime, không bao giờ quyết định phán quyết ──────────────────────
 
 def test_mtime_khong_anh_huong_phan_quyet(tmp_path):
     d = _de_tai(tmp_path)
-    p = _binh_duyet(d, "20261029")
+    p = _binh_duyet(d, "20261029", noi_dung="# Báo cáo\n" + _van_tay(d))
     os.utime(p, (0, 0))                                        # mtime 1970 — OneDrive trôi
     os.utime(d / "G10_checkpoint.json", (4_000_000_000, 4_000_000_000))
-    assert M.giac_quan_binh_duyet_doc_lap(tmp_path) == [] and M._GIAC_QUAN_CHET == []
-
-
-def test_bao_cao_g8_co_dong_ngay_duoc_tinh(tmp_path):
-    d = _de_tai(tmp_path)
-    _binh_duyet(d, ten=f"G8_PEER_REVIEW_REPORT_{MA}.md", noi_dung="# Báo cáo phản biện\n**Ngày:** 30/10/2026\n")
     assert M.giac_quan_binh_duyet_doc_lap(tmp_path) == [] and M._GIAC_QUAN_CHET == []
 
 
@@ -248,40 +345,104 @@ def test_ngay_trong_dong_dau_khi_ten_khong_mang_ngay(tmp_path):
     d = _de_tai(tmp_path)
     _binh_duyet(d, None, noi_dung="> Bình duyệt độc lập ngày 25/10/2026 do một agent.\n# Báo cáo\n")
     kq = M.giac_quan_binh_duyet_doc_lap(tmp_path)
-    assert len(kq) == 1 and "25/10/2026" in kq[0][1]
+    assert len(kq) == 1 and "bản 25/10/2026" in kq[0][1]
 
 
-def test_ban_khong_dinh_duoc_ngay_la_khong_do_duoc(tmp_path):
+def test_ngay_o_than_bai_sau_1500_ky_tu_khong_phai_ngay_binh_duyet(tmp_path):
     d = _de_tai(tmp_path)
-    _binh_duyet(d, ten=f"G8_PEER_REVIEW_REPORT_{MA}.md", noi_dung="# Báo cáo phản biện\nkhông ghi ngày\n")
-    assert M.giac_quan_binh_duyet_doc_lap(tmp_path) == []
-    assert len(M._GIAC_QUAN_CHET) == 1 and "không định được ngày" in M._GIAC_QUAN_CHET[0]
+    noi_dung = ("> Báo cáo bình duyệt độc lập (không ghi ngày ở đầu).\n# Báo cáo\n" + "Nhận xét chi tiết.\n" * 120
+                + "Theo phản biện vòng trước ngày 30/10/2026, mục 4 đã sửa.\nNgày: 30/10/2026\n")
+    assert len(noi_dung) > 1600 and "30/10/2026" not in noi_dung[:1500]   # tự kiểm fixture
+    _binh_duyet(d, None, noi_dung=noi_dung)
+    kq = M.giac_quan_binh_duyet_doc_lap(tmp_path)
+    assert len(kq) == 1 and "30/10/2026" not in kq[0][1] and f"PHAN_BIEN_DE_CUONG_NOP_{MA}.md" in kq[0][1]
 
 
-def test_ban_khong_ngay_canh_ban_cu_khong_ket_luan_doi_sau(tmp_path):
-    # Bản cũ 20/10 chứng minh «đổi sau» — nhưng bản G8 không ngày có thể MỚI hơn gói ⇒ chỉ «không đo được».
+def test_bao_cao_g8_co_dong_ngay_duoc_hien(tmp_path):
     d = _de_tai(tmp_path)
-    _binh_duyet(d, "20261020")
-    _binh_duyet(d, ten=f"G8_PEER_REVIEW_REPORT_{MA}.md", noi_dung="# Báo cáo phản biện\n")
-    assert M.giac_quan_binh_duyet_doc_lap(tmp_path) == []
-    assert len(M._GIAC_QUAN_CHET) == 1 and "có thể mới hơn gói" in M._GIAC_QUAN_CHET[0]
+    _binh_duyet(d, ten=f"G8_PEER_REVIEW_REPORT_{MA}.md", noi_dung="# Báo cáo phản biện\n**Ngày:** 30/10/2026\n")
+    kq = M.giac_quan_binh_duyet_doc_lap(tmp_path)
+    assert len(kq) == 1 and kq[0][0] == 2 and "bản 30/10/2026" in kq[0][1]
 
 
 def test_phan_hoi_va_quyet_dinh_cua_tac_gia_khong_phai_ban_binh_duyet(tmp_path):
     d = _de_tai(tmp_path)
-    _binh_duyet(d, ten="PHAN-HOI-BINH-DUYET_X1.md", noi_dung="Bình duyệt ngày 30/10/2026\n")
-    _binh_duyet(d, ten="QUYET-DINH-BINH-DUYET_X1.md", noi_dung="Bình duyệt ngày 30/10/2026\n")
+    _binh_duyet(d, ten="PHAN-HOI-BINH-DUYET_X1.md", noi_dung="Bình duyệt ngày 30/10/2026\n" + _van_tay(d))
+    _binh_duyet(d, ten="QUYET-DINH-BINH-DUYET_X1.md", noi_dung="Bình duyệt ngày 30/10/2026\n" + _van_tay(d))
     kq = M.giac_quan_binh_duyet_doc_lap(tmp_path)
     assert len(kq) == 1 and "CHƯA có bản bình duyệt độc lập" in kq[0][1]
 
 
-# ── hỏng / thiếu ⇒ ⚪, không bao giờ «ổn» ────────────────────────────────────────────────────────────────────────────
+# ── manifest G10: lúc VIẾT (có múi) chỉ để hiển thị; G10_QUALITY_REPORT không còn tham gia phán quyết ─────────────────────
 
-def test_g10_thieu_generated_at_co_binh_duyet_la_khong_do_duoc(tmp_path):
+def test_manifest_lam_moi_sau_binh_duyet_giu_generated_at_khong_bao_gio_ok(tmp_path):
+    # Tái hiện của người duyệt PR #337: lắp 28/10, bình duyệt 29/10, SỬA gói 31/10 rồi chấm lại G10 ⇒ manifest khớp gói đã
+    # sửa mà generated_at vẫn 28/10. Bình duyệt không vân tay ⇒ 🟡; có vân tay gói lúc đọc ⇒ 🟠 đã cũ. Không bao giờ «ok».
+    d = _de_tai(tmp_path)
+    doc = _van_tay(d)
+    p = _binh_duyet(d, "20261029")
+    _sua(d, NOP, "\nSửa 31/10 sau bình duyệt.\n")
+    _cham_lai(d, "2026-10-31T03:00:00+00:00")
+    ck = json.loads((d / "G10_checkpoint.json").read_text(encoding="utf-8"))
+    assert ck["generated_at"] == G10_LUC                                        # tự kiểm: mốc lắp GIỮ NGUYÊN
+    assert ck["release_manifest"]["files"]["irb_protocol_md"]["sha256"] == M.van_tay_goi(d)[NOP]   # và tệp KHỚP manifest
+    assert M.xet_binh_duyet_de_tai(d)[0] == "chua_rang_buoc"
+    p.write_text("# Báo cáo\n" + doc, encoding="utf-8", newline="\n")
+    loai, dong = M.xet_binh_duyet_de_tai(d)
+    assert loai == "viec" and "ĐÃ CŨ" in dong and "gói đã đọc = gói G10" not in dong   # manifest đã làm mới ⇒ không trùng
+
+
+@pytest.mark.parametrize("hong", ["vang", "goi_lech", "gio_khong_mui", "json_hong"])
+def test_bao_cao_chat_luong_g10_khong_tham_gia_phan_quyet(tmp_path, hong):
+    d = _de_tai(tmp_path)
+    doc = _van_tay(d)
+    _binh_duyet(d, "20261029", noi_dung="# Báo cáo\n" + doc)
+    bc = d / "G10_QUALITY_REPORT.json"
+    if hong == "vang":
+        bc.unlink()
+    elif hong == "goi_lech":
+        _ghi_bao_cao(d, "0" * 64, "2026-10-28T13:51:46+00:00")
+    elif hong == "gio_khong_mui":
+        _ghi_bao_cao(d, "1" * 64, "2026-10-28T13:51:46")
+    else:
+        bc.write_text("{hỏng", encoding="utf-8", newline="\n")
+    assert M.xet_binh_duyet_de_tai(d) == ("ok", "")
+    _sua(d, TN)
+    assert M.xet_binh_duyet_de_tai(d)[0] == "viec" and M._GIAC_QUAN_CHET == []
+
+
+def _ghi_luc_viet(d: Path, luc: str) -> None:
+    tep = d / "G10_checkpoint.json"
+    ck = json.loads(tep.read_text(encoding="utf-8"))
+    ck["release_manifest_written_at"] = luc
+    tep.write_text(json.dumps(ck), encoding="utf-8", newline="\n")
+
+
+def test_luc_viet_manifest_co_mui_hien_theo_gio_vn(tmp_path):
+    d = _de_tai(tmp_path)
+    _ghi_luc_viet(d, "2026-12-03T12:31:30.016484+00:00")
+    kq = M.giac_quan_binh_duyet_doc_lap(tmp_path)
+    assert len(kq) == 1 and "manifest viết 19:31 03/12/2026" in kq[0][1]
+
+
+@pytest.mark.parametrize("luc", ["2026-12-03T12:31:30", "không-phải-giờ", ""])
+def test_luc_viet_manifest_khong_mui_hoac_hong_lui_ve_ngay_lap(tmp_path, luc):
+    d = _de_tai(tmp_path)
+    _ghi_luc_viet(d, luc)
+    kq = M.giac_quan_binh_duyet_doc_lap(tmp_path)
+    assert len(kq) == 1 and "lắp 28/10/2026" in kq[0][1] and "manifest viết" not in kq[0][1]
+
+
+# ── hỏng / thiếu ⇒ ⚪ hoặc báo — không bao giờ «ổn» giả ─────────────────────────────────────────────────────────────────
+
+def test_g10_thieu_generated_at_van_phan_quyet_theo_van_tay(tmp_path):
     d = _de_tai(tmp_path, g10="")
+    kq = M.giac_quan_binh_duyet_doc_lap(tmp_path)
+    assert len(kq) == 1 and "chưa rõ mốc lắp" in kq[0][1]
     _binh_duyet(d, "20261029")
-    assert M.giac_quan_binh_duyet_doc_lap(tmp_path) == []
-    assert len(M._GIAC_QUAN_CHET) == 1 and "generated_at" in M._GIAC_QUAN_CHET[0]
+    assert M.xet_binh_duyet_de_tai(d)[0] == "chua_rang_buoc"
+    _binh_duyet(d, "20261029", noi_dung="# Báo cáo\n" + _van_tay(d))
+    assert M.xet_binh_duyet_de_tai(d) == ("ok", "")
 
 
 def test_g10_hong_ma_chua_binh_duyet_van_bao_chuong(tmp_path):
@@ -305,11 +466,14 @@ def test_lap_g10_ma_khong_thay_tep_goi_la_khong_do_duoc(tmp_path):
 
 def test_hai_de_tai_doc_lap_nhau(tmp_path):
     d1 = _de_tai(tmp_path, ma="de-tai-A")
-    _binh_duyet(d1, "20261029")
+    _binh_duyet(d1, "20261029", noi_dung="# Báo cáo\n" + _van_tay(d1))
     _de_tai(tmp_path, ma="de-tai-B")
     _de_tai(tmp_path, ma="de-tai-C", g10=None)
+    d4 = _de_tai(tmp_path, ma="de-tai-D")
+    _binh_duyet(d4, "20261029")
     kq = M.giac_quan_binh_duyet_doc_lap(tmp_path)
-    assert [x[1].split(":")[0] for x in kq] == ["Đề tài de-tai-B"] and M._GIAC_QUAN_CHET == []
+    assert [(x[0], x[1].split(":")[0]) for x in kq] == [(1, "Đề tài de-tai-B"), (2, "Đề tài de-tai-D")]
+    assert M._GIAC_QUAN_CHET == []
 
 
 # ── nối dây: main() thật sự GỌI cảm biến với exports của repo y khoa, nhãn 🛎 ────────────────────────────────────────────
@@ -332,80 +496,17 @@ def test_van_tay_goi_cli(tmp_path, monkeypatch, capsys):
     ra = capsys.readouterr().out
     for ten, h in M.van_tay_goi(d).items():
         assert f"sha256 {h}  {ten}" in ra
+    goi = json.loads((d / "G10_checkpoint.json").read_text(encoding="utf-8"))["release_manifest"]["package_sha256"]
+    assert f"# manifest G10: package_sha256 {goi} (lắp 28/10/2026) — gói hiện hành khớp manifest" in ra
+    # Dán NGUYÊN đầu ra vào bản bình duyệt ⇒ phủ (dòng chú thích mang băm gói không làm hỏng việc gắn).
+    _binh_duyet(d, "20261029", noi_dung="# Báo cáo\n" + ra)
+    assert M.xet_binh_duyet_de_tai(d) == ("ok", "")
+    _sua(d, NOP)
+    monkeypatch.setattr("sys.argv", ["tu_de_xuat_viec.py", "--van-tay-goi", MA])
+    assert M.main() == 0
+    assert "gói hiện hành LỆCH manifest ở " + NOP in capsys.readouterr().out
     monkeypatch.setattr("sys.argv", ["tu_de_xuat_viec.py", "--van-tay-goi", "../ngoai"])
     assert M.main() == 2
-
-
-# ── manifest G10 bị bộ chấm GHI ĐÈ mà giữ generated_at (người duyệt PR #337, 14/11/2026) ─────────────────────────────────
-
-def test_manifest_lam_moi_sau_binh_duyet_giu_generated_at_khong_bao_gio_ok(tmp_path):
-    # Tái hiện của người duyệt: lắp 28/10, bình duyệt 29/10, SỬA gói 31/10 rồi chấm lại G10 (G10-AUTO-10 dặn «trước ký: chạy
-    # lại g10_quality_gate.py») ⇒ manifest khớp gói đã sửa mà generated_at vẫn 28/10. Bản đầu trả ('ok','') — xanh giả.
-    d = _de_tai(tmp_path)
-    _binh_duyet(d, "20261029")
-    nop = d / f"DE_CUONG_NOP_HOI_DONG_{MA}.md"
-    nop.write_text(NOI_DUNG_NOP + "\nSửa 31/10 sau bình duyệt.\n", encoding="utf-8", newline="\n")
-    _cham_lai(d, "2026-10-31T03:00:00+00:00")
-    ck = json.loads((d / "G10_checkpoint.json").read_text(encoding="utf-8"))
-    assert ck["generated_at"] == G10_LUC                                       # tự kiểm: mốc lắp GIỮ NGUYÊN
-    assert ck["release_manifest"]["files"]["irb_protocol_md"]["sha256"] == M.van_tay_goi(d)[nop.name]  # và tệp KHỚP manifest
-    assert M.xet_binh_duyet_de_tai(d)[0] != "ok"
-    assert M.giac_quan_binh_duyet_doc_lap(tmp_path) == []
-    assert len(M._GIAC_QUAN_CHET) == 1
-    assert "chấm lại 31/10/2026 sau bình duyệt 29/10/2026" in M._GIAC_QUAN_CHET[0] and "--van-tay-goi" in M._GIAC_QUAN_CHET[0]
-
-
-@pytest.mark.parametrize("hong", ["vang", "goi_lech", "gio_khong_mui", "json_hong"])
-def test_khong_rang_buoc_duoc_bao_cao_voi_manifest_la_khong_do_duoc(tmp_path, hong):
-    # Tệp khớp manifest + bình duyệt sau ngày lắp, nhưng không neo được lúc manifest được viết ⇒ ⚪, không «ổn».
-    d = _de_tai(tmp_path)
-    _binh_duyet(d, "20261029")
-    bc = d / "G10_QUALITY_REPORT.json"
-    if hong == "vang":
-        bc.unlink()
-    elif hong == "goi_lech":      # vd báo cáo của lượt chấm SAU KÝ thấy gói khác (lượt đó không ghi manifest)
-        _ghi_bao_cao(d, "0" * 64, "2026-10-28T13:51:46+00:00")
-    elif hong == "gio_khong_mui":  # không biết giờ UTC hay giờ VN ⇒ không lấy làm cận trên
-        _ghi_bao_cao(d, json.loads((d / "G10_checkpoint.json").read_text(encoding="utf-8"))
-                     ["release_manifest"]["package_sha256"], "2026-10-28T13:51:46")
-    else:
-        bc.write_text("{hỏng", encoding="utf-8", newline="\n")
-    assert M.giac_quan_binh_duyet_doc_lap(tmp_path) == []
-    assert len(M._GIAC_QUAN_CHET) == 1 and "không ràng buộc được G10_QUALITY_REPORT" in M._GIAC_QUAN_CHET[0]
-
-
-def test_moc_cham_utc_quy_ve_gio_vn_truoc_khi_lay_ngay(tmp_path):
-    # 28/10 18:30Z = 29/10 01:30 giờ VN ⇒ cùng ngày bình duyệt 29/10 ⇒ ⚪. Lấy .date() của giờ UTC (28/10) sẽ ra «ổn» giả.
-    d = _de_tai(tmp_path, cham="2026-10-28T18:30:00+00:00")
-    _binh_duyet(d, "20261029")
-    assert M.giac_quan_binh_duyet_doc_lap(tmp_path) == []
-    assert len(M._GIAC_QUAN_CHET) == 1 and "cùng ngày 29/10/2026" in M._GIAC_QUAN_CHET[0]
-
-
-def test_sua_goi_sau_lan_cham_lai_ma_lan_cham_sau_binh_duyet_bao_chuong(tmp_path):
-    # Lắp 28/10, bình duyệt 29/10, chấm lại 31/10 (gói chưa đổi), rồi SỬA gói ⇒ tệp lệch manifest mà lượt chấm 31/10 còn thấy
-    # gói đúng manifest ⇒ chắc chắn sửa sau 31/10 > 29/10 ⇒ 🛎 (bản đầu chỉ biết mốc 28/10 ⇒ ⚪).
-    d = _de_tai(tmp_path)
-    _binh_duyet(d, "20261029")
-    _cham_lai(d, "2026-10-31T03:00:00+00:00")
-    (d / f"DE_CUONG_THONG_NHAT_{MA}.md").write_text(NOI_DUNG_TN + "\nSửa sau lần chấm 31/10.\n", encoding="utf-8",
-                                                    newline="\n")
-    kq = M.giac_quan_binh_duyet_doc_lap(tmp_path)
-    assert len(kq) == 1 and f"DE_CUONG_THONG_NHAT_{MA}.md sửa sau G10 31/10/2026" in kq[0][1]
-    assert M._GIAC_QUAN_CHET == []
-
-
-# ── ngày bình duyệt chỉ lấy ở PHẦN ĐẦU nội dung (1.500 ký tự) ───────────────────────────────────────────────────────────
-
-def test_ngay_o_than_bai_sau_1500_ky_tu_khong_phai_ngay_binh_duyet(tmp_path):
-    # Thân bài nhắc ngày của sự kiện KHÁC (vòng phản biện trước, ngày ký…) — không được coi là ngày bình duyệt.
-    d = _de_tai(tmp_path)
-    noi_dung = ("> Báo cáo bình duyệt độc lập (không ghi ngày ở đầu).\n# Báo cáo\n" + "Nhận xét chi tiết.\n" * 120
-                + "Theo phản biện vòng trước ngày 30/10/2026, mục 4 đã sửa.\nNgày: 30/10/2026\n")
-    assert len(noi_dung) > 1600 and "30/10/2026" not in noi_dung[:1500]   # tự kiểm fixture
-    _binh_duyet(d, None, noi_dung=noi_dung)
-    assert M.giac_quan_binh_duyet_doc_lap(tmp_path) == []
-    assert len(M._GIAC_QUAN_CHET) == 1 and "không định được ngày" in M._GIAC_QUAN_CHET[0]
 
 
 # ── đề tài thật theo HAI lớp của repo y khoa: study_kind + REAL_STUDY_DENYLIST ─────────────────────────────────────────
@@ -429,8 +530,12 @@ def test_synthetic_trong_danh_sach_that_van_do_nhu_de_tai_that(tmp_path, ma, ten
 def test_synthetic_trong_danh_sach_that_da_binh_duyet_van_hien_canh_bao(tmp_path):
     _gate_contract(tmp_path, _denylist(MA))
     d = _de_tai(tmp_path / "exports", meta={"study_kind": "synthetic_test"})
-    _binh_duyet(d, "20261029")
-    assert M.giac_quan_binh_duyet_doc_lap(tmp_path / "exports") == []
+    p = _binh_duyet(d, "20261029")
+    kq = M.giac_quan_binh_duyet_doc_lap(tmp_path / "exports")             # không vân tay ⇒ 🟡 kèm cảnh báo cờ
+    assert len(kq) == 1 and kq[0][0] == 2 and "cờ đặt nhầm" in kq[0][1]
+    p.write_text("# Báo cáo\n" + _van_tay(d), encoding="utf-8", newline="\n")
+    M._GIAC_QUAN_CHET.clear()
+    assert M.giac_quan_binh_duyet_doc_lap(tmp_path / "exports") == []     # đã phủ ⇒ cờ nhầm hiện ở ⚪
     assert len(M._GIAC_QUAN_CHET) == 1 and "REAL_STUDY_DENYLIST" in M._GIAC_QUAN_CHET[0]
 
 
