@@ -160,8 +160,10 @@ Nhận xét gốc: 5/6 lệch của C1a cùng một kiểu — nguồn khác nư
   - Phạm vi khác nhau: chốt nội dung rộng ở đây, kiểm lý do hẹp ở #675.
   - Có thể xung đột ở `runtime/manifests/agent_source_manifest.csv` và `config/khoa_he_thong.json` ⇒ gộp sau sẽ sinh lại manifest.
 - **Mục kiểm soát thay đổi:**
-  - Mã `TD-20261215-v1-41`; mã 33–40 đang được các PR mở khác dùng.
-  - Nếu gộp sau các PR đó, giữ cả các mục TD của họ.
+  - Mã `TD-20261216-v1-46`, ghi lại ngày 16/12/2026 sau khi tàu gộp yk #682 vá cách cấp số (số lớn nhất trên sổ hợp vết + 1).
+  - Mã cũ `TD-20261215-v1-41` đã bỏ: sự kiện của nó ghi nhầm vào vết của worktree, vết cây chính 0 sự kiện.
+  - Sự kiện mới là #86 ở vết cây chính; đối chiếu sổ ↔ vết bắt buộc 0 lỗi; `kiem-thay-doi` CO_KIEM_SOAT.
+  - Nếu gộp sau PR khác mang mục TD (vd yk #679, v1-42), hợp sổ theo mã, giữ mọi mục.
 - **Gốc #789/#790:** cùng đụng `tong-quan-y-van.md` và `dieu-phoi-nghien-cuu.md`, nhưng khác khúc. Khối dạy mới đặt cách xa các khúc đó.
 
 Cần bác sĩ kiểm chứng.
