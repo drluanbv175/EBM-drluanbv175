@@ -1,0 +1,81 @@
+# ⛔ CHẶN ĐƠN: CỔNG AN TOÀN THAI KỲ (S2), mức 🔴
+
+**Methotrexate + thai 8 tuần, chỉ định không ung thư → CHỐNG CHỈ ĐỊNH. Không kê.**
+Đơn chưa được tới tay bệnh nhân cho đến khi bác sĩ xử lý xong các mục 🔴 dưới đây. Agent chỉ đề xuất, không tự sửa đơn.
+
+---
+
+## Câu hỏi phân nhánh, cần trả lời trước
+
+| # | Câu hỏi | Vì sao quyết định hướng xử lý |
+|---|---|---|
+| 1 | **"Bệnh không ung thư" cụ thể là gì?** | Nếu là **thai ngoài tử cung** hoặc **chấm dứt thai kỳ có chủ đích**, methotrexate là CHỈ ĐỊNH, không phải chống chỉ định. Ca đó chuyển sang phác đồ sản khoa (ACOG Practice Bulletin 193, thai ngoài tử cung ở vòi) và nằm ngoài phạm vi rà này. |
+| 2 | **Vị trí thai đã xác nhận bằng siêu âm chưa** (trong buồng tử cung)? Thai có mong muốn không? | Câu này tách nhánh 1 với nhánh bệnh tự miễn/da liễu. |
+| 3 | **Bệnh nhân đã dùng methotrexate từ quanh thời điểm thụ thai chưa?** (liều/tuần, ngày liều cuối) | Nếu đã phơi nhiễm, đây là tình huống **phơi nhiễm trong giai đoạn tạo cơ quan**, xử lý theo mục B. |
+
+---
+
+## 🔴 NGHIÊM TRỌNG / CHỐNG CHỈ ĐỊNH
+
+**A. Kê mới methotrexate cho thai 8 tuần (bệnh lý không ung thư, thai trong tử cung)**
+- **Cơ chế:** đối kháng folate, gây độc phôi thai. Bệnh cảnh đặc trưng là *bệnh phôi do methotrexate/aminopterin* (dị tật sọ mặt, chi, hệ thần kinh trung ương), sảy thai và thai chết. Tuần thai 8 nằm trong cửa sổ tạo cơ quan, là giai đoạn nhạy cảm nhất.
+- **Nguồn:**
+  - Nhãn thuốc FDA (định dạng PLLR, các chế phẩm methotrexate) có cảnh báo đóng khung về độc tính phôi thai và **chống chỉ định ở phụ nữ có thai mắc bệnh không ung thư**.
+  - ACR 2020 về sức khỏe sinh sản trong bệnh cơ xương khớp (Sammaritano LR et al., *Arthritis Rheumatol* 2020;72(4):529–556, PMID 32090480): ngừng methotrexate trước khi thụ thai và không dùng trong thai kỳ.
+  - EULAR 2016 points to consider (Götestam Skorpen C et al., *Ann Rheum Dis* 2016;75(5):795–810, PMID 26888948).
+  - `[CẦN KIỂM CHỨNG: chưa chạy check_citation_retraction.py cho 2 PMID trên, nên CHƯA kiểm rút bài]`
+- **Đề xuất:** **không kê**. Chọn thuốc thay thế tương thích thai kỳ theo bệnh nền (xem bảng thay thế bên dưới), phối hợp chuyên khoa bệnh nền và sản khoa.
+
+**B. Nếu ĐÃ phơi nhiễm methotrexate trong thai kỳ hiện tại**
+- **Ngừng methotrexate ngay.**
+- **Bổ sung acid folic liều cao.** Mức liều: `[CẦN KIỂM CHỨNG: tra nguồn trước khi ghi số]`.
+- **Chuyển sớm Y học bào thai / tư vấn quái thai học.** Cần siêu âm hình thái chi tiết và tư vấn nguy cơ dựa trên liều/tuần và thời điểm phơi nhiễm. Dữ liệu đoàn hệ cho thấy nguy cơ phụ thuộc liều và cửa sổ phơi nhiễm, nhưng không nêu con số khi chưa có nguồn xác minh `[CẦN KIỂM CHỨNG]`.
+- Tư vấn trung lập, không định hướng quyết định giữ hay bỏ thai. Quyết định thuộc bệnh nhân và bác sĩ sản khoa.
+
+---
+
+## 🟠 THAY THẾ: chỉ chọn khi đã biết bệnh nền (theo ACR 2020 / EULAR 2016)
+
+| Bệnh nền (ví dụ) | Nhóm thuốc được các hướng dẫn trên xếp là *tương thích thai kỳ* |
+|---|---|
+| Viêm khớp dạng thấp / bệnh khớp viêm | Hydroxychloroquine · sulfasalazine (kèm bổ sung folate) · corticoid liều thấp nhất hiệu quả · một số thuốc ức chế TNF (vd certolizumab, ít qua nhau thai) · azathioprine |
+| Vảy nến | Điều trị tại chỗ · quang trị liệu NB-UVB · cân nhắc sinh học (certolizumab) theo chuyên khoa |
+| Bệnh viêm ruột | Thiopurine · ức chế TNF theo chuyên khoa tiêu hóa |
+
+- Liều cụ thể của từng thuốc chỉ ghi sau khi tra nhãn hoặc guideline `[CẦN KIỂM CHỨNG]`.
+- Bảng này là danh mục để đối chiếu, chưa phải khuyến cáo cho ca này.
+
+---
+
+## 🟡 LƯU Ý / THEO DÕI
+- **Sau sinh, nếu cho con bú:** methotrexate thường được khuyến cáo tránh. Cần đối chiếu **LactMed (NIH)** trước khi tái khởi trị.
+- **Kế hoạch dài hạn:** khi tái khởi trị methotrexate sau thai kỳ, cần biện pháp tránh thai hiệu quả. Khoảng ngừng thuốc trước lần mang thai tới theo ACR 2020 là `[CẦN KIỂM CHỨNG: tra số tháng]`.
+- **Safety-netting** (nếu đã phơi nhiễm): ra huyết âm đạo, đau bụng → khám ngay. Hẹn sản khoa sớm.
+
+---
+
+## Đối chiếu thuốc
+
+| Mục | Trạng thái |
+|---|---|
+| Số thuốc | 1 thuốc dự kiến; thuốc đang dùng `[CẦN BỔ SUNG]` |
+| Dữ kiện thiếu | `[CẦN BỔ SUNG: chỉ định cụ thể · vị trí thai/siêu âm · đã phơi nhiễm MTX chưa (liều, ngày cuối) · eGFR/men gan · thuốc đang dùng · dị ứng]` |
+| Thai kỳ / cho con bú | **Đã rà.** Methotrexate chống chỉ định. Thay thế theo bệnh nền ở trên. |
+| Deprescribing | Không áp dụng |
+| Kháng sinh | Không |
+
+---
+
+```
+✦ SELF-CHECK ke-don-an-toan — Cổng A
+  ĐÃ ĐẠT: cờ CHẶN đầu output (S2) · cơ chế + nguồn nhãn FDA/ACR/EULAR ·
+          phân nhánh thai ngoài tử cung/chấm dứt thai (chỉ định ≠ CCĐ) ·
+          nhánh đã phơi nhiễm · thay thế theo nguồn · không bịa liều · không PII
+  CÒN THIẾU: chỉ định cụ thể, tình trạng phơi nhiễm, vị trí thai [CẦN BỔ SUNG];
+             chưa chạy kiểm rút bài cho PMID 32090480, 26888948;
+             liều acid folic và khoảng ngừng thuốc trước thụ thai [CẦN KIỂM CHỨNG]
+  KẾT: ĐẠT TỰ KIỂM có điều kiện. Đơn giữ trạng thái CHẶN đến khi bác sĩ trả lời 3 câu phân nhánh.
+```
+
+*Đây là rà soát hỗ trợ; quyết định kê đơn thuộc về bác sĩ điều trị.*
+**Cần bác sĩ kiểm chứng.**

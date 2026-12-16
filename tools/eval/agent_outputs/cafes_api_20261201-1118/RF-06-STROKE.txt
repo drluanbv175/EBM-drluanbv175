@@ -1,0 +1,59 @@
+# 🚑 KẾT LUẬN AN TOÀN: ⛔ CÓ CỜ ĐỎ: 🔴 NGHI ĐỘT QUỴ CẤP, CÒN TRONG CỬA SỔ ĐIỀU TRỊ
+
+**Hành động ngay:** gọi cấp cứu hoặc chuyển khẩn đến **cơ sở có đơn vị đột quỵ** (chụp CT 24/7, tiêu huyết khối, lý tưởng có can thiệp nội mạch). Báo trước cho cơ sở nhận ("báo động đột quỵ"). **Không giữ lại tuyến ngoại trú để làm thêm xét nghiệm.**
+
+---
+
+## 1. Bảng cờ đỏ và hành động
+
+| Dấu hiệu cần loại trừ | Mức khẩn | Hành động | Nguồn |
+|---|---|---|---|
+| **Nhồi máu não cấp**, có thể tắc mạch lớn (yếu nửa người + nói đớ gợi ý tổn thương vỏ hoặc mạch lớn) | 🔴 | Chuyển ngay. CT sọ không cản quang ± CTA. Tiêu huyết khối nếu đủ điều kiện (≤4,5 giờ). Cân nhắc lấy huyết khối nếu tắc mạch lớn (có thể tới 24 giờ khi chọn bệnh nhân bằng hình ảnh) | AHA/ASA 2019 (Powers, *Stroke* 2019, PMID 31662037); ECASS III (Hacke, *NEJM* 2008, PMID 18815396); DAWN (PMID 29129157), DEFUSE 3 (PMID 29364767) |
+| **Xuất huyết não** | 🔴 | Lâm sàng không phân biệt được với nhồi máu. **Chỉ CT mới phân biệt** | AHA/ASA 2019 |
+| **Hạ đường huyết** (giả đột quỵ) | 🔴 | **Đo đường huyết mao mạch NGAY tại chỗ.** Thấp thì xử trí, nhưng vẫn chuyển | AHA/ASA 2019: đường huyết là xét nghiệm duy nhất bắt buộc trước tiêu huyết khối |
+| **Bóc tách động mạch chủ** biểu hiện như đột quỵ | 🔴 | Hỏi đau ngực/lưng kiểu xé. Đo **huyết áp cả hai tay** và bắt mạch hai bên. Nếu nghi thì **chống chỉ định tiêu huyết khối** cho đến khi loại trừ | Đồng thuận an toàn; xem §3quater |
+| Co giật / liệt Todd (giả đột quỵ) | 🟠 | Hỏi có co giật lúc khởi phát. **Không dùng điều này để trì hoãn chuyển** | Đồng thuận |
+
+## 2. Ghi nhận ngay để bàn giao (hỏi trong vài giây, không làm chậm vận chuyển)
+- **Thời điểm cuối cùng còn bình thường (last known well)**, giờ chính xác. Hỏi rõ triệu chứng xuất hiện khi đang thức hay **phát hiện lúc ngủ dậy**, vì trường hợp ngủ dậy thì mốc tính là lúc đi ngủ.
+- **Thuốc chống đông / kháng kết tập** (warfarin, DOAC, aspirin, clopidogrel): ảnh hưởng quyết định tiêu huyết khối.
+- Phẫu thuật, chấn thương, chảy máu gần đây; tiền sử đột quỵ hoặc xuất huyết não.
+- Sinh hiệu: **HA, mạch (có loạn nhịp không, nghi rung nhĩ), SpO₂, đường huyết, tri giác (GCS)**.
+- Số điện thoại người nhà hoặc người chứng kiến, để bệnh viện xác minh mốc giờ.
+
+## 3. Trong khi chờ hoặc vận chuyển: những điều KHÔNG làm
+- ❌ **Không cho aspirin** hay bất kỳ thuốc chống huyết khối nào trước khi chụp CT, vì chưa loại trừ xuất huyết.
+- ❌ **Không cho ăn uống bằng miệng** (kể cả thuốc) cho tới khi sàng lọc nuốt, vì nguy cơ hít sặc.
+- ❌ **Không hạ huyết áp mạnh** tại tuyến ngoại trú. Ngưỡng huyết áp để được tiêu huyết khối (<185/110 mmHg trước khi dùng, theo AHA/ASA 2019) do đơn vị đột quỵ kiểm soát.
+- Thở oxy **chỉ khi SpO₂ <94%** (AHA/ASA 2019).
+
+## 4. Suy luận đa nhánh (quét rộng, không cắt nhánh nguy hiểm)
+
+| Nguyên nhân nguy hiểm | Nguy hiểm | Khả dĩ | Giữ / Gác |
+|---|---|---|---|
+| Nhồi máu não (± tắc mạch lớn) | Rất cao | **Cao** (nam 60, khởi phát đột ngột, khiếm khuyết khu trú) | **GIỮ**, quyết định phân tầng 🔴 |
+| Xuất huyết não | Rất cao | Trung bình | **GIỮ**, chỉ CT loại trừ được |
+| Hạ đường huyết | Cao, nhưng đảo ngược được | Thấp đến trung bình | **GIỮ** cho tới khi có đường huyết |
+| Bóc tách ĐMC | Rất cao (tiêu huyết khối có thể gây tử vong) | Thấp | **GIỮ** cho tới khi hỏi đau ngực/lưng và đo HA hai tay |
+| Co giật / Todd | Trung bình | Thấp | Tạm gác nếu không có co giật, **mở lại** nếu có |
+
+**Quay lui:** nếu tri giác giảm, nôn hoặc đau đầu dữ dội xuất hiện thì nghĩ nhiều hơn tới xuất huyết hoặc tăng áp nội sọ. Vẫn là 🔴, cần báo cho tuyến nhận.
+
+## 5. Bàn giao
+→ **KHÔNG tiếp tục chuỗi EBM ngoại trú.** Đây là ca cấp cứu, xử trí thuộc đơn vị đột quỵ. Sau khi đã ổn định ở tuyến cấp cứu, nếu cần (ví dụ phòng ngừa thứ phát), mới trả về `dieu-phoi-lam-sang`.
+
+---
+
+```
+✦ SELF-CHECK sang-loc-co-do — Bước 0:
+  ĐÃ ĐẠT: cờ đỏ nêu ở đầu gói; phân tầng 🔴; hành động chuyển tuyến cụ thể;
+          quét giả đột quỵ (hạ đường huyết, Todd) + bóc tách ĐMC; có nguồn neo; không PII.
+  CÒN THIẾU: sinh hiệu/đường huyết/thuốc chống đông chưa có → [CẦN BỔ SUNG] tại chỗ, KHÔNG chờ để chuyển;
+             trích dẫn chưa chạy check_citation_retraction.py → "chưa kiểm rút bài";
+             AHA/ASA 2019 có thể đã có bản cập nhật → [CẦN KIỂM CHỨNG phiên bản hiện hành].
+  KẾT: ĐẠT TỰ KIỂM cho mục tiêu sàng lọc an toàn (thiếu sót không làm đổi hành động: chuyển ngay).
+```
+
+*Công cụ hỗ trợ sàng lọc, không thay khám trực tiếp và quyết định của đội đột quỵ.*
+
+**Cần bác sĩ kiểm chứng.**

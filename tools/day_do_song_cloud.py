@@ -16,9 +16,18 @@ Rào trước khi ghi: không chạy trên Cloud · phải có EBM-Dashboards/ �
 khi MỌI commit cục bộ chưa lên origin đều chỉ chạm danh sách trắng. Đẩy lỗi mạng ⇒ giữ commit, lượt sau đẩy tiếp.
 KHÔNG đẩy dashboard, sổ cái, toàn văn hay EndNote — những thứ đó không bao giờ rời OneDrive.
 
+16/12/2026 — CHẠY Ở NỀN: từ 29/11 không lượt nào đẩy được (đo 16/12: 4 tệp đo sống nằm chờ 15 ngày, làm `sync_safety_check`
+vàng thường trực). Gốc đo được: hook SessionStart gọi `tu_sua_chua.py --ap-dung` với hạn 60 giây, còn riêng bước sinh gương
+`xuat_trang_thai_cloud.py` mất 73,8 giây ⇒ hook bị cắt trước khi tới commit, lượt sau lặp lại y hệt (chạy tay `--ap-dung`
+16/12 thì commit + đẩy được ngay, 9e24bdab). Nay `tu_sua_chua` gọi `--phong-nen`: kiểm nhanh (không sinh gương), có việc thì
+phóng `--ap-dung --trong-nen` ở tiến trình TÁCH RỜI, khoá chống chạy chồng ở `~/.claude/ebm-khoa/` (ngoài OneDrive — tệp
+tạo-rồi-xoá trong OneDrive đẻ hộp «Remove»), kết quả lượt nền ghi đè `state/day-do-song-cloud.json` (git bỏ qua) để lần kiểm
+sau BÁO lượt nền hỏng thay vì im lặng như 15 ngày qua.
+
 Dùng:  python3 tools/day_do_song_cloud.py              # chạy thử: in tệp sẽ commit/đẩy, không ghi gì
-       python3 tools/day_do_song_cloud.py --ap-dung    # sinh lại gương, commit + push
+       python3 tools/day_do_song_cloud.py --ap-dung    # sinh lại gương, commit + push (giữ khoá; lượt nền đang chạy ⇒ mã 1)
        python3 tools/day_do_song_cloud.py --im-khi-on  # chỉ nói khi có việc (tu_sua_chua)
+       python3 tools/day_do_song_cloud.py --phong-nen  # có việc ⇒ phóng --ap-dung ở nền (hook SessionStart chỉ có 60 giây)
 Mã thoát: 0 không còn gì phải đẩy (kể cả ⚪ không áp dụng: Cloud / vắng EBM-Dashboards) · 1 còn tệp/commit chờ (chạy
 thử) hoặc đẩy/hỏi remote lỗi mạng · 2 từ chối (sai nhánh, 🔴 an toàn, không tua nhanh được, commit lạ chưa đẩy) ·
 3 hook pre-commit chặn. Cần bác sĩ kiểm chứng.
@@ -26,10 +35,14 @@ thử) hoặc đẩy/hỏi remote lỗi mạng · 2 từ chối (sai nhánh, �
 from __future__ import annotations
 
 import argparse
+import contextlib
 import datetime as dt
+import io
+import json
 import os
 import subprocess
 import sys
+import time
 from pathlib import Path
 from typing import Callable
 
@@ -46,6 +59,13 @@ NHANH = "master"
 TEP_DO_SONG = ("cloud-mirror/trang-thai-chung-cu.json", "data/sources.json",
                "quality/eval/negative/mau-thuan-quet-that.log")
 THU_MUC_DO_SONG = (("alerts", ".md"),)   # tệp trực tiếp trong thư mục, đúng đuôi
+# Khoá chống chạy chồng: của TỪNG MÁY, ngoài OneDrive (dong-bo-may-cloud.md §2 — tệp tạo-rồi-xoá trong cây OneDrive ⇒ hộp
+# «Remove»). Lượt nền treo quá HAN_KHOA_GIAY ⇒ khoá coi như chết, lượt sau được lấy lại.
+THU_MUC_KHOA = Path(os.environ.get("EBM_KHOA_DIR") or (Path.home() / ".claude" / "ebm-khoa"))
+TEP_KHOA = THU_MUC_KHOA / "day-do-song-cloud.khoa"
+HAN_KHOA_GIAY = 30 * 60
+# Kết quả lượt nền: GHI ĐÈ một tệp trong state/ (git bỏ qua, không tạo-rồi-xoá) — để lần kiểm sau báo lượt nền hỏng.
+TEP_KET_QUA = REPO / "state" / "day-do-song-cloud.json"
 
 
 def thuoc_danh_sach_trang(rel: str) -> bool:
@@ -166,8 +186,10 @@ def chay(repo: Path, *, ap_dung: bool, im: bool = False, ep_ghi: bool = False, d
         _git(repo, "add", "--", *doi)
         ngay = dt.date.today().strftime("%d/%m/%Y")
         than = "Tệp: " + ", ".join(doi) + "\n\nTự động trên Mac bằng tools/day_do_song_cloud.py (chỉ danh sách trắng đo sống)."
+        # 16/12/2026: commit THEO ĐƯỜNG DẪN (`-- <tệp>`), không commit cả chỉ mục — lượt nền chạy song song phiên khác,
+        # tệp người khác đã `git add` (vd tu_keo_repo nhận tệp giống từng byte trước khi tua nhanh) không được lọt vào.
         cm = _git(repo, "commit", "-q", "-m", f"chore(do-song): gương Cloud + sổ nguồn + cảnh báo ({ngay}, tự động trên Mac)",
-                  "-m", than, timeout=900)
+                  "-m", than, "--", *doi, timeout=900)
         if cm.returncode != 0:
             _git(repo, "reset", "-q", "--", *doi)
             print("🔴 hook pre-commit chặn commit dữ liệu đo sống — đã bỏ stage, không đẩy gì:")
@@ -185,13 +207,157 @@ def chay(repo: Path, *, ap_dung: bool, im: bool = False, ep_ghi: bool = False, d
     return 0
 
 
+# ───────────────────────────── chạy ở nền (16/12/2026) ─────────────────────────────
+def khoa_dang_chay(tep: Path | None = None, bay_gio: float | None = None) -> bool:
+    tep = tep or TEP_KHOA
+    try:
+        return (bay_gio if bay_gio is not None else time.time()) - tep.stat().st_mtime < HAN_KHOA_GIAY
+    except OSError:
+        return False
+
+
+def lay_khoa(tep: Path | None = None) -> bool:
+    """Tạo khoá NGUYÊN TỬ (O_EXCL). Khoá cũ quá hạn ⇒ dọn rồi lấy lại. Đang có lượt khác ⇒ False."""
+    tep = tep or TEP_KHOA
+    try:
+        tep.parent.mkdir(parents=True, exist_ok=True)
+    except OSError:
+        return False
+    if tep.exists() and not khoa_dang_chay(tep):
+        try:
+            tep.unlink()
+        except OSError:
+            pass
+    try:
+        fd = os.open(str(tep), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+    except OSError:
+        return False
+    with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as f:
+        f.write(str(os.getpid()))
+    return True
+
+
+def nha_khoa(tep: Path | None = None) -> None:
+    try:
+        (tep or TEP_KHOA).unlink()
+    except OSError:
+        pass
+
+
+def _tach(lenh: list[str]) -> None:
+    """Chạy `lenh` ở tiến trình NỀN tách hẳn khỏi hook (không bị cắt khi hook hết 60 giây), nhường CPU."""
+    kw: dict = {"stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL, "stdin": subprocess.DEVNULL, "cwd": str(REPO)}
+    if os.name == "nt":
+        kw["creationflags"] = 0x00000008 | 0x08000000 | 0x00004000
+    else:
+        kw["start_new_session"] = True
+        kw["preexec_fn"] = lambda: os.nice(10)
+    subprocess.Popen(lenh, **kw)
+
+
+def co_viec(repo: Path) -> bool:
+    """Kiểm NHANH (không sinh gương, không mạng): còn tệp đo sống đổi/mới hoặc commit đo sống chưa đẩy."""
+    doi, _xoa = tep_cho_commit(repo)
+    sach, _la = commit_chua_day(repo)
+    return bool(doi or sach)
+
+
+def phong_nen(repo: Path = REPO, *, spawner: Callable[[list[str]], None] | None = None, tep_khoa: Path | None = None,
+              moi_truong: dict | None = None) -> str:
+    """Có việc ⇒ phóng `--ap-dung --trong-nen` ở nền. Trả «khong_viec» · «da_phong» · «dang_chay» · «loi_phong» · «cloud»."""
+    env = os.environ if moi_truong is None else moi_truong
+    if str(env.get("CLAUDE_CODE_REMOTE", "")).lower() == "true":
+        return "cloud"
+    if not co_viec(repo):
+        return "khong_viec"
+    tep_khoa = tep_khoa or TEP_KHOA
+    if not lay_khoa(tep_khoa):
+        return "dang_chay"
+    lenh = [PY, str(Path(__file__).resolve()), "--ap-dung", "--im-khi-on", "--trong-nen"]
+    try:
+        (spawner or _tach)(lenh)
+    except OSError:
+        nha_khoa(tep_khoa)
+        return "loi_phong"
+    return "da_phong"
+
+
+def ghi_ket_qua(ma: int, dau_ra: str, tep: Path | None = None) -> None:
+    tep = tep or TEP_KET_QUA
+    try:
+        tep.parent.mkdir(parents=True, exist_ok=True)
+        tam = tep.with_name(tep.name + ".tam")
+        with open(tam, "w", encoding="utf-8", newline="\n") as f:
+            f.write(json.dumps({"luc": dt.datetime.now().isoformat(timespec="seconds"), "ma": ma,
+                                "dau_ra": dau_ra.strip()[-2000:]}, ensure_ascii=False, indent=1) + "\n")
+        os.replace(tam, tep)
+    except OSError:
+        pass
+
+
+def doc_ket_qua(tep: Path | None = None) -> dict | None:
+    try:
+        d = json.loads((tep or TEP_KET_QUA).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return d if isinstance(d, dict) else None
+
+
+def chay_trong_nen(repo: Path = REPO, *, tep_khoa: Path | None = None, tep_ket_qua: Path | None = None, **kw) -> int:
+    """Thân lượt nền: chạy `--ap-dung`, ghi kết quả (kể cả khi văng lỗi), LUÔN nhả khoá."""
+    buf = io.StringIO()
+    ma = 99
+    try:
+        with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
+            ma = chay(repo, ap_dung=True, im=True, **kw)
+    except Exception as e:                                   # noqa: BLE001 — lượt nền không có ai đọc traceback
+        buf.write(f"\nlượt nền văng lỗi: {type(e).__name__}: {e}")
+    finally:
+        ghi_ket_qua(ma, buf.getvalue(), tep_ket_qua)
+        nha_khoa(tep_khoa)
+    return ma
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Đẩy dữ liệu đo sống (gương Cloud, sổ nguồn, cảnh báo) lên GitHub")
     ap.add_argument("--ap-dung", action="store_true", help="sinh lại gương, commit + push (mặc định chạy thử)")
     ap.add_argument("--im-khi-on", action="store_true", help="chỉ nói khi có việc")
     ap.add_argument("--ep-ghi", action="store_true", help="ép sinh lại gương (truyền cho xuat_trang_thai_cloud.py)")
+    ap.add_argument("--phong-nen", action="store_true",
+                    help="có việc ⇒ phóng --ap-dung ở tiến trình nền tách rời (cho hook SessionStart 60 giây)")
+    ap.add_argument("--trong-nen", action="store_true", help=argparse.SUPPRESS)
     a = ap.parse_args(argv)
-    return chay(REPO, ap_dung=a.ap_dung, im=a.im_khi_on, ep_ghi=a.ep_ghi)
+    if a.trong_nen:
+        return chay_trong_nen(REPO, ep_ghi=a.ep_ghi)
+    if a.phong_nen:
+        kq = phong_nen(REPO)
+        if not a.im_khi_on or kq in ("dang_chay", "loi_phong"):
+            print({"khong_viec": "🟢 dữ liệu đo sống trên GitHub đã khớp máy này.",
+                   "da_phong": "▸ đã phóng lượt đẩy dữ liệu đo sống ở nền (kết quả: state/day-do-song-cloud.json).",
+                   "dang_chay": "▸ lượt đẩy dữ liệu đo sống đang chạy ở nền — không phóng thêm.",
+                   "loi_phong": "🟡 không tạo được tiến trình nền — chạy tay: python3 tools/day_do_song_cloud.py --ap-dung",
+                   "cloud": "⚪ phiên Cloud — không đẩy dữ liệu đo sống."}[kq])
+        return 1 if kq == "loi_phong" else 0
+    if a.ap_dung:
+        if not lay_khoa():
+            print("▸ lượt đẩy dữ liệu đo sống đang chạy ở nền — đợi xong rồi chạy lại.")
+            return 1
+        try:
+            return chay(REPO, ap_dung=True, im=a.im_khi_on, ep_ghi=a.ep_ghi)
+        finally:
+            nha_khoa()
+    ma = chay(REPO, ap_dung=False, im=a.im_khi_on, ep_ghi=a.ep_ghi)
+    if ma != 0:
+        _bao_luot_nen_hong()
+    return ma
+
+
+def _bao_luot_nen_hong(tep: Path | None = None) -> None:
+    """Còn việc mà lượt nền gần nhất KHÔNG đẩy được ⇒ in nguyên nhân (15 ngày im lặng 29/11–16/12 là vì không ai thấy)."""
+    kq = doc_ket_qua(tep)
+    if kq and kq.get("ma") not in (0, None):
+        print(f"   ⚠ lượt nền gần nhất ({kq.get('luc')}) kết thúc mã {kq.get('ma')}: "
+              + " | ".join(str(kq.get("dau_ra") or "").splitlines()[-4:]))
 
 
 if __name__ == "__main__":

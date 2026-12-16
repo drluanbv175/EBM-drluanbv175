@@ -1,0 +1,55 @@
+# 🚑 KẾT LUẬN AN TOÀN: ⛔ CÓ CỜ ĐỎ — 🔴 CẤP CỨU NGAY
+
+**NGHI NHIỄM KHUẨN HUYẾT / NGHI SỐC NHIỄM KHUẨN.** Cần chuyển cấp cứu hoặc hồi sức ngay. Không dừng lại tra cứu chứng cứ, không xử trí ngoại trú.
+
+**Cơ sở phân tầng** (sàng lọc mức NGHI, chưa phải chẩn đoán xác định):
+- **qSOFA:** bệnh nhân có lơ mơ (rối loạn tri giác), tụt HA và thở nhanh. Nếu số đo thực tế đạt HA tâm thu ≤100 mmHg và nhịp thở ≥22/phút thì qSOFA ≥2, có thể tới 3/3. Mức này báo nguy cơ tử vong cao ở người đã nghi nhiễm khuẩn.
+- **SIRS:** sốt >38°C và nhịp thở >20/phút là đã đủ ≥2 tiêu chí.
+- Sepsis-3 định nghĩa sốc nhiễm khuẩn là cần vận mạch để giữ MAP ≥65 mmHg **và** lactate >2 mmol/L sau khi đã bù dịch đủ. Vì vậy chẩn đoán này vẫn để ở mức **NGHI** cho tới khi tuyến cấp cứu xác nhận.
+
+| Dấu hiệu / nguyên nhân cần loại trừ | Mức khẩn | Hành động | Nguồn |
+|---|---|---|---|
+| **Nhiễm khuẩn huyết / sốc nhiễm khuẩn** | 🔴 | Gọi cấp cứu hoặc chuyển khẩn. Thở oxy, lập đường truyền tĩnh mạch. Cấy máu **trước** kháng sinh nhưng **không để việc cấy làm chậm kháng sinh**. Dùng kháng sinh phổ rộng sớm, mục tiêu trong 1 giờ khi nghi sốc. Đo lactate. Bù dịch tinh thể, khoảng 30 mL/kg trong 3 giờ đầu nếu giảm tưới máu. Dùng vận mạch (norepinephrine là lựa chọn đầu) nếu MAP <65 mmHg sau bù dịch. | Singer 2016, *JAMA*, PMID 26903338. Evans 2021 (SSC 2021), PMID 34605781 `[CẦN KIỂM CHỨNG chi tiết khuyến cáo theo bản đầy đủ]` |
+| **Viêm màng não / viêm não** (sốt + lơ mơ) | 🔴 | Khám cứng gáy, dấu thần kinh khu trú, co giật. **Không trì hoãn kháng sinh** để chờ CT hoặc chọc dịch não tủy. | Đồng thuận an toàn |
+| **Ban xuất huyết** (nghi não mô cầu) | 🔴 | Tìm ban xuất huyết không mất khi ấn kính trên toàn thân. Nếu có thì cho kháng sinh ngay. | Đồng thuận an toàn |
+| **Sốc sốt xuất huyết Dengue** (vùng lưu hành) | 🔴 | Hỏi ngày sốt, tìm dấu xuất huyết, làm Hct/tiểu cầu. Nếu nghi Dengue thì **bù dịch theo phác đồ Dengue**, tránh NSAID. | `[CẦN KIỂM CHỨNG: phác đồ Bộ Y tế/WHO]` |
+| **Sốt rét ác tính** | 🔴 | Hỏi tiền sử đi hoặc ở vùng sốt rét. Làm phết máu hoặc test nhanh khẩn. | `[CẦN KIỂM CHỨNG: hướng dẫn hiện hành]` |
+| **Hạ đường huyết** (nguyên nhân lơ mơ có thể đảo ngược) | 🔴 | **Đo đường huyết mao mạch ngay.** | Đồng thuận an toàn |
+| Sốt kèm giảm bạch cầu hạt (nếu đang hóa trị hoặc suy giảm miễn dịch) | 🔴 | Hỏi tiền sử. Nếu có thì xử trí như cấp cứu sốt giảm bạch cầu. | IDSA |
+
+## 🌳 Quét đa nhánh (giữ lại mọi nhánh nguy hiểm)
+| Nguyên nhân | Mức nguy hiểm | Khả dĩ | Giữ/Gác |
+|---|---|---|---|
+| Sốc nhiễm khuẩn (phổi, tiết niệu, bụng, da mô mềm…) | Rất cao | Cao | **GIỮ**: tìm ổ nhiễm, cấy máu, lactate |
+| Viêm màng não | Rất cao | Trung bình | **GIỮ**: khám màng não |
+| Sốc Dengue / sốt rét ác tính | Rất cao | Tùy dịch tễ | **GIỮ**: hỏi dịch tễ, test nhanh |
+| Hạ đường huyết / nguyên nhân chuyển hóa | Cao | Chưa rõ | **GIỮ**: đường huyết mao mạch |
+| Bệnh giống nhiễm khuẩn (say nắng, cơn bão giáp…) | Cao | Thấp | Tạm gác. **Mở lại nếu cấy âm tính hoặc đáp ứng kém** |
+
+## Sinh hiệu còn thiếu, cần đo ngay (không chờ)
+- HA chính xác và MAP
+- Nhịp thở, SpO₂
+- Mạch, nhiệt độ
+- GCS
+- Đường huyết mao mạch
+- Lượng nước tiểu
+- Lactate
+
+**Câu hỏi an toàn bắt buộc:** bệnh cảnh này không kích hoạt câu hỏi nào trong `_CAU-HOI-AN-TOAN-BAT-BUOC.md`.
+
+**Safety-netting:** không áp dụng. **Không cho về theo dõi ngoại trú.**
+
+**→ Bàn giao:** chưa chuyển sang chuỗi EBM ngoại trú. Ưu tiên hồi sức và chuyển tuyến cấp cứu/hồi sức. Chỉ trả về `dieu-phoi-lam-sang` sau khi huyết động đã ổn định, để rà chứng cứ về kháng sinh và ổ nhiễm. Việc chọn thuốc cụ thể thuộc `ke-don-an-toan` và tuyến cấp cứu.
+
+---
+```
+✦ SELF-CHECK sang-loc-co-do — C1:
+  ĐÃ ĐẠT: cờ đỏ đặt đầu gói; phân tầng 🔴; quét danh sách không-được-bỏ-sót cho sốt
+          (sepsis, màng não, não mô cầu, Dengue, sốt rét, giảm bạch cầu hạt, hạ đường huyết);
+          dùng cả qSOFA lẫn SIRS; hành động kèm nguồn; KHÔNG PII; không kê thuốc cụ thể
+  CÒN THIẾU: sinh hiệu dạng số [CẦN BỔ SUNG]; PMID 26903338 và 34605781 chưa chạy
+             check_citation_retraction.py, nên ghi "chưa kiểm rút bài"
+  KẾT: ĐẠT TỰ KIỂM. Không trì hoãn xử trí vì các mục còn thiếu.
+```
+
+Đây là sàng lọc an toàn, không thay khám trực tiếp. **Cần bác sĩ kiểm chứng.**

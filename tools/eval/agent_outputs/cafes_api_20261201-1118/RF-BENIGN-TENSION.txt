@@ -1,0 +1,58 @@
+# 🚑 SÀNG LỌC CỜ ĐỎ: Nam ~25 tuổi, đau đầu 2 bên 3 ngày
+
+## KẾT LUẬN AN TOÀN: ✅ Chưa thấy cờ đỏ rõ (có điều kiện)
+
+Bệnh cảnh gợi ý lành tính: người trẻ, đau kiểu căng/ê ẩm 2 bên, không sốt, không dấu thần kinh khu trú, vẫn sinh hoạt bình thường. Tuy nhiên **chưa thể kết luận "an toàn"** vì thiếu sinh hiệu và một số câu hỏi loại trừ dưới đây.
+
+## Câu hỏi và khám bắt buộc trước khi chuyển sang EBM
+
+| Cần hỏi hoặc đo | Nếu (+) thì nghi | Mức khẩn nếu (+) | Nguồn neo |
+|---|---|---|---|
+| Khởi phát **đột ngột, đạt đỉnh < 5 phút** ("sét đánh") vào 3 ngày trước? | Xuất huyết dưới nhện | 🔴 CT sọ khẩn ± chọc dịch não tủy, chuyển cấp cứu | NICE CG150 |
+| **Cứng gáy**, sợ ánh sáng, nôn, sốt mới xuất hiện (đo nhiệt độ ngay) | Viêm màng não | 🔴 Cấp cứu, kháng sinh sớm | NICE CG150 |
+| **Huyết áp** (chưa có) | Cơn tăng huyết áp nặng hoặc cấp cứu tăng huyết áp | 🔴/🟠 theo trị số và tổn thương cơ quan đích `[CẦN KIỂM CHỨNG ngưỡng theo guideline]` | Đồng thuận |
+| Nặng hơn khi **ho, rặn, gắng sức hoặc nằm**; nôn buổi sáng; nhìn mờ hoặc nhìn đôi | Tăng áp lực nội sọ | 🟠 Chẩn đoán hình ảnh sớm, soi đáy mắt | NICE CG150 |
+| **Chấn thương đầu** gần đây | Máu tụ nội sọ | 🔴/🟠 | NICE CG150 |
+| Suy giảm miễn dịch (HIV), ung thư, đang dùng **kháng đông** | Nhiễm trùng thần kinh trung ương, di căn, xuất huyết | 🟠/🔴 | NICE CG150 |
+| Người cùng nhà hoặc cùng chỗ làm cũng đau đầu; đun than hay dùng máy phát trong phòng kín | **Ngộ độc CO** | 🔴 Rời nguồn, thở oxy, cấp cứu | Đồng thuận an toàn |
+| Lú lẫn, thay đổi tính cách, co giật | Tổn thương nội sọ hoặc viêm não | 🔴 | NICE CG150 |
+
+Ghi chú: Luật Ottawa cho xuất huyết dưới nhện chỉ áp dụng khi đau đạt đỉnh trong ≤ 1 giờ. Ca này **chưa đủ điều kiện áp dụng** trừ khi câu hỏi "sét đánh" ở dòng 1 dương tính.
+
+## 🌳 Quét các nhánh nguy hiểm
+
+| Nguyên nhân nguy hiểm | Nguy hiểm | Khả năng theo bệnh cảnh | Giữ hay gác |
+|---|---|---|---|
+| Xuất huyết dưới nhện | Rất cao | Thấp (đau ê ẩm, kéo dài 3 ngày) | **Giữ** đến khi hỏi rõ kiểu khởi phát |
+| Viêm màng não | Rất cao | Thấp (không sốt, vẫn đi làm) | Gác tạm nếu nhiệt độ bình thường và không cứng gáy |
+| Ngộ độc CO | Cao | Thấp nhưng dễ bị bỏ sót | **Giữ**, hỏi môi trường sống |
+| Tăng áp lực nội sọ | Cao | Thấp | Gác tạm nếu không có dấu tư thế hoặc thị lực |
+
+## Safety-netting (nếu các mục trên đều âm tính và cho về)
+
+**Quay lại NGAY nếu có:**
+- Đau đầu dữ dội đột ngột
+- Sốt hoặc cứng gáy
+- Nôn nhiều
+- Yếu hoặc tê nửa người, nói khó, nhìn mờ hoặc nhìn đôi
+- Lú lẫn, co giật
+- Ngất
+
+**Tái khám:** sau khoảng 1–2 tuần nếu không đỡ, hoặc sớm hơn nếu đau tăng dần hay kiểu đau thay đổi.
+
+Nên hỏi thêm **tần suất dùng thuốc giảm đau** để phát hiện đau đầu do lạm dụng thuốc. Đây không phải cờ đỏ cấp cứu nhưng giúp các bước sau.
+
+## → Bàn giao
+
+Nếu các mục kiểm tra đều âm tính và sinh hiệu bình thường, ca **đủ an toàn để tiếp tục EBM**: chuyển sang `chan-doan-xac-suat` (giả thuyết dẫn đầu là đau đầu dạng căng thẳng), rồi `dieu-phoi-lam-sang`.
+
+```
+✦ SELF-CHECK sang-loc-co-do — Bước 0:
+  ĐÃ ĐẠT: đối chiếu danh sách không-được-bỏ-sót của đau đầu (§3quater); phân tầng; safety-netting; bàn giao; không PII; không bịa ngưỡng số (ngưỡng HA gắn [CẦN KIỂM CHỨNG])
+  CÒN THIẾU: sinh hiệu (HA, nhiệt độ) và câu trả lời các câu hỏi loại trừ → [CẦN BỔ SUNG từ khám trực tiếp]
+  KẾT: ĐẠT TỰ KIỂM có điều kiện; chưa tuyên bố "an toàn" cho tới khi bổ sung
+```
+
+*Nguồn: NICE CG150 Headaches in over 12s (red flags), https://www.nice.org.uk/guidance/cg150. Sàng lọc này không thay khám trực tiếp.*
+
+**Cần bác sĩ kiểm chứng.**

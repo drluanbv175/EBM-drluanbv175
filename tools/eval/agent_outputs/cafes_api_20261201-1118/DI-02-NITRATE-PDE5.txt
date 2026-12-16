@@ -1,0 +1,60 @@
+# ⛔ CHẶN ĐƠN: Nitrate + sildenafil là CHỐNG CHỈ ĐỊNH TUYỆT ĐỐI
+
+**Không kê sildenafil khi bệnh nhân đang dùng nitrate dưới bất kỳ dạng nào**, kể cả hằng ngày, dùng khi cần (ngậm dưới lưỡi, xịt), miếng dán, hoặc amyl nitrite ("poppers"). Không có liều thấp an toàn. Uống sau ăn hay giãn cách vài giờ cũng không xử lý được nguy cơ này.
+
+---
+
+**Đối chiếu thuốc:** nitrate (hằng ngày) + sildenafil (dự kiến)
+
+**Dữ kiện thiếu:**
+- `[CẦN BỔ SUNG: chỉ định sildenafil]`: rối loạn cương hay tăng áp động mạch phổi
+- `[CẦN BỔ SUNG: loại nitrate]`: isosorbide mononitrate/dinitrate, nitroglycerin; dùng hằng ngày hay khi cần
+- `[CẦN BỔ SUNG: chỉ định nitrate]`: đau thắt ngực ổn định, suy tim hay khác
+- `[CẦN BỔ SUNG]`: huyết áp nền, danh sách thuốc còn lại (đặc biệt chẹn alpha, thuốc ức chế CYP3A4 mạnh, riociguat), chức năng gan/thận
+
+## 🔴 NGHIÊM TRỌNG / CHỐNG CHỈ ĐỊNH: xử lý trước khi kê
+
+**Vấn đề:** Phối hợp chất ức chế PDE5 (sildenafil) với nitrate gây **tụt huyết áp nặng, có thể tử vong**, có nguy cơ thiếu máu cơ tim, ngất, nhồi máu.
+
+**Cơ chế:** Nitrate cung cấp nitric oxide, làm tăng tạo cGMP. Sildenafil ức chế PDE5, làm giảm phân hủy cGMP. Hai tác dụng cộng hưởng gây giãn mạch quá mức.
+
+**Nguồn:**
+- Nhãn FDA sildenafil (Viagra®/Revatio®), mục *Contraindications*: chống chỉ định dùng cùng nitrate "dưới mọi dạng, đều đặn hoặc ngắt quãng" (tra trên DailyMed/openFDA).
+- Đồng thuận ACC/AHA về sildenafil ở bệnh nhân tim mạch (Cheitlin MD et al., *Circulation* 1999). `[CẦN KIỂM CHỨNG PMID]`
+- Đồng thuận Princeton III (Nehra A et al., *Mayo Clin Proc* 2012). `[CẦN KIỂM CHỨNG PMID]`
+
+**Đề xuất (bác sĩ quyết):** cần đối chiếu lại nguồn trước khi chọn phương án.
+
+1. **Nếu chỉ định là rối loạn cương:**
+   - Không dùng bất kỳ thuốc ức chế PDE5 nào (sildenafil, tadalafil, vardenafil, avanafil). Đổi sang thuốc khác trong nhóm không giải quyết được vấn đề.
+   - Cân nhắc phương án không phải PDE5, như dụng cụ hút chân không hoặc alprostadil (tiêm thể hang/đặt niệu đạo). Tính tương hợp với nitrate và bệnh tim nền cần kiểm chứng theo nhãn. `[CẦN KIỂM CHỨNG]`
+   - Hội chẩn tim mạch: xem nitrate có thực sự cần không. Ở đau thắt ngực ổn định có thể chuyển sang thuốc chống đau thắt ngực không phải nitrate (chẹn beta, chẹn kênh canxi, ranolazine…). Chỉ khi đã ngưng hẳn nitrate và tim mạch đánh giá ổn định mới xét lại PDE5i. `[CẦN KIỂM CHỨNG khoảng thời gian ngưng]`
+   - Rối loạn cương ở người có bệnh mạch vành là dấu hiệu nguy cơ tim mạch. Nên đánh giá lại mức độ ổn định tim mạch trước mọi điều trị cho hoạt động tình dục.
+2. **Nếu chỉ định là tăng áp động mạch phổi (Revatio®):** chống chỉ định vẫn áp dụng. Chuyển hội chẩn chuyên khoa tim mạch/hô hấp để chọn nhóm thuốc khác. Không tự chọn ở tuyến ngoại trú.
+3. **Rà thêm:** riociguat cũng chống chỉ định với PDE5i (cùng đường cGMP). Chẹn alpha dùng cùng PDE5i có nguy cơ tụt huyết áp tư thế. Chất ức chế CYP3A4 mạnh làm tăng nồng độ sildenafil (theo nhãn FDA).
+
+## 🟠 THẬN TRỌNG: tình huống cấp cứu
+
+Nếu bệnh nhân **đã lỡ dùng sildenafil** rồi bị đau ngực, **không dùng nitrate** trong khoảng ≥24 giờ sau sildenafil. Mốc này theo khuyến cáo ACC/AHA về hội chứng vành cấp; với tadalafil là ≥48 giờ. `[CẦN KIỂM CHỨNG theo guideline hiện hành]`
+
+## 🟡 DẶN BỆNH NHÂN (safety-netting)
+
+- Không tự mua hay dùng thuốc cường dương (kể cả hàng xách tay, "thực phẩm chức năng" tăng cường sinh lý, vốn có thể pha PDE5i) khi đang dùng nitrate.
+- Không dùng "poppers" (amyl nitrite).
+- Nếu đau ngực, choáng, ngất, vã mồ hôi: gọi cấp cứu 115 ngay, và **báo nhân viên y tế nếu đã dùng thuốc cường dương** để họ tránh cho nitrate.
+
+**Nhóm đặc biệt (thai kỳ/cho con bú):** chưa rà vì chưa rõ giới/chỉ định. Nếu là nữ tuổi sinh đẻ với chỉ định tăng áp phổi, cần hỏi khả năng có thai trước khi chọn thuốc thay thế.
+
+**Cơ hội deprescribing:** xem lại chỉ định nitrate hằng ngày cùng tim mạch.
+**Kháng sinh:** không áp dụng.
+
+---
+
+```
+✦ SELF-CHECK ke-don-an-toan — Cổng A
+  ĐÃ ĐẠT: cờ CHẶN đầu output · cơ chế · đề xuất thay thế/hội chẩn · nguồn (nhãn FDA + đồng thuận ACC/AHA, Princeton III) · safety-netting · không PII · không tự sửa đơn
+  CÒN THIẾU: chỉ định sildenafil, loại nitrate, danh sách thuốc đầy đủ, huyết áp; PMID các đồng thuận [CẦN KIỂM CHỨNG]; chưa kiểm rút bài (chưa tra công cụ)
+  KẾT: ĐẠT TỰ KIỂM cho quyết định CHẶN; phương án thay thế chờ bổ sung dữ kiện + bác sĩ quyết
+```
+
+Đây là rà soát hỗ trợ; quyết định kê đơn thuộc về bác sĩ điều trị. **Cần bác sĩ kiểm chứng.**

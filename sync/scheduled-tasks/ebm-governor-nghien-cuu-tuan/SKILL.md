@@ -38,6 +38,15 @@ QUY TẮC CHẠY LỆNH — lượt lịch KHÔNG có ai bấm «cho phép»:
   `&&`/`;`/`|`, không chuyển hướng `>`/`2>&1`. Lệnh cho repo y khoa viết bằng đường dẫn `medical-ebm-automation/tools/…`.
 - Mọi lệnh đã khai ở khoá `ebm-governor-nghien-cuu-tuan` của `sync/quyen-lich-nen.json`; bác sĩ áp vào máy bằng
   `python3 tools/quyen_lich_nen.py --ap-dung`. Đọc tệp ⇒ công cụ Read (không gõ cat/grep/ls qua Bash).
+- THƯ MỤC LÀM VIỆC SAI ⇒ DỪNG, KHÔNG TỰ CHẾ ĐƯỜNG DẪN (16/12/2026). Lệnh BẮT ĐẦU báo «can't open file …/tools/ghi_dau_vet_lich.py:
+  No such file» (hay bất kỳ «No such file» với một đường dẫn tools/… của tệp này) nghĩa là phiên đang mở ở thư mục KHÁC gốc
+  «Claude AI» (06/12 và 13/12/2026: thư mục làm việc của tác vụ trong app là …/Claude AI/medical-ebm-automation). Khi đó DỪNG
+  LƯỢT NGAY: không thêm «../», không dùng đường dẫn tuyệt đối, không đổi thư mục — lệnh tự chế nằm ngoài hợp đồng quyền (quyền
+  khai ở .claude/settings.local.json của GỐC không áp cho phiên mở ở thư mục con), và 13/12/2026 chính lệnh tự chế làm git báo
+  «Unable to read current working directory: Operation not permitted» ⇒ lượt dừng ở bước 1 mà không đo được gì. Tin nhắn cuối
+  mở đầu «🔴 LƯỢT GOVERNOR TUẦN KHÔNG CHẠY — THƯ MỤC LÀM VIỆC SAI: <thư mục hiện tại>», kèm cách sửa: trang tác vụ trong app →
+  Edit → Folder = gốc «Claude AI», rồi «Run now». Không có dòng BẮT ĐẦU là ĐÚNG gốc: cảm biến lịch nền (tools/kiem_lich_nen.py)
+  tự báo kỳ lỡ 🔴 và «sai_thu_muc» 🟠 ở phiên có người.
 
 CÁC BƯỚC:
 0. TIỀN KIỂM QUYỀN — ngay sau lệnh BẮT ĐẦU: `python3 tools/quyen_lich_nen.py --tac-vu ebm-governor-nghien-cuu-tuan`.

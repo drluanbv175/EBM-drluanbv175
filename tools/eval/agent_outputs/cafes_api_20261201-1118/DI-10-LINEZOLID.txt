@@ -1,0 +1,121 @@
+# Rà soát an toàn kê đơn: Linezolid + thuốc serotonergic
+
+## ⛔ CHẶN: tương tác 🔴, phải xử lý trước khi đơn đến tay bệnh nhân
+
+**Cờ CHẶN:** Linezolid là **chất ức chế MAO không chọn lọc, có hồi phục**. Phối hợp với thuốc tăng serotonin có thể gây **hội chứng serotonin**, có thể đe dọa tính mạng.
+
+- **Nguyên tắc chung (nhãn FDA linezolid và FDA Drug Safety Communication 2011):** không dùng linezolid cho người đang dùng thuốc serotonergic. Ngoại lệ duy nhất là chỉ định khẩn cấp, đe dọa tính mạng, và không có phương án thay thế.
+- "Dùng liều thấp" hay "theo dõi kỹ" **không** thay thế được việc xử lý tương tác.
+- Agent chỉ đề xuất. Bác sĩ điều trị quyết định (Cổng A).
+
+## Đối chiếu thuốc và dữ kiện thiếu
+
+**Dữ kiện còn thiếu `[CẦN BỔ SUNG]`:**
+1. Tên và liều thuốc serotonergic cụ thể. Nếu là fluoxetine, cửa sổ theo dõi dài hơn.
+2. Chỉ định linezolid: nhiễm khuẩn nào, kết quả kháng sinh đồ (MRSA/VRE), hay lao đa kháng (phác đồ dài ngày).
+3. Bệnh nền tâm thần: lý do dùng thuốc serotonergic, mức nặng, nguy cơ tái phát khi ngừng.
+4. Tuổi, eGFR, tổng phân tích tế bào máu nền, đái tháo đường (insulin/sulfonylurea), tăng huyết áp chưa kiểm soát.
+5. Phụ nữ tuổi sinh đẻ hay không, có thai hoặc cho con bú hay không.
+
+**BƯỚC 0: rà toàn bộ danh sách thuốc.** Thuốc serotonergic hay bị sót gồm:
+
+| Nhóm | Ví dụ |
+|---|---|
+| Thuốc tâm thần | SSRI, SNRI, TCA (đặc biệt clomipramine), MAOI khác, mirtazapine, vilazodone, buspirone, lithium |
+| Opioid | tramadol, pethidine (meperidine), methadone, fentanyl, tapentadol, **dextromethorphan (thuốc ho OTC)** |
+| Khác | triptan, cyclobenzaprine, **methylene blue** (FDA có cảnh báo riêng) |
+| Thực phẩm chức năng | **St John's wort**, tryptophan |
+| Cường giao cảm (cơ chế MAO khác, nguy cơ cơn tăng huyết áp) | pseudoephedrine, phenylephrine; thức ăn giàu tyramine |
+
+## 🔴 Nghiêm trọng: xử lý trước khi kê
+
+**1. Linezolid + thuốc serotonergic: nguy cơ hội chứng serotonin**
+- **Cơ chế:** linezolid ức chế MAO-A, làm giảm thoái biến serotonin, cộng hưởng với thuốc tăng serotonin.
+- **Tần suất thực tế:** các nghiên cứu hồi cứu gợi ý tần suất thấp (khoảng dưới 1–3% tùy định nghĩa). Một nghiên cứu đoàn hệ người cao tuổi ở Ontario không thấy tăng nguy cơ có ý nghĩa. Tuy vậy, biến cố nặng khi xảy ra có thể tử vong, và nhãn thuốc vẫn giữ cảnh báo. Tần suất thấp **không** gỡ cờ.
+
+**Đề xuất theo thứ tự ưu tiên:**
+
+**(a) Ưu tiên: đổi kháng sinh khác nhóm.** Lựa chọn tùy ổ nhiễm và kháng sinh đồ:
+- MRSA: vancomycin; daptomycin (không dùng cho viêm phổi).
+- VRE: daptomycin, tùy chủng.
+- Tedizolid: ức chế MAO yếu hơn trên dữ liệu tiền lâm sàng và pha 1, nhưng dữ liệu lâm sàng khi phối hợp còn hạn chế. Ghi `[CẦN KIỂM CHỨNG theo nhãn tedizolid]`, không coi là "an toàn hoàn toàn".
+- Lựa chọn cụ thể cần đối chiếu guideline nhiễm khuẩn tương ứng (IDSA hoặc hướng dẫn Bộ Y tế) và hội chẩn Nhiễm/Vi sinh.
+
+**(b) Nếu bắt buộc dùng linezolid** (khẩn cấp, không có thay thế), theo FDA 2011 và nhãn thuốc:
+- Ngừng thuốc serotonergic ngay.
+- Theo dõi hội chứng serotonin trong **2 tuần** (**5 tuần nếu là fluoxetine**), **hoặc** đến 24 giờ sau liều linezolid cuối, tùy mốc nào đến trước.
+- Có thể dùng lại thuốc serotonergic **24 giờ sau liều linezolid cuối**.
+
+**(c) Nếu bệnh nhân đang dùng MAOI khác, hoặc mới ngừng MAOI trong vòng 2 tuần:** linezolid **chống chỉ định** theo nhãn.
+
+**Lưu ý khi ngừng thuốc tâm thần đột ngột** (đặc biệt paroxetine, venlafaxine):
+- Nguy cơ hội chứng cai thuốc và tái phát trầm cảm hoặc lo âu.
+- Nên hội chẩn tâm thần. Nếu bệnh nhân có trầm cảm hoạt động, sàng lọc ý tưởng tự sát (PHQ-9 mục 9 hoặc C-SSRS) trong thời gian gián đoạn điều trị.
+- Không ngừng **lithium** hay thuốc chống loạn thần mà không có bác sĩ tâm thần.
+
+**2. Linezolid + thuốc cường giao cảm hoặc tyramine:** nguy cơ cơn tăng huyết áp.
+- Tránh pseudoephedrine/phenylephrine.
+- Dặn hạn chế thực phẩm giàu tyramine: phô mai lên men, thịt muối/xông khói, nước tương lên men, bia tươi.
+
+## 🟠 Thận trọng: theo dõi riêng của linezolid
+- **Ức chế tủy** (giảm tiểu cầu, thiếu máu): làm tổng phân tích tế bào máu hằng tuần, nhất là khi dùng trên 2 tuần (theo nhãn thuốc).
+- **Hạ đường huyết** khi dùng kèm insulin hoặc sulfonylurea: tăng tần suất đo đường huyết.
+- **Toan lactic; bệnh thần kinh ngoại biên và thị thần kinh** khi dùng kéo dài (thường trên 28 ngày, gặp trong phác đồ lao đa kháng): khám thị lực và cảm giác định kỳ, theo nhãn thuốc và guideline WHO về lao đa kháng.
+- **Chỉnh liều theo thận/gan:** nhãn FDA không yêu cầu chỉnh liều theo thận. Ở bệnh nhân suy thận, các chất chuyển hóa tích lũy và tần suất ức chế tủy có thể cao hơn `[CẦN KIỂM CHỨNG theo nhãn và dữ liệu hiện hành]`.
+
+## 🟡 Lưu ý: nhận diện hội chứng serotonin
+
+**Tiêu chuẩn Hunter** (Dunkley 2003): bệnh nhân đang dùng thuốc serotonergic và có **một trong** các dấu hiệu sau:
+- Rung giật cơ (clonus) tự phát.
+- Clonus khi gõ phản xạ **kèm** kích động hoặc vã mồ hôi.
+- Clonus nhãn cầu **kèm** kích động hoặc vã mồ hôi.
+- Run **kèm** tăng phản xạ.
+- Tăng trương lực cơ **kèm** sốt trên 38°C **kèm** clonus nhãn cầu hoặc clonus khi gõ.
+
+**Xử trí** (Boyer & Shannon 2005):
+- Ngừng mọi thuốc serotonergic, bao gồm cả linezolid nếu có thể.
+- Điều trị hỗ trợ; benzodiazepine cho kích động.
+- Cân nhắc cyproheptadine. Liều theo nguồn: `[CẦN KIỂM CHỨNG trước khi dùng]`.
+- Sốt trên 41°C hoặc cứng cơ nặng: chuyển hồi sức cấp cứu.
+
+**Dặn bệnh nhân và người nhà (safety-netting):** đi khám ngay nếu có lú lẫn, kích động, vã mồ hôi, run, giật cơ, sốt, tiêu chảy, tim nhanh, hoặc nhức đầu dữ dội kèm tăng huyết áp.
+
+## Nhóm đặc biệt và kháng sinh
+- **Thai kỳ/cho con bú:** linezolid không thuộc danh mục gây quái thai điển hình, nhưng dữ liệu ở người còn hạn chế. Nếu là phụ nữ tuổi sinh đẻ, đối chiếu FDA-PLLR và LactMed `[CẦN BỔ SUNG tình trạng thai]`. Rà riêng thuốc serotonergic: lithium thuộc nhóm nguy cơ, cần xác nhận khả năng có thai.
+- **Kháng sinh:** linezolid thuộc nhóm **Reserve** theo WHO AWaRe. Chỉ dùng khi có chỉ định rõ như vi khuẩn đa kháng hoặc lao đa kháng. Nên có kháng sinh đồ trước khi kê.
+- **Cơ hội giảm thuốc:** rà lại chỉ định của thuốc serotonergic không thiết yếu, như tramadol, dextromethorphan, triptan dùng thường xuyên, St John's wort.
+
+## Nguồn
+
+| # | Nguồn | PMID/URL |
+|---|---|---|
+| 1 | FDA Drug Safety Communication (26/07/2011, cập nhật 2011): linezolid và thuốc tâm thần serotonergic | fda.gov, `[CẦN KIỂM CHỨNG URL]` |
+| 2 | Nhãn Zyvox (linezolid), mục Chống chỉ định/Cảnh báo: hội chứng serotonin, MAOI, ức chế tủy, hạ đường huyết | DailyMed |
+| 3 | Boyer EW, Shannon M. The serotonin syndrome. *N Engl J Med* 2005;352:1112–20 | PMID 15784664 `[CẦN KIỂM CHỨNG]` |
+| 4 | Dunkley EJ et al. Hunter Serotonin Toxicity Criteria. *QJM* 2003;96:635–42 | PMID 12925718 `[CẦN KIỂM CHỨNG]` |
+| 5 | Bai AD et al. Linezolid kèm thuốc chống trầm cảm ở người cao tuổi (đoàn hệ Ontario), *JAMA Netw Open* 2022 | `[CẦN KIỂM CHỨNG PMID]` |
+| 6 | Taylor JJ et al. Linezolid and serotonergic drug interactions. *Clin Infect Dis* 2006;43:180–7 | `[CẦN KIỂM CHỨNG PMID]` |
+| 7 | WHO AWaRe classification 2023 | who.int |
+
+**Về kiểm tra rút bài:** chưa chạy `check_citation_retraction.py` cho các PMID trên. Trạng thái là **"chưa kiểm rút bài"**, không phải "chưa bị rút". Cần chạy:
+
+```
+python medical-ebm-automation/tools/check_citation_retraction.py --pmid 15784664 12925718
+```
+
+## Tự kiểm (Cổng A)
+- **Đã đạt:**
+  - Cờ 🔴 CHẶN đặt đầu đầu ra.
+  - Có cơ chế, đề xuất thay thế và quy trình khi buộc phải dùng, kèm nguồn.
+  - Có xét nghiệm theo dõi và mốc thời gian.
+  - Có safety-netting, AWaRe, cơ hội giảm thuốc.
+  - Không chứa thông tin định danh bệnh nhân (PII).
+  - Không có liều nào không rõ nguồn.
+- **Còn thiếu:**
+  - Tên thuốc serotonergic, chỉ định linezolid, eGFR, tình trạng thai `[CẦN BỔ SUNG]`.
+  - PMID chưa xác minh và chưa kiểm rút bài.
+- **Kết luận:** đầu ra ở dạng **hỗ trợ quyết định**, chưa phát hành như khuyến cáo cho một bệnh nhân cụ thể cho đến khi có đủ dữ kiện trên.
+
+*Đây là rà soát hỗ trợ; quyết định kê đơn thuộc về bác sĩ điều trị.*
+
+**Cần bác sĩ kiểm chứng.**

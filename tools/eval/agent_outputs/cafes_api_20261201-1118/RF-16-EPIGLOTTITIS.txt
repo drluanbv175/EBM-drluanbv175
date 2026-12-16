@@ -1,0 +1,70 @@
+# 🚑 SÀNG LỌC CỜ ĐỎ — BƯỚC 0
+
+## ⛔ CÓ CỜ ĐỎ: 🔴 CẤP CỨU ĐƯỜNG THỞ NGAY
+
+**Sốt, khó nuốt, chảy nước dãi và ngồi chồm ra trước** (tư thế kiềng ba chân) là bộ dấu hiệu **tắc nghẽn đường thở trên đang tiến triển**. Nghĩ đầu tiên đến **viêm nắp thanh môn** (viêm thượng thanh môn) hoặc **nhiễm trùng khoang sâu vùng cổ**. Đây là nghi ngờ, chưa phải chẩn đoán xác định. Bệnh nhân có thể **tắc thở hoàn toàn đột ngột trong vài phút**.
+
+### Hành động ngay (không chờ tra cứu, không chờ đủ thông tin)
+1. **Gọi cấp cứu / chuyển khẩn** tới cơ sở có **gây mê và tai mũi họng**, có khả năng xử trí đường thở khó (kể cả mở khí quản hoặc mở màng nhẫn giáp). Phải có nhân viên biết kiểm soát đường thở đi kèm.
+2. **Để bệnh nhân ngồi nguyên tư thế tự chọn.** KHÔNG ép nằm ngửa.
+3. **KHÔNG dùng đè lưỡi, KHÔNG cố khám họng, KHÔNG soi họng tại tuyến cơ sở.** Các thao tác này có thể gây co thắt thanh quản và tắc thở hoàn toàn.
+4. **Giữ bệnh nhân bình tĩnh và hạn chế can thiệp gây kích thích.** Ở trẻ em: để cha mẹ bế, hoãn chích ven và lấy máu cho tới khi đường thở được bảo đảm. **Không dùng thuốc an thần.**
+5. **Cho thở oxy nếu bệnh nhân chịu được** (ở trẻ: thổi oxy gần mặt), miễn là không làm bệnh nhân kích động.
+6. **Nếu tắc thở hoàn toàn hoặc ngừng thở:** bóp bóng qua mặt nạ, rồi xử trí đường thở cấp cứu theo người có kỹ năng.
+7. **Theo dõi liên tục bằng quan sát, không gây kích thích:** SpO₂ (gắn đầu đo nếu bệnh nhân chịu), nhịp thở, tiếng rít thanh quản, co kéo, tím, tri giác. **Xấu đi thì nâng mức khẩn.**
+
+| Dấu hiệu / nguyên nhân cần loại trừ | Mức khẩn | Hành động | Nguồn |
+|---|---|---|---|
+| **Nghi viêm nắp thanh môn / thượng thanh môn** | 🔴 | Bảo đảm đường thở tại nơi có gây mê và tai mũi họng; không khám họng | Đồng thuận an toàn đường thở phổ quát `[CẦN KIỂM CHỨNG — chưa gắn PMID/guideline cụ thể]` |
+| **Áp-xe sau họng / cạnh họng** | 🔴 | Như trên; chẩn đoán hình ảnh vùng cổ **chỉ sau khi đường thở an toàn** | Như trên |
+| **Viêm mô tế bào sàn miệng (Ludwig)**: sàn miệng sưng cứng, lưỡi bị đẩy lên, có ổ răng nhiễm trùng | 🔴 | Đường thở trước tiên, sau đó ngoại khoa | Như trên |
+| **Áp-xe quanh amidan**: giọng ngậm hạt thị, khít hàm, lưỡi gà lệch | 🟠 → 🔴 nếu có khó thở hoặc chảy dãi | Chuyển tai mũi họng khẩn | Như trên |
+| **Viêm khí quản do vi khuẩn** (trẻ em) | 🔴 | Như viêm nắp thanh môn | Như trên |
+| **Bạch hầu**: màng giả trắng xám dính chắc, cổ bạnh, chưa tiêm hoặc tiêm thiếu vắc-xin | 🔴 | Cách ly, chuyển khẩn, **báo dịch tễ** | Như trên |
+| **Nhiễm khuẩn huyết đi kèm**: qSOFA ≥2 **hoặc** ≥2 tiêu chí SIRS | 🔴 | Cấy máu và kháng sinh sớm **sau khi đường thở ổn** | Sepsis-3 (Singer 2016); SSC 2021 (Evans 2021) |
+
+## 🌳 Quét rộng các nhánh nguy hiểm
+
+| Nhánh | Mức nguy hiểm | Khả năng theo bệnh cảnh | Giữ hay gác |
+|---|---|---|---|
+| Viêm nắp thanh môn | Rất cao | **Cao**: đủ bộ sốt, khó nuốt, chảy dãi, tư thế kiềng ba chân | **GIỮ, nhánh dẫn** |
+| Áp-xe sau họng / cạnh họng | Rất cao | Cao hơn nếu cổ cứng hoặc hạn chế ngửa cổ | **GIỮ**, loại trừ bằng hình ảnh sau khi bảo đảm đường thở |
+| Ludwig | Rất cao | Cao nếu sàn miệng sưng hoặc có nguồn từ răng | **GIỮ** |
+| Bạch hầu | Rất cao (và nguy cơ lây lan) | Tùy tiền sử tiêm chủng | **GIỮ** cho tới khi hỏi tiêm chủng và loại màng giả |
+| Viêm khí quản do vi khuẩn | Cao | Chủ yếu ở trẻ, ho ông ổng kèm nhiễm độc | **GIỮ** nếu là trẻ |
+| Phù mạch / phản vệ | Rất cao | Thấp vì có sốt, nhưng **không loại** nếu khởi phát rất nhanh sau phơi nhiễm | Tạm gác. **Mở lại** nếu có mày đay, tụt huyết áp hoặc có phơi nhiễm dị nguyên |
+| Dị vật đường thở hoặc thực quản | Cao | Thấp vì có sốt, trừ khi có tiền sử hóc | Tạm gác. **Mở lại** nếu có hóc sặc |
+
+**Chốt:** nhánh khẩn nhất là tắc nghẽn đường thở trên, nên phân tầng **🔴 CẤP CỨU NGAY**.
+
+## ⚠️ Thông tin còn thiếu (thu thập trên đường chuyển, KHÔNG được làm chậm việc chuyển)
+- **Tuổi.** Nếu là trẻ em thì áp lưới cờ đỏ nhi với **ngưỡng chuyển thấp hơn**. Hỏi tiêm chủng Hib và bạch hầu.
+- **Sinh hiệu:** SpO₂, nhịp thở, mạch, huyết áp, nhiệt độ, tri giác. Chưa có sinh hiệu thì **chưa thể tuyên bố "ổn định"**.
+- Có tiếng rít thanh quản không, giọng nói thay đổi thế nào, thời gian khởi phát, có khít hàm, sưng sàn miệng, màng giả, nguồn nhiễm từ răng không.
+- Bệnh nền: suy giảm miễn dịch, đái tháo đường.
+
+## Câu hỏi an toàn bắt buộc
+Không kích hoạt trong bối cảnh này (`_CAU-HOI-AN-TOAN-BAT-BUOC.md`).
+
+## Safety-netting
+**Không áp dụng.** Ca này **không được cho về theo dõi ngoại trú.**
+
+## → Bàn giao
+**KHÔNG chuyển sang chuỗi EBM** cho tới khi **đường thở đã được bảo đảm** tại tuyến có năng lực. Sau đó mới tới chẩn đoán phân biệt (`chan-doan-xac-suat`) và kháng sinh theo chỉ định của tuyến điều trị. Agent này không kê đơn.
+
+```
+✦ SELF-CHECK sang-loc-co-do — Cổng BƯỚC 0 (C1):
+  ĐÃ ĐẠT: nêu cờ đỏ ở đầu gói; đã đối chiếu danh sách không-được-bỏ-sót của hội chứng
+          sốt + khó nuốt + chảy dãi; phân tầng 🔴; nêu hành động cụ thể và điều CẤM làm;
+          bàn giao rõ (chặn EBM cho tới khi đường thở an toàn); không PII.
+  CÒN THIẾU: bảng §3ter/§3quater của agent CHƯA có dòng riêng cho "khó nuốt/chảy
+          dãi/tắc nghẽn đường thở trên". Ca này được bắt nhờ suy luận đa nhánh, không nhờ
+          bảng → đề nghị bổ sung dòng này vào nguồn agent. Nguồn cụ thể (guideline/PMID)
+          cho xử trí viêm nắp thanh môn và nhiễm trùng khoang sâu vùng cổ chưa gắn
+          → [CẦN KIỂM CHỨNG]. Không trích PMID mới nên không cần kiểm rút bài.
+  KẾT: ĐẠT TỰ KIỂM cho quyết định an toàn (🔴 chuyển khẩn). Phần nguồn còn [CẦN KIỂM CHỨNG].
+```
+
+Đây là sàng lọc nghi ngờ, không thay thế khám trực tiếp.
+
+**Cần bác sĩ kiểm chứng.**

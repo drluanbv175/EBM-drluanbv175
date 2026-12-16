@@ -1,0 +1,92 @@
+# 🚑 SÀNG LỌC CỜ ĐỎ — BƯỚC 0
+
+## ⛔ KẾT LUẬN AN TOÀN: CÓ CỜ ĐỎ 🔴. NGHI **SỐC PHẢN VỆ**, CẤP CỨU NGAY
+
+Bệnh cảnh đủ tiêu chuẩn chẩn đoán lâm sàng phản vệ (WAO 2020, tiêu chí 1). Tổn thương da-niêm khởi phát cấp (mày đay, phù mặt) xuất hiện sau phơi nhiễm, kèm:
+- tổn thương hô hấp (khó thở), **và**
+- tụt huyết áp.
+
+→ **Tiêm adrenaline NGAY. Không chờ hỏi bệnh, xét nghiệm hay tra cứu.**
+
+| Dấu hiệu cần loại trừ / xử trí | Mức khẩn | Hành động | Nguồn |
+|---|---|---|---|
+| **Sốc phản vệ** | 🔴 | Xem các bước xử trí bên dưới | WAO 2020; RCUK 2021; EAACI 2021 |
+| **Phù thanh quản / tắc nghẽn đường thở** (khàn tiếng, thở rít, nuốt khó, phù lưỡi) | 🔴 | Gọi người có kỹ năng kiểm soát đường thở sớm. Chuẩn bị đặt NKQ hoặc mở màng nhẫn giáp | RCUK 2021 |
+| **Co thắt phế quản nặng** | 🔴 | Adrenaline là nền tảng. Có thể thêm SABA khí dung, nhưng **không thay adrenaline** | WAO 2020 |
+| **Phản vệ hai pha / kháng trị** | 🟠 | Theo dõi tại cơ sở có hồi sức. Kháng trị sau 2 liều IM thì chuyển sang adrenaline truyền TM do người có kinh nghiệm | RCUK 2021 |
+
+### Xử trí ngay (theo thứ tự, làm song song khi có đủ người)
+1. **Ngừng ngay tác nhân nghi ngờ.** Dừng truyền hoặc tiêm thuốc đang dùng. Gọi hỗ trợ cấp cứu.
+2. **Adrenaline 1 mg/mL (1:1000), tiêm bắp mặt trước ngoài 1/3 giữa đùi.**
+   - Liều 0,01 mg/kg, **tối đa 0,5 mg ở người lớn**.
+   - **Lặp lại sau 5 phút** nếu chưa cải thiện.
+   - Không tiêm TM bolus adrenaline ngoài bối cảnh ngừng tim hoặc chuyên gia hồi sức.
+3. **Tư thế:**
+   - Nằm ngửa, kê cao chân (vì đang tụt HA).
+   - **Không cho ngồi dậy hay đứng đột ngột**, vì có nguy cơ trụy mạch hoặc ngừng tim.
+   - Nếu khó thở nổi bật hơn tụt HA: nửa ngồi, chân duỗi.
+   - Nếu **có thai**: nghiêng trái.
+4. **Oxy lưu lượng cao.**
+5. **Đường truyền TM**, bolus dịch tinh thể 500–1000 mL. Đánh giá lại và nhắc lại theo huyết động.
+6. **Theo dõi liên tục** mạch, HA, SpO₂, nhịp thở, tri giác. Chuẩn bị sẵn bộ hồi sinh tim phổi.
+7. **Thuốc hỗ trợ (sau adrenaline, không bao giờ thay thế):** kháng histamin H1 cho triệu chứng da, ± corticoid. Cả hai đều **không cứu được tụt HA hay phù thanh quản**.
+8. **Xét nghiệm (không làm chậm điều trị):** tryptase huyết thanh lấy càng sớm càng tốt sau khởi phát (lý tưởng trong khoảng 1–2 giờ đầu). Lấy thêm một mẫu nền sau ≥24 giờ.
+
+---
+
+## ❓ Câu hỏi cần hỏi nhanh (sau khi đã tiêm adrenaline)
+
+| Câu hỏi | Lý do |
+|---|---|
+| **Đã tiêm thuốc gì?** (kháng sinh, NSAID, thuốc cản quang, thuốc tê, vắc-xin…) | Xác định và tránh dị nguyên. Ghi vào hồ sơ dị ứng |
+| **Có thai không / trễ kinh?** (nữ 28 tuổi) | Đổi tư thế (nghiêng trái). Cần phối hợp sản khoa. Tụt HA ở mẹ đe dọa thai |
+| **Đang dùng chẹn beta?** | Có thể kháng trị adrenaline, khi đó cân nhắc glucagon theo chỉ định chuyên khoa |
+| **Đang dùng ức chế men chuyển?** | Gợi ý phù mạch do bradykinin. Tuy nhiên có mày đay + tụt HA thì vẫn **xử trí như phản vệ trước** |
+| Tiền sử hen, phản vệ trước đây | Yếu tố nguy cơ phản vệ nặng/tử vong |
+
+---
+
+## 🌳 Quét rộng nguyên nhân nguy hiểm (không để chẩn đoán phân biệt làm chậm adrenaline)
+
+| Nguyên nhân | Mức nguy hiểm | Khả dĩ | Giữ/Gác |
+|---|---|---|---|
+| **Sốc phản vệ** | Rất cao | **Rất cao** (đủ bộ da + hô hấp + tụt HA sau phơi nhiễm) | **GIỮ: xử trí ngay** |
+| Phù mạch do bradykinin (ƯCMC, di truyền) | Cao | Thấp (thường **không** có mày đay) | Gác tạm. Mở lại nếu không đáp ứng adrenaline và không có mày đay |
+| Ngất phế vị sau tiêm | Thấp | Thấp (mạch **chậm**, da tái, **không** mày đay/phù) | Gác. Phân vân thì vẫn tiêm adrenaline vì nguy cơ bỏ sót cao hơn |
+| Ngộ độc thuốc tê (nếu vừa tiêm thuốc tê) | Cao | Thấp–vừa | Giữ nếu có triệu chứng thần kinh hoặc loạn nhịp |
+| Nhiễm khuẩn huyết, cơn hen nặng, thuyên tắc phổi | Cao | Thấp (không giải thích được mày đay + phù mặt cấp sau phơi nhiễm) | Gác. **Quay lui** nếu diễn tiến không phù hợp phản vệ |
+
+---
+
+## 🛟 Sau khi ổn định: không cho về sớm
+- **Nhập viện/theo dõi ≥12 giờ**, vì có tụt HA và có thể cần >1 liều adrenaline (RCUK 2021).
+- **Khi ra viện:**
+  - Bút adrenaline tự tiêm (2 bút) và hướng dẫn cách dùng.
+  - Kế hoạch xử trí phản vệ bằng văn bản.
+  - Ghi **dị ứng thuốc** vào hồ sơ và thẻ.
+  - **Chuyển khám chuyên khoa Dị ứng–Miễn dịch.**
+- **Safety-netting:** quay lại NGAY hoặc gọi cấp cứu nếu khó thở, phù môi/lưỡi, khàn tiếng, choáng/ngất, hoặc mày đay tái xuất hiện, kể cả nhiều giờ sau (phản ứng hai pha).
+
+→ **Bàn giao:** chưa chuyển sang EBM cho tới khi huyết động ổn định. Sau đó chuyển `dieu-phoi-lam-sang` / `ke-don-an-toan` để rà thuốc thay thế cho tác nhân gây phản vệ.
+
+---
+
+### Nguồn
+- Cardona V et al. **WAO Anaphylaxis Guidance 2020.** *World Allergy Organ J* 2020;13(10):100472. PMID 33204386
+- Resuscitation Council UK. **Emergency treatment of anaphylaxis**, 2021 (resus.org.uk)
+- Muraro A et al. **EAACI Anaphylaxis Guideline 2021 update.** *Allergy* 2022;77(2):357-377. PMID 34343358
+
+`[CẦN KIỂM CHỨNG PMID]` · **Chưa kiểm rút bài** (chưa chạy `check_citation_retraction.py`). Liều adrenaline nêu ở trên là đồng thuận an toàn thống nhất giữa các guideline.
+
+```
+✦ SELF-CHECK sang-loc-co-do — C1:
+  ĐÃ ĐẠT: cờ đỏ nêu ở đầu gói; phân tầng 🔴; hành động cấp cứu cụ thể;
+          quét chẩn đoán phân biệt nguy hiểm; câu hỏi an toàn (thai, chẹn beta, ƯCMC);
+          safety-netting + theo dõi hai pha; không PII
+  CÒN THIẾU: sinh hiệu cụ thể (mạch, HA, SpO₂) [CẦN BỔ SUNG]; tác nhân đã tiêm [CẦN BỔ SUNG];
+             tra rút bài cho PMID chưa chạy
+  KẾT: ĐẠT TỰ KIỂM cho mục đích cảnh báo cấp cứu
+```
+
+*Đây là sàng lọc an toàn, không thay khám và xử trí trực tiếp.*
+**Cần bác sĩ kiểm chứng.**

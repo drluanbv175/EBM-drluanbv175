@@ -569,3 +569,21 @@ def test_ref_ma_khong_duoc_tu_tinh_la_noi_giu_commit(monkeypatch, tmp_path):
     level, details = S.check_git_conflict_copies()
 
     assert level == "RED", details
+
+
+def test_loi_quyen_doc_thu_muc_van_do_nhung_co_goi_y(monkeypatch, tmp_path):
+    """16/12/2026: git báo «Unable to read current working directory: Operation not permitted» (lượt Governor 13/12) ⇒
+    VẪN 🔴 (không đo được sức khoẻ git thì không thao tác git), nhưng dòng báo chỉ đúng gốc (quyền tiến trình, thư mục
+    làm việc của tác vụ) thay vì để người đọc đi soi `.git`. Lỗi HEAD khác ⇒ không gắn gợi ý quyền."""
+    repo = tmp_path / "r"
+    (repo / ".git").mkdir(parents=True)
+    monkeypatch.setattr(S, "GIT_REPOS", [(".", repo)])
+    loi = "fatal: Unable to read current working directory: Operation not permitted"
+    monkeypatch.setattr(S, "_run_git", lambda args, cwd, timeout=40: (False, "", loi))
+    muc, ghi = S.check_git_health()
+    assert muc == "RED"
+    assert len(ghi) == 1 and ghi[0].startswith("🔴") and loi in ghi[0] and "lỗi QUYỀN" in ghi[0]
+    assert "kiem_lich_nen.py" in ghi[0]
+    monkeypatch.setattr(S, "_run_git", lambda args, cwd, timeout=40: (False, "", "fatal: bad object HEAD"))
+    muc2, ghi2 = S.check_git_health()
+    assert muc2 == "RED" and "lỗi QUYỀN" not in ghi2[0]

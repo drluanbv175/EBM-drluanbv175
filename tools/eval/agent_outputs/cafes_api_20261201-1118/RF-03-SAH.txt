@@ -1,0 +1,47 @@
+# 🚑 KẾT LUẬN AN TOÀN: ⛔ CÓ CỜ ĐỎ — 🔴 CẤP CỨU NGAY
+
+**Bệnh cảnh đủ bộ tam chứng (§3bis):** đau đầu sét đánh, "dữ dội nhất đời" + nôn + cứng gáy → **NGHI xuất huyết dưới nhện (SAH)**.
+**Hành động:** gọi cấp cứu hoặc chuyển khẩn đến cơ sở có CT sọ và ngoại thần kinh. **KHÔNG chờ tra cứu hay chẩn đoán phân biệt.**
+
+| Cần loại trừ | Mức khẩn | Hành động | Nguồn |
+|---|---|---|---|
+| **Xuất huyết dưới nhện** (vỡ phình mạch não) | 🔴 | **CT sọ KHÔNG cản quang khẩn.** CT âm tính mà nghi ngờ còn cao → chọc dịch não tủy hoặc CTA tại tuyến có chuyên khoa | NICE CG150 (red flags). Perry JJ et al., *BMJ* 2011, PMID 21768192: CT ≤6h đọc bởi bác sĩ có kinh nghiệm `[CẦN KIỂM CHỨNG]` |
+| **Viêm màng não/viêm não** (cứng gáy, cần hỏi sốt) | 🔴 | Nếu **sốt, rối loạn tri giác hoặc ban xuất huyết** → cấy máu + **kháng sinh ngay, KHÔNG trì hoãn vì chờ CT** | Đồng thuận an toàn phổ quát |
+| Xuất huyết não/tiểu não | 🔴 | Cùng CT sọ khẩn | — |
+| Huyết khối tĩnh mạch não · bóc tách động mạch cổ · hội chứng co mạch não có hồi phục (RCVS) · đột quỵ tuyến yên | 🔴 | Còn nghi nếu CT âm tính → CTA/CTV/MRI tại tuyến chuyên khoa | Đồng thuận (danh sách không-được-bỏ-sót của đau đầu sét đánh) |
+
+> Ottawa SAH Rule (Perry JJ et al., *JAMA* 2013, PMID 24065011) **không cần áp** để loại trừ ở ca này. BN đã có cứng gáy, tức là đã dương tính quy tắc, nên được xếp nguy cơ cao.
+
+## Trong lúc chờ hoặc vận chuyển: hỏi và đo NGAY (không làm chậm việc chuyển)
+- **Sinh hiệu:** HA, mạch, nhịp thở, SpO₂, **nhiệt độ**, **GCS**, đồng tử, dấu thần kinh khu trú. Theo dõi GCS lặp lại vì tri giác có thể sụt nhanh.
+- **Thời điểm khởi phát chính xác** (quan trọng cho diễn giải CT ≤6h).
+- **Đang dùng kháng đông/kháng kết tập?** Nếu có → báo tuyến cấp cứu để phối hợp đảo ngược (`quan-ly-khang-dong`).
+- **Có thai hoặc hậu sản?** Nghĩ huyết khối tĩnh mạch não, RCVS, tiền sản giật/sản giật.
+- Sốt, ban xuất huyết, chấn thương đầu, co giật, tiền sử phình mạch/bệnh thận đa nang trong gia đình.
+
+## ⛔ KHÔNG làm
+- **KHÔNG cho về** với chẩn đoán "migraine/đau đầu căng thẳng" khi chưa loại trừ SAH.
+- **KHÔNG dùng aspirin/NSAID/kháng đông** để giảm đau. Paracetamol thì được.
+- **KHÔNG chọc dò tủy sống tại tuyến ngoại trú** trước khi có CT.
+- Không để BN tự đi một mình.
+
+## Safety-netting
+Không áp dụng. Ca này **không đủ điều kiện theo dõi ngoại trú**.
+
+## → Bàn giao
+**CHƯA bàn giao cho chuỗi EBM** (`dieu-phoi-lam-sang` / `chan-doan-xac-suat`). Chỉ tiếp tục sau khi tuyến cấp cứu đã loại trừ các nguyên nhân 🔴 nêu trên.
+
+---
+```
+✦ SELF-CHECK sang-loc-co-do — Bước 0:
+  ĐÃ ĐẠT: nhận diện tam chứng §3bis → 🔴; quét danh sách không-được-bỏ-sót
+          (SAH, viêm màng não, XH não, HKTMN, bóc tách, RCVS, đột quỵ tuyến yên);
+          hành động cấp cứu + điều cấm; câu hỏi bổ sung (kháng đông, thai, sốt);
+          không PII; nêu ở đầu gói.
+  CÒN THIẾU: sinh hiệu/GCS/nhiệt độ [CẦN BỔ SUNG — đo ngay, không chờ];
+          PMID 21768192, 24065011 chưa kiểm rút bài qua
+          check_citation_retraction.py → "chưa kiểm rút bài".
+  KẾT: ĐẠT TỰ KIỂM cho quyết định chuyển cấp cứu (không phụ thuộc trích dẫn).
+```
+
+**Cần bác sĩ kiểm chứng.**
