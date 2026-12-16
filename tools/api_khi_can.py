@@ -96,6 +96,11 @@ BAO_CAO_A12_JSON = "A12_KIEM_NOI_DUNG_{study}.json"
 # đúng bản hiện hành; không bao giờ tự xoá sổ batch. Chỉ bật khi công cụ y khoa đã có `--chi-lay` (đọc mã nguồn).
 MA_DANG_CHO_BATCH = 4
 CO_BATCH_BAT_DONG_BO = {"A12"}
+#: Cờ THÊM vào lệnh từng công cụ khi bác sĩ đã duyệt chi. A12 mặc định trần `--toi-da 200` đoạn (rào chi khi gọi tay):
+#: lượt duyệt chi 16/12/2026 («Kiểm qua Claude API … giải quyết các vấn đề còn lại») BỎ 2 đoạn cuối của đề cương BTM
+#: (202 đoạn, C201–C202 không được máy kiểm, chỉ in cảnh báo) — kiểm một phần mà gói duyệt báo «đã chạy». Trần chi của
+#: lượt đã do `tran_usd` của lời duyệt giữ ⇒ A12 chạy `--toi-da 0` (kiểm HẾT đoạn).
+CO_THEM_KHI_DUYET = {"A12": ["--toi-da", "0"]}
 # Dấu hiệu cầu nối y khoa từ chối gọi — so CHỮ THƯỜNG. 21/11/2026: cầu nối dùng theo tín dụng tài khoản; hết tín dụng ⇒
 # `api_claude_nc.HetTinDung` («HẾT TÍN DỤNG»). Trần tháng chỉ còn khi biến môi trường OS đặt (kiểm thử/khoá khẩn cấp).
 DAU_HIEU_HET_TIN_DUNG = ("hết tín dụng", "hettindung")
@@ -518,7 +523,7 @@ def chay_de_cuong(can: List[Dict[str, Any]], goc_mea: Path = GOC_MEA,
         except OSError:
             truoc_mtime = None
         tep = goc_mea / "tools" / CONG_CU_DE_CUONG[x["loai"]]
-        lenh = [py, str(tep), "--study", x["study"], "--goi-api"]
+        lenh = [py, str(tep), *CO_THEM_KHI_DUYET.get(x["loai"], []), "--study", x["study"], "--goi-api"]
         batch = x["loai"] in CO_BATCH_BAT_DONG_BO and _co_batch_bat_dong_bo(tep)
         ma, duoi = chay(lenh + (["--batch"] if batch else []), goc_mea, GIAY_DE_CUONG)
         ghi_chu = ""
