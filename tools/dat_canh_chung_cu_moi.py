@@ -132,6 +132,20 @@ def da_xet_het(pmid: str, moi: list, da_xet: dict) -> bool:
     return {str(b.get("pmid")) for b in moi} <= da
 
 
+def nguon_chua_xet(pmid: str, moi: list, da_xet: dict) -> list:
+    """Nguồn mới của mục mà sổ đã xét CHƯA ghi (16/12/2026); mọi nguồn đều đã xét ⇒ trả cả danh sách.
+
+    Lỗi đo thật 16/12: mục 38852583 · 29422793 · 28631728 bác sĩ đã xét 12/12 (41201884 · 31320109 · 40628573) tự mở
+    lại đúng luật vì PubMed trả thêm nguồn chưa xét (40089151, 40518897 · 33317930, 30848854 · 39718517) — nhưng báo cáo
+    vẫn chọn trình nguồn ĐÃ xét (điểm cao nhất trên CẢ danh sách) ⇒ bác sĩ thấy lại đúng bài cũ, nguồn mới bị giấu.
+    Mục `can_cap_nhat` (mọi nguồn đã xét, mục chưa đóng) vẫn trình nguồn đã xét làm lời nhắc.
+    """
+    v = da_xet.get(str(pmid)) or {}
+    da = {str(x) for x in (v.get("pmid_moi_da_xet") or [])}
+    con = [b for b in moi if str(b.get("pmid")) not in da]
+    return con or list(moi)
+
+
 def _diem_bai_moi(b: dict) -> int:
     """Xếp ưu tiên đọc: guideline > SR/MA; càng mới càng cao. KHÔNG phải chất lượng."""
     pts = " ".join(b.get("pubtype") or []).lower()
@@ -316,7 +330,7 @@ def main() -> int:
         elif moi and da_xet_het(pm, moi, da_xet):
             n_da_xet += 1
         elif moi:
-            tot = max(moi, key=_diem_bai_moi)
+            tot = max(nguon_chua_xet(pm, moi, da_xet), key=_diem_bai_moi)
             ung_vien.append((_diem_bai_moi(tot), pm, m, tot))
         if i % 25 == 0:
             print(f"  …{i}/{len(ds)}")
@@ -376,8 +390,12 @@ def main() -> int:
             f"- **Nguồn tổng hợp mới hơn:** {tot['title']} — *{tot['journal']}*, "
             f"{tot['nam']} · PMID {tot['pmid']} · [{pts}] · {rut.get(tot['pmid'], '⚠️ chưa kiểm rút bài')}",
             f"  - **Kết luận nguyên văn (abstract):** {_ket_luan_tu_abstract(xml, tot['pmid'])}",
-            "",
         ]
+        da_truoc = [str(x) for x in ((da_xet.get(pm) or {}).get("pmid_moi_da_xet") or [])]
+        if da_truoc and str(tot["pmid"]) not in da_truoc:
+            dong.append(f"  - mục MỞ LẠI vì có nguồn chưa xét; bác sĩ đã xét "
+                        f"{(da_xet.get(pm) or {}).get('ngay') or '(không ghi ngày)'}: PMID {', '.join(da_truoc)}")
+        dong.append("")
     if len(ung_vien) > len(chon):
         dong += [f"_Còn {len(ung_vien) - len(chon)} mục khác có nguồn mới hơn — chạy lại với "
                  f"`--top {len(ung_vien)}` để xem đủ, hoặc đọc báo cáo kiem_chung_cu_vuot_qua._", ""]
