@@ -8345,6 +8345,91 @@ def bh191_endnote_cho_ranh_truoc_khi_ghi():
                   "lệnh ghi khác chờ giao dịch đóng; lượt nạp bỏ cả lượt khi chưa rảnh")
 
 
+def bh192_lan_chrome_chuan_hoa_url_ve_nen_tang_chinh_cua_nxb():
+    """16/12/2026 — hai lỗi định tuyến URL của làn Chrome làm bác sĩ bấm Cloudflare VÔ ÍCH trên 8 trang hiệp hội (phiên uỷ quyền
+    20261216-063443 · 20261216-080326): (1) bài Elsevier mà doi.org/linkinghub chuyển tới trang HIỆP HỘI (strokejournal.org,
+    heartandlung.org, eu-focus.europeanurology.com, oarsijournal.com, dldjournalonline.com, arthroplastyjournal.org, www.jtcvs.org)
+    — miền ngoài bảng ⇒ `toan-van` trả 3 sau khi bác sĩ đã qua Cloudflare; cùng bài trên ScienceDirect /pii/<PII gọn> lưu được
+    (PMID 38878052, 39343691, 37394226, 40912974); (2) bài Wiley DOM có URL phiếu `dom-pubs.pericles-prod.literatumonline.com`
+    (ngoài miền) trong khi `dom-pubs.onlinelibrary.wiley.com` lưu được (PMID 38922731, 32700442). Kiểm HÀNH VI ngoại tuyến trên
+    bảng điều khoản THẬT + cấu hình làn THẬT: (a) `chuan_hoa_url` đưa đúng URL đã lưu được; (b) `lenh_toan_van` chuẩn hoá TRƯỚC
+    `--kiem` (phép kiểm phạm vi thật `pham_vi_trang`) và in mã JS với URL mới; (c) hàng chờ dashboard + ứng viên khoảng trống mang
+    URL chuẩn hoá; (d) KHÔNG đổi khi NXB theo DOI không khớp hay trang hiệp hội đã có cấu hình (www.ajkd.org), và KHÔNG mở rộng
+    miền hiệp hội vào cấu hình làn."""
+    L = _nap(REPO / "tools/lan_chrome.py", "_bh192_lc")
+    P = _nap(REPO / "tools/phien_uy_quyen_chrome.py", "_bh192_puq")
+    D = _nap(REPO / "tools/doc_toan_van_co_nguoi.py", "_bh192_dtv")
+    for ten in ("chuan_hoa_url", "pii_elsevier", "_ham_chuan_hoa", "in_url_chuan_hoa"):
+        if not hasattr(L, ten):
+            return False, f"lan_chrome thiếu {ten} — không có bước chuẩn hoá URL ứng viên"
+    ch = L.doc_cau_hinh()
+    duoc = {L.NXB_ELSEVIER, L.NXB_WILEY}
+    if not duoc <= set(D.DIEU_KHOAN_NXB):
+        return False, f"tên NXB của luật chuẩn hoá ({sorted(duoc)}) lệch bảng DIEU_KHOAN_NXB — luật không bao giờ khớp"
+    da_do = [
+        ("38878052", "10.1016/j.jtcvs.2024.02.026", "https://www.jtcvs.org/article/S0022-5223(24)00361-1/fulltext",
+         "https://www.sciencedirect.com/science/article/pii/S0022522324003611"),
+        ("39343691", "10.1016/j.euf.2024.09.012", "https://eu-focus.europeanurology.com/article/S2405-4569(24)00181-0/fulltext",
+         "https://www.sciencedirect.com/science/article/pii/S2405456924001810"),
+        ("37394226", "10.1016/j.joca.2023.05.015", "https://www.oarsijournal.com/article/S1063-4584(23)00832-4/fulltext",
+         "https://www.sciencedirect.com/science/article/pii/S1063458423008324"),
+        ("40912974", "10.1016/j.ard.2025.08.021", "https://linkinghub.elsevier.com/retrieve/pii/S0003496725043201",
+         "https://www.sciencedirect.com/science/article/pii/S0003496725043201"),
+        ("38922731", "10.1111/dom.15724", "https://dom-pubs.pericles-prod.literatumonline.com/doi/10.1111/dom.15724",
+         "https://dom-pubs.onlinelibrary.wiley.com/doi/10.1111/dom.15724"),
+        ("32700442", "10.1111/dom.14148", "https://dom-pubs.pericles-prod.literatumonline.com/doi/10.1111/dom.14148",
+         "https://dom-pubs.onlinelibrary.wiley.com/doi/10.1111/dom.14148"),
+    ]
+    for pmid, doi, url, luu in da_do:
+        moi, ly, _ = L.chuan_hoa_url(url, doi, dtv=D, cau_hinh=ch)
+        if moi != luu or not ly:
+            return False, f"PMID {pmid}: {url} chuẩn hoá thành {moi!r}, phải là URL đã lưu được {luu}"
+        if P.pham_vi_trang(moi, doi, dtv=D, cau_hinh=ch, duoc=duoc)[0] != P.PV_DUOC:
+            return False, f"PMID {pmid}: URL chuẩn hoá {moi} không qua phép kiểm phạm vi thật của --kiem"
+    for host in ("www.strokejournal.org", "www.heartandlung.org", "eu-focus.europeanurology.com", "www.oarsijournal.com",
+                 "www.dldjournalonline.com", "www.arthroplastyjournal.org", "www.jtcvs.org"):
+        if L.tim_nxb(host, ch)[0] is not None:
+            return False, f"{host} đã vào cấu hình làn — luật là chuẩn hoá URL, không mở rộng miền hiệp hội (điều khoản riêng)"
+    giu = [("https://www.ajkd.org/article/S0272-6386(25)00039-3/fulltext", "10.1053/j.ajkd.2024.10.013"),
+           ("https://www.jtcvs.org/article/S0022-5223(24)00361-1/fulltext", "10.1097/JU.0000000000004321"),
+           ("https://dom-pubs.pericles-prod.literatumonline.com/doi/10.1080/x.1", "10.1080/x.1")]
+    for url, doi in giu:
+        if L.chuan_hoa_url(url, doi, dtv=D, cau_hinh=ch)[:2] != (url, ""):
+            return False, f"{url} (DOI {doi}) bị đổi URL dù NXB theo DOI không khớp / trang đã có cấu hình"
+
+    class _Phien:
+        url_kiem: list = []
+
+        def ket_noi_may(self, pmid):
+            return True, "giả"
+
+        def kiem(self, pmid, url, doi="", **_):
+            self.url_kiem.append(url)
+            return (0, "được") if P.pham_vi_trang(url, doi, dtv=D, cau_hinh=ch, duoc=duoc)[0] == P.PV_DUOC else (3, "từ chối")
+
+        def phien_mo(self):
+            return {"ma": "bh192"}
+
+    ph = _Phien()
+    pmid, doi, url, luu = da_do[0]
+    with contextlib.redirect_stdout(open(os.devnull, "w", encoding="utf-8")):
+        ma = L.lenh_toan_van(pmid, url, doi, None, 0, phien=ph, cau_hinh=ch, dtv=D)
+    if ma != L.MA_OK or ph.url_kiem != [luu]:
+        return False, f"toan-van trang hiệp hội: mã {ma}, --kiem xét {ph.url_kiem} — phải chuẩn hoá TRƯỚC --kiem sang {luu}"
+    chuan = L._ham_chuan_hoa(D, ch)
+    phieu = (f"| 1 | PMID {da_do[4][0]} | ✗ chưa có | mở {da_do[4][2]} trong Chrome |\n")
+    ds = L.dung_hang_cho([phieu], set(), set(), {}, {da_do[4][0]: da_do[4][1]}, chuan_hoa=chuan)
+    if not ds or ds[0]["url"] != da_do[4][3] or ds[0]["mien"] != "dom-pubs.onlinelibrary.wiley.com":
+        return False, f"hàng chờ dashboard không mang URL chuẩn hoá: {ds}"
+    hc = {"toan_van": {"do_duoc": True}, "phieu": [{"chu_de": "bh192", "khoang_trong": [{"ung_vien": [
+        {"pmid": "1", "doi": "10.1016/S0140-6736(24)01234-5", "toan_van": "chua"}]}]}]}
+    kt = L.dung_hang_cho_khoang_trong(hc, chuan_hoa=chuan)
+    if not kt or kt[0]["url"] != "https://www.sciencedirect.com/science/article/pii/S0140673624012345":
+        return False, f"hàng chờ khoảng trống không mang URL chuẩn hoá: {kt}"
+    return True, ("Elsevier trang hiệp hội/linkinghub có PII ⇒ ScienceDirect, Wiley pericles-prod ⇒ onlinelibrary (đúng 6 URL đã lưu "
+                  "16/12); toan-van chuẩn hoá trước --kiem; hàng chờ mang URL mới; NXB lệch/trang đã có cấu hình giữ nguyên")
+
+
 def bh166_nut_command_mang_bit_thuc_thi_trong_index():
     """19/10 — nút «Chuyen Nhom Vao Thung Rac.command» gộp vào master với chế độ 100644: repo đặt core.fileMode=false
     nên `chmod +x` trên đĩa KHÔNG được git ghi lại; máy kéo về nhận tệp không có quyền chạy, bác sĩ bấm đúp không chạy.
@@ -13087,6 +13172,7 @@ BAI_HOC = [
     ("BH189", "14/12", "Cờ «EndNote KẸT GHI» chỉ do backend THẬT ghi/xoá (chốt BH165 ngoài pytest dùng EndNote giả nhập im lặng ⇒ ghi «kẹt ghi» vào ~/.ebm-endnote-ket-ghi.json lúc 20:05/20:29 ⇒ hòm việc 🔴, cửa ghi chặn ghi thật, BH169 đỏ theo; EndNote giả nhập được sẽ xoá cờ thật): điểm báo gác la_backend_that, lượt chốt cách ly tệp cờ", bh189_ket_ghi_endnote_chi_do_backend_that),
     ("BH190", "15/12", "EndNote mở hộp thoại modal «Database Is Read-Only» / «Database error … write access» khi OneDrive đồng bộ thư viện (lệnh nhập chạy không lỗi mà không lưu 0/25) mà giác quan chỉ báo «kẹt ghi» chung chung: đọc CHỈ ĐỌC hộp thoại qua System Events ⇒ nguyen_nhan + cách chữa OK → OneDrive xanh → ⌘Q; không đo được ⇒ ⚪; cửa ghi chặn; hòm việc 🔴; lượt chốt tắt phép đo sống", bh190_endnote_hop_thoai_database_read_only),
     ("BH191", "15/12", "Lệnh NHẬP EndNote phát ra khi EndNote còn ghi việc nền của chủ đề trước (gắn PDF, Abstract, chỉ mục pdb.eni) ⇒ hộp thoại «Database error … write access», nhập hụt 0/1 (2/4 chủ đề 15/12): cổng chờ rảnh — không sdb.nal · sdb.eni/pdb.eni yên ≥ 45 giây · không bị khoá, quá 15 phút bỏ lượt không ghi; lệnh ghi khác chờ giao dịch đóng", bh191_endnote_cho_ranh_truoc_khi_ghi),
+    ("BH192", "16/12", "Làn Chrome đưa bác sĩ tới trang bị từ chối: Elsevier qua doi.org/linkinghub tới trang HIỆP HỘI ngoài bảng (7 miền, toan-van trả 3 sau khi bác sĩ đã qua Cloudflare) và Wiley trên dom-pubs.pericles-prod.literatumonline.com: chuẩn hoá URL theo NXB của DOI ⇒ ScienceDirect /pii/<PII gọn> · *.onlinelibrary.wiley.com, không mở rộng miền hiệp hội", bh192_lan_chrome_chuan_hoa_url_ve_nen_tang_chinh_cua_nxb),
     ("BH166", "19/10", "Nút bấm đúp .command mang bit thực thi TRONG INDEX (core.fileMode=false nuốt chmod +x); pre-commit chặn tệp .command 100644", bh166_nut_command_mang_bit_thuc_thi_trong_index),
     ("BH167", "21/10", "Nhóm EndNote đo THEO group_id trên bản sao sdb.eni (AppleScript gọi theo tên trả HỢP nhóm trùng tên ⇒ «1 nhóm 9 bài»); ghi vào tên đang có ≥2 nhóm bị từ chối", bh167_endnote_nhom_trung_ten_do_theo_group_id),
     ("BH168", "23/10", "Skill tài khoản: gương cục bộ (~/.claude/skills/synced, dừng 02/10) cũ hơn ZIP cùng nội dung ⇒ ⚪ không đo được thay vì «21 skill CŨ» đỏ giả; repo đổi sau đóng gói vẫn «cập nhật»", bh168_skill_tai_khoan_guong_cuc_bo_lac_hau),

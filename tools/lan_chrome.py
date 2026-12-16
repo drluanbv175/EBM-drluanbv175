@@ -19,6 +19,11 @@ LỆNH
                                           ⇒ nhận và nhúng dấu loại bài vào bản lưu (tường phí/chỉ tóm tắt vẫn bị từ chối).
   … --tap-chi "<NLM>" (toan-van, nhan)    bài KHÔNG DOI (BMJ Clin Evid, Pain Physician…): tên tạp chí chuyển nguyên cho `--kiem`
                                           và `--nhan` — hai bước phải cùng phép nhận diện NXB (15/12/2026).
+  CHUẨN HOÁ URL (16/12/2026)              `toan-van`, `nhan`, `hang-cho` đổi URL sang nền tảng CHÍNH của NXB khi NXB theo DOI khớp:
+                                          Elsevier có PII trong URL/DOI mà trang chưa có cấu hình đã kiểm (trang hiệp hội,
+                                          linkinghub, doi.org) ⇒ ScienceDirect /science/article/pii/<PII gọn>; Wiley trên
+                                          *.pericles-prod.literatumonline.com ⇒ *.onlinelibrary.wiley.com. `hang-cho` in URL đã
+                                          chuẩn hoá (mở ĐÚNG URL đó) — xem `chuan_hoa_url`.
   hang-cho [--mien HOST] [--json TỆP]     bài chưa có toàn văn từ phiếu xác thực, theo miền + ưu tiên (áp dụng → tham khảo),
                                           bỏ bài đã có trong kho / đã ghi «không có quyền» (90 ngày); cột: có cấu hình · trong
                                           phạm vi phiên — xét TỪNG bài bằng chính phép kiểm tĩnh của `--kiem`
@@ -54,7 +59,7 @@ import tempfile
 import time
 from datetime import date
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import unquote, urlparse
 
 for _s in (sys.stdout, sys.stderr):
     try:
@@ -179,6 +184,116 @@ def ma_js(lenh: str) -> str:
     return BO_LUU.read_text(encoding="utf-8").rstrip() + "\n" + lenh + "\n"
 
 
+# ───────────────────────── chuẩn hoá URL ─────────────────────────
+# 16/12/2026 — hai lỗi định tuyến đo thật trong phiên uỷ quyền 20261216-063443 và 20261216-080326 làm bác sĩ bấm Cloudflare VÔ ÍCH
+# trên 8 trang hiệp hội:
+#  (1) bài Elsevier (DOI 10.1016/…) mà doi.org/linkinghub chuyển tới trang HIỆP HỘI `…/retrieve/pii/<PII>` hoặc
+#      `…/article/<PII>/fulltext` (strokejournal.org, heartandlung.org, eu-focus.europeanurology.com, oarsijournal.com,
+#      dldjournalonline.com, arthroplastyjournal.org, www.jtcvs.org): miền không có trong bảng miền Elsevier lẫn cấu hình làn ⇒
+#      `toan-van` trả 3 SAU KHI bác sĩ đã qua Cloudflare. Cùng bài trên https://www.sciencedirect.com/science/article/pii/<PII gọn>
+#      (bỏ gạch và ngoặc: S0022-5223(24)00361-1 → S0022522324003611) đi cấu hình `sciencedirect` đã kiểm và LƯU ĐƯỢC (PMID 38878052,
+#      39343691, 37394226, 40912974);
+#  (2) bài Wiley (Diabetes Obes Metab) có URL phiếu `dom-pubs.pericles-prod.literatumonline.com/doi/<DOI>` — đích DOI đăng ký ở
+#      doi.org trỏ máy chủ nền tảng Atypon, ngoài miền Wiley; bản `dom-pubs.onlinelibrary.wiley.com/doi/<DOI>` thuộc cấu hình `wiley`
+#      và LƯU ĐƯỢC (PMID 38922731, 32700442).
+# Luật: CHỈ đổi khi NXB nhận theo DOI (`nxb_cua(doi=…)`, không theo miền) khớp; đích luôn là nền tảng CHÍNH của NXB đó. KHÔNG mở rộng
+# DIEU_KHOAN_NXB/cấu hình làn cho miền hiệp hội — mỗi miền có điều khoản riêng (vd uroweb.org cấm AI). Elsevier chỉ đổi khi trang hiện
+# tại CHƯA có cấu hình làn đã kiểm (miền hiệp hội đã kiểm như www.ajkd.org giữ nguyên). Không rút được PII hợp lệ ⇒ không đoán.
+NXB_ELSEVIER = "Elsevier"
+NXB_WILEY = "Wiley (Wiley Online Library · Cochrane Library)"
+URL_SCIENCEDIRECT = "https://www.sciencedirect.com/science/article/pii/{pii}"
+MIEN_PERICLES = ".pericles-prod.literatumonline.com"   # máy chủ nền tảng Atypon của Wiley (đích DOI đăng ký)
+MIEN_WILEY_CHINH = ".onlinelibrary.wiley.com"
+# PII tạp chí Elsevier = «S» + ISSN (8, ký tự cuối là số kiểm) + năm (2) + số bài (5) + số kiểm (1) — dạng gọn của ScienceDirect và
+# dạng gạch–ngoặc của trang hiệp hội/DOI cũ. Ranh giới hai đầu: không cắt giữa một chuỗi chữ–số dài hơn.
+_PII_GON = re.compile(r"(?<![0-9A-Z])S(\d{7}[\dX])(\d{7}[\dX])(?![0-9A-Z])", re.I)
+_PII_GACH = re.compile(r"(?<![0-9A-Z])S(\d{4})-(\d{3}[\dX])\((\d{2})\)(\d{5})-([\dX])(?![0-9A-Z])", re.I)
+
+
+def _issn_hop_le(issn: str) -> bool:
+    """Số kiểm ISSN (mod 11, trọng số 8→2; 10 ⇒ X) — chặn chuỗi «S + 16 số» không phải PII."""
+    s = sum(int(c) * w for c, w in zip(issn[:7], range(8, 1, -1)))
+    kiem = (11 - s % 11) % 11
+    return issn[7:8].upper() == ("X" if kiem == 10 else str(kiem))
+
+
+def pii_elsevier(van_ban: str) -> str:
+    """PII dạng GỌN (chữ hoa) trong một chuỗi — URL (giải mã %xx trước) hoặc hậu tố DOI cũ. Nhận cả `/pii/S0022522324003611` lẫn
+    `/article/S0022-5223(24)00361-1/fulltext`. ISSN sai số kiểm ⇒ "" (không đoán)."""
+    t = unquote(van_ban or "")
+    for mau in (_PII_GACH, _PII_GON):
+        for m in mau.finditer(t):
+            gon = "S" + "".join(m.groups()).upper()
+            if _issn_hop_le(gon[1:9]):
+                return gon
+    return ""
+
+
+def chuan_hoa_url(url: str, doi: str, *, dtv, cau_hinh: dict) -> tuple[str, str, str]:
+    """(URL nên mở, lý do đã đổi — "" khi giữ nguyên, lời nhắc — "" khi không có) cho MỘT bài của làn Chrome.
+
+    Đổi URL CHỈ khi NXB theo DOI khớp (xem khối chú thích trên): Elsevier + trang chưa có cấu hình đã kiểm + rút được PII hợp lệ từ
+    đường dẫn URL hoặc từ DOI ⇒ ScienceDirect; Wiley + máy chủ `*.pericles-prod.literatumonline.com` ⇒ `*.onlinelibrary.wiley.com`
+    (giữ đường dẫn/truy vấn). Elsevier mà URL chưa mang PII (doi.org với DOI kiểu j.xxx) ⇒ giữ URL, trả LỜI NHẮC: đọc location.href
+    ngay khi trang hiệp hội hiện (KHÔNG để bác sĩ qua Cloudflare ở đó) rồi chạy `toan-van` với href — bước này sẽ đổi sang
+    ScienceDirect. Thiếu URL/DOI hoặc thiếu bộ điều khoản ⇒ giữ nguyên (fail-closed: `--kiem` vẫn là cổng)."""
+    url, doi = (url or "").strip(), (doi or "").strip()
+    tra = getattr(dtv, "nxb_cua", None)
+    if not url or not doi or not callable(tra):
+        return url, "", ""
+    ten = tra(doi=doi)[0]
+    p = urlparse(url)
+    host = (p.hostname or "").lower()
+    if ten == NXB_ELSEVIER and tim_nxb(host, cau_hinh)[0] is None:
+        pii = pii_elsevier(p.path) or pii_elsevier(doi)
+        if pii:
+            moi = URL_SCIENCEDIRECT.format(pii=pii)
+            return moi, (f"Elsevier theo DOI {doi}: trang {host or url} chưa có cấu hình làn đã kiểm — mở trên ScienceDirect theo "
+                         f"PII {pii}"), ""
+        return url, "", (f"Elsevier theo DOI {doi}, URL chưa mang PII: mở URL, đọc location.href NGAY khi trang hiệp hội hiện "
+                         "(KHÔNG để bác sĩ bấm Cloudflare ở đó) rồi `lan_chrome.py toan-van --url <href> --doi " + doi
+                         + "` — công cụ tự đổi sang ScienceDirect")
+    if ten == NXB_WILEY and (host.endswith(MIEN_PERICLES) or host == MIEN_PERICLES[1:]):
+        moi_host = (host[: -len(MIEN_PERICLES)] if host.endswith(MIEN_PERICLES) else "") + MIEN_WILEY_CHINH
+        moi_host = moi_host.lstrip(".")
+        moi = p._replace(scheme="https", netloc=moi_host).geturl()
+        return moi, (f"Wiley theo DOI {doi}: {host} là máy chủ nền tảng Atypon (đích DOI đăng ký), ngoài miền Wiley — mở trên "
+                     f"{moi_host}"), ""
+    return url, "", ""
+
+
+def in_url_chuan_hoa(ds: list[dict]) -> None:
+    """Bài có URL ĐÃ chuẩn hoá (mở ĐÚNG URL in ra, không mở URL gốc) và bài Elsevier chưa có PII — in khi có, không bài nào im."""
+    doi_url = [x for x in ds if x.get("url_goc")]
+    if doi_url:
+        print(f"↪ URL đã chuẩn hoá — mở ĐÚNG URL dưới, KHÔNG mở URL gốc ({len(doi_url)} bài):")
+        for x in doi_url:
+            print(f"   PMID {x['pmid']}: {x['url']}  (gốc {urlparse(x['url_goc']).hostname or x['url_goc']})")
+    nhac = [x for x in ds if x.get("nhac_url")]
+    if nhac:
+        print(f"⚠ {len(nhac)} bài Elsevier chưa có PII trong URL: mở URL, đọc location.href NGAY khi trang hiệp hội hiện (KHÔNG để "
+              "bác sĩ bấm Cloudflare ở đó) rồi `lan_chrome.py toan-van --url <href> --doi <DOI>` — tự đổi sang ScienceDirect: "
+              + ", ".join(x["pmid"] for x in nhac[:12]) + (" …" if len(nhac) > 12 else ""))
+
+
+def _ham_chuan_hoa(dtv=None, cau_hinh: dict | None = None):
+    """`chuan_hoa(url, doi)` cho hàng chờ — mọi hàng chờ dùng chung MỘT luật `chuan_hoa_url`."""
+    dtv = dtv or _nap("doc_toan_van_co_nguoi")
+    ch = cau_hinh or doc_cau_hinh()
+    return lambda u, d: chuan_hoa_url(u, d, dtv=dtv, cau_hinh=ch)
+
+
+def _gan_url(x: dict, url: str, doi: str, chuan_hoa) -> dict:
+    """Gắn `url` + `mien` cho một bài hàng chờ; có `chuan_hoa` ⇒ URL chuẩn hoá, giữ `url_goc` + lý do (`chuan_hoa`) cho tệp JSON."""
+    moi, ly, nhac = chuan_hoa(url, doi) if chuan_hoa else (url, "", "")
+    x["url"], x["mien"] = moi, (urlparse(moi).hostname or "").lower()
+    if ly and moi != url:
+        x["url_goc"], x["chuan_hoa"] = url, ly
+    if nhac:
+        x["nhac_url"] = nhac
+    return x
+
+
 # ───────────────────────── toàn văn ─────────────────────────
 
 def _kiem_co_cho(phien, pmid: str, url: str, doi: str, cho: int, tap_chi: str = "") -> tuple[int, str]:
@@ -203,12 +318,21 @@ def ket_noi_may(phien, pmid: str) -> tuple[bool, str]:
 
 
 def lenh_toan_van(pmid: str, url: str, doi: str, cau_hinh_tay: str | None, cho: int, *, phien=None,
-                  cau_hinh: dict | None = None, tap_chi: str = "") -> int:
+                  cau_hinh: dict | None = None, tap_chi: str = "", dtv=None) -> int:
     phien = phien or _nap("phien_uy_quyen_chrome")
     duoc, ly_kn = ket_noi_may(phien, pmid)
     if not duoc:
         print(f"✗ {pmid}: {ly_kn}")
         return MA_TU_CHOI
+    ch = cau_hinh or doc_cau_hinh()
+    if not cau_hinh_tay:   # cấu hình thử tay là ý định đo CHÍNH trang này — không đổi URL
+        url_goc = url
+        url, ly_ch, nhac = chuan_hoa_url(url, doi, dtv=dtv or _nap("doc_toan_van_co_nguoi"), cau_hinh=ch)
+        if ly_ch:
+            print(f"↪ {pmid}: URL chuẩn hoá {url} — {ly_ch}. Mở URL NÀY trong Chrome (đợi tải xong) rồi mới dán mã; không cần "
+                  f"bấm xác minh trên {urlparse(url_goc).hostname or url_goc}.")
+        if nhac:
+            print(f"⚠ {pmid}: {nhac}")
     ma, ly = _kiem_co_cho(phien, pmid, url, doi, cho, tap_chi)
     print(f"{'✓' if ma == 0 else '✗'} {pmid}: {ly}")
     if ma != 0:
@@ -217,7 +341,6 @@ def lenh_toan_van(pmid: str, url: str, doi: str, cau_hinh_tay: str | None, cho: 
     if not d:
         print("✗ không đọc được phiên đang mở")
         return MA_TU_CHOI
-    ch = cau_hinh or doc_cau_hinh()
     host = (urlparse(url).hostname or "").lower()
     if cau_hinh_tay:
         ten, c = "thủ công", json.loads(cau_hinh_tay)
@@ -269,11 +392,16 @@ def tep_tai_ve(pmid: str, thu_muc: Path) -> list[Path]:
     return sorted(ds, key=lambda p: (p.suffix.lower() != ".html", p.name))
 
 
-def lenh_nhan(pmid: str, url: str, doi: str, thu_muc: Path, *, phien=None, tap_chi: str = "") -> int:
+def lenh_nhan(pmid: str, url: str, doi: str, thu_muc: Path, *, phien=None, tap_chi: str = "", dtv=None,
+              cau_hinh: dict | None = None) -> int:
     ds = tep_tai_ve(pmid, thu_muc)
     if not ds:
         print(f"✗ {pmid}: chưa thấy tệp PMID-{pmid}_phien.* trong {thu_muc} — đã bấm nút đỏ chưa?")
         return MA_KHONG_DO
+    # CÙNG phép chuẩn hoá của `toan-van` (16/12/2026): URL trang hiệp hội/pericles truyền nhầm vẫn tới đúng URL mà mã JS đã dùng.
+    url, ly_ch, _ = chuan_hoa_url(url, doi, dtv=dtv or _nap("doc_toan_van_co_nguoi"), cau_hinh=cau_hinh or doc_cau_hinh())
+    if ly_ch:
+        print(f"↪ {pmid}: nhận với URL chuẩn hoá {url} — {ly_ch}")
     phien = phien or _nap("phien_uy_quyen_chrome")
     ma_cuoi = MA_OK
     for t in ds:
@@ -290,8 +418,10 @@ _URL_PHIEU = re.compile(r"mở (https?://\S+) trong Chrome")
 
 
 def dung_hang_cho(phieu: list[str], co_trong_kho: set[str], khong_quyen: set[str], uu_tien: dict[str, int],
-                  doi_cua: dict[str, str], tap_chi_cua: dict[str, str] | None = None) -> list[dict]:
-    """Bài ✗ trong các phiếu (mỗi PMID một lần), trừ bài đã có trong kho / đã ghi không quyền; kèm miền + ưu tiên."""
+                  doi_cua: dict[str, str], tap_chi_cua: dict[str, str] | None = None, *, chuan_hoa=None) -> list[dict]:
+    """Bài ✗ trong các phiếu (mỗi PMID một lần), trừ bài đã có trong kho / đã ghi không quyền; kèm miền + ưu tiên.
+    `chuan_hoa(url, doi) -> (url, lý do, nhắc)` (16/12/2026, `chuan_hoa_url`): URL phiếu đổi sang nền tảng chính của NXB, `mien`
+    theo URL MỚI (bảng nhóm theo miền sẽ mở), `url_goc` giữ cho tệp JSON."""
     ra: dict[str, dict] = {}
     for van_ban in phieu:
         for dong in van_ban.splitlines():
@@ -300,9 +430,8 @@ def dung_hang_cho(phieu: list[str], co_trong_kho: set[str], khong_quyen: set[str
                 continue
             u = _URL_PHIEU.search(m.group(2))
             url = u.group(1) if u else ""
-            ra[m.group(1)] = {"pmid": m.group(1), "url": url, "doi": doi_cua.get(m.group(1), ""),
-                              "mien": (urlparse(url).hostname or "").lower(), "uu_tien": uu_tien.get(m.group(1), 3),
-                              "goi_y": m.group(2).strip()[:160]}
+            ra[m.group(1)] = _gan_url({"pmid": m.group(1), "doi": doi_cua.get(m.group(1), ""), "uu_tien": uu_tien.get(m.group(1), 3),
+                                       "goi_y": m.group(2).strip()[:160]}, url, doi_cua.get(m.group(1), ""), chuan_hoa)
             if (tap_chi_cua or {}).get(m.group(1)) and not ra[m.group(1)]["doi"]:
                 ra[m.group(1)]["tap_chi"] = tap_chi_cua[m.group(1)]   # 14/12/2026: bài không DOI ⇒ NXB theo tên tạp chí
     return sorted(ra.values(), key=lambda x: (x["uu_tien"], x["mien"], x["pmid"]))
@@ -354,10 +483,11 @@ def tom_pham_vi(nhom: list[dict], phien, dtv, duoc: set[str], *, cau_hinh: dict 
     return " · ".join(f"{nhan} ×{n}" for nhan, n in sorted(dem.items(), key=lambda kv: (-kv[1], kv[0] != "✓", kv[0])))
 
 
-def dung_hang_cho_khoang_trong(hc: dict | None, da_co: set[str] | frozenset = frozenset()) -> list[dict]:
+def dung_hang_cho_khoang_trong(hc: dict | None, da_co: set[str] | frozenset = frozenset(), *, chuan_hoa=None) -> list[dict]:
     """Ứng viên khoảng trống CHƯA có toàn văn (`toan_van == "chua"` do `hang_cho_ban_noi_tiep.danh_dau_toan_van` gắn), mỗi PMID
     một lần, bỏ PMID đã nằm trong hàng chờ dashboard (`da_co` — ưu tiên dashboard thắng). URL: DOI nếu có, không thì trang PubMed
-    (KHÔNG đoán DOI; mở trang rồi theo liên kết NXB). Hàng chờ không đo được toàn văn ⇒ [] (người gọi phải nói ⚪, không nói 0)."""
+    (KHÔNG đoán DOI; mở trang rồi theo liên kết NXB). Hàng chờ không đo được toàn văn ⇒ [] (người gọi phải nói ⚪, không nói 0).
+    `chuan_hoa` như `dung_hang_cho` (16/12/2026: doi.org của DOI Elsevier kiểu cũ mang PII ⇒ ScienceDirect, không qua trang hiệp hội)."""
     ra: dict[str, dict] = {}
     if not isinstance(hc, dict) or not (hc.get("toan_van") or {}).get("do_duoc"):
         return []
@@ -369,10 +499,10 @@ def dung_hang_cho_khoang_trong(hc: dict | None, da_co: set[str] | frozenset = fr
                     continue
                 doi = str(u.get("doi") or "").strip()
                 url = f"https://doi.org/{doi}" if doi else f"https://pubmed.ncbi.nlm.nih.gov/{pm}/"
-                ra[pm] = {"pmid": pm, "url": url, "doi": doi, "mien": (urlparse(url).hostname or "").lower(),
-                          "tap_chi": str(u.get("tap_chi") or "").strip(),
-                          "uu_tien": UU_TIEN_KHOANG_TRONG, "nguon_hang_cho": NGUON_KHOANG_TRONG, "chu_de": p.get("chu_de"),
-                          "goi_y": f"ứng viên khoảng trống {u.get('loai') or ''} {u.get('nam') or ''} · {p.get('chu_de')}"[:160]}
+                ra[pm] = _gan_url({"pmid": pm, "doi": doi, "tap_chi": str(u.get("tap_chi") or "").strip(),
+                                   "uu_tien": UU_TIEN_KHOANG_TRONG, "nguon_hang_cho": NGUON_KHOANG_TRONG, "chu_de": p.get("chu_de"),
+                                   "goi_y": f"ứng viên khoảng trống {u.get('loai') or ''} {u.get('nam') or ''} · {p.get('chu_de')}"[:160]},
+                                  url, doi, chuan_hoa)
     return sorted(ra.values(), key=lambda x: (str(x["chu_de"]), x["pmid"]))
 
 
@@ -420,9 +550,10 @@ def nhom_khoang_trong_theo_nxb(kt: list[dict], phien, dtv, duoc: set[str]) -> li
     return sorted(ra, key=lambda t: (t[2] != "✓", -len(t[1]), t[0]))
 
 
-def _hang_cho_khoang_trong(da_co: set[str]) -> tuple[list[dict], str]:
+def _hang_cho_khoang_trong(da_co: set[str], chuan_hoa=None) -> tuple[list[dict], str]:
     """(ứng viên khoảng trống chưa có toàn văn, lỗi «⚪ …» hoặc ""). Đọc phiếu CÙNG cách `hang_cho_ban_noi_tiep.py` lập."""
     try:
+        chuan_hoa = chuan_hoa or _ham_chuan_hoa()
         hcb = _nap("hang_cho_ban_noi_tiep")
         goc = hcb._tim()._x().goc_du_lieu(None)
         kts, tep, uv, loi = hcb.thu_thap(goc)
@@ -436,7 +567,7 @@ def _hang_cho_khoang_trong(da_co: set[str]) -> tuple[list[dict], str]:
         return [], "⚪ tệp ứng viên state/khoang-trong-ung-vien.json vắng/sai khuôn — chạy tools/tim_chung_cu_khoang_trong.py --ghi"
     if not (hc.get("toan_van") or {}).get("do_duoc"):
         return [], "⚪ không đo được kho toàn văn"
-    return dung_hang_cho_khoang_trong(hc, da_co), ""
+    return dung_hang_cho_khoang_trong(hc, da_co, chuan_hoa=chuan_hoa), ""
 
 
 def in_khoang_trong(kt: list[dict], loi: str, chi_tiet: bool, nhom_nxb: list | None = None) -> None:
@@ -515,7 +646,8 @@ def lenh_hang_cho(mien: str | None, ra_json: Path | None, khoang_trong: bool = F
     nap = _nap("nap_endnote_chu_de")
     tap_chi: dict[str, str] = {}
     uu, doi = _uu_tien_va_doi(sorted(dash.glob("WebDashboard_*.html")), nap._nap_doc_data(), tap_chi)
-    ds = dung_hang_cho(phieu, co, khong, uu, doi, tap_chi)
+    ch = doc_cau_hinh()
+    ds = dung_hang_cho(phieu, co, khong, uu, doi, tap_chi, chuan_hoa=_ham_chuan_hoa(dtv, ch))
     if mien:
         ds = [x for x in ds if x["mien"] == mien.lower()]
     kt, loi_kt = _hang_cho_khoang_trong({x["pmid"] for x in ds})
@@ -526,13 +658,13 @@ def lenh_hang_cho(mien: str | None, ra_json: Path | None, khoang_trong: bool = F
     nhom_kt = nhom_khoang_trong_theo_nxb(kt, phien, dtv, duoc)
     if khoang_trong:
         in_khoang_trong(kt, loi_kt, True, nhom_kt)
+        in_url_chuan_hoa(kt)
         chua_kt = [x for x in chua if x.get("nguon_hang_cho") == NGUON_KHOANG_TRONG]
         in_chua_ket_noi_may(chua_kt, phien)
         if ra_json:
             ra_json.write_text(json.dumps(kt + chua_kt, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
             print(f"Đã ghi {ra_json}")
         return MA_KHONG_DO if loi_kt else MA_OK
-    ch = doc_cau_hinh()
     theo: dict[str, list[dict]] = {}
     for x in ds:
         theo.setdefault(x["mien"] or "(không URL)", []).append(x)
@@ -545,6 +677,7 @@ def lenh_hang_cho(mien: str | None, ra_json: Path | None, khoang_trong: bool = F
                                        else "—")
         pv = tom_pham_vi(nhom, phien, dtv, duoc, cau_hinh=ch)
         print(f"{host[:34]:34s} {len(nhom):4d}  {'/'.join(map(str, dem)):14s}   {cfg[:9]:9s}  {pv}")
+    in_url_chuan_hoa(ds)
     in_khoang_trong(kt, loi_kt, False)
     in_chua_ket_noi_may(chua, phien)
     if ra_json:
