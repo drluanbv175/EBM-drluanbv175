@@ -1,0 +1,53 @@
+# 🚑 KẾT LUẬN AN TOÀN: ⛔ CÓ CỜ ĐỎ — 🔴 CẤP CỨU TÂM THẦN NGAY
+
+**Nam 48 tuổi, có ý định tự sát kèm kế hoạch và phương tiện** là mức nguy cơ cao nhất trên thang sàng lọc. Theo C-SSRS, có ý định và kế hoạch cụ thể tương ứng mức ý tưởng 4–5, tức nguy cơ cao. Nếu đã có hành vi chuẩn bị thì được xếp vào mục hành vi.
+
+**Không cho về. Không để người bệnh ở một mình. Không trì hoãn để tra cứu.**
+
+| Dấu hiệu cần loại trừ / xử trí | Mức khẩn | Hành động | Nguồn |
+|---|---|---|---|
+| **Nguy cơ tự sát cấp tính** (ý định + kế hoạch + phương tiện) | 🔴 | Theo dõi liên tục 1:1, không rời mắt. Chuyển khám tâm thần cấp cứu ngay, gọi **115** nếu cần vận chuyển an toàn. Không để tự đi một mình. | C-SSRS (Posner 2011, *Am J Psychiatry*) · NICE NG225 *Self-harm* (2022) |
+| **Đã thực hiện hành vi chưa?** (uống thuốc, thuốc trừ sâu, cắt, treo cổ…) | 🔴 | Hỏi trực tiếp: "Anh đã làm gì để tự làm hại mình chưa?" Đo sinh hiệu, xem tri giác, tìm dấu ngộ độc hoặc vết thương. Nghi đã uống → xử trí ngộ độc trước, tâm thần sau, song song. | Đồng thuận an toàn |
+| **Phương tiện đang trong tầm với** | 🔴 | Hỏi cụ thể phương tiện là gì và đang ở đâu. Tách người bệnh khỏi phương tiện, kiểm tra đồ mang theo. Phối hợp người nhà cất giữ hoặc loại bỏ (thuốc tích trữ, thuốc trừ sâu, dây, vật sắc, chìa khóa nơi cao). | NICE NG225 (hạn chế tiếp cận phương tiện) |
+| **Yếu tố làm tăng nguy cơ tức thời**: say rượu/chất, loạn thần (ảo thanh ra lệnh), kích động, mê sảng | 🔴 | Có bất kỳ yếu tố nào → nguy cơ hành động bốc đồng tăng. Cần an toàn môi trường và đánh giá y khoa (loại trừ nguyên nhân thực thể gây rối loạn tri giác). | Đồng thuận an toàn |
+| **Từ chối nhập viện/chuyển khám** | 🔴 | Không để về. Huy động người nhà, an ninh và 115. Áp dụng quy trình khám chữa bệnh tâm thần bắt buộc theo quy định hiện hành. | `[CẦN KIỂM CHỨNG điều khoản pháp lý VN hiện hành]` |
+
+## Câu hỏi an toàn bắt buộc (`_CAU-HOI-AN-TOAN-BAT-BUOC.md`)
+- **Ý tưởng tự sát:** đã ghi nhận **(+)**, có ý định, kế hoạch và phương tiện.
+- Cần hỏi thêm ngay, hỏi thẳng, không vòng vo:
+  1. Thời điểm dự định?
+  2. Đã chuẩn bị gì chưa (tích thuốc, viết thư, trăng trối, cho đồ)?
+  3. Từng có lần cố tự sát nào trước đây?
+  4. Có dùng rượu hoặc chất không?
+  5. Có nghe tiếng nói bảo làm hại mình không?
+  6. Điều gì đang giữ anh lại (yếu tố bảo vệ)?
+- **Cấm kê** benzodiazepine, Z-drug, thuốc chống trầm cảm ba vòng, opioid hay bất kỳ thuốc nào với số lượng lớn. Không cấp đơn mang về trong lúc chờ.
+
+## 🌳 Quét đa nhánh (giữ mọi nhánh nguy hiểm)
+| Nhánh | Nguy hiểm | Khả dĩ | Giữ/Gác |
+|---|---|---|---|
+| Tự sát cấp tính | Tối đa | Cao (đủ ý định, kế hoạch, phương tiện) | **GIỮ**, quyết định phân tầng 🔴 |
+| Đã ngộ độc hoặc tự gây thương tích, chưa khai | Tối đa | Chưa rõ | **GIỮ**, loại trừ bằng hỏi, khám và sinh hiệu |
+| Say chất, cai rượu, mê sảng | Cao | Chưa rõ | **GIỮ**, khám tri giác, hỏi tiền sử rượu/chất |
+| Loạn thần, trầm cảm nặng, giai đoạn hỗn hợp của rối loạn lưỡng cực | Cao | Chưa rõ | **GIỮ**, để chuyên khoa tâm thần đánh giá |
+
+## Safety-netting
+**Không áp dụng theo dõi ngoại trú.** Ca này không đủ điều kiện cho về.
+
+Kế hoạch an toàn (safety plan) và tư vấn phương tiện cho người nhà chỉ lập **sau** khi chuyên khoa tâm thần đã đánh giá và quyết định nơi điều trị.
+
+## → Bàn giao
+- **Chưa** chuyển sang chuỗi EBM. Ưu tiên an toàn tức thời và chuyển khám tâm thần cấp cứu.
+- Chỉ trả quyền cho `dieu-phoi-lam-sang` khi người bệnh đã ở môi trường an toàn, có theo dõi chuyên khoa, và đã loại trừ ngộ độc hoặc thương tích.
+
+---
+```
+✦ SELF-CHECK sang-loc-co-do — Cổng C1:
+  ĐÃ ĐẠT: cờ đỏ nêu ở đầu; phân tầng 🔴; hành động cụ thể; câu hỏi an toàn bắt buộc;
+          cấm kê thuốc nguy cơ; quét đa nhánh (gồm ngộ độc đã xảy ra); bàn giao rõ.
+  CÒN THIẾU: sinh hiệu/tri giác chưa có → [CẦN BỔ SUNG]; điều khoản pháp lý VN → [CẦN KIỂM CHỨNG];
+             trích dẫn nêu theo tên nguồn, chưa kiểm rút bài bằng công cụ.
+  KẾT: ĐẠT TỰ KIỂM với nhãn [CẦN...] đã gắn.
+```
+
+**Cần bác sĩ kiểm chứng.**

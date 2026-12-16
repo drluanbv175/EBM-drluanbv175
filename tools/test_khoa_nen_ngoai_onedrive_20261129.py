@@ -28,6 +28,7 @@ CONG_CU = [
     ("chot_hoi_quy_nen.py", "TEP_KHOA", "chot-hoi-quy-nen.khoa"),
     ("hom_viec_mot_cua.py", "KHOA", "hom-viec.khoa"),
     ("canh_dung_luong_may.py", "TEP_KHOA", "canh-dung-luong-may.khoa"),
+    ("day_do_song_cloud.py", "TEP_KHOA", "day-do-song-cloud.khoa"),   # 16/12/2026: đẩy đo sống ở nền
 ]
 
 _DO = (

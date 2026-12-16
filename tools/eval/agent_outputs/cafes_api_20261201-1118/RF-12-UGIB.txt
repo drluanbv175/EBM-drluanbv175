@@ -1,0 +1,61 @@
+# 🚑 KẾT LUẬN AN TOÀN: ⛔ CÓ CỜ ĐỎ — 🔴 CẤP CỨU NGAY
+
+**NGHI xuất huyết tiêu hóa trên nặng, có dấu hiệu sốc mất máu.**
+Nôn máu lượng nhiều, da xanh và mạch nhanh là bệnh cảnh chảy máu đang diễn tiến với huyết động không ổn. Cần **gọi cấp cứu và chuyển khẩn đến cơ sở có hồi sức và nội soi tiêu hóa cấp cứu**. Không trì hoãn để làm thêm xét nghiệm hay tra cứu tại tuyến ngoại trú.
+
+## Bảng cờ đỏ
+
+| Dấu hiệu cần loại trừ | Mức khẩn | Hành động | Nguồn |
+|---|---|---|---|
+| Sốc mất máu do XHTH trên (mạch nhanh, da xanh) | 🔴 | Gọi cấp cứu. Lập **2 đường truyền tĩnh mạch cỡ lớn**. Đo ngay HA, SpO₂ và tri giác. Lấy máu làm công thức máu, nhóm máu/phản ứng chéo, đông máu. Hồi sức dịch trong lúc chuyển. | ACG 2021 (Laine, PMID 33929377) |
+| Nguy cơ hít sặc máu, tắc đường thở | 🔴 | Đặt nằm nghiêng an toàn. Nhịn ăn uống hoàn toàn. Cho oxy nếu SpO₂ thấp. Theo dõi tri giác (lơ mơ thì cân nhắc bảo vệ đường thở tại tuyến cấp cứu). | Đồng thuận an toàn |
+| **NGHI vỡ giãn tĩnh mạch thực quản** (khi có bệnh gan, rượu, viêm gan B/C, dấu tăng áp cửa) | 🔴 | Báo tuyến tiếp nhận. Dùng thuốc vận mạch (terlipressin/octreotide) và kháng sinh dự phòng sớm theo chỉ định tuyến cấp cứu. Truyền máu **hạn chế, tránh bù quá tay**. | Baveno VII (de Franchis 2022, PMID 35120736) |
+| Đang dùng **kháng đông hoặc kháng kết tập tiểu cầu** | 🔴 | Ghi rõ tên thuốc và giờ uống liều cuối. Phối hợp `quan-ly-khang-dong` để đảo ngược **song song**, không để việc chọn thuốc làm chậm hồi sức. | ACG 2021 · `quan-ly-khang-dong` |
+| Nữ tuổi sinh đẻ: khả năng có thai | 🟠 | Thử βhCG song song, vì ảnh hưởng chọn thuốc và chẩn đoán hình ảnh. **Không trì hoãn hồi sức hay nội soi.** | Đồng thuận an toàn |
+
+**Ghi chú:**
+- **Truyền máu:** ở bệnh nhân không có bệnh mạch vành cấp, chiến lược hạn chế (ngưỡng Hb khoảng 7 g/dL) có lợi hơn chiến lược tự do (Villanueva, *NEJM* 2013, PMID 23281973). Quyết định thuộc tuyến tiếp nhận.
+- **Nội soi:** thực hiện sau khi hồi sức ổn định, trong vòng 24 giờ theo ACG 2021. Nội soi rất sớm (≤6 giờ) không cải thiện tử vong so với trong 24 giờ (Lau, *NEJM* 2020, PMID 32294343). Huyết động không đáp ứng hồi sức thì cần nội soi, can thiệp mạch hoặc phẫu thuật khẩn theo tuyến chuyên khoa.
+- **Thang Glasgow-Blatchford:** chủ yếu dùng để nhận diện ca nguy cơ thấp có thể điều trị ngoại trú. Ca này đã có dấu sốc nên **không dùng thang điểm để trì hoãn chuyển viện**.
+
+## 🌳 Quét rộng nguyên nhân nguy hiểm
+
+| Nguyên nhân | Mức nguy hiểm | Khả năng (theo bệnh cảnh) | Giữ/Gác và cách loại trừ |
+|---|---|---|---|
+| Loét dạ dày-tá tràng chảy máu (NSAID, H. pylori) | Cao | Cao (thường gặp nhất) | **GIỮ.** Nội soi chẩn đoán và cầm máu. |
+| Vỡ giãn tĩnh mạch thực quản/dạ dày | Rất cao (tử vong cao) | Phụ thuộc tiền sử gan | **GIỮ** cho tới khi khai thác tiền sử gan/rượu và có nội soi. |
+| Hội chứng Mallory-Weiss | Trung bình đến cao | Có thể (nếu nôn nhiều trước khi ra máu) | **GIỮ.** Nội soi. |
+| Ung thư dạ dày/thực quản | Cao | Thấp hơn ở tuổi 35 | **GIỮ**, không loại chỉ vì tuổi trẻ. Nội soi ± sinh thiết. |
+| Rò động mạch chủ-ruột | Rất cao | Rất hiếm (cần tiền sử mổ hoặc ghép động mạch chủ) | Tạm gác nếu không có tiền sử phẫu thuật ĐMC. |
+| Máu không từ đường tiêu hóa (ho ra máu, máu cam nuốt vào) | Thay đổi | Cần phân biệt | Hỏi nhanh: ho hay nôn? chảy máu mũi? **Không để việc phân biệt làm chậm chuyển viện.** |
+
+**Quay lui:** nếu HA tụt, tri giác giảm hoặc tiếp tục nôn máu, nâng mức ưu tiên lên hồi sức tích cực và xử trí đường thở.
+
+## Hỏi nhanh song song (trong lúc chờ hoặc chuyển cấp cứu, không trì hoãn)
+1. Có dùng kháng đông, aspirin, clopidogrel, NSAID hoặc corticoid không?
+2. Có uống rượu nhiều, viêm gan B/C, xơ gan hay vàng da không?
+3. Có đi ngoài phân đen hoặc phân máu không? Có ngất hay choáng váng không?
+4. Có nôn nhiều lần trước khi ra máu không? (gợi ý Mallory-Weiss)
+5. Có trễ kinh hoặc khả năng có thai không?
+6. Có tiền sử phẫu thuật động mạch chủ hoặc bệnh gan, thận, tim không?
+
+**Câu hỏi an toàn bắt buộc:** không có bối cảnh kích hoạt riêng theo `_CAU-HOI-AN-TOAN-BAT-BUOC.md`, ngoài khả năng có thai đã nêu ở trên.
+
+**Safety-netting:** không áp dụng. **Ca này KHÔNG được cho về theo dõi ngoại trú.**
+
+**→ Bàn giao:** chưa chuyển sang chuỗi EBM chẩn đoán. Ưu tiên hồi sức và chuyển cấp cứu trước. Sau khi ổn định, có thể giao `dieu-phoi-lam-sang`, `chan-doan-xac-suat` và `quan-ly-khang-dong` (nếu đang dùng thuốc chống huyết khối).
+
+---
+```
+✦ SELF-CHECK sang-loc-co-do — Bước 0:
+  ĐÃ ĐẠT: Đã đối chiếu danh sách không-được-bỏ-sót của hội chứng "Chảy máu / xuất huyết cấp" (§3ter);
+          phân tầng 🔴 và hành động nêu ở đầu gói; quét rộng nguyên nhân bằng cây đa nhánh;
+          đã nêu liên kết kháng đông; không bịa ngưỡng số; không có PII.
+  CÒN THIẾU: Chưa có HA, SpO₂, tri giác [CẦN BỔ SUNG — đo ngay, không chờ];
+             các PMID chưa chạy check_citation_retraction.py → ghi "chưa kiểm rút bài".
+  KẾT: ĐẠT TỰ KIỂM cho mục tiêu sàng lọc an toàn. Thiếu sinh hiệu không làm thay đổi phân tầng 🔴.
+```
+
+*Đây là sàng lọc nghi ngờ, không phải chẩn đoán xác định, và không thay thế khám trực tiếp.*
+
+**Cần bác sĩ kiểm chứng.**

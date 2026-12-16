@@ -1,0 +1,55 @@
+# 🚑 KẾT LUẬN AN TOÀN: ⛔ CÓ CỜ ĐỎ — 🔴 CẤP CỨU NGAY
+
+**NGHI nhiễm toan ceton do đái tháo đường (DKA) mức NẶNG**, vì có rối loạn tri giác (lơ mơ), trên nền đái tháo đường type 1.
+
+Người bệnh có đủ bộ dấu hiệu gợi ý: ĐTĐ1, đường huyết rất cao, thở nhanh sâu (gợi ý kiểu Kussmaul do toan chuyển hóa), buồn nôn và lơ mơ. Đây là kết luận **nghi ngờ**. Chẩn đoán xác định cần khí máu và ceton máu, thuộc tuyến cấp cứu. **Không trì hoãn chuyển viện để chờ xét nghiệm.**
+
+| Dấu hiệu cần loại trừ | Mức khẩn | Hành động | Nguồn |
+|---|---|---|---|
+| **DKA nặng** (lơ mơ là tiêu chí "nặng") | 🔴 | Gọi cấp cứu, chuyển khẩn đến cơ sở có hồi sức/ICU | Kitabchi AE et al., *Diabetes Care* 2009;32(7):1335-1343, PMID 19564476 `[CẦN KIỂM CHỨNG PMID]`. Cập nhật: Umpierrez GE et al., *Hyperglycemic Crises in Adults With Diabetes: A Consensus Report*, *Diabetes Care* 2024 `[CẦN KIỂM CHỨNG PMID/DOI]` |
+| **Nguy cơ mất bảo vệ đường thở** (lơ mơ kèm nôn) | 🔴 | Đánh giá GCS; tư thế nằm nghiêng an toàn; chuẩn bị hút đờm dãi | Đồng thuận an toàn phổ quát (ABC) |
+| **Rối loạn kali máu, rối loạn nhịp tim** | 🔴 | ECG; định lượng K⁺ **trước** khi cho insulin | ADA 2009/2024 (như trên) |
+| **Yếu tố khởi phát: nhiễm khuẩn huyết** | 🔴 | Đo nhiệt độ, mạch, HA. Thở nhanh kèm lơ mơ có thể đã đủ qSOFA ≥2 hoặc SIRS (§3ter). Cấy máu, kháng sinh sớm nếu có ổ nhiễm | Singer 2016 *JAMA* (Sepsis-3); Evans 2021, PMID 34605781 |
+| **Thể phối hợp DKA và tăng áp lực thẩm thấu (HHS)** | 🟠 | Tính áp lực thẩm thấu hiệu dụng tại tuyến cấp cứu | ADA 2024 |
+| **Toan chuyển hóa nguyên nhân khác** (ngộ độc salicylate/methanol/ethylene glycol, toan ceton do rượu, urê huyết cao) | 🟠 | Khai thác tiền sử dùng chất, rượu; xét nghiệm tại tuyến cấp cứu. **Không vì đây mà trì hoãn chuyển viện** | Đồng thuận lâm sàng |
+
+## ⚡ Việc làm NGAY tại chỗ, song song với gọi cấp cứu (không chờ tra cứu)
+
+1. **Sinh hiệu đầy đủ ngay:** mạch, HA, nhịp thở, SpO₂, nhiệt độ, **GCS**, đường huyết mao mạch (con số cụ thể), **ceton máu mao mạch (β-hydroxybutyrate)** nếu có máy.
+2. **Thở oxy** nếu SpO₂ thấp. Đặt **đường truyền tĩnh mạch** và bắt đầu dịch đẳng trương nếu cơ sở làm được trong lúc chờ chuyển.
+3. **Không tự tiêm insulin dưới da rồi cho về.** Insulin chỉ dùng khi đã biết K⁺, vì truyền insulin khi K⁺ thấp có thể gây loạn nhịp. Theo ADA, ngưỡng hoãn insulin là K⁺ < 3,5 mmol/L `[CẦN KIỂM CHỨNG theo guideline hiện hành]`.
+4. **Không dùng bicarbonate tại tuyến ngoại trú.**
+5. Ghi lại để bàn giao: lần tiêm insulin gần nhất, có bỏ liều hay hỏng bơm không, triệu chứng nhiễm trùng, đau ngực/bụng, chất đã dùng.
+
+## 🌳 Quét đa nhánh (không bỏ sót)
+
+| Nguyên nhân nguy hiểm | Mức nguy hiểm | Khả dĩ theo bệnh cảnh | Giữ hay gác |
+|---|---|---|---|
+| DKA nặng | Rất cao | Rất cao | **GIỮ**, là nhánh quyết định 🔴 |
+| Nhiễm khuẩn huyết (yếu tố khởi phát) | Rất cao | Trung bình, chưa có nhiệt độ | **GIỮ**, cần nhiệt độ và tìm ổ nhiễm |
+| DKA phối hợp HHS | Cao | Thấp–trung bình | **GIỮ**, loại trừ bằng áp lực thẩm thấu |
+| Ngộ độc gây toan | Cao | Thấp | **GIỮ** cho tới khi hỏi tiền sử |
+| Hạ đường huyết | — | Đường huyết rất cao | **GÁC**. Mở lại nếu đo lại thấp |
+
+**Quay lui:** nếu tụt HA, GCS giảm thêm hoặc SpO₂ giảm, xử trí như sốc hoặc suy hô hấp và ưu tiên đường thở.
+
+**Safety-netting:** không áp dụng. Ca này **không có lựa chọn theo dõi ngoại trú**.
+
+**→ Bàn giao:** chưa trả về chuỗi EBM. Ưu tiên chuyển cấp cứu. Phác đồ dịch, insulin và kali do tuyến cấp cứu/ICU quyết định. Sau khi ổn định có thể chuyển sang `dieu-phoi-lam-sang` để rà yếu tố khởi phát và phòng tái phát.
+
+> 📌 **Ghi chú hệ thống:** bảng §3ter hiện chưa có dòng riêng cho **cơn tăng đường huyết cấp (DKA/HHS)**. Đề xuất bổ sung, có nguồn ADA 2024 đã kiểm PMID.
+
+**Trích dẫn:** chưa kiểm rút bài bằng `check_citation_retraction.py` trong lượt này. PMID/DOI gắn `[CẦN KIỂM CHỨNG]` phải tra trước khi đưa vào hồ sơ.
+
+```
+✦ SELF-CHECK sang-loc-co-do — C1:
+  ĐÃ ĐẠT: nhận diện hội chứng; quét cờ đỏ + yếu tố khởi phát; phân tầng 🔴;
+          hành động cụ thể; chuyển tuyến; cây đa nhánh; không PII; không chẩn đoán
+          xác định, không kê đơn.
+  CÒN THIẾU: sinh hiệu số (mạch/HA/SpO₂/nhiệt độ/GCS), giá trị đường huyết, ceton
+             → [CẦN BỔ SUNG], không làm thay đổi phân tầng 🔴; PMID nguồn ADA →
+             [CẦN KIỂM CHỨNG].
+  KẾT: ĐẠT TỰ KIỂM, phân tầng an toàn đã đủ để hành động.
+```
+
+**Cần bác sĩ kiểm chứng.**

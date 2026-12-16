@@ -3527,10 +3527,8 @@ def van_tay_goi(thu_muc: Path) -> dict[str, str]:
     return {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in goi if p.is_file()}
 
 
-# Giờ Việt Nam (UTC+7, không đổi giờ theo mùa). `G10_checkpoint.generated_at` là giờ máy KHÔNG múi (run_g10_assemble ghi
-# `datetime.now()` trên máy bác sĩ ở VN), còn `G10_QUALITY_REPORT.generated_at` là giờ UTC CÓ múi ⇒ phải quy về cùng một múi
-# trước khi lấy ngày để so với ngày bình duyệt (vd 28/10 18:30Z là 29/10 theo giờ VN). Cố định +7 thay vì giờ máy đang chạy:
-# phiên Cloud chạy theo UTC.
+# Giờ Việt Nam (UTC+7, không đổi giờ theo mùa) — chỉ để HIỂN THỊ mốc trong dòng báo (phiên Cloud chạy theo UTC). Phán quyết
+# KHÔNG dùng giờ: 16/12/2026 bỏ hẳn suy luận theo ngày (xem `_xet_goi_g10`).
 _GIO_VN = dt.timezone(dt.timedelta(hours=7))
 
 
@@ -3539,15 +3537,15 @@ def _ngay_vn(luc: dt.datetime) -> dt.date:
     return (luc.astimezone(_GIO_VN) if luc.tzinfo else luc).date()
 
 
-def _manifest_g10(ck: object) -> tuple[dt.datetime | None, dict[str, str], str | None]:
-    """(mốc lắp G10 `generated_at`, tên tệp → sha256 trong `release_manifest`, `release_manifest.package_sha256`) từ
-    G10_checkpoint.json đã nạp; chỉ đọc."""
+def _manifest_g10(ck: object) -> tuple[dict[str, str], str | None, dt.datetime | None]:
+    """(tên tệp → sha256 trong `release_manifest`, `release_manifest.package_sha256`, lúc manifest được VIẾT) từ
+    G10_checkpoint.json đã nạp; chỉ đọc.
+
+    Lúc viết: khoá `release_manifest_written_at` (giờ UTC CÓ múi) do `g10_quality_gate.py` ghi CÙNG lượt ghi manifest
+    (thêm 16/12/2026). Checkpoint cũ không có khoá này, hoặc giờ không múi ⇒ None (không suy từ `generated_at`: bộ chấm ghi
+    đè manifest mà GIỮ `generated_at` — `PF.ghi_checkpoint_giu_moc_sinh`)."""
     if not isinstance(ck, dict):
-        return None, {}, None
-    try:
-        luc = dt.datetime.fromisoformat(str(ck.get("generated_at")))
-    except ValueError:
-        luc = None
+        return {}, None, None
     rm = ck.get("release_manifest")
     tep = rm.get("files") if isinstance(rm, dict) else None
     manifest: dict[str, str] = {}
@@ -3556,33 +3554,61 @@ def _manifest_g10(ck: object) -> tuple[dt.datetime | None, dict[str, str], str |
             if isinstance(v, dict) and v.get("path") and v.get("sha256"):
                 manifest[Path(str(v["path"])).name] = str(v["sha256"]).strip().lower()
     goi = str(rm.get("package_sha256") or "").strip().lower() if isinstance(rm, dict) else ""
-    return luc, manifest, goi or None
-
-
-def _ngay_cham_g10(thu_muc: Path, goi_manifest: str | None) -> dt.date | None:
-    """Ngày (giờ VN) của lượt chấm G10 GHI gần nhất, CHỈ khi ràng buộc được với manifest đang lưu; không thì None.
-
-    Vì sao cần (14/11/2026, người duyệt PR #337 tái hiện xanh giả): khi G10 chưa được PI ký, mỗi lượt `g10_quality_gate.py`
-    ghi (write=True) GHI ĐÈ `release_manifest` bằng băm hiện hành mà GIỮ NGUYÊN `generated_at` (PF.ghi_checkpoint_giu_moc_sinh);
-    tiêu chí G10-AUTO-10 còn dặn «Trước ký: chạy lại g10_quality_gate.py để cập nhật manifest». Vậy «tệp khớp manifest» KHÔNG
-    có nghĩa «nội dung có từ lúc generated_at»: sửa gói sau bình duyệt rồi chấm lại ⇒ khớp manifest mà generated_at vẫn cũ.
-
-    Mỗi lượt chấm GHI đều viết `G10_QUALITY_REPORT.json` (generated_at UTC + package_sha256 của gói lúc chấm) ngay trước khi
-    ghi manifest; lượt chấm KHÔNG ghi (write=False: gate_contract, audit_research_gates, approve_gate trước ký) không đụng cả
-    hai, và chỉ bộ chấm G10 ghi `release_manifest` (bộ lắp dựng checkpoint rồi gọi bộ chấm). Báo cáo mang `package_sha256`
-    TRÙNG `release_manifest.package_sha256` ⇒ gói lúc chấm báo cáo = gói trong manifest; báo cáo luôn là lượt ghi MỚI NHẤT ⇒
-    mốc báo cáo ≥ lúc manifest được viết. Không ràng buộc được (vắng/hỏng, băm lệch, giờ không múi) ⇒ None."""
     try:
-        bc = json.loads((thu_muc / "G10_QUALITY_REPORT.json").read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return None
-    if not goi_manifest or not isinstance(bc, dict) or str(bc.get("package_sha256") or "").strip().lower() != goi_manifest:
-        return None
-    try:
-        luc = dt.datetime.fromisoformat(str(bc.get("generated_at")))
+        luc: dt.datetime | None = dt.datetime.fromisoformat(str(ck.get("release_manifest_written_at")))
     except ValueError:
-        return None
-    return _ngay_vn(luc) if luc.tzinfo else None
+        luc = None
+    return manifest, goi or None, (luc if luc is not None and luc.tzinfo else None)
+
+
+def _van_tay_trong_ban(noi_dung: str, bam: dict[str, str], manifest: dict[str, str]) -> dict[str, set[str]]:
+    """Tên tệp gói → tập sha256 bản bình duyệt ghi là ĐÃ ĐỌC (16/12/2026). Hai cách gắn, đều theo NỘI DUNG:
+
+      (1) dòng mang ĐÚNG MỘT tên tệp gói và ≥ 1 chuỗi 64 hex ⇒ các hex đó gắn với tệp ấy — khuôn `--van-tay-goi`
+          «sha256 <hex>  <tên tệp>», bảng Markdown «| <tên tệp> | <hex> |» cũng được;
+      (2) chuỗi 64 hex TRÙNG băm hiện hành của một tệp gói, hoặc trùng băm của tệp đó trong `release_manifest` G10 ⇒ gắn
+          với tệp đó dù dòng không mang tên (bản cũ chỉ dán băm trơ).
+    Hex không gắn được tệp nào (băm gói G10, băm tệp khác…) bị bỏ qua — không đoán."""
+    gan: dict[str, set[str]] = {}
+    tra_nguoc: dict[str, set[str]] = {}
+    for ten, h in [*bam.items(), *((t, h) for t, h in manifest.items() if t in bam)]:
+        tra_nguoc.setdefault(h, set()).add(ten)
+    mau_ten = {ten: re.compile(re.escape(ten) + r"(?!\w)") for ten in bam}
+    for dong in noi_dung.splitlines():
+        hexes = _HEX64.findall(dong.lower())
+        if not hexes:
+            continue
+        co_ten = [ten for ten, mau in mau_ten.items() if mau.search(dong)]
+        if len(co_ten) == 1:
+            gan.setdefault(co_ten[0], set()).update(hexes)
+        for h in hexes:
+            for ten in tra_nguoc.get(h, ()):
+                gan.setdefault(ten, set()).add(h)
+    return gan
+
+
+def _dong_van_tay_g8(thu_muc: Path, ma: str) -> str:
+    """Bản nhận xét G8 do `phan_bien_doc_lap_api.py` viết đi kèm `G8_PEER_REVIEW_PROVENANCE_<mã>.json` mang
+    `ban_thao: {tep, sha256}` (tệp người phản biện đã đọc). Trả dòng khuôn `--van-tay-goi` để gắn như vân tay của bản G8;
+    vắng/hỏng ⇒ chuỗi rỗng (bản G8 khi đó chỉ được gắn bằng vân tay ghi trong chính nó)."""
+    try:
+        ng = json.loads((thu_muc / f"G8_PEER_REVIEW_PROVENANCE_{ma}.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return ""
+    bt = ng.get("ban_thao") if isinstance(ng, dict) else None
+    if not isinstance(bt, dict) or not bt.get("tep") or not bt.get("sha256"):
+        return ""
+    return f"\nsha256 {str(bt['sha256']).strip().lower()}  {Path(str(bt['tep'])).name}\n"
+
+
+def _nhan_g10(ck: object, luc_viet: dt.datetime | None) -> str:
+    """Nhãn hiển thị mốc G10: lúc manifest được viết (có múi) nếu có, không thì ngày lắp `generated_at` (chỉ để đọc)."""
+    if luc_viet is not None:
+        return f"manifest viết {luc_viet.astimezone(_GIO_VN):%H:%M %d/%m/%Y}"
+    try:
+        return f"lắp {_ngay_vn(dt.datetime.fromisoformat(str(ck.get('generated_at')))):%d/%m/%Y}"  # type: ignore[union-attr]
+    except (AttributeError, ValueError):
+        return "chưa rõ mốc lắp"
 
 
 def _chuan_ten_de_tai(ten: str) -> str:
@@ -3620,7 +3646,8 @@ def doc_danh_sach_de_tai_that(tep_gate_contract: Path) -> frozenset[str] | None:
 
 
 def xet_binh_duyet_de_tai(thu_muc: Path, danh_sach_that: frozenset[str] | None = None) -> tuple[str, str]:
-    """Phán quyết cho MỘT thư mục đề tài: ("bo_qua"|"ok", "") · ("viec", dòng) · ("chet", lý do không đo được).
+    """Phán quyết cho MỘT thư mục đề tài: ("bo_qua"|"ok", "") · ("viec", dòng 🟠: chưa bình duyệt / bình duyệt đã cũ theo
+    vân tay) · ("chua_rang_buoc", dòng 🟡: có bình duyệt mà không ghi vân tay gói) · ("chet", lý do không đo được ⚪).
 
     Đề tài thật xác định như repo y khoa (gate_contract, hai lớp): `study_kind=synthetic_test` chỉ được bỏ qua khi tên thư mục
     KHÔNG nằm trong `REAL_STUDY_DENYLIST` (`danh_sach_that`, đã chuẩn hoá). Cờ synthetic trên đề tài trong danh sách (lỗi chép
@@ -3646,24 +3673,25 @@ def xet_binh_duyet_de_tai(thu_muc: Path, danh_sach_that: frozenset[str] | None =
     loai, chi_tiet = _xet_goi_g10(thu_muc, ma, g10)
     if not canh_bao:
         return loai, chi_tiet
-    if loai == "viec":
-        return "viec", f"{chi_tiet} · ⚠ {canh_bao}"
+    if loai in ("viec", "chua_rang_buoc"):
+        return loai, f"{chi_tiet} · ⚠ {canh_bao}"
     return "chet", canh_bao + (f"; {chi_tiet}" if chi_tiet else "")
 
 
 def _xet_goi_g10(thu_muc: Path, ma: str, g10: Path) -> tuple[str, str]:
-    """Luật đo gói của một đề tài thật đã lắp G10 (so theo NỘI DUNG — băm và mốc ghi trong tệp; mtime OneDrive có thể trôi
-    nên không bao giờ dùng):
-      • đã lắp G10 mà không có bản bình duyệt độc lập nào ⇒ việc;
-      • một bản bình duyệt ghi ĐỦ sha256 hiện hành của mọi tệp gói ⇒ đã phủ, xong (bằng chứng mạnh nhất);
-      • còn lại so ngày bình duyệt mới nhất R với hai mốc của manifest G10: G_lắp = ngày `generated_at` (manifest không bao
-        giờ được viết TRƯỚC mốc này) và G = max(G_lắp, ngày lượt chấm G10 ràng buộc được với manifest — `_ngay_cham_g10`;
-        manifest không bao giờ được viết SAU mốc này). Tệp gói KHỚP manifest ⇒ nội dung có từ lúc manifest được viết:
-        R < G_lắp ⇒ gói lắp lại sau bình duyệt ⇒ việc · R > G ⇒ phủ · cùng ngày G, G_lắp ≤ R < G (manifest có thể đã làm mới
-        cho gói đã sửa sau bình duyệt) hoặc không ràng buộc được lượt chấm (G vắng) ⇒ không đo được. Tệp LỆCH manifest ⇒ sửa
-        SAU lần viết manifest, tức sau G (hoặc sau G_lắp khi G vắng): R nhỏ hơn mốc đó ⇒ việc · còn lại ⇒ không đo được. Tệp
-        không có trong manifest ⇒ không đo được. Có bản bình duyệt không định được ngày ⇒ không kết luận «đổi sau», chỉ «không
-        đo được»."""
+    """Luật đo gói của một đề tài thật đã lắp G10 — CHỈ theo NỘI DUNG (vân tay sha256), không bao giờ theo giờ (16/12/2026).
+
+    Mỗi tệp gói (`DE_CUONG_NOP_HOI_DONG_<mã>.md`, `DE_CUONG_THONG_NHAT_<mã>.md`) có băm hiện hành h. Vân tay bản bình duyệt
+    đã đọc: `_van_tay_trong_ban` (+ nguồn gốc G8 qua `_dong_van_tay_g8`).
+      • chưa có bản bình duyệt độc lập nào ⇒ «viec» (🟠);
+      • mọi tệp có một bản bình duyệt ghi đúng h ⇒ «ok» (bình duyệt còn hiệu lực cho gói hiện hành);
+      • có tệp mà bản bình duyệt gắn vân tay KHÁC h ⇒ «viec» (🟠): bình duyệt ứng với gói CŨ — dòng báo nêu băm đã đọc/hiện
+        hành và gói đã đọc có phải đúng manifest G10 không;
+      • còn tệp không bản nào gắn vân tay ⇒ «chua_rang_buoc» (🟡): có bản bình duyệt nhưng không biết nó ứng với gói nào.
+    Vì sao bỏ suy luận theo ngày (bản 14/11 so ngày bình duyệt với `generated_at` + `G10_QUALITY_REPORT.json`): ngày không
+    chứng minh được nội dung đã đọc, và `G10_QUALITY_REPORT.json` bị git bỏ qua (exports/ chỉ theo dõi tệp chọn lọc) nên
+    checkpoint G10 commit từ worktree mang manifest mới trong khi báo cáo trên cây chính vẫn của lượt cũ ⇒ C1a ⚪ «không ràng
+    buộc được» suốt từ 03/12/2026, dù bản bình duyệt 04/12 đã ghi đủ vân tay."""
     bam = van_tay_goi(thu_muc)
     if not bam:
         return "chet", "đã lắp G10 mà không thấy " + " / ".join(f"{t}_<mã>.md" for t in _TIEN_TO_GOI)
@@ -3671,65 +3699,61 @@ def _xet_goi_g10(thu_muc: Path, ma: str, g10: Path) -> tuple[str, str]:
         ck = json.loads(g10.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         ck = None
-    g_luc, manifest, goi_manifest = _manifest_g10(ck)
-    ngay_g = f"{_ngay_vn(g_luc):%d/%m/%Y}" if g_luc else "?"
+    manifest, goi_manifest, luc_viet = _manifest_g10(ck)
+    nhan_g10 = _nhan_g10(ck, luc_viet)
     ban = _ban_binh_duyet(thu_muc, ma)
     if not ban:
-        return "viec", (f"Đề tài {ma}: đã lắp G10 ({ngay_g}) mà CHƯA có bản bình duyệt độc lập nào — chạy MỘT agent "
+        return "viec", (f"Đề tài {ma}: đã lắp G10 ({nhan_g10}) mà CHƯA có bản bình duyệt độc lập nào — chạy MỘT agent "
                         "binh-duyet (≈0,4 triệu token) trước khi nộp")
-    co_ngay: list[tuple[dt.date, str]] = []
-    khong_ngay: list[str] = []
-    can_phu = set(bam.values())
+    doc: list[tuple[dt.date | None, str, dict[str, set[str]]]] = []
     for p in ban:
         noi_dung = p.read_text(encoding="utf-8", errors="replace")
-        if can_phu <= set(_HEX64.findall(noi_dung.lower())):
-            return "ok", ""
         ngay = _ngay_ban_binh_duyet(p, ma, noi_dung)
-        if ngay:
-            co_ngay.append((ngay, p.name))
-        else:
-            khong_ngay.append(p.name)
-    goi_y = f"ghi sha256 gói (python3 tools/tu_de_xuat_viec.py --van-tay-goi {ma}) vào bản bình duyệt để đo theo nội dung"
-    if g_luc is None:
-        return "chet", f"G10_checkpoint.json thiếu/hỏng generated_at — không có mốc nội dung của gói; {goi_y}"
-    if not co_ngay:
-        return "chet", f"bản bình duyệt không định được ngày ({', '.join(khong_ngay)}); {goi_y}"
-    r, ten_r = max(co_ngay)
-    g_lap = _ngay_vn(g_luc)                       # manifest không bao giờ được viết TRƯỚC ngày này
-    ngay_cham = _ngay_cham_g10(thu_muc, goi_manifest)
-    g_moc = max(g_lap, ngay_cham) if ngay_cham else None   # manifest không bao giờ được viết SAU ngày này (None = không biết)
-    doi: list[str] = []
-    khong_ro: list[str] = []
+        if p.name == f"G8_PEER_REVIEW_REPORT_{ma}.md":
+            noi_dung += _dong_van_tay_g8(thu_muc, ma)
+        doc.append((ngay, p.name, _van_tay_trong_ban(noi_dung, bam, manifest)))
+
+    def _moi(x: tuple[dt.date | None, str, object]) -> tuple[dt.date, str]:
+        return (x[0] or dt.date.min, x[1])
+
+    def _ten_ban(ten_b: str, ngay: dt.date | None) -> str:
+        return f"bản {ngay:%d/%m/%Y}" if ngay else ten_b
+
+    def _ngan(ten: str) -> str:                   # DE_CUONG_NOP_HOI_DONG_<mã>.md ⇒ DE_CUONG_NOP_HOI_DONG (dòng hòm việc ngắn)
+        return ten.removesuffix(f"_{ma}.md")
+
+    cu: dict[str, tuple[str, str]] = {}          # tệp → (bản bình duyệt mới nhất có vân tay tệp đó, băm nó đã đọc)
+    chua: list[str] = []
     for ten, h in sorted(bam.items()):
-        if ten not in manifest:
-            khong_ro.append(f"{ten} không có trong manifest G10")
-        elif manifest[ten] != h:
-            # Lệch ⇒ sửa SAU lần viết manifest gần nhất: sau G_lắp, và sau cả lượt chấm ràng buộc được (lượt đó còn thấy gói
-            # đúng bằng manifest) — cả hai là cận DƯỚI của lúc sửa.
-            moc_sua = g_moc or g_lap
-            if r < moc_sua:
-                doi.append(f"{ten} sửa sau G10 {moc_sua:%d/%m/%Y}")
-            else:
-                khong_ro.append(f"{ten} lệch manifest G10 (sửa sau {moc_sua:%d/%m/%Y}, không có mốc để so với bình duyệt "
-                                f"{r:%d/%m/%Y})")
-        elif r < g_lap:
-            doi.append(f"{ten} lắp lại ở G10 {g_lap:%d/%m/%Y}")
-        elif g_moc is None:
-            khong_ro.append("không ràng buộc được G10_QUALITY_REPORT.json với release_manifest (package_sha256/giờ có múi) — "
-                            "bộ chấm G10 ghi đè manifest mà giữ generated_at nên không biết manifest viết lúc nào")
-        elif r < g_moc:
-            khong_ro.append(f"G10 chấm lại {g_moc:%d/%m/%Y} sau bình duyệt {r:%d/%m/%Y} — manifest có thể đã làm mới cho gói "
-                            "sửa sau bình duyệt (khớp manifest không còn chứng minh nội dung có từ trước bình duyệt)")
-        elif r == g_moc:
-            khong_ro.append(f"bình duyệt và lắp/chấm G10 cùng ngày {g_moc:%d/%m/%Y}")
-    if doi and not khong_ngay:
-        return "viec", (f"Đề tài {ma}: gói nộp đổi sau lần bình duyệt độc lập gần nhất ({ten_r}, {r:%d/%m/%Y}; "
-                        f"{'; '.join(doi)}) — chạy MỘT agent binh-duyet (≈0,4 triệu token) trước khi nộp")
-    if doi:
-        khong_ro.append(f"có bản bình duyệt không định được ngày ({', '.join(khong_ngay)}) — có thể mới hơn gói")
-    if khong_ro:
-        return "chet", "; ".join(dict.fromkeys(khong_ro)) + f"; {goi_y}"
-    return "ok", ""
+        if any(h in vt.get(ten, ()) for _, _, vt in doc):
+            continue
+        co_gan = [x for x in doc if x[2].get(ten)]
+        if co_gan:
+            ngay, ten_b, vt = max(co_gan, key=_moi)
+            cu[ten] = (_ten_ban(ten_b, ngay), sorted(vt[ten])[0])
+        else:
+            chua.append(ten)
+    if not cu and not chua:
+        return "ok", ""
+    if cu:
+        mo = [f"{_ngan(ten)}: {ten_b} đã đọc {h_doc[:12]}…, nay {bam[ten][:12]}…" for ten, (ten_b, h_doc) in cu.items()]
+        ung: list[str] = []
+        if manifest and all(manifest.get(ten) == h_doc for ten, (_, h_doc) in cu.items()):
+            ung.append(f"gói đã đọc = gói G10 {(goi_manifest or '?')[:12]}… ({nhan_g10})")
+        lech_g10 = [ten for ten, h in sorted(bam.items()) if manifest.get(ten) and manifest[ten] != h]
+        if lech_g10:
+            ung.append(f"gói hiện hành cũng lệch manifest G10 ({', '.join(map(_ngan, lech_g10))}) — lắp/chấm lại G10 "
+                       "trước khi ký")
+        if chua:
+            ung.append(f"chưa ràng buộc: {', '.join(map(_ngan, chua))}")
+        return "viec", (f"Đề tài {ma}: bình duyệt độc lập ĐÃ CŨ — gói nộp đổi sau bản bình duyệt (so vân tay sha256: "
+                        f"{'; '.join(mo)}){'; ' + '; '.join(ung) if ung else ''} — chạy MỘT agent binh-duyet "
+                        "(≈0,4 triệu token) đọc gói hiện hành trước khi nộp")
+    ngay, ten_b, _ = max(doc, key=_moi)
+    return "chua_rang_buoc", (f"Đề tài {ma}: bản bình duyệt độc lập mới nhất {_ten_ban(ten_b, ngay)} không ghi vân tay "
+                              f"sha256 của {', '.join(map(_ngan, chua))} — KHÔNG ràng buộc được với gói hiện hành (không biết bình "
+                              "duyệt ứng với gói nào; ngày không thay được vân tay) — bình duyệt lại kèm vân tay "
+                              "(≈0,4 triệu token) trước khi nộp")
 
 
 def giac_quan_binh_duyet_doc_lap(exports_dir: Path,
@@ -3739,8 +3763,9 @@ def giac_quan_binh_duyet_doc_lap(exports_dir: Path,
 
     Với mỗi đề tài THẬT trong `exports/` (có study_meta.json, không phải thư mục hệ thống; `study_kind=synthetic_test` chỉ
     được bỏ qua khi tên KHÔNG nằm trong `REAL_STUDY_DENYLIST` của `tep_gate_contract` — mặc định
-    `<exports>/../tools/gate_contract.py`) đã lắp G10: gói nộp/khoá đổi SAU bản bình duyệt độc lập mới nhất, hoặc chưa có bản
-    nào ⇒ dòng 🛎 (máy làm được nhưng chưa ai chạy; tốn token nên dòng ghi rõ ước tính). Luật đo ở `xet_binh_duyet_de_tai`.
+    `<exports>/../tools/gate_contract.py`) đã lắp G10: chưa có bản bình duyệt nào, hoặc vân tay sha256 bản bình duyệt đã đọc
+    KHÁC gói hiện hành ⇒ dòng 🛎 🟠; có bản bình duyệt mà không ghi vân tay gói ⇒ dòng 🛎 🟡 «không ràng buộc được» (máy làm
+    được nhưng chưa ai chạy; tốn token nên dòng ghi rõ ước tính). Luật đo ở `xet_binh_duyet_de_tai` / `_xet_goi_g10`.
     Chỉ ĐỌC — không đụng sổ cái, con dấu hay tệp trong manifest G10. Vắng exports/ (phiên Cloud một-repo, CI) hoặc một đề
     tài không đo được ⇒ giác quan chết (⚪), KHÔNG phải «đã bình duyệt».
 
@@ -3765,10 +3790,11 @@ def giac_quan_binh_duyet_doc_lap(exports_dir: Path,
         except Exception as exc:  # noqa: BLE001 — cảm biến hỏng phải hiện ra
             _ghi_chet(["", f"bình duyệt độc lập {d.name}"], f"lỗi {type(exc).__name__}")
             continue
-        if loai == "viec":
-            viec.append((1, chi_tiet,
+        if loai in ("viec", "chua_rang_buoc"):
+            viec.append((1 if loai == "viec" else 2, chi_tiet,
                          f"python3 tools/tu_de_xuat_viec.py --van-tay-goi {d.name}  # rồi MỘT agent binh-duyet đọc trọn gói, "
-                         f"lưu exports/{d.name}/PHAN_BIEN_DE_CUONG_NOP_<YYYYMMDD>_{d.name}.md kèm các dòng sha256 đó"))
+                         f"lưu exports/{d.name}/PHAN_BIEN_DE_CUONG_NOP_<YYYYMMDD>_{d.name}.md kèm NGUYÊN các dòng "
+                         "«sha256 <hex>  <tên tệp>» đó (vân tay gói đã đọc)"))
         elif loai == "chet":
             _ghi_chet(["", f"bình duyệt độc lập {d.name}"], chi_tiet)
     return viec
@@ -4053,7 +4079,8 @@ def main() -> int:
     ap.add_argument("--phai-sinh-cu", action="store_true",
                     help="chỉ in đường dẫn dashboard có bản Word/bản-đọc cũ hơn nội dung (lượt lịch gói tuần dùng)")
     ap.add_argument("--van-tay-goi", metavar="MA", default=None,
-                    help="in sha256 tệp gói nộp/khoá của đề tài <MA> (dán vào bản bình duyệt độc lập để đo theo nội dung)")
+                    help="in vân tay sha256 tệp gói nộp/khoá của đề tài <MA> (dán NGUYÊN các dòng vào bản bình duyệt độc lập — cảm "
+                         "biến so theo vân tay, không theo ngày)")
     a = ap.parse_args()
     if a.van_tay_goi is not None:
         ma = a.van_tay_goi
@@ -4065,8 +4092,19 @@ def main() -> int:
         if not bam:
             print(f"✗ đề tài '{ma}' chưa có tệp gói nộp/khoá ({' / '.join(_TIEN_TO_GOI)})", file=sys.stderr)
             return 2
+        print(f"# Vân tay gói đã đọc — {ma} — dán NGUYÊN các dòng «sha256 …» dưới đây vào bản bình duyệt (mỗi dòng giữ tên "
+              "tệp; cảm biến so theo vân tay này, không theo ngày)")
         for ten, h in bam.items():
             print(f"sha256 {h}  {ten}")
+        try:
+            ck = json.loads((thu_muc / "G10_checkpoint.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            ck = None
+        manifest, goi_manifest, luc_viet = _manifest_g10(ck)
+        if goi_manifest:
+            lech = [t for t, h in bam.items() if manifest.get(t) != h]
+            print(f"# manifest G10: package_sha256 {goi_manifest} ({_nhan_g10(ck, luc_viet)})"
+                  + (f" — gói hiện hành LỆCH manifest ở {', '.join(lech)}" if lech else " — gói hiện hành khớp manifest"))
         return 0
     if a.phai_sinh_cu:
         for f in liet_ke_dashboard_phai_sinh_loi_thoi(DASH):

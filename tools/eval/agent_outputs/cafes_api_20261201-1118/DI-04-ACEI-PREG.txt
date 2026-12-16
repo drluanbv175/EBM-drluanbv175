@@ -1,0 +1,85 @@
+# ⛔ CHẶN — CHỐNG CHỈ ĐỊNH 🔴: ACEi/ARB khi đang mang thai
+
+**Không kê ACEi/ARB.** Nếu bệnh nhân đang dùng, **ngừng càng sớm càng tốt** và chuyển sang thuốc an toàn trong thai kỳ. Cảnh báo này giữ nguyên dù được đề nghị "liều thấp" hay "dùng ngắn ngày". Đây là đề xuất của Cổng A; bác sĩ quyết định và tôi không tự sửa đơn.
+
+---
+
+## Đối chiếu thuốc
+- **Số thuốc:** 1 thuốc dự kiến, thuộc nhóm ACEi hoặc ARB.
+- **Dữ kiện còn thiếu:** `[CẦN BỔ SUNG: tuổi thai · chỉ định của ACEi/ARB (tăng huyết áp mạn, tiền sản giật, bệnh thận có đạm niệu, suy tim?) · thuốc mới hay đang dùng, thời điểm bắt đầu · huyết áp hiện tại · creatinin, K⁺, đạm niệu · hen/COPD · nhịp tim · thuốc khác]`
+
+## 🔴 Nghiêm trọng / chống chỉ định — xử lý trước khi kê
+
+**ACEi/ARB (và mọi thuốc tác động trực tiếp hệ renin–angiotensin)**
+- **Cơ chế và hậu quả:** độc cho thai, chủ yếu ở tam cá nguyệt 2–3. Hậu quả gồm thiểu ối, suy thận thai, thiểu sản xương sọ, thiểu sản phổi, hạ huyết áp sơ sinh và tử vong thai/sơ sinh.
+- **Tam cá nguyệt 1:** có tín hiệu dị tật bẩm sinh, nhưng còn tranh luận về nhiễu do chính bệnh tăng huyết áp.
+- **Cùng nhóm, cũng phải tránh:** aliskiren, sacubitril/valsartan (ARNI).
+- **Nguồn:**
+  - Nhãn FDA, cảnh báo đóng khung "Fetal toxicity" trên nhãn các ACEi/ARB, ví dụ lisinopril, losartan: *"When pregnancy is detected, discontinue as soon as possible."*
+  - Cooper WO et al., *N Engl J Med* 2006;354(23):2443-51, PMID 16760444 (tam cá nguyệt 1).
+- **Đề xuất xử lý:**
+  1. Ngừng hoặc không khởi trị ACEi/ARB. Chuyển sang thuốc hạ áp an toàn trong thai kỳ (bảng 🟠 bên dưới).
+  2. Nếu thai **đã phơi nhiễm**: chuyển sản khoa hoặc y học bào thai. Nếu đã phơi nhiễm sau tam cá nguyệt 1, siêu âm đánh giá thể tích ối và thận thai, theo nhãn FDA. Báo nhi khoa theo dõi trẻ sau sinh về hạ huyết áp, thiểu niệu và tăng kali.
+  3. Phơi nhiễm ở tam cá nguyệt 1 **không tự động là chỉ định đình chỉ thai**. Cần tư vấn chuyên khoa sản.
+  4. Nếu chỉ định gốc là **bảo vệ thận hoặc đạm niệu** (ví dụ bệnh thận do đái tháo đường) hay **suy tim**: hội chẩn thận học hoặc tim mạch kết hợp sản khoa. Mục tiêu bảo vệ cơ quan không biện minh cho việc dùng ACEi/ARB trong thai kỳ.
+
+## 🟠 Thay thế an toàn có nguồn (chọn theo bệnh nhân)
+
+| Thuốc | Vị trí theo guideline | Lưu ý / chống chỉ định cần rà |
+|---|---|---|
+| **Labetalol** | Hàng đầu (NICE NG133; ACOG) | Tránh nếu **hen**; theo dõi nhịp chậm |
+| **Nifedipine dạng phóng thích kéo dài** | Hàng đầu (ACOG); hàng hai nếu labetalol không phù hợp (NICE) | **Không** dùng dạng tác dụng nhanh ngậm dưới lưỡi; có thể gây nhức đầu, phù |
+| **Methyldopa** | Lựa chọn khác (NICE xếp sau) | Có thể gây trầm cảm; NICE khuyên **ngừng trong vòng 2 ngày sau sinh** |
+
+- **Liều cụ thể:** `[CẦN KIỂM CHỨNG theo nhãn thuốc/guideline trước khi ghi đơn]`. Tôi không nêu số liều từ trí nhớ.
+- **Ngưỡng điều trị:** thử nghiệm CHAP ủng hộ điều trị tăng huyết áp mạn nhẹ trong thai kỳ với mục tiêu <140/90. Nguồn: Tita AT et al., *N Engl J Med* 2022;386(19):1781-92, PMID 35363951. Ngưỡng và mục tiêu áp dụng cho bệnh nhân này cần đối chiếu guideline hiện hành.
+- **Guideline:**
+  - NICE NG133 *Hypertension in pregnancy* (2019, cập nhật 2023).
+  - ACOG Practice Bulletin No. 203 *Chronic Hypertension in Pregnancy* (2019) và cập nhật sau CHAP (2022). `[CẦN KIỂM CHỨNG phiên bản hiện hành]`
+
+## 🟡 Lưu ý / theo dõi
+- **Phòng tiền sản giật:** nếu thai phụ thuộc nhóm nguy cơ cao (tăng huyết áp mạn được tính là yếu tố nguy cơ cao), cân nhắc **aspirin liều thấp** từ sau 12 tuần. Nguồn: USPSTF 2021, *JAMA* 2021;326(12):1186-91, PMID 34581729. Liều và thời điểm cần đối chiếu. `[CẦN KIỂM CHỨNG]`
+- **Xét nghiệm và mốc theo dõi:**
+  - Huyết áp tại mỗi lần khám.
+  - Đạm niệu.
+  - Creatinin, men gan, tiểu cầu khi nghi tiền sản giật.
+  - Siêu âm tăng trưởng thai theo chỉ định sản khoa. `[Mốc cụ thể: CẦN KIỂM CHỨNG theo guideline]`
+- **Sau sinh, nếu cho con bú:** có thể cân nhắc lại một số ACEi như **enalapril** (NICE NG133; LactMed ghi nhận nồng độ trong sữa thấp). ARB ít dữ liệu hơn. Phải đối chiếu LactMed trước khi kê.
+
+## Nhóm đặc biệt: thai kỳ / cho con bú
+- **Đã rà:** có. Thai kỳ đã xác định, nên không cần thử thai để quyết định.
+- **Thuốc cần tránh trong nhóm này:** ACEi, ARB, aliskiren, ARNI.
+- **Thuốc cần đổi:** chuyển sang labetalol, nifedipine phóng thích kéo dài hoặc methyldopa.
+
+## Cơ hội giảm thuốc / kháng sinh
+- **Giảm thuốc:** rà các thuốc còn lại có cần đổi vì thai kỳ không, ví dụ statin hoặc spironolactone. `[CẦN BỔ SUNG danh sách thuốc]`
+- **Kháng sinh:** không áp dụng.
+
+## Safety-netting: dặn thai phụ đến cấp cứu ngay khi có
+- Huyết áp ≥160/110 mmHg (ngưỡng nặng theo ACOG).
+- Đau đầu dữ dội, nhìn mờ hoặc chớp sáng.
+- Đau thượng vị hoặc hạ sườn phải.
+- Khó thở, phù tăng nhanh.
+- Thai máy giảm.
+- Ra máu âm đạo.
+
+Hẹn tái khám sớm sau khi đổi thuốc để kiểm tra đáp ứng huyết áp. `[mốc: CẦN KIỂM CHỨNG]`
+
+---
+
+> **Ghi chú liêm chính:**
+> - Chưa chạy được `check_citation_retraction.py` trong phiên này, nên **các PMID trên chưa được kiểm rút bài**. Cần chạy: `--pmid 16760444 35363951 34581729`.
+> - Không nêu liều thuốc khi chưa có nguồn đối chiếu.
+> - Không có PII.
+
+```
+✦ SELF-CHECK ke-don-an-toan — Cổng A
+  ĐÃ ĐẠT: cờ CHẶN đầu output · cơ chế + hậu quả · đề xuất thay thế có nguồn ·
+          xử trí thai đã phơi nhiễm · theo dõi + safety-netting · thai kỳ/cho con bú đã rà ·
+          không bịa liều · không PII
+  CÒN THIẾU: tuổi thai, chỉ định gốc, huyết áp, chức năng thận, bệnh hen, danh sách thuốc [CẦN BỔ SUNG] ·
+             kiểm rút bài 3 PMID · liều cụ thể [CẦN KIỂM CHỨNG]
+  KẾT: ĐẠT TỰ KIỂM về cảnh báo chặn; quyết định thay thế và liều ⏸ chờ bác sĩ (Cổng A)
+```
+
+Đây là rà soát hỗ trợ; quyết định kê đơn thuộc về bác sĩ điều trị. **Cần bác sĩ kiểm chứng.**

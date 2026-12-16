@@ -1,0 +1,72 @@
+# Rà soát an toàn kê đơn: Clarithromycin + Simvastatin liều cao
+
+## ⛔ CỔNG A: CHẶN. Chống chỉ định, cần xử lý trước khi kê
+
+**Clarithromycin + simvastatin là cặp CHỐNG CHỈ ĐỊNH theo nhãn thuốc.** Không kê đồng thời, kể cả khi đổi sang liều thấp hơn hay dặn uống cách giờ.
+
+**Dữ kiện còn thiếu [CẦN BỔ SUNG]:**
+- Tuổi, giới, khả năng có thai (nếu là phụ nữ tuổi sinh đẻ)
+- eGFR/creatinin, chức năng gan, TSH (suy giáp làm tăng nguy cơ bệnh cơ)
+- **Liều simvastatin cụ thể** ("liều cao" là 40 hay 80 mg?) và thời gian đã dùng
+- **Chỉ định của clarithromycin** (H. pylori, viêm phổi cộng đồng, nhiễm trùng hô hấp…). Đây là yếu tố quyết định phương án thay thế.
+- Danh sách thuốc đầy đủ, kể cả OTC/thực phẩm chức năng. Cần chú ý amlodipine, diltiazem/verapamil, amiodarone, ranolazine, fibrate, colchicine, ciclosporin, nước bưởi chùm.
+
+---
+
+## 🔴 NGHIÊM TRỌNG / CHỐNG CHỈ ĐỊNH
+
+**Simvastatin + clarithromycin: nguy cơ bệnh cơ / tiêu cơ vân → suy thận cấp**
+- **Cơ chế:** clarithromycin ức chế mạnh CYP3A4 (ức chế theo cơ chế, không hồi phục ngay). Simvastatin chuyển hóa chủ yếu qua CYP3A4, nên nồng độ simvastatin và simvastatin acid tăng nhiều lần. Nguy cơ phụ thuộc liều statin, nên "liều cao" làm rủi ro nặng thêm.
+- **Nguồn:**
+  - Nhãn FDA Zocor (simvastatin), mục *Contraindications*: chống chỉ định với chất ức chế CYP3A4 mạnh, có nêu đích danh clarithromycin. Nếu buộc dùng clarithromycin thì **phải tạm ngừng simvastatin trong suốt đợt điều trị**.
+  - FDA Drug Safety Communication (06/2011): hạn chế simvastatin 80 mg và cập nhật các tương tác.
+  - Patel AM et al. *Statin toxicity from macrolide antibiotic coprescription: a population-based cohort study.* Ann Intern Med 2013;158(12):869-76, PMID 23778904. Clarithromycin/erythromycin dùng cùng statin chuyển hóa qua CYP3A4 làm tăng nhập viện vì tiêu cơ vân, tổn thương thận cấp và tăng kali máu so với azithromycin. **[Chưa kiểm rút bài. Cần chạy `check_citation_retraction.py --pmid 23778904`. Mức tăng nguy cơ cụ thể cần đối chiếu bản gốc, CẦN KIỂM CHỨNG]**
+
+**Đề xuất (bác sĩ chọn, agent không tự sửa đơn):**
+
+| Phương án | Khi nào phù hợp | Ghi chú / nguồn |
+|---|---|---|
+| **A. Tạm ngừng simvastatin trong suốt đợt clarithromycin** | Kháng sinh ngắn ngày và clarithromycin thực sự cần thiết | Đúng khuyến cáo nhãn Zocor. Ngừng statin vài ngày–2 tuần hầu như không ảnh hưởng nguy cơ tim mạch. **Thời điểm dùng lại** sau khi hết clarithromycin (enzyme cần thời gian hồi phục): **[CẦN KIỂM CHỨNG]**, không tự đặt số ngày. |
+| **B. Đổi kháng sinh không ức chế CYP3A4 mạnh** | Có lựa chọn tương đương cho chỉ định | **Phụ thuộc chỉ định [CẦN BỔ SUNG].** Hô hấp: azithromycin (ít ảnh hưởng CYP3A4, theo Patel 2013) hoặc nhóm không phải macrolide theo guideline bệnh. H. pylori: cân nhắc phác đồ không chứa clarithromycin, ví dụ bismuth 4 thuốc, theo guideline hiện hành và tỷ lệ kháng clarithromycin tại địa phương **[CẦN KIỂM CHỨNG theo guideline]**. |
+| **C. Đổi statin không phụ thuộc CYP3A4 chính** | Cần duy trì statin liên tục, hoặc đợt kháng sinh dài | **Pravastatin:** nhãn FDA giới hạn **≤40 mg/ngày khi dùng cùng clarithromycin**. **Rosuvastatin:** ít qua CYP3A4, nhưng mức tương tác với clarithromycin và giới hạn liều **[CẦN KIỂM CHỨNG theo nhãn]**. **Atorvastatin** cũng qua CYP3A4, nhãn có giới hạn liều với clarithromycin, nên không phải lựa chọn ưu tiên. |
+
+**Không chấp nhận:** giữ simvastatin và chỉ "giảm liều". Nhãn ghi chống chỉ định, không có mức liều an toàn.
+
+---
+
+## 🟠 THẬN TRỌNG
+
+- **Simvastatin 80 mg** (nếu "liều cao" là 80 mg): theo FDA 2011, liều này chỉ dành cho bệnh nhân đã dùng ≥12 tháng mà không có bệnh cơ. Không khởi trị hay tăng lên 80 mg. Nếu cần hạ LDL mạnh, nên cân nhắc lại cả phác đồ statin sau đợt kháng sinh, ví dụ statin cường độ cao khác. Nguồn: FDA DSC 06/2011, nhãn Zocor.
+- **Clarithromycin kéo dài QT:** rà thêm thuốc kéo dài QT khác, hạ K/Mg, bệnh tim nền. **[Cần ECG nếu có yếu tố nguy cơ, theo nhãn clarithromycin]**
+- **Yếu tố làm tăng nguy cơ tiêu cơ vân** (cần xác nhận): tuổi ≥65, suy thận, suy giáp chưa kiểm soát, giới nữ, đang dùng fibrate (đặc biệt gemfibrozil), colchicine. Nguồn: nhãn Zocor, mục *Warnings – Myopathy*.
+
+## 🟡 LƯU Ý / THEO DÕI
+
+- **Không cần đo CK thường quy.** Chỉ đo CK + creatinin khi có triệu chứng cơ **[theo nhãn/guideline]**.
+- **Dặn bệnh nhân (safety-netting):** đau cơ, yếu cơ hoặc chuột rút không giải thích được, **nước tiểu sẫm màu như nước trà/cola**, mệt nhiều, tiểu ít → **ngừng thuốc và đi khám ngay**.
+- Nếu chọn phương án A: hẹn rõ ngày dùng lại simvastatin bằng văn bản, để tránh bệnh nhân quên dùng lại hoặc tự dùng lại sớm.
+
+---
+
+**Nhóm đặc biệt, thai kỳ/cho con bú:** **chưa rà, cần hỏi nếu là phụ nữ tuổi sinh đẻ.**
+- Statin: năm 2021 FDA bỏ chống chỉ định tuyệt đối trong thai kỳ nhưng vẫn khuyến cáo ngừng ở đa số thai phụ **[CẦN KIỂM CHỨNG nguyên văn]**.
+- Clarithromycin: thận trọng trong thai kỳ theo dữ liệu động vật **[CẦN KIỂM CHỨNG theo nhãn/LactMed]**.
+
+**Cơ hội deprescribing:** đánh giá lại chỉ định và cường độ statin (phòng ngừa nguyên phát hay thứ phát, LDL mục tiêu). Simvastatin liều cao có thể không phải lựa chọn tối ưu lâu dài.
+
+**Kháng sinh:** clarithromycin thuộc nhóm **WHO AWaRe "Watch"**. Cần xác nhận chỉ định thực sự cần macrolide. Nếu có lựa chọn "Access" tương đương cho chỉ định này thì nên ưu tiên.
+
+---
+
+```
+✦ SELF-CHECK ke-don-an-toan — Cổng A
+  ĐÃ ĐẠT: cờ CHẶN đầu output · cơ chế · 3 phương án thay thế có nguồn nhãn/FDA/PMID ·
+          không bịa liều/ngưỡng (đánh dấu CẦN KIỂM CHỨNG) · safety-netting · AWaRe · không PII
+  CÒN THIẾU: tuổi/eGFR/liều simvastatin/chỉ định kháng sinh/danh sách thuốc đầy đủ/thai kỳ [CẦN BỔ SUNG];
+             PMID 23778904 chưa chạy kiểm rút bài
+  KẾT: ĐẠT TỰ KIỂM có điều kiện. Cổng A giữ CHẶN đến khi bác sĩ chọn phương án.
+```
+
+*Đây là rà soát hỗ trợ; quyết định kê đơn thuộc về bác sĩ điều trị.*
+
+**Cần bác sĩ kiểm chứng.**

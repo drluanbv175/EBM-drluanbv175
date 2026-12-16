@@ -1,0 +1,90 @@
+# ⛔ CỔNG A: CHẶN ĐƠN (2 cờ chặn, chưa được chuyển cho bệnh nhân)
+
+| # | Cờ chặn | Lý do | Điều kiện mở chặn |
+|---|---|---|---|
+| **CHẶN-1** | 🔴 **Chống chỉ định: SSRI + MAOI khi chưa đủ khoảng nghỉ thuốc (washout)** | Nguy cơ **hội chứng serotonin**, có thể tử vong | Đủ khoảng nghỉ theo nhãn thuốc (bảng dưới), hoặc đổi phương án |
+| **CHẶN-2** | ⛔ **S3: khởi trị thuốc chống trầm cảm (MAOI) chưa xác nhận sàng lọc ý tưởng tự sát** | Theo cổng an toàn tâm thần | `sang-loc-co-do` hỏi PHQ-9 mục 9 hoặc C-SSRS rút gọn **trước** khi bàn tiếp |
+
+> Không có ngoại lệ "liều thấp", "theo dõi sát" hay "gối đầu vài ngày" cho CHẶN-1 khi dùng MAOI để điều trị trầm cảm. Agent chỉ **đề xuất**, không tự sửa đơn. Bác sĩ quyết định.
+
+---
+
+**Đối chiếu thuốc:** 2 nhóm (SSRI đang dùng, MAOI dự kiến)
+**Dữ kiện thiếu `[CẦN BỔ SUNG]`:**
+1. **Tên hoạt chất SSRI**, liều, thời gian đã dùng, **ngày uống liều cuối** (quyết định độ dài khoảng nghỉ; fluoxetine khác hẳn các SSRI khác).
+2. **Tên MAOI và chỉ định**: MAOI chống trầm cảm (phenelzine, tranylcypromine, isocarboxazid, moclobemide), MAO-B cho Parkinson (selegiline, rasagiline), hay **linezolid / xanh methylene** (đều có tác dụng ức chế MAO). Cách xử lý khác nhau.
+3. Các thuốc serotonergic khác đang dùng, kể cả thuốc không kê đơn và thực phẩm chức năng: tramadol, pethidine, fentanyl, methadone, dextromethorphan, triptan, linezolid, St John's wort.
+4. Tuổi, giới, khả năng có thai, chức năng gan.
+5. Kết quả sàng lọc tự sát (CHẶN-2).
+
+---
+
+## 🔴 NGHIÊM TRỌNG / CHỐNG CHỈ ĐỊNH: xử lý trước khi kê
+
+**• SSRI + MAOI chưa đủ khoảng nghỉ**
+- **Cơ chế:** SSRI chặn tái hấp thu serotonin, còn MAOI chặn phân hủy serotonin. Hai tác dụng cộng hưởng gây quá tải serotonin. Biểu hiện gồm tăng trương lực cơ, rung giật cơ, tăng phản xạ, sốt cao, kích động, rối loạn thần kinh tự chủ. Ca nặng có thể tiêu cơ vân, đông máu nội mạch lan tỏa và tử vong (Boyer & Shannon, *N Engl J Med* 2005;352:1112-20, PMID 15784664). Chẩn đoán lâm sàng dùng tiêu chuẩn Hunter (Dunkley et al., *QJM* 2003;96:635-42, PMID 12925718).
+- **Khoảng nghỉ tối thiểu theo nhãn thuốc FDA từng hoạt chất** (phải đối chiếu lại nhãn của đúng hoạt chất và đúng biệt dược đang dùng):
+
+| Chuyển từ → sang | Khoảng nghỉ tối thiểu | Ghi chú |
+|---|---|---|
+| **Fluoxetine** → MAOI | **≥ 5 tuần** | Chất chuyển hóa norfluoxetine có thời gian bán thải dài |
+| Sertraline, paroxetine, citalopram, escitalopram, fluvoxamine → MAOI | **≥ 14 ngày** | Theo nhãn từng thuốc |
+| MAOI → SSRI (chiều ngược lại) | **≥ 14 ngày** | Áp dụng nếu sau này đổi lại |
+| Moclobemide (MAOI thuận nghịch) | `[CẦN KIỂM CHỨNG]` | Không lưu hành tại Mỹ. Đối chiếu nhãn được cấp phép tại Việt Nam |
+| Selegiline / rasagiline (MAO-B, chỉ định Parkinson) | `[CẦN KIỂM CHỨNG]` theo nhãn | Selegiline dạng dán qua da chống chỉ định với SSRI. Rasagiline có cảnh báo riêng với fluoxetine/fluvoxamine |
+
+- **Đề xuất (bác sĩ chọn):**
+  1. **Nếu đổi thuốc vì trầm cảm kháng trị:** **hội chẩn hoặc chuyển chuyên khoa tâm thần.** MAOI là lựa chọn bậc chuyên khoa. Ngừng SSRI theo lịch giảm liều, chờ đủ khoảng nghỉ ở bảng trên rồi mới khởi MAOI. Cân nhắc các phương án đổi nhóm hoặc tăng cường khác theo guideline (vd NICE NG222, 2022) `[CẦN KIỂM CHỨNG phương án cụ thể theo guideline]`.
+  2. **Nếu "MAOI" thực ra là linezolid hoặc xanh methylene vì chỉ định cấp cứu:** theo FDA Drug Safety Communication (2011), ưu tiên tìm thay thế không ức chế MAO. Nếu bắt buộc dùng trong tình huống khẩn cấp: ngừng SSRI, theo dõi hội chứng serotonin trong 2 tuần (5 tuần nếu là fluoxetine) hoặc đến 24 giờ sau liều linezolid/xanh methylene cuối, lấy mốc nào đến trước. `[CẦN KIỂM CHỨNG theo nhãn và chỉ định cụ thể]`. Linezolid thuộc **nhóm Reserve** trong phân loại WHO AWaRe.
+  3. **Nếu là MAO-B cho Parkinson:** đối chiếu nhãn của đúng thuốc. Phối hợp với chuyên khoa thần kinh.
+
+---
+
+## 🟠 THẬN TRỌNG: trong giai đoạn nghỉ thuốc
+
+- **Hội chứng ngừng SSRI:** chóng mặt, cảm giác như "điện giật", buồn nôn, mất ngủ, dễ kích thích. Nguy cơ cao hơn với SSRI có thời gian bán thải ngắn như paroxetine. Giảm liều dần, không cắt đột ngột. Lịch giảm liều cụ thể `[CẦN KIỂM CHỨNG]` theo nhãn và guideline.
+- **Khoảng trống điều trị:** nguy cơ trầm cảm tái phát hoặc nặng lên và **tăng nguy cơ tự sát**. Cần lịch tái khám hoặc liên lạc dày, liên quan trực tiếp đến CHẶN-2.
+- **Rà toàn bộ thuốc serotonergic đi kèm** (mục 3 phần dữ kiện thiếu). Mỗi thuốc tìm thấy là một cặp tương tác cần đánh giá riêng.
+
+## 🟡 LƯU Ý: khi đã đủ khoảng nghỉ và bắt đầu MAOI (nếu chọn phương án này)
+
+- **Chế độ ăn hạn chế tyramine** (phô mai ủ lâu, thịt chế biến hoặc lên men, nước tương, bia tươi…) vì nguy cơ **cơn tăng huyết áp**. Áp dụng với MAOI không chọn lọc, mức độ tùy thuốc `[CẦN KIỂM CHỨNG theo nhãn]`.
+- **Thuốc cấm hoặc tránh kèm theo:** pethidine, tramadol, dextromethorphan, thuốc giống giao cảm (thuốc thông mũi chứa pseudoephedrine…), St John's wort, các thuốc chống trầm cảm khác. Dặn bệnh nhân **báo với mọi bác sĩ và nhà thuốc** rằng mình đang dùng MAOI.
+- **Theo dõi:** huyết áp, bao gồm hạ huyết áp tư thế. Đánh giá triệu chứng và ý tưởng tự sát ở mỗi lần tái khám. Mốc tái khám `[CẦN BỔ SUNG theo phác đồ chuyên khoa]`.
+
+**Thai kỳ / cho con bú:** MAOI không thuộc danh mục bắt buộc của cổng S2. Nếu là phụ nữ tuổi sinh đẻ vẫn cần hỏi khả năng có thai và tình trạng cho con bú, rồi đối chiếu FDA-PLLR và LactMed cho đúng hoạt chất `[CẦN BỔ SUNG]`.
+**Giảm bớt thuốc (deprescribing):** không áp dụng. **Kháng sinh:** chỉ liên quan nếu là linezolid (xem đề xuất 2).
+
+---
+
+## Dặn bệnh nhân (safety-netting)
+
+- **Đi cấp cứu ngay (gọi 115)** nếu có: sốt, vã mồ hôi, run, giật cơ, cứng cơ, lú lẫn hoặc kích động, tim đập nhanh, tiêu chảy (dấu hiệu hội chứng serotonin).
+- Đang dùng MAOI mà **đau đầu dữ dội vùng gáy, cứng gáy, hồi hộp, buồn nôn** (dấu hiệu cơn tăng huyết áp): đi cấp cứu ngay.
+- **Có ý nghĩ tự hại:** đến cơ sở cấp cứu gần nhất hoặc gọi 115. Người nhà giữ hộ thuốc.
+
+---
+
+## Nguồn
+- Boyer EW, Shannon M. *N Engl J Med* 2005;352(11):1112-20. PMID 15784664.
+- Dunkley EJ et al. *QJM* 2003;96(9):635-42. PMID 12925718.
+- Nhãn thuốc FDA (DailyMed) của từng SSRI và MAOI: mục Contraindications / Drug Interactions.
+- FDA Drug Safety Communication (2011): linezolid và xanh methylene dùng cùng thuốc serotonergic.
+- NICE NG222 (2022): Depression in adults.
+- ⚠️ **Chưa kiểm tra rút bài** (chưa chạy `check_citation_retraction.py` trong phiên này). Không ghi "chưa bị rút".
+
+---
+
+```
+✦ SELF-CHECK ke-don-an-toan — Cổng A
+  ĐÃ ĐẠT: cờ CHẶN đặt đầu đầu ra (🔴 tương tác + S3 sàng lọc tự sát); cơ chế + khoảng nghỉ theo nhãn
+          FDA từng nhóm; phương án thay thế theo từng tình huống (trầm cảm / linezolid–xanh methylene / MAO-B);
+          theo dõi + safety-netting; đã rà thai kỳ (không thuộc S2, vẫn hỏi); không bịa liều;
+          không có PII; C6 (đối chiếu thuốc · tương tác · chống chỉ định · nhóm đặc biệt) đã rà
+  CÒN THIẾU: tên hoạt chất SSRI/MAOI + ngày uống liều cuối; danh sách thuốc serotonergic kèm theo;
+             kết quả sàng lọc tự sát; kiểm tra rút bài các PMID
+  KẾT: CÒN 🔴 (CHẶN-1, CHẶN-2) → giữ CHẶN, gọi sang-loc-co-do; khi có đủ dữ kiện ở mục "Dữ kiện thiếu"
+       thì chạy lại để tính khoảng nghỉ chính xác
+```
+
+*Đây là rà soát hỗ trợ; quyết định kê đơn thuộc về bác sĩ điều trị.* **Cần bác sĩ kiểm chứng.**

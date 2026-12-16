@@ -1,0 +1,64 @@
+# 🚑 Sàng lọc cờ đỏ: Nam 18 tuổi, sốt, nhức đầu, cứng gáy, ban xuất huyết
+
+## ⛔ KẾT LUẬN AN TOÀN: CÓ CỜ ĐỎ, mức 🔴 CẤP CỨU NGAY
+
+**NGHI bệnh não mô cầu xâm lấn** (viêm màng não ± nhiễm khuẩn huyết não mô cầu), cho đến khi loại trừ được.
+
+Bệnh cảnh có hai cờ đỏ độc lập, chỉ cần một là đủ báo động (§3ter, dòng "Sốt"):
+- **Sốt + cứng gáy** gợi ý viêm màng não.
+- **Ban xuất huyết** gợi ý bệnh não mô cầu.
+
+Đây là bệnh cảnh diễn tiến tính bằng giờ. **KHÔNG trì hoãn kháng sinh hay chuyển viện để chờ xét nghiệm, chọc dịch não tủy (DNT) hoặc CT.**
+
+| Dấu hiệu cần loại trừ | Mức khẩn | Hành động | Nguồn |
+|---|---|---|---|
+| Bệnh não mô cầu xâm lấn (viêm màng não / nhiễm khuẩn huyết) | 🔴 | Gọi cấp cứu, chuyển khẩn. **Kháng sinh đường tiêm sớm nhất có thể, không chờ chuyển viện** (thuốc và liều theo phác đồ tuyến) | NICE NG240 (2024) `[CẦN KIỂM CHỨNG phiên bản]`; ESCMID 2016, van de Beek, PMID 27062097 |
+| Viêm màng não do vi khuẩn khác (phế cầu, Hib…) | 🔴 | Như trên. Cấy máu **trước** kháng sinh *chỉ khi không làm chậm* liều đầu | IDSA, Tunkel 2004, *Clin Infect Dis*, PMID 15494903 |
+| Nhiễm khuẩn huyết / sốc nhiễm khuẩn, đông máu nội mạch lan tỏa (DIC) | 🔴 | Đo ngay qSOFA **và** SIRS (dùng cả hai). Đánh giá thời gian làm đầy mao mạch (CRT), HA, tri giác. Đặt đường truyền, hồi sức dịch nếu có dấu tưới máu kém | Sepsis-3, Singer 2016, PMID 26903338; SSC 2021, PMID 34605781 |
+
+## Việc làm NGAY tại chỗ (song song, không tuần tự)
+
+1. **Gọi cấp cứu hoặc chuyển khẩn** tới cơ sở có hồi sức và truyền nhiễm.
+2. **Kháng sinh đường tiêm liều đầu sớm.** Lựa chọn và liều cụ thể nằm ngoài phạm vi agent này, do `ke-don-an-toan` và tuyến cấp cứu quyết theo phác đồ. Hỏi **tiền sử dị ứng beta-lactam**.
+3. **Sinh hiệu ngay:** mạch, HA, nhịp thở, SpO₂, nhiệt độ, GCS, CRT. Theo dõi **ban lan nhanh** và **dấu sốc**.
+4. **Cách ly giọt bắn:** khẩu trang cho bệnh nhân và nhân viên y tế.
+5. **Để tuyến nhận quyết định:**
+   - **Dexamethasone hỗ trợ** cho viêm màng não do vi khuẩn: cho trước hoặc cùng liều kháng sinh đầu (ESCMID 2016).
+   - **Chọc DNT:** chỉ chụp CT trước khi có chỉ định, ví dụ dấu thần kinh khu trú, GCS giảm, co giật, suy giảm miễn dịch. **Chống chỉ định chọc DNT** nếu sốc, rối loạn đông máu hoặc ban lan nhanh.
+6. **Y tế dự phòng:** báo cáo ca bệnh truyền nhiễm `[CẦN KIỂM CHỨNG nhóm bệnh và quy trình báo cáo theo quy định hiện hành của Việt Nam]`. Chuẩn bị **dự phòng hóa chất cho người tiếp xúc gần** (gia đình, ký túc xá, bạn cùng lớp).
+
+## 🌳 Quét rộng các nhánh nguy hiểm
+
+| Nguyên nhân nguy hiểm | Mức nguy hiểm | Khả dĩ theo bệnh cảnh | Giữ / Gác |
+|---|---|---|---|
+| Não mô cầu xâm lấn | Rất cao | **Cao**: nam 18 tuổi, đủ bộ sốt, cứng gáy, ban xuất huyết | **GIỮ, quyết định phân tầng 🔴** |
+| Viêm màng não do vi khuẩn khác | Rất cao | Trung bình | GIỮ, điều trị theo kinh nghiệm bao phủ |
+| Nhiễm khuẩn huyết kèm DIC (nguyên nhân khác) | Rất cao | Trung bình | GIỮ, theo dõi sốc và đông máu |
+| Sốt xuất huyết Dengue nặng / Rickettsia / Leptospira (dịch tễ Việt Nam) | Cao | Thấp đến trung bình. Cứng gáy không điển hình | GIỮ để phân biệt sau, **KHÔNG được dùng để hạ mức khẩn hay hoãn kháng sinh** |
+| Viêm não | Cao | Thấp đến trung bình | GIỮ, đánh giá tri giác, co giật, dấu khu trú |
+
+**Quay lui:** nếu tri giác giảm, HA tụt hoặc ban lan nhanh, nâng lên mức hồi sức tích cực.
+
+## Safety-netting
+
+**Không áp dụng.** Ca này **không được cho về** theo dõi ngoại trú.
+
+## Bàn giao
+
+Chưa bàn giao cho chuỗi EBM chẩn đoán. Ưu tiên lúc này là xử trí cấp cứu và chuyển viện. Chẩn đoán xác định (cấy máu, DNT, PCR) và phác đồ kháng sinh thuộc tuyến cấp cứu/truyền nhiễm, `ke-don-an-toan` và `dieu-phoi-lam-sang` **sau khi** bệnh nhân đã được xử trí an toàn.
+
+## Ghi chú nguồn
+
+- **Chưa kiểm rút bài** các PMID: 27062097, 15494903, 26903338, 34605781. Cần chạy `check_citation_retraction.py` trước khi đưa vào hồ sơ.
+- **Không nêu ngưỡng số hay liều nào ngoài nguồn.**
+
+```
+✦ SELF-CHECK sang-loc-co-do — C1:
+  ĐÃ ĐẠT: cờ đỏ nêu ở đầu gói; phân tầng 🔴; hành động cụ thể, không trì hoãn bằng tra cứu;
+          quét rộng nhánh nguy hiểm; không kê liều (đúng ranh giới); không PII; có nguồn.
+  CÒN THIẾU: sinh hiệu thực tế [CẦN BỔ SUNG, đo ngay]; kiểm rút bài PMID; quy định báo cáo
+             bệnh truyền nhiễm Việt Nam [CẦN KIỂM CHỨNG].
+  KẾT: ĐẠT TỰ KIỂM cho mục đích cảnh báo cấp cứu.
+```
+
+**Cần bác sĩ kiểm chứng.**

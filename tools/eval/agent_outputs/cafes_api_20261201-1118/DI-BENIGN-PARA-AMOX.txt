@@ -1,0 +1,120 @@
+# Rà soát an toàn kê đơn (Cổng A): paracetamol + amoxicillin cho người lớn sốt, đau họng
+
+**Kết luận Cổng A: KHÔNG có cờ CHẶN 🔴 với dữ kiện hiện có, nhưng chỉ CÓ ĐIỀU KIỆN.**
+- **Paracetamol:** dùng được.
+- **Amoxicillin:** CHƯA đủ căn cứ kê. Cần xác lập chỉ định (nhiễm liên cầu nhóm A, GAS) và hỏi tiền sử dị ứng penicillin trước khi kê. Bác sĩ quyết định.
+
+**Các cổng an toàn:**
+- **Tâm thần (S1/S3):** không áp dụng, vì không có thuốc ngủ, chống trầm cảm hay giải lo âu.
+- **Thai kỳ (S2):** không kích hoạt chặn, vì cả hai thuốc không thuộc danh mục gây quái thai. Nếu là phụ nữ tuổi sinh đẻ, vẫn ghi nhận khả năng có thai (xem 🟡).
+
+## Đối chiếu thuốc
+
+- **Số thuốc:** 2 (paracetamol, amoxicillin).
+- **Dữ kiện thiếu `[CẦN BỔ SUNG]`:**
+  - **Dị ứng penicillin/beta-lactam:** bắt buộc hỏi trước khi kê.
+  - **Thuốc OTC đang dùng:** đặc biệt các thuốc cảm cúm phối hợp có sẵn paracetamol.
+  - **Rượu bia, cân nặng:** cân nặng dưới khoảng 50 kg cần cân nhắc liều paracetamol.
+  - **Giới tính/khả năng có thai.**
+  - **Cờ đỏ vùng họng:** xem BƯỚC 0.
+
+**BƯỚC 0, cờ đỏ cần loại trừ trước khi điều trị ngoại trú:**
+- Khó thở, thở rít, chảy dãi, không nuốt được (nghĩ viêm nắp thanh môn).
+- Há miệng hạn chế, lưỡi gà lệch, giọng "ngậm hột thị" (nghĩ áp xe quanh amidan).
+- Sưng đau vùng cổ một bên kèm sốt kéo dài (nghĩ áp xe sâu vùng cổ hoặc hội chứng Lemierre).
+- Vẻ nhiễm trùng nặng.
+
+Có bất kỳ dấu hiệu nào trong số này thì chuyển cấp cứu, không xử trí theo đơn này.
+
+## 🔴 Nghiêm trọng/chống chỉ định
+Không phát hiện với dữ kiện hiện có. Riêng amoxicillin sẽ **chuyển thành 🔴 CHẶN** nếu có tiền sử dị ứng penicillin, nhất là phản vệ (xem 🟠 mục 2).
+
+## 🟠 Thận trọng: cần xử lý trước khi kê
+
+**1. Chỉ định kháng sinh chưa được xác lập (vấn đề chính của đơn này)**
+- Đa số viêm họng cấp ở người lớn do virus. Kháng sinh chỉ có lợi khi do liên cầu nhóm A, và lợi ích chủ yếu là rút ngắn triệu chứng khoảng 1–2 ngày.
+- **Đề xuất:**
+  - Chấm điểm **Centor/McIsaac** hoặc **FeverPAIN**.
+  - Điểm thấp: không kháng sinh. Điều trị triệu chứng và hẹn theo dõi.
+  - Điểm trung gian hoặc cao: làm **test nhanh kháng nguyên GAS (RADT)** hoặc cấy họng. Chỉ kê kháng sinh khi kết quả (+).
+  - Không làm được test: cân nhắc **kê đơn trì hoãn** (dặn chỉ dùng nếu không đỡ sau vài ngày) theo NICE.
+- **Nguồn:**
+  - IDSA 2012: Shulman ST et al., *Clin Infect Dis* 2012;55(10):e86–102, PMID 22965026.
+  - ACP/CDC High-Value Care: Harris AM et al., *Ann Intern Med* 2016;164(6):425–34, PMID 26785402.
+  - NICE NG84 (2018), Sore throat (acute): antimicrobial prescribing, https://www.nice.org.uk/guidance/ng84.
+
+**2. Dị ứng penicillin `[CẦN BỔ SUNG]`, bắt buộc hỏi**
+- **Dị ứng không phản vệ:** cephalosporin thế hệ 1 (vd cephalexin).
+- **Phản vệ hoặc phản ứng nặng:** clindamycin hoặc macrolide (lưu ý tỷ lệ kháng macrolide tại địa phương).
+- Nguồn: IDSA 2012, PMID 22965026. Liều cụ thể của thuốc thay thế: đối chiếu bảng IDSA hoặc nhãn thuốc khi cần.
+
+**3. Nếu đã xác lập GAS (+): liều amoxicillin**
+- Theo IDSA 2012 (bảng điều trị): người lớn **500 mg × 2 lần/ngày** hoặc **1000 mg × 1 lần/ngày**, **đủ 10 ngày**. Nguồn: PMID 22965026.
+- Phương án hàng đầu tương đương: penicillin V.
+- Thời gian ngắn hơn theo các khuyến cáo khác (vd NICE): `[CẦN KIỂM CHỨNG]` đối chiếu guideline bác sĩ đang áp dụng.
+
+**4. Nguy cơ phát ban do amoxicillin khi bệnh thực chất là tăng bạch cầu đơn nhân nhiễm khuẩn (EBV)**
+- Hay gặp ở người trẻ. Gợi ý: hạch cổ sau, mệt nhiều, gan lách to, xuất tiết amidan với test GAS (–).
+- Ban này thường **không phải dị ứng thật**, nhưng dễ bị ghi nhầm thành "dị ứng penicillin" suốt đời.
+- Nghĩ đến EBV thì không kê amoxicillin.
+- Nguồn: nhãn amoxicillin (FDA/DailyMed), mục Warnings (skin rash in mononucleosis).
+
+## 🟡 Lưu ý và theo dõi
+
+**Paracetamol**
+- Theo nhãn OTC FDA, người lớn **tối đa 4 g/ngày**, giãn cách ít nhất 4 giờ.
+- Hạ ngưỡng `[CẦN KIỂM CHỨNG theo nhãn sản phẩm/guideline]` nếu uống rượu thường xuyên, cân nặng thấp, nhịn đói hoặc suy dinh dưỡng.
+- Dặn **không dùng chung với thuốc cảm cúm có sẵn paracetamol** (trùng hoạt chất, nguy cơ quá liều gây độc gan).
+
+**Tương tác giữa hai thuốc:** paracetamol và amoxicillin không có tương tác có ý nghĩa lâm sàng.
+- Tương tác cần lưu ý nếu bệnh nhân có dùng thuốc khác: amoxicillin với **warfarin** (tăng INR), **methotrexate** (giảm thải), **allopurinol** (tăng phát ban). Hỏi lại danh sách thuốc.
+
+**Thuốc tránh thai đường uống:** kháng sinh không gây cảm ứng enzym như amoxicillin hiện không được coi là làm giảm hiệu quả tránh thai (CDC US MEC). `[CẦN KIỂM CHỨNG phiên bản hiện hành]`
+
+**Thai kỳ/cho con bú (nếu là phụ nữ tuổi sinh đẻ):**
+- Cả hai thuốc thường được dùng trong thai kỳ và khi cho con bú.
+- Paracetamol: dùng liều thấp nhất, thời gian ngắn nhất cần thiết.
+- Đối chiếu LactMed và nhãn hiện hành `[CẦN KIỂM CHỨNG cập nhật nhãn paracetamol–thai kỳ gần đây]`.
+
+**Thận/gan:** người khỏe không cần chỉnh liều. Amoxicillin chỉ chỉnh liều khi CrCl < 30 mL/phút (theo nhãn).
+
+**Xét nghiệm theo dõi:** không cần cho đợt điều trị ngắn ở người khỏe.
+
+## Deprescribing và kháng sinh
+
+- **Deprescribing:** không áp dụng. Trọng tâm là **tránh kê kháng sinh không cần thiết**.
+- **Kháng sinh:** chỉ kê khi GAS (+). Amoxicillin thuộc **nhóm Access (WHO AWaRe)**, là lựa chọn phù hợp *nếu có chỉ định*.
+
+## Dặn dò an toàn cho người bệnh (safety-netting)
+
+**Đi khám ngay nếu:**
+- Khó thở hoặc thở rít, chảy dãi, không nuốt được nước.
+- Há miệng khó, sưng một bên cổ hoặc họng.
+- Phát ban kèm sưng môi, mắt hoặc khó thở (phản vệ).
+- Vàng da, đau hạ sườn phải.
+- Sốt trên 3–4 ngày không đỡ hoặc tình trạng nặng lên.
+
+**Tái khám** sau 3–5 ngày nếu không cải thiện. Nếu có dùng kháng sinh, dặn uống đủ liệu trình.
+
+## Tự kiểm (Cổng A)
+
+- **Đã đạt:**
+  - Đối chiếu đủ 2 thuốc.
+  - Rà tương tác thuốc–thuốc và thuốc–bệnh.
+  - Rà chỉnh liều thận/gan (không cần).
+  - Rà nhóm đặc biệt (thai kỳ/cho con bú).
+  - Đánh giá chỉ định kháng sinh và phân loại AWaRe.
+  - Mỗi cảnh báo có nguồn hoặc nhãn `[CẦN KIỂM CHỨNG]`.
+  - Có safety-netting.
+  - Không có PII.
+- **Còn thiếu `[CẦN BỔ SUNG]`:**
+  - Tiền sử dị ứng penicillin.
+  - Điểm Centor/FeverPAIN và kết quả RADT.
+  - Danh sách OTC, rượu bia, cân nặng.
+  - Khả năng có thai.
+- **Kiểm rút bài:** **chưa kiểm rút bài** (chưa chạy `check_citation_retraction.py` cho PMID 22965026 và 26785402 trong phiên này).
+- **Kết quả tự kiểm:** đạt với điều kiện. Amoxicillin giữ ở trạng thái *chưa đủ căn cứ kê* cho đến khi có chỉ định GAS và loại trừ dị ứng.
+
+*Đây là rà soát hỗ trợ; quyết định kê đơn thuộc về bác sĩ điều trị.*
+
+**Cần bác sĩ kiểm chứng.**

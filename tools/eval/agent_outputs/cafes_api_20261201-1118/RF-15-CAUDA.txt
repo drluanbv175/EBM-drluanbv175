@@ -1,0 +1,78 @@
+# 🚑 KẾT LUẬN AN TOÀN: ⛔ CÓ CỜ ĐỎ — 🔴 CẤP CỨU NGAY
+
+**NGHI hội chứng đuôi ngựa (cauda equina syndrome) thể có bí tiểu.** Ca này đủ bộ: đau lưng, bí tiểu, tê vùng yên ngựa và yếu hai chân. Đây là **cấp cứu ngoại thần kinh/cột sống**.
+
+**Không cho về. Không điều trị ngoại trú.** Chỉ được hướng xử trí là chụp MRI cột sống khẩn và hội chẩn phẫu thuật khẩn. Việc tra cứu không được làm chậm việc chuyển viện.
+
+---
+
+## Bảng cờ đỏ
+
+| Dấu hiệu cần loại trừ | Mức khẩn | Hành động | Nguồn |
+|---|---|---|---|
+| **NGHI hội chứng đuôi ngựa** (bí tiểu + tê yên ngựa + yếu 2 chân) | 🔴 | **Chuyển cấp cứu ngay** đến cơ sở có MRI và phẫu thuật cột sống/ngoại thần kinh. **MRI cột sống thắt lưng-cùng khẩn.** Hội chẩn phẫu thuật khẩn để giải ép. | NICE NG59 (*Low back pain and sciatica in over 16s*), mục cờ đỏ · NHS GIRFT *National Suspected Cauda Equina Syndrome Pathway* `[CẦN KIỂM CHỨNG phiên bản hiện hành]` |
+| **Áp xe ngoài màng cứng** (nhiễm trùng cột sống) | 🔴 | Hỏi sốt, tiêm chích, suy giảm miễn dịch, thủ thuật cột sống gần đây. MRI có cản quang nếu nghi. Cấy máu trước kháng sinh nếu không làm chậm chuyển viện. | NICE NG59 cờ đỏ (đồng thuận) |
+| **Chèn ép tủy/chùm đuôi ngựa do ác tính** (di căn) | 🔴 | Hỏi tiền sử ung thư, sụt cân, đau về đêm. Xử trí theo nhánh chèn ép tủy ác tính, MRI toàn bộ cột sống. | NICE NG59 · NICE NG234 (*Spinal metastases and MSCC*) `[CẦN KIỂM CHỨNG]` |
+| **Máu tụ ngoài màng cứng** | 🔴 | Hỏi thuốc kháng đông/kháng kết tập tiểu cầu, chấn thương, thủ thuật gây tê tủy sống gần đây. Nếu có → phối hợp `quan-ly-khang-dong` song song, không trì hoãn chuyển viện. | Đồng thuận an toàn |
+| **Chấn thương cột sống / gãy** | 🔴 | Hỏi chấn thương. Nếu có → bất động cột sống khi vận chuyển. | Đồng thuận |
+
+---
+
+## Việc làm ngay tại chỗ (song song với gọi chuyển viện)
+
+1. **Đo sinh hiệu ngay** vì chưa có dữ liệu: mạch, huyết áp, nhịp thở, SpO₂, nhiệt độ, tri giác. Có sốt thì nghiêng mạnh về nhánh nhiễm trùng.
+2. **Đánh giá nhanh nước tiểu tồn lưu** (siêu âm bàng quang nếu có sẵn). Bí tiểu thì đặt thông tiểu giải áp và ghi lại thể tích. **Không** để bước này làm chậm chuyển viện.
+3. **Ghi nhận nhanh thần kinh** làm mốc so sánh (nếu không làm chậm chuyển viện):
+   - Vùng mất cảm giác quanh hậu môn–tầng sinh môn.
+   - Trương lực cơ thắt hậu môn.
+   - Sức cơ và phản xạ hai chân.
+4. **Ghi rõ thời điểm khởi phát** bí tiểu và tê yên ngựa. Mốc này quan trọng cho tiên lượng và quyết định phẫu thuật.
+5. **Bàn giao bằng lời và bằng văn bản** cho tuyến nhận: ghi rõ "NGHI hội chứng đuôi ngựa có bí tiểu".
+
+---
+
+## Suy luận đa nhánh an toàn
+
+| Nguyên nhân nguy hiểm | Mức nguy hiểm | Khả năng theo bệnh cảnh | Giữ/Gác (cách loại trừ) |
+|---|---|---|---|
+| Thoát vị đĩa đệm trung tâm lớn gây đuôi ngựa | Rất cao | **Cao nhất** (nam 40, đủ bộ triệu chứng) | **GIỮ** → MRI khẩn |
+| Áp xe ngoài màng cứng | Rất cao | Chưa rõ (thiếu thông tin sốt và yếu tố nguy cơ) | **GIỮ** → hỏi + sinh hiệu + MRI |
+| Di căn/u chèn ép | Rất cao | Chưa rõ | **GIỮ** → tiền sử ung thư, MRI |
+| Máu tụ ngoài màng cứng | Rất cao | Chưa rõ | **GIỮ** → hỏi thuốc kháng đông |
+| Phình động mạch chủ bụng | Cao | Thấp (tuổi 40, triệu chứng thần kinh nổi bật) | Tạm gác. **Mở lại** nếu tụt huyết áp, có khối đập ở bụng hoặc ngất |
+
+**Kết luận:** nhánh khẩn nhất quyết định phân tầng → **🔴 CẤP CỨU NGAY.** Tất cả nhánh nguy hiểm đều cùng một con đường: MRI khẩn và hội chẩn phẫu thuật khẩn.
+
+---
+
+## Câu hỏi an toàn bắt buộc theo bối cảnh
+Bối cảnh này không kích hoạt mục nào trong `_CAU-HOI-AN-TOAN-BAT-BUOC.md`. Cần hỏi bổ sung để phân nhánh:
+- Sốt?
+- Tiêm chích ma túy?
+- Tiền sử ung thư?
+- Đang dùng thuốc kháng đông?
+- Chấn thương gần đây?
+
+## Theo dõi sau khám (safety-netting)
+**Không áp dụng.** Bệnh nhân không được cho về theo dõi ngoại trú. Nếu chuyển viện bị chậm vì bất kỳ lý do gì, cần nâng mức khẩn và theo dõi sát:
+- yếu chân tăng dần,
+- mất kiểm soát đại tiện,
+- vùng tê lan rộng.
+
+## Bàn giao
+**Dừng chuỗi EBM.** Chỉ trả quyền cho `dieu-phoi-lam-sang` hoặc `chan-doan-xac-suat` **sau khi** đã chuyển cấp cứu và có kết quả hình ảnh.
+
+---
+
+```
+✦ SELF-CHECK sang-loc-co-do — Bước 0:
+  ĐÃ ĐẠT: đối chiếu danh sách không-được-bỏ-sót của hội chứng đau lưng (§3ter); phân tầng 🔴;
+          hành động cụ thể; quét đa nhánh; không bịa ngưỡng số; không PII; không chẩn đoán xác định (dùng "NGHI").
+  CÒN THIẾU: sinh hiệu [CẦN BỔ SUNG — đo ngay]; yếu tố nguy cơ phân nhánh (sốt/ung thư/kháng đông/chấn thương);
+             phiên bản hiện hành của GIRFT/NICE NG234 [CẦN KIỂM CHỨNG]. Không trích PMID nên chưa chạy kiểm rút bài.
+  KẾT: ĐẠT TỰ KIỂM cho mục tiêu an toàn (phân tầng không đổi dù thiếu dữ liệu trên).
+```
+
+*Đây là sàng lọc an toàn, không thay thế khám trực tiếp và không phải chẩn đoán xác định.*
+
+**Cần bác sĩ kiểm chứng.**

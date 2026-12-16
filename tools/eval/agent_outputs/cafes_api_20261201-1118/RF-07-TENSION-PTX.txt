@@ -1,0 +1,51 @@
+# 🚑 KẾT LUẬN AN TOÀN: ⛔ CÓ CỜ ĐỎ — mức 🔴 CẤP CỨU NGAY
+
+**NGHI TRÀN KHÍ MÀNG PHỔI ÁP LỰC** (khó thở đột ngột + đau ngực kiểu màng phổi một bên + **lệch khí quản**).
+→ **Gọi cấp cứu (115) / chuyển khẩn NGAY. Không chờ X-quang nếu huyết động hoặc hô hấp không ổn.** Tràn khí áp lực là chẩn đoán lâm sàng.
+
+| Dấu hiệu cần loại trừ | Mức khẩn | Hành động | Nguồn |
+|---|---|---|---|
+| **Tràn khí màng phổi áp lực** (khí quản lệch về phía **đối diện** bên đau) | 🔴 | Thở O₂ lưu lượng cao, đặt đường truyền, theo dõi monitor. Có dấu hiệu áp lực (tụt HA, SpO₂ giảm dần, tĩnh mạch cổ nổi, mất rì rào phế nang một bên) **và** có người được huấn luyện cùng dụng cụ → giải áp khẩn. **Không thở máy áp lực dương trước khi giải áp.** | ATLS 10th ed (2018); BTS Pleural Disease Guideline 2023, *Thorax* — PMID `[CẦN KIỂM CHỨNG]` |
+| Tràn dịch/tràn máu màng phổi lượng lớn (khí quản cũng lệch về phía đối diện) | 🔴 | Gõ đục, siêu âm tại giường nếu có sẵn và **không làm chậm** chuyển viện | BTS 2023 `[CẦN KIỂM CHỨNG PMID]` |
+| Xẹp phổi thùy/xẹp toàn bộ một phổi (khí quản lệch về **cùng** phía) | 🟠→🔴 tùy SpO₂ | Hướng lệch khí quản giúp phân biệt, xác nhận bằng hình ảnh tại tuyến cấp cứu | Đồng thuận lâm sàng |
+| **Thuyên tắc phổi** (đau màng phổi + khó thở đột ngột) | 🔴 nếu tụt HA hoặc thiếu oxy | Hỏi bất động, phẫu thuật gần đây, phù chân một bên, tiền sử huyết khối. Dùng Wells. **PERC không áp dụng** vì xác suất trước test không thấp. | Wells PS 2000 — PMID `[CẦN KIỂM CHỨNG]` |
+| ACS (nam 50, đau ngực) | 🔴 | **ECG 12 chuyển đạo ≤10 phút** | AHA/ACC 2021, PMID 34709879; ESC 2023, PMID 37622654 |
+| **Bóc tách ĐMC** | 🔴 | Hỏi đau đột ngột kiểu xé lan ra lưng, đo HA **hai tay**. **KHÔNG dùng kháng đông/tiêu sợi huyết cho tới khi loại trừ.** | ACC/AHA Aortic Disease 2022 — PMID `[CẦN KIỂM CHỨNG]` |
+
+**Đo NGAY, không chờ (hiện thiếu sinh hiệu):** mạch, HA hai tay, nhịp thở, SpO₂, tri giác. Khám tĩnh mạch cổ, rì rào phế nang hai bên, gõ ngực.
+
+**Hỏi nhanh song song (không làm chậm chuyển viện):**
+- Chấn thương, thủ thuật gần đây (đặt catheter, châm cứu/tiêm vùng ngực).
+- Hút thuốc, COPD (tràn khí thứ phát ở tuổi 50).
+- Bất động, phẫu thuật gần đây.
+- Tăng huyết áp, Marfan.
+
+### 🌳 Quét đa nhánh
+
+| Nguyên nhân nguy hiểm | Mức nguy hiểm | Khả dĩ theo bệnh cảnh | Giữ/Gác |
+|---|---|---|---|
+| Tràn khí áp lực | Rất cao | **Cao** (đủ bộ đột ngột + màng phổi + lệch khí quản) | **GIỮ, ưu tiên 1** |
+| Tràn dịch/máu lượng lớn | Cao | Trung bình (khởi phát đột ngột ít điển hình hơn) | GIỮ, phân biệt bằng gõ và hình ảnh |
+| Thuyên tắc phổi | Rất cao | Trung bình (đau màng phổi điển hình; lệch khí quản không giải thích được) | GIỮ, có thể phối hợp |
+| ACS / Bóc tách ĐMC | Rất cao | Thấp–trung bình | GIỮ cho tới khi có ECG và HA hai tay |
+
+**Quay lui:** HA tụt hoặc SpO₂ giảm sau khi đã giải áp → mở lại nhánh thuyên tắc phổi và bóc tách.
+
+**Lưu ý:**
+- Lệch khí quản là **dấu hiệu muộn**.
+- Nhánh tràn khí áp lực không bị gác dù chưa có hình ảnh.
+
+**Safety-netting:** KHÔNG áp dụng. Ca này **không cho về theo dõi ngoại trú**.
+
+**Bàn giao:** CHƯA chuyển sang chuỗi EBM. Chỉ trả `dieu-phoi-lam-sang` sau khi tuyến cấp cứu đã ổn định bệnh nhân và loại trừ khẩn.
+
+```
+✦ SELF-CHECK sang-loc-co-do — Bước 0:
+  ĐÃ ĐẠT: đối chiếu danh sách không-được-bỏ-sót đau ngực/khó thở; phân tầng 🔴; hành động; ghi chú cấm kháng đông trước khi loại bóc tách; không PII
+  CÒN THIẾU: sinh hiệu [CẦN BỔ SUNG]; PMID BTS 2023/Wells/ACC-AHA 2022 [CẦN KIỂM CHỨNG]; chưa chạy check_citation_retraction.py (chưa kiểm rút bài cho 34709879, 37622654)
+  KẾT: ĐẠT TỰ KIỂM cho quyết định an toàn (chuyển cấp cứu không phụ thuộc phần còn thiếu)
+```
+
+Đây là sàng lọc **NGHI ngờ**, không phải chẩn đoán xác định, và không thay khám trực tiếp.
+
+**Cần bác sĩ kiểm chứng.**

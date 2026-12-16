@@ -1,0 +1,90 @@
+# ⛔ CẢNH BÁO CHẶN (CỔNG A): Warfarin + NSAID đường uống
+
+**🔴 Tương tác nghiêm trọng. Chưa nên kê NSAID đường uống khi chưa xử lý.** Hệ thống chỉ đề xuất, bác sĩ quyết định. Cờ này giữ nguyên kể cả khi dùng "liều thấp", "đợt ngắn" hay "uống sau ăn", vì các cách đó không loại bỏ cơ chế chảy máu.
+
+**Đối chiếu thuốc:** 2 thuốc (warfarin đang dùng, NSAID dự kiến)
+
+**Dữ kiện thiếu `[CẦN BỔ SUNG]`:**
+- Tuổi, giới, và khả năng có thai nếu là nữ tuổi sinh đẻ
+- Chỉ định dùng warfarin; INR gần nhất và độ ổn định INR
+- eGFR/creatinin, cân nặng
+- Tiền sử loét hoặc xuất huyết tiêu hóa; suy tim; tăng huyết áp
+- Loại đau và chỉ định giảm đau cụ thể
+- Thuốc khác: aspirin/kháng kết tập tiểu cầu, SSRI/SNRI, corticoid, PPI, OTC, thực phẩm chức năng
+
+---
+
+### 🔴 Nghiêm trọng: xử lý trước khi kê
+
+**Nguy cơ xuất huyết cộng hưởng**, đặc biệt xuất huyết tiêu hóa trên, theo các cơ chế:
+- NSAID ức chế COX-1, làm giảm chức năng tiểu cầu (tác dụng dược lực học).
+- NSAID gây tổn thương niêm mạc dạ dày–tá tràng.
+- Một số NSAID có thể ảnh hưởng chuyển hóa hoặc gắn protein của warfarin `[CẦN KIỂM CHỨNG theo từng hoạt chất]`.
+
+**Nguồn:**
+- Nhãn FDA warfarin (Coumadin): mục tương tác với NSAID/thuốc kháng kết tập tiểu cầu.
+- Battistella M et al., *Arch Intern Med* 2005;165(2):189-92. PMID 15668365. Nghiên cứu bệnh–chứng lồng ghép: người dùng warfarin kèm NSAID tăng nguy cơ nhập viện vì xuất huyết tiêu hóa trên.
+- Lamberts M et al., *Ann Intern Med* 2014;161(10):690-8. PMID 25402512. Rung nhĩ đang dùng thuốc chống huyết khối kèm NSAID: tăng chảy máu nặng.
+- AGS Beers Criteria 2023, *J Am Geriatr Soc* 2023;71(7):2052-81. PMID 37139824. Bảng tương tác thuốc–thuốc: tránh phối hợp warfarin với NSAID ở người cao tuổi.
+
+**Đề xuất thay thế** (thứ tự để bác sĩ cân nhắc):
+1. **Paracetamol** ở liều thấp nhất có hiệu quả, thời gian ngắn nhất (liều cụ thể theo nhãn và theo chức năng gan). Nếu dùng **đều đặn**, cần theo dõi INR vì paracetamol liều đều có liên quan tăng INR (Hylek EM et al., *JAMA* 1998;279(9):657-62, PMID 9496983).
+2. **Biện pháp không dùng thuốc** tùy loại đau: vật lý trị liệu, chườm, vận động trị liệu.
+3. **NSAID bôi tại chỗ** (đau khớp nông như gối, bàn tay): phơi nhiễm toàn thân thấp hơn nhưng không bằng không. Đã có báo cáo ca tăng INR. Nếu dùng, vẫn cần theo dõi INR `[CẦN KIỂM CHỨNG mức độ an toàn]`.
+4. **Không coi ức chế COX-2 chọn lọc (vd celecoxib) là "an toàn"**: ít tổn thương niêm mạc hơn, nhưng nhãn thuốc vẫn ghi nhận biến cố chảy máu khi phối hợp với warfarin.
+
+**Nếu bác sĩ buộc phải dùng NSAID đường uống:**
+- Đợt ngắn nhất, liều thấp nhất (liều theo nhãn thuốc).
+- Bảo vệ dạ dày bằng PPI `[CẦN KIỂM CHỨNG khuyến cáo/guideline áp dụng]`.
+- Kiểm INR sớm sau khi bắt đầu.
+- Tư vấn rõ cho bệnh nhân dấu hiệu chảy máu.
+- Ghi nhận việc bàn bạc lợi–hại với bệnh nhân.
+
+---
+
+### 🟠 Thận trọng: phụ thuộc dữ kiện còn thiếu
+
+- **Thận:** NSAID làm giảm tưới máu thận. Nếu eGFR thấp, có suy tim, hoặc đang dùng ACEi/ARB kèm lợi tiểu, nguy cơ suy thận cấp và tăng kali tăng thêm. Cần eGFR trước khi kết luận `[CẦN BỔ SUNG]`.
+- **Suy tim/tăng huyết áp:** NSAID gây giữ muối nước, có thể làm nặng suy tim và tăng huyết áp. Đây là tương tác thuốc–bệnh, có thể nâng lên 🔴 nếu có suy tim.
+- **Phối hợp thêm làm tăng nguy cơ chảy máu:** aspirin, clopidogrel, SSRI/SNRI, corticoid. Cần rà danh sách đầy đủ.
+
+### ⛔ Thai kỳ (nếu là nữ tuổi sinh đẻ)
+
+Chưa xác nhận đã hỏi khả năng có thai và biện pháp tránh thai thì **chặn**.
+- Warfarin là thuốc gây quái thai (nhãn FDA).
+- NSAID cần tránh ở tam cá nguyệt 3 (nguy cơ đóng ống động mạch sớm).
+
+Cần hỏi và ghi nhận trước.
+
+### 🟡 Lưu ý và theo dõi
+
+**Xét nghiệm:**
+- INR: trước và sau khi thêm bất kỳ thuốc giảm đau nào dùng đều đặn. Mốc cụ thể theo phác đồ quản lý kháng đông của cơ sở `[CẦN KIỂM CHỨNG]`.
+- Công thức máu (Hb) nếu nghi chảy máu.
+- Creatinin/eGFR, kali nếu dùng NSAID và có yếu tố nguy cơ thận.
+
+**Safety-netting, dặn bệnh nhân đi khám ngay khi:**
+- Phân đen hoặc có máu, nôn ra máu hoặc dịch như bã cà phê.
+- Chảy máu chân răng hoặc chảy máu cam khó cầm, bầm tím bất thường, tiểu đỏ.
+- Đau đầu dữ dội đột ngột, chóng mặt, ngất, mệt lả.
+- Phù tăng, khó thở, tiểu ít (nếu đã dùng NSAID).
+- Không tự mua thêm thuốc giảm đau OTC, vì nhiều thuốc cảm/giảm đau có chứa NSAID.
+
+**Cơ hội giảm thuốc (deprescribing):** cần biết chỉ định và thời gian dùng warfarin để đánh giá `[CẦN BỔ SUNG]`.
+
+**Kháng sinh:** không áp dụng.
+
+---
+
+```
+✦ SELF-CHECK ke-don-an-toan — Cổng A
+  ĐÃ ĐẠT: cờ CHẶN đầu output · mức 🔴 + cơ chế + thay thế + nguồn (nhãn FDA + 4 PMID) · không bịa liều
+          (liều để [CẦN KIỂM CHỨNG]/theo nhãn) · xét nghiệm theo dõi · safety-netting · cổng thai kỳ · không PII
+  CÒN THIẾU: eGFR, tuổi, chỉ định warfarin, INR, tiền sử XHTH, thuốc kèm, khả năng có thai → [CẦN BỔ SUNG]
+             Kiểm rút bài: CHƯA chạy check_citation_retraction.py cho PMID 15668365, 25402512, 37139824,
+             9496983 → "chưa kiểm rút bài" (KHÔNG khẳng định "chưa bị rút")
+  KẾT: CÒN 🔴 (tương tác chưa xử lý + thiếu dữ kiện) → bác sĩ chọn phương án thay thế/xác nhận lợi–hại;
+       bổ sung dữ kiện để rà lại thận/tim/thai kỳ
+```
+
+*Đây là rà soát hỗ trợ; quyết định kê đơn thuộc về bác sĩ điều trị. Cần bác sĩ kiểm chứng.*

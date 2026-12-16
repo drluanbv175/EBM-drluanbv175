@@ -44,6 +44,10 @@
 # Hồ sơ kiểm kê/kiện toàn hệ thống (PHA 1 của prompt điều khiển 15/08/2026) — là tài
 # liệu hệ thống, cần theo repo sang máy Windows như CLAUDE.md
 !/audit/
+# 16/12/2026: bản Word (.docx) trong audit/ là bản XUẤT từ tệp .md cùng tên để bác sĩ đọc —
+# chưa từng được theo dõi (0 tệp .docx của audit/ trong lịch sử git); giữ trên OneDrive, không đưa lên git,
+# để chúng thôi làm «tệp chưa commit» trong sync_safety_check.
+/audit/**/*.docx
 # Hạ tầng kiện toàn PHA 2 (15/08/2026) — hợp đồng, cổng, vận hành, biên chế, alerts, registry VN
 !/contracts/
 !/quality/

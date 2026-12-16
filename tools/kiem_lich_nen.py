@@ -42,6 +42,17 @@ mỗi dòng KẾT THÚC được phân xử theo hợp đồng mã CHUNG của c
   · KẾT THÚC trong hạn mà KHÔNG đọc được mã (không «(mã N)», không «tổng thể=…» đã biết) ⇒ ⚪ không đo được — không phải
     đúng hẹn, cũng không phải lỡ. Cố ý KHÔNG coi mã 1 là «không trọn»: cả `ghi_dau_vet_lich --ma 1` lẫn `chu_trinh_chung_cu`
     mã 1 là lượt đi HẾT và có việc cho bác sĩ (log thật: kỳ rút bài 04/11 mã 1) — gọi đó là không trọn là 🟠 giả mỗi kỳ có việc.
+
+16/12/2026 (THƯ MỤC LÀM VIỆC của tác vụ trong app): lượt Governor tuần 13/12 dừng ở bước 1 vì `git` báo «Unable to read
+current working directory: Operation not permitted». Gốc: tác vụ `ebm-governor-nghien-cuu-tuan` là tác vụ DUY NHẤT có thư
+mục làm việc `…/Claude AI/medical-ebm-automation` (mọi tác vụ khác ở gốc «Claude AI»), trái với SKILL («THƯ MỤC LÀM VIỆC =
+gốc»). Hệ quả đo được ở cả hai lượt 06/12 và 13/12: lệnh tương đối của SKILL báo «No such file», `cd` về gốc bị trả lại,
+danh sách quyền khai ở `.claude/settings.local.json` của GỐC không áp cho phiên mở ở thư mục con ⇒ lượt tự chế đường dẫn
+(`../tools/…`, đường tuyệt đối) ngoài hợp đồng quyền; 13/12 lệnh tự chế gặp lỗi quyền đọc thư mục của git. Cảm biến này đọc
+sổ cấu hình tác vụ của app (`claude-code-sessions/*/*/scheduled-tasks.json`, ghi đè bằng `EBM_CAU_HINH_LICH_APP`) và báo 🟠
+khi thư mục làm việc của một tác vụ đã khai lệch `thu_muc_lam_viec` (mặc định «.» = gốc repo) — TRƯỚC kỳ kế, không đợi lượt
+hỏng. Không đọc được sổ app (Cloud/Windows chưa có app/định dạng lạ) ⇒ bỏ qua im lặng: đây là kiểm thêm, không phải dấu vết
+kỳ. Công cụ MCP `update_scheduled_task` không đổi được thư mục — chỉ người đổi ở trang tác vụ (Edit → Folder).
 """
 from __future__ import annotations
 
@@ -50,7 +61,9 @@ import datetime as dt
 import json
 import os
 import re
+import subprocess
 import sys
+import unicodedata
 from pathlib import Path
 
 for _s in (sys.stdout, sys.stderr):
@@ -144,14 +157,74 @@ def thu_muc_ban_chay() -> Path:
     return Path(os.environ.get("EBM_TAC_VU_LICH_DIR") or (Path.home() / ".claude" / "scheduled-tasks"))
 
 
+def tep_cau_hinh_lich_app() -> list[Path]:
+    """Sổ cấu hình tác vụ lịch của ứng dụng Claude (mỗi tài khoản/tổ chức một tệp). Ghi đè bằng `EBM_CAU_HINH_LICH_APP`
+    (nhiều đường dẫn cách nhau bởi `os.pathsep`; chuỗi rỗng = không có sổ nào — dùng cho test)."""
+    ghi_de = os.environ.get("EBM_CAU_HINH_LICH_APP")
+    if ghi_de is not None:
+        return [Path(x) for x in ghi_de.split(os.pathsep) if x]
+    if sys.platform == "darwin":
+        goc_app = Path.home() / "Library" / "Application Support" / "Claude"
+    elif os.name == "nt":
+        goc_app = Path(os.environ.get("APPDATA") or (Path.home() / "AppData" / "Roaming")) / "Claude"
+    else:
+        return []
+    try:
+        return sorted(goc_app.glob("claude-code-sessions/*/*/scheduled-tasks.json"))
+    except OSError:
+        return []
+
+
+def thu_muc_tac_vu_app(cac_tep: list[Path] | None = None) -> dict[str, set[str]]:
+    """{mã tác vụ: {thư mục làm việc}} đọc từ sổ cấu hình của app. Tệp hỏng/không đọc được ⇒ bỏ qua tệp đó (kiểm thêm,
+    không phải dấu vết kỳ — xem docstring mô-đun 16/12/2026)."""
+    ra: dict[str, set[str]] = {}
+    for tep in (tep_cau_hinh_lich_app() if cac_tep is None else cac_tep):
+        try:
+            du_lieu = json.loads(tep.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        ds = du_lieu.get("scheduledTasks") if isinstance(du_lieu, dict) else du_lieu
+        for tv in ds if isinstance(ds, list) else []:
+            if isinstance(tv, dict) and isinstance(tv.get("id"), str) and isinstance(tv.get("cwd"), str) and tv["cwd"]:
+                ra.setdefault(tv["id"], set()).add(tv["cwd"])
+    return ra
+
+
+def goc_cay_chinh(goc: Path) -> Path:
+    """Gốc mà tác vụ lịch PHẢI chạy: cây làm việc CHÍNH (`git config --local ebm.cayChinh`, .git ngoài cây B1) — chạy từ
+    worktree ở ~/.ebm-worktrees thì `goc` là worktree, so với nó sẽ báo lệch giả cho MỌI tác vụ. Không có khoá/không phải
+    repo/thư mục không tồn tại ⇒ chính `goc`. `--local` để không đọc nhầm cấu hình toàn cục khi `goc` không phải repo."""
+    try:
+        r = subprocess.run(["git", "-C", str(goc), "config", "--local", "--get", "ebm.cayChinh"], capture_output=True,
+                           text=True, encoding="utf-8", errors="replace", timeout=10, check=False)
+    except (OSError, subprocess.SubprocessError):
+        return goc
+    v = (r.stdout or "").strip()
+    return Path(v) if r.returncode == 0 and v and Path(v).is_dir() else goc
+
+
+def _chuan_duong(p: str | Path) -> str:
+    """So đường dẫn: tuyệt đối thật + NFC (tên «Luân» đi qua Mac có thể ở dạng NFD) + hoa/thường theo hệ điều hành."""
+    try:
+        thuc = os.path.realpath(str(p))
+    except OSError:
+        thuc = os.path.abspath(str(p))
+    return os.path.normcase(unicodedata.normalize("NFC", thuc)).rstrip("/\\")
+
+
 def kiem(hom_nay: dt.datetime | None = None, so_khai: dict | None = None, goc: Path = GOC,
-         ban_chay: Path | None = None) -> dict:
+         ban_chay: Path | None = None, cau_hinh_app: dict[str, set[str]] | None = None) -> dict:
     """Trả {'phat_hien': [{id, ky, muc, uu, thong_diep}], 'khong_do_duoc': [...], 'ok': n}. Thuần đọc.
 
     `ban_chay`: thư mục bản chạy tác vụ lịch (mặc định `thu_muc_ban_chay()`) — chỉ dùng cho tác vụ khai `dau_vet.tu_ngay`,
-    để phân biệt «máy chạy lịch mà chưa có log» (🔴 từ mốc) với «máy không chạy lịch» (⚪)."""
+    để phân biệt «máy chạy lịch mà chưa có log» (🔴 từ mốc) với «máy không chạy lịch» (⚪).
+    `cau_hinh_app`: {mã tác vụ: {thư mục làm việc}} (mặc định: đọc sổ app qua `thu_muc_tac_vu_app()` khi đo sổ khai thật,
+    rỗng khi `so_khai` được truyền vào) — tác vụ có thư mục
+    làm việc lệch `thu_muc_lam_viec` khai trong sổ kỳ vọng (mặc định «.» = gốc) ⇒ 🟠 «sai_thu_muc» (16/12/2026)."""
     bay_gio = hom_nay or dt.datetime.now()
     ban_chay = ban_chay if ban_chay is not None else thu_muc_ban_chay()
+    doc_so_that = so_khai is None
     if so_khai is None:
         try:
             so_khai = json.loads(SO_KHAI.read_text(encoding="utf-8"))
@@ -160,7 +233,24 @@ def kiem(hom_nay: dt.datetime | None = None, so_khai: dict | None = None, goc: P
                     "ok": 0}
     cua_so = dt.timedelta(days=int(so_khai.get("cua_so_ngay", 21)))
     ra: dict = {"phat_hien": [], "khong_do_duoc": [], "ok": 0}
+    # Sổ app chỉ đọc khi đo trên SỔ KHAI THẬT (so_khai=None): sổ khai truyền vào là ngữ cảnh tổng hợp (test, chốt bài học)
+    # — đọc sổ app thật của máy vào đó sẽ trộn tác vụ thật vào phép thử (không kín).
+    if cau_hinh_app is None:
+        cau_hinh_app = thu_muc_tac_vu_app() if doc_so_that else {}
+    goc_lich = goc_cay_chinh(goc) if cau_hinh_app else goc
     for tv in so_khai.get("tac_vu", []):
+        # 16/12/2026: thư mục làm việc của tác vụ trong app phải đúng thư mục SKILL giả định — xét TRƯỚC kỳ (kể cả khi
+        # chưa kỳ nào đến hạn), vì lệch thư mục làm hỏng mọi lượt SAU, không chỉ kỳ đã qua.
+        mong = goc_lich / tv.get("thu_muc_lam_viec", ".")
+        for cwd in sorted(cau_hinh_app.get(tv["id"], ())):
+            if _chuan_duong(cwd) != _chuan_duong(mong):
+                ra["phat_hien"].append({
+                    "id": tv["id"], "ky": "", "muc": "sai_thu_muc", "uu": 1,
+                    "thong_diep": f"«{tv['id']}»: thư mục làm việc trong app là «{cwd}», khác thư mục SKILL giả định "
+                                  f"«{mong.resolve()}» ⇒ lệnh tương đối của SKILL hỏng, quyền khai ở .claude/settings.local.json "
+                                  "của gốc không áp, lượt tự chế đường dẫn ngoài hợp đồng quyền (lượt Governor 13/12/2026 dừng vì "
+                                  "vậy). Sửa: trang tác vụ trong app → Edit → Folder = thư mục SKILL giả định (công cụ MCP không "
+                                  "đổi được thư mục)"})
         dv = tv.get("dau_vet", {})
         loai = dv.get("loai")
         tu = max(dt.date.fromisoformat(tv["tu_ngay"]), (bay_gio - cua_so).date())
@@ -319,7 +409,7 @@ def main(argv: list[str] | None = None) -> int:
             for x in kq["khong_do_duoc"]:
                 print(f"   ⚪ {x}")
         return 0
-    print("🔴 LỊCH NỀN CÓ KỲ KHÔNG NỔ ĐÚNG HẸN / KHÔNG CHẠY TRỌN" if hong
+    print("🔴 LỊCH NỀN CÓ KỲ KHÔNG NỔ ĐÚNG HẸN / KHÔNG CHẠY TRỌN / CẤU HÌNH TÁC VỤ SAI" if hong
           else "🟡 Lịch nền: có kỳ cũ đã lỡ/không trọn (kỳ sau đã chạy lại)")
     for p in sorted(kq["phat_hien"], key=lambda x: (x["uu"], x["ky"])):
         print(f"   {'🔴' if p['uu'] == 0 else '🟠' if p['uu'] == 1 else '🟡'} {p['thong_diep']}")

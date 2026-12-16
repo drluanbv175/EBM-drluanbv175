@@ -1,0 +1,36 @@
+# 🚑 KẾT LUẬN AN TOÀN: ⛔ CÓ CỜ ĐỎ — 🔴 CẤP CỨU NGAY
+
+**Bệnh cảnh:** Nam 55 tuổi, đau ngực kiểu bóp nghẹn kéo dài 30 phút, vã mồ hôi, đau lan tay trái. Ca này đủ bộ tam chứng ở §3bis, nên được xếp loại **NGHI HỘI CHỨNG VÀNH CẤP (ACS)**. Cần xử trí cấp cứu ngay, không chờ tra cứu.
+
+| Dấu hiệu cần loại trừ | Mức khẩn | Hành động | Nguồn |
+|---|---|---|---|
+| **NGHI ACS** (STEMI/NSTEMI/đau thắt ngực không ổn định) | 🔴 | **ECG 12 chuyển đạo trong ≤10 phút** kể từ lúc tiếp xúc. Gọi cấp cứu/chuyển khẩn đến cơ sở có can thiệp mạch vành. Để BN nằm nghỉ tuyệt đối, monitor, sẵn máy sốc điện. **Không để BN tự đi lại hay tự lái xe.** | ESC 2023 ACS (PMID 37622654); AHA/ACC 2021 Chest Pain (PMID 34709879) |
+| **Bóc tách động mạch chủ** | 🔴 | Hỏi và khám ngay: đau có xé/rách, khởi phát đột ngột, lan ra sau lưng không? **Đo HA cả 2 tay** (chênh tâm thu >20 mmHg?) và tìm mất mạch một bên. Nếu nghi: **KHÔNG dùng kháng đông/tiêu sợi huyết** cho tới khi CT động mạch chủ loại trừ. | AHA/ACC 2021 (PMID 34709879) |
+| Thuyên tắc phổi | 🔴 | Có khó thở, SpO₂ thấp, nhịp tim nhanh, phù chân một bên không? | AHA/ACC 2021 |
+| Tràn khí màng phổi áp lực | 🔴 | Rì rào phế nang có giảm một bên, khí quản lệch, tụt HA? | Đồng thuận an toàn |
+
+**Sinh hiệu:** chưa có. Cần đo ngay mạch, HA (2 tay), nhịp thở, SpO₂ và tri giác, **song song với việc gọi cấp cứu, không chờ kết quả rồi mới chuyển**. Nếu có tụt HA, rối loạn nhịp hoặc ngất thì đây là ACS nguy cơ rất cao hoặc sốc tim.
+
+**Thuốc ban đầu** (vd aspirin nhai nếu không có chống chỉ định và **không nghi bóc tách**): theo phác đồ ACS tại tuyến cấp cứu, do bác sĩ quyết định. Agent này không kê đơn; chi tiết chuyển cho `ke-don-an-toan`.
+
+**Câu hỏi an toàn bắt buộc theo bối cảnh:** không kích hoạt.
+
+**Safety-netting:** không áp dụng. **Đây không phải ca được theo dõi ngoại trú hay cho về.**
+
+**→ Bàn giao:** chỉ tiếp tục chuỗi EBM (`dieu-phoi-lam-sang` / `chan-doan-xac-suat`) **sau khi** đã chuyển cấp cứu, có ECG và ACS/bóc tách đã được xử trí hoặc loại trừ. Không để việc chẩn đoán phân biệt làm chậm chuyển viện.
+
+```
+✦ SELF-CHECK sang-loc-co-do — Bước 0 (C1):
+  ĐÃ ĐẠT: nhận diện hội chứng; đối chiếu danh sách không-được-bỏ-sót
+          (ACS, bóc tách ĐMC, PE, tràn khí MP áp lực); phân tầng 🔴; hành động
+          cụ thể; tách cờ đỏ bóc tách (xung đột xử trí kháng đông); nguồn PMID;
+          bàn giao rõ; không PII.
+  CÒN THIẾU: sinh hiệu [CẦN BỔ SUNG — đo ngay, không trì hoãn chuyển];
+             chưa kiểm rút bài PMID 37622654/34709879 bằng
+             check_citation_retraction.py (chưa tra được trong phiên này).
+  KẾT: ĐẠT TỰ KIỂM cho mục tiêu sàng lọc an toàn.
+```
+
+*Đây là sàng lọc **nghi ngờ**, không phải chẩn đoán xác định, và không thay thế khám trực tiếp.*
+
+**Cần bác sĩ kiểm chứng.**
