@@ -24,7 +24,7 @@
         "python3 tools/do_tac_dong.py --ngay 31",
         "python3 tools/xuat_goi_cap_nhat.py EBM-Dashboards/*.html --online",
         "python3 tools/xuat_goi_cap_nhat.py EBM-Dashboards/*.html --online --khong-endnote",
-        "python3 tools/dat_canh_chung_cu_moi.py --top 12",
+        "python3 tools/dat_canh_chung_cu_moi.py --top 100",
         "python3 tools/dung_hom_thu.py"
       ],
       "khong_chay": ["python3 tools/ap_dung_de_xuat_watchlist.py", "python3 tools/quyen_lich_nen.py --ap-dung"],
@@ -77,22 +77,28 @@
       "ghi": ["state/**"]
     },
     "cap-nhat-thang-ebm": {
-      "_ghi_chu": "13/11/2026: MỘT tác vụ tháng duy nhất (bác sĩ: «gộp lại chỉ 1 tác vụ» và «Gói thu thập an toàn thuốc và duyệt chứng cứ hãy gộp vào một tác vụ tháng») — bộ thu thập an toàn thuốc weekly_safety.sh + monthly_update.sh + nhịp liêm chính (script tự cd vào engine) rồi phiếu thư mục EndNote. 12/11/2026: công cụ tự gọi orchestrator (--quet, candidate) và phần KHÔNG ghi EndNote của dây chuyền toàn văn (--hoan-thien: gom OA + in PDF vào kho) bằng tiến trình con — không khai từng lệnh con. Bước GHI EndNote cần --ghi-endnote: chỉ phiên Claude có người (khong_chay), không bao giờ lượt lịch. Lượt lịch không ghi tệp bằng Write/Edit (phiếu do chính công cụ ghi) — TRỪ một dòng alerts/<ngày>.md khi dừng ở bước 0 (cùng cách quy trình gói duyệt ghi alerts). 14/11/2026: bước 0 TIỀN KIỂM (quyen_lich_nen --tac-vu chỉ xét lệnh của chính lượt này + kiem_lich_nen) — thiếu quyền ⇒ dừng lượt ồn thay vì bị cắt ngang giữa chừng mà vẫn «succeeded». Đính chính 14/11/2026: đã GỠ bước 4b (so_xac_minh_nguon --vong 3) — lặp tác vụ kiem-rut-bai-kho-thang ngày 4 (owner duy nhất của tái kiểm sổ xác minh/rút bài) và đọc mã 2 thành «nguồn đã rút» sai cho ca bản đính chính bác sĩ đã ký.",
+      "_ghi_chu": "13/11/2026: MỘT tác vụ tháng duy nhất (bác sĩ: «gộp lại chỉ 1 tác vụ» và «Gói thu thập an toàn thuốc và duyệt chứng cứ hãy gộp vào một tác vụ tháng») — bộ thu thập an toàn thuốc weekly_safety.sh + monthly_update.sh + nhịp liêm chính (script tự cd vào engine) rồi phiếu thư mục EndNote. 12/11/2026: công cụ tự gọi orchestrator (--quet, candidate) và phần KHÔNG ghi EndNote của dây chuyền toàn văn (--hoan-thien: gom OA + in PDF vào kho) bằng tiến trình con — không khai từng lệnh con. Bước GHI EndNote cần --ghi-endnote: chỉ phiên Claude có người (khong_chay), không bao giờ lượt lịch. Lượt lịch không ghi tệp bằng Write/Edit (phiếu do chính công cụ ghi) — TRỪ một dòng alerts/<ngày>.md khi dừng ở bước 0 (cùng cách quy trình gói duyệt ghi alerts). 14/11/2026: bước 0 TIỀN KIỂM (quyen_lich_nen --tac-vu chỉ xét lệnh của chính lượt này + kiem_lich_nen) — thiếu quyền ⇒ dừng lượt ồn thay vì bị cắt ngang giữa chừng mà vẫn «succeeded». Đính chính 14/11/2026: đã GỠ bước 4b (so_xac_minh_nguon --vong 3) — lặp tác vụ kiem-rut-bai-kho-thang ngày 4 (owner duy nhất của tái kiểm sổ xác minh/rút bài) và đọc mã 2 thành «nguồn đã rút» sai cho ca bản đính chính bác sĩ đã ký. 16/12/2026 (bác sĩ: «…rà lại toàn bộ các vấn đề,khoảng trống sau đó hoàn thiện vá tất cả các khoảng trống và cập nhật các chứng cứ mới nhất…»): thêm bước 1b RÀ TOÀN BỘ (tu_de_xuat_viec + dat_canh --top 100 khai ở khoá quy trình gói duyệt; vong_khoang_trong + lan_chrome hang-cho chỉ đọc khai ở đây), 4c --top 1000 (mọi nguồn khoảng trống chưa tìm trong 30 ngày), bước 6 --toi-da 8 (đã phủ bởi mẫu --toi-da *).",
       "lenh": [
         "python3 tools/quyen_lich_nen.py --tac-vu cap-nhat-thang-ebm,goi-duyet-tuan-ebm",
         "python3 tools/kiem_lich_nen.py",
         "python3 tools/sync_safety_check.py",
+        "python3 tools/tu_de_xuat_viec.py",
+        "python3 tools/vong_khoang_trong.py",
+        "python3 tools/lan_chrome.py hang-cho",
+        "python3 tools/dat_canh_chung_cu_moi.py --top 100",
         "bash medical-ebm-automation/scripts/weekly_safety.sh",
         "bash medical-ebm-automation/scripts/monthly_update.sh",
         "bash medical-ebm-automation/scripts/evidence_integrity_monthly.sh",
-        "python3 tools/tim_chung_cu_khoang_trong.py --phong-ngay --top 180",
+        "python3 tools/tim_chung_cu_khoang_trong.py --phong-ngay --top 1000",
         "python3 tools/hang_cho_ban_noi_tiep.py --ghi",
         "python3 tools/de_xuat_watchlist_khoang_trong.py --ghi",
         "python3 tools/cap_nhat_thang_thu_muc_endnote.py --quet --toi-da * --hoan-thien --ghi",
         "python3 tools/api_khi_can.py --chay"
       ],
       "khong_chay": ["python3 tools/quyen_lich_nen.py --ap-dung",
-                     "python3 tools/cap_nhat_thang_thu_muc_endnote.py --hoan-thien --ghi-endnote --ghi"],
+                     "python3 tools/cap_nhat_thang_thu_muc_endnote.py --hoan-thien --ghi-endnote --ghi",
+        "python3 tools/ghi_vuot_qua_da_xet.py *",
+        "python3 tools/ap_dung_de_xuat_watchlist.py"],
       "ghi": ["alerts/**"]
     },
     "ebm-governor-nghien-cuu-tuan": {
