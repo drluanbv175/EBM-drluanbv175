@@ -840,6 +840,17 @@ def sao_luu_thu_vien(thu_vien: Path, dich: Path | None = None, *, so_lan: int = 
     if (thu_muc / "sdb.eni").stat().st_size < 4096:
         raise OSError("bản sao lưu sdb.eni rỗng bất thường")
     shutil.copy2(thu_vien, thu_muc / thu_vien.name)
+    try:   # bản vừa chụp TRÙNG từng byte bản mới nhất ⇒ bỏ bản mới, trả bản cũ (cùng trạng thái thư viện)
+        trung = _ban_truoc_trung_noi_dung(goc, thu_muc)
+    except Exception:  # noqa: BLE001 — so sánh hỏng thì GIỮ bản mới; bỏ trùng chỉ là tiết kiệm chỗ
+        trung = None
+    if trung is not None:
+        try:
+            shutil.rmtree(thu_muc)
+            thu_muc = trung
+        except OSError:
+            if not (thu_muc / "sdb.eni").is_file():   # xoá dở mất sdb.eni ⇒ bản cũ (trùng nội dung) mới là bản lành
+                thu_muc = trung
     try:   # dọn bản cũ theo luật giữ–xoá; KHÔNG BAO GIỜ được làm lượt sao lưu này thất bại
         don_sao_luu_cu(goc, ap_dung=True)
     except Exception:  # noqa: BLE001 — mọi lỗi dọn đều bỏ qua, bản sao lưu vừa tạo mới là việc chính
@@ -850,7 +861,38 @@ def sao_luu_thu_vien(thu_vien: Path, dich: Path | None = None, *, so_lan: int = 
 KHUON_THU_MUC_SAO_LUU = re.compile(r"^.+-(\d{8})-(\d{6})$")
 GIU_NGAY_SAO_LUU = 14
 GIU_HET_GIO_SAO_LUU = 48
+# Trần số bản của tầng ① (16/12/2026). Lúc EndNote kẹt ghi, công cụ thử ghi lặp lại và mỗi lần thử tạo một bản ~94 MB:
+# 14–16/12 sinh 130 bản (74 bản riêng ngày 15/12), tầng ① «giữ MỌI bản trong 48 giờ» không có trần nên giữ hết ⇒ kho
+# 13,8 GB, máy còn 28,9 GiB. Có trần: bão ghi cỡ nào thì tầng ① cũng chỉ ~10 × 94 MB, bản tràn trần rơi xuống tầng ② (mốc ngày).
+GIU_TOI_DA_TRONG_GIO_SAO_LUU = 10
 GIU_IT_NHAT_SAO_LUU = 5
+
+
+def _ban_truoc_trung_noi_dung(goc: Path, moi: Path) -> Path | None:
+    """Bản sao lưu MỚI NHẤT khác `moi` trong kho, nếu nó TRÙNG `moi` từng byte (cùng danh sách tệp, từng tệp bằng
+    nhau) — tức thư viện không đổi giữa hai lần sao lưu (đo 16/12/2026: hai bản 11:44 và 11:49 cùng md5 sdb.eni).
+    Không có bản trước / khác dù một byte / khác danh sách tệp (vd một bản có `GIAO-DICH-MO.txt`) ⇒ None: GIỮ bản mới.
+    Chỉ so với bản mới nhất — trạng thái thư viện quay lại một bản cũ hơn vẫn được sao lưu, để còn mốc theo thời gian."""
+    import filecmp
+
+    ung_vien: list[tuple[datetime, Path]] = []
+    for d in goc.iterdir():
+        if d == moi or not d.is_dir():
+            continue
+        moc = _moc_tu_ten(d.name)
+        if moc is not None and (d / "sdb.eni").is_file():
+            ung_vien.append((moc, d))
+    if not ung_vien:
+        return None
+    truoc = max(ung_vien, key=lambda x: x[0])[1]
+    ten_moi = sorted(p.name for p in moi.iterdir())
+    if ten_moi != sorted(p.name for p in truoc.iterdir()):
+        return None
+    for ten in ten_moi:
+        a, b = moi / ten, truoc / ten
+        if not (a.is_file() and b.is_file() and filecmp.cmp(a, b, shallow=False)):
+            return None
+    return truoc
 
 
 def _moc_tu_ten(ten: str) -> datetime | None:
@@ -874,6 +916,7 @@ def _noi_cho_xoa(goc: Path) -> Path:
 
 def don_sao_luu_cu(goc: Path | None = None, *, giu_ngay: int = GIU_NGAY_SAO_LUU,
                    giu_het_gio: int = GIU_HET_GIO_SAO_LUU, giu_it_nhat: int = GIU_IT_NHAT_SAO_LUU,
+                   giu_toi_da_trong_gio: int = GIU_TOI_DA_TRONG_GIO_SAO_LUU,
                    ap_dung: bool = False, xoa_han: bool = False, bay_gio: datetime | None = None) -> dict:
     """Luật GIỮ–XOÁ cho kho sao lưu thư viện EndNote (08/11/2026).
 
@@ -881,7 +924,8 @@ def don_sao_luu_cu(goc: Path | None = None, *, giu_ngay: int = GIU_NGAY_SAO_LUU,
     **16,75 GB / 1570 tệp** chỉ sau 4 tuần (tháng 10: 6,37 GB · tháng 11: 10,38 GB).
 
     GIỮ theo BA TẦNG — kho này để CUỘN LẠI khi một lượt ghi làm hỏng thư viện, nên dày ở gần và thưa ở xa:
-      ① mọi bản trong `giu_het_gio` giờ gần nhất (cuộn lại ngay sau một lượt ghi vừa chạy);
+      ① `giu_toi_da_trong_gio` bản MỚI NHẤT trong `giu_het_gio` giờ gần nhất (cuộn lại ngay sau một lượt ghi vừa chạy);
+        bản trong khung giờ mà tràn trần thì xét tiếp như tầng ② — trần thêm 16/12/2026 sau bão 130 bản / 13,8 GB;
       ② bản MỚI NHẤT của mỗi NGÀY trong `giu_ngay` ngày (phát hiện hỏng muộn vài ngày vẫn còn mốc để về);
       ③ bản MỚI NHẤT của mỗi THÁNG cũ hơn (~38 MB/tháng làm bảo hiểm — sự cố 02–03/11/2026 được cứu nhờ có sao lưu);
       + sàn `giu_it_nhat` bản mới nhất, kể cả khi đặt hạn rất ngắn.
@@ -915,10 +959,13 @@ def don_sao_luu_cu(goc: Path | None = None, *, giu_ngay: int = GIU_NGAY_SAO_LUU,
     han_ngay = bay_gio - timedelta(days=max(0, giu_ngay))
     giu: set[Path] = set()
     da_giu: set[str] = set()   # mốc NGÀY/THÁNG đã có bản đại diện
+    so_trong_gio = 0
     for moc, d in ung_vien:    # ung_vien đã sắp MỚI NHẤT TRƯỚC ⇒ bản đầu của mỗi mốc là bản mới nhất của mốc đó
-        if moc >= han_gio:
+        if moc >= han_gio and so_trong_gio < max(0, giu_toi_da_trong_gio):
             giu.add(d)
-            continue
+            so_trong_gio += 1
+        # Bản giữ ở tầng ① CŨNG đánh dấu mốc ngày của nó: mốc ngày = bản MỚI NHẤT của ngày, dù nó nằm ở tầng nào.
+        # Không đánh dấu thì bản đầu tràn trần của mỗi ngày bị giữ thêm làm «mốc ngày» trùng lặp.
         khoa = moc.strftime("ngay:%Y-%m-%d") if moc >= han_ngay else moc.strftime("thang:%Y-%m")
         if khoa not in da_giu:
             da_giu.add(khoa)
@@ -1138,20 +1185,24 @@ def main(argv: list[str] | None = None) -> int:
     nhom.add_argument("--kiem", type=Path, metavar="THU_MUC_HOAC_TEP",
                       help=f"kiểm khuôn kho {TEP_TOM_TAT_ABS} (thư mục EBM-Dashboards hoặc chính tệp)")
     nhom.add_argument("--don-sao-luu", action="store_true",
-                      help=f"dọn kho sao lưu thư viện EndNote theo luật giữ–xoá ba tầng (mọi bản {GIU_HET_GIO_SAO_LUU}h "
+                      help=f"dọn kho sao lưu thư viện EndNote theo luật giữ–xoá ba tầng ({GIU_TOI_DA_TRONG_GIO_SAO_LUU} bản "
+                           f"mới nhất trong {GIU_HET_GIO_SAO_LUU}h "
                            f"+ mốc mỗi ngày trong {GIU_NGAY_SAO_LUU} ngày + mốc mỗi tháng cũ + sàn {GIU_IT_NHAT_SAO_LUU}); "
                            "chạy khô nếu không có --ap-dung")
     ap.add_argument("--giu-ngay", type=int, default=GIU_NGAY_SAO_LUU, metavar="N",
-                    help=f"số ngày giữ MỌI bản sao lưu (mặc định {GIU_NGAY_SAO_LUU})")
+                    help=f"số ngày giữ bản MỚI NHẤT của mỗi ngày — tầng ② (mặc định {GIU_NGAY_SAO_LUU})")
     ap.add_argument("--giu-gio", type=int, default=GIU_HET_GIO_SAO_LUU, metavar="H",
-                    help=f"số giờ giữ MỌI bản, không thưa hoá (mặc định {GIU_HET_GIO_SAO_LUU})")
+                    help=f"khung giờ của tầng ① — giữ tới --toi-da-trong-gio bản mới nhất (mặc định {GIU_HET_GIO_SAO_LUU})")
+    ap.add_argument("--toi-da-trong-gio", type=int, default=GIU_TOI_DA_TRONG_GIO_SAO_LUU, metavar="N",
+                    help=f"trần số bản giữ trong khung --giu-gio (mặc định {GIU_TOI_DA_TRONG_GIO_SAO_LUU})")
     ap.add_argument("--ap-dung", action="store_true",
                     help="thật sự dọn: DỜI bản cũ vào Thùng rác (hoàn tác được); chỉ dùng với --don-sao-luu")
     ap.add_argument("--xoa-han", action="store_true",
                     help="xoá HẲN thay vì dời vào Thùng rác (không hoàn tác được)")
     a = ap.parse_args(argv)
     if a.don_sao_luu:
-        bc = don_sao_luu_cu(giu_ngay=a.giu_ngay, giu_het_gio=a.giu_gio, ap_dung=a.ap_dung, xoa_han=a.xoa_han)
+        bc = don_sao_luu_cu(giu_ngay=a.giu_ngay, giu_het_gio=a.giu_gio, giu_toi_da_trong_gio=a.toi_da_trong_gio,
+                            ap_dung=a.ap_dung, xoa_han=a.xoa_han)
         gb = bc["byte"] / 1073741824
         print(f"Kho: {bc['goc']}")
         print(f"  xét {bc['xet']} bản sao lưu thư viện · giữ {bc['giu']} · "
