@@ -29,12 +29,12 @@ dbn = _nap("_dbn_lien_ket_16", "doi_chieu_ba_noi.py")
 
 
 def test_lien_ket_thieu_gach_dau_duoc_them_gach():
-    assert sk.duong_dan_file_res("Users/a/EndNote/TomTatChungCu/PMID-1_TomTatChungCu.pdf", 2) == \
-        "/Users/a/EndNote/TomTatChungCu/PMID-1_TomTatChungCu.pdf"
+    assert sk.duong_dan_file_res("home/a/EndNote/TomTatChungCu/PMID-1_TomTatChungCu.pdf", 2) == \
+        "/home/a/EndNote/TomTatChungCu/PMID-1_TomTatChungCu.pdf"
 
 
 def test_lien_ket_da_co_gach_giu_nguyen():
-    assert sk.duong_dan_file_res("/Users/a/x.pdf", 2) == "/Users/a/x.pdf"
+    assert sk.duong_dan_file_res("/home/a/x.pdf", 2) == "/home/a/x.pdf"
 
 
 def test_tep_chep_vao_thu_vien_giu_tuong_doi():
@@ -48,7 +48,7 @@ def test_o_dia_windows_va_unc_khong_them_gach():
 
 def test_rong_hoac_khong_co_loai_giu_nguyen():
     assert sk.duong_dan_file_res("", 2) == ""
-    assert sk.duong_dan_file_res("Users/a/x.pdf", None) == "Users/a/x.pdf"
+    assert sk.duong_dan_file_res("home/a/x.pdf", None) == "home/a/x.pdf"
 
 
 def _thu_vien(tmp_path: Path, tep_tuyet_doi: Path, co_file_type: bool = True) -> Path:
