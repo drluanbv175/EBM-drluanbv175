@@ -1,6 +1,6 @@
 ---
 name: cap-nhat-thang-ebm
-description: Tác vụ THÁNG DUY NHẤT của hệ chứng cứ — ngày 1, 18:30: tiền kiểm quyền (thiếu ⇒ dừng ồn) → thu thập an toàn thuốc → cập nhật tháng + liêm chính → gói duyệt chứng cứ (≤7 thẻ CANDIDATE) → phiếu theo thư mục EndNote cho bác sĩ duyệt bản nối tiếp
+description: Tác vụ THÁNG DUY NHẤT của hệ chứng cứ — ngày 1, 18:30: tiền kiểm quyền (thiếu ⇒ dừng ồn) → RÀ TOÀN BỘ vấn đề + khoảng trống → thu thập an toàn thuốc → cập nhật tháng + liêm chính → lấp khoảng trống (tìm ứng viên cho MỌI nguồn chưa tìm trong 30 ngày, hàng chờ bản nối tiếp, đề xuất watchlist) → gói duyệt chứng cứ (≤7 thẻ CANDIDATE) → phiếu theo thư mục EndNote (quét 8 chủ đề) → báo cáo rà → lấp → còn lại
 ---
 
 NỀN TẢNG: CHỈ CHẠY TRÊN MAC — tác vụ gọi script bash (`*.sh`) ở bước 2–4. Windows: DỪNG ngay, báo «tác vụ này chỉ chạy trên Mac», không tự dịch sang lệnh khác.
@@ -13,6 +13,15 @@ và duyệt chứng cứ hãy gộp vào một tác vụ tháng» ⇒ đã bỏ 
 `cap-nhat-thang-thu-muc-endnote`, `giam-sat-9-tram-web-hoi-tuan`, `giam-sat-acc-aha-quy`; phần việc của ba tác vụ đầu nằm ở các
 bước dưới. Bộ thu thập dùng mốc lần chạy trước (watermark) và bộ quét dùng con trỏ tăng dần ⇒ chạy tháng KHÔNG bỏ sót khoảng
 giữa hai lượt, chỉ CHẬM hơn (tín hiệu an toàn thuốc tới tay bác sĩ chậm tới khoảng một tháng — quyết định của bác sĩ).
+
+MỤC TIÊU MỖI LƯỢT (bác sĩ 16/12/2026, nguyên văn): «Tác vụ cập nhật EBM theo tháng,hãy đảm bảo việc cập nhật sẽ rà lại toàn bộ
+các vấn đề,khoảng trống sau đó hoàn thiện vá tất cả các khoảng trống và cập nhật các chứng cứ mới nhất áp dụng cho thực hành lâm
+sàng». Vì vậy lượt đi ba chặng và báo cáo theo đúng ba chặng: (1) RÀ — bước 1b đo TOÀN BỘ vấn đề và khoảng trống trước khi làm gì;
+(2) LẤP — bước 4c–4e và 6 làm HẾT phần máy làm được trong ranh giới lượt lịch (tìm ứng viên cho mọi nguồn khoảng trống chưa tìm trong
+30 ngày, hàng chờ bản nối tiếp, đề xuất watchlist, gom toàn văn OA); (3) CẬP NHẬT — bước 2–3, 5 và 6 đưa chứng cứ mới nhất vào hàng
+ứng viên. Phần CẦN người hay ngân sách (dựng bản nối tiếp — trần token TQ-08; làn Chrome — bác sĩ có mặt TQ-10; so đặt-cạnh và
+duyệt thẻ — TQ-04; ghi EndNote) KHÔNG làm trong lượt lịch: bước 7 (e) liệt kê ĐỦ từng việc còn lại kèm số, chủ thể và lệnh, không
+gộp thành «còn vài việc».
 
 QUY TẮC CHẠY LỆNH — lượt lịch KHÔNG có ai bấm «cho phép»: mỗi lần gọi Bash chạy ĐÚNG MỘT lệnh viết Y NHƯ ở bước tương ứng (không
 `cd … &&`, không `;`/`&&`, không chuyển hướng ra tệp). Mọi lệnh đã khai ở `sync/quyen-lich-nen.json` (khoá `cap-nhat-thang-ebm`
@@ -41,6 +50,19 @@ CÁC BƯỚC:
    - `kiem_lich_nen` chỉ để BÁO (kỳ cũ lỡ/trễ — lượt này chính là lượt bù): chép các dòng 🔴/🟠/⚪ vào báo cáo bước 7, KHÔNG
      dừng vì nó.
 1. `python3 tools/sync_safety_check.py` — 🔴 ⇒ DỪNG, báo nguyên văn.
+1b. RÀ TOÀN BỘ VẤN ĐỀ VÀ KHOẢNG TRỐNG (16/12/2026 — chặng (1) của mục tiêu lượt). Chạy lần lượt, mỗi lệnh một lần gọi Bash, giữ
+   NGUYÊN VĂN đầu ra cho báo cáo 7 (e):
+   - `python3 tools/tu_de_xuat_viec.py` — bảng «hệ còn gì để làm» toàn hệ (👤 thẩm quyền bác sĩ · 🤖 máy chạy được · 🛎 máy làm
+     được nhưng chưa ai chạy), mỗi dòng có số đo. Bước 5 dùng LẠI bảng này đặt lên đầu gói duyệt, không chạy lần hai.
+   - `python3 tools/vong_khoang_trong.py` — ảnh chụp sổ vòng khoảng trống TRƯỚC khi lấp (🔎 phát hiện · 📚 có ứng viên · ✅ đã duyệt
+     · 🧩 đã lấp · 🔗 đã đồng bộ · ⚪), theo chuyên khoa.
+   - `python3 tools/lan_chrome.py hang-cho` — hàng chờ làn Chrome (bài kết nối máy không cho toàn văn, theo miền NXB, kèm khối ứng
+     viên khoảng trống G5); chỉ ĐỌC, không mở trình duyệt.
+   - `python3 tools/dat_canh_chung_cu_moi.py --top 100` — gọi Bash với `run_in_background: true` rồi ĐỢI (đo 16/12/2026: 318 mục
+     «áp dụng», khoảng 15–20 phút): đặt cạnh MỌI mục «áp dụng» có nguồn tổng hợp mới hơn mà bác sĩ chưa xét (mục đã xét chỉ mở lại khi
+     có nguồn CHƯA xét). Bước 5 đính link tệp `EBM-Dashboards/derivatives/DAT-CANH-CHUNG-CU-MOI_<ngày>.md` này, không chạy lần hai.
+   Lệnh mã khác 0 ⇒ ghi «⚪ rà chưa trọn: <lệnh> mã <n>» vào báo cáo, vẫn làm tiếp — rà thiếu một phần không phải lý do bỏ lấp/cập
+   nhật; nhưng KHÔNG bao giờ đọc phần thiếu thành «không có vấn đề».
 2. `bash medical-ebm-automation/scripts/weekly_safety.sh` — bộ thu thập AN TOÀN THUỐC + quét nguồn thật (live-update, safety,
    nối Hub, Antifacts, gom toàn văn, chỉ mục RAG); script tự `cd` vào thư mục engine. Log:
    `medical-ebm-automation/data/archive/launchd_weekly.log`.
@@ -53,10 +75,13 @@ CÁC BƯỚC:
    xử đúng ca «bản đính chính bị rút» bác sĩ ĐÃ KÝ). Đính chính 14/11/2026: bước 4b cũ chạy lặp đúng lệnh xác minh đó sớm 3
    ngày (thiếu hai lượt phủ hub/mồ côi) và đọc mã 2 thành «có nguồn đã rút» — sai cho ca đính chính đã ký (mã 2 bật cả khi chỉ
    có khối «✅ … ĐÃ KÝ») ⇒ đã gỡ. Lượt này KHÔNG gọi công cụ sổ xác minh.
-4c. `python3 tools/tim_chung_cu_khoang_trong.py --phong-ngay --top 180` — TÌM ỨNG VIÊN CHO KHOẢNG TRỐNG theo lịch (12/12/2026,
+4c. `python3 tools/tim_chung_cu_khoang_trong.py --phong-ngay --top 1000` — TÌM ỨNG VIÊN CHO KHOẢNG TRỐNG theo lịch (12/12/2026,
    nhóm G3 — bác sĩ: «với các khoảng trống cũng phải tự động hoàn thiện giúp tôi»; thêm việc nền = TQ-09, bác sĩ duyệt «Nâng và mở
-   PR G3» 12/12/2026). PHÓNG NỀN, KHÔNG CHỜ: đo 12/12 ≈ 9 giây/nguồn ⇒ 180 nguồn ≈ 27 phút, vượt trần 10 phút của một lệnh trong
-   lượt lịch; 720 nguồn chưa tìm ⇒ khoảng 4 tháng phủ hết (nguồn đã tìm trong 30 ngày tự bỏ qua). Khoá ngoài OneDrive chống phóng
+   PR G3» 12/12/2026). PHÓNG NỀN, KHÔNG CHỜ: đo 12/12 ≈ 9 giây/nguồn, vượt trần 10 phút của một lệnh trong lượt lịch. Trần 1000
+   (16/12/2026, theo lời bác sĩ «vá tất cả các khoảng trống»; trước là 180 ⇒ phải 4 tháng mới phủ hết): đo 16/12 sổ có khoảng 860
+   nguồn khoảng trống ⇒ MỌI nguồn chưa tìm trong 30 ngày được tìm ngay lượt này (nguồn đã tìm trong 30 ngày tự bỏ qua; lượt đầy đủ
+   ≈ 2 giờ ở nền, nhịp 0,4 giây giữa hai lời gọi để dưới ngưỡng NCBI). Sổ vượt 1000 nguồn ⇒ báo 7 (e) ghi số nguồn còn lại cho lượt
+   sau, KHÔNG gọi là «đã tìm hết». Khoá ngoài OneDrive chống phóng
    chồng, lượt nền tự gia hạn khoá sau mỗi nguồn. Kết quả ghi `state/khoang-trong-ung-vien.json` (ngoài git) khi xong rồi tự làm
    mới vault; 4d/4e/bước 5 của lượt NÀY dùng tệp hiện có, gói duyệt tuần (bước 1d) dùng kết quả mới trong ≤ 7 ngày. Chỉ PubMed
    miễn phí (liên kết tổng quan/phân tích gộp/guideline/RCT mới hơn nguồn), rút bài qua chuỗi 3 tầng. KHÔNG ghi EndNote, KHÔNG gọi
@@ -77,8 +102,11 @@ CÁC BƯỚC:
    còn là tác vụ lịch riêng) rồi làm TRỌN «QUY TRÌNH» 0–7, các mục «Bổ sung» và «BƯỚC CUỐI BẮT BUỘC» đúng như viết ở đó (đúng
    lệnh, đúng luật cứng: ≤7 thẻ CANDIDATE, kiểm rút bài, đọc toàn văn, mẫu thẻ, hòm thư bác sĩ, gửi tệp). Gói xuất
    `queue/tuan-<ISO-week>.md` theo tuần chạy. Bỏ qua phần NỀN TẢNG của tệp đó (đã nói ở trên).
-6. `python3 tools/cap_nhat_thang_thu_muc_endnote.py --quet --toi-da 3 --hoan-thien --ghi` — phiếu theo thư mục EndNote. Công cụ
-   tự làm ĐÚNG THỨ TỰ: đo mọi thư mục → `--quet` (orchestrator `--topic … --online` TUẦN TỰ cho ≤ 3 chủ đề nhóm (a) có
+6. `python3 tools/cap_nhat_thang_thu_muc_endnote.py --quet --toi-da 8 --hoan-thien --ghi` — phiếu theo thư mục EndNote (gọi Bash với
+   `run_in_background: true` rồi ĐỢI: 8 chủ đề quét tuần tự, nghỉ 30 giây giữa hai chủ đề). Trần 8 = trần của công cụ (`TRAN_QUET`),
+   nâng từ 3 ngày 16/12/2026 theo lời bác sĩ «cập nhật các chứng cứ mới nhất áp dụng cho thực hành lâm sàng» (đảo ngược được: sửa
+   lại số ở dòng này). Công cụ
+   tự làm ĐÚNG THỨ TỰ: đo mọi thư mục → `--quet` (orchestrator `--topic … --online` TUẦN TỰ cho ≤ 8 chủ đề nhóm (a) có
    watchlist, nghỉ giữa chủ đề, hạ tầng hỏng/NCBI chặn ⇒ dừng phần quét) → `--hoan-thien` phần KHÔNG ghi EndNote (gom toàn văn
    OA vào kho → in HTML trong kho sang PDF) → ĐO LẠI → ghi phiếu `EBM-Dashboards/derivatives/CAP-NHAT-THANG-THU-MUC_<YYYY-MM>.md`
    + `.json` và đề xuất watchlist (khoá `_de_xuat_thu_muc_endnote` của `EBM-Dashboards/watchlist.de-xuat.json`).
@@ -108,6 +136,22 @@ CÁC BƯỚC:
    khoảng trống chưa canh và số đề xuất watchlist mới, mã thoát từng bước; ⚪ giữ nguyên là ⚪.
    (d) bước 6b — chép nguyên các dòng tóm tắt từng việc mà công cụ in (số dashboard đã chấm, số mục nghi lạc, đường báo
    cáo; số công cụ đề cương đã chạy; CAFÉ-S cổng critical) và mã thoát; dòng ⚪ giữ nguyên là ⚪.
+   (e) RÀ → LẤP → CÒN LẠI (16/12/2026 — mục tiêu lượt). Trước khi viết mục này chạy lại `python3 tools/vong_khoang_trong.py` (ảnh
+   chụp SAU). Viết ba khối, mỗi dòng có số:
+   · RÀ: dòng sổ vòng khoảng trống TRƯỚC (bước 1b) và SAU, chênh lệch theo trạng thái; các dòng 👤/🤖/🛎 của bảng tự đề xuất bước 1b
+     thuộc hệ chứng cứ; số mục «áp dụng» có nguồn mới hơn chưa xét (tệp đặt-cạnh bước 1b).
+   · ĐÃ LẤP/CẬP NHẬT lượt này: 4c đã phóng bao nhiêu nguồn (lượt nền còn chạy ⇒ ghi «⏳ kết quả vào tệp khi xong, lượt sau đếm» —
+     KHÔNG đếm trước); 4d số phiếu bản nối tiếp; 4e số đề xuất watchlist; bước 6 số chủ đề đã quét, số bài toàn văn OA đã gom; bước 5
+     số thẻ CANDIDATE; cảnh báo an toàn thuốc mới.
+   · CÒN LẠI — đủ từng nhóm, mỗi nhóm một dòng «số · chủ thể · lệnh/mã thẩm quyền»: (i) phiếu bản nối tiếp chờ dựng — cần trần token
+     (TQ-08; `tran_ngan_sach` null ⇒ ghi «trần ngân sách: chờ bác sĩ đặt»), dựng trong phiên Claude có người; (ii) khoảng trống 📚 có
+     ứng viên nhưng ứng viên không phải tổng quan/phân tích gộp/guideline mới hơn nên hàng chờ không nhận (chép số loại trừ công cụ 4d
+     in); (iii) khoảng trống 🔎 chưa có ứng viên sau ≥ 2 lượt tìm (khung PICO dự thảo ở hàng chờ G7 — câu hỏi nghiên cứu, không phải
+     lỗi máy); (iv) hàng chờ làn Chrome theo miền NXB (bước 1b) — bác sĩ có mặt (TQ-10), lượt lịch KHÔNG mở làn; (v) mục đặt-cạnh chờ
+     bác sĩ so — ghi kết luận bằng `python3 tools/ghi_vuot_qua_da_xet.py --pmid … --ket-luan … --loi "<nguyên văn bác sĩ>" --ghi`
+     (lượt lịch không chạy); (vi) ghi EndNote — `python3 tools/cap_nhat_thang_thu_muc_endnote.py --hoan-thien --ghi-endnote --ghi`
+     trong phiên có người; (vii) đề xuất watchlist chờ áp — `python3 tools/ap_dung_de_xuat_watchlist.py` (bác sĩ); (viii) thẻ gói duyệt
+     chờ quyết định. Nhóm bằng 0 vẫn ghi «0». Không có nhóm nào được gộp thành «còn vài việc», không viết «phần của bác sĩ».
 
 RÀNG BUỘC BẤT BIẾN:
 - CHỈ THU THẬP/BẢO TRÌ + CANDIDATE: kết quả vào hàng ứng viên; không dựng/sửa dashboard, không đổi decision/gradeLevel, không tự
@@ -116,5 +160,7 @@ RÀNG BUỘC BẤT BIẾN:
 - KHÔNG tự mở agent, Workflow hay làn Chrome. Bản nối tiếp dashboard (agent ≈ 0,5–0,8 triệu token/chủ đề), tóm tắt Word ⑨
   (≈ 0,3–0,6 triệu token/bài) và làn Chrome cho bài không OA CHỈ làm khi bác sĩ duyệt danh sách trong phiếu/gói.
 - Mục «Áp dụng» MỚI chỉ xuất hiện sau khi bác sĩ duyệt bản nối tiếp; khi đó bộ năm của bản nối tiếp lo toàn văn/EndNote/⑨ như thường.
-- Không nâng trần quét `--toi-da` (tối đa 8) — quyết định tốn hạn mức/NCBI của bác sĩ.
+- Trần quét `--toi-da 8` (= trần công cụ) do bác sĩ quyết 16/12/2026; không tự đổi số này — hạ để tiết kiệm hạn mức NCBI hay nâng
+  trần công cụ đều là quyết định của bác sĩ.
+- Lượt lịch KHÔNG dựng bản nối tiếp dù hàng chờ đầy: chỉ khi bác sĩ đặt trần token (TQ-08) và duyệt danh sách trong phiên có người.
 - Không PII. Kết thúc bằng «Cần bác sĩ kiểm chứng.»
