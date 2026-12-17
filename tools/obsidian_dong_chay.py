@@ -283,6 +283,20 @@ KHOANG = {k.ma: k for k in BANG_KHOANG}
 _VD_MOD = None
 
 
+def _cat_tu(t: str, toi_da: int) -> str:
+    """Rút gọn ở RANH GIỚI TỪ (16/12/2026, bác sĩ: trình bày «khó tiếp cận», chữ bị cắt giữa từ «chu…», «m…»): chỗ cắt rơi vào
+    giữa một từ ⇒ lùi về khoảng trắng gần nhất (một khối liền không khoảng trắng ⇒ cắt cứng); bỏ dấu câu treo; thêm «…». Cùng luật ở mọi mô-đun
+    obsidian_* (chốt đồng nhất trong tools/test_obsidian_trinh_bay_khoa_hoc_20261216.py)."""
+    if len(t) <= toi_da:
+        return t
+    c = t[:max(1, toi_da - 1)]
+    if c[-1:].isalnum() and t[len(c):len(c) + 1].isalnum():
+        k = c.rfind(" ")
+        if k > 0:
+            c = c[:k]
+    return c.rstrip(" ,;:–—-·/\\") + "…"
+
+
 def _bo_nhan_don_vi(s: str) -> str:
     """Bỏ họ nhãn «[CẦN … đơn vị / Việt Nam / tại cơ sở …]» khỏi chữ HIỆN (vòng 4, bác sĩ 05/12/2026: «Bỏ dòng xác nhận tại đơn vị
     với tất cả vấn đề tương tự»). Luật ở MỘT nơi — `obsidian_van_de.bo_nhan_don_vi`, nạp theo đường dẫn cạnh tệp này; không nạp
@@ -560,7 +574,7 @@ def _so(n) -> str:
 def _o(s, toi_da: int = 0) -> str:
     """Ô bảng Markdown an toàn: một dòng, không «|», cắt khi quá dài."""
     t = re.sub(r"\s+", " ", str(s or "")).strip().replace("|", "/")
-    return (t[: toi_da - 1] + "…") if toi_da and len(t) > toi_da else t
+    return _cat_tu(t, toi_da) if toi_da and len(t) > toi_da else t
 
 
 def _mm(s) -> str:
