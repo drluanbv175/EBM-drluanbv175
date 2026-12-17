@@ -163,6 +163,33 @@ def _cot_refs(kn: sqlite3.Connection) -> set[str]:
         return set()
 
 
+# `file_res.file_type` (đo trên thư viện thật 16/12/2026): 1 = tệp CHÉP vào `<thư viện>.Data/PDF/` (đường dẫn tương đối) ·
+# 2 = tệp LIÊN KẾT ngoài thư viện (đường dẫn tuyệt đối — vd bản tóm tắt tiếng Việt `…_TomTatChungCu.pdf`).
+FILE_TYPE_LIEN_KET = 2
+_O_DIA_WINDOWS = re.compile(r"[A-Za-z]:[\\/]")
+
+
+def duong_dan_file_res(file_path, file_type) -> str:
+    """Đường dẫn tệp đính kèm như EndNote HIỂU nó. Tệp LIÊN KẾT (`file_type` 2) là đường dẫn TUYỆT ĐỐI, nhưng EndNote có lúc lưu
+    trong `sdb.eni` THIẾU dấu «/» đầu (đo 16/12/2026: 5/436 liên kết tóm tắt gắn cùng ngày mang «Users/…», 431 mang «/Users/…»;
+    AppleScript `File Attachments` trả CẢ HAI kiểu là «file://localhost/Users/…» — EndNote mở được). Đọc nguyên văn thì bộ đối chiếu
+    ba nơi ghép nó vào `.Data/PDF/` ⇒ báo «tệp KHÔNG còn trên đĩa» oan và vault mất liên kết PDF tóm tắt. Luật: liên kết không bắt
+    đầu bằng «/», ổ đĩa Windows hay «\\\\» ⇒ thêm «/» đầu; tệp chép (loại khác) giữ nguyên tương đối."""
+    p = str(file_path or "")
+    if (file_type == FILE_TYPE_LIEN_KET and p and not p.startswith(("/", "\\\\"))
+            and not _O_DIA_WINDOWS.match(p)):
+        return "/" + p
+    return p
+
+
+def sql_tep_dinh_kem(kn) -> str:
+    """Câu SELECT (refs_id, file_path, file_type) của `file_res`; thư viện/fixture tối giản không có cột `file_type` ⇒ NULL (đường
+    dẫn giữ nguyên văn như trước 16/12/2026)."""
+    co = {r[1] for r in kn.execute("PRAGMA table_info(file_res)")}
+    return ("SELECT refs_id, file_path, %s FROM file_res ORDER BY refs_id, file_pos, rowid"
+            % ("file_type" if "file_type" in co else "NULL"))
+
+
 def tac_gia_dau(author) -> str:
     """Ô Author của EndNote (mỗi tác giả một dòng, ngăn bằng \\r hoặc \\n; tác giả tổ chức thường mang dấu phẩy cuối như «Bộ Y tế,»)
     → tác giả ĐẦU, thêm « và cs.» khi có ≥ 2 tác giả. Trống ⇒ "". Thuần, không đoán tên."""
@@ -206,8 +233,8 @@ def tra_dinh_danh(thu_vien: Path, dinh_danh: list[str], tac_gia: bool = False) -
             for chi_muc, khoa in ((theo_acc, a1), (theo_pmid_tt, a2), (theo_doi, e)):
                 chi_muc.setdefault(khoa, []).append(i)        # NULL ⇒ khoá None: không định danh chuỗi nào tra trúng
         tep_theo_rec: dict[int, list[str]] = {}
-        for r, p in kn.execute("SELECT refs_id, file_path FROM file_res ORDER BY refs_id, file_pos, rowid"):
-            tep_theo_rec.setdefault(r, []).append(str(p))
+        for r, p, ft in kn.execute(sql_tep_dinh_kem(kn)):
+            tep_theo_rec.setdefault(r, []).append(duong_dan_file_res(p, ft))
     finally:
         kn.close()
     for dd in dinh_danh:

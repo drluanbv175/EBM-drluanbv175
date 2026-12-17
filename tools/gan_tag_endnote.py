@@ -33,7 +33,9 @@ RỜI NHÓM CHỦ ĐỀ (cùng ngày): bản ghi mang khoá chủ đề («EBM: 
 nhóm đề xuất (bảng `nhom_theo_chu_de` của ~/.ebm-endnote.json); `--dua-ve-nhom` ghi chúng vào hàng chờ của
 `nap_endnote_chu_de.py --cho-vao-nhom`. Cố ý KHÔNG so tên nhóm: đo 07/11, 43/44 bản ghi «lệch tên» vẫn ở đúng nhóm chủ đề đã
 được bác sĩ đổi tên/gộp (báo động giả). Không tính: trích dẫn đề tài đã chuyển `loai_bo` (bác sĩ loại có chủ ý), bản ghi ở nhóm
-chờ thùng rác.
+chờ thùng rác, và (16/12/2026) bản ghi CHỈ mang khoá đề tài `DE-TAI_*` mà đã được khai là bản ghi LẺ có chủ ý trong
+`sync/endnote-tag-ban-ghi-le.json` — đo thật: rec 7471 (bài tiếng Việt không PMID/DOI nên `loai_bo_de_tai` không khớp được)
+bị xếp vào hàng chờ nhóm nghiên cứu BTM, trái ghi chú của tệp đó («7414–7473: trích dẫn đã chuyển sang loai_bo»).
 
 Vì sao không tự gắn: EndNote không có lệnh AppleScript nào cho tag (đo EndNote.sdef 07/11/2026) và luật dự án cấm ghi thẳng
 `sdb.eni`. Công cụ chỉ đọc `sdb.eni` (chế độ chỉ-đọc), tính cặp bản ghi×tag còn thiếu, và `--hien "<tag>"` cho EndNote CHỈ hiện
@@ -234,9 +236,14 @@ def lap_ke_hoach(*, ban_ghi: dict[int, dict], nhom: list[dict], tag_hien_co: dic
             da_phan_loai_le.add(r)
             can.setdefault(r, set()).update(str(t) for t in v.get("tag") or [])
     # Mang khoá chủ đề mà KHÔNG thuộc nhóm phân loại nào (không so tên nhóm — xem docstring đầu tệp).
+    # Bản ghi lẻ CÓ CHỦ Ý chỉ mang khoá đề tài ⇒ không phải «rời nhóm» (16/12/2026, xem docstring đầu tệp). Khoá chủ đề EBM
+    # vẫn bị báo dù có trong tệp bản ghi lẻ: rời nhóm chủ đề sau đồng bộ là đúng ca cảm biến này phải bắt.
+    le_de_tai = {r for r in da_phan_loai_le
+                 if ban_ghi[r].get("khoa") and all(str(k).startswith("DE-TAI_") for k in ban_ghi[r]["khoa"])}
     roi_nhom = [{"rec": r, "khoa": bg["khoa"][0], "nhom": (bang_nhom or {}).get(bg["khoa"][0])}
                 for r, bg in sorted(ban_ghi.items())
-                if bg.get("khoa") and r not in trong_nhom and r not in cho_thung_rac and r not in (loai_bo or set())]
+                if bg.get("khoa") and r not in trong_nhom and r not in cho_thung_rac and r not in (loai_bo or set())
+                and r not in le_de_tai]
     da_roi_nhom = {m["rec"] for m in roi_nhom}
     # Không nhóm, không trong tệp bản ghi lẻ, không tag nào ngoài tag Áp dụng (tag Áp dụng không nói chuyên khoa). Bản ghi đã
     # báo «rời nhóm» thì không báo trùng ở đây — việc đúng của nó là về lại nhóm chủ đề.

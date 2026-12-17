@@ -120,8 +120,10 @@ BH173; bước ⑧ để phiên có người) để bác sĩ không đọc bản
 thời; còn dư thì ghi số lượng vào gói (giác quan ⑩ của bảng tự-đề-xuất cũng đếm).
 
 ## Bổ sung 16/08 (vòng nội dung): ĐẶT CẠNH chứng cứ đang dùng vs nguồn mới hơn
-MỖI lượt (nhịp tháng từ 13/11/2026; trước là mỗi 2 tuần), chạy `python3 tools/dat_canh_chung_cu_moi.py --top 12`
-và đính link file `derivatives/DAT-CANH-CHUNG-CU-MOI_<ngày>.md` vào gói duyệt.
+MỖI lượt (nhịp tháng từ 13/11/2026; trước là mỗi 2 tuần), chạy `python3 tools/dat_canh_chung_cu_moi.py --top 100`
+và đính link file `derivatives/DAT-CANH-CHUNG-CU-MOI_<ngày>.md` vào gói duyệt. Trong tác vụ tháng `cap-nhat-thang-ebm`
+lệnh này đã chạy ở bước 1b (RÀ TOÀN BỘ, 16/12/2026 — trần 100 để phủ MỌI mục chưa xét, trước là 12) ⇒ bước 5 chỉ đính
+link tệp đó, KHÔNG chạy lần hai. Bảng `python3 tools/tu_de_xuat_viec.py` ở mục «BẢNG TỰ ĐỀ XUẤT» cũng dùng lại đầu ra bước 1b.
 Nhắc đúng giới hạn in sẵn trong file: danh sách «liên quan» do PubMed trả, CÓ THỂ
 lạc chủ đề (title gốc in kèm để loại nhanh); tool không phán chiều, không đổi
 `decision` — nguồn mới có thể củng cố hoặc lật, bác sĩ tự so hai cột.

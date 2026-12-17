@@ -22,7 +22,7 @@ TOOLS = Path(__file__).resolve().parent
 ROOT = TOOLS.parent
 SKILL = ROOT / "sync" / "scheduled-tasks" / "cap-nhat-thang-ebm" / "SKILL.md"
 QUYEN = ROOT / "sync" / "quyen-lich-nen.json"
-LENH_4C = "python3 tools/tim_chung_cu_khoang_trong.py --phong-ngay --top 180"
+LENH_4C = "python3 tools/tim_chung_cu_khoang_trong.py --phong-ngay --top 1000"
 
 
 def _nap():

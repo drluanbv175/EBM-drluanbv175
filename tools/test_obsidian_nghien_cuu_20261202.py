@@ -27,6 +27,13 @@ import pytest
 REPO = Path(__file__).resolve().parents[1]
 
 
+def _tran(t: str) -> str:
+    """Bỏ bí danh liên kết wiki (`[[x|tên]]`, `[[x\\|tên]]` → `[[x]]`): từ 16/12/2026 `xuat_obsidian.gan_ten_lien_ket` gắn tên đọc
+    được cho liên kết chủ đề; khẳng định ở đây kiểm ĐÍCH liên kết, tên hiển thị có chốt riêng ở
+    `test_obsidian_trinh_bay_khoa_hoc_20261216.py`."""
+    return re.sub(r"\[\[([^\[\]|\\\n]+)\\?\|[^\[\]\n]*\]\]", r"[[\1]]", t)
+
+
 def _nap(ten: str, tep: str):
     s = importlib.util.spec_from_file_location(ten, REPO / "tools" / tep)
     m = importlib.util.module_from_spec(s)
@@ -543,7 +550,7 @@ def test_chay_sinh_lop_nghien_cuu_va_noi_hai_chieu(tmp_path):
     assert gc.is_file() and (vault / X.THU_MUC_CHI_MUC / "Đề tài nghiên cứu.md").is_file()
     van = doc(gc)
     assert "[[PMID 111]]" in van and "chưa có hồ sơ trong vault" in van, "111 có hồ sơ, 999 thì không"
-    assert re.search(r"\[\[(A|B)\]\] \| 1", van)
+    assert re.search(r"\[\[(A|B)\]\] \| 1", _tran(van))
     hub = doc(vault / X.THU_MUC_BANG_CHUNG / "PMID 111.md")
     assert "## Đề tài nghiên cứu trích nguồn này" in hub and "[[%s]]" % MA in hub
     assert "Đề tài nghiên cứu trích nguồn" not in doc(vault / X.THU_MUC_BANG_CHUNG / "PMID 222.md")
