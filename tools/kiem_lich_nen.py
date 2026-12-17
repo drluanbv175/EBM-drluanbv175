@@ -53,6 +53,20 @@ sổ cấu hình tác vụ của app (`claude-code-sessions/*/*/scheduled-tasks.
 khi thư mục làm việc của một tác vụ đã khai lệch `thu_muc_lam_viec` (mặc định «.» = gốc repo) — TRƯỚC kỳ kế, không đợi lượt
 hỏng. Không đọc được sổ app (Cloud/Windows chưa có app/định dạng lạ) ⇒ bỏ qua im lặng: đây là kiểm thêm, không phải dấu vết
 kỳ. Công cụ MCP `update_scheduled_task` không đổi được thư mục — chỉ người đổi ở trang tác vụ (Edit → Folder).
+
+16/12/2026 (TÁC VỤ ĐÃ KHAI MÀ CHƯA TẠO trên máy chạy lịch): `ebm-governor-tu-thi-cong` (YC-12, bác sĩ duyệt 12/12, kỳ đầu
+13/12) chưa từng được tạo trong app, nhưng cảm biến in «⚪ máy này không có bản chạy … Cloud/bản sao trần/máy không chạy lịch»
+— nhãn sai trên chính máy đang chạy 7 tác vụ lịch, và đứng ⚪ mãi (đúng kiểu gãy âm thầm của 14/11, chỉ khác là bản chạy
+cũng vắng). Sổ khai ghi rõ «chưa bật thì cảm biến báo kỳ lỡ». Nay: không log, không bản chạy của tác vụ, NHƯNG máy có bản
+chạy (hoặc mục trong sổ app) của ít nhất MỘT tác vụ ANH EM đã khai trong cùng sổ ⇒ đây là máy chạy lịch của hệ ⇒ kỳ từ mốc
+ra 🔴 mức «thieu_tac_vu» (chưa tạo/đã bị xoá; máy KHÔNG tự tạo — TQ-09). Không tác vụ anh em nào có mặt (Cloud, bản sao
+trần, máy chỉ chạy tác vụ ngoài sổ) ⇒ vẫn ⚪ như cũ.
+
+16/12/2026 (LƯỢT KHÔNG TRỌN ĐÃ BÙ): kỳ 13/12 của Governor tuần không trọn (mã 2, sai thư mục làm việc) rồi được bù bằng lượt
+TRỌN 16/12 06:43 (mã 1) — thông điệp 🟠 chỉ nói «có lượt TRỄ», nên người đọc (và gợi ý «Run now … để bù» bên dưới) tưởng còn phải
+bù. Mức GIỮ NGUYÊN 🟠 có chủ ý (khoá ở test 14/11 `test_khong_tron_trong_han_roi_chay_tre_van_cam_va_noi_ca_hai`): lượt bù có
+thể là chạy tay, chưa chứng minh đường lịch tự chạy trọn — chỉ kỳ kế trọn ĐÚNG HẸN mới xoá. Nay thông điệp nói rõ lượt bù đã
+TRỌN, KHÔNG cần «Run now» lại, và mức tự hết khi nào.
 """
 from __future__ import annotations
 
@@ -191,6 +205,23 @@ def thu_muc_tac_vu_app(cac_tep: list[Path] | None = None) -> dict[str, set[str]]
     return ra
 
 
+def _anh_em_co_mat(so_khai: dict, ma: str, ban_chay: Path, cau_hinh_app: dict[str, set[str]]) -> list[str]:
+    """Mã các tác vụ ANH EM (khai trong cùng sổ kỳ vọng, khác `ma`) có bản chạy trên máy này hoặc có mục trong sổ app —
+    bằng chứng máy này là máy chạy lịch của hệ (16/12/2026). Tác vụ ngoài sổ không tính: máy chỉ chạy việc riêng thì vẫn ⚪."""
+    ra = []
+    for t in so_khai.get("tac_vu", []):
+        mt = t.get("id") if isinstance(t, dict) else None
+        if not isinstance(mt, str) or not mt or mt == ma:
+            continue
+        try:
+            co_ban_chay = (ban_chay / mt).is_dir()
+        except OSError:
+            co_ban_chay = False
+        if co_ban_chay or mt in cau_hinh_app:
+            ra.append(mt)
+    return ra
+
+
 def goc_cay_chinh(goc: Path) -> Path:
     """Gốc mà tác vụ lịch PHẢI chạy: cây làm việc CHÍNH (`git config --local ebm.cayChinh`, .git ngoài cây B1) — chạy từ
     worktree ở ~/.ebm-worktrees thì `goc` là worktree, so với nó sẽ báo lệch giả cho MỌI tác vụ. Không có khoá/không phải
@@ -270,6 +301,7 @@ def kiem(hom_nay: dt.datetime | None = None, so_khai: dict | None = None, goc: P
                                            "canh được bằng log (chưa phải lỡ, cũng chưa phải đúng hẹn)")
                 continue
         log_vang_may_chay = False
+        anh_em: list[str] = []  # 16/12/2026: tác vụ ANH EM đã khai có mặt trên máy khi chính tác vụ này vắng bản chạy
         ket: list[dt.datetime] | None = None
         ket_ma: list[tuple[dt.datetime, bool | None, str]] = []
         bat_dau: list[dt.datetime] = []
@@ -285,6 +317,10 @@ def kiem(hom_nay: dt.datetime | None = None, so_khai: dict | None = None, goc: P
                 if moc_dv is not None and (ban_chay / tv["id"]).is_dir():
                     # Máy CHẠY tác vụ này (có bản chạy) mà không có log từ mốc ⇒ lượt chưa từng ghi được dấu vết — kể cả
                     # khi lệnh ghi dấu vết ĐẦU TIÊN bị cắt vì chưa áp quyền. Đó là kỳ lỡ (🔴), không phải «không đo được».
+                    ket, log_vang_may_chay = [], True
+                elif moc_dv is not None and (anh_em := _anh_em_co_mat(so_khai, tv["id"], ban_chay, cau_hinh_app)):
+                    # 16/12/2026: máy CHẠY lịch của hệ (tác vụ anh em đã khai có bản chạy/mục sổ app) mà tác vụ này vắng
+                    # cả bản chạy lẫn log ⇒ chưa tạo/đã bị xoá trong app — kỳ lỡ (🔴), không phải «máy không chạy lịch».
                     ket, log_vang_may_chay = [], True
                 elif moc_dv is not None:
                     ra["khong_do_duoc"].append(f"{tv['id']}: máy này không có bản chạy của tác vụ ({ban_chay}/{tv['id']}) "
@@ -334,13 +370,18 @@ def kiem(hom_nay: dt.datetime | None = None, so_khai: dict | None = None, goc: P
                 if any(tron for _e, tron, _n in trong_han):
                     continue
                 khong_tron = [(e, nhan) for e, tron, nhan in trong_han if tron is False]
+                # 16/12/2026: lượt TRỌN sau hạn, trước kỳ kế (đã bù) — chỉ đổi LỜI, không đổi mức (xem docstring mô-đun).
+                bu = [(e, nhan) for e, tron, nhan in ket_ma if s + grace < e < han_tre and tron]
                 if khong_tron:
                     e0, nhan0 = khong_tron[-1]
                     thieu.append((s, "khong_tron",
                                   f"lượt KHÔNG TRỌN ({nhan0}) — có KẾT THÚC {e0:%d/%m %H:%M} trong hạn nhưng mã báo lượt không đi "
                                   "hết (dừng ở bước 0 tiền kiểm / mảng không đo được / nền tảng không đáng tin) — không tính là "
                                   "đúng hẹn; đọc báo cáo của lượt đó"
-                                  + (f"; có lượt TRỄ {tre[0]:%d/%m %H:%M} sau hạn" if tre else "")))
+                                  + (f"; có lượt TRỄ {tre[0]:%d/%m %H:%M} sau hạn" if tre else "")
+                                  + (f" — lượt bù {bu[0][0]:%d/%m %H:%M} đã TRỌN ({bu[0][1]}): KHÔNG cần «Run now» lại; mức "
+                                     "này tự hết khi kỳ kế chạy trọn ĐÚNG HẸN (lượt bù có thể là chạy tay, chưa chứng minh "
+                                     "đường lịch tự chạy)" if bu else "")))
                     continue
                 if trong_han:
                     e0, _t0, nhan0 = trong_han[-1]
@@ -348,6 +389,15 @@ def kiem(hom_nay: dt.datetime | None = None, so_khai: dict | None = None, goc: P
                                     f"{nhan0} (không có «(mã N)»/«tổng thể=…») — không tính đúng hẹn, cũng không phải lỡ")
                     continue
                 cat = [b for b in bat_dau if s <= b <= s + grace]
+                if anh_em and not tre and not cat:
+                    thieu.append((s, "thieu_tac_vu",
+                                  f"máy này chạy lịch của hệ (có bản chạy/mục sổ app của tác vụ anh em đã khai: "
+                                  f"{', '.join(anh_em[:3])}{' …' if len(anh_em) > 3 else ''}) nhưng KHÔNG có bản chạy của "
+                                  f"«{tv['id']}» ({ban_chay}/{tv['id']}) lẫn {dv['path']} — tác vụ CHƯA được tạo trong app hoặc "
+                                  "đã bị xoá. Máy KHÔNG tự tạo (TQ-09): tạo trong app theo sync/scheduled-tasks/"
+                                  f"{tv['id']}/SKILL.md, thư mục làm việc = gốc repo (xem _ghi_chu của tác vụ trong "
+                                  "sync/lich-nen-ky-vong.json)"))
+                    continue
                 thieu.append((s, "tre" if tre else "lo",
                               f"có lượt chạy TRỄ {tre[0]:%d/%m %H:%M} (ngoài hạn {tv.get('grace_gio', 30)}h) — lịch không nổ "
                               "đúng hẹn, lượt sau là chạy tay/bù" if tre else
@@ -372,8 +422,9 @@ def kiem(hom_nay: dt.datetime | None = None, so_khai: dict | None = None, goc: P
             continue
         moi_nhat_hong = thieu[-1][0] == cac[-1]
         for s, muc, mo_ta in thieu:
-            # «lo» (không dấu vết) 🔴 · «tre»/«khong_tron» 🟠 — chỉ ở kỳ GẦN NHẤT; kỳ cũ hơn 🟡 (kỳ sau đã chạy lại).
-            uu = (0 if muc == "lo" else 1) if (s == cac[-1] and moi_nhat_hong) else 2
+            # «lo»/«thieu_tac_vu» (không dấu vết) 🔴 · «tre»/«khong_tron» 🟠 — chỉ ở kỳ GẦN NHẤT; kỳ cũ hơn 🟡 (kỳ sau đã
+            # chạy lại).
+            uu = (0 if muc in ("lo", "thieu_tac_vu") else 1) if (s == cac[-1] and moi_nhat_hong) else 2
             ra["phat_hien"].append({
                 "id": tv["id"], "ky": s.strftime("%Y-%m-%d %H:%M"), "muc": muc, "uu": uu,
                 "thong_diep": f"«{tv['id']}» kỳ {s:%d/%m/%Y %H:%M}: {mo_ta}"})

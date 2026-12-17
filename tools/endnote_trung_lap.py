@@ -123,10 +123,16 @@ def pdf_trung(tep_theo_rec: dict[int, list[str]], duong, stat=os.stat, bam=bam_t
     return {"cum": sorted(cum, key=lambda c: c["rec"]), "da_bam": da_bam, "tong_tep": tong, "khong_do_duoc": dict(sorted(khong.items()))}
 
 
-def doc_tep_dinh_kem(kn) -> dict[int, list[str]]:
+def doc_tep_dinh_kem(kn, chuan=None, sql_tep=None) -> dict[int, list[str]]:
+    """{recNum: [đường dẫn tệp đính kèm]}; `chuan(file_path, file_type)` = `endnote_suc_khoe.duong_dan_file_res` (liên kết tuyệt
+    đối EndNote lưu thiếu «/» đầu — 16/12/2026) — vắng ⇒ đường dẫn nguyên văn."""
     ra: dict[int, list[str]] = {}
-    for r, p in kn.execute("SELECT refs_id, file_path FROM file_res ORDER BY refs_id, file_pos, rowid"):
-        ra.setdefault(int(r), []).append(str(p or ""))
+    if chuan is None or sql_tep is None:
+        for r, p in kn.execute("SELECT refs_id, file_path FROM file_res ORDER BY refs_id, file_pos, rowid"):
+            ra.setdefault(int(r), []).append(str(p or ""))
+        return ra
+    for r, p, ft in kn.execute(sql_tep(kn)):
+        ra.setdefault(int(r), []).append(chuan(p, ft))
     return ra
 
 
@@ -136,7 +142,7 @@ def do(thu_vien: Path, sk, DBN) -> tuple[dict | None, str]:
             return None, "tệp thư viện .enl vắng (OneDrive chưa tải về?)"
         with sk.ban_sao_csdl(Path(thu_vien)) as kn:
             nhom = sk._doc_nhom_kn(kn)
-            tep = doc_tep_dinh_kem(kn)
+            tep = doc_tep_dinh_kem(kn, getattr(sk, "duong_dan_file_res", None), getattr(sk, "sql_tep_dinh_kem", None))
     except Exception as e:  # noqa: BLE001 — cảm biến hỏng phải LỘ RA thành «không đo được»
         return None, "%s: %s" % (type(e).__name__, str(e)[:160])
     cum_nhom, khong_do = nhom_trung_thanh_vien(nhom)
