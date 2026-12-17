@@ -266,7 +266,7 @@ dồn có thể ⇒ "s"); nặng nhất "s" ⇒ "s" (≥ 2 miền "s" có thể 
 | "khong" | "kad" (không áp dụng — chỉ câu 11, 12, 15 khi không gộp số liệu). KHÔNG tự xếp hạng. Bài là tổng quan các tổng \
 quan (overview/umbrella review) ⇒ không chấm.
 Mỗi miền/câu có `ly_do` (tiếng Việt, 1–2 câu), `vi_tri` (Methods, Results, Table n…) và `trich`: MỘT đoạn CHÉP ĐÚNG TỪNG KÝ \
-TỰ từ toàn văn, TỐI ĐA 15 TỪ, bắt buộc khi xếp mức thấp ("l"/"lc") hoặc trả lời "co"/"mot_phan"; bài không báo cáo điều đó \
+TỰ từ toàn văn, NGẮN 8–12 TỪ (đếm theo khoảng trắng; quá 15 từ thì cả đơn vị bị loại), bắt buộc khi xếp mức thấp ("l"/"lc") hoặc trả lời "co"/"mot_phan"; bài không báo cáo điều đó \
 ⇒ để "" và nói rõ trong lý do. Không chắc ⇒ chọn mức thận trọng hơn và nói vì sao. Công cụ không hợp với thiết kế thật của \
 bài, hoặc toàn văn không đủ để chấm ⇒ "tham_dinh": null và ghi `khong_tham_dinh` (nêu thiết kế thật).
 
