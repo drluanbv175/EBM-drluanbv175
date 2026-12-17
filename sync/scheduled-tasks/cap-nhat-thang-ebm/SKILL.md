@@ -1,6 +1,6 @@
 ---
 name: cap-nhat-thang-ebm
-description: Tác vụ THÁNG DUY NHẤT của hệ chứng cứ — ngày 1, 18:30: tiền kiểm quyền (thiếu ⇒ dừng ồn) → RÀ TOÀN BỘ vấn đề + khoảng trống → thu thập an toàn thuốc → cập nhật tháng + liêm chính → lấp khoảng trống (tìm ứng viên cho MỌI nguồn chưa tìm trong 30 ngày, hàng chờ bản nối tiếp, đề xuất watchlist) → gói duyệt chứng cứ (≤7 thẻ CANDIDATE) → phiếu theo thư mục EndNote (quét 8 chủ đề) → báo cáo rà → lấp → còn lại
+description: Tác vụ THÁNG DUY NHẤT của hệ chứng cứ — ngày 1, 18:30: tiền kiểm quyền (thiếu ⇒ dừng ồn) → RÀ TOÀN BỘ vấn đề + khoảng trống → thu thập an toàn thuốc → cập nhật tháng + liêm chính → lấp khoảng trống (tìm ứng viên cho MỌI nguồn chưa tìm trong 30 ngày, hàng chờ bản nối tiếp, đề xuất watchlist) → gói duyệt chứng cứ (≤7 thẻ CANDIDATE) → phiếu theo thư mục EndNote (quét 8 chủ đề) → đồng bộ ba nơi (Obsidian làm mới, đối chiếu EndNote) → báo cáo rà → lấp → còn lại
 ---
 
 NỀN TẢNG: CHỈ CHẠY TRÊN MAC — tác vụ gọi script bash (`*.sh`) ở bước 2–4. Windows: DỪNG ngay, báo «tác vụ này chỉ chạy trên Mac», không tự dịch sang lệnh khác.
@@ -121,6 +121,19 @@ CÁC BƯỚC:
    cáo CŨ · CAFÉ-S khi agent an toàn đổi (tối đa 1 lượt/30 ngày). Công cụ tự phát hiện việc cần, tự chạy, tự ghi sổ; lượt
    khác đang chạy ⇒ bỏ qua. Mã thoát: 0 sạch/không có việc · 1 có việc lỗi · 2 chính sách hỏng (cơ chế TẮT). Lượt lịch KHÔNG
    sửa dashboard, KHÔNG gỡ mục — mục nghi lạc chỉ vào báo cáo KIEM-CHU-DE-KHI-CAN_*.md cho bác sĩ rà.
+6c. ĐỒNG BỘ BA NƠI — hệ ↔ EndNote ↔ Obsidian (17/12/2026, bác sĩ nguyên văn: «Đảm bảo tác vụ đồng bộ hệ thống với
+   Endnote,Obsidian»). Chạy lần lượt, mỗi lệnh một lần gọi Bash, giữ NGUYÊN VĂN đầu ra cho báo cáo 7 (f):
+   - `python3 tools/xuat_obsidian.py --phong-nen` — làm mới bản sao Obsidian (gương MỘT CHIỀU hệ → vault, chỉ từ dashboard đã qua
+     cổng; §6.5 tầng 2) ở nền khi bản sao đã cũ; bản sao còn mới hoặc vault chưa bật ⇒ không làm gì. Phóng nền có khoá ngoài
+     OneDrive (cùng đường `tu_sua_chua`), không chờ.
+   - `python3 tools/endnote_suc_khoe.py` — sức khoẻ thư viện EndNote, CHỈ ĐỌC (`mode=ro`, không AppleScript): giao dịch ghi treo,
+     bản sao xung đột OneDrive, tệp bị đẩy lên mây. Mã 0 ổn · 1 có cảnh báo · 2 không đo được.
+   - `python3 tools/doi_chieu_ba_noi.py --ghi` — đối chiếu nguồn chính của MỌI mục «Áp dụng» (bản hiện hành) với EndNote (bản ghi ·
+     tệp đính kèm · thẻ ★ · ⛔ đã rút) và Obsidian (hồ sơ nguồn), cùng TLTK đề tài G0–G10; ghi ảnh chụp `state/doi-chieu-ba-noi.json`
+     cho hòm việc và trang Obsidian.
+   Lượt lịch KHÔNG GHI EndNote (ranh giới bác sĩ duyệt 28/10/2026, chốt BH173 — không nới): khoảng lệch thành việc có lệnh cho
+   phiên Claude có người (bước 7 (f)). EndNote «không đo được» (giao dịch treo, cơ sở dữ liệu đang ghi dở) giữ ⚪ — KHÔNG đếm là
+   thiếu, KHÔNG đọc thành «đã đồng bộ».
 7. Báo NGẮN, TRUNG THỰC, theo thứ tự: (0) bước 0 — mã thoát tiền kiểm quyền và các dòng 🔴/🟠/⚪ của cảm biến kỳ lỡ (nếu có);
    (a) bước 2–4 — đọc dòng «KẾT THÚC» cuối của ba log trên (công cụ Read), mã thoát từng
    bước và verdict PASS/CÓ BƯỚC LỖI, KHÔNG tô hồng; bước lỗi nêu tên + mã thoát + hệ quả (watermark giữ, không nối Hub); có cảnh
@@ -153,6 +166,11 @@ CÁC BƯỚC:
      trong phiên có người; (vii) đề xuất watchlist chờ áp — `python3 tools/ap_dung_de_xuat_watchlist.py` (bác sĩ); (viii) thẻ gói duyệt
      chờ quyết định. Nhóm bằng 0 vẫn ghi «0». Không có nhóm nào được gộp thành «còn vài việc», không viết «phần của bác sĩ».
 
+   (f) BA NƠI (bước 6c): chép nguyên dòng tổng của `doi_chieu_ba_noi.py` («Hệ chứng cứ: …» · «EndNote: …» · «Obsidian: …» ·
+   «Trạng thái: …» · từng đề tài), dòng tóm tắt và mã thoát của `endnote_suc_khoe.py`, và Obsidian đã phóng làm mới hay còn mới.
+   Mỗi khoảng lệch một dòng «số · chủ thể · lệnh», chép đúng lệnh công cụ/hòm việc in; ghi EndNote là (e)(vi) — phiên có người.
+   Giao dịch EndNote treo ⇒ dòng 👤 theo hòm việc (Library › Sync → EndNote › Quit → mở lại → Sync, rồi đo lại). Dương tính
+   ⛔ «đã rút» ở bất kỳ bản ghi nào ⇒ đưa lên ĐẦU báo cáo. ⚪ giữ nguyên là ⚪.
 RÀNG BUỘC BẤT BIẾN:
 - CHỈ THU THẬP/BẢO TRÌ + CANDIDATE: kết quả vào hàng ứng viên; không dựng/sửa dashboard, không đổi decision/gradeLevel, không tự
   áp dụng lâm sàng, không tự duyệt thẻ thay bác sĩ, không sửa `EBM-Dashboards/watchlist.json` (đề xuất chỉ nằm ở
