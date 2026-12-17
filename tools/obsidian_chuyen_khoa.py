@@ -40,22 +40,23 @@ TY_LE_GOI_Y = 25            # gợi ý chuyên khoa cho nhóm chưa xếp: bài 
 TOP_KT_NHOM = 12            # khoảng trống liệt kê dưới mỗi vấn đề (đủ số đếm ở bảng)
 TOP_RO_NHOM = 8             # mục «áp dụng được» liệt kê dưới mỗi vấn đề
 TOP_KT_CK = 15              # khoảng trống ưu tiên của một chuyên khoa
-TOP_RO_CK = 15
+TOP_RO_CK = 40             # khuyến cáo áp dụng được ở Bảng 2 của trang chuyên khoa (đủ chi tiết ở từng vấn đề)
 TOP_GIAO = 20
 TOP_CANH = 24
 
-PHIEU = {"a": ("🔁", "Cần bản nối tiếp — đã có chứng cứ mới hơn dashboard"),
-         "b": ("👁", "Có dashboard nhưng chưa được bộ quét canh (cần thêm watchlist)"),
-         "c": ("📭", "Chưa gắn dashboard"),
-         "d": ("✅", "Ổn theo phiếu tháng")}
+PHIEU = {"a": ("🔁", "Có chứng cứ mới hơn — cần bản cập nhật"),
+         "b": ("👁", "Có tổng hợp nhưng chưa được giám sát tự động"),
+         "c": ("📭", "Chưa có bản tổng hợp chứng cứ"),
+         "d": ("✅", "Đang được cập nhật")}
 # Phân loại phụ của (c) — đúng `cap_nhat_thang_thu_muc_endnote.phan_loai_c`. Đo phiếu 2026-12: 70 nhóm (c) gồm 44 nhóm «EBM · …» của
 # bản dashboard CŨ, 19 nội dung thật chưa có dashboard, 4 thư mục khung, 3 đề tài nghiên cứu — gộp cả 70 thành «chưa tổng hợp» là đỏ giả.
-PHIEU_C = {"ebm_cu": ("🗂", "Nhóm «EBM · …» của bản dashboard cũ/bản tin"),
-           "noi_dung_that": ("📭", "Nội dung thật, chưa có dashboard riêng"),
-           "khung": ("📁", "Thư mục khung phân loại (ít bài)"),
-           "nc_tt": ("🎓", "Đề tài nghiên cứu / tổng thuật — ngoài nhịp chứng cứ tháng")}
-PHIEU_CHUA_DO = ("⚪", "Ổn ở các trục đã đo — còn trục CHƯA ĐO ĐƯỢC")
-PHIEU_VANG = ("⚪", "Chưa có trong phiếu tháng")
+# Chữ hiển thị viết cho NGƯỜI ĐỌC (16/12/2026) — không dùng thuật ngữ vận hành («phiếu tháng», «trục»).
+PHIEU_C = {"ebm_cu": ("🗂", "Nhóm của bản tổng hợp cũ"),
+           "noi_dung_that": ("📭", "Chưa có bản tổng hợp riêng"),
+           "khung": ("📁", "Thư mục phân loại"),
+           "nc_tt": ("🎓", "Tài liệu đề tài nghiên cứu / tổng thuật")}
+PHIEU_CHUA_DO = ("⚪", "Đang được cập nhật ở phần đo được — còn phần chưa đo được")
+PHIEU_VANG = ("⚪", "Chưa được rà soát định kỳ")
 
 MM_CHI_THI = '%%{init: {"flowchart": {"wrappingWidth": 360, "nodeSpacing": 12, "rankSpacing": 50, "padding": 8}}}%%'
 MM_KIEU = (
@@ -70,6 +71,20 @@ MM_KIEU = (
 
 
 # ───────────────────────────── tiện ích ─────────────────────────────
+def _cat_tu(t: str, toi_da: int) -> str:
+    """Rút gọn ở RANH GIỚI TỪ (16/12/2026, bác sĩ: trình bày «khó tiếp cận», chữ bị cắt giữa từ «chu…», «m…»): chỗ cắt rơi vào
+    giữa một từ ⇒ lùi về khoảng trắng gần nhất (một khối liền không khoảng trắng ⇒ cắt cứng); bỏ dấu câu treo; thêm «…». Cùng luật ở mọi mô-đun
+    obsidian_* (chốt đồng nhất trong tools/test_obsidian_trinh_bay_khoa_hoc_20261216.py)."""
+    if len(t) <= toi_da:
+        return t
+    c = t[:max(1, toi_da - 1)]
+    if c[-1:].isalnum() and t[len(c):len(c) + 1].isalnum():
+        k = c.rfind(" ")
+        if k > 0:
+            c = c[:k]
+    return c.rstrip(" ,;:–—-·/\\") + "…"
+
+
 def _mm(s, toi_da: int = 70) -> str:
     """Nhãn Mermaid an toàn (cùng luật `xuat_obsidian.mm_nhan`)."""
     t = unicodedata.normalize("NFC", str(s if s is not None else ""))
@@ -80,14 +95,14 @@ def _mm(s, toi_da: int = 70) -> str:
     t = re.sub(r"%+", "%", t)
     t = re.sub(r"\s+", " ", t).strip()
     if len(t) > toi_da:
-        t = t[:toi_da - 1].rstrip() + "…"
+        t = _cat_tu(t, toi_da)
     return t or "—"
 
 
 def _o(s, toi_da: int = 0) -> str:
     t = re.sub(r"\s+", " ", str(s if s is not None else "")).strip().replace("|", "\\|")
     if toi_da and len(t) > toi_da:
-        t = t[:toi_da - 1].rstrip() + "…"
+        t = _cat_tu(t, toi_da)
     return t
 
 
@@ -321,6 +336,135 @@ def dung_mo_hinh(cay: dict, phieu: dict | None, chu_de: list, kts: list, khoa_sa
             "goi_y": goi_y}
 
 
+# ───────────────────────────── chữ cho người đọc ─────────────────────────────
+# Trình bày khoa học (16/12/2026, bác sĩ, nguyên văn: «Với cách trình bày vấn đề ,chứng cứ như vậy thật sự rất khó để tiếp cận và
+# không đúng chuẩn khoa học;Hãy kiểm tra và chỉnh sửa lại tốt nhất cho tôi» · «Rà soát lại toàn bộ các vấn đề trình bày trong Obsidian
+# đảm bảo cho việc tiếp cận chứng cứ một cách dễ dàng và khoa học nhất»). Trang theo bố cục báo cáo khoa học: tóm tắt → Bảng 1 các vấn
+# đề → Bảng 2 khuyến cáo áp dụng được (mức chứng cứ GRADE) → Bảng 3 khoảng trống (lý do bằng LỜI, không mã biểu tượng) → Hình 1 →
+# chi tiết từng vấn đề → phương pháp & định nghĩa. Ô bảng ghi trọn câu (không cắt giữa chừng); bảng ≤ 6 cột; tên tổng hợp chứng cứ
+# hiện bằng tên đọc được (exporter gắn bí danh cho `[[slug]]`); thuật ngữ vận hành nội bộ chỉ nằm ở mục phương pháp.
+LOAI_CHU = {"rut": "nguồn đã rút/có quan ngại", "chua_du": "chưa đủ để đổi thực hành",
+            "ap_dung_yeu": "áp dụng trên chứng cứ mức thấp", "bat_dinh": "hiệu quả còn bất định"}
+TIEN_TO_NHOM_HE = "EBM · "         # nhóm do dây chuyền nạp EndNote đặt tên «EBM · <câu hỏi>» — bỏ tiền tố khi HIỂN THỊ (tên đầy đủ vẫn ghi)
+REF_GRADE = ("Guyatt GH, Oxman AD, Vist GE, et al. GRADE: an emerging consensus on rating quality of evidence and strength of "
+             "recommendations. BMJ. 2008;336(7650):924-6. [PMID 18436948](https://pubmed.ncbi.nlm.nih.gov/18436948/)")
+REF_ROBINSON = ("Robinson KA, Saldanha IJ, McKoy NA. Development of a framework to identify research gaps from systematic reviews. "
+                "J Clin Epidemiol. 2011;64(12):1325-30. [PMID 21937195](https://pubmed.ncbi.nlm.nih.gov/21937195/)")
+
+
+def _alias(s) -> str:
+    """Chữ hiển thị an toàn cho bí danh liên kết wiki trong ô bảng (không «|», «[», «]»)."""
+    return re.sub(r"\s+", " ", str(s or "")).strip().replace("|", "/").replace("[", "(").replace("]", ")")
+
+
+def ten_hien(x: dict) -> str:
+    """Tên vấn đề để ĐỌC: bỏ tiền tố «EBM · » do hệ đặt (tên nhóm EndNote đầy đủ vẫn ghi ở phần chi tiết)."""
+    t = str(x.get("ten") or "")
+    return t[len(TIEN_TO_NHOM_HE):] if t.startswith(TIEN_TO_NHOM_HE) and len(t) > len(TIEN_TO_NHOM_HE) else t
+
+
+def tinh_trang(x: dict) -> str:
+    return "%s %s" % x["trang_thai"]
+
+
+def _dem_kt_chu(dem: dict) -> str:
+    """Số khoảng trống theo lý do, bằng LỜI (thay chuỗi mã «⛔ 8 ⚖ 11»)."""
+    phan = ["%d %s" % (dem[k], LOAI_CHU[k]) for k in LOAI_CHU if dem.get(k)]
+    return ", ".join(phan) if phan else "không có"
+
+
+def _neo(i: int) -> str:
+    return "vd-%d" % i
+
+
+def _gan(x: dict) -> list:
+    return sorted(s for s, (k, _c) in x["lien"].items() if k == "gắn")
+
+
+def _chung(x: dict) -> list:
+    return [s for s, (k, c) in sorted(x["lien"].items(), key=lambda t: (-t[1][1], t[0])) if k != "gắn"]
+
+
+def _quan_he(x: dict, slug: str) -> str:
+    """Vì sao một khuyến cáo/khoảng trống thuộc vấn đề: tổng hợp chính · tổng hợp liên quan · CHỈ qua tài liệu nằm trong nhóm."""
+    k = x["lien"].get(slug)
+    if k is None:
+        return "le"
+    return "gan" if k[0] == "gắn" else "chung"
+
+
+def _tong_hop_gon(x: dict) -> str:
+    """Ô «Tổng hợp chứng cứ» của Bảng 1: tổng hợp chính (hoặc liên quan nhất) + số tổng hợp liên quan khác."""
+    gan, chung = _gan(x), _chung(x)
+    dt_txt = _de_tai_txt(x)
+    if not gan and not chung:
+        if dt_txt:
+            return "Đề tài nghiên cứu %s" % dt_txt
+        return "Chỉ qua tài liệu trong nhóm" if _co_noi(x) else "Chưa có"
+    chinh = gan or chung[:1]
+    them = len(gan) + len(chung) - len(chinh)
+    t = "; ".join("[[%s]]" % s for s in chinh)
+    if not gan:
+        t += " (chung %d tài liệu)" % x["lien"][chinh[0]][1]
+    if them:
+        t += "; +%d tổng hợp liên quan" % them
+    return t + ("; đề tài %s" % dt_txt if dt_txt else "")
+
+
+def _lien_txt(x: dict) -> str:
+    """Đủ mọi tổng hợp nối với vấn đề (phần chi tiết): chính trước, liên quan theo số tài liệu chung giảm dần."""
+    dt_txt = ("đề tài %s" % _de_tai_txt(x)) if x.get("de_tai") else ""
+    phan = ["[[%s]] (tổng hợp chính)" % s for s in _gan(x)] + [
+        "[[%s]] (chung %d tài liệu)" % (s, x["lien"][s][1]) for s in _chung(x)]
+    if not phan:
+        if dt_txt:
+            return dt_txt
+        return "Chưa có — khuyến cáo/khoảng trống bên dưới nối qua tài liệu nằm trong nhóm" if _co_noi(x) else "Chưa có"
+    return "; ".join(phan) + (("; " + dt_txt) if dt_txt else "")
+
+
+def _nguon_md(m) -> str:
+    if getattr(m, "ten_nguon", ""):
+        return "[[%s]]" % m.ten_nguon
+    return "%s %s" % m.khoa if getattr(m, "khoa", None) else "—"
+
+
+def _uv_txt(g) -> str:
+    rec = g.ung_vien
+    if not isinstance(rec, dict):
+        return "Chưa tìm"
+    if not rec.get("do_duoc"):
+        return "⚪ Chưa tra được"
+    n = len(rec.get("ung_vien") or [])
+    return "%d bài ứng viên, chờ duyệt" % n if n else "0 ứng viên ở lượt tìm gần nhất"
+
+
+def _ly_do_kt(g, KT) -> str:
+    """Lý do khoảng trống bằng lời + mức chứng cứ của mục chính (GRADE)."""
+    ly = "; ".join(LOAI_CHU[k] for k in KT.THU_TU_LOAI if k in g.loai)
+    ly = (ly[:1].upper() + ly[1:]) if ly else "—"
+    gr = KT.GRADE.get(g.chinh.grade, "")
+    return ("%s (chứng cứ %s)" % (ly, gr.lower())) if gr else ly
+
+
+def _o_tong_hop(x: dict, m) -> str:
+    """Ô «Tổng hợp · nguồn»: tổng hợp chứng cứ (tên đọc được) + nguồn; ghi rõ khi mục chỉ nối qua tài liệu nằm trong nhóm."""
+    qh = _quan_he(x, m.slug)
+    return "[[%s]]%s<br>%s%s" % (m.slug, " (qua tài liệu trong nhóm)" if qh == "le" else "", _nguon_md(m),
+                                 (" (%s)" % m.nam) if getattr(m, "nam", "") else "")
+
+
+def _sap_kt(ds: list, x_cua=None) -> list:
+    """Khoảng trống: liên quan TRỰC TIẾP (tổng hợp chính/liên quan) trước, chỉ-qua-tài-liệu sau; trong mỗi nhóm theo thứ tự ưu tiên
+    toàn kho. `ds` = [(g, x)]."""
+    return sorted(ds, key=lambda t: (_quan_he(t[1], t[0].chinh.slug) == "le", t[0].hang, t[0].khoa_gom))
+
+
+def _sap_ro(ds: list, KT) -> list:
+    thu = {k: i for i, k in enumerate(("high", "mod", "low", "vlow", "na", ""))}
+    return sorted(ds, key=lambda t: (_quan_he(t[1], t[0].slug) == "le", thu.get(t[0].grade, 9), t[0].slug, t[0].idx))
+
+
 # ───────────────────────────── hiển thị một nhóm ─────────────────────────────
 def _co_noi(x: dict) -> bool:
     """Nhóm có nối với hệ: có chủ đề (gắn / ≥ NGUONG_NGUON_CHUNG nguồn chung) HOẶC có vấn đề con mà nguồn nằm ngay trong nhóm
@@ -342,47 +486,13 @@ def _lop_nhom(x: dict) -> str:
     return "ck_kt" if x["kts"] else "ck_on"
 
 
-def _dem_kt_txt(dem: dict, KT, rut_gon: bool = True) -> str:
-    phan = ["%s %d" % (KT.LOAI[k][0], dem[k]) for k in KT.THU_TU_LOAI if dem.get(k)]
-    return " ".join(phan) if phan else ("0 khoảng trống" if rut_gon else "không có khoảng trống theo luật")
-
-
 def _nhan_nhom(x: dict, KT) -> str:
-    bt = x["trang_thai"][0]
-    return _mm("%s · %d bài · %s · ✅ %d áp dụng được · %s" % (x["ten"], x["so_bai"], bt, len(x["ro"]),
-                                                                _dem_kt_txt(x["dem"], KT)), 150)
-
-
-def _lien_txt(x: dict) -> str:
-    dt_txt = ("đề tài %s" % _de_tai_txt(x)) if x.get("de_tai") else ""
-    if not x["lien"]:
-        if dt_txt:
-            return dt_txt + ("; vấn đề con nối qua từng nguồn, xem bảng" if (x["kts"] or x["ro"]) else "")
-        return "— (vấn đề con nối qua từng nguồn, xem bảng)" if _co_noi(x) else "—"
-    return ", ".join("[[%s]] (%s)" % (s, "gắn" if k == "gắn" else "qua %d nguồn chung" % c)
-                     for s, (k, c) in sorted(x["lien"].items(), key=lambda t: (t[1][0] != "gắn", -t[1][1], t[0]))) + (
-        ("; " + dt_txt) if dt_txt else "")
-
-
-def _nguon_md(m) -> str:
-    if getattr(m, "ten_nguon", ""):
-        return "[[%s]]" % m.ten_nguon
-    return "%s %s" % m.khoa if getattr(m, "khoa", None) else "—"
-
-
-def _uv_txt(g) -> str:
-    rec = g.ung_vien
-    if not isinstance(rec, dict):
-        return "chưa tìm"
-    if not rec.get("do_duoc"):
-        return "⚪ chưa hỏi được"
-    n = len(rec.get("ung_vien") or [])
-    return "%d ứng viên" % n if n else "0 ứng viên đúng chủ đề"
+    return _mm("%s · %d bài · %d áp dụng được · %d khoảng trống" % (ten_hien(x), x["so_bai"], len(x["ro"]), len(x["kts"])), 120)
 
 
 # ───────────────────────────── sơ đồ ─────────────────────────────
 def so_do_ck(c: dict, mh: dict, KT) -> str:
-    """Chuyên khoa → TỪNG vấn đề (nhóm EndNote: số bài · trạng thái phiếu · áp dụng được · khoảng trống) ⇢ chuyên khoa giao thoa."""
+    """Chuyên khoa → TỪNG vấn đề (số bài · áp dụng được · khoảng trống; màu = tình trạng) ⇢ chuyên khoa giao thoa."""
     L = ["```mermaid", MM_CHI_THI, "flowchart LR",
          '  ck["%s"]' % _mm("%s · %d vấn đề · %d bài" % (c["ten"], len(c["nhom"]), sum(x["so_bai"] for x in c["nhom"])), 80)]
     lop: dict = {"ck_goc": ["ck"]}
@@ -405,7 +515,7 @@ def so_do_ck(c: dict, mh: dict, KT) -> str:
             L.append("  %s -.-> %s" % (nid, giao_nut[t]))
     for i, x in enumerate(c.get("goi_y") or []):
         nid = "y%d" % i
-        L.append('  %s["%s"]' % (nid, _mm("(gợi ý) " + _nhan_nhom(x, KT), 150)))
+        L.append('  %s["%s"]' % (nid, _mm("(gợi ý) " + _nhan_nhom(x, KT), 130)))
         L.append("  ck -.->|gợi ý| %s" % nid)
         lop.setdefault(_lop_nhom(x), []).append(nid)
     for ten, ids in lop.items():
@@ -422,9 +532,8 @@ def so_do_tong(mh: dict, KT) -> str:
     nut, lop = {}, {"ck_goc": [], "ck_chua": []}
     for i, c in enumerate(mh["chuyen_khoa"]):
         nut[c["ten"]] = "c%d" % i
-        dem = {k: sum(x["dem"][k] for x in c["nhom"]) for k in KT.THU_TU_LOAI}
-        L.append('  c%d["%s"]' % (i, _mm("%s · %d vấn đề · %d bài · %s" % (
-            c["ten"], len(c["nhom"]), sum(x["so_bai"] for x in c["nhom"]), _dem_kt_txt(dem, KT)), 110)))
+        L.append('  c%d["%s"]' % (i, _mm("%s · %d vấn đề · %d bài · %d khoảng trống" % (
+            c["ten"], len(c["nhom"]), sum(x["so_bai"] for x in c["nhom"]), sum(len(x["kts"]) for x in c["nhom"])), 110)))
         lop["ck_chua" if c.get("chua_xep") or not c["nhom"] else "ck_goc"].append("c%d" % i)
     for a, b, n in mh["canh"][:TOP_CANH]:
         if a in nut and b in nut:
@@ -441,109 +550,158 @@ def so_do_tong(mh: dict, KT) -> str:
     return "\n".join(L)
 
 
+# ───────────────────────────── phương pháp ─────────────────────────────
+def _phuong_phap(KT, mh: dict, so_muc: str) -> list:
+    """Mục cuối trang: nguồn dữ liệu, cách nối, định nghĩa (GRADE, khung lý do khoảng trống), ranh giới — thuật ngữ vận hành CHỈ ở đây."""
+    thang = mh.get("thang") or ""
+    return ["## %s. Phương pháp và định nghĩa" % so_muc, "",
+            "**Nguồn dữ liệu.** Chuyên khoa = bộ nhóm (Group Set) bác sĩ xếp trong EndNote; vấn đề = một nhóm trong bộ đó. "
+            "Tổng hợp chứng cứ = các dashboard đã qua cổng liêm chính của hệ. Tình trạng cập nhật lấy từ đợt rà soát định kỳ thư "
+            "viện EndNote%s." % ((" (phiếu tháng %s)" % thang) if thang else ""), "",
+            "**Nối vấn đề với tổng hợp chứng cứ.** (1) *Tổng hợp chính*: bác sĩ đã khai nhóm thuộc tổng hợp đó. (2) *Tổng hợp liên "
+            "quan*: nhóm và tổng hợp có chung ít nhất %d tài liệu (PMID/DOI) — đo, không đoán theo tên. (3) Một khuyến cáo hay "
+            "khoảng trống của tổng hợp khác chỉ được nối khi chính tài liệu nguồn của nó nằm trong nhóm; bảng ghi «qua tài liệu trong "
+            "nhóm» và xếp các mục này sau mục liên quan trực tiếp." % NGUONG_NGUON_CHUNG, "",
+            "**Mức chứng cứ** theo GRADE: Cao · Trung bình · Thấp · Rất thấp; «không phân hạng» là nguồn không dùng thang GRADE "
+            "(ví dụ hướng dẫn, nhãn thuốc), KHÔNG có nghĩa là chứng cứ yếu.", "",
+            "**Khuyến cáo áp dụng được** = mục tổng hợp ghi «Áp dụng ngay» với mức chứng cứ Cao hoặc Trung bình. Đọc kèm điều kiện áp "
+            "dụng trong bản tổng hợp trước khi dùng cho người bệnh.", "",
+            "**Khoảng trống nghiên cứu** = vấn đề con mà chứng cứ hiện có chưa trả lời đủ, phân theo lý do: chưa đủ để đổi thực hành · "
+            "hiệu quả còn bất định (khoảng tin cậy cắt qua mốc không khác biệt, hoặc mức chứng cứ thấp) · khuyến cáo áp dụng trên "
+            "chứng cứ mức thấp · nguồn đã rút/có quan ngại. Các lý do này tương ứng nhóm «thông tin chưa đủ hoặc không chính xác» và "
+            "«thông tin có sai lệch» của khung xác định khoảng trống nghiên cứu của Robinson và cs. Thứ tự ưu tiên là thứ tự toàn kho; "
+            "khung đề xuất nghiên cứu (PICO) cho từng khoảng trống: [[%s]]." % KT.TEN_TRANG_DE_XUAT, "",
+            "**Giao thoa liên chuyên khoa** = hai vấn đề thuộc hai chuyên khoa khác nhau chứa cùng ít nhất %d bản ghi EndNote. "
+            "**Gợi ý chuyên khoa** cho nhóm chưa xếp: ít nhất %d bài và ít nhất %d%% số bài của nhóm cũng nằm trong nhóm của chuyên khoa "
+            "đó — máy không ghi vào EndNote." % (NGUONG_GIAO, NGUONG_GIAO, TY_LE_GOI_Y), "",
+            "**Màu sơ đồ:** xanh lá = đang cập nhật, không có khoảng trống · vàng = có khoảng trống · cam = cần bản cập nhật · xám nét "
+            "đứt = chưa có tổng hợp chứng cứ · viền đỏ dày = có nguồn đã rút/quan ngại · nút trắng nét chấm = chuyên khoa giao thoa.", "",
+            "**Ranh giới.** Bản sao đọc một chiều: không đổi quyết định hay mức chứng cứ của tổng hợp; mọi đề xuất là ứng viên — "
+            "%s." % KT.CUNG_CO_KIEM_CHUNG, "",
+            "**Tài liệu tham khảo**", "",
+            "1. " + REF_GRADE,
+            "2. " + REF_ROBINSON, ""]
+
+
 # ───────────────────────────── trang ─────────────────────────────
-def _chu_thich(KT) -> list:
-    return ["> [!info] Cách đọc",
-            "> - **Chuyên khoa** = bộ nhóm (Group Set) bác sĩ tự xếp trong EndNote; **vấn đề** = nhóm trong bộ đó; **vấn đề con** = "
-            "từng mục của các chủ đề (dashboard đã qua cổng) nối với nhóm.",
-            "> - Nhóm ↔ chủ đề: «gắn» = phiếu tháng ghi nhóm thuộc dashboard đó (ánh xạ người khai); «qua n nguồn chung» = nhóm và "
-            "chủ đề chung ≥ %d PMID/DOI (đo, không đoán theo tên)." % NGUONG_NGUON_CHUNG,
-            "> - Trạng thái phiếu tháng: " + " · ".join("%s %s" % v for k, v in PHIEU.items() if k != "c") + "; nhóm chưa gắn dashboard: "
-            + " · ".join("%s %s" % v for v in PHIEU_C.values()) + " · %s %s." % PHIEU_VANG,
-            "> - Khoảng trống: " + " · ".join("%s %s" % KT.LOAI[k][:2] for k in KT.THU_TU_LOAI) +
-            "; ✅ = mục đã đủ rõ để áp dụng (Áp dụng ngay · chứng cứ Cao/Trung bình). Định nghĩa và bảng điểm: [[%s]]." % KT.TEN_TRANG_DE_XUAT,
-            "> - Vấn đề con thuộc một vấn đề khi chủ đề được «gắn» với nhóm, hoặc khi NGUỒN của chính mục đó nằm trong nhóm — chủ đề chỉ "
-            "«qua nguồn chung» không kéo về các mục khác của nó.",
-            "> - Nhóm chưa nằm trong bộ nhóm nào được GỢI Ý chuyên khoa khi ≥ %d bài và ≥ %d%% số bài cũng nằm trong nhóm của chuyên khoa đó "
-            "(nút «(gợi ý)», cạnh nét đứt). Máy không ghi vào EndNote." % (NGUONG_GIAO, TY_LE_GOI_Y),
-            "> - Màu sơ đồ: xanh lá = ổn · vàng = có khoảng trống · cam = cần bản nối tiếp · xám nét đứt = chưa nối được chủ đề "
-            "nào của hệ · viền đỏ dày = có nguồn đã rút/quan ngại · nút trắng nét chấm = chuyên khoa giao thoa (chung bản ghi EndNote).",
-            "> - Bản sao ĐỌC MỘT CHIỀU: không đổi quyết định hay mức chứng cứ; mọi đề xuất là ứng viên, cần bác sĩ kiểm chứng.", ""]
-
-
 def _viec_tiep(x: dict, mh: dict, KT) -> list:
-    """Bước tiếp theo theo LUẬT (không phán chuyên môn)."""
+    """Việc nên làm cho vấn đề — suy theo luật từ tình trạng (không phán chuyên môn)."""
     ra = []
     nh = (x["phieu"] or {}).get("nhom")
     gy = mh["goi_y"].get(x["group_id"])
     if gy:
-        ra.append("Nhóm chưa nằm trong bộ nhóm nào; gợi ý theo bản ghi chung: «%s» (%d/%d bài) ⇒ đồng ý thì kéo nhóm vào bộ nhóm "
-                  "đó trong EndNote (máy không ghi vào EndNote)." % (gy[0], gy[1], x["so_bai"]))
+        ra.append("Xếp nhóm vào chuyên khoa: %d/%d bài của nhóm cũng nằm trong «%s» ⇒ đồng ý thì kéo nhóm vào bộ nhóm đó trong "
+                  "EndNote (máy không ghi vào EndNote)." % (gy[1], x["so_bai"], gy[0]))
     if x.get("de_tai"):
-        ra.append("Nhóm tài liệu tham khảo của đề tài %s ⇒ trạng thái cổng, danh mục TLTK và đối chiếu EndNote ở trang đề tài; "
-                  "nhóm KHÔNG cần dashboard riêng." % _de_tai_txt(x))
+        ra.append("Đây là tài liệu tham khảo của đề tài %s ⇒ trạng thái cổng và danh mục tài liệu ở trang đề tài; nhóm KHÔNG cần "
+                  "dashboard riêng." % _de_tai_txt(x))
     if not _co_noi(x):
-        ra.append("Tài liệu trong nhóm chưa nối với chủ đề nào của hệ ⇒ muốn áp dụng cho thực hành: dựng dashboard qua cửa vào "
-                  "cập nhật chứng cứ (skill `cap-nhat-chung-cu-y-khoa`) với câu hỏi của vấn đề này.")
+        ra.append("Chưa có tổng hợp chứng cứ nào cho tài liệu của nhóm ⇒ muốn dùng cho thực hành: dựng tổng hợp qua skill "
+                  "`cap-nhat-chung-cu-y-khoa` với câu hỏi lâm sàng của vấn đề này.")
     elif nh == "a":
-        ra.append("Phiếu tháng: đã có chứng cứ mới hơn dashboard ⇒ làm bản nối tiếp trước khi dựa vào khuyến cáo cũ.")
+        ra.append("Đã có chứng cứ mới hơn bản tổng hợp ⇒ làm bản cập nhật nối tiếp trước khi dựa vào khuyến cáo hiện có.")
     elif nh == "c" and (x["phieu"] or {}).get("phu_loai") == "ebm_cu":
-        ra.append("Phiếu tháng: nhóm của bản dashboard cũ/bản tin; bài của nhóm đã nằm trong chủ đề hiện hành ở trên ⇒ gộp hay lưu trữ "
-                  "nhóm là việc sắp xếp thư viện (máy không ghi vào EndNote).")
+        ra.append("Nhóm của bản tổng hợp cũ; tài liệu đã nằm trong tổng hợp hiện hành ở trên ⇒ gộp hay lưu trữ nhóm là việc sắp xếp "
+                  "thư viện (máy không ghi vào EndNote).")
     elif nh == "c" and (x["phieu"] or {}).get("phu_loai") == "noi_dung_that":
-        ra.append("Phiếu tháng: nhóm có nội dung thật nhưng chưa được khai thuộc dashboard nào, dù đo được chung nguồn với chủ đề ở "
-                  "trên ⇒ khai ánh xạ nhóm → chủ đề (~/.ebm-endnote.json → nhom_theo_chu_de) để phiếu tháng canh nhóm, hoặc dựng "
-                  "dashboard riêng nếu câu hỏi khác.")
+        ra.append("Nhóm chưa được khai thuộc tổng hợp nào dù có chung tài liệu với tổng hợp ở trên ⇒ khai nhóm → tổng hợp "
+                  "(~/.ebm-endnote.json → nhom_theo_chu_de) để rà soát định kỳ canh nhóm, hoặc dựng tổng hợp riêng nếu câu hỏi khác.")
     elif nh == "b":
-        ra.append("Phiếu tháng: chủ đề chưa được bộ quét canh ⇒ duyệt đề xuất watchlist để chứng cứ mới tự về.")
+        ra.append("Tổng hợp chưa được giám sát tự động ⇒ duyệt đề xuất danh sách theo dõi (watchlist) để chứng cứ mới tự về.")
     if x["kts"]:
-        ra.append("Có %d khoảng trống ⇒ khung đề xuất nghiên cứu và ứng viên chứng cứ: [[%s]]." % (len(x["kts"]), KT.TEN_TRANG_DE_XUAT))
-    if x["ro"]:
-        ra.append("Có %d mục đã đủ rõ để áp dụng ⇒ xem bảng «Áp dụng được» bên dưới (đọc kèm điều kiện trong chủ đề)." % len(x["ro"]))
-    return ra or ["Không có việc theo luật."]
+        ra.append("%d khoảng trống nghiên cứu ⇒ khung đề xuất nghiên cứu và ứng viên chứng cứ: [[%s]]." % (
+            len(x["kts"]), KT.TEN_TRANG_DE_XUAT))
+    return ra or ["Không có việc cần làm."]
 
 
-def muc_nhom(x: dict, mh: dict, KT) -> list:
-    L = ["### %s" % _o(x["ten"]), ""]
-    bt, nh = x["trang_thai"]
-    L.append("- **%d bài** trong nhóm EndNote%s · %s %s" % (x["so_bai"], (" · bài mới nhất %s" % x["nam_moi"]) if x["nam_moi"] else "",
-                                                           bt, nh))
-    for ld in (x["phieu"] or {}).get("ly_do", [])[:4]:
-        L.append("  - lý do (phiếu tháng): %s" % _o(ld, 200))
-    if (x["phieu"] or {}).get("ghi_chu"):
-        L.append("  - ghi chú (phiếu tháng): %s" % _o(x["phieu"]["ghi_chu"], 200))
-    if x["loi"]:
-        L.append("- ⚪ %s" % _o(x["loi"]))
-    L.append("- Chủ đề trên hệ: %s" % _lien_txt(x))
-    g_ds = mh["giao_cua"].get(x["group_id"], [])
-    if g_ds:
-        L.append("- Giao thoa liên chuyên khoa: " + "; ".join(
-            "«%s» (%s · %d bản ghi chung)" % (_o(y["ten"], 70), ", ".join(mh["ck_cua_nhom"].get(y["group_id"], [])), n)
-            for y, n in sorted(g_ds, key=lambda t: (-t[1], _khoa_ten(t[0]["ten"])))[:6]))
-    L.append("- Việc tiếp theo (theo luật):")
-    L.extend("  - " + v for v in _viec_tiep(x, mh, KT))
+def _bang_ro(ds: list, KT, cot_van_de: bool, i_van_de: dict | None = None) -> list:
+    """Bảng khuyến cáo áp dụng được: trọn câu khuyến cáo, mức chứng cứ, (vấn đề), tổng hợp · nguồn. `ds` = [(m, x)]."""
+    L = ["| # | Khuyến cáo (nguyên văn bản tổng hợp) | Mức chứng cứ |%s Tổng hợp · nguồn |" % (" Vấn đề |" if cot_van_de else ""),
+         "|---|---|---|%s---|" % ("---|" if cot_van_de else "")]
+    for i, (m, x) in enumerate(ds, 1):
+        vd = (" [[#^%s\\|%s]] |" % (_neo(i_van_de[x["group_id"]]), _alias(ten_hien(x)))) if cot_van_de else ""
+        L.append("| %d | %s | %s |%s %s |" % (i, _o(m.tieu_de), KT.GRADE.get(m.grade, m.grade), vd, _o_tong_hop(x, m)))
     L.append("")
-    if x["kts"]:
-        L.append("**Khoảng trống (%s)** — %d, liệt kê %d đầu theo hạng toàn kho:" % (
-            _dem_kt_txt(x["dem"], KT), len(x["kts"]), min(len(x["kts"]), TOP_KT_NHOM)))
-        L.append("")
-        L += ["| Hạng | Loại | Vấn đề con | Chủ đề | Nguồn | Nguồn có trong nhóm | Ứng viên |", "|---|---|---|---|---|---|---|"]
-        for g in x["kts"][:TOP_KT_NHOM]:
-            m = g.chinh
-            co = "có" if khoa_muc(m) and khoa_muc(m) in x["ids"] else "—"
-            L.append("| %d | %s | %s | [[%s]] | %s | %s | %s |" % (g.hang, " ".join(KT.LOAI[k][0] for k in g.loai), _o(m.tieu_de, 110),
-                                                                 m.slug, _nguon_md(m), co, _uv_txt(g)))
-        L.append("")
-    if x["ro"]:
-        L.append("**✅ Áp dụng được (Áp dụng ngay · Cao/Trung bình)** — %d, liệt kê %d:" % (len(x["ro"]), min(len(x["ro"]), TOP_RO_NHOM)))
-        L.append("")
-        L += ["| Vấn đề con | Mức | Chủ đề | Nguồn |", "|---|---|---|---|"]
-        for m in x["ro"][:TOP_RO_NHOM]:
-            L.append("| %s | %s | [[%s]] | %s |" % (_o(m.tieu_de, 120), KT.GRADE.get(m.grade, m.grade), m.slug, _nguon_md(m)))
-        L.append("")
     return L
 
 
-def _bang_nhom(ds: list, mh: dict, KT, cot_goi_y: bool = False) -> list:
-    L = ["| Vấn đề (nhóm EndNote) | Bài | Phiếu tháng | Chủ đề trên hệ | ✅ Áp dụng được | Khoảng trống |%s" % (
+def _bang_kt(ds: list, KT, cot_van_de: bool, i_van_de: dict | None = None) -> list:
+    """Bảng khoảng trống: trọn câu vấn đề con, lý do bằng lời (+ mức chứng cứ), (vấn đề), tổng hợp · nguồn, chứng cứ mới."""
+    L = ["| # | Khoảng trống (vấn đề con) | Lý do |%s Tổng hợp · nguồn | Chứng cứ mới |" % (" Vấn đề |" if cot_van_de else ""),
+         "|---|---|---|%s---|---|" % ("---|" if cot_van_de else "")]
+    for i, (g, x) in enumerate(ds, 1):
+        vd = (" [[#^%s\\|%s]] |" % (_neo(i_van_de[x["group_id"]]), _alias(ten_hien(x)))) if cot_van_de else ""
+        L.append("| %d | %s | %s |%s %s | %s |" % (i, _o(g.chinh.tieu_de), _ly_do_kt(g, KT), vd, _o_tong_hop(x, g.chinh), _uv_txt(g)))
+    L.append("")
+    return L
+
+
+def muc_nhom(x: dict, mh: dict, KT, so: str = "", neo: str = "") -> list:
+    """Chi tiết MỘT vấn đề: câu tóm tắt (mang neo khối để Bảng 1 trỏ tới) · bảng hồ sơ hai cột · khuyến cáo · khoảng trống."""
+    L = ["### %s%s" % (("%s " % so) if so else "", _o(ten_hien(x))), ""]
+    tom = "**%d bài** trong EndNote%s · %s · %d khuyến cáo áp dụng được · %d khoảng trống nghiên cứu." % (
+        x["so_bai"], (" (mới nhất %s)" % x["nam_moi"]) if x["nam_moi"] else "", tinh_trang(x), len(x["ro"]), len(x["kts"]))
+    L += [tom + ((" ^%s" % neo) if neo else ""), ""]
+    L += ["| Mục | Nội dung |", "|---|---|",
+          "| Nhóm trong EndNote | «%s» |" % _o(x["ten"]),
+          "| Tình trạng cập nhật | %s |" % _o(tinh_trang(x) + "".join(
+              "<br>• %s" % ld for ld in ((x["phieu"] or {}).get("ly_do") or [])[:4]) + (
+              "<br>• %s" % x["phieu"]["ghi_chu"] if (x["phieu"] or {}).get("ghi_chu") else ""))]
+    if x["loi"]:
+        L.append("| Đo được không | ⚪ %s |" % _o(x["loi"]))
+    L.append("| Tổng hợp chứng cứ | %s |" % _o_lien(x))
+    g_ds = mh["giao_cua"].get(x["group_id"], [])
+    if g_ds:
+        L.append("| Liên chuyên khoa | %s |" % "<br>".join(
+            "%s: «%s» (%d bản ghi chung)" % (", ".join(mh["ck_cua_nhom"].get(y["group_id"], [])), _o(ten_hien(y)), n)
+            for y, n in sorted(g_ds, key=lambda t: (-t[1], _khoa_ten(t[0]["ten"])))[:6]))
+    L.append("| Khoảng trống theo lý do | %s |" % _dem_kt_chu(x["dem"]))
+    L.append("| Việc nên làm | %s |" % "<br>".join("%d. %s" % (i, v) for i, v in enumerate(_viec_tiep(x, mh, KT), 1)))
+    L.append("")
+    if x["ro"]:
+        ds = _sap_ro([(m, x) for m in x["ro"]], KT)
+        L += ["**Khuyến cáo áp dụng được (%d)**%s" % (len(ds), "" if len(ds) <= TOP_RO_NHOM else " — %d đầu:" % TOP_RO_NHOM), ""]
+        L += _bang_ro(ds[:TOP_RO_NHOM], KT, False)
+    if x["kts"]:
+        ds = _sap_kt([(g, x) for g in x["kts"]])
+        L += ["**Khoảng trống nghiên cứu (%d)**%s" % (len(ds), "" if len(ds) <= TOP_KT_NHOM else
+                                                      " — %d đầu theo thứ tự ưu tiên; đủ danh sách ở [[%s]]:" % (
+                                                          TOP_KT_NHOM, KT.TEN_TRANG_DE_XUAT)), ""]
+        L += _bang_kt(ds[:TOP_KT_NHOM], KT, False)
+    return L
+
+
+def _o_lien(x: dict) -> str:
+    return _lien_txt(x).replace("; ", "<br>")
+
+
+def _bang_nhom(ds: list, mh: dict, KT, cot_goi_y: bool = False, i_van_de: dict | None = None) -> list:
+    """Bảng 1: mỗi vấn đề một dòng — tên (bấm để tới phần chi tiết) · số bài · tổng hợp chứng cứ · số áp dụng được · số khoảng trống
+    · tình trạng cập nhật (bằng lời)."""
+    L = ["| Vấn đề | Bài (mới nhất) | Tổng hợp chứng cứ | Áp dụng được | Khoảng trống | Tình trạng cập nhật |%s" % (
         " Gợi ý chuyên khoa |" if cot_goi_y else ""), "|---|---|---|---|---|---|%s" % ("---|" if cot_goi_y else "")]
     for x in ds:
         gy = mh["goi_y"].get(x["group_id"])
-        L.append("| %s | %d | %s | %s | %d | %s |%s" % (
-            _o(x["ten"], 90), x["so_bai"], "%s %s" % x["trang_thai"], _lien_txt(x), len(x["ro"]), _dem_kt_txt(x["dem"], KT),
-            (" %s |" % ("%s (%d/%d bài)" % (gy[0], gy[1], x["so_bai"]) if gy else "—")) if cot_goi_y else ""))
+        ten = (("[[#^%s\\|%s]]" % (_neo(i_van_de[x["group_id"]]), _alias(ten_hien(x))))
+               if i_van_de and x["group_id"] in i_van_de else _o(ten_hien(x)))
+        L.append("| %s | %d%s | %s | %d | %d | %s |%s" % (
+            ten, x["so_bai"], (" (%s)" % x["nam_moi"]) if x["nam_moi"] else "", _tong_hop_gon(x), len(x["ro"]), len(x["kts"]),
+            tinh_trang(x), (" %s |" % ("%s (%d/%d bài)" % (gy[0], gy[1], x["so_bai"]) if gy else "—")) if cot_goi_y else ""))
     L.append("")
     return L
+
+
+def _tom_tat_ck(c: dict) -> str:
+    ds = c["nhom"]
+    dem = {k: sum(x["dem"][k] for x in ds) for k in LOAI_CHU}
+    kt_gop = len({g.khoa_gom for x in ds for g in x["kts"]})
+    ro_gop = len({khoa_muc(m) or (m.slug, m.idx) for x in ds for m in x["ro"]})
+    noi = sum(1 for x in ds if _co_noi(x))
+    cap = sum(1 for x in ds if (x["phieu"] or {}).get("nhom") == "a")
+    return ("Chuyên khoa «%s» gồm **%d vấn đề** (nhóm EndNote) với **%d bài**. %d/%d vấn đề đã nối với tổng hợp chứng cứ của hệ. "
+            "Có **%d khuyến cáo áp dụng được** (chứng cứ Cao/Trung bình) và **%d khoảng trống nghiên cứu** (%s)%s." % (
+                c["ten"], len(ds), sum(x["so_bai"] for x in ds), noi, len(ds), ro_gop, kt_gop, _dem_kt_chu(dem),
+                ("; %d vấn đề có chứng cứ mới hơn bản tổng hợp, cần cập nhật" % cap) if cap else ""))
 
 
 def trang_ck(c: dict, mh: dict, KT) -> list:
@@ -556,124 +714,153 @@ def trang_ck(c: dict, mh: dict, KT) -> list:
     if not c["nhom"] and not c.get("goi_y"):
         L += ["Bộ nhóm này chưa có nhóm nào.", ""]
         return L
-    L += _chu_thich(KT)
-    L += ["## Sơ đồ chuyên khoa → vấn đề", "", so_do_ck(c, mh, KT), ""]
-    L += ["## Các vấn đề", ""] + _bang_nhom(c["nhom"], mh, KT, cot_goi_y=bool(c.get("chua_xep")))
-    if c.get("goi_y"):
-        L += ["## Vấn đề gợi ý thuộc chuyên khoa này", "",
-              "%d nhóm EndNote CHƯA nằm trong bộ nhóm nào nhưng phần lớn bài của nhóm cũng nằm trong các nhóm của «%s» (≥ %d bài và "
-              "≥ %d%% số bài). Chỉ là gợi ý đo theo bản ghi chung — máy không ghi vào EndNote; số liệu chuyên khoa ở trên KHÔNG tính "
-              "các nhóm này." % (len(c["goi_y"]), c["ten"], NGUONG_GIAO, TY_LE_GOI_Y), ""] + _bang_nhom(c["goi_y"], mh, KT, cot_goi_y=True)
+    i_van_de = {x["group_id"]: i for i, x in enumerate(c["nhom"], 1)}
+    i_van_de.update({x["group_id"]: len(c["nhom"]) + i for i, x in enumerate(c.get("goi_y") or [], 1)})
+    co_goi_y = bool(c.get("goi_y"))
+    so_pp = "7" if co_goi_y else "6"
+    L += [_tom_tat_ck(c), "",
+          "**Mục lục:** 1. Các vấn đề · 2. Khuyến cáo áp dụng được · 3. Khoảng trống nghiên cứu ưu tiên · 4. Sơ đồ · "
+          "5. Chi tiết từng vấn đề%s · %s. Phương pháp và định nghĩa" % (" · 6. Vấn đề gợi ý thuộc chuyên khoa này" if co_goi_y else "",
+                                                                       so_pp), ""]
+    L += ["## 1. Các vấn đề", "",
+          "*Bảng 1. Các vấn đề của chuyên khoa — bấm tên vấn đề để tới phần chi tiết.*", ""]
+    L += _bang_nhom(c["nhom"], mh, KT, cot_goi_y=bool(c.get("chua_xep")), i_van_de=i_van_de)
     kt_ck: dict = {}
     ro_ck: dict = {}
     for x in c["nhom"]:
         for g in x["kts"]:
-            kt_ck.setdefault(g.khoa_gom, (g, x))
+            cu = kt_ck.get(g.khoa_gom)
+            if cu is None or (_quan_he(cu[1], g.chinh.slug) == "le" and _quan_he(x, g.chinh.slug) != "le"):
+                kt_ck[g.khoa_gom] = (g, x)
         for m in x["ro"]:
-            ro_ck.setdefault(khoa_muc(m) or ("muc", "%s#%d" % (m.slug, m.idx)), (m, x))
-    if kt_ck:
-        ds = sorted(kt_ck.values(), key=lambda t: (t[0].hang, t[0].khoa_gom))
-        L += ["## Khoảng trống ưu tiên của chuyên khoa", "",
-              "%d khoảng trống (gộp theo nguồn + vấn đề con), %d đầu theo hạng toàn kho. Khung đề xuất nghiên cứu từng khoảng trống: "
-              "[[%s]]." % (len(ds), min(len(ds), TOP_KT_CK), KT.TEN_TRANG_DE_XUAT), "",
-              "| Hạng | Loại | Vấn đề con | Vấn đề (nhóm) | Chủ đề | Nguồn | Ứng viên |", "|---|---|---|---|---|---|---|"]
-        for g, x in ds[:TOP_KT_CK]:
-            m = g.chinh
-            L.append("| %d | %s | %s | %s | [[%s]] | %s | %s |" % (g.hang, " ".join(KT.LOAI[k][0] for k in g.loai), _o(m.tieu_de, 100),
-                                                                 _o(x["ten"], 50), m.slug, _nguon_md(m), _uv_txt(g)))
-        L.append("")
+            k = khoa_muc(m) or ("muc", "%s#%d" % (m.slug, m.idx))
+            cu = ro_ck.get(k)
+            if cu is None or (_quan_he(cu[1], m.slug) == "le" and _quan_he(x, m.slug) != "le"):
+                ro_ck[k] = (m, x)
+    L += ["## 2. Khuyến cáo áp dụng được cho thực hành", ""]
     if ro_ck:
-        ds = sorted(ro_ck.values(), key=lambda t: (t[0].slug, t[0].idx))
-        L += ["## Áp dụng được cho thực hành", "",
-              "%d mục đã đủ rõ để áp dụng (Áp dụng ngay · chứng cứ Cao/Trung bình), %d đầu. Đọc kèm điều kiện áp dụng trong ghi chú "
-              "chủ đề." % (len(ds), min(len(ds), TOP_RO_CK)), "",
-              "| Vấn đề con | Mức | Vấn đề (nhóm) | Chủ đề | Nguồn |", "|---|---|---|---|---|"]
-        for m, x in ds[:TOP_RO_CK]:
-            L.append("| %s | %s | %s | [[%s]] | %s |" % (_o(m.tieu_de, 110), KT.GRADE.get(m.grade, m.grade), _o(x["ten"], 50), m.slug,
-                                                       _nguon_md(m)))
-        L.append("")
-    L += ["## Từng vấn đề", ""]
-    trang_cua = {}
+        ds = _sap_ro(list(ro_ck.values()), KT)
+        L += ["*Bảng 2. %d khuyến cáo ghi «Áp dụng ngay» với chứng cứ Cao/Trung bình%s; xếp theo mức chứng cứ, mục liên quan trực "
+              "tiếp trước. Đọc kèm điều kiện áp dụng trong bản tổng hợp.*" % (
+                  len(ds), "" if len(ds) <= TOP_RO_CK else " (%d đầu; đủ ở phần chi tiết từng vấn đề)" % TOP_RO_CK), ""]
+        L += _bang_ro(ds[:TOP_RO_CK], KT, True, i_van_de)
+    else:
+        L += ["Chưa có khuyến cáo nào đạt mức «Áp dụng ngay» với chứng cứ Cao/Trung bình trong chuyên khoa này.", ""]
+    L += ["## 3. Khoảng trống nghiên cứu ưu tiên", ""]
+    if kt_ck:
+        ds = _sap_kt(list(kt_ck.values()))
+        L += ["*Bảng 3. %d khoảng trống (gộp theo nguồn), %d đầu: liên quan trực tiếp trước, rồi theo thứ tự ưu tiên toàn kho. "
+              "Khung đề xuất nghiên cứu từng khoảng trống: [[%s]].*" % (len(ds), min(len(ds), TOP_KT_CK), KT.TEN_TRANG_DE_XUAT), ""]
+        L += _bang_kt(ds[:TOP_KT_CK], KT, True, i_van_de)
+    else:
+        L += ["Không có khoảng trống theo luật phân loại trong chuyên khoa này.", ""]
+    L += ["## 4. Sơ đồ chuyên khoa → vấn đề", "",
+          "*Hình 1. Mỗi nút là một vấn đề (số bài · khuyến cáo áp dụng được · khoảng trống); màu theo tình trạng (xem mục "
+          "Phương pháp); nút trắng nét chấm là chuyên khoa có tài liệu chung.*", "", so_do_ck(c, mh, KT), ""]
+    L += ["## 5. Chi tiết từng vấn đề", ""]
+    ck_cua: dict = {}
     for t in mh["chuyen_khoa"]:
-        trang_cua.setdefault(t["ten"], t["trang"])
+        ck_cua.setdefault(t["ten"], t)
     for x in c["nhom"]:
+        i = i_van_de[x["group_id"]]
         gy = mh["goi_y"].get(x["group_id"]) if c.get("chua_xep") else None
         if gy:
-            # đã chi tiết đầy đủ ở trang chuyên khoa được gợi ý — ở đây một dòng trỏ sang (trang «chưa xếp» khỏi phình gấp đôi)
-            L += ["### %s" % _o(x["ten"]), "",
-                  "- **%d bài** · %s %s · gợi ý «%s» (%d/%d bài chung) — chi tiết ở [[%s]] (mục «Từng vấn đề gợi ý»)." % (
-                      x["so_bai"], x["trang_thai"][0], x["trang_thai"][1], gy[0], gy[1], x["so_bai"], trang_cua.get(gy[0], gy[0])), ""]
+            # đã chi tiết đầy đủ ở trang chuyên khoa được gợi ý — ở đây một dòng trỏ thẳng tới khối chi tiết của nhóm ở trang đó
+            # (neo khối cùng cách đánh số của `trang_ck`: vấn đề của chuyên khoa trước, rồi vấn đề gợi ý)
+            t = ck_cua.get(gy[0])
+            vt = [y["group_id"] for y in (t or {}).get("goi_y") or []]
+            dich = ("%s#^%s" % (t["trang"], _neo(len(t["nhom"]) + vt.index(x["group_id"]) + 1))) if t and x["group_id"] in vt \
+                else (t["trang"] if t else gy[0])
+            L += ["### 5.%d %s" % (i, _o(ten_hien(x))), "",
+                  "**%d bài** · %s · gợi ý «%s» (%d/%d bài chung) — chi tiết ở [[%s|chuyên khoa %s, mục 6]]. ^%s" % (
+                      x["so_bai"], tinh_trang(x), gy[0], gy[1], x["so_bai"], dich, _alias(gy[0]), _neo(i)), ""]
             continue
-        L += muc_nhom(x, mh, KT)
-    if c.get("goi_y"):
-        L += ["## Từng vấn đề gợi ý", ""]
+        L += muc_nhom(x, mh, KT, so="5.%d" % i, neo=_neo(i))
+    if co_goi_y:
+        L += ["## 6. Vấn đề gợi ý thuộc chuyên khoa này", "",
+              "%d nhóm EndNote CHƯA nằm trong bộ nhóm nào nhưng phần lớn bài của nhóm cũng nằm trong các nhóm của «%s» (≥ %d bài và "
+              "≥ %d%% số bài). Chỉ là gợi ý đo theo bản ghi chung — máy không ghi vào EndNote; số liệu ở trên KHÔNG tính các nhóm "
+              "này." % (len(c["goi_y"]), c["ten"], NGUONG_GIAO, TY_LE_GOI_Y), "",
+              "*Bảng 4. Vấn đề gợi ý.*", ""] + _bang_nhom(c["goi_y"], mh, KT, cot_goi_y=True, i_van_de=i_van_de)
         for x in c["goi_y"]:
-            L += muc_nhom(x, mh, KT)
+            L += muc_nhom(x, mh, KT, so="6.%d" % (i_van_de[x["group_id"]] - len(c["nhom"])), neo=_neo(i_van_de[x["group_id"]]))
+    L += _phuong_phap(KT, mh, so_pp)
     return L
 
 
 def trang_tong(mh: dict, KT) -> list:
+    cks = [c for c in mh["chuyen_khoa"]]
+    tong_bai = sum(x["so_bai"] for c in cks for x in c["nhom"])
     L = ["# %s" % TEN_TRANG, "",
-         "Bản đồ kết nối theo **cây nhóm EndNote của bác sĩ**: chuyên khoa → vấn đề → vấn đề con (mục của chủ đề đã qua cổng) → "
-         "khoảng trống cho nghiên cứu và mục áp dụng được cho thực hành. Mỗi chuyên khoa có trang riêng.", ""]
+         "Bản đồ kết nối theo **cây nhóm EndNote của bác sĩ**: chuyên khoa → vấn đề → khuyến cáo áp dụng được cho thực hành và "
+         "khoảng trống cho nghiên cứu. %d chuyên khoa (kể cả nhóm chưa xếp), %d bài. Mỗi chuyên khoa có trang riêng theo cùng bố "
+         "cục: tóm tắt · bảng vấn đề · khuyến cáo · khoảng trống · sơ đồ · chi tiết · phương pháp." % (len(cks), tong_bai), ""]
     if not mh["co_phieu"]:
-        L += ["⚪ Chưa đọc được phiếu tháng thư mục EndNote — cột «Phiếu tháng» là ⚪ (chạy "
+        L += ["⚪ Chưa đọc được đợt rà soát định kỳ thư viện EndNote — cột «Cần cập nhật» là ⚪ (chạy "
               "`python3 tools/cap_nhat_thang_thu_muc_endnote.py --ghi`).", ""]
-    else:
-        L += ["Trạng thái thư mục theo phiếu tháng %s." % (mh["thang"] or "(không ghi tháng)"), ""]
-    L += _chu_thich(KT)
-    L += ["## Sơ đồ liên chuyên khoa", "", so_do_tong(mh, KT), "",
-          "*Cạnh = số bản ghi EndNote nằm trong nhóm của cả hai chuyên khoa (≥ %d).*" % NGUONG_CANH_CK, ""]
-    L += ["## Các chuyên khoa", "",
-          "| Chuyên khoa | Vấn đề | Bài | Nối chủ đề | 🔁 Cần nối tiếp | Chưa nối chủ đề | ✅ Áp dụng được | Khoảng trống | Gợi ý thêm | Trang |",
-          "|---|---|---|---|---|---|---|---|---|---|"]
-    for c in mh["chuyen_khoa"]:
+    L += ["**Mục lục:** 1. Các chuyên khoa · 2. Sơ đồ liên chuyên khoa · 3. Vấn đề chưa có tổng hợp chứng cứ · 4. Giao thoa liên "
+          "chuyên khoa · 5. Tổng hợp chứng cứ dùng chung nhiều chuyên khoa · 6. Phương pháp và định nghĩa", ""]
+    L += ["## 1. Các chuyên khoa", "",
+          "*Bảng 1. Số vấn đề, tài liệu, khuyến cáo áp dụng được và khoảng trống theo chuyên khoa — bấm tên để mở trang chuyên khoa.*",
+          "",
+          "| Chuyên khoa | Vấn đề | Bài | Có tổng hợp chứng cứ | Áp dụng được | Khoảng trống | Cần cập nhật |",
+          "|---|---|---|---|---|---|---|"]
+    for c in cks:
         ds = c["nhom"]
-        dem = {k: sum(x["dem"][k] for x in ds) for k in KT.THU_TU_LOAI}
         ro = len({khoa_muc(m) or (m.slug, m.idx) for x in ds for m in x["ro"]})
+        kt = len({g.khoa_gom for x in ds for g in x["kts"]})
         so_gy = (len(mh["goi_y"]) if c.get("chua_xep") else len(c.get("goi_y") or []))
-        L.append("| %s | %d | %d | %d | %d | %d | %d | %s | %s | [[%s]] |" % (
-            _o(c["ten"]), len(ds), sum(x["so_bai"] for x in ds), sum(1 for x in ds if _co_noi(x)),
-            sum(1 for x in ds if (x["phieu"] or {}).get("nhom") == "a"),
-            sum(1 for x in ds if x["so_bai"] and not _co_noi(x)), ro, _dem_kt_txt(dem, KT),
-            ("%d có gợi ý" % so_gy) if c.get("chua_xep") else (("+%d nhóm" % so_gy) if so_gy else "—"), c["trang"]))
-    L.append("")
+        gy = (" (%d nhóm có gợi ý)" % so_gy) if c.get("chua_xep") and so_gy else ((" (+%d nhóm gợi ý)" % so_gy) if so_gy else "")
+        L.append("| [[%s\\|%s]]%s | %d | %d | %d/%d | %d | %d | %s |" % (
+            c["trang"], _alias(c["trang"][len(TIEN_TO_TRANG_CK):] if c["trang"].startswith(TIEN_TO_TRANG_CK) else c["ten"]), gy, len(ds), sum(x["so_bai"] for x in ds), sum(1 for x in ds if _co_noi(x)), len(ds), ro,
+            kt, (str(sum(1 for x in ds if (x["phieu"] or {}).get("nhom") == "a"))) if mh["co_phieu"] else "⚪"))
+    L += ["", "## 2. Sơ đồ liên chuyên khoa", "",
+          "*Hình 1. Mỗi nút là một chuyên khoa; cạnh = số bản ghi EndNote nằm trong nhóm của cả hai chuyên khoa (≥ %d).*" % NGUONG_CANH_CK,
+          "", so_do_tong(mh, KT), ""]
     chua_noi = sorted(({id(x): x for c in mh["chuyen_khoa"] for x in c["nhom"] if x["so_bai"] and not _co_noi(x)}).values(),
                       key=lambda x: (-x["so_bai"], _khoa_ten(x["ten"]), x["group_id"]))
+    L += ["## 3. Vấn đề chưa có tổng hợp chứng cứ", ""]
     if chua_noi:
-        L += ["## Vấn đề chưa có chủ đề nào trên hệ", "",
-              "%d nhóm EndNote có bài nhưng KHÔNG nối được chủ đề nào đã qua cổng (không gắn, không chung ≥ %d nguồn, không mang mã "
-              "đề tài nghiên cứu) — tài liệu bác sĩ "
-              "đã gom mà hệ chưa tổng hợp thành khuyến cáo: khoảng trống tổng hợp cho thực hành. Muốn dùng cho bệnh nhân: dựng dashboard "
-              "qua skill `cap-nhat-chung-cu-y-khoa` với câu hỏi của vấn đề." % (len(chua_noi), NGUONG_NGUON_CHUNG), "",
-              "| Vấn đề (nhóm EndNote) | Chuyên khoa | Bài | Bài mới nhất | Phiếu tháng |", "|---|---|---|---|---|"]
+        L += ["%d nhóm EndNote có bài nhưng chưa nối được tổng hợp chứng cứ nào đã qua cổng (không khai, không chung ≥ %d tài liệu, "
+              "không phải tài liệu đề tài nghiên cứu) — tài liệu đã gom mà hệ chưa tổng hợp thành khuyến cáo. Muốn dùng cho người "
+              "bệnh: dựng tổng hợp qua skill `cap-nhat-chung-cu-y-khoa` với câu hỏi của vấn đề." % (len(chua_noi), NGUONG_NGUON_CHUNG),
+              "", "*Bảng 2. Vấn đề chưa có tổng hợp chứng cứ, nhiều bài trước.*", "",
+              "| Vấn đề (nhóm EndNote) | Chuyên khoa | Bài (mới nhất) | Tình trạng cập nhật |", "|---|---|---|---|"]
         for x in chua_noi:
             gy = mh["goi_y"].get(x["group_id"])
-            cks = [t for t in mh["ck_cua_nhom"].get(x["group_id"], []) if t != CHUA_XEP]
-            L.append("| %s | %s | %d | %s | %s %s |" % (
-                _o(x["ten"], 90), ", ".join(cks) or ("%s (gợi ý: %s)" % (CHUA_XEP, gy[0]) if gy else CHUA_XEP), x["so_bai"],
-                x["nam_moi"] or "—", x["trang_thai"][0], x["trang_thai"][1]))
+            cks_x = [t for t in mh["ck_cua_nhom"].get(x["group_id"], []) if t != CHUA_XEP]
+            L.append("| %s | %s | %d%s | %s |" % (
+                _o(ten_hien(x)), ", ".join(cks_x) or ("%s (gợi ý: %s)" % (CHUA_XEP, gy[0]) if gy else CHUA_XEP), x["so_bai"],
+                (" (%s)" % x["nam_moi"]) if x["nam_moi"] else "", tinh_trang(x)))
         L.append("")
+    else:
+        L += ["Mọi nhóm có bài đều đã nối với ít nhất một tổng hợp chứng cứ.", ""]
+    L += ["## 4. Giao thoa liên chuyên khoa", ""]
     if mh["giao"]:
-        L += ["## Giao thoa liên chuyên khoa", "",
-              "Hai vấn đề thuộc hai chuyên khoa khác nhau chứa cùng bản ghi EndNote — nơi câu hỏi liên chuyên khoa thường nằm. "
+        L += ["Hai vấn đề thuộc hai chuyên khoa khác nhau chứa cùng bản ghi EndNote — nơi câu hỏi liên chuyên khoa thường nằm. "
               "%d cặp, %d đầu:" % (len(mh["giao"]), min(len(mh["giao"]), TOP_GIAO)), "",
-              "| Vấn đề A | Chuyên khoa A | Vấn đề B | Chuyên khoa B | Bản ghi chung | Khoảng trống A · B |", "|---|---|---|---|---|---|"]
+              "*Bảng 3. Cặp vấn đề giao thoa, nhiều bản ghi chung trước.*", "",
+              "| Vấn đề A (chuyên khoa) | Vấn đề B (chuyên khoa) | Bản ghi chung |", "|---|---|---|"]
         for a, b, n in mh["giao"][:TOP_GIAO]:
-            L.append("| %s | %s | %s | %s | %d | %s · %s |" % (
-                _o(a["ten"], 60), ", ".join(mh["ck_cua_nhom"].get(a["group_id"], [])), _o(b["ten"], 60),
-                ", ".join(mh["ck_cua_nhom"].get(b["group_id"], [])), n, _dem_kt_txt(a["dem"], KT), _dem_kt_txt(b["dem"], KT)))
+            L.append("| %s (%s) | %s (%s) | %d |" % (
+                _o(ten_hien(a)), ", ".join(mh["ck_cua_nhom"].get(a["group_id"], [])), _o(ten_hien(b)),
+                ", ".join(mh["ck_cua_nhom"].get(b["group_id"], [])), n))
         L.append("")
+    else:
+        L += ["Chưa có cặp vấn đề nào giữa hai chuyên khoa chung ≥ %d bản ghi." % NGUONG_GIAO, ""]
+    L += ["## 5. Tổng hợp chứng cứ dùng chung nhiều chuyên khoa", ""]
     if mh["lien_ck"]:
-        L += ["## Chủ đề nối nhiều chuyên khoa", "", "| Chủ đề | Chuyên khoa |", "|---|---|"]
-        for s, cks in mh["lien_ck"][:TOP_GIAO]:
-            L.append("| [[%s]] | %s |" % (s, ", ".join(cks)))
+        L += ["*Bảng 4. Tổng hợp chứng cứ nối với vấn đề của từ hai chuyên khoa trở lên.*", "",
+              "| Tổng hợp chứng cứ | Chuyên khoa |", "|---|---|"]
+        for s, cks_s in mh["lien_ck"][:TOP_GIAO]:
+            L.append("| [[%s]] | %s |" % (s, ", ".join(cks_s)))
         L.append("")
-    L += ["## Cập nhật bản đồ", "",
-          "- Cây chuyên khoa: `python3 tools/cay_chuyen_khoa_endnote.py --ghi` (đọc bản sao thư viện, không ghi EndNote; mục tự sửa "
-          "mỗi phiên chụp lại khi thư viện đổi).",
-          "- Trạng thái thư mục: phiếu tháng `tools/cap_nhat_thang_thu_muc_endnote.py`.",
-          "- Ứng viên chứng cứ cho khoảng trống: `python3 tools/tim_chung_cu_khoang_trong.py --ghi`.", ""]
+    else:
+        L += ["Chưa có tổng hợp nào nối với vấn đề của hai chuyên khoa trở lên.", ""]
+    L += _phuong_phap(KT, mh, "6")
+    L += ["**Làm mới bản đồ (cho máy):** cây chuyên khoa `python3 tools/cay_chuyen_khoa_endnote.py --ghi` (đọc bản sao thư viện, "
+          "không ghi EndNote) · rà soát định kỳ `tools/cap_nhat_thang_thu_muc_endnote.py` · ứng viên chứng cứ cho khoảng trống "
+          "`python3 tools/tim_chung_cu_khoang_trong.py --ghi`.", ""]
     return L
 
 

@@ -1599,8 +1599,14 @@ def phan_loai_lich_nen(phat_hien: list[dict]) -> tuple[list[tuple[int, str, str,
     """(việc 🛎, dòng thông tin ⓘ) từ phát hiện của `kiem_lich_nen.kiem()` (02/10/2026, HV-08).
 
     Kỳ CŨ đã lỡ mà kỳ sau đã chạy lại (uu ≥ 2) KHÔNG phải việc: «Run now» lúc này vô ích (kỳ sau đã chạy, vòng quét dùng con trỏ
-    tăng dần nên không hở cửa sổ). Đo: «kỳ 14/09» lặp 28 lần ở 15 phiên. Gộp thành MỘT dòng ⓘ, không tính vào danh sách việc."""
-    viec = [(p["uu"], "🛎", p["thong_diep"], "python3 tools/kiem_lich_nen.py  # rồi list_scheduled_tasks (bị xoá/tắt?) + «Run now»")
+    tăng dần nên không hở cửa sổ). Đo: «kỳ 14/09» lặp 28 lần ở 15 phiên. Gộp thành MỘT dòng ⓘ, không tính vào danh sách việc.
+
+    16/12/2026: mức «thieu_tac_vu» (tác vụ đã khai mà CHƯA tạo/đã bị xoá trong app trên máy chạy lịch) là việc 👤 TQ-09 — máy
+    không tạo tác vụ thay bác sĩ, «Run now» không có gì để bấm ⇒ không xếp 🛎."""
+    viec = [(p["uu"], "👤", p["thong_diep"] + " (TQ-09)",
+             f"python3 tools/kiem_lich_nen.py  # tạo tác vụ trong app theo sync/scheduled-tasks/{p.get('id', '<id>')}/SKILL.md")
+            if p.get("muc") == "thieu_tac_vu" else
+            (p["uu"], "🛎", p["thong_diep"], "python3 tools/kiem_lich_nen.py  # rồi list_scheduled_tasks (bị xoá/tắt?) + «Run now»")
             for p in phat_hien if p["uu"] < 2]
     cu = sum(1 for p in phat_hien if p["uu"] >= 2)
     tt = [f"{cu} kỳ lịch nền CŨ đã lỡ nhưng kỳ sau đã chạy lại — không còn việc phải làm "
@@ -3703,8 +3709,8 @@ def _xet_goi_g10(thu_muc: Path, ma: str, g10: Path) -> tuple[str, str]:
     nhan_g10 = _nhan_g10(ck, luc_viet)
     ban = _ban_binh_duyet(thu_muc, ma)
     if not ban:
-        return "viec", (f"Đề tài {ma}: đã lắp G10 ({nhan_g10}) mà CHƯA có bản bình duyệt độc lập nào — chạy MỘT agent "
-                        "binh-duyet (≈0,4 triệu token) trước khi nộp")
+        return "viec", (f"Đề tài {ma}: đã lắp G10 ({nhan_g10}) mà CHƯA có bản bình duyệt độc lập nào — "
+                        "bình duyệt độc lập qua Claude API (`phan_bien_doc_lap_api.py --de-cuong`, ≈1,5 USD/lượt, chi khi bác sĩ duyệt) trước khi nộp")
     doc: list[tuple[dt.date | None, str, dict[str, set[str]]]] = []
     for p in ban:
         noi_dung = p.read_text(encoding="utf-8", errors="replace")
@@ -3747,13 +3753,13 @@ def _xet_goi_g10(thu_muc: Path, ma: str, g10: Path) -> tuple[str, str]:
         if chua:
             ung.append(f"chưa ràng buộc: {', '.join(map(_ngan, chua))}")
         return "viec", (f"Đề tài {ma}: bình duyệt độc lập ĐÃ CŨ — gói nộp đổi sau bản bình duyệt (so vân tay sha256: "
-                        f"{'; '.join(mo)}){'; ' + '; '.join(ung) if ung else ''} — chạy MỘT agent binh-duyet "
-                        "(≈0,4 triệu token) đọc gói hiện hành trước khi nộp")
+                        f"{'; '.join(mo)}){'; ' + '; '.join(ung) if ung else ''} — "
+                        "bình duyệt độc lập qua Claude API (`phan_bien_doc_lap_api.py --de-cuong`, ≈1,5 USD/lượt, chi khi bác sĩ duyệt) đọc gói hiện hành trước khi nộp")
     ngay, ten_b, _ = max(doc, key=_moi)
     return "chua_rang_buoc", (f"Đề tài {ma}: bản bình duyệt độc lập mới nhất {_ten_ban(ten_b, ngay)} không ghi vân tay "
                               f"sha256 của {', '.join(map(_ngan, chua))} — KHÔNG ràng buộc được với gói hiện hành (không biết bình "
-                              "duyệt ứng với gói nào; ngày không thay được vân tay) — bình duyệt lại kèm vân tay "
-                              "(≈0,4 triệu token) trước khi nộp")
+                              "duyệt ứng với gói nào; ngày không thay được vân tay) — bình duyệt lại qua Claude API "
+                              "(`phan_bien_doc_lap_api.py --de-cuong` tự ghi vân tay; ≈1,5 USD/lượt) trước khi nộp")
 
 
 def giac_quan_binh_duyet_doc_lap(exports_dir: Path,
@@ -3792,9 +3798,13 @@ def giac_quan_binh_duyet_doc_lap(exports_dir: Path,
             continue
         if loai in ("viec", "chua_rang_buoc"):
             viec.append((1 if loai == "viec" else 2, chi_tiet,
-                         f"python3 tools/tu_de_xuat_viec.py --van-tay-goi {d.name}  # rồi MỘT agent binh-duyet đọc trọn gói, "
-                         f"lưu exports/{d.name}/PHAN_BIEN_DE_CUONG_NOP_<YYYYMMDD>_{d.name}.md kèm NGUYÊN các dòng "
-                         "«sha256 <hex>  <tên tệp>» đó (vân tay gói đã đọc)"))
+                         # 16/12/2026 — bác sĩ: «… bình duyệt độc lập như đã xây dựng dùng API Claude …» ⇒ đường mặc
+                         # định là chế độ --de-cuong (chạy khô ước chi phí; --goi-api khi bác sĩ duyệt chi), tự ghi
+                         # PHAN_BIEN_DE_CUONG_NOP_<YYYYMMDD>_<mã>.md kèm vân tay sha256 tệp đã đọc. Tệp gói khác đề
+                         # cương nộp (DE_CUONG_THONG_NHAT) vẫn đi đường MỘT agent binh-duyet + --van-tay-goi.
+                         f"cd medical-ebm-automation && python3 tools/phan_bien_doc_lap_api.py --study {d.name} "
+                         "--de-cuong  # chạy khô ước chi phí; bác sĩ duyệt chi ⇒ thêm --goi-api · tệp gói khác: "
+                         f"python3 tools/tu_de_xuat_viec.py --van-tay-goi {d.name} rồi MỘT agent binh-duyet"))
         elif loai == "chet":
             _ghi_chet(["", f"bình duyệt độc lập {d.name}"], chi_tiet)
     return viec

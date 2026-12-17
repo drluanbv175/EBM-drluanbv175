@@ -31,6 +31,13 @@ import pytest
 REPO = Path(__file__).resolve().parents[1]
 
 
+def _tran(t: str) -> str:
+    """Bỏ bí danh liên kết wiki (`[[x|tên]]`, `[[x\\|tên]]` → `[[x]]`): từ 16/12/2026 `xuat_obsidian.gan_ten_lien_ket` gắn tên đọc
+    được cho liên kết chủ đề; khẳng định ở đây kiểm ĐÍCH liên kết, tên hiển thị có chốt riêng ở
+    `test_obsidian_trinh_bay_khoa_hoc_20261216.py`."""
+    return re.sub(r"\[\[([^\[\]|\\\n]+)\\?\|[^\[\]\n]*\]\]", r"[[\1]]", t)
+
+
 def _nap(ten: str, tep: str):
     spec = importlib.util.spec_from_file_location(ten, REPO / "tools" / tep)
     m = importlib.util.module_from_spec(spec)
@@ -386,7 +393,7 @@ def test_dung_ban_sao_co_trang_lien_ket_trang_dau_va_muc_chi_o_ban_hien_hanh():
     t_moi, t_cu = a["%s/%s.md" % (X.THU_MUC_CHU_DE, moi.slug)], a["%s/%s.md" % (X.THU_MUC_CHU_DE, cu.slug)]
     assert "## %s" % D.TEN_MUC in t_moi and "## %s" % D.TEN_MUC not in t_cu
     assert "chỉ có 2 thẻ của bản cũ" in t_moi, "thẻ của bản NGÀY LỚN HƠN (chưa xuất) không tính là bản cũ"
-    trang = a[X.DUONG_DONG_CHAY]
+    trang = _tran(a[X.DUONG_DONG_CHAY])
     assert trang.startswith("---\nebm_sinh_tu_dong: true") and 'loai: "chi-muc-dong-chay"' in trang
     assert "so_chu_de_hien_hanh: 1" in trang and "[[%s]]" % moi.slug in trang and "[[%s]]" % cu.slug not in trang
     assert trang.rstrip().endswith("[[00 Bắt đầu]]*")

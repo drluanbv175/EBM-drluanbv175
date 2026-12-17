@@ -163,9 +163,12 @@ def test_lap_g10_chua_co_binh_duyet_nao_bao_chuong(tmp_path):
     _de_tai(tmp_path)
     kq = M.giac_quan_binh_duyet_doc_lap(tmp_path)
     assert len(kq) == 1 and kq[0][0] == 1
-    assert f"Đề tài {MA}" in kq[0][1] and "CHƯA có bản bình duyệt độc lập" in kq[0][1] and "0,4 triệu token" in kq[0][1]
+    assert f"Đề tài {MA}" in kq[0][1] and "CHƯA có bản bình duyệt độc lập" in kq[0][1]
+    # 16/12/2026 — bác sĩ: bình duyệt độc lập «dùng API Claude» ⇒ lời nhắc trỏ chế độ --de-cuong, nói rõ có chi phí
+    assert "phan_bien_doc_lap_api.py --de-cuong" in kq[0][1] and "chi khi bác sĩ duyệt" in kq[0][1]
     assert "lắp 28/10/2026" in kq[0][1]
-    assert f"--van-tay-goi {MA}" in kq[0][2] and "binh-duyet" in kq[0][2] and "sha256 <hex>  <tên tệp>" in kq[0][2]
+    assert f"phan_bien_doc_lap_api.py --study {MA} --de-cuong" in kq[0][2] and "--goi-api" in kq[0][2]
+    assert f"--van-tay-goi {MA}" in kq[0][2] and "binh-duyet" in kq[0][2]   # tệp gói khác vẫn có đường agent
 
 
 def test_ban_binh_duyet_ghi_du_van_tay_goi_hien_hanh_la_da_phu(tmp_path):
