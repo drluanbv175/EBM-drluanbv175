@@ -277,7 +277,7 @@ def test_the_la_bang_hai_cot_theo_thu_tu_grade_right_chep_nguyen_van():
     assert len(b) == 1 and [h[0] for h in b[0][1:]] == [
         "Khuyến cáo / hành động", "Quyết định thực hành", "Mức chắc chắn của bằng chứng (GRADE)", "Tổ chức phân hạng",
         "Đối tượng nghiên cứu", "Hiệu quả trên kết cục", "An toàn / chuyển tuyến", "Theo dõi", "Bối cảnh Việt Nam", "Loại bằng chứng",
-        "Tài liệu tham khảo", "Tài liệu gốc"]
+        "Tài liệu tham khảo", "Tình trạng rút bài của nguồn", "Tài liệu gốc"]   # hàng rút bài thêm 17/12/2026
     hang = dict(b[0][1:])
     assert hang["Khuyến cáo / hành động"] == "Dùng [\\[thuốc X]\\] liều A \\| B", "chữ nguyên văn; «[[»/«|» được thoát"
     assert hang["Mức chắc chắn của bằng chứng (GRADE)"] == "Trung bình"

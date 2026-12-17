@@ -91,7 +91,7 @@ for _s in (sys.stdout, sys.stderr):
 
 REPO = Path(__file__).resolve().parents[1]
 
-PHIEN_BAN_KHUON = 6                       # đổi khuôn ghi chú ⇒ tăng số này để ép sinh lại toàn bộ (4: chuẩn trình bày toàn hệ trinh_bay_chuan; 5: chuẩn v1.2 không cắt đoạn trong ngoặc — 06/12/2026; 6: tên tổng hợp đọc được thay mã slug, cắt chữ ở ranh giới từ, trang chuyên khoa bố cục khoa học — 16/12/2026)
+PHIEN_BAN_KHUON = 7                       # đổi khuôn ghi chú ⇒ tăng số này để ép sinh lại toàn bộ (4: chuẩn trình bày toàn hệ trinh_bay_chuan; 5: chuẩn v1.2 không cắt đoạn trong ngoặc — 06/12/2026; 6: tên tổng hợp đọc được thay mã slug, cắt chữ ở ranh giới từ, trang chuyên khoa bố cục khoa học — 16/12/2026; 7: tín hiệu rút bài đã giải (rút và đăng lại · bác sĩ ký xem xét) tách khỏi «đã rút», hàng tình trạng rút bài từng khuyến cáo, vấn đề liên quan — 17/12/2026)
 TEN_MANIFEST = ".ebm-manifest.json"
 # THỨ TỰ ĐỌC của thư mục gốc (02/12/2026, bác sĩ: «Sắp xếp như vậy không khoa học»): Obsidian xếp danh sách tệp theo TÊN
 # nên chữ cái đầu quyết định thứ tự (Bằng chứng, Chỉ mục, Chủ đề… = vần a-b-c, không theo logic). Tiền tố số = thứ tự đọc,
@@ -146,10 +146,19 @@ DAU_HIEU_GIA = [
     "dữ liệu mẫu", "câu hành động tiếng việt mẫu",
 ]
 
-MA_RUT = ("da-rut", "quan-ngai", "da-kiem-con-han", "chua-kiem-rut-bai")
+# Thứ tự = mức NẶNG (gom_hub lấy mã đứng trước). Hai mã «đã giải» (17/12/2026, bác sĩ: «Các chứng cứ trên Obsidian đã được trình
+# bày một cách tốt nhất, đúng chuẩn chứng cứ y khoa cho thực hành lâm sàng»): tín hiệu DƯƠNG vẫn được nêu (bất đối xứng giữ nguyên)
+# nhưng không in «không dùng» cho trích dẫn vẫn dùng được — cùng cách với cổng liêm chính và bản đọc chứng cứ
+# (`build_ban_doc_chung_cu.khoi_rut_bai`): «rút và đăng lại bản sửa» ⇒ đối chiếu số liệu bản đã sửa; «thông báo rút là của bản đính
+# chính» CHỈ hạ khi bác sĩ đã ký sổ `rut-bai-da-xem-xet.json`, chữ ký kiểm bằng ĐÚNG hàm của cổng (thiếu/không nạp được ⇒ «đã rút»).
+MA_RUT = ("da-rut", "quan-ngai", "rut-va-thay", "rut-da-xem-xet", "da-kiem-con-han", "chua-kiem-rut-bai")
+MA_RUT_CHAN = ("da-rut", "quan-ngai")            # tín hiệu dương CHƯA giải: không dùng / đọc lại trước khi dùng
+MA_RUT_DA_GIAI = ("rut-va-thay", "rut-da-xem-xet")   # tín hiệu dương ĐÃ có cách giải — vẫn nêu, không chặn
 NHAN_RUT = {
     "da-rut": "ĐÃ BỊ RÚT",
     "quan-ngai": "CÓ QUAN NGẠI (Expression of Concern)",
+    "rut-va-thay": "RÚT VÀ ĐĂNG LẠI BẢN SỬA (Retraction and Replacement) — đối chiếu số liệu với bản đã sửa",
+    "rut-da-xem-xet": "CỜ RÚT BÀI ĐÃ ĐƯỢC BÁC SĨ XEM XÉT — thông báo rút thuộc một bản đính chính, không phải bài chính",
     "da-kiem-con-han": "Đã kiểm rút bài (còn hạn trong sổ)",
     "chua-kiem-rut-bai": "CHƯA KIỂM rút bài",
 }
@@ -651,6 +660,7 @@ def so_thang_giua(a: dt.date, b: dt.date) -> int:
 class NguonRut:
     """Kết quả tra rút bài cho một tập định danh. Bất đối xứng: dương tính ⇒ nêu; còn lại KHÔNG bao giờ là «sạch»."""
     duong_tinh: dict = field(default_factory=dict)   # {(loai, gia_tri): 'retracted'|'expression_of_concern'}
+    giai: dict = field(default_factory=dict)         # {(loai, gia_tri): 'rut-va-thay'|'rut-da-xem-xet'} — chỉ cho bản ghi 'retracted'
     da_kiem: set = field(default_factory=set)        # {(loai, gia_tri)} có dấu vết kiểm còn hạn
     ghi: dict = field(default_factory=dict)          # {(loai, gia_tri): ghi chú về bản ghi dương tính}
     loi: str = ""                                    # ≠ "" ⇒ không đọc được nguồn: mọi thứ là «chưa kiểm»
@@ -667,12 +677,40 @@ class NguonRut:
         tt = [self.duong_tinh[k] for k in khoa if k in self.duong_tinh]
         ghi = " ".join(self.ghi[k] for k in khoa if k in self.ghi)
         if "retracted" in tt:
+            # Hạ xuống mã «đã giải» CHỈ khi MỌI định danh mang tín hiệu rút đều đã có cách giải; một định danh rút thật ⇒ «đã rút».
+            giai = [self.giai.get(k) for k in khoa if self.duong_tinh.get(k) == "retracted"]
+            if giai and all(giai):
+                return ("rut-va-thay" if "rut-va-thay" in giai else "rut-da-xem-xet"), ghi
             return "da-rut", ghi
         if tt:
             return "quan-ngai", ghi
         if any(k in self.da_kiem for k in khoa):
             return "da-kiem-con-han", ""
         return "chua-kiem-rut-bai", LOI_CHUA_KIEM
+
+
+def ham_kiem_so_ky_rut_bai():
+    """Hàm kiểm sổ ký rút bài CỦA CHÍNH CỔNG (`verify_dashboard._da_xem_xet_thong_bao_dinh_chinh`), hoặc None.
+
+    Không chép luật: dùng lại bộ nạp của bản đọc chứng cứ (`build_ban_doc_chung_cu._ham_kiem_so_ky_rut_bai`) — điều kiện hợp lệ của
+    một chữ ký (vân tay tập thông báo, người ký, ngày thật, lý do đủ dài) chỉ sống ở cổng. Không nạp được ⇒ None ⇒ mọi mục CHƯA KÝ."""
+    try:
+        bd = nap_module(REPO / "tools" / "build_ban_doc_chung_cu.py", "ebm_obs_ban_doc")
+        ham = bd._ham_kiem_so_ky_rut_bai()
+        return ham if callable(ham) else None
+    except Exception:   # noqa: BLE001 — fail-closed: không kiểm được chữ ký = chưa ký
+        return None
+
+
+def _da_ky_xem_xet(kiem_ky, goc: Path, bg: dict) -> dict | None:
+    """Bản ghi chữ ký hợp lệ cho `bg` (sổ `rut-bai-da-xem-xet.json` của EBM-Dashboards), hoặc None. Lỗi bất kỳ ⇒ None."""
+    if kiem_ky is None:
+        return None
+    try:
+        xem = kiem_ky(goc / "EBM-Dashboards" / "_ban_sao_obsidian.html", bg)
+    except Exception:   # noqa: BLE001
+        return None
+    return xem if isinstance(xem, dict) and xem else None
 
 
 def nap_nguon_rut(cac_dinh_danh: list[str], goc: Path, dung_rw: bool = True) -> NguonRut:
@@ -683,14 +721,30 @@ def nap_nguon_rut(cac_dinh_danh: list[str], goc: Path, dung_rw: bool = True) -> 
         so.SO = duong_so
         ids = sorted({x for x in cac_dinh_danh if x})
         ra = NguonRut()
+        kiem_ky = None
         for bg in so.dinh_danh_da_rut(ids):
             k = (str(bg.get("loai", "")).lower(), str(bg.get("gia_tri", "")).strip().lower())
             ra.duong_tinh[k] = "retracted" if bg.get("tinh_trang") == "retracted" else "expression_of_concern"
+            if ra.duong_tinh[k] == "retracted":
+                if bg.get("rut_va_thay"):
+                    ra.giai[k] = "rut-va-thay"
+                elif bg.get("sua_loi_bi_rut"):
+                    kiem_ky = kiem_ky or ham_kiem_so_ky_rut_bai()
+                    xem = _da_ky_xem_xet(kiem_ky, goc, bg)
+                    if xem:
+                        ra.giai[k] = "rut-da-xem-xet"
+                        bg = dict(bg, _xem=xem)
             phan = []
             if bg.get("rut_va_thay"):
                 phan.append("bản gốc bị rút và ĐÃ ĐƯỢC THAY — trích đúng bản đã thay.")
-            if bg.get("sua_loi_bi_rut"):
-                phan.append("Thông báo rút là của một BẢN ĐÍNH CHÍNH trùng lặp — xem sổ «rut-bai-da-xem-xet» do bác sĩ ký.")
+            if bg.get("_xem"):
+                x = bg["_xem"]
+                phan.append("Thông báo rút (%s) là của một BẢN ĐÍNH CHÍNH bị rút, không phải bài chính — bác sĩ %s đã xem xét ngày %s: %s"
+                            % (", ".join(str(i) for i in (bg.get("thong_bao_ids") or [])) or "?", x.get("da_xem_boi") or "?",
+                               x.get("ngay") or "?", str(x.get("ly_do") or "").strip()))
+            elif bg.get("sua_loi_bi_rut"):
+                phan.append("Thông báo rút có thể là của một BẢN ĐÍNH CHÍNH — CHƯA có chữ ký xem xét hợp lệ trong sổ «rut-bai-da-xem-xet» "
+                            "nên vẫn coi là đã rút (mẫu chờ ký: `python3 tools/mau_ky_rut_bai.py`).")
             if bg.get("kiem_luc"):
                 phan.append("Kiểm ngày %s." % bg["kiem_luc"])
             if bg.get("nguon"):
@@ -707,8 +761,14 @@ def nap_nguon_rut(cac_dinh_danh: list[str], goc: Path, dung_rw: bool = True) -> 
             except Exception:   # noqa: BLE001 — thiếu nền = không thêm dương tính, KHÔNG phải «sạch»
                 rw = None
         for bg in rw or []:
-            ra.duong_tinh[(str(bg.get("loai", "pmid")).lower(), str(bg.get("gia_tri", "")).strip().lower())] = (
-                "retracted" if bg.get("tinh_trang") == "retracted" else "expression_of_concern")
+            k = (str(bg.get("loai", "pmid")).lower(), str(bg.get("gia_tri", "")).strip().lower())
+            ra.duong_tinh[k] = "retracted" if bg.get("tinh_trang") == "retracted" else "expression_of_concern"
+            # Retraction Watch là phán quyết ĐỘC LẬP với sổ: «retract and replace» của nó cũng giải được; một phán quyết rút
+            # thường của nó ⇒ bỏ mọi cách giải từ sổ (chữ ký xem xét chỉ đúng khi RW im lặng — điều kiện của cổng).
+            if ra.duong_tinh[k] == "retracted" and bg.get("rut_va_thay"):
+                ra.giai.setdefault(k, "rut-va-thay")
+            else:
+                ra.giai.pop(k, None)
         return ra
     except Exception as e:   # noqa: BLE001 — sổ hỏng/vắng module ⇒ mọi mục «chưa kiểm», nói rõ ở trang đầu
         return NguonRut(loi="không đọc được sổ rút bài (%s: %s) — coi như CHƯA KIỂM toàn bộ" % (type(e).__name__, str(e)[:120]))
@@ -1071,8 +1131,8 @@ def _chon_ve(ms: list[dict], toi_da: int) -> list[dict]:
     """Chọn mục để vẽ trong một nhóm. Mục ĐÃ RÚT/CÓ QUAN NGẠI luôn được vẽ (không bao giờ bị giấu sau trần); chỗ còn lại theo thứ tự dashboard."""
     if len(ms) <= toi_da:
         return list(ms)
-    rut = [m for m in ms if m.get("ma") in ("da-rut", "quan-ngai")]
-    con = [m for m in ms if m.get("ma") not in ("da-rut", "quan-ngai")]
+    rut = [m for m in ms if m.get("ma") in MA_RUT_CHAN]
+    con = [m for m in ms if m.get("ma") not in MA_RUT_CHAN]
     chon = rut + con[:max(0, toi_da - len(rut))]
     return sorted(chon, key=lambda m: m["idx"])
 
@@ -1095,7 +1155,7 @@ def mm_chu_de(cau_hoi: str, muc: list[dict]) -> str:
         lop["nhom"].append("d%d" % j)
         for m in ve:
             nid = "i%d_%d" % (j, m["idx"])
-            rut = m["ma"] in ("da-rut", "quan-ngai")
+            rut = m["ma"] in MA_RUT_CHAN
             nhan = "%s%d · %s<br/>%s" % ("⚠ " if rut else "", m["idx"], mm_nhan(m["title"], 64), mm_nhan(GRADE.get(m["grade"], m["grade"]) or GRADE["na"], 30))
             dong.append('  %s["%s"]' % (nid, nhan))
             dong.append("  d%d --> %s" % (j, nid))
@@ -1202,7 +1262,7 @@ def render_chu_de(cd: ChuDe, nguon_rut: NguonRut, ten_map: dict | None = None, p
         ma, ghi = nguon_rut.tra(pmid, doi)
         dem[ma] += 1
         hub = khoa_hub(pmid, doi)
-        if ma in ("da-rut", "quan-ngai"):
+        if ma in MA_RUT_CHAN + MA_RUT_DA_GIAI:
             duong_tinh.append((idx, str(it.get("title", "")), ma, ghi))
         muc_so_do.append({"idx": idx, "title": str(it.get("title", "")), "grade": str(it.get("gradeLevel", "")),
                           "dec": str(it.get("decision", "")), "ma": ma})
@@ -1274,12 +1334,13 @@ def render_chu_de(cd: ChuDe, nguon_rut: NguonRut, ten_map: dict | None = None, p
         "nguon_dashboard": cd.tep, "dashboard_sha": cd.sha,
         "cong_lien_chinh": "PASS-ngoai-tuyen", "so_muc": len(items),
         "so_muc_apply": sum(1 for it in items if it.get("decision") == "apply"),
-        "rut_bai_dau_hieu": dem["da-rut"] + dem["quan-ngai"], "chua_kiem_rut_bai": dem["chua-kiem-rut-bai"],
+        "rut_bai_dau_hieu": dem["da-rut"] + dem["quan-ngai"], "rut_bai_da_giai": dem["rut-va-thay"] + dem["rut-da-xem-xet"],
+        "chua_kiem_rut_bai": dem["chua-kiem-rut-bai"],
         "can_bac_si_kiem_chung": True,
     }
     if nhom:
         truong["nhom_chu_de"] = nhom                 # nhóm chung nguồn (bản đồ tổng quan) — để Bases/Search nhóm theo
-    tags = ["ebm/chu-de", "ebm/khoa/" + thang_tag(cs)] + (["ebm/da-rut"] if duong_tinh else [])
+    tags = ["ebm/chu-de", "ebm/khoa/" + thang_tag(cs)] + (["ebm/da-rut"] if any(x[2] in MA_RUT_CHAN for x in duong_tinh) else [])
     if pb is not None:
         truong.update({"lat_cat": pb.lat_cat, "ban_thu": pb.thu_tu, "so_ban_cua_chu_de": pb.tong, "ban_hien_hanh": pb.hien_hanh,
                        "ban_truoc": ("[[%s]]" % pb.ban_truoc) if pb.ban_truoc else "",
@@ -1295,11 +1356,14 @@ def render_chu_de(cd: ChuDe, nguon_rut: NguonRut, ten_map: dict | None = None, p
         L.extend(["> [!info] Đã có bản nối tiếp MỚI HƠN",
                   "> Theo ngày trong tên tệp, bản hiện hành của chủ đề này là [[%s]]. Bản này giữ nguyên để so sánh; phần «Thay đổi so với "
                   "bản trước» ở bản mới cho biết điều gì đã đổi. Đừng áp dụng từ bản cũ khi chưa so." % pb.ban_hien_hanh, ""])
-    if duong_tinh:
-        L.append("> [!danger] CÓ NGUỒN ĐÃ RÚT / CÓ QUAN NGẠI — đọc trước khi dùng chủ đề này")
-        for idx, tieu_de, ma, ghi in duong_tinh:
-            L.append("> - Mục %d (%s): %s%s" % (idx, NHAN_RUT[ma], esc_md(tieu_de)[:160], (" — " + esc_md(ghi)) if ghi else ""))
-        L.append("")
+    for loai, tieu, nhom in (("danger", "CÓ NGUỒN ĐÃ RÚT / CÓ QUAN NGẠI — đọc trước khi dùng chủ đề này", MA_RUT_CHAN),
+                             ("info", "Tín hiệu rút bài ĐÃ ĐƯỢC GIẢI — trích dẫn vẫn dùng được, đọc ghi chú", MA_RUT_DA_GIAI)):
+        ds = [x for x in duong_tinh if x[2] in nhom]
+        if ds:
+            L.append("> [!%s] %s" % (loai, tieu))
+            for idx, tieu_de, ma, ghi in ds:
+                L.append("> - Mục %d (%s): %s%s" % (idx, NHAN_RUT[ma], esc_md(tieu_de)[:160], (" — " + esc_md(ghi)) if ghi else ""))
+            L.append("")
     L.append("# %s" % esc_md(TBC.van_ban_thuong(TBC.tach_tieu_de(q)[0])))
     if meta.get("eyebrow") and TBC.tach_eyebrow(meta["eyebrow"])[0]:
         L.append("*%s*" % esc_md(TBC.van_ban_thuong(TBC.tach_eyebrow(meta["eyebrow"])[0])))
@@ -1429,7 +1493,7 @@ def render_hub(h: HoSoHub, ten_map: dict | None = None, de_tai_trich: list | Non
     lech = danh_gia_lech(h)
     ten = (ten_map or {}).get((h.loai, h.gia_tri)) or ten_hub(h.loai, h.gia_tri)
     co_lech = lech["lech_decision"] or lech["lech_hang"]
-    da_rut = h.rut in ("da-rut", "quan-ngai")
+    da_rut = h.rut in MA_RUT_CHAN
     tags = ["ebm/bang-chung"] + (["ebm/lech"] if co_lech else []) + (["ebm/da-rut"] if da_rut else [])
     cur = hang_hien_hanh(h)
     co_ap_dung = any(r["dec"] == "apply" for r in cur)
@@ -1457,10 +1521,14 @@ def render_hub(h: HoSoHub, ten_map: dict | None = None, de_tai_trich: list | Non
     if lk:
         L.append(" · ".join(lk))
     L.append("")
-    if h.rut in ("da-rut", "quan-ngai"):
+    if h.rut in MA_RUT_CHAN:
         L.extend(["> [!danger] %s" % NHAN_RUT[h.rut],
                   "> Sổ xác minh nguồn/nền Retraction Watch ghi nhận định danh này. Không dùng làm căn cứ; xem chi tiết bằng "
                   "`python3 tools/so_xac_minh_nguon.py --bao-cao`." + ((" " + esc_md(h.ghi_rut)) if h.ghi_rut else ""), ""])
+    elif h.rut in MA_RUT_DA_GIAI:
+        L.extend(["> [!info] %s" % NHAN_RUT[h.rut],
+                  "> Tín hiệu rút bài vẫn được nêu (không bao giờ bị giấu), nhưng đã có cách giải hợp lệ — cùng cách đọc với cổng liêm "
+                  "chính và bản đọc chứng cứ." + ((" " + esc_md(h.ghi_rut)) if h.ghi_rut else ""), ""])
     else:
         L.append("**Rút bài:** %s%s" % (NHAN_RUT[h.rut], (" — " + h.ghi_rut) if h.ghi_rut else ""))
         L.append("")
@@ -1576,13 +1644,20 @@ def dung_chi_muc(cac_chu_de: list[ChuDe], khong: list[dict], hub: dict, dem_rut:
                       "«chưa kiểm» không có nghĩa là bài còn nguyên vẹn.")
     if nguon_rut.loi:
         L.extend(["> [!danger] Không đọc được nguồn rút bài", "> " + nguon_rut.loi, ""])
-    duong = [h for h in hub.values() if h.rut in ("da-rut", "quan-ngai")]
+    duong = [h for h in hub.values() if h.rut in MA_RUT_CHAN]
     L.append("## Đã rút / có quan ngại (%d)" % len(duong))
     if duong:
         for h in sorted(duong, key=lambda x: (x.loai, x.gia_tri)):
             L.append("- [[%s]] — %s — trong: %s" % (tn(h), NHAN_RUT[h.rut], ", ".join("[[%s]]" % s for s in sorted({r["slug"] for r in h.dong}))))
     else:
         L.append("- Không có định danh nào được sổ/nền ghi nhận là đã rút (KHÔNG có nghĩa các mục còn lại đã kiểm).")
+    giai = [h for h in hub.values() if h.rut in MA_RUT_DA_GIAI]
+    if giai:
+        L.extend(["", "## Tín hiệu rút bài đã được giải (%d)" % len(giai), "",
+                  "Vẫn liệt kê để còn rà lại được: «rút và đăng lại bản sửa» (đối chiếu số liệu với bản đã sửa) hoặc thông báo rút thuộc "
+                  "một bản đính chính mà bác sĩ đã ký xem xét (sổ `rut-bai-da-xem-xet.json`, chữ ký kiểm bằng hàm của cổng)."])
+        for h in sorted(giai, key=lambda x: (x.loai, x.gia_tri)):
+            L.append("- [[%s]] — %s — trong: %s" % (tn(h), NHAN_RUT[h.rut], ", ".join("[[%s]]" % s for s in sorted({r["slug"] for r in h.dong}))))
     L.extend(["", "## Số mục chưa kiểm rút bài theo chủ đề", ""])
     L.extend(bang_md(["Chủ đề", "Chưa kiểm", "Tổng mục"], [
         ["[[%s]]" % cd.slug, str(dem_rut[cd.slug]["chua-kiem-rut-bai"]), str(len(cd.data.get("items") or []))]
@@ -1761,7 +1836,7 @@ def lap_tra(hub: dict, ten_map: dict):
             return {"ten": None, "rut_ma": "", "rut_duong": False, "chu_de": [],
                     "rut_nhan": "chưa kiểm ở đây (nguồn chưa có hồ sơ trong kho chứng cứ của vault)"}
         return {"ten": ten_map.get(k) or ten_hub(*k), "rut_ma": h.rut, "rut_nhan": NHAN_RUT[h.rut],
-                "rut_duong": h.rut in ("da-rut", "quan-ngai"), "chu_de": sorted({x["slug"] for x in hang_hien_hanh(h)})}
+                "rut_duong": h.rut in MA_RUT_CHAN, "chu_de": sorted({x["slug"] for x in hang_hien_hanh(h)})}
     return tra
 
 
@@ -1801,7 +1876,7 @@ def ban_do_tong_quan(cac_chu_de: list[ChuDe], hub: dict, pb: dict, ten_map: dict
     for k, h in sorted(hub.items()):
         cur = hang_hien_hanh(h)
         if cur:
-            nguon.append(BD.NguonBD(ten=ten_map[k], tieu_de=cur[0]["title"], rut=h.rut in ("da-rut", "quan-ngai"),
+            nguon.append(BD.NguonBD(ten=ten_map[k], tieu_de=cur[0]["title"], rut=h.rut in MA_RUT_CHAN,
                                     dong=tuple((r["slug"], r["dec"], r["grade"]) for r in cur),
                                     tom_tat=trang_thai_tom_tat(kho_tom_tat, h)[1] == "co"))
     dt_bd = None
@@ -1867,7 +1942,7 @@ def vao_khoang_trong(cac_chu_de: list[ChuDe], pb: dict, nguon_rut: NguonRut, ten
                                  pico=KT.pico_tu_dashboard(it.get("pico")), thiet_ke=str(it.get("design") or ""),
                                  khoa=k, ten_nguon=(ten_map or {}).get(k, "") if k else "", nam=nam.group(0) if nam else "",
                                  hieu_so=hs, ci_qua_moc=KT.ci_qua_moc(it.get("effect")), chuan_muc=bool(it.get("normativeBasis")),
-                                 rut=ma in ("da-rut", "quan-ngai"), vn_can_xac_nhan="[CẦN" in vn_goc))
+                                 rut=ma in MA_RUT_CHAN, vn_can_xac_nhan="[CẦN" in vn_goc))
         ra.append(KT.ChuDeVao(slug=cd.slug, cau_hoi=str(meta.get("question") or cd.slug), nhom=(nhom_cua or {}).get(cd.slug, ""),
                               chac_chan=str(etd.get("certainty") or "") if isinstance(etd, dict) else "", muc=tuple(muc)))
     return ra
@@ -2205,12 +2280,12 @@ def vao_van_de(cac_chu_de: list[ChuDe], pb: dict, nguon_rut: NguonRut, ten_map: 
         for idx, it in enumerate(cd.data.get("items") or [], 1):
             pmid, doi = dinh_danh_muc(it)
             k = khoa_hub(pmid, doi)
-            ma, _ = nguon_rut.tra(pmid, doi)
+            ma, ghi_rut = nguon_rut.tra(pmid, doi)
             loi_ich = chu_hieu_qua(it) or hieu_so(it.get("effect"))
             muc.append(VD.Muc(idx=idx, tieu_de=str(it.get("title") or ""), nguon=str(it.get("source") or ""),
                               to_chuc=str(it.get("org") or ""), nam=str(it.get("dateVersion") or ""), thiet_ke=str(it.get("design") or ""),
                               quan_the=str(it.get("population") or ""), ho_so=(ten_map or {}).get(k, "") if k else "",
-                              co_dinh_danh=bool(pmid or doi), rut=ma, grade=str(it.get("gradeLevel") or ""),
+                              co_dinh_danh=bool(pmid or doi), rut=ma, ghi_rut=ghi_rut, grade=str(it.get("gradeLevel") or ""),
                               grade_by=str(it.get("gradeBy") or ""), chuan_muc=str(it.get("normativeBasis") or ""),
                               dec=str(it.get("decision") or ""), hanh_dong=str(it.get("action") or ""), boi_canh=str(it.get("vn") or ""),
                               loi_ich=loi_ich, an_toan=str(it.get("safety") or ""), theo_doi=str(it.get("monitoring") or ""),
@@ -2305,6 +2380,7 @@ def tep_van_de(van_de: list, ten: dict, mo_hinh_ck: dict | None) -> dict[str, st
     """Các trang hồ sơ vấn đề ở «00 Vấn đề lâm sàng» (một trang mỗi chủ đề hiện hành)."""
     ten_ck = {c["ten"]: c["trang"] for c in (mo_hinh_ck or {}).get("chuyen_khoa") or [] if c.get("trang")}
     ra = {}
+    van_de = VD.gan_lien_quan(van_de, ten) if hasattr(VD, "gan_lien_quan") else van_de
     for v in van_de:
         L = [khung_yaml(VD.truong_yaml(v, PHIEN_BAN_KHUON)), ""]
         L.extend(VD.trang(v, ten[v.slug], ten_kt=KT.TEN_TRANG if KT is not None else "",

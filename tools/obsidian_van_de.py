@@ -83,7 +83,7 @@ def _nap_chuan_trinh_bay():
 TBC = _nap_chuan_trinh_bay()
 
 THU_MUC = "00 Vấn đề lâm sàng"
-PHIEN_BAN = 4                  # đổi khuôn trang hồ sơ ⇒ tăng số này (manifest `van_de.phien_ban`) — KHÔNG đụng PHIEN_BAN_KHUON chung
+PHIEN_BAN = 5                  # đổi khuôn trang hồ sơ ⇒ tăng số này (manifest `van_de.phien_ban`) — KHÔNG đụng PHIEN_BAN_KHUON chung
 CUNG_CO_KIEM_CHUNG = "Cần bác sĩ kiểm chứng"
 CHUA_XEP = "Chưa xếp chuyên khoa"
 BAN_TIN = "Bản tin cập nhật và công cụ"
@@ -187,7 +187,8 @@ class Muc:
     quan_the: str = ""             # population
     ho_so: str = ""                # tên hồ sơ nguồn ở «04 Bằng chứng» ("" nếu không có PMID/DOI)
     co_dinh_danh: bool = False     # có PMID/DOI
-    rut: str = ""                  # mã rút bài của lượt dựng (da-rut · quan-ngai · da-kiem-con-han · chua-kiem-rut-bai)
+    rut: str = ""                  # mã rút bài của lượt dựng (da-rut · quan-ngai · rut-va-thay · rut-da-xem-xet · da-kiem-con-han · chua-kiem-rut-bai)
+    ghi_rut: str = ""              # ghi chú của sổ xác minh cho mã rút bài (người/ngày xem xét, nguồn kiểm) — chữ nguyên văn
     grade: str = ""
     grade_by: str = ""
     chuan_muc: str = ""            # normativeBasis
@@ -222,6 +223,7 @@ class VanDe:
     so_ban: int = 1
     ban_cu: tuple = ()             # slug các bản nối tiếp CŨ hơn
     kts: tuple = ()                # ((hạng, (mã loại…), số mục, tiêu đề mục), …) khoảng trống chạm chủ đề này
+    lien_quan: tuple = ()          # ((tên trang vấn đề khác, số nguồn chung, cập nhật ISO), …) — điền ở `tep` qua `gan_lien_quan`
     de_tai: tuple = ()             # tên ghi chú đề tài nghiên cứu trích nguồn của chủ đề
     the_so_cai: int | None = None  # số thẻ sổ cái của bản này (None = không đo được)
     co_kt: bool = True             # lớp khoảng trống có nạp được không (False ⇒ ⑥ «chưa đo được»)
@@ -851,6 +853,62 @@ def _tham_khao(m: Muc) -> str:
                                   _o_bang(m.nam) if m.nam and m.nam not in m.nguon else "") if x)
 
 
+TINH_TRANG_RUT = {
+    "da-rut": "**Đã bị rút** — không dùng khuyến cáo dựa trên nguồn này.",
+    "quan-ngai": "**Có quan ngại** (expression of concern) — đọc lại nguồn trước khi dùng.",
+    "rut-va-thay": "**Rút và đăng lại bản sửa** — trích dẫn vẫn dùng được; số liệu phải lấy từ bản đã sửa.",
+    "rut-da-xem-xet": "**Cờ rút bài đã được bác sĩ xem xét** — thông báo rút thuộc một bản đính chính, không phải bài chính; "
+                      "khuyến cáo vẫn dùng được.",
+    "da-kiem-con-han": "Đã kiểm trong sổ xác minh (còn hạn): không có tín hiệu rút bài hay quan ngại.",
+}
+
+
+def tinh_trang_rut(m: Muc) -> str:
+    """Ô «Tình trạng rút bài của nguồn» cho MỌI khuyến cáo (17/12/2026: người đọc ở phòng khám phải thấy nguồn đã được kiểm hay
+    chưa ngay tại khuyến cáo, không phải mở trang chỉ mục). Bất đối xứng giữ nguyên: «chưa kiểm» KHÔNG BAO GIỜ viết thành «không bị
+    rút»; nguồn không có PMID/DOI nói rõ là không kiểm được theo định danh và chỉ cách đối chiếu bản hiện hành."""
+    if m.rut in TINH_TRANG_RUT:
+        t = TINH_TRANG_RUT[m.rut]
+        if m.rut != "da-kiem-con-han" and _o(m.ghi_rut):
+            t += " " + _o_bang(m.ghi_rut)
+        return t
+    if not m.co_dinh_danh:
+        return ("Chưa kiểm được — nguồn không có PMID/DOI (văn bản cơ quan quản lý, nhãn thuốc hoặc hướng dẫn đăng trên trang của tổ "
+                "chức) nên không tra được cơ sở dữ liệu rút bài; đối chiếu phiên bản hiện hành tại tài liệu gốc trước khi áp dụng.")
+    return "**Chưa kiểm** rút bài — không có nghĩa là nguồn còn nguyên vẹn; kiểm bằng `python3 tools/so_xac_minh_nguon.py` trước khi dựa vào."
+
+
+def _dinh_danh_van_de(v: VanDe) -> set:
+    return {("pmid:" + m.pmid) if m.pmid else ("doi:" + m.doi.lower()) for m in v.muc if m.pmid or m.doi}
+
+
+def lien_quan(van_de: list, toi_thieu: int = 2, toi_da: int = 6) -> dict:
+    """{slug: ((slug khác, số nguồn chung), …)} — vấn đề khác DÙNG CHUNG ≥ `toi_thieu` nguồn có PMID/DOI (17/12/2026: 122 trang vấn đề
+    có nhiều trang chồng nhau, vd bệnh thận mạn có 5 trang; trang này không trỏ trang kia nên người đọc có thể bỏ sót khuyến cáo mới
+    hơn ở trang bên cạnh). Tiêu chí khách quan (nguồn chung), không đoán theo chữ; xếp theo số nguồn chung giảm dần rồi slug. Tất định."""
+    dd = {v.slug: _dinh_danh_van_de(v) for v in van_de}
+    ra = {}
+    for v in van_de:
+        cap = [(len(dd[v.slug] & dd[w.slug]), w.slug) for w in van_de if w.slug != v.slug]
+        cap = sorted(((n, s) for n, s in cap if n >= toi_thieu), key=lambda x: (-x[0], x[1]))[:toi_da]
+        ra[v.slug] = tuple((s, n) for n, s in cap)
+    return ra
+
+
+def gan_lien_quan(van_de: list, ten: dict, **kw) -> list:
+    """Bản sao các `VanDe` có `lien_quan` = ((tên trang, số nguồn chung, cập nhật), …) — tên trang theo `ten` (slug ⇒ tên)."""
+    import dataclasses as _dc
+    lq = lien_quan(van_de, **kw)
+    cap = {v.slug: _o(v.cap_nhat) for v in van_de}
+    return [_dc.replace(v, lien_quan=tuple((ten[s], n, cap.get(s, "")) for s, n in lq.get(v.slug, ()) if s in ten)) for v in van_de]
+
+
+def _moi_hon(a: str, b: str) -> bool:
+    """Ngày ISO `a` mới hơn `b` (chuỗi «YYYY-MM-DD»; khác khuôn ⇒ False — không đoán)."""
+    k = re.compile(r"\d{4}-\d{2}-\d{2}")
+    return bool(k.fullmatch(_o(a)) and k.fullmatch(_o(b)) and _o(a) > _o(b))
+
+
 def _the(m: Muc) -> list[str]:
     """Khuyến cáo MỘT mục: tiêu đề «Khuyến cáo <mã>» + bảng hai cột, chữ dashboard NGUYÊN VĂN.
 
@@ -864,6 +922,12 @@ def _the(m: Muc) -> list[str]:
         L += ["> **Nguồn đã bị rút** — không dùng khuyến cáo này; xem hồ sơ nguồn.", ""]
     elif m.rut == "quan-ngai":
         L += ["> **Nguồn có quan ngại** (expression of concern) — xem hồ sơ nguồn trước khi dùng.", ""]
+    elif m.rut == "rut-va-thay":
+        L += ["> **Nguồn đã rút và đăng lại bản sửa** — khuyến cáo vẫn dùng được; đối chiếu số liệu với bản đã sửa (hàng «Tình trạng "
+              "rút bài của nguồn»).", ""]
+    elif m.rut == "rut-da-xem-xet":
+        L += ["> **Cờ rút bài đã được bác sĩ xem xét** — thông báo rút thuộc một bản đính chính, không phải bài chính; khuyến cáo vẫn "
+              "dùng được (hàng «Tình trạng rút bài của nguồn»).", ""]
     cm = CHUAN_MUC.get(m.chuan_muc, _o_bang(m.chuan_muc)) if m.chuan_muc else ""
     # Thẻ mục chuẩn (TBC.the_muc): nội dung tách khỏi ghi chú vận hành; ghi chú gom về hai hàng «Việc chờ bác sĩ» và «Đối chiếu và
     # lịch sử thẩm định» — CÙNG cách với dashboard, Word và ghi chú chủ đề.
@@ -894,6 +958,7 @@ def _the(m: Muc) -> list[str]:
                                                       for g in the["doi_chieu"])),
                  ("Loại bằng chứng", loai_bang_chung(m.thiet_ke)),
                  ("Tài liệu tham khảo", _tham_khao(m)),
+                 ("Tình trạng rút bài của nguồn", tinh_trang_rut(m)),
                  ("Tài liệu gốc", _tai_lieu(m))]
     L += ["| Khuyến cáo | **%s** |" % (_o_bang(m.tieu_de) or "Không có tiêu đề"), "|---|---|"]
     L += ["| %s | %s |" % (k, t) for k, t in hang_bang if t]
@@ -925,6 +990,10 @@ def trang(v: VanDe, ten_trang: str, ten_kt: str = "", ten_de_xuat: str = "", ten
     if ten_de_xuat and v.kts:
         nhanh.append("[[%s|Đề xuất nghiên cứu cho khoảng trống]]" % ten_de_xuat)
     L += ["**Liên kết nhanh:** " + " · ".join(nhanh), ""]
+    if v.lien_quan:
+        L += ["**Vấn đề liên quan** (dùng chung nguồn chứng cứ — đọc cùng để không bỏ sót khuyến cáo ở trang bên cạnh): " + " · ".join(
+            "[[%s]]%s" % (t, " (cập nhật %s, **mới hơn trang này**)" % ngay_vn(c) if _moi_hon(c, v.cap_nhat) else "")
+            for t, _n, c in v.lien_quan[:4]), ""]
     # 1 — thông tin chung
     L += ["## " + MUC[0], "", "| Mục | Nội dung |", "|---|---|"]
     L.append("| Chuyên khoa | %s |" % (_o_bang(v.chuyen_khoa) + (("<br>Cũng liên quan: %s" % ", ".join(_o_bang(x) for x in v.ck_phu))
@@ -984,7 +1053,9 @@ def trang(v: VanDe, ten_trang: str, ten_kt: str = "", ten_de_xuat: str = "", ten
     for m in xep:
         L.append("| %s | %s%s | %s | %s | %s |" % (lien_md(ma_hien(m), neo(tieu_de_the(m))), _o_bang(m.tieu_de) or "(không tiêu đề)",
                                                   " — **nguồn đã rút**" if m.rut == "da-rut" else
-                                                  (" — **nguồn có quan ngại**" if m.rut == "quan-ngai" else ""),
+                                                  (" — **nguồn có quan ngại**" if m.rut == "quan-ngai" else
+                                                   (" — *nguồn rút và đăng lại bản sửa*" if m.rut == "rut-va-thay" else
+                                                    (" — *cờ rút bài đã được xem xét*" if m.rut == "rut-da-xem-xet" else ""))),
                                                   DEC.get(m.dec, _o_bang(m.dec)), GRADE.get(m.grade, _o_bang(m.grade)),
                                                   NHOM_BANG_CHUNG.get(_loai_thiet_ke(m.thiet_ke), "Khác")))
     L.append("")
@@ -1045,6 +1116,11 @@ def trang(v: VanDe, ten_trang: str, ten_kt: str = "", ten_de_xuat: str = "", ten
         L.append("")
     L += ["## Xem thêm", ""]
     L.append("- [[%s|Hồ sơ chứng cứ đầy đủ]] — sơ đồ nguồn, bảng chi tiết, thay đổi so với bản trước." % v.slug)
+    if v.lien_quan:
+        L.append("- Vấn đề lâm sàng liên quan (%d, xếp theo số nguồn chung):" % len(v.lien_quan))
+        L += ["    - [[%s]] — chung %d nguồn · cập nhật %s%s" % (t, n, ngay_vn(c) or "chưa ghi",
+                                                              " · **mới hơn trang này**" if _moi_hon(c, v.cap_nhat) else "")
+              for t, n, c in v.lien_quan]
     if v.ban_cu:
         L.append("- Các bản trước (%d): %s" % (len(v.ban_cu), " · ".join("[[%s|%s]]" % (s, _nhan_ban(s)) for s in v.ban_cu)))
     for ck in (v.chuyen_khoa,) + tuple(v.ck_phu):
