@@ -102,6 +102,16 @@ MIEN_AGREE = (("Phạm vi và mục đích", (1, 2, 3)), ("Sự tham gia của c
               ("Tính chặt chẽ khi xây dựng", (7, 8, 9, 10, 11, 12, 13, 14)), ("Rõ ràng khi trình bày", (15, 16, 17)),
               ("Khả năng áp dụng", (18, 19, 20, 21)), ("Độc lập biên tập", (22, 23)))
 KHUYEN_DUNG_AGREE = {"co": "Có", "co_sua_doi": "Có, kèm điều chỉnh", "khong": "Không"}
+# ROBINS-I V2 (bản 20/11/2025, Sterne và cộng sự, riskofbias.info — cho nghiên cứu theo dõi/thuần tập): SÁU miền; bản này
+# BỎ miền «sai lệch so với can thiệp dự định» của V1 (xử lý ở miền 1 biến thể B). Mức miền: thấp · trung bình · nghiêm trọng ·
+# nguy kịch; ở miền 1 mức thấp mang tên «thấp, trừ quan ngại về nhiễu chưa kiểm soát» (`lc`) — miền 1 không bao giờ «thấp» trơn.
+MUC_ROBINS = ("l", "lc", "m", "s", "c")
+TEN_MIEN_ROBINS = {"D1": "Nhiễu", "D2": "Phân loại can thiệp", "D3": "Chọn người tham gia vào nghiên cứu (hoặc phân tích)",
+                   "D4": "Dữ liệu thiếu", "D5": "Đo kết cục", "D6": "Chọn kết quả báo cáo"}
+TEN_MUC_ROBINS = {"l": "nguy cơ thấp", "lc": "nguy cơ thấp (trừ quan ngại về nhiễu chưa kiểm soát)",
+                  "m": "nguy cơ trung bình", "s": "nguy cơ nghiêm trọng", "c": "nguy cơ nguy kịch"}
+_BAC_ROBINS = {"l": 0, "lc": 0, "m": 1, "s": 2, "c": 3}
+NHAN_TUYET_DOI = "Tuyệt đối (máy trích từ toàn văn qua Claude API %s, %s; số do Python tính, chưa qua người kiểm): "
 KHOA_ETD = ("problem", "desirable", "undesirable", "certainty", "values", "balance", "resources", "equity",
             "acceptability", "feasibility", "recommendation", "strength")
 DO_MANH_ETD = ("strong", "conditional")
@@ -132,6 +142,9 @@ TU_KHOA = {
               r"search|grade|level of evidence|class of evidence|recommendation|strength|benefit|harm|side effect|"
               r"external review|peer review|update|implementation|barrier|cost|resource|audit|monitor|criteria|"
               r"conflicts? of interest|competing interests?|funding|declaration|independen",
+    "robins_i": r"confound|adjust|propensity|matched|covariat|baseline|eligib|inclusion|exclusion|exposure|classif|"
+                r"switch|discontinu|adheren|missing|lost to follow|complete case|imput|outcome|ascertain|blind|"
+                r"registry|database|protocol|prespecified|pre-specified|sensitivity analys",
 }
 _TAI_LIEU_RE = re.compile(r"^\s*\[?\d{1,3}[.\])]?\s+[A-Z][A-Za-z'\-]+(?:\s+[A-Z]{1,3})?[,.]|google scholar|crossref|"
                           r"\bdoi:\s*10\.|pubmed\b", re.I)
@@ -390,13 +403,112 @@ def diem_mien_agree(diem: dict) -> dict:
     return ra
 
 
+def tong_the_robins(mien: dict) -> tuple[set, str]:
+    """(tập mức tổng thể HỢP LỆ, mức gợi ý) theo thuật toán tổng thể ROBINS-I V2 (20/11/2025): mọi miền thấp ⇒ «thấp, trừ
+    quan ngại về nhiễu chưa kiểm soát»; miền nặng nhất trung bình ⇒ trung bình (hoặc nghiêm trọng khi ≥ 2 miền trung bình
+    cộng dồn); nặng nhất nghiêm trọng ⇒ nghiêm trọng (hoặc nguy kịch khi ≥ 2 miền nghiêm trọng cộng dồn); có miền nguy kịch
+    ⇒ nguy kịch. Miền thiếu/mức lạ ⇒ tập rỗng."""
+    ma = [str((mien.get(k) or {}).get("muc")) for k in TEN_MIEN_ROBINS]
+    if any(m not in _BAC_ROBINS for m in ma):
+        return set(), ""
+    bac = [_BAC_ROBINS[m] for m in ma]
+    nang = max(bac)
+    if nang == 0:
+        return {"lc"}, "lc"
+    if nang == 3:
+        return {"c"}, "c"
+    goi_y = "m" if nang == 1 else "s"
+    hop_le = {goi_y}
+    if bac.count(nang) >= 2:
+        hop_le.add("s" if nang == 1 else "c")
+    return hop_le, goi_y
+
+
 # ───────────────────────── kiểm một đơn vị ─────────────────────────
+
+def pmid_muc(it: dict) -> str:
+    """PMID của mục theo CÙNG quy ước với bản sao Obsidian (`xuat_obsidian.chuan_pmid`): bỏ tiền tố «PMID:», chỉ nhận chữ
+    số; khác ⇒ rỗng (bước kiểm tệp sau đó trượt — fail-closed)."""
+    v = re.sub(r"(?i)^pmid[:\s]*", "", str(it.get("pmid") or "").strip())
+    return v if re.fullmatch(r"\d{1,9}", v) else ""
+
 
 def _van_ban_chuan_cua(kho: Path, tep: str) -> str | None:
     f = Path(kho) / tep
     if not f.is_file():
         return None
     return VanBan(chuan_hoa(" ".join(d for _, d in doan_toan_van(f))))
+
+
+_HQTD: dict = {}
+
+
+def _hqtd():
+    """Công cụ trích hiệu quả tuyệt đối + cầu nối API + bộ tính — nạp MỘT lần (chỉ khi có đơn vị API)."""
+    if not _HQTD:
+        T = _nap("trich_hieu_qua_tuyet_doi", TOOLS / "trich_hieu_qua_tuyet_doi.py")
+        goc = T.goc_du_lieu()
+        _HQTD.update(T=T, API=T.nap_cau_noi(goc), calc=T.nap_bo_tinh(goc))
+    return _HQTD
+
+
+def van_ban_da_gui(dv: dict, kho: Path, tep: str) -> tuple[str | None, str | None]:
+    """(chữ thô ĐÃ GỬI Claude API, lỗi). Đơn vị do API lập (`sha` có mặt) được kiểm trên ĐÚNG chữ đã gửi — bóc bằng
+    cùng hàm của công cụ trích (`van_ban_gui`: đoạn + dòng bảng, cắt ở trần ký tự) — và chữ đó phải có băm khớp `sha`:
+    kho đổi tệp sau lượt gọi ⇒ không đối chiếu được (fail-closed)."""
+    f = Path(kho) / tep
+    if not f.is_file():
+        return None, "không có tệp toàn văn %s" % tep
+    T = _hqtd()["T"]
+    vb, _cat = T.van_ban_gui(f)
+    if T.sha(vb) != str(dv.get("sha") or ""):
+        return None, "toàn văn %s đã đổi từ lúc gửi Claude API (băm khác) — không đối chiếu được" % tep
+    return vb, None
+
+
+def kiem_robins_i(dv: dict, vb: str) -> tuple[dict, list[str]]:
+    """ROBINS-I V2 (20/11/2025): đủ 6 miền; miền 1 dùng l→`lc` (không bao giờ «thấp» trơn), miền 2–6 không dùng `lc`; có lý
+    do; miền xếp thấp phải có trích nguyên văn; tổng thể đúng thuật toán (`tong_the_robins`)."""
+    loi, mien = [], dv.get("mien") or {}
+    thua = sorted(set(mien) - set(TEN_MIEN_ROBINS))
+    if thua:
+        loi.append("miền lạ (ROBINS-I V2 có 6 miền D1–D6): %s" % ", ".join(thua))
+    for k in TEN_MIEN_ROBINS:
+        m = mien.get(k) or {}
+        hop = ("lc", "m", "s", "c") if k == "D1" else ("l", "m", "s", "c")
+        if m.get("muc") not in hop:
+            loi.append("%s: mức «%s» không hợp lệ (%s)" % (k, m.get("muc"), "/".join(hop)))
+            continue
+        if not str(m.get("ly_do") or "").strip():
+            loi.append("%s: thiếu lý do" % k)
+        x = kiem_trich(m.get("trich"), vb, bat_buoc=(m.get("muc") in ("l", "lc")))
+        if x:
+            loi.append("%s: %s" % (k, x))
+    hop_le, goi_y = tong_the_robins(mien)
+    tt = (dv.get("tong_the") or {}).get("muc")
+    if tt not in ("lc", "m", "s", "c"):
+        loi.append("tổng thể: mức «%s» không hợp lệ (lc/m/s/c)" % tt)
+    elif hop_le and tt not in hop_le:
+        loi.append("tổng thể «%s» trái thuật toán ROBINS-I V2 (hợp lệ: %s)" % (tt, "/".join(sorted(hop_le))))
+    return {"tong_the_hop_le": sorted(hop_le), "tong_the_goi_y": goi_y}, loi
+
+
+def kiem_tuyet_doi(dv: dict, it: dict, vb_tho: str, T, calc, co_nguyen_van) -> tuple[dict, list[str]]:
+    """Hiệu số tuyệt đối do API trích: MỌI kết cục khai phải đạt bộ kiểm của công cụ trích (`kiem_ket_cuc` — số có trong
+    đoạn trích nguyên văn, đoạn trích có trong toàn văn đã gửi, bộ tính clinical_calc, luật không nêu NNT). Câu đề xuất
+    dựng TẤT ĐỊNH từ số đã kiểm (`cau_de_xuat`)."""
+    ds = dv.get("ket_cuc")
+    if not isinstance(ds, list) or not ds:
+        return {}, ["thiếu danh sách kết cục"]
+    pmid = pmid_muc(it)
+    loi, cau = [], []
+    for i, kc in enumerate(ds, 1):
+        k = T.kiem_ket_cuc(kc, vb_tho, {str(dv.get("item"))}, calc, co_nguyen_van)
+        if not k.get("dat"):
+            loi.append("kết cục %d: %s" % (i, "; ".join(k.get("loi") or ["không đạt"])[:200]))
+        else:
+            cau.append(T.cau_de_xuat(k, pmid))
+    return {"cau": cau}, loi
 
 
 def kiem_rob2(dv: dict, vb: str) -> tuple[dict, list[str]]:
@@ -560,11 +672,24 @@ def kiem_don_vi(dv: dict, kho: Path, doc_dash) -> dict:
     it = next((x for x in data.get("items") or [] if x.get("id") == dv.get("item")), None)
     if it is None:
         return {"dat": False, "loi": ["không có %s trong dashboard" % dv.get("item")], "tinh": {}}
-    pmid = str(it.get("pmid") or "").strip()
+    pmid = pmid_muc(it)
     tep = str(dv.get("tep") or "")
     if not re.fullmatch(r"PMID-%s_[A-Za-z0-9.]+" % re.escape(pmid), tep):
         return {"dat": False, "loi": ["tệp «%s» không thuộc PMID %s của mục" % (tep, pmid)], "tinh": {}}
-    vb = _van_ban_chuan_cua(kho, tep)
+    if dv.get("sha") is not None:
+        # Đơn vị do Claude API lập: kiểm trên ĐÚNG chữ đã gửi (băm khớp) — không bóc lại bằng bộ bóc khác.
+        tho, ly = van_ban_da_gui(dv, kho, tep)
+        if tho is None:
+            return {"dat": False, "loi": [ly], "tinh": {}}
+        if cc == "tuyet_doi":
+            h = _hqtd()
+            tinh, loi = kiem_tuyet_doi(dv, it, tho, h["T"], h["calc"], h["API"].co_nguyen_van)
+            return {"dat": not loi, "loi": loi, "tinh": tinh}
+        vb = VanBan(chuan_hoa(tho))
+    elif cc == "tuyet_doi":
+        return {"dat": False, "loi": ["đơn vị tuyet_doi phải mang băm chữ đã gửi API (`sha`)"], "tinh": {}}
+    else:
+        vb = _van_ban_chuan_cua(kho, tep)
     if not vb:
         return {"dat": False, "loi": ["không đọc được toàn văn %s" % tep], "tinh": {}}
     if cc == "rob2":
@@ -582,6 +707,8 @@ def kiem_don_vi(dv: dict, kho: Path, doc_dash) -> dict:
         return {"dat": not loi, "loi": loi, "tinh": tinh}
     elif cc == "agree2":
         tinh, loi = kiem_agree2(dv, vb)
+    elif cc == "robins_i":
+        tinh, loi = kiem_robins_i(dv, vb)
     else:
         return {"dat": False, "loi": ["công cụ «%s» không hỗ trợ" % cc], "tinh": {}}
     if dv.get("k11") is not None:
@@ -598,8 +725,9 @@ def kiem_don_vi(dv: dict, kho: Path, doc_dash) -> dict:
 
 # ───────────────────────── lệch chéo: cùng bài · cùng công cụ · kết luận khác ─────────────────────────
 
-TEN_CONG_CU = {"rob2": "RoB 2", "amstar2": "AMSTAR-2", "agree2": "AGREE II"}
+TEN_CONG_CU = {"rob2": "RoB 2", "amstar2": "AMSTAR-2", "agree2": "AGREE II", "robins_i": "ROBINS-I V2 (20/11/2025)"}
 _MUC_ROB_CHU = {v: k for k, v in TEN_MUC_ROB.items()}
+_MUC_ROBINS_CHU = {v: k for k, v in TEN_MUC_ROBINS.items()}
 _TEN_HIEN_HANH = re.compile(r"(WebDashboard_.+)_(\d{8})\.html")
 
 
@@ -611,7 +739,7 @@ def pmid_cua_tep(tep: str) -> str:
 def muc_cua_don_vi(dv: dict, tinh: dict) -> str | None:
     """Kết luận tóm tắt SO SÁNH ĐƯỢC của một đơn vị đạt: RoB 2 → l/s/h · AMSTAR-2 → xếp hạng · AGREE II → «n/7»."""
     cc = dv.get("cong_cu")
-    if cc == "rob2":
+    if cc in ("rob2", "robins_i"):
         return (dv.get("tong_the") or {}).get("muc")
     if cc == "amstar2":
         return tinh.get("xep_hang")
@@ -636,6 +764,9 @@ def muc_cua_muc(cc: str, it: dict) -> str | None:
     if cc == "amstar2":
         m = re.search(r"Độ tin cậy tổng thể: (Rất thấp|Thấp|Trung bình|Cao)", kl)
         return {v: k for k, v in XEP_AMSTAR.items()}[m.group(1)] if m else None
+    if cc == "robins_i":
+        m = re.match(r"Tổng thể: (.+)$", kl.strip())
+        return _MUC_ROBINS_CHU.get(m.group(1).strip()) if m else None
     m = re.search(r"tổng thể (\d)/7", kl)
     return "%s/7" % m.group(1) if m else None
 
@@ -684,7 +815,7 @@ class TimLechCheo:
                 ca = it.get("critical_appraisal")
                 if not isinstance(ca, dict):
                     continue
-                if str(it.get("pmid") or "").strip() != pmid and not str(ca.get("tep_da_doc") or "").startswith(dau):
+                if pmid_muc(it) != pmid and not str(ca.get("tep_da_doc") or "").startswith(dau):
                     continue
                 m = muc_cua_muc(cc, it)
                 if m is not None and m != muc_moi:
@@ -847,16 +978,28 @@ def ten_noi_tiep(ten: str, ngay: str) -> str:
     return re.sub(r"_\d{8}(\.html?)$", "_%s\\1" % ngay, ten)
 
 
-def doi_cho_muc(it: dict, dv: dict, kq: dict, ngay_vn: str, co_toan_van: bool, nguoi: str) -> dict:
-    """Các trường MỚI cho một mục từ kết quả đạt (không đụng decision/gradeLevel/gradeSource)."""
+def doi_cho_muc(it: dict, dv: dict, kq: dict, ngay_vn: str, co_toan_van: bool, nguoi: str,
+                nhan_flag: str = NHAN_FLAG) -> dict:
+    """Các trường MỚI cho một mục từ kết quả đạt (không đụng decision/gradeLevel/gradeSource). `nhan_flag` (có «%s» cho
+    ngày) nói AI lập đơn vị — mặc định «trong phiên»; lượt Claude API ghi nhãn riêng nêu mô hình."""
     cc, tinh = dv["cong_cu"], kq.get("tinh") or {}
     doi: dict = {}
+    if cc == "tuyet_doi":
+        cu = str(it.get("effectText") or "").strip()
+        moi = NHAN_TUYET_DOI % (str(dv.get("model") or "").strip() or "?", ngay_vn) + " ".join(tinh.get("cau") or [])
+        doi["effectText"] = (cu + " · " + moi) if cu else moi
+        nhan = nhan_flag % ngay_vn
+        cu_flag = str(it.get("flag") or "").strip()
+        doi["flag"] = (cu_flag + " · " + nhan) if cu_flag and nhan not in cu_flag else (cu_flag or nhan)
+        return doi
     if cc == "thiet_ke":
         nhan = NHAN_THIET_KE % (ngay_vn, it.get("design"), dv["design_moi"].strip())
         cu_flag = str(it.get("flag") or "").strip()
         return {"design": dv["design_moi"].strip(), "flag": (cu_flag + " · " + nhan) if cu_flag else nhan}
-    ten_cc = {"rob2": "RoB 2", "amstar2": "AMSTAR-2", "agree2": "AGREE II"}[cc]
-    ca = {"cong_cu": ten_cc, "nguoi_danh_gia": nguoi, "ngay": ngay_vn, "tep_da_doc": dv.get("tep")}
+    ten_cc = TEN_CONG_CU[cc]
+    # Đơn vị tự khai người chấm (lượt Claude API nêu mô hình) thắng người chấm chung của tệp kết quả.
+    ca = {"cong_cu": ten_cc, "nguoi_danh_gia": str(dv.get("nguoi_danh_gia") or "").strip() or nguoi, "ngay": ngay_vn,
+          "tep_da_doc": dv.get("tep")}
     if cc == "rob2":
         mien = dv["mien"]
         ten_mien = mien_cua(dv)
@@ -870,6 +1013,14 @@ def doi_cho_muc(it: dict, dv: dict, kq: dict, ngay_vn: str, co_toan_van: bool, n
         ca["mien"] = {ten_mien[k]: {"muc": TEN_MUC_ROB[mien[k]["muc"]], "ly_do": mien[k].get("ly_do", ""),
                                         "trich": mien[k].get("trich", ""), "vi_tri": mien[k].get("vi_tri", "")}
                       for k in ten_mien}
+        ca["ly_do_tong_the"] = dv["tong_the"].get("ly_do", "")
+    elif cc == "robins_i":
+        mien = dv["mien"]
+        ca["ket_cuc_danh_gia"] = dv.get("ket_cuc", "")
+        ca["ket_luan"] = "Tổng thể: %s" % TEN_MUC_ROBINS[dv["tong_the"]["muc"]]
+        ca["mien"] = {TEN_MIEN_ROBINS[k]: {"muc": TEN_MUC_ROBINS[mien[k]["muc"]], "ly_do": mien[k].get("ly_do", ""),
+                                           "trich": mien[k].get("trich", ""), "vi_tri": mien[k].get("vi_tri", "")}
+                      for k in TEN_MIEN_ROBINS}
         ca["ly_do_tong_the"] = dv["tong_the"].get("ly_do", "")
     elif cc == "amstar2":
         ca["ket_luan"] = "Độ tin cậy tổng thể: %s (lỗi then chốt %d · điểm yếu không then chốt %d; xếp theo Shea 2017)" % (
@@ -893,21 +1044,33 @@ def doi_cho_muc(it: dict, dv: dict, kq: dict, ngay_vn: str, co_toan_van: bool, n
         ca["tuyet_doi"] = dict(tinh["tuyet_doi"], ket_cuc=dv["k11"].get("ket_cuc", ""),
                                thoi_gian=dv["k11"].get("thoi_gian", ""), trich=dv["k11"].get("trich", ""),
                                vi_tri=dv["k11"].get("vi_tri", ""))
-    nhan = NHAN_FLAG % ngay_vn
+    nhan = nhan_flag % ngay_vn
     cu_flag = str(it.get("flag") or "").strip()
     doi["flag"] = (cu_flag + " · " + nhan) if cu_flag and nhan not in cu_flag else (cu_flag or nhan)
     return doi
 
 
+def _noi_phan_moi(cu: str, a: str, b: str) -> str:
+    """Nối phần MỚI của hai giá trị cùng mở đầu bằng giá trị cũ `cu` (mỗi đơn vị nối «cũ · mới»); phần trùng chỉ giữ một."""
+    them = []
+    for f in (a, b):
+        x = f[len(cu):].lstrip(" ·") if cu and f.startswith(cu) else f
+        if x and x not in them:
+            them.append(x)
+    return " · ".join(x for x in [cu] + them if x)
+
+
 def gop_doi(it: dict, a: dict, b: dict) -> dict:
-    """Gộp hai bộ trường mới cho CÙNG một mục (một đơn vị thẩm định + một đơn vị thiet_ke): `flag` nối phần mới của cả hai."""
+    """Gộp hai bộ trường mới cho CÙNG một mục (thẩm định · thiet_ke · hiệu số tuyệt đối): `flag` và `effectText` nối phần
+    mới của cả hai (không để đơn vị sau xoá phần đơn vị trước đã nối)."""
     ra = dict(a)
-    cu = str(it.get("flag") or "").strip()
     for k, v in b.items():
-        if k != "flag":
+        if k not in ("flag", "effectText"):
             ra[k] = v
-    them = [f[len(cu):].lstrip(" ·") if cu and f.startswith(cu) else f for f in (a.get("flag", ""), b.get("flag", ""))]
-    ra["flag"] = " · ".join(x for x in [cu] + them if x)
+    for k in ("flag", "effectText"):
+        if k in a or k in b:
+            cu = str(it.get(k) or "").strip()
+            ra[k] = _noi_phan_moi(cu, str(a.get(k, cu)), str(b.get(k, cu)))
     return ra
 
 
@@ -1013,7 +1176,7 @@ def lenh_trich(a) -> int:
     if it is None:
         print("⚪ không có %s" % a.item)
         return MA_KHONG_DO
-    pmid = str(it.get("pmid") or "").strip()
+    pmid = pmid_muc(it)
     teps = tep_toan_van(dash / "toan_van_oa", pmid) if pmid else []
     if not teps:
         print("⚪ PMID %s không có tệp toàn văn trong kho" % pmid)
@@ -1079,13 +1242,20 @@ def lenh_kiem(a) -> int:
 
 def lenh_ap_dung(a) -> int:
     dash = Path(a.dash)
-    xo = _xo()
-    vd = _vd(dash)
     kq = _doc_ket_qua(Path(a.ket_qua))
     nguoi = str(kq.get("nguoi_danh_gia") or "").strip()
+    # Nhãn do tệp kết quả khai (lượt Claude API nêu mô hình); phải giữ chỗ «%s» cho ngày — sai khuôn ⇒ từ chối.
+    nhan_flag = str(kq.get("nhan_flag") or NHAN_FLAG)
+    nhan_etd = str(kq.get("nhan_etd") or NHAN_ETD)
+    if nhan_flag.count("%s") != 1 or nhan_etd.count("%s") != 1 or "chưa qua người kiểm" not in nhan_flag \
+            or "cần bác sĩ" not in nhan_etd:
+        print("🔴 nhan_flag/nhan_etd phải có đúng một «%s» (ngày) và nói rõ «chưa qua người kiểm» / «cần bác sĩ»")
+        return MA_KHONG_DAT
     if not nguoi:
         print("🔴 tệp kết quả thiếu «nguoi_danh_gia»")
         return MA_KHONG_DAT
+    xo = _xo()
+    vd = _vd(dash)
     ngay = a.ngay
     ngay_vn = "%s/%s/%s" % (ngay[6:], ngay[4:6], ngay[:4])
     ghi_chu = str(kq.get("ghi_chu_nguon") or "").strip() or (
@@ -1120,7 +1290,7 @@ def lenh_ap_dung(a) -> int:
             r["lech_cheo"] = tim_lech.tim(dv, cac[i][1]) + trong_tep.get(i, [])
             if dv["cong_cu"] == "etd":
                 etd = dict(dv["etd"])
-                etd["recommendation"] = str(etd["recommendation"]).rstrip() + NHAN_ETD % ngay_vn
+                etd["recommendation"] = str(etd["recommendation"]).rstrip() + nhan_etd % ngay_vn
                 continue
             it = next(x for x in data["items"] if x.get("id") == dv["item"])
             if dv["cong_cu"] in TEN_CONG_CU and (it.get("critical_appraisal") or
@@ -1128,14 +1298,14 @@ def lenh_ap_dung(a) -> int:
                 bo_qua.append("%s: đã có thẩm định (critical_appraisal/rob) — KHÔNG ghi đè; đặt cạnh qua lượt khác"
                               % dv["item"])
                 continue
-            pmid = str(it.get("pmid") or "").strip()
+            pmid = pmid_muc(it)
             co_tv = bool(pmid) and bool(vd.co_toan_van_trong_kho(pmid, dash / "toan_van_oa"))
-            loai = "thiet_ke" if dv["cong_cu"] == "thiet_ke" else "tham_dinh"
+            loai = dv["cong_cu"] if dv["cong_cu"] in ("thiet_ke", "tuyet_doi") else "tham_dinh"
             if loai in da_co.setdefault(dv["item"], set()):
                 bo_qua.append("%s: hai đơn vị %s cùng mục — chỉ nhận đơn vị đầu" % (dv["item"], loai))
                 continue
             da_co[dv["item"]].add(loai)
-            doi = doi_cho_muc(it, dv, r, ngay_vn, co_tv, nguoi)
+            doi = doi_cho_muc(it, dv, r, ngay_vn, co_tv, nguoi, nhan_flag)
             if dv["item"] in doi_muc:
                 doi_muc[dv["item"]] = gop_doi(it, doi_muc[dv["item"]], doi)
             else:
@@ -1180,7 +1350,7 @@ def main(argv: list[str] | None = None) -> int:
     t.add_argument("--dash", default=str(REPO / "EBM-Dashboards"))
     t.add_argument("--tep", required=True)
     t.add_argument("--item", required=True)
-    t.add_argument("--cong-cu", required=True, choices=("rob2", "amstar2", "agree2"))
+    t.add_argument("--cong-cu", required=True, choices=("rob2", "amstar2", "agree2", "robins_i"))
     t.add_argument("--k11", action="store_true")
     t.add_argument("--toi-da", type=int, default=12000)
     t.add_argument("--tep-toan-van", default="")

@@ -97,9 +97,10 @@ _DA_TUYET_DOI = re.compile(
 _TUONG_DOI = re.compile(r"\b(?:HR|RR|OR|IRR|RRR|aHR|aOR|sHR)\b|hazard|odds|risk ratio|tỷ số|tỉ số", re.I)
 
 
-def can_trich(it: Dict[str, Any], dinh_danh: Tuple[str, str]) -> Optional[str]:
-    """Nhóm của một mục cần trích: "A" chỉ có số tương đối · "B" không có số · None = không thuộc phạm vi."""
-    if it.get("decision") != "apply" or it.get("normativeBasis"):
+def can_trich(it: Dict[str, Any], dinh_danh: Tuple[str, str], quyet_dinh: Sequence[str] = ("apply",)) -> Optional[str]:
+    """Nhóm của một mục cần trích: "A" chỉ có số tương đối · "B" không có số · None = không thuộc phạm vi. Mặc định chỉ mục
+    «Áp dụng» (lượt 17/12/2026); `quyet_dinh=("consider",)` cho gói gộp «Cân nhắc» (`hoan_thien_api.py`)."""
+    if it.get("decision") not in quyet_dinh or it.get("normativeBasis"):
         return None
     if _CHUAN_MUC.search(str(it.get("design") or "")):
         return None
@@ -181,7 +182,7 @@ def ban_hien_hanh(dash: Path) -> List[Path]:
     return sorted(p for _, p in moi.values())
 
 
-def gom_nguon(dash: Path) -> Dict[str, Dict[str, Any]]:
+def gom_nguon(dash: Path, quyet_dinh: Sequence[str] = ("apply",)) -> Dict[str, Dict[str, Any]]:
     """{khoá nguồn: {"pmid", "doi", "muc": [mục cần trích]}} — khoá "pmid:<n>" hoặc "doi:<x>"."""
     X = xo()
     ra: Dict[str, Dict[str, Any]] = {}
@@ -191,7 +192,7 @@ def gom_nguon(dash: Path) -> Dict[str, Dict[str, Any]]:
             continue
         for it in d.get("items") or []:
             pmid, doi = X.dinh_danh_muc(it)
-            nhom = can_trich(it, (pmid, doi))
+            nhom = can_trich(it, (pmid, doi), quyet_dinh)
             if not nhom:
                 continue
             k = ("pmid:" + pmid) if pmid else ("doi:" + doi.lower())
@@ -483,12 +484,13 @@ def cau_de_xuat(k: Dict[str, Any], pmid: str) -> str:
 
 
 # ── chạy ────────────────────────────────────────────────────────────────────────────────────────────────────────────
-def chuan_bi(goc: Path, chi_pmid: Sequence[str] = ()) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
+def chuan_bi(goc: Path, chi_pmid: Sequence[str] = (),
+             quyet_dinh: Sequence[str] = ("apply",)) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
     """(nguồn gửi được, nguồn không gửi được) — nguồn gửi được mang chữ gửi, băm, tệp."""
     dash = goc / "EBM-Dashboards"
     quyen = kna().ham_quyen_theo_thu_muc(dash)
     gui, khong = [], []
-    for k, n in sorted(gom_nguon(dash).items()):
+    for k, n in sorted(gom_nguon(dash, quyet_dinh).items()):
         if chi_pmid and n["pmid"] not in chi_pmid:
             continue
         t = chon_tep_gui(n["pmid"], n["doi"], dash / "toan_van_oa", quyen)
@@ -542,9 +544,13 @@ def chon_lo_con(uoc: Sequence[Optional[float]], da_chi: float, tran: float) -> L
 
 
 def chay_api(API, gui: List[Dict[str, Any]], *, tran: float, duyet: str, thu_muc_lo: Path,
-             goi_lo: Optional[Callable] = None, client: Any = None) -> Tuple[int, Dict[str, Any]]:
+             goi_lo: Optional[Callable] = None, client: Any = None, tham_so_fn: Optional[Callable] = None,
+             model: Optional[str] = None, effort: Optional[str] = None, nguon: str = NGUON) -> Tuple[int, Dict[str, Any]]:
     """Gửi các batch nối tiếp (mỗi batch chỉ nộp khi đã chi + ước TỐI ĐA của nó ≤ trần), gửi lại MỘT lần yêu cầu hỏng,
-    lưu câu trả lời thô. Trả (mã, sổ lô)."""
+    lưu câu trả lời thô. Trả (mã, sổ lô). Công cụ khác dùng chung vòng này bằng `tham_so_fn(API, n)` (+ nhãn mô hình,
+    effort, nguồn trong sổ chi) — mỗi phần tử `n` cần các khoá cid · khoa · pmid · tep · sha · cat · muc · van_ban."""
+    tham_so_fn = tham_so_fn or tham_so
+    model, effort = model or MODEL, effort or EFFORT
     if tran is None or tran <= 0:
         print("⛔ --goi-api cần --tran-usd > 0 (trần của bác sĩ)")
         return 3, {}
@@ -557,7 +563,7 @@ def chay_api(API, gui: List[Dict[str, Any]], *, tran: float, duyet: str, thu_muc
     ten_lo = "lo_" + dt.datetime.now().strftime("%Y%m%d_%H%M%S")
     (thu_muc_lo / ten_lo).mkdir(parents=True, exist_ok=True)
     lo: Dict[str, Any] = {"ten": ten_lo, "bat_dau": dt.datetime.now().isoformat(timespec="seconds"), "duyet": duyet,
-                          "tran_usd": tran, "model": MODEL, "effort": EFFORT, "da_chi_thang_luc_bat_dau": round(da_chi_dau, 6),
+                          "tran_usd": tran, "model": model, "effort": effort, "da_chi_thang_luc_bat_dau": round(da_chi_dau, 6),
                           "nguon": {n["cid"]: {"khoa": n["khoa"], "pmid": n["pmid"], "tep": n["tep"], "sha": n["sha"],
                                                "cat": n["cat"]} for n in gui},
                           "batch": [], "ket_qua": {}}
@@ -571,7 +577,7 @@ def chay_api(API, gui: List[Dict[str, Any]], *, tran: float, duyet: str, thu_muc
     ghi()
     # Nhiều mục trước, chữ ngắn trước: trần chặn giữa chừng thì phần đã chạy phủ được nhiều khuyến cáo nhất.
     thu_tu = sorted(gui, key=lambda n: (-len(n["muc"]), len(n["van_ban"])))
-    ts = {n["cid"]: tham_so(API, n) for n in thu_tu}
+    ts = {n["cid"]: tham_so_fn(API, n) for n in thu_tu}
     uoc = {cid: API.uoc_toi_da(p, batch=True) for cid, p in ts.items()}
     con = [n["cid"] for n in thu_tu]
     lan = {cid: 0 for cid in con}
@@ -588,11 +594,11 @@ def chay_api(API, gui: List[Dict[str, Any]], *, tran: float, duyet: str, thu_muc
             ma = 3
             break
         tong = sum(uoc[c] or 0 for c in chon)
-        print(f"→ batch {vong} · {MODEL} · {len(chon)} nguồn · ước TỐI ĐA {tong:.2f} USD · đã chi {chi:.2f}/{tran:.2f} USD",
+        print(f"→ batch {vong} · {model} · {len(chon)} nguồn · ước TỐI ĐA {tong:.2f} USD · đã chi {chi:.2f}/{tran:.2f} USD",
               flush=True)
         truoc = da_chi()
         try:
-            kq = goi_lo([(c, ts[c]) for c in chon], client=client, nguon=NGUON)
+            kq = goi_lo([(c, ts[c]) for c in chon], client=client, nguon=nguon)
         except API.HetNganSach as exc:
             print(f"⛔ cầu nối chặn (trần/tín dụng): {exc}")
             ma = 3

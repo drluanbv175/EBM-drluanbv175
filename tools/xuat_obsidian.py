@@ -804,8 +804,18 @@ def doc_dashboard(duong: Path) -> tuple[dict | None, str]:
     return (d, "") if isinstance(d, dict) else (None, "khối DATA không phải đối tượng")
 
 
+# Trường mô tả BÀI BÁO GỐC chứ không mô tả dashboard — không quét dấu hiệu giả ở đây (17/12/2026): lời lý giải AMSTAR-2 nêu đúng sự
+# thật «số đăng ký PROSPERO trong bài là placeholder 'XXXX'» từng làm hai chủ đề thật (Cấp cứu ban đầu · Đau cân cơ) bị loại khỏi vault.
+TRUONG_MO_TA_BAI_GOC = ("critical_appraisal",)
+
+
 def la_mau_gia(data: dict) -> bool:
-    blob = json.dumps(data, ensure_ascii=False).lower()
+    """Dashboard GIẢ/MẪU khi khối DATA mang dấu hiệu mẫu — quét mọi trường TRỪ phần thẩm định bài gốc (`TRUONG_MO_TA_BAI_GOC`)."""
+    sach = dict(data)
+    if isinstance(data.get("items"), list):
+        sach["items"] = [{k: v for k, v in it.items() if k not in TRUONG_MO_TA_BAI_GOC} if isinstance(it, dict) else it
+                         for it in data["items"]]
+    blob = json.dumps(sach, ensure_ascii=False).lower()
     return any(m in blob for m in DAU_HIEU_GIA)
 
 
