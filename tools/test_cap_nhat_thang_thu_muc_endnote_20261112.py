@@ -427,7 +427,7 @@ def test_khai_lich_va_quyen_nhat_quan():
     vi_tri = [skill.index(s) for s in ("`bash medical-ebm-automation/scripts/weekly_safety.sh`",
                                         "`bash medical-ebm-automation/scripts/monthly_update.sh`",
                                         "`sync/scheduled-tasks/goi-duyet-tuan-ebm/SKILL.md`",
-                                        "`python3 tools/cap_nhat_thang_thu_muc_endnote.py --quet --toi-da 3 --hoan-thien --ghi`")]
+                                        "`python3 tools/cap_nhat_thang_thu_muc_endnote.py --quet --toi-da 8 --hoan-thien --ghi`")]
     assert vi_tri == sorted(vi_tri)
     for tid in ("thu-thap-tuan-an-toan-thuoc", "goi-duyet-tuan-ebm"):  # không còn là tác vụ lịch riêng
         assert not [t for t in ky["tac_vu"] if t["id"] == tid], tid

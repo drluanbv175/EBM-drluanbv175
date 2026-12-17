@@ -12,6 +12,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 REPO = Path(__file__).resolve().parents[1]
 
 
@@ -217,3 +219,190 @@ def test_kiem_bao_luot_nen_hong(tmp_path, capsys):
     DDS.ghi_ket_qua(0, "ok", kq)
     DDS._bao_luot_nen_hong(kq)
     assert capsys.readouterr().out == ""
+
+
+# ─────────── 16/12/2026: tua nhanh hỏng ⇒ tự đặt lại commit đo sống lên origin/master ───────────
+# Sự cố: lượt nền tạo commit cục bộ `chore(do-song)` rồi lỡ lần đẩy vì origin vừa gộp PR mới ⇒ master rẽ nhánh, MỌI lượt
+# sau dừng ở `merge --ff-only` (mã 2), cây chính tụt 15 commit, phiên điều phối phải `rebase --autostash` bằng tay.
+# Mỗi kịch bản nhận MÔ-ĐUN làm tham số để phần đột biến bên dưới chạy lại đúng kịch bản trên bản mã bị đột biến.
+
+def _commit_do_song_cuc_bo(may: Path, noi_dung: str = "v2\n") -> str:
+    (may / "cloud-mirror/trang-thai-chung-cu.json").write_text(noi_dung, encoding="utf-8")
+    _g(may, "commit", "-q", "-m", "chore(do-song): guong Cloud (tu dong)", "--", "cloud-mirror/trang-thai-chung-cu.json")
+    return _g(may, "rev-parse", "HEAD")
+
+
+def _gop_pr_tren_origin(tmp_path: Path, remote: Path, sua: dict[str, str], ten: str = "pr") -> str:
+    """Một bản sao khác đẩy commit lên origin (mô phỏng PR vừa gộp) — remote là thư mục cục bộ, không mạng."""
+    khac = tmp_path / f"khac-{ten}"
+    subprocess.run(["git", "clone", "-q", str(remote), str(khac)], check=True, capture_output=True)
+    _g(khac, "config", "user.email", "pr@example.invalid")
+    _g(khac, "config", "user.name", "PR")
+    for rel, nd in sua.items():
+        p = khac / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(nd, encoding="utf-8")
+    _g(khac, "add", "-A")
+    _g(khac, "commit", "-q", "-m", f"Merge {ten}")
+    _g(khac, "push", "-q", "origin", "master")
+    return _g(khac, "rev-parse", "HEAD")
+
+
+def _dung_ket(tmp_path: Path) -> tuple[Path, Path, str, str]:
+    """Trạng thái KẸT thật: master cục bộ có 1 commit đo sống chưa đẩy, origin vừa có PR mới ⇒ tua nhanh hỏng."""
+    remote, may = _dung(tmp_path)
+    (may / "ghi-chu.txt").write_text("goc\n", encoding="utf-8")
+    _g(may, "add", "ghi-chu.txt")
+    _g(may, "commit", "-q", "-m", "them ghi chu")
+    _g(may, "push", "-q", "origin", "master")
+    cu = _commit_do_song_cuc_bo(may)
+    pr = _gop_pr_tren_origin(tmp_path, remote, {"README.md": "pr moi\n", "tools/moi.py": "X = 1\n"})
+    _g(may, "fetch", "-q", "origin")
+    kq = subprocess.run(["git", "-C", str(may), "merge", "--ff-only", "-q", "origin/master"], capture_output=True)
+    assert kq.returncode != 0, "kịch bản phải tái hiện đúng trạng thái kẹt: tua nhanh hỏng"
+    return remote, may, cu, pr
+
+
+def _chay_mod(M, may: Path, **kw) -> int:
+    kw.setdefault("moi_truong", ENV)
+    kw.setdefault("sinh_guong", lambda r, e: 0)
+    kw.setdefault("an_toan", lambda r: 0)
+    return M.chay(may, **kw)
+
+
+def _kb_dat_lai_roi_day(M, tmp_path: Path) -> None:
+    remote, may, cu, pr = _dung_ket(tmp_path)
+    # phiên khác đang dở: một tệp ĐÃ STAGE ngoài danh sách trắng; gương lại vừa sinh mới (bẩn); cảnh báo mới chưa track
+    (may / "ghi-chu.txt").write_text("viec do da stage\n", encoding="utf-8")
+    _g(may, "add", "ghi-chu.txt")
+    (may / "cloud-mirror/trang-thai-chung-cu.json").write_text("v3\n", encoding="utf-8")
+    (may / "alerts/2026-12-16.md").write_text("canh bao\n", encoding="utf-8")
+    assert _chay_mod(M, may, ap_dung=True) == 0
+    dau = _g(remote, "rev-parse", "master")
+    assert dau == _g(may, "rev-parse", "HEAD"), "master cục bộ phải trùng origin sau khi đẩy"
+    lich_su = _g(remote, "rev-list", "master").split()
+    assert pr in lich_su, "commit PR trên origin phải còn nguyên (đặt lại, không ghi đè)"
+    assert cu not in lich_su, "commit cũ phải được dựng lại trên origin, không đẩy nguyên bản rẽ nhánh"
+    loi_nhan = _g(remote, "log", "--format=%s", f"{pr}..master").splitlines()
+    assert len(loi_nhan) == 2 and loi_nhan[1] == "chore(do-song): guong Cloud (tu dong)", loi_nhan
+    assert _g(remote, "show", "master:README.md") == "pr moi"
+    assert _g(remote, "show", "master:cloud-mirror/trang-thai-chung-cu.json") == "v3"
+    da_day = set(_g(remote, "diff", "--name-only", pr, "master").split())
+    assert da_day == {"cloud-mirror/trang-thai-chung-cu.json", "alerts/2026-12-16.md"}, da_day
+    assert (may / "README.md").read_text(encoding="utf-8").strip() == "pr moi", "cây làm việc phải nhận tệp origin đổi"
+    assert (may / "tools/moi.py").is_file()
+    assert "M  ghi-chu.txt" in _g(may, "status", "--porcelain"), "tệp phiên khác đã stage phải còn nguyên trong chỉ mục"
+    assert (may / "ghi-chu.txt").read_text(encoding="utf-8").strip() == "viec do da stage"
+
+
+def _kb_commit_la_van_dung(M, tmp_path: Path) -> None:
+    remote, may, _cu, pr = _dung_ket(tmp_path)
+    (may / "ghi-chu.txt").write_text("bac si sua\n", encoding="utf-8")
+    _g(may, "commit", "-q", "-m", "commit cua bac si", "--", "ghi-chu.txt")   # tệp origin KHÔNG đổi
+    truoc = _g(may, "rev-parse", "HEAD")
+    assert _chay_mod(M, may, ap_dung=True) == 2
+    assert _g(may, "rev-parse", "HEAD") == truoc, "có commit lạ chưa đẩy ⇒ không được dời master"
+    assert _g(remote, "rev-parse", "master") == pr, "không được đẩy gì"
+    assert (may / "README.md").read_text(encoding="utf-8").strip() == "v1", "cây làm việc giữ nguyên"
+
+
+def _kb_origin_doi_cung_tep_do_song(M, tmp_path: Path) -> None:
+    remote, may = _dung(tmp_path)
+    (may / "data/sources.json").write_text("so nguon may\n", encoding="utf-8")
+    _g(may, "commit", "-q", "-m", "chore(do-song): so nguon", "--", "data/sources.json")
+    truoc = _g(may, "rev-parse", "HEAD")
+    pr = _gop_pr_tren_origin(tmp_path, remote, {"data/sources.json": "PR them nguon moi\n", "README.md": "pr\n"})
+    assert _chay_mod(M, may, ap_dung=True) == 2
+    assert _g(may, "rev-parse", "HEAD") == truoc
+    assert _g(remote, "rev-parse", "master") == pr
+    assert _g(remote, "show", "master:data/sources.json") == "PR them nguon moi", "thay đổi của PR không được bị ghi đè"
+
+
+def _kb_origin_da_co_dung_noi_dung(M, tmp_path: Path) -> None:
+    remote, may = _dung(tmp_path)
+    _commit_do_song_cuc_bo(may, "v2\n")
+    pr = _gop_pr_tren_origin(tmp_path, remote, {"cloud-mirror/trang-thai-chung-cu.json": "v2\n", "README.md": "pr\n"})
+    assert _chay_mod(M, may, ap_dung=True) == 0
+    assert _g(may, "rev-parse", "HEAD") == pr == _g(remote, "rev-parse", "master"), "commit rỗng phải bị bỏ như rebase"
+    assert _g(may, "status", "--porcelain") == ""
+
+
+def _kb_tep_ban_trung_tep_origin(M, tmp_path: Path) -> None:
+    remote, may, cu, pr = _dung_ket(tmp_path)
+    (may / "README.md").write_text("phien khac dang sua\n", encoding="utf-8")   # chưa commit, origin cũng đổi tệp này
+    _g(may, "add", "ghi-chu.txt")
+    assert _chay_mod(M, may, ap_dung=True) == 2
+    assert _g(may, "rev-parse", "HEAD") == cu
+    assert _g(remote, "rev-parse", "master") == pr
+    assert (may / "README.md").read_text(encoding="utf-8").strip() == "phien khac dang sua", "không ghi đè việc dở"
+    assert _g(may, "diff", "--cached", "--name-only") == "", "chỉ mục thật không bị đụng"
+
+
+def test_tua_nhanh_hong_dat_lai_commit_do_song_roi_day(tmp_path):
+    _kb_dat_lai_roi_day(DDS, tmp_path)
+
+
+def test_tua_nhanh_hong_co_commit_la_van_dung_ma_2(tmp_path):
+    _kb_commit_la_van_dung(DDS, tmp_path)
+
+
+def test_tua_nhanh_hong_origin_doi_cung_tep_do_song_thi_dung(tmp_path):
+    _kb_origin_doi_cung_tep_do_song(DDS, tmp_path)
+
+
+def test_tua_nhanh_hong_origin_da_co_dung_noi_dung_thi_bo_commit_rong(tmp_path):
+    _kb_origin_da_co_dung_noi_dung(DDS, tmp_path)
+
+
+def test_tua_nhanh_hong_tep_ban_trung_tep_origin_thi_dung(tmp_path):
+    _kb_tep_ban_trung_tep_origin(DDS, tmp_path)
+
+
+def _kb_kiem_cay_fail_closed(M, tmp_path: Path) -> None:
+    """Cây dựng lại mà khác origin ở tệp ngoài danh sách của mình (hoặc khác HEAD cũ ở tệp origin không đổi) ⇒ báo lỗi."""
+    remote, may, cu, pr = _dung_ket(tmp_path)
+    assert M.kiem_cay_dat_lai(may, cu, pr, cu, {"cloud-mirror/trang-thai-chung-cu.json"}, {"README.md", "tools/moi.py"})
+    assert M.kiem_cay_dat_lai(may, cu, pr, pr, {"README.md"}, set())
+    # cây đúng (chỉ khác origin ở tệp của mình, chỉ khác HEAD cũ ở tệp origin đổi) ⇒ đạt
+    assert M.kiem_cay_dat_lai(may, cu, pr, pr, set(), {"README.md", "tools/moi.py", "cloud-mirror/trang-thai-chung-cu.json"}) == ""
+
+
+def test_kiem_cay_dat_lai_fail_closed(tmp_path):
+    _kb_kiem_cay_fail_closed(DDS, tmp_path)
+
+
+# ─────────── ĐỘT BIẾN (§0.8 CLAUDE.md): mỗi mục đổi ĐÚNG MỘT đoạn mã thi hành ⇒ kịch bản tương ứng PHẢI đỏ ───────────
+_NGUON = (REPO / "tools" / "day_do_song_cloud.py").read_text(encoding="utf-8")
+
+_DOT_BIEN = [
+    ("bo-dat-lai-khi-tua-nhanh-hong", "da_dat, ly_do = dat_lai_len_origin(repo)", 'da_dat, ly_do = False, "dot bien"',
+     _kb_dat_lai_roi_day),
+    ("bo-chan-commit-la", "if len(cha) != 1 or not tep or not all(thuoc_danh_sach_trang(t) for t in tep):",
+     "if len(cha) != 1 or not tep:", _kb_commit_la_van_dung),
+    ("bo-chan-trung-tep-do-song", "    if trung:\n", "    if False:\n", _kb_origin_doi_cung_tep_do_song),
+    ("coi-noi-dung-khop-la-xung-dot", "trung = sorted((tep_minh & tep_ho) - da_khop)", "trung = sorted(tep_minh & tep_ho)",
+     _kb_origin_da_co_dung_noi_dung),
+    ("doi-cay-bang-reset-ghi-de", '"read-tree", "-m", "-u", cu, cha_moi)', '"read-tree", "--reset", "-u", cha_moi)',
+     _kb_tep_ban_trung_tep_origin),
+    ("doi-cay-bang-reset-mat-stage", '"read-tree", "-m", "-u", cu, cha_moi)', '"read-tree", "--reset", "-u", cha_moi)',
+     _kb_dat_lai_roi_day),
+    ("bo-kiem-cay-fail-closed", "    if la_voi_origin or la_voi_cu:\n", "    if False:\n", _kb_kiem_cay_fail_closed),
+]
+
+
+def _nap_dot_bien(cu: str, moi: str):
+    import types
+    assert _NGUON.count(cu) == 1, f"SỔ LỆCH: đoạn «{cu}» phải khớp ĐÚNG MỘT chỗ — sửa mục đột biến cùng lúc sửa chốt"
+    mod = types.ModuleType("dds_dot_bien")
+    mod.__file__ = str(REPO / "tools" / "day_do_song_cloud.py")
+    exec(compile(_NGUON.replace(cu, moi), mod.__file__, "exec"), mod.__dict__)   # noqa: S102 — mã của chính repo
+    return mod
+
+
+@pytest.mark.parametrize("cu, moi, kich_ban", [(c, m, k) for _t, c, m, k in _DOT_BIEN], ids=[t for t, *_ in _DOT_BIEN])
+def test_dot_bien_bi_bat_dung_cho(tmp_path, cu, moi, kich_ban):
+    (tmp_path / "goc").mkdir()
+    (tmp_path / "dot-bien").mkdir()
+    kich_ban(DDS, tmp_path / "goc")                      # bản gốc xanh (đột biến cần nền xanh)
+    with pytest.raises(AssertionError):
+        kich_ban(_nap_dot_bien(cu, moi), tmp_path / "dot-bien")
