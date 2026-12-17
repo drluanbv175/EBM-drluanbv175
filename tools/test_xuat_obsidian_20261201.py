@@ -440,6 +440,20 @@ def test_gia_mau_cong_cu_va_hong_deu_bi_loai_co_ly_do(tmp_path):
     assert "giả/mẫu" in kx and "công cụ hỗ trợ" in kx and "không đọc được khối DATA" in kx
 
 
+def test_tham_dinh_bai_goc_noi_placeholder_khong_lam_dashboard_thanh_gia():
+    """17/12/2026: lời lý giải AMSTAR-2 «số đăng ký PROSPERO trong bài là placeholder 'XXXX'» mô tả BÀI GỐC — dashboard vẫn thật;
+    cùng chữ ở phần của dashboard (summary, population…) thì vẫn là giả."""
+    that = {"meta": {"question": "Cấp cứu ban đầu"}, "summary": {"conclusion": "Kết luận"},
+            "items": [{"id": "ITEM-15", "population": "Người lớn",
+                       "critical_appraisal": {"cau": {"2": {"ly_do": "số đăng ký trong Methods là placeholder 'XXXX'"}}}}]}
+    assert X.la_mau_gia(that) is False
+    gia = {"meta": {"question": "Q"}, "summary": {"conclusion": "placeholder"}, "items": [{"id": "ITEM-01"}]}
+    assert X.la_mau_gia(gia) is True
+    gia_muc = {"meta": {"question": "Q"}, "items": [{"id": "ITEM-01", "population": "dữ liệu mẫu",
+                                                       "critical_appraisal": {"ket_luan": "Tổng thể: nguy cơ thấp"}}]}
+    assert X.la_mau_gia(gia_muc) is True
+
+
 def test_chay_cong_that_qua_tien_trinh_con(tmp_path):
     goc = tao_goc(tmp_path, {"WebDashboard_EBM_A.html": dash("A", [muc(pmid="1")]),
                              "WebDashboard_EBM_B.html": dash("B GATE_FAIL", [muc(pmid="2")])})
