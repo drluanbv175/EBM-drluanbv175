@@ -24,12 +24,25 @@ phóng `--ap-dung --trong-nen` ở tiến trình TÁCH RỜI, khoá chống ch�
 tạo-rồi-xoá trong OneDrive đẻ hộp «Remove»), kết quả lượt nền ghi đè `state/day-do-song-cloud.json` (git bỏ qua) để lần kiểm
 sau BÁO lượt nền hỏng thay vì im lặng như 15 ngày qua.
 
+16/12/2026 — KẸT VĨNH VIỄN Ở TUA NHANH: lượt nền tạo commit cục bộ `chore(do-song)` rồi lỡ lần đẩy vì origin vừa gộp PR mới.
+Từ đó master cục bộ rẽ nhánh khỏi origin, `merge --ff-only` hỏng ở MỌI lượt (mã 2 «không tua nhanh được»), cây chính tụt
+15 commit ⇒ `tu_keo_repo` không tua được và `khoa_he_thong.py kiem` báo bản sao agent lệch GIẢ; phiên điều phối phải gỡ tay
+bằng `git rebase --autostash origin/master`. Nay (`dat_lai_len_origin`): tua nhanh hỏng VÀ mọi commit cục bộ chưa đẩy chỉ
+chạm danh sách trắng ⇒ dựng lại từng commit trên origin/master bằng CHỈ MỤC TẠM (không đụng chỉ mục/cây thật; giữ tác
+giả, ngày, lời nhắn; ngữ nghĩa như rebase — rebase cũng không chạy pre-commit, nội dung đã qua hook lúc commit gốc và không
+trùng tệp origin vừa đổi nên phán quyết hook không đổi), kiểm cây kết quả fail-closed, rồi dời cây làm việc bằng
+`read-tree -m -u` HAI CÂY — đúng cơ chế của tua nhanh: chỉ cập nhật tệp origin vừa đổi, từ chối nếu tệp đó đang bẩn, tệp
+khác (kể cả đã `git add` của phiên khác) để nguyên — rồi `update-ref` có so-và-đổi, rồi đẩy như thường. KHÔNG dùng
+`rebase --autostash` (stash pop làm mất trạng thái stage của phiên khác). Vẫn mã 2: có commit lạ/commit gộp chưa đẩy ·
+origin cũng đổi tệp đo sống mà commit cục bộ đã đổi (nội dung khác) · thay đổi chưa commit trùng tệp origin vừa đổi.
+
 Dùng:  python3 tools/day_do_song_cloud.py              # chạy thử: in tệp sẽ commit/đẩy, không ghi gì
        python3 tools/day_do_song_cloud.py --ap-dung    # sinh lại gương, commit + push (giữ khoá; lượt nền đang chạy ⇒ mã 1)
        python3 tools/day_do_song_cloud.py --im-khi-on  # chỉ nói khi có việc (tu_sua_chua)
        python3 tools/day_do_song_cloud.py --phong-nen  # có việc ⇒ phóng --ap-dung ở nền (hook SessionStart chỉ có 60 giây)
 Mã thoát: 0 không còn gì phải đẩy (kể cả ⚪ không áp dụng: Cloud / vắng EBM-Dashboards) · 1 còn tệp/commit chờ (chạy
-thử) hoặc đẩy/hỏi remote lỗi mạng · 2 từ chối (sai nhánh, 🔴 an toàn, không tua nhanh được, commit lạ chưa đẩy) ·
+thử) hoặc đẩy/hỏi remote lỗi mạng · 2 từ chối (sai nhánh, 🔴 an toàn, không tua nhanh được mà cũng không tự đặt lại được,
+commit lạ chưa đẩy) ·
 3 hook pre-commit chặn. Cần bác sĩ kiểm chứng.
 """
 from __future__ import annotations
@@ -42,6 +55,7 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 from typing import Callable
@@ -79,9 +93,10 @@ def thuoc_danh_sach_trang(rel: str) -> bool:
     return False
 
 
-def _git(repo: Path, *args: str, timeout: int = 60) -> subprocess.CompletedProcess:
+def _git(repo: Path, *args: str, timeout: int = 60, env: dict | None = None,
+         nhap: str | None = None) -> subprocess.CompletedProcess:
     return subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, encoding="utf-8",
-                          errors="replace", timeout=timeout)
+                          errors="replace", timeout=timeout, env=env, input=nhap)
 
 
 def tep_cho_commit(repo: Path) -> tuple[list[str], list[str]]:
@@ -112,6 +127,117 @@ def commit_chua_day(repo: Path) -> tuple[list[str], list[str]]:
         tep = _git(repo, "diff-tree", "--no-commit-id", "--name-only", "-r", c).stdout.split()
         (sach if tep and all(thuoc_danh_sach_trang(t) for t in tep) else la).append(c)
     return sach, la
+
+
+# ─────────────── tua nhanh hỏng ⇒ đặt lại commit đo sống lên origin (16/12/2026) ───────────────
+def _tep_commit(repo: Path, c: str) -> list[str]:
+    """Tệp một commit (không phải commit gộp) chạm — dạng -z, không bị trích dấu nháy."""
+    r = _git(repo, "diff-tree", "--no-commit-id", "--name-only", "-r", "-z", c)
+    return [t for t in r.stdout.split("\0") if t]
+
+
+def _tep_khac(repo: Path, a: str, b: str) -> set[str]:
+    """Tệp khác nhau giữa hai cây (diff-tree thuần, không dò đổi tên — tên cũ lẫn tên mới đều có mặt)."""
+    r = _git(repo, "diff-tree", "-r", "--name-only", "--no-renames", "-z", a, b)
+    return {t for t in r.stdout.split("\0") if t}
+
+
+def _muc_cay(repo: Path, rev: str, rel: str) -> tuple[str, str] | None:
+    """(mode, sha) của `rel` trong cây `rev`; None khi không có."""
+    for dong in _git(repo, "ls-tree", "-z", rev, "--", rel).stdout.split("\0"):
+        dau, _, ten = dong.partition("\t")
+        if ten == rel and len(dau.split()) == 3:
+            mode, _loai, sha = dau.split()
+            return mode, sha
+    return None
+
+
+def kiem_cay_dat_lai(repo: Path, cu: str, dich: str, moi: str, tep_minh: set[str], tep_ho: set[str]) -> str:
+    """Fail-closed trước khi dời master: cây mới so với origin CHỈ khác ở tệp đo sống của mình, so với HEAD cũ CHỈ khác ở
+    tệp origin đã đổi. Trả chuỗi lỗi (rỗng = đạt)."""
+    la_voi_origin = _tep_khac(repo, dich, moi) - tep_minh
+    la_voi_cu = _tep_khac(repo, cu, moi) - tep_ho
+    if la_voi_origin or la_voi_cu:
+        return "cây dựng lại lệch ngoài dự kiến: " + ", ".join(sorted(la_voi_origin | la_voi_cu)[:8])
+    return ""
+
+
+def dat_lai_len_origin(repo: Path) -> tuple[bool, str]:
+    """Tua nhanh hỏng ⇒ đặt lại các commit cục bộ chưa đẩy lên origin/master khi CHÚNG CHỈ CHẠM danh sách trắng.
+
+    Trả (True, mô tả) khi đã dời master; (False, lý do) khi KHÔNG đổi gì (gọi nơi trả mã 2). Dựng commit trên chỉ mục tạm,
+    rồi dời cây làm việc bằng `read-tree -m -u HEAD_cũ HEAD_mới` (hai cây, như tua nhanh), rồi `update-ref` so-và-đổi."""
+    cu = _git(repo, "rev-parse", "--verify", "-q", "HEAD").stdout.strip()
+    dich = _git(repo, "rev-parse", "--verify", "-q", f"origin/{NHANH}").stdout.strip()
+    goc = _git(repo, "merge-base", cu, dich).stdout.strip() if cu and dich else ""
+    if not goc:
+        return False, "không tìm được điểm rẽ nhánh giữa HEAD và origin"
+    dong_ds = _git(repo, "rev-list", "--reverse", "--parents", f"{dich}..{cu}").stdout.splitlines()
+    if not dong_ds:
+        return False, "không có commit cục bộ chưa đẩy — tua nhanh hỏng vì thay đổi CHƯA commit trùng tệp origin vừa đổi"
+    commit_minh: list[tuple[str, list[str]]] = []
+    for dong in dong_ds:
+        c, *cha = dong.split()
+        tep = _tep_commit(repo, c)
+        if len(cha) != 1 or not tep or not all(thuoc_danh_sach_trang(t) for t in tep):
+            return False, (f"commit cục bộ {c[:10]} chạm tệp NGOÀI danh sách đo sống (hoặc là commit gộp) — việc của "
+                           "bác sĩ/phiên khác, không tự đặt lại")
+        commit_minh.append((c, tep))
+    tep_minh = {t for _c, tep in commit_minh for t in tep}
+    tep_ho = _tep_khac(repo, goc, dich)
+    # origin đổi CÙNG tệp sang ĐÚNG nội dung cuối của mình ⇒ không xung đột (như rebase bỏ thay đổi đã có trên nhánh đích)
+    da_khop = {t for t in tep_minh & tep_ho if _muc_cay(repo, dich, t) == _muc_cay(repo, cu, t)}
+    trung = sorted((tep_minh & tep_ho) - da_khop)
+    if trung:
+        return False, ("origin cũng đổi tệp đo sống mà commit cục bộ đã đổi, nội dung khác (" + ", ".join(trung)
+                       + ") — không tự gộp ba chiều")
+
+    cha_moi, bo = dich, 0
+    with tempfile.TemporaryDirectory(prefix="ebm-dds-") as tam:
+        env_cm = {**os.environ, "GIT_INDEX_FILE": str(Path(tam) / "chi-muc-tam")}
+        for c, tep in commit_minh:
+            if _git(repo, "read-tree", cha_moi, env=env_cm).returncode != 0:
+                return False, "không dựng được chỉ mục tạm"
+            for t in tep:
+                if t in da_khop:
+                    continue
+                muc = _muc_cay(repo, c, t)
+                lenh = (("update-index", "--add", "--cacheinfo", f"{muc[0]},{muc[1]},{t}") if muc
+                        else ("update-index", "--force-remove", "--", t))
+                if _git(repo, *lenh, env=env_cm).returncode != 0:
+                    return False, f"không đưa được {t} vào chỉ mục tạm"
+            cay = _git(repo, "write-tree", env=env_cm).stdout.strip()
+            if not cay:
+                return False, "không ghi được cây từ chỉ mục tạm"
+            if cay == _git(repo, "rev-parse", f"{cha_moi}^{{tree}}").stdout.strip():
+                bo += 1                                      # nội dung đã có trên origin ⇒ bỏ commit rỗng
+                continue
+            tg = _git(repo, "log", "-1", "--date=raw", "--format=%an%x00%ae%x00%ad", c).stdout.rstrip("\n").split("\0")
+            if len(tg) != 3:
+                return False, f"không đọc được tác giả của {c[:10]}"
+            env_tg = {**os.environ, "GIT_AUTHOR_NAME": tg[0], "GIT_AUTHOR_EMAIL": tg[1], "GIT_AUTHOR_DATE": tg[2]}
+            moi = _git(repo, "commit-tree", cay, "-p", cha_moi, "-F", "-", env=env_tg,
+                       nhap=_git(repo, "log", "-1", "--format=%B", c).stdout).stdout.strip()
+            if not moi:
+                return False, f"không dựng lại được commit {c[:10]}"
+            cha_moi = moi
+    loi = kiem_cay_dat_lai(repo, cu, dich, cha_moi, tep_minh, tep_ho)
+    if loi:
+        return False, loi
+
+    _git(repo, "update-index", "-q", "--refresh")
+    rt = _git(repo, "read-tree", "-m", "-u", cu, cha_moi)
+    if rt.returncode != 0:
+        return False, ("thay đổi CHƯA commit trùng tệp origin vừa đổi — không ghi đè: "
+                       + " | ".join((rt.stderr or rt.stdout).strip().splitlines()[:3]))
+    ur = _git(repo, "update-ref", "-m", "day_do_song_cloud: dat lai commit do song len origin", f"refs/heads/{NHANH}",
+              cha_moi, cu)
+    if ur.returncode != 0:
+        _git(repo, "read-tree", "-m", "-u", cha_moi, cu)
+        return False, f"{NHANH} vừa bị dời trong lúc đặt lại — đã trả cây làm việc về như cũ"
+    return True, (f"origin có commit mới nên không tua nhanh được — đã đặt lại {len(commit_minh) - bo} commit đo sống "
+                  f"cục bộ lên origin/{NHANH}" + (f" (bỏ {bo} commit đã có trên origin)" if bo else "")
+                  + f"; bản cũ {cu[:10]} còn trong reflog")
 
 
 def _sinh_guong(repo: Path, ep_ghi: bool) -> int:
@@ -154,9 +280,12 @@ def chay(repo: Path, *, ap_dung: bool, im: bool = False, ep_ghi: bool = False, d
         if sau not in ("", "0"):
             tua = _git(repo, "merge", "--ff-only", "-q", f"origin/{NHANH}")
             if tua.returncode != 0:
-                print(f"⚠ {NHANH} không tua nhanh được theo origin (có thay đổi trùng tệp hoặc lệch nhánh) — dừng, "
-                      f"không commit. Xem: git status -sb")
-                return 2
+                da_dat, ly_do = dat_lai_len_origin(repo)
+                if not da_dat:
+                    print(f"⚠ {NHANH} không tua nhanh được theo origin (có thay đổi trùng tệp hoặc lệch nhánh) — dừng, "
+                          f"không commit. Không tự đặt lại được: {ly_do}. Xem: git status -sb")
+                    return 2
+                print(f"✓ {ly_do}.")
         sinh_guong(repo, ep_ghi)
 
     doi, xoa = tep_cho_commit(repo)

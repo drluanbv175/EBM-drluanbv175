@@ -238,3 +238,21 @@ def test_chay_g0_dung_cong_cu_khong_batch(tmp_path, akc):
     r = akc.chay_de_cuong([{"study": "btm", "loai": "G0", "uoc_usd": 0.52}], tmp_path, chay)
     assert Path(lenh_da[0][1]).name == "kiem_tong_quan_g0_api.py" and lenh_da[0][2:] == ["--study", "btm", "--goi-api"]
     assert r["da_chay"] == 1 and r["so_loi"] == 0
+
+
+# ════════════════ A12 kiểm HẾT đoạn khi đã duyệt chi (16/12/2026) ════════════════
+def test_a12_duyet_chi_kiem_het_doan_khong_tran_200(tmp_path, akc):
+    """Lượt duyệt chi 16/12/2026: A12 dùng trần mặc định `--toi-da 200` ⇒ bỏ C201–C202 của đề cương BTM (202 đoạn).
+    Khi bác sĩ đã duyệt chi, lệnh A12 phải mang `--toi-da 0` (kiểm hết); công cụ khác không nhận cờ này."""
+    lenh_da = []
+
+    def chay(lenh, cwd, timeout):
+        lenh_da.append(lenh)
+        return 1, "có cặp cần xem"
+    akc.chay_de_cuong([dict(x) for x in CAN] + [{"study": "btm", "loai": "PHAN_BIEN", "uoc_usd": 0.4}], tmp_path, chay)
+    a12 = [lenh for lenh in lenh_da if Path(lenh[1]).name == "kiem_noi_dung_trich_dan.py"]
+    assert len(a12) == 1
+    i = a12[0].index("--toi-da")
+    assert a12[0][i + 1] == "0" and a12[0][-1] in ("--goi-api", "--batch")
+    khac = [lenh for lenh in lenh_da if Path(lenh[1]).name != "kiem_noi_dung_trich_dan.py"]
+    assert khac and all("--toi-da" not in lenh for lenh in khac)

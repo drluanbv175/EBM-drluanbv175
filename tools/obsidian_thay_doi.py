@@ -26,10 +26,24 @@ _GATE = re.compile(r"^G(?:10|[0-9])$")
 _CHU_HOA = re.compile(r"^[A-Z][A-Z_]{0,39}$")
 
 
+def _cat_tu(t: str, toi_da: int) -> str:
+    """Rút gọn ở RANH GIỚI TỪ (16/12/2026, bác sĩ: trình bày «khó tiếp cận», chữ bị cắt giữa từ «chu…», «m…»): chỗ cắt rơi vào
+    giữa một từ ⇒ lùi về khoảng trắng gần nhất (một khối liền không khoảng trắng ⇒ cắt cứng); bỏ dấu câu treo; thêm «…». Cùng luật ở mọi mô-đun
+    obsidian_* (chốt đồng nhất trong tools/test_obsidian_trinh_bay_khoa_hoc_20261216.py)."""
+    if len(t) <= toi_da:
+        return t
+    c = t[:max(1, toi_da - 1)]
+    if c[-1:].isalnum() and t[len(c):len(c) + 1].isalnum():
+        k = c.rfind(" ")
+        if k > 0:
+            c = c[:k]
+    return c.rstrip(" ,;:–—-·/\\") + "…"
+
+
 def _o(s, toi_da: int = 120) -> str:
     """Chuỗi an toàn cho một dòng Markdown: bỏ xuống dòng, cắt dài, bỏ ký tự phá liên kết wiki."""
     s = re.sub(r"\s+", " ", str(s if s is not None else "")).replace("[[", "[").replace("]]", "]").strip()
-    return s if len(s) <= toi_da else s[: toi_da - 1].rstrip() + "…"
+    return s if len(s) <= toi_da else _cat_tu(s, toi_da)
 
 
 def ngay_tu_ten(d8: str) -> dt.date | None:
