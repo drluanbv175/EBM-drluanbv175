@@ -32,6 +32,13 @@ import pytest
 REPO = Path(__file__).resolve().parents[1]
 
 
+def _tran(t: str) -> str:
+    """Bỏ bí danh liên kết wiki (`[[x|tên]]`, `[[x\\|tên]]` → `[[x]]`): từ 16/12/2026 `xuat_obsidian.gan_ten_lien_ket` gắn tên đọc
+    được cho liên kết chủ đề; khẳng định ở đây kiểm ĐÍCH liên kết, tên hiển thị có chốt riêng ở
+    `test_obsidian_trinh_bay_khoa_hoc_20261216.py`."""
+    return re.sub(r"\[\[([^\[\]|\\\n]+)\\?\|[^\[\]\n]*\]\]", r"[[\1]]", t)
+
+
 def _nap(ten: str, tep: str):
     spec = importlib.util.spec_from_file_location(ten, REPO / "tools" / tep)
     m = importlib.util.module_from_spec(spec)
@@ -808,7 +815,7 @@ def test_dung_ban_sao_co_trang_canvas_muc_lien_quan_va_tat_dinh():
     assert a == X.dung_ban_sao(list(reversed(ds)), [], X.NguonRut(), HOM_NAY), "đổi thứ tự dashboard không được đổi tệp nào"
     assert X.DUONG_BAN_DO_TRANG in a and X.DUONG_BAN_DO_CHU_DE in a and X.DUONG_BAN_DO_DE_TAI not in a
     _hop_le_canvas(a[X.DUONG_BAN_DO_CHU_DE])
-    tim = a["%s/Tim_20261101.md" % X.THU_MUC_CHU_DE]
+    tim = _tran(a["%s/Tim_20261101.md" % X.THU_MUC_CHU_DE])
     assert "## Chủ đề liên quan" in tim and "[[Than_20261101]]" in tim.split("## Chủ đề liên quan", 1)[1].split("## Bằng chứng chi tiết")[0]
     assert tim.index("## Chủ đề liên quan") < tim.index("## Bằng chứng chi tiết")
     assert 'nhom_chu_de: "Nhóm 01"' in tim

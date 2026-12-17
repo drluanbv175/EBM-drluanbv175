@@ -23,6 +23,13 @@ import pytest
 # KHÔNG `pytest.importorskip("yaml")` ở mức mô-đun (02/12/2026): CI bản sao trần không cài PyYAML nên cả tệp từng bị bỏ
 # qua trên cả 3 môi trường — 30 chốt của cột Obsidian không chạy mà vẫn «xanh». PyYAML chỉ cần ở hai bài kiểm RIÊNG về
 # tính hợp lệ YAML (gọi `_yaml()` bên trong bài, thiếu gói thì bài đó ⚪, các chốt vẫn chạy).
+def _tran(t: str) -> str:
+    """Bỏ bí danh liên kết wiki (`[[x|tên]]`, `[[x\\|tên]]` → `[[x]]`): từ 16/12/2026 `xuat_obsidian.gan_ten_lien_ket` gắn tên đọc
+    được cho liên kết chủ đề; khẳng định ở đây kiểm ĐÍCH liên kết, tên hiển thị có chốt riêng ở
+    `test_obsidian_trinh_bay_khoa_hoc_20261216.py`."""
+    return re.sub(r"\[\[([^\[\]|\\\n]+)\\?\|[^\[\]\n]*\]\]", r"[[\1]]", t)
+
+
 def _yaml():
     return pytest.importorskip("yaml")
 
@@ -244,7 +251,7 @@ def test_hub_lech_decision_dat_canh_nhau(tmp_path):
     rc, goc, vault = chay_dung(tmp_path, hai_dash_chung_pmid("apply", "notyet"))
     fm = doc_fm(vault / X.THU_MUC_BANG_CHUNG / "PMID 111.md")
     assert fm["lech_decision"] is True and fm["so_chu_de"] == 2 and "ebm/lech" in fm["tags"]
-    t = (vault / X.THU_MUC_BANG_CHUNG / "PMID 111.md").read_text(encoding="utf-8")
+    t = _tran((vault / X.THU_MUC_BANG_CHUNG / "PMID 111.md").read_text(encoding="utf-8"))
     assert "[[A]]" in t and "[[B]]" in t and "[!warning] Khác nhau giữa các bản" in t
     assert "không đổi `decision`" in t and "giữa các chủ đề" in t
     chi = (vault / X.THU_MUC_CHI_MUC / "Lệch giữa các chủ đề.md").read_text(encoding="utf-8")
@@ -431,6 +438,20 @@ def test_gia_mau_cong_cu_va_hong_deu_bi_loai_co_ly_do(tmp_path):
     assert [p.name for p in (vault / X.THU_MUC_CHU_DE).glob("*.md")] == ["Tot.md"]
     kx = (vault / X.THU_MUC_CHI_MUC / "Không xuất.md").read_text(encoding="utf-8")
     assert "giả/mẫu" in kx and "công cụ hỗ trợ" in kx and "không đọc được khối DATA" in kx
+
+
+def test_tham_dinh_bai_goc_noi_placeholder_khong_lam_dashboard_thanh_gia():
+    """17/12/2026: lời lý giải AMSTAR-2 «số đăng ký PROSPERO trong bài là placeholder 'XXXX'» mô tả BÀI GỐC — dashboard vẫn thật;
+    cùng chữ ở phần của dashboard (summary, population…) thì vẫn là giả."""
+    that = {"meta": {"question": "Cấp cứu ban đầu"}, "summary": {"conclusion": "Kết luận"},
+            "items": [{"id": "ITEM-15", "population": "Người lớn",
+                       "critical_appraisal": {"cau": {"2": {"ly_do": "số đăng ký trong Methods là placeholder 'XXXX'"}}}}]}
+    assert X.la_mau_gia(that) is False
+    gia = {"meta": {"question": "Q"}, "summary": {"conclusion": "placeholder"}, "items": [{"id": "ITEM-01"}]}
+    assert X.la_mau_gia(gia) is True
+    gia_muc = {"meta": {"question": "Q"}, "items": [{"id": "ITEM-01", "population": "dữ liệu mẫu",
+                                                       "critical_appraisal": {"ket_luan": "Tổng thể: nguy cơ thấp"}}]}
+    assert X.la_mau_gia(gia_muc) is True
 
 
 def test_chay_cong_that_qua_tien_trinh_con(tmp_path):
@@ -975,7 +996,7 @@ def test_lat_cat_khac_nhau_khong_dan_nhan_ban_cu(tmp_path):
 def test_hub_lech_chi_tinh_ban_hien_hanh_va_ghi_lich_su(tmp_path):
     rc, goc, vault = chay_dung(tmp_path, hai_ban_noi_tiep())
     p = vault / X.THU_MUC_BANG_CHUNG / "PMID 333.md"
-    f, t = doc_fm(p), p.read_text(encoding="utf-8")
+    f, t = doc_fm(p), _tran(p.read_text(encoding="utf-8"))
     assert f["lech_decision"] is False and f["lech_hang"] is False and f["doi_qua_cac_ban"] is True
     assert "ebm/lech" not in f["tags"] and (f["so_ban"], f["so_chu_de"], f["so_chu_de_hien_hanh"]) == (2, 1, 1)
     assert "[!info] Đã đổi qua các bản cập nhật" in t and "Khác nhau giữa các bản" not in t
@@ -1009,11 +1030,11 @@ def test_hub_lech_that_giua_hai_lat_cat_hien_hanh_co_so_do_khong_ve_ban_cu(tmp_p
 
 def test_chi_muc_cap_nhat_noi_tiep_va_do_tuoi_chi_lay_ban_hien_hanh(tmp_path):
     rc, goc, vault = chay_dung(tmp_path, hai_ban_noi_tiep({"WebDashboard_EBM_C.html": dash("Câu hỏi C", [muc(pmid="999", title="Riêng C")])}))
-    t = (vault / X.THU_MUC_CHI_MUC / "Cập nhật nối tiếp.md").read_text(encoding="utf-8")
+    t = _tran((vault / X.THU_MUC_CHI_MUC / "Cập nhật nối tiếp.md").read_text(encoding="utf-8"))
     assert "| [[A_20261120]] | 2 | 20/11/2026 | 1 | 1 | 1 | 1 |" in t
     assert "[[A_20260901]]" not in t and "[[C]]" not in t and "Chủ đề chỉ có **một** bản: 1." in t
     assert doc_fm(vault / X.THU_MUC_CHI_MUC / "Cập nhật nối tiếp.md")["loai"] == "chi-muc-cap-nhat-noi-tiep"
-    tuoi = (vault / X.THU_MUC_CHI_MUC / "Độ tươi.md").read_text(encoding="utf-8")
+    tuoi = _tran((vault / X.THU_MUC_CHI_MUC / "Độ tươi.md").read_text(encoding="utf-8"))
     assert "[[A_20261120]]" in tuoi and "[[A_20260901]]" not in tuoi, "độ tươi của chủ đề = của bản HIỆN HÀNH"
     dau = (vault / "00 Bắt đầu.md").read_text(encoding="utf-8")
     assert re.search(r"\| Chủ đề \(mỗi chủ đề[^|]*\| 2 \|", dau) and re.search(r"\| Bản dashboard đã xuất[^|]*\| 3 \|", dau)
@@ -1118,5 +1139,5 @@ def test_dong_bo_ba_noi_luot_ghi_mang_van_tay_va_phong_nguoc_chi_khi_ap_dung(tmp
     assert mf["doi_chieu"] == {"van_tay": X.DC.van_tay_noi_dung(anh)} and X.da_cu(vault, goc, BAY_GIO) == (False, "")
     hub = (vault / X.THU_MUC_BANG_CHUNG / "PMID 111.md").read_text(encoding="utf-8")
     assert doc_fm(vault / X.THU_MUC_BANG_CHUNG / "PMID 111.md")["dong_bo_endnote"] == "thieu_endnote" and "**EndNote:** chưa có" in hub
-    trang = (vault / X.DUONG_DONG_BO).read_text(encoding="utf-8")
+    trang = _tran((vault / X.DUONG_DONG_BO).read_text(encoding="utf-8"))
     assert "## Cần xử lý (1)" in trang and "| [[PMID 111]] |" in trang and "| [[%s]] |" % X.slug_chu_de("WebDashboard_EBM_A.html") in trang
