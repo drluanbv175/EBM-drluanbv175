@@ -157,6 +157,20 @@ class KetQua:
 
 
 # ───────────────────────────── tiện ích ─────────────────────────────
+def _cat_tu(t: str, toi_da: int) -> str:
+    """Rút gọn ở RANH GIỚI TỪ (16/12/2026, bác sĩ: trình bày «khó tiếp cận», chữ bị cắt giữa từ «chu…», «m…»): chỗ cắt rơi vào
+    giữa một từ ⇒ lùi về khoảng trắng gần nhất (một khối liền không khoảng trắng ⇒ cắt cứng); bỏ dấu câu treo; thêm «…». Cùng luật ở mọi mô-đun
+    obsidian_* (chốt đồng nhất trong tools/test_obsidian_trinh_bay_khoa_hoc_20261216.py)."""
+    if len(t) <= toi_da:
+        return t
+    c = t[:max(1, toi_da - 1)]
+    if c[-1:].isalnum() and t[len(c):len(c) + 1].isalnum():
+        k = c.rfind(" ")
+        if k > 0:
+            c = c[:k]
+    return c.rstrip(" ,;:–—-·/\\") + "…"
+
+
 def _id(*phan) -> str:
     return hashlib.sha256("|".join(str(p) for p in phan).encode("utf-8")).hexdigest()[:16]
 
@@ -164,20 +178,20 @@ def _id(*phan) -> str:
 def ten_ngan(slug: str, toi_da: int = 26) -> str:
     """Tên chủ đề rút gọn để đọc nhanh: bỏ hậu tố ngày `_YYYYMMDD`, cắt bớt."""
     s = re.sub(r"_\d{8}$", "", str(slug))
-    return s if len(s) <= toi_da else s[: toi_da - 1] + "…"
+    return s if len(s) <= toi_da else _cat_tu(s, toi_da)
 
 
 def _gon(s, toi_da: int) -> str:
     """Một dòng, không ký tự làm hỏng liên kết/bảng Markdown."""
     t = re.sub(r"\s+", " ", str(s or "")).strip().replace("[[", "[").replace("]]", "]").replace("|", "/")
-    return t if len(t) <= toi_da else t[: toi_da - 1].rstrip() + "…"
+    return t if len(t) <= toi_da else _cat_tu(t, toi_da)
 
 
 def _mm(s, toi_da: int = 60) -> str:
     """Nhãn Mermaid an toàn: bỏ ký tự điều khiển cú pháp (nháy, ngoặc, |, #, %, ;, \\)."""
     t = re.sub(r"[\"'\[\]{}()|<>#%;\\`]", " ", str(s or ""))
     t = re.sub(r"\s+", " ", t).strip()
-    return t if len(t) <= toi_da else t[: toi_da - 1].rstrip() + "…"
+    return t if len(t) <= toi_da else _cat_tu(t, toi_da)
 
 
 def _tieu_de(bd, ten: str, toi_da: int) -> str:
