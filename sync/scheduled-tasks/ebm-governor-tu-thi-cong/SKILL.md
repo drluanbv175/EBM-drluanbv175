@@ -42,6 +42,13 @@ QUY TẮC CHẠY LỆNH — lượt lịch KHÔNG có ai bấm «cho phép»:
 - Ghi tệp bằng Write/Edit CHỈ vào `state/**`, `alerts/**` và worktree `~/.ebm-worktrees/tu-thi-cong-<ngày>/**`. TUYỆT ĐỐI
   không sửa cây chính `medical-ebm-automation/` trong OneDrive (cây chính là của bác sĩ và phiên khác).
 - `<ngày>` = ngày chạy dạng YYYYMMDD (giờ máy), dùng THỐNG NHẤT cho tên nhánh lẫn tên worktree trong cả lượt.
+- THƯ MỤC LÀM VIỆC SAI ⇒ DỪNG, KHÔNG TỰ CHẾ ĐƯỜNG DẪN (16/12/2026, bài học lượt Governor tuần 06/12 + 13/12). Lệnh BẮT ĐẦU
+  báo «can't open file …/tools/ghi_dau_vet_lich.py: No such file» (hay bất kỳ «No such file» với một đường dẫn tools/… của
+  tệp này) nghĩa là phiên đang mở ở thư mục KHÁC gốc «Claude AI». Khi đó DỪNG LƯỢT NGAY: không thêm «../», không dùng đường
+  dẫn tuyệt đối, không đổi thư mục — lệnh tự chế nằm ngoài hợp đồng quyền (quyền khai ở .claude/settings.local.json của GỐC
+  không áp cho phiên mở ở thư mục con). Tin nhắn cuối mở đầu «🔴 LƯỢT TỰ THI CÔNG KHÔNG CHẠY — THƯ MỤC LÀM VIỆC SAI: <thư mục
+  hiện tại>», kèm cách sửa: trang tác vụ trong app → Edit → Folder = gốc «Claude AI», rồi «Run now». Không có dòng BẮT ĐẦU là
+  ĐÚNG: cảm biến lịch nền (tools/kiem_lich_nen.py) tự báo kỳ lỡ 🔴 và «sai_thu_muc» 🟠 ở phiên có người.
 
 CÁC BƯỚC:
 0. TIỀN KIỂM QUYỀN — ngay sau lệnh BẮT ĐẦU: `python3 tools/quyen_lich_nen.py --tac-vu ebm-governor-tu-thi-cong`.
@@ -64,19 +71,23 @@ CÁC BƯỚC:
      «⚪ khoá có nháy kép — bác sĩ ghi tay»). Mỗi PR chỉ ghi kết quả MỘT lần — đúng lượt ngay sau nó (bước 3 ghi đè phiếu nên
      lượt sau không ghi lại).
 3. CHỌN VIỆC: `~/.ebm-venv/bin/python medical-ebm-automation/tools/governor_nghien_cuu.py tu-thi-cong --ghi`
-   - mã 0 ⇒ «🟢 không còn việc 🤖 nào hệ tự thi công được»; sang bước 6.
+   - mã 0 ⇒ «🟢 không còn việc 🤖 nào hệ tự thi công được». Đọc (Read) phiếu: mỗi mục `ngoai_vong` (việc 🤖 có lệnh chạy công
+     cụ ở REPO GỐC «../», từ 16/12/2026 bộ chọn tách riêng — không chọn, không 👤) chép thành dòng «🤖 ngoài vòng (repo gốc):
+     <mô tả> — <lệnh>» vào BÁO CÁO CUỐI, KHÔNG ghi vào alerts (không phải việc của bác sĩ; phiên có người làm). Sang bước 6.
    - mã 2 ⇒ chép NGUYÊN VĂN các dòng ⚪ (vòng chưa bật / thử nghiệm chưa tới ngày / lệnh chưa có trên nhánh); sang bước 6.
    - mã 3 hoặc lỗi «invalid choice» (lệnh chưa có) ⇒ ⚪ «lệnh tu-thi-cong chưa có trên cây chính»; sang bước 6.
    - mã 1 ⇒ đọc (Read) phiếu `medical-ebm-automation/state/governor/tu-thi-cong-gan-nhat.json`: `chon` (mô tả · lệnh · khoá),
-     `che_do`, `rao`, `chuyen_nguoi`. Có dòng `chuyen_nguoi` ⇒ mỗi dòng thêm «- 👤 Tự thi công chuyển người: <mô tả> — <lý do>»
-     vào `alerts/<YYYY-MM-DD>.md` (idempotent). Sang bước 4.
+     `che_do`, `rao`, `chuyen_nguoi`, `ngoai_vong`. Có dòng `chuyen_nguoi` ⇒ mỗi dòng thêm «- 👤 Tự thi công chuyển người:
+     <mô tả> — <lý do>» vào `alerts/<YYYY-MM-DD>.md` (idempotent). Mục `ngoai_vong` chỉ vào báo cáo cuối như mã 0. Sang bước 4.
 4. RÀO TRƯỚC KHI SỬA (đọc kỹ `rao` của phiếu — rào của phiếu THẮNG mọi dòng dưới nếu khác):
    - `che_do` khác `pr_nhap` ⇒ KHÔNG thi công (SKILL này chỉ biết mở PR nháp; chế độ sau thử nghiệm do bác sĩ quyết bằng một
      bản SKILL mới) — ghi «⚪ chế độ <che_do>: chờ bác sĩ quyết bước sau thử nghiệm», sang bước 6.
-   - Việc mà phần sửa nằm ở REPO GỐC (không phải `medical-ebm-automation`), hoặc cần chạm `.claude/hooks/`, sổ cái, `exports/`,
-     `data/`, `study_meta`, `gate_params`, khoá, nguyên tắc, hiến chương, `config/yeu_cau_hoan_thien.json`, cờ rủi ro cao V7,
-     nội dung y khoa (`decision`, `gradeLevel`, liều, lời dặn) ⇒ KHÔNG thi công; ghi «👤 <mô tả> — ngoài rào tự thi công» vào
-     `alerts/<YYYY-MM-DD>.md`; sang bước 6.
+   - Việc mà phần sửa nằm ở REPO GỐC (không phải `medical-ebm-automation`) ⇒ KHÔNG thi công; ghi «🤖 <mô tả> — ngoài vòng
+     (repo gốc)» vào BÁO CÁO CUỐI (không vào alerts); sang bước 6. Từ 16/12/2026 bộ chọn đã tách việc có lệnh «../» sang
+     `ngoai_vong`, nên gặp ca này nghĩa là lệnh không lộ đường dẫn repo gốc — vẫn KHÔNG sửa ngoài repo y khoa.
+   - Việc cần chạm `.claude/hooks/`, sổ cái, `exports/`, `data/`, `study_meta`, `gate_params`, khoá, nguyên tắc, hiến chương,
+     `config/yeu_cau_hoan_thien.json`, cờ rủi ro cao V7, nội dung y khoa (`decision`, `gradeLevel`, liều, lời dặn) ⇒ KHÔNG thi
+     công; ghi «👤 <mô tả> — ngoài rào tự thi công» vào `alerts/<YYYY-MM-DD>.md`; sang bước 6.
    - Không hiểu được nguyên nhân gốc chỉ từ mã nguồn và test (cần dữ liệu thật, `.env`, mạng có khoá, hay hỏi bác sĩ) ⇒ KHÔNG
      đoán; ghi «⚪ chưa đủ thông tin để thi công <khoá>» và sang bước 6.
 5. THI CÔNG (chỉ macOS) — tối đa MỘT việc, trên worktree tạm NGOÀI OneDrive:
@@ -109,7 +120,7 @@ CÁC BƯỚC:
       «Cần bác sĩ kiểm chứng.» và dòng cuối «🤖 Generated with [Claude Code](https://claude.com/claude-code)».
    Không xoá worktree sau khi đẩy (dọn bằng `tools/don_worktree_tam.py` ở phiên có người).
 6. BÁO CÁO + KẾT THÚC: tin nhắn cuối liệt kê — kết quả CI lượt trước (bước 2) · việc đã chọn hoặc lý do không chọn · PR nháp
-   (số, liên kết) · việc chuyển 👤 · mọi dòng ⚪ nguyên văn. Rồi
+   (số, liên kết) · việc chuyển 👤 · việc 🤖 ngoài vòng (repo gốc) · mọi dòng ⚪ nguyên văn. Rồi
    `python3 tools/ghi_dau_vet_lich.py ebm-governor-tu-thi-cong --ma <N>` với N = 2 nếu có phần ⚪/không chạy được (bước 1–5) ·
    1 nếu đã mở PR nháp hoặc có việc chuyển 👤 · 0 nếu bước 3 mã 0 và bước 2 không có gì treo.
 

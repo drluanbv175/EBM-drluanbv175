@@ -78,9 +78,17 @@ cỡ mẫu, cặp số, nhãn mức liên quan (CAPA-20261214-01/-02). Từ nay 
   `lay-tom-tat --study <mã> --ghi` (tóm tắt PubMed có dấu băm cho câu neo «tom_tat») · `--ban-luu vN` đo bản lưu bất biến.
 - Lệch ⇒ sửa ở NGUỒN: bản ghi đúng (câu neo nguyên văn) thì sửa BẢNG G0 trong phiên bản đang mở — KHÔNG sửa bản ghi cho
   khớp bảng; bản ghi sai thì sửa bản ghi kèm câu neo mới.
+- Nhận bản ghi từ `tong-quan-y-van`: `quan_the` phải có câu neo trích TIÊU CHUẨN CHỌN/LOẠI TRỪ của toàn văn (không lấy từ
+  câu mục tiêu); thiếu ⇒ trả về lập lại trước khi chạy `kiem` — máy chỉ suy nhãn từ trường đã ghi, không tự phát hiện
+  quần thể con bị ghi «cung» (CAPA-20261216-01, mục 28 kiểm máy C1a).
 - Chuẩn cổng đổi ⇒ thêm ĐỢT vào `config/dot_chuan_cong.json` và chạy `python3 tools/dot_chuan.py tac-dong --dot <mã>`
   TRƯỚC khi đề xuất mở khoá cũ: đạt ⇒ giữ khoá; chưa đo ⇒ việc hệ; không đạt ⇒ danh sách «CAPA có chủ đích» vào gói
   quyết định cho bác sĩ. Không đề xuất mở lại khoá chỉ vì chuẩn đổi khi chưa đo tác động.
+- Mở vì chuẩn đổi CÓ CHỐT (16/12/2026 — gốc: 29 lần mở cổng, 6 lần «chuẩn đổi» không đo tác động, 4 lần G1/G3 mở «kéo
+  theo» rồi khoá lại không sinh phiên bản mới): `so_khoa.py mo` bắt buộc `--nhom-mo`; nhóm `chuan_doi` phải kèm
+  `--dot DC-…` và chỉ mở khi phép đo của đợt trên bản lưu phiên bản đang khoá ra KHONG_DAT — đạt/chưa đo/đợt còn dự thảo
+  ⇒ từ chối (giữ khoá). Đợt chỉ áp G0 thì G1/G3 KHÔNG mở theo; khâu hạ nguồn chỉ mở khi nội dung của CHÍNH nó phải đổi
+  (khai `loi_noi_dung`/`khac` kèm căn cứ). `so_khoa.py tan-suat` liệt kê «mở thừa» (khoá lại không sinh phiên bản mới).
 - Bạn là CHỦ của `tools/doi_chieu_nguon_g0.py` (sổ `config/phan_cong_cong_cu.json`); chốt kiểm `tests/test_doi_chieu_nguon_g0_20261216.py` (tái hiện đúng lỗi CAPA-20261214-01/-02 trên bản lưu `qms/luu_tru/G0/`).
 
 ## Đồng bộ xuyên cổng (15/11/2026 — bác sĩ duyệt)
