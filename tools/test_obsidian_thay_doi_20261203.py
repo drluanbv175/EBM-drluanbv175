@@ -12,6 +12,7 @@ from __future__ import annotations
 import datetime as dt
 import importlib.util
 import json
+import re
 import random
 import sys
 from pathlib import Path
@@ -19,6 +20,13 @@ from pathlib import Path
 import pytest
 
 REPO = Path(__file__).resolve().parents[1]
+
+
+def _tran(t: str) -> str:
+    """Bỏ bí danh liên kết wiki (`[[x|tên]]`, `[[x\\|tên]]` → `[[x]]`): từ 16/12/2026 `xuat_obsidian.gan_ten_lien_ket` gắn tên đọc
+    được cho liên kết chủ đề; khẳng định ở đây kiểm ĐÍCH liên kết, tên hiển thị có chốt riêng ở
+    `test_obsidian_trinh_bay_khoa_hoc_20261216.py`."""
+    return re.sub(r"\[\[([^\[\]|\\\n]+)\\?\|[^\[\]\n]*\]\]", r"[[\1]]", t)
 
 
 def _nap(ten: str, tep: str):
@@ -159,13 +167,13 @@ def test_dung_ban_sao_co_trang_va_lien_ket_o_trang_dau():
     if X.NC is not None:
         de_tai = [X.NC.DeTai(ma="DT-THU", do_duoc=True, su_kien_ky=[ky("2026-11-18T21:08:25+00:00")])]
     a = X.dung_ban_sao(kho, [], X.NguonRut(), HOM_NAY, de_tai=de_tai)
-    t = a[X.DUONG_THAY_DOI]
+    t = _tran(a[X.DUONG_THAY_DOI])
     assert "🔁 Bản nối tiếp 2/2: [[A_20261120]]" in t and "so với [[A_20261101]]" in t
     assert "🆕 Chủ đề mới: [[A_20261101]] — Câu hỏi chủ đề" in t, "tiêu đề lấy từ câu hỏi của dashboard"
     if X.NC is not None:
         assert "✍️ [[DT-THU]] · G4 · APPROVED · STATISTICIAN (bản ghi sổ cái)" in t and "## 19/11/2026" in t
     assert X.lien_trang_dau("Thay đổi gần đây", X.DUONG_THAY_DOI) in a[X.TEN_TRANG_DAU]
-    assert X.dung_ban_sao(kho, [], X.NguonRut(), HOM_NAY + dt.timedelta(days=40), de_tai=de_tai)[X.DUONG_THAY_DOI] == t, \
+    assert X.dung_ban_sao(kho, [], X.NguonRut(), HOM_NAY + dt.timedelta(days=40), de_tai=de_tai)[X.DUONG_THAY_DOI] == a[X.DUONG_THAY_DOI], \
         "mở vault sau 40 ngày, dữ liệu y hệt ⇒ trang y hệt"
 
 

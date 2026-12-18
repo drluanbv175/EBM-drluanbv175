@@ -202,6 +202,20 @@ class KhoangTrong:
 
 
 # ───────────────────────────── tiện ích ─────────────────────────────
+def _cat_tu(t: str, toi_da: int) -> str:
+    """Rút gọn ở RANH GIỚI TỪ (16/12/2026, bác sĩ: trình bày «khó tiếp cận», chữ bị cắt giữa từ «chu…», «m…»): chỗ cắt rơi vào
+    giữa một từ ⇒ lùi về khoảng trắng gần nhất (một khối liền không khoảng trắng ⇒ cắt cứng); bỏ dấu câu treo; thêm «…». Cùng luật ở mọi mô-đun
+    obsidian_* (chốt đồng nhất trong tools/test_obsidian_trinh_bay_khoa_hoc_20261216.py)."""
+    if len(t) <= toi_da:
+        return t
+    c = t[:max(1, toi_da - 1)]
+    if c[-1:].isalnum() and t[len(c):len(c) + 1].isalnum():
+        k = c.rfind(" ")
+        if k > 0:
+            c = c[:k]
+    return c.rstrip(" ,;:–—-·/\\") + "…"
+
+
 def _mm(s, toi_da: int = 70) -> str:
     """Nhãn nút Mermaid an toàn (cùng luật `xuat_obsidian.mm_nhan`): bỏ ký tự cú pháp, rút gọn."""
     t = unicodedata.normalize("NFC", str(s if s is not None else ""))
@@ -212,7 +226,7 @@ def _mm(s, toi_da: int = 70) -> str:
     t = re.sub(r"%+", "%", t)
     t = re.sub(r"\s+", " ", t).strip()
     if len(t) > toi_da:
-        t = t[:toi_da - 1].rstrip() + "…"
+        t = _cat_tu(t, toi_da)
     return t or "—"
 
 
@@ -220,7 +234,7 @@ def _o(s, toi_da: int = 0) -> str:
     """Ô bảng markdown: một dòng, thoát «|»."""
     t = re.sub(r"\s+", " ", str(s if s is not None else "")).strip().replace("|", "\\|")
     if toi_da and len(t) > toi_da:
-        t = t[:toi_da - 1].rstrip() + "…"
+        t = _cat_tu(t, toi_da)
     return t
 
 
@@ -434,6 +448,14 @@ def gom_khoang_trong(chu_de: list, de_tai_theo_khoa: dict | None = None, ung_vie
 
 
 # ───────────────────────────── phát biểu & khung đề xuất ─────────────────────────────
+def chu_loai(loai) -> str:
+    """Lý do khoảng trống bằng LỜI (16/12/2026: bỏ chuỗi mã biểu tượng «⛔ ⚖» trong ô bảng — người đọc phải tra chú giải)."""
+    phan = [LOAI[x][1] for x in THU_TU_LOAI if x in loai]
+    if not phan:
+        return "—"
+    return "; ".join([phan[0][:1].upper() + phan[0][1:]] + [v[:1].lower() + v[1:] for v in phan[1:]])
+
+
 def _ds_lien_ket(slugs) -> str:
     return ", ".join("[[%s]]" % s for s in slugs)
 
@@ -672,12 +694,12 @@ def muc_chu_de(cd: ChuDeVao, kts: list) -> list:
         lo = phan_loai(m)
         if not lo:
             continue
-        dong.append([str(m.idx), _o(m.tieu_de, 120), " ".join(LOAI[x][0] for x in lo),
-                     "%s · %s" % (DEC.get(m.dec, m.dec), GRADE.get(m.grade, m.grade)), _o(m.hieu_so, 60) or "—", _nguon_md(m),
-                     str(hang.get((m.slug, m.idx), "—"))])
+        h = hang.get((m.slug, m.idx))
+        dong.append([str(m.idx), _o(m.tieu_de), chu_loai(lo) + (("<br>(ưu tiên toàn kho: hạng %d)" % h) if h else ""),
+                     "%s · %s" % (DEC.get(m.dec, m.dec), GRADE.get(m.grade, m.grade)), _o(m.hieu_so, 160) or "—", _nguon_md(m)])
     if dong:
-        L.extend(["| # | Vấn đề con (mục) | Loại | Quyết định · mức | Hiệu số | Nguồn | Hạng toàn kho |",
-                  "|---|---|---|---|---|---|---|"] + ["| %s |" % " | ".join(r) for r in dong] + [""])
+        L.extend(["| # | Vấn đề con (mục) | Lý do khoảng trống | Quyết định · mức chứng cứ | Hiệu số | Nguồn |",
+                  "|---|---|---|---|---|---|"] + ["| %s |" % " | ".join(r) for r in dong] + [""])
     else:
         L.extend(["Không có mục nào vướng các loại khoảng trống theo luật (mục «cân nhắc/không phân hạng» không tính).", ""])
     return L
@@ -734,13 +756,15 @@ def trang_tong_quan(chu_de: list, kts: list) -> list:
     L.extend(["## %d khoảng trống ưu tiên cao nhất" % min(TOP_TONG_QUAN, len(kts)), "",
               "Điểm = loại nặng nhất + số chủ đề cùng nêu + dashboard tự ghi thiếu chứng cứ + đề tài nghiên cứu trích + có ứng viên "
               "mới hơn − nguồn không phân hạng − căn cứ chuẩn mực − mục theo dõi (bảng điểm đầy đủ ở [[%s]])." % TEN_TRANG_DE_XUAT, "",
-              "| Hạng | Điểm | Loại | Vấn đề (chủ đề) | Vấn đề con | Quyết định · mức | Nguồn |", "|---|---|---|---|---|---|---|"])
+              "| Hạng (điểm) | Vấn đề con | Lý do khoảng trống | Tổng hợp chứng cứ | Quyết định · mức chứng cứ | Nguồn |",
+              "|---|---|---|---|---|---|"])
     for g in kts[:TOP_TONG_QUAN]:
         m = g.chinh
         cds = sorted({x.slug for x in g.muc})
-        L.append("| %d | %d | %s | %s | %s | %s | %s |" % (
-            g.hang, g.diem, " ".join(LOAI[x][0] for x in g.loai), _ds_lien_ket(cds[:3]) + (" +%d" % (len(cds) - 3) if len(cds) > 3 else ""),
-            _o(m.tieu_de, 110), "%s · %s" % (DEC.get(m.dec, m.dec), GRADE.get(m.grade, m.grade)), _nguon_md(m)))
+        L.append("| %d (%d) | %s | %s | %s | %s | %s |" % (
+            g.hang, g.diem, _o(m.tieu_de), chu_loai(g.loai),
+            _ds_lien_ket(cds[:3]) + (" +%d" % (len(cds) - 3) if len(cds) > 3 else ""),
+            "%s · %s" % (DEC.get(m.dec, m.dec), GRADE.get(m.grade, m.grade)), _nguon_md(m)))
     L.append("")
     L.extend(["## Theo nhóm chủ đề", "",
               "Nhóm lấy từ [[Bản đồ tổng quan]] (chủ đề chung nguồn). Mỗi sơ đồ: nhóm → câu hỏi của TỪNG chủ đề → số mục theo trạng "
@@ -755,11 +779,12 @@ def trang_tong_quan(chu_de: list, kts: list) -> list:
             for k, v in _dem_trang_thai(cd).items():
                 tong[k] += v
         L.extend(["### %s · %d chủ đề" % (ten, len(cds)), "", _dong_dem(tong), "", so_do_nhom(ten, cds), "",
-                  "| Chủ đề | Vấn đề | ✅ | ✋ | ⛔ | ⚖ | 🟡 | 🔴 |", "|---|---|---|---|---|---|---|---|"])
+                  "| Tổng hợp chứng cứ | Đủ rõ để áp dụng | Rõ là chưa/không nên đổi | Chưa đủ để đổi | Còn bất định | "
+                  "Áp dụng trên chứng cứ thấp | Nguồn rút/quan ngại |", "|---|---|---|---|---|---|---|"])
         for cd in cds:
             d = _dem_trang_thai(cd)
-            L.append("| [[%s]] | %s | %d | %d | %d | %d | %d | %d |" % (
-                cd.slug, _o(cd.cau_hoi, 110), d["ro"], d["ro_khong"], d["chua_du"], d["bat_dinh"], d["ap_dung_yeu"], d["rut"]))
+            L.append("| [[%s]] | %d | %d | %d | %d | %d | %d |" % (
+                cd.slug, d["ro"], d["ro_khong"], d["chua_du"], d["bat_dinh"], d["ap_dung_yeu"], d["rut"]))
         L.append("")
     return L
 
@@ -824,12 +849,13 @@ def trang_de_xuat(chu_de: list, kts: list, ung_vien: dict | None, ten_de_tai=Non
             L.append("- **Đề tài nghiên cứu trích nguồn này:** %s" % ", ".join(("[[%s]]" % t) if t else _o(x) for x, t in zip(g.de_tai, ten)))
         L.append("")
     L.extend(["## Toàn bộ khoảng trống (%d)%s" % (len(kts), (" — %d đầu" % TOP_BANG_DAY_DU) if len(kts) > TOP_BANG_DAY_DU else ""), "",
-              "| Hạng | Điểm | Loại | Vấn đề con | Chủ đề | Quyết định · mức | Nguồn |", "|---|---|---|---|---|---|---|"])
+              "| Hạng (điểm) | Vấn đề con | Lý do khoảng trống | Tổng hợp chứng cứ | Quyết định · mức chứng cứ | Nguồn |",
+              "|---|---|---|---|---|---|"])
     for g in kts[:TOP_BANG_DAY_DU]:
         m = g.chinh
         cds = sorted({x.slug for x in g.muc})
-        L.append("| %d | %d | %s | %s | %s | %s | %s |" % (
-            g.hang, g.diem, " ".join(LOAI[x][0] for x in g.loai), _o(m.tieu_de, 100),
+        L.append("| %d (%d) | %s | %s | %s | %s | %s |" % (
+            g.hang, g.diem, _o(m.tieu_de), chu_loai(g.loai),
             _ds_lien_ket(cds[:2]) + (" +%d" % (len(cds) - 2) if len(cds) > 2 else ""),
             "%s · %s" % (DEC.get(m.dec, m.dec), GRADE.get(m.grade, m.grade)), _nguon_md(m)))
     if len(kts) > TOP_BANG_DAY_DU:

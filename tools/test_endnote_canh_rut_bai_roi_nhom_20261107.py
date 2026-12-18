@@ -247,3 +247,16 @@ def test_chi_roi_nhom_cung_la_con_viec():
     kh = _ke_hoach(ban_ghi={1: {"pmid": None, "khoa": ["EBM_X"]}}, nhom=[], tag_hien_co={1: {"Tim mạch"}}, bang_nhom={})
     assert kh["roi_nhom"] == [{"rec": 1, "khoa": "EBM_X", "nhom": None}]
     assert kh["thieu"] == {} and kh["chua_phan_loai"] == [] and G.con_viec(kh)
+
+
+def test_ban_ghi_le_co_chu_y_chi_khoa_de_tai_khong_roi_nhom():
+    """16/12/2026: rec 7471 (bài tiếng Việt, không PMID/DOI) khai ở tệp bản ghi lẻ, chỉ mang khoá DE-TAI_* ⇒ không báo rời
+    nhóm. Khoá EBM thì vẫn báo dù có trong tệp bản ghi lẻ; bản ghi DE-TAI_* KHÔNG khai lẻ vẫn báo (thà báo thừa)."""
+    bg = {1: {"pmid": None, "khoa": ["DE-TAI_btm"]},              # lẻ có chủ ý, chỉ khoá đề tài ⇒ không báo
+          2: {"pmid": None, "khoa": ["DE-TAI_btm"]},              # không khai lẻ ⇒ vẫn báo
+          3: {"pmid": None, "khoa": ["EBM_X"]},                   # khai lẻ nhưng khoá EBM ⇒ vẫn báo
+          4: {"pmid": None, "khoa": ["DE-TAI_btm", "EBM_X"]}}     # trộn khoá ⇒ vẫn báo
+    le = {"1": {"tag": ["Nội tiết"]}, "3": {"tag": ["Tim mạch"]}, "4": {"tag": ["Tim mạch"]}}
+    kh = _ke_hoach(ban_ghi=bg, nhom=[], tag_hien_co={}, tag_le=le, bang_nhom={})
+    assert [m["rec"] for m in kh["roi_nhom"]] == [2, 3, 4]
+    assert 1 not in kh["chua_phan_loai"], "bản ghi lẻ đã phân loại — không báo chưa phân loại"
