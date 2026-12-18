@@ -1,11 +1,11 @@
 {
-  "sinh_luc": "2026-12-18T11:06:42",
+  "sinh_luc": "2026-12-18T11:28:13",
   "may": "Mac",
   "co_du_lieu_dashboard_that": true,
   "bo_dem": {
     "do_tuoi_chung_cu": {
       "ma_thoat": 0,
-      "stdout": "🟢 HỆ GIÁM SÁT còn hoạt động — gói mới nhất 18/12/2026\n   146 chủ đề · trung vị 1 ngày kể từ lần xem lại · 0 chủ đề quá 35 ngày\n   (12 bản tin gộp không tính vào các số trên — không thể làm mới thành một chủ đề; 0 bản quá 35 ngày)",
+      "stdout": "🟢 HỆ GIÁM SÁT còn hoạt động — gói mới nhất 18/12/2026\n   149 chủ đề · trung vị 1 ngày kể từ lần xem lại · 0 chủ đề quá 35 ngày\n   (12 bản tin gộp không tính vào các số trên — không thể làm mới thành một chủ đề; 0 bản quá 35 ngày)",
       "stderr": ""
     },
     "quyet_dinh_da_duyet": {
