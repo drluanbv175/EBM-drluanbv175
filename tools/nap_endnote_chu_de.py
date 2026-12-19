@@ -55,6 +55,7 @@ Dùng:
   python3 tools/nap_endnote_chu_de.py --cho-vao-nhom ["<tên nhóm>"]   # hàng chờ đưa vào nhóm đã có; có tên ⇒ hiện bài trong EndNote
   python3 tools/nap_endnote_chu_de.py --de-tai <mã đề tài> [--ap-dung] [--ten-nhom "NC · …"]
   python3 tools/nap_endnote_chu_de.py --tong-thuat EBM-Dashboards/tong_thuat/TT_<slug>.md [--ap-dung] [--ten-nhom "TT · …"]
+  python3 tools/nap_endnote_chu_de.py --hop-thu [--ap-dung]   # trích dẫn ĐÃ NHẬN của hòm thư Claude Duet → «Duet · <chủ đề>»
 ĐỀ TÀI NGHIÊN CỨU (25/10/2026): `--de-tai <mã>` đọc `medical-ebm-automation/exports/<mã>/DANH_MUC_TRICH_DAN_<mã>.json` (khoá
 `trich_dan[]`: id, pmid, doi) thay cho khối DATA của dashboard rồi đi ĐÚNG đường `nap_nhieu` (kiểm trùng, loại trừ, thùng rác,
 khoá ghi, nhóm theo group_id, gắn PDF từ kho chung). Nhóm mặc định «NC · <tên đề tài> (<mã>)», khoá chủ đề «DE-TAI_<mã>». KHÔNG
@@ -119,6 +120,8 @@ UNG_DUNG_MAC_DINH = "EndNote 2025"
 TIEN_TO_NHOM = "EBM · "
 TIEN_TO_NHOM_DE_TAI = "NC · "  # trích dẫn của một ĐỀ TÀI nghiên cứu (--de-tai, 25/10/2026) — tách khỏi nhóm chứng cứ «EBM · »
 TIEN_TO_NHOM_TONG_THUAT = "TT · "  # danh mục nguồn của một BÀI TỔNG THUẬT (--tong-thuat, 28/10/2026)
+TIEN_TO_NHOM_HOP_THU = "Duet · "  # trích dẫn ĐÃ NHẬN qua hòm thư Claude Duet (--hop-thu, 18/12/2026) — tách khỏi «EBM · »
+TIEN_TO_TEP_HOP_THU = "HOP-THU_"  # tên tệp GIẢ = khoá chủ đề của nhóm «Duet · …» (bảng nhom_theo_chu_de)
 EUTILS = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils"
 CROSSREF = "https://api.crossref.org/works/"
 LO_EFETCH = 150
@@ -536,6 +539,72 @@ def doc_tong_thuat(tep: Path) -> tuple[dict, Path]:
     khoa = re.sub(r"_\d{8}$", "", re.sub(r"^TT_", "", tep.stem)) or tep.stem
     tieu_de = m_tieu_de.group(1).strip() if m_tieu_de else khoa
     return {"meta": {"question": tieu_de}, "items": items}, Path(f"TONG-THUAT_{khoa}.json")
+
+
+# ── đọc trích dẫn ĐÃ NHẬN của hòm thư Claude Duet (18/12/2026) ─────────────────────────────────────
+
+def _ten_tep_hop_thu(slug: str) -> str:
+    """Khoá chủ đề an toàn làm tên tệp giả: bỏ ký tự đường dẫn/điều khiển (slug đã qua `xuat_obsidian.lam_sach_ten_tep` nên
+    thường không đổi)."""
+    s = re.sub(r"[\\/\x00-\x1f]", "_", str(slug or "")).strip() or "khong-ten"
+    return f"{TIEN_TO_TEP_HOP_THU}{s[:120]}.json"
+
+
+def nhom_hop_thu(so: dict | None) -> list[tuple[dict, Path]]:
+    """Sổ hòm thư `state/hop-thu-duet.json` (schema của `nhan_hop_thu_duet.dung_so`) → [(khối giống DATA của dashboard, tệp GIẢ
+    `HOP-THU_<chủ đề>.json`)] — MỘT phần tử mỗi chủ đề, theo thứ tự chủ đề. Hàm thuần.
+
+    CHỈ lấy gói `da_nhan` (đã qua cổng của `nhan_hop_thu_duet.py`: schema đóng · PII · chủ đề + mã khoảng trống/vấn đề thật ·
+    PMID/DOI đã xác minh) — gói chờ/từ chối không bao giờ vào EndNote. Trích dẫn trùng giữa các gói cùng chủ đề gộp làm một (giữ
+    lần đầu theo mã gói). Không đọc ghi chú tự do của gói (bản ghi EndNote lấy metadata lại từ PubMed/Crossref như mọi đường nạp).
+    Sổ hỏng/sai khuôn ⇒ KhongChayDuoc (không nạp gì); không có gói đã nhận ⇒ danh sách rỗng."""
+    if so is None:
+        raise KhongChayDuoc("chưa có sổ hòm thư (state/hop-thu-duet.json) — chạy tools/nhan_hop_thu_duet.py --ap-dung trước")
+    if not isinstance(so, dict) or so.get("schema") != "ebm.so_hop_thu_duet/1" or not isinstance(so.get("goi"), dict):
+        raise KhongChayDuoc("sổ hòm thư sai khuôn (cần schema ebm.so_hop_thu_duet/1, khoá «goi») — không nạp gì")
+    theo_chu_de: dict[str, list[dict]] = {}
+    da: dict[str, set] = {}
+    for ma, r in sorted(so["goi"].items()):
+        if not isinstance(r, dict) or r.get("trang_thai") != "da_nhan":
+            continue
+        g = r.get("goi") if isinstance(r.get("goi"), dict) else {}
+        slug = str(g.get("chu_de") or "").strip()
+        if not slug:
+            raise KhongChayDuoc(f"gói đã nhận {ma} thiếu chủ đề trong sổ — sổ hỏng, không nạp gì")
+        ds = theo_chu_de.setdefault(slug, [])
+        thay = da.setdefault(slug, set())
+        for i, t in enumerate(g.get("trich_dan") or [], 1):
+            if not isinstance(t, dict):
+                continue
+            pmid, doi = (str(t["pmid"]) if t.get("pmid") else None), (chuan_doi(t.get("doi")) if t.get("doi") else None)
+            khoa = {k for k in (f"pmid:{pmid}" if pmid else "", f"doi:{doi}" if doi else "") if k}
+            if not khoa or khoa & thay:
+                continue
+            thay |= khoa
+            ds.append({"id": f"{ma}#{i}", "pmid": pmid, "doi": doi})
+    return [({"meta": {"question": slug}, "items": items}, Path(_ten_tep_hop_thu(slug)))
+            for slug, items in sorted(theo_chu_de.items()) if items]
+
+
+def doc_so_hop_thu(tep: Path) -> dict | None:
+    """Đọc sổ hòm thư (CHỈ ĐỌC). Vắng ⇒ None; JSON hỏng ⇒ KhongChayDuoc (sổ hỏng không phải sổ rỗng)."""
+    if not tep.is_file():
+        return None
+    try:
+        return json.loads(tep.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, ValueError) as e:
+        raise KhongChayDuoc(f"không đọc được sổ hòm thư {tep.name}: {type(e).__name__}") from e
+
+
+def _tep_so_hop_thu(chi_dinh: str | None) -> Path:
+    """Sổ hòm thư: tham số → `<gốc dữ liệu>/state/hop-thu-duet.json` theo ĐÚNG luật gốc dữ liệu của `nhan_hop_thu_duet.py`."""
+    if chi_dinh:
+        return Path(chi_dinh).expanduser()
+    sp = importlib.util.spec_from_file_location("_x_nap_hop_thu", ROOT / "tools" / "xuat_obsidian.py")
+    x = importlib.util.module_from_spec(sp)
+    sys.modules["_x_nap_hop_thu"] = x
+    sp.loader.exec_module(x)
+    return Path(x.goc_du_lieu(None)) / "state" / "hop-thu-duet.json"
 
 
 # ── metadata: PubMed / Crossref ────────────────────────────────────────────────────────────────────
@@ -2249,6 +2318,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--tong-thuat", metavar="TEP_MD",
                     help="nạp mục «## Nguồn» của MỘT bài tổng thuật (EBM-Dashboards/tong_thuat/TT_….md) vào nhóm «TT · …»; "
                          "KHÔNG ghi tóm tắt tiếng Việt (chạy khô mặc định)")
+    ap.add_argument("--hop-thu", action="store_true",
+                    help="nạp trích dẫn ĐÃ NHẬN của hòm thư Claude Duet (state/hop-thu-duet.json) vào nhóm «Duet · <chủ đề>»; "
+                         "KHÔNG ghi tóm tắt tiếng Việt (chạy khô mặc định)")
+    ap.add_argument("--so-hop-thu", metavar="TEP_JSON", help="cùng --hop-thu: trỏ sổ khác (thử nghiệm)")
     ap.add_argument("--ap-dung", action="store_true", help="nạp thật vào EndNote (mặc định chạy khô)")
     ap.add_argument("--ten-nhom", help="đặt tên nhóm thay cho câu hỏi lâm sàng (chỉ khi một --file)")
     ap.add_argument("--xuat-xml", help="chỉ ghi tệp XML để nhập tay (máy không phải Mac)")
@@ -2301,6 +2374,16 @@ def main(argv: list[str] | None = None) -> int:
                                      or a.cho_vao_nhom is not None):
         print("✗ --tong-thuat không đi cùng --de-tai/--file/--tat-ca/--gan-kho/--tom-tat-vi/--tom-tat-thu-vien/--ghi-cau-hinh/"
               "--loai-tru/--cho-vao-nhom")
+        return MA_THAM_SO
+
+    if a.so_hop_thu and not a.hop_thu:
+        print("✗ --so-hop-thu chỉ đi cùng --hop-thu")
+        return MA_THAM_SO
+    if a.hop_thu and (a.de_tai is not None or a.tong_thuat is not None or a.file or a.tat_ca or a.gan_kho or a.tom_tat_vi
+                      or a.tom_tat_thu_vien or a.ghi_cau_hinh or a.loai_tru is not None or a.cho_vao_nhom is not None
+                      or a.kem_tong_hop or a.ten_nhom or a.xuat_xml):
+        print("✗ --hop-thu chạy riêng (không đi cùng --de-tai/--tong-thuat/--file/--tat-ca/--gan-kho/--tom-tat-vi/"
+              "--tom-tat-thu-vien/--ghi-cau-hinh/--loai-tru/--cho-vao-nhom/--kem-tong-hop/--ten-nhom/--xuat-xml)")
         return MA_THAM_SO
 
     if a.cho_vao_nhom is not None:
@@ -2395,6 +2478,26 @@ def main(argv: list[str] | None = None) -> int:
         a.khong_tom_tat = True
         print(f"Bài tổng thuật {Path(a.tong_thuat).name}: {len(data_tt['items'])} nguồn mang PMID/DOI · "
               "không ghi tóm tắt tiếng Việt")
+    if a.hop_thu:
+        try:
+            tep_so = _tep_so_hop_thu(a.so_hop_thu)
+            cap_hop_thu = nhom_hop_thu(doc_so_hop_thu(tep_so))
+        except KhongChayDuoc as e:
+            print(f"✗ {e}")
+            return MA_KHONG_CHAY
+        if not cap_hop_thu:
+            print("ℹ Sổ hòm thư Claude Duet chưa có gói đã nhận nào — không có gì để nạp.")
+            return MA_OK
+        bang_hop_thu = {str(gia): data for data, gia in cap_hop_thu}
+
+        def doc_data(p: Path) -> dict:
+            return bang_hop_thu[str(p)]
+
+        files = [gia for _, gia in cap_hop_thu]
+        # Gói hòm thư không có mục «ĐỌC NHANH» của dashboard ⇒ không ghi tóm tắt tiếng Việt (như --de-tai/--tong-thuat).
+        a.khong_tom_tat = True
+        print(f"Hòm thư Claude Duet: {sum(len(d['items']) for d, _ in cap_hop_thu)} trích dẫn đã nhận · "
+              f"{len(cap_hop_thu)} chủ đề · không ghi tóm tắt tiếng Việt")
     if a.tat_ca:
         if dash_goc is None:
             print("✗ không thấy thư mục EBM-Dashboards/ (bản sao trần?) — dùng --file")
@@ -2419,7 +2522,8 @@ def main(argv: list[str] | None = None) -> int:
         print("✗ --ten-nhom chỉ dùng với đúng một --file")
         return MA_THAM_SO
     # Đề tài: tệp giả không có thư mục thật — không đoán `toan_van_oa` cạnh thư mục đang đứng, dùng kho chung.
-    kho = xac_dinh_kho(a.kho_toan_van, dash_goc, [] if (a.de_tai is not None or a.tong_thuat is not None) else files)
+    kho = xac_dinh_kho(a.kho_toan_van, dash_goc,
+                       [] if (a.de_tai is not None or a.tong_thuat is not None or a.hop_thu) else files)
 
     if a.xuat_xml:
         # Đường cho máy không phải Mac: một tệp XML để nhập tay; không đính PDF (không có đường vào thư viện).
@@ -2564,7 +2668,8 @@ def main(argv: list[str] | None = None) -> int:
         return MA_KHONG_CHAY if bc is None or bc.get("loi") else MA_OK
 
     tien_to = (TIEN_TO_NHOM_DE_TAI if a.de_tai is not None
-               else TIEN_TO_NHOM_TONG_THUAT if a.tong_thuat is not None else TIEN_TO_NHOM)
+               else TIEN_TO_NHOM_TONG_THUAT if a.tong_thuat is not None
+               else TIEN_TO_NHOM_HOP_THU if a.hop_thu else TIEN_TO_NHOM)
     tong_hop = None
     if a.kem_tong_hop:
         th_mod = _nap_tong_hop()
@@ -2579,7 +2684,7 @@ def main(argv: list[str] | None = None) -> int:
         # mỗi trích dẫn vừa nạp có ngay tóm tắt thực hành tiếng Việt
         chay_tom_tat(endnote, files, kho, True, chua_xac_minh=a.chua_xac_minh, bo_qua=bo_qua_tom_tat())
     if a.ap_dung and endnote is not None and any(b.get("thieu_toan_van") for b in ket_qua):
-        nguon = "--pmid <PMID…>" if (a.de_tai is not None or a.tong_thuat is not None) else "--file <dashboard>"
+        nguon = "--pmid <PMID…>" if (a.de_tai is not None or a.tong_thuat is not None or a.hop_thu) else "--file <dashboard>"
         print("Toàn văn còn thiếu — làn kế tiếp, rồi chạy lại lệnh này để gắn PDF mới vào nhóm:\n"
               f"  1. python3 tools/gom_toan_van_dashboard.py {nguon} --unpaywall   (bản truy cập mở)\n"
               "  2. python3 tools/doc_toan_van_co_nguoi.py --pmid <PMID…>   (bài thuê bao: làn Chrome có uỷ quyền,\n"
