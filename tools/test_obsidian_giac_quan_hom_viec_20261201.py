@@ -98,6 +98,8 @@ def _vault_voi_manifest(tmp_path: Path, tao_luc: str, cong_luc: str | None = Non
         mf["dong_chay"] = {"van_tay": X.van_tay_dong_chay(tmp_path / "goc")}
     if X.VD is not None:                               # lớp «Hồ sơ vấn đề lâm sàng» có sẵn, đúng khuôn hiện hành (05/12/2026)
         mf["van_de"] = {"phien_ban": X.VD.PHIEN_BAN}
+    if X.KN is not None:                               # trang «Bản đồ kết nối chứng cứ» có sẵn (20/12/2026): cùng lý do
+        mf["tep"][X.DUONG_KET_NOI_TRANG] = "0" * 16
     mf.update(ghi_de)
     (vault / X.TEN_MANIFEST).write_text(json.dumps(mf), encoding="utf-8")
     return vault
