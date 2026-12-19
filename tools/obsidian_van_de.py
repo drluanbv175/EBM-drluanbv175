@@ -83,7 +83,7 @@ def _nap_chuan_trinh_bay():
 TBC = _nap_chuan_trinh_bay()
 
 THU_MUC = "00 Vấn đề lâm sàng"
-PHIEN_BAN = 5                  # đổi khuôn trang hồ sơ ⇒ tăng số này (manifest `van_de.phien_ban`) — KHÔNG đụng PHIEN_BAN_KHUON chung
+PHIEN_BAN = 6                  # đổi khuôn trang hồ sơ ⇒ tăng số này (manifest `van_de.phien_ban`) — KHÔNG đụng PHIEN_BAN_KHUON chung
 CUNG_CO_KIEM_CHUNG = "Cần bác sĩ kiểm chứng"
 CHUA_XEP = "Chưa xếp chuyên khoa"
 BAN_TIN = "Bản tin cập nhật và công cụ"
@@ -972,10 +972,11 @@ def _nhan_ban(slug: str) -> str:
 
 
 def trang(v: VanDe, ten_trang: str, ten_kt: str = "", ten_de_xuat: str = "", ten_ck: dict | None = None,
-          ten_trang_dau: str = "00 Bắt đầu") -> list[str]:
+          ten_trang_dau: str = "00 Bắt đầu", lap_luan: str = "") -> list[str]:
     """Thân trang hồ sơ của MỘT vấn đề (không gồm khung YAML). `ten_ck` = {chuyên khoa: tên trang chuyên khoa EndNote} để nối.
     Bố cục đánh số theo `MUC`, có mục lục bấm được; mọi dữ kiện nhiều trường đặt trong BẢNG, mỗi trường một hàng. Liên kết tới ghi
-    chú khác viết dạng `[[…]]`; lượt sinh đổi sang liên kết Markdown chuẩn bằng `doi_lien_ket` (biết đường dẫn thật của cả vault)."""
+    chú khác viết dạng `[[…]]`; lượt sinh đổi sang liên kết Markdown chuẩn bằng `doi_lien_ket` (biết đường dẫn thật của cả vault).
+    `lap_luan`: đường dẫn trong vault của sơ đồ lập luận (canvas, lớp bản đồ kết nối 20/12/2026); "" ⇒ không có liên kết."""
     dut = cho_dut(v)
     d = dem(v)
     ten_ck = ten_ck or {}
@@ -987,6 +988,9 @@ def trang(v: VanDe, ten_trang: str, ten_kt: str = "", ten_de_xuat: str = "", ten
     L.append("**Mục lục:** " + " · ".join(lien_md(t, neo(t)) for t in muc))
     L.append("")
     nhanh = ["[[%s|Trang đầu]]" % ten_trang_dau, "[[%s|Hồ sơ chứng cứ đầy đủ]]" % v.slug]
+    if lap_luan:
+        # canvas không phải ghi chú .md nên `doi_lien_ket` không đổi được ⇒ viết thẳng liên kết Markdown tương đối
+        nhanh.append(lien_md("🗺 Sơ đồ lập luận", ma_hoa_duong(posixpath.relpath(lap_luan, THU_MUC))))
     if ten_de_xuat and v.kts:
         nhanh.append("[[%s|Đề xuất nghiên cứu cho khoảng trống]]" % ten_de_xuat)
     L += ["**Liên kết nhanh:** " + " · ".join(nhanh), ""]

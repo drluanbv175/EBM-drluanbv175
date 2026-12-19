@@ -909,6 +909,8 @@ def test_da_cu_bao_cu_khi_chua_co_trang_ban_do(tmp_path):
         mf["tep"][X.DUONG_KHOANG_TRONG] = mf["tep"][X.DUONG_DE_XUAT] = "0" * 16
     if X.VD is not None:                               # lớp «Hồ sơ vấn đề lâm sàng» có sẵn, đúng khuôn hiện hành (05/12/2026)
         mf["van_de"] = {"phien_ban": X.VD.PHIEN_BAN}
+    if X.KN is not None:                               # trang «Bản đồ kết nối chứng cứ» có sẵn (20/12/2026): cùng lý do
+        mf["tep"][X.DUONG_KET_NOI_TRANG] = "0" * 16
     (vault / X.TEN_MANIFEST).write_text(json.dumps(mf), encoding="utf-8")
     cu, vi_sao = X.da_cu(vault, goc, dt.datetime(2026, 12, 2, 11, 0, 0))
     assert cu is True and "bản đồ tổng quan" in vi_sao

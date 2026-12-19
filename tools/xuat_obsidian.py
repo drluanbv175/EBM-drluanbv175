@@ -294,6 +294,15 @@ try:
 except Exception:  # noqa: BLE001
     VD = None
 
+# Bản đồ kết nối chứng cứ (20/12/2026, bác sĩ: «…xây dựng bản đồ kết nối chứng cứ đã hoàn thiện và thể hiện được tính tư duy logic và
+# khoa học» · «Đưa vào hệ thống»): chuỗi lập luận câu hỏi → chứng cứ → thẩm định → quyết định → trạng thái tri thức → thực hành /
+# câu hỏi mở → nghiên cứu ↺ của TỪNG vấn đề (canvas) + bản đồ tổng nối các vấn đề chung nguồn + trang kiểm tra logic
+# (`tools/obsidian_ket_noi.py`, hàm thuần). Cần lớp hồ sơ vấn đề và lớp khoảng trống; không nạp được ⇒ TẮT lớp này, lượt sinh vẫn chạy.
+try:
+    KN = nap_module(Path(__file__).with_name("obsidian_ket_noi.py"), "obsidian_ket_noi")
+except Exception:  # noqa: BLE001
+    KN = None
+
 # Máy chủ ghi vault + bản xung đột OneDrive (12/12/2026, nhóm A — bác sĩ: «Làm cả A đến F»): vault trong OneDrive mà khoá chống chạy
 # song song chỉ là khoá CỤC BỘ từng máy ⇒ chỉ máy chủ khai ở `.ebm-vault-may-chu.json` được ghi; máy khác hạ xuống chạy khô và báo
 # (`tools/obsidian_may_chu.py`, cờ `EBM_VAULT_MAY_CHU`: bao mặc định · chan khi bác sĩ duyệt · tat). Bản xung đột chỉ được LIỆT KÊ.
@@ -1620,7 +1629,8 @@ def dung_chi_muc(cac_chu_de: list[ChuDe], khong: list[dict], hub: dict, dem_rut:
                  hom_nay: dt.date, ten_map: dict | None = None, pb: dict | None = None,
                  de_tai: list | None = None, co_lop_cu: bool = False, co_ban_do: bool = False,
                  co_dong_bo: bool = False, co_chuyen_khoa: bool = False, co_dong_chay: bool = False,
-                 van_de: tuple | None = None, xung_dot: list | None = None, co_quet_xung_dot: bool = False) -> dict[str, str]:
+                 van_de: tuple | None = None, xung_dot: list | None = None, co_quet_xung_dot: bool = False,
+                 co_ket_noi: bool = False) -> dict[str, str]:
     """Các trang chỉ mục + trang đầu. Mọi thứ tất định theo dữ liệu (không in giờ chạy) để chạy lại không đổi tệp.
     `de_tai` (lớp nghiên cứu đã đo) hiện số đề tài ở bảng số liệu; `co_lop_cu` giữ liên kết tới chỉ mục đề tài khi lượt này
     không đo được lớp đó nhưng lần trước đã có."""
@@ -1757,6 +1767,9 @@ def dung_chi_muc(cac_chu_de: list[ChuDe], khong: list[dict], hub: dict, dem_rut:
     co_de_tai = de_tai is not None or co_lop_cu
     bat_dau = ((["- [[%s]] — **toàn cảnh**: các chủ đề xếp thành nhóm chung nguồn, nguồn cầu nối, đề tài nghiên cứu chạm tới phần nào (có bản đồ Canvas)."
                  % BD.TEN_TRANG] if co_ban_do and BD is not None else [])
+             + (["- [[%s]] — **chuỗi lập luận**: mỗi vấn đề một sơ đồ câu hỏi → chứng cứ → thẩm định → quyết định → thực hành / câu "
+                 "hỏi mở → nghiên cứu ↺; bản đồ tổng nối các vấn đề chung nguồn; trang kiểm tra logic." % KN.TEN_TRANG]
+                if co_ket_noi and KN is not None else [])
              + (["- [[%s]] — **dòng chảy chứng cứ**: sáu khâu tạo chứng cứ → thẩm định → khuyến cáo → điểm khám → người bệnh → "
                  "nghiên cứu, đo trên kho thật; khoảng trống của từng khâu và hàng lấp theo thẩm quyền." % DCC.TEN_TRANG]
                 if co_dong_chay and DCC is not None else [])
@@ -1801,6 +1814,8 @@ def dung_chi_muc(cac_chu_de: list[ChuDe], khong: list[dict], hub: dict, dem_rut:
                  + (["- **Có gì mới** → [[%s]]." % TD.TEN_TRANG] if TD is not None else [])
                  + (["- **Đề tài nghiên cứu của tôi đang ở đâu** → [[%s]]." % NC.TEN_CHI_MUC] if co_de_tai and NC is not None else [])
                  + (["- **Toàn kho đứt ở khâu nào** → [[%s]]." % DCC.TEN_TRANG] if co_dong_chay and DCC is not None else [])
+                 + (["- **Một vấn đề được lập luận từ chứng cứ thế nào, nối với vấn đề nào** → [[%s]]." % KN.TEN_TRANG]
+                    if co_ket_noi and KN is not None else [])
                  + [""])
         L.extend(VD.phan_van_de(ds_vd, ten_vd))
         L.extend(["## " + VD.TIEU_DE_PHU_LUC, "",
@@ -1871,6 +1886,7 @@ def trich_theo_hub(de_tai: list | None, de_tai_cu: dict | None) -> dict:
 
 
 DUONG_BAN_DO_TRANG = "%s/%s.md" % (THU_MUC_CHI_MUC, BD.TEN_TRANG if BD is not None else "Bản đồ tổng quan")
+DUONG_KET_NOI_TRANG = "%s/%s.md" % (THU_MUC_CHI_MUC, KN.TEN_TRANG if KN is not None else "Bản đồ kết nối chứng cứ")
 DUONG_BAN_DO_CHU_DE = "%s/%s.canvas" % (THU_MUC_CHI_MUC, BD.TEN_CANVAS_CHU_DE if BD is not None else "Bản đồ chủ đề")
 DUONG_BAN_DO_DE_TAI = "%s/%s.canvas" % (NC.THU_MUC if NC is not None else "02 Nghiên cứu",
                                        BD.TEN_CANVAS_DE_TAI if BD is not None else "Bản đồ đề tài")
@@ -2386,7 +2402,69 @@ def lien_trang_dau(ten: str, duong: str) -> str:
     return VD.lien_md(ten, VD.ma_hoa_duong(duong))
 
 
-def tep_van_de(van_de: list, ten: dict, mo_hinh_ck: dict | None) -> dict[str, str]:
+def vao_ket_noi(van_de: list, ten: dict, kt: dict, de_tai: list | None, trich: dict) -> tuple:
+    """Đầu vào THUẦN của lớp bản đồ kết nối: (VanDeKN…, DeTaiKN… | None). Chép trường của `VD.VanDe` đã dựng (không đọc lại
+    Markdown); trạng thái tri thức = `KT.trang_thai` của CÙNG mục lớp khoảng trống; tầng thiết kế = `VD._loai_thiet_ke` (cùng luật
+    với hồ sơ vấn đề); chỗ đứt sáu khâu = `VD.cho_dut`. Đề tài: số nguồn chung theo khoá hub đã chuẩn hoá (`trich`, kể cả khoá DOI
+    phụ); `de_tai` None (lớp nghiên cứu không đo được) ⇒ None."""
+    tt: dict = {}
+    for cdv in kt["chu_de"]:
+        for m in cdv.muc:
+            tt[(cdv.slug, m.idx)] = KT.trang_thai(m)
+    nhan_khau = {k: "%s %s" % (so, t) for k, so, t, _ in VD.KHAU}
+    nhan_loai = {k: v[1] for k, v in KT.LOAI.items()}
+    ds, khoa_vd = [], {}
+    for v in van_de:
+        muc, khoa = [], set()
+        for m in v.muc:
+            kh = khoa_hub(m.pmid, m.doi) if (m.pmid or m.doi) else None
+            if kh:
+                khoa.add(kh)
+                if m.pmid and m.doi:
+                    khoa.add(khoa_hub("", m.doi))
+            thieu = tuple(t for t, gt in (("Nguồn", m.nguon), ("Thiết kế", m.thiet_ke), ("Quần thể", m.quan_the),
+                                          ("GRADE", m.grade), ("Quyết định", m.dec)) if not str(gt or "").strip())
+            muc.append(KN.MucKN(so=m.idx, ma=VD.ma_hien(m), tieu_de=m.tieu_de, tang=VD._loai_thiet_ke(m.thiet_ke), grade=m.grade,
+                                dec=m.dec, trang_thai=tt.get((v.slug, m.idx), "khac"), ho_so=m.ho_so,
+                                khoa=("pmid:" + m.pmid) if m.pmid else (("doi:" + m.doi.lower()) if m.doi else ""), rut=m.rut,
+                                co_hieu_so=bool(str(m.loi_ich or "").strip()), neo=VD.tieu_de_the(m), thieu=thieu))
+        khoa_vd[v.slug] = khoa
+        dut = VD.cho_dut(v)
+        thieu_khau = tuple((nhan_khau[k], x[2]) for k in sorted(dut) for x in dut[k] if x[0] == VD.DUT)
+        etd = tuple((k, VD.STRENGTH.get(t, t) if k == "strength" else t) for k, t in v.etd)
+        ds.append(KN.VanDeKN(slug=v.slug, ten=ten[v.slug], cau_hoi=v.cau_hoi, chuyen_khoa=v.chuyen_khoa, cap_nhat=v.cap_nhat,
+                             pico=v.pico, ket_luan=tuple(VD.tach_cau(v.ket_luan)), nen_lam=v.nen_lam, khong_nen=v.khong_nen,
+                             co_do=v.co_do, etd=etd, muc=tuple(muc),
+                             khau_dut=tuple(nhan_khau[k] for k in VD.khau_theo_muc(dut, VD.DUT)),
+                             khau_cho=tuple(nhan_khau[k] for k in VD.khau_theo_muc(dut, VD.CHO)), thieu=thieu_khau,
+                             cau_hoi_mo=tuple((h, td, " · ".join(nhan_loai.get(x, x) for x in loai)) for h, loai, _i, td in v.kts),
+                             so_ban=v.so_ban))
+    if de_tai is None:
+        return ds, None
+    dts = []
+    for d in de_tai:
+        cua = {k for k, ma in trich.items() if d.ma in ma}
+        chung = tuple(sorted((s, len(ks & cua)) for s, ks in khoa_vd.items() if ks & cua))
+        dts.append(KN.DeTaiKN(ten=NC.ten_tep(d.ma), tieu_de=str(d.tieu_de or ""), khau=str(d.khau_dang_mo or ""), chung=chung))
+    return ds, dts
+
+
+def tep_ket_noi(kq) -> dict[str, str]:
+    """Các tệp của lớp bản đồ kết nối: trang giải thích + trang kiểm tra (khung YAML chung) + canvas tổng + canvas từng vấn đề."""
+    tm = THU_MUC_CHI_MUC
+    goc = {"ebm_sinh_tu_dong": True, "ebm_khuon": PHIEN_BAN_KHUON}
+    trang = [khung_yaml(dict(goc, loai="chi-muc-ket-noi", **kq.so_lieu, can_bac_si_kiem_chung=True, tags=["ebm/chi-muc"])), ""]
+    kiem = [khung_yaml(dict(goc, loai="kiem-tra-logic", du_lieu_den=kq.so_lieu["du_lieu_den"], can_bac_si_kiem_chung=True,
+                            tags=["ebm/chi-muc"])), ""]
+    ra = {DUONG_KET_NOI_TRANG: "\n".join(trang + list(kq.than_trang) + _cuoi()) + "\n",
+          "%s/%s.md" % (tm, KN.TEN_KIEM): "\n".join(kiem + list(kq.than_kiem) + _cuoi()) + "\n",
+          KN.duong_tong(tm): kq.canvas_tong}
+    for ten, van in sorted(kq.canvas_lap_luan.items()):
+        ra[KN.duong_lap_luan(tm, ten)] = van
+    return ra
+
+
+def tep_van_de(van_de: list, ten: dict, mo_hinh_ck: dict | None, co_lap_luan: bool = False) -> dict[str, str]:
     """Các trang hồ sơ vấn đề ở «00 Vấn đề lâm sàng» (một trang mỗi chủ đề hiện hành)."""
     ten_ck = {c["ten"]: c["trang"] for c in (mo_hinh_ck or {}).get("chuyen_khoa") or [] if c.get("trang")}
     ra = {}
@@ -2394,7 +2472,8 @@ def tep_van_de(van_de: list, ten: dict, mo_hinh_ck: dict | None) -> dict[str, st
     for v in van_de:
         L = [khung_yaml(VD.truong_yaml(v, PHIEN_BAN_KHUON)), ""]
         L.extend(VD.trang(v, ten[v.slug], ten_kt=KT.TEN_TRANG if KT is not None else "",
-                          ten_de_xuat=KT.TEN_TRANG_DE_XUAT if KT is not None else "", ten_ck=ten_ck, ten_trang_dau=TEN_TRANG_DAU[:-3]))
+                          ten_de_xuat=KT.TEN_TRANG_DE_XUAT if KT is not None else "", ten_ck=ten_ck, ten_trang_dau=TEN_TRANG_DAU[:-3],
+                          lap_luan=KN.duong_lap_luan(THU_MUC_CHI_MUC, ten[v.slug]) if co_lap_luan else ""))
         ra["%s/%s.md" % (VD.THU_MUC, ten[v.slug])] = "\n".join(L).rstrip() + "\n"
     return ra
 
@@ -2589,6 +2668,7 @@ def dung_ban_sao(cac_chu_de: list[ChuDe], khong: list[dict], nguon_rut: NguonRut
     van_de = None
     mo_hinh_ck = None
     vd_ten: dict = {}
+    co_kn = False
     if VD is not None:
         if co_ck:
             ten_dt = {d.ma: NC.ten_tep(d.ma) for d in de_tai} if (NC is not None and de_tai is not None) else {}
@@ -2596,15 +2676,24 @@ def dung_ban_sao(cac_chu_de: list[ChuDe], khong: list[dict], nguon_rut: NguonRut
                                          de_tai=ten_dt)
         vd_ds = vao_van_de(cac_chu_de, pb, nguon_rut, ten_map, kt, dc, mo_hinh_ck)
         # tên trang hồ sơ phải DUY NHẤT trong cả vault (liên kết Obsidian phân giải theo tên) ⇒ dựng SAU mọi lớp khác
-        da_dung = {Path(k).stem for k in ra} | {TEN_TRANG_DAU[:-3]} | set(TEN_CHI_MUC_CO_DINH)
+        da_dung = ({Path(k).stem for k in ra} | {TEN_TRANG_DAU[:-3]} | set(TEN_CHI_MUC_CO_DINH)
+                   | ({KN.TEN_TRANG, KN.TEN_KIEM} if KN is not None else set()))
         vd_ten = VD.dat_ten(vd_ds, da_dung)
-        ra.update(tep_van_de(vd_ds, vd_ten, mo_hinh_ck))
+        co_kn = KN is not None and kt is not None
+        ra.update(tep_van_de(vd_ds, vd_ten, mo_hinh_ck, co_lap_luan=co_kn))
         van_de = (vd_ds, vd_ten)
     ra.update(dung_chi_muc(cac_chu_de, khong, hub, dem_rut, nguon_rut, hom_nay, ten_map, pb,
                            de_tai=de_tai if NC is not None else None, co_lop_cu=bool(de_tai_cu), co_ban_do=kq_bd is not None,
                            co_dong_bo=co_dong_bo, co_chuyen_khoa=co_ck, co_dong_chay=dc is not None, van_de=van_de,
-                           xung_dot=xung_dot, co_quet_xung_dot=co_quet_xung_dot))
+                           xung_dot=xung_dot, co_quet_xung_dot=co_quet_xung_dot, co_ket_noi=co_kn))
     ten_hien = ten_hien_chu_de(cac_chu_de, pb, vd_ten)
+    if co_kn:
+        # SAU tên trang vấn đề và tên hiển thị chủ đề, TRƯỚC khi đổi liên kết của trang đầu (để `[[Bản đồ kết nối chứng cứ]]` thành
+        # liên kết Markdown như mọi lớp khác); thẻ canvas qua CÙNG cửa ra chữ với ghi chú .md
+        kn_vd, kn_dt = vao_ket_noi(vd_ds, vd_ten, kt, de_tai if NC is not None else None, trich)
+        ra.update(tep_ket_noi(KN.dung_lop(kn_vd, kn_dt, thu_muc=THU_MUC_CHI_MUC, ten_de_xuat=KT.TEN_TRANG_DE_XUAT,
+                                          nhan_trang_thai={**{k: (x[0], x[1]) for k, x in KT.LOAI.items()}, **KT.KHAC},
+                                          chu=lambda t: TBC.chuan_hoa_md(gan_ten_lien_ket(t, ten_hien)))))
     if van_de is not None:
         # hồ sơ vấn đề + trang đầu: `[[…]]` ⇒ liên kết Markdown chuẩn (bấm được ở mọi trình xem; Obsidian phân giải đường dẫn tương đối)
         duong = VD.ban_do_duong(ra)
@@ -3021,6 +3110,8 @@ def da_cu(vault: Path, goc: Path, bay_gio: dt.datetime) -> tuple[bool, str]:
             return True, "sổ hòm thư Claude Duet chưa có hoặc đã đổi (%s)" % HTD.THU_MUC_VAULT
     if VD is not None and (mf.get("van_de") or {}).get("phien_ban") != VD.PHIEN_BAN:
         return True, "lớp hồ sơ vấn đề lâm sàng chưa có hoặc đã đổi khuôn (%s)" % VD.THU_MUC
+    if KN is not None and VD is not None and KT is not None and DUONG_KET_NOI_TRANG not in tep_mf:
+        return True, "bản đồ kết nối chứng cứ chưa có (%s)" % DUONG_KET_NOI_TRANG
     if DCC is not None:
         if DUONG_DONG_CHAY not in tep_mf:
             return True, "trang dòng chảy chứng cứ chưa có (%s)" % DUONG_DONG_CHAY
