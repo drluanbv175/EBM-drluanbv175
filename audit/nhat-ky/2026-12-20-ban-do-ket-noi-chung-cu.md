@@ -68,6 +68,29 @@ Các phép kiểm B là phép đo để bác sĩ xem, không phải phán quyế
 - Dữ liệu giả manifest «tươi» của sáu bộ test `da_cu` cũ được thêm trang mới. Chỉ sửa dữ liệu giả, không nới khẳng định.
 - Bộ test Obsidian: 995 đạt, 2 bỏ qua.
 
+## Sự cố OneDrive trên bản dựng tay (bác sĩ báo cùng ngày)
+
+OneDrive hiện hộp thoại «A File Can't Be Synced — Another file in the same location has the same name or has different
+capitalization» cho tệp «Ghi chú của tôi/Bản đồ kết nối chứng cứ/Lập luận/Tiên lượng người loãng xương hoặc đã gãy xương do yếu
+xương theo dõi ngoại trú.canvas».
+
+Đo bằng `URLResourceValues` của File Provider (`ubiquitousItemIsUploaded`, `ubiquitousItemUploadingError`):
+
+| Đo | Kết quả |
+|---|---|
+| Toàn vault | 4.568 tệp đã lên OneDrive |
+| Lỗi tải lên | 1, ở `.claude/state/session-events.jsonl` (lỗi mạng tạm của nhật ký phiên, không phải nội dung) |
+| Thư mục bản dựng tay | 184/184 tệp đã lên; mất đúng 1 tệp: tệp bị báo lỗi, 175/176 sơ đồ còn lại |
+
+- Không có tên nào trùng khi bỏ hoa/thường và chuẩn hoá NFC. Không có biến thể tên nào của tệp này xuất hiện trong lịch sử phiên.
+- Nguyên nhân khả dĩ nhất: bản dựng tay ghi đè 179 tệp tại chỗ nhiều lượt liên tiếp trong khi OneDrive còn đang tải lên.
+- Lớp hệ thống không có rủi ro này:
+  - tên tệp do `obsidian_van_de.dat_ten` đặt, duy nhất theo NFC + không phân biệt hoa/thường;
+  - ghi nguyên tử (`ghi_nguyen_tu`);
+  - chỉ ghi tệp có đổi theo manifest.
+- Thêm khẳng định vào test tích hợp: mọi đường dẫn vault sinh ra phải khác nhau theo NFC + casefold.
+- Sau khi ghi vault thật, kiểm trạng thái tải lên của mọi tệp của lớp.
+
 ## Còn hở (nói thật)
 
 - Bản dựng tay cũ vẫn nằm trong «Ghi chú của tôi/Bản đồ kết nối chứng cứ/». Hệ không ghi vào thư mục này (KN-03); xoá hay giữ là

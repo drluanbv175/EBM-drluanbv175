@@ -22,6 +22,7 @@ import importlib.util
 import json
 import re
 import sys
+import unicodedata
 from collections import Counter
 from pathlib import Path
 
@@ -311,6 +312,10 @@ def test_dung_ban_sao_sinh_lop_tat_dinh_lien_ket_dung():
     so_vd = len([k for k in a if k.startswith(VD.THU_MUC + "/")])
     assert so_vd == 3 and len([k for k in lop if "/%s/" % K.THU_MUC_LAP_LUAN in k]) == so_vd, "mỗi vấn đề một sơ đồ lập luận"
     assert X.DUONG_KET_NOI_TRANG in lop and "%s/%s.md" % (TM, K.TEN_KIEM) in lop and K.duong_tong(TM) in lop
+    # OneDrive và ổ macOS không phân biệt hoa/thường, gộp NFC/NFD: hai đường trùng khoá ⇒ «A File Can't Be Synced»
+    # (bác sĩ báo 20/12/2026 trên bản dựng tay). Mọi tệp vault sinh ra phải khác nhau theo khoá đó.
+    khoa = Counter(unicodedata.normalize("NFC", k).casefold() for k in a)
+    assert not [k for k, n in khoa.items() if n > 1], "đường dẫn trùng khi bỏ hoa/thường + chuẩn hoá Unicode"
     for k, v in lop.items():
         if k.endswith(".canvas"):
             _hop_le(v)
