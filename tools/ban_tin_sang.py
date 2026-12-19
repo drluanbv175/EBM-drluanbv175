@@ -11,9 +11,10 @@ thể đổi thực hành không vào hàng chờ cập nhật chứng cứ.
 
 LẤY DỮ LIỆU
 ===========
-Python KHÔNG gọi được MCP và URL artifact là riêng tư ⇒ lượt hằng ngày là một phiên Claude theo lịch
-(`sync/scheduled-tasks/ebm-ban-tin-sang/SKILL.md`): đọc `data.json` bằng `mcp__claude-artifacts__read_file`, ghi NGUYÊN VĂN vào
-`state/ban-tin-sang/vao.json`, rồi chạy công cụ này. Công cụ KHÔNG sửa routine cloud, KHÔNG ghi vào artifact.
+Python KHÔNG gọi được MCP và URL artifact là riêng tư ⇒ chạy KHI BÁC SĨ YÊU CẦU («cập nhật tin tức y khoa»): phiên Claude
+đọc `data.json` bằng `mcp__claude-artifacts__read_file`, ghi NGUYÊN VĂN vào `state/ban-tin-sang/vao.json`, rồi chạy công cụ này.
+KHÔNG có tác vụ lịch trên Mac (bác sĩ 20/12/2026: «Tác vụ tin tức y khoa dùng cho Widget trên Iphone của tôi chứ không cần trên
+Macbook này») — bản tin hằng ngày là việc của routine cloud + widget iPhone. Công cụ KHÔNG sửa routine cloud, KHÔNG ghi vào artifact.
 
 LÀM GÌ (một lượt, mặc định CHẠY THỬ — `--ghi` mới ghi)
 =====================================================
@@ -677,7 +678,7 @@ def main(argv: list[str] | None = None) -> int:
     _ep_utf8()
     ap = argparse.ArgumentParser(description="Đồng bộ Bản tin y học sáng thành ứng viên chưa thẩm định.")
     nguon = ap.add_mutually_exclusive_group(required=True)
-    nguon.add_argument("--tep", help="tệp data.json của artifact (lượt lịch ghi ở state/ban-tin-sang/vao.json)")
+    nguon.add_argument("--tep", help="tệp data.json của artifact (phiên Claude ghi ở state/ban-tin-sang/vao.json)")
     nguon.add_argument("--tu-stdin", action="store_true", help="đọc JSON từ stdin")
     ap.add_argument("--online", action="store_true", help="tải url + tra Crossref/Scite (mặc định ngoại tuyến)")
     ap.add_argument("--ghi", action="store_true", help="ghi bản gốc, ứng viên, hàng chờ, báo cáo (mặc định chạy thử)")
