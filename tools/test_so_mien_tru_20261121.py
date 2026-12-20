@@ -448,3 +448,41 @@ def test_anh_chup_ghi_so_cong_chan_va_no(tmp_path):
     dong = json.loads(tep.read_text(encoding="utf-8"))["lich_su"][-1]
     assert dong["cong_chan"] == 0 and dong["no_trong_han"] == 1
 
+
+
+# ───────────── gói quyết định đủ tài liệu xem trước (NTD-00, 20/12/2026) ─────────────
+
+def _nap_ntd():
+    sp = importlib.util.spec_from_file_location("ntd_so_mien_tru", M.TOOLS / "nguyen_tac_duyet.py")
+    N = importlib.util.module_from_spec(sp)
+    sp.loader.exec_module(N)
+    return N
+
+
+def test_moi_dong_viec_kem_xem_truoc_dat_tieu_chi_dat_canh(tmp_path):
+    """Hòm việc 20/12 đo gói «cổng provenance» CHƯA sẵn sàng vì thiếu tài liệu để đọc/so trước khi quyết. Cả ba loại
+    dòng (chặn · nợ · kế thừa) phải kèm lệnh xem trước chạy khô, và tiêu chí `dat_canh` THẬT chấm «đạt»."""
+    (tmp_path / "a").mkdir()
+    dash = _kho(tmp_path / "a", {
+        _ten("VanDeCuThe", "BenhB_DieuTri", "20261026"): _html(ST_CHI_CO),
+        _ten("VanDeCuThe", "BenhC_ChanDoan", "20261105"): _html(ST_CO_GHI),
+    }, muc={"BenhC": "Bệnh C"}, watchlist=["Bệnh C"])
+    viec, *_ = M.giac_quan(dash=dash, cac_repo={"goc": None}, tep_state=tmp_path / "s.json", hom_nay=HOM_NAY)
+    (tmp_path / "b").mkdir()
+    viec_no, *_ = M.giac_quan(dash=_kho_no(tmp_path / "b", "2026-12-21"), cac_repo={"goc": None},
+                              tep_state=tmp_path / "s2.json", hom_nay=HOM_NAY)
+    tat_ca = viec + viec_no
+    assert {v[0] for v in tat_ca} == {1, 2, 3}, "đủ ba loại dòng: chặn (1) · nợ (2) · kế thừa (3)"
+    N = _nap_ntd()
+    dat_canh = N.TIEU_CHI["dat_canh"][1]
+    for uu, _ai, chu, lenh in tat_ca:
+        assert "python3 tools/so_mien_tru.py --khong-ghi" in chu, f"dòng ưu tiên {uu} thiếu lệnh xem trước"
+        ket, _ = dat_canh({"viec": chu, "lenh": lenh, "goi": {}})
+        assert ket == "đạt", f"dòng ưu tiên {uu}: gói chưa có tài liệu xem trước"
+
+
+def test_lenh_xem_truoc_chay_that_khong_ghi_anh_chup():
+    """Lệnh xem trước phải CÓ THẬT: cờ --khong-ghi được khai trong argparse của chính công cụ (khớp dòng thi hành)."""
+    nguon = _TEP.read_text(encoding="utf-8")
+    dong = [d for d in nguon.splitlines() if not d.lstrip().startswith("#") and 'add_argument("--khong-ghi"' in d]
+    assert dong, "cờ --khong-ghi không còn ⇒ lệnh xem trước trong hòm việc gãy"
