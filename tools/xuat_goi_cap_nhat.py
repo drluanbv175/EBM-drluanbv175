@@ -617,6 +617,24 @@ def _chay_cong(py: str, dash: Path, co_online: bool, result: dict,
               " TUYỆT ĐỐI không nâng `gradeLevel` — đó là lỗi tự gán mức.")
         result["cong_liem_chinh"] = "CHẶN BỞI CỔNG NGUỒN"
         return 3, False, rc_loi
+    # Cổng PROVENANCE GÓI MỚI (bác sĩ 21/11/2026 «chặn có sổ nợ»; luật ở verify_dashboard.kiem_provenance_goi_moi): gói
+    # dựng từ 15/08/2026 khai provenanceUnknown mà KHÔNG ghi lượt tìm của chính bản, ngoài sổ nợ còn hạn ⇒ CHẶN XUẤT (mã 3 —
+    # orchestrator đọc B4 rc=3 là «CHẶN XUẤT bởi cổng liêm chính»). VÁ 20/12/2026: trước đó dòng «✗ PROVENANCE GÓI MỚI» rơi
+    # vào nhánh «FAIL (lý do khác)» bên dưới — chỉ cảnh báo rồi VẪN xuất ⇒ 9 bản tin gộp nối tiếp 17/12/2026 (không lượt tìm,
+    # mang nguyên cờ của bản gốc trước mốc) qua bộ năm ngày 18/12 dù cổng nghiêm ngặt chặn. Tệp trong sổ nợ còn hạn chỉ ra «⚠
+    # NỢ PROVENANCE» ⇒ không vào nhánh này. Sửa đúng: bản nối tiếp ghi lượt tìm của CHÍNH bản (searchSources + currency).
+    loi_provenance = [ln.strip() for ln in out_s.splitlines()
+                      if ln.strip().startswith("✗ PROVENANCE GÓI MỚI")]
+    if loi_provenance:
+        result["cong_nguon_nghiem"] = "CHẶN"
+        print("   ⛔ CHẶN XUẤT — cổng provenance gói mới (bác sĩ 21/11/2026 «chặn có sổ nợ»): gói khai provenanceUnknown"
+              " mà KHÔNG ghi lượt tìm của chính bản:")
+        for ln in loi_provenance[:3]:
+            print("      " + ln)
+        print("   Cách sửa ĐÚNG: bản nối tiếp ghi lượt tìm THẬT của chính bản vào searchSources + currency (+ searchStrategy,"
+              " PRISMA-S), giữ cờ cho mục kế thừa — KHÔNG bịa chiến lược cho lần tìm cũ, agent KHÔNG tự lập/gia hạn sổ nợ.")
+        result["cong_liem_chinh"] = "CHẶN BỞI CỔNG PROVENANCE"
+        return 3, False, rc_loi
     # Nhánh KHÔNG-an-toàn có nhiều nguyên nhân khác nhau; trước 12/08/2026
     # chỗ này gán CỨNG một nguyên nhân duy nhất là "thiếu DATA.standards".
     # Đo thật hôm đó: một dashboard CÓ ĐỦ khối standards rớt cổng chỉ vì

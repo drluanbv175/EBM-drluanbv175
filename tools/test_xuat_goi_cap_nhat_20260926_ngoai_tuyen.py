@@ -75,6 +75,20 @@ DASH_APPLY_NA = _DAU + (
 DASH_CHI_THIEU_STANDARDS = DASH_APPLY_NA.replace("decision:'apply'", "decision:'consider'")
 
 
+# Gói dựng 26/09/2026 (sau mốc PRISMA-S 15/08) khai provenanceUnknown mà KHÔNG ghi lượt tìm của chính bản, không có sổ nợ
+# cạnh tệp ⇒ verify --strict-sources báo «✗ PROVENANCE GÓI MỚI» ⇒ bộ năm phải CHẶN XUẤT (vá 20/12/2026).
+# bh10-mien: fixture chuỗi giả ghi vào thư mục tạm để thử cổng, không phải dashboard thật
+DASH_PROVENANCE_CHI_CO = DASH_CHI_THIEU_STANDARDS.replace(
+    "  items:[",
+    "  standards:{provenanceUnknown:true, provenanceUnknownLyDo:'gói thử: chiến lược tìm không ghi lại'},\n  items:[")
+# Đối chứng: cùng gói nhưng ĐÃ ghi lượt tìm của chính bản ⇒ luật provenance đạt, không chặn.
+# bh10-mien: fixture chuỗi giả ghi vào thư mục tạm để thử cổng, không phải dashboard thật
+DASH_PROVENANCE_CO_GHI = DASH_CHI_THIEU_STANDARDS.replace(
+    "  items:[",
+    "  standards:{provenanceUnknown:true, provenanceUnknownLyDo:'1 mục kế thừa IT-01; lượt tìm 26/09/2026 ghi ở dưới',"
+    " currency:'2026-09-26 — lượt tìm thử', searchSources:['PubMed E-utilities — thu[ti] (2026-09-26)']},\n  items:[")
+
+
 class _Nen(unittest.TestCase):
     """Trỏ VERIFY/DOCX/BAN_DOC vào tệp CÓ THẬT của checkout git (EBM-Dashboards/ chỉ có qua
     OneDrive), và cung cấp bộ chạy main() với run() giả/lai."""
@@ -182,6 +196,32 @@ class TestSongNgoaiTuyenChanXuat(_Nen):
         self.assertEqual(len(self.goi_verify(goi)), 2, goi)
 
 
+class TestSongChanProvenanceGoiMoi(_Nen):
+    """★★ Ca SỐNG (20/12/2026) — verify_dashboard.py thật: «✗ PROVENANCE GÓI MỚI» ở lượt nghiêm ngặt phải CHẶN XUẤT."""
+
+    def test_chi_co_co_chan_xuat_ma_3(self):
+        rc, out, goi, _ = self.chay(DASH_PROVENANCE_CHI_CO, False, _khong_duoc_goi, verify_that=True)
+        self.assertEqual(rc, 3, out)
+        self.assertNotIn("② Bản đọc", out)
+        # Hợp đồng câu chữ: verify_dashboard THẬT phải còn in dòng «✗ PROVENANCE GÓI MỚI».
+        self.assertIn("✗ PROVENANCE GÓI MỚI", out)
+        kq = self.json_cuoi(out)
+        self.assertEqual(kq["cong_liem_chinh"], "CHẶN BỞI CỔNG PROVENANCE")
+        self.assertEqual(kq["cong_nguon_nghiem"], "CHẶN")
+        self.assertFalse(kq["verified_flag"])
+
+    def test_doi_chung_da_ghi_luot_tim_khong_bi_chan(self):
+        def gia(cmd):
+            if cmd[1].endswith("build_ban_doc_chung_cu.py"):
+                return 1, "dừng có chủ ý — chỉ cần biết bước ② ĐÃ được gọi"
+            raise AssertionError("Lệnh không mong đợi: %r" % cmd)
+
+        rc, out, goi, _ = self.chay(DASH_PROVENANCE_CO_GHI, False, gia, verify_that=True)
+        self.assertEqual(rc, 2, out)  # dừng tại chính bước ② (giả hỏng) — KHÔNG phải 3
+        self.assertIn("② Bản đọc", out)
+        self.assertNotIn("CHẶN BỞI CỔNG PROVENANCE", out)
+
+
 def _gia_day_chuyen(rc_verify=0, rc_strict=0, strict_out="KẾT QUẢ: ✓ PASS", rc_moi_nhat=0, rc_api=0):
     """run() giả cho CẢ dây chuyền ②③④⑤⑥ chạy thông, không ghi đĩa."""
     def gia(cmd):
@@ -231,6 +271,25 @@ class TestDonViNgoaiTuyen(_Nen):
         self.assertEqual(rc, 3, out)
         self.assertNotIn("② Bản đọc", out)
         self.assertFalse(any(Path(c[1]).name == "build_ban_doc_chung_cu.py" for c in goi), goi)
+
+    def test_strict_gia_dong_provenance_chan_ma_3(self):
+        gia = _gia_day_chuyen(rc_strict=1, strict_out=(
+            "  ✗ PROVENANCE GÓI MỚI: gói dựng 2026-12-17 (từ 2026-08-15 luật PRISMA-S đòi gói mới khai đủ) khai "
+            "provenanceUnknown mà KHÔNG ghi lượt tìm của chính bản (tệp KHÔNG có trong sổ nợ) — chặn\n"
+            "KẾT QUẢ: ✗ FAIL — 1 lỗi cứng"))
+        rc, out, goi, _ = self.chay(DASH_CHI_THIEU_STANDARDS, False, self._gia_co_docx(gia), verify_that=False)
+        self.assertEqual(rc, 3, out)
+        self.assertNotIn("② Bản đọc", out)
+        self.assertEqual(self.json_cuoi(out)["cong_liem_chinh"], "CHẶN BỞI CỔNG PROVENANCE")
+
+    def test_strict_gia_canh_bao_no_provenance_khong_chan(self):
+        """Tệp trong sổ nợ CÒN HẠN chỉ ra «⚠ NỢ PROVENANCE» (không phải ✗) ⇒ bộ năm KHÔNG chặn vì provenance."""
+        gia = _gia_day_chuyen(rc_strict=0, strict_out=(
+            "  ⚠ NỢ PROVENANCE GÓI MỚI: gói dựng 2026-10-25 khai provenanceUnknown — hạn 2026-12-21\n"
+            "KẾT QUẢ: ✓ PASS — 0 lỗi cứng"))
+        rc, out, goi, _ = self.chay(DASH_CHI_THIEU_STANDARDS, False, self._gia_co_docx(gia), verify_that=False)
+        self.assertNotIn("CHẶN BỞI CỔNG PROVENANCE", out)
+        self.assertIn("② Bản đọc", out)
 
     def test_ngoai_tuyen_pass_khong_verified_va_tieu_de_khong_noi_san_sang(self):
         rc, out, goi, _ = self.chay(DASH_CHI_THIEU_STANDARDS, False,
