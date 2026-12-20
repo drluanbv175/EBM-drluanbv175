@@ -262,7 +262,7 @@ def test_trang_giai_thich_co_du_phan_va_mermaid_an_toan():
         m = re.match(r'\s+\w+\["(.*)"\]$', d)
         if m:
             assert not re.search(r'["\[\]{}()|#%;]', m.group(1).replace("<br/>", "")), d
-    assert "[[%s/Lập luận theo vấn đề/Vấn đề A.canvas\\|🗺]]" % TM in van, "liên kết trong ô bảng phải thoát «|»"
+    assert "[[%s/Lập luận theo vấn đề/Vấn đề A — lập luận.canvas\\|🗺]]" % TM in van, "liên kết trong ô bảng phải thoát «|»"
     assert kq.so_lieu["du_lieu_den"] == "2026-11-01"
 
 
@@ -330,8 +330,8 @@ def test_dung_ban_sao_sinh_lop_tat_dinh_lien_ket_dung():
             assert dich in ten, "%s: liên kết hỏng [[%s]]" % (k, dich)
     # hồ sơ vấn đề → sơ đồ lập luận; trang đầu → trang giải thích
     ho_so = a["%s/Câu hỏi Tim_20261101.md" % VD.THU_MUC]
-    assert "[🗺 Sơ đồ lập luận](../01%20Chỉ%20mục/Lập%20luận%20theo%20vấn%20đề/Câu%20hỏi%20Tim_20261101.canvas)" in ho_so
-    assert "%s/%s/Câu hỏi Tim_20261101.canvas" % (TM, K.THU_MUC_LAP_LUAN) in a
+    assert "[🗺 Sơ đồ lập luận](../01%20Chỉ%20mục/Lập%20luận%20theo%20vấn%20đề/Câu%20hỏi%20Tim_20261101%20—%20lập%20luận.canvas)" in ho_so
+    assert K.duong_lap_luan(TM, "Câu hỏi Tim_20261101") in a
     assert X.lien_trang_dau(K.TEN_TRANG, X.DUONG_KET_NOI_TRANG) in a[X.TEN_TRANG_DAU]
     # thẻ canvas qua cửa ra chữ chung: liên kết chủ đề có tên đọc được
     tong = json.loads(a[K.duong_tong(TM)])
@@ -388,7 +388,7 @@ def test_da_cu_bao_cu_khi_chua_co_trang_ket_noi(tmp_path):
 
 def test_tich_hop_trang_thai_tri_thuc_lay_tu_lop_khoang_trong():
     a = X.dung_ban_sao(_kho(), [], X.NguonRut(), dt.date(2026, 12, 20))
-    c = _hop_le(a["%s/%s/Câu hỏi Tim_20261101.canvas" % (TM, K.THU_MUC_LAP_LUAN)])
+    c = _hop_le(a[K.duong_lap_luan(TM, "Câu hỏi Tim_20261101")])
     o = _nut(c, "## ⑤ ⛔")
     assert "Chưa đủ để đổi thực hành — 1" in o["text"] and "Mục: 03" in o["text"], "«Chưa đủ» + GRADE Thấp ⇒ ⛔ của lớp khoảng trống"
     assert "Mục: 02, 04" in _nut(c, "## ⑤ ◻")["text"], "«Cân nhắc» GRADE TB và hướng dẫn «Áp dụng» không phân hạng ⇒ ◻"
@@ -414,6 +414,17 @@ def test_the_canvas_qua_cua_ra_chu_chung():
     ds = _kho()
     ds[2] = _chu_de("Phoi_20261101", [dict(_m(1, "106"), title="Thuốc X KHÔNG giảm tử vong"), _m(2, "107")])
     a = X.dung_ban_sao(ds, [], X.NguonRut(), dt.date(2026, 12, 20))
-    c = _hop_le(a["%s/%s/Câu hỏi Phoi_20261101.canvas" % (TM, K.THU_MUC_LAP_LUAN)])
+    c = _hop_le(a[K.duong_lap_luan(TM, "Câu hỏi Phoi_20261101")])
     t = _nut(c, "**ITEM-01**")["text"]
     assert "KHÔNG" not in t and "**không**" in t, t
+
+
+def test_ten_so_do_khac_ten_van_de_va_trong_tran_byte():
+    """Sơ đồ lập luận mang đuôi riêng — không trùng tên bất kỳ ghi chú/canvas khác (OneDrive kẹt hàng chờ vì trùng tên bản dựng tay
+    cũ, 20/12/2026) — và tên tệp không vượt 255 byte kể cả khi tên vấn đề dài toàn ký tự tiếng Việt 3 byte."""
+    assert K.duong_lap_luan("01 Chỉ mục", "Tiên lượng suy tim") == "01 Chỉ mục/%s/Tiên lượng suy tim — lập luận.canvas" % K.THU_MUC_LAP_LUAN
+    assert K.ten_so_do("Tiên lượng suy tim") != "Tiên lượng suy tim"
+    dai = "Ước lượng " + "ửễ" * 60
+    ten = K.duong_lap_luan("01 Chỉ mục", dai).rsplit("/", 1)[1]
+    assert len(ten.encode("utf-8")) <= K.TRAN_BYTE_TEN and ten.endswith(K.DUOI_SO_DO + ".canvas"), ten
+    assert K.ten_so_do("Kết thúc bằng chấm. ") == "Kết thúc bằng chấm" + K.DUOI_SO_DO
