@@ -46,11 +46,14 @@ không có sản phẩm nào để đối chiếu). «Không đo được» khô
 from __future__ import annotations
 
 import argparse
+import hashlib
 import html as _html
 import importlib.util
 import json
+import os
 import re
 import sys
+import threading
 import unicodedata
 from pathlib import Path
 
@@ -132,14 +135,117 @@ def _nap_extract_data():
     return mod.extract_data
 
 
+# ── Bộ đệm khối DATA theo băm nội dung (20/12/2026, YC-21) ─────────────────────────────────────────────────────────────
+# Vì sao: bộ tách DATA (`build_ban_doc_chung_cu.extract_data`) quét TỪNG KÝ TỰ bằng Python — đo 20/12 trên máy thật: 587
+# dashboard (132 MB) = ~40 giây mỗi lượt `tom_tat_endnote_vi.ngu_canh`, và hòm việc (`tu_de_xuat_viec.py`) gọi lượt đó HAI lần
+# (giác quan tóm tắt Word + gắn tag EndNote) trên đường găng ⇒ hòm việc 122–184 giây, vượt YC-21 (≤ 120 giây). Dashboard cũ
+# hầu như không đổi giữa hai lượt nên kết quả của một hàm THUẦN (chữ vào → dict ra) nhớ được: khoá = băm sha256 của ĐÚNG chuỗi
+# đưa vào bộ tách + băm sha256 mã nguồn tệp bộ tách. Chữ đổi một byte hay bộ tách đổi một byte ⇒ khoá khác ⇒ tách lại. Mỗi
+# dashboard (theo đường dẫn) giữ MỘT tệp đệm, ghi đè khi đổi ⇒ cỡ bộ đệm bị chặn theo số dashboard. Tệp đệm hỏng/lạ/không khớp
+# khoá ⇒ coi như không có, tách lại (không bao giờ trả dữ liệu từ tệp không khớp khoá). Lỗi tách KHÔNG nhớ (lượt sau thử lại).
+# Thư mục: `~/.ebm-cache/doc-data/` (ngoài OneDrive, như các bộ đệm khác của hệ); `EBM_CACHE_DOC_DATA` đổi chỗ, chuỗi rỗng =
+# tắt. Dưới pytest mặc định TẮT (test dựng dashboard ở thư mục tạm mới mỗi lượt — không xả rác vào bộ đệm thật); test của chính
+# bộ đệm đặt biến môi trường trỏ thư mục tạm.
+_THU_MUC_DEM_DATA = Path.home() / ".ebm-cache" / "doc-data"
+_PHIEN_BAN_DEM_DATA = 1
+_TRAN_TEP_DEM_DATA = 4000   # vượt trần ⇒ dọn tệp ghi lâu nhất còn 3/4 trần (chặn rác từ dashboard tạm ngoài pytest)
+_BAM_BO_TACH: dict[tuple[str, int, int], str] = {}
+_DA_DON_DEM = False
+
+
+def _thu_muc_dem_data() -> Path | None:
+    """Thư mục bộ đệm DATA; None = tắt (biến môi trường rỗng, hoặc đang chạy dưới pytest mà không chỉ định thư mục)."""
+    tu_env = os.environ.get("EBM_CACHE_DOC_DATA")
+    if tu_env is not None:
+        return Path(tu_env) if tu_env.strip() else None
+    if "pytest" in sys.modules:
+        return None
+    return _THU_MUC_DEM_DATA
+
+
+def _bam_bo_tach(ex) -> str | None:
+    """sha256 mã nguồn tệp chứa bộ tách `ex` (nhớ theo đường dẫn + mtime + cỡ); không đọc được ⇒ None (không dùng bộ đệm)."""
+    try:
+        tep = Path(ex.__code__.co_filename)
+        st = tep.stat()
+        khoa = (str(tep), st.st_mtime_ns, st.st_size)
+        bam = _BAM_BO_TACH.get(khoa)
+        if bam is None:
+            bam = hashlib.sha256(tep.read_bytes()).hexdigest()
+            _BAM_BO_TACH[khoa] = bam
+        return bam
+    except (AttributeError, OSError):
+        return None
+
+
+def _tep_dem_data(thu_muc: Path, dash: Path) -> Path:
+    try:
+        ten = str(dash.resolve())
+    except OSError:
+        ten = str(dash)
+    return thu_muc / (hashlib.sha256(ten.encode("utf-8", "surrogatepass")).hexdigest()[:40] + ".json")
+
+
+def _doc_dem_data(tep: Path, bo_tach: str, bam: str) -> dict | None:
+    try:
+        d = json.loads(tep.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    if (isinstance(d, dict) and d.get("v") == _PHIEN_BAN_DEM_DATA and d.get("bo_tach") == bo_tach
+            and d.get("bam") == bam and isinstance(d.get("data"), dict)):
+        return d["data"]
+    return None
+
+
+def _ghi_dem_data(thu_muc: Path, tep: Path, bo_tach: str, bam: str, data: dict) -> None:
+    """Ghi nguyên tử (tệp tạm riêng tiến trình + luồng, rồi `os.replace`); lỗi ⇒ bỏ qua (lượt sau tách lại)."""
+    global _DA_DON_DEM
+    tam = tep.with_name(f"{tep.stem}.{os.getpid()}.{threading.get_ident()}.tmp")
+    try:
+        thu_muc.mkdir(parents=True, exist_ok=True)
+        tam.write_text(json.dumps({"v": _PHIEN_BAN_DEM_DATA, "bo_tach": bo_tach, "bam": bam, "data": data},
+                                  ensure_ascii=False), encoding="utf-8", newline="\n")
+        os.replace(tam, tep)
+    except (OSError, ValueError, UnicodeError):
+        try:
+            tam.unlink()
+        except OSError:
+            pass
+        return
+    if not _DA_DON_DEM:
+        _DA_DON_DEM = True
+        try:
+            cac_tep = sorted(thu_muc.glob("*.json"), key=lambda p: p.stat().st_mtime_ns)
+            if len(cac_tep) > _TRAN_TEP_DEM_DATA:
+                for p in cac_tep[:len(cac_tep) - _TRAN_TEP_DEM_DATA * 3 // 4]:
+                    p.unlink()
+        except OSError:
+            pass
+
+
 def doc_data(dash: Path) -> dict | None:
     ex = _nap_extract_data()
     if ex is None:
         return None
     try:
-        return ex(dash.read_text(encoding="utf-8", errors="replace"))
+        van_ban = dash.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return None
+    thu_muc = _thu_muc_dem_data()
+    bo_tach = _bam_bo_tach(ex) if thu_muc is not None else None
+    if thu_muc is not None and bo_tach is not None:
+        bam = hashlib.sha256(van_ban.encode("utf-8", "surrogatepass")).hexdigest()
+        tep = _tep_dem_data(thu_muc, dash)
+        nho = _doc_dem_data(tep, bo_tach, bam)
+        if nho is not None:
+            return nho
+    try:
+        data = ex(van_ban)
     except (SystemExit, OSError, ValueError):
         return None
+    if thu_muc is not None and bo_tach is not None and isinstance(data, dict):
+        _ghi_dem_data(thu_muc, tep, bo_tach, bam, data)
+    return data
 
 
 def lay_nguon_dieu_kien(data: dict) -> list[dict]:

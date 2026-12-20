@@ -1388,10 +1388,34 @@ def _bac_si_da_doc(kho: Path) -> dict[str, dict]:
 _GOM_TV = None
 
 
-def tep_toan_van(kho: Path, pm: str) -> dict[str, list[Path]]:
-    """{'PMC' | 'UPW' | 'WTDM' | 'CHR': [tệp]} của MỘT PMID — CHỈ tên khớp nguyên `TEN_TEP_TOAN_VAN` (TT-01). Chưa xét nội dung."""
+def chi_muc_kho(kho: Path) -> dict[str, list[Path]]:
+    """{PMID: [tệp có tên khớp nguyên `TEN_TEP_TOAN_VAN`]} — liệt kê thư mục kho MỘT lần (20/12/2026, YC-21).
+
+    Vì sao: `bao_phu_cuc_bo` gọi `tep_toan_van` cho từng PMID, mỗi lần `glob` quét lại CẢ thư mục kho — đo 20/12 trên máy thật:
+    3 349 PMID × kho 8 872 tệp = 29,7 triệu phép so tên, 20 giây trên đường găng của hòm việc (YC-21 ≤ 120 giây). Chỉ mục này cho
+    ĐÚNG tập ứng viên mà `glob(f"PMID-{pm}_*")` + `fullmatch` + `group(1) == pm` cho: mọi tên khớp nguyên mẫu bắt đầu bằng
+    «PMID-<số>_», nên tên nào đạt cả hai điều kiện thì nằm đúng ô `<số>` của chỉ mục và ngược lại. Kho vắng/không đọc được ⇒ {}
+    (glob cũng trả rỗng). Chưa xét `is_file` — `tep_toan_van` vẫn xét như cũ."""
     ra: dict[str, list[Path]] = {}
-    for q in sorted(Path(kho).glob(f"PMID-{pm}_*")):
+    try:
+        cac_muc = os.scandir(kho)
+    except OSError:
+        return ra
+    with cac_muc:
+        for muc in cac_muc:
+            m = TEN_TEP_TOAN_VAN.fullmatch(muc.name)
+            if m:
+                ra.setdefault(m.group(1), []).append(Path(kho) / muc.name)
+    return ra
+
+
+def tep_toan_van(kho: Path, pm: str, chi_muc: dict[str, list[Path]] | None = None) -> dict[str, list[Path]]:
+    """{'PMC' | 'UPW' | 'WTDM' | 'CHR': [tệp]} của MỘT PMID — CHỈ tên khớp nguyên `TEN_TEP_TOAN_VAN` (TT-01). Chưa xét nội dung.
+
+    `chi_muc` (từ `chi_muc_kho(kho)`, dựng một lần cho cả lượt nhiều PMID) thay cho `glob` quét lại thư mục — cùng kết quả."""
+    ra: dict[str, list[Path]] = {}
+    ung_vien = Path(kho).glob(f"PMID-{pm}_*") if chi_muc is None else chi_muc.get(str(pm), ())
+    for q in sorted(ung_vien):
         m = TEN_TEP_TOAN_VAN.fullmatch(q.name)
         if m and m.group(1) == str(pm) and q.is_file():
             nguon = m.group(2).split(".", 1)[0]
@@ -1417,9 +1441,9 @@ def la_html_toan_van(q: Path) -> bool:
         return False
 
 
-def tep_toan_van_that(kho: Path, pm: str) -> list[Path]:
+def tep_toan_van_that(kho: Path, pm: str, chi_muc: dict[str, list[Path]] | None = None) -> list[Path]:
     """Tệp toàn văn THẬT của MỘT PMID: tên hợp lệ (TT-01) và — với HTML — qua cổng nội dung (TT-04). XML/PDF giữ quy tắc cũ."""
-    return [q for ds in tep_toan_van(kho, pm).values() for q in ds if q.suffix != ".html" or la_html_toan_van(q)]
+    return [q for ds in tep_toan_van(kho, pm, chi_muc).values() for q in ds if q.suffix != ".html" or la_html_toan_van(q)]
 
 
 def bao_phu_cuc_bo(pmids: list[str], kho: Path | None = None, hom_nay: date | None = None) -> dict[str, str]:
@@ -1429,9 +1453,10 @@ def bao_phu_cuc_bo(pmids: list[str], kho: Path | None = None, hom_nay: date | No
     kho, hom_nay = kho or KHO, hom_nay or date.today()
     ktc = _khong_truy_cap(kho, hom_nay)
     bsd = _bac_si_da_doc(kho)
+    chi_muc = chi_muc_kho(kho)   # 20/12/2026 (YC-21): liệt kê kho MỘT lần cho cả lượt, không glob lại cho từng PMID
     ra = {}
     for pm in pmids:
-        that = {q.name.split("_", 1)[1].split(".", 1)[0] for q in tep_toan_van_that(kho, pm)}
+        that = {q.name.split("_", 1)[1].split(".", 1)[0] for q in tep_toan_van_that(kho, pm, chi_muc)}
         if any(x.startswith("PMC") for x in that):
             ra[pm] = "oa_xml"
         elif "UPW" in that:
