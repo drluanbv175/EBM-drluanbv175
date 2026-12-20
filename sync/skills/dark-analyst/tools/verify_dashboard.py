@@ -715,6 +715,28 @@ def normative_exemption(design, grade, normative_basis, grade_source):
     return True, None
 
 
+# PII THEO NGỮ CẢNH (20/12/2026 — `audit/nhat-ky/2026-12-20-pii-ngay-bien-tap-va-doi-gia.md`). Bản cũ coi MỌI chuỗi dd/mm/yyyy
+# là «ngày sinh» và mọi «0 + 9 chữ số» là SĐT: đo 20/12/2026 trên 596 dashboard thì 596/596 bị gắn «Nghi PII» vì ngày biên tập
+# (chú thích template «06/12/2026», ngày duyệt, ngày thẩm định) và 17 vì số nằm TRONG DOI (`10.1681/ASN.0000001231`,
+# `10.1212/01.wnl.0000285084…`). Cảnh báo kêu trên 100% tệp thì không còn phân biệt được tệp có PII thật (đúng lỗi BH08 — một bức
+# tường vàng dạy người đọc bỏ qua). Nay: ngày chỉ tính khi NGAY TRƯỚC nó (≤ 60 ký tự) có ngữ cảnh định danh/ngày sinh; SĐT không
+# tính khi dính liền ký tự định danh/DOI/URL (chữ, số, «.», «/», «-»). Email, CCCD/CMND/BHYT/mã BN/MRN giữ nguyên.
+_NGU_CANH_NGAY_SINH = re.compile(
+    r"(?:ngày\s*sinh|sinh\s*ngày|năm\s*sinh|\bNS\s*[:.]|\bDOB\b|date\s+of\s+birth|\bborn\b|họ\s*(?:và\s*)?tên|mã\s*BN)", re.I)
+_NGAY_DMY = re.compile(r"\b\d{1,2}/\d{1,2}/\d{4}\b")
+_SDT_VN = re.compile(r"(?<![\w./-])0\d{9}\b")
+
+
+def nghi_pii(html):
+    """Danh sách chuỗi nghi PII (heuristic, chỉ để RÀ TAY) — ngày dd/mm/yyyy CHỈ khi có ngữ cảnh ngày sinh/định danh ngay trước."""
+    pii = [m.group(0) for m in _NGAY_DMY.finditer(html)
+           if _NGU_CANH_NGAY_SINH.search(html[max(0, m.start() - 60):m.start()])]
+    pii += _SDT_VN.findall(html)                                      # SĐT VN (không tính số nằm trong DOI/URL)
+    pii += re.findall(r"[\w.+-]+@[\w-]+\.[\w.-]+", html)              # email
+    pii += re.findall(r"\bCCCD|CMND|số\s*BHYT|mã\s*BN|MRN\b", html, re.I)
+    return pii
+
+
 def strict_source_checks(data_block, items, *, today=None):
     """Cổng nguồn nghiêm ngặt cho dashboard thật.
 
@@ -2472,11 +2494,7 @@ def main():
         kiem_provenance_goi_moi(data, errors, warns, oks, ten_tep=a.file)
 
     # 2) PII (heuristic — chỉ cảnh báo)
-    pii = []
-    pii += re.findall(r"\b\d{1,2}/\d{1,2}/\d{4}\b", html)            # ngày sinh dạng dd/mm/yyyy
-    pii += re.findall(r"\b0\d{9}\b", html)                            # SĐT VN
-    pii += re.findall(r"[\w.+-]+@[\w-]+\.[\w.-]+", html)              # email
-    pii += re.findall(r"\bCCCD|CMND|số\s*BHYT|mã\s*BN|MRN\b", html, re.I)
+    pii = nghi_pii(html)
     if pii:
         warns.append("Nghi PII (RÀ TAY): %s" % ", ".join(sorted(set(pii))[:8]))
     else:
