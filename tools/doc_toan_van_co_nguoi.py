@@ -27,12 +27,15 @@ toàn văn KHÔNG tự nâng đề xuất; nâng/hạ là thẩm quyền bác s�
 from __future__ import annotations
 
 import argparse
+import atexit
+import hashlib
 import importlib.util
 import json
 import os
 import posixpath
 import re
 import sys
+import threading
 import time
 import unicodedata
 from collections.abc import Callable
@@ -1386,12 +1389,98 @@ def _bac_si_da_doc(kho: Path) -> dict[str, dict]:
 
 
 _GOM_TV = None
+_GOM_TV_TU_NAP = None   # đúng mô-đun cổng do hàm này tự nạp — chỉ khi `_GOM_TV is _GOM_TV_TU_NAP` mới dùng bộ đệm kết luận
+_VAN_TAY_GOM: str | None = None
+
+# ── Tăng tốc quét kho (vá 20/12/2026, YC-21 «hòm việc không quá giờ») ─────────────────────────────────────────────────────────
+# Đo 20/12: `bao_phu_cuc_bo` mất 36 s/lượt (riêng), ~156 s khi chạy chung trong `tu_de_xuat_viec.py` (đường găng của YC-21):
+#   (1) `tep_toan_van` gọi `glob` liệt kê lại CẢ thư mục kho (~8,9 nghìn tệp) cho TỪNG PMID — 3 349 lần/lượt, ~20 s;
+#   (2) `la_html_toan_van` phân tích lại ~1,3 nghìn trang HTML mỗi lượt, ~15 s.
+# Sửa (1): liệt kê thư mục MỘT lần, khoá theo (đường dẫn, mtime_ns của thư mục) — thêm/xoá/đổi tên tệp đổi mtime ⇒ tự dựng lại;
+# kết quả y hệt `sorted(glob("PMID-<pm>_*"))`. Sửa (2): đệm kết luận cổng theo (đường dẫn tuyệt đối, cỡ, mtime_ns) + vân tay sha256
+# của `gom_toan_van_dashboard.py` — tệp đổi hoặc mã cổng đổi ⇒ chấm lại. Bộ đệm chỉ TĂNG TỐC, không bao giờ đổi kết luận: hỏng /
+# không đọc / không ghi được ⇒ chấm như cũ. Tệp đệm NGOÀI OneDrive (`~/.ebm-cache`, đổi bằng EBM_CACHE_DIR) để không sinh bản sao
+# xung đột; dưới pytest mà không đặt EBM_CACHE_DIR ⇒ chỉ đệm trong bộ nhớ (test không ghi vào thư mục nhà).
+_CHI_MUC_KHO: dict[str, tuple[int, dict[str, list[str]]]] = {}
+_TEN_TEP_DEM_HTML = "cong_noi_dung_html.json"
+_TRAN_DEM_HTML = 50000
+_DEM_HTML: dict[str, bool] | None = None
+_DEM_HTML_DA_DUNG: set[str] = set()
+_DEM_HTML_DOI = False
+_DEM_HTML_TEP: Path | None = None   # chốt lúc NẠP đệm — lúc thoát pytest đã gỡ PYTEST_CURRENT_TEST, tính lại sẽ trỏ về thư mục nhà
+_KHOA_DEM_HTML = threading.Lock()
+
+
+def _ten_theo_pmid(kho: Path) -> dict[str, list[str]]:
+    """{PMID (chuỗi trước «_» đầu tiên sau «PMID-»): [tên tệp]} của thư mục kho — liệt kê MỘT lần cho mỗi mtime của thư mục."""
+    try:
+        mtime = os.stat(kho).st_mtime_ns
+    except OSError:
+        return {}
+    khoa = os.path.abspath(kho)
+    cu = _CHI_MUC_KHO.get(khoa)
+    if cu is not None and cu[0] == mtime:
+        return cu[1]
+    theo: dict[str, list[str]] = {}
+    try:
+        with os.scandir(kho) as it:
+            for e in it:
+                if e.name.startswith("PMID-"):
+                    pm, co_gach, _ = e.name[5:].partition("_")
+                    if co_gach:
+                        theo.setdefault(pm, []).append(e.name)
+    except OSError:
+        return {}
+    _CHI_MUC_KHO[khoa] = (mtime, theo)
+    return theo
+
+
+def _tep_dem_html() -> Path | None:
+    goc = os.environ.get("EBM_CACHE_DIR")
+    if goc:
+        return Path(goc) / _TEN_TEP_DEM_HTML
+    if os.environ.get("PYTEST_CURRENT_TEST"):
+        return None
+    return Path.home() / ".ebm-cache" / _TEN_TEP_DEM_HTML
+
+
+def _nap_dem_html() -> dict[str, bool]:
+    """Bộ đệm kết luận (nạp lười, một lần/tiến trình). Vân tay cổng lệch / tệp hỏng ⇒ bắt đầu rỗng."""
+    global _DEM_HTML, _DEM_HTML_TEP
+    with _KHOA_DEM_HTML:
+        if _DEM_HTML is None:
+            _DEM_HTML = {}
+            tep = _DEM_HTML_TEP = _tep_dem_html()
+            if tep is not None and _VAN_TAY_GOM:
+                try:
+                    d = json.loads(tep.read_text(encoding="utf-8"))
+                    if isinstance(d, dict) and d.get("van_tay") == _VAN_TAY_GOM and isinstance(d.get("muc"), dict):
+                        _DEM_HTML = {str(k): v for k, v in d["muc"].items() if isinstance(v, bool)}
+                except (OSError, ValueError):
+                    pass
+        return _DEM_HTML
+
+
+def _ghi_dem_html() -> None:
+    """Ghi bộ đệm (atexit) vào ĐÚNG tệp đã chốt lúc nạp — ghi tạm rồi thay nguyên tệp; lỗi ⇒ bỏ qua (lượt sau chấm lại)."""
+    tep = _DEM_HTML_TEP
+    with _KHOA_DEM_HTML:
+        if not _DEM_HTML_DOI or _DEM_HTML is None or tep is None or not _VAN_TAY_GOM:
+            return
+        muc = _DEM_HTML if len(_DEM_HTML) <= _TRAN_DEM_HTML else {k: _DEM_HTML[k] for k in _DEM_HTML_DA_DUNG if k in _DEM_HTML}
+        try:
+            tep.parent.mkdir(parents=True, exist_ok=True)
+            tam = tep.with_name(f"{tep.name}.{os.getpid()}.tam")
+            tam.write_text(json.dumps({"van_tay": _VAN_TAY_GOM, "muc": muc}, ensure_ascii=False), encoding="utf-8")
+            os.replace(tam, tep)
+        except OSError:
+            pass
 
 
 def tep_toan_van(kho: Path, pm: str) -> dict[str, list[Path]]:
     """{'PMC' | 'UPW' | 'WTDM' | 'CHR': [tệp]} của MỘT PMID — CHỈ tên khớp nguyên `TEN_TEP_TOAN_VAN` (TT-01). Chưa xét nội dung."""
     ra: dict[str, list[Path]] = {}
-    for q in sorted(Path(kho).glob(f"PMID-{pm}_*")):
+    for q in sorted(Path(kho) / ten for ten in _ten_theo_pmid(Path(kho)).get(str(pm), ())):
         m = TEN_TEP_TOAN_VAN.fullmatch(q.name)
         if m and m.group(1) == str(pm) and q.is_file():
             nguon = m.group(2).split(".", 1)[0]
@@ -1403,18 +1492,43 @@ def la_html_toan_van(q: Path) -> bool:
     """HTML trong kho có phải TOÀN VĂN thật: cổng nội dung `gom_toan_van_dashboard.la_toan_van_html` (BH160 — 04/10/2026: 15/27
     `_UPW.html` là TRANG GIỚI THIỆU kho lưu trữ; TT-04 — 15/10/2026: áp cả `_CHR.html`, trước đó tính mọi `_CHR.*` dù thân bài chỉ
     có tóm tắt + «Purchase PDF»). Không nạp được cổng nội dung / không đọc được tệp ⇒ False (fail-closed: chưa biết ≠ có)."""
-    global _GOM_TV
+    global _GOM_TV, _GOM_TV_TU_NAP, _VAN_TAY_GOM, _DEM_HTML_DOI
     if _GOM_TV is None:
         try:
             _GOM_TV = _nap_mo_dun("_gom_tv_bpcb", "gom_toan_van_dashboard.py")
+            _GOM_TV_TU_NAP = _GOM_TV
+            _VAN_TAY_GOM = hashlib.sha256(
+                (Path(__file__).resolve().parent / "gom_toan_van_dashboard.py").read_bytes()).hexdigest()
         except Exception:  # noqa: BLE001
             _GOM_TV = False
     if not _GOM_TV:
         return False
+    # Bộ đệm chỉ dùng khi cổng là ĐÚNG mô-đun tự nạp (test thay `_GOM_TV` ⇒ chấm thẳng) và đã có vân tay mã cổng.
+    dung_dem = _GOM_TV is _GOM_TV_TU_NAP and bool(_VAN_TAY_GOM)
+    khoa = None
+    if dung_dem:
+        try:
+            st = os.stat(q)
+        except OSError:
+            return False
+        khoa = f"{os.path.abspath(q)}|{st.st_size}|{st.st_mtime_ns}"
+        kq = _nap_dem_html().get(khoa)
+        if kq is not None:
+            _DEM_HTML_DA_DUNG.add(khoa)
+            return kq
     try:
-        return bool(_GOM_TV.la_toan_van_html(Path(q).read_bytes().decode("utf-8", errors="replace"))[0])
+        kq = bool(_GOM_TV.la_toan_van_html(Path(q).read_bytes().decode("utf-8", errors="replace"))[0])
     except OSError:
         return False
+    if khoa is not None:
+        with _KHOA_DEM_HTML:
+            if _DEM_HTML is not None:
+                _DEM_HTML[khoa] = kq
+                _DEM_HTML_DA_DUNG.add(khoa)
+                if not _DEM_HTML_DOI:
+                    _DEM_HTML_DOI = True
+                    atexit.register(_ghi_dem_html)
+    return kq
 
 
 def tep_toan_van_that(kho: Path, pm: str) -> list[Path]:

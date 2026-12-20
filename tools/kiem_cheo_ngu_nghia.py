@@ -118,8 +118,22 @@ def trich_cum_dieu_kien(van_ban: str) -> list[str]:
     return cum
 
 
+_CHUA_NAP = object()
+_EXTRACT_DATA = _CHUA_NAP
+
+
 def _nap_extract_data():
-    """Dùng CHÍNH bộ đọc DATA của dây chuyền bản đọc (máy thật trước, bản vendor git sau)."""
+    """Dùng CHÍNH bộ đọc DATA của dây chuyền bản đọc (máy thật trước, bản vendor git sau).
+
+    Nạp MỘT lần cho mỗi mô-đun (vá 20/12/2026, YC-21): trước đây `doc_data` nạp lại hai mô-đun cho TỪNG dashboard — 587 lần/lượt,
+    ~7 s chỉ để biên dịch lại cùng mã."""
+    global _EXTRACT_DATA
+    if _EXTRACT_DATA is _CHUA_NAP:
+        _EXTRACT_DATA = _nap_extract_data_mot_lan()
+    return _EXTRACT_DATA
+
+
+def _nap_extract_data_mot_lan():
     sp = importlib.util.spec_from_file_location("_bst_kcnn", REPO / "tools" / "ban_sao_tran.py")
     bst = importlib.util.module_from_spec(sp)
     sp.loader.exec_module(bst)

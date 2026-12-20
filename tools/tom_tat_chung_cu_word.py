@@ -58,6 +58,7 @@ sdb.eni hỏng cấu trúc — quick_check, 03/11/2026).
 from __future__ import annotations
 
 import argparse
+import copy
 import datetime as dt
 import hashlib
 import importlib.util
@@ -67,6 +68,8 @@ import re
 import sqlite3
 import subprocess
 import sys
+import threading
+import types
 import unicodedata
 from urllib.parse import unquote
 from pathlib import Path
@@ -505,11 +508,40 @@ def goc_du_lieu(ten: str) -> Path:
         return GOC / ten
 
 
+def _dem_ngu_canh_chung() -> types.ModuleType:
+    """Bộ đệm ngữ cảnh dashboard DÙNG CHUNG cả tiến trình (vá 20/12/2026, YC-21). Trong `tu_de_xuat_viec.py` hai giác quan (tóm
+    tắt Word · gắn tag EndNote) nạp HAI bản mô-đun này rồi cùng tính lại trọn ~590 dashboard song song (~45 s mỗi bên, giành nhau
+    CPU) — đường găng của «hòm việc không quá giờ». Bộ đệm treo ở `sys.modules` để mọi bản mô-đun dùng chung; khoá giữ trong lúc
+    tính nên bên gọi sau ĐỢI kết quả của bên trước thay vì tính lại."""
+    ten = "_ebm_dem_ngu_canh_dashboard"
+    m = sys.modules.get(ten)
+    if m is None:
+        moi = types.ModuleType(ten)
+        moi.khoa = threading.Lock()
+        moi.muc = {}
+        m = sys.modules.setdefault(ten, moi)
+    return m
+
+
 def ngu_canh_dashboard() -> dict[str, dict]:
+    """Ngữ cảnh mọi dashboard. Đệm theo (mã nguồn tệp này, đường dẫn + cỡ + mtime_ns của TỪNG dashboard): thêm/sửa/xoá một
+    dashboard ⇒ tính lại; mỗi bên gọi nhận BẢN SAO riêng (sửa kết quả không lan sang bên khác). Không đo được tệp ⇒ tính thẳng."""
     files = sorted(goc_du_lieu("EBM-Dashboards").glob("WebDashboard_*.html"))
     if not files:
         return {}
-    return mod("tt").ngu_canh(files, mod("nec")._nap_doc_data())
+    try:
+        khoa = (os.path.abspath(__file__),
+                tuple((str(f), st.st_size, st.st_mtime_ns) for f in files for st in (f.stat(),)))
+    except OSError:
+        return mod("tt").ngu_canh(files, mod("nec")._nap_doc_data())
+    dem = _dem_ngu_canh_chung()
+    with dem.khoa:
+        kq = dem.muc.get(khoa)
+        if kq is None:
+            kq = mod("tt").ngu_canh(files, mod("nec")._nap_doc_data())
+            dem.muc.clear()          # chỉ giữ bộ tệp MỚI NHẤT — không phình bộ nhớ trong tiến trình sống lâu
+            dem.muc[khoa] = kq
+    return copy.deepcopy(kq)
 
 
 def _ngu_canh_cua(ds: dict[str, dict], pmid: str | None, doi: str | None) -> list[dict]:
