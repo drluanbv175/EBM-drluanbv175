@@ -37,7 +37,12 @@ from dataclasses import dataclass
 
 TEN_TRANG = "Bản đồ kết nối chứng cứ"          # 01 Chỉ mục/<TEN_TRANG>.md + .canvas
 TEN_KIEM = "Kiểm tra logic chứng cứ"           # 01 Chỉ mục/<TEN_KIEM>.md
-THU_MUC_LAP_LUAN = "Lập luận theo vấn đề"      # 01 Chỉ mục/<THU_MUC_LAP_LUAN>/<tên vấn đề>.canvas
+THU_MUC_LAP_LUAN = "Lập luận theo vấn đề"      # 01 Chỉ mục/<THU_MUC_LAP_LUAN>/<tên vấn đề> — lập luận.canvas
+# Đuôi tên sơ đồ: tên tệp KHÁC tên mọi ghi chú/canvas khác. Bác sĩ 20/12/2026 «hãy sửa lại tên cho phù hợp và đồng bộ vào
+# Obsidian»: OneDrive kẹt «A File Can't Be Synced» ở «Tiên lượng người loãng xương…canvas» vì bản dựng tay cũ cùng tên còn treo
+# trong hàng chờ của nó (dbfs.db: pending=1) — đứng cả lượt tải lên của vault.
+DUOI_SO_DO = " — lập luận"
+TRAN_BYTE_TEN = 240           # tên tệp tối đa 255 byte (APFS/NTFS/OneDrive); chừa lề
 CUNG_CO_KIEM_CHUNG = "Cần bác sĩ kiểm chứng"
 
 # tầng thiết kế: (mã của `obsidian_van_de._loai_thiet_ke`, chữ ngắn, tên) — THỨ TỰ = thứ tự trình bày trên sơ đồ lập luận
@@ -198,8 +203,17 @@ def dau_ra(m: MucKN) -> str:
     return DAU_RA.get(m.trang_thai, "ETD")
 
 
+def ten_so_do(ten: str) -> str:
+    """Tên tệp (không đuôi .canvas) sơ đồ lập luận của một vấn đề: «<tên vấn đề> — lập luận». Cắt bớt tên vấn đề (không cắt đuôi)
+    khi cả tên tệp vượt TRAN_BYTE_TEN byte UTF-8 — tiếng Việt 2–3 byte/ký tự nên 100 ký tự có thể quá 255 byte."""
+    goc = ten
+    while goc and len((goc + DUOI_SO_DO + ".canvas").encode("utf-8")) > TRAN_BYTE_TEN:
+        goc = goc[:-1]
+    return goc.rstrip(". ") + DUOI_SO_DO
+
+
 def duong_lap_luan(thu_muc: str, ten: str) -> str:
-    return "%s/%s/%s.canvas" % (thu_muc, THU_MUC_LAP_LUAN, ten)
+    return "%s/%s/%s.canvas" % (thu_muc, THU_MUC_LAP_LUAN, ten_so_do(ten))
 
 
 def duong_tong(thu_muc: str) -> str:
