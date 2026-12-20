@@ -517,6 +517,11 @@ Cổng liêm chính LUÔN chạy — thiếu `--online` thì chạy phần ngo�
   **Cổng `--strict-sources` CHẶN** (bác sĩ 21/11/2026 «chặn có sổ nợ») gói dựng từ 15/08/2026 mang cờ mà thiếu
   `searchSources` ≥ 1 hoặc `currency` có ngày YYYY-MM-DD; chỉ 13 tệp tồn trong sổ nợ `no-provenance-goi-moi.json` (hạn
   21/12/2026) được cảnh báo — xem `python3 tools/so_mien_tru.py --so-no`; agent không tự lập/gia hạn sổ.
+  **Bộ năm thi hành luật này (vá 20/12/2026):** `xuat_goi_cap_nhat.py` gặp «✗ PROVENANCE GÓI MỚI» ở lượt nghiêm ngặt ⇒
+  **CHẶN XUẤT, mã thoát 3** (`cong_liem_chinh: CHẶN BỞI CỔNG PROVENANCE`). Trước đó dòng này chỉ cảnh báo nên 9 bản tin
+  gộp nối tiếp 17/12 (chỉ thêm thẩm định, không lượt tìm) lọt bộ năm. Bản nối tiếp CHỈ thêm thẩm định/trình bày của gói mang
+  cờ vẫn phải kèm một lượt tìm THẬT của chính bản; bản tin gộp không có watchlist ⇒ orchestrator bỏ A2 (BH10), agent tự dựng
+  truy vấn PubMed từ CHÍNH từng mục, ghi nguyên văn từng truy vấn + cửa sổ ngày + số kết quả.
 
 ⚠️ **Bài học 12/08/2026 — đọc kết quả cổng phải hỏi "cổng đã chạy tới luật nào", không chỉ đếm số lỗi.**
 Bản cũ của `verify_dashboard.py` `return` NGAY khi thiếu `DATA.standards`, nên toàn bộ luật an toàn cấp
