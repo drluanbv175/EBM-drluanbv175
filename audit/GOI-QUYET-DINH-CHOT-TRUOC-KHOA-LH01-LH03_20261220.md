@@ -111,3 +111,12 @@ Bác sĩ trả lời nguyên văn, ví dụ «Duyệt A». Phiên Claude kế ti
 4. Chờ CI xanh rồi bác sĩ gộp yk #722, sau đó gộp gốc #840 (agent, tài liệu).
 
 Bác sĩ chọn «H» hay «K» thì PR giữ nháp hoặc đóng, và ghi lý do vào đây.
+
+## Quyết định đã ghi
+
+- **20/12/2026 — bác sĩ trả lời nguyên văn «Duyệt A»** (trong phiên Claude, sau khi nhận gói này).
+- Đã ghi vào `config/dot_chuan_cong.json` (yk #722, commit 070412e5): hai đợt `DC-20261220-G0-N5` và
+  `DC-20261220-QD-LAN` chuyển `trang_thai: "hieu_luc"`, `hieu_luc: "2026-12-20"`, trường `duyet` chép nguyên văn lời duyệt.
+- Đo tác động sau khi chuyển hiệu lực (chỉ đọc): đợt N5 ⇒ C1a G0 v8 ⚪, BTM G0 v5 ⚪ (giữ khoá; việc hệ: neo lại bản ghi
+  nguồn trước lần khoá lại); đợt lan quyết định ⇒ 6/6 khoá 🟢. Không mở/khoá cổng nào.
+- Gộp theo lựa chọn A khi CI xanh trên đúng commit: yk #722 trước, gốc #840 sau.
