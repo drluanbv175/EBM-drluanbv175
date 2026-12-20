@@ -6,7 +6,7 @@
 
 ## 1. Câu hỏi
 
-Bác sĩ có duyệt cho hai luật chuẩn khoá mới có hiệu lực không? Duyệt thì gộp PR yk #722 + gốc #PR_GOC.
+Bác sĩ có duyệt cho hai luật chuẩn khoá mới có hiệu lực không? Duyệt thì gộp PR yk #722 + gốc #840.
 
 - Luật N5 (G0): nguồn ghi «liên quan trực tiếp» phải có câu neo quần thể là câu **tiêu chuẩn chọn/loại trừ**.
 - Chốt lan quyết định (G0–G10): nội dung khoá không được còn câu trái một quyết định bác sĩ đã chốt cho mọi đề tài.
@@ -108,6 +108,6 @@ Bác sĩ trả lời nguyên văn, ví dụ «Duyệt A». Phiên Claude kế ti
 1. Chép nguyên văn lời duyệt vào trường `duyet` của hai đợt trong `config/dot_chuan_cong.json`.
 2. Đổi `trang_thai` thành `"hieu_luc"` và đặt `hieu_luc` là ngày gộp.
 3. Đẩy commit đó lên CÙNG PR yk #722.
-4. Chờ CI xanh rồi bác sĩ gộp yk #722, sau đó gộp gốc #PR_GOC (agent, tài liệu).
+4. Chờ CI xanh rồi bác sĩ gộp yk #722, sau đó gộp gốc #840 (agent, tài liệu).
 
 Bác sĩ chọn «H» hay «K» thì PR giữ nháp hoặc đóng, và ghi lý do vào đây.
