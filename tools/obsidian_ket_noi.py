@@ -37,11 +37,14 @@ from dataclasses import dataclass
 
 TEN_TRANG = "Bản đồ kết nối chứng cứ"          # 01 Chỉ mục/<TEN_TRANG>.md + .canvas
 TEN_KIEM = "Kiểm tra logic chứng cứ"           # 01 Chỉ mục/<TEN_KIEM>.md
-THU_MUC_LAP_LUAN = "Lập luận theo vấn đề"      # 01 Chỉ mục/<THU_MUC_LAP_LUAN>/<tên vấn đề> — lập luận.canvas
-# Đuôi tên sơ đồ: tên tệp KHÁC tên mọi ghi chú/canvas khác. Bác sĩ 20/12/2026 «hãy sửa lại tên cho phù hợp và đồng bộ vào
-# Obsidian»: OneDrive kẹt «A File Can't Be Synced» ở «Tiên lượng người loãng xương…canvas» vì bản dựng tay cũ cùng tên còn treo
-# trong hàng chờ của nó (dbfs.db: pending=1) — đứng cả lượt tải lên của vault.
-DUOI_SO_DO = " — lập luận"
+THU_MUC_LAP_LUAN = "Sơ đồ lập luận"            # 01 Chỉ mục/<THU_MUC_LAP_LUAN>/<tên vấn đề> · sơ đồ.canvas
+# Thư mục và đuôi tên sơ đồ là KHÔNG GIAN TÊN MỚI, chưa từng dùng (bác sĩ 20/12/2026: «Do việc lập bản đồ kết nối chứng cứ với các
+# file đặt tên làm đồng bộ bị lỗi, chỉnh sửa lại vấn đề đó và đồng bộ lại sẽ được»). Nhật ký OneDrive (SyncEngine-*.odl, giải mã
+# bằng general.keystore cục bộ) ghi `FoundSameNamesUnderFolder` → `disconnectDrive` ở MỌI lượt khởi động, luôn trong thư mục cũ
+# «Lập luận theo vấn đề» (hai `FileAddition` cho cùng một đường dẫn), CẢ trước lẫn sau khi đổi đuôi « — lập luận» ⇒ lỗi bám THƯ
+# MỤC, không bám đuôi tên. Không dùng lại «Lập luận theo vấn đề», « — lập luận», hay «<tên vấn đề>.canvas» trơn (tên bản dựng tay
+# cũ còn treo trong dbfs.db). Đuôi không có ngoặc: «(» «)» gãy liên kết Markdown và bị chốt nhãn Mermaid cấm.
+DUOI_SO_DO = " · sơ đồ"
 TRAN_BYTE_TEN = 240           # tên tệp tối đa 255 byte (APFS/NTFS/OneDrive); chừa lề
 CUNG_CO_KIEM_CHUNG = "Cần bác sĩ kiểm chứng"
 
@@ -204,7 +207,7 @@ def dau_ra(m: MucKN) -> str:
 
 
 def ten_so_do(ten: str) -> str:
-    """Tên tệp (không đuôi .canvas) sơ đồ lập luận của một vấn đề: «<tên vấn đề> — lập luận». Cắt bớt tên vấn đề (không cắt đuôi)
+    """Tên tệp (không đuôi .canvas) sơ đồ lập luận của một vấn đề: «<tên vấn đề> · sơ đồ». Cắt bớt tên vấn đề (không cắt đuôi)
     khi cả tên tệp vượt TRAN_BYTE_TEN byte UTF-8 — tiếng Việt 2–3 byte/ký tự nên 100 ký tự có thể quá 255 byte."""
     goc = ten
     while goc and len((goc + DUOI_SO_DO + ".canvas").encode("utf-8")) > TRAN_BYTE_TEN:

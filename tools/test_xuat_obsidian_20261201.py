@@ -574,6 +574,32 @@ def test_mo_coi_chi_xoa_khi_thuoc_manifest_va_sua_tay_duoc_luu(tmp_path):
     assert X.THU_MUC_CHU_DE + "/B.md" not in X.doc_manifest(vault)["tep"]
 
 
+def test_xoa_mo_coi_don_thu_muc_rong_nhung_giu_thu_muc_con_tep(tmp_path):
+    """Xoá hết tệp của một thư mục ⇒ thư mục rỗng bị dọn (đi ngược lên, không quá gốc vault); thư mục còn tệp lạ/ẩn thì GIỮ."""
+    vault = tmp_path / "v"
+    a = vault / "01 Chỉ mục" / "Cũ" / "Sâu"
+    b = vault / "01 Chỉ mục" / "Còn ghi chú"
+    a.mkdir(parents=True)
+    b.mkdir(parents=True)
+    (a / "x.canvas").write_text("x", encoding="utf-8")
+    (b / "y.canvas").write_text("y", encoding="utf-8")
+    (b / ".ghi-chu-an").write_text("của tôi", encoding="utf-8")
+    mf = {"tep": {"01 Chỉ mục/Cũ/Sâu/x.canvas": X.sha16(b"x"), "01 Chỉ mục/Còn ghi chú/y.canvas": X.sha16(b"y")}}
+    kq = X.ghi_ban_sao(vault, {}, mf, ap_dung=False, cho_phep_giam=True, dau_thoi_gian="t")
+    assert kq["xoa_thu_muc"] == 0 and a.exists(), "chạy thử ⇒ không xoá gì"
+    kq = X.ghi_ban_sao(vault, {}, mf, ap_dung=True, cho_phep_giam=True, dau_thoi_gian="t")
+    assert kq["xoa"] == 2 and kq["xoa_thu_muc"] == 2, kq
+    assert not (vault / "01 Chỉ mục" / "Cũ").exists(), "thư mục rỗng (cả cấp cha rỗng) phải được dọn"
+    assert (b / ".ghi-chu-an").exists(), "thư mục còn tệp (kể cả tệp ẩn) KHÔNG bị xoá"
+    assert (vault / "01 Chỉ mục").is_dir() and vault.is_dir(), "không dọn quá thư mục còn nội dung, không bao giờ xoá gốc vault"
+
+
+def test_don_thu_muc_rong_khong_bao_gio_xoa_goc_vault(tmp_path):
+    vault = tmp_path / "v"
+    vault.mkdir()
+    assert X.don_thu_muc_rong(vault, [vault / "a.md"]) == 0 and vault.is_dir()
+
+
 def test_van_an_toan_giam_manh_khong_xoa(tmp_path):
     d = {"WebDashboard_EBM_%s.html" % c: dash(c, [muc(pmid=str(i + 1))]) for i, c in enumerate("ABCD")}
     rc, goc, vault = chay_dung(tmp_path, d)
