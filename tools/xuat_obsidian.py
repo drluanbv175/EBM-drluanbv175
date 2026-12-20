@@ -2802,11 +2802,38 @@ def sao_luu_sua_tay(vault: Path, rel: str, dau_thoi_gian: str) -> None:
     dich.write_bytes(nguon.read_bytes())
 
 
+def don_thu_muc_rong(vault: Path, da_xoa: list[Path]) -> int:
+    """Xoá thư mục cha của CHÍNH các tệp lượt này vừa xoá khi nó đã RỖNG HẲN, đi ngược lên tới (không gồm) gốc vault. Trả số thư mục
+    đã xoá. `os.rmdir` tự từ chối thư mục còn bất kỳ tệp nào (kể cả tệp ẩn, ghi chú của bác sĩ) ⇒ không bao giờ xoá nội dung.
+
+    Vì sao (20/12/2026): bộ sinh trước đây chỉ xoá tệp, để lại thư mục rỗng. Khi lớp bản đồ kết nối bỏ thư mục «Lập luận theo vấn
+    đề» (OneDrive kẹt `FoundSameNamesUnderFolder` ở đó), thư mục rỗng còn lại vẫn mang trạng thái hỏng trong hàng chờ OneDrive."""
+    goc = vault.resolve()
+    so = 0
+    for cha in sorted({d.parent for d in da_xoa}, key=lambda x: len(x.parts), reverse=True):
+        c = cha
+        while True:
+            try:
+                rc = c.resolve()
+            except OSError:
+                break
+            if rc == goc or goc not in rc.parents:
+                break
+            try:
+                c.rmdir()
+            except OSError:
+                break                                    # còn tệp/thư mục con hoặc không xoá được ⇒ dừng nhánh này
+            so += 1
+            c = c.parent
+    return so
+
+
 def ghi_ban_sao(vault: Path, ban_moi: dict[str, str], manifest_cu: dict, ap_dung: bool, cho_phep_giam: bool,
                 dau_thoi_gian: str) -> dict:
     """Ghi/cập nhật/xoá theo manifest. Trả thống kê. KHÔNG bao giờ đụng tệp không thuộc manifest."""
     tep_cu: dict = dict(manifest_cu.get("tep") or {})
-    kq = {"moi": 0, "doi": 0, "giu": 0, "sua_tay_da_luu": 0, "tep_la_bo_qua": [], "xoa": 0, "xoa_bi_chan": 0, "loi": []}
+    kq = {"moi": 0, "doi": 0, "giu": 0, "sua_tay_da_luu": 0, "tep_la_bo_qua": [], "xoa": 0, "xoa_bi_chan": 0, "xoa_thu_muc": 0,
+          "loi": []}
     tep_moi: dict = {}
     for rel, van in sorted(ban_moi.items()):
         d = _trong_vault(vault, rel)
@@ -2842,6 +2869,7 @@ def ghi_ban_sao(vault: Path, ban_moi: dict[str, str], manifest_cu: dict, ap_dung
     chu_de_cu = [r for r in tep_cu if r.startswith(THU_MUC_CHU_DE + "/")]
     chu_de_moi = [r for r in ban_moi if r.startswith(THU_MUC_CHU_DE + "/")]
     giam_manh = bool(chu_de_cu) and len(chu_de_moi) < NGUONG_GIAM * len(chu_de_cu)
+    da_xoa: list[Path] = []
     for rel in sorted(mo_coi):
         if giam_manh and not cho_phep_giam:
             kq["xoa_bi_chan"] += 1
@@ -2857,10 +2885,12 @@ def ghi_ban_sao(vault: Path, ban_moi: dict[str, str], manifest_cu: dict, ap_dung
                     sao_luu_sua_tay(vault, rel, dau_thoi_gian)
                     kq["sua_tay_da_luu"] += 1
                 d.unlink()
+                da_xoa.append(d)
             kq["xoa"] += 1
         except OSError as e:
             kq["loi"].append("%s: %s" % (rel, e))
             tep_moi[rel] = tep_cu[rel]
+    kq["xoa_thu_muc"] = don_thu_muc_rong(vault, da_xoa)     # `da_xoa` chỉ có tệp khi `ap_dung` (chạy thử không xoá gì)
     kq["tep_moi"] = tep_moi
     kq["giam_manh_bi_chan"] = giam_manh and not cho_phep_giam
     return kq
@@ -3406,7 +3436,8 @@ def _chay_chinh(a, bay_gio: dt.datetime | None = None, ham_cong=chay_cong) -> in
     # Chạy thử khi còn thư mục chờ đổi tên: các số mới/đổi/giữ/xoá đo trên đĩa CHƯA đổi tên (mọi tệp hiện «mới», mọi tệp cũ hiện «xoá») —
     # in ra sẽ gây hiểu nhầm nặng («xoá 2805») nên KHÔNG in; nói thẳng là chưa tính được.
     so_tep = ("mới/đổi/giữ/xoá CHƯA tính được (còn đổi tên thư mục)" if (doi_ten and not a.ap_dung)
-              else "mới %d · đổi %d · giữ %d · xoá %d" % (kq["moi"], kq["doi"], kq["giu"], kq["xoa"]))
+              else "mới %d · đổi %d · giữ %d · xoá %d" % (kq["moi"], kq["doi"], kq["giu"], kq["xoa"])
+                 + (" · dọn %d thư mục rỗng" % kq["xoa_thu_muc"] if kq.get("xoa_thu_muc") else ""))
     noi("Obsidian %s: %d chủ đề xuất · %d không xuất · %d hồ sơ nguồn · %s" % (
         tieu, len(duoc), len(khong), sum(1 for k in ban_moi if k.startswith(THU_MUC_BANG_CHUNG + "/")), so_tep))
     if doi_ten:
