@@ -478,6 +478,11 @@ def _ds(ban: list[dict], toi_da: int = 4) -> str:
     return ", ".join(phan) + (f" +{len(ban) - toi_da}" if len(ban) > toi_da else "")
 
 
+# Tài liệu XEM TRƯỚC cho gói quyết định (NTD-00 trụ «đủ thông tin», tiêu chí `dat_canh` của `nguyen_tac_duyet.py`):
+# báo cáo chạy khô liệt kê TỪNG tệp bị chặn/nợ/kế thừa — bác sĩ đọc trước khi quyết, không ghi gì (20/12/2026).
+XEM_TRUOC = " · xem trước từng tệp (chạy khô, không ghi): python3 tools/so_mien_tru.py --khong-ghi"
+
+
 def giac_quan(**kw) -> tuple[list[tuple[int, str, str, str]], list[str], list[str], list[str]]:
     """(việc [(ưu tiên, 👤, việc, lệnh)], dòng ⓘ, lý do giác quan chết ⚪, mục chưa đo ⚪) cho `tu_de_xuat_viec.py`.
 
@@ -504,19 +509,19 @@ def giac_quan(**kw) -> tuple[list[tuple[int, str, str, str]], list[str], list[st
             gc, lenh = _lenh("chan")
             viec.append((1, "👤", f"Cổng provenance gói mới ĐANG CHẶN {len(nhom['chan'])} bản hiện hành CHỈ CÓ CỜ "
                                   f"provenanceUnknown (ngoài sổ nợ hoặc nợ quá hạn): {_ds(nhom['chan'])} — bản nối tiếp "
-                                  f"phải ghi lượt tìm vào searchSources + currency{gc}", lenh))
+                                  f"phải ghi lượt tìm vào searchSources + currency{gc}{XEM_TRUOC}", lenh))
         if nhom["no"]:
             gc, lenh = _lenh("no")
             con = (dt.date.fromisoformat(sn["han"]) - dt.date.fromisoformat(kq["ngay"])).days
             viec.append((1 if con <= 7 else 2, "👤",
                          f"{len(nhom['no'])} bản hiện hành NỢ provenance gói mới (hạn {_ngay(sn['han'].replace('-', ''))}, "
                          f"còn {con} ngày; quá hạn cổng CHẶN): {_ds(nhom['no'])} — trả nợ bằng bản nối tiếp ghi lượt tìm "
-                         f"vào searchSources + currency (≈ 0,5–0,8 triệu token/chủ đề){gc}", lenh))
+                         f"vào searchSources + currency (≈ 0,5–0,8 triệu token/chủ đề){gc}{XEM_TRUOC}", lenh))
         if nhom["a_con_lai"]:
             gc, lenh = _lenh("a_con_lai")
             viec.append((3, "👤", f"{len(nhom['a_con_lai'])}/{kq['lat_cat_lam_moi_duoc']} chủ đề còn mục KẾ THỪA mang "
                                   f"provenanceUnknown (lượt mới đã ghi; cờ gỡ được khi mục cũ được tìm lại; "
-                                  f"≈ 0,5–0,8 triệu token/chủ đề): {_ds(nhom['a_con_lai'])}{gc}", lenh))
+                                  f"≈ 0,5–0,8 triệu token/chủ đề): {_ds(nhom['a_con_lai'])}{gc}{XEM_TRUOC}", lenh))
     mt = kq.get("marker_tang")
     if mt:
         ngay, tang = mt
