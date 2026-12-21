@@ -38,12 +38,62 @@ def test_khau_truoc_g2_khong_do_capa_van_cho_toi_luot():
 
 
 @pytest.mark.parametrize("khau", [("G2", None), ("G4", None), ("G10", "CAPA-X"), None])
-def test_g2_da_toi_luot_hoac_khong_do_duoc_thi_giu_viec_bac_si(khau):
+def test_g2_da_toi_luot_hoac_khong_do_duoc_thi_giu_viec_bac_si(khau, tmp_path):
     """G2 là khâu cần hoàn thiện (hay sau G2), hoặc không đo được ⇒ dòng 👤 cũ, nguyên chữ (bộ phân loại NTD khớp TQ-02)."""
-    uu, nhan, mo_ta, lenh = T.viec_cong_cung_c1a("6", khau)
+    _goi(tmp_path, "20261222", b"de cuong v1", b"de cuong v1")
+    uu, nhan, mo_ta, lenh = T.viec_cong_cung_c1a("6", khau, tmp_path)
     assert (uu, nhan, mo_ta) == (1, "👤", DONG_NGUOI)
-    assert f"exports/{T.C1A}/HO-SO-NOP-IRB-G2_2026-10-03/00_PHIEU-KIEM-TRUOC-KHI-NOP.md" in lenh
-    assert f"trach-nhiem --study {T.C1A} --gate G2" in lenh
+    assert lenh.startswith(f"xem medical-ebm-automation/exports/{T.C1A}/ho_so_hdd/ban_nop_20261222/Quyen-2_day-du.pdf · ")
+    assert f"trach-nhiem --study {T.C1A} --gate G2" in lenh and "⚠" not in lenh
+
+
+# ─────────────────────────────────────────────────────────── gói nộp hiện hành (22/12/2026)
+def _goi(mea: Path, ngay: str, trong_goi: bytes | None, hien_hanh: bytes | None, quyen_2: bool = True) -> Path:
+    """Dựng một thư mục gói nộp giả + đề cương nộp hiện hành giả của C1a."""
+    goc = mea / "exports" / T.C1A
+    goi = goc / "ho_so_hdd" / f"ban_nop_{ngay}"
+    (goi / "word").mkdir(parents=True)
+    ten = f"DE_CUONG_NOP_HOI_DONG_{T.C1A}.docx"
+    if quyen_2:
+        (goi / "Quyen-2_day-du.pdf").write_bytes(b"%PDF")
+    if trong_goi is not None:
+        (goi / "word" / ten).write_bytes(trong_goi)
+    if hien_hanh is not None:
+        (goc / ten).write_bytes(hien_hanh)
+    return goi
+
+
+def test_goi_nop_lay_ban_moi_nhat_khong_lay_bo_co_ngay_co_dinh(tmp_path):
+    cu = tmp_path / "exports" / T.C1A / "HO-SO-NOP-IRB-G2_2026-10-03"
+    cu.mkdir(parents=True)
+    (cu / "00_PHIEU-KIEM-TRUOC-KHI-NOP.md").write_text("bộ cũ", encoding="utf-8")
+    assert T.goi_nop_irb(tmp_path, T.C1A) == (None, None)
+    lenh = T.viec_cong_cung_c1a("6", None, tmp_path)[3]
+    assert "chưa có gói nộp" in lenh and "HO-SO-NOP-IRB" not in lenh
+    _goi(tmp_path, "20261222", b"a", b"a")
+    _goi(tmp_path, "20261219", b"a", b"a")
+    _goi(tmp_path, "20261231", b"a", b"a", quyen_2=False)  # thư mục dở (chưa có Quyển 2) không phải gói nộp
+    assert T.goi_nop_irb(tmp_path, T.C1A) == (f"exports/{T.C1A}/ho_so_hdd/ban_nop_20261222/Quyen-2_day-du.pdf", None)
+
+
+def test_goi_nop_khac_de_cuong_hien_hanh_thi_canh_bao(tmp_path):
+    _goi(tmp_path, "20261222", b"ban cu", b"ban moi")
+    lenh = T.viec_cong_cung_c1a("6", ("G2", None), tmp_path)[3]
+    assert "⚠ đề cương trong gói KHÁC bản hiện hành" in lenh and "TRƯỚC khi nộp" in lenh
+
+
+@pytest.mark.parametrize("trong_goi, hien_hanh", [(None, b"x"), (b"x", None)])
+def test_goi_nop_thieu_tep_word_thi_noi_chua_doi_chieu_duoc(tmp_path, trong_goi, hien_hanh):
+    _goi(tmp_path, "20261222", trong_goi, hien_hanh)
+    assert "chưa đối chiếu được" in T.goi_nop_irb(tmp_path, T.C1A)[1]
+
+
+def test_chi_co_danh_muc_thi_tro_danh_muc_va_noi_chua_co_goi(tmp_path):
+    hdd = tmp_path / "exports" / T.C1A / "ho_so_hdd"
+    hdd.mkdir(parents=True)
+    (hdd / f"DANH_MUC_HO_SO_HDD_{T.C1A}.md").write_text("x", encoding="utf-8")
+    tep, canh = T.goi_nop_irb(tmp_path, T.C1A)
+    assert tep.endswith(f"DANH_MUC_HO_SO_HDD_{T.C1A}.md") and "chưa có thư mục gói nộp" in canh
 
 
 # ─────────────────────────────────────────────────────────── bộ đo (công cụ giả)
