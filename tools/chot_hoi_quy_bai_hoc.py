@@ -2191,7 +2191,12 @@ def bh49_toan_van_va_rut_bai_theo_dinh_danh():
     """
     import subprocess
     import sys as _sys
-    fx = REPO / "EBM-Dashboards" / ".bh49-fixture.html"
+    # Tên RIÊNG cho mỗi lượt (21/12/2026): một tên cố định bị ghi rồi xoá lặp lại trong cây OneDrive ⇒ mỗi lượt OneDrive gặp lại
+    # tệp vừa vào Thùng rác và xử lý nó là tệp «tái chế» (`HandleRecycledFile`) — cùng cơ chế làm OneDrive tự ngắt ở vault 21/12
+    # (audit/nhat-ky/2026-12-21-onedrive-tep-tai-che-so-do-lap-luan.md). Vẫn đặt cạnh dashboard vì cổng tra sổ đặt cạnh tệp.
+    _fd, _ten = tempfile.mkstemp(prefix=".bh49-fixture-", suffix=".html", dir=REPO / "EBM-Dashboards")
+    os.close(_fd)
+    fx = Path(_ten)
     fx.write_text("""<script>
 const DATA = { meta: { title: 'bh49', dateUpdated: '2026-08-15' },
   provenanceUnknown: true, provenanceUnknownLyDo: 'fixture chốt BH49',
