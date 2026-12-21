@@ -88,3 +88,18 @@ def test_main_goi_giac_quan():
     dong = [d.strip() for d in nguon.splitlines() if not d.strip().startswith("#")]
     assert "de_xuat += giac_quan_ve_sinh_bang_chung_khoa()  # đúng khuôn (ưu tiên, nhãn 🤖, mô tả, lệnh)" in dong
     assert "_chay_truoc(giac_quan_ve_sinh_bang_chung_khoa)" in dong
+
+
+def test_clone_long_co_git_rieng_la_viec_may_doi_ra_ngoai(tmp_path, tdx):
+    goc = _mea(tmp_path, _SACH, _NEO_XANH)
+    (goc / goc.name / ".git").mkdir(parents=True)           # clone lồng: <repo>/<repo>/.git
+    viec = tdx.giac_quan_ve_sinh_bang_chung_khoa(goc)
+    assert [(v[0], v[1]) for v in viec] == [(3, "🤖")]
+    assert "LỒNG" in viec[0][2] and "mv '" in viec[0][3] and str(goc / goc.name) in viec[0][3]
+    assert tdx._GIAC_QUAN_CHET == []
+
+
+def test_thu_muc_long_khong_co_git_thi_khong_bao(tmp_path, tdx):
+    goc = _mea(tmp_path, _SACH, _NEO_XANH)
+    (goc / goc.name).mkdir()                                 # thư mục trùng tên nhưng không phải repo
+    assert tdx.giac_quan_ve_sinh_bang_chung_khoa(goc) == []

@@ -2889,6 +2889,9 @@ def giac_quan_ve_sinh_bang_chung_khoa(goc_mea: Path | None = None, giay: int = 1
     ② `tools/neo_bam.py kiem --tat-ca --json`: neo băm đã commit ↔ sổ cái · vết · phiên bản khoá · bản lưu của đề tài
        thật. 🔴 (cái đã neo bị xoá/sửa — kể cả khi niêm phong lại hợp lệ) ⇒ việc 🤖 ưu tiên 1: dừng ký/khoá, mở CAPA tìm
        nguyên nhân gốc, KHÔNG neo lại; 🟡/⚪ ⇒ việc 🤖 neo lại rồi commit qua PR.
+    ③ (21/12/2026 — kiểm tra toàn diện N1) bản clone thứ hai của repo y khoa LỒNG ở `medical-ebm-automation/
+       medical-ebm-automation/` (có `.git` riêng): mã cũ + nút `.command` cũ (ký/khoá) chạy được mà thiếu chốt mới. Đã
+       dời 25/10 rồi xuất hiện lại (HEAD 06/12, phát hiện 21/12) ⇒ đo mỗi lượt, có ⇒ việc 🤖 dời ra ngoài OneDrive.
     Công cụ vắng / mã lạ / JSON hỏng ⇒ giác quan CHẾT (⚪), không bao giờ là «sạch»."""
     _SO_GIAC_QUAN["chay"] += 1
     nhan = ["", "vệ sinh bằng chứng khoá (thư mục test · neo băm)"]
@@ -2924,6 +2927,12 @@ def giac_quan_ve_sinh_bang_chung_khoa(goc_mea: Path | None = None, giay: int = 1
                 viec.append((4, "🤖", f"Neo băm {st}: {'; '.join(ly)[:160]} — neo lại trên cây chính rồi commit tệp neo "
                                       "qua PR hệ thống",
                              f"cd medical-ebm-automation && python3 tools/neo_bam.py chup --study {st} --ghi"))
+    long = goc_mea / goc_mea.name
+    if (long / ".git").exists():
+        viec.append((3, "🤖", f"Bản clone repo y khoa LỒNG trong cây OneDrive ({goc_mea.name}/{goc_mea.name}/, có .git "
+                              "riêng) — mã cũ và nút .command cũ chạy được mà thiếu chốt mới; dời ra ngoài OneDrive "
+                              "(không xoá; kiểm nhánh chưa đẩy trước)",
+                     f"D=~/.ebm-rac/clone-long-medical/$(date +%Y%m%d-%H%M%S) && mkdir -p \"$D\" && mv '{long}' \"$D/\""))
     if chet:
         _ghi_chet(nhan, "; ".join(chet))
     return viec
