@@ -1136,6 +1136,14 @@ def giac_quan_obsidian(vault: Path | None = None, goc: Path | None = None, bay_g
             ra.append((2, "🛎", f"Obsidian: vault {vault} đã khởi tạo nhưng CHƯA sinh bản sao lần nào",
                        "python3 tools/xuat_obsidian.py --phong-nen"))
             return ra
+        # (6) TỆP LẠ trùng tên tệp hệ (21/12/2026): hệ không ghi đè nên các trang đó đứng yên mãi, mà lượt nền in cảnh báo vào hư không
+        # (stdout nền = DEVNULL) và `tao_luc` vẫn mới ⇒ tín hiệu «bản sao cũ» không bao giờ bật. Đo thật: «Bản đồ kết nối chứng cứ»
+        # đứng ở dữ liệu 20/12 sau khi OneDrive lùi manifest. Chỉ ĐỌC khoá `la` của manifest.
+        la = [r for r in (mf.get("la") or []) if isinstance(r, str)]
+        if la:
+            ra.append((2, "🛎", f"Obsidian: {len(la)} tệp LẠ trùng tên tệp hệ — hệ không ghi đè nên các trang đó đứng yên "
+                       f"({_ds_ngan(la, 3)}); khớp băm manifest sao lưu ⇒ nhận lại, ghi chú của bác sĩ ⇒ đổi tên",
+                       "python3 tools/xuat_obsidian.py --ap-dung --nhan-tu-manifest <manifest sao lưu>"))
         # (4) bản sao đã sinh nhưng OBSIDIAN CHƯA BIẾT thư mục này ⇒ bác sĩ mở Obsidian lên chỉ thấy vault rỗng (ca thật 02/12/2026:
         # 2804 ghi chú nằm yên ở ~/Obsidian-EBM, Obsidian chỉ đăng ký hai vault khác). Mọi phép đo trước đo phía SINH, không đo phía NGƯỜI.
         dang_ky = vault_da_dang_ky_trong_obsidian(vault)

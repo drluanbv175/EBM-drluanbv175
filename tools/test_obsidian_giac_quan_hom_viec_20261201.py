@@ -405,3 +405,31 @@ def test_giac_quan_lay_vault_tu_loi_khai_cua_bac_si_khi_khong_truyen_vault(tmp_p
     (nha / X.TEN_TEP_KHAI_VAULT).write_text(json.dumps({"vault": str(vault)}), encoding="utf-8")
     ra = TD.giac_quan_obsidian(vault=None, goc=goc, bay_gio=BAY_GIO, xuat=X)
     assert sum("bản sao cũ" in x[2] for x in ra) == 1, "đã khai ⇒ phải canh đúng vault đã khai"
+
+
+# ───────── (6) TỆP LẠ trùng tên tệp hệ (21/12/2026): đứng yên mãi mà trước đây không giác quan nào thấy ─────────
+def test_tep_la_da_ghi_nhan_la_viec_may_va_kiem_khong_chay_lai_vo_ich(tmp_path):
+    goc = _goc(tmp_path)
+    if X.KN is None or X.VD is None or X.KT is None:
+        pytest.skip("lớp bản đồ kết nối không nạp được trên máy này")
+    vault = _vault_voi_manifest(tmp_path, _gio_truoc(1))
+    mf = json.loads((vault / X.TEN_MANIFEST).read_text(encoding="utf-8"))
+    del mf["tep"][X.DUONG_KET_NOI_TRANG]
+    (vault / X.TEN_MANIFEST).write_text(json.dumps(mf), encoding="utf-8")
+    cu, ly_do = X.da_cu(vault, goc, BAY_GIO)
+    assert cu and ly_do.startswith("bản đồ kết nối chứng cứ chưa có") and "tệp LẠ" not in ly_do   # chưa có trên đĩa
+    (vault / X.DUONG_KET_NOI_TRANG).parent.mkdir(parents=True, exist_ok=True)
+    (vault / X.DUONG_KET_NOI_TRANG).write_text("tệp trùng tên\n", encoding="utf-8")
+    assert "tệp LẠ" in X.da_cu(vault, goc, BAY_GIO)[1]                                # có trên đĩa ⇒ nói ra đó là tệp lạ
+    mf["la"] = [X.DUONG_KET_NOI_TRANG]
+    (vault / X.TEN_MANIFEST).write_text(json.dumps(mf), encoding="utf-8")
+    assert X.da_cu(vault, goc, BAY_GIO)[0] is False                                    # đã ghi nhận ⇒ không chạy nền vô ích
+    ra = _chay(vault, goc)
+    assert len(ra) == 1 and ra[0][1] == "🛎" and "1 tệp LẠ" in ra[0][2] and X.DUONG_KET_NOI_TRANG in ra[0][2]
+    assert "--nhan-tu-manifest" in ra[0][3]
+
+
+def test_khong_co_tep_la_thi_khong_dong_tep_la(tmp_path):
+    goc = _goc(tmp_path)
+    vault = _vault_voi_manifest(tmp_path, _gio_truoc(1), la=[])
+    assert _chay(vault, goc) == []
