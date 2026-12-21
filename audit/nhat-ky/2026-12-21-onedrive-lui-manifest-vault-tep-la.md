@@ -66,6 +66,23 @@ sau đồng bộ chưa».
 - Đột biến 29/29 bị bắt, trên `xuat_obsidian.py` và `tu_de_xuat_viec.py`. Chạy `python -B`, `PYTHONPYCACHEPREFIX` ngoài OneDrive.
 - 1207 test Obsidian · kết nối · hòm việc xanh.
 
+## Phát hiện thêm: lớp Nghiên cứu sinh rồi xoá ghi chú của đề tài TẠM (đo 13:27–13:49)
+
+- So hai bản chép cơ sở dữ liệu đồng bộ của OneDrive (13:27: 4624 tệp vault · 13:49: 4599, đều `fileStatus 2`): lượt nền 13:37
+  đã XOÁ 25 ghi chú `02 Nghiên cứu/PYTEST-*.md` (19) và `TEST-*.md` (6), vd `PYTEST-BLOCK-_with_effect_size_passes`,
+  `PYTEST-G2-ARTIFACT-GUARD`, `TEST-VONG15-NI-CLI`, `TEST-VONG16-G3-CHECKPOINT-FIELDS`.
+- **Nguyên nhân:** bộ test repo y khoa (và canary `CANARY-WIRING-*`, `ZZCANARY-*`) tạo đề tài TẠM trong `exports/` thật rồi tự dọn.
+  Thư mục tạm có `study_meta.json` nhưng không mang `study_kind`, nên `obsidian_nghien_cuu.liet_ke_de_tai` coi là đề tài thật.
+  Lượt nền rơi đúng lúc test chạy ⇒ sinh ghi chú; lượt sau ⇒ xoá; lần test kế ⇒ tạo LẠI đúng tên đó. Đây là đúng điều kiện
+  `HandleRecycledFile` ⇒ OneDrive tự ngắt. `da_xoa` của bản vá trên không biết 25 lần xoá này vì chúng xảy ra trước nó.
+- **Sửa tại nguồn:** `obsidian_nghien_cuu.la_de_tai_thu` bỏ mọi thư mục mang tiền tố `PYTEST-` · `TEST-` · `CANARY-` ·
+  `ZZCANARY-` (không phân biệt hoa thường; chỉ ở ĐẦU tên, nên `hai-long-test-…` vẫn là đề tài thật). `doi_chieu_ba_noi` dùng cùng
+  hàm liệt kê nên ảnh chụp ba nơi cũng hết dao động theo test. 25 tên đã xoá không bao giờ được sinh lại.
+- **Chốt:** 2 test ở `tools/test_obsidian_nghien_cuu_20261202.py` (thư mục tạm đủ `study_meta` + sổ cái vẫn bị bỏ; xuất hiện giữa
+  hai lượt KHÔNG làm `da_cu` báo cũ; `thu_thap` không đo nó). Đột biến 8/8 bị bắt.
+- Ngoài phạm vi vault, chưa sửa: hòm việc vẫn đọc «PYTEST-BLOCK-…: 4 mục chưa đo được» từ một nguồn khác của repo y khoa — đó là
+  dòng chữ, không tạo/xoá tệp trong OneDrive.
+
 ## Bài học
 
 1. **Manifest nằm TRONG cây đồng bộ thì không phải nguồn sự thật bền.** Đám mây có thể lùi nó về bản cũ (reset, xung đột). Luật an
@@ -73,3 +90,5 @@ sau đồng bộ chưa».
 2. **Chép trả từ bản sao lưu phải gồm cả manifest**, hoặc chạy `--nhan-tu-manifest <manifest của bản sao lưu>` ngay sau khi chép.
 3. **Cảnh báo in ở lượt nền là cảnh báo không ai đọc.** Mỗi trạng thái kẹt phải để lại dấu trong tệp mà giác quan đọc được.
 4. **«Đã kiểm 24/24» của ma trận KN không nói bản sao đang tươi.** Phải đo `--kiem` VÀ đọc lý do của nó.
+5. **Thư mục tạm của bộ test trong cây dữ liệu thật là «đề tài» với mọi bộ đọc không biết nó là tạm.** Lớp sinh tệp trong
+   OneDrive phải lọc theo tiền tố tạm, không chỉ theo cờ `study_kind`.

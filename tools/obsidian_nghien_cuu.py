@@ -66,6 +66,11 @@ TRAN_BANG_TLTK = 200              # trần dòng bảng tài liệu tham khảo 
 TRAN_CHU_DE_LIEN_QUAN = 20
 HAN_BIEN_NHAN_NGAY = 30           # trạng thái rút bài có hạn 30 ngày (doctrine §6.4)
 KIEU_GIA = {"synthetic_test", "synthetic", "gia_lap", "mock"}
+# Thư mục đề tài do BỘ TEST / CANARY của repo y khoa tạo TẠM trong `exports/` thật rồi tự dọn (vd `PYTEST-BLOCK-*`,
+# `TEST-VONG15-*`, `CANARY-WIRING-*`, `ZZCANARY-*`). Không mang `study_kind`, nên lọc theo tiền tố. Không lọc ⇒ lượt nền chạy
+# đúng lúc test đang chạy sinh ghi chú `02 Nghiên cứu/<mã>.md`, lượt sau xoá, lần test kế tạo LẠI đúng tên đó ⇒ OneDrive đi
+# `HandleRecycledFile` ⇒ tự ngắt (đo 21/12/2026: 25 ghi chú PYTEST-*/TEST-* bị xoá lúc 13:37).
+TIEN_TO_DE_TAI_THU = ("PYTEST-", "TEST-", "CANARY-", "ZZCANARY-")
 TEN_CONG_CU = "buoc_dang_mo.py"
 VENV_PY = Path.home() / ".ebm-venv" / ("Scripts" if os.name == "nt" else "bin") / ("python.exe" if os.name == "nt" else "python")
 
@@ -170,6 +175,11 @@ def san_sang_do(goc_y: Path) -> bool:
     return (goc_y / "tools" / TEN_CONG_CU).is_file() and VENV_PY.is_file()
 
 
+def la_de_tai_thu(ma: str) -> bool:
+    """Mã thư mục mang tiền tố đề tài TẠM của bộ test/canary (không phân biệt hoa thường)."""
+    return str(ma).upper().startswith(TIEN_TO_DE_TAI_THU)
+
+
 def _la_gia(meta) -> bool:
     if not isinstance(meta, dict):
         return False
@@ -177,14 +187,15 @@ def _la_gia(meta) -> bool:
 
 
 def liet_ke_de_tai(goc_y: Path) -> list[str]:
-    """Đề tài THẬT trong `exports/`: có `study_meta.json` hoặc `G0_checkpoint.json`; bỏ thư mục ẩn/`_…` và đề tài giả."""
+    """Đề tài THẬT trong `exports/`: có `study_meta.json` hoặc `G0_checkpoint.json`; bỏ thư mục ẩn/`_…`, đề tài giả
+    (`study_kind`/`is_synthetic`) và thư mục tạm của bộ test/canary (`la_de_tai_thu`)."""
     ra: list[str] = []
     try:
         thu_muc = sorted(p for p in (goc_y / "exports").iterdir() if p.is_dir())
     except OSError:
         return ra
     for p in thu_muc:
-        if p.name.startswith((".", "_")):
+        if p.name.startswith((".", "_")) or la_de_tai_thu(p.name):
             continue
         if not ((p / "study_meta.json").is_file() or (p / "G0_checkpoint.json").is_file()):
             continue
