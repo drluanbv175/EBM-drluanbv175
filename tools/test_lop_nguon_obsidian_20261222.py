@@ -241,6 +241,14 @@ def test_lech_trich_dan_chi_bao_truong_ca_hai_ben_deu_co(ref, sau):
     assert NG.lech_trich_dan(ref, BAI, "10000001") == sau
 
 
+def test_lech_trich_dan_so_bai_dien_tu_co_hay_khong_co_chu_e():
+    b = {**BAI, "tg": ["Singhal S"], "nam": "2026", "tap": "2026"}
+    for ghi, pubmed in (("e5113702", "5113702"), ("5113702", "e5113702"), ("E5113702", "e5113702")):
+        assert NG.lech_trich_dan(f"Singhal S, et al. X. Pulm Med. 2026;2026(1):{ghi}.", {**b, "tr": pubmed}) == []
+    assert NG.lech_trich_dan("Singhal S, et al. X. Sci Rep. 2026;2026(1):e47600.", {**b, "tr": "21681"}) == ["trang"]
+    assert NG.lech_trich_dan("Singhal S, et al. X. Diabetes Care. 2026;2026(1):S195.", {**b, "tr": "195"}) == ["trang"]
+
+
 def test_lech_trich_dan_ten_co_dau_va_bai_chua_co_tap():
     assert NG.lech_trich_dan("Løwe B. 2014;370:1383.", {**BAI, "tg": ["Lowe B"]}) == []
     assert NG.lech_trich_dan("Pitt B. X. 2001;1:2.", {**BAI, "tap": ""}) == []

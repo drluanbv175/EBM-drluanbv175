@@ -349,8 +349,8 @@ def lech_trich_dan(ref: str, b: dict | None, pmid: str = "") -> list[str]:
         if tap != str(b["tap"]):
             ra.append("tập")
         dau = re.match(r"([A-Za-z]?\d+)", str(b.get("tr") or ""))
-        if dau and dau.group(1).lower() != tr.lower():
-            ra.append("trang")
+        if dau and dau.group(1).lower().removeprefix("e") != tr.lower().removeprefix("e"):
+            ra.append("trang")                         # «e5113702» và «5113702» là CÙNG một số bài điện tử
     return ra
 
 
