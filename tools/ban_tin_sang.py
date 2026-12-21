@@ -4,9 +4,11 @@
 
 VÌ SAO CÓ
 =========
-Routine cloud `trig_013ZXi7Jx19khHF6opYKuaDW` chạy 05:01 giờ VN hằng ngày, ghi `data.json` vào artifact RIÊNG TƯ của bác sĩ
-(claude-artifacts, slug `f3c89096-77c8-4e1b-986d-6b3c42af4ae7`). Khuôn: {at, headline, items:[{title, why, url}]}, tối đa 6 tin,
-tiếng Việt, nguồn web CHƯA thẩm định. Trước công cụ này, bản tin nằm ngoài hệ: không ai kiểm nguồn, không ai kiểm rút bài, tin có
+Routine cloud `trig_01EvErsro3cD1m2xtEtV2aWv` chạy 05:01 giờ VN hằng ngày, ghi `data.json` vào artifact RIÊNG TƯ của bác sĩ
+(claude-artifacts, slug `f3c89096-77c8-4e1b-986d-6b3c42af4ae7`). Khuôn: {at, headline, items:[{title, practice, url}]}, tối đa 6
+tin, tiếng Việt, nguồn web CHƯA thẩm định. `practice` = tóm tắt ngắn cho thực hành lâm sàng. Khuôn CŨ {title, why, url} của
+routine `trig_013ZXi7Jx19khHF6opYKuaDW` (đã tạm dừng 21/12/2026 vì chạy trùng giờ, ghi đè bản tin mới) vẫn được nhận để đọc bản
+gốc cũ; có cả hai thì `practice` thắng. Mọi đầu ra giữ khoá `why` (schema `ban-tin-sang/1` không đổi) chứa ghi chú đó. Trước công cụ này, bản tin nằm ngoài hệ: không ai kiểm nguồn, không ai kiểm rút bài, tin có
 thể đổi thực hành không vào hàng chờ cập nhật chứng cứ.
 
 LẤY DỮ LIỆU
@@ -42,7 +44,7 @@ LÀM GÌ (một lượt, mặc định CHẠY THỬ — `--ghi` mới ghi)
     qua cổng) — liên kết tin ↔ vấn đề/khoảng trống nằm ở hàng chờ và báo cáo lượt.
 
 RANH GIỚI: không sửa sổ/HTML/dashboard/EBM_MASTER, không đổi `decision`/`gradeLevel`, không bật cờ lâm sàng, không dữ liệu người
-bệnh (khuôn chỉ có title/why/url của tin công khai). Mọi đầu ra: «Cần bác sĩ kiểm chứng».
+bệnh (khuôn chỉ có title/practice|why/url của tin công khai). Mọi đầu ra: «Cần bác sĩ kiểm chứng».
 
     python3 tools/ban_tin_sang.py --tep state/ban-tin-sang/vao.json                       # chạy thử, ngoại tuyến
     python3 tools/ban_tin_sang.py --tep state/ban-tin-sang/vao.json --online --ghi --lam-moi-vault
@@ -72,7 +74,7 @@ from urllib.parse import parse_qsl, unquote, urlencode, urlparse, urlunparse
 REPO = Path(__file__).resolve().parent.parent
 GIO_VN = timezone(timedelta(hours=7))
 TOI_DA_TIN = 6
-ROUTINE = "trig_013ZXi7Jx19khHF6opYKuaDW"
+ROUTINE = "trig_01EvErsro3cD1m2xtEtV2aWv"        # routine cũ trig_013ZXi7Jx19khHF6opYKuaDW tạm dừng 21/12/2026
 SLUG_ARTIFACT = "f3c89096-77c8-4e1b-986d-6b3c42af4ae7"
 UA = "EBM-ban-tin-sang/1.0 (cong cu giam sat chung cu noi bo)"
 TOI_DA_BYTE_TRANG = 2_000_000
@@ -204,7 +206,7 @@ def doc_iso(s: object) -> datetime | None:
 
 
 def kiem_khuon(d: object) -> list[str]:
-    """Danh sách lỗi khuôn (rỗng = hợp lệ). Khuôn: {at, headline, items:[{title, why, url}]}, 1–6 tin."""
+    """Danh sách lỗi khuôn (rỗng = hợp lệ). Khuôn: {at, headline, items:[{title, practice|why, url}]}, 1–6 tin."""
     loi: list[str] = []
     if not isinstance(d, dict):
         return ["gốc JSON không phải object"]
@@ -224,13 +226,29 @@ def kiem_khuon(d: object) -> list[str]:
             continue
         if not isinstance(t.get("title"), str) or not t["title"].strip():
             loi.append(f"tin {i}: `title` thiếu/rỗng")
-        if not isinstance(t.get("why"), str):
-            loi.append(f"tin {i}: `why` thiếu")
+        co_ghi_chu = False
+        for k in ("practice", "why"):
+            if k in t:
+                if isinstance(t[k], str):
+                    co_ghi_chu = True
+                else:
+                    loi.append(f"tin {i}: `{k}` không phải chuỗi")
+        if not co_ghi_chu:
+            loi.append(f"tin {i}: `practice` (hoặc `why` của khuôn cũ) thiếu")
         u = t.get("url")
         p = urlparse(u) if isinstance(u, str) else None
         if p is None or p.scheme not in ("http", "https") or not p.netloc:
             loi.append(f"tin {i}: `url` không phải http(s) hợp lệ")
     return loi
+
+
+def ghi_chu(tin: dict) -> str:
+    """Ghi chú thực hành của một tin: `practice` (khuôn hiện hành) nếu có chữ, không thì `why` (khuôn cũ)."""
+    for k in ("practice", "why"):
+        v = tin.get(k)
+        if isinstance(v, str) and v.strip():
+            return v.strip()
+    return ""
 
 
 def chuan_hoa_url(u: str) -> str:
@@ -453,7 +471,7 @@ def nap_dich_lien_ket(dd: dict[str, Path]) -> dict:
 
 
 def goi_y_lien_ket(tin: dict, dich: dict) -> dict:
-    dt = dac_trung(f"{tin['title']} {tin.get('why') or ''}")
+    dt = dac_trung(f"{tin['title']} {ghi_chu(tin)}")
     cd = sorted(((s, h, c["topic"]) for c in dich["chu_de"] for s, h in [diem_khop(dt, c["dt"])] if s), key=lambda x: (-x[0], x[2]))
     kt = sorted(((s, h, k) for k in dich["khoang"] for s, h in [diem_khop(dt, k["dt"])] if s), key=lambda x: (-x[0], x[2]["khoa"]))
     return {"chu_de_watchlist": [{"topic": t, "diem": s, "khop": h} for s, h, t in cd[:3]],
@@ -466,7 +484,7 @@ def co_doi_thuc_hanh(tin: dict, loai: str) -> list[str]:
     ly_do = []
     if loai == "co_quan_quan_ly":
         ly_do.append("nguồn cơ quan quản lý")
-    tu = sorted(set(_TU_DOI_THUC_HANH.findall(bo_dau(f"{tin['title']} {tin.get('why') or ''}"))))
+    tu = sorted(set(_TU_DOI_THUC_HANH.findall(bo_dau(f"{tin['title']} {ghi_chu(tin)}"))))
     if tu:
         ly_do.append("từ khoá: " + ", ".join(tu))
     return ly_do
@@ -550,7 +568,7 @@ def xu_ly(du_lieu: dict, tho: bytes, dd: dict[str, Path], *, online: bool, tai: 
         ma = ma_tin(url, t["title"])
         co = co_doi_thuc_hanh(t, loai)
         lk = goi_y_lien_ket(t, dich)
-        muc = {"ma_tin": ma, "title": t["title"].strip(), "why": (t.get("why") or "").strip(), "nguon": nguon,
+        muc = {"ma_tin": ma, "title": t["title"].strip(), "why": ghi_chu(t), "nguon": nguon,
                "dinh_danh": dinh, "rut_bai": rb, "co_doi_thuc_hanh": co, "lien_ket": lk, "da_co": ma in da_co_ma}
         bc["tin"].append(muc)
         if rb["trang_thai"] in (RB_DA_RUT, RB_THONG_BAO):

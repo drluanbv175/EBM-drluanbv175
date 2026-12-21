@@ -269,3 +269,32 @@ def test_lam_moi_vault_goi_phong_nen(tmp_path):
 
 def test_goc_du_lieu_chi_dinh(tmp_path):
     assert B.goc_du_lieu(str(tmp_path)) == tmp_path
+
+
+# ── khuôn `practice` của routine hiện hành (21/12/2026: routine cũ dùng `why` đã tạm dừng) ──────────────────────────────────
+BAN_TIN_PRACTICE = {**BAN_TIN, "items": [{"title": t["title"], "practice": t["why"], "url": t["url"]} for t in BAN_TIN["items"]]}
+
+
+def test_khuon_practice_hop_le_va_loi_kieu():
+    assert B.kiem_khuon(BAN_TIN_PRACTICE) == []
+    assert B.kiem_khuon({**BAN_TIN, "items": [{"title": "t", "practice": "p", "why": "w", "url": "https://a.vn/x"}]}) == []
+    loi = B.kiem_khuon({**BAN_TIN, "items": [{"title": "t", "practice": 3, "url": "https://a.vn/x"}]})
+    assert any("`practice` không phải chuỗi" in x for x in loi) and any("thiếu" in x for x in loi)
+
+
+def test_ghi_chu_practice_thang_why():
+    assert B.ghi_chu({"practice": " Tiêm 1 lần/tuần ", "why": "cũ"}) == "Tiêm 1 lần/tuần"
+    assert B.ghi_chu({"practice": "  ", "why": "cũ"}) == "cũ"
+    assert B.ghi_chu({"why": "cũ"}) == "cũ"
+    assert B.ghi_chu({}) == ""
+
+
+def test_khuon_practice_ghi_ung_vien_hang_cho_va_co(tmp_path):
+    goc = _goc(tmp_path)
+    assert B.main(["--tep", str(_tep(tmp_path, BAN_TIN_PRACTICE)), "--goc-du-lieu", str(goc), "--ghi"]) in (0, 1)
+    dd = B.duong_dan(goc)
+    uv = _dong(dd["ung_vien"])
+    assert len(uv) == 5 and {d["why"] for d in uv} == {t["why"] for t in BAN_TIN["items"]}   # schema giữ khoá `why`
+    assert all(B.ROUTINE in d["nguon_phat_hien"] for d in uv)
+    assert len(_dong(dd["doi_thuc_hanh"])) == 3
+    assert B.co_doi_thuc_hanh({"title": "Tin bất kỳ", "practice": "Bộ Y tế ban hành hướng dẫn mới"}, "bao_chi")
