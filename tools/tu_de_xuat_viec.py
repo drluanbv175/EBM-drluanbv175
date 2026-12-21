@@ -516,6 +516,43 @@ def workflow_can_canh(duong_repo: Path) -> tuple[list[str], list[str]]:
     return canh, bo
 
 
+def dong_cho_vao_nhom(cho: list[dict]) -> list[tuple[int, str, str, str]]:
+    """Dòng 🛎 «bản ghi EndNote chờ đưa vào nhóm» — GỘP khi ≥ 2 nhóm (21/12/2026, D1). Thuần.
+
+    Vì sao: hòm việc 21/12 có 5 dòng gần như giống hệt «1 bản ghi EndNote chờ đưa vào nhóm «…»» chiếm 5/34 dòng, đẩy việc khác xuống.
+    Cùng một thao tác (một phiên Claude làm qua menu EndNote cho cả hàng chờ) ⇒ một dòng, liệt kê tên nhóm rút gọn; lệnh không tên
+    nhóm in cả hàng chờ. Một nhóm ⇒ giữ dòng cũ (có tên nhóm trong lệnh để EndNote hiện đúng các bài)."""
+    cho = [n for n in cho if isinstance(n, dict) and n.get("ten")]
+    if not cho:
+        return []
+    if len(cho) == 1:
+        n = cho[0]
+        return [(2, "🛎", f"{len(n.get('rec') or [])} bản ghi EndNote chờ đưa vào nhóm «{n['ten'][:70]}» — phiên Claude làm qua menu "
+                 "EndNote (Groups › Add References To), hoặc bác sĩ kéo tay",
+                 f"python3 tools/nap_endnote_chu_de.py --cho-vao-nhom \"{n['ten']}\"")]
+    tong = sum(len(n.get("rec") or []) for n in cho)
+    ten = " · ".join(f"«{n['ten'][:40]}…»" if len(n["ten"]) > 40 else f"«{n['ten']}»" for n in cho[:3])
+    them = f" +{len(cho) - 3} nhóm" if len(cho) > 3 else ""
+    return [(2, "🛎", f"{tong} bản ghi EndNote chờ đưa vào {len(cho)} nhóm đã có ({ten}{them}) — MỘT phiên Claude làm cả hàng chờ "
+             "qua menu EndNote (Groups › Add References To), hoặc bác sĩ kéo tay",
+             "python3 tools/nap_endnote_chu_de.py --cho-vao-nhom")]
+
+
+def dong_xung_dot_vault(xd: list[dict]) -> tuple[int, str, str, str]:
+    """Dòng 👤 cho bản xung đột OneDrive trong vault, KÈM thao tác người (21/12/2026). Thuần.
+
+    Vì sao: dòng cũ chỉ nói «hệ CHỈ liệt kê» ⇒ cổng NTD-00 sinh thêm dòng 🤖 «hoàn thiện gói duyệt — thiếu thao tác cần người» mỗi
+    phiên, và bác sĩ không biết phải làm gì. Đo 21/12: cả 2 bản là `.obsidian/workspace-<máy Windows>.json` — trạng thái bố cục tab
+    do OneDrive tách khi hai máy cùng mở vault; tệp gốc `workspace.json` mới hơn. Loại đó vô hại: bỏ vào Thùng rác không mất nội dung.
+    Bản xung đột của GHI CHÚ thì khác: phải so nội dung với tệp gốc trước. Hệ vẫn KHÔNG xoá (xoá bản sao OneDrive từng kéo bản gốc
+    đi theo — CLAUDE.md §0.7)."""
+    vo_hai = all(str(x.get("goc", "")).startswith(".obsidian/workspace") for x in xd)
+    huong = ("chỉ là trạng thái bố cục tab Obsidian, tệp gốc workspace.json giữ nguyên — bác sĩ bỏ các bản này vào Thùng rác qua Finder"
+             if vo_hai else "bác sĩ so nội dung từng bản với tệp gốc rồi bỏ bản thừa vào Thùng rác qua Finder")
+    return (2, "👤", f"Obsidian: {len(xd)} bản xung đột OneDrive trong vault ({_ds_ngan([x['rel'] for x in xd], 3)}) — {huong}; "
+            "hệ không xoá/đổi tên", "python3 tools/obsidian_may_chu.py kiem")
+
+
 def giac_quan_ci(cac_repo, co_gh: bool | None = None, doc=None) -> list[tuple]:
     """Dòng đề xuất của giác quan CI cho từng (tên repo, đường dẫn) — MỌI workflow có run trên nhánh mặc định.
 
@@ -1016,10 +1053,7 @@ def giac_quan_endnote(tinh_trang=None) -> list[tuple[int, str, str, str]]:
     for n in kq.get("nhom_cho_thung_rac") or []:
         ra.append((2, "👤", f"Nhóm EndNote «{n['ten']}» còn {n['con_o_thu_vien']}/{n['tong']} bản ghi chờ bác sĩ chuyển vào thùng rác",
                    "bấm đúp «Chuyen Nhom Vao Thung Rac.command» ở gốc repo"))
-    for n in kq.get("cho_vao_nhom") or []:
-        ra.append((2, "🛎", f"{len(n['rec'])} bản ghi EndNote chờ đưa vào nhóm «{n['ten'][:70]}» — phiên Claude làm qua menu "
-                   "EndNote (Groups › Add References To), hoặc bác sĩ kéo tay",
-                   f"python3 tools/nap_endnote_chu_de.py --cho-vao-nhom \"{n['ten']}\""))
+    ra.extend(dong_cho_vao_nhom(kq.get("cho_vao_nhom") or []))
     for n in kq.get("nhom_trung_ten") or []:
         ds = " + ".join(f"{g['so_ban_ghi']}" for g in n["nhom"])
         ra.append((2, "👤", f"Nhóm EndNote «{n['ten'][:70]}» đang tách {n['so_nhom']} nhóm cùng tên ({ds} bài) — gộp tay",
@@ -1128,8 +1162,7 @@ def giac_quan_obsidian(vault: Path | None = None, goc: Path | None = None, bay_g
         if xd is None and getattr(xuat, "MC", None) is not None:
             _ghi_chet(["", "bản xung đột OneDrive trong vault"], "không quét được")
         elif xd:
-            ra.append((2, "👤", f"Obsidian: {len(xd)} bản xung đột OneDrive trong vault — hệ CHỈ liệt kê, không xoá/đổi tên "
-                       f"({_ds_ngan([x['rel'] for x in xd], 3)})", "python3 tools/obsidian_may_chu.py kiem"))
+            ra.append(dong_xung_dot_vault(xd))
         if mc is not None and not mc.duoc_ghi:
             return ra  # máy này không ghi vault ⇒ độ cũ của bản sao là việc của máy chủ, không xếp 🛎 ở đây
         if not mf:
@@ -1614,6 +1647,10 @@ def phan_loai_lich_nen(phat_hien: list[dict]) -> tuple[list[tuple[int, str, str,
     viec = [(p["uu"], "👤", p["thong_diep"] + " (TQ-09)",
              f"python3 tools/kiem_lich_nen.py  # tạo tác vụ trong app theo sync/scheduled-tasks/{p.get('id', '<id>')}/SKILL.md")
             if p.get("muc") == "thieu_tac_vu" else
+            # 21/12/2026: vùng mù / thiếu nguồn git là việc của MÁY (khai sổ kỳ vọng, chép SKILL vào git qua PR) — không «Run now».
+            (p["uu"], "🤖", p["thong_diep"],
+             "python3 tools/kiem_lich_nen.py  # khai sync/lich-nen-ky-vong.json + sync/scheduled-tasks/<id>/SKILL.md qua PR")
+            if p.get("muc") in ("vung_mu", "thieu_nguon_git") else
             (p["uu"], "🛎", p["thong_diep"], "python3 tools/kiem_lich_nen.py  # rồi list_scheduled_tasks (bị xoá/tắt?) + «Run now»")
             for p in phat_hien if p["uu"] < 2]
     cu = sum(1 for p in phat_hien if p["uu"] >= 2)

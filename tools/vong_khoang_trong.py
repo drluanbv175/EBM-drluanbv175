@@ -358,6 +358,25 @@ def dem(so: dict | None) -> dict[str, int]:
     return d
 
 
+def lat_cat_cua(chu_de) -> str:
+    """Lát cắt dashboard từ khoá chủ đề của sổ: bỏ tiền tố `WebDashboard_EBM_VanDeCuThe_` và đuôi `.html` (21/12/2026)."""
+    return str(chu_de or "").replace("WebDashboard_EBM_VanDeCuThe_", "").replace(".html", "")
+
+
+def dem_theo_chu_de(so: dict | None) -> dict[str, dict[str, int]]:
+    """{lát cắt: {trạng thái: số khoảng trống CÒN MỞ}} — thay lệnh `python3 -c …` nội tuyến trong SKILL tác vụ lịch
+    `ebm-thu-moi-hoi-thao-tuan` (21/12/2026): lệnh nội tuyến có `;` và nháy lồng không khai được trong sổ quyền lượt lịch
+    (BH173). Chỉ đếm mục `con_trong`, bỏ mục đã bị thay (`thay_boi`) như `dem()`. Thuần."""
+    ra: dict[str, dict[str, int]] = {}
+    for r in ((so or {}).get("muc") or {}).values():
+        if not isinstance(r, dict) or r.get("thay_boi") or not r.get("con_trong"):
+            continue
+        o = ra.setdefault(lat_cat_cua(r.get("chu_de")), {})
+        t = r.get("trang_thai", KHONG_DO)
+        o[t] = o.get(t, 0) + 1
+    return ra
+
+
 # ───────────────────────────── G7: khung PICO [DỰ THẢO] ─────────────────────────────
 def _kiem_robinson():
     """Bộ kiểm Robinson TẤT ĐỊNH của repo y khoa (`g0_tong_hop._kiem_ly_do_robinson`) — None khi không có repo y khoa."""
@@ -564,6 +583,8 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Tóm tắt sổ vòng khoảng trống (chỉ đọc).")
     ap.add_argument("--goc", default=str(REPO))
     ap.add_argument("--json", action="store_true")
+    ap.add_argument("--theo-chu-de", action="store_true",
+                    help="số khoảng trống CÒN MỞ theo lát cắt dashboard × trạng thái (cho tác vụ thư mời hội thảo)")
     a = ap.parse_args(argv)
     so = doc_so(Path(a.goc) / "state" / TEN_TEP)
     b, loi = bat()
@@ -575,6 +596,11 @@ def main(argv: list[str] | None = None) -> int:
     if so is None:
         print("⚪ Chưa có sổ vòng khoảng trống (cờ %s %s) — bật rồi chạy `python3 tools/xuat_obsidian.py --ap-dung`." % (
             BIEN_CO, "BẬT" if b else "TẮT"))
+        return 0
+    if a.theo_chu_de:
+        print("Sổ vòng khoảng trống (do_ngay %s) — khoảng trống CÒN MỞ theo lát cắt:" % so.get("do_ngay"))
+        for lc, o in sorted(dem_theo_chu_de(so).items()):
+            print("  %s: %s" % (lc, " · ".join("%s %d" % (t, n) for t, n in sorted(o.items()))))
         return 0
     d = dem(so)
     print("Sổ vòng khoảng trống (%s): " % so.get("do_ngay") + " · ".join("%s %d" % (NHAN[t], d[t]) for t in TRANG_THAI + (KHONG_DO,)))
