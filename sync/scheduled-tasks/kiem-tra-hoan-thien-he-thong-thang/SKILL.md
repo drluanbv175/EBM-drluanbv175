@@ -163,6 +163,15 @@ nền G0 lưu từ lượt trước và báo G0 không đo được). Công cụ
 - mã khác 0/1/2 ⇒ ⚪ không đo được, chép 3 dòng cuối đầu ra nguyên văn.
 Lượt lịch KHÔNG sửa gì theo kết quả này — sửa là việc của phiên có người.
 
+**⑪ Hai giác quan không ai gọi — nối dây 21/12/2026 (QĐ-4, bác sĩ: «Duyệt theo khuyến nghị»).** Cả hai CHỈ ĐO, offline, không sửa gì.
+- `python3 tools/verify_dashboard_xss_hardening.py` — kiểm hồi quy lớp chống XSS của các bộ sinh HTML (hai đợt lỗi XSS thật 07/2026).
+  Mã 0 ⇒ 🟢. Mã 1 ⇒ «🛎 việc sửa cho phiên có người: lớp chống XSS lọt — bằng chứng: dòng FAIL nguyên văn». Mã 2 ⇒ ⚪ chưa đo
+  (tệp chỉ có trong OneDrive vắng mặt), chép dòng ⚪ nguyên văn — không phải «ổn».
+- `python3 tools/doi_chieu_tom_tat_vault.py --ghi` — đối chiếu kho tóm tắt tiếng Việt ↔ hồ sơ nguồn vault Obsidian (~2 phút; Bash
+  `run_in_background: true` rồi ĐỢI thông báo xong). `--ghi` lưu `state/doi-chieu-tom-tat-vault.json` để hòm việc đọc cả tháng. Mã 0 ⇒
+  🟢 khớp. Mã 1 ⇒ chép các dòng 🔴 nguyên văn thành «🛎 việc sửa cho phiên có người» (hòm việc cũng tự hiện một dòng 🛎). Mã 2 ⇒ ⚪
+  không đo được (Obsidian chưa bật trên máy này thì đây là kết quả bình thường — ghi rõ), không phải «khớp».
+
 BÁO CÁO: viết một bản tóm tắt ngắn gọn BẰNG TIẾNG VIỆT (đúng theo chỉ thị ngôn ngữ toàn cục của
 người dùng) liệt kê: bước 0 (mã tiền kiểm), mảng nào sạch, mảng nào có việc cần bác sĩ xử lý (kèm lệnh cụ thể để tự
 chạy), mảng nào có «🛎 việc sửa cho phiên có người» (kèm bằng chứng), mảng nào ⚪ chưa chạy được (kèm lệnh cần duyệt quyền).

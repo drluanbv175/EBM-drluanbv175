@@ -1000,6 +1000,10 @@ def giac_quan_skill_tai_khoan(bundle: Path | None = None, hub: Path | None = Non
     return []
 
 
+# Tác vụ kiểm tháng chạy mùng 3 ⇒ 31 ngày + 9 ngày ân hạn cho kỳ lỡ.
+HAN_TOM_TAT_VAULT_NGAY = 40
+
+
 def giac_quan_endnote(tinh_trang=None) -> list[tuple[int, str, str, str]]:
     """THƯ VIỆN ENDNOTE (19/10/2026, bác sĩ: «Hãy làm tất cả 6 việc giúp tôi» — việc 6).
 
@@ -1059,6 +1063,104 @@ def giac_quan_endnote(tinh_trang=None) -> list[tuple[int, str, str, str]]:
         ra.append((2, "👤", f"Nhóm EndNote «{n['ten'][:70]}» đang tách {n['so_nhom']} nhóm cùng tên ({ds} bài) — gộp tay",
                    "python3 tools/endnote_suc_khoe.py"))
     return ra
+
+
+def giac_quan_endnote_trung_lap(do_fn=None) -> list[tuple[int, str, str, str]]:
+    """TRÙNG LẶP TRONG THƯ VIỆN ENDNOTE (nối dây 21/12/2026 — QĐ-4, bác sĩ: «Duyệt theo khuyến nghị»).
+
+    `tools/endnote_trung_lap.py` (I6, 13/12/2026) đo hai thứ mà `giac_quan_endnote` không đo: nhóm KHÁC tên mà cùng tập bản ghi, và
+    PDF đính kèm trùng nội dung — nhưng không đường nào gọi nó (báo cáo `audit/BAO-CAO-CONG-CU-KHONG-DUONG-KICH-HOAT_20261221.md`,
+    trái KN-05/KN-06). Chỉ ĐỌC bản sao tạm `sdb.eni` (~1 giây), không AppleScript, không gỡ gì — gỡ trùng là việc bác sĩ làm trong
+    EndNote (KN-03). Nhóm trùng TÊN không lặp lại ở đây (đã có dòng riêng của `giac_quan_endnote`).
+
+    Chưa khai thư viện ⇒ KHÔNG dòng nào, KHÔNG phải giác quan chết (kết nối chưa bật — KN-06). Khai rồi mà không đọc được ⇒ giác quan
+    chết (⚪), KHÔNG BAO GIỜ «không có trùng». Trả (ưu tiên, nhãn, mô tả, lệnh) như `giac_quan_endnote`."""
+    _SO_GIAC_QUAN["chay"] += 1
+    lenh = "python3 tools/endnote_trung_lap.py"
+    try:
+        if do_fn is None:
+            sp = _ilu_mea.spec_from_file_location("_etl_tdxv", Path(__file__).resolve().parent / "endnote_trung_lap.py")
+            m = _ilu_mea.module_from_spec(sp)
+            sp.loader.exec_module(m)
+            do_fn = m.do_theo_cau_hinh
+        kq, loi, chua_khai = do_fn()
+    except Exception as exc:  # noqa: BLE001 — cảm biến hỏng phải hiện ra
+        _ghi_chet(["", "trùng lặp thư viện EndNote"], f"lỗi {type(exc).__name__}")
+        return []
+    if kq is None:
+        if not chua_khai:
+            _ghi_chet(["", "trùng lặp thư viện EndNote"], str(loi or "không đo được")[:120])
+        return []
+    ra: list[tuple[int, str, str, str]] = []
+    cum_nhom = kq.get("nhom_trung_thanh_vien") or []
+    if cum_nhom:
+        mau = " · ".join("=".join(f"#{n['group_id']}" for n in c.get("nhom") or []) for c in cum_nhom[:3])
+        ra.append((2, "👤", f"EndNote: {len(cum_nhom)} cụm nhóm KHÁC tên mà chứa cùng một tập bản ghi ({mau}"
+                   f"{' …' if len(cum_nhom) > 3 else ''}) — bác sĩ giữ một nhóm, bỏ nhóm thừa trong EndNote; hệ không xoá", lenh))
+    cum_pdf = (kq.get("pdf") or {}).get("cum") or []
+    if cum_pdf:
+        nhieu_ban_ghi = [c for c in cum_pdf if len(c.get("rec") or []) > 1]
+        mot_ban_ghi = len(cum_pdf) - len(nhieu_ban_ghi)
+        thua_mb = sum((c.get("so_tep", 2) - 1) * c.get("kich_thuoc", 0) for c in cum_pdf) / 1048576
+        phan = []
+        if mot_ban_ghi:
+            phan.append(f"{mot_ban_ghi} bản ghi gắn hai bản PDF giống hệt")
+        if nhieu_ban_ghi:
+            phan.append(f"{len(nhieu_ban_ghi)} PDF gắn vào ≥ 2 bản ghi khác nhau (ứng viên bản ghi trùng)")
+        ra.append((3, "👤", f"EndNote: {' · '.join(phan)} — thừa ≈ {thua_mb:.0f} MB; bác sĩ gỡ tệp đính kèm thừa trong EndNote "
+                   f"(mã bản ghi: `{lenh}`); hệ không gỡ", lenh))
+    return ra
+
+
+def giac_quan_tom_tat_vault(doc=None, bay_gio: dt.datetime | None = None, vault_co=None) -> list[tuple[int, str, str, str]]:
+    """KHO TÓM TẮT TIẾNG VIỆT ↔ VAULT OBSIDIAN (nối dây 21/12/2026 — QĐ-4, bác sĩ: «Duyệt theo khuyến nghị»).
+
+    `tools/doi_chieu_tom_tat_vault.py` (I8) xếp MỖI bản tóm tắt và MỖI hồ sơ nguồn vault vào đúng một hàng; một lượt mất ~2 phút nên
+    hòm việc KHÔNG gọi trực tiếp: tác vụ `kiem-tra-hoan-thien-he-thong-thang` chạy `--ghi` mỗi tháng, giác quan này chỉ ĐỌC
+    `state/doi-chieu-tom-tat-vault.json`. Vault chưa có (Obsidian chưa bật) ⇒ im lặng (KN-06). Tệp vắng / hỏng / cũ hơn
+    HAN_TOM_TAT_VAULT_NGAY ngày / lượt cuối không đo được ⇒ giác quan chết (⚪), KHÔNG BAO GIỜ «khớp». Lượt cuối có lệch 🔴 ⇒ 🛎
+    ưu tiên 2: một phiên Claude điều tra theo `--json` rồi làm mới vault (`xuat_obsidian.py`) — máy làm được, chưa ai chạy.
+    «Hồ sơ đôi» (cùng một bài có khoá PMID và khoá DOI) là ĐÚNG THIẾT KẾ, không thành dòng."""
+    _SO_GIAC_QUAN["chay"] += 1
+    lenh = "python3 tools/doi_chieu_tom_tat_vault.py --ghi"
+    try:
+        if vault_co is None:
+            khai = Path.home() / ".ebm-obsidian-vault.json"
+            vault_co = bool(os.environ.get("EBM_OBSIDIAN_VAULT")) or khai.is_file() or (Path.home() / "Obsidian-EBM").is_dir()
+        if not vault_co:
+            return []
+        if doc is None:
+            tep = Path(__file__).resolve().parent.parent / "state" / "doi-chieu-tom-tat-vault.json"
+            doc = (lambda: json.loads(tep.read_text(encoding="utf-8"))) if tep.is_file() else (lambda: None)
+        bg = doc()
+    except Exception as exc:  # noqa: BLE001
+        _ghi_chet(["", "kho tóm tắt ↔ vault"], f"tệp trạng thái hỏng ({type(exc).__name__}) — chạy lại: {lenh}")
+        return []
+    if not isinstance(bg, dict):
+        _ghi_chet(["", "kho tóm tắt ↔ vault"], f"chưa có lượt đo nào — chạy: {lenh}")
+        return []
+    try:
+        luc = dt.datetime.fromisoformat(str(bg.get("luc")))
+        if luc.tzinfo is None:
+            luc = luc.astimezone()
+        tuoi = ((bay_gio or dt.datetime.now().astimezone()) - luc).total_seconds() / 86400
+    except (TypeError, ValueError):
+        _ghi_chet(["", "kho tóm tắt ↔ vault"], f"tệp trạng thái thiếu mốc giờ — chạy lại: {lenh}")
+        return []
+    if tuoi > HAN_TOM_TAT_VAULT_NGAY:
+        _ghi_chet(["", "kho tóm tắt ↔ vault"], f"lượt đo cuối đã {int(tuoi)} ngày (> {HAN_TOM_TAT_VAULT_NGAY}) — chạy lại: {lenh}")
+        return []
+    if not bg.get("do_duoc"):
+        _ghi_chet(["", "kho tóm tắt ↔ vault"], f"lượt cuối không đo được: {str(bg.get('loi') or '?')[:80]}")
+        return []
+    if bg.get("ma") != 1:
+        return []
+    phan = [f"{bg.get(k)} {nhan}" for k, nhan in (
+        ("ho_so_khong_nhan", "hồ sơ vault không nhận bản đã có"), ("muc_chinh_thieu_ho_so", "nguồn chính thiếu hồ sơ"),
+        ("ho_so_khong_ban", "hồ sơ ghi «có bản» mà kho không có"), ("thieu_ve", "cặp Word/PDF thiếu một vế"),
+        ("hong", "bản hỏng"), ("loi_cong", "phép cộng kiểm sai")) if bg.get(k)]
+    return [(2, "🛎", f"Kho tóm tắt tiếng Việt ↔ vault Obsidian lệch (đo {str(bg.get('luc'))[:10]}): "
+             f"{' · '.join(phan) or 'có lệch'} — phiên Claude xem `--json` rồi làm mới vault; không phải mất bản tóm tắt", lenh)]
 
 
 def duong_dan_cau_hinh_obsidian() -> Path | None:
@@ -4440,10 +4542,15 @@ def main() -> int:
     # ⑦m2 KHOÁ CHỐT NGUYÊN TẮC (01/12/2026): bộ đã duyệt bị sửa ⇒ 🔴; bộ dự thảo ⇒ một dòng TQ-11 — xem docstring.
     de_xuat += giac_quan_khoa_nguyen_tac()
 
+    # ⑦m1b TRÙNG LẶP ENDNOTE (21/12/2026, QĐ-4): nhóm khác tên cùng bản ghi · PDF trùng nội dung — xem docstring.
+    de_xuat += giac_quan_endnote_trung_lap()
+
     de_xuat += giac_quan_endnote()  # đã đúng khuôn (ưu tiên, nhãn, mô tả, lệnh) — nhãn do giác quan quyết (🛎 vào nhóm, 👤 còn lại)
 
     # ⑦m2 BẢN SAO OBSIDIAN (01/12/2026): vault bị rào từ chối · bản sao cũ mà lượt nền không làm mới · sổ rút bài không đọc được — xem docstring.
     de_xuat += giac_quan_obsidian()  # đúng khuôn (ưu tiên, nhãn, mô tả, lệnh)
+    # ⑦m2b KHO TÓM TẮT ↔ VAULT (21/12/2026, QĐ-4): đọc trạng thái lượt đo tháng — xem docstring.
+    de_xuat += giac_quan_tom_tat_vault()
 
     # ⑦m3 ĐỐI CHIẾU BA NƠI (02/12/2026): nguồn «Áp dụng» ↔ EndNote ↔ Obsidian ↔ đề tài — xem docstring.
     de_xuat += giac_quan_doi_chieu_ba_noi()
