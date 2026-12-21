@@ -49,13 +49,13 @@ def dash(question, items, ket_luan="Kết luận thử"):
 
 def viet_dash(goc: Path, ten: str, cau_hoi: str, pmid: str, ket_luan: str = "Kết luận thử") -> None:
     (goc / "EBM-Dashboards" / ("WebDashboard_EBM_%s.html" % ten)).write_text(dash(cau_hoi, [muc(pmid, "Mục " + ten)], ket_luan),
-                                                                          encoding="utf-8")
+                                                                          encoding="utf-8", newline="\n")
 
 
 def tao_goc(tmp_path: Path) -> Path:
     goc = tmp_path / "goc"
     (goc / "EBM-Dashboards" / "tools").mkdir(parents=True)
-    (goc / "EBM-Dashboards" / "tools" / "verify_dashboard.py").write_text(FAKE_CONG, encoding="utf-8")
+    (goc / "EBM-Dashboards" / "tools" / "verify_dashboard.py").write_text(FAKE_CONG, encoding="utf-8", newline="\n")
     viet_dash(goc, "A", "Chủ đề A", "111")
     viet_dash(goc, "B", "Chủ đề B", "222")
     return goc
@@ -132,7 +132,7 @@ def test_bong_hong_hoac_sai_vault_thi_bo_qua(tmp_path, bong, noi_dung):
     vault = tmp_path / "vault"
     p = X.duong_manifest_bong(vault)
     p.parent.mkdir(parents=True)
-    p.write_text(noi_dung, encoding="utf-8")
+    p.write_text(noi_dung, encoding="utf-8", newline="\n")
     assert X.doc_manifest_bong(vault) == {}
 
 
@@ -169,7 +169,7 @@ def test_khong_gop_khi_vault_chua_co_manifest():
 def test_tep_khop_bam_khac_cua_he_khong_luu_bak(tmp_path):
     vault = tmp_path / "vault"
     (vault / "x").mkdir(parents=True)
-    (vault / "x" / "a.md").write_text("ban cu\n", encoding="utf-8")
+    (vault / "x" / "a.md").write_text("ban cu\n", encoding="utf-8", newline="\n")
     mf = {"tep": {"x/a.md": X.sha16("ban giua\n")}, "_bang_khac": {"x/a.md": [X.sha16("ban cu\n")]}}
     kq = X.ghi_ban_sao(vault, {"x/a.md": "ban moi\n"}, mf, True, False, "t", hom_nay=HOM_NAY)
     assert kq["doi"] == 1 and kq["sua_tay_da_luu"] == 0 and not (vault / X.THU_MUC_BAN_SUA_TAY).exists()
@@ -179,7 +179,7 @@ def test_tep_khop_bam_khac_cua_he_khong_luu_bak(tmp_path):
 def test_tep_khong_khop_ban_ghi_nao_van_la_sua_tay(tmp_path):
     vault = tmp_path / "vault"
     (vault / "x").mkdir(parents=True)
-    (vault / "x" / "a.md").write_text("bac si sua\n", encoding="utf-8")
+    (vault / "x" / "a.md").write_text("bac si sua\n", encoding="utf-8", newline="\n")
     mf = {"tep": {"x/a.md": X.sha16("ban giua\n")}, "_bang_khac": {"x/a.md": [X.sha16("ban cu\n")]}}
     kq = X.ghi_ban_sao(vault, {"x/a.md": "ban moi\n"}, mf, True, False, "t", hom_nay=HOM_NAY)
     assert kq["sua_tay_da_luu"] == 1 and any((vault / X.THU_MUC_BAN_SUA_TAY).iterdir())
@@ -188,8 +188,8 @@ def test_tep_khong_khop_ban_ghi_nao_van_la_sua_tay(tmp_path):
 def test_nhan_theo_ban_ghi_chi_tep_co_tren_dia_va_khop_dung_bam(tmp_path):
     vault = tmp_path / "vault"
     (vault / "x").mkdir(parents=True)
-    (vault / "x" / "he.md").write_text("tep he\n", encoding="utf-8")
-    (vault / "x" / "bac-si.md").write_text("ghi chu cua bac si\n", encoding="utf-8")
+    (vault / "x" / "he.md").write_text("tep he\n", encoding="utf-8", newline="\n")
+    (vault / "x" / "bac-si.md").write_text("ghi chu cua bac si\n", encoding="utf-8", newline="\n")
     ban_ghi = {"tep": {"x/he.md": X.sha16("tep he\n"), "x/bac-si.md": X.sha16("tep he khac\n"),
                        "x/vang.md": X.sha16("vang\n"), "x/da-co.md": "h", "../thoat.md": "h"}}
     mf, nhan = X.nhan_theo_ban_ghi(vault, {"tep": {"x/da-co.md": "h0"}}, ban_ghi)
@@ -200,7 +200,7 @@ def test_nhan_theo_ban_ghi_chi_tep_co_tren_dia_va_khop_dung_bam(tmp_path):
 def test_xoa_mo_coi_ghi_ngay_va_bam(tmp_path):
     vault = tmp_path / "vault"
     (vault / "x").mkdir(parents=True)
-    (vault / "x" / "cu.md").write_text("cu\n", encoding="utf-8")
+    (vault / "x" / "cu.md").write_text("cu\n", encoding="utf-8", newline="\n")
     kq = X.ghi_ban_sao(vault, {}, {"tep": {"x/cu.md": X.sha16("cu\n")}}, True, False, "t", hom_nay=HOM_NAY)
     assert kq["xoa"] == 1 and not (vault / "x" / "cu.md").exists()
     assert kq["da_xoa"] == {"x/cu.md": {"ngay": "2026-12-21", "bam": X.sha16("cu\n")}}
@@ -209,7 +209,7 @@ def test_xoa_mo_coi_ghi_ngay_va_bam(tmp_path):
 def test_chay_thu_khong_ghi_da_xoa(tmp_path):
     vault = tmp_path / "vault"
     (vault / "x").mkdir(parents=True)
-    (vault / "x" / "cu.md").write_text("cu\n", encoding="utf-8")
+    (vault / "x" / "cu.md").write_text("cu\n", encoding="utf-8", newline="\n")
     kq = X.ghi_ban_sao(vault, {}, {"tep": {"x/cu.md": X.sha16("cu\n")}}, False, False, "t", hom_nay=HOM_NAY)
     assert kq["xoa"] == 1 and kq["da_xoa"] == {} and (vault / "x" / "cu.md").exists()
 
@@ -241,7 +241,7 @@ def test_co_tao_lai_tep_vang_tao_ngay_ca_khi_moi_xoa(tmp_path):
 def test_ban_da_xoa_duoc_dat_lai_nguyen_ven_la_tep_he_khong_phai_tep_la(tmp_path):
     vault = tmp_path / "vault"
     (vault / "x").mkdir(parents=True)
-    (vault / "x" / "cu.md").write_text("ban da xoa\n", encoding="utf-8")       # OneDrive/bác sĩ khôi phục từ Thùng rác
+    (vault / "x" / "cu.md").write_text("ban da xoa\n", encoding="utf-8", newline="\n")       # OneDrive/bác sĩ khôi phục từ Thùng rác
     mf = {"tep": {}, "da_xoa": {"x/cu.md": {"ngay": HOM_NAY.isoformat(), "bam": X.sha16("ban da xoa\n")}}}
     kq = X.ghi_ban_sao(vault, {"x/cu.md": "ban moi\n"}, mf, True, False, "t", hom_nay=HOM_NAY)
     assert kq["tep_la_bo_qua"] == [] and kq["doi"] == 1 and kq["sua_tay_da_luu"] == 0
@@ -251,7 +251,7 @@ def test_ban_da_xoa_duoc_dat_lai_nguyen_ven_la_tep_he_khong_phai_tep_la(tmp_path
 def test_khac_noi_dung_ban_da_xoa_van_la_tep_la(tmp_path):
     vault = tmp_path / "vault"
     (vault / "x").mkdir(parents=True)
-    (vault / "x" / "cu.md").write_text("ghi chu bac si\n", encoding="utf-8")
+    (vault / "x" / "cu.md").write_text("ghi chu bac si\n", encoding="utf-8", newline="\n")
     mf = {"tep": {}, "da_xoa": {"x/cu.md": {"ngay": HOM_NAY.isoformat(), "bam": X.sha16("ban da xoa\n")}}}
     kq = X.ghi_ban_sao(vault, {"x/cu.md": "ban moi\n"}, mf, True, False, "t", hom_nay=HOM_NAY)
     assert kq["tep_la_bo_qua"] == ["x/cu.md"]
@@ -279,7 +279,7 @@ def test_manifest_bi_lui_ban_ghi_bong_cuu_ca_tep_la_lan_tep_vang(tmp_path, bong,
     assert sinh(vault, goc, BAY_GIO + dt.timedelta(hours=1)) == 0
     assert (vault / rel_chu_de("C")).exists() and (vault / rel_chu_de("D")).exists()
     assert X.doc_manifest_bong(vault)["tep"] == X.doc_manifest(vault)["tep"]          # bóng = bản trên đĩa
-    (vault / X.TEN_MANIFEST).write_text(mf_cu, encoding="utf-8")                      # OneDrive lùi manifest
+    (vault / X.TEN_MANIFEST).write_text(mf_cu, encoding="utf-8", newline="\n")                      # OneDrive lùi manifest
     (vault / rel_chu_de("D")).unlink()                                                # bác sĩ dời D ra ngoài
     capsys.readouterr()
     assert sinh(vault, goc, BAY_GIO + dt.timedelta(hours=2), im=False) == 0
@@ -326,7 +326,7 @@ def test_tep_la_ghi_vao_manifest_roi_nhan_lai_bang_manifest_sao_luu(tmp_path, ca
     rel = rel_chu_de("B")
     mf = json.loads((vault / X.TEN_MANIFEST).read_text(encoding="utf-8"))
     del mf["tep"][rel]                                                                # manifest mất khoá của B
-    (vault / X.TEN_MANIFEST).write_text(json.dumps(mf, ensure_ascii=False), encoding="utf-8")
+    (vault / X.TEN_MANIFEST).write_text(json.dumps(mf, ensure_ascii=False), encoding="utf-8", newline="\n")
     viet_dash(goc, "B", "Chủ đề B", "222", "Kết luận đã cập nhật")                           # B có bản mới cần ghi
     capsys.readouterr()
     assert sinh(vault, goc, im=False) == 0
@@ -388,6 +388,6 @@ def test_chua_co_noi_ro_khi_tep_co_tren_dia(tmp_path):
     vault = tmp_path / "vault"
     (vault / "01 Chỉ mục").mkdir(parents=True)
     assert X._chua_co(vault, "trang X", "01 Chỉ mục/X.md") == "trang X chưa có (01 Chỉ mục/X.md)"
-    (vault / "01 Chỉ mục" / "X.md").write_text("x", encoding="utf-8")
+    (vault / "01 Chỉ mục" / "X.md").write_text("x", encoding="utf-8", newline="\n")
     ly_do = X._chua_co(vault, "trang X", "01 Chỉ mục/X.md")
     assert ly_do.startswith("trang X chưa có (01 Chỉ mục/X.md) — ") and "tệp LẠ" in ly_do and "--nhan-tu-manifest" in ly_do
