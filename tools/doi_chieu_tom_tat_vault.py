@@ -17,9 +17,13 @@ Hàng của bản tóm tắt (mỗi khoá `_nguon/<khoá>.json` đúng một hà
 Chiều hồ sơ: hồ sơ «co» mà kho không tra ra bản ⇒ 🔴; NHIỀU hồ sơ cùng tra ra MỘT bản ⇒ 🟠 «hồ sơ đôi» — cùng một bài có hai hồ sơ
 nguồn (một khoá PMID, một khoá DOI) vì có dashboard trích bài đó chỉ bằng DOI; đây là chỗ hai con số chênh nhau mà KHÔNG phải mất bản.
 
-Ranh giới: chỉ đọc kho, manifest + khung YAML hồ sơ nguồn, dashboard đã xuất; không ghi gì (kể cả state/); không in nội dung tóm
+Ranh giới: chỉ đọc kho, manifest + khung YAML hồ sơ nguồn, dashboard đã xuất; chỉ ghi `state/doi-chieu-tom-tat-vault.json` khi có `--ghi` (số đếm + mã, không nội dung); không in nội dung tóm
 tắt hay tiêu đề — chỉ khoá/định danh và số đếm. Không đo được (kho/manifest/trang không đọc được) ⇒ mã 2, KHÔNG BAO GIỜ «khớp».
 Mã thoát: 0 khớp (mọi bản và mọi hồ sơ xếp được, phép cộng hai chiều đúng, không 🔴) · 1 có 🔴 · 2 không đo được · 4 tham số sai.
+
+NỐI DÂY 21/12/2026 (QĐ-4, bác sĩ: «Duyệt theo khuyến nghị»): một lượt đo mất ~2 phút nên hòm việc KHÔNG gọi trực tiếp — tác vụ
+`kiem-tra-hoan-thien-he-thong-thang` chạy `--ghi` mỗi tháng; `tu_de_xuat_viec.giac_quan_tom_tat_vault` chỉ ĐỌC tệp trạng thái
+(vắng/cũ/không đo được ⇒ ⚪, không bao giờ «khớp»). Đo tay: `python3 tools/doi_chieu_tom_tat_vault.py --ghi`.
 Cần bác sĩ kiểm chứng.
 """
 from __future__ import annotations
@@ -45,6 +49,7 @@ NHAN = {"trong_vault": "có hồ sơ nguồn vault tra ra bản", "ho_so_khong_n
         "chi_nhac_ngoai_muc": "chỉ nhắc ngoài nguồn chính của mục (đúng thiết kế: không thành hồ sơ)",
         "ngoai_dashboard": "không dashboard đã xuất nào nhắc (ngoài vault chứng cứ)", "khong_dinh_danh": "tệp không có PMID/DOI"}
 DUOI = "_TomTatChungCu"
+TEP_TRANG_THAI = Path(__file__).resolve().parent.parent / "state" / "doi-chieu-tom-tat-vault.json"
 THU_MUC_HO_SO = "04 Bằng chứng"
 
 
@@ -197,6 +202,26 @@ def do(goc: Path, vault: Path, thu_muc: Path | None, X, TT) -> tuple[dict | None
     return th, ""
 
 
+def ban_ghi_trang_thai(th: dict | None, loi: str, luc: str) -> dict:
+    """Bản ghi tệp trạng thái cho hòm việc — chỉ số đếm, mã và định danh khoá, không nội dung tóm tắt/tiêu đề."""
+    if th is None:
+        return {"luc": luc, "do_duoc": False, "loi": loi[:200], "ma": 2}
+    return {"luc": luc, "do_duoc": True, "ma": th["ma"], "so_ban": th["so_ban"], "so_ho_so_co": th["so_ho_so_co"],
+            "ho_so_khong_nhan": th["bang"]["ho_so_khong_nhan"], "muc_chinh_thieu_ho_so": th["bang"]["muc_chinh_thieu_ho_so"],
+            "ho_so_khong_ban": len(th["ho_so_khong_ban"]), "thieu_ve": len(th["cap"].get("thieu_ve") or []),
+            "hong": len(th["hong"]), "loi_cong": len(th["loi_cong"]), "so_ho_so_doi_thua": th["so_ho_so_doi_thua"]}
+
+
+def ghi_trang_thai(bg: dict, tep: Path | None = None) -> Path:
+    """Ghi nguyên tử (tệp tạm rồi thay) để hòm việc không bao giờ đọc nửa tệp."""
+    tep = Path(tep) if tep else TEP_TRANG_THAI
+    tep.parent.mkdir(parents=True, exist_ok=True)
+    tam = tep.with_suffix(".json.tam")
+    tam.write_text(json.dumps(bg, ensure_ascii=False, indent=1), encoding="utf-8")
+    tam.replace(tep)
+    return tep
+
+
 def in_bao_cao(th: dict, ra=print) -> None:
     c = th["cap"]
     ra("Kho TomTatChungCu: %d cặp Word/PDF · %d bản (_nguon) · hỏng %d · trùng định danh %d" % (
@@ -229,6 +254,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--vault", default=None)
     ap.add_argument("--kho", default=None, help="thư mục TomTatChungCu (mặc định theo thư viện EndNote đã khai)")
     ap.add_argument("--json", action="store_true")
+    ap.add_argument("--ghi", action="store_true", help="ghi state/doi-chieu-tom-tat-vault.json cho hòm việc")
     try:
         a = ap.parse_args(argv)
     except SystemExit:
@@ -239,6 +265,9 @@ def main(argv: list[str] | None = None) -> int:
     vault = Path(a.vault).expanduser() if a.vault else X.vault_mac_dinh()
     thu_muc = Path(a.kho).expanduser() if a.kho else TT.thu_muc_mac_dinh()
     th, loi = do(goc, vault, thu_muc, X, TT)
+    if a.ghi:
+        import datetime as _dt
+        ghi_trang_thai(ban_ghi_trang_thai(th, loi, _dt.datetime.now().astimezone().isoformat(timespec="minutes")))
     if th is None:
         print("⚪ KHÔNG ĐO ĐƯỢC: %s — không có nghĩa là khớp." % loi, file=sys.stderr)
         return 2

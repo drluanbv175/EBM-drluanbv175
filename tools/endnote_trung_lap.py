@@ -171,6 +171,22 @@ def in_bao_cao(kq: dict, ra=print) -> None:
     ra("Không gỡ gì — gỡ trùng là việc bác sĩ làm trong EndNote. Cần bác sĩ kiểm chứng.")
 
 
+def do_theo_cau_hinh(thu_vien: Path | None = None) -> tuple[dict | None, str, bool]:
+    """Đo theo thư viện đã khai (`~/.ebm-endnote.json`) hoặc `thu_vien` truyền vào — dùng chung cho dòng lệnh và giác quan hòm việc
+    (`tu_de_xuat_viec.giac_quan_endnote_trung_lap`, nối dây 21/12/2026 theo QĐ-4 bác sĩ duyệt «Duyệt theo khuyến nghị»).
+    Trả (kết quả, lỗi, chưa_khai): chưa khai thư viện ⇒ (None, lý do, True) — kết nối CHƯA BẬT, không phải cảm biến chết (KN-06);
+    khai rồi mà không đọc được ⇒ (None, lý do, False) — KHÔNG BAO GIỜ «không có trùng»."""
+    sk = _nap("_sk_trung_lap", "endnote_suc_khoe.py")
+    try:
+        tv = Path(thu_vien).expanduser() if thu_vien else sk.thu_vien_cau_hinh()
+    except Exception as e:  # noqa: BLE001
+        return None, "chưa khai thư viện EndNote (~/.ebm-endnote.json) — %s" % type(e).__name__, True
+    if tv is None:
+        return None, "chưa khai thư viện EndNote (~/.ebm-endnote.json)", True
+    kq, loi = do(tv, sk, _nap("_dbn_trung_lap", "doi_chieu_ba_noi.py"))
+    return kq, loi, False
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Báo trùng lặp trong thư viện EndNote (chỉ đọc, không gỡ).")
     ap.add_argument("--thu-vien", default=None, help="tệp .enl (mặc định theo ~/.ebm-endnote.json)")
@@ -179,27 +195,15 @@ def main(argv: list[str] | None = None) -> int:
         a = ap.parse_args(argv)
     except SystemExit:
         return 4
-    sk = _nap("_sk_trung_lap", "endnote_suc_khoe.py")
-    try:
-        tv = Path(a.thu_vien).expanduser() if a.thu_vien else sk.thu_vien_cau_hinh()
-    except Exception as e:  # noqa: BLE001
-        tv, loi_cfg = None, "%s" % type(e).__name__
-    else:
-        loi_cfg = ""
-    if tv is None:
-        print("⚪ KHÔNG ĐO ĐƯỢC: chưa khai thư viện EndNote (~/.ebm-endnote.json)%s" % (" — " + loi_cfg if loi_cfg else ""),
-              file=sys.stderr)
-        return 2
-    kq, loi = do(tv, sk, _nap("_dbn_trung_lap", "doi_chieu_ba_noi.py"))
+    kq, loi, chua_khai = do_theo_cau_hinh(a.thu_vien)
     if kq is None:
-        print("⚪ KHÔNG ĐO ĐƯỢC: %s — không có nghĩa là không có trùng." % loi, file=sys.stderr)
+        print("⚪ KHÔNG ĐO ĐƯỢC: %s%s" % (loi, "" if chua_khai else " — không có nghĩa là không có trùng."), file=sys.stderr)
         return 2
     if a.json:
         print(json.dumps(kq, ensure_ascii=False, indent=1))
     else:
         in_bao_cao(kq)
     return kq["ma"]
-
 
 if __name__ == "__main__":
     sys.exit(main())

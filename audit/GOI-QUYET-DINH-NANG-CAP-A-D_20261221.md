@@ -96,3 +96,15 @@
   gắn độc lập, không nhìn nhãn máy.
 - **Bỏ 2 tệp `.obsidian/workspace-C010000PK16BSL*.json` vào Thùng rác qua Finder.** Đây chỉ là bố cục tab Obsidian;
   tệp gốc `workspace.json` vẫn giữ nguyên.
+
+## Quyết định của bác sĩ (21/12/2026)
+Nguyên văn: «Duyệt theo khuyến nghị». Áp theo khuyến nghị của máy trong từng mục:
+- **QĐ-1 → A:** đóng đề xuất watchlist 15/08, `EBM-Dashboards/watchlist.json` không đổi.
+- **QĐ-2 → A:** giữ KN-01; C2 (kênh ngược Obsidian) không thi công.
+- **QĐ-3 → A:** giữ nhánh mặc định `feat/r1-1-2-design-gap-remediation` của repo y khoa.
+- **QĐ-4 → B:** nối dây ba giác quan; phần lưu trữ 6 công cụ để sau, khi sổ `do_su_dung_cong_cu.py --tong-hop` đủ hai tháng.
+  Đã thi công ở nhánh `feat/noi-day-giac-quan-20261221`:
+  - `giac_quan_endnote_trung_lap` trong hòm việc: gọi trực tiếp, khoảng 1 giây.
+  - `giac_quan_tom_tat_vault`: chỉ đọc `state/doi-chieu-tom-tat-vault.json`, vì một lượt đo mất khoảng 2 phút.
+  - Mảng ⑪ của tác vụ `kiem-tra-hoan-thien-he-thong-thang`: chạy `verify_dashboard_xss_hardening.py` và
+    `doi_chieu_tom_tat_vault.py --ghi`; cả hai lệnh đã khai ở `sync/quyen-lich-nen.json`.
