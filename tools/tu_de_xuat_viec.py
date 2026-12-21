@@ -1004,7 +1004,7 @@ def giac_quan_skill_tai_khoan(bundle: Path | None = None, hub: Path | None = Non
 HAN_TOM_TAT_VAULT_NGAY = 40
 
 
-def giac_quan_endnote(tinh_trang=None) -> list[tuple[int, str, str, str]]:
+def giac_quan_endnote(tinh_trang=None) -> list[tuple]:
     """THƯ VIỆN ENDNOTE (19/10/2026, bác sĩ: «Hãy làm tất cả 6 việc giúp tôi» — việc 6).
 
     GIAO DỊCH GHI TREO (03/11/2026) là ưu tiên 0 (🔴): EndNote giữ giao dịch chưa commit quá 30 phút — sự cố 02–03/11 mất ~22 giờ
@@ -1060,8 +1060,12 @@ def giac_quan_endnote(tinh_trang=None) -> list[tuple[int, str, str, str]]:
     ra.extend(dong_cho_vao_nhom(kq.get("cho_vao_nhom") or []))
     for n in kq.get("nhom_trung_ten") or []:
         ds = " + ".join(f"{g['so_ban_ghi']}" for g in n["nhom"])
-        ra.append((2, "👤", f"Nhóm EndNote «{n['ten'][:70]}» đang tách {n['so_nhom']} nhóm cùng tên ({ds} bài) — gộp tay",
-                   "python3 tools/endnote_suc_khoe.py"))
+        # 22/12/2026: gộp = xoá nhóm thừa ⇒ khai TQ-15 (`_TQ_GO_TRUNG`, khai báo dưới) + nêu thao tác người và khả năng khôi phục
+        # để đủ bốn trụ NTD-00 — dò chữ xếp nhầm TQ-10 (chữ «EndNote») và luôn sinh dòng 🤖 «hoàn thiện gói duyệt».
+        ra.append((2, "👤", f"Nhóm EndNote «{n['ten'][:70]}» đang tách {n['so_nhom']} nhóm cùng tên ({ds} bài) — bác sĩ gộp tay: "
+                   "kéo bản ghi từ nhóm ít bài sang nhóm còn lại rồi Groups › Delete Group nhóm đã rỗng; xoá nhóm không xoá "
+                   "bản ghi (bản ghi còn trong thư viện) — muốn khôi phục được thì sao lưu thư viện trước; hệ không gộp tự động",
+                   "python3 tools/endnote_suc_khoe.py", _TQ_GO_TRUNG))
     return ra
 
 
