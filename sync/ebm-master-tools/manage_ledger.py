@@ -22,6 +22,10 @@ Cách dùng (chạy trong thư mục EBM_MASTER/):
         # chạy khô mặc định; thêm --ap-dung --ly-do "<lời duyệt nguyên văn của bác sĩ>" để ghi
   python3 tools/manage_ledger.py regen                 # sinh lại EBM_WEBAPP.html từ sổ cái
 
+SỔ CÁI CỔNG B (21/12/2026): approve/apply/consider/notyet/drop/drop-nhieu đều nối một sự kiện vào AUDIT_LOG.jsonl
+(chuỗi băm + niêm phong qua medical-ebm-automation/tools/so_cong_b.py) — kiểm: python3 medical-ebm-automation/tools/
+so_cong_b.py kiem.
+
 NGUỒN CHUẨN (18/10/2026): tệp này sống trong git ở sync/ebm-master-tools/ của repo gốc; bản chạy
 EBM_MASTER/tools/ được chép bằng tools/dong_bo_cong_cu_hub.py — KHÔNG sửa thẳng bản chạy.
 """
@@ -377,6 +381,22 @@ def cmd_drop_nhieu(argv):
     return 0
 
 
+def ghi_so_cong_b(event_type, actor, description):
+    """Nối một sự kiện vào AUDIT_LOG.jsonl — sổ cái Cổng B (21/12/2026, F9): mọi thao tác đổi quyết định/duyệt/loại
+    thẻ của bác sĩ để lại dấu trong sổ có chuỗi băm, không chỉ trong `history` của thẻ (hub sửa được). Lỗi ghi sổ không
+    chặn thao tác (đã sao lưu + lưu hub trước đó) nhưng được in rõ."""
+    try:
+        here = os.path.dirname(os.path.abspath(__file__))
+        if here not in sys.path:
+            sys.path.insert(0, here)
+        from audit_log import append as _log_append
+        _log_append(HUB, event_type=event_type, actor=actor, description=description,
+                    affected_files=["EBM_MASTER.json"], pii_present=False,
+                    notes="manage_ledger.py — thao tác của bác sĩ; bản sao lưu trước ghi trong BACKUPS/.")
+    except Exception as exc:  # noqa: BLE001 — log lỗi không được chặn kết quả
+        print("  ⚠ Không ghi được sổ Cổng B AUDIT_LOG.jsonl (%s)." % exc)
+
+
 def set_field(data, cid, field, value, label):
     c = find(data, cid)
     if not c:
@@ -420,18 +440,30 @@ def main():
     elif cmd == "show" and args:
         cmd_show(data, args[0])
     elif cmd == "approve" and args:
-        ch = any(set_field(data, i, "verification_status", "đã xác minh", "Duyệt") for i in args)
+        # 21/12/2026: list (không any()) — any() dừng ở thẻ đầu tiên duyệt được, các ID sau bị bỏ im lặng.
+        cu = {i: (find(data, i) or {}).get("verification_status") for i in args}
+        ch = [i for i in args if set_field(data, i, "verification_status", "đã xác minh", "Duyệt")]
         if ch:
             backup_and_save(data, "approve")
+            ghi_so_cong_b("CONG_B_DUYET", "manage_ledger.py approve (bác sĩ)",
+                          "Duyệt %d thẻ (verification_status → đã xác minh): %s"
+                          % (len(ch), ", ".join("%s (%s → đã xác minh)" % (find(data, i)["id"], cu[i]) for i in ch)))
     elif cmd in ("apply", "consider", "notyet") and args:
+        cu = (find(data, args[0]) or {}).get("decision")
         if set_field(data, args[0], "decision", cmd, "Quyết định"):
             backup_and_save(data, cmd)
+            c = find(data, args[0])
+            ghi_so_cong_b("CONG_B_QUYET_DINH", "manage_ledger.py %s (bác sĩ)" % cmd,
+                          "%s «%s»: decision %s → %s" % (c["id"], (c.get("topic") or "")[:60], cu, cmd))
     elif cmd == "drop" and args:
         c = find(data, args[0])
         if c:
             data["evidence_cards"] = [x for x in data["evidence_cards"] if x["id"] != c["id"]]
             backup_and_save(data, "drop")
             print("  ✓ Đã loại %s (%s). Lý do: %s" % (c["id"], c.get("topic", "")[:40], " ".join(args[1:]) or "—"))
+            ghi_so_cong_b("LEDGER_DROP", "manage_ledger.py drop (bác sĩ)",
+                          "Loại thẻ %s «%s» (decision %s). Lý do: %s"
+                          % (c["id"], (c.get("topic") or "")[:60], c.get("decision"), " ".join(args[1:]) or "—"))
         else:
             print("Không thấy thẻ", args[0])
     elif cmd in ("tree", "catalog", "danh-muc"):
