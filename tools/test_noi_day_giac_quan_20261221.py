@@ -70,8 +70,8 @@ def test_trung_lap_pdf_mot_dong_gop_dem_dung():
            {"bam": "c", "kich_thuoc": 1048576, "so_tep": 2, "rec": [3, 4]}]
     kq = tdx.giac_quan_endnote_trung_lap(do_fn=lambda: (_kq_trung(cum_pdf=cum), "", False))
     assert len(kq) == 1
-    uu, nhan, mo_ta, lenh = kq[0]
-    assert (uu, nhan) == (3, "👤")
+    uu, nhan, mo_ta, lenh, khai = kq[0]
+    assert (uu, nhan) == (3, "👤") and khai == {"tham_quyen": "TQ-15"}
     assert "2 bản ghi gắn hai bản PDF giống hệt" in mo_ta and "1 PDF gắn vào ≥ 2 bản ghi" in mo_ta
     assert "≈ 4 MB" in mo_ta and "hệ không gỡ" in mo_ta
     assert lenh == "python3 tools/endnote_trung_lap.py"
@@ -81,6 +81,24 @@ def test_trung_lap_nhom_khac_ten_cung_ban_ghi_uu_tien_2():
     cum = [{"so_ban_ghi": 5, "nhom": [{"group_id": 7}, {"group_id": 9}]}]
     kq = tdx.giac_quan_endnote_trung_lap(do_fn=lambda: (_kq_trung(cum_nhom=cum), "", False))
     assert len(kq) == 1 and kq[0][0] == 2 and kq[0][1] == "👤" and "#7=#9" in kq[0][2]
+
+
+def test_trung_lap_dong_nguoi_qua_ntd00_san_sang_quyet():
+    """22/12/2026: hai dòng 👤 của giác quan này là GỠ DỮ LIỆU — khai TQ-15 và đủ bốn trụ NTD-00 (không sinh dòng 🤖
+    «hoàn thiện gói duyệt» kèm theo). Lỗi đo trên hòm việc thật: dò chữ xếp vào TQ-10 rồi đòi «thao tác chỉ người làm»."""
+    ntd = _nap("_ntd_noi_day", "nguyen_tac_duyet.py")
+    cum_pdf = [{"bam": "a", "kich_thuoc": 1048576, "so_tep": 2, "rec": [1]}]
+    cum_nhom = [{"so_ban_ghi": 5, "nhom": [{"group_id": 7}, {"group_id": 9}]}]
+    dong = tdx.giac_quan_endnote_trung_lap(do_fn=lambda: (_kq_trung(cum_pdf=cum_pdf, cum_nhom=cum_nhom), "", False))
+    assert len(dong) == 2
+    ra, bc = ntd.chuan_hoa(dong, hom_nay=dt.date(2026, 12, 22))
+    nguoi = [x for x in ra if x[1] == "👤"]
+    assert len(nguoi) == 2 and not [x for x in ra if x[1] == "🤖"]
+    for x in nguoi:
+        assert x[4]["loai"] == "TQ-15", x[4]["loai"]
+        bt = x[4]["goi"]["bon_tru"]
+        assert bt["san_sang_quyet"] is True, bt["con_thieu"]
+        assert ntd.kiem_bon_tru(bt) == []
 
 
 def test_do_theo_cau_hinh_chua_khai_tra_co_chua_khai(monkeypatch):

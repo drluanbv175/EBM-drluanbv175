@@ -1065,7 +1065,12 @@ def giac_quan_endnote(tinh_trang=None) -> list[tuple[int, str, str, str]]:
     return ra
 
 
-def giac_quan_endnote_trung_lap(do_fn=None) -> list[tuple[int, str, str, str]]:
+# 22/12/2026: gỡ tệp đính kèm / bỏ nhóm thừa là GỠ DỮ LIỆU ⇒ khai TQ-15 ở phần tử thứ 5 (`nguyen_tac_duyet.tham_quyen_khai`).
+# Dò chữ xếp nhầm vào TQ-10 (chữ «EndNote») rồi NTD-00 đòi «thao tác chỉ người làm» ⇒ gói luôn «chưa sẵn sàng quyết».
+_TQ_GO_TRUNG = {"tham_quyen": "TQ-15"}
+
+
+def giac_quan_endnote_trung_lap(do_fn=None) -> list[tuple]:
     """TRÙNG LẶP TRONG THƯ VIỆN ENDNOTE (nối dây 21/12/2026 — QĐ-4, bác sĩ: «Duyệt theo khuyến nghị»).
 
     `tools/endnote_trung_lap.py` (I6, 13/12/2026) đo hai thứ mà `giac_quan_endnote` không đo: nhóm KHÁC tên mà cùng tập bản ghi, và
@@ -1091,12 +1096,14 @@ def giac_quan_endnote_trung_lap(do_fn=None) -> list[tuple[int, str, str, str]]:
         if not chua_khai:
             _ghi_chet(["", "trùng lặp thư viện EndNote"], str(loi or "không đo được")[:120])
         return []
-    ra: list[tuple[int, str, str, str]] = []
+    ra: list[tuple] = []
     cum_nhom = kq.get("nhom_trung_thanh_vien") or []
     if cum_nhom:
         mau = " · ".join("=".join(f"#{n['group_id']}" for n in c.get("nhom") or []) for c in cum_nhom[:3])
         ra.append((2, "👤", f"EndNote: {len(cum_nhom)} cụm nhóm KHÁC tên mà chứa cùng một tập bản ghi ({mau}"
-                   f"{' …' if len(cum_nhom) > 3 else ''}) — bác sĩ giữ một nhóm, bỏ nhóm thừa trong EndNote; hệ không xoá", lenh))
+                   f"{' …' if len(cum_nhom) > 3 else ''}) — bác sĩ giữ một nhóm, bỏ nhóm thừa trong EndNote; bỏ nhóm không "
+                   "xoá bản ghi (bản ghi còn trong nhóm giữ lại) — muốn khôi phục được thì sao lưu thư viện trước; hệ không xoá",
+                   lenh, _TQ_GO_TRUNG))
     cum_pdf = (kq.get("pdf") or {}).get("cum") or []
     if cum_pdf:
         nhieu_ban_ghi = [c for c in cum_pdf if len(c.get("rec") or []) > 1]
@@ -1108,7 +1115,8 @@ def giac_quan_endnote_trung_lap(do_fn=None) -> list[tuple[int, str, str, str]]:
         if nhieu_ban_ghi:
             phan.append(f"{len(nhieu_ban_ghi)} PDF gắn vào ≥ 2 bản ghi khác nhau (ứng viên bản ghi trùng)")
         ra.append((3, "👤", f"EndNote: {' · '.join(phan)} — thừa ≈ {thua_mb:.0f} MB; bác sĩ gỡ tệp đính kèm thừa trong EndNote "
-                   f"(mã bản ghi: `{lenh}`); hệ không gỡ", lenh))
+                   f"(mã bản ghi: `{lenh}`); bản còn lại giống hệt từng byte nên không mất nội dung — muốn khôi phục được thì "
+                   "sao lưu thư viện trước; hệ không gỡ", lenh, _TQ_GO_TRUNG))
     return ra
 
 
