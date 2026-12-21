@@ -298,19 +298,20 @@ def _khong_lsof(monkeypatch):
     monkeypatch.setattr(cdl, "tep_dang_mo", lambda _d: set())
 
 
-def test_tu_don_xoa_dung_ba_loai_va_giu_nguyen_phan_con_lai(tmp_path, monkeypatch):
+def test_tu_don_xoa_dung_loai_va_giu_nguyen_phan_con_lai(tmp_path, monkeypatch):
     _khong_lsof(monkeypatch)
     monkeypatch.setattr(cdl, "TEP_NHAT_KY", tmp_path / "nk.jsonl")
     cay = _dung_home_day_du(tmp_path)
     ban_ghi = cdl.do_tat_ca(tmp_path, tu_don=True, kho=[])
-    # đã xoá: nhật ký tác tử phụ cũ + thư mục giả lập cũ không .git
+    # đã xoá: nhật ký tác tử phụ cũ
     assert not cay["sub"].exists()
-    assert not cay["gl"].exists()
-    # TUYỆT ĐỐI còn nguyên
-    for ten in ("memory", "chinh", "ket_qua_tool", "sao_luu", "wt_git"):
+    # TUYỆT ĐỐI còn nguyên; «gl» = giả lập, bác sĩ 22/12/2026: «Tắt tự xoá giả lập»
+    for ten in ("gl", "memory", "chinh", "ket_qua_tool", "sao_luu", "wt_git"):
         assert cay[ten].exists(), f"{ten} bị xoá nhầm"
     loai = {d["loai"] for d in ban_ghi["da_don"]}
-    assert {"subagents", "gia_lap"} <= loai
+    assert "subagents" in loai and "gia_lap" not in loai
+    wt = next(m for m in ban_ghi["ket_qua"] if m["ma"] == "worktree_tam")
+    assert "1 thư mục giả lập" in wt["ghi_chu"]
     assert ban_ghi["tu_don"] is True
 
 
@@ -455,7 +456,7 @@ def test_main_chay_tu_don_don_that_ghi_state_va_nha_khoa(tmp_path, monkeypatch, 
     cdl.TEP_KHOA.write_text("1", encoding="utf-8")
     cdl.main(["--chay", "--tu-don", "--im"])
     assert capsys.readouterr().out == "", "lượt nền (--im) không được in gì"
-    assert not cay["sub"].exists() and not cay["gl"].exists()
+    assert not cay["sub"].exists() and cay["gl"].exists()
     assert cay["memory"].exists() and cay["chinh"].exists() and cay["wt_git"].exists() and cay["sao_luu"].exists()
     assert cdl.doc_state()["tu_don"] is True
     assert not cdl.TEP_KHOA.exists(), "xong phải nhả khoá để lượt sau chạy được"
