@@ -202,6 +202,14 @@ VIEC_MAY = [
     ("Dữ liệu đo sống (gương Cloud, sổ nguồn, cảnh báo) chưa lên GitHub (đẩy ở nền)",
      [PY, "tools/day_do_song_cloud.py", "--im-khi-on"],
      [PY, "tools/day_do_song_cloud.py", "--phong-nen", "--im-khi-on"], False),
+    # Thêm 21/12/2026 — bác sĩ: «Tác vụ PR rất chậm» rồi «Giải quyết công cụ huỷ hẳn lượt CI phí». GitHub Free chỉ 20 job
+    # đồng thời CHUNG hai repo; lượt cũ bị `cancel-in-progress` huỷ vẫn chờ máy cho job tổng hợp `if: always()` ⇒ nhóm
+    # concurrency giữ lượt MỚI ở «pending» hàng giờ. Chỉ huỷ hẳn lượt của PR đã đóng/gộp hoặc đầu PR đã bị thay; KHÔNG đụng
+    # lượt đầu hiện hành, nhánh nền, lịch, chạy tay (luật ở docstring don_luot_ci_phi.py). Cần mạng ⇒ kiểm không mạng (đọc
+    # kết quả lượt nền) + phóng nền như mục đẩy đo sống. Cloud=False: container không giữ khoá/kết quả giữa các phiên.
+    ("Lượt CI phí (PR đã đóng/gộp · đầu PR đã bị thay) chưa dọn ≥ 20 phút — dọn ở nền, kết quả state/don-luot-ci-phi.json",
+     [PY, "tools/don_luot_ci_phi.py", "--kiem-nhanh", "--im-khi-on"],
+     [PY, "tools/don_luot_ci_phi.py", "--phong-nen", "--im-khi-on"], False),
     ("Công cụ sổ cái hub (EBM_MASTER/tools) tụt hậu nguồn git",
      [PY, "tools/dong_bo_cong_cu_hub.py", "--im-khi-on"],
      [PY, "tools/dong_bo_cong_cu_hub.py", "--ap-dung"], False),
