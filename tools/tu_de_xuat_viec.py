@@ -323,7 +323,39 @@ def khau_can_hoan_thien(goc_mea: Path, ma: str, giay: int = 180) -> tuple[str, s
     return khau, (capa if isinstance(capa, str) and capa else None)
 
 
-def viec_cong_cung_c1a(so_cc: str, khau: tuple[str, str | None] | None) -> tuple[int, str, str, str]:
+def goi_nop_irb(goc_mea: Path, ma: str) -> tuple[str | None, str | None]:
+    """Gói nộp Hội đồng Đạo đức HIỆN HÀNH của một đề tài: (đường dẫn tương đối từ repo y khoa, cảnh báo | None).
+
+    22/12/2026: dòng việc C1a viết cứng tên bộ hồ sơ ngày 03/10, trong khi đề cương và biểu mẫu đã dựng lại nhiều lần
+    (bộ cũ còn ghi «không dùng hồ sơ bệnh án», trái đề cương hiện hành) — bác sĩ mở theo dòng đó là nộp nhầm bản cũ.
+    Nay tìm trên đĩa, theo thứ tự: thư mục `ho_so_hdd/ban_nop_<YYYYMMDD>/` MỚI NHẤT có tệp Quyển 2 → danh mục
+    `ho_so_hdd/DANH_MUC_HO_SO_HDD_<mã>.md` → không có (None). KHÔNG bao giờ lùi về bộ có tên ngày cố định.
+    Cảnh báo khi đề cương Word nằm trong gói KHÁC BYTE đề cương nộp hiện hành: gói dựng từ bản khác, nộp lúc này là
+    Quyển 1 và nguồn lệch nhau. Không đọc được một trong hai tệp ⇒ nói «chưa đối chiếu được», không im lặng."""
+    goc = goc_mea / "exports" / ma
+    hdd = goc / "ho_so_hdd"
+    ds = sorted((d for d in hdd.glob("ban_nop_*") if re.fullmatch(r"ban_nop_\d{8}", d.name)
+                 and any(d.glob("Quyen-2_*.pdf"))), key=lambda d: d.name) if hdd.is_dir() else []
+    if not ds:
+        dm = hdd / f"DANH_MUC_HO_SO_HDD_{ma}.md"
+        return (str(dm.relative_to(goc_mea).as_posix()), "chưa có thư mục gói nộp ban_nop_<ngày>") if dm.is_file() \
+            else (None, None)
+    goi = ds[-1]
+    dai_dien = sorted(goi.glob("Quyen-2_*.pdf"))[0]
+    ten = f"DE_CUONG_NOP_HOI_DONG_{ma}.docx"
+    try:
+        lech = hashlib.sha256((goi / "word" / ten).read_bytes()).digest() != \
+            hashlib.sha256((goc / ten).read_bytes()).digest()
+    except OSError:
+        canh = "chưa đối chiếu được đề cương trong gói với đề cương hiện hành (thiếu tệp Word)"
+    else:
+        canh = ("đề cương trong gói KHÁC bản hiện hành trong kho — gộp PR đề cương đang chờ hoặc dựng lại gói TRƯỚC khi "
+                "nộp" if lech else None)
+    return str(dai_dien.relative_to(goc_mea).as_posix()), canh
+
+
+def viec_cong_cung_c1a(so_cc: str, khau: tuple[str, str | None] | None, goc_mea: Path | None = None
+                       ) -> tuple[int, str, str, str]:
     """Dòng hòm việc khi C1a chưa có chữ ký cổng cứng nào (03/12/2026).
 
     Sự cố: bảng 03/12 19:51 đặt ở ưu tiên 1 dòng 👤 «bước tiếp là hồ sơ G2 nộp IRB thật» trong khi `buoc_dang_mo` đo khâu
@@ -337,11 +369,14 @@ def viec_cong_cung_c1a(so_cc: str, khau: tuple[str, str | None] | None) -> tuple
                          f"{g}{mo}; G2 chỉ trình trên đề cương đã khoá lại {g}",
                 f"cd medical-ebm-automation && python3 tools/buoc_dang_mo.py --study {C1A}")
     # 01/12/2026 (NTD-00 «đủ thông tin»): căn cứ trỏ ĐÚNG gói nộp IRB hiện hành, đường dẫn đầy đủ mở được — bản cũ trỏ
-    # «exports/.../HO-SO-KHOI-DONG-2026-08-15.md» (rút gọn, và là hồ sơ khởi động tháng 8, không phải gói G2).
+    # hồ sơ khởi động tháng 8 (rút gọn, không phải gói G2). 22/12/2026: tìm gói trên đĩa thay tên bộ viết cứng.
+    tep, canh = goi_nop_irb(goc_mea or _GOC_MEA, C1A)
+    xem = f"xem medical-ebm-automation/{tep}" if tep else (
+        f"chưa có gói nộp — dựng: cd medical-ebm-automation && python3 tools/ho_so_hdd_bvqy175.py dung --study {C1A} "
+        "--quy-trinh ca_hai --ghi")
     return (1, "👤", f"C1a: 0/{so_cc} cổng cứng có chữ ký — bước tiếp là hồ sơ G2 nộp IRB thật",
-            f"xem medical-ebm-automation/exports/{C1A}/HO-SO-NOP-IRB-G2_2026-10-03/"
-            f"00_PHIEU-KIEM-TRUOC-KHI-NOP.md · đo lại: cd medical-ebm-automation && python3 tools/hoi_dong_cong.py "
-            f"trach-nhiem --study {C1A} --gate G2")
+            xem + (f" (⚠ {canh})" if canh else "")
+            + f" · đo lại: cd medical-ebm-automation && python3 tools/hoi_dong_cong.py trach-nhiem --study {C1A} --gate G2")
 
 
 HUONG_DAN_G0_C1A = "HUONG_DAN_PI_CHOT_G3_G4_G10_20261017.md"

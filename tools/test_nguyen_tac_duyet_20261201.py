@@ -572,7 +572,9 @@ def test_dong_c1a_tro_goi_irb_day_du_tren_dong_thi_hanh():
     than = [x for x in (HERE / "tu_de_xuat_viec.py").read_text(encoding="utf-8").splitlines()
             if not x.lstrip().startswith("#")]
     assert not any("exports/.../HO-SO-KHOI-DONG" in x for x in than), "căn cứ rút gọn không mở được (NTD-00)"
-    assert any("HO-SO-NOP-IRB-G2_2026-10-03/" in x for x in than)
+    # 22/12/2026: gói nộp tìm trên đĩa (goi_nop_irb), không viết cứng tên bộ có ngày — bộ 03/10 đã thay.
+    assert not any("HO-SO-NOP-IRB-G2_2026-10-03" in x for x in than)
+    assert any("tep, canh = goi_nop_irb(goc_mea or _GOC_MEA, C1A)" in x for x in than)
 
 
 def test_vang_repo_y_khoa_la_chua_do_duoc_khong_phai_chua_dat(tmp_path):
