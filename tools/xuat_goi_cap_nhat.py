@@ -948,6 +948,13 @@ def main() -> int:
     elif not XUAT_OBS.exists():
         print("   ⚠ Bỏ qua: thiếu tools/xuat_obsidian.py")
     else:
+        # Kho trích dẫn PubMed (22/12/2026) TRƯỚC lượt dựng vault: dashboard vừa xong có bài mới ⇒ tải bản ghi thư mục và thông báo biên tập
+        # của chúng ngay trong lượt có mạng, vì lượt dựng vault không gọi mạng. Lỗi mạng ⇒ vault vẫn dựng, thiếu trích dẫn thì hòm việc nhắc.
+        TDN = ROOT / "tools" / "trich_dan_nguon.py"
+        if a.online and TDN.exists():
+            rc, out = run([py, str(TDN), "--bo-sung", "--dashboard", str(dash)], timeout=300)
+            dong = [x.strip() for x in out.splitlines() if x.strip()]
+            print("   " + (dong[0][:200] if dong else "⚠ kho trích dẫn: không rõ (mã %d)" % rc))
         rc, out = run([py, str(XUAT_OBS), "--phong-nen"], timeout=120)
         dong = [x.strip() for x in out.splitlines() if x.strip()]
         print("   " + (dong[-1][:200] if dong else ("✓ không có gì phải làm" if rc == 0 else "⚠ không rõ (mã %d)" % rc)))

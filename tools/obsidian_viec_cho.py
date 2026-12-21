@@ -125,10 +125,15 @@ def doc_governor(goc: Path) -> Nguon:
 
 
 # ───────────────────────────── trình bày (thuần) ─────────────────────────────
+# Dấu «*» ĐƠN trong dữ liệu (tên alen «HLA-B*58:01», truy vấn «target*») phải thoát, không thì cặp dấu gần nhau thành chữ nghiêng và mất dấu.
+RE_SAO_DON = re.compile(r"(?<![\\*])\*(?!\*)")
+
+
 def _o(s, toi_da: int = TOI_DA_KY_TU) -> str:
     """Chuỗi an toàn cho một dòng Markdown: gộp khoảng trắng, bỏ ký tự phá liên kết wiki/bảng, cắt dài."""
     s = re.sub(r"\s+", " ", str(s if s is not None else "")).replace("[[", "[").replace("]]", "]").replace("|", "¦").strip()
-    return s if len(s) <= toi_da else _cat_tu(s, toi_da)
+    s = RE_SAO_DON.sub(r"\\*", s if len(s) <= toi_da else _cat_tu(s, toi_da)).replace("<", "&lt;")
+    return re.sub(r"(?<!\S)#(?=\w)", r"\\#", s)         # «#1A» của hòm việc không phải thẻ; «<tệp>» không phải thẻ HTML
 
 
 def _ma(s) -> str:

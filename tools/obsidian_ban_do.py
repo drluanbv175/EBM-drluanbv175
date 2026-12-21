@@ -787,10 +787,12 @@ def _ten_tep_an_toan(s: str) -> str:
 
 
 def ten_canvas_nhom(c: Cum) -> str:
-    """«Nhóm 03 — <chủ đề đại diện bỏ hậu tố ngày, ≤ 40 ký tự>» (cắt thẳng, không thêm «…» vào tên tệp)."""
+    """«Nhóm nguồn — <chủ đề đại diện bỏ hậu tố ngày>»; KHÔNG mang số nhóm. Số nhóm xếp theo cỡ nên một nhóm lớn lên là cả dãy đổi số ⇒ đổi
+    tên hàng loạt tệp trên OneDrive và gãy liên kết của bác sĩ (22/12/2026). Số vẫn hiện ở tiêu đề và bảng. Tên đủ, không cắt: hai nhóm
+    có đại diện trùng 40 ký tự đầu sẽ ghi đè nhau."""
     if not c.dai_dien:
         return c.nhan
-    return _ten_tep_an_toan("%s — %s" % (c.nhan, re.sub(r"_\d{8}$", "", str(c.dai_dien[0]))[:40]))
+    return _ten_tep_an_toan("Nhóm nguồn — %s" % re.sub(r"_\d{8}$", "", str(c.dai_dien[0])))
 
 
 def _chon_nguon(bd: BanDo, thanh_vien: list) -> tuple:

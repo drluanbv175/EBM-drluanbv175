@@ -485,6 +485,15 @@ def test_phong_nen_chi_khi_cu_va_khoa_ngoai_onedrive(tmp_path, monkeypatch):
     assert "OneDrive" not in goc_khoa and goc_khoa.startswith(str(Path.home() / ".cache"))
 
 
+def test_moi_noi_goi_muc_bang_ma_cua_dashboard_khong_bang_so_thu_tu():
+    """Đo 22/12/2026: 32 dashboard có số thứ tự khác mã ITEM ⇒ in số là chỉ người đọc sang nhầm khuyến cáo."""
+    m = M(idx=2, ma="ITEM-40", pmid="1", dec="notyet", grade="low")
+    assert m.nhan == "ITEM-40" and M(idx=2).nhan == "2"
+    cd = CD("A", [m])
+    van = "\n".join(KT.muc_chu_de(cd, []))
+    assert "| ITEM-40 | Mục |" in van and "ITEM-40 · Mục" in van and "| 2 |" not in van
+
+
 def test_lam_moi_vault_khong_phong_duoi_pytest(monkeypatch, tmp_path):
     goi = []
     monkeypatch.setattr(T.subprocess, "run", lambda *a, **k: goi.append(a))

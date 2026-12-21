@@ -61,6 +61,10 @@ def tao_goc(tmp_path: Path, cac_dash: dict[str, str] | None = None) -> Path:
                             "WebDashboard_EBM_B.html": dash("Câu hỏi B?", "222", "08 tháng 6 năm 2026")}
     for ten, van in cac_dash.items():
         (goc / "EBM-Dashboards" / ten).write_text(van, encoding="utf-8")
+    # kho trích dẫn PubMed (22/12/2026): bảng nguồn có cột tác giả/tên bài/tạp chí ⇒ hồ sơ nguồn thử phải có bản ghi như dữ liệu thật
+    X.NG.TDN.ghi_kho({"111": {"goc": "pubmed", "tg": ["Smith J", "Tran A"], "so_tg": 9, "ten": "Trial of X", "tc": "N Engl J Med", "nam": "2025",
+                              "tap": "1", "so": "2", "tr": "3-9", "doi": "10.1/x", "loai": ["Randomized Controlled Trial"], "chua_in": False,
+                              "bt": [], "luc": "2026-12-01"}}, goc)
     return goc
 
 
@@ -119,6 +123,7 @@ CAU_TRUC = {
     "chu_de": lambda: chup_cau_truc(B.bang_canh_chu_de, "03 Chủ đề"),
     "nguon": lambda: chup_cau_truc(B.bang_canh_nguon, "04 Bằng chứng"),
     "de_tai": lambda: chup_cau_truc(B.bang_canh_de_tai, "02 Nghiên cứu"),
+    "van_de": lambda: chup_cau_truc(B.bang_tra_van_de, "00 Vấn đề lâm sàng"),
 }
 
 
@@ -227,13 +232,17 @@ def test_bang_chu_de_chi_lay_ban_hien_hanh_va_tinh_tuoi_theo_hom_nay():
     assert any("groupBy" in v and v["groupBy"]["property"] == "note.chuyen_khoa" for v in c["views"])
 
 
-def test_bang_nguon_co_sau_khung_nhin_va_loc_rut_bai_dung_hai_trang_thai():
+def test_bang_nguon_du_khung_nhin_va_loc_rut_bai_dung_hai_trang_thai():
     c = CAU_TRUC["nguon"]()
     ten = [v["name"] for v in c["views"]]
-    assert ten == ["Lệch quyết định", "Lệch mức chứng cứ", "Đã rút / quan ngại", "Nhiều chủ đề cùng trích",
+    assert ten == ["Có bản mới hơn", "Có đính chính", "Lệch quyết định", "Lệch mức chứng cứ", "Đã rút / quan ngại", "Nhiều chủ đề cùng trích",
                    "Áp dụng — có tóm tắt tiếng Việt", "Áp dụng — CHƯA có tóm tắt tiếng Việt"]
     rut = next(v for v in c["views"] if v["name"].startswith("Đã rút"))
     assert rut["filters"] == {"or": ['rut_bai == "da-rut"', 'rut_bai == "quan-ngai"']}
+    moi = next(v for v in c["views"] if v["name"] == "Có bản mới hơn")
+    assert moi["filters"] == {"and": ["co_ban_moi == true", "con_dung == true"]}, "nguồn chỉ còn ở bản cũ không phải việc cần đọc lại"
+    for v in c["views"]:
+        assert v["order"][:2] == ["file.name", "note.tac_gia_nam"], "mã PMID không nói được là bài nào: tác giả, năm đứng ngay sau"
 
 
 def test_bang_nguon_loc_tom_tat_tieng_viet_khong_lan_khong_do_duoc_voi_chua_co():
@@ -276,7 +285,9 @@ def test_duong_dan_va_khung_nhin_de_tai_chi_co_khi_nap_lop_nghien_cuu():
     assert sorted(co) == sorted("01 Chỉ mục/" + t for t in (B.TEN_BANG_CHU_DE, B.TEN_BANG_NGUON, B.TEN_BANG_DE_TAI))
     khong = B.dung_khung_nhin("01 Chỉ mục", "03 Chủ đề", "04 Bằng chứng", None)
     assert sorted(khong) == sorted("01 Chỉ mục/" + t for t in (B.TEN_BANG_CHU_DE, B.TEN_BANG_NGUON))
-    assert all(t.endswith(".base") for t in (B.TEN_BANG_CHU_DE, B.TEN_BANG_NGUON, B.TEN_BANG_DE_TAI))
+    assert all(t.endswith(".base") for t in (B.TEN_BANG_CHU_DE, B.TEN_BANG_NGUON, B.TEN_BANG_DE_TAI, B.TEN_BANG_VAN_DE))
+    vd = B.dung_khung_nhin("01 Chỉ mục", "03 Chủ đề", "04 Bằng chứng", None, thu_muc_van_de="00 Vấn đề lâm sàng")
+    assert "01 Chỉ mục/" + B.TEN_BANG_VAN_DE in vd and len(vd) == 3
 
 
 # ───────────────────────────── ĐỒNG BỘ với bộ sinh ─────────────────────────────
@@ -312,6 +323,18 @@ def test_moi_thuoc_tinh_cua_bang_nguon_co_that_trong_ho_so_nguon(vault_goc):
     assert {"so_chu_de_hien_hanh", "so_ban", "lech_decision", "lech_hang", "rut_bai"} <= can
     thieu = sorted(can - set(khoa_ghi_chu))
     assert not thieu, "bảng nguồn đọc thuộc tính mà hồ sơ nguồn KHÔNG có: %s" % thieu
+
+
+def test_moi_thuoc_tinh_cua_bang_tra_van_de_co_that_trong_ho_so_van_de(vault_goc):
+    vault, _ = vault_goc
+    trang = sorted((vault / X.VD.THU_MUC).glob("*.md"))
+    assert trang
+    khoa_ghi_chu = khoa_frontmatter(trang[0].read_text(encoding="utf-8"))
+    can = _thuoc_tinh_dung(CAU_TRUC["van_de"]())
+    assert {"loai", "chuyen_khoa", "so_ap_dung", "so_nguon_co_ban_moi", "so_cau_hoi_mo", "cap_nhat"} <= can
+    thieu = sorted(can - set(khoa_ghi_chu))
+    assert not thieu, "bảng tra vấn đề đọc thuộc tính mà hồ sơ vấn đề KHÔNG có: %s" % thieu
+    assert khoa_ghi_chu["loai"].strip('"') == "ho-so-van-de"
 
 
 def test_moi_thuoc_tinh_cua_bang_de_tai_co_that_trong_ghi_chu_de_tai():
@@ -362,7 +385,7 @@ def _bases(vault: Path) -> dict[str, str]:
 def test_lan_dau_sinh_du_tep_base_vao_manifest_va_giong_ban_chuan(vault_goc):
     vault, _ = vault_goc
     chuan = X.khung_nhin_bases()
-    assert len(chuan) == 3
+    assert len(chuan) == 4
     mf = json.loads((vault / X.TEN_MANIFEST).read_text(encoding="utf-8"))
     for rel, van in chuan.items():
         assert (vault / rel).is_file(), rel

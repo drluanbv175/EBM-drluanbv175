@@ -108,6 +108,10 @@ DIEM_THAM = {
     # trước khi thêm (khác CORE ở dưới, nơi vấn đề là thiếu header xác thực chứ không phải
     # reachability): Europe PMC đã dùng chung ổn định cho SRC-005.
     "SRC-037": "https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=PMID:1&format=json&pageSize=1",
+    # SRC-048 (EMA — danh mục thuốc cấp phép tập trung) — thêm 22/12/2026. Trước đó nhãn là nhãn KHAI TAY: sổ ghi
+    # `degraded` theo lượt đo 403 ngày 30/09 suốt 83 ngày dù nguồn đã chạy lại (client thật tải 2.778 bản ghi). Tệp công
+    # khai, không khoá, không hạn mức; `_tham` chỉ mở kết nối và đọc mã trạng thái, không tải thân tệp.
+    "SRC-048": "https://www.ema.europa.eu/en/documents/report/medicines-output-medicines_json-report_en.json",
     # CỐ Ý KHÔNG có SRC-020 (kcb.vn). Mục này nằm ở đây từ 22/09 tới 30/09/2026 mà CHƯA LẦN NÀO được
     # thăm: nhánh thăm trong main() chỉ chạy cho `access: api`, còn SRC-020 là `html-watch` — bảng
     # ghi 8 điểm thăm, thực thăm 7. Gỡ thay vì mở nhánh thăm cho nó: nhãn của trạm html-watch/rss do

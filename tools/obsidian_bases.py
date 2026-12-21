@@ -27,6 +27,7 @@ import re
 TEN_BANG_CHU_DE = "Bảng canh chủ đề.base"
 TEN_BANG_NGUON = "Bảng canh nguồn.base"
 TEN_BANG_DE_TAI = "Bảng canh đề tài.base"
+TEN_BANG_VAN_DE = "Bảng tra vấn đề.base"
 
 THANG_TRE = 12                                # chủ đề quá 12 tháng chưa cập nhật = «cũ» (cùng ngưỡng 🟡 của trang «Độ tươi»)
 NGAY_TRONG_THANG = 30.44                      # 365,25 / 12 — đổi ngày → tháng; làm tròn XUỐNG (đủ tháng mới tính)
@@ -150,10 +151,14 @@ def bang_canh_nguon(thu_muc_bang_chung: str, co_dong_bo: bool = False) -> str:
     """Hồ sơ nguồn (PMID/DOI) — lệch quyết định/mức chứng cứ giữa các chủ đề, đã rút/quan ngại, được nhiều chủ đề cùng trích; nguồn
     đỡ mục «Áp dụng» theo tình trạng bản tóm tắt chứng cứ tiếng Việt (02/12/2026: «co» · «chua-co» · «khong-do-duoc»).
     `co_dong_bo`: thêm cột + khung nhìn «Áp dụng — chưa đồng bộ EndNote» (thuộc tính `dong_bo_endnote`, chỉ khi lớp đồng bộ ba nơi bật)."""
-    cot = ["file.name", "note.so_chu_de_hien_hanh", "note.so_ban", "note.lech_decision", "note.lech_hang", "note.rut_bai",
-           "note.tom_tat_tieng_viet"] + (["note.dong_bo_endnote"] if co_dong_bo else [])
+    cot = ["file.name", "note.tac_gia_nam", "note.ten_goc", "note.so_chu_de_hien_hanh", "note.so_ban", "note.lech_decision", "note.lech_hang",
+           "note.rut_bai", "note.tom_tat_tieng_viet"] + (["note.dong_bo_endnote"] if co_dong_bo else [])
     thuoc_tinh = {
         "file.name": {"displayName": "Nguồn"},
+        "note.tac_gia_nam": {"displayName": "Tác giả, năm"},
+        "note.ten_goc": {"displayName": "Tên bài"},
+        "note.tap_chi": {"displayName": "Tạp chí"},
+        "note.co_ap_dung": {"displayName": "Đang «Áp dụng ngay»"},
         "note.so_chu_de_hien_hanh": {"displayName": "Số chủ đề hiện hành trích"},
         "note.so_ban": {"displayName": "Số bản dashboard"},
         "note.lech_decision": {"displayName": "Lệch quyết định"},
@@ -164,9 +169,13 @@ def bang_canh_nguon(thu_muc_bang_chung: str, co_dong_bo: bool = False) -> str:
     if co_dong_bo:
         thuoc_tinh["note.dong_bo_endnote"] = {"displayName": "Đồng bộ EndNote"}
     # cột của khung nhìn này: trạng thái đồng bộ ngay sau tên (cửa sổ hẹp chỉ thấy vài cột đầu)
-    cot_dong_bo = ["file.name", "note.dong_bo_endnote", "note.tom_tat_tieng_viet", "note.so_chu_de_hien_hanh", "note.rut_bai"]
+    cot_dong_bo = ["file.name", "note.tac_gia_nam", "note.dong_bo_endnote", "note.tom_tat_tieng_viet", "note.so_chu_de_hien_hanh", "note.rut_bai"]
     them = ([_bang("Áp dụng — chưa đồng bộ EndNote", cot_dong_bo, "note.dong_bo_endnote",
                    loc={"or": ['dong_bo_endnote == "%s"' % t for t in DONG_BO_CAN_XU_LY]})] if co_dong_bo else [])
+    # Hai khung nhìn của lớp nguồn (22/12/2026): đủ mọi quyết định; trang «Nguồn cần đọc lại» chỉ nêu mục đang «Áp dụng ngay» ở phần đính chính
+    cot_doc_lai = ["file.name", "note.tac_gia_nam", "note.ten_goc", "note.tap_chi", "note.co_ap_dung", "note.so_chu_de_hien_hanh", "note.rut_bai"]
+    them += [_bang("Có bản mới hơn", cot_doc_lai, "note.co_ap_dung", "DESC", loc={"and": ["co_ban_moi == true", "con_dung == true"]}),
+             _bang("Có đính chính", cot_doc_lai, "note.co_ap_dung", "DESC", loc={"and": ["co_dinh_chinh == true", "con_dung == true"]})]
     return _tep({
         "filters": {"and": ['file.inFolder("%s")' % thu_muc_bang_chung]},
         "properties": thuoc_tinh,
@@ -179,6 +188,32 @@ def bang_canh_nguon(thu_muc_bang_chung: str, co_dong_bo: bool = False) -> str:
                   loc={"and": ["co_ap_dung == true", 'tom_tat_tieng_viet == "co"']}),
             _bang("Áp dụng — CHƯA có tóm tắt tiếng Việt", cot, "file.name",
                   loc={"and": ["co_ap_dung == true", 'tom_tat_tieng_viet == "chua-co"']}),
+        ],
+    })
+
+
+def bang_tra_van_de(thu_muc_van_de: str) -> str:
+    """Hồ sơ vấn đề (176 trang ở «00 Vấn đề lâm sàng») thành bảng lọc được: theo chuyên khoa, có khuyến cáo áp dụng ngay, có nguồn đã ra bản
+    mới, còn câu hỏi mở. Trước 22/12/2026 cả ba bảng đều đứng trên thư mục khác nên trang bác sĩ mở hằng ngày không tra được bằng bảng."""
+    cot = ["file.name", "note.chuyen_khoa", "note.so_ap_dung", "note.so_can_nhac", "note.so_chua", "note.so_nguon_co_ban_moi", "note.so_cau_hoi_mo",
+           "note.cap_nhat"]
+    return _tep({
+        "filters": {"and": ['file.inFolder("%s")' % thu_muc_van_de, 'loai == "ho-so-van-de"']},
+        "properties": {
+            "file.name": {"displayName": "Vấn đề lâm sàng"},
+            "note.chuyen_khoa": {"displayName": "Chuyên khoa"},
+            "note.so_ap_dung": {"displayName": "Áp dụng ngay"},
+            "note.so_can_nhac": {"displayName": "Cân nhắc chọn lọc"},
+            "note.so_chua": {"displayName": "Chưa đủ thay đổi"},
+            "note.so_nguon_co_ban_moi": {"displayName": "Khuyến cáo có nguồn đã ra bản mới"},
+            "note.so_cau_hoi_mo": {"displayName": "Câu hỏi còn mở"},
+            "note.cap_nhat": {"displayName": "Cập nhật"},
+        },
+        "views": [
+            _bang("Theo chuyên khoa", cot, "file.name", nhom="note.chuyen_khoa"),
+            _bang("Có khuyến cáo áp dụng ngay", cot, "note.so_ap_dung", "DESC", loc="so_ap_dung > 0"),
+            _bang("Có nguồn đã ra bản mới", cot, "note.so_nguon_co_ban_moi", "DESC", loc="so_nguon_co_ban_moi > 0"),
+            _bang("Còn câu hỏi mở", cot, "note.so_cau_hoi_mo", "DESC", loc="so_cau_hoi_mo > 0"),
         ],
     })
 
@@ -212,14 +247,17 @@ def bang_canh_de_tai(thu_muc_nghien_cuu: str) -> str:
 
 
 def dung_khung_nhin(thu_muc_chi_muc: str, thu_muc_chu_de: str, thu_muc_bang_chung: str,
-                    thu_muc_nghien_cuu: str | None, co_nhom: bool = True, co_dong_bo: bool = False) -> dict[str, str]:
+                    thu_muc_nghien_cuu: str | None, co_nhom: bool = True, co_dong_bo: bool = False,
+                    thu_muc_van_de: str | None = None) -> dict[str, str]:
     """{đường dẫn tương đối: văn bản .base}. Khung nhìn đề tài chỉ có khi lớp «Nghiên cứu» được nạp (`thu_muc_nghien_cuu` ≠ None);
     khung nhìn «Theo nhóm chứng cứ» chỉ có khi bản đồ tổng quan được dựng (`co_nhom`); «Áp dụng — chưa đồng bộ EndNote» chỉ khi
-    lớp đồng bộ ba nơi bật (`co_dong_bo`)."""
+    lớp đồng bộ ba nơi bật (`co_dong_bo`); «Bảng tra vấn đề» chỉ khi lớp hồ sơ vấn đề nạp được (`thu_muc_van_de`)."""
     ra = {
         "%s/%s" % (thu_muc_chi_muc, TEN_BANG_CHU_DE): bang_canh_chu_de(thu_muc_chu_de, co_nhom),
         "%s/%s" % (thu_muc_chi_muc, TEN_BANG_NGUON): bang_canh_nguon(thu_muc_bang_chung, co_dong_bo),
     }
+    if thu_muc_van_de:
+        ra["%s/%s" % (thu_muc_chi_muc, TEN_BANG_VAN_DE)] = bang_tra_van_de(thu_muc_van_de)
     if thu_muc_nghien_cuu:
         ra["%s/%s" % (thu_muc_chi_muc, TEN_BANG_DE_TAI)] = bang_canh_de_tai(thu_muc_nghien_cuu)
     return ra

@@ -1171,6 +1171,13 @@ MAU_CHU = {"navy": "1F3864", "duong": "2E74B5", "la": "1E7B34", "do": "C00000", 
            "trang": "FFFFFF"}
 MAU_NEN = {"navy": "1F3864", "duong": "DEEAF6", "la": "E2F0D9", "do": "FBE4E4", "cam": "FFF2CC", "xam": "F2F2F2"}
 _DANH_DAU = re.compile(r"\*\*(.+?)\*\*|\[!(.+?)!\]|\[\+(.+?)\+\]|(\[CẦN[^\]]*\])|(\[ngoài bài[^\]]*\])")
+
+
+def bo_dam_long(s: str) -> str:
+    """Bỏ dấu «**» nằm TRONG một đoạn đã mang màu nhấn (`[!…!]`, `[+…+]`): đoạn đó vốn in đậm, để lại thì bản in hiện nguyên «**»."""
+    return s.replace("**", "")
+
+
 _SAU_PBDR = ("shd", "tabs", "suppressAutoHyphens", "kinsoku", "wordWrap", "overflowPunct", "topLinePunct", "autoSpaceDE",
              "autoSpaceDN", "bidi", "adjustRightInd", "snapToGrid", "spacing", "ind", "contextualSpacing", "mirrorIndents",
              "suppressOverlap", "jc", "textDirection", "textAlignment", "textboxTightWrap", "outlineLvl", "divId",
@@ -1304,9 +1311,9 @@ def _viet(par, text, *, co: float | None = None, mau: str | None = None, dam: bo
         if m.group(1):
             _them(par, m.group(1), co=co, mau=mau or MAU_CHU["navy"], dam=True)
         elif m.group(2):
-            _them(par, m.group(2), co=co, mau=MAU_CHU["do"], dam=True)
+            _them(par, bo_dam_long(m.group(2)), co=co, mau=MAU_CHU["do"], dam=True)
         elif m.group(3):
-            _them(par, m.group(3), co=co, mau=MAU_CHU["la"], dam=True)
+            _them(par, bo_dam_long(m.group(3)), co=co, mau=MAU_CHU["la"], dam=True)
         elif m.group(4):
             _them(par, m.group(4), co=co, mau=MAU_CHU["cam"], dam=True)
         else:

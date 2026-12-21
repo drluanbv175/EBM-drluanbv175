@@ -385,7 +385,8 @@ def test_khung_nhin_bases_dong_bo_chi_loc_trang_thai_can_xu_ly():
     for t in bs.DONG_BO_CAN_XU_LY:
         assert t in khoi
     assert "khong_do_duoc" not in khoi and "chua_do" not in khoi and '== "dong_bo"' not in khoi, "không đo được ≠ chưa đồng bộ"
-    assert khoi.split("order:", 1)[1].split()[:4] == ["-", "file.name", "-", "note.dong_bo_endnote"], "trạng thái ngay sau tên nguồn"
+    assert khoi.split("order:", 1)[1].split()[:6] == ["-", "file.name", "-", "note.tac_gia_nam", "-", "note.dong_bo_endnote"], \
+        "trạng thái ngay sau tên nguồn (mã + tác giả, năm)"
     assert set(bs.DONG_BO_CAN_XU_LY) == set(DBN.CAN_XU_LY) - {"thieu_obsidian"}, "hai danh sách trạng thái phải khớp"
     assert 'displayName: "Đồng bộ EndNote"' in van
     lech = van.split('name: "Lệch quyết định"', 1)[1].split("- type:", 1)[0]

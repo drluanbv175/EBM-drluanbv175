@@ -513,6 +513,8 @@ def doc_vault(X, vault: Path | None = None) -> dict:
         return {"bat": False, "do_duoc": False, "ly_do": "chưa có bản sao Obsidian", "nguon": None}
     tien_to = X.THU_MUC_BANG_CHUNG + "/"
     nguon = {Path(r).stem for r in (mf.get("tep") or {}) if r.startswith(tien_to)}
+    # một bài một hồ sơ (22/12/2026): mục chỉ ghi DOI mà bài đã có hồ sơ PMID ⇒ hồ sơ của nó là hồ sơ PMID, không phải «thiếu»
+    nguon |= set(X.ho_so_da_gop(mf)) if hasattr(X, "ho_so_da_gop") else set()
     return {"bat": True, "do_duoc": True, "ly_do": "", "nguon": nguon}
 
 

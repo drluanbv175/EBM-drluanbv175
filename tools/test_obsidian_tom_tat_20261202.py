@@ -148,6 +148,14 @@ def test_moi_la_word_in_ra_deu_co_trong_markdown(ham):
     assert not thieu, "bản Markdown làm rơi chữ của bản tóm tắt: %s" % thieu[:5]
 
 
+def test_bang_so_trong_vault_toi_da_7_cot_va_van_du_nnt():
+    """22/12/2026: bảng kết quả 8 cột không vừa cột đọc của Obsidian (280 bảng ở vault thử) ⇒ NNT/NNH nằm cùng ô với chênh lệch tuyệt đối."""
+    v = "\n".join(T.than_tom_tat(ban(tt_rct()), vi_tri=None, nhan_rut="chưa kiểm"))
+    hang = [re.split(r"(?<!\\)\|", x)[1:-1] for x in v.splitlines() if x.startswith("|")]
+    assert hang and max(map(len, hang)) <= 7
+    assert "Tuyệt đối · NNT/NNH" in v and any("ARR 5,5%" in x and "NNT/NNH 18" in x for h in hang for x in h)
+
+
 def test_trinh_bay_tieng_viet_nhu_ban_word():
     """Số thập phân dấu phẩy («HR 0,66»), nghìn dấu chấm; chữ «0.66» kiểu Anh không còn ở chữ đọc được."""
     chu = tron(T.than_tom_tat(ban(tt_rct())))

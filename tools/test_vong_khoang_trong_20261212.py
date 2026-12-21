@@ -524,5 +524,5 @@ def test_ck_theo_slug_cung_luat_ban_do_chuyen_khoa():
 def test_xuat_obsidian_main_that_su_noi_lop_vong():
     nguon = (REPO / "tools" / "xuat_obsidian.py").read_text(encoding="utf-8").splitlines()
     assert any(d.strip() == "vong = chuan_bi_vong(goc)" for d in nguon), "KN-05: _chay_chinh dựng đầu vào sổ"
-    assert any("xung_dot=xung_dot, co_quet_xung_dot=MC is not None, vong=vong)" in d for d in nguon)
+    assert any("xung_dot=xung_dot, co_quet_xung_dot=MC is not None, vong=vong, nguon=lop_nguon)" in d for d in nguon)
     assert any(d.strip() == "VKT.ghi_nguyen_tu(goc / \"state\" / VKT.TEN_TEP, vong[\"so\"])" for d in nguon)
