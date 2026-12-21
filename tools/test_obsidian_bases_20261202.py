@@ -404,7 +404,8 @@ def test_da_cu_xanh_khi_vua_sinh_va_do_khi_thieu_hoac_doi_tep_base(vault_goc):
     rel = "%s/%s" % (X.THU_MUC_CHI_MUC, B.TEN_BANG_NGUON)
     van = (vault / rel).read_text(encoding="utf-8")
     (vault / rel).unlink()
-    # manifest còn ghi hash đúng ⇒ chỉ riêng tệp biến mất KHÔNG làm `da_cu` đỏ (giữ hành vi cũ: da_cu so manifest, ghi_ban_sao tự khôi phục)
+    # manifest còn ghi hash đúng ⇒ chỉ riêng tệp biến mất KHÔNG làm `da_cu` đỏ (da_cu so manifest). Từ 21/12/2026 `ghi_ban_sao` KHÔNG
+    # tự tạo lại tệp vắng (bác sĩ/OneDrive đã dời/xoá) — cần `--tao-lai-tep-vang` (test_obsidian_tep_vang_20261221.py)
     X.ghi_nguyen_tu(vault / rel, van)
     mf_p = vault / X.TEN_MANIFEST
     mf = json.loads(mf_p.read_text(encoding="utf-8"))

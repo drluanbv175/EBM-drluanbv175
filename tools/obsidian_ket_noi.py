@@ -44,6 +44,10 @@ THU_MUC_LAP_LUAN = "Sơ đồ lập luận"            # 01 Chỉ mục/<THU_MUC
 # «Lập luận theo vấn đề» (hai `FileAddition` cho cùng một đường dẫn), CẢ trước lẫn sau khi đổi đuôi « — lập luận» ⇒ lỗi bám THƯ
 # MỤC, không bám đuôi tên. Không dùng lại «Lập luận theo vấn đề», « — lập luận», hay «<tên vấn đề>.canvas» trơn (tên bản dựng tay
 # cũ còn treo trong dbfs.db). Đuôi không có ngoặc: «(» «)» gãy liên kết Markdown và bị chốt nhãn Mermaid cấm.
+# ĐÍNH CHÍNH 21/12/2026: lỗi KHÔNG bám thư mục — 21/12 nó tái phát y hệt ở «Sơ đồ lập luận». Cơ chế đo được: tệp bị XOÁ (bác sĩ dời
+# ra iCloud, bộ sinh dọn mồ côi khi đổi tên) rồi được TẠO LẠI đúng đường dẫn ⇒ OneDrive đi nhánh `HandleRecycledFile` ⇒ hai
+# `FileAddition` cùng tên. Sửa ở `xuat_obsidian.ghi_ban_sao`: tệp vắng không tự tạo lại. KHÔNG đổi tên thư mục/đuôi lần nữa — đổi tên
+# là xoá + tạo hàng loạt, chính là điều kiện gây lỗi (audit/nhat-ky/2026-12-21-onedrive-tep-tai-che-so-do-lap-luan.md).
 DUOI_SO_DO = " · sơ đồ"
 TRAN_BYTE_TEN = 240           # tên tệp tối đa 255 byte (APFS/NTFS/OneDrive); chừa lề
 CUNG_CO_KIEM_CHUNG = "Cần bác sĩ kiểm chứng"
