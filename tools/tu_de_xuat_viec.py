@@ -2858,6 +2858,77 @@ def vong_khoa_chet(goc_mea: Path, study: str, gate: str, ly_do: list[str]) -> li
     return ra
 
 
+def _chay_json_mea(goc_mea: Path, tep: str, doi: list[str], giay: int, ma_hop_le: tuple[int, ...]):
+    """Chạy một công cụ chỉ-đọc của repo y khoa, trả (mã, JSON dòng cuối) hoặc (None, lý do chết)."""
+    cong_cu = goc_mea / "tools" / tep
+    if not cong_cu.is_file():
+        return None, f"repo y khoa chưa có {tep}"
+    py = str(VENV_PY) if VENV_PY.is_file() else sys.executable
+    try:
+        r = subprocess.run([py, "-B", str(cong_cu), *doi], capture_output=True, text=True, timeout=giay, cwd=goc_mea,
+                           encoding="utf-8", errors="replace")
+    except subprocess.TimeoutExpired:
+        return None, f"{tep}: quá {giay}s"
+    except (OSError, subprocess.SubprocessError):
+        return None, f"{tep}: không chạy được"
+    if r.returncode not in ma_hop_le:
+        return None, f"{tep}: mã thoát {r.returncode}"
+    dong = [d for d in (r.stdout or "").splitlines() if d.strip()[:1] in ("[", "{")]
+    try:
+        return r.returncode, json.loads(dong[-1])
+    except (IndexError, ValueError):
+        return None, f"{tep}: đầu ra không đọc được"
+
+
+@_co_the_chay_truoc
+def giac_quan_ve_sinh_bang_chung_khoa(goc_mea: Path | None = None, giay: int = 120) -> list[tuple]:
+    """VỆ SINH BẰNG CHỨNG KHOÁ (21/12/2026 — đánh giá khoá cổng F7/F2), hai phép đo CHỈ ĐỌC của repo y khoa:
+
+    ① `tools/thu_muc_test_exports.py --json` (chạy thử): thư mục `exports/PYTEST-*`/`TEST-*` sót từ lượt pytest trên cây
+       OneDrive (đo 21/12: 56 thư mục làm 116/221 dòng hòm việc là việc cổng giả) ⇒ một việc 🤖 dời ra ngoài OneDrive.
+    ② `tools/neo_bam.py kiem --tat-ca --json`: neo băm đã commit ↔ sổ cái · vết · phiên bản khoá · bản lưu của đề tài
+       thật. 🔴 (cái đã neo bị xoá/sửa — kể cả khi niêm phong lại hợp lệ) ⇒ việc 🤖 ưu tiên 1: dừng ký/khoá, mở CAPA tìm
+       nguyên nhân gốc, KHÔNG neo lại; 🟡/⚪ ⇒ việc 🤖 neo lại rồi commit qua PR.
+    Công cụ vắng / mã lạ / JSON hỏng ⇒ giác quan CHẾT (⚪), không bao giờ là «sạch»."""
+    _SO_GIAC_QUAN["chay"] += 1
+    nhan = ["", "vệ sinh bằng chứng khoá (thư mục test · neo băm)"]
+    goc_mea = goc_mea or _GOC_MEA
+    viec: list[tuple[int, str, str, str]] = []
+    chet: list[str] = []
+    ma, kq = _chay_json_mea(goc_mea, "thu_muc_test_exports.py", ["--json"], giay, (0, 1))
+    if ma is None:
+        chet.append(str(kq))
+    elif not isinstance(kq, dict) or not isinstance(kq.get("so"), int) or (ma == 1) != (kq["so"] > 0):
+        chet.append("thu_muc_test_exports.py: đầu ra lệch mã thoát")
+    elif kq["so"]:
+        viec.append((3, "🤖", f"{kq['so']} thư mục test sót trong medical-ebm-automation/exports/ (PYTEST-*/TEST-*) — "
+                              "rác lượt pytest, không phải đề tài; dời ra ngoài OneDrive (không xoá, có MANIFEST băm)",
+                     "cd medical-ebm-automation && python3 tools/thu_muc_test_exports.py --ap-dung"))
+    ma, kq = _chay_json_mea(goc_mea, "neo_bam.py", ["kiem", "--tat-ca", "--json"], giay, (0, 1))
+    if ma is None:
+        chet.append(str(kq))
+    elif not isinstance(kq, list) or (ma == 1) != any(isinstance(x, dict) and x.get("do") for x in kq):
+        chet.append("neo_bam.py: đầu ra lệch mã thoát")
+    else:
+        for x in kq:
+            st = x.get("study", "?")
+            if x.get("do"):
+                ly = [str(v) for v in x["do"]]
+                viec.append((1, "🤖", f"Neo băm {st} MÂU THUẪN: {ly[0][:140]}"
+                                      + (f" (+{len(ly) - 1})" if len(ly) > 1 else "")
+                                      + " — bằng chứng khoá đã neo bị đổi; dừng ký/khoá đề tài, mở CAPA tìm nguyên nhân gốc, "
+                                        "KHÔNG neo lại để hết đỏ",
+                             f"cd medical-ebm-automation && python3 tools/neo_bam.py kiem --study {st}"))
+            elif x.get("vang") or x.get("chua_do"):
+                ly = [str(v) for v in (x.get("vang") or x.get("chua_do"))]
+                viec.append((4, "🤖", f"Neo băm {st}: {'; '.join(ly)[:160]} — neo lại trên cây chính rồi commit tệp neo "
+                                      "qua PR hệ thống",
+                             f"cd medical-ebm-automation && python3 tools/neo_bam.py chup --study {st} --ghi"))
+    if chet:
+        _ghi_chet(nhan, "; ".join(chet))
+    return viec
+
+
 @_co_the_chay_truoc
 def giac_quan_cong_chan(goc_mea: Path | None = None, giay: int = 180) -> list[tuple]:
     """CỔNG NGHIÊN CỨU ĐANG CHẶN (30/11/2026) — bác sĩ: «Khi cổng chặn hãy thông báo,việc mở cổng,cho qua cổng là quyền
@@ -4358,6 +4429,9 @@ def main() -> int:
     # ⑦t2 CỔNG NGHIÊN CỨU ĐANG CHẶN (30/11/2026): bác sĩ «Khi cổng chặn hãy thông báo…» — xem docstring.
     de_xuat += giac_quan_cong_chan()  # đúng khuôn (ưu tiên, nhãn 👤, mô tả, lệnh)
 
+    # ⑦t2b VỆ SINH BẰNG CHỨNG KHOÁ (21/12/2026): thư mục test sót trong exports/ · neo băm ngoài OneDrive — xem docstring.
+    de_xuat += giac_quan_ve_sinh_bang_chung_khoa()  # đúng khuôn (ưu tiên, nhãn 🤖, mô tả, lệnh)
+
     # ⑦t3 RESEARCH GOVERNOR LƯỢT TUẦN (01/12/2026): vỡ khoá · hệ còn việc · chờ người · gói ký ba trục đạt — xem docstring.
     de_xuat += giac_quan_governor_nghien_cuu()  # đúng khuôn (ưu tiên, nhãn, mô tả, lệnh); ⚪ do hàm tự nạp
 
@@ -4532,6 +4606,7 @@ def _dat_truoc_giac_quan_cham() -> None:
     _chay_truoc(giac_quan_no_toan_van, DASH)
     _chay_truoc(giac_quan_tom_tat_word)
     _chay_truoc(giac_quan_cong_chan)
+    _chay_truoc(giac_quan_ve_sinh_bang_chung_khoa)
     _chay_truoc(giac_quan_gan_tag_endnote)
     _chay_truoc(giac_quan_governor_nghien_cuu)
     _chay_truoc(giac_quan_agent_lech, REPO / ".claude" / "agents", _GOC_MEA / ".claude" / "agents",
