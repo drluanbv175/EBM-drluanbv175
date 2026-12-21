@@ -101,6 +101,26 @@ def test_trung_lap_dong_nguoi_qua_ntd00_san_sang_quyet():
         assert ntd.kiem_bon_tru(bt) == []
 
 
+def test_nhom_trung_ten_dong_nguoi_qua_ntd00_san_sang_quyet():
+    """22/12/2026: dòng 👤 «nhóm cùng tên — gộp tay» của giác quan EndNote cũ cùng lỗi với dòng PDF trùng: dò chữ xếp
+    TQ-10 rồi NTD-00 sinh dòng 🤖 «hoàn thiện gói duyệt» mãi. Gộp = xoá nhóm thừa ⇒ khai TQ-15, nêu thao tác người và
+    khả năng khôi phục ⇒ đủ bốn trụ, không còn dòng 🤖."""
+    ntd = _nap("_ntd_noi_day_nhom", "nguyen_tac_duyet.py")
+    kq = {"do_duoc": True, "nhom_trung_ten": [{"ten": "EBM · Chủ đề X", "so_nhom": 2,
+                                               "nhom": [{"group_id": 223, "so_ban_ghi": 38},
+                                                        {"group_id": 229, "so_ban_ghi": 0}]}]}
+    dong = [x for x in tdx.giac_quan_endnote(lambda: kq) if "nhóm cùng tên" in x[2]]
+    assert len(dong) == 1 and dong[0][1] == "👤" and "(38 + 0 bài)" in dong[0][2]
+    assert dong[0][4] == {"tham_quyen": "TQ-15"}
+    assert "bác sĩ gộp tay" in dong[0][2] and "Groups › Delete Group" in dong[0][2] \
+        and "không xoá bản ghi" in dong[0][2], "dòng phải nói người làm gì và xoá nhóm không mất bản ghi"
+    ra, _bc = ntd.chuan_hoa(dong, hom_nay=dt.date(2026, 12, 22))
+    assert not [x for x in ra if x[1] == "🤖"], [x[2] for x in ra if x[1] == "🤖"]
+    nguoi = [x for x in ra if x[1] == "👤"]
+    assert len(nguoi) == 1 and nguoi[0][4]["loai"] == "TQ-15"
+    bt = nguoi[0][4]["goi"]["bon_tru"]
+    assert bt["san_sang_quyet"] is True and ntd.kiem_bon_tru(bt) == [], bt["con_thieu"]
+
 def test_do_theo_cau_hinh_chua_khai_tra_co_chua_khai(monkeypatch):
     class SkGia:
         @staticmethod
