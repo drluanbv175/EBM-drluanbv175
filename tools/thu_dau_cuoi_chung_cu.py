@@ -36,6 +36,7 @@ from __future__ import annotations
 
 import argparse
 import importlib.util
+import secrets
 import shutil
 import sys
 import tempfile
@@ -317,25 +318,45 @@ def main() -> int:
                 Ed25519PrivateKey,
             )
             from cryptography.hazmat.primitives.serialization import (
-                Encoding, NoEncryption, PrivateFormat, PublicFormat,
+                BestAvailableEncryption, Encoding, NoEncryption, PrivateFormat, PublicFormat,
             )
             gc_mod = _nap((_bst_mea.duong_goc("medical-ebm-automation", REPO) or (REPO / "medical-ebm-automation")) / "tools" / "gate_contract.py",
                           "gc_canary")
+            # VÁ 22/12/2026: từ QĐ-2 (21/12, medical-ebm-automation#734) khoá riêng CHƯA mã hoá bị từ chối ký,
+            # nên khoá thử phải mã hoá bằng mật khẩu và có nguồn mật khẩu. Giả lập đúng VẬN HÀNH (ngoài kiểm thử)
+            # để lượt chạy dưới pytest (biến PYTEST_CURRENT_TEST thừa kế) không rẽ sang nhánh nhận khoá trần.
+            gc_mod._test_context_active = lambda: False
+            dat_mk = getattr(gc_mod, "dat_nguon_mat_khau_ed", None)
+            mk = secrets.token_hex(16).encode("ascii")
             priv = Ed25519PrivateKey.generate()
             (tmp / "priv").mkdir()
             (tmp / "pub").mkdir()
             grp = gc_mod.role_group_for("IRB_ETHICS_COMMITTEE")
-            (tmp / "priv" / f"gate_ed25519_{grp}.key").write_bytes(
-                priv.private_bytes(Encoding.PEM, PrivateFormat.PKCS8, NoEncryption()))
+            tep_khoa = tmp / "priv" / f"gate_ed25519_{grp}.key"
             (tmp / "pub" / f"{grp}.pub").write_bytes(priv.public_key().public_bytes(
                 Encoding.PEM, PublicFormat.SubjectPublicKeyInfo))
             gc_mod._ED_PRIVATE_DIR = tmp / "priv"
             gc_mod._ED_PUBLIC_DIR = tmp / "pub"
-            sig = gc_mod.sign_approval_ed25519(
-                "G2", "CANARY-ED", "a" * 64, "2026-08-16T00:00:00+00:00",
-                reviewer_role="IRB_ETHICS_COMMITTEE", reviewer_ref="REF-CANARY",
-                decision="APPROVED")
-            (tmp / "priv" / f"gate_ed25519_{grp}.key").unlink()  # ĐỘC LẬP: xoá khoá riêng
+
+            def _ky_thu(ma_hoa, nguon):
+                """Ghi khoá thử theo kiểu mã hoá đã cho, đặt nguồn mật khẩu rồi ký — trả chữ ký hoặc None."""
+                tep_khoa.write_bytes(priv.private_bytes(Encoding.PEM, PrivateFormat.PKCS8, ma_hoa))
+                if dat_mk:
+                    dat_mk(nguon)
+                return gc_mod.sign_approval_ed25519(
+                    "G2", "CANARY-ED", "a" * 64, "2026-08-16T00:00:00+00:00",
+                    reviewer_role="IRB_ETHICS_COMMITTEE", reviewer_ref="REF-CANARY",
+                    decision="APPROVED")
+
+            khoa_tran = _ky_thu(NoEncryption(), lambda _nhom: mk)
+            thieu_mk = _ky_thu(BestAvailableEncryption(mk), None)
+            sai_mk = _ky_thu(BestAvailableEncryption(mk), lambda _nhom: mk + b"x")
+            ket.append(("ed1: khoá trần · thiếu mật khẩu · sai mật khẩu → đều KHÔNG ký được (QĐ-2)",
+                        khoa_tran is None and thieu_mk is None and sai_mk is None,
+                        f"khoá trần={'ký' if khoa_tran else 'từ chối'} · thiếu={'ký' if thieu_mk else 'từ chối'}"
+                        f" · sai={'ký' if sai_mk else 'từ chối'}"))
+            sig = _ky_thu(BestAvailableEncryption(mk), lambda _nhom: mk)
+            tep_khoa.unlink()  # ĐỘC LẬP: xoá khoá riêng
             rec = {"gate_id": "G2", "reviewer_role": "IRB_ETHICS_COMMITTEE",
                    "reviewer_identity_reference": "REF-CANARY", "decision": "APPROVED",
                    "evidence_hash": "a" * 64,
