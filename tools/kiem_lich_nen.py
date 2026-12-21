@@ -67,6 +67,14 @@ TRỌN 16/12 06:43 (mã 1) — thông điệp 🟠 chỉ nói «có lượt TR�
 bù. Mức GIỮ NGUYÊN 🟠 có chủ ý (khoá ở test 14/11 `test_khong_tron_trong_han_roi_chay_tre_van_cam_va_noi_ca_hai`): lượt bù có
 thể là chạy tay, chưa chứng minh đường lịch tự chạy trọn — chỉ kỳ kế trọn ĐÚNG HẸN mới xoá. Nay thông điệp nói rõ lượt bù đã
 TRỌN, KHÔNG cần «Run now» lại, và mức tự hết khi nào.
+
+21/12/2026 (VÙNG MÙ — tác vụ BẬT trong app mà không ai canh): bản kiểm 21/12 đếm 29 thư mục bản chạy và chỉ 5 tác vụ trong sổ kỳ
+vọng, rồi kết luận «24 tác vụ không cảm biến». Đo sống bằng `list_scheduled_tasks`: app chỉ có 8 tác vụ (6 bật định kỳ) — thư mục
+bản chạy còn lại là xác tác vụ đã xoá, đếm chúng là đếm sai tập hợp. Nhưng vùng mù THẬT vẫn có: `ebm-thu-moi-hoi-thao-tuan` (bác sĩ
+lập 14/12) đang bật, KHÔNG có trong sổ kỳ vọng, KHÔNG có nguồn git — lượt 21/12 «stopped» giữa chừng mà không cảm biến nào báo.
+Nay đọc sổ app (cùng tệp với kiểm thư mục làm việc) lấy tác vụ BẬT ĐỊNH KỲ: chưa khai trong sổ kỳ vọng (và không nằm trong
+`khong_canh` kèm lý do) ⇒ 🟠 «vung_mu»; không có `sync/scheduled-tasks/<id>/SKILL.md` ⇒ 🟠 «thieu_nguon_git» (app từng xoá cả loạt
+tác vụ — mất là mất hẳn). Tác vụ một lần hoặc đang tắt không xét. Sổ app không đọc được ⇒ im lặng như kiểm thư mục (kiểm thêm).
 """
 from __future__ import annotations
 
@@ -205,6 +213,49 @@ def thu_muc_tac_vu_app(cac_tep: list[Path] | None = None) -> dict[str, set[str]]
     return ra
 
 
+def tac_vu_app(cac_tep: list[Path] | None = None) -> dict[str, dict]:
+    """{mã tác vụ: {"bat": bool, "cron": str | None}} đọc từ sổ cấu hình của app (21/12/2026, vùng mù). Một mã xuất hiện ở
+    nhiều tệp (nhiều tài khoản) ⇒ BẬT nếu bật ở bất kỳ tệp nào. Tệp hỏng ⇒ bỏ qua tệp đó (kiểm thêm, không phải dấu vết kỳ)."""
+    ra: dict[str, dict] = {}
+    for tep in (tep_cau_hinh_lich_app() if cac_tep is None else cac_tep):
+        try:
+            du_lieu = json.loads(tep.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        ds = du_lieu.get("scheduledTasks") if isinstance(du_lieu, dict) else du_lieu
+        for tv in ds if isinstance(ds, list) else []:
+            if not (isinstance(tv, dict) and isinstance(tv.get("id"), str) and tv["id"]):
+                continue
+            cron = tv.get("cronExpression") if isinstance(tv.get("cronExpression"), str) and tv["cronExpression"].strip() else None
+            cu = ra.setdefault(tv["id"], {"bat": False, "cron": None})
+            if tv.get("enabled") is True:
+                cu["bat"] = True
+            cu["cron"] = cu["cron"] or cron
+    return ra
+
+
+def vung_mu(so_khai: dict, tac_vu: dict[str, dict], goc: Path) -> list[dict]:
+    """Phát hiện 🟠 cho tác vụ BẬT ĐỊNH KỲ trong app mà (a) không có trong sổ kỳ vọng / `khong_canh` ⇒ «vung_mu»; (b) không có
+    nguồn git `sync/scheduled-tasks/<id>/SKILL.md` ⇒ «thieu_nguon_git». Thuần đọc (21/12/2026)."""
+    khai = {t.get("id") for t in so_khai.get("tac_vu", []) if isinstance(t, dict)}
+    khong_canh = so_khai.get("khong_canh") if isinstance(so_khai.get("khong_canh"), dict) else {}
+    ra: list[dict] = []
+    for ma, tt in sorted(tac_vu.items()):
+        if not (tt.get("bat") and tt.get("cron")):
+            continue
+        if ma not in khai and ma not in khong_canh:
+            ra.append({"id": ma, "ky": "", "muc": "vung_mu", "uu": 1,
+                       "thong_diep": f"«{ma}» đang BẬT trong app (cron {tt['cron']}) nhưng KHÔNG có trong "
+                                     "sync/lich-nen-ky-vong.json ⇒ không cảm biến nào canh kỳ lỡ/không trọn của nó. Sửa: khai tác vụ "
+                                     "+ dấu vết đầu ra vào sổ kỳ vọng (hoặc vào «khong_canh» kèm lý do) qua PR"})
+        if not (goc / "sync" / "scheduled-tasks" / ma / "SKILL.md").is_file():
+            ra.append({"id": ma, "ky": "", "muc": "thieu_nguon_git", "uu": 1,
+                       "thong_diep": f"«{ma}» đang BẬT trong app nhưng không có sync/scheduled-tasks/{ma}/SKILL.md trong git ⇒ app "
+                                     "xoá tác vụ là mất hẳn quy trình. Sửa: chép SKILL.md bản chạy vào sync/scheduled-tasks/"
+                                     f"{ma}/ qua PR (lần duy nhất chép ngược; từ đó git là nguồn)"})
+    return ra
+
+
 def _anh_em_co_mat(so_khai: dict, ma: str, ban_chay: Path, cau_hinh_app: dict[str, set[str]]) -> list[str]:
     """Mã các tác vụ ANH EM (khai trong cùng sổ kỳ vọng, khác `ma`) có bản chạy trên máy này hoặc có mục trong sổ app —
     bằng chứng máy này là máy chạy lịch của hệ (16/12/2026). Tác vụ ngoài sổ không tính: máy chỉ chạy việc riêng thì vẫn ⚪."""
@@ -245,14 +296,17 @@ def _chuan_duong(p: str | Path) -> str:
 
 
 def kiem(hom_nay: dt.datetime | None = None, so_khai: dict | None = None, goc: Path = GOC,
-         ban_chay: Path | None = None, cau_hinh_app: dict[str, set[str]] | None = None) -> dict:
+         ban_chay: Path | None = None, cau_hinh_app: dict[str, set[str]] | None = None,
+         tac_vu_trong_app: dict[str, dict] | None = None) -> dict:
     """Trả {'phat_hien': [{id, ky, muc, uu, thong_diep}], 'khong_do_duoc': [...], 'ok': n}. Thuần đọc.
 
     `ban_chay`: thư mục bản chạy tác vụ lịch (mặc định `thu_muc_ban_chay()`) — chỉ dùng cho tác vụ khai `dau_vet.tu_ngay`,
     để phân biệt «máy chạy lịch mà chưa có log» (🔴 từ mốc) với «máy không chạy lịch» (⚪).
     `cau_hinh_app`: {mã tác vụ: {thư mục làm việc}} (mặc định: đọc sổ app qua `thu_muc_tac_vu_app()` khi đo sổ khai thật,
     rỗng khi `so_khai` được truyền vào) — tác vụ có thư mục
-    làm việc lệch `thu_muc_lam_viec` khai trong sổ kỳ vọng (mặc định «.» = gốc) ⇒ 🟠 «sai_thu_muc» (16/12/2026)."""
+    làm việc lệch `thu_muc_lam_viec` khai trong sổ kỳ vọng (mặc định «.» = gốc) ⇒ 🟠 «sai_thu_muc» (16/12/2026).
+    `tac_vu_trong_app`: {mã: {"bat", "cron"}} (mặc định: `tac_vu_app()` khi đo sổ khai thật, rỗng khi `so_khai` truyền vào) — tác vụ
+    BẬT định kỳ chưa khai/không có nguồn git ⇒ 🟠 «vung_mu»/«thieu_nguon_git» (21/12/2026)."""
     bay_gio = hom_nay or dt.datetime.now()
     ban_chay = ban_chay if ban_chay is not None else thu_muc_ban_chay()
     doc_so_that = so_khai is None
@@ -268,6 +322,13 @@ def kiem(hom_nay: dt.datetime | None = None, so_khai: dict | None = None, goc: P
     # — đọc sổ app thật của máy vào đó sẽ trộn tác vụ thật vào phép thử (không kín).
     if cau_hinh_app is None:
         cau_hinh_app = thu_muc_tac_vu_app() if doc_so_that else {}
+    if tac_vu_trong_app is None:
+        tac_vu_trong_app = tac_vu_app() if doc_so_that else {}
+    ra["phat_hien"].extend(vung_mu(so_khai, tac_vu_trong_app, goc))
+    # Khoá ⓘ chỉ thêm khi có giá trị — giữ nguyên hình dạng kết quả cho mọi bên so khớp nguyên dict (BH173, test 14/11).
+    if tac_vu_trong_app:
+        ra["so_app"] = {"tong": len(tac_vu_trong_app),
+                        "bat_dinh_ky": sum(1 for t in tac_vu_trong_app.values() if t.get("bat") and t.get("cron"))}
     goc_lich = goc_cay_chinh(goc) if cau_hinh_app else goc
     for tv in so_khai.get("tac_vu", []):
         # 16/12/2026: thư mục làm việc của tác vụ trong app phải đúng thư mục SKILL giả định — xét TRƯỚC kỳ (kể cả khi
@@ -431,6 +492,21 @@ def kiem(hom_nay: dt.datetime | None = None, so_khai: dict | None = None, goc: P
     return ra
 
 
+def _in_boi_canh(kq: dict) -> None:
+    """Hai dòng ⓘ cho người kiểm toán (21/12/2026): số tác vụ THẬT trong app (đừng đếm thư mục bản chạy — xác tác vụ đã xoá vẫn
+    nằm đó) và chế độ vận hành hệ chứng cứ bác sĩ đã chốt (vắng thẻ tuần là đúng thiết kế, không phải sự cố)."""
+    sa = kq.get("so_app") or {}
+    if sa.get("tong"):
+        print(f"   ⓘ Sổ app: {sa['tong']} tác vụ, {sa.get('bat_dinh_ky', 0)} bật định kỳ — đếm theo sổ app, KHÔNG theo thư mục "
+              "bản chạy (xác tác vụ đã xoá vẫn còn thư mục).")
+    try:
+        che_do = json.loads(SO_KHAI.read_text(encoding="utf-8")).get("che_do_chung_cu")
+    except (OSError, ValueError, AttributeError):
+        che_do = None
+    if isinstance(che_do, dict) and che_do.get("tom_tat"):
+        print(f"   ⓘ {che_do['tom_tat']}")
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Cảm biến người chết cho lịch nền")
     ap.add_argument("--im-khi-on", action="store_true", help="không in gì khi mọi kỳ đến hạn đều có dấu vết")
@@ -459,13 +535,15 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"🟢 Mọi kỳ lịch nền đến hạn đều có dấu vết đúng hẹn ({kq['ok']} tác vụ có dấu vết).")
             for x in kq["khong_do_duoc"]:
                 print(f"   ⚪ {x}")
+            _in_boi_canh(kq)
         return 0
     print("🔴 LỊCH NỀN CÓ KỲ KHÔNG NỔ ĐÚNG HẸN / KHÔNG CHẠY TRỌN / CẤU HÌNH TÁC VỤ SAI" if hong
           else "🟡 Lịch nền: có kỳ cũ đã lỡ/không trọn (kỳ sau đã chạy lại)")
     for p in sorted(kq["phat_hien"], key=lambda x: (x["uu"], x["ky"])):
         print(f"   {'🔴' if p['uu'] == 0 else '🟠' if p['uu'] == 1 else '🟡'} {p['thong_diep']}")
-    print("   → phiên Claude: gọi list_scheduled_tasks + list_task_runs (tác vụ bị xoá/tắt?), rồi «Run now» hoặc "
-          "bash medical-ebm-automation/scripts/weekly_safety.sh để bù. Máy KHÔNG tự tạo/xoá tác vụ.")
+    print("   → phiên Claude: gọi list_scheduled_tasks + list_task_runs (tác vụ bị xoá/tắt?), rồi «Run now» tác vụ đó để bù. "
+          "Máy KHÔNG tự tạo/xoá tác vụ.")
+    _in_boi_canh(kq)
     for x in kq["khong_do_duoc"]:
         print(f"   ⚪ {x}")
     return 1 if hong else 0

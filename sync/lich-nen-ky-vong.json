@@ -1,6 +1,13 @@
 {
   "_about": "SỔ KHAI «tác vụ lịch nền KỲ VỌNG» — nguồn cho tools/kiem_lich_nen.py (cảm biến người chết, 20/09/2026). Khai Ý ĐỊNH (cron + dấu vết đầu ra mà mỗi kỳ PHẢI để lại), không phải trạng thái. Python không gọi được MCP scheduled-tasks nên cảm biến bắt qua DẤU VẾT ĐẦU RA, tính theo TỪNG KỲ (không so «PASS cuối» — một lượt chạy tay chen vào không được xoá dấu vết một kỳ lịch không nổ). Sửa khi bác sĩ đổi lịch; định nghĩa tác vụ nằm ở sync/scheduled-tasks/<id>/SKILL.md.",
   "cua_so_ngay": 21,
+  "che_do_chung_cu": {
+    "tu_ngay": "2026-12-17",
+    "tom_tat": "Hệ chứng cứ ở chế độ VẬN HÀNH từ 17/12/2026: cập nhật chỉ qua tác vụ tháng cap-nhat-thang-ebm (ngày 1) — vắng gói thẻ tuần/sổ cái không ghi giữa hai kỳ tháng là ĐÚNG THIẾT KẾ, không phải sự cố; ngoài kỳ tháng chỉ chạy khi bác sĩ yêu cầu rõ.",
+    "nguyen_van": "Các chứng cứ cho thực hành lâm sàng đã được hoàn thiện và đồng bộ 3 nơi,các chứng cứ đã được cập nhật,khoảng trống đã được hoàn thiện hết và chỉ còn tác vụ tháng để tiếp tục cập nhật",
+    "_ghi_chu": "21/12/2026: khai máy-đọc-được để cảm biến/bản kiểm toán không báo «dây chuyền chững lại» cho vắng thẻ tuần W50–W52 (đọc sai ở audit/KIEM-TRA-HOAN-THIEN-VA-TU-DONG-TOAN-FOLDER_20261221.md §3). Các tác vụ tuần cũ (thu-thap-tuan-an-toan-thuoc, goi-duyet-tuan-ebm, ebm-uptodate-tuan, ebm-antifacts-weekly…) đã gộp vào tác vụ tháng; thư mục bản chạy của chúng còn sót không phải tác vụ đang chạy — đếm tác vụ theo sổ app (kiem_lich_nen in dòng ⓘ)."
+  },
+  "khong_canh": {},
   "tac_vu": [
     {"id": "cap-nhat-thang-ebm", "cron": "30 18 1 * *", "tu_ngay": "2026-09-01", "grace_gio": 30,
      "dau_vet": {"loai": "log-ket-thuc", "path": "medical-ebm-automation/data/archive/launchd_monthly.log"}},
@@ -17,6 +24,9 @@
     {"id": "ebm-governor-tu-thi-cong", "cron": "30 20 * * 0", "tu_ngay": "2026-12-13", "grace_gio": 30,
      "dau_vet": {"loai": "log-ket-thuc", "path": "state/governor-tu-thi-cong.log", "ghi_boi": "tools/ghi_dau_vet_lich.py",
                  "tu_ngay": "2026-12-13",
-                 "_ghi_chu": "12/12/2026: vòng tự thi công của Research Governor (YC-12, bác sĩ duyệt «Duyệt cả ba» 12/12/2026; thử nghiệm 12/12/2026 → 09/01/2027, chỉ PR nháp). Tác vụ do BÁC SĨ tạo/bật trên máy (nhip.tu_thi_cong.lich của hiến chương); chạy 2 giờ SAU lượt tuần ebm-governor-nghien-cuu-tuan (30 18 * * 0) để đọc lượt governor mới. Phiên agent thuần ⇒ BẮT ĐẦU/KẾT THÚC qua tools/ghi_dau_vet_lich.py. Kỳ đầu 13/12/2026 — chưa bật thì cảm biến báo kỳ lỡ: đúng tín hiệu «thử nghiệm đã duyệt mà chưa chạy». 16/12/2026: tới 16/12 tác vụ CHƯA được tạo (cảm biến từng in ⚪ «máy không chạy lịch» — đã vá thành 🔴 «thieu_tac_vu»). Khi tạo: Folder = gốc «Claude AI» (công cụ MCP create_scheduled_task không có trường thư mục; Governor tuần tạo từ phiên agent 02/12 mang thư mục medical-ebm-automation ⇒ lượt 06/12 + 13/12 hỏng) — tạo xong chạy python3 tools/kiem_lich_nen.py: không được có «sai_thu_muc»."}}
+                 "_ghi_chu": "12/12/2026: vòng tự thi công của Research Governor (YC-12, bác sĩ duyệt «Duyệt cả ba» 12/12/2026; thử nghiệm 12/12/2026 → 09/01/2027, chỉ PR nháp). Tác vụ do BÁC SĨ tạo/bật trên máy (nhip.tu_thi_cong.lich của hiến chương); chạy 2 giờ SAU lượt tuần ebm-governor-nghien-cuu-tuan (30 18 * * 0) để đọc lượt governor mới. Phiên agent thuần ⇒ BẮT ĐẦU/KẾT THÚC qua tools/ghi_dau_vet_lich.py. Kỳ đầu 13/12/2026 — chưa bật thì cảm biến báo kỳ lỡ: đúng tín hiệu «thử nghiệm đã duyệt mà chưa chạy». 16/12/2026: tới 16/12 tác vụ CHƯA được tạo (cảm biến từng in ⚪ «máy không chạy lịch» — đã vá thành 🔴 «thieu_tac_vu»). Khi tạo: Folder = gốc «Claude AI» (công cụ MCP create_scheduled_task không có trường thư mục; Governor tuần tạo từ phiên agent 02/12 mang thư mục medical-ebm-automation ⇒ lượt 06/12 + 13/12 hỏng) — tạo xong chạy python3 tools/kiem_lich_nen.py: không được có «sai_thu_muc»."}},
+    {"id": "ebm-thu-moi-hoi-thao-tuan", "cron": "0 20 * * 0", "tu_ngay": "2026-12-14", "grace_gio": 30,
+     "dau_vet": {"loai": "file-ngay", "path": "EBM-Dashboards/surveillance/lich-hoi-thao/danh-sach-cap-nhat-hoi-thao-{ngay}.md",
+                 "_ghi_chu": "21/12/2026: tác vụ bác sĩ lập 14/12 (thư mời hội thảo → danh sách cập nhật chứng cứ). Bước 7 của SKILL LUÔN ghi danh sách mang ngày chạy (YYYYMMDD — date.fromisoformat của Python ≥ 3.11 đọc được), kể cả khi không có buổi nào ⇒ dấu vết theo ngày. Trước 21/12 tác vụ nằm ngoài sổ: lượt 21/12 (bù kỳ 20/12) «stopped» giữa chừng mà không cảm biến nào báo."}}
   ]
 }
