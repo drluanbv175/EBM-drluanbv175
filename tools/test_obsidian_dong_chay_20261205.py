@@ -486,7 +486,9 @@ def test_main_ghi_van_tay_da_cu_va_chay_lai_khong_doi(tmp_path, monkeypatch):
     mf = X.doc_manifest(vault)
     del mf["tep"][X.DUONG_DONG_CHAY]
     (vault / X.TEN_MANIFEST).write_text(json.dumps(mf), encoding="utf-8", newline="\n")
-    assert X.da_cu(vault, goc, bg) == (True, "trang dòng chảy chứng cứ chưa có (%s)" % X.DUONG_DONG_CHAY)
+    cu, vi_sao = X.da_cu(vault, goc, bg)
+    # tệp vẫn còn trên đĩa mà manifest mất khoá ⇒ lý do nói rõ đó là tệp LẠ (21/12/2026, manifest bị OneDrive lùi bản)
+    assert cu is True and vi_sao.startswith("trang dòng chảy chứng cứ chưa có (%s) — " % X.DUONG_DONG_CHAY) and "tệp LẠ" in vi_sao
 
 
 def test_goi_sai_khuon_dong_dau_noi_ro_khong_lap_ma(tmp_path):

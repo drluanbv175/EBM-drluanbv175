@@ -886,3 +886,35 @@ def test_ghi_chu_de_tai_neu_tai_lieu_khong_dinh_danh_va_canh_bao_lui_nguon(tmp_p
     assert "> [!warning] đề cương nộp hỏng" in van and van.count("> [!warning]") == nen + 1
     d.khong_dinh_danh, d.tham_khao = 0, []
     assert "Không đọc được danh mục tài liệu tham khảo có định danh" in NC.render_de_tai(d, HOM_NAY, tra_trong)
+
+
+# ───────────────────── thư mục TẠM của bộ test/canary trong exports/ (21/12/2026) ─────────────────────
+# Bộ test repo y khoa (PYTEST-BLOCK-*, TEST-VONG15-*…) và canary (CANARY-WIRING-*, ZZCANARY-*) tạo đề tài TẠM trong
+# `exports/` thật rồi tự dọn. Không lọc ⇒ lượt nền đúng lúc đó sinh `02 Nghiên cứu/<mã>.md`, lượt sau xoá, lần test kế
+# tạo lại đúng tên ⇒ OneDrive `HandleRecycledFile` ⇒ tự ngắt (đo 21/12: 25 ghi chú PYTEST-*/TEST-* bị xoá lúc 13:37).
+TEN_TAM = ["PYTEST-BLOCK-_with_effect_size_passes", "TEST-VONG15-NI-CLI", "CANARY-WIRING-NC-G2-123-20261221T0600Z-1",
+           "ZZCANARY-CAT-NGANG-MO-TA", "pytest-chu-thuong"]
+
+
+def test_liet_ke_bo_thu_muc_tam_cua_bo_test_va_canary(tmp_path):
+    goc = tmp_path / "goc"
+    y = tao_y_khoa(goc)
+    for ten in TEN_TAM:
+        tao_y_khoa(goc, ma=ten)          # đủ study_meta + sổ cái như đề tài thật, KHÔNG mang study_kind
+    for ten in ("hai-long-test-C1a", "contest-ngoai-tru"):   # chữ «test» KHÔNG ở đầu ⇒ vẫn là đề tài thật
+        tao_y_khoa(goc, ma=ten)
+    assert NC.liet_ke_de_tai(y) == ["contest-ngoai-tru", MA, "hai-long-test-C1a"]
+    for ten in TEN_TAM:
+        assert NC.la_de_tai_thu(ten), ten
+    assert not NC.la_de_tai_thu(MA) and not NC.la_de_tai_thu("btm-dtd2-ngoai-tru-BVQY175")
+
+
+def test_thu_muc_tam_xuat_hien_roi_bien_mat_khong_lam_vault_cu(tmp_path):
+    """Test chạy giữa hai lượt nền: thư mục tạm có/không KHÔNG đổi danh sách ⇒ không sinh rồi xoá ghi chú."""
+    goc = tmp_path / "goc"
+    y = tao_y_khoa(goc)
+    man = man_tu(y)
+    tao_y_khoa(goc, ma="PYTEST-G2-ARTIFACT-GUARD")
+    assert NC.da_cu(goc, man, BAY_GIO) == (False, "")
+    ds = NC.thu_thap(goc, ham_do=lambda goc_y, ma: {"loi": "không đo trong test"})
+    assert [d.ma for d in ds] == [MA]
