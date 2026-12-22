@@ -816,6 +816,7 @@ def test_da_cu_khi_manifest_thieu_hoac_lech_phien_ban_lop(tmp_path):
         cu, vi = X.da_cu(vault, goc, bg)
         assert cu is True and "lớp hồ sơ vấn đề lâm sàng chưa có hoặc đã đổi khuôn" in vi and X.VD.THU_MUC in vi
     mf["van_de"] = {"phien_ban": X.VD.PHIEN_BAN}
+    mf["ket_noi"] = {"phien_ban": X.KN.PHIEN_BAN}
     (vault / X.TEN_MANIFEST).write_text(json.dumps(mf), encoding="utf-8", newline="\n")
     assert X.da_cu(vault, goc, bg) == (False, "")
 

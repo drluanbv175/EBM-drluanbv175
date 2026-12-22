@@ -15,7 +15,8 @@ và sinh, ở «01 Chỉ mục»:
     nguồn chứng cứ, đề tài nghiên cứu nối với vấn đề chung nguồn;
   - «Bản đồ kết nối chứng cứ.md» — logic của bản đồ, cách đọc, bảng toàn kho theo chuyên khoa, nguồn cầu nối, giới hạn;
   - «Kiểm tra logic chứng cứ.md» — phép đo nhất quán (không phải phán quyết) để bác sĩ xem;
-  - «Lập luận theo vấn đề/<tên vấn đề>.canvas» — sơ đồ lập luận của từng vấn đề: mỗi mục ITEM là một thẻ, nối tới đúng ô quyết định.
+  - «Sơ đồ lập luận/<tên vấn đề> · sơ đồ.canvas» — sơ đồ lập luận của từng vấn đề: mỗi mục ITEM là một thẻ trong khung thiết kế ⊃ quyết định,
+    khung nối tới đúng ô quyết định.
 
 LUẬT ĐỐI NGHỊCH (đo trên kho thật 20/12/2026): hướng dẫn, đồng thuận và nhãn thuốc là văn bản NHIỀU khuyến cáo — hai vấn đề trích hai
 khuyến cáo khác nhau của cùng văn bản mà khác quyết định KHÔNG phải mâu thuẫn (23/23 cặp «Áp dụng ngay ↔ Chưa đủ» giữa các vấn đề
@@ -49,6 +50,7 @@ THU_MUC_LAP_LUAN = "Sơ đồ lập luận"            # 01 Chỉ mục/<THU_MUC
 # `FileAddition` cùng tên. Sửa ở `xuat_obsidian.ghi_ban_sao`: tệp vắng không tự tạo lại. KHÔNG đổi tên thư mục/đuôi lần nữa — đổi tên
 # là xoá + tạo hàng loạt, chính là điều kiện gây lỗi (audit/nhat-ky/2026-12-21-onedrive-tep-tai-che-so-do-lap-luan.md).
 DUOI_SO_DO = " · sơ đồ"
+PHIEN_BAN = 2                 # đổi bố cục canvas ⇒ tăng số này (manifest `ket_noi.phien_ban`): lượt nền tự dựng lại, chỉ tệp đổi nội dung mới ghi
 TRAN_BYTE_TEN = 240           # tên tệp tối đa 255 byte (APFS/NTFS/OneDrive); chừa lề
 CUNG_CO_KIEM_CHUNG = "Cần bác sĩ kiểm chứng"
 
@@ -408,13 +410,18 @@ def _dem_tt(c: Counter, nhan_tt: dict, sep: str = " · ") -> str:
 
 
 # ───────────────────────────── sơ đồ lập luận của một vấn đề ─────────────────────────────
-XA, XB, XC = 0, 560, 1180
+# Bố cục 22/12/2026 (đo trên hình chụp trong Obsidian: mỗi mục một dây ⇒ dây của cột trái xuyên thẻ cột phải; dây ↺ cắt chéo cả sơ đồ;
+# hai nhãn cạnh bị thẻ che; dây «tổng hợp» xuyên thẻ cân nhắc). Luật mới: KHÔNG dây nào đi qua thẻ — mục cùng thiết kế + cùng quyết
+# định nằm chung một khung, khung nối MỘT dây tới ô quyết định; ↺ đi dưới mọi thẻ; khe giữa hai cột đủ rộng cho nhãn cạnh.
+XA, XB, XC = 0, 640, 1400
 RONG_THE, CACH = 380, 26
-RONG_TANG = 2 * RONG_THE + 3 * CACH
-XD = XC + RONG_TANG + 240
-XE = XD + 400 + 220
-XF = XE + 400 + 220
-XG = XF + 560 + 200
+RONG_B, RONG_D, RONG_E, RONG_F, RONG_G = 480, 400, 400, 560, 520
+KHE_D, KHE_E, KHE_F, KHE_G = 260, 220, 220, 360
+
+
+def so_cot(so_muc: int) -> int:
+    """Số cột thẻ của khung chứng cứ: vấn đề nhiều mục trải ngang thay vì kéo dài (105 thẻ hai cột từng cao 8.446 px)."""
+    return 2 if so_muc <= 12 else 3 if so_muc <= 30 else 4
 
 
 def the_muc(v: VanDeKN, m: MucKN, pt: PhanTich) -> tuple:
@@ -447,13 +454,6 @@ def canvas_lap_luan(v: VanDeKN, pt: PhanTich, de_tai: list | None, ten_cua: dict
         "📄 %s · %s" % (wl(v.ten, "Hồ sơ vấn đề"), wl(v.slug, "Hồ sơ chứng cứ đầy đủ")),
         "**Chuỗi sáu khâu (hệ đo):** " + ("; ".join(khau) if khau else "🟢 liền mạch"),
         "↩ %s · %s" % (wl(duong_tong(thu_muc), "Bản đồ tổng"), lk_trang(thu_muc, TEN_TRANG, "Trang giải thích"))]), "6")
-    cv.the("chu_giai", XA, nA["y"] + nA["height"] + 40, 440, "\n".join([
-        "**Cách đọc** (trái → phải)",
-        "① Câu hỏi → ② Chứng cứ theo thiết kế → ③ Thẩm định (màu thẻ = GRADE) → ④ Quyết định → ⑤ Trạng thái tri thức → "
-        "⑥ Thực hành | Cân nhắc | Câu hỏi mở → ⑦ Nghiên cứu & cập nhật ↺",
-        "Màu thẻ: xanh lá Cao · xanh ngọc Trung bình · vàng Thấp · cam Rất thấp · không màu = Không phân hạng (không có nghĩa là yếu) "
-        "· đỏ = nguồn đã rút/có quan ngại.",
-        "*Sơ đồ chỉ sắp lại dữ liệu đã qua cổng — không đổi quyết định hay GRADE. %s.*" % CUNG_CO_KIEM_CHUNG]))
     # B — câu hỏi PICO
     B = ["## ① Câu hỏi lâm sàng (PICO)"]
     if _mot_dong(v.cau_hoi):
@@ -463,28 +463,45 @@ def canvas_lap_luan(v: VanDeKN, pt: PhanTich, de_tai: list | None, ten_cua: dict
         if _mot_dong(t):
             B.append("- **%s:** %s" % (ten_pico.get(k, k), _cat(t, 260)))
     B.append("*%d mục chứng cứ · %d nguồn có PMID/DOI*" % (len(muc), len({m.khoa for m in muc if m.khoa})))
-    # C — chứng cứ theo tầng thiết kế
-    th_dec = {k: i for i, (k, *_) in enumerate(DEC)}
+    # C — chứng cứ: khung thiết kế ⊃ khung quyết định ⊃ thẻ mục
     th_gr = {k: i for i, (k, *_) in enumerate(GRADE)}
+    cot_toi_da = so_cot(len(muc))
+    rong_trong = cot_toi_da * RONG_THE + (cot_toi_da + 1) * CACH
+    rong_tang = rong_trong + 2 * CACH
     y = 0
-    nut_muc, nut_tang = {}, []
+    nut_muc, nut_tang, khung_dec = {}, [], []
     for tk, _, tten in TANG:
-        nhom = sorted((m for m in muc if m.tang == tk), key=lambda m: (th_dec[_dec(m)], th_gr[_grade(m)], m.so))
+        nhom = [m for m in muc if m.tang == tk]
         if not nhom:
             continue
-        the = [(m,) + the_muc(v, m, pt) for m in nhom]
-        yy = y + 40
-        for i in range(0, len(the), 2):
-            hang = the[i:i + 2]
-            cao = max(uoc_cao(t[1], RONG_THE) for t in hang)
-            for cot, (m, t, mau) in enumerate(hang):
-                nut_muc[m.so] = cv.the("muc%d" % m.so, XC + CACH + cot * (RONG_THE + CACH), yy, RONG_THE, t, mau, cao=cao)
-            yy += cao + CACH
-        cao_k = yy - y + 14
-        nut_tang.append(cv.khung(tk, XC, y, RONG_TANG, cao_k, "② %s · %d mục" % (tten, len(nhom))))
+        yy, trong = y + 60, []
+        for d, _, dten, dmau in DEC:
+            tv = sorted((m for m in nhom if _dec(m) == d), key=lambda m: (th_gr[_grade(m)], m.so))
+            if not tv:
+                continue
+            y0, o = yy, []
+            yy += CACH
+            the = [(m,) + the_muc(v, m, pt) for m in tv]
+            for i in range(0, len(the), cot_toi_da):
+                hang = the[i:i + cot_toi_da]
+                cao = max(uoc_cao(t[1], RONG_THE) for t in hang)
+                o += [(m, t, mau, XC + 2 * CACH + c * (RONG_THE + CACH), yy, cao) for c, (m, t, mau) in enumerate(hang)]
+                yy += cao + CACH
+            trong.append((d, dten, dmau, y0, yy - y0, o))
+            yy += 60
+        cao_k = yy - 60 + CACH - y
+        nut_tang.append(cv.khung(tk, XC, y, rong_tang, cao_k, "② %s · %d mục" % (tten, len(nhom))))
+        for d, dten, dmau, y0, cao, o in trong:           # khung trước, thẻ sau: thứ tự mảng = lớp dưới → lớp trên (JSON Canvas 1.0)
+            khung_dec.append((d, cv.khung(tk + "|" + d, XC + CACH, y0, rong_trong, cao, "%s · %d mục" % (dten, len(o)), dmau)))
+            for m, t, mau, x, yo, c in o:
+                nut_muc[m.so] = cv.the("muc%d" % m.so, x, yo, RONG_THE, t, mau, cao=c)
         y += cao_k + 90
+    XD = XC + rong_tang + KHE_D
+    XE = XD + RONG_D + KHE_E
+    XF = XE + RONG_E + KHE_F
+    XG = XF + RONG_F + KHE_G
     cao_tong = max(y - 90, 600)
-    nB = cv.the("B", XB, max(0, cao_tong / 2 - 200), 480, "\n".join(B), "6")
+    nB = cv.the("B", XB, max(0, cao_tong / 2 - 200), RONG_B, "\n".join(B), "6")
     cv.canh(nA, nB, "① đặt câu hỏi")
     for i, g in enumerate(nut_tang):
         cv.canh(nB, g, "② tìm chứng cứ" if i == 0 else "")
@@ -498,13 +515,14 @@ def canvas_lap_luan(v: VanDeKN, pt: PhanTich, de_tai: list | None, ten_cua: dict
         t = "\n".join(["## ④ %s — %d mục" % (dten, len(tv)),
                        "**GRADE:** " + dem_chuoi(Counter(_grade(m) for m in tv), GRADE),
                        "**Thiết kế:** " + dem_chuoi(Counter(m.tang for m in tv), TANG)])
-        the_d.append((d, tam, uoc_cao(t, 400), t, tv))
+        the_d.append((d, tam, uoc_cao(t, RONG_D), t, tv))
     vt = xep_cot([(d, tam, cao) for d, tam, cao, _, _ in the_d])
     nut_d = {}
     for d, _, cao, t, tv in the_d:
-        nut_d[d] = cv.the("dec" + (d or "chua"), XD, vt[d], 400, t, DEC_MAU[d], cao=cao)
-        for m in tv:
-            cv.canh(nut_muc[m.so], nut_d[d], "", GRADE_MAU[_grade(m)])
+        nut_d[d] = cv.the("dec" + (d or "chua"), XD, vt[d], RONG_D, t, DEC_MAU[d], cao=cao)
+        for dk, k in khung_dec:
+            if dk == d:
+                cv.canh(k, nut_d[d], "", DEC_MAU[d])
     # E — trạng thái tri thức
     the_e = []
     for sk, mau, _ in TRANG_THAI:
@@ -515,11 +533,11 @@ def canvas_lap_luan(v: VanDeKN, pt: PhanTich, de_tai: list | None, ten_cua: dict
         bt, nh = _nhan(nhan_tt, sk)
         t = "\n".join(["## ⑤ %s %s — %d" % (bt, nh, len(tv)),
                        "Mục: " + ", ".join(m.ma.replace("ITEM-", "") for m in sorted(tv, key=lambda m: m.so))])
-        the_e.append((sk, tam, uoc_cao(t, 400), t, tv, mau))
+        the_e.append((sk, tam, uoc_cao(t, RONG_E), t, tv, mau))
     vt = xep_cot([(k, tam, cao) for k, tam, cao, _, _, _ in the_e])
     nut_e, ra_e = {}, {}
     for sk, _, cao, t, tv, mau in the_e:
-        nut_e[sk] = cv.the("tt" + sk, XE, vt[sk], 400, t, mau, cao=cao)
+        nut_e[sk] = cv.the("tt" + sk, XE, vt[sk], RONG_E, t, mau, cao=cao)
         ra_e[sk] = sorted({dau_ra(m) for m in tv})
         for d, n in sorted(Counter(_dec(m) for m in tv).items()):
             cv.canh(nut_d[d], nut_e[sk], str(n))
@@ -560,8 +578,13 @@ def canvas_lap_luan(v: VanDeKN, pt: PhanTich, de_tai: list | None, ten_cua: dict
             K.append("*… và %d câu nữa ở hồ sơ vấn đề.*" % (len(v.ket_luan) - 8))
         neo_y = min((t[1] for t in the_f if t[0] in ("TH", "ETD")), default=0)
         the_f.append(("KL", neo_y - 400, "\n".join(K), "6"))
-    vt = xep_cot([(k, tam, uoc_cao(t, 560)) for k, tam, t, _ in the_f])
-    nut_f = {k: cv.the("F" + k, XF, vt[k], 560, t, mau) for k, _, t, mau in the_f}
+    # thứ tự đọc cố định Kết luận → Thực hành → Cân nhắc → Câu hỏi mở: thẻ khác không chen vào giữa dây «tổng hợp»
+    the_f.sort(key=lambda t: ("KL", "TH", "ETD", "MO").index(t[0]))
+    for i in range(1, len(the_f)):
+        k, tam, t, mau = the_f[i]
+        the_f[i] = (k, max(tam, the_f[i - 1][1] + 1), t, mau)
+    vt = xep_cot([(k, tam, uoc_cao(t, RONG_F)) for k, tam, t, _ in the_f])
+    nut_f = {k: cv.the("F" + k, XF, vt[k], RONG_F, t, mau) for k, _, t, mau in the_f}
     for sk in nut_e:
         for dau in ra_e[sk]:
             if dau in nut_f:
@@ -569,9 +592,11 @@ def canvas_lap_luan(v: VanDeKN, pt: PhanTich, de_tai: list | None, ten_cua: dict
             elif dau == "TH" and "KL" in nut_f:
                 cv.canh(nut_e[sk], nut_f["KL"])
     if "KL" in nut_f:
+        ke = min((k for k in ("TH", "ETD") if k in nut_f), key=lambda k: nut_f[k]["y"], default=None)   # thẻ nằm ngay dưới kết luận
         for k in ("TH", "ETD"):
             if k in nut_f:
-                cv.canh(nut_f[k], nut_f["KL"], "tổng hợp", tu="top", toi="bottom")
+                cv.canh(nut_f[k], nut_f["KL"], "tổng hợp" if k == ke else "", tu="top" if k == ke else "right",
+                        toi="bottom" if k == ke else "right")
     # G — nghiên cứu & cập nhật ↺ · N — vấn đề nối chung nguồn
     G = ["## ⑦ Nghiên cứu & cập nhật ↺"]
     if v.thieu:
@@ -599,13 +624,27 @@ def canvas_lap_luan(v: VanDeKN, pt: PhanTich, de_tai: list | None, ten_cua: dict
         N.append("- … và %d vấn đề nữa" % (len(lg) - 14))
     if not lg:
         N.append("- (chưa có vấn đề hiện hành nào dùng chung nguồn)")
-    nN = cv.the("N", XG, 0, 520, "\n".join(N), "6")
-    gy = max(gy, nN["y"] + nN["height"] + 60)
-    nG = cv.the("G", XG, gy, 520, "\n".join(G), "6")
+    nN = cv.the("N", XA, nA["y"] + nA["height"] + 100, 440, "\n".join(N), "6")
+    cv.the("chu_giai", XA, nN["y"] + nN["height"] + 40, 440, "\n".join([
+        "**Cách đọc** (trái → phải)",
+        "① Câu hỏi → ② Chứng cứ theo thiết kế → ③ Thẩm định (màu thẻ = GRADE) → ④ Quyết định → ⑤ Trạng thái tri thức → "
+        "⑥ Thực hành | Cân nhắc | Câu hỏi mở → ⑦ Nghiên cứu & cập nhật ↺",
+        "Mỗi khung gom các mục cùng thiết kế và cùng quyết định; dây từ khung tới đúng ô quyết định ④.",
+        "Màu thẻ: xanh lá Cao · xanh ngọc Trung bình · vàng Thấp · cam Rất thấp · không màu = Không phân hạng (không có nghĩa là yếu) "
+        "· đỏ = nguồn đã rút/có quan ngại.",
+        "*Sơ đồ chỉ sắp lại dữ liệu đã qua cổng — không đổi quyết định hay GRADE. %s.*" % CUNG_CO_KIEM_CHUNG]))
+    nG = cv.the("G", XG, gy, RONG_G, "\n".join(G), "6")
     if "MO" in nut_f:
         cv.canh(nut_f["MO"], nG, "câu hỏi → nghiên cứu")
-    cv.canh(nG, nB, "↺ chứng cứ mới → bản nối tiếp", tu="top", toi="top")
-    cv.canh(nA, nN, "chung nguồn", tu="top", toi="top")
+    # ↺ đi DƯỚI mọi thẻ: G ↓ thẻ cập nhật ← … ← thẻ quay lại ↑ B (mỗi đoạn thẳng đứng hoặc nằm ngang, không cắt thẻ nào)
+    day = max(n["y"] + n["height"] for n in cv.nodes) + 140
+    nM = cv.the("vong_moi", XG, day, RONG_G, "**↺ Có chứng cứ mới**\nBản nối tiếp thay bản này; quyết định và GRADE đi theo bản mới.", "6",
+                cao=130)
+    nQ = cv.the("vong_ve", XB, day, RONG_B, "**↺ Quay lại ①**\nĐặt lại câu hỏi trên chứng cứ của bản nối tiếp.", "6", cao=130)
+    cv.canh(nG, nM, "", tu="bottom", toi="top")
+    cv.canh(nM, nQ, "↺ chứng cứ mới → bản nối tiếp", tu="left", toi="right")
+    cv.canh(nQ, nB, "", tu="top", toi="bottom")
+    cv.canh(nA, nN, "chung nguồn", tu="bottom", toi="top")
     return cv.van()
 
 

@@ -324,6 +324,12 @@ try:
 except Exception:  # noqa: BLE001
     MC = None
 
+# Sức khoẻ vault (22/12/2026): sau khi ghi, nhờ Obsidian đang mở tính lại liên kết (`tools/obsidian_suc_khoe.py`). Không nạp được ⇒ bỏ qua.
+try:
+    SK = nap_module(Path(__file__).with_name("obsidian_suc_khoe.py"), "obsidian_suc_khoe")
+except Exception:  # noqa: BLE001
+    SK = None
+
 # Bộ quét PII TẤT ĐỊNH tại biên ghi vault (12/12/2026, nhóm C — bác sĩ: «Làm cả A đến F»): quét MỌI ghi chú ngay trước khi ghi
 # (`tools/obsidian_quet_pii.py`, cờ `EBM_VAULT_QUET_PII`: bao mặc định · chan sau khi bác sĩ xem tỷ lệ báo nhầm · tat). Chỉ nêu
 # LOẠI + số dòng, không chép giá trị. Không nạp được ⇒ trang «Không xuất» ghi ⚪ «không quét được», lượt sinh vẫn chạy.
@@ -3886,7 +3892,8 @@ def khuon_moi_hon(mf: dict) -> str:
     """Vault do bản mã MỚI HƠN dựng (cây làm việc chưa cập nhật, worktree cũ) ⇒ câu giải thích; không ⇒ "". Mã cũ ghi đè thì xoá các trang
     nó không biết, và 30 ngày sau bản mới vẫn chưa tạo lại chúng (đo trên bản sao vault 22/12/2026: 45 trang)."""
     for ten, co, nay in (("khuôn ghi chú", (mf or {}).get("phien_ban_khuon"), PHIEN_BAN_KHUON),
-                         ("khuôn hồ sơ vấn đề", ((mf or {}).get("van_de") or {}).get("phien_ban"), VD.PHIEN_BAN if VD is not None else None)):
+                         ("khuôn hồ sơ vấn đề", ((mf or {}).get("van_de") or {}).get("phien_ban"), VD.PHIEN_BAN if VD is not None else None),
+                         ("bố cục sơ đồ lập luận", ((mf or {}).get("ket_noi") or {}).get("phien_ban"), KN.PHIEN_BAN if KN is not None else None)):
         if isinstance(co, int) and isinstance(nay, int) and co > nay:
             return "vault do bản mã mới hơn dựng (%s %d, mã đang chạy %d) — cập nhật cây làm việc rồi chạy lại" % (ten, co, nay)
     return ""
@@ -3946,6 +3953,8 @@ def da_cu(vault: Path, goc: Path, bay_gio: dt.datetime) -> tuple[bool, str]:
         return True, "lớp hồ sơ vấn đề lâm sàng chưa có hoặc đã đổi khuôn (%s)" % VD.THU_MUC
     if KN is not None and VD is not None and KT is not None and DUONG_KET_NOI_TRANG not in tep_mf:
         return True, _chua_co(vault, "bản đồ kết nối chứng cứ", DUONG_KET_NOI_TRANG)
+    if KN is not None and VD is not None and KT is not None and (mf.get("ket_noi") or {}).get("phien_ban") != KN.PHIEN_BAN:
+        return True, "bố cục sơ đồ lập luận đã đổi (%s/%s)" % (THU_MUC_CHI_MUC, KN.THU_MUC_LAP_LUAN)
     if DCC is not None:
         if DUONG_DONG_CHAY not in tep_mf:
             return True, _chua_co(vault, "trang dòng chảy chứng cứ", DUONG_DONG_CHAY)
@@ -4257,6 +4266,8 @@ def _chay_chinh(a, bay_gio: dt.datetime | None = None, ham_cong=chay_cong) -> in
                 manifest["dong_chay"] = {"van_tay": vt_dc}
             if VD is not None:
                 manifest["van_de"] = {"phien_ban": VD.PHIEN_BAN}
+            if KN is not None:
+                manifest["ket_noi"] = {"phien_ban": KN.PHIEN_BAN}
             if CK is not None:
                 manifest["chuyen_khoa"] = {"van_tay": ("%s:%s" % (CAY_CK.van_tay(cay_ck), CK.van_tay_phieu(phieu_ck))
                                                        if cay_ck is not None else "")}
@@ -4284,6 +4295,9 @@ def _chay_chinh(a, bay_gio: dt.datetime | None = None, ham_cong=chay_cong) -> in
         if giu_khoa:
             nha_khoa()
     phong_dc = phong_doi_chieu_neu_cu(goc) if (a.ap_dung and not kq["loi"]) else False
+    # Obsidian đang mở không tự tính lại liên kết của vài sơ đồ sau một lượt ghi lớn (đo 22/12/2026: 1.072 lượt báo gãy giả) ⇒ nhờ nó
+    # đọc lại. Không mở ứng dụng, không ghi tệp, chỉ khi chính vault này đang mở; lỗi ở đây không ảnh hưởng lượt ghi.
+    lam_moi = SK.lam_moi_lien_ket(vault) if SK is not None and a.ap_dung and (kq["moi"] or kq["doi"] or kq["xoa"]) else None
     tieu = "ĐÃ GHI" if a.ap_dung else "CHẠY THỬ (không ghi)"
     # Chạy thử khi còn thư mục chờ đổi tên: các số mới/đổi/giữ/xoá đo trên đĩa CHƯA đổi tên (mọi tệp hiện «mới», mọi tệp cũ hiện «xoá») —
     # in ra sẽ gây hiểu nhầm nặng («xoá 2805») nên KHÔNG in; nói thẳng là chưa tính được.
@@ -4373,6 +4387,9 @@ def _chay_chinh(a, bay_gio: dt.datetime | None = None, ham_cong=chay_cong) -> in
             "; ".join("%s: %s" % (r, QP.tom_loai(f)) for r, f in list(sorted(ket_pii.items()))[:3]), THU_MUC_CHI_MUC))
     else:
         noi("  Quét PII (%s): 0 ghi chú khớp mẫu PII" % che_do_pii)
+    if lam_moi is not None:
+        noi("  Liên kết trong Obsidian: " + ("%d tệp chờ làm mới → %d" % (lam_moi[0]["truoc"], lam_moi[0]["sau"]) if lam_moi[0]
+                                             else "⚪ không làm mới được (%s)" % lam_moi[1]))
     if MC is None:
         noi("  ⚠ Phép xét máy chủ ghi vault TẮT: không nạp được tools/obsidian_may_chu.py")
     elif mc is not None and mc.trang_thai == "may_chu":

@@ -112,20 +112,93 @@ def _mot_van_de():
               ket_luan=("Câu một.", "Câu hai."))
 
 
-def test_moi_muc_mot_the_va_dung_mot_canh_toi_o_quyet_dinh_cua_no():
+def _trong(a: dict, b: dict) -> bool:
+    """a nằm trọn trong b."""
+    return (a["x"] >= b["x"] and a["y"] >= b["y"] and a["x"] + a["width"] <= b["x"] + b["width"]
+            and a["y"] + a["height"] <= b["y"] + b["height"])
+
+
+def _dau_mut(n: dict, ben: str) -> tuple:
+    x, y, w, h = n["x"], n["y"], n["width"], n["height"]
+    return {"left": (x, y + h / 2), "right": (x + w, y + h / 2), "top": (x + w / 2, y), "bottom": (x + w / 2, y + h)}[ben]
+
+
+def _canh_xuyen_the(c: dict) -> list:
+    """Cạnh đi qua thân một thẻ chữ không phải đầu mút của nó. Obsidian vẽ cong Bézier, tay đòn theo hướng cạnh nút."""
+    nut = {n["id"]: n for n in c["nodes"]}
+    huong = {"left": (-1, 0), "right": (1, 0), "top": (0, -1), "bottom": (0, 1)}
+    ra = []
+    for e in c["edges"]:
+        a, b = nut[e["fromNode"]], nut[e["toNode"]]
+        (x0, y0), (x3, y3) = _dau_mut(a, e["fromSide"]), _dau_mut(b, e["toSide"])
+        d = min(150.0, max(70.0, ((x3 - x0) ** 2 + (y3 - y0) ** 2) ** 0.5 / 2))
+        (hx, hy), (kx, ky) = huong[e["fromSide"]], huong[e["toSide"]]
+        x1, y1, x2, y2 = x0 + hx * d, y0 + hy * d, x3 + kx * d, y3 + ky * d
+        for i in range(1, 60):
+            t = i / 60
+            u = 1 - t
+            x = u ** 3 * x0 + 3 * u * u * t * x1 + 3 * u * t * t * x2 + t ** 3 * x3
+            y = u ** 3 * y0 + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t ** 3 * y3
+            dam = [n for n in c["nodes"] if n["type"] == "text" and n is not a and n is not b
+                   and n["x"] < x < n["x"] + n["width"] and n["y"] < y < n["y"] + n["height"]]
+            if dam:
+                ra.append((a.get("text", a.get("label", ""))[:30], b.get("text", b.get("label", ""))[:30], dam[0]["text"][:30]))
+                break
+    return ra
+
+
+def test_moi_muc_mot_the_trong_khung_noi_dung_o_quyet_dinh_cua_no():
+    """22/12/2026: mục không còn dây riêng (dây cột trái xuyên thẻ cột phải) — khung (thiết kế, quyết định) chứa thẻ nối MỘT dây."""
     v = _mot_van_de()
     kq = K.dung_lop([v], [], thu_muc=TM)
     c = _hop_le(kq.canvas_lap_luan[v.ten])
     o_dec = {d: _nut(c, "## ④ %s —" % K.DEC_TEN[d]) for d in ("apply", "consider", "notyet")}
+    khung = [n for n in c["nodes"] if n["type"] == "group"]
     for m in v.muc:
         the = _nut(c, "**%s**" % m.ma)
-        ra = [e for e in c["edges"] if e["fromNode"] == the["id"]]
-        assert len(ra) == 1, m.ma
-        assert ra[0]["toNode"] == o_dec[m.dec]["id"], "mục %s phải nối đúng ô «%s»" % (m.ma, K.DEC_TEN[m.dec])
+        assert not [e for e in c["edges"] if the["id"] in (e["fromNode"], e["toNode"])], "thẻ mục không mang dây riêng"
+        chua = [k for k in khung if _trong(the, k)]
+        assert len(chua) == 2, "%s nằm trong đúng khung thiết kế và khung quyết định" % m.ma
+        trong, ngoai = sorted(chua, key=lambda k: k["width"] * k["height"])
+        assert _trong(trong, ngoai) and ngoai["label"].startswith("② " + K.TANG_TEN[m.tang])
+        assert trong["label"].startswith(K.DEC_TEN[m.dec] + " · ")
+        ra = [e for e in c["edges"] if e["fromNode"] == trong["id"]]
+        assert [e["toNode"] for e in ra] == [o_dec[m.dec]["id"]], "mục %s phải tới đúng ô «%s»" % (m.ma, K.DEC_TEN[m.dec])
+    assert not _the_chong(c)
+
+
+def _the_chong(c: dict) -> list:
     the = [n for n in c["nodes"] if n["type"] == "text"]
-    for i, a in enumerate(the):
-        for b in the[i + 1:]:
-            assert not _chong(a, b), "thẻ chồng nhau: %r / %r" % (a["text"][:30], b["text"][:30])
+    return [(a["text"][:30], b["text"][:30]) for i, a in enumerate(the) for b in the[i + 1:] if _chong(a, b)]
+
+
+def _van_de_to(n: int):
+    tang = [t for t, _, _ in K.TANG]
+    dec = [d for d, *_ in K.DEC]
+    tt = [s for s, _, _ in K.TRANG_THAI]
+    return vd("To%d" % n, *[mu(i + 1, dec[i % 4], [g for g, *_ in K.GRADE][i % 5], tang[i % 6], tt=tt[i % 7]) for i in range(n)],
+              nen_lam=("Làm X " * 30,) * 5, khong_nen=("Không Y",), co_do=("Cờ",), etd=(("balance", "Lợi vượt hại " * 12),),
+              cau_hoi_mo=tuple((i, "Mục %d" % i, "Còn bất định") for i in range(1, 9)), ket_luan=("Câu kết luận. " * 9,) * 6)
+
+
+def test_khong_day_nao_xuyen_the_khong_the_nao_chong_o_moi_co():
+    """Đo 22/12/2026 trên hình chụp Obsidian: dây mục, dây ↺ và dây «tổng hợp» từng xuyên thẻ."""
+    for v in (_mot_van_de(), vd("Nho", mu(1)), _van_de_to(4), _van_de_to(12), _van_de_to(13), _van_de_to(31), _van_de_to(84)):
+        c = _hop_le(K.dung_lop([v], [], thu_muc=TM).canvas_lap_luan[v.ten])
+        assert not _the_chong(c), v.ten
+        assert not _canh_xuyen_the(c), v.ten
+
+
+def test_so_cot_tang_theo_so_muc_va_khe_du_cho_nhan():
+    assert [K.so_cot(n) for n in (0, 12, 13, 30, 31, 200)] == [2, 2, 3, 3, 4, 4]
+    v = _van_de_to(84)
+    c = _hop_le(K.dung_lop([v], [], thu_muc=TM).canvas_lap_luan[v.ten])
+    nut = {n["id"]: n for n in c["nodes"]}
+    assert len({n["x"] for n in c["nodes"] if n.get("text", "").startswith("**ITEM-")}) == 4
+    for e in c["edges"]:                       # nhãn nằm giữa khe ngang: ~7 px mỗi ký tự ở cỡ chữ nhãn cạnh
+        if e.get("label") and e["fromSide"] == "right" and e["toSide"] == "left":
+            khe = nut[e["toNode"]]["x"] - nut[e["fromNode"]]["x"] - nut[e["fromNode"]]["width"]
+            assert khe >= len(e["label"]) * 7 + 40, (e["label"], khe)
 
 
 def test_o_trang_thai_dung_phan_loai_cua_lop_khoang_trong_va_dau_ra():
@@ -146,7 +219,13 @@ def test_o_trang_thai_dung_phan_loai_cua_lop_khoang_trong_va_dau_ra():
     g = _nut(c, "## ⑦ Nghiên cứu")
     b = _nut(c, "## ① Câu hỏi lâm sàng")
     assert any(e["fromNode"] == mo["id"] and e["toNode"] == g["id"] for e in c["edges"]), "câu hỏi mở → nghiên cứu"
-    assert any(e["fromNode"] == g["id"] and e["toNode"] == b["id"] and "↺" in e.get("label", "") for e in c["edges"]), "vòng ↺ về câu hỏi"
+    toi, di = g["id"], []
+    while toi != b["id"] and len(di) < 5:          # vòng ↺: ⑦ → có chứng cứ mới → quay lại ① → ô câu hỏi, mỗi bước đúng một dây
+        ra = [e for e in c["edges"] if e["fromNode"] == toi]
+        assert len(ra) == 1, "vòng ↺ đứt hoặc rẽ nhánh"
+        di.append(ra[0].get("label", ""))
+        toi = ra[0]["toNode"]
+    assert toi == b["id"] and len(di) == 3 and "↺" in "".join(di), "vòng ↺ về câu hỏi"
     assert K.dau_ra(mu(1, "apply", tt="khac")) == "TH" and K.dau_ra(mu(1, "consider", tt="khac")) == "ETD"
     assert K.dau_ra(mu(1, "apply", "low", tt="ap_dung_yeu")) == "TH" and K.dau_ra(mu(1, tt="chua_du")) == "MO"
 
@@ -378,12 +457,19 @@ def test_da_cu_bao_cu_khi_chua_co_trang_ket_noi(tmp_path):
     if X.DCC is not None:
         mf["dong_chay"] = {"van_tay": X.van_tay_dong_chay(goc)}
     mf["van_de"] = {"phien_ban": X.VD.PHIEN_BAN}
+    mf["ket_noi"] = {"phien_ban": X.KN.PHIEN_BAN}
     (vault / X.TEN_MANIFEST).write_text(json.dumps(mf), encoding="utf-8")
     cu, vi_sao = X.da_cu(vault, goc, dt.datetime(2026, 12, 20, 11, 0, 0))
     assert cu is True and "bản đồ kết nối chứng cứ" in vi_sao
     mf["tep"][X.DUONG_KET_NOI_TRANG] = "0" * 16
     (vault / X.TEN_MANIFEST).write_text(json.dumps(mf), encoding="utf-8")
     assert X.da_cu(vault, goc, dt.datetime(2026, 12, 20, 11, 0, 0)) == (False, "")
+    # vault còn bố cục cũ (manifest trước 22/12/2026 không ghi, hoặc ghi số nhỏ hơn) ⇒ cũ; số lớn hơn ⇒ mã mới dựng, không phóng lượt nền
+    for co, cu_khong, chu in ((None, True, "bố cục sơ đồ"), (X.KN.PHIEN_BAN - 1, True, "bố cục sơ đồ"), (X.KN.PHIEN_BAN + 1, False, "mới hơn")):
+        mf["ket_noi"] = {} if co is None else {"phien_ban": co}
+        (vault / X.TEN_MANIFEST).write_text(json.dumps(mf), encoding="utf-8")
+        cu, vi_sao = X.da_cu(vault, goc, dt.datetime(2026, 12, 20, 11, 0, 0))
+        assert cu is cu_khong and chu in vi_sao, (co, vi_sao)
 
 
 def test_tich_hop_trang_thai_tri_thuc_lay_tu_lop_khoang_trong():
