@@ -81,7 +81,7 @@ def _ghi_nhat_ky_tac_dong(ket, giay, loai="khong_co"):
     STATE.mkdir(exist_ok=True)
     with open(STATE / "nhat-ky-tac-dong.jsonl", "a", encoding="utf-8") as f:
         f.write("x\\n")
-def in_quick_view(cau_hoi, ket, vq, giay, loai="khong_co", vq_info=None, ghi=True, tra_rut=None, rut_ghi_chu=None):
+def in_quick_view(cau_hoi, ket, vq, giay, loai="khong_co", vq_info=None, ghi=True, tra_rut=None, rut_ghi_chu=None, ban_moi=None):
     _vet("ghi", ghi, "state", STATE)
     if ghi:
         _ghi_nhat_ky_tac_dong(ket, giay, loai)
@@ -101,7 +101,8 @@ def main():
     _vet("argv", sys.argv[1:])
     q = " ".join(sys.argv[1:])
     ket, loai = tra_chi_tiet(q, [])
-    in_quick_view(q, ket, set(), 0.0, loai, None)
+    in_quick_view(q, ket, set(), 0.0, loai, None, ban_moi={"do_duoc": True, "ly_do": "", "ban": [{"ten": "WebDashboard_X_20261222.html", "chu_de": "X", "ngay": "20261222", "ma": ["ITEM-07"]}],
+                  "chi_muc": {"tep": {"X": {"action": "NOI-DUNG-CHUA-DUYET"}}}})
     return 0
 """,
     "kiem_do_tuoi_chung_cu.py": GHI + "print('🟢 HỆ GIÁM SÁT còn hoạt động — gói mới nhất 14/11/2026')\n",
@@ -318,6 +319,9 @@ def test_tra_diem_kham_khong_ghi_nhat_ky(may):
     loi, kq = _cc("tra_diem_kham", cau_hoi="viêm tuyến mồ hôi mủ")
     assert kq["chua_giam_sat"] is True and kq["the"] == [] and "CHƯA ĐƯỢC GIÁM SÁT" in kq["van_ban"]
     assert "MCP chỉ đọc" in kq["van_ban"] and "--demo" not in kq["van_ban"] and "trí nhớ" in kq["luat"]
+    bm = kq["ban_moi_chua_vao_so"]  # BH194: chỉ dẫn đường tới bản chưa vào sổ, không kèm nội dung chưa duyệt
+    assert bm["do_duoc"] is True and bm["ban"][0]["ma"] == ["ITEM-07"] and "ban_moi_chua_vao_so" in kq["luat"]
+    assert "NOI-DUNG-CHUA-DUYET" not in json.dumps(kq, ensure_ascii=False)
     assert not (may["goc"] / "state").exists()  # không nhật ký tác động, không sổ ứng viên watchlist
     vet = [g for g in _goi(may["goc"]) if g[0] == "tra_diem_kham"]
     assert [g[2] for g in vet if g[1] == "ghi"] == [False, False]  # lớp 1: ép ghi=False
