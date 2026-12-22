@@ -113,6 +113,8 @@ sync/skills/**/.claude/
 # tools/dong_bo_cong_cu_hub.py (chỉ tua nhanh từ phiên bản đã biết, chỉ từ mã đã gộp).
 !/sync/ebm-master-tools/
 !/sync/commands-vi/
+# Bản khai + kịch bản hook của rào chống lỡ tay cho phiên agent (QĐ-3, 22/12/2026)
+!/sync/khoa-quyen-agent/
 !/sync/*.sh
 !/sync/*.ps1
 !/sync/*.cmd

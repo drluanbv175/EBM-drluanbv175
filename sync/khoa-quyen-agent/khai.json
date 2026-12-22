@@ -1,0 +1,19 @@
+{
+ "_ghi_chu": "Rào chống lỡ tay cho phiên Claude Code (QĐ-3, lựa chọn A của audit/GOI-QUYET-DINH-KHOA-CONG-CON-LAI_20261221.md). Tệp này chỉ KHAI; không có tác dụng gì cho tới khi bác sĩ tự chạy `python3 tools/khoa_quyen_agent.py --ap-dung`. Không nối vào tu_sua_chua.py và không đưa vào cau-hinh-nguoi-dung.json: bật rào là đổi cài đặt máy (TQ-09), máy không tự làm.",
+ "_gioi_han": "Đây là rào chống lỡ tay và để lại vết, không phải rào mật mã: một chương trình Python vẫn mở được tệp. Rào thật là mật khẩu khoá Ed25519 (QĐ-2).",
+ "deny": [
+  "Read(~/.ebm-secrets/**)",
+  "Edit(~/.ebm-secrets/**)",
+  "Edit(//**/approval_ledger*.json)",
+  "Edit(//**/*.seal.json)",
+  "Edit(//**/.claude/hooks/**)",
+  "Edit(~/.ebm-khoa-quyen/**)"
+ ],
+ "hook": {
+  "su_kien": "PreToolUse",
+  "matcher": "Bash",
+  "kich_ban": "sync/khoa-quyen-agent/chan_lenh_vuot_quyen.py",
+  "dich": "~/.ebm-khoa-quyen/chan_lenh_vuot_quyen.py",
+  "timeout": 10
+ }
+}
