@@ -219,6 +219,29 @@ RE_NHAN_DON_VI = re.compile(r"\[[^\[\]]*?CẦN\s+XÁC\s+NHẬN\s+TẠI\s+ĐƠN\s
 RE_CUM_TU_DON_VI = re.compile(r"CẦN\s+XÁC\s+NHẬN\s+TẠI\s+ĐƠN\s+VỊ", re.IGNORECASE)
 _KET_CAU = ".!?…"
 
+# Nhãn ba hàng I · C · O của một khuyến cáo. Dashboard khai `frameLabels` cho câu hỏi không phải can thiệp (đo 22/12/2026: tiên lượng 706,
+# phơi nhiễm 331, xét nghiệm hoặc công cụ hơn 500) ⇒ dùng đúng nhãn đó; nhãn trống, chỉ là chữ cái, hoặc trùng tên hàng khác ⇒ nhãn thường.
+NHAN_KHUNG_THUONG = {"I": "Can thiệp được xét", "C": "So sánh với", "O": "Kết cục"}
+_NHAN_KHUNG_CHUNG = {"I": {"i", "e", "can thiệp", "khuyến cáo", "intervention"}, "C": {"c", "so sánh", "comparison"},
+                     "O": {"o", "outcome"}}
+_NHAN_KHUNG_ANH = {"index test": "Test chỉ số", "condition": "Tình trạng", "context": "Bối cảnh"}
+_RE_DAU_KHUNG = re.compile(r"^(?:[PIECO]|Index)\s*[—–-]\s*")
+
+
+def nhan_khung(khai) -> tuple:
+    """`frameLabels` của một mục ⇒ (nhãn I, nhãn C, nhãn O) đọc được: bỏ chữ cái đầu khung («E — phơi nhiễm», «E (phơi nhiễm)» ⇒ «Phơi
+    nhiễm»), hai nhãn trùng nhau ⇒ hàng sau dùng nhãn thường (một thẻ không có hai hàng cùng tên)."""
+    khai, ra = khai if isinstance(khai, dict) else {}, []
+    for chu in "ICO":
+        t = _RE_DAU_KHUNG.sub("", re.sub(r"\s+", " ", str(khai.get(chu) or "")).strip())
+        m = re.fullmatch(r"[PIECO]\s*\((.+)\)", t)
+        t = re.sub(r"(?i)^(index test|condition|context)\b", lambda x: _NHAN_KHUNG_ANH[x.group(1).lower()], (m.group(1) if m else t).strip())
+        t = t[:1].upper() + t[1:]
+        if not co_chu(t) or t.casefold() in _NHAN_KHUNG_CHUNG[chu] or (chu == "O" and t.casefold().startswith("kết cục")) or t in ra:
+            t = NHAN_KHUNG_THUONG[chu]
+        ra.append(_o_bang(t))
+    return tuple(ra)
+
 
 @dataclass(frozen=True)
 class Muc:
@@ -259,8 +282,10 @@ class Muc:
     tham_dinh: str = ""            # kết luận thẩm định phương pháp, đã kèm người đánh giá (lớp nguồn)
     lech_trich_dan: tuple = ()     # trường mà trích dẫn của dashboard khác bản ghi PubMed
     can_cu: str = ""               # gradeSource — căn cứ phân hạng, nguyên văn
+    can_thiep: str = ""            # pico.I của mục: can thiệp, phơi nhiễm, xét nghiệm hoặc yếu tố tiên lượng, kèm liều
     so_sanh: str = ""              # pico.C của mục
     ket_cuc: str = ""              # pico.O của mục
+    nhan_khung: tuple = tuple(NHAN_KHUNG_THUONG.values())   # nhãn ba hàng I · C · O theo loại câu hỏi (`nhan_khung()`)
     muc_doc: str = ""              # appraisalCompleteness: full · partial · "" (dashboard chưa khai)
     url: str = ""                  # url của nguồn không có PMID/DOI (nhãn thuốc, trang của cơ quan quản lý)
 
@@ -1184,8 +1209,9 @@ def _the(m: Muc) -> list[str]:
                  ("Thẩm định phương pháp", m.tham_dinh),
                  ("Cơ sở của khuyến cáo", cm[:1].upper() + cm[1:]),
                  ("Đối tượng áp dụng" if _la_huong_dan(m) else "Đối tượng nghiên cứu", _o_bang(m.quan_the)),
-                 ("So sánh với", _o_bang(m.so_sanh)),
-                 ("Kết cục", _o_bang(m.ket_cuc)),
+                 (m.nhan_khung[0], _o_bang(m.can_thiep)),
+                 (m.nhan_khung[1], _o_bang(m.so_sanh)),
+                 (m.nhan_khung[2], _o_bang(m.ket_cuc)),
                  ("Hiệu quả trên kết cục", loi),
                  (TBC.ten_truong("safety"), _o_doan(ch.get("safety"))),
                  (TBC.ten_truong("monitoring"), _o_doan(ch.get("monitoring"))),

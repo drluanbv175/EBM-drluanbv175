@@ -1153,16 +1153,17 @@ def _cac_so(t: str) -> set:
 
 
 def hieu_qua_day_du(it: dict) -> str:
-    """Chữ «Hiệu quả trên kết cục» của một khuyến cáo: văn của dashboard; văn đó THIẾU ước lượng điểm hoặc một cận của chính mục (so theo
-    giá trị số) ⇒ đặt hiệu số có cấu trúc thành câu riêng ở TRƯỚC, không trộn vào câu có thể đang nói về nghiên cứu khác. Đo 22/12/2026:
-    77 khuyến cáo thiếu, 12 đang «Áp dụng ngay»."""
+    """Chữ «Hiệu quả trên kết cục» của một khuyến cáo: văn của dashboard; văn đó THIẾU bất kỳ con số nào của hiệu số có cấu trúc (ước lượng
+    điểm, hai cận, hay số nằm trong chữ của ô `ci`; so theo giá trị) ⇒ đặt hiệu số thành câu riêng ở TRƯỚC, không trộn vào câu có thể đang
+    nói về nghiên cứu khác. Đo 22/12/2026: 77 khuyến cáo thiếu ước lượng hoặc cận (12 đang «Áp dụng ngay»); thêm 30 khuyến cáo có kết quả
+    chính chỉ ghi trong ô `ci` («16.5% (5.0–26.7%; p=0.006)», «tử vong tim mạch riêng HR 0,93 (0,78–1,11)»)."""
     van, e = chu_hieu_qua(it), it.get("effect") if isinstance(it.get("effect"), dict) else {}
     hs = hieu_so(e)
     if not van or not hs:
         return van or hs
-    k = RE_DAU_KHOANG_TIN_CAY.match(str(e.get("ci") or "").strip())
-    can = [str(x) for x in ([_uoc_luong(e)] + ([k.group(1), k.group(3)] if k else [e.get("lo"), e.get("hi")])) if x is not None]
-    if _uoc_luong(e) is None or _cac_so(" ".join(can)) <= _cac_so(van):
+    ci = str(e.get("ci") or "")
+    can = [_uoc_luong(e), ci] + ([] if RE_DAU_KHOANG_TIN_CAY.match(ci.strip()) else [e.get("lo"), e.get("hi")])
+    if _cac_so(" ".join(str(x) for x in can if x is not None)) <= _cac_so(van):
         return van
     return "%s. %s" % (hs.rstrip(". "), van)
 
@@ -1563,6 +1564,9 @@ def render_chu_de(cd: ChuDe, nguon_rut: NguonRut, ten_map: dict | None = None, p
             than.append("- **Thiết kế:** %s" % (VD.loai_bang_chung(it["design"]).replace("\\|", "|") if VD is not None else esc_md(it["design"])))
         if it.get("population"):
             than.append("- **Quần thể:** %s" % TBC.md_nhan_manh(it["population"], esc_md))
+        khung = [(k, _pico_mot(it, c)) for k, c in zip(VD.nhan_khung(it.get("frameLabels")), "ICO")] if VD is not None else []
+        if any(x for _, x in khung):
+            than.append("- " + " · ".join("**%s:** %s" % (k.replace("\\|", "|"), TBC.md_nhan_manh(x, esc_md)) for k, x in khung if x))
         g_ = GRADE.get(it.get("gradeLevel", ""), it.get("gradeLevel", ""))
         d_ = DEC.get(it.get("decision", ""), it.get("decision", ""))
         gd = " · ".join(x for x in (("GRADE: %s" % g_) if g_ else "", ("Quyết định: %s" % d_) if d_ else "") if x)
@@ -2763,7 +2767,8 @@ def vao_van_de(cac_chu_de: list[ChuDe], pb: dict, nguon_rut: NguonRut, ten_map: 
                               thong_bao=NG.dong_thong_bao(sn["tb"]) if sn["tb"] else (),
                               dinh_chinh=NG.dong_dinh_chinh(sn) if sn["sua"] else (), lech_trich_dan=tuple(sn["lech"]),
                               tham_dinh=NG.chu_tham_dinh(sn["tham_dinh"]).replace("|", "\\|") if sn["tham_dinh"] else "",
-                              can_cu=str(it.get("gradeSource") or ""), so_sanh=_pico_mot(it, "C"), ket_cuc=_pico_mot(it, "O"),
+                              can_cu=str(it.get("gradeSource") or ""), can_thiep=_pico_mot(it, "I"), so_sanh=_pico_mot(it, "C"),
+                              ket_cuc=_pico_mot(it, "O"), nhan_khung=VD.nhan_khung(it.get("frameLabels")),
                               muc_doc=str(it.get("appraisalCompleteness") or ""), url=str(it.get("url") or "")))
         pico = meta.get("pico") if isinstance(meta.get("pico"), dict) else {}
         pico_t = tuple((x, " · ".join(map(str, pico[x])) if isinstance(pico[x], list) else str(pico[x]))

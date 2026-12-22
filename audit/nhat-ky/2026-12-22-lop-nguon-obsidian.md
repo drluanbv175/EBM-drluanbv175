@@ -10,10 +10,12 @@ vấn đề, 3.396 hồ sơ nguồn).
 |---|---|
 | Nguồn cũ | 41 khuyến cáo hiện hành ở 21 dashboard còn dựa vào ấn bản đã có bản mới (ADA 2026, GOLD 2026, bản Cochrane cũ), 23 đang «Áp dụng ngay». Không nơi nào nói ra |
 | Đính chính | 267 bài nguồn có đính chính công bố; vault không nêu |
-| Trích dẫn | Hồ sơ nguồn chỉ có PMID, không có tên bài; 11 khuyến cáo ghi tác giả, năm, tập hoặc trang khác PubMed |
+| Trích dẫn | Hồ sơ nguồn chỉ có PMID, không có tên bài; 9 khuyến cáo ghi tác giả, tập hoặc trang khác PubMed |
 | Rút bài | Tín hiệu PubMed chỉ hiện ở hồ sơ nguồn, trang vấn đề vẫn ghi «Chưa kiểm» |
 | Mức đọc nguồn | 241 khuyến cáo khai đọc toàn văn mà căn cứ phân hạng ghi chỉ thẩm định trên tóm tắt |
 | Chỉ nhầm mục | 32 dashboard có số thứ tự khác mã ITEM; sơ đồ và bảng khoảng trống gọi mục bằng số thứ tự |
+| Can thiệp | Trang vấn đề in quần thể, so sánh, kết cục nhưng không in can thiệp: 5.301/5.301 khuyến cáo, 354 khuyến cáo mất liều hoặc thời gian |
+| Kết quả chính | 30 khuyến cáo ghi kết quả chính trong ô `ci` của hiệu số; văn hiệu quả nói về kết cục khác nên trang không có số đó |
 | Trình bày | 280 bảng 8 cột, 53 tiêu đề trang bị cắt cụt, 97 sơ đồ cắt giữa danh sách, 189 tên alen mất dấu «*» |
 
 **Vá.**
@@ -25,6 +27,9 @@ vấn đề, 3.396 hồ sơ nguồn).
    hạng», phần chữ dashboard ghi mà PubMed không có được giữ lại ở «Dashboard ghi thêm».
 4. Một bài một hồ sơ: mục chỉ ghi DOI gộp về hồ sơ PMID (10 hồ sơ); ba công cụ đối chiếu ngoài vault hiểu chỗ gộp.
 5. Mọi trang gọi khuyến cáo bằng mã ITEM; bảng số còn 7 cột (bản Word giữ 8); tiêu đề trang viết đủ.
+6. Hàng can thiệp (kèm liều) theo đúng nhãn loại câu hỏi mà dashboard khai (`frameLabels`: phơi nhiễm, yếu tố tiên lượng, test chỉ
+   điểm, chuẩn tham chiếu…), ở cả trang vấn đề lẫn ghi chú chủ đề. Văn hiệu quả thiếu BẤT KỲ con số nào của hiệu số ⇒ đặt hiệu số ở
+   trước. Phát hiện nhờ đối chiếu từng con số dashboard ↔ trang vault, không phải nhờ đọc mã.
 
 **Chốt an toàn ghi (phát hiện nhờ lượt phản biện độc lập).**
 
@@ -35,7 +40,7 @@ vấn đề, 3.396 hồ sơ nguồn).
 - Kho hỏng ⇒ `--bo-sung` không ghi đè; chỉ lượt tải lại đủ không lỗi mới dựng lại kho.
 - Sổ xác minh hỏng không che tín hiệu rút dương tính của PubMed.
 
-**Kiểm.** Test ở `tools/test_lop_nguon_obsidian_20261222.py` và năm tệp test Obsidian sẵn có. Đột biến 79/79 bị bắt. Dựng thử
+**Kiểm.** Test ở `tools/test_lop_nguon_obsidian_20261222.py` và năm tệp test Obsidian sẵn có. Đột biến 99/99 bị bắt. Dựng thử
 toàn vault từ dữ liệu thật: 4.529 tệp, quét thông tin định danh rỗng, 3.154/3.154 sơ đồ dựng được, chạy lại không đổi tệp nào.
 
 **Bài học.** Lớp phụ «chỉ đọc» vẫn xoá được dữ liệu khi hai bản mã cùng ghi một vault. Đổi khuôn thì phải hỏi hai chiều: vault cũ

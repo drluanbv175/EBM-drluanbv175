@@ -716,3 +716,57 @@ def test_an_ban_vua_lay_con_thieu_chuong_thi_nhac_hoi_lai():
     ab = next(a for a in moi["bo"][0]["an_ban"] if a["nam"] == 2027)
     assert dong == ["Bộ Q 2027: thêm 1 phần (3)"] and [p["ma"] for p in ab["phan"]] == ["3", "9"]
     assert ab["phan"][1]["doi"] == "10.1/q27-9" and ab["lay_luc"] == "2026-12-22", "chương đã ghi giữ nguyên"
+
+
+@pytest.mark.parametrize("khai,mong", [
+    (None, ("Can thiệp được xét", "So sánh với", "Kết cục")),
+    ({"P": "P", "I": "I", "C": "C", "O": "O"}, ("Can thiệp được xét", "So sánh với", "Kết cục")),
+    ({"I": "Yếu tố/mô hình tiên lượng", "C": "So sánh", "O": "Kết cục · thời gian"}, ("Yếu tố/mô hình tiên lượng", "So sánh với", "Kết cục")),
+    ({"I": "E — phơi nhiễm", "C": "C — so sánh", "O": "O — kết cục"}, ("Phơi nhiễm", "So sánh với", "Kết cục")),
+    ({"I": "E (phơi nhiễm)"}, ("Phơi nhiễm", "So sánh với", "Kết cục")),
+    ({"I": "Index — tiêu chí/xét nghiệm", "C": "Chuẩn tham chiếu", "O": "Độ chính xác"}, ("Tiêu chí/xét nghiệm", "Chuẩn tham chiếu", "Độ chính xác")),
+    ({"I": "Index test", "C": "Context", "O": "—"}, ("Test chỉ số", "Bối cảnh", "Kết cục")),
+    ({"I": "Khuyến cáo", "C": "—"}, ("Can thiệp được xét", "So sánh với", "Kết cục")),
+    ({"I": "Bối cảnh", "C": "Bối cảnh"}, ("Bối cảnh", "So sánh với", "Kết cục")),
+    ({"I": "A | B"}, ("A \\| B", "So sánh với", "Kết cục")),
+])
+def test_nhan_khung_theo_loai_cau_hoi(khai, mong):
+    assert X.VD.nhan_khung(khai) == mong
+
+
+def test_the_khuyen_cao_co_hang_can_thiep_kem_lieu():
+    m = X.VD.Muc(idx=1, tieu_de="T", can_thiep="Ticagrelor 90 mg × 2", so_sanh="Clopidogrel 75 mg", ket_cuc="Tử vong",
+                 nhan_khung=("Phơi nhiễm", "Chuẩn tham chiếu", "Độ chính xác"))
+    L = X.VD._the(m)
+    i = [k for k, l in enumerate(L) if l == "| Phơi nhiễm | Ticagrelor 90 mg × 2 |"]
+    assert i and L[i[0] + 1:i[0] + 3] == ["| Chuẩn tham chiếu | Clopidogrel 75 mg |", "| Độ chính xác | Tử vong |"]
+    assert not any("Can thiệp được xét" in l for l in X.VD._the(X.VD.Muc(idx=1, tieu_de="T"))), "không có dữ liệu ⇒ không có hàng rỗng"
+
+
+@pytest.mark.parametrize("e,van,dau", [
+    # kết quả chính chỉ ghi trong ô `ci`, văn nói về kết cục khác
+    ({"measure": "Giảm biến cố", "ci": "16.5% (5.0–26.7%; p=0.006)"}, "Viêm phổi: 76 so với 47 trên 1.000 người.", "Giảm biến cố: 16.5%"),
+    # văn có ước lượng và hai cận nhưng thiếu số đứng sau khoảng
+    ({"measure": "RR", "hr": 0.84, "ci": "0,74–0,95 (tử vong riêng HR 0,93 (0,78–1,11))"}, "RR 0,84 (0,74–0,95).", "RR = 0,84"),
+    ({"measure": "RR", "hr": 0.84, "ci": "0,74–0,95 (tử vong riêng HR 0,93 (0,78–1,11))"}, "RR 0,84 (0,74–0,95); 0,93 (0,78–1,11).", ""),
+    ({"measure": "RR", "hr": 0.84, "ci": "0,74–0,95"}, "KTC 95% 0,74–0,95.", "RR = 0,84"),
+    ({"measure": "HR", "value": 0.7, "lo": 0.5, "hi": 0.9}, "HR 0,7.", "HR = 0,7 (khoảng 0,5–0,9)"),
+    ({"measure": "HR", "value": 0.7, "lo": 0.5, "hi": 0.9}, "HR 0,70 (0,50–0,90).", ""),
+])
+def test_hieu_qua_day_du_khong_bo_so_nao_cua_hieu_so(e, van, dau):
+    ra = X.hieu_qua_day_du({"effectText": van, "effect": e})
+    assert ra.endswith(van) and ra.count(van) == 1
+    assert ra.startswith(dau) and (ra == van) == (not dau)
+
+
+def test_trang_van_de_in_can_thiep_dung_nhan_va_ket_qua_trong_o_ci(tmp_path):
+    m = {**_muc("ITEM-01", "10000001"), "pico": {"P": ["P", "match"], "I": ["Ticagrelor 90 mg × 2", "match"], "C": ["Chứng", "—"], "O": ["Tử vong", "match"]},
+         "frameLabels": {"I": "E — phơi nhiễm", "C": "Chuẩn tham chiếu"}, "effectText": "Viêm phổi: 76 so với 47.",
+         "effect": {"measure": "Giảm biến cố", "ci": "16.5% (5.0–26.7%; p=0.006)"}}
+    _, vault = _dung(tmp_path, {"WebDashboard_EBM_A_20261101.html": _dash("Bệnh A", [m])}, KHO)
+    vd = (vault / VD.THU_MUC / "Bệnh A.md").read_text(encoding="utf-8")
+    assert "| Phơi nhiễm | Ticagrelor 90 mg × 2 |\n| Chuẩn tham chiếu | Chứng |\n| Kết cục | Tử vong |" in vd
+    hang = [l for l in vd.splitlines() if l.startswith("| Hiệu quả trên kết cục |")]
+    assert len(hang) == 1 and "26" in hang[0] and "Viêm phổi" in hang[0]
+    cd = next((vault / X.THU_MUC_CHU_DE).glob("*.md")).read_text(encoding="utf-8")
+    assert "\n- **Phơi nhiễm:** Ticagrelor 90 mg × 2 · **Chuẩn tham chiếu:** Chứng · **Kết cục:** Tử vong\n" in cd
