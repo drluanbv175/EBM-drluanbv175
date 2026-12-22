@@ -884,6 +884,43 @@ def kiem_dinh_danh_upw(du_lieu: bytes, *, loai: str, doi: str, tieu_de: str) -> 
     return ("sai_bai" if (tieu_de or "").strip() else "khong_kiem_duoc"), ly_do
 
 
+def dinh_danh_jats(du_lieu: bytes) -> dict[str, str]:
+    """PMID/DOI mà CHÍNH tệp JATS khai trong `<article-meta>` — không lấy ở danh mục tham khảo, bài liên quan hay `<sub-article>`."""
+    m = re.search(r"<article-meta\b.*?</article-meta>", du_lieu.decode("utf-8", errors="replace"), re.S | re.I)
+    ra: dict[str, str] = {}
+    for the, gia_tri in re.findall(r"<article-id\b([^>]*)>\s*([^<]+?)\s*</article-id>", m.group(0) if m else "", re.I):
+        loai = re.search(r"pub-id-type\s*=\s*[\"'](pmid|doi)[\"']", the, re.I)
+        if loai:
+            ra.setdefault(loai.group(1).lower(), re.sub(r"^https?://(dx\.)?doi\.org/", "", gia_tri.strip(), flags=re.I).lower())
+    return ra
+
+
+def kiem_jats_dung_bai(du_lieu: bytes, *, pmid: str, doi: str = "", tra_doi=None) -> tuple[str, str]:
+    """Tệp JATS có đúng là bài `pmid` không, theo định danh TỰ KHAI của tệp (22/12/2026 —
+    `audit/nhat-ky/2026-12-22-toan-van-pmc-sai-phien-ban.md`). Tiêu đề không phân biệt được đề cương/bản cũ Cochrane với bản mới, hay
+    tiền ấn phẩm với bài đã đăng; PMID/DOI ở article-meta thì được. PMID trùng, hoặc DOI trùng (hai bản ghi PubMed của MỘT bài — ca
+    43038311/41212824) ⇒ «dung». `tra_doi()` chỉ được gọi khi cần DOI mà chưa có.
+
+    Trả: «dung» · «sai_bai» · «khong_kiem_duoc» (khai PMID khác mà chưa lấy được DOI để loại trừ trùng bản ghi) · «khong_khai»
+    (tệp không khai gì so được — người gọi dùng phép so tiêu đề)."""
+    k = dinh_danh_jats(du_lieu)
+    if k.get("pmid") and k["pmid"] == str(pmid):
+        return "dung", "article-meta khai đúng PMID"
+    if not k.get("pmid") and not k.get("doi"):
+        return "khong_khai", "tệp không khai PMID/DOI ở article-meta"
+    khai = " · ".join(f"{t.upper()} {k[t]}" for t in ("pmid", "doi") if k.get(t))
+    if k.get("doi") and not doi and tra_doi is not None:
+        try:
+            doi = tra_doi() or ""
+        except (OSError, ValueError, LookupError) as exc:
+            return "khong_kiem_duoc", f"tệp khai {khai}; chưa lấy được DOI của PMID {pmid} để đối chiếu ({type(exc).__name__})"
+    if k.get("doi") and doi and k["doi"] == doi.strip().lower():
+        return "dung", "article-meta khai đúng DOI"
+    if k.get("pmid") or doi:
+        return "sai_bai", f"tệp là bài khác — article-meta khai {khai}, cần PMID {pmid}" + (f" (DOI {doi})" if doi else "")
+    return "khong_khai", f"tệp chỉ khai {khai}, bản ghi không có DOI để so"
+
+
 def doc_so_url_sai_bai(kho: Path) -> dict:
     """Sổ `SO_URL_SAI_BAI`: {pmid: {url: {ngay, loai, ly_do, doi}}}. Vắng/hỏng ⇒ {} — mất sổ chỉ làm tải lại một lần, cổng định
     danh vẫn chặn bản sai."""
@@ -949,7 +986,11 @@ def _tai_vi_tri_upw(pm: str, url: str, gom, _rq, *, doi: str = "", tieu_de: str 
         xml = gom.tai_toan_van(m_pmc.group(1))
         if xml:
             # PMCID có thể chỉ là một liên kết trong trang ⇒ cùng cổng định danh; không khớp thì xét chính trang tải về
-            kl, ly = kiem_dinh_danh_upw(xml, loai="jats", doi=doi, tieu_de=tieu_de)
+            kl, ly = kiem_jats_dung_bai(xml, pmid=pm, doi=doi)
+            if kl == "sai_bai" and "/articles/PMC" in url_cuoi:  # chính trang đang mở là bài khác ⇒ không xét tiếp bản HTML của nó
+                return False, _tu_choi_dinh_danh(pm, url, doi, kl, ly, "JATS")
+            if kl == "khong_khai":
+                kl, ly = kiem_dinh_danh_upw(xml, loai="jats", doi=doi, tieu_de=tieu_de)
             if kl == "dung":
                 _ghi_nguyen_tu(KHO / f"PMID-{pm}_PMC{m_pmc.group(1)}.xml", xml)
                 return True, f"  ✓ Unpaywall→PMC JATS: {pm} (PMC{m_pmc.group(1)}; định danh: {ly})"
@@ -1290,7 +1331,8 @@ def main() -> int:
                 print(f"🔴 HẠ TẦNG: cả NCBI elink lẫn Europe PMC không trả lời ({type(exc2).__name__}) — tầng PMC chưa "
                       "gom, KHÔNG kết luận độ phủ (tầng Unpaywall vẫn chạy).")
                 ha_tang_loi = True
-    moi, khong_oa, khong_pmc, rut_bai_pmc = 0, [], [], []
+    moi, khong_oa, khong_pmc, rut_bai_pmc, sai_bai_pmc = 0, [], [], [], []
+    so_sai, tt_doi = doc_so_url_sai_bai(KHO), {}
     loi_mang = 0
     trang = {"ncbi_chan": qua_epmc}
     for pm in ([] if ha_tang_loi else can):
@@ -1299,11 +1341,24 @@ def main() -> int:
             if not qua_epmc:   # Europe PMC thiếu bản ghi ≠ «không có bản PMC» — không ghi sổ 30 ngày
                 khong_pmc.append(pm)
             continue
+        if url_sai_bai_con_han(so_sai, pm, f"PMC{pmcid}"):  # lượt trước đã thấy PMCID này là bài khác — không tải lại
+            sai_bai_pmc.append(f"{pm} (PMC{pmcid}, theo sổ)")
+            continue
         # Lỗi MỘT bài không được giết CẢ lượt (đo thật 15/08: IncompleteRead ở file
         # 17/600 làm mất trọn lượt chạy dài). Bài lỗi mạng KHÔNG vào danh sách
         # «không-OA» — đó là CHƯA TẢI ĐƯỢC, lần chạy sau thử lại (idempotent).
         xml, ket_luan = tai_jats(gom, pmcid, la_oa, trang)
         if ket_luan == "ok":
+            # PMC nối PMID với PMCID của ĐỀ CƯƠNG/bản cũ/tiền ấn phẩm trùng tiêu đề (22/12/2026) ⇒ xét định danh tệp tự khai
+            kl, ly = kiem_jats_dung_bai(xml, pmid=pm, tra_doi=lambda p=pm: doi_cua_pmid(p, _email_lich_su(), tt_doi))
+            if kl in ("sai_bai", "khong_kiem_duoc"):
+                sai_bai_pmc.append(f"{pm} (PMC{pmcid}: {ly})")
+                if kl == "sai_bai":
+                    try:
+                        ghi_url_sai_bai(KHO, pm, f"PMC{pmcid}", doi="", loai=kl, ly_do=f"JATS: {ly}")
+                    except OSError as exc:
+                        print(f"  ⚪ chưa ghi được sổ {SO_URL_SAI_BAI} ({type(exc).__name__})")
+                continue
             _ghi_nguyen_tu(KHO / f"PMID-{pm}_PMC{pmcid}.xml", xml)
             moi += 1
             time.sleep(0.34)
@@ -1319,6 +1374,8 @@ def main() -> int:
     if rut_bai_pmc:
         print(f"  ⛔ PMC Cloud ghi ĐÃ RÚT {len(rut_bai_pmc)} bài ({', '.join(rut_bai_pmc)}) — không lưu; tra lại bằng "
               "chuỗi rút bài 3 tầng trước khi dùng.")
+    if sai_bai_pmc:
+        print(f"  ⚠ {len(sai_bai_pmc)} bản PMC KHÔNG phải bài cần lấy — không lưu: " + "; ".join(sai_bai_pmc))
     # ghi sổ «không lấy được» KÈM NGÀY — mục vừa tra nhận ngày hôm nay; mục còn
     # hạn giữ nguyên ngày cũ; mục hết hạn mà lượt này không tra tới thì rơi khỏi sổ
     if a.unpaywall:
