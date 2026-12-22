@@ -199,6 +199,22 @@ def _tieu_de(bd, ten: str, toi_da: int) -> str:
     return _gon(n.tieu_de, toi_da) if n is not None else ""
 
 
+def _y_dau(chu: str, tran: int = 130) -> str:
+    """Phần đầu TRỌN Ý của một tiêu đề dài: cắt ở ranh giới vế ngoài ngoặc, không bao giờ cắt giữa câu; không có chỗ cắt hợp lý ⇒ để nguyên."""
+    s = " ".join(str(chu or "").split())
+    if len(s) <= tran:
+        return s
+    sau, cat = 0, 0
+    for i, c in enumerate(s[:tran + 1]):
+        if c in "([«“":
+            sau += 1
+        elif c in ")]»”":
+            sau = max(0, sau - 1)
+        elif sau == 0 and i >= 30 and (s.startswith(("; ", ": "), i) or s.startswith((" — ", ". "), i)):
+            cat = i
+    return s[:cat] if cat else s
+
+
 def _khoa_cap(a: str, b: str) -> tuple:
     return (a, b) if a <= b else (b, a)
 
@@ -986,65 +1002,58 @@ def _ket_mm(L: list, mau_canh: list, nut_lk: list, nut_tam: str) -> list:
     return L
 
 
-def so_do_mm_chu_de(bd: BanDo, slug: str) -> list:
-    """Sơ đồ Mermaid «hàng xóm» của một chủ đề: HÌNH SAO — chủ đề ở giữa, ≤ 6 chủ đề chung nhiều nguồn nhất chia hai phía, số trên
-    đường = số nguồn chung. Đỏ = trong nguồn chung có nguồn đã rút/quan ngại; cam = đối nghịch.
-    Không vẽ đường giữa các hàng xóm (đo trên Obsidian thật 02/12/2026: thêm các đường đó làm Mermaid xếp hàng xóm thành chuỗi dài,
-    chữ nhỏ không đọc được) — quan hệ giữa các chủ đề trong nhóm nằm ở sơ đồ trích dẫn của nhóm."""
-    hien = lien_quan(bd, slug)[:TOI_DA_LIEN_QUAN_MM]
-    if not hien:
-        return []
-    ma = {slug: "C0"}
-    ma.update({s: "H%d" % i for i, (s, _, _, _) in enumerate(hien, 1)})
-    L = ["```mermaid", "flowchart LR"]
-    lk = []
-    for s, m in ma.items():
-        nhan, bam = _nhan_mm_ghi_chu(s)
-        L.append('    %s["%s"]' % (m, nhan))
-        if bam:
-            lk.append(m)
-    mau = []
-    for i, (s, n, _, _) in enumerate(hien):
-        e = bd.canh[_khoa_cap(slug, s)]
-        if i % 2:                                   # hàng xóm lẻ sang trái, chẵn sang phải ⇒ sao cân hai phía
-            L.append("    %s ---|%d nguồn chung| C0" % (ma[s], n))
-        else:
-            L.append("    C0 ---|%d nguồn chung| %s" % (n, ma[s]))
-        mau.append(MAU_RUT if e["rut"] else (MAU_LECH if e["nghich"] else None))
-    return _ket_mm(L, mau, lk, "C0")
+TOI_DA_NGUON_NEU_TEN = 3       # số nguồn chung nêu tên cho mỗi chủ đề liên quan
+NHAN_QD = {"apply": "áp dụng ngay", "consider": "cân nhắc chọn lọc", "notyet": "chưa đủ để đổi thực hành"}
+
+
+def _qd(ds: set) -> str:
+    return " và ".join(NHAN_QD.get(d, "chưa ghi quyết định") for d in sorted(ds, key=lambda x: list(NHAN_QD).index(x) if x in NHAN_QD else 9))
+
+
+def _dung_khac_nhau(bd: BanDo, a: str, b: str, ds_nguon: list) -> list:
+    """[(nguồn, quyết định của a, quyết định của b, đối nghịch?)] — chỉ nguồn hai bên quyết định KHÁC nhau; đối nghịch xếp trước."""
+    ra = []
+    for t in ds_nguon:
+        x, y = _dec(bd, t, a), _dec(bd, t, b)
+        if x != y:
+            ra.append((t, x, y, ("apply" in x and "notyet" in y) or ("notyet" in x and "apply" in y)))
+    return sorted(ra, key=lambda r: (not r[3], r[0]))
 
 
 def dong_lien_quan(bd: BanDo, slug: str, cua_chu_de: dict | None = None) -> list:
-    """Mục «Chủ đề liên quan» của một chủ đề (rỗng nếu chủ đề không thuộc bản đồ — vd. bản cũ). `cua_chu_de`: {slug: (tên canvas, nhãn)}
-    ⇒ thêm liên kết tới sơ đồ trích dẫn của nhóm."""
+    """Mục «Chủ đề liên quan» của một chủ đề (rỗng nếu chủ đề không thuộc bản đồ — vd. bản cũ): mỗi chủ đề nói dùng chung chứng cứ VỀ VIỆC GÌ
+    và hai bên kết luận khác nhau ở đâu (bác sĩ 22/12/2026: «Nhóm 19», tên tệp và bảng số nguồn chung «không thể hiểu là đang trình bày
+    gì»). `cua_chu_de`: {slug: (tên canvas, nhãn)} ⇒ liên kết tới sơ đồ trích dẫn của nhóm."""
     if slug not in bd.chu_de:
         return []
     kq = lien_quan(bd, slug)
-    nhom = bd.nhom_cua.get(slug, NHOM_RIENG)
-    L = ["## Chủ đề liên quan (chung nguồn chứng cứ)", "",
-         "*%s*%s. Chung nguồn ≠ chung kết luận — hệ chỉ ĐẶT CẠNH, không đổi quyết định/mức chứng cứ. Toàn cảnh: [[%s]]." % (
-             ("Nhóm chứng cứ: **%s**" % nhom) if nhom != NHOM_RIENG else "Chủ đề **riêng lẻ**: chưa chung đủ %d nguồn với chủ đề nào" % NGUONG_CHUNG,
-             (" · 🔴 có nguồn đã rút/quan ngại" if slug in bd.rut else ""), TEN_TRANG), ""]
-    dich = (cua_chu_de or {}).get(slug)
-    if dich:
-        L.append("📎 Sơ đồ trích dẫn của %s (chủ đề ↔ từng nguồn ↔ chủ đề nhóm khác): [[%s.canvas|mở sơ đồ]]" % (
-            dich[1] if dich[1] != NHOM_RIENG else "các chủ đề riêng lẻ", dich[0]))
-        L.append("")
+    L = ["## Chủ đề liên quan", ""]
     if not kq:
-        L.append("Không chung nguồn nào với chủ đề khác (không kể nguồn nền) — đây KHÔNG phải kết luận «không liên quan», chỉ là kho chưa có nguồn nối.")
-        L.append("")
-        return L
-    L.extend(so_do_mm_chu_de(bd, slug))
-    L.append("")
+        return L + ["Chưa chủ đề nào khác trong kho dùng chung chứng cứ với trang này. Điều đó không có nghĩa là không liên quan về lâm sàng.", ""]
+    L += ["Các chủ đề dưới đây dựa vào cùng chứng cứ với trang này. Đọc thêm khi người bệnh có cả hai vấn đề, hoặc khi hai trang kết luận khác "
+          "nhau về cùng một nguồn.", ""]
     hien = kq[:TOI_DA_LIEN_QUAN]
-    L.extend(_bang(["Chủ đề", "Nguồn chung", "Khác quyết định/mức", "Đối nghịch"], [
-        ["[[%s]]" % s, str(n), str(khac) if khac else "—", ("🟠 %d" % nghich) if nghich else "—"] for s, n, khac, nghich in hien]))
+    for s, n, _, _ in hien:
+        ds = list(bd.canh[_khoa_cap(slug, s)]["nguon"])
+        khac = _dung_khac_nhau(bd, slug, s, ds)
+        uu = [r[0] for r in khac] + [t for t in ds if t not in {r[0] for r in khac}]
+        neu = "; ".join("%s ([[%s]])" % (_y_dau(bd.nguon[t].tieu_de) if t in bd.nguon and bd.nguon[t].tieu_de else "nguồn", t) for t in uu[:TOI_DA_NGUON_NEU_TEN])
+        them = n - min(n, TOI_DA_NGUON_NEU_TEN)
+        L.append("- **[[%s]]**" % s)
+        L.append("    - *Cùng dựa vào:* %s%s." % (neu.rstrip("."), (" và %d nguồn khác" % them) if them > 0 else ""))
+        if khac:
+            cau = "; ".join("[[%s]] trang này ghi «%s», trang kia ghi «%s»" % (t, _qd(x), _qd(y)) for t, x, y, _ in khac[:TOI_DA_NGUON_NEU_TEN])
+            nghich = any(r[3] for r in khac)
+            L.append("    - %s %s%s. %s" % (
+                "🟠 *Kết luận ngược nhau:*" if nghich else "*Dùng ở mức khác nhau:*", cau,
+                (" và %d nguồn khác" % (len(khac) - TOI_DA_NGUON_NEU_TEN)) if len(khac) > TOI_DA_NGUON_NEU_TEN else "",
+                "Đọc lại nguồn, xem hai bên có nói về cùng nhóm người bệnh và cùng kết cục không." if nghich else
+                "Thường do nhóm người bệnh hoặc kết cục khác nhau."))
     L.append("")
-    L.append("*Đối nghịch = một chủ đề «Áp dụng ngay», chủ đề kia «Chưa đủ thay đổi» với CÙNG nguồn; «Khác quyết định/mức» gồm cả chênh nhẹ (vd. Áp dụng ngay ↔ Cân nhắc).*")
     if len(kq) > len(hien):
-        L.append("")
-        L.append("… và %d chủ đề khác chung ít nguồn hơn." % (len(kq) - len(hien)))
-    L.append("")
+        L += ["Còn %d chủ đề khác dùng chung ít nguồn hơn." % (len(kq) - len(hien)), ""]
+    dich = (cua_chu_de or {}).get(slug)
+    L += ["*Xem bằng sơ đồ: %s[[%s]].*" % (("[[%s.canvas|chủ đề này và từng nguồn dùng chung]] · " % dich[0]) if dich else "", TEN_TRANG), ""]
     return L
 
 

@@ -217,7 +217,7 @@ def test_trang_chuyen_khoa_bo_cuc_danh_so_va_phuong_phap(trang):
     tm = trang["%s/%s.md" % (CK.THU_MUC_CON, CK.ten_trang_ck("Tim mạch"))]
     muc = re.findall(r"^## (\d+)\. ", tm, flags=re.M)
     assert muc == [str(i) for i in range(1, len(muc) + 1)] and len(muc) >= 6, "mục đánh số liên tục 1…n"
-    for t in ("## 1. Các vấn đề", "## 2. Khuyến cáo áp dụng được cho thực hành", "## 3. Khoảng trống nghiên cứu ưu tiên",
+    for t in ("## 1. Các vấn đề", "## 2. Việc nên làm, chứng cứ đủ chắc", "## 3. Câu hỏi lâm sàng chưa có lời giải chắc chắn",
               "## 4. Sơ đồ chuyên khoa → vấn đề", "## 5. Chi tiết từng vấn đề"):
         assert t in tm
     assert re.search(r"\*Bảng 1\..*\*", tm) and re.search(r"\*Hình 1\..*\*", tm), "bảng/hình có số và chú thích"
@@ -242,10 +242,12 @@ def test_moi_lien_ket_neo_khoi_co_dich_that(trang):
 
 def test_lien_quan_truc_tiep_truoc_va_nhan_qua_tai_lieu_trong_nhom(trang):
     th = trang["%s/%s.md" % (CK.THU_MUC_CON, CK.ten_trang_ck("Thận"))]
-    kt = th.split("## 3. Khoảng trống nghiên cứu ưu tiên", 1)[1].split("## 4.", 1)[0]
+    kt = th.split("## 3. Câu hỏi lâm sàng chưa có lời giải chắc chắn", 1)[1].split("## 4.", 1)[0]
     assert "(qua tài liệu trong nhóm)<br>PMID 222" in kt
     assert kt.index("PMID 666") < kt.index("PMID 222"), "mục của tổng hợp chính đứng trước mục chỉ nối qua một tài liệu"
-    assert "| Áp dụng trên chứng cứ mức thấp (chứng cứ rất thấp) |" in kt, "lý do bằng lời kèm mức chứng cứ"
+    hang = next(d for d in kt.split("\n") if "PMID 666" in d)
+    assert "Độ chắc chắn rất thấp: kết quả thật có thể khác nhiều" in hang and "Áp dụng theo khuyến cáo và theo dõi đáp ứng." in hang, \
+        "nói vì sao chưa chắc và lúc này làm gì, không chỉ gọi tên mức chứng cứ"
 
 
 def test_sap_xep_truc_tiep_truoc_khi_muc_qua_tai_lieu_co_hang_cao_hon():
@@ -267,23 +269,24 @@ def test_trang_tong_ten_chuyen_khoa_doc_duoc(trang):
 
 
 # ───────────────────────────── lớp khoảng trống ─────────────────────────────
-def test_ly_do_khoang_trong_bang_loi():
-    for x in KT.THU_TU_LOAI:
-        t = KT.chu_loai((x,))
-        assert t and t[0].isupper() and KT.LOAI[x][0] not in t
-    assert KT.chu_loai(()) == "—"
-    assert KT.chu_loai(("bat_dinh", "chua_du")) == "Chưa đủ để đổi thực hành; còn bất định", "theo thứ tự loại cố định"
-
-
-def test_bang_khoang_trong_o_du_lieu_khong_ma_bieu_tuong():
+def test_bang_cho_chua_chac_moi_noi_cung_bon_o_va_doc_duoc_khong_can_tra_ma(trang):
+    """Bác sĩ 22/12/2026: «Cách trình bày vấn đề trên đọc cũng không hiểu và tư duy được». Mọi bảng chỗ chưa chắc dùng cùng bốn ô, ô nào
+    cũng có chữ, không mã biểu tượng, không điểm hạng, không tên tệp."""
     kts = KT.gom_khoang_trong(T.CHU_DE, {}, None)
     bieu = {KT.LOAI[x][0] for x in KT.THU_TU_LOAI}
-    for ten, L in (("muc_chu_de", KT.muc_chu_de(T.CHU_DE[0], kts)), ("tong_quan", KT.trang_tong_quan(T.CHU_DE, kts)),
-                   ("de_xuat", KT.trang_de_xuat(T.CHU_DE, kts, None))):
-        bang = [b for b in _bang(L) if "Lý do khoảng trống" in b[0]]
-        assert bang, ten
-        for b in bang:
-            assert _so_cot(b[0]) <= 7
+    noi = {"tong_quan": KT.trang_tong_quan(T.CHU_DE, kts)}
+    noi.update({rel: _than(v) for rel, v in trang.items()})
+    dem = 0
+    for ten, L in noi.items():
+        for b in _bang(L):
+            cot = [x.strip() for x in re.split(r"(?<!\\)\|", b[0].strip().strip("|"))]
+            if KT.DG.HANG_BANG[0] not in cot:
+                continue
+            i = cot.index(KT.DG.HANG_BANG[0])
+            assert tuple(cot[i:i + 4]) == KT.DG.HANG_BANG and len(cot) <= 7, "%s: %s" % (ten, b[0])
             for d in b[2:]:
-                assert not bieu & set(d), "%s: ô lý do còn mã biểu tượng — %s" % (ten, d)
-                assert re.search(r"Chưa đủ để đổi thực hành|Còn bất định|Áp dụng trên chứng cứ|Nguồn đã rút", d), d
+                o = [x.strip() for x in re.split(r"(?<!\\)\|", d.strip().strip("|"))][i:i + 4]
+                assert all(o) and o[0].endswith("?"), "%s: ô trống hoặc không phải câu hỏi — %s" % (ten, d)
+                assert not bieu & set("".join(o)) and not re.search(r"WebDashboard|\d+ điểm|CẦN BỔ SUNG", d), "%s: %s" % (ten, d)
+                dem += 1
+    assert dem >= 6, "phép kiểm phải chạm tới các bảng thật (%d dòng)" % dem

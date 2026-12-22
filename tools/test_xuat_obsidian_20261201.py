@@ -874,15 +874,15 @@ def khoi_mm(text):
 
 
 def muc_md(text: str, tieu_de: str) -> str:
-    """Thân MỘT mục «## <tieu_de>» của ghi chú (tới mục «## » kế tiếp). Từ 05/12/2026 ghi chú chủ đề hiện hành có thêm sơ đồ
-    «Bản đồ vấn đề và khoảng trống» — phép đếm sơ đồ của một mục phải khoanh đúng mục đó, không đếm cả ghi chú."""
+    """Thân MỘT mục «## <tieu_de>» của ghi chú (tới mục «## » kế tiếp). Phép đếm sơ đồ của một mục phải khoanh đúng mục đó, không đếm
+    cả ghi chú."""
     assert ("## %s\n" % tieu_de) in text, "thiếu mục %r" % tieu_de
     return text.split("## %s\n" % tieu_de, 1)[1].split("\n## ", 1)[0]
 
 
 def bo_muc_khoang_trong(text: str) -> str:
-    """Ghi chú bỏ mục «Bản đồ vấn đề và khoảng trống» (lớp 05/12/2026, có phép thử riêng ở test_obsidian_khoang_trong_20261205)."""
-    dau = "## Bản đồ vấn đề và khoảng trống\n"
+    """Ghi chú bỏ mục chỗ chưa chắc (lớp 05/12/2026, có phép thử riêng ở test_obsidian_khoang_trong_20261205)."""
+    dau = "## %s\n" % X.KT.TEN_MUC
     if dau not in text:
         return text
     truoc, sau = text.split(dau, 1)
@@ -896,8 +896,7 @@ def kiem_khoi_mm(khoi: str) -> None:
     """Kiểm CÚ PHÁP Mermaid ở mức dòng: chỉ các dạng ta sinh ra; nhãn không còn ký tự có nghĩa cú pháp; mọi lớp có classDef,
     mọi id trong `class` đã được định nghĩa. (Phân tích bằng mermaid.js thật làm ở bước kiểm trình duyệt.)"""
     dong = khoi.split("\n")
-    # Chỉ thị khởi tạo: của exporter, hoặc của sơ đồ vấn đề (lớp khoảng trống 05/12/2026, nhãn dài hơn ⇒ ngắt dòng rộng hơn)
-    chi_thi = {X.MM_CHI_THI, X.MM_CHI_THI_NGUON} | ({X.KT.MM_CHI_THI} if getattr(X, "KT", None) is not None else set())
+    chi_thi = {X.MM_CHI_THI, X.MM_CHI_THI_NGUON}
     assert dong[0] in chi_thi and dong[1] == "flowchart LR"
     nut, lop_dung, lop_def = set(), set(), set()
     for d in dong[2:]:
@@ -956,11 +955,42 @@ def test_so_sanh_ban_them_bo_doi_giu_va_trung_tinh():
     assert [r["title"] for r in ss["doi"]] == ["Đổi"] and ss["doi"][0]["doi_dec"] and ss["doi"][0]["doi_hang"]
     assert ss["giu"] == 2, "111 và 555 giữ nguyên (555: `na` → hạng thật KHÔNG tính là đổi mức chứng cứ)"
     assert (ss["so_cu"], ss["so_moi"], ss["ngay_cu"], ss["ngay_moi"]) == (4, 4, "2026-09-01", "2026-11-20")
-    sd = X.mm_so_sanh(ss)
-    assert len(khoi_mm(sd)) == 1
-    kiem_khoi_mm(khoi_mm(sd)[0])
-    assert not re.search(r"\b(nâng|hạ)\b", sd, re.I), "sơ đồ so sánh chỉ TRÌNH BÀY, không phán nâng/hạ"
-    assert "Cân nhắc chọn lọc → Áp dụng ngay" in sd and "Trung bình → Cao" in sd
+
+
+def _thay_doi(cu: list, moi: list) -> str:
+    """Mục «Thay đổi so với bản trước» của bản mới, dựng qua đúng đường chuỗi phiên bản."""
+    cac = [cd_gia("WebDashboard_EBM_A_20260901.html", cu), cd_gia("WebDashboard_EBM_A_20261120.html", moi)]
+    return "\n".join(X.thay_doi_so_voi_ban_truoc(X.chuoi_phien_ban(cac)[cac[1].slug], {}))
+
+
+def test_thay_doi_noi_khuyen_cao_nao_doi_tu_gi_sang_gi_va_vi_sao():
+    """Bác sĩ 22/12/2026 (ảnh sơ đồ «+0 nguồn mới» và bảng đếm): «không thể hiểu là đang trình bày gì»."""
+    doi = muc(pmid="333", title="Dùng thuốc K", grade="high", dec="apply")
+    doi["flag"] = "Thử nghiệm lớn năm 2026 cho kết quả nhất quán, độ chắc chắn tăng lên mức cao."
+    t = _thay_doi([muc(pmid="111", title="Giữ", grade="mod", dec="apply"), muc(pmid="222", title="Bỏ thuốc B", grade="low", dec="consider"),
+                   muc(pmid="333", title="Dùng thuốc K", grade="mod", dec="consider")],
+                  [muc(pmid="111", title="Giữ", grade="mod", dec="apply"), doi, muc(pmid="444", title="Thuốc M mới", grade="low", dec="notyet")])
+    assert ("So với bản trước [[A_20260901]] (2026-09-01), bản này đổi quyết định hoặc độ chắc chắn ở 1 nguồn; thêm chứng cứ từ 1 nguồn; "
+            "không còn dùng 1 nguồn. Các khuyến cáo khác giữ nguyên.") in t
+    d = t.split("### Khuyến cáo đổi quyết định hoặc độ chắc chắn", 1)[1].split("###", 1)[0]
+    assert "Dùng thuốc K" in d and "*Đổi:* quyết định từ «Cân nhắc chọn lọc» thành «Áp dụng ngay»; độ chắc chắn từ «Trung bình» thành «Cao»." in d
+    assert "*Lý do:* " in d and "Thử nghiệm lớn năm 2026 cho kết quả nhất quán" in d
+    them = t.split("### Chứng cứ mới đưa vào", 1)[1].split("###", 1)[0]
+    assert "Thuốc M mới" in them and "*Dùng thế nào:* chưa đủ thay đổi; độ chắc chắn: thấp." in them
+    bo = t.split("### Nguồn không còn dùng", 1)[1]
+    assert "Bỏ thuốc B" in bo and "Bản trước ghi «cân nhắc chọn lọc»." in bo
+    assert "Giữ." not in t and "```mermaid" not in t and "| " not in t and not re.search(r"\+\d", t), "không sơ đồ, không bảng đếm, không «+0»"
+    assert not re.search(r"\b(nâng|hạ)\b", t, re.I), "chỉ TRÌNH BÀY, không phán nâng/hạ"
+
+
+def test_thay_doi_khong_doi_gi_thi_mot_cau_va_khong_ghi_ly_do_thi_noi_khong_ghi():
+    a = [muc(pmid="111", title="Giữ", grade="mod", dec="apply")]
+    t = _thay_doi(a, [muc(pmid="111", title="Giữ", grade="mod", dec="apply")])
+    assert "Không khuyến cáo nào đổi so với bản trước [[A_20260901]] (2026-09-01): cùng nguồn, cùng quyết định, cùng độ chắc chắn." in t
+    assert "###" not in t and len([d for d in t.split("\n") if d.strip()]) == 2
+    b = _thay_doi(a, [muc(pmid="111", title="Giữ", grade="mod", dec="consider", gradeSource="")])
+    assert "*Đổi:* quyết định từ «Áp dụng ngay» thành «Cân nhắc chọn lọc»." in b and "độ chắc chắn từ" not in b
+    assert "*Lý do:* hồ sơ không ghi; đọc nguồn trước khi đổi cách làm theo bản này." in b, "thiếu lý do thì nói thiếu, không bỏ qua"
 
 
 @pytest.mark.parametrize("s", ['a"b', "x|y", "[a](b)", "{c}", "a;b", "#tag", "%% bình luận", "%%%%", "<script>", "`x`", "a\\b",
@@ -981,8 +1011,8 @@ def test_so_do_chu_de_hop_le_gioi_han_nhom_va_vien_do_cho_nguon_da_rut(tmp_path,
     t = (vault / X.THU_MUC_CHU_DE / "A.md").read_text(encoding="utf-8")
     kh = khoi_mm(muc_md(t, "Sơ đồ chứng cứ"))
     assert len(kh) == 1 and t.count("```") % 2 == 0 and "## Sơ đồ chứng cứ" in t
-    assert len(khoi_mm(muc_md(t, "Bản đồ vấn đề và khoảng trống"))) == 1, "chủ đề hiện hành có đúng một sơ đồ vấn đề (05/12/2026)"
-    for k in khoi_mm(t):            # MỌI sơ đồ của ghi chú phải hợp cú pháp, kể cả sơ đồ vấn đề
+    assert khoi_mm(muc_md(t, X.KT.TEN_MUC)) == [], "chỗ chưa chắc trình bày bằng câu hỏi và cách xử trí, không bằng sơ đồ nhãn (22/12/2026)"
+    for k in khoi_mm(t):            # MỌI sơ đồ của ghi chú phải hợp cú pháp
         kiem_khoi_mm(k)
     assert "Áp dụng ngay · 20 mục (vẽ 10)" in kh[0], "nhóm quá lớn phải nói rõ chỉ vẽ một phần"
     assert len(re.findall(r'^  i1_\d+\["', kh[0], re.M)) == 10
@@ -1005,17 +1035,15 @@ def test_ban_cu_va_ban_moi_trong_ghi_chu_chu_de(tmp_path):
     tc, tm = cu.read_text(encoding="utf-8"), moi.read_text(encoding="utf-8")
     assert "[!info] Đã có bản nối tiếp mới hơn" in tc and "[[A_20261120]]" in tc and "## Thay đổi so với bản trước" not in tc
     assert "đã có bản nối tiếp mới hơn" not in tm.lower() and "## Thay đổi so với bản trước" in tm
-    assert len(khoi_mm(bo_muc_khoang_trong(tc))) == 1 and len(khoi_mm(bo_muc_khoang_trong(tm))) == 2
-    assert "## Bản đồ vấn đề và khoảng trống" not in tc, "bản CŨ không mang bản đồ vấn đề (chỉ bản hiện hành)"
-    assert len(khoi_mm(muc_md(tm, "Bản đồ vấn đề và khoảng trống"))) == 1
+    assert len(khoi_mm(bo_muc_khoang_trong(tc))) == 1 and len(khoi_mm(bo_muc_khoang_trong(tm))) == 1, "mỗi bản đúng một sơ đồ chứng cứ"
+    assert "## %s" % X.KT.TEN_MUC not in tc and "## %s" % X.KT.TEN_MUC in tm, "bản CŨ không mang phần chỗ chưa chắc (chỉ bản hiện hành)"
     for k in khoi_mm(tm):
         kiem_khoi_mm(k)
-    sec = tm.split("## Thay đổi so với bản trước")[1].split("## Bằng chứng chi tiết")[0]
-    assert "Cân nhắc chọn lọc → Áp dụng ngay" in sec and "Trung bình → Cao" in sec
-    assert "[[PMID 444]] — Mới thêm" in sec and "[[PMID 222]] — Sẽ bỏ" in sec
-    assert re.search(r"\| Thêm mới \| 1 \|", sec) and re.search(r"\| Không còn \| 1 \|", sec)
-    assert re.search(r"\| Đổi quyết định hoặc mức chứng cứ \| 1 \|", sec) and re.search(r"\| Giữ nguyên \| 1 \|", sec)
-    assert not re.search(r"\b(nâng|hạ)\b", sec.replace("không nói «nâng/hạ»", ""), re.I)
+    sec = muc_md(tm, "Thay đổi so với bản trước")
+    assert "[[A_20260901" in sec and "quyết định từ «Cân nhắc chọn lọc» thành «Áp dụng ngay»" in sec and "độ chắc chắn từ «Trung bình» thành «Cao»" in sec
+    assert re.search(r"Mới thêm.*Nguồn: \[\[PMID 444\]\]", sec) and re.search(r"Sẽ bỏ.*Nguồn: \[\[PMID 222\]\]", sec), "mỗi thay đổi chỉ ra nguồn, bấm được"
+    assert "[[PMID 111]]" not in sec, "khuyến cáo giữ nguyên thì không liệt kê"
+    assert khoi_mm(sec) == [] and not re.search(r"\b(nâng|hạ)\b", sec, re.I)
     for t in (tc, tm):
         assert t.count("```") % 2 == 0 and CUNG_CO in t
 

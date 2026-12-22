@@ -222,6 +222,22 @@ def _cd(slug, muc, **kw):
     return D.ChuDeDC(slug=slug, tep="WebDashboard_EBM_%s.html" % slug, cau_hoi=slug, muc=tuple(muc), **kw)
 
 
+CHUA_THEO_KIP = "Tra nhanh tại phòng khám chưa theo kịp trang này"
+
+
+def _mc(i, **kw):
+    """Mục đủ trường như dashboard thật (mã, tiêu đề, lợi ích, an toàn) cho bảng độ mạnh."""
+    it = {"id": "ITEM-%02d" % i, "title": kw.pop("title", "Khuyến cáo số %d" % i), "decision": "apply", "gradeLevel": "mod", "design": "RCT"}
+    it.update(kw)
+    return D.muc_tu_dashboard(it, i, "da-kiem-con-han")
+
+
+def _bang_manh(cd):
+    """(hàng tiêu đề, các hàng dữ liệu) của bảng độ mạnh; mỗi hàng là danh sách ô."""
+    o = [[x.strip() for x in re.split(r"(?<!\\)\|", d)[1:-1]] for d in D.muc_chu_de(cd) if d.startswith("| ")]
+    return o[0], o[1:]
+
+
 def _bo():
     a = _cd("A_20261101", [_m(1, dec="apply", design="RCT", rob=True, tham="full", hs="NNT 20"),
                            _m(2, dec="apply", design="Guideline", grade="na", hs="Class I, A", chuan=True),
@@ -267,7 +283,7 @@ def test_nguon_khong_do_duoc_la_none_khong_bao_gio_0():
     assert "chưa có thẻ 0" not in t and tt["do_duoc_so_cai"] is False and "K07" in tt["khoang_trong_khong_do_duoc"]
     assert "⚪ có phần không đo được" in t                    # nút sơ đồ của khâu có phần ⚪
     muc = "\n".join(D.muc_chu_de(cds[0]))
-    assert "⚪ sổ cái không đo được" in muc and "⚪ lớp khoảng trống không đo được" in muc
+    assert CHUA_THEO_KIP not in muc, "sổ cái không đọc được ≠ sổ cái chưa có chủ đề: ghi chú không được kết luận «chưa theo kịp»"
 
 
 def test_khoang_chu_de_cung_luat_voi_trang_tong():
@@ -347,17 +363,70 @@ def test_khong_chep_noi_dung_the_so_cai(tmp_path):
     assert "Bí Mật" not in t and "XYZ" not in t and "1950" not in t
 
 
-def test_muc_chu_de_sau_khau_va_khoang_rieng():
-    a = _bo()[0]
-    L = D.muc_chu_de(a, ten_trang_kt_muc="Bản đồ vấn đề và khoảng trống")
+def test_muc_chu_de_noi_do_manh_bang_cau_khong_bang_so_dem():
+    """Bác sĩ 22/12/2026 (ảnh bảng sáu khâu): «không thể hiểu là đang trình bày gì». Mục phải trả lời: khuyến cáo nào dùng được ngay, dựa
+    vào chứng cứ gì, lợi ích bao nhiêu, dùng cần nhớ gì."""
+    a = _cd("A_20261101", [_mc(1, gradeLevel="low", effectText="HR 0,80 (KTC 95% 0,70–0,92)", safety="Theo dõi kali máu"),
+                           _mc(2, gradeLevel="high", effectText="NNT 20 trong 3 năm"),
+                           _mc(3, gradeLevel="na", design="Guideline", normativeBasis="guideline-strong-rec"),
+                           _mc(4, decision="consider")])
+    L = D.muc_chu_de(a)
     t = "\n".join(L)
-    assert L[0] == "## %s" % D.TEN_MUC and "[[%s]]" % D.TEN_TRANG in t
-    assert sum(1 for x in L if x.startswith("| ") and not x.startswith("| Khâu")) == 6
-    assert "1 mục thiết kế ngoài bảng họ của cổng" in t and "1 «Áp dụng» từ nghiên cứu chưa có hiệu số" in t
-    assert "1 «Áp dụng» từ khuyến cáo/nhãn chưa kèm hiệu số chứng cứ nền" in t
-    assert "3 thẻ đã duyệt của chính bản này" in t and "EtD: có" in t
-    b = D.muc_chu_de(_bo()[1])
-    assert any("chỉ có 4 thẻ của bản cũ" in x and "1 cần nạp nối tiếp (Cổng B)" in x for x in b)
+    assert L[0] == "## %s" % D.TEN_MUC
+    assert ("3 trong 4 khuyến cáo của chủ đề nên áp dụng ngay: 1 có chứng cứ mức cao hoặc trung bình; 1 dựa trên khuyến cáo mạnh, nhãn thuốc "
+            "hoặc tiêu chuẩn chính thức (nguồn không chấm độ chắc chắn theo GRADE); 1 vẫn được khuyên làm dù chứng cứ thấp.") in t
+    dau, hang = _bang_manh(a)
+    assert dau == ["Nên áp dụng", "Chứng cứ đứng sau", "Lợi ích đo được", "Khi dùng cần nhớ"]
+    assert [re.search(r"ITEM-\d\d", h[0]).group() for h in hang] == ["ITEM-02", "ITEM-03", "ITEM-01"], "chứng cứ mạnh hơn đứng trước"
+    assert "Khuyến cáo số 2" in hang[0][0] and "NNT 20 trong 3 năm" in hang[0][2]
+    assert hang[2][3].startswith("Theo dõi kali máu.") and "Chứng cứ thấp: theo dõi đáp ứng, sẵn sàng đổi." in hang[2][3], "an toàn đứng trước"
+    assert hang[0][3] == "Hồ sơ chưa ghi điều cần thận trọng.", "thiếu thì nói thiếu, không để ô trống"
+    assert "HR 0,80" in hang[2][2] and hang[1][2] == D.DG.CHUA_CO_SO and hang[1][1] == "Hướng dẫn thực hành; khuyến cáo mạnh"
+    assert D.CACH_DOC_MANH in t and "ITEM-04" not in t, "mục «cân nhắc» thuộc phần chỗ chưa chắc, không lẫn vào bảng này"
+    for cu in ("Khâu", "bảng họ của cổng", "EtD: có", "sổ cái", "Cổng B", "hiệu số"):
+        assert cu not in t, "chữ nội bộ của hệ: %s" % cu
+
+
+def test_muc_chu_de_cot_khong_co_gi_de_noi_thi_bo_va_noi_mot_cau():
+    a = _cd("A_20261101", [_mc(1, effectText=""), _mc(2, effectText="")])
+    dau, hang = _bang_manh(a)
+    assert dau == ["Nên áp dụng", "Chứng cứ đứng sau"] and all(len(h) == 2 for h in hang)
+    t = "\n".join(D.muc_chu_de(a))
+    assert "Hồ sơ chưa ghi con số lợi ích và điều cần thận trọng khi dùng của các khuyến cáo này; đọc nguồn trước khi nói với người bệnh." in t
+    assert "cả 2 đều có chứng cứ mức cao hoặc trung bình" in t
+    b = _cd("A_20261101", [_mc(1, effectText="NNT 20"), _mc(2, effectText="")])
+    assert _bang_manh(b)[0] == ["Nên áp dụng", "Chứng cứ đứng sau", "Lợi ích đo được"], "một mục có số thì giữ cột lợi ích"
+    assert "Hồ sơ chưa ghi điều cần thận trọng khi dùng của các khuyến cáo này" in "\n".join(D.muc_chu_de(b))
+
+
+def test_muc_chu_de_khong_co_gi_de_ap_dung_thi_noi_thang():
+    c = _cd("C_20261101", [_mc(1, decision="consider"), _mc(2, decision="notyet")], the_ban_nay=0, the_ban_cu=0)
+    t = "\n".join(D.muc_chu_de(c))
+    assert "Chưa khuyến cáo nào trong 2 khuyến cáo của chủ đề đủ chắc để áp dụng ngay cho mọi người bệnh phù hợp." in t
+    assert "| " not in t and CHUA_THEO_KIP not in t, "không có gì để áp dụng thì không cần nhắc nơi tra nhanh"
+
+
+def test_muc_chu_de_qua_dai_thi_noi_ro_con_khuyen_cao_nao():
+    n = D.TRAN_BANG_MANH + 2
+    a = _cd("A_20261101", [_mc(i) for i in range(1, n + 1)])
+    assert len(_bang_manh(a)[1]) == D.TRAN_BANG_MANH
+    con = next(d for d in D.muc_chu_de(a) if d.startswith("Còn "))
+    assert con.startswith("Còn 2 khuyến cáo nên áp dụng khác: ") and "ITEM-%02d" % (n - 1) in con and "ITEM-%02d" % n in con
+
+
+@pytest.mark.parametrize("nay,cu,co", [(0, 4, "còn trả lời theo bản cũ của chủ đề"), (0, 0, "chưa có chủ đề này, nên hỏi ở đó sẽ nhận câu «chưa giám sát»"),
+                                       (3, 4, ""), (None, None, "")])
+def test_muc_chu_de_noi_tra_nhanh_co_theo_kip_khong(nay, cu, co):
+    t = "\n".join(D.muc_chu_de(_cd("A_20261101", [_mc(1)], the_ban_nay=nay, the_ban_cu=cu)))
+    assert (CHUA_THEO_KIP in t) is bool(co) and co in t
+
+
+def test_muc_chu_de_lien_ket_goi_trien_khai_va_de_tai():
+    t = "\n".join(D.muc_chu_de(_cd("A_20261101", [_mc(1)], goi=("EVID-1",), de_tai=("dt-a",))))
+    assert "Đang triển khai tại phòng khám: `implementation/EVID-1.md`." in t
+    assert "Đề tài nghiên cứu dùng nguồn của chủ đề: [[dt-a]]." in t
+    t0 = "\n".join(D.muc_chu_de(_cd("A_20261101", [_mc(1)])))
+    assert "implementation/" not in t0 and "Đề tài nghiên cứu" not in t0
 
 
 # ───────────────────────────── ⑤ nối vào xuat_obsidian ─────────────────────────────
@@ -392,11 +461,15 @@ def test_dung_ban_sao_co_trang_lien_ket_trang_dau_va_muc_chi_o_ban_hien_hanh():
     assert X.DUONG_DONG_CHAY in a and X.lien_trang_dau(D.TEN_TRANG, X.DUONG_DONG_CHAY) in a[X.TEN_TRANG_DAU]
     t_moi, t_cu = a["%s/%s.md" % (X.THU_MUC_CHU_DE, moi.slug)], a["%s/%s.md" % (X.THU_MUC_CHU_DE, cu.slug)]
     assert "## %s" % D.TEN_MUC in t_moi and "## %s" % D.TEN_MUC not in t_cu
-    assert "chỉ có 2 thẻ của bản cũ" in t_moi, "thẻ của bản NGÀY LỚN HƠN (chưa xuất) không tính là bản cũ"
+    assert "còn trả lời theo bản cũ của chủ đề" in t_moi
     trang = _tran(a[X.DUONG_DONG_CHAY])
     assert trang.startswith("---\nebm_sinh_tu_dong: true") and 'loai: "chi-muc-dong-chay"' in trang
     assert "so_chu_de_hien_hanh: 1" in trang and "[[%s]]" % moi.slug in trang and "[[%s]]" % cu.slug not in trang
     assert trang.rstrip().endswith("[[00 Bắt đầu]]*")
+    b = X.dung_ban_sao([cu, moi], [], X.NguonRut(), dt.date(2026, 12, 5),
+                       dong_chay=_dc({"WebDashboard_EBM_VanDeCuThe_A_20261201.html": 5}))
+    t_b = b["%s/%s.md" % (X.THU_MUC_CHU_DE, moi.slug)]
+    assert "chưa có chủ đề này" in t_b and "theo bản cũ" not in t_b, "thẻ của bản NGÀY LỚN HƠN (chưa xuất) không tính là bản cũ"
 
 
 def test_goi_noi_chu_de_hien_hanh_qua_so_cai_va_lat_cat():

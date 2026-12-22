@@ -30,15 +30,36 @@ Cần bác sĩ kiểm chứng.
 from __future__ import annotations
 
 import hashlib
+import importlib.util
 import json
 import re
+import sys
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import NamedTuple
 
+
+def _nap_dien_giai():
+    """Mô-đun diễn giải nằm cạnh tệp này; đã nạp thì dùng lại. Không nạp được ⇒ ném lỗi (lớp này tắt và bên gọi báo rõ)."""
+    ten = "dien_giai_khoang_trong"
+    if ten in sys.modules:
+        return sys.modules[ten]
+    spec = importlib.util.spec_from_file_location(ten, Path(__file__).with_name(ten + ".py"))
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[ten] = mod
+    try:
+        spec.loader.exec_module(mod)
+    except Exception:
+        sys.modules.pop(ten, None)
+        raise
+    return mod
+
+
+DG = _nap_dien_giai()
+
 TEN_TRANG = "Dòng chảy chứng cứ"
-TEN_MUC = "Dòng chảy chứng cứ của chủ đề"
+TEN_MUC = "Chứng cứ của chủ đề mạnh đến đâu"
 LOAI = "chi-muc-dong-chay"
 TEP_SO_CAI = Path("EBM_MASTER") / "EBM_MASTER.json"
 THU_MUC_GOI = Path("implementation")
@@ -144,6 +165,8 @@ class MucDC:
     hieu_so: str = "khong_so"
     rut: str = "chua-kiem-rut-bai"
     chuan_muc: bool = False           # có `normativeBasis`
+    ma: str = ""                      # mã khuyến cáo (ITEM-NN)
+    chi_tiet: dict | None = field(default=None, hash=False, compare=False, repr=False)   # mục dashboard nguyên bản
 
 
 @dataclass(frozen=True)
@@ -303,8 +326,6 @@ def _bo_nhan_don_vi(s: str) -> str:
     được ⇒ giữ nguyên chữ (không đoán). Phép ĐO (`RE_NEN_CHUA`) vẫn chạy trên chữ gốc."""
     global _VD_MOD
     if _VD_MOD is None:
-        import importlib.util
-        import sys
         mod = sys.modules.get("obsidian_van_de")      # xuat_obsidian đã nạp cùng tên ⇒ dùng lại, không nạp hai bản
         if mod is None:
             try:
@@ -377,7 +398,8 @@ def muc_tu_dashboard(it: dict, idx: int, ma_rut: str) -> MucDC:
                  co_tham_dinh=_co(it.get("rob")) or _co(it.get("critical_appraisal")),
                  muc_tham_dinh=str(it.get("appraisalCompleteness") or "").strip(),
                  hieu_so=loai_hieu_so(it.get("effect"), it.get("effectText")),
-                 rut=ma_rut if ma_rut in RUT else "chua-kiem-rut-bai", chuan_muc=_co(it.get("normativeBasis")))
+                 rut=ma_rut if ma_rut in RUT else "chua-kiem-rut-bai", chuan_muc=_co(it.get("normativeBasis")),
+                 ma=str(it.get("id") or "").strip(), chi_tiet=it)
 
 
 def co_so_nen(o: str) -> bool:
@@ -810,7 +832,8 @@ def trang(cds: list, *, de_tai: list | None, kts: list | None, trien_khai: Trien
                 L.append("  - Lệnh / nơi làm: %s" % _lenh(k, ten_trang_de_xuat))
         L.append("")
     L += ["## Cách đọc", "",
-          "- Ghi chú mỗi chủ đề hiện hành có mục «%s» — sáu dòng cùng khuôn, khoảng trống riêng của chủ đề." % TEN_MUC,
+          "- Trang này đo HỆ chứng cứ (trường còn thiếu, thẻ chưa nạp, đề tài), không dùng để khám bệnh. Ở mỗi ghi chú chủ đề, mục «%s» "
+          "nói khuyến cáo nào tin được để làm ngay và cần nhớ gì khi dùng." % TEN_MUC,
           "- Họ thiết kế, loại hiệu số và số nền là **đo theo chữ** của dashboard/gói triển khai; máy không suy ra NNT, không đổi "
           "`decision`/`gradeLevel`.",
           "- Thẻ điểm khám: một thẻ thuộc dashboard mà mục lịch sử MỚI NHẤT của thẻ nhắc tới; «bản cũ» = cùng chủ đề, ngày trong tên "
@@ -819,57 +842,79 @@ def trang(cds: list, *, de_tai: list | None, kts: list | None, trien_khai: Trien
     return tt, L
 
 
-def muc_chu_de(cd: ChuDeDC, *, ten_trang_kt_muc: str | None = None) -> list:
-    """Mục «Dòng chảy chứng cứ của chủ đề» trong ghi chú chủ đề HIỆN HÀNH — sáu dòng, khoảng trống riêng của chủ đề."""
-    mm = list(cd.muc)
-    ap = [m for m in mm if m.dec == "apply"]
-    k = khoang_chu_de(cd)
+TRAN_BANG_MANH = 15        # số khuyến cáo «Áp dụng» trình bày trong bảng; phần còn lại nằm ở «Bằng chứng chi tiết»
 
-    def kt_(*cap) -> str:
-        phan = []
-        for ma, chu in cap:
-            v = k.get(ma)
-            if v is None:
-                phan.append("⚪ %s: không đo được" % chu)
-            elif v:
-                phan.append("%s %s" % (_so(v), chu))
-        return "; ".join(phan) or "—"
-    ho = Counter(m.ho for m in mm)
-    gr = Counter(m.grade if m.grade in GRADE else "" for m in mm)
-    rut = Counter(m.rut for m in mm)
-    dec = Counter(m.dec if m.dec in DEC else "" for m in mm)
-    hs = Counter(m.hieu_so for m in ap)
-    can = [m for m in mm if m.ho in CONG_CU_THAM_DINH]
-    if cd.the_ban_nay is None:
-        the = "⚪ sổ cái không đo được"
-    elif cd.the_ban_nay:
-        the = "%s thẻ đã duyệt của chính bản này" % _so(cd.the_ban_nay)
-    elif cd.the_ban_cu:
-        the = "chỉ có %s thẻ của bản cũ" % _so(cd.the_ban_cu)
+
+def _cau_nen_tang(ap: list) -> str:
+    """Một câu: các khuyến cáo nên áp dụng đứng trên loại chứng cứ nào — nói mức tin được, không liệt kê số đếm của hệ."""
+    chac = sum(1 for m in ap if m.grade in ("high", "mod"))
+    yeu = sum(1 for m in ap if m.grade in ("low", "vlow"))
+    chuan = sum(1 for m in ap if m.grade not in ("high", "mod", "low", "vlow") and m.chuan_muc)
+    con = len(ap) - chac - yeu - chuan
+    ve = []
+    if chac:
+        ve.append("%d có chứng cứ mức cao hoặc trung bình" % chac)
+    if chuan:
+        ve.append("%d dựa trên khuyến cáo mạnh, nhãn thuốc hoặc tiêu chuẩn chính thức (nguồn không chấm độ chắc chắn theo GRADE)" % chuan)
+    if yeu:
+        ve.append("%d vẫn được khuyên làm dù chứng cứ thấp" % yeu)
+    if con:
+        ve.append("%d chưa ghi độ chắc chắn" % con)
+    if len(ve) == 1 and len(ap) > 1:
+        return re.sub(r"^\d+", "cả %d đều" % len(ap), ve[0])
+    return "; ".join(ve)
+
+
+def muc_chu_de(cd: ChuDeDC) -> list:
+    """Mục «Chứng cứ của chủ đề mạnh đến đâu» trong ghi chú chủ đề HIỆN HÀNH."""
+    return ["## %s" % TEN_MUC, ""] + than_do_manh(cd)
+
+
+def than_do_manh(cd: ChuDeDC) -> list:
+    """Thân của mục trên, dùng chung cho ghi chú chủ đề và trang vấn đề (bác sĩ 22/12/2026: bảng sáu khâu toàn số đếm «không thể
+    hiểu là đang trình bày gì»). Khuôn bảng theo ý bảng tóm tắt phát hiện của GRADE: khuyến cáo · chứng cứ đứng sau · lợi ích đo được ·
+    điều cần nhớ khi dùng. Các phép đo của hệ (trường còn thiếu, thẻ, gói triển khai) chỉ ở trang tổng [[Dòng chảy chứng cứ]]."""
+    co = frozenset(m.ma for m in cd.muc if m.ma)
+    ap = [m for m in cd.muc if m.dec == "apply"]
+    L = []
+    if not ap:
+        L += ["Chưa khuyến cáo nào trong %d khuyến cáo của chủ đề đủ chắc để áp dụng ngay cho mọi người bệnh phù hợp. Đọc phần chỗ chưa chắc "
+              "bên dưới để biết nên cân nhắc cho ai." % len(cd.muc), ""]
     else:
-        the = "chưa có thẻ điểm khám"
-    nc = "%s khoảng trống%s" % (_so(cd.so_kt), (" (mục «%s» ở trên)" % ten_trang_kt_muc) if ten_trang_kt_muc else "") \
-        if cd.so_kt is not None else "⚪ lớp khoảng trống không đo được"
+        L += ["%d trong %d khuyến cáo của chủ đề nên áp dụng ngay: %s." % (len(ap), len(cd.muc), _cau_nen_tang(ap)), ""]
+        thu = {k: i for i, k in enumerate(("high", "mod", "na", "", "low", "vlow"))}
+        ds = sorted(ap, key=lambda m: (thu.get(m.grade, 3), m.idx))
+        hang = []
+        for m in ds[:TRAN_BANG_MANH]:
+            it = m.chi_tiet or {}
+            li, loai = DG.loi_ich(it)
+            hang.append(["%s %s" % (DG.lien_muc(m.ma, bang=True) if m.ma else "Mục %d" % m.idx,
+                                    DG.md(DG.cham(it.get("title") or "(không tiêu đề)"), co, bang=True)),
+                         DG.md(DG.do_manh(it)), DG.md(li, co, bang=True), DG.md(DG.can_nho(it, loai), co, bang=True)])
+        cot = ["Nên áp dụng", "Chứng cứ đứng sau", "Lợi ích đo được", "Khi dùng cần nhớ"]
+        bo = [i for i, trong in ((2, DG.CHUA_CO_SO), (3, "")) if all(h[i] == trong for h in hang)]     # cột không có gì để nói thì bỏ, nói một câu
+        L.append("| " + " | ".join(c for i, c in enumerate(cot) if i not in bo) + " |")
+        L.append("|" + "---|" * (len(cot) - len(bo)))
+        L += ["| " + " | ".join(x or "Hồ sơ chưa ghi điều cần thận trọng." for i, x in enumerate(h) if i not in bo) + " |" for h in hang]
+        if bo:
+            L += ["", "Hồ sơ chưa ghi %s của các khuyến cáo này; đọc nguồn trước khi nói với người bệnh." % " và ".join(
+                {2: "con số lợi ích", 3: "điều cần thận trọng khi dùng"}[i] for i in bo)]
+        if len(ds) > TRAN_BANG_MANH:
+            L += ["", "Còn %d khuyến cáo nên áp dụng khác: %s." % (
+                len(ds) - TRAN_BANG_MANH, ", ".join(DG.lien_muc(m.ma) if m.ma else "mục %d" % m.idx for m in ds[TRAN_BANG_MANH:]))]
+        L += ["", CACH_DOC_MANH, ""]
+    if cd.the_ban_nay == 0 and ap:
+        L += ["> [!note] Tra nhanh tại phòng khám chưa theo kịp trang này",
+              ("> Công cụ tra điểm khám còn trả lời theo bản cũ của chủ đề. Khi hai nơi khác nhau, dùng nội dung ở trang này."
+               if (cd.the_ban_cu or 0) > 0 else
+               "> Công cụ tra điểm khám chưa có chủ đề này, nên hỏi ở đó sẽ nhận câu «chưa giám sát». Dùng nội dung ở trang này."), ""]
+    if cd.goi:
+        L += ["Đang triển khai tại phòng khám: %s." % ", ".join("`implementation/%s.md`" % g for g in cd.goi), ""]
     if cd.de_tai:
-        nc += "; đề tài trích nguồn của chủ đề: %s" % ", ".join("[[%s]]" % t for t in cd.de_tai)
-    hang = (
-        ("1", _phan_bo(ho, THU_TU_HO, TEN_HO), kt_(("K01", "mục thiết kế ngoài bảng họ của cổng"))),
-        ("2", "GRADE: %s · rút bài: %s · cần thẩm định theo thiết kế %s, có trường %s" % (
-            _phan_bo(gr, THU_TU_GRADE, GRADE), _phan_bo(rut, THU_TU_RUT, RUT), _so(len(can)), _so(sum(1 for m in can if m.co_tham_dinh))),
-         kt_(("K02", "mục chưa có trường thẩm định"), ("K03", "«Áp dụng» chưa khai mức thẩm định"), ("K04", "mục chưa kiểm rút bài"))),
-        ("3", "%s · EtD: %s" % (_phan_bo(dec, THU_TU_DEC, DEC), "có" if cd.co_etd else "chưa có"),
-         kt_(("K05", "chưa có khối EtD"))),
-        ("4", "%s · cờ đỏ: %s" % (the, "có" if cd.co_co_do else "chưa có"),
-         kt_(("K07", "cần nạp nối tiếp (Cổng B)"), ("K08", "cần nạp thẻ (Cổng B)"), ("K09", "chưa có cờ đỏ"))),
-        ("5", "«Áp dụng»: %s%s" % (_phan_bo(hs, THU_TU_HIEU_SO, {"tuyet_doi": "tuyệt đối", "tuong_doi": "chỉ tương đối",
-                                                                  "so_khac": "có số không phải hiệu số", "khong_so": "không số"}),
-                                   (" · gói triển khai: %s" % ", ".join("`implementation/%s.md`" % g for g in cd.goi)) if cd.goi else ""),
-         kt_(("K10", "«Áp dụng» từ nghiên cứu chưa có hiệu số"), ("K11", "«Áp dụng» chỉ có hiệu số tương đối"),
-             ("K15", "«Áp dụng» từ khuyến cáo/nhãn chưa kèm hiệu số chứng cứ nền"))),
-        ("6", nc, "—"),
-    )
-    L = ["## %s" % TEN_MUC, "",
-         "*Sáu khâu từ nghiên cứu tới người bệnh — đo trên dashboard này; toàn kho và hàng lấp khoảng trống ở [[%s]].*" % TEN_TRANG, "",
-         "| Khâu | Hiện trạng | Khoảng trống |", "|---|---|---|"]
-    L += ["| %s | %s | %s |" % (TEN_KHAU[a], _o(b), _o(c)) for a, b, c in hang]
-    return L + [""]
+        L += ["Đề tài nghiên cứu dùng nguồn của chủ đề: %s." % ", ".join("[[%s]]" % t for t in cd.de_tai), ""]
+    return L
+
+
+CACH_DOC_MANH = ("*Độ chắc chắn cao: kết quả thật rất có thể gần với con số nêu trên. Trung bình: có thể gần, nhưng cũng có thể khác đáng kể. "
+                 "Thấp hoặc rất thấp: kết quả thật có thể khác nhiều (định nghĩa của GRADE, PMID 21208779). Hướng dẫn và nhãn thuốc thường "
+                 "không kèm mức này; độ mạnh của khuyến cáo ghi ngay trong câu.*")

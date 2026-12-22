@@ -78,14 +78,36 @@ Bên gọi (`xuat_obsidian`) lo khung YAML, đường dẫn, ghi tệp.
 from __future__ import annotations
 
 import hashlib
+import importlib.util
 import json
 import re
+import sys
 import unicodedata
 from dataclasses import dataclass, field
+from pathlib import Path
+
+
+def _nap_dien_giai():
+    """Mô-đun diễn giải nằm cạnh tệp này; đã nạp thì dùng lại. Không nạp được ⇒ ném lỗi (lớp khoảng trống tắt và bên gọi báo rõ)."""
+    ten = "dien_giai_khoang_trong"
+    if ten in sys.modules:
+        return sys.modules[ten]
+    spec = importlib.util.spec_from_file_location(ten, Path(__file__).with_name(ten + ".py"))
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[ten] = mod
+    try:
+        spec.loader.exec_module(mod)
+    except Exception:
+        sys.modules.pop(ten, None)
+        raise
+    return mod
+
+
+DG = _nap_dien_giai()
 
 TEN_TRANG = "Bản đồ vấn đề và khoảng trống"                 # trang ở «01 Chỉ mục»
 TEN_TRANG_DE_XUAT = "Khoảng trống và đề xuất nghiên cứu"     # cũng ở «01 Chỉ mục» (không phụ thuộc repo y khoa)
-TEN_MUC = "Bản đồ vấn đề và khoảng trống"                    # mục trong ghi chú chủ đề
+TEN_MUC = "Chỗ chưa chắc của chứng cứ và cách xử trí lúc này"   # mục trong ghi chú chủ đề
 TEN_TEP_UNG_VIEN = "khoang-trong-ung-vien.json"              # <gốc>/state/ — do tools/tim_chung_cu_khoang_trong.py ghi
 CUNG_CO_KIEM_CHUNG = "Cần bác sĩ kiểm chứng"
 
@@ -130,24 +152,10 @@ TIEN_TO_THU_NGHIEM = ("rct", "meta", "tổng quan hệ thống", "systematic", "
 TIEN_TO_THEO_DOI = ("nhãn thuốc", "cơ quan quản lý", "regulatory", "fda", "ema", "prac")
 DAU_THEO_DOI_TIEU_DE = ("DỰ THẢO", "DRAFT")
 
-SO_LA_TOI_DA = 8          # lá tối đa vẽ cho MỘT loại trong sơ đồ của một chủ đề (đủ chi tiết mà sơ đồ vẫn đọc được)
-SO_LA_RO_TOI_DA = 6
 TOP_TONG_QUAN = 30        # bảng ưu tiên ở trang tổng quan
 TOP_DE_XUAT = 25          # số khoảng trống trình bày đầy đủ khung đề xuất
 TOP_BANG_DAY_DU = 150     # bảng toàn kho ở trang đề xuất (phần còn lại xem ở từng chủ đề)
 
-MM_KIEU = (
-    "classDef kt_goc fill:#d1c4e9,stroke:#4527a0,color:#111",
-    "classDef kt_ro fill:#a5d6a7,stroke:#1b5e20,color:#111",
-    "classDef kt_chua_du fill:#ffcdd2,stroke:#c62828,color:#111",
-    "classDef kt_bat_dinh fill:#fff59d,stroke:#f57f17,color:#111",
-    "classDef kt_ap_dung_yeu fill:#ffcc80,stroke:#e65100,color:#111",
-    "classDef kt_ro_khong fill:#b3e5fc,stroke:#01579b,color:#111",
-    "classDef kt_rut fill:#ffcdd2,stroke:#b71c1c,stroke-width:4px,color:#111",
-    "classDef kt_khac fill:#eceff1,stroke:#607d8b,color:#111",
-    "classDef kt_la fill:#ffffff,stroke:#90a4ae,color:#111",
-)
-MM_CHI_THI = '%%{init: {"flowchart": {"wrappingWidth": 360, "nodeSpacing": 12, "rankSpacing": 46, "padding": 8}}}%%'
 CUM_TU_CAM = ("chưa từng", "lần đầu", "chưa có nghiên cứu nào")
 
 
@@ -170,6 +178,7 @@ class MucVao:
     rut: bool = False
     vn_can_xac_nhan: bool = False  # trường `vn` có nhãn «[CẦN …]»
     ma: str = ""                   # mã khuyến cáo trong dashboard (ITEM-NN); "" ⇒ gọi bằng số thứ tự
+    chi_tiet: dict | None = field(default=None, hash=False, compare=False, repr=False)   # mục dashboard nguyên bản (để diễn giải)
 
     @property
     def nhan(self) -> str:
@@ -222,21 +231,6 @@ def _cat_tu(t: str, toi_da: int) -> str:
     return c.rstrip(" ,;:–—-·/\\") + "…"
 
 
-def _mm(s, toi_da: int = 70) -> str:
-    """Nhãn nút Mermaid an toàn (cùng luật `xuat_obsidian.mm_nhan`): bỏ ký tự cú pháp, rút gọn."""
-    t = unicodedata.normalize("NFC", str(s if s is not None else ""))
-    t = re.sub(r"[\x00-\x1f\x7f]", " ", t)
-    for x, y in (('"', "'"), ("`", "'"), ("\\", "/"), ("|", "/"), ("<", "‹"), (">", "›"), ("[", "("), ("]", ")"),
-                 ("{", "("), ("}", ")"), (";", ","), ("#", "")):
-        t = t.replace(x, y)
-    t = re.sub(r"%+", "%", t)
-    t = re.sub(r"\s+", " ", t).strip()
-    if len(t) > toi_da:
-        t = _cat_tu(t, toi_da)
-    return t or "—"
-
-
-# Dấu «*» ĐƠN trong dữ liệu (tên alen «HLA-B*58:01», truy vấn «target*») phải thoát, không thì cặp dấu gần nhau thành chữ nghiêng và mất dấu.
 RE_SAO_DON = re.compile(r"(?<![\\*])\*(?!\*)")
 
 
@@ -360,7 +354,7 @@ def diem_uu_tien(loai: tuple, muc: list, de_tai: tuple, co_ung_vien: bool) -> tu
     if not loai:
         return 0, []
     goc = max(LOAI[x][2] for x in loai)
-    diem, ly = goc, ["%s %s +%d" % (LOAI[loai[0]][0], LOAI[loai[0]][1].lower(), goc)]
+    diem, ly = goc, ["%s +%d" % (LOAI[loai[0]][1], goc)]
     if len(loai) > 1:
         diem += DIEM_THEM_LOAI * (len(loai) - 1)
         ly.append("thêm %d loại +%d" % (len(loai) - 1, DIEM_THEM_LOAI * (len(loai) - 1)))
@@ -458,50 +452,8 @@ def gom_khoang_trong(chu_de: list, de_tai_theo_khoa: dict | None = None, ung_vie
 
 
 # ───────────────────────────── phát biểu & khung đề xuất ─────────────────────────────
-def chu_loai(loai) -> str:
-    """Lý do khoảng trống bằng LỜI (16/12/2026: bỏ chuỗi mã biểu tượng «⛔ ⚖» trong ô bảng — người đọc phải tra chú giải)."""
-    phan = [LOAI[x][1] for x in THU_TU_LOAI if x in loai]
-    if not phan:
-        return "—"
-    return "; ".join([phan[0][:1].upper() + phan[0][1:]] + [v[:1].lower() + v[1:] for v in phan[1:]])
-
-
 def _ds_lien_ket(slugs) -> str:
     return ", ".join("[[%s]]" % s for s in slugs)
-
-
-def phat_bieu(g: KhoangTrong) -> str:
-    """Phát biểu khoảng trống — chỉ nói điều CHÍNH các trường dashboard ghi, giới hạn trong kho chứng cứ của hệ."""
-    cau = []
-    so_cd = len({m.slug for m in g.muc})
-    pham_vi = ("Trong kho chứng cứ hiện hành của hệ (%d chủ đề nêu vấn đề con này)" % so_cd) if so_cd > 1 else \
-        "Trong kho chứng cứ hiện hành của hệ (chủ đề [[%s]])" % g.chinh.slug
-    if "rut" in g.loai:
-        cau.append("nguồn đang được trích có tín hiệu rút bài/quan ngại — cần nguồn thay thế trước mọi kết luận")
-    if any(tu_neu_thieu(m.tieu_de) for m in g.muc):
-        cau.append("chính dashboard ghi chứng cứ còn chưa đủ")
-    if "chua_du" in g.loai:
-        mm = [m for m in g.muc if m.dec == "notyet"]
-        if mm and all(m.grade in ("na", "") for m in mm):
-            cau.append("dashboard ghi «Chưa đủ thay đổi» từ nguồn không phân hạng — đọc nguồn để biết là thiếu chứng cứ hay chứng "
-                       "cứ cho thấy không có lợi")
-        else:
-            cau.append("dashboard ghi «Chưa đủ thay đổi» với mức %s — chứng cứ hiện có chưa đủ để đổi thực hành"
-                       % ("/".join(sorted({GRADE[m.grade] for m in mm if m.grade in GRADE})) or "chưa ghi"))
-    if "ap_dung_yeu" in g.loai:
-        mm = [m for m in g.muc if m.dec == "apply" and m.grade in YEU]
-        cm = " (có căn cứ chuẩn mực)" if mm and all(m.chuan_muc for m in mm) else ""
-        cau.append("dashboard ghi «Áp dụng ngay» trong khi mức chứng cứ là %s%s — khuyến cáo đang dựa trên chứng cứ chưa chắc chắn"
-                   % ("/".join(sorted({GRADE[m.grade] for m in mm})) or "Thấp", cm))
-    if "bat_dinh" in g.loai:
-        vi = []
-        if any(m.dec == "consider" and m.grade in YEU for m in g.muc):
-            vi.append("«Cân nhắc chọn lọc» với mức chứng cứ Thấp/Rất thấp")
-        if any(m.dec == "consider" and m.ci_qua_moc for m in g.muc):
-            vi.append("«Cân nhắc chọn lọc» với 95% CI cắt qua mốc không khác biệt")
-        if vi:
-            cau.append("dashboard ghi %s — hiệu quả còn bất định" % " và ".join(vi))
-    return "%s, %s." % (pham_vi, "; ".join(cau)) if cau else ""
 
 
 def _pico_txt(m: MucVao, k: str) -> str:
@@ -521,7 +473,7 @@ def khung_de_xuat(g: KhoangTrong) -> list:
     elif {"chua_du", "bat_dinh", "ap_dung_yeu"} & set(g.loai):
         if la_thu_nghiem(m):
             ra.append("**Nghiên cứu thứ cấp (khả thi tại chỗ, không tuyển bệnh nhân):** tổng quan hệ thống + phân tích gộp CẬP NHẬT "
-                      "đúng PICO dưới đây — gộp thêm thử nghiệm mới, xét lại độ chính xác (khoảng tin cậy) và tính nhất quán.")
+                      "đúng PICO trên — gộp thêm thử nghiệm mới, xét lại độ chính xác (khoảng tin cậy) và tính nhất quán.")
             ra.append("**Tra thử nghiệm đang chạy** cùng PICO (ClinicalTrials.gov; WHO ICTRP không có API — tra tay) trước khi "
                       "đề xuất thử nghiệm mới.")
         else:
@@ -531,10 +483,10 @@ def khung_de_xuat(g: KhoangTrong) -> list:
                       "và lý do không áp dụng." % (qt or "người bệnh đủ chỉ định", cth or "khuyến cáo"))
     if "boi_canh" in g.loai_kt:
         # Vòng 4 (bác sĩ 05/12/2026: «Bỏ dòng xác nhận tại đơn vị với tất cả vấn đề tương tự»): không trích nhãn, nói đúng khoảng trống.
-        ra.append("**Bối cảnh Việt Nam:** dashboard chưa có dữ liệu trong nước cho một số khuyến cáo của câu hỏi này — một đề tài "
-                  "mô tả tại chỗ có thể lấp khoảng trống đó.")
-    ra.append("**FINER:** khả thi và đạo đức — CẦN PI QUYẾT; cỡ mẫu chỉ tính ở G3 với effect size có nguồn (PMID/DOI/MCID). "
-              "Chọn khung này ⇒ `dieu-phoi-nghien-cuu` mở G0 với PICO dưới đây.")
+        ra.append("**Bối cảnh Việt Nam:** hồ sơ chưa có dữ liệu trong nước cho một số khuyến cáo của câu hỏi này; một đề tài mô tả tại chỗ có "
+                  "thể bổ sung phần đó.")
+    ra.append("**Trước khi chọn:** chủ nhiệm đề tài xét tính khả thi và đạo đức; cỡ mẫu tính sau, từ hiệu quả có nguồn (PMID, DOI hoặc MCID). "
+              "Chọn khung này thì mở đề tài qua `dieu-phoi-nghien-cuu` với đúng PICO trên.")
     return ra
 
 
@@ -542,7 +494,7 @@ def nhan_ung_vien(rec, do_luc: str = "") -> list:
     """Dòng trình bày ứng viên chứng cứ của một khoảng trống. Không tìm ⇒ nói chưa tìm; tìm không được ⇒ ⚪; 0 ứng viên ≠ không có.
     Ngày tìm lấy từ chính bản ghi (`do_luc` của nguồn), rồi mới tới ngày của lượt."""
     if rec is None:
-        return ["⚪ Chưa tìm cho khoảng trống này — chạy `python3 tools/tim_chung_cu_khoang_trong.py --ghi` (PubMed: tổng quan/"
+        return ["⚪ Chưa tìm bài mới hơn cho câu hỏi này; chạy `python3 tools/tim_chung_cu_khoang_trong.py --ghi` (PubMed: tổng quan/"
                 "phân tích gộp/guideline và RCT MỚI HƠN nguồn đang dùng, cùng chủ đề)."]
     ngay = str(rec.get("do_luc") or do_luc or "")
     ngay = (" ngày %s" % ngay) if ngay else ""
@@ -558,74 +510,16 @@ def nhan_ung_vien(rec, do_luc: str = "") -> list:
                   "đường tra rộng hơn là dây chuyền `cap-nhat-chung-cu-y-khoa`." % ngay)
     for u in uv:
         rut = str(u.get("rut") or "").strip() or "⚠️ chưa kiểm rút bài"
-        khop = ", ".join(str(x) for x in (u.get("khop") or []))
-        ra.append("PMID %s (%s) · %s · %s — *%s* · khớp chủ đề: %s · rút bài: %s" % (
-            _o(u.get("pmid")), _o(u.get("nam")), _o(u.get("loai") or "?", 40), _o(u.get("tieu_de"), 160),
-            _o(u.get("tap_chi"), 60), _o(khop, 60) or "chưa đối chiếu được", _o(rut, 90)))
+        ra.append("%s *%s* %s (PMID %s) · %s · rút bài: %s" % (
+            _o(u.get("tieu_de"), 200), _o(u.get("tap_chi"), 60), _o(u.get("nam")), _o(u.get("pmid")), _o(u.get("loai") or "chưa rõ thiết kế", 40), _o(rut, 90)))
     if uv:
-        ra.append("Lượt tìm%s · so với nguồn «%s»%s." % (ngay, goc or "—",
-                                                     (" · đã loại %d bài lạc chủ đề (không chung từ chủ đề với tiêu đề nguồn)" % lac)
-                                                     if lac else ""))
+        ra.append("Tìm%s, so với nguồn đang dùng «%s»%s. Các bài này CHƯA được thẩm định." % (
+            ngay, goc or "—", ("; đã bỏ %d bài không cùng chủ đề" % lac) if lac else ""))
     elif lac:
         ra.append("Đã loại %d bài liên kết lạc chủ đề (không chung từ chủ đề với nguồn «%s»)." % (lac, goc or "—"))
     if rec.get("ly_do"):
         ra.append("⚪ Một phần lượt tìm không hỏi được: %s." % _o(rec.get("ly_do"), 120))
     return ra
-
-
-# ───────────────────────────── sơ đồ Mermaid ─────────────────────────────
-def _nhan_la(m: MucVao) -> str:
-    p = dict(m.pico)
-    dong = ["%s · %s" % (_mm(m.nhan, 20), _mm(m.tieu_de, 80))]
-    pi = " · ".join("%s: %s" % (k, _mm(p[k], 46)) for k in ("P", "I") if p.get(k))
-    if pi:
-        dong.append(pi)
-    if p.get("O"):
-        dong.append("O: %s" % _mm(p["O"], 60))
-    cuoi = [GRADE.get(m.grade, m.grade)]
-    if m.hieu_so:
-        cuoi.append(_mm(m.hieu_so, 50))
-    if m.khoa:
-        cuoi.append("%s %s" % (m.khoa[0], _mm(m.khoa[1], 40)))
-    dong.append(" · ".join(cuoi))
-    return "<br/>".join(dong)
-
-
-def so_do_chu_de(cd: ChuDeVao) -> str:
-    """Vấn đề (câu hỏi) → trạng thái (đã rõ / từng loại khoảng trống / còn lại) → TỪNG mục (tiêu đề · P·I·O · mức · hiệu số ·
-    nguồn). Mục «còn lại» chỉ ghi số (chi tiết ở «Bằng chứng chi tiết»)."""
-    theo: dict = {}
-    for m in cd.muc:
-        theo.setdefault(trang_thai(m), []).append(m)
-    L = ["```mermaid", MM_CHI_THI, "flowchart LR", '  q["%s"]' % _mm("Vấn đề: " + cd.cau_hoi, 140)]
-    lop: dict = {"kt_goc": ["q"], "kt_la": []}
-    for j, tt in enumerate(TRANG_THAI_THU_TU):
-        ms = theo.get(tt) or []
-        if not ms:
-            continue
-        bt, nh = (KHAC[tt] if tt in KHAC else LOAI[tt][:2])
-        nid = "s%d" % j
-        if tt == "khac":
-            L.append('  %s["%s"]' % (nid, _mm("%s %s · %d mục (xem Bằng chứng chi tiết)" % (bt, nh, len(ms)), 120)))
-            L.append("  q --> %s" % nid)
-            lop.setdefault("kt_khac", []).append(nid)
-            continue
-        tran = SO_LA_RO_TOI_DA if tt in ("ro", "ro_khong") else SO_LA_TOI_DA
-        ve = ms[:tran]
-        L.append('  %s["%s"]' % (nid, _mm("%s %s · %d mục%s" % (bt, nh, len(ms), (" (vẽ %d)" % len(ve)) if len(ve) < len(ms) else ""), 90)))
-        L.append("  q --> %s" % nid)
-        lop.setdefault("kt_" + tt, []).append(nid)
-        for m in ve:
-            lid = "m%d_%d" % (j, m.idx)
-            L.append('  %s["%s"]' % (lid, _nhan_la(m)))
-            L.append("  %s --> %s" % (nid, lid))
-            lop["kt_rut" if m.rut else "kt_la"].append(lid)
-    for ten, ids in lop.items():
-        if ids:
-            L.append("  class %s %s" % (",".join(ids), ten))
-    L.extend("  " + k for k in MM_KIEU)
-    L.append("```")
-    return "\n".join(L)
 
 
 def _dem_trang_thai(cd: ChuDeVao) -> dict:
@@ -635,41 +529,6 @@ def _dem_trang_thai(cd: ChuDeVao) -> dict:
     return d
 
 
-def _dong_dem(d: dict) -> str:
-    phan = ["%s %d %s" % (KHAC["ro"][0], d["ro"], "đã rõ")]
-    if d.get("ro_khong"):
-        phan.append("%s %d đã khá rõ là chưa/không nên" % (KHAC["ro_khong"][0], d["ro_khong"]))
-    phan += ["%s %d %s" % (LOAI[k][0], d[k], LOAI[k][1].lower()) for k in THU_TU_LOAI if d[k]]
-    phan.append("%s %d cân nhắc/không phân hạng" % (KHAC["khac"][0], d["khac"]))
-    return " · ".join(phan)
-
-
-def so_do_nhom(ten_nhom: str, cds: list) -> str:
-    """Nhóm → TỪNG chủ đề (câu hỏi lâm sàng, không phải tên tệp) → số mục theo trạng thái (chỉ trạng thái có mục)."""
-    L = ["```mermaid", MM_CHI_THI, "flowchart LR", '  g["%s"]' % _mm("%s · %d chủ đề" % (ten_nhom, len(cds)), 60)]
-    lop: dict = {"kt_goc": ["g"]}
-    for i, cd in enumerate(cds):
-        cid = "c%d" % i
-        L.append('  %s["%s"]' % (cid, _mm(cd.cau_hoi, 110)))
-        L.append("  g --> %s" % cid)
-        lop.setdefault("kt_la", []).append(cid)
-        d = _dem_trang_thai(cd)
-        for j, tt in enumerate(TRANG_THAI_THU_TU[:-1]):
-            if not d[tt]:
-                continue
-            bt, nh = (KHAC[tt] if tt in KHAC else LOAI[tt][:2])
-            nid = "c%d_%d" % (i, j)
-            L.append('  %s["%s"]' % (nid, _mm("%s %d %s" % (bt, d[tt], nh.lower()), 60)))
-            L.append("  %s --> %s" % (cid, nid))
-            lop.setdefault("kt_" + tt, []).append(nid)
-    for ten, ids in lop.items():
-        if ids:
-            L.append("  class %s %s" % (",".join(ids), ten))
-    L.extend("  " + k for k in MM_KIEU)
-    L.append("```")
-    return "\n".join(L)
-
-
 # ───────────────────────────── trang & mục ─────────────────────────────
 def _nguon_md(m: MucVao) -> str:
     if m.ten_nguon:
@@ -677,126 +536,143 @@ def _nguon_md(m: MucVao) -> str:
     return "%s %s" % m.khoa if m.khoa else "—"
 
 
-def _hang_cua(kts: list) -> dict:
-    """{(slug, idx): hạng toàn kho}."""
-    ra = {}
-    for g in kts:
-        for m in g.muc:
-            ra.setdefault((m.slug, m.idx), g.hang)
-    return ra
+def dien_giai(m: MucVao):
+    """Lập luận của một mục (câu hỏi · đã biết · vì sao · xử trí · điều gì sẽ đổi) — một nơi tính, mọi trang dùng chung."""
+    return DG.dien_giai(m, m.chi_tiet or {}, la_theo_doi(m))
 
 
-def muc_chu_de(cd: ChuDeVao, kts: list) -> list:
-    """Mục «Bản đồ vấn đề và khoảng trống» trong ghi chú MỘT chủ đề (hiện hành)."""
-    d = _dem_trang_thai(cd)
-    hang = _hang_cua(kts)
-    L = ["## %s" % TEN_MUC, "",
-         "Đọc lại các trường của chính dashboard này (quyết định · mức chứng cứ · hiệu số · căn cứ chuẩn mực · nguồn rút bài) để chỉ "
-         "ra chỗ ĐÃ RÕ và chỗ CÒN CHƯA RÕ — không đổi quyết định hay mức chứng cứ. Xếp hạng toàn kho và khung đề xuất nghiên cứu: "
-         "[[%s]]." % TEN_TRANG_DE_XUAT, "", _dong_dem(d), "", so_do_chu_de(cd), "",
-         "*Tím = vấn đề · xanh lá = đã đủ rõ để áp dụng · xanh dương = đã khá rõ là chưa/không nên đổi thực hành · đỏ nhạt = chưa "
-         "đủ để đổi thực hành · vàng = còn bất định · cam = áp dụng trên chứng cứ thấp · viền đỏ dày = nguồn đã rút/quan ngại · xám = "
-         "cân nhắc/không phân hạng (KHÔNG có nghĩa là yếu).*", ""]
+def chan_muc(m: MucVao, d) -> str:
+    """Dòng cuối của một khung: mã khuyến cáo bấm được · quyết định · độ chắc chắn · nguồn · mức đọc."""
+    phan = [DG.lien_muc(m.ma) if m.ma else "Mục %d" % m.idx, "quyết định trong hồ sơ: %s" % DEC.get(m.dec, m.dec).lower(),
+            ("độ chắc chắn: %s" % GRADE[m.grade].lower()) if m.grade in DG.DO_CHAC else "nguồn không ghi độ chắc chắn",
+            "nguồn: %s%s" % (_nguon_md(m), (" (%s)" % _o(m.nam, 12)) if m.nam else "")]
+    if d.chi_tom_tat:
+        phan.append("mới đọc bản tóm tắt")
+    return " · ".join(phan)
+
+
+def muc_chu_de(cd: ChuDeVao) -> list:
+    """Mục «chỗ chưa chắc» trong ghi chú MỘT chủ đề (hiện hành)."""
+    return ["## %s" % TEN_MUC, ""] + than_chua_chac(cd)
+
+
+def than_chua_chac(cd: ChuDeVao) -> list:
+    """Mỗi chỗ chưa chắc là một câu hỏi lâm sàng kèm điều đã biết, vì sao chưa chắc, xử trí lúc này và điều gì sẽ làm đổi quyết định (bác
+    sĩ 22/12/2026) — thay bảng nhãn «Chưa đủ để đổi thực hành · hạng 216». Dùng chung cho ghi chú chủ đề và trang vấn đề; thứ hạng toàn
+    kho chỉ có nghĩa ở trang đề xuất nghiên cứu nên không in ở đây."""
+    co = frozenset(m.ma for m in cd.muc if m.ma)
+    ds = [(dien_giai(m), m) for m in cd.muc if phan_loai(m)]
+    if not ds:
+        return ["Không khuyến cáo nào của chủ đề vướng chứng cứ thấp, kết quả chưa ngã ngũ hoặc nguồn có vấn đề.", ""]
+    dem = {}
+    for d, _ in ds:
+        dem[d.nhom] = dem.get(d.nhom, 0) + 1
+    L = ["%d trong %d khuyến cáo của chủ đề còn chỗ chưa chắc: %s. Mỗi khung dưới đây là một câu hỏi lâm sàng, đọc theo thứ tự: đã "
+         "biết gì, vì sao chưa chắc, lúc này nên làm gì, điều gì sẽ làm đổi quyết định." % (
+             len(ds), len(cd.muc), "; ".join("%d %s" % (dem[k], _CAU_DEM[k]) for k in DG.NHOM if dem.get(k))), ""]
+    L += DG.trinh_bay([(d, chan_muc(m, d), m.ma or "Mục %d" % m.idx) for d, m in ds], co)
     if cd.chac_chan:
-        L.extend(["> [!quote]- Dashboard ghi về độ chắc chắn của chứng cứ (EtD) — nguyên văn", "> " + _o(cd.chac_chan), ""])
-    dong = []
-    for m in cd.muc:
-        lo = phan_loai(m)
-        if not lo:
-            continue
-        h = hang.get((m.slug, m.idx))
-        dong.append([_o(m.nhan), _o(m.tieu_de), chu_loai(lo) + (("<br>(ưu tiên toàn kho: hạng %d)" % h) if h else ""),
-                     "%s · %s" % (DEC.get(m.dec, m.dec), GRADE.get(m.grade, m.grade)), _o(m.hieu_so, 160) or "—", _nguon_md(m)])
-    if dong:
-        L.extend(["| # | Vấn đề con (mục) | Lý do khoảng trống | Quyết định · mức chứng cứ | Hiệu số | Nguồn |",
-                  "|---|---|---|---|---|---|"] + ["| %s |" % " | ".join(r) for r in dong] + [""])
-    else:
-        L.extend(["Không có mục nào vướng các loại khoảng trống theo luật (mục «cân nhắc/không phân hạng» không tính).", ""])
+        L += ["> [!quote]- Đánh giá chung về độ chắc chắn của chứng cứ (nguyên văn hồ sơ)", "> " + DG.md(cd.chac_chan, co), ""]
+    return L + ["Khung đề tài nghiên cứu gợi ý từ các chỗ chưa chắc: [[%s]]." % TEN_TRANG_DE_XUAT, ""]
+
+
+_CAU_DEM = {"rut": "có nguồn cần đọc lại", "dang_lam": "vẫn nên làm dù chứng cứ yếu", "can_nhac": "cân nhắc cho từng người bệnh",
+            "khong_loi": "đã nghiên cứu mà không thấy lợi ích hoặc có hại", "chua_doi": "chưa nên đổi cách làm hiện nay",
+            "cho_quan_ly": "chờ kết luận chính thức"}
+
+
+# Tình trạng chứng cứ → nghĩa khi khám. Thứ tự: từ làm được ngay tới không nên làm; cuối cùng là phần nguồn không ghi mức.
+NGHIA_TRANG_THAI = (
+    ("ro", "Nên làm, chứng cứ đủ chắc", "Làm thường quy khi người bệnh giống nhóm đã được nghiên cứu."),
+    ("ap_dung_yeu", "Nên làm, chứng cứ còn yếu", "Vẫn làm vì có hướng dẫn, nhãn thuốc hoặc lợi ích hơn hẳn nguy cơ; theo dõi đáp ứng và sẵn sàng đổi."),
+    ("bat_dinh", "Chưa ngã ngũ", "Quyết định cùng từng người bệnh, nói rõ điều chưa chắc."),
+    ("chua_du", "Chưa đủ để đổi cách làm", "Giữ cách làm hiện nay."),
+    ("ro_khong", "Đủ chắc là không nên đổi", "Không làm thường quy."),
+    ("rut", "Nguồn đã rút hoặc có quan ngại", "Không dựa vào nguồn này; tìm nguồn thay thế."),
+    ("khac", "Nguồn không ghi mức chứng cứ, hoặc chỉ cân nhắc", "Không ghi mức không có nghĩa là yếu; đọc nguồn trước khi dùng."),
+)
+COT_TRANG_THAI = tuple(k for k, _, _ in NGHIA_TRANG_THAI if k != "khac")
+
+
+def _bang_cau_hoi(kts: list, so_chu_de: int) -> list:
+    """Bảng câu hỏi lâm sàng dùng cho trang tổng và trang đề xuất: bốn ô diễn giải + chủ đề, nguồn."""
+    L = ["| # | %s | Chủ đề và nguồn |" % " | ".join(DG.HANG_BANG), "|---|%s---|" % ("---|" * len(DG.HANG_BANG))]
+    for g in kts:
+        m, cds = g.chinh, sorted({x.slug for x in g.muc})
+        L.append("| %d | %s | %s%s<br>%s%s |" % (
+            g.hang, " | ".join(DG.o_bang(dien_giai(m))), _ds_lien_ket(cds[:so_chu_de]),
+            (" và %d chủ đề khác" % (len(cds) - so_chu_de)) if len(cds) > so_chu_de else "", _nguon_md(m), (" (%s)" % _o(m.nam, 12)) if m.nam else ""))
     return L
 
 
-def _tom_tat_loai(kts: list, chu_de: list) -> list:
-    so_muc = {k: 0 for k in THU_TU_LOAI}
-    tt = {k: 0 for k in TRANG_THAI_THU_TU}
-    for cd in chu_de:
-        for m in cd.muc:
-            lo = phan_loai(m)
-            tt[trang_thai(m, lo)] += 1
-            for x in lo:
-                so_muc[x] += 1
-    so_kt = {k: sum(1 for g in kts if k in g.loai) for k in THU_TU_LOAI}
-    L = ["| Loại | Số mục (mọi chủ đề) | Số khoảng trống (gộp theo vấn đề con) |", "|---|---|---|"]
-    for k in THU_TU_LOAI:
-        L.append("| %s %s | %d | %d |" % (LOAI[k][0], LOAI[k][1], so_muc[k], so_kt[k]))
-    L.extend(["", "Không phải khoảng trống: %s %d mục đã đủ rõ để áp dụng · %s %d mục đã khá rõ là chưa/không nên đổi thực hành · "
-              "%s %d mục cân nhắc/không phân hạng." % (KHAC["ro"][0], tt["ro"], KHAC["ro_khong"][0], tt["ro_khong"],
-                                                       KHAC["khac"][0], tt["khac"])])
-    return L
+def _ten_ngan(cau_hoi: str) -> str:
+    """Tên bệnh trong câu hỏi của chủ đề: phần đứng trước dấu «—», «:», «(» đầu tiên."""
+    t = re.split(r"\s+[—–-]\s+|[:(…]", re.sub(r"\*+", "", cau_hoi), maxsplit=1)[0].strip(" .,;")
+    return t if len(t) <= 70 else t[:70].rsplit(" ", 1)[0] + "…"
 
 
-def _chu_thich_cach_doc() -> list:
-    return ["**Cách đọc.** Mỗi chủ đề là một VẤN ĐỀ lâm sàng (câu hỏi của dashboard); mỗi mục là một vấn đề con có PICO và nguồn. "
-            "Phân loại đọc đúng các trường có cấu trúc:",
-            "- %s **%s** — «Áp dụng ngay» + mức Cao/Trung bình." % KHAC["ro"],
-            "- %s **%s** — «Chưa đủ thay đổi» + mức Cao/Trung bình: chứng cứ đủ chắc rằng chưa/không có lợi. Không phải khoảng trống."
-            % KHAC["ro_khong"],
-            "- %s **%s** — «Chưa đủ thay đổi» với mức Thấp/Rất thấp/không phân hạng, hoặc dashboard tự ghi chứng cứ chưa đủ."
-            % LOAI["chua_du"][:2],
-            "- %s **%s** — «Cân nhắc» với mức Thấp/Rất thấp, 95%% CI cắt qua mốc không khác biệt, hoặc dashboard tự ghi chứng cứ "
-            "chưa đủ." % LOAI["bat_dinh"][:2],
-            "- %s **%s** — «Áp dụng ngay» mà mức Thấp/Rất thấp (căn cứ chuẩn mực ghi kèm)." % LOAI["ap_dung_yeu"][:2],
-            "- %s **%s** — theo sổ rút bài (bất đối xứng)." % LOAI["rut"][:2],
-            "- %s **%s** — «Không phân hạng» là nguồn không cấp mức, KHÔNG có nghĩa là yếu." % KHAC["khac"],
-            "- Lệch quyết định giữa các chủ đề cùng trích MỘT nguồn: xem [[Lệch giữa các chủ đề]]. Một guideline chứa nhiều khuyến "
-            "cáo khác nhau, nên lệch theo nguồn tự nó KHÔNG phải khoảng trống.",
-            "- Một khoảng trống = một vấn đề con (cùng nguồn, tiêu đề gần trùng); mục chép sang nhiều chủ đề được gộp.",
-            ""]
+def _ten_nhom(cds: list) -> str:
+    """Tên nhóm bằng TÊN BỆNH (chủ đề nhiều khuyến cáo nhất), thay «Nhóm 19 · 5 chủ đề»."""
+    ten = [_ten_ngan(c.cau_hoi) for c in sorted(cds, key=lambda c: (-len(c.muc), c.slug))[:2]]
+    du = len(cds) - len(ten)
+    return "; ".join(ten) + ((" và %d chủ đề khác" % du) if du > 0 else "")
 
 
 def trang_tong_quan(chu_de: list, kts: list) -> list:
     """Thân trang «01 Chỉ mục/Bản đồ vấn đề và khoảng trống» (không gồm khung YAML)."""
-    so_muc = sum(len(cd.muc) for cd in chu_de)
+    dem = {k: 0 for k in TRANG_THAI_THU_TU}
+    for cd in chu_de:
+        for k, v in _dem_trang_thai(cd).items():
+            dem[k] += v
     L = ["# %s" % TEN_TRANG,
-         "Từ các VẤN ĐỀ lâm sàng (câu hỏi của từng chủ đề) và TRÍCH DẪN của chúng: chỗ nào đã đủ rõ để áp dụng, chỗ nào còn chưa rõ, "
-         "khoảng trống nào nên ưu tiên. Đo trên %d chủ đề hiện hành · %d mục chứng cứ. Sinh tự động, một chiều — chỉ trình bày lại "
-         "dữ liệu dashboard đã qua cổng, không đổi quyết định hay mức chứng cứ. Khung đề xuất nghiên cứu và chứng cứ ứng viên: "
-         "[[%s]]. %s." % (len(chu_de), so_muc, TEN_TRANG_DE_XUAT, CUNG_CO_KIEM_CHUNG), ""]
-    L.extend(_chu_thich_cach_doc())
-    L.extend(["## Toàn kho theo loại", ""] + _tom_tat_loai(kts, chu_de) + [""])
-    L.extend(["## %d khoảng trống ưu tiên cao nhất" % min(TOP_TONG_QUAN, len(kts)), "",
-              "Điểm = loại nặng nhất + số chủ đề cùng nêu + dashboard tự ghi thiếu chứng cứ + đề tài nghiên cứu trích + có ứng viên "
-              "mới hơn − nguồn không phân hạng − căn cứ chuẩn mực − mục theo dõi (bảng điểm đầy đủ ở [[%s]])." % TEN_TRANG_DE_XUAT, "",
-              "| Hạng (điểm) | Vấn đề con | Lý do khoảng trống | Tổng hợp chứng cứ | Quyết định · mức chứng cứ | Nguồn |",
-              "|---|---|---|---|---|---|"])
-    for g in kts[:TOP_TONG_QUAN]:
-        m = g.chinh
-        cds = sorted({x.slug for x in g.muc})
-        L.append("| %d (%d) | %s | %s | %s | %s | %s |" % (
-            g.hang, g.diem, _o(m.tieu_de), chu_loai(g.loai),
-            _ds_lien_ket(cds[:3]) + (" +%d" % (len(cds) - 3) if len(cds) > 3 else ""),
-            "%s · %s" % (DEC.get(m.dec, m.dec), GRADE.get(m.grade, m.grade)), _nguon_md(m)))
-    L.append("")
-    L.extend(["## Theo nhóm chủ đề", "",
-              "Nhóm lấy từ [[Bản đồ tổng quan]] (chủ đề chung nguồn). Mỗi sơ đồ: nhóm → câu hỏi của TỪNG chủ đề → số mục theo trạng "
-              "thái. Bấm tên chủ đề ở bảng dưới sơ đồ để mở bản đồ chi tiết (từng vấn đề con, PICO, mức, nguồn).", ""])
+         "Trang này trả lời hai câu hỏi: việc nào chứng cứ đã đủ chắc để làm, và câu hỏi lâm sàng nào chưa có lời giải chắc chắn nên phải "
+         "quyết định cùng từng người bệnh. Nội dung lấy từ %d khuyến cáo của %d chủ đề đang dùng. %s." % (
+             sum(dem.values()), len(chu_de), CUNG_CO_KIEM_CHUNG), "",
+         "## Chứng cứ của kho chắc đến đâu", "",
+         "| Tình trạng chứng cứ | Dùng thế nào khi khám | Số khuyến cáo |", "|---|---|---|"]
+    L += ["| %s | %s | %d |" % (ten, nghia, dem[k]) for k, ten, nghia in NGHIA_TRANG_THAI if dem[k]]
+    L += ["", "Hai chủ đề dùng cùng một nguồn mà quyết định khác nhau được nêu riêng ở [[Lệch giữa các chủ đề]].", "",
+          "## Câu hỏi lâm sàng chưa có lời giải chắc chắn", "",
+          "%d câu nên đọc trước, trong %d câu. Câu đứng trước là câu mà chứng cứ yếu nhất hoặc nhiều chủ đề cùng vướng; cách xếp ở [[%s]]." % (
+              min(TOP_TONG_QUAN, len(kts)), len(kts), TEN_TRANG_DE_XUAT), ""]
+    L += _bang_cau_hoi(kts[:TOP_TONG_QUAN], 3) + ["", DG.CACH_DOC, "",
+         "## Từng chủ đề đang chắc ở đâu, chưa chắc ở đâu", "",
+         "Mỗi bảng gồm các chủ đề dùng chung chứng cứ. Số trong ô là số khuyến cáo; ô trống nghĩa là không có. Bấm tên chủ đề để đọc từng "
+         "câu hỏi.", ""]
     theo_nhom: dict = {}
     for cd in chu_de:
         theo_nhom.setdefault(cd.nhom or "Chưa xếp nhóm", []).append(cd)
+    cot = [(k, ten) for k, ten, _ in NGHIA_TRANG_THAI if k in COT_TRANG_THAI and dem[k]]
     for ten in sorted(theo_nhom, key=lambda t: (t.startswith(("Riêng", "Chưa")), t)):
         cds = sorted(theo_nhom[ten], key=lambda c: c.slug)
-        tong = {k: 0 for k in TRANG_THAI_THU_TU}
-        for cd in cds:
-            for k, v in _dem_trang_thai(cd).items():
-                tong[k] += v
-        L.extend(["### %s · %d chủ đề" % (ten, len(cds)), "", _dong_dem(tong), "", so_do_nhom(ten, cds), "",
-                  "| Tổng hợp chứng cứ | Đủ rõ để áp dụng | Rõ là chưa/không nên đổi | Chưa đủ để đổi | Còn bất định | "
-                  "Áp dụng trên chứng cứ thấp | Nguồn rút/quan ngại |", "|---|---|---|---|---|---|---|"])
+        L += ["### %s" % ("Chủ đề chưa dùng chung chứng cứ với chủ đề nào" if ten.startswith(("Riêng", "Chưa")) else _ten_nhom(cds)), "",
+              "| Chủ đề | %s |" % " | ".join(t for _, t in cot), "|---|%s" % ("---|" * len(cot))]
         for cd in cds:
             d = _dem_trang_thai(cd)
-            L.append("| [[%s]] | %d | %d | %d | %d | %d | %d |" % (
-                cd.slug, d["ro"], d["ro_khong"], d["chua_du"], d["bat_dinh"], d["ap_dung_yeu"], d["rut"]))
+            L.append("| [[%s]] | %s |" % (cd.slug, " | ".join(str(d[k]) if d[k] else "" for k, _ in cot)))
         L.append("")
     return L
+
+
+def _muc_de_xuat(g: KhoangTrong, do_luc: str, ten_de_tai) -> list:
+    """Một câu hỏi nghiên cứu: đã biết gì, vì sao chưa chắc, nghiên cứu nào sẽ trả lời, có bài mới hơn nào cần đọc trước."""
+    m, d = g.chinh, dien_giai(g.chinh)
+    cds = sorted({x.slug for x in g.muc})
+    L = ["### %d. %s" % (g.hang, DG.md(d.cau_hoi)), "",
+         "- **Đã biết:** %s" % DG.o_da_biet(d),
+         "- **Vì sao chưa chắc:** %s" % (" ".join(DG.md(x) for x in d.vi_sao) or "—"),
+         "- **Kết quả sẽ làm đổi quyết định:** %s" % DG.md(d.doi_khi)]
+    if m.pico:
+        L.append("- **PICO theo hồ sơ:** %s" % " · ".join("**%s** %s" % (k, _o(v, 220)) for k, v in m.pico))
+    L += ["- **Thiết kế có thể làm** (gợi ý, chủ nhiệm đề tài chốt):"] + ["    - " + x for x in khung_de_xuat(g)]
+    L += ["- **Bài mới hơn nên đọc trước khi chọn câu hỏi này:**"] + ["    - " + x for x in nhan_ung_vien(g.ung_vien, do_luc)]
+    L.append("- **Chủ đề và nguồn:** %s%s · %s%s" % (
+        "; ".join("[[%s]]%s" % (x.slug, (" (%s)" % x.ma) if x.ma else "") for x in g.muc[:6]),
+        (" và %d chủ đề khác" % (len(cds) - 6)) if len(cds) > 6 else "", _nguon_md(m), (" (%s)" % _o(m.nam, 12)) if m.nam else ""))
+    if g.de_tai:
+        ten = [ten_de_tai(x) if ten_de_tai else None for x in g.de_tai]
+        L.append("- **Đề tài đang dùng nguồn này:** %s" % ", ".join(("[[%s]]" % t) if t else _o(x) for x, t in zip(g.de_tai, ten)))
+    return L + ["- *Vì sao xếp thứ %d: %s (%d điểm).*" % (g.hang, "; ".join(g.giai_thich), g.diem), ""]
 
 
 def trang_de_xuat(chu_de: list, kts: list, ung_vien: dict | None, ten_de_tai=None) -> list:
@@ -805,73 +681,34 @@ def trang_de_xuat(chu_de: list, kts: list, ung_vien: dict | None, ten_de_tai=Non
     da_tim = sum(1 for g in kts if g.ung_vien is not None)
     co = sum(1 for g in kts if _co_ung_vien(g.ung_vien))
     L = ["# %s" % TEN_TRANG_DE_XUAT,
-         "Khoảng trống chứng cứ của kho, xếp hạng bằng bảng điểm công khai; với các khoảng trống ưu tiên: phát biểu khoảng trống, "
-         "PICO nguyên văn, KHUNG ĐỀ XUẤT NGHIÊN CỨU theo luật và CHỨNG CỨ ỨNG VIÊN có thể giải quyết cho thực hành. Bản đồ: "
-         "[[%s]]. %s." % (TEN_TRANG, CUNG_CO_KIEM_CHUNG), "",
-         "> [!warning] Đây là gợi ý để bác sĩ chọn, KHÔNG phải đề cương hay khuyến cáo",
-         "> Khung đề xuất sinh theo luật cố định từ loại khoảng trống và thiết kế của nguồn; FINER khả thi/đạo đức là của PI; cỡ mẫu chỉ "
-         "tính ở G3 với effect size có nguồn. Chứng cứ ứng viên là CANDIDATE chưa thẩm định — không vào dashboard, không đổi quyết "
-         "định; muốn dùng cho bệnh nhân phải qua dây chuyền `cap-nhat-chung-cu-y-khoa` (cổng liêm chính, Cổng A/B nguyên vẹn).", ""]
-    if not isinstance(ung_vien, dict):
-        L.extend(["**Tìm chứng cứ ứng viên:** ⚪ chưa có lượt tìm — `python3 tools/tim_chung_cu_khoang_trong.py --ghi` (PubMed, miễn "
-                  "phí, không khoá; ứng viên tra rút bài bằng công cụ chuỗi 3 tầng).", ""])
+         "Trang này dành cho việc chọn đề tài nghiên cứu: các câu hỏi lâm sàng mà chứng cứ hiện có chưa trả lời được, nghiên cứu nào có thể "
+         "trả lời, và bài mới hơn cần đọc trước. Để khám bệnh, đọc [[%s]]. %s." % (TEN_TRANG, CUNG_CO_KIEM_CHUNG), "",
+         "> [!warning] Đây là gợi ý để chọn câu hỏi, KHÔNG phải đề cương hay khuyến cáo",
+         "> Thiết kế gợi ý sinh theo luật cố định từ loại nghiên cứu đang có. Bài mới hơn chưa được thẩm định: không dùng cho người bệnh và không "
+         "đổi quyết định nào trước khi qua dây chuyền cập nhật chứng cứ.", ""]
+    if isinstance(ung_vien, dict):
+        L += ["Lượt tìm bài mới hơn gần nhất: ngày %s, đã tìm cho %d câu hỏi, %d câu có bài mới hơn nguồn đang dùng." % (do_luc or "không rõ", da_tim, co), ""]
     else:
-        L.extend(["**Tìm chứng cứ ứng viên:** lượt ngày %s — %d khoảng trống đã tìm, %d có ứng viên mới hơn. Tìm lại: "
-                  "`python3 tools/tim_chung_cu_khoang_trong.py --ghi`." % (do_luc or "không rõ", da_tim, co), ""])
-    L.extend(["## Bảng điểm ưu tiên", "",
-              "| Thành phần | Điểm |", "|---|---|"]
-             + ["| %s %s (điểm gốc) | %d |" % (LOAI[k][0], LOAI[k][1], LOAI[k][2]) for k in THU_TU_LOAI]
-             + ["| Mỗi loại thêm | +%d |" % DIEM_THEM_LOAI, "| Có mục mức Rất thấp | +%d |" % DIEM_VLOW,
-                "| Dashboard tự ghi chứng cứ chưa đủ | +%d |" % DIEM_TU_NEU_THIEU,
-                "| Mỗi chủ đề khác cùng nêu vấn đề con (tối đa) | +1 (≤ +%d) |" % TRAN_DIEM_RONG,
-                "| Đề tài nghiên cứu của bác sĩ trích nguồn | +%d |" % DIEM_DE_TAI,
-                "| Đã thấy chứng cứ ứng viên mới hơn | +%d |" % DIEM_UNG_VIEN,
-                "| Mọi mục từ nguồn không phân hạng | −%d |" % TRU_KHONG_PHAN_HANG,
-                "| Áp dụng có căn cứ chuẩn mực | −%d |" % TRU_CHUAN_MUC,
-                "| Mục theo dõi (dự thảo / cơ quan quản lý) | −%d |" % TRU_THEO_DOI, ""])
-    L.append("## %d khoảng trống ưu tiên — khung đề xuất và chứng cứ ứng viên" % min(TOP_DE_XUAT, len(kts)))
-    L.append("")
+        L += ["⚪ Chưa có lượt tìm bài mới hơn nào; chạy `python3 tools/tim_chung_cu_khoang_trong.py --ghi` để tìm trên PubMed.", ""]
+    L += ["## %d câu hỏi nên xét trước" % min(TOP_DE_XUAT, len(kts)), ""]
     for g in kts[:TOP_DE_XUAT]:
-        m = g.chinh
-        cds = sorted({x.slug for x in g.muc})
-        L.append("### %d. %s" % (g.hang, _o(m.tieu_de, 140)))
-        L.append("")
-        L.append("- **Điểm %d** — %s" % (g.diem, "; ".join(g.giai_thich)))
-        L.append("- **Loại:** %s · phân loại G0: %s" % (" · ".join("%s %s" % LOAI[x][:2] for x in g.loai),
-                                                        ", ".join("`%s`" % x for x in g.loai_kt) or "—"))
-        L.append("- **Vấn đề (chủ đề):** %s" % "; ".join("[[%s]] (%s)" % (x.slug, x.ma or "mục %d" % x.idx) for x in g.muc[:6])
-                 + (" … +%d" % (len(g.muc) - 6) if len(g.muc) > 6 else ""))
-        L.append("- **Quyết định · mức · hiệu số:** %s · %s%s · nguồn %s%s" % (
-            DEC.get(m.dec, m.dec), GRADE.get(m.grade, m.grade), (" · %s" % _o(m.hieu_so, 80)) if m.hieu_so else "", _nguon_md(m),
-            (" (%s)" % _o(m.nam, 12)) if m.nam else ""))
-        pb = phat_bieu(g)
-        if pb:
-            L.append("- **Phát biểu khoảng trống:** %s" % pb)
-        if m.pico:
-            L.append("- **PICO (nguyên văn dashboard):** %s" % " · ".join("**%s** %s" % (k, _o(v, 160)) for k, v in m.pico))
-        L.append("- **Khung đề xuất nghiên cứu (gợi ý theo luật — PI chốt):**")
-        L.extend("    - " + x for x in khung_de_xuat(g))
-        L.append("- **Chứng cứ ứng viên có thể giải quyết** (CANDIDATE, chưa thẩm định):")
-        L.extend("    - " + x for x in nhan_ung_vien(g.ung_vien, do_luc))
-        L.append("    - Đưa vào thực hành: dây chuyền `cap-nhat-chung-cu-y-khoa` cho %s → bản nối tiếp qua cổng." % _ds_lien_ket(cds[:2]))
-        if g.de_tai:
-            ten = [ten_de_tai(x) if ten_de_tai else None for x in g.de_tai]
-            L.append("- **Đề tài nghiên cứu trích nguồn này:** %s" % ", ".join(("[[%s]]" % t) if t else _o(x) for x, t in zip(g.de_tai, ten)))
-        L.append("")
-    L.extend(["## Toàn bộ khoảng trống (%d)%s" % (len(kts), (" — %d đầu" % TOP_BANG_DAY_DU) if len(kts) > TOP_BANG_DAY_DU else ""), "",
-              "| Hạng (điểm) | Vấn đề con | Lý do khoảng trống | Tổng hợp chứng cứ | Quyết định · mức chứng cứ | Nguồn |",
-              "|---|---|---|---|---|---|"])
-    for g in kts[:TOP_BANG_DAY_DU]:
-        m = g.chinh
-        cds = sorted({x.slug for x in g.muc})
-        L.append("| %d (%d) | %s | %s | %s | %s | %s |" % (
-            g.hang, g.diem, _o(m.tieu_de), chu_loai(g.loai),
-            _ds_lien_ket(cds[:2]) + (" +%d" % (len(cds) - 2) if len(cds) > 2 else ""),
-            "%s · %s" % (DEC.get(m.dec, m.dec), GRADE.get(m.grade, m.grade)), _nguon_md(m)))
+        L += _muc_de_xuat(g, do_luc, ten_de_tai)
+    con = kts[TOP_DE_XUAT:TOP_BANG_DAY_DU]
+    if con:
+        L += ["## Các câu hỏi tiếp theo", ""] + _bang_cau_hoi(con, 2) + [""]
     if len(kts) > TOP_BANG_DAY_DU:
-        L.extend(["", "*Còn %d khoảng trống điểm thấp hơn — xem mục «%s» trong từng ghi chú chủ đề.*" % (len(kts) - TOP_BANG_DAY_DU, TEN_MUC)])
-    L.append("")
-    return L
+        L += ["*Còn %d câu hỏi khác, đọc ở mục «%s» trong từng ghi chú chủ đề.*" % (len(kts) - TOP_BANG_DAY_DU, TEN_MUC), ""]
+    return L + ["## Cách xếp thứ tự", "",
+                "Thứ tự chỉ để chọn việc đọc trước; điểm không nói gì về độ mạnh của chứng cứ hay mức nên làm.", "",
+                "| Yếu tố | Điểm |", "|---|---|"] + [
+                "| %s | %d |" % (LOAI[k][1], LOAI[k][2]) for k in THU_TU_LOAI] + [
+                "| Thuộc thêm một loại ở trên | +%d |" % DIEM_THEM_LOAI, "| Có khuyến cáo mức rất thấp | +%d |" % DIEM_VLOW,
+                "| Hồ sơ tự ghi chứng cứ chưa đủ | +%d |" % DIEM_TU_NEU_THIEU,
+                "| Mỗi chủ đề khác cùng vướng câu hỏi này | +1, tối đa +%d |" % TRAN_DIEM_RONG,
+                "| Đề tài nghiên cứu đang dùng nguồn | +%d |" % DIEM_DE_TAI, "| Đã thấy bài mới hơn | +%d |" % DIEM_UNG_VIEN,
+                "| Mọi nguồn đều không ghi mức chứng cứ | −%d |" % TRU_KHONG_PHAN_HANG,
+                "| Nên làm, có căn cứ chuẩn mực | −%d |" % TRU_CHUAN_MUC,
+                "| Dự thảo hoặc đang chờ cơ quan quản lý | −%d |" % TRU_THEO_DOI, ""]
 
 
 # ───────────────────────────── tệp ứng viên (state) ─────────────────────────────

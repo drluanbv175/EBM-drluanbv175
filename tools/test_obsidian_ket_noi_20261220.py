@@ -206,7 +206,7 @@ def test_o_trang_thai_dung_phan_loai_cua_lop_khoang_trong_va_dau_ra():
     kq = K.dung_lop([v], [], thu_muc=TM)
     c = _hop_le(kq.canvas_lap_luan[v.ten])
     ids = {n["id"]: n for n in c["nodes"]}
-    th, etd, mo = _nut(c, "## ⑥ Thực hành hôm nay"), _nut(c, "## ⑥ Cân nhắc lợi – hại"), _nut(c, "## ⑥ Câu hỏi còn mở")
+    th, etd, mo = _nut(c, "## ⑥ Thực hành hôm nay"), _nut(c, "## ⑥ Cân nhắc lợi – hại"), _nut(c, "## ⑥ Chỗ chứng cứ chưa chắc")
 
     def ra_cua(o):
         return {ids[e["toNode"]]["text"].split("\n")[0] for e in c["edges"] if e["fromNode"] == o["id"]}
