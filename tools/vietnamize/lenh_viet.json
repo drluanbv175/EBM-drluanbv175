@@ -151,9 +151,9 @@
     "than": "File dữ liệu: **$ARGUMENTS**\n\nGọi agent `quan-ly-du-lieu` dựng từ điển dữ liệu, đối chiếu đặc tả biến của `bien-so-nghien-cuu` khi đề tài đã có; biến mã hoá không rõ nghĩa thì GẮN CỜ hỏi bác sĩ, không đoán. Chạy ngay khi nhận dữ liệu mới, trước khi phân tích. Chủ chuẩn theo CLAUDE.md §1.1 (plugin medsci/ARS/openmed đã gỡ 13/12/2026)."
   },
   "xoa-dau-vet-ai": {
-    "dich": "humanizer",
+    "dich": "hieu-dinh-song-ngu",
     "mo_ta": "Phát hiện và xoá dấu hiệu văn phong máy trong bản thảo, giữ nguyên nội dung khoa học",
-    "than": "Đoạn cần xử lý: **$ARGUMENTS**\n\nDùng kỹ năng `humanizer`. Không được đổi số liệu hay luận điểm — chỉ sửa cách diễn đạt. KHÔNG chạy trên nội dung y khoa đã qua cổng (làm lệch mệnh đề điều kiện — CLAUDE.md §1.1)."
+    "than": "Đoạn cần xử lý: **$ARGUMENTS**\n\nGọi agent `hieu-dinh-song-ngu`: tìm và sửa dấu hiệu văn phong máy (câu rỗng, từ đệm lặp, liệt kê ba vế, tính từ phóng đại). Không được đổi số liệu, trích dẫn hay luận điểm — chỉ sửa cách diễn đạt. KHÔNG chạy trên nội dung y khoa đã qua cổng (làm lệch mệnh đề điều kiện — CLAUDE.md §1.1). Chủ chuẩn theo CLAUDE.md §1.1 (plugin humanizer đã gỡ 22/12/2026)."
   },
   "tu-ra-bai": {
     "dich": "binh-duyet",
@@ -181,24 +181,24 @@
     "than": "Vấn đề lâm sàng cần cập nhật: **$ARGUMENTS**\n\nDùng kỹ năng `cap-nhat-chung-cu-y-khoa`, chạy trọn dây chuyền, KHÔNG hỏi từng bước.\n\n## Sau khi dựng xong dashboard — MỘT lệnh duy nhất\n\n```bash\npython3 tools/xuat_goi_cap_nhat.py <dashboard>.html --online\n```\n\nSinh đồng thời **năm** sản phẩm từ CÙNG khối `DATA`, nên không bản nào tụt phiên bản:\n① dashboard (đã qua cổng liêm chính) · ② bản đọc · ③ bản Word `.docx` (bản lưu trữ chuẩn) ·\n④ Word dạng HTML (đọc thẳng trong khung chat) · ⑤ **PDF giữ màu** huy hiệu mức chứng cứ.\n\nRồi chạy tiếp: `tools/drug_safety_scan.py` nếu có thuốc cho người cao tuổi/đa thuốc, và\n`tools/build_library.py add <dashboard>.html` để tích lũy vào chỉ mục tra cứu.\n\n**KHÔNG tự chạy `EBM_MASTER/tools/sync_all.py`** — chỉ khi bác sĩ yêu cầu riêng.\n\n## Xong thì mở luôn cho bác sĩ\n\nGửi cả năm file bằng SendUserFile — `display:\"render\"` cho dashboard, bản đọc,\nWord-dạng-HTML và PDF; `.docx` đính kèm để tải. Đừng bắt bác sĩ tự tìm trong thư mục.\n\nCổng liêm chính LUÔN chạy (thiếu `--online` thì chạy phần ngoại tuyến): lỗi cứng thật —\nkhoá summary lạ, nguồn đã rút, `decision='apply'` trên chứng cứ yếu — thì CHẶN XUẤT (mã 3).\nChỉ khi cổng chưa kết luận được (mạng, hoặc thiếu `--online`) mới vẫn xuất, và bản Word tự hạ\ncâu chữ thành \"CẦN xác minh\".\nMọi khẳng định kèm PMID/DOI; KHÔNG PII. Cần bác sĩ kiểm chứng."
   },
   "gop-tron-goi": {
-    "dich": "ma-end-to-end",
-    "mo_ta": "Chạy TRỌN dây chuyền phân tích gộp meta-pipe: chủ đề → PICO → tìm → sàng lọc → trích xuất → thống kê → bản thảo",
-    "than": "Chủ đề phân tích gộp: **$ARGUMENTS**\n\nDùng kỹ năng `ma-end-to-end` của meta-pipe.\n\nBÁO TRƯỚC cho bác sĩ 3 điều rồi mới chạy:\n1. Máy này ĐÃ đủ công cụ chạy trọn dây chuyền: R 4.6.1 (kèm renv/meta/metafor), Quarto 1.10.18, pandoc 3.10, uv 0.12.1, Node 24. Nếu một chặng vẫn gãy, bản thay thế dùng được ngay: agent `meta-phan-tich` và `viet-ban-thao`.\n2. Dây chuyền này KHÔNG có cổng G0–G10 — đề tài chính thức nên đi qua agent `dieu-phoi-nghien-cuu`.\n3. Mọi kết quả vẫn cần bác sĩ kiểm chứng; không tự công bố."
+    "dich": "meta-phan-tich",
+    "mo_ta": "Chạy TRỌN một phân tích gộp: chủ đề → PICO → tìm → sàng lọc → trích xuất → gộp → bản thảo",
+    "than": "Chủ đề phân tích gộp: **$ARGUMENTS**\n\nLàm lần lượt bằng các agent chủ, mỗi chặng xong mới sang chặng sau:\n1. `cau-hoi-nghien-cuu` — PICO/PECO, kết cục chính, tiêu chuẩn chọn và loại.\n2. `tong-quan-y-van` — chiến lược tìm, sàng lọc, nguy cơ sai lệch, sơ đồ PRISMA.\n3. `trich-xuat-y-van` — bảng trích xuất từng nghiên cứu.\n4. `meta-phan-tich` — chọn mô hình, gộp, dị biệt, sai lệch công bố; CHỈ gộp khi đồng nhất lâm sàng và phương pháp hợp lý.\n5. `viet-ban-thao` — bản thảo theo PRISMA 2020.\n\nBÁO TRƯỚC cho bác sĩ 2 điều rồi mới chạy:\n1. Chuỗi này KHÔNG đi qua cổng G0–G10 — đề tài chính thức gọi agent `dieu-phoi-nghien-cuu`.\n2. Mọi kết quả vẫn cần bác sĩ kiểm chứng; không tự công bố.\n\nChủ chuẩn theo CLAUDE.md §1.1 (plugin meta-pipe đã gỡ 22/12/2026)."
   },
   "tim-chu-de-gop": {
-    "dich": "brainstorm-topic",
+    "dich": "khoang-trong-nghien-cuu",
     "mo_ta": "Động não tìm và gọt chủ đề cho một phân tích gộp, trước khi chốt câu hỏi nghiên cứu",
-    "than": "Hướng quan tâm: **$ARGUMENTS**\n\nDùng kỹ năng `brainstorm-topic` của meta-pipe. Sau khi chốt được chủ đề, chuyển sang `/dat-cau-hoi-nghien-cuu` (cổng G0) để có PICO đạt chuẩn."
+    "than": "Hướng quan tâm: **$ARGUMENTS**\n\nGọi agent `khoang-trong-nghien-cuu`: liệt kê 3–5 chủ đề gộp khả thi, mỗi chủ đề nêu tổng quan đã có (PMID/DOI, năm), số nghiên cứu gốc ước chừng và điều còn thiếu. Sau khi chốt được chủ đề, chuyển sang `/dat-cau-hoi-nghien-cuu` (cổng G0) để có PICO đạt chuẩn. Chủ chuẩn theo CLAUDE.md §1.1 (plugin meta-pipe đã gỡ 22/12/2026)."
   },
   "sang-loc-nghien-cuu": {
-    "dich": "ma-screening-quality",
+    "dich": "tong-quan-y-van",
     "mo_ta": "Sàng lọc tiêu đề/tóm tắt theo tiêu chuẩn chọn-loại và đánh giá nguy cơ sai lệch cho phân tích gộp",
-    "than": "Bộ tài liệu cần sàng lọc: **$ARGUMENTS**\n\nDùng kỹ năng `ma-screening-quality` của meta-pipe. Ghi rõ lý do loại của từng bài để dựng được sơ đồ PRISMA về sau."
+    "than": "Bộ tài liệu cần sàng lọc: **$ARGUMENTS**\n\nGọi agent `tong-quan-y-van` (phần sàng lọc và nguy cơ sai lệch). Ghi rõ lý do loại của từng bài để dựng được sơ đồ PRISMA về sau; công cụ nguy cơ sai lệch chọn đúng theo thiết kế (RoB 2, ROBINS-I V2, QUADAS-3). Chủ chuẩn theo CLAUDE.md §1.1 (plugin meta-pipe đã gỡ 22/12/2026)."
   },
   "kiem-prisma": {
-    "dich": "ma-publication-quality",
+    "dich": "binh-duyet",
     "mo_ta": "Kiểm chất lượng mức tạp chí lớn: PRISMA/MOOSE, Hartung-Knapp, khoảng dự báo, bảng GRADE SoF",
-    "than": "Gói phân tích gộp cần kiểm: **$ARGUMENTS**\n\nDùng kỹ năng `ma-publication-quality` của meta-pipe. Đây là bước áp chót trước khi nộp; chạy sau khi đã có kết quả thống kê."
+    "than": "Gói phân tích gộp cần kiểm: **$ARGUMENTS**\n\nGọi agent `binh-duyet` đối chiếu từng mục PRISMA 2020 (hoặc MOOSE với nghiên cứu quan sát), rồi agent `thong-ke-vien-phan-bien` rà phần gộp: hiệu chỉnh Hartung-Knapp khi ít nghiên cứu, khoảng dự báo, dị biệt, sai lệch công bố, bảng tóm tắt GRADE. Đây là bước áp chót trước khi nộp; chạy sau khi đã có kết quả thống kê. Chủ chuẩn theo CLAUDE.md §1.1 (plugin meta-pipe đã gỡ 22/12/2026)."
   },
   "lo-trinh-de-tai": {
     "dich": "",

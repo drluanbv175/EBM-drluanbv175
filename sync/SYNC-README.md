@@ -4,7 +4,7 @@ Có **2 môi trường tách biệt**, cơ chế đồng bộ khác nhau:
 
 | Môi trường | Là gì | Đồng bộ thế nào |
 |---|---|---|
-| **Cowork** (Claude Desktop) | Skills y khoa + harness bạn upload qua giao diện | **Tự động** qua tài khoản |
+| **Cowork** (Claude Desktop) | Skills y khoa bạn upload qua giao diện | **Tự động** qua tài khoản |
 | **Code** | Skill riêng trong `~/.claude/skills` | **Tự động** từ `sync/skills/` bằng liên kết + watcher |
 
 > ⚠️ **Hai nguồn chân lý song song — nay đã có làn đối chiếu (06/09/2026).**
@@ -109,10 +109,8 @@ Rồi mở `sync/plugin-manifest.json`, sửa `can_o_may` cho đúng Ý ĐỊNH 
 Skills của Cowork lưu trên **tài khoản Claude** (server), không phải file cục bộ.
 
 - Trên MacBook: cài **Claude Desktop**, **đăng nhập đúng tài khoản** đang dùng ở Windows.
-- Mọi custom Skill (25 skill y khoa, và harness nếu đã upload) sẽ tự kéo về.
+- Mọi custom Skill (skill y khoa) sẽ tự kéo về.
 - ⚠️ Sửa file manifest cục bộ là vô ích — app ghi đè từ server mỗi lần mở. Muốn thêm/sửa skill thì làm qua **giao diện Skills**, nó sẽ tự sync sang máy kia.
-
-> Lưu ý: trong Cowork, harness chỉ là phần hướng dẫn — binary + hooks ép quy trình KHÔNG chạy. Muốn đầy đủ thì dùng Code CLI (mục 2).
 
 ---
 
@@ -127,21 +125,12 @@ Cấu hình runtime vẫn nằm trên từng máy, nhưng skill riêng dùng li�
    bash "$HOME/OneDrive/Claude AI/sync/setup-claude-cli.sh"
    ```
    (Đường dẫn OneDrive trên Mac thường là `~/OneDrive` hoặc `~/Library/CloudStorage/OneDrive-Personal` — chỉnh lại cho đúng.)
-3. Script sẽ: clone/cập nhật harness, mirror skills → `~/.claude/skills`, agents → `~/.claude/agents`, và kiểm tra binary.
-4. Mở `claude` trong một thư mục git, gõ `/harness-plan`.
+3. Script liên kết bộ nhớ Claude với hub OneDrive (phần cài plugin claude-code-harness đã bỏ 22/12/2026 theo bác sĩ).
 
 ### Cập nhật về sau
 Trên macOS và Windows, nội dung skill đã có đi qua symlink/junction ngay lập tức. Hook `SessionStart` tự tạo liên kết cho skill mới. Trên Windows có thể chạy lại `link-skills.ps1` sau khi thêm thư mục mới nếu chưa mở phiên Claude/Codex.
 
 > ⚠️ Windows dùng **junction**, không phải symlink: `os.symlink` ném WinError 1314 khi máy chưa bật Developer Mode (đã đo trên chính máy này 17/08/2026). `tools/lien_ket_da_nen.py` chọn đúng cơ chế theo nền, và nhận diện junction bằng `os.path.isjunction` — `Path.is_symlink()` trả **False** cho junction, dùng nhầm thì mỗi lượt chạy lại đẻ thêm một bản `.bak`.
-
-> Nếu CLI trên máy đó hỗ trợ `/plugin`, có thể dùng cách "xịn" hơn:
-> ```
-> /plugin marketplace add Chachamaru127/claude-code-harness
-> /plugin install claude-code-harness@claude-code-harness-marketplace
-> /harness-setup
-> ```
-> Cách này tự bật cả hooks. Script ở trên là phương án thủ công khi /plugin không có.
 
 ---
 

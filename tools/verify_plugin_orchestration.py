@@ -40,6 +40,29 @@ CANONICAL_GATES = {"G2", "G4", "G5", "G8", "G9", "G10"}
 ROUTER_SOURCE = ROOT / "sync/skills/plugin-router-chatgpt"
 
 
+def loi_catalog_router(khai: set[str] | None, catalog: dict) -> list[str]:
+    """Đối chiếu catalog router với bộ PLUGIN_IDS đã đọc được.
+
+    ``None`` = KHÔNG ĐỌC ĐƯỢC khai báo ⇒ lỗi. Bộ RỖNG là khai báo hợp lệ từ 22/12/2026 (bốn plugin cuối đã gỡ theo bác sĩ);
+    khi đó catalog phải rỗng đúng như vậy."""
+    if khai is None:
+        return ["catalog router: khong doc duoc PLUGIN_IDS cua build_catalog.py"]
+    co = {str(item.get("plugin_id")) for item in catalog.get("plugins", [])}
+    dem: dict[str, int] = {}
+    for skill in catalog.get("skills", []):
+        dem[str(skill.get("plugin_id"))] = dem.get(str(skill.get("plugin_id")), 0) + 1
+    loi: list[str] = []
+    if co != khai:
+        loi.append(f"catalog router lech PLUGIN_IDS: thieu {sorted(khai - co)} · thua {sorted(co - khai)}")
+    rong = sorted(pid for pid in khai if dem.get(pid, 0) == 0)
+    if rong:
+        loi.append(f"catalog router bat thuong: plugin khong co skill nao: {rong}")
+    la = sorted(pid for pid in dem if pid not in khai)
+    if la:
+        loi.append(f"catalog router bat thuong: skill thuoc plugin ngoai PLUGIN_IDS: {la}")
+    return loi
+
+
 def _plugin_ids_router(build_catalog: Path) -> set[str] | None:
     """Đọc hằng `PLUGIN_IDS` của build_catalog.py bằng ast (không chạy mã); không đọc được ⇒ None."""
     try:
@@ -369,23 +392,7 @@ def verify() -> dict[str, Any]:
             # cấu trúc: catalog phủ ĐÚNG bộ PLUGIN_IDS của build_catalog.py và MỖI plugin có ≥ 1 skill — catalog bị cắt
             # cụt (thiếu plugin, plugin rỗng, lệch danh sách khai) vẫn đỏ.
             khai = _plugin_ids_router(ROUTER_SOURCE / "scripts/build_catalog.py")
-            co = {str(item.get("plugin_id")) for item in catalog.get("plugins", [])}
-            dem: dict[str, int] = {}
-            for skill in catalog.get("skills", []):
-                dem[str(skill.get("plugin_id"))] = dem.get(str(skill.get("plugin_id")), 0) + 1
-            if not khai:
-                errors.append("catalog router: khong doc duoc PLUGIN_IDS cua build_catalog.py")
-            else:
-                if co != khai:
-                    errors.append(
-                        f"catalog router lech PLUGIN_IDS: thieu {sorted(khai - co)} · thua {sorted(co - khai)}"
-                    )
-                rong = sorted(pid for pid in khai if dem.get(pid, 0) == 0)
-                if rong:
-                    errors.append(f"catalog router bat thuong: plugin khong co skill nao: {rong}")
-                la = sorted(pid for pid in dem if pid not in khai)
-                if la:
-                    errors.append(f"catalog router bat thuong: skill thuoc plugin ngoai PLUGIN_IDS: {la}")
+            errors.extend(loi_catalog_router(khai, catalog))
         except (OSError, json.JSONDecodeError) as exc:
             errors.append(f"catalog router JSON khong hop le: {exc}")
 

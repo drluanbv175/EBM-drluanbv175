@@ -13,6 +13,7 @@ build_catalog.py và fail-closed. Bằng chứng «đã gọi» là tệp đánh
 from __future__ import annotations
 
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -176,10 +177,57 @@ def test_doc_duoc_PLUGIN_IDS_that_cua_repo_va_moi_plugin_deu_co_trong_so_khai():
     biết» và nhánh bỏ qua không bao giờ kích hoạt (báo động giả quay lại)."""
     script = DB.DEFAULT_SOURCE / DB.ROUTER_NAME / "scripts" / "build_catalog.py"
     assert script.is_file(), f"nguồn router được git theo dõi phải có mặt ở mọi cây: {script}"
-    ids = DB.plugin_id_router(script)
+    ids = DB.doc_plugin_ids(script)
+    # 22/12/2026: bốn plugin cuối đã gỡ ⇒ bộ RỖNG hợp lệ; None = không đọc được mới là lỗi.
     # 24/10/2026: không khoá cứng số plugin (gỡ aipoch ⇒ 8) — canh hằng còn đọc được bằng ast và đúng dạng «tên@marketplace»
-    assert ids and all("@" in p for p in ids), f"không đọc được PLUGIN_IDS thật bằng ast: {ids}"
+    assert ids is not None and all("@" in p for p in ids), f"không đọc được PLUGIN_IDS thật bằng ast: {ids}"
     muc = json.loads(DB.SO_KHAI.read_text(encoding="utf-8"))["plugin"]
     chua_khai = [p for p in ids if not (isinstance(muc.get(p), dict) and isinstance(muc[p].get("can_o_may"), list)
                                         and muc[p]["can_o_may"])]
     assert not chua_khai, f"plugin router chưa khai `can_o_may` trong sổ khai: {chua_khai}"
+
+
+@pytest.mark.parametrize(("ma", "mong"), [
+    ("PLUGIN_IDS = ()\n", ()),
+    ("PLUGIN_IDS = ('a@x',)\n", ("a@x",)),
+    ("PLUGIN_IDS = tuple(['a@x'])\n", None),
+    ("PLUGIN_IDS = (1, 2)\n", None),
+    ("KHAC = ()\n", None),
+    ("def hong(:\n", None),
+])
+def test_khai_rong_khac_khong_doc_duoc(tmp_path, ma, mong):
+    """22/12/2026: khai RỖNG (đã gỡ hết) và KHÔNG ĐỌC ĐƯỢC là hai trạng thái — gộp lại thì che lúc hằng thành biểu thức động."""
+    script = tmp_path / "build_catalog.py"
+    script.write_text(ma, encoding="utf-8")
+    assert DB.doc_plugin_ids(script) == mong
+    assert DB.plugin_id_router(script) == (mong or ())
+
+
+def test_bo_plugin_rong_van_dung_catalog_that_ma_0(tmp_path, monkeypatch):
+    """Khai rỗng + máy không có plugin nào trong cache ⇒ build_catalog.py THẬT chạy, dựng catalog rỗng, mã 0 (hook không báo lỗi giả)."""
+    import shutil
+    source_root, _ = _dung(tmp_path, monkeypatch, cai=())
+    # Bản CÙNG CÂY với tệp test này: DB.DEFAULT_SOURCE luôn trỏ cây chính, ở worktree phụ là bản khác nhánh.
+    that = Path(__file__).resolve().parents[1] / "sync" / "skills" / DB.ROUTER_NAME / "scripts" / "build_catalog.py"
+    dich = source_root / DB.ROUTER_NAME / "scripts" / "build_catalog.py"
+    shutil.copy(that, dich)
+    dich.write_text(re.sub(r"(?ms)^PLUGIN_IDS = \(.*?\)\n", "PLUGIN_IDS = ()\n", dich.read_text(encoding="utf-8")), encoding="utf-8")
+    # `_dung(cai=())` đã ghi installed_plugins.json với bảng plugins rỗng; vắng HẲN tệp thì rebuild_router giữ catalog đã commit.
+    assert DB.rebuild_router(source_root, quiet=True) == 0
+    ra = json.loads((source_root / DB.ROUTER_NAME / "references" / "plugin-catalog.json").read_text(encoding="utf-8"))
+    assert ra["plugins"] == [] and ra["skills"] == []
+
+
+@pytest.mark.parametrize(("khai", "plugins", "skills", "loi"), [
+    (set(), [], [], None),                                        # khai rỗng, catalog rỗng: ĐẠT
+    (None, [], [], "khong doc duoc PLUGIN_IDS"),                  # không đọc được khai báo: đỏ dù catalog rỗng
+    (set(), ["a@x"], ["a@x"], "thua ['a@x']"),                    # khai rỗng mà catalog còn plugin đã gỡ
+    (set(), [], ["a@x"], "ngoai PLUGIN_IDS"),                     # skill mồ côi của plugin đã gỡ
+    ({"a@x"}, [], [], "thieu ['a@x']"),
+    ({"a@x"}, ["a@x"], [], "khong co skill nao"),
+    ({"a@x"}, ["a@x"], ["a@x"], None),
+])
+def test_cong_catalog_router_rong_hop_le_nhung_khong_doc_duoc_thi_do(khai, plugins, skills, loi):
+    import verify_plugin_orchestration as VP
+    ra = VP.loi_catalog_router(khai, {"plugins": [{"plugin_id": p} for p in plugins], "skills": [{"plugin_id": p} for p in skills]})
+    assert (ra == []) if loi is None else any(loi in d for d in ra), ra

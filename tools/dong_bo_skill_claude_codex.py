@@ -234,25 +234,31 @@ def _ten_may() -> str:
     return NM.ten_may()
 
 
-def plugin_id_router(script: Path) -> tuple[str, ...]:
-    """Danh sách plugin mà build_catalog.py đòi — đọc TĨNH hằng ``PLUGIN_IDS`` bằng ``ast``, không chạy mã của nó.
+def doc_plugin_ids(script: Path) -> tuple[str, ...] | None:
+    """Đọc TĨNH hằng ``PLUGIN_IDS`` của build_catalog.py bằng ``ast``, không chạy mã của nó.
 
-    Trả ``()`` khi không đọc được: không biết ≠ không thiếu — nơi gọi coi ``()`` là «không quyết được»
-    và KHÔNG bỏ qua gì (build_catalog.py vẫn chạy và tự fail-closed).
+    ``None`` = KHÔNG đọc được (không biết). ``()`` = khai RỖNG có chủ ý — hợp lệ từ 22/12/2026, khi bốn plugin cuối đã
+    gỡ theo bác sĩ. Hai trạng thái phải tách: gộp lại thì hoặc báo đỏ giả, hoặc che lúc hằng bị đổi thành biểu thức động.
     """
     try:
         cay = ast.parse(script.read_text(encoding="utf-8"))
     except (OSError, SyntaxError, UnicodeDecodeError, ValueError):
-        return ()
+        return None
     for nut in cay.body:
         if isinstance(nut, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "PLUGIN_IDS" for t in nut.targets):
             try:
                 gia_tri = ast.literal_eval(nut.value)
             except ValueError:
-                return ()
+                return None
             if isinstance(gia_tri, (tuple, list)) and all(isinstance(x, str) for x in gia_tri):
                 return tuple(gia_tri)
-    return ()
+    return None
+
+
+def plugin_id_router(script: Path) -> tuple[str, ...]:
+    """Danh sách plugin mà build_catalog.py đòi; ``()`` khi khai rỗng HOẶC không đọc được — cả hai đều không bỏ qua gì:
+    build_catalog.py vẫn chạy (khai rỗng thì dựng catalog rỗng, mã 0) và tự fail-closed."""
+    return doc_plugin_ids(script) or ()
 
 
 def plugin_thieu_tren_may(ids: tuple[str, ...]) -> list[str] | None:

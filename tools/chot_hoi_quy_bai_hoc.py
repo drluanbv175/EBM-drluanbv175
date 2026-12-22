@@ -4600,8 +4600,11 @@ def bh87_cloud_cai_plugin_theo_so_khai_khong_dung_may_that():
     so = json.loads(so_khai.read_text(encoding="utf-8"))
     m_tool = _nap(tool, "cpc_bh86")
     cloud = {k: m for k, m in so["plugin"].items() if "Cloud" in (m.get("can_o_may") or [])}
-    if not cloud:
-        return False, "sổ khai không có mục nào cần ở Cloud — quyết định 02/09 chưa được khai"
+    # 22/12/2026: bác sĩ gỡ nốt bốn plugin cài riêng («5 plugin chưa cài không có dùng và không cần thì loại bỏ cho tôi») ⇒
+    # không còn mục nào cần ở Cloud là khai báo HỢP LỆ. Vẫn canh: sổ khai đọc được, mục nào khai Cloud thì nguồn hợp lệ,
+    # và phần fixture dưới đây chứng minh bộ cài còn chạy đúng khi có mục cần.
+    if not so["plugin"]:
+        return False, "sổ khai plugin rỗng — mất dữ kiện ý định của mọi máy"
     for k, m in cloud.items():
         if (m.get("nguon") or {}).get("loai") not in m_tool.LOAI_HOP_LE:
             return False, f"{k}: cần ở Cloud mà nguon.loai không hợp lệ"
@@ -4830,13 +4833,13 @@ def bh88_cua_vao_nhac_truong_mo_cho_loi_bac_si_that():
     wi = importlib.import_module("orchestrator.worker_inventory")
     with tempfile.TemporaryDirectory() as td:
         home = Path(td)
-        d = home / ".claude/plugins/cache/humanizer/humanizer/9.9.9/skills/humanizer"
+        d = home / ".claude/plugins/cache/life-sciences/scvi-tools/9.9.9/skills/scvi-tools"
         d.mkdir(parents=True)
-        (d / "SKILL.md").write_text("---\nname: humanizer\n---\n", encoding="utf-8")
+        (d / "SKILL.md").write_text("---\nname: scvi-tools\n---\n", encoding="utf-8")
         cu = Path.home
         try:
             Path.home = staticmethod(lambda: home)          # type: ignore[assignment]
-            goc = wi.WorkerInventory().provider_roots["humanizer"]
+            goc = wi.WorkerInventory().provider_roots["bio-research"]  # humanizer đã gỡ 22/12/2026
         finally:
             Path.home = cu                                   # type: ignore[assignment]
     # .as_posix() — KHÔNG dùng str(): trên Windows str(Path) render bằng "\", nên so khớp
@@ -11306,7 +11309,7 @@ def bh141_router_thieu_plugin_ma_may_nay_khong_can_khong_bao_loi():
         DB = _nap(REPO / "tools" / "dong_bo_skill_claude_codex.py", "_dbskcc_bh140")
     except Exception as loi:  # noqa: BLE001
         return False, f"không nạp được tools/dong_bo_skill_claude_codex.py ({type(loi).__name__}: {loi})"
-    for ten in ("plugin_id_router", "plugin_thieu_tren_may", "plugin_thieu_ma_may_nay_khong_can", "_ten_may", "SO_KHAI"):
+    for ten in ("doc_plugin_ids", "plugin_id_router", "plugin_thieu_tren_may", "plugin_thieu_ma_may_nay_khong_can", "_ten_may", "SO_KHAI"):
         if not hasattr(DB, ten):
             return False, f"dong_bo_skill_claude_codex.py không còn `{ten}` — nhánh bỏ qua catalog đã bị gỡ (báo động giả quay lại)"
 
@@ -11354,11 +11357,12 @@ def bh141_router_thieu_plugin_ma_may_nay_khong_can_khong_bao_loi():
     script = REPO / "sync" / "skills" / DB.ROUTER_NAME / "scripts" / "build_catalog.py"
     if not script.is_file():
         return False, f"không thấy {script} — nguồn router được git theo dõi phải có ở mọi cây"
-    ids = DB.plugin_id_router(script)
+    ids = DB.doc_plugin_ids(script)
+    # 22/12/2026: bộ RỖNG hợp lệ (bốn plugin cuối đã gỡ); chỉ None = không đọc được mới là lỗi.
     # 24/10/2026: bỏ ngưỡng cứng «≥ 9» — số plugin router đổi theo quyết định của bác sĩ (gỡ aipoch ⇒ 8); điều cần canh là
     # hằng còn đọc được bằng ast (biểu thức động ⇒ rỗng) và mỗi mục đúng dạng «tên@marketplace».
-    if not ids or any("@" not in p for p in ids):
-        return False, (f"PLUGIN_IDS thật của build_catalog.py không còn đọc được bằng ast ({len(ids)} mục) — đổi thành "
+    if ids is None or any("@" not in p for p in ids):
+        return False, (f"PLUGIN_IDS thật của build_catalog.py không còn đọc được bằng ast ({ids}) — đổi thành "
                        "biểu thức động thì nhánh bỏ qua im lặng vô hiệu và báo động giả quay lại")
     try:
         muc = json.loads(DB.SO_KHAI.read_text(encoding="utf-8"))["plugin"]

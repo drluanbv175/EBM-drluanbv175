@@ -55,7 +55,7 @@ Quyền sở hữu canonical: `.claude/agents/_PLUGIN-ROUTING-CONTRACT.md` + `to
 | Khử định danh / PII | `quan-ly-du-lieu` + quy tắc KHÔNG PII | `deidentify*`, `openmed:*deident*` |
 | Ca lâm sàng | `dieu-phoi-lam-sang` (dừng Cổng A/B) | mọi skill lâm sàng của plugin |
 
-Ba luật nền: (1) plugin không bao giờ là chủ của việc có cổng — được gọi thì chỉ ở vai worker, đầu ra qua chủ chuẩn hoá rồi qua `tham-dinh-dau-ra`; (2) không có chủ trong bảng → hỏi bác sĩ, không tự chọn plugin; plugin bị cấm ghi `exports/*/approval_ledger*.json`, `study_meta.json`, `EBM_MASTER.json`; (3) `humanizer` KHÔNG chạy trên nội dung y khoa đã qua cổng (làm lệch mệnh đề điều kiện). Định tuyến skill plugin: `plugin-router-chatgpt`; aipoch + `dieu-phoi-aipoch` ĐÃ GỠ 24/10/2026. Không xây thêm router kiểu này cho plugin nhỏ.
+Ba luật nền: (1) plugin không bao giờ là chủ của việc có cổng — được gọi thì chỉ ở vai worker, đầu ra qua chủ chuẩn hoá rồi qua `tham-dinh-dau-ra`; (2) không có chủ trong bảng → hỏi bác sĩ, không tự chọn plugin; plugin bị cấm ghi `exports/*/approval_ledger*.json`, `study_meta.json`, `EBM_MASTER.json`; (3) KHÔNG gọt văn phong nội dung y khoa đã qua cổng (làm lệch mệnh đề điều kiện). Định tuyến skill plugin: `plugin-router-chatgpt`; plugin cài riêng ĐÃ GỠ hết 22/12/2026 (giữ MCP `pubmed-search`). Không xây thêm router kiểu này cho plugin nhỏ.
 
 ## 2. Đồng bộ nhiều nơi chạy (Mac · Windows · Cloud) → tầng 2 `dong-bo-may-cloud.md`
 - **Một lệnh cho tất cả:** `python3 tools/dong_bo_tat_ca.py [--ap-dung]` (làn ① an toàn là CỔNG CHẶN; KHÔNG tự commit/push).

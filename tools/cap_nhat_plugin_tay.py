@@ -3,7 +3,7 @@
 """
 cap_nhat_plugin_tay.py — Cập nhật các plugin mà nút "Update" của app KHÔNG làm được.
 
-VÌ SAO CẦN: các kho meta-pipe · pubmed-search (aipoch-medical-research ĐÃ GỠ 24/10/2026 theo bác sĩ) không kèm sẵn
+VÌ SAO CẦN: kho watermarks-remover (meta-pipe · pubmed-search ĐÃ GỠ 22/12/2026, aipoch 24/10/2026 theo bác sĩ) không kèm sẵn
 manifest plugin, nên phải khai vào Claude Code dưới dạng marketplace kiểu `directory`
 (trỏ vào một thư mục trên máy). Kiểu `directory` KHÔNG có nguồn từ xa, nên app không
 biết lấy bản mới ở đâu — bấm cập nhật cũng không có gì xảy ra. 11 marketplace còn lại
@@ -18,7 +18,7 @@ một đợt dọn đĩa) và aipoch mất luôn cache. Script tự phát hiện
 
 Chạy:  python3 tools/cap_nhat_plugin_tay.py            # cập nhật tất cả
        python3 tools/cap_nhat_plugin_tay.py --xem-truoc # chỉ xem, không đổi gì
-       python3 tools/cap_nhat_plugin_tay.py --chi meta-pipe
+       python3 tools/cap_nhat_plugin_tay.py --chi watermarks-remover
 """
 from __future__ import annotations
 
@@ -51,29 +51,8 @@ INSTALLED = thu_muc_cau_hinh(HOME) / "plugins" / "installed_plugins.json"
 BO_QUA_CHUNG = {".git", ".github", ".vscode", ".cline", ".codex", "tests", "node_modules"}
 
 CAU_HINH = {
-    "meta-pipe": {
-        "kho": "meta-pipe",
-        "url": "https://github.com/htlin222/meta-pipe",
-        "plugin_key": "meta-pipe@meta-pipe",
-        "bo_them": set(),
-        # None = giữ nguyên manifest viết tay trong kho (nó là file chưa track nên
-        # `git pull` không đụng tới)
-        "sinh_manifest": None,
-    },
-    "pubmed-search": {
-        "kho": "pubmed-search-mcp",
-        "url": "https://github.com/u9401066/pubmed-search-mcp",
-        "plugin_key": "pubmed-search@pubmed-search",
-        # giữ docs/ và scripts/ vì 10 skill có tham chiếu thật vào đó
-        "bo_them": {"memory-bank", "nginx", "copilot-studio"},
-        # kho mang 26 skill; chỉ 10 skill tra y văn là việc của bác sĩ, 16 skill còn lại
-        # (code-reviewer, git-precommit, test-generator…) là công cụ lập trình nội bộ
-        "giu_skill": {"pubmed-" + x for x in (
-            "quick-search", "pico-search", "systematic-search", "multi-source-search",
-            "fulltext-access", "paper-exploration", "export-citations",
-            "gene-drug-research", "research-chronicle", "mcp-tools-reference")},
-        "sinh_manifest": None,
-    },
+    # meta-pipe · pubmed-search ĐÃ GỠ 22/12/2026 (bác sĩ: «5 plugin chưa cài không có dùng và không cần thì loại bỏ cho
+    # tôi»): còn mục ở đây thì lượt cập nhật kế tiếp tự clone và cài lại. Máy chủ MCP pubmed-search (.mcp.json) là thứ khác.
     "watermarks-remover": {
         "kho": "watermarks-remover",
         "url": "https://github.com/guillaumemeyer/watermarks-remover",

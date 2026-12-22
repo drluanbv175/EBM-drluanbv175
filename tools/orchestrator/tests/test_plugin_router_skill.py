@@ -61,7 +61,8 @@ class TestPluginRouterSkill(unittest.TestCase):
         self.assertEqual(set(dem), khai)
         self.assertTrue(all(dem[plugin_id] >= 1 for plugin_id in khai))
         for da_go in ("academic-research-skills@academic-research-skills", "openmed-skills@openmed-skills",
-                      "medsci-project@medsci-skills"):
+                      "medsci-project@medsci-skills", "humanizer@humanizer", "meta-pipe@meta-pipe",
+                      "pubmed-search@pubmed-search", "claude-code-harness@claude-code-harness-marketplace"):
             self.assertNotIn(da_go, khai)
 
     def test_mendelian_request_khong_con_tro_toi_aipoch_da_go(self):
@@ -83,6 +84,8 @@ class TestPluginRouterSkill(unittest.TestCase):
         catalog bị lệch thật (đo được: academic-research-skills 17→4,
         pubmed-search 31→10 — hai lần cắt tỉa thật chưa từng tới catalog)."""
         module = load_catalog_module()
+        # Bộ thật RỖNG từ 22/12/2026 ⇒ dùng bộ giả hai plugin, nếu không phép thử này xanh rỗng.
+        module.PLUGIN_IDS = ("mau-a@kho-a", "mau-b@kho-b")
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             installed_path = root / "installed_plugins.json"
@@ -109,6 +112,21 @@ class TestPluginRouterSkill(unittest.TestCase):
 
         self.assertEqual({record.plugin_id for record in records}, set(module.PLUGIN_IDS))
         self.assertEqual(len(records), len(module.PLUGIN_IDS))
+
+    def test_khong_khai_plugin_nao_thi_khong_can_cache(self):
+        """22/12/2026: bộ rỗng ⇒ không đọc installed_plugins.json (máy vắng cache vẫn dựng được catalog rỗng, mã 0);
+        có khai mà cache vắng thì vẫn phải lỗi."""
+        module = load_catalog_module()
+
+        def cam_doc(installed_path=None):
+            raise RuntimeError("không được đọc cache khi không khai plugin")
+
+        module.read_claude_code_cache_plugins = cam_doc
+        module.PLUGIN_IDS = ()
+        self.assertEqual(module.load_plugin_records(), [])
+        module.PLUGIN_IDS = ("mau-a@kho-a",)
+        with self.assertRaises(RuntimeError):
+            module.load_plugin_records()
 
 
 if __name__ == "__main__":

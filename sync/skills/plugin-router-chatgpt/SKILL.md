@@ -22,6 +22,7 @@ description: "Điều phối yêu cầu rộng, mơ hồ hoặc nhiều bước 
 
    Trong môi trường không chạy được script, tra [plugin-catalog.md](references/plugin-catalog.md)
    và chỉ đọc đúng mục plugin liên quan.
+   Danh mục rỗng (từ 22/12/2026) nghĩa là hệ không còn plugin worker cài riêng: owner tự làm.
 4. Chọn skill hẹp nhất; không nạp toàn bộ catalog hoặc gọi tất cả worker cùng lúc.
 5. Trước khi giao việc, xác nhận worker hiện khả dụng. Nếu thiếu, owner tiếp tục bằng năng lực
    nội bộ và ghi `LOCAL_FALLBACK`; không giả vờ đã gọi plugin.
@@ -50,5 +51,5 @@ description: "Điều phối yêu cầu rộng, mơ hồ hoặc nhiều bước 
 
 - Plugin không được tự mở Cổng A/B/G, tự xác nhận IRB, khóa SAP/dữ liệu hoặc ký thay người.
 - Không coi “đã cài” là “đang khả dụng”; phải kiểm session/runtime hiện tại.
-- Không dùng `humanizer` để thay đổi số liệu, trích dẫn hoặc kết luận khoa học.
+- Không dùng công cụ chỉnh văn phong để thay đổi số liệu, trích dẫn hoặc kết luận khoa học.
 - Với y khoa/nghiên cứu: không PII, không bịa PMID/DOI/dữ liệu và luôn giữ mức bất định.

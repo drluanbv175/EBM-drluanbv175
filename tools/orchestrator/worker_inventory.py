@@ -77,9 +77,7 @@ class WorkerInventory:
 
         self.provider_roots = provider_roots or {
             "anthropic-skills": (ROOT / "sync/skills",) + duong("claude-cowork/anthropic-skills"),
-            "meta-pipe": duong("meta-pipe"),
-            "pubmed-search": duong("pubmed-search"),
-            "claude-code-harness": duong("claude-code-harness-marketplace/claude-code-harness"),
+            # meta-pipe · pubmed-search · claude-code-harness · humanizer ĐÃ GỠ 22/12/2026 theo bác sĩ.
             # SỬA 2026-09-03 (Workflow đối kháng đa-agent, phát hiện #10): đường cũ
             # "claude-cowork/bio-research" KHÔNG khớp khuôn marketplace/plugin của bất
             # kỳ plugin thật nào từng cài trên máy này (grep known_marketplaces.json/
@@ -96,7 +94,6 @@ class WorkerInventory:
             # sync/plugin-manifest.json). rglob() tự tìm SKILL.md ở BẤT KỲ độ sâu nào
             # bên dưới nên không cần biết tên thư mục con của từng skill.
             "bio-research": duong("life-sciences"),
-            "humanizer": duong("humanizer"),
         }
         if provider_roots is None:
             for ten in self.provider_roots:
