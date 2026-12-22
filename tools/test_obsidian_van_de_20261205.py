@@ -385,7 +385,7 @@ def test_trang_dung_thu_tu_va_thong_tin_chung_la_bang():
     _neo_trung(L)
     _bang_chuan(L)
     L7 = VD.trang(_v(etd=()), "Bệnh A")
-    assert [x for x in L7 if x.startswith("**Mục lục:** ")][0].count("](#") == 7, "không có EtD ⇒ mục lục không trỏ mục 8"
+    assert [x for x in L7 if x.startswith("**Mục lục:** ")][0].count("](#") == 8, "không có EtD ⇒ mục 8 vẫn có và nói rõ là không lập khung"
     _neo_trung(L7)
 
 

@@ -2998,8 +2998,15 @@ def tep_ket_noi(kq) -> dict[str, str]:
     return ra
 
 
-def tep_van_de(van_de: list, ten: dict, mo_hinh_ck: dict | None, co_lap_luan: bool = False) -> dict[str, str]:
-    """Các trang hồ sơ vấn đề ở «00 Vấn đề lâm sàng» (một trang mỗi chủ đề hiện hành)."""
+def ban_do_lien(van_de: list, ten: dict, chu_de=(), hub=None, ten_map: dict | None = None):
+    """Đích liên kết có thật trong vault cho chữ của trang vấn đề (`VD.BanDoLien`): thẻ khuyến cáo của mọi trang vấn đề, ghi chú chủ đề kể
+    cả bản cũ, hồ sơ nguồn theo PMID."""
+    return VD.BanDoLien(the={v.slug: (ten[v.slug], VD.the_theo_ma(v.muc)) for v in van_de}, chu_de=frozenset(chu_de),
+                        ho_so={h.pmid: ten_map[k] for k, h in (hub or {}).items() if h.pmid and k in (ten_map or {})})
+
+
+def tep_van_de(van_de: list, ten: dict, mo_hinh_ck: dict | None, co_lap_luan: bool = False, bd=None) -> dict[str, str]:
+    """Các trang hồ sơ vấn đề ở «00 Vấn đề lâm sàng» (một trang mỗi chủ đề hiện hành). `bd`: đích liên kết của cả vault (`ban_do_lien`)."""
     ten_ck = {c["ten"]: c["trang"] for c in (mo_hinh_ck or {}).get("chuyen_khoa") or [] if c.get("trang")}
     ra = {}
     van_de = VD.gan_lien_quan(van_de, ten) if hasattr(VD, "gan_lien_quan") else van_de
@@ -3007,7 +3014,7 @@ def tep_van_de(van_de: list, ten: dict, mo_hinh_ck: dict | None, co_lap_luan: bo
         L = [khung_yaml(VD.truong_yaml(v, PHIEN_BAN_KHUON)), ""]
         L.extend(VD.trang(v, ten[v.slug], ten_kt=KT.TEN_TRANG if KT is not None else "",
                           ten_de_xuat=KT.TEN_TRANG_DE_XUAT if KT is not None else "", ten_ck=ten_ck, ten_trang_dau=TEN_TRANG_DAU[:-3],
-                          lap_luan=KN.duong_lap_luan(THU_MUC_CHI_MUC, ten[v.slug]) if co_lap_luan else ""))
+                          lap_luan=KN.duong_lap_luan(THU_MUC_CHI_MUC, ten[v.slug]) if co_lap_luan else "", bd=bd))
         ra["%s/%s.md" % (VD.THU_MUC, ten[v.slug])] = "\n".join(L).rstrip() + "\n"
     return ra
 
@@ -3203,7 +3210,8 @@ def dung_ban_sao(cac_chu_de: list[ChuDe], khong: list[dict], nguon_rut: NguonRut
                    | ({KN.TEN_TRANG, KN.TEN_KIEM} if KN is not None else set()))
         vd_ten = VD.dat_ten(vd_ds, da_dung)
         co_kn = KN is not None and kt is not None
-        ra.update(tep_van_de(vd_ds, vd_ten, mo_hinh_ck, co_lap_luan=co_kn))
+        ra.update(tep_van_de(vd_ds, vd_ten, mo_hinh_ck, co_lap_luan=co_kn,
+                             bd=ban_do_lien(vd_ds, vd_ten, (cd.slug for cd in cac_chu_de), hub, ten_map)))
         van_de = (vd_ds, vd_ten)
     # Ghi chú chủ đề và hồ sơ nguồn dựng SAU trang vấn đề: chúng trỏ tới tên trang và thẻ khuyến cáo của trang đó (22/12/2026).
     vd_neo = neo_the(vd_ds, vd_ten) if van_de is not None else {}
@@ -3234,13 +3242,14 @@ def dung_ban_sao(cac_chu_de: list[ChuDe], khong: list[dict], nguon_rut: NguonRut
                            do_duoc_nguon=nguon is not None and nguon.kho is not None,
                            co_so_an_ban=nguon is None or nguon.co_so, co_vong=vong is not None and VKT is not None))
     ten_hien = ten_hien_chu_de(cac_chu_de, pb, vd_ten)
+    doi_may = VD.doi_ten_truong if VD is not None else (lambda t: t)
     if co_kn:
         # SAU tên trang vấn đề và tên hiển thị chủ đề, TRƯỚC khi đổi liên kết của trang đầu (để `[[Bản đồ kết nối chứng cứ]]` thành
         # liên kết Markdown như mọi lớp khác); thẻ canvas qua CÙNG cửa ra chữ với ghi chú .md
         kn_vd, kn_dt = vao_ket_noi(vd_ds, vd_ten, kt, de_tai if NC is not None else None, trich)
         ra.update(tep_ket_noi(KN.dung_lop(kn_vd, kn_dt, thu_muc=THU_MUC_CHI_MUC, ten_de_xuat=KT.TEN_TRANG_DE_XUAT,
                                           nhan_trang_thai={**{k: (x[0], x[1]) for k, x in KT.LOAI.items()}, **KT.KHAC},
-                                          chu=lambda t: TBC.chuan_hoa_md(gan_ten_lien_ket(t, ten_hien)))))
+                                          chu=lambda t: doi_may(TBC.chuan_hoa_md(gan_ten_lien_ket(t, ten_hien))))))
     # Liên kết tới hồ sơ nguồn cũng mang tên đọc được («Pitt B và cs., 2014 (PMID 24716680)»); thẻ canvas ở trên giữ mã cho gọn.
     ten_hien_md = {**ten_hien, **({ten_map[k]: NG.ten_hien_hub(ten_map[k], nguon.bai(h.pmid, h.doi)) for k, h in hub.items()
                                    if nguon.bai(h.pmid, h.doi)} if NG is not None and nguon is not None else {})}
@@ -3270,9 +3279,10 @@ def dung_ban_sao(cac_chu_de: list[ChuDe], khong: list[dict], nguon_rut: NguonRut
             for rel in SKT.ho_trang(duong_ho, ra):
                 ra[rel] = SKT.dong_dau(ra[rel], so_kt, day_du=rel in (DUONG_KHOANG_TRONG, DUONG_DE_XUAT))
     # CỬA RA CHUNG (chuẩn trình bày toàn hệ, 06/12/2026): MỌI ghi chú .md do hệ sinh — kể cả chữ viết cứng trong mã các mô-đun
-    # obsidian_* — qua `TBC.chuan_hoa_md` (chữ hoa nhấn mạnh ⇒ chữ thường in đậm, ngày ISO ⇒ dd/mm/yyyy), không sửa từng chuỗi.
+    # obsidian_* — qua `TBC.chuan_hoa_md` (chữ hoa nhấn mạnh ⇒ chữ thường in đậm, ngày ISO ⇒ dd/mm/yyyy), không sửa từng chuỗi. Tên trường
+    # và mã của dashboard ⇒ nhãn tiếng Việt cũng ở đây, SAU mọi luật nhận diện ghi chú theo chữ gốc (`TBC.the_muc`, `lech_muc_doc`).
     for rel in [k for k in ra if k.endswith(".md")]:
-        ra[rel] = gon_dong_trong(TBC.chuan_hoa_md(gan_ten_lien_ket(ra[rel], ten_hien_md)))
+        ra[rel] = gon_dong_trong(TBC.chuan_hoa_md(doi_may(gan_ten_lien_ket(ra[rel], ten_hien_md))))
     return ra
 
 
