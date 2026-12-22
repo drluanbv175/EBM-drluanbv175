@@ -99,6 +99,17 @@ def test_trung_lap_tep_mo_coi_chi_thanh_dong_khi_vuot_nguong():
     assert [x[1] for x in ra] == ["👤"] and ra[0][4]["goi"]["bon_tru"]["san_sang_quyet"] is True, ra
 
 
+def test_trung_lap_ban_ghi_cung_ma_thanh_mot_dong_san_sang_quyet():
+    """22/12/2026: 21 cặp bản ghi trùng do Sync không giác quan nào báo. Một dòng gộp, khai TQ-15, không sinh dòng 🤖 kèm."""
+    kq = _kq_trung()
+    kq["ban_ghi_trung"] = [[8101, 8103], [9921, 9950], [9922, 9951], [9923, 9952]]
+    dong = tdx.giac_quan_endnote_trung_lap(do_fn=lambda: (kq, "", False))
+    assert len(dong) == 1 and dong[0][:2] == (2, "👤") and dong[0][4] == {"tham_quyen": "TQ-15"}, dong
+    assert "4 bài có ≥ 2 bản ghi" in dong[0][2] and "#8101=#8103" in dong[0][2] and "…" in dong[0][2] and "hệ không xoá" in dong[0][2]
+    ra, _ = _nap("_ntd_ban_ghi_trung", "nguyen_tac_duyet.py").chuan_hoa(dong, hom_nay=dt.date(2026, 12, 22))
+    assert [x[1] for x in ra] == ["👤"] and ra[0][4]["goi"]["bon_tru"]["san_sang_quyet"] is True, ra
+
+
 def test_trung_lap_dong_nguoi_qua_ntd00_san_sang_quyet():
     """22/12/2026: hai dòng 👤 của giác quan này là GỠ DỮ LIỆU — khai TQ-15 và đủ bốn trụ NTD-00 (không sinh dòng 🤖
     «hoàn thiện gói duyệt» kèm theo). Lỗi đo trên hòm việc thật: dò chữ xếp vào TQ-10 rồi đòi «thao tác chỉ người làm»."""

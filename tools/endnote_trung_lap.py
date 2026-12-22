@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Báo TRÙNG LẶP trong thư viện EndNote (I6, 13/12/2026) — CHỈ ĐỌC, KHÔNG GỠ.
 
-Ba giác quan, đều đọc bản sao tạm của `sdb.eni` (`endnote_suc_khoe.ban_sao_csdl`) và tệp đính kèm trên đĩa:
+Năm giác quan, đều đọc bản sao tạm của `sdb.eni` (`endnote_suc_khoe.ban_sao_csdl`) và tệp đính kèm trên đĩa:
   ① NHÓM TRÙNG THEO MÃ BẢN GHI — hai/ nhiều nhóm có CÙNG tập mã bản ghi (recNum) dù tên khác nhau; nhóm trùng TÊN đã có chốt riêng
     (`endnote_suc_khoe.nhom_trung_ten`) và được in kèm để đủ bức tranh. Nhóm rỗng không tính là trùng nhau (mọi nhóm rỗng đều
     «giống nhau» — không phải tín hiệu). Thành viên không giải được ⇒ nhóm đó «không đo được», không bị coi là khác/giống.
@@ -9,8 +9,13 @@ Ba giác quan, đều đọc bản sao tạm của `sdb.eni` (`endnote_suc_khoe.
     với tệp khác (nội dung giống thì kích thước giống) ⇒ không đọc lại 4 GB mỗi lượt. Tệp là bản giữ chỗ OneDrive chưa tải
     (cờ SF_DATALESS) ⇒ KHÔNG đọc (đọc sẽ kéo tệp về) — đếm «không đo được». Cụm trùng báo theo MÃ BẢN GHI: cùng một PDF gắn
     vào ≥ 2 bản ghi (ứng viên bản ghi trùng) hoặc một bản ghi gắn hai bản giống hệt.
-  ③ TỆP MỒ CÔI (22/12/2026) — PDF nằm trong `<thư viện>.Data/PDF/` mà không bản ghi nào còn trỏ tới: thay tệp đính kèm thì EndNote
+  ③ LIÊN KẾT GÃY — EndNote còn ghi tệp đính kèm mà tệp không có trên đĩa.
+  ④ TỆP MỒ CÔI (22/12/2026) — PDF nằm trong `<thư viện>.Data/PDF/` mà không bản ghi nào còn trỏ tới: thay tệp đính kèm thì EndNote
     bỏ liên kết nhưng để tệp cũ lại trên đĩa. Chỉ đếm số tệp và dung lượng, không đọc nội dung; không đổi mã thoát.
+  ⑤ BẢN GHI TRÙNG MÃ ĐỊNH DANH (22/12/2026) — hai bản ghi cùng «Accession Number» (PMID, hoặc khoá EBM-TT) và đều còn trong thư viện.
+    Sync chạy khi EndNote đang kẹt giao dịch thì kéo về bản sao mới của bài vừa nạp; ①② không thấy vì bản sao không có PDF và nằm
+    lẻ trong nhóm. Thư viện thật 22/12/2026: 21 cặp như vậy từ 04/11, 15/12 và 16/12 mà không giác quan nào báo.
+Bản ghi đang ở THÙNG RÁC không tính ở ② và ⑤ (đã xử lý xong), nhưng tệp của nó vẫn KHÔNG phải tệp mồ côi (khôi phục được).
 
 Ranh giới: không ghi EndNote, không AppleScript, không xoá/dời/sửa tệp, không ghi state/ — chỉ in (`--json` cho máy đọc). Gỡ
 trùng là việc của bác sĩ trong EndNote (KN-03: hệ không có công cụ xoá). Không in tiêu đề/tên tệp — chỉ mã bản ghi, mã nhóm, băm
@@ -151,6 +156,27 @@ def tep_mo_coi(tep_theo_rec: dict[int, list[str]], thu_muc_pdf: Path, duong) -> 
     return {"so": so, "byte": byte}
 
 
+def doc_ma_dinh_danh(kn) -> tuple[list[tuple[int, str]], set[int]]:
+    """([(recNum, mã định danh)] của bản ghi CÒN trong thư viện, {recNum đang ở thùng rác})."""
+    con: list[tuple[int, str]] = []
+    rac: set[int] = set()
+    for r, tt, ma in kn.execute("SELECT id, trash_state, accession_number FROM refs ORDER BY id"):
+        if tt:
+            rac.add(int(r))
+        else:
+            con.append((int(r), str(ma or "").strip()))
+    return con, rac
+
+
+def ban_ghi_trung(con: list[tuple[int, str]]) -> list[list[int]]:
+    """Hàm THUẦN. Các cụm ≥ 2 mã bản ghi có CÙNG mã định danh khác rỗng; mã rỗng không phải tín hiệu trùng."""
+    gom: dict[str, list[int]] = {}
+    for rec, ma in con:
+        if ma:
+            gom.setdefault(ma, []).append(rec)
+    return sorted(sorted(ds) for ds in gom.values() if len(ds) >= 2)
+
+
 def doc_tep_dinh_kem(kn, chuan=None, sql_tep=None) -> dict[int, list[str]]:
     """{recNum: [đường dẫn tệp đính kèm]}; `chuan(file_path, file_type)` = `endnote_suc_khoe.duong_dan_file_res` (liên kết tuyệt
     đối EndNote lưu thiếu «/» đầu — 16/12/2026) — vắng ⇒ đường dẫn nguyên văn."""
@@ -171,15 +197,17 @@ def do(thu_vien: Path, sk, DBN) -> tuple[dict | None, str]:
         with sk.ban_sao_csdl(Path(thu_vien)) as kn:
             nhom = sk._doc_nhom_kn(kn)
             tep = doc_tep_dinh_kem(kn, getattr(sk, "duong_dan_file_res", None), getattr(sk, "sql_tep_dinh_kem", None))
+            con, rac = doc_ma_dinh_danh(kn)
     except Exception as e:  # noqa: BLE001 — cảm biến hỏng phải LỘ RA thành «không đo được»
         return None, "%s: %s" % (type(e).__name__, str(e)[:160])
     cum_nhom, khong_do = nhom_trung_thanh_vien(nhom)
     thu_muc_pdf = Path(thu_vien).with_suffix(".Data") / "PDF"
-    pdf = pdf_trung(tep, lambda rel: DBN.duong_tep(rel, thu_muc_pdf))
+    pdf = pdf_trung({r: ds for r, ds in tep.items() if r not in rac}, lambda rel: DBN.duong_tep(rel, thu_muc_pdf))
     pdf["mo_coi"] = tep_mo_coi(tep, thu_muc_pdf, lambda rel: DBN.duong_tep(rel, thu_muc_pdf))
-    return {"so_nhom": len(nhom), "nhom_trung_thanh_vien": cum_nhom, "nhom_khong_do_duoc": khong_do,
+    trung = ban_ghi_trung(con)
+    return {"so_nhom": len(nhom), "ban_ghi_trung": trung, "nhom_trung_thanh_vien": cum_nhom, "nhom_khong_do_duoc": khong_do,
             "nhom_trung_ten": sk.nhom_trung_ten(nhom), "pdf": pdf,
-            "ma": 1 if (cum_nhom or pdf["cum"]) else 0}, ""
+            "ma": 1 if (cum_nhom or pdf["cum"] or trung) else 0}, ""
 
 
 def in_bao_cao(kq: dict, ra=print) -> None:
@@ -206,6 +234,10 @@ def in_bao_cao(kq: dict, ra=print) -> None:
         mc = kq["pdf"]["mo_coi"]
         ra("④ Tệp mồ côi (nằm trong thư viện, không bản ghi nào trỏ tới): %s" % (
             "⚪ không đo được" if mc is None else "%d tệp · %d MB" % (mc["so"], mc["byte"] // 1048576)))
+    if "ban_ghi_trung" in kq:
+        ra("⑤ Bản ghi trùng mã định danh (còn trong thư viện): %d cụm" % len(kq["ban_ghi_trung"]))
+        for ds in kq["ban_ghi_trung"]:
+            ra("  • bản ghi %s" % " = ".join("#%d" % r for r in ds))
     ra("Không gỡ gì — gỡ trùng là việc bác sĩ làm trong EndNote. Cần bác sĩ kiểm chứng.")
 
 

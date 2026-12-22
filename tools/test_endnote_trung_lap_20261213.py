@@ -185,6 +185,54 @@ def test_do_tren_sdb_gia_chi_doc_va_khong_do_duoc(tmp_path):
     assert T.do(tv, SK, DBN)[0]["ma"] == 0
 
 
+def test_ban_ghi_trung_thuan_bo_ma_rong():
+    con = [(9, "111"), (3, "111"), (4, ""), (5, ""), (6, "222"), (7, "EBM-TT:X"), (8, "EBM-TT:X"), (10, "111")]
+    assert T.ban_ghi_trung(con) == [[3, 9, 10], [7, 8]], "cùng mã ⇒ một cụm; mã rỗng không phải tín hiệu trùng"
+    assert T.ban_ghi_trung([]) == []
+
+
+def test_ban_ghi_trung_tren_sdb_gia_khong_tinh_thung_rac(tmp_path):
+    """22/12/2026: 21 cặp bản sao do Sync (không PDF, nằm lẻ trong nhóm) mà ①② không thấy. Bản đã vào thùng rác không còn là việc,
+    kể cả PDF trùng của nó; nhưng tệp của nó không được thành «mồ côi» (bác sĩ còn khôi phục được bản ghi)."""
+    tv = tmp_path / "Lib.enl"
+    tv.write_bytes(b"enl")
+    sdb = tmp_path / "Lib.Data" / "sdb"
+    sdb.mkdir(parents=True)
+    pdf = tmp_path / "Lib.Data" / "PDF" / "9"
+    pdf.mkdir(parents=True)
+    (pdf / "x.pdf").write_bytes(b"P")
+    (pdf / "y.pdf").write_bytes(b"P")
+    kn = sqlite3.connect(sdb / "sdb.eni")
+    kn.executescript("""
+        CREATE TABLE refs (id INTEGER PRIMARY KEY, trash_state INTEGER, title TEXT, year TEXT, accession_number TEXT,
+                           electronic_resource_number TEXT);
+        CREATE TABLE groups (group_id INTEGER PRIMARY KEY, spec BLOB, members BLOB);
+        CREATE TABLE file_res (refs_id INTEGER, file_path TEXT, file_type INTEGER, file_pos INTEGER);
+    """)
+    kn.executemany("INSERT INTO refs VALUES (?,?,?,?,?,?)", [(5, 0, "A", "2026", "111", ""), (6, 0, "A", "2026", "111 ", ""),
+                                                              (7, 0, "B", "2026", "", ""), (8, 0, "C", "2026", "", "")])
+    kn.executemany("INSERT INTO file_res VALUES (?,?,?,?)", [(5, "9/x.pdf", 1, 0), (6, "9/y.pdf", 1, 0)])
+    kn.commit()
+    kq, loi = T.do(tv, SK, DBN)
+    assert loi == "" and kq["ban_ghi_trung"] == [[5, 6]] and kq["pdf"]["cum"] and kq["ma"] == 1, (loi, kq)
+    dong: list[str] = []
+    T.in_bao_cao(kq, ra=dong.append)
+    assert any(d.startswith("⑤ Bản ghi trùng mã định danh") and "1 cụm" in d for d in dong) and "  • bản ghi #5 = #6" in dong
+    kn.execute("UPDATE file_res SET file_path = '9/khac.pdf' WHERE refs_id = 6")      # chỉ còn trục ⑤
+    kn.commit()
+    (pdf / "y.pdf").rename(pdf / "khac.pdf")
+    (pdf / "khac.pdf").write_bytes(b"QQ")
+    chi_trung, _ = T.do(tv, SK, DBN)
+    assert chi_trung["pdf"]["cum"] == [] and chi_trung["ma"] == 1, "chỉ bản ghi trùng vẫn phải báo (mã 1)"
+    (pdf / "khac.pdf").write_bytes(b"P")
+    kn.execute("UPDATE refs SET trash_state = 1 WHERE id = 6")
+    kn.commit()
+    kn.close()
+    sau, _ = T.do(tv, SK, DBN)
+    assert sau["ban_ghi_trung"] == [] and sau["pdf"]["cum"] == [] and sau["ma"] == 0, "bản ở thùng rác không còn là việc"
+    assert sau["pdf"]["mo_coi"] == {"so": 0, "byte": 0}, "tệp của bản ở thùng rác không phải tệp mồ côi"
+
+
 def test_khong_co_lenh_ghi_hay_applescript_trong_dong_thi_hanh():
     thi_hanh = [d for d in (REPO / "tools" / "endnote_trung_lap.py").read_text(encoding="utf-8").splitlines()
                 if d.strip() and not d.strip().startswith("#")]
