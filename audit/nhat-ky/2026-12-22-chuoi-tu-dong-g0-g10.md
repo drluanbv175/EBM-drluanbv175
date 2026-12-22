@@ -20,11 +20,14 @@ trên bản sao hai đề tài C1a và BTM với dữ liệu giả, khoá ký gi
 | Kinh phí tự túc bị báo thiếu | đơn giá «–» bị đọc là ô trống | gạch ngang ở đơn giá là «không lập đơn giá»; ô trống vẫn là thiếu |
 | Nguồn chỉ có DOI không được kiểm rút bài | biên nhận A12 chỉ nhận PMID, chuỗi không gọi bộ kiểm theo mã | chuỗi tự gọi `kiem_rut_bai_trich_dan.py` trước khi mời ký và trước khi lắp gói; chưa kết luận được thì nêu ở chỗ ký |
 | G8 chặn C1a là «báo cáo kết quả chọn lọc» dù cùng một kết cục | so cả dấu ngoặc: «(biến X, Phần 3)» khác «(biến X), Phần 3» | dấu ngắt không tham gia so; chữ vẫn phải khớp liền mạch |
+| Gói G10 hỏi lại giả thuyết, kế hoạch phổ biến, tài liệu tiếng Việt | đề cương lắp cuối không đọc G0 và đề cương nộp do người viết | `quyet_dinh_da_chot.py` lấy từ hai nguồn đó; bản máy sinh không được làm nguồn |
+| Sửa ở nguồn rồi chạy lại vẫn báo G10 chưa đạt trên gói cũ | bước lắp gói chỉ canh ba tệp | canh mọi tài liệu và mã mà bộ lắp đọc |
 | Sổ trạng thái thiếu khối của cổng đã ký | khối do agent gõ tay | `clinical_checkpoint.py --noi-cong-da-ky` chép mốc từ sổ phê duyệt |
 
 **Kiểm hồi quy.** Test và sổ đột biến `config/dot_bien/chay-xuyen-suot-20261222.json`,
 `so-do-luong-tu-dong-20261222.json`, `de-xuat-g0-g1-20261222.json`, `g10-tu-lap-do-tuoi-khoa-20261222.json`,
-`noi-g8-g10-y-van-20261222.json` (repo y khoa).
+`noi-g8-g10-y-van-20261222.json`, `g10-lay-tu-de-cuong-nop-20261222.json` (repo y khoa). Đề tài BTM trên bản sao đã chạy
+trọn G5→G10 tới «mọi cổng đã khoá» (dữ liệu giả, khoá ký giả).
 
 **Bài học.** Test từng công cụ đều xanh trong khi chuỗi vẫn đứt ở chỗ NỐI: sau khi thêm một công cụ vào dây chuyền phải
 chạy trọn chuỗi trên bản sao đề tài thật, không chỉ chạy test của riêng công cụ đó.
