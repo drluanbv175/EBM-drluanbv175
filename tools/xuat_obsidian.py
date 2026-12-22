@@ -897,20 +897,49 @@ def cong_con_han(rec: dict | None, sha: str, sha_cong: str, bay_gio: dt.datetime
     return (bay_gio - luc).days < HAN_CONG_NGAY
 
 
+# Bước dọn trùng của hub (`EBM_MASTER/tools/dedupe.py`) dời bản dashboard cũ sang `EBM_MASTER/BACKUPS/duplicates_<ngày>/EBM-Dashboards__<tên>`.
+# Đợt dời trước mốc này đã rời vault từ lâu ⇒ không đưa trở lại.
+DOI_TRUNG_TU = "20261222"
+_RE_TEP_DA_DOI = re.compile(r"EBM-Dashboards__(WebDashboard_.+\d{8}\.html)")
+
+
+def tep_dashboard(goc: Path) -> dict[str, Path]:
+    """{tên tệp: đường dẫn} của mọi dashboard dựng vault: `EBM-Dashboards/` và bản cũ đã bị dọn trùng dời sang BACKUPS.
+
+    Đo 22/12/2026: dọn trùng dời 276/605 bản ⇒ chủ đề xuất còn 54%, vừa trên `NGUONG_GIAM`, nên vault trong OneDrive sẽ bị xoá một loạt
+    276 ghi chú, và `ngay_nguon_doi` mất lịch sử nên ngày của nguồn trông mới hơn thật. Bản đã dời CHỈ là lịch sử: phải có bản MỚI HƠN cùng
+    lát cắt còn ở `EBM-Dashboards/`, nên không bao giờ thành bản hiện hành."""
+    cac = {p.name: p for p in sorted((goc / "EBM-Dashboards").glob("WebDashboard_*.html"))}
+    moi_nhat: dict[str, str] = {}
+    for ten in cac:
+        moi_nhat[lat_cat(ten)] = max(moi_nhat.get(lat_cat(ten), ""), ngay_trong_ten(ten))
+    for thu_muc in sorted((goc / "EBM_MASTER" / "BACKUPS").glob("duplicates_*")):
+        if not DOI_TRUNG_TU <= thu_muc.name[len("duplicates_"):] <= "99999999":
+            continue
+        for p in sorted(thu_muc.glob("EBM-Dashboards__WebDashboard_*.html")):
+            m = _RE_TEP_DA_DOI.fullmatch(p.name)
+            if m and m[1] not in cac and ngay_trong_ten(m[1]) < moi_nhat.get(lat_cat(m[1]), ""):
+                cac[m[1]] = p
+    return dict(sorted(cac.items()))
+
+
+def la_ban_da_doi(tep: Path) -> bool:
+    return tep.parent.name.startswith("duplicates_")
+
+
 def thu_thap(goc: Path, nguon_cu: dict, bay_gio: dt.datetime, ham_cong=chay_cong) -> tuple[list[ChuDe], list[dict], dict]:
     """Đọc mọi dashboard; trả (các chủ đề ĐƯỢC xuất, danh sách KHÔNG xuất kèm lý do, bản ghi nguồn mới cho manifest)."""
     thu_muc = goc / "EBM-Dashboards"
-    cac_tep = sorted(thu_muc.glob("WebDashboard_*.html"))
     vd = thu_muc / "tools" / "verify_dashboard.py"
     sha_cong = sha16(vd.read_bytes()) if vd.exists() else ""
     buoc: list[dict] = []
-    for tep in cac_tep:
+    for ten, tep in tep_dashboard(goc).items():
         try:
             tho = tep.read_bytes()
         except OSError as e:
-            buoc.append({"tep": tep, "ten": tep.name, "loi": "không đọc được tệp: %s" % str(e)[:80]})
+            buoc.append({"tep": tep, "ten": ten, "loi": "không đọc được tệp: %s" % str(e)[:80]})
             continue
-        buoc.append({"tep": tep, "ten": tep.name, "sha": sha16(tho)})
+        buoc.append({"tep": tep, "ten": ten, "sha": sha16(tho)})
     can_cong = []
     for b in buoc:
         if "loi" in b:
@@ -923,6 +952,11 @@ def thu_thap(goc: Path, nguon_cu: dict, bay_gio: dt.datetime, ham_cong=chay_cong
             b["loi"] = "công cụ hỗ trợ/không có thẻ chứng cứ — không thuộc kho chứng cứ"
         elif la_mau_gia(data):
             b["loi"] = "dashboard giả/mẫu (placeholder) — không đưa vào kho lâm sàng"
+        elif la_ban_da_doi(b["tep"]) and (nguon_cu.get(b["ten"]) or {}).get("sha") == b["sha"] and nguon_cu[b["ten"]].get("cong_ma") is not None:
+            # Bản lịch sử không đổi một byte: giữ kết quả cổng lần đo cuối, kèm đúng ngày và đúng bản cổng đã đo. Đo lại ở BACKUPS sẽ báo đỏ
+            # giả vì cổng tìm sổ chữ ký rút bài cạnh tệp.
+            cu = nguon_cu[b["ten"]]
+            b["cong"] = {"ma": cu["cong_ma"], "loi": cu.get("cong_loi", []), "luc": cu.get("cong_luc"), "verify_sha": cu.get("verify_sha")}
         elif cong_con_han(nguon_cu.get(b["ten"]), b["sha"], sha_cong, bay_gio):
             b["cong"] = {"ma": nguon_cu[b["ten"]]["cong_ma"], "loi": nguon_cu[b["ten"]].get("cong_loi", []),
                          "luc": nguon_cu[b["ten"]]["cong_luc"]}
@@ -941,7 +975,8 @@ def thu_thap(goc: Path, nguon_cu: dict, bay_gio: dt.datetime, ham_cong=chay_cong
         rec = {"sha": b.get("sha", "")}
         cong = b.get("cong")
         if cong is not None:
-            rec.update({"cong_ma": cong["ma"], "cong_luc": cong["luc"], "cong_loi": cong.get("loi", []), "verify_sha": sha_cong})
+            rec.update({"cong_ma": cong["ma"], "cong_luc": cong["luc"], "cong_loi": cong.get("loi", []),
+                        "verify_sha": cong.get("verify_sha", sha_cong)})
         if b.get("loi"):
             khong.append({"tep": b["ten"], "ly_do": b["loi"]})
             rec["trang_thai"] = "khong-xuat"
@@ -3004,8 +3039,15 @@ def tep_ket_noi(kq) -> dict[str, str]:
     return ra
 
 
-def tep_van_de(van_de: list, ten: dict, mo_hinh_ck: dict | None, co_lap_luan: bool = False) -> dict[str, str]:
-    """Các trang hồ sơ vấn đề ở «00 Vấn đề lâm sàng» (một trang mỗi chủ đề hiện hành)."""
+def ban_do_lien(van_de: list, ten: dict, chu_de=(), hub=None, ten_map: dict | None = None):
+    """Đích liên kết có thật trong vault cho chữ của trang vấn đề (`VD.BanDoLien`): thẻ khuyến cáo của mọi trang vấn đề, ghi chú chủ đề kể
+    cả bản cũ, hồ sơ nguồn theo PMID."""
+    return VD.BanDoLien(the={v.slug: (ten[v.slug], VD.the_theo_ma(v.muc)) for v in van_de}, chu_de=frozenset(chu_de),
+                        ho_so={h.pmid: ten_map[k] for k, h in (hub or {}).items() if h.pmid and k in (ten_map or {})})
+
+
+def tep_van_de(van_de: list, ten: dict, mo_hinh_ck: dict | None, co_lap_luan: bool = False, bd=None) -> dict[str, str]:
+    """Các trang hồ sơ vấn đề ở «00 Vấn đề lâm sàng» (một trang mỗi chủ đề hiện hành). `bd`: đích liên kết của cả vault (`ban_do_lien`)."""
     ten_ck = {c["ten"]: c["trang"] for c in (mo_hinh_ck or {}).get("chuyen_khoa") or [] if c.get("trang")}
     ra = {}
     van_de = VD.gan_lien_quan(van_de, ten) if hasattr(VD, "gan_lien_quan") else van_de
@@ -3013,7 +3055,7 @@ def tep_van_de(van_de: list, ten: dict, mo_hinh_ck: dict | None, co_lap_luan: bo
         L = [khung_yaml(VD.truong_yaml(v, PHIEN_BAN_KHUON)), ""]
         L.extend(VD.trang(v, ten[v.slug], ten_kt=KT.TEN_TRANG if KT is not None else "",
                           ten_de_xuat=KT.TEN_TRANG_DE_XUAT if KT is not None else "", ten_ck=ten_ck, ten_trang_dau=TEN_TRANG_DAU[:-3],
-                          lap_luan=KN.duong_lap_luan(THU_MUC_CHI_MUC, ten[v.slug]) if co_lap_luan else ""))
+                          lap_luan=KN.duong_lap_luan(THU_MUC_CHI_MUC, ten[v.slug]) if co_lap_luan else "", bd=bd))
         ra["%s/%s.md" % (VD.THU_MUC, ten[v.slug])] = "\n".join(L).rstrip() + "\n"
     return ra
 
@@ -3209,7 +3251,8 @@ def dung_ban_sao(cac_chu_de: list[ChuDe], khong: list[dict], nguon_rut: NguonRut
                    | ({KN.TEN_TRANG, KN.TEN_KIEM} if KN is not None else set()))
         vd_ten = VD.dat_ten(vd_ds, da_dung)
         co_kn = KN is not None and kt is not None
-        ra.update(tep_van_de(vd_ds, vd_ten, mo_hinh_ck, co_lap_luan=co_kn))
+        ra.update(tep_van_de(vd_ds, vd_ten, mo_hinh_ck, co_lap_luan=co_kn,
+                             bd=ban_do_lien(vd_ds, vd_ten, (cd.slug for cd in cac_chu_de), hub, ten_map)))
         van_de = (vd_ds, vd_ten)
     # Ghi chú chủ đề và hồ sơ nguồn dựng SAU trang vấn đề: chúng trỏ tới tên trang và thẻ khuyến cáo của trang đó (22/12/2026).
     vd_neo = neo_the(vd_ds, vd_ten) if van_de is not None else {}
@@ -3240,13 +3283,14 @@ def dung_ban_sao(cac_chu_de: list[ChuDe], khong: list[dict], nguon_rut: NguonRut
                            do_duoc_nguon=nguon is not None and nguon.kho is not None,
                            co_so_an_ban=nguon is None or nguon.co_so, co_vong=vong is not None and VKT is not None))
     ten_hien = ten_hien_chu_de(cac_chu_de, pb, vd_ten)
+    doi_may = VD.doi_ten_truong if VD is not None else (lambda t: t)
     if co_kn:
         # SAU tên trang vấn đề và tên hiển thị chủ đề, TRƯỚC khi đổi liên kết của trang đầu (để `[[Bản đồ kết nối chứng cứ]]` thành
         # liên kết Markdown như mọi lớp khác); thẻ canvas qua CÙNG cửa ra chữ với ghi chú .md
         kn_vd, kn_dt = vao_ket_noi(vd_ds, vd_ten, kt, de_tai if NC is not None else None, trich)
         ra.update(tep_ket_noi(KN.dung_lop(kn_vd, kn_dt, thu_muc=THU_MUC_CHI_MUC, ten_de_xuat=KT.TEN_TRANG_DE_XUAT,
                                           nhan_trang_thai={**{k: (x[0], x[1]) for k, x in KT.LOAI.items()}, **KT.KHAC},
-                                          chu=lambda t: TBC.chuan_hoa_md(gan_ten_lien_ket(t, ten_hien)))))
+                                          chu=lambda t: doi_may(TBC.chuan_hoa_md(gan_ten_lien_ket(t, ten_hien))))))
     # Liên kết tới hồ sơ nguồn cũng mang tên đọc được («Pitt B và cs., 2014 (PMID 24716680)»); thẻ canvas ở trên giữ mã cho gọn.
     ten_hien_md = {**ten_hien, **({ten_map[k]: NG.ten_hien_hub(ten_map[k], nguon.bai(h.pmid, h.doi)) for k, h in hub.items()
                                    if nguon.bai(h.pmid, h.doi)} if NG is not None and nguon is not None else {})}
@@ -3276,9 +3320,10 @@ def dung_ban_sao(cac_chu_de: list[ChuDe], khong: list[dict], nguon_rut: NguonRut
             for rel in SKT.ho_trang(duong_ho, ra):
                 ra[rel] = SKT.dong_dau(ra[rel], so_kt, day_du=rel in (DUONG_KHOANG_TRONG, DUONG_DE_XUAT))
     # CỬA RA CHUNG (chuẩn trình bày toàn hệ, 06/12/2026): MỌI ghi chú .md do hệ sinh — kể cả chữ viết cứng trong mã các mô-đun
-    # obsidian_* — qua `TBC.chuan_hoa_md` (chữ hoa nhấn mạnh ⇒ chữ thường in đậm, ngày ISO ⇒ dd/mm/yyyy), không sửa từng chuỗi.
+    # obsidian_* — qua `TBC.chuan_hoa_md` (chữ hoa nhấn mạnh ⇒ chữ thường in đậm, ngày ISO ⇒ dd/mm/yyyy), không sửa từng chuỗi. Tên trường
+    # và mã của dashboard ⇒ nhãn tiếng Việt cũng ở đây, SAU mọi luật nhận diện ghi chú theo chữ gốc (`TBC.the_muc`, `lech_muc_doc`).
     for rel in [k for k in ra if k.endswith(".md")]:
-        ra[rel] = gon_dong_trong(TBC.chuan_hoa_md(gan_ten_lien_ket(ra[rel], ten_hien_md)))
+        ra[rel] = gon_dong_trong(TBC.chuan_hoa_md(doi_may(gan_ten_lien_ket(ra[rel], ten_hien_md))))
     return ra
 
 
@@ -3973,7 +4018,7 @@ def da_cu(vault: Path, goc: Path, bay_gio: dt.datetime) -> tuple[bool, str]:
         if van_tay_doi_chieu(goc) != (mf.get("doi_chieu") or {}).get("van_tay"):
             return True, "kết quả đối chiếu EndNote ↔ hệ ↔ Obsidian đã đổi"
     thu_muc = goc / "EBM-Dashboards"
-    cac = {p.name: p for p in thu_muc.glob("WebDashboard_*.html")}
+    cac = tep_dashboard(goc)
     nguon = mf.get("nguon") or {}
     if set(cac) != set(nguon):
         return True, "danh sách dashboard đổi (thêm/bớt)"
@@ -3985,7 +4030,7 @@ def da_cu(vault: Path, goc: Path, bay_gio: dt.datetime) -> tuple[bool, str]:
                 return True, "dashboard %s đã đổi" % ten
         except OSError:
             return True, "không đọc được %s" % ten
-        if nguon[ten].get("verify_sha") not in (None, sha_cong) and sha_cong:
+        if nguon[ten].get("verify_sha") not in (None, sha_cong) and sha_cong and not la_ban_da_doi(p):
             return True, "cổng liêm chính đã đổi"
     so = thu_muc / ".so-xac-minh-nguon.json"
     try:
@@ -4011,6 +4056,8 @@ def da_cu(vault: Path, goc: Path, bay_gio: dt.datetime) -> tuple[bool, str]:
         if vt_ng and vt_ng != (mf.get("trich_dan") or {}).get("van_tay"):
             return True, "kho trích dẫn PubMed, sổ ấn bản hướng dẫn hoặc sổ nguồn đã xét đã đổi"
     for ten, rec in nguon.items():
+        if la_ban_da_doi(cac[ten]):
+            continue                       # bản lịch sử: kết quả cổng không hết hạn (xem `thu_thap`)
         try:
             luc = dt.datetime.fromisoformat(str(rec.get("cong_luc")))
         except ValueError:

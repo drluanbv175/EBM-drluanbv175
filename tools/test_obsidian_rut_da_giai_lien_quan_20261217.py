@@ -211,10 +211,13 @@ def test_lien_quan_theo_nguon_chung_nguong_va_thu_tu():
     b = _vd_nguon("B", ["1", "2", "3"], "2026-12-15")
     c = _vd_nguon("C", ["4", "9"], "2026-10-01")
     d = _vd_nguon("D", ["1", "8"], "2026-12-01")     # chung 1 nguồn < ngưỡng 2
-    lq = VD.lien_quan([a, b, c, d])
+    e = _vd_nguon("E", ["77"], "2026-12-01")         # không chung nguồn nào
+    lq = VD.lien_quan([a, b, c, d, e])
     assert lq["A"] == (("B", 3),), "chỉ trang chung ≥ 2 nguồn; C chung 1, D chung 1"
-    assert lq["B"] == (("A", 3),) and lq["D"] == () and lq["C"] == ()
-    assert VD.lien_quan([d, c, b, a]) == lq, "tất định, không phụ thuộc thứ tự vào"
+    assert lq["B"] == (("A", 3),), "đã có trang đạt ngưỡng thì không kể trang chung 1 nguồn (D)"
+    # 22/12/2026: không trang nào đạt ngưỡng ⇒ nhận trang chung 1 nguồn thay vì bỏ trống (13 trang thật từng không có đường sang trang nào)
+    assert lq["C"] == (("A", 1),) and lq["D"] == (("A", 1), ("B", 1)) and lq["E"] == ()
+    assert VD.lien_quan([e, d, c, b, a]) == lq, "tất định, không phụ thuộc thứ tự vào"
 
 
 def test_trang_van_de_hien_lien_quan_va_danh_dau_moi_hon():
@@ -228,9 +231,9 @@ def test_trang_van_de_hien_lien_quan_va_danh_dau_moi_hon():
     assert "[[Bệnh A]]" in tb and "mới hơn trang này" not in tb, "trang cũ hơn không bị gắn «mới hơn»"
 
 
-def test_khong_lien_quan_thi_khong_in():
+def test_khong_lien_quan_thi_noi_ro():
     t = "\n".join(VD.trang(_v(), "Bệnh A"))
-    assert "Vấn đề liên quan" not in t
+    assert "**Vấn đề liên quan:** không có trang vấn đề nào khác dùng chung nguồn chứng cứ" in t and "Vấn đề lâm sàng liên quan (" not in t
 
 
 @pytest.mark.parametrize("giai, co_danger", [({("pmid", "41110921"): "rut-da-xem-xet"}, False), ({}, True)])

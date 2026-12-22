@@ -76,11 +76,16 @@ def bam_tep(p: Path) -> str:
 def pdf_trung(tep_theo_rec: dict[int, list[str]], duong, stat=os.stat, bam=bam_tep) -> dict:
     """`tep_theo_rec` {recNum: [`file_path` của `file_res`]} · `duong(file_path)` ⇒ đường dẫn thật hoặc None (dùng ĐÚNG luật ghép của
     `doi_chieu_ba_noi.duong_tep`: tương đối trong .Data/PDF, liên kết tuyệt đối giữ nguyên, tương đối không an toàn ⇒ None). Trả
-    {"cum": [{bam, kich_thuoc, so_tep, rec}], "da_bam", "tong_tep", "khong_do_duoc": {lý do: số}}. Chỉ băm nhóm cùng kích thước."""
+    {"cum": [{bam, kich_thuoc, so_tep, rec}], "da_bam", "tong_tep", "khong_do_duoc": {lý do: số}, "tep_vang"}. Chỉ băm nhóm cùng kích thước.
+
+    `tep_vang` [{rec, con_tep_khac}]: đính kèm EndNote còn ghi mà tệp không có trên đĩa ⇒ bấm vào báo lỗi. `con_tep_khac` = bản ghi vẫn
+    còn ít nhất một tệp đính kèm khác có trên đĩa (22/12/2026: 3 liên kết gãy chỉ được đếm, không ai biết ở bản ghi nào)."""
     khong: dict[str, int] = {}
     theo_co: dict[int, list[tuple[int, Path]]] = {}
     da_thay: set[tuple[int, int]] = set()
     tong = 0
+    vang: list[int] = []
+    con: set[int] = set()
     for rec, ds in sorted(tep_theo_rec.items()):
         for rel in ds:
             tong += 1
@@ -92,7 +97,9 @@ def pdf_trung(tep_theo_rec: dict[int, list[str]], duong, stat=os.stat, bam=bam_t
                 st = stat(p)
             except OSError:
                 khong["tệp không có trên đĩa"] = khong.get("tệp không có trên đĩa", 0) + 1
+                vang.append(rec)
                 continue
+            con.add(rec)
             if la_giu_cho(st):
                 khong["bản giữ chỗ OneDrive chưa tải (không đọc để khỏi kéo về)"] = khong.get(
                     "bản giữ chỗ OneDrive chưa tải (không đọc để khỏi kéo về)", 0) + 1
@@ -120,7 +127,8 @@ def pdf_trung(tep_theo_rec: dict[int, list[str]], duong, stat=os.stat, bam=bam_t
             theo_bam.setdefault(b, []).append((rec, p, co))
     cum = [{"bam": b[:16], "kich_thuoc": ds[0][2], "so_tep": len(ds), "rec": sorted({r for r, _, _ in ds})}
            for b, ds in theo_bam.items() if len(ds) >= 2]
-    return {"cum": sorted(cum, key=lambda c: c["rec"]), "da_bam": da_bam, "tong_tep": tong, "khong_do_duoc": dict(sorted(khong.items()))}
+    return {"cum": sorted(cum, key=lambda c: c["rec"]), "da_bam": da_bam, "tong_tep": tong, "khong_do_duoc": dict(sorted(khong.items())),
+            "tep_vang": [{"rec": r, "con_tep_khac": r in con} for r in vang]}
 
 
 def doc_tep_dinh_kem(kn, chuan=None, sql_tep=None) -> dict[int, list[str]]:
@@ -168,6 +176,11 @@ def in_bao_cao(kq: dict, ra=print) -> None:
                                                           ", ".join("#%d" % r for r in c["rec"])))
     for ly, n in kq["pdf"]["khong_do_duoc"].items():
         ra("  ⚪ %d tệp không đo được: %s" % (n, ly))
+    if kq["pdf"].get("tep_vang"):
+        ra("③ Liên kết đính kèm gãy (EndNote còn ghi, tệp không có trên đĩa): %d" % len(kq["pdf"]["tep_vang"]))
+        for v in kq["pdf"]["tep_vang"]:
+            ra("  • bản ghi #%d · %s" % (v["rec"], "bản ghi vẫn còn tệp đính kèm khác" if v["con_tep_khac"]
+                                              else "bản ghi KHÔNG còn tệp đính kèm nào trên đĩa"))
     ra("Không gỡ gì — gỡ trùng là việc bác sĩ làm trong EndNote. Cần bác sĩ kiểm chứng.")
 
 
