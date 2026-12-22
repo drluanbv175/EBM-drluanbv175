@@ -77,8 +77,10 @@ OWNER = {
     "tuan": {
         "script": PROJ / "scripts/weekly_safety.sh",
         "log": PROJ / "data/archive/launchd_weekly.log",
-        "han_ngay": 10,          # chu kỳ tuần, nới 3 ngày
-        "ten": "giám sát an toàn thuốc hằng tuần",
+        # Nhịp THÁNG từ 13/11/2026 (bác sĩ gộp vào tác vụ tháng). PHẢI bằng `kiem_do_tuoi_chung_cu.HAN_AN_TOAN_NGAY`:
+        # tới 22/12/2026 chỗ này còn 10 ngày ⇒ lưới tự phóng lượt tuần giữa hai kỳ tháng, trái chế độ vận hành đã duyệt.
+        "han_ngay": 35,
+        "ten": "giám sát an toàn thuốc",
     },
     "thang": {
         "script": PROJ / "scripts/monthly_update.sh",

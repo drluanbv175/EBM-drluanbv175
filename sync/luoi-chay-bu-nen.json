@@ -1,0 +1,8 @@
+{
+  "schema": "luoi_chay_bu_nen/v1",
+  "mo_ta": "Lưới chạy bù kỳ giám sát bị lỡ, gắn vào agent launchd 15 phút sẵn có (tools/nhip_tu_keo_nen.py → tools/tu_khoi_dong.py --phong). Chỉ phóng các script chủ sở hữu trong danh sách cho phép của tu_khoi_dong.py khi đã quá hạn; không gọi Claude, không tốn token, không phát hành (kết quả vào hàng ứng viên). Bật = cài đặt lịch nền (TQ-09) — chỉ đổi \"bat\" thành true khi có lời duyệt nguyên văn của bác sĩ ở duyet.loi.",
+  "bat": false,
+  "chu_ky_gio": 6,
+  "duyet": null,
+  "hoan_tac": "\"bat\": false hoặc EBM_KHONG_CHAY_BU_NEN=1"
+}

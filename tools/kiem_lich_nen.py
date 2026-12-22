@@ -422,7 +422,9 @@ def kiem(hom_nay: dt.datetime | None = None, so_khai: dict | None = None, goc: P
                     if dung_han:
                         continue
                     thieu.append((s, "tre" if tre else "lo",
-                                  f"có tệp TRỄ ngày {tre[0]:%d/%m} (ngoài hạn {tv.get('grace_gio', 30)}h) — lịch không nổ đúng hẹn"
+                                  # 22/12/2026: tệp đã có ⇒ đầu ra của kỳ đã được bù — chỉ đổi LỜI, không đổi mức (như `bu` ở dưới).
+                                  f"có tệp TRỄ ngày {tre[0]:%d/%m} (ngoài hạn {tv.get('grace_gio', 30)}h) — lịch không nổ đúng "
+                                  "hẹn; đầu ra của kỳ ĐÃ được bù: KHÔNG cần «Run now» lại"
                                   if tre else f"không có tệp {Path(dv['path']).name.replace('{ngay}', '<ngày>')} trong hạn"))
                     continue
                 # 14/11/2026: chỉ lượt TRỌN (mã thuộc MA_TRON / «tổng thể=PASS») mới làm kỳ đúng hẹn — xem docstring mô-đun.

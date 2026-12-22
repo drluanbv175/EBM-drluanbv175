@@ -16,7 +16,13 @@ MỖI LƯỢT (launchd, 900 giây):
   4. Công cụ hub: chỉ khi `dong_bo_cong_cu_hub.py` báo lệch VÀ sổ Cổng B đã dựng mốc xong (`so_cong_b.py kiem` mã 0 🟢) thì
      mới `--ap-dung`. Mốc chưa dựng / chưa đo được ⇒ KHÔNG chép, chỉ ghi lý do: thứ tự «chép công cụ → dựng mốc» là bước bác
      sĩ chạy tay một lần trên Mac có khoá (memory 21/12), nhịp nền không được làm thay hay đảo thứ tự.
-  5. Ghi một dòng nhật ký + trạng thái lượt cuối vào `~/.ebm-logs/` (NGOÀI OneDrive — không sinh tệp đồng bộ mỗi 15 phút).
+  5. LƯỚI CHẠY BÙ (22/12/2026, mặc định TẮT): gọi `tu_khoi_dong.py --phong --im-khi-on` để một kỳ giám sát bị lỡ được chạy bù
+     kể cả khi không ai mở phiên trong thư mục dự án. Trước đó lưới chỉ treo ở hook SessionStart của dự án ⇒ nhiều ngày làm
+     việc ở thư mục khác là nhiều ngày không ai bù. Bật = đổi cài đặt lịch nền (TQ-09): `sync/luoi-chay-bu-nen.json` `"bat": true`
+     kèm lời duyệt nguyên văn của bác sĩ. Rào: cây vừa kéo phải khớp GitHub · `sync_safety_check.py` không 🔴 · mỗi
+     `chu_ky_gio` giờ hỏi một lần. Mọi luật «được phóng gì, khi nào» ở NGUYÊN trong `tu_khoi_dong.py` (danh sách script cho
+     phép, hạn từng việc, giãn nhịp, khoá, công tắc tắt). Tắt khẩn: `EBM_KHONG_CHAY_BU_NEN=1`. Kết quả bước này không đổi mã thoát.
+  6. Ghi một dòng nhật ký + trạng thái lượt cuối vào `~/.ebm-logs/` (NGOÀI OneDrive — không sinh tệp đồng bộ mỗi 15 phút).
 
 KHÔNG commit · KHÔNG push · KHÔNG stash/reset/checkout · KHÔNG đổi nhánh · KHÔNG sửa nội dung y khoa. Phiên Cloud ⇒ không làm gì.
 
@@ -51,6 +57,11 @@ KHOANG_THONG_BAO_GIAY = 6 * 3600
 TRAN_NHAT_KY_BYTE = 1_000_000
 TRANG_THAI_CU_GIAY = 2 * 3600
 HAN_LENH_GIAY = 600
+TEP_CHAY_BU = Path("sync") / "luoi-chay-bu-nen.json"
+CHU_KY_BU_MAC_DINH_GIO = 6
+CHU_KY_BU_TOI_THIEU_GIO, CHU_KY_BU_TOI_DA_GIO = 1, 48
+# Các dòng của `tu_khoi_dong.py` nói về việc PHÓNG; phần cảnh báo lịch nền nó in kèm đã có hook và email riêng lo.
+DAU_DONG_CHAY_BU = ("🚀 TỰ KHỞI ĐỘNG", "⚠ TỰ KHỞI ĐỘNG", "⏸ TỰ KHỞI ĐỘNG")
 
 
 def _duong(ten: str, thu_muc: Path | None = None) -> Path:
@@ -142,6 +153,60 @@ def buoc_hub(goc: Path, chay=_chay) -> str:
     return f"hub: {'⬇ đã chép công cụ' if ma == 0 else f'🟡 chép chưa xong (mã {ma})'} — {cuoi}"[:300]
 
 
+def doc_cau_hinh_chay_bu(goc: Path) -> dict:
+    """Cấu hình lưới chạy bù. Vắng ⇒ tắt. Hỏng/sai khuôn/bật mà THIẾU lời duyệt ⇒ tắt + `loi` nói rõ (không báo «chưa bật»)."""
+    tat = {"bat": False, "chu_ky_gio": CHU_KY_BU_MAC_DINH_GIO, "loi": None}
+    try:
+        d = json.loads((goc / TEP_CHAY_BU).read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return tat
+    except (OSError, ValueError) as e:
+        return {**tat, "loi": f"cấu hình hỏng ({type(e).__name__})"}
+    if not isinstance(d, dict) or not isinstance(d.get("bat"), bool):
+        return {**tat, "loi": "cấu hình hỏng (thiếu khoá «bat» kiểu đúng/sai)"}
+    ck = d.get("chu_ky_gio")
+    if isinstance(ck, bool) or not isinstance(ck, int) or not CHU_KY_BU_TOI_THIEU_GIO <= ck <= CHU_KY_BU_TOI_DA_GIO:
+        ck = CHU_KY_BU_MAC_DINH_GIO
+    duyet = d.get("duyet") if isinstance(d.get("duyet"), dict) else {}
+    if d["bat"] and not str(duyet.get("loi") or "").strip():
+        return {**tat, "chu_ky_gio": ck, "loi": "«bat» là true nhưng thiếu lời duyệt của bác sĩ (duyet.loi) — coi như tắt"}
+    return {"bat": d["bat"], "chu_ky_gio": ck, "loi": None}
+
+
+def buoc_chay_bu(goc: Path, cay_khop: bool, cu: dict, bay_gio: float, chay=_chay, env: dict | None = None) -> dict:
+    """Một lần hỏi lưới chạy bù. Trả bản ghi trạng thái {trang_thai, dong, luc}; `luc` = lần gần nhất THẬT SỰ gọi `tu_khoi_dong`.
+
+    Thứ tự rào: công tắc khẩn → cấu hình → cây chưa khớp GitHub ⇒ nhường → chưa tới chu kỳ ⇒ giữ → sync_safety 🔴/không đo
+    được ⇒ nhường. Nhường KHÔNG dời mốc `luc`: hết vướng là hỏi lại ngay lượt sau."""
+    env = {} if env is None else env
+    luc = cu.get("luc") if isinstance(cu.get("luc"), (int, float)) and not isinstance(cu.get("luc"), bool) else None
+
+    def ra(trang_thai: str, dong: str, moc=luc) -> dict:
+        return {"trang_thai": trang_thai, "dong": f"chạy bù: {dong}"[:400], "luc": moc}
+
+    if str(env.get("EBM_KHONG_CHAY_BU_NEN", "")) == "1":
+        return ra("tat_khan", "⏸ tắt khẩn (EBM_KHONG_CHAY_BU_NEN=1)")
+    ch = doc_cau_hinh_chay_bu(goc)
+    if ch["loi"]:
+        return ra("cau_hinh_hong", f"⚠ {ch['loi']}")
+    if not ch["bat"]:
+        return ra("chua_bat", "⏸ chưa bật (sync/luoi-chay-bu-nen.json)")
+    if not cay_khop:
+        return ra("nhuong", "⏸ nhường — cây chưa khớp GitHub, không chạy bằng mã cũ")
+    if luc is not None and 0 <= bay_gio - luc < ch["chu_ky_gio"] * 3600:
+        return ra("giu", f"🟢 đã hỏi {int((bay_gio - luc) // 60)} phút trước (chu kỳ {ch['chu_ky_gio']} giờ)")
+    ma_at, _ = chay([sys.executable, str(goc / "tools" / "sync_safety_check.py")], goc)
+    if ma_at not in (0, 1):
+        return ra("nhuong", f"⏸ nhường — kiểm an toàn đồng bộ {'🔴' if ma_at == 2 else f'không đo được (mã {ma_at})'}")
+    ma, dau_ra = chay([sys.executable, str(goc / "tools" / "tu_khoi_dong.py"), "--phong", "--im-khi-on"], goc)
+    viec = [d.strip() for d in dau_ra.splitlines() if d.strip().startswith(DAU_DONG_CHAY_BU)]
+    if ma == 0:
+        return ra("da_phong", viec[0], bay_gio) if viec else ra("khong_can", "🟢 không có việc quá hạn cần phóng", bay_gio)
+    if ma == 1:
+        return ra("qua_han_chua_phong", viec[0] if viec else "🟡 có việc quá hạn mà chưa phóng", bay_gio)
+    return ra("loi", f"⚠ tu_khoi_dong lỗi (mã {ma})" + (f" — {viec[0]}" if viec else ""), bay_gio)
+
+
 def thong_bao_he_thong(noi_dung: str) -> bool:
     if sys.platform != "darwin":
         return False
@@ -191,9 +256,13 @@ def mot_luot(goc: Path = REPO, thu_muc: Path | None = None, chay=_chay, bao=thon
                 thong_bao_luc = bay_gio
         hub = buoc_hub(goc, chay)
         dong.append(hub)
-        _ghi_nhat_ky(dong, thu_muc)
         ket = 0 if ma == 0 and not tt["con_lech"] else 1
-        st = {"luc": _bay_gio_iso(), "epoch": bay_gio, "ma": ket, "keo": tt, "hub": hub, "thong_bao_luc": thong_bao_luc}
+        bu_cu = st_cu.get("chay_bu") if isinstance(st_cu.get("chay_bu"), dict) else {}
+        bu = buoc_chay_bu(goc, ket == 0 and not tt["chua_kiem"], bu_cu, bay_gio, chay, env)
+        dong.append(bu["dong"])
+        _ghi_nhat_ky(dong, thu_muc)
+        st = {"luc": _bay_gio_iso(), "epoch": bay_gio, "ma": ket, "keo": tt, "hub": hub, "thong_bao_luc": thong_bao_luc,
+              "chay_bu": bu}
         tep = _duong("tu-keo-nen.json", thu_muc)
         tep.write_text(json.dumps(st, ensure_ascii=False, indent=1), encoding="utf-8")
         print("\n".join(dong))
@@ -215,6 +284,8 @@ def in_trang_thai(thu_muc: Path | None = None, bay_gio: float | None = None) -> 
     for d in (k.get("da_keo") or []) + (k.get("con_lech") or []) + (k.get("chua_kiem") or []):
         print(f"  {d}")
     print(f"  {st.get('hub', '')}")
+    if isinstance(st.get("chay_bu"), dict):
+        print(f"  {st['chay_bu'].get('dong', '')}")
     return 0 if st.get("ma") == 0 else 1
 
 
