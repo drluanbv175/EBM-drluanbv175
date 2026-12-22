@@ -7819,7 +7819,8 @@ def bh177_endnote_giao_dich_treo():
     `sao_luu_thu_vien` là ảnh chụp giữa giao dịch («malformed» ⇒ kết luận nhầm «hỏng»). EndNote khởi động lại ⇒ cuộn lại hết, chỉ
     cứu được nhờ bản online (Sync) kèm 88 bản trùng. Kiểm HÀNH VI trên một giao dịch SQLite THẬT bị tràn bộ đệm (nhật ký đổi tên
     `sdb.nal`): treo ⇒ `giao_dich_treo` treo và hòm việc ưu tiên 0; mở ngắn ⇒ không báo; khoá ghi ném TRƯỚC khi lấy khoá; sao lưu
-    giữa giao dịch ⇒ trạng thái đã commit (0 dòng dở, quick_check lành)."""
+    giữa giao dịch ⇒ trạng thái đã commit (0 dòng dở, quick_check lành). 22/12/2026: giao dịch nhỏ chưa tràn bộ đệm có nhật ký
+    CHƯA đồng bộ (12 byte 0 ở chỗ magic) cũng phải ⇒ treo — treo hơn 3 giờ mà giác quan báo xanh, hơn 20 lượt nạp bị bỏ."""
     import shutil as _sh
     import sqlite3 as _sq
     import tempfile as _tf
@@ -7859,6 +7860,19 @@ def bh177_endnote_giao_dich_treo():
         ngan = sk.giao_dich_treo(tv, bay_gio=bay_gio, luc_mo=lambda p: bay_gio - 60)
         if not ngan or ngan.get("treo"):
             return False, "giao dịch mở 60 giây (EndNote đang ghi) bị báo treo — báo đỏ giả"
+        tv2 = td / "EndNote2" / "My.enl"
+        sk.sdb(tv2).parent.mkdir(parents=True)
+        kn = _sq.connect(td / "nho.eni", isolation_level=None)
+        kn.execute("CREATE TABLE refs(id INTEGER PRIMARY KEY, title TEXT)")
+        kn.execute("INSERT INTO refs(title) VALUES ('goc')")
+        kn.execute("BEGIN IMMEDIATE")
+        kn.execute("UPDATE refs SET title = 'doi'")
+        _sh.copyfile(str(td / "nho.eni") + "-journal", sk.tep_nhat_ky(tv2))
+        kn.execute("ROLLBACK")
+        kn.close()
+        nho = sk.giao_dich_treo(tv2, bay_gio=bay_gio, luc_mo=lambda p: bay_gio - 3 * 3600)
+        if not nho or not nho.get("treo"):
+            return False, f"giao dịch 3 giờ có nhật ký CHƯA đồng bộ (12 byte 0) KHÔNG bị coi là treo ({nho}) — sự cố 22/12/2026 lặp lại"
         ra = tdxv.giac_quan_endnote(tinh_trang=lambda: {"do_duoc": True, "canh_bao": [], "giao_dich_mo": dai})
         if not ra or ra[0][0] != 0:
             return False, f"hòm việc không xếp giao dịch treo ưu tiên 0 (🔴): {ra[:1]}"

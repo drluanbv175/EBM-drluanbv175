@@ -362,6 +362,24 @@ def giao_dich_mo(thu_vien: Path) -> bool:
         return False
 
 
+def giao_dich_chua_dong_bo(thu_vien: Path) -> bool:
+    """Giao dịch ghi ĐANG MỞ mà nhật ký CHƯA đồng bộ: SQLite tạo `sdb.nal` với 12 byte 0 ở chỗ magic + số bản ghi, phần còn lại
+    của header (số trang gốc, cỡ sector, cỡ trang) đã đúng; magic chỉ được điền khi nhật ký xuống đĩa, tức là khi sắp ghi trang
+    dở vào tệp db. Đo 22/12/2026: nhật ký tạo 13:55:56, 89 trang gốc, 89/89 trang trên đĩa còn y nguyên sau hơn 3 giờ, mà
+    `giao_dich_mo` trả False nên giác quan báo xanh. Lúc này sdb.eni trên đĩa vẫn là trạng thái đã commit gần nhất (đọc được,
+    chỉ CŨ) ⇒ không gộp vào `giao_dich_mo`. Header bị xoá sau commit là 28 byte 0 ⇒ False. Lỗi đọc khác ⇒ ném ra."""
+    try:
+        with open(tep_nhat_ky(thu_vien), "rb") as f:
+            dau = f.read(28)
+    except FileNotFoundError:
+        return False
+    if len(dau) < 28 or any(dau[:12]):
+        return False
+    so_trang, sector, trang = (int.from_bytes(dau[i:i + 4], "big") for i in (16, 20, 24))
+    return so_trang > 0 and 32 <= sector <= 65536 and sector & (sector - 1) == 0 \
+        and 512 <= trang <= 65536 and trang & (trang - 1) == 0
+
+
 NGUONG_TREO_GIAY = 30 * 60  # giao dịch ghi của EndNote thường xong trong vài giây — mở quá 30 phút là TREO
 HUONG_DAN_GIAO_DICH_TREO = (
     "Đừng ghi thêm vào EndNote. Bác sĩ: Library › Sync TRƯỚC (đẩy thay đổi lên bản online — chính bản online đã cứu dữ liệu "
@@ -386,8 +404,9 @@ def giao_dich_treo(thu_vien: Path, *, bay_gio: float | None = None, nguong: floa
 
     Sự cố 02–03/11/2026: EndNote giữ MỘT giao dịch từ 19:00:59 ngày 02/11 tới 16:56 ngày 03/11 (~22 giờ). Mọi thay đổi của mọi phiên
     trong khoảng đó chỉ nằm trong giao dịch; EndNote khởi động lại ⇒ cuộn lại, chỉ cứu được nhờ bản EndNote online (Sync). Suốt
-    22 giờ không giác quan nào đo tuổi giao dịch. Lỗi đọc ⇒ ném ra (KHÔNG ĐO ĐƯỢC, không bao giờ là «không treo»)."""
-    if not giao_dich_mo(thu_vien):
+    22 giờ không giác quan nào đo tuổi giao dịch. Lỗi đọc ⇒ ném ra (KHÔNG ĐO ĐƯỢC, không bao giờ là «không treo»).
+    22/12/2026: tính cả giao dịch mà nhật ký chưa đồng bộ (`giao_dich_chua_dong_bo`) — treo hơn 3 giờ mà vẫn báo xanh."""
+    if not giao_dich_mo(thu_vien) and not giao_dich_chua_dong_bo(thu_vien):
         return None
     tep = tep_nhat_ky(thu_vien)
     try:
