@@ -7,7 +7,7 @@ import json
 import sqlite3
 import sys
 import unicodedata
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 import pytest
 
@@ -95,7 +95,7 @@ class May:
 def mac(monkeypatch):
     monkeypatch.setattr(S.sys, "platform", "darwin")
     monkeypatch.setattr(S.shutil, "which", lambda ten: "/usr/local/bin/" + ten)
-    monkeypatch.setattr(S, "vault_dang_mo", lambda v, so=None: str(v) != "/tam/Vault")
+    monkeypatch.setattr(S, "vault_dang_mo", lambda v, so=None: v != Path("/tam/Vault"))
 
 
 def test_ung_dung_tat_thi_khong_goi_lenh_obsidian(mac):
@@ -117,6 +117,12 @@ def test_vault_khong_mo_thi_khong_goi_lenh_nao_tren_cua_so_dang_mo(mac):
     m = May(ra='{"vault": "/x/Vault", "truoc": 1, "sau": 0}')
     assert S.lam_moi_lien_ket(Path("/tam/Vault"), m) == (None, "Obsidian không mở vault này")
     assert [x[0] for x in m.lenh] == ["pgrep"]
+
+
+def test_so_duong_dan_khong_phu_thuoc_dau_gach_cua_he_dieu_hanh(monkeypatch):
+    """CI Windows 22/12/2026: `str(Path("/x/Vault"))` là `\\x\\Vault` nên so chuỗi không bao giờ khớp."""
+    monkeypatch.setattr(S, "Path", PureWindowsPath)
+    assert S.cung_duong("C:/Vault A/Ổ", PureWindowsPath("C:\\Vault A\\Ổ")) and not S.cung_duong("C:/Vault A", "C:/Vault B")
 
 
 def test_so_vault_cua_obsidian_doc_dung_duong_va_co_mo(tmp_path):

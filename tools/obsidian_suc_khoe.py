@@ -53,6 +53,11 @@ def nfc(s: str) -> str:
     return unicodedata.normalize("NFC", s)
 
 
+def cung_duong(a, b) -> bool:
+    """Hai đường dẫn là một? So theo `Path`, không so chuỗi: cùng một vault, Windows viết `\\` còn nơi khác viết `/`."""
+    return Path(nfc(str(a))) == Path(nfc(str(b)))
+
+
 # ───────────────────────────── ① vault ↔ CSDL OneDrive ─────────────────────────────
 def duong_csdl(home: Path | None = None) -> Path | None:
     if sys.platform != "darwin":
@@ -171,7 +176,7 @@ def vault_dang_mo(vault: Path, so: Path | None = None) -> bool:
     so = so or Path.home() / "Library" / "Application Support" / "obsidian" / "obsidian.json"
     try:
         ds = json.loads(so.read_text(encoding="utf-8"))["vaults"].values()
-        return any(v.get("open") and nfc(str(v.get("path"))) == nfc(str(vault)) for v in ds)
+        return any(v.get("open") and cung_duong(v.get("path"), vault) for v in ds)
     except (OSError, ValueError, KeyError, AttributeError):
         return False
 
@@ -190,7 +195,7 @@ def _hoi(js: str, vault: Path, chay=_chay) -> tuple[dict | None, str]:
         kq = None
     if not isinstance(kq, dict):
         return None, "Obsidian không trả lời đúng khuôn"
-    if nfc(str(kq.get("vault"))) != nfc(str(vault)):
+    if not cung_duong(kq.get("vault"), vault):
         return None, "Obsidian đang mở vault khác"
     return kq, ""
 
