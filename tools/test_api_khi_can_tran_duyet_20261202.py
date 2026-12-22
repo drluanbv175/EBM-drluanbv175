@@ -106,16 +106,17 @@ def test_chi_phi_chi_doc_dau_bao_cao_khong_cong_so_trong_than(tmp_path, akc):
 
 
 def test_uoc_dung_lan_truoc_nhan_du_phong_va_khong_duoi_san(tmp_path, akc):
-    _bao_cao(akc, tmp_path, "c1a", "PHAN_BIEN", DAU_PHAN_BIEN.format(s="c1a", a="0.31", b="0.15"))
+    _bao_cao(akc, tmp_path, "c1a", "PHAN_BIEN", DAU_PHAN_BIEN.format(s="c1a", a="1.10", b="0.20"))
     _bao_cao(akc, tmp_path, "c1a", "A12", DAU_A12.format(s="c1a", a="0.05"))
-    assert akc.uoc_de_cuong_mot({"study": "c1a", "loai": "PHAN_BIEN"}, tmp_path) == pytest.approx(0.55)  # 0,46 × 1,2
+    assert akc.uoc_de_cuong_mot({"study": "c1a", "loai": "PHAN_BIEN"}, tmp_path) == pytest.approx(1.56)  # 1,30 × 1,2
     assert akc.uoc_de_cuong_mot({"study": "c1a", "loai": "A12"}, tmp_path) == akc.SAN_UOC_DE_CUONG["A12"]
     assert akc.uoc_de_cuong_mot({"study": "moi", "loai": "PHAN_BIEN"}, tmp_path) == akc.SAN_UOC_DE_CUONG["PHAN_BIEN"]
 
 
 def test_san_uoc_khong_thap_hon_chi_phi_that_da_do(akc):
-    """Sàn phải ≥ chi phí thật thấp nhất đã đo 02/12/2026 (A12 Batch 0,25 · phản biện 0,33) — hằng 0,15 cũ ước thiếu."""
-    assert akc.SAN_UOC_DE_CUONG["A12"] >= 0.25 and akc.SAN_UOC_DE_CUONG["PHAN_BIEN"] >= 0.33
+    """Sàn phải ≥ số chạy khô Opus 5.6 ngày 22/12/2026 của đề tài tốn hơn — sàn đo bằng Sonnet 5.5 ước thiếu 3–6 lần."""
+    san = akc.SAN_UOC_DE_CUONG
+    assert san["A12"] >= 2.19 and san["PHAN_BIEN"] >= 1.25 and san["G0"] >= 3.14 and san["A12_TOAN_VAN"] >= 0.46
     assert akc.HE_SO_DU_PHONG >= 1.0
 
 

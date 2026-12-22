@@ -130,12 +130,12 @@ def test_a12_khong_khang_dinh_cu_thi_khong_them_lop_toan_van(tmp_path, akc):
 # ════════════════ ước chi phí ════════════════
 def test_uoc_lop_toan_van_theo_usd_that_cua_bao_cao_json(tmp_path, akc):
     goc = tmp_path / "mea"
-    _json(goc, "btm", "A12_TOAN_VAN_{study}.json", {"usd": 0.40})
-    assert akc.chi_phi_bao_cao(goc / "exports" / "btm" / "kiem_may_api" / "A12_TOAN_VAN_btm.json") == 0.40
-    assert akc.uoc_de_cuong_mot({"study": "btm", "loai": "A12_TOAN_VAN"}, goc) == 0.48
+    _json(goc, "btm", "A12_TOAN_VAN_{study}.json", {"usd": 1.10})
+    assert akc.chi_phi_bao_cao(goc / "exports" / "btm" / "kiem_may_api" / "A12_TOAN_VAN_btm.json") == 1.10
+    assert akc.uoc_de_cuong_mot({"study": "btm", "loai": "A12_TOAN_VAN"}, goc) == 1.32
     _json(goc, "c1a", "A12_TOAN_VAN_{study}.json", {"usd": 0.23})             # đo thật 21/11 ⇒ sàn thắng
-    assert akc.uoc_de_cuong_mot({"study": "c1a", "loai": "A12_TOAN_VAN"}, goc) == 0.30
-    assert akc.uoc_de_cuong_mot({"study": "moi", "loai": "A12_TOAN_VAN"}, goc) == 0.30
+    assert akc.uoc_de_cuong_mot({"study": "c1a", "loai": "A12_TOAN_VAN"}, goc) == akc.SAN_UOC_DE_CUONG["A12_TOAN_VAN"]
+    assert akc.uoc_de_cuong_mot({"study": "moi", "loai": "A12_TOAN_VAN"}, goc) == akc.SAN_UOC_DE_CUONG["A12_TOAN_VAN"]
 
 
 @pytest.mark.parametrize("noi_dung", ["{hỏng", json.dumps({"usd": "0.2"}), json.dumps({"usd": True}),
@@ -149,7 +149,7 @@ def test_xet_cong_uoc_lop_toan_van_vao_goi_duyet(tmp_path, akc, monkeypatch):
     goc = _mea(tmp_path, [{"study": "btm", "bao_cao": [_a12(True, 33)]}])
     r = akc.xet({"tu_chay": {"de_cuong": False}}, ("de_cuong",), goc_mea=goc)["de_cuong"]
     assert [x["loai"] for x in r["can"]] == ["A12", "A12_TOAN_VAN"]
-    assert r["uoc_usd"] == pytest.approx(0.35 + 0.30)
+    assert r["uoc_usd"] == pytest.approx(akc.SAN_UOC_DE_CUONG["A12"] + akc.SAN_UOC_DE_CUONG["A12_TOAN_VAN"])
 
 
 # ════════════════ chạy ════════════════
@@ -221,12 +221,12 @@ def test_bao_cao_g0_cu_duoc_nhan_dien_va_uoc_theo_chi_phi_that(tmp_path, akc):
     tep = goc / "exports" / "btm" / "kiem_may_api" / "G0_KIEM_TONG_QUAN_btm.md"
     tep.parent.mkdir(parents=True)
     tep.write_text("# Kiểm tổng quan tài liệu G0 bằng máy — btm\n\n- Lúc 2026-11-18T19:27:25 · model `claude-sonnet-5-5` "
-                   "· 15 lượt gọi (0 lỗi) · ~136,137 token vào + ~16,246 token ra ≈ 0.43 USD (claude-sonnet-5-5, gọi "
+                   "· 15 lượt gọi (0 lỗi) · ~136,137 token vào + ~16,246 token ra ≈ 3.50 USD (claude-sonnet-5-5, gọi "
                    "trực tiếp)\n", encoding="utf-8", newline="\n")
     r = akc.xet({"tu_chay": {"de_cuong": False}}, ("de_cuong",), goc_mea=goc)["de_cuong"]
     assert [(x["study"], x["loai"]) for x in r["can"]] == [("btm", "G0")]
-    assert r["can"][0]["uoc_usd"] == pytest.approx(0.52)                   # 0,43 × 1,2 > sàn 0,50
-    assert akc.uoc_de_cuong_mot({"study": "c1a", "loai": "G0"}, goc) == 0.50
+    assert r["can"][0]["uoc_usd"] == pytest.approx(4.20)                   # 3,50 × 1,2 > sàn
+    assert akc.uoc_de_cuong_mot({"study": "c1a", "loai": "G0"}, goc) == akc.SAN_UOC_DE_CUONG["G0"]
 
 
 def test_chay_g0_dung_cong_cu_khong_batch(tmp_path, akc):

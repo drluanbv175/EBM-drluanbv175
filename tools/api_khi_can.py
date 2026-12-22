@@ -114,7 +114,11 @@ GIA_SONNET = (2.0, 10.0)   # USD / triệu token vào · ra (Sonnet 5.5) — ch�
 # Kiểm tổng quan G0 đo thật 18/11/2026: BTM 0,43 · C1a 0,36 USD (đầu báo cáo .md).
 BAO_CAO_DE_CUONG = {"A12": "A12_KIEM_NOI_DUNG_{study}.md", "PHAN_BIEN": "PHAN_BIEN_MAY_{study}.md",
                     "G0": "G0_KIEM_TONG_QUAN_{study}.md", "A12_TOAN_VAN": "A12_TOAN_VAN_{study}.json"}
-SAN_UOC_DE_CUONG = {"A12": 0.35, "PHAN_BIEN": 0.50, "G0": 0.50, "A12_TOAN_VAN": 0.30}
+# 22/12/2026: khâu kiểm của repo y khoa chuyển sang Opus 5.6, effort high ⇒ sàn đo bằng Sonnet 5.5 ở trên ước THIẾU
+# 3–6 lần. Sàn mới lấy số CAO hơn của hai đề tài thật khi chạy khô (chưa gọi API): A12 Batch C1a 1,56 · BTM 2,19;
+# phản biện máy + thẩm tra 1,25 · 1,15; G0 2,67 · 3,14. Lớp toàn văn chưa chạy khô được (cần báo cáo A12 mới): suy từ
+# 0,23 đo thật × 2 (đơn giá) × dự phòng cho phần suy nghĩ. Có chi phí thật của Opus 5.6 thì thay bằng số đo.
+SAN_UOC_DE_CUONG = {"A12": 2.20, "PHAN_BIEN": 1.25, "G0": 3.20, "A12_TOAN_VAN": 0.80}
 HE_SO_DU_PHONG = 1.2
 SO_DONG_DAU_BAO_CAO = 12
 _USD_BAO_CAO_RE = re.compile(r"≈\s*([0-9]+(?:[.,][0-9]+)?)\s*USD")
