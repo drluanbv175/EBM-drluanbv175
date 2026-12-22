@@ -744,9 +744,9 @@ def test_dung_ban_sao_ho_so_chi_cho_ban_hien_hanh_va_trang_dau_co_bang():
     assert "| Can thiệp (I) | i1 · i2 |" in t and "| Độ mạnh | Yếu/có điều kiện |" in t and "khau_cho: []" in t
     assert not [k for k, v in a.items() if "XÁC NHẬN TẠI ĐƠN VỊ" in v or "xác nhận điều kiện tại đơn vị" in v], \
         "vault không còn cụm từ ở bất kỳ trang nào (kể cả chữ cố định của trang đầu)"
-    assert "| Bối cảnh Việt Nam | Có DOAC |" in t, "chỉ bỏ cụm từ, giữ phần còn lại"
+    assert "| Bối cảnh Việt Nam | Chưa xác minh có DOAC |" in t, "bỏ cụm từ nhưng không biến điều chưa chắc thành khẳng định"
     t2 = a["%s/Độ tươi (2).md" % VD.THU_MUC]
-    assert "| Khuyến cáo / hành động | Làm X [BHYT]. |" in t2, "ngoặc kèm chữ khác: chỉ bỏ cụm từ"
+    assert "| Khuyến cáo / hành động | Làm X [BHYT: chưa xác minh]. |" in t2, "ngoặc kèm chữ khác: bỏ cụm từ, giữ chữ đó và nghĩa chưa chắc"
     assert "| Bối cảnh Việt Nam | Áp dụng được — cần xác nhận HBIG sẵn có tại cơ sở sản khoa. |" in t2, "văn xuôi giữ nguyên"
     assert "| Theo dõi | Đo lại [CẦN ĐỌC TOÀN VĂN] |" in t2, "nhãn chứng cứ giữ nguyên"
     assert "| Hiệu quả trên kết cục | Độ nhạy gộp 95,9 phần trăm |" in t2, "effect.effectText lồng được đọc"
@@ -929,26 +929,27 @@ def test_moi_lien_ket_cua_ho_so_va_trang_dau_trung_tep_va_tieu_de_co_that():
 
 # ───────────────────────────── ⑧ vòng 4 — bỏ cụm từ «[CẦN XÁC NHẬN TẠI ĐƠN VỊ]» ─────────────────────────────
 # Bác sĩ 05/12/2026: «Bỏ dòng xác nhận tại đơn vị với tất cả vấn đề tương tự», rồi nói rõ «Chỉ là bỏ cụm từ [CẦN XÁC NHẬN TẠI ĐƠN VỊ]»
-# ⇒ chỉ bỏ đúng nhãn, giữ MỌI chữ khác. Câu mẫu lấy từ dashboard thật (đo 05/12/2026), rút gọn phần không liên quan.
+# ⇒ chỉ bỏ đúng nhãn, giữ MỌI chữ khác. Câu mẫu lấy từ dashboard thật (đo 05/12/2026), rút gọn phần không liên quan. 22/12/2026: chỗ
+# bỏ nhãn làm câu cụt hoặc biến điều chưa chắc thành khẳng định thì thay bằng «chưa xác minh».
 @pytest.mark.parametrize("goc,sau", [
     ("[CẦN XÁC NHẬN TẠI ĐƠN VỊ] sẵn có phế dung kế tại tuyến; nếu thiếu, chuyển tuyến đo trước khi khẳng định chẩn đoán.",
-     "Sẵn có phế dung kế tại tuyến; nếu thiếu, chuyển tuyến đo trước khi khẳng định chẩn đoán."),
-    ("Thuốc có trong danh mục BHYT. Tờ hướng dẫn tại VN: [CẦN XÁC NHẬN TẠI ĐƠN VỊ].", "Thuốc có trong danh mục BHYT. Tờ hướng dẫn tại VN."),
+     "Chưa xác minh sẵn có phế dung kế tại tuyến; nếu thiếu, chuyển tuyến đo trước khi khẳng định chẩn đoán."),
+    ("Thuốc có trong danh mục BHYT. Tờ hướng dẫn tại VN: [CẦN XÁC NHẬN TẠI ĐƠN VỊ].", "Thuốc có trong danh mục BHYT. Tờ hướng dẫn tại VN: chưa xác minh."),
     ("Oxy liều cao tại nhà cần thiết bị — [CẦN XÁC NHẬN TẠI ĐƠN VỊ] khả năng cung ứng tại địa phương.",
      "Oxy liều cao tại nhà cần thiết bị — khả năng cung ứng tại địa phương."),
     ("⏳ chưa có số nền — [CẦN XÁC NHẬN TẠI ĐƠN VỊ — đếm 2 tuần đầu làm nền]", "⏳ chưa có số nền — [đếm 2 tuần đầu làm nền]"),
     ("Theo dõi mỗi tháng [CẦN XÁC NHẬN TẠI ĐƠN VỊ — CANMAT không nêu tần suất].", "Theo dõi mỗi tháng [CANMAT không nêu tần suất]."),
-    ("Chi phí [chi phí IGRA, BHYT CẦN XÁC NHẬN TẠI ĐƠN VỊ].", "Chi phí [chi phí IGRA, BHYT]."),
-    ("Quy trình [CẦN XÁC NHẬN TẠI ĐƠN VỊ: quy định BHYT/quy trình khám].", "Quy trình [quy định BHYT/quy trình khám]."),
-    ("Ghi [X CẦN XÁC NHẬN TẠI ĐƠN VỊ — Y].", "Ghi [X — Y]."),
+    ("Chi phí [chi phí IGRA, BHYT CẦN XÁC NHẬN TẠI ĐƠN VỊ].", "Chi phí [chi phí IGRA, BHYT: chưa xác minh]."),
+    ("Quy trình [CẦN XÁC NHẬN TẠI ĐƠN VỊ: quy định BHYT/quy trình khám].", "Quy trình [quy định BHYT/quy trình khám: chưa xác minh]."),
+    ("Ghi [X CẦN XÁC NHẬN TẠI ĐƠN VỊ — Y].", "Ghi [X — Y: chưa xác minh]."),
     ("Liều [CẦN ĐỌC TOÀN VĂN; CẦN XÁC NHẬN TẠI ĐƠN VỊ].", "Liều [CẦN ĐỌC TOÀN VĂN]."),
     ("Câu một. [CẦN XÁC NHẬN TẠI ĐƠN VỊ] câu hai. Câu ba.", "Câu một. Câu hai. Câu ba."),
     ("Tăng thuốc (tần suất: bước vận hành — [CẦN XÁC NHẬN TẠI ĐƠN VỊ]); hỏi chóng mặt", "Tăng thuốc (tần suất: bước vận hành); hỏi chóng mặt"),
-    ("Chi phí cao — BHYT [CẦN XÁC NHẬN TẠI ĐƠN VỊ]; chương trình tập", "Chi phí cao — BHYT; chương trình tập"),
-    ("Acid folic trong thai kỳ [BHYT CẦN XÁC NHẬN TẠI ĐƠN VỊ]. Câu sau.", "Acid folic trong thai kỳ [BHYT]. Câu sau."),
-    ("Tần suất 3 tháng [CẦN XÁC NHẬN TẠI ĐƠN VỊ về thuốc sẵn có].", "Tần suất 3 tháng [thuốc sẵn có]."),
+    ("Chi phí cao — BHYT [CẦN XÁC NHẬN TẠI ĐƠN VỊ]; chương trình tập", "Chi phí cao — BHYT chưa xác minh; chương trình tập"),
+    ("Acid folic trong thai kỳ [BHYT CẦN XÁC NHẬN TẠI ĐƠN VỊ]. Câu sau.", "Acid folic trong thai kỳ [BHYT: chưa xác minh]. Câu sau."),
+    ("Tần suất 3 tháng [CẦN XÁC NHẬN TẠI ĐƠN VỊ về thuốc sẵn có].", "Tần suất 3 tháng [thuốc sẵn có: chưa xác minh]."),
     ("Có lợi nơi nguồn lực hạn chế — [CẦN XÁC NHẬN TẠI ĐƠN VỊ].", "Có lợi nơi nguồn lực hạn chế."),
-    ("[CẦN XÁC NHẬN TẠI ĐƠN VỊ]: có máy.", "Có máy."),
+    ("[CẦN XÁC NHẬN TẠI ĐƠN VỊ]: có máy.", "Chưa xác minh: có máy."),
     ("X, [CẦN XÁC NHẬN TẠI ĐƠN VỊ], Y.", "X, Y."),
     ("A; [CẦN XÁC NHẬN TẠI ĐƠN VỊ]; B.", "A; B."),
     ("Có thuốc ([CẦN XÁC NHẬN TẠI ĐƠN VỊ]).", "Có thuốc."),
@@ -956,9 +957,41 @@ def test_moi_lien_ket_cua_ho_so_va_trang_dau_trung_tep_va_tieu_de_co_that():
     ("Có thuốc [cần xác nhận tại đơn vị].", "Có thuốc."),
     ("Có thuốc, [CẦN XÁC NHẬN TẠI ĐƠN VỊ].", "Có thuốc."),
     ("Câu một.[CẦN XÁC NHẬN TẠI ĐƠN VỊ] câu hai.", "Câu một. Câu hai."),
-    ("Dòng một.\n[CẦN XÁC NHẬN TẠI ĐƠN VỊ] có máy.\nDòng ba.", "Dòng một.\nCó máy.\nDòng ba."),
-    (unicodedata.normalize("NFD", "[CẦN XÁC NHẬN TẠI ĐƠN VỊ] có máy."), "Có máy."),
+    ("Dòng một.\n[CẦN XÁC NHẬN TẠI ĐƠN VỊ] có máy.\nDòng ba.", "Dòng một.\nChưa xác minh có máy.\nDòng ba."),
+    (unicodedata.normalize("NFD", "[CẦN XÁC NHẬN TẠI ĐƠN VỊ] có máy."), "Chưa xác minh có máy."),
     ("[CẦN XÁC NHẬN TẠI ĐƠN VỊ]", ""),
+    # 22/12/2026 — bỏ nhãn làm câu cụt hoặc đổi nghĩa ⇒ «chưa xác minh». Câu lấy từ dashboard hiện hành.
+    ("Thuốc đã có mặt trên thị trường một số nước châu Á [CẦN XÁC NHẬN TẠI ĐƠN VỊ về Việt Nam].",
+     "Thuốc đã có mặt trên thị trường một số nước châu Á [Việt Nam: chưa xác minh]."),
+    ("còn tình trạng lưu hành thì [CẦN XÁC NHẬN TẠI ĐƠN VỊ] tại Cục Quản lý Dược.",
+     "còn tình trạng lưu hành thì chưa xác minh tại Cục Quản lý Dược."),
+    ("báo cáo ADR qua Trung tâm DI&ADR Quốc gia cần [CẦN XÁC NHẬN TẠI ĐƠN VỊ]. Câu sau.",
+     "báo cáo ADR qua Trung tâm DI&ADR Quốc gia cần xác minh. Câu sau."),
+    ("chuyển mẫu/chuyển tuyến khi cần [CẦN XÁC NHẬN TẠI ĐƠN VỊ].", "chuyển mẫu/chuyển tuyến khi cần."),
+    ("Bằng chứng gần nhất với người Việt; vẫn [CẦN XÁC NHẬN TẠI ĐƠN VỊ] trước khi đặt ngưỡng.",
+     "Bằng chứng gần nhất với người Việt; vẫn cần xác minh trước khi đặt ngưỡng."),
+    ("GLP-1 RA tiêm chi phí cao (ITEM-02): [CẦN XÁC NHẬN TẠI ĐƠN VỊ] về sẵn có và BHYT.",
+     "GLP-1 RA tiêm chi phí cao (ITEM-02): chưa xác minh về sẵn có và BHYT."),
+    ("Tuổi già đơn độc. [CẦN XÁC NHẬN TẠI ĐƠN VỊ] về việc bố trí góc đo huyết áp.", "Tuổi già đơn độc. Chưa xác minh về việc bố trí góc đo huyết áp."),
+    ("Kỹ thuật đã tiến bộ (ITEM-27) [CẦN XÁC NHẬN TẠI ĐƠN VỊ] về kỹ thuật sẵn có.", "Kỹ thuật đã tiến bộ (ITEM-27); chưa xác minh về kỹ thuật sẵn có."),
+    ("Có thể giảm chi phí — cân nhắc nguy cơ bùng phát [CẦN XÁC NHẬN TẠI ĐƠN VỊ] về chính sách BHYT.",
+     "Có thể giảm chi phí — cân nhắc nguy cơ bùng phát; chưa xác minh về chính sách BHYT."),
+    ("Đo huyết áp chuẩn hoá khả thi tại phòng khám [CẦN XÁC NHẬN TẠI ĐƠN VỊ] quy trình đo.",
+     "Đo huyết áp chuẩn hoá khả thi tại phòng khám; chưa xác minh quy trình đo."),
+    ("thuốc sinh học cần chuyên khoa + [CẦN XÁC NHẬN TẠI ĐƠN VỊ] chi phí/BHYT.", "thuốc sinh học cần chuyên khoa + chưa xác minh chi phí/BHYT."),
+    ("đo tryptase [CẦN XÁC NHẬN TẠI ĐƠN VỊ] tùy phòng xét nghiệm sẵn có.", "đo tryptase tùy phòng xét nghiệm sẵn có."),
+    ("Mỗi mục có trường vn; giá/BHYT/sẵn có [CẦN XÁC NHẬN TẠI ĐƠN VỊ].", "Mỗi mục có trường vn; giá/BHYT/sẵn có chưa xác minh."),
+    ("Mọi phát biểu về sẵn có đều gắn nhãn [CẦN XÁC NHẬN TẠI ĐƠN VỊ] vì trang này không tra cứu được.",
+     "Mọi phát biểu về sẵn có đều gắn nhãn «chưa xác minh» vì trang này không tra cứu được."),
+    ("Bắt đầu bằng phiên bản ngắn [CẦN XÁC NHẬN TẠI ĐƠN VỊ].", "Bắt đầu bằng phiên bản ngắn."),
+    ("đây là chỉ định NGOÀI NHÃN - [CẦN XÁC NHẬN TẠI ĐƠN VỊ] quy định kê ngoài nhãn.", "đây là chỉ định NGOÀI NHÃN - quy định kê ngoài nhãn."),
+    ("chi trả cho finasteride: [CẦN XÁC NHẬN TẠI ĐƠN VỊ] (ITEM-01).", "chi trả cho finasteride: chưa xác minh (ITEM-01)."),
+    ("Có thể triển khai ngay. [CẦN XÁC NHẬN TẠI ĐƠN VỊ] — phác đồ đa chuyên khoa.", "Có thể triển khai ngay. Chưa xác minh — phác đồ đa chuyên khoa."),
+    ("Tiotropium sẵn có [CẦN XÁC NHẬN TẠI ĐƠN VỊ].", "Tiotropium sẵn có."),
+    ("Thuốc này — tại Việt Nam [CẦN XÁC NHẬN TẠI ĐƠN VỊ].", "Thuốc này — tại Việt Nam."),
+    ("Dữ liệu chưa có số liệu chi phí. [CẦN XÁC NHẬN TẠI ĐƠN VỊ]", "Dữ liệu chưa có số liệu chi phí."),
+    ("quy đổi đơn vị rượu theo đồ uống ở Việt Nam [CẦN XÁC NHẬN TẠI ĐƠN VỊ] (bia, rượu trắng).",
+     "quy đổi đơn vị rượu theo đồ uống ở Việt Nam (bia, rượu trắng)."),
 ])
 def test_bo_cum_tu_can_xac_nhan_tai_don_vi_giu_moi_chu_khac(goc, sau):
     assert VD.bo_nhan_don_vi(goc) == sau
@@ -983,7 +1016,7 @@ def test_bo_nhan_data_long_nhau_khong_sua_dau_vao_va_bo_phan_tu_chi_co_nhan():
     r = VD.bo_nhan_don_vi_data(d)
     assert repr(d) == goc, "không sửa dữ liệu đầu vào"
     assert r["items"][0] == {"vn": "", "action": "Làm X.", "safety": 3, "refs": ["", "Tài liệu A."]}, "phần tử vốn rỗng giữ nguyên"
-    assert r["summary"]["doNow"] == ["Có máy.", "Làm A"]
+    assert r["summary"]["doNow"] == ["Chưa xác minh có máy.", "Làm A"]
     assert r["can_xac_nhan"] == ["Hạ tầng — cần xác nhận tại đơn vị.", "Giá"], "chỉ bỏ cụm từ, không bỏ cả dòng"
 
 
@@ -998,9 +1031,9 @@ def test_bo_nhan_vault_loc_chu_de_va_kho_tom_tat_moi_ban_mot_lan_giu_chu_goc_de_
     (moi,) = X.bo_nhan_don_vi_vault([cd], kho)
     monkeypatch.undo()
     assert len(goi) == 2, "một chủ đề + một bản tóm tắt (bản nằm ở cả hai bảng chỉ lọc một lần)"
-    assert moi.data["items"][0] == {"vn": "Có DOAC", "action": "Làm X"} and moi.data_goc is cd.data
+    assert moi.data["items"][0] == {"vn": "Chưa xác minh có DOAC", "action": "Làm X"} and moi.data_goc is cd.data
     assert cd.data["items"][0]["vn"].startswith(CAN)
-    assert ban.tt == {"can_xac_nhan": ["Sẵn có xét nghiệm", "Liều [CẦN ĐỌC TOÀN VĂN]"],
+    assert ban.tt == {"can_xac_nhan": ["Chưa xác minh sẵn có xét nghiệm", "Liều [CẦN ĐỌC TOÀN VĂN]"],
                       "kha_nang_ap_dung": {"trien_khai_viet_nam": "Có BHYT. [CẦN XÁC NHẬN]"}}
     (lai,) = X.bo_nhan_don_vi_vault([moi], kho)
     assert lai.data == moi.data and lai.data_goc is cd.data, "gọi lại: dữ liệu không đổi, chữ gốc vẫn là bản đầu tiên"

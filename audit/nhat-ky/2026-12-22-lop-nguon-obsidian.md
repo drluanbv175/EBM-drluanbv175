@@ -33,6 +33,16 @@ vấn đề, 3.396 hồ sơ nguồn).
 7. Hàng «Nguồn gốc số liệu»: kết cục chính hay phụ và vị trí con số trong bài (`effect.outcome_role` · `source_location`; 623 khuyến
    cáo có ghi, trước đó không trang nào in).
 
+8. Bỏ nhãn «[CẦN XÁC NHẬN TẠI ĐƠN VỊ]» từng làm đổi nghĩa: «đã có mặt trên thị trường một số nước châu Á [Việt Nam CẦN…]» hiện thành
+   «… [Việt Nam]», «[CẦN…] sẵn có phế dung kế tại tuyến» hiện thành «Sẵn có phế dung kế tại tuyến», «còn tình trạng lưu hành thì [CẦN…]
+   tại Cục Quản lý Dược» hiện thành câu cụt. Đo trên 3.183 chuỗi có nhãn của dashboard hiện hành: 301 chỗ như vậy. Nay thay bằng «chưa
+   xác minh» đúng ở các chỗ đó (`_chu_thay_nhan`); câu trọn nghĩa vẫn chỉ bỏ nhãn như bác sĩ dặn 05/12/2026. Chỉ đổi vault.
+
+**Đính chính tại nguồn (ngoài git, thư mục `EBM-Dashboards/`).** Chín dashboard có bản nối tiếp 22/12/2026, qua cổng liêm chính, bộ năm
+dựng lại; so từng trường: chỉ khác đúng chỗ đính chính, không đổi quyết định hay mức chứng cứ. Chín trích dẫn sửa theo bản ghi PubMed
+(PMID 40570866, 28833980, 38613598, 38599221, 31742631, 42935370, 42120525). Ngưỡng đo độ đàn hồi cho xơ hoá từ F2 ở hai dashboard viêm gan
+B còn ghi 7 kPa tại ba chỗ trong khi ITEM-06 đã sửa thành 8 kPa theo toàn văn (PMID 41186418, đối chiếu 07/11/2026): sửa nốt ba chỗ.
+
 **Chốt an toàn ghi (phát hiện nhờ lượt phản biện độc lập).**
 
 - Mã cũ gặp vault do mã mới dựng: trước đây `da_cu` thấy khuôn khác nhau là ghi lại, xoá 45 trang mà mã cũ không biết, rồi mã
@@ -42,7 +52,7 @@ vấn đề, 3.396 hồ sơ nguồn).
 - Kho hỏng ⇒ `--bo-sung` không ghi đè; chỉ lượt tải lại đủ không lỗi mới dựng lại kho.
 - Sổ xác minh hỏng không che tín hiệu rút dương tính của PubMed.
 
-**Kiểm.** Test ở `tools/test_lop_nguon_obsidian_20261222.py` và năm tệp test Obsidian sẵn có. Đột biến 105/105 bị bắt. Dựng thử
+**Kiểm.** Test ở `tools/test_lop_nguon_obsidian_20261222.py` và năm tệp test Obsidian sẵn có. Đột biến 127/127 bị bắt. Dựng thử
 toàn vault từ dữ liệu thật: 4.529 tệp, quét thông tin định danh rỗng, 3.154/3.154 sơ đồ dựng được, chạy lại không đổi tệp nào.
 
 **Bài học.** Lớp phụ «chỉ đọc» vẫn xoá được dữ liệu khi hai bản mã cùng ghi một vault. Đổi khuôn thì phải hỏi hai chiều: vault cũ

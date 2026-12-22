@@ -39,7 +39,8 @@ tế;Bỏ dòng xác nhận tại đơn vị với tất cả vấn đề tươn
     cùng ngày: «Chỉ là bỏ cụm từ [CẦN XÁC NHẬN TẠI ĐƠN VỊ]» ⇒ ngoặc chỉ có cụm thì bỏ cả ngoặc và dọn dấu câu treo; ngoặc có cụm
     kèm chữ khác («[CẦN XÁC NHẬN TẠI ĐƠN VỊ — CANMAT không nêu tần suất]») thì chỉ bỏ cụm, giữ phần chữ còn lại. KHÔNG xoá chữ nào
     khác (không bỏ vế, không bỏ câu, không đụng văn xuôi ngoài ngoặc hay nhãn khác như «[CẦN ĐỌC TOÀN VĂN]», «[CẦN XÁC NHẬN]»).
-    Chỉ đổi bản sao vault — dashboard, bản đọc, Word không đổi.
+    Chỉ đổi bản sao vault — dashboard, bản đọc, Word không đổi. Từ 22/12/2026: chỗ bỏ nhãn làm câu cụt hoặc biến điều chưa chắc
+    thành khẳng định («… [Việt Nam]», «Sẵn có phế dung kế tại tuyến») thì thay bằng «chưa xác minh» (`_chu_thay_nhan`).
 
 Vòng 7 (bác sĩ 22/12/2026: «Hãy hoàn thiện Obsidian để những chứng cứ được tốt nhất ở tất cả các mặt từ độ tin cậy,trình bày đúng
 theo chuẩn,bố cục»), theo số đo trên 176 trang thật:
@@ -218,6 +219,22 @@ RE_MA_MUC = re.compile(r"(?<![\w-])ITEM-(\d+)(?!\d)")
 RE_NHAN_DON_VI = re.compile(r"\[[^\[\]]*?CẦN\s+XÁC\s+NHẬN\s+TẠI\s+ĐƠN\s+VỊ[^\[\]]*\]", re.IGNORECASE)
 RE_CUM_TU_DON_VI = re.compile(r"CẦN\s+XÁC\s+NHẬN\s+TẠI\s+ĐƠN\s+VỊ", re.IGNORECASE)
 _KET_CAU = ".!?…"
+# Bỏ nhãn mà câu cụt, hoặc điều CHƯA CHẮC thành lời khẳng định, thì thay nhãn bằng ba chữ này (22/12/2026). Đo trên 3.183 nhãn của
+# dashboard hiện hành: «đã có mặt trên thị trường một số nước châu Á [Việt Nam CẦN…]» từng hiện «… [Việt Nam]»; «[CẦN…] sẵn có phế
+# dung kế tại tuyến» từng hiện «Sẵn có phế dung kế tại tuyến». Chỗ nhãn đứng cuối một câu trọn nghĩa vẫn chỉ bỏ nhãn.
+CHU_CHUA_XM = "chưa xác minh"
+# Chữ kèm trong ngoặc tự nó đã trọn nghĩa: nguồn không nêu…, việc phải làm, hoặc một nhãn «CẦN …» khác ⇒ không thêm chữ.
+_RE_NGOAC_TRON_NGHIA = re.compile(r"(?i)\bkhông nêu\b|\bchưa\b|^đếm\b|\bCẦN\s")
+# Vế chỉ GỌI TÊN điều cần biết, chưa nói gì về nó («giá/BHYT/sẵn có», «danh mục BHYT»): nhãn chính là phần nói của vế.
+_RE_VE_CHI_NEU_TEN = re.compile(
+    r"(?i)(?:(?:giá thầu|giá|chi phí|BHYT|bảo hiểm y tế|sẵn có|danh mục|mức|chi trả|tại Việt Nam|tại VN|tình trạng|đăng ký|lưu hành|"
+    r"điều kiện|thanh toán|còn|và)(?!\w)|[&/,\s])+")
+_RE_CO_TEN_VIEC = re.compile(r"(?i)(?<!\w)(?:giá|chi phí|BHYT|bảo hiểm y tế|sẵn có|danh mục|chi trả|đăng ký|lưu hành)(?!\w)")
+_RE_TACH_VE = re.compile(r"[.!?…\n;:—–()\[\]]|\s-\s")
+# Chữ thường ngay sau nhãn chỉ nối tiếp câu (trạng ngữ, liên từ), không phải điều cần xác minh.
+_RE_NOI_TIEP_CAU = re.compile(r"(?:trước|sau|khi|cho|trong|trên|qua|vì|và|bằng|tại|hoặc|nếu|để|do|từ|theo|với|ở|tùy|tuỳ|mà|nên|thì)(?!\w)")
+_RE_SAN_CO = re.compile(r"(?:sẵn có|có sẵn|có|đã|được)(?!\w)")
+_RE_NHAC_TEN_NHAN = re.compile(r"(?i)(?<!\w)(?:gắn nhãn|đánh dấu|gắn|có mục)$")      # không gồm «ngắn», «NGOÀI NHÃN», «dán nhãn» (hộp thuốc)
 
 # Nhãn ba hàng I · C · O của một khuyến cáo. Dashboard khai `frameLabels` cho câu hỏi không phải can thiệp (đo 22/12/2026: tiên lượng 706,
 # phơi nhiễm 331, xét nghiệm hoặc công cụ hơn 500) ⇒ dùng đúng nhãn đó; nhãn trống, chỉ là chữ cái, hoặc trùng tên hàng khác ⇒ nhãn thường.
@@ -477,12 +494,41 @@ def _phan_con_lai_trong_ngoac(trong: str) -> str:
         t = truoc + (" — " if truoc.strip() and sau else "") + sau
 
 
+def _chu_thay_nhan(truoc: str, sau: str) -> str:
+    """Chữ đặt vào chỗ một nhãn «[CẦN XÁC NHẬN TẠI ĐƠN VỊ]» vừa bỏ; rỗng = chỉ bỏ nhãn (câu vẫn trọn nghĩa). `truoc`, `sau`: chữ
+    đứng trước và sau nhãn. Có chữ thay khi bỏ nhãn làm câu cụt («Tờ hướng dẫn tại VN: [nhãn].», «còn … thì [nhãn] tại Cục …», «giá/BHYT
+    [nhãn]», «[nhãn] về sẵn có»), biến điều chưa chắc thành khẳng định («[nhãn] sẵn có phế dung kế»), hoặc khi câu nói về chính cái nhãn
+    («đều gắn nhãn [nhãn] vì …»)."""
+    t, s = truoc.rstrip(), sau.lstrip()
+    ve = _RE_TACH_VE.split(t.rstrip(" —–-"))[-1].strip()
+    het = not s or s[0] in ".!?…);,(\n" or sau[:1] == "\n"
+    thuong = s[:1].islower()
+    if _RE_NHAC_TEN_NHAN.search(ve):
+        return "«" + CHU_CHUA_XM + "»"
+    if re.search(r"(?i)(?:^|\W)vẫn$", ve) or (re.search(r"(?i)(?:^|\W)cần$", ve) and not re.search(r"(?i)(?:^|\W)khi cần$", ve)):
+        return "xác minh" if ve.lower().endswith("cần") else "cần xác minh"
+    if re.search(r"(?i)(?:^|\W)thì$", ve):
+        return CHU_CHUA_XM
+    if t.endswith(":") and het:
+        return CHU_CHUA_XM
+    if het:
+        return CHU_CHUA_XM if ve and _RE_VE_CHI_NEU_TEN.fullmatch(ve) and _RE_CO_TEN_VIEC.search(ve) else ""
+    if (not t or t[-1] in _KET_CAU or t.endswith("\n")) and s[0] in ":—–":
+        return CHU_CHUA_XM
+    if thuong and (re.match(r"về(?!\w)", s) or _RE_SAN_CO.match(s)):
+        return ("; " if ve.lower().startswith("cân nhắc") or t.endswith(")") else "") + CHU_CHUA_XM
+    if thuong and t and (t[-1].isalnum() or t[-1] in "%),+") and not _RE_NOI_TIEP_CAU.match(s):
+        return CHU_CHUA_XM if t[-1] in ",+" else "; " + CHU_CHUA_XM      # «khả thi tại phòng khám [nhãn] quy trình đo»: hai vế dính nhau
+    return ""
+
+
 def bo_nhan_don_vi(s) -> str:
     """Chữ dashboard đã bỏ cụm «[CẦN XÁC NHẬN TẠI ĐƠN VỊ]» (bác sĩ 05/12/2026: «Chỉ là bỏ cụm từ [CẦN XÁC NHẬN TẠI ĐƠN VỊ]»).
     Chữ không có cụm trong ngoặc ⇒ trả NGUYÊN đối tượng cũ. Ngoặc chỉ có cụm ⇒ bỏ cả ngoặc, rồi chỉ dọn dấu do chỗ bỏ để lại (khoảng
-    trắng thừa, khoảng trắng trước dấu câu, ngoặc tròn rỗng, «:»/«—» treo, dấu phân cách lặp); nhãn đứng đầu câu thì viết hoa chữ
-    đầu phần còn lại. Ngoặc có cụm kèm chữ khác ⇒ chỉ bỏ cụm, GIỮ ngoặc với phần chữ còn lại. Văn xuôi ngoài ngoặc, nhãn khác
-    («[CẦN ĐỌC TOÀN VĂN]», «[CẦN XÁC NHẬN]»…), ngắt dòng: giữ nguyên. Không xoá chữ nào khác."""
+    trắng thừa, khoảng trắng trước dấu câu, ngoặc tròn rỗng, «—» treo, dấu phân cách lặp); nhãn đứng đầu câu thì viết hoa chữ đầu phần
+    còn lại. Bỏ nhãn mà câu cụt hoặc đổi nghĩa ⇒ thay bằng «chưa xác minh» (`_chu_thay_nhan`, 22/12/2026). Ngoặc có cụm kèm chữ khác ⇒
+    giữ ngoặc với chữ đó, thêm «: chưa xác minh» khi chữ còn lại đứng một mình không trọn nghĩa. Văn xuôi ngoài ngoặc, nhãn khác («[CẦN
+    ĐỌC TOÀN VĂN]», «[CẦN XÁC NHẬN]»…), ngắt dòng: giữ nguyên. Không xoá chữ nào khác."""
     if not isinstance(s, str):
         return s
     t = unicodedata.normalize("NFC", s)
@@ -492,14 +538,24 @@ def bo_nhan_don_vi(s) -> str:
     for m in RE_NHAN_DON_VI.finditer(t):
         con = _phan_con_lai_trong_ngoac(m.group(0)[1:-1])
         if con:                                        # ngoặc còn chữ khác ⇒ giữ ngoặc, chỉ bỏ cụm
-            ra.append(t[bd:m.start()] + "[" + con + "]")
+            duoi = "" if _RE_NGOAC_TRON_NGHIA.search(con) else ": " + CHU_CHUA_XM
+            ra.append(t[bd:m.start()] + "[" + con + duoi + "]")
             bd = m.end()
             continue
         truoc = "".join(ra) + t[bd:m.start()]
         dau_cau = not truoc.strip() or truoc.rstrip()[-1:] in _KET_CAU
+        thay = _chu_thay_nhan(truoc, t[m.end():])
         ra = [truoc]
         bd = m.end()
-        if dau_cau:                                    # nhãn mở câu ⇒ phần sau là đầu câu mới
+        if thay:
+            if thay.startswith(";"):
+                ra = [truoc.rstrip()]
+            elif truoc.strip() and not truoc[-1:].isspace() and truoc[-1:] not in "(/":
+                ra.append(" ")
+            ra.append(thay[0].upper() + thay[1:] if dau_cau else thay)
+            if t[bd:bd + 1].isalnum():
+                ra.append(" ")
+        elif dau_cau:                                  # nhãn mở câu ⇒ phần sau là đầu câu mới
             bd += re.match(r"[ \t:;,—–-]*", t[bd:]).end()
             if truoc.strip():
                 ra.append(" ")
@@ -509,7 +565,7 @@ def bo_nhan_don_vi(s) -> str:
     t = "".join(ra) + t[bd:]
     t = re.sub(r"\(\s*\)", "", t)
     t = re.sub(r"[ \t]+", " ", t)
-    t = re.sub(r"[ \t]+(?:[:—–]|-(?=[ \t]))[ \t]*(?=[.,;:!?…)]|$)", "", t)  # «tại VN: [nhãn].» ⇒ «tại VN.»; «… — [nhãn])» ⇒ «…)»
+    t = re.sub(r"[ \t]+(?:[:—–]|-(?=[ \t]))[ \t]*(?=[.,;:!?…)]|$)", "", t)  # «… — [nhãn])» ⇒ «…)»
     t = re.sub(r":[ \t]*(?=[.,;!?…)]|$)", "", t)
     t = re.sub(r"[ \t]+([.,;:!?…)])", r"\1", t)
     t = re.sub(r",[ \t]*(?=[,;])", "", t)                     # «X, [nhãn], Y» ⇒ «X, Y»
