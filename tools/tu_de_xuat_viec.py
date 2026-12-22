@@ -1832,6 +1832,9 @@ def phan_loai_lich_nen(phat_hien: list[dict]) -> tuple[list[tuple[int, str, str,
             (p["uu"], "🤖", p["thong_diep"],
              "python3 tools/kiem_lich_nen.py  # khai sync/lich-nen-ky-vong.json + sync/scheduled-tasks/<id>/SKILL.md qua PR")
             if p.get("muc") in ("vung_mu", "thieu_nguon_git") else
+            # 22/12/2026: app trỏ tới SKILL.md không còn trên đĩa ⇒ kỳ kế không khởi động được; chép lại từ nguồn git là việc của máy.
+            (p["uu"], "🤖", p["thong_diep"], "python3 tools/dong_bo_tac_vu_lich.py --ap-dung")
+            if p.get("muc") == "mat_tep" else
             (p["uu"], "🛎", p["thong_diep"], "python3 tools/kiem_lich_nen.py  # rồi list_scheduled_tasks (bị xoá/tắt?) + «Run now»")
             for p in phat_hien if p["uu"] < 2]
     cu = sum(1 for p in phat_hien if p["uu"] >= 2)

@@ -75,6 +75,18 @@ lập 14/12) đang bật, KHÔNG có trong sổ kỳ vọng, KHÔNG có nguồn 
 Nay đọc sổ app (cùng tệp với kiểm thư mục làm việc) lấy tác vụ BẬT ĐỊNH KỲ: chưa khai trong sổ kỳ vọng (và không nằm trong
 `khong_canh` kèm lý do) ⇒ 🟠 «vung_mu»; không có `sync/scheduled-tasks/<id>/SKILL.md` ⇒ 🟠 «thieu_nguon_git» (app từng xoá cả loạt
 tác vụ — mất là mất hẳn). Tác vụ một lần hoặc đang tắt không xét. Sổ app không đọc được ⇒ im lặng như kiểm thư mục (kiểm thêm).
+
+22/12/2026 (CANH THEO SỔ LƯỢT CỦA APP — bác sĩ: «báo khi có tác vụ lịch lỡ kỳ hoặc chạy không trọn, cho mọi tác vụ đang bật chứ
+không chỉ 5 tác vụ đã khai»): «vung_mu» chỉ nói «chưa ai canh», chưa CANH. App ghi mỗi lượt lịch thành một phiên
+(`claude-code-sessions/*/*/local_*.json`, khoá `scheduledTaskId`) nên lỡ kỳ và dừng giữa chừng đo được cho MỌI tác vụ bật, khai hay
+chưa — `kiem_luot_app`. Đo trên 68 lượt thật: `completedTurns` vắng ⇔ trạng thái «stopped» của `list_task_runs`. Ba điểm:
+  · tác vụ CHƯA khai (hoặc khai `khong-co`): xét từng kỳ như trên — không lượt ⇒ lỡ, lượt sau hạn ⇒ trễ, mọi lượt trong hạn đều bị
+    dừng ⇒ không trọn;
+  · tác vụ ĐÃ khai: đầu ra vẫn là thước đo chính; sổ lượt chỉ thêm điều đầu ra không thấy được — phiên bị dừng SAU khi dấu vết đã
+    ghi (log tháng do script ở bước 3 ghi, các bước sau có thể chưa chạy). Không báo hai lần cho một kỳ;
+  · tệp SKILL.md mà app trỏ tới KHÔNG có trên đĩa ⇒ 🔴 «mat_tep» TRƯỚC kỳ kế. Đúng gốc của kỳ 20/12: đổi thư mục cấu hình lúc 16:42,
+    cả ba tác vụ Chủ nhật «start_failed · task_file_missing» lúc 18:30–20:30, chỉ được bù trưa hôm sau.
+Sổ app không đọc được ⇒ im lặng; cron không đọc được ⇒ ⚪ (không bao giờ thành «đúng hẹn»).
 """
 from __future__ import annotations
 
@@ -99,15 +111,29 @@ SO_KHAI = GOC / "sync" / "lich-nen-ky-vong.json"
 
 
 def _tap(f: str, lo: int, hi: int) -> set[int]:
-    if f == "*":
-        return set(range(lo, hi + 1))
-    return {int(x) for x in f.split(",")}
+    """Tập giá trị của một trường cron: `*`, số, danh sách, khoảng `a-b`, bước `*/n` · `a-b/n`. Ngoài khuôn/ngoài miền ⇒ ValueError
+    (bên gọi phải nói «không đọc được», không đoán)."""
+    ra: set[int] = set()
+    for phan in f.split(","):
+        khoang, co_buoc, buoc = phan.partition("/")
+        n = int(buoc) if co_buoc else 1
+        if khoang == "*":
+            dau, cuoi = lo, hi
+        elif "-" in khoang:
+            dau, cuoi = (int(x) for x in khoang.split("-"))
+        else:
+            dau = int(khoang)
+            cuoi = hi if co_buoc else dau
+        if n < 1 or not lo <= dau <= cuoi <= hi:
+            raise ValueError(f"trường cron «{f}» ngoài miền {lo}–{hi}")
+        ra.update(range(dau, cuoi + 1, n))
+    return ra
 
 
 def cac_ky(cron: str, tu: dt.date, den: dt.date) -> list[dt.datetime]:
-    """Các lần nổ kỳ vọng của `cron` (5 trường; hỗ trợ `*`, số, danh sách) trong [tu, den]. dow: 0/7=CN, 1=T2."""
+    """Các lần nổ kỳ vọng của `cron` (5 trường; khuôn mỗi trường ở `_tap`) trong [tu, den], tăng dần. dow: 0/7=CN, 1=T2."""
     ph, gio, dom, thang, dow = cron.split()
-    f_ph, f_gio = int(ph), int(gio)
+    gio_phut = [(g, p) for g in sorted(_tap(gio, 0, 23)) for p in sorted(_tap(ph, 0, 59))]
     s_dom, s_thang = _tap(dom, 1, 31), _tap(thang, 1, 12)
     s_dow = {x % 7 for x in _tap(dow, 0, 7)}
     ra: list[dt.datetime] = []
@@ -116,9 +142,9 @@ def cac_ky(cron: str, tu: dt.date, den: dt.date) -> list[dt.datetime]:
         thu_cron = (d.weekday() + 1) % 7  # T2=1 … CN=0
         ok_dom, ok_dow = d.day in s_dom, thu_cron in s_dow
         # cron chuẩn: cả dom lẫn dow bị hạn chế ⇒ khớp MỘT trong hai; ngược lại phải khớp cả hai (phần `*` luôn đúng)
-        ngay_ok = (ok_dom or ok_dow) if (dom != "*" and dow != "*") else (ok_dom and ok_dow)
+        ngay_ok = (ok_dom or ok_dow) if (dom[0] != "*" and dow[0] != "*") else (ok_dom and ok_dow)
         if d.month in s_thang and ngay_ok:
-            ra.append(dt.datetime(d.year, d.month, d.day, f_gio, f_ph))
+            ra.extend(dt.datetime(d.year, d.month, d.day, g, p) for g, p in gio_phut)
         d += dt.timedelta(days=1)
     return ra
 
@@ -246,7 +272,8 @@ def vung_mu(so_khai: dict, tac_vu: dict[str, dict], goc: Path) -> list[dict]:
         if ma not in khai and ma not in khong_canh:
             ra.append({"id": ma, "ky": "", "muc": "vung_mu", "uu": 1,
                        "thong_diep": f"«{ma}» đang BẬT trong app (cron {tt['cron']}) nhưng KHÔNG có trong "
-                                     "sync/lich-nen-ky-vong.json ⇒ không cảm biến nào canh kỳ lỡ/không trọn của nó. Sửa: khai tác vụ "
+                                     "sync/lich-nen-ky-vong.json ⇒ chỉ canh được theo sổ lượt của app (lỡ kỳ, dừng giữa chừng), "
+                                     "CHƯA canh đầu ra của lượt. Sửa: khai tác vụ "
                                      "+ dấu vết đầu ra vào sổ kỳ vọng (hoặc vào «khong_canh» kèm lý do) qua PR"})
         if not (goc / "sync" / "scheduled-tasks" / ma / "SKILL.md").is_file():
             ra.append({"id": ma, "ky": "", "muc": "thieu_nguon_git", "uu": 1,
@@ -254,6 +281,145 @@ def vung_mu(so_khai: dict, tac_vu: dict[str, dict], goc: Path) -> list[dict]:
                                      "xoá tác vụ là mất hẳn quy trình. Sửa: chép SKILL.md bản chạy vào sync/scheduled-tasks/"
                                      f"{ma}/ qua PR (lần duy nhất chép ngược; từ đó git là nguồn)"})
     return ra
+
+
+def _luc(ms) -> dt.datetime | None:
+    """Mốc mili-giây của app → giờ máy (cron của app cũng theo giờ máy); kiểu lạ/ngoài miền ⇒ None."""
+    if isinstance(ms, bool) or not isinstance(ms, (int, float)):
+        return None
+    try:
+        return dt.datetime.fromtimestamp(ms / 1000)
+    except (OverflowError, OSError, ValueError):
+        return None
+
+
+def so_luot_app(cac_tep: list[Path] | None = None) -> dict[str, dict]:
+    """Sổ LƯỢT của app cho mọi tác vụ BẬT ĐỊNH KỲ (22/12/2026): {mã: {"cron", "tao", "tep": [đường dẫn SKILL], "bo_qua": [(lúc, lý do)],
+    "luot": [{"luc", "cuoi", "xong"}]}}. «xong» = phiên đã đi hết ít nhất một lượt trả lời (`completedTurns` ≥ 1). Một mã ở nhiều tài
+    khoản ⇒ gộp lượt, chỉ lấy cấu hình của mục đang bật. Tệp hỏng ⇒ bỏ qua tệp đó. Không trả nội dung/tiêu đề phiên. Thuần đọc."""
+    ra: dict[str, dict] = {}
+    cac_tep = tep_cau_hinh_lich_app() if cac_tep is None else cac_tep
+    for tep in cac_tep:
+        try:
+            du_lieu = json.loads(tep.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if not isinstance(du_lieu, dict):
+            continue
+        for tv in du_lieu.get("scheduledTasks") or []:
+            if not (isinstance(tv, dict) and isinstance(tv.get("id"), str) and tv.get("enabled") is True
+                    and isinstance(tv.get("cronExpression"), str) and tv["cronExpression"].strip()):
+                continue
+            muc = ra.setdefault(tv["id"], {"cron": tv["cronExpression"], "tao": None, "tep": [], "bo_qua": [], "luot": []})
+            tao = _luc(tv.get("createdAt"))
+            muc["tao"] = min((x for x in (muc["tao"], tao) if x), default=None)
+            if isinstance(tv.get("filePath"), str) and tv["filePath"]:
+                muc["tep"].append(tv["filePath"])
+            for khoa in ("recordedSkips", "recordedPlaceSkips"):
+                so = du_lieu.get(khoa)
+                for b in (so.get(tv["id"]) or [] if isinstance(so, dict) else []):
+                    if isinstance(b, dict) and (luc := _luc(b.get("at"))):
+                        muc["bo_qua"].append((luc, " · ".join(str(b[k]) for k in ("reason", "detail") if b.get(k)) or "không rõ lý do"))
+    if not ra:
+        return ra
+    for thu_muc in sorted({t.parent for t in cac_tep}):
+        for tep in sorted(thu_muc.glob("local_*.json")):
+            try:
+                van = tep.read_text(encoding="utf-8")
+                # Sổ phiên hàng trăm tệp, chỉ vài chục là lượt lịch: lọc chuỗi trước khi phân tích JSON (đo 22/12: 50 MB trong 0,15 giây).
+                phien = json.loads(van) if '"scheduledTaskId"' in van else None
+            except (OSError, ValueError):
+                continue
+            if not isinstance(phien, dict) or phien.get("scheduledTaskId") not in ra or not (luc := _luc(phien.get("createdAt"))):
+                continue
+            so_luot = phien.get("completedTurns")
+            ra[phien["scheduledTaskId"]]["luot"].append({
+                "luc": luc, "cuoi": _luc(phien.get("lastActivityAt")) or luc,
+                "xong": isinstance(so_luot, int) and not isinstance(so_luot, bool) and so_luot >= 1})
+    for muc in ra.values():
+        muc["luot"].sort(key=lambda x: x["luc"])
+    return ra
+
+
+# Phiên lịch chưa xong mà còn hoạt động trong khoảng này ⇒ coi là ĐANG chạy, chưa phân xử (lượt tháng nghỉ chờ lệnh nền dài).
+DANG_CHAY = dt.timedelta(hours=2)
+# Lý do app ghi cho kỳ không khởi động được — diễn giải những lý do đã gặp thật; lý do khác in nguyên mã.
+_LY_DO_APP = {"start_failed · task_file_missing": "app không thấy tệp SKILL.md của tác vụ lúc đến giờ"}
+
+
+def kiem_luot_app(so_khai: dict, so_luot: dict[str, dict], bay_gio: dt.datetime, da_bao: set[tuple[str, str]],
+                  dau_vet_luc: dict[str, list[dt.datetime]]) -> tuple[list[dict], list[str], int]:
+    """(phát hiện, dòng ⚪, số tác vụ có kỳ đã xét) từ sổ lượt của app — xem docstring mô-đun 22/12/2026. Thuần.
+
+    `da_bao`: {(mã, kỳ)} cảm biến đầu ra đã báo ⇒ không báo lại. `dau_vet_luc`: {mã: thời điểm các dấu vết} của tác vụ đã khai —
+    dấu vết ghi SAU khi phiên bị dừng nghĩa là đầu ra đã được bù."""
+    phat_hien: list[dict] = []
+    khong_do: list[str] = []
+    da_xet = 0
+    khai = {t["id"]: t for t in so_khai.get("tac_vu", []) if isinstance(t, dict) and t.get("id")}
+    tu = bay_gio - dt.timedelta(days=int(so_khai.get("cua_so_ngay", 21)))
+    for ma, tt in sorted(so_luot.items()):
+        mat = [t for t in tt["tep"] if not Path(t).is_file()]
+        if mat:
+            phat_hien.append({"id": ma, "ky": "", "muc": "mat_tep", "uu": 0,
+                              "thong_diep": f"«{ma}» đang BẬT nhưng tệp quy trình app trỏ tới KHÔNG có trên đĩa ({mat[0]}) ⇒ kỳ kế sẽ "
+                                            "không khởi động được (như cả ba tác vụ Chủ nhật 20/12/2026). Sửa: "
+                                            "python3 tools/dong_bo_tac_vu_lich.py --ap-dung, rồi kiểm lại thư mục cấu hình của app"})
+        tv = khai.get(ma, {})
+        dv = tv.get("dau_vet") or {}
+        co_dau_vet = dv.get("loai") not in (None, "khong-co")
+        grace = dt.timedelta(hours=int(tv.get("grace_gio", 30)))
+        try:
+            # Lùi 400 ngày để tác vụ THÁNG luôn có kỳ kế khi tính hạn trễ; cửa sổ xét vẫn là `cua_so_ngay`.
+            tat_ca = cac_ky(tt["cron"], tu.date(), bay_gio.date() + dt.timedelta(days=400))
+        except ValueError:
+            khong_do.append(f"{ma}: không đọc được lịch «{tt['cron']}» của app — không canh được kỳ theo sổ lượt")
+            continue
+        moc = max(tu, tt["tao"]) if tt["tao"] else tu
+        den_han = [s for s in tat_ca if s > moc and s + grace <= bay_gio]
+        if not den_han:
+            continue
+        da_xet += 1
+        for s in den_han:
+            ky = s.strftime("%Y-%m-%d %H:%M")
+            if (ma, ky) in da_bao:
+                continue
+            ky_ke = next((x for x in tat_ca if x > s), s + dt.timedelta(days=400))
+            han = s + grace
+            trong_ky = [x for x in tt["luot"] if s <= x["luc"] < max(ky_ke, han)]
+            trong_han = [x for x in trong_ky if x["luc"] <= han]
+            if any(x["xong"] for x in trong_han) or any(bay_gio - x["cuoi"] < DANG_CHAY for x in trong_ky if not x["xong"]):
+                continue
+            bu = next((x for x in trong_ky if x["xong"]), None)
+            ly_do = next((_LY_DO_APP.get(ld, ld) for luc, ld in tt["bo_qua"] if s <= luc <= han), "")
+            duoi = f"; app ghi lý do: {ly_do}" if ly_do else ""
+            gan_nhat = s == den_han[-1]
+            if trong_han:
+                x = trong_han[-1]
+                if co_dau_vet and dv.get("ghi_boi"):
+                    continue  # dấu vết do CHÍNH phiên ghi ở lệnh cuối lượt: có KẾT THÚC trọn nghĩa là phiên đã đi hết quy trình
+                bu_dau_ra = any(x["cuoi"] < e < ky_ke for e in dau_vet_luc.get(ma, ()))
+                muc, uu = "khong_tron", 1 if gan_nhat and not bu_dau_ra else 2
+                mo_ta = (f"phiên {x['luc']:%d/%m %H:%M} bị DỪNG giữa chừng (hoạt động cuối {x['cuoi']:%d/%m %H:%M}), chưa đi hết một "
+                         "lượt nào")
+                if bu_dau_ra:
+                    mo_ta += "; đầu ra của kỳ đã được bù sau đó: KHÔNG cần «Run now» lại"
+                elif bu:
+                    mo_ta += f"; lượt bù {bu['luc']:%d/%m %H:%M} đã chạy hết: KHÔNG cần «Run now» lại"
+                elif co_dau_vet:
+                    mo_ta += " — dấu vết đầu ra có mặt, nhưng các bước SAU dấu vết có thể chưa chạy"
+            elif co_dau_vet:
+                continue  # đầu ra đúng hẹn mà không có phiên lịch: lượt chạy bằng đường khác (lưới, chạy tay) — không phải lỡ
+            elif bu:
+                muc, uu = "tre", 1 if gan_nhat else 2
+                mo_ta = (f"lượt chạy TRỄ {bu['luc']:%d/%m %H:%M} (ngoài hạn {int(grace.total_seconds() // 3600)}h) và đã đi hết: KHÔNG "
+                         "cần «Run now» lại")
+            else:
+                muc, uu = "lo", 0 if gan_nhat else 2
+                mo_ta = "KHÔNG có phiên nào chạy cho kỳ này"
+            phat_hien.append({"id": ma, "ky": ky, "muc": muc, "uu": uu,
+                              "thong_diep": f"«{ma}» kỳ {s:%d/%m/%Y %H:%M}: {mo_ta}{duoi} (theo sổ lượt của app)"})
+    return phat_hien, khong_do, da_xet
 
 
 def _anh_em_co_mat(so_khai: dict, ma: str, ban_chay: Path, cau_hinh_app: dict[str, set[str]]) -> list[str]:
@@ -297,7 +463,7 @@ def _chuan_duong(p: str | Path) -> str:
 
 def kiem(hom_nay: dt.datetime | None = None, so_khai: dict | None = None, goc: Path = GOC,
          ban_chay: Path | None = None, cau_hinh_app: dict[str, set[str]] | None = None,
-         tac_vu_trong_app: dict[str, dict] | None = None) -> dict:
+         tac_vu_trong_app: dict[str, dict] | None = None, so_luot: dict[str, dict] | None = None) -> dict:
     """Trả {'phat_hien': [{id, ky, muc, uu, thong_diep}], 'khong_do_duoc': [...], 'ok': n}. Thuần đọc.
 
     `ban_chay`: thư mục bản chạy tác vụ lịch (mặc định `thu_muc_ban_chay()`) — chỉ dùng cho tác vụ khai `dau_vet.tu_ngay`,
@@ -306,7 +472,9 @@ def kiem(hom_nay: dt.datetime | None = None, so_khai: dict | None = None, goc: P
     rỗng khi `so_khai` được truyền vào) — tác vụ có thư mục
     làm việc lệch `thu_muc_lam_viec` khai trong sổ kỳ vọng (mặc định «.» = gốc) ⇒ 🟠 «sai_thu_muc» (16/12/2026).
     `tac_vu_trong_app`: {mã: {"bat", "cron"}} (mặc định: `tac_vu_app()` khi đo sổ khai thật, rỗng khi `so_khai` truyền vào) — tác vụ
-    BẬT định kỳ chưa khai/không có nguồn git ⇒ 🟠 «vung_mu»/«thieu_nguon_git» (21/12/2026)."""
+    BẬT định kỳ chưa khai/không có nguồn git ⇒ 🟠 «vung_mu»/«thieu_nguon_git» (21/12/2026).
+    `so_luot`: sổ lượt của app (mặc định: `so_luot_app()` khi đo sổ khai thật, rỗng khi `so_khai` truyền vào) — canh lỡ kỳ/dừng giữa
+    chừng cho MỌI tác vụ bật, kể cả chưa khai (22/12/2026)."""
     bay_gio = hom_nay or dt.datetime.now()
     ban_chay = ban_chay if ban_chay is not None else thu_muc_ban_chay()
     doc_so_that = so_khai is None
@@ -324,6 +492,9 @@ def kiem(hom_nay: dt.datetime | None = None, so_khai: dict | None = None, goc: P
         cau_hinh_app = thu_muc_tac_vu_app() if doc_so_that else {}
     if tac_vu_trong_app is None:
         tac_vu_trong_app = tac_vu_app() if doc_so_that else {}
+    if so_luot is None:
+        so_luot = so_luot_app() if doc_so_that else {}
+    dau_vet_luc: dict[str, list[dt.datetime]] = {}
     ra["phat_hien"].extend(vung_mu(so_khai, tac_vu_trong_app, goc))
     # Khoá ⓘ chỉ thêm khi có giá trị — giữ nguyên hình dạng kết quả cho mọi bên so khớp nguyên dict (BH173, test 14/11).
     if tac_vu_trong_app:
@@ -409,6 +580,7 @@ def kiem(hom_nay: dt.datetime | None = None, so_khai: dict | None = None, goc: P
         else:
             ra["khong_do_duoc"].append(f"{tv['id']}: loại dấu vết «{loai}» không hỗ trợ")
             continue
+        dau_vet_luc[tv["id"]] = list(ket or ())
         thieu: list[tuple[dt.datetime, str, str]] = []  # (kỳ, mức, mô tả)
         khong_ro: list[str] = []  # kỳ có KẾT THÚC trong hạn mà không đọc được mã ⇒ ⚪ (không đúng hẹn, không lỡ)
         for i, s in enumerate(cac):
@@ -491,6 +663,11 @@ def kiem(hom_nay: dt.datetime | None = None, so_khai: dict | None = None, goc: P
             ra["phat_hien"].append({
                 "id": tv["id"], "ky": s.strftime("%Y-%m-%d %H:%M"), "muc": muc, "uu": uu,
                 "thong_diep": f"«{tv['id']}» kỳ {s:%d/%m/%Y %H:%M}: {mo_ta}"})
+    ph, kd, da_xet = kiem_luot_app(so_khai, so_luot, bay_gio, {(p["id"], p["ky"]) for p in ra["phat_hien"]}, dau_vet_luc)
+    ra["phat_hien"].extend(ph)
+    ra["khong_do_duoc"].extend(kd)
+    if so_luot and "so_app" in ra:
+        ra["so_app"]["xet_theo_luot"] = da_xet
     return ra
 
 
@@ -500,7 +677,8 @@ def _in_boi_canh(kq: dict) -> None:
     sa = kq.get("so_app") or {}
     if sa.get("tong"):
         print(f"   ⓘ Sổ app: {sa['tong']} tác vụ, {sa.get('bat_dinh_ky', 0)} bật định kỳ — đếm theo sổ app, KHÔNG theo thư mục "
-              "bản chạy (xác tác vụ đã xoá vẫn còn thư mục).")
+              "bản chạy (xác tác vụ đã xoá vẫn còn thư mục)."
+              + (f" Đã đối chiếu sổ lượt cho {sa['xet_theo_luot']} tác vụ có kỳ đến hạn." if "xet_theo_luot" in sa else ""))
     try:
         che_do = json.loads(SO_KHAI.read_text(encoding="utf-8")).get("che_do_chung_cu")
     except (OSError, ValueError, AttributeError):
