@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Dọn lượt GitHub Actions PHÍ của hai repo — huỷ hẳn (force-cancel) lượt không ai còn cần (21/12/2026).
+"""Dọn lượt GitHub Actions của hai repo — huỷ hẳn lượt PHÍ, chạy lại lượt hỏng CHỈ VÌ THIẾU MÁY (21–22/12/2026).
 
 Sự cố 21/12/2026 (bác sĩ: «Tác vụ PR rất chậm», rồi «Giải quyết công cụ huỷ hẳn lượt CI phí»):
   - Tài khoản GitHub Free chỉ cho 20 job chạy CÙNG LÚC, dùng CHUNG cho repo y khoa và repo gốc. Đo 17:10: đúng 20 job
@@ -17,6 +17,12 @@ LUẬT PHÂN LOẠI (`phan_loai`) — chỉ hai loại là PHÍ, mọi thứ kh�
   PHÍ (b) lượt có `head_sha` khác đầu hiện hành của PR đang MỞ (đầu PR đã bị thay bằng commit mới).
   GIỮ: lượt đã xong · lượt từ fork · sự kiện không phải pull_request/push (lịch, chạy tay workflow_dispatch, …) ·
        push lên nhánh nền · nhánh chưa có PR (chưa biết) · lượt trên đúng đầu PR đang mở.
+CHẠY LẠI LƯỢT THIẾU MÁY (22/12/2026, bác sĩ: «PR đỏ», «PR vẫn đỏ lại»): GitHub không cấp được máy macOS trong 15 phút thì tự
+huỷ job («The job was not acquired by Runner of type hosted even after multiple attempts»), `ci-ok` đỏ theo dù chưa dòng mã
+nào chạy. Đo tối 22/12: 18/52 job macOS đã kết thúc bị như vậy; #879 đỏ ba lần liền trong khi cả ba lane Linux/Windows xanh.
+Chỉ chạy lại khi ĐỦ mọi điều (`xet_thieu_may`): lượt đứng đúng đầu một PR đang mở · mọi job hỏng (trừ job tổng hợp
+`JOB_TONG_HOP`) đều chưa từng có máy VÀ mang đúng câu chú thích trên của GitHub · chưa quá `TRAN_LAN_CHAY` lần. Một job hỏng
+thật ⇒ KHÔNG chạy lại (không che lỗi bằng cách thử tới khi xanh). Quá trần ⇒ báo, mã 1. Cổng `ci-ok` giữ nguyên.
 AN TOÀN:
   - Lấy danh sách LƯỢT TRƯỚC rồi mới lấy PR: đầu PR đọc được luôn mới bằng hoặc hơn mọi lượt đã thấy — không bao giờ
     coi lượt của commit MỚI là «đầu đã bị thay» vì đọc PR trước một lần đẩy.
@@ -29,11 +35,11 @@ Nối dây: `tools/tu_sua_chua.py` gọi `--kiem-nhanh` (không mạng, đọc k
 (ngoài OneDrive); kết quả lượt nền ghi đè `state/don-luot-ci-phi.json` (git bỏ qua).
 
 Cách dùng:
-  python3 tools/don_luot_ci_phi.py                         # chạy khô: in lượt PHÍ + đếm lượt giữ theo lý do
-  python3 tools/don_luot_ci_phi.py --ap-dung               # huỷ hẳn lượt PHÍ, xác nhận ≤ 30 giây
+  python3 tools/don_luot_ci_phi.py                         # chạy khô: in lượt PHÍ + lượt thiếu máy + đếm lượt giữ theo lý do
+  python3 tools/don_luot_ci_phi.py --ap-dung               # huỷ hẳn lượt PHÍ (xác nhận ≤ 30 giây), chạy lại lượt thiếu máy
   python3 tools/don_luot_ci_phi.py --kiem-nhanh --im-khi-on   # cho tu_sua_chua (không mạng)
   python3 tools/don_luot_ci_phi.py --phong-nen --im-khi-on    # cho tu_sua_chua (phóng lượt nền)
-Mã thoát: 0 sạch/đã dọn xong · 1 còn lượt phí (chạy khô) hoặc huỷ chưa xác nhận hết · 3 chưa đo được.
+Mã thoát: 0 sạch/đã dọn xong · 1 còn việc (chạy khô), huỷ/chạy lại chưa xong hoặc lượt thiếu máy quá trần · 3 chưa đo được.
 """
 from __future__ import annotations
 
@@ -68,6 +74,13 @@ REPOS: dict[str, frozenset[str]] = {
 TRANG_THAI_CHUA_XONG = ("queued", "in_progress", "pending", "waiting")
 SU_KIEN_XET = frozenset({"pull_request", "pull_request_target", "push"})
 GIU, PHI = "giu", "phi"
+CHAY_LAI, QUA_TRAN = "chay_lai", "qua_tran"
+# Job chỉ tổng hợp kết quả job khác (`needs` + `if: always()`): đỏ THEO job khác, không phải bằng chứng hỏng riêng.
+JOB_TONG_HOP = frozenset({"ci-ok", "gia-lap-ok", "dot-bien"})
+CAU_THIEU_MAY = "was not acquired by Runner"   # chú thích của GitHub khi hết giờ chờ máy — bằng chứng DUY NHẤT được nhận
+KET_LUAN_KHONG_HONG = frozenset({"success", "skipped", "neutral"})
+TRAN_LAN_CHAY = 6              # tổng số lần chạy của một lượt (GitHub: run_attempt); tới trần thì báo, không chạy nữa
+TUOI_LUOT_HONG_GIO = 48
 
 CHU_KY_GIAY = 20 * 60          # tu_sua_chua: lượt nền gần nhất cũ hơn mức này ⇒ phóng lượt mới
 HAN_XAC_NHAN_GIAY = 30         # --ap-dung: chờ tối đa bấy nhiêu để thấy lượt đã huỷ thật sự kết thúc
@@ -213,14 +226,94 @@ def huy_hang(repo: str, phi: list[tuple[dict, dict]], goi: Goi = _gh,
     return xong, sorted(con), bo_qua
 
 
+# ───────────────────────────── chạy lại lượt hỏng chỉ vì thiếu máy ─────────────────────────────
+def lay_luot_hong(repo: str, goi: Goi = _gh, bay_gio: float | None = None) -> list[dict]:
+    """Lượt đã KẾT THÚC đỏ/bị huỷ, tạo trong `TUOI_LUOT_HONG_GIO` giờ gần nhất (gộp theo id)."""
+    t = dt.datetime.fromtimestamp(time.time() if bay_gio is None else bay_gio, dt.timezone.utc)
+    moc = (t - dt.timedelta(hours=TUOI_LUOT_HONG_GIO)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    theo_id: dict[int, dict] = {}
+    for kl in ("failure", "cancelled"):
+        ra = goi(["api", "--paginate", "--jq", ".workflow_runs[]",
+                  f"repos/{repo}/actions/runs?status={kl}&per_page=100&created=%3E%3D{moc}"])
+        for dong in ra.splitlines():
+            if dong.strip():
+                r = _json(dong)
+                theo_id[r["id"]] = r
+    return list(theo_id.values())
+
+
+def lay_job(repo: str, id_luot: int, goi: Goi = _gh) -> list[dict]:
+    """Job của LẦN CHẠY mới nhất trong lượt."""
+    ra = goi(["api", "--paginate", "--jq", ".jobs[]",
+              f"repos/{repo}/actions/runs/{id_luot}/jobs?filter=latest&per_page=100"])
+    return [_json(d) for d in ra.splitlines() if d.strip()]
+
+
+def co_chu_thich_thieu_may(repo: str, id_job: int, goi: Goi = _gh) -> bool:
+    ra = _json(goi(["api", f"repos/{repo}/check-runs/{id_job}/annotations"]))
+    return any(CAU_THIEU_MAY in str(c.get("message") or "") for c in ra)
+
+
+def xet_thieu_may(run: dict, jobs: list[dict], thieu_may: Callable[[int], bool]) -> tuple[str, str]:
+    """(CHAY_LAI | QUA_TRAN | GIU, lý do). GIU là mặc định: chỉ một job không chứng minh được là thiếu máy cũng đủ giữ."""
+    hong = [j for j in jobs if j.get("conclusion") not in KET_LUAN_KHONG_HONG and j.get("name") not in JOB_TONG_HOP]
+    if not hong:
+        return GIU, "không có job hỏng nào ngoài job tổng hợp"
+    for j in hong:
+        chua_chay = j.get("conclusion") == "cancelled" and not j.get("runner_name") and not j.get("steps")
+        if not chua_chay or not thieu_may(j["id"]):
+            return GIU, f"job «{j.get('name')}» hỏng không phải vì thiếu máy"
+    ten = ", ".join(sorted(str(j.get("name")) for j in hong))
+    lan = int(run.get("run_attempt") or 1)
+    if lan >= TRAN_LAN_CHAY:
+        return QUA_TRAN, f"{ten}: đã chạy {lan} lần vẫn không được cấp máy"
+    return CHAY_LAI, f"{ten}: GitHub không cấp máy (lần chạy {lan}/{TRAN_LAN_CHAY})"
+
+
+def tim_thieu_may(repo: str, goi: Goi = _gh, bay_gio: float | None = None) -> list[tuple[dict, dict, str, str]]:
+    """[(lượt, PR đang mở, CHAY_LAI|QUA_TRAN, lý do)] — chỉ lượt đứng ĐÚNG đầu PR đang mở, mới nhất của mỗi workflow."""
+    hong = lay_luot_hong(repo, goi, bay_gio)
+    if not hong:
+        return []
+    dau = {(nhanh, p.get("headRefOid")): p for nhanh, ds in lay_pr(repo, goi).items() for p in ds if p.get("state") == "OPEN"}
+    ra = []
+    for r in sorted(hong, key=lambda x: x.get("created_at") or ""):
+        p = dau.get((r.get("head_branch"), r.get("head_sha")))
+        if (p is None or r.get("event") not in SU_KIEN_XET
+                or ((r.get("head_repository") or {}).get("full_name") or "").lower() != repo.lower()):
+            continue
+        nhom, ly = xet_thieu_may(r, lay_job(repo, r["id"], goi), lambda i: co_chu_thich_thieu_may(repo, i, goi))
+        if nhom != GIU:
+            ra.append((r, p, nhom, f"PR#{p['number']} — {ly}"))
+    return ra
+
+
+def chay_lai(repo: str, run: dict, pr: dict, goi: Goi = _gh) -> str:
+    """Chạy lại riêng job hỏng. Trả «da_chay_lai» · «bo_qua» (PR vừa đổi/đóng) · «loi»."""
+    if con_phi_sau_khi_doc_lai(repo, run, pr, goi):
+        return "bo_qua"
+    try:
+        goi(["api", "-X", "POST", f"repos/{repo}/actions/runs/{run['id']}/rerun-failed-jobs"])
+        return "da_chay_lai"
+    except KhongDoDuoc:
+        # Có thể đã được chạy lại (người khác bấm trước, hoặc lần gọi đầu thành công mà mất phản hồi) ⇒ hỏi trạng thái.
+        try:
+            tt = goi(["api", f"repos/{repo}/actions/runs/{run['id']}", "--jq", ".status"]).strip()
+        except KhongDoDuoc:
+            return "loi"
+        return "da_chay_lai" if tt and tt != "completed" else "loi"
+
+
 # ───────────────────────────── một lượt dọn ─────────────────────────────
 def chay(*, ap_dung: bool, im: bool, goi: Goi = _gh, repos: dict[str, frozenset[str]] | None = None,
          ngu: Callable[[float], None] = time.sleep, dong_ho: Callable[[], float] = time.monotonic) -> int:
     repos = REPOS if repos is None else repos
     ket: dict[str, list] = {}
+    thieu: dict[str, list] = {}
     try:
         for repo in repos:
             ket[repo] = phan_loai_repo(repo, goi)
+            thieu[repo] = tim_thieu_may(repo, goi)
     except KhongDoDuoc as e:
         print(f"⚪ CHƯA ĐO ĐƯỢC lượt CI (không phải «sạch»): {e}")
         return 3
@@ -228,9 +321,11 @@ def chay(*, ap_dung: bool, im: bool, goi: Goi = _gh, repos: dict[str, frozenset[
     tong = sum(len(v) for v in ket.values())
     phi = {repo: [(r, pr, ly) for r, nhom, _ma, ly, pr in v if nhom == PHI] for repo, v in ket.items()}
     so_phi = sum(len(v) for v in phi.values())
-    if im and not so_phi:
+    so_thieu = sum(len(v) for v in thieu.values())
+    if im and not so_phi and not so_thieu:
         return 0
-    print(f"DỌN LƯỢT CI PHÍ — {len(ket)} repo · {tong} lượt chưa xong · {so_phi} PHÍ · {tong - so_phi} giữ")
+    print(f"DỌN LƯỢT CI PHÍ — {len(ket)} repo · {tong} lượt chưa xong · {so_phi} PHÍ · {tong - so_phi} giữ"
+          + (f" · {so_thieu} lượt đỏ chỉ vì THIẾU MÁY" if so_thieu else ""))
     for repo, ds in phi.items():
         for r, _pr, ly in ds:
             print(f"  PHÍ  {repo.split('/')[1][:12]:12} {r['id']}  {str(r.get('event'))[:12]:12} "
@@ -243,11 +338,14 @@ def chay(*, ap_dung: bool, im: bool, goi: Goi = _gh, repos: dict[str, frozenset[
                     dem[ma] = dem.get(ma, 0) + 1
         if dem:
             print("  giữ: " + " · ".join(f"{k} {n}" for k, n in sorted(dem.items())))
-    if not so_phi:
+    for repo, ds in thieu.items():
+        for r, _pr, nhom, ly in ds:
+            print(f"  {'THIẾU MÁY' if nhom == CHAY_LAI else '🟡 QUÁ TRẦN'}  {repo.split('/')[1][:12]:12} {r['id']}  {ly}")
+    if not so_phi and not so_thieu:
         print("🟢 Không có lượt CI phí.")
         return 0
     if not ap_dung:
-        print("  (chạy khô — thêm --ap-dung để huỷ hẳn)")
+        print("  (chạy khô — thêm --ap-dung để huỷ hẳn lượt phí, chạy lại lượt thiếu máy)")
         return 1
 
     ma_ra = 0
@@ -261,8 +359,20 @@ def chay(*, ap_dung: bool, im: bool, goi: Goi = _gh, repos: dict[str, frozenset[
                   + (f" · bỏ qua (PR vừa đổi, hết phí): {', '.join(map(str, bo))}" if bo else ""))
             if chua:
                 ma_ra = 1
+        # Huỷ lượt phí TRƯỚC rồi mới chạy lại: nhường suất máy cho lượt còn cần.
+        for repo, ds in thieu.items():
+            for r, pr, nhom, _ly in ds:
+                if nhom == QUA_TRAN:
+                    ma_ra = 1
+                    continue
+                kq = chay_lai(repo, r, pr, goi)
+                print(f"  {repo.split('/')[1]}: lượt {r['id']} (PR#{pr['number']}) — "
+                      + {"da_chay_lai": "đã cho chạy lại job thiếu máy", "bo_qua": "bỏ qua (PR vừa đổi)",
+                         "loi": "🟡 chưa chạy lại được, lượt sau thử tiếp"}[kq])
+                if kq == "loi":
+                    ma_ra = 1
     except KhongDoDuoc as e:
-        print(f"⚪ CHƯA ĐO ĐƯỢC khi huỷ (không phải «sạch»): {e}")
+        print(f"⚪ CHƯA ĐO ĐƯỢC khi huỷ/chạy lại (không phải «sạch»): {e}")
         return 3
     return ma_ra
 
@@ -394,8 +504,8 @@ def chay_trong_nen(*, tep_khoa: Path | None = None, tep_ket_qua: Path | None = N
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description="Huỷ hẳn lượt GitHub Actions PHÍ (PR đã đóng/gộp · đầu PR đã bị thay)")
-    ap.add_argument("--ap-dung", action="store_true", help="thật sự huỷ hẳn (mặc định chạy khô)")
+    ap = argparse.ArgumentParser(description="Huỷ hẳn lượt GitHub Actions PHÍ (PR đã đóng/gộp · đầu PR đã bị thay); chạy lại lượt chỉ thiếu máy")
+    ap.add_argument("--ap-dung", action="store_true", help="thật sự huỷ hẳn/chạy lại (mặc định chạy khô)")
     ap.add_argument("--im-khi-on", action="store_true", help="chỉ nói khi có việc")
     ap.add_argument("--kiem-nhanh", action="store_true", help="không mạng: có cần phóng lượt dọn ở nền không")
     ap.add_argument("--phong-nen", action="store_true", help="phóng --ap-dung ở tiến trình nền tách rời")

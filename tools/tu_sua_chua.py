@@ -207,7 +207,8 @@ VIEC_MAY = [
     # concurrency giữ lượt MỚI ở «pending» hàng giờ. Chỉ huỷ hẳn lượt của PR đã đóng/gộp hoặc đầu PR đã bị thay; KHÔNG đụng
     # lượt đầu hiện hành, nhánh nền, lịch, chạy tay (luật ở docstring don_luot_ci_phi.py). Cần mạng ⇒ kiểm không mạng (đọc
     # kết quả lượt nền) + phóng nền như mục đẩy đo sống. Cloud=False: container không giữ khoá/kết quả giữa các phiên.
-    ("Lượt CI phí (PR đã đóng/gộp · đầu PR đã bị thay) chưa dọn ≥ 20 phút — dọn ở nền, kết quả state/don-luot-ci-phi.json",
+    # 22/12/2026 — bác sĩ: «PR vẫn đỏ lại»: cùng lượt nền này chạy lại lượt đỏ CHỈ vì GitHub không cấp máy (18/52 job macOS).
+    ("Lượt CI phí (PR đã đóng/gộp · đầu PR đã bị thay) hoặc đỏ vì thiếu máy chưa xử ≥ 20 phút — làm ở nền, kết quả state/don-luot-ci-phi.json",
      [PY, "tools/don_luot_ci_phi.py", "--kiem-nhanh", "--im-khi-on"],
      [PY, "tools/don_luot_ci_phi.py", "--phong-nen", "--im-khi-on"], False),
     ("Công cụ sổ cái hub (EBM_MASTER/tools) tụt hậu nguồn git",
