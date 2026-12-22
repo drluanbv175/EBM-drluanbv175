@@ -39,6 +39,9 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from thu_muc_claude import cac_thu_muc  # noqa: E402
+
 for _s in (sys.stdout, sys.stderr):
     try:
         _s.reconfigure(encoding="utf-8")
@@ -388,15 +391,16 @@ def do_tat_ca(home: Path, *, tu_don: bool, truoc: dict | None = None, kho: list[
         ket_qua.append({"ma": "spotlight", "ten": "Nhật ký Spotlight (macOS)", "muc": "khong_do", "ghi_chu": "chỉ áp dụng cho macOS có Spotlight"})
 
     # 3) lịch sử phiên Claude
-    pj = home / ".claude" / "projects"
-    if pj.is_dir():
+    cac_pj = [d / "projects" for d in cac_thu_muc(home) if (d / "projects").is_dir()]   # đang dùng + ~/.claude cũ
+    if cac_pj:
         if tu_don:
             ds = ung_vien_subagents(home, bay_gio)
             if ds:
                 da_don.append({"loai": "subagents", **xoa_danh_sach(ds, "subagents")})
-        byte, day_du = dung_luong_thuc(pj, han_chot)
+        do_duoc = [dung_luong_thuc(pj, han_chot) for pj in cac_pj]
+        byte, day_du = sum(b for b, _ in do_duoc), all(du for _, du in do_duoc)
         m = muc_theo_nguong(byte / GIB, *NGUONG_PHIEN_GIB)
-        ket_qua.append({"ma": "phien_claude", "ten": "Lịch sử phiên Claude (~/.claude/projects)", "gib": round(byte / GIB, 2),
+        ket_qua.append({"ma": "phien_claude", "ten": f"Lịch sử phiên Claude ({' + '.join(f'~/{p.parent.name}' for p in cac_pj)})", "gib": round(byte / GIB, 2),
                         "muc": m if day_du else "khong_do",
                         "ghi_chu": f"{byte / GIB:.2f} GiB{'' if day_du else ' (đo dở)'}; memory/ và nhật ký chính được GIỮ; "
                                    + ("lưu trữ/xoá phiên cũ trong ứng dụng Claude để giảm thêm" if m != "xanh" else "ổn")})

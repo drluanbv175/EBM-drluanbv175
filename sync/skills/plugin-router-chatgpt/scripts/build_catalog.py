@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -64,7 +65,8 @@ def read_claude_code_cache_plugins(
     phép đọc không lệch nhau — không tự suy đường dẫn theo quy ước tên/phiên bản.
     """
 
-    installed_path = installed_path or Path.home() / ".claude/plugins/installed_plugins.json"
+    installed_path = installed_path or (
+        Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude") / "plugins/installed_plugins.json")
     try:
         payload = json.loads(installed_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:

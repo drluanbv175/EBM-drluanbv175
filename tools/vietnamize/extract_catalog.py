@@ -42,6 +42,7 @@ from pathlib import Path
 import sys as _s_ds, pathlib as _p_ds
 _s_ds.path.insert(0, str(_p_ds.Path(__file__).resolve().parents[1]))
 from doc_settings import doc_settings as _doc_settings, duong_dan_ghi as _dd_ghi  # noqa: E402
+from thu_muc_claude import thu_muc_cau_hinh  # noqa: E402
 
 
 HOME = Path.home()
@@ -267,7 +268,7 @@ def main() -> int:
     items: list[dict] = []
 
     # --- 1. Plugin đã cài -------------------------------------------------
-    reg = HOME / ".claude/plugins/installed_plugins.json"
+    reg = thu_muc_cau_hinh(HOME) / "plugins/installed_plugins.json"
     if reg.exists():
         data = json.loads(reg.read_text(encoding="utf-8"))
         # Marketplace kiểu "directory": plugin cài từ một thư mục trên máy. Khi cache
@@ -285,7 +286,7 @@ def main() -> int:
         # settings.json biến mất trong khi cấu hình thật (đủ 8 cờ `false`) nằm ở bản
         # `.local`; chỉ đọc file chung thì `tat_ro_rang` rỗng ⇒ catalog nuốt thêm 8 bộ
         # medsci trùng (472 mục) và apply_vi đi dịch một đống file không ai gọi tới.
-        st = HOME / ".claude/settings.json"
+        st = thu_muc_cau_hinh(HOME) / "settings.json"
         if _doc_settings(nghiem=False):
             try:
                 cfg = _doc_settings(nghiem=False)
@@ -380,7 +381,7 @@ def main() -> int:
                     invoke=invoke_fmt.format(ten=ten, nm=nm))
 
     # --- 2. Skill cấp user ------------------------------------------------
-    for f in sorted((HOME / ".claude/skills").glob("*/SKILL.md")):
+    for f in sorted((thu_muc_cau_hinh(HOME) / "skills").glob("*/SKILL.md")):
         fm = read_frontmatter(f)
         nm = fm.get("name") or f.parent.name
         add(items, kind="skill", source="user-skills", plugin="", name=nm,
@@ -391,7 +392,7 @@ def main() -> int:
     # copy-commands-vi.*). Trước 03/08/2026 danh mục KHÔNG quét nhóm này, nên bảng
     # tra nhanh mời gọi /tra-ma-icd10, /khu-dinh-danh… mà chúng không nằm trong
     # danh mục nào để đối chiếu — không biết máy nào có, máy nào không.
-    for f in sorted((HOME / ".claude/commands").glob("*.md")):
+    for f in sorted((thu_muc_cau_hinh(HOME) / "commands").glob("*.md")):
         fm = read_frontmatter(f)
         nm = fm.get("name") or f.stem
         add(items, kind="command", source="user-commands", plugin="", name=nm,

@@ -127,7 +127,8 @@ def kiem_router_runtime_va_zip(
     `cac_goc_worktree_git` để biết vì sao đây là bẫy KHÁC với «bản sao trần»
     (BH82) dù triệu chứng bề ngoài giống nhau."""
     if thu_muc_runtime is None:
-        thu_muc_runtime = (Path.home() / ".claude/skills",)
+        from thu_muc_claude import thu_muc_cau_hinh
+        thu_muc_runtime = (thu_muc_cau_hinh() / "skills",)
 
     errors: list[str] = []
     worktree_phu: list[str] = []

@@ -15,7 +15,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SRC="$SCRIPT_DIR/commands-vi"
-DEST="$HOME/.claude/commands"
+DEST="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/commands"
 
 [ -d "$SRC" ] || { echo "✗ Không thấy thư mục nguồn: $SRC"; exit 1; }
 mkdir -p "$DEST"

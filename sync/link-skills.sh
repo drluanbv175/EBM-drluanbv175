@@ -28,7 +28,8 @@ echo "==> Hub : $HUB"
 echo ""
 
 tong=0
-for DEST in "$HOME/.claude/skills"; do
+CAU_HINH="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"   # thư mục cấu hình đang dùng (máy Mac: ~/.claude-sach từ 20/12/2026)
+for DEST in "$CAU_HINH/skills"; do
   BACKUP="${DEST}-backup"                # NGOÀI vùng Claude quét skill
   mkdir -p "$DEST"
   echo "==> Đích: $DEST"
@@ -63,5 +64,5 @@ for DEST in "$HOME/.claude/skills"; do
 done
 
 echo "HOÀN TẤT: đã liên kết $tong skill."
-echo "Kiểm tra: ls -la \"$HOME/.claude/skills\" | grep ' -> '"
+echo "Kiểm tra: ls -la \"$CAU_HINH/skills\" | grep ' -> '"
 echo "Mở 'claude' và gõ tên skill (vd 'tổng quan y văn về ...') để dùng."

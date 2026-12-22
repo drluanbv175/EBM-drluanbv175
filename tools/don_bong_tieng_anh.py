@@ -45,9 +45,10 @@ for _l in (sys.stdout, sys.stderr):          # Windows: cp1252 giết print() ti
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from doc_settings import doc_settings                      # noqa: E402
+from thu_muc_claude import thu_muc_cau_hinh                # noqa: E402
 
 HOME = Path.home()
-SKILLS = HOME / ".claude" / "skills"
+SKILLS = thu_muc_cau_hinh(HOME) / "skills"
 REPO = Path(__file__).resolve().parents[1]
 NGUON_BAC_SI = REPO / "sync" / "skills"
 VN = re.compile(r"[àáâãèéêìíòóôõùúýăđĩũơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]", re.I)
@@ -65,7 +66,7 @@ def ten_cua_plugin_dang_bat() -> set[str]:
     plugin đã tắt thì không che khuất gì cả."""
     cfg = doc_settings(nghiem=False)
     tat = {k.split("@")[0] for k, v in (cfg.get("enabledPlugins") or {}).items() if v is False}
-    f = HOME / ".claude" / "plugins" / "installed_plugins.json"
+    f = thu_muc_cau_hinh(HOME) / "plugins" / "installed_plugins.json"
     if not f.is_file():
         return set()
     duong: list[str] = []

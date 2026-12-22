@@ -78,9 +78,10 @@ class TestBioResearchDefaultRoots(unittest.TestCase):
         for root in roots:
             self.assertNotIn("claude-cowork", root.parts,
                              f"đường dò cũ đã sai vẫn còn sót: {root}")
-            self.assertEqual(root.name, "life-sciences", root)
-        # Đúng 1 root — kho cache Claude (kho Codex đã gỡ 19/11/2026), khớp khuôn duong().
-        self.assertEqual(len(roots), 1, roots)
+            # `plugins/synced/` = plugin app tải từ tài khoản (22/12/2026) — máy nào có thì thêm một gốc.
+            self.assertTrue(root.name == "life-sciences" or "synced" in root.parts, root)
+        # Đúng 1 root kho cache Claude (kho Codex đã gỡ 19/11/2026), khớp khuôn duong(); và nó đứng TRƯỚC gốc tài khoản.
+        self.assertEqual([r for r in roots if "synced" not in r.parts], [roots[0]], roots)
 
     def test_bio_research_skills_found_recursively_under_life_sciences(self):
         """Mô phỏng CẤU TRÚC ĐÃ VÁ (chưa quan sát được trên máy thật vì plugin

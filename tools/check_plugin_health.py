@@ -44,6 +44,8 @@ SKIP_DIRS = {"node_modules", ".git", "dist", "build", "__pycache__", "test", "te
 # DÙNG LẠI, không chép sang đây: hai bản sao sẽ lệch nhau lúc nào không biết, mà lệch
 # ở đây thì công cụ soi 0 file rồi in dấu ✓ (03/08/2026 trên Windows: đúng như vậy).
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent / "vietnamize"))
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from thu_muc_claude import thu_muc_cau_hinh  # noqa: E402
 from extract_catalog import tim_app_support  # noqa: E402
 
 # Lệnh gọi công cụ ngoài — chỉ nhận khi đứng đầu dòng lệnh trong khối mã
@@ -68,7 +70,7 @@ def nguon_directory() -> dict[str, pathlib.Path]:
     tại' cho một plugin đang hoạt động — nói sai về trạng thái thật.
     """
     out: dict[str, pathlib.Path] = {}
-    st = HOME / ".claude/settings.json"
+    st = thu_muc_cau_hinh(HOME) / "settings.json"
     if not st.exists():
         return out
     try:
@@ -85,7 +87,7 @@ def nguon_directory() -> dict[str, pathlib.Path]:
 def nap_plugin() -> list[tuple[str, pathlib.Path]]:
     """Danh sách (tên, thư mục cài) của mọi plugin đã đăng ký."""
     ds: list[tuple[str, pathlib.Path]] = []
-    reg = HOME / ".claude/plugins/installed_plugins.json"
+    reg = thu_muc_cau_hinh(HOME) / "plugins/installed_plugins.json"
     nguon = nguon_directory()
 
     # Plugin đang TẮT không được app nạp, và app còn CHỦ ĐỘNG XOÁ cache của chúng —
@@ -93,7 +95,7 @@ def nap_plugin() -> list[tuple[str, pathlib.Path]]:
     # đường dẫn cũ ⇒ công cụ này báo 8 "lỗi chặn" trong khi hệ thống hoàn toàn bình
     # thường. Bỏ qua plugin đã tắt để cảnh báo giữ đúng nghĩa "thứ đang dùng bị hỏng".
     da_tat: set[str] = set()
-    st = HOME / ".claude/settings.json"
+    st = thu_muc_cau_hinh(HOME) / "settings.json"
     if st.exists():
         try:
             da_tat = {k for k, v in json.loads(st.read_text("utf-8"))
@@ -138,7 +140,7 @@ def main() -> int:
         # kết luận mà công cụ này ra đời để chặn. Không thấy plugin nào nghĩa là
         # công cụ đang MÙ, không phải máy đang sạch.
         print("  ✗ KHÔNG đọc được plugin nào — KHÔNG có nghĩa là không có vấn đề.")
-        print(f"      cơ chế CLI : {HOME / '.claude/plugins/installed_plugins.json'}")
+        print(f"      cơ chế CLI : {thu_muc_cau_hinh(HOME) / 'plugins/installed_plugins.json'}")
         print(f"      cơ chế app : {tim_app_support()}")
         return 1
 

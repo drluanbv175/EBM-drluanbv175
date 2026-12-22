@@ -4922,7 +4922,8 @@ def bh89_worker_inventory_doc_ca_lenh_lan_skill():
 
     # Đối chiếu với đo THẬT trên chính plugin đã cài (không chỉ fixture) — 9/9 unit ARS registry
     # bind phải khả dụng sau bản vá, đúng số đo đã ghi trong CLAUDE.md.
-    cache = Path.home() / ".claude/plugins/cache/academic-research-skills"
+    from thu_muc_claude import thu_muc_cau_hinh
+    cache = thu_muc_cau_hinh() / "plugins/cache/academic-research-skills"
     if cache.is_dir():
         reg = po.PluginOwnershipRegistry.load()
         that = wi.WorkerInventory()

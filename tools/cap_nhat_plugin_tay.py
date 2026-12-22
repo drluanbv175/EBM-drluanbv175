@@ -38,10 +38,13 @@ for _s_r4 in (_sys_r4.stdout, _sys_r4.stderr):
     except (AttributeError, ValueError):
         pass
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from thu_muc_claude import thu_muc_cau_hinh  # noqa: E402
+
 HOME = pathlib.Path.home()
 KHO_GOC = HOME / "Documents" / "GitHub"
-CACHE = HOME / ".claude" / "plugins" / "cache"
-INSTALLED = HOME / ".claude" / "plugins" / "installed_plugins.json"
+CACHE = thu_muc_cau_hinh(HOME) / "plugins" / "cache"
+INSTALLED = thu_muc_cau_hinh(HOME) / "plugins" / "installed_plugins.json"
 
 # Thư mục KHÔNG chép vào cache: công cụ lập trình nội bộ của chính kho đó, không liên
 # quan việc của bác sĩ, chỉ làm rối danh sách khi gõ `/` và phình cache.

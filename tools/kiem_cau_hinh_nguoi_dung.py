@@ -48,6 +48,7 @@ from pathlib import Path
 import sys as _s_ds, pathlib as _p_ds
 _s_ds.path.insert(0, str(_p_ds.Path(__file__).resolve().parents[0]))
 from doc_settings import doc_settings as _doc_settings, duong_dan_ghi as _dd_ghi  # noqa: E402
+from thu_muc_claude import thu_muc_cau_hinh  # noqa: E402
 
 
 for _s in (sys.stdout, sys.stderr):
@@ -58,7 +59,7 @@ for _s in (sys.stdout, sys.stderr):
 
 REPO = Path(__file__).resolve().parents[1]
 KHAI = REPO / "sync/cau-hinh-nguoi-dung.json"
-SETTINGS = Path.home() / ".claude" / "settings.json"
+SETTINGS = thu_muc_cau_hinh() / "settings.json"
 
 
 def doc_json(p: Path) -> dict:

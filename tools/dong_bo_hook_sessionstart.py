@@ -72,10 +72,13 @@ for _s in (sys.stdout, sys.stderr):
         pass
 
 REPO = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO / "tools"))
+from thu_muc_claude import thu_muc_cau_hinh  # noqa: E402
+
 NGUON = REPO / "sync/hooks-sessionstart.json"
 PHAM_VI = {
     "du-an": REPO / ".claude/settings.local.json",   # 8 chốt máy thật — KHÔNG qua git
-    "nguoi-dung": Path.home() / ".claude/settings.json",
+    "nguoi-dung": thu_muc_cau_hinh() / "settings.json",
 }
 # File ĐI QUA GIT từ 01/09/2026: chỉ giữ hook phiên cloud. Không bao giờ là đích ghi.
 SETTINGS_TRACKED = REPO / ".claude/settings.json"

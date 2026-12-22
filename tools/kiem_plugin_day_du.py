@@ -52,6 +52,7 @@ from pathlib import Path
 import sys as _s_ds, pathlib as _p_ds
 _s_ds.path.insert(0, str(_p_ds.Path(__file__).resolve().parents[0]))
 from doc_settings import doc_settings as _doc_settings, duong_dan_ghi as _dd_ghi  # noqa: E402
+from thu_muc_claude import chua_cai_plugin_rieng, plugin_tai_khoan, thu_muc_cau_hinh  # noqa: E402
 
 
 # Windows mặc định stdout=cp1252 → mọi print() tiếng Việt sẽ làm script chết giữa
@@ -61,8 +62,9 @@ if hasattr(sys.stdout, "reconfigure"):
 
 HOME = Path.home()
 REPO = Path(__file__).resolve().parents[1]
-REG = HOME / ".claude/plugins/installed_plugins.json"
-SETTINGS = HOME / ".claude/settings.json"   # giữ để báo cáo; ĐỌC bằng _doc_settings()
+GOC_CLAUDE = thu_muc_cau_hinh(HOME)
+REG = GOC_CLAUDE / "plugins/installed_plugins.json"
+SETTINGS = GOC_CLAUDE / "settings.json"   # giữ để báo cáo; ĐỌC bằng _doc_settings()
 MOC = REPO / "tools/moc_chuan_plugin.json"
 
 # Ngưỡng cảnh báo: cache đang nạp lại có thể làm số skill hụt tạm thời. Dưới ngưỡng
@@ -183,8 +185,13 @@ def do_ky_tu_can(hien: dict) -> tuple[int, int]:
                 continue
             can += len(f"- {pl}:{os.path.basename(root)}\n")
             tong_skill += 1
-    # + skill và lệnh riêng của bác sĩ (~/.claude/skills, ~/.claude/commands)
-    for thu_muc, hau_to in ((HOME / ".claude/skills", "SKILL.md"), (HOME / ".claude/commands", None)):
+    # + plugin của tài khoản (plugins/synced) + skill và lệnh riêng của bác sĩ (skills, commands)
+    goc = thu_muc_cau_hinh(HOME)
+    for ten, thu_muc in plugin_tai_khoan(goc).items():
+        for root, _d, fs in os.walk(thu_muc):
+            if "SKILL.md" in fs:
+                can += len(f"- {ten}:{os.path.basename(root)}\n"); tong_skill += 1
+    for thu_muc, hau_to in ((goc / "skills", "SKILL.md"), (goc / "commands", None)):
         if not thu_muc.is_dir():
             continue
         if hau_to:
@@ -203,8 +210,11 @@ def do_ky_tu_can(hien: dict) -> tuple[int, int]:
     return can, tong_skill
 
 
-def so_moc(hien: dict, moc: dict) -> tuple[str, list[str], list[str]]:
-    """So hiện tại với mốc chuẩn. Trả (verdict, lỗi đỏ, cảnh báo vàng)."""
+def so_moc(hien: dict, moc: dict, kho_moi: bool = False) -> tuple[str, list[str], list[str]]:
+    """So hiện tại với mốc chuẩn. Trả (verdict, lỗi đỏ, cảnh báo vàng).
+
+    `kho_moi` = máy đã đổi thư mục cấu hình và chưa cài plugin riêng nào ở đó: gộp thành MỘT dòng nhắc, vì không có
+    plugin nào «biến mất» — mốc ghi ở cấu hình cũ (22/12/2026: 5 báo đỏ giả ở mọi phiên từ 20/12)."""
     do: list[str] = []
     vang: list[str] = []
 
@@ -222,6 +232,10 @@ def so_moc(hien: dict, moc: dict) -> tuple[str, list[str], list[str]]:
         return ("🟡" if vang else "🟢"), do, vang
 
     cu = moc.get("plugin", {})
+    if kho_moi and cu and not hien:
+        vang.append(f"Cấu hình đang dùng ({GOC_CLAUDE}) chưa cài plugin riêng nào; mốc ghi ở cấu hình cũ có {len(cu)}: "
+                    f"{', '.join(sorted(k.split('@')[0] for k in cu))}. Cài lại nếu còn cần, hoặc `--ghi-moc` nếu đã bỏ.")
+        return "🟡", do, vang
     for khoa, m0 in cu.items():
         m = hien.get(khoa)
         if m is None:
@@ -297,7 +311,7 @@ def main() -> int:
         return 0
 
     moc_may = doc_json(MOC).get(may, {})
-    verdict, do, vang = so_moc(hien, moc_may)
+    verdict, do, vang = so_moc(hien, moc_may, chua_cai_plugin_rieng(HOME))
 
     # Ngân sách danh sách skill: vượt là skill "biến mất" với model dù file vẫn đủ.
     # Xếp mức ĐỎ vì hậu quả giống hệt mất plugin — bác sĩ gọi thì báo không có.
@@ -316,7 +330,9 @@ def main() -> int:
         return 0
 
     tong = sum(v["so_skill"] for v in hien.values())
-    print(f"{verdict} KHO CÔNG CỤ ({may}): {len(hien)} plugin, {tong} skill trên đĩa")
+    tk = plugin_tai_khoan(GOC_CLAUDE)
+    print(f"{verdict} KHO CÔNG CỤ ({may}): {len(hien)} plugin cài riêng, {tong} skill · {len(tk)} plugin tài khoản, "
+          f"{sum(dem_skill(p) for p in tk.values())} skill (cấu hình {GOC_CLAUDE})")
 
     if do:
         print("\n🔴 THIẾU — nên xử lý trước khi vào việc:")
@@ -334,9 +350,9 @@ def main() -> int:
     if do:
         print("\n   Cách xử lý thường dùng:")
         print("   • Đường dẫn treo → sửa `installPath` trong "
-              "~/.claude/plugins/installed_plugins.json, hoặc cài lại plugin đó.")
+              f"{REG}, hoặc cài lại plugin đó.")
         print("   • Hụt skill sâu → đợi 1-2 phút rồi chạy lại: cache có thể đang nạp lại.")
-        print("   • Vẫn thiếu → kiểm `enabledPlugins` trong ~/.claude/settings.json.")
+        print(f"   • Vẫn thiếu → kiểm `enabledPlugins` trong {SETTINGS}.")
 
     return 2 if do else (1 if vang else 0)
 
