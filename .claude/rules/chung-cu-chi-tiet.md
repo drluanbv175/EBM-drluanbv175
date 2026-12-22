@@ -18,6 +18,7 @@ paths:
   - "tools/*rut_bai*.py"
   - "tools/*toan_van*.py"
   - "tools/tra_diem_kham.py"
+  - "tools/ban_moi_chua_vao_so.py"
   - "tools/so_viec_chua_dong.py"
   - "tools/kiem_safety_net.py"
   - "tools/*watchlist*.py"
@@ -127,6 +128,7 @@ Kết nối ngoài = công cụ của bác sĩ nằm NGOÀI hệ. Sổ gắn ch�
 
 ## 7. Tầng cuộc gặp (phòng khám)
 - `python3 tools/tra_diem_kham.py "<câu hỏi>"` — chỉ trả thẻ đã duyệt; thiên về ĐỘ CHÍNH XÁC (nhiều câu có thẻ vẫn ra «chưa giám sát»); không giải được đồng âm/đa nghĩa tiếng Việt và ngưỡng số (vd EF<35%) — LUÔN đọc TIÊU ĐỀ thẻ trước khi dựa vào. Bộ vàng `quality/eval/tra-diem-kham/bo-vang.json`: mọi câu (kể cả câu mới thêm) phải qua `bac_si_duyet`. `--demo` không ghi nhật ký; thẻ `from_engine` bị loại khỏi điểm khám.
+  **Sổ chậm hơn dashboard (BH194, 22/12/2026):** khối 🆕 dẫn tới dashboard hiện hành có mục khớp mà chưa vào sổ, cờ 🟠/🟡 ở thẻ mà bản hiện hành đã đổi quyết định/mức/cách làm — chỉ tên, ngày, mã mục và đường mở, KHÔNG in nội dung chưa duyệt (N4); agent không tự đọc bản đó rồi trả lời như thẻ đã duyệt. Đo toàn sổ: `python3 tools/ban_moi_chua_vao_so.py --do-phu`. Nạp sổ vẫn là lời bác sĩ.
 - `python3 tools/so_viec_chua_dong.py` — sổ việc còn treo sau khi bệnh nhân về (xét nghiệm, chuyển tuyến, tái khám…): `--them` (bắt buộc hạn) · `--dong` · `--huy --ly-do` · `--ds` · `--tuan`. Chỉ ĐO và NHẮC, không tự đóng việc; chặn PII mẫu độ chính xác cao; sổ `state/` nằm ngoài git.
 - `python3 tools/kiem_safety_net.py` — kiểm CẤU TRÚC ngân hàng cờ đỏ/lời dặn (`clinical_runtime/safety_net_templates.json`, 9 luật; R9 chặn cứng khi cờ `enforce_safety_net_templates` bật mà không hội chứng nào có nguồn). Hai trục TÁCH RIÊNG: cờ đỏ cho bác sĩ ≠ lời dặn bệnh nhân. Lời dặn do bác sĩ viết — máy KHÔNG sinh thay.
 

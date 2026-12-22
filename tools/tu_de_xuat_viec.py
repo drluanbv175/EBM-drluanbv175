@@ -941,6 +941,32 @@ def giac_quan_nguon_qua_han(sh=None, hom_nay: dt.date | None = None) -> list[tup
     return ra
 
 
+def giac_quan_so_tra_cham(do_phu=None) -> list[tuple[int, str, str, str]]:
+    """Sổ tra điểm khám chậm hơn dashboard hiện hành — [(ưu tiên, nhãn, mô tả, lệnh)] (22/12/2026, BH194).
+
+    👤 vì nạp sổ và đổi quyết định là thẩm quyền bác sĩ (TQ-04). Có thẻ sổ còn «Áp dụng» mà bản hiện hành đã hạ ⇒ ưu tiên 1: đó là thẻ
+    đang nói mạnh hơn chứng cứ ngay tại điểm khám. CHỈ ĐỌC. Máy không có sổ/dashboard ⇒ giác quan chết (⚪)."""
+    _SO_GIAC_QUAN["chay"] += 1
+    try:
+        if do_phu is None:
+            spec = _ilu_mea.spec_from_file_location("_bm_so_tra", REPO / "tools" / "ban_moi_chua_vao_so.py")
+            bm = _ilu_mea.module_from_spec(spec)
+            spec.loader.exec_module(bm)
+            do_phu = bm.do_phu
+        d = do_phu()
+        ha, thieu = len(d["the_ap_dung_da_ha"]), d["ap_dung_chua_vao_so"]
+        if not d["ban"]:
+            raise ValueError("không thấy dashboard hiện hành")
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, ImportError) as exc:
+        _ghi_chet(["", "sổ tra điểm khám"], f"không đo được sổ so với dashboard ({type(exc).__name__})")
+        return []
+    if not (ha or thieu or d["the_khac_quyet_dinh"]):
+        return []
+    mo_ta = (f"Sổ tra điểm khám chậm hơn dashboard: {ha} thẻ còn ghi «Áp dụng» mà bản hiện hành đã hạ · {thieu} mục «Áp dụng» và "
+             f"{d['muc_chua_vao_so']} mục tổng chưa vào sổ ({d['chua_tung_nap']} chủ đề chưa từng nạp, {d['so_con_ban_cu']} chủ đề còn bản cũ)")
+    return [(1 if ha else 2, "👤", mo_ta, "python3 tools/ban_moi_chua_vao_so.py --do-phu")]
+
+
 def giac_quan_url_chan_bot(dash_dir: Path) -> list[tuple[int, str, str]]:
     """URL miền chặn bot (vd www.fda.gov) đang được dashboard trích mà THIẾU/SẮP HẾT HẠN bằng chứng trình duyệt (02/10/2026).
 
@@ -4740,6 +4766,7 @@ def main() -> int:
 
     # ⑦g2 NGUỒN QUÁ HẠN CHƯA QUÉT (22/12/2026): nguồn active mà không ai gọi thì không lỗi nào hiện ra — xem docstring.
     de_xuat += giac_quan_nguon_qua_han()
+    de_xuat += giac_quan_so_tra_cham()
 
     # ⑦e GIÁC QUAN QUYẾT ĐỊNH ĐÃ DUYỆT (16/08): dashboard sinh lại/sửa hàng loạt
     # có thể lật ngược im lặng quyết định bác sĩ 13–14/08 (đã xảy ra: 5 mục Đau

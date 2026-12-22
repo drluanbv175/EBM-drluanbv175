@@ -141,6 +141,7 @@ def tra(q, cards):
     return r
 def in_khong_ghi(*a, **k):
     k['ghi'] = False
+    bat['ban_moi'] = k.get('ban_moi') or {}
     return _in(*a, **k)
 T.tra_chi_tiet, T.in_quick_view = tra, in_khong_ghi
 sys.argv = ['tra_diem_kham.py', cau]
@@ -153,7 +154,10 @@ for c in bat.get('ket') or []:
     the.append({'id': c.get('id'), 'decision': c.get('decision'), 'topic': str(c.get('topic') or '')[:110],
                 'pmid': s.get('pmid') or None, 'doi': s.get('doi') or None, 'gradeLevel': c.get('gradeLevel'),
                 'xung_dot': bool(c.get('_xung_dot'))})
-print(json.dumps({'ma': ma, 'loai': bat.get('loai'), 'the': the, 'van_ban': buf.getvalue()}, ensure_ascii=False))
+bm = bat.get('ban_moi') or {}
+print(json.dumps({'ma': ma, 'loai': bat.get('loai'), 'the': the, 'van_ban': buf.getvalue(),
+                  'ban_moi_chua_vao_so': {'do_duoc': bool(bm.get('do_duoc')), 'ly_do': bm.get('ly_do') or '', 'ban': bm.get('ban') or []}},
+                 ensure_ascii=False))
 """
 
 _MA_CHI_DOC: dict[str, tuple[str, str]] = {
@@ -416,9 +420,12 @@ def cc_tra_diem_kham(a: dict) -> dict:
     kq = _json(k, "tra_diem_kham")
     the = kq.get("the") or []
     return {"cau_hoi": cau, "chua_giam_sat": not the, "loai": kq.get("loai"), "the": the,
+            "ban_moi_chua_vao_so": kq.get("ban_moi_chua_vao_so") or {"do_duoc": False, "ly_do": "không có trong kết quả", "ban": []},
             "van_ban": str(kq.get("van_ban") or "").replace(_DONG_DEMO, _DONG_MCP).strip(),
             "luat": "CHỈ thẻ ĐÃ DUYỆT. chua_giam_sat=true ⇒ nói «CHƯA ĐƯỢC GIÁM SÁT» + tra tay; KHÔNG trả lời từ trí "
-                    "nhớ mô hình. Đọc TIÊU ĐỀ thẻ trước khi dựa vào; cờ rút bài/bản mới hơn nằm trong van_ban."}
+                    "nhớ mô hình. Đọc TIÊU ĐỀ thẻ trước khi dựa vào; cờ rút bài/bản mới hơn nằm trong van_ban. "
+                    "ban_moi_chua_vao_so.ban = dashboard mới hơn sổ có mục khớp: chỉ DẪN bác sĩ mở bản đó, KHÔNG tự đọc rồi "
+                    "trả lời như thẻ đã duyệt; do_duoc=false ⇒ «chưa biết»."}
 
 
 _BO_DEM_CHUNG_CU = (
