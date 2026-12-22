@@ -150,6 +150,7 @@ NGUON_ENGINE = {
     "SRC-037": (("feed_epmc_nice",),),
     "SRC-053": (("feed_ema_dhpc",),),
     "SRC-054": (("feed_fda_medwatch",), ("feed_fda_recalls",), ("feed_fda_dsc",)),
+    "SRC-055": (("feed_cgd_vn",),),
 }
 
 

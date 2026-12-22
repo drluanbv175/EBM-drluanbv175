@@ -221,9 +221,9 @@ def check_nhat_ky_su_co(tep_cu: Path | None = None, thu_muc: Path | None = None,
 # Bỏ thêm tác vụ ⇒ thêm một dòng ở đây trong CÙNG PR xoá thư mục sync/scheduled-tasks/<tên>/.
 TAC_VU_LICH_DA_BO: dict[str, str] = {
     "thu-thap-tuan-an-toan-thuoc": "audit/nhat-ky/2026-11-13-gop-lich-nen-mot-tac-vu-thang.md",
-    # Còn là QUY TRÌNH (sync/scheduled-tasks/goi-duyet-tuan-ebm/SKILL.md) mà tác vụ tháng đọc ⇒
-    # nhắc tên vẫn hợp lệ; chỉ gọi nó là «tác vụ …» mới sai.
-    "goi-duyet-tuan-ebm": "audit/nhat-ky/2026-11-13-gop-lich-nen-mot-tac-vu-thang.md",
+    # `goi-duyet-tuan-ebm` KHÔNG còn ở đây từ 22/12/2026: bác sĩ đưa lại nhịp tuần, nó là tác vụ thật có mục trong sổ kỳ vọng
+    # (audit/nhat-ky/2026-12-22-nhip-tuan-an-toan-thuoc-va-goi-duyet.md). `thu-thap-tuan-an-toan-thuoc` vẫn bỏ: việc của nó là
+    # phần B trong lượt tuần, không phải tác vụ riêng.
     "giam-sat-9-tram-web-hoi-tuan": "audit/nhat-ky/2026-11-13-gop-lich-nen-mot-tac-vu-thang.md",
     "cap-nhat-thang-thu-muc-endnote": "audit/nhat-ky/2026-11-13-gop-lich-nen-mot-tac-vu-thang.md",
     "giam-sat-acc-aha-quy": "audit/nhat-ky/2026-11-13-gop-lich-nen-mot-tac-vu-thang.md",
@@ -282,7 +282,7 @@ def check_tac_vu_lich_trong_doctrine(
     Ba luật, đối chiếu với tập tên CÒN SỐNG = thư mục `sync/scheduled-tasks/*` có SKILL.md ∪ `id` trong
     `sync/lich-nen-ky-vong.json`:
       1. Tên đứng sau cụm «tác vụ …» phải còn sống VÀ không nằm trong `TAC_VU_LICH_DA_BO`
-         (bắt «tác vụ lịch `goi-duyet-tuan-ebm`»: thư mục còn vì là quy trình, lịch thì đã bỏ).
+         (bắt tên mà thư mục còn vì là quy trình, lịch thì đã bỏ — `goi-duyet-tuan-ebm` từng vậy 13/11–22/12/2026).
       2. Đường dẫn `scheduled-tasks/<tên>` phải trỏ thư mục có thật.
       3. Tên đã bỏ mà không còn ở dạng nào (không thư mục, không sổ kỳ vọng) ⇒ cấm nhắc ở bất cứ
          đâu, kể cả ngoài dấu huyền.

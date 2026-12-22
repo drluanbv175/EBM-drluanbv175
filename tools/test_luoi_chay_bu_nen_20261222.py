@@ -160,18 +160,20 @@ def test_cau_hinh_trong_repo_hop_le_va_bat_thi_phai_co_loi_bac_si():
         assert d["duyet"]["loi"].strip() and d["duyet"]["loai_tham_quyen"] == "TQ-09"
 
 
-def test_han_luot_an_toan_thuoc_theo_nhip_thang_mot_con_so():
+def test_han_luot_an_toan_thuoc_theo_nhip_tuan_mot_con_so():
+    """Bác sĩ 22/12/2026: «An toàn thuốc hằng tuần» ⇒ một chu kỳ tuần + 3 ngày ân hạn; ba nơi cùng một con số."""
+    att = _load(_TOOLS / "an_toan_thuoc_tuan.py", "an_toan_thuoc_tuan_bu_20261222")
     tkd = _load(_TOOLS / "tu_khoi_dong.py", "tu_khoi_dong_bu_20261222")
     dotuoi = _load(_TOOLS / "kiem_do_tuoi_chung_cu.py", "kiem_do_tuoi_bu_20261222")
-    assert tkd.OWNER["tuan"]["han_ngay"] == dotuoi.HAN_AN_TOAN_NGAY == 35
+    assert tkd.OWNER["tuan"]["han_ngay"] == dotuoi.HAN_AN_TOAN_NGAY == att.HAN_NGAY == 10
 
 
-def test_luot_an_toan_thuoc_11_ngay_khong_bi_phong_giua_ky(tmp_path, monkeypatch):
+def test_luot_an_toan_thuoc_chi_bi_phong_khi_qua_mot_ky_tuan(tmp_path, monkeypatch):
     tkd = _load(_TOOLS / "tu_khoi_dong.py", "tu_khoi_dong_bu2_20261222")
     log = tmp_path / "tuan.log"
     log.write_text("x", encoding="utf-8")
     monkeypatch.setattr(tkd, "OWNER", {"tuan": {**tkd.OWNER["tuan"], "log": log}})
-    for cach, mong in ((11, []), (35, []), (36, [("tuan", 36)])):
+    for cach, mong in ((7, []), (10, []), (11, [("tuan", 11)])):
         ngay = dt.date.today() - dt.timedelta(days=cach)
         monkeypatch.setattr(tkd, "_doc_trang_thai", lambda _log, n=ngay: (n, "PASS"))
         assert tkd.qua_han() == mong

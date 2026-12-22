@@ -216,7 +216,9 @@ def _kiem_doctrine(tmp_path: Path, noi_dung: str) -> dict:
         (tm / ten / "SKILL.md").write_text("---\nname: x\n---\n", encoding="utf-8", newline="\n")
     so = tmp_path / "lich-nen-ky-vong.json"
     so.write_text(json.dumps({"tac_vu": [{"id": "cap-nhat-thang-ebm"}]}), encoding="utf-8", newline="\n")
-    return V.check_tac_vu_lich_trong_doctrine({"CLAUDE.md": tl}, tm, so)
+    # 22/12/2026 tác vụ này sống lại; câu mẫu cần tên «thư mục còn, lịch đã bỏ» nên khai trạng thái cũ làm danh sách giả lập.
+    da_bo = {**V.TAC_VU_LICH_DA_BO, "goi-duyet-tuan-ebm": "giả lập"}
+    return V.check_tac_vu_lich_trong_doctrine({"CLAUDE.md": tl}, tm, so, da_bo=da_bo)
 
 
 AM_TINH_GIA = (  # câu GỌI `tên` là tác vụ lịch — chốt PHẢI bắt (thẩm định #356 đo được 4 câu đầu lọt)
@@ -271,6 +273,6 @@ def test_doctrine_khong_bao_oan_quy_trinh(tmp_path, cau):
 
 
 def test_doctrine_tai_lieu_that_van_dat():
-    """CLAUDE.md + AGENTS.md đang track (gồm §1(c) gọi `goi-duyet-tuan-ebm` đúng là QUY TRÌNH) vẫn qua chốt sau khi mở rộng."""
+    """CLAUDE.md + AGENTS.md đang track (gồm §1(c) gọi `goi-duyet-tuan-ebm` là tác vụ tuần từ 22/12/2026) vẫn qua chốt sau khi mở rộng."""
     kq = V.check_tac_vu_lich_trong_doctrine()
     assert kq["status"] == "PASS", kq

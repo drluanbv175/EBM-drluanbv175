@@ -429,8 +429,10 @@ def test_khai_lich_va_quyen_nhat_quan():
                                         "`sync/scheduled-tasks/goi-duyet-tuan-ebm/SKILL.md`",
                                         "`python3 tools/cap_nhat_thang_thu_muc_endnote.py --quet --toi-da 8 --hoan-thien --ghi`")]
     assert vi_tri == sorted(vi_tri)
-    for tid in ("thu-thap-tuan-an-toan-thuoc", "goi-duyet-tuan-ebm"):  # không còn là tác vụ lịch riêng
-        assert not [t for t in ky["tac_vu"] if t["id"] == tid], tid
+    assert not [t for t in ky["tac_vu"] if t["id"] == "thu-thap-tuan-an-toan-thuoc"]  # phần B của lượt tuần, không là tác vụ riêng
+    # 22/12/2026 bác sĩ: «Gói duyệt chứng cứ hằng tuần…» ⇒ tác vụ tuần sống lại, tác vụ tháng không được dựng gói thứ hai.
+    assert [t["cron"] for t in ky["tac_vu"] if t["id"] == "goi-duyet-tuan-ebm"] == ["30 18 * * 1"]
+    assert "KHÔNG dựng gói thứ hai" in skill
     assert not (goc / "sync" / "scheduled-tasks" / "thu-thap-tuan-an-toan-thuoc").exists()
     assert (goc / "sync" / "scheduled-tasks" / "goi-duyet-tuan-ebm" / "SKILL.md").exists()  # tệp QUY TRÌNH vẫn giữ
     assert "run_in_background" in skill

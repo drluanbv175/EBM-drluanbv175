@@ -6,7 +6,7 @@ Thư mục này là BẢN SAO NGUỒN trong OneDrive để (a) không mất khi 
 (b) máy Windows chép sang được. Chiều đồng bộ: nguồn git → runtime, KHÔNG chép ngược.
 Đồng bộ: `python3 tools/dong_bo_tac_vu_lich.py` (đo) · `--ap-dung` (chép bản tụt hậu, sao lưu trước; GIỮ bản cũ khi quyền
 của SKILL mới chưa 🟢 — trạng thái `cho_quyen`). `dong_bo_skill.py` KHÔNG quản nhánh này.
-Thư mục `goi-duyet-tuan-ebm/` không còn là tác vụ lịch (13/11/2026) — là QUY TRÌNH mà tác vụ tháng `cap-nhat-thang-ebm` đọc.
+Thư mục `goi-duyet-tuan-ebm/` vừa là tác vụ lịch tuần (thứ Hai 18:30, bác sĩ đưa lại 22/12/2026) vừa là QUY TRÌNH mà tác vụ tháng `cap-nhat-thang-ebm` đọc khi tuần đó chưa có gói.
 Cần bác sĩ kiểm chứng.
 
 ## Chạy được trên Mac lẫn Windows (28/09/2026)

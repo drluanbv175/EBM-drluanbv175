@@ -167,5 +167,5 @@ def test_so_that_tach_ema_khoi_mhra_va_moi_nguon_engine_co_muc():
     sh = _nap("sources_health")
     assert set(sh.NGUON_ENGINE) <= set(so)
     assert "EMA" not in so["SRC-016"]["name"] and so["SRC-053"]["org"] == "EMA" and so["SRC-054"]["org"] == "FDA"
-    # hệ chạy theo THÁNG từ 17/12/2026: khai nhịp tuần cho nguồn engine quét thì tuần nào cũng quá hạn giả
-    assert {so[k]["scan_frequency"] for k in sh.NGUON_ENGINE} == {"monthly"}
+    # 22/12/2026 bác sĩ đưa lại nhịp TUẦN (weekly_safety.sh chạy live-update cho mọi nguồn engine) ⇒ nguồn im quá một tuần phải lộ ra
+    assert {so[k]["scan_frequency"] for k in sh.NGUON_ENGINE} == {"weekly"} and "SRC-055" in sh.NGUON_ENGINE

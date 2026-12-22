@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import datetime as dt
 import html
+import importlib.util
 import json
 import re
 import subprocess
@@ -512,6 +513,15 @@ def khoi_viec_cho_bac_si(chay=None) -> str:
     return (_DAU_MUC_VIEC_CHO + "\n".join(loc) + "</section>") if loc else ""
 
 
+def khoi_an_toan_thuoc(hom: dt.date, repo: Path | None = None) -> str:
+    """Khối an toàn thuốc tuần từ bản tóm tắt máy đọc của repo y khoa (`tools/an_toan_thuoc_tuan.py`)."""
+    sp = importlib.util.spec_from_file_location("_attt_hom_thu", Path(__file__).resolve().parent / "an_toan_thuoc_tuan.py")
+    at = importlib.util.module_from_spec(sp)
+    sp.loader.exec_module(at)
+    goc = at.thu_muc_bao_cao(repo or REPO)
+    return at.khoi_html(*at.doc(goc / at.TEN_TEP if goc else None), hom)
+
+
 def main() -> int:
     hom_nay = dt.datetime.now()
     khoi: list[str] = []
@@ -523,6 +533,9 @@ def main() -> int:
                     f"<p class='mo'>{'Sinh hôm nay' if tuoi == 0 else f'Sinh {tuoi} ngày trước'} bởi chu trình giám sát tự động · mọi thẻ là <b>đề xuất</b> chờ bác sĩ phản bác</p></div>"
                     + render_goi_tuan(g.read_text(encoding="utf-8", errors="replace"))
                     + "</section>")
+
+    # An toàn thuốc ngoại trú (22/12/2026): bác sĩ «chỉ báo thuốc dùng ở ngoại trú» — đứng ngay sau gói tuần, luôn có mặt.
+    khoi.append(khoi_an_toan_thuoc(hom_nay.date()))
 
     # ── II. Cảnh báo: lâm sàng hiện gọn (ngày · một câu · liên kết);
     #    ghi chú KỸ THUẬT/vận hành xếp vào <details> — không đổ nhật ký nguyên

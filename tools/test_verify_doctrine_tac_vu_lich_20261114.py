@@ -35,9 +35,14 @@ def _moi_truong(tmp_path: Path, noi_dung: str, ky_vong: list[str] | None = None,
     return {"CLAUDE.md": tl}, tm, so
 
 
+# 22/12/2026 bác sĩ đưa `goi-duyet-tuan-ebm` trở lại làm tác vụ tuần nên nó rời `TAC_VU_LICH_DA_BO`. Các câu mẫu dưới đây vẫn cần
+# một tên «thư mục còn, lịch đã bỏ» để đo luật 1, nên khai trạng thái 13/11–22/12 đó làm danh sách giả lập.
+DA_BO_MAU = {**V.TAC_VU_LICH_DA_BO, "goi-duyet-tuan-ebm": "trạng thái 13/11–22/12/2026, giả lập"}
+
+
 def _kiem(tmp_path: Path, noi_dung: str, **kw) -> dict:
     tai_lieu, tm, so = _moi_truong(tmp_path, noi_dung, **kw)
-    return V.check_tac_vu_lich_trong_doctrine(tai_lieu, tm, so)
+    return V.check_tac_vu_lich_trong_doctrine(tai_lieu, tm, so, da_bo=DA_BO_MAU)
 
 
 def test_doctrine_that_dat():
@@ -141,8 +146,17 @@ def test_moi_ten_da_bo_neo_vao_tep_nhat_ky_ghi_loi_bac_si():
         tep = _GOC / nguon
         assert tep.is_file(), nguon
         assert ten in tep.read_text(encoding="utf-8"), (ten, nguon)
-        assert not (_GOC / "sync" / "scheduled-tasks" / ten).exists() or ten == "goi-duyet-tuan-ebm", (
-            f"{ten}: thư mục nguồn còn — chỉ goi-duyet-tuan-ebm được giữ làm quy trình")
+        assert not (_GOC / "sync" / "scheduled-tasks" / ten).exists(), f"{ten}: đã bỏ mà thư mục nguồn còn"
+
+
+def test_goi_duyet_tuan_la_tac_vu_that_tu_22_12(tmp_path):
+    """Bác sĩ 22/12/2026: «Gói duyệt chứng cứ hằng tuần» ⇒ gọi nó là tác vụ lịch là ĐÚNG; tác vụ an toàn thuốc riêng thì vẫn sai."""
+    assert "goi-duyet-tuan-ebm" not in V.TAC_VU_LICH_DA_BO and "thu-thap-tuan-an-toan-thuoc" in V.TAC_VU_LICH_DA_BO
+    tai_lieu, tm, so = _moi_truong(tmp_path, "Tác vụ tuần `goi-duyet-tuan-ebm` chạy thứ Hai.\n",
+                                   ky_vong=["cap-nhat-thang-ebm", "goi-duyet-tuan-ebm"])
+    assert V.check_tac_vu_lich_trong_doctrine(tai_lieu, tm, so)["status"] == "PASS"
+    tai_lieu["CLAUDE.md"].write_text("Tác vụ tuần `thu-thap-tuan-an-toan-thuoc`.\n", encoding="utf-8", newline="\n")
+    assert V.check_tac_vu_lich_trong_doctrine(tai_lieu, tm, so)["status"] == "FAIL"
 
 
 def test_chot_duoc_noi_vao_run_verification():

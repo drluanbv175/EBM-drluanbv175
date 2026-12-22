@@ -1,19 +1,17 @@
 ---
 name: goi-duyet-tuan-ebm
-description: QUY TRÌNH gói duyệt chứng cứ (từ 13/11/2026 là BƯỚC 5 của tác vụ tháng cap-nhat-thang-ebm, không còn là tác vụ lịch riêng): quét → ≤7 thẻ CANDIDATE → queue/tuan-<W>.md
+description: Lượt TUẦN của hệ chứng cứ, thứ Hai 18:30 — an toàn thuốc ngoại trú (FDA, EMA, MHRA, Bộ Y tế) trước, rồi quét chủ đề → ≤7 thẻ CANDIDATE đã kiểm PMID/DOI và rút bài → queue/tuan-<W>.md
 ---
 
-13/11/2026 — KHÔNG CÒN LÀ TÁC VỤ LỊCH RIÊNG (bác sĩ: «Gói thu thập an toàn thuốc và duyệt chứng cứ hãy gộp vào một tác vụ
-tháng»). Tệp này là QUY TRÌNH gói duyệt; tác vụ tháng `cap-nhat-thang-ebm` (ngày 1, 18:30) đọc nó ở bước 5 và làm trọn
-QUY TRÌNH 0–7 + các mục Bổ sung + BƯỚC CUỐI. Nhịp TUẦN cũ (thứ Hai 18:30) đã bỏ: gói xuất mỗi tháng một lần, vẫn đặt tên
-`queue/tuan-<ISO-week>.md` theo tuần chạy; con trỏ quét tăng dần nên cửa sổ tự phủ trọn khoảng giữa hai lượt.
+TÁC VỤ TUẦN, thứ Hai 18:30 (bác sĩ 22/12/2026, nguyên văn: «An toàn thuốc hằng tuần: FDA, EMA, MHRA, Bộ Y tế; chỉ báo thuốc dùng ở
+ngoại trú» · «Gói duyệt chứng cứ hằng tuần: tối đa 7 thẻ đã kiểm PMID/DOI và rút bài, dừng ở CANDIDATE chờ bác sĩ duyệt»). Lời này
+thay nhịp tháng ngày 13/11/2026. Hai việc chạy trong MỘT lượt, an toàn thuốc trước: gói cần cảnh báo thuốc của chính tuần đó, và hai
+việc không giành nhau khoá quét. Tác vụ tháng `cap-nhat-thang-ebm` chỉ dựng gói khi tuần đó chưa có gói (bước 5 của nó) và khi đó bỏ
+qua phần A–B dưới đây vì đã làm ở bước 0–2 của nó.
 
-NỀN TẢNG: macOS + Windows. THƯ MỤC LÀM VIỆC = gốc thư mục OneDrive «Claude AI» của MÁY ĐANG CHẠY (repo EBM-drluanbv175):
-- macOS: "$HOME/Library/CloudStorage/OneDrive-Personal/Claude AI"
-- Windows: "%USERPROFILE%\OneDrive\Claude AI" (máy hiện tại: C:\Users\Admin\OneDrive\Claude AI)
-Không thấy thư mục đúng ⇒ DỪNG và báo nguyên văn; không đoán đường dẫn khác.
-Trên Windows đổi lệnh: `python3` → `py -3`; `~/.ebm-venv/bin/python` → `%USERPROFILE%\.ebm-venv\Scripts\python.exe`.
-Đường dẫn tương đối viết bằng `/` dùng được nguyên trên cả hai; tệp tạm ghi vào `state/` của thư mục làm việc, không dùng `/tmp`.
+NỀN TẢNG: CHỈ CHẠY TRÊN MAC — phần B gọi script bash (`*.sh`). Windows: DỪNG ngay, báo «tác vụ này chỉ chạy trên Mac», không tự dịch sang lệnh khác.
+THƯ MỤC LÀM VIỆC (macOS) = "$HOME/Library/CloudStorage/OneDrive-Personal/Claude AI" (repo EBM-drluanbv175). Không thấy ⇒ DỪNG và báo nguyên văn.
+Tệp tạm ghi vào `state/` của thư mục làm việc, không dùng `/tmp`.
 
 Bạn là Người vận hành hệ giám sát chứng cứ EBM ngoại trú (PHA 3, chu trình TUẦN — bác sĩ duyệt lịch này 15/08/2026). Làm việc trong THƯ MỤC LÀM VIỆC ở trên. Trả lời tiếng Việt.
 
@@ -33,6 +31,26 @@ QUY TẮC CHẠY LỆNH — lượt lịch KHÔNG có ai bấm «cho phép» (th
   (Write/Edit) chỉ trong `queue/`, `alerts/`, `state/`, `EBM-Dashboards/surveillance/`. Không dùng `cp`/`ls`/`find`/`curl`:
   sao chép = Read rồi Write; danh sách tệp = cờ của chính công cụ. Thêm lệnh mới vào tệp này ⇒ khai ở `sync/quyen-lich-nen.json`
   trước (chốt BH173 đỏ nếu quên).
+
+PHẦN A — TIỀN KIỂM (lượt phải gãy ồn, không gãy âm thầm):
+- `python3 tools/quyen_lich_nen.py --tac-vu cap-nhat-thang-ebm,goi-duyet-tuan-ebm` — quyền của mọi lệnh lượt này sẽ gõ. Mã 0 ⇒ làm
+  tiếp. Mã 1 (có lệnh chưa được phép) hoặc mã 2 (không đo được) ⇒ DỪNG LƯỢT NGAY, không chạy phần B và QUY TRÌNH: báo «🔴 LƯỢT TUẦN
+  DỪNG Ở TIỀN KIỂM — mã <n>», dán nguyên văn các dòng ✗/⚪, nêu lệnh bác sĩ tự chạy `python3 tools/quyen_lich_nen.py --ap-dung`, và
+  thêm đúng một dòng vào `alerts/<YYYY-MM-DD>.md` bằng Write/Edit (trừ khi chính danh sách ✗ có quy tắc `Edit(…/alerts/**)`).
+- `python3 tools/sync_safety_check.py` — 🔴 ⇒ DỪNG, báo nguyên văn.
+
+PHẦN B — AN TOÀN THUỐC NGOẠI TRÚ:
+- `bash medical-ebm-automation/scripts/weekly_safety.sh` — gọi Bash với `run_in_background: true` rồi ĐỢI thông báo hoàn tất (khoảng
+  10–60 phút, 0 token API). Mã 75 kèm «BỎ QUA — lượt khác đang chạy» không phải lỗi: không chạy lại.
+- Dùng Read đọc cuối `medical-ebm-automation/data/archive/launchd_weekly.log`: chép dòng «KẾT THÚC» và mã từng bước. Bước lỗi nêu
+  tên + mã + hệ quả, không tô hồng; bước lỗi vẫn làm tiếp QUY TRÌNH.
+- Dùng Read đọc `medical-ebm-automation/data/reports/an_toan_thuoc_tuan_moi_nhat.json`. `tao_luc` không phải của lượt vừa chạy, tệp
+  vắng hoặc hỏng ⇒ «⚪ an toàn thuốc tuần này chưa đo được», KHÔNG dùng số cũ. Đọc được ⇒ gói tuần MỞ ĐẦU bằng mục «## An toàn thuốc
+  ngoại trú» gồm hai danh sách từ khoá `ngoai_tru`: cảnh báo về cách dùng, rồi thu hồi/lỗi chất lượng/hàng giả (`thu_hoi: true`); mỗi
+  dòng: cơ quan · ngày · tiêu đề · liên kết `nguon`, chép đúng như tệp. Cơ quan trong `nguon_hong` ⇒ «⚪ chưa đọc được <cơ quan> — chưa
+  kết luận được là không có cảnh báo». `chua_ro` chỉ ghi số mục và tên báo cáo đầy đủ (`bao_cao`). KHÔNG liệt kê thuốc bệnh viện,
+  KHÔNG gợi ý đổi thuốc hay liều. Mỗi cảnh báo về cách dùng MỚI thêm một dòng vào `alerts/<ngày>.md` (bước 6).
+  Mục này không phải thẻ, không tính vào trần 7 thẻ.
 
 QUY TRÌNH (mẫu chuẩn: queue/tuan-2026-W33.md):
 0. Chạy `python3 tools/doc_ket_qua_rut_bai_kho.py` (đọc dòng KẾT THÚC cuối của `state/kiem-rut-bai-kho.log` do tác vụ
@@ -121,7 +139,8 @@ BH173; bước ⑧ để phiên có người) để bác sĩ không đọc bản
 thời; còn dư thì ghi số lượng vào gói (giác quan ⑩ của bảng tự-đề-xuất cũng đếm).
 
 ## Bổ sung 16/08 (vòng nội dung): ĐẶT CẠNH chứng cứ đang dùng vs nguồn mới hơn
-MỖI lượt (nhịp tháng từ 13/11/2026; trước là mỗi 2 tuần), chạy `python3 tools/dat_canh_chung_cu_moi.py --top 100`
+Lượt TUẦN dùng lại tệp `DAT-CANH-CHUNG-CU-MOI_<ngày>.md` mới nhất nếu chưa quá 28 ngày (tìm bằng công cụ Glob, ghi rõ ngày của tệp);
+không có tệp nào như vậy mới chạy `python3 tools/dat_canh_chung_cu_moi.py --top 100` (15–20 phút, chạy nền)
 và đính link file `derivatives/DAT-CANH-CHUNG-CU-MOI_<ngày>.md` vào gói duyệt. Trong tác vụ tháng `cap-nhat-thang-ebm`
 lệnh này đã chạy ở bước 1b (RÀ TOÀN BỘ, 16/12/2026 — trần 100 để phủ MỌI mục chưa xét, trước là 12) ⇒ bước 5 chỉ đính
 link tệp đó, KHÔNG chạy lần hai. Bảng `python3 tools/tu_de_xuat_viec.py` ở mục «BẢNG TỰ ĐỀ XUẤT» cũng dùng lại đầu ra bước 1b.

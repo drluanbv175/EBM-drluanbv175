@@ -2,13 +2,16 @@
   "_about": "SỔ KHAI «tác vụ lịch nền KỲ VỌNG» — nguồn cho tools/kiem_lich_nen.py (cảm biến người chết, 20/09/2026). Khai Ý ĐỊNH (cron + dấu vết đầu ra mà mỗi kỳ PHẢI để lại), không phải trạng thái. Python không gọi được MCP scheduled-tasks nên cảm biến bắt qua DẤU VẾT ĐẦU RA, tính theo TỪNG KỲ (không so «PASS cuối» — một lượt chạy tay chen vào không được xoá dấu vết một kỳ lịch không nổ). Sửa khi bác sĩ đổi lịch; định nghĩa tác vụ nằm ở sync/scheduled-tasks/<id>/SKILL.md.",
   "cua_so_ngay": 21,
   "che_do_chung_cu": {
-    "tu_ngay": "2026-12-17",
-    "tom_tat": "Hệ chứng cứ ở chế độ VẬN HÀNH từ 17/12/2026: cập nhật chỉ qua tác vụ tháng cap-nhat-thang-ebm (ngày 1) — vắng gói thẻ tuần/sổ cái không ghi giữa hai kỳ tháng là ĐÚNG THIẾT KẾ, không phải sự cố; ngoài kỳ tháng chỉ chạy khi bác sĩ yêu cầu rõ.",
-    "nguyen_van": "Các chứng cứ cho thực hành lâm sàng đã được hoàn thiện và đồng bộ 3 nơi,các chứng cứ đã được cập nhật,khoảng trống đã được hoàn thiện hết và chỉ còn tác vụ tháng để tiếp tục cập nhật",
-    "_ghi_chu": "21/12/2026: khai máy-đọc-được để cảm biến/bản kiểm toán không báo «dây chuyền chững lại» cho vắng thẻ tuần W50–W52 (đọc sai ở audit/KIEM-TRA-HOAN-THIEN-VA-TU-DONG-TOAN-FOLDER_20261221.md §3). Các tác vụ tuần cũ (thu-thap-tuan-an-toan-thuoc, goi-duyet-tuan-ebm, ebm-uptodate-tuan, ebm-antifacts-weekly…) đã gộp vào tác vụ tháng; thư mục bản chạy của chúng còn sót không phải tác vụ đang chạy — đếm tác vụ theo sổ app (kiem_lich_nen in dòng ⓘ)."
+    "tu_ngay": "2026-12-22",
+    "tom_tat": "Hệ chứng cứ từ 22/12/2026: lượt TUẦN goi-duyet-tuan-ebm (thứ Hai 18:30: an toàn thuốc ngoại trú rồi gói ≤7 thẻ) và lượt THÁNG cap-nhat-thang-ebm (ngày 1) — kỳ tuần đầu 28/12/2026; vắng gói W50–W51 là do nhịp tháng cũ, không phải sự cố.",
+    "nguyen_van": "An toàn thuốc hằng tuần: FDA, EMA, MHRA, Bộ Y tế; chỉ báo thuốc dùng ở ngoại trú. · Gói duyệt chứng cứ hằng tuần: tối đa 7 thẻ đã kiểm PMID/DOI và rút bài, dừng ở CANDIDATE chờ bác sĩ duyệt.",
+    "_ghi_chu": "Thay chế độ «chỉ còn tác vụ tháng» khai 17/12/2026 (lời bác sĩ khi đó: «…chỉ còn tác vụ tháng để tiếp tục cập nhật»). Khai máy-đọc-được để cảm biến in dòng ⓘ. Tác vụ thu-thap-tuan-an-toan-thuoc cũ KHÔNG tạo lại: phần của nó là phần B trong lượt tuần. Thư mục bản chạy của các tác vụ đã bỏ không phải tác vụ đang chạy — đếm theo sổ app."
   },
   "khong_canh": {},
   "tac_vu": [
+    {"id": "goi-duyet-tuan-ebm", "cron": "30 18 * * 1", "tu_ngay": "2026-12-28", "grace_gio": 30,
+     "dau_vet": {"loai": "file-tuan-iso", "path": "queue/tuan-{iso_nam}-W{iso_tuan:02d}.md",
+                 "_ghi_chu": "22/12/2026: bác sĩ đưa lại nhịp tuần. Dấu vết là gói tuần; phần an toàn thuốc trong cùng lượt để dấu ở launchd_weekly.log, do hook kiem_do_tuoi_chung_cu.py canh riêng (10 ngày) và lưới chạy bù phóng lại khi quá hạn."}},
     {"id": "cap-nhat-thang-ebm", "cron": "30 18 1 * *", "tu_ngay": "2026-09-01", "grace_gio": 30,
      "dau_vet": {"loai": "log-ket-thuc", "path": "medical-ebm-automation/data/archive/launchd_monthly.log"}},
     {"id": "kiem-tra-hoan-thien-he-thong-thang", "cron": "0 18 3 * *", "tu_ngay": "2026-10-03", "grace_gio": 30,

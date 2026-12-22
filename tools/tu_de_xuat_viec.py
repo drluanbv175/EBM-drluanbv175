@@ -1877,6 +1877,27 @@ def muc_chua_do_lich_nen(khong_do_duoc) -> list[str]:
     return [f"lịch nền — {str(x)[:220]}" for x in khong_do_duoc]
 
 
+def giac_quan_an_toan_thuoc_tuan(tep: Path | None = None, hom_nay: dt.date | None = None) -> list[tuple[int, str, str, str]]:
+    """AN TOÀN THUỐC TUẦN (22/12/2026, bác sĩ: «An toàn thuốc hằng tuần: FDA, EMA, MHRA, Bộ Y tế; chỉ báo thuốc dùng ở ngoại trú»).
+    CHỈ ĐỌC bản tóm tắt của repo y khoa: 🛎 khi báo cáo quá hạn, cơ quan không đọc được hoặc lượt không có dữ liệu thật · ⓘ số mục
+    ngoại trú (nội dung đọc ở Hòm thư) · ⚪ khi chưa có/không đọc được bản tóm tắt."""
+    _SO_GIAC_QUAN["chay"] += 1
+    try:
+        sp = _ilu_mea.spec_from_file_location("_attt_tdxv", Path(__file__).resolve().parent / "an_toan_thuoc_tuan.py")
+        at = _ilu_mea.module_from_spec(sp)
+        sp.loader.exec_module(at)
+        if tep is None:
+            goc = at.thu_muc_bao_cao()
+            tep = goc / at.TEN_TEP if goc else None
+        ra, tt, chua = at.viec(*at.doc(tep), hom_nay or dt.date.today())
+    except Exception as _exc:  # noqa: BLE001 — cảm biến hỏng phải hiện ra
+        _ghi_chet(["", "an toàn thuốc tuần"], f"lỗi {type(_exc).__name__}")
+        return []
+    _THONG_TIN.extend(tt)
+    _CHUA_DO.extend(chua)
+    return ra
+
+
 def giac_quan_nguoi_chet_lich_nen(kiem_fn=None) -> list[tuple[int, str, str, str]]:
     """⑦f CẢM BIẾN NGƯỜI CHẾT lịch nền (T2-01) — tách khỏi `main()` 14/11/2026 để nối dây kiểm được. CHỈ ĐỌC.
 
@@ -4606,10 +4627,11 @@ def main() -> int:
     # chạy qua mcp scheduled-tasks (cloud, KHÔNG cần máy/phiên local đang mở —
     # khác hẳn launchd cũ) — 4/4 lần chạy gần nhất đều PASS đúng hẹn, không hề
     # lỡ kỳ nào kể từ khi đổi. giac_quan_lich_nen() đã cập nhật theo lịch mới.
-    # 13/11/2026 — bác sĩ gộp bộ thu thập an toàn thuốc vào tác vụ THÁNG `cap-nhat-thang-ebm` (bỏ tác vụ tuần
-    # thu-thap-tuan-an-toan-thuoc) ⇒ ⑦d (ngưỡng theo NHỊP TUẦN: >10 ngày = mức 0) sẽ báo động giả cả tháng nên KHÔNG gọi nữa.
-    # Hàm giac_quan_lich_nen() giữ nguyên (chốt BH kiểm hành vi của nó). Thay thế: ⑦f dưới đây canh kỳ của tác vụ tháng theo
-    # sync/lich-nen-ky-vong.json, và hook độ tươi `kiem_do_tuoi_chung_cu.py` canh log an toàn thuốc với ngưỡng 35 ngày.
+    # 13/11/2026 bác sĩ gộp bộ thu thập an toàn thuốc vào tác vụ tháng ⇒ ⑦d (ngưỡng nhịp tuần) KHÔNG được gọi. 22/12/2026 bác sĩ đưa
+    # lại NHỊP TUẦN (tác vụ `goi-duyet-tuan-ebm`, thứ Hai 18:30, chạy an toàn thuốc trước rồi dựng gói): kỳ của nó do ⑦f canh theo
+    # sync/lich-nen-ky-vong.json, log an toàn thuốc do hook `kiem_do_tuoi_chung_cu.py` canh (10 ngày), nội dung và nguồn hỏng do
+    # giác quan ngay dưới đọc. ⑦d vẫn không gọi (trùng việc với ba nơi này); hàm giữ nguyên cho chốt BH.
+    de_xuat += giac_quan_an_toan_thuoc_tuan()
 
     # ⑦f CẢM BIẾN NGƯỜI CHẾT (T2-01, 20/09/2026): mỗi KỲ lịch nền phải để lại dấu vết đầu ra ĐÚNG HẸN. ⑦d ở trên chỉ so
     # «PASS cuối» nên một lượt chạy tay chen giữa làm kỳ lỡ vô hình (đúng ca 14/09: 3/4 tác vụ bị xoá, không cảm biến nào
