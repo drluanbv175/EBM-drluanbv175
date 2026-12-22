@@ -13,7 +13,7 @@ Ba lớp kiểm, tách bạch (BH08 — không gộp «không biết» với «c
   • not-covered          → KHÔNG thăm (P2/P5): chỉ đếm và in known_gap — khoảng
     trống phải HIỆN RA mỗi lần chạy, không được chìm.
 
-Mã thoát: 0 = không nguồn nào degraded/broken · 1 = có degraded/broken · 2 = sổ hỏng. Nguồn
+Mã thoát: 0 = không nguồn nào degraded/broken/quá hạn · 1 = có · 2 = sổ hỏng. Nguồn
 ⚪ KHÔNG ĐO ĐƯỢC không làm đổi mã thoát — nó được nêu tên ở dòng ⚪ và bị TRỪ khỏi số «active
 khoẻ» (không đo được ≠ ổn). `--im-khi-on` cho hook. Kết quả ghi ngược `last_success_at` (chỉ khi
 THÀNH CÔNG).
@@ -40,6 +40,14 @@ Bản vá 24/09 chỉ che phiên Cloud. Nay:
   • bản sao trần KHÔNG ghi sổ (như phiên Cloud): ở đó chỉ đo được MỘT PHẦN — không artifact nào để
     suy `last_success_at`, không nguồn file nào — và sổ của worktree là bản chụp sẽ trôi vào PR.
     Sổ sống đo ở cây chính của máy thật.
+
+VÁ 22/12/2026 — NGUỒN `active` MÀ LÂU KHÔNG CHẠY PHẢI HIỆN RA. Bản cũ chỉ tính «quá 2 chu kỳ» cho nguồn ĐÃ mang nhãn
+degraded; nguồn `active` thì dừng bao lâu cũng in «khoẻ». Đo thật: SRC-016 «EMA + MHRA» và SRC-020 (Bộ Y tế) khai nhịp tuần,
+mốc 09/11/2026, im 43 ngày — và EMA thì chưa từng được quét lần nào vì mục gộp lấy mốc của riêng trang MHRA. Nay:
+  • `qua_han()`: active có nhịp định kỳ mà mốc chạy thật cũ hơn chu kỳ + ân hạn, hoặc chưa có mốc nào ⇒ 🔴, mã thoát 1.
+    KHÔNG đổi `status`: quá hạn là «chưa chạy», khác «hỏng». Nguồn ad-hoc không có nhịp nên không xét;
+  • nguồn do engine quét lấy mốc từ `source_log` của CSDL engine (`NGUON_ENGINE`), không chờ ai sửa tay sổ;
+  • Cloud/bản sao trần: mốc trong sổ là bản chụp ⇒ chỉ in ⚪, không đổi mã thoát.
 """
 from __future__ import annotations
 
@@ -125,6 +133,20 @@ DIEM_THAM = {
     # `_tham()` biết gắn Authorization theo từng nguồn (việc chưa làm).
 }
 CHU_KY_NGAY = {"daily": 1, "weekly": 7, "monthly": 31, "quarterly": 92, "ad-hoc": 3650}
+# Ân hạn (ngày) sau chu kỳ trước khi báo quá hạn: tác vụ tháng có thể chạy bù trễ vài ngày. `ad-hoc` cố ý vắng mặt.
+AN_HAN_NGAY = {"daily": 2, "weekly": 3, "monthly": 7, "quarterly": 14}
+# Nguồn do ENGINE quét: mốc chạy thật = lượt gần nhất có trả lời trong `source_log`. Mỗi bộ con là một tên tương đương; nhiều
+# bộ con = mọi thành phần đều phải có (mốc của mục gộp là mốc CŨ NHẤT, không phải mới nhất).
+NGUON_ENGINE = {
+    "SRC-016": (("feed_mhra_dsu",),),
+    "SRC-020": (("feed_kcb_vn",),),
+    "SRC-031": (("clinicaltrials",),),
+    "SRC-032": (("scopus",),),
+    "SRC-033": (("core",),),
+    "SRC-037": (("feed_epmc_nice",),),
+    "SRC-053": (("feed_ema_dhpc",),),
+    "SRC-054": (("feed_fda_medwatch",), ("feed_fda_recalls",), ("feed_fda_dsc",)),
+}
 
 
 # Proxy thoát mạng của MÔI TRƯỜNG từ chối theo chính sách (vd Cloud «Trusted») — khác hẳn
@@ -159,6 +181,71 @@ def _duong_file(rel: str) -> Path:
     return GOC / rel
 
 
+def moc_engine(sid: str, csdl: Path | None = None) -> str | None:
+    """Ngày engine quét ĐƯỢC nguồn `sid` gần nhất, đọc `source_log` (chỉ đọc). Lượt `error`/`skipped`/mock không tính.
+
+    Thiếu một thành phần, CSDL vắng hoặc không đọc được ⇒ None (KHÔNG BIẾT — nơi gọi giữ mốc đang có trong sổ)."""
+    import sqlite3  # noqa: PLC0415
+    bo = NGUON_ENGINE.get(sid)
+    csdl = csdl or (_mea_goc() / "data" / "medical_ebm.db")
+    if not bo or not csdl.exists():
+        return None
+    moc: list[str] = []
+    try:
+        con = sqlite3.connect(csdl.resolve().as_uri() + "?mode=ro", uri=True, timeout=5)
+        try:
+            for ten in bo:
+                cho = ",".join("?" * len(ten))
+                (x,) = con.execute("SELECT max(run_at) FROM source_log WHERE status IN ('ok','degraded') AND mode='live' "
+                                   f"AND source IN ({cho})", ten).fetchone()
+                if not x:
+                    return None
+                moc.append(str(x)[:10])
+        finally:
+            con.close()
+    except sqlite3.Error:
+        return None
+    return min(moc)
+
+
+def qua_han(s: dict, hom_nay: date) -> str | None:
+    """Câu mô tả nếu nguồn `active` có nhịp định kỳ đã quá hạn chạy; None nếu còn hạn hoặc không xét."""
+    nhip = s.get("scan_frequency")
+    if s.get("status") != "active" or nhip not in AN_HAN_NGAY or s.get("access") == "manual":
+        return None
+    ls = s.get("last_success_at")
+    if not ls:
+        return "CHƯA có lần chạy thật nào"
+    try:
+        tre = (hom_nay - date.fromisoformat(str(ls)[:10])).days
+    except ValueError:
+        return f"mốc chạy «{ls}» không đọc được"
+    if tre > CHU_KY_NGAY[nhip] + AN_HAN_NGAY[nhip]:
+        return f"im {tre} ngày (chạy gần nhất {str(ls)[:10]}, nhịp {CHU_KY_NGAY[nhip]} ngày)"
+    return None
+
+
+def lenh_chay_lai(s: dict) -> str:
+    """Lệnh quét lại một nguồn quá hạn, theo làn đang giữ nó."""
+    if s["id"] in NGUON_ENGINE:
+        return "bash medical-ebm-automation/scripts/weekly_safety.sh"
+    if s.get("access") in ("rss", "html-watch"):
+        return "python3 tools/giam_sat_to_chuc.py"
+    return "tác vụ tháng cap-nhat-thang-ebm"
+
+
+def danh_sach_qua_han(nguon: list[dict], hom_nay: date) -> list[tuple[dict, str]]:
+    """(nguồn, mô tả) quá hạn — mốc lấy bản MỚI hơn giữa sổ và dấu vết chạy thật. Chỉ đọc, dùng chung cho bảng việc."""
+    ra = []
+    for s in nguon:
+        that = lay_thanh_cong_that(s["id"])
+        moc = max([x for x in (s.get("last_success_at"), that) if x], default=None)
+        ly_do = qua_han({**s, "last_success_at": moc}, hom_nay)
+        if ly_do:
+            ra.append((s, ly_do))
+    return ra
+
+
 def lay_thanh_cong_that(sid: str) -> str | None:
     """Ngày CHẠY THẬT gần nhất của nguồn, đọc từ ARTIFACT — không phải ping.
 
@@ -172,8 +259,11 @@ def lay_thanh_cong_that(sid: str) -> str | None:
       SRC-004/005  → mốc `kiem_rut_luc` mới nhất trong sổ xác minh theo đúng
                      nguồn (crossref / europepmc·pubmed)
       SRC-006      → dòng «KẾT THÚC … PASS» cuối trong log weekly_safety
+      NGUON_ENGINE → `source_log` của CSDL engine (xem `moc_engine`)
     Không có dấu vết → None (KHÔNG BIẾT ≠ hôm nay — BH08).
     """
+    if sid in NGUON_ENGINE:
+        return moc_engine(sid)
     try:
         if sid in ("SRC-001", "SRC-002"):
             ung = list((GOC / "EBM-Dashboards" / "surveillance").glob("*.json")) + \
@@ -299,7 +389,7 @@ def main() -> int:
                 # hỏng 1 lần = degraded; quá 2 chu kỳ không thành công = broken
                 s["status"] = "degraded"
         that = lay_thanh_cong_that(s["id"])
-        if that:
+        if that and not (s["id"] in NGUON_ENGINE and that < str(s.get("last_success_at") or "")):
             s["last_success_at"] = that
         # (2) nguồn file: tuổi so với chu kỳ
         file_khong_do = False
@@ -334,6 +424,10 @@ def main() -> int:
             loi.append(f"{s['id']} {s['name'][:50]} → {s['status'].upper()}"
                        f" (thành công gần nhất: {s.get('last_success_at') or 'chưa từng'})"
                        + (" — nhãn của SỔ, lượt này không đo được" if file_khong_do else ""))
+
+    # (4) nguồn active im quá hạn — chỉ kết luận nơi có dấu vết chạy thật (máy thật); nơi khác mốc là bản chụp.
+    tre = [f"{s['id']} {s['name'][:50]} — {ly_do} → {lenh_chay_lai(s)}"
+           for s, ly_do in danh_sach_qua_han(du["sources"], hom_nay)]
 
     so_khong_doi = False
     if ghi_so:
@@ -374,14 +468,23 @@ def main() -> int:
     chua_do = set(khong_do) | set(khong_do_engine)
     n_chua_do = sum(1 for s in du["sources"] if s["status"] == "active" and s["id"] in chua_do)
     ghi_chu_chua_do = f" · ⚪ {n_chua_do} active KHÔNG đo được lượt này (nhãn theo sổ)" if n_chua_do else ""
-    if loi:
-        print(f"🟠 SỔ NGUỒN: {n_active - n_chua_do} active{ghi_chu_chua_do} · {len(loi)} degraded/broken"
-              f" · {n_nc} not-covered")
+    chi_ban_chup = cloud or tran
+    if tre and chi_ban_chup and not a.im_khi_on:
+        print(f"⚪ {len(tre)} nguồn quá hạn THEO SỔ — cây này không có dấu vết chạy thật nên không kết luận:")
+        for x in tre:
+            print("  ⏰ " + x)
+    if chi_ban_chup:
+        tre = []
+    if loi or tre:
+        print(f"{'🔴' if tre else '🟠'} SỔ NGUỒN: {n_active - n_chua_do} active{ghi_chu_chua_do}"
+              f"{f' · {len(tre)} QUÁ HẠN CHẠY' if tre else ''} · {len(loi)} degraded/broken · {n_nc} not-covered")
+        for x in tre:
+            print("  ⏰ " + x)
         for x in loi:
             print("  ✗ " + x)
         for x in dong:
             print(x)
-        print("  → nguồn hỏng = chuyên khoa đó đang MÙ; không được để im (LÔ F nguyên nhân gốc #4)")
+        print("  → nguồn hỏng hoặc quá hạn = chuyên khoa đó đang MÙ; không được để im (LÔ F nguyên nhân gốc #4)")
         return 1
     if not a.im_khi_on:
         print(f"🟢 SỔ NGUỒN: {n_active - n_chua_do} active khoẻ{ghi_chu_chua_do} · {n_nc} not-covered"

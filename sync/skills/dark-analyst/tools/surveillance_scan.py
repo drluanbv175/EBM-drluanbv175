@@ -330,8 +330,8 @@ def _ung_vien_tu_so(muc: object) -> Candidate | None:
 # trường máy đọc `quan_sat_han_che` + một dòng ở báo cáo Markdown, trỏ tới kênh khác ĐANG CÓ trong sổ nguồn data/sources.json.
 KENH_THAT_NGOAI_PUBMED: dict[str, str] = {
     "An toàn thuốc — cảnh báo mới (MHRA/FDA/EMA)":
-        "cảnh báo an toàn thuốc chính thức đi qua kênh khác của hệ: SRC-006 openFDA (weekly_safety.sh) và SRC-016 EMA/MHRA "
-        "(feed) — xem alerts/ và lượt thu thập an toàn thuốc tuần",
+        "cảnh báo an toàn thuốc chính thức đi qua kênh khác của hệ: SRC-006 openFDA, SRC-016 MHRA, SRC-053 EMA "
+        "và SRC-054 FDA (weekly_safety.sh) — xem alerts/ và lượt thu thập an toàn thuốc tuần",
     "NICE — hướng dẫn mới":
         "văn bản NICE chính thức theo dõi ở SRC-017 (trạm web hội) và SRC-037 (tóm tắt NICE qua Europe PMC)",
     "USPSTF — khuyến cáo dự phòng":

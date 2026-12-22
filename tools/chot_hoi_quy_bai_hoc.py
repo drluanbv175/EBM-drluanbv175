@@ -11678,6 +11678,7 @@ _BH137_MODULE_NGUON = {
                 "RSS/Atom và làn tạp chí còn lại chưa có mục, sức khoẻ của chúng chỉ hiện ở khối source_health của lượt tuần",
     "rss_feed.py": "chưa khai: connector đọc các feed của feeds.py — cùng khoảng trống với feeds.py",
     "guideline_lanes.py": "chưa khai: các lane guideline — mới có SRC-020 và SRC-037, cùng khoảng trống với feeds.py",
+    "safety_lanes.py": ("SRC-053", "SRC-054"),   # 22/12: EMA DHPC, FDA DSC và bảng thu hồi (PR y khoa 752)
     "guidelines.py": "miễn: danh mục tổ chức + nhập tay metadata guideline, không gọi nguồn nào",
     "authority.py": "miễn: bảng phân tầng thẩm quyền của nguồn, không gọi mạng",
     "classify_meta.py": "miễn: phân loại metadata dùng chung cho các connector",

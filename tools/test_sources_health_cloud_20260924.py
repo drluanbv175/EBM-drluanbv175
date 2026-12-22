@@ -9,6 +9,7 @@ import importlib.util
 import json
 import sys
 import urllib.error
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -37,7 +38,8 @@ def sh(monkeypatch, tmp_path):
     so = tmp_path / "sources.json"
     so.write_text(json.dumps({"updated": "2000-01-01", "sources": [
         {"id": "SRC-004", "name": "Crossref", "status": "active", "access": "api",
-         "scan_frequency": "weekly", "endpoint_or_url": "https://api.crossref.org/"},
+         "scan_frequency": "weekly", "endpoint_or_url": "https://api.crossref.org/",
+         "last_success_at": date.today().isoformat()},   # có mốc chạy: ca ở đây không đo «quá hạn» (22/12/2026)
     ]}, ensure_ascii=False), encoding="utf-8", newline="\n")
     monkeypatch.setattr(mod, "SO", so)
     monkeypatch.setattr(mod, "lay_thanh_cong_that", lambda sid: None)

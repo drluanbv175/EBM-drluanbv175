@@ -909,6 +909,38 @@ def giac_quan_nguon_hong_keo_dai(db: Path) -> list[tuple[int, str, str]]:
     return []
 
 
+def giac_quan_nguon_qua_han(sh=None, hom_nay: dt.date | None = None) -> list[tuple[int, str, str, str]]:
+    """Nguồn chứng cứ `active` mà quá hạn chưa quét — [(ưu tiên, nhãn, mô tả, lệnh)] (22/12/2026).
+
+    Vì sao: SRC-016/SRC-020 (cảnh báo thuốc, Bộ Y tế) im 43 ngày mà sổ vẫn «active khoẻ»; cảm biến «hỏng kéo dài» ở trên chỉ
+    thấy nguồn ĐƯỢC GỌI mà lỗi, không thấy nguồn không ai gọi. Luật và mốc lấy từ `tools/sources_health.py` (một nguồn sự thật).
+    CHỈ ĐỌC. Sổ hỏng hoặc cây không có dấu vết chạy thật ⇒ giác quan chết (⚪), KHÔNG phải «không nguồn nào quá hạn».
+    Gộp theo lệnh quét lại; có nguồn an toàn thuốc thì ưu tiên 1, còn lại 2."""
+    _SO_GIAC_QUAN["chay"] += 1
+    try:
+        if sh is None:
+            spec = _ilu_mea.spec_from_file_location("_sh_qua_han", REPO / "tools" / "sources_health.py")
+            sh = _ilu_mea.module_from_spec(spec)
+            spec.loader.exec_module(sh)
+        if sh.la_ban_sao_tran():
+            _ghi_chet(["", "nguồn quá hạn"], "cây này không có dấu vết chạy thật (bản sao git trần)")
+            return []
+        qua = sh.danh_sach_qua_han(json.loads(sh.SO.read_text(encoding="utf-8"))["sources"], hom_nay or dt.date.today())
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+        _ghi_chet(["", "nguồn quá hạn"], f"không đọc được sổ nguồn ({type(exc).__name__})")
+        return []
+    nhom: dict[str, list] = {}
+    for s, ly_do in qua:
+        nhom.setdefault(sh.lenh_chay_lai(s), []).append((s, ly_do))
+    ra = []
+    for lenh, ds in nhom.items():
+        thuoc = any("an toàn thuốc" in str(m) for s, _ in ds for m in s.get("domain") or [])
+        ten = " · ".join(f"{s['id']} {str(s.get('name', '')).split('—')[0].strip()[:34]} ({ly_do})" for s, ly_do in ds[:4])
+        them = f" · và {len(ds) - 4} nguồn nữa" if len(ds) > 4 else ""
+        ra.append((1 if thuoc else 2, "🛎", f"{len(ds)} nguồn chứng cứ QUÁ HẠN chưa quét: {ten}{them}", lenh))
+    return ra
+
+
 def giac_quan_url_chan_bot(dash_dir: Path) -> list[tuple[int, str, str]]:
     """URL miền chặn bot (vd www.fda.gov) đang được dashboard trích mà THIẾU/SẮP HẾT HẠN bằng chứng trình duyệt (02/10/2026).
 
@@ -4654,6 +4686,9 @@ def main() -> int:
     # ⑦g NGUỒN HỎNG KÉO DÀI (01/10/2026, BH145): nguồn hỏng nhiều lượt live liền mà lượt vẫn PASS — xem docstring.
     for uu, dong, lenh in giac_quan_nguon_hong_keo_dai(_GOC_MEA / "data" / "medical_ebm.db"):
         de_xuat.append((uu, "🤖", dong, lenh))
+
+    # ⑦g2 NGUỒN QUÁ HẠN CHƯA QUÉT (22/12/2026): nguồn active mà không ai gọi thì không lỗi nào hiện ra — xem docstring.
+    de_xuat += giac_quan_nguon_qua_han()
 
     # ⑦e GIÁC QUAN QUYẾT ĐỊNH ĐÃ DUYỆT (16/08): dashboard sinh lại/sửa hàng loạt
     # có thể lật ngược im lặng quyết định bác sĩ 13–14/08 (đã xảy ra: 5 mục Đau
