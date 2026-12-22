@@ -6,7 +6,7 @@ Bác sĩ 19/10/2026: «Hãy làm tất cả 6 việc giúp tôi» (kết nối E
 máy chủ MCP `tools/mcp/endnote_ebm_mcp.py`, nút `Chuyen Nhom Vao Thung Rac.command` và giác quan EndNote của hòm việc.
 
 Nguyên tắc:
-  • Đọc `<thư viện>.Data/sdb/sdb.eni` ở chế độ `mode=ro` (đọc được khi EndNote đang mở) — KHÔNG BAO GIỜ ghi tệp này.
+  • Đọc BẢN CHÉP của `<thư viện>.Data/sdb/sdb.eni` — KHÔNG BAO GIỜ ghi tệp này, và KHÔNG mở SQLite có khoá trên tệp thật (22/12/2026).
   • Không gửi sự kiện AppleScript nào ở đây (không khởi động EndNote, không chiếm giao diện bác sĩ).
   • «Không đo được» ⇒ trả lý do, không bao giờ coi là «ổn».
   • NHÓM đọc theo group_id trên BẢN SAO TẠM của sdb.eni (`ban_sao_csdl`, 21/10/2026) — tên trùng là các nhóm RIÊNG, không
@@ -29,6 +29,7 @@ import os
 import re
 import shutil
 import sqlite3
+import struct
 import sys
 import tempfile
 import time
@@ -74,11 +75,61 @@ def sdb(thu_vien: Path) -> Path:
     return thu_vien.with_suffix(".Data") / "sdb" / "sdb.eni"
 
 
+class _KetNoiBanChep(sqlite3.Connection):
+    """Kết nối tới một bản chép tạm; đóng kết nối thì dọn luôn thư mục tạm."""
+    thu_muc_tam: tempfile.TemporaryDirectory | None = None
+
+    def close(self) -> None:
+        super().close()
+        tam, self.thu_muc_tam = self.thu_muc_tam, None
+        if tam is not None:
+            tam.cleanup()
+
+
+def _mo_ban_chep(thu_vien: Path, so_lan: int = 3, ngu=time.sleep) -> _KetNoiBanChep:
+    """Chép sdb.eni (+ -wal/-shm/-journal nếu có) ra thư mục tạm rồi mở `mode=ro` BẢN CHÉP. Tệp gốc đổi trong lúc chép ⇒ chép lại;
+    vẫn đổi sau `so_lan` lượt ⇒ OSError (KHÔNG ĐO ĐƯỢC)."""
+    goc = sdb(thu_vien)
+    if not goc.is_file():
+        raise OSError(f"không thấy cơ sở dữ liệu {goc}")
+    tam = tempfile.TemporaryDirectory(prefix="ebm-sdb-")
+    try:
+        dich = Path(tam.name) / "sdb.eni"
+        so_lan = max(1, so_lan)
+        for lan in range(so_lan):
+            truoc = _dau_tep(goc)
+            for duoi, co, _mt in truoc:
+                Path(str(dich) + duoi).unlink(missing_ok=True)
+                if co is None:
+                    continue
+                try:
+                    shutil.copyfile(str(goc) + duoi, str(dich) + duoi)
+                except FileNotFoundError:
+                    break  # tệp phụ vừa biến mất ⇒ dấu tệp sẽ khác ⇒ chép lại
+            if _dau_tep(goc) == truoc:
+                break
+            if lan + 1 < so_lan:
+                ngu(0.5)
+        else:
+            raise OSError("sdb.eni đổi liên tục trong lúc chép (EndNote đang ghi) — KHÔNG ĐO ĐƯỢC, thử lại sau")
+        kn = sqlite3.connect(dich.as_uri() + "?mode=ro", uri=True, factory=_KetNoiBanChep)
+    except BaseException:
+        tam.cleanup()
+        raise
+    kn.thu_muc_tam = tam
+    return kn
+
+
 def _ket_noi(thu_vien: Path) -> sqlite3.Connection:
-    p = sdb(thu_vien)
-    if not p.is_file():
-        raise OSError(f"không thấy cơ sở dữ liệu {p}")
-    return sqlite3.connect(p.resolve().as_uri() + "?mode=ro", uri=True)
+    """Kết nối CHỈ ĐỌC tới BẢN CHÉP của sdb.eni — người gọi đóng bằng `close()`.
+
+    22/12/2026: trước đây hàm này mở `mode=ro` THẲNG tệp thật. Kết nối như vậy giữ khoá đọc (SHARED) suốt câu SELECT; EndNote
+    COMMIT đúng lúc đó bị SQLite từ chối («database is locked»), không thử lại, và giữ giao dịch mở cho tới khi khởi động lại —
+    hai lần treo trong một ngày (13:55, 18:18). «Chỉ đọc» không có nghĩa là không cản người ghi.
+    EndNote đang giữ giao dịch đã tràn xuống đĩa ⇒ GiaoDichDangMo (OSError), như «database is locked» trước đây."""
+    if giao_dich_mo(thu_vien):
+        raise GiaoDichDangMo("EndNote đang giữ một giao dịch ghi — sdb.eni là ảnh chụp giữa giao dịch, KHÔNG ĐO ĐƯỢC")
+    return _mo_ban_chep(thu_vien)
 
 
 def vi_tri_dong_bo(thu_vien: Path, nha: Path | None = None) -> str | None:
@@ -311,33 +362,11 @@ def ban_sao_csdl(thu_vien: Path, so_lan: int = 3, ngu=time.sleep):
     SQLite tạo tệp phụ cạnh thư viện trong thư mục OneDrive. Tệp gốc đổi (kích thước, mtime, tệp phụ xuất hiện/biến mất) trong
     lúc chép ⇒ chép lại; vẫn đổi sau `so_lan` lượt ⇒ OSError (KHÔNG ĐO ĐƯỢC). Bản sao mang nhật ký rollback «nóng» ⇒ `mode=ro`
     báo lỗi sqlite3 khi đọc — cũng là KHÔNG ĐO ĐƯỢC, không bao giờ đọc trạng thái ghi dở."""
-    goc = sdb(thu_vien)
-    if not goc.is_file():
-        raise OSError(f"không thấy cơ sở dữ liệu {goc}")
-    with tempfile.TemporaryDirectory(prefix="ebm-sdb-") as tam:
-        dich = Path(tam) / "sdb.eni"
-        so_lan = max(1, so_lan)
-        for lan in range(so_lan):
-            truoc = _dau_tep(goc)
-            for duoi, co, _mt in truoc:
-                Path(str(dich) + duoi).unlink(missing_ok=True)
-                if co is None:
-                    continue
-                try:
-                    shutil.copyfile(str(goc) + duoi, str(dich) + duoi)
-                except FileNotFoundError:
-                    break  # tệp phụ vừa biến mất ⇒ dấu tệp sẽ khác ⇒ chép lại
-            if _dau_tep(goc) == truoc:
-                break
-            if lan + 1 < so_lan:
-                ngu(0.5)
-        else:
-            raise OSError("sdb.eni đổi liên tục trong lúc chép (EndNote đang ghi) — KHÔNG ĐO ĐƯỢC, thử lại sau")
-        kn = sqlite3.connect(dich.as_uri() + "?mode=ro", uri=True)
-        try:
-            yield kn
-        finally:
-            kn.close()
+    kn = _mo_ban_chep(thu_vien, so_lan, ngu)
+    try:
+        yield kn
+    finally:
+        kn.close()
 
 
 MAGIC_NHAT_KY = bytes.fromhex("d9d505f920a163d7")  # đầu tệp rollback journal của SQLite
@@ -452,12 +481,44 @@ def tep_chi_muc_pdf(thu_vien: Path) -> Path:
     return sdb(thu_vien).with_name("pdb.eni")
 
 
+# Vị trí khoá của SQLite trên tệp (os_unix.c/os_win.c): PENDING, RESERVED, rồi 510 byte SHARED.
+_BYTE_PENDING, _BYTE_SHARED, _DAI_SHARED = 0x40000000, 0x40000002, 510
+
+
+def khoa_ghi_sqlite(tep: Path) -> int | None:
+    """HỎI (F_GETLK) có tiến trình nào đang giữ khoá chặn người đọc (PENDING hoặc EXCLUSIVE) trên tệp SQLite: trả pid, None = không.
+
+    Chỉ hỏi, KHÔNG xin khoá nào ⇒ không bao giờ làm lệnh COMMIT của EndNote bị từ chối (22/12/2026). F_GETLK không thấy khoá của
+    CHÍNH tiến trình gọi, và đóng tệp ở đây nhả mọi khoá POSIX của tiến trình này trên tệp đó — vì vậy không gọi khi chính mình đang
+    mở SQLite trên tệp thật. Máy không có fcntl (Windows) ⇒ NotImplementedError."""
+    try:
+        import fcntl
+    except ImportError as e:
+        raise NotImplementedError("máy này không có F_GETLK") from e
+    mac = sys.platform == "darwin"
+    khuon = "qqihh" if mac else "hhqqi"      # macOS: start,len,pid,type,whence · Linux: type,whence,start,len,pid (căn lề máy)
+    fd = os.open(tep, os.O_RDONLY)
+    try:
+        for bat_dau, dai in ((_BYTE_PENDING, 1), (_BYTE_SHARED, _DAI_SHARED)):
+            hoi = (bat_dau, dai, 0, fcntl.F_RDLCK, 0) if mac else (fcntl.F_RDLCK, 0, bat_dau, dai, 0)
+            dem = struct.pack(khuon, *hoi)
+            tra = struct.unpack(khuon, fcntl.fcntl(fd, fcntl.F_GETLK, dem + bytes(-len(dem) % 8))[:len(dem)])
+            loai, pid = (tra[3], tra[2]) if mac else (tra[0], tra[4])
+            if loai != fcntl.F_UNLCK:
+                return pid
+    finally:
+        os.close(fd)
+    return None
+
+
 def do_ranh(thu_vien: Path, *, yen_giay: float = YEN_GIAY_RANH, bay_gio: float | None = None) -> str | None:
     """MỘT lần đo: None = EndNote RẢNH; chuỗi = lý do còn BẬN. Ba điều kiện đã đo 15/12/2026, đo theo thứ tự rẻ trước (không
     mở sdb.eni khi đã biết EndNote đang ghi — không tranh khoá với EndNote):
       ① không có `sdb.nal` (nhật ký giao dịch ghi của EndNote — có tệp là đang ghi);
       ② `sdb.eni` và `pdb.eni` không đổi ≥ `yen_giay` giây (`yen_giay` = 0 ⇒ bỏ điều kiện này; thiếu pdb.eni = chưa có PDF);
-      ③ mở `sdb.eni` `mode=ro` với timeout=0 và `SELECT count(*) FROM refs` không bị «locked/busy».
+      ③ không tiến trình nào giữ khoá PENDING/EXCLUSIVE trên `sdb.eni` (`khoa_ghi_sqlite`, chỉ HỎI khoá) và `SELECT count(*) FROM
+        refs` chạy được qua `immutable=1` (SQLite không xin khoá). Trước 22/12/2026 điều kiện này mở `mode=ro` thường: vòng chờ của
+        nhiều phiên đo mỗi 10 giây, lần nào trùng lúc EndNote COMMIT thì chính phép đo làm EndNote treo giao dịch.
     Không đo được (thiếu sdb.eni, lỗi sqlite khác) ⇒ ném OSError/sqlite3.Error — KHÔNG BAO GIỜ coi là rảnh."""
     goc = sdb(thu_vien)
     if not goc.is_file():
@@ -475,8 +536,15 @@ def do_ranh(thu_vien: Path, *, yen_giay: float = YEN_GIAY_RANH, bay_gio: float |
                 continue  # thư viện chưa đánh chỉ mục PDF nào
             if tuoi < yen_giay:
                 return f"{tep.name} vừa đổi {max(0, int(tuoi))} giây trước (cần yên ≥ {yen_giay:.0f} giây)"
+    che_do = "?mode=ro&immutable=1"
     try:
-        kn = sqlite3.connect(goc.resolve().as_uri() + "?mode=ro", uri=True, timeout=0)
+        pid = khoa_ghi_sqlite(goc)
+        if pid is not None:
+            return f"sdb.eni đang bị khoá ghi (database is locked — tiến trình {pid})"
+    except NotImplementedError:     # Windows: không có đường ghi EndNote nào của hệ; giữ phép đo cũ để không báo rảnh giả
+        che_do = "?mode=ro"
+    try:
+        kn = sqlite3.connect(goc.resolve().as_uri() + che_do, uri=True, timeout=0)
         try:
             kn.execute("SELECT count(*) FROM refs").fetchone()
         finally:

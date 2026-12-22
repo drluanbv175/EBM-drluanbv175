@@ -886,13 +886,13 @@ def doc_thung_rac(thu_vien: Path) -> dict[str, set[str]]:
 
     ĐO 18/10/2026: từ điển AppleScript của EndNote 2025 (EndNote.sdef) không có lệnh nào cho thùng rác, và `find` không trả bản
     ghi trong thùng rác (vì vậy bản ghi bác sĩ đã bỏ bị nhập lại: recNum 7249 → 7324 → 7327 cùng một DOI). Bảng `refs` có cột
-    `trash_state`: 0 = ở thư viện, 1 = trong thùng rác (đo trên BẢN CHÉP nhất quán của thư viện thật: 1956 / 2). Mở
-    `mode=ro` giống `tom_tat_endnote_vi.sao_luu_thu_vien` (đọc được khi EndNote đang mở); KHÔNG BAO GIỜ ghi `sdb.eni`.
+    `trash_state`: 0 = ở thư viện, 1 = trong thùng rác (đo trên BẢN CHÉP nhất quán của thư viện thật: 1956 / 2). Đọc BẢN CHÉP
+    (`endnote_suc_khoe._ket_noi`) — mở thẳng tệp thật là cản EndNote COMMIT (22/12/2026); KHÔNG BAO GIỜ ghi `sdb.eni`.
     Không đọc được (thiếu tệp, lược đồ khác) ⇒ ném OSError/sqlite3.Error — người gọi báo KHÔNG ĐO ĐƯỢC, không coi là «rỗng»."""
     sdb = thu_vien.with_suffix(".Data") / "sdb" / "sdb.eni"
     if not sdb.is_file():
         raise OSError(f"không thấy cơ sở dữ liệu làm việc {sdb}")
-    kn = sqlite3.connect(sdb.resolve().as_uri() + "?mode=ro", uri=True)
+    kn = _sk()._ket_noi(thu_vien)
     try:
         dong = kn.execute("SELECT accession_number, electronic_resource_number FROM refs WHERE trash_state <> 0").fetchall()
     finally:

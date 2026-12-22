@@ -7820,9 +7820,13 @@ def bh177_endnote_giao_dich_treo():
     cứu được nhờ bản online (Sync) kèm 88 bản trùng. Kiểm HÀNH VI trên một giao dịch SQLite THẬT bị tràn bộ đệm (nhật ký đổi tên
     `sdb.nal`): treo ⇒ `giao_dich_treo` treo và hòm việc ưu tiên 0; mở ngắn ⇒ không báo; khoá ghi ném TRƯỚC khi lấy khoá; sao lưu
     giữa giao dịch ⇒ trạng thái đã commit (0 dòng dở, quick_check lành). 22/12/2026: giao dịch nhỏ chưa tràn bộ đệm có nhật ký
-    CHƯA đồng bộ (12 byte 0 ở chỗ magic) cũng phải ⇒ treo — treo hơn 3 giờ mà giác quan báo xanh, hơn 20 lượt nạp bị bỏ."""
+    CHƯA đồng bộ (12 byte 0 ở chỗ magic) cũng phải ⇒ treo — treo hơn 3 giờ mà giác quan báo xanh, hơn 20 lượt nạp bị bỏ.
+    22/12/2026, NGUYÊN NHÂN GỐC: công cụ của hệ mở `mode=ro` thẳng tệp thật (khoá SHARED) đúng lúc EndNote COMMIT ⇒ commit bị từ
+    chối và không ai thử lại. Khoá: đang giữa câu SELECT qua `_ket_noi` thì tiến trình khác vẫn COMMIT được."""
     import shutil as _sh
     import sqlite3 as _sq
+    import subprocess as _sp
+    import sys as _sys
     import tempfile as _tf
     import time as _t
     from types import SimpleNamespace as _NS
@@ -7870,6 +7874,36 @@ def bh177_endnote_giao_dich_treo():
         _sh.copyfile(str(td / "nho.eni") + "-journal", sk.tep_nhat_ky(tv2))
         kn.execute("ROLLBACK")
         kn.close()
+        tv3 = td / "EndNote3" / "My.enl"
+        sk.sdb(tv3).parent.mkdir(parents=True)
+        kn = _sq.connect(sk.sdb(tv3))
+        kn.execute("CREATE TABLE refs(id INTEGER PRIMARY KEY, title TEXT)")
+        kn.executemany("INSERT INTO refs(title) VALUES (?)", [("x" * 900,) for _ in range(400)])
+        kn.commit()
+        kn.close()
+        ghi = _sp.Popen([_sys.executable, "-c",
+                         "import sqlite3, sys\nk = sqlite3.connect(sys.argv[1], timeout=0, isolation_level=None)\n"
+                         "k.execute('BEGIN IMMEDIATE'); k.execute(\"UPDATE refs SET title = 'moi' WHERE id = 1\"); print('ghi', flush=True)\n"
+                         "sys.stdin.readline()\ntry: k.execute('COMMIT'); print('ok', flush=True)\n"
+                         "except sqlite3.OperationalError as e: print('hong', flush=True)\n", str(sk.sdb(tv3))],
+                        stdin=_sp.PIPE, stdout=_sp.PIPE, text=True, encoding="utf-8", errors="replace")
+        doc = None
+        try:
+            if ghi.stdout.readline().strip() != "ghi":
+                return False, "tiến trình ghi giả không mở được giao dịch — phép thử hỏng"
+            doc = sk._ket_noi(tv3)
+            con = doc.execute("SELECT * FROM refs")
+            con.fetchone()
+            kq_commit = ghi.communicate("\n", timeout=30)[0].strip()
+            con.close()
+        finally:
+            if doc is not None:
+                doc.close()
+            if ghi.poll() is None:
+                ghi.kill()
+                ghi.communicate()
+        if kq_commit != "ok":
+            return False, "công cụ đang đọc thư viện thì EndNote KHÔNG COMMIT được — chính phép đọc làm EndNote treo giao dịch (22/12/2026)"
         nho = sk.giao_dich_treo(tv2, bay_gio=bay_gio, luc_mo=lambda p: bay_gio - 3 * 3600)
         if not nho or not nho.get("treo"):
             return False, f"giao dịch 3 giờ có nhật ký CHƯA đồng bộ (12 byte 0) KHÔNG bị coi là treo ({nho}) — sự cố 22/12/2026 lặp lại"
@@ -7903,7 +7937,7 @@ def bh177_endnote_giao_dich_treo():
             kn.close()
         if dong_do or qc != "ok":
             return False, f"bản sao lưu chụp giữa giao dịch mang {dong_do} dòng CHƯA commit (quick_check {qc}) — sao lưu không cuộn lại nhật ký"
-    return True, "giao dịch 22 giờ ⇒ treo, hòm việc 🔴 · 60 giây không báo · khoá ghi ném trước khi lấy khoá · sao lưu giữa giao dịch cuộn về trạng thái đã commit"
+    return True, "giao dịch 22 giờ ⇒ treo, hòm việc 🔴 · 60 giây không báo · khoá ghi ném trước khi lấy khoá · sao lưu giữa giao dịch cuộn về trạng thái đã commit · đang đọc dở EndNote vẫn COMMIT được"
 
 
 def bh165_nhap_endnote_dem_that_va_cong_cu_neo_dashboard():
@@ -8252,6 +8286,7 @@ def bh191_endnote_cho_ranh_truoc_khi_ghi():
     (4) lệnh ghi khác (`gan_tep`) qua cổng nhẹ: chờ giao dịch đóng (trần 2 phút, không gửi `set field`), không đòi yên 45 giây;
     (5) `nap_nhieu`: một chủ đề bỏ lượt ⇒ chủ đề sau không gọi ghi, mã thoát 2."""
     import sqlite3 as _sql
+    import subprocess as _sp191
     sk = _nap(REPO / "tools/endnote_suc_khoe.py", "_bh191_sk")
     N = _nap(REPO / "tools/nap_endnote_chu_de.py", "_bh191_nap")
     for ten in ("do_ranh", "cho_ranh", "EndNoteChuaRanh", "YEN_GIAY_RANH", "TRAN_CHO_NHAP", "TRAN_CHO_GHI"):
@@ -8309,15 +8344,18 @@ def bh191_endnote_cho_ranh_truoc_khi_ghi():
             if not sk.do_ranh(tv, bay_gio=goc):
                 return False, f"{ten} vừa đổi 10 giây trước mà do_ranh báo rảnh (cần yên ≥ 45 giây)"
             _tuoi(tv, 600, ten)
-        khac = _sql.connect(sk.sdb(tv), isolation_level=None)
+        # EndNote là TIẾN TRÌNH KHÁC: do_ranh hỏi khoá bằng F_GETLK (22/12/2026), phép hỏi không thấy khoá của chính tiến trình hỏi
+        khac = _sp191.Popen([sys.executable, "-c",
+                             "import sqlite3, sys\nk = sqlite3.connect(sys.argv[1], isolation_level=None)\n"
+                             "k.execute('BEGIN EXCLUSIVE'); print('giu', flush=True)\nsys.stdin.readline(); k.execute('ROLLBACK')\n",
+                             str(sk.sdb(tv))], stdin=_sp191.PIPE, stdout=_sp191.PIPE, text=True, encoding="utf-8", errors="replace")
         try:
-            khac.execute("BEGIN EXCLUSIVE")
+            if khac.stdout.readline().strip() != "giu":
+                return False, "tiến trình giữ khoá giả không khởi động được — phép thử hỏng"
             if not sk.do_ranh(tv, bay_gio=goc):
                 return False, "sdb.eni đang bị khoá ghi («database is locked») mà do_ranh báo rảnh"
         finally:
-            if khac.in_transaction:
-                khac.execute("ROLLBACK")
-            khac.close()
+            khac.communicate("\n", timeout=30)
         # (2) cho_ranh — chờ rồi trả; quá trần ⇒ bỏ lượt
         nal.write_bytes(b"")
         dh = _Dh(lambda d: nal.unlink(missing_ok=True) if d.t >= 20 else None)
