@@ -162,6 +162,14 @@ def test_huong_dan_chi_bao_khac_khi_cung_mot_dieu():
     assert "khác quyết định ở đây" in "\n".join(VD.trang(a, "Bệnh A"))
 
 
+def test_canh_bao_co_quan_quan_ly_dua_tren_mot_nghien_cuu_van_bao_khac_quyet_dinh():
+    """Cùng một nghiên cứu, trang này ghi theo nhãn thuốc và áp dụng ngay, trang kia ghi theo nghiên cứu và mới cân nhắc: phải nói ra."""
+    a = _v("A_20261101", [_m(1, thiet_ke="Nhãn thuốc — chống chỉ định mới", tieu_de="Thuốc X: chống chỉ định mới", pmid="1", ho_so="PMID 1")])
+    b = _v("B_20261101", [_m(1, "consider", thiet_ke="Case-control quốc gia", tieu_de="Nguy cơ u khi dùng X kéo dài", pmid="1", ho_so="PMID 1")])
+    ra = VD.cung_nguon([a, b], {"A_20261101": "Trang A", "B_20261101": "Trang B"})
+    assert ra[("A_20261101", 1)][0].khac and ra[("B_20261101", 1)][0].khac
+
+
 def test_o_cung_nguon_co_tran_va_khong_lap_trong_cung_trang():
     ds = [_v(s, [_m(i, ho_so="PMID 9", pmid="9", tieu_de="T%d" % i) for i in range(1, 4)]) for s in "ABC"]
     m = VD.gan_lien_quan(ds, TEN)[0].muc[0]

@@ -1346,6 +1346,8 @@ def cung_nguon(van_de: list, ten: dict) -> dict:
     """{(slug, số mục): (`CungNguon`, …)} — khuyến cáo ở vấn đề KHÁC dựa trên cùng nguồn (22/12/2026: 2.405 khuyến cáo có nguồn dùng ở
     trang khác mà không trang nào nói ra, kể cả khi quyết định khác nhau). Một nghiên cứu ⇒ mọi khuyến cáo dựa trên nó là cùng một chứng
     cứ. Một hướng dẫn chứa hàng chục khuyến cáo ⇒ chỉ coi là cùng một điều khi hai tên gần trùng nhau, để «khác quyết định» không báo nhầm.
+    Cảnh báo của cơ quan quản lý dựa trên MỘT bài có PMID/DOI là một chứng cứ, không phải hướng dẫn nhiều khuyến cáo (đo 22/12/2026: gộp hai loại
+    làm sót desogestrel–u màng não và thuốc ức chế JAK).
     Xếp: khác quyết định trước, rồi tên gần nhất, rồi tên trang. Không đổi quyết định nào."""
     nhom: dict = {}
     for v in van_de:
@@ -1353,7 +1355,7 @@ def cung_nguon(van_de: list, ten: dict) -> dict:
             for m in v.muc:
                 k = m.ho_so or (("pmid:" + m.pmid) if m.pmid else (("doi:" + m.doi.lower()) if m.doi else ""))
                 if k:
-                    nhom.setdefault(k, []).append((v.slug, m, _tu_cua(m.tieu_de), _la_huong_dan(m)))
+                    nhom.setdefault(k, []).append((v.slug, m, _tu_cua(m.tieu_de), _loai_thiet_ke(m.thiet_ke) == "hướng dẫn/đồng thuận"))
     ra: dict = {}
     for ds in nhom.values():
         for s1, m, tu, hd in ds:

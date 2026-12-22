@@ -10,7 +10,7 @@ bằng chứng, tài liệu tham khảo, tình trạng rút bài và tài liệu
 
 | Mặt | Chỗ hở |
 |---|---|
-| Cùng nguồn, khác quyết định | 48 khuyến cáo ở 37 trang dựa trên cùng một nghiên cứu mà trang khác quyết định khác; 0 trang nói ra |
+| Cùng nguồn, khác quyết định | 48 khuyến cáo ở 35 trang dựa trên cùng một chứng cứ mà trang khác quyết định khác; 0 trang nói ra |
 | Cùng nguồn ở trang khác | 2.405 khuyến cáo có nguồn được dùng ở vấn đề khác; trang không dẫn sang đó |
 | Mã khuyến cáo trong chữ | 639 chỗ dẫn đúng mã của trang khác mà không bấm được |
 | Vấn đề liên quan | 22 trang không có đường sang trang nào; 13 trang trong đó có chung một nguồn |
@@ -27,12 +27,15 @@ bằng chứng, tài liệu tham khảo, tình trạng rút bài và tài liệu
 5. Mục «Khung GRADE Evidence-to-Decision» luôn có. Trang tiên lượng nói rõ dashboard không lập khung này và dẫn tới trang xử trí có khung.
 6. Tên trường và mã giá trị của dashboard đổi sang nhãn tiếng Việt ở cửa ra chung; khung YAML, khối mã và đích liên kết giữ nguyên.
 
-**Kiểm.** Dựng thử toàn vault từ dữ liệu thật, không ghi vào vault: 4.538 tệp, 30.012 liên kết nội bộ của trang vấn đề, 0 gãy tệp, 0 gãy tiêu
-đề; 3.071 liên kết dẫn thẳng tới khuyến cáo ở trang khác. Đọc 731 chỗ có tên nguồn đứng cạnh mã: 26 chỗ thẻ không chứa tên đó, đọc
-từng chỗ đều là cách nhắc hợp lệ. Test mới `tools/test_obsidian_lien_ket_chung_cu_20261222.py`; đột biến 22/22 bị bắt.
+**Kiểm.** Dựng thử toàn vault từ dữ liệu thật, không ghi vào vault: 4.538 tệp, 30.009 liên kết nội bộ của trang vấn đề, 0 gãy tệp, 0 gãy tiêu
+đề; 3.079 liên kết dẫn thẳng tới khuyến cáo ở trang khác. Đọc 731 chỗ có tên nguồn đứng cạnh mã: 26 chỗ thẻ không chứa tên đó, đọc
+từng chỗ đều là cách nhắc hợp lệ. Test mới `tools/test_obsidian_lien_ket_chung_cu_20261222.py`; đột biến 23/23 bị bắt.
 
 **Bài học.** Gắn liên kết theo số ITEM một cách máy móc làm 108 câu trỏ nhầm sang khuyến cáo khác, vì chữ của trang này hay nhắc mã của
 trang kia. Với chứng cứ y khoa, trỏ nhầm nguy hiểm hơn không trỏ: phải đo số chỗ trỏ nhầm trên dữ liệu thật, không chỉ đếm số chỗ bấm được.
+
+Bản sửa đầu xếp cảnh báo của cơ quan quản lý chung nhóm với hướng dẫn nhiều khuyến cáo nên bỏ sót ba khuyến cáo an toàn (desogestrel/etonogestrel và
+u màng não; thuốc ức chế JAK và ung thư). Test và đột biến đều xanh; chỉ lộ khi đối chiếu số trang nêu ra với số đo độc lập theo PMID.
 
 **Chưa giải.** «An toàn / chuyển tuyến» chỉ có ở 13% khuyến cáo (30% ở nhóm «Áp dụng ngay») vì dashboard không ghi; máy không tự điền. Các
 cặp khác quyết định chờ bác sĩ đọc.
