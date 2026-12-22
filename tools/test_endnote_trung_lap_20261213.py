@@ -78,6 +78,35 @@ def test_pdf_trung_chi_bam_cung_kich_thuoc_khong_doc_ban_giu_cho(tmp_path):
     assert any("giữ chỗ" in k for k in kq["khong_do_duoc"]), "bản giữ chỗ OneDrive ⇒ không đo được, không kéo về"
     assert kq["khong_do_duoc"].get("đường dẫn không an toàn/rỗng (không ghép)") == 1, "«../» không bao giờ được ghép/đọc"
     assert kq["khong_do_duoc"].get("tệp không có trên đĩa") == 1
+    assert kq["tep_vang"] == [{"rec": 12, "con_tep_khac": True}], "nêu đúng bản ghi có liên kết gãy"
+
+
+def test_lien_ket_dinh_kem_gay_neu_ma_ban_ghi_va_con_tep_khac_hay_khong(tmp_path):
+    """22/12/2026: 3 liên kết gãy chỉ được ĐẾM, bác sĩ không biết mở bản ghi nào. Bản giữ chỗ OneDrive là CÒN tệp, không phải gãy."""
+    pdf = tmp_path / "PDF"
+    (pdf / "1").mkdir(parents=True)
+    (pdf / "1" / "giu.pdf").write_bytes(b"X")
+    that = os.stat
+
+    def stat(p):
+        st = that(p)
+
+        class St:
+            st_size, st_flags, st_dev, st_ino = st.st_size, T.SF_DATALESS, st.st_dev, st.st_ino
+        return St()
+
+    kq = T.pdf_trung({21: ["1/giu.pdf", "1/mat-a.pdf"], 22: ["1/mat-b.pdf"], 23: ["1/giu.pdf"]}, lambda rel: DBN.duong_tep(rel, pdf), stat=stat)
+    assert kq["tep_vang"] == [{"rec": 21, "con_tep_khac": True}, {"rec": 22, "con_tep_khac": False}]
+    dong: list[str] = []
+    T.in_bao_cao({"so_nhom": 0, "nhom_trung_thanh_vien": [], "nhom_khong_do_duoc": [], "nhom_trung_ten": [], "pdf": kq}, ra=dong.append)
+    van = "\n".join(dong)
+    assert "③ Liên kết đính kèm gãy" in van and "bản ghi #21 · bản ghi vẫn còn tệp đính kèm khác" in van
+    assert "bản ghi #22 · bản ghi KHÔNG còn tệp đính kèm nào trên đĩa" in van and "#23" not in van
+    assert "mat-a.pdf" not in van, "không in tên tệp — chỉ mã"
+    kq["tep_vang"] = []
+    dong.clear()
+    T.in_bao_cao({"so_nhom": 0, "nhom_trung_thanh_vien": [], "nhom_khong_do_duoc": [], "nhom_trung_ten": [], "pdf": kq}, ra=dong.append)
+    assert not any("gãy" in d for d in dong), "không có liên kết gãy thì không in khối ③"
 
 
 def test_mot_tep_tro_nhieu_lan_khong_phai_trung(tmp_path):
