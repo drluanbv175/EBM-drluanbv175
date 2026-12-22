@@ -285,7 +285,13 @@ def test_nhap_hut_don_pdf_va_bao_loi(moi_truong):
 
 @pytest.mark.parametrize("dang_gan, ham", [("internal-pdf://11/THA_20261019_TaiLieuChiTiet.pdf", "gan_tep"),
                                           ("internal-pdf://11/THA_20261019_TaiLieuChiTiet.pdf\rinternal-pdf://12/ban-bs.pdf",
-                                           "them_tep")])
+                                           "them_tep"),
+                                          # 22/12/2026: EndNote Sync thêm đuôi mốc thời gian — vẫn là tệp của công cụ ⇒ THAY
+                                          ("internal-pdf://11/THA_20261019_TaiLieuChiTiet.pdf\r"
+                                           "internal-pdf://12/THA_20261019_TaiLieuChiTiet-1793794894414.pdf", "gan_tep"),
+                                          # tên gần giống nhưng không phải đuôi của Sync ⇒ coi là tệp của bác sĩ, chỉ THÊM
+                                          ("internal-pdf://11/THA_TaiLieuChiTiet-ghi-chu.pdf", "them_tep"),
+                                          ("internal-pdf://11/THA_TaiLieuChiTiet-2.pdf", "them_tep")])
 def test_pdf_moi_chi_thay_khi_moi_tep_la_cua_cong_cu(moi_truong, dang_gan, ham):
     tv, dash, pdf, _tt = moi_truong
     en = _EnGia(tv)

@@ -83,6 +83,22 @@ def test_trung_lap_nhom_khac_ten_cung_ban_ghi_uu_tien_2():
     assert len(kq) == 1 and kq[0][0] == 2 and kq[0][1] == "👤" and "#7=#9" in kq[0][2]
 
 
+def test_trung_lap_tep_mo_coi_chi_thanh_dong_khi_vuot_nguong():
+    """22/12/2026: 464 tệp (562 MB) mồ côi trong thư viện thật không giác quan nào thấy. Dưới ngưỡng, hoặc không đo được ⇒ không dòng."""
+    def do(mc):
+        kq = _kq_trung()
+        kq["pdf"]["mo_coi"] = mc
+        return tdx.giac_quan_endnote_trung_lap(do_fn=lambda: (kq, "", False))
+    nguong = tdx.NGUONG_MO_COI_MB * 1048576
+    assert do({"so": 9, "byte": nguong - 1}) == [] and do(None) == []
+    dong = do({"so": 464, "byte": nguong})
+    assert len(dong) == 1 and dong[0][:2] == (3, "👤") and dong[0][4] == {"tham_quyen": "TQ-15"}
+    assert "464 tệp PDF" in dong[0][2] and "hệ không tự xoá" in dong[0][2]
+    ntd = _nap("_ntd_mo_coi", "nguyen_tac_duyet.py")
+    ra, _ = ntd.chuan_hoa(dong, hom_nay=dt.date(2026, 12, 22))
+    assert [x[1] for x in ra] == ["👤"] and ra[0][4]["goi"]["bon_tru"]["san_sang_quyet"] is True, ra
+
+
 def test_trung_lap_dong_nguoi_qua_ntd00_san_sang_quyet():
     """22/12/2026: hai dòng 👤 của giác quan này là GỠ DỮ LIỆU — khai TQ-15 và đủ bốn trụ NTD-00 (không sinh dòng 🤖
     «hoàn thiện gói duyệt» kèm theo). Lỗi đo trên hòm việc thật: dò chữ xếp vào TQ-10 rồi đòi «thao tác chỉ người làm»."""
