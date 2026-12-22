@@ -107,6 +107,63 @@ def test_giao_dich_treo_tinh_tuoi_theo_gio_mo(thu_vien_giua_giao_dich):
     assert bien["treo"] is True, "đúng ngưỡng là treo"
 
 
+@pytest.fixture
+def thu_vien_nhat_ky_chua_dong_bo(tmp_path) -> Path:
+    """sdb.eni + sdb.nal chụp giữa một giao dịch SQLite thật CÒN NHỎ (chưa tràn bộ đệm): nhật ký có 12 byte 0 ở chỗ magic, tệp db
+    chưa đổi trang nào — đúng tình trạng EndNote 13:55:56 → chiều 22/12/2026."""
+    tv = _thu_vien_rong(tmp_path)
+    goc = tmp_path / "goc" / "sdb.eni"
+    goc.parent.mkdir()
+    kn = sqlite3.connect(goc, isolation_level=None)
+    kn.execute("CREATE TABLE refs(id INTEGER PRIMARY KEY, title TEXT)")
+    kn.execute("INSERT INTO refs(title) VALUES ('goc')")
+    kn.execute("BEGIN IMMEDIATE")
+    kn.execute("UPDATE refs SET title = 'doi'")
+    shutil.copyfile(goc, SK.sdb(tv))
+    shutil.copyfile(str(goc) + "-journal", SK.tep_nhat_ky(tv))
+    kn.execute("ROLLBACK")
+    kn.close()
+    return tv
+
+
+def test_giao_dich_nhat_ky_chua_dong_bo_van_tinh_tuoi(thu_vien_nhat_ky_chua_dong_bo):
+    tv, bay_gio = thu_vien_nhat_ky_chua_dong_bo, time.time()
+    assert SK.tep_nhat_ky(tv).read_bytes()[:12] == bytes(12), "fixture phải là nhật ký CHƯA đồng bộ"
+    assert SK.giao_dich_mo(tv) is False, "tệp db chưa bị ghi dở ⇒ các phép đọc sdb.eni vẫn dùng được"
+    assert SK.giao_dich_chua_dong_bo(tv) is True
+    assert SK.kiem_cau_truc(tv) == [], "ảnh trên đĩa là trạng thái đã commit"
+    ngan = SK.giao_dich_treo(tv, bay_gio=bay_gio, luc_mo=lambda p: bay_gio - 60)
+    assert ngan and ngan["treo"] is False, "mở 60 giây là EndNote đang ghi"
+    dai = SK.giao_dich_treo(tv, bay_gio=bay_gio, luc_mo=lambda p: bay_gio - 3 * 3600)
+    assert dai and dai["treo"] is True and "3 giờ 0 phút" in dai["mo_ta"]
+
+
+def test_nhat_ky_chua_dong_bo_khoa_ghi_tu_choi_va_main_do(thu_vien_nhat_ky_chua_dong_bo, monkeypatch, capsys):
+    tv = thu_vien_nhat_ky_chua_dong_bo
+    with pytest.raises(KG.GiaoDichEndNoteTreo):
+        KG.kiem_giao_dich_treo(tv, bay_gio=time.time() + 3 * 3600)
+    monkeypatch.setattr(SK, "thu_vien_cau_hinh", lambda tep=None: tv)
+    monkeypatch.setattr(SK, "luc_mo_nhat_ky", lambda p: time.time() - 3 * 3600)
+    assert SK.main([]) == 1
+    ra = capsys.readouterr().out
+    assert "🔴" in ra and "không có giao dịch ghi treo" not in ra
+
+
+@pytest.mark.parametrize("dau, mong", [
+    ("000000000000000000000000" "3dd57acb" "000036a9" "00000200" "00001000", True),   # header đo thật 22/12/2026
+    ("00" * 28, False),                                                               # đã commit, header bị xoá
+    ("000000000000000000000000" "3dd57acb" "000036a9" "00000200", False),             # tệp cụt
+    ("000000000000000000000000" "3dd57acb" "00000000" "00000200" "00001000", False),  # 0 trang gốc
+    ("000000000000000000000000" "3dd57acb" "000036a9" "00000200" "00001001", False),  # cỡ trang không hợp lệ
+    ("000000000000000000000000" "3dd57acb" "000036a9" "00000201" "00001000", False),  # cỡ sector không hợp lệ
+    ("d9d505f920a163d7" "00000001" "3dd57acb" "000036a9" "00000200" "00001000", False),  # đã đồng bộ: việc của giao_dich_mo
+])
+def test_header_chua_dong_bo_theo_tung_truong(tmp_path, dau, mong):
+    tv = _thu_vien_rong(tmp_path)
+    SK.tep_nhat_ky(tv).write_bytes(bytes.fromhex(dau))
+    assert SK.giao_dich_chua_dong_bo(tv) is mong
+
+
 def test_luc_mo_nhat_ky_doc_duoc_tep_that(thu_vien_giua_giao_dich):
     mo = SK.luc_mo_nhat_ky(SK.tep_nhat_ky(thu_vien_giua_giao_dich))
     assert time.time() - 3600 < mo <= time.time() + 5
