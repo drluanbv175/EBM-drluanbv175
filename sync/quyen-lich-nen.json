@@ -133,6 +133,7 @@
         "python3 tools/sync_safety_check.py",
         "~/.ebm-venv/bin/python medical-ebm-automation/tools/governor_nghien_cuu.py hien-chuong",
         "~/.ebm-venv/bin/python medical-ebm-automation/tools/governor_nghien_cuu.py luot --ghi",
+        "python3 tools/tom_tat_de_tai_tuan.py",
         "~/.ebm-venv/bin/python medical-ebm-automation/tools/governor_nghien_cuu.py bao-cao"
       ],
       "khong_chay": ["python3 tools/quyen_lich_nen.py --ap-dung"],
