@@ -239,9 +239,12 @@ def ban_ghi_xml(nd: dict, khoa: str, khoa_chu_de: str, notes: str, pdf_url: str 
 # ── EndNote ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 def _tep_cua_cong_cu(truong: str) -> bool:
-    """Mọi tệp đang gắn đều là tài liệu chi tiết do công cụ này gắn ⇒ được THAY; có tệp khác ⇒ chỉ THÊM."""
+    """Mọi tệp đang gắn đều là tài liệu chi tiết do công cụ này gắn ⇒ được THAY; có tệp khác ⇒ chỉ THÊM.
+
+    22/12/2026: EndNote Sync khôi phục bản cũ thì thêm đuôi `-<13 chữ số mốc thời gian>` vào tên. Không nhận đuôi đó ⇒ bản do
+    chính công cụ gắn bị coi là tệp của bác sĩ, mỗi lượt cập nhật lại THÊM một bản (đo: 8 bản ghi mang 16 bản cũ)."""
     tep = [x.strip() for x in re.split(r"[\r\n]+", truong or "") if x.strip()]
-    return all(re.search(r"_TaiLieuChiTiet\.pdf$", x) for x in tep)
+    return all(re.search(r"_TaiLieuChiTiet(?:-\d{13})?\.pdf$", x) for x in tep)
 
 
 def _tim(endnote, khoa: str) -> list[str]:

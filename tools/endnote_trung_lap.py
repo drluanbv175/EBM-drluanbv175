@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Báo TRÙNG LẶP trong thư viện EndNote (I6, 13/12/2026) — CHỈ ĐỌC, KHÔNG GỠ.
 
-Hai giác quan, đều đọc bản sao tạm của `sdb.eni` (`endnote_suc_khoe.ban_sao_csdl`) và tệp đính kèm trên đĩa:
+Ba giác quan, đều đọc bản sao tạm của `sdb.eni` (`endnote_suc_khoe.ban_sao_csdl`) và tệp đính kèm trên đĩa:
   ① NHÓM TRÙNG THEO MÃ BẢN GHI — hai/ nhiều nhóm có CÙNG tập mã bản ghi (recNum) dù tên khác nhau; nhóm trùng TÊN đã có chốt riêng
     (`endnote_suc_khoe.nhom_trung_ten`) và được in kèm để đủ bức tranh. Nhóm rỗng không tính là trùng nhau (mọi nhóm rỗng đều
     «giống nhau» — không phải tín hiệu). Thành viên không giải được ⇒ nhóm đó «không đo được», không bị coi là khác/giống.
@@ -9,6 +9,8 @@ Hai giác quan, đều đọc bản sao tạm của `sdb.eni` (`endnote_suc_khoe
     với tệp khác (nội dung giống thì kích thước giống) ⇒ không đọc lại 4 GB mỗi lượt. Tệp là bản giữ chỗ OneDrive chưa tải
     (cờ SF_DATALESS) ⇒ KHÔNG đọc (đọc sẽ kéo tệp về) — đếm «không đo được». Cụm trùng báo theo MÃ BẢN GHI: cùng một PDF gắn
     vào ≥ 2 bản ghi (ứng viên bản ghi trùng) hoặc một bản ghi gắn hai bản giống hệt.
+  ③ TỆP MỒ CÔI (22/12/2026) — PDF nằm trong `<thư viện>.Data/PDF/` mà không bản ghi nào còn trỏ tới: thay tệp đính kèm thì EndNote
+    bỏ liên kết nhưng để tệp cũ lại trên đĩa. Chỉ đếm số tệp và dung lượng, không đọc nội dung; không đổi mã thoát.
 
 Ranh giới: không ghi EndNote, không AppleScript, không xoá/dời/sửa tệp, không ghi state/ — chỉ in (`--json` cho máy đọc). Gỡ
 trùng là việc của bác sĩ trong EndNote (KN-03: hệ không có công cụ xoá). Không in tiêu đề/tên tệp — chỉ mã bản ghi, mã nhóm, băm
@@ -24,6 +26,7 @@ import importlib.util
 import json
 import os
 import sys
+import unicodedata
 from pathlib import Path
 
 if hasattr(sys.stdout, "reconfigure"):
@@ -131,6 +134,23 @@ def pdf_trung(tep_theo_rec: dict[int, list[str]], duong, stat=os.stat, bam=bam_t
             "tep_vang": [{"rec": r, "con_tep_khac": r in con} for r in vang]}
 
 
+def tep_mo_coi(tep_theo_rec: dict[int, list[str]], thu_muc_pdf: Path, duong) -> dict | None:
+    """{"so", "byte"} các tệp trong `<thư viện>.Data/PDF/<thư mục>/` không bản ghi nào trỏ tới; None = không đọc được thư mục.
+    So tên sau khi chuẩn hoá NFC (macOS trả tên tiếng Việt dạng NFD). Tệp ẩn của hệ điều hành (.DS_Store) không tính."""
+    def chuan(p) -> str:
+        return unicodedata.normalize("NFC", str(p))
+    dang_dung = {chuan(p) for ds in tep_theo_rec.values() for p in map(duong, ds) if p is not None}
+    so = byte = 0
+    try:
+        for thu_muc in os.scandir(thu_muc_pdf):
+            for f in os.scandir(thu_muc.path) if thu_muc.is_dir() else [thu_muc]:
+                if f.is_file() and not f.name.startswith(".") and chuan(f.path) not in dang_dung:
+                    so, byte = so + 1, byte + f.stat().st_size
+    except OSError:
+        return None
+    return {"so": so, "byte": byte}
+
+
 def doc_tep_dinh_kem(kn, chuan=None, sql_tep=None) -> dict[int, list[str]]:
     """{recNum: [đường dẫn tệp đính kèm]}; `chuan(file_path, file_type)` = `endnote_suc_khoe.duong_dan_file_res` (liên kết tuyệt
     đối EndNote lưu thiếu «/» đầu — 16/12/2026) — vắng ⇒ đường dẫn nguyên văn."""
@@ -156,6 +176,7 @@ def do(thu_vien: Path, sk, DBN) -> tuple[dict | None, str]:
     cum_nhom, khong_do = nhom_trung_thanh_vien(nhom)
     thu_muc_pdf = Path(thu_vien).with_suffix(".Data") / "PDF"
     pdf = pdf_trung(tep, lambda rel: DBN.duong_tep(rel, thu_muc_pdf))
+    pdf["mo_coi"] = tep_mo_coi(tep, thu_muc_pdf, lambda rel: DBN.duong_tep(rel, thu_muc_pdf))
     return {"so_nhom": len(nhom), "nhom_trung_thanh_vien": cum_nhom, "nhom_khong_do_duoc": khong_do,
             "nhom_trung_ten": sk.nhom_trung_ten(nhom), "pdf": pdf,
             "ma": 1 if (cum_nhom or pdf["cum"]) else 0}, ""
@@ -181,6 +202,10 @@ def in_bao_cao(kq: dict, ra=print) -> None:
         for v in kq["pdf"]["tep_vang"]:
             ra("  • bản ghi #%d · %s" % (v["rec"], "bản ghi vẫn còn tệp đính kèm khác" if v["con_tep_khac"]
                                               else "bản ghi KHÔNG còn tệp đính kèm nào trên đĩa"))
+    if "mo_coi" in kq["pdf"]:
+        mc = kq["pdf"]["mo_coi"]
+        ra("④ Tệp mồ côi (nằm trong thư viện, không bản ghi nào trỏ tới): %s" % (
+            "⚪ không đo được" if mc is None else "%d tệp · %d MB" % (mc["so"], mc["byte"] // 1048576)))
     ra("Không gỡ gì — gỡ trùng là việc bác sĩ làm trong EndNote. Cần bác sĩ kiểm chứng.")
 
 

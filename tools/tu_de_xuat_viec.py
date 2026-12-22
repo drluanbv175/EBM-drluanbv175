@@ -1107,6 +1107,7 @@ def giac_quan_endnote(tinh_trang=None) -> list[tuple]:
 # 22/12/2026: gỡ tệp đính kèm / bỏ nhóm thừa là GỠ DỮ LIỆU ⇒ khai TQ-15 ở phần tử thứ 5 (`nguyen_tac_duyet.tham_quyen_khai`).
 # Dò chữ xếp nhầm vào TQ-10 (chữ «EndNote») rồi NTD-00 đòi «thao tác chỉ người làm» ⇒ gói luôn «chưa sẵn sàng quyết».
 _TQ_GO_TRUNG = {"tham_quyen": "TQ-15"}
+NGUONG_MO_COI_MB = 300      # tệp mồ côi trong thư viện EndNote dưới mức này thì không đáng một dòng hòm việc
 
 
 def giac_quan_endnote_trung_lap(do_fn=None) -> list[tuple]:
@@ -1156,6 +1157,11 @@ def giac_quan_endnote_trung_lap(do_fn=None) -> list[tuple]:
         ra.append((3, "👤", f"EndNote: {' · '.join(phan)} — thừa ≈ {thua_mb:.0f} MB; bác sĩ gỡ tệp đính kèm thừa trong EndNote "
                    f"(mã bản ghi: `{lenh}`); bản còn lại giống hệt từng byte nên không mất nội dung — muốn khôi phục được thì "
                    "sao lưu thư viện trước; hệ không gỡ", lenh, _TQ_GO_TRUNG))
+    mo_coi = (kq.get("pdf") or {}).get("mo_coi") or {}
+    if mo_coi.get("byte", 0) >= NGUONG_MO_COI_MB * 1048576:
+        ra.append((3, "👤", f"EndNote: {mo_coi['so']} tệp PDF ({mo_coi['byte'] / 1048576:.0f} MB) nằm trong thư viện mà không bản ghi nào "
+                   "còn trỏ tới (tệp cũ để lại sau mỗi lần thay tệp đính kèm) — bác sĩ quyết xoá hay giữ; bản ghi và tệp đang gắn không "
+                   "đổi — muốn khôi phục được thì sao lưu thư viện trước; hệ không tự xoá", lenh, _TQ_GO_TRUNG))
     return ra
 
 

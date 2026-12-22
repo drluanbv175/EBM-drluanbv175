@@ -124,6 +124,23 @@ def test_mot_tep_tro_nhieu_lan_khong_phai_trung(tmp_path):
     assert [c["rec"] for c in kq["cum"]] == [[11, 12]], "hai tệp thật cùng nội dung vẫn là trùng"
 
 
+def test_tep_mo_coi_dem_dung_tep_khong_ban_ghi_nao_tro_toi(tmp_path):
+    """22/12/2026: 464 tệp (562 MB) nằm trong thư viện thật mà không bản ghi nào trỏ tới, không giác quan nào thấy."""
+    import unicodedata
+    pdf = tmp_path / "PDF"
+    (pdf / "1").mkdir(parents=True)
+    (pdf / "2").mkdir()
+    (pdf / "1" / "dang-gan.pdf").write_bytes(b"12345")
+    (pdf / "1" / unicodedata.normalize("NFD", "Đánh giá.pdf")).write_bytes(b"123")
+    (pdf / "2" / "cu.pdf").write_bytes(b"1234567")
+    (pdf / "2" / ".DS_Store").write_bytes(b"xx")
+    duong = lambda rel: DBN.duong_tep(rel, pdf)  # noqa: E731
+    tep = {1: ["1/dang-gan.pdf"], 2: ["1/" + unicodedata.normalize("NFC", "Đánh giá.pdf")]}
+    assert T.tep_mo_coi(tep, pdf, duong) == {"so": 1, "byte": 7}, "tên tiếng Việt NFD/NFC là một; tệp ẩn không tính"
+    assert T.tep_mo_coi({}, pdf, duong)["so"] == 3
+    assert T.tep_mo_coi(tep, tmp_path / "vang", duong) is None, "không đọc được thư mục ⇒ không đo được, không phải 0"
+
+
 def test_do_tren_sdb_gia_chi_doc_va_khong_do_duoc(tmp_path):
     tv = tmp_path / "Lib.enl"
     tv.write_bytes(b"enl")
@@ -155,6 +172,7 @@ def test_do_tren_sdb_gia_chi_doc_va_khong_do_duoc(tmp_path):
     assert T.do(tmp_path / "khong-co.enl", SK, DBN)[0] is None, "thư viện vắng ⇒ không đo được, không phải «không trùng»"
     dong: list[str] = []
     T.in_bao_cao(kq, ra=dong.append)
+    assert kq["pdf"]["mo_coi"] == {"so": 0, "byte": 0} and any(d.startswith("④ Tệp mồ côi") and "0 tệp" in d for d in dong)
     assert "Tim mạch" not in "\n".join(dong) and "x.pdf" not in "\n".join(dong), "không in tên nhóm/tên tệp — chỉ mã"
     assert dong[-1].endswith("Cần bác sĩ kiểm chứng.")
     kn = sqlite3.connect(sdb / "sdb.eni")      # fixture (không phải công cụ) đổi để tách hai trục
