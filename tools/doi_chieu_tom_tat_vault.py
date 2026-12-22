@@ -178,6 +178,7 @@ def do(goc: Path, vault: Path, thu_muc: Path | None, X, TT) -> tuple[dict | None
             dung.setdefault(b.khoa, []).append(ten)
     muc_chinh: set = set()
     van: list[str] = []
+    gop = mf.get("gop_doi") or {}            # DOI đã gộp về hồ sơ PMID của cùng bài (22/12/2026) ⇒ so theo PMID
     for ten, r in sorted((mf.get("nguon") or {}).items()):
         if r.get("trang_thai") != "xuat":
             continue
@@ -189,6 +190,8 @@ def do(goc: Path, vault: Path, thu_muc: Path | None, X, TT) -> tuple[dict | None
         data, _ = X.doc_dashboard(p)
         for it in (data or {}).get("items") or []:
             k = X.khoa_hub(*X.dinh_danh_muc(it))
+            if k and k[0] == "DOI" and gop.get(k[1]):
+                k = ("PMID", str(gop[k[1]]))
             if k:
                 muc_chinh.add((k[0], _chuan_doi(k[1]) if k[0] == "DOI" else _chuan_pmid(k[1])))
     ra = phan_hang(kho_ban, dung, khac, muc_chinh, "\n".join(van))

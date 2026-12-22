@@ -169,6 +169,12 @@ class MucVao:
     chuan_muc: bool = False        # có `normativeBasis`
     rut: bool = False
     vn_can_xac_nhan: bool = False  # trường `vn` có nhãn «[CẦN …]»
+    ma: str = ""                   # mã khuyến cáo trong dashboard (ITEM-NN); "" ⇒ gọi bằng số thứ tự
+
+    @property
+    def nhan(self) -> str:
+        """Tên gọi của mục ở mọi trang: MÃ của dashboard. Số thứ tự khác mã ở 32 dashboard (đo 22/12/2026) nên in số là chỉ nhầm mục."""
+        return self.ma or str(self.idx)
 
 
 @dataclass(frozen=True)
@@ -230,12 +236,16 @@ def _mm(s, toi_da: int = 70) -> str:
     return t or "—"
 
 
+# Dấu «*» ĐƠN trong dữ liệu (tên alen «HLA-B*58:01», truy vấn «target*») phải thoát, không thì cặp dấu gần nhau thành chữ nghiêng và mất dấu.
+RE_SAO_DON = re.compile(r"(?<![\\*])\*(?!\*)")
+
+
 def _o(s, toi_da: int = 0) -> str:
     """Ô bảng markdown: một dòng, thoát «|»."""
     t = re.sub(r"\s+", " ", str(s if s is not None else "")).strip().replace("|", "\\|")
     if toi_da and len(t) > toi_da:
         t = _cat_tu(t, toi_da)
-    return t
+    return RE_SAO_DON.sub(r"\\*", t)
 
 
 def _float(x) -> float | None:
@@ -566,7 +576,7 @@ def nhan_ung_vien(rec, do_luc: str = "") -> list:
 # ───────────────────────────── sơ đồ Mermaid ─────────────────────────────
 def _nhan_la(m: MucVao) -> str:
     p = dict(m.pico)
-    dong = ["%d · %s" % (m.idx, _mm(m.tieu_de, 80))]
+    dong = ["%s · %s" % (_mm(m.nhan, 20), _mm(m.tieu_de, 80))]
     pi = " · ".join("%s: %s" % (k, _mm(p[k], 46)) for k in ("P", "I") if p.get(k))
     if pi:
         dong.append(pi)
@@ -695,7 +705,7 @@ def muc_chu_de(cd: ChuDeVao, kts: list) -> list:
         if not lo:
             continue
         h = hang.get((m.slug, m.idx))
-        dong.append([str(m.idx), _o(m.tieu_de), chu_loai(lo) + (("<br>(ưu tiên toàn kho: hạng %d)" % h) if h else ""),
+        dong.append([_o(m.nhan), _o(m.tieu_de), chu_loai(lo) + (("<br>(ưu tiên toàn kho: hạng %d)" % h) if h else ""),
                      "%s · %s" % (DEC.get(m.dec, m.dec), GRADE.get(m.grade, m.grade)), _o(m.hieu_so, 160) or "—", _nguon_md(m)])
     if dong:
         L.extend(["| # | Vấn đề con (mục) | Lý do khoảng trống | Quyết định · mức chứng cứ | Hiệu số | Nguồn |",
@@ -829,7 +839,7 @@ def trang_de_xuat(chu_de: list, kts: list, ung_vien: dict | None, ten_de_tai=Non
         L.append("- **Điểm %d** — %s" % (g.diem, "; ".join(g.giai_thich)))
         L.append("- **Loại:** %s · phân loại G0: %s" % (" · ".join("%s %s" % LOAI[x][:2] for x in g.loai),
                                                         ", ".join("`%s`" % x for x in g.loai_kt) or "—"))
-        L.append("- **Vấn đề (chủ đề):** %s" % "; ".join("[[%s]] (mục %d)" % (x.slug, x.idx) for x in g.muc[:6])
+        L.append("- **Vấn đề (chủ đề):** %s" % "; ".join("[[%s]] (%s)" % (x.slug, x.ma or "mục %d" % x.idx) for x in g.muc[:6])
                  + (" … +%d" % (len(g.muc) - 6) if len(g.muc) > 6 else ""))
         L.append("- **Quyết định · mức · hiệu số:** %s · %s%s · nguồn %s%s" % (
             DEC.get(m.dec, m.dec), GRADE.get(m.grade, m.grade), (" · %s" % _o(m.hieu_so, 80)) if m.hieu_so else "", _nguon_md(m),

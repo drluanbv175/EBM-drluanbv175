@@ -1249,6 +1249,24 @@ def vault_da_dang_ky_trong_obsidian(vault: Path, cau_hinh: Path | None = None) -
     return False
 
 
+def dong_nguon_can_doc_lai(td: dict, ng, hom_nay: dt.date) -> list[tuple[int, str, str, str]]:
+    """Ba việc của lớp «Nguồn» (`obsidian_nguon.py`), hàm thuần: khuyến cáo còn dựa vào nguồn ĐÃ CÓ BẢN MỚI HƠN (👤, bác sĩ đọc bản mới) ·
+    hồ sơ nguồn chưa có bản ghi PubMed (🛎) · bộ hướng dẫn định kỳ đã tới kỳ mà sổ ấn bản chưa có (🛎 khi PubMed hỏi được, 👤 khi phải khai
+    tay). `td` = khoá `trich_dan` của manifest; thiếu số đo ⇒ không dòng nào (không suy ra «ổn»)."""
+    ra: list[tuple[int, str, str, str]] = []
+    if int(td.get("co_ban_moi") or 0):
+        ra.append((2, "👤", f"Nguồn đã có bản mới hơn: {td['co_ban_moi']} khuyến cáo hiện hành ({td.get('ap_dung') or 0} đang «Áp dụng ngay») còn "
+                   "viết theo bản cũ — trang «Nguồn cần đọc lại» trong Obsidian",
+                   "python3 tools/ban_ke_nhiem.py --phieu EBM-Dashboards/derivatives/PHIEU-DOI-CHIEU-NGUON-DA-CO-BAN-MOI.md"))
+    if int(td.get("thieu") or 0):
+        ra.append((3, "🛎", f"Obsidian: {td['thieu']} hồ sơ nguồn chưa có trích dẫn từ PubMed", "python3 tools/trich_dan_nguon.py --bo-sung"))
+    bkn = getattr(ng, "BKN", None)
+    for ten, nam, tu_hoi in (bkn.den_ky(bkn.doc_so(), hom_nay) if bkn is not None else []):
+        ra.append((3, "🛎" if tu_hoi else "👤", f"{ten}: tới kỳ ra ấn bản {nam}, sổ ấn bản chưa có" + ("" if tu_hoi else " (khai tay, PubMed không có bộ này)"),
+                   "python3 tools/ban_ke_nhiem.py --cap-nhat-so --ghi" if tu_hoi else "mở data/huong-dan-ban-ke-nhiem.json, thêm ấn bản %d" % nam))
+    return ra
+
+
 def giac_quan_obsidian(vault: Path | None = None, goc: Path | None = None, bay_gio: dt.datetime | None = None,
                        xuat=None) -> list[tuple[int, str, str, str]]:
     """BẢN SAO OBSIDIAN (01/12/2026, bác sĩ: «đã hoàn thiện và đạt sự tự động tương tự như Endnote chưa»).
@@ -1326,6 +1344,8 @@ def giac_quan_obsidian(vault: Path | None = None, goc: Path | None = None, bay_g
             ra.append((2, "🛎", f"Obsidian: {len(la)} tệp LẠ trùng tên tệp hệ — hệ không ghi đè nên các trang đó đứng yên "
                        f"({_ds_ngan(la, 3)}); khớp băm manifest sao lưu ⇒ nhận lại, ghi chú của bác sĩ ⇒ đổi tên",
                        "python3 tools/xuat_obsidian.py --ap-dung --nhan-tu-manifest <manifest sao lưu>"))
+        # (7)(8)(9) NGUỒN CẦN ĐỌC LẠI (22/12/2026): số đo do lượt dựng vault ghi vào manifest; ở đây không đọc lại dashboard, không gọi mạng.
+        ra += dong_nguon_can_doc_lai(mf.get("trich_dan") or {}, getattr(xuat, "NG", None), bay_gio.date())
         # (4) bản sao đã sinh nhưng OBSIDIAN CHƯA BIẾT thư mục này ⇒ bác sĩ mở Obsidian lên chỉ thấy vault rỗng (ca thật 02/12/2026:
         # 2804 ghi chú nằm yên ở ~/Obsidian-EBM, Obsidian chỉ đăng ký hai vault khác). Mọi phép đo trước đo phía SINH, không đo phía NGƯỜI.
         dang_ky = vault_da_dang_ky_trong_obsidian(vault)

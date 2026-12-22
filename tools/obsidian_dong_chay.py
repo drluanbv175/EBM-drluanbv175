@@ -571,10 +571,14 @@ def _so(n) -> str:
     return "{:,}".format(int(n)).replace(",", ".")
 
 
+# Dấu «*» ĐƠN trong dữ liệu (tên alen «HLA-B*58:01», truy vấn «target*») phải thoát, không thì cặp dấu gần nhau thành chữ nghiêng và mất dấu.
+RE_SAO_DON = re.compile(r"(?<![\\*])\*(?!\*)")
+
+
 def _o(s, toi_da: int = 0) -> str:
     """Ô bảng Markdown an toàn: một dòng, không «|», cắt khi quá dài."""
     t = re.sub(r"\s+", " ", str(s or "")).strip().replace("|", "/")
-    return _cat_tu(t, toi_da) if toi_da and len(t) > toi_da else t
+    return RE_SAO_DON.sub(r"\\*", _cat_tu(t, toi_da) if toi_da and len(t) > toi_da else t)
 
 
 def _mm(s) -> str:
@@ -602,7 +606,7 @@ def _lenh(k: Khoang, ten_trang_de_xuat: str | None) -> str:
     lenh = k.lenh
     if k.ma == "K13" and ten_trang_de_xuat:
         lenh = "trang [[%s]] → agent `dieu-phoi-nghien-cuu`" % ten_trang_de_xuat
-    return lenh if lenh.startswith(("trang ", "skill ", "agent ")) else "`%s`" % lenh
+    return lenh if lenh.startswith(("trang ", "skill ", "agent ", "`")) else "`%s`" % lenh
 
 
 def so_do(cds: list, kh: dict) -> list:
