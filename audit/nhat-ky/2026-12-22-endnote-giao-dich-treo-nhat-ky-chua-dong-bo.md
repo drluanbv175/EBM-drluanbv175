@@ -31,3 +31,6 @@ Vì sao EndNote giữ giao dịch: chưa rõ. Lúc 13:55:54 một phiên bắt �
 ## Kiểm
 
 Fixture là giao dịch SQLite thật chưa tràn bộ đệm, thêm header đo thật. Chốt BH177 thêm nhánh này. Chạy trên thư viện thật: 🔴 đúng mốc 13:55.
+
+Lượt chốt đầu tiên sau khi vá có BH169 đỏ: `EndNoteMac` giả của chốt không khai `thu_vien`, nên khoá ghi đo sang thư viện thật đang
+treo. Đã khai thư viện tạm cho fixture, giữ nguyên điều kiện kiểm; chạy lại trọn bộ khi EndNote thật vẫn đang treo thì xanh.

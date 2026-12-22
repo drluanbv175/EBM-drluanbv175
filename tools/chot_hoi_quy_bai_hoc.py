@@ -8671,6 +8671,7 @@ def bh169_khoa_ghi_endnote_theo_pham_vi_mcp():
             kg._bo_qua, kg.TEP_KHOA, kg.bac_si_dang_dung, kg._thong_bao = (lambda: False), tep, (lambda *a, **k: False), (lambda s: None)
             en = object.__new__(nec.EndNoteMac)
             en.ten, en.ung_dung, en._csdl = "Lib.enl", "EndNote 2025", "1"
+            en.thu_vien = Path(tam) / "Lib.enl"  # thiếu thì khoá ghi đo thư viện THẬT: EndNote đang treo ⇒ chốt đỏ giả (22/12/2026)
             en.nhom_theo_ten = lambda ten: []  # tên nhóm mới — chốt nhóm đã có (BH170) cho post
 
             def _chay(than, *ds, **kw):
