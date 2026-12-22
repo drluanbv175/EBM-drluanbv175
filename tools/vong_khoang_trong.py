@@ -574,6 +574,7 @@ def trang_vault(so: dict | None, hang_cho: dict | None) -> list[str]:
                 _o(r.get("slug_hien_hanh")), _o(r.get("item")), _o(r.get("tieu_de"))[:90], _o(r.get("nguon")) or "—", uv,
                 _o(r.get("dong_bo") or r.get("ghi_chu") or ("đủ điều kiện lập phiếu" if r.get("ung_vien_du_phieu") else ""))))
         if len(ds) > TRAN_DONG_MOI_CHUYEN_KHOA:
+            L.append("")                               # không có dòng trống thì Markdown đọc câu này thành một hàng của bảng
             L.append("*… và %d khoảng trống nữa (đủ ở `state/%s`).*" % (len(ds) - TRAN_DONG_MOI_CHUYEN_KHOA, TEN_TEP))
     du = (hang_cho or {}).get("du_thao") or []
     L.extend(["", "## Hàng chờ đề xuất nghiên cứu [DỰ THẢO] (%d)" % len(du), "",

@@ -514,8 +514,10 @@ def test_danh_sach_so_do_rieng_le_chi_khi_co_nguon_noi_ra():
 def test_ten_canvas_nhom_an_toan_lam_lien_ket():
     c = B.Cum(so=3, thanh_vien=[], dai_dien=['Ten/xau:co*ky?tu"<cam>|#^[x]_' + "z" * 60 + "_20261102"])
     t = B.ten_canvas_nhom(c)
-    assert t.startswith("Nhóm 03 — ") and not re.search(r'[\\/:*?"<>|#^\[\]…]', t)
-    assert len(t) <= len("Nhóm 03 — ") + 40
+    assert t.startswith("Nhóm nguồn — ") and not re.search(r'[\\/:*?"<>|#^\[\]…]', t)
+    assert t.endswith("z" * 60), "không cắt (hai nhóm trùng 40 ký tự đầu sẽ ghi đè nhau); bỏ hậu tố ngày"
+    assert B.ten_canvas_nhom(B.Cum(so=9, thanh_vien=[], dai_dien=["A_20261101"])) == B.ten_canvas_nhom(
+        B.Cum(so=1, thanh_vien=[], dai_dien=["A_20260601"])), "nhóm đổi thứ hạng hay có bản mới ⇒ tên tệp KHÔNG đổi (22/12/2026)"
     assert B.ten_canvas_nhom(B.Cum(so=4, thanh_vien=[])) == "Nhóm 04"
 
 

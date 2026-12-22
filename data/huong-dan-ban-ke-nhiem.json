@@ -1,0 +1,340 @@
+{
+ "schema": "huong-dan-ban-ke-nhiem/1",
+ "muc_dich": "Bộ hướng dẫn ra ấn bản mới định kỳ mà PubMed không nối hai ấn bản với nhau; mỗi phần nối đúng phần cùng số. Cập nhật bằng máy: python3 tools/ban_ke_nhiem.py --cap-nhat-so --ghi",
+ "bo": [
+  {
+   "ten": "ADA Standards of Care in Diabetes",
+   "to_chuc": "American Diabetes Association",
+   "chu_ky": "hằng năm, tháng 12",
+   "thang_ra": 12,
+   "nam_dau": 2026,
+   "truy_van": "\"Diabetes Care\"[Journal] AND 10.2337/dc{nam2}-S*[AID]",
+   "mau_ten": "(?P<phan>.+?): Standards of Care in Diabetes[-—–]{nam}",
+   "an_ban": [
+    {
+     "nam": 2026,
+     "phan": [
+      {
+       "ma": "1",
+       "ten": "Improving Care and Promoting Health in Populations",
+       "pmid": "41358887",
+       "doi": "10.2337/dc26-S001",
+       "trich_dan": "Diabetes Care. 2026;49(Suppl 1):S13-S26."
+      },
+      {
+       "ma": "2",
+       "ten": "Diagnosis and Classification of Diabetes",
+       "pmid": "41358893",
+       "doi": "10.2337/dc26-S002",
+       "trich_dan": "Diabetes Care. 2026;49(Suppl 1):S27-S49."
+      },
+      {
+       "ma": "3",
+       "ten": "Prevention or Delay of Diabetes and Associated Comorbidities",
+       "pmid": "41358891",
+       "doi": "10.2337/dc26-S003",
+       "trich_dan": "Diabetes Care. 2026;49(Suppl 1):S50-S60."
+      },
+      {
+       "ma": "4",
+       "ten": "Comprehensive Medical Evaluation and Assessment of Comorbidities",
+       "pmid": "41358897",
+       "doi": "10.2337/dc26-S004",
+       "trich_dan": "Diabetes Care. 2026;49(Suppl 1):S61-S88."
+      },
+      {
+       "ma": "5",
+       "ten": "Facilitating Positive Health Behaviors and Well-being to Improve Health Outcomes",
+       "pmid": "41358898",
+       "doi": "10.2337/dc26-S005",
+       "trich_dan": "Diabetes Care. 2026;49(Suppl 1):S89-S131."
+      },
+      {
+       "ma": "6",
+       "ten": "Glycemic Goals, Hypoglycemia, and Hyperglycemic Crises",
+       "pmid": "41358894",
+       "doi": "10.2337/dc26-S006",
+       "trich_dan": "Diabetes Care. 2026;49(Suppl 1):S132-S149."
+      },
+      {
+       "ma": "7",
+       "ten": "Diabetes Technology",
+       "pmid": "41358889",
+       "doi": "10.2337/dc26-S007",
+       "trich_dan": "Diabetes Care. 2026;49(Suppl 1):S150-S165."
+      },
+      {
+       "ma": "8",
+       "ten": "Obesity and Weight Management for the Prevention and Treatment of Diabetes",
+       "pmid": "41358882",
+       "doi": "10.2337/dc26-S008",
+       "trich_dan": "Diabetes Care. 2026;49(Suppl 1):S166-S182."
+      },
+      {
+       "ma": "9",
+       "ten": "Pharmacologic Approaches to Glycemic Treatment",
+       "pmid": "41358900",
+       "doi": "10.2337/dc26-S009",
+       "trich_dan": "Diabetes Care. 2026;49(Suppl 1):S183-S215."
+      },
+      {
+       "ma": "10",
+       "ten": "Cardiovascular Disease and Risk Management",
+       "pmid": "41358899",
+       "doi": "10.2337/dc26-S010",
+       "trich_dan": "Diabetes Care. 2026;49(Suppl 1):S216-S245."
+      },
+      {
+       "ma": "11",
+       "ten": "Chronic Kidney Disease and Risk Management",
+       "pmid": "41358881",
+       "doi": "10.2337/dc26-S011",
+       "trich_dan": "Diabetes Care. 2026;49(Suppl 1):S246-S260."
+      },
+      {
+       "ma": "12",
+       "ten": "Retinopathy, Neuropathy, and Foot Care",
+       "pmid": "41358886",
+       "doi": "10.2337/dc26-S012",
+       "trich_dan": "Diabetes Care. 2026;49(Suppl 1):S261-S276."
+      },
+      {
+       "ma": "13",
+       "ten": "Older Adults",
+       "pmid": "41358888",
+       "doi": "10.2337/dc26-S013",
+       "trich_dan": "Diabetes Care. 2026;49(Suppl 1):S277-S296."
+      },
+      {
+       "ma": "14",
+       "ten": "Children and Adolescents",
+       "pmid": "41358890",
+       "doi": "10.2337/dc26-S014",
+       "trich_dan": "Diabetes Care. 2026;49(Suppl 1):S297-S320."
+      },
+      {
+       "ma": "15",
+       "ten": "Management of Diabetes in Pregnancy",
+       "pmid": "41358885",
+       "doi": "10.2337/dc26-S015",
+       "trich_dan": "Diabetes Care. 2026;49(Suppl 1):S321-S338."
+      },
+      {
+       "ma": "16",
+       "ten": "Diabetes Care in the Hospital",
+       "pmid": "41358892",
+       "doi": "10.2337/dc26-S016",
+       "trich_dan": "Diabetes Care. 2026;49(Suppl 1):S339-S355."
+      },
+      {
+       "ma": "17",
+       "ten": "Diabetes Advocacy",
+       "pmid": "41358895",
+       "doi": "10.2337/dc26-S017",
+       "trich_dan": "Diabetes Care. 2026;49(Suppl 1):S356-S357."
+      },
+      {
+       "ma": "introduction and methodology",
+       "ten": "Introduction and Methodology",
+       "pmid": "41358883",
+       "doi": "10.2337/dc26-SINT",
+       "trich_dan": "Diabetes Care. 2026;49(Suppl 1):S1-S5."
+      },
+      {
+       "ma": "summary of revisions",
+       "ten": "Summary of Revisions",
+       "pmid": "41358896",
+       "doi": "10.2337/dc26-SREV",
+       "trich_dan": "Diabetes Care. 2026;49(Suppl 1):S6-S12."
+      }
+     ],
+     "lay_luc": "2026-12-22"
+    },
+    {
+     "nam": 2027,
+     "phan": [
+      {
+       "ma": "1",
+       "ten": "Improving Care and Promoting Health in Populations",
+       "pmid": "43183004",
+       "doi": "10.2337/dc27-S001",
+       "trich_dan": "Diabetes Care. 2027;50(Suppl 1):S12-S26."
+      },
+      {
+       "ma": "2",
+       "ten": "Diagnosis and Classification of Diabetes",
+       "pmid": "43183006",
+       "doi": "10.2337/dc27-S002",
+       "trich_dan": "Diabetes Care. 2027;50(Suppl 1):S27-S52."
+      },
+      {
+       "ma": "3",
+       "ten": "Prevention or Delay of Diabetes and Associated Comorbidities",
+       "pmid": "43182997",
+       "doi": "10.2337/dc27-S003",
+       "trich_dan": "Diabetes Care. 2027;50(Suppl 1):S53-S63."
+      },
+      {
+       "ma": "4",
+       "ten": "Comprehensive Medical Evaluation and Assessment of Comorbidities",
+       "pmid": "43183011",
+       "doi": "10.2337/dc27-S004",
+       "trich_dan": "Diabetes Care. 2027;50(Suppl 1):S64-S94."
+      },
+      {
+       "ma": "5",
+       "ten": "Facilitating Positive Health Behaviors and Well-being to Improve Health Outcomes",
+       "pmid": "43183009",
+       "doi": "10.2337/dc27-S005",
+       "trich_dan": "Diabetes Care. 2027;50(Suppl 1):S95-S143."
+      },
+      {
+       "ma": "6",
+       "ten": "Glycemic Goals, Hypoglycemia, and Hyperglycemic Crises",
+       "pmid": "43183007",
+       "doi": "10.2337/dc27-S006",
+       "trich_dan": "Diabetes Care. 2027;50(Suppl 1):S144-S171."
+      },
+      {
+       "ma": "7",
+       "ten": "Diabetes Technology",
+       "pmid": "43183002",
+       "doi": "10.2337/dc27-S007",
+       "trich_dan": "Diabetes Care. 2027;50(Suppl 1):S172-S190."
+      },
+      {
+       "ma": "8",
+       "ten": "Obesity and Weight Management for the Treatment of Diabetes",
+       "pmid": "43183000",
+       "doi": "10.2337/dc27-S008",
+       "trich_dan": "Diabetes Care. 2027;50(Suppl 1):S191-S208."
+      },
+      {
+       "ma": "9",
+       "ten": "Pharmacologic Approaches to Glycemic Treatment",
+       "pmid": "43183012",
+       "doi": "10.2337/dc27-S009",
+       "trich_dan": "Diabetes Care. 2027;50(Suppl 1):S209-S246."
+      },
+      {
+       "ma": "10",
+       "ten": "Cardiovascular Disease and Risk Management",
+       "pmid": "43183014",
+       "doi": "10.2337/dc27-S010",
+       "trich_dan": "Diabetes Care. 2027;50(Suppl 1):S247-S278."
+      },
+      {
+       "ma": "11",
+       "ten": "Chronic Kidney Disease and Risk Management",
+       "pmid": "43182996",
+       "doi": "10.2337/dc27-S011",
+       "trich_dan": "Diabetes Care. 2027;50(Suppl 1):S279-S295."
+      },
+      {
+       "ma": "12",
+       "ten": "Retinopathy, Neuropathy, and Foot Care",
+       "pmid": "43182999",
+       "doi": "10.2337/dc27-S012",
+       "trich_dan": "Diabetes Care. 2027;50(Suppl 1):S296-S310."
+      },
+      {
+       "ma": "13",
+       "ten": "Older Adults",
+       "pmid": "43183001",
+       "doi": "10.2337/dc27-S013",
+       "trich_dan": "Diabetes Care. 2027;50(Suppl 1):S311-S333."
+      },
+      {
+       "ma": "14",
+       "ten": "Children and Adolescents",
+       "pmid": "43183013",
+       "doi": "10.2337/dc27-S014",
+       "trich_dan": "Diabetes Care. 2027;50(Suppl 1):S334-S361."
+      },
+      {
+       "ma": "15",
+       "ten": "Management of Diabetes in Pregnancy",
+       "pmid": "43183005",
+       "doi": "10.2337/dc27-S015",
+       "trich_dan": "Diabetes Care. 2027;50(Suppl 1):S362-S382."
+      },
+      {
+       "ma": "16",
+       "ten": "Diabetes Care in the Hospital",
+       "pmid": "43183003",
+       "doi": "10.2337/dc27-S016",
+       "trich_dan": "Diabetes Care. 2027;50(Suppl 1):S383-S399."
+      },
+      {
+       "ma": "17",
+       "ten": "Diabetes Advocacy",
+       "pmid": "43182998",
+       "doi": "10.2337/dc27-S017",
+       "trich_dan": "Diabetes Care. 2027;50(Suppl 1):S400-S401."
+      },
+      {
+       "ma": "disclosures",
+       "ten": "Disclosures",
+       "pmid": "43182995",
+       "doi": "10.2337/dc27-SDIS",
+       "trich_dan": "Diabetes Care. 2027;50(Suppl 1):S402-S405."
+      },
+      {
+       "ma": "introduction and methodology",
+       "ten": "Introduction and Methodology",
+       "pmid": "43183008",
+       "doi": "10.2337/dc27-SINT",
+       "trich_dan": "Diabetes Care. 2027;50(Suppl 1):S1-S5."
+      },
+      {
+       "ma": "summary of revisions",
+       "ten": "Summary of Revisions",
+       "pmid": "43183010",
+       "doi": "10.2337/dc27-SREV",
+       "trich_dan": "Diabetes Care. 2027;50(Suppl 1):S6-S11."
+      }
+     ],
+     "lay_luc": "2026-12-22"
+    }
+   ]
+  },
+  {
+   "ten": "GOLD Report",
+   "to_chuc": "Global Initiative for Chronic Obstructive Lung Disease",
+   "chu_ky": "hằng năm, tháng 11",
+   "thang_ra": 11,
+   "nam_dau": 2026,
+   "ghi_chu": "GOLD Report không nằm trong PubMed (tra 22/12/2026 không có kết quả) ⇒ không có truy_van; ấn bản mới khai bằng tay kèm liên kết goldcopd.org. mau_nguon nhận ra mục dashboard ghi nguồn là «GOLD <năm>».",
+   "mau_nguon": "(?i)\\bGOLD\\s+(?:Report\\s+)?{nam}\\b|\\b{nam}\\s+GOLD\\b",
+   "an_ban": [
+    {
+     "nam": 2026,
+     "phan": [
+      {
+       "ma": "bao-cao",
+       "ten": "Global Strategy for Prevention, Diagnosis and Management of COPD",
+       "pmid": "",
+       "doi": "",
+       "url": "https://goldcopd.org/2026-gold-report-and-pocket-guide/",
+       "trich_dan": ""
+      }
+     ]
+    },
+    {
+     "nam": 2027,
+     "phan": [
+      {
+       "ma": "bao-cao",
+       "ten": "Global Strategy for Prevention, Diagnosis and Management of COPD",
+       "pmid": "",
+       "doi": "",
+       "url": "https://goldcopd.org/wp-content/uploads/2026/11/GOLD-Report-2027-FINAL-v1.1-20Nov2026_WMV.pdf",
+       "trich_dan": "2027 Report (v1.1, 20 Nov 2026). goldcopd.org."
+      }
+     ],
+     "lay_luc": "2026-12-22"
+    }
+   ]
+  }
+ ]
+}

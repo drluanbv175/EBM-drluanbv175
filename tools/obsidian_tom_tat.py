@@ -196,39 +196,54 @@ def _to(chu: str, mau: str | None, *, dam: bool = False, nghieng: bool = False) 
     """Bọc chữ ĐÃ THOÁT bằng màu/đậm/nghiêng. `<span>` nằm giữa dòng là HTML nội dòng ⇒ Markdown bên trong vẫn được hiểu."""
     if not chu:
         return ""
-    if dam:
-        chu = "**%s**" % chu
-    if nghieng:
-        chu = "*%s*" % chu
+    if (dam or nghieng) and chu.strip():
+        # Khoảng trắng ở mép nằm NGOÀI dấu nhấn: «**chữ **» không phải in đậm theo CommonMark, dấu sao hiện ra màn hình (128 chỗ, 22/12/2026)
+        loi, dau = chu.strip(), chu[:len(chu) - len(chu.lstrip())]
+        nhan = ("**" if dam else "") + ("*" if nghieng else "")
+        chu = dau + nhan + loi + nhan[::-1] + chu[len(dau) + len(loi):]
     return '<span style="color:%s">%s</span>' % (MAU_OBS[mau], chu) if mau else chu
 
 
 def viet(text, *, mau: str | None = None, dam: bool = False) -> str:
     """Bản Markdown của `tom_tat_chung_cu_word._viet`: cùng `trinh_bay_vi`, cùng năm dấu nhấn. Chữ thường mang `mau`/`dam` của ô."""
     text = W.trinh_bay_vi(W._o(text))
-    ra, vt = [], 0
+    manh: list = []                                # [(chữ, màu, đậm, nghiêng)]
+
+    def them(chu: str, m_: str | None, d: bool = False, n: bool = False) -> None:
+        # Hai mảnh kề nhau CÙNG kiểu ⇒ một mảnh: bọc riêng cho «**a****b**», Obsidian đọc thành chữ kèm dấu sao thừa (22/12/2026)
+        if chu and manh and manh[-1][1:] == (m_, d, n):
+            manh[-1] = (manh[-1][0] + chu, m_, d, n)
+        elif chu:
+            manh.append((chu, m_, d, n))
+    vt = 0
     for m in W._DANH_DAU.finditer(text):
-        if m.start() > vt:
-            ra.append(_to(thoat(text[vt:m.start()]), mau, dam=dam))
+        them(text[vt:m.start()], mau, dam)
         if m.group(1):
-            ra.append(_to(thoat(m.group(1)), mau, dam=True))
+            them(m.group(1), mau, True)
         elif m.group(2):
-            ra.append(_to(thoat(m.group(2)), "do", dam=True))
+            them(W.bo_dam_long(m.group(2)), "do", True)
         elif m.group(3):
-            ra.append(_to(thoat(m.group(3)), "la", dam=True))
+            them(W.bo_dam_long(m.group(3)), "la", True)
         elif m.group(4):
-            ra.append(_to(thoat(m.group(4)), "cam", dam=True))
+            them(m.group(4), "cam", True)
         else:
-            ra.append(_to(thoat(m.group(5)), "xam", nghieng=True))
+            them(m.group(5), "xam", False, True)
         vt = m.end()
-    if vt < len(text):
-        ra.append(_to(thoat(text[vt:]), mau, dam=dam))
+    them(text[vt:], mau, dam)
+    ra = []
+    for i, (c, m_, d, n) in enumerate(manh):
+        t = _to(thoat(c), m_, dam=d, nghieng=n)
+        if (d or n) and not m_ and c.strip():
+            truoc, sau = (manh[i - 1][0][-1:] if i else ""), (manh[i + 1][0][:1] if i + 1 < len(manh) else "")
+            if (truoc.isalnum() and not c[0].isalnum() and not c[0].isspace()) or (sau.isalnum() and not c[-1].isalnum() and not c[-1].isspace()):
+                t = "<span>%s</span>" % t        # «chữ**(ghi chú)**chữ»: dấu nhấn sát chữ ở phía ngoài, sát dấu câu ở phía trong ⇒ không được hiểu
+        ra.append(t)
     return "".join(ra)
 
 
 def van_ban_tron(md: str) -> str:
     """Chữ ĐỌC ĐƯỢC của một đoạn Markdown do mô-đun này viết (bỏ thẻ màu, dấu nhấn, dấu thoát) — để test so với bản Word."""
-    s = re.sub(r'<span style="[^"]*">|</span>', "", md)
+    s = re.sub(r'<span(?: style="[^"]*")?>|</span>', "", md)
     ra, i = [], 0
     while i < len(s):
         c = s[i]
@@ -247,7 +262,7 @@ def van_ban_tron(md: str) -> str:
 def chu_word(text) -> str:
     """Chữ bản Word IN RA cho một lá dữ liệu (`_viet`: `trinh_bay_vi` + bỏ dấu nhấn, giữ nguyên [CẦN …]/[ngoài bài …])."""
     t = W.trinh_bay_vi(W._o(text))
-    return W._DANH_DAU.sub(lambda m: next(g for g in m.groups() if g), t)
+    return W._DANH_DAU.sub(lambda m: W.bo_dam_long(m.group(2) or m.group(3)) if (m.group(2) or m.group(3)) else next(g for g in m.groups() if g), t)
 
 
 # ───────────────────────────── khối dựng ─────────────────────────────
@@ -389,13 +404,16 @@ def than_tom_tat(ban: BanTomTat, *, vi_tri: list[str] | None = None, nhan_rut: s
         def dong(h: dict, *, dau: str = "") -> list:
             ten = W._o(h.get("ket_cuc")) + (" (CHÍNH)" if h.get("chinh") else "")
             o = [((dau + " " if dau else "") + ten, {"dam": bool(h.get("chinh"))})]
-            o += [W._gia_tri(h, "nhom_can_thiep"), W._gia_tri(h, "nhom_so_sanh"), (W._hieu_ung_ktc(h), {"dam": True})]
-            o += [W._gia_tri(h, t) for t in ("p", "tuyet_doi", "nnt")]
+            o += [W._gia_tri(h, "nhom_can_thiep"), W._gia_tri(h, "nhom_so_sanh"), (W._hieu_ung_ktc(h), {"dam": True}), W._gia_tri(h, "p")]
+            # Bảng trong vault tối đa 7 cột: NNT/NNH nằm CÙNG ô với chênh lệch tuyệt đối (bản Word khổ ngang giữ 8 cột)
+            td, nnt = W._gia_tri(h, "tuyet_doi"), W._gia_tri(h, "nnt")
+            o.append(td if nnt == "—" else ("NNT/NNH %s" % nnt if td == "—" else "%s; NNT/NNH %s" % (td, nnt)))
             return o + [W._o(h.get("trang"))]
+        cot_so = [("Tuyệt đối · NNT/NNH" if c == "Tuyệt đối" else c) for c in W.COT_BANG_SO if c != "NNT/NNH"]
         so += 1
         L += _muc(so, "Kết quả")
         L += _hop("success", "ĐIỂM NHẤN:", dn.get("ket_qua"))
-        L += _bang(W.COT_BANG_SO, [dong(h) for h in tt.get("ket_qua") or []])
+        L += _bang(cot_so, [dong(h) for h in tt.get("ket_qua") or []])
         if any(h.get("may_tinh") for h in (tt.get("ket_qua") or []) + (tt.get("tac_hai") or [])):
             L += [_to(thoat("† Số do MÁY tính từ số liệu của bài (cách tính ở mục Phân tích thống kê) — không phải số bài báo "
                             "công bố. Dòng in đậm «(CHÍNH)» = kết cục chính."), "xam", nghieng=True), ""]
@@ -406,7 +424,7 @@ def than_tom_tat(ban: BanTomTat, *, vi_tri: list[str] | None = None, nhan_rut: s
         L += _hop("danger", "ĐIỂM NHẤN:", dn.get("tac_hai"))
         if tt.get("tac_hai"):
             dau_th = {"bat_loi": "🔴", "loi": "🟢", "tuong_duong": "⚪"}
-            L += _bang(W.COT_BANG_SO, [dong(h, dau=dau_th.get(str(h.get("danh_gia") or ""), "")) for h in tt["tac_hai"]])
+            L += _bang(cot_so, [dong(h, dau=dau_th.get(str(h.get("danh_gia") or ""), "")) for h in tt["tac_hai"]])
             L += [_to(thoat("🔴 = nhóm can thiệp nhiều tác hại hơn · 🟢 = ít hơn · ⚪ = không khác biệt (bản Word: nền đỏ/xanh lá/xám)."),
                       "xam", nghieng=True), ""]
         if not W._rong(tt.get("tac_hai_ghi_chu")):

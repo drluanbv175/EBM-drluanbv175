@@ -84,6 +84,10 @@ BIEN_DOC_KHAI = "EBM_VAULT_CHE_DO_TU_KHAI"
 R_SO = re.compile(r"^(?P<goc>.+) (?P<so>\d{1,3})(?P<duoi>\.[^.\s]+)$")
 # `<gốc> (1).md`, `<gốc>(2).md`
 R_NGOAC = re.compile(r"^(?P<goc>.+?) ?\((?P<so>\d{1,3})\)(?P<duoi>\.[^.\s]+)$")
+# `<gốc>.md (2026-12-19 10:20:30 +0000)` (đo trên vault thật 22/12/2026: thời điểm đứng SAU đuôi tệp) hoặc `<gốc> (…).md` — bản OneDrive giữ
+# lại khi hai nơi cùng sửa. Dấu «:» có thể đã bị đổi thành «-», «_» hoặc «.» khi qua Windows.
+_THOI_DIEM = r"\(\d{4}-\d{2}-\d{2}[ _T]\d{2}[:\-_.]\d{2}(?:[:\-_.]\d{2})?(?: ?[+\-]\d{4})?\)"
+R_THOI_DIEM = re.compile(r"^(?:(?P<sau>.+\.[^.\s]+) ?%s|(?P<goc>.+?) ?%s(?P<duoi>\.[^.\s]+))$" % (_THOI_DIEM, _THOI_DIEM))
 
 
 def nfc(s: str) -> str:
@@ -372,6 +376,9 @@ def _goc_cua(ten: str, may: list[str]) -> list[tuple[str, str]]:
     m = R_NGOAC.match(ten)
     if m:
         ra.append((m.group("goc") + m.group("duoi"), "ngoac"))
+    m = R_THOI_DIEM.match(ten)
+    if m:
+        ra.append((m.group("sau") or m.group("goc") + m.group("duoi"), "thoi_diem"))
     for t in may:
         m = re.match(r"^(?P<goc>.+)-%s(?:-\d{1,3})?(?P<duoi>\.[^.\s]+)?$" % re.escape(t), ten, flags=re.IGNORECASE)
         if m:
@@ -419,22 +426,24 @@ def quet_xung_dot(vault: Path, may: list[str], bo_qua: set | None = None) -> lis
             if rel in bo_qua:
                 continue
             for goc, kieu in _goc_cua(tn, may):
-                if goc != tn and goc in co:
+                if goc != tn and (goc in co or kieu == "thoi_diem"):     # khuôn thời điểm đủ riêng: gốc đã mất vẫn phải báo
                     rel_goc = nfc((rel_dir / goc).as_posix()) if str(rel_dir) != "." else goc
-                    ra.append({"rel": rel, "goc": rel_goc, "kieu": kieu})
+                    ra.append({"rel": rel, "goc": rel_goc if goc in co else rel_goc + GOC_DA_MAT, "kieu": kieu})
                     break
     ra.sort(key=lambda x: x["rel"])
     return ra
 
 
-NHAN_KIEU = {"may": "đuôi tên máy", "so": "đánh số", "ngoac": "số trong ngoặc",
+GOC_DA_MAT = " (không còn)"
+NHAN_KIEU = {"may": "đuôi tên máy", "so": "đánh số", "ngoac": "số trong ngoặc", "thoi_diem": "thời điểm trong ngoặc",
              "may_doan": "đuôi tên máy Windows (nhận theo khuôn, tên máy chưa khai)"}
 
 
 def dong_chi_muc(xung_dot: list[dict] | None) -> list[str]:
     """Khối Markdown cho trang «Không xuất»: bản xung đột OneDrive (KHÔNG xoá, KHÔNG đổi tên). None ⇒ không quét được ⇒ ⚪."""
     L = ["", "## Bản xung đột OneDrive trong vault", "",
-         "Tệp có tên kiểu bản xung đột (`<tên>-<Tên máy>`, `<tên>-<TÊN-MÁY-WINDOWS>`, `<tên> 2`, `<tên> (1)`) nằm cạnh tệp gốc. Hệ CHỈ LIỆT KÊ — không xoá, "
+         "Tệp có tên kiểu bản xung đột (`<tên>-<Tên máy>`, `<tên>-<TÊN-MÁY-WINDOWS>`, `<tên> 2`, `<tên> (1)`, "
+         "`<tên> (<ngày giờ>)`). Hệ CHỈ LIỆT KÊ — không xoá, "
          "không đổi tên, không đọc nội dung; gộp hay bỏ bản nào là việc của bác sĩ (mở hai tệp cạnh nhau trong Obsidian để so).", ""]
     if xung_dot is None:
         return L + ["⚪ Lượt này không quét được bản xung đột — KHÔNG có nghĩa là không có."]

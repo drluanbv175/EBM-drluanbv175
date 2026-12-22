@@ -40,10 +40,14 @@ def _cat_tu(t: str, toi_da: int) -> str:
     return c.rstrip(" ,;:–—-·/\\") + "…"
 
 
+# Dấu «*» ĐƠN trong dữ liệu (tên alen «HLA-B*58:01», truy vấn «target*») phải thoát, không thì cặp dấu gần nhau thành chữ nghiêng và mất dấu.
+RE_SAO_DON = re.compile(r"(?<![\\*])\*(?!\*)")
+
+
 def _o(s, toi_da: int = 120) -> str:
     """Chuỗi an toàn cho một dòng Markdown: bỏ xuống dòng, cắt dài, bỏ ký tự phá liên kết wiki."""
     s = re.sub(r"\s+", " ", str(s if s is not None else "")).replace("[[", "[").replace("]]", "]").strip()
-    return s if len(s) <= toi_da else _cat_tu(s, toi_da)
+    return RE_SAO_DON.sub(r"\\*", s if len(s) <= toi_da else _cat_tu(s, toi_da))
 
 
 def ngay_tu_ten(d8: str) -> dt.date | None:

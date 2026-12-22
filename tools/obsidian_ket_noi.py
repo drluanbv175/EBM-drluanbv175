@@ -171,10 +171,14 @@ def _cat(s, toi_da: int) -> str:
     return t if len(t) <= toi_da else t[:toi_da - 1].rstrip() + "…"
 
 
+# Dấu «*» ĐƠN trong dữ liệu (tên alen «HLA-B*58:01», truy vấn «target*») phải thoát, không thì cặp dấu gần nhau thành chữ nghiêng và mất dấu.
+RE_SAO_DON = re.compile(r"(?<![\\*])\*(?!\*)")
+
+
 def _o(s, toi_da: int = 0) -> str:
     """Chữ an toàn trong ô bảng Markdown."""
     t = _cat(s, toi_da) if toi_da else _mot_dong(s)
-    return t.replace("|", "/")
+    return RE_SAO_DON.sub(r"\\*", t.replace("|", "/"))
 
 
 def ngay(s) -> str:

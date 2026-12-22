@@ -99,11 +99,15 @@ def _mm(s, toi_da: int = 70) -> str:
     return t or "—"
 
 
+# Dấu «*» ĐƠN trong dữ liệu (tên alen «HLA-B*58:01», truy vấn «target*») phải thoát, không thì cặp dấu gần nhau thành chữ nghiêng và mất dấu.
+RE_SAO_DON = re.compile(r"(?<![\\*])\*(?!\*)")
+
+
 def _o(s, toi_da: int = 0) -> str:
     t = re.sub(r"\s+", " ", str(s if s is not None else "")).strip().replace("|", "\\|")
     if toi_da and len(t) > toi_da:
         t = _cat_tu(t, toi_da)
-    return t
+    return RE_SAO_DON.sub(r"\\*", t)
 
 
 def _khoa_ten(s: str) -> str:

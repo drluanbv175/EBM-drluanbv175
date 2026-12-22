@@ -648,7 +648,17 @@ def ke_hoach_endnote(ids: list[str], doc_en) -> dict:
 _HANG_EN = ("da_co", "trong_thung_rac", "se_nhap", "khong_do_duoc")
 
 
-def doi_chieu(goi_nhan: dict[str, dict], kh: dict, vault_nguon: set | None) -> dict[str, list[dict]]:
+def ten_ho_so(t: dict, vault_nguon) -> str:
+    """Tên hồ sơ nguồn đang có của trích dẫn `t`; chưa có ⇒ "". `vault_nguon`: tập tên, hoặc {tên: tên hồ sơ thật} khi vault đã gộp hồ sơ
+    «DOI …» vào hồ sơ «PMID …» của cùng bài (22/12/2026)."""
+    for i in ids_trich(t):
+        ten = nhan_dinh_danh(i)
+        if ten in vault_nguon:
+            return vault_nguon[ten] if isinstance(vault_nguon, dict) else ten
+    return ""
+
+
+def doi_chieu(goi_nhan: dict[str, dict], kh: dict, vault_nguon) -> dict[str, list[dict]]:
     """{mã gói: [{"pmid","doi","endnote","obsidian","trang_thai"}]} — hệ (gói) · EndNote (kế hoạch ④) · Obsidian (hồ sơ nguồn).
     Một định danh khớp ở bất kỳ dạng nào (PMID hoặc DOI) là có. Không đo được ở một nơi ⇒ «khong_do_duoc», không bao giờ «thiếu»."""
     ra: dict[str, list[dict]] = {}
@@ -661,7 +671,7 @@ def doi_chieu(goi_nhan: dict[str, dict], kh: dict, vault_nguon: set | None) -> d
             if vault_nguon is None:
                 ob = "khong_do_duoc"
             else:
-                ob = "co" if any(nhan_dinh_danh(i) in vault_nguon for i in ids) else "chua_co"
+                ob = "co" if ten_ho_so(t, vault_nguon) else "chua_co"
             if "khong_do_duoc" in (en, ob):
                 tt = "khong_do_duoc"
             elif en == "trong_thung_rac":
@@ -672,7 +682,9 @@ def doi_chieu(goi_nhan: dict[str, dict], kh: dict, vault_nguon: set | None) -> d
                 tt = "thieu_obsidian"
             else:
                 tt = "dong_bo"
-            dong.append({"pmid": t["pmid"], "doi": t["doi"], "endnote": en, "obsidian": ob, "trang_thai": tt})
+            hs = ten_ho_so(t, vault_nguon) if ob == "co" else ""
+            dong.append({"pmid": t["pmid"], "doi": t["doi"], "endnote": en, "obsidian": ob, "trang_thai": tt,
+                         **({"ho_so": hs} if hs and hs != nhan_dinh_danh(ids[0]) else {})})
         ra[ma] = dong
     return ra
 
@@ -766,7 +778,7 @@ def _lien_dinh_danh(t: dict) -> str:
 def _lien_ho_so(d: dict, t: dict) -> str:
     if d.get("obsidian") == "co":
         for i in ids_trich(t):
-            return "[có hồ sơ](%s)" % _ma_hoa("../%s/%s.md" % (THU_MUC_BANG_CHUNG, nhan_dinh_danh(i)))
+            return "[có hồ sơ](%s)" % _ma_hoa("../%s/%s.md" % (THU_MUC_BANG_CHUNG, d.get("ho_so") or nhan_dinh_danh(i)))
     return {"chua_co": "chưa có hồ sơ", "khong_do_duoc": "không đo được"}.get(d.get("obsidian"), "?")
 
 
@@ -1022,7 +1034,9 @@ def main(argv: list[str] | None = None) -> int:
         mf = None
     tep_vault = list((mf or {}).get("tep") or {})
     chu_de_vault = {Path(r).stem for r in tep_vault if r.startswith(X.THU_MUC_CHU_DE + "/")} if mf else None
-    vault_nguon = {Path(r).stem for r in tep_vault if r.startswith(X.THU_MUC_BANG_CHUNG + "/")} if mf else None
+    vault_nguon = {Path(r).stem: Path(r).stem for r in tep_vault if r.startswith(X.THU_MUC_BANG_CHUNG + "/")} if mf else None
+    if vault_nguon is not None:
+        vault_nguon.update(X.ho_so_da_gop(mf))
     so_kt = None
     try:
         so_kt = json.loads((Path(goc) / "state" / "so-khoang-trong.json").read_text(encoding="utf-8"))

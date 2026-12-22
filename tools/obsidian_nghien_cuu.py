@@ -106,9 +106,13 @@ def _khung_yaml(truong: dict) -> str:
     return "\n".join(dong)
 
 
+# Dấu «*» ĐƠN trong dữ liệu (tên alen «HLA-B*58:01», truy vấn «target*») phải thoát, không thì cặp dấu gần nhau thành chữ nghiêng và mất dấu.
+RE_SAO_DON = re.compile(r"(?<![\\*])\*(?!\*)")
+
+
 def _esc(s) -> str:
     s = str(s if s is not None else "").replace("\r\n", "\n").replace("\r", "\n")
-    return s.replace("[[", "[\\[").replace("]]", "]\\]")
+    return RE_SAO_DON.sub(r"\\*", s.replace("[[", "[\\[").replace("]]", "]\\]"))
 
 
 def _o(s) -> str:
@@ -1023,7 +1027,7 @@ def render_ho_so_tltk(h: dict) -> str:
     if h["pmid"]:
         dd.append("PMID [%s](https://pubmed.ncbi.nlm.nih.gov/%s/)" % (h["pmid"], h["pmid"]))
     if h["doi"]:
-        dd.append("DOI [%s](https://doi.org/%s)" % (_esc(h["doi"]), h["doi"].replace(" ", "%20").replace(")", "%29")))
+        dd.append("DOI [%s](https://doi.org/%s)" % (_esc(h["doi"]), h["doi"].replace(" ", "%20").replace("(", "%28").replace(")", "%29")))
     L.extend(["**Định danh:** " + " · ".join(dd), "",
               "> [!warning] %s" % CUNG_CO_KIEM_CHUNG,
               "> Hồ sơ **sinh tự động một chiều** từ danh mục TLTK của đề tài + bản ghi EndNote. Chỉ mô tả thư mục và định danh — "

@@ -199,7 +199,7 @@ def dong_chi_muc(ket_qua: dict[str, list[dict]] | None, che_do: str) -> list[str
     if ket_qua is None:
         return L + ["⚪ Lượt này không quét được PII — KHÔNG có nghĩa là không có."]
     if not ket_qua:
-        return L + ["Không ghi chú nào khớp mẫu PII."]
+        return L + ["Không ghi chú nào khớp mẫu PII.", ""]
     L.append("| Ghi chú | Loại nghi PII |")
     L.append("|---|---|")
     for rel in sorted(ket_qua):
