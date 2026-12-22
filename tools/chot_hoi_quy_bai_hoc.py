@@ -7767,6 +7767,47 @@ def bh176_ra_dinh_danh_kho_toan_van_cu():
     return True, "hai ca đối chứng (39186635, 42701440) bị bắt bằng cổng BH175 · tệp đúng vẫn khớp · mạng đứt không thành khớp · chạy khô không dời · dời thật chỉ tệp đã duyệt, nguyên vẹn"
 
 
+def bh193_toan_van_dung_phien_ban():
+    """22/12 — PMC nối PMID của tổng quan Cochrane mới với PMCID của ĐỀ CƯƠNG trùng tiêu đề (43203273 ⇒ PMC11967328 = 40178181;
+    43130039 ⇒ PMC12107403 = 40420832) và nối bài đã đăng với tiền ấn phẩm medRxiv (42628577 ⇒ 41867190). Tầng PMC lưu thẳng không
+    kiểm gì; cổng BH175 chỉ so tiêu đề nên cả ba «đúng bài». Vá: đọc PMID/DOI tệp TỰ KHAI ở article-meta; văn bản PDF/HTML đọc phiên
+    bản ở dòng trích dẫn «Art. No.: CD… DOI: …». Hai đối chứng ngược có thật phải vẫn khớp: hai bản ghi PubMed cùng DOI
+    (43038311/41212824) và mục «Registration» nêu DOI đề cương (4/209 PDF đúng bài trong kho). Kiểm HÀNH VI, ngoại tuyến."""
+    g = _nap(REPO / "tools/gom_toan_van_dashboard.py", "_bh193_gom")
+    w = _nap(REPO / "tools/tom_tat_chung_cu_word.py", "_bh193_word")
+    if not hasattr(g, "kiem_jats_dung_bai") or not hasattr(w, "lech_phien_ban_cochrane"):
+        return False, "thiếu cổng định danh tự khai của JATS hoặc cổng phiên bản Cochrane"
+
+    def _jats(pmid, doi):
+        return (f'<article><front><article-meta><article-id pub-id-type="pmid">{pmid}</article-id><article-id pub-id-type="doi">{doi}'
+                "</article-id></article-meta></front></article>").encode()
+
+    def _dut():
+        raise OSError("mạng đứt (giả)")
+    can = "10.1002/14651858.CD015997.pub2"
+    de_cuong = _jats("40178181", "10.1002/14651858.CD015997")
+    for ten, ra, muon in (
+            ("đề cương Cochrane trùng tiêu đề", g.kiem_jats_dung_bai(de_cuong, pmid="43203273", doi=can)[0], "sai_bai"),
+            ("tiền ấn phẩm", g.kiem_jats_dung_bai(_jats("41867190", "10.64898/2026.02.20.26346717"), pmid="42628577",
+                                                  doi="10.1016/j.jad.2026.122402")[0], "sai_bai"),
+            ("hai bản ghi PubMed cùng DOI", g.kiem_jats_dung_bai(_jats("41212824", "10.1159/000549259"), pmid="43038311",
+                                                                doi="10.1159/000549259")[0], "dung"),
+            ("mạng đứt khi hỏi DOI", g.kiem_jats_dung_bai(de_cuong, pmid="43203273", tra_doi=_dut)[0], "khong_kiem_duoc")):
+        if ra != muon:
+            return False, f"{ten}: «{ra}», phải là «{muon}»"
+    td = "Inhaled corticosteroids versus long acting muscarinic antagonists for chronic obstructive pulmonary disease"
+    cu = f"{td} Art. No.: CD015997. DOI: 10.1002/14651858.CD015997. Update in: {can}"
+    if w.khop_dinh_danh([cu], can, td)[0]:
+        return False, "PDF bản cũ Cochrane (trùng tiêu đề, có nêu DOI bản mới) vẫn được nhận là bài mới"
+    if not w.khop_dinh_danh([f"{td} Registration Protocol: https://doi.org/10.1002/14651858.CD015997. Plain language"], can, td)[0]:
+        return False, "mục Registration nêu DOI đề cương bị đọc thành sai phiên bản (báo giả)"
+    ma = (REPO / "tools/gom_toan_van_dashboard.py").read_text(encoding="utf-8")
+    than = ma[ma.index("\ndef main("):]
+    if not re.search(r"^\s+kl, ly = kiem_jats_dung_bai\(xml, pmid=pm.*\n(?:.*\n){1,12}\s+_ghi_nguyen_tu\(KHO / f\"PMID-\{pm\}_PMC", than, re.M):
+        return False, "tầng PMC của main() lưu XML mà không qua kiem_jats_dung_bai trước"
+    return True, "đề cương/tiền ấn phẩm trùng tiêu đề bị từ chối · cùng DOI vẫn nhận · mạng đứt không thành kết luận · Registration không báo giả"
+
+
 def bh177_endnote_giao_dich_treo():
     """03/11 — EndNote giữ MỘT giao dịch ghi chưa commit từ 19:00:59 ngày 02/11 tới 16:56 ngày 03/11 (~22 giờ; `sdb.nal` là
     rollback journal tên lạ). Không giác quan nào đo tuổi giao dịch; các phiên vẫn ghi tiếp vào giao dịch dở; mọi bản sao lưu
@@ -13173,6 +13214,8 @@ BAI_HOC = [
     # BH175 đứng cạnh BH160/BH164 (cùng họ «cổng của kho toàn văn»), không nối đuôi bảng — các PR mở song song đều chèn ở cuối.
     ("BH175", "02/11", "Tầng 2 Unpaywall KIỂM ĐỊNH DANH trước khi lưu (PDF bài JMIR khác vào kho thành toàn văn của PMID 38099896, tải lại mỗi lượt bộ năm): PDF/HTML/JATS qua cùng luật khop_dinh_danh của bước ⑨, URL sai bài vào sổ có hạn, lượt sau không tải lại", bh175_unpaywall_kiem_dinh_danh_truoc_khi_luu),
     ("BH176", "03/11", "Rà định danh tệp toàn văn ĐÃ có trong kho (cổng BH175 chỉ gác tệp mới; 39186635 và 42701440 là PDF bài khác vẫn tính «đã đọc» và gắn EndNote): mọi PDF qua cùng cổng BH175 với định danh từ PubMed/Europe PMC/Crossref, lỗi mạng không thành khớp, cách ly chỉ dời tệp đã duyệt", bh176_ra_dinh_danh_kho_toan_van_cu),
+    # BH193 đứng cạnh BH175/BH176 (cùng họ «cổng định danh của kho toàn văn»).
+    ("BH193", "22/12", "Toàn văn đúng BÀI và đúng PHIÊN BẢN: PMC nối PMID của tổng quan Cochrane mới với đề cương trùng tiêu đề (43203273, 43130039) và bài đã đăng với tiền ấn phẩm medRxiv (42628577), máy lưu thành toàn văn: đọc PMID/DOI tệp tự khai ở article-meta và phiên bản ở dòng trích dẫn Cochrane; cùng DOI vẫn nhận, lỗi mạng không thành kết luận", bh193_toan_van_dung_phien_ban),
     ("BH165", "19/10", "Bước ⑧ EndNote đếm lại thư viện sau lệnh nhập (nhập im lặng ⇒ NHẬP HỤT, mã 2, dọn PDF mồ côi); build_library/make_derivatives ghi CẠNH dashboard, không theo thư mục đang đứng", bh165_nhap_endnote_dem_that_va_cong_cu_neo_dashboard),
     ("BH189", "14/12", "Cờ «EndNote KẸT GHI» chỉ do backend THẬT ghi/xoá (chốt BH165 ngoài pytest dùng EndNote giả nhập im lặng ⇒ ghi «kẹt ghi» vào ~/.ebm-endnote-ket-ghi.json lúc 20:05/20:29 ⇒ hòm việc 🔴, cửa ghi chặn ghi thật, BH169 đỏ theo; EndNote giả nhập được sẽ xoá cờ thật): điểm báo gác la_backend_that, lượt chốt cách ly tệp cờ", bh189_ket_ghi_endnote_chi_do_backend_that),
     ("BH190", "15/12", "EndNote mở hộp thoại modal «Database Is Read-Only» / «Database error … write access» khi OneDrive đồng bộ thư viện (lệnh nhập chạy không lỗi mà không lưu 0/25) mà giác quan chỉ báo «kẹt ghi» chung chung: đọc CHỈ ĐỌC hộp thoại qua System Events ⇒ nguyen_nhan + cách chữa OK → OneDrive xanh → ⌘Q; không đo được ⇒ ⚪; cửa ghi chặn; hòm việc 🔴; lượt chốt tắt phép đo sống", bh190_endnote_hop_thoai_database_read_only),

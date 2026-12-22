@@ -407,8 +407,32 @@ def doc_van_ban(goi: Path) -> list[str]:
     return [trang.get(i, "") for i in range(1, max(trang, default=0) + 1)]
 
 
+MAU_DOI_COCHRANE = re.compile(r"14651858\s*\.\s*(cd\d{6})(?:\s*\.\s*pub\s*(\d{1,2}))?")
+MAU_TRICH_DAN_COCHRANE = re.compile(r"art\s*\.?\s*no\s*\.?\s*:?\s*cd\d{6}\s*\.?\s*doi\s*:?\s*(?:https?://(?:dx\.)?doi\.org/)?10\s*\.\s*1002\s*/\s*"
+                                    + MAU_DOI_COCHRANE.pattern)
+
+
+def lech_phien_ban_cochrane(trang: list[str], doi: str | None) -> str:
+    """Lý do văn bản là PHIÊN BẢN KHÁC của cùng một tổng quan Cochrane, hoặc "" (22/12/2026 — đề cương CD015997 vào kho thành toàn văn
+    của CD015997.pub2: hai phiên bản trùng tiêu đề, và bản cũ trên PMC mang cả DOI bản mới ở dòng «Update in»). Chỉ đọc DÒNG TRÍCH DẪN
+    của chính bài («Art. No.: CD… DOI: …») ở 3 trang đầu: mục «Registration» của bài mới cũng nêu DOI đề cương/bản trước, lấy DOI gặp
+    đầu tiên thì báo sai 4/209 PDF Cochrane đúng bài trong kho (đo 22/12/2026). Không có dòng đó ⇒ không phán."""
+    can = MAU_DOI_COCHRANE.search(_chuan_chu(doi or ""))
+    if not can:
+        return ""
+    for m in MAU_TRICH_DAN_COCHRANE.finditer(_chuan_chu(" ".join(trang[:3]))):
+        if m.group(1) == can.group(1):
+            co, muon = m.group(2) or "1", can.group(2) or "1"
+            return "" if co == muon else f"văn bản là phiên bản {co} của {can.group(1).upper()}, bản ghi cần phiên bản {muon}"
+    return ""
+
+
 def khop_dinh_danh(trang: list[str], doi: str | None, tieu_de: str | None) -> tuple[bool, str]:
-    """PDF có đúng là bài này không — DOI xuất hiện trong văn bản, hoặc ≥ 60% từ (≥ 4 chữ) của tiêu đề có ở 3 trang đầu."""
+    """PDF có đúng là bài này không — DOI xuất hiện trong văn bản, hoặc ≥ 60% từ (≥ 4 chữ) của tiêu đề có ở 3 trang đầu; phiên bản
+    khác của cùng tổng quan Cochrane KHÔNG phải bài này dù trùng tiêu đề."""
+    lech = lech_phien_ban_cochrane(trang, doi)
+    if lech:
+        return False, lech
     dau = _chuan_chu(" ".join(trang[:3]))
     toan = _chuan_chu(" ".join(trang)).replace(" ", "")
     if doi and _chuan_chu(doi).replace(" ", "") in toan:

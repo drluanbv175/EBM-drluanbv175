@@ -509,3 +509,63 @@ def test_bai_tieng_tay_ban_nha_co_doi_khop_qua_tieu_de_nguyen_ngu(tmp_path, mang
     assert kq[f"PMID-{pm}_BANIN.pdf"].nhom == r.KHOP and kq[f"PMID-{pm}_BANIN.pdf"].can_cu == "tiêu đề nguyên ngữ"
     # chỉ có DOI: tiêu đề Crossref (nguyên ngữ) cùng bài với tiêu đề nguyên ngữ của PubMed ⇒ khớp chỉ nhờ DOI, không «DOI lệch»
     assert kq[f"PMID-{pm}_UPW.pdf"].nhom == r.KHOP and kq[f"PMID-{pm}_UPW.pdf"].can_cu == "chỉ DOI"
+
+
+# ── XML JATS (22/12/2026, BH193): tệp tự khai PMID/DOI ở article-meta ────────────────────────────────────────────────────
+
+
+def _xml(pmid: str, doi: str, tieu_de: str) -> bytes:
+    return (f'<article><front><article-meta><article-id pub-id-type="pmid">{pmid}</article-id><article-id pub-id-type="doi">{doi}'
+            f"</article-id><title-group><article-title>{tieu_de}</article-title></title-group></article-meta></front></article>").encode()
+
+
+def test_xml_trung_tieu_de_nhung_khai_pmid_khac_la_sai_bai(tmp_path, mang):
+    m = mang()
+    kho = _kho(tmp_path, {f"PMID-{DUNG}_PMC1.xml": _xml("99999999", "10.64898/tien-an-pham", DUNG_TIEU_DE),
+                          f"PMID-{HIF}_PMC2.xml": _xml(HIF, HIF_DOI, HIF_TIEU_DE),
+                          f"PMID-{COPD}_PMC3.xml": _xml("88888888", COPD_DOI, COPD_TIEU_DE),
+                          f"PMID-{GOC}_PMC4.xml": b"<article><front/></article>"})
+    kq = _theo_ten(r.ra_kho(kho, email=EMAIL, doc_endnote=False)[0])
+    sai = kq[f"PMID-{DUNG}_PMC1.xml"]
+    assert sai.nhom == r.SAI_BAI and "99999999" in sai.ly_do and sai.doi_trong_tep == ["10.64898/tien-an-pham"]
+    assert DUNG_TIEU_DE.rstrip(".") in sai.dau_trang
+    assert kq[f"PMID-{HIF}_PMC2.xml"].nhom == r.KHOP
+    assert (kq[f"PMID-{COPD}_PMC3.xml"].nhom, kq[f"PMID-{COPD}_PMC3.xml"].can_cu) == (r.KHOP, "DOI tệp tự khai")
+    assert kq[f"PMID-{GOC}_PMC4.xml"].nhom == r.KHONG_KIEM_DUOC
+    assert not any(HIF in u for u in m.goi if "esummary" in u), "tệp khai đúng PMID thì không cần mạng"
+
+
+def test_xml_lech_pmid_ma_mang_dut_la_khong_do_duoc(tmp_path, mang):
+    mang(loi=("esummary", "europepmc", "crossref"))
+    kho = _kho(tmp_path, {f"PMID-{DUNG}_PMC1.xml": _xml("99999999", "10.64898/x", DUNG_TIEU_DE)})
+    assert [k.nhom for k in r.ra_kho(kho, email=EMAIL, doc_endnote=False)[0]] == [r.KHONG_DO_DUOC]
+
+
+def test_ban_in_tu_xml_sai_bai_cung_la_sai_bai_va_cach_ly_ca_bo(tmp_path, mang):
+    mang()
+    ten_xml = f"PMID-{DUNG}_PMC1.xml"
+    ban_in = pdf_gia.pdf_co_chu(f"BAN IN TU KHO TOAN VAN EBM PMID {DUNG} nguon: {ten_xml} (XML JATS) {DUNG_TIEU_DE} "
+                                + "randomized trial hospitalization endpoint " * 40)
+    kho = _kho(tmp_path, {f"PMID-{DUNG}_BANIN.pdf": ban_in, ten_xml: _xml("99999999", "10.64898/x", DUNG_TIEU_DE),
+                          f"PMID-{HIF}_PMC2.xml": _xml("77777777", "10.1/y", HIF_TIEU_DE)})
+    (kho / "doc_sau").mkdir()
+    (kho / "doc_sau" / f"PMID-{DUNG}.md").write_text("nguồn: JATS XML (PMC1)\n", encoding="utf-8")
+    (kho / "doc_sau" / f"PMID-{HIF}.md").write_text("nguồn: JATS XML (PMC20)\n", encoding="utf-8")
+    kq = _theo_ten(r.ra_kho(kho, email=EMAIL, doc_endnote=False)[0])
+    assert kq[f"PMID-{DUNG}_BANIN.pdf"].nhom == r.SAI_BAI and ten_xml in kq[f"PMID-{DUNG}_BANIN.pdf"].ly_do
+    truoc = sorted(p.name for p in kho.rglob("*"))
+    r.main(["--kho", str(kho), "--khong-endnote", "--cach-ly"])
+    assert sorted(p.name for p in kho.rglob("*")) == truoc, "chạy khô không dời gì"
+    r.main(["--kho", str(kho), "--khong-endnote", "--cach-ly", "--ap-dung", "--pmid", DUNG, HIF])
+    cl = kho.parent / r.THU_MUC_CACH_LY
+    assert len(list(cl.glob(f"{ten_xml}.SAI-BAI-*"))) == 1 and list(cl.glob(f"PMID-{DUNG}_BANIN.pdf.SAI-BAI-*"))
+    assert list(cl.glob(f"PMID-{DUNG}.md.SAI-BAI-*")) and not (kho / "doc_sau" / f"PMID-{DUNG}.md").exists()
+    assert (kho / "doc_sau" / f"PMID-{HIF}.md").exists(), "bản đọc sâu trích từ nguồn khác (PMC20 ≠ PMC2) thì để nguyên"
+    assert "bản đọc sâu trích từ" in (cl / "README.txt").read_text(encoding="utf-8")
+
+
+def test_loc_hau_to_pmc(tmp_path, mang):
+    mang()
+    kho = _kho(tmp_path, {f"PMID-{DUNG}_UPW.pdf": PDF_DUNG, f"PMID-{DUNG}_PMC1.xml": _xml(DUNG, DUNG_DOI, DUNG_TIEU_DE)})
+    for hau_to, ten in (({"PMC"}, f"PMID-{DUNG}_PMC1.xml"), ({"UPW"}, f"PMID-{DUNG}_UPW.pdf")):
+        assert [k.tep.name for k in r.ra_kho(kho, email=EMAIL, doc_endnote=False, hau_to=hau_to)[0]] == [ten]
