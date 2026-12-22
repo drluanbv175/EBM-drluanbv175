@@ -165,21 +165,61 @@ def test_ung_vien_tra_theo_nguon_cong_diem():
 
 
 # ───────────────────────────── phát biểu & khung đề xuất ─────────────────────────────
-def test_phat_bieu_gioi_han_trong_kho_va_khong_co_cum_tu_cam():
+def test_chu_sinh_ra_khong_co_cum_tu_cam_va_khong_con_nhan_noi_bo():
+    """Bác sĩ 22/12/2026: «Cách ghi khoảng trống như vậy không thể tư duy được vấn đề gì» — trang không còn nhãn máy, thứ hạng, sơ đồ đếm."""
     cds = [CD("A", [M("A", 1, "Thuốc X cho bệnh Y — chưa đủ bằng chứng", "notyet", "na", "1"),
                     M("A", 2, "Thuốc Z", "consider", "low", "2", ci_qua_moc=True),
                     M("A", 3, "Áp dụng W", "apply", "vlow", "3", chuan_muc=True)])]
     kts = KT.gom_khoang_trong(cds)
-    van = "\n".join(KT.trang_tong_quan(cds, kts) + KT.trang_de_xuat(cds, kts, None) + KT.muc_chu_de(cds[0], kts))
-    assert KT.cum_tu_cam(van) == []
-    for g in kts:
-        assert KT.phat_bieu(g).startswith("Trong kho chứng cứ hiện hành của hệ")
+    kham = "\n".join(KT.trang_tong_quan(cds, kts) + KT.muc_chu_de(cds[0]))
+    assert KT.cum_tu_cam(kham + "\n".join(KT.trang_de_xuat(cds, kts, None))) == []
+    for cu in ("mermaid", "Thứ hạng", "Loại khoảng trống", "Khung đề xuất nghiên cứu") + tuple(v[0] for v in KT.LOAI.values()):
+        assert cu not in kham, "còn chữ của khuôn cũ: %s" % cu
+
+
+def test_moi_cho_chua_chac_la_mot_cau_hoi_du_nam_buoc_lap_luan():
+    m = M("A", 9, "Thuốc X giảm đột quỵ ở người THA", "consider", "low", "1", ma="ITEM-09", nam="2024",
+          chi_tiet={"effectText": "HR 0,82 (0,60–1,12); 3 thử nghiệm, 1.200 người", "effect": {"measure": "HR", "hr": 0.82, "lo": 0.6, "hi": 1.12},
+                    "action": "Cân nhắc khi đã dùng đủ thuốc nền.", "design": "RCT", "gradeSource": "Người soạn; chỉ đọc tóm tắt"})
+    van = KT.muc_chu_de(CD("A", [m, M("A", 2, "Rõ", "apply", "high", "2")]))
+    assert van[0] == "## " + KT.TEN_MUC and van[2].startswith("1 trong 2 khuyến cáo của chủ đề còn chỗ chưa chắc: 1 cân nhắc cho từng người bệnh.")
+    khung = [x for x in van if x.startswith("> ")]
+    assert khung[0].startswith("> [!question]+ ") and khung[0].endswith("?"), "tiêu đề là câu hỏi lâm sàng, không phải tên mục"
+    thu_tu = ["**Đã biết:**", "**Vì sao chưa chắc:**", "**Lúc này nên:** Cân nhắc khi đã dùng đủ thuốc nền.", "**Quyết định sẽ đổi khi:**"]
+    vt = [next(i for i, x in enumerate(khung) if t in x) for t in thu_tu]
+    assert vt == sorted(vt)
+    chan = khung[-1]
+    assert "[[#^item-09|ITEM-09]]" in chan and "quyết định trong hồ sơ: cân nhắc" in chan.lower() and "(2024)" in chan and "mới đọc bản tóm tắt" in chan
+    assert KT.muc_chu_de(CD("A", [M("A", 2, "Rõ", "apply", "high", "2")]))[2].startswith("Không khuyến cáo nào của chủ đề vướng chứng cứ thấp")
+
+
+def test_muc_chu_de_dem_dung_tung_tinh_trang_va_giu_danh_gia_chung_cua_ho_so():
+    c = CD("A", [M("A", 1, "X", "consider", "low", "1"), M("A", 2, "Y", "consider", "low", "2"), M("A", 3, "Z", "notyet", "low", "3")])
+    van = "\n".join(KT.muc_chu_de(c))
+    assert "3 trong 3 khuyến cáo" in van and "2 cân nhắc cho từng người bệnh" in van, "đếm theo tình trạng phải cộng dồn"
+    assert "Đánh giá chung về độ chắc chắn" not in van, "hồ sơ không ghi thì không bịa"
+    c = c._replace(chac_chan="Trung bình cho tử vong; thấp cho chất lượng sống.") if hasattr(c, "_replace") else __import__("dataclasses").replace(
+        c, chac_chan="Trung bình cho tử vong; thấp cho chất lượng sống.")
+    van = "\n".join(KT.muc_chu_de(c))
+    assert "(nguyên văn hồ sơ)\n> Trung bình cho tử vong; thấp cho chất lượng sống." in van
+
+
+def test_trang_tong_quan_nghia_khi_kham_va_nhom_bang_ten_benh():
+    a = CD("A", [M("A", 1, "X", "notyet", "low", "1"), M("A", 2, "Y", "apply", "high", "2")], cau_hoi="Rung nhĩ — kháng đông", nhom="Nhóm 19 · 2 chủ đề")
+    b = CD("B", [M("B", 1, "Z", "apply", "vlow", "3")], cau_hoi="Suy tim: thuốc nền", nhom="Nhóm 19 · 2 chủ đề")
+    c = CD("C", [M("C", 1, "T", "notyet", "high", "4")], cau_hoi="Gút", nhom="Riêng lẻ")
+    t = "\n".join(KT.trang_tong_quan([a, b, c], KT.gom_khoang_trong([a, b, c])))
+    assert "### Rung nhĩ; Suy tim" in t and "### Chủ đề chưa dùng chung chứng cứ với chủ đề nào" in t and "Nhóm 19" not in t
+    assert "| Nên làm, chứng cứ đủ chắc | Làm thường quy khi người bệnh giống nhóm đã được nghiên cứu. | 1 |" in t
+    assert "| Chưa đủ để đổi cách làm | Giữ cách làm hiện nay. | 1 |" in t and "| Đủ chắc là không nên đổi | Không làm thường quy. | 1 |" in t
+    assert "Chưa ngã ngũ" not in t, "tình trạng không có khuyến cáo nào thì không có hàng/cột rỗng"
+    assert "| # | %s | Chủ đề và nguồn |" % " | ".join(KT.DG.HANG_BANG) in t
 
 
 def test_khung_de_xuat_theo_thiet_ke_va_loai():
     g = KT.gom_khoang_trong([CD("A", [M("A", 1, "X", "notyet", "low", "1", thiet_ke="RCT đa trung tâm")])])[0]
     k = "\n".join(KT.khung_de_xuat(g))
-    assert "tổng quan hệ thống + phân tích gộp" in k and "ClinicalTrials.gov" in k and "CẦN PI QUYẾT" in k
+    assert "tổng quan hệ thống + phân tích gộp" in k and "ClinicalTrials.gov" in k and "**Trước khi chọn:** chủ nhiệm đề tài xét tính khả thi" in k
     g = KT.gom_khoang_trong([CD("A", [M("A", 1, "X", "consider", "low", "1", thiet_ke="Đoàn hệ hồi cứu")])])[0]
     k = "\n".join(KT.khung_de_xuat(g))
     assert "Đoàn hệ tiến cứu" in k and "«đột quỵ»" in k and "«người lớn THA»" in k and "«thuốc X»" in k and "Cắt ngang" in k
@@ -204,13 +244,6 @@ def test_nhan_ung_vien_bat_doi_xung():
     assert "rút bài: ⚠️ chưa kiểm rút bài" in t[0] and any(x.startswith("⚪ Một phần") for x in t)
     van = "\n".join(t)
     assert "chưa bị rút" not in van and "không bị rút" not in van
-
-
-def test_nhan_mermaid_khong_lot_ky_tu_cu_phap():
-    m = M(tieu_de='Thuốc "A" [mới] | B; {C} <D> #1 %%x', dec="notyet", grade="low", pmid="1", hieu_so="HR 0,8 (0,6–1,1)")
-    so_do = KT.so_do_chu_de(CD("A", [m], cau_hoi='Câu "hỏi" [x]'))
-    nhan = [ln.split('["', 1)[1].rsplit('"]', 1)[0] for ln in so_do.splitlines() if '["' in ln]
-    assert nhan and all(not any(c in n for c in '"[]|{};#') for n in nhan)
 
 
 # ───────────────────────────── tệp ứng viên ─────────────────────────────
@@ -269,8 +302,8 @@ def test_xuat_obsidian_sinh_hai_trang_va_muc_trong_chu_de(goc_vault):
     assert _chay(goc, vault) == 0
     tong = (vault / X.DUONG_KHOANG_TRONG).read_text(encoding="utf-8")
     de_xuat = (vault / X.DUONG_DE_XUAT).read_text(encoding="utf-8")
-    assert "# %s" % KT.TEN_TRANG in tong and "```mermaid" in tong and "[[Lệch giữa các chủ đề]]" in tong
-    assert "Khung đề xuất nghiên cứu" in de_xuat and "Chưa tìm cho khoảng trống này" in de_xuat
+    assert "# %s" % KT.TEN_TRANG in tong and "```mermaid" not in tong and "[[Lệch giữa các chủ đề]]" in tong
+    assert "- **Kết quả sẽ làm đổi quyết định:**" in de_xuat and "Chưa tìm bài mới hơn cho câu hỏi này" in de_xuat
     assert "loai: \"de-xuat-nghien-cuu\"" in de_xuat and "so_khoang_trong: 2" in de_xuat
     chu_de = next((vault / X.THU_MUC_CHU_DE).rglob("*A_20261201*.md")).read_text(encoding="utf-8")
     assert "## %s" % KT.TEN_MUC in chu_de and "Thấp do không chính xác" in chu_de
@@ -306,7 +339,7 @@ def test_chay_lai_khong_doi_tep_va_ung_vien_moi_lam_vault_cu(goc_vault):
     assert cu is True and "ứng viên" in vi_sao
     assert _chay(goc, vault) == 0 and X.da_cu(vault, goc, BAY_GIO) == (False, "")
     de_xuat = (vault / X.DUONG_DE_XUAT).read_text(encoding="utf-8")
-    assert "PMID 999 (2026)" in de_xuat and "✓ không phát hiện rút bài" in de_xuat
+    assert "Drug Y meta-analysis *J* 2026 (PMID 999)" in de_xuat and "✓ không phát hiện rút bài" in de_xuat
 
 
 def test_thieu_trang_khoang_trong_la_vault_cu(goc_vault):
@@ -490,8 +523,8 @@ def test_moi_noi_goi_muc_bang_ma_cua_dashboard_khong_bang_so_thu_tu():
     m = M(idx=2, ma="ITEM-40", pmid="1", dec="notyet", grade="low")
     assert m.nhan == "ITEM-40" and M(idx=2).nhan == "2"
     cd = CD("A", [m])
-    van = "\n".join(KT.muc_chu_de(cd, []))
-    assert "| ITEM-40 | Mục |" in van and "ITEM-40 · Mục" in van and "| 2 |" not in van
+    van = "\n".join(KT.muc_chu_de(cd) + KT.trang_de_xuat([cd], KT.gom_khoang_trong([cd]), None))
+    assert "[[#^item-40|ITEM-40]]" in van and "[[A]] (ITEM-40)" in van and "Mục 2" not in van
 
 
 def test_lam_moi_vault_khong_phong_duoi_pytest(monkeypatch, tmp_path):

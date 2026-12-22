@@ -182,53 +182,31 @@ def test_nhan_don_vi_khong_con_la_viec_cho_va_so_cai_0_the_la_cho_bac_si():
     assert VD.cho_dut(_v(muc=[_m(boi_canh="%s sẵn có phế dung kế" % CAN)])) == {}
     assert VD.cho_dut(_v(muc=[_m(dec="consider", boi_canh=CAN)])) == {}
     d = VD.cho_dut(_v(the_so_cai=0))
-    assert d == {"4": [(VD.CHO, "chưa có thẻ nào của bản này trong sổ cái EBM_MASTER (Cổng B — bác sĩ duyệt nạp)",
-                         "chưa nạp sổ cái (Cổng B)")]}
+    assert d == {"4": [(VD.CHO, "Công cụ tra điểm khám chưa có bản này (chờ bác sĩ duyệt nạp sổ cái, Cổng B)", "chưa nạp sổ cái (Cổng B)",
+                         "Tra ở trang này, không dựa vào câu trả lời của công cụ tra điểm khám.")]}
     assert "đơn vị" not in Path(VD.__file__).read_text(encoding="utf-8").split("def cho_dut", 1)[1].split("\ndef ", 1)[0].split('"""', 2)[2], \
         "thân cho_dut không còn luật nào nói «đơn vị»"
+
+
+@pytest.mark.parametrize("vd", [
+    dict(muc=[_m(rut="da-rut")]), dict(muc=[_m(co_dinh_danh=False, ho_so="")]), dict(muc=[_m(grade="low")]), dict(muc=[_m(grade="na")]),
+    dict(muc=[_m(hanh_dong="")]), dict(muc=[_m(loi_ich="")]), dict(muc=[_m(theo_doi="")]), dict(etd=()), dict(nen_lam=()), dict(co_do=()),
+    dict(the_so_cai=0)])
+def test_moi_cho_thieu_deu_noi_khi_dung_nen_lam_gi(vd):
+    """Bác sĩ 22/12/2026: bảng chỉ ghi khâu và mức «đọc cũng không hiểu và tư duy được cho thực hành» ⇒ chỗ thiếu nào cũng kèm việc cần làm."""
+    ds = [x for ds in VD.cho_dut(_v(**vd)).values() for x in ds]
+    assert len(ds) == 1 and len(ds[0]) == 4
+    muc_do, day_du, ngan, nen_lam = ds[0]
+    assert len(nen_lam.split()) >= 6 and nen_lam.endswith(".") and nen_lam not in (day_du, ngan)
 
 
 def test_dem_dung_mau_so():
     v = _v(muc=[_m(1), _m(2, loi_ich="", chuan_muc="drug-label"), _m(3, dec="consider", grade="high", co_dinh_danh=False),
                 _m(4, dec="notyet", grade="na", rut="chua-kiem-rut-bai", thiet_ke="Guideline")])
-    d = VD.dem(v)
-    assert d["quyet"] == {"apply": 2, "consider": 1, "notyet": 1} and d["ap"] == 2
-    assert d["co_so"] == 1 and d["chuan_muc"] == 1 and d["co_dinh_danh"] == 3 and d["chua_kiem_rut"] == 1
-    assert d["hang"] == {"high": 1, "mod": 2, "low": 0, "vlow": 0, "na": 1}
-    assert d["tk"] == {"thử nghiệm ngẫu nhiên": 3, "hướng dẫn/đồng thuận": 1}
+    assert VD.dem(v) == {"quyet": {"apply": 2, "consider": 1, "notyet": 1}, "chua_kiem_rut": 1}
 
 
 # ───────────────────────────── ④ sơ đồ ─────────────────────────────
-def _lop(L: list) -> dict:
-    ra = {}
-    for x in L:
-        m = re.fullmatch(r"  class (\S+) (\w+)", x)
-        if m:
-            for k in m.group(1).split(","):
-                ra[k] = m.group(2)
-    return ra
-
-
-def test_so_do_mau_theo_muc_rut_thang_dut_thang_cho():
-    assert _lop(VD.so_do(_v())) == {"k1": "lanh", "k2": "lanh", "k3": "lanh", "k4": "lanh", "k5": "lanh", "k6": "mo"}
-    v = _v(muc=[_m(rut="da-rut", co_dinh_danh=False, boi_canh=CAN)], nen_lam=(), etd=(), the_so_cai=0)
-    lop = _lop(VD.so_do(v))
-    assert lop["k1"] == "rut" and lop["k3"] == "dut" and lop["k4"] == "dut" and lop["k6"] == "mo"
-    lop = _lop(VD.so_do(_v(the_so_cai=0)))
-    assert lop["k4"] == "cho" and lop["k1"] == lop["k2"] == lop["k3"] == lop["k5"] == "lanh"
-    assert _lop(VD.so_do(_v(muc=[_m(boi_canh=CAN)])))["k4"] == "lanh", "nhãn đơn vị không tô vàng khâu ④"
-
-
-def test_so_do_o_6_dem_cau_hoi_hoac_chua_do_duoc_va_nhan_nut_an_toan():
-    v = _v(kts=((1, ("chua_du",), 1, "Mục 1"), (4, ("bat_dinh",), 1, "Mục 1")))
-    L = VD.so_do(v)
-    assert '  k6["⑥ Còn mở<br/>2 câu hỏi cho nghiên cứu"]' in L
-    assert '  k6["⑥ Còn mở<br/>chưa đo được"]' in VD.so_do(_v(co_kt=False))
-    nut = [x for x in VD.so_do(_v(muc=[_m(thiet_ke='RCT "mở" | [nhãn] {x}; #y')])) if re.match(r"  k\d\[", x)]
-    assert len(nut) == 6 and all(x.count('"') == 2 and x.endswith('"]') for x in nut)
-    assert L[0] == "```mermaid" and L[-1] == "```" and "  k6 -. câu hỏi mới .-> k1" in L
-
-
 # ───────────────────────────── ⑤ thẻ khuyến cáo (bảng, mỗi khâu một hàng) ─────────────────────────────
 _ONG = re.compile(r"(?<!\\)\|")
 
@@ -342,9 +320,9 @@ def test_o_bang_va_ngay_vn():
 
 
 # ───────────────────────────── ⑥ trang hồ sơ ─────────────────────────────
-MUC_TRANG = ["## 1. Hôm nay ở phòng khám", "## 2. Kết luận cho thực hành", "## 3. Thông tin chung", "## 4. Dòng chảy chứng cứ của vấn đề này",
-             "## 5. Các khuyến cáo", "## 6. Chuỗi chứng cứ còn thiếu ở đâu",
-             "## 7. Câu hỏi nghiên cứu còn mở", "## 8. Cân nhắc lợi và hại theo khung EtD", "## Xem thêm"]
+MUC_TRANG = ["## 1. Hôm nay ở phòng khám", "## 2. Kết luận cho thực hành", "## 3. Thông tin chung", "## 4. Chứng cứ mạnh đến đâu",
+             "## 5. Các khuyến cáo", "## 6. Hồ sơ còn thiếu gì",
+             "## 7. Chỗ chưa chắc và cách xử trí lúc này", "## 8. Cân nhắc lợi và hại theo khung EtD", "## Xem thêm"]
 RE_NEO = re.compile(r"\]\((#[^)]+)\)")
 
 
@@ -359,7 +337,8 @@ def _neo_trung(L: list) -> None:
 
 def test_trang_dung_thu_tu_va_thong_tin_chung_la_bang():
     v = _v(ban_cu=("A_20260601",), de_tai=("Đề tài BTM",), etd=(("strength", "strong"), ("recommendation", "Dùng | X")),
-           pico=(("P", "Người lớn"), ("I", "Thuốc A")), ck_phu=("Thận tiết niệu",))
+           pico=(("P", "Người lớn"), ("I", "Thuốc A")), ck_phu=("Thận tiết niệu",), do_manh=("Có 1 khuyến cáo nên áp dụng.", ""),
+           chua_chac=("Không còn chỗ chưa chắc.", ""))
     L = VD.trang(v, "Bệnh A", ten_ck={"Tim mạch": "Tim mạch — nhóm EndNote"}, ten_trang_dau="00 Bắt đầu")
     t = "\n".join(L)
     assert "**Áp dụng cho:** Người lớn · **Cập nhật:** 01/11/2026" in L[:8], "đối tượng và ngày cập nhật ở ngay đầu trang (22/12/2026)"
@@ -368,17 +347,17 @@ def test_trang_dung_thu_tu_va_thong_tin_chung_la_bang():
     tt = dict(_bang(L)[0][1:])
     assert tt == {"Chuyên khoa": "Tim mạch<br>Cũng liên quan: Thận tiết niệu", "Câu hỏi lâm sàng": "Bệnh A ở người lớn ngoại trú: tiếp cận",
                   "Đối tượng (P)": "Người lớn", "Can thiệp (I)": "Thuốc A",
-                  "Số khuyến cáo": "1 — 1 áp dụng ngay · 0 cân nhắc chọn lọc · 0 chưa đủ để áp dụng",
+                  "Số khuyến cáo": "1 — 1 áp dụng ngay",
                   "Cập nhật lần cuối": "01/11/2026", "Hồ sơ chứng cứ đầy đủ": "[[A_20261101\\|Mở hồ sơ chứng cứ đầy đủ của dashboard]]"}
     assert "- Các bản trước (1): [[A_20260601|bản 01/06/2026]]" in t and "**Đề tài nghiên cứu đang chạm vấn đề này:** [[Đề tài BTM]]" in t
     assert "- Nhóm EndNote của chuyên khoa Tim mạch: [[Tim mạch — nhóm EndNote]]" in t
-    assert "| Độ mạnh | Mạnh |" in t and "| Khuyến cáo | Dùng \\| X |" in t and "| Cam | Chuỗi đứt — thiếu dữ liệu hoặc chứng cứ |" in t
+    assert "| Độ mạnh | Mạnh |" in t and "| Khuyến cáo | Dùng \\| X |" in t
     assert "### Nên làm hiện nay\n\n1. Làm A" in t and "### Cờ đỏ / chuyển tuyến\n\n1. Cờ C" in t
     assert "- Sổ cái EBM_MASTER: 3 thẻ của bản này" in t
     assert L[-1] == "*Cần bác sĩ kiểm chứng.* [[00 Bắt đầu|Về trang đầu]]"
-    assert "Không phát hiện chỗ thiếu nào theo các luật kiểm (không có nghĩa là chứng cứ hoàn hảo)." in t
+    assert "Không thấy chỗ thiếu nào trong những điều hệ kiểm được. Điều đó không có nghĩa là chứng cứ hoàn hảo." in t
     assert "[!" not in t, "không callout — trình xem Markdown chuẩn hiện thô `[!tip]` (ảnh bác sĩ gửi 05/12/2026)"
-    assert "⚪" not in t
+    assert "⚪" not in t and "mermaid" not in t
     muc_luc = [x for x in L if x.startswith("**Mục lục:** ")]
     assert len(muc_luc) == 1 and muc_luc[0].count("](#") == 8
     assert "**Liên kết nhanh:** [[00 Bắt đầu|Trang đầu]] · [[A_20261101|Hồ sơ chứng cứ đầy đủ]]" in t
@@ -408,17 +387,16 @@ def test_bang_tom_tat_khuyen_cao_xep_theo_quyet_dinh_roi_chi_tiet():
     _bang_chuan(L)
 
 
-def test_chuoi_con_thieu_la_bang_khau_thieu_gi_muc_nguoi_xu_ly():
+def test_ho_so_con_thieu_noi_thieu_gi_va_khi_dung_nen_lam_gi():
     v = _v(muc=[_m(1, hanh_dong=""), _m(2, boi_canh=CAN, rut="chua-kiem-rut-bai")], the_so_cai=0)
     L = VD.trang(v, "Bệnh A")
-    b = [x for x in _bang(L) if x[0] == ["Khâu", "Còn thiếu gì", "Mức", "Người xử lý"]][0]
-    assert b[1] == ["③ Khuyến cáo", "1 khuyến cáo «Áp dụng ngay» chưa ghi việc làm cụ thể ở phòng khám "
-                                    "([ITEM-01](#Khuyến%20cáo%20ITEM-01))", "Đứt — thiếu dữ liệu/chứng cứ", VD.NGUOI_XU_LY[VD.DUT]]
-    assert [h[0] for h in b[2:]] == ["④ Phòng khám"] and b[2][2] == "Chờ bác sĩ", "nhãn đơn vị không còn là một hàng chờ"
-    assert b[2][3] == VD.NGUOI_XU_LY[VD.CHO], "đứt xếp trước chờ"
+    b = [x for x in _bang(L) if x[0] == ["Còn thiếu gì", "Khi dùng trang này nên làm gì"]][0]
+    assert b[1:] == [["1 khuyến cáo «Áp dụng ngay» chưa ghi việc làm cụ thể: [ITEM-01](#Khuyến%20cáo%20ITEM-01)", "Đọc nguồn để biết cách làm và liều dùng."],
+                     ["Công cụ tra điểm khám chưa có bản này (chờ bác sĩ duyệt nạp sổ cái, Cổng B)",
+                      "Tra ở trang này, không dựa vào câu trả lời của công cụ tra điểm khám."]], "thiếu dữ liệu xếp trước việc chờ; nhãn đơn vị không thành hàng"
     t = "\n".join(L)
     assert "**Chưa kiểm rút bài:** 1 nguồn chưa có dấu vết kiểm rút bài còn hạn — «chưa kiểm» không có nghĩa là bài còn nguyên vẹn." in t
-    assert "Không phát hiện chỗ thiếu" not in t
+    assert "Không thấy chỗ thiếu nào" not in t
     _bang_chuan(L)
 
 
@@ -426,31 +404,35 @@ def test_so_cai_khong_do_duoc_khong_sinh_dong_nao():
     assert VD.cho_dut(_v(the_so_cai=None)) == {}
     L = VD.trang(_v(the_so_cai=None), "Bệnh A")
     assert "- Sổ cái EBM_MASTER: chưa đo được ở lượt này" in L
-    assert not [x for x in _bang(L) if x[0] == ["Khâu", "Còn thiếu gì", "Mức", "Người xử lý"]]
+    assert not [x for x in _bang(L) if x[0][0] == "Còn thiếu gì"]
 
 
-def test_cau_hoi_con_mo_la_bang_vi_sao_con_mo_va_chua_do_duoc_noi_thang():
-    t = "\n".join(VD.trang(_v(co_kt=False), "Bệnh A"))
-    assert "**Chưa đo được:** lớp khoảng trống không nạp được ở lượt này — không phải «không còn câu hỏi»." in t
-    assert "không xếp khuyến cáo nào" not in t
-    assert "Lớp khoảng trống không xếp khuyến cáo nào của vấn đề này là câu hỏi còn mở." in "\n".join(VD.trang(_v(), "Bệnh A"))
-    kts = tuple((i, ("chua_du",) if i > 1 else ("ap_dung_yeu", "bat_dinh"), i, "Mục %d" % i) for i in range(1, VD.TRAN_CAU_HOI_MO + 4))
-    L = VD.trang(_v(kts=kts), "Bệnh A", ten_kt="Bản đồ KT", ten_de_xuat="Đề xuất NC")
-    b = [x for x in _bang(L) if x[0] == ["Thứ hạng", "Khuyến cáo", "Vì sao còn mở"]][0]
-    assert b[1] == ["1", "[ITEM-01](#Khuyến%20cáo%20ITEM-01) — Mục 1",
-                    "Đang áp dụng trên chứng cứ Thấp/Rất thấp — cần chứng cứ chất lượng cao hơn<br>"
-                    "Kết quả còn bất định — cần nghiên cứu làm rõ lợi – hại"]
-    assert b[2] == ["2", "Số 2 — Mục 2", "Chứng cứ chưa đủ để đổi thực hành — cần nghiên cứu xác nhận"], \
-        "mục không có thẻ trên trang ⇒ không bịa liên kết"
-    assert len(b) == VD.TRAN_CAU_HOI_MO + 1
-    t = "\n".join(L)
-    assert "… và 3 câu hỏi khác ở [[Bản đồ KT]]." in t and "[[Đề xuất NC]]" in t
-    _bang_chuan(L)
+def test_muc_4_va_7_khong_nap_duoc_thi_noi_chua_do_khong_im_lang():
+    cau4 = "**Chưa đo được:** phần đo độ mạnh chứng cứ không nạp được ở lượt này. Đọc mức chắc chắn của từng khuyến cáo ở mục 5."
+    cau7 = "**Chưa đo được:** phần đọc chỗ chưa chắc không nạp được ở lượt này; không có nghĩa là mọi điều đã rõ."
+    for v in (_v(), _v(co_kt=False, chua_chac=("chữ cũ",))):
+        L = VD.trang(v, "Bệnh A")
+        assert L[L.index("## " + VD.MUC[3]) + 2] == cau4 and L[L.index("## " + VD.MUC[6]) + 2] == cau7
+        assert "chữ cũ" not in L
+    L = VD.trang(_v(do_manh=("Mạnh.", ""), chua_chac=("Chưa chắc ở một chỗ.", ""), kts=((1, ("chua_du",), 1, "x"),)), "Bệnh A", ten_de_xuat="Đề xuất NC")
+    assert not [x for x in L if "Chưa đo được" in x]
+    assert "[[Đề xuất NC|Gợi ý nghiên cứu từ các chỗ chưa chắc]]" in "\n".join(L)
 
 
-def test_vi_sao_con_mo_phu_du_ma_loai_cua_lop_khoang_trong():
-    kt = _nap("obsidian_khoang_trong_van_de_dut", "obsidian_khoang_trong.py")
-    assert set(VD.LOAI_KT) == set(VD.LOAI_KT_VI_SAO) == set(VD.LOAI_KT_NGAN) == set(kt.THU_TU_LOAI)
+def test_khoi_dung_chung_bo_khung_va_tro_ve_the_tren_chinh_trang():
+    """Khối «chưa chắc»/«mạnh đến đâu» viết cho ghi chú chủ đề (khung `> [!…]`, neo `^item-xx`). Ở trang vấn đề: khung hiện thô trong trình
+    xem Markdown chuẩn (ảnh bác sĩ gửi 05/12/2026) và neo đó không tồn tại ⇒ đổi thành tiêu đề, danh sách thường, liên kết tới thẻ."""
+    v = _v(muc=[_m(1)])
+    vao = ["Mở đầu.", "", "> [!question]+ Thuốc A có hơn giả dược không?", "> - **Đã biết:** giảm 10%", ">", "> *[[#^item-01|ITEM-01]] và [[#^item-09\\|ITEM-09]]*", "",
+           "> [!note] Tra nhanh chưa theo kịp", "> bỏ dòng này", "", "> [!quote]- Cách đọc", "> dòng cuối", "", "Hết."]
+    assert VD._khong_khung(vao, v, bo=("note",)) == [
+        "Mở đầu.", "", "#### Thuốc A có hơn giả dược không?", "", "- **Đã biết:** giảm 10%", "", "*[ITEM-01](#Khuyến%20cáo%20ITEM-01) và ITEM-09*", "",
+        "**Cách đọc**", "", "dòng cuối", "", "Hết."]
+    assert "**Tra nhanh chưa theo kịp**" in VD._khong_khung(vao, v), "không khai bỏ thì giữ"
+    L = VD.trang(_v(muc=[_m(1)], chua_chac=tuple(vao), do_manh=tuple(vao)), "Bệnh A")
+    assert "[!" not in "\n".join(L) and "bỏ dòng này" in "\n".join(L[L.index("## " + VD.MUC[6]):])
+    assert "bỏ dòng này" not in "\n".join(L[L.index("## " + VD.MUC[3]):L.index("## " + VD.MUC[4])]), "mục 6 đã nói việc sổ cái"
+    _neo_trung(L)
 
 
 def test_truong_yaml_mang_hai_muc_va_phien_ban_lop():
@@ -461,18 +443,17 @@ def test_truong_yaml_mang_hai_muc_va_phien_ban_lop():
 
 
 # ───────────────────────────── ⑥ trang đầu ─────────────────────────────
-def test_o_bang_trang_dau_ghi_bang_loi():
-    v = _v(muc=[_m(1, grade="low", theo_doi=""), _m(2, boi_canh=CAN), _m(3, dec="consider")], the_so_cai=0, etd=(),
-           kts=((1, ("bat_dinh",), 3, "x"), (2, ("bat_dinh",), 3, "y"), (5, ("chua_du",), 1, "z")))
-    d = VD.cho_dut(v)
-    assert VD.o_khuyen_cao(v) == "2 áp dụng ngay<br>1 cân nhắc chọn lọc<br>0 chưa đủ để áp dụng"
-    assert VD.o_cho_ho(d, VD.DUT, "Không phát hiện") == ("**Độ chắc chắn:** 1 khuyến cáo áp dụng dựa chứng cứ thấp<br>"
-                                                          "**Khuyến cáo:** chưa có khung lợi – hại (EtD)<br>"
-                                                          "**Người bệnh:** 1 khuyến cáo áp dụng chưa ghi theo dõi")
-    assert VD.o_cho_ho(d, VD.CHO, "Không", nhan_khau=False) == "Chưa nạp sổ cái (Cổng B)"
-    assert VD.o_cho_ho({}, VD.DUT, "Không phát hiện") == "Không phát hiện"
-    assert VD.o_cau_hoi(v) == "3 câu hỏi<br>2 còn bất định<br>1 chưa đủ chứng cứ"
-    assert VD.o_cau_hoi(_v()) == "Không có" and VD.o_cau_hoi(_v(co_kt=False)) == "Chưa đo được"
+def test_o_dua_vao_noi_chung_cu_chac_den_dau():
+    """Ô của trang đầu nói việc nên làm dựa trên chứng cứ chắc đến đâu, không còn «đứt ở khâu ②» hay số đếm trơn (bác sĩ 22/12/2026)."""
+    assert VD.o_dua_vao(_v(muc=[_m(1), _m(2, grade="high")])) == "Mọi việc nên làm đều có chứng cứ cao hoặc trung bình (2 khuyến cáo)."
+    v = _v(muc=[_m(1), _m(2, grade="na"), _m(3, grade="na"), _m(4, grade="vlow"), _m(5, dec="consider", grade="low")],
+           kts=((1, ("bat_dinh",), 3, "x"), (2, ("bat_dinh",), 3, "y")))
+    assert VD.o_dua_vao(v) == ("1 khuyến cáo có chứng cứ cao hoặc trung bình; 2 theo hướng dẫn hoặc nhãn thuốc không xếp mức chứng cứ; "
+                               "1 dựa chứng cứ thấp, cần theo dõi đáp ứng.<br>Còn 2 chỗ chưa chắc (mục 7 của trang).")
+    assert VD.o_dua_vao(_v(muc=[_m(dec="consider")])) == "Chưa có khuyến cáo nào đủ chắc để làm thường quy."
+    assert VD.o_dua_vao(_v(muc=[_m(grade="low")])) == "1 dựa chứng cứ thấp, cần theo dõi đáp ứng."
+    assert VD.o_dua_vao(_v(muc=[_m(rut="da-rut")])).startswith("**Có 1 nguồn đã rút hoặc có quan ngại.**<br>"), "nguồn rút nói trước"
+    assert "chỗ chưa chắc" not in VD.o_dua_vao(_v(co_kt=False, kts=((1, ("bat_dinh",), 3, "x"),))), "không đo được thì không nêu số"
 
 
 def test_trang_dau_sap_theo_van_tieng_viet_ban_tin_chua_xep_cuoi():
@@ -494,30 +475,18 @@ def test_trang_dau_sap_theo_van_tieng_viet_ban_tin_chua_xep_cuoi():
 
 def test_trang_dau_co_cach_doc_bang_va_moi_o_ghi_bang_loi():
     ds = [_v("A", muc=[_m(hanh_dong="", boi_canh=CAN)], kts=((1, ("chua_du",), 1, "x"),)),
-          _v("B", co_kt=False, ck_phu=("Thận tiết niệu",), cap_nhat="", the_so_cai=0)]
+          _v("B", co_kt=False, ck_phu=("Thận tiết niệu",), cap_nhat="", the_so_cai=0, nen_lam=())]
     L = VD.phan_van_de(ds, {"A": "Bệnh A", "B": "Bệnh B"})
     b = _bang(L)
     assert b[0][0] == ["Cột", "Ý nghĩa"] and [h[0] for h in b[0][1:]] == [c for c, _ in VD.COT_TRANG_DAU]
     assert b[1][0] == [c for c, _ in VD.COT_TRANG_DAU]
-    assert b[1][1] == ["[[Bệnh A]]", "1 áp dụng ngay<br>0 cân nhắc chọn lọc<br>0 chưa đủ để áp dụng",
-                       "**Khuyến cáo:** 1 khuyến cáo áp dụng chưa ghi việc làm", "Không",
-                       "1 câu hỏi<br>1 chưa đủ chứng cứ", "01/11/2026"]
-    assert b[1][2] == ["[[Bệnh B]]<br>*Cũng liên quan: Thận tiết niệu*", "1 áp dụng ngay<br>0 cân nhắc chọn lọc<br>0 chưa đủ để áp dụng",
-                       "Không phát hiện", "Chưa nạp sổ cái (Cổng B)", "Chưa đo được", "Chưa ghi"]
+    chac = "Mọi việc nên làm đều có chứng cứ cao hoặc trung bình (1 khuyến cáo)."
+    assert b[1][1] == ["[[Bệnh A]]", "Làm A", chac + "<br>Còn 1 chỗ chưa chắc (mục 7 của trang).", "01/11/2026"]
+    assert b[1][2] == ["[[Bệnh B]]<br>*Cũng liên quan: Thận tiết niệu*", "Hồ sơ chưa ghi việc nên làm", chac, "Chưa ghi"]
+    assert ("Công cụ tra điểm khám chưa có bản hiện hành của 1 vấn đề (chờ bác sĩ duyệt nạp sổ cái, Cổng B): với các vấn đề đó, đọc trang ở đây "
+            "thay cho câu trả lời của công cụ.") in L
+    assert not [x for x in VD.phan_van_de([_v("A"), _v("B", the_so_cai=None)], {"A": "a", "B": "b"}) if "chờ bác sĩ duyệt nạp" in x], "không đo được ≠ chưa nạp"
     _bang_chuan(L)
-
-
-def test_trang_dau_cot_cho_duyet_giong_het_nhau_thi_thay_bang_mot_cau():
-    """Cột mà mọi hàng ghi y hệt không giúp phân biệt vấn đề nào ⇒ một câu trước bảng, bảng bớt một cột (22/12/2026)."""
-    ten = {"A": "Bệnh A", "B": "Bệnh B"}
-    L = VD.phan_van_de([_v("A", the_so_cai=0), _v("B", the_so_cai=0)], ten)
-    assert "**Chờ bác sĩ duyệt:** mọi vấn đề dưới đây đang ở cùng tình trạng — Chưa nạp sổ cái (Cổng B)." in L
-    cot = [c for c, _ in VD.COT_TRANG_DAU if c != "Chờ bác sĩ duyệt"]
-    b = _bang(L)
-    assert b[1][0] == cot and [h[0] for h in b[0][1:]] == cot
-    _bang_chuan(L)
-    assert "**Chờ bác sĩ duyệt:** không vấn đề nào dưới đây còn việc chờ duyệt." in VD.phan_van_de([_v("A"), _v("B")], ten)
-    assert "Chờ bác sĩ duyệt" in _bang(VD.phan_van_de([_v("A")], ten))[1][0], "một vấn đề thì giữ cột"
 
 
 def test_trang_dau_tra_nhanh_moi_chuyen_khoa_mot_doan_tien_luong_dong_rieng():
@@ -633,12 +602,6 @@ def test_tieu_de_trang_viet_du_khi_ten_tep_bi_rut_gon():
     assert "# " + cau in VD.trang(v, ten)
 
 
-def test_o_mot_cua_so_do_khong_cat_giua_danh_sach_loai_bang_chung():
-    tk = ("Nhãn thuốc FDA", "Guideline", "Meta", "RCT", "Cohort", "Bài bình luận")
-    t = "\n".join(VD.trang(_v(muc=[_m(i, thiet_ke=x) for i, x in enumerate(tk, 1)]), "Bệnh A"))
-    assert all(x in t for x in ("cơ quan quản lý 1", "hướng dẫn 1", "tổng quan 1", "RCT 1", "quan sát 1", "khác 1"))
-
-
 def test_tham_khao_dung_ban_chuan_cho_tai_lieu_khac_va_khong_lap():
     m = _m(trich_dan="Pitt B. Drug X. 2014.", ghi_them="thử nghiệm TOPCAT", tai_lieu=("Smith J. Y. PMID:222222", "Smith J. Y. PMID:222222", "Bộ Y tế 2025"),
            trich_dan_khac=(("Smith J. Y. PMID:222222", "Smith J, Lee K. Y đầy đủ. 2020."),))
@@ -693,11 +656,11 @@ def test_ma_dashboard_ban_tin_va_canh_bao_thuoc_khong_xep_vao_chuyen_khoa():
     assert VD.chon_chuyen_khoa(diem, "x", "SuyTim_20261201")[0] == "Tim mạch"
 
 
-def test_phan_cach_doc_co_bang_sau_khau_va_vong_quay_lai():
+def test_phan_cach_doc_la_cau_hoi_khi_kham_ung_dung_muc_cua_trang():
     L = VD.phan_cach_doc()
     b = _bang(L)[0]
-    assert b[0] == ["Khâu", "Trả lời câu hỏi"] and [h[0] for h in b[1:]] == ["%s %s" % (so, ten) for _, so, ten, _ in VD.KHAU]
-    assert "  k6 -. câu hỏi mới .-> k1" in L
+    assert b[0] == ["Câu hỏi khi khám", "Đọc ở mục"] and [h[1] for h in b[1:]] == list(VD.MUC) and len(VD.CAU_HOI_MUC) == len(VD.MUC)
+    assert "mermaid" not in "\n".join(L) and not re.search("[①②③④⑤⑥]", "\n".join(L))
     _bang_chuan(L)
 
 

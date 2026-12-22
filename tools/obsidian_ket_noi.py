@@ -50,7 +50,7 @@ THU_MUC_LAP_LUAN = "Sơ đồ lập luận"            # 01 Chỉ mục/<THU_MUC
 # `FileAddition` cùng tên. Sửa ở `xuat_obsidian.ghi_ban_sao`: tệp vắng không tự tạo lại. KHÔNG đổi tên thư mục/đuôi lần nữa — đổi tên
 # là xoá + tạo hàng loạt, chính là điều kiện gây lỗi (audit/nhat-ky/2026-12-21-onedrive-tep-tai-che-so-do-lap-luan.md).
 DUOI_SO_DO = " · sơ đồ"
-PHIEN_BAN = 2                 # đổi bố cục canvas ⇒ tăng số này (manifest `ket_noi.phien_ban`): lượt nền tự dựng lại, chỉ tệp đổi nội dung mới ghi
+PHIEN_BAN = 3                 # đổi bố cục canvas ⇒ tăng số này (manifest `ket_noi.phien_ban`): lượt nền tự dựng lại, chỉ tệp đổi nội dung mới ghi
 TRAN_BYTE_TEN = 240           # tên tệp tối đa 255 byte (APFS/NTFS/OneDrive); chừa lề
 CUNG_CO_KIEM_CHUNG = "Cần bác sĩ kiểm chứng"
 
@@ -446,13 +446,13 @@ def canvas_lap_luan(v: VanDeKN, pt: PhanTich, de_tai: list | None, ten_cua: dict
     cv = Canvas(duong_lap_luan(thu_muc, v.ten), chu)
     muc = list(v.muc)
     # A — vấn đề
-    khau = (["🟠 đứt ở " + ", ".join(v.khau_dut)] if v.khau_dut else []) + (["🟡 chờ bác sĩ ở " + ", ".join(v.khau_cho)]
+    khau = (["🟠 còn thiếu ở " + ", ".join(v.khau_dut)] if v.khau_dut else []) + (["🟡 chờ duyệt ở " + ", ".join(v.khau_cho)]
                                                                           if v.khau_cho else [])
     nA = cv.the("A", XA, 0, 440, "\n".join([
         "# " + v.ten,
         "**Chuyên khoa:** %s · **Cập nhật:** %s" % (v.chuyen_khoa, ngay(v.cap_nhat) or "dashboard chưa ghi"),
         "📄 %s · %s" % (wl(v.ten, "Hồ sơ vấn đề"), wl(v.slug, "Hồ sơ chứng cứ đầy đủ")),
-        "**Chuỗi sáu khâu (hệ đo):** " + ("; ".join(khau) if khau else "🟢 liền mạch"),
+        "**Hồ sơ:** " + ("; ".join(khau) if khau else "🟢 đủ các phần hệ kiểm được"),
         "↩ %s · %s" % (wl(duong_tong(thu_muc), "Bản đồ tổng"), lk_trang(thu_muc, TEN_TRANG, "Trang giải thích"))]), "6")
     # B — câu hỏi PICO
     B = ["## ① Câu hỏi lâm sàng (PICO)"]
@@ -563,13 +563,13 @@ def canvas_lap_luan(v: VanDeKN, pt: PhanTich, de_tai: list | None, ten_cua: dict
         tam = tam_cua("ETD")
         the_f.append(("ETD", cao_tong / 2 if tam is None else tam, "\n".join(E), ""))
     if v.cau_hoi_mo or tam_cua("MO") is not None:
-        M = ["## ⑥ Câu hỏi còn mở (%d)" % len(v.cau_hoi_mo)]
+        M = ["## ⑥ Chỗ chứng cứ chưa chắc (%d)" % len(v.cau_hoi_mo)]
         for hang, td, ly_do in v.cau_hoi_mo[:12]:
             M.append("- **#%s** %s — *%s*" % (hang, _cat(td, 150), _cat(ly_do, 70)))
         if len(v.cau_hoi_mo) > 12:
             M.append("- … và %d câu hỏi nữa (xem hồ sơ vấn đề)" % (len(v.cau_hoi_mo) - 12))
         if not v.cau_hoi_mo:
-            M.append("*Lớp khoảng trống chưa xếp hạng câu hỏi nào cho vấn đề này — xem các mục ⚖/⛔/🔴.*")
+            M.append("*Chưa có câu hỏi nào được xếp thứ tự cho vấn đề này; xem các thẻ mang dấu ⚖/⛔/🔴.*")
         tam = tam_cua("MO")
         the_f.append(("MO", cao_tong if tam is None else tam, "\n".join(M), "6"))
     if v.ket_luan:
@@ -600,7 +600,7 @@ def canvas_lap_luan(v: VanDeKN, pt: PhanTich, de_tai: list | None, ten_cua: dict
     # G — nghiên cứu & cập nhật ↺ · N — vấn đề nối chung nguồn
     G = ["## ⑦ Nghiên cứu & cập nhật ↺"]
     if v.thieu:
-        G.append("**Chuỗi chứng cứ còn thiếu (hệ đo):**")
+        G.append("**Hồ sơ của vấn đề còn thiếu:**")
         G += ["- %s: %s" % (k, _cat(t, 160)) for k, t in v.thieu]
     if de_tai is None:
         G.append("- ⚪ Lớp nghiên cứu không đo được ở lượt này — chưa nêu được đề tài chung nguồn.")
@@ -657,7 +657,7 @@ def canvas_tong(van_de: list, pt: PhanTich, de_tai: list | None, so: dict, *, th
         "*Dữ liệu đến %s · sinh tự động từ dashboard đã qua cổng · %s*" % (ngay(so["du_lieu_den"]) or "không rõ", CUNG_CO_KIEM_CHUNG),
         "",
         "**Mỗi thẻ là một vấn đề lâm sàng** — bấm «🗺 Sơ đồ lập luận» để thấy từng mục chứng cứ nối tới quyết định.",
-        "**Màu thẻ** = chuỗi sáu khâu do hệ đo: xanh lá liền mạch · vàng chờ bác sĩ · cam đứt khâu · đỏ có nguồn đã rút/quan ngại.",
+        "**Màu thẻ:** xanh lá = hồ sơ đủ các phần hệ kiểm được · vàng = chờ bác sĩ duyệt · cam = hồ sơ còn thiếu phần nào đó · đỏ = có nguồn đã rút/quan ngại.",
         "**Cạnh** = dùng chung nguồn chứng cứ (số = số nguồn chung): đỏ = đối nghịch trên cùng **nghiên cứu gốc** (một bên «Áp dụng "
         "ngay», bên kia «Chưa đủ thay đổi») · tím = cầu nối khác chuyên khoa · xám = cùng chuyên khoa. Hai vấn đề trích hai khuyến "
         "cáo khác nhau của cùng một hướng dẫn **không** tính là đối nghịch.",
@@ -668,7 +668,7 @@ def canvas_tong(van_de: list, pt: PhanTich, de_tai: list | None, so: dict, *, th
             ("③ Thẩm định (GRADE)", dem_chuoi(so["grade"], GRADE)),
             ("④ Quyết định", dem_chuoi(so["dec"], DEC)),
             ("⑤ Trạng thái tri thức", _dem_tt(so["trang_thai"], nhan_tt, "\n")),
-            ("⑥ Thực hành | Khoảng trống", "Vào thực hành: %d mục\nCân nhắc theo bối cảnh: %d\nCâu hỏi mở (⚖ ⛔ 🔴): %d" % (
+            ("⑥ Thực hành | Chỗ chưa chắc", "Vào thực hành: %d mục\nCân nhắc theo bối cảnh: %d\nChưa chắc (⚖ ⛔ 🔴): %d" % (
                 so["dau_ra"]["TH"], so["dau_ra"]["ETD"], so["dau_ra"]["MO"])),
             ("⑦ Nghiên cứu & cập nhật", "%s · %d câu hỏi xếp hạng ưu tiên\n↺ chứng cứ mới → bản nối tiếp" % (
                 ("%d đề tài" % so["de_tai"]) if so["de_tai"] is not None else "⚪ đề tài chưa đo được", so["cau_hoi_mo"]))]
@@ -793,12 +793,12 @@ def than_trang(van_de: list, pt: PhanTich, de_tai: list | None, so: dict, *, thu
           "| ④ Quyết định | Quyết định của dashboard đã qua cổng | Mỗi mục có một cạnh tới đúng ô quyết định | «Quyết định» của từng mục |",
           "| ⑤ Trạng thái tri thức | Ghép quyết định với độ chắc chắn để biết điều gì đã rõ, điều gì còn bất định | Ô trạng thái liệt kê "
           "mã mục | Phân loại của trang «Bản đồ vấn đề và khoảng trống» (cùng luật) |",
-          "| ⑥ Thực hành, khoảng trống | Chỉ điều đã rõ mới vào thực hành; điều bất định thành câu hỏi nghiên cứu; phần còn lại cân nhắc "
-          "theo khung lợi – hại (EtD) | Thẻ «Thực hành hôm nay», «Cân nhắc lợi – hại», «Câu hỏi còn mở» | Hồ sơ vấn đề mục 4, 7, 8 |",
+          "| ⑥ Thực hành, chỗ chưa chắc | Chỉ điều đã rõ mới vào thực hành; điều bất định thành câu hỏi nghiên cứu; phần còn lại cân nhắc "
+          "theo khung lợi – hại (EtD) | Thẻ «Thực hành hôm nay», «Cân nhắc lợi – hại», «Chỗ chứng cứ chưa chắc» | Trang vấn đề mục 1, 7, 8 |",
           "| ⑦ Nghiên cứu và cập nhật | Câu hỏi mở → đề tài → chứng cứ mới → bản nối tiếp của chủ đề (vòng EBM khép kín) | Thẻ tím bên "
-          "phải, cạnh quay về câu hỏi | Khoảng trống, đề tài G0–G10, bản nối tiếp |", "",
-          "**Tương ứng với sáu khâu của hồ sơ vấn đề:** ② ≈ khâu ① Nghiên cứu · ③ ≈ khâu ② Độ chắc chắn · ④ ≈ khâu ③ Khuyến cáo · "
-          "⑥ Thực hành ≈ khâu ④ Phòng khám và ⑤ Người bệnh · ⑥ Câu hỏi mở và ⑦ ≈ khâu ⑥ Còn mở.", ""]
+          "phải, cạnh quay về câu hỏi | Câu hỏi chưa chắc, đề tài G0–G10, bản nối tiếp |", "",
+          "**Đọc tiếp ở trang vấn đề:** ③ độ chắc chắn ở mục 4 · ④ quyết định của từng khuyến cáo ở mục 5 · ⑥ thực hành ở mục 1, "
+          "chỗ chưa chắc ở mục 7.", ""]
     L += ["## 2. Cách đọc màu và ký hiệu", "", "| Ký hiệu | Nghĩa |", "|---|---|",
           "| Thẻ mục xanh lá / xanh ngọc / vàng / cam / không màu | GRADE Cao / Trung bình / Thấp / Rất thấp / Không phân hạng |",
           "| Thẻ mục đỏ | Nguồn đã rút hoặc có quan ngại |"]
@@ -807,9 +807,9 @@ def than_trang(van_de: list, pt: PhanTich, de_tai: list | None, so: dict, *, thu
           "cạnh nhau. Không gắn cho hướng dẫn, đồng thuận, nhãn thuốc vì một văn bản chứa nhiều khuyến cáo khác nhau |",
           "| Cạnh đỏ trên bản đồ tổng | Đối nghịch: cùng nghiên cứu gốc, một vấn đề «Áp dụng ngay», vấn đề kia «Chưa đủ thay đổi» |",
           "| Cạnh tím trên bản đồ tổng | Cầu nối giữa hai chuyên khoa (≥ %d nguồn chung) |" % NGUONG_CANH_KHAC_CK,
-          "| Thẻ vấn đề xanh lá / vàng / cam / đỏ | Chuỗi sáu khâu liền mạch / chờ bác sĩ / đứt khâu / có nguồn đã rút |", ""]
+          "| Thẻ vấn đề xanh lá / vàng / cam / đỏ | Hồ sơ đủ / chờ bác sĩ duyệt / còn thiếu / có nguồn đã rút |", ""]
     L += ["## 3. Toàn kho theo chuyên khoa", "",
-          "| Chuyên khoa | Vấn đề | Mục | %s | Câu hỏi mở | Chuỗi đứt |" % " | ".join(bt for _, bt, _ in tt),
+          "| Chuyên khoa | Vấn đề | Mục | %s | Câu hỏi chưa chắc | Hồ sơ còn thiếu |" % " | ".join(bt for _, bt, _ in tt),
           "|---|---|---|%s---|---|" % ("---|" * len(tt))]
     for s in chuyen_khoa(van_de):
         tv = [v for v in van_de if v.chuyen_khoa == s]
@@ -929,7 +929,7 @@ def than_kiem(van_de: list, pt: PhanTich, *, thu_muc: str) -> tuple:
           "dashboard |" % len(b6),
           "| B7 | Mục không có PMID/DOI | %d | Không lần ngược được tới nguồn có định danh (thường là văn bản hướng dẫn, nhãn thuốc) | "
           "Hệ |" % len(b7),
-          "| B8 | Vấn đề có chuỗi sáu khâu đứt | %d (%s) | Hệ tự đo — chuỗi chưa đi trọn từ nghiên cứu tới người bệnh | Hệ / bác sĩ |" % (
+          "| B8 | Vấn đề mà hồ sơ còn thiếu | %d (%s) | Hệ tự đo: thiếu một phần giữa nghiên cứu và người bệnh | Hệ / bác sĩ |" % (
               len(b8), ", ".join("%s: %d" % (k, n) for k, n in sorted(dut.items())) or "—"), ""]
     L += _khoi("B1 · Áp dụng trên chứng cứ thấp", [dm(x) for x in b1])
     L += _khoi("B2 · Chưa đủ thay đổi trên chứng cứ Cao/Trung bình", [dm(x) for x in b2])
