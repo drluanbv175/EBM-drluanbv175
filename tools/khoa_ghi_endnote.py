@@ -19,7 +19,7 @@ trước. Hàm này:
      đọc qua System Events) ⇒ cũng ném `EndNoteDangKetGhi`, mang `nguyen_nhan` và cách chữa đã đo: bác sĩ bấm OK, chờ
      OneDrive xanh, ⌘Q rồi mở lại. Máy không bấm nút, không đóng hộp thoại (KN-08).
   0. (03/11/2026, chạy TRƯỚC mọi bước trên) EndNote đang giữ một giao dịch ghi chưa commit quá `NGUONG_TREO_GIAY` của
-     `endnote_suc_khoe` (`sdb.nal` còn header) ⇒ ném `GiaoDichEndNoteTreo`, không chờ. Sự cố 02–03/11: giao dịch treo ~22 giờ,
+     `endnote_suc_khoe` (`sdb.nal` còn header, kể cả nhật ký chưa đồng bộ — 22/12/2026) ⇒ ném `GiaoDichEndNoteTreo`, không chờ. Sự cố 02–03/11: giao dịch treo ~22 giờ,
      các phiên vẫn ghi tiếp vào đó, EndNote khởi động lại ⇒ cuộn lại hết. Ghi thêm chỉ làm phình phần có thể mất.
 
 Hai cách giữ khoá (24/10/2026):

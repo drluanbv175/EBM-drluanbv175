@@ -482,7 +482,10 @@ def ban_ghi_co_pdf(thu_vien: Path) -> list[dict]:
     """Mọi bản ghi NGOÀI thùng rác có ít nhất một tệp PDF — đọc `sdb.eni` chế độ chỉ-đọc. Đọc lỗi ⇒ ThuVienKhongDoc (kèm chẩn
     đoán quick_check), không bao giờ traceback trần hay giải mã nuốt lỗi."""
     sk = mod("sk")
-    c = sk._ket_noi(thu_vien)
+    try:
+        c = sk._ket_noi(thu_vien)
+    except (OSError, sqlite3.Error) as e:      # EndNote đang giữ giao dịch / đang ghi liên tục (22/12/2026: `_ket_noi` đọc bản chép)
+        raise _thu_vien_khong_doc(thu_vien, e) from e
     try:
         cot = {r[1] for r in c.execute("pragma table_info(refs)")}
         tac_gia = "author" if "author" in cot else "''"

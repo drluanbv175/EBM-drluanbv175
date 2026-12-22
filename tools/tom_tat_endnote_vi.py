@@ -765,14 +765,15 @@ GHI_CHU_GIAO_DICH_MO = (
     "audit/nhat-ky/2026-11-03-endnote-giao-dich-treo-cuon-lai.md\n")
 
 
-def _sao_luu_api(sdb: Path, dich: Path) -> None:
-    nguon = sqlite3.connect(f"file:{sdb}?mode=ro", uri=True)
-    dich_db = sqlite3.connect(dich)
-    try:
-        nguon.backup(dich_db)
-    finally:
-        dich_db.close()
-        nguon.close()
+def _chep_yen(sdb: Path, dich: Path) -> bool:
+    """Chép nguyên byte sdb.eni. False ⇒ tệp đổi trong lúc chép (chép lại). 22/12/2026: thay `backup()` của SQLite — nó giữ khoá đọc
+    trên tệp THẬT suốt lượt chép, EndNote COMMIT đúng lúc đó bị từ chối rồi treo giao dịch; mà lượt sao lưu luôn chạy sát lệnh ghi."""
+    def dau():
+        st = sdb.stat()
+        return st.st_size, st.st_mtime_ns
+    truoc = dau()
+    shutil.copyfile(sdb, dich)
+    return dau() == truoc
 
 
 def _chep_kem_nhat_ky(sdb: Path, nal: Path, thu_muc: Path) -> bool:
@@ -811,7 +812,7 @@ def sao_luu_thu_vien(thu_vien: Path, dich: Path | None = None, *, so_lan: int = 
     Giao dịch ghi đang mở (03/11/2026): `backup()` của SQLite chỉ đọc sdb.eni — nhật ký mang tên lạ `sdb.nal` nên SQLite không
     thấy ⇒ bản sao lưu là ảnh chụp GIỮA giao dịch. Mọi bản sao lưu từ 19:01 ngày 02/11 tới chiều 03/11 đều vậy («malformed»),
     khiến một phiên kết luận nhầm «thư viện hỏng cấu trúc». Nay: có giao dịch ⇒ chép nguyên byte kèm nhật ký rồi cuộn lại
-    (`_cuon_lai_va_kiem`) + `GIAO-DICH-MO.txt`; không có giao dịch trước VÀ sau lúc sao lưu mới tin bản `backup()`."""
+    (`_cuon_lai_va_kiem`) + `GIAO-DICH-MO.txt`; không có giao dịch trước VÀ sau, tệp không đổi lúc chép (`_chep_yen`) mới tin."""
     sdb = thu_vien.with_suffix(".Data") / "sdb" / "sdb.eni"
     if not sdb.is_file():
         raise OSError(f"không thấy cơ sở dữ liệu làm việc {sdb}")
@@ -824,8 +825,8 @@ def sao_luu_thu_vien(thu_vien: Path, dich: Path | None = None, *, so_lan: int = 
         for duoi in ("", "-journal"):
             (thu_muc / f"sdb.eni{duoi}").unlink(missing_ok=True)
         if not sk.giao_dich_mo(thu_vien):
-            _sao_luu_api(sdb, thu_muc / "sdb.eni")
-            if not sk.giao_dich_mo(thu_vien):  # không giao dịch cả trước lẫn sau ⇒ ảnh chụp nhất quán
+            # không giao dịch cả trước lẫn sau, tệp không đổi trong lúc chép ⇒ ảnh chụp nhất quán
+            if _chep_yen(sdb, thu_muc / "sdb.eni") and not sk.giao_dich_mo(thu_vien):
                 break
         elif _chep_kem_nhat_ky(sdb, sk.tep_nhat_ky(thu_vien), thu_muc):
             giao_dich = True

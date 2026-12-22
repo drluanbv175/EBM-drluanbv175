@@ -23,6 +23,7 @@ from __future__ import annotations
 import importlib.util
 import os
 import sqlite3
+import subprocess
 import sys
 from pathlib import Path
 
@@ -129,16 +130,33 @@ def test_thieu_pdb_khong_chan(tmp_path):
     assert SK.do_ranh(tv, bay_gio=GOC) is None
 
 
+class KhoaNgoai:
+    """EndNote giả ở TIẾN TRÌNH KHÁC giữ khoá ghi — như thật: F_GETLK không thấy khoá của chính tiến trình đang hỏi."""
+    MA = ("import sqlite3, sys\n"
+          "k = sqlite3.connect(sys.argv[1], isolation_level=None)\n"
+          "k.execute('BEGIN EXCLUSIVE'); print('giu', flush=True)\n"
+          "sys.stdin.readline(); k.execute('ROLLBACK'); k.close(); print('nha', flush=True)\n")
+
+    def __init__(self, csdl: Path):
+        self.p = subprocess.Popen([sys.executable, "-c", self.MA, str(csdl)], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                  text=True, encoding="utf-8", errors="replace")
+        assert self.p.stdout.readline().strip() == "giu"
+        self.dang_giu = True
+
+    def nha(self):
+        if self.dang_giu:
+            self.dang_giu = False
+            self.p.communicate("\n", timeout=30)
+
+
 def test_bi_khoa_ghi_la_ban(tmp_path):
     tv = _thu_vien(tmp_path)
-    khac = sqlite3.connect(SK.sdb(tv), isolation_level=None)
-    khac.execute("BEGIN EXCLUSIVE")  # EndNote đang giữ khoá ghi
+    khac = KhoaNgoai(SK.sdb(tv))  # EndNote đang giữ khoá ghi
     try:
         ly = SK.do_ranh(tv, bay_gio=GOC)
         assert ly and "khoá ghi" in ly and "locked" in ly
     finally:
-        khac.execute("ROLLBACK")
-        khac.close()
+        khac.nha()
     assert SK.do_ranh(tv, bay_gio=GOC) is None
 
 
@@ -195,19 +213,16 @@ def test_cho_mtime_yen_45_giay(tmp_path):
 
 def test_cho_khoa_ghi_nha(tmp_path):
     tv = _thu_vien(tmp_path)
-    khac = sqlite3.connect(SK.sdb(tv), isolation_level=None)
-    khac.execute("BEGIN EXCLUSIVE")
+    khac = KhoaNgoai(SK.sdb(tv))
 
     def nha(dh):
-        if dh.t >= 20 and khac.in_transaction:
-            khac.execute("ROLLBACK")
+        if dh.t >= 20:
+            khac.nha()
     dh = DongHo(nha)
     try:
         kq, dong = _cho(tv, dh, buoc=10)
     finally:
-        if khac.in_transaction:
-            khac.execute("ROLLBACK")
-        khac.close()
+        khac.nha()
     assert kq == 20 and "khoá ghi" in dong[0]
 
 
