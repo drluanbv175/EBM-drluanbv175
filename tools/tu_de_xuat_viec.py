@@ -1171,8 +1171,8 @@ NGUONG_MO_COI_MB = 300      # tệp mồ côi trong thư viện EndNote dưới 
 def giac_quan_endnote_trung_lap(do_fn=None) -> list[tuple]:
     """TRÙNG LẶP TRONG THƯ VIỆN ENDNOTE (nối dây 21/12/2026 — QĐ-4, bác sĩ: «Duyệt theo khuyến nghị»).
 
-    `tools/endnote_trung_lap.py` (I6, 13/12/2026) đo hai thứ mà `giac_quan_endnote` không đo: nhóm KHÁC tên mà cùng tập bản ghi, và
-    PDF đính kèm trùng nội dung — nhưng không đường nào gọi nó (báo cáo `audit/BAO-CAO-CONG-CU-KHONG-DUONG-KICH-HOAT_20261221.md`,
+    `tools/endnote_trung_lap.py` (I6, 13/12/2026) đo thứ mà `giac_quan_endnote` không đo: nhóm KHÁC tên mà cùng tập bản ghi, PDF
+    đính kèm trùng nội dung, bản ghi trùng mã định danh (22/12/2026) — nhưng không đường nào gọi nó (báo cáo `audit/BAO-CAO-CONG-CU-KHONG-DUONG-KICH-HOAT_20261221.md`,
     trái KN-05/KN-06). Chỉ ĐỌC bản sao tạm `sdb.eni` (~1 giây), không AppleScript, không gỡ gì — gỡ trùng là việc bác sĩ làm trong
     EndNote (KN-03). Nhóm trùng TÊN không lặp lại ở đây (đã có dòng riêng của `giac_quan_endnote`).
 
@@ -1202,6 +1202,12 @@ def giac_quan_endnote_trung_lap(do_fn=None) -> list[tuple]:
                    f"{' …' if len(cum_nhom) > 3 else ''}) — bác sĩ giữ một nhóm, bỏ nhóm thừa trong EndNote; bỏ nhóm không "
                    "xoá bản ghi (bản ghi còn trong nhóm giữ lại) — muốn khôi phục được thì sao lưu thư viện trước; hệ không xoá",
                    lenh, _TQ_GO_TRUNG))
+    trung = kq.get("ban_ghi_trung") or []
+    if trung:
+        mau = " · ".join("=".join(f"#{r}" for r in ds) for ds in trung[:3])
+        ra.append((2, "👤", f"EndNote: {len(trung)} bài có ≥ 2 bản ghi cùng mã định danh ({mau}{' …' if len(trung) > 3 else ''}) — "
+                   "thường do Sync sau khi EndNote kẹt; một phiên Claude so từng cặp rồi gom bản thừa vào nhóm «_Cho thung rac…», bác sĩ "
+                   "chuyển nhóm đó vào thùng rác; khôi phục được từ thùng rác; hệ không xoá", lenh, _TQ_GO_TRUNG))
     cum_pdf = (kq.get("pdf") or {}).get("cum") or []
     if cum_pdf:
         nhieu_ban_ghi = [c for c in cum_pdf if len(c.get("rec") or []) > 1]
