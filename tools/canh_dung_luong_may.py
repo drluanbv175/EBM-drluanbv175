@@ -13,7 +13,7 @@ VÌ SAO CÓ. Đo thật 29/11: ổ chỉ còn 58 GiB trống dù dữ liệu y k
 CHÍNH SÁCH DỌN (`--tu-don`) — CHỈ những thứ TÁI SINH ĐƯỢC hoặc không phải dữ liệu y khoa, mọi lần dọn ghi nhật ký:
   · tệp `*.journal` ĐÃ ĐÓNG của Spotlight (> 10 phút, không tiến trình nào đang mở theo `lsof`; không chắc ⇒ KHÔNG xoá);
   · thư mục `subagents/` của phiên Claude KHÔNG hoạt động ≥ 14 ngày (nhật ký tác tử phụ; kết quả của chúng đã nằm trong nhật ký chính);
-  · thư mục giả lập mang tiền tố `gl-`, `gia-lap`, `tq-gia-lap`, `ci-gia-lap`, hoặc tên chứa `-tmp-`, KHÔNG có `.git`, mọi tệp ≥ 14 ngày.
+Thư mục giả lập (`gl-`, `gia-lap`, `tq-gia-lap`, `ci-gia-lap`, tên chứa `-tmp-`) CHỈ ĐẾM VÀ BÁO, KHÔNG tự xoá — bác sĩ 22/12/2026: «Tắt tự xoá giả lập».
 Worktree git THẬT thuộc công cụ riêng `tools/don_worktree_tam.py` (gỡ bằng `git worktree remove`) — công cụ này không đụng.
 KHÔNG BAO GIỜ đụng: `memory/` (bộ nhớ lâu dài của Claude nằm TRONG `~/.claude/projects`), nhật ký chính `*.jsonl` của phiên, thư mục `_…`
 (sao lưu EndNote, bản chạy thử cổng), worktree git (có `.git`), mọi thứ trong OneDrive, Thùng rác (làm trống = xoá vĩnh viễn, của bác sĩ).
@@ -406,15 +406,13 @@ def do_tat_ca(home: Path, *, tu_don: bool, truoc: dict | None = None, kho: list[
     # 4) thư mục giả lập
     wt = home / ".ebm-worktrees"
     if wt.is_dir():
-        if tu_don:
-            ds = ung_vien_gia_lap(home, bay_gio)
-            if ds:
-                da_don.append({"loai": "gia_lap", **xoa_danh_sach(ds, "gia_lap")})
+        # Bác sĩ 22/12/2026: «Tắt tự xoá giả lập» — kết quả giả lập là dữ liệu của bác sĩ ⇒ chỉ đếm, kể cả khi tu_don.
+        so_gia_lap_cu = len(ung_vien_gia_lap(home, bay_gio))
         byte, day_du = dung_luong_thuc(wt, han_chot)
         m = muc_theo_nguong(byte / GIB, *NGUONG_WORKTREE_GIB)
         ket_qua.append({"ma": "worktree_tam", "ten": "Thư mục tạm/giả lập (~/.ebm-worktrees)", "gib": round(byte / GIB, 2),
                         "muc": m if day_du else "khong_do",
-                        "ghi_chu": f"{byte / GIB:.2f} GiB{'' if day_du else ' (đo dở)'}; chỉ tự xoá tiền tố giả lập ≥ {TUOI_GIA_LAP_NGAY} ngày không có .git; "
+                        "ghi_chu": f"{byte / GIB:.2f} GiB{'' if day_du else ' (đo dở)'}; {so_gia_lap_cu} thư mục giả lập ≥ {TUOI_GIA_LAP_NGAY} ngày, máy KHÔNG tự xoá — bác sĩ chọn; "
                                    "thư mục `_…` (sao lưu) và worktree git KHÔNG bao giờ bị xoá tự động (worktree git sạch: `tools/don_worktree_tam.py`)"})
     else:
         ket_qua.append({"ma": "worktree_tam", "ten": "Thư mục tạm/giả lập", "muc": "khong_do", "ghi_chu": "không thấy ~/.ebm-worktrees"})
