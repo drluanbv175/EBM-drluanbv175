@@ -308,10 +308,21 @@ class TestPluginOwnership(unittest.TestCase):
         self.assertFalse(any(worker.provider == "aipoch-medical-research" for worker in mr.workers))
         self.assertNotIn("mendelian-randomization-protocol-designer", {worker.unit for worker in mr.workers})
 
+    def test_bon_plugin_go_22_12_khong_con_dau_vet_trong_registry(self):
+        """22/12/2026 bác sĩ: «5 plugin chưa cài không có dùng và không cần thì loại bỏ cho tôi». Máy chủ MCP pubmed-search
+        (.mcp.json) là thứ khác, phải còn."""
+        da_go = {"meta-pipe", "pubmed-search", "claude-code-harness", "humanizer"}
+        self.assertFalse(da_go & set(self.plugins.providers))
+        self.assertFalse(da_go & set(self.plugins.unbound_providers))
+        for ten, cap in self.plugins.capabilities.items():
+            self.assertFalse({w.provider for w in cap.workers} & da_go, ten)
+        mcp = json.loads((Path(__file__).resolve().parents[3] / ".mcp.json").read_text(encoding="utf-8"))["mcpServers"]
+        self.assertIn("pubmed-search", mcp)
+
     def test_unbound_provider_cannot_also_have_worker_binding(self):
         original = self.plugins.unbound_providers
         try:
-            self.plugins.unbound_providers = frozenset({"meta-pipe"})
+            self.plugins.unbound_providers = frozenset({"bio-research"})
             errors = self.plugins.validate(set(self.agents.agents))
             self.assertTrue(any("vua unbound vua co worker binding" in error for error in errors))
         finally:

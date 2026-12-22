@@ -103,4 +103,6 @@ def test_so_khai_that_khai_tac_vu_hoi_thao_va_che_do():
     assert "ebm-thu-moi-hoi-thao-tuan" in ids
     for m in ids:
         assert (GOC / "sync" / "scheduled-tasks" / m / "SKILL.md").is_file(), m
-    assert so["che_do_chung_cu"]["tu_ngay"] == "2026-12-17"
+    # 22/12/2026: chế độ «chỉ còn tác vụ tháng» (17/12) thôi hiệu lực — còn khai thế thì gói tuần vắng sẽ bị coi là đúng thiết kế
+    assert so["che_do_chung_cu"]["tu_ngay"] == "2026-12-22" and "ĐÚNG THIẾT KẾ" not in so["che_do_chung_cu"]["tom_tat"]
+    assert "goi-duyet-tuan-ebm" in ids

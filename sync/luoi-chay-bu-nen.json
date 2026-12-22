@@ -1,0 +1,16 @@
+{
+  "schema": "luoi_chay_bu_nen/v1",
+  "mo_ta": "Lưới chạy bù kỳ giám sát bị lỡ, gắn vào agent launchd 15 phút sẵn có (tools/nhip_tu_keo_nen.py → tools/tu_khoi_dong.py --phong). Chỉ phóng bốn script chủ sở hữu trong danh sách cho phép của tu_khoi_dong.py khi đã quá hạn hoặc lượt cuối hỏng; tối đa 2 lần/ngày mỗi việc. Không gọi Claude, không tốn token, không phát hành: mục mới vào sổ cái ở dạng «chưa xác minh». Lượt bù làm đúng như lượt tháng: có thể gửi email cảnh báo và có thể dùng SerpApi/Consensus trong trần đã cấu hình khi nguồn miễn phí không đủ. Không bù các tác vụ của ứng dụng Claude (vd thư mời hội thảo). Bật = cài đặt lịch nền (TQ-09) — chỉ đổi \"bat\" thành true khi có lời duyệt nguyên văn của bác sĩ ở duyet.loi.",
+  "bat": true,
+  "chu_ky_gio": 6,
+  "duyet": {
+    "loi": "Bật lưới chạy bù",
+    "vai": "BAC_SI",
+    "ngay": "2026-12-22",
+    "luc": "2026-12-22T10:01+07:00",
+    "kenh": "Claude Code",
+    "pham_vi": "Bật lưới chạy bù nền trên máy Mac: 6 giờ hỏi một lần, chỉ phóng khi kỳ giám sát quá hạn.",
+    "loai_tham_quyen": "TQ-09"
+  },
+  "hoan_tac": "\"bat\": false hoặc EBM_KHONG_CHAY_BU_NEN=1"
+}

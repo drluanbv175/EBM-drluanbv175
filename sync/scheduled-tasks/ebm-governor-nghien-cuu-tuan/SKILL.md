@@ -67,14 +67,18 @@ CÁC BƯỚC:
    `~/.ebm-venv/bin/python medical-ebm-automation/tools/governor_nghien_cuu.py luot --ghi`
    Lệnh lưu `medical-ebm-automation/state/governor/luot-gan-nhat.json` (+ bản theo ngày) — bảng hòm việc
    (`tools/tu_de_xuat_viec.py`, giác quan governor) đọc tệp này. Ghi lại MÃ THOÁT của lệnh này cho bước 5.
+3b. TÓM TẮT CHO BÁC SĨ (22/12/2026, nguyên văn: «Rà đề tài hằng tuần: chỉ đọc, báo cổng G0–G9 nào kẹt, thiếu gì, hạn nào gần.»):
+   `python3 tools/tom_tat_de_tai_tuan.py` — chỉ đọc lượt vừa lưu ở bước 3, CAPA chưa đóng và sổ tiến độ của từng đề tài. Dán
+   NGUYÊN VĂN bản in vào ĐẦU tin nhắn cuối, trước báo cáo bước 4. Mã 1 = có cổng kẹt hoặc hạn quá/sắp tới; mã 2 = có phần không
+   đo được. Dòng «⚪ Hạn chưa chắc» (đề tài chưa có sổ tiến độ, hoặc sổ lâu không cập nhật) giữ nguyên, KHÔNG tự lập hay sửa sổ.
 4. BÁO CÁO MỘT TRANG: `~/.ebm-venv/bin/python medical-ebm-automation/tools/governor_nghien_cuu.py bao-cao`
    Dán NGUYÊN VĂN báo cáo (mỗi đề tài: đã khoá · khâu đang mở · 🔴 vỡ khoá · 🤖 hệ làm tiếp · 👤 chờ người · ✍️ gói ký kèm ba trục
    · 📊 bảng điểm/quản trị dữ liệu/tác động · ⚪ chưa đo được · «vì:» lý do kết luận). KHÔNG diễn giải lại thành «ổn» khi còn ⚪.
    Có đề tài 🔴 vỡ khoá ⇒ thêm ĐÚNG MỘT dòng «- 🔴 Governor tuần: <mã đề tài> vỡ khoá — <mô tả đầu tiên> — xem
    medical-ebm-automation/state/governor/luot-gan-nhat.json» vào `alerts/<YYYY-MM-DD>.md` bằng Write/Edit (khuôn «# CẢNH BÁO
    KHẨN — <ngày>» như các dòng alerts khác; idempotent, không nhân đôi).
-5. KẾT THÚC: `python3 tools/ghi_dau_vet_lich.py ebm-governor-nghien-cuu-tuan --ma <N>` với N = 2 nếu bước 1/2/3/4 có phần không
-   đo được (mã 2) · 1 nếu có việc (bước 2 mã 1 hoặc bước 3 mã 1) · 0 nếu mọi bước mã 0.
+5. KẾT THÚC: `python3 tools/ghi_dau_vet_lich.py ebm-governor-nghien-cuu-tuan --ma <N>` với N = 2 nếu bước 1/2/3/3b/4 có phần không
+   đo được (mã 2) · 1 nếu có việc (bước 2, 3 hoặc 3b mã 1) · 0 nếu mọi bước mã 0.
 
 RANH GIỚI THẨM QUYỀN (CLAUDE.md §0.5 — lượt lịch KHÔNG làm thay bác sĩ): không ký cổng, không chạy `approve_gate`, không ghi
 sổ cái hay `study_meta.json`, không chụp sổ khoá (`so_khoa.py chup --ghi`), không xác nhận CAPA thay PI, không «cho qua» cổng,

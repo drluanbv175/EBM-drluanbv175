@@ -37,6 +37,8 @@ thành MỘT tác vụ `cap-nhat-thang-ebm` — gồm cả bộ thu thập an to
 tác vụ tuần) và phiếu theo thư mục EndNote — và BỎ hai tác vụ giám sát guideline `giam-sat-acc-aha-quy` (quý) ·
 `giam-sat-9-tram-web-hoi-tuan` (tuần) — xem
 `mcp__scheduled-tasks__list_scheduled_tasks` để đối chiếu trạng thái thật bất kỳ lúc nào.
+22/12/2026 bác sĩ đưa lại nhịp TUẦN cho an toàn thuốc và gói duyệt: một tác vụ `goi-duyet-tuan-ebm` (thứ Hai 18:30) chạy
+`weekly_safety.sh` rồi dựng gói; tác vụ tháng chỉ dựng gói khi tuần đó chưa có. `thu-thap-tuan-an-toan-thuoc` không tạo lại.
 Không còn tác vụ nào ở tầng claude.ai web song song với tầng này — nguyên tắc "web = người
 tiêu thụ ứng viên, KHÔNG là bộ thu thập thứ hai" nay đơn giản là không còn tầng web nào để áp
 dụng nguyên tắc đó nữa.

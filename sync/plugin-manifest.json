@@ -39,13 +39,9 @@
       }
     },
     "claude-code-harness@claude-code-harness-marketplace": {
-      "can_o_may": [
-        "Mac",
-        "Windows",
-        "Cloud"
-      ],
+      "can_o_may": [],
       "da_xac_nhan": true,
-      "ly_do": "Cấp bộ quy trình harness (harness-plan · -work · -review · -sync · -accept · -loop · -release · -setup) dùng cho repo medical-ebm-automation (CLAUDE.md của repo đó, §4). Trong v5.13.1 chúng là SKILL, không phải lệnh: gọi /claude-code-harness:harness-plan. Bác sĩ yêu cầu bổ sung sang Windows 26/08/2026 — trước đó máy Windows KHÔNG có gì (không clone, không skill, không agent). Từ 02/09/2026 cũng cài trên Cloud theo yêu cầu bác sĩ (phiên web chỉ là worker, không đổi chủ việc có cổng).",
+      "ly_do": "GỠ CÓ CHỦ Ý 22/12/2026 (bác sĩ: «5 plugin chưa cài không có dùng và không cần thì loại bỏ cho tôi»). Đo 22/12 trên bản ghi phiên Mac: 2 lượt gọi skill (harness-loop, harness-plan), cùng ngày 23/08/2026, từ đó không lượt nào; việc lập trình đi theo quy trình của repo (Plans.md + PR + CI). Registry bỏ provider + worker. Cài lại chỉ khi bác sĩ yêu cầu, qua PR khai lại mục này + registry. Lý do cũ: Cấp bộ quy trình harness (harness-plan · -work · -review · -sync · -accept · -loop · -release · -setup) dùng cho repo medical-ebm-automation (CLAUDE.md của repo đó, §4). Trong v5.13.1 chúng là SKILL, không phải lệnh: gọi /claude-code-harness:harness-plan. Bác sĩ yêu cầu bổ sung sang Windows 26/08/2026 — trước đó máy Windows KHÔNG có gì (không clone, không skill, không agent). Từ 02/09/2026 cũng cài trên Cloud theo yêu cầu bác sĩ (phiên web chỉ là worker, không đổi chủ việc có cổng).",
       "do_duoc_luc_ghi": {
         "Mac": 70,
         "Windows": 73
@@ -70,12 +66,9 @@
       }
     },
     "humanizer@humanizer": {
-      "can_o_may": [
-        "Mac",
-        "Cloud"
-      ],
+      "can_o_may": [],
       "da_xac_nhan": true,
-      "ly_do": "Worker văn phong. CẤM chạy trên nội dung y khoa ĐÃ QUA CỔNG — nó sửa câu chữ, đủ để làm lệch một mệnh đề điều kiện («ngoài thai kỳ», «nếu không chống chỉ định») mà không ai thấy (CLAUDE.md, luật nền 3 của bảng định tuyến). Từ 02/09/2026 cũng cài trên Cloud theo yêu cầu bác sĩ (phiên web chỉ là worker, không đổi chủ việc có cổng).",
+      "ly_do": "GỠ CÓ CHỦ Ý 22/12/2026 (bác sĩ: «5 plugin chưa cài không có dùng và không cần thì loại bỏ cho tôi»). Đo 22/12 trên bản ghi phiên Mac: 1 lượt gọi (07/2026). Gọt văn phong thuộc chủ chuẩn hieu-dinh-song-ngu; lệnh /xoa-dau-vet-ai chuyển sang agent đó. Registry bỏ provider + worker. Cài lại chỉ khi bác sĩ yêu cầu, qua PR khai lại mục này + registry. Lý do cũ: Worker văn phong. CẤM chạy trên nội dung y khoa ĐÃ QUA CỔNG — nó sửa câu chữ, đủ để làm lệch một mệnh đề điều kiện («ngoài thai kỳ», «nếu không chống chỉ định») mà không ai thấy (CLAUDE.md, luật nền 3 của bảng định tuyến). Từ 02/09/2026 cũng cài trên Cloud theo yêu cầu bác sĩ (phiên web chỉ là worker, không đổi chủ việc có cổng).",
       "do_duoc_luc_ghi": {
         "Mac": 1
       },
@@ -164,19 +157,16 @@
       }
     },
     "meta-pipe@meta-pipe": {
-      "can_o_may": [
-        "Mac",
-        "Cloud"
-      ],
+      "can_o_may": [],
       "da_xac_nhan": true,
-      "ly_do": "Worker tổng quan/gộp TỪNG BƯỚC: registry bind 3 skill ma-search-bibliography (SEARCH_PLAN) · ma-screening-quality (SCREENING_DRAFT) · ma-meta-analysis (SYNTHESIS_DRAFT) dưới chủ tong-quan-y-van / meta-phan-tich; ma-end-to-end BỊ CẤM làm chủ (registry note + bảng định tuyến CLAUDE.md). Chỉ có ở Mac. (dự thảo 02/09/2026 rút từ registry/doctrine đã ghi — bác sĩ duyệt rồi đặt da_xac_nhan: true) Từ 02/09/2026 cũng cài trên Cloud theo yêu cầu bác sĩ (phiên web chỉ là worker, không đổi chủ việc có cổng).",
+      "ly_do": "GỠ CÓ CHỦ Ý 22/12/2026 (bác sĩ: «5 plugin chưa cài không có dùng và không cần thì loại bỏ cho tôi»). Đo 22/12 trên bản ghi phiên Mac: 1 lượt gọi (08/2026). Tổng quan/gộp thuộc chủ chuẩn tong-quan-y-van · meta-phan-tich; bốn lệnh /gop-tron-goi, /tim-chu-de-gop, /sang-loc-nghien-cuu, /kiem-prisma chuyển sang agent chủ. Registry bỏ provider + worker. Cài lại chỉ khi bác sĩ yêu cầu, qua PR khai lại mục này + registry. Lý do cũ: Worker tổng quan/gộp TỪNG BƯỚC: registry bind 3 skill ma-search-bibliography (SEARCH_PLAN) · ma-screening-quality (SCREENING_DRAFT) · ma-meta-analysis (SYNTHESIS_DRAFT) dưới chủ tong-quan-y-van / meta-phan-tich; ma-end-to-end BỊ CẤM làm chủ (registry note + bảng định tuyến CLAUDE.md). Chỉ có ở Mac. (dự thảo 02/09/2026 rút từ registry/doctrine đã ghi — bác sĩ duyệt rồi đặt da_xac_nhan: true) Từ 02/09/2026 cũng cài trên Cloud theo yêu cầu bác sĩ (phiên web chỉ là worker, không đổi chủ việc có cổng).",
       "do_duoc_luc_ghi": {
         "Mac": 14
       },
       "nguon": {
         "loai": "git-thu-cong",
-        "cau_hinh": "meta-pipe",
-        "ghi_chu": "kho không có marketplace.json — tools/cap_nhat_plugin_tay.py CAU_HINH['meta-pipe'] giữ url + cách sinh manifest (14 skill)"
+        "ghi_chu": "kho không có marketplace.json — tools/cap_nhat_plugin_tay.py CAU_HINH['meta-pipe'] giữ url + cách sinh manifest (14 skill) — CAU_HINH của công cụ đã bỏ cùng đợt gỡ 22/12/2026",
+        "url": "https://github.com/htlin222/meta-pipe"
       }
     },
     "nextflow-development@life-sciences": {
@@ -205,19 +195,16 @@
       }
     },
     "pubmed-search@pubmed-search": {
-      "can_o_may": [
-        "Mac",
-        "Cloud"
-      ],
+      "can_o_may": [],
       "da_xac_nhan": true,
-      "ly_do": "Worker tra PubMed: registry bind 2 skill pubmed-quick-search (DISCOVERY · METADATA) · pubmed-systematic-search (SEARCH_PLAN) dưới chủ tra-cuu-chung-cu / thu-thu-tai-lieu. Đo 10/08/2026: 0 lượt dùng trong 2712 phiên — tầng tạo giá trị thật là MCP PubMed (1322 lượt); giữ theo quyết định 10/08 (không gỡ nhóm 0 lượt). Chỉ có ở Mac. (dự thảo 02/09/2026 rút từ registry/doctrine đã ghi — bác sĩ duyệt rồi đặt da_xac_nhan: true) Từ 02/09/2026 cũng cài trên Cloud theo yêu cầu bác sĩ (phiên web chỉ là worker, không đổi chủ việc có cổng).",
+      "ly_do": "GỠ CÓ CHỦ Ý 22/12/2026 (bác sĩ: «5 plugin chưa cài không có dùng và không cần thì loại bỏ cho tôi»). Đo 22/12 trên bản ghi phiên Mac: 0 lượt gọi skill của plugin. MÁY CHỦ MCP pubmed-search (khai ở .mcp.json, KHÔNG thuộc plugin này) có 87 lượt gọi và GIỮ NGUYÊN. Registry bỏ provider + worker. Cài lại chỉ khi bác sĩ yêu cầu, qua PR khai lại mục này + registry. Lý do cũ: Worker tra PubMed: registry bind 2 skill pubmed-quick-search (DISCOVERY · METADATA) · pubmed-systematic-search (SEARCH_PLAN) dưới chủ tra-cuu-chung-cu / thu-thu-tai-lieu. Đo 10/08/2026: 0 lượt dùng trong 2712 phiên — tầng tạo giá trị thật là MCP PubMed (1322 lượt); giữ theo quyết định 10/08 (không gỡ nhóm 0 lượt). Chỉ có ở Mac. (dự thảo 02/09/2026 rút từ registry/doctrine đã ghi — bác sĩ duyệt rồi đặt da_xac_nhan: true) Từ 02/09/2026 cũng cài trên Cloud theo yêu cầu bác sĩ (phiên web chỉ là worker, không đổi chủ việc có cổng).",
       "do_duoc_luc_ghi": {
         "Mac": 10
       },
       "nguon": {
         "loai": "git-thu-cong",
-        "cau_hinh": "pubmed-search",
-        "ghi_chu": "kho mang 26 skill, chỉ giữ 10 skill tra y văn theo CAU_HINH['pubmed-search'].giu_skill — đúng bản 10 skill trên Mac"
+        "ghi_chu": "kho mang 26 skill, chỉ giữ 10 skill tra y văn theo CAU_HINH['pubmed-search'].giu_skill — đúng bản 10 skill trên Mac — CAU_HINH của công cụ đã bỏ cùng đợt gỡ 22/12/2026",
+        "url": "https://github.com/u9401066/pubmed-search-mcp"
       }
     },
     "scvi-tools@life-sciences": {
@@ -243,11 +230,9 @@
       }
     },
     "cochrane@cochrane-marketplace": {
-      "can_o_may": [
-        "Mac"
-      ],
+      "can_o_may": [],
       "da_xac_nhan": true,
-      "ly_do": "Kết nối MCP tới Cochrane Library (cochrane_search · cochrane_get_details · cochrane_suggest_terms). Cấp 0 — nguồn CHÍNH THỐNG (tổng quan hệ thống), KHÔNG qua cổng dự phòng §2ter; cách dùng và các bẫy đo được ở `_CONNECTOR-CHUNG-CU.md` §2quater. Bác sĩ kết nối trên Mac 20/09/2026. Là plugin BÊN THỨ BA (chạy mã điều khiển trình duyệt): lời gọi đầu có thể lỗi điều hướng thoáng qua — thử lại một lần. Chưa cài trên Cloud (chưa kiểm được chạy trong container).",
+      "ly_do": "KHÔNG BẮT BUỘC từ 22/12/2026 (bác sĩ: «5 plugin chưa cài không có dùng và không cần thì loại bỏ cho tôi»): thôi đòi cài nên hết báo đỏ «trôi dạt», nhưng KHÁC bốn plugin đã gỡ — đo 22/12 có 14 lượt gọi thật (20/09–08/10/2026) và Cochrane là nguồn Cấp 0, nên hướng dẫn §2quater của `_CONNECTOR-CHUNG-CU.md` được giữ; phiên nào có công cụ cochrane_* thì dùng, không có thì tìm Cochrane qua PubMed. Lý do cũ: Kết nối MCP tới Cochrane Library (cochrane_search · cochrane_get_details · cochrane_suggest_terms). Cấp 0 — nguồn CHÍNH THỐNG (tổng quan hệ thống), KHÔNG qua cổng dự phòng §2ter; cách dùng và các bẫy đo được ở `_CONNECTOR-CHUNG-CU.md` §2quater. Bác sĩ kết nối trên Mac 20/09/2026. Là plugin BÊN THỨ BA (chạy mã điều khiển trình duyệt): lời gọi đầu có thể lỗi điều hướng thoáng qua — thử lại một lần. Chưa cài trên Cloud (chưa kiểm được chạy trong container).",
       "do_duoc_luc_ghi": {
         "Mac": 3
       },

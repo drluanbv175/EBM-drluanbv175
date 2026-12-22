@@ -52,44 +52,19 @@
       "may_own": false,
       "note": "MCP tra cuu du lieu (PubMed/ICD10/FHIR). Khong bind worker cho capability co cong."
     },
-    "meta-pipe": {
-      "kind": "plugin",
-      "priority": 10,
-      "may_own": false,
-      "note": "Ba worker tung buoc duoc bind cho systematic_review; khong dung ma-end-to-end lam owner."
-    },
-    "pubmed-search": {
-      "kind": "plugin",
-      "priority": 10,
-      "may_own": false,
-      "note": "Hai worker discovery/search-plan duoc bind duoi owner tra-cuu/thu-thu-tai-lieu."
-    },
     "mattpocock-skills": {
       "kind": "plugin",
       "priority": 10,
       "may_own": false,
       "note": "Skill lap trinh TypeScript, ngoai pham vi y khoa. KHONG bind worker."
-    },
-    "claude-code-harness": {
-      "kind": "plugin",
-      "priority": 20,
-      "may_own": false,
-      "note": "Chi dung cho viec ky thuat cua repo, khong cham quyet dinh y khoa/nghien cuu."
-    },
-    "humanizer": {
-      "kind": "plugin",
-      "priority": 10,
-      "may_own": false,
-      "note": "Chinh van phong. KHONG duoc dung tren noi dung y khoa da qua cong."
     }
   },
   "unbound_providers": {
     "policy": "Provider khai o day duoc HE BIET DEN nhung KHONG duoc bind worker o bat ky capability nao. resolve() se tra blocked_requests neu ai do yeu cau dich danh. Muon dung phai bac si bo sung binding co chu dich, khong tu dong.",
-    "reviewed_at": "2026-09-01",
+    "reviewed_at": "2026-12-22",
     "evidence": "Danh sach nay chi con provider chua co worker binding canonical.",
     "providers": [
       "mattpocock-skills",
-      "humanizer",
       "healthcare"
     ]
   },
@@ -258,15 +233,6 @@
           "allowed_stages": [
             "DISCOVERY"
           ]
-        },
-        {
-          "provider": "pubmed-search",
-          "unit": "pubmed-quick-search",
-          "mode": "discovery_worker",
-          "allowed_stages": [
-            "DISCOVERY",
-            "METADATA"
-          ]
         }
       ]
     },
@@ -340,14 +306,6 @@
             "SEARCH_PLAN",
             "SYNTHESIS_DRAFT"
           ]
-        },
-        {
-          "provider": "pubmed-search",
-          "unit": "pubmed-systematic-search",
-          "mode": "search_plan_worker",
-          "allowed_stages": [
-            "SEARCH_PLAN"
-          ]
         }
       ]
     },
@@ -367,30 +325,6 @@
           "mode": "synthesis_worker",
           "allowed_stages": [
             "SCREENING_DRAFT",
-            "SYNTHESIS_DRAFT"
-          ]
-        },
-        {
-          "provider": "meta-pipe",
-          "unit": "ma-search-bibliography",
-          "mode": "pipeline_step_worker",
-          "allowed_stages": [
-            "SEARCH_PLAN"
-          ]
-        },
-        {
-          "provider": "meta-pipe",
-          "unit": "ma-screening-quality",
-          "mode": "pipeline_step_worker",
-          "allowed_stages": [
-            "SCREENING_DRAFT"
-          ]
-        },
-        {
-          "provider": "meta-pipe",
-          "unit": "ma-meta-analysis",
-          "mode": "pipeline_step_worker",
-          "allowed_stages": [
             "SYNTHESIS_DRAFT"
           ]
         }
@@ -569,19 +503,7 @@
         "provider": "local-runtime",
         "unit": "repo-engineering-workflow"
       },
-      "workers": [
-        {
-          "provider": "claude-code-harness",
-          "unit": "harness-work",
-          "mode": "engineering_worker",
-          "allowed_stages": [
-            "SPEC",
-            "IMPLEMENT",
-            "REVIEW",
-            "TEST"
-          ]
-        }
-      ]
+      "workers": []
     },
     "bioinformatics_specialist": {
       "risk": "high",

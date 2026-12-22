@@ -15,12 +15,8 @@ STOP = {
     "the", "and", "for", "with", "this", "that", "from", "into", "use", "using",
 }
 
-PLUGIN_CUES = {
-    "pubmed-search": {"pubmed", "medline", "pmid", "truy van", "tim bai"},
-    "meta-pipe": {"meta analysis", "phan tich gop", "forest plot", "prisma"},
-    "claude-code-harness": {"harness", "agent", "workflow", "kiem thu"},
-    "humanizer": {"tu nhien hon", "van phong", "humanize"},
-}
+# Bốn plugin cuối đã gỡ 22/12/2026; khai lại plugin thì thêm cue vào đây.
+PLUGIN_CUES: dict[str, set[str]] = {}
 
 
 def normalize(text: str) -> str:

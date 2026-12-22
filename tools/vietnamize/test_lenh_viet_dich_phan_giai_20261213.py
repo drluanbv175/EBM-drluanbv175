@@ -46,9 +46,10 @@ def test_moi_dich_phan_giai_duoc_tu_repo():
 
 
 def test_skill_cua_plugin_da_go_khong_con_la_dich():
-    """Ca thật 13/12: chín đích của medsci + hai đích của aipoch không được quay lại bảng."""
+    """Ca thật 13/12: chín đích của medsci + hai đích của aipoch; 22/12: đích của humanizer và meta-pipe."""
     da_go = {"check-reporting", "find-journal", "revise", "polish-language", "make-figures", "clean-data",
-             "generate-codebook", "humanize", "self-review", "prospero-registration-helper", "table-1-generator"}
+             "generate-codebook", "humanize", "self-review", "prospero-registration-helper", "table-1-generator",
+             "humanizer", "ma-end-to-end", "brainstorm-topic", "ma-screening-quality", "ma-publication-quality"}
     quay_lai = sorted(ten for ten, v in LENH.items() if v.get("dich") in da_go)
     assert not quay_lai, quay_lai
 

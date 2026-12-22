@@ -3,7 +3,7 @@
 > Sinh tự động bằng `tools/vietnamize/build_danh_muc.py`. KHÔNG sửa tay — chạy lại script sau mỗi lần cập nhật plugin.
 
 
-**Tổng cộng 465 mục.** Cách gọi: gõ `/` rồi tên lệnh, hoặc nói thẳng nhu cầu để hệ thống tự chọn.
+**Tổng cộng 417 mục.** Cách gọi: gõ `/` rồi tên lệnh, hoặc nói thẳng nhu cầu để hệ thống tự chọn.
 
 
 ## Tra nhanh theo nhu cầu
@@ -60,7 +60,7 @@
 
 ---
 
-## TẦNG 1 — Y khoa, nghiên cứu, tài liệu (dùng thường xuyên)  (311 mục)
+## TẦNG 1 — Y khoa, nghiên cứu, tài liệu (dùng thường xuyên)  (316 mục)
 
 
 ### anthropic-skills  (94)
@@ -162,7 +162,7 @@
 | `/anthropic-skills:web-artifacts-builder` | kỹ năng | Mac | Bộ công cụ dựng trang HTML nhiều thành phần bằng React/Tailwind/shadcn cho artifact trên claude.ai. Dùng khi trang cần quản lý trạng thái, điều hướng hoặc thành phần shadcn — KHÔNG dùng cho artifact HTML/JSX đơn giản một file. Từ khoá: w… |
 | `/anthropic-skills:xlsx` | kỹ năng | Mac | [Bảng tính] Làm việc với bảng tính (.xlsx, .xlsm, .xltx, .csv, .tsv): mở, đọc, sửa, thêm cột, tính công thức, định dạng, vẽ biểu đồ, dọn dữ liệu lộn xộn, dựng bảng mới hoặc đổi qua lại giữa các định dạng. Dùng khi bảng tính là đầu vào ha… |
 
-### ebm-agents  (64)
+### ebm-agents  (67)
 
 | Gọi bằng | Loại | Máy | Làm gì |
 |---|---|---|---|
@@ -174,6 +174,7 @@
 | `agent cham-soc-giam-nhe` | agent | Mac | Chăm sóc GIẢM NHẸ/cuối đời ngoại trú: kiểm soát triệu chứng bệnh nặng (đau bậc WHO, khó thở, buồn nôn, táo bón, mê sảng, lo âu; ESAS), mục tiêu chăm sóc, kế hoạch chăm sóc trước (ACP). BẮT BUỘC nối sang-loc-co-do sàng ý tưởng tự sát TRƯỚ… |
 | `agent chan-doan-xac-suat` | agent | Mac | Suy luận chẩn đoán theo Bayes tại điểm khám: xác suất tiền nghiệm → LR+/LR− → hậu nghiệm → ngưỡng test–treat (không làm gì / test thêm / điều trị luôn). Dùng cho câu hỏi CHẨN ĐOÁN: «có nên làm xét nghiệm gì», «khả năng bệnh X bao nhiêu»,… |
 | `agent co-mau-nghien-cuu` | agent | Mac | Tính CỠ MẪU/POWER trước khi thu dữ liệu (cổng G3): nhận diện thiết kế (RCT song song/bắt chéo, cohort, case-control, cắt ngang, độ chính xác chẩn đoán, sống còn/log-rank, non-inferiority/equivalence), chọn công thức, hiệu chỉnh dropout/c… |
+| `agent co-van-tac-gia` | agent | Mac | Cố vấn tác giả khoa học (Author Advisor) — tư vấn quyền tác giả và liêm chính công bố từ khi lập nhóm (G1) tới khi nộp (G9): thoả thuận tác giả sớm, 4 tiêu chí ICMJE, vai trò đóng góp CRediT (ANSI/NISO Z39.104-2022), thứ tự tác giả, tác … |
 | `agent cong-cu-do-luong` | agent | Mac | Phát triển & KIỂM ĐỊNH CÔNG CỤ ĐO LƯỜNG (bộ câu hỏi, thang đo, PROM) theo COSMIN: dịch–thích nghi văn hoá chéo, EFA/CFA, Cronbach α, test–retest ICC, MCID. Dùng ở G1/G3 khi đề tài cần chọn/dựng/thẩm định công cụ (hài lòng, chất lượng sốn… |
 | `agent dao-duc-dang-ky` | agent | Mac | Sản xuất hồ sơ đạo đức và đăng ký nghiên cứu TRƯỚC khi thu thập dữ liệu (cổng G2). Dùng khi cần soạn hồ sơ Hội đồng Đạo đức (IRB), phiếu đồng thuận tham gia (ICF), bản đăng ký nghiên cứu (ClinicalTrials.gov/WHO ICTRP/đăng ký trong nước),… |
 | `agent dau-man-tinh` | agent | Mac | Quản lý ĐAU MẠN TÍNH ngoại trú (> 3 tháng, không do ung thư tiến triển cấp): phân loại theo cơ chế, thang đã kiểm định (NRS, BPI, DN4), chiến lược đa mô thức, quản lý opioid an toàn & giảm/cai liều, tầm soát trầm cảm/lo âu. Dùng khi hỏi … |
@@ -208,6 +209,7 @@
 | `agent mo-hinh-tien-luong` | agent | Mac | Phát triển và KIỂM ĐỊNH MÔ HÌNH TIÊN LƯỢNG/CHẨN ĐOÁN (clinical prediction model) cho nghiên cứu y khoa theo chuẩn TRIPOD+AI; PROBAST+AI khi thẩm định mô hình đã có. Dùng khi đề tài xây/kiểm định công cụ dự báo nguy cơ. KHÔNG bịa hệ số/AU… |
 | `agent nghien-cuu-dinh-tinh` | agent | Mac | Thiết kế & phân tích NGHIÊN CỨU ĐỊNH TÍNH & HỖN HỢP: chọn cách tiếp cận (hiện tượng học, grounded theory, phân tích chủ đề, nghiên cứu trường hợp), lấy mẫu có chủ đích + bão hoà dữ liệu, câu hỏi phỏng vấn/nhóm tiêu điểm, mã hoá, chuẩn CO… |
 | `agent nop-bai-phan-hoi` | agent | Mac | Nộp bài & phản hồi phản biện khi bản thảo sẵn sàng: chọn tạp chí đích (đúng phạm vi, chỉ mục uy tín, tránh predatory), cover letter, đóng gói nộp, thư phản hồi phản biện từng điểm; theo ICMJE và COPE. Cũng là nơi soạn BỘ KHAI BÁO LIÊM CH… |
+| `agent phan-bien-doc-lap` | agent | Mac | Phản biện độc lập (Independent Reviewer) — đọc bản thảo/đề cương như một phản biện ngoài của tạp chí: ngữ cảnh mới, CHỈ nhận gói tài liệu sẽ gửi đi. Hai tầng: (1) VẬN HÀNH đường phản biện máy có nguồn gốc cho G8-HUMAN-01 (tools/phan_bien… |
 | `agent phan-bien-tranh-bien` | agent | Mac | [Nghiên cứu] BÊN PHẢN BIỆN trong tranh biện hội đồng cổng G0–G10 — tìm phản đối MẠNH NHẤT, có căn cứ kiểm được, với kết luận dự kiến của điều phối cổng cho một điểm quyết định (DP); không tìm được phản đối có căn cứ thì nhường (nhuong=tr… |
 | `agent phan-tich-thong-ke` | agent | Mac | Phân tích thống kê SAU khi dữ liệu đã khóa — chạy đúng SAP đã khóa trên DB đã khóa, kiểm giả định, hồi quy/sống còn/meta-analysis, báo cáo ước lượng + 95% CI chuẩn báo cáo. Dùng ở G6. Mọi việc thiết kế/khóa SAP thuộc về thiet-ke-nghien-c… |
 | `agent pico-lam-sang` | agent | Mac | Đặt câu hỏi lâm sàng PICO tại điểm khám — chuyển than phiền/bệnh cảnh thành câu hỏi PICO sắc, xác định KẾT CỤC QUAN TRỌNG VỚI BỆNH NHÂN (tử vong, biến cố tim mạch, chất lượng sống…) và loại câu hỏi (điều trị/chẩn đoán/tiên lượng/tác hại)… |
@@ -223,6 +225,7 @@
 | `agent thang-diem-nguy-co` | agent | Mac | Chọn ĐÚNG và áp dụng thang điểm nguy cơ đã kiểm định cho ca ngoại trú → nguy cơ tuyệt đối + ngưỡng hành động (Cổng A): CHA₂DS₂-VASc·HAS-BLED, ASCVD/SCORE2, Wells·PERC, CURB-65, FRAX, qSOFA·NEWS2, Child-Pugh·MELD…; thang có bộ tính xác đị… |
 | `agent theo-doi-benh-man` | agent | Mac | Kế hoạch THEO DÕI DÀI HẠN & điều trị theo đích (treat-to-target) cho bệnh mạn ngoại trú (ĐTĐ, THA, lipid, COPD/hen, gút…): đích cá thể hoá theo tuổi/bệnh kèm, lịch tái khám–xét nghiệm, tiêu chí tăng/giảm bậc, tầm soát biến chứng, ngưỡng … |
 | `agent thiet-ke-nghien-cuu` | agent | Mac | Thiết kế nghiên cứu y khoa TRƯỚC khi có dữ liệu — chọn thiết kế phù hợp, kiểm soát sai lệch, soạn và KHÓA kế hoạch phân tích thống kê (SAP) + khung bảng kết quả (dummy tables). Dùng ở G1/G4. Cỡ mẫu/power do co-mau-nghien-cuu đảm nhiệm (G… |
+| `agent thong-ke-vien-phan-bien` | agent | Mac | Thống kê viên phản biện (Statistical Reviewer) — rà thống kê ĐỘC LẬP với người làm phân tích cho đề cương, cỡ mẫu (G3), SAP (G4), kết quả phân tích (G6) và bản thảo (G7/G8) theo CHAMP 30 mục, SAMPL, ICH E9(R1) estimand, hướng dẫn nội dun… |
 | `agent thu-thu-tai-lieu` | agent | Mac | Tìm y văn & dựng/soát tài liệu tham khảo cho nghiên cứu: PICO → chiến lược tìm (từ khoá, MeSH; PubMed/Cochrane/Europe PMC/guideline) → loại tài liệu ưu tiên → danh mục Vancouver/AMA; kiểm danh mục PMID/DOI (metadata, rút bài, trùng, BibT… |
 | `agent tong-quan-y-van` | agent | Mac | Thực hiện tổng quan y văn có hệ thống cho một câu hỏi nghiên cứu (PICO/PECO). Dùng khi cần rà soát bằng chứng theo PRISMA, dựng chiến lược tìm, sàng lọc, trích xuất dữ liệu, đánh giá nguy cơ sai lệch và tổng hợp (định tính/meta-analysis)… |
 | `agent tra-cuu-chung-cu` | agent | Mac | Tra cứu chứng cứ y khoa cho MỘT câu hỏi lâm sàng (PICO). Dùng khi cần tìm bằng chứng tốt nhất + mới nhất để trả lời một thắc mắc tại điểm khám. Trả về câu trả lời CÓ TRÍCH DẪN (PMID/DOI), thứ tự: RAG kho → nguồn CHÍNH THỐNG (guideline hi… |
@@ -244,13 +247,13 @@
 | `/dat-cau-hoi-nghien-cuu` | lệnh | Mac | Chuyển vấn đề lâm sàng thành câu hỏi PICO/PECO rõ, kèm kết cục và kiểm khả thi FINER (cổng G0) |
 | `/de-cuong-thu-nghiem-lam-sang` | lệnh | Mac | Soạn đề cương thử nghiệm lâm sàng theo chuẩn quốc tế (SPIRIT/ICH-GCP) |
 | `/dien-giai-so-lieu` | lệnh | Mac | Chuyển con số thống kê thành ý nghĩa lâm sàng, so với y văn — cầu nối sang phần Bàn luận |
-| `/gop-tron-goi` | lệnh | Mac | Chạy TRỌN dây chuyền phân tích gộp meta-pipe: chủ đề → PICO → tìm → sàng lọc → trích xuất → thống kê → bản thảo |
+| `/gop-tron-goi` | lệnh | Mac | Chạy TRỌN một phân tích gộp: chủ đề → PICO → tìm → sàng lọc → trích xuất → gộp → bản thảo |
 | `/got-tieng-anh` | lệnh | Mac | Gọt tiếng Anh học thuật cho người không nói tiếng Anh bản ngữ, thống nhất thuật ngữ |
 | `/in-to-dan-do` | lệnh | Mac | Sinh tờ dặn dò khổ A5 cho bệnh nhân — văn phong dễ hiểu, không thuật ngữ khó |
 | `/kham-ca-benh` | lệnh | Mac | Khám một ca bệnh theo trọn 5 bước EBM — nêu cờ đỏ ngay, dừng ở Cổng A trước khi áp dụng cho bệnh nhân |
 | `/khoa-du-lieu` | lệnh | Mac | Làm sạch, khử định danh và KHOÁ cơ sở dữ liệu trước khi phân tích (cổng G5) |
 | `/khu-dinh-danh` | lệnh | Mac | Khử định danh bệnh án trước khi đưa vào nghiên cứu — xoá/thay PHI, chạy ngay trên máy |
-| `/kiem-chuan-bao-cao` | lệnh | Mac | Đối chiếu bản thảo với 47 chuẩn báo cáo (STROBE, CONSORT, PRISMA, STARD, TRIPOD+AI…) |
+| `/kiem-chuan-bao-cao` | lệnh | Mac | Đối chiếu bản thảo với TỪNG MỤC chuẩn báo cáo theo thiết kế (STROBE, CONSORT, PRISMA, STARD, TRIPOD+AI…) |
 | `/kiem-prisma` | lệnh | Mac | Kiểm chất lượng mức tạp chí lớn: PRISMA/MOOSE, Hartung-Knapp, khoảng dự báo, bảng GRADE SoF |
 | `/kiem-trich-dan` | lệnh | Mac | Cổng chống trích dẫn ma — xác minh mọi PMID/DOI có thật, đúng nội dung, chưa bị rút |
 | `/lam-bang-mot` | lệnh | Mac | Dựng Bảng 1 (đặc điểm nền của quần thể nghiên cứu) từ dữ liệu |
@@ -404,19 +407,21 @@
 | `/bio-research:single-cell-rna-qc` | kỹ năng | Mac | [Tin sinh học] Kiểm chất lượng dữ liệu RNA tế bào đơn (file .h5ad). Dùng khi vừa nhận dữ liệu giải trình tự, trước khi phân tích. Từ khoá: single-cell QC. |
 | `/bio-research:start` | kỹ năng | Mac | [Nghiên cứu sinh học] Cài môi trường bio-research và xem có sẵn công cụ gì. Dùng khi lần đầu làm quen bộ plugin này, hoặc muốn biết máy chủ tra cứu y văn / dược / hình ảnh nào đang kết nối. Từ khoá: bio-research start, setup. |
 
-### scientific-problem-selection  (4)
+### scientific-problem-selection  (5)
 
 | Gọi bằng | Loại | Máy | Làm gì |
 |---|---|---|---|
+| `/scientific-problem-selection:asset-comps` | kỹ năng | Mac | Build a competitive map for a therapeutic asset: an exhaustive list of competitors, research scaled to how directly each one competes, and a cited reference document organized by line of therapy, patient segment or mechanism class. Use w… |
 | `/scientific-problem-selection:binder-gauntlet` | kỹ năng | Mac | Validation and developability gauntlet for de novo designed protein binders and miniproteins against any protein target. Use this skill when designed binders are scored only by structure-predictor confidence (ipSAE, ipTM, pAE) and you mu… |
 | `/scientific-problem-selection:clinical-trial-forecast` | kỹ năng | Mac | Forecasts one registered clinical trial's probability of success from registry records and documents the user supplies: checked research, a critiqued Monte Carlo model, a cited report and a claim ledger. Runs in Claude Science with Deleg… |
 | `/scientific-problem-selection:clinical-trial-protocol-skill` | kỹ năng | Mac | [Nghiên cứu] Sinh đề cương thử nghiệm lâm sàng cho thuốc hoặc thiết bị y tế. Dùng khi cần bản nháp nhanh theo khuôn quốc tế; đề tài thật nên đi qua agent `dieu-phoi-nghien-cuu` để có cổng G0–G10. Từ khoá: trial protocol. |
 | `/scientific-problem-selection:scientific-problem-selection` | kỹ năng | Mac | [Nghiên cứu] Giúp chọn vấn đề nghiên cứu đáng làm. Dùng khi còn phân vân giữa nhiều hướng, trước khi đặt câu hỏi PICO. Từ khoá: problem selection. |
 
-### clinical-trial-protocol  (4)
+### clinical-trial-protocol  (5)
 
 | Gọi bằng | Loại | Máy | Làm gì |
 |---|---|---|---|
+| `/clinical-trial-protocol:asset-comps` | kỹ năng | Mac | Build a competitive map for a therapeutic asset: an exhaustive list of competitors, research scaled to how directly each one competes, and a cited reference document organized by line of therapy, patient segment or mechanism class. Use w… |
 | `/clinical-trial-protocol:binder-gauntlet` | kỹ năng | Mac | Validation and developability gauntlet for de novo designed protein binders and miniproteins against any protein target. Use this skill when designed binders are scored only by structure-predictor confidence (ipSAE, ipTM, pAE) and you mu… |
 | `/clinical-trial-protocol:clinical-trial-forecast` | kỹ năng | Mac | Forecasts one registered clinical trial's probability of success from registry records and documents the user supplies: checked research, a critiqued Monte Carlo model, a cited report and a claim ledger. Runs in Claude Science with Deleg… |
 | `/clinical-trial-protocol:clinical-trial-protocol-skill` | kỹ năng | Mac | [Nghiên cứu] Sinh đề cương thử nghiệm lâm sàng cho thuốc hoặc thiết bị y tế. Dùng khi cần bản nháp nhanh theo khuôn quốc tế; đề tài thật nên đi qua agent `dieu-phoi-nghien-cuu` để có cổng G0–G10. Từ khoá: trial protocol. |
@@ -431,100 +436,35 @@
 
 ---
 
-## TẦNG 2 — Kỹ thuật, dùng khi sửa chính hệ EBM  (154 mục)
+## TẦNG 2 — Kỹ thuật, dùng khi sửa chính hệ EBM  (101 mục)
 
 
-### claude-code-harness  (33)
-
-| Gọi bằng | Loại | Máy | Làm gì |
-|---|---|---|---|
-| `agent advisor` | agent | Mac | [Lập trình] Agent cố vấn KHÔNG thực thi: chỉ trả về hướng xử lý cho yêu cầu mà agent thợ gửi lên. Từ khoá: advisor agent. |
-| `agent livemsg-gate` | agent | Mac | [Lập trình] Agent CHỈ ĐỌC kiểm chứng khẳng định trong thông điệp liên phiên trước khi gửi, trả về SEND hoặc HOLD. Từ khoá: livemsg gate, cross-session verification. |
-| `agent reviewer` | agent | Mac | [Lập trình] Agent rà soát CHỈ ĐỌC: đưa phán quyết dựa trên hợp đồng công việc và tài liệu rà soát. Từ khoá: reviewer agent. |
-| `agent test-wiring-auditor` | agent | Mac | [Lập trình] Agent CHỈ ĐỌC, kiểm xem bộ kiểm thử đã bám theo phần mã vừa thay đổi chưa; chạy trong ngữ cảnh sạch để khỏi bị thiên lệch. Từ khoá: test coverage audit. |
-| `agent worker` | agent | Mac | [Lập trình] Agent thợ chính: thực hiện một việc trọn gói — viết mã, tự kiểm trước, xác minh và chuẩn bị commit. Từ khoá: worker agent. |
-| `/handoff-to-claude` | lệnh | Mac | [Lập trình] Sinh câu lệnh giao việc cho Claude Code. Từ khoá: handoff to Claude. |
-| `/plan-with-cc` | lệnh | Mac | [Lập trình] Lập kế hoạch — phối hợp với Claude Code để chia nhỏ công việc. Từ khoá: plan with CC. |
-| `/project-overview` | lệnh | Mac | [Lập trình] Nắm nhanh bức tranh tổng thể của dự án. Từ khoá: project overview. |
-| `/review-cc-work` | lệnh | Mac | [Lập trình] Rà soát việc Claude Code đã làm rồi bàn giao lại kèm chỉ dẫn duyệt hoặc sửa. Từ khoá: review CC work. |
-| `/start-session` | lệnh | Mac | [Lập trình] Bắt đầu phiên làm việc: nắm tình hình → lập kế hoạch → giao việc cho Claude Code. Từ khoá: start session. |
-| `/claude-code-harness:agent-browser` | kỹ năng | Mac | [Lập trình] Điều khiển trình duyệt tự động: mở trang, điền biểu mẫu, chụp màn hình, thu thập dữ liệu. Từ khoá: browser automation. |
-| `/claude-code-harness:breezing` | kỹ năng | Mac | [Lập trình] Chế độ chạy theo NHÓM — tên gọi cũ tương đương harness-work có điều phối nhiều agent. Từ khoá: team execution. |
-| `/claude-code-harness:cc-update-review` | kỹ năng | Mac | [Lập trình] Chốt chất lượng khi tích hợp bản cập nhật Claude/Codex; bắt trường hợp chỉ thêm tài liệu mà chưa có mã thật. Từ khoá: update review. |
-| `/claude-code-harness:ci` | kỹ năng | Mac | [Lập trình] Chữa cháy CI: build đỏ, test hỏng, pipeline lỗi. Từ khoá: CI failure, build error. |
-| `/claude-code-harness:cursor-ask` | kỹ năng | Mac | [Lập trình] Hỏi Cursor ở chế độ CHỈ ĐỌC để điều tra, bàn thiết kế, phản biện — không cho sửa file. Từ khoá: cursor ask. |
-| `/claude-code-harness:cursor-do` | kỹ năng | Mac | [Lập trình] Giao MỘT việc có sửa file cho Cursor trong nhánh làm việc tách biệt rồi thu kết quả về. Từ khoá: cursor do. |
-| `/claude-code-harness:cursor-review` | kỹ năng | Mac | [Lập trình] Nhờ Cursor rà soát như ý kiến thứ hai; kết luận cuối vẫn thuộc về bên chính. Từ khoá: cursor review. |
-| `/claude-code-harness:cursor-setup` | kỹ năng | Mac | [Lập trình] Cài và kiểm tra nền Cursor cho harness. Từ khoá: cursor setup. |
-| `/claude-code-harness:failure-codifier` | kỹ năng | Mac | [Lập trình] Rút ra các kiểu lỗi LẶP LẠI từ những lần chạy nhiều agent, để lần sau tránh đúng vết cũ. Từ khoá: failure patterns. |
-| `/claude-code-harness:harness-accept` | kỹ năng | Mac | [Lập trình] Dựng trang HTML NGHIỆM THU cho người không rành kỹ thuật xem trước khi quyết định phát hành. Từ khoá: acceptance demo. |
-| `/claude-code-harness:harness-loop` | kỹ năng | Mac | [Lập trình] Chạy việc DÀI HƠI theo vòng lặp, tự hẹn giờ quay lại với ngữ cảnh mới. Dùng cho việc nhiều giờ. Từ khoá: harness loop. |
-| `/claude-code-harness:harness-plan` | kỹ năng | Mac | [Lập trình] Lập KẾ HOẠCH công việc có kiểm chứng, quản lý Plans.md và đồng bộ tiến độ. Dùng khi bắt đầu một hạng mục sửa hệ thống. Từ khoá: harness plan, Plans.md. |
-| `/claude-code-harness:harness-plan-brief` | kỹ năng | Mac | [Lập trình] Dựng trang HTML TÓM TẮT KẾ HOẠCH dễ đọc cho người không rành kỹ thuật, trước khi bắt tay làm. Từ khoá: plan brief. |
-| `/claude-code-harness:harness-progress` | kỹ năng | Mac | [Lập trình] Dựng trang HTML THEO DÕI TIẾN ĐỘ phiên làm việc để liếc nhanh. Từ khoá: progress tracker. |
-| `/claude-code-harness:harness-release` | kỹ năng | Mac | [Lập trình] Tự động hoá phát hành theo Keep a Changelog + GitHub, có một cổng xác nhận trước khi chạy. Từ khoá: harness release. |
-| `/claude-code-harness:harness-review` | kỹ năng | Mac | [Lập trình] RÀ SOÁT mã nguồn, kế hoạch và phạm vi từ nhiều góc; kiểm bảo mật và chất lượng. Từ khoá: harness review, code review. |
-| `/claude-code-harness:harness-setup` | kỹ năng | Mac | [Lập trình] Khởi tạo dự án, cài công cụ, cấu hình agent, dựng bộ nhớ và đồng bộ bản sao skill. Từ khoá: harness setup, init. |
-| `/claude-code-harness:harness-sync` | kỹ năng | Mac | [Lập trình] Đối chiếu Plans.md với mã thật, phát hiện lệch, cập nhật mốc và rút kinh nghiệm. Dùng khi hỏi 'đang làm tới đâu'. Từ khoá: harness sync, drift. |
-| `/claude-code-harness:harness-work` | kỹ năng | Mac | [Lập trình] THỰC THI các việc trong Plans.md, từ một việc lẻ tới chạy song song cả nhóm. Từ khoá: harness work, implement. |
-| `/claude-code-harness:japanese-writing-drafter` | kỹ năng | Mac | [Lập trình] Bắt lúc người dùng sửa cách diễn đạt TIẾNG NHẬT của agent, rồi ghi đề xuất luật văn phong vào proposals.jsonl chờ người duyệt — nơi DUY NHẤT ghi file đó, không đụng rules.jsonl. Dùng khi người dùng nói 表現を直して, 文体を直して, その言い方はN… |
-| `/claude-code-harness:maintenance` | kỹ năng | Mac | [Lập trình] Dọn dẹp và lưu trữ file: Plans.md phình to, nhật ký phiên, log cũ. Từ khoá: cleanup, archiving. |
-| `/claude-code-harness:memory` | kỹ năng | Mac | [Lập trình] Quản lý bộ nhớ dự án và tìm kiếm xuyên công cụ; giữ decisions.md và patterns.md. Từ khoá: memory, SSOT. |
-| `/claude-code-harness:session-send` | kỹ năng | Mac | [Lập trình] Gửi thông điệp liên phiên tới agent khác — dùng khi bác sĩ yêu cầu báo phiên khác, bàn giao phiên, hoặc "nói với agent kia". Từ khoá: session send, cross-session message. |
-
-### claude-science  (15)
+### claude-science  (22)
 
 | Gọi bằng | Loại | Máy | Làm gì |
 |---|---|---|---|
 | `agent reader` | agent | Mac | Reads one share of a large set of research texts and writes an answer for each. Has only Read and Write. Used only by the sci-core-read-many skill. |
 | `/claude-science:analysis` | kỹ năng | Mac | Open first, one step even in the quickest answer, for any number or verdict from research or technical data (readings, or a study's records, surveys or logs), typed or attached, however small: compute in its tools, not the shell. Skip it… |
+| `/claude-science:cell-map` | kỹ năng | Mac | Open this whenever a single-cell or single-nucleus RNA-seq analysis (h5ad, 10x, Seurat) names, clusters or compares cell types, before you answer, even if nobody asked for a map or you drew no UMAP, and when the person asks for an intera… |
 | `/claude-science:citation-check` | kỹ năng | Mac | Check that every reference cited in a draft or an answer, with or without a DOI or PMID, resolves to the paper it is said to be, and whether that paper was retracted or corrected. Use it when the person asks whether references are real, … |
 | `/claude-science:doctor` | kỹ năng | Mac | Claude Science's check-up page: whether it can run on this machine, and what it lacks |
 | `/claude-science:export` | kỹ năng | Mac | Export this analysis for a colleague as analysis/NAME/ in your project folder: README, notebook, log, package lock and output files |
+| `/claude-science:expression` | kỹ năng | Mac | Open this whenever an analysis tests many genes, proteins, peaks or metabolites between groups (any method: DESeq2, edgeR, limma, t-tests, pseudobulk, FindMarkers) or asks for pathways, on real, simulated or uploaded results, before you … |
 | `/claude-science:final` | kỹ năng | Mac | Make a report's last draft final, or say what stands in the way |
 | `/claude-science:report` | kỹ năng | Mac | Write a report of this analysis into reports/ in your project folder, every number footnoted to its cell or file |
+| `/claude-science:sci-core-data-animation` | kỹ năng | Mac | Open this whenever the data or simulation has positions, a field, or map regions over time and the user asks how it moves, spreads, or takes shape, or whether waves travel (cells closing a wound, heat in a part, a protein folding, an out… |
 | `/claude-science:sci-core-figure-composer` | kỹ năng | Mac | Composes one publication-grade multi-panel figure from a claim and its data, panel by panel, with an adversarial review loop. Use when: (1) the user asks for a multi-panel figure that makes one claim from their data, for a report or pape… |
 | `/claude-science:sci-core-figure-review` | kỹ năng | Mac | Reviews a paper''s current figures against its manuscript as a handling editor would, and reshapes the story the figures tell. Use when: (1) the user is writing or revising a paper and has a draft with a set of figures; (2) the user asks… |
 | `/claude-science:sci-core-figure-style` | kỹ năng | Mac | Applies correctness and legibility rules to a scientific or technical figure. Use when: (1) such a plot, chart, schematic or diagram is for a paper, report, poster or talk, or wanted in final form; (2) the user brings their own plot or i… |
 | `/claude-science:sci-core-grants-gov` | kỹ năng | Mac | Searches Grants.gov for US federal funding opportunities with their agencies, statuses and deadlines. Use when: (1) finding open, forecasted or past funding opportunities (NOFOs, FOAs) and their deadlines from NIH, NSF or another agency,… |
-| `/claude-science:sci-core-lit-review` | kỹ năng | Mac | Finds the papers on a scientific question in any field and says what they show, with every citation checked. Use when: (1) the original paper, who first showed something, a half-remembered paper, or a claim''s citation; (2) whether a pap… |
+| `/claude-science:sci-core-lit-review` | kỹ năng | Mac | Finds the papers on a scientific question in any field and says what they show, citations checked. Does any part of the message ask for published research: a reference, study, evidence or further reading; a measured value, estimate, data… |
 | `/claude-science:sci-core-pdf-explore` | kỹ năng | Mac | Parses an attached PDF once in Python to find the relevant pages, keep their text at hand, crop figures and query every page. Use when: (1) summarising or comparing sections of an attached paper, report or other long PDF; (2) finding whe… |
 | `/claude-science:sci-core-read-many` | kỹ năng | Mac | Open first when each of about 40 or more research texts must be read and judged by itself: screen, code, label, score, summarise or extract fields from abstracts, papers, database records, survey answers, field or lab reports or annotati… |
 | `/claude-science:sci-core-setup-help` | kỹ năng | Mac | Open first, before any web search, when the user asks how to set up or fix Claude Science itself: connecting their own computer, local files, GPU, server or cluster (Add compute, SSH, WSL, Modal), its sandbox or admin settings, or moving… |
-
-### meta-pipe  (14)
-
-| Gọi bằng | Loại | Máy | Làm gì |
-|---|---|---|---|
-| `/meta-pipe:brainstorm-topic` | kỹ năng | Mac | [Phân tích gộp — bước 0] Động não tương tác để tìm và gọt chủ đề phân tích gộp. Dùng khi chưa có chủ đề rõ, hoặc muốn thử nhiều hướng trước khi chốt câu hỏi. Từ khoá: brainstorm topic. |
-| `/meta-pipe:ma-agent-teams` | kỹ năng | Mac | [Phân tích gộp — điều phối] Lập đội agent cho dây chuyền phân tích gộp: tạo đội, sinh thành viên, quản danh sách việc và bàn giao giữa các chặng. Dùng cho đề tài lớn chạy nhiều chặng song song. Từ khoá: agent team orchestration. |
-| `/meta-pipe:ma-data-extraction` | kỹ năng | Mac | [Phân tích gộp — bước 5] Định nghĩa khung trích xuất, bóc dữ liệu từ toàn văn và lưu vào cơ sở dữ liệu có cấu trúc. Dùng khi chuyển từ thu thập toàn văn sang phân tích thống kê. Từ khoá: data extraction. |
-| `/meta-pipe:ma-end-to-end` | kỹ năng | Mac | [Phân tích gộp — điều phối] Chạy TRỌN dây chuyền phân tích gộp từ file TOPIC.txt tới bản thảo cuối và thư phản hồi phản biện. Dùng khi đã có chủ đề và muốn đi hết một mạch. LƯU Ý: đề tài chính thức của bác sĩ nên đi qua agent `dieu-phoi-… |
-| `/meta-pipe:ma-fulltext-management` | kỹ năng | Mac | [Phân tích gộp — bước 4] Thu thập và quản lý PDF toàn văn của các nghiên cứu được chọn, ghi vết nguồn gốc, chuẩn bị tài liệu cho khâu trích xuất. Dùng khi chuyển từ sàng lọc sang trích xuất dữ liệu. Từ khoá: fulltext management. |
-| `/meta-pipe:ma-manuscript-quarto` | kỹ năng | Mac | [Phân tích gộp — bước 8] Dựng và kết xuất bản thảo theo cấu trúc IMRaD bằng Quarto, nhúng sẵn hình và bảng. Dùng khi chuyển từ kết quả phân tích sang bản thảo. Từ khoá: Quarto, IMRaD manuscript. |
-| `/meta-pipe:ma-meta-analysis` | kỹ năng | Mac | [Phân tích gộp — bước 6] Chạy thống kê gộp bằng R (có renv): ước lượng hiệu ứng, tính không đồng nhất, chẩn đoán sai lệch công bố, xuất hình và bảng. Dùng khi đã trích xuất xong dữ liệu từ các nghiên cứu. Từ khoá: meta-analysis, R, renv. |
-| `/meta-pipe:ma-peer-review` | kỹ năng | Mac | [Phân tích gộp — bước 9] Đóng vai Phản biện 1 và Phản biện 2 cho bản thảo phân tích gộp: soi tính chặt chẽ, khả năng tái lập và tuân thủ chuẩn báo cáo. Dùng để tự thử trước khi nộp; KHÔNG thay bình duyệt độc lập thật (cổng G8). Từ khoá: … |
-| `/meta-pipe:ma-publication-quality` | kỹ năng | Mac | [Phân tích gộp — bước 7] Kiểm chất lượng mức tạp chí lớn: báo cáo PRISMA/MOOSE, chẩn đoán nâng cao (Hartung-Knapp, khoảng dự báo, phân tích ảnh hưởng), bảng GRADE Summary of Findings, rà khẳng định và đối chiếu chéo. Dùng khi chuẩn bị gó… |
-| `/meta-pipe:ma-screening-quality` | kỹ năng | Mac | [Phân tích gộp — bước 3] Sàng lọc tiêu đề và tóm tắt, áp tiêu chuẩn chọn/loại, đánh giá chất lượng và nguy cơ sai lệch. Dùng khi chọn nghiên cứu đủ điều kiện đưa vào gộp. Từ khoá: screening, risk of bias. |
-| `/meta-pipe:ma-search-bibliography` | kỹ năng | Mac | [Phân tích gộp — bước 2] Tìm y văn bằng Python (qua uv), truy vấn PubMed và các CSDL khác, khử trùng lặp, lưu thư mục tài liệu theo từng vòng tìm. Dùng khi dựng hoặc cập nhật kho chứng cứ. Từ khoá: literature search, PubMed. |
-| `/meta-pipe:ma-topic-intake` | kỹ năng | Mac | [Phân tích gộp — bước 1] Nhận chủ đề từ TOPIC.txt, chuyển thành đề cương PICO/PECO, xác định tiêu chuẩn chọn, kết cục và phạm vi tìm kiếm. Dùng khi khởi động một đề tài phân tích gộp mới. Từ khoá: topic intake, PICO. |
-| `/meta-pipe:module-management` | kỹ năng | Mac | [Phân tích gộp — bảo trì] Kiểm và cập nhật sổ đăng ký module của dây chuyền. Dùng sau khi thêm script hoặc tính năng mới, để tài liệu và tích hợp không bị lệch. Từ khoá: module registry. |
-| `/meta-pipe:post-to-discussion` | kỹ năng | Mac | [Phân tích gộp — chia sẻ] Đăng đề tài đã hoàn thành lên bảng Discussions của kho meta-pipe trên GitHub. Dùng khi muốn chia sẻ kết quả. LƯU Ý: đây là đăng CÔNG KHAI ra ngoài — kiểm kỹ không còn dữ liệu bệnh nhân hay thông tin định danh tr… |
-
-### pubmed-search  (10)
-
-| Gọi bằng | Loại | Máy | Làm gì |
-|---|---|---|---|
-| `/pubmed-search:pubmed-export-citations` | kỹ năng | Mac | [PubMed 7] Xuất danh mục trích dẫn ra RIS/BibTeX/EndNote/Zotero/Mendeley. Dùng khi chuyển kết quả tìm sang phần mềm quản lý tài liệu. Xuất xong nên chạy /kiem-trich-dan để xác minh PMID/DOI có thật và chưa bị rút. Từ khoá: xuất trích dẫn… |
-| `/pubmed-search:pubmed-fulltext-access` | kỹ năng | Mac | [PubMed 5] Lấy TOÀN VĂN hợp pháp — ưu tiên bản truy cập mở (PMC, Unpaywall), trích hình, gợi ý đường truy cập qua thư viện cơ sở. Chỉ lấy bản được phép; KHÔNG vượt tường phí. Từ khoá: toàn văn, tải PDF, truy cập mở, PMC, xin bài. |
-| `/pubmed-search:pubmed-gene-drug-research` | kỹ năng | Mac | [PubMed 8] Tra GENE, HOẠT CHẤT và BIẾN THỂ — search_gene, search_compound, search_clinvar (PubChem, ClinVar). Dùng cho câu hỏi dược lý/di truyền, ví dụ ý nghĩa lâm sàng của một biến thể. KHÔNG thay tư vấn di truyền. Từ khoá: gene, biến t… |
-| `/pubmed-search:pubmed-mcp-tools-reference` | kỹ năng | Mac | [PubMed 10] Tra cứu đầy đủ 45 công cụ của MCP pubmed-search — dùng khi không nhớ có công cụ nào hoặc muốn gọi thẳng một công cụ cụ thể. Từ khoá: danh sách công cụ, có những công cụ gì, tra cứu công cụ, tool reference. |
-| `/pubmed-search:pubmed-multi-source-search` | kỹ năng | Mac | [PubMed 4] Tìm ĐỒNG THỜI nhiều cơ sở dữ liệu — PubMed, Europe PMC, OpenAlex, CORE, Semantic Scholar. Dùng khi cần độ phủ rộng hơn PubMed đơn thuần, hoặc tìm bài ngoài y sinh (kinh tế y tế, khoa học xã hội). Từ khoá: đa nguồn, nhiều cơ sở… |
-| `/pubmed-search:pubmed-paper-exploration` | kỹ năng | Mac | [PubMed 6] Lần theo MỘT bài chốt để mở rộng — bài liên quan, bài trích dẫn nó, danh mục tham khảo của nó, cây trích dẫn. Dùng khi đã có một bài quan trọng và muốn tìm hết vùng lân cận (snowballing). Từ khoá: bài liên quan, ai trích dẫn b… |
-| `/pubmed-search:pubmed-pico-search` | kỹ năng | Mac | [PubMed 2] Tìm theo câu hỏi lâm sàng PICO — parse_pico tách P/I/C/O rồi dựng truy vấn chạy được. Dùng cho câu hỏi so sánh điều trị ("A có tốt hơn B không"). KHÁC agent cau-hoi-nghien-cuu: agent kia dựng câu hỏi cho ĐỀ TÀI (cổng G0), skil… |
-| `/pubmed-search:pubmed-quick-search` | kỹ năng | Mac | [PubMed 1] Tra y văn NHANH một câu hỏi qua unified_search — gộp kết quả nhiều nguồn, trả PMID/DOI. Dùng khi chỉ cần tìm nhanh vài bài, chưa cần chiến lược tìm bài bản. Từ khoá: tra y văn, tìm bài báo, tìm nhanh, search papers, PubMed. |
-| `/pubmed-search:pubmed-research-chronicle` | kỹ năng | Mac | [PubMed 9] Dựng BIÊN NIÊN một chủ đề — lĩnh vực tiến triển ra sao theo thời gian, mốc quan trọng, và có gì mới kể từ lần tra trước (lưu lại được, so được giữa các lần). Từ khoá: diễn tiến nghiên cứu, biên niên, mốc quan trọng, có gì mới,… |
-| `/pubmed-search:pubmed-systematic-search` | kỹ năng | Mac | [PubMed 3] Tìm HỆ THỐNG, đủ độ phủ cho tổng quan — generate_search_queries mở rộng MeSH và từ đồng nghĩa. Dùng ở bước tìm y văn của tổng quan hệ thống/phân tích gộp; chiến lược tìm phải ghi lại được để tái lặp (PRISMA). Từ khoá: tìm hệ t… |
+| `/claude-science:science-page` | kỹ năng | Mac | Puts claude.ai's own interactive science viewers into an artifact or HTML page that you write: proteins in 3D, molecules, sequence alignments, genome tracks, single-cell maps, differential expression, long tables, notebooks. Open this (1… |
+| `/claude-science:sketch-molecule` | kỹ năng | Mac | Gives the person a place to draw or sketch a molecule themselves. Open this when they ask where or how to draw one, ask for a sketcher, or offer to draw a structure for you. Skip it where they want you to draw it. |
+| `/claude-science:tex-packages` | kỹ năng | Mac | Open before you send a LaTeX file (.tex: a paper, thesis, slides, letter) that you wrote or changed, or that the person asked for, or wants to open, see or edit here: one quick command that claude.ai's LaTeX page needs, run last, when th… |
+| `/claude-science:tex-to-pdf` | kỹ năng | Mac | Open before you compile a LaTeX paper, thesis or slides with any text or file that you didn't write (an upload, download, paste, template or class), even only to check an edit. |
 
 ### a38fa062-ebd3-48e0-9a0a-1875a6e94ad5  (7)
 
@@ -577,19 +517,6 @@
 | `/debug-plugins` | lệnh | Mac | [Hỗ trợ] Chẩn đoán vì sao một plugin hoặc skill không hoạt động như mong đợi. Từ khoá: plugin debug. |
 | `/claude-tag-troubleshoot:config-guide` | kỹ năng | Mac | [Hỗ trợ] Tài liệu tra cứu cách cấu hình các agent @Claude. Từ khoá: config guide. |
 | `/claude-tag-troubleshoot:debug-plugins` | kỹ năng | Mac | [Hỗ trợ] Chẩn đoán vì sao một plugin hoặc skill không hoạt động như mong đợi. Từ khoá: plugin debug. |
-
-### cochrane  (2)
-
-| Gọi bằng | Loại | Máy | Làm gì |
-|---|---|---|---|
-| `/cochrane` | lệnh | Mac | Search the Cochrane Library and summarise the top systematic reviews for a question. |
-| `/cochrane:cochrane` | kỹ năng | Mac | Use when answering clinical/health evidence questions or asked about systematic reviews, randomised trials, or "what does Cochrane say" — searches the Cochrane Library and fetches review/trial details. |
-
-### humanizer  (1)
-
-| Gọi bằng | Loại | Máy | Làm gì |
-|---|---|---|---|
-| `/humanizer:humanizer` | kỹ năng | Mac | [Viết lách] Xoá dấu vết văn phong máy trong một đoạn văn bản. Dùng khi biên tập bài viết cho tự nhiên hơn. Từ khoá: humanizer, AI-generated writing. |
 
 ### 94f9f849-9134-41a1-a321-c4df6c433a1c  (1)
 

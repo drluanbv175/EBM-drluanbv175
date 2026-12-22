@@ -30,10 +30,15 @@ nghĩa là mọi chốt phía sau đo trên cấu hình rỗng.
 """
 from __future__ import annotations
 
+import importlib.util
 import json
 from pathlib import Path
 
-GOC = Path.home() / ".claude"
+_spec = importlib.util.spec_from_file_location("thu_muc_claude", Path(__file__).resolve().with_name("thu_muc_claude.py"))
+_tmc = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_tmc)
+
+GOC = _tmc.thu_muc_cau_hinh()   # thư mục cấu hình ĐANG DÙNG (22/12/2026: máy Mac dùng ~/.claude-sach)
 # Thứ tự = thứ tự ĐÈ: file sau đè file trước (khớp cách Claude Code gộp).
 TEN_FILE = ("settings.json", "settings.local.json")
 

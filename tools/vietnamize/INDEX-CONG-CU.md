@@ -2,7 +2,7 @@
 
 > Sinh tự động bằng `tools/vietnamize/build_trang_tra_cuu.py`. KHÔNG sửa tay.
 
-**356 công cụ** (đã gộp bản trùng giữa các plugin cùng nội dung).
+**307 công cụ** (đã gộp bản trùng giữa các plugin cùng nội dung).
 Nhãn máy: **[W]** chỉ Windows · **[M]** chỉ Mac · không ghi = chạy được cả hai.
 
 ## Cách dùng index này
@@ -50,12 +50,8 @@ Nhãn máy: **[W]** chỉ Windows · **[M]** chỉ Mac · không ghi = chạy đ
 | Vẽ hình đạt chuẩn đăng bài | `/ve-hinh-bai-bao` |
 | Gọt tiếng Anh học thuật trước khi nộp | `/got-tieng-anh` |
 | Không biết dùng gì → hỏi hệ thống | `/cong-cu-gi <việc cần làm>` |
-| Lập kế hoạch sprint cho repo code (harness) | `/claude-code-harness:harness-plan` |
-| Chạy một task theo hợp đồng harness (TDD) | `/claude-code-harness:harness-work` |
-| Rà lại việc harness vừa làm trước khi chốt | `/claude-code-harness:harness-review` |
-| Đồng bộ cấu hình harness.toml sang file plugin | `/claude-code-harness:harness-sync` |
 
-## ebm-agents  (64 mục — liệt kê đủ)
+## ebm-agents  (67 mục — liệt kê đủ)
 
 - `agent an-toan-nghien-cuu` [M] — An toàn người tham gia trong nghiên cứu CAN THIỆP — cảnh giác dược (AE/SAE), định nghĩa & phân độ biến cố…
 - `agent bien-so-nghien-cuu` [M] — Đặc tả bộ BIẾN SỐ nghiên cứu đủ–đúng chuẩn theo câu hỏi/PICO/kết cục và thiết kế (RCT, cohort, case-control, cắt ngang…
@@ -65,6 +61,7 @@ Nhãn máy: **[W]** chỉ Windows · **[M]** chỉ Mac · không ghi = chạy đ
 - `agent cham-soc-giam-nhe` [M] — Chăm sóc GIẢM NHẸ/cuối đời ngoại trú: kiểm soát triệu chứng bệnh nặng (đau bậc WHO, khó thở, buồn nôn, táo bón, mê sảng, lo âu…
 - `agent chan-doan-xac-suat` [M] — Suy luận chẩn đoán theo Bayes tại điểm khám: xác suất tiền nghiệm → LR+/LR− → hậu nghiệm → ngưỡng test–treat (không làm gì / test…
 - `agent co-mau-nghien-cuu` [M] — Tính CỠ MẪU/POWER trước khi thu dữ liệu (cổng G3): nhận diện thiết kế (RCT song song/bắt chéo, cohort, case-control, cắt ngang…
+- `agent co-van-tac-gia` [M] — Cố vấn tác giả khoa học (Author Advisor) — tư vấn quyền tác giả và liêm chính công bố từ khi lập nhóm (G1) tới khi nộp (G9): thoả…
 - `agent cong-cu-do-luong` [M] — Phát triển & KIỂM ĐỊNH CÔNG CỤ ĐO LƯỜNG (bộ câu hỏi, thang đo, PROM) theo COSMIN: dịch–thích nghi văn hoá chéo, EFA/CFA…
 - `agent dao-duc-dang-ky` [M] — Sản xuất hồ sơ đạo đức và đăng ký nghiên cứu TRƯỚC khi thu thập dữ liệu (cổng G2)…
 - `agent dau-man-tinh` [M] — Quản lý ĐAU MẠN TÍNH ngoại trú (> 3 tháng, không do ung thư tiến triển cấp): phân loại theo cơ chế, thang đã kiểm định (NRS, BPI…
@@ -99,6 +96,7 @@ Nhãn máy: **[W]** chỉ Windows · **[M]** chỉ Mac · không ghi = chạy đ
 - `agent mo-hinh-tien-luong` [M] — Phát triển và KIỂM ĐỊNH MÔ HÌNH TIÊN LƯỢNG/CHẨN ĐOÁN (clinical prediction model) cho nghiên cứu y khoa theo chuẩn TRIPOD+AI…
 - `agent nghien-cuu-dinh-tinh` [M] — Thiết kế & phân tích NGHIÊN CỨU ĐỊNH TÍNH & HỖN HỢP: chọn cách tiếp cận (hiện tượng học, grounded theory, phân tích chủ đề…
 - `agent nop-bai-phan-hoi` [M] — Nộp bài & phản hồi phản biện khi bản thảo sẵn sàng: chọn tạp chí đích (đúng phạm vi, chỉ mục uy tín, tránh predatory)…
+- `agent phan-bien-doc-lap` [M] — Phản biện độc lập (Independent Reviewer) — đọc bản thảo/đề cương như một phản biện ngoài của tạp chí: ngữ cảnh mới…
 - `agent phan-bien-tranh-bien` [M] — [Nghiên cứu] BÊN PHẢN BIỆN trong tranh biện hội đồng cổng G0–G10 — tìm phản đối MẠNH NHẤT, có căn cứ kiểm được…
 - `agent phan-tich-thong-ke` [M] — Phân tích thống kê SAU khi dữ liệu đã khóa — chạy đúng SAP đã khóa trên DB đã khóa, kiểm giả định…
 - `agent pico-lam-sang` [M] — Đặt câu hỏi lâm sàng PICO tại điểm khám — chuyển than phiền/bệnh cảnh thành câu hỏi PICO sắc…
@@ -114,6 +112,7 @@ Nhãn máy: **[W]** chỉ Windows · **[M]** chỉ Mac · không ghi = chạy đ
 - `agent thang-diem-nguy-co` [M] — Chọn ĐÚNG và áp dụng thang điểm nguy cơ đã kiểm định cho ca ngoại trú → nguy cơ tuyệt đối + ngưỡng hành động (Cổng A): CHA₂DS₂-VAS…
 - `agent theo-doi-benh-man` [M] — Kế hoạch THEO DÕI DÀI HẠN & điều trị theo đích (treat-to-target) cho bệnh mạn ngoại trú (ĐTĐ, THA, lipid, COPD/hen…
 - `agent thiet-ke-nghien-cuu` [M] — Thiết kế nghiên cứu y khoa TRƯỚC khi có dữ liệu — chọn thiết kế phù hợp, kiểm soát sai lệch…
+- `agent thong-ke-vien-phan-bien` [M] — Thống kê viên phản biện (Statistical Reviewer) — rà thống kê ĐỘC LẬP với người làm phân tích cho đề cương, cỡ mẫu (G3), SAP (G4)…
 - `agent thu-thu-tai-lieu` [M] — Tìm y văn & dựng/soát tài liệu tham khảo cho nghiên cứu: PICO → chiến lược tìm (từ khoá, MeSH…
 - `agent tong-quan-y-van` [M] — Thực hiện tổng quan y văn có hệ thống cho một câu hỏi nghiên cứu (PICO/PECO). Dùng khi cần rà soát bằng chứng theo PRISMA…
 - `agent tra-cuu-chung-cu` [M] — Tra cứu chứng cứ y khoa cho MỘT câu hỏi lâm sàng (PICO). Dùng khi cần tìm bằng chứng tốt nhất + mới nhất để trả lời một thắc mắc t…
@@ -133,7 +132,7 @@ Nhãn máy: **[W]** chỉ Windows · **[M]** chỉ Mac · không ghi = chạy đ
 - `/dat-cau-hoi-nghien-cuu` [M] — Chuyển vấn đề lâm sàng thành câu hỏi PICO/PECO rõ, kèm kết cục và kiểm khả thi FINER (cổng G0)
 - `/de-cuong-thu-nghiem-lam-sang` [M] — Soạn đề cương thử nghiệm lâm sàng theo chuẩn quốc tế (SPIRIT/ICH-GCP)
 - `/dien-giai-so-lieu` [M] — Chuyển con số thống kê thành ý nghĩa lâm sàng, so với y văn — cầu nối sang phần Bàn luận
-- `/gop-tron-goi` [M] — Chạy TRỌN dây chuyền phân tích gộp meta-pipe: chủ đề → PICO → tìm → sàng lọc → trích xuất → thống kê → bản thảo
+- `/gop-tron-goi` [M] — Chạy TRỌN một phân tích gộp: chủ đề → PICO → tìm → sàng lọc → trích xuất → gộp → bản thảo
 - `/got-tieng-anh` [M] — Gọt tiếng Anh học thuật cho người không nói tiếng Anh bản ngữ, thống nhất thuật ngữ
 - `/in-to-dan-do` [M] — Sinh tờ dặn dò khổ A5 cho bệnh nhân — văn phong dễ hiểu, không thuật ngữ khó
 - `/kham-ca-benh` [M] — Khám một ca bệnh theo trọn 5 bước EBM — nêu cờ đỏ ngay, dừng ở Cổng A trước khi áp dụng cho bệnh nhân
@@ -223,34 +222,29 @@ Nhãn máy: **[W]** chỉ Windows · **[M]** chỉ Mac · không ghi = chạy đ
 - `/tuan-thu-dieu-tri` [M] — Sử dụng skill này khi cần đánh giá và cải thiện TUÂN THỦ ĐIỀU TRỊ (medication & treatment adherence) cho bệnh nhân ngoại trú…
 - `/venue-templates` [M] — Template LaTeX + yêu cầu định dạng cho các tạp chí/hội nghị khoa học lớn (Nature, Science, PLOS, Elsevier...), poster nghiên cứu…
 
-## Các nhóm còn lại (197 mục)
+## Các nhóm còn lại (145 mục)
 
 Không liệt kê đủ ở đây — dùng `grep` trên `DANH-MUC-CONG-CU.md` như hướng dẫn trên.
 
 | Nhóm | Số mục | Vài tên tiêu biểu |
 |---|---|---|
 | `anthropic-skills` | 58 | EBM-MASTER · algorithmic-art · alphafold2 · antifacts · boltz · borzoi |
-| `claude-code-harness` | 33 | advisor · agent-browser · breezing · cc-update-review · ci · cursor-ask |
-| `claude-science` | 15 | analysis · citation-check · doctor · export · final · reader |
-| `meta-pipe` | 14 | brainstorm-topic · ma-agent-teams · ma-data-extraction · ma-end-to-end · ma-fulltext-management · ma-manuscript-quarto |
+| `claude-science` | 22 | analysis · cell-map · citation-check · doctor · export · expression |
 | `healthcare` | 13 | clinical-note-extract-skill · contracts · doc-extract · documents-reader-cli · documents-reader-mcp · fhir |
-| `pubmed-search` | 10 | pubmed-export-citations · pubmed-fulltext-access · pubmed-gene-drug-research · pubmed-mcp-tools-reference · pubmed-multi-source-search · pubmed-paper-exploration |
 | `a38fa062-ebd3-48e0-9a0a-1875a6e94ad5` | 7 | defuddle · json-canvas · knap · obsidian-bases · obsidian-cli · obsidian-headless |
 | `bio-research` | 6 | instrument-data-to-allotrope · nextflow-development · scientific-problem-selection · scvi-tools · single-cell-rna-qc · start |
 | `c8d66619-8921-4ca6-9bfe-6aa306ae74cb` | 6 | fast-finder · old-man · question-monster · referee · release · translate-book |
 | `desktop-commander` | 6 | ai-tools-setup · computer-health-check · desktop-commander-overview · knowledge-base · obsidian-vault · terminal |
 | `pdf-viewer` | 5 | annotate · fill-form · open · sign · view-pdf |
-| `clinical-trial-protocol` | 3 | binder-gauntlet · clinical-trial-forecast · clinical-trial-protocol-skill |
+| `clinical-trial-protocol` | 4 | asset-comps · binder-gauntlet · clinical-trial-forecast · clinical-trial-protocol-skill |
 | `claude-tag-troubleshoot` | 3 | config-guide · debug-plugins · debug-plugins |
 | `cowork-plugin-management` | 2 | cowork-plugin-customizer · create-cowork-plugin |
-| `cochrane` | 2 | cochrane · cochrane |
 | `498fad65-201a-4cfe-8bf1-5b9f28aadfac` | 1 | search |
 | `94f9f849-9134-41a1-a321-c4df6c433a1c` | 1 | paper-search |
 | `be6e8fbe-8341-4e2f-8997-3a50dc80bfab` | 1 | redpine-search |
 | `citation-management-kdense` | 1 | citation-management-kdense |
 | `ebm-master` | 1 | ebm-master |
 | `google-drive` | 1 | google-drive-api |
-| `humanizer` | 1 | humanizer |
 | `literature-review-kdense` | 1 | literature-review-kdense |
 | `nghien-cuu-ebm-tong-hop` | 1 | nghien-cuu-ebm-tong-hop |
 | `paper-lookup-kdense` | 1 | paper-lookup-kdense |

@@ -16,6 +16,10 @@ PHẠM VI: chỉ các tác vụ PHẢI hoạt động theo `sync/lich-nen-ky-von
   • chua_tao  — có nguồn, không có bản chạy ⇒ tạo tác vụ trong app là việc của bác sĩ (máy KHÔNG tự tạo/xoá tác vụ).
   • cho_quyen — (14/11/2026) bản chạy tụt hậu NHƯNG lệnh của SKILL mới chưa được phép trên máy (`quyen_lich_nen --tac-vu`
                 chưa 🟢) ⇒ GIỮ bản chạy cũ, KHÔNG chép; việc của bác sĩ: `python3 tools/quyen_lich_nen.py --ap-dung`.
+  • mat_tep   — (22/12/2026) tác vụ ĐANG BẬT trong sổ app nhưng tệp SKILL.md mà app trỏ tới không có trên đĩa ⇒ `--ap-dung` chép
+                nguồn vào ĐÚNG đường dẫn đó (tệp đang vắng nên không ghi đè gì; tác vụ đã có sẵn trong app nên không phải «tạo tác
+                vụ»). Gốc: 20/12/2026 đổi thư mục cấu hình, app trỏ sang thư mục mới trống ⇒ cả ba tác vụ Chủ nhật
+                «task_file_missing». Vẫn qua cổng quyền như `tut_hau`.
 Không có thư mục bản chạy (Cloud, máy chưa cài app) ⇒ ⚪ không đo được, mã 0 — không báo đỏ giả.
 
 CỔNG QUYỀN TRƯỚC KHI CHÉP (đính chính PR #339, 14/11/2026): hook SessionStart gọi `tu_sua_chua --ap-dung` — bước tua nhanh
@@ -129,14 +133,25 @@ def cong_quyen(repo: Path, ma: str, nen_tang: str | None = None) -> tuple[str, l
     return "du", []
 
 
-def phan_loai(repo: Path, ban_chay: Path, nen_tang: str | None = None) -> dict[str, str]:
-    """{id tác vụ: khop · tut_hau · cho_quyen · khac_rieng · chua_tao · thieu_nguon · khong_do_duoc}."""
+def tep_app_vang() -> dict[str, list[Path]]:
+    """{mã: [đường dẫn SKILL.md mà sổ app trỏ tới nhưng KHÔNG có trên đĩa]} của tác vụ đang bật định kỳ (22/12/2026)."""
+    sp = importlib.util.spec_from_file_location("_dbtvl_kiem_lich_nen", Path(__file__).resolve().parent / "kiem_lich_nen.py")
+    mod = importlib.util.module_from_spec(sp)
+    sp.loader.exec_module(mod)
+    return {ma: vang for ma, tt in mod.so_luot_app().items() if (vang := [Path(t) for t in tt["tep"] if not Path(t).is_file()])}
+
+
+def phan_loai(repo: Path, ban_chay: Path, nen_tang: str | None = None, vang: dict[str, list[Path]] | None = None) -> dict[str, str]:
+    """{id tác vụ: khop · tut_hau · mat_tep · cho_quyen · khac_rieng · chua_tao · thieu_nguon · khong_do_duoc}. `vang`: xem
+    `tep_app_vang` (không truyền ⇒ không xét mất tệp)."""
     ra: dict[str, str] = {}
     for ma in tac_vu_ky_vong(repo):
         nguon = repo / "sync" / "scheduled-tasks" / ma / "SKILL.md"
         dich = ban_chay / ma / "SKILL.md"
         if not nguon.exists():
             ra[ma] = "thieu_nguon"
+        elif (vang or {}).get(ma):
+            ra[ma] = "mat_tep"
         elif not dich.exists():
             ra[ma] = "chua_tao"
         elif _chuan(dich.read_bytes()) == _chuan(nguon.read_bytes()):
@@ -147,8 +162,27 @@ def phan_loai(repo: Path, ban_chay: Path, nen_tang: str | None = None) -> dict[s
                 ra[ma] = "khong_do_duoc"
             else:
                 ra[ma] = "tut_hau" if _chuan(dich.read_bytes()) in {_chuan(b) for b in cu} else "khac_rieng"
-        if ra[ma] == "tut_hau" and cong_quyen(repo, ma, nen_tang)[0] in ("thieu", "khong_do"):
+        if ra[ma] in ("tut_hau", "mat_tep") and cong_quyen(repo, ma, nen_tang)[0] in ("thieu", "khong_do"):
             ra[ma] = "cho_quyen"
+    return ra
+
+
+def khoi_phuc_tep(repo: Path, loai: dict[str, str], vang: dict[str, list[Path]], nen_tang: str | None = None) -> list[str]:
+    """Chép nguồn git vào đúng đường dẫn app đang trỏ tới mà tệp vắng (mức `mat_tep`). Kiểm lại NGAY trước khi ghi: quyền chưa 🟢
+    ⇒ không chép; tệp vừa xuất hiện (app/đồng bộ vừa ghi) ⇒ không ghi đè."""
+    ra = []
+    for ma in (m for m, v in loai.items() if v == "mat_tep"):
+        if cong_quyen(repo, ma, nen_tang)[0] in ("thieu", "khong_do"):
+            continue
+        nguon = (repo / "sync" / "scheduled-tasks" / ma / "SKILL.md").read_bytes()
+        for tep in vang.get(ma, []):
+            tep.parent.mkdir(parents=True, exist_ok=True)
+            try:
+                with tep.open("xb") as f:
+                    f.write(nguon)
+            except FileExistsError:
+                continue
+            ra.append(ma)
     return ra
 
 
@@ -170,6 +204,7 @@ def ap_dung(repo: Path, ban_chay: Path, loai: dict[str, str], nen_tang: str | No
 
 _NHAN = {
     "tut_hau": "🟡 tụt hậu nguồn git (tự chép được, --ap-dung)",
+    "mat_tep": "🔴 app trỏ tới SKILL.md không có trên đĩa — kỳ kế không khởi động được (tự chép được, --ap-dung)",
     "cho_quyen": ("👤 tụt hậu nhưng GIỮ bản chạy cũ — lệnh của SKILL mới chưa được phép (hoặc không đo được quyền) trên máy; "
                   "chép vào thì lượt lịch bị cắt ngang: bác sĩ chạy python3 tools/quyen_lich_nen.py --ap-dung, phiên sau tự chép"),
     "khac_rieng": "🔴 bản chạy có sửa riêng — KHÔNG chép đè, cần bác sĩ xem",
@@ -187,16 +222,25 @@ def main() -> int:
     a = ap.parse_args()
 
     ban_chay = thu_muc_ban_chay()
-    if not ban_chay.is_dir():
+    try:
+        vang = tep_app_vang()
+    except Exception as e:  # noqa: BLE001 — kiểm thêm: hỏng thì nói ra, không làm sập việc đồng bộ chính
+        vang = {}
+        print(f"⚪ không đối chiếu được sổ tác vụ của app ({type(e).__name__})")
+    if not ban_chay.is_dir() and not vang:
         if not a.im_khi_on:
             print(f"⚪ Không có thư mục tác vụ lịch của app ({ban_chay}) — máy này không chạy tác vụ lịch, không đo được.")
         return 0
-    loai = phan_loai(REPO, ban_chay)
+    loai = phan_loai(REPO, ban_chay, vang=vang)
     if a.ap_dung:
+        da_cuu = khoi_phuc_tep(REPO, loai, vang)
+        if da_cuu:
+            print(f"✓ Đã chép lại tệp quy trình mà app đang thiếu: {', '.join(da_cuu)}")
+            vang = tep_app_vang()
         da_chep, sao_luu = ap_dung(REPO, ban_chay, loai)
         if da_chep:
             print(f"✓ Đã chép nguồn → bản chạy: {', '.join(da_chep)} (sao lưu: {sao_luu})")
-        loai = phan_loai(REPO, ban_chay)
+        loai = phan_loai(REPO, ban_chay, vang=vang)
 
     # cho_quyen là việc của BÁC SĨ (áp quyền), không phải việc máy tự sửa: chỉ làm `--can-bac-si` đỏ — để bước sửa của
     # tu_sua_chua không chạy lại vô ích mỗi phiên rồi báo «chưa sửa được».
@@ -214,7 +258,7 @@ def main() -> int:
         print(f"🟢 {len(loai)}/{len(loai)} tác vụ kỳ vọng khớp nguồn git.")
     if a.can_bac_si:
         return 1 if any(v in viec_bac_si for v in loai.values()) else 0
-    return 1 if any(v == "tut_hau" for v in loai.values()) else 0
+    return 1 if any(v in ("tut_hau", "mat_tep") for v in loai.values()) else 0
 
 
 if __name__ == "__main__":

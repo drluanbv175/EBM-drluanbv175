@@ -118,7 +118,7 @@ Sau khi ký, sổ cái được niêm phong — sửa tay file sổ cái sẽ l�
 | 9 | Viết bản thảo | `/viet-bai-bao` |
 | 10 | Từ bước 20 của lộ trình A trở đi | như trên |
 
-> Chạy trọn một mạch: `/gop-tron-goi <chủ đề>`. Nhưng dây chuyền meta-pipe **không có
+> Chạy trọn một mạch: `/gop-tron-goi <chủ đề>`. Nhưng chuỗi này **không có
 > cổng G0–G10**; đề tài định nộp tạp chí nên đi lộ trình có cổng.
 
 ---

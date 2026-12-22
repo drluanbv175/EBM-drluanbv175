@@ -45,6 +45,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from doc_settings import doc_settings as _doc_settings  # noqa: E402
+from thu_muc_claude import chua_cai_plugin_rieng, plugin_tai_khoan, thu_muc_cau_hinh  # noqa: E402
 
 for _s in (sys.stdout, sys.stderr):
     try:
@@ -96,8 +97,9 @@ def _resolve_repo_root(start_dir: Path | None = None) -> Path:
 
 HOME = Path.home()
 REPO = _resolve_repo_root()
-REG = HOME / ".claude/plugins/installed_plugins.json"
-SETTINGS = HOME / ".claude/settings.json"
+GOC_CLAUDE = thu_muc_cau_hinh(HOME)
+REG = GOC_CLAUDE / "plugins/installed_plugins.json"
+SETTINGS = GOC_CLAUDE / "settings.json"
 MOC = REPO / "tools/moc_chuan_plugin.json"
 SO_KHAI = REPO / "sync/plugin-manifest.json"
 
@@ -219,21 +221,26 @@ def tao_so_khai(hien: dict, may: str) -> dict:
     }
 
 
-def doi_chieu(hien: dict, so_khai: dict, may: str) -> tuple[list[str], list[str], list[str]]:
-    """So kho thật với sổ khai. Trả (đỏ, vàng, xanh-thông-tin)."""
+def doi_chieu(hien: dict, so_khai: dict, may: str, kho_moi: bool = False) -> tuple[list[str], list[str], list[str]]:
+    """So kho thật với sổ khai. Trả (đỏ, vàng, xanh-thông-tin).
+
+    `kho_moi` = máy đã đổi thư mục cấu hình, chưa cài plugin riêng nào ở đó ⇒ các plugin «cần» gộp MỘT dòng nhắc."""
     do: list[str] = []
     vang: list[str] = []
     tin: list[str] = []
     khai = so_khai.get("plugin", {})
 
     chua_xac_nhan = 0
+    chua_cai: list[str] = []
     for khoa, m in sorted(khai.items()):
         can = m.get("can_o_may") or []
         co = khoa in hien and hien[khoa]["bat"]
         chac = bool(m.get("da_xac_nhan"))
         if not chac:
             chua_xac_nhan += 1
-        if may in can and not co:
+        if may in can and not co and kho_moi and not hien:
+            chua_cai.append(khoa.split("@")[0])
+        elif may in can and not co:
             if khoa in hien and hien[khoa]["khai_tat_ro"]:
                 loi = (f"{khoa}: sổ khai nói CẦN ở {may} nhưng enabledPlugins đang "
                        f"ghi rõ false — sổ khai và cấu hình máy MÂU THUẪN")
@@ -255,6 +262,9 @@ def doi_chieu(hien: dict, so_khai: dict, may: str) -> tuple[list[str], list[str]
         elif may not in can and co:
             vang.append(f"{khoa}: có trên {may} nhưng sổ khai không đòi — "
                         f"bổ sung vào sổ nếu đây là chủ ý")
+    if chua_cai:
+        vang.append(f"cấu hình đang dùng ({GOC_CLAUDE}) chưa cài plugin riêng nào, sổ khai nói CẦN ở {may} {len(chua_cai)}: "
+                    f"{', '.join(chua_cai)}. Cài lại vào cấu hình này, hoặc bỏ {may} khỏi `can_o_may` nếu đã thôi dùng")
     if chua_xac_nhan:
         tin.append(f"{chua_xac_nhan}/{len(khai)} mục trong sổ khai CHƯA xác nhận "
                    f"(`da_xac_nhan: false`) — đang suy từ hiện trạng lúc dựng sổ, "
@@ -304,7 +314,7 @@ def main() -> int:
               file=sys.stderr)
         return 1
 
-    do, vang, tin = doi_chieu(hien, so_khai, may)
+    do, vang, tin = doi_chieu(hien, so_khai, may, chua_cai_plugin_rieng(HOME))
     verdict = "🔴" if do else ("🟡" if vang else "🟢")
 
     if args.json:
@@ -317,8 +327,9 @@ def main() -> int:
         return 0
 
     bat = [k for k, v in hien.items() if v["bat"]]
-    print(f"{verdict} KHO PLUGIN ({may}): {len(bat)} plugin đang bật, "
-          f"{sum(hien[k]['so_skill'] for k in bat)} skill trên đĩa")
+    tk = plugin_tai_khoan(GOC_CLAUDE)
+    print(f"{verdict} KHO PLUGIN ({may}): {len(bat)} plugin cài riêng đang bật, "
+          f"{sum(hien[k]['so_skill'] for k in bat)} skill trên đĩa · {len(tk)} plugin tài khoản")
     for nhan, muc, dau in (("🔴 TRÔI DẠT / MÂU THUẪN SỔ KHAI", do, "•"),
                            ("🟡 Cần để ý", vang, "•"),
                            ("ℹ Ghi chú", tin, "·")):

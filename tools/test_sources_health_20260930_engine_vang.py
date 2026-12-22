@@ -25,8 +25,9 @@ GOC = Path(__file__).resolve().parents[1]
 RW = {"id": "SRC-003", "name": "Retraction Watch DB ngoại tuyến", "status": "active", "access": "file",
       "scan_frequency": "monthly", "endpoint_or_url": "medical-ebm-automation/data/retraction_watch/",
       "last_success_at": "2026-09-20"}
+# `last_success_at` hôm nay: từ 22/12/2026 nguồn active có nhịp mà chưa có mốc chạy là QUÁ HẠN — ca ở đây đo chuyện khác.
 API = {"id": "SRC-004", "name": "Crossref", "status": "active", "access": "api", "scan_frequency": "weekly",
-       "endpoint_or_url": "https://api.crossref.org/"}
+       "endpoint_or_url": "https://api.crossref.org/", "last_success_at": time.strftime("%Y-%m-%d")}
 
 
 def _nap():

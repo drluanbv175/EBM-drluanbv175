@@ -77,8 +77,10 @@ OWNER = {
     "tuan": {
         "script": PROJ / "scripts/weekly_safety.sh",
         "log": PROJ / "data/archive/launchd_weekly.log",
-        "han_ngay": 10,          # chu kỳ tuần, nới 3 ngày
-        "ten": "giám sát an toàn thuốc hằng tuần",
+        # Nhịp TUẦN từ 22/12/2026 (bác sĩ: «An toàn thuốc hằng tuần»; 13/11–22/12 là nhịp tháng, 35 ngày). PHẢI bằng
+        # `kiem_do_tuoi_chung_cu.HAN_AN_TOAN_NGAY`: hai số lệch thì hook báo quá hạn mà lưới chạy bù không phóng, hoặc ngược lại.
+        "han_ngay": 10,
+        "ten": "giám sát an toàn thuốc",
     },
     "thang": {
         "script": PROJ / "scripts/monthly_update.sh",

@@ -107,7 +107,7 @@ def test_tac_vu_giam_sat_guideline_da_bo_theo_bac_si_20261113():
     (công cụ `giam_sat_to_chuc.py` giữ để chạy tay). Logic dấu vết `file-ngay` vẫn được kiểm bằng fixture SO_9_TRAM ở trên."""
     # 14/11/2026 (việc I): đọc danh sách tác vụ đã bỏ từ NGUỒN DUY NHẤT `TAC_VU_LICH_DA_BO` (chốt doctrine #348) thay bộ ba
     # tên viết riêng ở đây — hai danh sách từng có thể trôi lệch (bỏ thêm tác vụ mà chỉ sửa một nơi). Mọi tên đã bỏ: không còn
-    # trong sổ kỳ vọng, không còn thư mục nguồn — trừ `goi-duyet-tuan-ebm` (còn là QUY TRÌNH tác vụ tháng đọc).
+    # trong sổ kỳ vọng, không còn thư mục nguồn (`goi-duyet-tuan-ebm` rời danh sách 22/12/2026: bác sĩ đưa lại nhịp tuần).
     import json
     V = _nap("vcra_kycu", "verify_claude_code_repo_alignment.py")
     so = json.loads((GOC / "sync" / "lich-nen-ky-vong.json").read_text(encoding="utf-8"))
@@ -115,5 +115,4 @@ def test_tac_vu_giam_sat_guideline_da_bo_theo_bac_si_20261113():
     assert {"giam-sat-9-tram-web-hoi-tuan", "giam-sat-acc-aha-quy", "kiem-thang-diem-quy"} <= da_bo  # lời bác sĩ 13/11
     for tid in sorted(da_bo):
         assert not [t for t in so["tac_vu"] if t["id"] == tid], tid
-        if tid != "goi-duyet-tuan-ebm":
-            assert not (GOC / "sync" / "scheduled-tasks" / tid).exists(), tid
+        assert not (GOC / "sync" / "scheduled-tasks" / tid).exists(), tid

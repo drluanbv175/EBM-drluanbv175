@@ -12,7 +12,9 @@ tháng hãy kiểm tra lại và gộp lại chỉ 1 tác vụ», «các tác v�
 và duyệt chứng cứ hãy gộp vào một tác vụ tháng» ⇒ đã bỏ các tác vụ lịch riêng `thu-thap-tuan-an-toan-thuoc`, `goi-duyet-tuan-ebm`,
 `cap-nhat-thang-thu-muc-endnote`, `giam-sat-9-tram-web-hoi-tuan`, `giam-sat-acc-aha-quy`; phần việc của ba tác vụ đầu nằm ở các
 bước dưới. Bộ thu thập dùng mốc lần chạy trước (watermark) và bộ quét dùng con trỏ tăng dần ⇒ chạy tháng KHÔNG bỏ sót khoảng
-giữa hai lượt, chỉ CHẬM hơn (tín hiệu an toàn thuốc tới tay bác sĩ chậm tới khoảng một tháng — quyết định của bác sĩ).
+giữa hai lượt. 22/12/2026 bác sĩ đưa lại NHỊP TUẦN cho an toàn thuốc và gói duyệt («An toàn thuốc hằng tuần…» · «Gói duyệt chứng cứ
+hằng tuần…») ⇒ tác vụ `goi-duyet-tuan-ebm` (thứ Hai 18:30) là chủ của hai việc đó; lượt tháng vẫn chạy bước 2 (chạy lại không trùng:
+mốc lần trước đã dịch) và chỉ dựng gói ở bước 5 khi tuần này chưa có gói.
 
 MỤC TIÊU MỖI LƯỢT (bác sĩ 16/12/2026, nguyên văn): «Tác vụ cập nhật EBM theo tháng,hãy đảm bảo việc cập nhật sẽ rà lại toàn bộ
 các vấn đề,khoảng trống sau đó hoàn thiện vá tất cả các khoảng trống và cập nhật các chứng cứ mới nhất áp dụng cho thực hành lâm
@@ -98,8 +100,10 @@ CÁC BƯỚC:
    Áp dụng đề xuất là việc của bác sĩ trong phiên có người: `python3 tools/ap_dung_de_xuat_watchlist.py --thu-muc-endnote --khoa
    _de_xuat_khoang_trong` (chạy khô) — lượt lịch không chạy lệnh đó. Mã thoát: 0 xong · 2 ⚪ KHÔNG ĐỐI CHIẾU ĐƯỢC (watchlist/ánh xạ
    không đọc được) · 3 không có dữ liệu. Mã khác 0 ⇒ ghi vào báo cáo bước 7.
-5. GÓI DUYỆT CHỨNG CỨ: dùng công cụ Read đọc `sync/scheduled-tasks/goi-duyet-tuan-ebm/SKILL.md` (QUY TRÌNH gói duyệt — không
-   còn là tác vụ lịch riêng) rồi làm TRỌN «QUY TRÌNH» 0–7, các mục «Bổ sung» và «BƯỚC CUỐI BẮT BUỘC» đúng như viết ở đó (đúng
+5. GÓI DUYỆT CHỨNG CỨ — chủ là tác vụ tuần `goi-duyet-tuan-ebm` (22/12/2026). Tuần ISO này đã có `queue/tuan-<ISO-week>.md`, hoặc
+   hôm nay là thứ Hai (tác vụ tuần chạy cùng giờ) ⇒ KHÔNG dựng gói thứ hai: đọc gói đó nếu đã có rồi chép tóm tắt vào 7 (b), nói rõ
+   «gói của tác vụ tuần». Chưa có gói (lượt tuần lỡ) ⇒ dùng công cụ Read đọc `sync/scheduled-tasks/goi-duyet-tuan-ebm/SKILL.md`, bỏ
+   qua phần A–B của nó (đã làm ở bước 0–2) rồi làm TRỌN «QUY TRÌNH» 0–7, các mục «Bổ sung» và «BƯỚC CUỐI BẮT BUỘC» đúng như viết ở đó (đúng
    lệnh, đúng luật cứng: ≤7 thẻ CANDIDATE, kiểm rút bài, đọc toàn văn, mẫu thẻ, hòm thư bác sĩ, gửi tệp). Gói xuất
    `queue/tuan-<ISO-week>.md` theo tuần chạy. Bỏ qua phần NỀN TẢNG của tệp đó (đã nói ở trên).
 6. `python3 tools/cap_nhat_thang_thu_muc_endnote.py --quet --toi-da 8 --hoan-thien --ghi` — phiếu theo thư mục EndNote (gọi Bash với

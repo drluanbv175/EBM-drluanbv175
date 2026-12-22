@@ -137,7 +137,7 @@ def test_cap_nhat_plugin_tay_ap_vi_bang_venv_scripts(tmp_path, monkeypatch):
         return 1, "gia"  # git clone «thất bại» ⇒ vòng lặp bỏ qua, đi thẳng tới bước Việt hoá
 
     monkeypatch.setattr(cn, "chay", _chay_gia)
-    monkeypatch.setattr(sys, "argv", ["cap_nhat_plugin_tay.py", "--chi", "meta-pipe"])
+    monkeypatch.setattr(sys, "argv", ["cap_nhat_plugin_tay.py", "--chi", "watermarks-remover"])
     cn.main()
     buoc_vi = [lenh for lenh in goi if any(str(x).endswith(("apply_vi.py", "verify_vi.py")) for x in lenh)]
     assert len(buoc_vi) == 2

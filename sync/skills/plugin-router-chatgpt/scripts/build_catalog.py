@@ -11,17 +11,15 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
 
-PLUGIN_IDS = (
-    "humanizer@humanizer",
-    "claude-code-harness@claude-code-harness-marketplace",
-    "meta-pipe@meta-pipe",
-    "pubmed-search@pubmed-search",
-)
+# 22/12/2026 (bác sĩ: «5 plugin chưa cài không có dùng và không cần thì loại bỏ cho tôi»): bốn plugin cuối đã gỡ. Bộ RỖNG
+# là trạng thái hợp lệ — hệ không còn plugin worker cài riêng, việc do agent/skill chủ làm. Khai lại plugin: thêm vào đây.
+PLUGIN_IDS = ()
 
 
 @dataclass(frozen=True)
@@ -64,7 +62,8 @@ def read_claude_code_cache_plugins(
     phép đọc không lệch nhau — không tự suy đường dẫn theo quy ước tên/phiên bản.
     """
 
-    installed_path = installed_path or Path.home() / ".claude/plugins/installed_plugins.json"
+    installed_path = installed_path or (
+        Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude") / "plugins/installed_plugins.json")
     try:
         payload = json.loads(installed_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
@@ -99,8 +98,10 @@ def read_claude_code_cache_plugins(
 
 
 def load_plugin_records() -> list[PluginRecord]:
-    """Đọc thẳng cache Claude Code (nguồn duy nhất từ 19/11/2026)."""
+    """Đọc thẳng cache Claude Code (nguồn duy nhất từ 19/11/2026); không khai plugin nào ⇒ không cần cache."""
 
+    if not PLUGIN_IDS:
+        return []
     return read_claude_code_cache_plugins()
 
 

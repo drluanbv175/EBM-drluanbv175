@@ -19,8 +19,11 @@
       ]
     },
     "goi-duyet-tuan-ebm": {
-      "_ghi_chu": "13/11/2026: không còn là tác vụ lịch riêng — QUY TRÌNH gói duyệt, chạy ở bước 5 của tác vụ tháng cap-nhat-thang-ebm. Khoá giữ tên thư mục để chốt BH173 vẫn đối chiếu lệnh trong SKILL quy trình với khai quyền.",
+      "_ghi_chu": "22/12/2026: lại là TÁC VỤ TUẦN (thứ Hai 18:30, bác sĩ: «An toàn thuốc hằng tuần…» · «Gói duyệt chứng cứ hằng tuần…»): phần A tiền kiểm, phần B weekly_safety.sh rồi QUY TRÌNH gói duyệt. Ba lệnh thêm (tiền kiểm, sync_safety_check, weekly_safety.sh) trùng quy tắc đã khai ở cap-nhat-thang-ebm nên máy đã áp quyền tháng thì không phải áp thêm. Tác vụ tháng vẫn đọc quy trình này ở bước 5 khi tuần đó chưa có gói.",
       "lenh": [
+        "python3 tools/quyen_lich_nen.py --tac-vu cap-nhat-thang-ebm,goi-duyet-tuan-ebm",
+        "python3 tools/sync_safety_check.py",
+        "bash medical-ebm-automation/scripts/weekly_safety.sh",
         "python3 tools/doc_ket_qua_rut_bai_kho.py",
         "python3 tools/tu_de_xuat_viec.py",
         "python3 tools/tu_de_xuat_viec.py --phai-sinh-cu",
@@ -130,6 +133,7 @@
         "python3 tools/sync_safety_check.py",
         "~/.ebm-venv/bin/python medical-ebm-automation/tools/governor_nghien_cuu.py hien-chuong",
         "~/.ebm-venv/bin/python medical-ebm-automation/tools/governor_nghien_cuu.py luot --ghi",
+        "python3 tools/tom_tat_de_tai_tuan.py",
         "~/.ebm-venv/bin/python medical-ebm-automation/tools/governor_nghien_cuu.py bao-cao"
       ],
       "khong_chay": ["python3 tools/quyen_lich_nen.py --ap-dung"],

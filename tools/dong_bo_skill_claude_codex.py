@@ -42,6 +42,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import lien_ket_da_nen as LK           # noqa: E402  (cần sau khi chỉnh sys.path)
+from thu_muc_claude import cac_thu_muc, thu_muc_cau_hinh  # noqa: E402
 
 for _s in (sys.stdout, sys.stderr):
     try:
@@ -224,7 +225,7 @@ def co_the_dung_cache_claude_code() -> bool:
     Chỉ hỏi NGUYÊN LIỆU tối thiểu (installed_plugins.json tồn tại) — không tự đoán nó
     còn ĐỦ plugin hay không, việc đó để build_catalog.py tự fail-closed nếu thiếu.
     """
-    return (Path.home() / ".claude/plugins/installed_plugins.json").is_file()
+    return (thu_muc_cau_hinh() / "plugins/installed_plugins.json").is_file()
 
 
 def _ten_may() -> str:
@@ -233,25 +234,31 @@ def _ten_may() -> str:
     return NM.ten_may()
 
 
-def plugin_id_router(script: Path) -> tuple[str, ...]:
-    """Danh sách plugin mà build_catalog.py đòi — đọc TĨNH hằng ``PLUGIN_IDS`` bằng ``ast``, không chạy mã của nó.
+def doc_plugin_ids(script: Path) -> tuple[str, ...] | None:
+    """Đọc TĨNH hằng ``PLUGIN_IDS`` của build_catalog.py bằng ``ast``, không chạy mã của nó.
 
-    Trả ``()`` khi không đọc được: không biết ≠ không thiếu — nơi gọi coi ``()`` là «không quyết được»
-    và KHÔNG bỏ qua gì (build_catalog.py vẫn chạy và tự fail-closed).
+    ``None`` = KHÔNG đọc được (không biết). ``()`` = khai RỖNG có chủ ý — hợp lệ từ 22/12/2026, khi bốn plugin cuối đã
+    gỡ theo bác sĩ. Hai trạng thái phải tách: gộp lại thì hoặc báo đỏ giả, hoặc che lúc hằng bị đổi thành biểu thức động.
     """
     try:
         cay = ast.parse(script.read_text(encoding="utf-8"))
     except (OSError, SyntaxError, UnicodeDecodeError, ValueError):
-        return ()
+        return None
     for nut in cay.body:
         if isinstance(nut, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "PLUGIN_IDS" for t in nut.targets):
             try:
                 gia_tri = ast.literal_eval(nut.value)
             except ValueError:
-                return ()
+                return None
             if isinstance(gia_tri, (tuple, list)) and all(isinstance(x, str) for x in gia_tri):
                 return tuple(gia_tri)
-    return ()
+    return None
+
+
+def plugin_id_router(script: Path) -> tuple[str, ...]:
+    """Danh sách plugin mà build_catalog.py đòi; ``()`` khi khai rỗng HOẶC không đọc được — cả hai đều không bỏ qua gì:
+    build_catalog.py vẫn chạy (khai rỗng thì dựng catalog rỗng, mã 0) và tự fail-closed."""
+    return doc_plugin_ids(script) or ()
 
 
 def plugin_thieu_tren_may(ids: tuple[str, ...]) -> list[str] | None:
@@ -260,7 +267,7 @@ def plugin_thieu_tren_may(ids: tuple[str, ...]) -> list[str] | None:
 
     ``None`` = không đọc được tệp (không biết) — nơi gọi KHÔNG được bỏ qua dựa trên ``None``.
     """
-    tep = Path.home() / ".claude/plugins/installed_plugins.json"
+    tep = thu_muc_cau_hinh() / "plugins/installed_plugins.json"
     try:
         payload = json.loads(tep.read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError, ValueError):
@@ -359,6 +366,7 @@ def rebuild_router(source_root: Path, quiet: bool) -> int:
         encoding="utf-8",
         errors="replace",
         timeout=120,
+        env={**os.environ, "CLAUDE_CONFIG_DIR": str(thu_muc_cau_hinh())},
     )
     if proc.returncode != 0 and quiet:
         print((proc.stderr or proc.stdout or "dựng catalog thất bại").strip(), file=sys.stderr)
@@ -449,8 +457,11 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--bo-qua-runtime", action="store_true", help="không đẩy sang Cowork runtime")
     parser.add_argument("--bo-qua-dong-goi", action="store_true", help="không dựng catalog/ZIP router")
     parser.add_argument("--source", type=Path, default=DEFAULT_SOURCE)
-    parser.add_argument("--claude-skills", type=Path, default=Path.home() / ".claude/skills")
-    return parser.parse_args()
+    parser.add_argument("--claude-skills", type=Path, default=None,
+                        help="mặc định: skills/ của thư mục cấu hình đang dùng, kèm ~/.claude cũ nếu còn")
+    a = parser.parse_args()
+    a.dich = (a.claude_skills,) if a.claude_skills else tuple(d / "skills" for d in cac_thu_muc())
+    return a
 
 
 def main() -> int:
@@ -461,12 +472,12 @@ def main() -> int:
         sources = skill_sources(args.source)
         results = [
             ensure_link(source, destination, args.ap_dung)
-            for destination in (args.claude_skills,)
+            for destination in args.dich
             for source in sources
         ]
         mo_coi = [
             item
-            for destination in (args.claude_skills,)
+            for destination in args.dich
             for item in don_lien_ket_mo_coi(args.source, destination, args.ap_dung)
         ]
     except (OSError, RuntimeError) as exc:
@@ -516,7 +527,7 @@ def main() -> int:
     final = 2 if 2 in codes else (1 if any(code != 0 for code in codes) else 0)
     if final == 0 and not args.im_khi_on:
         them = f"; đã chạy thêm: {', '.join(da_chay)}" if da_chay else ""
-        print(f"✓ Nối skill đạt: {len(sources)} skill × 2 runtime bằng {LK.kieu()}{them}")
+        print(f"✓ Nối skill đạt: {len(sources)} skill × {len(args.dich)} thư mục cấu hình bằng {LK.kieu()}{them}")
     elif not args.ap_dung and pending:
         print(f"⚠ Còn {len(pending)} liên kết cần tạo; chạy lại với --ap-dung.")
     return final

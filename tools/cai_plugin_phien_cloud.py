@@ -60,12 +60,16 @@ LOAI_HOP_LE = ("git", "thu-muc-phien", "git-thu-cong", "chua-ro")
 THOI_HAN_GIAY = 900  # aipoch chép 808 MB vào cache mất ~35 giây; trần rộng cho mạng chậm
 
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from thu_muc_claude import thu_muc_cau_hinh  # noqa: E402
+
+
 def _home() -> Path:
     return Path.home()
 
 
 def duong_plugins() -> Path:
-    return _home() / ".claude" / "plugins"
+    return thu_muc_cau_hinh(_home()) / "plugins"
 
 
 def la_phien_cloud() -> bool:

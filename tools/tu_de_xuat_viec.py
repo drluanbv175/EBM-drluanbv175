@@ -909,6 +909,38 @@ def giac_quan_nguon_hong_keo_dai(db: Path) -> list[tuple[int, str, str]]:
     return []
 
 
+def giac_quan_nguon_qua_han(sh=None, hom_nay: dt.date | None = None) -> list[tuple[int, str, str, str]]:
+    """Nguồn chứng cứ `active` mà quá hạn chưa quét — [(ưu tiên, nhãn, mô tả, lệnh)] (22/12/2026).
+
+    Vì sao: SRC-016/SRC-020 (cảnh báo thuốc, Bộ Y tế) im 43 ngày mà sổ vẫn «active khoẻ»; cảm biến «hỏng kéo dài» ở trên chỉ
+    thấy nguồn ĐƯỢC GỌI mà lỗi, không thấy nguồn không ai gọi. Luật và mốc lấy từ `tools/sources_health.py` (một nguồn sự thật).
+    CHỈ ĐỌC. Sổ hỏng hoặc cây không có dấu vết chạy thật ⇒ giác quan chết (⚪), KHÔNG phải «không nguồn nào quá hạn».
+    Gộp theo lệnh quét lại; có nguồn an toàn thuốc thì ưu tiên 1, còn lại 2."""
+    _SO_GIAC_QUAN["chay"] += 1
+    try:
+        if sh is None:
+            spec = _ilu_mea.spec_from_file_location("_sh_qua_han", REPO / "tools" / "sources_health.py")
+            sh = _ilu_mea.module_from_spec(spec)
+            spec.loader.exec_module(sh)
+        if sh.la_ban_sao_tran():
+            _ghi_chet(["", "nguồn quá hạn"], "cây này không có dấu vết chạy thật (bản sao git trần)")
+            return []
+        qua = sh.danh_sach_qua_han(json.loads(sh.SO.read_text(encoding="utf-8"))["sources"], hom_nay or dt.date.today())
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+        _ghi_chet(["", "nguồn quá hạn"], f"không đọc được sổ nguồn ({type(exc).__name__})")
+        return []
+    nhom: dict[str, list] = {}
+    for s, ly_do in qua:
+        nhom.setdefault(sh.lenh_chay_lai(s), []).append((s, ly_do))
+    ra = []
+    for lenh, ds in nhom.items():
+        thuoc = any("an toàn thuốc" in str(m) for s, _ in ds for m in s.get("domain") or [])
+        ten = " · ".join(f"{s['id']} {str(s.get('name', '')).split('—')[0].strip()[:34]} ({ly_do})" for s, ly_do in ds[:4])
+        them = f" · và {len(ds) - 4} nguồn nữa" if len(ds) > 4 else ""
+        ra.append((1 if thuoc else 2, "🛎", f"{len(ds)} nguồn chứng cứ QUÁ HẠN chưa quét: {ten}{them}", lenh))
+    return ra
+
+
 def giac_quan_url_chan_bot(dash_dir: Path) -> list[tuple[int, str, str]]:
     """URL miền chặn bot (vd www.fda.gov) đang được dashboard trích mà THIẾU/SẮP HẾT HẠN bằng chứng trình duyệt (02/10/2026).
 
@@ -1826,6 +1858,9 @@ def phan_loai_lich_nen(phat_hien: list[dict]) -> tuple[list[tuple[int, str, str,
             (p["uu"], "🤖", p["thong_diep"],
              "python3 tools/kiem_lich_nen.py  # khai sync/lich-nen-ky-vong.json + sync/scheduled-tasks/<id>/SKILL.md qua PR")
             if p.get("muc") in ("vung_mu", "thieu_nguon_git") else
+            # 22/12/2026: app trỏ tới SKILL.md không còn trên đĩa ⇒ kỳ kế không khởi động được; chép lại từ nguồn git là việc của máy.
+            (p["uu"], "🤖", p["thong_diep"], "python3 tools/dong_bo_tac_vu_lich.py --ap-dung")
+            if p.get("muc") == "mat_tep" else
             (p["uu"], "🛎", p["thong_diep"], "python3 tools/kiem_lich_nen.py  # rồi list_scheduled_tasks (bị xoá/tắt?) + «Run now»")
             for p in phat_hien if p["uu"] < 2]
     cu = sum(1 for p in phat_hien if p["uu"] >= 2)
@@ -1846,6 +1881,27 @@ def muc_chua_do_lich_nen(khong_do_duoc) -> list[str]:
         return [f"lịch nền — khong_do_duoc sai kiểu ({type(khong_do_duoc).__name__}), không đọc được phần chưa đo "
                 "(chi tiết: python3 tools/kiem_lich_nen.py)"]
     return [f"lịch nền — {str(x)[:220]}" for x in khong_do_duoc]
+
+
+def giac_quan_an_toan_thuoc_tuan(tep: Path | None = None, hom_nay: dt.date | None = None) -> list[tuple[int, str, str, str]]:
+    """AN TOÀN THUỐC TUẦN (22/12/2026, bác sĩ: «An toàn thuốc hằng tuần: FDA, EMA, MHRA, Bộ Y tế; chỉ báo thuốc dùng ở ngoại trú»).
+    CHỈ ĐỌC bản tóm tắt của repo y khoa: 🛎 khi báo cáo quá hạn, cơ quan không đọc được hoặc lượt không có dữ liệu thật · ⓘ số mục
+    ngoại trú (nội dung đọc ở Hòm thư) · ⚪ khi chưa có/không đọc được bản tóm tắt."""
+    _SO_GIAC_QUAN["chay"] += 1
+    try:
+        sp = _ilu_mea.spec_from_file_location("_attt_tdxv", Path(__file__).resolve().parent / "an_toan_thuoc_tuan.py")
+        at = _ilu_mea.module_from_spec(sp)
+        sp.loader.exec_module(at)
+        if tep is None:
+            goc = at.thu_muc_bao_cao()
+            tep = goc / at.TEN_TEP if goc else None
+        ra, tt, chua = at.viec(*at.doc(tep), hom_nay or dt.date.today())
+    except Exception as _exc:  # noqa: BLE001 — cảm biến hỏng phải hiện ra
+        _ghi_chet(["", "an toàn thuốc tuần"], f"lỗi {type(_exc).__name__}")
+        return []
+    _THONG_TIN.extend(tt)
+    _CHUA_DO.extend(chua)
+    return ra
 
 
 def giac_quan_nguoi_chet_lich_nen(kiem_fn=None) -> list[tuple[int, str, str, str]]:
@@ -4577,10 +4633,11 @@ def main() -> int:
     # chạy qua mcp scheduled-tasks (cloud, KHÔNG cần máy/phiên local đang mở —
     # khác hẳn launchd cũ) — 4/4 lần chạy gần nhất đều PASS đúng hẹn, không hề
     # lỡ kỳ nào kể từ khi đổi. giac_quan_lich_nen() đã cập nhật theo lịch mới.
-    # 13/11/2026 — bác sĩ gộp bộ thu thập an toàn thuốc vào tác vụ THÁNG `cap-nhat-thang-ebm` (bỏ tác vụ tuần
-    # thu-thap-tuan-an-toan-thuoc) ⇒ ⑦d (ngưỡng theo NHỊP TUẦN: >10 ngày = mức 0) sẽ báo động giả cả tháng nên KHÔNG gọi nữa.
-    # Hàm giac_quan_lich_nen() giữ nguyên (chốt BH kiểm hành vi của nó). Thay thế: ⑦f dưới đây canh kỳ của tác vụ tháng theo
-    # sync/lich-nen-ky-vong.json, và hook độ tươi `kiem_do_tuoi_chung_cu.py` canh log an toàn thuốc với ngưỡng 35 ngày.
+    # 13/11/2026 bác sĩ gộp bộ thu thập an toàn thuốc vào tác vụ tháng ⇒ ⑦d (ngưỡng nhịp tuần) KHÔNG được gọi. 22/12/2026 bác sĩ đưa
+    # lại NHỊP TUẦN (tác vụ `goi-duyet-tuan-ebm`, thứ Hai 18:30, chạy an toàn thuốc trước rồi dựng gói): kỳ của nó do ⑦f canh theo
+    # sync/lich-nen-ky-vong.json, log an toàn thuốc do hook `kiem_do_tuoi_chung_cu.py` canh (10 ngày), nội dung và nguồn hỏng do
+    # giác quan ngay dưới đọc. ⑦d vẫn không gọi (trùng việc với ba nơi này); hàm giữ nguyên cho chốt BH.
+    de_xuat += giac_quan_an_toan_thuoc_tuan()
 
     # ⑦f CẢM BIẾN NGƯỜI CHẾT (T2-01, 20/09/2026): mỗi KỲ lịch nền phải để lại dấu vết đầu ra ĐÚNG HẸN. ⑦d ở trên chỉ so
     # «PASS cuối» nên một lượt chạy tay chen giữa làm kỳ lỡ vô hình (đúng ca 14/09: 3/4 tác vụ bị xoá, không cảm biến nào
@@ -4680,6 +4737,9 @@ def main() -> int:
     # ⑦g NGUỒN HỎNG KÉO DÀI (01/10/2026, BH145): nguồn hỏng nhiều lượt live liền mà lượt vẫn PASS — xem docstring.
     for uu, dong, lenh in giac_quan_nguon_hong_keo_dai(_GOC_MEA / "data" / "medical_ebm.db"):
         de_xuat.append((uu, "🤖", dong, lenh))
+
+    # ⑦g2 NGUỒN QUÁ HẠN CHƯA QUÉT (22/12/2026): nguồn active mà không ai gọi thì không lỗi nào hiện ra — xem docstring.
+    de_xuat += giac_quan_nguon_qua_han()
 
     # ⑦e GIÁC QUAN QUYẾT ĐỊNH ĐÃ DUYỆT (16/08): dashboard sinh lại/sửa hàng loạt
     # có thể lật ngược im lặng quyết định bác sĩ 13–14/08 (đã xảy ra: 5 mục Đau

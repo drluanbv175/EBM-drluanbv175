@@ -201,6 +201,27 @@ def _tim():
     return sys.modules["_tim_vkt"]
 
 
+def _hcb():
+    """Hàng chờ bản nối tiếp (`hang_cho_ban_noi_tiep`) — luật «đủ điều kiện lập phiếu» MỘT nguồn (22/12/2026)."""
+    if "_hcb_vkt" not in sys.modules:
+        sp = importlib.util.spec_from_file_location("_hcb_vkt", Path(__file__).with_name("hang_cho_ban_noi_tiep.py"))
+        m = importlib.util.module_from_spec(sp)
+        sys.modules["_hcb_vkt"] = m
+        sp.loader.exec_module(m)
+    return sys.modules["_hcb_vkt"]
+
+
+def _du_phieu(rec, ok_moi: list[dict]) -> list[str] | None:
+    """PMID ứng viên mới ĐỦ điều kiện lập phiếu bản nối tiếp (tổng quan/phân tích gộp/guideline mới hơn nguồn, rút bài ✓).
+    Bản ghi không có năm nguồn ⇒ None (⚪ không so được — KHÔNG phải «không đủ»)."""
+    try:
+        int((rec or {}).get("nam_goc"))
+    except (TypeError, ValueError):
+        return None
+    du = {u["pmid"] for u in _hcb().ung_vien_du_dieu_kien(rec)[0]}
+    return [x["pmid"] for x in ok_moi if x["pmid"] in du]
+
+
 def doc_so_da_xem(goc: Path) -> dict | None:
     """Sổ ứng viên đã xem của `<goc>/state/` (vắng ⇒ sổ rỗng; hỏng ⇒ None ⚪) — đọc qua bộ tìm, một nguồn."""
     return _tim().doc_so_da_xem(Path(goc))
@@ -263,6 +284,8 @@ def dung_so(kts: list, chu_de: dict, ung_vien: dict | None, da_duyet: set | None
                       "lan_dau": c.get("lan_dau") or ngay, "ngay_tim": ngay_tim, "ngay_tim_rong": ngay_tim_rong if not ok_moi else [],
                       "pico": [list(x) for x in (m.pico or ())], "thiet_ke": _nfc(m.thiet_ke)[:120],
                       "boi_canh_vn": bool(getattr(m, "vn_can_xac_nhan", False))}
+            if ok_moi:
+                muc[k]["ung_vien_du_phieu"] = _du_phieu(rec, ok_moi)
             if ok_trich or ok_xem:
                 muc[k]["ung_vien_khong_trinh"] = {x["pmid"]: T.nhan_khong_trinh(x) for x in ok_xem + ok_trich}
     mo_theo_nguon: dict[tuple, list[str]] = {}
@@ -356,6 +379,71 @@ def dem(so: dict | None) -> dict[str, int]:
             continue
         d[r.get("trang_thai", KHONG_DO)] = d.get(r.get("trang_thai", KHONG_DO), 0) + 1
     return d
+
+
+def _muc_co_ung_vien(so: dict | None) -> list[dict]:
+    return [r for r in ((so or {}).get("muc") or {}).values() if isinstance(r, dict) and not r.get("thay_boi")
+            and r.get("con_trong") and r.get("trang_thai") == "co_ung_vien"]
+
+
+def tach_co_ung_vien(so: dict | None) -> dict[str, int]:
+    """Tách «có ứng viên» thành {du_phieu, chua_du, khong_do} (22/12/2026). Đo thật: 352 khoảng trống «có ứng viên» mà chỉ 53 đủ điều
+    kiện lập phiếu; 299 chỉ có thử nghiệm ngẫu nhiên đơn lẻ — theo thiết kế không vào hàng chờ, nên in chung một số làm hàng chờ
+    trông như hỏng. Mã trạng thái `co_ung_vien` giữ nguyên. Sổ cũ chưa có ô này hoặc không rõ năm nguồn ⇒ khong_do."""
+    d = {"du_phieu": 0, "chua_du": 0, "khong_do": 0}
+    for r in _muc_co_ung_vien(so):
+        u = r.get("ung_vien_du_phieu")
+        d["khong_do" if u is None else "du_phieu" if u else "chua_du"] += 1
+    return d
+
+
+def cau_tach(so: dict | None) -> str:
+    """Một câu đọc được của `tach_co_ung_vien`; không có khoảng trống «có ứng viên» nào ⇒ rỗng."""
+    d = tach_co_ung_vien(so)
+    if not sum(d.values()):
+        return ""
+    phan = ["%d đủ điều kiện lập phiếu bản nối tiếp (tổng quan, phân tích gộp hoặc hướng dẫn mới hơn nguồn)" % d["du_phieu"],
+            "%d chưa đủ (chỉ có thử nghiệm ngẫu nhiên đơn lẻ — theo dõi, không lập phiếu)" % d["chua_du"]]
+    if d["khong_do"]:
+        phan.append("⚪ %d chưa đo được (sổ bản cũ hoặc không rõ năm nguồn)" % d["khong_do"])
+    return "Trong %d khoảng trống có ứng viên: %s." % (sum(d.values()), " · ".join(phan))
+
+
+def phieu_can_co(so: dict | None) -> dict[str, set[str]] | None:
+    """{chủ đề hiện hành: PMID đủ điều kiện} mà hàng chờ PHẢI có theo sổ. Sổ bản cũ (mục «có ứng viên» chưa có ô
+    `ung_vien_du_phieu`) ⇒ None: không suy ra được."""
+    ra: dict[str, set[str]] = {}
+    for r in ((so or {}).get("muc") or {}).values():
+        if not isinstance(r, dict) or r.get("thay_boi") or not r.get("con_trong") or not r.get("ung_vien"):
+            continue
+        if "ung_vien_du_phieu" not in r:
+            return None
+        if r["ung_vien_du_phieu"]:
+            ra.setdefault(str(r.get("slug_hien_hanh")), set()).update(r["ung_vien_du_phieu"])
+    return ra
+
+
+def hang_cho_lac_hau(so: dict | None, hc) -> str:
+    """Hàng chờ bản nối tiếp có còn khớp sổ vòng không — THUẦN, trả lý do hoặc "" (khớp / không so được).
+
+    Lỗi gốc 22/12/2026: hàng chờ chỉ được ghi trong tác vụ tháng, còn sổ vòng tính lại mỗi lượt dựng vault. Loạt bản nối tiếp ra
+    ngày 17–18/12 làm danh sách phiếu đổi từ 1 thành 25 mà tệp 16/12 vẫn ghi 1 phiếu (của một bản đã bị thay), không ai báo."""
+    if not isinstance(so, dict) or not isinstance(hc, dict) or not isinstance(hc.get("phieu"), list):
+        return ""
+    co = {str(p.get("chu_de")): {str(u.get("pmid")) for g in p.get("khoang_trong") or [] for u in g.get("ung_vien") or []}
+          for p in hc["phieu"] if isinstance(p, dict)}
+    can = phieu_can_co(so)
+    if can is None:
+        # sổ bản cũ: chỉ biết chắc MỘT điều — phiếu của bản không còn hiện hành là phiếu cũ
+        hien_hanh = {str(r.get("slug_hien_hanh")) for r in (so.get("muc") or {}).values() if isinstance(r, dict)}
+        cu = sorted(s for s in co if s not in hien_hanh)
+        return ("%d phiếu thuộc bản không còn hiện hành (%s)" % (len(cu), ", ".join(cu[:3]))) if cu else ""
+    if co == can:
+        return ""
+    them, bot = sorted(set(can) - set(co)), sorted(set(co) - set(can))
+    doi = sorted(s for s in set(co) & set(can) if co[s] != can[s])
+    return "hàng chờ ghi %d phiếu, sổ vòng cho thấy %d (thiếu %d · thừa %d · đổi ứng viên %d)" % (
+        len(co), len(can), len(them), len(bot), len(doi))
 
 
 def lat_cat_cua(chu_de) -> str:
@@ -458,6 +546,8 @@ def trang_vault(so: dict | None, hang_cho: dict | None) -> list[str]:
         return L + ["⚪ Lượt này không dựng được sổ (lớp khoảng trống không chạy) — KHÔNG có nghĩa là không có khoảng trống.", ""]
     d = dem(so)
     L.append(" · ".join("%s **%d**" % (NHAN[t], d[t]) for t in TRANG_THAI + (KHONG_DO,)))
+    if cau_tach(so):
+        L.extend(["", cau_tach(so)])
     L.append("")
     for ten, ok in (("tệp ứng viên", so.get("ung_vien_do_duoc")), ("sổ duyệt thẻ tuần", so.get("duyet_do_duoc")),
                     ("ảnh chụp đồng bộ ba nơi", so.get("dong_bo_do_duoc")),
@@ -482,7 +572,7 @@ def trang_vault(so: dict | None, hang_cho: dict | None) -> list[str]:
             L.append("| %s | %s | [[%s]] · %s — %s | %s | %s | %s |" % (
                 NHAN.get(r.get("trang_thai"), "⚪"), "".join(NHAN_LOAI.get(x, "") for x in r.get("loai") or []),
                 _o(r.get("slug_hien_hanh")), _o(r.get("item")), _o(r.get("tieu_de"))[:90], _o(r.get("nguon")) or "—", uv,
-                _o(r.get("dong_bo") or r.get("ghi_chu") or "")))
+                _o(r.get("dong_bo") or r.get("ghi_chu") or ("đủ điều kiện lập phiếu" if r.get("ung_vien_du_phieu") else ""))))
         if len(ds) > TRAN_DONG_MOI_CHUYEN_KHOA:
             L.append("")                               # không có dòng trống thì Markdown đọc câu này thành một hàng của bảng
             L.append("*… và %d khoảng trống nữa (đủ ở `state/%s`).*" % (len(ds) - TRAN_DONG_MOI_CHUYEN_KHOA, TEN_TEP))
@@ -538,7 +628,11 @@ def giac_quan(goc: Path, env: dict | None = None, home: Path | None = None) -> t
         ra.append((2, "🛎", "Vòng khoảng trống: %d bản nối tiếp đã lấp khoảng trống mà nguồn «Áp dụng» CHƯA đồng bộ EndNote (%s) — nạp ở "
                    "phiên có người (bước ⑧; chạy khô trước, thêm --ap-dung khi khoá ghi EndNote rảnh)" % (len(chua), ", ".join(chua[:3])),
                    "python3 tools/nap_endnote_chu_de.py --file EBM-Dashboards/%s" % chua[0]))
-    ra.extend(_viec_toan_van(Path(goc)))
+    cu = _viec_hang_cho(Path(goc), so)
+    ra.extend(cu)
+    if not cu:
+        ra.extend(_viec_toan_van(Path(goc)))
+    ra.extend(_viec_phieu(Path(goc), so))
     hc = doc_json(Path(goc) / "state" / TEN_TEP_HANG_CHO)
     du = (hc or {}).get("du_thao") if isinstance(hc, dict) and hc.get("schema") == SCHEMA_HANG_CHO else None
     if du:
@@ -546,6 +640,34 @@ def giac_quan(goc: Path, env: dict | None = None, home: Path | None = None) -> t
                    "chọn đề tài thì mới vào G0 (máy không thay G0)" % (len(du), SO_LUOT_TOI_THIEU_G7),
                    "python3 tools/vong_khoang_trong.py"))
     return ra, ""
+
+
+def _viec_hang_cho(goc: Path, so: dict) -> list[tuple[int, str, str, str]]:
+    """Hàng chờ LẠC HẬU so với sổ ⇒ 🛎 lập lại TRƯỚC, và không đọc ô toàn văn của hàng chờ cũ (số bài thiếu ở đó là số cũ)."""
+    ly = hang_cho_lac_hau(so, doc_json(goc / "state" / TEN_TEP_NOI_TIEP))
+    if not ly:
+        return []
+    return [(2, "🛎", "Vòng khoảng trống: hàng chờ bản nối tiếp đã CŨ — %s; lập lại (không chạy agent, không mạng) rồi mới đọc số bài "
+             "chờ làn Chrome" % ly, LENH_LAP_NOI_TIEP)]
+
+
+def _viec_phieu(goc: Path, so: dict) -> list[tuple[int, str, str, str]]:
+    """👤 TQ-08: phiếu bản nối tiếp chờ duyệt + trần token — CHỈ khi hàng chờ còn khớp sổ và bác sĩ chưa đặt trần cho đúng các phiếu này
+    (máy xong phần mình trước, NTD-00)."""
+    hc = doc_json(goc / "state" / TEN_TEP_NOI_TIEP)
+    if not isinstance(hc, dict) or hc.get("tran_ngan_sach") is not None or hang_cho_lac_hau(so, hc):
+        return []
+    phieu = [p for p in hc.get("phieu") or [] if isinstance(p, dict) and not p.get("quyet_dinh_bac_si")]
+    if not phieu:
+        return []
+    tk = (hc.get("tong_uoc_tinh_token") or {}).get("tham_khao_trieu_token") if len(phieu) == len(hc["phieu"]) else None
+    chi = ("tổng tham khảo ≈ %s–%s triệu token" % tuple(str(x).replace(".", ",") for x in tk)) if tk else \
+        "⚪ chưa có ước tính triệu token"
+    return [(3, "👤", "Vòng khoảng trống: %d chủ đề có dashboard CŨ hơn tổng quan/phân tích gộp/hướng dẫn mới — phiếu bản nối tiếp chờ bác "
+             "sĩ duyệt danh sách + đặt trần (%s, 0 USD API)" % (len(phieu), chi),
+             "xem danh sách: python3 tools/hang_cho_ban_noi_tiep.py — phạm vi %d chủ đề, duyệt xong mỗi chủ đề một lệnh: python3 "
+             "ops/orchestrator.py --topic \"%s\" --online%s" % (len(phieu), re.sub(r"_\d{8}$", "", str(phieu[0].get("chu_de"))),
+                                                              " … (+%d chủ đề)" % (len(phieu) - 1) if len(phieu) > 1 else ""))]
 
 
 def _viec_toan_van(goc: Path) -> list[tuple[int, str, str, str]]:
@@ -605,6 +727,11 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     d = dem(so)
     print("Sổ vòng khoảng trống (%s): " % so.get("do_ngay") + " · ".join("%s %d" % (NHAN[t], d[t]) for t in TRANG_THAI + (KHONG_DO,)))
+    if cau_tach(so):
+        print("  " + cau_tach(so))
+    ly = hang_cho_lac_hau(so, doc_json(Path(a.goc) / "state" / TEN_TEP_NOI_TIEP))
+    if ly:
+        print("  🟠 Hàng chờ bản nối tiếp đã cũ: %s ⇒ %s" % (ly, LENH_LAP_NOI_TIEP))
     return 0
 
 

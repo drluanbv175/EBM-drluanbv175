@@ -8,10 +8,14 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from functools import lru_cache
+import sys
 from pathlib import Path
 
 from . import ROOT
 from .plugin_ownership import PluginOwnershipRegistry, WorkerSpec
+
+sys.path.insert(0, str(ROOT / "tools"))
+from thu_muc_claude import plugin_tai_khoan, thu_muc_cau_hinh  # noqa: E402
 
 
 # Hai lý do vắng mặt KHÁC NHAU về bản chất (01/09/2026, BH85). Plugin cài THEO TỪNG MÁY
@@ -56,7 +60,8 @@ class WorkerInventory:
     """Lập chỉ mục SKILL.md theo provider, không đọc nội dung nghiệp vụ vào context."""
 
     def __init__(self, provider_roots: dict[str, tuple[Path, ...]] | None = None) -> None:
-        home = Path.home()
+        goc = thu_muc_cau_hinh()
+        tai_khoan = plugin_tai_khoan(goc)   # plugin app tải từ tài khoản (22/12/2026)
         # HAI kho cache — vá 02/09/2026. Bản cũ chỉ tra `~/.codex/plugins/cache`, trong khi
         # Claude Code cài plugin vào `~/.claude/plugins/cache`. Đo trên phiên cloud ngay sau
         # khi cài đủ 7 plugin (778 SKILL.md): thư mục Codex KHÔNG TỒN TẠI, nên cả 26 worker
@@ -64,7 +69,7 @@ class WorkerInventory:
         # KHÔNG BAO GIỜ dùng plugin vừa cài. Cùng họ lỗi «đo đúng, nhưng đo nhầm chỗ» của
         # BH74 (catalog quét sai thư mục đang phục vụ).
         # Kho Codex `~/.codex/plugins/cache` đã GỠ khỏi danh sách 19/11/2026 — bác sĩ không còn dùng Codex.
-        caches = (home / ".claude/plugins/cache",)
+        caches = (goc / "plugins/cache",)
 
         def duong(*hau_to: str) -> tuple[Path, ...]:
             """Cùng một hậu tố, tra ở mọi kho đã khai — thứ tự quyết định bản nào thắng."""
@@ -72,9 +77,7 @@ class WorkerInventory:
 
         self.provider_roots = provider_roots or {
             "anthropic-skills": (ROOT / "sync/skills",) + duong("claude-cowork/anthropic-skills"),
-            "meta-pipe": duong("meta-pipe"),
-            "pubmed-search": duong("pubmed-search"),
-            "claude-code-harness": duong("claude-code-harness-marketplace/claude-code-harness"),
+            # meta-pipe · pubmed-search · claude-code-harness · humanizer ĐÃ GỠ 22/12/2026 theo bác sĩ.
             # SỬA 2026-09-03 (Workflow đối kháng đa-agent, phát hiện #10): đường cũ
             # "claude-cowork/bio-research" KHÔNG khớp khuôn marketplace/plugin của bất
             # kỳ plugin thật nào từng cài trên máy này (grep known_marketplaces.json/
@@ -91,8 +94,11 @@ class WorkerInventory:
             # sync/plugin-manifest.json). rglob() tự tìm SKILL.md ở BẤT KỲ độ sâu nào
             # bên dưới nên không cần biết tên thư mục con của từng skill.
             "bio-research": duong("life-sciences"),
-            "humanizer": duong("humanizer"),
         }
+        if provider_roots is None:
+            for ten in self.provider_roots:
+                if ten in tai_khoan:
+                    self.provider_roots[ten] += (tai_khoan[ten],)
 
     @staticmethod
     def _frontmatter_name(path: Path) -> str:

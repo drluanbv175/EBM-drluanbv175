@@ -35,7 +35,11 @@ for _s in (sys.stdout, sys.stderr):
         pass
 
 REPO = Path(__file__).resolve().parent.parent
-GOC_TRANSCRIPT = Path.home() / ".claude" / "projects"
+sys.path.insert(0, str(REPO / "tools"))
+from thu_muc_claude import cac_thu_muc  # noqa: E402
+
+# Mọi thư mục cấu hình còn trên đĩa: đổi thư mục giữa tháng thì tháng đó nằm ở CẢ HAI nơi (20/12/2026).
+GOC_TRANSCRIPT = tuple(d / "projects" for d in cac_thu_muc())
 STATE = REPO / "state"
 NHOM = ("tool", "skill", "lenh", "agent", "mcp", "model")
 
@@ -75,11 +79,11 @@ def dem_mot_dong(d: dict, thang: str) -> tuple[str, Counter] | None:
     return str(d.get("sessionId") or ""), c
 
 
-def dem_thang(thang: str, goc: Path | None = None) -> dict[str, dict[str, int]]:
+def dem_thang(thang: str, goc: Path | tuple[Path, ...] | None = None) -> dict[str, dict[str, int]]:
     """{mã phiên: {khoá: số lần}} cho mọi transcript (kể cả agent con) trong tháng."""
     goc = goc or GOC_TRANSCRIPT
     phien: dict[str, Counter] = {}
-    for tep in goc.rglob("*.jsonl"):
+    for tep in (t for g in ((goc,) if isinstance(goc, Path) else goc) for t in g.rglob("*.jsonl")):
         try:
             # Bỏ nhanh tệp không chạm tháng này theo mtime (tệp cũ hơn tháng ⇒ không có dòng của tháng).
             if date.fromtimestamp(tep.stat().st_mtime).strftime("%Y-%m") < thang:
@@ -157,7 +161,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--thang", default=date.today().strftime("%Y-%m"), help="YYYY-MM (mặc định tháng hiện tại)")
     ap.add_argument("--ghi", action="store_true", help="ghi state/su-dung-cong-cu-<YYYY-MM>.json")
     ap.add_argument("--tong-hop", action="store_true", help="gộp mọi tháng đã ghi")
-    ap.add_argument("--goc", type=Path, default=None, help="thư mục transcript (mặc định ~/.claude/projects)")
+    ap.add_argument("--goc", type=Path, default=None, help="thư mục transcript (mặc định: projects/ của mọi thư mục cấu hình còn dùng)")
     a = ap.parse_args(argv)
     if a.tong_hop:
         th = tong_hop()
@@ -171,9 +175,9 @@ def main(argv: list[str] | None = None) -> int:
             print(f"  {nhom}: {len(bang)} tên có lượt gọi")
         print("(Tên KHÔNG xuất hiện trong bảng = 0 lượt qua mọi tháng đã đo — đối chiếu danh mục công cụ trước khi quyết tắt.)")
         return 0
-    goc = a.goc or GOC_TRANSCRIPT
-    if not goc.is_dir():
-        print(f"⚪ KHÔNG ĐO ĐƯỢC — không thấy thư mục transcript {goc}")
+    goc = tuple(g for g in ((a.goc,) if a.goc else GOC_TRANSCRIPT) if g.is_dir())
+    if not goc:
+        print(f"⚪ KHÔNG ĐO ĐƯỢC — không thấy thư mục transcript {a.goc or GOC_TRANSCRIPT[0]}")
         return 2
     phien = dem_thang(a.thang, goc)
     in_bang(tong(phien), a.thang, len(phien))

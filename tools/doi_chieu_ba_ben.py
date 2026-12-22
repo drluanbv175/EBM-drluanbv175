@@ -40,6 +40,9 @@ import sys
 import unicodedata
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from thu_muc_claude import cac_thu_muc, thu_muc_cau_hinh  # noqa: E402
+
 # Bẫy cp1252: stdout/stderr trên Windows không mặc định UTF-8, và mọi thông điệp
 # ở đây là tiếng Việt có dấu. Không reconfigure thì `print()` chết UnicodeEncodeError
 # ngay khi gặp ký tự ngoài-ASCII đầu tiên — đúng họ lỗi mà tools/kiem_tuong_thich_da_nen.py
@@ -213,7 +216,7 @@ def tim_bundle_cloud(chi_dinh: str | None) -> Path:
         if not p.is_dir():
             raise KhongDoDuoc(f"đường dẫn cloud không tồn tại: {p}")
         return p
-    goc = Path.home() / ".claude" / "skills" / "synced"
+    goc = thu_muc_cau_hinh() / "skills" / "synced"
     if not goc.is_dir():
         raise KhongDoDuoc(
             f"không thấy {goc} — máy này chưa đồng bộ skill tài khoản, "
@@ -479,7 +482,7 @@ def main(argv=None) -> int:
     else:
         in_ket_qua(kq, str(bundle), str(hub))
         in_tac_vu(kiem_tac_vu(goc_repo, cloud))
-        in_cuc_bo({"~/.claude/skills": Path.home() / ".claude" / "skills"}, hub)   # ~/.codex/skills gỡ 19/11/2026
+        in_cuc_bo({str(d / "skills"): d / "skills" for d in cac_thu_muc()}, hub)   # ~/.codex/skills gỡ 19/11/2026
 
     if kq["khac_han"]:
         return 2

@@ -24,8 +24,15 @@ PHIẾU — mỗi chủ đề (dashboard hiện hành) có ≥ 1 khoảng trốn
 ƯỚC TÍNH TOKEN: repo KHÔNG có số đo token theo lượt cho một bản nối tiếp ⇒ `so_do: null` kèm «⚪ chưa có số đo»; ghi kèm
 ước tính tham khảo sẵn có `UOC_TINH_NOI_TIEP` của `tools/cap_nhat_thang_thu_muc_endnote.py` (đọc bằng `ast`, không nạp mô-đun)
 và nói rõ nguồn — không bịa số.
-TRẦN NGÂN SÁCH: `tran_ngan_sach: null` + «chờ bác sĩ đặt». Bác sĩ đã đặt (khác null) ⇒ chạy lại GIỮ NGUYÊN giá trị đó; khoá
-`quyet_dinh_bac_si` trong một phiếu cũng được giữ theo chủ đề.
+TRẦN NGÂN SÁCH: `tran_ngan_sach: null` + «chờ bác sĩ đặt». Bác sĩ đã đặt (khác null) ⇒ chạy lại GIỮ NGUYÊN giá trị đó CHỪNG NÀO các
+phiếu vẫn nằm trong tập phiếu bác sĩ đã xem; có phiếu MỚI (chủ đề mới, hoặc chủ đề cũ thêm ứng viên) ⇒ trần cũ không tự lan sang
+phiếu mới: ô trần về «chờ bác sĩ đặt», giá trị + lời bác sĩ + phạm vi cũ giữ nguyên văn ở `tran_da_dat` (22/12/2026 — quyết định
+gắn với đúng đối tượng đã duyệt, CLAUDE.md §0.13; trần «TẤT CẢ» của gói 87 phiếu ngày 15/12 không phải lời duyệt cho 25 phiếu mới).
+Khoá `quyet_dinh_bac_si` của một phiếu được giữ theo cùng luật; phiếu có ứng viên mới ⇒ dời sang `quyet_dinh_cu`.
+
+ĐỘ TƯƠI (22/12/2026): `tools/lam_moi_hang_cho_noi_tiep.py --kiem | --phong-nen` so tệp này với sổ vòng và lập lại ở nền khi cũ (nối
+trong `tu_sua_chua.py`). Để ở tệp riêng vì công cụ này cam kết không mạng, không tiến trình con. Trước đó chỉ tác vụ tháng ghi hàng
+chờ nên nó đứng ở 1 phiếu trong khi thật là 25.
 
 TOÀN VĂN — LÀN CHROME (13/12/2026; bác sĩ nói trong chat, nguyên văn: «Đã xây dựng làn Chrome giúp hoàn thiện các chứng
 cứ,khoảng trống;Hãy luôn ghi nhớ không để tôi phải nhắc lại và bỏ sót»). Bản nối tiếp chỉ để «Áp dụng» khi đã đọc TOÀN VĂN, mà
@@ -306,19 +313,40 @@ def lap_hang_cho(kts: list, ung_vien: dict | None, tep_theo_slug: dict | None = 
             "ung_vien_khong_trinh": sorted(khong_trinh, key=lambda x: (x["chu_de"], x["pmid"], x["khoa_gom"]))}
 
 
+def _pmid_theo_chu_de(hc: dict) -> dict[str, set[str]]:
+    return {str(p.get("chu_de")): {str(u.get("pmid")) for g in p.get("khoang_trong") or [] for u in g.get("ung_vien") or []}
+            for p in hc.get("phieu") or [] if isinstance(p, dict)}
+
+
 def gop_voi_cu(moi: dict, cu: object) -> dict:
-    """Giữ thứ BÁC SĨ đã đặt: `tran_ngan_sach` (+ trạng thái) khác null, và `quyet_dinh_bac_si` của từng phiếu (theo chủ đề)."""
+    """Giữ thứ BÁC SĨ đã đặt — đúng đối tượng họ đã xem: trần và quyết định chỉ còn hiệu lực với phiếu không có gì mới (xem docstring
+    mô-đun). Đối tượng đổi ⇒ không xoá lời bác sĩ mà dời sang `tran_da_dat` / `quyet_dinh_cu`."""
     if not isinstance(cu, dict):
         return moi
     ra = copy.deepcopy(moi)
+    truoc, nay = _pmid_theo_chu_de(cu), _pmid_theo_chu_de(ra)
+    phieu_moi = sorted(s for s, pm in nay.items() if s not in truoc or not pm <= truoc[s])
+    if cu.get("tran_da_dat"):
+        ra["tran_da_dat"] = copy.deepcopy(cu["tran_da_dat"])
     if cu.get("tran_ngan_sach") is not None:
-        ra["tran_ngan_sach"] = cu["tran_ngan_sach"]
-        ra["tran_ngan_sach_trang_thai"] = cu.get("tran_ngan_sach_trang_thai") or "bác sĩ đã đặt"
-    qd = {p.get("chu_de"): p["quyet_dinh_bac_si"] for p in cu.get("phieu") or []
-          if isinstance(p, dict) and "quyet_dinh_bac_si" in p}
+        tt = cu.get("tran_ngan_sach_trang_thai") or "bác sĩ đã đặt"
+        if phieu_moi:
+            ra.setdefault("tran_da_dat", []).append({"tran_ngan_sach": cu["tran_ngan_sach"], "trang_thai": tt, "pham_vi": sorted(truoc)})
+            ra["tran_ngan_sach_trang_thai"] = "%s — trần đã đặt trước chỉ thuộc phiếu cũ (xem tran_da_dat)" % CHO_TRAN
+        else:
+            ra["tran_ngan_sach"], ra["tran_ngan_sach_trang_thai"] = cu["tran_ngan_sach"], tt
+    elif ra.get("tran_da_dat"):
+        ra["tran_ngan_sach_trang_thai"] = cu.get("tran_ngan_sach_trang_thai") or CHO_TRAN
+    cu_theo = {p.get("chu_de"): p for p in cu.get("phieu") or [] if isinstance(p, dict)}
     for p in ra["phieu"]:
-        if p["chu_de"] in qd:
-            p["quyet_dinh_bac_si"] = qd[p["chu_de"]]
+        c = cu_theo.get(p["chu_de"]) or {}
+        if c.get("quyet_dinh_cu"):
+            p["quyet_dinh_cu"] = copy.deepcopy(c["quyet_dinh_cu"])
+        if "quyet_dinh_bac_si" in c:
+            if p["chu_de"] in phieu_moi:
+                p.setdefault("quyet_dinh_cu", []).append(c["quyet_dinh_bac_si"])
+            else:
+                p["quyet_dinh_bac_si"] = c["quyet_dinh_bac_si"]
     return ra
 
 
@@ -339,7 +367,8 @@ def ghi_hang_cho(tep: Path, moi: dict) -> tuple[int, str]:
     json.loads(tam.read_text(encoding="utf-8"))
     os.replace(tam, tep)
     return 0, "✓ %s: %d phiếu (%s; trần ngân sách: %s)" % (
-        tep.name, gop["so_phieu"], NHAN_CHO, gop["tran_ngan_sach"] if gop["tran_ngan_sach"] is not None else CHO_TRAN)
+        tep.name, gop["so_phieu"], NHAN_CHO, gop["tran_ngan_sach"] if gop["tran_ngan_sach"] is not None
+        else gop.get("tran_ngan_sach_trang_thai") or CHO_TRAN)
 
 
 def thu_thap(goc: Path) -> tuple[list, dict, dict | None, str | None]:
