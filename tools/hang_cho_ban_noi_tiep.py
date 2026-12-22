@@ -30,9 +30,9 @@ phiếu mới: ô trần về «chờ bác sĩ đặt», giá trị + lời bác
 gắn với đúng đối tượng đã duyệt, CLAUDE.md §0.13; trần «TẤT CẢ» của gói 87 phiếu ngày 15/12 không phải lời duyệt cho 25 phiếu mới).
 Khoá `quyet_dinh_bac_si` của một phiếu được giữ theo cùng luật; phiếu có ứng viên mới ⇒ dời sang `quyet_dinh_cu`.
 
-ĐỘ TƯƠI (22/12/2026): `--kiem` (< 1 giây, chỉ đọc hai tệp `state/`) so hàng chờ với sổ vòng — mã 1 khi lạc hậu (bản nối tiếp mới ra,
-ứng viên đổi); `--phong-nen` phóng `--ghi` ở nền khi cũ (nối trong `tu_sua_chua.py`). Trước đó chỉ tác vụ tháng ghi tệp này nên hàng
-chờ đứng ở 1 phiếu trong khi thật là 25.
+ĐỘ TƯƠI (22/12/2026): `tools/lam_moi_hang_cho_noi_tiep.py --kiem | --phong-nen` so tệp này với sổ vòng và lập lại ở nền khi cũ (nối
+trong `tu_sua_chua.py`). Để ở tệp riêng vì công cụ này cam kết không mạng, không tiến trình con. Trước đó chỉ tác vụ tháng ghi hàng
+chờ nên nó đứng ở 1 phiếu trong khi thật là 25.
 
 TOÀN VĂN — LÀN CHROME (13/12/2026; bác sĩ nói trong chat, nguyên văn: «Đã xây dựng làn Chrome giúp hoàn thiện các chứng
 cứ,khoảng trống;Hãy luôn ghi nhớ không để tôi phải nhắc lại và bỏ sót»). Bản nối tiếp chỉ để «Áp dụng» khi đã đọc TOÀN VĂN, mà
@@ -56,8 +56,7 @@ skill `cap-nhat-chung-cu-y-khoa` (bản nối tiếp, cổng liêm chính, Cổn
 Cách dùng:
   python3 tools/hang_cho_ban_noi_tiep.py [--goc <thư mục dữ liệu>]     # chạy khô
   python3 tools/hang_cho_ban_noi_tiep.py --ghi                          # ghi state/hang-cho-ban-noi-tiep.json
-  python3 tools/hang_cho_ban_noi_tiep.py --kiem | --phong-nen           # đo độ cũ | làm mới ở nền khi cũ
-Mã thoát: 0 xong/còn khớp · 1 (`--kiem`) lạc hậu · 2 ⚪ không đo được (tệp ứng viên vắng/sai khuôn) · 3 không có dữ liệu kho. Cần bác sĩ kiểm chứng.
+Mã thoát: 0 xong · 2 ⚪ không đo được (tệp ứng viên vắng/sai khuôn) · 3 không có dữ liệu kho. Cần bác sĩ kiểm chứng.
 """
 from __future__ import annotations
 
@@ -67,9 +66,7 @@ import copy
 import importlib.util
 import json
 import os
-import subprocess
 import sys
-import time
 from pathlib import Path
 
 for _s in (sys.stdout, sys.stderr):
@@ -93,8 +90,6 @@ LENH_GOM_OA = "python3 tools/gom_toan_van_dashboard.py --pmid %s --unpaywall"
 LENH_LAN_CHROME = "python3 tools/lan_chrome.py hang-cho --khoang-trong"
 NGUON_UOC_TINH = TOOLS / "cap_nhat_thang_thu_muc_endnote.py"
 TEN_HANG_UOC_TINH = "UOC_TINH_NOI_TIEP"
-TEP_KHOA = Path.home() / ".claude" / "ebm-khoa" / "hang-cho-noi-tiep.khoa"   # ngoài OneDrive
-HAN_KHOA_GIAY = 600   # một lượt --ghi đo 22/12/2026: 26 giây
 
 _MOD: dict = {}
 
@@ -355,48 +350,6 @@ def gop_voi_cu(moi: dict, cu: object) -> dict:
     return ra
 
 
-# ───────────────────────────── độ tươi + nền (22/12/2026) ─────────────────────────────
-def lac_hau(goc: Path) -> str:
-    """Lý do hàng chờ đã cũ so với sổ vòng, "" khi còn khớp/không so được. Luật ở `vong_khoang_trong.hang_cho_lac_hau`; có tệp ứng viên
-    và sổ vòng mà CHƯA có hàng chờ cũng là việc lập."""
-    V = _nap("_g5_vong_khoang_trong", "vong_khoang_trong.py")
-    st = Path(goc) / "state"
-    so = V.doc_so(st / V.TEN_TEP)
-    if so is None:
-        return ""
-    if not (st / TEN_TEP).exists():
-        return "chưa lập hàng chờ" if (st / V.TEN_TEP_UNG_VIEN).exists() else ""
-    return V.hang_cho_lac_hau(so, V.doc_json(st / TEN_TEP))
-
-
-def phong_nen(goc: Path, spawner=None) -> bool:
-    """Phóng một lượt `--ghi` ở nền (tách phiên, không chờ); lượt trước còn trong hạn khoá ⇒ không phóng chồng."""
-    try:
-        if time.time() - TEP_KHOA.stat().st_mtime < HAN_KHOA_GIAY:
-            return False
-    except OSError:
-        pass
-    try:
-        TEP_KHOA.parent.mkdir(parents=True, exist_ok=True)
-        TEP_KHOA.write_text(str(os.getpid()), encoding="utf-8")
-    except OSError:
-        return False
-    lenh = [sys.executable, str(Path(__file__).resolve()), "--ghi", "--goc", str(goc)]
-    if spawner is not None:
-        spawner(lenh)
-        return True
-    kw: dict = {"stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL, "stdin": subprocess.DEVNULL, "cwd": str(TOOLS.parent)}
-    if os.name == "nt":
-        kw["creationflags"] = 0x00000008 | 0x08000000 | 0x00004000
-    else:
-        kw["start_new_session"] = True
-    try:
-        subprocess.Popen(lenh, **kw)
-    except OSError:
-        return False
-    return True
-
-
 def ghi_hang_cho(tep: Path, moi: dict) -> tuple[int, str]:
     """Ghi nguyên tử; không đổi ⇒ không ghi. Tệp cũ hỏng ⇒ không ghi (không đè thứ chưa đọc được — có thể có trần bác sĩ đặt)."""
     cu = None
@@ -474,23 +427,11 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--goc", default=None, help="thư mục chứa EBM-Dashboards/ và state/ (mặc định như xuat_obsidian)")
     ap.add_argument("--ra", default=None, help="tệp hàng chờ (mặc định <goc>/state/%s)" % TEN_TEP)
     ap.add_argument("--ghi", action="store_true", help="ghi tệp hàng chờ (mặc định chạy khô)")
-    ap.add_argument("--kiem", action="store_true", help="đo độ cũ so với sổ vòng (mã 1 = lạc hậu); không tính lại, không ghi")
-    ap.add_argument("--phong-nen", action="store_true", help="phóng --ghi ở nền nếu --kiem báo cũ")
     a = ap.parse_args(argv)
     if co_tat():
         print("⚪ G5 hàng chờ bản nối tiếp ĐÃ TẮT bằng %s — không đọc, không ghi." % CO)
         return 0
     goc = Path(a.goc).expanduser().resolve() if a.goc else _tim()._x().goc_du_lieu(None)
-    if a.kiem or a.phong_nen:
-        ly = lac_hau(goc)
-        if not ly:
-            print("✓ Hàng chờ bản nối tiếp không lạc hậu so với sổ vòng khoảng trống (hoặc chưa có sổ để so).")
-            return 0
-        print("🟠 Hàng chờ bản nối tiếp đã CŨ: %s" % ly)
-        if a.phong_nen:
-            print("→ đã phóng lượt lập lại ở nền" if phong_nen(goc) else "→ lượt nền khác đang chạy, không phóng chồng")
-            return 0
-        return 1
     kts, tep, uv, loi = thu_thap(goc)
     if loi:
         print("⚪ Không có dữ liệu kho: %s" % loi)

@@ -4451,7 +4451,8 @@ def bh84_hook_phien_cloud_di_qua_git_khong_dung_may_that():
         shutil.copy2(REPO / "tools/ban_sao_tran.py", P / "tools/ban_sao_tran.py")
         # Làn ③ thật (không stub): hook phải nối được runtime Claude bằng đúng công cụ
         # bác sĩ dùng trên máy — ba file này thuần stdlib, chạy trong fixture ~0,3 s.
-        for ten in ("dong_bo_skill_claude_codex.py", "dong_bo_skill.py", "lien_ket_da_nen.py"):
+        # 22/12/2026: + `thu_muc_claude.py` — hai công cụ đồng bộ skill nay hỏi nó thư mục cấu hình đang dùng.
+        for ten in ("dong_bo_skill_claude_codex.py", "dong_bo_skill.py", "lien_ket_da_nen.py", "thu_muc_claude.py"):
             shutil.copy2(REPO / "tools" / ten, P / "tools" / ten)
         # Stub chốt bài học: chỉ để lại DẤU đã bị gọi. KHÔNG chép chốt thật — chốt thật
         # gọi BH84, BH84 chạy hook, hook gọi chốt thật… đệ quy.

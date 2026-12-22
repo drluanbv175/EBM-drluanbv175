@@ -26,6 +26,7 @@ def _nap(ten: str, tep: str):
 
 V = _nap("vong_hc22", "vong_khoang_trong.py")
 H = _nap("hang_cho_hc22", "hang_cho_ban_noi_tiep.py")
+L = _nap("lam_moi_hc22", "lam_moi_hang_cho_noi_tiep.py")
 KT = _nap("obsidian_khoang_trong", "obsidian_khoang_trong.py")
 OK = "✓ không phát hiện rút bài (tra 2026-12-12)"
 NGAY = dt.date(2026, 12, 22)
@@ -180,31 +181,30 @@ def test_quyet_dinh_phieu_het_hieu_luc_khi_co_ung_vien_moi():
 
 # ───────────────────────────── dòng lệnh, nền, dây nối ─────────────────────────────
 def test_kiem_va_phong_nen(tmp_path, monkeypatch, capsys):
-    monkeypatch.setattr(H, "TEP_KHOA", tmp_path / "khoa" / "k")
-    monkeypatch.setattr(H, "thu_thap", lambda goc: pytest.fail("--kiem không được tính lại cả kho"))
+    monkeypatch.setattr(L, "TEP_KHOA", tmp_path / "khoa" / "k")
     goi = []
-    monkeypatch.setattr(H.subprocess, "Popen", lambda lenh, **kw: goi.append(lenh))
-    assert H.main(["--goc", str(tmp_path), "--kiem"]) == 0, "chưa có sổ ⇒ không so được, không báo đỏ"
+    monkeypatch.setattr(L.subprocess, "Popen", lambda lenh, **kw: goi.append(lenh))
+    assert L.main(["--goc", str(tmp_path), "--kiem"]) == 0, "chưa có sổ ⇒ không so được, không báo đỏ"
     goc = _goc(tmp_path, _so(_uv("9")))
     (goc / "state" / V.TEN_TEP_UNG_VIEN).write_text("{}", encoding="utf-8")
-    assert H.main(["--goc", str(goc), "--kiem"]) == 1 and "chưa lập hàng chờ" in capsys.readouterr().out
+    assert L.main(["--goc", str(goc), "--kiem"]) == 1 and "chưa lập hàng chờ" in capsys.readouterr().out
     _goc(tmp_path, None, _hc(("Cu_20261201", ["1"])))
-    assert H.main(["--goc", str(goc), "--kiem"]) == 1 and goi == []
-    assert H.main(["--goc", str(goc), "--phong-nen"]) == 0
-    assert len(goi) == 1 and goi[0][0] == sys.executable and goi[0][2:] == ["--ghi", "--goc", str(goc.resolve())]
-    assert H.main(["--goc", str(goc), "--phong-nen"]) == 0 and len(goi) == 1, "lượt trước còn khoá ⇒ không phóng chồng"
+    assert L.main(["--goc", str(goc), "--kiem"]) == 1 and goi == []
+    assert L.main(["--goc", str(goc), "--phong-nen"]) == 0
+    assert len(goi) == 1 and goi[0][0] == sys.executable and goi[0][1].endswith("hang_cho_ban_noi_tiep.py") and goi[0][2:] == ["--ghi", "--goc", str(goc.resolve())]
+    assert L.main(["--goc", str(goc), "--phong-nen"]) == 0 and len(goi) == 1, "lượt trước còn khoá ⇒ không phóng chồng"
     _goc(tmp_path, None, _hc(("A_20261218", ["9"])))
-    assert H.main(["--goc", str(goc), "--kiem"]) == 0
+    assert L.main(["--goc", str(goc), "--kiem"]) == 0
 
 
 def test_co_tat_thi_khong_kiem_khong_phong(tmp_path, monkeypatch):
     monkeypatch.setenv(H.CO, "tat")
-    monkeypatch.setattr(H, "phong_nen", lambda *_a, **_k: pytest.fail("cờ tắt mà vẫn phóng"))
+    monkeypatch.setattr(L, "phong_nen", lambda *_a, **_k: pytest.fail("cờ tắt mà vẫn phóng"))
     goc = _goc(tmp_path, _so(_uv("9")), _hc(("Cu_20261201", ["1"])))
-    assert H.main(["--goc", str(goc), "--phong-nen"]) == 0
+    assert L.main(["--goc", str(goc), "--phong-nen"]) == 0
 
 
 def test_tu_sua_chua_goi_cong_cu():
     ts = _nap("tsc_hc22", "tu_sua_chua.py")
-    muc = [v for v in ts.VIEC_MAY if "tools/hang_cho_ban_noi_tiep.py" in (v[1] or [])]
+    muc = [v for v in ts.VIEC_MAY if "tools/lam_moi_hang_cho_noi_tiep.py" in (v[1] or [])]
     assert len(muc) == 1 and muc[0][1][-1] == "--kiem" and muc[0][2][-1] == "--phong-nen" and muc[0][3] is False

@@ -323,9 +323,9 @@ VIEC_MAY = [
     # HÀNG CHỜ BẢN NỐI TIẾP (22/12/2026): chỉ tác vụ tháng ghi tệp này nên sau loạt bản nối tiếp 17–18/12 nó vẫn ghi 1 phiếu trong khi
     # thật là 25. `--kiem` < 1 giây (đọc hai tệp state/), mã 1 khi lạc hậu so với sổ vòng; lệnh sửa phóng `--ghi` ở nền (~26 giây,
     # không mạng, không agent, không token). Trần bác sĩ đã đặt không lan sang phiếu mới. Cloud=False: không có kho.
-    ("Hàng chờ bản nối tiếp cho khoảng trống đã cũ so với sổ vòng (lập lại ở nền)",
-     [PY, "tools/hang_cho_ban_noi_tiep.py", "--kiem"],
-     [PY, "tools/hang_cho_ban_noi_tiep.py", "--phong-nen"], False),
+    ("Hàng chờ bản nối tiếp đã cũ so với sổ vòng (lập lại ở nền)",
+     [PY, "tools/lam_moi_hang_cho_noi_tiep.py", "--kiem"],
+     [PY, "tools/lam_moi_hang_cho_noi_tiep.py", "--phong-nen"], False),
     # BẢN ĐỒ CHUYÊN KHOA ENDNOTE (05/12/2026): ảnh chụp chỉ-đọc cây bộ nhóm (chuyên khoa) → nhóm (vấn đề) → bản ghi cho trang
     # «Bản đồ chuyên khoa EndNote» của vault. `--kiem` (< 1 giây, không mở EndNote) mã 1 khi chưa có / thư viện đổi / quá 7 ngày;
     # lệnh sửa chỉ PHÓNG `--ghi` ở nền (đọc BẢN SAO thư viện, không ghi EndNote; khoá ngoài OneDrive). Cloud=False: không có EndNote.
