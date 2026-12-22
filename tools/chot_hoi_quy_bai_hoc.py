@@ -7813,6 +7813,45 @@ def bh193_toan_van_dung_phien_ban():
     return True, "đề cương/tiền ấn phẩm trùng tiêu đề bị từ chối · cùng DOI vẫn nhận · mạng đứt không thành kết luận · Registration không báo giả"
 
 
+def bh194_so_tra_noi_khi_cham_hon_dashboard():
+    """22/12 — 178/178 dashboard hiện hành mới hơn sổ tra điểm khám: 61 chủ đề chưa từng nạp, 45 thẻ sổ còn «Áp dụng» mà bản hiện hành
+    đã hạ; công cụ in thẻ cũ y hệt thẻ mới, câu hỏi về chủ đề chưa nạp chỉ nhận «chưa giám sát». Vá: khối 🆕 dẫn tới bản mới, cờ 🟠 ở thẻ
+    đã đổi. Kiểm HÀNH VI trên kho tạm: phải dẫn đúng bản, KHÔNG in nội dung chưa duyệt (N4), và không đo được thì nói ⚪."""
+    import json as _j
+    import tempfile as _t
+    bm = _nap(REPO / "tools/ban_moi_chua_vao_so.py", "_bh194_bm")
+    bi_mat = "NOIDUNGCHUADUYET"
+
+    def _dash(d, ten, hoi, qd):
+        (d / ten).write_text("<script>const DATA = %s;</script>" % _j.dumps({"meta": {"question": hoi}, "items": [
+            {"id": "ITEM-01", "title": hoi + " ngoại trú", "decision": qd, "gradeLevel": "mod", "action": bi_mat, "pico": {}}]}, ensure_ascii=False), encoding="utf-8")
+    with _t.TemporaryDirectory() as tam:
+        goc = Path(tam)
+        d = goc / "EBM-Dashboards"
+        d.mkdir()
+        suy_tim = "WebDashboard_EBM_VanDeCuThe_SuyTim_%s.html"
+        _dash(d, suy_tim % "20260601", "Suy tim mạn", "apply")
+        _dash(d, suy_tim % "20261217", "Suy tim mạn", "consider")
+        _dash(d, "WebDashboard_EBM_VanDeCuThe_Dengue_20261222.html", "Sốt xuất huyết Dengue", "apply")
+        the = [{"id": "EVID-1", "topic": "Suy tim mạn ngoại trú", "decision": "apply", "gradeLevel": "mod", "recommendation": bi_mat,
+                "history": [{"change": "nạp từ dashboard " + suy_tim % "20260601"}]}]
+        kq = bm.tim("sốt xuất huyết dengue", the, goc=goc, state=goc / "state", phong=lambda s: False, ghi=False)
+        in_ra = "\n".join(bm.dong_ban_moi(kq))
+        if "Dengue_20261222.html" not in in_ra:
+            return False, "có bản Dengue chưa vào sổ mà không dẫn tới"
+        if bi_mat in in_ra or "apply" in in_ra.lower():
+            return False, "khối bản mới in nội dung/quyết định CHƯA DUYỆT (vi phạm N4)"
+        co = bm.co_the_cu(the[0], kq["chi_muc"], bm.ngay_trong_so(the))
+        if not co or "quyet_dinh" not in co["doi"] or "🟠" not in bm.dong_the_cu(co):
+            return False, "thẻ sổ «Áp dụng» mà bản hiện hành đã hạ không được gắn cờ"
+    if "⚪" not in "".join(bm.dong_ban_moi({"do_duoc": False, "ly_do": "thử", "ban": [], "chua_lap": 0})):
+        return False, "không đo được bản mới mà im lặng"
+    ma = (REPO / "tools/tra_diem_kham.py").read_text(encoding="utf-8")
+    if not re.search(r"^\s+in_quick_view\(.*ban_moi=_ban_moi\(q, cards\)", ma, re.M):
+        return False, "main() của tra_diem_kham.py không truyền ban_moi vào phần in"
+    return True, "dẫn tới bản chưa vào sổ · không lộ nội dung chưa duyệt · cờ 🟠 thẻ đã bị hạ · không đo được ⇒ ⚪"
+
+
 def bh177_endnote_giao_dich_treo():
     """03/11 — EndNote giữ MỘT giao dịch ghi chưa commit từ 19:00:59 ngày 02/11 tới 16:56 ngày 03/11 (~22 giờ; `sdb.nal` là
     rollback journal tên lạ). Không giác quan nào đo tuổi giao dịch; các phiên vẫn ghi tiếp vào giao dịch dở; mọi bản sao lưu
@@ -13276,6 +13315,7 @@ BAI_HOC = [
     ("BH176", "03/11", "Rà định danh tệp toàn văn ĐÃ có trong kho (cổng BH175 chỉ gác tệp mới; 39186635 và 42701440 là PDF bài khác vẫn tính «đã đọc» và gắn EndNote): mọi PDF qua cùng cổng BH175 với định danh từ PubMed/Europe PMC/Crossref, lỗi mạng không thành khớp, cách ly chỉ dời tệp đã duyệt", bh176_ra_dinh_danh_kho_toan_van_cu),
     # BH193 đứng cạnh BH175/BH176 (cùng họ «cổng định danh của kho toàn văn»).
     ("BH193", "22/12", "Toàn văn đúng BÀI và đúng PHIÊN BẢN: PMC nối PMID của tổng quan Cochrane mới với đề cương trùng tiêu đề (43203273, 43130039) và bài đã đăng với tiền ấn phẩm medRxiv (42628577), máy lưu thành toàn văn: đọc PMID/DOI tệp tự khai ở article-meta và phiên bản ở dòng trích dẫn Cochrane; cùng DOI vẫn nhận, lỗi mạng không thành kết luận", bh193_toan_van_dung_phien_ban),
+    ("BH194", "22/12", "Sổ tra điểm khám chậm hơn dashboard phải NÓI RA: dẫn tới bản hiện hành có mục khớp mà chưa vào sổ, gắn cờ 🟠 thẻ «Áp dụng» mà bản hiện hành đã hạ (45 thẻ ngày 22/12), không in nội dung chưa duyệt (N4), không đo được thì ⚪", bh194_so_tra_noi_khi_cham_hon_dashboard),
     ("BH165", "19/10", "Bước ⑧ EndNote đếm lại thư viện sau lệnh nhập (nhập im lặng ⇒ NHẬP HỤT, mã 2, dọn PDF mồ côi); build_library/make_derivatives ghi CẠNH dashboard, không theo thư mục đang đứng", bh165_nhap_endnote_dem_that_va_cong_cu_neo_dashboard),
     ("BH189", "14/12", "Cờ «EndNote KẸT GHI» chỉ do backend THẬT ghi/xoá (chốt BH165 ngoài pytest dùng EndNote giả nhập im lặng ⇒ ghi «kẹt ghi» vào ~/.ebm-endnote-ket-ghi.json lúc 20:05/20:29 ⇒ hòm việc 🔴, cửa ghi chặn ghi thật, BH169 đỏ theo; EndNote giả nhập được sẽ xoá cờ thật): điểm báo gác la_backend_that, lượt chốt cách ly tệp cờ", bh189_ket_ghi_endnote_chi_do_backend_that),
     ("BH190", "15/12", "EndNote mở hộp thoại modal «Database Is Read-Only» / «Database error … write access» khi OneDrive đồng bộ thư viện (lệnh nhập chạy không lỗi mà không lưu 0/25) mà giác quan chỉ báo «kẹt ghi» chung chung: đọc CHỈ ĐỌC hộp thoại qua System Events ⇒ nguyen_nhan + cách chữa OK → OneDrive xanh → ⌘Q; không đo được ⇒ ⚪; cửa ghi chặn; hòm việc 🔴; lượt chốt tắt phép đo sống", bh190_endnote_hop_thoai_database_read_only),

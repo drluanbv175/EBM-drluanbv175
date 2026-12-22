@@ -206,14 +206,14 @@ def bang_tra_van_de(thu_muc_van_de: str) -> str:
             "note.so_can_nhac": {"displayName": "Cân nhắc chọn lọc"},
             "note.so_chua": {"displayName": "Chưa đủ thay đổi"},
             "note.so_nguon_co_ban_moi": {"displayName": "Khuyến cáo có nguồn đã ra bản mới"},
-            "note.so_cau_hoi_mo": {"displayName": "Câu hỏi còn mở"},
+            "note.so_cau_hoi_mo": {"displayName": "Câu hỏi chưa chắc"},
             "note.cap_nhat": {"displayName": "Cập nhật"},
         },
         "views": [
             _bang("Theo chuyên khoa", cot, "file.name", nhom="note.chuyen_khoa"),
             _bang("Có khuyến cáo áp dụng ngay", cot, "note.so_ap_dung", "DESC", loc="so_ap_dung > 0"),
             _bang("Có nguồn đã ra bản mới", cot, "note.so_nguon_co_ban_moi", "DESC", loc="so_nguon_co_ban_moi > 0"),
-            _bang("Còn câu hỏi mở", cot, "note.so_cau_hoi_mo", "DESC", loc="so_cau_hoi_mo > 0"),
+            _bang("Còn chỗ chưa chắc", cot, "note.so_cau_hoi_mo", "DESC", loc="so_cau_hoi_mo > 0"),
         ],
     })
 

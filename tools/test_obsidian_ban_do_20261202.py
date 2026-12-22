@@ -613,32 +613,13 @@ def _mm_khoi(L: list) -> list:
     return van.split("```mermaid\n", 1)[1].split("```", 1)[0].splitlines()
 
 
-def test_so_do_mm_chu_de_hinh_sao_hai_phia_lien_ket_va_mau():
-    slugs = ["Z%d" % i for i in range(B.TOI_DA_LIEN_QUAN_MM + 2)]
-    nguon = []
-    for i, s in enumerate(slugs):
-        nguon += [ng("N%d_%d" % (i, k), "A", s, rut=(i == 0 and k == 0)) for k in range(2 * (len(slugs) - i))]
-    nguon += [ng("DN", ("A", "apply", "mod"), ("Z1", "notyet", "mod"))]
-    bd = B.phan_tich(cd("A", *slugs), nguon)
-    mm = _mm_khoi(B.so_do_mm_chu_de(bd, "A"))
-    canh = [d for d in mm if "nguồn chung|" in d]
-    assert len(canh) == B.TOI_DA_LIEN_QUAN_MM, "tối đa 6 hàng xóm"
-    assert sum(d.strip().startswith("C0 ") for d in canh) == 3 and sum(d.strip().endswith(" C0") for d in canh) == 3, "sao cân hai phía"
-    assert not any(re.match(r"\s+H\d+ -", d) and "C0" not in d for d in mm), "không vẽ đường giữa các hàng xóm"
-    style = {int(m.group(1)): m.group(2) for m in (re.match(r"\s+linkStyle (\d+) stroke:(#\w+)", d) for d in mm) if m}
-    assert style[0] == B.MAU_HEX[B.MAU_RUT] and style[1] == B.MAU_HEX[B.MAU_LECH] and max(style) < len(canh)
-    lk = next(d for d in mm if "internal-link" in d)
-    assert lk.strip() == "class C0,H1,H2,H3,H4,H5,H6 internal-link"
-    assert B.so_do_mm_chu_de(bd, "KHONG_CO") == []
-
-
 def test_nhan_mm_ten_xau_rut_gon_va_khong_gan_lien_ket():
     assert B._nhan_mm_ghi_chu("PMID 123") == ("PMID 123", True)
     nhan, bam = B._nhan_mm_ghi_chu('Ten (xau) "co" [ngoac]_20261102')
     assert bam is False and not re.search(r'["\[\]{}()|<>#%;]', nhan)
-    bd = B.phan_tich(cd("A", "B(x)"), [ng("N1", "A", "B(x)"), ng("N2", "A", "B(x)")])
-    mm = _mm_khoi(B.so_do_mm_chu_de(bd, "A"))
-    assert next(d for d in mm if "internal-link" in d).strip() == "class C0 internal-link", "tên có ngoặc: không gắn liên kết (sơ đồ gãy)"
+    bd = B.phan_tich(cd("A", "B"), [ng("N1", "A", "B"), ng("N(x)", "A", "B")])
+    mm = _mm_khoi(B.so_do_mm_nguon(bd, "N1"))
+    assert next(d for d in mm if "internal-link" in d).strip() == "class S0 internal-link", "tên có ngoặc: không gắn liên kết (sơ đồ gãy)"
 
 
 def _kieu_mm(L):
@@ -674,9 +655,9 @@ def test_dong_lien_quan_va_cung_trich_co_lien_ket_so_do_nhom():
     kq = B.dung_ban_do(*_du_lieu_so_do())
     sd_a = next(s for s in B.danh_sach_so_do(kq.ban_do) if "A" in s.chu_de)
     a = "\n".join(kq.lien_quan["A"])
-    assert ("[[%s.canvas|mở sơ đồ]]" % sd_a.ten) in a and "```mermaid" in a
-    assert a.index("```mermaid") < a.index("| Chủ đề |"), "sơ đồ trước bảng"
-    assert "📎" not in "\n".join(kq.lien_quan["Y"]), "chủ đề không nằm trên sơ đồ nào: không liên kết giả"
+    assert ("[[%s.canvas|chủ đề này và từng nguồn dùng chung]]" % sd_a.ten) in a and "[[%s]]" % B.TEN_TRANG in a
+    assert "```mermaid" not in a and "| " not in a and "Nhóm 0" not in a, "đọc bằng câu: không sơ đồ số nguồn, không bảng đếm, không mã nhóm"
+    assert ".canvas" not in "\n".join(kq.lien_quan["Y"]), "chủ đề không nằm trên sơ đồ nào: không liên kết giả"
     cau = "\n".join(kq.cung_trich["CAU"])
     sd_d = next(s for s in B.danh_sach_so_do(kq.ban_do) if "D" in s.chu_de)
     assert ("[[%s.canvas|" % sd_a.ten) in cau and ("[[%s.canvas|" % sd_d.ten) in cau, "nguồn cầu nối có trên sơ đồ của CẢ hai nhóm"
@@ -741,23 +722,58 @@ def test_dung_ban_do_khong_co_de_tai_thi_khong_dung_canvas_de_tai():
 
 
 # ───────────────────────────── mục liên quan · trang ─────────────────────────────
-def test_dong_lien_quan_bang_va_rieng_le():
+def test_dong_lien_quan_noi_dung_chung_chung_cu_ve_viec_gi():
+    """Bác sĩ 22/12/2026: «Nhóm 19», tên tệp và bảng số nguồn chung «không thể hiểu là đang trình bày gì» ⇒ mỗi chủ đề phải nói cùng dựa
+    vào chứng cứ nào (tiêu đề nguồn, bấm được)."""
     bd = B.phan_tich(*hai_cum())
     a = B.dong_lien_quan(bd, "A")
-    assert a[0].startswith("## Chủ đề liên quan") and "Nhóm 01" in a[2]
-    hang = [d for d in a if d.startswith("| [[")]
-    assert hang[0].startswith("| [[B]] | 3 |") and hang[1].startswith("| [[C]] | 2 |"), "hàng xóm xếp theo số nguồn chung GIẢM dần"
-    f = B.dong_lien_quan(bd, "F")
-    assert "riêng lẻ" in f[2] and any("KHÔNG phải kết luận «không liên quan»" in d for d in f)
+    assert a[0] == "## Chủ đề liên quan"
+    ten = [d for d in a if d.startswith("- **[[")]
+    assert ten == ["- **[[B]]**", "- **[[C]]**"], "nhiều nguồn chung hơn đứng trước"
+    b = a[a.index("- **[[B]]**") + 1]
+    assert b.startswith("    - *Cùng dựa vào:* ") and all("Tiêu đề %s ([[%s]])" % (n, n) in b for n in ("N1", "N2", "N3"))
+    assert "nguồn khác" not in b
+    f = "\n".join(B.dong_lien_quan(bd, "F"))
+    assert "Chưa chủ đề nào khác trong kho dùng chung chứng cứ với trang này." in f and "không có nghĩa là không liên quan về lâm sàng" in f
     assert B.dong_lien_quan(bd, "KHONG_CO") == [], "bản cũ/chủ đề ngoài bản đồ: không thêm mục"
+
+
+def test_dong_lien_quan_nhieu_nguon_chung_noi_con_bao_nhieu_nguon():
+    n = B.TOI_DA_NGUON_NEU_TEN + 2
+    bd = B.phan_tich(cd("A", "B"), [ng("N%d" % i, "A", "B") for i in range(n)])
+    d = next(x for x in B.dong_lien_quan(bd, "A") if "Cùng dựa vào" in x)
+    assert d.count("([[N") == B.TOI_DA_NGUON_NEU_TEN and d.endswith(" và 2 nguồn khác.")
+
+
+def test_ten_nguon_dung_chung_khong_bao_gio_cat_giua_cau():
+    dai = "AVATAR theo dõi dài hạn: phẫu thuật thay van sớm ở hẹp chủ nặng thật sự không triệu chứng giảm biến cố gộp; giảm tử vong mọi nguyên nhân sau 63 tháng"
+    assert B._y_dau(dai) == dai.split(";")[0]
+    khong_cho_cat = "Phẫu thuật thay van sớm (ở hẹp chủ nặng; không triệu chứng) " + "giảm biến cố gộp và tử vong " * 5
+    assert B._y_dau(khong_cho_cat) == khong_cho_cat.strip(), "dấu ; trong ngoặc không phải ranh giới vế; không cắt được thì để nguyên"
+    bd = B.phan_tich(cd("A", "B"), [ng("N1", "A", "B", tieu_de=dai)])
+    van = "\n".join(B.dong_lien_quan(bd, "A"))
+    assert "…" not in van and "giảm biến cố gộp ([[N1]])" in van
+
+
+def test_dong_lien_quan_hai_chu_de_ket_luan_khac_nhau_thi_neu_ro_ai_ghi_gi():
+    bd = B.phan_tich(cd("A", "B", "C"), [ng("AN", "A", "B"), ng("DN", ("A", "apply", "mod"), ("B", "notyet", "mod")),
+                                         ng("KM", ("A", "apply", "mod"), ("C", "consider", "mod")), ng("N2", "A", "C")])
+    L = B.dong_lien_quan(bd, "A")
+    iB, iC = L.index("- **[[B]]**"), L.index("- **[[C]]**")
+    vB = "\n".join(L[iB + 1:iC] if iB < iC else L[iB + 1:])
+    vC = "\n".join(L[iC + 1:iB] if iC < iB else L[iC + 1:])
+    assert "🟠 *Kết luận ngược nhau:* [[DN]] trang này ghi «áp dụng ngay», trang kia ghi «chưa đủ để đổi thực hành»" in vB
+    assert "xem hai bên có nói về cùng nhóm người bệnh và cùng kết cục không" in vB, "đặt cạnh, không phán bên nào đúng"
+    assert vB.index("([[DN]])") < vB.index("([[AN]])"), "nguồn hai bên dùng khác nhau được nêu tên trước, không theo thứ tự chữ cái"
+    assert "*Dùng ở mức khác nhau:* [[KM]]" in vC and "ngược nhau" not in vC
 
 
 def test_dong_lien_quan_cat_bot_va_noi_con_bao_nhieu():
     slugs = ["Z%02d" % i for i in range(B.TOI_DA_LIEN_QUAN + 3)]
     bd = B.phan_tich(cd("A", *slugs), [ng("N%02d" % i, "A", s) for i, s in enumerate(slugs)])
     van = B.dong_lien_quan(bd, "A")
-    assert sum(1 for d in van if d.startswith("| [[Z")) == B.TOI_DA_LIEN_QUAN
-    assert any(d.startswith("… và 3 chủ đề khác") for d in van)
+    assert sum(1 for d in van if d.startswith("- **[[Z")) == B.TOI_DA_LIEN_QUAN
+    assert "Còn 3 chủ đề khác dùng chung ít nguồn hơn." in van
 
 
 def test_than_trang_co_du_phan_va_mermaid_an_toan():
@@ -842,7 +858,7 @@ def test_dung_ban_sao_ghi_so_do_nhom_va_danh_dau_tom_tat_tieng_viet():
         _hop_le_canvas(a[r])
     tim = a["%s/Tim_20261101.md" % X.THU_MUC_CHU_DE]
     ten = so_do[0].rsplit("/", 1)[1][:-len(".canvas")]
-    assert "[[%s.canvas|mở sơ đồ]]" % ten in tim, "chủ đề trỏ tới ĐÚNG tệp sơ đồ đã ghi"
+    assert "[[%s.canvas|chủ đề này và từng nguồn dùng chung]]" % ten in tim, "chủ đề trỏ tới ĐÚNG tệp sơ đồ đã ghi"
     assert "🇻🇳 [[" not in "".join(a[r] for r in so_do), "không đo được kho tóm tắt ⇒ không đánh dấu"
     pb = X.chuoi_phien_ban(ds)
     hub = X.gom_hub(ds, X.NguonRut(), pb)

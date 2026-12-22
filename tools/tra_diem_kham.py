@@ -13,6 +13,9 @@ Khác hẳn dashboard đọc-lúc-rảnh: giữa hai bệnh nhân chỉ có vài
   • Thẻ có bản tổng hợp MỚI HƠN chưa rà (danh sách quét quý) → hiện kèm cờ 🟠
     «có bản mới hơn chưa rà» — đọc xong phải biết mình đang đứng trên nền nào.
   • Ngoại tuyến 100%% — mất mạng phòng khám không làm mất tra cứu.
+  • Sổ CHẬM HƠN dashboard (22/12/2026, BH194): thẻ thuộc lát cắt đã có bản mới hơn mà mục đổi quyết định/mức/cách làm ⇒ cờ 🟠/🟡 ngay ở
+    thẻ; dashboard hiện hành có mục khớp câu hỏi mà chưa vào sổ ⇒ khối 🆕 chỉ tên chủ đề, ngày, mã mục và đường mở — KHÔNG in nội dung
+    chưa duyệt. Máy móc ở `ban_moi_chua_vao_so.py`; không đo được ⇒ ⚪.
 
 VÁ 21/09/2026 (đánh giá hoàn thiện, việc #1) — bộ xếp hạng cũ TRẢ THẺ SAI CHỦ ĐỀ cho câu phổ biến nhất (đo sống trên 1.100 thẻ:
 «tăng huyết áp mới chẩn đoán chọn thuốc gì» → thẻ cơn tăng đường huyết/tân sinh tủy/H. pylori; «hen bậc 3» → thẻ chẹn beta;
@@ -103,11 +106,16 @@ _DONG_NGHIA_THO = {"type": "tip", "tuýp": "tip", "típ": "tip", "typ": "tip", "
 _CUM_CO_DINH = (("thieu", "mau", "cuc", "bo"), ("phu", "hop"), ("kho", "chiu"), ("da", "thuoc"), ("can", "nhac"))
 
 
+_DAU_CUM = frozenset(c[0] for c in _CUM_CO_DINH)
+
+
 def _gop_cum(tok: list[str]) -> list[str]:
+    if _DAU_CUM.isdisjoint(tok):          # đường nhanh: đa số chuỗi không có từ mở đầu cụm nào (kho 3.700 thẻ: giảm ~1/3 lượt lạnh)
+        return tok
     ra: list[str] = []
     k = 0
     while k < len(tok):
-        for cum in _CUM_CO_DINH:
+        for cum in _CUM_CO_DINH if tok[k] in _DAU_CUM else ():
             if tuple(tok[k:k + len(cum)]) == cum:
                 ra.append("".join(cum))
                 k += len(cum)
@@ -803,10 +811,37 @@ def _ghi_nhat_ky_tac_dong(ket: list[dict], giay: float, loai: str = "khong_co") 
         pass
 
 
+def the_da_duyet(so: dict) -> list[dict]:
+    """Thẻ được phép hiện tại điểm khám (N4): nguồn duyệt + trích dẫn đã xác minh."""
+    return [c for c in so["evidence_cards"] if c.get("provenance") in NGUON_DUYET
+            and str(c.get("verification_status", "")).startswith("đã xác minh")]
+
+
+def _ban_moi(cau_hoi: str, cards: list[dict]) -> dict | None:
+    """Dashboard hiện hành chưa vào sổ khớp câu hỏi (`ban_moi_chua_vao_so.tim`). Lỗi bất kỳ ⇒ kết quả «không đo được» — phần dẫn đường
+    hỏng không được làm mất câu trả lời từ thẻ đã duyệt, và không được im lặng như «không có bản mới»."""
+    try:
+        import ban_moi_chua_vao_so as bm
+        # Chỉ mục luôn ĐỌC ở state thật; chỉ GHI/phóng dựng nền khi lượt tra được ghi state thật (MCP và kiểm thử đổi STATE ⇒ chỉ đọc).
+        kq = bm.tim(cau_hoi, cards, goc=GOC, state=GOC / "state", ghi=STATE == GOC / "state")
+        kq["da_nap"] = bm.ngay_trong_so(cards)
+        return kq
+    except Exception as e:                # noqa: BLE001 — xem docstring
+        return {"do_duoc": False, "ly_do": "%s: %s" % (type(e).__name__, str(e)[:100]), "chua_lap": 0, "ban": [], "chi_muc": {}, "da_nap": {}}
+
+
+def _in_ban_moi(ban_moi: dict | None) -> None:
+    if ban_moi is None:
+        return
+    import ban_moi_chua_vao_so as bm
+    for dong in bm.dong_ban_moi(ban_moi):
+        print(dong)
+
+
 def in_quick_view(cau_hoi: str, ket: list[dict], vq: set[str], giay: float, loai: str = "khong_co",
                   vq_info: dict | None = None, ghi: bool = True, tra_rut=None,
-                  rut_ghi_chu: list[str] | None = None) -> None:
-    """In kết quả tra. `tra_rut` (card → dict của `provenance_ledger.trang_thai_rut_the`) mặc định None = FAIL-CLOSED:
+                  rut_ghi_chu: list[str] | None = None, ban_moi: dict | None = None) -> None:
+    """In kết quả tra. `ban_moi` (kết quả `_ban_moi`) chỉ DẪN ĐƯỜNG tới dashboard chưa vào sổ, không in nội dung của nó. `tra_rut` (card → dict của `provenance_ledger.trang_thai_rut_the`) mặc định None = FAIL-CLOSED:
     mọi thẻ in ⚪ «chưa kiểm rút bài» kèm một dòng đầu phiên — KHÔNG BAO GIỜ im lặng như thẻ đã kiểm và sạch."""
     if ghi:                                   # --demo KHÔNG ghi: câu mô phỏng không phải lượt tra thật, làm nhiễu số đo tác động
         _ghi_nhat_ky_tac_dong(ket, giay, loai)
@@ -824,6 +859,7 @@ def in_quick_view(cau_hoi: str, ket: list[dict], vq: set[str], giay: float, loai
         if loai == "khop_yeu":
             print("     (Có thẻ GẦN chủ đề nhưng chưa đủ tin cậy nên KHÔNG hiển thị — thử hỏi ngắn hơn/đúng từ khoá thẻ, "
                   "hoặc tra tay.)")
+        _in_ban_moi(ban_moi)
         print("     Tra tay: PubMed/guideline hội chuyên khoa · phác đồ BYT (kcb.vn).")
         # Ghi tín hiệu bổ sung watchlist. `loai` tách «không có thẻ nào chạm» khỏi «có thẻ chạm nhưng dưới ngưỡng» để
         # người đọc sổ không lẫn ca thiếu-phủ thật với ca hỏi lệch từ khoá.
@@ -866,6 +902,11 @@ def in_quick_view(cau_hoi: str, ket: list[dict], vq: set[str], giay: float, loai
         if dong_rut:
             print(dong_rut)                   # cờ rút bài DƯƠNG TÍNH là dòng ĐẦU TIÊN của thẻ — chỉ hiện cờ, không ẩn thẻ
         print(f"  ▶ [{str(c.get('decision') or '?').upper()}] {tieu_de}")
+        if ban_moi and ban_moi.get("chi_muc"):
+            import ban_moi_chua_vao_so as bm
+            the_cu = bm.co_the_cu(c, ban_moi["chi_muc"], ban_moi.get("da_nap") or {})
+            if the_cu:
+                print(bm.dong_the_cu(the_cu))
         print(f"    Khuyến cáo: {rec}{co}")
         if c.get("_khop"):
             print(f"    (khớp theo: {', '.join(c['_khop'])}"
@@ -883,6 +924,7 @@ def in_quick_view(cau_hoi: str, ket: list[dict], vq: set[str], giay: float, loai
         goi = GOC / "implementation" / f"{c.get('id')}.md"
         if goi.exists():
             print(f"    📋 Gói triển khai: implementation/{c.get('id')}.md (cờ đỏ · nhóm đặc biệt · tái khám)")
+    _in_ban_moi(ban_moi)
     print("    ⚠️ Cờ đỏ/nhóm đặc biệt: xem gói triển khai hoặc dashboard chủ đề. "
           "Cần bác sĩ kiểm chứng — quyết định cuối thuộc bác sĩ điều trị.")
 
@@ -890,9 +932,7 @@ def in_quick_view(cau_hoi: str, ket: list[dict], vq: set[str], giay: float, loai
 def main() -> int:
     t0 = time.perf_counter()
     d = json.loads(LEDGER.read_text(encoding="utf-8"))
-    cards = [c for c in d["evidence_cards"]
-             if c.get("provenance") in NGUON_DUYET
-             and str(c.get("verification_status", "")).startswith("đã xác minh")]
+    cards = the_da_duyet(d)
     vq_info = _bao_cao_vuot_qua()
     vq = set(vq_info["pmids"])
     t_nap = time.perf_counter() - t0
@@ -927,7 +967,7 @@ def main() -> int:
     giay = time.perf_counter() - t1
     # Căn cứ rút bài (~1 giây nạp nền RW) CHỈ nạp khi có thẻ khớp — câu «chưa giám sát» không chịu thêm độ trễ.
     tra_rut, rut_gc = dung_tra_rut_bai() if ket else (None, None)
-    in_quick_view(q, ket, vq, giay, loai, vq_info, tra_rut=tra_rut, rut_ghi_chu=rut_gc)
+    in_quick_view(q, ket, vq, giay, loai, vq_info, tra_rut=tra_rut, rut_ghi_chu=rut_gc, ban_moi=_ban_moi(q, cards))
     return 0
 
 

@@ -941,6 +941,32 @@ def giac_quan_nguon_qua_han(sh=None, hom_nay: dt.date | None = None) -> list[tup
     return ra
 
 
+def giac_quan_so_tra_cham(do_phu=None) -> list[tuple[int, str, str, str]]:
+    """Sổ tra điểm khám chậm hơn dashboard hiện hành — [(ưu tiên, nhãn, mô tả, lệnh)] (22/12/2026, BH194).
+
+    👤 vì nạp sổ và đổi quyết định là thẩm quyền bác sĩ (TQ-04). Có thẻ sổ còn «Áp dụng» mà bản hiện hành đã hạ ⇒ ưu tiên 1: đó là thẻ
+    đang nói mạnh hơn chứng cứ ngay tại điểm khám. CHỈ ĐỌC. Máy không có sổ/dashboard ⇒ giác quan chết (⚪)."""
+    _SO_GIAC_QUAN["chay"] += 1
+    try:
+        if do_phu is None:
+            spec = _ilu_mea.spec_from_file_location("_bm_so_tra", REPO / "tools" / "ban_moi_chua_vao_so.py")
+            bm = _ilu_mea.module_from_spec(spec)
+            spec.loader.exec_module(bm)
+            do_phu = bm.do_phu
+        d = do_phu()
+        ha, thieu = len(d["the_ap_dung_da_ha"]), d["ap_dung_chua_vao_so"]
+        if not d["ban"]:
+            raise ValueError("không thấy dashboard hiện hành")
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, ImportError) as exc:
+        _ghi_chet(["", "sổ tra điểm khám"], f"không đo được sổ so với dashboard ({type(exc).__name__})")
+        return []
+    if not (ha or thieu or d["the_khac_quyet_dinh"]):
+        return []
+    mo_ta = (f"Sổ tra điểm khám chậm hơn dashboard: {ha} thẻ còn ghi «Áp dụng» mà bản hiện hành đã hạ · {thieu} mục «Áp dụng» và "
+             f"{d['muc_chua_vao_so']} mục tổng chưa vào sổ ({d['chua_tung_nap']} chủ đề chưa từng nạp, {d['so_con_ban_cu']} chủ đề còn bản cũ)")
+    return [(1 if ha else 2, "👤", mo_ta, "python3 tools/ban_moi_chua_vao_so.py --do-phu")]
+
+
 def giac_quan_url_chan_bot(dash_dir: Path) -> list[tuple[int, str, str]]:
     """URL miền chặn bot (vd www.fda.gov) đang được dashboard trích mà THIẾU/SẮP HẾT HẠN bằng chứng trình duyệt (02/10/2026).
 
@@ -1145,8 +1171,8 @@ NGUONG_MO_COI_MB = 300      # tệp mồ côi trong thư viện EndNote dưới 
 def giac_quan_endnote_trung_lap(do_fn=None) -> list[tuple]:
     """TRÙNG LẶP TRONG THƯ VIỆN ENDNOTE (nối dây 21/12/2026 — QĐ-4, bác sĩ: «Duyệt theo khuyến nghị»).
 
-    `tools/endnote_trung_lap.py` (I6, 13/12/2026) đo hai thứ mà `giac_quan_endnote` không đo: nhóm KHÁC tên mà cùng tập bản ghi, và
-    PDF đính kèm trùng nội dung — nhưng không đường nào gọi nó (báo cáo `audit/BAO-CAO-CONG-CU-KHONG-DUONG-KICH-HOAT_20261221.md`,
+    `tools/endnote_trung_lap.py` (I6, 13/12/2026) đo thứ mà `giac_quan_endnote` không đo: nhóm KHÁC tên mà cùng tập bản ghi, PDF
+    đính kèm trùng nội dung, bản ghi trùng mã định danh (22/12/2026) — nhưng không đường nào gọi nó (báo cáo `audit/BAO-CAO-CONG-CU-KHONG-DUONG-KICH-HOAT_20261221.md`,
     trái KN-05/KN-06). Chỉ ĐỌC bản sao tạm `sdb.eni` (~1 giây), không AppleScript, không gỡ gì — gỡ trùng là việc bác sĩ làm trong
     EndNote (KN-03). Nhóm trùng TÊN không lặp lại ở đây (đã có dòng riêng của `giac_quan_endnote`).
 
@@ -1176,6 +1202,12 @@ def giac_quan_endnote_trung_lap(do_fn=None) -> list[tuple]:
                    f"{' …' if len(cum_nhom) > 3 else ''}) — bác sĩ giữ một nhóm, bỏ nhóm thừa trong EndNote; bỏ nhóm không "
                    "xoá bản ghi (bản ghi còn trong nhóm giữ lại) — muốn khôi phục được thì sao lưu thư viện trước; hệ không xoá",
                    lenh, _TQ_GO_TRUNG))
+    trung = kq.get("ban_ghi_trung") or []
+    if trung:
+        mau = " · ".join("=".join(f"#{r}" for r in ds) for ds in trung[:3])
+        ra.append((2, "👤", f"EndNote: {len(trung)} bài có ≥ 2 bản ghi cùng mã định danh ({mau}{' …' if len(trung) > 3 else ''}) — "
+                   "thường do Sync sau khi EndNote kẹt; một phiên Claude so từng cặp rồi gom bản thừa vào nhóm «_Cho thung rac…», bác sĩ "
+                   "chuyển nhóm đó vào thùng rác; khôi phục được từ thùng rác; hệ không xoá", lenh, _TQ_GO_TRUNG))
     cum_pdf = (kq.get("pdf") or {}).get("cum") or []
     if cum_pdf:
         nhieu_ban_ghi = [c for c in cum_pdf if len(c.get("rec") or []) > 1]
@@ -4740,6 +4772,7 @@ def main() -> int:
 
     # ⑦g2 NGUỒN QUÁ HẠN CHƯA QUÉT (22/12/2026): nguồn active mà không ai gọi thì không lỗi nào hiện ra — xem docstring.
     de_xuat += giac_quan_nguon_qua_han()
+    de_xuat += giac_quan_so_tra_cham()
 
     # ⑦e GIÁC QUAN QUYẾT ĐỊNH ĐÃ DUYỆT (16/08): dashboard sinh lại/sửa hàng loạt
     # có thể lật ngược im lặng quyết định bác sĩ 13–14/08 (đã xảy ra: 5 mục Đau
