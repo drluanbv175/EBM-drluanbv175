@@ -39,3 +39,16 @@ u màng não; thuốc ức chế JAK và ung thư). Test và đột biến đề
 
 **Chưa giải.** «An toàn / chuyển tuyến» chỉ có ở 13% khuyến cáo (30% ở nhóm «Áp dụng ngay») vì dashboard không ghi; máy không tự điền. Các
 cặp khác quyết định chờ bác sĩ đọc.
+
+**Dọn trùng của hub (bổ sung cùng ngày).** Bước dọn trùng trong `sync_all.py` dời bản dashboard cũ cùng bộ nguồn sang `EBM_MASTER/BACKUPS/`.
+Mô phỏng chỉ đọc trên kho thật: 276 trong 605 bản sẽ bị dời. Khi đó chủ đề xuất còn 327 trong 603 (54%), vừa trên chốt chống xoá hàng loạt
+50%, nên chốt không chặn: vault ở OneDrive mất 276 ghi chú trong một lượt, và cả 112 trang đang có dòng «Danh mục nguồn đổi lần gần nhất» mất
+dòng đó, nên nguồn cũ trông như mới cập nhật.
+
+Nay bộ xuất đọc cả bản đã dời, với ba giới hạn: chỉ đợt dời từ 22/12/2026, chỉ khi còn bản mới hơn cùng lát cắt trong kho (nên bản đã dời
+không thành bản hiện hành), và bản không đổi nội dung giữ kết quả cổng cùng ngày đo của lần đo cuối. Đo lại ở BACKUPS sẽ báo đỏ giả vì cổng
+tìm sổ chữ ký rút bài cạnh tệp. Dựng lại trên tên tệp thật: đủ 605 bản, 603 chủ đề, 0 bản phải đo cổng lại. Test
+`tools/test_xuat_obsidian_ban_da_doi_20261222.py`; đột biến 14/14 bị bắt (một đột biến lọt ở lượt đầu, đã thêm khẳng định).
+
+**Bài học.** Chốt theo tỉ lệ không thấy một lượt xoá lớn nằm ngay trên ngưỡng. Khi công cụ khác dời tệp nguồn, phải đo hệ quả ở nơi tiêu thụ
+trước khi chạy.

@@ -891,20 +891,49 @@ def cong_con_han(rec: dict | None, sha: str, sha_cong: str, bay_gio: dt.datetime
     return (bay_gio - luc).days < HAN_CONG_NGAY
 
 
+# Bước dọn trùng của hub (`EBM_MASTER/tools/dedupe.py`) dời bản dashboard cũ sang `EBM_MASTER/BACKUPS/duplicates_<ngày>/EBM-Dashboards__<tên>`.
+# Đợt dời trước mốc này đã rời vault từ lâu ⇒ không đưa trở lại.
+DOI_TRUNG_TU = "20261222"
+_RE_TEP_DA_DOI = re.compile(r"EBM-Dashboards__(WebDashboard_.+\d{8}\.html)")
+
+
+def tep_dashboard(goc: Path) -> dict[str, Path]:
+    """{tên tệp: đường dẫn} của mọi dashboard dựng vault: `EBM-Dashboards/` và bản cũ đã bị dọn trùng dời sang BACKUPS.
+
+    Đo 22/12/2026: dọn trùng dời 276/605 bản ⇒ chủ đề xuất còn 54%, vừa trên `NGUONG_GIAM`, nên vault trong OneDrive sẽ bị xoá một loạt
+    276 ghi chú, và `ngay_nguon_doi` mất lịch sử nên ngày của nguồn trông mới hơn thật. Bản đã dời CHỈ là lịch sử: phải có bản MỚI HƠN cùng
+    lát cắt còn ở `EBM-Dashboards/`, nên không bao giờ thành bản hiện hành."""
+    cac = {p.name: p for p in sorted((goc / "EBM-Dashboards").glob("WebDashboard_*.html"))}
+    moi_nhat: dict[str, str] = {}
+    for ten in cac:
+        moi_nhat[lat_cat(ten)] = max(moi_nhat.get(lat_cat(ten), ""), ngay_trong_ten(ten))
+    for thu_muc in sorted((goc / "EBM_MASTER" / "BACKUPS").glob("duplicates_*")):
+        if not DOI_TRUNG_TU <= thu_muc.name[len("duplicates_"):] <= "99999999":
+            continue
+        for p in sorted(thu_muc.glob("EBM-Dashboards__WebDashboard_*.html")):
+            m = _RE_TEP_DA_DOI.fullmatch(p.name)
+            if m and m[1] not in cac and ngay_trong_ten(m[1]) < moi_nhat.get(lat_cat(m[1]), ""):
+                cac[m[1]] = p
+    return dict(sorted(cac.items()))
+
+
+def la_ban_da_doi(tep: Path) -> bool:
+    return tep.parent.name.startswith("duplicates_")
+
+
 def thu_thap(goc: Path, nguon_cu: dict, bay_gio: dt.datetime, ham_cong=chay_cong) -> tuple[list[ChuDe], list[dict], dict]:
     """Đọc mọi dashboard; trả (các chủ đề ĐƯỢC xuất, danh sách KHÔNG xuất kèm lý do, bản ghi nguồn mới cho manifest)."""
     thu_muc = goc / "EBM-Dashboards"
-    cac_tep = sorted(thu_muc.glob("WebDashboard_*.html"))
     vd = thu_muc / "tools" / "verify_dashboard.py"
     sha_cong = sha16(vd.read_bytes()) if vd.exists() else ""
     buoc: list[dict] = []
-    for tep in cac_tep:
+    for ten, tep in tep_dashboard(goc).items():
         try:
             tho = tep.read_bytes()
         except OSError as e:
-            buoc.append({"tep": tep, "ten": tep.name, "loi": "không đọc được tệp: %s" % str(e)[:80]})
+            buoc.append({"tep": tep, "ten": ten, "loi": "không đọc được tệp: %s" % str(e)[:80]})
             continue
-        buoc.append({"tep": tep, "ten": tep.name, "sha": sha16(tho)})
+        buoc.append({"tep": tep, "ten": ten, "sha": sha16(tho)})
     can_cong = []
     for b in buoc:
         if "loi" in b:
@@ -917,6 +946,11 @@ def thu_thap(goc: Path, nguon_cu: dict, bay_gio: dt.datetime, ham_cong=chay_cong
             b["loi"] = "công cụ hỗ trợ/không có thẻ chứng cứ — không thuộc kho chứng cứ"
         elif la_mau_gia(data):
             b["loi"] = "dashboard giả/mẫu (placeholder) — không đưa vào kho lâm sàng"
+        elif la_ban_da_doi(b["tep"]) and (nguon_cu.get(b["ten"]) or {}).get("sha") == b["sha"] and nguon_cu[b["ten"]].get("cong_ma") is not None:
+            # Bản lịch sử không đổi một byte: giữ kết quả cổng lần đo cuối, kèm đúng ngày và đúng bản cổng đã đo. Đo lại ở BACKUPS sẽ báo đỏ
+            # giả vì cổng tìm sổ chữ ký rút bài cạnh tệp.
+            cu = nguon_cu[b["ten"]]
+            b["cong"] = {"ma": cu["cong_ma"], "loi": cu.get("cong_loi", []), "luc": cu.get("cong_luc"), "verify_sha": cu.get("verify_sha")}
         elif cong_con_han(nguon_cu.get(b["ten"]), b["sha"], sha_cong, bay_gio):
             b["cong"] = {"ma": nguon_cu[b["ten"]]["cong_ma"], "loi": nguon_cu[b["ten"]].get("cong_loi", []),
                          "luc": nguon_cu[b["ten"]]["cong_luc"]}
@@ -935,7 +969,8 @@ def thu_thap(goc: Path, nguon_cu: dict, bay_gio: dt.datetime, ham_cong=chay_cong
         rec = {"sha": b.get("sha", "")}
         cong = b.get("cong")
         if cong is not None:
-            rec.update({"cong_ma": cong["ma"], "cong_luc": cong["luc"], "cong_loi": cong.get("loi", []), "verify_sha": sha_cong})
+            rec.update({"cong_ma": cong["ma"], "cong_luc": cong["luc"], "cong_loi": cong.get("loi", []),
+                        "verify_sha": cong.get("verify_sha", sha_cong)})
         if b.get("loi"):
             khong.append({"tep": b["ten"], "ly_do": b["loi"]})
             rec["trang_thai"] = "khong-xuat"
@@ -3974,7 +4009,7 @@ def da_cu(vault: Path, goc: Path, bay_gio: dt.datetime) -> tuple[bool, str]:
         if van_tay_doi_chieu(goc) != (mf.get("doi_chieu") or {}).get("van_tay"):
             return True, "kết quả đối chiếu EndNote ↔ hệ ↔ Obsidian đã đổi"
     thu_muc = goc / "EBM-Dashboards"
-    cac = {p.name: p for p in thu_muc.glob("WebDashboard_*.html")}
+    cac = tep_dashboard(goc)
     nguon = mf.get("nguon") or {}
     if set(cac) != set(nguon):
         return True, "danh sách dashboard đổi (thêm/bớt)"
@@ -3986,7 +4021,7 @@ def da_cu(vault: Path, goc: Path, bay_gio: dt.datetime) -> tuple[bool, str]:
                 return True, "dashboard %s đã đổi" % ten
         except OSError:
             return True, "không đọc được %s" % ten
-        if nguon[ten].get("verify_sha") not in (None, sha_cong) and sha_cong:
+        if nguon[ten].get("verify_sha") not in (None, sha_cong) and sha_cong and not la_ban_da_doi(p):
             return True, "cổng liêm chính đã đổi"
     so = thu_muc / ".so-xac-minh-nguon.json"
     try:
@@ -4012,6 +4047,8 @@ def da_cu(vault: Path, goc: Path, bay_gio: dt.datetime) -> tuple[bool, str]:
         if vt_ng and vt_ng != (mf.get("trich_dan") or {}).get("van_tay"):
             return True, "kho trích dẫn PubMed, sổ ấn bản hướng dẫn hoặc sổ nguồn đã xét đã đổi"
     for ten, rec in nguon.items():
+        if la_ban_da_doi(cac[ten]):
+            continue                       # bản lịch sử: kết quả cổng không hết hạn (xem `thu_thap`)
         try:
             luc = dt.datetime.fromisoformat(str(rec.get("cong_luc")))
         except ValueError:
