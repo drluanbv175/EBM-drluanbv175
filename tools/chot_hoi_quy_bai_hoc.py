@@ -7160,9 +7160,18 @@ def bh114_cong_khong_xanh_khi_chua_do():
              "so_pmid_hong": 0, "pmid_da_do": ["1", "2"], "pmid_co_bai_moi": []}
         m.update(d)
         return m
+    # 23/12/2026: ngày trong tên fixture tính LÙI từ hôm nay — ngày cứng 21/09 tự quá hạn HAN_AM_TINH_NGAY (92) đúng 23/12 ⇒ đỏ giả.
+    import datetime as _dt114
+    nay = kcv._hom_nay()
+    ten_moi, ten_cu, ten_qua_han = (f"CHUNG-CU-VUOT-QUA_{(nay - _dt114.timedelta(days=n)):%Y%m%d}.json"
+                                    for n in (2, 44, kcv.HAN_AM_TINH_NGAY + 1))
+    with tempfile.TemporaryDirectory() as td:
+        (Path(td) / ten_qua_han).write_text(_json.dumps(_man()), encoding="utf-8")
+        if kcv.doc_bao_cao_vuot_qua(Path(td))["hop_le"]:
+            return False, "manifest SẠCH đã quá hạn âm tính vẫn được nhận hợp lệ — «không có cờ» không có hạn"
     with tempfile.TemporaryDirectory() as td:
         g = Path(td)
-        (g / "CHUNG-CU-VUOT-QUA_20260921.json").write_text(_json.dumps(_man()), encoding="utf-8")
+        (g / ten_moi).write_text(_json.dumps(_man()), encoding="utf-8")
         r_ok = kcv.doc_bao_cao_vuot_qua(g)
         if not (r_ok["hop_le"] and r_ok["da_do"] == {"1", "2"}):
             return False, "manifest ĐỦ không được nhận hoặc thiếu tập PMID đã dò (tra_diem_kham không biết PMID nào CHƯA dò)"
@@ -7170,11 +7179,11 @@ def bh114_cong_khong_xanh_khi_chua_do():
                          ("thu hẹp --tu-nam", _man(pham_vi={"toan_kho": True, "tu_nam": 2026})),
                          ("thiếu tập đã dò", {k: v for k, v in _man().items() if k != "pmid_da_do"}),
                          ("dò một phần", _man(so_pmid_tong=9))):
-            (g / "CHUNG-CU-VUOT-QUA_20260921.json").write_text(_json.dumps(xau), encoding="utf-8")
-            (g / "CHUNG-CU-VUOT-QUA_20260810.json").write_text(_json.dumps(_man()), encoding="utf-8")
+            (g / ten_moi).write_text(_json.dumps(xau), encoding="utf-8")
+            (g / ten_cu).write_text(_json.dumps(_man()), encoding="utf-8")
             if kcv.doc_bao_cao_vuot_qua(g)["hop_le"]:
                 return False, f"manifest {ten} vẫn hợp lệ (hoặc âm thầm lùi về bản cũ hợp lệ) — đọc thiếu thành đủ"
-        (g / "CHUNG-CU-VUOT-QUA_20260810.json").unlink()
+        (g / ten_cu).unlink()
     with tempfile.TemporaryDirectory() as td:
         (Path(td) / "CHUNG-CU-VUOT-QUA_20260814.txt").write_text("▸ PMID 1 (2020)\n", encoding="utf-8")
         if kcv.doc_bao_cao_vuot_qua(Path(td))["hop_le"]:
@@ -9673,6 +9682,25 @@ def bh153_phep_do_khong_lam_ban_cay_git():
         return False, "gương cloud coi «chỉ thời gian trôi» là thay đổi — lại ghi mỗi phiên"
     if xc.chu_ky_on_dinh(g) == xc.chu_ky_on_dinh(that):
         return False, "gương cloud che mất số đếm THẬT («0/4 → 1/4 cổng cứng») — Cloud không thấy cổng vừa ký"
+    # 23/12/2026 — vòng tự nuôi: tin nền (CI/PR/việc máy) không được làm gương ghi lại mỗi phiên; tin khẩn thì ghi ngay.
+    import datetime as _dt153
+    with _tf.TemporaryDirectory() as td:
+        def _tn(chu, ma=0, duyet=0):
+            return {"sinh_luc": "2026-12-23T04:00:00", "so_da_duyet": {"qd": list(range(duyet))},
+                    "bo_dem": {"tu_de_xuat_viec": {"ma_thoat": ma, "stdout": chu, "stderr": ""}}}
+        tep = Path(td) / "g.json"
+        tep.write_text(_json.dumps(_tn("C1a: 0/6 cổng cứng có chữ ký\nCI repo gốc FAILURE\n2 PR chờ gộp")), encoding="utf-8")
+        gan, xa = _dt153.datetime(2026, 12, 23, 4, 10), _dt153.datetime(2026, 12, 23, 10, 1)
+        nen = _tn("C1a: 0/6 cổng cứng có chữ ký\nCI repo gốc xanh\n3 PR chờ gộp")
+        if xc.can_ghi(nen, tep, gan)[0]:
+            return False, "gương cloud lại ghi mỗi phiên vì dòng CI/PR đổi — vòng tự nuôi 105 commit/ngày (22/12)"
+        if not xc.can_ghi(nen, tep, xa)[0]:
+            return False, "tin nền đổi mà gương quá nhịp vẫn không ghi — Cloud mù trạng thái việc máy"
+        for ten, moi in (("chữ ký cổng", _tn("C1a: 1/6 cổng cứng có chữ ký\nCI repo gốc FAILURE\n2 PR chờ gộp")),
+                         ("mã thoát", _tn("C1a: 0/6 cổng cứng có chữ ký\nCI repo gốc FAILURE\n2 PR chờ gộp", ma=2)),
+                         ("quyết định đã duyệt", _tn("C1a: 0/6 cổng cứng có chữ ký\nCI repo gốc FAILURE\n2 PR chờ gộp", duyet=1))):
+            if not xc.can_ghi(moi, tep, gan)[0]:
+                return False, f"tin khẩn «{ten}» đổi mà gương không ghi ngay — Cloud thấy trạng thái cũ"
     sh = _nap(REPO / "tools/sources_health.py", "_bh153_sh")
     with _tf.TemporaryDirectory() as td:
         so = Path(td) / "sources.json"
