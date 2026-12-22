@@ -625,7 +625,8 @@ def test_ma_cu_khong_ghi_de_vault_do_ma_moi_dung(tmp_path, capsys):
     goc, vault = _dung(tmp_path, HAI, KHO)
     p = vault / X.TEN_MANIFEST
     goc_mf = json.loads(p.read_text(encoding="utf-8"))
-    for sua in ({"phien_ban_khuon": X.PHIEN_BAN_KHUON + 1}, {"van_de": {**goc_mf["van_de"], "phien_ban": VD.PHIEN_BAN + 1}}):
+    for sua in ({"phien_ban_khuon": X.PHIEN_BAN_KHUON + 1}, {"van_de": {**goc_mf["van_de"], "phien_ban": VD.PHIEN_BAN + 1}},
+                {"ket_noi": {"phien_ban": X.KN.PHIEN_BAN + 1}}):
         p.write_text(json.dumps({**goc_mf, **sua}, ensure_ascii=False), encoding="utf-8")
         truoc = _anh(vault)
         cu, vi_sao = X.da_cu(vault, goc, BAY_GIO)
@@ -633,6 +634,17 @@ def test_ma_cu_khong_ghi_de_vault_do_ma_moi_dung(tmp_path, capsys):
         assert _chay(vault, goc) == 3 and _anh(vault) == truoc and "mới hơn" in capsys.readouterr().err
     assert _chay(vault, goc, chap_nhan_giam=True) == 0, "cố ý quay về khuôn cũ vẫn làm được"
     assert X.khuon_moi_hon({"phien_ban_khuon": X.PHIEN_BAN_KHUON}) == "" == X.khuon_moi_hon({}) == X.khuon_moi_hon({"phien_ban_khuon": "hỏng"})
+
+
+def test_ghi_xong_thi_nho_obsidian_tinh_lai_lien_ket(tmp_path, monkeypatch):
+    """Đo 22/12/2026: sau một lượt ghi lớn, Obsidian đang mở báo 1.072 lượt liên kết gãy giả ở sơ đồ lập luận."""
+    goi = []
+    monkeypatch.setattr(X.SK, "lam_moi_lien_ket", lambda v: goi.append(v) or (None, "Obsidian không mở"))
+    goc, vault = _dung(tmp_path, HAI, KHO)
+    assert goi == [vault], "lượt ghi có thay đổi phải gọi đúng một lần"
+    mf = json.loads((vault / X.TEN_MANIFEST).read_text(encoding="utf-8"))
+    assert mf["ket_noi"] == {"phien_ban": X.KN.PHIEN_BAN} and X.da_cu(vault, goc, BAY_GIO)[0] is False
+    assert _chay(vault, goc) == 0 and goi == [vault], "không tệp nào đổi ⇒ không làm phiền ứng dụng"
 
 
 def test_tep_he_dang_cho_thung_rac_khong_lam_vault_cu_mai(tmp_path):

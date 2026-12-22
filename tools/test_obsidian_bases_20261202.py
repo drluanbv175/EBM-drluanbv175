@@ -179,7 +179,7 @@ def test_yaml_doc_duoc_bang_pyyaml_neu_co():
     for ten, ham in CAU_TRUC.items():
         goc_tep = B._tep
         van = {"chu_de": B.bang_canh_chu_de("03 Chủ đề"), "nguon": B.bang_canh_nguon("04 Bằng chứng"),
-               "de_tai": B.bang_canh_de_tai("02 Nghiên cứu")}[ten]
+               "de_tai": B.bang_canh_de_tai("02 Nghiên cứu"), "van_de": B.bang_tra_van_de("00 Vấn đề lâm sàng")}[ten]
         assert B._tep is goc_tep
         assert yaml.safe_load(van) == ham(), ten
 
