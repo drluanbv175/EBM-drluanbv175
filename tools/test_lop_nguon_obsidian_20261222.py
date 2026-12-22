@@ -759,14 +759,30 @@ def test_hieu_qua_day_du_khong_bo_so_nao_cua_hieu_so(e, van, dau):
     assert ra.startswith(dau) and (ra == van) == (not dau)
 
 
+@pytest.mark.parametrize("e,mong", [
+    ({"outcome_role": "chính", "outcome": "Mất tại nhà", "source_location": "Tóm tắt — Main results."},
+     "Kết cục chính: Mất tại nhà. Vị trí trong nguồn: Tóm tắt — Main results"),
+    ({"outcome_role": "phụ (giả thuyết 2)"}, "Kết cục phụ (giả thuyết 2)"),
+    ({"outcome_role": "kết cục phụ (kết cục chính: SGRQ)", "source_location": "Bảng 2"}, "Kết cục phụ (kết cục chính: SGRQ). Vị trí trong nguồn: Bảng 2"),
+    ({"outcome_role": "một trong ba kết cục đánh giá"}, "Một trong ba kết cục đánh giá"),
+    ({"outcome": "Tử vong"}, "Kết cục: Tử vong"),
+    ({"source_location": "phân tích hậu nghiệm"}, "Vị trí trong nguồn: phân tích hậu nghiệm"),
+    ({"hr": 0.8}, ""), (None, ""), ("chữ", ""),
+])
+def test_goc_so_lieu_noi_ro_ket_cuc_chinh_hay_phu(e, mong):
+    assert X.goc_so_lieu({"effect": e}) == mong
+
+
 def test_trang_van_de_in_can_thiep_dung_nhan_va_ket_qua_trong_o_ci(tmp_path):
     m = {**_muc("ITEM-01", "10000001"), "pico": {"P": ["P", "match"], "I": ["Ticagrelor 90 mg × 2", "match"], "C": ["Chứng", "—"], "O": ["Tử vong", "match"]},
          "frameLabels": {"I": "E — phơi nhiễm", "C": "Chuẩn tham chiếu"}, "effectText": "Viêm phổi: 76 so với 47.",
-         "effect": {"measure": "Giảm biến cố", "ci": "16.5% (5.0–26.7%; p=0.006)"}}
+         "effect": {"measure": "Giảm biến cố", "ci": "16.5% (5.0–26.7%; p=0.006)", "outcome_role": "phụ", "source_location": "Bảng 2 | S4"}}
     _, vault = _dung(tmp_path, {"WebDashboard_EBM_A_20261101.html": _dash("Bệnh A", [m])}, KHO)
     vd = (vault / VD.THU_MUC / "Bệnh A.md").read_text(encoding="utf-8")
     assert "| Phơi nhiễm | Ticagrelor 90 mg × 2 |\n| Chuẩn tham chiếu | Chứng |\n| Kết cục | Tử vong |" in vd
     hang = [l for l in vd.splitlines() if l.startswith("| Hiệu quả trên kết cục |")]
     assert len(hang) == 1 and "26" in hang[0] and "Viêm phổi" in hang[0]
+    assert "\n| Nguồn gốc số liệu | Kết cục phụ. Vị trí trong nguồn: Bảng 2 \\| S4 |\n" in vd
     cd = next((vault / X.THU_MUC_CHU_DE).glob("*.md")).read_text(encoding="utf-8")
     assert "\n- **Phơi nhiễm:** Ticagrelor 90 mg × 2 · **Chuẩn tham chiếu:** Chứng · **Kết cục:** Tử vong\n" in cd
+    assert "\n- **Nguồn gốc số liệu:** Kết cục phụ. Vị trí trong nguồn: Bảng 2" in cd

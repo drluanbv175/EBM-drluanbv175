@@ -264,6 +264,7 @@ class Muc:
     hanh_dong: str = ""            # action
     boi_canh: str = ""             # vn
     loi_ich: str = ""              # effectText (hoặc hiệu số đã định dạng khi effectText trống)
+    goc_so: str = ""               # hiệu số là kết cục chính hay phụ, và nằm ở chỗ nào của bài (effect.outcome_role · outcome · source_location)
     an_toan: str = ""              # safety
     theo_doi: str = ""             # monitoring
     canh_bao: str = ""             # flag
@@ -1213,6 +1214,7 @@ def _the(m: Muc) -> list[str]:
                  (m.nhan_khung[1], _o_bang(m.so_sanh)),
                  (m.nhan_khung[2], _o_bang(m.ket_cuc)),
                  ("Hiệu quả trên kết cục", loi),
+                 ("Nguồn gốc số liệu", TBC.md_nhan_manh(m.goc_so, _thoat_o)),
                  (TBC.ten_truong("safety"), _o_doan(ch.get("safety"))),
                  (TBC.ten_truong("monitoring"), _o_doan(ch.get("monitoring"))),
                  (TBC.ten_truong("vn"), _o_doan(ch.get("vn"))),

@@ -30,6 +30,8 @@ vấn đề, 3.396 hồ sơ nguồn).
 6. Hàng can thiệp (kèm liều) theo đúng nhãn loại câu hỏi mà dashboard khai (`frameLabels`: phơi nhiễm, yếu tố tiên lượng, test chỉ
    điểm, chuẩn tham chiếu…), ở cả trang vấn đề lẫn ghi chú chủ đề. Văn hiệu quả thiếu BẤT KỲ con số nào của hiệu số ⇒ đặt hiệu số ở
    trước. Phát hiện nhờ đối chiếu từng con số dashboard ↔ trang vault, không phải nhờ đọc mã.
+7. Hàng «Nguồn gốc số liệu»: kết cục chính hay phụ và vị trí con số trong bài (`effect.outcome_role` · `source_location`; 623 khuyến
+   cáo có ghi, trước đó không trang nào in).
 
 **Chốt an toàn ghi (phát hiện nhờ lượt phản biện độc lập).**
 
@@ -40,7 +42,7 @@ vấn đề, 3.396 hồ sơ nguồn).
 - Kho hỏng ⇒ `--bo-sung` không ghi đè; chỉ lượt tải lại đủ không lỗi mới dựng lại kho.
 - Sổ xác minh hỏng không che tín hiệu rút dương tính của PubMed.
 
-**Kiểm.** Test ở `tools/test_lop_nguon_obsidian_20261222.py` và năm tệp test Obsidian sẵn có. Đột biến 99/99 bị bắt. Dựng thử
+**Kiểm.** Test ở `tools/test_lop_nguon_obsidian_20261222.py` và năm tệp test Obsidian sẵn có. Đột biến 105/105 bị bắt. Dựng thử
 toàn vault từ dữ liệu thật: 4.529 tệp, quét thông tin định danh rỗng, 3.154/3.154 sơ đồ dựng được, chạy lại không đổi tệp nào.
 
 **Bài học.** Lớp phụ «chỉ đọc» vẫn xoá được dữ liệu khi hai bản mã cùng ghi một vault. Đổi khuôn thì phải hỏi hai chiều: vault cũ

@@ -1180,6 +1180,18 @@ def chu_hieu_qua(it: dict) -> str:
     return a if b in a else "%s %s" % (b if b[-1] in ".!?…" else b + ".", a)
 
 
+def goc_so_lieu(it: dict) -> str:
+    """Hiệu số của mục là kết cục CHÍNH hay PHỤ, đo trên kết cục nào, và nằm ở chỗ nào của bài (`effect.outcome_role` · `outcome` ·
+    `source_location`): thứ người đọc cần để tự kiểm con số và để không đọc kết cục phụ hay phân tích hậu nghiệm như bằng chứng chính.
+    Đo 22/12/2026: 623 khuyến cáo có ghi, trước đó không trang nào in. Không ghi ⇒ ""."""
+    e = it.get("effect") if isinstance(it, dict) and isinstance(it.get("effect"), dict) else {}
+    vai, kc, vt = (re.sub(r"\s+", " ", str(e.get(k) or "")).strip(" .") for k in ("outcome_role", "outcome", "source_location"))
+    if re.match(r"(?i)(?:chính|phụ|an toàn)(?!\w)", vai):
+        vai = "kết cục " + vai
+    dau = "%s: %s" % (vai or "kết cục", kc) if kc else vai
+    return ". ".join(x[:1].upper() + x[1:] for x in (dau, ("vị trí trong nguồn: " + vt) if vt else "") if x)
+
+
 def dong_ds(xs) -> str:
     return "\n".join("- " + TBC.md_nhan_manh(x, esc_md) for x in xs) if xs else "- —"
 
@@ -1576,6 +1588,8 @@ def render_chu_de(cd: ChuDe, nguon_rut: NguonRut, ten_map: dict | None = None, p
         if eff:
             than.append("- **Hiệu số:** %s" % esc_md(eff))
         than.extend(_dong_truong(TBC.ten_truong("effectText", it), chinh.get("effectText")))
+        if goc_so_lieu(it):
+            than.append("- **Nguồn gốc số liệu:** %s" % TBC.md_nhan_manh(goc_so_lieu(it), esc_md))
         than.extend(_dong_truong(TBC.ten_truong("gradeSource"), chinh.get("gradeSource")))
         than.extend(_dong_truong(TBC.ten_truong("gradeBy"), chinh.get("gradeBy")))
         if it.get("appraisalCompleteness") in MUC_DOC_CHU:
@@ -2758,7 +2772,7 @@ def vao_van_de(cac_chu_de: list[ChuDe], pb: dict, nguon_rut: NguonRut, ten_map: 
                               co_dinh_danh=bool(pmid or doi), rut=ma, ghi_rut=ghi_rut, grade=str(it.get("gradeLevel") or ""),
                               grade_by=str(it.get("gradeBy") or ""), chuan_muc=str(it.get("normativeBasis") or ""),
                               dec=str(it.get("decision") or ""), hanh_dong=str(it.get("action") or ""), boi_canh=str(it.get("vn") or ""),
-                              loi_ich=hieu_qua_day_du(it), an_toan=str(it.get("safety") or ""), theo_doi=str(it.get("monitoring") or ""),
+                              loi_ich=hieu_qua_day_du(it), goc_so=goc_so_lieu(it), an_toan=str(it.get("safety") or ""), theo_doi=str(it.get("monitoring") or ""),
                               canh_bao=str(it.get("flag") or ""), loai_kt=loai_kt.get((cd.slug, idx), ()),
                               ma=str(it.get("id") or ""), pmid=pmid, doi=doi,
                               tai_lieu=tl, trich_dan_khac=chuan, trich_dan=sn["trich_dan"], ghi_them=sn["du"],
