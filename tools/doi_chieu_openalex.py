@@ -14,18 +14,27 @@ Trung thực dữ liệu:
     «chưa kiểm rút bài» — không bao giờ mặc định ok (BH08/27).
   • Ứng viên dừng ở hàng ứng viên — bác sĩ duyệt (Cổng A/B nguyên vẹn).
 
+HẠN MỨC (đo 22/12/2026): OpenAlex tính tiền theo lời gọi; không khoá thì mọi máy cùng
+địa chỉ mạng chia nhau 0,10 USD/ngày — không đủ một lượt 145 chủ đề. Lượt W52 nhận 429 ở
+CẢ 145 chủ đề mà vẫn thoát mã 0, đọc như «sạch». Nay: gặp 429 thì DỪNG, chủ đề lâu chưa
+đối chiếu đi trước (sổ `state/doi-chieu-openalex.json`) nên các kỳ nối nhau phủ hết, và
+chưa đo đủ thì không bao giờ trả mã 0. Có `OPENALEX_API_KEY` trong cấu hình thì dùng khoá đó.
+
 Dùng:  python3 tools/doi_chieu_openalex.py --topic "Suy tim"
        python3 tools/doi_chieu_openalex.py --toan-bo --ngay 45
-Mã thoát: 0 = chạy sạch không ứng viên mới · 1 = CÓ ứng viên cần đọc · 2 = lỗi.
+Mã thoát: 0 = đối chiếu ĐỦ mọi chủ đề, không ứng viên mới · 1 = CÓ ứng viên cần đọc ·
+          2 = lỗi, hoặc không ứng viên nhưng CHƯA đối chiếu đủ (không phải «sạch»).
 """
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sys
 import time
 import unicodedata
+import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import date, timedelta
@@ -55,6 +64,42 @@ from tra_dinh_danh import email_lien_he  # noqa: E402
 # rỗng ⇒ bỏ `mailto`, OpenAlex vẫn trả lời.
 MAILTO = email_lien_he()
 API = "https://api.openalex.org/works"
+SO_LUOT = GOC / "state" / "doi-chieu-openalex.json"
+
+
+class HetHanMuc(RuntimeError):
+    """OpenAlex trả 429: hết hạn mức ngày — gọi tiếp chỉ nhận thêm 429."""
+
+
+def _khoa_api() -> str:
+    """Khoá OpenAlex nếu bác sĩ đã cấu hình; KHÔNG in, KHÔNG đưa vào URL hay báo cáo."""
+    if os.environ.get("OPENALEX_API_KEY"):
+        return os.environ["OPENALEX_API_KEY"].strip()
+    try:
+        for dong in (Path.home() / ".ebm-secrets" / "medical-ebm-automation.env").read_text(encoding="utf-8").splitlines():
+            ten, _, gia_tri = dong.partition("=")
+            if ten.strip() == "OPENALEX_API_KEY":
+                return gia_tri.strip().strip("'\"")
+    except OSError:
+        pass
+    return ""
+
+
+def _doc_so_luot() -> dict[str, str]:
+    """{chủ đề: ngày đối chiếu ĐƯỢC gần nhất}. Sổ vắng/hỏng ⇒ rỗng: chỉ mất thứ tự ưu tiên, không mất dữ liệu."""
+    try:
+        d = json.loads(SO_LUOT.read_text(encoding="utf-8"))["da_doi_chieu"]
+        return {str(k): str(v) for k, v in d.items()}
+    except (OSError, ValueError, KeyError, AttributeError, TypeError):
+        return {}
+
+
+def _ghi_so_luot(so: dict[str, str]) -> None:
+    SO_LUOT.parent.mkdir(parents=True, exist_ok=True)
+    tam = SO_LUOT.with_suffix(".json.tmp")
+    tam.write_text(json.dumps({"schema": "ebm.doi_chieu_openalex/1", "da_doi_chieu": so}, ensure_ascii=False,
+                              indent=1, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
+    os.replace(tam, SO_LUOT)
 
 
 def _bo_dau(s: str) -> str:
@@ -90,10 +135,19 @@ def _da_biet() -> set[str]:
 
 
 def _goi(url: str) -> dict:
-    req = urllib.request.Request(url, headers={"User-Agent": f"EBM-doi-chieu/1.0 ({MAILTO})" if MAILTO
-                                               else "EBM-doi-chieu/1.0"})
-    with urllib.request.urlopen(req, timeout=20) as r:
-        return json.loads(r.read().decode("utf-8", "replace"))
+    dau = {"User-Agent": f"EBM-doi-chieu/1.0 ({MAILTO})" if MAILTO else "EBM-doi-chieu/1.0"}
+    khoa = _khoa_api()
+    if khoa:
+        dau["Authorization"] = f"Bearer {khoa}"
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, headers=dau), timeout=20) as r:
+            return json.loads(r.read().decode("utf-8", "replace"))
+    except urllib.error.HTTPError as exc:
+        if exc.code != 429:
+            raise
+        cho = (exc.headers or {}).get("X-RateLimit-Reset") or (exc.headers or {}).get("Retry-After") or ""
+        raise HetHanMuc(f"hạn mức mở lại sau khoảng {max(1, round(int(cho) / 3600))} giờ" if cho.isdigit()
+                        else "không rõ khi nào hạn mức mở lại") from exc
 
 
 def _nap_rut_bai():
@@ -175,9 +229,17 @@ def main() -> int:
           f"đã biết {len(biet)} định danh (dedup)")
     khoi: list[str] = []
     tong = 0
+    so_luot = _doc_so_luot()
+    w = sorted(w, key=lambda t: so_luot.get(t["topic"], ""))     # chưa đối chiếu / lâu nhất đi trước
+    da_do, het_han_muc = 0, ""
     for t in w:
         try:
             dong = quet_chu_de(t, a.ngay, a.toi_da, biet, kiem_doi)
+            da_do += 1
+            so_luot[t["topic"]] = date.today().isoformat()
+        except HetHanMuc as exc:
+            het_han_muc = str(exc)
+            break
         except Exception as exc:  # noqa: BLE001
             print(f"  ✗ {t['topic'][:40]}: LỖI {exc} — chủ đề này CHƯA đối chiếu được")
             continue
@@ -195,7 +257,17 @@ def main() -> int:
             "> viên; «chưa kiểm rút bài» đúng nghĩa đen. Cần bác sĩ kiểm chứng.\n\n"
             + "\n\n".join(khoi) + "\n", encoding="utf-8")
         print(f"→ {ra.relative_to(GOC)} ({tong} ứng viên)")
-    return 1 if tong else 0
+    if da_do:
+        _ghi_so_luot(so_luot)
+    if da_do < len(w):
+        ly_do = f"hết hạn mức OpenAlex, {het_han_muc}" if het_han_muc else "lỗi ở từng chủ đề nêu trên"
+        print(f"⚪ CHƯA ĐO ĐỦ: đối chiếu được {da_do}/{len(w)} chủ đề ({ly_do}). {len(w) - da_do} chủ đề còn lại "
+              f"đi trước ở lượt sau; KHÔNG đọc là «không có bài mới».")
+    else:
+        print(f"✓ Đối chiếu đủ {da_do}/{len(w)} chủ đề.")
+    if tong:
+        return 1
+    return 0 if da_do == len(w) else 2
 
 
 if __name__ == "__main__":
