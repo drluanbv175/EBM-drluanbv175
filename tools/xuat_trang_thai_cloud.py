@@ -129,6 +129,14 @@ def xay_trang_thai() -> dict:
 # commit» — chính tệp gương là tệp chưa commit đó). Nay so CHỮ KÝ ỔN ĐỊNH: bỏ `sinh_luc`, che các token thời gian; chữ ký trùng
 # và gương còn mới hơn LAM_TUOI_NGAY ⇒ KHÔNG ghi. Số đếm THẬT (cổng ký, số chủ đề, số mục, mã thoát…) không bị che nên vẫn ghi ngay.
 LAM_TUOI_NGAY = 7
+# VÁ 23/12/2026 — VÒNG TỰ NUÔI: 105 commit «chore(do-song)» trong ngày 22/12, cỡ 8–10 phút một lần. Bảng `tu_de_xuat_viec` nay chở
+# TRẠNG THÁI TIẾN TRÌNH của máy (CI đang đỏ/xanh, PR chờ gộp, commit chưa đẩy, số worktree, số giác quan) ⇒ gương đổi ở gần như mọi
+# phiên; mỗi lần đẩy lại sinh một lượt CI trên master, lượt đó thiếu máy macOS thì ĐỎ, dòng «CI đỏ» lại làm gương đổi ⇒ đẩy tiếp.
+# Nay chia hai hạng: TIN KHẨN (quyết định bác sĩ đã duyệt, mã thoát, các bộ đếm khác, dòng đếm chữ ký cổng cứng) ghi NGAY; phần chữ
+# còn lại của bộ đếm trong BO_DEM_TIN_NEN chỉ làm gương ghi lại khi gương đã quá NHIP_TIN_NEN_GIO giờ (≤ 4 lần/ngày).
+NHIP_TIN_NEN_GIO = 6
+BO_DEM_TIN_NEN = ("tu_de_xuat_viec",)
+_DONG_TIN_KHAN = re.compile(r"cổng cứng có chữ ký")
 _MAT_NA_THOI_GIAN = (
     (re.compile(r"\b\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2})?)?"), "<ngày>"),
     # dd/mm CHỈ khi kèm năm hoặc kèm giờ — «0/4 cổng cứng», «17/17 giác quan» là SỐ ĐẾM thật, không được che.
@@ -157,16 +165,37 @@ def chu_ky_on_dinh(trang_thai: dict) -> str:
     return json.dumps(_che_thoi_gian(trang_thai), ensure_ascii=False, sort_keys=True)
 
 
+def chu_ky_tin_khan(trang_thai: dict) -> str:
+    """Chữ ký phần TIN KHẨN: mọi thứ trừ phần chữ của bộ đếm tin nền; của phần chữ đó chỉ giữ dòng đếm chữ ký cổng cứng."""
+    ban = _che_thoi_gian(trang_thai)
+    dem = {}
+    for khoa, gia_tri in (ban.get("bo_dem") or {}).items():
+        if khoa in BO_DEM_TIN_NEN and isinstance(gia_tri, dict):
+            chu = str(gia_tri.get("stdout") or "")
+            gia_tri = {k: v for k, v in gia_tri.items() if k not in ("stdout", "stderr")}
+            gia_tri["dong_khan"] = [d.strip() for d in chu.splitlines() if _DONG_TIN_KHAN.search(d)]
+        dem[khoa] = gia_tri
+    return json.dumps({**ban, "bo_dem": dem}, ensure_ascii=False, sort_keys=True)
+
+
 def can_ghi(moi: dict, tep: Path, bay_gio: dt.datetime | None = None) -> tuple[bool, str]:
-    """(có ghi không, lý do). Gương cũ vắng/hỏng/khác chữ ký/quá LAM_TUOI_NGAY ngày ⇒ ghi."""
+    """(có ghi không, lý do). Ghi khi: gương cũ vắng/hỏng/mang giờ tương lai · TIN KHẨN đổi · tin nền đổi mà gương đã quá
+    NHIP_TIN_NEN_GIO giờ · gương quá LAM_TUOI_NGAY ngày."""
     bay_gio = bay_gio or dt.datetime.now()
     try:
         cu = json.loads(tep.read_text(encoding="utf-8"))
-        tuoi = (bay_gio - dt.datetime.fromisoformat(str(cu.get("sinh_luc")))).days
-    except (OSError, ValueError, TypeError):
+        khoang = bay_gio - dt.datetime.fromisoformat(str(cu.get("sinh_luc")))
+    except (OSError, ValueError, TypeError, AttributeError):
         return True, "gương cũ vắng/hỏng"
+    tuoi, gio = khoang.days, khoang.total_seconds() / 3600
+    if gio < 0:
+        return True, "gương cũ mang giờ ở tương lai (đồng hồ lệch)"
+    if chu_ky_tin_khan(cu) != chu_ky_tin_khan(moi):
+        return True, "tin khẩn đổi (quyết định đã duyệt, mã thoát, bộ đếm hoặc chữ ký cổng)"
     if chu_ky_on_dinh(cu) != chu_ky_on_dinh(moi):
-        return True, "nội dung đổi"
+        if gio >= NHIP_TIN_NEN_GIO:
+            return True, f"tin nền đổi, gương đã {gio:.0f} giờ tuổi"
+        return False, f"chỉ tin nền đổi (CI, PR, việc máy) — gương mới {gio:.1f} giờ, chờ đủ {NHIP_TIN_NEN_GIO} giờ"
     if tuoi >= LAM_TUOI_NGAY:
         return True, f"gương {tuoi} ngày tuổi — làm mới định kỳ"
     return False, f"nội dung không đổi (chỉ số ngày/giờ trôi) — giữ gương {cu.get('sinh_luc')}"
