@@ -203,9 +203,10 @@ def _the_that():
 
 
 def _van_ban_the(c: dict) -> str:
-    """Chỉ TIÊU ĐỀ (topic + pico_question): từ khoá phải có ở tiêu đề thẻ, không chỉ đâu đó trong khuyến cáo — phản biện 21/09
-    chỉ ra phép kiểm chuỗi-con-toàn-văn cho mọi câu «đúng» kể cả khi thẻ lạc đề."""
-    return " ".join(tdk._tach(f"{c.get('topic', '')} {c.get('pico_question', '')}"))
+    """Tiêu đề thẻ + bệnh đứng đầu tên dashboard, viết tắt đưa về chữ đủ — KHÔNG gồm khuyến cáo (phản biện 21/09: kiểm cả khuyến cáo thì thẻ lạc
+    đề cũng «đúng»). Dùng chung một phép chấm với `cham_tra_diem_kham.py` để số ở test và số ở hòm việc không lệch nhau."""
+    import cham_tra_diem_kham as ch
+    return ch.van_ban_the(c)
 
 
 class BoVangTrenSoThat(unittest.TestCase):

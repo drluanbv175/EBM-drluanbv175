@@ -3,7 +3,8 @@
  "sinh_ngay": "2026-09-21",
  "trang_thai": "BAC_SI_DA_DUYET",
  "bac_si_duyet_ghi": {"ngay": "2026-09-24", "ket_qua": "Bác sĩ trả lời «đúng hết» cho cả 80 câu trong phiên Claude 24/09/2026 (duyệt qua trang bảng 80 câu, đánh số theo thứ tự tệp).", "pham_vi": "Chỉ duyệt «cau_hoi»; «da_biet_chua_dat» vẫn là khoảng trống đo để theo dõi, không khẳng định."},
- "sua_sau_duyet": [{"ngay": "2026-11-29", "so_dong": 4, "dong": ["sốt xuất huyết dengue ngoại trú dấu hiệu cảnh báo", "thoát vị đĩa đệm", "kháng sinh dự phòng", "tăng cân"], "ly_do": "Sổ thẻ đã nạp thêm thẻ đúng chủ đề sau ngày duyệt 24/09 (độ phủ tăng) nên 4 nhãn cũ hết đúng — đỏ y hệt trên bản tra_diem_kham.py của master (đo so sánh hai bản, 29/11). Dòng sửa mang «bac_si_duyet»: false cho tới khi bác sĩ duyệt lại; không dòng nào bị chuyển sang «da_biet_chua_dat» (không nới phép kiểm)."}],
+ "sua_sau_duyet": [{"ngay": "2026-11-29", "so_dong": 4, "dong": ["sốt xuất huyết dengue ngoại trú dấu hiệu cảnh báo", "thoát vị đĩa đệm", "kháng sinh dự phòng", "tăng cân"], "ly_do": "Sổ thẻ đã nạp thêm thẻ đúng chủ đề sau ngày duyệt 24/09 (độ phủ tăng) nên 4 nhãn cũ hết đúng — đỏ y hệt trên bản tra_diem_kham.py của master (đo so sánh hai bản, 29/11). Dòng sửa mang «bac_si_duyet»: false cho tới khi bác sĩ duyệt lại; không dòng nào bị chuyển sang «da_biet_chua_dat» (không nới phép kiểm)."},
+  {"ngay": "2026-12-23", "so_dong": 2, "dong": ["ung thư vú tầm soát", "tiền đái tháo đường"], "ly_do": "Lượt nạp sổ 23/12 thêm thẻ đúng hai chủ đề này nên nhãn «chưa giám sát» hết đúng, đỏ trên cả mã cũ của master lẫn mã mới. Đổi sang khẳng định mọi thẻ ra phải đúng chủ đề; mang «bac_si_duyet»: false cho tới khi bác sĩ duyệt lại."}],
  "cach_dung": "Bộ vàng cho tools/tra_diem_kham.py. Máy soạn nháp; bác sĩ duyệt bằng cách điền «bac_si_duyet»: true/false từng dòng (30–60 phút). ky_vong: 'trung' = phải ra ≥1 thẻ và MỌI thẻ ra phải mang ≥1 từ khoá; 'chua_giam_sat' = KHÔNG được ra thẻ nào; 'khong_tra_the_lac_de' = có ra hay không tuỳ, nhưng KHÔNG thẻ nào được mang cụm cấm. Từ khoá đã gấp dấu (không dấu, chữ thường). Bài test đọc sổ thẻ THẬT (EBM_MASTER.json, ngoài git) và tự bỏ qua (⚪ CHƯA KIỂM) khi máy không có sổ — không phải ĐẠT. Dòng «da_biet_chua_dat» KHÔNG được khẳng định (là khoảng trống độ phủ đã biết, đo để theo dõi) — sửa được thì chuyển lên «cau_hoi».",
  "cau_hoi": [
   {
@@ -329,9 +330,13 @@
   },
   {
    "q": "ung thư vú tầm soát",
-   "ky_vong": "chua_giam_sat",
-   "ghi_chu": "0 thẻ",
-   "bac_si_duyet": true
+   "ky_vong": "trung",
+   "the_phai_chua_mot_trong": [
+    "nhu anh",
+    "ung thu vu"
+   ],
+   "ghi_chu": "24/09: 0 thẻ ⇒ chua_giam_sat (bác sĩ duyệt). đo lại 23/12/2026 trên 4.304 thẻ đã duyệt: sổ đã có EVID-2026-5122/5123/5124 (nhũ ảnh 50–74 tuổi, 40–49 tuổi, vú đặc; nạp 23/12) nên nhãn cũ hết đúng. Chờ bác sĩ duyệt lại.",
+   "bac_si_duyet": false
   },
   {
    "q": "thoát vị đĩa đệm",
@@ -353,9 +358,12 @@
   },
   {
    "q": "tiền đái tháo đường",
-   "ky_vong": "chua_giam_sat",
-   "ghi_chu": "0 thẻ mang «tiền đái tháo đường» ở tiêu đề; thẻ «đái tháo đường… tiền lâm sàng» KHÔNG phải",
-   "bac_si_duyet": true
+   "ky_vong": "trung",
+   "the_phai_chua_mot_trong": [
+    "tien dai thao duong"
+   ],
+   "ghi_chu": "24/09: 0 thẻ mang «tiền đái tháo đường» ở tiêu đề ⇒ chua_giam_sat (bác sĩ duyệt); thẻ «đái tháo đường… tiền lâm sàng» KHÔNG phải. đo lại 23/12/2026 trên 4.304 thẻ đã duyệt: sổ đã có chủ đề tiền đái tháo đường (EVID-2026-5168, 5183, 5190…; nạp 23/12). Nay mọi thẻ ra phải mang đúng cụm này. Chờ bác sĩ duyệt lại.",
+   "bac_si_duyet": false
   },
   {
    "q": "hậu phẫu đau",

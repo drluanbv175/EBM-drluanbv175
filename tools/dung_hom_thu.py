@@ -519,7 +519,19 @@ def khoi_an_toan_thuoc(hom: dt.date, repo: Path | None = None) -> str:
     at = importlib.util.module_from_spec(sp)
     sp.loader.exec_module(at)
     goc = at.thu_muc_bao_cao(repo or REPO)
-    return at.khoi_html(*at.doc(goc / at.TEN_TEP if goc else None), hom)
+    return at.khoi_html(*at.doc(goc / at.TEN_TEP if goc else None), hom) + khoi_canh_bao_khuyen_cao(hom, repo or REPO)
+
+
+def khoi_canh_bao_khuyen_cao(hom: dt.date, repo: Path) -> str:
+    """Cảnh báo thuốc đặt cạnh khuyến cáo đang dùng thuốc đó (23/12/2026, `tools/canh_bao_thuoc_khuyen_cao.py`). Đo lại khi số cũ; hỏng thì
+    hiện một dòng ⚪, không làm mất Hòm thư."""
+    try:
+        sp = importlib.util.spec_from_file_location("_cbkc_hom_thu", Path(__file__).resolve().parent / "canh_bao_thuoc_khuyen_cao.py")
+        cb = importlib.util.module_from_spec(sp)
+        sp.loader.exec_module(cb)
+        return cb.khoi_html(repo / "state", hom, cb.lam_moi_neu_cu(repo))
+    except Exception as exc:  # noqa: BLE001 — một khối hỏng không được kéo sập cả trang
+        return f"<section><p class='mo'>⚪ Cảnh báo thuốc chạm khuyến cáo: chưa đo được ({type(exc).__name__}).</p></section>"
 
 
 def main() -> int:

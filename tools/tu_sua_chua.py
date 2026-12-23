@@ -327,6 +327,16 @@ VIEC_MAY = [
     ("Hàng chờ bản nối tiếp đã cũ so với sổ vòng (lập lại ở nền)",
      [PY, "tools/lam_moi_hang_cho_noi_tiep.py", "--kiem"],
      [PY, "tools/lam_moi_hang_cho_noi_tiep.py", "--phong-nen"], False),
+    # CHẤM TRA ĐIỂM KHÁM (23/12/2026): CI không có sổ nên bộ câu mẫu ở đó luôn bị bỏ qua. `--kiem` < 1 giây (băm sổ và mã), mã 1 khi sổ hay mã đổi, mã 0 khi máy
+    # không có sổ (hòm việc nói ⚪); lệnh sửa phóng lượt chấm ~1 phút ở nền, chỉ đọc sổ, không mạng, không token. Tụt mốc ⇒ giác quan hòm việc báo.
+    ("Bộ câu mẫu tra điểm khám chưa chấm lại sau khi sổ hoặc mã đổi (chấm ở nền)",
+     [PY, "tools/cham_tra_diem_kham.py", "--kiem"],
+     [PY, "tools/cham_tra_diem_kham.py", "--phong-nen"], False),
+    # CẢNH BÁO THUỐC ↔ KHUYẾN CÁO (23/12/2026): cảnh báo mới hoặc dashboard đổi thì bảng đặt cạnh cũ đi. `--kiem` chỉ băm (mã 0 khi máy không có kho cảnh
+    # báo); lệnh sửa đo lại dưới 30 giây ở nền, chỉ đọc kho và dashboard, ghi một ảnh chụp trong state/. Không mạng, không token.
+    ("Bảng cảnh báo thuốc ↔ khuyến cáo cũ hơn kho cảnh báo hoặc dashboard (đo lại ở nền)",
+     [PY, "tools/canh_bao_thuoc_khuyen_cao.py", "--kiem"],
+     [PY, "tools/canh_bao_thuoc_khuyen_cao.py", "--phong-nen"], False),
     # BẢN ĐỒ CHUYÊN KHOA ENDNOTE (05/12/2026): ảnh chụp chỉ-đọc cây bộ nhóm (chuyên khoa) → nhóm (vấn đề) → bản ghi cho trang
     # «Bản đồ chuyên khoa EndNote» của vault. `--kiem` (< 1 giây, không mở EndNote) mã 1 khi chưa có / thư viện đổi / quá 7 ngày;
     # lệnh sửa chỉ PHÓNG `--ghi` ở nền (đọc BẢN SAO thư viện, không ghi EndNote; khoá ngoài OneDrive). Cloud=False: không có EndNote.

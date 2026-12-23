@@ -58,7 +58,8 @@ nguồn KHÔNG qua cổng liêm chính, không bộ năm, không hub (không và
    các làn dưới làm lớp đối chiếu/bổ trợ.
 
 1. **BỐN LÀN NGUỒN song song** (đủ làn mới viết — thiếu làn nào ghi rõ trong bài):
-   a. KHO NỘI BỘ đã duyệt: `python3 tools/tra_diem_kham.py "<câu hỏi>"` + grep
+   a. KHO NỘI BỘ đã duyệt: `python3 tools/tra_diem_kham.py "<câu hỏi>"` (chỉ thẻ
+      «▶»; thẻ «▷ khác ý» không trả lời câu hỏi) + grep
       `EBM-Dashboards/WebDashboard_*.html` theo từ khoá chủ đề + đối chiếu
       `EBM-Dashboards/quyet-dinh-da-duyet.json` (quyết định bác sĩ ĐÃ chốt thì
       bài phải nhất quán hoặc nêu rõ vì sao nguồn mới thách thức nó).
