@@ -6,15 +6,19 @@ Chốt:
 ② mọi liên kết trúng một ghi chú có thật; hồ sơ đã rời vault thì không để lại liên kết gãy;
 ③ vấn đề đã có hồ sơ thì tự rời danh sách «chưa có», vấn đề chưa có thì phải hiện ra ở cả trang lý do khám lẫn trang danh sách;
 ④ dữ liệu nối thật khớp ngân hàng cờ đỏ thật, không khoá trùng, không mã treo;
-⑤ mẫu ghi chú dùng chung `loai` với «Câu hỏi lâm sàng» và không mang dấu «hệ sinh».
+⑤ nối vào lượt sinh: mọi liên kết trúng tệp, trang đầu dẫn tới, dữ liệu đổi thì lượt nền tự dựng lại, dữ liệu hỏng thì không gỡ trang cũ;
+⑥ mẫu ghi chú dùng chung `loai` với «Câu hỏi lâm sàng» và không mang dấu «hệ sinh».
 """
 from __future__ import annotations
 
+import datetime as dt
 import importlib.util
 import json
+import os
 import re
 import sys
 from pathlib import Path
+from urllib.parse import unquote
 
 import pytest
 
@@ -30,10 +34,8 @@ def _nap(ten: str, tep: str):
 
 
 X = _nap("xuat_obsidian_ly_do_kham_dut", "xuat_obsidian.py")
-LK = _nap("obsidian_ly_do_kham_dut", "obsidian_ly_do_kham.py")
-VD = X.VD
-THAT = LK.doc_du_lieu((REPO / "sync" / LK.TEP_DU_LIEU).read_text(encoding="utf-8"))
-NGAN_HANG = json.loads((REPO / "clinical_runtime" / "safety_net_templates.json").read_text(encoding="utf-8"))
+LK, VD = X.LK, X.VD
+THAT, NGAN_HANG, VAN_TAY = X.doc_ly_do_kham()
 
 DL = {"ly_do": [
     {"ma": "sot", "ten": "Sốt", "ten_khac": ["fever"], "co_do": "sot", "muc_chung": "muỗi",
@@ -101,10 +103,11 @@ def test_moi_lien_ket_noi_bo_trung_mot_ghi_chu_co_that():
 
 def test_muc_cua_bang_chung_noi_theo_tieu_de_kem_quyet_dinh_va_muc_chac_chan():
     m = [VD.Muc(idx=1, tieu_de="Bệnh do muỗi truyền", dec="consider", grade="low", ma="ITEM-01"),
+         VD.Muc(idx=3, tieu_de="Muỗi vằn", dec="consider", grade="na", ma="ITEM-03"),
          VD.Muc(idx=2, tieu_de="Đau lưng", dec="apply", grade="mod", ma="ITEM-02")]
     t = _tep(muc=m)[SOT]
     assert "Bệnh do muỗi truyền. *%s; mức chắc chắn: %s.*" % (VD.DEC["consider"], VD.GRADE["low"].lower()) in t and "Đau lưng" not in t
-    assert "#" + VD.tieu_de_the(m[0]) + "|" in t
+    assert "#" + VD.tieu_de_the(m[0]) + "|" in t and "mức chắc chắn: không phân hạng theo GRADE.*" in t
     assert "Hỏi, khám" not in _tep(muc=m)[NGAT]
 
 
@@ -165,9 +168,97 @@ def test_du_lieu_that_moi_trang_co_viec_de_lam():
         assert "Cần bác sĩ kiểm chứng" in t and "trang đầy đủ" in t, r["ten"]
 
 
-# ───────────────────────────── ⑤ mẫu ─────────────────────────────
+# ───────────────────────────── ⑥ mẫu ─────────────────────────────
 def test_mau_ba_dong_hien_o_bang_cau_hoi_va_khong_mang_dau_he_sinh():
-    m = LK.MAU % X.TI.LUU_Y_AN_DANH
+    kq = X.TI.tep_mau(X.khung_yaml)
+    m = kq["%s/Ba dòng sau khám.md" % X.TI.THU_MUC_MAU]
     assert 'loai: "cau-hoi-lam-sang"' in m and "da_tra_loi: false" in m and "ebm_sinh_tu_dong" not in m
     assert X.TI.LUU_Y_AN_DANH in m
     assert [d[:2] for d in m.splitlines() if re.match(r"\d\. ", d)] == ["1.", "2.", "3."]
+    hd = kq["%s/00 Cách dùng mẫu.md" % X.TI.THU_MUC_MAU]
+    ten = {Path(k).stem for k in kq} - {"00 Cách dùng mẫu"}
+    assert len(ten) == 4 and "Bốn mẫu" in hd and all("| [[%s]] |" % t in hd for t in ten)
+
+
+# ───────────────────────────── ⑤ nối vào lượt sinh ─────────────────────────────
+def _ban(khoa, ldk):
+    ds = [X.ChuDe(slug="%s_20261201" % k, tep="%s_20261201.html" % k, sha="s", data={
+        "meta": {"question": "Bệnh số %d ở người lớn: tiếp cận" % i, "updated": "2026-12-01"},
+        "summary": {"conclusion": "Kết luận", "doNow": ["Làm A"], "dontDo": ["Không B"], "redFlags": ["Cờ C"]},
+        "items": [{"id": "ITEM-01", "title": "Mục", "pmid": str(900 + i), "decision": "apply", "design": "RCT", "effectText": "NNT 10",
+                   "gradeLevel": "mod", "source": "Nguồn", "action": "Làm X"}]}) for i, k in enumerate(khoa)]
+    return X.dung_ban_sao(ds, [], X.NguonRut(), dt.date(2026, 12, 23), ly_do_kham=ldk)
+
+
+def test_luot_sinh_co_trang_ly_do_kham_lien_ket_markdown_trung_tep_va_trang_dau_dan_toi():
+    r = next(r for r in THAT["ly_do"] if r["ma"] == "sot")
+    a = _ban([v["khoa"] for v in r["van_de"]][:3], X.doc_ly_do_kham())
+    lop = [k for k in a if k.startswith(X.LK.tien_to(X.THU_MUC_CHI_MUC))]
+    assert len(lop) == len(THAT["ly_do"]) + 2
+    hong = []
+    for rel in lop:
+        assert "[[" not in a[rel], rel
+        for d in re.findall(r"\]\((?!https?:)([^)#]+)", a[rel]):
+            dich = (Path("/v") / rel).parent / unquote(d)
+            if str(Path(os.path.normpath(dich)).relative_to("/v")) not in a:
+                hong.append((rel, d))
+    assert not hong
+    sot = a["%s/%s.md" % (LK.THU_MUC, LK.ten_trang(r))]
+    assert sot.count("[thẻ khám](") == 3 and sot.count("[trang đầy đủ](") == 3
+    dau = a[X.TEN_TRANG_DAU]
+    assert "Người bệnh có một triệu chứng, chưa rõ bệnh gì" in dau and "Vấn đề nào hệ chưa có hồ sơ" in dau
+    assert dau.index("Người bệnh có một triệu chứng") < dau.index("Có một người bệnh với vấn đề X")
+
+
+def test_khong_co_du_lieu_noi_thi_khong_trang_khong_dong_dan():
+    a = _ban(["Dengue"], None)
+    assert not [k for k in a if "ý do khám" in k or "chưa có hồ sơ" in k] and "lý do khám" not in a[X.TEN_TRANG_DAU]
+
+
+def test_ten_trang_khong_bi_onedrive_nham_voi_nhau():
+    assert X.TTO.cap_de_nham(sorted(LK.ten_co_dinh(THAT))) == []
+
+
+def test_da_cu_khi_du_lieu_noi_hoac_khuon_doi_va_ma_cu_khong_ghi_de(monkeypatch, tmp_path):
+    dau = X.dau_ly_do_kham(X.doc_ly_do_kham())
+    assert dau == {"phien_ban": LK.PHIEN_BAN, "van_tay": VAN_TAY}
+    assert "khuôn trang lý do khám" in X.khuon_moi_hon({"ly_do_kham": {"phien_ban": LK.PHIEN_BAN + 1}})
+    assert X.khuon_moi_hon({"ly_do_kham": dau}) == ""
+    moi = tmp_path / "ly-do-kham.json"
+    moi.write_text(X.TEP_LY_DO_KHAM.read_text(encoding="utf-8") + "\n", encoding="utf-8")
+    monkeypatch.setattr(X, "TEP_LY_DO_KHAM", moi)
+    assert X.dau_ly_do_kham(X.doc_ly_do_kham())["van_tay"] != VAN_TAY
+
+
+def test_vault_that_tu_dung_lai_khi_du_lieu_doi_va_khong_go_trang_khi_du_lieu_hong(tmp_path, monkeypatch, capsys):
+    h = _nap("the_kham_dung_chung_ly_do", "test_obsidian_the_kham_20261223.py")
+    x = h.X
+    goc, vault, chay = h._vault_hai_ban(tmp_path, monkeypatch)
+    thu_muc, luc = vault / LK.THU_MUC, dt.datetime(2026, 12, 1, 9, 0, 0)
+    truoc = {p.name: p.read_bytes() for p in thu_muc.glob("*.md")}
+    assert len(truoc) == len(THAT["ly_do"]) + 1 and (vault / x.THU_MUC_CHI_MUC / (LK.TEN_CHUA_CO + ".md")).is_file()
+    assert "lý do khám" not in x.da_cu(vault, goc, luc)[1]
+    # dữ liệu nối đổi ⇒ lượt nền tự dựng lại
+    moi = tmp_path / "ly-do-kham.json"
+    dl = json.loads(json.dumps(THAT))
+    dl["ly_do"][0]["ten_khac"].append("nóng người")
+    moi.write_text(json.dumps(dl, ensure_ascii=False), encoding="utf-8")
+    monkeypatch.setattr(x, "TEP_LY_DO_KHAM", moi)
+    cu, vi_sao = x.da_cu(vault, goc, luc)
+    assert cu is True and "lý do khám" in vi_sao
+    assert chay(luc) == 0 and "lý do khám" not in x.da_cu(vault, goc, luc)[1]
+    assert "nóng người" in (thu_muc / (LK.ten_trang(dl["ly_do"][0]) + ".md")).read_text(encoding="utf-8")
+    # dữ liệu nối hỏng ⇒ không ghi gì, trang cũ còn nguyên, nói ra lý do
+    moi.write_text("{", encoding="utf-8")
+    capsys.readouterr()
+    assert chay(dt.datetime(2026, 12, 1, 10, 0, 0)) == 3 and "KHÔNG ghi" in capsys.readouterr().err
+    assert {p.name for p in thu_muc.glob("*.md")} == set(truoc)
+
+
+@pytest.mark.parametrize("ten,chu", [("TEP_LY_DO_KHAM", "{"), ("TEP_NGAN_HANG_CO_DO", "{}"), ("TEP_NGAN_HANG_CO_DO", None)])
+def test_mot_trong_hai_tep_hong_thi_khong_dung_trang(monkeypatch, tmp_path, ten, chu):
+    p = tmp_path / "x.json"
+    if chu is not None:
+        p.write_text(chu, encoding="utf-8")
+    monkeypatch.setattr(X, ten, p)
+    assert X.doc_ly_do_kham() is None and X.dau_ly_do_kham(None) is None

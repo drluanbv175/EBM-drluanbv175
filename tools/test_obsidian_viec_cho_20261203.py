@@ -319,6 +319,7 @@ def _vault_tuoi(tmp_path, goc):
         mf["van_de"] = {"phien_ban": X.VD.PHIEN_BAN}
         mf["ket_noi"] = {"phien_ban": X.KN.PHIEN_BAN}
         mf["the_kham"], mf["ten_goi"] = {"phien_ban": X.TK.PHIEN_BAN}, X.sha16(X.doc_chu_ten_goi())   # thẻ khám nhanh, tên gọi khác (23/12/2026)
+        mf["ly_do_kham"] = X.dau_ly_do_kham(X.doc_ly_do_kham())   # tìm theo lý do khám (23/12/2026)
     if X.KN is not None:                               # trang «Bản đồ kết nối chứng cứ» có sẵn (20/12/2026): cùng lý do
         mf["tep"][X.DUONG_KET_NOI_TRANG] = "0" * 16
     return vault, mf

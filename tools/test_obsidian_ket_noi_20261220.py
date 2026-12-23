@@ -477,6 +477,7 @@ def test_da_cu_bao_cu_khi_chua_co_trang_ket_noi(tmp_path):
     mf["van_de"] = {"phien_ban": X.VD.PHIEN_BAN}
     mf["ket_noi"] = {"phien_ban": X.KN.PHIEN_BAN}
     mf["the_kham"], mf["ten_goi"] = {"phien_ban": X.TK.PHIEN_BAN}, X.sha16(X.doc_chu_ten_goi())   # thẻ khám nhanh, tên gọi khác (23/12/2026)
+    mf["ly_do_kham"] = X.dau_ly_do_kham(X.doc_ly_do_kham())   # tìm theo lý do khám (23/12/2026)
     (vault / X.TEN_MANIFEST).write_text(json.dumps(mf), encoding="utf-8")
     cu, vi_sao = X.da_cu(vault, goc, dt.datetime(2026, 12, 20, 11, 0, 0))
     assert cu is True and "bản đồ kết nối chứng cứ" in vi_sao

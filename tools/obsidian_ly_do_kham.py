@@ -2,11 +2,10 @@
 """LỐI VÀO THEO LÝ DO KHÁM trong vault Obsidian (23/12/2026).
 
 Vì sao có. Trang đầu của vault xếp theo chuyên khoa và tên bệnh, nhưng người bệnh vào phòng khám với một lý do («sốt», «đau lưng»), chưa có
-tên bệnh. Lớp này thêm ba thứ:
+tên bệnh. Lớp này thêm hai thứ (mẫu «Ba dòng sau khám» ở `obsidian_tien_ich.py`):
 
 1. Mỗi lý do khám một trang: dấu hiệu nguy hiểm cần loại trước, rồi nghĩ tới bệnh nào thì mở thẻ nào.
 2. Trang «Vấn đề chưa có hồ sơ»: hệ chưa trả lời được gì, sẽ làm theo thứ tự nào. Vấn đề nào có hồ sơ rồi thì tự rời danh sách.
-3. Mẫu «Ba dòng sau khám»: câu hỏi, thẻ đã dùng, điều chưa rõ.
 
 Luật:
 - Trang CHỈ ĐƯỜNG. Dấu hiệu nguy hiểm chỉ lấy ở ngân hàng `clinical_runtime/safety_net_templates.json`, khối còn chờ bác sĩ
@@ -19,12 +18,10 @@ from __future__ import annotations
 import json
 import re
 
-PHIEN_BAN = 1                 # đổi bố cục trang hoặc mẫu ⇒ tăng số này (manifest `ly_do_kham.phien_ban`): lượt nền tự dựng lại
+PHIEN_BAN = 1                 # đổi bố cục trang ⇒ tăng số này (manifest `ly_do_kham.phien_ban`): lượt nền tự dựng lại
 THU_MUC = "00 Lý do khám"
 TEN_TRANG = "00 Tìm theo lý do khám"
 TEN_CHUA_CO = "Vấn đề chưa có hồ sơ"
-TEN_MAU = "Ba dòng sau khám"
-TEP_DU_LIEU = "ly-do-kham.json"
 KHOA_CHUNG = "LyDoKhamNgoaiTru_TiepCanChanDoanDieuTri"      # bảng chung về tiếp cận triệu chứng; các mục của nó nối theo TIÊU ĐỀ
 THU_TU_DOT = ("Đang làm", "Ưu tiên 1", "Ưu tiên 2", "Ưu tiên 3")
 _RE_NGAY = re.compile(r"_?\d{8}$")
@@ -71,6 +68,11 @@ def khoa_la(dl: dict, khoa_co) -> list:
         {t for r in dl["ly_do"] for t in r.get("chua_co") or ()} - ma)
 
 
+def _dau_thuong(chu: str) -> str:
+    """Chữ đầu viết thường khi đứng giữa câu; phần còn lại giữ nguyên để không làm hỏng tên viết hoa như GRADE."""
+    return chu[:1].lower() + chu[1:]
+
+
 def _dau_trang(ten: str, ve: str) -> list:
     return ["# " + ten, "", "**Cần bác sĩ kiểm chứng** · " + ve, ""]
 
@@ -112,7 +114,7 @@ def _trang_ly_do(r: dict, theo_khoa: dict, ten: dict, ten_the: dict, thieu: dict
         L += ["## Hỏi, khám và chọn xét nghiệm", ""]
         L += ["- [[%s#%s|%s]] %s *%s; mức chắc chắn: %s.*" % (
             ten[chung.slug], vd.tieu_de_the(m), vd.ma_hien(m), vd._o(m.tieu_de).rstrip(".") + ".", vd.DEC.get(m.dec, vd._o(m.dec)),
-            vd.GRADE.get(m.grade, vd._o(m.grade)).lower() or "chưa ghi") for m in muc] + [""]
+            _dau_thuong(vd.GRADE.get(m.grade, vd._o(m.grade))) or "chưa ghi") for m in muc] + [""]
     cho = [thieu[t] for t in r.get("chua_co") or () if t in thieu]
     if cho:
         L += ["## Hệ chưa có hồ sơ riêng", ""] + ["- %s (%s)" % (vd._o(c["ten"]), c["dot"].lower()) for c in cho]
@@ -157,6 +159,16 @@ def ten_trang(r: dict) -> str:
     return "Lý do khám · " + str(r["ten"]).replace("/", "-")
 
 
+def ten_co_dinh(dl: dict) -> set:
+    """Tên mọi ghi chú của lớp — trang vấn đề không được lấy trùng, vì liên kết Obsidian phân giải theo tên."""
+    return {TEN_TRANG, TEN_CHUA_CO} | {ten_trang(r) for r in dl["ly_do"]}
+
+
+def tien_to(thu_muc_chi_muc: str) -> tuple:
+    """Tiền tố đường dẫn các ghi chú của lớp — cửa ra đổi `[[…]]` thành liên kết Markdown chuẩn ở đúng những ghi chú này."""
+    return THU_MUC + "/", "%s/%s.md" % (thu_muc_chi_muc, TEN_CHUA_CO)
+
+
 def tep(dl: dict, van_de: list, ten: dict, ten_the: dict, ngan_hang: dict | None, vd, khung_yaml, thu_muc_chi_muc: str, khuon: int) -> dict:
     """{đường dẫn: văn bản} của lớp. `van_de`, `ten`, `ten_the` như lớp thẻ khám; liên kết viết dạng `[[…]]`, lượt sinh đổi sang Markdown chuẩn."""
     theo_khoa = {khoa_cua(v.slug): v for v in van_de}
@@ -177,24 +189,3 @@ def tep(dl: dict, van_de: list, ten: dict, ten_the: dict, ngan_hang: dict | None
             {"loai": "ly-do-kham", "aliases": [r["ten"]] + list(r.get("ten_khac") or ()), "tags": ["ebm/ly-do-kham"]},
             _trang_ly_do(r, theo_khoa, ten, ten_the, thieu, co_do_duyet(ngan_hang, r.get("co_do", "")), vd))
     return kq
-
-
-# Mẫu dùng chung `loai` với «Câu hỏi lâm sàng» ⇒ câu chưa trả lời hiện ngay ở bảng «Ôn tập và ca của tôi» có sẵn.
-MAU = """---
-loai: "cau-hoi-lam-sang"
-van_de: ""
-ngay_hoi: "{{date:YYYY-MM-DD}}"
-da_tra_loi: false
-tags: ["cua-toi/cau-hoi", "cua-toi/ba-dong"]
----
-
-# {{title}}
-
-%s
-
-1. **Câu hỏi lúc khám:**
-2. **Thẻ đã dùng:**
-3. **Điều chưa rõ:**
-
-Không còn gì chưa rõ thì đổi thuộc tính «da_tra_loi» thành đã chọn. Câu còn chưa rõ hiện ở bảng «Ôn tập và ca của tôi», mục «Câu hỏi chưa trả lời».
-"""
