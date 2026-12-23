@@ -19,7 +19,7 @@ from __future__ import annotations
 import re
 from urllib.parse import unquote
 
-PHIEN_BAN = 1                 # đổi bố cục thẻ ⇒ tăng số này (manifest `the_kham.phien_ban`): lượt nền tự dựng lại
+PHIEN_BAN = 2                 # đổi bố cục hoặc cách đặt tên thẻ ⇒ tăng số này (manifest `the_kham.phien_ban`): lượt nền tự dựng lại
 THU_MUC = "00 Thẻ khám nhanh"
 HAU_TO = " · thẻ khám"
 NGAN_SACH_CHU = 400           # số chữ của ba danh sách trên màn hình đầu. Đo 23/12/2026 trên 175 thẻ dựng như cửa sổ Obsidian của bác sĩ
