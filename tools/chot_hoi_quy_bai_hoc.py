@@ -7995,6 +7995,7 @@ def bh201_thay_chu_hang_loat_co_so_nghia():
         dash = Path(tam) / "d"
         dash.mkdir()
         f = dash / "WebDashboard_X_20260101.html"
+        # bh10-mien: fixture giả ghi vào TemporaryDirectory để thử thay_chu_hang_loat, không phải dashboard thật
         f.write_text("<script>const DATA = {meta:{title:\"X\"}, items:[{id:\"ITEM-01\", title:\"Thuốc GLP-1 RA và bệnh RA\", design:\"RA\", decision:\"apply\", "
                      "gradeLevel:\"high\", pmid:\"111\", action:\"Do not use 10 mg, tăng nguy cơ\", references:[\"RA\"]}]};\n"
                      "/* ▲▲▲ HẾT KHỐI DATA ▲▲▲ */</script>", encoding="utf-8")
