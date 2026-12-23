@@ -60,6 +60,21 @@ def test_tu_dai_khong_ngat_duoc_thi_tran_ngang():
     assert T.so_dong_hang(["Mã", "Tệp"], [["[[%s|Suy tim]]" % ma, "Gút"]])[1] is False, "liên kết tính theo chữ hiển thị"
 
 
+def test_cot_co_be_ngang_toi_thieu_nen_nhieu_cot_bieu_tuong_van_tran():
+    """Ma trận đề tài × cổng mười lăm cột, mỗi ô một biểu tượng: đo 981 px trên khổ đọc 700 px dù chữ rất ít."""
+    dau = ["Đề tài", "Khâu"] + ["G%d" % i for i in range(11)] + ["Hồ sơ", "Rút"]
+    assert T.so_dong_hang(dau, [["C1a", "G2"] + ["✅"] * 11 + ["9/9", "—"]])[1] is True
+    assert T.so_dong_hang(["Cổng", "C1a", "BTM"], [["G%d" % i, "✅ đã khoá", "⏸ chưa làm"] for i in range(11)])[1] is False
+
+
+def test_duong_dan_khong_ngat_o_gach_cheo_va_lenh_rong_hon_chu():
+    dd, chu = "tools/" * 11, "b" * 22                          # 66 chữ không ngắt được + 22 = vừa khít bảng hai cột
+    assert T.KHO_DOC - 2 * T.LE_O == 88, "đổi khổ đọc thì chỉnh lại số chữ của phép thử"
+    assert T.so_dong_hang(["Lệnh", "Tên"], [[dd, chu]])[1] is False and T.so_dong_hang(["Lệnh", "Tên"], [[dd + "x", chu]])[1] is True
+    assert T.so_dong_hang(["Lệnh", "Tên"], [["`%s`" % dd, chu]])[1] is True, "chữ lệnh có lề riêng nên rộng hơn"
+    assert T.so_dong_hang(["Lệnh", "Tên"], [[dd.replace("/", "-") + "x", chu]])[1] is False, "ngắt được sau gạch nối"
+
+
 def test_vai_hang_ca_biet_cao_khong_keo_ca_bang_dai():
     cao, thap = [" ".join([CAU] * 3), "Cao", "2025"], ["Suy tim", "Cao", "2025"]
     dau = ["Vấn đề", "Mức", "Năm"]

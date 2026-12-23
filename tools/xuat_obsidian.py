@@ -3878,20 +3878,45 @@ CSS_AN_THUOC_TINH = (
     % (KHOA_GHI_CHU_HE_SINH, TEN_DOAN_CSS_AN_THUOC_TINH, KHOA_GHI_CHU_HE_SINH, KHOA_GHI_CHU_HE_SINH)) + (TK.CSS if TK is not None else "")
 
 
-def dam_bao_an_thuoc_tinh(vault: Path) -> list[str]:
-    """Bảo đảm đoạn CSS ẩn khung «Thuộc tính» của ghi chú do hệ sinh có mặt; trả danh sách thay đổi (rỗng = không chạm tệp nào).
-    Đoạn CSS là tệp CỦA HỆ ⇒ lệch thì ghi lại. Chỉ BẬT đoạn CSS (thêm vào `enabledCssSnippets` của `appearance.json`, giữ mọi khoá
-    khác) ở lần ĐẦU tạo tệp: bác sĩ tắt nó trong Cài đặt thì các lượt sau KHÔNG bật lại. `appearance.json` hỏng/không phải đối tượng
-    ⇒ không sửa (trả dòng ⚪ để bật tay)."""
+# Phông chữ — bác sĩ 23/12/2026: «Font chữ bị lỗi,định dạng là font Times New Roman cho tất cả». Đo phông THẬT đã vẽ trên Obsidian 1.x
+# (`CSS.getPlatformFontsForNode`, 23/12/2026): chọn Times New Roman trong Cài đặt → Giao diện vẫn còn hai chỗ lọt. (1) ĐỒ THỊ viết cứng
+# `ui-sans-serif, -apple-system…` trong mã Obsidian, không đọc cài đặt nào ⇒ khai một phông TÊN `ui-sans-serif` trỏ về Times New Roman
+# (Chrome coi đó là tên phông thường, không phải từ khoá). (2) Ký hiệu Times New Roman KHÔNG có hình chữ (⇒ ₂ ⊕ ∅ ①…) bị vẽ bằng
+# phông hệ thống không chân ⇒ mượn STIX Two Math (macOS) / Cambria Math (Windows), phông có chân cùng dáng; `unicode-range` chỉ kể đúng
+# các khối đó, KHÔNG gồm biểu tượng màu. Máy/vault chưa chọn phông trong Cài đặt cũng ra Times New Roman (biến `…-theme`).
+TEN_DOAN_CSS_PHONG = "ebm-phong-chu"
+PHONG_CHU = "Times New Roman"
+KHOA_PHONG_CAI_DAT = ("interfaceFontFamily", "textFontFamily", "monospaceFontFamily")
+PHONG_KY_HIEU = "EBM ky hieu"
+DAI_KY_HIEU = "U+2010-2011, U+2070-209F, U+2190-21FF, U+2200-22FF, U+2460-24FF, U+25EF, U+25FB, U+2605-2606, U+2691, U+2713, U+27F0-27FF"
+_KIEU_PHONG = (("100 500", "normal", "Times New Roman", "TimesNewRomanPSMT"),
+               ("600 900", "normal", "Times New Roman Bold", "TimesNewRomanPS-BoldMT"),
+               ("100 500", "italic", "Times New Roman Italic", "TimesNewRomanPS-ItalicMT"),
+               ("600 900", "italic", "Times New Roman Bold Italic", "TimesNewRomanPS-BoldItalicMT"))
+CSS_PHONG = (
+    "/* Sinh bởi tools/xuat_obsidian.py — MỌI chữ trong vault là Times New Roman (bác sĩ 23/12/2026), kể cả đồ thị và ký hiệu.\n"
+    "   Muốn đổi phông: Cài đặt → Giao diện → chọn phông khác; tắt hẳn: Đoạn CSS → tắt «%s». */\n" % TEN_DOAN_CSS_PHONG
+    + "".join('@font-face { font-family: "%s"; font-weight: %s; font-style: %s; src: local("%s"), local("%s"); }\n' % (ten, dam, kieu, a, b)
+              for ten in ("ui-sans-serif", "ui-monospace") for dam, kieu, a, b in _KIEU_PHONG)
+    + '@font-face { font-family: "%s"; src: local("STIX Two Math"), local("STIXTwoMath-Regular"), local("STIXTwoMath"), local("Cambria Math"); '
+      "ascent-override: 90%%; descent-override: 22%%; line-gap-override: 0%%; unicode-range: %s; }\n" % (PHONG_KY_HIEU, DAI_KY_HIEU)
+    + "body {\n" + "".join('  --font-%s-theme: "%s", "%s";\n' % (v, PHONG_CHU, PHONG_KY_HIEU) for v in ("interface", "text", "monospace")) + "}\n")
+
+
+def _dam_bao_doan_css(vault: Path, ten: str, noi_dung: str, mac_dinh: dict | None = None) -> list[str]:
+    """Bảo đảm MỘT đoạn CSS của hệ có mặt; trả danh sách thay đổi (rỗng = không chạm tệp nào). Đoạn CSS là tệp CỦA HỆ ⇒ lệch thì ghi lại.
+    Chỉ BẬT đoạn CSS (thêm vào `enabledCssSnippets` của `appearance.json`, giữ mọi khoá khác) và đặt các khoá `mac_dinh` còn TRỐNG ở lần
+    ĐẦU tạo tệp: bác sĩ tắt đoạn CSS hay chọn giá trị khác trong Cài đặt thì các lượt sau KHÔNG đổi lại. `appearance.json` hỏng/không phải
+    đối tượng ⇒ không sửa (trả dòng ⚪ để bật tay)."""
     doi: list[str] = []
-    rel_css = ".obsidian/snippets/%s.css" % TEN_DOAN_CSS_AN_THUOC_TINH
+    rel_css = ".obsidian/snippets/%s.css" % ten
     css = vault / rel_css
     try:
         cu = css.read_text(encoding="utf-8")
     except OSError:
         cu = None
-    if cu != CSS_AN_THUOC_TINH:
-        ghi_nguyen_tu(css, CSS_AN_THUOC_TINH)
+    if cu != noi_dung:
+        ghi_nguyen_tu(css, noi_dung)
         doi.append(rel_css)
     if cu is not None:
         return doi
@@ -3902,13 +3927,24 @@ def dam_bao_an_thuoc_tinh(vault: Path) -> list[str]:
         cau_hinh = None
     ds = cau_hinh.get("enabledCssSnippets", []) if isinstance(cau_hinh, dict) else None
     if not isinstance(ds, list):
-        return doi + ["⚪ .obsidian/appearance.json không đọc được — không sửa; bật tay: Cài đặt → Giao diện → Đoạn CSS → «%s»"
-                      % TEN_DOAN_CSS_AN_THUOC_TINH]
-    if TEN_DOAN_CSS_AN_THUOC_TINH not in ds:
-        cau_hinh["enabledCssSnippets"] = list(ds) + [TEN_DOAN_CSS_AN_THUOC_TINH]
-        ghi_nguyen_tu(ap, json.dumps(cau_hinh, ensure_ascii=False, indent=2) + "\n")
-        doi.append(".obsidian/appearance.json (bật đoạn CSS «%s»)" % TEN_DOAN_CSS_AN_THUOC_TINH)
+        return doi + ["⚪ .obsidian/appearance.json không đọc được — không sửa; bật tay: Cài đặt → Giao diện → Đoạn CSS → «%s»" % ten]
+    moi = {**cau_hinh, **{k: v for k, v in (mac_dinh or {}).items() if not cau_hinh.get(k)}}
+    if ten not in ds:
+        moi["enabledCssSnippets"] = list(ds) + [ten]
+    if moi != cau_hinh:
+        ghi_nguyen_tu(ap, json.dumps(moi, ensure_ascii=False, indent=2) + "\n")
+        doi.append(".obsidian/appearance.json (bật đoạn CSS «%s»)" % ten)
     return doi
+
+
+def dam_bao_an_thuoc_tinh(vault: Path) -> list[str]:
+    """Đoạn CSS ẩn khung «Thuộc tính» của ghi chú do hệ sinh (luật bật/tắt: `_dam_bao_doan_css`)."""
+    return _dam_bao_doan_css(vault, TEN_DOAN_CSS_AN_THUOC_TINH, CSS_AN_THUOC_TINH)
+
+
+def dam_bao_phong_chu(vault: Path) -> list[str]:
+    """Mọi chữ của vault là Times New Roman: đoạn CSS phông + ba ô phông trong Cài đặt nếu còn trống (luật bật/tắt: `_dam_bao_doan_css`)."""
+    return _dam_bao_doan_css(vault, TEN_DOAN_CSS_PHONG, CSS_PHONG, dict.fromkeys(KHOA_PHONG_CAI_DAT, PHONG_CHU))
 
 
 def slug_ban_cu(cac_chu_de: list[ChuDe], pb: dict) -> list[str]:
@@ -3958,6 +3994,7 @@ def khoi_tao(vault: Path) -> list[str]:
         ghi_nguyen_tu(dt_, json.dumps(CAU_HINH_DO_THI, ensure_ascii=False, indent=2) + "\n")
         da_tao.append(".obsidian/graph.json")
     da_tao.extend(dam_bao_an_thuoc_tinh(vault))
+    da_tao.extend(dam_bao_phong_chu(vault))
     return da_tao
 
 
@@ -4415,7 +4452,7 @@ def _chay_chinh(a, bay_gio: dt.datetime | None = None, ham_cong=chay_cong) -> in
         if a.ap_dung:
             doi_ch, an_cu = (dam_bao_loai_tru(vault, TI.bo_loc_ban_cu(THU_MUC_CHU_DE, slug_ban_cu(duoc, chuoi_phien_ban(duoc))), bool(mf.get("an_ban_cu")))
                              if TI is not None else ([], bool(mf.get("an_ban_cu"))))
-            for x in dam_bao_an_thuoc_tinh(vault) + doi_ch + dam_bao_thu_muc_mau(vault):
+            for x in dam_bao_an_thuoc_tinh(vault) + dam_bao_phong_chu(vault) + doi_ch + dam_bao_thu_muc_mau(vault):
                 noi("  ⚙ %s" % x)
             so_p = thu_muc / ".so-xac-minh-nguon.json"
             try:

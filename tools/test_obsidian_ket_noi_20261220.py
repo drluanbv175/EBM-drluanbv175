@@ -325,7 +325,15 @@ def test_phep_kiem_b_dem_dung_luat():
     assert so["b6"] == 1 and so["b7"] == 1 and so["b8"] == 1
     van = "\n".join(L)
     assert "> [!note]- B1 · Áp dụng trên chứng cứ thấp (2)" in van
-    assert "**B7 theo tầng thiết kế:** RCT 1" in van
+    assert "**B7 theo tầng thiết kế:** Thử nghiệm 1" in van
+
+
+def test_nhan_ngan_doc_duoc_ngay_khong_phai_ma_viet_tat():
+    """Chữ ngắn đứng một mình trên thẻ sơ đồ và trang kiểm, xa dòng giải nghĩa ⇒ không được là mã (HD, SR, KPH, ÁD, CĐ…)."""
+    ngan = [x[1] for bang in (K.TANG, K.GRADE, K.DEC) for x in bang]
+    assert all(len(x) >= 3 and x[1:] == x[1:].lower() for x in ngan), ngan
+    assert all(len({x[1] for x in b}) == len(b) for b in (K.TANG, K.GRADE, K.DEC)), "nhãn trong một thang phải khác nhau"
+    assert K.dem_chuoi({"apply": 3, "notyet": 1}, K.DEC) == "Áp dụng 3 · Chưa đổi 1"
 
 
 # ───────────────────────────── trang giải thích ─────────────────────────────
@@ -341,7 +349,12 @@ def test_trang_giai_thich_co_du_phan_va_mermaid_an_toan():
         m = re.match(r'\s+\w+\["(.*)"\]$', d)
         if m:
             assert not re.search(r'["\[\]{}()|#%;]', m.group(1).replace("<br/>", "")), d
-    assert "[[%s/Sơ đồ lập luận/Vấn đề A · sơ đồ.canvas\\|🗺]]" % TM in van, "liên kết trong ô bảng phải thoát «|»"
+    the = van.split("## 4. ", 1)[1].split("## 5. ", 1)[0]
+    assert "- **[[Vấn đề A]]** · [[%s/Sơ đồ lập luận/Vấn đề A · sơ đồ.canvas|sơ đồ lập luận]]\n    - Thiết kế: " % TM in the
+    assert "|---" not in the and "|---" not in van.split("## 5. ", 1)[1], "vấn đề và nguồn cầu nối là danh sách, không phải bảng bảy cột"
+    assert all("    - %s" % n in the for n in ("Thiết kế: ", "Mức chắc chắn (GRADE): ", "Quyết định: ", "Trạng thái: ", "Nối nhiều nhất với: "))
+    dau = [d for d in van.split("## 3. ", 1)[1].split("## 4. ", 1)[0].splitlines() if d.startswith("| Chuyên khoa")]
+    assert [d.count("|") - 1 for d in dau] == [5, 1 + len(K.TRANG_THAI)], "mười hai cột tách thành hai bảng"
     assert kq.so_lieu["du_lieu_den"] == "2026-11-01"
 
 
@@ -480,7 +493,7 @@ def test_tich_hop_trang_thai_tri_thuc_lay_tu_lop_khoang_trong():
     o = _nut(c, "## ⑤ ⛔")
     assert "Chưa đủ để đổi thực hành — 1" in o["text"] and "Mục: 03" in o["text"], "«Chưa đủ» + GRADE Thấp ⇒ ⛔ của lớp khoảng trống"
     assert "Mục: 02, 04" in _nut(c, "## ⑤ ◻")["text"], "«Cân nhắc» GRADE TB và hướng dẫn «Áp dụng» không phân hạng ⇒ ◻"
-    assert "**ITEM-04** · HD · GRADE **Không phân hạng**" in _nut(c, "**ITEM-04**")["text"], "tầng theo luật hồ sơ vấn đề"
+    assert "**ITEM-04** · Hướng dẫn · GRADE **Không phân hạng**" in _nut(c, "**ITEM-04**")["text"], "tầng theo luật hồ sơ vấn đề"
 
 
 def test_tich_hop_de_tai_dem_nguon_chung_qua_khoa_hub():

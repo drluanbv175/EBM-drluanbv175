@@ -16,7 +16,7 @@ không chốt nào đo chiều cao hàng ở khổ đọc thật.
 thành thẻ, tên đứng trước, mỗi ý một dòng có nhãn. Một khuyến cáo đi theo lớp như GRADE và MAGICapp, cảnh báo nguồn rút đứng ngay dưới tên. Cửa ra ở cuối
 `dung_ban_sao` đổi mọi bảng còn quá khổ thành thẻ, giữ nguyên từng chữ và từng liên kết, nên bộ sinh viết sau này không lách được.
 
-**Phép ước tính so với Obsidian thật** (182 bảng): đúng 167 (92 xấu, 75 tốt), báo thừa 14, bỏ sót 1.
+**Phép ước tính lần đầu so với Obsidian thật** (182 bảng, phông mặc định; hiệu chuẩn lại ở mục 4): đúng 167 (92 xấu, 75 tốt), báo thừa 14, bỏ sót 1.
 
 ## 2. Câu tiếng Anh trong ô người khám đọc
 
@@ -38,6 +38,21 @@ Phép đo báo 0 bảng quá khổ mà trang vẫn khó đọc. Xem từng loạ
 | Trang đề tài, việc đang chờ hiện mã máy | Mã trạng thái chép thẳng ra trang | `doc_ma` đổi sang tiếng Việt, mã lạ giữ nguyên |
 | Tra nhanh ở trang đầu là một khối chữ liền | Mọi bệnh của chuyên khoa nối bằng dấu chấm giữa | Mỗi bệnh một dòng, có lối tới từng chuyên khoa |
 
+## 4. Phông chữ
+
+Bác sĩ: «Font chữ bị lỗi,định dạng là font Times New Roman cho tất cả». Vault đã chọn Times New Roman ở cả ba ô phông của Cài đặt từ trước, nên đọc
+cài đặt thì không thấy lỗi. Đo phông mà Obsidian thật sự dùng để vẽ thì còn hai chỗ lọt:
+
+| Chỗ | Nguyên nhân | Sửa |
+|---|---|---|
+| Chữ trong đồ thị | Obsidian viết cứng phông hệ thống, không đọc cài đặt | Khai phông mang đúng tên đó, trỏ về Times New Roman |
+| Ký hiệu ⇒ ₂ ⊕ ∅ ① | Times New Roman không có hình chữ, máy mượn phông không chân | Mượn STIX Two Math hoặc Cambria Math cho đúng các khối ký hiệu |
+
+Đã nghi tên tệp lưu dấu tách rời làm lệch dấu; đo bề rộng chữ thì hai cách lưu vẽ giống hệt nhau, nên không phải nguyên nhân.
+
+Khổ đọc hiệu chuẩn lại theo Times New Roman trên 159 bảng đo thật: bắt đủ 10 bảng xấu, đổi thừa 11 bảng. Trang bản đồ kết nối bỏ bảng bảy cột toàn mã
+viết tắt, bảng mười hai cột tách đôi, bảng cổng của đề tài xoay lại mỗi đề tài một cột.
+
 ## Bài học
 
 - Ảnh bác sĩ gửi kèm chữ «lỗi» chưa đủ để biết lỗi gì: lượt đầu đọc ảnh thứ hai thành lỗi khuôn bảng, trong khi lỗi là ngôn ngữ.
@@ -45,4 +60,6 @@ Phép đo báo 0 bảng quá khổ mà trang vẫn khó đọc. Xem từng loạ
 - Lần đo đầu tìm đoạn tiếng Anh theo một danh sách từ và bỏ sót 7 dashboard; phép nhận theo cấu trúc câu (động từ hoặc đại từ của câu, kèm từ nối) mới tìm đủ.
 - Số đo đạt chưa phải là trang đọc được: mỗi loại trang phải mở ra xem ít nhất một lần sau khi đổi khuôn.
 
-Chốt: BH197 · `tools/test_obsidian_bang_hay_the_20261223.py` · luật ở tầng 2 §6.7.
+- Cài đặt đúng chưa phải là trang đúng: phông phải đo ở chữ đã vẽ.
+
+Chốt: BH197 · `tools/test_obsidian_bang_hay_the_20261223.py` · `tools/test_obsidian_phong_chu_20261223.py` · luật ở tầng 2 §6.7.

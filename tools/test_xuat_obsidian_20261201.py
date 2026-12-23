@@ -657,6 +657,7 @@ def test_khoi_tao_khong_de_cau_hinh_da_co(tmp_path):
     # Vault ĐÃ khởi tạo đủ (06/12/2026: gồm cả đoạn CSS ẩn thuộc tính của ghi chú hệ sinh — bác sĩ đã tắt nó trong Cài đặt).
     (vault / ".obsidian" / "snippets").mkdir()
     (vault / ".obsidian" / "snippets" / (X.TEN_DOAN_CSS_AN_THUOC_TINH + ".css")).write_text(X.CSS_AN_THUOC_TINH, encoding="utf-8")
+    (vault / ".obsidian" / "snippets" / (X.TEN_DOAN_CSS_PHONG + ".css")).write_text(X.CSS_PHONG, encoding="utf-8")
     (vault / ".obsidian" / "appearance.json").write_text('{"enabledCssSnippets": []}', encoding="utf-8")
     assert X.khoi_tao(vault) == []
     assert json.loads((vault / ".obsidian" / "appearance.json").read_text(encoding="utf-8")) == {"enabledCssSnippets": []}

@@ -1202,6 +1202,9 @@ def khoi_kdd_trang_de_tai(d: DeTai, ten_kdd) -> list[str]:
             + _bang(["Số", "Tài liệu", "Hồ sơ"], hang) + [""])
 
 
+TRAN_COT_DE_TAI = 3          # số đề tài đặt cạnh nhau trong một bảng cổng; nhiều hơn thì sang bảng kế
+
+
 def render_chi_muc(ds: list[DeTai], hom_nay: dt.date, tra) -> str:
     """Chỉ mục «Đề tài nghiên cứu»: bảng đề tài × G0–G10 + việc chờ chữ ký theo VAI."""
     fm = _khung_yaml({"ebm_sinh_tu_dong": True, "loai": "chi-muc-de-tai", "so_de_tai": len(ds), "tags": ["ebm/chi-muc"]})
@@ -1211,19 +1214,21 @@ def render_chi_muc(ds: list[DeTai], hom_nay: dt.date, tra) -> str:
     if not ds:
         L.extend(["Không thấy đề tài thật nào trong `exports/` của máy này.", ""])
     else:
-        L.append("Chú giải: ✅ đã khoá · 🟡 đã khoá ngoài thứ tự · ✍️ chờ chữ ký người · 🛠 khâu cần hoàn thiện · ⏸ chưa làm tiếp · "
-                 "▫️ chưa tới lượt · ⚪ không đo được · ❔ không rõ.")
-        L.append("")
         hang = []
         for d in ds:
             theo = _cong_theo_ma(d)
-            o = [phan_loai(theo[g])[1] if g in theo else "❔" for g in CAC_CONG] if d.do_duoc else ["⚪"] * len(CAC_CONG)
+            o = ([" ".join(phan_loai(theo[g])[1:]) if g in theo else "❔ không rõ" for g in CAC_CONG] if d.do_duoc
+                 else ["⚪ không đo được"] * len(CAC_CONG))
             gop = tra_hop_nhat(d, tra, hom_nay)
             co = sum(1 for _, t in gop if t.get("ten"))
             da_rut = sum(1 for _, t in gop if t.get("rut_duong"))
             hang.append(["[[%s]]" % ten_tep(d.ma), d.khau_dang_mo or ("⚪" if not d.do_duoc else "—")] + o +
                         ["%d/%d" % (co, len(d.tham_khao)), "🔴 %d" % da_rut if da_rut else "—"])
-        L.extend(_bang(["Đề tài", "Khâu đang mở"] + CAC_CONG + ["TLTK có hồ sơ", "Đã rút"], hang))
+        # Mỗi đề tài MỘT CỘT, mỗi cổng một hàng (23/12/2026): mười lăm cột nằm ngang rộng 981 px trên khổ đọc 700 px, cổng cuối bị cuộn khuất
+        cot = ["Khâu đang mở"] + CAC_CONG + ["Tài liệu có hồ sơ", "Nguồn đã rút"]
+        for i in range(0, len(hang), TRAN_COT_DE_TAI):
+            nhom = hang[i:i + TRAN_COT_DE_TAI]
+            L.extend(_bang(["Cổng"] + [h[0] for h in nhom], [[ten] + [h[k + 1] for h in nhom] for k, ten in enumerate(cot)]) + [""])
         L.extend(["", "## Việc chờ chữ ký (theo vai)", ""])
         cho = []
         for d in ds:

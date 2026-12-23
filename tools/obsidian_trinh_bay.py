@@ -29,10 +29,11 @@ import re
 PHIEN_BAN = 1
 
 # ───────────────────────────── đo một bảng ở khổ đọc ─────────────────────────────
-KHO_DOC = 88             # số chữ cái một dòng ở khổ đọc 700 px, cỡ chữ 16 px, phông không chân mặc định (phông có chân hẹp hơn, rộng rãi hơn)
-LE_O = 2                 # lề trong mỗi ô, quy ra chữ cái
+KHO_DOC = 94             # số chữ cái một dòng ở khổ đọc 700 px, cỡ chữ 16 px, Times New Roman (phông của vault, `xuat_obsidian.CSS_PHONG`)
+LE_O = 3                 # lề và đường kẻ của mỗi ô, quy ra chữ cái — hai số hiệu chuẩn trên 159 bảng đo thật 23/12/2026: 0 bảng xấu lọt lưới
 DONG_TOI_DA = 5          # hàng cao quá chừng này thì mắt không còn lia được theo hàng
 DONG_CAM = 8             # một hàng cao quá chừng này là hỏng cả bảng
+COT_HEP_NHAT = 6         # Obsidian không cho cột hẹp hơn chừng này chữ (đo 64 px kể cả lề)
 TY_LE_HANG_CAO = 0.10    # cho phép vài hàng cá biệt cao quá `DONG_TOI_DA` ở bảng dài
 
 RE_KE = re.compile(r"^\|(?:\s*:?-+:?\s*\|)+\s*$")
@@ -45,6 +46,8 @@ _RE_DAU = re.compile(r"\*\*|(?<!\\)[*`]|\\(?=[*|_\[\]#])")          # «\#» ở
 _RE_DAM_CA_O = re.compile(r"^((?:<[^<>]+>)?)\*\*([^*]+)\*\*((?:</[^<>]+>)?)$")
 _RE_SO = re.compile(r"^\d{1,4}$")
 _RE_MUC_SO = re.compile(r"^(\d{1,3})\.\s+(?=\S)")
+_RE_TU_LIEN = re.compile(r"[^\s–-]+[–-]?")          # một khối không ngắt được: trình duyệt ngắt sau «-», không ngắt ở «/» hay «_»
+_RE_LENH = re.compile(r"`([^`]+)`")
 COT_SO = frozenset({"#", "stt", "tt"})
 COT_MA = frozenset({"mã", "id"})
 COT_NOI_DUNG = frozenset({"nội dung", ""})          # bảng hai cột «Mục | Nội dung»: cột trái chính là nhãn
@@ -64,12 +67,19 @@ def tach_hang(dong: str) -> list:
     return [c.strip() for c in RE_TACH_O.split(t)]
 
 
+def _lenh_rong(s: str) -> str:
+    """Chữ trong `…` dùng phông đều nét, rộng hơn chữ thường chừng 6% và có lề riêng ⇒ độn thêm cho phép đo, không dùng để hiển thị."""
+    return _RE_LENH.sub(lambda m: re.sub(r"[^\s–-]+", lambda w: w[0] + "m" * (1 + len(w[0]) // 16), m[1]), str(s))
+
+
 def so_dong_hang(dau: list, hang: list) -> tuple:
     """(số dòng của từng hàng, bảng có tràn ngang không) theo cách trình duyệt chia cột tự động: mỗi cột ít nhất bằng từ dài nhất, phần rộng
     còn lại chia theo độ dài chữ. Đối chiếu với chiều cao đo trong Obsidian thật: xem test."""
     n = len(dau)
-    o = [[[chu_hien(x) for x in RE_BR.split(h[k])] if k < len(h) else [""] for k in range(n)] for h in [dau, *hang]]
-    nho = [max((len(w) for h in o for x in h[k] for w in re.split(r"[\s/–-]+", x)), default=1) for k in range(n)]
+    o = [[[chu_hien(_lenh_rong(x)) for x in RE_BR.split(h[k])] if k < len(h) else [""] for k in range(n)] for h in [dau, *hang]]
+    nho = [max((len(w) for h in o for x in h[k] for w in _RE_TU_LIEN.findall(x)), default=1) for k in range(n)]
+    if n > 1:
+        nho = [max(COT_HEP_NHAT, x) for x in nho]
     lon = [max((len(x) for h in o for x in h[k]), default=1) for k in range(n)]
     cho = KHO_DOC - LE_O * n
     tran = sum(nho) > cho
