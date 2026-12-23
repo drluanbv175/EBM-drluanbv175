@@ -97,10 +97,11 @@ def test_hom_viec_xep_vung_mu_la_viec_may():
     assert [v[1] for v in viec] == ["🤖", "🤖"]
 
 
-def test_so_khai_that_khai_tac_vu_hoi_thao_va_che_do():
+def test_so_khai_that_bo_tac_vu_hoi_thao_va_che_do():
     so = json.loads((GOC / "sync" / "lich-nen-ky-vong.json").read_text(encoding="utf-8"))
     ids = {t["id"] for t in so["tac_vu"]}
-    assert "ebm-thu-moi-hoi-thao-tuan" in ids
+    # 23/12/2026: bác sĩ bỏ tác vụ này — còn khai thì mỗi Chủ nhật cảm biến báo đỏ một tác vụ không tồn tại
+    assert "ebm-thu-moi-hoi-thao-tuan" not in ids
     for m in ids:
         assert (GOC / "sync" / "scheduled-tasks" / m / "SKILL.md").is_file(), m
     # 22/12/2026: chế độ «chỉ còn tác vụ tháng» (17/12) thôi hiệu lực — còn khai thế thì gói tuần vắng sẽ bị coi là đúng thiết kế

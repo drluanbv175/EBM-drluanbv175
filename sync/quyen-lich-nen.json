@@ -3,21 +3,6 @@
   "_ranh_gioi": "CHỈ lệnh ĐO/BÁO/DỰNG GÓI của quy trình đã được bác sĩ duyệt; KHÔNG khai lệnh ghi quyết định thay bác sĩ (ap_dung_de_xuat_watchlist --ap-dung, ghi_vuot_qua_da_xet, approve_gate, nap_endnote --ap-dung…). Lệnh SKILL.md chỉ in cho bác sĩ tự chạy thì khai ở `khong_chay` của tác vụ, không vào allow.",
   "nen_tang": "darwin",
   "tac_vu": {
-    "ebm-thu-moi-hoi-thao-tuan": {
-      "_ghi_chu": "21/12/2026: tác vụ tuần thư mời hội thảo (bác sĩ lập 14/12) đưa vào sổ — chỉ ĐỌC thư qua connector (MCP, không phải lệnh Bash), ghi lịch YAML + danh sách vào EBM-Dashboards/surveillance/lich-hoi-thao/ bằng Write, một lệnh công cụ repo ghi hàng chờ KP (cờ tính năng bật bằng tiền tố biến môi trường). Lệnh đếm khoảng trống nội tuyến `python3 -c …` cũ thay bằng `vong_khoang_trong.py --theo-chu-de` (khai được).",
-      "lenh": [
-        "python3 tools/quyen_lich_nen.py --tac-vu ebm-thu-moi-hoi-thao-tuan",
-        "python3 tools/vong_khoang_trong.py --theo-chu-de",
-        "EBM_KP_QUEUE_LICH_HOI_THAO=1 ~/.ebm-venv/bin/python medical-ebm-automation/tools/build_knowledge_pack_update_queue.py --lich-hoi-thao * --kho-dashboard EBM-Dashboards --output *"
-      ],
-      "khong_chay": [
-        "python3 tools/quyen_lich_nen.py --ap-dung"
-      ],
-      "ghi": [
-        "EBM-Dashboards/surveillance/lich-hoi-thao/**",
-        "alerts/**"
-      ]
-    },
     "goi-duyet-tuan-ebm": {
       "_ghi_chu": "22/12/2026: lại là TÁC VỤ TUẦN (thứ Hai 18:30, bác sĩ: «An toàn thuốc hằng tuần…» · «Gói duyệt chứng cứ hằng tuần…»): phần A tiền kiểm, phần B weekly_safety.sh rồi QUY TRÌNH gói duyệt. Ba lệnh thêm (tiền kiểm, sync_safety_check, weekly_safety.sh) trùng quy tắc đã khai ở cap-nhat-thang-ebm nên máy đã áp quyền tháng thì không phải áp thêm. Tác vụ tháng vẫn đọc quy trình này ở bước 5 khi tuần đó chưa có gói.",
       "lenh": [
