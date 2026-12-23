@@ -227,6 +227,10 @@ def test_moi_ghi_chu_co_loi_canh_bao_va_yaml_hop_le(tmp_path):
     for p in vault.rglob("*.md"):
         if X.THU_MUC_CUA_TOI in p.parts:
             continue
+        if p.parent.name == X.TI.THU_MUC_MAU and not p.name.startswith("00 "):
+            # mẫu để bác sĩ chèn vào ghi chú CỦA MÌNH: mang dấu «hệ sinh» thì ghi chú riêng bị hiểu là của hệ (23/12/2026)
+            assert "ebm_sinh_tu_dong" not in p.read_text(encoding="utf-8"), p
+            continue
         n += 1
         assert "Cần bác sĩ kiểm chứng" in p.read_text(encoding="utf-8"), p
         assert doc_fm(p)["ebm_sinh_tu_dong"] is True
