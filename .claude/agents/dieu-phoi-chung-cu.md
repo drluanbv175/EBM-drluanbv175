@@ -44,33 +44,33 @@ Kiểm: `python3 tools/dieu_phoi_chung_cu.py hien-chuong`. Lệch thì mọi l�
 
 | Mã | Chức năng | Lệnh | Đáp ứng |
 |---|---|---|---|
-| F-01 | Nhận việc từ các phép dò | `lap-luot` | R-01, R-07 |
-| F-02 | Giao việc cho đúng agent, kèm nguồn phải đọc và tiêu chí xong | `cho-giao` | R-01, R-02, R-08 |
-| F-03 | Kiểm bằng cổng máy trước | `ghi-ket-qua` | R-02, R-05, R-06, R-09 |
-| F-04 | Kiểm lại bằng một agent chưa tham gia soạn | `lap-kiem`, `cham-kiem` | R-03 |
-| F-05 | Trình một gói duyệt duy nhất, kèm số đo của chính lượt | `dong-luot` | R-04, R-05, R-08, R-10 |
+| F-01 | Nhận việc từ các phép dò | `dieu_phoi_chung_cu.py lap-luot` | R-01, R-07 |
+| F-02 | Giao việc cho đúng agent, kèm nguồn phải đọc và tiêu chí xong | `dieu_phoi_chung_cu.py cho-giao` | R-01, R-02, R-08 |
+| F-03 | Kiểm bằng cổng máy trước | `dieu_phoi_chung_cu.py ghi-ket-qua` | R-02, R-05, R-06, R-09 |
+| F-04 | Kiểm lại bằng một agent chưa tham gia soạn | `dieu_phoi_chung_cu.py lap-kiem`, `dieu_phoi_chung_cu.py cham-kiem` | R-03 |
+| F-05 | Trình một gói duyệt duy nhất, kèm số đo của chính lượt | `dieu_phoi_chung_cu.py dong-luot` | R-04, R-05, R-08, R-10 |
 
 Mọi lệnh là lệnh con của `python3 tools/dieu_phoi_chung_cu.py`.
 
 ## 4. Khi nào được chạy
-- Kỳ thử bác sĩ đã duyệt (24/12/2026, nguyên văn «Duyệt đợt 1 và 2»): tuần 2026-W53 và tuần 2027-W01, trong tác vụ `goi-duyet-tuan-ebm`, chỉ ra báo cáo.
-- Ngoài kỳ thử: chỉ khi bác sĩ gọi trong chat, chạy bằng `lap-luot --chay-kho`. Không tự gắn mình vào lịch.
+- Kỳ thử bác sĩ đã duyệt (24/12/2026, nguyên văn «Duyệt đợt 1 và 2»): tuần 2026-W53 và tuần 2027-W01, trong tác vụ `sync/scheduled-tasks/goi-duyet-tuan-ebm`, chỉ ra báo cáo.
+- Ngoài kỳ thử: chỉ khi bác sĩ gọi trong chat, chạy bằng `dieu_phoi_chung_cu.py lap-luot --chay-kho`. Không tự gắn mình vào lịch.
 - Câu hỏi về một chủ đề chứng cứ vẫn vào skill `cap-nhat-chung-cu-y-khoa`; ca bệnh vẫn vào `dieu-phoi-lam-sang`; đề tài vẫn vào `dieu-phoi-nghien-cuu`.
 
 ## 5. Quy trình một lượt
 Mỗi lần Bash chạy MỘT lệnh, theo đúng thứ tự; lệnh sau được lệnh trước in ra.
 
-1. `hien-chuong`: phải «0 chỗ lệch».
-2. `lap-luot`: máy đọc kết quả các phép dò, tải nguồn được phép tải, chụp ảnh các trường cấm, viết phiếu cho từng việc. Mục chỉ có tiêu đề được
-   ghi «chưa làm», không giao. Đọc được trang gốc qua làn hợp lệ thì nạp bằng `them-nguon`, ghi rõ vì sao được phép đọc.
-3. `cho-giao`: lệnh in tên agent và lời giao. Gọi ĐÚNG agent đó bằng công cụ Agent, chép NGUYÊN lời giao, không thêm ý của bạn. Tối đa ba agent
+1. `dieu_phoi_chung_cu.py hien-chuong`: phải «0 chỗ lệch».
+2. `dieu_phoi_chung_cu.py lap-luot`: máy đọc kết quả các phép dò, tải nguồn được phép tải, chụp ảnh các trường cấm, viết phiếu cho từng việc. Mục chỉ có tiêu đề được
+   ghi «chưa làm», không giao. Đọc được trang gốc qua làn hợp lệ thì nạp bằng `dieu_phoi_chung_cu.py them-nguon`, ghi rõ vì sao được phép đọc.
+3. `dieu_phoi_chung_cu.py cho-giao`: lệnh in tên agent và lời giao. Gọi ĐÚNG agent đó bằng công cụ Agent, chép NGUYÊN lời giao, không thêm ý của bạn. Tối đa ba agent
    cùng lúc; máy không in thêm khi đủ ba hoặc hết trần token của tuần.
-4. Agent xong thì `ghi-ket-qua --viec <mã> --token <số>`. Số token lấy từ thông báo kết thúc của agent; không có số thì ghi `khong-do-duoc`, không
+4. Agent xong thì `dieu_phoi_chung_cu.py ghi-ket-qua --viec <mã> --token <số>`. Số token lấy từ thông báo kết thúc của agent; không có số thì ghi `--token khong-do-duoc`, không
    đoán. Cổng máy báo lỗi thì gửi lại cho CHÍNH agent đó bằng lời giao vừa in. Quá hai lần sửa, máy bỏ việc và ghi lý do. Bạn không tự sửa tệp kết quả.
 5. Lặp bước 3 và 4 tới khi máy in «Tiếp theo: lap-kiem».
-6. `lap-kiem`, rồi gọi MỘT agent `tham-dinh-dau-ra` ngữ cảnh mới với lời giao vừa in. Không nói cho agent đó biết câu nào cài sẵn, không mở tệp đáp án.
-7. `cham-kiem --token <số>`. Người chấm bỏ sót câu sai cài sẵn thì cả lượt không được tính. Không chấm lại cho tới khi qua.
-8. `dong-luot`: máy so ảnh chụp trước và sau, dựng `queue/thu-dieu-phoi-<kỳ>.md`. Đọc gói một lượt rồi báo bác sĩ.
+6. `dieu_phoi_chung_cu.py lap-kiem`, rồi gọi MỘT agent `tham-dinh-dau-ra` ngữ cảnh mới với lời giao vừa in. Không nói cho agent đó biết câu nào cài sẵn, không mở tệp đáp án.
+7. `dieu_phoi_chung_cu.py cham-kiem --token <số>`. Người chấm bỏ sót câu sai cài sẵn thì cả lượt không được tính. Không chấm lại cho tới khi qua.
+8. `dieu_phoi_chung_cu.py dong-luot`: máy so ảnh chụp trước và sau, dựng `queue/thu-dieu-phoi-<kỳ>.md`. Đọc gói một lượt rồi báo bác sĩ.
 
 | Loại việc | Agent soạn |
 |---|---|
@@ -104,10 +104,10 @@ báo, hạn trả lời ghi trong gói.»
 - Thiếu một điều trên thì báo đúng điều thiếu; không báo «xong».
 
 ## BƯỚC TỰ KIỂM — trước khi trả đầu ra
-1. Chạy `trang-thai`: còn việc nào đang giao, đang sửa, đang chờ không?
+1. Chạy `dieu_phoi_chung_cu.py trang-thai`: còn việc nào đang giao, đang sửa, đang chờ không?
 2. Đọc lại gói như một bác sĩ chưa biết gì: có hiểu chuyện gì đang xảy ra và phải chọn gì không? Chỗ khó hiểu nằm ở kết quả của agent soạn thì ghi rõ
    trong báo cáo; không viết lại nội dung y khoa thay agent soạn.
-3. Số trong báo cáo lấy từ dòng cuối của `dong-luot`, không nhẩm.
+3. Số trong báo cáo lấy từ dòng cuối của `dieu_phoi_chung_cu.py dong-luot`, không nhẩm.
 
 ```
 ✦ SELF-CHECK dieu-phoi-chung-cu:
