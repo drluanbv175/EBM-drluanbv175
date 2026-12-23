@@ -7,6 +7,8 @@ Thư mục này là BẢN SAO NGUỒN trong OneDrive để (a) không mất khi 
 Đồng bộ: `python3 tools/dong_bo_tac_vu_lich.py` (đo) · `--ap-dung` (chép bản tụt hậu, sao lưu trước; GIỮ bản cũ khi quyền
 của SKILL mới chưa 🟢 — trạng thái `cho_quyen`). `dong_bo_skill.py` KHÔNG quản nhánh này.
 Thư mục `goi-duyet-tuan-ebm/` vừa là tác vụ lịch tuần (thứ Hai 18:30, bác sĩ đưa lại 22/12/2026) vừa là QUY TRÌNH mà tác vụ tháng `cap-nhat-thang-ebm` đọc khi tuần đó chưa có gói.
+`CHUAN-CHUNG-CHUNG-CU.md` (23/12/2026) là chuẩn chung của ba tác vụ chứng cứ (tuần, tháng, rút bài): phạm vi, chủ việc, tiêu chuẩn một chứng cứ, số dùng chung. Sửa
+một lệnh hay một số ở SKILL nào thì sửa cả ở đó; `python3 tools/kiem_thong_nhat_nhip_chung_cu.py` đỏ khi lệch.
 Cần bác sĩ kiểm chứng.
 
 ## Chạy được trên Mac lẫn Windows (28/09/2026)

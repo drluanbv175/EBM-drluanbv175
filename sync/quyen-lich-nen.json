@@ -4,7 +4,7 @@
   "nen_tang": "darwin",
   "tac_vu": {
     "goi-duyet-tuan-ebm": {
-      "_ghi_chu": "22/12/2026: lại là TÁC VỤ TUẦN (thứ Hai 18:30, bác sĩ: «An toàn thuốc hằng tuần…» · «Gói duyệt chứng cứ hằng tuần…»): phần A tiền kiểm, phần B weekly_safety.sh rồi QUY TRÌNH gói duyệt. Ba lệnh thêm (tiền kiểm, sync_safety_check, weekly_safety.sh) trùng quy tắc đã khai ở cap-nhat-thang-ebm nên máy đã áp quyền tháng thì không phải áp thêm. Tác vụ tháng vẫn đọc quy trình này ở bước 5 khi tuần đó chưa có gói.",
+      "_ghi_chu": "22/12/2026: lại là TÁC VỤ TUẦN (thứ Hai 18:30, bác sĩ: «An toàn thuốc hằng tuần…» · «Gói duyệt chứng cứ hằng tuần…»): phần A tiền kiểm, phần B weekly_safety.sh rồi QUY TRÌNH gói duyệt. Ba lệnh thêm (tiền kiểm, sync_safety_check, weekly_safety.sh) trùng quy tắc đã khai ở cap-nhat-thang-ebm nên máy đã áp quyền tháng thì không phải áp thêm. Tác vụ tháng vẫn đọc quy trình này ở bước 5 khi tuần đó chưa có gói. 23/12/2026 (bác sĩ: «Các tác vụ tuần và các tác vụ liên quan về cập nhật chứng cứ luôn phải thống nhất với tác vụ tháng»): thêm phần C, cùng ba lệnh ba nơi với bước 6c của cap-nhat-thang-ebm — chỉ đọc hoặc gương một chiều, máy đã có quyền từ khoá tháng.",
       "lenh": [
         "python3 tools/quyen_lich_nen.py --tac-vu cap-nhat-thang-ebm,goi-duyet-tuan-ebm",
         "python3 tools/sync_safety_check.py",
@@ -28,7 +28,10 @@
         "python3 tools/xuat_goi_cap_nhat.py EBM-Dashboards/*.html --online",
         "python3 tools/xuat_goi_cap_nhat.py EBM-Dashboards/*.html --online --khong-endnote",
         "python3 tools/dat_canh_chung_cu_moi.py --top 100",
-        "python3 tools/dung_hom_thu.py"
+        "python3 tools/dung_hom_thu.py",
+        "python3 tools/xuat_obsidian.py --phong-nen",
+        "python3 tools/endnote_suc_khoe.py",
+        "python3 tools/doi_chieu_ba_noi.py --ghi"
       ],
       "khong_chay": ["python3 tools/ap_dung_de_xuat_watchlist.py", "python3 tools/quyen_lich_nen.py --ap-dung"],
       "ghi": ["queue/**", "alerts/**", "state/**", "EBM-Dashboards/surveillance/**"]
@@ -84,7 +87,7 @@
       "ghi": ["state/**"]
     },
     "cap-nhat-thang-ebm": {
-      "_ghi_chu": "13/11/2026: MỘT tác vụ tháng duy nhất (bác sĩ: «gộp lại chỉ 1 tác vụ» và «Gói thu thập an toàn thuốc và duyệt chứng cứ hãy gộp vào một tác vụ tháng») — bộ thu thập an toàn thuốc weekly_safety.sh + monthly_update.sh + nhịp liêm chính (script tự cd vào engine) rồi phiếu thư mục EndNote. 12/11/2026: công cụ tự gọi orchestrator (--quet, candidate) và phần KHÔNG ghi EndNote của dây chuyền toàn văn (--hoan-thien: gom OA + in PDF vào kho) bằng tiến trình con — không khai từng lệnh con. Bước GHI EndNote cần --ghi-endnote: chỉ phiên Claude có người (khong_chay), không bao giờ lượt lịch. Lượt lịch không ghi tệp bằng Write/Edit (phiếu do chính công cụ ghi) — TRỪ một dòng alerts/<ngày>.md khi dừng ở bước 0 (cùng cách quy trình gói duyệt ghi alerts). 14/11/2026: bước 0 TIỀN KIỂM (quyen_lich_nen --tac-vu chỉ xét lệnh của chính lượt này + kiem_lich_nen) — thiếu quyền ⇒ dừng lượt ồn thay vì bị cắt ngang giữa chừng mà vẫn «succeeded». Đính chính 14/11/2026: đã GỠ bước 4b (so_xac_minh_nguon --vong 3) — lặp tác vụ kiem-rut-bai-kho-thang ngày 4 (owner duy nhất của tái kiểm sổ xác minh/rút bài) và đọc mã 2 thành «nguồn đã rút» sai cho ca bản đính chính bác sĩ đã ký. 16/12/2026 (bác sĩ: «…rà lại toàn bộ các vấn đề,khoảng trống sau đó hoàn thiện vá tất cả các khoảng trống và cập nhật các chứng cứ mới nhất…»): thêm bước 1b RÀ TOÀN BỘ (tu_de_xuat_viec + dat_canh --top 100 khai ở khoá quy trình gói duyệt; vong_khoang_trong + lan_chrome hang-cho chỉ đọc khai ở đây), 4c --top 1000 (mọi nguồn khoảng trống chưa tìm trong 30 ngày), bước 6 --toi-da 8 (đã phủ bởi mẫu --toi-da *). 17/12/2026 (bác sĩ: «Đảm bảo tác vụ đồng bộ hệ thống với Endnote,Obsidian»): thêm bước 6c ĐỒNG BỘ BA NƠI — xuat_obsidian --phong-nen (gương một chiều, dựng bản sao) + endnote_suc_khoe + doi_chieu_ba_noi --ghi (chỉ đọc, ảnh chụp state/); ghi EndNote vẫn chỉ phiên có người.",
+      "_ghi_chu": "13/11/2026: MỘT tác vụ tháng duy nhất (bác sĩ: «gộp lại chỉ 1 tác vụ» và «Gói thu thập an toàn thuốc và duyệt chứng cứ hãy gộp vào một tác vụ tháng») — bộ thu thập an toàn thuốc weekly_safety.sh + monthly_update.sh + nhịp liêm chính (script tự cd vào engine) rồi phiếu thư mục EndNote. 12/11/2026: công cụ tự gọi orchestrator (--quet, candidate) và phần KHÔNG ghi EndNote của dây chuyền toàn văn (--hoan-thien: gom OA + in PDF vào kho) bằng tiến trình con — không khai từng lệnh con. Bước GHI EndNote cần --ghi-endnote: chỉ phiên Claude có người (khong_chay), không bao giờ lượt lịch. Lượt lịch không ghi tệp bằng Write/Edit (phiếu do chính công cụ ghi) — TRỪ một dòng alerts/<ngày>.md khi dừng ở bước 0 (cùng cách quy trình gói duyệt ghi alerts). 14/11/2026: bước 0 TIỀN KIỂM (quyen_lich_nen --tac-vu chỉ xét lệnh của chính lượt này + kiem_lich_nen) — thiếu quyền ⇒ dừng lượt ồn thay vì bị cắt ngang giữa chừng mà vẫn «succeeded». Đính chính 14/11/2026: đã GỠ bước 4b (so_xac_minh_nguon --vong 3) — lặp tác vụ kiem-rut-bai-kho-thang ngày 4 (owner duy nhất của tái kiểm sổ xác minh/rút bài) và đọc mã 2 thành «nguồn đã rút» sai cho ca bản đính chính bác sĩ đã ký. 16/12/2026 (bác sĩ: «…rà lại toàn bộ các vấn đề,khoảng trống sau đó hoàn thiện vá tất cả các khoảng trống và cập nhật các chứng cứ mới nhất…»): thêm bước 1b RÀ TOÀN BỘ (tu_de_xuat_viec + dat_canh --top 100 khai ở khoá quy trình gói duyệt; vong_khoang_trong + lan_chrome hang-cho chỉ đọc khai ở đây), 4c --top 1000 (mọi nguồn khoảng trống chưa tìm trong 30 ngày), bước 6 --toi-da 8 (đã phủ bởi mẫu --toi-da *). 17/12/2026 (bác sĩ: «Đảm bảo tác vụ đồng bộ hệ thống với Endnote,Obsidian»): thêm bước 6c ĐỒNG BỘ BA NƠI — xuat_obsidian --phong-nen (gương một chiều, dựng bản sao) + endnote_suc_khoe + doi_chieu_ba_noi --ghi (chỉ đọc, ảnh chụp state/); ghi EndNote vẫn chỉ phiên có người. 23/12/2026: bước 5 thêm lệnh quét cả danh sách giám sát (khi còn quá 8 chủ đề chưa có lượt quét đạt trong 35 ngày) — máy đã có quyền từ khoá quy trình gói duyệt.",
       "lenh": [
         "python3 tools/quyen_lich_nen.py --tac-vu cap-nhat-thang-ebm,goi-duyet-tuan-ebm",
         "python3 tools/kiem_lich_nen.py",
@@ -93,6 +96,7 @@
         "python3 tools/vong_khoang_trong.py",
         "python3 tools/lan_chrome.py hang-cho",
         "python3 tools/dat_canh_chung_cu_moi.py --top 100",
+        "python3 EBM-Dashboards/tools/surveillance_scan.py --json-report state/tuan.json",
         "bash medical-ebm-automation/scripts/weekly_safety.sh",
         "bash medical-ebm-automation/scripts/monthly_update.sh",
         "bash medical-ebm-automation/scripts/evidence_integrity_monthly.sh",
