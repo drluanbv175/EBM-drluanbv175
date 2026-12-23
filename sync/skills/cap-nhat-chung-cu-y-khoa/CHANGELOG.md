@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.73.0 — 2026-12-23 (mọi mục «Áp dụng» có ô an toàn, câu theo nhãn thuốc — BH203)
+
+720 trong 1.373 mục «Áp dụng» không có ô an toàn. Thêm vào Bước 6 cách lấy câu từ sổ nhãn FDA (234 thuốc, `sync/an-toan-thuoc-nhan.json`), cách điền có kiểm bằng `tools/o_an_toan_thuoc.py`, và ba điều không làm: gắn câu theo tên thuốc mà không đọc mục, tự thêm liều, dùng nhãn khác đường dùng. Công cụ ở repo, không nằm trong skill.
+
 ## v1.72.0 — 2026-12-23 (bảo hiểm y tế và Bộ Y tế: tra, không viết theo trí nhớ — BH202)
 
 Bước 6 trước đây chỉ nhắc «chi phí, BHYT, phác đồ Bộ Y tế» mà không chỉ chỗ tra, nên trường `vn` hay viết chung chung. Nay dùng `tools/tra_bhyt_byt.py`: tuyến, tỷ lệ, điều kiện quỹ trả theo Thông tư 20/2022/TT-BYT và 134 văn bản hướng dẫn của Bộ Y tế, kèm ngày kiểm hiệu lực. Công cụ ở repo, không nằm trong skill.

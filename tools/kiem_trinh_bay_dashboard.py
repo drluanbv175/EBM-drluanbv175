@@ -19,6 +19,7 @@ HAI MỨC, đo trên mọi bảng hiện hành trước khi đặt mức:
     C1 chữ nội bộ của máy   C2 ghi «chưa đọc toàn văn» dù kho đã có   C3 tiêu đề quá dài hoặc VIẾT HOA   C4 ô việc cần làm chỉ chép kết quả
     C5 ngoặc lệch           C6 mục «Áp dụng ngay» thiếu ô an toàn     C7 độ mạnh khuyến cáo viết thành câu (màn hình chỉ hiện «Có điều kiện»)
     C8 câu tiếng Anh còn nằm trong ô người khám đọc (bác sĩ 23/12/2026, kèm ảnh: «Trình bày lỗi ngôn ngữ»); tên bài, tên văn bản không tính
+    C9 câu trên 1.000 người (số ca thô) nói «không khác» trong khi hiệu số của bài nói có khác
 
 KHÔNG đọc: danh mục tài liệu tham khảo, chiến lược tìm, nhật ký biên soạn (giữ nguyên văn). Nhật ký lượt tìm ở thẻ «Chuẩn & chất lượng»
 (`currency`, `sourceVerification`, `gates`, `appraisal`) là hồ sơ truy vết ⇒ chỉ soát T1–T3, không soát chữ nội bộ. KHÔNG đổi chữ nào, KHÔNG phán đúng sai y khoa.
@@ -61,7 +62,7 @@ RE_MAY = re.compile(
     r"ĐẶT CẠNH|CỦNG CỐ —|phân xử|Tuyệt đối \(máy|\((?:apply|consider|notyet)\b|«(?:apply|consider|notyet)»|mục (?:apply|consider|notyet)\b|"
     r"\b(?:apply|consider|notyet)/|'(?:high|mod|low|vlow|na)'|\bdecision (?=[«gknt])|quyết-định-đã-duyệt")
 RE_CHUA_DOC = re.compile(r"(?i)chưa đọc (?:được )?toàn văn|chỉ (?:mới )?đọc (?:được )?tóm tắt|chờ toàn văn|chưa có toàn văn")
-RE_CHEP_KET_QUA = re.compile(r"\s*(?:Kết cục|Giảm \d|HR\b|RR\b|OR\b|SMD\b|Tỷ lệ|Tử vong|So với|Nhóm )")
+RE_CHEP_KET_QUA = re.compile(r"\s*(?:Kết cục|Giảm \d|HR\b|RR\b|OR\b|SMD\b|Tỷ lệ|Tử vong|So với|Nhóm (?:can thiệp|chứng|điều trị|giả dược)\b)")
 RE_MUC = re.compile(r"\bITEM-(\d+)")
 # Câu đang nói tới mục của một bảng KHÁC (đứng trước mã mục), hoặc nói rõ mục đó không còn trong bảng (quanh mã mục).
 RE_BANG_KHAC = re.compile(r"(?i:\b(?:gói|dashboard)\s+(?!này))|\b[Bb]ảng (?:đó|«|[A-ZĐ])|\b[A-Z]\w*(?:_[A-Z]|[a-z][A-Z])\w*")
@@ -79,6 +80,9 @@ _SO = r"\d[\d.]*(?:,\d+)?"
 RE_1000 = re.compile(
     r"Tính trên 1\.000 người[^:]*: (?P<a>" + _SO + r") ở nhóm .+? so với (?P<b>" + _SO + r") ở nhóm .+?, tức (?P<chieu>bớt|thêm) (?P<n>" + _SO +
     r") người(?: đạt kết cục)?(?: \(khoảng tin cậy 95%: (?P<ktc>[^)]*)\))?")
+# Câu trên 1.000 người tính từ số ca thô nói «không khác», trong khi hiệu số của chính bài (đã hiệu chỉnh, có tính thời gian) nói có khác.
+RE_NOI_KHONG_KHAC = re.compile(r"còn chứa mức không khác nhau")
+RE_TI_SO_KTC = re.compile(r"\b(?:HR|OR|RR|IRR) (?:hiệu chỉnh )?" + _SO + r" \((?:khoảng tin cậy 95%:? )?(?P<x>" + _SO + r")\s*[–-]\s*(?P<y>" + _SO + r")\)")
 RE_KTC_MOT = re.compile(r"(?P<c>bớt|thêm) (?P<x>" + _SO + r") đến (?P<y>" + _SO + r")$")
 RE_KTC_HAI = re.compile(r"từ (?:(?P<c1>bớt|thêm) )?(?P<x>" + _SO + r") đến (?:(?P<c2>bớt|thêm) )?(?P<y>" + _SO + r")$")
 
@@ -182,6 +186,22 @@ def loi_hieu_so(it: dict) -> str | None:
     return None
 
 
+def tho_trai_bai(it: dict) -> str | None:
+    """Đoạn «trên 1.000 người» kết luận không khác mà hiệu số của bài, đứng cùng câu hoặc ở ô `effect`, có khoảng tin cậy không chứa mức không khác."""
+    for d in str(it.get("effectText") or "").split("Tính trên ")[1:]:
+        if not RE_NOI_KHONG_KHAC.search(d):
+            continue
+        for t in RE_TI_SO_KTC.finditer(d):
+            if so(t["x"]) > 1 or so(t["y"]) < 1:
+                return t.group(0)
+        e = it.get("effect")
+        if isinstance(e, dict) and e.get("scale") == "difference" and "chênh" in str(e.get("measure") or "").lower():
+            lo, hi = e.get("lo"), e.get("hi")
+            if isinstance(lo, (int, float)) and isinstance(hi, (int, float)) and lo * hi > 0:
+                return f"{e['measure']}: {e.get('hr')} ({lo} đến {hi})"
+    return None
+
+
 def co_ket_qua(it: dict) -> bool:
     e = it.get("effect")
     return bool(str(it.get("effectText") or "").strip()) or (isinstance(e, dict) and e.get("hr") not in (None, ""))
@@ -240,6 +260,9 @@ def kiem(data: dict, *, co_toan_van: Callable[[str], bool] | None = None) -> dic
             cb.append(("C3", ma, "title", f"{len(td)} ký tự: {td[:70]}"))
         if RE_CHEP_KET_QUA.match(str(it.get("action") or "")):
             cb.append(("C4", ma, "action", str(it["action"])[:90]))
+        t = tho_trai_bai(it)
+        if t:
+            cb.append(("C9", ma, "effectText", t))
         if it.get("decision") == "apply" and not str(it.get("safety") or "").strip():
             cb.append(("C6", ma, "safety", td[:80]))
         pmid = str(it.get("pmid") or "").strip()
@@ -267,7 +290,8 @@ CACH_SUA = {
     "T6": "để `effect` chỉ gồm thước đo, số và hai cận; phần còn lại vào `effectText`",
     "T7": "đổi tên ô thành `desirable`, `undesirable`",
     "C1": "thay bằng lời người khám hiểu", "C2": "đọc toàn văn trong kho rồi viết lại câu", "C3": "viết gọn, bỏ chữ hoa",
-    "C4": "viết việc cần làm: làm gì, cho ai, theo dõi gì", "C5": "đóng ngoặc", "C6": "ghi hại chính, chống chỉ định, điều phải theo dõi",
+    "C4": "viết việc cần làm: làm gì, cho ai, theo dõi gì", "C5": "đóng ngoặc", "C6": "ghi hại chính, chống chỉ định, điều phải theo dõi; câu theo nhãn thuốc: `python3 tools/o_an_toan_thuoc.py <bảng>`",
+    "C9": "câu trên 1.000 người tính từ số ca thô trái với hiệu số của bài: dùng số đã hiệu chỉnh của bài, hoặc nói rõ đây là số thô",
     "C7": "để `strong` hoặc `conditional`, phần giải thích chuyển vào `recommendation`",
     "C8": "dịch sang tiếng Việt, giữ đúng chiều, độ mạnh, mức và số; ghi «dịch từ nguyên văn», câu gốc để ở `references`",
 }
