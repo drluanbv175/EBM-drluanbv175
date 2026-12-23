@@ -1,8 +1,12 @@
 # Changelog
 
-## v1.67.0 — 2026-12-23 (chốt chữ viết tắt nhiều nghĩa ①-quater — BH198)
+## v1.68.0 — 2026-12-23 (chốt chữ viết tắt nhiều nghĩa ①-quater — BH198)
 
 Lượt thay hàng loạt 16.383 chữ viết tắt cho ra câu sai y khoa mà mọi cổng vẫn xanh. Thêm một dòng vào khối «Chốt TRÌNH BÀY»: viết đầy đủ theo nghĩa của câu; bộ năm dừng mã 3 khi mở sai nghĩa, lặp cụm hoặc mở dở. Công cụ ở repo (`tools/kiem_viet_tat_da_nghia.py`), công cụ của skill không đổi.
+
+## v1.67.0 — 2026-12-23 (bộ quét tự lưu bản tuần trước khi con trỏ tiến — BH199)
+
+`surveillance_scan.py` (hai bản trùng byte): lượt quét cả danh sách giám sát tự ghi `surveillance/tuan-<năm>-W<tuần>-quet.json` rồi con trỏ mới tiến; hai lượt trong cùng tuần ISO được hợp theo từng chủ đề, bản cũ hỏng thì giữ lại dưới tên `.hong-<giờ>.json`, ghi hỏng thì con trỏ đứng yên. Trước đó agent phải chép tay tệp báo cáo (nay hơn 6 MB): lượt 01/12/2026 có 1.392 ứng viên mà không để lại bản tuần. Lượt `--topic`, `--khong-cursor` và danh sách tạm không ghi. Doctrine của skill không đổi.
 
 ## v1.66.0 — 2026-12-23 (chốt trình bày ①-ter: bảng đọc phải hiểu — BH196)
 
