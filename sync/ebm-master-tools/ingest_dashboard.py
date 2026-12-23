@@ -90,7 +90,8 @@ def _card_pii_warnings(card):
     fields += [pico.get("population", ""), pico.get("intervention", ""),
                pico.get("comparison", ""), pico.get("outcome", "")]
     practice = card.get("practice") or {}
-    fields += [practice.get("action", ""), practice.get("monitoring", ""), practice.get("safety", "")]
+    fields += [practice.get("action", ""), practice.get("monitoring", ""), practice.get("safety", ""),
+               practice.get("flag", "")]
     hits = []
     for f in fields:
         hits += _pii_scan_text(f)
@@ -216,6 +217,28 @@ def grab_block(chunk, key):
     return ""
 
 
+def _het_vat_the(block, s):
+    """Vị trí ngay sau dấu `}` đóng object mở ở block[s], bỏ qua ngoặc nằm TRONG chuỗi; không thấy ⇒ len(block)."""
+    sau, nhay, j = 0, "", s
+    while j < len(block):
+        c = block[j]
+        if nhay:
+            if c == "\\":
+                j += 1
+            elif c == nhay:
+                nhay = ""
+        elif c in "'\"`":
+            nhay = c
+        elif c == "{":
+            sau += 1
+        elif c == "}":
+            sau -= 1
+            if sau == 0:
+                return j + 1
+        j += 1
+    return len(block)
+
+
 def parse_dashboard(path):
     h = open(path, encoding="utf-8").read()
     i = h.find("const DATA")
@@ -227,7 +250,9 @@ def parse_dashboard(path):
     starts = [m.start() for m in re.finditer(r"\{\s*id\s*:\s*['\"]", block)]
     items = []
     for k, s in enumerate(starts):
-        e = starts[k + 1] if k + 1 < len(starts) else len(block)
+        # 23/12/2026: mục CUỐI trước đây kéo tới hết khối DATA nên nhận nhầm khoá cùng tên của phần chung cả
+        # dashboard (vd câu «đã chạy lớp phủ an toàn thuốc» thành `safety` của riêng mục đó) — cắt ở dấu `}` của mục.
+        e = starts[k + 1] if k + 1 < len(starts) else _het_vat_the(block, s)
         ch = block[s:e]
         pico_b = grab_block(ch, "pico")
         fl_b = grab_block(ch, "frameLabels")
@@ -256,6 +281,9 @@ def parse_dashboard(path):
             "action": grab(ch, "action"),
             "monitoring": grab(ch, "monitoring"),
             "safety": grab(ch, "safety"),
+            # 23/12/2026: ô «⚠ Lưu ý» của dashboard — nơi nhiều bản ghi ngoại lệ, chống chỉ định. Trước đây
+            # không đọc nên thẻ sổ cái mất hẳn phần này. `\b`: không khớp đuôi của khoá khác (vd `redflag`).
+            "flag": grab(ch, r"\bflag"),
             "frame": grab(ch, "frame"),
             "frameLabels": frame_labels,
         })
@@ -319,6 +347,9 @@ def build_card(it, *, question, updated, dashboard_name, today, card_id):
             "action": it.get("action", ""),
             "monitoring": it.get("monitoring", ""),
             "safety": it.get("safety", ""),
+            # Trường RIÊNG, không trộn vào safety: ô lưu ý có cả nhãn thường («Dữ liệu Việt Nam»),
+            # gọi tất cả là «an toàn» sẽ làm loãng cảnh báo thật.
+            "flag": it.get("flag", ""),
         },
         "critical_appraisal": {"design": it["design"], "effect_estimate": it["effectText"]},
         "references": [
@@ -568,7 +599,7 @@ NOI_TIEP_TRUONG = (
     "date_source", "vietnam_context", "frame", "frameLabels",
     "source.agency", "source.title", "source.url", "source.pmid", "source.doi",
     "pico.population", "pico.intervention", "pico.comparison", "pico.outcome",
-    "practice.action", "practice.monitoring", "practice.safety",
+    "practice.action", "practice.monitoring", "practice.safety", "practice.flag",
     "critical_appraisal.design", "critical_appraisal.effect_estimate",
 )
 # Trường mà xung đột KHÔNG BAO GIỜ tự giải (quyết định lâm sàng + định danh nguồn).

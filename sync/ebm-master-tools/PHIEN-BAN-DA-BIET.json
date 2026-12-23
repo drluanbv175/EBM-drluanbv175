@@ -20,5 +20,8 @@
   ],
   "audit_log.py": [
     "18e27db71efa25ec3ddfa3d976b153c064aac8ba3b65b269944a247543fc720a"
+  ],
+  "gen_links_html.py": [
+    "7db2d713a533fe8d79a55377c34e02a5bffa7d66ff67368a6aa68cbaeb0c2c6b"
   ]
 }
