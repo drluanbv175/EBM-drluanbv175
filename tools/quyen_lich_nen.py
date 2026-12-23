@@ -161,7 +161,7 @@ def quy_tac_may(khai: dict, goc: Path = GOC) -> list[str]:
     ra: list[str] = []
     tuyet_doi = "//" + str(goc).lstrip("/")
     for tv in khai.get("tac_vu", {}).values():
-        for c in tv.get("lenh", []):
+        for c in [*tv.get("lenh", []), *tv.get("lenh_thu", [])]:
             r = f"Bash({c})"
             if r not in ra:
                 ra.append(r)
@@ -190,11 +190,14 @@ def quy_tac_ghi(g: str, tuyet_doi: str) -> list[str]:
 
 def kiem(goc: Path = GOC, khai: dict | None = None, settings: Path | None = None, nen_tang: str | None = None,
          tac_vu: list[str] | None = None) -> dict:
-    """{'khong_do': [lý do], 'thieu_khai': [(tác vụ, lệnh)], 'thieu_may': [quy tắc]}. Thuần đọc.
+    """{'khong_do': [lý do], 'thieu_khai': [(tác vụ, lệnh)], 'thieu_may': [quy tắc], 'thieu_thu': [quy tắc]}. Thuần đọc.
+
+    `lenh_thu` của một tác vụ là lệnh của phần CHẠY THỬ có hạn (24/12/2026): vẫn phải khai và áp như mọi lệnh, nhưng máy chưa áp thì chỉ phần
+    thử bị bỏ (`thieu_thu`), không dừng việc chính của lượt.
 
     `tac_vu` (danh sách tên) giới hạn phép kiểm vào đúng các tác vụ đó — dùng cho bước tiền kiểm của một lượt lịch.
     Tên không có trong tệp khai ⇒ `khong_do` (gõ sai tên ở SKILL.md phải ồn, không được thành «đủ» vì tập rỗng)."""
-    ra: dict = {"khong_do": [], "thieu_khai": [], "thieu_may": []}
+    ra: dict = {"khong_do": [], "thieu_khai": [], "thieu_may": [], "thieu_thu": []}
     if khai is None:
         try:
             khai = json.loads((goc / "sync" / "quyen-lich-nen.json").read_text(encoding="utf-8"))
@@ -216,7 +219,7 @@ def kiem(goc: Path = GOC, khai: dict | None = None, settings: Path | None = None
             xet.setdefault(t, {})
     for ten, tv in xet.items():
         # Mục `lenh` có toán tử shell là quy tắc vô hiệu (Claude Code xét từng lệnh con) — báo, đừng để nó «phủ» SKILL.
-        for c in tv.get("lenh", []):
+        for c in [*tv.get("lenh", []), *tv.get("lenh_thu", [])]:
             if ly_do_ghep(c) and (ten, c) not in ra["thieu_khai"]:
                 ra["thieu_khai"].append((ten, c))
         skill = goc / "sync" / "scheduled-tasks" / ten / "SKILL.md"
@@ -229,7 +232,7 @@ def kiem(goc: Path = GOC, khai: dict | None = None, settings: Path | None = None
             if not quy_tac_ghi(g, "//") and (ten, f"ghi: {g}") not in ra["thieu_khai"]:
                 ra["thieu_khai"].append((ten, f"ghi: {g}"))  # vùng ghi ngoài phạm vi cho phép — không bao giờ cấp
         khong_chay = list(tv.get("khong_chay", []))
-        phu = list(tv.get("lenh", [])) + khong_chay
+        phu = [*tv.get("lenh", []), *tv.get("lenh_thu", []), *khong_chay]
         for c in lenh_trong_skill(vb):
             # Lệnh ghép chỉ hợp lệ khi lượt KHÔNG gõ nó (khai ở khong_chay — in cho người chạy tay).
             thieu = (not duoc_phu(c, khong_chay)) if ly_do_ghep(c) else (not duoc_phu(c, phu))
@@ -246,7 +249,10 @@ def kiem(goc: Path = GOC, khai: dict | None = None, settings: Path | None = None
         ra["khong_do"].append(f"không đọc được {st.name} ({type(e).__name__})")
         return ra
     co = set(allow)
-    ra["thieu_may"] = [q for q in quy_tac_may(khai, goc) if q not in co]
+    chinh = {f"Bash({c})" for tv in khai.get("tac_vu", {}).values() for c in tv.get("lenh", [])}
+    thu = {f"Bash({c})" for tv in khai.get("tac_vu", {}).values() for c in tv.get("lenh_thu", [])} - chinh
+    thieu = [q for q in quy_tac_may(khai, goc) if q not in co]
+    ra["thieu_may"], ra["thieu_thu"] = [q for q in thieu if q not in thu], [q for q in thieu if q in thu]
     return ra
 
 
@@ -282,6 +288,10 @@ def main(argv: list[str] | None = None) -> int:
     pham_vi = "" if ds_tv is None else f" [chỉ xét tác vụ: {', '.join(ds_tv) or '(rỗng)'}]"
     if a.json:
         print(json.dumps(kq, ensure_ascii=False, indent=2))
+    if kq.get("thieu_thu") and not a.json:
+        print(f"🟡 LỆNH LƯỢT THỬ CHƯA ĐƯỢC PHÉP — bỏ phần chạy thử, việc chính của lượt vẫn chạy{pham_vi}:")
+        for q in kq["thieu_thu"]:
+            print(f"   ⚪ máy chưa áp: {q} → bác sĩ chạy: python3 tools/quyen_lich_nen.py --ap-dung")
     if kq["thieu_khai"] or kq["thieu_may"]:
         if not a.json:
             print(f"🔴 LƯỢT LỊCH SẼ BỊ CẮT NGANG — có lệnh chưa được phép (lượt vẫn ghi «succeeded»){pham_vi}:")
@@ -303,7 +313,7 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"   ⚪ {x}")
         return 2
     if not (a.json or a.im_khi_on):
-        print(f"🟢 Mọi lệnh của lượt lịch đã khai đều đã được phép trên máy này.{pham_vi}")
+        print(f"🟢 Mọi lệnh {'của việc chính ' if kq.get('thieu_thu') else ''}của lượt lịch đã khai đều đã được phép trên máy này.{pham_vi}")
     return 0
 
 

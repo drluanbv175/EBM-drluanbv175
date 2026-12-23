@@ -2107,9 +2107,10 @@ def giac_quan_quyen_lich_nen(kiem_fn=None) -> list[tuple[int, str, str, str]]:
     """QUYỀN LƯỢT LỊCH (⑦f-bis, 28/10/2026, BH173) — báo TRƯỚC kỳ, CHỈ ĐỌC.
 
     ⑦f (cảm biến người chết) chỉ thấy SAU khi kỳ đã lỡ; lượt lịch không có ai bấm «cho phép» nên lệnh chưa nằm trong
-    permissions.allow cắt ngang lượt mà vẫn ghi «succeeded» (W44). Ba nhánh của `quyen_lich_nen.kiem()`:
+    permissions.allow cắt ngang lượt mà vẫn ghi «succeeded» (W44). Bốn nhánh của `quyen_lich_nen.kiem()`:
       · `thieu_khai` ⇒ 👤 (lệnh SKILL.md chưa khai — khai thêm là quyết định của bác sĩ);
       · `thieu_may` ⇒ 🤖 (quy tắc đã khai mà máy chưa áp — `--ap-dung` chỉ thêm đúng mục đã khai);
+      · `thieu_thu` ⇒ 👤 (24/12/2026: lệnh của phần chạy thử có hạn, thiếu thì chỉ bỏ phần thử);
       · `khong_do` ⇒ ⚪ giác quan chết (14/11/2026): trước đó nhánh này IM — máy không phải nền tảng đã khai, tệp khai/SKILL/
         settings hỏng hay vắng thì bảng không nói gì, đọc như «quyền đủ». «Không đo được» không bao giờ là «đủ» (BH08).
     Công cụ hỏng (ngoại lệ) ⇒ ⚪ như mọi giác quan. `kiem_fn` chỉ để test thay phép đo (không đọc settings thật)."""
@@ -2130,6 +2131,9 @@ def giac_quan_quyen_lich_nen(kiem_fn=None) -> list[tuple[int, str, str, str]]:
         if _kq_qln["thieu_may"]:
             ra.append((0, "🤖", f"{len(_kq_qln['thieu_may'])} quy tắc quyền lượt lịch đã khai mà máy CHƯA áp — lượt lịch kế "
                        "tiếp sẽ bị cắt ngang", "python3 tools/quyen_lich_nen.py --ap-dung"))
+        if _kq_qln.get("thieu_thu"):
+            ra.append((0, "👤", f"{len(_kq_qln['thieu_thu'])} lệnh của phần CHẠY THỬ trong lượt lịch chưa được phép trên máy — "
+                       "lượt tuần vẫn chạy nhưng bỏ phần thử bác sĩ đã duyệt", "bác sĩ tự chạy: python3 tools/quyen_lich_nen.py --ap-dung"))
         if _kq_qln["khong_do"]:
             _ghi_chet(["", "quyền lượt lịch"], "không đo được — " + "; ".join(str(x) for x in _kq_qln["khong_do"])[:160])
     except Exception as _exc:  # noqa: BLE001 — cảm biến hỏng phải hiện ra, không được im lặng

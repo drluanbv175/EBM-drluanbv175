@@ -161,6 +161,11 @@ def test_giac_quan_quyen_du_thi_im(_sach):
     assert M._GIAC_QUAN_CHET == []
 
 
+def test_giac_quan_quyen_lenh_chay_thu_la_viec_cua_bac_si(_sach):
+    ra = M.giac_quan_quyen_lich_nen(lambda: {"khong_do": [], "thieu_khai": [], "thieu_may": [], "thieu_thu": ["Bash(python3 tools/thu.py *)"]})
+    assert [(u, ai) for u, ai, _v, _l in ra] == [(0, "👤")] and "CHẠY THỬ" in ra[0][2] and ra[0][3].endswith("quyen_lich_nen.py --ap-dung")
+
+
 def test_giac_quan_quyen_thieu_khai_va_thieu_may_van_bao_nhu_cu(_sach):
     kq = {"khong_do": ["không đọc được settings.local.json (FileNotFoundError)"],
           "thieu_khai": [("tv", "python3 tools/moi.py")], "thieu_may": ["Bash(python3 tools/a.py)"]}
@@ -228,9 +233,9 @@ def test_tien_kiem_rut_bai_bat_dung_quy_tac_moi_chua_ap(tmp_path):
     cu = [q for q in Q.quy_tac_may({"tac_vu": {TV_RUT_BAI: khai["tac_vu"][TV_RUT_BAI]}}, tmp_path) if q != moi]
     _ghi(tmp_path / ".claude" / "settings.local.json", json.dumps({"permissions": {"allow": cu}}))
     kq = Q.kiem(tmp_path, nen_tang="darwin", tac_vu=[TV_RUT_BAI])
-    assert kq == {"khong_do": [], "thieu_khai": [], "thieu_may": [moi]}, kq
+    assert kq == {"khong_do": [], "thieu_khai": [], "thieu_may": [moi], "thieu_thu": []}, kq
     _ghi(tmp_path / ".claude" / "settings.local.json", json.dumps({"permissions": {"allow": cu + [moi]}}))
-    assert Q.kiem(tmp_path, nen_tang="darwin", tac_vu=[TV_RUT_BAI]) == {"khong_do": [], "thieu_khai": [], "thieu_may": []}
+    assert Q.kiem(tmp_path, nen_tang="darwin", tac_vu=[TV_RUT_BAI]) == {"khong_do": [], "thieu_khai": [], "thieu_may": [], "thieu_thu": []}
 
 
 # ── (5) quy ước soạn SKILL lịch: văn bản tồn tại và khớp MÃ SỐNG ──────────────────────────────────────────────────────

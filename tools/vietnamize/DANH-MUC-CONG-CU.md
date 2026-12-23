@@ -3,7 +3,7 @@
 > Sinh tự động bằng `tools/vietnamize/build_danh_muc.py`. KHÔNG sửa tay — chạy lại script sau mỗi lần cập nhật plugin.
 
 
-**Tổng cộng 417 mục.** Cách gọi: gõ `/` rồi tên lệnh, hoặc nói thẳng nhu cầu để hệ thống tự chọn.
+**Tổng cộng 418 mục.** Cách gọi: gõ `/` rồi tên lệnh, hoặc nói thẳng nhu cầu để hệ thống tự chọn.
 
 
 ## Tra nhanh theo nhu cầu
@@ -60,7 +60,7 @@
 
 ---
 
-## TẦNG 1 — Y khoa, nghiên cứu, tài liệu (dùng thường xuyên)  (316 mục)
+## TẦNG 1 — Y khoa, nghiên cứu, tài liệu (dùng thường xuyên)  (317 mục)
 
 
 ### anthropic-skills  (94)
@@ -162,7 +162,7 @@
 | `/anthropic-skills:web-artifacts-builder` | kỹ năng | Mac | Bộ công cụ dựng trang HTML nhiều thành phần bằng React/Tailwind/shadcn cho artifact trên claude.ai. Dùng khi trang cần quản lý trạng thái, điều hướng hoặc thành phần shadcn — KHÔNG dùng cho artifact HTML/JSX đơn giản một file. Từ khoá: w… |
 | `/anthropic-skills:xlsx` | kỹ năng | Mac | [Bảng tính] Làm việc với bảng tính (.xlsx, .xlsm, .xltx, .csv, .tsv): mở, đọc, sửa, thêm cột, tính công thức, định dạng, vẽ biểu đồ, dọn dữ liệu lộn xộn, dựng bảng mới hoặc đổi qua lại giữa các định dạng. Dùng khi bảng tính là đầu vào ha… |
 
-### ebm-agents  (67)
+### ebm-agents  (68)
 
 | Gọi bằng | Loại | Máy | Làm gì |
 |---|---|---|---|
@@ -180,6 +180,7 @@
 | `agent dau-man-tinh` | agent | Mac | Quản lý ĐAU MẠN TÍNH ngoại trú (> 3 tháng, không do ung thư tiến triển cấp): phân loại theo cơ chế, thang đã kiểm định (NRS, BPI, DN4), chiến lược đa mô thức, quản lý opioid an toàn & giảm/cai liều, tầm soát trầm cảm/lo âu. Dùng khi hỏi … |
 | `agent dien-giai-can-lam-sang` | agent | Mac | Đọc–diễn giải KẾT QUẢ CẬN LÂM SÀNG của 1 ca ngoại trú (panel máu/nước tiểu, ECG…): gắn cờ GIÁ TRỊ NGUY KỊCH cần xử trí/chuyển tuyến ngay. Dùng khi bác sĩ đưa bộ kết quả và hỏi «nghĩa là gì / có nguy hiểm không / cần làm thêm gì». KHÁC di… |
 | `agent dien-giai-ket-qua` | agent | Mac | Diễn giải KẾT QUẢ THỐNG KÊ của một ĐỀ TÀI nghiên cứu (G6.5): chuyển con số thành ý nghĩa lâm sàng, so với y văn, điểm mạnh/yếu, hướng nghiên cứu tiếp; cầu nối phan-tich-thong-ke → viet-ban-thao (Bàn luận). Tách ý nghĩa thống kê với lâm s… |
+| `agent dieu-phoi-chung-cu` | agent | Mac | Điều phối LƯỢT TUẦN của hệ cập nhật chứng cứ: nhận việc từ các phép dò của máy (an toàn thuốc, hướng dẫn mới, thẻ tuần, nghiên cứu ghi lệch), giao cho agent chuyên môn, kiểm từng câu với nguồn, trình MỘT gói duyệt. Gọi khi bác sĩ nói «ch… |
 | `agent dieu-phoi-g0` | agent | Mac | [Nghiên cứu] ĐIỀU PHỐI CỔNG G0 — Câu hỏi nghiên cứu & tính khả thi: chịu trách nhiệm kết quả cổng — giao nhiệm vụ cho agent chuyên trách, tổ chức đánh giá chéo (RQ1–RQ8) và tranh biện điểm quyết định trước khi kết luận; dưới dieu-phoi-ng… |
 | `agent dieu-phoi-g1` | agent | Mac | [Nghiên cứu] ĐIỀU PHỐI CỔNG G1 — Thiết kế & đề cương lõi: chịu trách nhiệm kết quả cổng — giao nhiệm vụ cho agent chuyên trách, tổ chức đánh giá chéo (RQ1–RQ8) và tranh biện điểm quyết định trước khi kết luận; dưới dieu-phoi-nghien-cuu. … |
 | `agent dieu-phoi-g10` | agent | Mac | [Nghiên cứu] ĐIỀU PHỐI CỔNG G10 — Khoá gói phát hành: chịu trách nhiệm kết quả cổng — giao nhiệm vụ cho agent chuyên trách, tổ chức đánh giá chéo (RQ1–RQ8) và tranh biện điểm quyết định trước khi kết luận; dưới dieu-phoi-nghien-cuu. Khôn… |
@@ -247,7 +248,7 @@
 | `/dat-cau-hoi-nghien-cuu` | lệnh | Mac | Chuyển vấn đề lâm sàng thành câu hỏi PICO/PECO rõ, kèm kết cục và kiểm khả thi FINER (cổng G0) |
 | `/de-cuong-thu-nghiem-lam-sang` | lệnh | Mac | Soạn đề cương thử nghiệm lâm sàng theo chuẩn quốc tế (SPIRIT/ICH-GCP) |
 | `/dien-giai-so-lieu` | lệnh | Mac | Chuyển con số thống kê thành ý nghĩa lâm sàng, so với y văn — cầu nối sang phần Bàn luận |
-| `/gop-tron-goi` | lệnh | Mac | Chạy TRỌN một phân tích gộp: chủ đề → PICO → tìm → sàng lọc → trích xuất → gộp → bản thảo |
+| `/gop-tron-goi` | lệnh | Mac | Chạy TRỌN dây chuyền phân tích gộp meta-pipe: chủ đề → PICO → tìm → sàng lọc → trích xuất → thống kê → bản thảo |
 | `/got-tieng-anh` | lệnh | Mac | Gọt tiếng Anh học thuật cho người không nói tiếng Anh bản ngữ, thống nhất thuật ngữ |
 | `/in-to-dan-do` | lệnh | Mac | Sinh tờ dặn dò khổ A5 cho bệnh nhân — văn phong dễ hiểu, không thuật ngữ khó |
 | `/kham-ca-benh` | lệnh | Mac | Khám một ca bệnh theo trọn 5 bước EBM — nêu cờ đỏ ngay, dừng ở Cổng A trước khi áp dụng cho bệnh nhân |
@@ -463,7 +464,7 @@
 | `/claude-science:sci-core-setup-help` | kỹ năng | Mac | Open first, before any web search, when the user asks how to set up or fix Claude Science itself: connecting their own computer, local files, GPU, server or cluster (Add compute, SSH, WSL, Modal), its sandbox or admin settings, or moving… |
 | `/claude-science:science-page` | kỹ năng | Mac | Puts claude.ai's own interactive science viewers into an artifact or HTML page that you write: proteins in 3D, molecules, sequence alignments, genome tracks, single-cell maps, differential expression, long tables, notebooks. Open this (1… |
 | `/claude-science:sketch-molecule` | kỹ năng | Mac | Gives the person a place to draw or sketch a molecule themselves. Open this when they ask where or how to draw one, ask for a sketcher, or offer to draw a structure for you. Skip it where they want you to draw it. |
-| `/claude-science:tex-packages` | kỹ năng | Mac | Open before you send a LaTeX file (.tex: a paper, thesis, slides, letter) that you wrote or changed, or that the person asked for, or wants to open, see or edit here: one quick command that claude.ai's LaTeX page needs, run last, when th… |
+| `/claude-science:tex-packages` | kỹ năng | Mac | Open as soon as an upload or zip turns out to be a LaTeX paper, if the person said nothing or only to open it: it opens here only if you send its .tex. Also open before you send a LaTeX file (.tex: a paper, thesis, slides, letter) that y… |
 | `/claude-science:tex-to-pdf` | kỹ năng | Mac | Open before you compile a LaTeX paper, thesis or slides with any text or file that you didn't write (an upload, download, paste, template or class), even only to check an edit. |
 
 ### a38fa062-ebd3-48e0-9a0a-1875a6e94ad5  (7)

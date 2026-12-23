@@ -169,6 +169,10 @@ SINGLE_TASK_RULES: list[tuple[list[str], str, str]] = [
      "viet-ban-thao", "viết bản thảo"),
     (["phân tích số liệu", "phân tích dữ liệu", "chạy thống kê", "xử lý số liệu"],
      "phan-tich-thong-ke", "phân tích số liệu"),
+    # 24/12/2026: lượt điều phối chứng cứ theo KỲ (nhiều loại việc). Đứng TRƯỚC luật chủ đề bên dưới; cụm HẸP để câu hỏi về
+    # một chủ đề («cập nhật chứng cứ suy tim») vẫn vào cap-nhat-guideline.
+    (["điều phối chứng cứ", "lượt chứng cứ", "gom việc chứng cứ", "việc chứng cứ tuần", "gói duyệt chứng cứ"],
+     "dieu-phoi-chung-cu", "điều phối chứng cứ theo kỳ"),
     (["có gì mới", "cập nhật chứng cứ", "chứng cứ mới", "guideline mới", "khuyến cáo mới"],
      "cap-nhat-guideline", "cập nhật chứng cứ chủ đề"),
     (["dashboard", "cổng liêm chính", "bộ năm", "bản đọc chứng cứ"],

@@ -67,6 +67,30 @@ lượt quét đạt» sau bước 1 thì nêu tên từng chủ đề; thẻ b�
 lỗi. Lượt lịch KHÔNG GHI EndNote (BH173): vấn đề thiếu nguồn trong EndNote thành một dòng việc cho phiên có người, lệnh nằm sẵn trong
 sổ. ⚪ giữ nguyên là ⚪, KHÔNG đếm là thiếu và KHÔNG đọc thành đã đồng bộ.
 
+PHẦN D — LƯỢT THỬ ĐIỀU PHỐI CHỨNG CỨ (bác sĩ 24/12/2026, nguyên văn: «Duyệt đợt 1 và 2»). CHỈ hai kỳ 2026-W53 (thứ Hai 28/12/2026) và
+2027-W01 (thứ Hai 04/01/2027). Kỳ khác ⇒ bỏ qua cả phần này, không ghi gì; công cụ cũng tự từ chối. Chạy SAU bước 6, khi gói tuần đã xuất và
+qua phép kiểm mẫu thẻ, TRƯỚC `python3 tools/dung_hom_thu.py`. Phần này chỉ ra báo cáo: không đổi quyết định, mức chứng cứ, dashboard hay sổ nào.
+- Tiền kiểm quyền ở phần A in dòng «🟡 LỆNH LƯỢT THỬ CHƯA ĐƯỢC PHÉP» ⇒ KHÔNG gõ lệnh nào của phần D (gõ là lượt bị cắt ngang): ghi vào gói tuần
+  «⚪ lượt thử điều phối chứng cứ chưa chạy: máy chưa được phép», kèm lệnh bác sĩ tự chạy, rồi làm tiếp bước sau.
+- Dùng Read đọc `.claude/agents/dieu-phoi-chung-cu.md`, rồi CHÍNH PHIÊN NÀY làm đúng mục 5 của tệp đó. Không gọi agent `dieu-phoi-chung-cu` làm
+  lớp trung gian. Mỗi lần Bash một lệnh, không thêm `--goc`, `--ky`, `--chay-kho`:
+  1. `python3 tools/dieu_phoi_chung_cu.py hien-chuong` — phải «0 chỗ lệch».
+  2. `python3 tools/dieu_phoi_chung_cu.py lap-luot` — máy tự lấy việc, trong trần 1.000.000 token mỗi tuần.
+  3. `python3 tools/dieu_phoi_chung_cu.py cho-giao` — gọi đúng agent được in tên bằng công cụ Agent, chép NGUYÊN lời giao; tối đa ba agent cùng lúc.
+  4. `python3 tools/dieu_phoi_chung_cu.py ghi-ket-qua --viec <mã> --token <số>` sau mỗi agent xong; máy in lời giao sửa thì gửi lại cho chính agent
+     đó. Lặp bước 3–4 tới khi máy in «Tiếp theo: lap-kiem».
+  5. `python3 tools/dieu_phoi_chung_cu.py lap-kiem` rồi gọi MỘT agent `tham-dinh-dau-ra` với lời giao vừa in; xong thì
+     `python3 tools/dieu_phoi_chung_cu.py cham-kiem --token <số>`. Không mở tệp đáp án, không chấm lại cho tới khi qua.
+  6. `python3 tools/dieu_phoi_chung_cu.py dong-luot` ⇒ `queue/thu-dieu-phoi-<kỳ>.md`.
+- Lượt này KHÔNG mở trình duyệt nên không dùng `them-nguon`; mục mới chỉ có tiêu đề được máy tự ghi «chưa làm», chép vào báo cáo.
+- `ghi-ket-qua` hay `cham-kiem` thoát mã 1 kèm «Giao lại cho CHÍNH agent đó» là bước sửa bình thường, làm tiếp; `cham-kiem` hay `dong-luot`
+  thoát mã 3 nghĩa là lượt không được tính, vẫn chạy cho tới hết `dong-luot`.
+- Ngoài hai trường hợp đó, lệnh nào hỏng, bị từ chối quyền hay thoát khác 0 ⇒ dừng phần D, ghi vào gói tuần «⚪ lượt thử điều phối chứng cứ chưa chạy xong: <lệnh> — <lý
+  do>». Gói tuần đã xuất ở bước 5 vẫn gửi bình thường; phần D không bao giờ được giữ gói tuần lại.
+- Chạy xong ⇒ gói tuần thêm mục «## Lượt thử điều phối chứng cứ» gồm: số việc cần bác sĩ quyết, tên từng việc, số câu sai cài sẵn bắt được,
+  số trường cấm bị đổi, số token; gửi kèm `queue/thu-dieu-phoi-<kỳ>.md` cùng gói tuần. Người chấm bỏ sót câu sai cài sẵn ⇒ ghi rõ «kết quả lượt
+  thử không được tính», không trình việc nào của lượt đó.
+
 QUY TRÌNH (mẫu chuẩn: queue/tuan-2026-W33.md):
 0. Chạy `python3 tools/doc_ket_qua_rut_bai_kho.py` (đọc dòng KẾT THÚC cuối của `state/kiem-rut-bai-kho.log` do tác vụ
    tháng `kiem-rut-bai-kho-thang` ghi) và chép NGUYÊN VĂN dòng nó in vào gói tuần: 🔴 (mã thoát 1) ⇒ đặt dòng đó
@@ -121,6 +145,7 @@ tóm tắt, kể cả khi bài OA nằm sẵn trên PMC):
    TRƯỚC khi gửi, 🟡 chỉ cảnh báo không chặn. Cuối gói: dòng tổng "Đã quét N chủ đề · M nguồn mới ·
    K thẻ trình · L giữ lại" + tuyên bố độ phủ (`python3 tools/tuyen_bo_do_phu.py`).
 6. Có sự kiện khẩn (ứng viên đã rút, cổng FAIL, cảnh báo an toàn thuốc mới) → thêm dòng vào alerts/<ngày>.md (idempotent, không nhân đôi).
+6b. Kỳ 2026-W53 và 2027-W01: chạy PHẦN D ở trên. Kỳ khác: bỏ qua.
 7. Không có thẻ đạt ngưỡng → vẫn xuất queue ghi "0 thẻ — đã quét N chủ đề, M nguồn mới, không đủ ngưỡng đổi thực hành". TUYỆT ĐỐI không hạ tiêu chuẩn.
 
 LUẬT CỨNG: không bịa; 100% thẻ có PMID/DOI phân giải; giữ nguyên grading của nguồn (không tự gán GRADE); mọi thẻ dừng ở CANDIDATE — TUYỆT ĐỐI không tự duyệt thay bác sĩ; không PII; mục 'apply' đề xuất phải nêu appraisalCompleteness (chỉ abstract = partial → tối đa "Cân nhắc"); FAIL phải lộ ra trong báo cáo, không làm đẹp số. Kết thúc bằng gửi file queue cho bác sĩ (SendUserFile) + tóm tắt ≤10 dòng. Cần bác sĩ kiểm chứng.
