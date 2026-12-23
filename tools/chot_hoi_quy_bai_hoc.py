@@ -8186,6 +8186,7 @@ def bh202_bhyt_va_bo_y_te_tai_diem_kham():
 
 def bh203_o_an_toan_theo_nhan_thuoc():
     """23/12 — 720/1.373 mục «Áp dụng» không có ô an toàn; bản soạn đầu lấy nhầm nhãn thuốc tiêm cho thuốc uống và 70/234 câu chỉ nêu một phần chống chỉ định.
+    24/12 — 81/234 thuốc dựa trên nhãn của hãng chia lẻ thuốc: ngày trông mới, chữ có thể cũ hơn nhãn hãng (simvastatin, Ozempic).
     Kiểm HÀNH VI: ô có số lạ, đè ô có chữ, chép câu khác sổ thì từ chối; chỉ khoá `safety` đổi; nhãn mất căn cứ hay thêm chống chỉ định lớn thì phải báo; hỏi nhãn
     hỏng là «không hỏi được», không phải «nhãn không đổi»; sổ thật không câu nào thiếu chống chỉ định lớn."""
     import datetime as _d
@@ -8211,6 +8212,22 @@ def bh203_o_an_toan_theo_nhan_thuoc():
         return False, "nhãn thêm chống chỉ định khi mang thai mà không báo"
     if not oat.soat_nhan(h, {**nhan, "warnings": ["risk is higher in older adults"]}):
         return False, "nhãn bỏ ngưỡng 60 tuổi mà câu vẫn được coi là đúng"
+
+    def fda(ma, hang, goc, ngay):
+        o = {"manufacturer_name": [hang], "substance_name": ["A"], "route": ["ORAL"]}
+        return {**nhan, "set_id": ma, "effective_time": ngay, "openfda": {**o, "is_original_packager": [True]} if goc else o}
+    if oat.con_dong_goi_lai({"x": {"nhan": {"nhan_goc": True}}, "y": {"nhan": {"nhan_goc": False}}}) != ["y"] or len(oat.con_dong_goi_lai(that)) * 20 >= len(that):
+        return False, "sổ lại dựa trên nhãn đóng gói lại, hoặc không nhận ra loại nhãn đó"
+    if [x["set_id"] for x in oat.tim_nhan_hang(fda("k", "Kho", False, "20261220"), tai=lambda _q: {"results": [fda("k", "Kho", False, "20261220"), fda("h", "Hãng", True, "20260101")]})] != ["h"]:
+        return False, "tìm nhãn hãng mà trả về nhãn đóng gói lại"
+    with _t.TemporaryDirectory() as tam:
+        so = Path(tam) / "so.json"
+        so.write_text(_j.dumps({"thuoc": {"alpha": {**h, "nhan": {**h["nhan"], "nhan_goc": False}}}}), encoding="utf-8")
+        if not oat.chot_nhan(["alpha"], so, nhan=lambda s: fda(s, "Kho", False, "20261220"))[0].startswith("✗"):
+            return False, "vẫn chốt câu an toàn theo nhãn đóng gói lại"
+        kho_moi = {**fda("m", "Hãng", True, "20261216"), "contraindications": ["hypersensitivity"]}
+        if not oat.doi_nhan_goc([], so, ghi=True, nhan=lambda s: fda(s, "Kho", False, "20260827"), tim=lambda _r: [kho_moi, fda("cu", "Hãng", True, "20200101")])[0].startswith("🛎"):
+            return False, "nhãn hãng mới nhất bỏ một chống chỉ định mà không báo để đọc"
 
     def hong(_s):
         raise OSError("mạng")
@@ -8241,7 +8258,7 @@ def bh203_o_an_toan_theo_nhan_thuoc():
         return False, "hòm việc không đọc ảnh chụp nhãn thuốc"
     if not re.search(r'^     \[PY, "tools/o_an_toan_thuoc\.py", "--phong-nen"\]', (REPO / "tools/tu_sua_chua.py").read_text(encoding="utf-8"), re.M):
         return False, "không ai tự hỏi nhãn mới theo kỳ"
-    return True, "số lạ, đè ô, câu khác sổ đều bị từ chối · chỉ ô an toàn đổi · nhãn đổi thì báo tên thuốc · hỏi hỏng nói rõ · %d câu đủ chống chỉ định lớn" % len(that)
+    return True, "số lạ, đè ô, câu khác sổ đều bị từ chối · chỉ ô an toàn đổi · nhãn đổi thì báo tên thuốc · hỏi hỏng nói rõ · %d câu đủ chống chỉ định lớn · chỉ chốt theo nhãn hãng" % len(that)
 
 
 def bh197_vault_bang_hay_the():

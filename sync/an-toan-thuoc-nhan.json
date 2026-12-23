@@ -1,5 +1,5 @@
 {
- "_mo_ta": "Mỗi thuốc một câu an toàn dùng chung cho mọi bảng, soạn từ nhãn FDA (openFDA/DailyMed). «can_cu» là cụm nguyên văn phải tìm thấy trong nhãn, «|» nghĩa là một trong hai. «cung_nhom» là thuốc khác cùng nhóm: câu chỉ để tham khảo. «hop_den», «chong_chi_dinh» là mã băm 16 ký tự của cảnh báo đóng khung và mục chống chỉ định; rỗng = nhãn không có mục đó. Máy soạn 23/12/2026, chưa qua người kiểm. Đọc và kiểm bằng tools/o_an_toan_thuoc.py.",
+ "_mo_ta": "Mỗi thuốc một câu an toàn dùng chung cho mọi bảng, soạn từ nhãn FDA (openFDA/DailyMed). «can_cu» là cụm nguyên văn phải tìm thấy trong nhãn, «|» nghĩa là một trong hai. «cung_nhom» là thuốc khác cùng nhóm: câu chỉ để tham khảo. «hop_den», «chong_chi_dinh» là mã băm 16 ký tự của cảnh báo đóng khung và mục chống chỉ định; rỗng = nhãn không có mục đó. «hang» là hãng của nhãn; «nhan_goc» đúng khi đó là nhãn của hãng sản xuất, sai khi là nhãn đóng gói lại (đổi bằng --nhan-goc). Máy soạn 23/12/2026, chưa qua người kiểm. Đọc và kiểm bằng tools/o_an_toan_thuoc.py.",
  "_nguon": "https://open.fda.gov/apis/drug/label/",
  "thuoc": {
   "abatacept": {
@@ -15,7 +15,9 @@
     "loai": "human prescription drug",
     "hop_den": "",
     "chong_chi_dinh": "fde54c3cee7cb242",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "E.R. Squibb & Sons, L.L.C.",
+    "nhan_goc": true
    },
    "can_cu": [
     "infections",
@@ -31,15 +33,17 @@
    "ten_khac": [],
    "cau": "nhiễm trùng nặng gồm lao: xét nghiệm lao tiềm ẩn, viêm gan B trước khi dùng; u lympho và ung thư khác; làm nặng suy tim, bệnh mất myelin; tránh vắc xin sống",
    "nhan": {
-    "set_id": "2488b0bc-7b8f-4cc8-91ea-48e7ea5e8915",
-    "ngay": "2026-12-07",
-    "ten": "adalimumab-aacf",
+    "set_id": "608d4f0d-b19f-46d3-749a-7159aa5f933d",
+    "ngay": "2025-12-05",
+    "ten": "humira",
     "hoat_chat": "adalimumab",
     "duong_dung": "subcutaneous",
     "loai": "human prescription drug",
-    "hop_den": "2ee6a68e3d933b01",
+    "hop_den": "aae5a6b786ea9c6d",
     "chong_chi_dinh": "4596a3862c76f69e",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "AbbVie Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "serious infections",
@@ -67,7 +71,9 @@
     "loai": "human prescription drug",
     "hop_den": "",
     "chong_chi_dinh": "0267b8f766510981",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "kaleo, Inc",
+    "nhan_goc": true
    },
    "can_cu": [
     "anterolateral aspect of the thigh",
@@ -90,7 +96,9 @@
     "loai": "human prescription drug",
     "hop_den": "73bf8cce279d466c",
     "chong_chi_dinh": "6614385024af4a6a",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "Genzyme Corporation",
+    "nhan_goc": true
    },
    "can_cu": [
     "human immunodeficiency virus",
@@ -122,7 +130,9 @@
     "chong_chi_dinh": "bf236a1d19436d30",
     "ccd_lon": [
      "hạ calci máu"
-    ]
+    ],
+    "hang": "Organon LLC",
+    "nhan_goc": true
    },
    "can_cu": [
     "Inability to stand or sit upright for at least 30 minutes",
@@ -147,7 +157,9 @@
     "loai": "human prescription drug",
     "hop_den": "",
     "chong_chi_dinh": "0a2970f267e537c1",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "Regeneron Pharmaceuticals, Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "hypersensitivity",
@@ -168,7 +180,9 @@
     "loai": "human prescription drug",
     "hop_den": "",
     "chong_chi_dinh": "d68adbdeb16aac13",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "Unichem Pharmaceuticals (USA), Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "skin rash",
@@ -185,20 +199,22 @@
    ],
    "cau": "độc phổi, độc gan, làm nặng loạn nhịp; rối loạn tuyến giáp, tổn thương thần kinh thị: theo dõi phổi, gan, tuyến giáp; chống chỉ định khi sốc tim, hội chứng nút xoang bệnh lý, blốc nhĩ thất độ hai, ba, nhịp chậm gây ngất không có máy tạo nhịp, dị ứng iod; tăng tác dụng warfarin, digoxin, simvastatin",
    "nhan": {
-    "set_id": "51a88e8e-da02-4b97-9e7e-442fbffd908d",
-    "ngay": "2026-11-18",
+    "set_id": "5520f11d-968d-4f4f-bf57-d14369c0d746",
+    "ngay": "2026-11-10",
     "ten": "amiodarone hydrochloride",
     "hoat_chat": "amiodarone hydrochloride",
     "duong_dung": "oral",
     "loai": "human prescription drug",
-    "hop_den": "f45896f797966e3b",
-    "chong_chi_dinh": "a9e732b21d5f1a1e",
+    "hop_den": "bd9f21a29074548d",
+    "chong_chi_dinh": "88c6276dd47c45ba",
     "ccd_lon": [
      "blốc nhĩ thất",
      "nhịp chậm",
      "hội chứng nút xoang",
      "sốc tim"
-    ]
+    ],
+    "hang": "Chartwell RX, LLC",
+    "nhan_goc": true
    },
    "can_cu": [
     "Sick sinus syndrome",
@@ -224,18 +240,20 @@
    ],
    "cau": "rối loạn nhịp tim, không dùng trong giai đoạn hồi phục cấp sau nhồi máu cơ tim, cùng hoặc trong 14 ngày sau thuốc ức chế MAO; tăng ý nghĩ tự sát ở người trẻ; táo bón, bí tiểu, lú lẫn, té ngã ở người cao tuổi, tăng nhãn áp góc đóng",
    "nhan": {
-    "set_id": "6223ff5c-ad6f-22ff-e063-6294a90a2f57",
+    "set_id": "28434882-f7c4-4802-bcc7-9167db51afdc",
     "ngay": "2026-12-08",
-    "ten": "amitriptyline hcl",
-    "hoat_chat": "amitriptyline hcl",
+    "ten": "amitriptyline hydrochloride",
+    "hoat_chat": "amitriptyline hydrochloride",
     "duong_dung": "oral",
     "loai": "human prescription drug",
-    "hop_den": "21d05210c410708a",
-    "chong_chi_dinh": "b58c1f88f8d5b2eb",
+    "hop_den": "e9d69db6f9698db5",
+    "chong_chi_dinh": "6ac972215641f045",
     "ccd_lon": [
      "thuốc ức chế MAO",
      "bệnh mạch vành, đột quỵ"
-    ]
+    ],
+    "hang": "CMP Pharma, Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "myocardial infarction",
@@ -262,7 +280,9 @@
     "loai": "human prescription drug",
     "hop_den": "",
     "chong_chi_dinh": "68fb519b7137a0d0",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "CMP Pharma, Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "edema",
@@ -283,17 +303,19 @@
    ],
    "cau": "phản vệ ở người dị ứng penicilin; tổn thương gan ứ mật, chống chỉ định khi từng bị do thuốc này; có thể gây tiêu chảy do Clostridioides difficile; ban ở người đang nhiễm EBV; chỉnh liều khi suy thận nặng",
    "nhan": {
-    "set_id": "36efc48d-f5cf-fdb4-e063-6294a90a720b",
-    "ngay": "2026-12-17",
+    "set_id": "f0a6d21d-203f-4fde-b010-a2730b86b491",
+    "ngay": "2026-12-16",
     "ten": "amoxicillin and clavulanate potassium",
     "hoat_chat": "amoxicillin and clavulanate potassium",
     "duong_dung": "oral",
     "loai": "human prescription drug",
     "hop_den": "",
-    "chong_chi_dinh": "c11cbfcaffb79339",
+    "chong_chi_dinh": "d85488fdceab51d9",
     "ccd_lon": [
      "bệnh gan"
-    ]
+    ],
+    "hang": "NorthStar Rx LLC",
+    "nhan_goc": true
    },
    "can_cu": [
     "anaphyla",
@@ -316,7 +338,9 @@
     "loai": "human prescription drug",
     "hop_den": "",
     "chong_chi_dinh": "09839f40461e5e31",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "AstraZeneca Pharmaceuticals LP",
+    "nhan_goc": true
    },
    "can_cu": [
     "serious infections",
@@ -331,17 +355,19 @@
    "ten_khac": [],
    "cau": "chống chỉ định khi đang chảy máu; ngừng thuốc sớm làm tăng huyết khối; có thể tụ máu cột sống khi gây tê tuỷ sống; không khuyến cáo cho người có van tim cơ học hoặc hội chứng kháng phospholipid dương tính cả ba xét nghiệm",
    "nhan": {
-    "set_id": "7be1f4c1-bb2f-4ded-ae9a-515d2a22f93e",
-    "ngay": "2026-12-04",
+    "set_id": "e9481622-7cc6-418a-acb6-c5450daae9b0",
+    "ngay": "2026-08-17",
     "ten": "eliquis",
     "hoat_chat": "apixaban",
     "duong_dung": "oral",
     "loai": "human prescription drug",
-    "hop_den": "62479c2198ee04bc",
-    "chong_chi_dinh": "89559fa89882c531",
+    "hop_den": "1808a573305f2318",
+    "chong_chi_dinh": "d443e4dd647c1e77",
     "ccd_lon": [
      "đang chảy máu"
-    ]
+    ],
+    "hang": "E.R. Squibb & Sons, L.L.C.",
+    "nhan_goc": true
    },
    "can_cu": [
     "premature discontinuation",
@@ -357,15 +383,17 @@
    ],
    "cau": "tăng tử vong ở người cao tuổi sa sút trí tuệ; ý nghĩ tự sát ở người trẻ; bồn chồn không yên, cờ bạc hoặc hành vi thôi thúc; tăng đường huyết",
    "nhan": {
-    "set_id": "34127431-6ad7-402f-bc22-1429c55d921c",
-    "ngay": "2026-12-17",
+    "set_id": "fcabd777-dcb7-452c-821c-575a5991c90a",
+    "ngay": "2026-11-26",
     "ten": "aripiprazole",
     "hoat_chat": "aripiprazole",
     "duong_dung": "oral",
     "loai": "human prescription drug",
-    "hop_den": "fc2ee3327deac04b",
-    "chong_chi_dinh": "227fd74909b2ffe6",
-    "ccd_lon": []
+    "hop_den": "7b4092c68e220565",
+    "chong_chi_dinh": "a2523beaaeee2af5",
+    "ccd_lon": [],
+    "hang": "Aurobindo Pharma Limited",
+    "nhan_goc": true
    },
    "can_cu": [
     "dementia-related psychosis",
@@ -392,7 +420,9 @@
     "loai": "human otc drug",
     "hop_den": "",
     "chong_chi_dinh": "",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "Unifirst First Aid Corporation",
+    "nhan_goc": true
    },
    "can_cu": [
     "age 60 or older",
@@ -405,8 +435,8 @@
    "ten_khac": [],
    "cau": "đau cơ, tiêu cơ vân, nguy cơ cao hơn khi từ 65 tuổi, suy giáp, suy thận, dùng cùng thuốc tương tác; tăng men gan; tăng nhẹ đường huyết; chống chỉ định khi suy gan cấp, xơ gan mất bù; ngừng khi có thai",
    "nhan": {
-    "set_id": "694a6a7f-9d46-46b0-9329-ad8c2bd5e403",
-    "ngay": "2026-12-11",
+    "set_id": "d9adb9e4-c495-9530-e5e3-7e3b01d53e4c",
+    "ngay": "2026-09-08",
     "ten": "atorvastatin calcium",
     "hoat_chat": "atorvastatin calcium",
     "duong_dung": "oral",
@@ -415,7 +445,9 @@
     "chong_chi_dinh": "136fe34629c3f84e",
     "ccd_lon": [
      "bệnh gan"
-    ]
+    ],
+    "hang": "Apotex Corp.",
+    "nhan_goc": true
    },
    "can_cu": [
     "rhabdomyolysis",
@@ -440,7 +472,9 @@
     "loai": "human prescription drug",
     "hop_den": "",
     "chong_chi_dinh": "e8edd55a02e2fc50",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "ChemoCentryx, Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "hepatotoxicity",
@@ -467,7 +501,9 @@
     "chong_chi_dinh": "f533539a6ae3ec65",
     "ccd_lon": [
      "mang thai"
-    ]
+    ],
+    "hang": "Legacy Pharma USA Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "should not be used for treating rheumatoid arthritis in pregnant women",
@@ -484,17 +520,19 @@
    "ten_khac": [],
    "cau": "kéo dài QT, xoắn đỉnh, nhất là người cao tuổi, hạ kali, dùng cùng thuốc kéo dài QT; độc gan; tiêu chảy do Clostridioides difficile; chống chỉ định khi từng vàng da, rối loạn gan do azithromycin",
    "nhan": {
-    "set_id": "62bd7714-6c7a-76b9-e063-6294a90a9cf5",
-    "ngay": "2026-12-16",
+    "set_id": "33d0a4eb-5076-65c6-e063-6394a90ac13a",
+    "ngay": "2026-11-11",
     "ten": "azithromycin",
     "hoat_chat": "azithromycin",
     "duong_dung": "oral",
     "loai": "human prescription drug",
     "hop_den": "",
-    "chong_chi_dinh": "e962474df5bfc2d6",
+    "chong_chi_dinh": "a8c57884a51318c1",
     "ccd_lon": [
      "bệnh gan"
-    ]
+    ],
+    "hang": "Zhejiang Poly Pharm. Co., Ltd.",
+    "nhan_goc": true
    },
    "can_cu": [
     "QT",
@@ -518,7 +556,9 @@
     "loai": "human prescription drug",
     "hop_den": "6b620c6ef690f68f",
     "chong_chi_dinh": "393afe46643cbf39",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "Eli Lilly and Company",
+    "nhan_goc": true
    },
    "can_cu": [
     "serious infections",
@@ -543,7 +583,9 @@
     "loai": "human prescription drug",
     "hop_den": "",
     "chong_chi_dinh": "e8a6dd4059175ef3",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "GlaxoSmithKline LLC",
+    "nhan_goc": true
    },
    "can_cu": [
     "serious infections",
@@ -569,7 +611,9 @@
     "loai": "human prescription drug",
     "hop_den": "",
     "chong_chi_dinh": "c6b1a139b71494d9",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "Esperion Therapeutics, Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "uric acid",
@@ -599,7 +643,9 @@
      "suy tim",
      "nhịp chậm",
      "sốc tim"
-    ]
+    ],
+    "hang": "ANI Pharmaceuticals, Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "abrupt",
@@ -620,15 +666,17 @@
    ],
    "cau": "tác dụng có thể lan xa chỗ tiêm gây khó nuốt, khó thở nhiều giờ đến nhiều tuần sau tiêm; chống chỉ định khi nhiễm trùng chỗ tiêm; thận trọng ở người có bệnh thần kinh cơ",
    "nhan": {
-    "set_id": "a6f42753-d31e-4b23-8da0-4b990fee4b38",
-    "ngay": "2026-02-02",
+    "set_id": "33d066a9-34ff-4a1a-b38b-d10983df3300",
+    "ngay": "2023-11-18",
     "ten": "botox",
     "hoat_chat": "onabotulinumtoxina",
     "duong_dung": "intradermal, intramuscular",
     "loai": "human prescription drug",
     "hop_den": "8d071db28b02b301",
     "chong_chi_dinh": "5aee793c620a30f1",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "Allergan, Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "swallowing and breathing difficulties",
@@ -646,17 +694,19 @@
    ],
    "cau": "nấm họng: súc miệng sau hít; viêm phổi ở người COPD; không dùng làm điều trị chính cho cơn hen, đợt COPD nặng đang cần cấp cứu; dùng quá liều gây hồi hộp, nhịp nhanh, loạn nhịp; hạ kali máu; suy thượng thận khi chuyển từ corticosteroid uống sang hít",
    "nhan": {
-    "set_id": "d6cc66c9-6f97-4ea8-a787-30a048004c77",
-    "ngay": "2026-04-24",
+    "set_id": "1d266fe8-52e3-4f85-a037-c5c1afa15e60",
+    "ngay": "2019-07-24",
     "ten": "budesonide and formoterol fumarate dihydrate",
     "hoat_chat": "budesonide and formoterol fumarate dihydrate",
     "duong_dung": "respiratory (inhalation)",
     "loai": "human prescription drug",
     "hop_den": "",
-    "chong_chi_dinh": "1dddd420927c85f6",
+    "chong_chi_dinh": "aff399441434b7c5",
     "ccd_lon": [
      "hen"
-    ]
+    ],
+    "hang": "AstraZeneca Pharmaceuticals LP",
+    "nhan_goc": true
    },
    "can_cu": [
     "tachycardia",
@@ -687,7 +737,9 @@
     "ccd_lon": [
      "thuốc ức chế MAO",
      "động kinh"
-    ]
+    ],
+    "hang": "Zydus Pharmaceuticals USA Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "within 14 days of stopping an MAOI",
@@ -713,7 +765,9 @@
     "loai": "human prescription drug",
     "hop_den": "",
     "chong_chi_dinh": "263109513205f648",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "Dr. Reddy's Laboratories, Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "hypersensitivity",
@@ -729,17 +783,19 @@
    ],
    "cau": "hội chứng Stevens–Johnson liên quan HLA-B*1502, hay gặp ở người châu Á: xét nghiệm gen trước khi dùng, dương tính: không dùng, trừ khi lợi ích vượt nguy cơ; suy tuỷ, giảm bạch cầu hạt; chống chỉ định khi từng suy tuỷ xương, dị ứng thuốc ba vòng, trong 14 ngày sau thuốc ức chế MAO; làm giảm nồng độ nhiều thuốc",
    "nhan": {
-    "set_id": "0ccee1ed-3d7c-452b-9519-c1ddb92893df",
-    "ngay": "2026-12-16",
-    "ten": "carbamazepine",
+    "set_id": "b48741b3-0889-47b8-a26e-b12614f6e7fc",
+    "ngay": "2026-12-14",
+    "ten": "carbamazepine er",
     "hoat_chat": "carbamazepine",
     "duong_dung": "oral",
     "loai": "human prescription drug",
-    "hop_den": "bf1327be055a03ad",
-    "chong_chi_dinh": "88e5a0d7274e59de",
+    "hop_den": "ba67ee2c5cb7b484",
+    "chong_chi_dinh": "49609fb2b4af901a",
     "ccd_lon": [
      "thuốc ức chế MAO"
-    ]
+    ],
+    "hang": "Bostal LLC",
+    "nhan_goc": true
    },
    "can_cu": [
     "previous bone marrow depression",
@@ -764,15 +820,17 @@
    ],
    "cau": "giảm bạch cầu hạt nặng: sốt, đau họng phải xét nghiệm công thức máu ngay, tạm ngừng thuốc trong lúc chờ (đánh giá vận hành), đúng là giảm bạch cầu hạt thì ngừng hẳn; dị tật thai khi dùng ba tháng đầu; độc gan; viêm mạch",
    "nhan": {
-    "set_id": "f69edfa9-0efb-4fe8-aeab-50f7baeebb6a",
-    "ngay": "2026-09-09",
+    "set_id": "06bb4bcc-5e47-48b6-a76c-648f846704e8",
+    "ngay": "2026-08-20",
     "ten": "methimazole",
     "hoat_chat": "methimazole",
     "duong_dung": "oral",
     "loai": "human prescription drug",
     "hop_den": "",
     "chong_chi_dinh": "180f4b3d1c389847",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "AiPing Pharmaceutical, Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "agranulocytosis",
@@ -787,14 +845,14 @@
    "ten_khac": [],
    "cau": "không ngừng đột ngột; chống chỉ định khi hen phế quản, blốc nhĩ thất độ hai, ba, hội chứng nút xoang bệnh lý, nhịp chậm nặng, sốc tim, suy tim mất bù cần thuốc tăng co bóp tĩnh mạch, suy gan nặng; có thể gây tụt huyết áp tư thế: uống cùng bữa ăn; che dấu hạ đường huyết",
    "nhan": {
-    "set_id": "81bc612d-5674-45b9-a1f5-2cb4fa625747",
-    "ngay": "2026-12-18",
+    "set_id": "a6ab5da0-8f22-491d-b007-85d9d4901828",
+    "ngay": "2026-12-13",
     "ten": "carvedilol",
     "hoat_chat": "carvedilol",
     "duong_dung": "oral",
     "loai": "human prescription drug",
     "hop_den": "",
-    "chong_chi_dinh": "02e9a0c9be558d95",
+    "chong_chi_dinh": "222de9ebf7165797",
     "ccd_lon": [
      "blốc nhĩ thất",
      "bệnh gan",
@@ -803,7 +861,9 @@
      "nhịp chậm",
      "hội chứng nút xoang",
      "sốc tim"
-    ]
+    ],
+    "hang": "Method Pharmaceuticals, LLC",
+    "nhan_goc": true
    },
    "can_cu": [
     "sick sinus syndrome",
@@ -834,7 +894,9 @@
     "ccd_lon": [
      "hen",
      "quanh mổ bắc cầu"
-    ]
+    ],
+    "hang": "Micro Labs Limited",
+    "nhan_goc": true
    },
    "can_cu": [
     "asthma, urticaria",
@@ -859,7 +921,9 @@
     "loai": "human prescription drug",
     "hop_den": "0cc9c90cd1753b64",
     "chong_chi_dinh": "fd80ca6f0ba30e01",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "UCB, Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "serious infections",
@@ -888,7 +952,9 @@
     "chong_chi_dinh": "3604f78f5750632a",
     "ccd_lon": [
      "suy thận"
-    ]
+    ],
+    "hang": "Casper Pharma LLC",
+    "nhan_goc": true
    },
    "can_cu": [
     "hypokalemia",
@@ -916,7 +982,9 @@
     "chong_chi_dinh": "ede6a69530a69e48",
     "ccd_lon": [
      "tăng huyết áp nặng"
-    ]
+    ],
+    "hang": "Novartis Pharmaceuticals Corporation",
+    "nhan_goc": true
    },
    "can_cu": [
     "hypertension",
@@ -931,15 +999,17 @@
    "ten_khac": [],
    "cau": "viêm gân, đứt gân, bệnh thần kinh ngoại vi, tác dụng lên thần kinh trung ương, làm nặng nhược cơ; tăng nguy cơ phình, bóc tách động mạch chủ; hạ đường huyết; chống chỉ định dùng cùng tizanidin",
    "nhan": {
-    "set_id": "a57066d7-dc2c-d2d0-b003-d9143fcca1c5",
-    "ngay": "2026-12-18",
+    "set_id": "acb03e72-ce94-58c5-e053-2a95a90a683a",
+    "ngay": "2026-12-13",
     "ten": "ciprofloxacin",
     "hoat_chat": "ciprofloxacin",
     "duong_dung": "oral",
     "loai": "human prescription drug",
-    "hop_den": "75159040170fd2ff",
-    "chong_chi_dinh": "eea0419dfc41de6b",
-    "ccd_lon": []
+    "hop_den": "e604fd1834bd8914",
+    "chong_chi_dinh": "df3b99d6831b9bea",
+    "ccd_lon": [],
+    "hang": "Method Pharmaceuticals, LLC",
+    "nhan_goc": true
    },
    "can_cu": [
     "tendinitis and tendon rupture",
@@ -955,17 +1025,19 @@
    "ten_khac": [],
    "cau": "kéo dài QT, xoắn đỉnh phụ thuộc liều: tối đa 40 mg mỗi ngày, từ 60 tuổi 20 mg; tránh dùng khi QT dài bẩm sinh, nhịp chậm, hạ kali, hạ magnesi máu, suy tim mất bù; không dùng cùng hoặc trong 14 ngày sau thuốc ức chế MAO, cùng pimozid; tăng ý nghĩ tự sát ở người trẻ; hạ natri máu",
    "nhan": {
-    "set_id": "62c587bc-f662-b130-e063-6394a90ab9e1",
-    "ngay": "2026-12-16",
+    "set_id": "2632b547-2e13-447f-ac85-c774e437d6a8",
+    "ngay": "2026-10-07",
     "ten": "citalopram",
-    "hoat_chat": "citalopram",
+    "hoat_chat": "citalopram hydrobromide",
     "duong_dung": "oral",
     "loai": "human prescription drug",
-    "hop_den": "4cee605e66759fb2",
-    "chong_chi_dinh": "2d1d1c2cf2da0b12",
+    "hop_den": "809952c2ca045467",
+    "chong_chi_dinh": "643bae1974867a96",
     "ccd_lon": [
      "thuốc ức chế MAO"
-    ]
+    ],
+    "hang": "Aurobindo Pharma Limited",
+    "nhan_goc": true
    },
    "can_cu": [
     "within 14 days of stopping, MAOIs",
@@ -997,7 +1069,9 @@
     "ccd_lon": [
      "mang thai",
      "bệnh gan"
-    ]
+    ],
+    "hang": "EMD Serono, Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "malignanc",
@@ -1022,7 +1096,9 @@
     "chong_chi_dinh": "63515d8f006b4dcf",
     "ccd_lon": [
      "bệnh gan"
-    ]
+    ],
+    "hang": "Chartwell RX, LLC",
+    "nhan_goc": true
    },
    "can_cu": [
     "QT",
@@ -1052,7 +1128,9 @@
     "ccd_lon": [
      "thuốc ức chế MAO",
      "bệnh mạch vành, đột quỵ"
-    ]
+    ],
+    "hang": "SpecGx LLC",
+    "nhan_goc": true
    },
    "can_cu": [
     "seizure",
@@ -1077,7 +1155,9 @@
     "ccd_lon": [
      "đang chảy máu",
      "loét tiêu hoá"
-    ]
+    ],
+    "hang": "Sanofi-Aventis U.S. LLC",
+    "nhan_goc": true
    },
    "can_cu": [
     "active pathological bleeding",
@@ -1103,7 +1183,9 @@
     "loai": "human prescription drug",
     "hop_den": "17a2ded7ac9d739b",
     "chong_chi_dinh": "2c5eb1145c7e86e3",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "TruPharma LLC",
+    "nhan_goc": true
    },
    "can_cu": [
     "severe neutropenia",
@@ -1120,21 +1202,23 @@
    ],
    "cau": "lệ thuộc, quá liều, ức chế hô hấp, nhất là khi chuyển hoá cực nhanh CYP2D6, dùng cùng thuốc an thần; chống chỉ định cho trẻ dưới 12 tuổi, dưới 18 tuổi sau cắt amidan, khi ức chế hô hấp nặng, hen cấp hoặc nặng, tắc ruột, cùng hoặc trong 14 ngày sau thuốc ức chế MAO; tránh khi cho con bú",
    "nhan": {
-    "set_id": "62a8b12a-e078-daa1-e063-6294a90a3a28",
-    "ngay": "2026-12-15",
+    "set_id": "010905f9-3bcb-4b50-9fe8-a3ad0010f14c",
+    "ngay": "2025-12-22",
     "ten": "codeine sulfate",
     "hoat_chat": "codeine sulfate",
     "duong_dung": "oral",
     "loai": "human prescription drug",
-    "hop_den": "f4a96736cdd34035",
-    "chong_chi_dinh": "9d7130cef202d1fb",
+    "hop_den": "66f71b1dd1d4bed5",
+    "chong_chi_dinh": "bfef912f5836d3cf",
     "ccd_lon": [
      "thuốc ức chế MAO",
      "hen",
      "ức chế hô hấp",
      "tắc ruột",
      "sau cắt amidan ở trẻ"
-    ]
+    ],
+    "hang": "Hikma Pharmaceuticals USA Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "within the last 14 days",
@@ -1165,7 +1249,9 @@
     "chong_chi_dinh": "4eb97823c20b0884",
     "ccd_lon": [
      "bệnh gan"
-    ]
+    ],
+    "hang": "Hikma Specialty USA Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "fatal overdoses",
@@ -1188,17 +1274,19 @@
    ],
    "cau": "ban da nặng, Stevens–Johnson; tăng kali máu, hạ natri, suy tuỷ do thiếu folat; tăng tác dụng warfarin, methotrexat; chống chỉ định khi thiếu máu hồng cầu to do thiếu folat, từng giảm tiểu cầu do thuốc này, dị ứng sulfonamid, tổn thương gan nặng, suy thận nặng không theo dõi được, trẻ dưới 2 tháng",
    "nhan": {
-    "set_id": "7f82e5e0-b627-a3f3-e053-2991aa0abaa5",
-    "ngay": "2026-12-04",
+    "set_id": "5ff03694-787a-409d-a95e-8422aa27499c",
+    "ngay": "2026-04-06",
     "ten": "sulfamethoxazole and trimethoprim",
     "hoat_chat": "sulfamethoxazole and trimethoprim",
     "duong_dung": "oral",
     "loai": "human prescription drug",
     "hop_den": "",
-    "chong_chi_dinh": "d862440d992eaf95",
+    "chong_chi_dinh": "463097ec7d6fd35a",
     "ccd_lon": [
      "suy thận"
-    ]
+    ],
+    "hang": "ANI Pharmaceuticals, Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "marked hepatic damage",
@@ -1221,20 +1309,22 @@
    ],
    "cau": "hội chứng serotonin khi dùng cùng thuốc chống trầm cảm, tramadol; chống chỉ định khi dùng thuốc ức chế MAO trong vòng 14 ngày, loạn nhịp, blốc tim, suy tim, nhồi máu cơ tim cấp, cường giáp; có thể gây buồn ngủ, lú lẫn, té ngã ở người cao tuổi; không khuyến cáo khi suy gan vừa đến nặng",
    "nhan": {
-    "set_id": "269bc278-963d-4830-816a-39bb4bf8c936",
-    "ngay": "2026-10-29",
+    "set_id": "17a212c9-1708-48e2-b755-3a75e92cbb59",
+    "ngay": "2026-10-15",
     "ten": "cyclobenzaprine hydrochloride",
-    "hoat_chat": "cyclobenzaprine",
+    "hoat_chat": "cyclobenzaprine hydrochloride",
     "duong_dung": "oral",
     "loai": "human prescription drug",
     "hop_den": "",
-    "chong_chi_dinh": "f0c341ab983a3b97",
+    "chong_chi_dinh": "0d17a49ce223af46",
     "ccd_lon": [
      "thuốc ức chế MAO",
      "blốc nhĩ thất",
      "suy tim",
      "bệnh mạch vành, đột quỵ"
-    ]
+    ],
+    "hang": "AiPing Pharmaceutical, Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "within 14 days after their discontinuation",
@@ -1265,7 +1355,9 @@
     "loai": "human prescription drug",
     "hop_den": "",
     "chong_chi_dinh": "555601981f67710b",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "BluePoint Laboratories",
+    "nhan_goc": true
    },
    "can_cu": [
     "myelosuppression",
@@ -1291,7 +1383,9 @@
     "chong_chi_dinh": "29150a0826bca373",
     "ccd_lon": [
      "đang chảy máu"
-    ]
+    ],
+    "hang": "Boehringer Ingelheim Pharmaceuticals, Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "mechanical prosthetic heart valve",
@@ -1312,7 +1406,9 @@
     "loai": "human prescription drug",
     "hop_den": "",
     "chong_chi_dinh": "67b8313e374786cb",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "Macleods Pharmaceuticals Limited",
+    "nhan_goc": true
    },
    "can_cu": [
     "ketoacidosis",
@@ -1336,7 +1432,9 @@
     "loai": "human prescription drug",
     "hop_den": "",
     "chong_chi_dinh": "9174d995a6927d6e",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "Idorsia Pharmaceuticals Ltd",
+    "nhan_goc": true
    },
    "can_cu": [
     "narcolepsy",
@@ -1363,7 +1461,9 @@
     "ccd_lon": [
      "mang thai",
      "hạ calci máu"
-    ]
+    ],
+    "hang": "Fresenius Kabi USA, LLC",
+    "nhan_goc": true
    },
    "can_cu": [
     "Pre-existing hypocalcemia must be corrected",
@@ -1391,7 +1491,9 @@
     "loai": "human prescription drug",
     "hop_den": "",
     "chong_chi_dinh": "986a303aabbfdccd",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "Organon LLC",
+    "nhan_goc": true
    },
    "can_cu": [
     "hypersensitivity",
@@ -1425,7 +1527,9 @@
      "bệnh mạch vành, đột quỵ",
      "tăng đông di truyền",
      "ra máu âm đạo chưa rõ nguyên nhân"
-    ]
+    ],
+    "hang": "Lupin Pharmaceuticals, Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "past history of deep vein",
@@ -1449,18 +1553,20 @@
    "ten_khac": [],
    "cau": "tăng nguy cơ huyết khối tim mạch và chảy máu, loét, thủng tiêu hoá; có thể tăng men gan, tổn thương gan nặng; chống chỉ định khi từng hen, mày đay do aspirin hoặc thuốc chống viêm khác và quanh mổ bắc cầu mạch vành; tránh dùng từ khoảng tuần thai 20",
    "nhan": {
-    "set_id": "26e44aa5-cfcd-f10b-e063-6394a90a4dcf",
-    "ngay": "2026-11-05",
+    "set_id": "1a237198-ca24-4159-b570-b5a23c8e91b0",
+    "ngay": "2026-12-02",
     "ten": "diclofenac sodium",
     "hoat_chat": "diclofenac sodium",
     "duong_dung": "oral",
     "loai": "human prescription drug",
-    "hop_den": "f9a878bc409d6f86",
-    "chong_chi_dinh": "8700332ea490f3da",
+    "hop_den": "f2ab3cfc0c39ccbc",
+    "chong_chi_dinh": "43925b43b1cc891b",
     "ccd_lon": [
      "hen",
      "quanh mổ bắc cầu"
-    ]
+    ],
+    "hang": "Ingenus Pharmaceuticals, LLC",
+    "nhan_goc": true
    },
    "can_cu": [
     "asthma, urticaria",
@@ -1475,15 +1581,17 @@
    "ten_khac": [],
    "cau": "ngộ độc digoxin: buồn nôn, rối loạn thị giác, loạn nhịp, dễ gặp khi suy thận, hạ kali, hạ magnesi; đo creatinin, điện giải; amiodaron, verapamil, clarithromycin làm tăng nồng độ",
    "nhan": {
-    "set_id": "5500ee2a-077d-486c-b56d-36e0c5e5c31d",
-    "ngay": "2026-12-03",
+    "set_id": "dba3b3f7-3ff2-4996-8653-b0e54a398bf9",
+    "ngay": "2026-11-30",
     "ten": "digoxin",
     "hoat_chat": "digoxin",
     "duong_dung": "oral",
     "loai": "human prescription drug",
     "hop_den": "",
-    "chong_chi_dinh": "49b18b08f566b390",
-    "ccd_lon": []
+    "chong_chi_dinh": "0fe6237b69e98e13",
+    "ccd_lon": [],
+    "hang": "ANI Pharmaceuticals, Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "digoxin toxicity",
@@ -1500,19 +1608,21 @@
    "ten_khac": [],
    "cau": "chống chỉ định khi hội chứng nút xoang bệnh lý, blốc nhĩ thất độ hai, ba không có máy tạo nhịp, tụt huyết áp, nhồi máu cơ tim cấp có sung huyết phổi; thận trọng khi dùng cùng thuốc chẹn beta",
    "nhan": {
-    "set_id": "62c5c567-283c-df39-e063-6394a90a6aa3",
-    "ngay": "2026-12-16",
+    "set_id": "850566b1-0c8e-42bc-85fa-c8ee710f34ba",
+    "ngay": "2026-11-04",
     "ten": "diltiazem hydrochloride",
     "hoat_chat": "diltiazem hydrochloride",
     "duong_dung": "oral",
     "loai": "human prescription drug",
     "hop_den": "",
-    "chong_chi_dinh": "0b4840ded0741664",
+    "chong_chi_dinh": "4ee8fb7640360615",
     "ccd_lon": [
      "blốc nhĩ thất",
      "bệnh mạch vành, đột quỵ",
      "hội chứng nút xoang"
-    ]
+    ],
+    "hang": "Macleods Pharmaceuticals Limited",
+    "nhan_goc": true
    },
    "can_cu": [
     "sick sinus syndrome",
@@ -1537,7 +1647,9 @@
     "loai": "human prescription drug",
     "hop_den": "",
     "chong_chi_dinh": "29efc2faa252c676",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "Biogen Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "lymphopenia",
@@ -1563,7 +1675,9 @@
     "loai": "human prescription drug",
     "hop_den": "",
     "chong_chi_dinh": "a126cbc245d2be73",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "Chartwell RX, LLC",
+    "nhan_goc": true
    },
    "can_cu": [
     "esophag",
@@ -1591,7 +1705,9 @@
     "chong_chi_dinh": "6e86afd712e7d83c",
     "ccd_lon": [
      "ung thư tuyến giáp thể tuỷ"
-    ]
+    ],
+    "hang": "Eli Lilly and Company",
+    "nhan_goc": true
    },
    "can_cu": [
     "medullary thyroid carcinoma",
@@ -1609,17 +1725,19 @@
    ],
    "cau": "tăng ý nghĩ tự sát ở người trẻ; tổn thương gan; tránh dùng khi bệnh gan mạn, uống nhiều rượu, mức lọc cầu thận dưới 30; hạ huyết áp tư thế, té ngã; hội chứng serotonin khi dùng cùng thuốc ba vòng, tramadol, triptan; không dùng cùng hoặc trong 14 ngày sau thuốc ức chế MAO; ngừng phải giảm dần",
    "nhan": {
-    "set_id": "ac903bda-76af-4aba-9c8a-ebf7066e05ee",
-    "ngay": "2026-12-09",
-    "ten": "duloxetine",
-    "hoat_chat": "duloxetine",
+    "set_id": "90224073-178d-7ec5-e053-2995a90a20fc",
+    "ngay": "2026-12-14",
+    "ten": "duloxetine hydrochloride",
+    "hoat_chat": "duloxetine hydrochloride",
     "duong_dung": "oral",
     "loai": "human prescription drug",
-    "hop_den": "3605b33cb3de1321",
-    "chong_chi_dinh": "4512896148ea5002",
+    "hop_den": "7a44c99238556a71",
+    "chong_chi_dinh": "0aebfee2e4d703a4",
     "ccd_lon": [
      "thuốc ức chế MAO"
-    ]
+    ],
+    "hang": "Yaopharma Co., Ltd.",
+    "nhan_goc": true
    },
    "can_cu": [
     "triptans, tricyclic antidepressants",
@@ -1645,7 +1763,9 @@
     "loai": "human prescription drug",
     "hop_den": "",
     "chong_chi_dinh": "dcd5d5f94cafacfc",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "Sanofi-Aventis U.S. LLC",
+    "nhan_goc": true
    },
    "can_cu": [
     "conjunctivitis",
@@ -1673,7 +1793,9 @@
     "chong_chi_dinh": "9e8d32adb0388dde",
     "ccd_lon": [
      "mang thai"
-    ]
+    ],
+    "hang": "Waylis Therapeutics LLC",
+    "nhan_goc": true
    },
    "can_cu": [
     "PSA",
@@ -1699,7 +1821,9 @@
     "chong_chi_dinh": "be65e45d90a2809a",
     "ccd_lon": [
      "đang chảy máu"
-    ]
+    ],
+    "hang": "Daiichi Sankyo Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "CrCl > 95 mL/min",
@@ -1725,7 +1849,9 @@
      "bệnh mạch vành, đột quỵ",
      "tăng huyết áp nặng",
      "thiếu máu cục bộ ruột"
-    ]
+    ],
+    "hang": "Viatris Specialty LLC",
+    "nhan_goc": true
    },
    "can_cu": [
     "peripheral vascular disease",
@@ -1744,15 +1870,17 @@
    "ten_khac": [],
    "cau": "nhiễm toan ceton cả khi đường huyết không cao: ngừng trước mổ ít nhất 3 ngày; giảm thể tích; nhiễm nấm sinh dục, nhiễm trùng tiểu nặng, hoại tử Fournier; nguy cơ cắt cụt chi dưới",
    "nhan": {
-    "set_id": "5777b8a8-ada6-4950-8548-43a1de11f075",
-    "ngay": "2026-12-01",
+    "set_id": "faf3dd6a-9cd0-39c2-0d2e-232cb3f67565",
+    "ngay": "2026-11-10",
     "ten": "jardiance",
     "hoat_chat": "empagliflozin",
     "duong_dung": "oral",
     "loai": "human prescription drug",
     "hop_den": "",
-    "chong_chi_dinh": "a3b9249e0ae84ce7",
-    "ccd_lon": []
+    "chong_chi_dinh": "f7e9f1674b027757",
+    "ccd_lon": [],
+    "hang": "Boehringer Ingelheim Pharmaceuticals, Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "ketoacidosis",
@@ -1777,7 +1905,9 @@
     "loai": "human prescription drug",
     "hop_den": "ff09ae233ec30eb3",
     "chong_chi_dinh": "fde54c3cee7cb242",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "Yaopharma Co., Ltd.",
+    "nhan_goc": true
    },
    "can_cu": [
     "exacerbations of hepatitis",
@@ -1803,7 +1933,9 @@
     "chong_chi_dinh": "ef2dd0b0cda3c116",
     "ccd_lon": [
      "suy thận"
-    ]
+    ],
+    "hang": "Viatris Specialty LLC",
+    "nhan_goc": true
    },
    "can_cu": [
     "hyperkalemia",
@@ -1831,7 +1963,9 @@
     "ccd_lon": [
      "mang thai",
      "tăng huyết áp nặng"
-    ]
+    ],
+    "hang": "Amgen, Inc",
+    "nhan_goc": true
    },
    "can_cu": [
     "death",
@@ -1859,7 +1993,9 @@
     "loai": "human prescription drug",
     "hop_den": "",
     "chong_chi_dinh": "2f1c5934fe6a8d92",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "Amgen, Inc",
+    "nhan_goc": true
    },
    "can_cu": [
     "constipation",
@@ -1885,7 +2021,9 @@
     "chong_chi_dinh": "ccc80d1ea7be3b03",
     "ccd_lon": [
      "mang thai"
-    ]
+    ],
+    "hang": "Pangea Pharmaceuticals LLC",
+    "nhan_goc": true
    },
    "can_cu": [
     "amputation",
@@ -1902,17 +2040,19 @@
    "ten_khac": [],
    "cau": "tăng ý nghĩ tự sát ở người trẻ khi bắt đầu dùng; hội chứng serotonin: không dùng cùng hoặc trong 14 ngày sau thuốc ức chế MAO; không dùng cùng pimozid; hạ natri máu, nhất là người cao tuổi; tăng chảy máu khi dùng cùng aspirin, thuốc chống viêm, chống đông; ngừng phải giảm dần",
    "nhan": {
-    "set_id": "affd5a23-eb22-48bb-84bc-3950ffbb4594",
-    "ngay": "2026-12-09",
-    "ten": "escitalopram",
+    "set_id": "09894a38-4e3a-475d-96cd-c6c8ed87869a",
+    "ngay": "2026-12-08",
+    "ten": "escitalopram oxalate",
     "hoat_chat": "escitalopram",
     "duong_dung": "oral",
     "loai": "human prescription drug",
-    "hop_den": "20a21c627e4ba5bf",
-    "chong_chi_dinh": "efd9d8bd1a832b02",
+    "hop_den": "d782bb368ab6cf8a",
+    "chong_chi_dinh": "7f84fd40c25e08b3",
     "ccd_lon": [
      "thuốc ức chế MAO"
-    ]
+    ],
+    "hang": "Amneal Pharmaceuticals LLC",
+    "nhan_goc": true
    },
    "can_cu": [
     "within 14 days of stopping an MAOI",
@@ -1940,7 +2080,9 @@
     "chong_chi_dinh": "5550093434a2c010",
     "ccd_lon": [
      "dùng cùng rilpivirin"
-    ]
+    ],
+    "hang": "AstraZeneca Pharmaceuticals LP",
+    "nhan_goc": true
    },
    "can_cu": [
     "appropriate to the condition being treated",
@@ -1972,7 +2114,9 @@
      "bệnh mạch vành, đột quỵ",
      "tăng đông di truyền",
      "ra máu âm đạo chưa rõ nguyên nhân"
-    ]
+    ],
+    "hang": "Noven Therapeutics, LLC",
+    "nhan_goc": true
    },
    "can_cu": [
     "stroke or MI",
@@ -1999,7 +2143,9 @@
     "loai": "human prescription drug",
     "hop_den": "41d86d71261c60f7",
     "chong_chi_dinh": "efb186c28abc45d0",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "Immunex Corporation",
+    "nhan_goc": true
    },
    "can_cu": [
     "contraindicated in patients with sepsis",
@@ -2025,7 +2171,9 @@
     "loai": "human prescription drug",
     "hop_den": "",
     "chong_chi_dinh": "b6018dd6ec8699af",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "Marlex Pharmaceuticals, Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "visual acuity",
@@ -2048,7 +2196,9 @@
     "loai": "human prescription drug",
     "hop_den": "",
     "chong_chi_dinh": "878cf96ce0c562c2",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "Amgen USA Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "hypersensitivity reactions",
@@ -2072,7 +2222,9 @@
     "loai": "human prescription drug",
     "hop_den": "",
     "chong_chi_dinh": "5104791fea1d6ae1",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "Organon LLC",
+    "nhan_goc": true
    },
    "can_cu": [
     "Perform liver enzyme testing as clinically indicated",
@@ -2096,7 +2248,9 @@
     "loai": "human prescription drug",
     "hop_den": "766284887ca9c763",
     "chong_chi_dinh": "be4f1144b9749a74",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "Takeda Pharmaceuticals America, Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "cardiovascular death",
@@ -2122,7 +2276,9 @@
     "ccd_lon": [
      "bệnh gan",
      "suy thận"
-    ]
+    ],
+    "hang": "Astellas Pharma US, Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "hepatotoxicity|liver injury",
@@ -2141,17 +2297,19 @@
    ],
    "cau": "làm giảm PSA khoảng một nửa: phải tính lại khi tầm soát ung thư; giảm ham muốn, rối loạn cương; phụ nữ mang thai không được chạm viên vỡ; có thể tăng ung thư tuyến tiền liệt độ ác cao",
    "nhan": {
-    "set_id": "61e6cbb8-ddd2-4e07-b182-6348f216858b",
-    "ngay": "2026-11-30",
+    "set_id": "00e934bb-c15b-490a-a852-839689a1231a",
+    "ngay": "2026-09-21",
     "ten": "finasteride",
     "hoat_chat": "finasteride",
     "duong_dung": "oral",
     "loai": "human prescription drug",
     "hop_den": "",
-    "chong_chi_dinh": "7398937f689e03a3",
+    "chong_chi_dinh": "d95f1beca777db4b",
     "ccd_lon": [
      "mang thai"
-    ]
+    ],
+    "hang": "Camber Pharmaceuticals, Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "PSA",
@@ -2179,7 +2337,9 @@
     "chong_chi_dinh": "26f08a976b0d9b49",
     "ccd_lon": [
      "suy thận"
-    ]
+    ],
+    "hang": "Bayer HealthCare Pharmaceuticals Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "hyperkalemia",
@@ -2207,7 +2367,9 @@
      "suy tim",
      "bệnh mạch vành, đột quỵ",
      "hội chứng nút xoang"
-    ]
+    ],
+    "hang": "Jubilant Cadista Pharmaceuticals Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "third-degree AV block",
@@ -2230,8 +2392,8 @@
    ],
    "cau": "tăng ý nghĩ tự sát ở người trẻ khi bắt đầu dùng; hội chứng serotonin; kéo dài QT; tăng chảy máu khi dùng cùng aspirin, thuốc chống viêm, chống đông; không dùng cùng thuốc ức chế MAO, thioridazin, pimozid",
    "nhan": {
-    "set_id": "b8666383-462d-4a21-8f49-1d572da386d1",
-    "ngay": "2026-12-17",
+    "set_id": "d0f00a25-1aec-42fd-a301-d3710ae3e1f3",
+    "ngay": "2026-11-30",
     "ten": "fluoxetine",
     "hoat_chat": "fluoxetine",
     "duong_dung": "oral",
@@ -2240,7 +2402,9 @@
     "chong_chi_dinh": "c33601da183250b6",
     "ccd_lon": [
      "thuốc ức chế MAO"
-    ]
+    ],
+    "hang": "Aurobindo Pharma Limited",
+    "nhan_goc": true
    },
    "can_cu": [
     "suicidal thoughts",
@@ -2257,17 +2421,19 @@
    ],
    "cau": "tăng ý nghĩ tự sát ở người trẻ khi bắt đầu dùng; ức chế mạnh CYP1A2, chống chỉ định dùng cùng tizanidin, thioridazin, pimozid, alosetron; có thể gây hội chứng serotonin: không dùng cùng hoặc trong 14 ngày sau thuốc ức chế MAO",
    "nhan": {
-    "set_id": "5198b1c8-8dd6-4b8f-bd85-294ac468af53",
-    "ngay": "2026-04-23",
+    "set_id": "7ecd83ec-88f5-4f85-9cc2-9068375d8820",
+    "ngay": "2025-08-04",
     "ten": "fluvoxamine maleate",
     "hoat_chat": "fluvoxamine maleate",
     "duong_dung": "oral",
     "loai": "human prescription drug",
     "hop_den": "e25425f18e7d7e66",
-    "chong_chi_dinh": "1436b96bc7624e2f",
+    "chong_chi_dinh": "10f6732c7bd03974",
     "ccd_lon": [
      "thuốc ức chế MAO"
-    ]
+    ],
+    "hang": "ANI Pharmaceuticals, Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "within 14 days of stopping an MAOI",
@@ -2284,17 +2450,19 @@
    "ten_khac": [],
    "cau": "dùng đơn độc không kèm corticosteroid hít ở người hen làm tăng tử vong do hen; không dùng làm điều trị chính cho cơn hen, đợt COPD nặng đang cần cấp cứu; dùng quá liều gây hồi hộp, nhịp nhanh, loạn nhịp; hạ kali máu",
    "nhan": {
-    "set_id": "d6cc66c9-6f97-4ea8-a787-30a048004c77",
-    "ngay": "2026-04-24",
+    "set_id": "1d266fe8-52e3-4f85-a037-c5c1afa15e60",
+    "ngay": "2019-07-24",
     "ten": "budesonide and formoterol fumarate dihydrate",
     "hoat_chat": "budesonide and formoterol fumarate dihydrate",
     "duong_dung": "respiratory (inhalation)",
     "loai": "human prescription drug",
     "hop_den": "",
-    "chong_chi_dinh": "1dddd420927c85f6",
+    "chong_chi_dinh": "aff399441434b7c5",
     "ccd_lon": [
      "hen"
-    ]
+    ],
+    "hang": "AstraZeneca Pharmaceuticals LP",
+    "nhan_goc": true
    },
    "can_cu": [
     "tachycardia",
@@ -2314,8 +2482,8 @@
    ],
    "cau": "mất nước, hạ kali, hạ natri, hạ magnesi: đo điện giải, creatinin; ù tai, giảm thính lực khi dùng liều cao; chống chỉ định khi vô niệu",
    "nhan": {
-    "set_id": "7181e528-c862-4dd7-8446-9011e4c7312a",
-    "ngay": "2026-11-19",
+    "set_id": "624ce0e6-0d48-8f57-e063-6394a90a650a",
+    "ngay": "2026-12-10",
     "ten": "furosemide",
     "hoat_chat": "furosemide",
     "duong_dung": "oral",
@@ -2324,7 +2492,9 @@
     "chong_chi_dinh": "22b5fb696e2d828a",
     "ccd_lon": [
      "suy thận"
-    ]
+    ],
+    "hang": "Golden State Medical Supply, Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "electrolyte depletion|electrolyte",
@@ -2347,7 +2517,9 @@
     "loai": "human prescription drug",
     "hop_den": "",
     "chong_chi_dinh": "cab027b94c1728ac",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "Granules Pharmaceuticals Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "respiratory depression",
@@ -2360,18 +2532,20 @@
    "ten_khac": [],
    "cau": "tiêu cơ vân khi dùng cùng statin: chống chỉ định dùng cùng simvastatin; chống chỉ định khi suy gan, suy thận nặng, bệnh túi mật; tăng tác dụng warfarin; chống chỉ định dùng cùng repaglinid",
    "nhan": {
-    "set_id": "fb6c1b70-9f1c-4195-8d64-88fab56c8c63",
-    "ngay": "2026-11-19",
+    "set_id": "75cac02c-56e3-4dfe-b1e2-4ce166b28833",
+    "ngay": "2026-04-10",
     "ten": "gemfibrozil",
     "hoat_chat": "gemfibrozil",
     "duong_dung": "oral",
     "loai": "human prescription drug",
     "hop_den": "",
-    "chong_chi_dinh": "03755e4b0ccbf104",
+    "chong_chi_dinh": "ed96be3e3f32e064",
     "ccd_lon": [
      "bệnh gan",
      "suy thận"
-    ]
+    ],
+    "hang": "Northstar RxLLC",
+    "nhan_goc": true
    },
    "can_cu": [
     "rhabdomyolysis",
@@ -2394,15 +2568,17 @@
    ],
    "cau": "hạ đường huyết, có thể nặng, nhất là người cao tuổi, suy thận, suy gan, bỏ bữa; tăng cân; tan máu ở người thiếu G6PD",
    "nhan": {
-    "set_id": "9e863f84-d6f2-4d61-8250-774569e84353",
-    "ngay": "2026-05-19",
+    "set_id": "9b74fbac-9e04-4927-9981-1e3dace89c6d",
+    "ngay": "2026-12-01",
     "ten": "glimepiride",
     "hoat_chat": "glimepiride",
     "duong_dung": "oral",
     "loai": "human prescription drug",
     "hop_den": "",
     "chong_chi_dinh": "655977e46d5c42e0",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "Accord Healthcare Inc",
+    "nhan_goc": true
    },
    "can_cu": [
     "severe hypoglycemia",
@@ -2425,7 +2601,9 @@
     "loai": "human prescription drug",
     "hop_den": "",
     "chong_chi_dinh": "6a12972efb5917d5",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "Mylan Pharmaceuticals Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "pheochromocytoma",
@@ -2450,7 +2628,9 @@
     "loai": "human prescription drug",
     "hop_den": "993994bcdbc23cd4",
     "chong_chi_dinh": "4596a3862c76f69e",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "Janssen Biotech, Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "serious infections",
@@ -2475,7 +2655,9 @@
     "loai": "human prescription drug",
     "hop_den": "5b9bd8226694d795",
     "chong_chi_dinh": "",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "Advagen Pharma Ltd",
+    "nhan_goc": true
    },
    "can_cu": [
     "torsade",
@@ -2489,8 +2671,8 @@
    "ten_khac": [],
    "cau": "giảm tiểu cầu do heparin kèm huyết khối có thể xuất hiện cả sau khi đã ngừng, phải theo dõi tiểu cầu; chống chỉ định khi từng bị giảm tiểu cầu do heparin hoặc đang chảy máu không kiểm soát",
    "nhan": {
-    "set_id": "a5fab0b1-c472-489c-ba87-2f8e53356173",
-    "ngay": "2026-12-04",
+    "set_id": "7014808d-cec9-4b2c-8eb5-940493e356ab",
+    "ngay": "2026-11-12",
     "ten": "heparin sodium",
     "hoat_chat": "heparin sodium",
     "duong_dung": "intravenous, subcutaneous",
@@ -2499,7 +2681,9 @@
     "chong_chi_dinh": "791221aa0cd85395",
     "ccd_lon": [
      "đang chảy máu"
-    ]
+    ],
+    "hang": "Hikma Pharmaceuticals USA Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "heparin-induced thrombocytopenia",
@@ -2513,8 +2697,8 @@
    ],
    "cau": "chống chỉ định khi có bệnh mạch vành hoặc bệnh van hai lá do thấp; có thể gây hội chứng giống lupus, bệnh thần kinh ngoại vi; nhịp nhanh, đau ngực",
    "nhan": {
-    "set_id": "7dc89d53-ade0-40de-b7e3-d14f7151958d",
-    "ngay": "2026-12-11",
+    "set_id": "0c7f9bd0-6c0a-4521-b77a-3582faa96874",
+    "ngay": "2026-11-16",
     "ten": "hydralazine hydrochloride",
     "hoat_chat": "hydralazine hydrochloride",
     "duong_dung": "oral",
@@ -2523,7 +2707,9 @@
     "chong_chi_dinh": "836a5e2bf6ea4f9c",
     "ccd_lon": [
      "bệnh mạch vành, đột quỵ"
-    ]
+    ],
+    "hang": "Chartwell RX, LLC",
+    "nhan_goc": true
    },
    "can_cu": [
     "coronary artery disease",
@@ -2543,8 +2729,8 @@
    ],
    "cau": "hạ kali, hạ natri, tăng acid uric, tăng đường huyết: đo điện giải định kỳ; cận thị cấp và tăng nhãn áp góc đóng; tăng ung thư da không hắc tố; chống chỉ định khi vô niệu, dị ứng sulfonamid",
    "nhan": {
-    "set_id": "5bacc909-6b02-4815-85ef-55fd25b1b1f7",
-    "ngay": "2026-11-10",
+    "set_id": "a3eb7294-f913-434b-896c-da028bfebc73",
+    "ngay": "2023-12-31",
     "ten": "hydrochlorothiazide",
     "hoat_chat": "hydrochlorothiazide",
     "duong_dung": "oral",
@@ -2553,7 +2739,9 @@
     "chong_chi_dinh": "59930660e9782a2a",
     "ccd_lon": [
      "suy thận"
-    ]
+    ],
+    "hang": "Actavis Pharma, Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "hypokalemia",
@@ -2572,15 +2760,17 @@
    ],
    "cau": "dùng liều cao kéo dài dễ nhiễm khuẩn, tăng huyết áp, giữ muối nước, mất kali, loãng xương; ngừng phải giảm dần; chống chỉ định khi nhiễm nấm toàn thân",
    "nhan": {
-    "set_id": "91885fc8-876f-4a4d-8ae5-eb246a335808",
-    "ngay": "2026-11-13",
+    "set_id": "4b6edbc4-7afb-4fb5-a16e-66ce70916f09",
+    "ngay": "2026-11-16",
     "ten": "hydrocortisone",
     "hoat_chat": "hydrocortisone",
     "duong_dung": "oral",
     "loai": "human prescription drug",
     "hop_den": "",
-    "chong_chi_dinh": "d723cc09da9b5bbf",
-    "ccd_lon": []
+    "chong_chi_dinh": "02c1e8f8c9c2ab32",
+    "ccd_lon": [],
+    "hang": "Chartwell RX, LLC.",
+    "nhan_goc": true
    },
    "can_cu": [
     "systemic fungal infections",
@@ -2607,7 +2797,9 @@
     "loai": "human prescription drug",
     "hop_den": "",
     "chong_chi_dinh": "6bb25bf5ae042283",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "Chartwell RX, LLC",
+    "nhan_goc": true
    },
    "can_cu": [
     "irreversible retinal damage",
@@ -2624,17 +2816,19 @@
    ],
    "cau": "kéo dài QT: chống chỉ định khi có tiền sử QT dài; chống chỉ định đầu thai kỳ; có thể gây buồn ngủ, lú lẫn ở người cao tuổi; tăng tác dụng thuốc an thần, rượu",
    "nhan": {
-    "set_id": "6ad55cd1-a284-4c3d-aa90-653704afdb75",
-    "ngay": "2026-11-06",
+    "set_id": "6533bb4f-efbc-4fca-b625-daa1b3978740",
+    "ngay": "2026-11-16",
     "ten": "hydroxyzine hydrochloride",
     "hoat_chat": "hydroxyzine hydrochloride",
     "duong_dung": "oral",
     "loai": "human prescription drug",
     "hop_den": "",
-    "chong_chi_dinh": "e4ae5ee176c8f8f7",
+    "chong_chi_dinh": "27932961072314d9",
     "ccd_lon": [
      "mang thai"
-    ]
+    ],
+    "hang": "Chartwell RX, LLC",
+    "nhan_goc": true
    },
    "can_cu": [
     "QT interval",
@@ -2662,7 +2856,9 @@
     "chong_chi_dinh": "bff27fe2e43d63d0",
     "ccd_lon": [
      "hạ calci máu"
-    ]
+    ],
+    "hang": "Bionpharma Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "Inability to stand or sit upright for at least 60 minutes",
@@ -2687,7 +2883,9 @@
     "loai": "human otc drug",
     "hop_den": "",
     "chong_chi_dinh": "",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "Haleon US Holdings LLC",
+    "nhan_goc": true
    },
    "can_cu": [
     "allergic reaction to ibuprofen or any other pain reliever|allergic reaction to any other pain reliever",
@@ -2714,7 +2912,9 @@
     "loai": "human prescription drug",
     "hop_den": "",
     "chong_chi_dinh": "43a64e352c0b551f",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "Novartis Pharmaceuticals Corporation",
+    "nhan_goc": true
    },
    "can_cu": [
     "injection site reaction",
@@ -2729,8 +2929,8 @@
    ],
    "cau": "hạ kali, hạ natri nặng, nhất là người cao tuổi: đo điện giải định kỳ; tăng acid uric; chống chỉ định khi vô niệu, dị ứng sulfonamid",
    "nhan": {
-    "set_id": "59cd3331-7afe-432a-8b50-39533fd5f392",
-    "ngay": "2026-05-13",
+    "set_id": "deb83f97-6c61-4a09-bed6-18dcf1183405",
+    "ngay": "2025-09-12",
     "ten": "indapamide",
     "hoat_chat": "indapamide",
     "duong_dung": "oral",
@@ -2739,7 +2939,9 @@
     "chong_chi_dinh": "78f1ac367fe61308",
     "ccd_lon": [
      "suy thận"
-    ]
+    ],
+    "hang": "ANI Pharmaceuticals, Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "hyponatremia",
@@ -2757,18 +2959,20 @@
    ],
    "cau": "tăng nguy cơ huyết khối tim mạch và chảy máu, loét, thủng tiêu hoá; hay gây nhức đầu, chóng mặt; chống chỉ định khi từng hen, mày đay do aspirin hoặc thuốc chống viêm khác và quanh mổ bắc cầu mạch vành; tránh dùng từ khoảng tuần thai 20",
    "nhan": {
-    "set_id": "5de437bd-f091-92f5-e063-6294a90aabf2",
-    "ngay": "2026-12-15",
+    "set_id": "e8b86758-6cb5-44ac-a5fc-2111e98a19a8",
+    "ngay": "2026-01-29",
     "ten": "indomethacin",
     "hoat_chat": "indomethacin",
     "duong_dung": "oral",
     "loai": "human prescription drug",
-    "hop_den": "2257dcf1ef36880c",
-    "chong_chi_dinh": "70e616080b0715ef",
+    "hop_den": "ebef14e4b0749119",
+    "chong_chi_dinh": "137d13d0078c25e7",
     "ccd_lon": [
      "hen",
      "quanh mổ bắc cầu"
-    ]
+    ],
+    "hang": "ANI Pharmaceuticals, Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "asthma, urticaria",
@@ -2792,7 +2996,9 @@
     "chong_chi_dinh": "64604cc02a2154d0",
     "ccd_lon": [
      "suy tim"
-    ]
+    ],
+    "hang": "Organon LLC",
+    "nhan_goc": true
    },
    "can_cu": [
     "serious infections",
@@ -2819,7 +3025,9 @@
     "chong_chi_dinh": "b4426c35adc7c1d0",
     "ccd_lon": [
      "bệnh gan"
-    ]
+    ],
+    "hang": "Marlex Pharmaceuticals, Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "severe and sometimes fatal hepatitis",
@@ -2845,7 +3053,9 @@
     "chong_chi_dinh": "90c55effaa3d7de4",
     "ccd_lon": [
      "mang thai"
-    ]
+    ],
+    "hang": "Sun Pharmaceutical Industries, Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "birth defects",
@@ -2875,7 +3085,9 @@
      "mang thai",
      "bệnh gan",
      "suy tim"
-    ]
+    ],
+    "hang": "Alembic Pharmaceuticals Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "torsade",
@@ -2909,7 +3121,9 @@
      "suy tim",
      "nhịp chậm",
      "hội chứng nút xoang"
-    ]
+    ],
+    "hang": "Amgen Inc",
+    "nhan_goc": true
    },
    "can_cu": [
     "Clinically significant hypotension",
@@ -2938,7 +3152,9 @@
     "loai": "human prescription drug",
     "hop_den": "",
     "chong_chi_dinh": "00f2bf737827fb54",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "Eli Lilly and Company",
+    "nhan_goc": true
    },
    "can_cu": [
     "infections",
@@ -2968,7 +3184,9 @@
      "tắc ruột",
      "tăng kali máu",
      "loét tiêu hoá"
-    ]
+    ],
+    "hang": "Upsher-Smith Laboratories, LLC",
+    "nhan_goc": true
    },
    "can_cu": [
     "Hyperkalemia",
@@ -2988,15 +3206,17 @@
    ],
    "cau": "chống chỉ định khi tăng huyết áp là mối nguy lớn; tăng huyết áp, nhịp tim; phản ứng hoang tưởng, mê sảng lúc tỉnh; ức chế hô hấp khi quá liều hoặc tiêm nhanh; phải có theo dõi tại cơ sở",
    "nhan": {
-    "set_id": "46dab560-8ecd-4d92-8c92-6baa2310b09b",
-    "ngay": "2026-11-02",
+    "set_id": "14e8f864-8b8a-4e7e-8439-e510d3107063",
+    "ngay": "2026-03-27",
     "ten": "ketalar",
     "hoat_chat": "ketamine hydrochloride",
     "duong_dung": "intramuscular, intravenous",
     "loai": "human prescription drug",
     "hop_den": "",
-    "chong_chi_dinh": "c292080932078853",
-    "ccd_lon": []
+    "chong_chi_dinh": "d23a221b14b779bb",
+    "ccd_lon": [],
+    "hang": "Par Health USA, LLC",
+    "nhan_goc": true
    },
    "can_cu": [
     "elevation of blood pressure|elevations in blood pressure|significant elevation",
@@ -3023,7 +3243,9 @@
      "quanh mổ bắc cầu",
      "chuyển dạ",
      "loét tiêu hoá"
-    ]
+    ],
+    "hang": "Bionpharma Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "risk for renal failure due to volume depletion",
@@ -3054,7 +3276,9 @@
     "loai": "human prescription drug",
     "hop_den": "79e329c530d2a0e9",
     "chong_chi_dinh": "68b11c7eacfaae01",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "Azurity Pharmaceuticals, Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "serious skin rash|serious rash",
@@ -3081,7 +3305,9 @@
     "ccd_lon": [
      "mang thai",
      "bệnh gan"
-    ]
+    ],
+    "hang": "Chartwell RX, LLC",
+    "nhan_goc": true
    },
    "can_cu": [
     "pre-existing acute or chronic liver disease",
@@ -3109,7 +3335,9 @@
     "loai": "human prescription drug",
     "hop_den": "",
     "chong_chi_dinh": "b7e4c2083a616d43",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "Eisai Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "narcolepsy",
@@ -3132,7 +3360,9 @@
     "loai": "human prescription drug",
     "hop_den": "",
     "chong_chi_dinh": "e67ea28a0f05b8ec",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "UCB, Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "behavioral abnormalities",
@@ -3162,7 +3392,9 @@
     "chong_chi_dinh": "efacdbe858817661",
     "ccd_lon": [
      "suy thận"
-    ]
+    ],
+    "hang": "Annora Pharma Private Limited",
+    "nhan_goc": true
    },
    "can_cu": [
     "somnolence",
@@ -3190,7 +3422,9 @@
     "ccd_lon": [
      "thuốc ức chế MAO",
      "glôcôm"
-    ]
+    ],
+    "hang": "Radha Pharmaceuticals Inc",
+    "nhan_goc": true
    },
    "can_cu": [
     "narrow-angle glaucoma",
@@ -3209,15 +3443,17 @@
    "ten_khac": [],
    "cau": "viêm gân, đứt gân, bệnh thần kinh ngoại vi, tác dụng lên thần kinh trung ương, làm nặng nhược cơ; tăng nguy cơ phình, bóc tách động mạch chủ; kéo dài QT; rối loạn đường huyết",
    "nhan": {
-    "set_id": "794d69ae-5e24-49c5-a9ba-096e9128e8ca",
-    "ngay": "2026-11-18",
+    "set_id": "5c6c117c-9d91-48f4-9aaa-ee70b99218c2",
+    "ngay": "2026-06-29",
     "ten": "levofloxacin",
     "hoat_chat": "levofloxacin",
     "duong_dung": "oral",
     "loai": "human prescription drug",
-    "hop_den": "4c4c181f36c23399",
-    "chong_chi_dinh": "921b03fba6d95406",
-    "ccd_lon": []
+    "hop_den": "9f06e8fae9370047",
+    "chong_chi_dinh": "4fee12dfa9294f74",
+    "ccd_lon": [],
+    "hang": "Chartwell RX, LLC",
+    "nhan_goc": true
    },
    "can_cu": [
     "tendinitis and tendon rupture",
@@ -3245,7 +3481,9 @@
     "chong_chi_dinh": "0b915bef4c7f1fa6",
     "ccd_lon": [
      "suy thận"
-    ]
+    ],
+    "hang": "Oliva Therapeutics, LLC",
+    "nhan_goc": true
    },
    "can_cu": [
     "cardiac adverse reactions",
@@ -3269,7 +3507,9 @@
     "chong_chi_dinh": "b62ea746243369bd",
     "ccd_lon": [
      "thuốc ức chế MAO"
-    ]
+    ],
+    "hang": "Pharmacia & Upjohn Company LLC",
+    "nhan_goc": true
    },
    "can_cu": [
     "within two weeks of taking an MAOI",
@@ -3299,7 +3539,9 @@
     "chong_chi_dinh": "5521f260ff87680a",
     "ccd_lon": [
      "ung thư tuyến giáp thể tuỷ"
-    ]
+    ],
+    "hang": "Novo Nordisk Pharmaceutical Industries, LP",
+    "nhan_goc": true
    },
    "can_cu": [
     "medullary thyroid carcinoma",
@@ -3321,17 +3563,19 @@
    ],
    "cau": "gây hại cho thai: ngừng ngay khi có thai; phù mạch, chống chỉ định khi từng bị; tăng kali, suy thận: đo creatinin, kali; ho khan; không phối hợp aliskiren ở người đái tháo đường",
    "nhan": {
-    "set_id": "4aa518e1-d989-1fde-e054-00144ff88e88",
-    "ngay": "2026-12-08",
+    "set_id": "8824e5e5-ed35-4a95-bfd6-98a2e7c4bbce",
+    "ngay": "2026-11-17",
     "ten": "lisinopril",
     "hoat_chat": "lisinopril",
     "duong_dung": "oral",
     "loai": "human prescription drug",
-    "hop_den": "b679f0de25b60331",
-    "chong_chi_dinh": "aff3efb5bd1f250d",
+    "hop_den": "cf40c5853ecb02d2",
+    "chong_chi_dinh": "f6568e18bf281a99",
     "ccd_lon": [
      "từng phù mạch"
-    ]
+    ],
+    "hang": "Chartwell RX, LLC",
+    "nhan_goc": true
    },
    "can_cu": [
     "fetal toxicity",
@@ -3349,15 +3593,17 @@
    ],
    "cau": "ngộ độc xảy ra ở nồng độ gần liều điều trị: đo nồng độ, chức năng thận, tuyến giáp, calci; thuốc chống viêm, lợi tiểu, ức chế men chuyển làm tăng nồng độ; mất nước dễ ngộ độc",
    "nhan": {
-    "set_id": "16ebe1f9-501d-468b-a37d-f6a46f8f32d1",
-    "ngay": "2026-10-16",
+    "set_id": "b839ff4b-f62d-41ab-a823-550a756d58ec",
+    "ngay": "2026-08-16",
     "ten": "lithium carbonate",
     "hoat_chat": "lithium carbonate",
     "duong_dung": "oral",
     "loai": "human prescription drug",
     "hop_den": "3b77a3c82a31a198",
-    "chong_chi_dinh": "5d1d037914b6730b",
-    "ccd_lon": []
+    "chong_chi_dinh": "70a0fadf23f67976",
+    "ccd_lon": [],
+    "hang": "Hikma Pharmaceuticals USA Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "lithium toxicity",
@@ -3380,17 +3626,19 @@
    ],
    "cau": "ức chế hô hấp, tử vong khi dùng cùng opioid; lạm dụng, lệ thuộc: dùng ngắn, giảm dần liều vì ngừng đột ngột có thể gây co giật; té ngã, lú lẫn ở người cao tuổi; chống chỉ định khi tăng nhãn áp góc đóng cấp",
    "nhan": {
-    "set_id": "6c5356b1-c199-49ad-bb00-fd67c6691f74",
-    "ngay": "2026-11-16",
+    "set_id": "711b60a3-028d-41d4-aa17-8f976e6df23e",
+    "ngay": "2026-10-30",
     "ten": "lorazepam",
     "hoat_chat": "lorazepam",
     "duong_dung": "oral",
     "loai": "human prescription drug",
-    "hop_den": "e6918616753b1e31",
-    "chong_chi_dinh": "c1bd093f721550a2",
+    "hop_den": "4efb5553dfc34fba",
+    "chong_chi_dinh": "c12f9cfec5b24436",
     "ccd_lon": [
      "glôcôm"
-    ]
+    ],
+    "hang": "PAI Holdings, LLC dba PAI Pharma",
+    "nhan_goc": true
    },
    "can_cu": [
     "respiratory depression",
@@ -3422,7 +3670,9 @@
     "loai": "human prescription drug",
     "hop_den": "6ad6d75ad040393f",
     "chong_chi_dinh": "fb5f32438b75829e",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "Granules Pharmaceuticals Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "fetal toxicity",
@@ -3447,7 +3697,9 @@
     "loai": "human prescription drug",
     "hop_den": "",
     "chong_chi_dinh": "9073d87f14b6f9a8",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "Amneal Pharmaceuticals LLC",
+    "nhan_goc": true
    },
    "can_cu": [
     "dizziness",
@@ -3474,7 +3726,9 @@
     "loai": "human prescription drug",
     "hop_den": "",
     "chong_chi_dinh": "22152fdb0afd834d",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "Nova Laboratories, Ltd",
+    "nhan_goc": true
    },
    "can_cu": [
     "myelosuppression",
@@ -3503,7 +3757,9 @@
     "loai": "human prescription drug",
     "hop_den": "",
     "chong_chi_dinh": "bc46885b8558b375",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "Salix Pharmaceuticals, Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "renal impairment",
@@ -3527,7 +3783,9 @@
     "chong_chi_dinh": "95defb1a7d8d0f51",
     "ccd_lon": [
      "suy thận"
-    ]
+    ],
+    "hang": "Mylan Pharmaceuticals Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "metabolic acidosis, including diabetic ketoacidosis",
@@ -3560,7 +3818,9 @@
     "ccd_lon": [
      "mang thai",
      "bệnh gan"
-    ]
+    ],
+    "hang": "Medexus Pharma Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "Alcoholism or liver disease",
@@ -3581,17 +3841,19 @@
    ],
    "cau": "rối loạn vận động muộn có thể không hồi phục: tránh dùng quá 12 tuần; chống chỉ định khi tắc ruột, chảy máu hoặc thủng tiêu hoá, u tuỷ thượng thận, động kinh, từng rối loạn vận động muộn; tránh dùng khi từng trầm cảm hoặc có bệnh Parkinson",
    "nhan": {
-    "set_id": "c4828095-94e0-4f71-901c-93837974c658",
-    "ngay": "2026-09-16",
+    "set_id": "797aad80-0597-42f8-99d5-39de180c3b5a",
+    "ngay": "2026-05-18",
     "ten": "metoclopramide",
     "hoat_chat": "metoclopramide",
     "duong_dung": "oral",
     "loai": "human prescription drug",
-    "hop_den": "18fc3e4913bcf44b",
-    "chong_chi_dinh": "28147bfffeddba46",
+    "hop_den": "2df6c0d2b92d9346",
+    "chong_chi_dinh": "9b5c2d13b198c0d6",
     "ccd_lon": [
      "động kinh"
-    ]
+    ],
+    "hang": "ANI Pharmaceuticals, Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "tardive dyskinesia",
@@ -3611,21 +3873,23 @@
    ],
    "cau": "không ngừng đột ngột: có thể gây đau thắt ngực, nhồi máu cơ tim; chống chỉ định khi nhịp chậm nặng, blốc nhĩ thất độ hai, ba, hội chứng nút xoang bệnh lý, sốc tim, suy tim mất bù; thận trọng khi co thắt phế quản",
    "nhan": {
-    "set_id": "ff3eaf6a-5697-4ad9-98c4-86925e6da257",
-    "ngay": "2026-11-24",
+    "set_id": "58441cd3-6043-4bb8-adab-1b32a203bfb2",
+    "ngay": "2026-10-19",
     "ten": "metoprolol succinate",
-    "hoat_chat": "metoprolol succinate",
+    "hoat_chat": "metoprolol succinate er tablets",
     "duong_dung": "oral",
     "loai": "human prescription drug",
     "hop_den": "",
-    "chong_chi_dinh": "88d9f7c5179c77f7",
+    "chong_chi_dinh": "b6eb8e01c8fb9963",
     "ccd_lon": [
      "blốc nhĩ thất",
      "suy tim",
      "nhịp chậm",
      "hội chứng nút xoang",
      "sốc tim"
-    ]
+    ],
+    "hang": "Ascend Laboratories, LLC",
+    "nhan_goc": true
    },
    "can_cu": [
     "abrupt",
@@ -3645,18 +3909,20 @@
    ],
    "cau": "phản ứng khi uống rượu trong lúc dùng và ít nhất ba ngày sau; tăng tác dụng warfarin; co giật, bệnh thần kinh ngoại vi khi dùng kéo dài; chống chỉ định trong ba tháng đầu thai kỳ khi trị trichomonas",
    "nhan": {
-    "set_id": "5cc3fd98-d579-432e-a4b5-b6d5586991a6",
-    "ngay": "2026-08-05",
+    "set_id": "7a235c58-49af-48c2-86c9-d3a876148e6b",
+    "ngay": "2026-12-04",
     "ten": "metronidazole",
     "hoat_chat": "metronidazole",
     "duong_dung": "oral",
     "loai": "human prescription drug",
     "hop_den": "e874ffb3f4aa9096",
-    "chong_chi_dinh": "afe625e03b052305",
+    "chong_chi_dinh": "6ef585bc2875c76c",
     "ccd_lon": [
      "mang thai",
      "bệnh gan"
-    ]
+    ],
+    "hang": "Innogenix, Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "alcohol",
@@ -3674,15 +3940,17 @@
    "ten_khac": [],
    "cau": "tăng huyết áp: đo định kỳ, không khuyến cáo khi tăng huyết áp nặng chưa kiểm soát; bí tiểu khi có tắc đường ra bàng quang; tăng nồng độ thuốc chuyển hoá qua CYP2D6 và digoxin",
    "nhan": {
-    "set_id": "0562af5d-1a1a-4174-be46-ca37f9d2bdbe",
-    "ngay": "2026-11-23",
+    "set_id": "5f102149-ad27-4956-e063-6294a90ac6ad",
+    "ngay": "2026-10-30",
     "ten": "mirabegron",
     "hoat_chat": "mirabegron",
     "duong_dung": "oral",
     "loai": "human prescription drug",
     "hop_den": "",
-    "chong_chi_dinh": "377904214380a2a1",
-    "ccd_lon": []
+    "chong_chi_dinh": "3f912681d08b08d9",
+    "ccd_lon": [],
+    "hang": "AvKARE",
+    "nhan_goc": true
    },
    "can_cu": [
     "blood pressure",
@@ -3699,17 +3967,19 @@
    ],
    "cau": "tăng ý nghĩ tự sát ở người trẻ khi bắt đầu dùng; giảm bạch cầu hạt, xét nghiệm khi sốt hoặc đau họng; buồn ngủ, tăng cân; không dùng cùng thuốc ức chế MAO",
    "nhan": {
-    "set_id": "9135e7db-cba4-4150-a69c-fdf2a347a785",
-    "ngay": "2026-12-17",
+    "set_id": "bb134141-6069-4b86-abac-7783bf5df60d",
+    "ngay": "2026-12-01",
     "ten": "mirtazapine",
     "hoat_chat": "mirtazapine",
     "duong_dung": "oral",
     "loai": "human prescription drug",
-    "hop_den": "c5a9a13263cc5e93",
-    "chong_chi_dinh": "78efc10fbd373f0f",
+    "hop_den": "b530176a6632e9ac",
+    "chong_chi_dinh": "e60393df669df925",
     "ccd_lon": [
      "thuốc ức chế MAO"
-    ]
+    ],
+    "hang": "ANI Pharmaceuticals, Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "suicidal thoughts",
@@ -3725,20 +3995,22 @@
    ],
    "cau": "ức chế hô hấp, lệ thuộc, quá liều; tăng nguy cơ tử vong khi dùng cùng benzodiazepin, rượu; suy thận: khởi đầu liều thấp hơn thường lệ, tăng chậm; táo bón: dự phòng ngay từ đầu; chống chỉ định khi ức chế hô hấp nặng, hen cấp hoặc nặng, tắc ruột, cùng hoặc trong 14 ngày sau thuốc ức chế MAO",
    "nhan": {
-    "set_id": "5422cdac-8073-41fc-8665-ffe9797f5c02",
-    "ngay": "2026-05-01",
+    "set_id": "07593aa4-f2c4-4d6e-b186-ab2a4ecaa38a",
+    "ngay": "2026-11-24",
     "ten": "morphine sulfate",
     "hoat_chat": "morphine sulfate",
     "duong_dung": "oral",
     "loai": "human prescription drug",
-    "hop_den": "d6ac1136e52948a1",
-    "chong_chi_dinh": "d83ded797533a051",
+    "hop_den": "1b1cdd33ab6a6a52",
+    "chong_chi_dinh": "7cbf819fac360ad7",
     "ccd_lon": [
      "thuốc ức chế MAO",
      "hen",
      "ức chế hô hấp",
      "tắc ruột"
-    ]
+    ],
+    "hang": "Ascend Laboratories, LLC",
+    "nhan_goc": true
    },
    "can_cu": [
     "lower than usual dosage",
@@ -3758,15 +4030,17 @@
    "ten_khac": [],
    "cau": "viêm gân, đứt gân, bệnh thần kinh ngoại vi, tác dụng lên thần kinh trung ương, làm nặng nhược cơ; kéo dài QT; tăng nguy cơ phình, bóc tách động mạch chủ; rối loạn đường huyết",
    "nhan": {
-    "set_id": "815d71cf-02de-4190-9bd1-3fdc67ef0f06",
-    "ngay": "2026-11-20",
-    "ten": "moxifloxacin hydrochloride",
-    "hoat_chat": "moxifloxacin hydrochloride",
+    "set_id": "656f582c-ecba-4ec8-9420-9562114d889b",
+    "ngay": "2026-08-17",
+    "ten": "moxifloxacin",
+    "hoat_chat": "moxifloxacin",
     "duong_dung": "oral",
     "loai": "human prescription drug",
-    "hop_den": "4c45fc51173b05f6",
-    "chong_chi_dinh": "dca798fe793b105b",
-    "ccd_lon": []
+    "hop_den": "f87227aeffe6d70f",
+    "chong_chi_dinh": "6ec1c8d4aa0d002d",
+    "ccd_lon": [],
+    "hang": "Chartwell RX, LLC",
+    "nhan_goc": true
    },
    "can_cu": [
     "tendinitis and tendon rupture",
@@ -3793,7 +4067,9 @@
     "loai": "human prescription drug",
     "hop_den": "da06083ae621409c",
     "chong_chi_dinh": "af9955a748b0f416",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "Genentech, Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "pregnancy loss",
@@ -3809,18 +4085,20 @@
    "ten_khac": [],
    "cau": "tăng nguy cơ huyết khối tim mạch và chảy máu, loét, thủng tiêu hoá; chống chỉ định khi từng hen, mày đay do aspirin hoặc thuốc chống viêm khác và quanh mổ bắc cầu mạch vành; tránh dùng khi bệnh thận tiến triển, suy tim nặng và từ khoảng tuần thai 20",
    "nhan": {
-    "set_id": "ee0a80d6-669d-4f1c-b7bb-1ca8f1982a4b",
-    "ngay": "2026-11-12",
+    "set_id": "c1cb9bb9-fbae-5e5c-e053-2995a90a0d21",
+    "ngay": "2026-10-08",
     "ten": "naproxen",
     "hoat_chat": "naproxen",
     "duong_dung": "oral",
     "loai": "human prescription drug",
-    "hop_den": "0e474525695a5562",
-    "chong_chi_dinh": "33e45342b98f7f41",
+    "hop_den": "603abeb40f162c17",
+    "chong_chi_dinh": "b5f618a2e96c71fe",
     "ccd_lon": [
      "hen",
      "quanh mổ bắc cầu"
-    ]
+    ],
+    "hang": "Granules Pharmaceuticals Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "asthma, urticaria",
@@ -3843,7 +4121,9 @@
     "loai": "human prescription drug",
     "hop_den": "021432f9adc6907a",
     "chong_chi_dinh": "88f5f73a018bd356",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "Biogen Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "who have or have had progressive multifocal leukoencephalopathy",
@@ -3870,7 +4150,9 @@
     "loai": "human prescription drug",
     "hop_den": "",
     "chong_chi_dinh": "0829c6f05b86d0ef",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "Pfizer Laboratories Div Pfizer Inc",
+    "nhan_goc": true
    },
    "can_cu": [
     "hypotension",
@@ -3892,7 +4174,9 @@
     "loai": "human prescription drug",
     "hop_den": "",
     "chong_chi_dinh": "16d241dca5c89ec1",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "Boehringer Ingelheim Pharmaceuticals, Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "diarrhea",
@@ -3921,7 +4205,9 @@
     "chong_chi_dinh": "fa0c44e0d5730358",
     "ccd_lon": [
      "bệnh gan"
-    ]
+    ],
+    "hang": "Pfizer Laboratories Div Pfizer Inc",
+    "nhan_goc": true
    },
    "can_cu": [
     "simvastatin",
@@ -3953,7 +4239,9 @@
      "bệnh gan",
      "suy thận",
      "chuyển dạ"
-    ]
+    ],
+    "hang": "Rising Pharma Holdings, Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "60 mL per minute|60 mL/min",
@@ -3975,9 +4263,9 @@
    ],
    "cau": "chống chỉ định dùng cùng sildenafil và thuốc ức chế PDE-5 khác, riociguat, khi sốc, thiếu máu nặng, tăng áp lực nội sọ; có thể gây tụt huyết áp, nhất là khi mất nước; nhức đầu",
    "nhan": {
-    "set_id": "698a46a6-29b5-4763-9442-ec9ad5eea86b",
-    "ngay": "2026-09-29",
-    "ten": "nitroglycerin",
+    "set_id": "fadd07b7-189b-4678-ad0f-bf1e4d3d1300",
+    "ngay": "2025-12-17",
+    "ten": "nitroglycerin lingual",
     "hoat_chat": "nitroglycerin",
     "duong_dung": "oral",
     "loai": "human prescription drug",
@@ -3985,7 +4273,9 @@
     "chong_chi_dinh": "2a22ad7566f9872b",
     "ccd_lon": [
      "sốc tim"
-    ]
+    ],
+    "hang": "Allegis Pharmaceuticals, LLC",
+    "nhan_goc": true
    },
    "can_cu": [
     "Severe anemia",
@@ -4012,7 +4302,9 @@
     "chong_chi_dinh": "6f1fd83973e347c5",
     "ccd_lon": [
      "bệnh gan"
-    ]
+    ],
+    "hang": "Genentech, Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "active HBV infection",
@@ -4036,7 +4328,9 @@
     "loai": "human prescription drug",
     "hop_den": "",
     "chong_chi_dinh": "09bcad8959e48735",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "Novartis Pharmaceuticals Corporation",
+    "nhan_goc": true
    },
    "can_cu": [
     "active HBV infection",
@@ -4061,7 +4355,9 @@
     "loai": "human prescription drug",
     "hop_den": "bbce17c42854051b",
     "chong_chi_dinh": "38b977056594370b",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "H2-Pharma LLC",
+    "nhan_goc": true
    },
    "can_cu": [
     "weight gain",
@@ -4085,7 +4381,9 @@
     "loai": "human prescription drug",
     "hop_den": "aaf8aa6431613871",
     "chong_chi_dinh": "bc1ffb7db6098257",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "Genentech, Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "anaphylaxis",
@@ -4103,17 +4401,19 @@
    ],
    "cau": "dùng lâu: thiếu vitamin B12, hạ magnesi máu, gãy xương, viêm thận kẽ, nhiễm Clostridioides difficile: dùng liều thấp nhất, thời gian ngắn nhất phù hợp với bệnh đang điều trị; tránh dùng cùng clopidogrel; chống chỉ định cùng thuốc có rilpivirin (điều trị HIV)",
    "nhan": {
-    "set_id": "6ea9a6f3-b756-4cdf-b3db-f666a2c17d66",
-    "ngay": "2026-12-04",
+    "set_id": "4b1a6f05-ae3e-4f29-bc2d-8e9f51e5fe3e",
+    "ngay": "2026-12-17",
     "ten": "omeprazole",
     "hoat_chat": "omeprazole",
     "duong_dung": "oral",
     "loai": "human prescription drug",
     "hop_den": "",
-    "chong_chi_dinh": "78b6c7e10e1f4716",
+    "chong_chi_dinh": "a00d789035321497",
     "ccd_lon": [
      "dùng cùng rilpivirin"
-    ]
+    ],
+    "hang": "Chartwell RX, LLC",
+    "nhan_goc": true
    },
    "can_cu": [
     "appropriate to the condition being treated",
@@ -4141,7 +4441,9 @@
     "loai": "human prescription drug",
     "hop_den": "",
     "chong_chi_dinh": "a85cb9bc3f7759cb",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "Novartis Pharmaceuticals Corporation",
+    "nhan_goc": true
    },
    "can_cu": [
     "hyponatremia",
@@ -4158,17 +4460,19 @@
    ],
    "cau": "chống chỉ định khi bí tiểu, ứ đọng dạ dày, tăng nhãn áp góc đóng chưa kiểm soát; có thể gây khô miệng, táo bón; lú lẫn, ảo giác: thận trọng ở người sa sút trí tuệ dùng thuốc ức chế cholinesterase",
    "nhan": {
-    "set_id": "e466d963-469a-4b1c-87f9-2e3e1e9bdf3d",
-    "ngay": "2026-11-02",
-    "ten": "oxybutynin chloride extended release",
+    "set_id": "7c497c6c-2448-2c80-e053-2991aa0ab8c7",
+    "ngay": "2026-07-27",
+    "ten": "oxybutynin chloride",
     "hoat_chat": "oxybutynin chloride",
     "duong_dung": "oral",
     "loai": "human prescription drug",
     "hop_den": "",
-    "chong_chi_dinh": "e51c9f80d123da4e",
+    "chong_chi_dinh": "32b83b59a7b0c450",
     "ccd_lon": [
      "glôcôm"
-    ]
+    ],
+    "hang": "TruPharma LLC",
+    "nhan_goc": true
    },
    "can_cu": [
     "urinary retention",
@@ -4199,7 +4503,9 @@
      "hen",
      "ức chế hô hấp",
      "tắc ruột"
-    ]
+    ],
+    "hang": "KVK-TECH, INC.",
+    "nhan_goc": true
    },
    "can_cu": [
     "respiratory depression",
@@ -4228,7 +4534,9 @@
      "suy tim",
      "bệnh mạch vành, đột quỵ",
      "hội chứng nút xoang"
-    ]
+    ],
+    "hang": "Celgene Corporation",
+    "nhan_goc": true
    },
    "can_cu": [
     "third degree atrioventricular|third-degree",
@@ -4258,7 +4566,9 @@
     "loai": "human otc drug",
     "hop_den": "",
     "chong_chi_dinh": "",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "MARKSANS PHARMA LIMITED",
+    "nhan_goc": true
    },
    "can_cu": [
     "liver damage",
@@ -4273,17 +4583,19 @@
    ],
    "cau": "tăng ý nghĩ tự sát ở người trẻ khi bắt đầu dùng; không dùng cùng hoặc trong 14 ngày sau thuốc ức chế MAO, cùng thioridazin, pimozid; nguy cơ dị tật tim thai trong ba tháng đầu; giảm hiệu quả tamoxifen; ngừng đột ngột dễ có hội chứng cai",
    "nhan": {
-    "set_id": "84417b25-3ee5-4ea8-97bc-8e3dbf5c1aa1",
-    "ngay": "2026-12-10",
+    "set_id": "69699d40-4a64-4337-8664-e4e093437fbf",
+    "ngay": "2026-12-17",
     "ten": "paroxetine",
     "hoat_chat": "paroxetine",
     "duong_dung": "oral",
     "loai": "human prescription drug",
-    "hop_den": "9f6274e3cfb97c46",
-    "chong_chi_dinh": "9c5637c73e531c19",
+    "hop_den": "7ef44d27ca02bb8a",
+    "chong_chi_dinh": "a15ff98e18219b36",
     "ccd_lon": [
      "thuốc ức chế MAO"
-    ]
+    ],
+    "hang": "Chartwell RX, LLC.",
+    "nhan_goc": true
    },
    "can_cu": [
     "within 14 days of stopping, MAOIs",
@@ -4300,8 +4612,8 @@
    "ten_khac": [],
    "cau": "an thần, ức chế hô hấp khi dùng cùng rượu hoặc thuốc an thần; dễ lệ thuộc, ngừng đột ngột có thể co giật; chống chỉ định khi rối loạn chuyển hoá porphyrin, suy gan rõ, bệnh hô hấp có khó thở; gây hại cho thai; làm giảm tác dụng thuốc chống đông và thuốc tránh thai",
    "nhan": {
-    "set_id": "dc66151a-ccc4-48fc-909d-6a135c0182c6",
-    "ngay": "2026-12-01",
+    "set_id": "74428144-fb24-40a5-a670-3b876e2d116c",
+    "ngay": "2026-08-27",
     "ten": "phenobarbital",
     "hoat_chat": "phenobarbital",
     "duong_dung": "oral",
@@ -4310,7 +4622,9 @@
     "chong_chi_dinh": "206f6fac61ade8b2",
     "ccd_lon": [
      "bệnh porphyrin"
-    ]
+    ],
+    "hang": "Chartwell RX, LLC",
+    "nhan_goc": true
    },
    "can_cu": [
     "porphyria",
@@ -4334,7 +4648,9 @@
     "loai": "human prescription drug",
     "hop_den": "",
     "chong_chi_dinh": "de699a6ecae86cd3",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "Mylan Pharmaceuticals Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "HLA-B*1502",
@@ -4349,17 +4665,19 @@
    ],
    "cau": "gây hoặc làm nặng suy tim: chống chỉ định khi suy tim NYHA độ III, IV; có thể gây phù, tăng cân; gãy xương ở nữ; ung thư bàng quang",
    "nhan": {
-    "set_id": "af863b9e-9646-3b1e-e053-2995a90ab93a",
-    "ngay": "2024-07-17",
-    "ten": "pioglitazone",
+    "set_id": "d2ddc491-88a9-4063-9150-443b4fa4330c",
+    "ngay": "2026-12-15",
+    "ten": "actos",
     "hoat_chat": "pioglitazone",
     "duong_dung": "oral",
     "loai": "human prescription drug",
-    "hop_den": "4b0b6f8b22951163",
-    "chong_chi_dinh": "b0977773304c934b",
+    "hop_den": "fab96c05355cabeb",
+    "chong_chi_dinh": "f3edbaa76a009e79",
     "ccd_lon": [
      "suy tim"
-    ]
+    ],
+    "hang": "Takeda Pharmaceuticals America, Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "congestive heart failure",
@@ -4384,7 +4702,9 @@
     "loai": "human prescription drug",
     "hop_den": "",
     "chong_chi_dinh": "bb0d62702441947b",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "Genentech, Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "liver",
@@ -4409,7 +4729,9 @@
     "chong_chi_dinh": "b0b097a9d6bc1938",
     "ccd_lon": [
      "bệnh gan"
-    ]
+    ],
+    "hang": "Mylan Pharmaceuticals Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "rhabdomyolysis",
@@ -4424,15 +4746,17 @@
    ],
    "cau": "ngủ gật đột ngột khi đang làm việc, lái xe; tụt huyết áp tư thế; hành vi thôi thúc như cờ bạc, mua sắm; ảo giác; chỉnh liều khi suy thận",
    "nhan": {
-    "set_id": "f4d97c2e-f447-4cfe-b9d4-852323f0cfb5",
-    "ngay": "2026-03-03",
+    "set_id": "60167d7c-469f-455a-a113-561841af5e59",
+    "ngay": "2026-03-31",
     "ten": "pramipexole dihydrochloride",
     "hoat_chat": "pramipexole dihydrochloride",
     "duong_dung": "oral",
     "loai": "human prescription drug",
     "hop_den": "",
-    "chong_chi_dinh": "2c55655525817a13",
-    "ccd_lon": []
+    "chong_chi_dinh": "22152fdb0afd834d",
+    "ccd_lon": [],
+    "hang": "Torrent Pharmaceuticals Limited",
+    "nhan_goc": true
    },
    "can_cu": [
     "falling asleep",
@@ -4459,7 +4783,9 @@
      "đang chảy máu",
      "bệnh mạch vành, đột quỵ",
      "loét tiêu hoá"
-    ]
+    ],
+    "hang": "Panacea Biotec Limited",
+    "nhan_goc": true
    },
    "can_cu": [
     "prior transient ischemic attack or stroke",
@@ -4472,15 +4798,17 @@
    "ten_khac": [],
    "cau": "ngất do tụt huyết áp tư thế, nhất là liều đầu hoặc khi tăng liều: uống lúc đi ngủ, đứng dậy từ từ; hội chứng mống mắt nhão khi mổ đục thuỷ tinh thể; cương đau dương vật kéo dài",
    "nhan": {
-    "set_id": "5d7dff44-84b1-4044-bc5a-c76ea11dd5a3",
-    "ngay": "2026-11-06",
+    "set_id": "d01b8927-a422-43b3-89de-088506fdee3c",
+    "ngay": "2026-10-08",
     "ten": "prazosin hydrochloride",
     "hoat_chat": "prazosin hydrochloride",
     "duong_dung": "oral",
     "loai": "human prescription drug",
     "hop_den": "",
     "chong_chi_dinh": "9cfccc863fa8aa56",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "Granules Pharmaceuticals Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "syncope",
@@ -4496,15 +4824,17 @@
    ],
    "cau": "ngừng đột ngột sau đợt dùng kéo dài có thể gây suy thượng thận; dùng lâu dễ nhiễm khuẩn, loãng xương, tăng đường huyết, tăng huyết áp, đục thuỷ tinh thể; chống chỉ định khi nhiễm nấm toàn thân",
    "nhan": {
-    "set_id": "35f0b197-c3ae-445a-8da7-9ffcd4472e05",
-    "ngay": "2026-01-23",
+    "set_id": "4f83514d-5342-4748-a0d3-b0306ca303c8",
+    "ngay": "2026-09-02",
     "ten": "prednisolone",
-    "hoat_chat": "prednisolone",
+    "hoat_chat": "prednisolone oral",
     "duong_dung": "oral",
     "loai": "human prescription drug",
     "hop_den": "",
     "chong_chi_dinh": "9839e5d5362b5d9d",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "TRUPHARMA, LLC",
+    "nhan_goc": true
    },
    "can_cu": [
     "adrenocortical insufficiency",
@@ -4520,15 +4850,17 @@
    ],
    "cau": "ngừng đột ngột sau đợt dùng kéo dài có thể gây suy thượng thận; dùng lâu dễ nhiễm khuẩn, loãng xương, tăng đường huyết, tăng huyết áp, đục thuỷ tinh thể; chống chỉ định khi nhiễm nấm toàn thân",
    "nhan": {
-    "set_id": "5218e88b-468b-4d60-ab7e-78cca632b23a",
-    "ngay": "2026-12-17",
+    "set_id": "36631112-3abb-4003-886b-9fe6d9cbe2cc",
+    "ngay": "2026-12-03",
     "ten": "prednisone",
     "hoat_chat": "prednisone",
     "duong_dung": "oral",
     "loai": "human prescription drug",
     "hop_den": "",
-    "chong_chi_dinh": "16b17b6284cda10d",
-    "ccd_lon": []
+    "chong_chi_dinh": "d723cc09da9b5bbf",
+    "ccd_lon": [],
+    "hang": "Chartwell RX, LLC",
+    "nhan_goc": true
    },
    "can_cu": [
     "adrenocortical insufficiency",
@@ -4550,7 +4882,9 @@
     "loai": "human prescription drug",
     "hop_den": "",
     "chong_chi_dinh": "a7588d79e71b57ed",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "MARKSANS PHARMA LIMITED",
+    "nhan_goc": true
    },
    "can_cu": [
     "respiratory depression",
@@ -4572,7 +4906,9 @@
     "loai": "human prescription drug",
     "hop_den": "",
     "chong_chi_dinh": "d0a8531b76fa3f58",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "Rising Pharma Holdings, Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "acute gouty attack|acute gout",
@@ -4588,8 +4924,8 @@
    "ten_khac": [],
    "cau": "không ngừng đột ngột: có thể gây đau thắt ngực, nhồi máu cơ tim; chống chỉ định khi hen phế quản, nhịp chậm, blốc nhĩ thất, sốc tim; che dấu hạ đường huyết",
    "nhan": {
-    "set_id": "360de855-b8be-409f-9ca6-d0a0368af174",
-    "ngay": "2026-12-18",
+    "set_id": "0d74bb04-8227-4afa-b523-ce1556150e07",
+    "ngay": "2026-08-26",
     "ten": "propranolol hydrochloride",
     "hoat_chat": "propranolol hydrochloride",
     "duong_dung": "oral",
@@ -4600,7 +4936,9 @@
      "hen",
      "nhịp chậm",
      "sốc tim"
-    ]
+    ],
+    "hang": "Par Health USA, LLC",
+    "nhan_goc": true
    },
    "can_cu": [
     "abrupt",
@@ -4618,15 +4956,17 @@
    ],
    "cau": "tổn thương gan nặng, suy gan cấp có thể tử vong: ngừng ngay khi nghi; giảm bạch cầu hạt: xét nghiệm công thức máu khi sốt, đau họng; ưu tiên hơn thiamazol khi điều trị trong hoặc ngay trước ba tháng đầu thai kỳ",
    "nhan": {
-    "set_id": "d819e532-09ac-434a-84a6-636c4204c7aa",
-    "ngay": "2026-08-27",
+    "set_id": "b0c23a2c-b250-4c0d-9b2a-c1483faa2ca0",
+    "ngay": "2026-08-25",
     "ten": "propylthiouracil",
     "hoat_chat": "propylthiouracil",
     "duong_dung": "oral",
     "loai": "human prescription drug",
     "hop_den": "5176e7410d700881",
     "chong_chi_dinh": "c13f47b9461d1c25",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "Par Health USA, LLC",
+    "nhan_goc": true
    },
    "can_cu": [
     "severe liver injury",
@@ -4650,7 +4990,9 @@
     "loai": "human prescription drug",
     "hop_den": "",
     "chong_chi_dinh": "5a003e3cca8449e7",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "ANI Pharmaceuticals, Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "severe hepatic damage",
@@ -4673,7 +5015,9 @@
     "loai": "human prescription drug",
     "hop_den": "7963bdc576193cf6",
     "chong_chi_dinh": "e2c3ef842bf12340",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "H2-Pharma, LLC",
+    "nhan_goc": true
    },
    "can_cu": [
     "dementia-related psychosis",
@@ -4691,18 +5035,20 @@
    ],
    "cau": "tăng huyết khối tĩnh mạch sâu, thuyên tắc phổi và tử vong do đột quỵ: chống chỉ định khi đang hoặc từng huyết khối tĩnh mạch, mang thai; ngừng ít nhất 72 giờ trước khi bất động kéo dài; bốc hoả",
    "nhan": {
-    "set_id": "7e4bfee5-fefc-4115-9bdb-222eccefca83",
-    "ngay": "2024-10-31",
+    "set_id": "3798c70b-a4b0-4811-9788-e4c9cff47ebe",
+    "ngay": "2026-04-14",
     "ten": "raloxifene hydrochloride",
     "hoat_chat": "raloxifene hydrochloride",
     "duong_dung": "oral",
     "loai": "human prescription drug",
-    "hop_den": "c33b9ed137801537",
-    "chong_chi_dinh": "126e50a785294b08",
+    "hop_den": "8916f68fcc51b689",
+    "chong_chi_dinh": "3b6bd20198641611",
     "ccd_lon": [
      "mang thai",
      "huyết khối"
-    ]
+    ],
+    "hang": "Amneal Pharmaceuticals LLC",
+    "nhan_goc": true
    },
    "can_cu": [
     "deep vein thrombosis",
@@ -4728,7 +5074,9 @@
     "chong_chi_dinh": "1f0a14c9724671fa",
     "ccd_lon": [
      "từng phù mạch"
-    ]
+    ],
+    "hang": "Takeda Pharmaceuticals America, Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "fluvoxamine",
@@ -4754,7 +5102,9 @@
     "chong_chi_dinh": "26ca01d5431ee0c6",
     "ccd_lon": [
      "bệnh gan"
-    ]
+    ],
+    "hang": "SunGen Pharma LLC",
+    "nhan_goc": true
    },
    "can_cu": [
     "QT",
@@ -4779,7 +5129,9 @@
     "loai": "human prescription drug",
     "hop_den": "",
     "chong_chi_dinh": "393afe46643cbf39",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "Madrigal Pharmaceuticals, Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "hepatotoxicity",
@@ -4795,15 +5147,17 @@
    ],
    "cau": "cảm ứng enzym mạnh làm mất tác dụng nhiều thuốc: thuốc chống đông, tránh thai, kháng virus; độc gan; làm nước tiểu, mồ hôi, nước mắt đổi màu; chống chỉ định dùng cùng saquinavir có ritonavir",
    "nhan": {
-    "set_id": "50f706f9-5003-4e15-bece-85b6213b1f5c",
-    "ngay": "2026-09-23",
+    "set_id": "b56004f0-f23d-47f6-80c7-39884fccbccc",
+    "ngay": "2026-02-11",
     "ten": "rifampin",
     "hoat_chat": "rifampin",
     "duong_dung": "oral",
     "loai": "human prescription drug",
     "hop_den": "",
-    "chong_chi_dinh": "f3a73b2b3f5b815e",
-    "ccd_lon": []
+    "chong_chi_dinh": "88ebd632f1f0e40c",
+    "ccd_lon": [],
+    "hang": "Lupin Pharmaceuticals, Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "enzyme",
@@ -4830,7 +5184,9 @@
     "loai": "human prescription drug",
     "hop_den": "",
     "chong_chi_dinh": "466763a8d4954c1e",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "Pfizer Laboratories Div Pfizer Inc",
+    "nhan_goc": true
    },
    "can_cu": [
     "hypersensitivity",
@@ -4859,7 +5215,9 @@
     "chong_chi_dinh": "ebf49e4200b5a51e",
     "ccd_lon": [
      "hạ calci máu"
-    ]
+    ],
+    "hang": "Mylan Pharmaceuticals, Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "Inability to stand or sit upright for at least 30 minutes",
@@ -4886,7 +5244,9 @@
     "loai": "human prescription drug",
     "hop_den": "aa44d5160725b781",
     "chong_chi_dinh": "2527e03a05570087",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "Janssen Pharmaceuticals, Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "elderly patients with dementia-related psychosis",
@@ -4910,7 +5270,9 @@
     "loai": "human prescription drug",
     "hop_den": "0f8b2b5cb4c110b5",
     "chong_chi_dinh": "1dc83b675f34d607",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "AbbVie Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "CYP3A",
@@ -4935,7 +5297,9 @@
     "loai": "human prescription drug",
     "hop_den": "12cdb8b1e0b45867",
     "chong_chi_dinh": "4596a3862c76f69e",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "Genentech, Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "infusion-related reactions",
@@ -4950,17 +5314,19 @@
    "ten_khac": [],
    "cau": "chống chỉ định khi đang chảy máu; ngừng thuốc sớm làm tăng huyết khối; có thể tụ máu cột sống khi gây tê tuỷ sống; không khuyến cáo cho người có van tim cơ học hoặc hội chứng kháng phospholipid dương tính cả ba xét nghiệm",
    "nhan": {
-    "set_id": "d0e105f6-28f3-45ee-83bd-7d458835242b",
-    "ngay": "2026-12-04",
+    "set_id": "10db92f9-2300-4a80-836b-673e1ae91610",
+    "ngay": "2026-09-10",
     "ten": "xarelto",
     "hoat_chat": "rivaroxaban",
     "duong_dung": "oral",
     "loai": "human prescription drug",
-    "hop_den": "3fa7bcee395aaf6a",
-    "chong_chi_dinh": "ef7a8085e57b9889",
+    "hop_den": "3d6e328201da4847",
+    "chong_chi_dinh": "e4fa896b14c251a1",
     "ccd_lon": [
      "đang chảy máu"
-    ]
+    ],
+    "hang": "Janssen Pharmaceuticals, Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "premature discontinuation",
@@ -4974,19 +5340,21 @@
    "ten_khac": [],
    "cau": "chống chỉ định khi bệnh mạch vành, mạch ngoại vi, thiếu máu cục bộ ruột, từng đột quỵ, thiếu máu não thoáng qua, migraine liệt nửa người, tăng huyết áp chưa kiểm soát; không dùng cùng hoặc trong 2 tuần sau thuốc ức chế MAO-A; cách triptan khác, ergotamin 24 giờ; propranolol làm tăng nồng độ thuốc",
    "nhan": {
-    "set_id": "f000d96c-42a0-4aac-96ca-8cef289979ce",
-    "ngay": "2025-11-26",
-    "ten": "rizatriptan",
-    "hoat_chat": "rizatriptan",
+    "set_id": "07e66554-bc85-4853-9f40-1249617630a9",
+    "ngay": "2026-11-30",
+    "ten": "rizatriptan benzoate",
+    "hoat_chat": "rizatriptan benzoate",
     "duong_dung": "oral",
     "loai": "human prescription drug",
     "hop_den": "",
-    "chong_chi_dinh": "24b40adfb32dedf6",
+    "chong_chi_dinh": "a56e622bcc13dcaa",
     "ccd_lon": [
      "bệnh mạch vành, đột quỵ",
      "tăng huyết áp nặng",
      "thiếu máu cục bộ ruột"
-    ]
+    ],
+    "hang": "Ascend Laboratories, LLC",
+    "nhan_goc": true
    },
    "can_cu": [
     "peripheral vascular disease",
@@ -5016,7 +5384,9 @@
     "chong_chi_dinh": "6e8ffc880395cb50",
     "ccd_lon": [
      "hạ calci máu"
-    ]
+    ],
+    "hang": "Amgen, Inc",
+    "nhan_goc": true
    },
    "can_cu": [
     "myocardial infarction, stroke, and cardiovascular death",
@@ -5041,7 +5411,9 @@
     "chong_chi_dinh": "e403754d9cf4cb92",
     "ccd_lon": [
      "bệnh gan"
-    ]
+    ],
+    "hang": "Accord Healthcare Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "rhabdomyolysis",
@@ -5071,7 +5443,9 @@
     "chong_chi_dinh": "e2e4a7f1a6a6ed7f",
     "ccd_lon": [
      "từng phù mạch"
-    ]
+    ],
+    "hang": "Novartis Pharmaceuticals Corporation",
+    "nhan_goc": true
    },
    "can_cu": [
     "angioedema",
@@ -5100,7 +5474,9 @@
     "loai": "human prescription drug",
     "hop_den": "",
     "chong_chi_dinh": "b3c6da0b87ca9ae8",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "American Regent, Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "anaphyla",
@@ -5124,7 +5500,9 @@
     "loai": "human prescription drug",
     "hop_den": "",
     "chong_chi_dinh": "373c8b39cd8191bd",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "Novartis Pharmaceuticals Corporation",
+    "nhan_goc": true
    },
    "can_cu": [
     "infections",
@@ -5141,15 +5519,17 @@
    ],
    "cau": "chống chỉ định khi bản thân hoặc gia đình có ung thư tuyến giáp thể tuỷ, hội chứng MEN 2; có thể gây viêm tuỵ, bệnh túi mật, mất nước gây tổn thương thận cấp; biến chứng võng mạc đái tháo đường",
    "nhan": {
-    "set_id": "42bdd912-2393-44c4-b7e0-47672ca28991",
-    "ngay": "2026-07-30",
+    "set_id": "adec4fd2-6858-4c99-91d4-531f5f2a2d79",
+    "ngay": "2026-06-01",
     "ten": "ozempic",
     "hoat_chat": "semaglutide",
     "duong_dung": "subcutaneous",
     "loai": "human prescription drug",
     "hop_den": "12c02bb8eb6e5dee",
     "chong_chi_dinh": "6055cdf0b4ae4de9",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "Novo Nordisk",
+    "nhan_goc": true
    },
    "can_cu": [
     "medullary thyroid carcinoma",
@@ -5167,17 +5547,19 @@
    ],
    "cau": "tăng ý nghĩ tự sát ở người trẻ khi bắt đầu dùng; hội chứng serotonin: không dùng cùng hoặc trong 14 ngày sau thuốc ức chế MAO; không dùng cùng pimozid; tăng chảy máu khi dùng cùng aspirin, thuốc chống viêm, chống đông; hạ natri máu; ngừng phải giảm dần",
    "nhan": {
-    "set_id": "a7854be8-c5c0-47e3-9b7f-a5134393045c",
-    "ngay": "2026-09-22",
-    "ten": "sertraline",
-    "hoat_chat": "sertraline",
+    "set_id": "c9e89324-0834-4434-8168-b4f2fa1e0a08",
+    "ngay": "2026-12-09",
+    "ten": "sertraline hydrochloride",
+    "hoat_chat": "sertraline hydrochloride",
     "duong_dung": "oral",
     "loai": "human prescription drug",
-    "hop_den": "a3435e19af047874",
-    "chong_chi_dinh": "fb6b106474e8578d",
+    "hop_den": "8f286c5ba0884c31",
+    "chong_chi_dinh": "e45608c82a9fc2bd",
     "ccd_lon": [
      "thuốc ức chế MAO"
-    ]
+    ],
+    "hang": "TRUPHARMA, LLC",
+    "nhan_goc": true
    },
    "can_cu": [
     "within 14 days of stopping, MAOIs",
@@ -5226,8 +5608,8 @@
    "ten_khac": [],
    "cau": "viêm tuỵ cấp: ngừng khi nghi; suy tim ở nhóm thuốc này; đau khớp nặng, bọng nước dạng pemphigus; chỉnh liều theo mức lọc cầu thận; hạ đường huyết khi dùng cùng insulin, sulfonylurea",
    "nhan": {
-    "set_id": "39253ddd-0245-43b1-ad28-d5923983afb4",
-    "ngay": "2026-11-24",
+    "set_id": "f85a48d0-0407-4c50-b0fa-7673a160bf01",
+    "ngay": "2024-11-14",
     "ten": "januvia",
     "hoat_chat": "sitagliptin",
     "duong_dung": "oral",
@@ -5236,7 +5618,9 @@
     "chong_chi_dinh": "0855dabe44789ae2",
     "ccd_lon": [
      "từng phù mạch"
-    ]
+    ],
+    "hang": "Merck Sharp & Dohme LLC",
+    "nhan_goc": true
    },
    "can_cu": [
     "pancreatitis",
@@ -5266,7 +5650,9 @@
     "chong_chi_dinh": "46c6ed996b21b8b3",
     "ccd_lon": [
      "glôcôm"
-    ]
+    ],
+    "hang": "Bostal LLC",
+    "nhan_goc": true
    },
    "can_cu": [
     "urinary retention",
@@ -5282,8 +5668,8 @@
    "ten_khac": [],
    "cau": "xoắn đỉnh do kéo dài QT: khởi trị nơi có theo dõi điện tim và hồi sức; chống chỉ định khi QT dài, nhịp chậm, hội chứng nút xoang bệnh lý, sốc tim, blốc nhĩ thất độ hai và độ ba chưa có máy tạo nhịp, hen, suy tim mất bù, kali dưới 4 mEq/L; chỉnh liều theo độ thanh thải creatinin",
    "nhan": {
-    "set_id": "27c73b70-99e8-40e8-8aa9-36d3addd3bb4",
-    "ngay": "2026-12-11",
+    "set_id": "1a56c82e-7ecd-43b0-2899-f89e47adf7db",
+    "ngay": "2026-09-17",
     "ten": "sotalol hydrochloride",
     "hoat_chat": "sotalol hydrochloride",
     "duong_dung": "oral",
@@ -5297,7 +5683,9 @@
      "nhịp chậm",
      "hội chứng nút xoang",
      "sốc tim"
-    ]
+    ],
+    "hang": "Apotex Corp.",
+    "nhan_goc": true
    },
    "can_cu": [
     "torsade",
@@ -5329,7 +5717,9 @@
     "chong_chi_dinh": "027fea427461809b",
     "ccd_lon": [
      "tăng kali máu"
-    ]
+    ],
+    "hang": "Pfizer Laboratories Div Pfizer Inc",
+    "nhan_goc": true
    },
    "can_cu": [
     "eplerenone",
@@ -5355,7 +5745,9 @@
     "loai": "human prescription drug",
     "hop_den": "",
     "chong_chi_dinh": "d0d12aa8801e7070",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "ANI Pharmaceuticals, Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "aluminum",
@@ -5373,17 +5765,19 @@
    ],
    "cau": "chống chỉ định khi dị ứng sulfonamid, salicylat, bệnh porphyrin, tắc ruột hoặc tắc đường tiểu; có thể gây suy tuỷ, tổn thương gan, ban da nặng: xét nghiệm công thức máu, men gan; giảm tinh trùng có hồi phục; tan máu khi thiếu G6PD",
    "nhan": {
-    "set_id": "88441a9f-b4f9-455d-a355-46fb30699a7b",
-    "ngay": "2026-11-12",
+    "set_id": "257cee60-b68f-4c2b-b57d-8e4d73d17e09",
+    "ngay": "2026-10-30",
     "ten": "sulfasalazine",
     "hoat_chat": "sulfasalazine",
     "duong_dung": "oral",
     "loai": "human prescription drug",
     "hop_den": "",
-    "chong_chi_dinh": "0c43b9b3ae37b32e",
+    "chong_chi_dinh": "fbec0ca4ebedef83",
     "ccd_lon": [
      "bệnh porphyrin"
-    ]
+    ],
+    "hang": "Mylan Pharmaceuticals Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "sulfonamides",
@@ -5414,7 +5808,9 @@
      "bệnh mạch vành, đột quỵ",
      "tăng huyết áp nặng",
      "thiếu máu cục bộ ruột"
-    ]
+    ],
+    "hang": "GlaxoSmithKline LLC",
+    "nhan_goc": true
    },
    "can_cu": [
     "peripheral vascular disease",
@@ -5444,7 +5840,9 @@
     "loai": "human prescription drug",
     "hop_den": "",
     "chong_chi_dinh": "a11b9c305d658d76",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "Merck Sharp & Dohme LLC",
+    "nhan_goc": true
    },
    "can_cu": [
     "narcolepsy",
@@ -5467,7 +5865,9 @@
     "loai": "human prescription drug",
     "hop_den": "369f764d708091c6",
     "chong_chi_dinh": "b637cff82affa21c",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "Stellon Biotech Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "serious infections",
@@ -5484,17 +5884,17 @@
    "ten_khac": [],
    "cau": "tăng nguy cơ ung thư nội mạc tử cung, đột quỵ, thuyên tắc phổi: ra máu âm đạo bất thường phải khám ngay; gây hại cho thai; dùng để dự phòng ung thư vú thì chống chỉ định khi từng huyết khối tĩnh mạch sâu, thuyên tắc phổi hoặc cần thuốc chống đông kiểu warfarin",
    "nhan": {
-    "set_id": "509f8ba3-214d-aec8-e063-6294a90af498",
-    "ngay": "2026-04-30",
+    "set_id": "9b8a4211-120f-4981-ad69-928accb97637",
+    "ngay": "2025-12-01",
     "ten": "tamoxifen citrate",
     "hoat_chat": "tamoxifen citrate",
     "duong_dung": "oral",
     "loai": "human prescription drug",
-    "hop_den": "e59b939496d5ace2",
-    "chong_chi_dinh": "94e8d888165a4c7f",
-    "ccd_lon": [
-     "huyết khối"
-    ]
+    "hop_den": "21a6dd070024a943",
+    "chong_chi_dinh": "6fd235e78f6e57af",
+    "ccd_lon": [],
+    "hang": "Actavis Pharma, Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "coumarin-type anticoagulant therapy",
@@ -5524,7 +5924,9 @@
     "loai": "human prescription drug",
     "hop_den": "",
     "chong_chi_dinh": "bca7f6388369ee13",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "Chartwell RX, LLC",
+    "nhan_goc": true
    },
    "can_cu": [
     "orthostasis|orthostatic",
@@ -5550,7 +5952,9 @@
     "ccd_lon": [
      "đang chảy máu",
      "tăng huyết áp nặng"
-    ]
+    ],
+    "hang": "Genentech, Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "bleeding",
@@ -5575,7 +5979,9 @@
     "loai": "human prescription drug",
     "hop_den": "03906c1e4d245354",
     "chong_chi_dinh": "0267b8f766510981",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "Gilead Sciences, Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "exacerbations of hepatitis",
@@ -5603,7 +6009,9 @@
     "ccd_lon": [
      "mang thai",
      "bệnh gan"
-    ]
+    ],
+    "hang": "Genzyme Corporation",
+    "nhan_goc": true
    },
    "can_cu": [
     "pre-existing acute or chronic liver disease",
@@ -5630,7 +6038,9 @@
     "loai": "human prescription drug",
     "hop_den": "",
     "chong_chi_dinh": "004af82d077aa18b",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "Alvogen, Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "osteosarcoma",
@@ -5657,7 +6067,9 @@
     "ccd_lon": [
      "đang chảy máu",
      "loét tiêu hoá"
-    ]
+    ],
+    "hang": "Ascend Laboratories, LLC",
+    "nhan_goc": true
    },
    "can_cu": [
     "history of intracranial hemorrhage",
@@ -5679,7 +6091,9 @@
     "loai": "human prescription drug",
     "hop_den": "",
     "chong_chi_dinh": "aaaea4adbbb58021",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "Boehringer Ingelheim Pharmaceuticals, Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "acute",
@@ -5706,7 +6120,9 @@
     "chong_chi_dinh": "cf20b59f693860f0",
     "ccd_lon": [
      "ung thư tuyến giáp thể tuỷ"
-    ]
+    ],
+    "hang": "Eli Lilly and Company",
+    "nhan_goc": true
    },
    "can_cu": [
     "medullary thyroid carcinoma",
@@ -5732,7 +6148,9 @@
     "loai": "human prescription drug",
     "hop_den": "",
     "chong_chi_dinh": "2b921b610bac38b5",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "Ascend Laboratories, LLC",
+    "nhan_goc": true
    },
    "can_cu": [
     "hypotension",
@@ -5756,7 +6174,9 @@
     "loai": "human prescription drug",
     "hop_den": "21ea2b4897ca7ccb",
     "chong_chi_dinh": "0a723aa1af2b5d96",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "Genentech, Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "serious infections",
@@ -5781,7 +6201,9 @@
     "loai": "human prescription drug",
     "hop_den": "26dcc9d935023ad9",
     "chong_chi_dinh": "0267b8f766510981",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "U.S. Pharmaceuticals",
+    "nhan_goc": true
    },
    "can_cu": [
     "serious infections",
@@ -5800,15 +6222,17 @@
    ],
    "cau": "cận thị cấp kèm tăng nhãn áp góc đóng, toan chuyển hoá, sỏi thận, giảm nhận thức; gây dị tật môi vòm và thai nhỏ: phụ nữ có thể mang thai phải tránh thai hiệu quả, mà thuốc có thể làm giảm tác dụng thuốc tránh thai",
    "nhan": {
-    "set_id": "44095c2b-2e90-45d2-ab45-d0961c41550d",
-    "ngay": "2026-12-09",
+    "set_id": "d55b13c0-58f4-454f-b722-34410dbad5e4",
+    "ngay": "2026-12-08",
     "ten": "topiramate",
     "hoat_chat": "topiramate",
     "duong_dung": "oral",
     "loai": "human prescription drug",
     "hop_den": "",
-    "chong_chi_dinh": "dea83ba40f87f978",
-    "ccd_lon": []
+    "chong_chi_dinh": "99c3ae9defbf95b8",
+    "ccd_lon": [],
+    "hang": "AiPing Pharmaceutical, Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "decreased contraceptive efficacy",
@@ -5837,7 +6261,9 @@
      "ức chế hô hấp",
      "tắc ruột",
      "sau cắt amidan ở trẻ"
-    ]
+    ],
+    "hang": "Unichem Pharmaceuticals (USA), Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "within the last 14 days",
@@ -5859,17 +6285,19 @@
    ],
    "cau": "tăng ý nghĩ tự sát ở người trẻ; hạ huyết áp tư thế, ngất; kéo dài QT; cương đau dương vật kéo dài phải đi cấp cứu; không dùng cùng thuốc ức chế MAO",
    "nhan": {
-    "set_id": "602d3866-7ff4-71aa-e063-6294a90a9521",
-    "ngay": "2026-11-13",
-    "ten": "trazodone hcl",
-    "hoat_chat": "trazodone hcl",
+    "set_id": "5bc5f266-6c0e-4b9a-b6e0-ea694928b948",
+    "ngay": "2026-12-09",
+    "ten": "trazodone hydrochloride",
+    "hoat_chat": "trazodone hydrochloride",
     "duong_dung": "oral",
     "loai": "human prescription drug",
-    "hop_den": "474cc912bf866c57",
-    "chong_chi_dinh": "f211642a734d548b",
+    "hop_den": "569bc460db89f3ee",
+    "chong_chi_dinh": "dda0dc8c1de3f39c",
     "ccd_lon": [
      "thuốc ức chế MAO"
-    ]
+    ],
+    "hang": "Granules Pharmaceuticals Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "suicidal thoughts",
@@ -5891,7 +6319,9 @@
     "loai": "human prescription drug",
     "hop_den": "c8cb8cb42b93fff2",
     "chong_chi_dinh": "7d060330d0c198e6",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "AbbVie Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "serious infections",
@@ -5916,7 +6346,9 @@
     "loai": "human prescription drug",
     "hop_den": "",
     "chong_chi_dinh": "bcad614ed1903dab",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "Janssen Biotech, Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "infections",
@@ -5934,15 +6366,17 @@
    ],
    "cau": "suy thận cấp, kích thích, lú lẫn, ảo giác, nhất là người cao tuổi hoặc suy thận: chỉnh liều theo độ thanh thải creatinin, uống đủ nước",
    "nhan": {
-    "set_id": "8d367c6f-0855-487a-b867-4b493382ef79",
-    "ngay": "2026-12-11",
+    "set_id": "e59f15d0-c32a-4848-bdd5-fc2542e561c0",
+    "ngay": "2026-12-03",
     "ten": "valacyclovir",
     "hoat_chat": "valacyclovir",
     "duong_dung": "oral",
     "loai": "human prescription drug",
     "hop_den": "",
-    "chong_chi_dinh": "f20ed0526ed6402c",
-    "ccd_lon": []
+    "chong_chi_dinh": "ad311dd2236507d3",
+    "ccd_lon": [],
+    "hang": "Chartwell RX, LLC",
+    "nhan_goc": true
    },
    "can_cu": [
     "acute renal failure",
@@ -5961,18 +6395,20 @@
    ],
    "cau": "độc gan có thể tử vong, viêm tuỵ, dị tật ống thần kinh và giảm IQ ở con; chống chỉ định khi bệnh gan, rối loạn chu trình ure, bệnh ty thể do đột biến POLG, và để dự phòng migraine cho phụ nữ mang thai hoặc có thể mang thai mà không tránh thai hiệu quả",
    "nhan": {
-    "set_id": "1004e77e-b572-4d39-8ddd-5325612dad7b",
-    "ngay": "2026-12-10",
+    "set_id": "6316061c-9758-4f38-9cb2-7ca833dd20bf",
+    "ngay": "2026-11-25",
     "ten": "divalproex sodium",
     "hoat_chat": "divalproex sodium",
     "duong_dung": "oral",
     "loai": "human prescription drug",
-    "hop_den": "1e2081ab51d8eeae",
-    "chong_chi_dinh": "f09e0c9ec86d8ca2",
+    "hop_den": "dadd7abcccfd9733",
+    "chong_chi_dinh": "cfa95dc1d5892719",
     "ccd_lon": [
      "mang thai",
      "bệnh gan"
-    ]
+    ],
+    "hang": "Rising Pharma Holdings, Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "hepatic disease or significant hepatic dysfunction",
@@ -5998,7 +6434,9 @@
     "loai": "human prescription drug",
     "hop_den": "fccea40028a6d799",
     "chong_chi_dinh": "83eb8ad82b217940",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "Torrent Pharmaceuticals Limited",
+    "nhan_goc": true
    },
    "can_cu": [
     "fetal toxicity",
@@ -6023,7 +6461,9 @@
     "loai": "human prescription drug",
     "hop_den": "",
     "chong_chi_dinh": "8db4701ec35640e4",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "Apotex Corp",
+    "nhan_goc": true
    },
    "can_cu": [
     "nausea",
@@ -6047,7 +6487,9 @@
     "loai": "human prescription drug",
     "hop_den": "",
     "chong_chi_dinh": "f977aeac0aafb2e4",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "Takeda Pharmaceuticals America, Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "infusion-related|hypersensitivity",
@@ -6063,17 +6505,19 @@
    ],
    "cau": "tăng ý nghĩ tự sát ở người trẻ khi bắt đầu dùng; tăng huyết áp, phải kiểm soát huyết áp trước và đo đều; không dùng cùng thuốc ức chế MAO; ngừng phải giảm dần",
    "nhan": {
-    "set_id": "1ce5786e-22e6-4afa-8052-6eababc6aa4e",
-    "ngay": "2026-12-08",
-    "ten": "venlafaxine",
-    "hoat_chat": "venlafaxine",
+    "set_id": "38fd2c97-cd30-2f7d-e054-00144ff8d46c",
+    "ngay": "2026-12-14",
+    "ten": "venlafaxine hydrochloride",
+    "hoat_chat": "venlafaxine hydrochloride",
     "duong_dung": "oral",
     "loai": "human prescription drug",
-    "hop_den": "6199af403bb0ae6e",
-    "chong_chi_dinh": "a8c9f763f9d87f19",
+    "hop_den": "671cc8d536e03102",
+    "chong_chi_dinh": "f1c0025ba3c3c32e",
     "ccd_lon": [
      "thuốc ức chế MAO"
-    ]
+    ],
+    "hang": "Yaopharma Co., Ltd.",
+    "nhan_goc": true
    },
    "can_cu": [
     "suicidal thoughts",
@@ -6099,7 +6543,9 @@
      "blốc nhĩ thất",
      "hội chứng nút xoang",
      "sốc tim"
-    ]
+    ],
+    "hang": "Chartwell RX, LLC",
+    "nhan_goc": true
    },
    "can_cu": [
     "accessory bypass tract",
@@ -6128,7 +6574,9 @@
     "chong_chi_dinh": "b06398e5d46f57d3",
     "ccd_lon": [
      "mang thai"
-    ]
+    ],
+    "hang": "Merck Sharp & Dohme LLC",
+    "nhan_goc": true
    },
    "can_cu": [
     "contraindicated in pregnancy",
@@ -6160,7 +6608,9 @@
     "ccd_lon": [
      "hen",
      "dị ứng protein sữa"
-    ]
+    ],
+    "hang": "GlaxoSmithKline LLC",
+    "nhan_goc": true
    },
    "can_cu": [
     "tachycardia",
@@ -6188,7 +6638,9 @@
     "loai": "human prescription drug",
     "hop_den": "c8f6f1073f9b3c82",
     "chong_chi_dinh": "615280322a4bf4a0",
-    "ccd_lon": []
+    "ccd_lon": [],
+    "hang": "Aurinia Pharma U.S., Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "nephrotoxicity",
@@ -6215,7 +6667,9 @@
     "chong_chi_dinh": "47b0c58dacb7f714",
     "ccd_lon": [
      "dùng cùng rilpivirin"
-    ]
+    ],
+    "hang": "Phathom Pharmaceuticals Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "rilpivirine",
@@ -6231,8 +6685,8 @@
    "ten_khac": [],
    "cau": "chảy máu nặng có thể tử vong, phải theo dõi INR đều và rà thuốc, thức ăn tương tác; chống chỉ định khi đang chảy máu hoặc có xu hướng chảy máu, mới mổ thần kinh trung ương hoặc mắt, tăng huyết áp ác tính, khó tuân thủ mà không ai giám sát, mang thai trừ người có van tim cơ học",
    "nhan": {
-    "set_id": "694e258d-86bd-440c-870b-a7d27fb1c467",
-    "ngay": "2026-12-18",
+    "set_id": "ba8b4ead-d080-91e7-e053-2995a90a82fe",
+    "ngay": "2026-12-08",
     "ten": "warfarin sodium",
     "hoat_chat": "warfarin sodium",
     "duong_dung": "oral",
@@ -6243,7 +6697,9 @@
      "mang thai",
      "đang chảy máu",
      "tăng huyết áp nặng"
-    ]
+    ],
+    "hang": "Golden State Medical Supply, Inc.",
+    "nhan_goc": true
    },
    "can_cu": [
     "Hemorrhagic tendencies or blood dyscrasias",
@@ -6274,7 +6730,9 @@
      "thuốc ức chế MAO",
      "suy tim",
      "bệnh mạch vành, đột quỵ"
-    ]
+    ],
+    "hang": "Viatris Specialty LLC",
+    "nhan_goc": true
    },
    "can_cu": [
     "QT prolongation",
@@ -6304,7 +6762,9 @@
     "ccd_lon": [
      "suy thận",
      "hạ calci máu"
-    ]
+    ],
+    "hang": "Gland Pharma Limited",
+    "nhan_goc": true
    },
    "can_cu": [
     "Creatinine clearance less than 35 mL/min",
@@ -6334,7 +6794,9 @@
      "bệnh mạch vành, đột quỵ",
      "tăng huyết áp nặng",
      "thiếu máu cục bộ ruột"
-    ]
+    ],
+    "hang": "BluePoint Laboratories",
+    "nhan_goc": true
    },
    "can_cu": [
     "peripheral vascular disease",
@@ -6354,15 +6816,17 @@
    "ten_khac": [],
    "cau": "hành vi phức tạp khi ngủ như mộng du, lái xe lúc ngủ có thể gây tử vong: ngừng ngay nếu xảy ra và không dùng lại; giảm tỉnh táo ngày hôm sau, té ngã; ức chế hô hấp khi dùng cùng opioid, rượu",
    "nhan": {
-    "set_id": "625fad5b-8817-4773-a2fc-20b662140e6e",
-    "ngay": "2026-11-11",
+    "set_id": "9025a6f7-5501-4aba-875e-222ef39848c0",
+    "ngay": "2026-10-23",
     "ten": "zolpidem tartrate",
     "hoat_chat": "zolpidem tartrate",
     "duong_dung": "oral",
     "loai": "human prescription drug",
-    "hop_den": "1f7d25b63971d01c",
-    "chong_chi_dinh": "55c54f4aadaad609",
-    "ccd_lon": []
+    "hop_den": "34cbaad9c12d7809",
+    "chong_chi_dinh": "c2ecb4039d0c4072",
+    "ccd_lon": [],
+    "hang": "TORRENT PHARMACEUTICALS LIMITED",
+    "nhan_goc": true
    },
    "can_cu": [
     "who have experienced complex sleep behaviors",

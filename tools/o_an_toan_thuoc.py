@@ -21,6 +21,11 @@ TỰ KIỂM NHÃN: `tu_sua_chua.py` gọi `--kiem` mỗi phiên; quá 7 ngày th
 của từng nhãn, nhãn đổi ngày thì tải về, tìm lại từng cụm căn cứ, từng con số, so cảnh báo đóng khung và chống chỉ định,
 và dò các nhóm chống chỉ định lớn mà câu chưa nêu (`CCD_LON`; cố ý không nêu thì ghi lý do ở `khong_neu` của hồ sơ).
 
+NHÃN HÃNG, KHÔNG PHẢI NHÃN ĐÓNG GÓI LẠI (24/12/2026): openFDA giữ cả nhãn của các hãng chia lẻ thuốc. Nhãn đó chép lại chữ của hãng sản xuất và
+thường chậm cập nhật, nhưng mang ngày hiệu lực mới nên trông như bản mới nhất. Đo 24/12: 81/234 thuốc đang dùng loại nhãn này; câu simvastatin
+vì thế còn ghi chống chỉ định khi mang thai, điều nhãn hãng đã bỏ. `--nhan-goc` tìm nhãn hãng cùng hoạt chất, cùng đường dùng, mới nhất;
+câu còn đủ căn cứ thì đổi mã nhãn, không đủ thì báo để đọc, không tự sửa câu.
+
 Dùng:
     python3 tools/o_an_toan_thuoc.py                       # bảng nào còn mục «Áp dụng» thiếu ô an toàn
     python3 tools/o_an_toan_thuoc.py <bảng>                # từng mục thiếu của bảng + câu nhãn để cân nhắc
@@ -28,6 +33,8 @@ Dùng:
     python3 tools/o_an_toan_thuoc.py --dien <kế hoạch.json> [--ap-dung --ma <mã>]   # kế hoạch: [{"b": bảng, "id": "ITEM-01", "safety": "…"}]
     python3 tools/o_an_toan_thuoc.py --ghi | --kiem | --phong-nen
     python3 tools/o_an_toan_thuoc.py --chot-nhan <khoá…>   # đã đọc nhãn mới và sửa câu: ghi ngày nhãn, băm mới vào sổ
+    python3 tools/o_an_toan_thuoc.py --nhan-goc [<khoá> | <khoá>=<set_id> | "<khoá>=<set_id>@<tên hãng>" …] [--ap-dung]
+                                                           # đổi nhãn đóng gói lại sang nhãn hãng; «@tên hãng» khi openFDA không khai hãng
 Mã thoát: 0 = xong · 1 = `--kiem` thấy cần hỏi lại · 2 = KHÔNG ĐO ĐƯỢC · 3 = kế hoạch có ô không đạt, chưa ghi gì.
 """
 from __future__ import annotations
@@ -326,6 +333,8 @@ def chu_nhan(r: dict, o: tuple[str, ...] = O_NHAN) -> str:
 
 def bam_o(r: dict, o: str) -> str:
     t = chu_nhan(r, (o,))
+    if re.fullmatch(r"(?:boxed )?warnings?:?", t):                 # chỉ có tiêu đề, không có chữ: nhãn không có cảnh báo đóng khung
+        return ""
     return hashlib.sha256(t.encode("utf-8")).hexdigest()[:16] if t else ""
 
 
@@ -365,6 +374,36 @@ def hoi_nhan(set_id: str) -> dict | None:
     return d["results"][0] if d else None
 
 
+def nhan_hang(r: dict) -> bool | None:
+    """True = nhãn của hãng sản xuất · False = nhãn đóng gói lại · None = openFDA không khai (không đoán)."""
+    o = r.get("openfda") or {}
+    return bool((o.get("is_original_packager") or [False])[0]) if o else None
+
+
+def _ten_hang(r: dict) -> str:
+    return ((r.get("openfda") or {}).get("manufacturer_name") or [""])[0]
+
+
+def tim_nhan_hang(r: dict, tai=_tai) -> list[dict]:
+    """Nhãn hãng cùng bộ hoạt chất, cùng đường dùng, cùng loại (kê đơn hay không) với nhãn `r`, mới nhất đứng trước.
+
+    Biệt dược (hồ sơ NDA, BLA): nhãn cùng số đăng ký đứng trên mọi nhãn khác, vì đó chính là nhãn mà bản đóng gói lại chép;
+    nhãn thuốc gốc có thể thiếu chỉ định và cập nhật sau. Thuốc gốc (ANDA): lấy nhãn hãng mới nhất."""
+    o = r.get("openfda") or {}
+    chat, duong, loai = o.get("substance_name") or [], o.get("route") or [], o.get("product_type") or []
+    if not chat or not duong:
+        return []
+    dk = [f'openfda.substance_name.exact:"{c}"' for c in chat] + [f'openfda.route.exact:"{duong[0]}"', "openfda.is_original_packager:true"]
+    dk += [f'openfda.product_type.exact:"{loai[0]}"'] if loai else []
+    so = [x for x in o.get("application_number") or [] if x.startswith(("NDA", "BLA"))]
+    for them in ([f'openfda.application_number.exact:"{so[0]}"'] if so else [], []):
+        d = tai("search=" + urllib.parse.quote(" AND ".join(dk + them)) + "&sort=effective_time:desc&limit=25")
+        ds = [x for x in (d or {}).get("results", []) if set((x.get("openfda") or {}).get("substance_name") or []) == set(chat) and nhan_hang(x)]
+        if ds:
+            return sorted(ds, key=lambda x: x["effective_time"], reverse=True)
+    return []
+
+
 def ccd_lon(r: dict) -> list[str]:
     """Nhóm chống chỉ định lớn mà mục chống chỉ định của nhãn nêu."""
     t = chu_nhan(r, ("contraindications", "do_not_use"))
@@ -382,10 +421,15 @@ def de_doc_nham(cau_vi: str) -> list[str]:
     return [b for a, b in zip(ve, ve[1:]) if "chống chỉ định" in a and not RE_SAU_CCD.match(b)]
 
 
+def _bo_gach(s: str) -> str:
+    """«deep-vein», «second- or third- degree»: mỗi hãng đặt dấu gạch nối một kiểu, chữ thì như nhau."""
+    return re.sub(r"[\s-]+", " ", s)
+
+
 def soat_nhan(h: dict, r: dict) -> list[str]:
     """Những gì của câu đang dùng không còn đúng với nhãn mới."""
     t, ra = chu_nhan(r), [f"dễ đọc nhầm thành chống chỉ định: «{x}»" for x in de_doc_nham(h["cau"])]
-    ra += [f"không còn cụm «{q}»" for q in h["can_cu"] if not any(chuan(x) in t for x in q.split("|"))]
+    ra += [f"không còn cụm «{q}»" for q in h["can_cu"] if not any(_bo_gach(chuan(x)) in _bo_gach(t) for x in q.split("|"))]
     chu = re.sub(r"[A-Z]{2,}[\w*:-]*\d[\w*:]*", "", h["cau"])                 # CYP2C19, HLA-B*58:01: mã, không phải con số
     ra += [f"không còn số {s}" for s in sorted(set(_SO.findall(chu)))
            if not re.search(r"(?<!\d)" + re.escape(s.replace(",", ".")) + r"(?!\d)", t)]
@@ -419,6 +463,79 @@ def kiem_nhan(hs: dict[str, dict], ngay=hoi_ngay, nhan=hoi_nhan, luong: int = 4)
     return ra
 
 
+def _mat_can_cu(h: dict, r: dict) -> list[str]:
+    """Điều của câu không còn đúng với nhãn `r`; đổi chữ mà câu vẫn đủ căn cứ thì không tính."""
+    return [x for x in soat_nhan(h, r) if not x.endswith("đã đổi chữ")]
+
+
+def _ghi_nhan(h: dict, r: dict, hang: str = "") -> None:
+    """Chép dấu của nhãn `r` vào hồ sơ. `hang` = tên hãng đọc trên nhãn khi openFDA không khai."""
+    t, o = r["effective_time"], r.get("openfda") or {}
+    h["nhan"].update(ngay=f"{t[:4]}-{t[4:6]}-{t[6:8]}", hop_den=bam_o(r, "boxed_warning"), chong_chi_dinh=bam_o(r, "contraindications"), ccd_lon=ccd_lon(r))
+    for k, nguon in (("ten", "brand_name"), ("hoat_chat", "generic_name"), ("loai", "product_type")):
+        if o.get(nguon):
+            h["nhan"][k] = o[nguon][0].lower()
+    if o.get("route"):
+        h["nhan"]["duong_dung"] = ", ".join(x.lower() for x in sorted(o["route"]))
+    if hang or _ten_hang(r):
+        h["nhan"].update(hang=hang or _ten_hang(r), nhan_goc=bool(hang) or bool(nhan_hang(r)))
+
+
+def con_dong_goi_lai(hs: dict[str, dict]) -> list[str]:
+    """Thuốc mà sổ chưa ghi là đang dùng nhãn hãng."""
+    return [k for k, h in hs.items() if not h["nhan"].get("nhan_goc")]
+
+
+def doi_nhan_goc(viec_doi: list[str], tep: Path = TEP, ghi: bool = False, nhan=hoi_nhan, tim=tim_nhan_hang, luong: int = 4) -> list[str]:
+    """Đổi nhãn đóng gói lại sang nhãn hãng mới nhất. Không chọn nhãn cũ hơn chỉ vì nó hợp câu đang có: nhãn mới nhất làm câu mất căn cứ thì báo."""
+    d = json.loads(tep.read_text(encoding="utf-8"))
+    chon: dict[str, tuple[str, str]] = {}
+    for x in viec_doi or con_dong_goi_lai(d["thuoc"]):
+        k, _, sau = x.partition("=")
+        ma, _, hang = sau.partition("@")
+        chon[k] = (ma.strip(), hang.strip())
+
+    def mot(kv: tuple[str, tuple[str, str]]) -> tuple[str, str, dict | None, str]:
+        k, (ma, hang) = kv
+        if k not in d["thuoc"]:
+            return k, f"✗ {k}: không có trong sổ", None, ""
+        h = d["thuoc"][k]
+        try:
+            r = nhan(ma or h["nhan"]["set_id"])
+            if r is None:
+                return k, f"✗ {k}: nhãn đã gỡ, chọn mã nhãn khác", None, ""
+            if not nhan_hang(r) and not hang:
+                if ma:
+                    return k, f"✗ {k}: {ma} " + ("là nhãn đóng gói lại" if nhan_hang(r) is False else "openFDA không khai hãng, đọc nhãn rồi ghi thêm @<tên hãng>"), None, ""
+                ds = tim(r)
+                if not ds:
+                    return k, f"⚪ {k}: chưa tìm được nhãn hãng (đang dùng nhãn của {_ten_hang(r) or 'hãng không khai'})", None, ""
+                r = ds[0]
+        except (OSError, ValueError, KeyError, IndexError) as e:
+            return k, f"⚪ {k}: không hỏi được ({type(e).__name__})", None, ""
+        ten = f"{hang or _ten_hang(r)}, {_ngay_vn('-'.join((r['effective_time'][:4], r['effective_time'][4:6], r['effective_time'][6:8])))}"
+        con = _mat_can_cu(h, r)
+        if con:
+            return k, f"🛎 {k}: phải đọc nhãn {r['set_id']} ({ten}) — " + "; ".join(con), None, ""
+        return k, f"✓ {k}: {ten}", r, hang
+
+    with ThreadPoolExecutor(luong) as ex:
+        kq = list(ex.map(mot, chon.items()))
+    for k, _, r, hang in kq:
+        if r is not None:
+            d["thuoc"][k]["nhan"]["set_id"] = r["set_id"]
+            _ghi_nhan(d["thuoc"][k], r, hang)
+    if ghi:
+        _ghi_so(d, tep)
+    return [x[1] for x in kq]
+
+
+def _ghi_so(d: dict, tep: Path) -> None:
+    tam = tep.with_suffix(f".{os.getpid()}.tam")
+    tam.write_text(json.dumps(d, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")
+    os.replace(tam, tep)
+
+
 def chot_nhan(khoa: list[str], tep: Path = TEP, nhan=hoi_nhan) -> list[str]:
     """Sau khi đọc nhãn mới và sửa câu: ghi ngày và băm mới. Câu còn cụm hay số không có trong nhãn, hoặc bỏ sót chống chỉ định lớn ⇒ từ chối."""
     d = json.loads(tep.read_text(encoding="utf-8"))
@@ -432,16 +549,16 @@ def chot_nhan(khoa: list[str], tep: Path = TEP, nhan=hoi_nhan) -> list[str]:
         if r is None:
             ra.append(f"✗ {k}: nhãn đã gỡ, chọn mã nhãn khác")
             continue
-        con = [x for x in soat_nhan(h, r) if not x.endswith("đã đổi chữ")]
+        if nhan_hang(r) is False and not h["nhan"].get("nhan_goc"):
+            ra.append(f"✗ {k}: nhãn đóng gói lại của {_ten_hang(r)}, đổi sang nhãn hãng trước (--nhan-goc {k})")
+            continue
+        con = _mat_can_cu(h, r)
         if con:
             ra.append(f"✗ {k}: " + "; ".join(con))
             continue
-        t = r["effective_time"]
-        h["nhan"].update(ngay=f"{t[:4]}-{t[4:6]}-{t[6:8]}", hop_den=bam_o(r, "boxed_warning"), chong_chi_dinh=bam_o(r, "contraindications"), ccd_lon=ccd_lon(r))
+        _ghi_nhan(h, r, h["nhan"].get("hang", "") if h["nhan"].get("nhan_goc") and not nhan_hang(r) else "")
         ra.append(f"✓ {k}: nhãn {_ngay_vn(h['nhan']['ngay'])}")
-    tam = tep.with_suffix(f".{os.getpid()}.tam")
-    tam.write_text(json.dumps(d, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")
-    os.replace(tam, tep)
+    _ghi_so(d, tep)
     return ra
 
 
@@ -526,6 +643,9 @@ def viec(state: Path, hom_nay: dt.date) -> tuple[list[tuple[int, str, str, str]]
                    "đọc nhãn, sửa sync/an-toan-thuoc-nhan.json, chạy --chot-nhan", lenh + " --chot-nhan " + " ".join(list(doc)[:5])))
     if go:
         ra.append((2, "🛎", f"{len(go)} nhãn FDA đã gỡ ({', '.join(go[:5])}): chọn nhãn khác cùng hoạt chất, cùng đường dùng", lenh))
+    if lai := con_dong_goi_lai(hs):
+        ra.append((2, "🛎", f"{len(lai)} câu an toàn đang dựa trên nhãn đóng gói lại, có thể cũ hơn nhãn hãng ({', '.join(lai[:5])}): đổi sang nhãn hãng, "
+                   "câu mất căn cứ thì đọc nhãn rồi trình bác sĩ sửa", lenh + " --nhan-goc"))
     if a["lech"]:
         ra.append((1, "🛎", f"{len(a['lech'])} ô an toàn còn chép câu cũ của {len({x['khoa'] for x in a['lech']})} thuốc: thay bằng câu hiện hành "
                    "(tools/thay_chu_hang_loat.py)", lenh))
@@ -554,6 +674,8 @@ def in_thuoc(ten: str, hs: dict[str, dict]) -> int:
         if t["cung_nhom"]:
             print(f"   ⚠ «{t['ten']}» cùng nhóm nhưng không phải thuốc của nhãn này: đọc nhãn thuốc đang kê trước khi dùng câu.")
         n = h["nhan"]
+        if not n.get("nhan_goc"):
+            print("   ⚠ Đây là nhãn đóng gói lại, có thể cũ hơn nhãn của hãng sản xuất.")
         print(f"   Nhãn FDA {n['ten']} ({n['duong_dung'] or 'đường dùng không khai'}), {_ngay_vn(n['ngay'])}: "
               f"https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid={n['set_id']}" + (" · có cảnh báo đóng khung" if n["hop_den"] else ""))
     print("Máy soạn từ nhãn, chưa qua người kiểm. Cần bác sĩ kiểm chứng.")
@@ -586,6 +708,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--ma", help="mã kế hoạch in ra ở lượt chạy khô")
     ap.add_argument("--luu", help="kho sao lưu (mặc định ~/.ebm-csdl)")
     ap.add_argument("--chot-nhan", nargs="+", metavar="KHOÁ", help="ghi ngày nhãn mới sau khi đã đọc")
+    ap.add_argument("--nhan-goc", nargs="*", metavar="KHOÁ", help="đổi nhãn đóng gói lại sang nhãn hãng (mặc định chạy khô, --ap-dung mới ghi)")
     ap.add_argument("--ghi", action="store_true", help="hỏi nhãn, đo kho và ghi ảnh chụp")
     ap.add_argument("--kiem", action="store_true", help="có cần hỏi lại không (mã 1 = cần)")
     ap.add_argument("--phong-nen", action="store_true", help="phóng --ghi ở nền")
@@ -607,6 +730,12 @@ def main(argv: list[str] | None = None) -> int:
             kq = chot_nhan(a.chot_nhan)
             print("\n".join(kq))
             return 3 if any(x.startswith("✗") for x in kq) else 0
+        if a.nhan_goc is not None:
+            kq = doi_nhan_goc(a.nhan_goc, ghi=a.ap_dung)
+            print("\n".join(kq))
+            dem = collections.Counter(x[0] for x in kq)
+            print(f"{'Đã đổi' if a.ap_dung else 'Chạy khô, sẽ đổi'} {dem['✓']} nhãn · {dem['🛎']} phải đọc · {dem['⚪']} chưa tìm được hoặc không hỏi được · {dem['✗']} khai sai")
+            return 3 if dem["✗"] else 0
         if not dash.is_dir():
             print(f"⚪ Không đo được: không có thư mục {dash}")
             return 2
