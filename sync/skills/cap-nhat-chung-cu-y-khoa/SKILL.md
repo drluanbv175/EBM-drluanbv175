@@ -2,7 +2,7 @@
 name: cap-nhat-chung-cu-y-khoa
 description: "CỬA VÀO DUY NHẤT cho mọi câu hỏi chủ đề chứng cứ: cập nhật, tiếp cận toàn diện, chẩn đoán–điều trị theo chứng cứ mới nhất của MỘT bệnh/vấn đề lâm sàng — quét theo tầng/orchestrator → Web Dashboard \"Evidence Workbench\" (3 cột, Clinical Quick View, tab Chuẩn & chất lượng) → cổng liêm chính → bộ năm (toàn văn, EndNote) → hub. Bài tổng thuật liền mạch chỉ dựng TỪ dashboard đã qua cổng. Không phải giám sát định kỳ hay Dashboard Master."
 metadata:
-  version: 1.71.0
+  version: 1.72.0
 ---
 
 # Skill: Cập nhật chứng cứ y khoa theo vấn đề lâm sàng cụ thể
@@ -478,6 +478,8 @@ phần giải thích để ở `recommendation`), C8 câu tiếng Anh còn nằm
 - `action`: việc làm được ngay (làm gì, cho ai, liều/ngưỡng có nguồn, theo dõi gì) — không chép lại HR. `safety`: hại chính, chống chỉ định, điều phải theo dõi.
 - Nghiên cứu khác nguồn của mục: «Đọc cùng (tên, năm): …», «Nguồn cùng chiều: …», «Bổ sung: …» — không «ĐẶT CẠNH —», «CỦNG CỐ —».
 - Thiếu dữ liệu: nói thẳng chứng cứ còn thiếu điều gì và vì thế lúc này nên làm gì; không để nhãn chờ. Chốt KHÔNG phán đúng sai y khoa, không đổi mức.
+- Chữ viết tắt: viết đầy đủ theo nghĩa của CÂU, không thay hàng loạt theo chữ (CGA là đánh giá lão khoa toàn diện hoặc phân loại bệnh thận mạn của KDIGO). Bộ năm
+  chạy `python3 tools/kiem_viet_tat_da_nghia.py <dashboard>.html` ở ①-quater: mở sai nghĩa, lặp cụm hoặc mở dở ⇒ mã 3, KHÔNG xuất (BH198).
 
 **Kiểm chéo ngữ nghĩa ④-bis/④-ter — CHỈ CẢNH BÁO** (bác sĩ duyệt 25/09/2026, `audit/16`; không đổi mã thoát, không chặn
 xuất; chuyển sang CHẶN là quyết định của bác sĩ). ④-bis `tools/kiem_cheo_ngu_nghia.py` — **K3**: cụm điều kiện của mục

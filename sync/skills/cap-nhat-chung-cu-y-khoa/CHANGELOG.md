@@ -1,16 +1,20 @@
 # Changelog
 
-## v1.71.0 — 2026-12-23 (bảo hiểm y tế và Bộ Y tế: tra, không viết theo trí nhớ — BH202)
+## v1.72.0 — 2026-12-23 (bảo hiểm y tế và Bộ Y tế: tra, không viết theo trí nhớ — BH202)
 
 Bước 6 trước đây chỉ nhắc «chi phí, BHYT, phác đồ Bộ Y tế» mà không chỉ chỗ tra, nên trường `vn` hay viết chung chung. Nay dùng `tools/tra_bhyt_byt.py`: tuyến, tỷ lệ, điều kiện quỹ trả theo Thông tư 20/2022/TT-BYT và 134 văn bản hướng dẫn của Bộ Y tế, kèm ngày kiểm hiệu lực. Công cụ ở repo, không nằm trong skill.
 
-## v1.70.0 — 2026-12-23 (thay chữ hàng loạt phải so nghĩa — BH201)
+## v1.71.0 — 2026-12-23 (thay chữ hàng loạt phải so nghĩa — BH201)
 
 Lượt mở 16.383 chữ viết tắt trên 169 bảng ngày 23/12 làm sai nghĩa 90 ô vì chỉ nhìn chữ. Thêm khối «Sửa chữ trên từ hai bảng trở lên»: dùng `tools/thay_chu_hang_loat.py` (chạy khô, đọc ngữ cảnh, ghi theo mã kế hoạch, có hoàn tác), không dùng `sed` hay kịch bản tự viết. Công cụ ở repo, không nằm trong skill.
 
-## v1.69.0 — 2026-12-23 (một nghiên cứu, một cách ghi; hướng dẫn phải là bản mới nhất — BH204)
+## v1.70.0 — 2026-12-23 (một nghiên cứu, một cách ghi; hướng dẫn phải là bản mới nhất — BH204)
 
 46 nghiên cứu đang được các bảng khác chủ đề ghi khác mức hoặc khác quyết định, 6 mục còn dẫn hướng dẫn đã có bản mới. Thêm mục 6 vào Bước 2: trước khi soạn mục trên một PMID thì xem kho đã ghi gì (`tools/kiem_nhat_quan_lien_bang.py --ho-so <PMID>`), và cách xử lý ba loại dòng của bước ④-sexies. Công cụ ở repo, công cụ của skill không đổi.
+
+## v1.69.0 — 2026-12-23 (chốt chữ viết tắt nhiều nghĩa ①-quater — BH198)
+
+Lượt thay hàng loạt 16.383 chữ viết tắt cho ra câu sai y khoa mà mọi cổng vẫn xanh. Thêm một dòng vào khối «Chốt TRÌNH BÀY»: viết đầy đủ theo nghĩa của câu; bộ năm dừng mã 3 khi mở sai nghĩa, lặp cụm hoặc mở dở. Công cụ ở repo (`tools/kiem_viet_tat_da_nghia.py`), công cụ của skill không đổi.
 
 ## v1.68.0 — 2026-12-23 (C8: câu tiếng Anh trong ô người khám đọc)
 

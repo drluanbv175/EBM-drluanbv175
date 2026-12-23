@@ -210,6 +210,8 @@ class TestDonViPhanBietRc1Rc2(_PatchDuongDanTool):
                            "KẾT QUẢ: ✗ FAIL — 1 lỗi cứng, 0 cảnh báo.")
             if "kiem_trinh_bay_dashboard.py" in cmd[1]:   # ①-ter (BH196)
                 return 0, "Tổng: 0 lỗi · 0 cảnh báo."
+            if "kiem_viet_tat_da_nghia.py" in cmd[1]:   # ①-quater (BH198)
+                return 0, "Tổng: 1 bảng đã soát · 0 chỗ mở chữ viết tắt sai"
             if "build_ban_doc_chung_cu.py" in cmd[1]:
                 return 1, "dừng ở đây có chủ ý — chỉ cần biết bước ② ĐÃ được gọi"
             raise AssertionError("Lệnh không mong đợi trong test này: %r" % cmd)
@@ -231,6 +233,8 @@ class TestDonViPhanBietRc1Rc2(_PatchDuongDanTool):
                 return 0, "KẾT QUẢ: ✓ PASS — 0 lỗi cứng, 0 cảnh báo."
             if "kiem_trinh_bay_dashboard.py" in cmd[1]:   # ①-ter (BH196)
                 return 0, "Tổng: 0 lỗi · 0 cảnh báo."
+            if "kiem_viet_tat_da_nghia.py" in cmd[1]:   # ①-quater (BH198)
+                return 0, "Tổng: 1 bảng đã soát · 0 chỗ mở chữ viết tắt sai"
             if "build_ban_doc_chung_cu.py" in cmd[1]:
                 return 1, "dừng ở đây có chủ ý — chỉ cần biết bước ② ĐÃ được gọi"
             raise AssertionError("Lệnh không mong đợi trong test này: %r" % cmd)
