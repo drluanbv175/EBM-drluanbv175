@@ -96,7 +96,7 @@ def _nap_chuan_trinh_bay():
 TBC = _nap_chuan_trinh_bay()
 
 THU_MUC = "00 Vấn đề lâm sàng"
-PHIEN_BAN = 10                 # đổi khuôn trang hồ sơ ⇒ tăng số này (manifest `van_de.phien_ban`) — KHÔNG đụng PHIEN_BAN_KHUON chung
+PHIEN_BAN = 11                 # đổi khuôn trang hồ sơ ⇒ tăng số này (manifest `van_de.phien_ban`) — KHÔNG đụng PHIEN_BAN_KHUON chung
 CUNG_CO_KIEM_CHUNG = "Cần bác sĩ kiểm chứng"
 CHUA_XEP = "Chưa xếp chuyên khoa"
 BAN_TIN = "Bản tin cập nhật và công cụ"

@@ -7861,6 +7861,46 @@ def bh194_so_tra_noi_khi_cham_hon_dashboard():
     return True, "dẫn tới bản chưa vào sổ · không lộ nội dung chưa duyệt · cờ 🟠 thẻ đã bị hạ · không đo được ⇒ ⚪"
 
 
+def bh196_bang_chung_cu_doc_phai_hieu():
+    """23/12 — bác sĩ: «Với cách trình bày vấn đề này sẽ không hiểu được chứng cứ đó, không thể hiểu là đang trình bày gì». Không cổng nào đọc
+    CHỮ: nhãn «[CẦN …]» thay chỗ kết quả, 21 câu «trên 1.000 người» ngược «thêm/bớt», ba bảng mất hàng «Lợi ích/Tác hại» vì sai tên ô, vẫn
+    qua cổng và ra đủ bộ năm. Kiểm HÀNH VI: từng loại lỗi phải bị bắt, bảng lành phải im, và bộ năm THẬT phải dừng ở mã 3 trước bước ②."""
+    import json as _j
+    import os as _os
+    import subprocess as _sp
+    import tempfile as _t
+    k = _nap(REPO / "tools/kiem_trinh_bay_dashboard.py", "_bh196_k")
+    cau = "Tính trên 1.000 người (2 năm), tử vong: 30 ở nhóm dùng thuốc so với 50 ở nhóm giả dược, tức %s 20 người (khoảng tin cậy 95%%: bớt 10 đến 28)."
+
+    def bang(etd=None, **kw):
+        it = {"id": "ITEM-01", "title": "Aspirin sau nhồi máu cơ tim", "effect": {"measure": "RR", "hr": "0,77"}, "effectText": cau % "bớt",
+              "action": "Dùng aspirin liều thấp lâu dài.", "safety": "Chảy máu tiêu hoá", "decision": "apply", "gradeLevel": "high", "pmid": "111"}
+        it.update(kw)
+        return {"meta": {"title": "Thử"}, "summary": {"conclusion": "x"}, "items": [it], "etd": etd or {"desirable": "a", "undesirable": "b"}}
+    if k.kiem(bang()) != {"loi": [], "canh_bao": []}:
+        return False, "bảng lành bị báo: %s" % k.kiem(bang())
+    for ma, d in (("T1", bang(effectText="[CẦN BỔ SUNG NGUỒN]")), ("T2", bang(vn="eGFR u003c30")), ("T3", bang(effectText=cau % "thêm")),
+                  ("T4", bang(vn="Theo ITEM-09")), ("T5", bang(effectText="", effect=None)), ("T6", bang(effect={"hr": "0,77"})),
+                  ("T7", bang(etd={"benefits": "a", "harms": "b"}))):
+        if ma not in {x[0] for x in k.kiem(d)["loi"]}:
+            return False, "không bắt được lỗi %s" % ma
+    with _t.TemporaryDirectory() as tam:
+        dash = Path(tam) / "WebDashboard_EBM_VanDeCuThe_Thu_20260101.html"
+        dash.write_text("<script>const DATA = %s;</script>" % _j.dumps(bang(effectText=cau % "thêm"), ensure_ascii=False), encoding="utf-8")
+        lenh = ("import sys; sys.path.insert(0, %r); import xuat_goi_cap_nhat as x\n"
+                "x._chay_cong = lambda *a, **k: (None, False, 0)\n"
+                "goc = x.run\n"
+                "def run(cmd, *a, **k):\n"
+                "    if not str(cmd[1]).endswith('kiem_trinh_bay_dashboard.py'): print('LOT', cmd[1]); sys.exit(9)\n"
+                "    return goc(cmd, *a, **k)\n"
+                "x.run = run; sys.argv = ['x', %r]; sys.exit(x.main())" % (str(REPO / "tools"), str(dash)))
+        r = _sp.run([sys.executable, "-B", "-c", lenh], capture_output=True, text=True, encoding="utf-8", timeout=120,
+                    env={**_os.environ, "PYTHONIOENCODING": "utf-8"})
+        if r.returncode != 3 or "CHẶN XUẤT" not in r.stdout or "LOT" in r.stdout:
+            return False, "bộ năm không dừng ở chốt trình bày (mã %s): %s" % (r.returncode, (r.stdout + r.stderr)[-200:])
+    return True, "7 loại câu sai/trống đều bị bắt · bảng lành im · bộ năm dừng mã 3 trước khi sinh tệp"
+
+
 def bh177_endnote_giao_dich_treo():
     """03/11 — EndNote giữ MỘT giao dịch ghi chưa commit từ 19:00:59 ngày 02/11 tới 16:56 ngày 03/11 (~22 giờ; `sdb.nal` là
     rollback journal tên lạ). Không giác quan nào đo tuổi giao dịch; các phiên vẫn ghi tiếp vào giao dịch dở; mọi bản sao lưu
@@ -13344,6 +13384,7 @@ BAI_HOC = [
     # BH193 đứng cạnh BH175/BH176 (cùng họ «cổng định danh của kho toàn văn»).
     ("BH193", "22/12", "Toàn văn đúng BÀI và đúng PHIÊN BẢN: PMC nối PMID của tổng quan Cochrane mới với đề cương trùng tiêu đề (43203273, 43130039) và bài đã đăng với tiền ấn phẩm medRxiv (42628577), máy lưu thành toàn văn: đọc PMID/DOI tệp tự khai ở article-meta và phiên bản ở dòng trích dẫn Cochrane; cùng DOI vẫn nhận, lỗi mạng không thành kết luận", bh193_toan_van_dung_phien_ban),
     ("BH194", "22/12", "Sổ tra điểm khám chậm hơn dashboard phải NÓI RA: dẫn tới bản hiện hành có mục khớp mà chưa vào sổ, gắn cờ 🟠 thẻ «Áp dụng» mà bản hiện hành đã hạ (45 thẻ ngày 22/12), không in nội dung chưa duyệt (N4), không đo được thì ⚪", bh194_so_tra_noi_khi_cham_hon_dashboard),
+    ("BH196", "23/12", "Bảng chứng cứ đọc phải HIỂU: nhãn «[CẦN …]» thay chỗ kết quả, câu «trên 1.000 người» ngược thêm/bớt, trỏ mục không có, mất hàng «Lợi ích/Tác hại» vì sai tên ô ⇒ bộ năm dừng mã 3 trước khi sinh tệp (rà 183 bảng 23/12)", bh196_bang_chung_cu_doc_phai_hieu),
     ("BH165", "19/10", "Bước ⑧ EndNote đếm lại thư viện sau lệnh nhập (nhập im lặng ⇒ NHẬP HỤT, mã 2, dọn PDF mồ côi); build_library/make_derivatives ghi CẠNH dashboard, không theo thư mục đang đứng", bh165_nhap_endnote_dem_that_va_cong_cu_neo_dashboard),
     ("BH189", "14/12", "Cờ «EndNote KẸT GHI» chỉ do backend THẬT ghi/xoá (chốt BH165 ngoài pytest dùng EndNote giả nhập im lặng ⇒ ghi «kẹt ghi» vào ~/.ebm-endnote-ket-ghi.json lúc 20:05/20:29 ⇒ hòm việc 🔴, cửa ghi chặn ghi thật, BH169 đỏ theo; EndNote giả nhập được sẽ xoá cờ thật): điểm báo gác la_backend_that, lượt chốt cách ly tệp cờ", bh189_ket_ghi_endnote_chi_do_backend_that),
     ("BH190", "15/12", "EndNote mở hộp thoại modal «Database Is Read-Only» / «Database error … write access» khi OneDrive đồng bộ thư viện (lệnh nhập chạy không lỗi mà không lưu 0/25) mà giác quan chỉ báo «kẹt ghi» chung chung: đọc CHỈ ĐỌC hộp thoại qua System Events ⇒ nguyen_nhan + cách chữa OK → OneDrive xanh → ⌘Q; không đo được ⇒ ⚪; cửa ghi chặn; hòm việc 🔴; lượt chốt tắt phép đo sống", bh190_endnote_hop_thoai_database_read_only),

@@ -75,8 +75,7 @@ HO_CHUA_HO_TRO = {"chan_doan": "họ chẩn đoán (QUADAS-3) chưa có bộ ki�
 GRADE_MANH = {"high", "mod", "moderate"}
 NGUOI = "Claude API (%s) qua hoan_thien_api.py — máy đề xuất, chưa qua người kiểm"
 NHAN_FLAG = "Thẩm định/trích số do Claude API lập (%s) — máy đề xuất, chưa qua người kiểm"
-NHAN_ETD = (" (Dự thảo EtD do Claude API (" + MODEL + ") lập ngày %s chỉ từ dữ liệu của dashboard này — máy đề xuất, "
-            "cần bác sĩ duyệt.)")
+NHAN_ETD = " (Khối này do máy (Claude API) lập ngày %s từ các mục của bảng này, chưa qua người kiểm, cần bác sĩ duyệt.)"
 GHI_CHU = ("Lượt nối tiếp hoàn thiện bằng Claude API theo duyệt của bác sĩ 17/12/2026 (Gói 0 · 1 · gộp 2+3): thẩm định có "
            "cấu trúc, hiệu số tuyệt đối, dự thảo EtD — không tìm nguồn mới, không đổi quyết định/mức chứng cứ")
 LOI_DUYET = "«Gói 0, Gói 1,gói 2 với Sonnet» · «Gộp Gói 2 và Gói 3 luôn cho giảm chi phí»"
