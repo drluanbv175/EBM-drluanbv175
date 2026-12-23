@@ -189,7 +189,8 @@ def test_c3_tieu_de_dai_hoac_viet_hoa():
 
 
 @pytest.mark.parametrize("chu,bao", [("Giảm 20% tử vong", True), ("HR 0,8 so giả dược", True), ("Kết cục chính giảm", True),
-                                     ("Giảm liều khi eGFR dưới 30", False), ("Dùng aspirin", False)])
+                                     ("Giảm liều khi eGFR dưới 30", False), ("Dùng aspirin", False),
+                                     ("Nhóm can thiệp giảm 3 kg", True), ("Nhóm nguy cơ cao: soi lại sau 3 năm", False)])
 def test_c4_viec_can_lam_chi_chep_ket_qua(chu, bao):
     assert _ma(K.kiem(_bang(_muc(action=chu))), "canh_bao") == (["C4"] if bao else [])
 
@@ -238,6 +239,24 @@ def test_json_va_kho_toan_van_that(tmp_path, capsys):
     (tmp_path / "toan_van_oa").mkdir()
     assert K.main([str(p), "--json"]) == 0
     assert json.loads(capsys.readouterr().out)["WebDashboard_E.html"] == {"loi": [], "canh_bao": []}
+
+
+THO = ("Tính trên 1.000 người (52 tuần), biến cố nặng: 112 ở nhóm A so với 132 ở nhóm B, tức bớt 19 người (khoảng tin cậy 95%: từ thêm 0,4 đến bớt 39); "
+       "khoảng tin cậy của chênh lệch này còn chứa mức không khác nhau nên không tính số người cần điều trị.")
+
+
+@pytest.mark.parametrize("sau,bao", [(" HR 0,8 (0,67–0,95).", True), (" HR 1,5 (1,14–1,96).", True), (" HR 0,65 (0,41–1,03).", False), ("", False),
+                                     (" Tính trên 1.000 người (52 tuần), đợt cấp: 44 ở nhóm A so với 64 ở nhóm B, tức bớt 20 người. HR 0,63 (0,48–0,82).", False)])
+def test_c9_so_tho_trai_hieu_so_cua_bai(sau, bao):
+    """23/12/2026: KRONOS/ETHOS ghi «không khác» cạnh HR 0,8 (0,67–0,95). Hiệu số của câu KHÁC thì không tính."""
+    assert ("C9" in _ma(K.kiem(_bang(_muc(effectText=THO + sau))), "canh_bao")) is bao
+
+
+@pytest.mark.parametrize("effect,bao", [({"measure": "Chênh nguy cơ /10.000", "hr": 3.0, "lo": 0.4, "hi": 5.7, "scale": "difference"}, True),
+                                        ({"measure": "Chênh nguy cơ /10.000", "hr": 3.0, "lo": -0.4, "hi": 5.7, "scale": "difference"}, False),
+                                        ({"measure": "MD HbA1c (%)", "hr": -0.2, "lo": -0.33, "hi": -0.07, "scale": "difference"}, False)])
+def test_c9_so_tho_trai_chenh_nguy_co_o_o_effect(effect, bao):
+    assert ("C9" in _ma(K.kiem(_bang(_muc(effectText=THO, effect=effect))), "canh_bao")) is bao
 
 
 # ── C8: câu tiếng Anh ở ô người khám đọc (bác sĩ 23/12/2026: «Trình bày lỗi ngôn ngữ») ─────────────────────────
