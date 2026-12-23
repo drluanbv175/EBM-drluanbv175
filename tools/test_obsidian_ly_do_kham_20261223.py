@@ -14,7 +14,7 @@ from __future__ import annotations
 import datetime as dt
 import importlib.util
 import json
-import os
+import posixpath
 import re
 import sys
 from pathlib import Path
@@ -199,8 +199,8 @@ def test_luot_sinh_co_trang_ly_do_kham_lien_ket_markdown_trung_tep_va_trang_dau_
     for rel in lop:
         assert "[[" not in a[rel], rel
         for d in re.findall(r"\]\((?!https?:)([^)#]+)", a[rel]):
-            dich = (Path("/v") / rel).parent / unquote(d)
-            if str(Path(os.path.normpath(dich)).relative_to("/v")) not in a:
+            # khoá của `a` là đường dẫn kiểu POSIX; `str(Path)` trên Windows ra dấu gạch ngược nên so bằng posixpath
+            if posixpath.normpath(posixpath.join(posixpath.dirname(rel), unquote(d))) not in a:
                 hong.append((rel, d))
     assert not hong
     sot = a["%s/%s.md" % (LK.THU_MUC, LK.ten_trang(r))]
