@@ -139,11 +139,11 @@ def _cap(dec_b="consider", tk="RCT", ten_a="Thuốc X ở người bệnh A", te
 def test_cung_nghien_cuu_khac_quyet_dinh_thi_noi_ra_o_the_va_dau_trang():
     a, b = _cap()
     t = "\n".join(VD.trang(a, "Bệnh A"))
-    assert "| Cùng nguồn ở vấn đề khác | • [[Bệnh B#Khuyến cáo ITEM-07\\|Bệnh B › ITEM-07]] — Cân nhắc chọn lọc (**khác quyết định ở đây**)" in t
+    assert "- **Cùng nguồn ở vấn đề khác:**\n    - [[Bệnh B#Khuyến cáo ITEM-07|Bệnh B › ITEM-07]] — Cân nhắc chọn lọc (**khác quyết định ở đây**)" in t
     assert "chưa phán bên nào đúng" in t
     dau = t[:t.index("**Mục lục:**")]
     assert "**Cùng một nguồn nhưng trang vấn đề khác quyết định khác:** [ITEM-01](#Khuyến%20cáo%20ITEM-01)" in dau
-    assert "| Quyết định cho thực hành | **Áp dụng ngay** |" in t or "**Áp dụng ngay**" in t, "không đổi quyết định của trang"
+    assert "**Quyết định thực hành:** Áp dụng ngay" in t, "không đổi quyết định của trang"
     assert "Bệnh A › ITEM-01" in "\n".join(VD.trang(b, "Bệnh B")), "hai chiều"
 
 

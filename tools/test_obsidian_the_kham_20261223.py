@@ -198,10 +198,10 @@ def test_dam_bao_loai_tru_app_json_hong_khong_sua(tmp_path):
 # ───────────────────────────── ⑤ mẫu ghi chú ─────────────────────────────
 def test_mau_khong_mang_dau_he_sinh_va_nhac_an_danh(tmp_path):
     ra = TI.tep_mau(X.khung_yaml)
-    assert len(ra) == 4 and all(k.startswith(TI.THU_MUC_MAU + "/") for k in ra)
+    assert len(ra) == 5 and all(k.startswith(TI.THU_MUC_MAU + "/") for k in ra)
     mau = {k: t for k, t in ra.items() if not k.split("/")[1].startswith("00 ")}
-    assert len(mau) == 3 and all("ebm_sinh_tu_dong" not in t and t.startswith("---\nloai: ") for t in mau.values())
-    assert all("họ tên" in ra["%s/%s.md" % (TI.THU_MUC_MAU, t)] for t in ("Ca đã ẩn danh", "Câu hỏi lâm sàng"))
+    assert len(mau) == 4 and all("ebm_sinh_tu_dong" not in t and t.startswith("---\nloai: ") for t in mau.values())
+    assert all("họ tên" in ra["%s/%s.md" % (TI.THU_MUC_MAU, t)] for t in ("Ca đã ẩn danh", "Câu hỏi lâm sàng", "Ba dòng sau khám"))
     assert "{{date:YYYY-MM-DD}}" in ra["%s/Thẻ ôn tập.md" % TI.THU_MUC_MAU]
     bang = X.BS.bang_cua_toi(X.THU_MUC_CUA_TOI)
     for t in mau.values():                                   # mỗi loại ghi chú có khung nhìn; thuộc tính khung nhìn lọc có trong mẫu

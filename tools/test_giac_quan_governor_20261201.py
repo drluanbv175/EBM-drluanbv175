@@ -2,7 +2,7 @@
 
 Bác sĩ (nguyên văn): «Hãy hoàn thiện dieu-phoi-nghien-cuu như một "Research Governor Agent" làm trung tâm điều phối toàn bộ
 10 cổng.Agent này sẽ thay tôi chịu trách nhiều điều phối cả hệ thống nghiên cứu.» Giác quan chỉ ĐỌC tệp lượt mà tác vụ lịch
-`ebm-governor-nghien-cuu-tuan` lưu; ở đây dựng tệp giả trong thư mục tạm (repo gốc chạy CI không kèm repo y khoa). Không đọc
+lượt rà lưu; ở đây dựng tệp giả trong thư mục tạm (repo gốc chạy CI không kèm repo y khoa). Không đọc
 dữ liệu đề tài thật.
 """
 
@@ -50,7 +50,7 @@ def _mea(tmp_path: Path, kq=None, raw: str | None = None, toi_da: int | None = N
     if toi_da is not None:
         (goc / "config").mkdir()
         (goc / "config" / "research_governor.json").write_text(
-            json.dumps({"nhip": {"luot_tuan": {"toi_da_ngay": toi_da}}}), encoding="utf-8")
+            json.dumps({"nhip": {"khi_co_van_de": {"toi_da_ngay": toi_da}}}), encoding="utf-8")
     return goc
 
 

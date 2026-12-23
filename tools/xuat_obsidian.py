@@ -79,6 +79,7 @@ lượt khác). Chạy cả macOS lẫn Windows: `Path`, `sys.executable`, UTF-8
 from __future__ import annotations
 
 import argparse
+import contextlib
 import dataclasses
 import datetime as dt
 import hashlib
@@ -88,6 +89,7 @@ import os
 import re
 import subprocess
 import sys
+import threading
 import time
 import unicodedata
 from concurrent.futures import ThreadPoolExecutor
@@ -102,7 +104,7 @@ for _s in (sys.stdout, sys.stderr):
 
 REPO = Path(__file__).resolve().parents[1]
 
-PHIEN_BAN_KHUON = 9                       # đổi khuôn ghi chú ⇒ tăng số này để ép sinh lại toàn bộ (4: chuẩn trình bày toàn hệ trinh_bay_chuan; 5: chuẩn v1.2 không cắt đoạn trong ngoặc — 06/12/2026; 6: tên tổng hợp đọc được thay mã slug, cắt chữ ở ranh giới từ, trang chuyên khoa bố cục khoa học — 16/12/2026; 7: tín hiệu rút bài đã giải (rút và đăng lại · bác sĩ ký xem xét) tách khỏi «đã rút», hàng tình trạng rút bài từng khuyến cáo, vấn đề liên quan — 17/12/2026; 8: lớp nguồn — tên bài gốc, trích dẫn chuẩn, bản mới hơn, đính chính, thẩm định; một bài một hồ sơ; hồ sơ nguồn theo bản hiện hành; dấu «*» đơn; khoảng tin cậy đúng mức — 22/12/2026; 9: chỗ chưa chắc thành câu hỏi lâm sàng, chứng cứ mạnh đến đâu thay bảng đếm sáu khâu, thay đổi và chủ đề liên quan bằng câu chữ — 22/12/2026)
+PHIEN_BAN_KHUON = 10                      # đổi khuôn ghi chú ⇒ tăng số này để ép sinh lại toàn bộ (4: chuẩn trình bày toàn hệ trinh_bay_chuan; 5: chuẩn v1.2 không cắt đoạn trong ngoặc — 06/12/2026; 6: tên tổng hợp đọc được thay mã slug, cắt chữ ở ranh giới từ, trang chuyên khoa bố cục khoa học — 16/12/2026; 7: tín hiệu rút bài đã giải (rút và đăng lại · bác sĩ ký xem xét) tách khỏi «đã rút», hàng tình trạng rút bài từng khuyến cáo, vấn đề liên quan — 17/12/2026; 8: lớp nguồn — tên bài gốc, trích dẫn chuẩn, bản mới hơn, đính chính, thẩm định; một bài một hồ sơ; hồ sơ nguồn theo bản hiện hành; dấu «*» đơn; khoảng tin cậy đúng mức — 22/12/2026; 9: chỗ chưa chắc thành câu hỏi lâm sàng, chứng cứ mạnh đến đâu thay bảng đếm sáu khâu, thay đổi và chủ đề liên quan bằng câu chữ — 22/12/2026; 10: bảng chỉ cho dữ liệu ngắn so được theo cột, chữ đọc thành câu thì thành thẻ, cửa ra `TBO.doi_bang_qua_kho` — 23/12/2026)
 TEN_MANIFEST = ".ebm-manifest.json"
 # THỨ TỰ ĐỌC của thư mục gốc (02/12/2026, bác sĩ: «Sắp xếp như vậy không khoa học»): Obsidian xếp danh sách tệp theo TÊN
 # nên chữ cái đầu quyết định thứ tự (Bằng chứng, Chỉ mục, Chủ đề… = vần a-b-c, không theo logic). Tiền tố số = thứ tự đọc,
@@ -116,7 +118,10 @@ THU_MUC_CUA_TOI = "Ghi chú của tôi"
 THU_MUC_BAN_SUA_TAY = "_ban-sua-tay"
 TEN_TRANG_DAU = "00 Bắt đầu.md"
 HAN_CONG_NGAY = 7                         # kết quả cổng cache tối đa 7 ngày
-HAN_KHOA_GIAY = 20 * 60
+HAN_KHOA_GIAY = 20 * 60                    # khoá không ai chạm quá mức này là của lượt đã chết
+NHIP_KHOA_GIAY = 60                       # lượt đang chạy chạm khoá mỗi nhịp, nên chạy lâu mấy cũng không bị coi là đã chết
+TRAN_BAN_SUA_TAY = 20                     # quá số tệp này trong một lượt thì không phải tay người sửa: bản lưu để ngoài OneDrive
+DAU_KHOA = "%d-%s" % (os.getpid(), os.urandom(4).hex())      # dấu của tiến trình này trong tệp khoá
 NGUONG_GIAM = 0.5                         # số chủ đề xuất giảm dưới 50% bản trước ⇒ không xoá bản cũ
 SO_LUONG_CONG_SONG_SONG = 4
 THU_MUC_KHOA = Path(os.environ.get("EBM_KHOA_DIR") or (Path.home() / ".claude" / "ebm-khoa"))
@@ -223,6 +228,10 @@ def nap_module(duong: Path, ten: str):
 TBC = nap_module(Path(__file__).resolve().parents[1] / "sync" / "skills" / "cap-nhat-chung-cu-y-khoa" / "tools" / "trinh_bay_chuan.py",
                  "trinh_bay_chuan_obsidian")
 
+# Khuôn trình bày dùng chung của vault (23/12/2026): bảng chỉ cho dữ liệu ngắn so được theo cột, chữ đọc thành câu thì thành thẻ; cửa ra
+# `doi_bang_qua_kho` chạy trên mọi ghi chú. BẮT BUỘC như chuẩn trình bày toàn hệ: thiếu nó thì vault trở lại các bảng không đọc được.
+TBO = nap_module(Path(__file__).with_name("obsidian_trinh_bay.py"), "obsidian_trinh_bay")
+
 # Diễn giải chứng cứ thành lập luận lâm sàng (22/12/2026): một nơi tính, mọi trang dùng chung. Không nạp được ⇒ các lớp dựa vào nó tắt và báo.
 try:
     DG = nap_module(Path(__file__).with_name("dien_giai_khoang_trong.py"), "dien_giai_khoang_trong")
@@ -325,6 +334,15 @@ try:
     TI = nap_module(Path(__file__).with_name("obsidian_tien_ich.py"), "obsidian_tien_ich")
 except Exception:  # noqa: BLE001
     TI = None
+# Lối vào theo lý do khám (23/12/2026): triệu chứng → dấu hiệu nguy hiểm → thẻ khám, kèm danh sách vấn đề hệ chưa có hồ sơ
+# (`tools/obsidian_ly_do_kham.py`, hàm thuần; dữ liệu nối `sync/ly-do-kham.json`). Cần lớp hồ sơ vấn đề.
+try:
+    LK = nap_module(Path(__file__).with_name("obsidian_ly_do_kham.py"), "obsidian_ly_do_kham") if VD is not None else None
+except Exception:  # noqa: BLE001
+    LK = None
+GOC_MA = Path(__file__).resolve().parents[1]
+TEP_LY_DO_KHAM = GOC_MA / "sync" / "ly-do-kham.json"
+TEP_NGAN_HANG_CO_DO = GOC_MA / "clinical_runtime" / "safety_net_templates.json"
 # Tên tệp mà OneDrive trên Mac nhầm là một (23/12/2026): hai tệp MỚI mang cặp tên đó làm nó tự ngắt (`tools/ten_tep_onedrive.py`).
 TTO = nap_module(Path(__file__).with_name("ten_tep_onedrive.py"), "ten_tep_onedrive")
 TEP_TEN_GOI = Path(__file__).resolve().parents[1] / "sync" / (TI.TEN_TEP_TEN_GOI if TI is not None else "ten-goi-van-de.json")
@@ -440,6 +458,24 @@ def doc_chu_ten_goi() -> str:
         return TEP_TEN_GOI.read_text(encoding="utf-8") if TI is not None else ""
     except (OSError, UnicodeDecodeError):
         return ""
+
+
+def doc_ly_do_kham() -> tuple | None:
+    """(dữ liệu nối, ngân hàng cờ đỏ, vân tay) của lối vào theo lý do khám; một trong hai tệp vắng hoặc hỏng ⇒ None. Hai tệp đi cùng mã nên
+    phải đọc được cả hai: thiếu ngân hàng cờ đỏ mà vẫn dựng thì mọi trang sẽ nói «chưa có danh sách dấu hiệu nguy hiểm»."""
+    if LK is None:
+        return None
+    try:
+        chu, nh = TEP_LY_DO_KHAM.read_text(encoding="utf-8"), TEP_NGAN_HANG_CO_DO.read_text(encoding="utf-8")
+        dl, ngan_hang = LK.doc_du_lieu(chu), json.loads(nh)
+    except (OSError, ValueError):
+        return None
+    return (dl, ngan_hang, sha16(chu + nh)) if dl is not None and isinstance(ngan_hang, dict) and ngan_hang.get("hoi_chung") else None
+
+
+def dau_ly_do_kham(ldk: tuple | None) -> dict | None:
+    """Dấu ghi vào manifest: khuôn trang và vân tay dữ liệu nối cùng ngân hàng cờ đỏ — đổi một trong hai thì lượt nền tự dựng lại."""
+    return {"phien_ban": LK.PHIEN_BAN, "van_tay": ldk[2]} if ldk else None
 
 
 def lop_dong_bo_bat() -> bool:
@@ -1271,6 +1307,7 @@ def dong_ds(xs) -> str:
 
 def _dong_truong(ten: str, chinh, dau: str = "") -> list:
     """Dòng Markdown của MỘT trường thẻ mục theo chuẩn: 1 đoạn ⇒ «- **Tên:** nội dung»; nhiều đoạn ⇒ mỗi câu một dòng con."""
+    chinh = TBO.noi_trich(chinh)
     if not chinh:
         return []
     if len(chinh) == 1:
@@ -1692,7 +1729,7 @@ def render_chu_de(cd: ChuDe, nguon_rut: NguonRut, ten_map: dict | None = None, p
             than.append("- " + " · ".join("**%s:** %s" % (k.replace("\\|", "|"), TBC.md_nhan_manh(x, esc_md)) for k, x in khung if x))
         g_ = GRADE.get(it.get("gradeLevel", ""), it.get("gradeLevel", ""))
         d_ = DEC.get(it.get("decision", ""), it.get("decision", ""))
-        gd = " · ".join(x for x in (("GRADE: %s" % g_) if g_ else "", ("Quyết định: %s" % d_) if d_ else "") if x)
+        gd = " · ".join(x for x in (("**GRADE:** %s" % g_) if g_ else "", ("**Quyết định:** %s" % d_) if d_ else "") if x)
         if gd:
             than.append("- " + esc_md(gd))
         eff = hieu_so(it.get("effect"))
@@ -2052,11 +2089,12 @@ def render_hub(h: HoSoHub, ten_map: dict | None = None, de_tai_trich: list | Non
     L.append("## Được trích trong %d chủ đề" % len({r.get("lc", r["slug"]) for r in h.dong}))
     L.append("")
     if cur:
-        L.extend(["| Chủ đề | Khuyến cáo | Mức chứng cứ | Quyết định | Cơ sở phân hạng |", "|---|---|---|---|---|"])
+        # Mỗi lần trích một thẻ (23/12/2026): chữ khuyến cáo và cơ sở phân hạng là câu, trong bảng năm cột mỗi cột chỉ còn vài chữ
         for r in moi_truoc:
-            L.append("| [[%s]] | %s%s | %s | %s | %s |" % (r["slug"], _lien_the(r, vd_neo), o_bang(r["title"]), o_bang(GRADE.get(r["grade"], r["grade"])),
-                                                          o_bang(DEC.get(r["dec"], r["dec"])), o_bang(r["grade_source"])))
-        L.append("")
+            L.extend(TBO.the("%s%s" % (_lien_the(r, vd_neo), o_bang(r["title"])), [
+                ("Chủ đề", "[[%s]]" % r["slug"]),
+                ("", TBO.cap_ngan([("Quyết định", o_bang(DEC.get(r["dec"], r["dec"]))), ("Mức chứng cứ", o_bang(GRADE.get(r["grade"], r["grade"])))])),
+                ("Cơ sở phân hạng", o_bang(r["grade_source"]))]))
     cu = sorted((r for r in h.dong if not r.get("cur", True)), key=lambda r: (_am_ngay(r.get("ngay")), r["slug"], r.get("idx", 0)))
     if cu:
         L.append("> [!note]- Các bản cũ (%d)" % len(cu))
@@ -2115,7 +2153,7 @@ def dung_chi_muc(cac_chu_de: list[ChuDe], khong: list[dict], hub: dict, dem_rut:
                  co_dong_bo: bool = False, co_chuyen_khoa: bool = False, co_dong_chay: bool = False,
                  van_de: tuple | None = None, xung_dot: list | None = None, co_quet_xung_dot: bool = False,
                  co_ket_noi: bool = False, doc_lai: list | None = None, do_duoc_nguon: bool = False,
-                 co_vong: bool = False, co_so_an_ban: bool = True, ten_the: dict | None = None) -> dict[str, str]:
+                 co_vong: bool = False, co_so_an_ban: bool = True, ten_the: dict | None = None, co_ly_do: bool = False) -> dict[str, str]:
     """Các trang chỉ mục + trang đầu. Mọi thứ tất định theo dữ liệu (không in giờ chạy) để chạy lại không đổi tệp.
     `de_tai` (lớp nghiên cứu đã đo) hiện số đề tài ở bảng số liệu; `co_lop_cu` giữ liên kết tới chỉ mục đề tài khi lượt này
     không đo được lớp đó nhưng lần trước đã có. `doc_lai` (hàng của `hang_doc_lai`; None ⇒ không sinh trang «Nguồn cần đọc lại» và «Viết
@@ -2305,7 +2343,10 @@ def dung_chi_muc(cac_chu_de: list[ChuDe], khong: list[dict], hub: dict, dem_rut:
     if van_de is not None:
         ds_vd, ten_vd = van_de
         n_moi = sum(1 for r in doc_lai or [] if r["moi"] and NG.BKN.con_mo(r["moi"])) if co_so_an_ban else 0
-        L.extend(["## " + VD.TIEU_DE_MUON, "",
+        L.extend(["## " + VD.TIEU_DE_MUON, ""]
+                 + (["- **Người bệnh có một triệu chứng, chưa rõ bệnh gì** → [[%s]]: dấu hiệu nguy hiểm cần loại trước, rồi các bệnh cần nghĩ tới."
+                     % LK.TEN_TRANG] if co_ly_do else [])
+                 + [
                   "- **Có một người bệnh với vấn đề X** → %s bấm tên bệnh ở phần «%s» ngay dưới → đọc «Hôm nay ở phòng khám», rồi thẻ của "
                   "khuyến cáo định dùng." % ("cần nhanh: bấm «thẻ» cạnh tên bệnh (cờ đỏ, nên làm, không nên trong một màn hình); cần kỹ:" if ten_the else "",
                                               VD.TIEU_DE_TRA_NHANH)]
@@ -2313,6 +2354,7 @@ def dung_chi_muc(cac_chu_de: list[ChuDe], khong: list[dict], hub: dict, dem_rut:
                  + (["- **Khuyến cáo nào dựa trên nguồn đã cũ hoặc cần đọc lại** → [[%s]]%s." % (
                      NG.TEN_TRANG, (" (%d khuyến cáo có nguồn đã ra bản mới)" % n_moi) if n_moi else "")] if co_doc_lai else [])
                  + (["- **Mức chứng cứ, nhóm khuyến cáo hoặc chữ viết tắt nghĩa là gì** → [[%s]]." % NG.TEN_THANG] if co_doc_lai else [])
+                 + (["- **Vấn đề nào hệ chưa có hồ sơ, phải tra ngoài** → [[%s]]." % LK.TEN_CHUA_CO] if co_ly_do else [])
                  + (["- **Điều gì y học chưa biết chắc, xử trí thế nào trong lúc chờ** → [[%s]]." % KT.TEN_TRANG, "- **Nên nghiên cứu gì** → [[%s]]." % KT.TEN_TRANG_DE_XUAT] if KT is not None else [])
                  + (["- **Có gì mới** → [[%s]]." % TD.TEN_TRANG] if TD is not None else [])
                  + (["- **Đề tài nghiên cứu của tôi đang ở đâu** → [[%s]]." % NC.TEN_CHI_MUC] if co_de_tai and NC is not None else [])
@@ -3262,7 +3304,7 @@ def dung_ban_sao(cac_chu_de: list[ChuDe], khong: list[dict], nguon_rut: NguonRut
                  ung_vien: dict | None = None, chuyen_khoa: tuple | None = None,
                  dong_chay: tuple | None = None, xung_dot: list | None = None,
                  co_quet_xung_dot: bool = False, vong: dict | None = None, nguon=None, ten_goi: dict | None = None,
-                 tep_co=frozenset()) -> dict[str, str]:
+                 tep_co=frozenset(), ly_do_kham: tuple | None = None) -> dict[str, str]:
     """TOÀN BỘ nội dung vault: {đường dẫn tương đối: văn bản}. Hàm thuần — cùng đầu vào cho cùng đầu ra.
     `de_tai`: lớp nghiên cứu đã đo (None = không đo được/không có); `de_tai_cu`: phần `de_tai` của manifest lần trước,
     chỉ để giữ liên kết NGƯỢC ở hồ sơ nguồn khi lượt này không đo được lớp nghiên cứu. `kho_tom_tat`: kho bản tóm tắt tiếng Việt
@@ -3281,6 +3323,7 @@ def dung_ban_sao(cac_chu_de: list[ChuDe], khong: list[dict], nguon_rut: NguonRut
     cùng (sau bộ quét PII).
     `nguon` (22/12/2026): lớp nguồn (`NG.nap`) — trích dẫn PubMed, bản mới hơn, đính chính, sổ đã xét; None ⇒ các trang không có phần đó.
     `ten_goi` (23/12/2026): {mã hồ sơ bỏ ngày: (tên khác…)} — bí danh của trang vấn đề và thẻ khám.
+    `ly_do_kham` (23/12/2026): kết quả của `doc_ly_do_kham`; None ⇒ không có trang tìm theo lý do khám.
     `tep_co` (23/12/2026): đường dẫn tương đối các tệp hệ ĐANG có trong vault (`tep_he_dang_co`) — trang và thẻ đó giữ nguyên tên, chỉ trang và
     thẻ mới bị tách tên khi OneDrive trên Mac nhầm nó với một tên khác."""
     ra: dict[str, str] = {}
@@ -3346,13 +3389,16 @@ def dung_ban_sao(cac_chu_de: list[ChuDe], khong: list[dict], nguon_rut: NguonRut
         # tên trang hồ sơ phải DUY NHẤT trong cả vault (liên kết Obsidian phân giải theo tên) ⇒ dựng SAU mọi lớp khác
         da_dung = ({Path(k).stem for k in ra} | {TEN_TRANG_DAU[:-3]} | set(TEN_CHI_MUC_CO_DINH) | set(ten_map.values())
                    | {cd.slug for cd in cac_chu_de}
-                   | ({KN.TEN_TRANG, KN.TEN_KIEM} if KN is not None else set()))
+                   | ({KN.TEN_TRANG, KN.TEN_KIEM} if KN is not None else set())
+                   | (LK.ten_co_dinh(ly_do_kham[0]) if ly_do_kham else set()))
         vd_ten = VD.dat_ten(vd_ds, da_dung, ten_co_trong(tep_co, VD.THU_MUC))
         co_kn = KN is not None and kt is not None
         bd = ban_do_lien(vd_ds, vd_ten, (cd.slug for cd in cac_chu_de), hub, ten_map)
         vd_the = ten_the_kham(vd_ds, vd_ten, ten_co_trong(tep_co, TK.THU_MUC) if TK is not None else ())
         ra.update(tep_van_de(vd_ds, vd_ten, mo_hinh_ck, co_lap_luan=co_kn, bd=bd, ten_the=vd_the))
         ra.update(tep_the_kham(vd_ds, vd_ten, vd_the, bd))
+        if ly_do_kham:
+            ra.update(LK.tep(ly_do_kham[0], vd_ds, vd_ten, vd_the, ly_do_kham[1], VD, khung_yaml, THU_MUC_CHI_MUC, PHIEN_BAN_KHUON))
         van_de = (vd_ds, vd_ten)
     # Ghi chú chủ đề và hồ sơ nguồn dựng SAU trang vấn đề: chúng trỏ tới tên trang và thẻ khuyến cáo của trang đó (22/12/2026).
     vd_neo = neo_the(vd_ds, vd_ten) if van_de is not None else {}
@@ -3381,7 +3427,8 @@ def dung_ban_sao(cac_chu_de: list[ChuDe], khong: list[dict], nguon_rut: NguonRut
                            xung_dot=xung_dot, co_quet_xung_dot=co_quet_xung_dot, co_ket_noi=co_kn,
                            doc_lai=hang_doc_lai(cac_chu_de, pb, ten_map, vd_neo, nguon, nguon_rut) if van_de is not None and NG is not None else None,
                            do_duoc_nguon=nguon is not None and nguon.kho is not None,
-                           co_so_an_ban=nguon is None or nguon.co_so, co_vong=vong is not None and VKT is not None, ten_the=vd_the))
+                           co_so_an_ban=nguon is None or nguon.co_so, co_vong=vong is not None and VKT is not None, ten_the=vd_the,
+                           co_ly_do=van_de is not None and bool(ly_do_kham)))
     ten_hien = ten_hien_chu_de(cac_chu_de, pb, vd_ten)
     doi_may = VD.doi_ten_truong if VD is not None else (lambda t: t)
     if co_kn:
@@ -3398,7 +3445,7 @@ def dung_ban_sao(cac_chu_de: list[ChuDe], khong: list[dict], nguon_rut: NguonRut
         # hồ sơ vấn đề + trang đầu: `[[…]]` ⇒ liên kết Markdown chuẩn (bấm được ở mọi trình xem; Obsidian phân giải đường dẫn tương đối)
         mau = TI.tep_mau(khung_yaml) if TI is not None else {}      # chỉ mượn TÊN tệp để `[[00 Cách dùng mẫu]]` đổi được; nội dung thêm sau cửa ra
         duong = VD.ban_do_duong({**ra, **mau})
-        dau = (VD.THU_MUC + "/",) + ((TK.THU_MUC + "/",) if TK is not None else ())
+        dau = (VD.THU_MUC + "/",) + ((TK.THU_MUC + "/",) if TK is not None else ()) + (LK.tien_to(THU_MUC_CHI_MUC) if ly_do_kham else ())
         for rel in [k for k in ra if k.startswith(dau)] + [TEN_TRANG_DAU]:
             ra[rel] = VD.doi_lien_ket(gan_ten_lien_ket(ra[rel], ten_hien_md), rel, duong)
     if vong is not None and VKT is not None:
@@ -3424,8 +3471,13 @@ def dung_ban_sao(cac_chu_de: list[ChuDe], khong: list[dict], nguon_rut: NguonRut
     # CỬA RA CHUNG (chuẩn trình bày toàn hệ, 06/12/2026): MỌI ghi chú .md do hệ sinh — kể cả chữ viết cứng trong mã các mô-đun
     # obsidian_* — qua `TBC.chuan_hoa_md` (chữ hoa nhấn mạnh ⇒ chữ thường in đậm, ngày ISO ⇒ dd/mm/yyyy), không sửa từng chuỗi. Tên trường
     # và mã của dashboard ⇒ nhãn tiếng Việt cũng ở đây, SAU mọi luật nhận diện ghi chú theo chữ gốc (`TBC.the_muc`, `lech_muc_doc`).
+    # Bước cuối, khi mọi chữ hiển thị đã chốt: bảng nào còn quá khổ đọc thì thành thẻ (23/12/2026, `TBO.doi_bang_qua_kho`).
+    # Trang đề tài, chỉ mục đề tài, việc đang chờ: mã trạng thái và mã vai của công cụ ⇒ tiếng Việt (`TBO.doc_ma`), trước khi bảng thành thẻ.
+    for rel in [k for k in ra if k == DUONG_VIEC_CHO or (
+            NC is not None and k.endswith(".md") and (k == NC.DUONG_CHI_MUC or k.startswith(NC.THU_MUC + "/")))]:
+        ra[rel] = TBO.doc_ma(ra[rel])
     for rel in [k for k in ra if k.endswith(".md")]:
-        ra[rel] = gon_dong_trong(TBC.chuan_hoa_md(doi_may(gan_ten_lien_ket(ra[rel], ten_hien_md))))
+        ra[rel] = gon_dong_trong(TBO.doi_bang_qua_kho(TBC.chuan_hoa_md(doi_may(gan_ten_lien_ket(ra[rel], ten_hien_md)))))
     if TI is not None:
         ra.update(TI.tep_mau(khung_yaml))     # SAU cửa ra: `{{date:YYYY-MM-DD}}` là cú pháp của plugin «Mẫu», không phải chữ để chuẩn hoá
     return ra
@@ -3684,9 +3736,26 @@ def _trong_vault(vault: Path, rel: str) -> Path:
     return d
 
 
-def sao_luu_sua_tay(vault: Path, rel: str, dau_thoi_gian: str) -> None:
+def ten_ban_luu(rel: str, dau_thoi_gian: str) -> str:
+    """Tên bản lưu KHÔNG DẤU: cả loạt bản lưu là tệp mới cùng một thư mục, giữ tên tiếng Việt thì OneDrive trên Mac nhầm hai tên là một
+    rồi ngừng đồng bộ (`ten_tep_onedrive.py`; ca thật 23/12/2026). Sáu ký tự băm giữ hai đường dẫn chỉ khác dấu khỏi đè nhau."""
+    s = unicodedata.normalize("NFD", rel.replace("/", "__").replace("đ", "d").replace("Đ", "D"))
+    s = re.sub(r"\s+", " ", re.sub(r"[^ -~]", "", s)).strip()
+    return "%s.%s.%s.bak" % (s[:120], sha16(rel)[:6], dau_thoi_gian)
+
+
+def thu_muc_ban_luu(vault: Path, thu_tu: int, dau_thoi_gian: str) -> Path:
+    """Nơi cất bản lưu thứ `thu_tu` của lượt. Quá TRAN_BAN_SUA_TAY ⇒ cạnh bản ghi bóng, ngoài OneDrive (vault không dùng bóng thì vẫn để
+    trong vault): hàng trăm tệp cùng «bị sửa» là hai lượt ghi chen nhau hoặc đám mây lùi bản, đổ hết vào OneDrive chỉ làm nó nghẽn."""
+    bong = duong_manifest_bong(vault)
+    if thu_tu <= TRAN_BAN_SUA_TAY or bong is None:
+        return vault / THU_MUC_BAN_SUA_TAY
+    return bong.parent / "ban-sua-tay" / dau_thoi_gian
+
+
+def sao_luu_sua_tay(vault: Path, rel: str, dau_thoi_gian: str, thu_tu: int = 1) -> None:
     nguon = _trong_vault(vault, rel)
-    dich = vault / THU_MUC_BAN_SUA_TAY / ("%s.%s.bak" % (rel.replace("/", "__"), dau_thoi_gian))
+    dich = thu_muc_ban_luu(vault, thu_tu, dau_thoi_gian) / ten_ban_luu(rel, dau_thoi_gian)
     dich.parent.mkdir(parents=True, exist_ok=True)
     dich.write_bytes(nguon.read_bytes())
 
@@ -3825,7 +3894,7 @@ def ghi_ban_sao(vault: Path, ban_moi: dict[str, str], manifest_cu: dict, ap_dung
             elif not cua_he(rel, tren_dia):
                 kq["sua_tay_da_luu"] += 1                # bác sĩ đã sửa tay: lưu bản sửa trước khi ghi đè
                 if ap_dung:
-                    sao_luu_sua_tay(vault, rel, dau_thoi_gian)
+                    sao_luu_sua_tay(vault, rel, dau_thoi_gian, kq["sua_tay_da_luu"])
             kq["doi"] += 1
         elif rel in tep_cu and not tao_lai_vang:
             kq["vang"].append(rel)                       # bác sĩ/OneDrive đã dời hoặc xoá: KHÔNG tạo lại cùng đường dẫn
@@ -3866,8 +3935,8 @@ def ghi_ban_sao(vault: Path, ban_moi: dict[str, str], manifest_cu: dict, ap_dung
             sua = not cua_he(rel, sha16(d.read_bytes()))
             if ap_dung:
                 if sua:
-                    sao_luu_sua_tay(vault, rel, dau_thoi_gian)
                     kq["sua_tay_da_luu"] += 1
+                    sao_luu_sua_tay(vault, rel, dau_thoi_gian, kq["sua_tay_da_luu"])
                 d.unlink()
                 da_xoa.append(d)
                 kq["da_xoa"][rel] = {"ngay": hom_nay.isoformat(), "bam": tep_cu[rel]}
@@ -3940,20 +4009,45 @@ CSS_AN_THUOC_TINH = (
     % (KHOA_GHI_CHU_HE_SINH, TEN_DOAN_CSS_AN_THUOC_TINH, KHOA_GHI_CHU_HE_SINH, KHOA_GHI_CHU_HE_SINH)) + (TK.CSS if TK is not None else "")
 
 
-def dam_bao_an_thuoc_tinh(vault: Path) -> list[str]:
-    """Bảo đảm đoạn CSS ẩn khung «Thuộc tính» của ghi chú do hệ sinh có mặt; trả danh sách thay đổi (rỗng = không chạm tệp nào).
-    Đoạn CSS là tệp CỦA HỆ ⇒ lệch thì ghi lại. Chỉ BẬT đoạn CSS (thêm vào `enabledCssSnippets` của `appearance.json`, giữ mọi khoá
-    khác) ở lần ĐẦU tạo tệp: bác sĩ tắt nó trong Cài đặt thì các lượt sau KHÔNG bật lại. `appearance.json` hỏng/không phải đối tượng
-    ⇒ không sửa (trả dòng ⚪ để bật tay)."""
+# Phông chữ — bác sĩ 23/12/2026: «Font chữ bị lỗi,định dạng là font Times New Roman cho tất cả». Đo phông THẬT đã vẽ trên Obsidian 1.x
+# (`CSS.getPlatformFontsForNode`, 23/12/2026): chọn Times New Roman trong Cài đặt → Giao diện vẫn còn hai chỗ lọt. (1) ĐỒ THỊ viết cứng
+# `ui-sans-serif, -apple-system…` trong mã Obsidian, không đọc cài đặt nào ⇒ khai một phông TÊN `ui-sans-serif` trỏ về Times New Roman
+# (Chrome coi đó là tên phông thường, không phải từ khoá). (2) Ký hiệu Times New Roman KHÔNG có hình chữ (⇒ ₂ ⊕ ∅ ①…) bị vẽ bằng
+# phông hệ thống không chân ⇒ mượn STIX Two Math (macOS) / Cambria Math (Windows), phông có chân cùng dáng; `unicode-range` chỉ kể đúng
+# các khối đó, KHÔNG gồm biểu tượng màu. Máy/vault chưa chọn phông trong Cài đặt cũng ra Times New Roman (biến `…-theme`).
+TEN_DOAN_CSS_PHONG = "ebm-phong-chu"
+PHONG_CHU = "Times New Roman"
+KHOA_PHONG_CAI_DAT = ("interfaceFontFamily", "textFontFamily", "monospaceFontFamily")
+PHONG_KY_HIEU = "EBM ky hieu"
+DAI_KY_HIEU = "U+2010-2011, U+2070-209F, U+2190-21FF, U+2200-22FF, U+2460-24FF, U+25EF, U+25FB, U+2605-2606, U+2691, U+2713, U+27F0-27FF"
+_KIEU_PHONG = (("100 500", "normal", "Times New Roman", "TimesNewRomanPSMT"),
+               ("600 900", "normal", "Times New Roman Bold", "TimesNewRomanPS-BoldMT"),
+               ("100 500", "italic", "Times New Roman Italic", "TimesNewRomanPS-ItalicMT"),
+               ("600 900", "italic", "Times New Roman Bold Italic", "TimesNewRomanPS-BoldItalicMT"))
+CSS_PHONG = (
+    "/* Sinh bởi tools/xuat_obsidian.py — MỌI chữ trong vault là Times New Roman (bác sĩ 23/12/2026), kể cả đồ thị và ký hiệu.\n"
+    "   Muốn đổi phông: Cài đặt → Giao diện → chọn phông khác; tắt hẳn: Đoạn CSS → tắt «%s». */\n" % TEN_DOAN_CSS_PHONG
+    + "".join('@font-face { font-family: "%s"; font-weight: %s; font-style: %s; src: local("%s"), local("%s"); }\n' % (ten, dam, kieu, a, b)
+              for ten in ("ui-sans-serif", "ui-monospace") for dam, kieu, a, b in _KIEU_PHONG)
+    + '@font-face { font-family: "%s"; src: local("STIX Two Math"), local("STIXTwoMath-Regular"), local("STIXTwoMath"), local("Cambria Math"); '
+      "ascent-override: 90%%; descent-override: 22%%; line-gap-override: 0%%; unicode-range: %s; }\n" % (PHONG_KY_HIEU, DAI_KY_HIEU)
+    + "body {\n" + "".join('  --font-%s-theme: "%s", "%s";\n' % (v, PHONG_CHU, PHONG_KY_HIEU) for v in ("interface", "text", "monospace")) + "}\n")
+
+
+def _dam_bao_doan_css(vault: Path, ten: str, noi_dung: str, mac_dinh: dict | None = None) -> list[str]:
+    """Bảo đảm MỘT đoạn CSS của hệ có mặt; trả danh sách thay đổi (rỗng = không chạm tệp nào). Đoạn CSS là tệp CỦA HỆ ⇒ lệch thì ghi lại.
+    Chỉ BẬT đoạn CSS (thêm vào `enabledCssSnippets` của `appearance.json`, giữ mọi khoá khác) và đặt các khoá `mac_dinh` còn TRỐNG ở lần
+    ĐẦU tạo tệp: bác sĩ tắt đoạn CSS hay chọn giá trị khác trong Cài đặt thì các lượt sau KHÔNG đổi lại. `appearance.json` hỏng/không phải
+    đối tượng ⇒ không sửa (trả dòng ⚪ để bật tay)."""
     doi: list[str] = []
-    rel_css = ".obsidian/snippets/%s.css" % TEN_DOAN_CSS_AN_THUOC_TINH
+    rel_css = ".obsidian/snippets/%s.css" % ten
     css = vault / rel_css
     try:
         cu = css.read_text(encoding="utf-8")
     except OSError:
         cu = None
-    if cu != CSS_AN_THUOC_TINH:
-        ghi_nguyen_tu(css, CSS_AN_THUOC_TINH)
+    if cu != noi_dung:
+        ghi_nguyen_tu(css, noi_dung)
         doi.append(rel_css)
     if cu is not None:
         return doi
@@ -3964,13 +4058,24 @@ def dam_bao_an_thuoc_tinh(vault: Path) -> list[str]:
         cau_hinh = None
     ds = cau_hinh.get("enabledCssSnippets", []) if isinstance(cau_hinh, dict) else None
     if not isinstance(ds, list):
-        return doi + ["⚪ .obsidian/appearance.json không đọc được — không sửa; bật tay: Cài đặt → Giao diện → Đoạn CSS → «%s»"
-                      % TEN_DOAN_CSS_AN_THUOC_TINH]
-    if TEN_DOAN_CSS_AN_THUOC_TINH not in ds:
-        cau_hinh["enabledCssSnippets"] = list(ds) + [TEN_DOAN_CSS_AN_THUOC_TINH]
-        ghi_nguyen_tu(ap, json.dumps(cau_hinh, ensure_ascii=False, indent=2) + "\n")
-        doi.append(".obsidian/appearance.json (bật đoạn CSS «%s»)" % TEN_DOAN_CSS_AN_THUOC_TINH)
+        return doi + ["⚪ .obsidian/appearance.json không đọc được — không sửa; bật tay: Cài đặt → Giao diện → Đoạn CSS → «%s»" % ten]
+    moi = {**cau_hinh, **{k: v for k, v in (mac_dinh or {}).items() if not cau_hinh.get(k)}}
+    if ten not in ds:
+        moi["enabledCssSnippets"] = list(ds) + [ten]
+    if moi != cau_hinh:
+        ghi_nguyen_tu(ap, json.dumps(moi, ensure_ascii=False, indent=2) + "\n")
+        doi.append(".obsidian/appearance.json (bật đoạn CSS «%s»)" % ten)
     return doi
+
+
+def dam_bao_an_thuoc_tinh(vault: Path) -> list[str]:
+    """Đoạn CSS ẩn khung «Thuộc tính» của ghi chú do hệ sinh (luật bật/tắt: `_dam_bao_doan_css`)."""
+    return _dam_bao_doan_css(vault, TEN_DOAN_CSS_AN_THUOC_TINH, CSS_AN_THUOC_TINH)
+
+
+def dam_bao_phong_chu(vault: Path) -> list[str]:
+    """Mọi chữ của vault là Times New Roman: đoạn CSS phông + ba ô phông trong Cài đặt nếu còn trống (luật bật/tắt: `_dam_bao_doan_css`)."""
+    return _dam_bao_doan_css(vault, TEN_DOAN_CSS_PHONG, CSS_PHONG, dict.fromkeys(KHOA_PHONG_CAI_DAT, PHONG_CHU))
 
 
 def slug_ban_cu(cac_chu_de: list[ChuDe], pb: dict) -> list[str]:
@@ -4020,6 +4125,7 @@ def khoi_tao(vault: Path) -> list[str]:
         ghi_nguyen_tu(dt_, json.dumps(CAU_HINH_DO_THI, ensure_ascii=False, indent=2) + "\n")
         da_tao.append(".obsidian/graph.json")
     da_tao.extend(dam_bao_an_thuoc_tinh(vault))
+    da_tao.extend(dam_bao_phong_chu(vault))
     return da_tao
 
 
@@ -4046,25 +4152,72 @@ def lay_khoa(tep: Path | None = None) -> bool:
     except FileExistsError:
         return False
     with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as f:
-        f.write(str(os.getpid()))
+        f.write(DAU_KHOA)
     return True
 
 
-def nha_khoa(tep: Path | None = None) -> None:
+def con_giu_khoa(tep: Path | None = None) -> bool:
     try:
-        (tep or TEP_KHOA).unlink()
+        return (tep or TEP_KHOA).read_text(encoding="utf-8") == DAU_KHOA
+    except (OSError, ValueError):
+        return False
+
+
+def nhan_khoa(tep: Path | None = None) -> None:
+    """Lượt nền nhận khoá do cha tạo: ghi dấu của chính nó để biết khi khoá đã sang tay lượt khác."""
+    tep = tep or TEP_KHOA
+    try:
+        tep.parent.mkdir(parents=True, exist_ok=True)
+        tep.write_text(DAU_KHOA, encoding="utf-8")
     except OSError:
         pass
+
+
+def nha_khoa(tep: Path | None = None) -> None:
+    """Chỉ gỡ khoá mang dấu của chính lượt này. Gỡ khoá của lượt khác là mở cửa cho lượt thứ ba chen vào."""
+    tep = tep or TEP_KHOA
+    if not con_giu_khoa(tep):
+        return
+    try:
+        tep.unlink()
+    except OSError:
+        pass
+
+
+@contextlib.contextmanager
+def giu_nhip_khoa():
+    """Chạm khoá mỗi NHIP_KHOA_GIAY khi còn giữ nó. Ca thật 23/12/2026: máy nặng, một lượt chạy 2 giờ; khoá tính theo tuổi hết hạn sau
+    20 phút nên lượt khác chen vào, mỗi bên coi tệp bên kia ghi là «bác sĩ sửa tay» và đẻ 1.447 bản lưu."""
+    dung = threading.Event()
+
+    def nhip() -> None:
+        while not dung.wait(NHIP_KHOA_GIAY):
+            if con_giu_khoa():
+                with contextlib.suppress(OSError):
+                    os.utime(TEP_KHOA)
+
+    threading.Thread(target=nhip, daemon=True).start()
+    try:
+        yield
+    finally:
+        dung.set()
+
+
+def vi_sao_khong_duoc_ghi(vault: Path, moc: dict) -> str:
+    """Hỏi lại NGAY TRƯỚC khi ghi: máy ngủ hay treo giữa chừng thì nhịp cũng ngừng, nên giữ được khoá lúc đầu chưa đủ. Rỗng ⇒ được ghi."""
+    if not con_giu_khoa():
+        return "khoá đã sang tay một lượt khác trong lúc lượt này tính"
+    if doc_manifest(vault) != moc:
+        return "bản ghi của vault đã đổi trong lúc lượt này tính"
+    return ""
 
 
 def phong_nen(vault: Path, goc: Path, spawner=None, tep_khoa: Path | None = None) -> bool:
     """Phóng `--ap-dung` ở NỀN (tách khỏi hook, hook chỉ có 60 giây). Trả True nếu đã phóng."""
     tep_khoa = tep_khoa or TEP_KHOA
-    if khoa_dang_chay(tep_khoa):
-        return False
     try:
-        tep_khoa.parent.mkdir(parents=True, exist_ok=True)
-        tep_khoa.write_text(str(os.getpid()), encoding="utf-8")
+        if not lay_khoa(tep_khoa):             # tạo nguyên tử: hai hook mở cùng lúc thì chỉ một bên phóng
+            return False
     except OSError:
         return False
     lenh = [sys.executable, str(Path(__file__).resolve()), "--ap-dung", "--im", "--trong-nen", "--vault", str(vault), "--goc-du-lieu", str(goc)]
@@ -4130,7 +4283,8 @@ def khuon_moi_hon(mf: dict) -> str:
     for ten, co, nay in (("khuôn ghi chú", (mf or {}).get("phien_ban_khuon"), PHIEN_BAN_KHUON),
                          ("khuôn hồ sơ vấn đề", ((mf or {}).get("van_de") or {}).get("phien_ban"), VD.PHIEN_BAN if VD is not None else None),
                          ("bố cục sơ đồ lập luận", ((mf or {}).get("ket_noi") or {}).get("phien_ban"), KN.PHIEN_BAN if KN is not None else None),
-                         ("khuôn thẻ khám nhanh", ((mf or {}).get("the_kham") or {}).get("phien_ban"), TK.PHIEN_BAN if TK is not None else None)):
+                         ("khuôn thẻ khám nhanh", ((mf or {}).get("the_kham") or {}).get("phien_ban"), TK.PHIEN_BAN if TK is not None else None),
+                         ("khuôn trang lý do khám", ((mf or {}).get("ly_do_kham") or {}).get("phien_ban"), LK.PHIEN_BAN if LK is not None else None)):
         if isinstance(co, int) and isinstance(nay, int) and co > nay:
             return "vault do bản mã mới hơn dựng (%s %d, mã đang chạy %d) — cập nhật cây làm việc rồi chạy lại" % (ten, co, nay)
     return ""
@@ -4195,6 +4349,9 @@ def da_cu(vault: Path, goc: Path, bay_gio: dt.datetime) -> tuple[bool, str]:
         return True, "lớp hồ sơ vấn đề lâm sàng chưa có hoặc đã đổi khuôn (%s)" % VD.THU_MUC
     if TK is not None and (mf.get("the_kham") or {}).get("phien_ban") != TK.PHIEN_BAN:
         return True, "thẻ khám nhanh chưa có hoặc đã đổi khuôn (%s)" % TK.THU_MUC
+    ldk = doc_ly_do_kham()
+    if ldk is not None and mf.get("ly_do_kham") != dau_ly_do_kham(ldk):
+        return True, "trang tìm theo lý do khám chưa có, hoặc dữ liệu nối (sync/%s) hay ngân hàng cờ đỏ đã đổi" % TEP_LY_DO_KHAM.name
     if TI is not None and mf.get("ten_goi") != sha16(doc_chu_ten_goi()):
         return True, "danh sách tên gọi khác của bệnh đã đổi (sync/%s)" % TI.TEN_TEP_TEN_GOI
     if KN is not None and VD is not None and KT is not None and DUONG_KET_NOI_TRANG not in tep_mf:
@@ -4297,12 +4454,14 @@ def _giu_lop_nghien_cuu(vault: Path, mf: dict, ban_moi: dict) -> int:
 # ───────────────────────────── điều phối ─────────────────────────────
 def chay(a, bay_gio: dt.datetime | None = None, ham_cong=chay_cong) -> int:
     """Điều phối. Lượt nền (`--trong-nen`) do cha tạo khoá — nhả ở MỌI đường thoát, kể cả thoát sớm."""
-    if getattr(a, "trong_nen", False):
-        try:
-            return _chay_chinh(a, bay_gio, ham_cong)
-        finally:
-            nha_khoa()
-    return _chay_chinh(a, bay_gio, ham_cong)
+    with giu_nhip_khoa():
+        if getattr(a, "trong_nen", False):
+            nhan_khoa()
+            try:
+                return _chay_chinh(a, bay_gio, ham_cong)
+            finally:
+                nha_khoa()
+        return _chay_chinh(a, bay_gio, ham_cong)
 
 
 def _chay_chinh(a, bay_gio: dt.datetime | None = None, ham_cong=chay_cong) -> int:
@@ -4405,6 +4564,7 @@ def _chay_chinh(a, bay_gio: dt.datetime | None = None, ham_cong=chay_cong) -> in
         except OSError as e:
             print("✗ Không đổi tên được thư mục (OneDrive đang khoá? Obsidian đang giữ?): %s — KHÔNG ghi gì thêm." % e, file=sys.stderr)
             return 3
+        moc = doc_manifest(vault)                # sau bước đổi tên thư mục (bước đó có thể đã ghi manifest)
         mf, so_bong = hop_nhat_bong(mf, doc_manifest_bong(vault))
         nhan_lai: list[str] = []
         if getattr(a, "nhan_tu_manifest", None):
@@ -4430,6 +4590,13 @@ def _chay_chinh(a, bay_gio: dt.datetime | None = None, ham_cong=chay_cong) -> in
                   "lại kho: python3 tools/trich_dan_nguon.py --bo-sung" % (
                       "state/trich-dan-nguon.json" if NG is not None else "không nạp được tools/obsidian_nguon.py"), file=sys.stderr)
             return 3
+        ldk = doc_ly_do_kham()
+        if ldk is None and mf.get("ly_do_kham"):
+            # cùng luật KN-09: lần trước vault CÓ lớp này; lượt này không đọc được dữ liệu nối ⇒ ghi tiếp là gỡ hết các trang lý do khám
+            print("⚪ Không đọc được dữ liệu của trang tìm theo lý do khám (sync/%s hoặc clinical_runtime/%s) — KHÔNG ghi để khỏi gỡ các trang đó "
+                  "khỏi vault. Lấy lại tệp: git checkout -- sync/%s clinical_runtime/%s" % (
+                      (TEP_LY_DO_KHAM.name, TEP_NGAN_HANG_CO_DO.name) * 2), file=sys.stderr)
+            return 3
         duoc, khong, nguon_moi = thu_thap(goc, mf.get("nguon") or {}, bay_gio, ham_cong)
         nguon_rut = nap_nguon_rut(tat_ca_dinh_danh(duoc), goc)
         de_tai = NC.thu_thap(goc) if NC is not None else None       # None = lớp nghiên cứu không đo được lượt này
@@ -4447,7 +4614,7 @@ def _chay_chinh(a, bay_gio: dt.datetime | None = None, ham_cong=chay_cong) -> in
         ban_moi = dung_ban_sao(duoc, khong, nguon_rut, hom_nay, de_tai, mf.get("de_tai"), kho_tom_tat=kho_tt, anh_doi_chieu=anh_dc,
                                viec_cho=viec_cho, ung_vien=ung_vien, chuyen_khoa=(cay_ck, phieu_ck), dong_chay=dong_chay,
                                xung_dot=xung_dot, co_quet_xung_dot=MC is not None, vong=vong, nguon=lop_nguon,
-                               tep_co=tep_he_dang_co(vault, mf),
+                               tep_co=tep_he_dang_co(vault, mf), ly_do_kham=ldk,
                                ten_goi=TI.doc_ten_goi(chu_ten_goi) if TI is not None else None)
         htd = chuan_bi_hop_thu(goc)          # I2+I3: None khi cờ hòm thư Claude Duet TẮT
         if htd is not None:
@@ -4478,12 +4645,16 @@ def _chay_chinh(a, bay_gio: dt.datetime | None = None, ham_cong=chay_cong) -> in
             return 3
         dem_tt = dem_tom_tat(ban_moi)
         so_giu_nc = _giu_lop_nghien_cuu(vault, mf, ban_moi) if (NC is not None and de_tai is None) else 0
+        ly_do = vi_sao_khong_duoc_ghi(vault, moc) if a.ap_dung else ""
+        if ly_do:
+            print("⏳ KHÔNG ghi: %s — lượt sau dựng lại" % ly_do, file=sys.stderr)
+            return 3
         kq = ghi_ban_sao(vault, ban_moi, mf, a.ap_dung, a.chap_nhan_giam, bay_gio.strftime("%Y%m%d-%H%M%S"),
                          tao_lai_vang=bool(getattr(a, "tao_lai_tep_vang", False)), hom_nay=bay_gio.date(), bay_gio=bay_gio)
         if a.ap_dung:
             doi_ch, an_cu = (dam_bao_loai_tru(vault, TI.bo_loc_ban_cu(THU_MUC_CHU_DE, slug_ban_cu(duoc, chuoi_phien_ban(duoc))), bool(mf.get("an_ban_cu")))
                              if TI is not None else ([], bool(mf.get("an_ban_cu"))))
-            for x in dam_bao_an_thuoc_tinh(vault) + doi_ch + dam_bao_thu_muc_mau(vault):
+            for x in dam_bao_an_thuoc_tinh(vault) + dam_bao_phong_chu(vault) + doi_ch + dam_bao_thu_muc_mau(vault):
                 noi("  ⚙ %s" % x)
             so_p = thu_muc / ".so-xac-minh-nguon.json"
             try:
@@ -4523,6 +4694,8 @@ def _chay_chinh(a, bay_gio: dt.datetime | None = None, ham_cong=chay_cong) -> in
                 manifest["van_de"] = {"phien_ban": VD.PHIEN_BAN}
             if TK is not None:
                 manifest["the_kham"] = {"phien_ban": TK.PHIEN_BAN}
+            if ldk is not None:
+                manifest["ly_do_kham"] = dau_ly_do_kham(ldk)
             if TI is not None:
                 manifest["ten_goi"] = sha16(chu_ten_goi)
             if an_cu:
@@ -4665,6 +4838,9 @@ def _chay_chinh(a, bay_gio: dt.datetime | None = None, ham_cong=chay_cong) -> in
             len(xung_dot), ", ".join(x["rel"] for x in xung_dot[:3]), THU_MUC_CHI_MUC))
     if kq["sua_tay_da_luu"]:
         noi("  ✓ %d tệp đã bị sửa tay — bản sửa được lưu `.bak` trong %s/ rồi mới ghi đè" % (kq["sua_tay_da_luu"], THU_MUC_BAN_SUA_TAY))
+        if kq["sua_tay_da_luu"] > TRAN_BAN_SUA_TAY and duong_manifest_bong(vault) is not None:
+            noi("  ⚠ Nhiều hơn tay người sửa trong một lượt: có thể hai lượt ghi chen nhau hoặc OneDrive lùi bản. Bản lưu từ tệp thứ %d để "
+                "ngoài OneDrive: %s" % (TRAN_BAN_SUA_TAY + 1, duong_manifest_bong(vault).parent / "ban-sua-tay"))
     if so_bong:
         noi("  ⟲ Manifest trong vault CŨ hơn bản ghi bóng ngoài OneDrive (đám mây lùi bản?) — đã gộp %d khoá tệp hệ: tệp vắng vẫn "
             "không tạo lại, tệp hệ còn trên đĩa không thành tệp lạ" % so_bong)
