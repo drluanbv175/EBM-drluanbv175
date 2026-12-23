@@ -7891,6 +7891,47 @@ def bh195_ten_tep_onedrive_nham():
     return True, "nhận đúng cặp tên thật · tách tên trang và thẻ · giữ tên đang có · mỗi lượt chỉ tạo một tệp của cặp"
 
 
+def bh200_obsidian_hai_luot_ghi_chen_nhau():
+    """23/12 — bác sĩ: «lại gặp lỗi đồng bộ». Khoá ghi vault tính theo TUỔI: lượt nền chạy gần 2 giờ, khoá hết hạn sau 20 phút, lượt khác
+    chen vào; mỗi bên coi tệp bên kia ghi là «bác sĩ sửa tay», đẻ 1.447 bản lưu tên tiếng Việt ⇒ OneDrive nhầm tên (BH195) rồi ngừng.
+    Kiểm HÀNH VI: lượt đang chạy giữ khoá sống, không gỡ và không ghi khi khoá đã sang tay hay bản ghi vault đã đổi, tên bản lưu không
+    dấu, cả loạt bản lưu để ngoài OneDrive."""
+    import tempfile as _t
+    import time as _tm
+    x = _nap(REPO / "tools/xuat_obsidian.py", "_bh200_x")
+    with _t.TemporaryDirectory() as tam:
+        x.TEP_KHOA, x.NHIP_KHOA_GIAY = Path(tam) / "k.khoa", 0.02
+        kho = Path(tam) / "v"
+        kho.mkdir()
+        if not x.lay_khoa(x.TEP_KHOA):
+            return False, "không lấy được khoá trống"
+        cu = _tm.time() - x.HAN_KHOA_GIAY - 60
+        os.utime(x.TEP_KHOA, (cu, cu))
+        with x.giu_nhip_khoa():
+            han = _tm.time() + 5
+            while x.TEP_KHOA.stat().st_mtime < cu + 30 and _tm.time() < han:
+                _tm.sleep(0.02)
+        if not x.khoa_dang_chay(x.TEP_KHOA):
+            return False, "lượt đang chạy để khoá hết hạn — lượt khác sẽ chen vào ghi"
+        moc = x.doc_manifest(kho)
+        if x.vi_sao_khong_duoc_ghi(kho, moc):
+            return False, "còn giữ khoá, vault không đổi mà vẫn không cho ghi"
+        if not x.vi_sao_khong_duoc_ghi(kho, dict(moc, _khac=1)):
+            return False, "bản ghi vault đã đổi giữa chừng mà vẫn cho ghi"
+        x.TEP_KHOA.write_text("1-luotkhac", encoding="utf-8")
+        x.nha_khoa()
+        if not x.TEP_KHOA.exists() or not x.vi_sao_khong_duoc_ghi(kho, moc):
+            return False, "gỡ khoá của lượt khác, hoặc vẫn ghi khi khoá đã sang tay lượt khác"
+        x.duong_manifest_bong = lambda v: Path(tam) / "bong" / "b.json"
+        trong, ngoai = x.thu_muc_ban_luu(kho, x.TRAN_BAN_SUA_TAY, "t"), x.thu_muc_ban_luu(kho, x.TRAN_BAN_SUA_TAY + 1, "t")
+    a, b = (x.ten_ban_luu("00 Vấn đề/%s.md" % t, "t") for t in ("Thuốc điều trị", "Thừa cân"))
+    if not (a + b).isascii() or x.ten_ban_luu("Mà.md", "t") == x.ten_ban_luu("Má.md", "t"):
+        return False, "tên bản lưu còn dấu tiếng Việt, hoặc hai đường dẫn chỉ khác dấu đè nhau"
+    if trong.parent != kho or kho in ngoai.parents:
+        return False, "cả loạt bản lưu vẫn đổ vào kho trong OneDrive"
+    return True, "giữ khoá khi chạy lâu · không gỡ khoá lượt khác · không ghi khi bị chen · bản lưu tên không dấu, cả loạt để ngoài OneDrive"
+
+
 def bh196_bang_chung_cu_doc_phai_hieu():
     """23/12 — bác sĩ: «Với cách trình bày vấn đề này sẽ không hiểu được chứng cứ đó, không thể hiểu là đang trình bày gì». Không cổng nào đọc
     CHỮ: nhãn «[CẦN …]» thay chỗ kết quả, 21 câu «trên 1.000 người» ngược «thêm/bớt», ba bảng mất hàng «Lợi ích/Tác hại» vì sai tên ô, vẫn
@@ -13416,6 +13457,8 @@ BAI_HOC = [
     ("BH194", "22/12", "Sổ tra điểm khám chậm hơn dashboard phải NÓI RA: dẫn tới bản hiện hành có mục khớp mà chưa vào sổ, gắn cờ 🟠 thẻ «Áp dụng» mà bản hiện hành đã hạ (45 thẻ ngày 22/12), không in nội dung chưa duyệt (N4), không đo được thì ⚪", bh194_so_tra_noi_khi_cham_hon_dashboard),
     ("BH195", "23/12", "Tên tệp tiếng Việt mà OneDrive trên Mac nhầm là một («loãng»/«lớn», «Thuốc»/«Thừa») phải được tách khi đặt tên, và hai tệp "
      "dễ nhầm không cùng lên một mẻ — nếu không OneDrive ngừng đồng bộ", bh195_ten_tep_onedrive_nham),
+    ("BH200", "23/12", "Hai lượt ghi kho Obsidian không được chen nhau: khoá sống theo lượt đang chạy, hỏi lại ngay trước khi ghi; bản lưu «sửa tay» "
+     "tên không dấu và có trần (1.447 bản lưu làm OneDrive ngừng đồng bộ 23/12)", bh200_obsidian_hai_luot_ghi_chen_nhau),
     ("BH196", "23/12", "Bảng chứng cứ đọc phải HIỂU: nhãn «[CẦN …]» thay chỗ kết quả, câu «trên 1.000 người» ngược thêm/bớt, trỏ mục không có, mất hàng «Lợi ích/Tác hại» vì sai tên ô ⇒ bộ năm dừng mã 3 trước khi sinh tệp (rà 183 bảng 23/12)", bh196_bang_chung_cu_doc_phai_hieu),
     ("BH165", "19/10", "Bước ⑧ EndNote đếm lại thư viện sau lệnh nhập (nhập im lặng ⇒ NHẬP HỤT, mã 2, dọn PDF mồ côi); build_library/make_derivatives ghi CẠNH dashboard, không theo thư mục đang đứng", bh165_nhap_endnote_dem_that_va_cong_cu_neo_dashboard),
     ("BH189", "14/12", "Cờ «EndNote KẸT GHI» chỉ do backend THẬT ghi/xoá (chốt BH165 ngoài pytest dùng EndNote giả nhập im lặng ⇒ ghi «kẹt ghi» vào ~/.ebm-endnote-ket-ghi.json lúc 20:05/20:29 ⇒ hòm việc 🔴, cửa ghi chặn ghi thật, BH169 đỏ theo; EndNote giả nhập được sẽ xoá cờ thật): điểm báo gác la_backend_that, lượt chốt cách ly tệp cờ", bh189_ket_ghi_endnote_chi_do_backend_that),

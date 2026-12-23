@@ -79,6 +79,7 @@ lượt khác). Chạy cả macOS lẫn Windows: `Path`, `sys.executable`, UTF-8
 from __future__ import annotations
 
 import argparse
+import contextlib
 import dataclasses
 import datetime as dt
 import hashlib
@@ -88,6 +89,7 @@ import os
 import re
 import subprocess
 import sys
+import threading
 import time
 import unicodedata
 from concurrent.futures import ThreadPoolExecutor
@@ -116,7 +118,10 @@ THU_MUC_CUA_TOI = "Ghi chú của tôi"
 THU_MUC_BAN_SUA_TAY = "_ban-sua-tay"
 TEN_TRANG_DAU = "00 Bắt đầu.md"
 HAN_CONG_NGAY = 7                         # kết quả cổng cache tối đa 7 ngày
-HAN_KHOA_GIAY = 20 * 60
+HAN_KHOA_GIAY = 20 * 60                    # khoá không ai chạm quá mức này là của lượt đã chết
+NHIP_KHOA_GIAY = 60                       # lượt đang chạy chạm khoá mỗi nhịp, nên chạy lâu mấy cũng không bị coi là đã chết
+TRAN_BAN_SUA_TAY = 20                     # quá số tệp này trong một lượt thì không phải tay người sửa: bản lưu để ngoài OneDrive
+DAU_KHOA = "%d-%s" % (os.getpid(), os.urandom(4).hex())      # dấu của tiến trình này trong tệp khoá
 NGUONG_GIAM = 0.5                         # số chủ đề xuất giảm dưới 50% bản trước ⇒ không xoá bản cũ
 SO_LUONG_CONG_SONG_SONG = 4
 THU_MUC_KHOA = Path(os.environ.get("EBM_KHOA_DIR") or (Path.home() / ".claude" / "ebm-khoa"))
@@ -3684,9 +3689,26 @@ def _trong_vault(vault: Path, rel: str) -> Path:
     return d
 
 
-def sao_luu_sua_tay(vault: Path, rel: str, dau_thoi_gian: str) -> None:
+def ten_ban_luu(rel: str, dau_thoi_gian: str) -> str:
+    """Tên bản lưu KHÔNG DẤU: cả loạt bản lưu là tệp mới cùng một thư mục, giữ tên tiếng Việt thì OneDrive trên Mac nhầm hai tên là một
+    rồi ngừng đồng bộ (`ten_tep_onedrive.py`; ca thật 23/12/2026). Sáu ký tự băm giữ hai đường dẫn chỉ khác dấu khỏi đè nhau."""
+    s = unicodedata.normalize("NFD", rel.replace("/", "__").replace("đ", "d").replace("Đ", "D"))
+    s = re.sub(r"\s+", " ", re.sub(r"[^ -~]", "", s)).strip()
+    return "%s.%s.%s.bak" % (s[:120], sha16(rel)[:6], dau_thoi_gian)
+
+
+def thu_muc_ban_luu(vault: Path, thu_tu: int, dau_thoi_gian: str) -> Path:
+    """Nơi cất bản lưu thứ `thu_tu` của lượt. Quá TRAN_BAN_SUA_TAY ⇒ cạnh bản ghi bóng, ngoài OneDrive (vault không dùng bóng thì vẫn để
+    trong vault): hàng trăm tệp cùng «bị sửa» là hai lượt ghi chen nhau hoặc đám mây lùi bản, đổ hết vào OneDrive chỉ làm nó nghẽn."""
+    bong = duong_manifest_bong(vault)
+    if thu_tu <= TRAN_BAN_SUA_TAY or bong is None:
+        return vault / THU_MUC_BAN_SUA_TAY
+    return bong.parent / "ban-sua-tay" / dau_thoi_gian
+
+
+def sao_luu_sua_tay(vault: Path, rel: str, dau_thoi_gian: str, thu_tu: int = 1) -> None:
     nguon = _trong_vault(vault, rel)
-    dich = vault / THU_MUC_BAN_SUA_TAY / ("%s.%s.bak" % (rel.replace("/", "__"), dau_thoi_gian))
+    dich = thu_muc_ban_luu(vault, thu_tu, dau_thoi_gian) / ten_ban_luu(rel, dau_thoi_gian)
     dich.parent.mkdir(parents=True, exist_ok=True)
     dich.write_bytes(nguon.read_bytes())
 
@@ -3825,7 +3847,7 @@ def ghi_ban_sao(vault: Path, ban_moi: dict[str, str], manifest_cu: dict, ap_dung
             elif not cua_he(rel, tren_dia):
                 kq["sua_tay_da_luu"] += 1                # bác sĩ đã sửa tay: lưu bản sửa trước khi ghi đè
                 if ap_dung:
-                    sao_luu_sua_tay(vault, rel, dau_thoi_gian)
+                    sao_luu_sua_tay(vault, rel, dau_thoi_gian, kq["sua_tay_da_luu"])
             kq["doi"] += 1
         elif rel in tep_cu and not tao_lai_vang:
             kq["vang"].append(rel)                       # bác sĩ/OneDrive đã dời hoặc xoá: KHÔNG tạo lại cùng đường dẫn
@@ -3866,8 +3888,8 @@ def ghi_ban_sao(vault: Path, ban_moi: dict[str, str], manifest_cu: dict, ap_dung
             sua = not cua_he(rel, sha16(d.read_bytes()))
             if ap_dung:
                 if sua:
-                    sao_luu_sua_tay(vault, rel, dau_thoi_gian)
                     kq["sua_tay_da_luu"] += 1
+                    sao_luu_sua_tay(vault, rel, dau_thoi_gian, kq["sua_tay_da_luu"])
                 d.unlink()
                 da_xoa.append(d)
                 kq["da_xoa"][rel] = {"ngay": hom_nay.isoformat(), "bam": tep_cu[rel]}
@@ -4046,25 +4068,72 @@ def lay_khoa(tep: Path | None = None) -> bool:
     except FileExistsError:
         return False
     with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as f:
-        f.write(str(os.getpid()))
+        f.write(DAU_KHOA)
     return True
 
 
-def nha_khoa(tep: Path | None = None) -> None:
+def con_giu_khoa(tep: Path | None = None) -> bool:
     try:
-        (tep or TEP_KHOA).unlink()
+        return (tep or TEP_KHOA).read_text(encoding="utf-8") == DAU_KHOA
+    except (OSError, ValueError):
+        return False
+
+
+def nhan_khoa(tep: Path | None = None) -> None:
+    """Lượt nền nhận khoá do cha tạo: ghi dấu của chính nó để biết khi khoá đã sang tay lượt khác."""
+    tep = tep or TEP_KHOA
+    try:
+        tep.parent.mkdir(parents=True, exist_ok=True)
+        tep.write_text(DAU_KHOA, encoding="utf-8")
     except OSError:
         pass
+
+
+def nha_khoa(tep: Path | None = None) -> None:
+    """Chỉ gỡ khoá mang dấu của chính lượt này. Gỡ khoá của lượt khác là mở cửa cho lượt thứ ba chen vào."""
+    tep = tep or TEP_KHOA
+    if not con_giu_khoa(tep):
+        return
+    try:
+        tep.unlink()
+    except OSError:
+        pass
+
+
+@contextlib.contextmanager
+def giu_nhip_khoa():
+    """Chạm khoá mỗi NHIP_KHOA_GIAY khi còn giữ nó. Ca thật 23/12/2026: máy nặng, một lượt chạy 2 giờ; khoá tính theo tuổi hết hạn sau
+    20 phút nên lượt khác chen vào, mỗi bên coi tệp bên kia ghi là «bác sĩ sửa tay» và đẻ 1.447 bản lưu."""
+    dung = threading.Event()
+
+    def nhip() -> None:
+        while not dung.wait(NHIP_KHOA_GIAY):
+            if con_giu_khoa():
+                with contextlib.suppress(OSError):
+                    os.utime(TEP_KHOA)
+
+    threading.Thread(target=nhip, daemon=True).start()
+    try:
+        yield
+    finally:
+        dung.set()
+
+
+def vi_sao_khong_duoc_ghi(vault: Path, moc: dict) -> str:
+    """Hỏi lại NGAY TRƯỚC khi ghi: máy ngủ hay treo giữa chừng thì nhịp cũng ngừng, nên giữ được khoá lúc đầu chưa đủ. Rỗng ⇒ được ghi."""
+    if not con_giu_khoa():
+        return "khoá đã sang tay một lượt khác trong lúc lượt này tính"
+    if doc_manifest(vault) != moc:
+        return "bản ghi của vault đã đổi trong lúc lượt này tính"
+    return ""
 
 
 def phong_nen(vault: Path, goc: Path, spawner=None, tep_khoa: Path | None = None) -> bool:
     """Phóng `--ap-dung` ở NỀN (tách khỏi hook, hook chỉ có 60 giây). Trả True nếu đã phóng."""
     tep_khoa = tep_khoa or TEP_KHOA
-    if khoa_dang_chay(tep_khoa):
-        return False
     try:
-        tep_khoa.parent.mkdir(parents=True, exist_ok=True)
-        tep_khoa.write_text(str(os.getpid()), encoding="utf-8")
+        if not lay_khoa(tep_khoa):             # tạo nguyên tử: hai hook mở cùng lúc thì chỉ một bên phóng
+            return False
     except OSError:
         return False
     lenh = [sys.executable, str(Path(__file__).resolve()), "--ap-dung", "--im", "--trong-nen", "--vault", str(vault), "--goc-du-lieu", str(goc)]
@@ -4297,12 +4366,14 @@ def _giu_lop_nghien_cuu(vault: Path, mf: dict, ban_moi: dict) -> int:
 # ───────────────────────────── điều phối ─────────────────────────────
 def chay(a, bay_gio: dt.datetime | None = None, ham_cong=chay_cong) -> int:
     """Điều phối. Lượt nền (`--trong-nen`) do cha tạo khoá — nhả ở MỌI đường thoát, kể cả thoát sớm."""
-    if getattr(a, "trong_nen", False):
-        try:
-            return _chay_chinh(a, bay_gio, ham_cong)
-        finally:
-            nha_khoa()
-    return _chay_chinh(a, bay_gio, ham_cong)
+    with giu_nhip_khoa():
+        if getattr(a, "trong_nen", False):
+            nhan_khoa()
+            try:
+                return _chay_chinh(a, bay_gio, ham_cong)
+            finally:
+                nha_khoa()
+        return _chay_chinh(a, bay_gio, ham_cong)
 
 
 def _chay_chinh(a, bay_gio: dt.datetime | None = None, ham_cong=chay_cong) -> int:
@@ -4405,6 +4476,7 @@ def _chay_chinh(a, bay_gio: dt.datetime | None = None, ham_cong=chay_cong) -> in
         except OSError as e:
             print("✗ Không đổi tên được thư mục (OneDrive đang khoá? Obsidian đang giữ?): %s — KHÔNG ghi gì thêm." % e, file=sys.stderr)
             return 3
+        moc = doc_manifest(vault)                # sau bước đổi tên thư mục (bước đó có thể đã ghi manifest)
         mf, so_bong = hop_nhat_bong(mf, doc_manifest_bong(vault))
         nhan_lai: list[str] = []
         if getattr(a, "nhan_tu_manifest", None):
@@ -4478,6 +4550,10 @@ def _chay_chinh(a, bay_gio: dt.datetime | None = None, ham_cong=chay_cong) -> in
             return 3
         dem_tt = dem_tom_tat(ban_moi)
         so_giu_nc = _giu_lop_nghien_cuu(vault, mf, ban_moi) if (NC is not None and de_tai is None) else 0
+        ly_do = vi_sao_khong_duoc_ghi(vault, moc) if a.ap_dung else ""
+        if ly_do:
+            print("⏳ KHÔNG ghi: %s — lượt sau dựng lại" % ly_do, file=sys.stderr)
+            return 3
         kq = ghi_ban_sao(vault, ban_moi, mf, a.ap_dung, a.chap_nhan_giam, bay_gio.strftime("%Y%m%d-%H%M%S"),
                          tao_lai_vang=bool(getattr(a, "tao_lai_tep_vang", False)), hom_nay=bay_gio.date(), bay_gio=bay_gio)
         if a.ap_dung:
@@ -4665,6 +4741,9 @@ def _chay_chinh(a, bay_gio: dt.datetime | None = None, ham_cong=chay_cong) -> in
             len(xung_dot), ", ".join(x["rel"] for x in xung_dot[:3]), THU_MUC_CHI_MUC))
     if kq["sua_tay_da_luu"]:
         noi("  ✓ %d tệp đã bị sửa tay — bản sửa được lưu `.bak` trong %s/ rồi mới ghi đè" % (kq["sua_tay_da_luu"], THU_MUC_BAN_SUA_TAY))
+        if kq["sua_tay_da_luu"] > TRAN_BAN_SUA_TAY and duong_manifest_bong(vault) is not None:
+            noi("  ⚠ Nhiều hơn tay người sửa trong một lượt: có thể hai lượt ghi chen nhau hoặc OneDrive lùi bản. Bản lưu từ tệp thứ %d để "
+                "ngoài OneDrive: %s" % (TRAN_BAN_SUA_TAY + 1, duong_manifest_bong(vault).parent / "ban-sua-tay"))
     if so_bong:
         noi("  ⟲ Manifest trong vault CŨ hơn bản ghi bóng ngoài OneDrive (đám mây lùi bản?) — đã gộp %d khoá tệp hệ: tệp vắng vẫn "
             "không tạo lại, tệp hệ còn trên đĩa không thành tệp lạ" % so_bong)
