@@ -414,7 +414,7 @@ def _phan_tich_cau_hoi(cau_hoi: str) -> dict:
         if i in dau_chuoi or i + 1 in dau_chuoi:
             cap_dau.setdefault((chuoi[i], chuoi[i + 1]), (dau_chuoi.get(i), dau_chuoi.get(i + 1)))
     return {"tk": list(dict.fromkeys(ket)), "chuoi": chuoi, "dinh_danh": list(dict.fromkeys(dinh_danh)),
-            "cap_dau": cap_dau,
+            "cap_dau": cap_dau, "co_dau": co_dau,
             "bo_nhap_nhang": bo_nhap_nhang, "so_lan": Counter(t for t, _ in ket), "hoa_viet_tat": hoa_viet_tat,
             "phu_dinh": _phu_dinh_tu_chuoi(dau)}
 
@@ -673,6 +673,11 @@ def _tra_mot_luot(cau_hoi: str, cards: list[dict], quan_the: bool) -> tuple[list
     # chứng cụm thật), mà MƠ HỒ theo `_mo_ho` — không biết người hỏi muốn dạng nào. Nếu MỌI token nội dung của câu hỏi đều
     # mơ hồ kiểu này thì không đủ căn cứ trả thẻ nào — một dạng SAI có thể là cờ đỏ thật bị bỏ lỡ («ho ra máu» ra thẻ «HỒ sơ
     # chảy máu» của thuốc kháng đông thay vì «chưa giám sát»). Phản biện độc lập 22/09.
+    # Câu CÓ gõ dấu ở chỗ khác thì chữ gõ trần chính là chữ trần («vi» trong «đái máu vi thể», không phải «vì/vị/ví»): đòi thẻ có đúng chữ đó thay vì coi là
+    # mơ hồ rồi bỏ cả câu (24/12/2026: năm thẻ đái máu vi thể trong sổ mà câu «đái máu vi thể» ra «chưa giám sát»). Chỉ áp khi sổ có dạng trần ấy
+    # ở tiêu đề — «dau» không bao giờ là một chữ tiếng Việt nên câu gõ nửa dấu nửa không («dau lưng») vẫn theo đường cũ.
+    if pt["co_dau"]:
+        tk_nd = [(f, f) if r is None and len(f) <= 4 and _mo_ho(f) and ci["bien_the_dau"][f][f] >= 3 else (f, r) for f, r in tk_nd]
     mo_ho = frozenset(f for f, r in tk_nd
                       if r is None and len(f) <= 4 and pt["so_lan"].get(f, 1) < 2 and _mo_ho(f))
     if mo_ho and set(folds) <= mo_ho:

@@ -27,6 +27,16 @@
    "ngay": "2026-12-23",
    "q": "đau lưng cấp thuốc giãn cơ",
    "ly_do": "Mẫu tên dashboard chỉ nhận tên có chữ «đau», nên loại oan thẻ cùng hướng dẫn ACP 2017 nằm ở dashboard «Lý do khám ngoại trú thường gặp» (tiêu đề nói thẳng: cần thuốc thì chọn kháng viêm không steroid hoặc giãn cơ). Mẫu nội dung «giãn cơ» giữ nguyên."
+  },
+  {
+   "ngay": "2026-12-24",
+   "q": "bệnh thận mạn tăng kali máu xử trí",
+   "ly_do": "Mẫu tên dashboard soạn khi sổ chưa có chủ đề rối loạn kali, nên loại oan thẻ của dashboard «natri hoặc kali máu bất thường». Mẫu nội dung «kali» giữ nguyên."
+  },
+  {
+   "ngay": "2026-12-24",
+   "q": "tăng huyết áp hạ kali máu nghi cường aldosteron",
+   "ly_do": "Cùng lý do: thẻ «Tăng huyết áp kèm hạ kali: đo aldosteron và renin để tìm cường aldosteron tiên phát» trả lời đúng câu hỏi mà nằm ở dashboard «natri hoặc kali máu bất thường». Mẫu nội dung giữ nguyên."
   }
  ],
  "cau_hoi": [
@@ -375,7 +385,7 @@
   {
    "q": "bệnh thận mạn tăng kali máu xử trí",
    "bo": "giu_lai",
-   "dashboard": "(?i)thận",
+   "dashboard": "(?i)thận|kali máu",
    "the": "(?i)kali"
   },
   {
@@ -807,7 +817,7 @@
   {
    "q": "tăng huyết áp hạ kali máu nghi cường aldosteron",
    "bo": "khoa_1",
-   "dashboard": "(?i)aldosteron|tăng huyết áp|nội tiết",
+   "dashboard": "(?i)aldosteron|tăng huyết áp|nội tiết|kali máu",
    "the": "(?i)ARR|cường aldosteron"
   },
   {
