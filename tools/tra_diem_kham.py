@@ -52,6 +52,15 @@ VÁ 26/09/2026 (#5) — CỜ RÚT BÀI: thẻ [APPLY] đứng trên bài ĐÃ R�
 đổi decision) mỗi thẻ được phân loại bằng `provenance_ledger.trang_thai_rut_the` từ nền Retraction Watch ngoại tuyến + sổ xác minh
 (chỉ đọc, nạp trễ khi có thẻ khớp): ⛔ ĐÃ RÚT · ⛔ RÚT & ĐĂNG LẠI · 🟠 EoC · ⚪ chưa kiểm rút bài; thiếu mọi căn cứ ⇒ ⚪ đầu phiên.
 
+VÁ 23/12/2026 — THẺ ĐẦU PHẢI TRẢ LỜI ĐÚNG CÂU HỎI. Đúng chủ đề chưa đủ: hỏi «lao tiềm ẩn điều trị thế nào» từng ra thẻ sàng lọc lao. Nay
+`y_dinh_diem_kham.py` tách câu hỏi thành BỆNH và Ý ĐỊNH (thuốc, liều, đích, theo dõi, khi nào chuyển, ai cần tầm soát…) rồi xếp thẻ theo chủ đề trước,
+ý định sau; dấu tiếng Việt được tôn trọng, viết tắt được bung. Không thẻ nào đúng ý ⇒ dòng 🟡 «SỔ CHƯA CÓ THẺ TRẢ LỜI ĐÚNG» đứng TRƯỚC thẻ, thẻ gần nhất
+mang «▷ khác ý» thay cho «▶» và khối 🆕 in trước. Thẻ «▷» KHÔNG phải câu trả lời. Các bộ lọc an toàn ở trên giữ nguyên; `decision`, mức và chữ trong
+thẻ không đổi.
+ĐO: `python3 tools/cham_tra_diem_kham.py` chấm bộ vàng và 280 câu thường gặp theo THẺ ĐẦU trên sổ thật; tụt mốc ⇒ hòm việc báo. CI không có sổ nên
+không thay được lượt chấm này. Bộ 280 câu do máy soạn, chưa qua bác sĩ. CÒN SÓT, dừng chỉnh để khỏi khớp riêng bộ câu mẫu: khoảng một phần mười câu có
+thẻ đúng mà vẫn báo «chưa có»; câu hỏi bằng tên xét nghiệm («nhũ ảnh mấy năm một lần») dễ rơi vào nhóm này.
+
 Dùng:  python3 tools/tra_diem_kham.py "copd đợt cấp bộ ba"
        python3 tools/tra_diem_kham.py --demo   # 5 câu mô phỏng + đo tốc độ
 """
@@ -239,7 +248,8 @@ def _linh_vuc(c: dict) -> str:
     nhãn khác nhau. Đây là BỆNH CHÍNH của thẻ — khác quần thể, nơi bệnh kèm cũng được liệt kê («…mất ngủ (ung thư, đau mạn,
     hội chứng ruột kích thích…)»)."""
     src = c.get("source") if isinstance(c.get("source"), dict) else {}
-    return _RE_DAU_LINH_VUC.split(str(src.get("title") or ""), maxsplit=1)[0].strip()
+    import y_dinh_diem_kham as yd
+    return _RE_DAU_LINH_VUC.split(yd.bo_ngu_canh_ten(str(src.get("title") or "")), maxsplit=1)[0].strip()
 
 
 def _cap_co_dau(van_ban: str) -> dict:
@@ -567,7 +577,7 @@ def _la_tu_ghep(cp: tuple, ci: dict) -> bool:
     return bo_nho[cp]
 
 
-def tra_chi_tiet(cau_hoi: str, cards: list[dict]) -> tuple[list[dict], str]:
+def tra_chi_tiet(cau_hoi: str, cards: list[dict], tran: int = 3) -> tuple[list[dict], str]:
     """Như `tra` nhưng trả thêm loại kết cục rỗng: 'khop' | 'khong_co' (không thẻ nào ĐẾN GẦN chủ đề) | 'khop_yeu' (có thẻ
     đã qua neo + phủ tiêu đề ≥50% nhưng dưới ngưỡng tin cậy — KHÔNG hiển thị, chỉ để ghi sổ). 'khop_yeu' là CẬN-TRÚNG thật:
     bản trước gán nó cho mọi thẻ chỉ chạm một từ chung ⇒ 83/97 câu ra khop_yeu và khoảng trống thật (viêm họng, ung thư vú…)
@@ -576,18 +586,49 @@ def tra_chi_tiet(cau_hoi: str, cards: list[dict]) -> tuple[list[dict], str]:
     HAI LƯỢT (29/11/2026): lượt 1 khớp trên tiêu đề (chủ đề + câu PICO) như cũ. Chỉ khi lượt 1 KHÔNG ra thẻ nào mới chạy
     lượt 2 coi quần thể `pico.population` là một phần tiêu đề, với ĐỦ mọi luật chặt của lượt 1. Vì sao không gộp quần thể
     ngay từ lượt 1: đo trên sổ thật, gộp ngang hàng làm bộ vàng tụt 74 → 62/80 — thẻ dự phòng MIGRAINE «ở người tăng huyết
-    áp» trả lời câu hỏi tăng huyết áp. Thẻ ra ở lượt 2 mang `_khop_quan_the=True` để màn hình nói rõ đã khớp qua quần thể."""
+    áp» trả lời câu hỏi tăng huyết áp. Thẻ ra ở lượt 2 mang `_khop_quan_the=True` để màn hình nói rõ đã khớp qua quần thể.
+
+    `tran` > 3: nơi gọi cần danh sách để gom theo chủ đề (khối 🆕), không phải ba thẻ để đọc ⇒ không bỏ thẻ kém xa thẻ đầu."""
     ket, loai = _tra_mot_luot(cau_hoi, cards, quan_the=False)
-    if ket:
-        return ket, loai
-    ket2, loai2 = _tra_mot_luot(cau_hoi, cards, quan_the=True)
-    if ket2:
-        return [dict(c, _khop_quan_the=True) for c in ket2], "khop"
-    return [], ("khop_yeu" if "khop_yeu" in (loai, loai2) else "khong_co")
+    qua_quan_the = False
+    if not ket:
+        ket, loai2 = _tra_mot_luot(cau_hoi, cards, quan_the=True)
+        qua_quan_the = bool(ket)
+        loai = "khop_yeu" if "khop_yeu" in (loai, loai2) else "khong_co"
+    ra = _chon_ba(cau_hoi, cards, dict(ket), qua_quan_the, tran)
+    return ra, ("khop" if ra else loai)
 
 
-def _tra_mot_luot(cau_hoi: str, cards: list[dict], quan_the: bool) -> tuple[list[dict], str]:
-    """Một lượt khớp (xem `tra_chi_tiet`); `quan_the` chọn biến thể chỉ mục."""
+def _chon_ba(cau_hoi: str, cards: list[dict], khop: dict[int, list[str]], qua_quan_the: bool, tran: int = 3) -> list[dict]:
+    """Ba thẻ hiện ra: xếp theo chủ đề và ý định (`y_dinh_diem_kham.xep`), gộp thẻ trùng khuyến cáo. `khop` = {vị trí thẻ: từ khớp}."""
+    import y_dinh_diem_kham as yd
+    ra: list[dict] = []
+    da_thay: dict = {}
+    # Câu hỏi bỏ chữ chỉ ý định («LDL mục tiêu bao nhiêu» → «LDL») chạm thêm thẻ; các thẻ này chỉ được nhận khi ĐÚNG Ý.
+    con = yd.cau_noi_dung(cau_hoi)
+    them_vao = {i: tu for i, tu in (_tra_mot_luot(con, cards, quan_the=False)[0] if con else []) if i not in khop}
+    for i, them in yd.xep(cau_hoi, cards, [*khop, *them_vao], giu_het=tran > 3):
+        if i in them_vao and not them["_dung_y"]:
+            continue
+        c = cards[i]
+        src = c.get("source") if isinstance(c.get("source"), dict) else {}
+        khoa = (_bo_dau(str(c.get("recommendation") or ""))[:400], str(src.get("pmid") or ""))
+        if khoa in da_thay:
+            if da_thay[khoa]["decision"] != c.get("decision"):
+                da_thay[khoa]["_xung_dot"] = True       # cùng khuyến cáo, KHÁC quyết định: không tự chọn bản «mới hơn»
+            continue
+        ban = dict(c, _khop=khop.get(i) or them["_tu"], _xung_dot=False, **them)
+        ban.pop("_tu", None)
+        if qua_quan_the and i in khop:
+            ban["_khop_quan_the"] = True
+        da_thay[khoa] = ban
+        if len(ra) < tran:
+            ra.append(ban)
+    return ra
+
+
+def _tra_mot_luot(cau_hoi: str, cards: list[dict], quan_the: bool) -> tuple[list[tuple[int, list[str]]], str]:
+    """Một lượt khớp (xem `tra_chi_tiet`); `quan_the` chọn biến thể chỉ mục. Trả MỌI thẻ qua cổng: [(vị trí trong `cards`, từ khớp)]."""
     pt = _phan_tich_cau_hoi(cau_hoi)
     tk_nd = pt["tk"]
     if not tk_nd:
@@ -659,9 +700,9 @@ def _tra_mot_luot(cau_hoi: str, cards: list[dict], quan_the: bool) -> tuple[list
     cap_cach = list(dict.fromkeys((a, b) for a, x, b in zip(goc, goc[1:], goc[2:])
                                   if a in tap_nd and b in tap_nd and x not in tap_nd
                                   and ci["df_cap2"].get((a, b), 0) >= 1))
-    diem: list[tuple[float, str, dict, list[str]]] = []
+    diem: list[tuple[float, str, int, list[str], bool, bool]] = []
     gan_dat = False
-    for c, t in zip(cards, ci["the"]):
+    for i, (c, t) in enumerate(zip(cards, ci["the"])):
         def khop(tk: tuple, tap: set, tap_tho: set) -> bool:
             return tk[0] in tap and (tk[1] is None or tk[1] in tap_tho)
         kc = [tk for tk in tk_nd if khop(tk, t["chinh"], t["tho"])]
@@ -749,7 +790,7 @@ def _tra_mot_luot(cau_hoi: str, cards: list[dict], quan_the: bool) -> tuple[list
         # ĐÚNG LĨNH VỰC (chỉ có nghĩa ở lượt quần thể): token chỉ khớp nhờ QUẦN THỂ (không có ở tiêu đề gốc) cũng phải nằm
         # trong nhãn lĩnh vực — tức là bệnh CHÍNH của thẻ, không phải bệnh kèm được liệt kê trong quần thể.
         dung_lv = all(khop(tk, t["lv"], t["lv_tho"]) for tk in kc if not khop(tk, t["chinh_goc"], t["tho_goc"]))
-        diem.append((khoi + cap_khop + chinh_xac, str(c.get("date_added") or ""), c, sorted({tk[0] for tk in kc + kr}),
+        diem.append((khoi + cap_khop + chinh_xac, str(c.get("date_added") or ""), i, sorted({tk[0] for tk in kc + kr}),
                      tron, dung_lv))
     if not diem:
         return [], ("khop_yeu" if gan_dat else "khong_co")
@@ -767,21 +808,7 @@ def _tra_mot_luot(cau_hoi: str, cards: list[dict], quan_the: bool) -> tuple[list
         diem = [x for x in diem if x[5]]
     diem.sort(key=lambda x: x[1], reverse=True)     # cùng điểm ⇒ thẻ cập nhật GẦN đây hơn trước (sắp ổn định)
     diem.sort(key=lambda x: -x[0])
-    ra: list[dict] = []
-    da_thay: dict = {}
-    for _d, _ngay, c, khop_tk, _tron, _dung_lv in diem:
-        _src = c.get("source") if isinstance(c.get("source"), dict) else {}
-        khoa = (_bo_dau(str(c.get("recommendation") or ""))[:400], str(_src.get("pmid") or ""))
-        if khoa in da_thay:
-            if da_thay[khoa]["decision"] != c.get("decision"):
-                da_thay[khoa]["_xung_dot"] = True       # cùng khuyến cáo, KHÁC quyết định: không tự chọn bản «mới hơn»
-            continue
-        ban = dict(c, _khop=khop_tk, _xung_dot=False)
-        da_thay[khoa] = ban
-        ra.append(ban)
-        if len(ra) == 3:
-            break
-    return ra, "khop"
+    return [(x[2], x[3]) for x in diem], "khop"
 
 
 def _ghi_nhat_ky_tac_dong(ket: list[dict], giay: float, loai: str = "khong_co") -> None:
@@ -805,6 +832,10 @@ def _ghi_nhat_ky_tac_dong(ket: list[dict], giay: float, loai: str = "khong_co") 
                 # 'khop_yeu' = có thẻ chạm chủ đề nhưng dưới ngưỡng ⇒ có thể là câu hỏi lệch từ khoá chứ KHÔNG phải khoảng
                 # trống giám sát; người tiêu thụ sổ (do_tac_dong · tu_de_xuat_viec) không được đếm chung với miss THẬT.
                 "loai": loai if not ket else "khop",
+                # Có thẻ hiện ra nhưng máy đã nói «chưa có thẻ trả lời đúng ý» (`khac_y`) hoặc thẻ đầu thuộc chủ đề khác (`chu_de_khac`):
+                # đây là khoảng trống của SỔ, không phải lượt trả lời tốt.
+                "khac_y": bool(ket) and not ket[0].get("_dung_y", True),
+                "chu_de_khac": bool(ket) and not ket[0].get("_chu_de_rieng", True),
                 "ms": round(giay * 1000),
             }, ensure_ascii=False) + "\n")
     except OSError:
@@ -836,6 +867,42 @@ def _in_ban_moi(ban_moi: dict | None) -> None:
     import ban_moi_chua_vao_so as bm
     for dong in bm.dong_ban_moi(ban_moi):
         print(dong)
+
+
+_TEN_Y = {"chuyen": "khi nào chuyển, dấu hiệu nguy hiểm", "sang_loc": "sàng lọc", "du_phong": "dự phòng", "dich": "mục tiêu điều trị", "theo_doi": "theo dõi",
+          "tranh": "an toàn, chống chỉ định", "chan_doan": "chẩn đoán", "thay": "thuốc thay thế khi không dùng được", "ngung": "giảm liều, ngừng thuốc",
+          "noi_lai": "dùng lại thuốc đã ngừng", "tap": "tập luyện", "an": "chế độ ăn", "lieu": "liều", "thuoc": "chọn thuốc", "dieu_tri": "điều trị"}
+
+
+def _cat(s: str, n: int) -> str:
+    """Rút gọn ở ranh giới từ, có dấu «…» — chữ bị cắt giữa chừng đọc thành khuyến cáo khác."""
+    s = re.sub(r"\s+", " ", s or "").strip()
+    return s if len(s) <= n else s[:n].rsplit(" ", 1)[0].rstrip(" ,;:—–-(") + " …"
+
+
+def _ten_chu_de(ten: str) -> str:
+    import y_dinh_diem_kham as yd
+    return _cat(re.split(r"\s+[—–]\s+", yd.bo_ngu_canh_ten(ten), maxsplit=1)[0], 90)
+
+
+def dong_chua_dung_y(cau_hoi: str, ket: list[dict]) -> list[str]:
+    """Lời nói thật đặt TRƯỚC thẻ khi thẻ đầu không phải câu trả lời cho điều đang hỏi; rỗng khi thẻ đầu đúng chủ đề và đúng ý.
+
+    Hai tình huống khác nhau: (1) không thẻ nào trả lời đúng ý; (2) thẻ đầu nói đúng việc nhưng lấy từ chủ đề của bệnh khác."""
+    if not ket:
+        return []
+    dau = ket[0]
+    so = _ten_chu_de(str(dau.get("_chu_de_so") or ""))
+    if not dau.get("_dung_y", True):
+        import y_dinh_diem_kham as yd
+        y = ", ".join(_TEN_Y[x] for x in _TEN_Y if x in yd.phan_y(cau_hoi)["y"])
+        ra = ["  🟡 SỔ CHƯA CÓ THẺ TRẢ LỜI ĐÚNG ĐIỀU ĐANG HỎI%s. Các thẻ ghi «khác ý» chỉ nhắc tới từ được hỏi, đừng dùng như câu trả lời." % (" (%s)" % y if y else "")]
+        return ra + (["     Sổ có chủ đề gần nhất: «%s»." % so] if so else [])
+    if not dau.get("_chu_de_rieng", True) and not any(c.get("_chu_de_rieng") and c.get("_dung_y") for c in ket):
+        nguon = dau.get("source") if isinstance(dau.get("source"), dict) else {}
+        return ["  🟡 %s; thẻ đầu lấy từ chủ đề khác, «%s». Đọc tiêu đề thẻ xem có đúng người bệnh đang khám không." % (
+            "Chủ đề «%s» trong sổ không có thẻ trả lời đúng ý này" % so if so else "SỔ CHƯA CÓ CHỦ ĐỀ RIÊNG cho điều đang hỏi", _ten_chu_de(str(nguon.get("title") or "")))]
+    return []
 
 
 def in_quick_view(cau_hoi: str, ket: list[dict], vq: set[str], giay: float, loai: str = "khong_co",
@@ -879,7 +946,12 @@ def in_quick_view(cau_hoi: str, ket: list[dict], vq: set[str], giay: float, loai
         except OSError:
             print("     (không ghi được sổ ứng viên watchlist — không ảnh hưởng câu trả lời)")
         return
-    for c in ket:
+    # Thẻ đầu không trả lời đúng điều đang hỏi ⇒ nói ra và dẫn tới bản mới TRƯỚC, rồi mới in thẻ gần đúng.
+    chua_dung = dong_chua_dung_y(cau_hoi, ket)
+    if chua_dung:
+        print("\n".join(chua_dung))
+        _in_ban_moi(ban_moi)
+    for thu_tu, c in enumerate(ket):
         src = c.get("source") if isinstance(c.get("source"), dict) else {}
         pm = src.get("pmid") or ""
         co = " 🟠 CÓ BẢN TỔNG HỢP MỚI HƠN CHƯA RÀ (quét quý)" if pm and pm in vq else ""
@@ -895,13 +967,13 @@ def in_quick_view(cau_hoi: str, ket: list[dict], vq: set[str], giay: float, loai
                 co = " ⚪ KHÔNG CÓ PMID — cơ chế «bản tổng hợp mới hơn» (dò theo PMID) không áp dụng được cho thẻ này"
             elif vq_info is not None and vq_info.get("hop_le") and pm not in (vq_info.get("da_do") or set()):
                 co = " ⚪ CHƯA DÒ «bản tổng hợp mới hơn» (quét quý chỉ dò thẻ 'apply')"
-        rec = re.sub(r"\s+", " ", str(c.get("recommendation") or ""))[:220]
-        tieu_de = re.sub(r"\s+", " ", str(c.get("topic") or ""))[:110]
+        rec = _cat(str(c.get("recommendation") or ""), 220 if thu_tu else 420)
+        tieu_de = _cat(str(c.get("topic") or ""), 220)
         rut = _phan_loai_rut(tra_rut, c)
         dong_rut = _dong_co_rut(rut)
         if dong_rut:
             print(dong_rut)                   # cờ rút bài DƯƠNG TÍNH là dòng ĐẦU TIÊN của thẻ — chỉ hiện cờ, không ẩn thẻ
-        print(f"  ▶ [{str(c.get('decision') or '?').upper()}] {tieu_de}")
+        print(f"  {'▶' if c.get('_dung_y', True) else '▷ khác ý ·'} [{str(c.get('decision') or '?').upper()}] {tieu_de}")
         if ban_moi and ban_moi.get("chi_muc"):
             import ban_moi_chua_vao_so as bm
             the_cu = bm.co_the_cu(c, ban_moi["chi_muc"], ban_moi.get("da_nap") or {})
@@ -914,6 +986,8 @@ def in_quick_view(cau_hoi: str, ket: list[dict], vq: set[str], giay: float, loai
         if c.get("_xung_dot"):
             print("    ⚠️ Có thẻ KHÁC quyết định cho cùng khuyến cáo — đối chiếu EBM-Dashboards/quyet-dinh-da-duyet.json "
                   "và mau-thuan-da-duyet.json trước khi dựa vào.")
+        if src.get("title"):
+            print(f"    Chủ đề: {_ten_chu_de(str(src['title']))}")
         print(f"    Nguồn: {src.get('agency') or src.get('title','')[:40]} · "
               f"PMID {pm or '—'} / DOI {src.get('doi') or '—'} · "
               f"thẻ cập nhật {str(c.get('date_added') or '?')[:10]} · mức {c.get('gradeLevel')}")
@@ -924,7 +998,8 @@ def in_quick_view(cau_hoi: str, ket: list[dict], vq: set[str], giay: float, loai
         goi = GOC / "implementation" / f"{c.get('id')}.md"
         if goi.exists():
             print(f"    📋 Gói triển khai: implementation/{c.get('id')}.md (cờ đỏ · nhóm đặc biệt · tái khám)")
-    _in_ban_moi(ban_moi)
+    if not chua_dung:
+        _in_ban_moi(ban_moi)
     print("    ⚠️ Cờ đỏ/nhóm đặc biệt: xem gói triển khai hoặc dashboard chủ đề. "
           "Cần bác sĩ kiểm chứng — quyết định cuối thuộc bác sĩ điều trị.")
 

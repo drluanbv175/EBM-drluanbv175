@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.65.0 — 2026-12-23 (thẻ «▷ khác ý» không phải câu trả lời; cảnh báo thuốc đặt cạnh khuyến cáo)
+
+BƯỚC 0 dạy «có thẻ đã duyệt thì trả lời NGAY», trong khi thẻ đầu của `tra_diem_kham.py` có thể đúng bệnh mà trả lời câu khác (hỏi điều trị, ra thẻ sàng lọc). Nay chỉ thẻ «▶» mới là câu trả lời; dòng 🟡 hoặc thẻ «▷ khác ý» thì nói sổ chưa có, chỉ tới dashboard ở khối 🆕 rồi đi tiếp. Thêm bước chạy `tools/canh_bao_thuoc_khuyen_cao.py --tep` khi dựng bản có thuốc. Chỉ đổi doctrine; công cụ của skill không đổi.
+
 ## v1.64.0 — 2026-12-05 (cổng chặn mục không mở đầu bằng `id` — BH187)
 
 Cổng `verify_dashboard.py` (luật 2c, 2 bản trùng byte) đếm mục của `items[]` bằng cân ngoặc — bỏ qua chuỗi và chú thích, KHÔNG dùng mốc `{id:` của `split_items` — và báo LỖI CỨNG khi có mục không mở đầu bằng khoá `id` (nêu đích danh), hoặc khi bộ tách cắt ra số đoạn khác số mục (đối tượng con `{id:` lồng trong mục). Ca thật: `RoiLoanTuongTacNaoRuot_VanDong_20261129` khai `pmid`/`doi`/`design` trước `id` ở 16/26 mục ⇒ cổng chỉ thấy 10 mục và PASS 29/11; sổ cái hub chỉ có 10 thẻ của chủ đề. Mục «`id` là khoá ĐẦU TIÊN» thêm vào SKILL.md cạnh luật khoá không nháy (BH182). Đo toàn kho 05/12: 1/249 dashboard dính, 248 không báo oan.

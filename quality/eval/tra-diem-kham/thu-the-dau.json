@@ -1,0 +1,1707 @@
+{
+ "phien_ban": 1,
+ "sinh_ngay": "2026-12-23",
+ "trang_thai": "MAY_SOAN_CHUA_QUA_BAC_SI",
+ "bac_si_duyet": null,
+ "cach_dung": "Bộ câu chấm THẺ ĐẦU của tools/tra_diem_kham.py; chạy bằng tools/cham_tra_diem_kham.py trên sổ thật. «dashboard» và «the» là mẫu chữ (biểu thức chính quy) mà tên dashboard nguồn và tiêu đề + khuyến cáo của thẻ đầu phải khớp. Đây là câu do máy soạn từ thẻ của sổ, để canh công cụ có tụt không; KHÔNG phải bộ vàng và không được trích như số đo đã qua bác sĩ.",
+ "nguon_goc": {
+  "chinh": "50 câu dùng để chỉnh công cụ",
+  "giu_lai": "44 câu giữ lại, đã xem sau lần chấm đầu",
+  "khoa_1": "55 câu khoá trước khi sửa, đã mở một lần rồi dùng tiếp để sửa",
+  "khoa_2": "54 câu khoá trước đợt sửa hai, đã mở một lần rồi dùng tiếp để sửa",
+  "khoa_3": "46 câu viết từ thẻ bốc ngẫu nhiên, khoá trước đợt sửa cuối, mở một lần. Kết quả lúc mở là số để báo: 40 đúng ngay, 2 sổ không có và nói rõ, 4 sổ có mà nói chưa có, 0 sai mà không nói (bản trước khi sửa: 25, 1, 13, 7). Đọc lại bằng mắt thấy 3 câu trong 40 câu là đúng oan.",
+  "khoa_4": "32 câu (một câu trùng bộ trước nên tệp ghi 31) soạn cho chín dashboard vừa vào sổ ngày 23/12/2026, khoá trước khi sửa cách nhận tên dashboard dạng câu hỏi, mở một lần. Lúc mở: 24 đúng ngay, 6 sổ có mà nói chưa có, 2 sai mà không nói (bản đang chạy trước khi sửa: 12, 9, 11)."
+ },
+ "moc": {
+  "ngay": "2026-12-23",
+  "so_the": 4179,
+  "tong": 280,
+  "dung": 231,
+  "noi_ro_khong_co": 12,
+  "co_ma_noi_chua_co": 33,
+  "sai_im_lang": 4,
+  "ghi_chu": "Đo sau khi sửa công cụ, trên sổ đã nạp chín dashboard mới. Mọi câu đã được nhìn thấy ít nhất một lần, nên mốc này chỉ để canh công cụ có tụt không."
+ },
+ "cau_hoi": [
+  {
+   "q": "lao tiềm ẩn điều trị thế nào",
+   "bo": "chinh",
+   "dashboard": "(?i)lao tiềm ẩn|bệnh lao",
+   "the": "(?i)3HP|isoniazid|rifapentin"
+  },
+  {
+   "q": "gan nhiễm mỡ dùng thuốc gì",
+   "bo": "chinh",
+   "dashboard": "(?i)MASLD|gan nhiễm mỡ",
+   "the": "(?i)semaglutid|resmetirom|pioglitazon|thuốc"
+  },
+  {
+   "q": "thuyên tắc phổi điều trị ngoại trú",
+   "bo": "chinh",
+   "dashboard": "(?i)^thuyên tắc|huyết khối tĩnh mạch",
+   "the": "(?i)ngoại trú|PESI|Hestia"
+  },
+  {
+   "q": "chóng mặt tư thế lành tính xử trí",
+   "bo": "chinh",
+   "dashboard": "(?i)chóng mặt|lý do khám",
+   "the": "(?i)Epley|tái định vị|BPPV"
+  },
+  {
+   "q": "bốc hoả mãn kinh dùng thuốc gì",
+   "bo": "chinh",
+   "dashboard": "(?i)mãn kinh",
+   "the": "(?i)estrogen|nội tiết|fezolinetant"
+  },
+  {
+   "q": "viêm da cơ địa bôi thuốc gì",
+   "bo": "chinh",
+   "dashboard": "(?i)viêm da cơ địa",
+   "the": "(?i)corticoid|tacrolimus|ức chế calcineurin"
+  },
+  {
+   "q": "tăng huyết áp mục tiêu huyết áp bao nhiêu",
+   "bo": "chinh",
+   "dashboard": "(?i)^tăng huyết áp",
+   "the": "(?i)(đích|mục tiêu|<\\s*130).*(130|140|120)"
+  },
+  {
+   "q": "đái tháo đường típ 2 có suy tim chọn thuốc gì",
+   "bo": "chinh",
+   "dashboard": "(?i)suy tim|đái tháo đường",
+   "the": "(?i)SGLT2|gliflozin"
+  },
+  {
+   "q": "rung nhĩ dùng thuốc chống đông nào",
+   "bo": "chinh",
+   "dashboard": "(?i)rung nhĩ",
+   "the": "(?i)DOAC|kháng đông"
+  },
+  {
+   "q": "tiêm vắc xin cúm cho người lớn tuổi",
+   "bo": "chinh",
+   "dashboard": "(?i)^tiêm chủng|^vắc.?xin|cao tuổi",
+   "the": "(?i)cúm"
+  },
+  {
+   "q": "gút cấp điều trị thuốc gì",
+   "bo": "chinh",
+   "dashboard": "(?i)^gút",
+   "the": "(?i)(colchicin|NSAID|glucocorticoid|corticoid)"
+  },
+  {
+   "q": "COPD đợt cấp dùng kháng sinh khi nào",
+   "bo": "chinh",
+   "dashboard": "(?i)COPD",
+   "the": "(?i)đợt cấp[^.;]{0,60}(kháng sinh|amoxicillin|doxycyclin)|kháng sinh[^.;]{0,40}đợt cấp"
+  },
+  {
+   "q": "tăng huyết áp mới chẩn đoán chọn thuốc gì",
+   "bo": "chinh",
+   "dashboard": "(?i)tăng huyết áp",
+   "the": "(?i)hai thuốc|phối hợp|lợi tiểu|ức chế|chẹn|CCB|thiazid"
+  },
+  {
+   "q": "tăng huyết áp kháng trị xử trí",
+   "bo": "chinh",
+   "dashboard": "(?i)tăng huyết áp",
+   "the": "(?i)kháng trị|spironolacton"
+  },
+  {
+   "q": "suy tim phân suất tống máu giảm điều trị nền",
+   "bo": "chinh",
+   "dashboard": "(?i)suy tim",
+   "the": "(?i)ARNI|SGLT2|bốn (nhóm|trụ)|4 (nhóm|trụ)"
+  },
+  {
+   "q": "suy tim phân suất tống máu bảo tồn dùng thuốc gì",
+   "bo": "chinh",
+   "dashboard": "(?i)suy tim",
+   "the": "(?i)SGLT2|gliflozin|finerenon"
+  },
+  {
+   "q": "bệnh thận mạn dùng SGLT2 khi nào",
+   "bo": "chinh",
+   "dashboard": "(?i)thận mạn|tim mạch.thận",
+   "the": "(?i)SGLT2|gliflozin"
+  },
+  {
+   "q": "bệnh thận mạn chẩn đoán thế nào",
+   "bo": "chinh",
+   "dashboard": "(?i)thận mạn",
+   "the": "(?i)eGFR|albumin|ACR|uACR|CGA"
+  },
+  {
+   "q": "suy giáp bắt đầu levothyroxine liều bao nhiêu",
+   "bo": "chinh",
+   "dashboard": "(?i)tuyến giáp",
+   "the": "(?i)(levothyroxin|LT4)[^.;]{0,80}(µg|mcg|microgam)"
+  },
+  {
+   "q": "nhân giáp khi nào chọc hút",
+   "bo": "chinh",
+   "dashboard": "(?i)tuyến giáp",
+   "the": "(?i)FNA|chọc hút"
+  },
+  {
+   "q": "loãng xương dùng thuốc gì đầu tay",
+   "bo": "chinh",
+   "dashboard": "(?i)^loãng xương",
+   "the": "(?i)bisphosphonat|alendronat|zoledron|denosumab"
+  },
+  {
+   "q": "ai cần đo mật độ xương",
+   "bo": "chinh",
+   "dashboard": "(?i)^loãng xương",
+   "the": "(?i)DXA|mật độ xương"
+  },
+  {
+   "q": "hen phế quản thuốc cắt cơn",
+   "bo": "chinh",
+   "dashboard": "(?i)hen",
+   "the": "(?i)ICS|formoterol|SABA"
+  },
+  {
+   "q": "COPD bộ ba khi nào",
+   "bo": "chinh",
+   "dashboard": "(?i)COPD",
+   "the": "(?i)bộ ba|LABA.{0,6}LAMA.{0,6}ICS|ICS"
+  },
+  {
+   "q": "trào ngược dạ dày thực quản dùng PPI bao lâu",
+   "bo": "chinh",
+   "dashboard": "(?i)trào ngược",
+   "the": "(?i)PPI"
+  },
+  {
+   "q": "diệt Helicobacter pylori phác đồ nào",
+   "bo": "chinh",
+   "dashboard": "(?i)dạ dày|pylori",
+   "the": "(?i)pylori"
+  },
+  {
+   "q": "hội chứng ruột kích thích điều trị",
+   "bo": "chinh",
+   "dashboard": "(?i)ruột kích thích",
+   "the": "."
+  },
+  {
+   "q": "viêm gan B khi nào điều trị",
+   "bo": "chinh",
+   "dashboard": "(?i)viêm gan B",
+   "the": "(?i)chỉ định|HBV DNA|ALT|khởi trị|điều trị"
+  },
+  {
+   "q": "viêm gan B theo dõi ung thư gan",
+   "bo": "chinh",
+   "dashboard": "(?i)viêm gan B",
+   "the": "(?i)(siêu âm|AFP|6 tháng|sàng lọc|tầm soát|theo dõi).*(HCC|ung thư)|(HCC|ung thư).*(siêu âm|AFP|6 tháng|sàng lọc|tầm soát|theo dõi)"
+  },
+  {
+   "q": "mất ngủ mạn điều trị đầu tay",
+   "bo": "chinh",
+   "dashboard": "(?i)giấc ngủ|mất ngủ",
+   "the": "(?i)CBT-?I|nhận thức hành vi"
+  },
+  {
+   "q": "trầm cảm sàng lọc bằng gì",
+   "bo": "chinh",
+   "dashboard": "(?i)trầm cảm",
+   "the": "(?i)PHQ"
+  },
+  {
+   "q": "trầm cảm người lớn thuốc đầu tay",
+   "bo": "chinh",
+   "dashboard": "(?i)trầm cảm",
+   "the": "(?i)SSRI|sertralin|escitalopram|chống trầm cảm"
+  },
+  {
+   "q": "rối loạn lo âu dùng thuốc gì",
+   "bo": "chinh",
+   "dashboard": "(?i)lo âu",
+   "the": "(?i)SSRI|SNRI|thuốc"
+  },
+  {
+   "q": "migraine dự phòng thuốc gì",
+   "bo": "chinh",
+   "dashboard": "(?i)đau đầu|migraine",
+   "the": "(?i)(dự phòng|phòng ngừa).*(CGRP|propranolol|topiramat|candesartan|gepant|amitriptylin|onabotulinum)|(CGRP|topiramat|propranolol|candesartan).*(dự phòng|phòng ngừa)"
+  },
+  {
+   "q": "đau đầu dấu hiệu nguy hiểm khi nào chụp",
+   "bo": "chinh",
+   "dashboard": "(?i)đau đầu",
+   "the": "(?i)SNNOOP|cờ đỏ|hình ảnh|CT|MRI"
+  },
+  {
+   "q": "thoái hoá khớp gối giảm đau thuốc gì",
+   "bo": "chinh",
+   "dashboard": "(?i)thoái ho",
+   "the": "(?i)NSAID|bôi|paracetamol"
+  },
+  {
+   "q": "đau thần kinh đái tháo đường dùng thuốc gì",
+   "bo": "chinh",
+   "dashboard": "(?i)thần kinh|đái tháo đường",
+   "the": "(?i)duloxetin|pregabalin|gabapentin|amitriptylin"
+  },
+  {
+   "q": "tăng sản lành tính tuyến tiền liệt dùng thuốc gì",
+   "bo": "chinh",
+   "dashboard": "(?i)tuyến tiền liệt",
+   "the": "(?i)chẹn alpha|tamsulosin|5.?alpha|5-ARI|finasterid|PDE5|tadalafil"
+  },
+  {
+   "q": "sỏi thận khi nào chuyển cấp cứu",
+   "bo": "chinh",
+   "dashboard": "(?i)sỏi thận",
+   "the": "(?i)cấp cứu|sốt|vô niệu|chuyển"
+  },
+  {
+   "q": "viêm phổi cộng đồng kháng sinh mấy ngày",
+   "bo": "chinh",
+   "dashboard": "(?i)viêm phổi",
+   "the": "(?i)ngày"
+  },
+  {
+   "q": "đột quỵ dự phòng tái phát aspirin clopidogrel",
+   "bo": "chinh",
+   "dashboard": "(?i)mạch máu não|đột quỵ",
+   "the": "(?i)DAPT|kháng (kết tập )?tiểu cầu kép|clopidogrel"
+  },
+  {
+   "q": "bệnh động mạch chi dưới chẩn đoán",
+   "bo": "chinh",
+   "dashboard": "(?i)động mạch chi dưới",
+   "the": "(?i)ABI"
+  },
+  {
+   "q": "thiếu máu thiếu sắt bổ sung sắt thế nào",
+   "bo": "chinh",
+   "dashboard": "(?i)thiếu máu|huyết học",
+   "the": "(?i)sắt"
+  },
+  {
+   "q": "té ngã người cao tuổi đánh giá gì",
+   "bo": "chinh",
+   "dashboard": "(?i)té ngã|cao tuổi",
+   "the": "(?i)té ngã"
+  },
+  {
+   "q": "LDL mục tiêu bao nhiêu",
+   "bo": "chinh",
+   "dashboard": "(?i)lipid|xơ vữa|mạch vành|dyslipid",
+   "the": "(?i)LDL"
+  },
+  {
+   "q": "cai thuốc lá dùng thuốc gì",
+   "bo": "chinh",
+   "dashboard": "(?i)thuốc lá",
+   "the": "(?i)vareniclin|nicotin|NRT|bupropion"
+  },
+  {
+   "q": "đái tháo đường tầm soát võng mạc bao lâu",
+   "bo": "chinh",
+   "dashboard": "(?i)đái tháo đường",
+   "the": "(?i)(tầm soát|sàng lọc|khám)[^.;]{0,50}(võng mạc|đáy mắt)"
+  },
+  {
+   "q": "đái tháo đường mục tiêu HbA1c người già",
+   "bo": "chinh",
+   "dashboard": "(?i)đái tháo đường|cao tuổi|lão khoa",
+   "the": "(?i)HbA1c|A1c"
+  },
+  {
+   "q": "cường giáp điều trị thế nào",
+   "bo": "chinh",
+   "dashboard": "(?i)tuyến giáp",
+   "the": "(?i)methimazol|thionamid|kháng giáp|Basedow|I-?131|iod"
+  },
+  {
+   "q": "viêm khớp dạng thấp khởi trị methotrexate",
+   "bo": "chinh",
+   "dashboard": "(?i)viêm khớp dạng thấp",
+   "the": "(?i)methotrexat|MTX"
+  },
+  {
+   "q": "tăng huyết áp khi nào bắt đầu thuốc",
+   "bo": "giu_lai",
+   "dashboard": "(?i)tăng huyết áp",
+   "the": "(?i)khởi trị|bắt đầu thuốc|ngưỡng|130/80|140/90"
+  },
+  {
+   "q": "đo huyết áp tại nhà để chẩn đoán",
+   "bo": "giu_lai",
+   "dashboard": "(?i)tăng huyết áp",
+   "the": "(?i)tại nhà|HATN|HBPM|holter|ABPM|ngoài phòng khám"
+  },
+  {
+   "q": "suy tim khi nào nhập viện",
+   "bo": "giu_lai",
+   "dashboard": "(?i)suy tim",
+   "the": "(?i)nhập viện|chuyển|cấp cứu|cờ đỏ"
+  },
+  {
+   "q": "suy tim người cao tuổi thuốc cần tránh",
+   "bo": "giu_lai",
+   "dashboard": "(?i)suy tim",
+   "the": "(?i)tránh|NSAID"
+  },
+  {
+   "q": "rung nhĩ tầm soát ở người lớn tuổi",
+   "bo": "giu_lai",
+   "dashboard": "(?i)rung nhĩ",
+   "the": "(?i)tầm soát|sàng lọc|phát hiện"
+  },
+  {
+   "q": "rung nhĩ kiểm soát tần số thuốc gì",
+   "bo": "giu_lai",
+   "dashboard": "(?i)rung nhĩ",
+   "the": "(?i)tần số"
+  },
+  {
+   "q": "apixaban liều ở người suy thận",
+   "bo": "giu_lai",
+   "dashboard": "(?i)rung nhĩ|thận",
+   "the": "(?i)apixaban"
+  },
+  {
+   "q": "bệnh thận mạn tăng kali máu xử trí",
+   "bo": "giu_lai",
+   "dashboard": "(?i)thận",
+   "the": "(?i)kali"
+  },
+  {
+   "q": "bệnh thận mạn khi nào chuyển chuyên khoa thận",
+   "bo": "giu_lai",
+   "dashboard": "(?i)thận",
+   "the": "(?i)chuyển (chuyên khoa|tuyến)|chuyển.{0,20}thận|chuyển sớm"
+  },
+  {
+   "q": "gút hạ acid uric mục tiêu",
+   "bo": "giu_lai",
+   "dashboard": "(?i)^gút",
+   "the": "(?i)(mục tiêu|đích|<\\s*6|360)"
+  },
+  {
+   "q": "gút allopurinol khởi đầu liều nào",
+   "bo": "giu_lai",
+   "dashboard": "(?i)gút",
+   "the": "(?i)allopurinol"
+  },
+  {
+   "q": "loãng xương denosumab ngừng thuốc",
+   "bo": "giu_lai",
+   "dashboard": "(?i)loãng xương",
+   "the": "(?i)denosumab"
+  },
+  {
+   "q": "viêm khớp dạng thấp có thai dùng thuốc gì",
+   "bo": "giu_lai",
+   "dashboard": "(?i)viêm khớp dạng thấp",
+   "the": "(?i)thai"
+  },
+  {
+   "q": "viêm khớp dạng thấp thuốc sinh học sau thất bại methotrexate",
+   "bo": "giu_lai",
+   "dashboard": "(?i)viêm khớp dạng thấp",
+   "the": "(?i)bDMARD|sinh học|JAK|b/tsDMARD"
+  },
+  {
+   "q": "lupus dùng hydroxychloroquine",
+   "bo": "giu_lai",
+   "dashboard": "(?i)lupus",
+   "the": "(?i)hydroxychloroquin|HCQ"
+  },
+  {
+   "q": "đau lưng viêm nghi viêm cột sống dính khớp chẩn đoán",
+   "bo": "giu_lai",
+   "dashboard": "(?i)cột sống",
+   "the": "(?i)HLA|MRI|ASAS|đau lưng"
+  },
+  {
+   "q": "động kinh cơn đầu tiên có dùng thuốc không",
+   "bo": "giu_lai",
+   "dashboard": "(?i)động kinh",
+   "the": "(?i)cơn đầu"
+  },
+  {
+   "q": "động kinh phụ nữ tuổi sinh đẻ valproate",
+   "bo": "giu_lai",
+   "dashboard": "(?i)động kinh|valproat|EMA|MHRA",
+   "the": "(?i)valproat"
+  },
+  {
+   "q": "Parkinson điều trị đầu tay",
+   "bo": "giu_lai",
+   "dashboard": "(?i)parkinson",
+   "the": "(?i)levodopa"
+  },
+  {
+   "q": "sa sút trí tuệ dùng donepezil",
+   "bo": "giu_lai",
+   "dashboard": "(?i)sa sút",
+   "the": "(?i)donepezil|cholinesterase|memantin"
+  },
+  {
+   "q": "ngưng thở khi ngủ điều trị CPAP",
+   "bo": "giu_lai",
+   "dashboard": "(?i)ngưng thở",
+   "the": "(?i)CPAP|PAP"
+  },
+  {
+   "q": "hội chứng chân không yên thuốc gì",
+   "bo": "giu_lai",
+   "dashboard": "(?i)giấc ngủ|chân không yên",
+   "the": "(?i)gabapentin|sắt|dopamin|alpha.?2"
+  },
+  {
+   "q": "mất ngủ người cao tuổi tránh thuốc nào",
+   "bo": "giu_lai",
+   "dashboard": "(?i)ngủ|cao tuổi|lão khoa|an toàn",
+   "the": "(?i)benzodiazepin|Z-drug|Beers"
+  },
+  {
+   "q": "viêm loét đại tràng khi nào chuyển chuyên khoa",
+   "bo": "giu_lai",
+   "dashboard": "(?i)ruột viêm",
+   "the": "(?i)chuyển|cờ đỏ|calprotectin"
+  },
+  {
+   "q": "khó tiêu chức năng điều trị",
+   "bo": "giu_lai",
+   "dashboard": "(?i)não.ruột|khó tiêu",
+   "the": "(?i)khó tiêu"
+  },
+  {
+   "q": "polyp đại tràng nội soi lại sau bao lâu",
+   "bo": "giu_lai",
+   "dashboard": "(?i)polyp đại",
+   "the": "(?i)năm|theo dõi"
+  },
+  {
+   "q": "viêm gan C điều trị",
+   "bo": "giu_lai",
+   "dashboard": "(?i)viêm gan",
+   "the": "(?i)viêm gan C|HCV|DAA|sofosbuvir"
+  },
+  {
+   "q": "nốt phổi theo dõi thế nào",
+   "bo": "giu_lai",
+   "dashboard": "(?i)phổi",
+   "the": "(?i)nốt"
+  },
+  {
+   "q": "viêm phổi cộng đồng khi nào nhập viện",
+   "bo": "giu_lai",
+   "dashboard": "(?i)viêm phổi",
+   "the": "(?i)nhập viện|CURB|PSI"
+  },
+  {
+   "q": "hen phế quản chẩn đoán bằng gì",
+   "bo": "giu_lai",
+   "dashboard": "(?i)hen",
+   "the": "(?i)hô hấp ký|FeNO|FEV1|chẩn đoán"
+  },
+  {
+   "q": "hẹp động mạch cảnh khi nào phẫu thuật",
+   "bo": "giu_lai",
+   "dashboard": "(?i)động mạch cảnh|ĐM cảnh|mạch máu não",
+   "the": "(?i)CEA|bóc nội mạc|tái thông|stent|CAS|phẫu thuật"
+  },
+  {
+   "q": "bệnh động mạch chi dưới dùng thuốc gì",
+   "bo": "giu_lai",
+   "dashboard": "(?i)động mạch chi dưới",
+   "the": "(?i)statin|clopidogrel|aspirin|rivaroxaban|cilostazol"
+  },
+  {
+   "q": "hẹp van động mạch chủ khi nào can thiệp",
+   "bo": "giu_lai",
+   "dashboard": "(?i)van tim",
+   "the": "(?i)hẹp (van )?(động mạch )?chủ|TAVI|AVR"
+  },
+  {
+   "q": "rối loạn hoảng sợ điều trị",
+   "bo": "giu_lai",
+   "dashboard": "(?i)lo âu",
+   "the": "(?i)hoảng sợ"
+  },
+  {
+   "q": "rối loạn lưỡng cực lithium theo dõi gì",
+   "bo": "giu_lai",
+   "dashboard": "(?i)lưỡng cực",
+   "the": "(?i)lithium"
+  },
+  {
+   "q": "tiểu không tự chủ người cao tuổi dùng thuốc gì",
+   "bo": "giu_lai",
+   "dashboard": "(?i)tiểu không tự chủ",
+   "the": "(?i)mirabegron|beta-?3|kháng muscarin|kháng cholinergic|vibegron|thuốc"
+  },
+  {
+   "q": "suy thượng thận cấp xử trí",
+   "bo": "giu_lai",
+   "dashboard": "(?i)thượng thận",
+   "the": "(?i)hydrocortison|cơn suy|cấp"
+  },
+  {
+   "q": "béo phì dùng semaglutide",
+   "bo": "giu_lai",
+   "dashboard": "(?i)béo phì|GLP",
+   "the": "(?i)semaglutid"
+  },
+  {
+   "q": "cai rượu dùng thuốc gì",
+   "bo": "giu_lai",
+   "dashboard": "(?i)rượu",
+   "the": "(?i)naltrexon|acamprosat|benzodiazepin|thuốc"
+  },
+  {
+   "q": "sốt xuất huyết điều trị ngoại trú",
+   "bo": "giu_lai",
+   "dashboard": "(?i)sốt xuất huyết|dengue",
+   "the": "(?i)dengue|sốt xuất huyết"
+  },
+  {
+   "q": "thuỷ đậu ở người lớn điều trị",
+   "bo": "giu_lai",
+   "dashboard": "(?i)thu[ỷỷ] đậu|thủy đậu|zona",
+   "the": "(?i)aciclovir|acyclovir"
+  },
+  {
+   "q": "trứng cá bôi thuốc gì",
+   "bo": "giu_lai",
+   "dashboard": "(?i)trứng cá|mụn",
+   "the": "(?i)retinoid|benzoyl"
+  },
+  {
+   "q": "viêm mũi dị ứng xịt mũi",
+   "bo": "giu_lai",
+   "dashboard": "(?i)viêm mũi",
+   "the": "(?i)corticoid|xịt"
+  },
+  {
+   "q": "tránh thai uống ở người hút thuốc",
+   "bo": "giu_lai",
+   "dashboard": "(?i)tránh thai",
+   "the": "(?i)estrogen|tránh thai"
+  },
+  {
+   "q": "hội chứng ruột kích thích ăn chất xơ loại nào",
+   "bo": "khoa_1",
+   "dashboard": "(?i)ruột kích thích",
+   "the": "(?i)chất xơ|psyllium|ispaghula"
+  },
+  {
+   "q": "tiêu chảy do ruột kích thích dùng loperamid",
+   "bo": "khoa_1",
+   "dashboard": "(?i)ruột kích thích",
+   "the": "(?i)loperamid"
+  },
+  {
+   "q": "phản vệ xử trí ban đầu",
+   "bo": "khoa_1",
+   "dashboard": "(?i)cấp cứu|phản vệ|mày đay|mề đay",
+   "the": "(?i)phản vệ|adrenalin|epinephrin"
+  },
+  {
+   "q": "rối loạn ám ảnh cưỡng chế thuốc đầu tay",
+   "bo": "khoa_1",
+   "dashboard": "(?i)ám ảnh",
+   "the": "(?i)SSRI|\\bSRI\\b|clomipramin"
+  },
+  {
+   "q": "đích huyết áp bao nhiêu",
+   "bo": "khoa_1",
+   "dashboard": "(?i)tăng huyết áp",
+   "the": "(?i)đích|mục tiêu|<\\s?130"
+  },
+  {
+   "q": "gút đang uống allopurinol mà acid uric chưa đạt",
+   "bo": "khoa_1",
+   "dashboard": "(?i)gút",
+   "the": "(?i)tăng liều|chuẩn độ|theo đích|đích|chuyển|febuxostat|benzbromaron"
+  },
+  {
+   "q": "tăng áp phổi khi nào nghi ngờ",
+   "bo": "khoa_1",
+   "dashboard": "(?i)tăng áp phổi",
+   "the": "(?i)nghi|siêu âm|khó thở"
+  },
+  {
+   "q": "suy tim phân suất tống máu bảo tồn dùng finerenone",
+   "bo": "khoa_1",
+   "dashboard": "(?i)suy tim",
+   "the": "(?i)finerenon"
+  },
+  {
+   "q": "hội chứng giảm thông khí do béo phì chẩn đoán",
+   "bo": "khoa_1",
+   "dashboard": "(?i)ngưng thở|béo phì",
+   "the": "(?i)giảm thông khí"
+  },
+  {
+   "q": "uống levothyroxine lúc nào trong ngày",
+   "bo": "khoa_1",
+   "dashboard": "(?i)giáp",
+   "the": "(?i)trước (bữa )?ăn|cách ăn|lúc đi ngủ|bụng đói"
+  },
+  {
+   "q": "TSH tăng nhẹ FT4 bình thường làm gì",
+   "bo": "khoa_1",
+   "dashboard": "(?i)giáp",
+   "the": "(?i)dưới lâm sàng|TSH tăng"
+  },
+  {
+   "q": "u phổi nghi ác tính sinh thiết cách nào",
+   "bo": "khoa_1",
+   "dashboard": "(?i)phổi",
+   "the": "(?i)sinh thiết|EBUS|nội soi siêu âm|lấy mẫu"
+  },
+  {
+   "q": "phì đại tuyến tiền liệt thuốc nào",
+   "bo": "khoa_1",
+   "dashboard": "(?i)tiền liệt",
+   "the": "(?i)chẹn alpha|chẹn α|tamsulosin|finasterid|5-ARI|doxazosin"
+  },
+  {
+   "q": "phì đại tuyến tiền liệt thuốc cần tránh ở người già",
+   "bo": "khoa_1",
+   "dashboard": "(?i)tiền liệt",
+   "the": "(?i)Beers|kháng cholinergic|tránh"
+  },
+  {
+   "q": "PTSD thuốc đầu tay",
+   "bo": "khoa_1",
+   "dashboard": "(?i)sang chấn",
+   "the": "(?i)sertralin|SSRI|venlafaxin"
+  },
+  {
+   "q": "đau lưng cấp khi nào nghi ung thư",
+   "bo": "khoa_1",
+   "dashboard": "(?i)đau|lý do khám",
+   "the": "(?i)ung thư"
+  },
+  {
+   "q": "đau đầu dấu hiệu nguy hiểm",
+   "bo": "khoa_1",
+   "dashboard": "(?i)đau đầu|lý do khám",
+   "the": "(?i)SNNOOP|cờ đỏ"
+  },
+  {
+   "q": "cơn migraine cấp uống thuốc gì",
+   "bo": "khoa_1",
+   "dashboard": "(?i)đau đầu",
+   "the": "(?i)triptan|NSAID|cắt cơn"
+  },
+  {
+   "q": "migraine khi nào cần thuốc phòng",
+   "bo": "khoa_1",
+   "dashboard": "(?i)đau đầu",
+   "the": "(?i)dự phòng"
+  },
+  {
+   "q": "cai thuốc lá dùng varenicline",
+   "bo": "khoa_1",
+   "dashboard": "(?i)thuốc lá|loạn thần|COPD",
+   "the": "(?i)vareniclin"
+  },
+  {
+   "q": "cai rượu thuốc gì",
+   "bo": "khoa_1",
+   "dashboard": "(?i)rượu",
+   "the": "(?i)naltrexon|acamprosat|benzodiazepin"
+  },
+  {
+   "q": "u gan mới phát hiện trên siêu âm chụp gì tiếp",
+   "bo": "khoa_1",
+   "dashboard": "(?i)gan",
+   "the": "(?i)MRI|\\bCT\\b|đa pha"
+  },
+  {
+   "q": "viêm gan B khi nào ngừng thuốc",
+   "bo": "khoa_1",
+   "dashboard": "(?i)viêm gan B",
+   "the": "(?i)ngừng"
+  },
+  {
+   "q": "viêm gan B ở phụ nữ có thai",
+   "bo": "khoa_1",
+   "dashboard": "(?i)viêm gan B",
+   "the": "(?i)thai|mẹ"
+  },
+  {
+   "q": "đau cách hồi tập đi bộ",
+   "bo": "khoa_1",
+   "dashboard": "(?i)động mạch chi dưới|PAD",
+   "the": "(?i)đi bộ|tập"
+  },
+  {
+   "q": "đo ABI cho ai",
+   "bo": "khoa_1",
+   "dashboard": "(?i)động mạch chi dưới|PAD",
+   "the": "\\bABI\\b"
+  },
+  {
+   "q": "đau dây thần kinh sau zona thuốc gì",
+   "bo": "khoa_1",
+   "dashboard": "(?i)đau thần kinh|zona",
+   "the": "(?i)zona"
+  },
+  {
+   "q": "tê bì hai bàn chân ở người đái tháo đường khám gì",
+   "bo": "khoa_1",
+   "dashboard": "(?i)đái tháo đường|đa dây thần kinh|đau thần kinh",
+   "the": "(?i)DSPN|monofilament|tầm soát|bệnh thần kinh"
+  },
+  {
+   "q": "viêm phổi cộng đồng điều trị ngoại trú hay nhập viện",
+   "bo": "khoa_1",
+   "dashboard": "(?i)viêm phổi cộng đồng",
+   "the": "(?i)CURB|CRB|PSI|nhập viện"
+  },
+  {
+   "q": "COPD khi nào thở oxy tại nhà",
+   "bo": "khoa_1",
+   "dashboard": "(?i)COPD",
+   "the": "(?i)oxy"
+  },
+  {
+   "q": "COPD thuốc hít ba thành phần khi nào",
+   "bo": "khoa_1",
+   "dashboard": "(?i)COPD",
+   "the": "(?i)bộ ba|ba thuốc"
+  },
+  {
+   "q": "COPD có bệnh tim dùng chẹn beta được không",
+   "bo": "khoa_1",
+   "dashboard": "(?i)COPD",
+   "the": "(?i)chẹn beta|chẹn β|bisoprolol|metoprolol"
+  },
+  {
+   "q": "chuyển sản ruột dạ dày nội soi lại bao lâu",
+   "bo": "khoa_1",
+   "dashboard": "(?i)chuyển sản|polyp dạ dày|viêm dạ dày",
+   "the": "(?i)\\d năm|giám sát"
+  },
+  {
+   "q": "cơn đau quặn thận giảm đau bằng gì",
+   "bo": "khoa_1",
+   "dashboard": "(?i)sỏi thận",
+   "the": "(?i)NSAID|diclofenac"
+  },
+  {
+   "q": "sỏi thận phòng tái phát uống nước",
+   "bo": "khoa_1",
+   "dashboard": "(?i)sỏi thận",
+   "the": "(?i)uống nước|lít|nước tiểu"
+  },
+  {
+   "q": "tăng huyết áp hạ kali máu nghi cường aldosteron",
+   "bo": "khoa_1",
+   "dashboard": "(?i)aldosteron|tăng huyết áp|nội tiết",
+   "the": "(?i)ARR|cường aldosteron"
+  },
+  {
+   "q": "trào ngược dạ dày kèm ho mạn có nên dùng PPI",
+   "bo": "khoa_1",
+   "dashboard": "(?i)trào ngược|\\bho\\b",
+   "the": "(?i)ho mạn|ngoài thực quản"
+  },
+  {
+   "q": "trào ngược khi nào cần nội soi",
+   "bo": "khoa_1",
+   "dashboard": "(?i)trào ngược",
+   "the": "(?i)nội soi"
+  },
+  {
+   "q": "đau xơ cơ tập thể dục",
+   "bo": "khoa_1",
+   "dashboard": "(?i)đau xơ cơ",
+   "the": "(?i)tập|vận động|cực quyền|aerobic"
+  },
+  {
+   "q": "hen chưa kiểm soát với ICS LABA thêm thuốc gì",
+   "bo": "khoa_1",
+   "dashboard": "(?i)hen",
+   "the": "(?i)LAMA|sinh học|ba thuốc|gấp đôi"
+  },
+  {
+   "q": "thuốc tránh thai desogestrel u màng não",
+   "bo": "khoa_1",
+   "dashboard": "(?i)EMA|MHRA|an toàn|tránh thai",
+   "the": "(?i)u màng não"
+  },
+  {
+   "q": "viêm khớp dạng thấp đánh giá nguy cơ tim mạch",
+   "bo": "khoa_1",
+   "dashboard": "(?i)khớp dạng thấp",
+   "the": "(?i)tim mạch"
+  },
+  {
+   "q": "rung nhĩ đặt stent uống thuốc chống đông thế nào",
+   "bo": "khoa_1",
+   "dashboard": "(?i)stent|rung nhĩ",
+   "the": "(?i)stent|PCI|P2Y12"
+  },
+  {
+   "q": "tăng cân do thuốc chống loạn thần xử trí",
+   "bo": "khoa_1",
+   "dashboard": "(?i)loạn thần",
+   "the": "(?i)giảm cân|tăng cân|metformin"
+  },
+  {
+   "q": "calprotectin phân bao nhiêu là bất thường",
+   "bo": "khoa_1",
+   "dashboard": "(?i)ruột",
+   "the": "(?i)calprotectin"
+  },
+  {
+   "q": "sa sút trí tuệ kích động dùng thuốc chống loạn thần",
+   "bo": "khoa_1",
+   "dashboard": "(?i)sa sút",
+   "the": "(?i)loạn thần"
+  },
+  {
+   "q": "polyp dạ dày có cần cắt không",
+   "bo": "khoa_1",
+   "dashboard": "(?i)polyp dạ dày",
+   "the": "(?i)cắt|sinh thiết"
+  },
+  {
+   "q": "người cao tuổi uống nhiều thuốc nên ngừng thuốc nào",
+   "bo": "khoa_1",
+   "dashboard": "(?i)cao tuổi|lão khoa|đa bệnh",
+   "the": "(?i)STOPP|Beers|deprescrib|giảm thuốc|ngừng"
+  },
+  {
+   "q": "đau mắt đỏ nhỏ thuốc gì",
+   "bo": "khoa_1",
+   "dashboard": "(?i)mắt đỏ|kết mạc",
+   "the": "(?i)kết mạc|mắt đỏ"
+  },
+  {
+   "q": "viêm tai giữa ở người lớn kháng sinh",
+   "bo": "khoa_1",
+   "dashboard": "(?i)tai",
+   "the": "(?i)viêm tai giữa"
+  },
+  {
+   "q": "nấm móng điều trị",
+   "bo": "khoa_1",
+   "dashboard": "(?i)nấm|da liễu",
+   "the": "(?i)nấm móng"
+  },
+  {
+   "q": "sẹo lồi điều trị",
+   "bo": "khoa_1",
+   "dashboard": "(?i)sẹo|da liễu",
+   "the": "(?i)sẹo lồi"
+  },
+  {
+   "q": "bệnh lậu dùng kháng sinh nào",
+   "bo": "khoa_1",
+   "dashboard": "(?i)lậu|tình dục",
+   "the": "(?i)\\blậu\\b"
+  },
+  {
+   "q": "vảy nến bôi thuốc gì",
+   "bo": "khoa_1",
+   "dashboard": "(?i)vảy nến|vẩy nến",
+   "the": "(?i)vảy nến|vẩy nến"
+  },
+  {
+   "q": "dự phòng HIV trước phơi nhiễm",
+   "bo": "khoa_1",
+   "dashboard": "(?i)HIV|tình dục",
+   "the": "(?i)trước phơi nhiễm|PrEP"
+  },
+  {
+   "q": "thiếu máu ở bệnh thận mạn dùng ESA",
+   "bo": "khoa_2",
+   "dashboard": "(?i)thiếu máu|thận mạn",
+   "the": "(?i)\\bESA\\b|darbepoetin|erythropoietin|epoetin"
+  },
+  {
+   "q": "sau cắt polyp đại tràng bao lâu nội soi lại",
+   "bo": "khoa_2",
+   "dashboard": "(?i)polyp",
+   "the": "(?i)theo dõi|nội soi lại|khoảng"
+  },
+  {
+   "q": "xơ phổi vô căn thuốc nào",
+   "bo": "khoa_2",
+   "dashboard": "(?i)phổi kẽ",
+   "the": "(?i)nintedanib|pirfenidon"
+  },
+  {
+   "q": "bất thường kẽ phổi tình cờ trên CT",
+   "bo": "khoa_2",
+   "dashboard": "(?i)phổi kẽ",
+   "the": "(?i)\\bILA\\b|bất thường kẽ"
+  },
+  {
+   "q": "thiếu máu não thoáng qua xử trí",
+   "bo": "khoa_2",
+   "dashboard": "(?i)mạch máu não|mạch não|đột quỵ|động mạch",
+   "the": "(?i)\\bTIA\\b|DAPT|kháng kết tập"
+  },
+  {
+   "q": "viêm động mạch thái dương corticoid",
+   "bo": "khoa_2",
+   "dashboard": "(?i)viêm mạch|đa cơ|tế bào khổng lồ",
+   "the": "(?i)\\bGCA\\b|tế bào khổng lồ"
+  },
+  {
+   "q": "suy tim phân suất tống máu giảm bốn nhóm thuốc",
+   "bo": "khoa_2",
+   "dashboard": "(?i)suy tim",
+   "the": "(?i)bốn nhóm|4 nhóm|bốn thuốc|bốn trụ|nền tảng"
+  },
+  {
+   "q": "suy tim tăng kali máu",
+   "bo": "khoa_2",
+   "dashboard": "(?i)suy tim",
+   "the": "(?i)kali"
+  },
+  {
+   "q": "suy tim kèm trầm cảm",
+   "bo": "khoa_2",
+   "dashboard": "(?i)suy tim",
+   "the": "(?i)trầm cảm"
+  },
+  {
+   "q": "suy tim người già thuốc nên tránh",
+   "bo": "khoa_2",
+   "dashboard": "(?i)suy tim",
+   "the": "(?i)Beers|tránh"
+  },
+  {
+   "q": "viêm khớp dạng thấp không dùng được methotrexate",
+   "bo": "khoa_2",
+   "dashboard": "(?i)viêm khớp dạng thấp|VKDT",
+   "the": "(?i)leflunomid|sulfasalazin"
+  },
+  {
+   "q": "viêm khớp dạng thấp dùng corticoid bao lâu",
+   "bo": "khoa_2",
+   "dashboard": "(?i)viêm khớp dạng thấp|VKDT",
+   "the": "(?i)corticoid|glucocorticoid|\\bGC\\b"
+  },
+  {
+   "q": "viêm khớp dạng thấp giảm liều thuốc sinh học",
+   "bo": "khoa_2",
+   "dashboard": "(?i)viêm khớp dạng thấp|VKDT",
+   "the": "(?i)giảm liều|giãn liều|tapering"
+  },
+  {
+   "q": "viêm khớp dạng thấp tiêm vắc xin có ngưng methotrexate không",
+   "bo": "khoa_2",
+   "dashboard": "(?i)viêm khớp dạng thấp|VKDT",
+   "the": "(?i)vắc xin|vaccin|tiêm chủng"
+  },
+  {
+   "q": "mất ngủ kèm trầm cảm trị liệu nhận thức hành vi",
+   "bo": "khoa_2",
+   "dashboard": "(?i)giấc ngủ|mất ngủ|trầm cảm",
+   "the": "(?i)CBT"
+  },
+  {
+   "q": "suy tim giai đoạn cuối chăm sóc giảm nhẹ",
+   "bo": "khoa_2",
+   "dashboard": "(?i)suy tim|giảm nhẹ",
+   "the": "(?i)giảm nhẹ"
+  },
+  {
+   "q": "đau lưng mạn tự tập và tự quản",
+   "bo": "khoa_2",
+   "dashboard": "(?i)đau",
+   "the": "(?i)tự quản|vận động|tập"
+  },
+  {
+   "q": "thiếu máu thiếu sắt cần nội soi không",
+   "bo": "khoa_2",
+   "dashboard": "(?i)thiếu máu|thiếu sắt|huyết học",
+   "the": "(?i)nội soi|soi tiêu ho[áa]|soi hai"
+  },
+  {
+   "q": "lupus tránh thai dùng gì",
+   "bo": "khoa_2",
+   "dashboard": "(?i)lupus",
+   "the": "(?i)tránh thai"
+  },
+  {
+   "q": "lupus tiêm phòng zona",
+   "bo": "khoa_2",
+   "dashboard": "(?i)lupus",
+   "the": "(?i)zona"
+  },
+  {
+   "q": "liệt dạ dày thuốc nào",
+   "bo": "khoa_2",
+   "dashboard": "(?i)não.ruột|dạ dày|tiêu ho[áa]|vận động",
+   "the": "(?i)liệt dạ dày"
+  },
+  {
+   "q": "táo bón mạn thuốc đầu tay",
+   "bo": "khoa_2",
+   "dashboard": "(?i)não.ruột|táo bón|tiêu ho[áa]",
+   "the": "(?i)táo bón"
+  },
+  {
+   "q": "hen nhẹ thuốc cắt cơn",
+   "bo": "khoa_2",
+   "dashboard": "(?i)\\bhen\\b",
+   "the": "(?i)formoterol|cắt cơn|ICS"
+  },
+  {
+   "q": "viêm phổi cộng đồng kháng sinh ngoại trú",
+   "bo": "khoa_2",
+   "dashboard": "(?i)viêm phổi|hô hấp|kháng sinh",
+   "the": "(?i)viêm phổi"
+  },
+  {
+   "q": "domperidone chống chỉ định",
+   "bo": "khoa_2",
+   "dashboard": "(?i)thuốc|não.ruột|MHRA",
+   "the": "(?i)domperidon"
+  },
+  {
+   "q": "người già dùng thuốc chống loạn thần khi sa sút trí tuệ",
+   "bo": "khoa_2",
+   "dashboard": "(?i)tâm thần|sa sút|cao tuổi",
+   "the": "(?i)chống loạn thần"
+  },
+  {
+   "q": "trầm cảm kháng trị ở người cao tuổi",
+   "bo": "khoa_2",
+   "dashboard": "(?i)trầm cảm|tâm thần",
+   "the": "(?i)kháng trị|aripiprazol"
+  },
+  {
+   "q": "sau đột quỵ LDL mục tiêu",
+   "bo": "khoa_2",
+   "dashboard": "(?i)mạch máu não|mạch não|đột quỵ|động mạch",
+   "the": "(?i)LDL"
+  },
+  {
+   "q": "adrenaline tiêm bắp phản vệ trẻ em",
+   "bo": "khoa_2",
+   "dashboard": "(?i)phản vệ",
+   "the": "(?i)adrenalin|epinephrin"
+  },
+  {
+   "q": "trước rituximab xét nghiệm viêm gan B",
+   "bo": "khoa_2",
+   "dashboard": "(?i)viêm gan B",
+   "the": "(?i)rituximab|ức chế miễn dịch|kháng CD20|anti-CD20"
+  },
+  {
+   "q": "suy yếu người cao tuổi bổ sung đạm",
+   "bo": "khoa_2",
+   "dashboard": "(?i)suy yếu|frailty",
+   "the": "(?i)đạm|protein|dinh dưỡng"
+  },
+  {
+   "q": "SGLT2 gây nhiễm khuẩn tiết niệu",
+   "bo": "khoa_2",
+   "dashboard": "(?i)suy tim|thận|đái tháo đường|ĐTĐ",
+   "the": "(?i)(tiết niệu|sinh dục)"
+  },
+  {
+   "q": "đái tháo đường kèm bệnh thận dùng finerenone",
+   "bo": "khoa_2",
+   "dashboard": "(?i)thận|đái tháo đường|ĐTĐ",
+   "the": "(?i)finerenon"
+  },
+  {
+   "q": "bệnh thận giai đoạn cuối không lọc máu ở người già",
+   "bo": "khoa_2",
+   "dashboard": "(?i)thận",
+   "the": "(?i)bảo tồn"
+  },
+  {
+   "q": "gãy cổ xương đùi rồi dùng thuốc loãng xương nào",
+   "bo": "khoa_2",
+   "dashboard": "(?i)loãng xương",
+   "the": "(?i)zoledron"
+  },
+  {
+   "q": "loãng xương ở người bệnh thận mạn",
+   "bo": "khoa_2",
+   "dashboard": "(?i)loãng xương",
+   "the": "(?i)CKD|bệnh thận|eGFR"
+  },
+  {
+   "q": "nhắc uống thuốc qua tin nhắn",
+   "bo": "khoa_2",
+   "dashboard": "(?i)tuân thủ",
+   "the": "(?i)tin nhắn|SMS|điện thoại"
+  },
+  {
+   "q": "rung nhĩ vừa đặt stent dùng thuốc chống đông thế nào",
+   "bo": "khoa_2",
+   "dashboard": "(?i)rung nhĩ|mạch vành",
+   "the": "(?i)can thiệp|stent|PCI"
+  },
+  {
+   "q": "viêm cột sống dính khớp thuốc ức chế JAK",
+   "bo": "khoa_2",
+   "dashboard": "(?i)cột sống",
+   "the": "(?i)JAK|upadacitinib|tofacitinib"
+  },
+  {
+   "q": "suy thượng thận dặn khi ốm sốt",
+   "bo": "khoa_2",
+   "dashboard": "(?i)thượng thận",
+   "the": "(?i)tăng liều|khi ốm|ngày ốm|stress|sick|cơn suy thượng thận"
+  },
+  {
+   "q": "đau thắt lưng mạn dùng duloxetine",
+   "bo": "khoa_2",
+   "dashboard": "(?i)đau",
+   "the": "(?i)duloxetin|SNRI"
+  },
+  {
+   "q": "ngừng thở khi ngủ do ticagrelor",
+   "bo": "khoa_2",
+   "dashboard": "(?i)giấc ngủ|ngưng thở",
+   "the": "(?i)ticagrelor"
+  },
+  {
+   "q": "khó thở ở người ung thư giai đoạn cuối",
+   "bo": "khoa_2",
+   "dashboard": "(?i)giảm nhẹ",
+   "the": "(?i)khó thở"
+  },
+  {
+   "q": "bệnh van tim nhổ răng có cần kháng sinh dự phòng",
+   "bo": "khoa_2",
+   "dashboard": "(?i)van tim",
+   "the": "(?i)răng|viêm nội tâm mạc"
+  },
+  {
+   "q": "hẹp van động mạch chủ khít không triệu chứng khi nào mổ",
+   "bo": "khoa_2",
+   "dashboard": "(?i)van tim|hẹp chủ",
+   "the": "(?i)hẹp (van )?(động mạch )?chủ"
+  },
+  {
+   "q": "hẹp động mạch cảnh không triệu chứng đặt stent hay mổ",
+   "bo": "khoa_2",
+   "dashboard": "(?i)cảnh|mạch máu não",
+   "the": "(?i)\\bCEA\\b|\\bCAS\\b|tái thông|bóc"
+  },
+  {
+   "q": "thuốc giảm cân hiệu quả nhất",
+   "bo": "khoa_2",
+   "dashboard": "(?i)béo phì",
+   "the": "(?i)giảm cân|tirzepatid|semaglutid"
+  },
+  {
+   "q": "động kinh mới chẩn đoán chọn thuốc",
+   "bo": "khoa_2",
+   "dashboard": "(?i)động kinh",
+   "the": "(?i)levetiracetam|lamotrigin|đơn trị|đầu tay|carbamazepin"
+  },
+  {
+   "q": "suy tim nhịp nhanh dùng ivabradine",
+   "bo": "khoa_2",
+   "dashboard": "(?i)suy tim",
+   "the": "(?i)ivabradin"
+  },
+  {
+   "q": "thoái hoá khớp dùng tramadol",
+   "bo": "khoa_2",
+   "dashboard": "(?i)tho[áa]i ho[áa]",
+   "the": "(?i)tramadol|opioid"
+  },
+  {
+   "q": "người già tiểu gấp dùng mirabegron",
+   "bo": "khoa_2",
+   "dashboard": "(?i)tiểu không tự chủ|bàng quang|té ngã|cao tuổi",
+   "the": "(?i)mirabegron"
+  },
+  {
+   "q": "người già hay ngã thuốc nào nên giảm",
+   "bo": "khoa_2",
+   "dashboard": "(?i)ngã|cao tuổi|đa thuốc",
+   "the": "(?i)ngã.*thuốc|thuốc.*ngã"
+  },
+  {
+   "q": "viêm gan B ai cần xét nghiệm",
+   "bo": "khoa_2",
+   "dashboard": "(?i)viêm gan B",
+   "the": "(?i)sàng lọc|tầm soát|xét nghiệm|HBsAg"
+  },
+  {
+   "q": "người bệnh thận mạn tăng huyết áp dùng ức chế men chuyển",
+   "bo": "khoa_2",
+   "dashboard": "(?i)thận|huyết áp",
+   "the": "(?i)ACE|RAAS|ức chế men chuyển|ARB|hệ renin"
+  },
+  {
+   "q": "đau đầu cụm điều trị",
+   "bo": "khoa_3",
+   "dashboard": "(?i)đau đầu",
+   "the": "(?i)cluster|đau đầu (cụm|chuỗi)|chuỗi"
+  },
+  {
+   "q": "uống thuốc kháng giáp bị sốt đau họng",
+   "bo": "khoa_3",
+   "dashboard": "(?i)giáp",
+   "the": "(?i)đau họng|bạch cầu hạt|ANC|agranulocyt"
+  },
+  {
+   "q": "bupropion cai thuốc lá",
+   "bo": "khoa_3",
+   "dashboard": "(?i)thuốc lá",
+   "the": "(?i)bupropion"
+  },
+  {
+   "q": "MoCA bao nhiêu điểm nghi sa sút trí tuệ",
+   "bo": "khoa_3",
+   "dashboard": "(?i)sa sút",
+   "the": "(?i)MoCA"
+  },
+  {
+   "q": "viêm tuỷ thị thần kinh xét nghiệm gì",
+   "bo": "khoa_3",
+   "dashboard": "(?i)xơ cứng|huỷ myelin",
+   "the": "(?i)AQP4|NMOSD"
+  },
+  {
+   "q": "COPD dùng corticoid hít lâu có tăng đường huyết không",
+   "bo": "khoa_3",
+   "dashboard": "(?i)COPD",
+   "the": "(?i)ICS.*(đái tháo|đường huyết|ĐTĐ)"
+  },
+  {
+   "q": "táo bón mạn nên ăn gì",
+   "bo": "khoa_3",
+   "dashboard": "(?i)não.ruột|táo bón|tiêu ho[áa]",
+   "the": "(?i)chế độ ăn|chất xơ|psyllium|kiwi"
+  },
+  {
+   "q": "COPD bộ ba thuốc hít có giảm tử vong không",
+   "bo": "khoa_3",
+   "dashboard": "(?i)COPD",
+   "the": "(?i)bộ ba|triple"
+  },
+  {
+   "q": "rối loạn triệu chứng cơ thể thuốc nào",
+   "bo": "khoa_3",
+   "dashboard": "(?i)triệu chứng cơ thể",
+   "the": "(?i)thuốc|SSRI"
+  },
+  {
+   "q": "chẩn đoán bệnh thận mạn dựa vào gì",
+   "bo": "khoa_3",
+   "dashboard": "(?i)thận mạn",
+   "the": "(?i)eGFR|albumin|UACR"
+  },
+  {
+   "q": "SGLT2 ở bệnh thận mạn",
+   "bo": "khoa_3",
+   "dashboard": "(?i)thận",
+   "the": "(?i)SGLT2|gliflozin"
+  },
+  {
+   "q": "viêm tuỵ cấp có cần kháng sinh không",
+   "bo": "khoa_3",
+   "dashboard": "(?i)viêm tuỵ|viêm tụy",
+   "the": "(?i)kháng sinh"
+  },
+  {
+   "q": "suy thượng thận sau dùng corticoid kéo dài",
+   "bo": "khoa_3",
+   "dashboard": "(?i)thượng thận|VKDT|viêm khớp",
+   "the": "(?i)suy thượng thận|suy tuyến thượng thận"
+  },
+  {
+   "q": "đau xơ cơ có nên châm cứu",
+   "bo": "khoa_3",
+   "dashboard": "(?i)đau xơ cơ",
+   "the": "(?i)châm cứu"
+  },
+  {
+   "q": "đau xơ cơ dùng thuốc giãn cơ",
+   "bo": "khoa_3",
+   "dashboard": "(?i)đau xơ cơ",
+   "the": "(?i)giãn cơ|cyclobenzaprin"
+  },
+  {
+   "q": "người già lo âu có nên dùng benzodiazepine",
+   "bo": "khoa_3",
+   "dashboard": "(?i)lo âu|cao tuổi|tâm thần|giấc ngủ|mất ngủ",
+   "the": "(?i)benzodiazepin"
+  },
+  {
+   "q": "suy tim xét nghiệm NT-proBNP ngưỡng bao nhiêu",
+   "bo": "khoa_3",
+   "dashboard": "(?i)suy tim",
+   "the": "(?i)BNP"
+  },
+  {
+   "q": "bệnh phổi kẽ khi nào thở oxy",
+   "bo": "khoa_3",
+   "dashboard": "(?i)phổi kẽ",
+   "the": "(?i)oxy"
+  },
+  {
+   "q": "clozapine theo dõi bạch cầu",
+   "bo": "khoa_3",
+   "dashboard": "(?i)loạn thần|lưỡng cực|phân liệt",
+   "the": "(?i)clozapin"
+  },
+  {
+   "q": "trào ngược dạ dày khi nào ngừng PPI",
+   "bo": "khoa_3",
+   "dashboard": "(?i)trào ngược|GERD",
+   "the": "(?i)ngừng|giảm liều|PPI"
+  },
+  {
+   "q": "COPD có dùng được chẹn beta không",
+   "bo": "khoa_3",
+   "dashboard": "(?i)COPD",
+   "the": "(?i)chẹn beta"
+  },
+  {
+   "q": "viêm dạ dày tự miễn",
+   "bo": "khoa_3",
+   "dashboard": "(?i)dạ dày",
+   "the": "(?i)tự miễn"
+  },
+  {
+   "q": "loãng xương nguy cơ rất cao dùng thuốc gì trước",
+   "bo": "khoa_3",
+   "dashboard": "(?i)loãng xương",
+   "the": "(?i)rất cao|teriparatid|romosozumab|đồng hoá|tạo xương"
+  },
+  {
+   "q": "vitamin C phòng hội chứng đau vùng phức hợp",
+   "bo": "khoa_3",
+   "dashboard": "(?i)phức hợp|CRPS",
+   "the": "(?i)vitamin C"
+  },
+  {
+   "q": "lupus bao lâu tái khám một lần",
+   "bo": "khoa_3",
+   "dashboard": "(?i)lupus",
+   "the": "(?i)mỗi \\d|theo dõi|tháng"
+  },
+  {
+   "q": "ngưng thở khi ngủ kèm tăng huyết áp kháng trị dùng CPAP",
+   "bo": "khoa_3",
+   "dashboard": "(?i)ngưng thở|huyết áp",
+   "the": "(?i)CPAP"
+  },
+  {
+   "q": "hẹp động mạch cảnh trên 70 tuổi mổ hay đặt stent",
+   "bo": "khoa_3",
+   "dashboard": "(?i)cảnh|mạch máu não",
+   "the": "(?i)CEA|CAS|TCAR"
+  },
+  {
+   "q": "polyp dạ dày khi nào phải cắt",
+   "bo": "khoa_3",
+   "dashboard": "(?i)polyp dạ dày",
+   "the": "(?i)cắt"
+  },
+  {
+   "q": "đau lưng cấp thuốc giãn cơ",
+   "bo": "khoa_3",
+   "dashboard": "(?i)đau",
+   "the": "(?i)giãn cơ"
+  },
+  {
+   "q": "huyết áp mục tiêu dự phòng đột quỵ",
+   "bo": "khoa_3",
+   "dashboard": "(?i)mạch máu não|mạch não|đột quỵ|cảnh|huyết áp",
+   "the": "(?i)huyết áp|\\bHA\\b|130"
+  },
+  {
+   "q": "chân không yên thuốc đầu tay",
+   "bo": "khoa_3",
+   "dashboard": "(?i)giấc ngủ|chân không yên|thần kinh",
+   "the": "(?i)RLS|chân không yên"
+  },
+  {
+   "q": "rối loạn lưỡng cực dùng lithium theo dõi gì",
+   "bo": "khoa_3",
+   "dashboard": "(?i)lưỡng cực",
+   "the": "(?i)lithi|xét nghiệm"
+  },
+  {
+   "q": "LI-RADS 4 xử trí thế nào",
+   "bo": "khoa_3",
+   "dashboard": "(?i)gan",
+   "the": "(?i)LI-RADS|LR-4"
+  },
+  {
+   "q": "bệnh động mạch chi dưới có dùng SGLT2 được không",
+   "bo": "khoa_3",
+   "dashboard": "(?i)động mạch chi dưới|PAD",
+   "the": "(?i)SGLT2|gliflozin"
+  },
+  {
+   "q": "viêm khớp dạng thấp tăng nguy cơ tim mạch",
+   "bo": "khoa_3",
+   "dashboard": "(?i)viêm khớp dạng thấp|VKDT|RA\\b",
+   "the": "(?i)tim mạch"
+  },
+  {
+   "q": "sau thuyên tắc phổi vẫn khó thở",
+   "bo": "khoa_3",
+   "dashboard": "(?i)tăng áp|thuyên tắc",
+   "the": "(?i)CTEPD|CTEPH|khó thở"
+  },
+  {
+   "q": "xuất huyết não rồi khi nào dùng lại chống đông",
+   "bo": "khoa_3",
+   "dashboard": "(?i)mạch máu não|rung nhĩ|kháng đông",
+   "the": "(?i)kháng đông|DOAC|chống đông"
+  },
+  {
+   "q": "đau đầu khi mang thai",
+   "bo": "khoa_3",
+   "dashboard": "(?i)đau đầu",
+   "the": "(?i)thai"
+  },
+  {
+   "q": "suy tim nên đánh giá suy yếu và lo âu",
+   "bo": "khoa_3",
+   "dashboard": "(?i)suy tim",
+   "the": "(?i)suy yếu|lo âu"
+  },
+  {
+   "q": "sau cắt ung thư dạ dày sớm có cần diệt HP dạ dày",
+   "bo": "khoa_3",
+   "dashboard": "(?i)dạ dày",
+   "the": "(?i)pylori"
+  },
+  {
+   "q": "nốt phổi tình cờ theo dõi bao lâu",
+   "bo": "khoa_3",
+   "dashboard": "(?i)phổi",
+   "the": "(?i)nốt"
+  },
+  {
+   "q": "hẹp van hai lá",
+   "bo": "khoa_3",
+   "dashboard": "(?i)van tim",
+   "the": "(?i)hai lá"
+  },
+  {
+   "q": "PTSD có nên dùng benzodiazepine",
+   "bo": "khoa_3",
+   "dashboard": "(?i)sang chấn|PTSD",
+   "the": "(?i)benzodiazepin"
+  },
+  {
+   "q": "đa xơ cứng tiêm vắc xin",
+   "bo": "khoa_3",
+   "dashboard": "(?i)xơ cứng",
+   "the": "(?i)vắc|vaccin|tiêm chủng"
+  },
+  {
+   "q": "sỏi túi mật",
+   "bo": "khoa_3",
+   "dashboard": "(?i)mật",
+   "the": "(?i)sỏi (túi )?mật"
+  },
+  {
+   "q": "viêm da tiết bã bôi thuốc gì",
+   "bo": "khoa_3",
+   "dashboard": "(?i)da liễu|viêm da",
+   "the": "(?i)tiết bã"
+  },
+  {
+   "q": "giãn phế quản chẩn đoán bằng gì",
+   "bo": "khoa_4",
+   "dashboard": "(?i)iãn phế quản",
+   "the": "(?i)cắt lớp|HRCT|CT ngực"
+  },
+  {
+   "q": "giãn phế quản khi nào dùng azithromycin",
+   "bo": "khoa_4",
+   "dashboard": "(?i)iãn phế quản",
+   "the": "(?i)azithromycin|macrolid"
+  },
+  {
+   "q": "giãn phế quản xét nghiệm gì tìm nguyên nhân",
+   "bo": "khoa_4",
+   "dashboard": "(?i)iãn phế quản",
+   "the": "(?i)nguyên nhân"
+  },
+  {
+   "q": "ho ra máu khi nào cấp cứu",
+   "bo": "khoa_4",
+   "dashboard": "(?i)iãn phế quản|ho ra máu",
+   "the": "(?i)ho ra máu"
+  },
+  {
+   "q": "huyết khối tĩnh mạch sâu điều trị bao lâu",
+   "bo": "khoa_4",
+   "dashboard": "(?i)uyết khối tĩnh mạch",
+   "the": "(?i)3 tháng|6 tháng|thời gian"
+  },
+  {
+   "q": "apixaban liều điều trị thuyên tắc phổi",
+   "bo": "khoa_4",
+   "dashboard": "(?i)uyết khối|huyên tắc",
+   "the": "(?i)apixaban.{0,80}10 mg|10 mg.{0,80}apixaban"
+  },
+  {
+   "q": "rivaroxaban uống lúc nào",
+   "bo": "khoa_4",
+   "dashboard": "(?i)uyết khối|ung nhĩ|kháng đông|chống đông",
+   "the": "(?i)rivaroxaban.{0,200}(bữa|ăn|no)"
+  },
+  {
+   "q": "thuyên tắc phổi khi nào nhập viện",
+   "bo": "khoa_4",
+   "dashboard": "(?i)uyết khối|huyên tắc",
+   "the": "(?i)Hestia|PESI|nhập viện|cấp cứu"
+  },
+  {
+   "q": "D-dimer dương tính có cần uống thuốc không",
+   "bo": "khoa_4",
+   "dashboard": "(?i)uyết khối|huyên tắc",
+   "the": "(?i)D-dimer"
+  },
+  {
+   "q": "nghi lao phổi xét nghiệm gì",
+   "bo": "khoa_4",
+   "dashboard": "(?i)\\blao\\b",
+   "the": "(?i)xét nghiệm phân tử|Xpert|X-quang"
+  },
+  {
+   "q": "lao phổi phác đồ điều trị",
+   "bo": "khoa_4",
+   "dashboard": "(?i)\\blao\\b",
+   "the": "(?i)phác đồ.{0,60}(6 tháng|bốn thuốc)"
+  },
+  {
+   "q": "uống thuốc lao men gan tăng khi nào ngừng",
+   "bo": "khoa_4",
+   "dashboard": "(?i)\\blao\\b",
+   "the": "(?i)men gan"
+  },
+  {
+   "q": "thuốc lao và thuốc chống đông",
+   "bo": "khoa_4",
+   "dashboard": "(?i)\\blao\\b|uyết khối",
+   "the": "(?i)rifampicin"
+  },
+  {
+   "q": "gan nhiễm mỡ khi nào đo đàn hồi gan",
+   "bo": "khoa_4",
+   "dashboard": "(?i)gan nhiễm mỡ|MASLD|gan mỡ",
+   "the": "(?i)đàn hồi"
+  },
+  {
+   "q": "gan nhiễm mỡ giảm cân bao nhiêu",
+   "bo": "khoa_4",
+   "dashboard": "(?i)gan nhiễm mỡ|MASLD|gan mỡ",
+   "the": "(?i)giảm cân.{0,120}%"
+  },
+  {
+   "q": "gan nhiễm mỡ có dùng statin được không",
+   "bo": "khoa_4",
+   "dashboard": "(?i)gan nhiễm mỡ|MASLD|gan mỡ",
+   "the": "(?i)statin"
+  },
+  {
+   "q": "bốc hoả điều trị gì",
+   "bo": "khoa_4",
+   "dashboard": "(?i)ãn kinh",
+   "the": "(?i)nội tiết|fezolinetant|SSRI|elinzanetant"
+  },
+  {
+   "q": "mãn kinh chống chỉ định nội tiết",
+   "bo": "khoa_4",
+   "dashboard": "(?i)ãn kinh",
+   "the": "(?i)chống chỉ định nội tiết|không dùng nội tiết"
+  },
+  {
+   "q": "khô âm đạo sau mãn kinh dùng thuốc gì",
+   "bo": "khoa_4",
+   "dashboard": "(?i)ãn kinh",
+   "the": "(?i)estrogen âm đạo|âm đạo liều thấp|dưỡng ẩm|bôi trơn"
+  },
+  {
+   "q": "mãn kinh có cần đo FSH không",
+   "bo": "khoa_4",
+   "dashboard": "(?i)ãn kinh",
+   "the": "(?i)FSH"
+  },
+  {
+   "q": "thiểu cơ chẩn đoán thế nào",
+   "bo": "khoa_4",
+   "dashboard": "(?i)hiểu cơ",
+   "the": "(?i)lực bóp tay|chẩn đoán|đứng lên"
+  },
+  {
+   "q": "thiểu cơ ăn bao nhiêu đạm",
+   "bo": "khoa_4",
+   "dashboard": "(?i)hiểu cơ",
+   "the": "(?i)\\bđạm\\b.{0,80}g/kg"
+  },
+  {
+   "q": "thiểu cơ tập gì",
+   "bo": "khoa_4",
+   "dashboard": "(?i)hiểu cơ",
+   "the": "(?i)kháng lực"
+  },
+  {
+   "q": "zona tiêm mấy mũi",
+   "bo": "khoa_4",
+   "dashboard": "(?i)vắc-xin|vắcxin|zona",
+   "the": "(?i)zona.{0,60}hai liều|2 liều"
+  },
+  {
+   "q": "người 65 tuổi tiêm phế cầu loại nào",
+   "bo": "khoa_4",
+   "dashboard": "(?i)vắc-xin",
+   "the": "(?i)phế cầu.{0,40}(20|21)|PCV"
+  },
+  {
+   "q": "đái tháo đường tiêm vắc xin gì",
+   "bo": "khoa_4",
+   "dashboard": "(?i)vắc-xin",
+   "the": "(?i)đái tháo đường.{0,60}vắc-xin"
+  },
+  {
+   "q": "mày đay mạn điều trị thế nào",
+   "bo": "khoa_4",
+   "dashboard": "(?i)mày đay",
+   "the": "(?i)kháng histamin|omalizumab"
+  },
+  {
+   "q": "mày đay kháng histamin không đỡ thì sao",
+   "bo": "khoa_4",
+   "dashboard": "(?i)mày đay",
+   "the": "(?i)4 lần|omalizumab"
+  },
+  {
+   "q": "viêm da cơ địa khi nào chuyển tuyến",
+   "bo": "khoa_4",
+   "dashboard": "(?i)da cơ địa",
+   "the": "(?i)chuyển"
+  },
+  {
+   "q": "tăng huyết áp bắt đầu mấy thuốc",
+   "bo": "khoa_4",
+   "dashboard": "(?i)uyết áp|xu thế",
+   "the": "(?i)hai thuốc|2 thuốc|đơn trị|viên phối hợp"
+  },
+  {
+   "q": "đồng hồ đo huyết áp có tin được không",
+   "bo": "khoa_4",
+   "dashboard": "(?i)uyết áp|xu thế",
+   "the": "(?i)không băng quấn|đồng hồ"
+  }
+ ]
+}

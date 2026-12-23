@@ -153,9 +153,11 @@ for c in bat.get('ket') or []:
     s = c.get('source') if isinstance(c.get('source'), dict) else {}
     the.append({'id': c.get('id'), 'decision': c.get('decision'), 'topic': str(c.get('topic') or '')[:110],
                 'pmid': s.get('pmid') or None, 'doi': s.get('doi') or None, 'gradeLevel': c.get('gradeLevel'),
-                'xung_dot': bool(c.get('_xung_dot'))})
+                'xung_dot': bool(c.get('_xung_dot')), 'chu_de': str(s.get('title') or '')[:110],
+                'dung_y': bool(c.get('_dung_y', True)), 'chu_de_rieng': bool(c.get('_chu_de_rieng', True))})
 bm = bat.get('ban_moi') or {}
 print(json.dumps({'ma': ma, 'loai': bat.get('loai'), 'the': the, 'van_ban': buf.getvalue(),
+                  'chua_dung_y': ' '.join(x.strip() for x in T.dong_chua_dung_y(cau, bat.get('ket') or [])),
                   'ban_moi_chua_vao_so': {'do_duoc': bool(bm.get('do_duoc')), 'ly_do': bm.get('ly_do') or '', 'ban': bm.get('ban') or []}},
                  ensure_ascii=False))
 """
@@ -420,10 +422,12 @@ def cc_tra_diem_kham(a: dict) -> dict:
     kq = _json(k, "tra_diem_kham")
     the = kq.get("the") or []
     return {"cau_hoi": cau, "chua_giam_sat": not the, "loai": kq.get("loai"), "the": the,
+            "the_dau_tra_loi_dung": bool(the) and bool(the[0].get("dung_y", True)), "chua_dung_y": str(kq.get("chua_dung_y") or ""),
             "ban_moi_chua_vao_so": kq.get("ban_moi_chua_vao_so") or {"do_duoc": False, "ly_do": "không có trong kết quả", "ban": []},
             "van_ban": str(kq.get("van_ban") or "").replace(_DONG_DEMO, _DONG_MCP).strip(),
             "luat": "CHỈ thẻ ĐÃ DUYỆT. chua_giam_sat=true ⇒ nói «CHƯA ĐƯỢC GIÁM SÁT» + tra tay; KHÔNG trả lời từ trí "
-                    "nhớ mô hình. Đọc TIÊU ĐỀ thẻ trước khi dựa vào; cờ rút bài/bản mới hơn nằm trong van_ban. "
+                    "nhớ mô hình. the_dau_tra_loi_dung=false hoặc chua_dung_y khác rỗng ⇒ NÓI câu ấy với bác sĩ trước, KHÔNG dùng thẻ «khác ý» "
+                    "làm câu trả lời. Đọc TIÊU ĐỀ thẻ trước khi dựa vào; cờ rút bài/bản mới hơn nằm trong van_ban. "
                     "ban_moi_chua_vao_so.ban = dashboard mới hơn sổ có mục khớp: chỉ DẪN bác sĩ mở bản đó, KHÔNG tự đọc rồi "
                     "trả lời như thẻ đã duyệt; do_duoc=false ⇒ «chưa biết»."}
 
