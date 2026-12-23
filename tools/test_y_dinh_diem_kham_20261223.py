@@ -75,7 +75,8 @@ class CachVietKhacNhau(unittest.TestCase):
            "liệu pháp nhận thức hành vi", "trị liệu nhận thức–hành vi", "mổ", "nhổ răng", "thủ thuật nha khoa", "thủ thuật răng", "đặt stent", "stenting", "hẹp khít", "van khít", "ngừng thở",
            "corticoid dạng hít", "corticosteroid hít", "lipoprotein(a)", "Lipoprotein (a)", "Lp(a)", "huyết áp thấp",
            "Dengue", "tạm ngưng thuốc", "đau thắt lưng", "bóc nội mạc", "bệnh động mạch cảnh", "bệnh ĐM cảnh",
-           "phân suất tống máu trên 40%", "phân suất tống máu ≤35%", "phân suất tống máu từ 35% trở xuống", "LVEF ≥50%", "LVEF <40%", "nhịp xoang còn từ 70 lần/phút", "nhịp xoang trên 70/phút")
+           "phân suất tống máu trên 40%", "phân suất tống máu ≤35%", "phân suất tống máu từ 35% trở xuống", "LVEF ≥50%", "LVEF <40%", "nhịp xoang còn từ 70 lần/phút", "nhịp xoang trên 70/phút",
+           "tăng cân lại", "lên cân trở lại", "số cân đã giảm quay lại", "cân tăng lại", "tang can lai")
 
     def test_moi_mau_bung_co_dau_hieu(self):
         thieu = [m.pattern for m, _r in yd._BUNG if not any(m.search(s) for s in self.MAU)]

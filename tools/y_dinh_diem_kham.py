@@ -62,7 +62,9 @@ _BUNG = [(re.compile(m, re.I if thuong else 0), r) for m, r, thuong in (
     # Kiểu hình suy tim ghi bằng con số: «phân suất tống máu trên 40%» là bảo tồn (gồm giảm nhẹ), «từ 35% trở xuống» là giảm.
     (r"\b(phân suất tống máu|LVEF) ?((?:≤|<|dưới) ?(?:35|40) ?%|(?:từ )?(?:35|40) ?% trở xuống)", r"\1 giảm \2", True),
     (r"\b(phân suất tống máu|LVEF) ?((?:≥|>|trên|từ) ?(?:40|45|50) ?%)(?! trở xuống)", r"\1 bảo tồn \2", True),
-    (r"\bnhịp xoang (?=(?:còn )?(?:≥|>|trên|từ) ?70\b)", "nhịp nhanh nhịp xoang ", True))]
+    (r"\bnhịp xoang (?=(?:còn )?(?:≥|>|trên|từ) ?70\b)", "nhịp nhanh nhịp xoang ", True),
+    # «Tăng cân lại» sau khi ngừng thuốc là chuyện khác triệu chứng «tăng cân», nên gắn thành một từ ở cả câu hỏi lẫn thẻ.
+    (r"\b(?:tăng|lên) cân (?:trở )?lại\b|\bcân (?:đã giảm )?(?:quay|tăng|lên) lại\b|\btang can (?:tro )?lai\b", "tăngcânlại", True))]
 
 # Dấu hiệu rẻ (so chuỗi con) cho biết chuỗi CÓ THỂ chứa một cách viết ở `_BUNG`; đa số thẻ không có nên bỏ qua hơn 30 mẫu. Thêm mẫu mới phải thêm dấu hiệu
 # (chốt `test_moi_mau_bung_co_dau_hieu`).
@@ -72,7 +74,7 @@ _DAU_HIEU = ("đtđ", "nmct", "vkdt", "hatt", "typ", "tuýp", "týp", "tip", "v�
              "chóng mặt tư thế", "bppv", "hẹp", "hở", "tiền liệt", "sau zona", "ba thành phần", "ba thuốc hít", "thở oxy", "liệu pháp oxy", "nhiều thuốc", "nhiều loại thuốc", "cách hồi", "tăng nhẹ", "hơi tăng", "tiểu đường", "cao huyết áp", "tai biến",
              "cluster headache", "đầu chuỗi", "đa xơ cứng", "động mạch thái dương", "nhận thức", "mổ", "nhổ răng", "nha khoa", "thủ thuật răng", "stent", "khít", "ngừng thở",
              "corticoid dạng hít", "corticosteroid hít", "lipoprotein", "lp(a)", "lp (a)", "huyết áp thấp",
-             "dengue", "ngưng", "thắt lưng", "bóc nội mạc", "mạch cảnh", "đm cảnh", "tống máu", "lvef", "nhịp xoang")
+             "dengue", "ngưng", "thắt lưng", "bóc nội mạc", "mạch cảnh", "đm cảnh", "tống máu", "lvef", "nhịp xoang", "cân", "can lai", "can tro lai")
 _RE_DAU_HIEU = re.compile("|".join(map(re.escape, _DAU_HIEU)))
 
 
@@ -133,6 +135,7 @@ _TEN_KEM = tuple((re.compile(a, re.I), b) for a, b in (
     (r"\bđái máu\b", "đái máu tiểu máu"),
     (r"(?<!protein )\bđạm niệu\b", "protein niệu tiểu đạm niệu"),
     (r"\bkhuỷu tennis\b", "tennis elbow viêm lồi cầu ngoài khuỷu tennis"),
+    (r"\bPrEP\b", "PrEP trước phơi nhiễm"),
     # Tỉ số hai huyết áp để tìm hẹp động mạch chân không phải thẻ về ĐO HUYẾT ÁP: «đo huyết áp tại nhà để chẩn đoán» từng ra thẻ này đầu tiên.
     (r"\b(?:(?:chỉ|tỉ|tỷ) số )?huyết áp (?:tâm thu )?cổ chân(?: ?[–/-] ?| trên | và | )cánh tay\b", "ABI cổ chân cánh tay"),
 ))
@@ -214,7 +217,7 @@ _THUOC = (r"\b(?!cholesterol)\w+(?:pril|sartan|statin|gliflozin|glutid[e]?|tirze
 _Y_THE = {
     "chuyen": r"chuyển (?:chuyên khoa|tuyến|viện|cấp cứu|gấp|sớm|ngay|trung tâm|khám)|nhập viện|cờ đỏ|dấu hiệu (?:nguy hiểm|báo động|cảnh báo)|cấp cứu",
     "sang_loc": r"sàng lọc|tầm soát|ai cần|phát hiện sớm|đo [^.;]{0,30}cho mọi",
-    "du_phong": r"dự phòng|phòng ngừa|tiêm chủng|vắc-?\s?xin|vaccin|giảm nguy cơ|giảm tái phát|phòng tái phát",
+    "du_phong": r"dự phòng|\bngừa\b|tiêm chủng|vắc-?\s?xin|vaccin|giảm nguy cơ|giảm tái phát|phòng tái phát",
     "dich": r"\bđích\b|mục tiêu|treat.to.target|[<≤]\s?\d+(?:[.,]\d+)?\s?(?:/\s?\d+\s?)?(?:mmHg|mg/dL|mmol|%|µmol)",
     "theo_doi": r"theo dõi|tái khám|kiểm tra lại|mỗi \d|sau \d+(?:[–-]\d+)? (?:tuần|tháng|năm)|\d+ (?:tuần|tháng|năm)/lần|bao lâu|giám sát",
     "tranh": r"nhãn fda|nhãn thuốc|cảnh báo|chống chỉ định|tránh|không (?:nên )?dùng|thận trọng|an toàn|tăng nguy cơ|beers|stopp",
@@ -229,7 +232,7 @@ _Y_THE = {
     "ngung": r"giảm liều|giãn liều|ngừng|ngưng (?!thở)|dừng|rút (?:dần|thuốc)|gián đoạn",
     "noi_lai": r"nối lại|dùng lại|uống lại|(?:bắt đầu|khởi động) lại|tái khởi động",
     "tap": r"\btập\b|vận động|thể lực|thể dục|aerobic|kháng lực|phục hồi chức năng|đi bộ",
-    "an": r"chế độ ăn|dinh dưỡng|\băn\b|kiêng|uống (?:đủ |nhiều )?nước|\bmuối\b|\bđạm\b|chất xơ",
+    "an": r"chế độ ăn|dinh dưỡng|(?<!bữa )\băn\b|kiêng|uống (?:đủ |nhiều )?nước|\bmuối\b|\bđạm\b|chất xơ",
     "tien_luong": r"tiên lượng|tỷ lệ|tỉ lệ|dịch tễ|yếu tố nguy cơ|gặp ở|liên quan|\d% (?:có|bị|mắc)|dự báo|thang điểm",
 }
 _RE_Y_THE = {k: re.compile(v, re.I) for k, v in _Y_THE.items()}
@@ -242,22 +245,23 @@ _RE_KET_CUC = re.compile(r"(?:giảm|tăng|nguy cơ|tỷ lệ|tỉ lệ|số l�
 _HO_DIEU_TRI = frozenset({"dieu_tri", "thuoc", "lieu"})
 _RE_DT_CHUNG = re.compile(r"(?<!tâm lý )(?<!trong )(?<!sau )\b(?:điều trị|khởi trị)\b(?! (?:tâm lý|không (?:dùng )?thuốc|bằng (?:tập|phẫu)))", re.I)
 _Y_CHUNG = frozenset({"dieu_tri", "thuoc"})
+_Y_LOI_SONG = frozenset({"an", "tap"})
 _MAY_THO = frozenset({"cpap", "bipap"})     # can thiệp gọi đích danh mà không phải thuốc: «dùng CPAP» hỏi về CPAP, không hỏi thuốc
 _Y_TRUOC_DIEU_TRI = frozenset({"sang_loc", "chan_doan", "tien_luong"})
 # Hỏi «chọn thuốc gì», «đầu tay»: thẻ nêu LỰA CHỌN đứng trước thẻ nói về một thuốc lẻ hay một ngưỡng.
 _RE_HOI_CHON = re.compile(r"chọn thuốc|thuốc gì|thuốc nào|phác đồ|chon thuoc|thuoc gi|thuoc nao|phac do", re.I)
 _RE_HOI_DAU_TAY = re.compile(r"đầu tay|hàng đầu|mới (?:được )?chẩn đoán|dau tay|hang dau|moi (?:duoc )?chan doan", re.I)
-_RE_DAU_TAY = re.compile(r"đầu tay|khởi trị|hàng đầu|điều trị ban đầu|lựa chọn (?:đầu|ưu tiên)|trước tiên", re.I)
+_RE_DAU_TAY = re.compile(r"đầu tay|là thuốc chính|khởi trị|hàng đầu|điều trị ban đầu|lựa chọn (?:đầu|ưu tiên)|trước tiên", re.I)
 # Thẻ về TÁC HẠI hay nhãn của một thuốc: chỉ đứng đầu khi câu hỏi hỏi an toàn hoặc gọi đích danh thuốc ấy.
 _RE_TAC_HAI = re.compile(r"^\W*nhãn (?:fda|thuốc)|biến cố|(?<!người )(?<!nhóm )(?<!ai )tăng nguy cơ|cảnh báo", re.I)
 # Phần dẫn nguồn ở đầu tiêu đề («Cochrane 2025 (29 RCT, 3593 người):», «ATS 2019 —») không tính vào vị trí của điều thẻ nói.
 _RE_DAN_NGUON = re.compile(r"^(?=[^:—–]{0,90}\b(?:19|20)\d\d\b)[^:—–]{0,90}[:—–]")
-_RE_GOM = re.compile(r"\b(?:gồm|bao gồm|kể cả|trừ|ngoài)\b[^.;:—⇒]*", re.I)
+_RE_GOM = re.compile(r"\b(?:gồm|bao gồm|kể cả|trừ|ngoài)\b[^.;:—⇒]*|:(?=(?:[^.;:—⇒,]*,){3})[^.;:—⇒]*$", re.I)      # vế sau: liệt kê từ bốn mục trở lên ở cuối tiêu đề
 _RE_HOI_NHIP = re.compile(r"bao lâu|mấy (?:tháng|tuần|năm)|bao lau|may (?:thang|tuan|nam)", re.I)
 _RE_NHIP = re.compile(r"(?:mỗi|hằng|hàng|sau) (?:\d+(?:\s?[–-]\s?\d+)? )?(?:tháng|tuần|năm|ngày|quý)|\d (?:tháng|tuần|năm)/lần|\d lần/(?:năm|tháng)", re.I)
 # Hỏi «điều trị bao lâu»: thẻ nêu thời hạn dùng thuốc đứng trước.
 _RE_HAN = re.compile(r"(?:đủ|ít nhất|tối thiểu|trong|kéo dài|[≥>])\s?(?:ít nhất )?\d+(?:\s?[–-]\s?\d+)? (?:ngày|tuần|tháng|năm)|ngừng (?:thuốc )?sau \d+|dài hạn|suốt đời|không thời hạn", re.I)
-_RE_CHON = re.compile(r"đầu tay|hàng đầu|khởi trị|lựa chọn|ưu tiên|phác đồ|chuẩn điều trị|nền tảng|trụ cột|nên dùng", re.I)
+_RE_CHON = re.compile(r"đầu tay|là thuốc chính|hàng đầu|khởi trị|lựa chọn|ưu tiên|phác đồ|chuẩn điều trị|nền tảng|trụ cột|nên dùng", re.I)
 # Thẻ nói VỀ hướng dẫn hay về độ đúng của công cụ, không nói việc phải làm cho người bệnh.
 _RE_VE_HUONG_DAN = re.compile(r"đối chiếu|kiểm định|so với hướng dẫn|đặt cạnh|chất lượng guideline", re.I)
 _RE_AM = re.compile(r"không (?:khuyến cáo|hơn|nên|hiệu quả|giảm|cải thiện|có lợi|dùng|sàng lọc|điều trị)|chưa đủ|chưa (?:chứng minh|đọc được)|ít hoặc không|thất bại|âm tính", re.I)
@@ -284,7 +288,7 @@ _TIEN_TO = ("tiền", "tăng", "giảm", "hạ", "giả", "kháng", "cận", "th
 _TIEN_TO_CHUAN, _TIEN_TO_GAP = frozenset(_chuan(x) for x in _TIEN_TO), frozenset(_gap(x) for x in _TIEN_TO)
 # Thẻ viết thẳng «amoxicilin 1 g» ở tiêu đề là thẻ về kháng sinh, dù tiêu đề không có chữ «kháng sinh».
 _CAP_KHANG_SINH = (("khang", "sinh"), (_chuan("kháng"), _chuan("sinh")))
-_RE_THE_PHONG = re.compile(r"dự phòng|phòng ngừa|phòng (?:đợt|cơn|tái)|dài hạn", re.I)
+_RE_THE_PHONG = re.compile(r"dự phòng|phòng ngừa|\bngừa\b|phòng (?:đợt|cơn|tái)|dài hạn", re.I)
 _RE_TEN_KHANG_SINH = re.compile(r"\b\w*(?:cill?in|mycin|floxacin|oxacin|cyclin)\b|\bce(?:f|ph)\w{4,}|nitrofurantoin|metronidazol|cotrimoxazol", re.I)
 _CAP_LIEN = ({("sot", "xuat")}, {(_chuan("sốt"), _chuan("xuất"))})      # chỉ số = so gấp dấu (0) hay có dấu (1)
 _MUC_DO = ("cấp", "mạn", "nặng", "nhẹ", "vừa")
@@ -424,7 +428,8 @@ def diem_y(the: dict, y_hoi: set[str], goi_ten_can_thiep: bool = False) -> float
             # Thẻ mà việc chính là SÀNG LỌC, chẩn đoán… chỉ nhắc «điều trị» ở vế sau không phải câu trả lời cho «điều trị thế nào» («lao tiềm ẩn»: sàng lọc trước thuốc sinh học).
             d = 0.45 if y == "dieu_tri" and chinh <= _Y_TRUOC_DIEU_TRI else 0.75
         elif any(_RE_Y_THE[x].search(rec) for x in ho):
-            d = 0.75 if not vt or y == "lieu" else 0.35      # con số liều nằm ở khuyến cáo là chuyện thường
+            # Con số liều nằm ở khuyến cáo là chuyện thường. Còn «phối hợp chế độ ăn và vận động» có ở cuối mọi khuyến cáo thuốc: hỏi ăn gì thì thẻ phải nêu ở tiêu đề.
+            d = 0.75 if (not vt and y not in _Y_LOI_SONG) or y == "lieu" else 0.35
         else:
             d = 0.0
         if y == "thuoc" and d < 0.55 and _RE_DT_CHUNG.search(tieu_de[:som + 60]):
@@ -599,6 +604,40 @@ def rieng_tre_em(the: dict) -> bool:
     return bool(_RE_TRE_EM.search(chu)) and not _RE_NGUOI_LON.search(chu)
 
 
+# Bảng «Tiên lượng …» trả lời «bệnh sẽ đi tới đâu». Câu hỏi xử trí mà ra thẻ «63,7% không cơn sau 1 năm» là lạc việc, dù trùng tên bệnh: trừ điểm để thẻ
+# ngang sức ở bảng chẩn đoán, điều trị đứng trước. Thẻ «Áp dụng» của bảng tiên lượng là việc nên làm chứ không phải con số tiên lượng (bốn thuốc nền của suy tim nằm ở đó) nên
+# KHÔNG trừ: trừ cả nó thì câu «suy tim … điều trị nền» ra ivabradine (24/12/2026, đo khi thử nạp 42 bảng tiên lượng vào sổ).
+PHAT_BANG_TIEN_LUONG = 0.4
+PHAT_KHONG_NEU_THUOC = 0.4
+_RE_TEN_TIEN_LUONG = re.compile(r"^\s*tiên lượng\b", re.I)
+_RE_HOI_TIEN_LUONG = re.compile(r"tiên lượng|nguy cơ|dự báo|tiến triển|diễn biến|biến chứng|tử vong|sống (?:được )?(?:bao lâu|mấy)|có (?:khỏi|chữa khỏi)|khỏi (?:hẳn|được)|tái phát (?:không|bao nhiêu)|"
+                                r"tien luong|nguy co|du bao|tien trien|dien bien|bien chung|tu vong|song (?:duoc )?(?:bao lau|may)|co (?:khoi|chua khoi)|khoi (?:han|duoc)", re.I)
+# «Huyết áp mục tiêu bao nhiêu» hỏi con số đích; thẻ «không đạt mục tiêu thì thêm thuốc gì» là việc khác.
+_RE_HOI_DICH = re.compile(r"(?:mục tiêu|đích)\b.{0,30}(?:bao nhiêu|mấy|là gì)|(?:bao nhiêu|mấy) .{0,20}(?:mục tiêu|đích)|(?:muc tieu|dich)\b.{0,30}(?:bao nhieu|may|la gi)", re.I)
+_RE_KHONG_DAT_DICH = re.compile(r"(?:không|chưa|khó) (?:đạt|kiểm soát)(?: được)?(?: (?:mục tiêu|đích))?", re.I)
+# «Kháng sinh dự phòng» là tên một việc; «dự phòng không kháng sinh» là việc ngược lại dù trùng đủ bốn chữ.
+_RE_KS_DU_PHONG = re.compile(r"kháng sinh (?:để )?(?:dự phòng|phòng)|(?:dự phòng|phòng ngừa) (?:bằng )?kháng sinh|khang sinh du phong", re.I)
+
+# «Lậu dùng kháng sinh nào»: thẻ dạy cấy và làm kháng sinh đồ không trả lời được, dù khuyến cáo của nó có nhắc tên thuốc.
+_RE_HOI_KS_NAO = re.compile(r"kháng sinh (?:nào|gì)|khang sinh (?:nao|gi)\b", re.I)
+_RE_THE_CAY = re.compile(r"^\s*(?:nuôi )?cấy\b|kháng sinh đồ", re.I)
+
+# Trước và sau phơi nhiễm HIV là hai việc khác nhau; chữ «trước», «sau» quá thường gặp nên bộ khớp bỏ qua.
+_RE_TRUOC_PHOI = re.compile(r"trước phơi nhiễm|truoc phoi nhiem|\bPrEP\b", re.I)
+_RE_SAU_PHOI = re.compile(r"(?:sau|vừa) (?:khi )?phơi nhiễm|(?:sau|vua) (?:khi )?phoi nhiem|\bPEP\b", re.I)
+
+
+def nguoc_phoi_nhiem(cau_hoi: str, tieu_de: str) -> bool:
+    """Hỏi thuốc uống trước phơi nhiễm mà thẻ chỉ nói về sau phơi nhiễm, hoặc ngược lại."""
+    hoi, the_ = ((bool(_RE_TRUOC_PHOI.search(x)), bool(_RE_SAU_PHOI.search(x))) for x in (unicodedata.normalize("NFC", cau_hoi), unicodedata.normalize("NFC", tieu_de)))
+    return hoi[0] != hoi[1] and the_[0] != the_[1] and hoi != the_
+
+
+def tu_bang_tien_luong(the: dict) -> bool:
+    src = the.get("source") if isinstance(the.get("source"), dict) else {}
+    return bool(_RE_TEN_TIEN_LUONG.search(unicodedata.normalize("NFC", str(src.get("title") or ""))))
+
+
 def xep(cau_hoi: str, cards: list[dict], ung_vien: list[int], giu_het: bool = False) -> list[tuple[int, dict]]:
     """Xếp ứng viên của bộ khớp cũ (vị trí trong `cards`) cùng ứng viên thêm theo tên chủ đề, tốt nhất trước.
 
@@ -638,9 +677,12 @@ def xep(cau_hoi: str, cards: list[dict], ung_vien: list[int], giu_het: bool = Fa
     dac_trung = hiem or set(nang)
     hoi_dau_tay = bool(_RE_HOI_DAU_TAY.search(unicodedata.normalize("NFC", cau_hoi)))
     hoi_chon = bool(_RE_HOI_CHON.search(unicodedata.normalize("NFC", cau_hoi)))
+    hoi_tl = "tien_luong" in pt["y"] or bool(_RE_HOI_TIEN_LUONG.search(unicodedata.normalize("NFC", cau_hoi)))
+    hoi_dich = bool(_RE_HOI_DICH.search(unicodedata.normalize("NFC", cau_hoi)))
+    hoi_ks_phong = bool(_RE_KS_DU_PHONG.search(unicodedata.normalize("NFC", cau_hoi)))
     hoi_cam = bool(_RE_HOI_CAM.search(unicodedata.normalize("NFC", cau_hoi)))
     # «viêm phổi … kháng sinh ngoại trú» hỏi CHỌN kháng sinh nào; hỏi mấy ngày hay bao lâu là câu khác.
-    hoi_ks = not pt["y"] and bool(_RE_HOI_KS.search(cau_hoi)) and not re.search(r"bao lâu|mấy (?:ngày|tuần)|có (?:cần|nên|phải)|bao lau|may (?:ngay|tuan)|co (?:can|nen|phai)", cau_hoi, re.I)
+    hoi_ks = (not pt["y"] or bool(_RE_HOI_KS_NAO.search(cau_hoi))) and bool(_RE_HOI_KS.search(cau_hoi)) and not re.search(r"bao lâu|mấy (?:ngày|tuần)|có (?:cần|nên|phải)|bao lau|may (?:ngay|tuan)|co (?:can|nen|phai)", cau_hoi, re.I)
     hoi_tc = nhom_trieu_chung(cau_hoi)
     hoi_nhip = bool(pt["y"] & {"theo_doi", "sang_loc"}) and bool(_RE_HOI_NHIP.search(unicodedata.normalize("NFC", cau_hoi)))
     hoi_han = not hoi_nhip and bool(pt["y"] & _HO_DIEU_TRI) and bool(_RE_HOI_NHIP.search(unicodedata.normalize("NFC", cau_hoi)))
@@ -672,6 +714,10 @@ def xep(cau_hoi: str, cards: list[dict], ung_vien: list[int], giu_het: bool = Fa
             ten_du = (o_dau and gon >= 0.5 and not khac) or tu_nhac
             phu = {x: (1.0 if x in td else 0.8 if x in trong_ten and ten_du and (khac or x in cm.ten[ten]["chinh"][d]) else 0.5 if x in rec else 0.45 if x in qt else 0.0)
                    for x in nang}
+            # Tiêu đề gọi đích danh một kháng sinh («ceftriaxon 1 g») là đã nói về «kháng sinh» mà không cần viết hai chữ ấy.
+            for x in _CAP_KHANG_SINH[d] if du_ks else ():
+                if x in phu:
+                    phu[x] = max(phu[x], 0.8)
             B = sum(nang[x] * v for x, v in phu.items()) / tong
             du = all(phu[x] > 0 for x in hiem) and sum(nang[x] for x, v in phu.items() if v > 0) / tong >= NGUONG_PHU_CHU_DE
             # Từ ghép của câu hỏi có đủ hai vế ở thẻ thì phải KỀ nhau ở đâu đó trong thẻ («huyết áp … mục tiêu» khác «áp mục»).
@@ -693,7 +739,7 @@ def xep(cau_hoi: str, cards: list[dict], ung_vien: list[int], giu_het: bool = Fa
             # Thẻ chỉ nói về nhóm NGƯỢC LẠI (có ↔ không triệu chứng) không trả lời câu này, dù trùng mọi chữ còn lại.
             qt_the = (c.get("pico") or {}).get("population") if isinstance(c.get("pico"), dict) else ""
             the_tc = (nhom_trieu_chung(tieu_de) or nhom_trieu_chung(str(qt_the or ""))) if hoi_tc else frozenset()
-            nguoc_nhom = bool(the_tc) and not hoi_tc & the_tc
+            nguoc_nhom = (bool(the_tc) and not hoi_tc & the_tc) or nguoc_phoi_nhiem(cau_hoi, tieu_de)
             if not la_cu and (not du or roi or nguoc_nhom or Y < NGUONG_Y):
                 continue
             rieng = bool(trong_ten) and o_dau
@@ -715,12 +761,20 @@ def xep(cau_hoi: str, cards: list[dict], ung_vien: list[int], giu_het: bool = Fa
                     + ((0.35 if _RE_DAU_TAY.search(tieu_de) else 0.25 if _RE_DAU_TAY.search(str(c.get("recommendation") or "")) else 0.0) if hoi_dau_tay else 0.0) - (0.15 if _RE_VE_HUONG_DAN.search(tieu_de) else 0.0) - (0.12 if "tranh" not in pt["y"] and _RE_AM.search(tieu_de) else 0.0) - 0.3 * bool(roi) - 0.2 * nhom_ok.count(False))
             # Hỏi «bao lâu một lần»: thẻ có ghi nhịp đứng trước. Hỏi về một nhóm người bệnh: thẻ viết CHO nhóm ấy (có ở tiêu đề) đứng trước thẻ chỉ nhắc nhóm trong khuyến cáo.
             diem += (0.35 if hoi_nhip and _RE_NHIP.search("%s %s" % (tieu_de, c.get("recommendation") or "")) else 0.0) + (0.35 if hoi_han and _RE_HAN.search(tieu_de) else 0.0) + 0.3 * sum(bool(m.search(tieu_de)) for m in pt["nhom"]) + 0.3 * _nhac_tuoi(tieu_de, pt["tuoi"])
+            diem -= PHAT_BANG_TIEN_LUONG * (not hoi_tl and c.get("decision") != "apply" and tu_bang_tien_luong(c))
+            # Câu gọi đích danh một thuốc: tên bảng hay một câu cuối khuyến cáo có nhắc thuốc ấy chưa làm nên thẻ về nó («béo phì dùng semaglutide»).
+            diem -= PHAT_KHONG_NEU_THUOC * (bool(ten_thuoc) and not ten_thuoc & td)
+            diem -= 0.5 * (hoi_dich and bool(_RE_KHONG_DAT_DICH.search(tieu_de)))
             diem += 0.35 * (hoi_cam and ten_thuoc <= td and bool(_RE_THE_CAM.search(tieu_de)))
             dung = Y >= NGUONG_Y and du and not roi and chu_the and not nguoc_nhom
             if dung and pt["y"] & _HO_DIEU_TRI and not re.search(r"dưới lâm sàng|duoi lam sang", cau_hoi, re.I) and _the_khac_benh(t["tdl"], kem, k):
                 dung = False
             # Hỏi chọn thuốc nào mà thẻ không gọi tên thuốc nào: chỉ nêu dùng bao lâu, hay chỉ nói có nên dùng kháng sinh không.
             if dung and (hoi_ks or (hoi_chon and _RE_HAN.search(tieu_de))) and not _RE_CHON.search(tieu_de) and not _RE_TEN_THUOC.search("%s %s" % (tieu_de, c.get("recommendation") or "")):
+                dung = False
+            if dung and hoi_ks and _RE_THE_CAY.search(tieu_de):
+                dung = False
+            if dung and hoi_ks_phong and not _RE_KS_DU_PHONG.search("%s %s" % (tieu_de, c.get("recommendation") or "")):
                 dung = False
             if dung and "du_phong" not in pt["y"] and pt["y"] and cm.chi_noi_phong(i, kem, d):
                 dung = False

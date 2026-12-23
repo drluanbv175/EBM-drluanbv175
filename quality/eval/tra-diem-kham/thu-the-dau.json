@@ -37,6 +37,11 @@
    "ngay": "2026-12-24",
    "q": "tăng huyết áp hạ kali máu nghi cường aldosteron",
    "ly_do": "Cùng lý do: thẻ «Tăng huyết áp kèm hạ kali: đo aldosteron và renin để tìm cường aldosteron tiên phát» trả lời đúng câu hỏi mà nằm ở dashboard «natri hoặc kali máu bất thường». Mẫu nội dung giữ nguyên."
+  },
+  {
+   "ngay": "2026-12-24",
+   "q": "đái tháo đường mục tiêu HbA1c người già",
+   "ly_do": "Mẫu tên dashboard thiếu cách viết tắt «ĐTĐ», nên loại oan thẻ «Đích HbA1c dưới 7% cho nhiều người lớn; nới khi suy yếu, giảm nhận thức hoặc bệnh nặng kèm» của dashboard «Cá thể hoá điều trị ĐTĐ típ 2». Mẫu nội dung «HbA1c» giữ nguyên."
   }
  ],
  "cau_hoi": [
@@ -325,7 +330,7 @@
   {
    "q": "đái tháo đường mục tiêu HbA1c người già",
    "bo": "chinh",
-   "dashboard": "(?i)đái tháo đường|cao tuổi|lão khoa",
+   "dashboard": "(?i)đái tháo đường|ĐTĐ|cao tuổi|lão khoa",
    "the": "(?i)HbA1c|A1c"
   },
   {
