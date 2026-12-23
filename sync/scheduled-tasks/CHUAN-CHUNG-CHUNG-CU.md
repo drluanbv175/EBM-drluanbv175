@@ -22,7 +22,8 @@ Một vấn đề được tính khi có ở ÍT NHẤT một trong ba nơi: das
 | Chuẩn | đạt mục 3 dưới đây trên đúng bản này | sửa tại dashboard trong phiên có người |
 | Bản đọc, Word | không cũ hơn nội dung | lượt tuần xuất lại tối đa 5 bản; phần dư ghi số |
 
-Hai chiều ngược cũng phải báo: thư mục EndNote có bài mà hệ chưa có vấn đề, và vấn đề chỉ còn trong Obsidian.
+Hai chiều ngược cũng phải báo: thư mục EndNote có bài mà hệ chưa có vấn đề, và vấn đề chỉ còn trong Obsidian. Sổ còn nêu thẻ gói tuần bác sĩ
+đã duyệt ✓ mà chưa có trong dashboard hiện hành nào: duyệt xong mà không vào bảng thì vấn đề vẫn chưa được bổ sung.
 
 ## 2. Chủ việc: mỗi việc một chủ, một lệnh
 

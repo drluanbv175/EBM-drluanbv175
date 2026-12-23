@@ -8,6 +8,7 @@ dựng;Các tác vụ tuần và các tác vụ liên quan về cập nhật ch�
 
 - Đối chiếu ba nơi chỉ đếm theo NGUỒN của mục «Áp dụng»; không phép đo nào trả lời «vấn đề nào còn thiếu ở đâu». Đo thử sổ mới: 189 vấn đề
   hiện hành, 47 vấn đề còn nguồn chưa có trong EndNote, 7 vấn đề có giám sát mà chưa có lượt quét đạt trong 35 ngày.
+- Thẻ gói tuần: 26 thẻ bác sĩ duyệt ✓, 12 thẻ chưa có trong dashboard nào (W40, W42, W45, W46, W49); không giác quan nào nhắc.
 - Tác vụ tuần không có bước ba nơi; tác vụ tháng có. Hai SKILL tự nói phạm vi riêng, không có tệp chung.
 - Phiếu tháng không có chỗ cho chủ đề giám sát không gắn thư mục EndNote: 25 chủ đề như vậy đang có ứng viên mạnh mà phiếu không hiện.
 - Lượt tháng chỉ quét bù chủ đề gắn với thư mục EndNote. Mười chủ đề giám sát chưa có lượt quét đạt, phần lớn thêm từ giữa tháng 12, không
@@ -19,7 +20,8 @@ dựng;Các tác vụ tuần và các tác vụ liên quan về cập nhật ch�
 
 1. `sync/scheduled-tasks/CHUAN-CHUNG-CHUNG-CU.md`: một chuẩn cho ba tác vụ (tuần, tháng, rút bài; tác vụ hội thảo bác sĩ đã bỏ cùng ngày); `tools/kiem_thong_nhat_nhip_chung_cu.py` đọc chính hai bảng của
    tệp đó rồi đối chiếu SKILL, quyền lượt lịch và hằng số trong mã.
-2. `tools/so_do_phu_van_de.py`: mỗi vấn đề một dòng, sáu mặt, bốn trạng thái; sinh lại mỗi lần `doi_chieu_ba_noi.py --ghi`, nêu vấn đề vừa rơi.
+2. `tools/so_do_phu_van_de.py`: mỗi vấn đề một dòng, sáu mặt, bốn trạng thái; sinh lại mỗi lần `doi_chieu_ba_noi.py --ghi`, nêu vấn đề vừa rơi
+   và thẻ đã duyệt ✓ mà chưa vào dashboard.
 3. Bộ quét tự lưu bản tuần trước khi con trỏ tiến; hai lượt cùng tuần thì hợp.
 4. Lượt tháng quét chủ đề chưa có lượt quét đạt trước tiên; phiếu tháng có mục ứng viên của chủ đề không có thư mục EndNote.
 5. Tác vụ tuần thêm phần C (ba nơi và từng vấn đề).

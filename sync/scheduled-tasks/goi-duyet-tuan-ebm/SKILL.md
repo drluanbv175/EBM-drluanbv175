@@ -63,7 +63,7 @@ xuất gói ở bước 5, mỗi lệnh một lần gọi Bash, đúng thứ t�
 - `python3 tools/doi_chieu_ba_noi.py --ghi` — gọi với `run_in_background: true` rồi ĐỢI. Đối chiếu nguồn ở ba nơi, rồi lập sổ độ phủ từng
   vấn đề `EBM-Dashboards/derivatives/SO-DO-PHU-VAN-DE.md`.
 Gói tuần có mục «## Độ phủ từng vấn đề»: chép nguyên khối «TỪNG VẤN ĐỀ …» công cụ in, gồm dòng so với lần đo trước. Chủ đề còn «chưa có
-lượt quét đạt» sau bước 1 thì nêu tên từng chủ đề. Vault vừa phóng làm mới thì ghi «⏳ đang làm mới, lượt sau đếm lại», không gọi là
+lượt quét đạt» sau bước 1 thì nêu tên từng chủ đề; thẻ bác sĩ đã duyệt ✓ mà chưa vào dashboard thì nêu mã thẻ. Vault vừa phóng làm mới thì ghi «⏳ đang làm mới, lượt sau đếm lại», không gọi là
 lỗi. Lượt lịch KHÔNG GHI EndNote (BH173): vấn đề thiếu nguồn trong EndNote thành một dòng việc cho phiên có người, lệnh nằm sẵn trong
 sổ. ⚪ giữ nguyên là ⚪, KHÔNG đếm là thiếu và KHÔNG đọc thành đã đồng bộ.
 

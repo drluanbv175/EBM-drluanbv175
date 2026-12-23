@@ -214,6 +214,37 @@ def chi_co_o_obsidian(X, manifest: dict | None, hien_hanh: set[str]) -> list[str
     return sorted({X.lat_cat(t) for t, r in (manifest.get("nguon") or {}).items() if r.get("trang_thai") == "xuat"} - co)
 
 
+def the_da_duyet(goc: Path) -> list[dict] | None:
+    """Thẻ gói tuần mà quyết định SAU CÙNG của bác sĩ là ✓, kèm PMID/DOI đầu tiên trong khối thẻ. Sổ duyệt vắng ⇒ []; không đọc được ⇒ None."""
+    so = goc / "state" / "duyet-the-tuan.jsonl"
+    try:
+        duyet = _nap("_gdt_sdp", "ghi_duyet_the_tuan.py").doc_so(so) if so.exists() else {}
+        khoi: dict[str, str] = {}
+        for g in sorted((goc / "queue").glob("tuan-*.md")) if duyet else []:
+            for k in re.split(r"(?=\[W\d{1,2}-\d{2}\])", g.read_text(encoding="utf-8", errors="replace")):
+                m = re.match(r"\[(W\d{1,2}-\d{2})\]", k)
+                if m and re.search(r"PMID|10\.\d{4,9}/", k):
+                    khoi.setdefault(m.group(1), k)
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    ra = []
+    for the, q in sorted(duyet.items()):
+        if q.get("quyet_dinh") == "ap_dung":
+            k = khoi.get(the, "")
+            p, d = re.search(r"\bPMID[:\s]*(\d{1,9})\b", k), re.search(r"\b10\.\d{4,9}/(?:[^\s·|()\]»]|\([^\s()]*\))+", k)
+            ra.append({"the": the, "ten": k.split("\n", 1)[0][len(the) + 2:].strip(" *")[:110], "pmid": p.group(1) if p else "",
+                       "doi": d.group(0).rstrip(".,;").lower() if d else ""})
+    return ra
+
+
+def the_chua_vao(the: list[dict] | None, da_thay: set[str]) -> dict:
+    """Thẻ ✓ mà không PMID hay DOI nào của nó có trong dashboard HIỆN HÀNH. Thẻ không mang mã thì không đối chiếu được, không đếm là đã vào."""
+    if the is None:
+        return {"do_duoc": False, "ly_do": "không đọc được sổ duyệt hoặc gói tuần", "tong": 0, "chua_vao": [], "khong_ma": []}
+    return {"do_duoc": True, "tong": len(the), "chua_vao": [t for t in the if (t["pmid"] or t["doi"]) and not {t["pmid"], t["doi"]} & da_thay],
+            "khong_ma": [t["the"] for t in the if not t["pmid"] and not t["doi"]]}
+
+
 def lap_so(goc: Path, bay_gio: dt.datetime, anh: dict | None) -> dict | None:
     """Đo mọi vấn đề hiện hành. None ⇒ không thấy kho dashboard (bản sao trần) — không đo được."""
     CN = _nap("_cntm_sdp", "cap_nhat_thang_thu_muc_endnote.py")
@@ -245,10 +276,16 @@ def lap_so(goc: Path, bay_gio: dt.datetime, anh: dict | None) -> dict | None:
     # Đọc MỘT lần mỗi tệp, song song: kho nằm trong OneDrive nên chờ đĩa là chính (đo 23/12/2026: 189 tệp, 22 giây CPU mà mất 125 giây).
     boc = X.nap_module(REPO / "tools" / "build_ban_doc_chung_cu.py", "ebm_obs_bd").extract_data
 
+    duyet = the_da_duyet(goc)
+    ma_duyet = {x for t in duyet or [] for x in (t["pmid"], t["doi"]) if x}
+    da_thay: set[str] = set()
+
     def doc(m: dict) -> tuple[str, str, dict | None, str]:
         tep = Path(m["tep"])
         try:
             tho = tep.read_bytes()
+            thuong = tho.lower()
+            da_thay.update(x for x in ma_duyet if re.search(rb"(?<![\w.])" + re.escape(x.encode()) + rb"(?!\w)", thuong))
             d = boc(tho.decode("utf-8"))
         except (SystemExit, OSError, ValueError) as e:
             return tep.name, "", None, "không đọc được dashboard: %s" % str(e)[:120]
@@ -286,6 +323,7 @@ def lap_so(goc: Path, bay_gio: dt.datetime, anh: dict | None) -> dict | None:
     return {"phien_ban": PHIEN_BAN, "do_luc": bay_gio.isoformat(timespec="seconds"), "cua_so_ngay": CN.CUA_SO_UNG_VIEN_NGAY,
             "tong_hop": tong_hop(van_de), "van_de": van_de, "khong_tinh": bo,
             "giam_sat": {"so_chu_de": len(wl), "chua_quet": None if du_lieu.get("loi") else CN.chu_de_chua_quet(wl, bc["bao_cao"])},
+            "the_duyet": the_chua_vao(duyet, da_thay),
             "chi_o_endnote": chi_co_o_endnote(dash_dir),
             "chi_o_obsidian": chi_co_o_obsidian(X, manifest, {Path(m["tep"]).name for m in ban.values()})}
 
@@ -318,6 +356,16 @@ def dong_tom_tat(so: dict) -> list[str]:
     else:
         ra.append("Chủ đề giám sát: %d đang bật · chưa có lượt quét đạt trong %d ngày: %d%s"
                   % (so["giam_sat"]["so_chu_de"], so["cua_so_ngay"], len(cq), (" — " + ", ".join(cq[:TRAN_IN])) if cq else ""))
+    td = so["the_duyet"]
+    if not td["do_duoc"]:
+        ra.append("Thẻ bác sĩ đã duyệt ✓: ⚪ không đo được (%s)" % td["ly_do"])
+    else:
+        ra.append("Thẻ bác sĩ đã duyệt ✓: %d · chưa có trong dashboard hiện hành nào: %d%s" % (
+            td["tong"], len(td["chua_vao"]), (" — " + ", ".join(t["the"] for t in td["chua_vao"])) if td["chua_vao"] else ""))
+        if td["chua_vao"]:
+            ra.append("    ⇒ phiên có người đọc toàn văn rồi dựng bản nối tiếp cho vấn đề tương ứng, hoặc ghi lý do không đưa vào")
+        if td["khong_ma"]:
+            ra.append("    ⚪ thẻ không mang PMID hay DOI nên không đối chiếu được: %s" % ", ".join(td["khong_ma"]))
     en = so["chi_o_endnote"]
     if not en["do_duoc"]:
         ra.append("Chỉ có trong EndNote: ⚪ không đo được (%s)" % en["ly_do"])
@@ -372,6 +420,10 @@ def bang_md(so: dict) -> str:
         dong += ["", "## Lệnh bù EndNote, vấn đề thiếu nhiều nhất đi trước", "",
                  "Chạy trong phiên Claude có người, khi EndNote đang mở; lệnh dưới là chạy khô, thêm `--ap-dung` để nạp thật.", "", "```bash"]
         dong += ["python3 tools/nap_endnote_chu_de.py --file EBM-Dashboards/%s" % v["tep"] for v in bu] + ["```"]
+    if so["the_duyet"]["chua_vao"]:
+        dong += ["", "## Thẻ bác sĩ đã duyệt mà chưa vào dashboard hiện hành nào", "", "| Thẻ | Nội dung | Mã nguồn |", "|---|---|---|"]
+        dong += ["| %s | %s | %s |" % (t["the"], o(t["ten"]), o(" · ".join(x for x in ("PMID " + t["pmid"] if t["pmid"] else "", t["doi"]) if x)))
+                 for t in so["the_duyet"]["chua_vao"]]
     en = so["chi_o_endnote"]
     dong += ["", "## Thư mục EndNote có bài mà hệ chưa có vấn đề tương ứng", ""]
     dong += (["- %s — %s bài" % (o(x["ten"]), x["so_bai"]) for x in en["thu_muc"]] or ["Không có."]) if en["do_duoc"] else ["⚪ Không đo được."]

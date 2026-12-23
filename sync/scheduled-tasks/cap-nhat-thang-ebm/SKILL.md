@@ -194,7 +194,8 @@ CÁC BƯỚC:
    (g) TỪNG VẤN ĐỀ (23/12/2026): chép nguyên khối «TỪNG VẤN ĐỀ …» của lượt 6c, gồm dòng so với số TRƯỚC, rồi trả lời thẳng ba câu:
    mọi vấn đề đã được rà trong 35 ngày chưa (còn chủ đề nào thì nêu TÊN); mỗi vấn đề đã có đủ ở ba nơi chưa (bao nhiêu thiếu, thiếu
    ở nơi nào, lệnh bù lấy từ sổ); vấn đề nào chưa đạt chuẩn hoặc chưa đo được chuẩn. Vault vừa phóng làm mới ⇒ «⏳ đang làm mới, lượt
-   sau đếm lại». Thư mục EndNote có bài mà hệ chưa có vấn đề ⇒ nêu tên và số bài, bác sĩ chọn có lập vấn đề hay không. Cuối mục là
+   sau đếm lại». Thẻ bác sĩ đã duyệt ✓ mà chưa vào dashboard ⇒ nêu mã thẻ, đưa vào việc cho phiên có người. Thư mục EndNote có bài mà
+   hệ chưa có vấn đề ⇒ nêu tên và số bài, bác sĩ chọn có lập vấn đề hay không. Cuối mục là
    đường dẫn `EBM-Dashboards/derivatives/SO-DO-PHU-VAN-DE.md`.
 RÀNG BUỘC BẤT BIẾN:
 - CHỈ THU THẬP/BẢO TRÌ + CANDIDATE: kết quả vào hàng ứng viên; không dựng/sửa dashboard, không đổi decision/gradeLevel, không tự

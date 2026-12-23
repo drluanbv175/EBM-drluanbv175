@@ -97,6 +97,8 @@ def _so(tt_endnote: str) -> dict:
     vd = [{"khoa": "K", "tep": "WebDashboard_K_20261223.html", "ngay": "20261223", "so_ban": 1, "hoi": "Hỏi | gì", "truc": truc}]
     return {"do_luc": "2026-12-23T19:00:00", "cua_so_ngay": 35, "tong_hop": SD.tong_hop(vd), "van_de": vd, "khong_tinh": [],
             "giam_sat": {"so_chu_de": 2, "chua_quet": ["Lao"]}, "chi_o_obsidian": [],
+            "the_duyet": {"do_duoc": True, "tong": 3, "khong_ma": ["W01-03"],
+                          "chua_vao": [{"the": "W01-02", "ten": "Đích | huyết áp", "pmid": "42", "doi": "10.1/x"}]},
             "chi_o_endnote": {"do_duoc": True, "phieu": "p", "thu_muc": [{"ten": "Heart", "so_bai": 4}]}}
 
 
@@ -109,12 +111,31 @@ def test_khong_do_duoc_khong_bao_gio_la_du():
 def test_bao_cao_neu_ten_va_so_voi_lan_truoc():
     so = _so("thieu")
     chu = "\n".join(SD.dong_tom_tat(so) + SD.dong_so_sanh(_so("du"), so))
-    for can in ("Lao", "WebDashboard_K_20261223.html", "Heart (4 bài)", "đủ cả sáu mặt 1 → 0", "vừa thiếu «nguồn có trong EndNote»"):
+    for can in ("Lao", "W01-02", "W01-03", "WebDashboard_K_20261223.html", "Heart (4 bài)", "đủ cả sáu mặt 1 → 0", "vừa thiếu «nguồn có trong EndNote»"):
         assert can in chu, can
     assert SD.dong_so_sanh(None, so) == [] and SD.dong_so_sanh({"tong_hop": {}}, so) == []
     md = SD.bang_md(so)
+    assert "| W01-02 | Đích \\| huyết áp | PMID 42 · 10.1/x |" in md
     assert "Hỏi \\| gì" in md and "nap_endnote_chu_de.py --file EBM-Dashboards/WebDashboard_K_20261223.html" in md
     assert "--ap-dung`" in md and not re.search(r"^python3 .*--ap-dung", md, re.M)  # bảng chỉ in lệnh chạy khô
+
+
+def test_the_da_duyet_ma_chua_vao_bang(tmp_path):
+    (tmp_path / "queue").mkdir()
+    (tmp_path / "state").mkdir()
+    (tmp_path / "queue" / "tuan-2026-W49.md").write_text(
+        "xem [W49-01]\n\n**[W49-01] Suy tim — Cân nhắc**\nNguồn: PMID 111 · doi:10.1016/S2213-2600(26)00123-4.\n**[W49-02] Gút**\nPMID 222\n"
+        "**[W49-03] Hen**\nPMID 333\n**[W49-04] Lao**\nkhông mã\n", encoding="utf-8")
+    assert SD.the_da_duyet(tmp_path) == []  # chưa có sổ duyệt
+    dong = [("W49-01", "hoan"), ("W49-01", "ap_dung"), ("W49-02", "ap_dung"), ("W49-03", "khong"), ("W49-04", "ap_dung")]
+    (tmp_path / "state" / "duyet-the-tuan.jsonl").write_text(
+        "".join(json.dumps({"the": t, "quyet_dinh": q, "luc": "2026-12-16T00:00:00"}) + "\n" for t, q in dong), encoding="utf-8")
+    the = SD.the_da_duyet(tmp_path)
+    assert [(t["the"], t["pmid"], t["doi"]) for t in the] == [("W49-01", "111", "10.1016/s2213-2600(26)00123-4"), ("W49-02", "222", ""), ("W49-04", "", "")]
+    assert the[0]["ten"] == "Suy tim — Cân nhắc"
+    kq = SD.the_chua_vao(the, {"10.1016/s2213-2600(26)00123-4"})  # bảng chỉ ghi DOI vẫn tính là đã vào
+    assert [t["the"] for t in kq["chua_vao"]] == ["W49-02"] and kq["khong_ma"] == ["W49-04"] and kq["tong"] == 3
+    assert SD.the_chua_vao(None, set())["do_duoc"] is False
 
 
 # ───────────── 2. phiếu tháng: chủ đề chưa quét đi đầu ─────────────
