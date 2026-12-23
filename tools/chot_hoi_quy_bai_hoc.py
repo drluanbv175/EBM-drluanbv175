@@ -8135,6 +8135,61 @@ def bh203_o_an_toan_theo_nhan_thuoc():
     return True, "số lạ, đè ô, câu khác sổ đều bị từ chối · chỉ ô an toàn đổi · nhãn đổi thì báo tên thuốc · hỏi hỏng nói rõ · %d câu đủ chống chỉ định lớn" % len(that)
 
 
+def bh199_nhip_chung_cu_thong_nhat_va_phu_het():
+    """23/12 — bác sĩ: «Hãy đảm bảo việc cập nhật rà soát và bổ sung tất cả các vấn đề … Các tác vụ tuần và các tác vụ liên quan về cập nhật
+    chứng cứ luôn phải thống nhất với tác vụ tháng». Đo hôm đó: tác vụ tuần không có bước ba nơi; chủ đề giám sát ngoài thư mục EndNote không
+    bao giờ được quét bù; lượt quét 01/12 tiến con trỏ mà không để lại bản tuần (1.392 ứng viên biến khỏi mọi phép đo sau). Kiểm HÀNH VI:
+    repo thật thống nhất và đột biến SKILL thì đỏ; bản tuần hợp hai lượt; chủ đề chưa quét đi đầu và ứng viên của nó có trong phiếu; sổ không
+    đọc ⚪ thành đủ."""
+    import datetime as _dt
+    import json as _j
+    import shutil as _sh
+    import tempfile as _t
+    tn = _nap(REPO / "tools/kiem_thong_nhat_nhip_chung_cu.py", "_bh199_tn")
+    cn = _nap(REPO / "tools/cap_nhat_thang_thu_muc_endnote.py", "_bh199_cn")
+    sd = _nap(REPO / "tools/so_do_phu_van_de.py", "_bh199_sd")
+    qu = _nap(REPO / "sync/skills/cap-nhat-chung-cu-y-khoa/tools/surveillance_scan.py", "_bh199_qu")
+    lech = tn.kiem(REPO)
+    if lech:
+        return False, "ba tác vụ chứng cứ lệch nhau: %s" % "; ".join(lech[:3])
+    with _t.TemporaryDirectory() as tam:
+        g = Path(tam)
+        _sh.copytree(REPO / "sync/scheduled-tasks", g / "sync/scheduled-tasks")
+        _sh.copy(REPO / "sync/quyen-lich-nen.json", g / "sync")
+        (g / "tools").mkdir()
+        for x in ("cap_nhat_thang_thu_muc_endnote.py", "so_do_phu_van_de.py"):
+            _sh.copy(REPO / "tools" / x, g / "tools")
+        f = g / "sync/scheduled-tasks" / tn.TUAN / "SKILL.md"
+        f.write_text(f.read_text(encoding="utf-8").replace("`python3 tools/doi_chieu_ba_noi.py --ghi`", "`x`"), encoding="utf-8")
+        if not tn.kiem(g):
+            return False, "tác vụ tuần bỏ bước ba nơi mà phép kiểm vẫn xanh"
+
+        def bc(luc, pmid):
+            return {"started_at": luc, "finished_at": luc, "status": "PASS",
+                    "topics": [{"topic": "Lao", "status": "PASS", "candidates": [{"pmid": pmid}], "khong_trinh": []}]}
+        ngay = _dt.date(2026, 12, 23)
+        qu.luu_ban_tuan(bc("1", "11"), g / "s", ngay)
+        f = qu.luu_ban_tuan(bc("2", "22"), g / "s", ngay)
+        co = {c["pmid"] for t in _j.loads(f.read_text(encoding="utf-8"))["topics"] for c in t["candidates"]}
+        if co != {"11", "22"}:
+            return False, "hai lượt quét cùng tuần không hợp, ứng viên mất: còn %s" % sorted(co)
+    luc = _dt.datetime(2026, 12, 23, 19)
+    bai = {"pmid": "42", "title": "x", "pubtype": ["Meta-Analysis"], "rut_bai": "ok", "publication_date": "2026 Dec"}
+    tm = [{"ten": "Gút", "nhom": "a", "lat_cat": [{"lat": "Gut", "watchlist": "Gút"}]}]
+    ke = cn.ke_hoach_quet({"thu_muc": tm, "chua_quet": cn.chu_de_chua_quet(["Gút", "Lao"], [{"luc": luc, "topics": {"Gút": []}}])}, 8)
+    if [x["watchlist"] for x in ke] != ["Lao", "Gút"]:
+        return False, "chủ đề chưa quét không đi đầu lượt quét bù: %s" % [x["watchlist"] for x in ke]
+    ngoai = cn.ung_vien_ngoai_thu_muc(tm, ["Gút", "Lao"], [{"tep": "t", "luc": luc, "topics": {"Gút": [], "Lao": [bai]}}], ngay)
+    if [x["watchlist"] for x in ngoai or []] != ["Lao"]:
+        return False, "ứng viên của chủ đề không có thư mục EndNote rơi khỏi phiếu tháng"
+    truc = {t: {"tt": "du", "ly_do": ""} for t in sd.TRUC}
+    truc["endnote"] = {"tt": "khong_do", "ly_do": "x"}
+    th = sd.tong_hop([{"khoa": "K", "tep": "K.html", "ngay": "20261223", "so_ban": 1, "hoi": "", "truc": truc}])
+    if th["du_moi_truc"] or th["chi_khong_do"] != 1:
+        return False, "sổ độ phủ đọc «không đo được» thành đủ"
+    return True, "ba tác vụ theo một chuẩn · bỏ bước ba nơi là đỏ · bản tuần hợp hai lượt · chủ đề chưa quét đi đầu, ứng viên có trong phiếu · ⚪ không thành đủ"
+
+
 def bh177_endnote_giao_dich_treo():
     """03/11 — EndNote giữ MỘT giao dịch ghi chưa commit từ 19:00:59 ngày 02/11 tới 16:56 ngày 03/11 (~22 giờ; `sdb.nal` là
     rollback journal tên lạ). Không giác quan nào đo tuổi giao dịch; các phiên vẫn ghi tiếp vào giao dịch dở; mọi bản sao lưu
@@ -13629,6 +13684,7 @@ BAI_HOC = [
                        "có thông tư mới, dữ liệu hỏng hay trang nguồn đổi cấu trúc thì phải nói ra, không im", bh202_bhyt_va_bo_y_te_tai_diem_kham),
     ("BH203", "23/12", "Ô an toàn của mục «Áp dụng»: câu theo nhãn FDA dùng chung một sổ, đủ chống chỉ định lớn; điền có kiểm (số lạ, đè ô, câu khác sổ ⇒ từ chối); "
                        "nhãn đổi hoặc hỏi nhãn hỏng thì phải nói ra", bh203_o_an_toan_theo_nhan_thuoc),
+    ("BH199", "23/12", "Ba tác vụ chứng cứ (tuần, tháng, rút bài) theo MỘT chuẩn và phủ HẾT: tuần có bước ba nơi như tháng, lượt quét để lại bản tuần trước khi con trỏ tiến, chủ đề chưa quét đi đầu kể cả khi không có thư mục EndNote, sổ từng vấn đề không đọc ⚪ thành đủ", bh199_nhip_chung_cu_thong_nhat_va_phu_het),
     ("BH165", "19/10", "Bước ⑧ EndNote đếm lại thư viện sau lệnh nhập (nhập im lặng ⇒ NHẬP HỤT, mã 2, dọn PDF mồ côi); build_library/make_derivatives ghi CẠNH dashboard, không theo thư mục đang đứng", bh165_nhap_endnote_dem_that_va_cong_cu_neo_dashboard),
     ("BH189", "14/12", "Cờ «EndNote KẸT GHI» chỉ do backend THẬT ghi/xoá (chốt BH165 ngoài pytest dùng EndNote giả nhập im lặng ⇒ ghi «kẹt ghi» vào ~/.ebm-endnote-ket-ghi.json lúc 20:05/20:29 ⇒ hòm việc 🔴, cửa ghi chặn ghi thật, BH169 đỏ theo; EndNote giả nhập được sẽ xoá cờ thật): điểm báo gác la_backend_that, lượt chốt cách ly tệp cờ", bh189_ket_ghi_endnote_chi_do_backend_that),
     ("BH190", "15/12", "EndNote mở hộp thoại modal «Database Is Read-Only» / «Database error … write access» khi OneDrive đồng bộ thư viện (lệnh nhập chạy không lỗi mà không lưu 0/25) mà giác quan chỉ báo «kẹt ghi» chung chung: đọc CHỈ ĐỌC hộp thoại qua System Events ⇒ nguyen_nhan + cách chữa OK → OneDrive xanh → ⌘Q; không đo được ⇒ ⚪; cửa ghi chặn; hòm việc 🔴; lượt chốt tắt phép đo sống", bh190_endnote_hop_thoai_database_read_only),

@@ -16,6 +16,10 @@ Lượt mở 16.383 chữ viết tắt trên 169 bảng ngày 23/12 làm sai ngh
 
 46 nghiên cứu đang được các bảng khác chủ đề ghi khác mức hoặc khác quyết định, 6 mục còn dẫn hướng dẫn đã có bản mới. Thêm mục 6 vào Bước 2: trước khi soạn mục trên một PMID thì xem kho đã ghi gì (`tools/kiem_nhat_quan_lien_bang.py --ho-so <PMID>`), và cách xử lý ba loại dòng của bước ④-sexies. Công cụ ở repo, công cụ của skill không đổi.
 
+## v1.67.0 — 2026-12-23 (bộ quét tự lưu bản tuần trước khi con trỏ tiến — BH199)
+
+`surveillance_scan.py` (hai bản trùng byte): lượt quét cả danh sách giám sát tự ghi `surveillance/tuan-<năm>-W<tuần>-quet.json` rồi con trỏ mới tiến; hai lượt trong cùng tuần ISO được hợp theo từng chủ đề, bản cũ hỏng thì giữ lại dưới tên `.hong-<giờ>.json`, ghi hỏng thì con trỏ đứng yên. Trước đó agent phải chép tay tệp báo cáo (nay hơn 6 MB): lượt 01/12/2026 có 1.392 ứng viên mà không để lại bản tuần. Lượt `--topic`, `--khong-cursor` và danh sách tạm không ghi. Doctrine của skill không đổi.
+
 ## v1.66.0 — 2026-12-23 (chốt trình bày ①-ter: bảng đọc phải hiểu — BH196)
 
 Bác sĩ 23/12/2026: đọc bảng «không thể hiểu là đang trình bày gì». Cổng nguồn không đọc chữ, nên câu sai chiều, nhãn chờ và hàng trống vẫn ra đủ bộ năm. Thêm khối «Chốt TRÌNH BÀY ①-ter» vào SKILL.md: bảy loại lỗi chặn xuất (mã 3), bảy loại cảnh báo, và cách viết từng ô `effectText` · `action` · `safety` · `etd`. Công cụ ở repo (`tools/kiem_trinh_bay_dashboard.py`), công cụ của skill không đổi.

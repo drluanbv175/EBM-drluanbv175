@@ -7,6 +7,8 @@ Thư mục này là BẢN SAO NGUỒN trong OneDrive để (a) không mất khi 
 Đồng bộ: `python3 tools/dong_bo_tac_vu_lich.py` (đo) · `--ap-dung` (chép bản tụt hậu, sao lưu trước; GIỮ bản cũ khi quyền
 của SKILL mới chưa 🟢 — trạng thái `cho_quyen`). `dong_bo_skill.py` KHÔNG quản nhánh này.
 Thư mục `goi-duyet-tuan-ebm/` vừa là tác vụ lịch tuần (thứ Hai 18:30, bác sĩ đưa lại 22/12/2026) vừa là QUY TRÌNH mà tác vụ tháng `cap-nhat-thang-ebm` đọc khi tuần đó chưa có gói.
+`CHUAN-CHUNG-CHUNG-CU.md` (23/12/2026) là chuẩn chung của ba tác vụ chứng cứ (tuần, tháng, rút bài): phạm vi, chủ việc, tiêu chuẩn một chứng cứ, số dùng chung. Sửa
+một lệnh hay một số ở SKILL nào thì sửa cả ở đó; `python3 tools/kiem_thong_nhat_nhip_chung_cu.py` đỏ khi lệch.
 Cần bác sĩ kiểm chứng.
 
 ## Chạy được trên Mac lẫn Windows (28/09/2026)
@@ -32,7 +34,8 @@ lập lịch vẫn ghi «succeeded» (gói tuần W44 mất 26/10/2026; lượt 
    Thêm lệnh vào SKILL ⇒ khai trong CÙNG PR; bác sĩ chạy `python3 tools/quyen_lich_nen.py --ap-dung` (chỉ thêm, sao lưu trước).
 3. **Câu mô tả không gõ nguyên văn phải có «…»** (vd lời dặn «không thêm `cd … &&`») — phép dò bỏ qua mẫu mô tả với
    `git`/`gh`/`cd`; lệnh có chỗ điền `<…>` vẫn là lệnh thật, vẫn phải khai.
-4. **Đọc/tìm tệp bằng công cụ Read/Grep**, không gõ `cat`/`grep`/`ls`/`find` qua Bash. Ghi tệp bằng Write/Edit chỉ vào thư mục
+4. **Đọc tệp bằng công cụ Read; tìm chữ bằng `git grep …` đã khai quyền** — phiên lịch có thể KHÔNG có công cụ Grep/Glob (lượt 03/12/2026:
+   «No such tool available: Grep»). Không gõ `cat`/`grep`/`ls`/`find` qua Bash. Ghi tệp bằng Write/Edit chỉ vào thư mục
    khai ở `ghi` của tác vụ.
 5. **Bước 0 tiền kiểm** — trước mọi lệnh việc (chỉ sau lệnh ghi dấu vết BẮT ĐẦU nếu tác vụ có):
    `python3 tools/quyen_lich_nen.py --tac-vu <tên>[,<quy trình nó thi hành>]`. Mã 1 (thiếu quyền/lệnh chưa khai) hoặc mã 2 (không
