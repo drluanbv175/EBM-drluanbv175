@@ -45,6 +45,7 @@ def goc(tmp_path):
     _ghi(g / NGUON / "sync_all.py", "# dong bo\n")
     _ghi(g / NGUON / "notebooklm_export.py", "# notebooklm\n")   # 06/12/2026
     _ghi(g / NGUON / "audit_log.py", "# so cong b\n")             # 21/12/2026
+    _ghi(g / NGUON / "gen_links_html.py", "# trang lien ket\n")   # 23/12/2026
     _ghi(g / NGUON / "PHIEN-BAN-DA-BIET.json", "{}\n")
     _git(g, "add", "-A")
     _git(g, "commit", "-q", "-m", "v1")
@@ -57,6 +58,7 @@ def goc(tmp_path):
     _ghi(g / "EBM_MASTER" / "tools" / "sync_all.py", "# dong bo\n")
     _ghi(g / "EBM_MASTER" / "tools" / "notebooklm_export.py", "# notebooklm\n")
     _ghi(g / "EBM_MASTER" / "tools" / "audit_log.py", "# so cong b\n")
+    _ghi(g / "EBM_MASTER" / "tools" / "gen_links_html.py", "# trang lien ket\n")
     return g
 
 
