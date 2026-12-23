@@ -57,11 +57,14 @@ MUC = [
     # Nhãn thiết kế dài nhất của mẫu: nhãn không xuống dòng thì đè sang cột bên cạnh.
     _muc("NHAN-DAI", design="Tiêu chuẩn phân loại", gradeLevel="vlow", decision="notyet"),
     _muc("CHUOI-LIEN", title="Liên kết " + CHUOI_LIEN, effectText=CHUOI_LIEN, dateVersion="dự kiến 2029"),
+    # Cột truy nguyên ở tab «Chuẩn & chất lượng»: PMID kèm DOI dài hơn cột 118–126 px (đo 23/12: 181/181 dòng của ba bản mới tràn).
+    _muc("DINH-DANH", pmid="12345678", doi="10.9999/S0000-0000(26)00000-0.fixture-dai", references=["Fixture."]),
 ]
 DU_LIEU = {
     "meta": {"eyebrow": "Fixture", "question": "Fixture bố cục bảng", "updated": "2026-12-23",
              "pico": {"P": "p", "I": "i", "C": "c", "O": "o"}},
     "etd": None,
+    "standards": {"questionFrame": "Fixture", "searchSources": ["Fixture"], "currency": "2026-12-23"},
     "summary": {"conclusion": "Fixture offline, không phải khuyến cáo.", "doNow": ["Chẩn đoán khi có ĐIỆN TÂM ĐỒ do bác sĩ đọc"],
                 "dontDo": ["KHÔNG áp dụng cho người bệnh"], "redFlags": ["Không có"]},
     "items": MUC,
@@ -169,6 +172,9 @@ o.nhan=Math.max(0,...[...khung.querySelectorAll('td .badge,td .dec,td .grade')].
 o.cotTen=Math.round((khung.querySelector('.ttl')||khung).getBoundingClientRect().width);
 if(typeof select==='function'){select('CHU-DAI');do1('mo');select('CHUOI-LIEN');const d=document.querySelector('.detail');o.chiTiet=d.scrollWidth-d.clientWidth;}
 const li=[...document.querySelectorAll('.scard.do li,.qvc.do li')].find(x=>x.querySelector('strong'));o.li=li?getComputedStyle(li).display:'thieu';
+if(typeof setTab==='function')setTab('quality');
+const dong=[...document.querySelectorAll('.trace-row,.qtrace .row')];o.soDong=dong.length;
+o.chuan=Math.max(khung.scrollWidth-khung.clientWidth,...dong.map(e=>e.scrollWidth-e.clientWidth));
 const p=document.createElement('pre');p.id='DO';p.textContent=JSON.stringify(o);document.body.appendChild(p);},60))</script>"""
 
 
@@ -207,6 +213,7 @@ def test_ew_bang_khong_tran_ngang(rong, phong, tmp_path):
     assert o["nhan"] <= 0, f"{rong}px: nhãn đè sang cột bên {o['nhan']} px"
     assert o["chiTiet"] <= 2, f"{rong}px: khung chi tiết tràn {o['chiTiet']} px"
     assert o["li"] == "block" or o["li"] == "list-item", "gạch đầu dòng không được là flex: cụm in đậm sẽ tách cột"
+    assert o["soDong"] == len(MUC) and o["chuan"] <= 2, f"{rong}px: tab «Chuẩn & chất lượng» tràn {o['chuan']} px ({o['soDong']} dòng)"
 
 
 @HAI_PHONG
@@ -217,6 +224,7 @@ def test_da_bang_khong_tran_ngang(rong, phong, tmp_path):
     assert o["nhan"] <= 0, f"{rong}px: nhãn đè sang cột bên {o['nhan']} px"
     assert o["cotTen"] >= 180, f"{rong}px: cột tên điểm chứng cứ chỉ còn {o['cotTen']} px"
     assert o["li"] in ("block", "list-item")
+    assert o["soDong"] == len(MUC) and o["chuan"] <= 2, f"{rong}px: phần «Chuẩn & chất lượng» tràn {o['chuan']} px ({o['soDong']} dòng)"
 
 
 if __name__ == "__main__":
