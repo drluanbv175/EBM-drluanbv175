@@ -118,9 +118,33 @@ def _hai_dang(tu: str) -> tuple[str, str]:
     return _gap(tu), _chuan(tu)
 
 
+# Tên khác của CÙNG một bệnh hay một dấu hiệu, chèn sát tên trong tiêu đề sao cho từ đứng trước và đứng sau vẫn kề như cũ. Danh sách ĐÓNG: chỉ thêm khi
+# hai tên thay được cho nhau ở mọi câu. Bằng chứng (24/12/2026, nạp thử mười chủ đề mới trên bản sao sổ): «hạ natri máu ngoại trú» ra nhãn tramadol và
+# desmopressin vì thẻ hạ natri viết «hạ natri»; «hội chứng ống cổ tay điều trị» ra thẻ bệnh cơ tim; «tiểu máu», «tennis elbow» ra rỗng.
+# Hai dòng ĐẦU phải đứng trước dòng thứ ba: «thuốc HẠ KALI» là thuốc chữa TĂNG kali. Không đổi trước thì câu «hạ kali máu» ra thẻ rà thuốc làm tăng kali
+# — đúng loại ngược chiều mà bộ vàng cấm.
+_TEN_KEM = tuple((re.compile(a, re.I), b) for a, b in (
+    (r"\b(thuốc|để|giúp|góp phần) hạ kali\b(?: máu\b)?", r"\1 chữa tăng kali máu"),
+    (r"\bhạ kali máu hiệu quả\b", "chữa tăng kali máu hiệu quả"),
+    (r"\b((?:hạ|tăng|rối loạn) (?:natri|kali|canxi|calci|magie))\b(?! (?:máu|huyết|niệu))", r"\1 máu"),
+    (r"(?<!tăng )\bkali (?:máu )?(?:(?:từ|trên) )?(?=(?:5,[5-9]|6(?:,\d)?)\b|cao\b)", r"tăng kali máu \g<0>"),
+    (r"(?<!hạ )\bnatri (?:máu )?dưới (?=1[23]\d\b)", r"hạ natri máu \g<0>"),
+    (r"(?<!hội chứng )\bống cổ tay\b", "hội chứng ống cổ tay"),
+    (r"\bđái máu\b", "đái máu tiểu máu"),
+    (r"(?<!protein )\bđạm niệu\b", "protein niệu tiểu đạm niệu"),
+    (r"\bkhuỷu tennis\b", "tennis elbow viêm lồi cầu ngoài khuỷu tennis"),
+    # Tỉ số hai huyết áp để tìm hẹp động mạch chân không phải thẻ về ĐO HUYẾT ÁP: «đo huyết áp tại nhà để chẩn đoán» từng ra thẻ này đầu tiên.
+    (r"\b(?:(?:chỉ|tỉ|tỷ) số )?huyết áp (?:tâm thu )?cổ chân(?: ?[–/-] ?| trên | và | )cánh tay\b", "ABI cổ chân cánh tay"),
+))
+
+
+@lru_cache(maxsize=40000)
 def them_ten_benh(tieu_de: str) -> str:
-    """Tiêu đề thẻ kèm tên tiếng Việt của bệnh khi thẻ chỉ ghi tên quốc tế («Dengue» → «sốt xuất huyết Dengue»). Chỉ dùng để so, không in."""
-    return _RE_DENGUE.sub("sốt xuất huyết dengue", tieu_de)
+    """Tiêu đề thẻ kèm tên khác của bệnh («Dengue» → «sốt xuất huyết Dengue», «hạ natri» → «hạ natri máu»). Chỉ dùng để so, không in."""
+    ra = _RE_DENGUE.sub("sốt xuất huyết dengue", tieu_de)
+    for mau, thay in _TEN_KEM:
+        ra = mau.sub(thay, ra)
+    return ra
 
 
 def _thay_viet(s: str) -> str:
@@ -369,7 +393,7 @@ _XN_TAM_SOAT = tuple((re.compile(a, re.I), b) for a, b in (
 
 def tieu_de_day_du(the: dict) -> str:
     """Tiêu đề thẻ, thêm «tầm soát ung thư …» ở đầu khi thẻ thuộc dashboard tầm soát ung thư mà tiêu đề chỉ ghi tên xét nghiệm. Chỉ dùng để so, không in."""
-    td = str(the.get("topic") or "")
+    td = them_ten_benh(str(the.get("topic") or ""))
     src = the.get("source") if isinstance(the.get("source"), dict) else {}
     ten = str(src.get("title") or "")
     if not _RE_TEN_TAM_SOAT.search(ten) or "ung thư" not in ten.lower():
@@ -563,6 +587,18 @@ def _nhac_tuoi(tieu_de: str, tuoi: set[str]) -> bool:
     return any(re.search(r"(?<![\d.,])%s(?!\d|[.,]\d|\s?(?:%%|mg|mmHg|µmol|lần|phút|ngày|tuần|tháng))" % n, tieu_de) for n in tuoi)
 
 
+# Phòng khám người lớn: câu hỏi không nhắc trẻ em thì thẻ RIÊNG cho trẻ em đứng sau. «phản vệ xử trí adrenalin» từng ra hai thẻ liều cho trẻ dưới 15 kg
+# trước thẻ liều người lớn (24/12/2026), vì tên dashboard cũ là «Sốc phản vệ ở trẻ em». Thẻ viết cho cả hai lứa tuổi không bị xếp lùi.
+_RE_TRE_EM = re.compile(r"trẻ em|trẻ nhỏ|trẻ sơ sinh|(?:ở|cho) trẻ\b|nhi khoa|vị thành niên|tre em|tre nho|tre so sinh|nhi khoa|vi thanh nien", re.I)
+_RE_NGUOI_LON = re.compile(r"người lớn|mọi (?:người|lứa) tuổi|mọi lứa tuổi", re.I)
+
+
+def rieng_tre_em(the: dict) -> bool:
+    src = the.get("source") if isinstance(the.get("source"), dict) else {}
+    chu = unicodedata.normalize("NFC", "%s %s" % (the.get("topic") or "", src.get("title") or ""))
+    return bool(_RE_TRE_EM.search(chu)) and not _RE_NGUOI_LON.search(chu)
+
+
 def xep(cau_hoi: str, cards: list[dict], ung_vien: list[int], giu_het: bool = False) -> list[tuple[int, dict]]:
     """Xếp ứng viên của bộ khớp cũ (vị trí trong `cards`) cùng ứng viên thêm theo tên chủ đề, tốt nhất trước.
 
@@ -700,7 +736,8 @@ def xep(cau_hoi: str, cards: list[dict], ung_vien: list[int], giu_het: bool = Fa
     xet.sort(key=lambda x: x[2], reverse=True)
     # Trong các thẻ khác ý, thẻ nói về ĐÚNG THỨ được hỏi đứng trước, rồi mới tới điểm: «sốt xuất huyết khi nào nhập viện» không được đưa lên đầu một thẻ viêm mạch
     # có nhắc sốt và xuất huyết, dù thẻ ấy nói về nhập viện.
-    xet.sort(key=lambda x: (not x[0], 0 if x[0] else x[6], -x[1]))
+    hoi_tre_em = bool(_RE_TRE_EM.search(unicodedata.normalize("NFC", cau_hoi)))
+    xet.sort(key=lambda x: (not x[0], not hoi_tre_em and rieng_tre_em(cards[x[3]]), 0 if x[0] else x[6], -x[1]))
     if xet and xet[0][0] and not giu_het:         # đã có câu trả lời đúng ý: thẻ khác ý hay kém xa thẻ đầu chỉ làm nhiễu ba chỗ hiển thị
         nguong = xet[0][1] - KEM_XA
         dau = xet[0][5]
