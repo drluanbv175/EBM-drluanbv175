@@ -174,7 +174,7 @@ def kho(tmp_path, monkeypatch):
     d = tmp_path / "dash"
     d.mkdir()
     for ten, h in (("A_20260101", bang(title="Bản cũ RA")), ("A_20260201", bang()), ("B_20260101", bang("Bảng", title="Không có gì", references=[]))):
-        (d / f"WebDashboard_{ten}.html").write_text(h, encoding="utf-8")
+        (d / f"WebDashboard_{ten}.html").write_text(h, encoding="utf-8", newline="\n")
     q = tmp_path / "q.json"
     q.write_text(json.dumps(qt(khoa=["title"])), encoding="utf-8")
     return d, q, tmp_path / "luu"
@@ -212,14 +212,14 @@ def test_hoan_tac_khong_de_mat_phan_sua_sau(kho, capsys):
     chay(kho)
     assert chay(kho, "--ap-dung", "--ma", _ma(capsys)) == 0
     p = d / "WebDashboard_A_20260201.html"
-    p.write_text(p.read_text(encoding="utf-8") + " ", encoding="utf-8")
+    p.write_text(p.read_text(encoding="utf-8") + " ", encoding="utf-8", newline="\n")
     giu = p.read_bytes()
     assert tc.main(["--hoan-tac", str(next(luu.iterdir()))]) == 3 and p.read_bytes() == giu
 
 
 def test_mot_cho_lech_thi_khong_bang_nao_duoc_ghi(kho, capsys):
     d, _, luu = kho
-    (d / "WebDashboard_B_20260101.html").write_text(bang(title="XẢY RA NHIỀU"), encoding="utf-8")
+    (d / "WebDashboard_B_20260101.html").write_text(bang(title="XẢY RA NHIỀU"), encoding="utf-8", newline="\n")
     truoc = {p.name: p.read_bytes() for p in d.iterdir()}
     assert chay(kho, "--ap-dung", "--ma", "x") == 3
     assert "DỪNG" in capsys.readouterr().out and not luu.exists()
@@ -231,7 +231,7 @@ def test_bang_doi_giua_chung_thi_dung(kho):
     quy_tac = tc.nap_quy_tac(json.loads(q.read_text(encoding="utf-8")))
     p = d / "WebDashboard_A_20260201.html"
     k = tc._mot(p, quy_tac, None)
-    p.write_text(p.read_text(encoding="utf-8") + " ", encoding="utf-8")
+    p.write_text(p.read_text(encoding="utf-8") + " ", encoding="utf-8", newline="\n")
     with pytest.raises(RuntimeError):
         tc.ghi([k], "x", "m", luu)
     assert not luu.exists()
@@ -253,7 +253,7 @@ def test_khong_do_duoc_khong_phai_la_dat(kho, tmp_path, capsys):
     trong = tmp_path / "trong"
     trong.mkdir()
     assert tc.main(["--quy-tac", str(kho[1]), "--dash", str(trong)]) == 2
-    (kho[0] / "WebDashboard_C_20260101.html").write_text("RA không có khối", encoding="utf-8")
+    (kho[0] / "WebDashboard_C_20260101.html").write_text("RA không có khối", encoding="utf-8", newline="\n")
     assert chay(kho) == 2
 
 
@@ -274,7 +274,18 @@ def test_ke_hoach_ghi_du_moi_cho(kho, tmp_path):
 
 def test_loc_nhanh_khong_bo_sot_chu_viet_bang_ma(tmp_path):
     p = tmp_path / "WebDashboard_X_20260101.html"
-    p.write_text(bang(title="x").replace('title:"x"', 'title:"dòng\\n\\u005aQ nặng"'), encoding="utf-8")
+    p.write_text(bang(title="x").replace('title:"x"', 'title:"dòng\\n\\u005aQ nặng"'), encoding="utf-8", newline="\n")
     assert "ZQ" not in p.read_text(encoding="utf-8")
     k = tc._mot(p, tc.nap_quy_tac(qt(tim="ZQ", thay="bệnh thấp")), None)
     assert [d["sau"] for d in k["doi"]] == ["dòng\nbệnh thấp nặng"]
+
+
+def test_tep_xuong_dong_kieu_windows_bi_tu_choi(kho, capsys):
+    """Tệp CRLF: ghi lại sẽ đổi mọi dòng, nên công cụ dừng và không động tới tệp nào."""
+    d, _, _luu = kho
+    p = d / "WebDashboard_A_20260201.html"
+    p.write_bytes(p.read_bytes().replace(b"\n", b"\r\n") + b"\r\n")
+    truoc = {x.name: x.read_bytes() for x in d.iterdir()}
+    assert chay(kho) == 2
+    assert "xuống dòng kiểu Windows" in capsys.readouterr().out
+    assert truoc == {x.name: x.read_bytes() for x in d.iterdir()}
