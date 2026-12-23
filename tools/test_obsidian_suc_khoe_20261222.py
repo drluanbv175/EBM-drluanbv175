@@ -144,7 +144,7 @@ def test_tra_loi_hong_thi_khong_do_duoc(mac, ra, ma):
 
 @pytest.mark.parametrize("od,lk,ma", [(True, (0, 0), 0), (False, (0, 0), 1), (True, (1, 0), 1), (True, (0, 5), 1), (None, None, 2), (None, (0, 0), 0)])
 def test_ma_thoat_kiem(monkeypatch, capsys, od, lk, ma):
-    rong = {"dia": 1, "csdl": 1, "chua_ghi_nhan": [], "chi_csdl": [], "trung_ten": [], "chua_dong_bo": [] if od else ["01 Chỉ mục/a"]}
+    rong = {"dia": 1, "csdl": 1, "chua_ghi_nhan": [], "chi_csdl": [], "trung_ten": [], "nham_ten": [], "chua_dong_bo": [] if od else ["01 Chỉ mục/a"]}
     monkeypatch.setattr(S, "do_onedrive", lambda v: (None, "lý do") if od is None else (rong, ""))
     monkeypatch.setattr(S, "do_lien_ket", lambda v: (None, "lý do") if lk is None else (
         {"gay": lk[0], "treo": lk[1], "nguon": 1, "mau": []}, ""))

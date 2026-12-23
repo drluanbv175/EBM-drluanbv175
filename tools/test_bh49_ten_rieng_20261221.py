@@ -4,6 +4,8 @@ Nhật ký OneDrive 21/12 cho thấy `EBM-Dashboards/.bh49-fixture.html` bị x�
 chạy chốt hồi quy: tệp vừa xoá còn trong Thùng rác OneDrive thì lượt sau tạo lại đúng tên đó. Đó cũng là cơ chế làm OneDrive tự
 ngắt ở vault (audit/nhat-ky/2026-12-21-onedrive-tep-tai-che-so-do-lap-luan.md). Test chạy hàm chốt hai lượt trên một repo tạm
 (ngoài OneDrive), thay lệnh gọi cổng bằng hàm giả, và đòi: hai lượt dùng hai tên khác nhau, không sót tệp nháp nào.
+
+ĐÍNH CHÍNH 23/12/2026: «tái chế» không phải cơ chế làm OneDrive tự ngắt (xem `tools/ten_tep_onedrive.py`); luật tên riêng vẫn giữ.
 """
 from __future__ import annotations
 
