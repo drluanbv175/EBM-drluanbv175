@@ -272,6 +272,7 @@ def _dung_chi_muc(cards: list[dict], quan_the: bool = False) -> dict:
 
     `quan_the=True` (29/11/2026): «tiêu đề» của thẻ gồm thêm `pico.population` — CHỈ dùng cho lượt DỰ PHÒNG của
     `tra_chi_tiet` khi lượt theo tiêu đề không ra thẻ nào (xem đó). Mặc định giữ nguyên hành vi cũ."""
+    import y_dinh_diem_kham as yd
     bo_dem = _CHI_MUC_QUAN_THE if quan_the else _CHI_MUC
     # Khoá theo NỘI DUNG (id + tiêu đề + độ dài khuyến cáo), không theo id(list): khoá cũ (id, len) trả chỉ mục CŨ khi thẻ bị
     # sửa tại chỗ cùng độ dài, và trả nhầm khi id được tái dùng sau khi danh sách bị giải phóng.
@@ -294,7 +295,7 @@ def _dung_chi_muc(cards: list[dict], quan_the: bool = False) -> dict:
     for i, c in enumerate(cards):
         cu = luot_1[i] if luot_1 is not None else None
         qt = _quan_the(c)
-        tieu_de_goc = f"{c.get('topic', '')} {c.get('pico_question', '')}"
+        tieu_de_goc = yd.them_ten_benh(f"{c.get('topic', '')} {c.get('pico_question', '')}")
         tieu_de = tieu_de_goc + (f" {qt}" if quan_the else "")
         dai = _tach(tieu_de)
         chinh, tho = set(dai), set(_tach_tho(tieu_de))
