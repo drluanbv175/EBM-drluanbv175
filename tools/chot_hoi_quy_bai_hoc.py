@@ -7931,6 +7931,57 @@ def bh196_bang_chung_cu_doc_phai_hieu():
     return True, "7 loại câu sai/trống đều bị bắt · bảng lành im · bộ năm dừng mã 3 trước khi sinh tệp"
 
 
+def bh200_cung_nghien_cuu_nhieu_bang():
+    """23/12 — rà tay thấy 44 nghiên cứu bị các bảng khác chủ đề ghi khác mức hoặc khác quyết định, và mục còn dẫn hướng dẫn cũ dù bảng khác đã
+    có bản mới; `dang_ky_chu_de` chỉ so trong cùng chủ đề nên không thấy. Kiểm HÀNH VI trên kho tạm: lệch phải báo, giống nhau phải im, lời
+    duyệt chỉ phủ đúng chủ đề, «chưa có bản thay thế» không che được bản mới, bài bàn luận không bị tính là hướng dẫn mới, kho trống ⇒ mã 2."""
+    import contextlib as _c
+    import datetime as _d
+    import io as _io
+    import json as _j
+    import tempfile as _t
+    nq = _nap(REPO / "tools/kiem_nhat_quan_lien_bang.py", "_bh200_nq")
+
+    def muc(bang, **kw):
+        return {"id": "ITEM-01", "title": "Thử nghiệm A", "decision": "apply", "gradeLevel": "high", "design": "RCT", "pmid": "111", "doi": "",
+                "source": "", "gradeSource": "", "population": "", "bang": "WebDashboard_EBM_VanDeCuThe_%s_20260101.html" % bang, **kw}
+    if nq.lech_cung_nguon([muc("A"), muc("B")])[0]:
+        return False, "hai bảng ghi giống nhau vẫn bị báo"
+    for doi in ({"decision": "consider"}, {"gradeLevel": "mod"}):
+        if len(nq.lech_cung_nguon([muc("A"), muc("B", **doi)])[0]) != 1:
+            return False, "hai bảng ghi khác nhau (%s) mà không báo" % doi
+    if not nq.lech_cung_nguon([muc("A"), muc("B", decision="consider")], {"111": {"A"}})[0]:
+        return False, "lời duyệt của một chủ đề che luôn bảng ngoài chủ đề đó"
+    ho = [{"ma": "x", "ten": "X", "ban": [{"nam": 2021, "pmid": ["21"]}, {"nam": 2026, "pmid": ["26"]}]}]
+    for cs, so in (("", 1), ("đã kiểm phiên bản 01/01/2026: chưa có bản thay thế", 1), ("bản thay thế 2026 giữ nguyên điểm này", 0)):
+        if len(nq.huong_dan_cu([muc("A", pmid="21", gradeSource=cs)], ho)[0]) != so:
+            return False, "mục dẫn hướng dẫn cũ xử lý sai khi căn cứ ghi «%s»" % cs
+    ngay = _d.date(2027, 3, 1)
+    for td, dung in (("2027 X Guidelines", True), ("Commentary on the 2027 X Guidelines", False), ("2026 X Guidelines", False)):
+        if nq.la_ban_huong_dan({"title": td, "sortpubdate": "2027/02/01 00:00", "pubtype": ["Journal Article"]}, 2026, ngay) is not dung:
+            return False, "nhận sai bản hướng dẫn mới: «%s»" % td
+    if len(nq.doc_ho(REPO / "sync/ho-huong-dan.json")) < 80:
+        return False, "sổ họ hướng dẫn bị rút ngắn"
+    with _t.TemporaryDirectory() as tam:
+        dash = Path(tam) / "EBM-Dashboards"
+        dash.mkdir()
+        with _c.redirect_stdout(_io.StringIO()):
+            if nq.main(["--dash", str(dash)]) != 2:
+                return False, "kho trống không được trả như «không có lệch»"
+            for ten, qd in (("A", "apply"), ("B", "consider")):
+                (dash / ("WebDashboard_EBM_VanDeCuThe_%s_20260101.html" % ten)).write_text(
+                    "<script>const DATA = {meta:{title:%s}, items:[{id:\"ITEM-01\", title:\"Thử nghiệm A\", design:\"RCT\", pmid:\"111\", "
+                    "gradeLevel:\"high\", decision:%s}]};</script>" % (_j.dumps(ten), _j.dumps(qd)), encoding="utf-8")
+            if nq.main(["--dash", str(dash)]) != 1:
+                return False, "kho có hai bảng ghi khác quyết định mà mã thoát không phải 1"
+    ma = (REPO / "tools/xuat_goi_cap_nhat.py").read_text(encoding="utf-8")
+    if not re.search(r"^\s+rc, out = run\(\[py, str\(NQLB\), \"--bang\", str\(dash\)\]", ma, re.M):
+        return False, "bộ năm không gọi kiem_nhat_quan_lien_bang cho bảng đang xuất"
+    if not re.search(r"^    de_xuat \+= giac_quan_nhat_quan_lien_bang\(\)", (REPO / "tools/tu_de_xuat_viec.py").read_text(encoding="utf-8"), re.M):
+        return False, "hòm việc không đọc ảnh chụp nhất quán giữa các bảng"
+    return True, "lệch bị báo · giống nhau im · lời duyệt đúng chủ đề · dẫn hướng dẫn cũ bị báo · bài bàn luận bị loại · kho trống ⇒ mã 2 · đã nối dây"
+
+
 def bh177_endnote_giao_dich_treo():
     """03/11 — EndNote giữ MỘT giao dịch ghi chưa commit từ 19:00:59 ngày 02/11 tới 16:56 ngày 03/11 (~22 giờ; `sdb.nal` là
     rollback journal tên lạ). Không giác quan nào đo tuổi giao dịch; các phiên vẫn ghi tiếp vào giao dịch dở; mọi bản sao lưu
@@ -13417,6 +13468,8 @@ BAI_HOC = [
     ("BH195", "23/12", "Tên tệp tiếng Việt mà OneDrive trên Mac nhầm là một («loãng»/«lớn», «Thuốc»/«Thừa») phải được tách khi đặt tên, và hai tệp "
      "dễ nhầm không cùng lên một mẻ — nếu không OneDrive ngừng đồng bộ", bh195_ten_tep_onedrive_nham),
     ("BH196", "23/12", "Bảng chứng cứ đọc phải HIỂU: nhãn «[CẦN …]» thay chỗ kết quả, câu «trên 1.000 người» ngược thêm/bớt, trỏ mục không có, mất hàng «Lợi ích/Tác hại» vì sai tên ô ⇒ bộ năm dừng mã 3 trước khi sinh tệp (rà 183 bảng 23/12)", bh196_bang_chung_cu_doc_phai_hieu),
+    ("BH200", "23/12", "Cùng một nghiên cứu mà các bảng khác chủ đề ghi khác mức hoặc khác quyết định (46 nghiên cứu ngày 23/12), mục còn dẫn hướng dẫn cũ, "
+     "bản hướng dẫn mới trên PubMed: máy tự dò mỗi phiên, bộ năm và hòm việc đều nói; chỉ báo, không đổi mức hay quyết định", bh200_cung_nghien_cuu_nhieu_bang),
     ("BH165", "19/10", "Bước ⑧ EndNote đếm lại thư viện sau lệnh nhập (nhập im lặng ⇒ NHẬP HỤT, mã 2, dọn PDF mồ côi); build_library/make_derivatives ghi CẠNH dashboard, không theo thư mục đang đứng", bh165_nhap_endnote_dem_that_va_cong_cu_neo_dashboard),
     ("BH189", "14/12", "Cờ «EndNote KẸT GHI» chỉ do backend THẬT ghi/xoá (chốt BH165 ngoài pytest dùng EndNote giả nhập im lặng ⇒ ghi «kẹt ghi» vào ~/.ebm-endnote-ket-ghi.json lúc 20:05/20:29 ⇒ hòm việc 🔴, cửa ghi chặn ghi thật, BH169 đỏ theo; EndNote giả nhập được sẽ xoá cờ thật): điểm báo gác la_backend_that, lượt chốt cách ly tệp cờ", bh189_ket_ghi_endnote_chi_do_backend_that),
     ("BH190", "15/12", "EndNote mở hộp thoại modal «Database Is Read-Only» / «Database error … write access» khi OneDrive đồng bộ thư viện (lệnh nhập chạy không lỗi mà không lưu 0/25) mà giác quan chỉ báo «kẹt ghi» chung chung: đọc CHỈ ĐỌC hộp thoại qua System Events ⇒ nguyen_nhan + cách chữa OK → OneDrive xanh → ⌘Q; không đo được ⇒ ⚪; cửa ghi chặn; hòm việc 🔴; lượt chốt tắt phép đo sống", bh190_endnote_hop_thoai_database_read_only),

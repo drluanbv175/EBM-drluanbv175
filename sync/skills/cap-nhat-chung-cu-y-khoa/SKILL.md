@@ -2,7 +2,7 @@
 name: cap-nhat-chung-cu-y-khoa
 description: "CỬA VÀO DUY NHẤT cho mọi câu hỏi chủ đề chứng cứ: cập nhật, tiếp cận toàn diện, chẩn đoán–điều trị theo chứng cứ mới nhất của MỘT bệnh/vấn đề lâm sàng — quét theo tầng/orchestrator → Web Dashboard \"Evidence Workbench\" (3 cột, Clinical Quick View, tab Chuẩn & chất lượng) → cổng liêm chính → bộ năm (toàn văn, EndNote) → hub. Bài tổng thuật liền mạch chỉ dựng TỪ dashboard đã qua cổng. Không phải giám sát định kỳ hay Dashboard Master."
 metadata:
-  version: 1.66.0
+  version: 1.68.0
 ---
 
 # Skill: Cập nhật chứng cứ y khoa theo vấn đề lâm sàng cụ thể
@@ -161,6 +161,13 @@ mới nhất hay là chứng cứ có tính áp dụng cho thực hành lâm sà
    cạnh dashboard (cùng hàm của cổng BH161). Bộ năm chạy nó ở bước ④-quater, CHỈ CẢNH BÁO (không đổi mã
    thoát). Chạy trước bộ năm và xử lý từng dòng 🟠 khi còn làm được. Không bao giờ nâng `gradeLevel` hay
    đổi `decision` chỉ vì nguồn mới — luật cổng giữ nguyên.
+6. **Một nghiên cứu, một cách ghi (BH200, 23/12/2026).** TRƯỚC khi soạn mục trên một PMID, chạy
+   `python3 tools/kiem_nhat_quan_lien_bang.py --ho-so <PMID>`: kho đã có mục dùng nguồn đó ⇒ lấy kết quả, việc cần làm, ô an toàn và
+   căn cứ xếp mức từ mục đã qua cổng rồi chỉnh cho hợp quần thể của bảng này, KHÔNG viết lại từ đầu; `gradeLevel`/`decision` khác
+   các bảng kia thì phải nêu lý do ở `gradeSource` (kết cục khác, quần thể khác). Bộ năm chạy phép so này ở bước ④-sexies, CHỈ CẢNH
+   BÁO: 🟠 «ghi khác» ⇒ đọc lại nguồn, đề xuất bác sĩ cách ghi thống nhất, không tự đổi; 🟠 «đang dẫn … bản <năm>» ⇒ mở bản mới, đổi
+   nguồn hoặc ghi ở `gradeSource` «bản thay thế <tên, năm> không bàn lại/giữ nguyên điểm này»; 🆕 ⇒ đọc bài đó, đúng là bản mới thì
+   ghi vào `sync/ho-huong-dan.json` (thêm `ban`), là bài bàn luận hay bản đồng xuất bản thì ghi `da_xem`.
 
 **Với TỪNG PMID/DOI trước khi đưa vào gói:** kiểm rút bài bằng
 `python medical-ebm-automation/tools/check_citation_retraction.py --pmid <PMID…>` (chuỗi 3

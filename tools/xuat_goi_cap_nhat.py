@@ -897,6 +897,19 @@ def main() -> int:
             print("   🟠 Có guideline ≥ 5 năm chưa ghi «đã kiểm phiên bản» hoặc nguồn mạnh/mới chưa có toàn văn — chạy lại lệnh"
                   " trên để xem từng mục (gom OA/Unpaywall → làn Chrome uỷ quyền); không chặn xuất.")
 
+    # ── ④-sexies Bảng này có nói khác bảng khác về cùng một nghiên cứu, có dẫn hướng dẫn cũ không? (BH200, 23/12/2026) ──
+    # CHỈ CẢNH BÁO: chọn bên nào đúng là của bác sĩ. `--online` ⇒ hỏi thêm PubMed cho đúng các họ hướng dẫn bảng này đang dẫn.
+    print("④-sexies So với các bảng khác: cùng nghiên cứu có ghi giống nhau, hướng dẫn có phải bản mới nhất (chỉ cảnh báo)…")
+    NQLB = ROOT / "tools" / "kiem_nhat_quan_lien_bang.py"
+    if not NQLB.exists():
+        print("   ⚠ Bỏ qua: thiếu tools/kiem_nhat_quan_lien_bang.py")
+    else:
+        rc, out = run([py, str(NQLB), "--bang", str(dash)] + (["--online"] if a.online else []))
+        result["nhat_quan_lien_bang_ma"] = rc
+        dong_nq = [dong for dong in out.splitlines() if dong.startswith(("🟠", "🆕", "⚪", "Tổng:"))]
+        print("\n".join("   " + dong[:260] for dong in dong_nq) if dong_nq else
+              f"   ⚪ KHÔNG ĐO ĐƯỢC (mã {rc}) — không phải «các bảng ghi giống nhau».")
+
     # ── ⑤ Bản PDF GIỮ MÀU ─────────────────────────────────────────────────────
     # pandoc bỏ hết màu nền ô khi chuyển .docx → HTML, nên bước ④ chỉ còn chữ.
     # Bước này đọc màu TỪ CHÍNH .docx rồi bơm lại vào HTML, sau đó in bằng Chrome

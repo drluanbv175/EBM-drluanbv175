@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.68.0 — 2026-12-23 (một nghiên cứu, một cách ghi; hướng dẫn phải là bản mới nhất — BH200)
+
+46 nghiên cứu đang được các bảng khác chủ đề ghi khác mức hoặc khác quyết định, 6 mục còn dẫn hướng dẫn đã có bản mới. Thêm mục 6 vào Bước 2: trước khi soạn mục trên một PMID thì xem kho đã ghi gì (`tools/kiem_nhat_quan_lien_bang.py --ho-so <PMID>`), và cách xử lý ba loại dòng của bước ④-sexies. Công cụ ở repo, công cụ của skill không đổi.
+
 ## v1.66.0 — 2026-12-23 (chốt trình bày ①-ter: bảng đọc phải hiểu — BH196)
 
 Bác sĩ 23/12/2026: đọc bảng «không thể hiểu là đang trình bày gì». Cổng nguồn không đọc chữ, nên câu sai chiều, nhãn chờ và hàng trống vẫn ra đủ bộ năm. Thêm khối «Chốt TRÌNH BÀY ①-ter» vào SKILL.md: bảy loại lỗi chặn xuất (mã 3), bảy loại cảnh báo, và cách viết từng ô `effectText` · `action` · `safety` · `etd`. Công cụ ở repo (`tools/kiem_trinh_bay_dashboard.py`), công cụ của skill không đổi.
