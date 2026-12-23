@@ -6,7 +6,8 @@ Bác sĩ 23/12/2026, nguyên văn (kèm ảnh một bảng bảy cột, mỗi c�
 toàn diện đảm bảo cách trình bày phù hợp nhất,khoa học nhất».
 
 ĐO TRƯỚC KHI SỬA (Obsidian 1.15.1, khổ đọc 700 px)
-  • 4.931 bảng của vault nhét câu dài vào cột hẹp. Trang «Chuyên khoa · Hô hấp»: 38/55 bảng, có hàng cao 35 dòng. Bảng 125 câu hỏi của
+  • Ước tính trên cả vault (15.227 bảng): 7.655 bảng cao quá ngưỡng dưới đây, trong đó 4.931 bảng hỏng nặng (hàng cao hơn 8 dòng, hoặc từ
+    năm cột mà có ô quá 160 chữ cái). Phép ước tính khớp Obsidian thật ở 167/182 bảng đối chiếu. Trang «Chuyên khoa · Hô hấp»: 38/55 bảng, có hàng cao 35 dòng. Bảng 125 câu hỏi của
     trang «Khoảng trống» rộng 1.057 px, tràn khỏi khổ đọc. Mỗi khuyến cáo ở trang vấn đề là một bảng hai cột khoảng 20 hàng.
   • Gốc của lỗi: bộ sinh chọn bảng theo HÌNH DẠNG dữ liệu (có nhiều trường) mà không theo CÁCH ĐỌC (so theo cột hay đọc thành câu).
 

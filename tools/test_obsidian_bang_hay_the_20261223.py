@@ -1,7 +1,7 @@
 """Chốt «bảng hay thẻ» của vault Obsidian (23/12/2026).
 
 Bác sĩ 23/12/2026, kèm ảnh một bảng bảy cột mỗi cột vài chữ: «Trình bày trong Obsidian không phù hợp chút nào;Hãy kiểm tra toàn diện đảm
-bảo cách trình bày phù hợp nhất,khoa học nhất». Đo trên vault thật trước khi sửa: 4.931 bảng nhét câu dài vào cột hẹp.
+bảo cách trình bày phù hợp nhất,khoa học nhất». Ước tính trên vault thật trước khi sửa: 7.655 trên 15.227 bảng quá khổ đọc.
 
 Mỗi chốt kiểm HÀNH VI của `obsidian_trinh_bay.py` và của cửa ra `xuat_obsidian.dung_ban_sao`:
   • phép đo «quá khổ» khớp chiều cao hàng đo trong Obsidian 1.15.1 (khổ đọc 700 px);

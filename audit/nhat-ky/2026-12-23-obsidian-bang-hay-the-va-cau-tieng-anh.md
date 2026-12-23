@@ -5,7 +5,8 @@ trình bày phù hợp nhất,khoa học nhất». Sau đó gửi ảnh một th
 
 ## 1. Bảng dùng sai chỗ
 
-**Hiện tượng.** Đo trong Obsidian 1.15.1, khổ đọc 700 px: 4.931 bảng nhét câu dài vào cột hẹp. Trang «Chuyên khoa · Hô hấp» có 38 trên 55 bảng
+**Hiện tượng.** Ước tính trên cả vault ở khổ đọc 700 px: 7.655 trên 15.227 bảng quá khổ, trong đó 4.931 bảng hỏng nặng (hàng cao hơn 8 dòng, hoặc từ
+năm cột mà có ô quá 160 chữ cái). Đo trong Obsidian 1.15.1: Trang «Chuyên khoa · Hô hấp» có 38 trên 55 bảng
 như vậy, hàng cao tới 35 dòng. Bảng 125 câu hỏi ở trang «Khoảng trống» rộng 1.057 px. Mỗi khuyến cáo ở trang vấn đề là một bảng hai cột khoảng 20 hàng.
 
 **Nguyên nhân.** Bộ sinh chọn bảng vì dữ liệu có nhiều trường, không vì người đọc cần so theo cột. Các chốt cũ kiểm số cột và chữ cắt giữa từ,
@@ -22,7 +23,7 @@ thành thẻ, tên đứng trước, mỗi ý một dòng có nhãn. Một khuy�
 **Nguyên nhân.** Chữ nằm ở DATA của dashboard: khi trích khuyến cáo, câu gốc được chép thẳng vào `effectText` và `gradeSource`. Đổi khuôn trang không chữa được.
 Cổng liêm chính đọc nguồn và mức, không đọc ngôn ngữ.
 
-**Đã sửa ở nguồn.** Dịch 385 chỗ ở 82 dashboard hiện hành. Số liệu, chiều, độ mạnh và mức chứng cứ giữ nguyên: so số từng câu, so kết luận «khuyến cáo mạnh»
+**Đã sửa ở nguồn.** Dịch 385 chỗ ở 78 dashboard hiện hành. Số liệu, chiều, độ mạnh và mức chứng cứ giữ nguyên: so số từng câu, so kết luận «khuyến cáo mạnh»
 bằng hàm của cổng, so từng trường DATA trước và sau, chạy cổng hai bản cho kết quả y hệt. Câu gốc lưu ở `meta.nhatKyBienSoan`.
 Hai câu ở hai dashboard đã có thẻ trong sổ cái chưa đổi: sửa đè tệp cũ làm lượt nạp nối tiếp so ba bên thành xung đột, nên hai câu đó vào bản mang ngày mới.
 

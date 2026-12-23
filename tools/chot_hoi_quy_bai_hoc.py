@@ -7862,8 +7862,8 @@ def bh194_so_tra_noi_khi_cham_hon_dashboard():
 
 
 def bh197_vault_bang_hay_the():
-    """23/12 — bác sĩ, kèm ảnh bảng bảy cột mỗi cột vài chữ: «Trình bày trong Obsidian không phù hợp chút nào». Đo trong Obsidian thật: 4.931
-    bảng nhét câu dài vào cột hẹp (hàng cao tới 35 dòng, bảng rộng 1.057 px trên khổ đọc 700 px). Bộ sinh chọn bảng vì dữ liệu có nhiều
+    """23/12 — bác sĩ, kèm ảnh bảng bảy cột mỗi cột vài chữ: «Trình bày trong Obsidian không phù hợp chút nào». Ước tính cả vault:
+    7.655 trên 15.227 bảng quá khổ đọc (đo trong Obsidian thật: hàng cao tới 35 dòng, bảng rộng 1.057 px trên khổ đọc 700 px). Bộ sinh chọn bảng vì dữ liệu có nhiều
     trường, không vì người đọc cần so theo cột. Vá: `obsidian_trinh_bay.py` đo từng bảng ở khổ đọc, cửa ra cuối `dung_ban_sao` đổi bảng quá
     khổ thành thẻ. Kiểm HÀNH VI: đổi đủ, không rơi chữ, không gãy liên kết, bảng ngắn và phần đầu YAML giữ nguyên, chạy lại không đổi."""
     tb = _nap(REPO / "tools/obsidian_trinh_bay.py", "_bh197_tb")
