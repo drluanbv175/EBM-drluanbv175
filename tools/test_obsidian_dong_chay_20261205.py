@@ -232,10 +232,14 @@ def _mc(i, **kw):
     return D.muc_tu_dashboard(it, i, "da-kiem-con-han")
 
 
-def _bang_manh(cd):
-    """(hàng tiêu đề, các hàng dữ liệu) của bảng độ mạnh; mỗi hàng là danh sách ô."""
-    o = [[x.strip() for x in re.split(r"(?<!\\)\|", d)[1:-1]] for d in D.muc_chu_de(cd) if d.startswith("| ")]
-    return o[0], o[1:]
+def _the_manh(cd):
+    """[(tên khuyến cáo, {nhãn: chữ})] của các thẻ độ mạnh; khuôn 23/12/2026: mỗi khuyến cáo một thẻ đánh số, không còn bảng bốn cột câu dài."""
+    ra, L = [], D.muc_chu_de(cd)
+    assert not [d for d in L if d.startswith("|")]
+    moc = [i for i, d in enumerate(L) if re.match(r"\d+\. ", d)]
+    for i, k in zip(moc, moc[1:] + [len(L)]):
+        ra.append((L[i], D.DG.TBO.doc_y(L[i + 1:k])))
+    return ra
 
 
 def _bo():
@@ -375,9 +379,10 @@ def test_muc_chu_de_noi_do_manh_bang_cau_khong_bang_so_dem():
     assert L[0] == "## %s" % D.TEN_MUC
     assert ("3 trong 4 khuyến cáo của chủ đề nên áp dụng ngay: 1 có chứng cứ mức cao hoặc trung bình; 1 dựa trên khuyến cáo mạnh, nhãn thuốc "
             "hoặc tiêu chuẩn chính thức (nguồn không chấm độ chắc chắn theo GRADE); 1 vẫn được khuyên làm dù chứng cứ thấp.") in t
-    dau, hang = _bang_manh(a)
-    assert dau == ["Nên áp dụng", "Chứng cứ đứng sau", "Lợi ích đo được", "Khi dùng cần nhớ"]
-    assert [re.search(r"ITEM-\d\d", h[0]).group() for h in hang] == ["ITEM-02", "ITEM-03", "ITEM-01"], "chứng cứ mạnh hơn đứng trước"
+    the = _the_manh(a)
+    assert all(list(y) == ["Chứng cứ đứng sau", "Lợi ích đo được", "Khi dùng cần nhớ"] for _, y in the)
+    assert [re.search(r"ITEM-\d\d", ten).group() for ten, _ in the] == ["ITEM-02", "ITEM-03", "ITEM-01"], "chứng cứ mạnh hơn đứng trước"
+    hang = [[ten, *y.values()] for ten, y in the]
     assert "Khuyến cáo số 2" in hang[0][0] and "NNT 20 trong 3 năm" in hang[0][2]
     assert hang[2][3].startswith("Theo dõi kali máu.") and "Chứng cứ thấp: theo dõi đáp ứng, sẵn sàng đổi." in hang[2][3], "an toàn đứng trước"
     assert hang[0][3] == "Hồ sơ chưa ghi điều cần thận trọng.", "thiếu thì nói thiếu, không để ô trống"
@@ -389,13 +394,12 @@ def test_muc_chu_de_noi_do_manh_bang_cau_khong_bang_so_dem():
 
 def test_muc_chu_de_cot_khong_co_gi_de_noi_thi_bo_va_noi_mot_cau():
     a = _cd("A_20261101", [_mc(1, effectText=""), _mc(2, effectText="")])
-    dau, hang = _bang_manh(a)
-    assert dau == ["Nên áp dụng", "Chứng cứ đứng sau"] and all(len(h) == 2 for h in hang)
+    assert _the_manh(a) and all(list(y) == ["Chứng cứ đứng sau"] for _, y in _the_manh(a))
     t = "\n".join(D.muc_chu_de(a))
     assert "Hồ sơ chưa ghi con số lợi ích và điều cần thận trọng khi dùng của các khuyến cáo này; đọc nguồn trước khi nói với người bệnh." in t
     assert "cả 2 đều có chứng cứ mức cao hoặc trung bình" in t
     b = _cd("A_20261101", [_mc(1, effectText="NNT 20"), _mc(2, effectText="")])
-    assert _bang_manh(b)[0] == ["Nên áp dụng", "Chứng cứ đứng sau", "Lợi ích đo được"], "một mục có số thì giữ cột lợi ích"
+    assert all(list(y) == ["Chứng cứ đứng sau", "Lợi ích đo được"] for _, y in _the_manh(b)), "một mục có số thì mọi thẻ giữ dòng lợi ích"
     assert "Hồ sơ chưa ghi điều cần thận trọng khi dùng của các khuyến cáo này" in "\n".join(D.muc_chu_de(b))
 
 
@@ -409,7 +413,7 @@ def test_muc_chu_de_khong_co_gi_de_ap_dung_thi_noi_thang():
 def test_muc_chu_de_qua_dai_thi_noi_ro_con_khuyen_cao_nao():
     n = D.TRAN_BANG_MANH + 2
     a = _cd("A_20261101", [_mc(i) for i in range(1, n + 1)])
-    assert len(_bang_manh(a)[1]) == D.TRAN_BANG_MANH
+    assert len(_the_manh(a)) == D.TRAN_BANG_MANH
     con = next(d for d in D.muc_chu_de(a) if d.startswith("Còn "))
     assert con.startswith("Còn 2 khuyến cáo nên áp dụng khác: ") and "ITEM-%02d" % (n - 1) in con and "ITEM-%02d" % n in con
 

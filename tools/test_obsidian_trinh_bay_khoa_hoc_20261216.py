@@ -243,9 +243,9 @@ def test_moi_lien_ket_neo_khoi_co_dich_that(trang):
 def test_lien_quan_truc_tiep_truoc_va_nhan_qua_tai_lieu_trong_nhom(trang):
     th = trang["%s/%s.md" % (CK.THU_MUC_CON, CK.ten_trang_ck("Thận"))]
     kt = th.split("## 3. Câu hỏi lâm sàng chưa có lời giải chắc chắn", 1)[1].split("## 4.", 1)[0]
-    assert "(qua tài liệu trong nhóm)<br>PMID 222" in kt
+    assert "(qua tài liệu trong nhóm) · **Nguồn:** PMID 222" in kt
     assert kt.index("PMID 666") < kt.index("PMID 222"), "mục của tổng hợp chính đứng trước mục chỉ nối qua một tài liệu"
-    hang = next(d for d in kt.split("\n") if "PMID 666" in d)
+    hang = next(d for d in kt.split("\n\n") if "PMID 666" in d)
     assert "Độ chắc chắn rất thấp: kết quả thật có thể khác nhiều" in hang and "Áp dụng theo khuyến cáo và theo dõi đáp ứng." in hang, \
         "nói vì sao chưa chắc và lúc này làm gì, không chỉ gọi tên mức chứng cứ"
 
@@ -269,24 +269,28 @@ def test_trang_tong_ten_chuyen_khoa_doc_duoc(trang):
 
 
 # ───────────────────────────── lớp khoảng trống ─────────────────────────────
-def test_bang_cho_chua_chac_moi_noi_cung_bon_o_va_doc_duoc_khong_can_tra_ma(trang):
-    """Bác sĩ 22/12/2026: «Cách trình bày vấn đề trên đọc cũng không hiểu và tư duy được». Mọi bảng chỗ chưa chắc dùng cùng bốn ô, ô nào
-    cũng có chữ, không mã biểu tượng, không điểm hạng, không tên tệp."""
+def test_the_cho_chua_chac_moi_noi_cung_bon_y_va_doc_duoc_khong_can_tra_ma(trang):
+    """Bác sĩ 22/12/2026: «Cách trình bày vấn đề trên đọc cũng không hiểu và tư duy được»; 23/12/2026: «Trình bày trong Obsidian không phù hợp
+    chút nào». Mọi nơi nêu chỗ chưa chắc dùng cùng một thẻ bốn ý, ý nào cũng có chữ, không mã biểu tượng, không điểm hạng, không tên tệp."""
     kts = KT.gom_khoang_trong(T.CHU_DE, {}, None)
     bieu = {KT.LOAI[x][0] for x in KT.THU_TU_LOAI}
     noi = {"tong_quan": KT.trang_tong_quan(T.CHU_DE, kts)}
     noi.update({rel: _than(v) for rel, v in trang.items()})
     dem = 0
     for ten, L in noi.items():
-        for b in _bang(L):
-            cot = [x.strip() for x in re.split(r"(?<!\\)\|", b[0].strip().strip("|"))]
-            if KT.DG.HANG_BANG[0] not in cot:
+        assert not [b for b in _bang(L) if KT.DG.HANG_BANG[1] in b[0]], "%s: câu dài lại nằm trong bảng" % ten
+        for i, d in enumerate(L):
+            m = re.match(r"\d+\. \*\*(.+\?)\*\*", d)
+            if not m:
                 continue
-            i = cot.index(KT.DG.HANG_BANG[0])
-            assert tuple(cot[i:i + 4]) == KT.DG.HANG_BANG and len(cot) <= 7, "%s: %s" % (ten, b[0])
-            for d in b[2:]:
-                o = [x.strip() for x in re.split(r"(?<!\\)\|", d.strip().strip("|"))][i:i + 4]
-                assert all(o) and o[0].endswith("?"), "%s: ô trống hoặc không phải câu hỏi — %s" % (ten, d)
-                assert not bieu & set("".join(o)) and not re.search(r"WebDashboard|\d+ điểm|CẦN BỔ SUNG", d), "%s: %s" % (ten, d)
-                dem += 1
-    assert dem >= 6, "phép kiểm phải chạm tới các bảng thật (%d dòng)" % dem
+            than = []
+            for x in L[i + 1:]:
+                if not x.startswith("    "):
+                    break
+                than.append(x)
+            y = KT.DG.TBO.doc_y(than)
+            assert tuple(list(y)[:3]) == KT.DG.HANG_BANG[1:4] and all(y.values()), "%s: %s thiếu ý" % (ten, d)
+            chu = "".join([d, *(y[k] for k in KT.DG.HANG_BANG[1:4])])
+            assert not bieu & set(chu) and not re.search(r"WebDashboard|\d+ điểm|CẦN BỔ SUNG", chu), "%s: %s" % (ten, d)
+            dem += 1
+    assert dem >= 6, "phép kiểm phải chạm tới các thẻ thật (%d thẻ)" % dem

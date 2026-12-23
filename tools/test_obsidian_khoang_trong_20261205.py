@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import datetime as dt
 import importlib.util
+import re
 import json
 import random
 import sys
@@ -213,7 +214,10 @@ def test_trang_tong_quan_nghia_khi_kham_va_nhom_bang_ten_benh():
     assert "| Nên làm, chứng cứ đủ chắc | Làm thường quy khi người bệnh giống nhóm đã được nghiên cứu. | 1 |" in t
     assert "| Chưa đủ để đổi cách làm | Giữ cách làm hiện nay. | 1 |" in t and "| Đủ chắc là không nên đổi | Không làm thường quy. | 1 |" in t
     assert "Chưa ngã ngũ" not in t, "tình trạng không có khuyến cáo nào thì không có hàng/cột rỗng"
-    assert "| # | %s | Chủ đề và nguồn |" % " | ".join(KT.DG.HANG_BANG) in t
+    # 23/12/2026: bảng sáu cột câu dài (rộng 1.057 px, hàng cao 35 dòng) ⇒ mỗi câu hỏi một thẻ đủ bốn ý
+    for d in re.findall(r"(?m)^\d+\. \*\*.+(?:\n    .+)*", t):
+        assert list(KT.DG.TBO.doc_y([x for x in d.split("\n")[1:] if not x.startswith("    - **%s" % "Chủ đề")])) == list(KT.DG.HANG_BANG[1:]), d
+    assert len(re.findall(r"(?m)^\d+\. \*\*[^\n]+\?\*\*$", t)) == 2 and "**Chủ đề:** [[" in t
 
 
 def test_khung_de_xuat_theo_thiet_ke_va_loai():
