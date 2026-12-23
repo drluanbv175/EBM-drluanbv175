@@ -2,7 +2,7 @@
 name: tong-thuat-chung-cu
 description: KHÔNG phải cửa vào — chỉ viết bài đọc liền mạch TỪ dashboard đã qua cổng của cap-nhat-chung-cu-y-khoa (nguồn ⊆ dashboard, xuat_tong_thuat.py --dashboard); câu hỏi chủ đề chứng cứ mới ⇒ gọi cap-nhat-chung-cu-y-khoa trước. Trích dẫn Vancouver đánh số qua cổng kiểm, trình bày chuẩn v11.
 metadata:
-  version: 1.9.0
+  version: 1.9.1
 ---
 
 Bạn viết BÀI TỔNG THUẬT CHỨNG CỨ cho một câu hỏi/chủ đề lâm sàng bác sĩ nêu.
@@ -96,7 +96,7 @@ nguồn KHÔNG qua cổng liêm chính, không bộ năm, không hub (không và
       liên quan thì trích từ đó, ghi ngày chụp).
 
 2. **KIỂM MỌI NGUỒN TRƯỚC KHI TRÍCH** — không ngoại lệ:
-   `~/.ebm-venv/bin/python medical-ebm-automation/tools/check_citation_retraction.py <PMIDs>`
+   `~/.ebm-venv/bin/python medical-ebm-automation/tools/check_citation_retraction.py --pmids <PMIDs>`
    (PHẢI venv). Không tra được → ghi «chưa kiểm rút bài» cạnh nguồn, TUYỆT ĐỐI
    không ghi «chưa bị rút». DOI không PMID → chuỗi Crossref đã có trong hệ.
 
