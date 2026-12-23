@@ -7998,6 +7998,49 @@ def bh197_vault_bang_hay_the():
     return True, "bảng quá khổ ⇒ thẻ, đủ chữ, đủ liên kết · bảng ngắn, YAML nguyên · luỹ đẳng · cửa ra còn nối"
 
 
+def bh198_mo_viet_tat_dung_nghia():
+    """23/12 — thay hàng loạt 16.383 chữ viết tắt trên 169 bảng chỉ nhìn CHỮ, không nhìn câu: «XẢY RA» thành «XẢY viêm khớp dạng thấp», phân loại
+    CGA của KDIGO thành «đánh giá lão khoa toàn diện» ở mục Áp dụng, «EF» lặp cụm, mở dở «mức chứng cứ/GoR»; mọi cổng xanh, lan sang Obsidian.
+    Kiểm HÀNH VI: từng loại phải bị bắt, câu đúng nghĩa của cùng chữ viết tắt phải im, và bộ năm THẬT phải dừng mã 3 trước bước ②."""
+    import json as _j
+    import os as _os
+    import subprocess as _sp
+    import tempfile as _t
+    k = _nap(REPO / "tools/kiem_viet_tat_da_nghia.py", "_bh198_k")
+    for cau in ("Thuốc sinh học dùng cho viêm khớp dạng thấp kháng trị.", "Đánh giá lão khoa toàn diện cho người suy yếu từ 75 tuổi.",
+                "Suy tim phân suất tống máu giảm, phân suất tống máu dưới 40%.", "Khuyến cáo mạnh, mức chứng cứ cao.",
+                "Uống 10 mg mỗi sáng, 10 mg mỗi tối."):
+        if k.soi(cau):
+            return False, "câu đúng bị báo: %s" % k.soi(cau)
+    sai = {"V1": ("Biến cố XẢY viêm khớp dạng thấp NHIỀU HƠN ở nhóm thuốc.",
+                  "Phân tầng bằng hệ phân loại đánh giá lão khoa toàn diện của KDIGO."),
+           "V2": ("Suy tim phân suất tống máu giảm phân suất tống máu <50%.", "Giảm biến cố tim mạch nặng biến cố tim mạch nặng ở nhóm thuốc."),
+           "V3": ("Nguồn không nêu mức chứng cứ/GoR.", "Nền tảng là hướng dẫn-strong-rec.")}
+    for ma, ds in sai.items():
+        for cau in ds:
+            if ma not in {x[0] for x in k.soi(cau)}:
+                return False, "không bắt được %s: %s" % (ma, cau)
+    it = {"id": "ITEM-01", "title": "Aspirin sau nhồi máu cơ tim", "effectText": sai["V1"][0], "action": "Dùng aspirin liều thấp lâu dài.",
+          "safety": "Chảy máu tiêu hoá", "decision": "apply", "gradeLevel": "high", "pmid": "111"}
+    data = {"meta": {"title": "Thử"}, "summary": {"conclusion": "x"}, "items": [it], "etd": {"desirable": "a", "undesirable": "b"}}
+    with _t.TemporaryDirectory() as tam:
+        dash = Path(tam) / "WebDashboard_EBM_VanDeCuThe_Thu_20260101.html"
+        dash.write_text("<script>const DATA = %s;</script>" % _j.dumps(data, ensure_ascii=False), encoding="utf-8")
+        lenh = ("import sys; sys.path.insert(0, %r); import xuat_goi_cap_nhat as x\n"
+                "x._chay_cong = lambda *a, **k: (None, False, 0)\n"
+                "goc = x.run\n"
+                "def run(cmd, *a, **k):\n"
+                "    if str(cmd[1]).endswith('kiem_trinh_bay_dashboard.py'): return 0, 'Tổng: 0'\n"
+                "    if not str(cmd[1]).endswith('kiem_viet_tat_da_nghia.py'): print('LOT', cmd[1]); sys.exit(9)\n"
+                "    return goc(cmd, *a, **k)\n"
+                "x.run = run; sys.argv = ['x', %r]; sys.exit(x.main())" % (str(REPO / "tools"), str(dash)))
+        r = _sp.run([sys.executable, "-B", "-c", lenh], capture_output=True, text=True, encoding="utf-8", timeout=120,
+                    env={**_os.environ, "PYTHONIOENCODING": "utf-8"})
+        if r.returncode != 3 or "mở sai nghĩa" not in r.stdout or "LOT" in r.stdout:
+            return False, "bộ năm không dừng ở chốt chữ viết tắt (mã %s): %s" % (r.returncode, (r.stdout + r.stderr)[-200:])
+    return True, "3 loại mở sai đều bị bắt · câu đúng nghĩa im · bộ năm dừng mã 3 trước khi sinh tệp"
+
+
 def bh199_nhip_chung_cu_thong_nhat_va_phu_het():
     """23/12 — bác sĩ: «Hãy đảm bảo việc cập nhật rà soát và bổ sung tất cả các vấn đề … Các tác vụ tuần và các tác vụ liên quan về cập nhật
     chứng cứ luôn phải thống nhất với tác vụ tháng». Đo hôm đó: tác vụ tuần không có bước ba nơi; chủ đề giám sát ngoài thư mục EndNote không
@@ -13542,6 +13585,7 @@ BAI_HOC = [
      "tên không dấu và có trần (1.447 bản lưu làm OneDrive ngừng đồng bộ 23/12)", bh200_obsidian_hai_luot_ghi_chen_nhau),
     ("BH196", "23/12", "Bảng chứng cứ đọc phải HIỂU: nhãn «[CẦN …]» thay chỗ kết quả, câu «trên 1.000 người» ngược thêm/bớt, trỏ mục không có, mất hàng «Lợi ích/Tác hại» vì sai tên ô ⇒ bộ năm dừng mã 3 trước khi sinh tệp (rà 183 bảng 23/12)", bh196_bang_chung_cu_doc_phai_hieu),
     ("BH197", "23/12", "Vault Obsidian: bảng chỉ cho dữ liệu ngắn so được theo cột; bảng nhét câu dài vào cột hẹp thì cửa ra đổi thành thẻ, không rơi chữ, không gãy liên kết", bh197_vault_bang_hay_the),
+    ("BH198", "23/12", "Mở chữ viết tắt phải đúng nghĩa của CÂU: «XẢY RA» thành «viêm khớp dạng thấp», phân loại CGA của KDIGO thành «đánh giá lão khoa toàn diện», lặp cụm, mở dở ⇒ bộ năm dừng mã 3 trước khi sinh tệp (đo 190 bảng 23/12: 0 báo nhầm)", bh198_mo_viet_tat_dung_nghia),
     ("BH199", "23/12", "Ba tác vụ chứng cứ (tuần, tháng, rút bài) theo MỘT chuẩn và phủ HẾT: tuần có bước ba nơi như tháng, lượt quét để lại bản tuần trước khi con trỏ tiến, chủ đề chưa quét đi đầu kể cả khi không có thư mục EndNote, sổ từng vấn đề không đọc ⚪ thành đủ", bh199_nhip_chung_cu_thong_nhat_va_phu_het),
     ("BH165", "19/10", "Bước ⑧ EndNote đếm lại thư viện sau lệnh nhập (nhập im lặng ⇒ NHẬP HỤT, mã 2, dọn PDF mồ côi); build_library/make_derivatives ghi CẠNH dashboard, không theo thư mục đang đứng", bh165_nhap_endnote_dem_that_va_cong_cu_neo_dashboard),
     ("BH189", "14/12", "Cờ «EndNote KẸT GHI» chỉ do backend THẬT ghi/xoá (chốt BH165 ngoài pytest dùng EndNote giả nhập im lặng ⇒ ghi «kẹt ghi» vào ~/.ebm-endnote-ket-ghi.json lúc 20:05/20:29 ⇒ hòm việc 🔴, cửa ghi chặn ghi thật, BH169 đỏ theo; EndNote giả nhập được sẽ xoá cờ thật): điểm báo gác la_backend_that, lượt chốt cách ly tệp cờ", bh189_ket_ghi_endnote_chi_do_backend_that),

@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.69.0 — 2026-12-23 (chốt chữ viết tắt nhiều nghĩa ①-quater — BH198)
+
+Lượt thay hàng loạt 16.383 chữ viết tắt cho ra câu sai y khoa mà mọi cổng vẫn xanh. Thêm một dòng vào khối «Chốt TRÌNH BÀY»: viết đầy đủ theo nghĩa của câu; bộ năm dừng mã 3 khi mở sai nghĩa, lặp cụm hoặc mở dở. Công cụ ở repo (`tools/kiem_viet_tat_da_nghia.py`), công cụ của skill không đổi.
+
 ## v1.68.0 — 2026-12-23 (C8: câu tiếng Anh trong ô người khám đọc)
 
 Bác sĩ 23/12/2026, kèm ảnh thẻ khuyến cáo có câu «We recommend the use of pirfenidone…»: «Trình bày lỗi ngôn ngữ». Khi trích khuyến cáo, câu gốc được chép thẳng vào `effectText` và `gradeSource`. Chốt ①-ter thêm cảnh báo C8, SKILL.md thêm cách viết: dịch, giữ chiều, độ mạnh, mức và số; câu gốc để ở `references`. Công cụ ở repo (`tools/kiem_trinh_bay_dashboard.py`), công cụ của skill không đổi.
