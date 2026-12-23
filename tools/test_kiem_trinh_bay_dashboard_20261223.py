@@ -249,11 +249,11 @@ THO = ("Tính trên 1.000 người (52 tuần), biến cố nặng: 112 ở nhó
                                      (" Tính trên 1.000 người (52 tuần), đợt cấp: 44 ở nhóm A so với 64 ở nhóm B, tức bớt 20 người. HR 0,63 (0,48–0,82).", False)])
 def test_c8_so_tho_trai_hieu_so_cua_bai(sau, bao):
     """23/12/2026: KRONOS/ETHOS ghi «không khác» cạnh HR 0,8 (0,67–0,95). Hiệu số của câu KHÁC thì không tính."""
-    assert ("C8" in _ma(K.kiem(_bang(_muc(effectText=THO + sau))), "canh_bao")) is bao
+    assert ("C9" in _ma(K.kiem(_bang(_muc(effectText=THO + sau))), "canh_bao")) is bao
 
 
 @pytest.mark.parametrize("effect,bao", [({"measure": "Chênh nguy cơ /10.000", "hr": 3.0, "lo": 0.4, "hi": 5.7, "scale": "difference"}, True),
                                         ({"measure": "Chênh nguy cơ /10.000", "hr": 3.0, "lo": -0.4, "hi": 5.7, "scale": "difference"}, False),
                                         ({"measure": "MD HbA1c (%)", "hr": -0.2, "lo": -0.33, "hi": -0.07, "scale": "difference"}, False)])
 def test_c8_so_tho_trai_chenh_nguy_co_o_o_effect(effect, bao):
-    assert ("C8" in _ma(K.kiem(_bang(_muc(effectText=THO, effect=effect))), "canh_bao")) is bao
+    assert ("C9" in _ma(K.kiem(_bang(_muc(effectText=THO, effect=effect))), "canh_bao")) is bao

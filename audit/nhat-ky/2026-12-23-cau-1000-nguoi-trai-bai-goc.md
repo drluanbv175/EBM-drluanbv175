@@ -10,10 +10,10 @@ chỉnh, có trọng số hoặc có tính thời gian theo dõi của bài.
 **Đã sửa.** Dùng số tuyệt đối đã hiệu chỉnh của bài khi bài có (GLP-1; thuốc ức chế bơm proton và bệnh thận mạn, ARIC);
 bài không có thì ghi rõ đây là số ca thô và nêu kết luận theo hiệu số của bài.
 
-**Khoá.** Luật C8 ở `tools/kiem_trinh_bay_dashboard.py` (cảnh báo, chạy trong bộ năm). Kho 194 bảng sau sửa: 0 chỗ C8.
+**Khoá.** Luật C9 ở `tools/kiem_trinh_bay_dashboard.py` (cảnh báo, chạy trong bộ năm). Kho 194 bảng sau sửa: 0 chỗ C9.
 Luật C4 thôi báo nhầm câu mở đầu «Nhóm A: …», «Nhóm nguy cơ cao: …» vì đó đã là việc cần làm.
 
-**Giới hạn.** C8 chỉ thấy khi hiệu số đứng cùng câu hoặc ở ô `effect` dạng chênh nguy cơ. Hiệu số nằm ở câu khác thì phải đọc tay;
+**Giới hạn.** C9 chỉ thấy khi hiệu số đứng cùng câu hoặc ở ô `effect` dạng chênh nguy cơ. Hiệu số nằm ở câu khác thì phải đọc tay;
 23/12 đã đọc tay 23 mục nghi, 5 mục sai, 18 mục đúng vì hai câu nói hai kết cục khác nhau.
 
 Cần bác sĩ kiểm chứng.

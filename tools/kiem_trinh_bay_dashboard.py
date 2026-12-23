@@ -18,7 +18,7 @@ HAI MỨC, đo trên mọi bảng hiện hành trước khi đặt mức:
   CẢNH BÁO (mã 1, vẫn xuất) — đọc khó hoặc chưa đủ:
     C1 chữ nội bộ của máy   C2 ghi «chưa đọc toàn văn» dù kho đã có   C3 tiêu đề quá dài hoặc VIẾT HOA   C4 ô việc cần làm chỉ chép kết quả
     C5 ngoặc lệch           C6 mục «Áp dụng ngay» thiếu ô an toàn     C7 độ mạnh khuyến cáo viết thành câu (màn hình chỉ hiện «Có điều kiện»)
-    C8 câu trên 1.000 người (số ca thô) nói «không khác» trong khi hiệu số của bài nói có khác
+    C9 câu trên 1.000 người (số ca thô) nói «không khác» trong khi hiệu số của bài nói có khác
 
 KHÔNG đọc: danh mục tài liệu tham khảo, chiến lược tìm, nhật ký biên soạn (giữ nguyên văn). Nhật ký lượt tìm ở thẻ «Chuẩn & chất lượng»
 (`currency`, `sourceVerification`, `gates`, `appraisal`) là hồ sơ truy vết ⇒ chỉ soát T1–T3, không soát chữ nội bộ. KHÔNG đổi chữ nào, KHÔNG phán đúng sai y khoa.
@@ -236,7 +236,7 @@ def kiem(data: dict, *, co_toan_van: Callable[[str], bool] | None = None) -> dic
             cb.append(("C4", ma, "action", str(it["action"])[:90]))
         t = tho_trai_bai(it)
         if t:
-            cb.append(("C8", ma, "effectText", t))
+            cb.append(("C9", ma, "effectText", t))
         if it.get("decision") == "apply" and not str(it.get("safety") or "").strip():
             cb.append(("C6", ma, "safety", td[:80]))
         pmid = str(it.get("pmid") or "").strip()
@@ -265,7 +265,7 @@ CACH_SUA = {
     "T7": "đổi tên ô thành `desirable`, `undesirable`",
     "C1": "thay bằng lời người khám hiểu", "C2": "đọc toàn văn trong kho rồi viết lại câu", "C3": "viết gọn, bỏ chữ hoa",
     "C4": "viết việc cần làm: làm gì, cho ai, theo dõi gì", "C5": "đóng ngoặc", "C6": "ghi hại chính, chống chỉ định, điều phải theo dõi; câu theo nhãn thuốc: `python3 tools/o_an_toan_thuoc.py <bảng>`",
-    "C8": "câu trên 1.000 người tính từ số ca thô trái với hiệu số của bài: dùng số đã hiệu chỉnh của bài, hoặc nói rõ đây là số thô",
+    "C9": "câu trên 1.000 người tính từ số ca thô trái với hiệu số của bài: dùng số đã hiệu chỉnh của bài, hoặc nói rõ đây là số thô",
     "C7": "để `strong` hoặc `conditional`, phần giải thích chuyển vào `recommendation`",
 }
 
