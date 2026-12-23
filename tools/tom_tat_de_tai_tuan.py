@@ -243,7 +243,7 @@ def dung_md(kq: list[dict], luc: dt.datetime, canh_bao: str | None, hom_nay: dt.
     d = [f"## Tóm tắt đề tài tuần — {vn(hom_nay)}", "",
          f"Trạng thái cổng đo lúc {luc.strftime('%d/%m/%Y %H:%M')} (giờ Việt Nam)."]
     if canh_bao:
-        d.append(f"⚪ Chưa đo được tuần này: {canh_bao}; bảng dưới là số cũ.")
+        d.append(f"⚪ Chưa đo lại: {canh_bao}; bảng dưới là số cũ.")
     for x in kq:
         qua = sum((h["han"] - hom_nay).days < 0 for h in x["han_gan"])
         d += ["", f"### {x['ma']}", "",

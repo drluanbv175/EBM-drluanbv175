@@ -3362,7 +3362,7 @@ def giac_quan_cong_chan(goc_mea: Path | None = None, giay: int = 180) -> list[tu
     return viec
 
 
-# Lượt governor cũ quá ngần này ngày ⇒ ⚪ (mặc định; hiến chương `nhip.luot_tuan.toi_da_ngay` đọc được thì dùng số đó).
+# Lượt governor cũ quá ngần này ngày ⇒ ⚪ (mặc định; hiến chương `nhip.khi_co_van_de.toi_da_ngay` đọc được thì dùng số đó).
 NGAY_GOVERNOR_CU = 8
 SCHEMA_LUOT_GOVERNOR = "ebm.governor_luot/1"
 
@@ -3413,7 +3413,7 @@ def _qms_doi_sau(goc_mea: Path, ma: str, luc: dt.datetime) -> str | None:
     return f"qms/{moi[1]} ({giu})"
 
 
-# Trình thông dịch cho lệnh gợi ý governor: venv có `cryptography` (SKILL ebm-governor-nghien-cuu-tuan dùng đúng lệnh này).
+# Trình thông dịch cho lệnh gợi ý governor: venv có `cryptography` (`governor_khi_co_van_de.py` chạy cùng lệnh này).
 PY_VENV_GOVERNOR = "~/.ebm-venv/bin/python"
 
 # 05/12/2026 (kiểm toán, việc N1): ba lớp hệ thống của governor (kiểm chứng · giám sát agent · quy chuẩn) đo SỐNG qua
@@ -3497,7 +3497,7 @@ def giac_quan_governor_nghien_cuu(goc_mea: Path | None = None, bay_gio: dt.datet
     "Research Governor Agent" làm trung tâm điều phối toàn bộ 10 cổng.Agent này sẽ thay tôi chịu trách nhiều điều phối
     cả hệ thống nghiên cứu.»
 
-    Chỉ ĐỌC `medical-ebm-automation/state/governor/luot-gan-nhat.json` do tác vụ lịch `ebm-governor-nghien-cuu-tuan` ghi
+    Chỉ ĐỌC `medical-ebm-automation/state/governor/luot-gan-nhat.json` do `tools/governor_khi_co_van_de.py` ghi khi có dấu hiệu
     (lượt chạy vài phút — không chạy lại ở đây). Mỗi đề tài gộp thành ít dòng để hòm việc ≤ 12 dòng vẫn đọc được:
       - vỡ khoá ⇒ 🤖 ưu tiên 1, mỗi mục một dòng (bước đã khoá mà căn cứ đổi — hệ thay bằng phiên bản mới qua
         CAPA theo P-13; 05/12/2026: trước ghi 👤 «quyền bác sĩ», trái danh mục thẩm quyền đóng NTD-01);
@@ -3515,7 +3515,7 @@ def giac_quan_governor_nghien_cuu(goc_mea: Path | None = None, bay_gio: dt.datet
     nhan = ["", "Research Governor lượt tuần"]
     goc_mea = goc_mea or _GOC_MEA
     # venv, KHÔNG python3 hệ thống: thiếu `cryptography` ⇒ chữ ký sổ cái không kiểm được, số đo cổng lệch (03/12/2026 —
-    # lượt chạy theo gợi ý cũ ghi đè lượt đúng: C1a 74,7 thay vì 83,3, 2 «cổng chặn» giả). Cùng lệnh với SKILL tác vụ lịch.
+    # lượt chạy theo gợi ý cũ ghi đè lượt đúng: C1a 74,7 thay vì 83,3, 2 «cổng chặn» giả). Cùng lệnh với `governor_khi_co_van_de.py`.
     lenh_luot = f"{PY_VENV_GOVERNOR} medical-ebm-automation/tools/governor_nghien_cuu.py luot --ghi"
     # 05/12/2026 (N1): ba lớp hệ thống đo SỐNG — độc lập với lượt tuần, nên vẫn báo khi lượt tuần vắng/cũ/hỏng.
     song = lop_he_governor_song(goc_mea)
@@ -3538,7 +3538,7 @@ def giac_quan_governor_nghien_cuu(goc_mea: Path | None = None, bay_gio: dt.datet
     try:
         kq = json.loads((goc_mea / "state" / "governor" / "luot-gan-nhat.json").read_text(encoding="utf-8"))
     except OSError:
-        _ghi_chet(nhan, "chưa có lượt governor nào được lưu — tác vụ lịch ebm-governor-nghien-cuu-tuan chưa chạy")
+        _ghi_chet(nhan, "chưa có lượt governor nào được lưu — chạy: python3 tools/governor_khi_co_van_de.py --chay")
         return viec_song
     except ValueError:
         _ghi_chet(nhan, "tệp lượt governor hỏng")
@@ -3549,7 +3549,7 @@ def giac_quan_governor_nghien_cuu(goc_mea: Path | None = None, bay_gio: dt.datet
     toi_da = NGAY_GOVERNOR_CU
     try:
         hc = json.loads((goc_mea / "config" / "research_governor.json").read_text(encoding="utf-8"))
-        v = hc["nhip"]["luot_tuan"]["toi_da_ngay"]
+        v = hc["nhip"]["khi_co_van_de"]["toi_da_ngay"]
         if isinstance(v, int) and not isinstance(v, bool) and v > 0:
             toi_da = v
     except (OSError, ValueError, KeyError, TypeError):
@@ -3563,7 +3563,7 @@ def giac_quan_governor_nghien_cuu(goc_mea: Path | None = None, bay_gio: dt.datet
         tuoi = None
     if tuoi is None or tuoi > toi_da:
         moc = "không đọc được mốc" if tuoi is None else f"cũ {tuoi:.1f} ngày"
-        _CHUA_DO.append(f"Research Governor: lượt gần nhất {moc} (hạn {toi_da} ngày) — chưa đo được tuần này; "
+        _CHUA_DO.append(f"Research Governor: lượt gần nhất {moc} (hạn {toi_da} ngày) — chưa đo lại; "
                         f"chạy: {lenh_luot}")
         return viec_song
 
