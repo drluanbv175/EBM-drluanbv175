@@ -385,7 +385,7 @@ def _bases(vault: Path) -> dict[str, str]:
 def test_lan_dau_sinh_du_tep_base_vao_manifest_va_giong_ban_chuan(vault_goc):
     vault, _ = vault_goc
     chuan = X.khung_nhin_bases()
-    assert len(chuan) == 4
+    assert len(chuan) == 5                                   # 4 bảng của hệ + «Ôn tập và ca của tôi» (23/12/2026)
     mf = json.loads((vault / X.TEN_MANIFEST).read_text(encoding="utf-8"))
     for rel, van in chuan.items():
         assert (vault / rel).is_file(), rel

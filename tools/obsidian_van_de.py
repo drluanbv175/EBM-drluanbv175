@@ -96,7 +96,7 @@ def _nap_chuan_trinh_bay():
 TBC = _nap_chuan_trinh_bay()
 
 THU_MUC = "00 Vấn đề lâm sàng"
-PHIEN_BAN = 9                  # đổi khuôn trang hồ sơ ⇒ tăng số này (manifest `van_de.phien_ban`) — KHÔNG đụng PHIEN_BAN_KHUON chung
+PHIEN_BAN = 10                 # đổi khuôn trang hồ sơ ⇒ tăng số này (manifest `van_de.phien_ban`) — KHÔNG đụng PHIEN_BAN_KHUON chung
 CUNG_CO_KIEM_CHUNG = "Cần bác sĩ kiểm chứng"
 CHUA_XEP = "Chưa xếp chuyên khoa"
 BAN_TIN = "Bản tin cập nhật và công cụ"
@@ -1336,9 +1336,9 @@ def dau_hang(m: Muc) -> str:
             + (DAU_TOM_TAT if m.muc_doc == "partial" else ""))
 
 
-def canh_bao_dau(v: VanDe) -> list[str]:
+def canh_bao_dau(v: VanDe, gon: bool = False) -> list[str]:
     """Các dòng cần thấy TRƯỚC khi đọc «Hôm nay ở phòng khám»: nguồn đã rút, có quan ngại, đã có bản mới hơn, cùng nguồn mà trang khác quyết
-    định khác. Không có ⇒ []."""
+    định khác. Không có ⇒ []. `gon` (thẻ khám): bỏ dòng cuối — so hai trang là việc đọc ở trang đầy đủ, không phải việc lúc khám."""
     def ma(ms) -> str:
         return ", ".join(lien_md(ma_hien(m), neo(tieu_de_the(m))) for m in ms[:12]) + (" … (+%d)" % (len(ms) - 12) if len(ms) > 12 else "")
     ra = []
@@ -1351,7 +1351,7 @@ def canh_bao_dau(v: VanDe) -> list[str]:
         ap = sum(1 for m in ms if m.dec == "apply")
         ra.append("- **Nguồn đã có bản mới hơn, khuyến cáo còn viết theo bản cũ:** %s%s. Chi tiết: [[%s]]." % (
             ma(ms), (" (%d đang áp dụng ngay)" % ap) if ap else "", TEN_DOC_LAI))
-    ms = [m for dec in THU_TU_DEC for m in v.muc if m.dec == dec and any(x.khac for x in m.cung_nguon)]
+    ms = [] if gon else [m for dec in THU_TU_DEC for m in v.muc if m.dec == dec and any(x.khac for x in m.cung_nguon)]
     if ms:
         ra.append("- **Cùng một nguồn nhưng trang vấn đề khác quyết định khác:** %s. Xem hàng «%s» của khuyến cáo; hai bên chỉ được đặt cạnh, chưa "
                   "phán bên nào đúng." % (ma(ms), NHAN_CUNG_NGUON))
@@ -1478,12 +1478,13 @@ def _nhan_ban(slug: str) -> str:
 
 
 def trang(v: VanDe, ten_trang: str, ten_kt: str = "", ten_de_xuat: str = "", ten_ck: dict | None = None,
-          ten_trang_dau: str = "00 Bắt đầu", lap_luan: str = "", bd: BanDoLien | None = None) -> list[str]:
+          ten_trang_dau: str = "00 Bắt đầu", lap_luan: str = "", bd: BanDoLien | None = None, ten_the: str = "") -> list[str]:
     """Thân trang hồ sơ của MỘT vấn đề (không gồm khung YAML). `ten_ck` = {chuyên khoa: tên trang chuyên khoa EndNote} để nối.
     Bố cục đánh số theo `MUC`, có mục lục bấm được; mọi dữ kiện nhiều trường đặt trong BẢNG, mỗi trường một hàng. Liên kết tới ghi
     chú khác viết dạng `[[…]]`; lượt sinh đổi sang liên kết Markdown chuẩn bằng `doi_lien_ket` (biết đường dẫn thật của cả vault).
     `lap_luan`: đường dẫn trong vault của sơ đồ lập luận (canvas, lớp bản đồ kết nối 20/12/2026); "" ⇒ không có liên kết.
-    `bd`: đích liên kết của cả vault (`BanDoLien`); None ⇒ chỉ nối mã khuyến cáo trong trang."""
+    `bd`: đích liên kết của cả vault (`BanDoLien`); None ⇒ chỉ nối mã khuyến cáo trong trang. `ten_the`: tên thẻ khám nhanh của vấn đề; "" ⇒
+    không có thẻ."""
 
     def lien_o(t: str, m: Muc | None = None, chi_pmid: bool = False) -> str:
         return gan_lien_ma(t, v.muc, v.slug, bd, bang=True, bo_ma=m.ma if m is not None else "", bo_pmid=m.pmid if m is not None else "",
@@ -1508,7 +1509,7 @@ def trang(v: VanDe, ten_trang: str, ten_kt: str = "", ten_de_xuat: str = "", ten
     L += canh_bao_dau(v)
     L.append("**Mục lục:** " + " · ".join(lien_md(t, neo(t)) for t in muc))
     L.append("")
-    nhanh = ["[[%s|Trang đầu]]" % ten_trang_dau, "[[%s|Hồ sơ chứng cứ đầy đủ]]" % v.slug]
+    nhanh = (["[[%s|Thẻ khám nhanh]]" % ten_the] if ten_the else []) + ["[[%s|Trang đầu]]" % ten_trang_dau, "[[%s|Hồ sơ chứng cứ đầy đủ]]" % v.slug]
     if lap_luan:
         # canvas không phải ghi chú .md nên `doi_lien_ket` không đổi được ⇒ viết thẳng liên kết Markdown tương đối
         nhanh.append(lien_md("🗺 Sơ đồ lập luận", ma_hoa_duong(posixpath.relpath(lap_luan, THU_MUC))))
@@ -1717,19 +1718,25 @@ def nhom_chuyen_khoa(van_de: list, ten: dict) -> list:
     return [(ck, sorted(nhom[ck], key=lambda v: khoa_van(ten[v.slug]))) for ck in thu_tu]
 
 
-def phan_tra_nhanh(van_de: list, ten: dict) -> list[str]:
+def phan_tra_nhanh(van_de: list, ten: dict, ten_the: dict | None = None) -> list[str]:
     """Phần «Tra nhanh»: mỗi chuyên khoa MỘT đoạn tên bệnh bấm được (trang tiên lượng gom thành dòng riêng) — thấy đủ tên trong vài màn
-    hình thay vì cuộn qua các bảng nhiều cột."""
+    hình thay vì cuộn qua các bảng nhiều cột. `ten_the` = {mã hồ sơ: tên thẻ khám nhanh}."""
+    ten_the = ten_the or {}
+
+    def mot(v: VanDe) -> str:
+        return "[[%s]]" % ten[v.slug] + (" ([[%s|thẻ]])" % ten_the[v.slug] if v.slug in ten_the else "")
     L = ["## " + TIEU_DE_TRA_NHANH, "",
-         "Bấm tên bệnh để mở trang. Đang ở trang khác: bấm ⌘O (Windows: Ctrl+O) rồi gõ tên bệnh hoặc chữ viết tắt. Khi tìm toàn vault, "
-         "thêm `-tag:#ebm/ban-cu` để bỏ các bản cũ khỏi kết quả.", ""]
+         "Bấm tên bệnh để mở trang đầy đủ%s. Đang ở trang khác: bấm ⌘O (Windows: Ctrl+O) rồi gõ tên bệnh, chữ viết tắt hoặc tên tiếng Anh, có dấu "
+         "hay không dấu đều được («rung nhi», «AF»)." % (", bấm «thẻ» để mở thẻ khám nhanh một màn hình" if ten_the else ""), "",
+         "Bản cũ của các hồ sơ đứng cuối danh sách «Mở nhanh» và không hiện khi tìm toàn vault; không tệp nào bị xoá. Mở bản cũ từ dòng «Các bản trước» ở "
+         "cuối trang vấn đề. Muốn tìm cả trong bản cũ thì gỡ mục «03 Chủ đề» ở Cài đặt → Tệp và liên kết → Tệp bị loại trừ.", ""]
     for ck, ds in nhom_chuyen_khoa(van_de, ten):
         tl = [v for v in ds if la_tien_luong(v.slug)]
         con = [v for v in ds if not la_tien_luong(v.slug)]
         nhan = lien_md(ck, neo(ck)) if RE_TIEU_DE_AN_TOAN.fullmatch(ck) else _o(ck)
-        L += ["**%s** (%d): %s" % (nhan, len(ds), " · ".join("[[%s]]" % ten[v.slug] for v in con or tl)), ""]
+        L += ["**%s** (%d): %s" % (nhan, len(ds), " · ".join(mot(v) for v in con or tl)), ""]
         if con and tl:
-            L += ["*Tiên lượng:* " + " · ".join("[[%s]]" % ten[v.slug] for v in tl), ""]
+            L += ["*Tiên lượng:* " + " · ".join(mot(v) for v in tl), ""]
     return L
 
 

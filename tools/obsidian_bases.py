@@ -28,6 +28,7 @@ TEN_BANG_CHU_DE = "Bảng canh chủ đề.base"
 TEN_BANG_NGUON = "Bảng canh nguồn.base"
 TEN_BANG_DE_TAI = "Bảng canh đề tài.base"
 TEN_BANG_VAN_DE = "Bảng tra vấn đề.base"
+TEN_BANG_CUA_TOI = "Ôn tập và ca của tôi.base"
 
 THANG_TRE = 12                                # chủ đề quá 12 tháng chưa cập nhật = «cũ» (cùng ngưỡng 🟡 của trang «Độ tươi»)
 NGAY_TRONG_THANG = 30.44                      # 365,25 / 12 — đổi ngày → tháng; làm tròn XUỐNG (đủ tháng mới tính)
@@ -218,6 +219,35 @@ def bang_tra_van_de(thu_muc_van_de: str) -> str:
     })
 
 
+def bang_cua_toi(thu_muc_cua_toi: str) -> str:
+    """Ghi chú bác sĩ tạo từ ba mẫu («05 Mẫu ghi chú»): thẻ nào đến hạn ôn hôm nay, ca nào chưa ghi kết cục, câu hỏi nào chưa trả lời. Chỉ
+    ĐỌC thuộc tính của ghi chú trong thư mục riêng của bác sĩ; hệ không ghi vào đó. Thẻ chưa có ngày ôn ⇒ vẫn hiện ở «Mọi thẻ ôn tập»."""
+    cot_on = ["file.name", "note.van_de", "note.ngay_on", "note.so_lan_nho"]
+    cot_ca = ["file.name", "note.van_de", "note.nhom_tuoi", "note.ngay_hen_xem_lai", "note.da_co_ket_cuc"]
+    return _tep({
+        "filters": {"and": ['file.inFolder("%s")' % thu_muc_cua_toi]},
+        "properties": {
+            "file.name": {"displayName": "Ghi chú"},
+            "note.van_de": {"displayName": "Vấn đề"},
+            "note.ngay_on": {"displayName": "Ngày ôn"},
+            "note.so_lan_nho": {"displayName": "Số lần nhớ đúng liên tiếp"},
+            "note.nhom_tuoi": {"displayName": "Nhóm tuổi"},
+            "note.ngay_hen_xem_lai": {"displayName": "Hẹn xem lại"},
+            "note.da_co_ket_cuc": {"displayName": "Đã có kết cục"},
+            "note.ngay_hoi": {"displayName": "Ngày hỏi"},
+            "note.da_tra_loi": {"displayName": "Đã trả lời"},
+        },
+        "views": [
+            _bang("Thẻ đến hạn ôn", cot_on, "note.ngay_on", loc={"and": ['loai == "the-on-tap"', "date(ngay_on) <= today()"]}),
+            _bang("Mọi thẻ ôn tập", cot_on, "note.ngay_on", loc='loai == "the-on-tap"'),
+            _bang("Ca chưa ghi kết cục", cot_ca, "note.ngay_hen_xem_lai", loc={"and": ['loai == "ca-an-danh"', "da_co_ket_cuc != true"]}),
+            _bang("Mọi ca", cot_ca, "file.name", loc='loai == "ca-an-danh"'),
+            _bang("Câu hỏi chưa trả lời", ["file.name", "note.van_de", "note.ngay_hoi", "note.da_tra_loi"], "note.ngay_hoi",
+                  loc={"and": ['loai == "cau-hoi-lam-sang"', "da_tra_loi != true"]}),
+        ],
+    })
+
+
 def bang_canh_de_tai(thu_muc_nghien_cuu: str) -> str:
     """Đề tài nghiên cứu G0–G10 — cổng đang mở, độ cũ của LẦN ĐO (tính theo hôm nay), đề tài không đo được."""
     cot = ["file.name", "note.khau_dang_mo", "note.do_duoc", "note.do_ngay", "formula.do_cu_ngay", "note.so_tltk",
@@ -248,16 +278,19 @@ def bang_canh_de_tai(thu_muc_nghien_cuu: str) -> str:
 
 def dung_khung_nhin(thu_muc_chi_muc: str, thu_muc_chu_de: str, thu_muc_bang_chung: str,
                     thu_muc_nghien_cuu: str | None, co_nhom: bool = True, co_dong_bo: bool = False,
-                    thu_muc_van_de: str | None = None) -> dict[str, str]:
+                    thu_muc_van_de: str | None = None, thu_muc_cua_toi: str | None = None) -> dict[str, str]:
     """{đường dẫn tương đối: văn bản .base}. Khung nhìn đề tài chỉ có khi lớp «Nghiên cứu» được nạp (`thu_muc_nghien_cuu` ≠ None);
     khung nhìn «Theo nhóm chứng cứ» chỉ có khi bản đồ tổng quan được dựng (`co_nhom`); «Áp dụng — chưa đồng bộ EndNote» chỉ khi
-    lớp đồng bộ ba nơi bật (`co_dong_bo`); «Bảng tra vấn đề» chỉ khi lớp hồ sơ vấn đề nạp được (`thu_muc_van_de`)."""
+    lớp đồng bộ ba nơi bật (`co_dong_bo`); «Bảng tra vấn đề» chỉ khi lớp hồ sơ vấn đề nạp được (`thu_muc_van_de`);
+    «Ôn tập và ca của tôi» chỉ khi có thư mục mẫu ghi chú (`thu_muc_cua_toi`)."""
     ra = {
         "%s/%s" % (thu_muc_chi_muc, TEN_BANG_CHU_DE): bang_canh_chu_de(thu_muc_chu_de, co_nhom),
         "%s/%s" % (thu_muc_chi_muc, TEN_BANG_NGUON): bang_canh_nguon(thu_muc_bang_chung, co_dong_bo),
     }
     if thu_muc_van_de:
         ra["%s/%s" % (thu_muc_chi_muc, TEN_BANG_VAN_DE)] = bang_tra_van_de(thu_muc_van_de)
+    if thu_muc_cua_toi:
+        ra["%s/%s" % (thu_muc_chi_muc, TEN_BANG_CUA_TOI)] = bang_cua_toi(thu_muc_cua_toi)
     if thu_muc_nghien_cuu:
         ra["%s/%s" % (thu_muc_chi_muc, TEN_BANG_DE_TAI)] = bang_canh_de_tai(thu_muc_nghien_cuu)
     return ra
