@@ -23,6 +23,11 @@ CHỈ KÉO KHI ĐỦ MỌI ĐIỀU KIỆN — thiếu một là KHÔNG chạm c�
      chính rồi cùng nội dung đã vào origin qua PR) ⇒ `git update-index` đúng các tệp đó rồi tua nhanh lại — chỉ ghi
      CHỈ MỤC, không ghi một byte nội dung nào; lần hai vẫn hỏng ⇒ trả chỉ mục về đúng bản chụp. Chỉ cần MỘT tệp khác
      (kể cả khác bit thực thi, là liên kết tắt, chỉ mục đang xung đột) ⇒ giữ hành vi cũ, nêu tên tệp khác.
+  8. HỒ SƠ ĐỀ TÀI RỜI KHO THÌ TỆP TRÊN ĐĨA Ở LẠI (23/12/2026 — bác sĩ: «Đồng ý, tạo kho riêng»). Bản mới gỡ TRỌN một
+     thư mục `exports/<đề tài>/` khỏi kho công khai ⇒ tua nhanh thường làm git XOÁ tệp trên đĩa, OneDrive lan việc xoá
+     sang máy kia. Trước khi tua nhanh, bỏ đúng các tệp đó khỏi CHỈ MỤC (`git update-index --force-remove`, không đụng
+     cây làm việc) ⇒ tệp ở lại nguyên từng byte, kể cả phần sửa chưa commit. Chỉ áp cho đề tài không còn tệp nào ở bản
+     mới; đề tài còn trong kho mà bản mới xoá vài tệp thì git xoá như thường (tệp cũ không được nằm lại làm số liệu cũ).
 KHÔNG commit · KHÔNG push · KHÔNG stash/reset/checkout · KHÔNG đổi nhánh. Không hỏi được GitHub, không phải repo,
 chốt an toàn không chạy được ⇒ ⚪ «chưa kiểm được» (mã 0 khi chưa biết cây lạc hậu) — «không đo được» KHÔNG phải
 «có vấn đề» (BH08), cũng KHÔNG phải «khớp».
@@ -163,6 +168,28 @@ def an_toan_onedrive(goc: Path) -> int:
         return 99
 
 
+VUNG_HO_SO = "exports/"          # hồ sơ đề tài: rời kho công khai (sang kho riêng) nhưng PHẢI còn trên đĩa
+
+
+def ho_so_roi_kho(cay: Path, ref: str) -> list[str] | None:
+    """Tệp của những đề tài mà bản `ref` gỡ TRỌN thư mục `exports/<đề tài>/` (HEAD còn, `ref` không còn tệp nào).
+
+    None ⇒ không đo được (không được suy ra «không có»). Tệp lẻ ngay dưới `exports/` không thuộc đề tài nào ⇒ bỏ qua."""
+    theo_de_tai: list[dict[str, list[str]]] = []
+    for moc in ("HEAD", ref):
+        ma, ra = _git(cay, "ls-tree", "-r", "--name-only", "-z", moc, "--", VUNG_HO_SO, timeout=180, chi_ra=True)
+        if ma != 0:
+            return None
+        nhom: dict[str, list[str]] = {}
+        for p in _tach_z(ra):
+            phan = p.split("/")
+            if len(phan) >= 3:
+                nhom.setdefault(phan[1], []).append(p)
+        theo_de_tai.append(nhom)
+    cu, moi = theo_de_tai
+    return sorted(p for de_tai, ds in cu.items() if de_tai not in moi for p in ds)
+
+
 def _tach_z(s: str) -> list[str]:
     return [p for p in s.split("\0") if p]
 
@@ -195,11 +222,12 @@ def _giong_ban_dich(cay: Path, ref: str, p: str, theo_bit_thuc_thi: bool) -> boo
     return ma == 0 and bam == blob
 
 
-def tep_trung(cay: Path, ref: str) -> tuple[list[str], list[str]] | None:
+def tep_trung(cay: Path, ref: str, bo_qua: list[str] | tuple[str, ...] = ()) -> tuple[list[str], list[str]] | None:
     """Các tệp lần tua nhanh sẽ đổi mà ở cây đang có sửa đổi (chỉ mục hoặc cây làm việc) hoặc là tệp chưa theo dõi;
     chia (giống từng byte bản ở `ref`, khác). None ⇒ không đo được.
 
-    `--no-renames`: đổi tên bị git gộp thành MỘT tên mới ⇒ tên cũ đang sửa dở sẽ lọt khỏi danh sách."""
+    `--no-renames`: đổi tên bị git gộp thành MỘT tên mới ⇒ tên cũ đang sửa dở sẽ lọt khỏi danh sách.
+    `bo_qua`: tệp hồ sơ rời kho đã bỏ khỏi chỉ mục (mục 8) — git không còn đụng tới chúng nên không phải tệp trùng."""
     hoi = (("diff", "--name-only", "--no-renames", "-z", "HEAD", ref),
            ("diff", "--name-only", "--no-renames", "-z", "HEAD"),
            ("diff", "--cached", "--name-only", "--no-renames", "-z", "HEAD"),
@@ -211,7 +239,7 @@ def tep_trung(cay: Path, ref: str) -> tuple[list[str], list[str]] | None:
             return None
         tap.append(set(_tach_z(ra)))
     sap_doi, wt, chi_muc, chua_theo_doi = tap
-    trung = sorted((wt | chi_muc | chua_theo_doi) & sap_doi)
+    trung = sorted(((wt | chi_muc | chua_theo_doi) & sap_doi) - set(bo_qua))
     theo_bit = _git(cay, "config", "--bool", "core.filemode")[1] != "false" and os.name != "nt"
     giong, khac = [], []
     for p in trung:
@@ -241,7 +269,7 @@ def _tra_chi_muc(cay: Path, chup: dict[str, str | None]) -> None:
             _git(cay, "update-index", "--force-remove", "--", p)
         else:
             mode, sha, _stage = dong.split()
-            _git(cay, "update-index", "--cacheinfo", f"{mode},{sha},{p}")
+            _git(cay, "update-index", "--add", "--cacheinfo", f"{mode},{sha},{p}")
 
 
 def keo(kq: dict) -> tuple[bool, str]:
@@ -250,6 +278,33 @@ def keo(kq: dict) -> tuple[bool, str]:
     Git từ chối mà MỌI tệp trùng đều giống từng byte bản ở origin ⇒ cập nhật chỉ mục đúng các tệp đó rồi tua nhanh lại
     (xem docstring đầu tệp, mục 7)."""
     cay, ref = kq["cay"], kq["ref"]
+    roi = ho_so_roi_kho(cay, ref)
+    if roi is None:
+        return False, "không đo được bản mới có gỡ hồ sơ đề tài khỏi kho hay không — không kéo (tệp trên đĩa có thể bị xoá)"
+    if not roi:
+        return _tua_nhanh(cay, ref, ())
+    chup = _chup_chi_muc(cay, roi)
+    if chup is None:
+        return False, "hồ sơ đề tài rời kho nhưng chỉ mục đang xung đột/không đọc được — không đụng"
+    co_truoc = [p for p in roi if os.path.lexists(cay / p)]
+    # từng lô 100 tệp: Windows giới hạn một dòng lệnh ~32.000 ký tự, hai đề tài thật đã ~24.000
+    bo_duoc = all(_git(cay, "update-index", "--force-remove", "--", *roi[i:i + 100], timeout=180)[0] == 0
+                  for i in range(0, len(roi), 100))
+    ok, mo_ta = _tua_nhanh(cay, ref, roi) if bo_duoc else (False, "không bỏ được hồ sơ rời kho khỏi chỉ mục")
+    if not ok:
+        _tra_chi_muc(cay, chup)
+        return False, mo_ta
+    mat = [p for p in co_truoc if not os.path.lexists(cay / p)]
+    de_tai = sorted({p.split("/")[1] for p in roi})
+    mo_ta += (f"; {len(co_truoc) - len(mat)}/{len(co_truoc)} tệp hồ sơ GIỮ NGUYÊN trên đĩa vì đề tài rời kho công khai: "
+              f"{_ke_ten(de_tai)}")
+    if mat:
+        mo_ta += f"; 🔴 {len(mat)} tệp hồ sơ KHÔNG còn trên đĩa: {_ke_ten(mat)} — lấy lại từ kho riêng"
+    return True, mo_ta
+
+
+def _tua_nhanh(cay: Path, ref: str, bo_qua: list[str] | tuple[str, ...]) -> tuple[bool, str]:
+    """Phần tua nhanh của `keo` (mục 7). `bo_qua`: tệp hồ sơ rời kho đã bỏ khỏi chỉ mục."""
     cu = _git(cay, "rev-parse", "--short=8", "HEAD")[1]
     ma, ra = _git(cay, "merge", "--ff-only", "-q", ref, timeout=180)
     ghi_them = ""
@@ -257,7 +312,7 @@ def keo(kq: dict) -> tuple[bool, str]:
         dong = [d for d in ra.splitlines() if d.strip()]
         tu_choi = "git từ chối tua nhanh (sửa đổi chưa commit trùng tệp sắp đổi?)" + (
             f" — {dong[0].strip()}" if dong else "")
-        tt = tep_trung(cay, ref)
+        tt = tep_trung(cay, ref, bo_qua)
         if tt is None or not (tt[0] or tt[1]):
             return False, tu_choi
         giong, khac = tt
