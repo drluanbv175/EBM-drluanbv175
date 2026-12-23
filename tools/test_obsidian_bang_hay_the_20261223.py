@@ -228,7 +228,18 @@ def test_cua_ra_doi_ma_o_trang_de_tai_va_viec_dang_cho(ban_sao):
     d = sys.modules["test_db3_du_lieu_1223"]
     cong = [{"gate": "G0", "cung": False, "muc": "PASS", "status": "PASS", "vi_tri": "DA_KHOA", "da_khoa": True},
             {"gate": "G1", "cung": False, "muc": "DRAFT", "status": "DRAFT_NEEDS_HUMAN_COMPLETION", "vi_tri": "DANG_MO"}]
-    a = X.dung_ban_sao(d._kho(), [], X.NguonRut(), d.HOM_NAY, de_tai=[X.NC.DeTai(ma="DT-THU", do_duoc=True, cong=cong)])
+    ky = [{"thu_tu": 1, "gate": "G4", "loai": "ký", "vai": ["STATISTICIAN", "PI"], "cach_khoa": "ký số"},
+          {"thu_tu": 2, "gate": "G2", "loai": "ký", "vai": ["IRB", "VAI_LA"], "cach_khoa": "ký số"}]
+    a = X.dung_ban_sao(d._kho(), [], X.NguonRut(), d.HOM_NAY, de_tai=[X.NC.DeTai(ma="DT-THU", do_duoc=True, cong=cong, goi_ky=ky)])
     t = "\n".join(v for k, v in a.items() if k.startswith(X.NC.THU_MUC + "/") and "DT-THU" in v)
     assert "bản nháp, chờ người bổ sung" in t and "DRAFT_NEEDS_HUMAN_COMPLETION" not in t
     assert "| G0 | mềm | đạt | — |" in t, "Trạng thái trùng Mức thì không in hai lần"
+    for ten, chu in (("trang đề tài", t), ("trang chỉ mục", a[X.NC.DUONG_CHI_MUC])):
+        assert "thống kê viên, chủ nhiệm đề tài" in chu and "STATISTICIAN" not in chu, ten
+        assert "Hội đồng Đạo đức, VAI_LA" in chu, "%s: vai lạ giữ nguyên mã, không đoán" % ten
+    X.NC.render_chi_muc, goc = (lambda *a_, **k_: "---\nx: 1\n---\n\nCHO_DONG_CAPA\n"), X.NC.render_chi_muc
+    try:
+        a = X.dung_ban_sao(d._kho(), [], X.NguonRut(), d.HOM_NAY, de_tai=[X.NC.DeTai(ma="DT-THU", do_duoc=True, cong=cong)])
+    finally:
+        X.NC.render_chi_muc = goc
+    assert "chờ đóng CAPA" in a[X.NC.DUONG_CHI_MUC], "trang chỉ mục đề tài cũng qua `doc_ma`"

@@ -406,6 +406,17 @@ def _nhan(nhan_tt: dict, k: str) -> tuple:
     return nhan_tt.get(k) or NHAN_TRANG_THAI.get(k) or ("◻", k)
 
 
+def _dem_tt_chu(c: Counter, nhan_tt: dict) -> str:
+    """Như `_dem_tt` nhưng có CHỮ sau biểu tượng («✅ đã đủ rõ để áp dụng 3»): dòng trong danh sách đủ chỗ, người đọc không phải nhớ biểu tượng."""
+    ra = []
+    for k, _, _ in TRANG_THAI:
+        if c.get(k):
+            bieu, chu = _nhan(nhan_tt, k)[:2]
+            chu = chu.split(" — ")[0]
+            ra.append("%s %s %d" % (bieu, chu[:1].lower() + chu[1:], c[k]))
+    return " · ".join(ra)
+
+
 def _dem_tt(c: Counter, nhan_tt: dict, sep: str = " · ") -> str:
     return sep.join("%s %d" % (_nhan(nhan_tt, k)[0], c[k]) for k, _, _ in TRANG_THAI if c.get(k))
 
@@ -831,7 +842,7 @@ def than_trang(van_de: list, pt: PhanTich, de_tai: list | None, so: dict, *, thu
                   "    - Thiết kế: " + (dem_chuoi(Counter(m.tang for m in v.muc), TANG) or "chưa có khuyến cáo"),
                   "    - Mức chắc chắn (GRADE): " + (dem_chuoi(Counter(_grade(m) for m in v.muc), GRADE) or "—"),
                   "    - Quyết định: " + (dem_chuoi(Counter(_dec(m) for m in v.muc), DEC) or "—"),
-                  "    - Trạng thái: " + (_dem_tt(Counter(m.trang_thai for m in v.muc), nhan_tt) or "—")]
+                  "    - Trạng thái: " + (_dem_tt_chu(Counter(m.trang_thai for m in v.muc), nhan_tt) or "—")]
             if nb:
                 L.append("    - Nối nhiều nhất với: %s — %d nguồn chung%s" % (
                     wl(duong_lap_luan(thu_muc, ten_cua[nb[0]]), _cat(ten_cua[nb[0]], 80)), nb[1],

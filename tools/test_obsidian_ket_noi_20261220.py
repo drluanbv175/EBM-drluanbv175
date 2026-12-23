@@ -353,6 +353,10 @@ def test_trang_giai_thich_co_du_phan_va_mermaid_an_toan():
     assert "- **[[Vấn đề A]]** · [[%s/Sơ đồ lập luận/Vấn đề A · sơ đồ.canvas|sơ đồ lập luận]]\n    - Thiết kế: " % TM in the
     assert "|---" not in the and "|---" not in van.split("## 5. ", 1)[1], "vấn đề và nguồn cầu nối là danh sách, không phải bảng bảy cột"
     assert all("    - %s" % n in the for n in ("Thiết kế: ", "Mức chắc chắn (GRADE): ", "Quyết định: ", "Trạng thái: ", "Nối nhiều nhất với: "))
+    tt = [d.split("Trạng thái: ", 1)[1] for d in the.splitlines() if "    - Trạng thái: " in d]
+    bieu = {b: c.split(" — ")[0].lower() for b, c in K.NHAN_TRANG_THAI.values()}
+    assert tt and all(p == "—" or (p.split(" ", 1)[0] in bieu and p.lower().split(" ", 1)[1].startswith(bieu[p.split(" ", 1)[0]] + " "))
+                      for d in tt for p in d.split(" · ")), "trạng thái đọc bằng chữ, không chỉ biểu tượng và con số: %s" % tt
     dau = [d for d in van.split("## 3. ", 1)[1].split("## 4. ", 1)[0].splitlines() if d.startswith("| Chuyên khoa")]
     assert [d.count("|") - 1 for d in dau] == [5, 1 + len(K.TRANG_THAI)], "mười hai cột tách thành hai bảng"
     assert kq.so_lieu["du_lieu_den"] == "2026-11-01"

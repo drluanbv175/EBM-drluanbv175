@@ -440,7 +440,7 @@ def test_ghi_chu_do_duoc_co_bang_11_cong_khong_noi_da_ky_va_chi_ghi_vai(tmp_path
     hang = [l for l in van.split("\n") if re.match(r"\| G\d+ \|", l)]
     assert len(hang) == 11
     assert "KHÔNG ký, KHÔNG mở cổng" in van and "Cần bác sĩ kiểm chứng" in van
-    assert "vai: IRB" in van and "STATISTICIAN" in van
+    assert "vai: Hội đồng Đạo đức" in van and "thống kê viên" in van and "STATISTICIAN" not in van
     assert "đã ký" not in van.lower()
     assert TEN_NGUOI not in van
 
@@ -490,7 +490,7 @@ def test_chi_muc_bang_de_tai_x_cong_va_viec_cho_ky(tmp_path):
     assert list(o) == ["Khâu đang mở", *NC.CAC_CONG, "Tài liệu có hồ sơ", "Nguồn đã rút"] and o["Khâu đang mở"] == "G2"
     assert [o[g].split(" ")[0] for g in NC.CAC_CONG] == ["✅", "✅", "✍️", "🟡", "✍️", "🛠", "⏸", "▫️", "▫️", "▫️", "⏸"]
     assert all(len(o[g].split(" ", 1)) == 2 for g in NC.CAC_CONG), "biểu tượng phải kèm chữ, không bắt người đọc tra chú giải"
-    assert "| [[%s]] | G2 | IRB |" % MA in van
+    assert "| [[%s]] | G2 | Hội đồng Đạo đức |" % MA in van
     assert "Máy KHÔNG ký thay" in van
     rong = NC.render_chi_muc([], HOM_NAY, tra_trong)
     assert "Không thấy đề tài thật nào" in rong

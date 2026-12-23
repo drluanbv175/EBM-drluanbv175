@@ -834,7 +834,7 @@ def render_de_tai(d: DeTai, hom_nay: dt.date, tra, endnote=None, bo_sung=None, t
             _, bt, nhan = phan_loai(c)
             ghi = []
             if c.get("vai_can"):
-                ghi.append("vai: " + ", ".join(c["vai_can"]))
+                ghi.append("vai: " + _vai_ky(c["vai_can"]))
             if c.get("cho_cong"):
                 ghi.append("chờ cổng: " + ", ".join(c["cho_cong"]))
             hang.append([g, "cứng (người ký)" if c.get("cung") else "mềm", _o(c.get("muc")),
@@ -845,7 +845,7 @@ def render_de_tai(d: DeTai, hom_nay: dt.date, tra, endnote=None, bo_sung=None, t
         if d.goi_ky:
             L.extend(["### Gói chữ ký (khoá theo thứ tự)", ""])
             L.extend(_bang(["Thứ tự", "Cổng", "Vai cần ký", "Cách khoá"],
-                           [[_o(k.get("thu_tu")), _o(k.get("gate")), _o(", ".join(k.get("vai") or [])), _o(k.get("cach_khoa"))]
+                           [[_o(k.get("thu_tu")), _o(k.get("gate")), _vai_ky(k.get("vai")), _o(k.get("cach_khoa"))]
                             for k in d.goi_ky]))
             L.append("")
     L.extend(khoi_qms(d, hom_nay))
@@ -1205,6 +1205,15 @@ def khoi_kdd_trang_de_tai(d: DeTai, ten_kdd) -> list[str]:
 TRAN_COT_DE_TAI = 3          # số đề tài đặt cạnh nhau trong một bảng cổng; nhiều hơn thì sang bảng kế
 
 
+VAI_KY = {"IRB": "Hội đồng Đạo đức", "PI": "chủ nhiệm đề tài", "STATISTICIAN": "thống kê viên", "DATA_MANAGER": "người quản lý dữ liệu",
+          "INDEPENDENT_PEER_REVIEWER": "phản biện độc lập"}
+
+
+def _vai_ky(vai) -> str:
+    """Mã vai của `gate_contract` ⇒ cách gọi tiếng Việt; vai lạ giữ nguyên mã, không đoán."""
+    return _o(", ".join(VAI_KY.get(str(v).strip().upper(), str(v)) for v in (vai or [])))
+
+
 def render_chi_muc(ds: list[DeTai], hom_nay: dt.date, tra) -> str:
     """Chỉ mục «Đề tài nghiên cứu»: bảng đề tài × G0–G10 + việc chờ chữ ký theo VAI."""
     fm = _khung_yaml({"ebm_sinh_tu_dong": True, "loai": "chi-muc-de-tai", "so_de_tai": len(ds), "tags": ["ebm/chi-muc"]})
@@ -1233,7 +1242,7 @@ def render_chi_muc(ds: list[DeTai], hom_nay: dt.date, tra) -> str:
         cho = []
         for d in ds:
             for k in d.goi_ky:
-                cho.append([("[[%s]]" % ten_tep(d.ma)), _o(k.get("gate")), _o(", ".join(k.get("vai") or []))])
+                cho.append([("[[%s]]" % ten_tep(d.ma)), _o(k.get("gate")), _vai_ky(k.get("vai"))])
         if cho:
             L.extend(_bang(["Đề tài", "Cổng", "Vai cần ký"], cho))
             L.append("")
