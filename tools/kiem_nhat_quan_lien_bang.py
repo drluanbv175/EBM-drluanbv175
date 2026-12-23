@@ -162,6 +162,8 @@ def nam_cua_muc(it: dict, h: dict) -> int | None:
     năm: PMID của bài tóm lược năm trước vẫn được dẫn cạnh báo cáo mới)."""
     if h.get("chi_khi") and not re.search(h["chi_khi"], it.get("title", ""), re.I):
         return None
+    if h.get("bo_khi") and re.search(h["bo_khi"], it.get("source", ""), re.I):
+        return None
     if h.get("mau_nam"):
         nam = [int(m.group(1)) for m in re.finditer(h["mau_nam"], it.get("source", ""), re.I)]
         if nam:
