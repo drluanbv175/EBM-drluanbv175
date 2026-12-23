@@ -183,7 +183,7 @@ _TEN_KHAC = tuple((re.compile(a, re.I), re.compile(b, re.I), thay) for a, b, tha
 # Từ của cụm ý định mà vẫn là NỘI DUNG phải khớp ở thẻ (đổi hẳn thứ cần tìm).
 _VAN_LA_NOI_DUNG = frozenset({"vắcxin", "chọc", "hút", "nước"})
 _THUOC = (r"\b(?!cholesterol)\w+(?:pril|sartan|statin|gliflozin|glutid[e]?|tirzepatide?|gliptin|xaban|dipin[e]?|olol|triptan|gepant|dronate?|dronat|mab|"
-          r"tinib|citinib|prazole?|cillin|mycin|floxacin|azole|oxetine?|afaxine?|pramine?|triptyline?|gabalin|pentin|semide?|thiazide?|"
+          r"tinib|citinib|prazole?|cill?in|mycin|floxacin|azole|oxetine?|afaxine?|pramine?|triptyline?|gabalin|pentin|semide?|thiazide?|"
           r"parin|lukast|terol|tropium|sone?|solone?|grelor|vir|coxib|fenac|profen|zolam|zepam|diazepine?|apine|idone|piprazole?|trigine?|racetam|losin|zosin|steride?|begron|"
           r"nib|mig|cept|prim|oxacin|cyclin|setron|adine?|bupropion|vareniclin|lithium?|colchicin|allopurinol|febuxostat|methotrexat|aspirin|clopidogrel|metformin|insulin|"
           r"levothyroxin|duloxetin|tramadol|digoxin|amiodaron|finerenon|spironolacton)\b")
@@ -191,7 +191,7 @@ _Y_THE = {
     "chuyen": r"chuyển (?:chuyên khoa|tuyến|viện|cấp cứu|gấp|sớm|ngay|trung tâm|khám)|nhập viện|cờ đỏ|dấu hiệu (?:nguy hiểm|báo động|cảnh báo)|cấp cứu",
     "sang_loc": r"sàng lọc|tầm soát|ai cần|phát hiện sớm|đo [^.;]{0,30}cho mọi",
     "du_phong": r"dự phòng|phòng ngừa|tiêm chủng|vắc-?\s?xin|vaccin|giảm nguy cơ|giảm tái phát|phòng tái phát",
-    "dich": r"\bđích\b|mục tiêu|treat.to.target|[<≤]\s?\d+\s?(?:/\s?\d+\s?)?(?:mmHg|mg/dL|mmol|%|µmol)",
+    "dich": r"\bđích\b|mục tiêu|treat.to.target|[<≤]\s?\d+(?:[.,]\d+)?\s?(?:/\s?\d+\s?)?(?:mmHg|mg/dL|mmol|%|µmol)",
     "theo_doi": r"theo dõi|tái khám|kiểm tra lại|mỗi \d|sau \d+(?:[–-]\d+)? (?:tuần|tháng|năm)|\d+ (?:tuần|tháng|năm)/lần|bao lâu|giám sát",
     "tranh": r"nhãn fda|nhãn thuốc|cảnh báo|chống chỉ định|tránh|không (?:nên )?dùng|thận trọng|an toàn|tăng nguy cơ|beers|stopp",
     "chan_doan": r"chẩn đoán|tiêu chuẩn|phân biệt|loại trừ|xét nghiệm|nhận diện|đánh giá(?![^.;:—⇒]{0,25}\b(?:mỗi|hằng|hàng|định kỳ))|phân loại|danh pháp|định nghĩa|đọc kết quả|độ nhạy|hình ảnh|siêu âm|"
@@ -242,6 +242,14 @@ _BOI_CANH = [re.compile(x, re.I) for x in (
     r"sau (?:đột quỵ|nhồi máu)|\bTIA\b", r"lọc máu|ghép thận", r"thai kỳ|mang thai|cho con bú|có thai|quanh sinh|sau sinh|hậu sản", r"trẻ em|nhi khoa|vị thành niên",
     r"cao tuổi|già|≥\s?(?:65|75|80)", r"đái tháo đường|ĐTĐ", r"bệnh thận|CKD|suy thận", r"suy tim|HFrEF|HFpEF|cơ tim", r"ung thư|hoá trị|hóa trị", r"COPD",
     r"trầm cảm|lo âu|loạn thần|lưỡng cực", r"đang (?:nằm viện|cấp cứu)|nội viện|hồi sức", r"xơ gan", r"rung nhĩ", r"kháng (?:thuốc|trị)", r"trạng thái động kinh", r"lupus|viêm khớp|VKDT")]
+# Chữ đứng SAU cũng đổi hẳn bệnh: «suy giáp dưới lâm sàng» có ngưỡng điều trị khác «suy giáp». Hỏi thuốc hay liều cho bệnh mà không nêu chữ ấy thì thẻ của thể dưới lâm sàng
+# không phải câu trả lời.
+_HAU_TO = frozenset({("duoi", "lam", "sang"), ("can", "lam", "sang")})
+# «Không dùng được thuốc X» khác «X thất bại»: một bên cần thuốc thay thế, một bên cần leo thang.
+_RE_HOI_CAM = re.compile(r"không dùng được|(?:không|kém) dung nạp|khong dung duoc|(?:khong|kem) dung nap", re.I)
+_RE_THE_CAM = re.compile(r"(?<!không )chống chỉ định|(?:không|kém) dung nạp|không dùng được", re.I)
+_RE_HOI_KS = re.compile(r"kháng sinh|khang sinh", re.I)
+_RE_TEN_THUOC = re.compile(_THUOC + r"|\bce(?:f|ph)\w{4,}", re.I)      # cả «cefuroxim», «cephalexin»
 # Cụm rỗng bỏ TRƯỚC, nguyên cụm: chữ «đầu» của «bắt đầu» rỗng nhưng chữ «đầu» của «đau đầu» là tên bệnh; tương tự «thế nào»/«tư thế».
 _CUM_RONG = ("một lần", "người lớn", "bệnh nhân", "người bệnh", "ngoại trú", "phòng khám", "tại nhà", "khi nào", "như thế nào", "thế nào", "ra sao", "làm sao", "bao nhiêu",
              "bao lâu", "mấy ngày", "mấy tuần", "mấy tháng", "hiện nay", "việt nam", "cụ thể", "thường gặp", "bằng gì", "cách nào", "hiệu quả nhất", "tốt nhất", "mới nhất", "có cần", "không cần", "có nên", "được không", "dựa vào", "bất thường", "bình thường", "phát hiện", "tiếp theo", "cùng lúc", "phụ nữ", "nam giới")
@@ -250,6 +258,10 @@ _TU_RONG = frozenset("""người lớn bệnh nhân khám nào có không gì m�
 # Chữ đứng trước làm ĐỔI NGHĨA tên bệnh: «tiền đái tháo đường» không phải «đái tháo đường», «hạ đường huyết» không phải «đường huyết».
 _TIEN_TO = ("tiền", "tăng", "giảm", "hạ", "giả", "kháng", "cận", "thứ")
 _TIEN_TO_CHUAN, _TIEN_TO_GAP = frozenset(_chuan(x) for x in _TIEN_TO), frozenset(_gap(x) for x in _TIEN_TO)
+# Thẻ viết thẳng «amoxicilin 1 g» ở tiêu đề là thẻ về kháng sinh, dù tiêu đề không có chữ «kháng sinh».
+_CAP_KHANG_SINH = (("khang", "sinh"), (_chuan("kháng"), _chuan("sinh")))
+_RE_THE_PHONG = re.compile(r"dự phòng|phòng ngừa|phòng (?:đợt|cơn|tái)|dài hạn", re.I)
+_RE_TEN_KHANG_SINH = re.compile(r"\b\w*(?:cill?in|mycin|floxacin|oxacin|cyclin)\b|\bce(?:f|ph)\w{4,}|nitrofurantoin|metronidazol|cotrimoxazol", re.I)
 _CAP_LIEN = ({("sot", "xuat")}, {(_chuan("sốt"), _chuan("xuất"))})      # chỉ số = so gấp dấu (0) hay có dấu (1)
 _MUC_DO = ("cấp", "mạn", "nặng", "nhẹ", "vừa")
 _MUC_DO_CHUAN, _MUC_DO_GAP = frozenset(_chuan(x) for x in _MUC_DO), frozenset(_gap(x) for x in _MUC_DO)
@@ -540,6 +552,12 @@ def nhom_trieu_chung(s: str) -> frozenset[str]:
     return frozenset(([] if not _RE_CO_TC.search(s) else ["co"]) + ([] if not _RE_KHONG_TC.search(s) else ["khong"]))
 
 
+def _the_khac_benh(tdl: list[tuple[str, str]], kem: list[tuple[str, str]], k: int) -> bool:
+    """Tiêu đề viết tên bệnh được hỏi rồi thêm ngay «dưới lâm sàng»: thẻ của một thể khác."""
+    tu, gap = [x[k] for x in tdl], [x[0] for x in tdl]
+    return any((tu[n], tu[n + 1]) in kem and tuple(gap[n + 2:n + 5]) in _HAU_TO for n in range(len(tu) - 4))
+
+
 def _nhac_tuoi(tieu_de: str, tuoi: set[str]) -> bool:
     """Tiêu đề có nhắc đúng số tuổi được hỏi không. «Hẹp từ 70%» hay «70 mg» không phải 70 tuổi."""
     return any(re.search(r"(?<![\d.,])%s(?!\d|[.,]\d|\s?(?:%%|mg|mmHg|µmol|lần|phút|ngày|tuần|tháng))" % n, tieu_de) for n in tuoi)
@@ -563,7 +581,11 @@ def xep(cau_hoi: str, cards: list[dict], ung_vien: list[int], giu_het: bool = Fa
     tien_to = _TIEN_TO_CHUAN if d else _TIEN_TO_GAP
     # «viêm gan C», «típ 2», «vitamin D»: chữ cái hay số đứng cuối quyết định bệnh nào — thẻ phải viết đúng cặp ấy.
     # «sốt xuất huyết» là MỘT bệnh: thẻ xuất huyết não có nhắc sốt không phải câu trả lời.
-    doi_nghia = {cp for cp in kem if cp[0] in tien_to or (len(cp[1]) == 1 and cp[1] != "u") or cp in _CAP_LIEN[d]}
+    # «TSH tăng nhẹ, FT4 bình thường»: chữ «tăng» thuộc về TSH đứng trước, nên «tăng FT4» không phải tên bệnh; thẻ phải viết «TSH tăng». Kho viết cặp nào nhiều hơn
+    # thì chữ ấy thuộc về bên đó.
+    ve_trai = {cp: ben for cp in kem if cp[0] in tien_to for ben in kem if ben[1] == cp[0] and cm.df_cap[d].get(ben, 0) > cm.df_cap[d].get(cp, 0)}
+    phai_co = {ve_trai.get(cp, cp) for cp in kem if cp[0] in tien_to}
+    doi_nghia = phai_co | {cp for cp in kem if (len(cp[1]) == 1 and cp[1] != "u") or cp in _CAP_LIEN[d]}
     ghep = [cp for cp in kem if cm.df_cap[d].get(cp, 0) >= 1 or cp in doi_nghia]
     muc_do = _MUC_DO_CHUAN if d else _MUC_DO_GAP
     goc = [x[k] for x in tach(cau_hoi)]
@@ -580,6 +602,9 @@ def xep(cau_hoi: str, cards: list[dict], ung_vien: list[int], giu_het: bool = Fa
     dac_trung = hiem or set(nang)
     hoi_dau_tay = bool(_RE_HOI_DAU_TAY.search(unicodedata.normalize("NFC", cau_hoi)))
     hoi_chon = bool(_RE_HOI_CHON.search(unicodedata.normalize("NFC", cau_hoi)))
+    hoi_cam = bool(_RE_HOI_CAM.search(unicodedata.normalize("NFC", cau_hoi)))
+    # «viêm phổi … kháng sinh ngoại trú» hỏi CHỌN kháng sinh nào; hỏi mấy ngày hay bao lâu là câu khác.
+    hoi_ks = not pt["y"] and bool(_RE_HOI_KS.search(cau_hoi)) and not re.search(r"bao lâu|mấy (?:ngày|tuần)|có (?:cần|nên|phải)|bao lau|may (?:ngay|tuan)|co (?:can|nen|phai)", cau_hoi, re.I)
     hoi_tc = nhom_trieu_chung(cau_hoi)
     hoi_nhip = bool(pt["y"] & {"theo_doi", "sang_loc"}) and bool(_RE_HOI_NHIP.search(unicodedata.normalize("NFC", cau_hoi)))
     hoi_han = not hoi_nhip and bool(pt["y"] & _HO_DIEU_TRI) and bool(_RE_HOI_NHIP.search(unicodedata.normalize("NFC", cau_hoi)))
@@ -600,7 +625,8 @@ def xep(cau_hoi: str, cards: list[dict], ung_vien: list[int], giu_het: bool = Fa
                     continue
             # Cùng lẽ ấy với thẻ bộ khớp cũ đưa sang nhờ QUẦN THỂ: thẻ gan nhiễm mỡ viết «người đái tháo đường típ 2 hoặc tiền đái tháo đường» không phải thẻ về
             # tiền đái tháo đường. Chữ đứng trước đổi nghĩa tên bệnh thì cặp ấy phải ở tiêu đề thẻ hoặc ở tên chủ đề.
-            if la_cu and not pt["y"] and any(cp[0] in tien_to and cp not in t["td"][d][1] and cp not in cm.ten[ten]["ca"][d][1] for cp in doi_nghia):
+            du_ks = {_CAP_KHANG_SINH[d]} if _RE_TEN_KHANG_SINH.search(str(c.get("topic") or "")) and not _RE_THE_PHONG.search(str(c.get("topic") or "")) else set()
+            if la_cu and not pt["y"] and any(cp not in du_ks and cp not in t["td"][d][1] and cp not in cm.ten[ten]["ca"][d][1] for cp in phai_co):
                 continue
             (td, cap_td), (rec, cap_rec), (qt, cap_qt) = t["td"][d], t["rec"][d], t["qt"][d]
             tdk = [x[k] for x in t["tdl"]]
@@ -614,7 +640,7 @@ def xep(cau_hoi: str, cards: list[dict], ung_vien: list[int], giu_het: bool = Fa
             du = all(phu[x] > 0 for x in hiem) and sum(nang[x] for x, v in phu.items() if v > 0) / tong >= NGUONG_PHU_CHU_DE
             # Từ ghép của câu hỏi có đủ hai vế ở thẻ thì phải KỀ nhau ở đâu đó trong thẻ («huyết áp … mục tiêu» khác «áp mục»).
             # Chỉ xét cặp là từ ghép THẬT của kho (có thẻ viết kề nhau): «MMR tự kỷ» là hai khái niệm đặt cạnh nhau trong câu hỏi, không phải từ ghép.
-            roi = [cp for cp in ghep if cp not in cap_td and (cp not in cap_rec or cp in doi_nghia)
+            roi = [cp for cp in ghep if cp not in cap_td and cp not in du_ks and (cp not in cap_rec or cp in doi_nghia)
                    and ((cp not in doi_nghia and cp[0] not in trong_ten and cp[1] not in trong_ten) or (cp in doi_nghia and cp not in cap_td and cp not in cap_qt and not _mot_minh(cp, cm.ten[ten]["ca"][d][1])))]
             # Chữ chỉ mức độ («đau lưng cấp») chỉ cần có mặt. Và khi tiêu đề đã viết nguyên một từ ghép HIẾM HƠN của câu hỏi («cường aldosteron») thì từ
             # ghép thường hơn («kali máu») được phép nằm rời.
@@ -653,7 +679,13 @@ def xep(cau_hoi: str, cards: list[dict], ung_vien: list[int], giu_het: bool = Fa
                     + ((0.35 if _RE_DAU_TAY.search(tieu_de) else 0.25 if _RE_DAU_TAY.search(str(c.get("recommendation") or "")) else 0.0) if hoi_dau_tay else 0.0) - (0.15 if _RE_VE_HUONG_DAN.search(tieu_de) else 0.0) - (0.12 if "tranh" not in pt["y"] and _RE_AM.search(tieu_de) else 0.0) - 0.3 * bool(roi) - 0.2 * nhom_ok.count(False))
             # Hỏi «bao lâu một lần»: thẻ có ghi nhịp đứng trước. Hỏi về một nhóm người bệnh: thẻ viết CHO nhóm ấy (có ở tiêu đề) đứng trước thẻ chỉ nhắc nhóm trong khuyến cáo.
             diem += (0.35 if hoi_nhip and _RE_NHIP.search("%s %s" % (tieu_de, c.get("recommendation") or "")) else 0.0) + (0.35 if hoi_han and _RE_HAN.search(tieu_de) else 0.0) + 0.3 * sum(bool(m.search(tieu_de)) for m in pt["nhom"]) + 0.3 * _nhac_tuoi(tieu_de, pt["tuoi"])
+            diem += 0.35 * (hoi_cam and ten_thuoc <= td and bool(_RE_THE_CAM.search(tieu_de)))
             dung = Y >= NGUONG_Y and du and not roi and chu_the and not nguoc_nhom
+            if dung and pt["y"] & _HO_DIEU_TRI and not re.search(r"dưới lâm sàng|duoi lam sang", cau_hoi, re.I) and _the_khac_benh(t["tdl"], kem, k):
+                dung = False
+            # Hỏi chọn thuốc nào mà thẻ không gọi tên thuốc nào: chỉ nêu dùng bao lâu, hay chỉ nói có nên dùng kháng sinh không.
+            if dung and (hoi_ks or (hoi_chon and _RE_HAN.search(tieu_de))) and not _RE_CHON.search(tieu_de) and not _RE_TEN_THUOC.search("%s %s" % (tieu_de, c.get("recommendation") or "")):
+                dung = False
             if dung and "du_phong" not in pt["y"] and pt["y"] and cm.chi_noi_phong(i, kem, d):
                 dung = False
             if not all(nhom_ok):        # câu hỏi nêu nhóm người bệnh (cao tuổi, có thai, trẻ em): thẻ không nhắc nhóm ấy ở đâu cả thì chưa trả lời đúng người

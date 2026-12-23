@@ -750,8 +750,8 @@ def test_the_khuyen_cao_co_hang_can_thiep_kem_lieu():
     m = X.VD.Muc(idx=1, tieu_de="T", can_thiep="Ticagrelor 90 mg × 2", so_sanh="Clopidogrel 75 mg", ket_cuc="Tử vong",
                  nhan_khung=("Phơi nhiễm", "Chuẩn tham chiếu", "Độ chính xác"))
     L = X.VD._the(m)
-    i = [k for k, l in enumerate(L) if l == "| Phơi nhiễm | Ticagrelor 90 mg × 2 |"]
-    assert i and L[i[0] + 1:i[0] + 3] == ["| Chuẩn tham chiếu | Clopidogrel 75 mg |", "| Độ chính xác | Tử vong |"]
+    i = [k for k, l in enumerate(L) if l == "- **Phơi nhiễm:** Ticagrelor 90 mg × 2"]
+    assert i and L[i[0] + 1:i[0] + 3] == ["- **Chuẩn tham chiếu:** Clopidogrel 75 mg", "- **Độ chính xác:** Tử vong"]
     assert not any("Can thiệp được xét" in l for l in X.VD._the(X.VD.Muc(idx=1, tieu_de="T"))), "không có dữ liệu ⇒ không có hàng rỗng"
 
 
@@ -791,10 +791,11 @@ def test_trang_van_de_in_can_thiep_dung_nhan_va_ket_qua_trong_o_ci(tmp_path):
          "effect": {"measure": "Giảm biến cố", "ci": "16.5% (5.0–26.7%; p=0.006)", "outcome_role": "phụ", "source_location": "Bảng 2 | S4"}}
     _, vault = _dung(tmp_path, {"WebDashboard_EBM_A_20261101.html": _dash("Bệnh A", [m])}, KHO)
     vd = (vault / VD.THU_MUC / "Bệnh A.md").read_text(encoding="utf-8")
-    assert "| Phơi nhiễm | Ticagrelor 90 mg × 2 |\n| Chuẩn tham chiếu | Chứng |\n| Kết cục | Tử vong |" in vd
-    hang = [l for l in vd.splitlines() if l.startswith("| Hiệu quả trên kết cục |")]
-    assert len(hang) == 1 and "26" in hang[0] and "Viêm phổi" in hang[0]
-    assert "\n| Nguồn gốc số liệu | Kết cục phụ. Vị trí trong nguồn: Bảng 2 \\| S4 |\n" in vd
+    assert "- **Phơi nhiễm:** Ticagrelor 90 mg × 2\n- **Chuẩn tham chiếu:** Chứng\n- **Kết cục:** Tử vong\n" in vd
+    assert vd.count("- **Hiệu quả trên kết cục:**") == 1
+    hq = X.VD.TBO.doc_y(vd)["Hiệu quả trên kết cục"]
+    assert "26" in hq and "Viêm phổi" in hq
+    assert "\n- **Nguồn gốc số liệu:** Kết cục phụ. Vị trí trong nguồn: Bảng 2 | S4\n" in vd
     cd = next((vault / X.THU_MUC_CHU_DE).glob("*.md")).read_text(encoding="utf-8")
     assert "\n- **Phơi nhiễm:** Ticagrelor 90 mg × 2 · **Chuẩn tham chiếu:** Chứng · **Kết cục:** Tử vong\n" in cd
     assert "\n- **Nguồn gốc số liệu:** Kết cục phụ. Vị trí trong nguồn: Bảng 2" in cd

@@ -84,9 +84,12 @@ def su_kien_chu_de(chu_de: list[dict]) -> list[dict]:
         if int(c.get("thu_tu") or 1) <= 1:
             dong = "🆕 Chủ đề mới: [[%s]]%s" % (slug, (" — " + tieu) if tieu else "")
         else:
-            dong = "🔁 Bản nối tiếp %d/%d: [[%s]] — thêm %d · bỏ %d · đổi quyết định/mức %d — so với [[%s]]" % (
-                int(c.get("thu_tu") or 0), int(c.get("tong") or 0), slug, int(c.get("them") or 0), int(c.get("bo") or 0),
-                int(c.get("doi") or 0), str(c.get("ban_truoc") or ""))
+            them, bo, doi, truoc = int(c.get("them") or 0), int(c.get("bo") or 0), int(c.get("doi") or 0), str(c.get("ban_truoc") or "")
+            m = re.search(r"_(\d{4})(\d{2})(\d{2})$", truoc)
+            dong = "🔁 [[%s]] — bản nối tiếp %d/%d, so với [[%s%s]]: %s" % (
+                slug, int(c.get("thu_tu") or 0), int(c.get("tong") or 0), truoc, "|bản %s/%s/%s" % (m[3], m[2], m[1]) if m else "",
+                "thêm %d · bỏ %d · đổi quyết định hoặc mức %d" % (them, bo, doi) if them or bo or doi
+                else "không thêm, không bỏ khuyến cáo nào, không đổi quyết định hay mức")
         ra.append({"ngay": ngay, "sap": (0, slug), "dong": dong})
     return ra
 

@@ -208,7 +208,7 @@ def test_chu_de_trung_thanh_va_co_loi_canh_bao(tmp_path):
     assert rc == 0
     t = (vault / X.THU_MUC_CHU_DE / "A.md").read_text(encoding="utf-8")
     for must in ("Câu hỏi A?", "P: p · I: i · C: c · O: o", "Kết luận thử", "Làm A", "Không B", "Cờ C", "PMID 111",
-                 "GRADE: Cao", "Quyết định: Áp dụng ngay", "Không dùng ở phụ nữ có thai",
+                 "**GRADE:** Cao", "**Quyết định:** Áp dụng ngay", "Không dùng ở phụ nữ có thai",
                  "**Cơ sở của khuyến cáo:** %s" % (X.VD.CHUAN_MUC["contraindication"][:1].upper() + X.VD.CHUAN_MUC["contraindication"][1:]),
                  "aHR 1,02", "RR = 0,84 (KTC 95% 0,74–0,95)", "Theo dõi gan", "Bối cảnh VN thử", "Tài liệu thử",
                  "Cần bác sĩ kiểm chứng", "[[PMID 111]]"):
@@ -300,8 +300,8 @@ def test_khong_tu_phan_dinh_decision_hay_grade(tmp_path):
     rc, goc, vault = chay_dung(tmp_path, hai_dash_chung_pmid("apply", "notyet", "na", "low"))
     ta = (vault / X.THU_MUC_CHU_DE / "A.md").read_text(encoding="utf-8")
     tb = (vault / X.THU_MUC_CHU_DE / "B.md").read_text(encoding="utf-8")
-    assert "GRADE: Không phân hạng · Quyết định: Áp dụng ngay" in ta
-    assert "GRADE: Thấp · Quyết định: Chưa đủ thay đổi" in tb
+    assert "**GRADE:** Không phân hạng · **Quyết định:** Áp dụng ngay" in ta
+    assert "**GRADE:** Thấp · **Quyết định:** Chưa đủ thay đổi" in tb
 
 
 def test_hub_doi_khi_khong_co_pmid_va_muc_chi_url(tmp_path):
@@ -657,6 +657,7 @@ def test_khoi_tao_khong_de_cau_hinh_da_co(tmp_path):
     # Vault ĐÃ khởi tạo đủ (06/12/2026: gồm cả đoạn CSS ẩn thuộc tính của ghi chú hệ sinh — bác sĩ đã tắt nó trong Cài đặt).
     (vault / ".obsidian" / "snippets").mkdir()
     (vault / ".obsidian" / "snippets" / (X.TEN_DOAN_CSS_AN_THUOC_TINH + ".css")).write_text(X.CSS_AN_THUOC_TINH, encoding="utf-8")
+    (vault / ".obsidian" / "snippets" / (X.TEN_DOAN_CSS_PHONG + ".css")).write_text(X.CSS_PHONG, encoding="utf-8")
     (vault / ".obsidian" / "appearance.json").write_text('{"enabledCssSnippets": []}', encoding="utf-8")
     assert X.khoi_tao(vault) == []
     assert json.loads((vault / ".obsidian" / "appearance.json").read_text(encoding="utf-8")) == {"enabledCssSnippets": []}
@@ -1074,9 +1075,10 @@ def test_hub_lech_chi_tinh_ban_hien_hanh_va_ghi_lich_su(tmp_path):
     assert "ebm/lech" not in f["tags"] and (f["so_ban"], f["so_chu_de"], f["so_chu_de_hien_hanh"]) == (2, 1, 1)
     assert "[!info] Đã đổi qua các bản cập nhật" in t and "Khác nhau giữa các bản" not in t
     assert "Sơ đồ — cùng nguồn" not in t, "một chủ đề hiện hành thì không vẽ sơ đồ so sánh nguồn"
-    # 22/12/2026: bảng chỉ còn bản HIỆN HÀNH, mỗi hàng dẫn thẳng tới thẻ khuyến cáo; bản cũ gấp trong khung riêng, không trộn
+    # 22/12/2026: chỉ còn bản HIỆN HÀNH, mỗi thẻ dẫn thẳng tới khuyến cáo; bản cũ gấp trong khung riêng, không trộn
     than, cu = t.split("> [!note]- Các bản cũ (1)")
-    assert "| [[A_20261120]] | [[Câu hỏi A#Khuyến cáo X]] — Sẽ đổi | Cao | Áp dụng ngay | GRADE thử |" in than and "A_20260901" not in than.split("## Được trích", 1)[1]
+    assert ("- **[[Câu hỏi A#Khuyến cáo X]] — Sẽ đổi**\n    - **Chủ đề:** [[A_20261120]]\n    - **Quyết định:** Áp dụng ngay · **Mức chứng cứ:** Cao\n"
+            "    - **Cơ sở phân hạng:** GRADE thử\n") in than and "A_20260901" not in than.split("## Được trích", 1)[1]
     assert "> - [[A_20260901]] — Trung bình · Cân nhắc chọn lọc — Sẽ đổi" in cu
     assert "## Được trích trong 1 chủ đề" in t
     lech = (vault / X.THU_MUC_CHI_MUC / "Lệch giữa các chủ đề.md").read_text(encoding="utf-8")
@@ -1121,7 +1123,7 @@ def test_chi_muc_cap_nhat_noi_tiep_va_do_tuoi_chi_lay_ban_hien_hanh(tmp_path):
     assert "[Câu hỏi A](00%20Vấn%20đề%20lâm%20sàng/Câu%20hỏi%20A.md)" in phan and "A_20260901" not in phan, \
         "trang đầu chỉ liệt kê bản HIỆN HÀNH"
     hs = (vault / X.VD.THU_MUC / "Câu hỏi A.md").read_text(encoding="utf-8")
-    assert "| Hồ sơ chứng cứ đầy đủ | [Mở hồ sơ chứng cứ đầy đủ của dashboard](../03%20Chủ%20đề/A_20261120.md) |" in hs
+    assert "\n- **Hồ sơ chứng cứ đầy đủ:** [Mở hồ sơ chứng cứ đầy đủ của dashboard](../03%20Chủ%20đề/A_20261120.md)\n" in hs
     assert "Các bản trước (1): [bản 01/09/2026](../03%20Chủ%20đề/A_20260901.md)" in hs
     assert len(list((vault / X.VD.THU_MUC).glob("*.md"))) == 2, "một hồ sơ cho MỖI chủ đề hiện hành (A, C) — không cho bản cũ"
 

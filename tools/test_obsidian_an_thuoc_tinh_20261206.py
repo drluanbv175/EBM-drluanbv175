@@ -107,7 +107,7 @@ def test_appearance_hong_khong_ghi_de(tmp_path):
 def test_khoi_tao_goi_ham(tmp_path):
     X.khoi_tao(tmp_path / "v")
     assert (tmp_path / "v" / ".obsidian" / "snippets" / (TEN + ".css")).is_file()
-    assert _ap(tmp_path / "v")["enabledCssSnippets"] == [TEN]
+    assert TEN in _ap(tmp_path / "v")["enabledCssSnippets"]
 
 
 def _goi_trong(nut: ast.AST, ten: str) -> bool:

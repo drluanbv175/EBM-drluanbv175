@@ -1,20 +1,24 @@
 # Changelog
 
-## v1.71.0 — 2026-12-23 (mọi mục «Áp dụng» có ô an toàn, câu theo nhãn thuốc — BH203)
+## v1.72.0 — 2026-12-23 (mọi mục «Áp dụng» có ô an toàn, câu theo nhãn thuốc — BH203)
 
 720 trong 1.373 mục «Áp dụng» không có ô an toàn. Thêm vào Bước 6 cách lấy câu từ sổ nhãn FDA (234 thuốc, `sync/an-toan-thuoc-nhan.json`), cách điền có kiểm bằng `tools/o_an_toan_thuoc.py`, và ba điều không làm: gắn câu theo tên thuốc mà không đọc mục, tự thêm liều, dùng nhãn khác đường dùng. Công cụ ở repo, không nằm trong skill.
 
-## v1.70.0 — 2026-12-23 (bảo hiểm y tế và Bộ Y tế: tra, không viết theo trí nhớ — BH202)
+## v1.71.0 — 2026-12-23 (bảo hiểm y tế và Bộ Y tế: tra, không viết theo trí nhớ — BH202)
 
 Bước 6 trước đây chỉ nhắc «chi phí, BHYT, phác đồ Bộ Y tế» mà không chỉ chỗ tra, nên trường `vn` hay viết chung chung. Nay dùng `tools/tra_bhyt_byt.py`: tuyến, tỷ lệ, điều kiện quỹ trả theo Thông tư 20/2022/TT-BYT và 134 văn bản hướng dẫn của Bộ Y tế, kèm ngày kiểm hiệu lực. Công cụ ở repo, không nằm trong skill.
 
-## v1.69.0 — 2026-12-23 (thay chữ hàng loạt phải so nghĩa — BH201)
+## v1.70.0 — 2026-12-23 (thay chữ hàng loạt phải so nghĩa — BH201)
 
 Lượt mở 16.383 chữ viết tắt trên 169 bảng ngày 23/12 làm sai nghĩa 90 ô vì chỉ nhìn chữ. Thêm khối «Sửa chữ trên từ hai bảng trở lên»: dùng `tools/thay_chu_hang_loat.py` (chạy khô, đọc ngữ cảnh, ghi theo mã kế hoạch, có hoàn tác), không dùng `sed` hay kịch bản tự viết. Công cụ ở repo, không nằm trong skill.
 
-## v1.68.0 — 2026-12-23 (một nghiên cứu, một cách ghi; hướng dẫn phải là bản mới nhất — BH204)
+## v1.69.0 — 2026-12-23 (một nghiên cứu, một cách ghi; hướng dẫn phải là bản mới nhất — BH204)
 
 46 nghiên cứu đang được các bảng khác chủ đề ghi khác mức hoặc khác quyết định, 6 mục còn dẫn hướng dẫn đã có bản mới. Thêm mục 6 vào Bước 2: trước khi soạn mục trên một PMID thì xem kho đã ghi gì (`tools/kiem_nhat_quan_lien_bang.py --ho-so <PMID>`), và cách xử lý ba loại dòng của bước ④-sexies. Công cụ ở repo, công cụ của skill không đổi.
+
+## v1.68.0 — 2026-12-23 (C8: câu tiếng Anh trong ô người khám đọc)
+
+Bác sĩ 23/12/2026, kèm ảnh thẻ khuyến cáo có câu «We recommend the use of pirfenidone…»: «Trình bày lỗi ngôn ngữ». Khi trích khuyến cáo, câu gốc được chép thẳng vào `effectText` và `gradeSource`. Chốt ①-ter thêm cảnh báo C8, SKILL.md thêm cách viết: dịch, giữ chiều, độ mạnh, mức và số; câu gốc để ở `references`. Công cụ ở repo (`tools/kiem_trinh_bay_dashboard.py`), công cụ của skill không đổi.
 
 ## v1.67.0 — 2026-12-23 (bộ quét tự lưu bản tuần trước khi con trỏ tiến — BH199)
 

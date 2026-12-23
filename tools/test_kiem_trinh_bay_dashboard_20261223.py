@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """Chốt `tools/kiem_trinh_bay_dashboard.py` (BH196, 23/12/2026) — ngoại tuyến, dữ liệu giả tự dựng.
 
-Mỗi loại lỗi T1–T7 và cảnh báo C1–C7 có ca phải bắt; các câu ĐÚNG từng bị bản thử đầu báo nhầm trên 183 bảng thật có ca phải im.
+Mỗi loại lỗi T1–T7 và cảnh báo C1–C8 có ca phải bắt; các câu ĐÚNG từng bị bản thử đầu báo nhầm trên 183 bảng thật có ca phải im.
 """
 from __future__ import annotations
 
@@ -247,7 +247,7 @@ THO = ("Tính trên 1.000 người (52 tuần), biến cố nặng: 112 ở nhó
 
 @pytest.mark.parametrize("sau,bao", [(" HR 0,8 (0,67–0,95).", True), (" HR 1,5 (1,14–1,96).", True), (" HR 0,65 (0,41–1,03).", False), ("", False),
                                      (" Tính trên 1.000 người (52 tuần), đợt cấp: 44 ở nhóm A so với 64 ở nhóm B, tức bớt 20 người. HR 0,63 (0,48–0,82).", False)])
-def test_c8_so_tho_trai_hieu_so_cua_bai(sau, bao):
+def test_c9_so_tho_trai_hieu_so_cua_bai(sau, bao):
     """23/12/2026: KRONOS/ETHOS ghi «không khác» cạnh HR 0,8 (0,67–0,95). Hiệu số của câu KHÁC thì không tính."""
     assert ("C9" in _ma(K.kiem(_bang(_muc(effectText=THO + sau))), "canh_bao")) is bao
 
@@ -255,5 +255,32 @@ def test_c8_so_tho_trai_hieu_so_cua_bai(sau, bao):
 @pytest.mark.parametrize("effect,bao", [({"measure": "Chênh nguy cơ /10.000", "hr": 3.0, "lo": 0.4, "hi": 5.7, "scale": "difference"}, True),
                                         ({"measure": "Chênh nguy cơ /10.000", "hr": 3.0, "lo": -0.4, "hi": 5.7, "scale": "difference"}, False),
                                         ({"measure": "MD HbA1c (%)", "hr": -0.2, "lo": -0.33, "hi": -0.07, "scale": "difference"}, False)])
-def test_c8_so_tho_trai_chenh_nguy_co_o_o_effect(effect, bao):
+def test_c9_so_tho_trai_chenh_nguy_co_o_o_effect(effect, bao):
     assert ("C9" in _ma(K.kiem(_bang(_muc(effectText=THO, effect=effect))), "canh_bao")) is bao
+
+
+# ── C8: câu tiếng Anh ở ô người khám đọc (bác sĩ 23/12/2026: «Trình bày lỗi ngôn ngữ») ─────────────────────────
+
+@pytest.mark.parametrize("o,chu", [
+    ("effectText", "ATS 2022: «We recommend the use of pirfenidone to protect against FVC decline» (mức thấp)."),
+    ("gradeSource", "ACP 2026: «Clinical breast examination may be considered in low-resource settings with inadequate health systems»; bản 2019 khác."),
+    ("gradeSource", "AHA/ACC 2025: COR 3, «not recommended for the diagnosis or management of high BP»."),
+    ("action", "Efsitora \"not approved as of the end of June 2026\"; chưa thay insulin trộn sẵn."),
+])
+def test_c8_cau_tieng_anh_phai_bat(o, chu):
+    kq = K.kiem(_bang(_muc(**{o: chu})))
+    assert ("C8", "ITEM-01", o) in [d[:3] for d in kq["canh_bao"]] and "C8" not in _ma(kq)
+
+
+@pytest.mark.parametrize("o,chu", [
+    ("gradeSource", "Đồng thuận chuyên gia; bản cập nhật «CGRP-targeting therapies are a first-line option for the prevention of migraine» (AHS)."),
+    ("gradeSource", "Bản thay thế «2026 ESC Guidelines for the management of heart failure» (PMID 42661420) — bảng khuyến cáo 5."),
+    ("source", "Low gait speed is better than frailty and sarcopenia at identifying the risk of disability in older adults"),
+    ("gradeSource", "AHA/ACC 2025: COR 2a, LOE A. ESC 2024: Class IIa, Level A. WHO: khuyên dùng muối giảm natri."),
+    ("effectText", "Khuyến cáo mạnh: dùng SNRI, TCA hoặc thuốc gắn α2δ; NNT 6,4 (95% CI 5,2 đến 8,4)."),
+    ("effectText", "Tổ chức Alliance for Sleep, do Idorsia hỗ trợ, chọn chuyên gia."),
+    ("gradeSource", "Theo Guidelines for the management of heart failure in adults and children, bản 2026."),
+    ("gradeSource", "Nghiên cứu gốc «What is the role of aspirin in the prevention of preeclampsia» (PMID 111)."),
+])
+def test_c8_khong_bao_nham_ten_bai_ky_hieu(o, chu):
+    assert "C8" not in _ma(K.kiem(_bang(_muc(**{o: chu}))), "canh_bao")
