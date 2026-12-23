@@ -2807,7 +2807,7 @@ def giac_quan_the_tuan_chua_quyet(queue_dir: Path, hom_nay: dt.date | None = Non
 
 def giac_quan_cap_nhat_thang_thu_muc(dash_dir: Path, hom_nay: dt.date | None = None) -> list[tuple[int, str, str, str]]:
     """PHIẾU CẬP NHẬT THÁNG THEO THƯ MỤC ENDNOTE (12/11/2026, bác sĩ: «Xây dựng tự động cập nhật chứng cứ hàng tháng với các thư
-    mục trong Endnote»). Phiếu tháng (tác vụ lịch tháng `cap-nhat-thang-ebm`, ngày 1) liệt kê thư mục cần BẢN NỐI TIẾP —
+    mục trong Endnote»). Phiếu tháng (tác vụ lịch tháng `cap-nhat-thang-ebm`, Chủ nhật thứ nhất) liệt kê thư mục cần BẢN NỐI TIẾP —
     việc agent tốn token nên chỉ làm khi bác sĩ duyệt ⇒ 👤; bước ghi EndNote máy làm được mà lượt lịch không được làm ⇒ 🛎.
     Logic ở `tools/cap_nhat_thang_thu_muc_endnote.giac_quan` (một nguồn
     cho CLI và bảng này): thư mục đã có bản dashboard mới hơn bản phiếu ghi thì tự rơi khỏi dòng nhắc. Ngoại tuyến. Chưa có phiếu

@@ -1007,6 +1007,15 @@ def dong_nhom(n: dict | None) -> str:
     return "%s Nhóm EndNote %s: %s" % (dau, ten, " · ".join(phan))
 
 
+def so_tung_van_de(anh: dict, bay_gio: dt.datetime) -> None:
+    """Lập sổ độ phủ TỪNG VẤN ĐỀ ngay sau khi đối chiếu (23/12/2026): lượt tuần và lượt tháng gõ cùng một lệnh nên cùng một phép đo.
+    Sổ hỏng không làm hỏng phép đối chiếu: in ⚪ và đi tiếp. Gốc dữ liệu lấy theo chỗ ghi ảnh chụp."""
+    try:
+        _nap("_sdp_dcbn", "so_do_phu_van_de.py").chay(TEP_ANH_CHUP.parents[1], bay_gio, anh, ghi=True)
+    except Exception as e:  # noqa: BLE001
+        print("TỪNG VẤN ĐỀ: ⚪ KHÔNG ĐO ĐƯỢC — %s: %s" % (type(e).__name__, str(e)[:160]))
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Đối chiếu ba nơi: hệ chứng cứ/nghiên cứu ↔ EndNote ↔ Obsidian (chỉ đọc)")
     ap.add_argument("--ghi", action="store_true", help="ghi ảnh chụp state/doi-chieu-ba-noi.json (chỉ khi đổi hoặc ≥ 6 giờ)")
@@ -1048,6 +1057,8 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(anh, ensure_ascii=False, indent=1))
         elif not a.im:
             in_bang(anh)
+            if a.ghi and not a.trong_nen:
+                so_tung_van_de(anh, bay_gio)
         return 0
     finally:
         if a.trong_nen:
