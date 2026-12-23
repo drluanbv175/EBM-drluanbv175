@@ -132,7 +132,7 @@ THU_TU_RUT = tuple(RUT)
 # ── ⑤ Hiệu số (đo theo chữ) ─────────────────────────────────────────────────────────────────────────────────────────
 # Viết tắt so khớp PHÂN BIỆT hoa/thường (tránh «md», «rd» trong chữ thường); cụm từ không phân biệt.
 RE_TD_VIET_TAT = re.compile(r"\b(?:NN[TH]|ARR|ARI|RD|W?MD)\b")
-RE_TD_CUM = re.compile(r"risk difference|chênh lệch nguy cơ|tuyệt đối|/\s?1[.,]?000\b|trên 1[.,]?000|per 1,?000|"
+RE_TD_CUM = re.compile(r"risk difference|chênh lệch nguy cơ|tuyệt đối|điểm phần trăm|/\s?1[.,]?000\b|trên 1[.,]?000|per 1,?000|"
                        r"\d+(?:[.,]\d+)?\s?%\s?(?:so với|vs\.?)\s?\d", re.I)
 RE_TG_VIET_TAT = re.compile(r"\b(?:a?RR|RRR|a?OR|a?HR|sHR|IRR|SMD)\b")
 RE_TG_CUM = re.compile(r"tỷ số|tỉ số|nguy cơ tương đối|odds ratio|hazard ratio|relative risk|risk ratio", re.I)

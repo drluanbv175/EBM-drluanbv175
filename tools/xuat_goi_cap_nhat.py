@@ -22,7 +22,8 @@ Cách dùng:
                không bao giờ nhận --verified và tiêu đề ghi «CHƯA xác minh nguồn sống».
 
 Mã thoát: 0 xuất xong · 1 xuất nhưng thiếu sản phẩm/cổng chưa kết luận do mạng hoặc
-thiếu công cụ · 2 thiếu dashboard/công cụ bắt buộc hoặc bước ② hỏng · 3 CHẶN XUẤT bởi cổng.
+thiếu công cụ · 2 thiếu dashboard/công cụ bắt buộc hoặc bước ② hỏng · 3 CHẶN XUẤT bởi cổng
+liêm chính hoặc bởi chốt trình bày ①-ter (câu sai, câu trống — BH196).
     --json     in kết quả dạng JSON (đường dẫn các file) để tự động hoá.
 
 Vì sao gộp thành một lệnh: các sản phẩm này phải sinh từ CÙNG một khối DATA và
@@ -56,6 +57,7 @@ import importlib.util
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -719,6 +721,40 @@ def main() -> int:
         return ma_chan
 
     result["verified_flag"] = verified
+
+    # ── ①-ter Chốt TRÌNH BÀY (BH196, bác sĩ 23/12/2026) ───────────────────────
+    # «Với cách trình bày vấn đề này sẽ không hiểu được chứng cứ đó»: cổng ① kiểm nguồn, không đọc CHỮ. Đặt TRƯỚC ② vì bản đọc,
+    # Word, PDF đều chép chữ từ DATA — câu sai thì cả năm sản phẩm sai. Mã 3 (câu sai hoặc trống) ⇒ CHẶN XUẤT; mã 1 (đọc khó)
+    # chỉ nêu; mã khác ⇒ nói «không đo được», không im lặng.
+    print("①-ter Chốt trình bày (người khám đọc vào phải hiểu)…")
+    KTB = ROOT / "tools" / "kiem_trinh_bay_dashboard.py"
+    if not KTB.exists():
+        print("   ⚪ KHÔNG ĐO ĐƯỢC: thiếu tools/kiem_trinh_bay_dashboard.py")
+    else:
+        rc, out = run([py, str(KTB), str(dash), "--kho", str(kho_canh_dashboard(dash))])
+        result["trinh_bay_ma"] = rc
+        dong = [d for d in out.splitlines() if d.strip()]
+        tong = [d for d in dong if d.startswith("Tổng:")]
+        if rc == 3 and tong:
+            print("   ⛔ CHẶN XUẤT — bảng còn câu sai hoặc bỏ trống:")
+            co_loi = False
+            for d in dong:
+                if d.lstrip().startswith(("🔴", "🟠")):
+                    co_loi = "🔴" in d
+                if co_loi and d not in tong:
+                    print("   " + d)
+            print("   Cách sửa ĐÚNG: sửa ngay trong khối DATA theo gợi ý trên rồi chạy lại; không xoá mục để qua chốt.")
+            result["cong_liem_chinh"] = "CHẶN BỞI CHỐT TRÌNH BÀY"
+            if a.json:
+                print(json.dumps(result, ensure_ascii=False, indent=2))
+            return 3
+        if not tong or rc not in (0, 1):
+            print("   ⚪ KHÔNG ĐO ĐƯỢC phần trình bày: " + (dong or ["không rõ"])[-1][:160])
+        else:
+            print("   " + tong[-1])
+            if rc == 1:
+                print(f"   🟠 Có chỗ đọc khó — xem từng chỗ: python3 tools/kiem_trinh_bay_dashboard.py {shlex.quote(str(dash))} --het"
+                      " (không chặn xuất).")
 
     # ── ② Bản đọc ─────────────────────────────────────────────────────────────
     print("② Bản đọc…")
