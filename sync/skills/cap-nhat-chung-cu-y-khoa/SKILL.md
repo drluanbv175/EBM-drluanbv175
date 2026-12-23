@@ -2,7 +2,7 @@
 name: cap-nhat-chung-cu-y-khoa
 description: "CỬA VÀO DUY NHẤT cho mọi câu hỏi chủ đề chứng cứ: cập nhật, tiếp cận toàn diện, chẩn đoán–điều trị theo chứng cứ mới nhất của MỘT bệnh/vấn đề lâm sàng — quét theo tầng/orchestrator → Web Dashboard \"Evidence Workbench\" (3 cột, Clinical Quick View, tab Chuẩn & chất lượng) → cổng liêm chính → bộ năm (toàn văn, EndNote) → hub. Bài tổng thuật liền mạch chỉ dựng TỪ dashboard đã qua cổng. Không phải giám sát định kỳ hay Dashboard Master."
 metadata:
-  version: 1.65.0
+  version: 1.66.0
 ---
 
 # Skill: Cập nhật chứng cứ y khoa theo vấn đề lâm sàng cụ thể
@@ -440,6 +440,21 @@ của cùng một thử nghiệm). Không tính được thì in rõ *"chưa ki�
 ③ **Bản Word** `derivatives/<mã>_TaiLieuChiTiet.docx` — bản lưu trữ chuẩn, có màu ·
 ④ **Word dạng HTML** `<mã>_TaiLieuChiTiet.html` — đọc thẳng trong khung chat (mất màu nền ô) ·
 ⑤ **PDF giữ màu** `<mã>_TaiLieuChiTiet.pdf` — giữ đúng huy hiệu mức chứng cứ (xanh lá Cao/Áp dụng ngay · cam Trung bình/Cân nhắc · đỏ Rất thấp), in bằng Chrome headless.
+
+**Chốt TRÌNH BÀY ①-ter — người khám đọc một lần phải hiểu (bác sĩ 23/12/2026, BH196).** Lời bác sĩ: «Phải giải quyết vấn đề chứ không để
+cần nguồn bổ sung», «Với cách trình bày vấn đề này sẽ không hiểu được chứng cứ đó… thông tin rất mù mờ». Bộ năm chạy
+`python3 tools/kiem_trinh_bay_dashboard.py <dashboard>.html` NGAY sau cổng nguồn, trước khi sinh bản đọc/Word/PDF; soạn xong khối `DATA` thì
+tự chạy trước. **🔴 T1–T7 ⇒ mã 3, KHÔNG xuất:** T1 nhãn «[CẦN …]» đứng thay kết quả (chỉ `[CẦN XÁC NHẬN TẠI ĐƠN VỊ]` được phép) · T2 ký tự hỏng
+(`u003c`, `undefined`) · T3 câu trên 1.000 người ngược «thêm/bớt», sai hiệu số hoặc ngoài khoảng tin cậy · T4 trỏ `ITEM-xx` không có trong bảng ·
+T5 mục không có kết quả nào · T6 `effect` có số mà thiếu `measure`, hoặc lồng đối tượng · T7 `etd` thiếu `desirable`/`undesirable` (viết
+`benefits`/`harms` thì màn hình để trống). **🟠 C1–C7 ⇒ vẫn xuất, sửa trước khi giao:** chữ nội bộ của máy, «chưa đọc toàn văn» khi kho đã có, tiêu đề
+> 185 ký tự, `action` chỉ chép kết quả, ngoặc lệch, mục `apply` thiếu `safety`, `etd.strength` viết thành câu (chỉ nhận `strong`/`conditional`;
+phần giải thích để ở `recommendation`). Cách viết từng ô:
+- `effectText`: thử nghiệm nào, trên ai, bao lâu, so với gì, kết quả. Có hai tỷ lệ tuyệt đối thì viết «Tính trên 1.000 người (thời gian), <kết cục>: a ở
+  nhóm X so với b ở nhóm Y, tức bớt/thêm n người (khoảng tin cậy 95%: …)» — «bớt» khi nhóm X ít hơn, bất kể kết cục tốt hay xấu.
+- `action`: việc làm được ngay (làm gì, cho ai, liều/ngưỡng có nguồn, theo dõi gì) — không chép lại HR. `safety`: hại chính, chống chỉ định, điều phải theo dõi.
+- Nghiên cứu khác nguồn của mục: «Đọc cùng (tên, năm): …», «Nguồn cùng chiều: …», «Bổ sung: …» — không «ĐẶT CẠNH —», «CỦNG CỐ —».
+- Thiếu dữ liệu: nói thẳng chứng cứ còn thiếu điều gì và vì thế lúc này nên làm gì; không để nhãn chờ. Chốt KHÔNG phán đúng sai y khoa, không đổi mức.
 
 **Kiểm chéo ngữ nghĩa ④-bis/④-ter — CHỈ CẢNH BÁO** (bác sĩ duyệt 25/09/2026, `audit/16`; không đổi mã thoát, không chặn
 xuất; chuyển sang CHẶN là quyết định của bác sĩ). ④-bis `tools/kiem_cheo_ngu_nghia.py` — **K3**: cụm điều kiện của mục

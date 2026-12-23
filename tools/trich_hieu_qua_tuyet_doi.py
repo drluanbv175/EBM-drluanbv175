@@ -455,31 +455,49 @@ def _vn3(x: float) -> str:
     return f"{x:g}".replace(".", ",")
 
 
+def _thuong(s: str) -> str:
+    """Hạ chữ đầu câu khi tên kết cục đứng giữa câu; giữ nguyên chữ viết tắt (MACE, LDL-C) và từ có số."""
+    dau = s.split(" ")[0]
+    return s if sum(c.isupper() for c in dau) > 1 or any(c.isdigit() for c in dau) else s[:1].lower() + s[1:]
+
+
+def _doi_chieu(loi_ich: float, huong: str) -> str:
+    """«bớt 33» / «thêm 3» — chiều THẬT của số người gặp (kết cục xấu) hay đạt (kết cục tốt). `loi_ich` luôn tính theo lợi ích, nên kết cục
+    xấu có lợi ích âm là «thêm người gặp»; in thẳng số âm của lợi ích làm người đọc hiểu ngược (23/12/2026: 21 câu ở 17 bảng ghi ngược)."""
+    if round(loi_ich, 1) == 0:
+        return "0"
+    return ("bớt " if (loi_ich > 0) == (huong == "xau") else "thêm ") + _vn(abs(loi_ich))
+
+
+def _khoang_chu(ktc: Sequence[float], huong: str) -> str:
+    """Khoảng tin cậy của số người trên 1.000, đọc được chiều: «bớt 6 đến 60» khi cùng phía, «từ thêm 3 đến bớt 20» khi vắt qua 0."""
+    a, b = sorted(ktc)
+    if round(a, 1) < 0 < round(b, 1) or 0 in (round(a, 1), round(b, 1)):
+        return f"từ {_doi_chieu(a, huong)} đến {_doi_chieu(b, huong)}"
+    nho, lon = sorted((a, b), key=abs)
+    return f"{_doi_chieu(nho, huong)} đến {_vn(abs(lon))}"
+
+
 def cau_de_xuat(k: Dict[str, Any], pmid: str) -> str:
-    """Câu tiếng Việt đề xuất cho chữ hiệu quả — chỉ dựng từ số đã kiểm (tất định)."""
-    ci, cc = k["nhom_can_thiep"], k["nhom_chung"]
-    s = (f"{k['ten_ket_cuc']}" + (f" ({k['thoi_diem']})" if k.get("thoi_diem") else "")
-         + f": {_vn(k['nguy_co_can_thiep_1000'])} so với {_vn(k['nguy_co_chung_1000'])} trên 1.000 người"
-         + f" ({ci['ten'] or 'can thiệp'} so với {cc['ten'] or 'nhóm chứng'})")
+    """Câu tiếng Việt đề xuất cho chữ hiệu quả — chỉ dựng từ số đã kiểm (tất định), viết cho người đang khám đọc một lần là hiểu."""
+    ci, cc, xau = k["nhom_can_thiep"], k["nhom_chung"], k["huong"] == "xau"
+    s = ("Tính trên 1.000 người" + (f" ({k['thoi_diem']})" if k.get("thoi_diem") else "") + f", {_thuong(k['ten_ket_cuc'])}: "
+         + f"{_vn(k['nguy_co_can_thiep_1000'])} ở nhóm {ci['ten'] or 'can thiệp'} so với {_vn(k['nguy_co_chung_1000'])} ở nhóm {cc['ten'] or 'chứng'}")
     li = k["loi_ich_1000"]
-    if round(li, 1) == 0:
-        s += " — không chênh lệch"
-    elif k["huong"] == "xau":
-        s += " — " + ("bớt " if li > 0 else "thêm ") + _vn(abs(li)) + " ca trên 1.000 người"
-    else:
-        s += " — " + ("thêm " if li > 0 else "bớt ") + _vn(abs(li)) + " người đạt kết cục trên 1.000 người"
+    s += ", không chênh lệch" if round(li, 1) == 0 else f", tức {_doi_chieu(li, k['huong'])} người" + ("" if xau else " đạt kết cục")
     if k.get("ktc_loi_ich_1000"):
-        a, b = k["ktc_loi_ich_1000"]
-        s += f" (KTC 95% của lợi ích {_vn(a)} đến {_vn(b)} trên 1.000)"
+        s += f" (khoảng tin cậy 95%: {_khoang_chu(k['ktc_loi_ich_1000'], k['huong'])})"
     if k.get("nnt"):
-        s += f"; {k['loai_nnt']} {k['nnt']}"
+        nghia = {("NNT", True): "điều trị khoảng %d người để tránh cho một người", ("NNT", False): "điều trị khoảng %d người thì thêm một người đạt",
+                 ("NNH", True): "cứ khoảng %d người dùng thì thêm một người gặp", ("NNH", False): "cứ khoảng %d người dùng thì bớt một người đạt"}
+        s += f"; {k['loai_nnt']} {k['nnt']}, nghĩa là " + nghia[(k["loai_nnt"], xau)] % k["nnt"]
         if k.get("nnt_uoc_diem"):
-            s += f" (ước điểm từ tỷ lệ %; KTC 95% của {k['hieu_qua_tuong_doi']['loai']} không vắt qua 1)"
-    else:
-        s += "; " + k.get("ghi_nnt", "")
+            s += f" (ước điểm từ tỷ lệ %; khoảng tin cậy 95% của {k['hieu_qua_tuong_doi']['loai']} không chứa mức không khác nhau)"
+    elif k.get("ghi_nnt"):
+        s += "; " + k["ghi_nnt"]
     tuong = k.get("hieu_qua_tuong_doi")
     if tuong and len([x for x in tuong.get("ktc") or [] if x is not None]) == 2:
-        s += f"; {tuong['loai']} {_vn3(tuong['gia_tri'])} (KTC 95% {_vn3(tuong['ktc'][0])}–{_vn3(tuong['ktc'][1])})"
+        s += f". {tuong['loai']} {_vn3(tuong['gia_tri'])} (khoảng tin cậy 95% {_vn3(tuong['ktc'][0])}–{_vn3(tuong['ktc'][1])})"
     return s + f". Nguồn: PMID {pmid}" + (f", {k['vi_tri']}" if k.get("vi_tri") else "") + "."
 
 

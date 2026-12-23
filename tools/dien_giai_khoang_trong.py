@@ -77,9 +77,12 @@ RE_CHI_MUC_DO = re.compile(r"chứng cứ|bằng chứng|độ chắc chắn|m�
                            r"cochrane|quadas-?\d?|rob ?\d?|phần lớn|khuyến cáo|có điều kiện|conditional|recommendation|weak|[\W\d_]", re.I)
 RE_CHI_TOM_TAT = re.compile(r"chỉ (có |đọc )?(được )?(bản )?tóm tắt|chưa (có|đọc)( được)? toàn văn|\(partial\)|trên tóm tắt|từ tóm tắt|dựa tóm tắt", re.I)
 
-RE_THONG_KE = re.compile(r"(?<![A-Za-z])(a|s)?(HR|RR|OR|IRR|MD|SMD|ETD|AUC|NNT|NNH|ICER)(?![A-Za-z])|KTC|95% ?CI|\bp ?[=<]|C-index|I²|\d+(,\d+)?%")
-RE_DAT_CANH = re.compile(r"(ĐẶT CẠNH|CỦNG CỐ|BỔ SUNG)\b\s*(?:\(([^()]*)\))?\s*—\s*")
-NHAN_DAT_CANH = {"ĐẶT CẠNH": "Chứng cứ khác để so", "CỦNG CỐ": "Chứng cứ cùng chiều", "BỔ SUNG": "Chứng cứ bổ sung"}
+RE_THONG_KE = re.compile(r"(?<![A-Za-z])(a|s)?(HR|RR|OR|IRR|MD|SMD|ETD|AUC|NNT|NNH|ICER)(?![A-Za-z])|KTC|khoảng tin cậy|95% ?CI|\bp ?[=<]|C-index|I²|\d+(,\d+)?%")
+# Nghiên cứu KHÁC nguồn của mục: cách ghi cũ («ĐẶT CẠNH — …») và cách ghi đọc được từ 23/12/2026 («Đọc cùng (…): …» đầu câu).
+RE_DAT_CANH = re.compile(r"(?P<cu>ĐẶT CẠNH|CỦNG CỐ|BỔ SUNG)\b\s*(?:\((?P<cu_ngoac>[^()]*)\))?\s*—\s*|"
+                         r"(?:^|(?<=[.!?)·|;»] ))(?P<moi>Đọc cùng|Nguồn cùng chiều|Bổ sung)\s*(?:\((?P<moi_ngoac>[^()]*)\))?\s*:\s*")
+NHAN_DAT_CANH = {"ĐẶT CẠNH": "Chứng cứ khác để so", "CỦNG CỐ": "Chứng cứ cùng chiều", "BỔ SUNG": "Chứng cứ bổ sung",
+                 "Đọc cùng": "Chứng cứ khác để so", "Nguồn cùng chiều": "Chứng cứ cùng chiều", "Bổ sung": "Chứng cứ bổ sung"}
 # Lời dẫn về CÁCH ĐỌC nguồn ở đầu `effectText`: «Tóm tắt PubMed (đã đối chiếu …):», «Toàn văn PMC:», «Nguyên văn ý (…):».
 RE_LOI_DAN = re.compile(r"^(?:Nguyên văn(?: ý| tóm tắt| nguồn)?|Tóm tắt(?: PubMed| Cochrane)?|Toàn văn|Số liệu|Tuyệt đối)\b[^:«]{0,170}:\s*", re.I)
 RE_KHO = re.compile(r"[;,]?\s*(?:chỉ |mới |đã )?đọc (?:toàn văn|tóm tắt)[^;)]*(?=[;)])|\s*\(chỉ (?:có )?tóm tắt[^)]*\)|\s*\[(?:CẦN|CHƯA)[^\]]*\]")
@@ -339,10 +342,11 @@ def tach_dat_canh(effect_text) -> tuple:
     for j, m in enumerate(cho):
         cuoi = cho[j + 1].start() if j + 1 < len(cho) else len(t)
         than = _bo_dan(t[m.end():cuoi].strip(" ·|"))
-        if m.group(2):
-            than = "(%s) %s" % (_gon(m.group(2)), than)
+        ngoac = m["cu_ngoac"] or m["moi_ngoac"]
+        if ngoac:
+            than = "(%s) %s" % (_gon(ngoac), than)
         if than:
-            ra.append((NHAN_DAT_CANH[m.group(1)], than))
+            ra.append((NHAN_DAT_CANH[m["cu"] or m["moi"]], than))
     return _bo_dan(t[:cho[0].start()].strip(" ·|")), ra
 
 
@@ -398,7 +402,7 @@ def tach_hanh_dong(action, khung: str = "") -> tuple:
     so, lam = [], []
     tien_luong = bool(re.search(r"PROGRESS|PECO", _gon(khung), re.I))
     for c in tach_cau(_gon(action)):
-        co_so = bool(re.search(r"KTC|95% ?CI|(?<![A-Za-z])a?(?:HR|RR|OR|IRR|MD|SMD|ETD|AUC)(?![A-Za-z])|C-index", c))
+        co_so = bool(re.search(r"KTC|khoảng tin cậy|95% ?CI|(?<![A-Za-z])a?(?:HR|RR|OR|IRR|MD|SMD|ETD|AUC)(?![A-Za-z])|C-index", c))
         co_viec = bool(RE_VIEC.search(re.split(r"[:;—]", c)[0][:90]))
         (so if (co_so or tien_luong) and not co_viec else lam).append(c)
     return " ".join(so), " ".join(lam)
