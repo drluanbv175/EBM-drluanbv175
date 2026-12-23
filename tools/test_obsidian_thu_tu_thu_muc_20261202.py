@@ -157,8 +157,10 @@ def test_vault_moi_chi_co_ten_theo_thu_tu_doc(tmp_path):
     con = sorted(p.name for p in vault.iterdir() if p.is_dir() and not p.name.startswith("."))
     # «00 Vấn đề lâm sàng» (05/12/2026): hồ sơ đọc theo vấn đề đứng ĐẦU danh sách thư mục
     assert con == sorted([X.THU_MUC_CHI_MUC, X.NC.THU_MUC, X.THU_MUC_CHU_DE, X.THU_MUC_BANG_CHUNG, X.THU_MUC_CUA_TOI]
-                         + ([X.VD.THU_MUC] if X.VD is not None else []))
-    assert X.VD is None or con[0] == X.VD.THU_MUC
+                         + ([X.VD.THU_MUC] if X.VD is not None else [])
+                         # thẻ khám nhanh đứng trước hồ sơ đầy đủ; mẫu ghi chú đứng sau mọi lớp chứng cứ (23/12/2026)
+                         + ([X.TK.THU_MUC] if X.TK is not None else []) + ([X.TI.THU_MUC_MAU] if X.TI is not None else []))
+    assert X.TK is None or X.VD is None or con[:2] == [X.TK.THU_MUC, X.VD.THU_MUC]
     for cu in X.THU_MUC_TEN_CU:
         assert not (vault / cu).exists(), "tên cũ %s còn lại" % cu
     assert all(k.split("/")[0] in con or "/" not in k for k in doc_mf(vault)["tep"])

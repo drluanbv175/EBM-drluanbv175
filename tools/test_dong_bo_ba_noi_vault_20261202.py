@@ -415,6 +415,7 @@ def _vault_moi(tmp_path, goc, **ghi_de):
     if X.KN is not None:                               # trang «Bản đồ kết nối chứng cứ» có sẵn (20/12/2026): cùng lý do
         mf["tep"][X.DUONG_KET_NOI_TRANG] = "0" * 16
         mf["ket_noi"] = {"phien_ban": X.KN.PHIEN_BAN}   # bố cục sơ đồ lập luận hiện hành (22/12/2026)
+        mf["the_kham"], mf["ten_goi"] = {"phien_ban": X.TK.PHIEN_BAN}, X.sha16(X.doc_chu_ten_goi())   # thẻ khám nhanh, tên gọi khác (23/12/2026)
     mf.update(ghi_de)
     (vault / X.TEN_MANIFEST).write_text(json.dumps(mf), encoding="utf-8")
     return vault

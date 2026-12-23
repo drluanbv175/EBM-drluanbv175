@@ -107,7 +107,9 @@ def do(cards: list[dict], vang: dict, the_dau: dict) -> dict:
         dem[kc] += 1
         if kc in ("sai_im_lang", "co_ma_noi_chua_co"):
             chua.append({"q": c["q"], "ket_cuc": kc, "the_dau": str(ket[0]["topic"])[:110] if ket else ""})
-    return {"so_the": len(cards), "vang": {"tong": len(vang["cau_hoi"]), "dat": len(vang["cau_hoi"]) - len(loi), "loi": [e[0] for e in loi]},
+    chua_duyet = [c["q"] for c in vang["cau_hoi"] if c.get("bac_si_duyet") is not True]
+    return {"so_the": len(cards),
+            "vang": {"tong": len(vang["cau_hoi"]), "dat": len(vang["cau_hoi"]) - len(loi), "loi": [e[0] for e in loi], "chua_duyet": chua_duyet},
             "the_dau": {"tong": len(the_dau["cau_hoi"]), **dem, "cau_chua_dat": chua}}
 
 
@@ -180,7 +182,9 @@ def main(argv: list[str] | None = None) -> int:
     ly_do = tut(kq, the_dau)
     v, d = kq["vang"], kq["the_dau"]
     print("Sổ có %d thẻ đã duyệt." % kq["so_the"])
-    print("Bộ vàng (bác sĩ đã duyệt): %d/%d câu đạt." % (v["dat"], v["tong"]))
+    print("Bộ vàng: %d/%d câu đạt (bác sĩ đã duyệt nhãn của %d câu)." % (v["dat"], v["tong"], v["tong"] - len(v["chua_duyet"])))
+    if v["chua_duyet"]:
+        print("  Nhãn chờ bác sĩ duyệt: " + " · ".join(v["chua_duyet"]))
     print("Thẻ đầu (%d câu máy soạn, chưa qua bác sĩ): %s." % (d["tong"], " · ".join("%s %d" % (TEN_KET_CUC[k], d[k]) for k in KET_CUC)))
     if a.chi_tiet:
         for e in v["loi"]:
