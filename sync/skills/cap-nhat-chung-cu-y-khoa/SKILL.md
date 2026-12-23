@@ -2,7 +2,7 @@
 name: cap-nhat-chung-cu-y-khoa
 description: "CỬA VÀO DUY NHẤT cho mọi câu hỏi chủ đề chứng cứ: cập nhật, tiếp cận toàn diện, chẩn đoán–điều trị theo chứng cứ mới nhất của MỘT bệnh/vấn đề lâm sàng — quét theo tầng/orchestrator → Web Dashboard \"Evidence Workbench\" (3 cột, Clinical Quick View, tab Chuẩn & chất lượng) → cổng liêm chính → bộ năm (toàn văn, EndNote) → hub. Bài tổng thuật liền mạch chỉ dựng TỪ dashboard đã qua cổng. Không phải giám sát định kỳ hay Dashboard Master."
 metadata:
-  version: 1.69.0
+  version: 1.70.0
 ---
 
 # Skill: Cập nhật chứng cứ y khoa theo vấn đề lâm sàng cụ thể
@@ -227,6 +227,12 @@ Luôn xem xét khi liên quan:
 - theo dõi cần thiết;
 - phác đồ Bộ Y tế hoặc quy trình đơn vị;
 - người cao tuổi, frailty, CKD, bệnh gan, đa thuốc.
+
+**Bảo hiểm y tế và Bộ Y tế: tra, không viết theo trí nhớ (BH202, 23/12/2026).** Với mỗi thuốc và bệnh của bản cập nhật chạy
+`python3 tools/tra_bhyt_byt.py "<tên thuốc> <tên bệnh>"`: tuyến được dùng, tỷ lệ và điều kiện quỹ trả theo Thông tư 20/2022/TT-BYT, hướng dẫn hiện hành
+của Bộ Y tế kèm số quyết định. Ghi vào trường `vn` của mục, kèm số văn bản và ngày kiểm hiệu lực. Công cụ im ⇒ viết «chưa tra được trong danh mục»,
+không viết «không được trả». Dòng 🟠 «thông tư mới chưa đối chiếu» ⇒ đọc văn bản mới trước. Hướng dẫn Bộ Y tế khác khuyến cáo quốc tế ⇒ đặt cạnh
+nhau, nêu năm của từng bản, không tự chọn bên.
 
 Đánh dấu `[CẦN XÁC NHẬN TẠI ĐƠN VỊ]` khi quyết định phụ thuộc quy trình, thuốc, xét nghiệm hoặc nguồn lực địa phương.
 

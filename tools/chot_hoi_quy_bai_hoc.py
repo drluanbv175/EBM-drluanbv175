@@ -8029,6 +8029,51 @@ def bh201_thay_chu_hang_loat_co_so_nghia():
     return True, "rơi «không», đổi số, đảo chiều, «GLP-1 RA» đều dừng · cùng nghĩa thì ghi đúng mã · hoàn tác đúng từng byte · ô thẩm quyền không chạm"
 
 
+def bh202_bhyt_va_bo_y_te_tai_diem_kham():
+    """23/12 — tra điểm khám chỉ có khuyến cáo quốc tế, bác sĩ phải tự dò xem quỹ bảo hiểm có trả thuốc ở tuyến mình không và Bộ Y tế đã có hướng dẫn
+    chưa. Kiểm HÀNH VI: tên thuốc nhận đúng, chữ thường và «chụp MRA» không bị nhận là thuốc, thuốc lạ thì im, thông tư mới phải hiện cảnh báo, trang
+    đổi cấu trúc là «làn hỏng» chứ không phải «không có văn bản mới», dữ liệu hỏng thì nói không đọc được và không mất câu trả lời từ thẻ."""
+    import datetime as _d
+    import json as _j
+    import tempfile as _t
+    bb = _nap(REPO / "tools/tra_bhyt_byt.py", "_bh202_bb")
+    b, hom = bb.nap_bhyt(), _d.date(2026, 12, 23)
+    if {t["stt"] for t in b["d"]["thuoc"]} != set(range(1, 1038)):
+        return False, "danh mục bảo hiểm y tế thiếu số thứ tự"
+    for cau in ("khoảng cách tái khám", "kali máu 5,8", "chụp MRA động mạch cảnh", "huyết tương"):
+        if bb.thuoc_trong_cau(cau, b):
+            return False, "«%s» bị nhận là tên thuốc" % cau
+    if [t["ten"] for t in bb.thuoc_trong_cau("giảm liều sulfonylurea", b, mo_nhom=False)]:
+        return False, "tên nhóm nhắc trong thẻ kéo cả nhóm thuốc ra"
+    with _t.TemporaryDirectory() as tam:
+        st = Path(tam)
+
+        def ra(cau, **kw):
+            return "\n".join(bb.dong(bb.tra(cau, state=st, hom_nay=hom, **kw)))
+        s = ra("suy tim dùng dapagliflozin")
+        if not all(x in s for x in ("Thông tư 20/2022/TT-BYT", "hạng II", "quỹ trả 70%", "1857/QĐ-BYT", "chưa qua người kiểm")):
+            return False, "câu mẫu «suy tim dùng dapagliflozin» thiếu tuyến, điều kiện hoặc văn bản Bộ Y tế"
+        if ra("thuốc zzyxumab"):
+            return False, "tên thuốc lạ không được nói gì về việc quỹ có trả hay không"
+        moi = {"so": "99/2027/TT-BYT", "ngay": "2027-01-10", "ten": "danh mục thuốc", "loai": "thong_tu"}
+        (st / bb.TEN_ANH).write_text(_j.dumps({"ngay": "2026-12-23", "thu_gan_nhat": "2026-12-23", "moi": [moi], "hong": []}), encoding="utf-8")
+        if "99/2027/TT-BYT" not in ra("dapagliflozin") or not bb.viec(st, hom)[0]:
+            return False, "có thông tư mới mà điểm khám hoặc hòm việc không nói"
+        hong = st / "hong.json"
+        hong.write_text("{", encoding="utf-8")
+        if "KHÔNG ĐỌC ĐƯỢC" not in ra("dapagliflozin", tep_bhyt=hong):
+            return False, "danh mục hỏng mà im lặng"
+    kcb = "<p>Quyết định số 1857/QĐ-BYT ngày 05/07/2022 về việc ban hành Hướng dẫn chẩn đoán và điều trị suy tim</p>"
+    if bb.do_moi(hoi=lambda tk: [], tai=lambda u: kcb)[1] != ["thong_tu"]:
+        return False, "cổng văn bản trả rỗng mà đọc thành «không có thông tư mới»"
+    tk = _nap(REPO / "tools/tra_diem_kham.py", "_bh202_tk")
+    if not hasattr(tk, "_viet_nam") or not re.search(r"^    in_quick_view\(.*viet_nam=_viet_nam\(q, ket\)\)", (REPO / "tools/tra_diem_kham.py").read_text(encoding="utf-8"), re.M):
+        return False, "tra_diem_kham không gọi phần bảo hiểm y tế và Bộ Y tế"
+    if not re.search(r"^    de_xuat \+= giac_quan_bhyt_byt\(\)", (REPO / "tools/tu_de_xuat_viec.py").read_text(encoding="utf-8"), re.M):
+        return False, "hòm việc không đọc ảnh chụp văn bản mới của Bộ Y tế"
+    return True, "nhận đúng tên thuốc · thuốc lạ im · thông tư mới hiện cảnh báo · trang rỗng là làn hỏng · dữ liệu hỏng nói rõ · đã nối dây"
+
+
 def bh177_endnote_giao_dich_treo():
     """03/11 — EndNote giữ MỘT giao dịch ghi chưa commit từ 19:00:59 ngày 02/11 tới 16:56 ngày 03/11 (~22 giờ; `sdb.nal` là
     rollback journal tên lạ). Không giác quan nào đo tuổi giao dịch; các phiên vẫn ghi tiếp vào giao dịch dở; mọi bản sao lưu
@@ -13519,6 +13564,8 @@ BAI_HOC = [
      "bản hướng dẫn mới trên PubMed: máy tự dò mỗi phiên, bộ năm và hòm việc đều nói; chỉ báo, không đổi mức hay quyết định", bh200_cung_nghien_cuu_nhieu_bang),
     ("BH201", "23/12", "Thay chữ hàng loạt chỉ nhìn chữ làm sai nghĩa 90 ô trên 35 bảng mà mọi cổng vẫn xanh: rơi «không», đổi số, đảo chiều, «GLP-1 RA» "
                        "thành tên bệnh ⇒ công cụ thay chữ dừng cả lượt, không ghi tệp nào", bh201_thay_chu_hang_loat_co_so_nghia),
+    ("BH202", "23/12", "Tra điểm khám phải nói thuốc có được quỹ bảo hiểm y tế trả ở tuyến nào và Bộ Y tế có hướng dẫn nào cho bệnh đó, kèm ngày kiểm hiệu lực; "
+                       "có thông tư mới, dữ liệu hỏng hay trang nguồn đổi cấu trúc thì phải nói ra, không im", bh202_bhyt_va_bo_y_te_tai_diem_kham),
     ("BH165", "19/10", "Bước ⑧ EndNote đếm lại thư viện sau lệnh nhập (nhập im lặng ⇒ NHẬP HỤT, mã 2, dọn PDF mồ côi); build_library/make_derivatives ghi CẠNH dashboard, không theo thư mục đang đứng", bh165_nhap_endnote_dem_that_va_cong_cu_neo_dashboard),
     ("BH189", "14/12", "Cờ «EndNote KẸT GHI» chỉ do backend THẬT ghi/xoá (chốt BH165 ngoài pytest dùng EndNote giả nhập im lặng ⇒ ghi «kẹt ghi» vào ~/.ebm-endnote-ket-ghi.json lúc 20:05/20:29 ⇒ hòm việc 🔴, cửa ghi chặn ghi thật, BH169 đỏ theo; EndNote giả nhập được sẽ xoá cờ thật): điểm báo gác la_backend_that, lượt chốt cách ly tệp cờ", bh189_ket_ghi_endnote_chi_do_backend_that),
     ("BH190", "15/12", "EndNote mở hộp thoại modal «Database Is Read-Only» / «Database error … write access» khi OneDrive đồng bộ thư viện (lệnh nhập chạy không lỗi mà không lưu 0/25) mà giác quan chỉ báo «kẹt ghi» chung chung: đọc CHỈ ĐỌC hộp thoại qua System Events ⇒ nguyen_nhan + cách chữa OK → OneDrive xanh → ⌘Q; không đo được ⇒ ⚪; cửa ghi chặn; hòm việc 🔴; lượt chốt tắt phép đo sống", bh190_endnote_hop_thoai_database_read_only),

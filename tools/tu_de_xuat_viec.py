@@ -1998,6 +1998,23 @@ def giac_quan_nhat_quan_lien_bang(state: Path | None = None, hom_nay: dt.date | 
     return ra
 
 
+def giac_quan_bhyt_byt(state: Path | None = None, hom_nay: dt.date | None = None) -> list[tuple[int, str, str, str]]:
+    """VĂN BẢN MỚI CỦA BỘ Y TẾ (BH202, 23/12/2026). Chỉ đọc ảnh chụp của `tra_bhyt_byt.py`: 🛎 thông tư về thuốc, bảo hiểm y tế hoặc hướng dẫn
+    điều trị chưa vào sổ · ⚪ khi chưa dò, dò hỏng, hoặc hiệu lực danh mục đã lâu chưa kiểm lại."""
+    _SO_GIAC_QUAN["chay"] += 1
+    try:
+        sp = _ilu_mea.spec_from_file_location("_bhyt_tdxv", Path(__file__).resolve().parent / "tra_bhyt_byt.py")
+        bb = _ilu_mea.module_from_spec(sp)
+        sp.loader.exec_module(bb)
+        ra, tt, chua = bb.viec(state or REPO / "state", hom_nay or dt.date.today())
+    except Exception as _exc:  # noqa: BLE001 — cảm biến hỏng phải hiện ra
+        _ghi_chet(["", "văn bản mới của Bộ Y tế"], f"lỗi {type(_exc).__name__}")
+        return []
+    _THONG_TIN.extend(tt)
+    _CHUA_DO.extend(chua)
+    return ra
+
+
 def giac_quan_nguoi_chet_lich_nen(kiem_fn=None) -> list[tuple[int, str, str, str]]:
     """⑦f CẢM BIẾN NGƯỜI CHẾT lịch nền (T2-01) — tách khỏi `main()` 14/11/2026 để nối dây kiểm được. CHỈ ĐỌC.
 
@@ -4736,6 +4753,7 @@ def main() -> int:
     # Cảnh báo đó chạm khuyến cáo nào trong kho, đã có người đọc đối chiếu chưa (23/12/2026).
     de_xuat += giac_quan_canh_bao_thuoc_khuyen_cao()
     de_xuat += giac_quan_nhat_quan_lien_bang()
+    de_xuat += giac_quan_bhyt_byt()
 
     # ⑦f CẢM BIẾN NGƯỜI CHẾT (T2-01, 20/09/2026): mỗi KỲ lịch nền phải để lại dấu vết đầu ra ĐÚNG HẸN. ⑦d ở trên chỉ so
     # «PASS cuối» nên một lượt chạy tay chen giữa làm kỳ lỡ vô hình (đúng ca 14/09: 3/4 tác vụ bị xoá, không cảm biến nào
