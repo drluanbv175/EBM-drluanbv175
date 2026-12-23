@@ -73,10 +73,15 @@ def _vet(*x):
     with open(GOC / "goi.jsonl", "a", encoding="utf-8") as f:
         f.write(json.dumps(["tra_diem_kham", *x], default=str) + "\\n")
 def tra_chi_tiet(q, cards):
+    if "gút" in q.lower():
+        return [{"id": "THE-2", "decision": "apply", "topic": "Gút: dự phòng đợt cấp", "source": {"title": "Gút — khám ngoại trú", "pmid": "1"},
+                 "_dung_y": False, "_chu_de_rieng": True}], "khop"
     if "copd" in q.lower():
         return [{"id": "THE-1", "decision": "apply", "topic": "COPD đợt cấp: bộ ba", "gradeLevel": "high",
                  "source": {"pmid": "29668352", "doi": "10.1056/x"}, "_xung_dot": False}], "khop"
     return [], "khong_co"
+def dong_chua_dung_y(cau_hoi, ket):
+    return ["  🟡 SỔ CHƯA CÓ THẺ TRẢ LỜI ĐÚNG ĐIỀU ĐANG HỎI (liều)."] if ket and not ket[0].get("_dung_y", True) else []
 def _ghi_nhat_ky_tac_dong(ket, giay, loai="khong_co"):
     STATE.mkdir(exist_ok=True)
     with open(STATE / "nhat-ky-tac-dong.jsonl", "a", encoding="utf-8") as f:
@@ -316,6 +321,7 @@ def test_tra_diem_kham_khong_ghi_nhat_ky(may):
     loi, kq = _cc("tra_diem_kham", cau_hoi="COPD  đợt cấp bộ ba")
     assert not loi and kq["chua_giam_sat"] is False and kq["the"][0]["id"] == "THE-1"
     assert kq["the"][0]["pmid"] == "29668352" and "[APPLY]" in kq["van_ban"]
+    assert kq["the_dau_tra_loi_dung"] is True and kq["chua_dung_y"] == "" and kq["the"][0]["dung_y"] is True
     loi, kq = _cc("tra_diem_kham", cau_hoi="viêm tuyến mồ hôi mủ")
     assert kq["chua_giam_sat"] is True and kq["the"] == [] and "CHƯA ĐƯỢC GIÁM SÁT" in kq["van_ban"]
     assert "MCP chỉ đọc" in kq["van_ban"] and "--demo" not in kq["van_ban"] and "trí nhớ" in kq["luat"]
@@ -330,6 +336,14 @@ def test_tra_diem_kham_khong_ghi_nhat_ky(may):
     for xau in ("", "--demo", "-x", "a" * 501):
         loi, txt = _cc("tra_diem_kham", cau_hoi=xau)
         assert loi and "cau_hoi" in txt, xau
+
+
+def test_tra_diem_kham_noi_ro_khi_the_khac_y(may):
+    """Thẻ có nhắc từ được hỏi nhưng trả lời việc khác: máy khách phải thấy điều đó trong dữ liệu, không chỉ trong chữ in ra."""
+    loi, kq = _cc("tra_diem_kham", cau_hoi="gút uống colchicin liều nào")
+    assert not loi and kq["chua_giam_sat"] is False
+    assert kq["the_dau_tra_loi_dung"] is False and kq["the"][0]["dung_y"] is False and kq["the"][0]["chu_de"] == "Gút — khám ngoại trú"
+    assert "ĐÚNG ĐIỀU ĐANG HỎI" in kq["chua_dung_y"] and "the_dau_tra_loi_dung=false" in kq["luat"]
 
 
 def test_trang_thai_chung_cu_ngoai_tuyen(may):

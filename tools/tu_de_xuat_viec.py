@@ -967,6 +967,34 @@ def giac_quan_so_tra_cham(do_phu=None) -> list[tuple[int, str, str, str]]:
     return [(1 if ha else 2, "👤", mo_ta, "python3 tools/ban_moi_chua_vao_so.py --do-phu")]
 
 
+def giac_quan_cham_tra_diem_kham(anh: dict | None = None, van_tay: str | None = None, bay_gio: dt.datetime | None = None) -> list[tuple[int, str, str, str]]:
+    """Công cụ tra điểm khám có tụt trên sổ thật không — [(ưu tiên, nhãn, mô tả, lệnh)] (23/12/2026).
+
+    CI không có sổ nên bộ câu mẫu ở đó luôn bị bỏ qua: bộ vàng từng đỏ trên sổ thật mà không nơi nào báo. Chỉ ĐỌC ảnh chụp do `cham_tra_diem_kham.py --ghi`
+    ghi (lượt nền của `tu_sua_chua`). Dưới mốc ⇒ 🛎 ưu tiên 1; chưa chấm, hoặc ảnh cũ ≥ 48 giờ mà lượt nền chưa làm mới ⇒ 🛎; máy không có sổ ⇒ ⚪."""
+    _SO_GIAC_QUAN["chay"] += 1
+    lenh = "python3 tools/cham_tra_diem_kham.py -v"
+    try:
+        spec = _ilu_mea.spec_from_file_location("_cham_tdk", REPO / "tools" / "cham_tra_diem_kham.py")
+        ch = _ilu_mea.module_from_spec(spec)
+        spec.loader.exec_module(ch)
+        if van_tay is None:
+            if not (REPO / "EBM_MASTER" / "EBM_MASTER.json").is_file():
+                raise ValueError("máy không có sổ EBM_MASTER.json")
+            anh, van_tay = ch.doc_anh(REPO / "state"), ch._van_tay(REPO)
+        if not anh:
+            return [(3, "🛎", "Công cụ tra điểm khám chưa được chấm trên sổ thật lần nào", "python3 tools/cham_tra_diem_kham.py --ghi")]
+        if anh["duoi_moc"]:
+            return [(1, "🛎", "Tra điểm khám TỤT trên sổ thật: %s" % "; ".join(anh["duoi_moc"]), lenh)]
+        tuoi = (bay_gio or dt.datetime.now().astimezone()) - dt.datetime.fromisoformat(anh["do_luc"])
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, ImportError) as exc:
+        _ghi_chet(["", "chấm tra điểm khám"], f"không đo được ({type(exc).__name__}: {str(exc)[:80]})")
+        return []
+    if anh.get("van_tay") != van_tay and tuoi >= dt.timedelta(hours=48):
+        return [(3, "🛎", "Sổ hoặc mã tra điểm khám đã đổi mà chưa chấm lại từ %s" % anh["do_luc"][:10], "python3 tools/cham_tra_diem_kham.py --ghi")]
+    return []
+
+
 def giac_quan_url_chan_bot(dash_dir: Path) -> list[tuple[int, str, str]]:
     """URL miền chặn bot (vd www.fda.gov) đang được dashboard trích mà THIẾU/SẮP HẾT HẠN bằng chứng trình duyệt (02/10/2026).
 
@@ -1930,6 +1958,23 @@ def giac_quan_an_toan_thuoc_tuan(tep: Path | None = None, hom_nay: dt.date | Non
         ra, tt, chua = at.viec(*at.doc(tep), hom_nay or dt.date.today())
     except Exception as _exc:  # noqa: BLE001 — cảm biến hỏng phải hiện ra
         _ghi_chet(["", "an toàn thuốc tuần"], f"lỗi {type(_exc).__name__}")
+        return []
+    _THONG_TIN.extend(tt)
+    _CHUA_DO.extend(chua)
+    return ra
+
+
+def giac_quan_canh_bao_thuoc_khuyen_cao(state: Path | None = None, hom_nay: dt.date | None = None) -> list[tuple[int, str, str, str]]:
+    """CẢNH BÁO THUỐC ↔ KHUYẾN CÁO (23/12/2026). Chỉ đọc ảnh chụp và sổ đối chiếu của `canh_bao_thuoc_khuyen_cao.py`: 👤 khi đã đọc và thấy khuyến
+    cáo cần bổ sung · 🛎 khi còn cảnh báo chạm khuyến cáo mà chưa ai đối chiếu · ⚪ khi chưa có ảnh chụp hoặc ảnh, sổ hỏng."""
+    _SO_GIAC_QUAN["chay"] += 1
+    try:
+        sp = _ilu_mea.spec_from_file_location("_cbkc_tdxv", Path(__file__).resolve().parent / "canh_bao_thuoc_khuyen_cao.py")
+        cb = _ilu_mea.module_from_spec(sp)
+        sp.loader.exec_module(cb)
+        ra, tt, chua = cb.viec(state or REPO / "state", hom_nay or dt.date.today())
+    except Exception as _exc:  # noqa: BLE001 — cảm biến hỏng phải hiện ra
+        _ghi_chet(["", "cảnh báo thuốc ↔ khuyến cáo"], f"lỗi {type(_exc).__name__}")
         return []
     _THONG_TIN.extend(tt)
     _CHUA_DO.extend(chua)
@@ -4671,6 +4716,9 @@ def main() -> int:
     # giác quan ngay dưới đọc. ⑦d vẫn không gọi (trùng việc với ba nơi này); hàm giữ nguyên cho chốt BH.
     de_xuat += giac_quan_an_toan_thuoc_tuan()
 
+    # Cảnh báo đó chạm khuyến cáo nào trong kho, đã có người đọc đối chiếu chưa (23/12/2026).
+    de_xuat += giac_quan_canh_bao_thuoc_khuyen_cao()
+
     # ⑦f CẢM BIẾN NGƯỜI CHẾT (T2-01, 20/09/2026): mỗi KỲ lịch nền phải để lại dấu vết đầu ra ĐÚNG HẸN. ⑦d ở trên chỉ so
     # «PASS cuối» nên một lượt chạy tay chen giữa làm kỳ lỡ vô hình (đúng ca 14/09: 3/4 tác vụ bị xoá, không cảm biến nào
     # báo). Nhãn 🛎 = máy làm được (chạy bù) nhưng chưa ai chạy — luôn hiện ở hòm thư bác sĩ (T2-02).
@@ -4773,6 +4821,9 @@ def main() -> int:
     # ⑦g2 NGUỒN QUÁ HẠN CHƯA QUÉT (22/12/2026): nguồn active mà không ai gọi thì không lỗi nào hiện ra — xem docstring.
     de_xuat += giac_quan_nguon_qua_han()
     de_xuat += giac_quan_so_tra_cham()
+
+    # CHẤM TRA ĐIỂM KHÁM (23/12/2026): bộ câu mẫu tụt trên sổ thật thì phải lộ ra ở đây, vì CI không có sổ — xem docstring.
+    de_xuat += giac_quan_cham_tra_diem_kham()
 
     # ⑦e GIÁC QUAN QUYẾT ĐỊNH ĐÃ DUYỆT (16/08): dashboard sinh lại/sửa hàng loạt
     # có thể lật ngược im lặng quyết định bác sĩ 13–14/08 (đã xảy ra: 5 mục Đau

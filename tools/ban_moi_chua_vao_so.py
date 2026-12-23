@@ -201,6 +201,11 @@ def lam_moi(goc: Path, state: Path, tran: int | None = None, voi_vault: bool = T
             t = trang.get(_slug(m.group(1)))
             v["trang"] = t[1] if t and t[0] == m.group(2) else ""
     con = [ten for ten, _f, _d in can if ten not in moi]
+    # Tệp vừa bị sửa mà chưa kịp đọc lại: dùng tạm mục của lần đọc trước để vẫn DẪN được tới đúng dashboard, đánh dấu `cho_doc`. Trước 23/12/2026 cả tệp biến khỏi lượt tra,
+    # nên hôm nhiều dashboard cùng được sửa (đo: 169/190) câu «sốt xuất huyết khi nào nhập viện» không dẫn tới đâu.
+    for ten in con:
+        if isinstance(cu.get(ten), dict):
+            moi[ten] = dict(cu[ten], cho_doc=True, cong="chua_co")
     doi = bool(lam) or set(moi) != set(cu) or moi != cu
     d = {"phien_ban": PHIEN_BAN, "luc": datetime.now().isoformat(timespec="seconds"), "tep": moi}
     if doi and not con and ghi:
@@ -318,27 +323,24 @@ def tim(cau_hoi: str, cards: list[dict], goc: Path = GOC, state: Path | None = N
         return {"do_duoc": False, "ly_do": ("chỉ mục đang dựng ở nền" if ghi else "chỉ mục chưa dựng") if con else "không thấy dashboard nào ở EBM-Dashboards/",
                 "chua_lap": len(con), "ban": [], "chi_muc": cm}
     import tra_diem_kham as t
-    # Mỗi lượt khớp trả tối đa 3 thẻ (thường của cùng một dashboard) ⇒ bỏ dashboard đã xét rồi khớp lại để ra chủ đề kế tiếp.
     muc = muc_chua_vao_so(cm, cards)
     the = muc + [_the_chu_de(ten, cm["tep"][ten]) for ten in sorted({x["_dash"] for x in muc}) if cm["tep"][ten].get("chu_de")]
     df: dict[str, int] = {}
     for tt in cm["tep"].values():
         for x in set(t._tach(_bung(tt.get("chu_de") or ""))):
             df[x] = df.get(x, 0) + 1
-    ban, lan = [], 0
-    while the and len(ban) < TRAN_HIEN and lan < 2 * TRAN_HIEN:
-        lan += 1
-        ket, _loai = t.tra_chi_tiet(cau_hoi, the)
-        if not ket:
+    # MỘT lượt khớp rồi gom theo dashboard, tốt nhất trước. Bỏ dashboard đã xét rồi khớp lại từ đầu thì mỗi lượt dựng lại chỉ mục của cả nghìn thẻ giả (3–4 giây/câu).
+    theo_ban: dict[str, list[dict]] = {}
+    for k in t.tra_chi_tiet(cau_hoi, the, tran=len(the) or 1)[0] if the else []:
+        theo_ban.setdefault(k["_dash"], []).append(k)
+    ban = []
+    for ten, cua in theo_ban.items():
+        ma, tt = [k["_ma"] for k in cua if k["_ma"]], cm["tep"][ten]
+        if len(ma) >= 2 or _dung_chu_de(cau_hoi, tt.get("chu_de") or "", df, len(cm["tep"]), t, bool(ma)):
+            ban.append({"ten": ten, "chu_de": _ten_ngan(tt) or ten, "ngay": _TEN.fullmatch(ten).group(2), "ma": ma[:TRAN_MA_MUC],
+                        "trang": tt.get("trang") or "", "cong": tt.get("cong") or "chua_co"})
+        if len(ban) == TRAN_HIEN:
             break
-        for ten in dict.fromkeys(k["_dash"] for k in ket):
-            cua = [k for k in ket if k["_dash"] == ten]
-            ma = [k["_ma"] for k in cua if k["_ma"]]
-            tt = cm["tep"][ten]
-            the = [x for x in the if x["_dash"] != ten]
-            if len(ban) < TRAN_HIEN and (len(ma) >= 2 or _dung_chu_de(cau_hoi, tt.get("chu_de") or "", df, len(cm["tep"]), t, bool(ma))):
-                ban.append({"ten": ten, "chu_de": _ten_ngan(tt) or ten, "ngay": _TEN.fullmatch(ten).group(2), "ma": ma[:TRAN_MA_MUC],
-                            "trang": tt.get("trang") or "", "cong": tt.get("cong") or "chua_co"})
     return {"do_duoc": True, "ly_do": "", "chua_lap": len(con) + sum(1 for v in cm["tep"].values() if v.get("loi")), "ban": ban, "chi_muc": cm}
 
 
@@ -349,6 +351,8 @@ def co_the_cu(card: dict, chi_muc: dict, da_nap: dict[str, str]) -> dict | None:
     goc_the = ngay_trong_so([card])
     for ten, tt in (chi_muc.get("tep") or {}).items():
         m = _TEN.fullmatch(ten)
+        if tt.get("cho_doc"):       # mục của lần đọc trước: đủ để dẫn đường, không đủ để nói «bản mới đã đổi quyết định»
+            continue
         if not m or m.group(1) not in goc_the or m.group(2) <= max(goc_the[m.group(1)], da_nap.get(m.group(1), "")):
             continue
         for it in tt.get("muc") or []:

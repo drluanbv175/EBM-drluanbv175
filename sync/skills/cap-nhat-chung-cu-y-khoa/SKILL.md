@@ -2,7 +2,7 @@
 name: cap-nhat-chung-cu-y-khoa
 description: "CỬA VÀO DUY NHẤT cho mọi câu hỏi chủ đề chứng cứ: cập nhật, tiếp cận toàn diện, chẩn đoán–điều trị theo chứng cứ mới nhất của MỘT bệnh/vấn đề lâm sàng — quét theo tầng/orchestrator → Web Dashboard \"Evidence Workbench\" (3 cột, Clinical Quick View, tab Chuẩn & chất lượng) → cổng liêm chính → bộ năm (toàn văn, EndNote) → hub. Bài tổng thuật liền mạch chỉ dựng TỪ dashboard đã qua cổng. Không phải giám sát định kỳ hay Dashboard Master."
 metadata:
-  version: 1.64.0
+  version: 1.65.0
 ---
 
 # Skill: Cập nhật chứng cứ y khoa theo vấn đề lâm sàng cụ thể
@@ -1368,7 +1368,14 @@ tự lập/gia hạn sổ nợ (`so-no --tao/--gia-han` đòi nguyên văn lời
 
 ## BƯỚC 0 — ĐỊNH TUYẾN KHI BÁC SĨ NÊU VẤN ĐỀ (15/08/2026)
 Trước khi dựng gì mới, đi theo thứ tự rẻ→đắt: (1) `tools/tra_diem_kham.py "<câu hỏi>"` —
-có thẻ đã duyệt thì trả lời NGAY, kèm cờ 🟠 nếu có bản tổng hợp mới chưa rà; (2) chủ đề có
+có thẻ «▶» thì trả lời NGAY, kèm cờ 🟠 nếu có bản tổng hợp mới chưa rà. Dòng 🟡 «SỔ CHƯA CÓ THẺ TRẢ LỜI ĐÚNG» hoặc thẻ «▷ khác ý»
+⇒ KHÔNG dùng thẻ đó làm câu trả lời: nói sổ chưa có thẻ đúng ý, chỉ tới dashboard ở khối 🆕 nếu có, rồi đi tiếp bước (2)–(3); (2) chủ đề có
 trong watchlist → `ops/orchestrator.py --topic "<tên>" --online` chạy chuỗi máy; (3) «chưa
 giám sát» → đề xuất bác sĩ thêm watchlist (mẫu 4 tầng, tầng edat không lọc) rồi mới dựng
 dashboard theo skill này. Không nhánh nào tự duyệt thẻ — CANDIDATE là trần của máy.
+
+**Bản có thuốc: xem cảnh báo của cơ quan quản lý trước khi chốt** (23/12/2026). Chạy `python3 tools/canh_bao_thuoc_khuyen_cao.py --tep <chữ trong tên
+dashboard>`: công cụ đặt cảnh báo FDA, EMA, MHRA, Trung tâm DI và ADR Quốc gia trong 180 ngày cạnh khuyến cáo dùng thuốc đó. Mỗi cảnh báo «CHƯA nhắc» ⇒ mở
+nguồn gốc, đọc, rồi viết vào `safety`/`flag` của mục nếu đúng nhóm người bệnh; không liên quan thì bỏ qua có lý do. Đọc xong ghi `--ghi-doi-chieu <mã>
+--ket-luan … --ghi-chu "<mục đã đọc, thấy gì>"`. Khớp theo TÊN THUỐC nên có cảnh báo không áp dụng cho mục; mã 3 «CHƯA ĐO ĐƯỢC» không phải «không có cảnh báo».
+Không đổi `decision`/`gradeLevel` chỉ vì cảnh báo — đề xuất cho bác sĩ.

@@ -136,6 +136,18 @@ def test_chi_muc_do_dang_khong_ghi_de_chi_muc_cu(kho, monkeypatch):
     assert (goc / "state" / bm.TEN_CHI_MUC).read_bytes() == truoc
 
 
+def test_dashboard_vua_sua_van_dan_duong_nhung_khong_ket_luan_da_doi(kho, monkeypatch):
+    """Nhiều dashboard cùng được sửa: mục của lần đọc trước vẫn dẫn tới đúng bản, nhưng không được dùng để nói «quyết định đã đổi»."""
+    goc, the = kho
+    _tim(kho, "x")
+    for i, f in enumerate(sorted((goc / "EBM-Dashboards").glob("*.html")), 1):
+        os.utime(f, ns=(i, i))
+    monkeypatch.setattr(bm, "TRAN_DOC_NGAY", 1)
+    kq = _tim(kho, "sốt xuất huyết dengue khi nào nhập viện")
+    assert [b["ten"] for b in kq["ban"]] == [DENGUE % "20261222"] and kq["chua_lap"] == 2 and kq["ban"][0]["cong"] == "chua_co"
+    assert bm.co_the_cu(the[0], kq["chi_muc"], bm.ngay_trong_so(the)) is None
+
+
 def test_dashboard_hong_van_bao_o_trang(kho):
     goc, _ = kho
     (goc / "EBM-Dashboards" / (DENGUE % "20261222")).write_text("<html>hỏng</html>", encoding="utf-8")
