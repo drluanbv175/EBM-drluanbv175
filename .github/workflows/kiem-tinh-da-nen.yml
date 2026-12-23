@@ -24,7 +24,7 @@ concurrency:
 
 jobs:
   kiem-tinh:
-    timeout-minutes: 15     # đo: lượt bình thường 0,5–1,5 phút; trần để job treo không ăn hàng giờ
+    timeout-minutes: 30     # đo 24/12/2026: lane Windows 10,1–14,5 phút/lượt (bộ test tools/ đã lớn), một lượt bị huỷ đúng phút 15; trần chỉ để job treo không ăn hàng giờ
     strategy:
       fail-fast: false
       matrix:
