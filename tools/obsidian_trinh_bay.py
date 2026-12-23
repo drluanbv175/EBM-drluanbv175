@@ -112,6 +112,26 @@ def cac_dong(chu) -> list:
     return [x for x in (re.sub(r"^•\s*", "", bo_thoat_o(y).strip()) for y in ds) if x]
 
 
+def noi_trich(ds) -> list:
+    """Câu trích «…» bị chuẩn chung cắt ở dấu chấm bên trong ⇒ nối lại thành một ý: nửa câu trích đứng riêng một dòng thì người đọc không biết
+    đó là lời của nguồn. Dấu «…» không khép ở các ý sau ⇒ giữ nguyên cách tách, không gom cả trường thành một khối."""
+    ds = [str(x) for x in (ds or [])]
+    ra, i = [], 0
+    while i < len(ds):
+        j, mo = i, ds[i].count("«") - ds[i].count("»")
+        while mo > 0 and j + 1 < len(ds):
+            j += 1
+            mo += ds[j].count("«") - ds[j].count("»")
+        if j == i or mo > 0:
+            j = i
+        chu = ds[i].rstrip()
+        for x in ds[i + 1:j + 1]:
+            chu += (" " if chu[-1:] in ".!?:;…" else " · ") + x.strip()
+        ra.append(chu)
+        i = j + 1
+    return ra
+
+
 def _dam(s: str) -> str:
     """In đậm một cụm; cụm đã có chữ đậm bên trong thì gộp lại, không lồng dấu."""
     return "**%s**" % s.replace("**", "").strip()
@@ -258,8 +278,8 @@ _RE_MA = re.compile(r"(?<![\w/.\-])(?:%s)(?![\w/\-])" % "|".join(sorted(map(re.e
 _RE_MA_CONG = re.compile(r"(?<![\w/.\-])PASS_G\d+_(CONFIRMED|APPROVED)(?![\w/\-])")
 _MUC_CAPA = {"chinh": "mức chính", "nho": "mức nhỏ", "nghiem_trong": "mức nghiêm trọng"}
 _RE_CAPA = re.compile(r"(CAPA-\d{8}-\d+ \(|(?<=đang khắc phục )|(?<=chờ đánh giá hiệu lực ))(%s)(?=,| hạn )(?: hạn (\d{4})-(\d\d)-(\d\d))?" % "|".join(_MUC_CAPA))
-_MUC_SO = {"khop": "Khớp", "lech_cung": "Lệch, phải sửa", "lech_mem": "Lệch nhẹ", "can_xem": "Cần xem", "chua_du": "Chưa đủ để so"}
-_RE_MUC_SO = re.compile(r"^(\s*- )(%s)(?=: )" % "|".join(_MUC_SO))          # kết quả so xuyên cổng (`nhat_quan_xuyen_cong`)
+_KQ_SO = {"khop": "Khớp", "lech_cung": "Lệch, phải sửa", "lech_mem": "Lệch nhẹ", "can_xem": "Cần xem", "chua_du": "Chưa đủ để so"}
+_RE_KQ_SO = re.compile(r"^(\s*- )(%s)(?=: )" % "|".join(_KQ_SO))          # kết quả so xuyên cổng (`nhat_quan_xuyen_cong`)
 _RE_MA_GIU = re.compile(r"(`[^`\n]*`|\]\([^)\n]*\)|\[\[[^\]\n]*\]\]|https?://\S+)")
 
 
@@ -280,7 +300,7 @@ def doc_ma(text: str) -> str:
         if rao or d.startswith(("```", "~~~")):
             rao = "" if rao and d.startswith(rao) else (rao or d[:3])
             continue
-        phan = _RE_MA_GIU.split(_RE_MUC_SO.sub(lambda m: m[1] + _MUC_SO[m[2]], L[k]))
+        phan = _RE_MA_GIU.split(_RE_KQ_SO.sub(lambda m: m[1] + _KQ_SO[m[2]], L[k]))
         for j, x in enumerate(phan):
             if j % 2 == 0:
                 phan[j] = _mot_ma(x)

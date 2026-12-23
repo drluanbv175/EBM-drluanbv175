@@ -63,3 +63,11 @@ viết tắt, bảng mười hai cột tách đôi, bảng cổng của đề t�
 - Cài đặt đúng chưa phải là trang đúng: phông phải đo ở chữ đã vẽ.
 
 Chốt: BH197 · `tools/test_obsidian_bang_hay_the_20261223.py` · `tools/test_obsidian_phong_chu_20261223.py` · luật ở tầng 2 §6.7.
+
+## 5. Mở trang thật rồi mới thấy (tối 23/12/2026)
+
+- Tài liệu tham khảo hiện hai dấu đầu dòng («• 1.»): hai biểu thức cùng tên trong `obsidian_trinh_bay.py`, cái khai sau đè cái khai trước nên
+  danh sách đánh số bị coi là gạch đầu dòng. Phép kiểm cũ đọc ngược thẻ nên nhận cả hai dạng. Đã đổi tên và kiểm đúng chữ in ra.
+- Câu trích «…» có dấu chấm bên trong bị cắt thành hai ý (195 chỗ trên vault thử): `TBO.noi_trich` nối lại ở lớp Obsidian; dấu không khép thì
+  giữ cách tách.
+- Trang chỉ mục đề tài không đi qua `doc_ma` nên còn mã vai «STATISTICIAN, PI»; dòng Trạng thái ở bản đồ kết nối chỉ có biểu tượng.

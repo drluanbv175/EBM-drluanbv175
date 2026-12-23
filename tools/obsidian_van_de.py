@@ -776,7 +776,7 @@ def _thoat_o(x: str) -> str:
 
 def _o_doan(chinh) -> str:
     """Ô bảng của một trường thẻ mục theo chuẩn: 1 đoạn ⇒ chữ; nhiều đoạn ⇒ mỗi câu một dòng «• …» (<br>)."""
-    x = [TBC.md_nhan_manh(TBC.hoa_dau(c), _thoat_o) for c in (chinh or [])]
+    x = [TBC.md_nhan_manh(TBC.hoa_dau(c), _thoat_o) for c in TBO.noi_trich(chinh)]
     return x[0] if len(x) == 1 else "<br>".join("• " + y for y in x)
 
 

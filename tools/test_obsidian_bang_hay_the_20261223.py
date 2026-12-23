@@ -125,6 +125,25 @@ def test_bang_hai_cot_noi_dung_lay_cot_trai_lam_nhan():
     assert L == ["- **Hiệu quả:** " + CAU, "- **Theo dõi:**", "    - a", "    - b", "- **Chưa ghi**", ""]
 
 
+def test_danh_sach_danh_so_khong_co_hai_dau_dong():
+    """«1. bài», «2. bài» trong một ý là danh sách đánh số, không phải gạch đầu dòng ôm con số («• 1.»)."""
+    assert T.dong_nhan("Tài liệu tham khảo", "1. Bài một<br>2. Bài hai") == ["- **Tài liệu tham khảo:**", "    1. Bài một", "    2. Bài hai"]
+    assert T.dong_nhan("Hiệu quả", "Giảm 20%<br>NNT 25") == ["- **Hiệu quả:**", "    - Giảm 20%", "    - NNT 25"]
+
+
+def test_cau_trich_khong_bi_be_doi(ban_sao):
+    """Câu trích «…» có dấu chấm bên trong ở lại một ý; dấu mở không khép thì giữ cách tách."""
+    X, _a = ban_sao
+    tach = ["BSR: «Người nghi SLE nên được chuyển tuyến.", "Người nghi mạnh nên được ưu tiên (1C)», đồng thuận 96%.", "Chẩn đoán muộn tăng tử vong."]
+    gop = "BSR: «Người nghi SLE nên được chuyển tuyến. Người nghi mạnh nên được ưu tiên (1C)», đồng thuận 96%."
+    assert T.noi_trich(tach) == [gop, tach[2]] and T.noi_trich([gop, tach[2]]) == [gop, tach[2]]
+    assert T.noi_trich(["«We recommend exercise", "(strong)» và hết."]) == ["«We recommend exercise · (strong)» và hết."]
+    assert T.noi_trich(["Mở «không khép.", "Ý hai.", "Ý ba."]) == ["Mở «không khép.", "Ý hai.", "Ý ba."] and T.noi_trich(None) == []
+    assert X.VD._o_doan(tach).count("<br>") == 1 and X.VD._o_doan([gop]) .startswith("BSR: «")
+    assert [d[:6] for d in X._dong_truong("Hiệu quả", tach)] == ["- **Hi", "    - ", "    - "]
+    assert X._dong_truong("Hiệu quả", tach[:2]) == ["- **Hiệu quả:** " + gop] and X._dong_truong("Hiệu quả", []) == []
+
+
 def test_doc_y_doc_nguoc_dung_the():
     L = T.the("Tên", [("Lợi ích", CAU), ("Tác hại", "• a<br>• b"), ("", T.cap_ngan([("Mức", "Cao"), ("Năm", "2025")])), ("Trống", "")], so=3)
     assert L[0] == "3. **Tên**" and L[-1] == "" and "Trống" not in "\n".join(L)

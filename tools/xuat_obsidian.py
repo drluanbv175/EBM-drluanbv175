@@ -1275,6 +1275,7 @@ def dong_ds(xs) -> str:
 
 def _dong_truong(ten: str, chinh, dau: str = "") -> list:
     """Dòng Markdown của MỘT trường thẻ mục theo chuẩn: 1 đoạn ⇒ «- **Tên:** nội dung»; nhiều đoạn ⇒ mỗi câu một dòng con."""
+    chinh = TBO.noi_trich(chinh)
     if not chinh:
         return []
     if len(chinh) == 1:
