@@ -23,7 +23,8 @@ Cách dùng:
 
 Mã thoát: 0 xuất xong · 1 xuất nhưng thiếu sản phẩm/cổng chưa kết luận do mạng hoặc
 thiếu công cụ · 2 thiếu dashboard/công cụ bắt buộc hoặc bước ② hỏng · 3 CHẶN XUẤT bởi cổng
-liêm chính hoặc bởi chốt trình bày ①-ter (câu sai, câu trống — BH196).
+liêm chính, bởi chốt trình bày ①-ter (câu sai, câu trống — BH196) hoặc bởi chốt chữ viết tắt
+nhiều nghĩa ①-quater (BH198).
     --json     in kết quả dạng JSON (đường dẫn các file) để tự động hoá.
 
 Vì sao gộp thành một lệnh: các sản phẩm này phải sinh từ CÙNG một khối DATA và
@@ -755,6 +756,32 @@ def main() -> int:
             if rc == 1:
                 print(f"   🟠 Có chỗ đọc khó — xem từng chỗ: python3 tools/kiem_trinh_bay_dashboard.py {shlex.quote(str(dash))} --het"
                       " (không chặn xuất).")
+
+    # ── ①-quater Chốt CHỮ VIẾT TẮT NHIỀU NGHĨA (BH198, 23/12/2026) ─────────────
+    # Thay hàng loạt chữ viết tắt không nhìn câu: «XẢY RA» ⇒ «XẢY viêm khớp dạng thấp», phân loại CGA của KDIGO ⇒ «đánh giá lão khoa
+    # toàn diện» ở mục Áp dụng. ①-ter không biết nghĩa y khoa nên không thấy. Mã 3 ⇒ CHẶN XUẤT; mã khác 0 ⇒ nói «không đo được».
+    print("①-quater Chốt chữ viết tắt nhiều nghĩa (mở đúng nghĩa của câu)…")
+    KVT = ROOT / "tools" / "kiem_viet_tat_da_nghia.py"
+    if not KVT.exists():
+        print("   ⚪ KHÔNG ĐO ĐƯỢC: thiếu tools/kiem_viet_tat_da_nghia.py")
+    else:
+        rc, out = run([py, str(KVT), str(dash)])
+        result["viet_tat_ma"] = rc
+        dong = [d for d in out.splitlines() if d.strip()]
+        tong = [d for d in dong if d.startswith("Tổng:")]
+        if rc == 3 and tong:
+            print("   ⛔ CHẶN XUẤT — có chữ viết tắt mở sai nghĩa, mở dở hoặc lặp cụm:")
+            for d in dong:
+                print("   " + d)
+            print("   Cách sửa ĐÚNG: đọc lại nguồn của câu đó rồi viết đúng nghĩa trong khối DATA; không thay hàng loạt.")
+            result["cong_liem_chinh"] = "CHẶN BỞI CHỐT CHỮ VIẾT TẮT"
+            if a.json:
+                print(json.dumps(result, ensure_ascii=False, indent=2))
+            return 3
+        if not tong or rc != 0:
+            print("   ⚪ KHÔNG ĐO ĐƯỢC phần chữ viết tắt: " + (dong or ["không rõ"])[-1][:160])
+        else:
+            print("   " + tong[-1])
 
     # ── ② Bản đọc ─────────────────────────────────────────────────────────────
     print("② Bản đọc…")
