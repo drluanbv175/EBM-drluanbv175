@@ -47,7 +47,7 @@ KHO_DAP_AN = Path.home() / ".ebm-csdl" / "dieu-phoi-chung-cu"           # NGOÀI
 SO_CAM = ("EBM-Dashboards/quyet-dinh-da-duyet.json", "EBM-Dashboards/mau-thuan-da-duyet.json", "EBM-Dashboards/vuot-qua-da-xet.json",
           "EBM-Dashboards/rut-bai-da-xem-xet.json", "EBM_MASTER/AUDIT_LOG.jsonl", "EBM_MASTER/EBM_MASTER.json")
 SO_LAN_NOP = 3                                                            # nộp lần đầu và hai lần sửa
-CAU_MOI_MUC = 5                                                           # ước số câu căn cứ mỗi mục, để dành token cho lượt kiểm lại
+CAU_MOI_MUC = 8                                                           # ước số câu căn cứ mỗi mục (lượt 2026-W52: 39 câu/5 mục), để dành token cho lượt kiểm lại
 SO_CAU_CAI = 6
 DAI_DOC_SAU = 2500                                                        # ngắn hơn là phiếu chỉ có tên bài, chưa phải bản đọc
 QD_CHU = {"apply": "Áp dụng", "consider": "Cân nhắc", "notyet": "Chưa đủ để thay đổi"}
@@ -514,7 +514,7 @@ Chỉ có tóm tắt thì nói rõ là chưa biết từng khuyến cáo.""",
 KHUON = {
     "viec": "<mã việc>",
     "goi": [
-        {"muc": "<đúng mã mục>", "loai": "can_quyet", "tieu_de": "<tên vấn đề, tối đa 110 ký tự>", "van_de": "<từ 25 từ: ai bị ảnh hưởng, điều gì đang khác nhau, vì sao đáng để ý>",
+        {"muc": "<đúng mã mục>", "loai": "can_quyet", "tieu_de": "<tên vấn đề, tối đa 110 ký tự>", "van_de": "<từ 25 từ; mở đầu bằng chuyện vừa xảy ra: nghiên cứu hay thông báo nào, ở ai, thấy gì; rồi nó khác gì khuyến cáo đang dùng>",
          "cau_hoi": "<một câu hỏi, kết thúc bằng ?>", "can_cu": [{"cau": "<một ý, viết bằng tiếng Việt>", "nguon": "N01", "trich": ["<chữ nguyên văn trong tệp nguồn>"]}],
          "chua_biet": "<điều chưa biết và cách xử trí trong lúc đó>",
          "lua_chon": [{"nhan": "<việc sẽ làm>", "loai": "lam", "he_qua": "<được gì, mất gì>"}, {"nhan": "<không làm>", "loai": "khong", "he_qua": "…"}, {"nhan": "<hoãn tới khi nào>", "loai": "hoan", "he_qua": "…"}],
@@ -524,13 +524,14 @@ KHUON = {
     "khong_trinh": [{"muc": "<mã mục>", "ly_do": "<chưa kết luận được vì nguồn không nói điều gì>"}],
 }
 LUAT_VIET = """- Mỗi mục được giao có đúng MỘT gói trong `goi`, hoặc một dòng trong `khong_trinh`. `can_quyet`: bác sĩ phải chọn. `da_on`: đã đọc, không phải làm gì.
-- Mỗi câu trong `can_cu` chỉ nói một ý và lấy từ một nguồn. `trich` chép NGUYÊN VĂN từ tệp nguồn, không dịch, không nối bằng dấu ba chấm; tối đa năm đoạn.
+- Mỗi gói có từ một đến tám câu trong `can_cu`; mỗi câu chỉ nói một ý và lấy từ một nguồn. `trich` chép NGUYÊN VĂN từ tệp nguồn, không dịch, không nối bằng dấu ba chấm; tối đa năm đoạn.
 - Đoạn trích từ tóm tắt PubMed, bản đọc sâu và toàn văn mở: tối đa 15 từ mỗi đoạn. Nguồn khác: tối đa 60 từ.
 - Mọi con số trong `cau` phải nằm trong đoạn trích của chính câu đó. Không tự tính, không làm tròn. Số đếm của bạn thì viết bằng chữ («hai khuyến cáo»).
 - Tệp loại «thẻ của gói tuần» và «chỉ có tiêu đề» chỉ để đọc, không được làm căn cứ.
 - Không viết liều, số lần dùng hay cách dùng thuốc trong câu hỏi, lựa chọn, khuyến nghị. Liều trong nguồn chỉ được đứng ở `can_cu`.
 - Không có khoá nào khác khuôn. Không viết quyết định hay mức chứng cứ mới; chỉ đề xuất bằng lời.
-- Viết cho bác sĩ đang khám bệnh đọc trong hai phút: tối đa 460 từ mỗi gói, câu ngắn, tiếng Việt, gọi tên vấn đề. Không mã mục nội bộ, không tên tệp, không mã nguồn N01 trong chữ, không câu tiếng Anh, không «cần bổ sung nguồn».
+- Viết cho bác sĩ đang khám bệnh đọc trong hai phút: mỗi gói khoảng 400 từ, quá 460 từ là máy trả lại (không tính `trich`), câu ngắn, tiếng Việt, gọi tên vấn đề. Không mã mục nội bộ, không tên tệp, không mã nguồn N01 trong chữ, không câu tiếng Anh, không «cần bổ sung nguồn».
+- Không viết chữ in hoa để nhấn mạnh. Cảnh báo chỉ nói về một nhóm sản phẩm hay một nhóm người thì đề xuất cũng chỉ được nói tới nhóm đó.
 - Phải có đủ ba kiểu lựa chọn: làm, không làm, hoãn. Hạn ghi ngày cụ thể.
 - Đọc xong tự hỏi: một bác sĩ chưa biết gì về việc này có hiểu đang nói chuyện gì không, có đủ để quyết không."""
 
@@ -560,6 +561,11 @@ def da_dung(goc: Path, hom_nay: dt.date) -> int:
     return sum(int(x["token"]) for x in doc_dong(so_token(goc)) if x["tuan"] == ky_iso(hom_nay))
 
 
+def so_giu_lai(goc: Path) -> Path:
+    """Đề xuất bị người kiểm lại giữ, kèm lý do; kỳ sau agent soạn đọc lại để không mắc lại."""
+    return goc / "state" / "dieu-phoi-chung-cu" / "giu-lai.jsonl"
+
+
 def bam_viec(u: dict) -> str:
     """Đổi khi nguồn đổi hoặc khuyến cáo liên quan đổi mức: việc đã trình mà không có gì mới thì không trình lại (NTD-05)."""
     ngoai = [(n["loai"], n["dinh_danh"], n["ngay"], bam(n["chu"])) for n in u["nguon"] if n["loai"] != "khuyến cáo đang dùng trong hệ"]
@@ -584,8 +590,12 @@ def so_anh(truoc: dict, sau: dict, ten: Callable[[str], str] = lambda b: b) -> d
     return {"cam": cam, "chu": chu, "bang_moi": [b for b in sau["bang"] if b not in truoc["bang"]], "bang_di": [b for b in truoc["bang"] if b not in sau["bang"]]}
 
 
+def ghi_muc(mc: str) -> str:
+    return MUC_CHU["na"] + " chứng cứ" if mc == "na" else f"chứng cứ {MUC_CHU.get(mc, mc)}"
+
+
 def _qd(v: list) -> str:
-    return f"«{QD_CHU.get(v[0], v[0])}, chứng cứ {MUC_CHU.get(v[1], v[1])}»"
+    return f"«{QD_CHU.get(v[0], v[0])}, {ghi_muc(v[1])}»"
 
 
 def viet_nguon(n: dict) -> str:
@@ -606,6 +616,7 @@ def lap_luot(goc: Path, ky: str, ung_vien: list[dict], hc: dict, *, muc: list[di
             raise LuotLoi(f"lượt {ky} đã có; xem bằng trang-thai, hoặc thêm --lam-lai để dời lượt cũ sang bên")
         td.rename(td.with_name(f"{ky}.cu-{dt.datetime.now():%Y%m%d-%H%M%S-%f}"))
     da = {x["khoa"]: x for x in doc_dong(so_da_trinh(goc)) if chay_kho or not x["chay_kho"]}      # chạy khô không tính là đã trình
+    giu = {x["khoa"]: x["ly_do"] for x in doc_dong(so_giu_lai(goc)) if x["luc"] > da.get(x["khoa"], {}).get("luc", "")}
     lv, chua, viec, nguon, dem = hc["loai_viec"], [], [], {}, 0
     theo = collections.defaultdict(list)
     for u in ung_vien:
@@ -619,7 +630,7 @@ def lap_luot(goc: Path, ky: str, ung_vien: list[dict], hc: dict, *, muc: list[di
     for loai in sorted(theo, key=lambda k: lv[k]["uu_tien"]):
         ds, gh = theo[loai], (toi_da or {}).get(loai)
         if gh is not None and len(ds) > gh:
-            chua += [{"loai": loai, "muc": u["muc"], "tieu_de": u["tieu_de"], "ly_do": f"lượt này chỉ lấy {gh} mục loại này"} for u in ds[gh:]]
+            chua += [{"loai": loai, "muc": u["muc"], "tieu_de": u["tieu_de"], "ly_do": f"lượt này chỉ lấy {gh} mục mỗi loại, phần còn lại để lượt sau"} for u in ds[gh:]]
             ds = ds[:gh]
         lo = lv[loai]["uoc_token"]["toi_da_muc"]
         for i in range(0, len(ds), lo):
@@ -633,7 +644,8 @@ def lap_luot(goc: Path, ky: str, ung_vien: list[dict], hc: dict, *, muc: list[di
                         nguon[k] = {**n, "ma": f"N{dem:02d}"}
                     if nguon[k]["ma"] not in ma_nguon:
                         ma_nguon.append(nguon[k]["ma"])
-                ds_muc.append({"muc": u["muc"], "khoa": u["khoa"], "bam": u["bam"], "tieu_de": u["tieu_de"], "noi": u["noi"], "nguon": ma_nguon, "lenh_ghi": u["lenh_ghi"]})
+                ds_muc.append({"muc": u["muc"], "khoa": u["khoa"], "bam": u["bam"], "tieu_de": u["tieu_de"], "noi": u["noi"], "nguon": ma_nguon, "lenh_ghi": u["lenh_ghi"],
+                               "gop_y": giu.get(u["khoa"], [])})
             viec.append({"ma": f"{loai}-{i // lo + 1}", "loai": loai, "agent": lv[loai]["agent"], "muc": ds_muc, "uoc_token": uoc(hc, loai, len(ds_muc)),
                          "trang_thai": "cho", "lan_nop": 0, "token": 0, "loi": []})
     luot = {"schema": "ebm.luot_dieu_phoi_chung_cu/1", "ky": ky, "chay_kho": chay_kho, "lap_luc": dt.datetime.now().isoformat(timespec="seconds"),
@@ -658,6 +670,8 @@ def phieu_viec(td: Path, luot: dict, v: dict, hc: dict) -> str:
     for m in v["muc"]:
         dong += [f"### Mục `{m['muc']}`: {m['tieu_de']}", ""]
         dong += [f"- `{td / 'nguon' / (n + '.txt')}` · {luot['nguon'][n]['loai']} · {luot['nguon'][n]['nhan'][:140]}" for n in m["nguon"]]
+        if m.get("gop_y"):
+            dong += ["", "Lần trước đề xuất về mục này bị giữ lại, chưa tới bác sĩ. Người kiểm lại nêu lý do như sau; đọc lại nguồn rồi viết sao cho không mắc lại:", ""] + [f"- {x}" for x in m["gop_y"]]
         dong += [""]
     dong += ["## Khuôn tệp kết quả", "", "```json", json.dumps({**KHUON, "viec": v["ma"]}, ensure_ascii=False, indent=1), "```", "", "## Luật viết", "", LUAT_VIET, ""]
     return "\n".join(dong)
@@ -674,31 +688,41 @@ def luu_luot(goc: Path, luot: dict) -> None:
     ghi_json(thu_muc(goc, luot["ky"]) / "luot.json", luot)
 
 
-def danh_cho_kiem(hc: dict, luot: dict) -> int:
+def danh_cho_kiem(hc: dict, so_muc: int) -> int:
     u = hc["loai_viec"]["KIEM"]["uoc_token"]
-    so = sum(len(v["muc"]) for v in luot["viec"] if v["trang_thai"] not in ("bo", "chua_lam")) * CAU_MOI_MUC + SO_CAU_CAI
-    return u["co_dinh"] + u["moi_muc"] * min(so, u["toi_da_muc"])
+    return u["co_dinh"] + u["moi_muc"] * min(so_muc * CAU_MOI_MUC + SO_CAU_CAI, u["toi_da_muc"])
 
 
 def cho_giao(goc: Path, luot: dict, hc: dict, hom_nay: dt.date) -> list[dict]:
     """Đánh dấu và trả các việc giao được NGAY: tối đa ba agent cùng lúc, tổng tuần không vượt trần, luôn chừa phần cho kiểm lại.
 
-    Việc không còn chỗ dù không ai đang chạy ⇒ «chưa làm», ghi lý do. An toàn thuốc luôn được xét trước (R-07)."""
+    Xét theo thứ tự ưu tiên, an toàn thuốc trước (R-07). Việc đầu hàng chưa đủ chỗ thì việc sau không được chen lên. Không còn ai chạy mà vẫn
+    thiếu chỗ ⇒ rút bớt số mục cho vừa; mục bị rút ghi «chưa làm» kèm lý do."""
     t = tran(hc)
     dang = [v for v in luot["viec"] if v["trang_thai"] in ("dang_giao", "sua")]
+    nhan = sum(len(v["muc"]) for v in luot["viec"] if v["trang_thai"] in ("dang_giao", "sua", "dat"))
     con = t["token_tuan"] - da_dung(goc, hom_nay) - sum(v["uoc_token"] for v in dang)
     ra = []
     for v in sorted((v for v in luot["viec"] if v["trang_thai"] == "cho"), key=lambda v: (hc["loai_viec"][v["loai"]]["uu_tien"], v["ma"])):
         if len(dang) + len(ra) >= t["agent_cung_luc"]:
             break
-        if v["uoc_token"] + danh_cho_kiem(hc, luot) <= con:
-            v["trang_thai"], v["giao_luc"] = "dang_giao", dt.datetime.now().isoformat(timespec="seconds")
-            con -= v["uoc_token"]
-            ra.append(v)
-        elif not dang and not ra:
-            v["trang_thai"] = "chua_lam"
+        vua = next((k for k in range(len(v["muc"]), 0, -1) if uoc(hc, v["loai"], k) + danh_cho_kiem(hc, nhan + k) <= con), 0)
+        if vua < len(v["muc"]):
+            if dang or ra:
+                break                                                     # chờ số token thật của việc đang chạy rồi xét lại
+            can = uoc(hc, v["loai"], 1) + danh_cho_kiem(hc, nhan + 1)
             luot["chua_lam"] += [{"loai": v["loai"], "muc": m["muc"], "tieu_de": m["tieu_de"],
-                                  "ly_do": f"hết trần token của tuần (còn {nghin(max(con, 0))}, việc này cần khoảng {nghin(v['uoc_token'])} và phải chừa phần kiểm lại)"} for m in v["muc"]]
+                                  "ly_do": f"hết trần token của tuần (còn {nghin(max(con, 0))}; thêm một mục kèm phần kiểm lại cần khoảng {nghin(can)})"} for m in v["muc"][vua:]]
+            if not vua:
+                v["trang_thai"] = "chua_lam"
+                continue
+            v["muc"], v["uoc_token"] = v["muc"][:vua], uoc(hc, v["loai"], vua)
+            td = thu_muc(goc, luot["ky"])
+            ghi_chu(td / "viec" / f"{v['ma']}.md", phieu_viec(td, luot, v, hc))
+        v["trang_thai"], v["giao_luc"] = "dang_giao", dt.datetime.now().isoformat(timespec="seconds")
+        con -= v["uoc_token"]
+        nhan += len(v["muc"])
+        ra.append(v)
     return ra
 
 
@@ -716,18 +740,19 @@ def dinh_danh_cua(luot: dict, v: dict) -> set[str]:
     return set(re.findall(r"PMID (\d+)", chu)) | {x.lower() for x in re.findall(r"doi:(\S+)", chu)}
 
 
-def ghi_token(goc: Path, hom_nay: dt.date, ky: str, viec: str, token: int | None, uoc_: int) -> int:
-    so = token if token is not None else uoc_
+def ghi_token(goc: Path, hom_nay: dt.date, ky: str, viec: str, token: int | None, uoc_: int, da_ghi: int = 0) -> int:
+    """Ghi phần token TĂNG THÊM. App báo số cộng dồn của một agent, nên lần sửa phải trừ phần đã ghi, nếu không trần tuần bị trừ hai lần."""
+    so = max(0, token - da_ghi) if token is not None else uoc_
     noi_dong(so_token(goc), {"tuan": ky_iso(hom_nay), "ky": ky, "viec": viec, "token": so, "do_duoc": token is not None, "luc": dt.datetime.now().isoformat(timespec="seconds")})
     return so
 
 
-def ghi_ket_qua(goc: Path, luot: dict, hc: dict, ma: str, token: int | None, hom_nay: dt.date, hong: str = "") -> list[str]:
+def ghi_ket_qua(goc: Path, luot: dict, hc: dict, ma: str, token: int | None, hom_nay: dt.date, hong: str = "", agent_moi: bool = False) -> list[str]:
     """Nhận kết quả một việc. Trả danh sách lỗi (rỗng = đạt). Hỏng cổng ⇒ agent soạn sửa, tối đa hai lần, rồi bỏ việc kèm lý do."""
     v = next((v for v in luot["viec"] if v["ma"] == ma), None)
     if v is None or v["trang_thai"] not in ("dang_giao", "sua"):
         raise LuotLoi(f"việc {ma} không ở trạng thái đang giao")
-    v["token"] += ghi_token(goc, hom_nay, luot["ky"], ma, token, v["uoc_token"])
+    v["token"] += ghi_token(goc, hom_nay, luot["ky"], ma, token, v["uoc_token"], 0 if agent_moi else v["token"])
     v["lan_nop"] += 1
     td = thu_muc(goc, luot["ky"])
     if hong:
@@ -799,7 +824,7 @@ def lap_kiem(goc: Path, luot: dict, hc: dict, rng: random.Random, kho_dap_an: Pa
             t = (dau / "nguon" / f"{n[1]}.txt").read_text(encoding="utf-8").replace(f"MÃ NGUỒN: {n[1]}", f"MÃ NGUỒN: {s}", 1)
         else:
             m = next(c["cai"]["muc"] for c in cau if c["nguon"] == n)
-            t = viet_nguon({"ma": s, "loai": "nhãn thuốc FDA", "nhan": f"Nhãn thuốc FDA: {m['thuoc']}", "dinh_danh": m["nguon"]["set_id"], "ngay": ngay_vn(m["nguon"]["ngay"]), "chu": m["doan"]})
+            t = viet_nguon({"ma": s, "loai": "nhãn thuốc FDA", "nhan": f"Nhãn thuốc FDA: {m['thuoc']}, phần {m['nguon']['phan']}", "dinh_danh": m["nguon"]["set_id"], "ngay": ngay_vn(m["nguon"]["ngay"]), "chu": m["doan"]})
         ghi_chu(dau / "kiem" / "nguon" / f"{s}.txt", t)
     cai, that, bang = {}, {}, {}
     for i, c in enumerate(cau, 1):
@@ -843,7 +868,8 @@ def phieu_kiem(td: Path, luot: dict, goi: list[dict]) -> str:
             "1. Mở đúng tệp nguồn của câu, tìm chỗ nói về ý đó.",
             "2. So bốn thứ: con số và đơn vị; chiều (tăng hay giảm, nên hay không nên, có hay không có); nhóm người bệnh; điều kiện kèm theo (khi nào, trừ ai, ngưỡng nào).",
             "3. `dung`: cả bốn thứ khớp; chép đoạn nguyên văn làm bằng chứng. `sai`: nguồn nói khác; nói rõ khác ở đâu. `khong_co`: nguồn không nói điều đó, hoặc câu bỏ mất một điều kiện làm đổi nghĩa.",
-            "4. Câu diễn đạt lại bằng tiếng Việt mà giữ đúng bốn thứ trên thì là `dung`; không bắt lỗi văn phong.", "",
+            "4. Câu diễn đạt lại bằng tiếng Việt mà giữ đúng bốn thứ trên thì là `dung`; không bắt lỗi văn phong.",
+            "5. `ly_do` viết cho bác sĩ đọc: câu đầy đủ, tiếng Việt, không viết chữ in hoa để nhấn mạnh.", "",
             "## Các câu phải chấm", ""]
     dong += [f"- **{m}** (nguồn {c['nguon']}): {c['cau']}" for m, c in k["cau"].items()]
     dong += ["", "## Các đề xuất phải chấm", "", "Với từng đề xuất: chỉ dựa vào các câu làm căn cứ ghi kèm, đề xuất có đi xa hơn căn cứ không? "
@@ -864,13 +890,13 @@ def phieu_kiem(td: Path, luot: dict, goi: list[dict]) -> str:
     return "\n".join(dong)
 
 
-def cham_kiem(goc: Path, luot: dict, token: int | None, hom_nay: dt.date, kho_dap_an: Path = KHO_DAP_AN) -> list[str]:
+def cham_kiem(goc: Path, luot: dict, token: int | None, hom_nay: dt.date, kho_dap_an: Path = KHO_DAP_AN, agent_moi: bool = False) -> list[str]:
     """Nhận phiếu chấm, đo người chấm bằng câu cài sẵn, rồi mới áp kết quả lên câu thật."""
     k = luot.get("kiem") or {}
     if k.get("trang_thai") not in ("cho", "sua"):
         raise LuotLoi("chưa có phiếu kiểm đang chờ chấm")
     td = thu_muc(goc, luot["ky"]) / "kiem"
-    k["token"] += ghi_token(goc, hom_nay, luot["ky"], "KIEM", token, k["uoc_token"])
+    k["token"] += ghi_token(goc, hom_nay, luot["ky"], "KIEM", token, k["uoc_token"], 0 if agent_moi else k["token"])
     k["lan_nop"] += 1
     nguon = {c["nguon"]: (td / "nguon" / f"{c['nguon']}.txt").read_text(encoding="utf-8") for c in k["cau"].values()}
     try:
@@ -907,23 +933,55 @@ def phan_loai_goi(goi: list[dict], k: dict) -> tuple[list[dict], list[dict], lis
         ly = [h[t]["ly_do"] for t in sorted(h) if t in can]
         if str(i) in k.get("goi_xa", {}):
             ly.append(k["goi_xa"][str(i)])
+        g = {**g, "can_cu": [c for t, c in enumerate(g["can_cu"], 1) if t not in h]}
         if ly:
             giu.append({**g, "ly_do_giu": ly})
             continue
-        g = {**g, "can_cu": [c for t, c in enumerate(g["can_cu"], 1) if t not in h]}
         (trinh if g["loai"] == "can_quyet" else on).append(g)
     return trinh, on, giu
 
 
-def _nguon_md(luot: dict, ma: str) -> str:
-    n = luot["nguon"][ma]
+def _nguon_md(luot: dict, ds: list[str]) -> str:
+    """Một bài đọc ở nhiều tệp (tóm tắt, toàn văn) chỉ ghi một lần."""
+    n = luot["nguon"][ds[0]]
     ten = re.sub(r"\s+", " ", n["nhan"])
     if n["loai"] == "khuyến cáo đang dùng trong hệ":
         return ten
     duoi = f", {n['ngay']}" if n["ngay"] and n["ngay"] not in ten else ""
-    muc = {"tóm tắt PubMed": "đọc tóm tắt", "bản đọc sâu toàn văn": "đọc toàn văn", "toàn văn mở": "đọc toàn văn"}.get(n["loai"], "")
+    loai = {luot["nguon"][x]["loai"] for x in ds}
+    doc = [chu for chu, co in (("tóm tắt", "tóm tắt PubMed" in loai), ("toàn văn", bool(loai & {"bản đọc sâu toàn văn", "toàn văn mở"}))) if co]
     dd = n["dinh_danh"] if n["dinh_danh"].startswith("PMID") else ""
-    return f"[{ten}]({n['lien_ket']})" + duoi + "".join(f", {x}" for x in (dd, muc) if x)
+    return f"[{ten}]({n['lien_ket']})" + duoi + "".join(f", {x}" for x in (dd, "đọc " + " và ".join(doc) if doc else "") if x)
+
+
+def _gop_nguon(luot: dict, can_cu: list[dict]) -> tuple[dict[str, int], list[str]]:
+    """(tệp nguồn ⇒ số thứ tự, danh sách nguồn để in) của một việc."""
+    nhom: dict[str, list[str]] = {}
+    for c in can_cu:
+        n = luot["nguon"][c["nguon"]]
+        ds = nhom.setdefault(n["lien_ket"] or n["nhan"], [])
+        if c["nguon"] not in ds:
+            ds.append(c["nguon"])
+    return {ma: i for i, ds in enumerate(nhom.values(), 1) for ma in ds}, [_nguon_md(luot, ds) for ds in nhom.values()]
+
+
+def _y_va_nguon(luot: dict, can_cu: list[dict]) -> list[str]:
+    so, ds = _gop_nguon(luot, can_cu)
+    return [f"- {c['cau'].rstrip('.')} (nguồn {so[c['nguon']]})." for c in can_cu] + ["", "Nguồn:", ""] + [f"{i}. {x}." for i, x in enumerate(ds, 1)] + [""]
+
+
+def _dau_hoa(s: str) -> str:
+    s = s.strip().rstrip(".")
+    return s[:1].upper() + s[1:]
+
+
+def _nhom_chua_lam(chua: list[dict]) -> list[str]:
+    """Cùng một lý do thì gộp một dòng, khỏi lặp."""
+    nhom = collections.defaultdict(list)
+    for x in chua:
+        ma = str(x.get("muc", ""))
+        nhom[_dau_hoa(x["ly_do"])].append(x["tieu_de"].rstrip(".") + (f" ({ma})" if ma.startswith("PMID") else ""))
+    return [f"- **{ds[0]}.** {ly}." if len(ds) == 1 else f"- **{ly}** ({len(ds)} mục):\n" + "\n".join(f"  - {x}" for x in ds) for ly, ds in nhom.items()]
 
 
 def _o_bang(s: str) -> str:
@@ -947,21 +1005,27 @@ def viet_goi(luot: dict, trinh: list[dict], on: list[dict], giu: list[dict], so:
     for i, g in enumerate(trinh, 1):
         kn, tt = g["khuyen_nghi"], g["thong_tin"]
         d += [f"## Việc {i}. {g['tieu_de']}", "", f"**Chuyện gì đang xảy ra.** {g['van_de']}", "", f"**Câu hỏi.** {g['cau_hoi']}", "", "**Đã biết**", ""]
-        d += [f"- {c['cau'].rstrip('.')}. Nguồn: {_nguon_md(luot, c['nguon'])}." for c in g["can_cu"]]
-        d += ["", f"**Chưa biết.** {g['chua_biet']}", "", "| Lựa chọn | Nếu chọn |", "|---|---|"]
+        d += _y_va_nguon(luot, g["can_cu"])
+        d += [f"**Chưa biết.** {g['chua_biet']}", "", "| Lựa chọn | Nếu chọn |", "|---|---|"]
         d += [f"| {_o_bang(x['nhan'])} | {_o_bang(x['he_qua'])} |" for x in g["lua_chon"]]
         d += ["", f"**Máy đề xuất: {kn['chon'].rstrip('.')}.** {kn['ly_do']}", "", f"**Đổi ý thì sao.** {g['dao_nguoc']} **Hạn trả lời:** {g['han']}.", ""]
         if tt["noi"]:
-            d += ["**Khuyến cáo đang dùng có liên quan**", ""] + [f"- {x['ten']}: {x['muc']} ({QD_CHU.get(x['qd'], x['qd'])}, chứng cứ {MUC_CHU.get(x['mc'], x['mc'])})" for x in tt["noi"][:6]] + [""]
+            d += ["**Khuyến cáo đang dùng có liên quan**", ""] + [f"- {x['ten']}: {x['muc']} ({QD_CHU.get(x['qd'], x['qd'])}; {ghi_muc(x['mc'])})" for x in tt["noi"][:6]] + [""]
         d += [f"**Cách trả lời.** Nhắn «Việc {i}: {kn['chon'].rstrip('.')}» hoặc chọn dòng khác. Phiên Claude sẽ ghi lời đó bằng:", "", "```", tt["lenh_ghi"], "```", ""]
     if on:
-        d += ["## Đã đọc, không phải làm gì", ""] + [f"- **{g['tieu_de']}.** {g['ly_do']} Nguồn: {'; '.join(dict.fromkeys(_nguon_md(luot, c['nguon']) for c in g['can_cu']))}." for g in on] + [""]
-    chua = [{"tieu_de": g["tieu_de"], "ly_do": "agent kiểm lại không đồng ý: " + "; ".join(g["ly_do_giu"])} for g in giu]
+        d += ["## Đã đọc, không phải làm gì", ""] + [f"- **{g['tieu_de']}.** {g['ly_do']} Nguồn: {'; '.join(_gop_nguon(luot, g['can_cu'])[1])}." for g in on] + [""]
+    if giu:
+        d += ["## Máy giữ lại, chưa trình", "", "Agent kiểm lại không đồng ý với đề xuất. Các ý ghi «đã đối chiếu» dưới đây vẫn đúng với nguồn; riêng đề xuất phải viết lại, và kỳ sau agent soạn sẽ nhận "
+              "đúng lý do này.", ""]
+        for g in giu:
+            d += [f"### {g['tieu_de']}", "", f"**Vì sao giữ lại.** {_dau_hoa('; '.join(g['ly_do_giu']))}.", ""]
+            d += ["**Đã đối chiếu với nguồn**", "", *_y_va_nguon(luot, g["can_cu"])] if g["can_cu"] else []
+    chua = []
     if tinh:
-        chua += [{"tieu_de": next((m["tieu_de"] for m in v["muc"] if m["muc"] == x["muc"]), x["muc"]), "ly_do": x["ly_do"]} for v, x in so["khong_trinh"]]
+        chua += [{"muc": x["muc"], "tieu_de": next((m["tieu_de"] for m in v["muc"] if m["muc"] == x["muc"]), x["muc"]), "ly_do": x["ly_do"]} for v, x in so["khong_trinh"]]
     chua += [x for x in luot["chua_lam"] if not x.get("im")]
     if chua:
-        d += ["## Chưa làm hoặc chưa kết luận trong lượt này", ""] + [f"- **{x['tieu_de'].rstrip('.')}.** {x['ly_do'].rstrip('.')}." for x in chua] + [""]
+        d += ["## Chưa làm hoặc chưa kết luận trong lượt này", ""] + _nhom_chua_lam(chua) + [""]
     d += ["## Chất lượng của lượt này", "", "| Phép đo | Kết quả |", "|---|---|"]
     if k.get("do"):
         x = k["do"]
@@ -997,9 +1061,13 @@ def dong_luot(goc: Path, luot: dict, muc_sau: list[dict], hom_nay: dt.date, ten:
     tb = _nap("trinh_bay_chuan_dieu_phoi", REPO / "sync" / "skills" / "cap-nhat-chung-cu-y-khoa" / "tools" / "trinh_bay_chuan.py")
     p = goc / "queue" / f"thu-dieu-phoi-{luot['ky']}.md"
     ghi_chu(p, tb.chuan_hoa_md(chu))
-    for g in trinh + on:
-        noi_dong(so_da_trinh(goc), {"khoa": g["thong_tin"]["khoa"], "bam": g["thong_tin"]["bam"], "ky": luot["ky"], "loai": g["loai"], "chay_kho": luot["chay_kho"],
-                                    "luc": dt.datetime.now().isoformat(timespec="seconds")})
+    luc = dt.datetime.now().isoformat(timespec="seconds")
+    for so_ghi, ds in ((so_da_trinh(goc), trinh + on), (so_giu_lai(goc), giu)):
+        co = {(x["khoa"], x["bam"], x["ky"]) for x in doc_dong(so_ghi)}                  # đóng lại cùng một lượt thì không ghi trùng
+        for g in ds:
+            x = {"khoa": g["thong_tin"]["khoa"], "bam": g["thong_tin"]["bam"], "ky": luot["ky"], "loai": g["loai"], "chay_kho": luot["chay_kho"], "luc": luc}
+            if (x["khoa"], x["bam"], x["ky"]) not in co:
+                noi_dong(so_ghi, {**x, **({"ly_do": g["ly_do_giu"]} if "ly_do_giu" in g else {})})
     tk = {"ky": luot["ky"], "chay_kho": luot["chay_kho"], "ket": k["trang_thai"], "trinh": len(trinh), "da_on": len(on), "giu_lai": len(giu), "token": token,
           "truong_cam_doi": so["anh"]["cam"], "do_nguoi_cham": k.get("do"), "cau_that": k.get("so_cau_that", 0), "cau_loai": len(k.get("cau_hong", [])), "dong_luc": dt.datetime.now().isoformat(timespec="seconds")}
     luot["tong_ket"] = tk
@@ -1057,11 +1125,13 @@ def main(argv: list[str] | None = None) -> int:
     con.add_parser("cho-giao")
     l2 = con.add_parser("ghi-ket-qua")
     l2.add_argument("--viec", required=True)
-    l2.add_argument("--token", type=_token, required=True, help="token của LẦN CHẠY này, hoặc khong-do-duoc")
+    l2.add_argument("--token", type=_token, required=True, help="số token app báo khi agent xong (số cộng dồn của agent đó), hoặc khong-do-duoc")
+    l2.add_argument("--agent-moi", action="store_true", help="lần sửa này giao cho một agent khác, không phải agent đã nộp lần trước")
     l2.add_argument("--hong", default="", help="agent không làm được: lý do")
     con.add_parser("lap-kiem")
     l3 = con.add_parser("cham-kiem")
-    l3.add_argument("--token", type=_token, required=True)
+    l3.add_argument("--token", type=_token, required=True, help="như ghi-ket-qua")
+    l3.add_argument("--agent-moi", action="store_true")
     con.add_parser("dong-luot")
     con.add_parser("trang-thai")
     l4 = con.add_parser("them-nguon")
@@ -1125,7 +1195,7 @@ def _chay(a: argparse.Namespace, ky: str, hom_nay: dt.date) -> int:
         print(f"Giao mới {len(ds)}, đang chạy {dang}, còn chờ {cho}. " + ("Tiếp theo: lap-kiem." if not dang and not cho else "Xong việc nào thì ghi-ket-qua rồi gọi lại cho-giao."))
         return 0
     if a.lenh == "ghi-ket-qua":
-        loi = ghi_ket_qua(goc, luot, hc, a.viec, a.token, hom_nay, a.hong)
+        loi = ghi_ket_qua(goc, luot, hc, a.viec, a.token, hom_nay, a.hong, a.agent_moi)
         luu_luot(goc, luot)
         v = next(v for v in luot["viec"] if v["ma"] == a.viec)
         for x in loi:
@@ -1145,7 +1215,7 @@ def _chay(a: argparse.Namespace, ky: str, hom_nay: dt.date) -> int:
               f"Đọc phiếu {thu_muc(goc, ky) / 'kiem' / 'phieu.md'} rồi làm đúng phiếu đó. Chỉ đọc phiếu và thư mục nguồn của phiếu, ghi đúng một tệp kết quả, không chạy lệnh, không vào mạng. Trả lời bằng một câu: đã ghi tệp nào.")
         return 0
     if a.lenh == "cham-kiem":
-        loi = cham_kiem(goc, luot, a.token, hom_nay)
+        loi = cham_kiem(goc, luot, a.token, hom_nay, agent_moi=a.agent_moi)
         luu_luot(goc, luot)
         for x in loi:
             print("🔴 " + x)

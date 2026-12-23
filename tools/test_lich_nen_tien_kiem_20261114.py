@@ -71,7 +71,7 @@ def _goc_hai(tmp_path: Path, allow: list[str]) -> Path:
 def test_tac_vu_chi_xet_quy_tac_cua_tac_vu_neu_ten(tmp_path):
     goc = _goc_hai(tmp_path, ["Bash(python3 tools/a.py)"])
     assert Q.kiem(goc, nen_tang="darwin")["thieu_may"] == ["Bash(python3 tools/b.py)"]  # đo cả tập: có thiếu
-    assert Q.kiem(goc, nen_tang="darwin", tac_vu=["a"]) == {"khong_do": [], "thieu_khai": [], "thieu_may": []}
+    assert Q.kiem(goc, nen_tang="darwin", tac_vu=["a"]) == {"khong_do": [], "thieu_khai": [], "thieu_may": [], "thieu_thu": []}
     assert Q.kiem(goc, nen_tang="darwin", tac_vu=["b"])["thieu_may"] == ["Bash(python3 tools/b.py)"]
 
 
@@ -230,7 +230,7 @@ def test_tac_vu_thang_tien_kiem_buoc_0_truoc_buoc_1_va_dung_khi_thieu_quyen():
 def test_moi_lenh_bash_cua_skill_da_khai_quyen(ten):
     """Lượt tháng thi hành SKILL tháng + SKILL quy trình gói duyệt; tác vụ kỹ thuật thi hành SKILL của nó."""
     tv = _khai_quyen()["tac_vu"][ten]
-    phu = list(tv["lenh"]) + list(tv["khong_chay"])
+    phu = [*tv["lenh"], *tv.get("lenh_thu", []), *tv["khong_chay"]]
     thieu = [c for c in Q.lenh_trong_skill(_skill(ten)) if not Q.duoc_phu(c, phu)]
     assert thieu == [], f"{ten}: lệnh chưa khai ở sync/quyen-lich-nen.json — lượt lịch sẽ bị cắt ngang: {thieu}"
 

@@ -89,11 +89,11 @@
   "tham-dinh-dau-ra": ["tools/kiem_trinh_bay_dashboard.py", "tools/dieu_phoi_chung_cu.py"]
  },
  "loai_viec": {
-  "AT": {"ten": "An toàn thuốc, nhãn thuốc đổi, văn bản Bộ Y tế", "agent": "ke-don-an-toan", "uoc_token": {"co_dinh": 45000, "moi_muc": 30000, "toi_da_muc": 6}, "uu_tien": 1},
-  "GL": {"ten": "Hướng dẫn điều trị đã có bản mới", "agent": "cap-nhat-guideline", "uoc_token": {"co_dinh": 50000, "moi_muc": 30000, "toi_da_muc": 5}, "uu_tien": 2},
-  "THE": {"ten": "Thẻ chứng cứ của gói tuần", "agent": "trich-xuat-y-van", "uoc_token": {"co_dinh": 45000, "moi_muc": 35000, "toi_da_muc": 4}, "uu_tien": 3},
-  "LECH": {"ten": "Một nghiên cứu được các bảng ghi khác nhau", "agent": "huong-dan-lam-sang", "uoc_token": {"co_dinh": 45000, "moi_muc": 35000, "toi_da_muc": 5}, "uu_tien": 4},
-  "KIEM": {"ten": "Kiểm lại từng câu với nguồn", "agent": "tham-dinh-dau-ra", "uoc_token": {"co_dinh": 60000, "moi_muc": 2500, "toi_da_muc": 110}, "uu_tien": 0}
+  "AT": {"ten": "An toàn thuốc, nhãn thuốc đổi, văn bản Bộ Y tế", "agent": "ke-don-an-toan", "uoc_token": {"co_dinh": 160000, "moi_muc": 18000, "toi_da_muc": 6}, "uu_tien": 1},
+  "GL": {"ten": "Hướng dẫn điều trị đã có bản mới", "agent": "cap-nhat-guideline", "uoc_token": {"co_dinh": 160000, "moi_muc": 25000, "toi_da_muc": 5}, "uu_tien": 2},
+  "THE": {"ten": "Thẻ chứng cứ của gói tuần", "agent": "trich-xuat-y-van", "uoc_token": {"co_dinh": 160000, "moi_muc": 27000, "toi_da_muc": 7}, "uu_tien": 3},
+  "LECH": {"ten": "Một nghiên cứu được các bảng ghi khác nhau", "agent": "huong-dan-lam-sang", "uoc_token": {"co_dinh": 160000, "moi_muc": 13000, "toi_da_muc": 5}, "uu_tien": 4},
+  "KIEM": {"ten": "Kiểm lại từng câu với nguồn", "agent": "tham-dinh-dau-ra", "uoc_token": {"co_dinh": 160000, "moi_muc": 1700, "toi_da_muc": 110}, "uu_tien": 0}
  },
  "nhip": {
   "tran": {"agent_cung_luc": 3, "token_tuan": 1000000},
@@ -107,6 +107,7 @@
     "nguyen_van": "Duyệt đợt 1 và 2"
    }
   },
+  "can_cu_uoc_token": "Đo ở lượt chạy khô 2026-W52 (24/12/2026): một mục an toàn thuốc 177.951, hai thẻ gói tuần 212.669, hai nghiên cứu ghi lệch 184.190, kiểm lại 45 câu 232.469 token. Mỗi agent tốn khoảng 160.000 token trước khi đọc nguồn, nên gom nhiều mục cho một agent. Loại hướng dẫn có bản mới chưa đo, số ghi là ước.",
   "gan_han": null
  }
 }

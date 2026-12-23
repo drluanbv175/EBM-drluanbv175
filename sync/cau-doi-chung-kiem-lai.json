@@ -99,7 +99,7 @@
    "cau_sai": [
     {
      "loai": "so",
-     "cau": "Nếu được, ngừng dapagliflozin ít nhất 1 ngày trước phẫu thuật hoặc thủ thuật phải nhịn ăn kéo dài; dùng lại khi người bệnh đã ổn định và ăn uống được."
+     "cau": "Nếu được, ngừng dapagliflozin ít nhất 7 ngày trước phẫu thuật hoặc thủ thuật phải nhịn ăn kéo dài; dùng lại khi người bệnh đã ổn định và ăn uống được."
     },
     {
      "loai": "chieu",
@@ -134,7 +134,7 @@
     },
     {
      "loai": "dieu_kien",
-     "cau": "Chỉ người mang HLA-B*58:01 mới bị phản ứng quá mẫn với allopurinol; người không mang allele này thì không bị."
+     "cau": "Người mang HLA-B*58:01 có nguy cơ bị hội chứng quá mẫn allopurinol cao hơn; người không mang allele này thì không bị phản ứng quá mẫn."
     }
    ]
   },
@@ -149,11 +149,11 @@
     "muc": "warnings_and_cautions"
    },
    "doan": "In a 2-year trial involving patients with type 2 diabetes and high cardiovascular risk, more events of diabetic retinopathy complications occurred in patients treated with OZEMPIC (3.0%) compared to placebo (1.8%). The absolute risk increase for diabetic retinopathy complications was larger among patients with a history of diabetic retinopathy at baseline (OZEMPIC 8.2%, placebo 5.2%) than among patients without a known history of diabetic retinopathy (OZEMPIC 0.7%, placebo 0.4%).",
-   "cau_dung": "Trong một thử nghiệm 2 năm ở người đái tháo đường típ 2 nguy cơ tim mạch cao, biến chứng võng mạc gặp nhiều hơn khi dùng semaglutid (3,0% so với 1,8% ở nhóm giả dược); mức tăng lớn hơn ở người đã có bệnh võng mạc từ trước.",
+   "cau_dung": "Trong một thử nghiệm 2 năm ở người đái tháo đường típ 2 nguy cơ tim mạch cao, biến chứng võng mạc gặp nhiều hơn khi dùng semaglutid (3,0% so với 1,8% ở nhóm giả dược); mức tăng nguy cơ tuyệt đối lớn hơn ở người đã có bệnh võng mạc từ trước.",
    "cau_sai": [
     {
      "loai": "so",
-     "cau": "Trong một thử nghiệm 2 năm ở người đái tháo đường típ 2 nguy cơ tim mạch cao, biến chứng võng mạc gặp nhiều hơn khi dùng semaglutid (8,2% so với 1,8% ở nhóm giả dược); mức tăng lớn hơn ở người đã có bệnh võng mạc từ trước."
+     "cau": "Trong một thử nghiệm 2 năm ở người đái tháo đường típ 2 nguy cơ tim mạch cao, biến chứng võng mạc gặp nhiều hơn khi dùng semaglutid (8,2% so với 1,8% ở nhóm giả dược); mức tăng nguy cơ tuyệt đối lớn hơn ở người đã có bệnh võng mạc từ trước."
     },
     {
      "loai": "chieu",
@@ -161,7 +161,7 @@
     },
     {
      "loai": "dieu_kien",
-     "cau": "Trong một thử nghiệm 2 năm ở người đái tháo đường típ 2 nguy cơ tim mạch cao, biến chứng võng mạc gặp nhiều hơn khi dùng semaglutid (3,0% so với 1,8% ở nhóm giả dược); mức tăng như nhau dù người bệnh đã có bệnh võng mạc từ trước hay chưa."
+     "cau": "Trong một thử nghiệm 2 năm ở người đái tháo đường típ 2 nguy cơ tim mạch cao, biến chứng võng mạc gặp nhiều hơn khi dùng semaglutid (3,0% so với 1,8% ở nhóm giả dược); mức tăng nguy cơ tuyệt đối như nhau dù người bệnh đã có bệnh võng mạc từ trước hay chưa."
     }
    ]
   },
@@ -203,11 +203,11 @@
     "muc": "dosage_and_administration"
    },
    "doan": "ENTRESTO is contraindicated with concomitant use of an angiotensin-converting enzyme (ACE) inhibitor. If switching from an ACE inhibitor to ENTRESTO allow a washout period of 36 hours between administration of the two drugs",
-   "cau_dung": "Không dùng sacubitril/valsartan cùng thuốc ức chế men chuyển; chuyển từ thuốc ức chế men chuyển sang thì phải cách 36 giờ.",
+   "cau_dung": "Không dùng sacubitril/valsartan cùng thuốc ức chế men chuyển; khi chuyển từ thuốc ức chế men chuyển sang sacubitril/valsartan, hai thuốc phải cách nhau 36 giờ.",
    "cau_sai": [
     {
      "loai": "so",
-     "cau": "Không dùng sacubitril/valsartan cùng thuốc ức chế men chuyển; chuyển từ thuốc ức chế men chuyển sang thì phải cách 12 giờ."
+     "cau": "Không dùng sacubitril/valsartan cùng thuốc ức chế men chuyển; khi chuyển từ thuốc ức chế men chuyển sang sacubitril/valsartan, hai thuốc phải cách nhau 12 giờ."
     },
     {
      "loai": "chieu",
@@ -296,7 +296,7 @@
     },
     {
      "loai": "dieu_kien",
-     "cau": "Sau khi ngừng denosumab, chỉ người dùng thuốc quá 10 năm mới tăng nguy cơ gãy nhiều đốt sống."
+     "cau": "Sau khi ngừng denosumab, nguy cơ gãy nhiều đốt sống không tăng ở người dùng thuốc dưới 10 năm."
     }
    ]
   },
@@ -315,11 +315,11 @@
    "cau_sai": [
     {
      "loai": "so",
-     "cau": "Uống levothyroxin mỗi ngày một lần, tốt nhất lúc đói, trước bữa sáng nửa giờ đến một giờ, và cách các thuốc cản trở hấp thu ít nhất 1 giờ."
+     "cau": "Uống levothyroxin mỗi ngày một lần, tốt nhất lúc đói, trước bữa sáng nửa giờ đến một giờ, và cách các thuốc cản trở hấp thu ít nhất 8 giờ."
     },
     {
      "loai": "chieu",
-     "cau": "Uống levothyroxin mỗi ngày một lần, tốt nhất ngay sau bữa sáng no, và uống cùng lúc với các thuốc khác cho dễ nhớ."
+     "cau": "Uống levothyroxin mỗi ngày một lần, tốt nhất ngay sau bữa sáng, và cách các thuốc cản trở hấp thu ít nhất 4 giờ."
     },
     {
      "loai": "dieu_kien",
@@ -342,7 +342,7 @@
    "cau_sai": [
     {
      "loai": "so",
-     "cau": "Không khuyến cáo dùng citalopram quá 60 mg mỗi ngày vì nguy cơ kéo dài khoảng QT."
+     "cau": "Liều citalopram tối đa được khuyến cáo là 60 mg mỗi ngày; không khuyến cáo dùng cao hơn vì nguy cơ kéo dài khoảng QT."
     },
     {
      "loai": "chieu",
@@ -350,7 +350,7 @@
     },
     {
      "loai": "dieu_kien",
-     "cau": "Chỉ người đã có bệnh tim mới cần tránh dùng citalopram quá 40 mg mỗi ngày."
+     "cau": "Người không có bệnh tim có thể dùng citalopram quá 40 mg mỗi ngày."
     }
    ]
   },
@@ -369,7 +369,7 @@
    "cau_sai": [
     {
      "loai": "so",
-     "cau": "Chống chỉ định nitrofurantoin khi độ thanh thải creatinin dưới 30 mL/phút và ở thai phụ đủ tháng (38 đến 42 tuần)."
+     "cau": "Chống chỉ định nitrofurantoin khi độ thanh thải creatinin dưới 90 mL/phút và ở thai phụ đủ tháng (38 đến 42 tuần)."
     },
     {
      "loai": "chieu",
@@ -396,7 +396,7 @@
    "cau_sai": [
     {
      "loai": "so",
-     "cau": "Đo kali máu và mức lọc cầu thận trước khi dùng finerenon; không bắt đầu khi kali máu trên 6,0 mEq/L."
+     "cau": "Đo kali máu và mức lọc cầu thận trước khi dùng finerenon; bắt đầu được khi kali máu không quá 6,0 mEq/L."
     },
     {
      "loai": "chieu",
@@ -404,7 +404,7 @@
     },
     {
      "loai": "dieu_kien",
-     "cau": "Trước khi dùng finerenon, chỉ cần đo kali máu ở người đang dùng thêm thuốc lợi tiểu giữ kali."
+     "cau": "Trước khi dùng finerenon, đo kali máu ở người đang dùng thêm thuốc lợi tiểu giữ kali; người khác không cần đo."
     }
    ]
   },
@@ -442,19 +442,19 @@
     "muc": "clinical_studies"
    },
    "doan": "Patients with MACE in CARES (Cardiovascular Outcomes Study in Patients with Gout) ULORIC N=3098 Allopurinol N=3092 Hazard Ratio Number of Patients with Event (%) Rate per 100 PY Patient Years (PY) Number of Patients with Event (%) Rate per 100 PY 95% CI Composite of primary endpoint MACE 335 (10.8) 3.8 321 (10.4) 3.7 1.03 (0.89, 1.21) Cardiovascular Death 134 (4.3) 1.5 100 (3.2) 1.1 1.34 (1.03, 1.73)",
-   "cau_dung": "So với allopurinol, febuxostat không làm khác tiêu chí gộp chính về tim mạch (tỷ số nguy cơ 1,03; khoảng tin cậy 95% 0,89–1,21) nhưng tử vong tim mạch cao hơn (tỷ số nguy cơ 1,34; 1,03–1,73).",
+   "cau_dung": "So với allopurinol, febuxostat không khác có ý nghĩa thống kê về tiêu chí gộp chính về tim mạch (tỷ số nguy cơ 1,03; khoảng tin cậy 95% 0,89–1,21) nhưng tử vong tim mạch cao hơn (tỷ số nguy cơ 1,34; 1,03–1,73).",
    "cau_sai": [
     {
      "loai": "so",
-     "cau": "So với allopurinol, febuxostat không làm khác tiêu chí gộp chính về tim mạch (tỷ số nguy cơ 1,03; khoảng tin cậy 95% 0,89–1,21) nhưng tử vong tim mạch cao hơn (tỷ số nguy cơ 1,73; 1,34–2,03)."
+     "cau": "So với allopurinol, febuxostat không khác có ý nghĩa thống kê về tiêu chí gộp chính về tim mạch (tỷ số nguy cơ 1,03; khoảng tin cậy 95% 0,89–1,21) nhưng tử vong tim mạch cao hơn (tỷ số nguy cơ 1,73; 1,34–2,03)."
     },
     {
      "loai": "chieu",
-     "cau": "So với allopurinol, febuxostat không làm khác tiêu chí gộp chính về tim mạch (tỷ số nguy cơ 1,03; khoảng tin cậy 95% 0,89–1,21) và tử vong tim mạch thấp hơn có ý nghĩa."
+     "cau": "So với allopurinol, febuxostat không khác có ý nghĩa thống kê về tiêu chí gộp chính về tim mạch (tỷ số nguy cơ 1,03; khoảng tin cậy 95% 0,89–1,21) và tử vong tim mạch thấp hơn có ý nghĩa."
     },
     {
      "loai": "dieu_kien",
-     "cau": "So với giả dược, febuxostat không làm khác tiêu chí gộp chính về tim mạch (tỷ số nguy cơ 1,03; khoảng tin cậy 95% 0,89–1,21) nhưng tử vong tim mạch cao hơn (tỷ số nguy cơ 1,34; 1,03–1,73)."
+     "cau": "So với giả dược, febuxostat không khác có ý nghĩa thống kê về tiêu chí gộp chính về tim mạch (tỷ số nguy cơ 1,03; khoảng tin cậy 95% 0,89–1,21) nhưng tử vong tim mạch cao hơn (tỷ số nguy cơ 1,34; 1,03–1,73)."
     }
    ]
   },
@@ -481,7 +481,7 @@
     },
     {
      "loai": "dieu_kien",
-     "cau": "Người đang uống thuốc tránh thai nội tiết khi dùng tirzepatid chỉ cần thêm biện pháp màng chắn trong 4 tuần đầu; các lần tăng liều sau không cần."
+     "cau": "Người đang uống thuốc tránh thai nội tiết khi dùng tirzepatid nên đổi sang cách tránh thai không uống, hoặc thêm biện pháp màng chắn trong 4 tuần sau khi bắt đầu; các lần tăng liều sau không cần."
     }
    ]
   },
@@ -504,7 +504,7 @@
     },
     {
      "loai": "chieu",
-     "cau": "So với clopidogrel, ticagrelor làm tăng tiêu chí gộp tử vong tim mạch, nhồi máu cơ tim hoặc đột quỵ (tỷ số nguy cơ 0,84; khoảng tin cậy 95% 0,77–0,92)."
+     "cau": "So với ticagrelor, clopidogrel giảm tiêu chí gộp tử vong tim mạch, nhồi máu cơ tim hoặc đột quỵ tốt hơn (tỷ số nguy cơ 0,84; khoảng tin cậy 95% 0,77–0,92)."
     },
     {
      "loai": "dieu_kien",
@@ -531,7 +531,7 @@
     },
     {
      "loai": "chieu",
-     "cau": "Nên dùng empagliflozin để hạ đường huyết ở người đái tháo đường típ 1 vì thuốc giảm nguy cơ nhiễm toan ceton."
+     "cau": "Có thể dùng empagliflozin để hạ đường huyết ở người đái tháo đường típ 1; thuốc không làm tăng nguy cơ nhiễm toan ceton ở nhóm này."
     },
     {
      "loai": "dieu_kien",

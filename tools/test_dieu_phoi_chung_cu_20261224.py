@@ -20,7 +20,10 @@ import dieu_phoi_chung_cu as dp  # noqa: E402
 
 HOM = dt.date(2026, 12, 28)          # thứ Hai tuần 2026-W53
 KY = "2026-W53"
-HC = dp.doc_json(dp.HIEN_CHUONG)
+HC_THAT = dp.doc_json(dp.HIEN_CHUONG)
+HC = copy.deepcopy(HC_THAT)          # số ước cố định cho phép thử; số thật đổi theo số đo của từng lượt
+for _ma, _x in {"AT": (45_000, 30_000, 6), "GL": (50_000, 30_000, 5), "THE": (45_000, 35_000, 4), "LECH": (45_000, 35_000, 5), "KIEM": (60_000, 2_500, 110)}.items():
+    HC["loai_viec"][_ma]["uoc_token"] = dict(zip(("co_dinh", "moi_muc", "toi_da_muc"), _x))
 KHO_CAU = dp.doc_json(dp.CAU_DOI_CHUNG)
 TOM_TAT = ("Among 4,321 adults with type 2 diabetes, drug A reduced hospitalization for heart failure (hazard ratio, 0.72; 95% CI, 0.61 to 0.85). "
            "Patients with an eGFR below 30 ml per minute were excluded. Serious adverse events occurred in 12.5% of patients.")
@@ -202,6 +205,14 @@ def test_ngan_hang_cau_doi_chung_dung_duoc():
         assert sum(any(c["loai"] == loai for c in m["cau_sai"]) for m in ds) >= 12
 
 
+def test_ngan_hang_khong_lo_dap_an_qua_mot_chu():
+    """Chữ «chỉ» giới hạn từng có ở 8/21 câu đổi điều kiện mà không có ở câu đúng nào: thấy chữ đó là đoán được câu sai."""
+    def chi(s):
+        return "chỉ" in s.lower().replace("chống chỉ định", "").replace("chỉ định", "")
+    ds = KHO_CAU["muc"]
+    assert sum(chi(c["cau"]) for m in ds for c in m["cau_sai"]) - sum(chi(m["cau_dung"]) for m in ds) <= 5
+
+
 def test_chon_cau_cai_du_ba_kieu_sai_va_tranh_lan_truoc():
     for hat in range(40):
         a = dp.chon_cau_cai(KHO_CAU, set(), random.Random(hat))
@@ -322,6 +333,26 @@ def test_toi_da_ba_agent_va_khong_vuot_tran_tuan(goc):
     assert len(luot["chua_lam"]) == 4 and all("hết trần token" in x["ly_do"] for x in luot["chua_lam"])
 
 
+def _dung_truoc(goc, so):
+    dp.noi_dong(dp.so_token(goc), {"tuan": KY, "ky": KY, "viec": "x", "token": so, "do_duoc": True, "luc": "2026-12-28T01:00:00"})
+
+
+def test_thieu_cho_thi_rut_bot_muc_cho_vua_khong_bo_ca_viec(goc):
+    luot = _lap(goc, [_uv(muc=f"W53-0{i}") for i in range(1, 5)])
+    _dung_truoc(goc, dp.tran(HC)["token_tuan"] - dp.uoc(HC, "THE", 2) - dp.danh_cho_kiem(HC, 2))
+    v, = dp.cho_giao(goc, luot, HC, HOM)
+    assert [m["muc"] for m in v["muc"]] == ["W53-01", "W53-02"] and v["uoc_token"] == dp.uoc(HC, "THE", 2)
+    assert [x["muc"] for x in luot["chua_lam"]] == ["W53-03", "W53-04"] and "hết trần token" in luot["chua_lam"][0]["ly_do"]
+    assert "W53-03" not in (dp.thu_muc(goc, KY) / "viec" / "THE-1.md").read_text(encoding="utf-8")
+
+
+def test_viec_uu_tien_thap_khong_chen_len_truoc(goc):
+    luot = _lap(goc, [_uv("AT", "nhãn X"), *(_uv(muc=f"W53-0{i}") for i in range(1, 5)), _uv("LECH", "PMID 5")])
+    _dung_truoc(goc, dp.tran(HC)["token_tuan"] - dp.uoc(HC, "AT", 1) - dp.uoc(HC, "LECH", 1) - dp.danh_cho_kiem(HC, 2))
+    assert [v["ma"] for v in dp.cho_giao(goc, luot, HC, HOM)] == ["AT-1"]
+    assert [v["trang_thai"] for v in luot["viec"]] == ["dang_giao", "cho", "cho"] and luot["chua_lam"] == []
+
+
 def test_token_tuan_truoc_khong_tinh_vao_tuan_nay(goc):
     dp.noi_dong(dp.so_token(goc), {"tuan": "2026-W52", "ky": "2026-W52", "viec": "x", "token": 900_000, "do_duoc": True, "luc": "2026-12-24T01:00:00"})
     assert dp.da_dung(goc, HOM) == 0 and dp.da_dung(goc, dt.date(2026, 12, 24)) == 900_000
@@ -345,11 +376,29 @@ def test_hong_cong_thi_sua_toi_da_hai_lan_roi_bo_co_ly_do(goc):
     hong = _doi(lambda g: g["can_cu"][0].update(cau="Tỷ số nguy cơ 0,27."))
     assert _nop(goc, luot, "THE-1", hong) and luot["viec"][0]["trang_thai"] == "sua"
     assert "0,27" in (dp.thu_muc(goc, KY) / "viec" / "THE-1.sua.md").read_text(encoding="utf-8")
-    _nop(goc, luot, "THE-1", hong)
-    assert _nop(goc, luot, "THE-1", hong) and luot["viec"][0]["trang_thai"] == "bo" and luot["viec"][0]["token"] == 3000
+    _nop(goc, luot, "THE-1", hong, 2000)
+    assert _nop(goc, luot, "THE-1", hong, 3000) and luot["viec"][0]["trang_thai"] == "bo" and luot["viec"][0]["token"] == 3000
     assert "chưa đạt cổng máy" in luot["chua_lam"][0]["ly_do"] and dp.da_dung(goc, HOM) == 3000
     with pytest.raises(dp.LuotLoi):
         dp.ghi_ket_qua(goc, luot, HC, "THE-1", 1, HOM)
+
+
+def test_lan_sua_chi_tinh_phan_token_tang_them(goc):
+    luot = _lap(goc, [_uv()])
+    dp.cho_giao(goc, luot, HC, HOM)
+    hong = _doi(lambda g: g["can_cu"][0].update(cau="Tỷ số nguy cơ 0,27."))
+    _nop(goc, luot, "THE-1", hong, 180_000)
+    assert _nop(goc, luot, "THE-1", _kq(), 184_000) == []
+    assert luot["viec"][0]["token"] == dp.da_dung(goc, HOM) == 184_000
+
+
+def test_lan_sua_giao_agent_khac_thi_tinh_tron(goc):
+    luot = _lap(goc, [_uv()])
+    dp.cho_giao(goc, luot, HC, HOM)
+    _nop(goc, luot, "THE-1", _doi(lambda g: g["can_cu"][0].update(cau="Tỷ số nguy cơ 0,27.")), 180_000)
+    dp.ghi_json(dp.thu_muc(goc, luot["ky"]) / "ket-qua" / "THE-1.json", _kq())
+    assert dp.ghi_ket_qua(goc, luot, HC, "THE-1", 170_000, HOM, agent_moi=True) == []
+    assert dp.da_dung(goc, HOM) == 350_000
 
 
 def _phieu_dung(goc, luot, dap, **sua):
@@ -397,7 +446,9 @@ def test_can_cu_cua_khuyen_nghi_bi_cham_sai_thi_giu_goi_lai(goc, tmp_path):
     luot = _hop(goc)
     _kiem_lai(goc, luot, tmp_path, sua=lambda dap, k: {next(m for m, (_g, t) in dap["that"].items() if t == 1): "sai"})
     p, tk = dp.dong_luot(goc, luot, MUC, HOM)
-    assert (tk["trinh"], tk["giu_lai"]) == (0, 1) and "agent kiểm lại không đồng ý" in p.read_text(encoding="utf-8")
+    chu = p.read_text(encoding="utf-8")
+    assert (tk["trinh"], tk["giu_lai"]) == (0, 1) and "## Máy giữ lại, chưa trình" in chu
+    assert "tỷ số nguy cơ 0,72" not in chu and "mức lọc cầu thận dưới 30" in chu          # câu bị chấm sai không được in như câu đã đối chiếu
 
 
 def test_can_cu_phu_bi_cham_sai_thi_bo_cau_do_van_trinh(goc, tmp_path):
@@ -413,6 +464,34 @@ def test_de_xuat_di_xa_hon_can_cu_thi_giu_lai(goc, tmp_path):
     _kiem_lai(goc, luot, tmp_path, sua=lambda dap, k: {"G01": "di_xa_hon"})
     p, tk = dp.dong_luot(goc, luot, MUC, HOM)
     assert (tk["trinh"], tk["giu_lai"]) == (0, 1) and "rộng hơn nhóm" in p.read_text(encoding="utf-8")
+
+
+def test_ly_do_giu_lai_quay_ve_agent_soan_o_ky_sau(goc, tmp_path):
+    luot = _hop(goc)
+    _kiem_lai(goc, luot, tmp_path, sua=lambda dap, k: {"G01": "di_xa_hon"})
+    for _ in range(2):                                            # đóng lại cùng một lượt không ghi trùng
+        dp.dong_luot(goc, luot, MUC, HOM)
+    assert len(dp.doc_dong(dp.so_giu_lai(goc))) == 1
+    sau = _lap(goc, [_uv()], lam_lai=True)
+    phieu = (dp.thu_muc(goc, KY) / "viec" / "THE-1.md").read_text(encoding="utf-8")
+    assert sau["viec"][0]["muc"][0]["gop_y"] and "nói rộng hơn nhóm trong nghiên cứu" in phieu and "bị giữ lại" in phieu
+
+
+def test_mot_bai_chi_ghi_nguon_mot_lan(goc):
+    luot = {"nguon": {m: {"loai": lo, "nhan": "Bài A. Tạp chí X 2026", "dinh_danh": "PMID 111", "ngay": "2026", "lien_ket": "https://x/111"} for m, lo in
+                      (("N01", "tóm tắt PubMed"), ("N02", "toàn văn mở"))}}
+    d = dp._y_va_nguon(luot, [{"cau": "Ý một.", "nguon": "N01"}, {"cau": "Ý hai.", "nguon": "N02"}])
+    assert d[:2] == ["- Ý một (nguồn 1).", "- Ý hai (nguồn 1)."] and "\n".join(d).count("Bài A") == 1 and "đọc tóm tắt và toàn văn" in "\n".join(d)
+
+
+def test_cung_mot_ly_do_thi_gop_mot_dong():
+    d = dp._nhom_chua_lam([{"muc": "PMID 1", "tieu_de": "A", "ly_do": "chưa tới lượt"}, {"muc": "W53-02", "tieu_de": "B.", "ly_do": "chưa tới lượt."}, {"muc": "x", "tieu_de": "C", "ly_do": "mới có tiêu đề"}])
+    assert d == ["- **Chưa tới lượt** (2 mục):\n  - A (PMID 1)\n  - B", "- **C.** Mới có tiêu đề."]
+
+
+def test_so_uoc_that_du_cho_an_toan_thuoc_va_kiem_lai():
+    at = HC_THAT["loai_viec"]["AT"]["uoc_token"]["toi_da_muc"]
+    assert dp.uoc(HC_THAT, "AT", at) + dp.danh_cho_kiem(HC_THAT, at) <= dp.tran(HC_THAT)["token_tuan"]
 
 
 def test_goi_trinh_doc_duoc_va_co_lenh_ghi(goc, tmp_path):

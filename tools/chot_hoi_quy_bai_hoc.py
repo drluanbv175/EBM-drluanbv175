@@ -7972,6 +7972,74 @@ def bh196_bang_chung_cu_doc_phai_hieu():
     return True, "7 loại câu sai/trống đều bị bắt · bảng lành im · bộ năm dừng mã 3 trước khi sinh tệp"
 
 
+def bh205_luot_dieu_phoi_chung_cu():
+    """24/12 — bác sĩ «Duyệt đợt 1 và 2» của phương án agent: máy giao việc cho tối đa ba agent, bác sĩ chỉ đọc gói cuối. Không có người đứng giữa nên
+    mọi chốt phải là máy. Kiểm HÀNH VI: hiến chương lệch lời duyệt ⇒ đỏ; câu có số không nằm trong đoạn trích, hoặc gói mang trường quyết định ⇒ bị
+    chặn; người chấm bỏ sót một câu sai cài sẵn ⇒ lượt không được tính; kỳ chưa duyệt ⇒ không lập lượt; lần sửa chỉ tính token tăng thêm."""
+    import copy as _cp
+    import datetime as _d
+    import tempfile as _t
+    dp = _nap(REPO / "tools/dieu_phoi_chung_cu.py", "_bh205_dp")
+    cong = _nap(REPO / "tools/cong_dieu_phoi_chung_cu.py", "_bh205_cong")
+    hc = dp.doc_json(dp.HIEN_CHUONG)
+    loi = dp.kiem_hien_chuong(hc)
+    if loi:
+        return False, "hiến chương lệch mã sống: " + loi[0]
+    for khoa, gt in (("token_tuan", 2_000_000), ("agent_cung_luc", 8)):
+        sua = _cp.deepcopy(hc)
+        sua["nhip"]["tran"][khoa] = gt
+        if not dp.kiem_hien_chuong(sua):
+            return False, "đổi trần %s khác lời duyệt mà hiến chương vẫn xanh" % khoa
+    nguon = {"N01": {"loai": "tóm tắt PubMed", "dau": "PMID 111", "chu": "Among 4,321 adults, drug A reduced hospitalization (hazard ratio, 0.72). Serious adverse events occurred in 12.5% of patients."}}
+    goi = {"muc": "M1", "loai": "da_on", "tieu_de": "Thuốc A và nhập viện vì suy tim",
+           "van_de": "Người đái tháo đường típ 2 khám ngoại trú hay phải nhập viện vì suy tim, và khuyến cáo đang dùng đã nói tới thuốc này; bài mới được đọc để xem có gì khác cần đổi hay không.",
+           "can_cu": [{"cau": "Thuốc A giảm nhập viện, tỷ số nguy cơ 0,72.", "nguon": "N01", "trich": ["drug A reduced hospitalization (hazard ratio, 0.72)"]}],
+           "chua_biet": "Chưa biết hiệu quả ở người suy thận nặng.", "ly_do": "Khuyến cáo đang dùng đã nói đúng điều nghiên cứu này tìm thấy."}
+
+    def cham(**doi):
+        g = {**_cp.deepcopy(goi), **doi}
+        return cong.kiem_goi({"viec": "V1", "goi": [g], "khong_trinh": []}, viec="V1", muc=["M1"], nguon=nguon, dinh_danh={"111"}, hom_nay=_d.date(2026, 12, 28))
+    if cham():
+        return False, "gói đúng khuôn mà bị chặn: " + cham()[0]
+    if not cham(can_cu=[{**goi["can_cu"][0], "cau": "Thuốc A giảm nhập viện, tỷ số nguy cơ 0,27."}]):
+        return False, "câu có số không nằm trong đoạn trích mà lọt cổng"
+    if not cham(can_cu=[{**goi["can_cu"][0], "trich": ["drug A increased hospitalization (hazard ratio, 0.72)"]}]):
+        return False, "đoạn trích không có nguyên văn trong nguồn mà lọt cổng"
+    if not all(any("khoá bị cấm" in x for x in cham(**{k: "x"})) for k in ("decision", "gradeLevel", "lenh_ghi")):
+        return False, "agent đặt được trường quyết định hay mức chứng cứ vào gói"
+    dap = {"K1": {"dung": False, "loai": "so"}, "K2": {"dung": False, "loai": "chieu"}, "K3": {"dung": True, "loai": "dung"}}
+
+    def do(k1):
+        return cong.cham_nguoi_cham({"cau": [{"ma": "K1", "ket": k1}, {"ma": "K2", "ket": "sai"}, {"ma": "K3", "ket": "dung"}]}, dap)["duoc_tinh"]
+    if do("dung") or not do("sai"):
+        return False, "người chấm bỏ sót câu sai cài sẵn mà lượt vẫn được tính (hoặc bắt đủ mà không được tính)"
+    with _t.TemporaryDirectory() as tam:
+        goc, ngay = Path(tam), _d.date(2027, 1, 11)
+        (goc / "EBM-Dashboards").mkdir()
+        try:
+            dp.lap_luot(goc, dp.ky_iso(ngay), [], hc, muc=[], hom_nay=ngay, chay_kho=False)
+            return False, "lập được lượt ở kỳ bác sĩ chưa duyệt"
+        except dp.LuotLoi as exc:
+            if exc.ma != 3:
+                return False, "kỳ chưa duyệt phải thoát mã 3"
+        dp.ghi_token(goc, ngay, "k", "V1", 180_000, 1, 0)
+        dp.ghi_token(goc, ngay, "k", "V1", 184_000, 1, 180_000)
+        if dp.da_dung(goc, ngay) != 184_000:
+            return False, "lần sửa cộng trùng token đã ghi"
+    ky = hc["nhip"]["thu_nghiem"]["ky"]
+    sk = (REPO / "sync/scheduled-tasks/goi-duyet-tuan-ebm/SKILL.md").read_text(encoding="utf-8")
+    phan = re.search(r"^PHẦN D — LƯỢT THỬ ĐIỀU PHỐI CHỨNG CỨ.*?(?=^QUY TRÌNH )", sk, re.M | re.S)
+    if not phan or sorted(set(re.findall(r"20\d\d-W\d\d", phan.group(0)))) != sorted(ky):
+        return False, "tác vụ tuần không có PHẦN D, hoặc kỳ trong đó khác hai kỳ đã duyệt"
+    if not all(re.search(r"^  \d\. .*`python3 tools/dieu_phoi_chung_cu\.py %s|^     `python3 tools/dieu_phoi_chung_cu\.py %s" % (x, x), phan.group(0), re.M)
+               for x in ("hien-chuong", "lap-luot", "cho-giao", "ghi-ket-qua", "lap-kiem", "cham-kiem", "dong-luot")):
+        return False, "PHẦN D thiếu một lệnh của lượt"
+    tv = dp.doc_json(REPO / "sync/quyen-lich-nen.json")["tac_vu"]["goi-duyet-tuan-ebm"]
+    if "python3 tools/dieu_phoi_chung_cu.py *" not in tv.get("lenh_thu", []) or any("dieu_phoi_chung_cu" in x for x in tv["lenh"]):
+        return False, "lệnh lượt thử phải khai ở lenh_thu; để ở lenh thì máy chưa áp quyền sẽ làm dừng cả lượt tuần"
+    return True, "hiến chương khớp lời duyệt · số, đoạn trích, trường cấm bị chặn · người chấm bị đo · đúng hai kỳ · token không cộng trùng · đã nối tác vụ tuần"
+
+
 def bh204_cung_nghien_cuu_nhieu_bang():
     """23/12 — rà tay thấy 44 nghiên cứu bị các bảng khác chủ đề ghi khác mức hoặc khác quyết định, và mục còn dẫn hướng dẫn cũ dù bảng khác đã
     có bản mới; `dang_ky_chu_de` chỉ so trong cùng chủ đề nên không thấy. Kiểm HÀNH VI trên kho tạm: lệch phải báo, giống nhau phải im, lời
@@ -10745,7 +10813,7 @@ def bh173_quyen_luot_lich_khai_dung_lenh():
     khai = _json.loads((REPO / "sync" / "quyen-lich-nen.json").read_text(encoding="utf-8"))
     cam = re.compile(r"--ap-dung|ap_dung_de_xuat_watchlist|ghi_vuot_qua_da_xet|approve_gate|nap_endnote|manage_ledger|"
                      r"ingest_dashboard|ghi_duyet_the_tuan")
-    xau = [c for tv in khai.get("tac_vu", {}).values() for c in tv.get("lenh", []) if cam.search(c)]
+    xau = [c for tv in khai.get("tac_vu", {}).values() for c in [*tv.get("lenh", []), *tv.get("lenh_thu", [])] if cam.search(c)]
     if xau:
         return False, f"tệp khai cho lượt lịch quyền chạy lệnh ghi quyết định thay bác sĩ: {xau[:2]}"
     with _tf.TemporaryDirectory() as d:
@@ -13788,6 +13856,8 @@ BAI_HOC = [
     ("BH200", "23/12", "Hai lượt ghi kho Obsidian không được chen nhau: khoá sống theo lượt đang chạy, hỏi lại ngay trước khi ghi; bản lưu «sửa tay» "
      "tên không dấu và có trần (1.447 bản lưu làm OneDrive ngừng đồng bộ 23/12)", bh200_obsidian_hai_luot_ghi_chen_nhau),
     ("BH196", "23/12", "Bảng chứng cứ đọc phải HIỂU: nhãn «[CẦN …]» thay chỗ kết quả, câu «trên 1.000 người» ngược thêm/bớt, trỏ mục không có, mất hàng «Lợi ích/Tác hại» vì sai tên ô ⇒ bộ năm dừng mã 3 trước khi sinh tệp (rà 183 bảng 23/12)", bh196_bang_chung_cu_doc_phai_hieu),
+    ("BH205", "24/12", "Lượt điều phối chứng cứ (bác sĩ «Duyệt đợt 1 và 2»): hiến chương lệch lời duyệt ⇒ đỏ; số, đoạn trích sai và trường quyết định bị chặn; "
+     "người chấm bỏ sót câu sai cài sẵn ⇒ lượt không được tính; chỉ chạy đúng hai kỳ thử", bh205_luot_dieu_phoi_chung_cu),
     ("BH204", "23/12", "Cùng một nghiên cứu mà các bảng khác chủ đề ghi khác mức hoặc khác quyết định (46 nghiên cứu ngày 23/12), mục còn dẫn hướng dẫn cũ, "
      "bản hướng dẫn mới trên PubMed: máy tự dò mỗi phiên, bộ năm và hòm việc đều nói; chỉ báo, không đổi mức hay quyết định", bh204_cung_nghien_cuu_nhieu_bang),
     ("BH201", "23/12", "Thay chữ hàng loạt chỉ nhìn chữ làm sai nghĩa 90 ô trên 35 bảng mà mọi cổng vẫn xanh: rơi «không», đổi số, đảo chiều, «GLP-1 RA» "
