@@ -76,7 +76,9 @@ def loi_vang(cau: dict, ket: list[dict]) -> list[str]:
 def _thoa(c: dict, cau: dict) -> bool:
     src = c.get("source") if isinstance(c.get("source"), dict) else {}
     chu = re.sub(r"\s+", " ", "%s %s" % (c.get("topic"), c.get("recommendation")))
-    return bool(re.search(cau["dashboard"], str(src.get("title"))) and re.search(cau["the"], chu))
+    # «vắc-xin» và «vắc xin» là hai lối viết của một chữ: nhãn viết lối nào cũng nhận thẻ viết lối kia.
+    cach = (chu, re.sub(r"(?i)\bvắc-xin\b", "vắc xin", chu), re.sub(r"(?i)\bvắc xin\b", "vắc-xin", chu))
+    return bool(re.search(cau["dashboard"], str(src.get("title"))) and any(re.search(cau["the"], x) for x in cach))
 
 
 def ket_cuc(cau: dict, ket: list[dict], cards: list[dict]) -> str:

@@ -22,6 +22,13 @@
   "sai_im_lang": 4,
   "ghi_chu": "Đo sau khi sửa công cụ, trên sổ đã nạp chín dashboard mới. Mọi câu đã được nhìn thấy ít nhất một lần, nên mốc này chỉ để canh công cụ có tụt không."
  },
+ "sua_nhan": [
+  {
+   "ngay": "2026-12-23",
+   "q": "đau lưng cấp thuốc giãn cơ",
+   "ly_do": "Mẫu tên dashboard chỉ nhận tên có chữ «đau», nên loại oan thẻ cùng hướng dẫn ACP 2017 nằm ở dashboard «Lý do khám ngoại trú thường gặp» (tiêu đề nói thẳng: cần thuốc thì chọn kháng viêm không steroid hoặc giãn cơ). Mẫu nội dung «giãn cơ» giữ nguyên."
+  }
+ ],
  "cau_hoi": [
   {
    "q": "lao tiềm ẩn điều trị thế nào",
@@ -1412,7 +1419,7 @@
   {
    "q": "đau lưng cấp thuốc giãn cơ",
    "bo": "khoa_3",
-   "dashboard": "(?i)đau",
+   "dashboard": "(?i)đau|lý do khám ngoại trú",
    "the": "(?i)giãn cơ"
   },
   {
