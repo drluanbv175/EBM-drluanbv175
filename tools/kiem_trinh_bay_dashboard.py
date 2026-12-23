@@ -18,6 +18,7 @@ HAI MỨC, đo trên mọi bảng hiện hành trước khi đặt mức:
   CẢNH BÁO (mã 1, vẫn xuất) — đọc khó hoặc chưa đủ:
     C1 chữ nội bộ của máy   C2 ghi «chưa đọc toàn văn» dù kho đã có   C3 tiêu đề quá dài hoặc VIẾT HOA   C4 ô việc cần làm chỉ chép kết quả
     C5 ngoặc lệch           C6 mục «Áp dụng ngay» thiếu ô an toàn     C7 độ mạnh khuyến cáo viết thành câu (màn hình chỉ hiện «Có điều kiện»)
+    C8 câu tiếng Anh còn nằm trong ô người khám đọc (bác sĩ 23/12/2026, kèm ảnh: «Trình bày lỗi ngôn ngữ»); tên bài, tên văn bản không tính
 
 KHÔNG đọc: danh mục tài liệu tham khảo, chiến lược tìm, nhật ký biên soạn (giữ nguyên văn). Nhật ký lượt tìm ở thẻ «Chuẩn & chất lượng»
 (`currency`, `sourceVerification`, `gates`, `appraisal`) là hồ sơ truy vết ⇒ chỉ soát T1–T3, không soát chữ nội bộ. KHÔNG đổi chữ nào, KHÔNG phán đúng sai y khoa.
@@ -64,6 +65,15 @@ RE_CHEP_KET_QUA = re.compile(r"\s*(?:Kết cục|Giảm \d|HR\b|RR\b|OR\b|SMD\b|
 RE_MUC = re.compile(r"\bITEM-(\d+)")
 # Câu đang nói tới mục của một bảng KHÁC (đứng trước mã mục), hoặc nói rõ mục đó không còn trong bảng (quanh mã mục).
 RE_BANG_KHAC = re.compile(r"(?i:\b(?:gói|dashboard)\s+(?!này))|\b[Bb]ảng (?:đó|«|[A-ZĐ])|\b[A-Z]\w*(?:_[A-Z]|[a-z][A-Z])\w*")
+
+# Câu tiếng Anh: từ 5 chữ liền nhau không dấu, có động từ hoặc đại từ của CÂU (tên bài báo hầu như không có) và ít nhất hai từ nối.
+O_TEN_GOC = ("source", "org", "dateVersion")          # ô chứa tên bài, tên tổ chức nguyên bản
+RE_CUM_ANH = re.compile(r"(?<!\w)[A-Za-z][A-Za-z’'/-]*(?:[ ,;:()≥≤<>%]+[A-Za-z0-9][A-Za-z0-9’'./-]*){4,}(?!\w)")
+RE_CAU_ANH = re.compile(r"(?i)\b(?:we|is|are|was|were|be|been|should|may|can|must|not|recommends?|recommended|suggests?|suggested|has|have|had|does|do|who)\b")
+RE_NOI_ANH = re.compile(r"(?i)\b(?:the|of|for|with|and|in|to|or|by|on|that|than|from|as|at|this|these|an)\b")
+# Trong «…» mà ngay sau là năm/PMID, hoặc ngay trước là «bản thay thế», «cập nhật», «tiêu đề» ⇒ tên bài, giữ nguyên bản.
+RE_SAU_TEN = re.compile(r"\s*[(,;]?\s*(?:PMID|doi|DOI|20\d\d)")
+RE_TRUOC_TEN = re.compile(r"(?i)(?:bản thay thế|cập nhật|tiêu đề|tên bài|bài|văn bản|mục)[^«».;]{0,20}$")
 
 _SO = r"\d[\d.]*(?:,\d+)?"
 RE_1000 = re.compile(
@@ -145,6 +155,19 @@ def loi_1000(s: str) -> list[str]:
     return ra
 
 
+def cau_anh(s: str) -> list[re.Match]:
+    """Các câu tiếng Anh còn nằm trong ô chữ; tên bài báo, tên văn bản đặt trong «…» không tính."""
+    ra = []
+    for m in RE_CUM_ANH.finditer(s):
+        if not RE_CAU_ANH.search(m[0]) or len(RE_NOI_ANH.findall(m[0])) < 2:
+            continue
+        mo, dong = s.rfind("«", 0, m.start()), s.find("»", m.end())
+        if mo >= 0 and dong >= 0 and "»" not in s[mo:m.start()] and (RE_SAU_TEN.match(s[dong + 1:]) or RE_TRUOC_TEN.search(s[:mo])):
+            continue
+        ra.append(m)
+    return ra
+
+
 def loi_hieu_so(it: dict) -> str | None:
     """Ô hiệu số sai cấu trúc nên bảng vẽ ra «[object Object]» hoặc một con số không biết là gì."""
     e = it.get("effect")
@@ -200,6 +223,9 @@ def kiem(data: dict, *, co_toan_van: Callable[[str], bool] | None = None) -> dic
                 loi.append(("T4", ma, o, doan(s, *m.span())))
         for m in RE_MAY.finditer(s):
             cb.append(("C1", ma, o, doan(s, *m.span())))
+        if o.split(".")[0] not in O_TEN_GOC:
+            for m in cau_anh(s):
+                cb.append(("C8", ma, o, doan(s, *m.span(), le=0)[:140]))
         if ngoac_lech(s):
             cb.append(("C5", ma, o, doan(s, 0, 40)))
     for it in muc:
@@ -243,6 +269,7 @@ CACH_SUA = {
     "C1": "thay bằng lời người khám hiểu", "C2": "đọc toàn văn trong kho rồi viết lại câu", "C3": "viết gọn, bỏ chữ hoa",
     "C4": "viết việc cần làm: làm gì, cho ai, theo dõi gì", "C5": "đóng ngoặc", "C6": "ghi hại chính, chống chỉ định, điều phải theo dõi",
     "C7": "để `strong` hoặc `conditional`, phần giải thích chuyển vào `recommendation`",
+    "C8": "dịch sang tiếng Việt, giữ đúng chiều, độ mạnh, mức và số; ghi «dịch từ nguyên văn», câu gốc để ở `references`",
 }
 
 
