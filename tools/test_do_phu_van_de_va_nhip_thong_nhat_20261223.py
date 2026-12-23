@@ -138,6 +138,16 @@ def test_the_da_duyet_ma_chua_vao_bang(tmp_path):
     assert SD.the_chua_vao(None, set())["do_duoc"] is False
 
 
+def test_the_dan_ban_dang_song_song_van_la_da_vao():
+    """Đo 23/12/2026: thẻ W46-03 dẫn bản J Am Coll Cardiol, dashboard suy tim dẫn bản Circulation; sổ báo nhầm là chưa vào."""
+    the = [{"the": "W46-03", "ten": "", "pmid": "42370864", "doi": ""}, {"the": "W49-01", "ten": "", "pmid": "", "doi": "10.2337/dci26-0122"},
+           {"the": "W50-01", "ten": "", "pmid": "999", "doi": ""}]
+    assert [t["the"] for t in SD.the_chua_vao(the, {"42366997", "10.1007/s00125-026-06833-z"})["chua_vao"]] == ["W50-01"]
+    assert [t["the"] for t in SD.the_chua_vao(the, {"42742157"})["chua_vao"]] == ["W46-03", "W50-01"]
+    ma = [x for n in SD.BAI_SONG_SONG for x in n]
+    assert len(ma) == len(set(ma)) and all(x == x.lower() for x in ma)  # một mã chỉ thuộc một nhóm; DOI so bằng chữ thường
+
+
 # ───────────── 2. phiếu tháng: chủ đề chưa quét đi đầu ─────────────
 
 def test_chu_de_chua_quet():

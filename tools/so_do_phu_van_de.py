@@ -214,6 +214,20 @@ def chi_co_o_obsidian(X, manifest: dict | None, hien_hanh: set[str]) -> list[str
     return sorted({X.lat_cat(t) for t, r in (manifest.get("nguon") or {}).items() if r.get("trang_thai") == "xuat"} - co)
 
 
+# Cùng MỘT văn bản đăng ở nhiều tạp chí: mỗi nơi một PMID và DOI, PubMed không nối các bản với nhau. Thẻ tuần dẫn bản này mà dashboard dẫn bản
+# kia thì vẫn là đã vào. Chỉ thêm nhóm khi tên bài trên PubMed trùng nhau (năm bản dưới đây đối chiếu ngày 23/12/2026).
+BAI_SONG_SONG = (
+    ("42370864", "42366997", "42366993", "10.1016/j.jacc.2026.05.036", "10.1161/cir.0000000000001455", "10.1093/eurheartj/ehag500"),
+    ("42742157", "42747450", "10.2337/dci26-0122", "10.1007/s00125-026-06833-z"),
+)
+
+
+def ma_cua_the(t: dict) -> set[str]:
+    """Mọi PMID và DOI chỉ đúng bài của thẻ, gồm cả bản đăng song song ở tạp chí khác."""
+    ma = {t["pmid"], t["doi"]} - {""}
+    return ma.union(*(n for n in BAI_SONG_SONG if ma & set(n)))
+
+
 def the_da_duyet(goc: Path) -> list[dict] | None:
     """Thẻ gói tuần mà quyết định SAU CÙNG của bác sĩ là ✓, kèm PMID/DOI đầu tiên trong khối thẻ. Sổ duyệt vắng ⇒ []; không đọc được ⇒ None."""
     so = goc / "state" / "duyet-the-tuan.jsonl"
@@ -241,7 +255,7 @@ def the_chua_vao(the: list[dict] | None, da_thay: set[str]) -> dict:
     """Thẻ ✓ mà không PMID hay DOI nào của nó có trong dashboard HIỆN HÀNH. Thẻ không mang mã thì không đối chiếu được, không đếm là đã vào."""
     if the is None:
         return {"do_duoc": False, "ly_do": "không đọc được sổ duyệt hoặc gói tuần", "tong": 0, "chua_vao": [], "khong_ma": []}
-    return {"do_duoc": True, "tong": len(the), "chua_vao": [t for t in the if (t["pmid"] or t["doi"]) and not {t["pmid"], t["doi"]} & da_thay],
+    return {"do_duoc": True, "tong": len(the), "chua_vao": [t for t in the if ma_cua_the(t) and not ma_cua_the(t) & da_thay],
             "khong_ma": [t["the"] for t in the if not t["pmid"] and not t["doi"]]}
 
 
@@ -277,7 +291,7 @@ def lap_so(goc: Path, bay_gio: dt.datetime, anh: dict | None) -> dict | None:
     boc = X.nap_module(REPO / "tools" / "build_ban_doc_chung_cu.py", "ebm_obs_bd").extract_data
 
     duyet = the_da_duyet(goc)
-    ma_duyet = {x for t in duyet or [] for x in (t["pmid"], t["doi"]) if x}
+    ma_duyet = {x for t in duyet or [] for x in ma_cua_the(t)}
     da_thay: set[str] = set()
 
     def doc(m: dict) -> tuple[str, str, dict | None, str]:
