@@ -228,6 +228,18 @@
      đa 5 dòng; đủ chữ ở tooltip và khung chi tiết. Trước đó ô này thừa kế nowrap nên một câu dài kéo bảng rộng tới 17.886 px. */
   .effcell{width:clamp(150px,18vw,280px);white-space:normal;overflow-wrap:anywhere;line-height:1.35}
   .effcell .efftx{max-width:none}
+  /* Bề ngang cột đặt trước (table-layout:fixed): nếu để trình duyệt tự chia, máy có phông chữ rộng hơn (Linux, Windows thiếu phông)
+     vẫn đẩy bảng tràn 210 px dù ô hiệu số đã cắt dòng. Cột ẩn ở màn hẹp đặt bề ngang 0, KHÔNG display:none, vì hàng chi tiết có
+     colspan=7 sẽ sinh lại cột trống. */
+  .bangcc{table-layout:fixed}
+  .bangcc>thead>tr>th{padding:8px 10px;white-space:normal;line-height:1.25;vertical-align:bottom}
+  .bangcc .main-row>td{padding:9px 10px;overflow-wrap:anywhere}
+  .bangcc>thead>tr>th:nth-child(1){width:34px}.bangcc :is(thead th,.main-row>td):nth-child(1){padding:9px 0 9px 14px}
+  .bangcc>thead>tr>th:nth-child(3){width:124px}.bangcc>thead>tr>th:nth-child(4){width:132px}
+  .bangcc>thead>tr>th:nth-child(5){width:clamp(160px,19vw,290px)}.bangcc .effcell{width:auto}
+  .bangcc>thead>tr>th:nth-child(6){width:122px}.bangcc>thead>tr>th:nth-child(7){width:108px}
+  .bangcc .ttl{max-width:none}.bangcc .robnote{max-width:100%}.bangcc .robmini{flex-wrap:wrap}
+  .bangcc :is(.badge,.dec,.grade){white-space:normal;line-height:1.25;border-radius:9px}.bangcc .d,.bangcc .grade .pips{flex:none}
   .eml{font-size:10px;font-weight:600;color:var(--muted)}
   .effchu{display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden;font-size:11px;line-height:1.4;color:var(--ink-2)}
   .effdoan{margin-top:3px;font-size:12px;line-height:1.5;color:var(--ink-2)}
@@ -295,6 +307,15 @@
     .qual-grid{grid-template-columns:1fr}
     .qtrace .row{grid-template-columns:1fr}
   }
+  @media (max-width:900px){
+    .bangcc :is(thead th,.main-row>td):is(:nth-child(4),:nth-child(7)){width:0;padding:0;font-size:0;overflow:hidden}
+    .bangcc .main-row>td:is(:nth-child(4),:nth-child(7))>*{display:none}
+  }
+  @media (max-width:560px){
+    .bangcc :is(thead th,.main-row>td):nth-child(6){width:0;padding:0;font-size:0;overflow:hidden}
+    .bangcc .main-row>td:nth-child(6)>*{display:none}
+    .bangcc>thead>tr>th:nth-child(3){width:92px}.bangcc>thead>tr>th:nth-child(5){width:36%}
+  }
   @media (max-width:540px){
     .kpis{grid-template-columns:repeat(2,1fr)}
     .qv{grid-template-columns:1fr}
@@ -355,9 +376,9 @@
       <span>Nhấp một hàng để mở <b style="color:var(--ink)">thẩm định chi tiết</b> · <span id="leadcount"></span></span>
       <span class="verdict" id="verdict"></span>
     </div>
-    <table>
+    <table class="bangcc">
       <thead><tr>
-        <th style="width:30px"></th>
+        <th></th>
         <th>Điểm chứng cứ</th>
         <th>Quyết định</th>
         <th>Thiết kế</th>

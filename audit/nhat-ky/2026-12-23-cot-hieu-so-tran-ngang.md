@@ -25,3 +25,13 @@ do). Kiểm đột biến 17/17 bị bắt; lượt đầu lọt 2 do phép th�
 
 **Bài học.** Sửa DATA hàng loạt thì nhìn lại giao diện thật (đo tràn và ít nhất một ảnh chụp) trước khi báo xong: cổng dữ liệu xanh không nói
 gì về việc trang có đọc được hay không.
+
+## Bổ sung sau lượt CI đầu của PR 891 (23/12/2026)
+
+- CI Ubuntu đỏ, đúng: mẫu nền tối vẫn tràn 210 px. Trên Mac phép thử xanh vì phông chữ của Mac hẹp hơn phông thay thế của Linux; mẫu nền tối
+  khi đó chỉ mới cắt dòng ở ô hiệu số, chưa đặt trước bề ngang cột.
+- Sửa ở khuôn, không nới phép thử: mẫu nền tối cũng dùng `table-layout:fixed` với bề ngang cột đặt trước; màn hẹp thu cột về 0 thay vì
+  `display:none`, vì hàng chi tiết có `colspan=7` sẽ sinh lại cột trống và bóp cột tên còn 86 px.
+- Phép thử nay đo cả hai mẫu ở năm cỡ màn hình, mỗi cỡ hai lần (phông của máy và phông rộng ép sẵn), kèm hai phép đo mới: nhãn không đè sang cột
+  bên, cột tên còn ít nhất 180 px. Kiểm đột biến 6/6 bị bắt (một đột biến lọt lượt đầu do dữ liệu thử thiếu nhãn dài, đã thêm).
+- Bài học: phép thử bố cục chạy một phông chữ là chưa đo; phải ép thêm một phông rộng.

@@ -54,6 +54,8 @@ MUC = [
          effectText="Tử vong 21,8% so với 26,5%.", dateVersion="2026-08"),
     _muc("CI-LA-CHU", effect={"measure": "Chênh điểm đau", "hr": -1.2, "ci": CI_CHU, "favors": True, "scale": "difference"},
          dateVersion="KDIGO 2024-04"),
+    # Nhãn thiết kế dài nhất của mẫu: nhãn không xuống dòng thì đè sang cột bên cạnh.
+    _muc("NHAN-DAI", design="Tiêu chuẩn phân loại", gradeLevel="vlow", decision="notyet"),
     _muc("CHUOI-LIEN", title="Liên kết " + CHUOI_LIEN, effectText=CHUOI_LIEN, dateVersion="dự kiến 2029"),
 ]
 DU_LIEU = {
@@ -162,18 +164,25 @@ def test_cot_khong_co_du_lieu_thi_an(ew):
 _DO = r"""<script>window.addEventListener('load',()=>setTimeout(()=>{const o={};
 const khung=document.querySelector('.center-scroll')||document.querySelector('.main');
 const do1=n=>{const t=khung.querySelector('table');o[n]=Math.max(khung.scrollWidth,t.getBoundingClientRect().width)-khung.clientWidth;};
-do1('dong');if(typeof select==='function'){select('CHU-DAI');do1('mo');select('CHUOI-LIEN');const d=document.querySelector('.detail');o.chiTiet=d.scrollWidth-d.clientWidth;}
+do1('dong');if(typeof toggle==='function'&&typeof select!=='function'){toggle('CHU-DAI');do1('mo');}
+o.nhan=Math.max(0,...[...khung.querySelectorAll('td .badge,td .dec,td .grade')].map(e=>{const a=e.getBoundingClientRect(),b=e.closest('td').getBoundingClientRect();return a.width&&b.width?Math.round(a.right-b.right):0;}));
+o.cotTen=Math.round((khung.querySelector('.ttl')||khung).getBoundingClientRect().width);
+if(typeof select==='function'){select('CHU-DAI');do1('mo');select('CHUOI-LIEN');const d=document.querySelector('.detail');o.chiTiet=d.scrollWidth-d.clientWidth;}
 const li=[...document.querySelectorAll('.scard.do li,.qvc.do li')].find(x=>x.querySelector('strong'));o.li=li?getComputedStyle(li).display:'thieu';
 const p=document.createElement('pre');p.id='DO';p.textContent=JSON.stringify(o);document.body.appendChild(p);},60))</script>"""
 
 
-def _chrome(duong: Path, rong: int, thu_muc: Path) -> dict:
+# Máy CI chạy Linux dùng phông thay thế rộng hơn phông của Mac: khuôn chỉ vừa với một phông là khuôn hỏng (PR 891 lượt CI đầu, tràn 210 px).
+PHONG_RONG = "<style>*{font-family:Verdana,'DejaVu Sans',sans-serif !important;letter-spacing:.4px !important}</style>"
+
+
+def _chrome(duong: Path, rong: int, thu_muc: Path, them: str = "") -> dict:
     if not CHROME:
         pytest.skip("máy không có Chrome — CHƯA ĐO ĐƯỢC bố cục thật")
     trang = _thay_data(duong.read_text(encoding="utf-8"))
     i = trang.rfind("</body>")
     tep = thu_muc / f"{duong.stem}-{rong}.html"
-    tep.write_text(trang[:i] + _DO + trang[i:], encoding="utf-8")
+    tep.write_text(trang[:i] + them + _DO + trang[i:], encoding="utf-8")
     lenh = [CHROME, "--headless=new", "--disable-gpu", "--no-first-run", f"--user-data-dir={thu_muc / f'p{rong}'}",
             f"--window-size={rong},900", "--virtual-time-budget=3000", "--dump-dom", tep.as_uri()]
     try:
@@ -186,17 +195,27 @@ def _chrome(duong: Path, rong: int, thu_muc: Path) -> dict:
     return json.loads(html.unescape(m.group(1)))
 
 
-@pytest.mark.parametrize("rong", [1600, 1440, 1200, 1000, 768])
-def test_ew_bang_khong_tran_ngang(rong, tmp_path):
-    o = _chrome(EW, rong, tmp_path)
+CO_MAN = pytest.mark.parametrize("rong", [1600, 1440, 1200, 1000, 768])
+HAI_PHONG = pytest.mark.parametrize("phong", ["", PHONG_RONG], ids=["phong-may", "phong-rong"])
+
+
+@HAI_PHONG
+@CO_MAN
+def test_ew_bang_khong_tran_ngang(rong, phong, tmp_path):
+    o = _chrome(EW, rong, tmp_path, phong)
     assert o["dong"] <= 2 and o["mo"] <= 2, f"{rong}px: bảng rộng hơn khung {o['dong']}/{o['mo']} px"
+    assert o["nhan"] <= 0, f"{rong}px: nhãn đè sang cột bên {o['nhan']} px"
     assert o["chiTiet"] <= 2, f"{rong}px: khung chi tiết tràn {o['chiTiet']} px"
     assert o["li"] == "block" or o["li"] == "list-item", "gạch đầu dòng không được là flex: cụm in đậm sẽ tách cột"
 
 
-def test_da_bang_khong_tran_ngang(tmp_path):
-    o = _chrome(DA, 1440, tmp_path)
-    assert o["dong"] <= 2, f"bảng rộng hơn khung {o['dong']} px"
+@HAI_PHONG
+@CO_MAN
+def test_da_bang_khong_tran_ngang(rong, phong, tmp_path):
+    o = _chrome(DA, rong, tmp_path, phong)
+    assert o["dong"] <= 2 and o["mo"] <= 2, f"{rong}px: bảng rộng hơn khung {o['dong']}/{o['mo']} px"
+    assert o["nhan"] <= 0, f"{rong}px: nhãn đè sang cột bên {o['nhan']} px"
+    assert o["cotTen"] >= 180, f"{rong}px: cột tên điểm chứng cứ chỉ còn {o['cotTen']} px"
     assert o["li"] in ("block", "list-item")
 
 
