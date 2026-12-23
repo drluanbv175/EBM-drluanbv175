@@ -146,4 +146,4 @@ def test_tac_vu_thang_khong_dung_goi_thu_hai():
     thang = (_GOC / "sync/scheduled-tasks/cap-nhat-thang-ebm/SKILL.md").read_text(encoding="utf-8")
     i = thang.index("5. GÓI DUYỆT CHỨNG CỨ")
     doan = thang[i:i + 900]
-    assert "KHÔNG dựng gói thứ hai" in doan and "hôm nay là thứ Hai" in doan and "bỏ\n   qua phần A–B" in doan
+    assert "KHÔNG dựng gói thứ hai" in doan and "hôm nay là thứ Hai" in doan and "bỏ\n   qua phần A–C" in doan

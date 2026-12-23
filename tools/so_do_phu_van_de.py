@@ -1,0 +1,434 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""SỔ ĐỘ PHỦ TỪNG VẤN ĐỀ — mỗi vấn đề của hệ chứng cứ một dòng, đối chiếu ở cả ba nơi (23/12/2026, BH199).
+
+Vì sao có. Bác sĩ 23/12/2026: «Hãy đảm bảo việc cập nhật rà soát và bổ sung tất cả các vấn đề trong hệ thống chứng cứ,trong Obsidian và
+trong Endnote». Trước đó lượt tháng chỉ có số GỘP: `doi_chieu_ba_noi` đếm nguồn của mục «Áp dụng», phiếu tháng đi theo thư mục EndNote,
+bộ quét đi theo watchlist. Không phép đo nào trả lời được câu «vấn đề X đã được rà trong tháng này chưa, và có đủ ở ba nơi chưa»; vấn đề
+nằm ngoài watchlist hay ngoài EndNote rơi khỏi cả ba con số mà không ai thấy.
+
+Đo gì. Với mỗi dashboard HIỆN HÀNH, sáu trục:
+  giam_sat   có mục watchlist đang bật canh vấn đề này
+  quet       mục đó có lượt quét ĐẠT trong cửa sổ `CUA_SO_UNG_VIEN_NGAY` ngày (hằng của phiếu tháng, không khai lại số)
+  obsidian   vault dựng từ ĐÚNG bản này (cùng băm)
+  endnote    mọi nguồn của mục «Áp dụng» và «Cân nhắc» có bản ghi còn sống trong EndNote
+  chuan      cổng liêm chính đạt trên đúng bản này, và chữ trong bảng không có lỗi trình bày
+  phai_sinh  bản đọc và Word không cũ hơn nội dung
+Thêm hai chiều ngược: thư mục EndNote có bài thật mà hệ chưa có vấn đề tương ứng, và vấn đề có trong Obsidian mà hệ không còn bản nào.
+
+Ba trạng thái, không gộp: «du» · «thieu» · «khong_do» (không đo được KHÔNG phải đủ, cũng KHÔNG phải thiếu); «khong_ap» khi người khai cố ý
+không giám sát (bản tin gộp). Bài bác sĩ đã loại khỏi EndNote (`bo_qua`) không bao giờ bị đếm là thiếu.
+
+CHỈ ĐỌC dashboard, manifest vault và ảnh chụp `state/doi-chieu-ba-noi.json`; không mạng, không ghi EndNote, không đổi `decision`/`gradeLevel`,
+không sửa watchlist. Chỉ ghi `state/so-do-phu-van-de.json` và `EBM-Dashboards/derivatives/SO-DO-PHU-VAN-DE.md`.
+
+Dùng:  python3 tools/doi_chieu_ba_noi.py --ghi          # lượt tuần và lượt tháng: đối chiếu xong tự lập sổ này
+       python3 tools/so_do_phu_van_de.py [--ghi] [--json]  # chạy riêng, đọc ảnh chụp ba nơi hiện có
+Mã thoát khi chạy riêng: 0 mọi vấn đề đủ · 1 còn vấn đề thiếu · 2 không đo được. Cần bác sĩ kiểm chứng.
+"""
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import importlib.util
+import json
+import os
+import re
+import sys
+import tempfile
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+for _s in (sys.stdout, sys.stderr):
+    try:
+        _s.reconfigure(encoding="utf-8")
+    except (AttributeError, ValueError):
+        pass
+
+REPO = Path(__file__).resolve().parents[1]
+PHIEN_BAN = 1
+TEN_SO = "so-do-phu-van-de.json"
+TEN_BANG = "SO-DO-PHU-VAN-DE.md"
+HAN_ANH_CHUP_GIO = 24          # ảnh chụp ba nơi cũ hơn ⇒ trục EndNote là «không đo được», không dùng số cũ
+TRAN_IN = 8                    # số vấn đề in ra cho mỗi trục; bảng .md ghi đủ
+
+TRUC = ("giam_sat", "quet", "obsidian", "endnote", "chuan", "phai_sinh")
+NHAN_TRUC = {"giam_sat": "có giám sát", "quet": "đã quét trong hạn", "obsidian": "Obsidian đúng bản", "endnote": "nguồn có trong EndNote",
+             "chuan": "đạt chuẩn", "phai_sinh": "bản đọc và Word còn mới"}
+VIEC = {
+    "giam_sat": "bác sĩ duyệt đề xuất giám sát: python3 tools/ap_dung_de_xuat_watchlist.py (chạy khô trước)",
+    "quet": "lượt tháng quét bù ở bước 6; quá 8 chủ đề thì quét lại cả danh sách",
+    "obsidian": "python3 tools/xuat_obsidian.py --phong-nen",
+    "endnote": "phiên có người, từng vấn đề: python3 tools/nap_endnote_chu_de.py --file EBM-Dashboards/<tệp> (chạy khô, rồi --ap-dung)",
+    "chuan": "sửa tại dashboard rồi chạy lại cổng: python3 tools/kiem_trinh_bay_dashboard.py EBM-Dashboards/<tệp>",
+    "phai_sinh": "python3 tools/xuat_goi_cap_nhat.py EBM-Dashboards/<tệp> --online",
+}
+
+
+def _nap(ten: str, tep: str):
+    if ten in sys.modules:
+        return sys.modules[ten]
+    spec = importlib.util.spec_from_file_location(ten, REPO / "tools" / tep)
+    m = importlib.util.module_from_spec(spec)
+    sys.modules[ten] = m
+    spec.loader.exec_module(m)
+    return m
+
+
+def _truc(tt: str, ly_do: str = "", **them) -> dict:
+    return {"tt": tt, "ly_do": ly_do, **them}
+
+
+# ───────────────────────────── phán từng trục (thuần) ─────────────────────────────
+def truc_giam_sat(pg: dict) -> dict:
+    """`pg` = `chu_de_resolver.resolve(...)`; lỗi nạp watchlist ⇒ không đo được, không phải «chưa khai»."""
+    if pg.get("loi_nap"):
+        return _truc("khong_do", "không đọc được danh sách giám sát: %s" % pg["loi_nap"])
+    if pg.get("loai") == "watchlist" and pg.get("a2_arg"):
+        return _truc("du", chu_de=pg["a2_arg"])
+    if pg.get("loai") == "khong_can":
+        return _truc("khong_ap", str(pg.get("ly_do") or "cố ý không giám sát"))
+    return _truc("thieu", "chưa có chủ đề giám sát nào canh vấn đề này")
+
+
+def truc_quet(giam_sat: dict, dat_luc: dict[str, dt.datetime] | None, cua_so: int) -> dict:
+    """`dat_luc` = {chủ đề watchlist: lúc quét ĐẠT gần nhất trong cửa sổ}; None ⇒ không đọc được báo cáo quét nào."""
+    if giam_sat["tt"] == "khong_ap":
+        return _truc("khong_ap", giam_sat["ly_do"])
+    if giam_sat["tt"] == "khong_do" or dat_luc is None:
+        return _truc("khong_do", "không đọc được báo cáo quét" if dat_luc is None else giam_sat["ly_do"])
+    if giam_sat["tt"] == "thieu":
+        return _truc("thieu", "không có giám sát nên không lượt quét nào soi tới")
+    luc = dat_luc.get(giam_sat["chu_de"])
+    if luc is None:
+        return _truc("thieu", "«%s» không có lượt quét đạt nào trong %d ngày" % (giam_sat["chu_de"], cua_so))
+    return _truc("du", ngay=luc.date().isoformat())
+
+
+def truc_obsidian(ten_tep: str, sha: str, manifest: dict | None) -> dict:
+    if manifest is None:
+        return _truc("khong_do", "không đọc được bản ghi của vault")
+    r = (manifest.get("nguon") or {}).get(ten_tep)
+    if r is None:
+        return _truc("thieu", "bản này chưa vào vault")
+    if r.get("sha") != sha:
+        return _truc("thieu", "vault còn dựng từ nội dung cũ của tệp")
+    if r.get("trang_thai") != "xuat":
+        return _truc("thieu", "vault không xuất bản này: %s" % ("; ".join(r.get("cong_loi") or []) or "cổng liêm chính không cho qua"))
+    return _truc("du")
+
+
+def truc_endnote(nguon: list[dict], co: set[str] | None, bo_qua: set[str], ly_do_khong_do: str = "") -> dict:
+    """`nguon` = [{khoa, dinh_danh, decision}] mục Áp dụng/Cân nhắc; `co` = khoá có bản ghi còn sống."""
+    if co is None:
+        return _truc("khong_do", ly_do_khong_do or "EndNote không đo được")
+    can = {}
+    for n in nguon:
+        if n["khoa"] not in can or n["decision"] == "apply":
+            can[n["khoa"]] = n
+    loai = [k for k, n in can.items() if k not in co and set(n["dinh_danh"]) & bo_qua]
+    thieu = [n for k, n in can.items() if k not in co and k not in loai]
+    ap = [n["khoa"] for n in thieu if n["decision"] == "apply"]
+    cn = [n["khoa"] for n in thieu if n["decision"] != "apply"]
+    so = {"tong": len(can), "thieu_ap_dung": ap, "thieu_can_nhac": cn, "bac_si_da_loai": len(loai)}
+    if not thieu:
+        return _truc("du", **so)
+    return _truc("thieu", "thiếu %d nguồn «Áp dụng», %d nguồn «Cân nhắc» trên tổng %d" % (len(ap), len(cn), len(can)), **so)
+
+
+def truc_chuan(ten_tep: str, sha: str, sha_cong: str, manifest: dict | None, trinh_bay: dict | None) -> dict:
+    """Cổng liêm chính: kết quả vault đã đo trên ĐÚNG bản và ĐÚNG phiên bản cổng. Trình bày: `kiem_trinh_bay_dashboard.kiem`."""
+    r = ((manifest or {}).get("nguon") or {}).get(ten_tep) or {}
+    loi_tb = len((trinh_bay or {}).get("loi") or [])
+    canh = len((trinh_bay or {}).get("canh_bao") or [])
+    if loi_tb:
+        return _truc("thieu", "%d lỗi trình bày trong bảng" % loi_tb, canh_bao=canh)
+    dung_ban = r.get("sha") == sha and r.get("verify_sha") == sha_cong
+    if dung_ban and r.get("cong_ma") not in (0, None):
+        return _truc("thieu", "cổng liêm chính không đạt: %s" % ("; ".join(r.get("cong_loi") or []) or "mã %s" % r.get("cong_ma")), canh_bao=canh)
+    if trinh_bay is None:
+        return _truc("khong_do", "không chạy được phép kiểm trình bày")
+    if not dung_ban or r.get("cong_ma") is None:
+        return _truc("khong_do", "cổng liêm chính chưa đo lại trên bản này", canh_bao=canh)
+    return _truc("du", canh_bao=canh)
+
+
+def tong_hop(van_de: list[dict]) -> dict:
+    """Đếm theo trục. «đủ» của MỘT vấn đề đòi mọi trục đủ hoặc không áp; còn trục không đo được ⇒ vấn đề đó chưa được gọi là đủ."""
+    dem = {t: {k: sum(1 for v in van_de if v["truc"][t]["tt"] == k) for k in ("du", "thieu", "khong_do", "khong_ap")} for t in TRUC}
+    tt = [{x["tt"] for x in v["truc"].values()} for v in van_de]
+    return {"tong": len(van_de), "dem": dem, "du_moi_truc": sum(1 for s in tt if s <= {"du", "khong_ap"}),
+            "co_thieu": sum(1 for s in tt if "thieu" in s), "chi_khong_do": sum(1 for s in tt if "thieu" not in s and "khong_do" in s)}
+
+
+# ───────────────────────────── đọc dữ liệu thật ─────────────────────────────
+def khoa_co_endnote(anh: dict | None, bay_gio: dt.datetime) -> tuple[set[str] | None, str]:
+    """Khoá nguồn có bản ghi còn sống, đọc từ ảnh chụp ba nơi. Ảnh chụp vắng, cũ hay EndNote không đo được ⇒ (None, lý do)."""
+    if not anh:
+        return None, "chưa có ảnh chụp ba nơi"
+    en = anh.get("endnote") or {}
+    if not en.get("do_duoc"):
+        return None, "EndNote không đo được: %s" % (en.get("ly_do") or "không rõ lý do")
+    try:
+        luc = dt.datetime.fromisoformat(str(anh.get("do_luc")))
+        if luc.tzinfo is None:
+            luc = luc.astimezone()
+        tuoi = (bay_gio - luc).total_seconds() / 3600
+    except ValueError:
+        return None, "ảnh chụp ba nơi không ghi giờ đo"
+    if tuoi > HAN_ANH_CHUP_GIO:
+        return None, "ảnh chụp ba nơi đã %d giờ tuổi" % tuoi
+    b = anh.get("bang") or {}
+    return ({h["khoa"] for h in b.get("hang") or [] if h.get("endnote") == "co"} | set(b.get("mo_nhanh") or {})), ""
+
+
+def nguon_cua(X, items: list) -> list[dict]:
+    ra = []
+    for it in items:
+        q = str((it or {}).get("decision") or "").strip().lower() if isinstance(it, dict) else ""
+        if q not in ("apply", "consider"):
+            continue
+        pmid, doi = X.dinh_danh_muc(it)
+        if pmid or doi:
+            ra.append({"khoa": ("pmid:" + pmid) if pmid else ("doi:" + doi), "dinh_danh": [x for x in (pmid, doi) if x], "decision": q})
+    return ra
+
+
+def chi_co_o_endnote(dash_dir: Path) -> dict:
+    """Thư mục EndNote có bài thật mà chưa gắn vấn đề nào, theo phiếu tháng mới nhất. Không có phiếu ⇒ không đo được."""
+    for p in sorted((dash_dir / "derivatives").glob("CAP-NHAT-THANG-THU-MUC_*.json"), reverse=True):
+        try:
+            d = json.loads(p.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        return {"do_duoc": True, "phieu": p.name, "sinh_luc": d.get("sinh_luc"),
+                "thu_muc": [{"ten": t.get("ten"), "so_bai": t.get("so_bai")} for t in d.get("thu_muc") or []
+                            if t.get("nhom") == "c" and t.get("phu_loai") == "noi_dung_that"]}
+    return {"do_duoc": False, "ly_do": "chưa có phiếu tháng nào", "thu_muc": []}
+
+
+def chi_co_o_obsidian(X, manifest: dict | None, hien_hanh: set[str]) -> list[str] | None:
+    if manifest is None:
+        return None
+    co = {X.lat_cat(t) for t in hien_hanh}
+    return sorted({X.lat_cat(t) for t, r in (manifest.get("nguon") or {}).items() if r.get("trang_thai") == "xuat"} - co)
+
+
+def lap_so(goc: Path, bay_gio: dt.datetime, anh: dict | None) -> dict | None:
+    """Đo mọi vấn đề hiện hành. None ⇒ không thấy kho dashboard (bản sao trần) — không đo được."""
+    CN = _nap("_cntm_sdp", "cap_nhat_thang_thu_muc_endnote.py")
+    X = _nap("_x_sdp", "xuat_obsidian.py")
+    dash_dir = goc / "EBM-Dashboards"
+    ban = CN.dashboards_moi_nhat(dash_dir) if dash_dir.is_dir() else {}
+    if not ban:
+        return None
+    cdr = _nap("_cdr_sdp", "chu_de_resolver.py")
+    TB = _nap("_tb_sdp", "kiem_trinh_bay_dashboard.py")
+    du_lieu = cdr.nap_du_lieu(dash_dir)
+    gio_tran = bay_gio.replace(tzinfo=None)
+    bc = CN.doc_bao_cao_quet(dash_dir, goc / "logs", gio_tran)
+    dat_luc = CN.quet_dat_gan_nhat(bc["bao_cao"]) if bc["bao_cao"] else None
+    co, ly_do_en = khoa_co_endnote(anh, bay_gio)
+    ch, _loi = CN.doc_cau_hinh_endnote()
+    bo_qua = CN.bo_qua_cau_hinh(ch)
+    try:
+        manifest = X.doc_manifest(X.vault_mac_dinh()) or None
+    except Exception:  # noqa: BLE001 — khai vault hỏng ⇒ trục Obsidian không đo được, các trục khác vẫn đo
+        manifest = None
+    vd = dash_dir / "tools" / "verify_dashboard.py"
+    sha_cong = X.sha16(vd.read_bytes()) if vd.is_file() else ""
+    try:
+        cu = {p.name for p in _nap("_tdx_sdp", "tu_de_xuat_viec.py").liet_ke_dashboard_phai_sinh_loi_thoi(dash_dir)}
+    except Exception:  # noqa: BLE001
+        cu = None
+
+    # Đọc MỘT lần mỗi tệp, song song: kho nằm trong OneDrive nên chờ đĩa là chính (đo 23/12/2026: 189 tệp, 22 giây CPU mà mất 125 giây).
+    boc = X.nap_module(REPO / "tools" / "build_ban_doc_chung_cu.py", "ebm_obs_bd").extract_data
+
+    def doc(m: dict) -> tuple[str, str, dict | None, str]:
+        tep = Path(m["tep"])
+        try:
+            tho = tep.read_bytes()
+            d = boc(tho.decode("utf-8"))
+        except (SystemExit, OSError, ValueError) as e:
+            return tep.name, "", None, "không đọc được dashboard: %s" % str(e)[:120]
+        return (tep.name, X.sha16(tho), d, "") if isinstance(d, dict) else (tep.name, "", None, "khối DATA không phải đối tượng")
+
+    with ThreadPoolExecutor(8) as ex:
+        da_doc = {ten: (sha, d, loi) for ten, sha, d, loi in ex.map(doc, ban.values())}
+    tach_ten = _nap("_dkcd_sdp", "dang_ky_chu_de.py").tach_ten
+
+    van_de, bo = [], []
+    for khoa, m in sorted(ban.items()):
+        tep = Path(m["tep"])
+        sha, data, loi = da_doc[tep.name]
+        if data is None:
+            bo.append({"tep": tep.name, "ly_do": loi, "hong": True})
+            continue
+        if data.get("meta", {}).get("kind") == "cong-cu" or not data.get("items") or X.la_mau_gia(data):
+            bo.append({"tep": tep.name, "ly_do": "công cụ, bản mẫu hoặc bản không có thẻ chứng cứ", "hong": False})
+            continue
+        lat = (tach_ten(tep.name) or (khoa, khoa, ""))[0]
+        gs = truc_giam_sat(cdr.resolve(lat, du_lieu))
+        try:
+            tb = TB.kiem(data)
+        except Exception:  # noqa: BLE001
+            tb = None
+        ps = (_truc("khong_do", "không đo được bản phái sinh") if cu is None else
+              _truc("thieu", "bản đọc hoặc Word vắng hay cũ hơn nội dung") if tep.name in cu else _truc("du"))
+        van_de.append({"khoa": khoa, "tep": tep.name, "ngay": m["ngay"], "so_ban": len(m["cac_ban"]),
+                       "hoi": str((data.get("meta") or {}).get("question") or (data.get("meta") or {}).get("title") or lat)[:200],
+                       "truc": {"giam_sat": gs, "quet": truc_quet(gs, dat_luc, CN.CUA_SO_UNG_VIEN_NGAY),
+                                "obsidian": truc_obsidian(tep.name, sha, manifest),
+                                "endnote": truc_endnote(nguon_cua(X, data["items"]), co, bo_qua, ly_do_en),
+                                "chuan": truc_chuan(tep.name, sha, sha_cong, manifest, tb), "phai_sinh": ps}})
+    wl = list(du_lieu.get("watchlist") or [])
+    return {"phien_ban": PHIEN_BAN, "do_luc": bay_gio.isoformat(timespec="seconds"), "cua_so_ngay": CN.CUA_SO_UNG_VIEN_NGAY,
+            "tong_hop": tong_hop(van_de), "van_de": van_de, "khong_tinh": bo,
+            "giam_sat": {"so_chu_de": len(wl), "chua_quet": None if du_lieu.get("loi") else CN.chu_de_chua_quet(wl, bc["bao_cao"])},
+            "chi_o_endnote": chi_co_o_endnote(dash_dir),
+            "chi_o_obsidian": chi_co_o_obsidian(X, manifest, {Path(m["tep"]).name for m in ban.values()})}
+
+
+# ───────────────────────────── trình bày ─────────────────────────────
+def dong_tom_tat(so: dict) -> list[str]:
+    th = so["tong_hop"]
+    ra = ["TỪNG VẤN ĐỀ — đo lúc %s" % so["do_luc"].replace("T", " "),
+          "Vấn đề hiện hành: %d · đủ cả sáu mặt %d · còn thiếu ít nhất một mặt %d · chỉ vướng phần không đo được %d"
+          % (th["tong"], th["du_moi_truc"], th["co_thieu"], th["chi_khong_do"])]
+    for t in TRUC:
+        d = th["dem"][t]
+        ra.append("  %s: đủ %d · thiếu %d · ⚪ không đo được %d%s" % (NHAN_TRUC[t], d["du"], d["thieu"], d["khong_do"],
+                                                                   (" · không áp dụng %d" % d["khong_ap"]) if d["khong_ap"] else ""))
+        thieu = [v for v in so["van_de"] if v["truc"][t]["tt"] == "thieu"]
+        if t == "endnote":
+            thieu.sort(key=lambda v: (-len(v["truc"][t]["thieu_ap_dung"]), -len(v["truc"][t]["thieu_can_nhac"])))
+        for v in thieu[:TRAN_IN]:
+            ra.append("    - %s: %s" % (v["tep"], v["truc"][t]["ly_do"]))
+        if len(thieu) > TRAN_IN:
+            ra.append("    … còn %d vấn đề nữa, xem bảng %s" % (len(thieu) - TRAN_IN, TEN_BANG))
+        if thieu:
+            ra.append("    ⇒ %s" % VIEC[t])
+        kd = sorted({v["truc"][t]["ly_do"] for v in so["van_de"] if v["truc"][t]["tt"] == "khong_do"})
+        if kd:
+            ra.append("    ⚪ lý do: %s" % " · ".join(kd[:3]))
+    cq = so["giam_sat"]["chua_quet"]
+    if cq is None:
+        ra.append("Chủ đề giám sát: ⚪ không đo được chủ đề nào chưa quét (không đọc được danh sách hoặc báo cáo quét)")
+    else:
+        ra.append("Chủ đề giám sát: %d đang bật · chưa có lượt quét đạt trong %d ngày: %d%s"
+                  % (so["giam_sat"]["so_chu_de"], so["cua_so_ngay"], len(cq), (" — " + ", ".join(cq[:TRAN_IN])) if cq else ""))
+    en = so["chi_o_endnote"]
+    if not en["do_duoc"]:
+        ra.append("Chỉ có trong EndNote: ⚪ không đo được (%s)" % en["ly_do"])
+    else:
+        ra.append("Chỉ có trong EndNote, hệ chưa có vấn đề tương ứng (theo %s): %d thư mục%s"
+                  % (en["phieu"], len(en["thu_muc"]), (" — " + ", ".join("%s (%s bài)" % (x["ten"], x["so_bai"]) for x in en["thu_muc"][:TRAN_IN]))
+                     if en["thu_muc"] else ""))
+    ob = so["chi_o_obsidian"]
+    ra.append("Chỉ còn trong Obsidian, hệ không còn bản nào: %s" % ("⚪ không đo được" if ob is None else len(ob)))
+    hong = [b for b in so["khong_tinh"] if b["hong"]]
+    if hong:
+        ra.append("⚪ Không đọc được %d dashboard: %s" % (len(hong), ", ".join(b["tep"] for b in hong[:TRAN_IN])))
+    return ra
+
+
+def dong_so_sanh(cu: dict | None, moi: dict) -> list[str]:
+    """So với lần đo trước (lượt tháng đo TRƯỚC khi làm và SAU khi làm; lượt tuần so với tuần trước). Vấn đề vừa rơi khỏi mức đủ nêu tên."""
+    try:
+        d0, d1 = cu["tong_hop"], moi["tong_hop"]
+        ra = ["So với lần đo %s: đủ cả sáu mặt %d → %d; số vấn đề thiếu: %s" % (
+            str(cu["do_luc"])[:16].replace("T", " "), d0["du_moi_truc"], d1["du_moi_truc"],
+            " · ".join("%s %d → %d" % (NHAN_TRUC[t], d0["dem"][t]["thieu"], d1["dem"][t]["thieu"]) for t in TRUC))]
+        truoc = {v["khoa"]: v["truc"] for v in cu["van_de"]}
+        for t in TRUC:
+            roi = [v["tep"] for v in moi["van_de"] if v["truc"][t]["tt"] == "thieu" and (truoc.get(v["khoa"]) or {}).get(t, {}).get("tt") == "du"]
+            if roi:
+                ra.append("  vừa thiếu «%s»: %s%s" % (NHAN_TRUC[t], ", ".join(roi[:TRAN_IN]), " …" if len(roi) > TRAN_IN else ""))
+        return ra
+    except (KeyError, TypeError):
+        return []
+
+
+DAU = {"du": "✓", "thieu": "✗", "khong_do": "⚪", "khong_ap": "–"}
+
+
+def bang_md(so: dict) -> str:
+    def o(s) -> str:
+        return re.sub(r"\s+", " ", str(s)).replace("|", "\\|")
+    dong = ["# Sổ độ phủ từng vấn đề của hệ chứng cứ", "",
+            "Đo lúc %s. Dấu: ✓ đủ · ✗ thiếu · ⚪ không đo được · – không áp dụng. Tệp này do `tools/so_do_phu_van_de.py` sinh lại mỗi lượt tuần"
+            " và lượt tháng, sửa tay sẽ mất." % so["do_luc"].replace("T", " "), "", "## Tóm tắt", "", "```text"]
+    dong += dong_tom_tat(so) + ["```", "", "## Từng vấn đề", "",
+                                "| Vấn đề | Ngày bản | " + " | ".join(NHAN_TRUC[t] for t in TRUC) + " | Còn thiếu gì |",
+                                "|---|---|" + "---|" * len(TRUC) + "---|"]
+    for v in sorted(so["van_de"], key=lambda v: (-sum(1 for x in v["truc"].values() if x["tt"] == "thieu"), v["khoa"])):
+        ngay = "%s/%s/%s" % (v["ngay"][6:], v["ngay"][4:6], v["ngay"][:4])
+        con = "; ".join(v["truc"][t]["ly_do"] for t in TRUC if v["truc"][t]["tt"] == "thieu")
+        dong.append("| %s | %s | %s | %s |" % (o(v["hoi"]), ngay, " | ".join(DAU[v["truc"][t]["tt"]] for t in TRUC), o(con) or "đủ"))
+    bu = sorted((v for v in so["van_de"] if v["truc"]["endnote"]["tt"] == "thieu"),
+                key=lambda v: (-len(v["truc"]["endnote"]["thieu_ap_dung"]), -len(v["truc"]["endnote"]["thieu_can_nhac"])))
+    if bu:
+        dong += ["", "## Lệnh bù EndNote, vấn đề thiếu nhiều nhất đi trước", "",
+                 "Chạy trong phiên Claude có người, khi EndNote đang mở; lệnh dưới là chạy khô, thêm `--ap-dung` để nạp thật.", "", "```bash"]
+        dong += ["python3 tools/nap_endnote_chu_de.py --file EBM-Dashboards/%s" % v["tep"] for v in bu] + ["```"]
+    en = so["chi_o_endnote"]
+    dong += ["", "## Thư mục EndNote có bài mà hệ chưa có vấn đề tương ứng", ""]
+    dong += (["- %s — %s bài" % (o(x["ten"]), x["so_bai"]) for x in en["thu_muc"]] or ["Không có."]) if en["do_duoc"] else ["⚪ Không đo được."]
+    if so["chi_o_obsidian"]:
+        dong += ["", "## Vấn đề chỉ còn trong Obsidian", ""] + ["- %s" % o(x) for x in so["chi_o_obsidian"]]
+    return "\n".join(dong + ["", "Cần bác sĩ kiểm chứng.", ""])
+
+
+def _ghi_nguyen_tu(tep: Path, chu: str) -> None:
+    tep.parent.mkdir(parents=True, exist_ok=True)
+    fd, tam = tempfile.mkstemp(prefix="." + tep.name + ".", dir=str(tep.parent))
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as f:
+            f.write(chu)
+        os.replace(tam, tep)
+    finally:
+        if os.path.exists(tam):
+            os.unlink(tam)
+
+
+def chay(goc: Path, bay_gio: dt.datetime, anh: dict | None, *, ghi: bool, ra=print) -> dict | None:
+    """Lập sổ, in tóm tắt, ghi hai tệp. Người gọi: `doi_chieu_ba_noi --ghi` và CLI dưới."""
+    so = lap_so(goc, bay_gio, anh)
+    if so is None:
+        ra("TỪNG VẤN ĐỀ: ⚪ KHÔNG ĐO ĐƯỢC — không thấy kho EBM-Dashboards")
+        return None
+    try:
+        cu = json.loads((goc / "state" / TEN_SO).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        cu = None
+    for d in dong_tom_tat(so) + dong_so_sanh(cu, so):
+        ra(d)
+    if ghi:
+        _ghi_nguyen_tu(goc / "state" / TEN_SO, json.dumps(so, ensure_ascii=False, indent=1) + "\n")
+        bang = goc / "EBM-Dashboards" / "derivatives" / TEN_BANG
+        _ghi_nguyen_tu(bang, bang_md(so))
+        ra("đã ghi %s" % bang)
+    return so
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description="Sổ độ phủ từng vấn đề của hệ chứng cứ ở ba nơi (chỉ đọc)")
+    ap.add_argument("--ghi", action="store_true", help="ghi state/%s và derivatives/%s" % (TEN_SO, TEN_BANG))
+    ap.add_argument("--json", action="store_true")
+    ap.add_argument("--goc", help="gốc dữ liệu (mặc định: gốc repo này)")
+    a = ap.parse_args(argv)
+    goc = Path(a.goc).expanduser() if a.goc else REPO
+    DC = _nap("_dc_sdp", "doi_chieu_ba_noi.py")
+    anh = DC.doc_anh_chup(goc / "state" / DC.TEP_ANH_CHUP.name)
+    so = chay(goc, dt.datetime.now().astimezone(), anh, ghi=a.ghi, ra=(lambda *_: None) if a.json else print)
+    if so is None:
+        return 2
+    if a.json:
+        print(json.dumps(so, ensure_ascii=False, indent=1))
+    th = so["tong_hop"]
+    return 1 if th["co_thieu"] else 2 if th["chi_khong_do"] else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

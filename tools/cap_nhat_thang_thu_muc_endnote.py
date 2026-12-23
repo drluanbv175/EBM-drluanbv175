@@ -271,6 +271,25 @@ def doc_bao_cao_quet(dash_dir: Path, logs_dir: Path, bay_gio: dt.datetime) -> di
     return ra
 
 
+def quet_dat_gan_nhat(bao_cao: list[dict]) -> dict[str, dt.datetime]:
+    """{chủ đề giám sát: lúc quét ĐẠT gần nhất} từ các báo cáo trong cửa sổ (`doc_bao_cao_quet` chỉ giữ chủ đề đạt)."""
+    ra: dict[str, dt.datetime] = {}
+    for b in bao_cao:
+        for t in b["topics"]:
+            if t not in ra or b["luc"] > ra[t]:
+                ra[t] = b["luc"]
+    return ra
+
+
+def chu_de_chua_quet(watchlist: list[str] | None, bao_cao: list[dict] | None) -> list[str] | None:
+    """Chủ đề giám sát đang bật KHÔNG có lượt quét đạt nào trong cửa sổ, kể cả chủ đề chưa có dashboard hay chưa có thư mục EndNote.
+    None ⇒ không đo được (không đọc được danh sách, hoặc không có báo cáo quét nào) — KHÔNG phải «mọi chủ đề đã quét»."""
+    if watchlist is None or not bao_cao:
+        return None
+    dat = quet_dat_gan_nhat(bao_cao)
+    return [w for w in watchlist if w not in dat]
+
+
 class DoDashboard:
     """Đo MỘT dashboard bằng đúng công cụ của hệ: DATA (build_ban_doc_chung_cu) · M1/M2 (kiem_moi_nhat_toan_van) · định danh
     (nap_endnote_chu_de.trich_dinh_danh) · ★ (gan_tag_endnote.dat_ap_dung_tin_cay). Nạp công cụ một lần."""
@@ -437,6 +456,18 @@ def ung_vien_manh(bao_cao: list[dict], topic: str, tu_ngay: dt.date, pmid_da_co:
                              "ngay": str(c.get("publication_date") or ""), "nguon": str(c.get("authority_source") or ""),
                              "bao_cao": bc["tep"]})
     return ra
+
+
+def ung_vien_ngoai_thu_muc(thu_muc: list[dict], watchlist: list[str] | None, bao_cao: list[dict] | None, hom_nay: dt.date,
+                           lan_dau: dict[str, dt.datetime] | None = None) -> list[dict] | None:
+    """Ứng viên mạnh trong cửa sổ của chủ đề giám sát KHÔNG gắn thư mục EndNote nào (23/12/2026). Bảng thư mục không có hàng cho chúng,
+    mà lượt quét đã tiến con trỏ nên gói tuần sau cũng không trình lại: không nêu ở phiếu là mất. None ⇒ không đo được."""
+    if watchlist is None or not bao_cao:
+        return None
+    co = {lc.get("watchlist") for tm in thu_muc for lc in tm.get("lat_cat") or []}
+    tu = hom_nay - dt.timedelta(days=CUA_SO_UNG_VIEN_NGAY)
+    ra = [{"watchlist": w, **ung_vien_manh(bao_cao, w, tu, set(), lan_dau)} for w in watchlist if w not in co]
+    return [x for x in ra if x["guideline"] or x["sr_ma"] or x["rct"]]
 
 
 def goi_y_gan_ten(goc: str, watchlist: list[str]) -> list[str]:
@@ -693,8 +724,9 @@ def viec_muc(pt: dict) -> dict:
 
 
 def ke_hoach_quet(pt: dict, toi_da: int) -> list[dict]:
-    """Chủ đề sẽ quét: lát cắt của thư mục (a) có chủ đề watchlist; mỗi mục watchlist quét tối đa MỘT lần/lượt; ưu tiên M1 →
-    guideline mới → tổng quan/RCT mới → tuổi. Trần `toi_da` (≤ TRAN_QUET)."""
+    """Chủ đề sẽ quét: chủ đề giám sát CHƯA có lượt quét đạt trong cửa sổ đi đầu (23/12/2026 — chúng chưa được rà lần nào, và chủ đề
+    ngoài thư mục EndNote trước đó không bao giờ vào danh sách này), rồi tới lát cắt của thư mục (a) có chủ đề watchlist; mỗi mục
+    watchlist quét tối đa MỘT lần/lượt; ưu tiên M1 → guideline mới → tổng quan/RCT mới → tuổi. Trần `toi_da` (≤ TRAN_QUET)."""
     ung: list[tuple[tuple, dict]] = []
     for tm in pt["thu_muc"]:
         if tm.get("nhom") != "a":
@@ -708,7 +740,9 @@ def ke_hoach_quet(pt: dict, toi_da: int) -> list[dict]:
             ung.append((diem, {"thu_muc": tm["ten"], "lat": lc["lat"], "watchlist": lc["watchlist"],
                                "lenh": [PY, str(GOC / "ops" / "orchestrator.py"), "--topic", lc["lat"], "--online"]}))
     ra, thay = [], set()
-    for _d, x in sorted(ung, key=lambda t: t[0]):
+    chua = [{"thu_muc": f"chưa quét đạt trong {CUA_SO_UNG_VIEN_NGAY} ngày", "lat": w, "watchlist": w,
+             "lenh": [PY, str(GOC / "ops" / "orchestrator.py"), "--topic", w, "--online"]} for w in pt.get("chua_quet") or []]
+    for x in chua + [x for _d, x in sorted(ung, key=lambda t: t[0])]:
         if x["watchlist"] in thay:
             continue
         thay.add(x["watchlist"])
@@ -1056,6 +1090,20 @@ def dung_phieu(pt: dict, vm: dict, *, thang: str, sinh_luc: str, che_do: str, qu
           "- 🛎 Bước GHI EndNote (gắn kho · tóm tắt tiếng Việt) lượt lịch KHÔNG làm (ranh giới quyền lượt lịch, BH173) — phiên Claude "
           "có người: `python3 tools/cap_nhat_thang_thu_muc_endnote.py --hoan-thien --ghi-endnote --ghi` (rào: sức khoẻ EndNote 🟢 · "
           "không giao dịch treo · không khoá ghi của phiên khác · không cờ TAM-DUNG-ENDNOTE).", ""]
+    if "ngoai_thu_muc" in pt:
+        nt = pt["ngoai_thu_muc"]
+        L += ["### Ứng viên mới của chủ đề giám sát chưa có thư mục EndNote", ""]
+        if nt is None:
+            L.append("⚪ Không đo được (không đọc được danh sách giám sát hoặc báo cáo quét).")
+        for x in nt or []:
+            uv = [("hướng dẫn", c) for c in x["guideline"]] + [("tổng quan", c) for c in x["sr_ma"]] + [("RCT", c) for c in x["rct"]]
+            L.append(f"- **{x['watchlist']}** — hướng dẫn {len(x['guideline'])} · tổng quan {len(x['sr_ma'])} · RCT {len(x['rct'])}: "
+                     + "; ".join(f"{loai} PMID {c['pmid'] or '—'} «{c['tieu_de'][:90]}»" for loai, c in uv[:3]))
+        if nt == []:
+            L.append("Không chủ đề nào có ứng viên mạnh trong cửa sổ (0 ứng viên không phải «không có chứng cứ mới»).")
+        cq = pt.get("chua_quet")
+        L += ["", "Chủ đề giám sát chưa có lượt quét đạt trong %d ngày: %s" % (
+            CUA_SO_UNG_VIEN_NGAY, "⚪ không đo được" if cq is None else f"{len(cq)}" + (" — " + " · ".join(cq) if cq else "")), ""]
     if quet is not None:
         L.append(f"### Lượt quét máy (`--quet`) — {len(quet)} chủ đề")
         for x in quet:
@@ -1290,6 +1338,8 @@ def thu_thap_va_phan_tich(hom_nay: dt.date, bay_gio: dt.datetime) -> tuple[dict 
     pt = phan_tich(nhom=nhom, ban_ghi=ban_ghi, bang_nhom=bang, dashboards=dashboards, phan_giai=phan_giai, do_dash=do_dash,
                    bao_cao=bao_cao, toan_van=tv, so_no=doc_so_no(dash_dir), word9=word9, cau_hoi_cu=cau_hoi_cu,
                    watchlist=watchlist, hom_nay=hom_nay, lan_dau=lan_dau, bo_qua=rac | bo_qua_cau_hinh(ch))
+    pt["chua_quet"] = chu_de_chua_quet(watchlist, bao_cao)
+    pt["ngoai_thu_muc"] = ung_vien_ngoai_thu_muc(pt["thu_muc"], watchlist, bao_cao, hom_nay, lan_dau)
     if loi_tv:
         pt["khong_do"].insert(0, f"thư viện EndNote: {loi_tv}")
     gan_co_tep_kho(pt, dash_dir / "toan_van_oa")
