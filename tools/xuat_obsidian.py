@@ -4614,8 +4614,8 @@ def _chay_chinh(a, bay_gio: dt.datetime | None = None, ham_cong=chay_cong) -> in
         ban_moi = dung_ban_sao(duoc, khong, nguon_rut, hom_nay, de_tai, mf.get("de_tai"), kho_tom_tat=kho_tt, anh_doi_chieu=anh_dc,
                                viec_cho=viec_cho, ung_vien=ung_vien, chuyen_khoa=(cay_ck, phieu_ck), dong_chay=dong_chay,
                                xung_dot=xung_dot, co_quet_xung_dot=MC is not None, vong=vong, nguon=lop_nguon,
-                               tep_co=tep_he_dang_co(vault, mf),
-                               ten_goi=TI.doc_ten_goi(chu_ten_goi) if TI is not None else None, ly_do_kham=ldk)
+                               tep_co=tep_he_dang_co(vault, mf), ly_do_kham=ldk,
+                               ten_goi=TI.doc_ten_goi(chu_ten_goi) if TI is not None else None)
         htd = chuan_bi_hop_thu(goc)          # I2+I3: None khi cờ hòm thư Claude Duet TẮT
         if htd is not None:
             # cùng lượt, cùng cửa ra chung (chuẩn trình bày) và cùng biên quét PII bên dưới như mọi ghi chú khác
