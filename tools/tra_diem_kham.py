@@ -607,6 +607,7 @@ def _chon_ba(cau_hoi: str, cards: list[dict], khop: dict[int, list[str]], qua_qu
     da_thay: dict = {}
     # Câu hỏi bỏ chữ chỉ ý định («LDL mục tiêu bao nhiêu» → «LDL») chạm thêm thẻ; các thẻ này chỉ được nhận khi ĐÚNG Ý.
     con = yd.cau_noi_dung(cau_hoi)
+    chu = yd.chu_nguoi_hoi(cau_hoi, 0)         # bộ khớp cũ trả từ đã bỏ dấu («thuoc hit»): in lại chữ người hỏi gõ
     them_vao = {i: tu for i, tu in (_tra_mot_luot(con, cards, quan_the=False)[0] if con else []) if i not in khop}
     for i, them in yd.xep(cau_hoi, cards, [*khop, *them_vao], giu_het=tran > 3):
         if i in them_vao and not them["_dung_y"]:
@@ -618,7 +619,7 @@ def _chon_ba(cau_hoi: str, cards: list[dict], khop: dict[int, list[str]], qua_qu
             if da_thay[khoa]["decision"] != c.get("decision"):
                 da_thay[khoa]["_xung_dot"] = True       # cùng khuyến cáo, KHÁC quyết định: không tự chọn bản «mới hơn»
             continue
-        ban = dict(c, _khop=khop.get(i) or them["_tu"], _xung_dot=False, **them)
+        ban = dict(c, _khop=[chu.get(x, x) for x in khop.get(i) or ()] or them["_tu"], _xung_dot=False, **them)
         ban.pop("_tu", None)
         if qua_quan_the and i in khop:
             ban["_khop_quan_the"] = True
