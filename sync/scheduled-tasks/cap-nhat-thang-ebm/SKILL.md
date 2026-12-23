@@ -1,6 +1,6 @@
 ---
 name: cap-nhat-thang-ebm
-description: Tác vụ THÁNG DUY NHẤT của hệ chứng cứ — ngày 1, 18:30: tiền kiểm quyền (thiếu ⇒ dừng ồn) → RÀ TOÀN BỘ vấn đề + khoảng trống → thu thập an toàn thuốc → cập nhật tháng + liêm chính → lấp khoảng trống (tìm ứng viên cho MỌI nguồn chưa tìm trong 30 ngày, hàng chờ bản nối tiếp, đề xuất watchlist) → gói duyệt chứng cứ (≤7 thẻ CANDIDATE) → phiếu theo thư mục EndNote (quét 8 chủ đề) → đồng bộ ba nơi (Obsidian làm mới, đối chiếu EndNote) → báo cáo rà → lấp → còn lại
+description: Tác vụ THÁNG DUY NHẤT của hệ chứng cứ — Chủ nhật thứ nhất của tháng, 18:30: tiền kiểm quyền (thiếu ⇒ dừng ồn) → RÀ TOÀN BỘ vấn đề + khoảng trống → thu thập an toàn thuốc → cập nhật tháng + liêm chính → lấp khoảng trống (tìm ứng viên cho MỌI nguồn chưa tìm trong 30 ngày, hàng chờ bản nối tiếp, đề xuất watchlist) → gói duyệt chứng cứ (≤7 thẻ CANDIDATE) → phiếu theo thư mục EndNote (quét 8 chủ đề) → đồng bộ ba nơi (Obsidian làm mới, đối chiếu EndNote) → báo cáo rà → lấp → còn lại
 ---
 
 NỀN TẢNG: CHỈ CHẠY TRÊN MAC — tác vụ gọi script bash (`*.sh`) ở bước 2–4. Windows: DỪNG ngay, báo «tác vụ này chỉ chạy trên Mac», không tự dịch sang lệnh khác.
@@ -15,6 +15,11 @@ bước dưới. Bộ thu thập dùng mốc lần chạy trước (watermark) v
 giữa hai lượt. 22/12/2026 bác sĩ đưa lại NHỊP TUẦN cho an toàn thuốc và gói duyệt («An toàn thuốc hằng tuần…» · «Gói duyệt chứng cứ
 hằng tuần…») ⇒ tác vụ `goi-duyet-tuan-ebm` (thứ Hai 18:30) là chủ của hai việc đó; lượt tháng vẫn chạy bước 2 (chạy lại không trùng:
 mốc lần trước đã dịch) và chỉ dựng gói ở bước 5 khi tuần này chưa có gói.
+
+CHUẨN CHUNG (bác sĩ 23/12/2026, nguyên văn: «Hãy đảm bảo việc cập nhật rà soát và bổ sung tất cả các vấn đề trong hệ thống chứng
+cứ,trong Obsidian và trong Endnote»): trước bước 0 dùng Read đọc `sync/scheduled-tasks/CHUAN-CHUNG-CHUNG-CU.md` — phạm vi «tất cả các
+vấn đề», chủ của từng việc, tám điều của một chứng cứ đạt chuẩn, số dùng chung với tác vụ tuần và rút bài. Tệp này chỉ nói
+thứ tự bước; lệch nhau thì báo, không tự chọn.
 
 MỤC TIÊU MỖI LƯỢT (bác sĩ 16/12/2026, nguyên văn): «Tác vụ cập nhật EBM theo tháng,hãy đảm bảo việc cập nhật sẽ rà lại toàn bộ
 các vấn đề,khoảng trống sau đó hoàn thiện vá tất cả các khoảng trống và cập nhật các chứng cứ mới nhất áp dụng cho thực hành lâm
@@ -54,6 +59,10 @@ CÁC BƯỚC:
 1. `python3 tools/sync_safety_check.py` — 🔴 ⇒ DỪNG, báo nguyên văn.
 1b. RÀ TOÀN BỘ VẤN ĐỀ VÀ KHOẢNG TRỐNG (16/12/2026 — chặng (1) của mục tiêu lượt). Chạy lần lượt, mỗi lệnh một lần gọi Bash, giữ
    NGUYÊN VĂN đầu ra cho báo cáo 7 (e):
+   - `python3 tools/doi_chieu_ba_noi.py --ghi` — đối chiếu ba nơi rồi lập SỔ ĐỘ PHỦ TỪNG VẤN ĐỀ (23/12/2026): mỗi vấn đề một dòng, sáu mặt
+     (giám sát · đã quét trong 35 ngày · Obsidian · EndNote · đạt chuẩn · bản đọc và Word), kèm vấn đề chỉ có trong EndNote hoặc chỉ còn
+     trong Obsidian. Gọi với `run_in_background: true` rồi ĐỢI. Đây là số TRƯỚC khi làm; bước 6c đo lại số SAU. Ghi lại số chủ đề «chưa có
+     lượt quét đạt»: bước 5 và bước 6 dùng.
    - `python3 tools/tu_de_xuat_viec.py` — bảng «hệ còn gì để làm» toàn hệ (👤 thẩm quyền bác sĩ · 🤖 máy chạy được · 🛎 máy làm
      được nhưng chưa ai chạy), mỗi dòng có số đo. Bước 5 dùng LẠI bảng này đặt lên đầu gói duyệt, không chạy lần hai.
    - `python3 tools/vong_khoang_trong.py` — ảnh chụp sổ vòng khoảng trống TRƯỚC khi lấp (🔎 phát hiện · 📚 có ứng viên · ✅ đã duyệt
@@ -72,7 +81,7 @@ CÁC BƯỚC:
    `medical-ebm-automation/data/archive/launchd_monthly.log`.
 4. `bash medical-ebm-automation/scripts/evidence_integrity_monthly.sh` — nhịp liêm chính tháng (tệp không tồn tại ⇒ bỏ qua và
    nói rõ). Log: `medical-ebm-automation/data/archive/evidence_integrity.log`.
-   SỔ XÁC MINH NGUỒN / RÚT BÀI KHO KHÔNG làm ở lượt này: owner DUY NHẤT là tác vụ lịch `kiem-rut-bai-kho-thang` (ngày 4,
+   SỔ XÁC MINH NGUỒN / RÚT BÀI KHO KHÔNG làm ở lượt này: owner DUY NHẤT là tác vụ lịch `kiem-rut-bai-kho-thang` (Chủ nhật thứ ba,
    chu_trinh_chung_cu.py --vong 3 — gồm xác minh theo dashboard, quét định danh chỉ-có-trong-hub, phủ bản ghi mồ côi, và phân
    xử đúng ca «bản đính chính bị rút» bác sĩ ĐÃ KÝ). Đính chính 14/11/2026: bước 4b cũ chạy lặp đúng lệnh xác minh đó sớm 3
    ngày (thiếu hai lượt phủ hub/mồ côi) và đọc mã 2 thành «có nguồn đã rút» — sai cho ca đính chính đã ký (mã 2 bật cả khi chỉ
@@ -102,14 +111,20 @@ CÁC BƯỚC:
    không đọc được) · 3 không có dữ liệu. Mã khác 0 ⇒ ghi vào báo cáo bước 7.
 5. GÓI DUYỆT CHỨNG CỨ — chủ là tác vụ tuần `goi-duyet-tuan-ebm` (22/12/2026). Tuần ISO này đã có `queue/tuan-<ISO-week>.md`, hoặc
    hôm nay là thứ Hai (tác vụ tuần chạy cùng giờ) ⇒ KHÔNG dựng gói thứ hai: đọc gói đó nếu đã có rồi chép tóm tắt vào 7 (b), nói rõ
-   «gói của tác vụ tuần». Chưa có gói (lượt tuần lỡ) ⇒ dùng công cụ Read đọc `sync/scheduled-tasks/goi-duyet-tuan-ebm/SKILL.md`, bỏ
-   qua phần A–B của nó (đã làm ở bước 0–2) rồi làm TRỌN «QUY TRÌNH» 0–7, các mục «Bổ sung» và «BƯỚC CUỐI BẮT BUỘC» đúng như viết ở đó (đúng
+   «gói của tác vụ tuần».
+   Chưa có gói (lượt tuần lỡ) ⇒ dùng công cụ Read đọc `sync/scheduled-tasks/goi-duyet-tuan-ebm/SKILL.md`, bỏ
+   qua phần A–C của nó (đã làm ở bước 0–2, làm ở bước 6c) rồi làm TRỌN «QUY TRÌNH» 0–7, các mục «Bổ sung» và «BƯỚC CUỐI BẮT BUỘC» đúng như viết ở đó (đúng
    lệnh, đúng luật cứng: ≤7 thẻ CANDIDATE, kiểm rút bài, đọc toàn văn, mẫu thẻ, hòm thư bác sĩ, gửi tệp). Gói xuất
    `queue/tuan-<ISO-week>.md` theo tuần chạy. Bỏ qua phần NỀN TẢNG của tệp đó (đã nói ở trên).
+   QUÉT PHẢI PHỦ HẾT (23/12/2026): tuần đã có gói mà sổ ở bước 1b còn QUÁ 8 chủ đề chưa có lượt quét đạt trong 35 ngày ⇒ vẫn chạy lại
+   `python3 EBM-Dashboards/tools/surveillance_scan.py --json-report state/tuan.json` (`run_in_background: true` rồi ĐỢI, khoảng 45 phút; bộ quét
+   tự hợp vào bản quét của tuần). Không dựng gói thứ hai; con trỏ đã tiến nên gói tuần sau không thấy lại các ứng viên này: chúng nằm
+   trong phiếu bước 6 (phiếu đọc bản quét của tuần), và báo cáo 7 (c) phải nêu. Từ 8 chủ đề trở xuống ⇒ bước 6 quét bù.
 6. `python3 tools/cap_nhat_thang_thu_muc_endnote.py --quet --toi-da 8 --hoan-thien --ghi` — phiếu theo thư mục EndNote (gọi Bash với
    `run_in_background: true` rồi ĐỢI: 8 chủ đề quét tuần tự, nghỉ 30 giây giữa hai chủ đề). Trần 8 = trần của công cụ (`TRAN_QUET`),
    nâng từ 3 ngày 16/12/2026 theo lời bác sĩ «cập nhật các chứng cứ mới nhất áp dụng cho thực hành lâm sàng» (đảo ngược được: sửa
-   lại số ở dòng này). Công cụ
+   lại số ở dòng này). Chủ đề giám sát CHƯA có lượt quét đạt trong 35 ngày được quét trước, kể cả chủ đề không có thư mục EndNote
+   (23/12/2026). Công cụ
    tự làm ĐÚNG THỨ TỰ: đo mọi thư mục → `--quet` (orchestrator `--topic … --online` TUẦN TỰ cho ≤ 8 chủ đề nhóm (a) có
    watchlist, nghỉ giữa chủ đề, hạ tầng hỏng/NCBI chặn ⇒ dừng phần quét) → `--hoan-thien` phần KHÔNG ghi EndNote (gom toàn văn
    OA vào kho → in HTML trong kho sang PDF) → ĐO LẠI → ghi phiếu `EBM-Dashboards/derivatives/CAP-NHAT-THANG-THU-MUC_<YYYY-MM>.md`
@@ -134,7 +149,8 @@ CÁC BƯỚC:
      bản sao xung đột OneDrive, tệp bị đẩy lên mây. Mã 0 ổn · 1 có cảnh báo · 2 không đo được.
    - `python3 tools/doi_chieu_ba_noi.py --ghi` — đối chiếu nguồn chính của MỌI mục «Áp dụng» (bản hiện hành) với EndNote (bản ghi ·
      tệp đính kèm · thẻ ★ · ⛔ đã rút) và Obsidian (hồ sơ nguồn), cùng TLTK đề tài G0–G10; ghi ảnh chụp `state/doi-chieu-ba-noi.json`
-     cho hòm việc và trang Obsidian.
+     cho hòm việc và trang Obsidian; rồi lập lại SỔ ĐỘ PHỦ TỪNG VẤN ĐỀ (số SAU, kèm dòng so với số TRƯỚC ở bước 1b). Gọi với
+     `run_in_background: true` rồi ĐỢI.
    Lượt lịch KHÔNG GHI EndNote (ranh giới bác sĩ duyệt 28/10/2026, chốt BH173 — không nới): khoảng lệch thành việc có lệnh cho
    phiên Claude có người (bước 7 (f)). EndNote «không đo được» (giao dịch treo, cơ sở dữ liệu đang ghi dở) giữ ⚪ — KHÔNG đếm là
    thiếu, KHÔNG đọc thành «đã đồng bộ».
@@ -144,7 +160,7 @@ CÁC BƯỚC:
    báo an toàn thuốc MỚI thì đưa lên đầu; (b) bước 5 — tóm tắt gói duyệt ≤10 dòng như quy trình yêu cầu (tệp queue + hòm thư đã
    gửi); (c) bước 6 — đọc phiếu `.md` (công cụ Read), báo theo đúng thứ tự phiếu: bảng nhóm (a)–(d); 🔴 mục «Áp dụng» chưa đọc
    toàn văn; danh sách bản nối tiếp (ưu tiên trước, kèm ước tính token); ⑨ chờ duyệt; toàn văn còn thiếu; đề xuất watchlist; thư
-   mục có nội dung thật chưa có dashboard; kết quả từng chủ đề quét và từng bước hoàn thiện. Mã thoát của bước 6: 0 không có việc
+   mục có nội dung thật chưa có dashboard; ứng viên mới của chủ đề giám sát chưa có thư mục EndNote (nêu tên bài và PMID); kết quả từng chủ đề quét và từng bước hoàn thiện. Mã thoát của bước 6: 0 không có việc
    · 1 có việc cho bác sĩ · 2 KHÔNG ĐO ĐƯỢC (báo nguyên văn) · 3 tham số sai. Dòng ⚪ giữ nguyên là ⚪ — KHÔNG đọc thành đạt hay lỗi.
    (c2) bước 4c — dòng trạng thái tệp hiện có (số nguồn đã tìm · có ứng viên · không hỏi được), dòng ⏳ đã phóng/đang chạy
    và mã thoát, chép đúng dòng công cụ in;
@@ -175,6 +191,12 @@ CÁC BƯỚC:
    Mỗi khoảng lệch một dòng «số · chủ thể · lệnh», chép đúng lệnh công cụ/hòm việc in; ghi EndNote là (e)(vi) — phiên có người.
    Giao dịch EndNote treo ⇒ dòng 👤 theo hòm việc (Library › Sync → EndNote › Quit → mở lại → Sync, rồi đo lại). Dương tính
    ⛔ «đã rút» ở bất kỳ bản ghi nào ⇒ đưa lên ĐẦU báo cáo. ⚪ giữ nguyên là ⚪.
+   (g) TỪNG VẤN ĐỀ (23/12/2026): chép nguyên khối «TỪNG VẤN ĐỀ …» của lượt 6c, gồm dòng so với số TRƯỚC, rồi trả lời thẳng ba câu:
+   mọi vấn đề đã được rà trong 35 ngày chưa (còn chủ đề nào thì nêu TÊN); mỗi vấn đề đã có đủ ở ba nơi chưa (bao nhiêu thiếu, thiếu
+   ở nơi nào, lệnh bù lấy từ sổ); vấn đề nào chưa đạt chuẩn hoặc chưa đo được chuẩn. Vault vừa phóng làm mới ⇒ «⏳ đang làm mới, lượt
+   sau đếm lại». Thẻ bác sĩ đã duyệt ✓ mà chưa vào dashboard ⇒ nêu mã thẻ, đưa vào việc cho phiên có người. Thư mục EndNote có bài mà
+   hệ chưa có vấn đề ⇒ nêu tên và số bài, bác sĩ chọn có lập vấn đề hay không. Cuối mục là
+   đường dẫn `EBM-Dashboards/derivatives/SO-DO-PHU-VAN-DE.md`.
 RÀNG BUỘC BẤT BIẾN:
 - CHỈ THU THẬP/BẢO TRÌ + CANDIDATE: kết quả vào hàng ứng viên; không dựng/sửa dashboard, không đổi decision/gradeLevel, không tự
   áp dụng lâm sàng, không tự duyệt thẻ thay bác sĩ, không sửa `EBM-Dashboards/watchlist.json` (đề xuất chỉ nằm ở

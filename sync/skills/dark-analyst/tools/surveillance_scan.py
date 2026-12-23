@@ -2338,6 +2338,69 @@ def do_do_tre(report: dict, hom_nay: date | None = None) -> dict | None:
     }
 
 
+def _hop_ban_tuan(cu: dict, moi: dict) -> dict:
+    """Hợp hai lượt quét CÙNG tuần ISO thành một bản lưu (23/12/2026). Con trỏ tiến sau mỗi lượt nên lượt sau chỉ thấy phần mới:
+    ghi đè bản cũ là mất ứng viên của lượt trước. Theo từng chủ đề: giữ ứng viên của CẢ HAI lượt (trùng ⇒ lấy bản mới, vì nhãn rút
+    bài mới hơn); đạt khi MỘT lượt đạt — cửa sổ của lượt đạt đã được phủ. Chủ đề chỉ có ở một lượt thì giữ nguyên."""
+    def khoa(c: dict) -> str:
+        return str(c.get("pmid") or c.get("url") or c.get("title") or "")
+
+    def hang(t: dict) -> int:
+        return {"PASS": 0, "PASS_DEGRADED": 1}.get(str(t.get("status")), 2)
+
+    ra = {**moi, "topics": []}
+    truoc = {t.get("topic"): t for t in cu.get("topics") or [] if isinstance(t, dict)}
+    for t in moi.get("topics") or []:
+        c = truoc.pop(t.get("topic"), None)
+        if c:
+            co = {khoa(x) for x in t.get("candidates") or []}
+            ung_vien = [*(t.get("candidates") or []), *(x for x in c.get("candidates") or [] if khoa(x) not in co)]
+            co = {khoa(x) for x in ung_vien} | {khoa(x) for x in t.get("khong_trinh") or []}
+            t = {**(c if hang(c) < hang(t) else t), "candidates": ung_vien,
+                 "khong_trinh": [*(t.get("khong_trinh") or []),
+                                 *(x for x in c.get("khong_trinh") or [] if khoa(x) not in co)]}
+        ra["topics"].append(t)
+    ra["topics"] += truoc.values()
+    dem = [t.get("status") for t in ra["topics"]]
+    con_0 = {t.get("topic") for t in ra["topics"] if not t.get("candidates")}
+    ra.update(
+        # cùng luật xếp trạng thái và cùng cách đếm `failed_topics` (gồm cả suy giảm) với `run_scan`
+        status="FAIL" if not {"PASS", "PASS_DEGRADED"} & set(dem) else "PASS" if set(dem) == {"PASS"} else "PARTIAL",
+        topic_count=len(dem), successful_topics=dem.count("PASS"), degraded_topics=dem.count("PASS_DEGRADED"),
+        failed_topics=len(dem) - dem.count("PASS"),
+        candidate_count=len({khoa(x) for t in ra["topics"] for x in t.get("candidates") or []}),
+        quan_sat_han_che=[x for x in {y.get("topic"): y for b in (cu, moi) for y in b.get("quan_sat_han_che") or []}.values()
+                          if x.get("topic") in con_0])
+    ra["do_tre"] = do_do_tre(ra)
+    return ra
+
+
+def luu_ban_tuan(report: dict, thu_muc: Path, hom_nay: date | None = None) -> Path:
+    """Lưu báo cáo quét vào `tuan-<năm>-W<tuần>-quet.json` (23/12/2026). Trước đó SKILL tuần dặn agent chép tay bằng Read rồi Write;
+    tệp nay hơn 6 MB nên lượt lịch không chép đủ được, và lượt 01/12/2026 (111 chủ đề đạt, 1.392 ứng viên) không để lại tệp W49 nào
+    trong khi con trỏ đã tiến. Cùng tuần đã có tệp ⇒ hợp hai lượt; tệp cũ không đọc được ⇒ đổi tên giữ lại, không ghi đè."""
+    nam, tuan, _ = (hom_nay or date.today()).isocalendar()
+    dich = thu_muc / f"tuan-{nam}-W{tuan:02d}-quet.json"
+    luot = [{k: report.get(k) for k in ("started_at", "finished_at", "status", "topic_count", "successful_topics",
+                                        "candidate_count")}]
+    ban = dict(report)
+    if dich.exists():
+        try:
+            cu = json.loads(dich.read_text(encoding="utf-8"))
+            if not isinstance(cu, dict) or not isinstance(cu.get("topics"), list):
+                raise ValueError("không có danh sách chủ đề")
+        except ValueError as exc:
+            hong = dich.with_name(f"{dich.stem}.hong-{datetime.now():%Y%m%d%H%M%S}.json")
+            os.replace(dich, hong)
+            print(f"[⚠ Bản lưu tuần cũ không đọc được ({exc}) — đã đổi tên giữ lại: {hong.name}]")
+        else:
+            ban = _hop_ban_tuan(cu, report)
+            luot = (cu.get("cac_luot") or [{k: cu.get(k) for k in luot[0]}]) + luot
+    ban["cac_luot"] = luot
+    write_atomic(dich, json.dumps(ban, ensure_ascii=False, indent=2) + "\n")
+    return dich
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--watchlist", default=str(DEFAULT_WATCHLIST))
@@ -2504,6 +2567,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.json_report:
             write_atomic(Path(args.json_report), json.dumps(report, ensure_ascii=False, indent=2) + "\n")
             print(f"[Đã lưu audit JSON: {args.json_report}]")
+        # Lượt quét CẢ danh sách thật mà sắp tiến con trỏ thì phải để lại bản lưu tuần TRƯỚC: con trỏ đã tiến là cửa sổ này không quét
+        # lại nữa. Ghi hỏng ⇒ ném lỗi, con trỏ đứng yên. Lượt một chủ đề, lượt `--khong-cursor` (chỉ đếm), danh sách tạm, và bản nguồn trong
+        # skill (cạnh nó không có danh sách thật) thì không lưu.
+        if (ghi_con_tro and not args.topic and DEFAULT_WATCHLIST.is_file()
+                and Path(args.watchlist).resolve() == DEFAULT_WATCHLIST.resolve()):
+            print(f"[Đã lưu bản tuần: {luu_ban_tuan(report, DEFAULT_WATCHLIST.parent / 'surveillance')}]")
         # `print` chỉ nạp bộ đệm (≈128 KB): stdout là ống đã đóng/đĩa đầy thì lỗi chỉ lộ lúc ĐẨY. Đẩy NGAY ở đây để lỗi
         # đó nổ TRƯỚC khi ghi «đã trình»/con trỏ — nếu không, 0 byte báo cáo rời tiến trình mà con trỏ vẫn tiến.
         _sys_utf8.stdout.flush()
