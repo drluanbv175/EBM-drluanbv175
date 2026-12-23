@@ -68,8 +68,8 @@ HAN_BIEN_NHAN_NGAY = 30           # trạng thái rút bài có hạn 30 ngày (
 KIEU_GIA = {"synthetic_test", "synthetic", "gia_lap", "mock"}
 # Thư mục đề tài do BỘ TEST / CANARY của repo y khoa tạo TẠM trong `exports/` thật rồi tự dọn (vd `PYTEST-BLOCK-*`,
 # `TEST-VONG15-*`, `CANARY-WIRING-*`, `ZZCANARY-*`). Không mang `study_kind`, nên lọc theo tiền tố. Không lọc ⇒ lượt nền chạy
-# đúng lúc test đang chạy sinh ghi chú `02 Nghiên cứu/<mã>.md`, lượt sau xoá, lần test kế tạo LẠI đúng tên đó ⇒ OneDrive đi
-# `HandleRecycledFile` ⇒ tự ngắt (đo 21/12/2026: 25 ghi chú PYTEST-*/TEST-* bị xoá lúc 13:37).
+# đúng lúc test đang chạy sinh ghi chú `02 Nghiên cứu/<mã>.md` rồi lượt sau xoá (đo 21/12/2026: 25 ghi chú PYTEST-*/TEST-* bị xoá lúc
+# 13:37), để lại rác trong Thùng rác OneDrive.
 TIEN_TO_DE_TAI_THU = ("PYTEST-", "TEST-", "CANARY-", "ZZCANARY-")
 TEN_CONG_CU = "buoc_dang_mo.py"
 VENV_PY = Path.home() / ".ebm-venv" / ("Scripts" if os.name == "nt" else "bin") / ("python.exe" if os.name == "nt" else "python")
