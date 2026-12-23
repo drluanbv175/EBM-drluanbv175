@@ -2,7 +2,7 @@
 name: cap-nhat-chung-cu-y-khoa
 description: "CỬA VÀO DUY NHẤT cho mọi câu hỏi chủ đề chứng cứ: cập nhật, tiếp cận toàn diện, chẩn đoán–điều trị theo chứng cứ mới nhất của MỘT bệnh/vấn đề lâm sàng — quét theo tầng/orchestrator → Web Dashboard \"Evidence Workbench\" (3 cột, Clinical Quick View, tab Chuẩn & chất lượng) → cổng liêm chính → bộ năm (toàn văn, EndNote) → hub. Bài tổng thuật liền mạch chỉ dựng TỪ dashboard đã qua cổng. Không phải giám sát định kỳ hay Dashboard Master."
 metadata:
-  version: 1.68.0
+  version: 1.69.0
 ---
 
 # Skill: Cập nhật chứng cứ y khoa theo vấn đề lâm sàng cụ thể
@@ -447,6 +447,13 @@ của cùng một thử nghiệm). Không tính được thì in rõ *"chưa ki�
 ③ **Bản Word** `derivatives/<mã>_TaiLieuChiTiet.docx` — bản lưu trữ chuẩn, có màu ·
 ④ **Word dạng HTML** `<mã>_TaiLieuChiTiet.html` — đọc thẳng trong khung chat (mất màu nền ô) ·
 ⑤ **PDF giữ màu** `<mã>_TaiLieuChiTiet.pdf` — giữ đúng huy hiệu mức chứng cứ (xanh lá Cao/Áp dụng ngay · cam Trung bình/Cân nhắc · đỏ Rất thấp), in bằng Chrome headless.
+
+**Sửa chữ trên từ hai bảng trở lên (BH201, 23/12/2026)** — mở chữ viết tắt, dịch cụm từ, thống nhất thuật ngữ: chỉ dùng
+`python3 tools/thay_chu_hang_loat.py --quy-tac <q>.json`, không `sed`, không kịch bản tự viết. Lượt thay ngày 23/12 chỉ nhìn chữ đã biến
+«XẢY RA» và «GLP-1 RA» thành «viêm khớp dạng thấp» mà mọi cổng vẫn xanh. Chạy khô ⇒ đọc hết ngữ cảnh khác nhau (`--ke-hoach <tệp>`) ⇒
+`--ap-dung --ma <mã vừa in>` ⇒ dựng lại bộ năm của các bảng đã đổi. Mã 3 = có chỗ lệch nghĩa, không bảng nào bị ghi: sửa quy tắc, KHÔNG
+`khai` cho qua khi chưa đọc câu; `khai` chỉ cho dấu thật sự là một phần của tên («tăng huyết áp»). Công cụ giữ con số, chiều và chữ
+«không», nhưng không biết câu nào đúng y khoa.
 
 **Chốt TRÌNH BÀY ①-ter — người khám đọc một lần phải hiểu (bác sĩ 23/12/2026, BH196).** Lời bác sĩ: «Phải giải quyết vấn đề chứ không để
 cần nguồn bổ sung», «Với cách trình bày vấn đề này sẽ không hiểu được chứng cứ đó… thông tin rất mù mờ». Bộ năm chạy

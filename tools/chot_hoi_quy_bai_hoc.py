@@ -7982,6 +7982,53 @@ def bh200_cung_nghien_cuu_nhieu_bang():
     return True, "lệch bị báo · giống nhau im · lời duyệt đúng chủ đề · dẫn hướng dẫn cũ bị báo · bài bàn luận bị loại · kho trống ⇒ mã 2 · đã nối dây"
 
 
+def bh201_thay_chu_hang_loat_co_so_nghia():
+    """23/12 — một lượt thay chữ trên 169 bảng mở 16.383 chữ viết tắt mà chỉ nhìn chữ: 90 ô sai nghĩa trên 35 bảng, mọi cổng vẫn xanh. Kiểm HÀNH VI của
+    công cụ thay thế trên kho tạm: rơi chữ «không», đổi số, đảo chiều, chữ viết tắt sát từ viết hoa khác ⇒ dừng và không ghi; quy tắc cùng nghĩa ⇒
+    chỉ ghi khi đưa đúng mã kế hoạch, ô thẩm quyền giữ nguyên, hoàn tác trả đúng từng byte."""
+    import contextlib as _c
+    import io as _io
+    import json as _j
+    import tempfile as _t
+    tc = _nap(REPO / "tools/thay_chu_hang_loat.py", "_bh201_tc")
+    with _t.TemporaryDirectory() as tam:
+        dash = Path(tam) / "d"
+        dash.mkdir()
+        f = dash / "WebDashboard_X_20260101.html"
+        f.write_text("<script>const DATA = {meta:{title:\"X\"}, items:[{id:\"ITEM-01\", title:\"Thuốc GLP-1 RA và bệnh RA\", design:\"RA\", decision:\"apply\", "
+                     "gradeLevel:\"high\", pmid:\"111\", action:\"Do not use 10 mg, tăng nguy cơ\", references:[\"RA\"]}]};\n"
+                     "/* ▲▲▲ HẾT KHỐI DATA ▲▲▲ */</script>", encoding="utf-8")
+        goc = f.read_bytes()
+
+        def chay(tim, thay, *them, **k):
+            q = Path(tam) / "q.json"
+            q.write_text(_j.dumps({"mo_ta": "thử", "quy_tac": [{"tim": tim, "thay": thay, "ly_do": "thử", **k}]}), encoding="utf-8")
+            ra = _io.StringIO()
+            with _c.redirect_stdout(ra):
+                ma = tc.main(["--quy-tac", str(q), "--dash", str(dash), "--luu", str(Path(tam) / "luu"), *them])
+            return ma, ra.getvalue()
+        for tim, thay, ten in (("Do not use", "Dùng", "rơi chữ «không»"), ("10 mg", "100 mg", "đổi con số"), ("tăng nguy cơ", "giảm nguy cơ", "đảo chiều"),
+                               ("RA", "viêm khớp dạng thấp", "«GLP-1 RA» thành tên bệnh")):
+            ma, ra = chay(tim, thay)                          # chạy khô: mã 3 chỉ có thể vì lệch nghĩa, không phải vì thiếu mã kế hoạch
+            if ma != 3 or "chỗ lệch" not in ra or f.read_bytes() != goc:
+                return False, "%s mà công cụ không dừng" % ten
+        if chay("Do not use", "Không dùng", khai={"so": "x"})[0] != 2:
+            return False, "quy tắc được phép khai đổi con số"
+        ma, ra = chay("Do not use", "Không dùng")
+        if ma != 0 or f.read_bytes() != goc:
+            return False, "chạy khô mà đã ghi, hoặc câu cùng nghĩa bị chặn"
+        if chay("Do not use", "Không dùng", "--ap-dung", "--ma", "sai")[0] != 3 or f.read_bytes() != goc:
+            return False, "ghi được khi không đưa đúng mã kế hoạch"
+        if chay("Do not use", "Không dùng", "--ap-dung", "--ma", ra.split("--ma ")[1].split()[0])[0] != 0 or "Không dùng 10 mg" not in f.read_text(encoding="utf-8"):
+            return False, "đưa đúng mã mà không ghi"
+        with _c.redirect_stdout(_io.StringIO()):
+            if tc.main(["--hoan-tac", str(next((Path(tam) / "luu").iterdir()))]) != 0 or f.read_bytes() != goc:
+                return False, "hoàn tác không trả đúng bản cũ"
+    if any(tc.duoc_sua(("items", 0, k)) for k in ("decision", "gradeLevel", "pmid", "references", "design", "nhatKyBienSoan")):
+        return False, "ô định danh hoặc ô thẩm quyền sửa được bằng thay chữ"
+    return True, "rơi «không», đổi số, đảo chiều, «GLP-1 RA» đều dừng · cùng nghĩa thì ghi đúng mã · hoàn tác đúng từng byte · ô thẩm quyền không chạm"
+
+
 def bh177_endnote_giao_dich_treo():
     """03/11 — EndNote giữ MỘT giao dịch ghi chưa commit từ 19:00:59 ngày 02/11 tới 16:56 ngày 03/11 (~22 giờ; `sdb.nal` là
     rollback journal tên lạ). Không giác quan nào đo tuổi giao dịch; các phiên vẫn ghi tiếp vào giao dịch dở; mọi bản sao lưu
@@ -13470,6 +13517,8 @@ BAI_HOC = [
     ("BH196", "23/12", "Bảng chứng cứ đọc phải HIỂU: nhãn «[CẦN …]» thay chỗ kết quả, câu «trên 1.000 người» ngược thêm/bớt, trỏ mục không có, mất hàng «Lợi ích/Tác hại» vì sai tên ô ⇒ bộ năm dừng mã 3 trước khi sinh tệp (rà 183 bảng 23/12)", bh196_bang_chung_cu_doc_phai_hieu),
     ("BH200", "23/12", "Cùng một nghiên cứu mà các bảng khác chủ đề ghi khác mức hoặc khác quyết định (46 nghiên cứu ngày 23/12), mục còn dẫn hướng dẫn cũ, "
      "bản hướng dẫn mới trên PubMed: máy tự dò mỗi phiên, bộ năm và hòm việc đều nói; chỉ báo, không đổi mức hay quyết định", bh200_cung_nghien_cuu_nhieu_bang),
+    ("BH201", "23/12", "Thay chữ hàng loạt chỉ nhìn chữ làm sai nghĩa 90 ô trên 35 bảng mà mọi cổng vẫn xanh: rơi «không», đổi số, đảo chiều, «GLP-1 RA» "
+                       "thành tên bệnh ⇒ công cụ thay chữ dừng cả lượt, không ghi tệp nào", bh201_thay_chu_hang_loat_co_so_nghia),
     ("BH165", "19/10", "Bước ⑧ EndNote đếm lại thư viện sau lệnh nhập (nhập im lặng ⇒ NHẬP HỤT, mã 2, dọn PDF mồ côi); build_library/make_derivatives ghi CẠNH dashboard, không theo thư mục đang đứng", bh165_nhap_endnote_dem_that_va_cong_cu_neo_dashboard),
     ("BH189", "14/12", "Cờ «EndNote KẸT GHI» chỉ do backend THẬT ghi/xoá (chốt BH165 ngoài pytest dùng EndNote giả nhập im lặng ⇒ ghi «kẹt ghi» vào ~/.ebm-endnote-ket-ghi.json lúc 20:05/20:29 ⇒ hòm việc 🔴, cửa ghi chặn ghi thật, BH169 đỏ theo; EndNote giả nhập được sẽ xoá cờ thật): điểm báo gác la_backend_that, lượt chốt cách ly tệp cờ", bh189_ket_ghi_endnote_chi_do_backend_that),
     ("BH190", "15/12", "EndNote mở hộp thoại modal «Database Is Read-Only» / «Database error … write access» khi OneDrive đồng bộ thư viện (lệnh nhập chạy không lỗi mà không lưu 0/25) mà giác quan chỉ báo «kẹt ghi» chung chung: đọc CHỈ ĐỌC hộp thoại qua System Events ⇒ nguyen_nhan + cách chữa OK → OneDrive xanh → ⌘Q; không đo được ⇒ ⚪; cửa ghi chặn; hòm việc 🔴; lượt chốt tắt phép đo sống", bh190_endnote_hop_thoai_database_read_only),
