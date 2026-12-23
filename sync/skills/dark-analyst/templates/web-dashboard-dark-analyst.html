@@ -158,11 +158,12 @@
   .gate .g{font-size:10px;color:var(--muted);line-height:1.4;margin-top:1px}
   .qtrace{display:flex;flex-direction:column;border-top:1px solid var(--line)}
   .qtrace .row{display:grid;grid-template-columns:74px minmax(0,1fr) 118px;gap:9px;align-items:start;border-bottom:1px solid var(--line);padding:7px 0}
+  .qtrace .row>*{min-width:0;overflow-wrap:anywhere}
   .qtrace .id{font-family:var(--mono);font-size:9.5px;color:var(--faint)}
   .qtrace .name{font-size:11px;color:var(--ink);font-weight:600;line-height:1.35}
   .qtrace .srcx{font-size:10px;color:var(--muted);line-height:1.4;margin-top:2px}
-  .qtrace .ok2{font-size:9.5px;font-weight:800;color:var(--g-high);white-space:nowrap}
-  .qtrace .need2{font-size:9.5px;font-weight:800;color:var(--g-vlow);white-space:nowrap}
+  .qtrace .ok2{font-size:9.5px;font-weight:800;color:var(--g-high);line-height:1.4;min-width:0;overflow-wrap:anywhere}
+  .qtrace .need2{font-size:9.5px;font-weight:800;color:var(--g-vlow);line-height:1.4;min-width:0;overflow-wrap:anywhere}
 
   /* Clinical Quick View band */
   .qv{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border-bottom:1px solid var(--line)}

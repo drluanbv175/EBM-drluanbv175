@@ -263,11 +263,12 @@
   .gate .g{font-size:11px;color:var(--muted);line-height:1.4;margin-top:1px}
   .trace-list{display:flex;flex-direction:column;border-top:1px solid var(--line)}
   .trace-row{display:grid;grid-template-columns:86px minmax(0,1fr) 126px;gap:10px;align-items:start;border-bottom:1px solid var(--line);padding:8px 0}
+  .trace-row>*{min-width:0;overflow-wrap:anywhere}
   .trace-row .id{font-family:var(--mono);font-size:10px;color:var(--faint)}
   .trace-row .name{font-size:12px;color:var(--ink);font-weight:600;line-height:1.35}
   .trace-row .srcx{font-size:10.5px;color:var(--muted);line-height:1.4;margin-top:2px}
-  .trace-row .trace-ok{font-size:10px;font-weight:800;color:var(--apply);white-space:nowrap}
-  .trace-row .trace-need{font-size:10px;font-weight:800;color:var(--danger);white-space:nowrap}
+  .trace-row .trace-ok{font-size:10px;font-weight:800;color:var(--apply);line-height:1.4;min-width:0;overflow-wrap:anywhere}
+  .trace-row .trace-need{font-size:10px;font-weight:800;color:var(--danger);line-height:1.4;min-width:0;overflow-wrap:anywhere}
 
   /* verify tasks */
   .vtask{display:flex;gap:11px;align-items:flex-start;padding:11px 13px;border:1px solid var(--line);border-radius:11px;background:var(--surface)}
