@@ -290,6 +290,7 @@ def lam_moi(tep: Path | None = None) -> int:
         if tep == TEP:
             phong_obsidian()      # trang «Việc đang chờ» của vault đọc bảng này (đường làm mới theo sự kiện, KN-05/KN-07)
             phong_doi_chieu()     # ảnh chụp đối chiếu ba nơi cũ ⇒ đo lại ở nền (điểm kích hoạt GIỮA phiên, 05/12/2026)
+            phong_governor()      # có dấu hiệu ở hồ sơ đề tài ⇒ Research Governor rà ở nền (thay tác vụ Chủ nhật, 23/12/2026)
         return 0
     except subprocess.TimeoutExpired:
         print(f"❌ làm mới hòm việc thất bại: tu_de_xuat_viec.py chạy quá {GIAY_TOI_DA_SINH_BANG} giây — bảng giữ bản cũ",
@@ -320,6 +321,30 @@ def phong_obsidian(spawner=None) -> bool:
         if not cong_cu.is_file():
             return False
         lenh = [sys.executable, str(cong_cu), "--phong-nen", "--im", "--goc-du-lieu", str(REPO)]
+        if spawner is not None:
+            spawner(lenh)
+            return True
+        if _dang_kiem_thu():
+            return False
+        kw: dict = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL, "cwd": str(REPO)}
+        if os.name == "nt":
+            kw["creationflags"] = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+        else:
+            kw["start_new_session"] = True
+        subprocess.Popen(lenh, **kw)
+        return True
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def phong_governor(spawner=None) -> bool:
+    """Phóng `governor_khi_co_van_de.py --chay` ở nền: công cụ tự xét dấu hiệu, khoá và giờ nghỉ, không có gì mới thì thoát ngay.
+    Rà xong nó gọi lại `--lam-moi`; lần đó hết dấu hiệu nên không lặp. Không bao giờ ném; dưới pytest không phóng."""
+    try:
+        cong_cu = REPO / "tools" / "governor_khi_co_van_de.py"
+        if os.environ.get("EBM_KHONG_TU_RA_GOVERNOR") == "1" or not cong_cu.is_file():
+            return False
+        lenh = [sys.executable, str(cong_cu), "--chay"]
         if spawner is not None:
             spawner(lenh)
             return True

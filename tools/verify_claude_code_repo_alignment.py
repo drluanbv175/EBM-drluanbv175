@@ -232,6 +232,9 @@ TAC_VU_LICH_DA_BO: dict[str, str] = {
     "ebm-nckh-qy175": "audit/nhat-ky/2026-12-01-research-governor-luot-tuan.md",
     # 23/12/2026: bác sĩ «“Thư mời hội thảo” không cần nữa».
     "ebm-thu-moi-hoi-thao-tuan": "audit/nhat-ky/2026-12-23-bo-tac-vu-thu-moi-hoi-thao.md",
+    # 23/12/2026: Research Governor chạy khi có vấn đề, không theo lịch.
+    "ebm-governor-nghien-cuu-tuan": "audit/nhat-ky/2026-12-23-governor-chay-khi-co-van-de.md",
+    "ebm-governor-tu-thi-cong": "audit/nhat-ky/2026-12-23-governor-chay-khi-co-van-de.md",
 }
 THU_MUC_TAC_VU_LICH = ROOT / "sync" / "scheduled-tasks"
 SO_LICH_KY_VONG = ROOT / "sync" / "lich-nen-ky-vong.json"

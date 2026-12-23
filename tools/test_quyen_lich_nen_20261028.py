@@ -170,14 +170,11 @@ def test_do_lenh_dau_venv_bat_ky_va_env():
                                       "env EBM_WORKSPACE_ROOT=<thư mục> git -C x commit -m \"<t>\""]
 
 
-def test_tu_thi_cong_chi_pr_nhap_khong_gop_khong_vuot_hook():
-    """YC-12 (bác sĩ duyệt 12/12/2026): thử 4 tuần CHỈ PR nháp. Lượt lịch không được khai lệnh gộp/tự gộp/«ready», bỏ hook,
-    ép đẩy hay viết lại lịch sử; mọi `gh pr create` phải `--draft`; ghi ngoài thư mục làm việc chỉ worktree tự thi công."""
-    tv = json.loads((REPO / "sync" / "quyen-lich-nen.json").read_text(encoding="utf-8"))["tac_vu"]["ebm-governor-tu-thi-cong"]
-    cam = ("pr merge", "--auto", "pr ready", "--no-verify", "--force", "reset --hard", "rebase", "approve_gate",
-           "khoa_he_thong", "so_khoa", "--ap-dung")
-    for c in tv["lenh"]:
-        assert not any(x in c for x in cam), c
-        if c.startswith("gh pr create"):
-            assert " --draft " in c, c
-    assert [g for g in tv["ghi"] if g.startswith("~")] == ["~/.ebm-worktrees/tu-thi-cong-*/**"]
+def test_khong_tac_vu_lich_nao_duoc_tu_thi_cong():
+    """23/12/2026: vòng tự thi công chỉ chạy khi bác sĩ đã xác thực khuyến nghị ⇒ không lượt lịch nào được khai lệnh thi công,
+    đẩy nhánh, mở hay gộp PR, hoặc ghi vào worktree ngoài thư mục làm việc."""
+    so = json.loads((REPO / "sync" / "quyen-lich-nen.json").read_text(encoding="utf-8"))["tac_vu"]
+    cam = ("tu-thi-cong", " push ", "gh pr create", "gh pr merge", "--no-verify", "approve_gate", "so_khoa")
+    for ten, tv in so.items():
+        assert not [c for c in tv["lenh"] if any(x in c for x in cam)], ten
+        assert not [g for g in tv.get("ghi", []) if g.startswith("~")], ten
