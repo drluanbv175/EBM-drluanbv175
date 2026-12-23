@@ -837,7 +837,8 @@ def render_de_tai(d: DeTai, hom_nay: dt.date, tra, endnote=None, bo_sung=None, t
                 ghi.append("vai: " + ", ".join(c["vai_can"]))
             if c.get("cho_cong"):
                 ghi.append("chờ cổng: " + ", ".join(c["cho_cong"]))
-            hang.append([g, "cứng (người ký)" if c.get("cung") else "mềm", _o(c.get("muc")), _o(c.get("status")),
+            hang.append([g, "cứng (người ký)" if c.get("cung") else "mềm", _o(c.get("muc")),
+                         _o(c.get("status")) if c.get("status") != c.get("muc") else "—",
                          "%s %s%s" % (bt, _o(nhan), (" — " + _o("; ".join(ghi))) if ghi else "")])
         L.extend(_bang(["Cổng", "Loại", "Mức", "Trạng thái", "Vị trí"], hang))
         L.extend(["", "**Kết luận của công cụ đo:** %s" % _esc(d.ket_luan or "(không có)"), ""])

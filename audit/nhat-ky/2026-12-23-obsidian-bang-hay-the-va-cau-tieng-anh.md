@@ -27,10 +27,22 @@ Cổng liêm chính đọc nguồn và mức, không đọc ngôn ngữ.
 bằng hàm của cổng, so từng trường DATA trước và sau, chạy cổng hai bản cho kết quả y hệt. Câu gốc lưu ở `meta.nhatKyBienSoan`.
 Hai câu ở hai dashboard đã có thẻ trong sổ cái chưa đổi: sửa đè tệp cũ làm lượt nạp nối tiếp so ba bên thành xung đột, nên hai câu đó vào bản mang ngày mới.
 
+## 3. Lỗi chỉ thấy khi mở trang thật
+
+Phép đo báo 0 bảng quá khổ mà trang vẫn khó đọc. Xem từng loại trang trong Obsidian mới thấy:
+
+| Hiện tượng | Nguyên nhân | Sửa |
+|---|---|---|
+| 6.753 thẻ ở 243 trang có tên chỉ là «1», «2» | Cột số thứ tự viết `\#` nên không được nhận ra | Nhận cả `\#`, lấy cột kế làm tên |
+| 5.723 ý in đậm cả đoạn | Ô bảng vốn đậm, dời sang thẻ vẫn đậm | Bỏ đậm khi cả khối hoặc cả cột đậm |
+| Trang đề tài, việc đang chờ hiện mã máy | Mã trạng thái chép thẳng ra trang | `doc_ma` đổi sang tiếng Việt, mã lạ giữ nguyên |
+| Tra nhanh ở trang đầu là một khối chữ liền | Mọi bệnh của chuyên khoa nối bằng dấu chấm giữa | Mỗi bệnh một dòng, có lối tới từng chuyên khoa |
+
 ## Bài học
 
 - Ảnh bác sĩ gửi kèm chữ «lỗi» chưa đủ để biết lỗi gì: lượt đầu đọc ảnh thứ hai thành lỗi khuôn bảng, trong khi lỗi là ngôn ngữ.
 - Câu đã dịch thì không còn là «nguyên văn»; đổi nhãn cùng lúc với đổi chữ.
 - Lần đo đầu tìm đoạn tiếng Anh theo một danh sách từ và bỏ sót 7 dashboard; phép nhận theo cấu trúc câu (động từ hoặc đại từ của câu, kèm từ nối) mới tìm đủ.
+- Số đo đạt chưa phải là trang đọc được: mỗi loại trang phải mở ra xem ít nhất một lần sau khi đổi khuôn.
 
 Chốt: BH197 · `tools/test_obsidian_bang_hay_the_20261223.py` · luật ở tầng 2 §6.7.

@@ -146,3 +146,70 @@ def test_cua_ra_chan_ca_bo_sinh_viet_sau_nay(ban_sao, monkeypatch):
     md = [v for k, v in b.items() if k.endswith(".md")]
     assert sum("- **%s**" % CAU in v or "**A:**" in v or ("- **" + CAU[:30]) in v for v in md) > 10
     assert not any(X.TBO.so_bang_qua_kho(v) for v in md)
+
+
+# ── trang nguồn (PMID): cột «\\#» và cột in đậm cả ô (đo trên vault thử 23/12/2026: 6.753 thẻ tên «1», «2»…; 5.723 ý đậm cả khối) ──────
+
+def test_cot_so_thu_tu_viet_thoat_dau_thang_van_la_cot_so():
+    hang = [["%d" % i, "**%s**" % ("khuyến cáo số %d nói một câu dài về cách xử trí " % i * 6).strip(), "**Không phân hạng**", "4"] for i in (1, 2, 3)]
+    t = "\n".join(T.bang_thanh_the(["\\#", "Khuyến cáo", "Mức chứng cứ", "Trang"], hang))
+    assert re.findall(r"(?m)^(\d)\. (.{13})", t) == [("1", "khuyến cáo số"), ("2", "khuyến cáo số"), ("3", "khuyến cáo số")], "tên thẻ là khuyến cáo"
+    assert "- **1**" not in t and "**Không phân hạng**" not in t and "**Mức chứng cứ:** Không phân hạng" in t
+
+
+def test_chi_bo_dam_khi_ca_cot_dam_giu_cho_nhan():
+    dai = "câu dài kể đủ cách làm và lý do cho người khám đọc " * 5
+    mau = '<span style="color:var(--text-accent)">**mạnh**</span>'
+    t = "\n".join(T.bang_thanh_the(["Việc", "Độ mạnh", "Lưu ý"], [["A", mau, "**Không dùng** khi suy gan. " + dai], ["B", mau, dai]]))
+    assert '<span style="color:var(--text-accent)">mạnh</span>' in t, "cả cột đậm ⇒ chữ thường, màu giữ nguyên"
+    assert "**Không dùng** khi suy gan" in t, "chỗ nhấn trong câu giữ nguyên"
+    t = "\n".join(T.bang_thanh_the(["Việc", "Độ mạnh", "Lưu ý"], [["A", "**mạnh**", dai], ["B", "yếu", dai]]))
+    assert "**mạnh**" in t, "chỉ một hàng đậm ⇒ đó là chỗ nhấn, giữ"
+
+
+def test_o_gach_ngang_la_o_trong_khong_thanh_mot_dong():
+    dai = "ghi chú dài kể đủ vì sao phải xem lại khuyến cáo này trước khi dùng cho người bệnh " * 5
+    t = "\n".join(T.bang_thanh_the(["Khuyến cáo", "Ứng viên", "Ghi chú"], [["A", "—", dai], ["B", "PMID 1", dai]]))
+    assert t.count("**Ứng viên:**") == 1 and "PMID 1" in t
+
+
+# ── mã trạng thái của công cụ ⇒ tiếng Việt (trang đề tài, việc đang chờ) ─────────────────────────────
+
+@pytest.mark.parametrize("vao,ra", [
+    ("| G1 | mềm | DRAFT | DRAFT_READY_NEEDS_HUMAN_REVIEW | chờ |", "| G1 | mềm | bản nháp | bản nháp đủ, chờ người duyệt | chờ |"),
+    ("| G0 | mềm | PASS | PASS_G0_CONFIRMED | ✅ |", "| G0 | mềm | đạt | đạt, đã xác nhận | ✅ |"),
+    ("| G7 | mềm | CHUA_CHAY | — | ▫️ |", "| G7 | mềm | chưa chạy | — | ▫️ |"),
+    ("| CAPA-1 | DONG | chinh | 01/01/2027 |", "| CAPA-1 | đã đóng | chính | 01/01/2027 |"),
+    ("- kết luận lượt: `VO_KHOA`", "- kết luận lượt: vỡ khoá"),
+    ("chưa đạt · CHO_DONG_CAPA — [ba_truc] CAPA (chinh, DANG_KHAC_PHUC)", "chưa đạt · đã khoá lại, chờ đóng CAPA — (ba trục) CAPA (chinh, đang khắc phục)"),
+])
+def test_ma_trang_thai_thanh_tieng_viet(vao, ra):
+    assert T.doc_ma(vao) == ra and T.doc_ma(ra) == ra
+
+
+@pytest.mark.parametrize("chu", [
+    "chạy `python3 tools/chuan_khoa.py kiem-toan --study CHO_NGUOI`", "[[DE_CUONG_CHO_NGUOI]] và [x](a/CHO_NGUOI.md)", "MA_LA_CHUA_KHAI",
+    "---\ntrang_thai: VO_KHOA\n---", "```\nVO_KHOA\n```", "đề tài DONG băng một phần, đường tools/CHO_NGUOI/x", "PASS là đạt",
+])
+def test_ma_trong_lenh_lien_ket_yaml_va_ma_la_giu_nguyen(chu):
+    assert T.doc_ma(chu) == chu
+
+
+def test_ten_dai_bo_dam_ca_khoi_giu_cho_nhan():
+    cau = " ".join([CAU] * 3)
+    assert T.the("**%s**" % cau, [])[0] == "- " + cau, "một đoạn dài in đậm từ đầu tới cuối thì không còn chỗ nào được nhấn"
+    assert T.the("**Không dùng** " + cau, [])[0].startswith("- **Không dùng** "), "đậm vài cụm là chỗ nhấn, giữ"
+
+
+def test_cua_ra_doi_ma_o_trang_de_tai_va_viec_dang_cho(ban_sao):
+    """Hàm `doc_ma` đúng mà không ai gọi thì trang vẫn hiện mã: kiểm qua `dung_ban_sao`."""
+    X, _a = ban_sao
+    if X.NC is None:
+        pytest.skip("lớp nghiên cứu không nạp được")
+    d = sys.modules["test_db3_du_lieu_1223"]
+    cong = [{"gate": "G0", "cung": False, "muc": "PASS", "status": "PASS", "vi_tri": "DA_KHOA", "da_khoa": True},
+            {"gate": "G1", "cung": False, "muc": "DRAFT", "status": "DRAFT_NEEDS_HUMAN_COMPLETION", "vi_tri": "DANG_MO"}]
+    a = X.dung_ban_sao(d._kho(), [], X.NguonRut(), d.HOM_NAY, de_tai=[X.NC.DeTai(ma="DT-THU", do_duoc=True, cong=cong)])
+    t = "\n".join(v for k, v in a.items() if k.startswith(X.NC.THU_MUC + "/") and "DT-THU" in v)
+    assert "bản nháp, chờ người bổ sung" in t and "DRAFT_NEEDS_HUMAN_COMPLETION" not in t
+    assert "| G0 | mềm | đạt | — |" in t, "Trạng thái trùng Mức thì không in hai lần"

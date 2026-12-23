@@ -567,7 +567,7 @@ def _viec_tiep(x: dict, mh: dict, KT) -> list:
                   "thư viện (máy không ghi vào EndNote).")
     elif nh == "c" and (x["phieu"] or {}).get("phu_loai") == "noi_dung_that":
         ra.append("Nhóm chưa được khai thuộc tổng hợp nào dù có chung tài liệu với tổng hợp ở trên ⇒ khai nhóm → tổng hợp "
-                  "(~/.ebm-endnote.json → nhom_theo_chu_de) để rà soát định kỳ canh nhóm, hoặc dựng tổng hợp riêng nếu câu hỏi khác.")
+                  "(khai ở `~/.ebm-endnote.json`) để rà soát định kỳ canh nhóm, hoặc dựng tổng hợp riêng nếu câu hỏi khác.")
     elif nh == "b":
         ra.append("Tổng hợp chưa được giám sát tự động ⇒ duyệt đề xuất danh sách theo dõi (watchlist) để chứng cứ mới tự về.")
     if x["kts"]:

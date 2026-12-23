@@ -864,7 +864,11 @@ def _khoi(tieu_de: str, dong: list) -> list:
 
 
 def _pt(a: int, b: int) -> str:
-    return "%.1f%%" % (100.0 * a / b) if b else "—"
+    return ("%.1f" % (100.0 * a / b)).replace(".", ",").removesuffix(",0") + "%" if b else "—"
+
+
+NHAN_RUT = {"da-rut": "đã rút", "quan-ngai": "có quan ngại", "rut-va-thay": "đã rút và đăng lại bản sửa", "da-kiem-con-han": "đã kiểm, còn hạn",
+            "rut-da-xem-xet": "cờ rút bài đã được bác sĩ xem xét", "chua-kiem-rut-bai": "chưa kiểm", "chua-do": "chưa đo"}
 
 
 def than_kiem(van_de: list, pt: PhanTich, *, thu_muc: str) -> tuple:
@@ -909,7 +913,7 @@ def than_kiem(van_de: list, pt: PhanTich, *, thu_muc: str) -> tuple:
         co = N - thieu_truong.get(t, 0)
         L.append("| Mục có trường «%s» | %d/%d (%s) | %s |" % (t, co, N, _pt(co, N), "✅" if co == N else "🟠"))
     L += ["| Mục có hồ sơ nguồn PMID/DOI | %d/%d (%s) | ℹ️ |" % (co_hs, N, _pt(co_hs, N)),
-          "| Rút bài của mục (mã lượt dựng) | %s | %s |" % (", ".join("%s %d" % (k, n) for k, n in sorted(rut.items(), key=lambda x: (-x[1], x[0]))),
+          "| Tình trạng rút bài của nguồn | %s | %s |" % (" · ".join("%s: %d" % (NHAN_RUT.get(k, k), n) for k, n in sorted(rut.items(), key=lambda x: (-x[1], x[0]))),
                                                         "🔴" if any(rut.get(k) for k in RUT_CHAN) else "✅"), ""]
     L += ["## B. Nhất quán logic", "", "| # | Phép kiểm | Số | Vì sao cần xem | Ai xử lý |", "|---|---|---|---|---|",
           "| B1 | «Áp dụng ngay» trên GRADE Thấp/Rất thấp | %d | GRADE chỉ cho khuyến cáo mạnh trên chứng cứ thấp ở vài tình huống đặc "

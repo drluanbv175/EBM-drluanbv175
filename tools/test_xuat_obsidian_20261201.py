@@ -208,7 +208,7 @@ def test_chu_de_trung_thanh_va_co_loi_canh_bao(tmp_path):
     assert rc == 0
     t = (vault / X.THU_MUC_CHU_DE / "A.md").read_text(encoding="utf-8")
     for must in ("Câu hỏi A?", "P: p · I: i · C: c · O: o", "Kết luận thử", "Làm A", "Không B", "Cờ C", "PMID 111",
-                 "GRADE: Cao", "Quyết định: Áp dụng ngay", "Không dùng ở phụ nữ có thai",
+                 "**GRADE:** Cao", "**Quyết định:** Áp dụng ngay", "Không dùng ở phụ nữ có thai",
                  "**Cơ sở của khuyến cáo:** %s" % (X.VD.CHUAN_MUC["contraindication"][:1].upper() + X.VD.CHUAN_MUC["contraindication"][1:]),
                  "aHR 1,02", "RR = 0,84 (KTC 95% 0,74–0,95)", "Theo dõi gan", "Bối cảnh VN thử", "Tài liệu thử",
                  "Cần bác sĩ kiểm chứng", "[[PMID 111]]"):
@@ -300,8 +300,8 @@ def test_khong_tu_phan_dinh_decision_hay_grade(tmp_path):
     rc, goc, vault = chay_dung(tmp_path, hai_dash_chung_pmid("apply", "notyet", "na", "low"))
     ta = (vault / X.THU_MUC_CHU_DE / "A.md").read_text(encoding="utf-8")
     tb = (vault / X.THU_MUC_CHU_DE / "B.md").read_text(encoding="utf-8")
-    assert "GRADE: Không phân hạng · Quyết định: Áp dụng ngay" in ta
-    assert "GRADE: Thấp · Quyết định: Chưa đủ thay đổi" in tb
+    assert "**GRADE:** Không phân hạng · **Quyết định:** Áp dụng ngay" in ta
+    assert "**GRADE:** Thấp · **Quyết định:** Chưa đủ thay đổi" in tb
 
 
 def test_hub_doi_khi_khong_co_pmid_va_muc_chi_url(tmp_path):

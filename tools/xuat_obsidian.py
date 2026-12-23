@@ -1692,7 +1692,7 @@ def render_chu_de(cd: ChuDe, nguon_rut: NguonRut, ten_map: dict | None = None, p
             than.append("- " + " · ".join("**%s:** %s" % (k.replace("\\|", "|"), TBC.md_nhan_manh(x, esc_md)) for k, x in khung if x))
         g_ = GRADE.get(it.get("gradeLevel", ""), it.get("gradeLevel", ""))
         d_ = DEC.get(it.get("decision", ""), it.get("decision", ""))
-        gd = " · ".join(x for x in (("GRADE: %s" % g_) if g_ else "", ("Quyết định: %s" % d_) if d_ else "") if x)
+        gd = " · ".join(x for x in (("**GRADE:** %s" % g_) if g_ else "", ("**Quyết định:** %s" % d_) if d_ else "") if x)
         if gd:
             than.append("- " + esc_md(gd))
         eff = hieu_so(it.get("effect"))
@@ -3417,6 +3417,9 @@ def dung_ban_sao(cac_chu_de: list[ChuDe], khong: list[dict], nguon_rut: NguonRut
     # obsidian_* — qua `TBC.chuan_hoa_md` (chữ hoa nhấn mạnh ⇒ chữ thường in đậm, ngày ISO ⇒ dd/mm/yyyy), không sửa từng chuỗi. Tên trường
     # và mã của dashboard ⇒ nhãn tiếng Việt cũng ở đây, SAU mọi luật nhận diện ghi chú theo chữ gốc (`TBC.the_muc`, `lech_muc_doc`).
     # Bước cuối, khi mọi chữ hiển thị đã chốt: bảng nào còn quá khổ đọc thì thành thẻ (23/12/2026, `TBO.doi_bang_qua_kho`).
+    # Trang đề tài, việc đang chờ: mã trạng thái của công cụ ⇒ tiếng Việt (`TBO.doc_ma`), trước khi bảng thành thẻ.
+    for rel in [k for k in ra if k == DUONG_VIEC_CHO or (NC is not None and k.startswith(NC.THU_MUC + "/") and k.endswith(".md"))]:
+        ra[rel] = TBO.doc_ma(ra[rel])
     for rel in [k for k in ra if k.endswith(".md")]:
         ra[rel] = gon_dong_trong(TBO.doi_bang_qua_kho(TBC.chuan_hoa_md(doi_may(gan_ten_lien_ket(ra[rel], ten_hien_md)))))
     if TI is not None:

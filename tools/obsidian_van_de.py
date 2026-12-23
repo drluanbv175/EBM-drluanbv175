@@ -1391,6 +1391,20 @@ def _ghi_chu_thay_o(the: dict, khoa: str) -> str:
     return "<br>".join(ra)
 
 
+GHI_CHU_VE_NGUON = frozenset({"muc_doc", "kiem_phien_ban", "tham_dinh", "vuot_qua"})     # nói về cả nguồn, không về riêng trường nào
+
+
+def dong_lich_su(g: dict) -> str:
+    """MỘT ghi chú của hàng «Đối chiếu và lịch sử thẩm định», đọc được thành câu: «*Mức đọc nguồn:* Đọc toàn văn ngày 22/12/2026».
+    Bản trước in «Mức đọc nguồn · 22/12/2026 · Cơ sở phân hạng — Đọc toàn văn ngày 22/12/2026»: ngày lặp hai lần và tên trường của dashboard
+    chen giữa câu. Nhãn hoặc ngày đã có sẵn trong câu ⇒ không in lại; tên trường chỉ ghi khi ghi chú nói về riêng trường ấy."""
+    chu = " ".join(TBC.md_nhan_manh(TBC.hoa_dau(c), _thoat_o) for c in g["noi_dung"]).strip()
+    dau = "" if g["nhan"].lower() in TBO.chu_hien(chu)[:len(g["nhan"]) + 4].lower() else "*%s:* " % g["nhan"]
+    ghi = [x for x in ("ghi ở «%s»" % g["truong"] if g["loai"] not in GHI_CHU_VE_NGUON else "",
+                       g["ngay"] if g["ngay"] and g["ngay"] not in chu else "") if x]
+    return dau + chu + (" (%s)" % ", ".join(ghi) if ghi else "")
+
+
 TRAN_CUNG_NGUON = 4
 
 
@@ -1480,9 +1494,8 @@ def _the(m: Muc, lien=None) -> list[str]:
               ("Mức đọc nguồn", MUC_DOC.get(m.muc_doc, "Dashboard chưa khai đã đọc toàn văn hay chỉ tóm tắt")
                + (("<br>" + CAU_LECH_MUC_DOC) if lech_muc_doc(m.muc_doc, m.can_cu) else "")),
               ("Nguồn gốc số liệu", TBC.md_nhan_manh(m.goc_so, _thoat_o)),
-              (TBC.TIEU_DE_DOI_CHIEU, "<br>".join(["**%s** · %s%s — %s" % (g["nhan"], (g["ngay"] + " · ") if g["ngay"] else "", g["truong"],
-                                                                       " ".join(TBC.md_nhan_manh(TBC.hoa_dau(c), _thoat_o) for c in g["noi_dung"]))
-                                                    for g in the["doi_chieu"] if not g.get("da_dat")] + [_o_bang(x) for x in tach_tai_lieu(m)[1]]))]
+              (TBC.TIEU_DE_DOI_CHIEU, "<br>".join([dong_lich_su(g) for g in the["doi_chieu"] if not g.get("da_dat")]
+                                                  + [_o_bang(x) for x in tach_tai_lieu(m)[1]]))]
     # (4) tài liệu
     tai_lieu = [("Tài liệu tham khảo", _tham_khao(m)),
                 ("Bản mới hơn của nguồn", "<br>".join(m.ban_moi + m.ban_moi_da_xet)),
@@ -1736,6 +1749,7 @@ TIEU_DE_CACH_DOC = "Mỗi trang vấn đề trả lời những gì"
 TIEU_DE_MUON = "Muốn làm gì"
 TIEU_DE_PHU_LUC = "Phụ lục kỹ thuật cho quản lý kho"
 TIEU_DE_TRA_NHANH = "Tra nhanh theo chuyên khoa"
+DUOI_TRA_NHANH = " — tra nhanh"      # tiêu đề «Hô hấp — tra nhanh»: khác tiêu đề «Hô hấp» của phần chi tiết để neo không lẫn, gập được, có ở dàn bài
 # Thứ tự các phần «##» của trang đầu (22/12/2026): việc cần làm và danh sách vấn đề đứng trước, phần giải thích cách đọc đứng sau —
 # người mở vault ở phòng khám cần TÊN BỆNH ở màn hình đầu, không cần sơ đồ phương pháp.
 MUC_TRANG_DAU = (TIEU_DE_MUON, TIEU_DE_TRA_NHANH, TIEU_DE_VAN_DE, TIEU_DE_CACH_DOC, TIEU_DE_PHU_LUC)
@@ -1758,8 +1772,9 @@ def nhom_chuyen_khoa(van_de: list, ten: dict) -> list:
 
 
 def phan_tra_nhanh(van_de: list, ten: dict, ten_the: dict | None = None) -> list[str]:
-    """Phần «Tra nhanh»: mỗi chuyên khoa MỘT đoạn tên bệnh bấm được (trang tiên lượng gom thành dòng riêng) — thấy đủ tên trong vài màn
-    hình thay vì cuộn qua các bảng nhiều cột. `ten_the` = {mã hồ sơ: tên thẻ khám nhanh}."""
+    """Phần «Tra nhanh»: dòng nhảy tới chuyên khoa, rồi mỗi chuyên khoa một danh sách theo vần, mỗi tên bệnh MỘT dòng (trang tiên lượng gom
+    riêng ở cuối). Bản trước dồn cả chuyên khoa vào một đoạn: hai chục liên kết gạch chân nối nhau, mắt không lần theo vần được (23/12/2026).
+    `ten_the` = {mã hồ sơ: tên thẻ khám nhanh}."""
     ten_the = ten_the or {}
 
     def mot(v: VanDe) -> str:
@@ -1769,13 +1784,16 @@ def phan_tra_nhanh(van_de: list, ten: dict, ten_the: dict | None = None) -> list
          "hay không dấu đều được («rung nhi», «AF»)." % (", bấm «thẻ» để mở thẻ khám nhanh một màn hình" if ten_the else ""), "",
          "Bản cũ của các hồ sơ đứng cuối danh sách «Mở nhanh» và không hiện khi tìm toàn vault; không tệp nào bị xoá. Mở bản cũ từ dòng «Các bản trước» ở "
          "cuối trang vấn đề. Muốn tìm cả trong bản cũ thì gỡ mục «03 Chủ đề» ở Cài đặt → Tệp và liên kết → Tệp bị loại trừ.", ""]
-    for ck, ds in nhom_chuyen_khoa(van_de, ten):
+    nhom = nhom_chuyen_khoa(van_de, ten)
+    L += ["**Tới chuyên khoa:** " + " · ".join((lien_md(ck, neo(ck + DUOI_TRA_NHANH)) if RE_TIEU_DE_AN_TOAN.fullmatch(ck) else _o(ck))
+                                               + " (%d)" % len(ds) for ck, ds in nhom), ""]
+    for ck, ds in nhom:
         tl = [v for v in ds if la_tien_luong(v.slug)]
         con = [v for v in ds if not la_tien_luong(v.slug)]
-        nhan = lien_md(ck, neo(ck)) if RE_TIEU_DE_AN_TOAN.fullmatch(ck) else _o(ck)
-        L += ["**%s** (%d): %s" % (nhan, len(ds), " · ".join(mot(v) for v in con or tl)), ""]
-        if con and tl:
-            L += ["*Tiên lượng:* " + " · ".join(mot(v) for v in tl), ""]
+        L += ["### " + ck + DUOI_TRA_NHANH, ""] + ["- " + mot(v) for v in con or tl]
+        L += (["- *Tiên lượng*"] + ["    - " + mot(v) for v in tl] if con and tl else [])
+        L += ["- " + lien_md("Việc nên làm đầu tiên của từng vấn đề", neo(ck))] if RE_TIEU_DE_AN_TOAN.fullmatch(ck) else []
+        L.append("")
     return L
 
 

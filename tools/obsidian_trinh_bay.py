@@ -41,7 +41,8 @@ RE_BR = re.compile(r"\s*<br\s*/?>\s*", re.I)
 _RE_WIKI = re.compile(r"!?\[\[([^\[\]|\\]*)(?:\\?\|([^\[\]]*))?\]\]")
 _RE_LIEN = re.compile(r"\[((?:[^\[\]]|\\.)*)\]\((?:[^()\s]|\\.)*\)")
 _RE_THE = re.compile(r"</?[A-Za-z][^<>]*>")
-_RE_DAU = re.compile(r"\*\*|(?<!\\)[*`]|\\(?=[*|_\[\]])")
+_RE_DAU = re.compile(r"\*\*|(?<!\\)[*`]|\\(?=[*|_\[\]#])")          # «\#» ở tiêu đề cột là «#»: không bỏ thì cột số thứ tự thành tên thẻ
+_RE_DAM_CA_O = re.compile(r"^((?:<[^<>]+>)?)\*\*([^*]+)\*\*((?:</[^<>]+>)?)$")
 _RE_SO = re.compile(r"^\d{1,4}$")
 _RE_MUC_SO = re.compile(r"^(\d{1,3})\.\s+(?=\S)")
 COT_SO = frozenset({"#", "stt", "tt"})
@@ -106,6 +107,11 @@ def _dam(s: str) -> str:
     return "**%s**" % s.replace("**", "").strip()
 
 
+def bo_dam_ca_o(s: str) -> str:
+    """Ô in đậm TỪ ĐẦU TỚI CUỐI ⇒ chữ thường, giữ màu và chữ; ô chỉ đậm vài cụm thì giữ nguyên chỗ nhấn."""
+    return _RE_DAM_CA_O.sub(r"\1\2\3", s.strip())
+
+
 def dong_nhan(nhan: str, chu, lui: int = 0) -> list:
     """Một ý có nhãn: «- **Nhãn:** chữ»; chữ có nhiều dòng ⇒ mỗi dòng một ý con. Trống ⇒ []."""
     ds = cac_dong(chu)
@@ -129,7 +135,7 @@ def the(ten: str, truong: list, so: int | None = None, neo: str = "") -> list:
     dòng thì ghép trước bằng `cap_ngan`. Kết thúc bằng một dòng trống để các thẻ tách nhau."""
     dau = "%d. " % so if so is not None else "- "
     ten = " ".join(cac_dong(ten)) or "(không có tên)"
-    L = [dau + (_dam(ten) if len(chu_hien(ten)) <= TRAN_TEN_DAM else ten) + ((" ^%s" % neo) if neo else "")]
+    L = [dau + (_dam(ten) if len(chu_hien(ten)) <= TRAN_TEN_DAM else bo_dam_ca_o(ten)) + ((" ^%s" % neo) if neo else "")]
     lui = max(4, len(dau))
     for nhan, chu in truong:
         L += dong_nhan(nhan, chu, lui)
@@ -149,6 +155,10 @@ def bang_thanh_the(dau: list, hang: list) -> list:
     n = len(dau)
     hang = [(h + [""] * n)[:n] for h in hang]
     ten_cot = [chu_hien(x) for x in dau]
+    for k in range(n):                     # cả cột in đậm thì đậm không còn là nhấn; trong thẻ nhãn đã đậm, chữ đậm nữa là một khối đặc
+        o = [h[k] for h in hang if chu_hien(h[k])]
+        if o and all(_RE_DAM_CA_O.match(x) for x in o):
+            hang = [[bo_dam_ca_o(x) if j == k else x for j, x in enumerate(h)] for h in hang]
     if n == 2 and ten_cot[1].lower() in COT_NOI_DUNG:
         ra = []
         for a, b in hang:
@@ -164,6 +174,7 @@ def bang_thanh_the(dau: list, hang: list) -> list:
     ra = []
     for h in hang:
         truong, da_gom = [], False
+        h = ["" if chu_hien(x) in ("—", "–", "-") else x for x in h]          # gạch ngang trong bảng nghĩa là ô trống: trong thẻ thì bỏ dòng
         for k in con:
             if k in ngan:
                 if not da_gom:
@@ -212,6 +223,59 @@ def bang_hoac_the(dau: list, hang: list) -> list:
     if qua_kho(dau, hang):
         return bang_thanh_the(dau, hang)
     return ["| " + " | ".join(dau) + " |", "|" + "---|" * len(dau)] + ["| " + " | ".join(h) + " |" for h in hang] + [""]
+
+
+# ───────────────────────────── mã trạng thái của máy ⇒ chữ người đọc ─────────────────────────────
+# Trang đề tài và trang việc đang chờ từng in thẳng mã của công cụ («DRAFT_NEEDS_HUMAN_COMPLETION», «CHO_DONG_CAPA»). Mỗi mã một cách gọi,
+# theo đúng nghĩa công cụ khai (`gate_contract`, `chuan_khoa`, `governor_nghien_cuu`, `capa`); mã LẠ thì giữ nguyên, không đoán.
+MA_VIET = {
+    "DRAFT_READY_NEEDS_HUMAN_REVIEW": "bản nháp đủ, chờ người duyệt", "DRAFT_NEEDS_HUMAN_COMPLETION": "bản nháp, chờ người bổ sung",
+    "DRAFT_NEEDS_HUMAN_PARAMETERS": "bản nháp, chờ người cho tham số", "DRAFT_NEEDS_HUMAN_CONTENT": "bản nháp, chờ người viết nội dung",
+    "DRAFT_READY_NEEDS_REAL_DATA": "bản nháp đủ, chờ dữ liệu thật", "READY_FOR_IRB_SUBMISSION": "sẵn sàng nộp Hội đồng Đạo đức",
+    "READY_FOR_SIGNATURE": "sẵn sàng ký", "READY_FOR_G10_PI_RELEASE_APPROVAL": "sẵn sàng để chủ nhiệm duyệt phát hành",
+    "LOCKED_FOR_ANALYSIS": "đã khoá để phân tích", "CHUA_CHAY": "chưa chạy", "CHUA_TOI_LUOT": "chưa tới lượt",
+    "KHOA_DAT": "khoá đạt chuẩn", "KHOA_KHONG_DAT": "khoá hiện có không đạt chuẩn", "KHOA_CON_CHUA_DO": "khoá còn phần chưa đo",
+    "DANG_MO_CO_KIEM_SOAT": "đang mở có kiểm soát", "KHOA_SONG_CHUA_VAO_SO": "đang khoá nhưng chưa vào sổ khoá",
+    "TU_CHOI_KHOA": "sổ khoá từ chối khoá", "CHO_KHAU_TRUOC_CAPA": "chờ khâu trước khoá lại", "PHAI_MO_LAI_THEO_CAPA": "phải mở lại theo CAPA",
+    "CHO_DONG_CAPA": "đã khoá lại, chờ đóng CAPA", "DANG_KHAC_PHUC": "đang khắc phục", "DA_PHAN_TICH": "đã phân tích",
+    "CHO_DANH_GIA_HIEU_LUC": "chờ đánh giá hiệu lực", "VO_KHOA": "vỡ khoá", "CO_VIEC_HE": "hệ còn việc", "CHO_NGUOI": "chờ người có thẩm quyền",
+    "DUOC_TRINH": "được trình", "CHUA_DAT": "chưa đạt", "KHONG_DAT": "không đạt", "CHUA_DO": "chưa đo", "KHONG_DO_DUOC": "không đo được",
+    "DATA_MANAGER": "người quản lý dữ liệu", "INDEPENDENT_PEER_REVIEWER": "phản biện độc lập", "STATISTICIAN": "thống kê viên",
+}
+MA_VIET_O = {"PASS": "đạt", "DRAFT": "bản nháp", "READY": "sẵn sàng", "BLOCKED": "bị chặn", "DAT": "đạt", "DONG": "đã đóng", "MO": "đang mở",
+             "HUY": "đã huỷ", "chinh": "chính", "nho": "nhỏ", "nghiem_trong": "nghiêm trọng"}       # chỉ đổi khi mã đứng MỘT MÌNH trong ô
+_RE_MA = re.compile(r"(?<![\w/.\-])(?:%s)(?![\w/\-])" % "|".join(sorted(map(re.escape, MA_VIET), key=len, reverse=True)))
+_RE_MA_CONG = re.compile(r"(?<![\w/.\-])PASS_G\d+_(CONFIRMED|APPROVED)(?![\w/\-])")
+_RE_MA_GIU = re.compile(r"(`[^`\n]*`|\]\([^)\n]*\)|\[\[[^\]\n]*\]\]|https?://\S+)")
+
+
+def _mot_ma(s: str) -> str:
+    s = _RE_MA_CONG.sub(lambda m: {"CONFIRMED": "đạt, đã xác nhận", "APPROVED": "đạt, đã duyệt"}[m[1]], s)
+    return _RE_MA.sub(lambda m: MA_VIET[m[0]], s).replace("[ba_truc]", "(ba trục)")
+
+
+def doc_ma(text: str) -> str:
+    """Mã trạng thái trong chữ của một trang ⇒ cách gọi tiếng Việt. Không chạm YAML, khối mã, liên kết, lệnh trong `…` (trừ `MÃ` đứng một
+    mình). Gọi TRƯỚC khi đổi bảng thành thẻ. Luỹ đẳng."""
+    L, i, rao = text.split("\n"), 0, ""
+    if L and L[0].strip() == "---":
+        i = next((j + 1 for j in range(1, len(L)) if L[j].strip() == "---"), 0)
+    for k in range(i, len(L)):
+        d = L[k].lstrip(" >")
+        if rao or d.startswith(("```", "~~~")):
+            rao = "" if rao and d.startswith(rao) else (rao or d[:3])
+            continue
+        phan = _RE_MA_GIU.split(L[k])
+        for j, x in enumerate(phan):
+            if j % 2 == 0:
+                phan[j] = _mot_ma(x)
+            elif x.startswith("`") and _mot_ma(x[1:-1]) != x[1:-1] and re.fullmatch(r"\w+", x[1:-1]):
+                phan[j] = _mot_ma(x[1:-1])
+        dong = "".join(phan)
+        if dong.startswith("|"):
+            dong = re.sub(r"(?<=\| )(%s)(?= \|)" % "|".join(MA_VIET_O), lambda m: MA_VIET_O[m[1]], dong)
+        L[k] = dong
+    return "\n".join(L)
 
 
 # ───────────────────────────── cửa ra ─────────────────────────────

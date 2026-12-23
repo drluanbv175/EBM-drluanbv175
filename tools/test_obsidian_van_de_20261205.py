@@ -504,15 +504,30 @@ def test_trang_dau_co_cach_doc_va_moi_the_ghi_bang_loi():
     _bang_chuan(L)
 
 
-def test_trang_dau_tra_nhanh_moi_chuyen_khoa_mot_doan_tien_luong_dong_rieng():
-    ds = [_v("BenhA", chuyen_khoa="Tim mạch"), _v("TienLuong_BenhA_20261101", chuyen_khoa="Tim mạch"),
+def test_trang_dau_tra_nhanh_moi_benh_mot_dong_tien_luong_gom_rieng():
+    ds = [_v("BenhA", chuyen_khoa="Tim mạch"), _v("BenhB", chuyen_khoa="Tim mạch"), _v("TienLuong_BenhA_20261101", chuyen_khoa="Tim mạch"),
           _v("AnToanThuoc_X", chuyen_khoa=VD.CANH_BAO_THUOC), _v("W", chuyen_khoa=VD.BAN_TIN)]
-    ten = {"BenhA": "Bệnh A", "TienLuong_BenhA_20261101": "Tiên lượng — Bệnh A", "AnToanThuoc_X": "Cảnh báo X", "W": "Tuần 49"}
+    ten = {"BenhA": "Bệnh A", "BenhB": "Bệnh B", "TienLuong_BenhA_20261101": "Tiên lượng — Bệnh A", "AnToanThuoc_X": "Cảnh báo X", "W": "Tuần 49"}
     t = "\n".join(VD.phan_tra_nhanh(ds, ten))
     vt = [t.index(x) for x in ("(#Cảnh%20báo%20an%20toàn%20thuốc)", "(#Tim%20mạch)", "(#Bản%20tin%20cập%20nhật%20và%20công%20cụ)")]
     assert vt == sorted(vt), "cảnh báo thuốc trước, chuyên khoa theo vần, bản tin sau cùng"
-    assert "(2): [[Bệnh A]]\n\n*Tiên lượng:* [[Tiên lượng — Bệnh A]]" in t
+    assert "### Tim mạch — tra nhanh\n\n- [[Bệnh A]]\n- [[Bệnh B]]\n- *Tiên lượng*\n    - [[Tiên lượng — Bệnh A]]\n- [Việc nên làm" in t
+    assert "[Tim mạch](#Tim%20mạch%20—%20tra%20nhanh) (3)" in t, "có dòng nhảy tới từng chuyên khoa"
+    assert max(d.count("[[") for d in t.split("\n") if d.startswith(("- ", "    - "))) == 1, "mỗi dòng một bệnh, không dồn thành đoạn"
     assert VD.MUC_TRANG_DAU.index(VD.TIEU_DE_TRA_NHANH) < VD.MUC_TRANG_DAU.index(VD.TIEU_DE_VAN_DE) < VD.MUC_TRANG_DAU.index(VD.TIEU_DE_CACH_DOC)
+
+
+@pytest.mark.parametrize("g,ra", [
+    ({"nhan": "Mức đọc nguồn", "loai": "muc_doc", "ngay": "22/12/2026", "truong": "Cơ sở phân hạng", "noi_dung": ["đọc toàn văn ngày 22/12/2026"]},
+     "*Mức đọc nguồn:* Đọc toàn văn ngày 22/12/2026"),
+    ({"nhan": "Đính chính", "loai": "dinh_chinh", "ngay": "20/12/2026", "truong": "Cách làm", "noi_dung": ["bản trước ghi 5 mg"]},
+     "*Đính chính:* Bản trước ghi 5 mg (ghi ở «Cách làm», 20/12/2026)"),
+    ({"nhan": "Đính chính", "loai": "dinh_chinh", "ngay": "", "truong": "Cách làm", "noi_dung": ["đính chính liều của bản trước"]},
+     "Đính chính liều của bản trước (ghi ở «Cách làm»)"),
+])
+def test_dong_lich_su_doc_thanh_cau_khong_lap_ngay_khong_lap_nhan(g, ra):
+    """23/12/2026: từng in «Mức đọc nguồn · 22/12/2026 · Cơ sở phân hạng — Đọc toàn văn ngày 22/12/2026»."""
+    assert VD.dong_lich_su(g) == ra
 
 
 def test_bi_danh_ngan_ma_bo_ngay_va_ten_goi_khac():
