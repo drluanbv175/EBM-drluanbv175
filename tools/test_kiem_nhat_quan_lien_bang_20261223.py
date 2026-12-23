@@ -108,6 +108,20 @@ def test_nam_doc_tu_chu_ghi_nguon_thang_va_chi_khi_chi_xet_tieu_de():
     assert nq.nam_cua_muc(_m("A", pmid="14", title="Rối loạn ám ảnh"), HO[2]) == 2014
 
 
+@pytest.mark.parametrize("ho,nguon,nam", [
+    ("ada-dai-thao-duong", "Hướng dẫn Canada 2025 về dự phòng HIV (toàn văn)", None),
+    ("ada-dai-thao-duong", "ADA 2025–2026, tiêu chuẩn chăm sóc thừa cân béo phì: thuốc điều trị béo phì ở người lớn", None),
+    ("ada-dai-thao-duong", "ADA 2025, Standards of care in overweight and obesity", None),
+    ("ada-dai-thao-duong", "ADA 2026, chương 8: béo phì và quản lý cân nặng ở người đái tháo đường", 2026),
+    ("ada-dai-thao-duong", "Standards of Care in Diabetes—2027", 2027),
+    ("gina", "ESC Angina 2024", None), ("gina", "GINA 2026", 2026),
+    ("gold", "Marigold 2024", None), ("gold", "Báo cáo GOLD 2027", 2027)])
+def test_ten_viet_tat_nam_trong_chu_khac_khong_phai_ho_do(ho, nguon, nam):
+    """23/12/2026: «Canada 2025» bị đọc thành «ADA 2025», bộ béo phì của ADA bị coi là bản cũ của bộ đái tháo đường."""
+    h = next(x for x in nq.doc_ho() if x["ma"] == ho)
+    assert nq.nam_cua_muc(_m("A", source=nguon, pmid=""), h) == nam
+
+
 def test_kho_da_dan_ban_moi_hon_so_thi_lay_ban_do_lam_moc():
     cu, _ = nq.huong_dan_cu([_m("A", source="GOLD 2027"), _m("B", source="GOLD 2028")], HO)
     assert [(x["dang_dan"], x["ban_moi"]) for x in cu] == [(2027, 2028)]
@@ -119,7 +133,7 @@ def test_so_ho_that_dung_khuon():
     pm = [p for h in ho for b in h["ban"] for p in b["pmid"] if "chi_khi" not in h]
     assert len(pm) == len(set(pm)), "một PMID nằm ở hai bản hướng dẫn"
     for h in ho:
-        for k in ("mau_tieu_de", "mau_nam", "chi_khi"):
+        for k in ("mau_tieu_de", "mau_nam", "chi_khi", "bo_khi"):
             nq.re.compile(h.get(k, ""))
 
 

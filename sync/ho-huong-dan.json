@@ -1,5 +1,5 @@
 {
- "_mo_ta": "Họ hướng dẫn có nhiều phiên bản: bản nào thay bản nào. `ban` xếp theo năm hướng dẫn (không phải năm lên PubMed); nội dung đã đối chiếu tiêu đề gốc PubMed ngày 23/12/2026. `mau_nam` đọc năm từ chữ ghi nguồn (báo cáo hằng năm không có PMID). `chi_khi` giới hạn họ vào mục nói đúng vấn đề đó. `truy_van` và `mau_tieu_de` dùng cho lượt hỏi PubMed xem đã có bản mới hơn chưa. Máy chỉ BÁO; đổi nguồn hay quyết định của mục là việc của bác sĩ.",
+ "_mo_ta": "Họ hướng dẫn có nhiều phiên bản: bản nào thay bản nào. `ban` xếp theo năm hướng dẫn (không phải năm lên PubMed); nội dung đã đối chiếu tiêu đề gốc PubMed ngày 23/12/2026. `mau_nam` đọc năm từ chữ ghi nguồn (báo cáo hằng năm không có PMID). `chi_khi` giới hạn họ vào mục nói đúng vấn đề đó. `bo_khi` loại nguồn cùng tổ chức nhưng là bộ hướng dẫn khác (xét chữ ghi nguồn). `truy_van` và `mau_tieu_de` dùng cho lượt hỏi PubMed xem đã có bản mới hơn chưa. Máy chỉ BÁO; đổi nguồn hay quyết định của mục là việc của bác sĩ.",
  "_kiem_ngay": "2026-12-23",
  "ho": [
   {
@@ -458,7 +458,8 @@
    ],
    "truy_van": "\"Standards of Care in Diabetes\"[ti]",
    "mau_tieu_de": "standards of care in diabetes",
-   "mau_nam": "(?:Standards of Care(?: in Diabetes)?[ ,–—-]{1,3}|ADA[ ,–—-]{1,3})(20[2-3]\\d)"
+   "mau_nam": "(?<!\\w)(?:Standards of Care(?: in Diabetes)?[ ,–—-]{1,3}|ADA[ ,–—-]{1,3})(20[2-3]\\d)",
+   "bo_khi": "overweight and obesity|chăm sóc thừa cân"
   },
   {
    "ma": "gold",
@@ -471,7 +472,7 @@
    ],
    "truy_van": "\"Global Initiative for Chronic Obstructive Lung Disease\"[ti] AND report[ti]",
    "mau_tieu_de": "GOLD.*(report|executive summary)",
-   "mau_nam": "GOLD(?: Report)?[ ,–—-]{1,3}(20[2-3]\\d)"
+   "mau_nam": "(?<!\\w)GOLD(?: Report)?[ ,–—-]{1,3}(20[2-3]\\d)"
   },
   {
    "ma": "gina",
@@ -488,7 +489,7 @@
    ],
    "truy_van": "GINA[ti] AND (report[ti] OR strategy[ti]) AND asthma[ti]",
    "mau_tieu_de": "GINA.*(report|strategy)",
-   "mau_nam": "GINA(?: Strategy)?(?: Report)?[ ,–—-]{1,3}(20[2-3]\\d)"
+   "mau_nam": "(?<!\\w)GINA(?: Strategy)?(?: Report)?[ ,–—-]{1,3}(20[2-3]\\d)"
   },
   {
    "ma": "eular-viem-khop-dang-thap",

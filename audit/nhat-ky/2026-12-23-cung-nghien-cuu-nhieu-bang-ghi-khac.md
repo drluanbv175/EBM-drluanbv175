@@ -20,4 +20,8 @@ bản nào»; ghép theo độ giống tiêu đề thử trên kho cho 91 cặp,
 - Lời duyệt «không phải mâu thuẫn» của một chủ đề không được phủ bảng ngoài chủ đề đó.
 - PMID nhớ từ trí nhớ sai một bài (22890468 là KDIGO tổn thương thận cấp, không phải KDIGO thiếu máu): mọi PMID của sổ đều phải đối chiếu tiêu đề gốc.
 
-**Kiểm.** 39 test; 21 đột biến đều đỏ đúng chỗ (20 ở test, 1 ở BH200).
+- Tên viết tắt nằm trong chữ khác: «Canada 2025» bị đọc thành «ADA 2025», «Angina 2024» có thể thành «GINA». Mẫu nay đòi ranh giới từ.
+- Một tổ chức có hai bộ hướng dẫn: tiêu chuẩn béo phì của ADA không phải bản cũ của tiêu chuẩn đái tháo đường (khoá `bo_khi`).
+  Hai lỗi này làm 8 trong 10 mục của hai bảng mới bị báo nhầm; hai mục còn lại đúng là dẫn chương 8 bản 2026.
+
+**Kiểm.** 48 test; 28 đột biến đều đỏ đúng chỗ (27 ở test, 1 ở BH200).
