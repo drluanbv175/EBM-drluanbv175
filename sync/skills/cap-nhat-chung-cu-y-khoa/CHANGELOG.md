@@ -8,7 +8,7 @@ Bước 6 trước đây chỉ nhắc «chi phí, BHYT, phác đồ Bộ Y tế�
 
 Lượt mở 16.383 chữ viết tắt trên 169 bảng ngày 23/12 làm sai nghĩa 90 ô vì chỉ nhìn chữ. Thêm khối «Sửa chữ trên từ hai bảng trở lên»: dùng `tools/thay_chu_hang_loat.py` (chạy khô, đọc ngữ cảnh, ghi theo mã kế hoạch, có hoàn tác), không dùng `sed` hay kịch bản tự viết. Công cụ ở repo, không nằm trong skill.
 
-## v1.68.0 — 2026-12-23 (một nghiên cứu, một cách ghi; hướng dẫn phải là bản mới nhất — BH200)
+## v1.68.0 — 2026-12-23 (một nghiên cứu, một cách ghi; hướng dẫn phải là bản mới nhất — BH204)
 
 46 nghiên cứu đang được các bảng khác chủ đề ghi khác mức hoặc khác quyết định, 6 mục còn dẫn hướng dẫn đã có bản mới. Thêm mục 6 vào Bước 2: trước khi soạn mục trên một PMID thì xem kho đã ghi gì (`tools/kiem_nhat_quan_lien_bang.py --ho-so <PMID>`), và cách xử lý ba loại dòng của bước ④-sexies. Công cụ ở repo, công cụ của skill không đổi.
 

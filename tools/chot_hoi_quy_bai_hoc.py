@@ -7931,7 +7931,7 @@ def bh196_bang_chung_cu_doc_phai_hieu():
     return True, "7 loại câu sai/trống đều bị bắt · bảng lành im · bộ năm dừng mã 3 trước khi sinh tệp"
 
 
-def bh200_cung_nghien_cuu_nhieu_bang():
+def bh204_cung_nghien_cuu_nhieu_bang():
     """23/12 — rà tay thấy 44 nghiên cứu bị các bảng khác chủ đề ghi khác mức hoặc khác quyết định, và mục còn dẫn hướng dẫn cũ dù bảng khác đã
     có bản mới; `dang_ky_chu_de` chỉ so trong cùng chủ đề nên không thấy. Kiểm HÀNH VI trên kho tạm: lệch phải báo, giống nhau phải im, lời
     duyệt chỉ phủ đúng chủ đề, «chưa có bản thay thế» không che được bản mới, bài bàn luận không bị tính là hướng dẫn mới, kho trống ⇒ mã 2."""
@@ -7940,7 +7940,7 @@ def bh200_cung_nghien_cuu_nhieu_bang():
     import io as _io
     import json as _j
     import tempfile as _t
-    nq = _nap(REPO / "tools/kiem_nhat_quan_lien_bang.py", "_bh200_nq")
+    nq = _nap(REPO / "tools/kiem_nhat_quan_lien_bang.py", "_bh204_nq")
 
     def muc(bang, **kw):
         return {"id": "ITEM-01", "title": "Thử nghiệm A", "decision": "apply", "gradeLevel": "high", "design": "RCT", "pmid": "111", "doi": "",
@@ -13561,8 +13561,8 @@ BAI_HOC = [
     ("BH195", "23/12", "Tên tệp tiếng Việt mà OneDrive trên Mac nhầm là một («loãng»/«lớn», «Thuốc»/«Thừa») phải được tách khi đặt tên, và hai tệp "
      "dễ nhầm không cùng lên một mẻ — nếu không OneDrive ngừng đồng bộ", bh195_ten_tep_onedrive_nham),
     ("BH196", "23/12", "Bảng chứng cứ đọc phải HIỂU: nhãn «[CẦN …]» thay chỗ kết quả, câu «trên 1.000 người» ngược thêm/bớt, trỏ mục không có, mất hàng «Lợi ích/Tác hại» vì sai tên ô ⇒ bộ năm dừng mã 3 trước khi sinh tệp (rà 183 bảng 23/12)", bh196_bang_chung_cu_doc_phai_hieu),
-    ("BH200", "23/12", "Cùng một nghiên cứu mà các bảng khác chủ đề ghi khác mức hoặc khác quyết định (46 nghiên cứu ngày 23/12), mục còn dẫn hướng dẫn cũ, "
-     "bản hướng dẫn mới trên PubMed: máy tự dò mỗi phiên, bộ năm và hòm việc đều nói; chỉ báo, không đổi mức hay quyết định", bh200_cung_nghien_cuu_nhieu_bang),
+    ("BH204", "23/12", "Cùng một nghiên cứu mà các bảng khác chủ đề ghi khác mức hoặc khác quyết định (46 nghiên cứu ngày 23/12), mục còn dẫn hướng dẫn cũ, "
+     "bản hướng dẫn mới trên PubMed: máy tự dò mỗi phiên, bộ năm và hòm việc đều nói; chỉ báo, không đổi mức hay quyết định", bh204_cung_nghien_cuu_nhieu_bang),
     ("BH201", "23/12", "Thay chữ hàng loạt chỉ nhìn chữ làm sai nghĩa 90 ô trên 35 bảng mà mọi cổng vẫn xanh: rơi «không», đổi số, đảo chiều, «GLP-1 RA» "
                        "thành tên bệnh ⇒ công cụ thay chữ dừng cả lượt, không ghi tệp nào", bh201_thay_chu_hang_loat_co_so_nghia),
     ("BH202", "23/12", "Tra điểm khám phải nói thuốc có được quỹ bảo hiểm y tế trả ở tuyến nào và Bộ Y tế có hướng dẫn nào cho bệnh đó, kèm ngày kiểm hiệu lực; "
