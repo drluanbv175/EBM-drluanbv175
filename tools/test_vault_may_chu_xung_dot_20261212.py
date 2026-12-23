@@ -273,14 +273,20 @@ def test_xung_dot_duoc_liet_ke_o_khong_xuat_khong_bi_xoa_va_chay_lai_khong_doi(t
     noi_dung_xd = {p: (vault / p).read_bytes() for p in (".obsidian/workspace-Máy B.json", "Ghi chú của tôi/Ý tưởng 2.md",
                                                           "Ghi chú của tôi/Ý tưởng (1).md")}
     assert X.chay(_args(vault, goc, ap_dung=True, im=True), BAY_GIO, _cong_ok) == 0
-    trang = (vault / X.THU_MUC_CHI_MUC / "Không xuất.md").read_text(encoding="utf-8")
+    # 23/12/2026: OneDrive trên Mac nhầm «Không xuất.md» với «Khoảng trống và đề xuất nghiên cứu.md» ⇒ vault MỚI trong OneDrive chỉ nhận
+    # một tệp ở lượt đầu, tệp kia chờ đủ `CHO_TACH_GIO` giờ rồi lượt sau tạo.
+    khong_xuat = vault / X.THU_MUC_CHI_MUC / "Không xuất.md"
+    assert not khong_xuat.exists() and (vault / X.THU_MUC_CHI_MUC / "Khoảng trống và đề xuất nghiên cứu.md").exists()
+    sau = BAY_GIO + dt.timedelta(hours=X.CHO_TACH_GIO)
+    assert X.chay(_args(vault, goc, ap_dung=True, im=True), sau, _cong_ok) == 0
+    trang = khong_xuat.read_text(encoding="utf-8")
     assert "Bản xung đột OneDrive" in trang
     for p in noi_dung_xd:
         assert "`%s`" % p in trang
         assert (vault / p).read_bytes() == noi_dung_xd[p], "bản xung đột KHÔNG bị xoá/đổi"
     # chạy lại cùng đầu vào ⇒ 0 tệp đổi (KN-11)
     truoc = _chup(vault)
-    assert X.chay(_args(vault, goc, ap_dung=True, im=True), BAY_GIO, _cong_ok) == 0
+    assert X.chay(_args(vault, goc, ap_dung=True, im=True), sau, _cong_ok) == 0
     assert _chup(vault) == truoc
 
 
