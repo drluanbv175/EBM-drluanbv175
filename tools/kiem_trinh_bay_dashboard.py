@@ -1,0 +1,301 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Chốt TRÌNH BÀY của dashboard chứng cứ: người khám đọc vào phải hiểu ngay đang nói gì (BH196, 23/12/2026).
+
+Lời bác sĩ 23/12/2026: «Phải giải quyết vấn đề chứ không để cần nguồn bổ sung», «Với cách trình bày vấn đề này sẽ không hiểu được chứng
+cứ đó, không thể hiểu là đang trình bày gì và khi đọc vào thì thông tin rất mù mờ».
+
+VÌ SAO CÓ. Cổng `verify_dashboard.py` kiểm nguồn, định danh, mức chứng cứ; không cổng nào đọc CHỮ. Rà 183 bảng hiện hành 23/12/2026 thấy:
+nhãn «[CẦN …]» để trống chỗ kết quả, câu «trên 1.000 người» ghi ngược «thêm/bớt» ở 21 mục, ký tự `u003c` trần, chữ nội bộ của máy
+(`effectText`, «làn Chrome», «(apply)») nằm giữa câu cho người đọc, ô việc cần làm chỉ chép lại kết quả nghiên cứu, ba bảng mất hẳn hàng
+«Lợi ích» và «Tác hại» vì sai tên ô, và 31 bảng có câu «Mạnh cho …» mà màn hình chỉ hiện «Có điều kiện».
+
+HAI MỨC, đo trên mọi bảng hiện hành trước khi đặt mức:
+  LỖI (mã 3, bộ năm KHÔNG xuất) — câu sai hoặc trống, không cách đọc nào ra ý đúng:
+    T1 nhãn thiếu nguồn còn để lại    T2 ký tự hỏng              T3 câu trên 1.000 người sai chiều hoặc sai hiệu số
+    T4 trỏ tới mục không có trong bảng  T5 mục không có kết quả nào   T6 ô hiệu số sai cấu trúc
+    T7 khối cân nhắc lợi–hại đặt sai tên ô nên màn hình để trống «Lợi ích», «Tác hại»
+  CẢNH BÁO (mã 1, vẫn xuất) — đọc khó hoặc chưa đủ:
+    C1 chữ nội bộ của máy   C2 ghi «chưa đọc toàn văn» dù kho đã có   C3 tiêu đề quá dài hoặc VIẾT HOA   C4 ô việc cần làm chỉ chép kết quả
+    C5 ngoặc lệch           C6 mục «Áp dụng ngay» thiếu ô an toàn     C7 độ mạnh khuyến cáo viết thành câu (màn hình chỉ hiện «Có điều kiện»)
+
+KHÔNG đọc: danh mục tài liệu tham khảo, chiến lược tìm, nhật ký biên soạn (giữ nguyên văn). Nhật ký lượt tìm ở thẻ «Chuẩn & chất lượng»
+(`currency`, `sourceVerification`, `gates`, `appraisal`) là hồ sơ truy vết ⇒ chỉ soát T1–T3, không soát chữ nội bộ. KHÔNG đổi chữ nào, KHÔNG phán đúng sai y khoa.
+Mã thoát: 0 đạt · 1 chỉ có cảnh báo · 3 có lỗi · 2 KHÔNG ĐO ĐƯỢC. Cần bác sĩ kiểm chứng.
+"""
+from __future__ import annotations
+
+import argparse
+import importlib.util
+import json
+import re
+import sys
+from pathlib import Path
+from typing import Any, Callable, Iterator
+
+for _s in (sys.stdout, sys.stderr):
+    try:
+        _s.reconfigure(encoding="utf-8")
+    except (AttributeError, ValueError):
+        pass
+
+REPO = Path(__file__).resolve().parents[1]
+
+DAI_TIEU_DE = 185                 # ký tự; dài hơn thì bảng chứng cứ gãy thành quá ba dòng
+DAI_DO_MANH = 40                  # `etd.strength` là mã máy (strong/conditional); dài hơn là đã viết thành câu
+
+# Ô chữ của một mục mà người đọc thấy trên bảng, bản đọc, Word hay Obsidian.
+O_MUC = ("title", "effectText", "action", "safety", "monitoring", "vn", "population", "flag", "gradeSource", "gradeBy", "source", "dateVersion")
+# Nhánh giữ nguyên văn hoặc chỉ máy đọc ⇒ không soát chữ.
+BO_NHANH = ("meta.nhatKyBienSoan", "standards.searchStrategy", "standards.searchSources", "standards.recordCounts",
+            "standards.provenanceUnknownLyDo", "standards.references", "standards.verificationTool", "standards.lastVerified")
+NHANH_TRUY_VET = ("standards.currency", "standards.sourceVerification", "standards.gates", "standards.appraisal")
+BO_O_MUC = ("references", "critical_appraisal", "pmid", "doi", "url", "id", "groups", "design", "decision", "gradeLevel", "normativeBasis",
+            "appraisalCompleteness", "frameLabels", "haGhiChu")
+
+RE_NHAN_THIEU = re.compile(r"\[\s*CẦN (?!XÁC NHẬN|BÁC SĨ)[^\]]*\]?")
+RE_HONG = re.compile(r"(?<!\\)\bu00(?:3[ce]|26|a0)|\bundefined\b|\bNaN\b|\[object Object\]|&(?:lt|gt|amp|nbsp);|\ufffd")
+RE_MAY = re.compile(
+    r"_20\d{6}|làn (?:trình duyệt|Chrome)|qua Chrome|Unpaywall|effectText|gradeLevel|normativeBasis|toan_van_oa|\besummary\b|\bdoctrine\b|"
+    r"ĐẶT CẠNH|CỦNG CỐ —|phân xử|Tuyệt đối \(máy|\((?:apply|consider|notyet)\b|«(?:apply|consider|notyet)»|mục (?:apply|consider|notyet)\b|"
+    r"\b(?:apply|consider|notyet)/|'(?:high|mod|low|vlow|na)'|\bdecision (?=[«gknt])|quyết-định-đã-duyệt")
+RE_CHUA_DOC = re.compile(r"(?i)chưa đọc (?:được )?toàn văn|chỉ (?:mới )?đọc (?:được )?tóm tắt|chờ toàn văn|chưa có toàn văn")
+RE_CHEP_KET_QUA = re.compile(r"\s*(?:Kết cục|Giảm \d|HR\b|RR\b|OR\b|SMD\b|Tỷ lệ|Tử vong|So với|Nhóm )")
+RE_MUC = re.compile(r"\bITEM-(\d+)")
+# Câu đang nói tới mục của một bảng KHÁC (đứng trước mã mục), hoặc nói rõ mục đó không còn trong bảng (quanh mã mục).
+RE_BANG_KHAC = re.compile(r"(?i:\b(?:gói|dashboard)\s+(?!này))|\b[Bb]ảng (?:đó|«|[A-ZĐ])|\b[A-Z]\w*(?:_[A-Z]|[a-z][A-Z])\w*")
+
+_SO = r"\d[\d.]*(?:,\d+)?"
+RE_1000 = re.compile(
+    r"Tính trên 1\.000 người[^:]*: (?P<a>" + _SO + r") ở nhóm .+? so với (?P<b>" + _SO + r") ở nhóm .+?, tức (?P<chieu>bớt|thêm) (?P<n>" + _SO +
+    r") người(?: đạt kết cục)?(?: \(khoảng tin cậy 95%: (?P<ktc>[^)]*)\))?")
+RE_KTC_MOT = re.compile(r"(?P<c>bớt|thêm) (?P<x>" + _SO + r") đến (?P<y>" + _SO + r")$")
+RE_KTC_HAI = re.compile(r"từ (?:(?P<c1>bớt|thêm) )?(?P<x>" + _SO + r") đến (?:(?P<c2>bớt|thêm) )?(?P<y>" + _SO + r")$")
+
+
+def _nap(ten: str, ten_mod: str):
+    sp = importlib.util.spec_from_file_location(ten_mod, REPO / "tools" / ten)
+    mod = importlib.util.module_from_spec(sp)
+    sp.loader.exec_module(mod)
+    return mod
+
+
+def so(chu: str) -> float:
+    """«1.234,5» ⇒ 1234.5 (dấu chấm ngăn nghìn, dấu phẩy thập phân)."""
+    return float(chu.rstrip(".").replace(".", "").replace(",", "."))
+
+
+def di(o: Any, duong: str = "") -> Iterator[tuple[str, str]]:
+    """Mọi chuỗi chữ trong `o` kèm đường dẫn dấu chấm."""
+    if isinstance(o, dict):
+        for k, v in o.items():
+            yield from di(v, f"{duong}.{k}".lstrip("."))
+    elif isinstance(o, list):
+        for v in o:
+            yield from di(v, duong)
+    elif isinstance(o, str):
+        yield duong, o
+
+
+def cac_o(data: dict) -> Iterator[tuple[str, str, str]]:
+    """(mã mục hoặc «chung», tên ô, chữ) cho mọi ô người đọc thấy."""
+    for it in data.get("items") or []:
+        for k, v in it.items():
+            if k in BO_O_MUC:
+                continue
+            for d, s in di(v, k):
+                yield str(it.get("id") or "?"), d, s
+    chung = {k: v for k, v in data.items() if k != "items"}
+    for d, s in di(chung):
+        if not d.startswith(BO_NHANH):
+            yield "chung", d, s
+
+
+def doan(s: str, dau: int, cuoi: int, le: int = 45) -> str:
+    return re.sub(r"\s+", " ", s[max(0, dau - le):cuoi + le]).strip()
+
+
+def loi_1000(s: str) -> list[str]:
+    """Câu «Tính trên 1.000 người» phải tự khớp: chiều theo hai con số, hiệu đúng, khoảng tin cậy cùng thước và chứa hiệu."""
+    ra = []
+    for m in RE_1000.finditer(s):
+        a, b, n = so(m["a"]), so(m["b"]), so(m["n"])
+        dau = -1 if m["chieu"] == "bớt" else 1
+        if a != b and (a < b) != (dau < 0):
+            ra.append(f"{m['a']} so với {m['b']} mà ghi «{m['chieu']}»")
+        elif abs(abs(a - b) - n) > max(1.0, 0.06 * max(a, b)):
+            ra.append(f"{m['a']} so với {m['b']} mà ghi {m['chieu']} {m['n']}")
+        if not m["ktc"]:
+            continue
+        k1, k2 = RE_KTC_MOT.match(m["ktc"]), RE_KTC_HAI.match(m["ktc"])
+        if k1:
+            d = -1 if k1["c"] == "bớt" else 1
+            lo, hi = sorted((d * so(k1["x"]), d * so(k1["y"])))
+        elif k2:
+            ch = {"bớt": -1, "thêm": 1, None: 0}
+            lo, hi = sorted((ch[k2["c1"]] * so(k2["x"]), ch[k2["c2"]] * so(k2["y"])))
+        elif re.match(_SO + " đến " + _SO + "$", m["ktc"]):
+            x, y = (so(t) for t in m["ktc"].split(" đến "))
+            lo, hi = sorted((dau * x, dau * y))
+        else:
+            continue
+        lech = max(1.0, 0.06 * max(a, b))
+        if not lo - lech <= dau * n <= hi + lech:
+            ra.append(f"{m['chieu']} {m['n']} nằm ngoài khoảng tin cậy «{m['ktc']}»")
+    return ra
+
+
+def loi_hieu_so(it: dict) -> str | None:
+    """Ô hiệu số sai cấu trúc nên bảng vẽ ra «[object Object]» hoặc một con số không biết là gì."""
+    e = it.get("effect")
+    if e is None:
+        return None
+    if not isinstance(e, dict):
+        return "effect không phải một đối tượng"
+    if any(isinstance(v, (dict, list)) for v in e.values()):
+        return "effect chứa đối tượng lồng nhau"
+    if e.get("hr") not in (None, "") and not str(e.get("measure") or "").strip():
+        return "có số mà không ghi thước đo (HR, RR, OR…)"
+    return None
+
+
+def co_ket_qua(it: dict) -> bool:
+    e = it.get("effect")
+    return bool(str(it.get("effectText") or "").strip()) or (isinstance(e, dict) and e.get("hr") not in (None, ""))
+
+
+def ngoac_lech(s: str) -> bool:
+    return any(s.count(a) != s.count(b) for a, b in (("(", ")"), ("«", "»"), ("[", "]")))
+
+
+def viet_hoa(s: str) -> bool:
+    tu = [t for t in re.findall(r"[^\W\d_]{2,}", s)]
+    hoa = [t for t in tu if t.isupper()]
+    return len(tu) >= 4 and len(hoa) > 0.6 * len(tu)
+
+
+def _noi_ro(s: str, m: re.Match) -> bool:
+    """Quanh mã mục có nói rõ mục đã bị loại, hoặc ngay sau mã ghi «… dashboard X»."""
+    return bool(re.search(r"(?:đã |bị )loại|bản cũ", s[max(0, m.start() - 90):m.end() + 90])
+                or re.match(r"\s*(?:của |ở )?(?:gói|dashboard|bảng «)", s[m.end():]))
+
+
+def kiem(data: dict, *, co_toan_van: Callable[[str], bool] | None = None) -> dict:
+    """{'loi': [(mã, mục, ô, đoạn)], 'canh_bao': [...]}. Hàm thuần; `co_toan_van(pmid)` là hàm của cổng, None ⇒ không đo C2."""
+    loi: list[tuple[str, str, str, str]] = []
+    cb: list[tuple[str, str, str, str]] = []
+    muc = [i for i in (data.get("items") or []) if isinstance(i, dict)]
+    co = {str(i.get("id")) for i in muc}
+    for ma, o, s in cac_o(data):
+        for m in RE_NHAN_THIEU.finditer(s):
+            loi.append(("T1", ma, o, doan(s, *m.span())))
+        for m in RE_HONG.finditer(s):
+            loi.append(("T2", ma, o, doan(s, *m.span())))
+        for t in loi_1000(s):
+            loi.append(("T3", ma, o, t))
+        if o.startswith(NHANH_TRUY_VET):
+            continue
+        for m in RE_MUC.finditer(s):
+            if m.group(0) not in co and not RE_BANG_KHAC.search(s[:m.start()]) and not _noi_ro(s, m):
+                loi.append(("T4", ma, o, doan(s, *m.span())))
+        for m in RE_MAY.finditer(s):
+            cb.append(("C1", ma, o, doan(s, *m.span())))
+        if ngoac_lech(s):
+            cb.append(("C5", ma, o, doan(s, 0, 40)))
+    for it in muc:
+        ma = str(it.get("id") or "?")
+        if not co_ket_qua(it):
+            loi.append(("T5", ma, "effectText", str(it.get("title") or "")[:80]))
+        h = loi_hieu_so(it)
+        if h:
+            loi.append(("T6", ma, "effect", h))
+        td = str(it.get("title") or "")
+        if len(td) > DAI_TIEU_DE or viet_hoa(td):
+            cb.append(("C3", ma, "title", f"{len(td)} ký tự: {td[:70]}"))
+        if RE_CHEP_KET_QUA.match(str(it.get("action") or "")):
+            cb.append(("C4", ma, "action", str(it["action"])[:90]))
+        if it.get("decision") == "apply" and not str(it.get("safety") or "").strip():
+            cb.append(("C6", ma, "safety", td[:80]))
+        pmid = str(it.get("pmid") or "").strip()
+        if co_toan_van and re.fullmatch(r"\d{1,9}", pmid):
+            for o in O_MUC:
+                m = RE_CHUA_DOC.search(str(it.get(o) or ""))
+                if m and co_toan_van(pmid):
+                    cb.append(("C2", ma, o, doan(str(it[o]), *m.span())))
+    etd = data.get("etd")
+    if isinstance(etd, dict):
+        if len(str(etd.get("strength") or "")) > DAI_DO_MANH:
+            cb.append(("C7", "chung", "etd.strength", str(etd["strength"])[:90]))
+        thieu = [o for o in ("desirable", "undesirable") if not str(etd.get(o) or "").strip()]
+        if thieu:
+            loi.append(("T7", "chung", "etd", "không có «%s»; các ô đang có: %s" % (", ".join(thieu), ", ".join(sorted(etd)))))
+    return {"loi": loi, "canh_bao": cb}
+
+
+CACH_SUA = {
+    "T1": "tìm nguồn rồi điền kết quả; không có thì nói thẳng chứng cứ còn thiếu điều gì",
+    "T2": "sửa ký tự hỏng về chữ thật",
+    "T3": "tính lại từ hai tỷ lệ của bài, viết «bớt» khi nhóm can thiệp ít hơn",
+    "T4": "sửa số mục, hoặc ghi rõ tên bảng khi trỏ sang bảng khác",
+    "T5": "ghi kết quả chính của nguồn vào `effectText`",
+    "T6": "để `effect` chỉ gồm thước đo, số và hai cận; phần còn lại vào `effectText`",
+    "T7": "đổi tên ô thành `desirable`, `undesirable`",
+    "C1": "thay bằng lời người khám hiểu", "C2": "đọc toàn văn trong kho rồi viết lại câu", "C3": "viết gọn, bỏ chữ hoa",
+    "C4": "viết việc cần làm: làm gì, cho ai, theo dõi gì", "C5": "đóng ngoặc", "C6": "ghi hại chính, chống chỉ định, điều phải theo dõi",
+    "C7": "để `strong` hoặc `conditional`, phần giải thích chuyển vào `recommendation`",
+}
+
+
+def in_bao_cao(ten: str, kq: dict, *, toi_da: int = 6) -> None:
+    print(f"Chốt trình bày — {ten}")
+    for nhom, dau in (("loi", "🔴"), ("canh_bao", "🟠")):
+        theo: dict[str, list] = {}
+        for d in kq[nhom]:
+            theo.setdefault(d[0], []).append(d)
+        for ma in sorted(theo):
+            print(f"  {dau} {ma} · {len(theo[ma])} chỗ — {CACH_SUA[ma]}")
+            for _, muc, o, t in theo[ma][:toi_da]:
+                print(f"      [{muc}] {o}: {t}")
+            if len(theo[ma]) > toi_da:
+                print(f"      … còn {len(theo[ma]) - toi_da} chỗ (thêm --het để xem đủ)")
+    print(f"Tổng: {len(kq['loi'])} lỗi · {len(kq['canh_bao'])} cảnh báo. Cần bác sĩ kiểm chứng.")
+
+
+def ma_thoat(kq: dict) -> int:
+    return 3 if kq["loi"] else 1 if kq["canh_bao"] else 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description="Chốt trình bày của dashboard chứng cứ")
+    ap.add_argument("dashboard", nargs="+", help="WebDashboard_*.html (một hoặc nhiều)")
+    ap.add_argument("--kho", help="kho toàn văn (mặc định: toan_van_oa cạnh dashboard)")
+    ap.add_argument("--json", action="store_true")
+    ap.add_argument("--het", action="store_true", help="in mọi chỗ, không rút gọn")
+    a = ap.parse_args(argv)
+    kmn = _nap("kiem_moi_nhat_toan_van.py", "_kmn_tb")
+    vd = kmn._nap("verify_dashboard.py", "_vd_tb")
+    ham = getattr(vd, "co_toan_van_trong_kho", None) if vd is not None else None
+    ma, ra = 0, {}
+    for t in a.dashboard:
+        dash = Path(t)
+        data = kmn.doc_data(dash) if dash.is_file() else None
+        if not isinstance(data, dict) or not data.get("items"):
+            print(f"⚪ Không đọc được khối DATA của {dash.name} — KHÔNG ĐO ĐƯỢC (không phải đạt).")
+            ma = max(ma, 2)
+            continue
+        kho = Path(a.kho) if a.kho else dash.parent / "toan_van_oa"
+        co = (lambda p, k=kho: ham(p, k)) if ham and kho.is_dir() else None
+        kq = kiem(data, co_toan_van=co)
+        ra[dash.name] = kq
+        ma = max(ma, ma_thoat(kq))
+        if not a.json:
+            in_bao_cao(dash.name, kq, toi_da=10**6 if a.het else 6)
+            if co is None:
+                print("  ⚪ C2 không đo được (không có kho toàn văn cạnh bảng).")
+    if a.json:
+        print(json.dumps(ra, ensure_ascii=False, indent=1))
+    return ma
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -111,7 +111,9 @@ TEN_MIEN_ROBINS = {"D1": "Nhiễu", "D2": "Phân loại can thiệp", "D3": "Ch�
 TEN_MUC_ROBINS = {"l": "nguy cơ thấp", "lc": "nguy cơ thấp (trừ quan ngại về nhiễu chưa kiểm soát)",
                   "m": "nguy cơ trung bình", "s": "nguy cơ nghiêm trọng", "c": "nguy cơ nguy kịch"}
 _BAC_ROBINS = {"l": 0, "lc": 0, "m": 1, "s": 2, "c": 3}
-NHAN_TUYET_DOI = "Tuyệt đối (máy trích từ toàn văn qua Claude API %s, %s; số do Python tính, chưa qua người kiểm): "
+# Câu cho người đang khám đứng trước, lời khai nguồn gốc đứng sau (23/12/2026: nhãn «Tuyệt đối (máy trích từ toàn văn qua Claude API …)» ở đầu câu
+# làm bác sĩ không biết câu nói về cái gì). Mô hình và ngày nằm ở `flag` và `critical_appraisal`.
+NHAN_MAY_TINH = " (Máy tính từ số liệu trong bài, chưa qua người kiểm.)"
 KHOA_ETD = ("problem", "desirable", "undesirable", "certainty", "values", "balance", "resources", "equity",
             "acceptability", "feasibility", "recommendation", "strength")
 DO_MANH_ETD = ("strong", "conditional")
@@ -123,8 +125,7 @@ LA_OVERVIEW = re.compile(r"overviews? of (?:(?:systematic|cochrane|meta-analys\w
                          r"reviews? of (?:systematic )?reviews|tổng quan (?:hệ thống )?(?:các|của các) tổng quan", re.I)
 # Cụm cho thấy văn bản TỰ GỌI là tiêu chuẩn phân loại / định nghĩa (đòi khi nhãn mới thuộc họ phân loại chính thức).
 LA_PHAN_LOAI = re.compile(r"classification|classify|definition|define[ds]?\b|nomenclature|phân loại|định nghĩa|danh pháp", re.I)
-NHAN_ETD = (" (Dự thảo EtD do máy lập trong phiên ngày %s từ dữ liệu của dashboard này — đánh giá vận hành, cần bác sĩ "
-            "duyệt.)")
+NHAN_ETD = " (Khối này do máy lập ngày %s từ các mục của bảng này, chưa qua người kiểm, cần bác sĩ duyệt.)"
 
 # Từ khoá chọn đoạn theo miền của từng công cụ (chỉ để chọn đoạn cho phiên đọc — KHÔNG dùng để phán).
 TU_KHOA = {
@@ -348,21 +349,26 @@ def tinh_tuyet_doi(k: dict, van_ban_chuan: str) -> tuple[dict | None, list[str]]
     return ra, []
 
 
-def chu_tuyet_doi(k: dict, tinh: dict, ngay: str) -> str:
-    """Câu hiệu số tuyệt đối nối vào `effectText` — tách rõ là MÁY TÍNH từ toàn văn (nhận diện «tuyệt đối» của bảng đo)."""
-    dau = "Tuyệt đối (máy tính từ tỷ lệ thô trong toàn văn, %s): %s %s%% so với %s%%" % (
-        ngay, str(k.get("ket_cuc") or "kết cục chính").strip(), vn(tinh["ty_le_can_thiep_pct"]),
-        vn(tinh["ty_le_chung_pct"]))
+def chu_tuyet_doi(k: dict, tinh: dict) -> str:
+    """Câu hiệu số tuyệt đối nối vào `effectText` (nhận diện được ở bảng đo): so hai nhóm, chênh bao nhiêu, NNT/NNH nghĩa là gì, rồi mới khai
+    là máy tính. Kết cục ở đây là biến cố XẤU (`tinh_tuyet_doi` lấy nhóm chứng trừ nhóm can thiệp)."""
+    ten = str(k.get("ket_cuc") or "kết cục chính").strip()
+    cau = "%s: %s%% so với %s%%" % (ten[:1].upper() + ten[1:], vn(tinh["ty_le_can_thiep_pct"]), vn(tinh["ty_le_chung_pct"]))
     if k.get("thoi_gian"):
-        dau += " sau %s" % str(k["thoi_gian"]).strip()
-    dau += " — ARR %s điểm %%" % vn(tinh["arr_diem_pct"])
+        cau += " sau %s" % str(k["thoi_gian"]).strip()
+    cau += ", chênh %s điểm phần trăm" % vn(abs(tinh["arr_diem_pct"]))
     if "nnt" in tinh:
-        dau += "; NNT %d" % tinh["nnt"]
+        cau += "; NNT %d, nghĩa là điều trị khoảng %d người để tránh cho một người" % (tinh["nnt"], tinh["nnt"])
     elif "nnh" in tinh:
-        dau += "; NNH %d" % tinh["nnh"]
+        cau += "; NNH %d, nghĩa là cứ khoảng %d người dùng thì thêm một người gặp" % (tinh["nnh"], tinh["nnh"])
     if k.get("vi_tri"):
-        dau += " (%s)" % str(k["vi_tri"]).strip()
-    return dau
+        cau += " (%s)" % str(k["vi_tri"]).strip()
+    return cau + "." + NHAN_MAY_TINH
+
+
+def _noi_cau(cu: str, moi: str) -> str:
+    """Nối câu mới vào chữ sẵn có của mục thành câu riêng."""
+    return moi if not cu else cu + (" " if cu[-1] in ".!?)" else ". ") + moi
 
 
 # ───────────────────────── xếp hạng theo thuật toán công bố ─────────────────────────
@@ -986,9 +992,11 @@ def doi_cho_muc(it: dict, dv: dict, kq: dict, ngay_vn: str, co_toan_van: bool, n
     doi: dict = {}
     if cc == "tuyet_doi":
         cu = str(it.get("effectText") or "").strip()
-        moi = NHAN_TUYET_DOI % (str(dv.get("model") or "").strip() or "?", ngay_vn) + " ".join(tinh.get("cau") or [])
-        doi["effectText"] = (cu + " · " + moi) if cu else moi
+        moi = " ".join(tinh.get("cau") or []) + NHAN_MAY_TINH
+        doi["effectText"] = _noi_cau(cu, moi)
         nhan = nhan_flag % ngay_vn
+        if str(dv.get("model") or "").strip() and str(dv["model"]) not in nhan:
+            nhan += " (%s)" % str(dv["model"]).strip()
         cu_flag = str(it.get("flag") or "").strip()
         doi["flag"] = (cu_flag + " · " + nhan) if cu_flag and nhan not in cu_flag else (cu_flag or nhan)
         return doi
@@ -1039,8 +1047,7 @@ def doi_cho_muc(it: dict, dv: dict, kq: dict, ngay_vn: str, co_toan_van: bool, n
         doi["appraisalCompleteness"] = "full"
     if "tuyet_doi" in tinh:
         cu = str(it.get("effectText") or "").strip()
-        moi = chu_tuyet_doi(dv["k11"], tinh["tuyet_doi"], ngay_vn)
-        doi["effectText"] = (cu + " · " + moi) if cu else moi
+        doi["effectText"] = _noi_cau(cu, chu_tuyet_doi(dv["k11"], tinh["tuyet_doi"]))
         ca["tuyet_doi"] = dict(tinh["tuyet_doi"], ket_cuc=dv["k11"].get("ket_cuc", ""),
                                thoi_gian=dv["k11"].get("thoi_gian", ""), trich=dv["k11"].get("trich", ""),
                                vi_tri=dv["k11"].get("vi_tri", ""))

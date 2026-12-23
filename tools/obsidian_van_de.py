@@ -80,12 +80,10 @@ def _cat_tu(t: str, toi_da: int) -> str:
     return c.rstrip(" ,;:–—-·/\\") + "…"
 
 
-def _nap_chuan_trinh_bay():
-    """Nguồn chuẩn trình bày TOÀN HỆ (06/12/2026) — cùng cấu trúc kết luận/thẻ mục/tên mục với dashboard, Word, Markdown."""
-    ten = "trinh_bay_chuan_van_de"
+def _nap(ten: str, duong: Path):
+    """Nạp một mô-đun theo đường dẫn, dùng lại bản đã nạp."""
     if ten in sys.modules:
         return sys.modules[ten]
-    duong = Path(__file__).resolve().parents[1] / "sync" / "skills" / "cap-nhat-chung-cu-y-khoa" / "tools" / "trinh_bay_chuan.py"
     spec = importlib.util.spec_from_file_location(ten, str(duong))
     m = importlib.util.module_from_spec(spec)
     sys.modules[ten] = m
@@ -93,10 +91,14 @@ def _nap_chuan_trinh_bay():
     return m
 
 
-TBC = _nap_chuan_trinh_bay()
+# Nguồn chuẩn trình bày TOÀN HỆ (06/12/2026) — cùng cấu trúc kết luận/thẻ mục/tên mục với dashboard, Word, Markdown.
+TBC = _nap("trinh_bay_chuan_van_de",
+           Path(__file__).resolve().parents[1] / "sync" / "skills" / "cap-nhat-chung-cu-y-khoa" / "tools" / "trinh_bay_chuan.py")
+# Luật tên tệp mà OneDrive trên Mac nhầm là một (23/12/2026).
+TTO = _nap("ten_tep_onedrive_van_de", Path(__file__).with_name("ten_tep_onedrive.py"))
 
 THU_MUC = "00 Vấn đề lâm sàng"
-PHIEN_BAN = 10                 # đổi khuôn trang hồ sơ ⇒ tăng số này (manifest `van_de.phien_ban`) — KHÔNG đụng PHIEN_BAN_KHUON chung
+PHIEN_BAN = 11                 # đổi khuôn trang hồ sơ ⇒ tăng số này (manifest `van_de.phien_ban`) — KHÔNG đụng PHIEN_BAN_KHUON chung
 CUNG_CO_KIEM_CHUNG = "Cần bác sĩ kiểm chứng"
 CHUA_XEP = "Chưa xếp chuyên khoa"
 BAN_TIN = "Bản tin cập nhật và công cụ"
@@ -893,10 +895,13 @@ def ten_day_du(v, ten: str) -> str:
     return ten
 
 
-def dat_ten(van_de: list, ten_da_dung=()) -> dict:
+def dat_ten(van_de: list, ten_da_dung=(), ten_da_co=()) -> dict:
     """{slug: tên trang} DUY NHẤT (so không phân biệt hoa thường, kể cả với `ten_da_dung` = tên mọi ghi chú khác của vault — liên kết
     Obsidian phân giải theo tên). Gần trùng (chỉ khác phần trong ngoặc/dấu câu) ⇒ lấy thêm đoạn câu hỏi cho MỌI tên trong cụm; vẫn
-    trùng hẳn ⇒ «(2)», «(3)» theo thứ tự slug. Tất định."""
+    trùng hẳn ⇒ «(2)», «(3)» theo thứ tự slug. Tất định.
+
+    Hai tên mà OneDrive trên Mac nhầm là một (`ten_tep_onedrive`, 23/12/2026) ⇒ tách tên của trang CHƯA có trên đĩa; `ten_da_co` = tên các
+    trang đang có trong vault, giữ nguyên."""
     dung = {_khoa(x) for x in ten_da_dung}
     ung = {v.slug: ten_tep_an_toan(_ten_goc(v)) for v in van_de}
     dem: dict = {}
@@ -914,7 +919,7 @@ def dat_ten(van_de: list, ten_da_dung=()) -> dict:
             t = ten_tep_an_toan("%s (%d)" % (goc, n))
         da.add(_khoa(t))
         ra[v.slug] = t
-    return ra
+    return TTO.tach_ten(ra, ten_da_co, ten_da_dung)
 
 
 # ───────────────────────────── chuyên khoa ─────────────────────────────

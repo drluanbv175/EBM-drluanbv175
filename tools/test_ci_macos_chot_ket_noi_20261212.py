@@ -8,8 +8,10 @@ VÌ SAO CÓ. `.github/workflows/kiem-tinh-da-nen.yml` chỉ có lane ubuntu và 
 mà «skipped» không làm CI đỏ. Lane «ubuntu + 3.14» chỉ phủ BẢN Python của máy Mac, không phủ HỆ ĐIỀU HÀNH Mac.
 
 CHỐT NÀY GÁC (ô KN-10/endnote của `sync/nguyen-tac-ket-noi.json`):
-  1. có ĐÚNG MỘT job `runs-on: macos-latest` (không nằm trong ma trận), có trần thời gian, Python 3.14 (máy Mac thật),
-     hành động ghim SHA y như job `kiem-tinh`;
+  1. có ĐÚNG MỘT job chạy macOS (không nằm trong ma trận), `runs-on` đúng nhãn `NHAN_MAC`, có trần thời gian, Python 3.14
+     (máy Mac thật), hành động ghim SHA y như job `kiem-tinh`. Từ 23/12/2026 nhãn là máy Intel `macos-26-intel`: kho máy arm64
+     của `macos-latest` thiếu, 22–23/12 có 86/178 lần chạy không được cấp máy (audit/nhat-ky/2026-12-23-ci-macos-may-intel.md).
+     Tên hàm `…_macos_latest_…` giữ nguyên vì là mã chốt trong sổ và bản khoá đạt chuẩn;
   2. job đó chạy bộ chốt §6.6 bằng `python tools/nguyen_tac_ket_noi.py kiem --chay` (skip là đỏ) và KHÔNG chạy cả
      `pytest tools/` (tiết kiệm phút — ba lane kia đã chạy cả bộ), không có lối nuốt lỗi;
   3. bước st_flags làm đỏ khi bài bị BỎ QUA / xfail / không thu được / đỏ — kiểm bằng HÀNH VI: chạy thật chính đoạn mã
@@ -36,6 +38,7 @@ import pytest
 REPO = Path(__file__).resolve().parents[1]
 TEP = REPO / ".github" / "workflows" / "kiem-tinh-da-nen.yml"
 CHOT_ST_FLAGS = "tools/test_endnote_ket_noi_20261019.py::test_tep_chua_tai_dem_co_dataless"
+NHAN_MAC = "macos-26-intel"   # máy Intel, cùng macOS 26 với `macos-latest`; đổi nhãn phải kèm số đo cấp máy
 PY_MAC = "3.14"          # bản Python của máy Mac thật (3.14.6) — cùng bản lane «ubuntu + 3.14» đang đại diện
 TRAN_PHUT = 15           # trần thời gian tối đa chấp nhận cho job macOS
 
@@ -145,9 +148,12 @@ def _cac_buoc(dong_job: list[str]) -> list[dict[str, object]]:
 
 def _job_macos() -> tuple[str, list[str]]:
     jobs = _cac_job(_doc())
-    mac = [t for t, d in jobs.items() if _khoa_job(d).get("runs-on") == "macos-latest"]
-    assert len(mac) == 1, (f"cần ĐÚNG MỘT job `runs-on: macos-latest` riêng (không trong ma trận) — thấy {mac}; mất job ⇒ "
+    mac = [t for t, d in jobs.items() if _khoa_job(d).get("runs-on", "").startswith("macos-")]
+    assert len(mac) == 1, (f"cần ĐÚNG MỘT job `runs-on: {NHAN_MAC}` riêng (không trong ma trận) — thấy {mac}; mất job ⇒ "
                            "bài st_flags lại chỉ skip ở mọi lane, «skipped» không làm CI đỏ")
+    nhan = _khoa_job(jobs[mac[0]])["runs-on"]
+    assert nhan == NHAN_MAC, (f"job {mac[0]} chạy `{nhan}`, cần `{NHAN_MAC}` — `macos-latest` là arm64, kho máy thiếu nên "
+                              "job bị huỷ và ci-ok đỏ dù mã không lỗi")
     return mac[0], jobs[mac[0]]
 
 
@@ -157,6 +163,9 @@ _NUOT_LOI = re.compile(r"\|\|\s*(true|:)\b|\bset \+e\b|;\s*true\s*$", re.M)
 # ───────────────────────────── 1. job macOS có thật, có trần, đúng Python, ghim SHA
 def test_co_dung_mot_job_macos_latest_co_tran_va_ghim_sha():
     ten, dong = _job_macos()
+    nhac = [(t, d.strip()) for t, ds in _cac_job(_doc()).items() for d in ds
+            if re.search(r"\bmacos-(latest|\d)", re.sub(r"\s+#.*$", "", d))]
+    assert nhac == [(ten, f"runs-on: {NHAN_MAC}")], f"nhãn máy macOS chỉ được đứng ở `runs-on` của job {ten} — thấy {nhac}"
     k = _khoa_job(dong)
     assert "strategy" not in k, f"job {ten} không được chạy theo ma trận — lane macOS HẸP, một môi trường"
     tran = k.get("timeout-minutes", "")

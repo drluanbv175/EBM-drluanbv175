@@ -192,7 +192,7 @@ def test_tuyet_doi_kiem_tren_chu_da_gui(kho):
     dv = {"dash": "D.html", "item": "ITEM-01", "tep": tep, "sha": s, "cong_cu": "tuyet_doi", "model": "m", "ket_cuc": [_kc()]}
     r = TD.kiem_don_vi(dv, k, lambda _t: DATA)
     assert r["dat"], r["loi"]
-    assert "33 ca trên 1.000" in r["tinh"]["cau"][0] and "PMID 12345678" in r["tinh"]["cau"][0]
+    assert "Tính trên 1.000 người" in r["tinh"]["cau"][0] and "tức bớt 33 người" in r["tinh"]["cau"][0] and "PMID 12345678" in r["tinh"]["cau"][0]
 
 
 def test_tuyet_doi_bam_khac_thi_truot(kho):
@@ -221,8 +221,8 @@ def test_doi_cho_muc_tuyet_doi_noi_effecttext_nhan_mo_hinh():
     doi = TD.doi_cho_muc({"id": "ITEM-01", "effectText": "HR 0,72", "flag": "cũ"},
                          {"cong_cu": "tuyet_doi", "model": "claude-x"}, {"tinh": {"cau": ["Câu A.", "Câu B."]}},
                          "17/12/2026", True, "n", H.NHAN_FLAG)
-    assert doi["effectText"].startswith("HR 0,72 · Tuyệt đối (máy trích từ toàn văn qua Claude API claude-x, 17/12/2026")
-    assert doi["effectText"].endswith("Câu A. Câu B.")
+    assert doi["effectText"] == "HR 0,72. Câu A. Câu B. (Máy tính từ số liệu trong bài, chưa qua người kiểm.)", "câu cho người đọc đứng trước lời khai"
+    assert doi["flag"].endswith("(claude-x)"), "mô hình vẫn truy được"
     assert "chưa qua người kiểm" in doi["flag"] and doi["flag"].startswith("cũ · ")
     assert set(doi) == {"effectText", "flag"}
 

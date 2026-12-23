@@ -3,23 +3,8 @@
   "_ranh_gioi": "CHỈ lệnh ĐO/BÁO/DỰNG GÓI của quy trình đã được bác sĩ duyệt; KHÔNG khai lệnh ghi quyết định thay bác sĩ (ap_dung_de_xuat_watchlist --ap-dung, ghi_vuot_qua_da_xet, approve_gate, nap_endnote --ap-dung…). Lệnh SKILL.md chỉ in cho bác sĩ tự chạy thì khai ở `khong_chay` của tác vụ, không vào allow.",
   "nen_tang": "darwin",
   "tac_vu": {
-    "ebm-thu-moi-hoi-thao-tuan": {
-      "_ghi_chu": "21/12/2026: tác vụ tuần thư mời hội thảo (bác sĩ lập 14/12) đưa vào sổ — chỉ ĐỌC thư qua connector (MCP, không phải lệnh Bash), ghi lịch YAML + danh sách vào EBM-Dashboards/surveillance/lich-hoi-thao/ bằng Write, một lệnh công cụ repo ghi hàng chờ KP (cờ tính năng bật bằng tiền tố biến môi trường). Lệnh đếm khoảng trống nội tuyến `python3 -c …` cũ thay bằng `vong_khoang_trong.py --theo-chu-de` (khai được).",
-      "lenh": [
-        "python3 tools/quyen_lich_nen.py --tac-vu ebm-thu-moi-hoi-thao-tuan",
-        "python3 tools/vong_khoang_trong.py --theo-chu-de",
-        "EBM_KP_QUEUE_LICH_HOI_THAO=1 ~/.ebm-venv/bin/python medical-ebm-automation/tools/build_knowledge_pack_update_queue.py --lich-hoi-thao * --kho-dashboard EBM-Dashboards --output *"
-      ],
-      "khong_chay": [
-        "python3 tools/quyen_lich_nen.py --ap-dung"
-      ],
-      "ghi": [
-        "EBM-Dashboards/surveillance/lich-hoi-thao/**",
-        "alerts/**"
-      ]
-    },
     "goi-duyet-tuan-ebm": {
-      "_ghi_chu": "22/12/2026: lại là TÁC VỤ TUẦN (thứ Hai 18:30, bác sĩ: «An toàn thuốc hằng tuần…» · «Gói duyệt chứng cứ hằng tuần…»): phần A tiền kiểm, phần B weekly_safety.sh rồi QUY TRÌNH gói duyệt. Ba lệnh thêm (tiền kiểm, sync_safety_check, weekly_safety.sh) trùng quy tắc đã khai ở cap-nhat-thang-ebm nên máy đã áp quyền tháng thì không phải áp thêm. Tác vụ tháng vẫn đọc quy trình này ở bước 5 khi tuần đó chưa có gói.",
+      "_ghi_chu": "22/12/2026: lại là TÁC VỤ TUẦN (thứ Hai 18:30, bác sĩ: «An toàn thuốc hằng tuần…» · «Gói duyệt chứng cứ hằng tuần…»): phần A tiền kiểm, phần B weekly_safety.sh rồi QUY TRÌNH gói duyệt. Ba lệnh thêm (tiền kiểm, sync_safety_check, weekly_safety.sh) trùng quy tắc đã khai ở cap-nhat-thang-ebm nên máy đã áp quyền tháng thì không phải áp thêm. Tác vụ tháng vẫn đọc quy trình này ở bước 5 khi tuần đó chưa có gói. 23/12/2026 (bác sĩ: «Các tác vụ tuần và các tác vụ liên quan về cập nhật chứng cứ luôn phải thống nhất với tác vụ tháng»): thêm phần C, cùng ba lệnh ba nơi với bước 6c của cap-nhat-thang-ebm — chỉ đọc hoặc gương một chiều, máy đã có quyền từ khoá tháng.",
       "lenh": [
         "python3 tools/quyen_lich_nen.py --tac-vu cap-nhat-thang-ebm,goi-duyet-tuan-ebm",
         "python3 tools/sync_safety_check.py",
@@ -43,7 +28,10 @@
         "python3 tools/xuat_goi_cap_nhat.py EBM-Dashboards/*.html --online",
         "python3 tools/xuat_goi_cap_nhat.py EBM-Dashboards/*.html --online --khong-endnote",
         "python3 tools/dat_canh_chung_cu_moi.py --top 100",
-        "python3 tools/dung_hom_thu.py"
+        "python3 tools/dung_hom_thu.py",
+        "python3 tools/xuat_obsidian.py --phong-nen",
+        "python3 tools/endnote_suc_khoe.py",
+        "python3 tools/doi_chieu_ba_noi.py --ghi"
       ],
       "khong_chay": ["python3 tools/ap_dung_de_xuat_watchlist.py", "python3 tools/quyen_lich_nen.py --ap-dung"],
       "ghi": ["queue/**", "alerts/**", "state/**", "EBM-Dashboards/surveillance/**"]
@@ -63,7 +51,7 @@
       "ghi": ["alerts/**", "state/**"]
     },
     "kiem-tra-hoan-thien-he-thong-thang": {
-      "_ghi_chu": "Chỉ khai các lệnh ĐO. Bước SỬA (sửa mã, chạy pytest chọn lọc sau sửa, commit, push, mở PR) cố ý KHÔNG khai — SKILL nói rõ lượt lịch KHÔNG gõ chúng mà ghi «🛎 việc sửa cho phiên có người» (14/11/2026: trước đó SKILL vẫn dặn tự sửa + commit/push ⇒ lượt bị cắt ngang giữa chừng). 14/11/2026: viết lại mọi lệnh thành MỘT lệnh đơn chạy từ gốc (git -C medical-ebm-automation …, medical-ebm-automation/tools/…, pytest tự lấy pytest.ini của repo y khoa) thay `cd … &&`/ống `|` mà Claude Code xét quyền từng lệnh con; thêm git/gh (trước đó phép dò chỉ nhận python3/venv/bash nên `gh run list`, `git worktree list` lọt khỏi khai báo); thêm bước 0 tiền kiểm `quyen_lich_nen --tac-vu` của chính tác vụ. `git … fetch origin --quiet` chỉ cập nhật ref theo dõi từ xa (không đổi nhánh/cây làm việc) — cần để đo lạc hậu (BH93); mọi lệnh còn lại chỉ đọc hoặc ghi sổ đo của chính công cụ. Hồi quy dây nối approve_gate (pytest) để ở khong_chay: lệnh chứa tên công cụ ghi quyết định không được khai cho lượt lịch (rào BH173) — lượt lịch đọc CI repo y khoa (chạy trọn bộ test) thay vào đó. 15/11/2026: thêm mảng ⑩ canary tháng (R9) — `gia_lap_dinh_ky.py --truc-tuyen` CHỈ ĐO: dựng đề tài TỔNG HỢP ZZCANARY-* trong thư mục TẠM (không đụng exports/ thật), không ký, không sửa mã, chỉ ghi mốc của chính nó ở medical-ebm-automation/state/; tiến trình con gồm run_pipeline của bản sao tạm và pytest đầu–cuối G10 dùng khoá GIẢ của conftest (không bao giờ khoá thật). G0 tra PubMed/ClinicalTrials.gov (miễn phí); mạng hỏng ⇒ công cụ tự dùng nền G0 cũ và báo «không đo được». 21/12/2026: thêm mảng ⑪ (QĐ-4, bác sĩ «Duyệt theo khuyến nghị») — `verify_dashboard_xss_hardening.py` chỉ đọc mã nguồn bộ sinh HTML, offline; `doi_chieu_tom_tat_vault.py --ghi` chỉ đọc kho tóm tắt + vault + dashboard đã xuất, ghi DUY NHẤT state/doi-chieu-tom-tat-vault.json (nằm trong `ghi: state/**`).",
+      "_ghi_chu": "Chỉ khai các lệnh ĐO. Bước SỬA (sửa mã, chạy pytest chọn lọc sau sửa, commit, push, mở PR) cố ý KHÔNG khai — SKILL nói rõ lượt lịch KHÔNG gõ chúng mà ghi «🛎 việc sửa cho phiên có người» (14/11/2026: trước đó SKILL vẫn dặn tự sửa + commit/push ⇒ lượt bị cắt ngang giữa chừng). 14/11/2026: viết lại mọi lệnh thành MỘT lệnh đơn chạy từ gốc (git -C medical-ebm-automation …, medical-ebm-automation/tools/…, pytest tự lấy pytest.ini của repo y khoa) thay `cd … &&`/ống `|` mà Claude Code xét quyền từng lệnh con; thêm git/gh (trước đó phép dò chỉ nhận python3/venv/bash nên `gh run list`, `git worktree list` lọt khỏi khai báo); thêm bước 0 tiền kiểm `quyen_lich_nen --tac-vu` của chính tác vụ. `git … fetch origin --quiet` chỉ cập nhật ref theo dõi từ xa (không đổi nhánh/cây làm việc) — cần để đo lạc hậu (BH93); mọi lệnh còn lại chỉ đọc hoặc ghi sổ đo của chính công cụ. Hồi quy dây nối approve_gate (pytest) để ở khong_chay: lệnh chứa tên công cụ ghi quyết định không được khai cho lượt lịch (rào BH173) — lượt lịch đọc CI repo y khoa (chạy trọn bộ test) thay vào đó. 15/11/2026: thêm mảng ⑩ canary tháng (R9) — `gia_lap_dinh_ky.py --truc-tuyen` CHỈ ĐO: dựng đề tài TỔNG HỢP ZZCANARY-* trong thư mục TẠM (không đụng exports/ thật), không ký, không sửa mã, chỉ ghi mốc của chính nó ở medical-ebm-automation/state/; tiến trình con gồm run_pipeline của bản sao tạm và pytest đầu–cuối G10 dùng khoá GIẢ của conftest (không bao giờ khoá thật). G0 tra PubMed/ClinicalTrials.gov (miễn phí); mạng hỏng ⇒ công cụ tự dùng nền G0 cũ và báo «không đo được». 21/12/2026: thêm mảng ⑪ (QĐ-4, bác sĩ «Duyệt theo khuyến nghị») — `verify_dashboard_xss_hardening.py` chỉ đọc mã nguồn bộ sinh HTML, offline; `doi_chieu_tom_tat_vault.py --ghi` chỉ đọc kho tóm tắt + vault + dashboard đã xuất, ghi DUY NHẤT state/doi-chieu-tom-tat-vault.json (nằm trong `ghi: state/**`). 23/12/2026: sửa theo lượt thật 03/12 — CI lọc nhánh chính + lượt đã xong (ba lượt mới nhất toàn «queued»/«cancelled»); `nhanh_chua_vao_chinh.py` (chỉ đọc) thay `git worktree list`/`for-each-ref`/`git log master..`; `git grep` CHỈ trong .claude/agents vì phiên lịch không có công cụ Grep; `git log` lịch sử cổng, `hien-chuong`, `kiem_lich_nen.py` — đều chỉ đọc. Báo cáo tháng lưu state/kiem-tra-hoan-thien-he-thong/<YYYY-MM>.md.",
       "lenh": [
         "python3 tools/ghi_dau_vet_lich.py kiem-tra-hoan-thien-he-thong-thang --bat-dau",
         "python3 tools/ghi_dau_vet_lich.py kiem-tra-hoan-thien-he-thong-thang --ma *",
@@ -78,11 +66,13 @@
         "~/.ebm-venv/bin/python medical-ebm-automation/tools/list_studies.py",
         "~/.ebm-venv/bin/python medical-ebm-automation/tools/kiem_chi_tiet_he_nghien_cuu.py --study * --no-write",
         "python3 tools/verify_claude_code_repo_alignment.py",
-        "gh run list --repo drluanbv175/EBM-drluanbv175 --limit 3 --json databaseId,status,conclusion,headSha",
-        "gh run list --repo drluanbv175/medical-ebm-automation --limit 3 --json databaseId,status,conclusion,headSha",
-        "git worktree list",
-        "git for-each-ref --count=20 --sort=-committerdate --no-merged=master refs/heads refs/remotes",
-        "git log --oneline -10 master..*",
+        "gh run list --repo drluanbv175/EBM-drluanbv175 --branch master --status completed --limit 20 --json databaseId,workflowName,conclusion,headSha,createdAt",
+        "gh run list --repo drluanbv175/medical-ebm-automation --branch feat/r1-1-2-design-gap-remediation --status completed --limit 20 --json databaseId,workflowName,conclusion,headSha,createdAt",
+        "python3 tools/nhanh_chua_vao_chinh.py",
+        "git -C medical-ebm-automation log --since=* --no-merges --format=\"%h %as %s\" -- \"tools/g*_quality_gate.py\" tools/gate_contract.py",
+        "git grep -n -E * -- .claude/agents",
+        "~/.ebm-venv/bin/python medical-ebm-automation/tools/governor_nghien_cuu.py hien-chuong",
+        "python3 tools/kiem_lich_nen.py",
         "python3 tools/chot_hoi_quy_bai_hoc.py",
         "python3 tools/kiem_plugin_day_du.py",
         "python3 tools/do_su_dung_cong_cu.py --thang * --ghi",
@@ -97,7 +87,7 @@
       "ghi": ["state/**"]
     },
     "cap-nhat-thang-ebm": {
-      "_ghi_chu": "13/11/2026: MỘT tác vụ tháng duy nhất (bác sĩ: «gộp lại chỉ 1 tác vụ» và «Gói thu thập an toàn thuốc và duyệt chứng cứ hãy gộp vào một tác vụ tháng») — bộ thu thập an toàn thuốc weekly_safety.sh + monthly_update.sh + nhịp liêm chính (script tự cd vào engine) rồi phiếu thư mục EndNote. 12/11/2026: công cụ tự gọi orchestrator (--quet, candidate) và phần KHÔNG ghi EndNote của dây chuyền toàn văn (--hoan-thien: gom OA + in PDF vào kho) bằng tiến trình con — không khai từng lệnh con. Bước GHI EndNote cần --ghi-endnote: chỉ phiên Claude có người (khong_chay), không bao giờ lượt lịch. Lượt lịch không ghi tệp bằng Write/Edit (phiếu do chính công cụ ghi) — TRỪ một dòng alerts/<ngày>.md khi dừng ở bước 0 (cùng cách quy trình gói duyệt ghi alerts). 14/11/2026: bước 0 TIỀN KIỂM (quyen_lich_nen --tac-vu chỉ xét lệnh của chính lượt này + kiem_lich_nen) — thiếu quyền ⇒ dừng lượt ồn thay vì bị cắt ngang giữa chừng mà vẫn «succeeded». Đính chính 14/11/2026: đã GỠ bước 4b (so_xac_minh_nguon --vong 3) — lặp tác vụ kiem-rut-bai-kho-thang ngày 4 (owner duy nhất của tái kiểm sổ xác minh/rút bài) và đọc mã 2 thành «nguồn đã rút» sai cho ca bản đính chính bác sĩ đã ký. 16/12/2026 (bác sĩ: «…rà lại toàn bộ các vấn đề,khoảng trống sau đó hoàn thiện vá tất cả các khoảng trống và cập nhật các chứng cứ mới nhất…»): thêm bước 1b RÀ TOÀN BỘ (tu_de_xuat_viec + dat_canh --top 100 khai ở khoá quy trình gói duyệt; vong_khoang_trong + lan_chrome hang-cho chỉ đọc khai ở đây), 4c --top 1000 (mọi nguồn khoảng trống chưa tìm trong 30 ngày), bước 6 --toi-da 8 (đã phủ bởi mẫu --toi-da *). 17/12/2026 (bác sĩ: «Đảm bảo tác vụ đồng bộ hệ thống với Endnote,Obsidian»): thêm bước 6c ĐỒNG BỘ BA NƠI — xuat_obsidian --phong-nen (gương một chiều, dựng bản sao) + endnote_suc_khoe + doi_chieu_ba_noi --ghi (chỉ đọc, ảnh chụp state/); ghi EndNote vẫn chỉ phiên có người.",
+      "_ghi_chu": "13/11/2026: MỘT tác vụ tháng duy nhất (bác sĩ: «gộp lại chỉ 1 tác vụ» và «Gói thu thập an toàn thuốc và duyệt chứng cứ hãy gộp vào một tác vụ tháng») — bộ thu thập an toàn thuốc weekly_safety.sh + monthly_update.sh + nhịp liêm chính (script tự cd vào engine) rồi phiếu thư mục EndNote. 12/11/2026: công cụ tự gọi orchestrator (--quet, candidate) và phần KHÔNG ghi EndNote của dây chuyền toàn văn (--hoan-thien: gom OA + in PDF vào kho) bằng tiến trình con — không khai từng lệnh con. Bước GHI EndNote cần --ghi-endnote: chỉ phiên Claude có người (khong_chay), không bao giờ lượt lịch. Lượt lịch không ghi tệp bằng Write/Edit (phiếu do chính công cụ ghi) — TRỪ một dòng alerts/<ngày>.md khi dừng ở bước 0 (cùng cách quy trình gói duyệt ghi alerts). 14/11/2026: bước 0 TIỀN KIỂM (quyen_lich_nen --tac-vu chỉ xét lệnh của chính lượt này + kiem_lich_nen) — thiếu quyền ⇒ dừng lượt ồn thay vì bị cắt ngang giữa chừng mà vẫn «succeeded». Đính chính 14/11/2026: đã GỠ bước 4b (so_xac_minh_nguon --vong 3) — lặp tác vụ kiem-rut-bai-kho-thang ngày 4 (owner duy nhất của tái kiểm sổ xác minh/rút bài) và đọc mã 2 thành «nguồn đã rút» sai cho ca bản đính chính bác sĩ đã ký. 16/12/2026 (bác sĩ: «…rà lại toàn bộ các vấn đề,khoảng trống sau đó hoàn thiện vá tất cả các khoảng trống và cập nhật các chứng cứ mới nhất…»): thêm bước 1b RÀ TOÀN BỘ (tu_de_xuat_viec + dat_canh --top 100 khai ở khoá quy trình gói duyệt; vong_khoang_trong + lan_chrome hang-cho chỉ đọc khai ở đây), 4c --top 1000 (mọi nguồn khoảng trống chưa tìm trong 30 ngày), bước 6 --toi-da 8 (đã phủ bởi mẫu --toi-da *). 17/12/2026 (bác sĩ: «Đảm bảo tác vụ đồng bộ hệ thống với Endnote,Obsidian»): thêm bước 6c ĐỒNG BỘ BA NƠI — xuat_obsidian --phong-nen (gương một chiều, dựng bản sao) + endnote_suc_khoe + doi_chieu_ba_noi --ghi (chỉ đọc, ảnh chụp state/); ghi EndNote vẫn chỉ phiên có người. 23/12/2026: bước 5 thêm lệnh quét cả danh sách giám sát (khi còn quá 8 chủ đề chưa có lượt quét đạt trong 35 ngày) — máy đã có quyền từ khoá quy trình gói duyệt.",
       "lenh": [
         "python3 tools/quyen_lich_nen.py --tac-vu cap-nhat-thang-ebm,goi-duyet-tuan-ebm",
         "python3 tools/kiem_lich_nen.py",
@@ -106,6 +96,7 @@
         "python3 tools/vong_khoang_trong.py",
         "python3 tools/lan_chrome.py hang-cho",
         "python3 tools/dat_canh_chung_cu_moi.py --top 100",
+        "python3 EBM-Dashboards/tools/surveillance_scan.py --json-report state/tuan.json",
         "bash medical-ebm-automation/scripts/weekly_safety.sh",
         "bash medical-ebm-automation/scripts/monthly_update.sh",
         "bash medical-ebm-automation/scripts/evidence_integrity_monthly.sh",

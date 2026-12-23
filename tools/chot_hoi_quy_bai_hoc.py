@@ -2192,8 +2192,7 @@ def bh49_toan_van_va_rut_bai_theo_dinh_danh():
     import subprocess
     import sys as _sys
     # Tên RIÊNG cho mỗi lượt (21/12/2026): một tên cố định bị ghi rồi xoá lặp lại trong cây OneDrive ⇒ mỗi lượt OneDrive gặp lại
-    # tệp vừa vào Thùng rác và xử lý nó là tệp «tái chế» (`HandleRecycledFile`) — cùng cơ chế làm OneDrive tự ngắt ở vault 21/12
-    # (audit/nhat-ky/2026-12-21-onedrive-tep-tai-che-so-do-lap-luan.md). Vẫn đặt cạnh dashboard vì cổng tra sổ đặt cạnh tệp.
+    # tệp vừa vào Thùng rác. Vẫn đặt cạnh dashboard vì cổng tra sổ đặt cạnh tệp.
     _fd, _ten = tempfile.mkstemp(prefix=".bh49-fixture-", suffix=".html", dir=REPO / "EBM-Dashboards")
     os.close(_fd)
     fx = Path(_ten)
@@ -7861,6 +7860,132 @@ def bh194_so_tra_noi_khi_cham_hon_dashboard():
     return True, "dẫn tới bản chưa vào sổ · không lộ nội dung chưa duyệt · cờ 🟠 thẻ đã bị hạ · không đo được ⇒ ⚪"
 
 
+def bh195_ten_tep_onedrive_nham():
+    """23/12 — OneDrive trên Mac nhầm hai tên tiếng Việt KHÁC NHAU là một («…Người loãng xương…» ⟷ «…Người lớn…», «Thuốc…» ⟷ «Thừa…»):
+    hai tệp như vậy cùng mới trong một mẻ ⇒ `FoundSameNamesUnderFolder` ⇒ ngừng đồng bộ. Lỗi quay lại bốn lần vì ba lần đầu sửa đuôi
+    tên/thư mục/cách tạo lại. Vá: tách tên khi đặt, và mỗi lượt chỉ tạo một tệp của cặp. Kiểm HÀNH VI: luật nhận đúng hai cặp thật, tên
+    trang và tên thẻ sinh ra không còn cặp, tên đang có trên đĩa không bị đổi, bộ ghi vault không đưa cả hai lên cùng lượt."""
+    import tempfile as _t
+    import types as _ty
+    x = _nap(REPO / "tools/xuat_obsidian.py", "_bh195_x")
+    loang, lon = "Tiên lượng — Người loãng xương hoặc đã gãy xương", "Tiên lượng — Người lớn viêm phổi cộng đồng"
+    if not (x.TTO.de_nham(loang, lon) and x.TTO.de_nham("Thừa cân", "Thuốc điều trị")) or x.TTO.de_nham(lon, "Tiên lượng — Người lớn uống rượu"):
+        return False, "luật tên dễ nhầm không nhận đúng cặp tên thật"
+    vd = [_ty.SimpleNamespace(slug="a", t=loang), _ty.SimpleNamespace(slug="b", t=lon)]
+    goc_ten, co_the = x.VD._ten_goc, x.TK.co_the
+    x.VD._ten_goc, x.TK.co_the = (lambda v, *a, **k: v.t), (lambda *a, **k: True)
+    try:
+        trang, giu = x.VD.dat_ten(vd), x.VD.dat_ten(vd, (), [loang])
+        the = x.ten_the_kham(vd, {"a": loang, "b": lon})
+    finally:
+        x.VD._ten_goc, x.TK.co_the = goc_ten, co_the
+    if x.TTO.cap_de_nham(trang.values()) or x.TTO.cap_de_nham(the.values()):
+        return False, "tên trang hoặc tên thẻ sinh ra còn cặp OneDrive nhầm là một"
+    if giu["a"] != loang:
+        return False, "đổi tên tệp đang có trên đĩa (đổi tên = xoá rồi tạo trong OneDrive)"
+    with _t.TemporaryDirectory() as tam:
+        kho = Path(tam) / "OneDrive" / "v"
+        kq = x.ghi_ban_sao(kho, {loang + ".md": "1\n", lon + ".md": "2\n"}, {}, ap_dung=True, cho_phep_giam=True, dau_thoi_gian="t")
+        if len(list(kho.glob("*.md"))) != 1 or len(kq["cho_tach"]) != 1:
+            return False, "bộ ghi vault đưa cả hai tệp dễ nhầm vào OneDrive trong một lượt"
+    return True, "nhận đúng cặp tên thật · tách tên trang và thẻ · giữ tên đang có · mỗi lượt chỉ tạo một tệp của cặp"
+
+
+def bh196_bang_chung_cu_doc_phai_hieu():
+    """23/12 — bác sĩ: «Với cách trình bày vấn đề này sẽ không hiểu được chứng cứ đó, không thể hiểu là đang trình bày gì». Không cổng nào đọc
+    CHỮ: nhãn «[CẦN …]» thay chỗ kết quả, 21 câu «trên 1.000 người» ngược «thêm/bớt», ba bảng mất hàng «Lợi ích/Tác hại» vì sai tên ô, vẫn
+    qua cổng và ra đủ bộ năm. Kiểm HÀNH VI: từng loại lỗi phải bị bắt, bảng lành phải im, và bộ năm THẬT phải dừng ở mã 3 trước bước ②."""
+    import json as _j
+    import os as _os
+    import subprocess as _sp
+    import tempfile as _t
+    k = _nap(REPO / "tools/kiem_trinh_bay_dashboard.py", "_bh196_k")
+    cau = "Tính trên 1.000 người (2 năm), tử vong: 30 ở nhóm dùng thuốc so với 50 ở nhóm giả dược, tức %s 20 người (khoảng tin cậy 95%%: bớt 10 đến 28)."
+
+    def bang(etd=None, **kw):
+        it = {"id": "ITEM-01", "title": "Aspirin sau nhồi máu cơ tim", "effect": {"measure": "RR", "hr": "0,77"}, "effectText": cau % "bớt",
+              "action": "Dùng aspirin liều thấp lâu dài.", "safety": "Chảy máu tiêu hoá", "decision": "apply", "gradeLevel": "high", "pmid": "111"}
+        it.update(kw)
+        return {"meta": {"title": "Thử"}, "summary": {"conclusion": "x"}, "items": [it], "etd": etd or {"desirable": "a", "undesirable": "b"}}
+    if k.kiem(bang()) != {"loi": [], "canh_bao": []}:
+        return False, "bảng lành bị báo: %s" % k.kiem(bang())
+    for ma, d in (("T1", bang(effectText="[CẦN BỔ SUNG NGUỒN]")), ("T2", bang(vn="eGFR u003c30")), ("T3", bang(effectText=cau % "thêm")),
+                  ("T4", bang(vn="Theo ITEM-09")), ("T5", bang(effectText="", effect=None)), ("T6", bang(effect={"hr": "0,77"})),
+                  ("T7", bang(etd={"benefits": "a", "harms": "b"}))):
+        if ma not in {x[0] for x in k.kiem(d)["loi"]}:
+            return False, "không bắt được lỗi %s" % ma
+    with _t.TemporaryDirectory() as tam:
+        dash = Path(tam) / "WebDashboard_EBM_VanDeCuThe_Thu_20260101.html"
+        dash.write_text("<script>const DATA = %s;</script>" % _j.dumps(bang(effectText=cau % "thêm"), ensure_ascii=False), encoding="utf-8")
+        lenh = ("import sys; sys.path.insert(0, %r); import xuat_goi_cap_nhat as x\n"
+                "x._chay_cong = lambda *a, **k: (None, False, 0)\n"
+                "goc = x.run\n"
+                "def run(cmd, *a, **k):\n"
+                "    if not str(cmd[1]).endswith('kiem_trinh_bay_dashboard.py'): print('LOT', cmd[1]); sys.exit(9)\n"
+                "    return goc(cmd, *a, **k)\n"
+                "x.run = run; sys.argv = ['x', %r]; sys.exit(x.main())" % (str(REPO / "tools"), str(dash)))
+        r = _sp.run([sys.executable, "-B", "-c", lenh], capture_output=True, text=True, encoding="utf-8", timeout=120,
+                    env={**_os.environ, "PYTHONIOENCODING": "utf-8"})
+        if r.returncode != 3 or "CHẶN XUẤT" not in r.stdout or "LOT" in r.stdout:
+            return False, "bộ năm không dừng ở chốt trình bày (mã %s): %s" % (r.returncode, (r.stdout + r.stderr)[-200:])
+    return True, "7 loại câu sai/trống đều bị bắt · bảng lành im · bộ năm dừng mã 3 trước khi sinh tệp"
+
+
+def bh199_nhip_chung_cu_thong_nhat_va_phu_het():
+    """23/12 — bác sĩ: «Hãy đảm bảo việc cập nhật rà soát và bổ sung tất cả các vấn đề … Các tác vụ tuần và các tác vụ liên quan về cập nhật
+    chứng cứ luôn phải thống nhất với tác vụ tháng». Đo hôm đó: tác vụ tuần không có bước ba nơi; chủ đề giám sát ngoài thư mục EndNote không
+    bao giờ được quét bù; lượt quét 01/12 tiến con trỏ mà không để lại bản tuần (1.392 ứng viên biến khỏi mọi phép đo sau). Kiểm HÀNH VI:
+    repo thật thống nhất và đột biến SKILL thì đỏ; bản tuần hợp hai lượt; chủ đề chưa quét đi đầu và ứng viên của nó có trong phiếu; sổ không
+    đọc ⚪ thành đủ."""
+    import datetime as _dt
+    import json as _j
+    import shutil as _sh
+    import tempfile as _t
+    tn = _nap(REPO / "tools/kiem_thong_nhat_nhip_chung_cu.py", "_bh199_tn")
+    cn = _nap(REPO / "tools/cap_nhat_thang_thu_muc_endnote.py", "_bh199_cn")
+    sd = _nap(REPO / "tools/so_do_phu_van_de.py", "_bh199_sd")
+    qu = _nap(REPO / "sync/skills/cap-nhat-chung-cu-y-khoa/tools/surveillance_scan.py", "_bh199_qu")
+    lech = tn.kiem(REPO)
+    if lech:
+        return False, "ba tác vụ chứng cứ lệch nhau: %s" % "; ".join(lech[:3])
+    with _t.TemporaryDirectory() as tam:
+        g = Path(tam)
+        _sh.copytree(REPO / "sync/scheduled-tasks", g / "sync/scheduled-tasks")
+        _sh.copy(REPO / "sync/quyen-lich-nen.json", g / "sync")
+        (g / "tools").mkdir()
+        for x in ("cap_nhat_thang_thu_muc_endnote.py", "so_do_phu_van_de.py"):
+            _sh.copy(REPO / "tools" / x, g / "tools")
+        f = g / "sync/scheduled-tasks" / tn.TUAN / "SKILL.md"
+        f.write_text(f.read_text(encoding="utf-8").replace("`python3 tools/doi_chieu_ba_noi.py --ghi`", "`x`"), encoding="utf-8")
+        if not tn.kiem(g):
+            return False, "tác vụ tuần bỏ bước ba nơi mà phép kiểm vẫn xanh"
+
+        def bc(luc, pmid):
+            return {"started_at": luc, "finished_at": luc, "status": "PASS",
+                    "topics": [{"topic": "Lao", "status": "PASS", "candidates": [{"pmid": pmid}], "khong_trinh": []}]}
+        ngay = _dt.date(2026, 12, 23)
+        qu.luu_ban_tuan(bc("1", "11"), g / "s", ngay)
+        f = qu.luu_ban_tuan(bc("2", "22"), g / "s", ngay)
+        co = {c["pmid"] for t in _j.loads(f.read_text(encoding="utf-8"))["topics"] for c in t["candidates"]}
+        if co != {"11", "22"}:
+            return False, "hai lượt quét cùng tuần không hợp, ứng viên mất: còn %s" % sorted(co)
+    luc = _dt.datetime(2026, 12, 23, 19)
+    bai = {"pmid": "42", "title": "x", "pubtype": ["Meta-Analysis"], "rut_bai": "ok", "publication_date": "2026 Dec"}
+    tm = [{"ten": "Gút", "nhom": "a", "lat_cat": [{"lat": "Gut", "watchlist": "Gút"}]}]
+    ke = cn.ke_hoach_quet({"thu_muc": tm, "chua_quet": cn.chu_de_chua_quet(["Gút", "Lao"], [{"luc": luc, "topics": {"Gút": []}}])}, 8)
+    if [x["watchlist"] for x in ke] != ["Lao", "Gút"]:
+        return False, "chủ đề chưa quét không đi đầu lượt quét bù: %s" % [x["watchlist"] for x in ke]
+    ngoai = cn.ung_vien_ngoai_thu_muc(tm, ["Gút", "Lao"], [{"tep": "t", "luc": luc, "topics": {"Gút": [], "Lao": [bai]}}], ngay)
+    if [x["watchlist"] for x in ngoai or []] != ["Lao"]:
+        return False, "ứng viên của chủ đề không có thư mục EndNote rơi khỏi phiếu tháng"
+    truc = {t: {"tt": "du", "ly_do": ""} for t in sd.TRUC}
+    truc["endnote"] = {"tt": "khong_do", "ly_do": "x"}
+    th = sd.tong_hop([{"khoa": "K", "tep": "K.html", "ngay": "20261223", "so_ban": 1, "hoi": "", "truc": truc}])
+    if th["du_moi_truc"] or th["chi_khong_do"] != 1:
+        return False, "sổ độ phủ đọc «không đo được» thành đủ"
+    return True, "ba tác vụ theo một chuẩn · bỏ bước ba nơi là đỏ · bản tuần hợp hai lượt · chủ đề chưa quét đi đầu, ứng viên có trong phiếu · ⚪ không thành đủ"
+
+
 def bh177_endnote_giao_dich_treo():
     """03/11 — EndNote giữ MỘT giao dịch ghi chưa commit từ 19:00:59 ngày 02/11 tới 16:56 ngày 03/11 (~22 giờ; `sdb.nal` là
     rollback journal tên lạ). Không giác quan nào đo tuổi giao dịch; các phiên vẫn ghi tiếp vào giao dịch dở; mọi bản sao lưu
@@ -13344,6 +13469,10 @@ BAI_HOC = [
     # BH193 đứng cạnh BH175/BH176 (cùng họ «cổng định danh của kho toàn văn»).
     ("BH193", "22/12", "Toàn văn đúng BÀI và đúng PHIÊN BẢN: PMC nối PMID của tổng quan Cochrane mới với đề cương trùng tiêu đề (43203273, 43130039) và bài đã đăng với tiền ấn phẩm medRxiv (42628577), máy lưu thành toàn văn: đọc PMID/DOI tệp tự khai ở article-meta và phiên bản ở dòng trích dẫn Cochrane; cùng DOI vẫn nhận, lỗi mạng không thành kết luận", bh193_toan_van_dung_phien_ban),
     ("BH194", "22/12", "Sổ tra điểm khám chậm hơn dashboard phải NÓI RA: dẫn tới bản hiện hành có mục khớp mà chưa vào sổ, gắn cờ 🟠 thẻ «Áp dụng» mà bản hiện hành đã hạ (45 thẻ ngày 22/12), không in nội dung chưa duyệt (N4), không đo được thì ⚪", bh194_so_tra_noi_khi_cham_hon_dashboard),
+    ("BH195", "23/12", "Tên tệp tiếng Việt mà OneDrive trên Mac nhầm là một («loãng»/«lớn», «Thuốc»/«Thừa») phải được tách khi đặt tên, và hai tệp "
+     "dễ nhầm không cùng lên một mẻ — nếu không OneDrive ngừng đồng bộ", bh195_ten_tep_onedrive_nham),
+    ("BH196", "23/12", "Bảng chứng cứ đọc phải HIỂU: nhãn «[CẦN …]» thay chỗ kết quả, câu «trên 1.000 người» ngược thêm/bớt, trỏ mục không có, mất hàng «Lợi ích/Tác hại» vì sai tên ô ⇒ bộ năm dừng mã 3 trước khi sinh tệp (rà 183 bảng 23/12)", bh196_bang_chung_cu_doc_phai_hieu),
+    ("BH199", "23/12", "Ba tác vụ chứng cứ (tuần, tháng, rút bài) theo MỘT chuẩn và phủ HẾT: tuần có bước ba nơi như tháng, lượt quét để lại bản tuần trước khi con trỏ tiến, chủ đề chưa quét đi đầu kể cả khi không có thư mục EndNote, sổ từng vấn đề không đọc ⚪ thành đủ", bh199_nhip_chung_cu_thong_nhat_va_phu_het),
     ("BH165", "19/10", "Bước ⑧ EndNote đếm lại thư viện sau lệnh nhập (nhập im lặng ⇒ NHẬP HỤT, mã 2, dọn PDF mồ côi); build_library/make_derivatives ghi CẠNH dashboard, không theo thư mục đang đứng", bh165_nhap_endnote_dem_that_va_cong_cu_neo_dashboard),
     ("BH189", "14/12", "Cờ «EndNote KẸT GHI» chỉ do backend THẬT ghi/xoá (chốt BH165 ngoài pytest dùng EndNote giả nhập im lặng ⇒ ghi «kẹt ghi» vào ~/.ebm-endnote-ket-ghi.json lúc 20:05/20:29 ⇒ hòm việc 🔴, cửa ghi chặn ghi thật, BH169 đỏ theo; EndNote giả nhập được sẽ xoá cờ thật): điểm báo gác la_backend_that, lượt chốt cách ly tệp cờ", bh189_ket_ghi_endnote_chi_do_backend_that),
     ("BH190", "15/12", "EndNote mở hộp thoại modal «Database Is Read-Only» / «Database error … write access» khi OneDrive đồng bộ thư viện (lệnh nhập chạy không lỗi mà không lưu 0/25) mà giác quan chỉ báo «kẹt ghi» chung chung: đọc CHỈ ĐỌC hộp thoại qua System Events ⇒ nguyen_nhan + cách chữa OK → OneDrive xanh → ⌘Q; không đo được ⇒ ⚪; cửa ghi chặn; hòm việc 🔴; lượt chốt tắt phép đo sống", bh190_endnote_hop_thoai_database_read_only),

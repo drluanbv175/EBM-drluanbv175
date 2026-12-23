@@ -179,6 +179,22 @@ def test_dien_giai_du_chuoi_lap_luan_va_giu_nguyen_chu_xu_tri():
     assert d.doi_khi and d.vi_sao
 
 
+@pytest.mark.parametrize("cu,moi,nhan", [
+    ("ĐẶT CẠNH (LOOP, 2021) — ", "Đọc cùng (LOOP, 2021): ", "Chứng cứ khác để so"),
+    ("CỦNG CỐ — ", "Nguồn cùng chiều: ", "Chứng cứ cùng chiều"),
+    ("BỔ SUNG (AHA 2025) — ", "Bổ sung (AHA 2025): ", "Chứng cứ bổ sung")])
+def test_tach_nghien_cuu_khac_doc_duoc_ca_loi_ghi_cu_lan_moi(cu, moi, nhan):
+    """23/12/2026: bảng đổi «ĐẶT CẠNH — …» thành «Đọc cùng (…): …»; hai lối ghi phải tách ra CÙNG một kết quả."""
+    than = "HR 0,88 (KTC 95% 0,72–1,08); 412 người. {}HR 0,80 (0,61–1,05) trên 6.004 người."
+    a, b = DG.tach_dat_canh(than.format(cu)), DG.tach_dat_canh(than.format(moi))
+    assert a == b and len(b[1]) == 1 and b[1][0][0] == nhan and "6.004" not in b[0] and "6.004" in b[1][0][1]
+
+
+@pytest.mark.parametrize("t", ["Bệnh nhân được bổ sung: vitamin D 800 IU mỗi ngày, HR 0,88.", "Nhánh Bổ sung: vitamin D 800 IU mỗi ngày, HR 0,88."])
+def test_chu_bo_sung_giua_cau_khong_bi_tach(t):
+    assert DG.tach_dat_canh(t) == (t, [])
+
+
 def test_dien_giai_ho_so_khong_ghi_hanh_dong_thi_noi_theo_quyet_dinh():
     assert DG.dien_giai(_muc(dec="notyet"), {}).xu_tri == "Giữ cách làm hiện nay; chưa dùng kết quả này để đổi xử trí."
     assert DG.dien_giai(_muc(), {}).xu_tri == "Cân nhắc cho từng người bệnh, chưa dùng thường quy."

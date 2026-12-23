@@ -17,6 +17,7 @@ LỆNH
   `xuat_obsidian.py --ap-dung` tự gọi `lam-moi` sau khi ghi.
 
 RANH GIỚI
+  • `kiem` nêu 🔴 khi trong số tệp chờ lên có cặp tên OneDrive trên Mac nhầm là một (`tools/ten_tep_onedrive.py`): cặp đó làm nó tự ngắt.
   • Không ghi vault, không ghi CSDL OneDrive (đọc trên bản nhân bản ở thư mục tạm), không khởi động lại OneDrive, không gọi mạng.
   • Không bao giờ MỞ Obsidian: ứng dụng không chạy ⇒ ⚪ (lệnh `obsidian` tự mở ứng dụng nên phải hỏi trước).
   • Không đo được (Windows, chưa cài, CSDL đổi khuôn) ⇒ ⚪ nêu lý do, KHÔNG báo xanh.
@@ -26,6 +27,7 @@ Mã thoát `kiem`: 0 ổn · 1 có chỗ cần xem · 2 không đo được mụ
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import json
 import os
 import shutil
@@ -43,6 +45,14 @@ for _s in (sys.stdout, sys.stderr):
     except (AttributeError, ValueError):
         pass
 
+def _nap_luat_ten():
+    sp = importlib.util.spec_from_file_location("_ten_tep_onedrive_sk", str(Path(__file__).with_name("ten_tep_onedrive.py")))
+    m = importlib.util.module_from_spec(sp)
+    sp.loader.exec_module(m)
+    return m
+
+
+TTO = _nap_luat_ten()
 TEN_CSDL = "SyncEngineDatabase.db"
 DA_DONG_BO = 2                 # `fileStatus` của 4.600/4.600 tệp vault khi OneDrive yên (đo 21 và 22/12/2026; suy từ quan sát)
 BO_QUA = {".DS_Store"}         # OneDrive không đồng bộ tệp này
@@ -74,8 +84,7 @@ def _nhan_ban(nguon: Path, dich: Path) -> None:
 
 
 def doc_csdl(csdl: Path, ten_vault: str) -> dict[str, list[int]]:
-    """{đường dẫn trong vault (NFC): [fileStatus, …]} — hai phần tử trở lên = hai bản ghi CÙNG đường dẫn (điều kiện
-    `FoundSameNamesUnderFolder`). Thư mục vault nhận theo tên; không thấy hoặc thấy nhiều ⇒ ValueError."""
+    """{đường dẫn trong vault (NFC): [fileStatus, …]} — hai phần tử trở lên = hai bản ghi CÙNG đường dẫn. Thư mục vault nhận theo tên; không thấy hoặc thấy nhiều ⇒ ValueError."""
     c = sqlite3.connect(str(csdl))
     try:
         ten, con = {}, {}
@@ -109,10 +118,20 @@ def tep_vault(vault: Path) -> set[str]:
     return ra
 
 
+def cap_nham_ten(duong) -> list[tuple[str, str]]:
+    """Các cặp tệp cùng thư mục trong `duong` mà OneDrive trên Mac nhầm là một. Hàm thuần."""
+    theo: dict[str, list[str]] = {}
+    for r in duong:
+        cha, _, ten = r.rpartition("/")
+        theo.setdefault(cha, []).append(ten)
+    return [((cha + "/" if cha else "") + a, b) for cha, ds in sorted(theo.items()) for a, b, _ in TTO.cap_de_nham(ds)]
+
+
 def so_khop(dia: set[str], csdl: dict[str, list[int]]) -> dict:
     """So hai tập đường dẫn. Hàm thuần."""
     return {"dia": len(dia), "csdl": len(csdl),
             "chua_ghi_nhan": sorted(dia - set(csdl)),                 # có trên đĩa, OneDrive chưa biết
+            "nham_ten": cap_nham_ten(dia - set(csdl)),                # cặp chờ lên sẽ làm OneDrive tự ngắt (hộp thoại «same name»)
             "chi_csdl": sorted(set(csdl) - dia),                      # OneDrive còn ghi, đĩa không còn
             "trung_ten": sorted(k for k, v in csdl.items() if len(v) > 1),
             "chua_dong_bo": sorted(k for k, v in csdl.items() if any(x != DA_DONG_BO for x in v))}
@@ -211,7 +230,6 @@ def lam_moi_lien_ket(vault: Path, chay=_chay) -> tuple[dict | None, str]:
 
 # ───────────────────────────── dòng lệnh ─────────────────────────────
 def _vault() -> Path:
-    import importlib.util  # noqa: PLC0415
     sp = importlib.util.spec_from_file_location("_xuat_obsidian_sk", str(Path(__file__).with_name("xuat_obsidian.py")))
     m = importlib.util.module_from_spec(sp)
     sys.modules[sp.name] = m
@@ -233,6 +251,9 @@ def kiem(vault: Path) -> int:
     else:
         print("%s OneDrive (theo CSDL trên máy này): %d tệp trên đĩa · %d bản ghi" % ("🟢" if on(od) else "🟠", od["dia"], od["csdl"]))
         _in_ds("OneDrive chưa ghi nhận", od["chua_ghi_nhan"])
+        for a, b in od["nham_ten"]:
+            print("  🔴 OneDrive nhầm hai tên này là một và sẽ ngừng đồng bộ: «%s» và «%s» → chuyển một tệp ra ngoài OneDrive, rồi chạy "
+                  "python3 tools/xuat_obsidian.py --ap-dung (tệp được tạo lại bằng tên khác)" % (a, b))
         _in_ds("OneDrive còn ghi nhưng đĩa không còn", od["chi_csdl"])
         _in_ds("HAI bản ghi cùng đường dẫn", od["trung_ten"])
         _in_ds("chưa ở trạng thái đã đồng bộ", od["chua_dong_bo"])
