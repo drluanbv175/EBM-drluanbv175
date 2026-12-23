@@ -811,6 +811,7 @@ def test_da_cu_khi_manifest_thieu_hoac_lech_phien_ban_lop(tmp_path):
     mf["van_de"] = {"phien_ban": X.VD.PHIEN_BAN}
     mf["ket_noi"] = {"phien_ban": X.KN.PHIEN_BAN}
     mf["the_kham"], mf["ten_goi"] = {"phien_ban": X.TK.PHIEN_BAN}, X.sha16(X.doc_chu_ten_goi())   # thẻ khám nhanh, tên gọi khác (23/12/2026)
+    mf["ly_do_kham"] = X.dau_ly_do_kham(X.doc_ly_do_kham())   # tìm theo lý do khám (23/12/2026)
     (vault / X.TEN_MANIFEST).write_text(json.dumps(mf), encoding="utf-8", newline="\n")
     assert X.da_cu(vault, goc, bg) == (False, "")
 
