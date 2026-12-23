@@ -8,8 +8,10 @@ không kèm repo y khoa) và dòng thi hành nối hai hàm. Ngoại tuyến, kh
 """
 from __future__ import annotations
 
+import io
 import json
 import sys
+import zipfile
 from pathlib import Path
 
 import pytest
@@ -86,6 +88,33 @@ def test_goi_nop_khac_de_cuong_hien_hanh_thi_canh_bao(tmp_path):
 def test_goi_nop_thieu_tep_word_thi_noi_chua_doi_chieu_duoc(tmp_path, trong_goi, hien_hanh):
     _goi(tmp_path, "20261222", trong_goi, hien_hanh)
     assert "chưa đối chiếu được" in T.goi_nop_irb(tmp_path, T.C1A)[1]
+
+
+def _docx(chu: str, gio: tuple[int, ...], tao: str, tieu_de: str = "Đề cương") -> bytes:
+    """Tệp .docx tối giản: giờ nén `gio` và giờ tạo ở core.xml đổi theo lần dựng, chữ ở document.xml do phép thử đặt."""
+    dem = io.BytesIO()
+    with zipfile.ZipFile(dem, "w", zipfile.ZIP_DEFLATED) as z:
+        for ten, than in (("word/document.xml", f"<w:t>{chu}</w:t>"),
+                          ("docProps/core.xml", f"<dc:title>{tieu_de}</dc:title><dcterms:created xsi:type=\"dcterms:W3CDTF\">"
+                                                f"{tao}</dcterms:created>")):
+            z.writestr(zipfile.ZipInfo(ten, gio), than)
+    return dem.getvalue()
+
+
+def test_goi_nop_dung_lai_khac_gio_nhung_cung_noi_dung_thi_khong_canh_bao(tmp_path):
+    """Đo 23/12/2026 trên C1a: hai tệp Word trùng từng thành phần, chỉ khác giờ nén ⇒ báo «KHÁC bản hiện hành» là oan."""
+    a = _docx("cỡ mẫu", (2026, 12, 22, 9, 0, 0), "2026-12-22T09:00:00Z")
+    b = _docx("cỡ mẫu", (2026, 12, 23, 5, 0, 0), "2026-12-23T05:00:00Z")
+    assert a != b
+    _goi(tmp_path, "20261222", a, b)
+    assert T.goi_nop_irb(tmp_path, T.C1A)[1] is None
+
+
+@pytest.mark.parametrize("khac", [{"chu": "cỡ mẫu 500"}, {"tieu_de": "Đề cương khác"}])
+def test_goi_nop_khac_noi_dung_thi_van_canh_bao(tmp_path, khac):
+    goc = {"chu": "cỡ mẫu", "gio": (2026, 12, 22, 9, 0, 0), "tao": "2026-12-22T09:00:00Z"}
+    _goi(tmp_path, "20261222", _docx(**goc), _docx(**{**goc, **khac}))
+    assert "KHÁC bản hiện hành" in T.goi_nop_irb(tmp_path, T.C1A)[1]
 
 
 def test_chi_co_danh_muc_thi_tro_danh_muc_va_noi_chua_co_goi(tmp_path):
