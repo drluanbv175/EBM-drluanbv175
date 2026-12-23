@@ -246,12 +246,17 @@ MA_VIET_O = {"PASS": "đạt", "DRAFT": "bản nháp", "READY": "sẵn sàng", "
              "HUY": "đã huỷ", "chinh": "chính", "nho": "nhỏ", "nghiem_trong": "nghiêm trọng"}       # chỉ đổi khi mã đứng MỘT MÌNH trong ô
 _RE_MA = re.compile(r"(?<![\w/.\-])(?:%s)(?![\w/\-])" % "|".join(sorted(map(re.escape, MA_VIET), key=len, reverse=True)))
 _RE_MA_CONG = re.compile(r"(?<![\w/.\-])PASS_G\d+_(CONFIRMED|APPROVED)(?![\w/\-])")
+_MUC_CAPA = {"chinh": "mức chính", "nho": "mức nhỏ", "nghiem_trong": "mức nghiêm trọng"}
+_RE_CAPA = re.compile(r"(CAPA-\d{8}-\d+ \(|(?<=đang khắc phục )|(?<=chờ đánh giá hiệu lực ))(%s)(?=,| hạn )(?: hạn (\d{4})-(\d\d)-(\d\d))?" % "|".join(_MUC_CAPA))
+_MUC_SO = {"khop": "Khớp", "lech_cung": "Lệch, phải sửa", "lech_mem": "Lệch nhẹ", "can_xem": "Cần xem", "chua_du": "Chưa đủ để so"}
+_RE_MUC_SO = re.compile(r"^(\s*- )(%s)(?=: )" % "|".join(_MUC_SO))          # kết quả so xuyên cổng (`nhat_quan_xuyen_cong`)
 _RE_MA_GIU = re.compile(r"(`[^`\n]*`|\]\([^)\n]*\)|\[\[[^\]\n]*\]\]|https?://\S+)")
 
 
 def _mot_ma(s: str) -> str:
     s = _RE_MA_CONG.sub(lambda m: {"CONFIRMED": "đạt, đã xác nhận", "APPROVED": "đạt, đã duyệt"}[m[1]], s)
-    return _RE_MA.sub(lambda m: MA_VIET[m[0]], s).replace("[ba_truc]", "(ba trục)")
+    s = _RE_MA.sub(lambda m: MA_VIET[m[0]], s).replace("[ba_truc]", "(ba trục)")
+    return _RE_CAPA.sub(lambda m: m[1] + _MUC_CAPA[m[2]] + (", hạn %s/%s/%s" % (m[5], m[4], m[3]) if m[3] else ""), s)
 
 
 def doc_ma(text: str) -> str:
@@ -265,7 +270,7 @@ def doc_ma(text: str) -> str:
         if rao or d.startswith(("```", "~~~")):
             rao = "" if rao and d.startswith(rao) else (rao or d[:3])
             continue
-        phan = _RE_MA_GIU.split(L[k])
+        phan = _RE_MA_GIU.split(_RE_MUC_SO.sub(lambda m: m[1] + _MUC_SO[m[2]], L[k]))
         for j, x in enumerate(phan):
             if j % 2 == 0:
                 phan[j] = _mot_ma(x)

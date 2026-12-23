@@ -181,7 +181,10 @@ def test_o_gach_ngang_la_o_trong_khong_thanh_mot_dong():
     ("| G7 | mềm | CHUA_CHAY | — | ▫️ |", "| G7 | mềm | chưa chạy | — | ▫️ |"),
     ("| CAPA-1 | DONG | chinh | 01/01/2027 |", "| CAPA-1 | đã đóng | chính | 01/01/2027 |"),
     ("- kết luận lượt: `VO_KHOA`", "- kết luận lượt: vỡ khoá"),
-    ("chưa đạt · CHO_DONG_CAPA — [ba_truc] CAPA (chinh, DANG_KHAC_PHUC)", "chưa đạt · đã khoá lại, chờ đóng CAPA — (ba trục) CAPA (chinh, đang khắc phục)"),
+    ("chưa đạt · CHO_DONG_CAPA — [ba_truc] CAPA CAPA-20261203-01 (chinh, DANG_KHAC_PHUC)",
+     "chưa đạt · đã khoá lại, chờ đóng CAPA — (ba trục) CAPA CAPA-20261203-01 (mức chính, đang khắc phục)"),
+    ("CAPA đang mở: CAPA-20261221-01 DANG_KHAC_PHUC nho hạn 2027-03-21 — Bảng", "CAPA đang mở: CAPA-20261221-01 đang khắc phục mức nhỏ, hạn 21/03/2027 — Bảng"),
+    ("- chua_du: Alpha chỉ có một nơi ghi", "- Chưa đủ để so: Alpha chỉ có một nơi ghi"),
 ])
 def test_ma_trang_thai_thanh_tieng_viet(vao, ra):
     assert T.doc_ma(vao) == ra and T.doc_ma(ra) == ra
@@ -190,6 +193,7 @@ def test_ma_trang_thai_thanh_tieng_viet(vao, ra):
 @pytest.mark.parametrize("chu", [
     "chạy `python3 tools/chuan_khoa.py kiem-toan --study CHO_NGUOI`", "[[DE_CUONG_CHO_NGUOI]] và [x](a/CHO_NGUOI.md)", "MA_LA_CHUA_KHAI",
     "---\ntrang_thai: VO_KHOA\n---", "```\nVO_KHOA\n```", "đề tài DONG băng một phần, đường tools/CHO_NGUOI/x", "PASS là đạt",
+    "biến phan_loai nhận chinh, nho", "- khoá `chua_du: x`",
 ])
 def test_ma_trong_lenh_lien_ket_yaml_va_ma_la_giu_nguyen(chu):
     assert T.doc_ma(chu) == chu
