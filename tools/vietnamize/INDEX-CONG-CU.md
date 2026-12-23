@@ -2,7 +2,7 @@
 
 > Sinh tự động bằng `tools/vietnamize/build_trang_tra_cuu.py`. KHÔNG sửa tay.
 
-**307 công cụ** (đã gộp bản trùng giữa các plugin cùng nội dung).
+**308 công cụ** (đã gộp bản trùng giữa các plugin cùng nội dung).
 Nhãn máy: **[W]** chỉ Windows · **[M]** chỉ Mac · không ghi = chạy được cả hai.
 
 ## Cách dùng index này
@@ -51,7 +51,7 @@ Nhãn máy: **[W]** chỉ Windows · **[M]** chỉ Mac · không ghi = chạy đ
 | Gọt tiếng Anh học thuật trước khi nộp | `/got-tieng-anh` |
 | Không biết dùng gì → hỏi hệ thống | `/cong-cu-gi <việc cần làm>` |
 
-## ebm-agents  (67 mục — liệt kê đủ)
+## ebm-agents  (68 mục — liệt kê đủ)
 
 - `agent an-toan-nghien-cuu` [M] — An toàn người tham gia trong nghiên cứu CAN THIỆP — cảnh giác dược (AE/SAE), định nghĩa & phân độ biến cố…
 - `agent bien-so-nghien-cuu` [M] — Đặc tả bộ BIẾN SỐ nghiên cứu đủ–đúng chuẩn theo câu hỏi/PICO/kết cục và thiết kế (RCT, cohort, case-control, cắt ngang…
@@ -67,6 +67,7 @@ Nhãn máy: **[W]** chỉ Windows · **[M]** chỉ Mac · không ghi = chạy đ
 - `agent dau-man-tinh` [M] — Quản lý ĐAU MẠN TÍNH ngoại trú (> 3 tháng, không do ung thư tiến triển cấp): phân loại theo cơ chế, thang đã kiểm định (NRS, BPI…
 - `agent dien-giai-can-lam-sang` [M] — Đọc–diễn giải KẾT QUẢ CẬN LÂM SÀNG của 1 ca ngoại trú (panel máu/nước tiểu, ECG…): gắn cờ GIÁ TRỊ NGUY KỊCH cần xử trí/chuyển tuyế…
 - `agent dien-giai-ket-qua` [M] — Diễn giải KẾT QUẢ THỐNG KÊ của một ĐỀ TÀI nghiên cứu (G6.5): chuyển con số thành ý nghĩa lâm sàng, so với y văn, điểm mạnh/yếu…
+- `agent dieu-phoi-chung-cu` [M] — Điều phối LƯỢT TUẦN của hệ cập nhật chứng cứ: nhận việc từ các phép dò của máy (an toàn thuốc, hướng dẫn mới, thẻ tuần…
 - `agent dieu-phoi-g0` [M] — [Nghiên cứu] ĐIỀU PHỐI CỔNG G0 — Câu hỏi nghiên cứu & tính khả thi: chịu trách nhiệm kết quả cổng…
 - `agent dieu-phoi-g1` [M] — [Nghiên cứu] ĐIỀU PHỐI CỔNG G1 — Thiết kế & đề cương lõi: chịu trách nhiệm kết quả cổng…
 - `agent dieu-phoi-g10` [M] — [Nghiên cứu] ĐIỀU PHỐI CỔNG G10 — Khoá gói phát hành: chịu trách nhiệm kết quả cổng…
@@ -132,7 +133,7 @@ Nhãn máy: **[W]** chỉ Windows · **[M]** chỉ Mac · không ghi = chạy đ
 - `/dat-cau-hoi-nghien-cuu` [M] — Chuyển vấn đề lâm sàng thành câu hỏi PICO/PECO rõ, kèm kết cục và kiểm khả thi FINER (cổng G0)
 - `/de-cuong-thu-nghiem-lam-sang` [M] — Soạn đề cương thử nghiệm lâm sàng theo chuẩn quốc tế (SPIRIT/ICH-GCP)
 - `/dien-giai-so-lieu` [M] — Chuyển con số thống kê thành ý nghĩa lâm sàng, so với y văn — cầu nối sang phần Bàn luận
-- `/gop-tron-goi` [M] — Chạy TRỌN một phân tích gộp: chủ đề → PICO → tìm → sàng lọc → trích xuất → gộp → bản thảo
+- `/gop-tron-goi` [M] — Chạy TRỌN dây chuyền phân tích gộp meta-pipe: chủ đề → PICO → tìm → sàng lọc → trích xuất → thống kê → bản thảo
 - `/got-tieng-anh` [M] — Gọt tiếng Anh học thuật cho người không nói tiếng Anh bản ngữ, thống nhất thuật ngữ
 - `/in-to-dan-do` [M] — Sinh tờ dặn dò khổ A5 cho bệnh nhân — văn phong dễ hiểu, không thuật ngữ khó
 - `/kham-ca-benh` [M] — Khám một ca bệnh theo trọn 5 bước EBM — nêu cờ đỏ ngay, dừng ở Cổng A trước khi áp dụng cho bệnh nhân
