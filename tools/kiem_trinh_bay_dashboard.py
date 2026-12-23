@@ -241,7 +241,7 @@ CACH_SUA = {
     "T6": "để `effect` chỉ gồm thước đo, số và hai cận; phần còn lại vào `effectText`",
     "T7": "đổi tên ô thành `desirable`, `undesirable`",
     "C1": "thay bằng lời người khám hiểu", "C2": "đọc toàn văn trong kho rồi viết lại câu", "C3": "viết gọn, bỏ chữ hoa",
-    "C4": "viết việc cần làm: làm gì, cho ai, theo dõi gì", "C5": "đóng ngoặc", "C6": "ghi hại chính, chống chỉ định, điều phải theo dõi",
+    "C4": "viết việc cần làm: làm gì, cho ai, theo dõi gì", "C5": "đóng ngoặc", "C6": "ghi hại chính, chống chỉ định, điều phải theo dõi; câu theo nhãn thuốc: `python3 tools/o_an_toan_thuoc.py <bảng>`",
     "C7": "để `strong` hoặc `conditional`, phần giải thích chuyển vào `recommendation`",
 }
 

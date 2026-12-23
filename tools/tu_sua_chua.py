@@ -347,6 +347,11 @@ VIEC_MAY = [
     ("Tới kỳ hỏi có thông tư mới về thuốc bảo hiểm y tế, hướng dẫn điều trị mới của Bộ Y tế không (dò ở nền)",
      [PY, "tools/tra_bhyt_byt.py", "--kiem"],
      [PY, "tools/tra_bhyt_byt.py", "--phong-nen"], False),
+    # Ô AN TOÀN THEO NHÃN THUỐC (BH203, 23/12/2026): `--kiem` chỉ đọc ngày trong ảnh chụp (mã 0 khi máy không có thư mục state); quá 7 ngày thì lệnh sửa hỏi
+    # openFDA ở nền ngày hiệu lực của từng nhãn (miễn phí, bốn luồng, vài phút), nhãn đổi mới tải về đối chiếu câu. Chỉ báo, không sửa câu, không token.
+    ("Tới kỳ hỏi nhãn thuốc FDA có bản mới không, câu an toàn còn đúng không (hỏi ở nền)",
+     [PY, "tools/o_an_toan_thuoc.py", "--kiem"],
+     [PY, "tools/o_an_toan_thuoc.py", "--phong-nen"], False),
     # BẢN ĐỒ CHUYÊN KHOA ENDNOTE (05/12/2026): ảnh chụp chỉ-đọc cây bộ nhóm (chuyên khoa) → nhóm (vấn đề) → bản ghi cho trang
     # «Bản đồ chuyên khoa EndNote» của vault. `--kiem` (< 1 giây, không mở EndNote) mã 1 khi chưa có / thư viện đổi / quá 7 ngày;
     # lệnh sửa chỉ PHÓNG `--ghi` ở nền (đọc BẢN SAO thư viện, không ghi EndNote; khoá ngoài OneDrive). Cloud=False: không có EndNote.

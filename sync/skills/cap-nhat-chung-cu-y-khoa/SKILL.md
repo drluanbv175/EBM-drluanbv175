@@ -2,7 +2,7 @@
 name: cap-nhat-chung-cu-y-khoa
 description: "CỬA VÀO DUY NHẤT cho mọi câu hỏi chủ đề chứng cứ: cập nhật, tiếp cận toàn diện, chẩn đoán–điều trị theo chứng cứ mới nhất của MỘT bệnh/vấn đề lâm sàng — quét theo tầng/orchestrator → Web Dashboard \"Evidence Workbench\" (3 cột, Clinical Quick View, tab Chuẩn & chất lượng) → cổng liêm chính → bộ năm (toàn văn, EndNote) → hub. Bài tổng thuật liền mạch chỉ dựng TỪ dashboard đã qua cổng. Không phải giám sát định kỳ hay Dashboard Master."
 metadata:
-  version: 1.70.0
+  version: 1.71.0
 ---
 
 # Skill: Cập nhật chứng cứ y khoa theo vấn đề lâm sàng cụ thể
@@ -233,6 +233,12 @@ Luôn xem xét khi liên quan:
 của Bộ Y tế kèm số quyết định. Ghi vào trường `vn` của mục, kèm số văn bản và ngày kiểm hiệu lực. Công cụ im ⇒ viết «chưa tra được trong danh mục»,
 không viết «không được trả». Dòng 🟠 «thông tư mới chưa đối chiếu» ⇒ đọc văn bản mới trước. Hướng dẫn Bộ Y tế khác khuyến cáo quốc tế ⇒ đặt cạnh
 nhau, nêu năm của từng bản, không tự chọn bên.
+
+**Ô an toàn cho mọi mục «Áp dụng» (BH203, 23/12/2026).** Mục `decision:'apply'` phải có `safety`: hại chính, chống chỉ định, điều phải theo dõi.
+Mục khuyên dùng thuốc ⇒ lấy câu từ sổ nhãn FDA, chép nguyên văn, tối đa hai thuốc: `python3 tools/o_an_toan_thuoc.py --thuoc "<tên>"`; bảng đã có thì
+`python3 tools/o_an_toan_thuoc.py <bảng>` rồi `--dien <kế hoạch.json>`. Mục chỉ nhắc tên thuốc, hoặc khuyên tránh thuốc đó, ⇒ viết câu riêng từ nội
+dung mục, không gắn câu nhãn. Không tự thêm liều; con số phải có trong mục hoặc trong nhãn. Thuốc chưa có trong sổ ⇒ đọc nhãn đúng đường dùng ở
+phòng khám, soạn câu nêu đủ chống chỉ định lớn, thêm hồ sơ vào sổ. Kết ô bằng nguồn và dấu «máy soạn <ngày>, chưa qua người kiểm».
 
 Đánh dấu `[CẦN XÁC NHẬN TẠI ĐƠN VỊ]` khi quyết định phụ thuộc quy trình, thuốc, xét nghiệm hoặc nguồn lực địa phương.
 

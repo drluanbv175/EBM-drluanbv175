@@ -8075,6 +8075,66 @@ def bh202_bhyt_va_bo_y_te_tai_diem_kham():
     return True, "nhận đúng tên thuốc · thuốc lạ im · thông tư mới hiện cảnh báo · trang rỗng là làn hỏng · dữ liệu hỏng nói rõ · đã nối dây"
 
 
+def bh203_o_an_toan_theo_nhan_thuoc():
+    """23/12 — 720/1.373 mục «Áp dụng» không có ô an toàn; bản soạn đầu lấy nhầm nhãn thuốc tiêm cho thuốc uống và 70/234 câu chỉ nêu một phần chống chỉ định.
+    Kiểm HÀNH VI: ô có số lạ, đè ô có chữ, chép câu khác sổ thì từ chối; chỉ khoá `safety` đổi; nhãn mất căn cứ hay thêm chống chỉ định lớn thì phải báo; hỏi nhãn
+    hỏng là «không hỏi được», không phải «nhãn không đổi»; sổ thật không câu nào thiếu chống chỉ định lớn."""
+    import datetime as _d
+    import json as _j
+    import tempfile as _t
+    oat = _nap(REPO / "tools/o_an_toan_thuoc.py", "_bh203_oat")
+    that = oat.nap()
+    if len(that) < 230 or sum(len(h["nhan"].get("ccd_lon", [])) for h in that.values()) < 190:
+        return False, "sổ câu an toàn mất thuốc hoặc mất nhóm chống chỉ định"
+    for k, h in that.items():
+        if oat.bo_sot(h, h["nhan"]["ccd_lon"]):
+            return False, "câu của %s chưa nêu %s mà nhãn có nêu" % (k, ", ".join(oat.bo_sot(h, h["nhan"]["ccd_lon"])))
+    nhan = {"effective_time": "20260101", "contraindications": ["active bleeding"], "warnings": ["risk is higher from age 60"]}
+    h = {"ten": "alpha", "ten_khac": [], "cau": "chống chỉ định khi đang chảy máu; nguy cơ cao hơn từ 60 tuổi", "can_cu": ["active bleeding", "age 60"],
+         "nhan": {"set_id": "a", "ngay": "2026-01-01", "hop_den": "", "chong_chi_dinh": oat.bam_o(nhan, "contraindications")}}
+    hs, duoi = {"alpha": h}, "máy soạn 23/12/2026, chưa qua người kiểm.)"
+    dung = oat.cau(h) + " (Theo nhãn thuốc FDA; " + duoi
+    if oat.soat_nhan(h, nhan):
+        return False, "nhãn không đổi mà báo câu mất căn cứ"
+    if oat.de_doc_nham("chống chỉ định khi xơ gan; độc thận") != ["độc thận"] or oat.de_doc_nham("chống chỉ định khi xơ gan; có thể gây độc thận"):
+        return False, "vế tác hại đứng sau danh sách chống chỉ định không bị bắt, hoặc bắt nhầm câu đã có «có thể gây»"
+    if not any("mang thai" in x for x in oat.soat_nhan(h, {**nhan, "contraindications": ["active bleeding; pregnancy"]})):
+        return False, "nhãn thêm chống chỉ định khi mang thai mà không báo"
+    if not oat.soat_nhan(h, {**nhan, "warnings": ["risk is higher in older adults"]}):
+        return False, "nhãn bỏ ngưỡng 60 tuổi mà câu vẫn được coi là đúng"
+
+    def hong(_s):
+        raise OSError("mạng")
+    if oat.kiem_nhan(hs, ngay=hong)["hong"] != ["alpha"]:
+        return False, "hỏi nhãn hỏng mà đọc thành «nhãn không đổi»"
+    html = ('<script>\nconst DATA = {meta:{title:"T"}, items:[\n{id:"ITEM-01", title:"Dùng alpha", decision:"apply", gradeLevel:"mod", action:"Uống 5 mg"},\n'
+            '{id:"ITEM-02", title:"Cũ", decision:"apply", gradeLevel:"mod", safety:"đã có", action:"x"}\n]};\n/* ▲▲▲ HẾT KHỐI DATA ▲▲▲ */\n</script>')
+    pt = oat._nap_cu("thay_chu_hang_loat")._cong()[1].phan_tich_data_chat
+    moi, loi = oat.dien_bang(html, {"ITEM-01": dung}, hs, pt)
+    truoc, sau = pt(html), pt(moi)
+    if loi or sau["items"][0].pop("safety", "") != dung or sau != truoc:
+        return False, "điền ô đúng mà không ghi, hoặc đổi cả chỗ ngoài ô an toàn"
+    for ma, o, ten in (("ITEM-02", dung, "đè ô đã có chữ"), ("ITEM-01", dung.replace("60 tuổi", "65 tuổi"), "câu khác sổ nhãn"),
+                       ("ITEM-01", "Theo dõi mỗi 7 ngày. (Theo nội dung mục; " + duoi, "con số không có trong mục"),
+                       ("ITEM-01", oat.cau(h) + " (Theo nhãn thuốc FDA.)", "thiếu dấu máy soạn")):
+        if oat.dien_bang(html, {ma: o}, hs, pt)[0] != html:
+            return False, "vẫn ghi ô " + ten
+    with _t.TemporaryDirectory() as tam:
+        st, hom = Path(tam), _d.date(2026, 12, 23)
+        if not oat.viec(st, hom)[2]:
+            return False, "chưa hỏi nhãn lần nào mà hòm việc im"
+        k0 = next(iter(that))
+        (st / oat.TEN_ANH).write_text(_j.dumps({"ngay": "2026-12-23", "thu_gan_nhat": "2026-12-23", "so_thuoc": len(that), "ap_dung": 1, "thieu": {}, "lech": [],
+                                                "bang_hong": [], "nhan": {"doi": {k0: {"ngay": "2027-01-05", "thay": ["không còn cụm «x»"]}}, "go": [], "hong": []}}), encoding="utf-8")
+        if not any(that[k0]["ten"] in v[2] for v in oat.viec(st, hom)[0]):
+            return False, "nhãn đổi làm câu mất căn cứ mà hòm việc không nói thuốc nào"
+    if not re.search(r"^    de_xuat \+= giac_quan_o_an_toan_thuoc\(\)", (REPO / "tools/tu_de_xuat_viec.py").read_text(encoding="utf-8"), re.M):
+        return False, "hòm việc không đọc ảnh chụp nhãn thuốc"
+    if not re.search(r'^     \[PY, "tools/o_an_toan_thuoc\.py", "--phong-nen"\]', (REPO / "tools/tu_sua_chua.py").read_text(encoding="utf-8"), re.M):
+        return False, "không ai tự hỏi nhãn mới theo kỳ"
+    return True, "số lạ, đè ô, câu khác sổ đều bị từ chối · chỉ ô an toàn đổi · nhãn đổi thì báo tên thuốc · hỏi hỏng nói rõ · %d câu đủ chống chỉ định lớn" % len(that)
+
+
 def bh177_endnote_giao_dich_treo():
     """03/11 — EndNote giữ MỘT giao dịch ghi chưa commit từ 19:00:59 ngày 02/11 tới 16:56 ngày 03/11 (~22 giờ; `sdb.nal` là
     rollback journal tên lạ). Không giác quan nào đo tuổi giao dịch; các phiên vẫn ghi tiếp vào giao dịch dở; mọi bản sao lưu
@@ -13567,6 +13627,8 @@ BAI_HOC = [
                        "thành tên bệnh ⇒ công cụ thay chữ dừng cả lượt, không ghi tệp nào", bh201_thay_chu_hang_loat_co_so_nghia),
     ("BH202", "23/12", "Tra điểm khám phải nói thuốc có được quỹ bảo hiểm y tế trả ở tuyến nào và Bộ Y tế có hướng dẫn nào cho bệnh đó, kèm ngày kiểm hiệu lực; "
                        "có thông tư mới, dữ liệu hỏng hay trang nguồn đổi cấu trúc thì phải nói ra, không im", bh202_bhyt_va_bo_y_te_tai_diem_kham),
+    ("BH203", "23/12", "Ô an toàn của mục «Áp dụng»: câu theo nhãn FDA dùng chung một sổ, đủ chống chỉ định lớn; điền có kiểm (số lạ, đè ô, câu khác sổ ⇒ từ chối); "
+                       "nhãn đổi hoặc hỏi nhãn hỏng thì phải nói ra", bh203_o_an_toan_theo_nhan_thuoc),
     ("BH165", "19/10", "Bước ⑧ EndNote đếm lại thư viện sau lệnh nhập (nhập im lặng ⇒ NHẬP HỤT, mã 2, dọn PDF mồ côi); build_library/make_derivatives ghi CẠNH dashboard, không theo thư mục đang đứng", bh165_nhap_endnote_dem_that_va_cong_cu_neo_dashboard),
     ("BH189", "14/12", "Cờ «EndNote KẸT GHI» chỉ do backend THẬT ghi/xoá (chốt BH165 ngoài pytest dùng EndNote giả nhập im lặng ⇒ ghi «kẹt ghi» vào ~/.ebm-endnote-ket-ghi.json lúc 20:05/20:29 ⇒ hòm việc 🔴, cửa ghi chặn ghi thật, BH169 đỏ theo; EndNote giả nhập được sẽ xoá cờ thật): điểm báo gác la_backend_that, lượt chốt cách ly tệp cờ", bh189_ket_ghi_endnote_chi_do_backend_that),
     ("BH190", "15/12", "EndNote mở hộp thoại modal «Database Is Read-Only» / «Database error … write access» khi OneDrive đồng bộ thư viện (lệnh nhập chạy không lỗi mà không lưu 0/25) mà giác quan chỉ báo «kẹt ghi» chung chung: đọc CHỈ ĐỌC hộp thoại qua System Events ⇒ nguyen_nhan + cách chữa OK → OneDrive xanh → ⌘Q; không đo được ⇒ ⚪; cửa ghi chặn; hòm việc 🔴; lượt chốt tắt phép đo sống", bh190_endnote_hop_thoai_database_read_only),
