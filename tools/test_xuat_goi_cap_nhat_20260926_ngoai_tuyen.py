@@ -256,6 +256,8 @@ def _gia_day_chuyen(rc_verify=0, rc_strict=0, strict_out="KẾT QUẢ: ✓ PASS"
             return 0, "✓ /gia/a.pdf"
         if ten == "xuat_trang_thai_cloud.py":
             return 0, "✓ mirror"
+        if ten == "kiem_nhat_quan_lien_bang.py":   # ④-sexies (23/12/2026, BH204) — chỉ cảnh báo
+            return 1, "🟠 PMID 111: 2 bảng ghi khác quyết định\n     A ITEM-01\nTổng: 192 bảng, 6033 mục · 1 nghiên cứu ghi khác nhau"
         # DOCX được nhận diện riêng ở TestDonViNgoaiTuyen._gia_co_docx (đường dẫn giả riêng).
         raise AssertionError("Lệnh không mong đợi: %r" % cmd)
     return gia
@@ -369,6 +371,23 @@ class TestDonViNgoaiTuyen(_Nen):
                                           self._gia_co_docx(_gia_day_chuyen(trinh_bay=(ma, chu))), verify_that=False)
                 self.assertEqual(rc, 0, out)
                 self.assertIn("⚪ KHÔNG ĐO ĐƯỢC phần trình bày", out)
+
+    def test_so_voi_bang_khac_canh_bao_khong_doi_ma_thoat(self):
+        """④-sexies (BH204): in dòng lệch, truyền đúng bảng, `--online` chỉ khi bộ năm chạy online; công cụ sập thì nói ⚪."""
+        for online in (False, True):
+            with self.subTest(online=online):
+                rc, out, goi, _ = self.chay(DASH_CHI_THIEU_STANDARDS, online, self._gia_co_docx(_gia_day_chuyen()), verify_that=False)
+                self.assertEqual(rc, 0, out)
+                self.assertIn("🟠 PMID 111: 2 bảng ghi khác quyết định", out)
+                lenh = next(c for c in goi if Path(c[1]).name == "kiem_nhat_quan_lien_bang.py")
+                self.assertEqual(lenh[2], "--bang")
+                self.assertEqual("--online" in lenh, online)
+                self.assertEqual(self.json_cuoi(out)["nhat_quan_lien_bang_ma"], 1)
+        nen = _gia_day_chuyen()
+        rc, out, _, _ = self.chay(DASH_CHI_THIEU_STANDARDS, False, self._gia_co_docx(
+            lambda cmd: (1, "Traceback …") if Path(cmd[1]).name == "kiem_nhat_quan_lien_bang.py" else nen(cmd)), verify_that=False)
+        self.assertEqual(rc, 0, out)
+        self.assertIn("⚪ KHÔNG ĐO ĐƯỢC (mã 1)", out)
 
     def test_chot_viet_tat_ma_3_chan_truoc_khi_sinh_tep(self):
         """①-quater (BH198): mở chữ viết tắt sai nghĩa ⇒ mã 3, in đúng câu phải sửa, không gọi bước sinh tệp nào."""

@@ -1,0 +1,1651 @@
+{
+ "_mo_ta": "Họ hướng dẫn có nhiều phiên bản: bản nào thay bản nào. `ban` xếp theo năm hướng dẫn (không phải năm lên PubMed); nội dung đã đối chiếu tiêu đề gốc PubMed ngày 23/12/2026. `mau_nam` đọc năm từ chữ ghi nguồn (báo cáo hằng năm không có PMID). `chi_khi` giới hạn họ vào mục nói đúng vấn đề đó. `bo_khi` loại nguồn cùng tổ chức nhưng là bộ hướng dẫn khác (xét chữ ghi nguồn). `truy_van` và `mau_tieu_de` dùng cho lượt hỏi PubMed xem đã có bản mới hơn chưa. Máy chỉ BÁO; đổi nguồn hay quyết định của mục là việc của bác sĩ.",
+ "_kiem_ngay": "2026-12-23",
+ "ho": [
+  {
+   "ma": "esc-suy-tim",
+   "ten": "Hội Tim mạch châu Âu — suy tim",
+   "ban": [
+    {
+     "nam": 2021,
+     "pmid": [
+      "34447992"
+     ]
+    },
+    {
+     "nam": 2023,
+     "pmid": [
+      "37622666"
+     ]
+    },
+    {
+     "nam": 2026,
+     "pmid": [
+      "42661420"
+     ]
+    }
+   ],
+   "truy_van": "\"ESC Guidelines\"[ti] AND \"heart failure\"[ti]",
+   "mau_tieu_de": "ESC (guidelines|focused update).*heart failure|focused update.*ESC guidelines.*heart failure"
+  },
+  {
+   "ma": "aha-suy-tim",
+   "ten": "Hội Tim mạch Hoa Kỳ — suy tim",
+   "ban": [
+    {
+     "nam": 2022,
+     "pmid": [
+      "35363499",
+      "35379503"
+     ]
+    }
+   ],
+   "truy_van": "(AHA[ti] OR ACC[ti]) AND \"heart failure\"[ti] AND guideline[ti]",
+   "mau_tieu_de": "(AHA|ACC).*guideline.*management of (patients with )?heart failure"
+  },
+  {
+   "ma": "esc-rung-nhi",
+   "ten": "Hội Tim mạch châu Âu — rung nhĩ",
+   "ban": [
+    {
+     "nam": 2020,
+     "pmid": [
+      "32860505"
+     ]
+    },
+    {
+     "nam": 2024,
+     "pmid": [
+      "39210723"
+     ]
+    }
+   ],
+   "truy_van": "\"ESC Guidelines\"[ti] AND \"atrial fibrillation\"[ti]",
+   "mau_tieu_de": "ESC guidelines.*atrial fibrillation"
+  },
+  {
+   "ma": "aha-rung-nhi",
+   "ten": "Hội Tim mạch Hoa Kỳ — rung nhĩ",
+   "ban": [
+    {
+     "nam": 2023,
+     "pmid": [
+      "38033089",
+      "38043043"
+     ]
+    }
+   ],
+   "truy_van": "(AHA[ti] OR ACC[ti]) AND \"atrial fibrillation\"[ti] AND guideline[ti]",
+   "mau_tieu_de": "(AHA|ACC).*guideline.*atrial fibrillation"
+  },
+  {
+   "ma": "esc-tang-huyet-ap",
+   "ten": "Hội Tim mạch châu Âu — tăng huyết áp",
+   "ban": [
+    {
+     "nam": 2018,
+     "pmid": [
+      "30165516"
+     ]
+    },
+    {
+     "nam": 2024,
+     "pmid": [
+      "39210715"
+     ]
+    }
+   ],
+   "truy_van": "\"ESC Guidelines\"[ti] AND hypertension[ti] NOT pulmonary[ti]",
+   "mau_tieu_de": "ESC(/ESH)? guidelines.*(elevated blood pressure|arterial hypertension)"
+  },
+  {
+   "ma": "aha-tang-huyet-ap",
+   "ten": "Hội Tim mạch Hoa Kỳ — tăng huyết áp",
+   "ban": [
+    {
+     "nam": 2017,
+     "pmid": [
+      "29146535"
+     ]
+    },
+    {
+     "nam": 2025,
+     "pmid": [
+      "40811497"
+     ]
+    }
+   ],
+   "truy_van": "(AHA[ti] OR ACC[ti]) AND \"high blood pressure\"[ti] AND guideline[ti]",
+   "mau_tieu_de": "(AHA|ACC).*guideline.*high blood pressure in adults"
+  },
+  {
+   "ma": "aha-lipid",
+   "ten": "Hội Tim mạch Hoa Kỳ — rối loạn lipid máu",
+   "ban": [
+    {
+     "nam": 2018,
+     "pmid": [
+      "30586774"
+     ]
+    },
+    {
+     "nam": 2026,
+     "pmid": [
+      "41824552",
+      "41824590"
+     ]
+    }
+   ],
+   "truy_van": "(AHA[ti] OR ACC[ti]) AND (dyslipidemia[ti] OR cholesterol[ti]) AND guideline[ti]",
+   "mau_tieu_de": "(AHA|ACC).*guideline.*(dyslipidemia|blood cholesterol)"
+  },
+  {
+   "ma": "esc-vanh-man",
+   "ten": "Hội Tim mạch châu Âu — bệnh động mạch vành mạn",
+   "ban": [
+    {
+     "nam": 2019,
+     "pmid": [
+      "31504439"
+     ]
+    },
+    {
+     "nam": 2024,
+     "pmid": [
+      "39210710"
+     ]
+    }
+   ],
+   "truy_van": "\"ESC Guidelines\"[ti] AND \"chronic coronary\"[ti]",
+   "mau_tieu_de": "ESC guidelines.*chronic coronary syndromes"
+  },
+  {
+   "ma": "aha-vanh-man",
+   "ten": "Hội Tim mạch Hoa Kỳ — bệnh động mạch vành mạn",
+   "ban": [
+    {
+     "nam": 2023,
+     "pmid": [
+      "37471501"
+     ]
+    }
+   ],
+   "truy_van": "(AHA[ti] OR ACC[ti]) AND \"chronic coronary disease\"[ti] AND guideline[ti]",
+   "mau_tieu_de": "(AHA|ACC).*guideline.*chronic coronary disease",
+   "da_xem": [
+    "38574227"
+   ]
+  },
+  {
+   "ma": "esc-vanh-cap",
+   "ten": "Hội Tim mạch châu Âu — hội chứng vành cấp",
+   "ban": [
+    {
+     "nam": 2023,
+     "pmid": [
+      "37622654"
+     ]
+    }
+   ],
+   "truy_van": "\"ESC Guidelines\"[ti] AND \"acute coronary\"[ti]",
+   "mau_tieu_de": "ESC guidelines.*acute coronary syndromes"
+  },
+  {
+   "ma": "aha-vanh-cap",
+   "ten": "Hội Tim mạch Hoa Kỳ — hội chứng vành cấp",
+   "ban": [
+    {
+     "nam": 2025,
+     "pmid": [
+      "40013746",
+      "40014670"
+     ]
+    }
+   ],
+   "truy_van": "(AHA[ti] OR ACC[ti]) AND \"acute coronary syndromes\"[ti] AND guideline[ti]",
+   "mau_tieu_de": "(AHA|ACC).*guideline.*acute coronary syndromes"
+  },
+  {
+   "ma": "esc-tim-than",
+   "ten": "Hội Tim mạch châu Âu — bệnh tim mạch kèm bệnh thận mạn",
+   "ban": [
+    {
+     "nam": 2026,
+     "pmid": [
+      "42661426",
+      "43081687"
+     ]
+    }
+   ],
+   "truy_van": "\"ESC Guidelines\"[ti] AND kidney[ti]",
+   "mau_tieu_de": "ESC guidelines.*chronic kidney disease",
+   "da_xem": [
+    "43223309"
+   ]
+  },
+  {
+   "ma": "aha-tim-than-chuyen-hoa",
+   "ten": "Hội Tim mạch Hoa Kỳ — hội chứng tim, thận, chuyển hoá",
+   "ban": [
+    {
+     "nam": 2026,
+     "pmid": [
+      "42263157",
+      "42265997"
+     ]
+    }
+   ],
+   "truy_van": "(AHA[ti] OR ACC[ti]) AND \"kidney-metabolic\"[ti] AND guideline[ti]",
+   "mau_tieu_de": "(AHA|ACC).*guideline.*kidney-metabolic"
+  },
+  {
+   "ma": "esc-tang-ap-phoi",
+   "ten": "Hội Tim mạch và Hội Hô hấp châu Âu — tăng áp phổi",
+   "ban": [
+    {
+     "nam": 2015,
+     "pmid": [
+      "26320113"
+     ]
+    },
+    {
+     "nam": 2022,
+     "pmid": [
+      "36028254",
+      "36017548"
+     ]
+    }
+   ],
+   "truy_van": "ESC[ti] AND \"pulmonary hypertension\"[ti] AND guidelines[ti]",
+   "mau_tieu_de": "ESC/ERS guidelines.*pulmonary hypertension"
+  },
+  {
+   "ma": "aha-thuyen-tac-phoi",
+   "ten": "Hội Tim mạch Hoa Kỳ — thuyên tắc phổi cấp",
+   "ban": [
+    {
+     "nam": 2026,
+     "pmid": [
+      "41712677",
+      "42693678"
+     ]
+    }
+   ],
+   "truy_van": "(AHA[ti] OR ACC[ti]) AND \"pulmonary embolism\"[ti] AND guideline[ti]",
+   "mau_tieu_de": "(AHA|ACC).*guideline.*pulmonary embolism"
+  },
+  {
+   "ma": "aha-dong-mach-chi",
+   "ten": "Hội Tim mạch Hoa Kỳ — bệnh động mạch chi dưới",
+   "ban": [
+    {
+     "nam": 2016,
+     "pmid": [
+      "27840333"
+     ]
+    },
+    {
+     "nam": 2024,
+     "pmid": [
+      "38743805",
+      "38752899"
+     ]
+    }
+   ],
+   "truy_van": "(AHA[ti] OR ACC[ti]) AND \"peripheral artery disease\"[ti] AND guideline[ti]",
+   "mau_tieu_de": "(AHA|ACC).*guideline.*peripheral artery disease"
+  },
+  {
+   "ma": "esc-dong-mach-chi",
+   "ten": "Hội Tim mạch châu Âu — bệnh động mạch ngoại biên và động mạch chủ",
+   "ban": [
+    {
+     "nam": 2017,
+     "pmid": [
+      "28886620"
+     ]
+    },
+    {
+     "nam": 2024,
+     "pmid": [
+      "39210722"
+     ]
+    }
+   ],
+   "truy_van": "\"ESC Guidelines\"[ti] AND peripheral[ti]",
+   "mau_tieu_de": "ESC guidelines.*peripheral arter"
+  },
+  {
+   "ma": "esc-van-tim",
+   "ten": "Hội Tim mạch châu Âu — bệnh van tim",
+   "ban": [
+    {
+     "nam": 2021,
+     "pmid": [
+      "34453165"
+     ]
+    },
+    {
+     "nam": 2025,
+     "pmid": [
+      "40878295"
+     ]
+    }
+   ],
+   "truy_van": "ESC[ti] AND \"valvular heart disease\"[ti] AND guidelines[ti]",
+   "mau_tieu_de": "ESC/EACTS guidelines.*valvular heart disease"
+  },
+  {
+   "ma": "kdigo-benh-than-man",
+   "ten": "KDIGO — bệnh thận mạn",
+   "ban": [
+    {
+     "nam": 2012,
+     "pmid": [
+      "23732715"
+     ]
+    },
+    {
+     "nam": 2024,
+     "pmid": [
+      "38490803"
+     ]
+    }
+   ],
+   "truy_van": "KDIGO[ti] AND \"evaluation and management of chronic kidney disease\"[ti]",
+   "mau_tieu_de": "^(?!.*commentary)(?=.*(KDIGO|improving global outcomes)).*evaluation and management of chronic kidney disease"
+  },
+  {
+   "ma": "kdigo-dai-thao-duong",
+   "ten": "KDIGO — đái tháo đường ở người bệnh thận mạn",
+   "ban": [
+    {
+     "nam": 2020,
+     "pmid": [
+      "32998798"
+     ]
+    },
+    {
+     "nam": 2022,
+     "pmid": [
+      "36272764",
+      "36272755"
+     ]
+    }
+   ],
+   "truy_van": "KDIGO[ti] AND diabetes[ti] AND guideline[ti]",
+   "mau_tieu_de": "^(?!.*(commentary|synopsis|review)).*KDIGO.*guideline.*diabetes"
+  },
+  {
+   "ma": "kdigo-huyet-ap",
+   "ten": "KDIGO — huyết áp ở người bệnh thận mạn",
+   "ban": [
+    {
+     "nam": 2021,
+     "pmid": [
+      "33637192",
+      "33637203"
+     ]
+    }
+   ],
+   "truy_van": "KDIGO[ti] AND \"blood pressure\"[ti] AND guideline[ti]",
+   "mau_tieu_de": "^(?!.*(commentary|synopsis)).*KDIGO.*guideline.*blood pressure"
+  },
+  {
+   "ma": "kdigo-thieu-mau",
+   "ten": "KDIGO — thiếu máu ở người bệnh thận mạn",
+   "ban": [
+    {
+     "nam": 2026,
+     "pmid": [
+      "41485807",
+      "41485812",
+      "42095795"
+     ]
+    }
+   ],
+   "truy_van": "KDIGO[ti] AND anemia[ti] AND guideline[ti]",
+   "mau_tieu_de": "KDIGO.*guideline.*anemia"
+  },
+  {
+   "ma": "kdigo-xuong-khoang",
+   "ten": "KDIGO — rối loạn khoáng xương",
+   "ban": [
+    {
+     "nam": 2017,
+     "pmid": [
+      "30675420"
+     ]
+    }
+   ],
+   "truy_van": "KDIGO[ti] AND (\"mineral and bone\"[ti] OR \"CKD-MBD\"[ti]) AND guideline[ti]",
+   "mau_tieu_de": "KDIGO 20\\d\\d.*guideline.*(mineral and bone|CKD-MBD)"
+  },
+  {
+   "ma": "kdigo-viem-mach",
+   "ten": "KDIGO — viêm mạch liên quan ANCA",
+   "ban": [
+    {
+     "nam": 2024,
+     "pmid": [
+      "38388102",
+      "38388147"
+     ]
+    }
+   ],
+   "truy_van": "KDIGO[ti] AND (ANCA[ti] OR antineutrophil[ti]) AND guideline[ti]",
+   "mau_tieu_de": "KDIGO.*guideline.*(ANCA|antineutrophil)"
+  },
+  {
+   "ma": "ada-dai-thao-duong",
+   "ten": "Hội Đái tháo đường Hoa Kỳ — Tiêu chuẩn chăm sóc hằng năm",
+   "ban": [
+    {
+     "nam": 2027,
+     "pmid": [
+      "43182997",
+      "43182999",
+      "43183000",
+      "43183001",
+      "43183002",
+      "43183006",
+      "43183007",
+      "43183011",
+      "43183012",
+      "43183014"
+     ]
+    }
+   ],
+   "truy_van": "\"Standards of Care in Diabetes\"[ti]",
+   "mau_tieu_de": "standards of care in diabetes",
+   "mau_nam": "(?<!\\w)(?:Standards of Care(?: in Diabetes)?[ ,–—-]{1,3}|ADA[ ,–—-]{1,3})(20[2-3]\\d)",
+   "bo_khi": "overweight and obesity|chăm sóc thừa cân"
+  },
+  {
+   "ma": "gold",
+   "ten": "GOLD — bệnh phổi tắc nghẽn mạn tính, báo cáo hằng năm",
+   "ban": [
+    {
+     "nam": 2027,
+     "pmid": []
+    }
+   ],
+   "truy_van": "\"Global Initiative for Chronic Obstructive Lung Disease\"[ti] AND report[ti]",
+   "mau_tieu_de": "GOLD.*(report|executive summary)",
+   "mau_nam": "(?<!\\w)GOLD(?: Report)?[ ,–—-]{1,3}(20[2-3]\\d)"
+  },
+  {
+   "ma": "gina",
+   "ten": "GINA — hen phế quản, báo cáo hằng năm",
+   "ban": [
+    {
+     "nam": 2026,
+     "pmid": [
+      "42225113",
+      "42847657",
+      "42988388"
+     ]
+    }
+   ],
+   "truy_van": "GINA[ti] AND (report[ti] OR strategy[ti]) AND asthma[ti]",
+   "mau_tieu_de": "GINA.*(report|strategy)",
+   "mau_nam": "(?<!\\w)GINA(?: Strategy)?(?: Report)?[ ,–—-]{1,3}(20[2-3]\\d)"
+  },
+  {
+   "ma": "eular-viem-khop-dang-thap",
+   "ten": "EULAR — viêm khớp dạng thấp",
+   "ban": [
+    {
+     "nam": 2019,
+     "pmid": [
+      "31969328"
+     ]
+    },
+    {
+     "nam": 2022,
+     "pmid": [
+      "36357155"
+     ]
+    },
+    {
+     "nam": 2025,
+     "pmid": [
+      "41826212"
+     ]
+    }
+   ],
+   "truy_van": "EULAR[ti] AND \"rheumatoid arthritis\"[ti] AND \"disease-modifying\"[ti] AND recommendations[ti]",
+   "mau_tieu_de": "EULAR recommendations for the management of rheumatoid arthritis with synthetic and biologic"
+  },
+  {
+   "ma": "acr-viem-khop-dang-thap",
+   "ten": "Hội Thấp khớp Hoa Kỳ — viêm khớp dạng thấp",
+   "ban": [
+    {
+     "nam": 2021,
+     "pmid": [
+      "34101376",
+      "34101387"
+     ]
+    }
+   ],
+   "truy_van": "\"American College of Rheumatology\"[ti] AND \"treatment of rheumatoid arthritis\"[ti]",
+   "mau_tieu_de": "American College of Rheumatology.*guideline.*pharmacologic treatment of rheumatoid|American College of Rheumatology guideline for the treatment of rheumatoid arthritis"
+  },
+  {
+   "ma": "eular-lupus",
+   "ten": "EULAR — lupus ban đỏ hệ thống",
+   "ban": [
+    {
+     "nam": 2019,
+     "pmid": [
+      "30926722"
+     ]
+    },
+    {
+     "nam": 2023,
+     "pmid": [
+      "37827694"
+     ]
+    }
+   ],
+   "truy_van": "EULAR[ti] AND \"systemic lupus erythematosus\"[ti] AND recommendations[ti] AND management[ti]",
+   "mau_tieu_de": "EULAR recommendations for the management of systemic lupus erythematosus(?!.*kidney)"
+  },
+  {
+   "ma": "eular-lupus-than",
+   "ten": "EULAR — viêm thận lupus",
+   "ban": [
+    {
+     "nam": 2019,
+     "pmid": [
+      "32220834"
+     ]
+    },
+    {
+     "nam": 2025,
+     "pmid": [
+      "41107121"
+     ]
+    }
+   ],
+   "truy_van": "EULAR[ti] AND lupus[ti] AND (kidney[ti] OR nephritis[ti]) AND recommendations[ti]",
+   "mau_tieu_de": "EULAR.*recommendations.*(lupus nephritis|kidney involvement)"
+  },
+  {
+   "ma": "asas-viem-cot-song",
+   "ten": "ASAS và EULAR — viêm cột sống thể trục",
+   "ban": [
+    {
+     "nam": 2016,
+     "pmid": [
+      "28087505"
+     ]
+    },
+    {
+     "nam": 2022,
+     "pmid": [
+      "36270658"
+     ]
+    }
+   ],
+   "truy_van": "\"ASAS-EULAR\"[ti] AND \"axial spondyloarthritis\"[ti] AND recommendations[ti]",
+   "mau_tieu_de": "ASAS-EULAR.*recommendations for (the management of )?axial spondyloarthritis"
+  },
+  {
+   "ma": "acr-viem-cot-song",
+   "ten": "Hội Thấp khớp Hoa Kỳ — viêm cột sống",
+   "ban": [
+    {
+     "nam": 2019,
+     "pmid": [
+      "31436036"
+     ]
+    }
+   ],
+   "truy_van": "\"American College of Rheumatology\"[ti] AND (spondylitis[ti] OR spondyloarthritis[ti]) AND treatment[ti]",
+   "mau_tieu_de": "American College of Rheumatology.*recommendations.*(ankylosing spondylitis|axial spondyloarthritis)"
+  },
+  {
+   "ma": "eular-gut",
+   "ten": "EULAR — điều trị gút",
+   "ban": [
+    {
+     "nam": 2016,
+     "pmid": [
+      "27457514"
+     ]
+    }
+   ],
+   "truy_van": "EULAR[ti] AND \"management of gout\"[ti]",
+   "mau_tieu_de": "EULAR.*recommendations for the management of gout"
+  },
+  {
+   "ma": "acr-gut",
+   "ten": "Hội Thấp khớp Hoa Kỳ — gút",
+   "ban": [
+    {
+     "nam": 2020,
+     "pmid": [
+      "32390306",
+      "32391934"
+     ]
+    }
+   ],
+   "truy_van": "\"American College of Rheumatology\"[ti] AND \"management of gout\"[ti]",
+   "mau_tieu_de": "American College of Rheumatology guideline for the management of gout"
+  },
+  {
+   "ma": "eular-viem-mach-lon",
+   "ten": "EULAR — đau đa cơ dạng thấp, viêm mạch lớn",
+   "ban": [
+    {
+     "nam": 2018,
+     "pmid": [
+      "31270110"
+     ]
+    },
+    {
+     "nam": 2025,
+     "pmid": [
+      "42481270"
+     ]
+    }
+   ],
+   "truy_van": "EULAR[ti] AND \"large vessel vasculitis\"[ti] AND recommendations[ti]",
+   "mau_tieu_de": "EULAR recommendations.*large vessel vasculitis"
+  },
+  {
+   "ma": "eular-viem-mach-nho",
+   "ten": "EULAR — viêm mạch liên quan ANCA",
+   "ban": [
+    {
+     "nam": 2016,
+     "pmid": [
+      "27338776"
+     ]
+    },
+    {
+     "nam": 2022,
+     "pmid": [
+      "36927642"
+     ]
+    }
+   ],
+   "truy_van": "EULAR[ti] AND \"ANCA-associated vasculitis\"[ti] AND recommendations[ti]",
+   "mau_tieu_de": "EULAR.*recommendations for the management of ANCA"
+  },
+  {
+   "ma": "eular-xo-cung-bi",
+   "ten": "EULAR — xơ cứng bì hệ thống",
+   "ban": [
+    {
+     "nam": 2016,
+     "pmid": [
+      "27941129"
+     ]
+    },
+    {
+     "nam": 2023,
+     "pmid": [
+      "39874231"
+     ]
+    }
+   ],
+   "truy_van": "EULAR[ti] AND \"systemic sclerosis\"[ti] AND recommendations[ti]",
+   "mau_tieu_de": "EULAR recommendations for the treatment of systemic sclerosis"
+  },
+  {
+   "ma": "eular-dau-xo-co",
+   "ten": "EULAR — đau xơ cơ",
+   "ban": [
+    {
+     "nam": 2016,
+     "pmid": [
+      "27377815"
+     ]
+    }
+   ],
+   "truy_van": "EULAR[ti] AND fibromyalgia[ti] AND recommendations[ti]",
+   "mau_tieu_de": "EULAR.*recommendations.*fibromyalgia"
+  },
+  {
+   "ma": "eular-tim-mach",
+   "ten": "EULAR — nguy cơ tim mạch ở người viêm khớp",
+   "ban": [
+    {
+     "nam": 2016,
+     "pmid": [
+      "27697765"
+     ]
+    }
+   ],
+   "truy_van": "EULAR[ti] AND cardiovascular[ti] AND \"rheumatoid arthritis\"[ti] AND recommendations[ti]",
+   "mau_tieu_de": "EULAR recommendations.*cardiovascular.*rheumatoid arthritis"
+  },
+  {
+   "ma": "acr-loang-xuong-corticoid",
+   "ten": "Hội Thấp khớp Hoa Kỳ — loãng xương do corticoid",
+   "ban": [
+    {
+     "nam": 2017,
+     "pmid": [
+      "28585373"
+     ]
+    },
+    {
+     "nam": 2022,
+     "pmid": [
+      "37845798",
+      "37884467"
+     ]
+    }
+   ],
+   "truy_van": "\"American College of Rheumatology\"[ti] AND \"glucocorticoid-induced osteoporosis\"[ti]",
+   "mau_tieu_de": "American College of Rheumatology guideline.*glucocorticoid-induced osteoporosis"
+  },
+  {
+   "ma": "aasld-viem-gan-b",
+   "ten": "Hội Gan Hoa Kỳ — viêm gan B mạn",
+   "ban": [
+    {
+     "nam": 2018,
+     "pmid": [
+      "29405329"
+     ]
+    },
+    {
+     "nam": 2025,
+     "pmid": [
+      "41186418"
+     ]
+    }
+   ],
+   "truy_van": "AASLD[ti] AND \"hepatitis B\"[ti] AND (guideline[ti] OR guidance[ti])",
+   "mau_tieu_de": "AASLD.*(guideline|guidance).*hepatitis B|hepatitis B.*AASLD.*guidance"
+  },
+  {
+   "ma": "easl-viem-gan-b",
+   "ten": "Hội Gan châu Âu — viêm gan B",
+   "ban": [
+    {
+     "nam": 2017,
+     "pmid": [
+      "28427875"
+     ]
+    },
+    {
+     "nam": 2025,
+     "pmid": [
+      "40348683"
+     ]
+    }
+   ],
+   "truy_van": "EASL[ti] AND \"hepatitis B\"[ti] AND guidelines[ti]",
+   "mau_tieu_de": "EASL.*guidelines.*hepatitis B"
+  },
+  {
+   "ma": "apasl-viem-gan-b",
+   "ten": "Hội Gan châu Á Thái Bình Dương — viêm gan B",
+   "ban": [
+    {
+     "nam": 2015,
+     "pmid": [
+      "26563120"
+     ]
+    },
+    {
+     "nam": 2026,
+     "pmid": [
+      "42365189"
+     ]
+    }
+   ],
+   "truy_van": "APASL[ti] AND \"chronic hepatitis B\"[ti] AND guidelines[ti]",
+   "mau_tieu_de": "(APASL|Asian-Pacific) clinical practice guidelines on the management of (chronic )?hepatitis B"
+  },
+  {
+   "ma": "easl-gan-nhiem-mo",
+   "ten": "Hội Gan châu Âu — gan nhiễm mỡ chuyển hoá",
+   "ban": [
+    {
+     "nam": 2016,
+     "pmid": [
+      "27062661"
+     ]
+    },
+    {
+     "nam": 2024,
+     "pmid": [
+      "38851997",
+      "38852583",
+      "38869512"
+     ]
+    }
+   ],
+   "truy_van": "EASL[ti] AND \"steatotic liver disease\"[ti] AND guidelines[ti]",
+   "mau_tieu_de": "EASL-EASD-EASO clinical practice guidelines.*(steatotic|fatty liver)"
+  },
+  {
+   "ma": "aasld-ung-thu-gan",
+   "ten": "Hội Gan Hoa Kỳ — ung thư biểu mô tế bào gan",
+   "ban": [
+    {
+     "nam": 2018,
+     "pmid": [
+      "29624699"
+     ]
+    },
+    {
+     "nam": 2023,
+     "pmid": [
+      "37199193"
+     ]
+    }
+   ],
+   "truy_van": "AASLD[ti] AND \"hepatocellular carcinoma\"[ti] AND (guidance[ti] OR guidelines[ti])",
+   "mau_tieu_de": "AASLD.*(guidance|guideline).*hepatocellular carcinoma|hepatocellular carcinoma.*guidance.*American Association for the Study of Liver",
+   "da_xem": [
+    "39992051"
+   ],
+   "ghi_chu": "PMID 39992051 (2025): bản cập nhật khẩn, chỉ sửa một phần bản 2023; đối chiếu khi mục nói về điều trị bổ trợ sau cắt gan"
+  },
+  {
+   "ma": "easl-ung-thu-gan",
+   "ten": "Hội Gan châu Âu — ung thư biểu mô tế bào gan",
+   "ban": [
+    {
+     "nam": 2018,
+     "pmid": [
+      "29628281"
+     ]
+    },
+    {
+     "nam": 2025,
+     "pmid": [
+      "39690085"
+     ]
+    }
+   ],
+   "truy_van": "EASL[ti] AND \"hepatocellular carcinoma\"[ti] AND guidelines[ti]",
+   "mau_tieu_de": "EASL clinical practice guidelines.*hepatocellular carcinoma"
+  },
+  {
+   "ma": "klca-ung-thu-gan",
+   "ten": "Hội Ung thư Gan Hàn Quốc — ung thư biểu mô tế bào gan",
+   "ban": [
+    {
+     "nam": 2022,
+     "pmid": [
+      "37384024"
+     ]
+    },
+    {
+     "nam": 2026,
+     "pmid": [
+      "42618020"
+     ]
+    }
+   ],
+   "truy_van": "KLCA[ti] AND \"hepatocellular carcinoma\"[ti] AND guidelines[ti]",
+   "mau_tieu_de": "KLCA.*guidelines.*hepatocellular carcinoma"
+  },
+  {
+   "ma": "acg-viem-loet-dai-trang",
+   "ten": "Hội Tiêu hoá Hoa Kỳ — viêm loét đại trực tràng",
+   "ban": [
+    {
+     "nam": 2019,
+     "pmid": [
+      "30840605"
+     ]
+    },
+    {
+     "nam": 2025,
+     "pmid": [
+      "40701556"
+     ]
+    }
+   ],
+   "truy_van": "\"ACG Clinical Guideline\"[ti] AND \"ulcerative colitis\"[ti]",
+   "mau_tieu_de": "ACG clinical guideline.*ulcerative colitis"
+  },
+  {
+   "ma": "bsg-viem-ruot",
+   "ten": "Hội Tiêu hoá Anh — bệnh viêm ruột mạn",
+   "ban": [
+    {
+     "nam": 2019,
+     "pmid": [
+      "31562236"
+     ]
+    },
+    {
+     "nam": 2025,
+     "pmid": [
+      "40550582"
+     ]
+    }
+   ],
+   "truy_van": "\"British Society of Gastroenterology\"[ti] AND \"inflammatory bowel disease\"[ti] AND guidelines[ti]",
+   "mau_tieu_de": "British Society of Gastroenterology.*guidelines.*inflammatory bowel disease in adults"
+  },
+  {
+   "ma": "acg-ruot-kich-thich",
+   "ten": "Hội Tiêu hoá Hoa Kỳ — hội chứng ruột kích thích",
+   "ban": [
+    {
+     "nam": 2021,
+     "pmid": [
+      "33315591"
+     ]
+    }
+   ],
+   "truy_van": "\"ACG Clinical Guideline\"[ti] AND \"irritable bowel\"[ti]",
+   "mau_tieu_de": "ACG clinical guideline.*irritable bowel"
+  },
+  {
+   "ma": "acg-trao-nguoc",
+   "ten": "Hội Tiêu hoá Hoa Kỳ — trào ngược dạ dày thực quản",
+   "ban": [
+    {
+     "nam": 2022,
+     "pmid": [
+      "34807007"
+     ]
+    }
+   ],
+   "truy_van": "\"ACG Clinical Guideline\"[ti] AND \"gastroesophageal reflux\"[ti]",
+   "mau_tieu_de": "ACG clinical guideline.*gastroesophageal reflux"
+  },
+  {
+   "ma": "acg-barrett",
+   "ten": "Hội Tiêu hoá Hoa Kỳ — thực quản Barrett",
+   "ban": [
+    {
+     "nam": 2016,
+     "pmid": [
+      "26526079"
+     ]
+    },
+    {
+     "nam": 2022,
+     "pmid": [
+      "35354777"
+     ]
+    }
+   ],
+   "truy_van": "(ACG[ti] OR \"American College of Gastroenterology\"[ti]) AND Barrett*[ti] AND guideline[ti]",
+   "mau_tieu_de": "(?=.*(ACG|American College of Gastroenterology))(?=.*guideline).*barrett"
+  },
+  {
+   "ma": "acg-hp",
+   "ten": "Hội Tiêu hoá Hoa Kỳ — Helicobacter pylori",
+   "ban": [
+    {
+     "nam": 2017,
+     "pmid": [
+      "28071659"
+     ]
+    },
+    {
+     "nam": 2024,
+     "pmid": [
+      "39626064"
+     ]
+    }
+   ],
+   "truy_van": "\"ACG Clinical Guideline\"[ti] AND \"Helicobacter pylori\"[ti]",
+   "mau_tieu_de": "ACG clinical guideline.*helicobacter pylori"
+  },
+  {
+   "ma": "maastricht-hp",
+   "ten": "Đồng thuận Maastricht — Helicobacter pylori",
+   "ban": [
+    {
+     "nam": 2017,
+     "pmid": [
+      "27707777"
+     ]
+    },
+    {
+     "nam": 2022,
+     "pmid": [
+      "35944925"
+     ]
+    }
+   ],
+   "truy_van": "Maastricht[ti] AND \"Helicobacter pylori\"[ti] AND consensus[ti]",
+   "mau_tieu_de": "Maastricht.*consensus report"
+  },
+  {
+   "ma": "maps-tien-ung-thu-da-day",
+   "ten": "MAPS — tổn thương tiền ung thư dạ dày",
+   "ban": [
+    {
+     "nam": 2019,
+     "pmid": [
+      "30841008"
+     ]
+    },
+    {
+     "nam": 2025,
+     "pmid": [
+      "40112834"
+     ]
+    }
+   ],
+   "truy_van": "MAPS[ti] AND stomach[ti]",
+   "mau_tieu_de": "\\(MAPS"
+  },
+  {
+   "ma": "ata-cuong-giap",
+   "ten": "Hội Tuyến giáp Hoa Kỳ — cường giáp",
+   "ban": [
+    {
+     "nam": 2016,
+     "pmid": [
+      "27521067"
+     ]
+    }
+   ],
+   "truy_van": "\"American Thyroid Association\"[ti] AND hyperthyroidism[ti] AND guidelines[ti]",
+   "mau_tieu_de": "American Thyroid Association guidelines.*hyperthyroidism"
+  },
+  {
+   "ma": "ata-ung-thu-giap",
+   "ten": "Hội Tuyến giáp Hoa Kỳ — ung thư tuyến giáp biệt hoá",
+   "ban": [
+    {
+     "nam": 2015,
+     "pmid": [
+      "26462967"
+     ]
+    },
+    {
+     "nam": 2025,
+     "pmid": [
+      "40844370",
+      "41173539"
+     ]
+    }
+   ],
+   "truy_van": "\"American Thyroid Association\"[ti] AND \"differentiated thyroid cancer\"[ti] AND guidelines[ti]",
+   "mau_tieu_de": "American Thyroid Association.*guidelines.*differentiated thyroid cancer"
+  },
+  {
+   "ma": "ata-thai-ky",
+   "ten": "Hội Tuyến giáp Hoa Kỳ — bệnh tuyến giáp thai kỳ",
+   "ban": [
+    {
+     "nam": 2017,
+     "pmid": [
+      "28056690"
+     ]
+    },
+    {
+     "nam": 2026,
+     "pmid": [
+      "42219800"
+     ]
+    }
+   ],
+   "truy_van": "\"American Thyroid Association\"[ti] AND pregnancy[ti] AND guidelines[ti]",
+   "mau_tieu_de": "(?=.*American Thyroid Association)(?=.*guidelines).*pregnancy"
+  },
+  {
+   "ma": "eta-graves",
+   "ten": "Hội Tuyến giáp châu Âu — bệnh Graves",
+   "ban": [
+    {
+     "nam": 2018,
+     "pmid": [
+      "30283735"
+     ]
+    }
+   ],
+   "truy_van": "\"European Thyroid Association\"[ti] AND Graves*[ti] AND guideline*[ti]",
+   "mau_tieu_de": "European Thyroid Association guideline.*Graves' hyperthyroidism"
+  },
+  {
+   "ma": "eta-nhan-giap",
+   "ten": "Hội Tuyến giáp châu Âu — nhân tuyến giáp",
+   "ban": [
+    {
+     "nam": 2023,
+     "pmid": [
+      "37358008"
+     ]
+    }
+   ],
+   "truy_van": "\"European Thyroid Association\"[ti] AND nodule*[ti] AND guidelines[ti]",
+   "mau_tieu_de": "European Thyroid Association.*guidelines.*nodule"
+  },
+  {
+   "ma": "nogg",
+   "ten": "Nhóm hướng dẫn loãng xương Anh",
+   "ban": [
+    {
+     "nam": 2021,
+     "pmid": [
+      "35378630"
+     ]
+    },
+    {
+     "nam": 2024,
+     "pmid": [
+      "40921943"
+     ]
+    }
+   ],
+   "truy_van": "\"UK clinical guideline\"[ti] AND osteoporosis[ti]",
+   "mau_tieu_de": "UK clinical guideline for the prevention and treatment of osteoporosis"
+  },
+  {
+   "ma": "canmat-tram-cam",
+   "ten": "CANMAT — trầm cảm",
+   "ban": [
+    {
+     "nam": 2016,
+     "pmid": [
+      "27486148"
+     ]
+    },
+    {
+     "nam": 2023,
+     "pmid": [
+      "38711351"
+     ]
+    }
+   ],
+   "truy_van": "CANMAT[ti] AND \"major depressive\"[ti] AND guidelines[ti]",
+   "mau_tieu_de": "CANMAT.*guidelines.*major depressive"
+  },
+  {
+   "ma": "canmat-luong-cuc",
+   "ten": "CANMAT — rối loạn lưỡng cực",
+   "ban": [
+    {
+     "nam": 2018,
+     "pmid": [
+      "29536616"
+     ]
+    }
+   ],
+   "truy_van": "CANMAT[ti] AND bipolar[ti] AND guidelines[ti]",
+   "mau_tieu_de": "CANMAT.*ISBD.*guidelines",
+   "da_xem": [
+    "38695002"
+   ],
+   "ghi_chu": "PMID 38695002 (2023): bài tổng kết và cập nhật chứng cứ, không phải bản hướng dẫn thay thế"
+  },
+  {
+   "ma": "canmat-am-anh",
+   "ten": "CANMAT — rối loạn ám ảnh cưỡng chế",
+   "ban": [
+    {
+     "nam": 2014,
+     "pmid": [
+      "25081580"
+     ]
+    },
+    {
+     "nam": 2026,
+     "pmid": [
+      "42441734"
+     ]
+    }
+   ],
+   "truy_van": "CANMAT[ti] AND \"obsessive-compulsive\"[ti]",
+   "mau_tieu_de": "(CANMAT|Canadian clinical practice guidelines).*obsessive",
+   "chi_khi": "ám ảnh|cưỡng chế|OCD|obsessive"
+  },
+  {
+   "ma": "aasm-mat-ngu-thuoc",
+   "ten": "Hội Y học Giấc ngủ Hoa Kỳ — thuốc trị mất ngủ mạn",
+   "ban": [
+    {
+     "nam": 2017,
+     "pmid": [
+      "27998379"
+     ]
+    }
+   ],
+   "truy_van": "\"American Academy of Sleep Medicine\"[ti] AND pharmacologic[ti] AND insomnia[ti]",
+   "mau_tieu_de": "pharmacologic treatment of chronic insomnia.*American Academy of Sleep Medicine"
+  },
+  {
+   "ma": "esrs-mat-ngu",
+   "ten": "Hội Nghiên cứu Giấc ngủ châu Âu — mất ngủ",
+   "ban": [
+    {
+     "nam": 2017,
+     "pmid": [
+      "28875581"
+     ]
+    },
+    {
+     "nam": 2023,
+     "pmid": [
+      "38016484"
+     ]
+    }
+   ],
+   "truy_van": "\"European\"[ti] AND insomnia[ti] AND guideline[ti]",
+   "mau_tieu_de": "European (insomnia )?guideline.*insomnia"
+  },
+  {
+   "ma": "aasm-chan-khong-yen",
+   "ten": "Hội Y học Giấc ngủ Hoa Kỳ — hội chứng chân không yên",
+   "ban": [
+    {
+     "nam": 2012,
+     "pmid": [
+      "22851801"
+     ]
+    },
+    {
+     "nam": 2024,
+     "pmid": [
+      "39324694"
+     ]
+    }
+   ],
+   "truy_van": "\"American Academy of Sleep Medicine\"[ti] AND \"restless legs\"[ti]",
+   "mau_tieu_de": "restless legs.*American Academy of Sleep Medicine"
+  },
+  {
+   "ma": "aha-dot-quy-tai-phat",
+   "ten": "Hội Đột quỵ Hoa Kỳ — phòng đột quỵ tái phát",
+   "ban": [
+    {
+     "nam": 2014,
+     "pmid": [
+      "24788967"
+     ]
+    },
+    {
+     "nam": 2021,
+     "pmid": [
+      "34024117"
+     ]
+    }
+   ],
+   "truy_van": "\"prevention of stroke in patients with stroke\"[ti]",
+   "mau_tieu_de": "prevention of stroke in patients with stroke"
+  },
+  {
+   "ma": "aha-dot-quy-nguyen-phat",
+   "ten": "Hội Đột quỵ Hoa Kỳ — phòng đột quỵ lần đầu",
+   "ban": [
+    {
+     "nam": 2014,
+     "pmid": [
+      "25355838"
+     ]
+    },
+    {
+     "nam": 2024,
+     "pmid": [
+      "39429201"
+     ]
+    }
+   ],
+   "truy_van": "\"primary prevention of stroke\"[ti] AND guideline*[ti]",
+   "mau_tieu_de": "guidelines? for the primary prevention of stroke"
+  },
+  {
+   "ma": "aha-dot-quy-cap",
+   "ten": "Hội Đột quỵ Hoa Kỳ — nhồi máu não cấp",
+   "ban": [
+    {
+     "nam": 2019,
+     "pmid": [
+      "31662037"
+     ]
+    },
+    {
+     "nam": 2026,
+     "pmid": [
+      "41582814"
+     ]
+    }
+   ],
+   "truy_van": "\"early management of patients with acute ischemic stroke\"[ti]",
+   "mau_tieu_de": "guidelines? for the early management of patients with acute ischemic stroke"
+  },
+  {
+   "ma": "ers-gian-phe-quan",
+   "ten": "Hội Hô hấp châu Âu — giãn phế quản người lớn",
+   "ban": [
+    {
+     "nam": 2017,
+     "pmid": [
+      "28889110"
+     ]
+    },
+    {
+     "nam": 2025,
+     "pmid": [
+      "41016738",
+      "42259823"
+     ]
+    }
+   ],
+   "truy_van": "\"European Respiratory Society\"[ti] AND \"adult bronchiectasis\"[ti]",
+   "mau_tieu_de": "European Respiratory Society.*(guideline|guidelines).*adult bronchiectasis"
+  },
+  {
+   "ma": "chest-huyet-khoi",
+   "ten": "CHEST — chống đông trong huyết khối tĩnh mạch",
+   "ban": [
+    {
+     "nam": 2016,
+     "pmid": [
+      "26867832"
+     ]
+    },
+    {
+     "nam": 2021,
+     "pmid": [
+      "34352278"
+     ]
+    }
+   ],
+   "truy_van": "CHEST[ti] AND \"antithrombotic therapy for VTE\"[ti]",
+   "mau_tieu_de": "antithrombotic therapy for VTE disease"
+  },
+  {
+   "ma": "ectrims-da-xo-cung",
+   "ten": "ECTRIMS và EAN — thuốc trị xơ cứng rải rác",
+   "ban": [
+    {
+     "nam": 2018,
+     "pmid": [
+      "29353550"
+     ]
+    }
+   ],
+   "truy_van": "ECTRIMS[ti] AND EAN[ti] AND \"multiple sclerosis\"[ti] AND guideline[ti]",
+   "mau_tieu_de": "ECTRIMS/EAN.*(guideline|recommendations).*multiple sclerosis"
+  },
+  {
+   "ma": "mcdonald",
+   "ten": "Tiêu chuẩn McDonald — chẩn đoán xơ cứng rải rác",
+   "ban": [
+    {
+     "nam": 2017,
+     "pmid": [
+      "29275977"
+     ]
+    },
+    {
+     "nam": 2024,
+     "pmid": [
+      "40975101"
+     ]
+    }
+   ],
+   "truy_van": "McDonald[ti] AND \"multiple sclerosis\"[ti] AND revisions[ti]",
+   "mau_tieu_de": "revisions of the McDonald criteria"
+  },
+  {
+   "ma": "beers",
+   "ten": "Hội Lão khoa Hoa Kỳ — tiêu chí Beers",
+   "ban": [
+    {
+     "nam": 2019,
+     "pmid": [
+      "30693946"
+     ]
+    },
+    {
+     "nam": 2023,
+     "pmid": [
+      "37139824"
+     ]
+    }
+   ],
+   "truy_van": "\"Beers Criteria\"[ti] AND \"American Geriatrics Society\"[ti]",
+   "mau_tieu_de": "American Geriatrics Society.*Beers Criteria"
+  },
+  {
+   "ma": "stopp-start",
+   "ten": "STOPP/START — thuốc không phù hợp ở người cao tuổi",
+   "ban": [
+    {
+     "nam": 2015,
+     "pmid": [
+      "25324330"
+     ]
+    },
+    {
+     "nam": 2023,
+     "pmid": [
+      "37256475"
+     ]
+    }
+   ],
+   "truy_van": "\"STOPP/START\"[ti] AND version[ti] AND criteria[ti]",
+   "mau_tieu_de": "STOPP/START criteria.*version \\d"
+  },
+  {
+   "ma": "cdc-opioid",
+   "ten": "CDC Hoa Kỳ — kê opioid điều trị đau",
+   "ban": [
+    {
+     "nam": 2016,
+     "pmid": [
+      "26987082"
+     ]
+    },
+    {
+     "nam": 2022,
+     "pmid": [
+      "36327391"
+     ]
+    }
+   ],
+   "truy_van": "CDC[ti] AND opioids[ti] AND guideline[ti]",
+   "mau_tieu_de": "CDC (clinical practice )?guideline for prescribing opioids"
+  },
+  {
+   "ma": "aua-phi-dai-tuyen-tien-liet",
+   "ten": "Hội Tiết niệu Hoa Kỳ — phì đại tuyến tiền liệt",
+   "ban": [
+    {
+     "nam": 2021,
+     "pmid": [
+      "34384237"
+     ]
+    },
+    {
+     "nam": 2023,
+     "pmid": [
+      "37706750"
+     ]
+    },
+    {
+     "nam": 2026,
+     "pmid": [
+      "42095468",
+      "42095477",
+      "42095481"
+     ]
+    }
+   ],
+   "truy_van": "\"Benign Prostatic Hyperplasia\"[ti] AND \"AUA guideline\"[ti]",
+   "mau_tieu_de": "benign prostatic hyperplasia.*AUA guideline"
+  },
+  {
+   "ma": "bts-nice-hen",
+   "ten": "BTS, NICE, SIGN — hen phế quản",
+   "ban": [
+    {
+     "nam": 2024,
+     "pmid": [
+      "40274410"
+     ]
+    }
+   ],
+   "truy_van": "BTS[ti] AND NICE[ti] AND SIGN[ti] AND asthma[ti]",
+   "mau_tieu_de": "BTS/NICE/SIGN.*asthma"
+  },
+  {
+   "ma": "viem-phoi-cong-dong-my",
+   "ten": "Hội Lồng ngực Hoa Kỳ — viêm phổi cộng đồng",
+   "ban": [
+    {
+     "nam": 2019,
+     "pmid": [
+      "31573350"
+     ]
+    },
+    {
+     "nam": 2025,
+     "pmid": [
+      "40679934"
+     ]
+    }
+   ],
+   "truy_van": "\"American Thoracic Society\"[ti] AND \"community-acquired pneumonia\"[ti] AND guideline[ti]",
+   "mau_tieu_de": "community-acquired pneumonia.*(American Thoracic Society|guideline)"
+  },
+  {
+   "ma": "nhiem-khuan-huyet",
+   "ten": "Surviving Sepsis Campaign — nhiễm khuẩn huyết",
+   "ban": [
+    {
+     "nam": 2021,
+     "pmid": [
+      "34599691"
+     ]
+    },
+    {
+     "nam": 2026,
+     "pmid": [
+      "41870560"
+     ]
+    }
+   ],
+   "truy_van": "\"Surviving Sepsis Campaign\"[ti] AND \"International Guidelines\"[ti] AND \"septic shock\"[ti] NOT child*[ti]",
+   "mau_tieu_de": "surviving sepsis campaign.*international guidelines for (the )?management of sepsis and septic shock( in adults)? ?20"
+  },
+  {
+   "ma": "uspstf-tuyen-tien-liet",
+   "ten": "USPSTF — tầm soát ung thư tuyến tiền liệt",
+   "ban": [
+    {
+     "nam": 2018,
+     "pmid": [
+      "29801017"
+     ]
+    }
+   ],
+   "truy_van": "\"Screening for Prostate Cancer\"[ti] AND \"Preventive Services Task Force\"[ti] AND \"recommendation statement\"[ti]",
+   "mau_tieu_de": "screening for prostate cancer: US preventive"
+  },
+  {
+   "ma": "uspstf-co-tu-cung",
+   "ten": "USPSTF — tầm soát ung thư cổ tử cung",
+   "ban": [
+    {
+     "nam": 2018,
+     "pmid": [
+      "30140884"
+     ]
+    }
+   ],
+   "truy_van": "\"Screening for Cervical Cancer\"[ti] AND \"Preventive Services Task Force\"[ti] AND \"recommendation statement\"[ti]",
+   "mau_tieu_de": "screening for cervical cancer: US preventive"
+  },
+  {
+   "ma": "uspstf-vu",
+   "ten": "USPSTF — tầm soát ung thư vú",
+   "ban": [
+    {
+     "nam": 2016,
+     "pmid": [
+      "26757170"
+     ]
+    },
+    {
+     "nam": 2024,
+     "pmid": [
+      "38687503"
+     ]
+    }
+   ],
+   "truy_van": "\"Screening for Breast Cancer\"[ti] AND \"Preventive Services Task Force\"[ti] AND \"recommendation statement\"[ti]",
+   "mau_tieu_de": "screening for breast cancer: U\\.?S\\.? preventive"
+  },
+  {
+   "ma": "uspstf-phoi",
+   "ten": "USPSTF — tầm soát ung thư phổi",
+   "ban": [
+    {
+     "nam": 2021,
+     "pmid": [
+      "33687470"
+     ]
+    }
+   ],
+   "truy_van": "\"Screening for Lung Cancer\"[ti] AND \"Preventive Services Task Force\"[ti] AND \"recommendation statement\"[ti]",
+   "mau_tieu_de": "screening for lung cancer: US preventive"
+  },
+  {
+   "ma": "uspstf-dai-truc-trang",
+   "ten": "USPSTF — tầm soát ung thư đại trực tràng",
+   "ban": [
+    {
+     "nam": 2021,
+     "pmid": [
+      "34003218"
+     ]
+    }
+   ],
+   "truy_van": "\"Screening for Colorectal Cancer\"[ti] AND \"Preventive Services Task Force\"[ti] AND \"recommendation statement\"[ti]",
+   "mau_tieu_de": "screening for colorectal cancer: US preventive"
+  },
+  {
+   "ma": "acs-dai-truc-trang",
+   "ten": "Hội Ung thư Hoa Kỳ — tầm soát ung thư đại trực tràng",
+   "ban": [
+    {
+     "nam": 2018,
+     "pmid": [
+      "29846947"
+     ]
+    },
+    {
+     "nam": 2026,
+     "pmid": [
+      "42200680"
+     ]
+    }
+   ],
+   "truy_van": "\"American Cancer Society\"[ti] AND \"colorectal cancer screening\"[ti]",
+   "mau_tieu_de": "colorectal cancer screening.*American Cancer Society"
+  },
+  {
+   "ma": "acs-tuyen-tien-liet",
+   "ten": "Hội Ung thư Hoa Kỳ — phát hiện sớm ung thư tuyến tiền liệt",
+   "ban": [
+    {
+     "nam": 2010,
+     "pmid": [
+      "20200110"
+     ]
+    },
+    {
+     "nam": 2026,
+     "pmid": [
+      "43018083"
+     ]
+    }
+   ],
+   "truy_van": "\"American Cancer Society\"[ti] AND \"early detection of prostate cancer\"[ti]",
+   "mau_tieu_de": "American Cancer Society guideline.*prostate cancer"
+  }
+ ]
+}

@@ -7972,6 +7972,150 @@ def bh196_bang_chung_cu_doc_phai_hieu():
     return True, "7 loại câu sai/trống đều bị bắt · bảng lành im · bộ năm dừng mã 3 trước khi sinh tệp"
 
 
+def bh204_cung_nghien_cuu_nhieu_bang():
+    """23/12 — rà tay thấy 44 nghiên cứu bị các bảng khác chủ đề ghi khác mức hoặc khác quyết định, và mục còn dẫn hướng dẫn cũ dù bảng khác đã
+    có bản mới; `dang_ky_chu_de` chỉ so trong cùng chủ đề nên không thấy. Kiểm HÀNH VI trên kho tạm: lệch phải báo, giống nhau phải im, lời
+    duyệt chỉ phủ đúng chủ đề, «chưa có bản thay thế» không che được bản mới, bài bàn luận không bị tính là hướng dẫn mới, kho trống ⇒ mã 2."""
+    import contextlib as _c
+    import datetime as _d
+    import io as _io
+    import json as _j
+    import tempfile as _t
+    nq = _nap(REPO / "tools/kiem_nhat_quan_lien_bang.py", "_bh204_nq")
+
+    def muc(bang, **kw):
+        return {"id": "ITEM-01", "title": "Thử nghiệm A", "decision": "apply", "gradeLevel": "high", "design": "RCT", "pmid": "111", "doi": "",
+                "source": "", "gradeSource": "", "population": "", "bang": "WebDashboard_EBM_VanDeCuThe_%s_20260101.html" % bang, **kw}
+    if nq.lech_cung_nguon([muc("A"), muc("B")])[0]:
+        return False, "hai bảng ghi giống nhau vẫn bị báo"
+    for doi in ({"decision": "consider"}, {"gradeLevel": "mod"}):
+        if len(nq.lech_cung_nguon([muc("A"), muc("B", **doi)])[0]) != 1:
+            return False, "hai bảng ghi khác nhau (%s) mà không báo" % doi
+    if not nq.lech_cung_nguon([muc("A"), muc("B", decision="consider")], {"111": {"A"}})[0]:
+        return False, "lời duyệt của một chủ đề che luôn bảng ngoài chủ đề đó"
+    ho = [{"ma": "x", "ten": "X", "ban": [{"nam": 2021, "pmid": ["21"]}, {"nam": 2026, "pmid": ["26"]}]}]
+    for cs, so in (("", 1), ("đã kiểm phiên bản 01/01/2026: chưa có bản thay thế", 1), ("bản thay thế 2026 giữ nguyên điểm này", 0)):
+        if len(nq.huong_dan_cu([muc("A", pmid="21", gradeSource=cs)], ho)[0]) != so:
+            return False, "mục dẫn hướng dẫn cũ xử lý sai khi căn cứ ghi «%s»" % cs
+    ngay = _d.date(2027, 3, 1)
+    for td, dung in (("2027 X Guidelines", True), ("Commentary on the 2027 X Guidelines", False), ("2026 X Guidelines", False)):
+        if nq.la_ban_huong_dan({"title": td, "sortpubdate": "2027/02/01 00:00", "pubtype": ["Journal Article"]}, 2026, ngay) is not dung:
+            return False, "nhận sai bản hướng dẫn mới: «%s»" % td
+    if len(nq.doc_ho(REPO / "sync/ho-huong-dan.json")) < 80:
+        return False, "sổ họ hướng dẫn bị rút ngắn"
+    with _t.TemporaryDirectory() as tam:
+        dash = Path(tam) / "EBM-Dashboards"
+        dash.mkdir()
+        with _c.redirect_stdout(_io.StringIO()):
+            if nq.main(["--dash", str(dash)]) != 2:
+                return False, "kho trống không được trả như «không có lệch»"
+            for ten, qd in (("A", "apply"), ("B", "consider")):
+                (dash / ("WebDashboard_EBM_VanDeCuThe_%s_20260101.html" % ten)).write_text(
+                    "<script>const DATA = {meta:{title:%s}, items:[{id:\"ITEM-01\", title:\"Thử nghiệm A\", design:\"RCT\", pmid:\"111\", "
+                    "gradeLevel:\"high\", decision:%s}]};</script>" % (_j.dumps(ten), _j.dumps(qd)), encoding="utf-8")
+            if nq.main(["--dash", str(dash)]) != 1:
+                return False, "kho có hai bảng ghi khác quyết định mà mã thoát không phải 1"
+    ma = (REPO / "tools/xuat_goi_cap_nhat.py").read_text(encoding="utf-8")
+    if not re.search(r"^\s+rc, out = run\(\[py, str\(NQLB\), \"--bang\", str\(dash\)\]", ma, re.M):
+        return False, "bộ năm không gọi kiem_nhat_quan_lien_bang cho bảng đang xuất"
+    if not re.search(r"^    de_xuat \+= giac_quan_nhat_quan_lien_bang\(\)", (REPO / "tools/tu_de_xuat_viec.py").read_text(encoding="utf-8"), re.M):
+        return False, "hòm việc không đọc ảnh chụp nhất quán giữa các bảng"
+    return True, "lệch bị báo · giống nhau im · lời duyệt đúng chủ đề · dẫn hướng dẫn cũ bị báo · bài bàn luận bị loại · kho trống ⇒ mã 2 · đã nối dây"
+
+
+def bh201_thay_chu_hang_loat_co_so_nghia():
+    """23/12 — một lượt thay chữ trên 169 bảng mở 16.383 chữ viết tắt mà chỉ nhìn chữ: 90 ô sai nghĩa trên 35 bảng, mọi cổng vẫn xanh. Kiểm HÀNH VI của
+    công cụ thay thế trên kho tạm: rơi chữ «không», đổi số, đảo chiều, chữ viết tắt sát từ viết hoa khác ⇒ dừng và không ghi; quy tắc cùng nghĩa ⇒
+    chỉ ghi khi đưa đúng mã kế hoạch, ô thẩm quyền giữ nguyên, hoàn tác trả đúng từng byte."""
+    import contextlib as _c
+    import io as _io
+    import json as _j
+    import tempfile as _t
+    tc = _nap(REPO / "tools/thay_chu_hang_loat.py", "_bh201_tc")
+    with _t.TemporaryDirectory() as tam:
+        dash = Path(tam) / "d"
+        dash.mkdir()
+        f = dash / "WebDashboard_X_20260101.html"
+        # bh10-mien: fixture giả ghi vào TemporaryDirectory để thử thay_chu_hang_loat, không phải dashboard thật
+        f.write_text("<script>const DATA = {meta:{title:\"X\"}, items:[{id:\"ITEM-01\", title:\"Thuốc GLP-1 RA và bệnh RA\", design:\"RA\", decision:\"apply\", "
+                     "gradeLevel:\"high\", pmid:\"111\", action:\"Do not use 10 mg, tăng nguy cơ\", references:[\"RA\"]}]};\n"
+                     "/* ▲▲▲ HẾT KHỐI DATA ▲▲▲ */</script>", encoding="utf-8")
+        goc = f.read_bytes()
+
+        def chay(tim, thay, *them, **k):
+            q = Path(tam) / "q.json"
+            q.write_text(_j.dumps({"mo_ta": "thử", "quy_tac": [{"tim": tim, "thay": thay, "ly_do": "thử", **k}]}), encoding="utf-8")
+            ra = _io.StringIO()
+            with _c.redirect_stdout(ra):
+                ma = tc.main(["--quy-tac", str(q), "--dash", str(dash), "--luu", str(Path(tam) / "luu"), *them])
+            return ma, ra.getvalue()
+        for tim, thay, ten in (("Do not use", "Dùng", "rơi chữ «không»"), ("10 mg", "100 mg", "đổi con số"), ("tăng nguy cơ", "giảm nguy cơ", "đảo chiều"),
+                               ("RA", "viêm khớp dạng thấp", "«GLP-1 RA» thành tên bệnh")):
+            ma, ra = chay(tim, thay)                          # chạy khô: mã 3 chỉ có thể vì lệch nghĩa, không phải vì thiếu mã kế hoạch
+            if ma != 3 or "chỗ lệch" not in ra or f.read_bytes() != goc:
+                return False, "%s mà công cụ không dừng" % ten
+        if chay("Do not use", "Không dùng", khai={"so": "x"})[0] != 2:
+            return False, "quy tắc được phép khai đổi con số"
+        ma, ra = chay("Do not use", "Không dùng")
+        if ma != 0 or f.read_bytes() != goc:
+            return False, "chạy khô mà đã ghi, hoặc câu cùng nghĩa bị chặn"
+        if chay("Do not use", "Không dùng", "--ap-dung", "--ma", "sai")[0] != 3 or f.read_bytes() != goc:
+            return False, "ghi được khi không đưa đúng mã kế hoạch"
+        if chay("Do not use", "Không dùng", "--ap-dung", "--ma", ra.split("--ma ")[1].split()[0])[0] != 0 or "Không dùng 10 mg" not in f.read_text(encoding="utf-8"):
+            return False, "đưa đúng mã mà không ghi"
+        with _c.redirect_stdout(_io.StringIO()):
+            if tc.main(["--hoan-tac", str(next((Path(tam) / "luu").iterdir()))]) != 0 or f.read_bytes() != goc:
+                return False, "hoàn tác không trả đúng bản cũ"
+    if any(tc.duoc_sua(("items", 0, k)) for k in ("decision", "gradeLevel", "pmid", "references", "design", "nhatKyBienSoan")):
+        return False, "ô định danh hoặc ô thẩm quyền sửa được bằng thay chữ"
+    return True, "rơi «không», đổi số, đảo chiều, «GLP-1 RA» đều dừng · cùng nghĩa thì ghi đúng mã · hoàn tác đúng từng byte · ô thẩm quyền không chạm"
+
+
+def bh202_bhyt_va_bo_y_te_tai_diem_kham():
+    """23/12 — tra điểm khám chỉ có khuyến cáo quốc tế, bác sĩ phải tự dò xem quỹ bảo hiểm có trả thuốc ở tuyến mình không và Bộ Y tế đã có hướng dẫn
+    chưa. Kiểm HÀNH VI: tên thuốc nhận đúng, chữ thường và «chụp MRA» không bị nhận là thuốc, thuốc lạ thì im, thông tư mới phải hiện cảnh báo, trang
+    đổi cấu trúc là «làn hỏng» chứ không phải «không có văn bản mới», dữ liệu hỏng thì nói không đọc được và không mất câu trả lời từ thẻ."""
+    import datetime as _d
+    import json as _j
+    import tempfile as _t
+    bb = _nap(REPO / "tools/tra_bhyt_byt.py", "_bh202_bb")
+    b, hom = bb.nap_bhyt(), _d.date(2026, 12, 23)
+    if {t["stt"] for t in b["d"]["thuoc"]} != set(range(1, 1038)):
+        return False, "danh mục bảo hiểm y tế thiếu số thứ tự"
+    for cau in ("khoảng cách tái khám", "kali máu 5,8", "chụp MRA động mạch cảnh", "huyết tương"):
+        if bb.thuoc_trong_cau(cau, b):
+            return False, "«%s» bị nhận là tên thuốc" % cau
+    if [t["ten"] for t in bb.thuoc_trong_cau("giảm liều sulfonylurea", b, mo_nhom=False)]:
+        return False, "tên nhóm nhắc trong thẻ kéo cả nhóm thuốc ra"
+    with _t.TemporaryDirectory() as tam:
+        st = Path(tam)
+
+        def ra(cau, **kw):
+            return "\n".join(bb.dong(bb.tra(cau, state=st, hom_nay=hom, **kw)))
+        s = ra("suy tim dùng dapagliflozin")
+        if not all(x in s for x in ("Thông tư 20/2022/TT-BYT", "hạng II", "quỹ trả 70%", "1857/QĐ-BYT", "chưa qua người kiểm")):
+            return False, "câu mẫu «suy tim dùng dapagliflozin» thiếu tuyến, điều kiện hoặc văn bản Bộ Y tế"
+        if ra("thuốc zzyxumab"):
+            return False, "tên thuốc lạ không được nói gì về việc quỹ có trả hay không"
+        moi = {"so": "99/2027/TT-BYT", "ngay": "2027-01-10", "ten": "danh mục thuốc", "loai": "thong_tu"}
+        (st / bb.TEN_ANH).write_text(_j.dumps({"ngay": "2026-12-23", "thu_gan_nhat": "2026-12-23", "moi": [moi], "hong": []}), encoding="utf-8")
+        if "99/2027/TT-BYT" not in ra("dapagliflozin") or not bb.viec(st, hom)[0]:
+            return False, "có thông tư mới mà điểm khám hoặc hòm việc không nói"
+        hong = st / "hong.json"
+        hong.write_text("{", encoding="utf-8")
+        if "KHÔNG ĐỌC ĐƯỢC" not in ra("dapagliflozin", tep_bhyt=hong):
+            return False, "danh mục hỏng mà im lặng"
+    kcb = "<p>Quyết định số 1857/QĐ-BYT ngày 05/07/2022 về việc ban hành Hướng dẫn chẩn đoán và điều trị suy tim</p>"
+    if bb.do_moi(hoi=lambda tk: [], tai=lambda u: kcb)[1] != ["thong_tu"]:
+        return False, "cổng văn bản trả rỗng mà đọc thành «không có thông tư mới»"
+    tk = _nap(REPO / "tools/tra_diem_kham.py", "_bh202_tk")
+    if not hasattr(tk, "_viet_nam") or not re.search(r"^    in_quick_view\(.*viet_nam=_viet_nam\(q, ket\)\)", (REPO / "tools/tra_diem_kham.py").read_text(encoding="utf-8"), re.M):
+        return False, "tra_diem_kham không gọi phần bảo hiểm y tế và Bộ Y tế"
+    if not re.search(r"^    de_xuat \+= giac_quan_bhyt_byt\(\)", (REPO / "tools/tu_de_xuat_viec.py").read_text(encoding="utf-8"), re.M):
+        return False, "hòm việc không đọc ảnh chụp văn bản mới của Bộ Y tế"
+    return True, "nhận đúng tên thuốc · thuốc lạ im · thông tư mới hiện cảnh báo · trang rỗng là làn hỏng · dữ liệu hỏng nói rõ · đã nối dây"
+
+
 def bh197_vault_bang_hay_the():
     """23/12 — bác sĩ, kèm ảnh bảng bảy cột mỗi cột vài chữ: «Trình bày trong Obsidian không phù hợp chút nào». Ước tính cả vault:
     7.655 trên 15.227 bảng quá khổ đọc (đo trong Obsidian thật: hàng cao tới 35 dòng, bảng rộng 1.057 px trên khổ đọc 700 px). Bộ sinh chọn bảng vì dữ liệu có nhiều
@@ -13584,6 +13728,12 @@ BAI_HOC = [
     ("BH200", "23/12", "Hai lượt ghi kho Obsidian không được chen nhau: khoá sống theo lượt đang chạy, hỏi lại ngay trước khi ghi; bản lưu «sửa tay» "
      "tên không dấu và có trần (1.447 bản lưu làm OneDrive ngừng đồng bộ 23/12)", bh200_obsidian_hai_luot_ghi_chen_nhau),
     ("BH196", "23/12", "Bảng chứng cứ đọc phải HIỂU: nhãn «[CẦN …]» thay chỗ kết quả, câu «trên 1.000 người» ngược thêm/bớt, trỏ mục không có, mất hàng «Lợi ích/Tác hại» vì sai tên ô ⇒ bộ năm dừng mã 3 trước khi sinh tệp (rà 183 bảng 23/12)", bh196_bang_chung_cu_doc_phai_hieu),
+    ("BH204", "23/12", "Cùng một nghiên cứu mà các bảng khác chủ đề ghi khác mức hoặc khác quyết định (46 nghiên cứu ngày 23/12), mục còn dẫn hướng dẫn cũ, "
+     "bản hướng dẫn mới trên PubMed: máy tự dò mỗi phiên, bộ năm và hòm việc đều nói; chỉ báo, không đổi mức hay quyết định", bh204_cung_nghien_cuu_nhieu_bang),
+    ("BH201", "23/12", "Thay chữ hàng loạt chỉ nhìn chữ làm sai nghĩa 90 ô trên 35 bảng mà mọi cổng vẫn xanh: rơi «không», đổi số, đảo chiều, «GLP-1 RA» "
+                       "thành tên bệnh ⇒ công cụ thay chữ dừng cả lượt, không ghi tệp nào", bh201_thay_chu_hang_loat_co_so_nghia),
+    ("BH202", "23/12", "Tra điểm khám phải nói thuốc có được quỹ bảo hiểm y tế trả ở tuyến nào và Bộ Y tế có hướng dẫn nào cho bệnh đó, kèm ngày kiểm hiệu lực; "
+                       "có thông tư mới, dữ liệu hỏng hay trang nguồn đổi cấu trúc thì phải nói ra, không im", bh202_bhyt_va_bo_y_te_tai_diem_kham),
     ("BH197", "23/12", "Vault Obsidian: bảng chỉ cho dữ liệu ngắn so được theo cột; bảng nhét câu dài vào cột hẹp thì cửa ra đổi thành thẻ, không rơi chữ, không gãy liên kết", bh197_vault_bang_hay_the),
     ("BH198", "23/12", "Mở chữ viết tắt phải đúng nghĩa của CÂU: «XẢY RA» thành «viêm khớp dạng thấp», phân loại CGA của KDIGO thành «đánh giá lão khoa toàn diện», lặp cụm, mở dở ⇒ bộ năm dừng mã 3 trước khi sinh tệp (đo 190 bảng 23/12: 0 báo nhầm)", bh198_mo_viet_tat_dung_nghia),
     ("BH199", "23/12", "Ba tác vụ chứng cứ (tuần, tháng, rút bài) theo MỘT chuẩn và phủ HẾT: tuần có bước ba nơi như tháng, lượt quét để lại bản tuần trước khi con trỏ tiến, chủ đề chưa quét đi đầu kể cả khi không có thư mục EndNote, sổ từng vấn đề không đọc ⚪ thành đủ", bh199_nhip_chung_cu_thong_nhat_va_phu_het),

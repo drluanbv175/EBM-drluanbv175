@@ -2,7 +2,7 @@
 name: cap-nhat-chung-cu-y-khoa
 description: "CỬA VÀO DUY NHẤT cho mọi câu hỏi chủ đề chứng cứ: cập nhật, tiếp cận toàn diện, chẩn đoán–điều trị theo chứng cứ mới nhất của MỘT bệnh/vấn đề lâm sàng — quét theo tầng/orchestrator → Web Dashboard \"Evidence Workbench\" (3 cột, Clinical Quick View, tab Chuẩn & chất lượng) → cổng liêm chính → bộ năm (toàn văn, EndNote) → hub. Bài tổng thuật liền mạch chỉ dựng TỪ dashboard đã qua cổng. Không phải giám sát định kỳ hay Dashboard Master."
 metadata:
-  version: 1.69.0
+  version: 1.72.0
 ---
 
 # Skill: Cập nhật chứng cứ y khoa theo vấn đề lâm sàng cụ thể
@@ -161,6 +161,13 @@ mới nhất hay là chứng cứ có tính áp dụng cho thực hành lâm sà
    cạnh dashboard (cùng hàm của cổng BH161). Bộ năm chạy nó ở bước ④-quater, CHỈ CẢNH BÁO (không đổi mã
    thoát). Chạy trước bộ năm và xử lý từng dòng 🟠 khi còn làm được. Không bao giờ nâng `gradeLevel` hay
    đổi `decision` chỉ vì nguồn mới — luật cổng giữ nguyên.
+6. **Một nghiên cứu, một cách ghi (BH204, 23/12/2026).** TRƯỚC khi soạn mục trên một PMID, chạy
+   `python3 tools/kiem_nhat_quan_lien_bang.py --ho-so <PMID>`: kho đã có mục dùng nguồn đó ⇒ lấy kết quả, việc cần làm, ô an toàn và
+   căn cứ xếp mức từ mục đã qua cổng rồi chỉnh cho hợp quần thể của bảng này, KHÔNG viết lại từ đầu; `gradeLevel`/`decision` khác
+   các bảng kia thì phải nêu lý do ở `gradeSource` (kết cục khác, quần thể khác). Bộ năm chạy phép so này ở bước ④-sexies, CHỈ CẢNH
+   BÁO: 🟠 «ghi khác» ⇒ đọc lại nguồn, đề xuất bác sĩ cách ghi thống nhất, không tự đổi; 🟠 «đang dẫn … bản <năm>» ⇒ mở bản mới, đổi
+   nguồn hoặc ghi ở `gradeSource` «bản thay thế <tên, năm> không bàn lại/giữ nguyên điểm này»; 🆕 ⇒ đọc bài đó, đúng là bản mới thì
+   ghi vào `sync/ho-huong-dan.json` (thêm `ban`), là bài bàn luận hay bản đồng xuất bản thì ghi `da_xem`.
 
 **Với TỪNG PMID/DOI trước khi đưa vào gói:** kiểm rút bài bằng
 `python medical-ebm-automation/tools/check_citation_retraction.py --pmid <PMID…>` (chuỗi 3
@@ -220,6 +227,12 @@ Luôn xem xét khi liên quan:
 - theo dõi cần thiết;
 - phác đồ Bộ Y tế hoặc quy trình đơn vị;
 - người cao tuổi, frailty, CKD, bệnh gan, đa thuốc.
+
+**Bảo hiểm y tế và Bộ Y tế: tra, không viết theo trí nhớ (BH202, 23/12/2026).** Với mỗi thuốc và bệnh của bản cập nhật chạy
+`python3 tools/tra_bhyt_byt.py "<tên thuốc> <tên bệnh>"`: tuyến được dùng, tỷ lệ và điều kiện quỹ trả theo Thông tư 20/2022/TT-BYT, hướng dẫn hiện hành
+của Bộ Y tế kèm số quyết định. Ghi vào trường `vn` của mục, kèm số văn bản và ngày kiểm hiệu lực. Công cụ im ⇒ viết «chưa tra được trong danh mục»,
+không viết «không được trả». Dòng 🟠 «thông tư mới chưa đối chiếu» ⇒ đọc văn bản mới trước. Hướng dẫn Bộ Y tế khác khuyến cáo quốc tế ⇒ đặt cạnh
+nhau, nêu năm của từng bản, không tự chọn bên.
 
 Đánh dấu `[CẦN XÁC NHẬN TẠI ĐƠN VỊ]` khi quyết định phụ thuộc quy trình, thuốc, xét nghiệm hoặc nguồn lực địa phương.
 
@@ -440,6 +453,13 @@ của cùng một thử nghiệm). Không tính được thì in rõ *"chưa ki�
 ③ **Bản Word** `derivatives/<mã>_TaiLieuChiTiet.docx` — bản lưu trữ chuẩn, có màu ·
 ④ **Word dạng HTML** `<mã>_TaiLieuChiTiet.html` — đọc thẳng trong khung chat (mất màu nền ô) ·
 ⑤ **PDF giữ màu** `<mã>_TaiLieuChiTiet.pdf` — giữ đúng huy hiệu mức chứng cứ (xanh lá Cao/Áp dụng ngay · cam Trung bình/Cân nhắc · đỏ Rất thấp), in bằng Chrome headless.
+
+**Sửa chữ trên từ hai bảng trở lên (BH201, 23/12/2026)** — mở chữ viết tắt, dịch cụm từ, thống nhất thuật ngữ: chỉ dùng
+`python3 tools/thay_chu_hang_loat.py --quy-tac <q>.json`, không `sed`, không kịch bản tự viết. Lượt thay ngày 23/12 chỉ nhìn chữ đã biến
+«XẢY RA» và «GLP-1 RA» thành «viêm khớp dạng thấp» mà mọi cổng vẫn xanh. Chạy khô ⇒ đọc hết ngữ cảnh khác nhau (`--ke-hoach <tệp>`) ⇒
+`--ap-dung --ma <mã vừa in>` ⇒ dựng lại bộ năm của các bảng đã đổi. Mã 3 = có chỗ lệch nghĩa, không bảng nào bị ghi: sửa quy tắc, KHÔNG
+`khai` cho qua khi chưa đọc câu; `khai` chỉ cho dấu thật sự là một phần của tên («tăng huyết áp»). Công cụ giữ con số, chiều và chữ
+«không», nhưng không biết câu nào đúng y khoa.
 
 **Chốt TRÌNH BÀY ①-ter — người khám đọc một lần phải hiểu (bác sĩ 23/12/2026, BH196).** Lời bác sĩ: «Phải giải quyết vấn đề chứ không để
 cần nguồn bổ sung», «Với cách trình bày vấn đề này sẽ không hiểu được chứng cứ đó… thông tin rất mù mờ». Bộ năm chạy
