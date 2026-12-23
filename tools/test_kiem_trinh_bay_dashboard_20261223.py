@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """Chốt `tools/kiem_trinh_bay_dashboard.py` (BH196, 23/12/2026) — ngoại tuyến, dữ liệu giả tự dựng.
 
-Mỗi loại lỗi T1–T7 và cảnh báo C1–C7 có ca phải bắt; các câu ĐÚNG từng bị bản thử đầu báo nhầm trên 183 bảng thật có ca phải im.
+Mỗi loại lỗi T1–T7 và cảnh báo C1–C8 có ca phải bắt; các câu ĐÚNG từng bị bản thử đầu báo nhầm trên 183 bảng thật có ca phải im.
 """
 from __future__ import annotations
 
@@ -238,3 +238,30 @@ def test_json_va_kho_toan_van_that(tmp_path, capsys):
     (tmp_path / "toan_van_oa").mkdir()
     assert K.main([str(p), "--json"]) == 0
     assert json.loads(capsys.readouterr().out)["WebDashboard_E.html"] == {"loi": [], "canh_bao": []}
+
+
+# ── C8: câu tiếng Anh ở ô người khám đọc (bác sĩ 23/12/2026: «Trình bày lỗi ngôn ngữ») ─────────────────────────
+
+@pytest.mark.parametrize("o,chu", [
+    ("effectText", "ATS 2022: «We recommend the use of pirfenidone to protect against FVC decline» (mức thấp)."),
+    ("gradeSource", "ACP 2026: «Clinical breast examination may be considered in low-resource settings with inadequate health systems»; bản 2019 khác."),
+    ("gradeSource", "AHA/ACC 2025: COR 3, «not recommended for the diagnosis or management of high BP»."),
+    ("action", "Efsitora \"not approved as of the end of June 2026\"; chưa thay insulin trộn sẵn."),
+])
+def test_c8_cau_tieng_anh_phai_bat(o, chu):
+    kq = K.kiem(_bang(_muc(**{o: chu})))
+    assert ("C8", "ITEM-01", o) in [d[:3] for d in kq["canh_bao"]] and "C8" not in _ma(kq)
+
+
+@pytest.mark.parametrize("o,chu", [
+    ("gradeSource", "Đồng thuận chuyên gia; bản cập nhật «CGRP-targeting therapies are a first-line option for the prevention of migraine» (AHS)."),
+    ("gradeSource", "Bản thay thế «2026 ESC Guidelines for the management of heart failure» (PMID 42661420) — bảng khuyến cáo 5."),
+    ("source", "Low gait speed is better than frailty and sarcopenia at identifying the risk of disability in older adults"),
+    ("gradeSource", "AHA/ACC 2025: COR 2a, LOE A. ESC 2024: Class IIa, Level A. WHO: khuyên dùng muối giảm natri."),
+    ("effectText", "Khuyến cáo mạnh: dùng SNRI, TCA hoặc thuốc gắn α2δ; NNT 6,4 (95% CI 5,2 đến 8,4)."),
+    ("effectText", "Tổ chức Alliance for Sleep, do Idorsia hỗ trợ, chọn chuyên gia."),
+    ("gradeSource", "Theo Guidelines for the management of heart failure in adults and children, bản 2026."),
+    ("gradeSource", "Nghiên cứu gốc «What is the role of aspirin in the prevention of preeclampsia» (PMID 111)."),
+])
+def test_c8_khong_bao_nham_ten_bai_ky_hieu(o, chu):
+    assert "C8" not in _ma(K.kiem(_bang(_muc(**{o: chu}))), "canh_bao")

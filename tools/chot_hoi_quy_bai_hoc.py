@@ -7972,6 +7972,32 @@ def bh196_bang_chung_cu_doc_phai_hieu():
     return True, "7 loại câu sai/trống đều bị bắt · bảng lành im · bộ năm dừng mã 3 trước khi sinh tệp"
 
 
+def bh197_vault_bang_hay_the():
+    """23/12 — bác sĩ, kèm ảnh bảng bảy cột mỗi cột vài chữ: «Trình bày trong Obsidian không phù hợp chút nào». Ước tính cả vault:
+    7.655 trên 15.227 bảng quá khổ đọc (đo trong Obsidian thật: hàng cao tới 35 dòng, bảng rộng 1.057 px trên khổ đọc 700 px). Bộ sinh chọn bảng vì dữ liệu có nhiều
+    trường, không vì người đọc cần so theo cột. Vá: `obsidian_trinh_bay.py` đo từng bảng ở khổ đọc, cửa ra cuối `dung_ban_sao` đổi bảng quá
+    khổ thành thẻ. Kiểm HÀNH VI: đổi đủ, không rơi chữ, không gãy liên kết, bảng ngắn và phần đầu YAML giữ nguyên, chạy lại không đổi."""
+    tb = _nap(REPO / "tools/obsidian_trinh_bay.py", "_bh197_tb")
+    cau = "Thuốc làm giảm nhập viện vì suy tim nhưng làm tăng kali máu nên phải kiểm tra lại sau bốn tuần ở người bệnh thận mạn " * 2
+    xau = "\n".join(["| # | Câu hỏi | Đã biết gì | Vì sao chưa chắc | Hiện nên làm gì |", "|---|---|---|---|---|",
+                     "| 1 | Có giúp không? | %s | • %s<br>• ý hai | [[A_B\\|Suy tim]] %s |" % (cau, cau, cau)])
+    ngan = "| Năm | Mức |\n|---|---|\n| 2025 | Cao |"
+    goc = "---\nx: 1\n---\n# T\n\n%s\n\n%s\n" % (ngan, xau)
+    moi = tb.doi_bang_qua_kho(goc)
+    if tb.so_bang_qua_kho(goc) != 1 or tb.so_bang_qua_kho(moi):
+        return False, "bảng năm cột câu dài không bị đo là quá khổ hoặc vẫn còn sau cửa ra"
+    if ngan not in moi or not moi.startswith("---\nx: 1\n---\n# T\n"):
+        return False, "bảng ngắn hoặc phần đầu YAML bị đổi oan"
+    if set(re.findall(r"[^\W_]+", xau.split("\n")[-1].replace("<br>", " "))) - set(re.findall(r"[^\W_]+", moi)):
+        return False, "đổi bảng thành thẻ làm rơi chữ"
+    if "[[A_B|Suy tim]]" not in moi or tb.doi_bang_qua_kho(moi) != moi:
+        return False, "liên kết trong thẻ gãy hoặc cửa ra không luỹ đẳng"
+    ma = (REPO / "tools/xuat_obsidian.py").read_text(encoding="utf-8")
+    if not re.search(r"^\s+ra\[rel\] = .*\bTBO\.doi_bang_qua_kho\(", ma, re.M):
+        return False, "xuat_obsidian.dung_ban_sao không còn gọi cửa ra đổi bảng quá khổ"
+    return True, "bảng quá khổ ⇒ thẻ, đủ chữ, đủ liên kết · bảng ngắn, YAML nguyên · luỹ đẳng · cửa ra còn nối"
+
+
 def bh198_mo_viet_tat_dung_nghia():
     """23/12 — thay hàng loạt 16.383 chữ viết tắt trên 169 bảng chỉ nhìn CHỮ, không nhìn câu: «XẢY RA» thành «XẢY viêm khớp dạng thấp», phân loại
     CGA của KDIGO thành «đánh giá lão khoa toàn diện» ở mục Áp dụng, «EF» lặp cụm, mở dở «mức chứng cứ/GoR»; mọi cổng xanh, lan sang Obsidian.
@@ -13558,6 +13584,7 @@ BAI_HOC = [
     ("BH200", "23/12", "Hai lượt ghi kho Obsidian không được chen nhau: khoá sống theo lượt đang chạy, hỏi lại ngay trước khi ghi; bản lưu «sửa tay» "
      "tên không dấu và có trần (1.447 bản lưu làm OneDrive ngừng đồng bộ 23/12)", bh200_obsidian_hai_luot_ghi_chen_nhau),
     ("BH196", "23/12", "Bảng chứng cứ đọc phải HIỂU: nhãn «[CẦN …]» thay chỗ kết quả, câu «trên 1.000 người» ngược thêm/bớt, trỏ mục không có, mất hàng «Lợi ích/Tác hại» vì sai tên ô ⇒ bộ năm dừng mã 3 trước khi sinh tệp (rà 183 bảng 23/12)", bh196_bang_chung_cu_doc_phai_hieu),
+    ("BH197", "23/12", "Vault Obsidian: bảng chỉ cho dữ liệu ngắn so được theo cột; bảng nhét câu dài vào cột hẹp thì cửa ra đổi thành thẻ, không rơi chữ, không gãy liên kết", bh197_vault_bang_hay_the),
     ("BH198", "23/12", "Mở chữ viết tắt phải đúng nghĩa của CÂU: «XẢY RA» thành «viêm khớp dạng thấp», phân loại CGA của KDIGO thành «đánh giá lão khoa toàn diện», lặp cụm, mở dở ⇒ bộ năm dừng mã 3 trước khi sinh tệp (đo 190 bảng 23/12: 0 báo nhầm)", bh198_mo_viet_tat_dung_nghia),
     ("BH199", "23/12", "Ba tác vụ chứng cứ (tuần, tháng, rút bài) theo MỘT chuẩn và phủ HẾT: tuần có bước ba nơi như tháng, lượt quét để lại bản tuần trước khi con trỏ tiến, chủ đề chưa quét đi đầu kể cả khi không có thư mục EndNote, sổ từng vấn đề không đọc ⚪ thành đủ", bh199_nhip_chung_cu_thong_nhat_va_phu_het),
     ("BH165", "19/10", "Bước ⑧ EndNote đếm lại thư viện sau lệnh nhập (nhập im lặng ⇒ NHẬP HỤT, mã 2, dọn PDF mồ côi); build_library/make_derivatives ghi CẠNH dashboard, không theo thư mục đang đứng", bh165_nhap_endnote_dem_that_va_cong_cu_neo_dashboard),

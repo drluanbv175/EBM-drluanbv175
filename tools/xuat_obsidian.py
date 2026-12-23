@@ -104,7 +104,7 @@ for _s in (sys.stdout, sys.stderr):
 
 REPO = Path(__file__).resolve().parents[1]
 
-PHIEN_BAN_KHUON = 9                       # đổi khuôn ghi chú ⇒ tăng số này để ép sinh lại toàn bộ (4: chuẩn trình bày toàn hệ trinh_bay_chuan; 5: chuẩn v1.2 không cắt đoạn trong ngoặc — 06/12/2026; 6: tên tổng hợp đọc được thay mã slug, cắt chữ ở ranh giới từ, trang chuyên khoa bố cục khoa học — 16/12/2026; 7: tín hiệu rút bài đã giải (rút và đăng lại · bác sĩ ký xem xét) tách khỏi «đã rút», hàng tình trạng rút bài từng khuyến cáo, vấn đề liên quan — 17/12/2026; 8: lớp nguồn — tên bài gốc, trích dẫn chuẩn, bản mới hơn, đính chính, thẩm định; một bài một hồ sơ; hồ sơ nguồn theo bản hiện hành; dấu «*» đơn; khoảng tin cậy đúng mức — 22/12/2026; 9: chỗ chưa chắc thành câu hỏi lâm sàng, chứng cứ mạnh đến đâu thay bảng đếm sáu khâu, thay đổi và chủ đề liên quan bằng câu chữ — 22/12/2026)
+PHIEN_BAN_KHUON = 10                      # đổi khuôn ghi chú ⇒ tăng số này để ép sinh lại toàn bộ (4: chuẩn trình bày toàn hệ trinh_bay_chuan; 5: chuẩn v1.2 không cắt đoạn trong ngoặc — 06/12/2026; 6: tên tổng hợp đọc được thay mã slug, cắt chữ ở ranh giới từ, trang chuyên khoa bố cục khoa học — 16/12/2026; 7: tín hiệu rút bài đã giải (rút và đăng lại · bác sĩ ký xem xét) tách khỏi «đã rút», hàng tình trạng rút bài từng khuyến cáo, vấn đề liên quan — 17/12/2026; 8: lớp nguồn — tên bài gốc, trích dẫn chuẩn, bản mới hơn, đính chính, thẩm định; một bài một hồ sơ; hồ sơ nguồn theo bản hiện hành; dấu «*» đơn; khoảng tin cậy đúng mức — 22/12/2026; 9: chỗ chưa chắc thành câu hỏi lâm sàng, chứng cứ mạnh đến đâu thay bảng đếm sáu khâu, thay đổi và chủ đề liên quan bằng câu chữ — 22/12/2026; 10: bảng chỉ cho dữ liệu ngắn so được theo cột, chữ đọc thành câu thì thành thẻ, cửa ra `TBO.doi_bang_qua_kho` — 23/12/2026)
 TEN_MANIFEST = ".ebm-manifest.json"
 # THỨ TỰ ĐỌC của thư mục gốc (02/12/2026, bác sĩ: «Sắp xếp như vậy không khoa học»): Obsidian xếp danh sách tệp theo TÊN
 # nên chữ cái đầu quyết định thứ tự (Bằng chứng, Chỉ mục, Chủ đề… = vần a-b-c, không theo logic). Tiền tố số = thứ tự đọc,
@@ -227,6 +227,10 @@ def nap_module(duong: Path, ten: str):
 # nguồn chuẩn thì vault lệch kênh khác — đúng lỗi bác sĩ đã nêu).
 TBC = nap_module(Path(__file__).resolve().parents[1] / "sync" / "skills" / "cap-nhat-chung-cu-y-khoa" / "tools" / "trinh_bay_chuan.py",
                  "trinh_bay_chuan_obsidian")
+
+# Khuôn trình bày dùng chung của vault (23/12/2026): bảng chỉ cho dữ liệu ngắn so được theo cột, chữ đọc thành câu thì thành thẻ; cửa ra
+# `doi_bang_qua_kho` chạy trên mọi ghi chú. BẮT BUỘC như chuẩn trình bày toàn hệ: thiếu nó thì vault trở lại các bảng không đọc được.
+TBO = nap_module(Path(__file__).with_name("obsidian_trinh_bay.py"), "obsidian_trinh_bay")
 
 # Diễn giải chứng cứ thành lập luận lâm sàng (22/12/2026): một nơi tính, mọi trang dùng chung. Không nạp được ⇒ các lớp dựa vào nó tắt và báo.
 try:
@@ -1276,6 +1280,7 @@ def dong_ds(xs) -> str:
 
 def _dong_truong(ten: str, chinh, dau: str = "") -> list:
     """Dòng Markdown của MỘT trường thẻ mục theo chuẩn: 1 đoạn ⇒ «- **Tên:** nội dung»; nhiều đoạn ⇒ mỗi câu một dòng con."""
+    chinh = TBO.noi_trich(chinh)
     if not chinh:
         return []
     if len(chinh) == 1:
@@ -1697,7 +1702,7 @@ def render_chu_de(cd: ChuDe, nguon_rut: NguonRut, ten_map: dict | None = None, p
             than.append("- " + " · ".join("**%s:** %s" % (k.replace("\\|", "|"), TBC.md_nhan_manh(x, esc_md)) for k, x in khung if x))
         g_ = GRADE.get(it.get("gradeLevel", ""), it.get("gradeLevel", ""))
         d_ = DEC.get(it.get("decision", ""), it.get("decision", ""))
-        gd = " · ".join(x for x in (("GRADE: %s" % g_) if g_ else "", ("Quyết định: %s" % d_) if d_ else "") if x)
+        gd = " · ".join(x for x in (("**GRADE:** %s" % g_) if g_ else "", ("**Quyết định:** %s" % d_) if d_ else "") if x)
         if gd:
             than.append("- " + esc_md(gd))
         eff = hieu_so(it.get("effect"))
@@ -2057,11 +2062,12 @@ def render_hub(h: HoSoHub, ten_map: dict | None = None, de_tai_trich: list | Non
     L.append("## Được trích trong %d chủ đề" % len({r.get("lc", r["slug"]) for r in h.dong}))
     L.append("")
     if cur:
-        L.extend(["| Chủ đề | Khuyến cáo | Mức chứng cứ | Quyết định | Cơ sở phân hạng |", "|---|---|---|---|---|"])
+        # Mỗi lần trích một thẻ (23/12/2026): chữ khuyến cáo và cơ sở phân hạng là câu, trong bảng năm cột mỗi cột chỉ còn vài chữ
         for r in moi_truoc:
-            L.append("| [[%s]] | %s%s | %s | %s | %s |" % (r["slug"], _lien_the(r, vd_neo), o_bang(r["title"]), o_bang(GRADE.get(r["grade"], r["grade"])),
-                                                          o_bang(DEC.get(r["dec"], r["dec"])), o_bang(r["grade_source"])))
-        L.append("")
+            L.extend(TBO.the("%s%s" % (_lien_the(r, vd_neo), o_bang(r["title"])), [
+                ("Chủ đề", "[[%s]]" % r["slug"]),
+                ("", TBO.cap_ngan([("Quyết định", o_bang(DEC.get(r["dec"], r["dec"]))), ("Mức chứng cứ", o_bang(GRADE.get(r["grade"], r["grade"])))])),
+                ("Cơ sở phân hạng", o_bang(r["grade_source"]))]))
     cu = sorted((r for r in h.dong if not r.get("cur", True)), key=lambda r: (_am_ngay(r.get("ngay")), r["slug"], r.get("idx", 0)))
     if cu:
         L.append("> [!note]- Các bản cũ (%d)" % len(cu))
@@ -3429,8 +3435,13 @@ def dung_ban_sao(cac_chu_de: list[ChuDe], khong: list[dict], nguon_rut: NguonRut
     # CỬA RA CHUNG (chuẩn trình bày toàn hệ, 06/12/2026): MỌI ghi chú .md do hệ sinh — kể cả chữ viết cứng trong mã các mô-đun
     # obsidian_* — qua `TBC.chuan_hoa_md` (chữ hoa nhấn mạnh ⇒ chữ thường in đậm, ngày ISO ⇒ dd/mm/yyyy), không sửa từng chuỗi. Tên trường
     # và mã của dashboard ⇒ nhãn tiếng Việt cũng ở đây, SAU mọi luật nhận diện ghi chú theo chữ gốc (`TBC.the_muc`, `lech_muc_doc`).
+    # Bước cuối, khi mọi chữ hiển thị đã chốt: bảng nào còn quá khổ đọc thì thành thẻ (23/12/2026, `TBO.doi_bang_qua_kho`).
+    # Trang đề tài, chỉ mục đề tài, việc đang chờ: mã trạng thái và mã vai của công cụ ⇒ tiếng Việt (`TBO.doc_ma`), trước khi bảng thành thẻ.
+    for rel in [k for k in ra if k == DUONG_VIEC_CHO or (
+            NC is not None and k.endswith(".md") and (k == NC.DUONG_CHI_MUC or k.startswith(NC.THU_MUC + "/")))]:
+        ra[rel] = TBO.doc_ma(ra[rel])
     for rel in [k for k in ra if k.endswith(".md")]:
-        ra[rel] = gon_dong_trong(TBC.chuan_hoa_md(doi_may(gan_ten_lien_ket(ra[rel], ten_hien_md))))
+        ra[rel] = gon_dong_trong(TBO.doi_bang_qua_kho(TBC.chuan_hoa_md(doi_may(gan_ten_lien_ket(ra[rel], ten_hien_md)))))
     if TI is not None:
         ra.update(TI.tep_mau(khung_yaml))     # SAU cửa ra: `{{date:YYYY-MM-DD}}` là cú pháp của plugin «Mẫu», không phải chữ để chuẩn hoá
     return ra
@@ -3962,20 +3973,45 @@ CSS_AN_THUOC_TINH = (
     % (KHOA_GHI_CHU_HE_SINH, TEN_DOAN_CSS_AN_THUOC_TINH, KHOA_GHI_CHU_HE_SINH, KHOA_GHI_CHU_HE_SINH)) + (TK.CSS if TK is not None else "")
 
 
-def dam_bao_an_thuoc_tinh(vault: Path) -> list[str]:
-    """Bảo đảm đoạn CSS ẩn khung «Thuộc tính» của ghi chú do hệ sinh có mặt; trả danh sách thay đổi (rỗng = không chạm tệp nào).
-    Đoạn CSS là tệp CỦA HỆ ⇒ lệch thì ghi lại. Chỉ BẬT đoạn CSS (thêm vào `enabledCssSnippets` của `appearance.json`, giữ mọi khoá
-    khác) ở lần ĐẦU tạo tệp: bác sĩ tắt nó trong Cài đặt thì các lượt sau KHÔNG bật lại. `appearance.json` hỏng/không phải đối tượng
-    ⇒ không sửa (trả dòng ⚪ để bật tay)."""
+# Phông chữ — bác sĩ 23/12/2026: «Font chữ bị lỗi,định dạng là font Times New Roman cho tất cả». Đo phông THẬT đã vẽ trên Obsidian 1.x
+# (`CSS.getPlatformFontsForNode`, 23/12/2026): chọn Times New Roman trong Cài đặt → Giao diện vẫn còn hai chỗ lọt. (1) ĐỒ THỊ viết cứng
+# `ui-sans-serif, -apple-system…` trong mã Obsidian, không đọc cài đặt nào ⇒ khai một phông TÊN `ui-sans-serif` trỏ về Times New Roman
+# (Chrome coi đó là tên phông thường, không phải từ khoá). (2) Ký hiệu Times New Roman KHÔNG có hình chữ (⇒ ₂ ⊕ ∅ ①…) bị vẽ bằng
+# phông hệ thống không chân ⇒ mượn STIX Two Math (macOS) / Cambria Math (Windows), phông có chân cùng dáng; `unicode-range` chỉ kể đúng
+# các khối đó, KHÔNG gồm biểu tượng màu. Máy/vault chưa chọn phông trong Cài đặt cũng ra Times New Roman (biến `…-theme`).
+TEN_DOAN_CSS_PHONG = "ebm-phong-chu"
+PHONG_CHU = "Times New Roman"
+KHOA_PHONG_CAI_DAT = ("interfaceFontFamily", "textFontFamily", "monospaceFontFamily")
+PHONG_KY_HIEU = "EBM ky hieu"
+DAI_KY_HIEU = "U+2010-2011, U+2070-209F, U+2190-21FF, U+2200-22FF, U+2460-24FF, U+25EF, U+25FB, U+2605-2606, U+2691, U+2713, U+27F0-27FF"
+_KIEU_PHONG = (("100 500", "normal", "Times New Roman", "TimesNewRomanPSMT"),
+               ("600 900", "normal", "Times New Roman Bold", "TimesNewRomanPS-BoldMT"),
+               ("100 500", "italic", "Times New Roman Italic", "TimesNewRomanPS-ItalicMT"),
+               ("600 900", "italic", "Times New Roman Bold Italic", "TimesNewRomanPS-BoldItalicMT"))
+CSS_PHONG = (
+    "/* Sinh bởi tools/xuat_obsidian.py — MỌI chữ trong vault là Times New Roman (bác sĩ 23/12/2026), kể cả đồ thị và ký hiệu.\n"
+    "   Muốn đổi phông: Cài đặt → Giao diện → chọn phông khác; tắt hẳn: Đoạn CSS → tắt «%s». */\n" % TEN_DOAN_CSS_PHONG
+    + "".join('@font-face { font-family: "%s"; font-weight: %s; font-style: %s; src: local("%s"), local("%s"); }\n' % (ten, dam, kieu, a, b)
+              for ten in ("ui-sans-serif", "ui-monospace") for dam, kieu, a, b in _KIEU_PHONG)
+    + '@font-face { font-family: "%s"; src: local("STIX Two Math"), local("STIXTwoMath-Regular"), local("STIXTwoMath"), local("Cambria Math"); '
+      "ascent-override: 90%%; descent-override: 22%%; line-gap-override: 0%%; unicode-range: %s; }\n" % (PHONG_KY_HIEU, DAI_KY_HIEU)
+    + "body {\n" + "".join('  --font-%s-theme: "%s", "%s";\n' % (v, PHONG_CHU, PHONG_KY_HIEU) for v in ("interface", "text", "monospace")) + "}\n")
+
+
+def _dam_bao_doan_css(vault: Path, ten: str, noi_dung: str, mac_dinh: dict | None = None) -> list[str]:
+    """Bảo đảm MỘT đoạn CSS của hệ có mặt; trả danh sách thay đổi (rỗng = không chạm tệp nào). Đoạn CSS là tệp CỦA HỆ ⇒ lệch thì ghi lại.
+    Chỉ BẬT đoạn CSS (thêm vào `enabledCssSnippets` của `appearance.json`, giữ mọi khoá khác) và đặt các khoá `mac_dinh` còn TRỐNG ở lần
+    ĐẦU tạo tệp: bác sĩ tắt đoạn CSS hay chọn giá trị khác trong Cài đặt thì các lượt sau KHÔNG đổi lại. `appearance.json` hỏng/không phải
+    đối tượng ⇒ không sửa (trả dòng ⚪ để bật tay)."""
     doi: list[str] = []
-    rel_css = ".obsidian/snippets/%s.css" % TEN_DOAN_CSS_AN_THUOC_TINH
+    rel_css = ".obsidian/snippets/%s.css" % ten
     css = vault / rel_css
     try:
         cu = css.read_text(encoding="utf-8")
     except OSError:
         cu = None
-    if cu != CSS_AN_THUOC_TINH:
-        ghi_nguyen_tu(css, CSS_AN_THUOC_TINH)
+    if cu != noi_dung:
+        ghi_nguyen_tu(css, noi_dung)
         doi.append(rel_css)
     if cu is not None:
         return doi
@@ -3986,13 +4022,24 @@ def dam_bao_an_thuoc_tinh(vault: Path) -> list[str]:
         cau_hinh = None
     ds = cau_hinh.get("enabledCssSnippets", []) if isinstance(cau_hinh, dict) else None
     if not isinstance(ds, list):
-        return doi + ["⚪ .obsidian/appearance.json không đọc được — không sửa; bật tay: Cài đặt → Giao diện → Đoạn CSS → «%s»"
-                      % TEN_DOAN_CSS_AN_THUOC_TINH]
-    if TEN_DOAN_CSS_AN_THUOC_TINH not in ds:
-        cau_hinh["enabledCssSnippets"] = list(ds) + [TEN_DOAN_CSS_AN_THUOC_TINH]
-        ghi_nguyen_tu(ap, json.dumps(cau_hinh, ensure_ascii=False, indent=2) + "\n")
-        doi.append(".obsidian/appearance.json (bật đoạn CSS «%s»)" % TEN_DOAN_CSS_AN_THUOC_TINH)
+        return doi + ["⚪ .obsidian/appearance.json không đọc được — không sửa; bật tay: Cài đặt → Giao diện → Đoạn CSS → «%s»" % ten]
+    moi = {**cau_hinh, **{k: v for k, v in (mac_dinh or {}).items() if not cau_hinh.get(k)}}
+    if ten not in ds:
+        moi["enabledCssSnippets"] = list(ds) + [ten]
+    if moi != cau_hinh:
+        ghi_nguyen_tu(ap, json.dumps(moi, ensure_ascii=False, indent=2) + "\n")
+        doi.append(".obsidian/appearance.json (bật đoạn CSS «%s»)" % ten)
     return doi
+
+
+def dam_bao_an_thuoc_tinh(vault: Path) -> list[str]:
+    """Đoạn CSS ẩn khung «Thuộc tính» của ghi chú do hệ sinh (luật bật/tắt: `_dam_bao_doan_css`)."""
+    return _dam_bao_doan_css(vault, TEN_DOAN_CSS_AN_THUOC_TINH, CSS_AN_THUOC_TINH)
+
+
+def dam_bao_phong_chu(vault: Path) -> list[str]:
+    """Mọi chữ của vault là Times New Roman: đoạn CSS phông + ba ô phông trong Cài đặt nếu còn trống (luật bật/tắt: `_dam_bao_doan_css`)."""
+    return _dam_bao_doan_css(vault, TEN_DOAN_CSS_PHONG, CSS_PHONG, dict.fromkeys(KHOA_PHONG_CAI_DAT, PHONG_CHU))
 
 
 def slug_ban_cu(cac_chu_de: list[ChuDe], pb: dict) -> list[str]:
@@ -4042,6 +4089,7 @@ def khoi_tao(vault: Path) -> list[str]:
         ghi_nguyen_tu(dt_, json.dumps(CAU_HINH_DO_THI, ensure_ascii=False, indent=2) + "\n")
         da_tao.append(".obsidian/graph.json")
     da_tao.extend(dam_bao_an_thuoc_tinh(vault))
+    da_tao.extend(dam_bao_phong_chu(vault))
     return da_tao
 
 
@@ -4559,7 +4607,7 @@ def _chay_chinh(a, bay_gio: dt.datetime | None = None, ham_cong=chay_cong) -> in
         if a.ap_dung:
             doi_ch, an_cu = (dam_bao_loai_tru(vault, TI.bo_loc_ban_cu(THU_MUC_CHU_DE, slug_ban_cu(duoc, chuoi_phien_ban(duoc))), bool(mf.get("an_ban_cu")))
                              if TI is not None else ([], bool(mf.get("an_ban_cu"))))
-            for x in dam_bao_an_thuoc_tinh(vault) + doi_ch + dam_bao_thu_muc_mau(vault):
+            for x in dam_bao_an_thuoc_tinh(vault) + dam_bao_phong_chu(vault) + doi_ch + dam_bao_thu_muc_mau(vault):
                 noi("  ⚙ %s" % x)
             so_p = thu_muc / ".so-xac-minh-nguon.json"
             try:
