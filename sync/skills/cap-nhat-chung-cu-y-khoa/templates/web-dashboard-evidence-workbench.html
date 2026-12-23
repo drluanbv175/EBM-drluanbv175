@@ -88,9 +88,11 @@
   .scard.flag .sh{color:var(--danger)} .scard.flag .ic{background:var(--danger)}
   .scard p{font-size:12px;color:var(--ink-2);line-height:1.45}
   .scard ul{list-style:none;display:flex;flex-direction:column;gap:3px}
-  .scard li{font-size:11.5px;color:var(--ink-2);display:flex;gap:6px;line-height:1.4}
-  .scard li::before{content:"▪";color:var(--faint);flex-shrink:0}
-  .scard.flag li::before{content:"⚑";color:var(--danger)}
+  /* Dấu đầu dòng đặt tuyệt đối: li KHÔNG dùng flex, vì flex tách mỗi cụm <strong> thành một cột riêng và câu vỡ nát (23/12/2026). */
+  .scard li{font-size:11.5px;color:var(--ink-2);line-height:1.45}
+  .scard>ul>li{position:relative;padding-left:14px}
+  .scard>ul>li::before{content:"▪";color:var(--faint);position:absolute;left:0;top:0}
+  .scard.flag>ul>li::before{content:"⚑";color:var(--danger)}
 
   /* ---------- GRADE Evidence-to-Decision ---------- */
   .etd{background:var(--surface);border-bottom:1px solid var(--line);padding:10px 16px}
@@ -122,7 +124,7 @@
   .rail,.center-scroll,.detail{overflow:auto}
   .rail{background:var(--surface);border-right:1px solid var(--line);padding:12px 12px 28px}
   .center{display:flex;flex-direction:column;background:var(--bg);overflow:hidden;min-width:0}
-  .detail{background:var(--surface);border-left:1px solid var(--line);position:relative}
+  .detail{overflow-wrap:anywhere;background:var(--surface);border-left:1px solid var(--line);position:relative}
   .scrim{display:none;position:fixed;inset:0;background:rgba(15,23,42,.38);z-index:40}
   .detail-close{display:none;position:absolute;top:10px;right:12px;width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink-2);font-size:15px;cursor:pointer;place-items:center;z-index:6}
   .detail-close:hover{background:var(--surface-3)}
@@ -158,8 +160,18 @@
   tbody tr:hover{background:#f0fdff}
   tbody tr.sel{background:#ecfeff;box-shadow:inset 3px 0 0 var(--primary)}
   tbody td{padding:11px 14px;vertical-align:top;border-bottom:1px solid var(--line)}
-  tbody td:first-child{min-width:240px}
-  tbody td:not(:first-child){white-space:nowrap}
+  /* Bảng chứng cứ (23/12/2026): bề ngang mỗi cột ĐẶT TRƯỚC, cột 1 nhận phần còn lại, mọi ô xuống dòng được ⇒ nội dung dài tới đâu bảng
+     cũng không vượt khung. Màn hẹp dần thì ẩn lần lượt Forest và RoB, Thiết kế, Mức chứng cứ — khung chi tiết luôn có đủ. */
+  .bangcc{table-layout:fixed}
+  .bangcc thead th{padding:9px 10px;white-space:normal;line-height:1.25;vertical-align:bottom}
+  .bangcc tbody td{padding:11px 10px;overflow-wrap:anywhere}
+  .bangcc th:first-child,.bangcc td:first-child{padding-left:14px}
+  .bangcc th:nth-child(2){width:112px}.bangcc th:nth-child(3){width:clamp(160px,19vw,290px)}.bangcc th:nth-child(4){width:128px}
+  .bangcc th:nth-child(5){width:112px}.bangcc th:nth-child(6){width:104px}.bangcc th:nth-child(7){width:122px}
+  .bangcc .badge,.bangcc .dec,.bangcc .grade{white-space:normal;line-height:1.25}.bangcc .badge .d,.bangcc .dec .d,.bangcc .grade .pips{flex:none}
+  .bangcc .badge,.bangcc .dec,.bangcc .grade{padding:2px 7px;border-radius:9px}.bangcc .g-na .pips{display:none}
+  .bangcc.khong-forest :is(th,td):nth-child(4),.bangcc.khong-rob :is(th,td):nth-child(6){display:none}
+  .bangcc .robnote{max-width:100%}.bangcc .robmini{flex-wrap:wrap}
   .ttl{font-weight:600;color:var(--ink);line-height:1.35;display:block;max-width:520px}
   .ttl .auth{font-weight:400;color:var(--muted);font-size:11px;margin-top:2px;display:block}
   .pmid{font-family:var(--mono);font-size:10px;color:var(--accent)}
@@ -194,6 +206,12 @@
   .effect{font-family:var(--mono);font-weight:600}.effect.fav{color:var(--g-high)}.effect.harm{color:var(--g-vlow)}.effect.ns{color:var(--muted)}
   .ci{color:var(--faint);font-size:10px;font-family:var(--mono)}
   .efftx{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-width:240px;margin-top:2px;font-size:10px;line-height:1.3;color:var(--muted);white-space:normal}
+  /* Ô hiệu số: câu kết quả không kèm ước lượng điểm in chữ thường, tối đa 5 dòng; đủ chữ ở tooltip và khung chi tiết. */
+  .effcell{line-height:1.35}
+  .eml{font-size:10px;font-weight:600;color:var(--muted)}
+  .effcell .efftx{max-width:none}
+  .effchu{display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden;font-size:11px;line-height:1.4;color:var(--ink-2)}
+  .effdoan{margin-top:3px;font-size:12px;line-height:1.5;color:var(--ink-2)}
   .efftext{margin-top:8px;font-size:12px;line-height:1.5;color:var(--ink-2);white-space:pre-line}
   .mforest svg{display:block}
   .robmini{display:flex;gap:3px}.robmini i{width:11px;height:11px;border-radius:50%;display:inline-block}
@@ -274,6 +292,7 @@
   .stat .l{font-size:9.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;font-weight:600}
   .stat .n{font-size:17px;font-weight:700;font-family:var(--mono);margin-top:1px}
   .stat .x{font-size:10px;color:var(--faint)}
+  .stat.rong{grid-column:1/-1}
   .kvline{display:flex;flex-direction:column;gap:9px}
   .kvline .r{display:grid;grid-template-columns:96px 1fr;gap:9px;font-size:12px;align-items:start}
   .kvline .r .k{color:var(--muted);font-weight:600;font-size:11px}
@@ -315,11 +334,15 @@
     .body.show-detail .detail{display:block}
     .detail-close{display:grid}
   }
-  /* 1200–1460px: khi ĐÃ bung cột thẩm định, bề ngang vừa → ẩn cột Forest để các cột khác
-     rộng rãi (Forest vẫn xem được trong panel thẩm định bên phải) */
-  @media (min-width:1200px) and (max-width:1460px){
-    .body.show-detail table th:nth-child(4),.body.show-detail table td:nth-child(4){display:none}
+  /* Khi ĐÃ bung cột thẩm định: cột hiệu số hẹp lại; tới 1760px thì ẩn Forest và RoB (đều có trong panel thẩm định bên phải) */
+  @media (min-width:1200px){.body.show-detail .bangcc th:nth-child(3){width:clamp(170px,13vw,240px)}}
+  @media (min-width:1200px) and (max-width:1760px){
+    .body.show-detail .bangcc :is(th,td):is(:nth-child(4),:nth-child(6)){display:none}
   }
+  @media (max-width:1340px){.bangcc :is(th,td):is(:nth-child(4),:nth-child(6)){display:none}}
+  @media (min-width:1200px) and (max-width:1420px){.body.show-detail .bangcc :is(th,td):nth-child(2){display:none}}
+  @media (max-width:1060px){.bangcc :is(th,td):nth-child(2){display:none}}
+  @media (max-width:560px){.bangcc :is(th,td):nth-child(5){display:none}.bangcc th:nth-child(3){width:38%}.bangcc th:nth-child(7){width:92px}}
   /* ≤820px: bộ lọc thành dải ngang gọn ở trên; bảng chiếm trọn bề ngang; ẩn cột Forest */
   @media (max-width:820px){
     .summary{grid-template-columns:1fr 1fr}
@@ -332,7 +355,6 @@
     .pico-bar{display:none}
     .search{width:160px}
     .detail{width:100vw}
-    table th:nth-child(4),table td:nth-child(4){display:none}
     .quality-grid{grid-template-columns:1fr}
     .qbox.wide{grid-column:span 1}
     .trace-row{grid-template-columns:1fr}
@@ -1028,7 +1050,7 @@ function qualityView(){
 }
 function renderKPIs(){
   const it=DATA.items, c=k=>it.filter(x=>x.decision===k).length;
-  const newest=it.map(x=>x.dateVersion).filter(Boolean).sort().slice(-1)[0]||'—';
+  const newest=namMoiNhat(it);
   const kp=[
     {label:'Tổng điểm chứng cứ',val:it.length,sub:'item đã xác minh',cls:''},
     {label:'Áp dụng ngay',val:c('apply'),sub:'đủ xác minh',cls:'apply'},
@@ -1104,10 +1126,24 @@ function renderCenter(){
 function tmChinh(e,k){const v=e&&e[k];return (typeof v==='string'&&v.trim())?TBC.phanDoan(v).chinh:[];}
 function tmNgan(e,k){return tmChinh(e,k).map(c=>TBC.htmlNhanManh(c)).join(' ');}
 function tmThuong(e,k){return tmChinh(e,k).map(c=>TBC.vanBanThuong(c)).join(' ');}
+/* Năm của nguồn mới nhất: đọc NĂM trong dateVersion rồi lấy lớn nhất. Xếp theo chữ cái là sai: «KDIGO 2024» đứng sau «2026». Năm lớn hơn
+   năm cập nhật của bảng là năm dự kiến (hạn, bản sắp ra) nên không tính. */
+function namMoiNhat(items){
+  const tran=+((String((DATA.meta||{}).updated||'').match(/(?:19|20)\d\d/)||[])[0]||9999);
+  const nam=(items||[]).flatMap(x=>(String(x.dateVersion||'').match(/(?<!\d)(?:19|20)\d\d(?!\d)/g)||[]).map(Number)).filter(n=>n<=tran);
+  return nam.length?String(Math.max(...nam)):'—';
+}
+/* Tên chỉ số đứng trước con số: chữ viết tắt chuẩn (HR, RR, OR, MD…) nếu có, không thì nguyên tên; tooltip giữ tên đầy đủ. */
+function nhanDo(f){const m=String((f&&f.measure)||'').trim();if(!m)return '';
+  const v=(m.match(/^(?:a|s)?(?:HR|RR|OR|IRR|SMD|WMD|MD|RD|ARR|RRR|SMR|SIR|AUC|ROR|DOR)(?![\p{L}\d])/u)||[])[0];
+  return `<span class="eml" title="${escHtml(m)}">${escHtml(v||m)}</span> `;}
+/* «95% CI» chỉ đứng trước một KHOẢNG SỐ; trường ci là câu chữ thì in nguyên câu, không gắn nhãn sai. */
+function nhanCi(ci){const s=String(ci||'').trim();if(!s)return '95% CI —';
+  return (/^[\s\[(]*[−-]?\d[\d.,]*\s*%?\s*(?:–|—|-|−|;|,|to|đến)\s*[−-]?\d[\d.,]*\s*%?[\s\])]*$/.test(s)?'95% CI ':'')+escHtml(s);}
 function tableView(arr){
   const rows=arr.map(e=>{
     const dm=DESIGN_META[designFamily(e.design)], gm=GRADE_META[e.gradeLevel]||GRADE_META.na, dec=DEC_META[e.decision]||DEC_META.consider;
-    const eff=e.effect?`<span class="effect ${e.effect.favors?'fav':(e.effect.favors===false?'harm':'ns')}">${e.effect.hr!=null?e.effect.hr.toFixed(2):escHtml(e.effect.measure||'')}</span> <span class="ci">${e.effect.ci?'('+escHtml(e.effect.ci)+')':''}</span>${tmNgan(e,'effectText')?`<span class="efftx" title="${escHtml(tmThuong(e,'effectText'))}">${tmNgan(e,'effectText')}</span>`:''}`:(tmNgan(e,'effectText')?`<span class="effect ns" style="font-size:10.5px">${tmNgan(e,'effectText')}</span>`:'<span class="effect ns">—</span>');
+    const eff=e.effect?`${e.effect.hr!=null?nhanDo(e.effect):''}<span class="effect ${e.effect.favors?'fav':(e.effect.favors===false?'harm':'ns')}">${e.effect.hr!=null?e.effect.hr.toFixed(2):escHtml(e.effect.measure||'')}</span> <span class="ci">${e.effect.ci?'('+escHtml(e.effect.ci)+')':''}</span>${tmNgan(e,'effectText')?`<span class="efftx" title="${escHtml(tmThuong(e,'effectText'))}">${tmNgan(e,'effectText')}</span>`:''}`:(tmNgan(e,'effectText')?`<span class="effchu" title="${escHtml(tmThuong(e,'effectText'))}">${tmNgan(e,'effectText')}</span>`:'<span class="effect ns">—</span>');
     const pips=Array.from({length:4},(_,i)=>`<span class="pip ${i<gm[2]?'on':''}"></span>`).join('');
     const robEs=robEntries(e.rob);
     const robm=robEs?robEs.map(([,r])=>`<i class="${RM[r][0]}" title="${RM[r][1]}"></i>`).join('')
@@ -1116,15 +1152,17 @@ function tableView(arr){
     return `<tr class="${e.id===state.selected?'sel':''}" onclick="select('${escJs(e.id)}')">
       <td><span class="ttl">${TBC.htmlNhanManh(e.title)}<span class="auth">${escHtml(e.source)} · <span class="idtag">${escHtml(e.id)}</span>${e.pmid?` · PMID <span class="pmid">${escHtml(e.pmid)}</span>`:''}</span>${tmNgan(e,'flag')?`<span class="flag-mini">⚑ ${tmNgan(e,'flag')}</span>`:''}</span></td>
       <td><span class="badge ${dm[0]}" title="${escHtml(e.design||'')}"><span class="d"></span>${dm[1]}</span></td>
-      <td>${eff}</td>
+      <td><div class="effcell">${eff}</div></td>
       <td>${miniForest(e.effect)}</td>
       <td><span class="grade ${gm[0]}"><span class="pips">${pips}</span>${gm[1]}</span></td>
       <td><div class="robmini">${robm}</div></td>
       <td><span class="dec ${dec[0]}"><span class="d"></span>${dec[1]}</span></td>
     </tr>`;
   }).join('')||'<tr><td colspan="7" class="empty">Không có điểm chứng cứ khớp bộ lọc</td></tr>';
+  /* Cột không có dữ liệu ở mục nào thì ẩn, nhường chỗ cho tên và kết quả. */
+  const lop='bangcc'+(arr.some(e=>e.effect&&e.effect.hr!=null)?'':' khong-forest')+(arr.some(e=>robEntries(e.rob)||(typeof e.rob==='string'&&e.rob.trim()))?'':' khong-rob');
   return `<div class="ctoolbar"><span><b>${arr.length}</b> điểm chứng cứ · click để mở thẩm định</span><span class="sp"></span></div>
-    <table><thead><tr><th>Điểm chứng cứ</th><th>Thiết kế</th><th>Hiệu số (nguồn)</th><th>Forest</th><th>Mức chứng cứ</th><th>RoB 2</th><th>Quyết định</th></tr></thead><tbody>${rows}</tbody></table>`;
+    <table class="${lop}"><thead><tr><th>Điểm chứng cứ</th><th>Thiết kế</th><th>Hiệu số (nguồn)</th><th>Forest</th><th>Mức chứng cứ</th><th>RoB 2</th><th>Quyết định</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 function cardView(arr,kind){
   if(!arr.length) return `<div class="empty">Không có nội dung cho mục này.</div>`;
@@ -1174,11 +1212,12 @@ function renderDetail(){
   /* Thẻ mục chuẩn (TBC.theMuc): tên + thứ tự trường cố định trên mọi kênh; ghi chú vận hành gom về «Việc chờ bác sĩ» và «Đối chiếu và
      lịch sử thẩm định». */
   const thx=TBC.theMuc(e), tmH=k=>{const x=thx.truong.find(t=>t[0]===k);return x?TBC.htmlDoan(x[2]):'';}, gcH=TBC.htmlGhiChuMuc(thx);
-  const effMain=tmH('effectText'), effNgan=tmNgan(e,'effectText');
+  /* Có ước lượng điểm ⇒ ô số + forest, câu kết quả in dưới. Không có ⇒ câu kết quả là đoạn văn rộng cả khung, không nhét vào ô số. */
+  const effMain=tmH('effectText'), effNgan=tmNgan(e,'effectText'), coSo=!!(eff&&eff.hr!=null);
   const statsHtml=(eff||effNgan)?`<div class="dsec"><h3>∑ ${escHtml(TBC.tenTruong('effectText',e))}</h3><div class="stats">
-      <div class="stat"><div class="l">${escHtml(eff?(eff.measure||'Hiệu số'):'Hiệu số')}</div><div class="n" style="color:${eff&&eff.favors?'var(--g-high)':'var(--ink)'}">${eff&&eff.hr!=null?eff.hr.toFixed(2):(effNgan||'—')}</div><div class="x">${eff?'95% CI '+escHtml(eff.ci||'—'):''}</div></div>
-      ${eff?`<div class="stat"><div class="l">Forest</div><div style="margin-top:6px">${miniForest(eff)}</div><div class="x">${effectScale(eff)==='difference'?'vạch 0 · thang tuyến tính':'ngưỡng 1.0 · thang log'}</div></div>`:''}
-    </div>${eff&&eff.hr!=null&&effMain?`<div class="efftext">${effMain}</div>`:''}</div>`:'';
+      <div class="stat${coSo?'':' rong'}"><div class="l">${escHtml(eff?(eff.measure||'Hiệu số'):'Hiệu số')}</div>${coSo?`<div class="n" style="color:${eff.favors?'var(--g-high)':'var(--ink)'}">${eff.hr.toFixed(2)}</div>`:`<div class="effdoan">${effMain||'—'}</div>`}<div class="x">${eff?nhanCi(eff.ci):''}</div></div>
+      ${coSo?`<div class="stat"><div class="l">Forest</div><div style="margin-top:6px">${miniForest(eff)}</div><div class="x">${effectScale(eff)==='difference'?'vạch 0 · thang tuyến tính':'ngưỡng 1.0 · thang log'}</div></div>`:''}
+    </div>${coSo&&effMain?`<div class="efftext">${effMain}</div>`:''}</div>`:'';
   const robEsFull=robEntries(e.rob);
   const robFull=robEsFull?robEsFull.map(([d,r])=>`<div class="r"><span>${escHtml(d)}</span><i class="${RM[r][0]}">${RM[r][1]}</i></div>`).join(''):'';
   const robHtml=robEsFull?`<div class="dsec"><h3>◉ Nguy cơ sai lệch (RoB 2)</h3><div class="robfull">${robFull}</div></div>`
