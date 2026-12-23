@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.67.0 — 2026-12-23 (chốt chữ viết tắt nhiều nghĩa ①-quater — BH198)
+
+Lượt thay hàng loạt 16.383 chữ viết tắt cho ra câu sai y khoa mà mọi cổng vẫn xanh. Thêm một dòng vào khối «Chốt TRÌNH BÀY»: viết đầy đủ theo nghĩa của câu; bộ năm dừng mã 3 khi mở sai nghĩa, lặp cụm hoặc mở dở. Công cụ ở repo (`tools/kiem_viet_tat_da_nghia.py`), công cụ của skill không đổi.
+
 ## v1.66.0 — 2026-12-23 (chốt trình bày ①-ter: bảng đọc phải hiểu — BH196)
 
 Bác sĩ 23/12/2026: đọc bảng «không thể hiểu là đang trình bày gì». Cổng nguồn không đọc chữ, nên câu sai chiều, nhãn chờ và hàng trống vẫn ra đủ bộ năm. Thêm khối «Chốt TRÌNH BÀY ①-ter» vào SKILL.md: bảy loại lỗi chặn xuất (mã 3), bảy loại cảnh báo, và cách viết từng ô `effectText` · `action` · `safety` · `etd`. Công cụ ở repo (`tools/kiem_trinh_bay_dashboard.py`), công cụ của skill không đổi.

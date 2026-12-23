@@ -187,6 +187,8 @@ class TestSongNgoaiTuyenChanXuat(_Nen):
         def gia(cmd):
             if cmd[1].endswith("kiem_trinh_bay_dashboard.py"):   # ①-ter (BH196)
                 return 0, "Tổng: 0 lỗi · 0 cảnh báo."
+            if cmd[1].endswith("kiem_viet_tat_da_nghia.py"):   # ①-quater (BH198)
+                return 0, "Tổng: 1 bảng đã soát · 0 chỗ mở chữ viết tắt sai"
             if cmd[1].endswith("build_ban_doc_chung_cu.py"):
                 return 1, "dừng có chủ ý — chỉ cần biết bước ② ĐÃ được gọi"
             raise AssertionError("Lệnh không mong đợi: %r" % cmd)
@@ -216,6 +218,8 @@ class TestSongChanProvenanceGoiMoi(_Nen):
         def gia(cmd):
             if cmd[1].endswith("kiem_trinh_bay_dashboard.py"):   # ①-ter (BH196)
                 return 0, "Tổng: 0 lỗi · 0 cảnh báo."
+            if cmd[1].endswith("kiem_viet_tat_da_nghia.py"):   # ①-quater (BH198)
+                return 0, "Tổng: 1 bảng đã soát · 0 chỗ mở chữ viết tắt sai"
             if cmd[1].endswith("build_ban_doc_chung_cu.py"):
                 return 1, "dừng có chủ ý — chỉ cần biết bước ② ĐÃ được gọi"
             raise AssertionError("Lệnh không mong đợi: %r" % cmd)
@@ -227,7 +231,8 @@ class TestSongChanProvenanceGoiMoi(_Nen):
 
 
 def _gia_day_chuyen(rc_verify=0, rc_strict=0, strict_out="KẾT QUẢ: ✓ PASS", rc_moi_nhat=0, rc_api=0,
-                    trinh_bay=(0, "Tổng: 0 lỗi · 0 cảnh báo. Cần bác sĩ kiểm chứng.")):
+                    trinh_bay=(0, "Tổng: 0 lỗi · 0 cảnh báo. Cần bác sĩ kiểm chứng."),
+                    viet_tat=(0, "Tổng: 1 bảng đã soát · 0 chỗ mở chữ viết tắt sai · 0 bảng không đọc được")):
     """run() giả cho CẢ dây chuyền ②③④⑤⑥ chạy thông, không ghi đĩa."""
     def gia(cmd):
         ten = Path(cmd[1]).name
@@ -245,6 +250,8 @@ def _gia_day_chuyen(rc_verify=0, rc_strict=0, strict_out="KẾT QUẢ: ✓ PASS"
             return rc_moi_nhat, "Tổng: M1 2 · M1-cũ 0 · M2 1/3 ứng viên · ⚪ 0. Cần bác sĩ kiểm chứng."
         if ten == "kiem_trinh_bay_dashboard.py":   # ①-ter (23/12/2026, BH196) — mã 3 chặn xuất
             return trinh_bay
+        if ten == "kiem_viet_tat_da_nghia.py":   # ①-quater (23/12/2026, BH198) — mã 3 chặn xuất
+            return viet_tat
         if ten == "docx_sang_pdf_giu_mau.py":
             return 0, "✓ /gia/a.pdf"
         if ten == "xuat_trang_thai_cloud.py":
@@ -362,6 +369,29 @@ class TestDonViNgoaiTuyen(_Nen):
                                           self._gia_co_docx(_gia_day_chuyen(trinh_bay=(ma, chu))), verify_that=False)
                 self.assertEqual(rc, 0, out)
                 self.assertIn("⚪ KHÔNG ĐO ĐƯỢC phần trình bày", out)
+
+    def test_chot_viet_tat_ma_3_chan_truoc_khi_sinh_tep(self):
+        """①-quater (BH198): mở chữ viết tắt sai nghĩa ⇒ mã 3, in đúng câu phải sửa, không gọi bước sinh tệp nào."""
+        loi = ("🔴 a.html: 1 chỗ\n   V1 ITEM-01 · vn: …biến cố XẢY viêm khớp dạng thấp NHIỀU HƠN…\n"
+               "Tổng: 1 bảng đã soát · 1 chỗ mở chữ viết tắt sai · 0 bảng không đọc được")
+        rc, out, goi, _ = self.chay(DASH_CHI_THIEU_STANDARDS, False,
+                                    self._gia_co_docx(_gia_day_chuyen(viet_tat=(3, loi))), verify_that=False)
+        self.assertEqual(rc, 3, out)
+        self.assertIn("XẢY viêm khớp dạng thấp", out)
+        ten = [Path(c[1]).name for c in goi]
+        self.assertLess(ten.index("kiem_trinh_bay_dashboard.py"), ten.index("kiem_viet_tat_da_nghia.py"))
+        self.assertNotIn("build_ban_doc_chung_cu.py", ten, "đã chặn mà vẫn sinh bản đọc")
+        kq = self.json_cuoi(out)
+        self.assertEqual((kq["viet_tat_ma"], kq["cong_liem_chinh"]), (3, "CHẶN BỞI CHỐT CHỮ VIẾT TẮT"))
+
+    def test_chot_viet_tat_hong_thi_noi_khong_do_duoc(self):
+        for ma, chu in ((1, "Traceback …\nValueError: x"), (3, "Traceback …\nSystemExit: 3"),
+                        (2, "⚪ a.html: KHÔNG ĐO ĐƯỢC (khối DATA)\nTổng: 0 bảng đã soát · 0 chỗ · 1 bảng không đọc được")):
+            with self.subTest(ma=ma):
+                rc, out, _, _ = self.chay(DASH_CHI_THIEU_STANDARDS, False,
+                                          self._gia_co_docx(_gia_day_chuyen(viet_tat=(ma, chu))), verify_that=False)
+                self.assertEqual(rc, 0, out)
+                self.assertIn("⚪ KHÔNG ĐO ĐƯỢC phần chữ viết tắt", out)
 
     def test_buoc_ngu_nghia_api_canh_bao_khong_doi_ma_thoat(self):
         """④-quinquies (bác sĩ 20/11/2026, «Làm 2,3,6» — mục 3): chỉ chạy khi --online, gọi đúng lệnh, mã 1 (có mục bị

@@ -7901,6 +7901,49 @@ def bh196_bang_chung_cu_doc_phai_hieu():
     return True, "7 loại câu sai/trống đều bị bắt · bảng lành im · bộ năm dừng mã 3 trước khi sinh tệp"
 
 
+def bh198_mo_viet_tat_dung_nghia():
+    """23/12 — thay hàng loạt 16.383 chữ viết tắt trên 169 bảng chỉ nhìn CHỮ, không nhìn câu: «XẢY RA» thành «XẢY viêm khớp dạng thấp», phân loại
+    CGA của KDIGO thành «đánh giá lão khoa toàn diện» ở mục Áp dụng, «EF» lặp cụm, mở dở «mức chứng cứ/GoR»; mọi cổng xanh, lan sang Obsidian.
+    Kiểm HÀNH VI: từng loại phải bị bắt, câu đúng nghĩa của cùng chữ viết tắt phải im, và bộ năm THẬT phải dừng mã 3 trước bước ②."""
+    import json as _j
+    import os as _os
+    import subprocess as _sp
+    import tempfile as _t
+    k = _nap(REPO / "tools/kiem_viet_tat_da_nghia.py", "_bh198_k")
+    for cau in ("Thuốc sinh học dùng cho viêm khớp dạng thấp kháng trị.", "Đánh giá lão khoa toàn diện cho người suy yếu từ 75 tuổi.",
+                "Suy tim phân suất tống máu giảm, phân suất tống máu dưới 40%.", "Khuyến cáo mạnh, mức chứng cứ cao.",
+                "Uống 10 mg mỗi sáng, 10 mg mỗi tối."):
+        if k.soi(cau):
+            return False, "câu đúng bị báo: %s" % k.soi(cau)
+    sai = {"V1": ("Biến cố XẢY viêm khớp dạng thấp NHIỀU HƠN ở nhóm thuốc.",
+                  "Phân tầng bằng hệ phân loại đánh giá lão khoa toàn diện của KDIGO."),
+           "V2": ("Suy tim phân suất tống máu giảm phân suất tống máu <50%.", "Giảm biến cố tim mạch nặng biến cố tim mạch nặng ở nhóm thuốc."),
+           "V3": ("Nguồn không nêu mức chứng cứ/GoR.", "Nền tảng là hướng dẫn-strong-rec.")}
+    for ma, ds in sai.items():
+        for cau in ds:
+            if ma not in {x[0] for x in k.soi(cau)}:
+                return False, "không bắt được %s: %s" % (ma, cau)
+    it = {"id": "ITEM-01", "title": "Aspirin sau nhồi máu cơ tim", "effectText": sai["V1"][0], "action": "Dùng aspirin liều thấp lâu dài.",
+          "safety": "Chảy máu tiêu hoá", "decision": "apply", "gradeLevel": "high", "pmid": "111"}
+    data = {"meta": {"title": "Thử"}, "summary": {"conclusion": "x"}, "items": [it], "etd": {"desirable": "a", "undesirable": "b"}}
+    with _t.TemporaryDirectory() as tam:
+        dash = Path(tam) / "WebDashboard_EBM_VanDeCuThe_Thu_20260101.html"
+        dash.write_text("<script>const DATA = %s;</script>" % _j.dumps(data, ensure_ascii=False), encoding="utf-8")
+        lenh = ("import sys; sys.path.insert(0, %r); import xuat_goi_cap_nhat as x\n"
+                "x._chay_cong = lambda *a, **k: (None, False, 0)\n"
+                "goc = x.run\n"
+                "def run(cmd, *a, **k):\n"
+                "    if str(cmd[1]).endswith('kiem_trinh_bay_dashboard.py'): return 0, 'Tổng: 0'\n"
+                "    if not str(cmd[1]).endswith('kiem_viet_tat_da_nghia.py'): print('LOT', cmd[1]); sys.exit(9)\n"
+                "    return goc(cmd, *a, **k)\n"
+                "x.run = run; sys.argv = ['x', %r]; sys.exit(x.main())" % (str(REPO / "tools"), str(dash)))
+        r = _sp.run([sys.executable, "-B", "-c", lenh], capture_output=True, text=True, encoding="utf-8", timeout=120,
+                    env={**_os.environ, "PYTHONIOENCODING": "utf-8"})
+        if r.returncode != 3 or "mở sai nghĩa" not in r.stdout or "LOT" in r.stdout:
+            return False, "bộ năm không dừng ở chốt chữ viết tắt (mã %s): %s" % (r.returncode, (r.stdout + r.stderr)[-200:])
+    return True, "3 loại mở sai đều bị bắt · câu đúng nghĩa im · bộ năm dừng mã 3 trước khi sinh tệp"
+
+
 def bh177_endnote_giao_dich_treo():
     """03/11 — EndNote giữ MỘT giao dịch ghi chưa commit từ 19:00:59 ngày 02/11 tới 16:56 ngày 03/11 (~22 giờ; `sdb.nal` là
     rollback journal tên lạ). Không giác quan nào đo tuổi giao dịch; các phiên vẫn ghi tiếp vào giao dịch dở; mọi bản sao lưu
@@ -13385,6 +13428,7 @@ BAI_HOC = [
     ("BH193", "22/12", "Toàn văn đúng BÀI và đúng PHIÊN BẢN: PMC nối PMID của tổng quan Cochrane mới với đề cương trùng tiêu đề (43203273, 43130039) và bài đã đăng với tiền ấn phẩm medRxiv (42628577), máy lưu thành toàn văn: đọc PMID/DOI tệp tự khai ở article-meta và phiên bản ở dòng trích dẫn Cochrane; cùng DOI vẫn nhận, lỗi mạng không thành kết luận", bh193_toan_van_dung_phien_ban),
     ("BH194", "22/12", "Sổ tra điểm khám chậm hơn dashboard phải NÓI RA: dẫn tới bản hiện hành có mục khớp mà chưa vào sổ, gắn cờ 🟠 thẻ «Áp dụng» mà bản hiện hành đã hạ (45 thẻ ngày 22/12), không in nội dung chưa duyệt (N4), không đo được thì ⚪", bh194_so_tra_noi_khi_cham_hon_dashboard),
     ("BH196", "23/12", "Bảng chứng cứ đọc phải HIỂU: nhãn «[CẦN …]» thay chỗ kết quả, câu «trên 1.000 người» ngược thêm/bớt, trỏ mục không có, mất hàng «Lợi ích/Tác hại» vì sai tên ô ⇒ bộ năm dừng mã 3 trước khi sinh tệp (rà 183 bảng 23/12)", bh196_bang_chung_cu_doc_phai_hieu),
+    ("BH198", "23/12", "Mở chữ viết tắt phải đúng nghĩa của CÂU: «XẢY RA» thành «viêm khớp dạng thấp», phân loại CGA của KDIGO thành «đánh giá lão khoa toàn diện», lặp cụm, mở dở ⇒ bộ năm dừng mã 3 trước khi sinh tệp (đo 190 bảng 23/12: 0 báo nhầm)", bh198_mo_viet_tat_dung_nghia),
     ("BH165", "19/10", "Bước ⑧ EndNote đếm lại thư viện sau lệnh nhập (nhập im lặng ⇒ NHẬP HỤT, mã 2, dọn PDF mồ côi); build_library/make_derivatives ghi CẠNH dashboard, không theo thư mục đang đứng", bh165_nhap_endnote_dem_that_va_cong_cu_neo_dashboard),
     ("BH189", "14/12", "Cờ «EndNote KẸT GHI» chỉ do backend THẬT ghi/xoá (chốt BH165 ngoài pytest dùng EndNote giả nhập im lặng ⇒ ghi «kẹt ghi» vào ~/.ebm-endnote-ket-ghi.json lúc 20:05/20:29 ⇒ hòm việc 🔴, cửa ghi chặn ghi thật, BH169 đỏ theo; EndNote giả nhập được sẽ xoá cờ thật): điểm báo gác la_backend_that, lượt chốt cách ly tệp cờ", bh189_ket_ghi_endnote_chi_do_backend_that),
     ("BH190", "15/12", "EndNote mở hộp thoại modal «Database Is Read-Only» / «Database error … write access» khi OneDrive đồng bộ thư viện (lệnh nhập chạy không lỗi mà không lưu 0/25) mà giác quan chỉ báo «kẹt ghi» chung chung: đọc CHỈ ĐỌC hộp thoại qua System Events ⇒ nguyen_nhan + cách chữa OK → OneDrive xanh → ⌘Q; không đo được ⇒ ⚪; cửa ghi chặn; hòm việc 🔴; lượt chốt tắt phép đo sống", bh190_endnote_hop_thoai_database_read_only),
