@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Chốt «cùng một nguồn, nhiều bảng» (`kiem_nhat_quan_lien_bang.py`, BH200): nghiên cứu bị ghi khác nhau, mục dẫn hướng dẫn cũ, bản hướng
+"""Chốt «cùng một nguồn, nhiều bảng» (`kiem_nhat_quan_lien_bang.py`, BH204): nghiên cứu bị ghi khác nhau, mục dẫn hướng dẫn cũ, bản hướng
 dẫn mới trên PubMed, ảnh chụp cho hòm việc. Kho và PubMed đều giả lập, không chạm mạng."""
 from __future__ import annotations
 

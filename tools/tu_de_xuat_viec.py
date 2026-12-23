@@ -1982,7 +1982,7 @@ def giac_quan_canh_bao_thuoc_khuyen_cao(state: Path | None = None, hom_nay: dt.d
 
 
 def giac_quan_nhat_quan_lien_bang(state: Path | None = None, hom_nay: dt.date | None = None) -> list[tuple[int, str, str, str]]:
-    """CÙNG NGHIÊN CỨU, NHIỀU BẢNG (BH200, 23/12/2026). Chỉ đọc ảnh chụp của `kiem_nhat_quan_lien_bang.py`: 👤 nghiên cứu bị ghi khác nhau ·
+    """CÙNG NGHIÊN CỨU, NHIỀU BẢNG (BH204, 23/12/2026). Chỉ đọc ảnh chụp của `kiem_nhat_quan_lien_bang.py`: 👤 nghiên cứu bị ghi khác nhau ·
     🛎 mục còn dẫn hướng dẫn cũ, bản hướng dẫn mới chưa vào sổ · ⚪ khi chưa đo, đo đã lâu hoặc chưa hỏi được PubMed."""
     _SO_GIAC_QUAN["chay"] += 1
     try:

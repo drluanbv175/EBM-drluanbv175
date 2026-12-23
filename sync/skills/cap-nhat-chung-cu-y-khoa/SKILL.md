@@ -161,7 +161,7 @@ mới nhất hay là chứng cứ có tính áp dụng cho thực hành lâm sà
    cạnh dashboard (cùng hàm của cổng BH161). Bộ năm chạy nó ở bước ④-quater, CHỈ CẢNH BÁO (không đổi mã
    thoát). Chạy trước bộ năm và xử lý từng dòng 🟠 khi còn làm được. Không bao giờ nâng `gradeLevel` hay
    đổi `decision` chỉ vì nguồn mới — luật cổng giữ nguyên.
-6. **Một nghiên cứu, một cách ghi (BH200, 23/12/2026).** TRƯỚC khi soạn mục trên một PMID, chạy
+6. **Một nghiên cứu, một cách ghi (BH204, 23/12/2026).** TRƯỚC khi soạn mục trên một PMID, chạy
    `python3 tools/kiem_nhat_quan_lien_bang.py --ho-so <PMID>`: kho đã có mục dùng nguồn đó ⇒ lấy kết quả, việc cần làm, ô an toàn và
    căn cứ xếp mức từ mục đã qua cổng rồi chỉnh cho hợp quần thể của bảng này, KHÔNG viết lại từ đầu; `gradeLevel`/`decision` khác
    các bảng kia thì phải nêu lý do ở `gradeSource` (kết cục khác, quần thể khác). Bộ năm chạy phép so này ở bước ④-sexies, CHỈ CẢNH

@@ -1,4 +1,4 @@
-# 23/12/2026 — Cùng một nghiên cứu mà các bảng chứng cứ ghi khác nhau (BH200)
+# 23/12/2026 — Cùng một nghiên cứu mà các bảng chứng cứ ghi khác nhau (BH204)
 
 **Hiện tượng.** Rà tay 192 bảng hiện hành thấy 46 nghiên cứu được các bảng khác chủ đề ghi khác mức chứng cứ hoặc khác quyết định. Ví dụ thử
 nghiệm OPTION-DM (PMID 36007534): bảng biến chứng thần kinh do đái tháo đường ghi mức cao, áp dụng; bảng đau thần kinh ghi không phân hạng, cân
@@ -24,4 +24,4 @@ bản nào»; ghép theo độ giống tiêu đề thử trên kho cho 91 cặp,
 - Một tổ chức có hai bộ hướng dẫn: tiêu chuẩn béo phì của ADA không phải bản cũ của tiêu chuẩn đái tháo đường (khoá `bo_khi`).
   Hai lỗi này làm 8 trong 10 mục của hai bảng mới bị báo nhầm; hai mục còn lại đúng là dẫn chương 8 bản 2026.
 
-**Kiểm.** 48 test; 28 đột biến đều đỏ đúng chỗ (27 ở test, 1 ở BH200).
+**Kiểm.** 48 test; 28 đột biến đều đỏ đúng chỗ (27 ở test, 1 ở BH204).

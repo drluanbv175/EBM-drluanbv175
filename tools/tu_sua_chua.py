@@ -337,7 +337,7 @@ VIEC_MAY = [
     ("Bảng cảnh báo thuốc ↔ khuyến cáo cũ hơn kho cảnh báo hoặc dashboard (đo lại ở nền)",
      [PY, "tools/canh_bao_thuoc_khuyen_cao.py", "--kiem"],
      [PY, "tools/canh_bao_thuoc_khuyen_cao.py", "--phong-nen"], False),
-    # CÙNG NGHIÊN CỨU, NHIỀU BẢNG + BẢN HƯỚNG DẪN MỚI (BH200, 23/12/2026): `--kiem` chỉ băm tên, cỡ, giờ sửa của các bảng (mã 0 khi máy không có kho); lệnh
+    # CÙNG NGHIÊN CỨU, NHIỀU BẢNG + BẢN HƯỚNG DẪN MỚI (BH204, 23/12/2026): `--kiem` chỉ băm tên, cỡ, giờ sửa của các bảng (mã 0 khi máy không có kho); lệnh
     # sửa đo lại ở nền, hỏi PubMed (miễn phí, hai luồng, ~1 phút) mỗi 7 ngày xem 89 họ hướng dẫn có bản mới không. Chỉ báo, không sửa bảng, không token.
     ("Bảng chứng cứ chưa so lại với nhau, hoặc tới kỳ hỏi PubMed về bản hướng dẫn mới (đo ở nền)",
      [PY, "tools/kiem_nhat_quan_lien_bang.py", "--kiem"],

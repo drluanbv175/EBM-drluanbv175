@@ -897,7 +897,7 @@ def main() -> int:
             print("   🟠 Có guideline ≥ 5 năm chưa ghi «đã kiểm phiên bản» hoặc nguồn mạnh/mới chưa có toàn văn — chạy lại lệnh"
                   " trên để xem từng mục (gom OA/Unpaywall → làn Chrome uỷ quyền); không chặn xuất.")
 
-    # ── ④-sexies Bảng này có nói khác bảng khác về cùng một nghiên cứu, có dẫn hướng dẫn cũ không? (BH200, 23/12/2026) ──
+    # ── ④-sexies Bảng này có nói khác bảng khác về cùng một nghiên cứu, có dẫn hướng dẫn cũ không? (BH204, 23/12/2026) ──
     # CHỈ CẢNH BÁO: chọn bên nào đúng là của bác sĩ. `--online` ⇒ hỏi thêm PubMed cho đúng các họ hướng dẫn bảng này đang dẫn.
     print("④-sexies So với các bảng khác: cùng nghiên cứu có ghi giống nhau, hướng dẫn có phải bản mới nhất (chỉ cảnh báo)…")
     NQLB = ROOT / "tools" / "kiem_nhat_quan_lien_bang.py"
