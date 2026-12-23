@@ -125,6 +125,22 @@ def test_do_ghi_roi_kiem(goc, capsys):
     assert ch.main(["--kiem"]) == 1, "sổ đổi thì ảnh chụp hết giá trị"
 
 
+def test_nhan_chua_co_loi_duyet_khong_duoc_in_la_da_duyet(goc, capsys):
+    """Bản đầu in «Bộ vàng (bác sĩ đã duyệt): 80/80» trong khi sáu câu còn chờ duyệt."""
+    cau = [{"q": "lao tiềm ẩn", "ky_vong": "trung", "the_phai_chua_mot_trong": ["lao"], "bac_si_duyet": True},
+           {"q": "lao tiềm ẩn chờ duyệt", "ky_vong": "trung", "the_phai_chua_mot_trong": ["lao"], "bac_si_duyet": False},
+           {"q": "lao tiềm ẩn thiếu khoá", "ky_vong": "trung", "the_phai_chua_mot_trong": ["lao"]}]
+    ch.BO_VANG.write_text(json.dumps({"cau_hoi": cau}, ensure_ascii=False), encoding="utf-8")
+    ch.main(["--ghi"])
+    ra = capsys.readouterr().out
+    assert "bác sĩ đã duyệt nhãn của 1 câu" in ra
+    assert "Nhãn chờ bác sĩ duyệt: lao tiềm ẩn chờ duyệt · lao tiềm ẩn thiếu khoá" in ra
+    assert ch.doc_anh(goc / "state")["vang"]["chua_duyet"] == ["lao tiềm ẩn chờ duyệt", "lao tiềm ẩn thiếu khoá"]
+    ch.BO_VANG.write_text(json.dumps({"cau_hoi": cau[:1]}, ensure_ascii=False), encoding="utf-8")
+    ch.main([])
+    assert "chờ bác sĩ duyệt" not in capsys.readouterr().out
+
+
 def test_tut_tren_so_that_thi_ma_1_va_ghi_ly_do(goc, capsys):
     so = goc / "EBM_MASTER" / "EBM_MASTER.json"
     d = json.loads(so.read_text(encoding="utf-8"))
