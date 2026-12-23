@@ -2192,8 +2192,7 @@ def bh49_toan_van_va_rut_bai_theo_dinh_danh():
     import subprocess
     import sys as _sys
     # Tên RIÊNG cho mỗi lượt (21/12/2026): một tên cố định bị ghi rồi xoá lặp lại trong cây OneDrive ⇒ mỗi lượt OneDrive gặp lại
-    # tệp vừa vào Thùng rác và xử lý nó là tệp «tái chế» (`HandleRecycledFile`) — cùng cơ chế làm OneDrive tự ngắt ở vault 21/12
-    # (audit/nhat-ky/2026-12-21-onedrive-tep-tai-che-so-do-lap-luan.md). Vẫn đặt cạnh dashboard vì cổng tra sổ đặt cạnh tệp.
+    # tệp vừa vào Thùng rác. Vẫn đặt cạnh dashboard vì cổng tra sổ đặt cạnh tệp.
     _fd, _ten = tempfile.mkstemp(prefix=".bh49-fixture-", suffix=".html", dir=REPO / "EBM-Dashboards")
     os.close(_fd)
     fx = Path(_ten)
@@ -7861,6 +7860,37 @@ def bh194_so_tra_noi_khi_cham_hon_dashboard():
     return True, "dẫn tới bản chưa vào sổ · không lộ nội dung chưa duyệt · cờ 🟠 thẻ đã bị hạ · không đo được ⇒ ⚪"
 
 
+def bh195_ten_tep_onedrive_nham():
+    """23/12 — OneDrive trên Mac nhầm hai tên tiếng Việt KHÁC NHAU là một («…Người loãng xương…» ⟷ «…Người lớn…», «Thuốc…» ⟷ «Thừa…»):
+    hai tệp như vậy cùng mới trong một mẻ ⇒ `FoundSameNamesUnderFolder` ⇒ ngừng đồng bộ. Lỗi quay lại bốn lần vì ba lần đầu sửa đuôi
+    tên/thư mục/cách tạo lại. Vá: tách tên khi đặt, và mỗi lượt chỉ tạo một tệp của cặp. Kiểm HÀNH VI: luật nhận đúng hai cặp thật, tên
+    trang và tên thẻ sinh ra không còn cặp, tên đang có trên đĩa không bị đổi, bộ ghi vault không đưa cả hai lên cùng lượt."""
+    import tempfile as _t
+    import types as _ty
+    x = _nap(REPO / "tools/xuat_obsidian.py", "_bh195_x")
+    loang, lon = "Tiên lượng — Người loãng xương hoặc đã gãy xương", "Tiên lượng — Người lớn viêm phổi cộng đồng"
+    if not (x.TTO.de_nham(loang, lon) and x.TTO.de_nham("Thừa cân", "Thuốc điều trị")) or x.TTO.de_nham(lon, "Tiên lượng — Người lớn uống rượu"):
+        return False, "luật tên dễ nhầm không nhận đúng cặp tên thật"
+    vd = [_ty.SimpleNamespace(slug="a", t=loang), _ty.SimpleNamespace(slug="b", t=lon)]
+    goc_ten, co_the = x.VD._ten_goc, x.TK.co_the
+    x.VD._ten_goc, x.TK.co_the = (lambda v, *a, **k: v.t), (lambda *a, **k: True)
+    try:
+        trang, giu = x.VD.dat_ten(vd), x.VD.dat_ten(vd, (), [loang])
+        the = x.ten_the_kham(vd, {"a": loang, "b": lon})
+    finally:
+        x.VD._ten_goc, x.TK.co_the = goc_ten, co_the
+    if x.TTO.cap_de_nham(trang.values()) or x.TTO.cap_de_nham(the.values()):
+        return False, "tên trang hoặc tên thẻ sinh ra còn cặp OneDrive nhầm là một"
+    if giu["a"] != loang:
+        return False, "đổi tên tệp đang có trên đĩa (đổi tên = xoá rồi tạo trong OneDrive)"
+    with _t.TemporaryDirectory() as tam:
+        kho = Path(tam) / "OneDrive" / "v"
+        kq = x.ghi_ban_sao(kho, {loang + ".md": "1\n", lon + ".md": "2\n"}, {}, ap_dung=True, cho_phep_giam=True, dau_thoi_gian="t")
+        if len(list(kho.glob("*.md"))) != 1 or len(kq["cho_tach"]) != 1:
+            return False, "bộ ghi vault đưa cả hai tệp dễ nhầm vào OneDrive trong một lượt"
+    return True, "nhận đúng cặp tên thật · tách tên trang và thẻ · giữ tên đang có · mỗi lượt chỉ tạo một tệp của cặp"
+
+
 def bh196_bang_chung_cu_doc_phai_hieu():
     """23/12 — bác sĩ: «Với cách trình bày vấn đề này sẽ không hiểu được chứng cứ đó, không thể hiểu là đang trình bày gì». Không cổng nào đọc
     CHỮ: nhãn «[CẦN …]» thay chỗ kết quả, 21 câu «trên 1.000 người» ngược «thêm/bớt», ba bảng mất hàng «Lợi ích/Tác hại» vì sai tên ô, vẫn
@@ -13427,6 +13457,8 @@ BAI_HOC = [
     # BH193 đứng cạnh BH175/BH176 (cùng họ «cổng định danh của kho toàn văn»).
     ("BH193", "22/12", "Toàn văn đúng BÀI và đúng PHIÊN BẢN: PMC nối PMID của tổng quan Cochrane mới với đề cương trùng tiêu đề (43203273, 43130039) và bài đã đăng với tiền ấn phẩm medRxiv (42628577), máy lưu thành toàn văn: đọc PMID/DOI tệp tự khai ở article-meta và phiên bản ở dòng trích dẫn Cochrane; cùng DOI vẫn nhận, lỗi mạng không thành kết luận", bh193_toan_van_dung_phien_ban),
     ("BH194", "22/12", "Sổ tra điểm khám chậm hơn dashboard phải NÓI RA: dẫn tới bản hiện hành có mục khớp mà chưa vào sổ, gắn cờ 🟠 thẻ «Áp dụng» mà bản hiện hành đã hạ (45 thẻ ngày 22/12), không in nội dung chưa duyệt (N4), không đo được thì ⚪", bh194_so_tra_noi_khi_cham_hon_dashboard),
+    ("BH195", "23/12", "Tên tệp tiếng Việt mà OneDrive trên Mac nhầm là một («loãng»/«lớn», «Thuốc»/«Thừa») phải được tách khi đặt tên, và hai tệp "
+     "dễ nhầm không cùng lên một mẻ — nếu không OneDrive ngừng đồng bộ", bh195_ten_tep_onedrive_nham),
     ("BH196", "23/12", "Bảng chứng cứ đọc phải HIỂU: nhãn «[CẦN …]» thay chỗ kết quả, câu «trên 1.000 người» ngược thêm/bớt, trỏ mục không có, mất hàng «Lợi ích/Tác hại» vì sai tên ô ⇒ bộ năm dừng mã 3 trước khi sinh tệp (rà 183 bảng 23/12)", bh196_bang_chung_cu_doc_phai_hieu),
     ("BH198", "23/12", "Mở chữ viết tắt phải đúng nghĩa của CÂU: «XẢY RA» thành «viêm khớp dạng thấp», phân loại CGA của KDIGO thành «đánh giá lão khoa toàn diện», lặp cụm, mở dở ⇒ bộ năm dừng mã 3 trước khi sinh tệp (đo 190 bảng 23/12: 0 báo nhầm)", bh198_mo_viet_tat_dung_nghia),
     ("BH165", "19/10", "Bước ⑧ EndNote đếm lại thư viện sau lệnh nhập (nhập im lặng ⇒ NHẬP HỤT, mã 2, dọn PDF mồ côi); build_library/make_derivatives ghi CẠNH dashboard, không theo thư mục đang đứng", bh165_nhap_endnote_dem_that_va_cong_cu_neo_dashboard),
