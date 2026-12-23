@@ -197,7 +197,7 @@ def test_dien_doc_lai_thay_khac_thi_khong_ghi(hs):
 
 
 def test_dien_ca_kho_ten_ngan_khai_hai_lan_thieu_bang(tmp_path, hs):
-    (tmp_path / "WebDashboard_EBM_VanDeCuThe_A_20261223.html").write_text(bang(MUC1), encoding="utf-8")
+    (tmp_path / "WebDashboard_EBM_VanDeCuThe_A_20261223.html").write_text(bang(MUC1), encoding="utf-8", newline="\n")
     kq, loi = oat.dien([{"b": "A_20261223", "id": "ITEM-01", "safety": O_NHAN}], tmp_path, hs, phan_tich)
     assert loi == [] and kq[0]["ten"] == "WebDashboard_EBM_VanDeCuThe_A_20261223.html" and kq[0]["cu"] != kq[0]["moi"]
     _, loi = oat.dien([{"b": "A_20261223", "id": "ITEM-01", "safety": O_NHAN}] * 2, tmp_path, hs, phan_tich)
@@ -219,7 +219,7 @@ def _chay_dien(tmp_path, monkeypatch, hs, *them, o=O_NHAN):
 
 def test_lenh_dien_chay_kho_roi_ghi_dung_ma(tmp_path, monkeypatch, hs, capsys):
     p = tmp_path / "WebDashboard_EBM_VanDeCuThe_A_20261223.html"
-    p.write_text(bang(MUC1), encoding="utf-8")
+    p.write_text(bang(MUC1), encoding="utf-8", newline="\n")
     assert _chay_dien(tmp_path, monkeypatch, hs) == 0
     assert "safety" not in p.read_text(encoding="utf-8")
     ma = re.search(r"Mã kế hoạch: (\w+)", capsys.readouterr().out)[1]
@@ -233,7 +233,7 @@ def test_lenh_dien_chay_kho_roi_ghi_dung_ma(tmp_path, monkeypatch, hs, capsys):
 
 def test_lenh_dien_cong_khong_dat_thi_khong_ghi(tmp_path, monkeypatch, hs, capsys):
     p = tmp_path / "WebDashboard_EBM_VanDeCuThe_A_20261223.html"
-    p.write_text(bang(MUC1), encoding="utf-8")
+    p.write_text(bang(MUC1), encoding="utf-8", newline="\n")
     _chay_dien(tmp_path, monkeypatch, hs)
     ma = re.search(r"Mã kế hoạch: (\w+)", capsys.readouterr().out)[1]
     tc = oat._nap_cu("thay_chu_hang_loat")
@@ -245,7 +245,7 @@ def test_lenh_dien_cong_khong_dat_thi_khong_ghi(tmp_path, monkeypatch, hs, capsy
 
 
 def test_lenh_dien_o_hong_ma_3(tmp_path, monkeypatch, hs):
-    (tmp_path / "WebDashboard_EBM_VanDeCuThe_A_20261223.html").write_text(bang(MUC1), encoding="utf-8")
+    (tmp_path / "WebDashboard_EBM_VanDeCuThe_A_20261223.html").write_text(bang(MUC1), encoding="utf-8", newline="\n")
     assert _chay_dien(tmp_path, monkeypatch, hs, o="Không có dấu máy soạn.") == 3
 
 
@@ -498,7 +498,7 @@ def test_so_trong_o_cu_khong_phai_so_cua_muc(hs):
 
 @pytest.mark.parametrize("ten", ["WebDashboard_A_20261223", "WebDashboard_EBM_A_20261223", "WebDashboard_EBM_VanDeCuThe_A_20261223"])
 def test_ten_bang_viet_gon_nhan_ca_ba_kieu(tmp_path, hs, ten):
-    (tmp_path / f"{ten}.html").write_text(bang(MUC1), encoding="utf-8")
+    (tmp_path / f"{ten}.html").write_text(bang(MUC1), encoding="utf-8", newline="\n")
     kq, loi = oat.dien([{"b": "A_20261223", "id": "ITEM-01", "safety": O_NHAN}], tmp_path, hs, phan_tich)
     assert loi == [] and kq[0]["ten"] == ten + ".html"
 
