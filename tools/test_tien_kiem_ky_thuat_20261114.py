@@ -185,7 +185,8 @@ def test_skill_ky_thuat_moi_lenh_la_lenh_don_va_da_khai():
     assert all(Q.duoc_phu(c, tv["lenh"]) for c in chay), [c for c in chay if not Q.duoc_phu(c, tv["lenh"])]
     # các lệnh từng lọt phép dò cũ nay có mặt dưới dạng lệnh đơn
     for can in ("gh run list --repo drluanbv175/EBM-drluanbv175", "gh run list --repo drluanbv175/medical-ebm-automation",
-                "git worktree list", "git -C medical-ebm-automation fetch origin --quiet",
+                # 23/12/2026: `nhanh_chua_vao_chinh.py` thay `git worktree list` (danh sách thô không ai đọc được)
+                "python3 tools/nhanh_chua_vao_chinh.py", "git -C medical-ebm-automation fetch origin --quiet",
                 "~/.ebm-venv/bin/python medical-ebm-automation/tools/list_studies.py"):
         assert any(c.startswith(can) for c in chay), can
 

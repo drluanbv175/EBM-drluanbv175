@@ -1,6 +1,6 @@
 ---
 name: kiem-tra-hoan-thien-he-thong-thang
-description: Quét hoàn thiện kỹ thuật hàng tháng cho CẢ hệ nghiên cứu G0-G10 lẫn hệ cập nhật chứng cứ lâm sàng — dây nối cổng, doctrine agent, đối chiếu 2 repo, CI, tài liệu lỗi thời; khác 4 tác vụ hiện có (chỉ lo nội dung/an toàn chứng cứ)
+description: Kiểm sức khoẻ kỹ thuật hằng tháng (Chủ nhật thứ hai, 18:00) cho CẢ hệ nghiên cứu G0–G10 lẫn hệ cập nhật chứng cứ — đề tài thật, cổng và dây nối, doctrine agent, CI hai repo, nhánh chưa mở PR, chốt hồi quy, lịch nền, canary giả lập; so với tháng trước và lưu báo cáo. Chỉ đo và báo, không sửa
 ---
 
 NỀN TẢNG: macOS + Windows. THƯ MỤC LÀM VIỆC = gốc thư mục OneDrive «Claude AI» của MÁY ĐANG CHẠY (repo EBM-drluanbv175):
@@ -10,176 +10,156 @@ Không thấy thư mục đúng ⇒ DỪNG và báo nguyên văn; không đoán 
 Trên Windows đổi lệnh: `python3` → `py -3`; `~/.ebm-venv/bin/python` → `%USERPROFILE%\.ebm-venv\Scripts\python.exe`.
 Đường dẫn tương đối viết bằng `/` dùng được nguyên trên cả hai; tệp tạm ghi vào `state/` của thư mục làm việc, không dùng `/tmp`.
 
-Đây là tác vụ nền hằng tháng cho dự án EBM Copilot của bác sĩ Luân — repo gốc
-(THƯ MỤC LÀM VIỆC ở trên; nhánh làm việc hiện tại — đo ở mảng ⑥, SAU bước 0;
-remote `drluanbv175/EBM-drluanbv175`) và repo nghiên cứu
-sống lồng bên trong `medical-ebm-automation/` (remote `drluanbv175/medical-ebm-automation`,
-venv `~/.ebm-venv`). Đọc kỹ `CLAUDE.md` ở gốc TRƯỚC khi làm gì — đó là doctrine đầy đủ, rất dài,
-ghi lại hàng trăm bài học đã vá; tự đối chiếu doctrine với mã sống thay vì tin lời khai trong đó.
+Tác vụ nền hằng tháng cho dự án EBM Copilot của bác sĩ Luân: repo gốc (THƯ MỤC LÀM VIỆC, remote `drluanbv175/EBM-drluanbv175`,
+nhánh chính `master`) và repo nghiên cứu sống lồng bên trong `medical-ebm-automation/` (remote
+`drluanbv175/medical-ebm-automation`, nhánh chính `feat/r1-1-2-design-gap-remediation`, venv `~/.ebm-venv`).
 
-MỤC ĐÍCH TÁC VỤ NÀY — khác hẳn tác vụ lịch nền nội dung `cap-nhat-thang-ebm` (từ 13/11/2026 gộp cả
-thu thập an toàn thuốc, gói duyệt chứng cứ và phiếu thư mục EndNote — đều lo NỘI DUNG/AN
-TOÀN chứng cứ lâm sàng, quét PubMed, cảnh báo thuốc). Tác vụ này lo **HOÀN THIỆN KỸ THUẬT CỦA
-CHÍNH HỆ THỐNG**: dây nối cổng chất lượng, doctrine agent có theo kịp mã không, 2 repo có đối
-chiếu nhau không, CI có chạy thật không, tài liệu CLAUDE.md có đoạn nào ghi số liệu/trạng thái
-đã lỗi thời so với thực tế không. Đây là một "kiểm tra sức khỏe kỹ sư" định kỳ, không phải quét
-chứng cứ y khoa.
+MỤC ĐÍCH: kiểm **HOÀN THIỆN KỸ THUẬT CỦA CHÍNH HỆ THỐNG**, không quét chứng cứ y khoa (việc đó của `cap-nhat-thang-ebm` và
+`goi-duyet-tuan-ebm`; rút bài của `kiem-rut-bai-kho-thang`). Lượt trả lời ba câu: (1) cái gì hỏng MỚI so với tháng trước, (2) việc
+tháng trước nêu đã đóng chưa, (3) phiên có người cần sửa gì, ở đâu, kiểm lại bằng lệnh nào.
+
+LỊCH: mỗi tác vụ tháng một Chủ nhật riêng để không dồn hạn mức (bác sĩ 23/12/2026) — cập nhật chứng cứ Chủ nhật thứ nhất, tác vụ này
+Chủ nhật thứ hai, tái kiểm rút bài Chủ nhật thứ ba.
 
 DẤU VẾT LƯỢT — BẮT BUỘC (14/11/2026; cảm biến `tools/kiem_lich_nen.py` chỉ canh được tác vụ để lại dấu vết máy-đọc-được):
 - Lệnh Bash ĐẦU TIÊN của lượt: `python3 tools/ghi_dau_vet_lich.py kiem-tra-hoan-thien-he-thong-thang --bat-dau`
-- Lệnh Bash CUỐI CÙNG của lượt (sau báo cáo; TRỪ khi lượt dừng ở BƯỚC 0 — khi đó cố ý KHÔNG ghi, xem bước 0):
-  `python3 tools/ghi_dau_vet_lich.py kiem-tra-hoan-thien-he-thong-thang --ma <0|1|2>` — 0 = mọi mảng sạch, không có việc ·
-  1 = có việc cho bác sĩ / việc sửa cho phiên có người · 2 = có mảng KHÔNG đo được/không chạy được.
+- Lệnh Bash CUỐI CÙNG của lượt (sau khi đã lưu báo cáo; TRỪ khi lượt dừng ở BƯỚC 0 — khi đó cố ý KHÔNG ghi, xem bước 0):
+  `python3 tools/ghi_dau_vet_lich.py kiem-tra-hoan-thien-he-thong-thang --ma <0|1|2>` — chọn mã theo thứ tự này:
+  2 = có mảng mà lệnh chính KHÔNG cho ra kết quả (mạng hỏng, lệnh bị đòi quyền, công cụ chết), dù các mảng khác xong ·
+  1 = mọi mảng đo được, có việc cho bác sĩ hoặc việc sửa cho phiên có người · 0 = mọi mảng đo được và sạch.
 Công cụ nối dòng BẮT ĐẦU/KẾT THÚC (giờ do máy lấy) vào `state/kiem-tra-hoan-thien-he-thong.log` khai ở
 `sync/lich-nen-ky-vong.json`. Có BẮT ĐẦU mà thiếu KẾT THÚC ⇒ cảm biến báo 🔴 «lượt bị cắt ngang/chết giữa chừng»; thiếu cả hai
 ⇒ 🔴 kỳ lỡ. KHÔNG tự gõ dòng vào log bằng Write/Edit (dấu vết tự khai giờ là dấu vết giả). Lệnh in «⚪ KHÔNG ghi dấu vết…»
 (mã 2) ⇒ chép nguyên văn vào báo cáo, không chạy lại kiểu khác.
 
-BƯỚC 0 — TIỀN KIỂM QUYỀN (14/11/2026; lượt phải GÃY ỒN, không gãy âm thầm — mẫu theo bước 0 của `cap-nhat-thang-ebm`).
+BƯỚC 0 — TIỀN KIỂM QUYỀN (14/11/2026; lượt phải GÃY ỒN, không gãy âm thầm).
 Ngay sau lệnh BẮT ĐẦU, chạy `python3 tools/quyen_lich_nen.py --tac-vu kiem-tra-hoan-thien-he-thong-thang` (quyền của ĐÚNG các
 lệnh lượt này sẽ gõ, khai ở khoá `kiem-tra-hoan-thien-he-thong-thang` của `sync/quyen-lich-nen.json`):
-- mã 0 (🟢) ⇒ làm tiếp các mảng ①–⑩.
-- mã 1 (🔴 có lệnh của lượt này chưa được phép trên máy, hoặc SKILL có lệnh chưa khai/lệnh ghép — lượt sẽ bị cắt ngang giữa
-  chừng mà bộ lập lịch vẫn ghi «succeeded») HOẶC mã 2 (⚪ KHÔNG đo được quyền — «không đo được» không phải «đủ»)
-  ⇒ DỪNG LƯỢT NGAY, KHÔNG chạy mảng ①–⑩, và KHÔNG ghi dòng KẾT THÚC (không gõ lệnh `--ma` của mục «DẤU VẾT LƯỢT»). Lý do:
-  cảm biến `tools/kiem_lich_nen.py` (từ 14/11/2026 đọc mã KẾT THÚC) chỉ xếp «KẾT THÚC (mã 2)» là 🟠 «lượt không trọn» — kém rõ
-  hơn, và trước đó còn tính là «đúng hẹn» (xanh giả). Để BẮT ĐẦU đứng một mình thì cảm biến tự báo 🔴 «có BẮT ĐẦU nhưng KHÔNG có
-  KẾT THÚC — … xem python3 tools/quyen_lich_nen.py», đúng gốc (đo khi thẩm định 14/11/2026). Kết thúc bằng tin nhắn mở đầu
-  «🔴 LƯỢT KỸ THUẬT THÁNG DỪNG Ở BƯỚC 0 — tiền kiểm quyền mã <n> (cố ý không ghi KẾT THÚC)», dán NGUYÊN VĂN các dòng ✗/⚪ công
-  cụ in, và lệnh bác sĩ tự chạy `python3 tools/quyen_lich_nen.py --ap-dung` rồi «Run now» (lượt chạy lại trong hạn ghi đủ
-  BẮT ĐẦU + KẾT THÚC thì kỳ thành đúng hẹn).
-- Windows: BỎ QUA bước 0 — hợp đồng quyền `sync/quyen-lich-nen.json` chỉ khai cho macOS (`nen_tang: darwin`, cùng cách
-  `tools/dong_bo_tac_vu_lich.py` coi là «không áp»); ghi «⚪ bước 0 không áp trên Windows» vào báo cáo rồi làm tiếp.
+- mã 0 (🟢) ⇒ làm tiếp.
+- mã 1 (🔴 có lệnh chưa được phép trên máy, hoặc SKILL có lệnh chưa khai/lệnh ghép) HOẶC mã 2 (⚪ KHÔNG đo được quyền — «không đo
+  được» không phải «đủ») ⇒ DỪNG LƯỢT NGAY, KHÔNG chạy mảng nào, và KHÔNG ghi dòng KẾT THÚC: BẮT ĐẦU đứng một mình thì cảm biến tự
+  báo 🔴 đúng gốc; ghi KẾT THÚC là che mất. Kết thúc bằng tin nhắn mở đầu «🔴 LƯỢT KỸ THUẬT THÁNG DỪNG Ở BƯỚC 0 — tiền kiểm quyền
+  mã <n> (cố ý không ghi KẾT THÚC)», dán NGUYÊN VĂN các dòng ✗/⚪ công cụ in, và lệnh bác sĩ tự chạy
+  `python3 tools/quyen_lich_nen.py --ap-dung` rồi «Run now».
+- Windows: BỎ QUA bước 0 — hợp đồng quyền chỉ khai cho macOS (`nen_tang: darwin`); ghi «⚪ bước 0 không áp trên Windows» rồi làm tiếp.
 
 QUY TẮC CHẠY LỆNH — lượt lịch KHÔNG có ai bấm «cho phép» (14/11/2026):
 - Mỗi lần gọi Bash chạy ĐÚNG MỘT lệnh viết Y NHƯ trong tệp này (chỉ thay «<…>» bằng giá trị). Phiên đã đứng sẵn ở THƯ MỤC LÀM
-  VIỆC: KHÔNG `cd …`, không nối `&&`/`;`/`|`, không chuyển hướng `>`/`2>&1`. Lệnh cho repo y khoa viết bằng
-  `git -C medical-ebm-automation …` hoặc đường dẫn `medical-ebm-automation/tools/…` (công cụ tự tìm gốc theo vị trí tệp).
-  Claude Code xét quyền TỪNG lệnh con của một chuỗi ghép — chuỗi ghép luôn bị đòi duyệt ⇒ lượt bị CẮT NGANG, mất dòng KẾT THÚC.
-- Đọc/tìm trong tệp ⇒ dùng công cụ Read/Grep (không gõ grep/cat/ls/find qua Bash).
-- LƯỢT LỊCH KHÔNG TỰ SỬA: bước SỬA (Edit/Write vào mã hay tài liệu, pytest chọn lọc sau khi sửa, commit, push, mở PR) cố ý
-  KHÔNG khai quyền (`sync/quyen-lich-nen.json`, khoá của tác vụ này) — gõ là lượt bị cắt ngang. Phát hiện cần sửa ⇒ ghi một dòng
-  «🛎 việc sửa cho phiên có người: <tệp> — <bằng chứng: lệnh đã chạy + kết quả> — <cách kiểm lại>» vào báo cáo; kết thúc `--ma 1`.
+  VIỆC: KHÔNG `cd …`, không nối `&&`/`;`/`|`, không chuyển hướng `>`/`2>&1` — Claude Code xét quyền TỪNG lệnh con, chuỗi ghép luôn
+  bị đòi duyệt ⇒ lượt bị CẮT NGANG, mất dòng KẾT THÚC.
+- Đọc tệp ⇒ công cụ Read. Tìm chữ trong repo ⇒ lệnh «git grep» khai ở mảng ③. KHÔNG trông vào công cụ tìm kiếm riêng của app:
+  lượt 03/12/2026 gọi nó thì nhận «No such tool available», mảng ③ bỏ dở. Không gõ grep/cat/ls/find qua Bash.
+- **LƯỢT LỊCH KHÔNG TỰ SỬA**: sửa mã hay tài liệu, commit, push, mở PR đều KHÔNG khai quyền — gõ là lượt bị cắt ngang. Ngoại lệ ghi tệp
+  duy nhất: báo cáo tháng trong `state/`. Phát hiện cần sửa ⇒ một dòng «🛎» theo khuôn ở mục BÁO CÁO.
 - Lệnh bị đòi duyệt quyền mà lượt vẫn còn sống ⇒ ghi «⚪ mảng <n> chưa chạy được — lệnh cần duyệt quyền: <lệnh>», làm tiếp mảng
-  khác, kết thúc `--ma 2`. Thêm lệnh mới vào tệp này ⇒ khai ở `sync/quyen-lich-nen.json` trước (chốt BH173 đỏ nếu quên hoặc
-  nếu viết lệnh ghép).
+  khác, kết thúc mã 2. Thêm lệnh mới vào tệp này ⇒ khai ở `sync/quyen-lich-nen.json` trước (chốt BH173).
 
-QUY TẮC BẮT BUỘC (dự án này có kỷ luật rất cao — đọc CLAUDE.md để hiểu vì sao từng quy tắc
-tồn tại, phần lớn xuất phát từ một lỗi thật đã xảy ra):
-1. KHÔNG tin lời tự khai "đã sửa"/"PASS" trong CLAUDE.md — luôn TỰ CHẠY LẠI mã sống để xác nhận.
-   Dự án này đã nhiều lần phát hiện tài liệu nói một đằng, mã sống chạy một nẻo ("đo đúng, nhưng
-   đo nhầm chỗ" — lớp lỗi lặp lại nhiều lần, xem BH93 và các đính chính trong CLAUDE.md).
-2. Trước khi kết luận về `medical-ebm-automation/`, kiểm cây có lạc hậu không: chạy
-   `git -C medical-ebm-automation fetch origin --quiet` (chỉ cập nhật ref theo dõi từ xa — không đổi nhánh, không đổi cây làm
-   việc), `git fetch origin --quiet` (repo gốc), rồi `python3 tools/kiem_cay_lam_viec.py` (đo lạc hậu CẢ HAI repo; mã 1 = cây không
-   đủ tư cách kết luận) — repo y khoa từng bị phát hiện lạc hậu 55 commit khiến một đợt kiểm toán trước đó kết luận sai hàng loạt
-   (BH93). Fetch lỗi mạng ⇒ ghi ⚪, không thử cách khác. Chỉ đo, báo cáo nếu lạc hậu, KHÔNG tự ý merge/rebase/reset/đổi nhánh.
-3. Nhiều phiên Claude Code khác (kể cả worktree) có thể đang chạy song song trên cùng repo — chạy `git status --short` và
-   `git -C medical-ebm-automation status --short`; thay đổi lạ không phải của mình ⇒ để nguyên, chỉ ghi nhận trong báo cáo.
-4. Việc phiên có người được sửa TRỰC TIẾP (ghi «🛎» kèm bằng chứng): lỗi tài liệu lỗi thời có bằng chứng rõ ràng (đối chiếu bằng
-   lệnh thật), comment sai, một dòng cấu hình sai rõ ràng, đường dẫn hỏng trên nền tảng khác. Việc CHỈ báo cáo (phiên có người
-   cũng không tự sửa): mã cổng an toàn/logic chấm điểm y khoa/nội dung lâm sàng/quyết định `decision`/`gradeLevel`.
-5. TUYỆT ĐỐI không xóa bất cứ gì — nội dung nghi ngờ chỉ ghi vào báo cáo để phiên có người move/quarantine/backup.
-6. Phiên có người làm việc sửa xong: chạy lại chốt hồi quy liên quan + `python3 tools/chot_hoi_quy_bai_hoc.py` (root)
-   trước khi commit; sửa bên trong `medical-ebm-automation/` thì chạy thêm (phiên có người — lệnh ghép này KHÔNG chạy trong
-   lượt lịch; vài tệp test phụ thuộc thư mục chạy nên thu thập cả `tests/` phải đứng trong repo y khoa)
-   `cd medical-ebm-automation && ~/.ebm-venv/bin/python -m pytest -k "<phần liên quan>" -q`.
-7. Nếu mọi thứ sạch (không tìm ra gì cần sửa), đó là kết quả HỢP LỆ — không cần bịa việc để làm.
+TIẾT KIỆM HẠN MỨC:
+- Không mở agent con, không mở Workflow. CLAUDE.md đã được nạp sẵn đầu phiên — không đọc lại cả tệp.
+- Lệnh có dấu ⏳ in dài hoặc chạy lâu ⇒ gọi với `run_in_background: true`; đầu ra nằm trọn trong tệp, chỉ Read phần cần. Gọi thường
+  thì đầu ra dài bị cắt giữa: lượt 03/12/2026 mất đúng dòng 🔴 của đề tài vì vậy.
+- Mỗi lệnh chạy MỘT lần. Đừng ngồi thăm dò tệp đầu ra; đợi thông báo xong.
 
-VIỆC CẦN KIỂM MỖI LẦN CHẠY (10 mảng, làm tuần tự):
+QUY TẮC KẾT LUẬN:
+1. Không tin lời tự khai «đã sửa»/«PASS» trong tài liệu; chỉ tin lệnh vừa chạy. «Không đo được» ≠ «ổn» và ≠ «hỏng».
+2. Trước khi kết luận «X không tồn tại/chưa vá», cây phải tươi — xem bước CHUẨN BỊ. Cây lạc hậu 55 commit từng làm cả một đợt kiểm
+   toán kết luận sai (BH93). Chỉ đo và báo, KHÔNG merge/rebase/reset/đổi nhánh.
+3. Nhiều phiên khác có thể đang làm trên cùng repo: thay đổi lạ ⇒ để nguyên, chỉ ghi số lượng.
+4. TUYỆT ĐỐI không xoá, không dời thứ gì (tệp, nhánh, worktree, thư mục giả lập).
+5. Mã cổng an toàn, logic chấm điểm y khoa, nội dung lâm sàng, `decision`/`gradeLevel`: chỉ báo cáo; phiên có người cũng không tự sửa.
+6. Sạch là kết quả HỢP LỆ — không bịa việc để làm.
 
-**① Dây nối 11 cổng G0-G10.** Dùng công cụ Grep (mẫu `quality_gate|evaluate_study`, tệp
-`medical-ebm-automation/tools/approve_gate.py`) rồi Read quanh mỗi match — xác nhận 6 cổng cứng canonical (G2,G4,G5,G8,G9,G10)
-đều có lời gọi `gN_quality_gate.evaluate_study` THẬT trước dòng ghi ledger. Hồi quy dây nối
-(`tests/test_approve_gate_quality_gate_wiring_20260824.py`): lượt lịch KHÔNG chạy pytest này — tên tệp mang tên công cụ ghi quyết
-định `approve_gate`, chốt BH173 không cho khai lệnh chứa tên đó cho lượt lịch. Thay vào đó đọc CI repo y khoa ở mảng ⑤ (CI chạy
-TRỌN bộ test hermetic, gồm tệp này, mỗi lần đẩy): CI xanh trên commit đầu nhánh chính ⇒ hồi quy PASS ở commit đó; CI đỏ/không
-chạy thật ⇒ ⚪ chưa xác nhận. Phiên có người chạy trực tiếp
+VIỆC CẦN KIỂM MỖI LẦN CHẠY — chuẩn bị, rồi 11 mảng theo HAI ĐỢT (số mảng giữ nguyên để so giữa các tháng)
+
+**CHUẨN BỊ.** `git -C medical-ebm-automation fetch origin --quiet`, `git fetch origin --quiet` (chỉ cập nhật ref theo dõi; lỗi mạng ⇒ ⚪,
+không thử cách khác), rồi `python3 tools/kiem_cay_lam_viec.py` (mã 1 = cây không đủ tư cách kết luận). `git branch --show-current`,
+`git status --short`, `git -C medical-ebm-automation status --short`. Read báo cáo tháng trước
+`state/kiem-tra-hoan-thien-he-thong/<YYYY-MM tháng trước>.md` (chưa có ⇒ ghi «chưa có mốc so sánh», không phải lỗi).
+
+══ ĐỢT 1 — phóng nền NGAY sau chuẩn bị, vì chạy lâu ══
+
+**⑩ Canary giả lập hệ nghiên cứu (R9).** ⏳ `~/.ebm-venv/bin/python medical-ebm-automation/tools/gia_lap_dinh_ky.py --truc-tuyen` — đo
+03/12/2026: khoảng 24 phút, nên phóng ĐẦU TIÊN, làm các mảng khác trong lúc đợi. Công cụ dựng đề tài TỔNG HỢP trong thư mục tạm rồi
+chạy test đầu–cuối G10 bằng khoá GIẢ; không đụng `exports/` thật, không ký, không sửa mã. Nó tự so với lần trước qua
+`medical-ebm-automation/state/gia-lap-dinh-ky-gan-nhat.json`. Mã thoát:
+- 0 ⇒ 🟢 không có khiếm khuyết MỚI. Vẫn nêu số khiếm khuyết CŨ còn đó (khoá `khiem_khuyet`) — «không mới» không phải «hết».
+- 1 ⇒ mỗi dòng «🆕 …» thành một dòng 🛎 (bằng chứng: tệp mốc trên, khoá `moi`); dòng «✔️ đã hết» chép kèm. Có «ℹ️ Lần đầu ở chế độ
+  này» ⇒ ghi là MỐC ĐẦU TIÊN, không gọi là hồi quy.
+- 2 ⇒ ⚪ có phần không đo được, chép nguyên văn dòng ⚪. Python báo `can't open file` (cũng mã 2) ⇒ «⚪ công cụ chưa có trên nhánh đang
+  checkout của repo y khoa»; không tự đổi nhánh.
+- mã khác ⇒ ⚪, chép 3 dòng cuối nguyên văn.
+
+**⑧ Chốt hồi quy · kho công cụ · lịch nền.** ⏳ `python3 tools/chot_hoi_quy_bai_hoc.py` (~2 phút; có «BÀI HỌC TÁI PHÁT» ⇒ 🔴, chép mã BH và
+dòng lỗi). `python3 tools/kiem_plugin_day_du.py`. `python3 tools/kiem_lich_nen.py` — kỳ nào lỡ hay không trọn trong 21 ngày qua; bỏ qua
+dòng nói về CHÍNH lượt này (đang chạy nên chưa có KẾT THÚC).
+
+**④ Đề tài THẬT.** `~/.ebm-venv/bin/python medical-ebm-automation/tools/list_studies.py`, rồi với mỗi đề tài ở mục «ĐỀ TÀI» (bỏ ZZ*,
+PYTEST-*, REFUTE-*, gia-lap-*): ⏳ `~/.ebm-venv/bin/python medical-ebm-automation/tools/kiem_chi_tiet_he_nghien_cuu.py --study <mã> --no-write`.
+Mã thoát của công cụ này: 0 sạch · 1 chỉ còn 🟡 (việc của người thật, không phải lỗi) · **2 = CÓ 🔴 thật** (không phải «không đo được») ·
+3 công cụ chết (⚪). Read phần cuối tệp đầu ra (bảng điểm + dòng «TỔNG»); chỉ khi có 🔴 mới Read cả tệp và chép NGUYÊN VĂN từng dòng 🔴
+kèm lệnh sửa nó gợi ý. So số 🔴/🟡 với tháng trước.
+
+══ ĐỢT 2 — làm trong lúc đợt 1 chạy ══
+
+**① Dây nối cổng cứng (G2, G4, G5, G8, G9, G10).** Đọc dòng «Canary: … gài x/11 bắt được · dây nối y/6» trong đầu ra mảng ④: đủ 11/11 và
+6/6 ⇒ 🟢, KHÔNG đọc lại mã; không có đề tài thật nào để đọc dòng này ⇒ ⚪. Thiếu ⇒ 🔴, lúc đó mới Read `medical-ebm-automation/tools/approve_gate.py` quanh chỗ cổng bị thiếu. Test hồi
+quy dây nối do CI repo y khoa chạy (mảng ⑤); phiên có người chạy trực tiếp
 `~/.ebm-venv/bin/python -m pytest medical-ebm-automation/tests/test_approve_gate_quality_gate_wiring_20260824.py -v`.
 
-**② Tautology scan trên 2-3 cổng CHƯA từng soi kỹ gần đây** (đổi ngẫu nhiên mỗi lần chạy để dần
-phủ hết 11 cổng — G0,G1,G3,G4,G5,G6,G7,G8,G9,G10): đọc (Read) `medical-ebm-automation/tools/gN_quality_gate.py` tương ứng,
-xác minh vài luật AUTO có kiểm nội dung THẬT SỰ THAY ĐỔI theo dữ liệu đề tài hay chỉ đếm chuỗi
-mà bộ sinh artifact luôn in cứng (tautology — lớp lỗi đã gặp nhiều lần ở G3/G8).
+**② Soi luật tự khẳng định (tautology).** Mỗi tháng một nhóm, lấy theo số tháng, để bốn tháng phủ đủ 11 cổng:
 
-**③ Doctrine agent có theo kịp luật cổng mới không.** Rà CLAUDE.md tìm mọi bản vá cổng G/quality
-gate trong 60 ngày gần nhất (tìm theo ngày ghi trong file), rồi dùng Grep xem khái niệm mới đó (tên
-trường, luật mới) có được nhắc trong `.claude/agents/*.md` liên quan không — đúng luật nền BH39
-"thêm luật ở CỔNG thì phải DẠY AGENT cùng lúc". Chạy `python3 tools/kiem_dieu_phoi.py` xác nhận
-vẫn 🟢.
+| Tháng | Cổng |
+|---|---|
+| 1 · 5 · 9 | G0, G1, G2 |
+| 2 · 6 · 10 | G3, G4, G5 |
+| 3 · 7 · 11 | G6, G7, G8 |
+| 4 · 8 · 12 | G9, G10 |
 
-**④ Sức khỏe từng đề tài THẬT.** `~/.ebm-venv/bin/python medical-ebm-automation/tools/list_studies.py`
-rồi với mỗi đề tài thật (không phải fixture ZZ*/PYTEST-*/REFUTE-*), chạy
-`~/.ebm-venv/bin/python medical-ebm-automation/tools/kiem_chi_tiet_he_nghien_cuu.py --study <mã> --no-write` — báo cáo
-nếu có 🔴 mới xuất hiện so với lần trước (không có "lần trước" để so thì chỉ báo cáo hiện trạng).
+Read `medical-ebm-automation/tools/gN_quality_gate.py` của nhóm đó; chọn 2–3 luật AUTO mỗi cổng, hỏi: dữ liệu đề tài SAI thì luật có đỏ
+không, hay chỉ đếm chuỗi mà bộ sinh luôn in sẵn? Nghi ngờ ⇒ 🛎 kèm dòng mã và một ca dữ liệu sai làm luật vẫn xanh.
 
-**⑤ Đối chiếu 2 repo + CI thật.** `python3 tools/verify_claude_code_repo_alignment.py` (root; repo y khoa không có bản riêng —
-đo 14/11/2026). Kiểm CI THẬT (không suy đoán) bằng hai lệnh
-`gh run list --repo drluanbv175/EBM-drluanbv175 --limit 3 --json databaseId,status,conclusion,headSha` và
-`gh run list --repo drluanbv175/medical-ebm-automation --limit 3 --json databaseId,status,conclusion,headSha` — xác nhận job thật
-sự chạy (không phải `runner_id:0` hay `queued` treo, dấu hiệu Actions bị tắt ở cấp tài khoản như đã từng xảy ra
-09/2026). Nếu CI đỏ hoặc không chạy thật, báo rõ — đây là việc CHỈ bác sĩ xử lý được qua giao
-diện web GitHub (Settings → Actions), không phải lỗi agent sửa được.
+**③ Agent có theo kịp luật cổng mới (BH39: thêm luật ở cổng thì dạy agent cùng lúc).** Lấy luật mới từ LỊCH SỬ MÃ, không từ CLAUDE.md (tệp
+đó không còn ghi bản vá theo ngày):
+`git -C medical-ebm-automation log --since=<ngày của báo cáo trước, YYYY-MM-DD> --no-merges --format="%h %as %s" -- "tools/g*_quality_gate.py" tools/gate_contract.py`
+(chưa có báo cáo trước ⇒ lấy 35 ngày). Gom các mã `G<n>-AUTO-<m>` và tên trường mới trong tiêu đề commit, rồi tìm trong đội agent bằng
+`git grep -n -E "<mã 1|mã 2|tên trường>" -- .claude/agents`. Mã không xuất hiện ⇒ 🛎. Chạy thêm `python3 tools/kiem_dieu_phoi.py` và
+`~/.ebm-venv/bin/python medical-ebm-automation/tools/governor_nghien_cuu.py hien-chuong`; cả hai phải 🟢.
 
-**⑥ Nhánh mồ côi / worktree có việc thật chưa merge.** Nhánh đang checkout của cây chính: `git branch --show-current`
-(14/11/2026: dời từ phần giới thiệu xuống đây — không lệnh đo nào đứng trước bước 0 tiền kiểm). `git worktree list` và
-`git for-each-ref --count=20 --sort=-committerdate --no-merged=master refs/heads refs/remotes` (root repo — 20 nhánh mới nhất
-chưa gộp vào master); với nhánh đáng ngờ xem `git log --oneline -10 master..<nhánh>`. Nếu thấy nhánh có commit thật
-(không phải nhánh rác/thử nghiệm) mang sửa lỗi có giá trị mà chưa vào nhánh làm việc chính, ghi
-rõ tên nhánh + commit hash + tóm tắt để báo cáo, KHÔNG tự ý merge (rủi ro cao, cần người xem lại).
+**⑤ Hai repo khớp nhau + CI nhánh chính.** `python3 tools/verify_claude_code_repo_alignment.py`, rồi:
+`gh run list --repo drluanbv175/EBM-drluanbv175 --branch master --status completed --limit 20 --json databaseId,workflowName,conclusion,headSha,createdAt`
+`gh run list --repo drluanbv175/medical-ebm-automation --branch feat/r1-1-2-design-gap-remediation --status completed --limit 20 --json databaseId,workflowName,conclusion,headSha,createdAt`
+Bỏ mọi lượt `cancelled` (bị lượt đẩy sau huỷ — không phải phán quyết). Phán quyết của mỗi workflow = lượt `success`/`failure` MỚI NHẤT còn
+lại; ghi kèm commit và ngày. `failure` ⇒ 🛎 kèm `databaseId`. Không còn lượt nào sau khi bỏ, hoặc lượt mới nhất cũ hơn 7 ngày ⇒ ⚪ «CI
+không ra phán quyết», nhắc bác sĩ xem GitHub → Settings → Actions (Actions từng bị tắt ở cấp tài khoản 09/2026).
 
-**⑦ Quét CLAUDE.md tìm khẳng định lỗi thời.** Chọn 3-5 đoạn "ĐÍNH CHÍNH"/"đã vá"/"PASS" gần
-ngày nhất trong CLAUDE.md (root), ưu tiên đoạn có con số/lệnh cụ thể kiểm được. Lệnh của đoạn đó trùng một lệnh đã có trong
-tệp này ⇒ chạy để xác minh; lệnh KHÁC (chưa khai quyền cho lượt này) ⇒ KHÔNG gõ, ghi «⚪ chưa xác minh trong lượt lịch —
-<lệnh> chưa khai quyền» cho phiên có người. Sai lệch rõ ràng ⇒ «🛎» cho phiên có người (chỉ văn bản mô tả, không phải số liệu y
-khoa); đính chính mới đi vào tệp mới `audit/nhat-ky/` theo quy ước, KHÔNG thêm chữ vào CLAUDE.md (có ngân sách ký tự).
+**⑥ Nhánh có việc thật mà chưa mở PR.** `python3 tools/nhanh_chua_vao_chinh.py` — cả hai repo, đã bỏ nhánh có PR (kể cả gộp squash) và nhánh
+mà nội dung đã vào nhánh chính. Mã 0 ⇒ 🟢 · 1 ⇒ liệt kê nhánh MỚI so với tháng trước, mỗi nhánh một dòng · 2 ⇒ ⚪. KHÔNG gộp, KHÔNG xoá:
+bác sĩ quyết từng nhánh.
 
-**⑧ Chốt hồi quy tổng + kho công cụ.** `python3 tools/chot_hoi_quy_bai_hoc.py` (root, kỳ vọng
-sạch, ghi rõ nếu có "BÀI HỌC TÁI PHÁT"). `python3 tools/kiem_plugin_day_du.py` — kho công cụ có
-đủ không (🟢/🟡/🔴).
+**⑦ Tài liệu nói khác thực tế.** Chọn 3–5 khẳng định có con số hoặc tên lệnh, luân phiên ở ba nơi: chính tệp này và các SKILL trong
+`sync/scheduled-tasks/`, `CLAUDE.md` §9–§10, `.claude/rules/`. Đối chiếu với kết quả lệnh đã chạy trong lượt. Lệch ⇒ 🛎 (chỉ sửa văn bản mô
+tả; sự cố mới ghi tệp riêng ở `audit/nhat-ky/`, KHÔNG thêm chữ vào CLAUDE.md). Cần lệnh chưa khai quyền ⇒ ghi «chưa xác minh — <lệnh>»;
+riêng mục này không làm lượt thành mã 2.
 
-**⑨ Sổ đo sử dụng công cụ (thêm 03/10/2026, Q7).** Transcript chỉ giữ ~26 ngày nên kết luận «công cụ X không ai dùng» chỉ có giá
-trị khi có sổ dài hạn. Chạy `python3 tools/do_su_dung_cong_cu.py --thang <THÁNG TRƯỚC, YYYY-MM> --ghi` (chỉ đếm TÊN tool/skill/
-lệnh/agent/MCP/mô hình — không giữ nội dung hội thoại), rồi `python3 tools/do_su_dung_cong_cu.py --tong-hop`; ghi số tháng đã có
-vào báo cáo. KHÔNG đề xuất tắt công cụ khi sổ mới có < 3 tháng.
+**⑨ Sổ đo sử dụng công cụ (Q7).** `python3 tools/do_su_dung_cong_cu.py --thang <THÁNG TRƯỚC, YYYY-MM> --ghi`, rồi
+`python3 tools/do_su_dung_cong_cu.py --tong-hop` (chỉ đếm TÊN, không giữ nội dung). Từ 3 tháng số liệu trở lên: nêu tối đa 5 công cụ/skill
+tự cài không dùng lần nào, để bác sĩ cân nhắc. Không tự tắt.
 
-**⑩ Giả lập định kỳ hệ nghiên cứu — canary tháng (thêm 15/11/2026, R9).** Hai lượt giả lập đề tài chạy TAY (13–14/11/2026)
-tìm ra 33 khiếm khuyết; mảng này lặp lại phép đo đó mỗi tháng để bản sửa sau không âm thầm làm hỏng lại chỗ đã sửa. Chạy (Bash
-`run_in_background: true` rồi ĐỢI thông báo xong — vài phút) `~/.ebm-venv/bin/python medical-ebm-automation/tools/gia_lap_dinh_ky.py --truc-tuyen`.
-Công cụ dựng đề tài TỔNG HỢP (RCT kết cục nhị phân + cắt ngang mô tả) trong THƯ MỤC TẠM, một «PI giả lập» điền `gate_params`
-G0/G1/G3 và chép dấu vân tay qua `run_pipeline.py` của bản sao tạm, rồi chạy test đầu–cuối G10 tám thiết kế (pytest, khoá GIẢ
-của conftest). Không đụng `exports/` thật, không ký gì, không sửa mã; G0 tra PubMed/ClinicalTrials.gov thật (mạng hỏng ⇒ dùng
-nền G0 lưu từ lượt trước và báo G0 không đo được). Công cụ tự ghi mốc `medical-ebm-automation/state/gia-lap-dinh-ky-gan-nhat.json`
-để so lần sau (đọc chi tiết bằng Read). Đọc mã thoát:
-- mã 0 ⇒ 🟢 không có khiếm khuyết MỚI so với lần trước.
-- mã 1 ⇒ mỗi dòng «🆕 …» công cụ in thành một dòng «🛎 việc sửa cho phiên có người: <khoá 🆕 nguyên văn> — bằng chứng: tệp mốc
-  trên (khoá `moi`, `kich_ban`) — kiểm lại: chạy lại lệnh trên». Có dòng «ℹ️ Lần đầu ở chế độ này» ⇒ ghi là MỐC ĐẦU TIÊN (mọi
-  khiếm khuyết đang có tính là mới), không gọi là hồi quy. Dòng «✔️ đã hết» chép kèm — bằng chứng bản sửa đã có tác dụng.
-- mã 2 ⇒ ⚪ có phần KHÔNG đo được (chép nguyên văn dòng «⚪ không đo được: …» hoặc «⚪ KHÔNG ĐO ĐƯỢC: …», vd G0 khi NCBI
-  chặn/mất mạng, pytest không chạy, kịch bản lỗi nội bộ của canary); «không đo được» không phải «ổn». Không chạy lại theo
-  cách khác. Python báo `can't open file` (cũng mã 2 nhưng KHÔNG có dòng ⚪ nào của công cụ) ⇒ ghi «⚪ công cụ chưa có trên
-  nhánh đang checkout của repo y khoa (PR y khoa #259 chưa gộp, hoặc cây y khoa ở nhánh khác)» kèm dòng lỗi nguyên văn — đó
-  không phải «ổn», cũng không phải khiếm khuyết mới; không tự đổi nhánh hay chạy bản ở nơi khác.
-- mã khác 0/1/2 ⇒ ⚪ không đo được, chép 3 dòng cuối đầu ra nguyên văn.
-Lượt lịch KHÔNG sửa gì theo kết quả này — sửa là việc của phiên có người.
+**⑪ Hai giác quan chỉ tác vụ này gọi (QĐ-4, 21/12/2026).** Offline, không sửa gì.
+- `python3 tools/verify_dashboard_xss_hardening.py` — 0 ⇒ 🟢 · 1 ⇒ 🛎 «lớp chống XSS lọt», chép dòng FAIL · 2 ⇒ ⚪, chép dòng ⚪.
+- ⏳ `python3 tools/doi_chieu_tom_tat_vault.py --ghi` (~2 phút) — kho tóm tắt tiếng Việt ↔ vault Obsidian; lưu
+  `state/doi-chieu-tom-tat-vault.json` cho hòm việc. 0 ⇒ 🟢 · 1 ⇒ 🛎, chép các dòng 🔴 · 2 ⇒ ⚪ (Obsidian chưa bật trên máy là bình thường).
 
-**⑪ Hai giác quan không ai gọi — nối dây 21/12/2026 (QĐ-4, bác sĩ: «Duyệt theo khuyến nghị»).** Cả hai CHỈ ĐO, offline, không sửa gì.
-- `python3 tools/verify_dashboard_xss_hardening.py` — kiểm hồi quy lớp chống XSS của các bộ sinh HTML (hai đợt lỗi XSS thật 07/2026).
-  Mã 0 ⇒ 🟢. Mã 1 ⇒ «🛎 việc sửa cho phiên có người: lớp chống XSS lọt — bằng chứng: dòng FAIL nguyên văn». Mã 2 ⇒ ⚪ chưa đo
-  (tệp chỉ có trong OneDrive vắng mặt), chép dòng ⚪ nguyên văn — không phải «ổn».
-- `python3 tools/doi_chieu_tom_tat_vault.py --ghi` — đối chiếu kho tóm tắt tiếng Việt ↔ hồ sơ nguồn vault Obsidian (~2 phút; Bash
-  `run_in_background: true` rồi ĐỢI thông báo xong). `--ghi` lưu `state/doi-chieu-tom-tat-vault.json` để hòm việc đọc cả tháng. Mã 0 ⇒
-  🟢 khớp. Mã 1 ⇒ chép các dòng 🔴 nguyên văn thành «🛎 việc sửa cho phiên có người» (hòm việc cũng tự hiện một dòng 🛎). Mã 2 ⇒ ⚪
-  không đo được (Obsidian chưa bật trên máy này thì đây là kết quả bình thường — ghi rõ), không phải «khớp».
+BÁO CÁO: tiếng Việt, tối đa khoảng một trang. Trước khi viết, đợi mọi lệnh nền xong. Dùng Write lưu vào
+`state/kiem-tra-hoan-thien-he-thong/<YYYY-MM tháng này>.md` (app cất phiên cũ vào kho lưu trữ; không lưu thì tháng sau không có gì để so),
+rồi đăng đúng nội dung đó làm tin nhắn cuối:
+1. **Kết luận** — một câu: hỏng mới bao nhiêu, còn tồn bao nhiêu, có mảng nào không đo được.
+2. **Bảng 11 mảng** — cột: Mảng | Kết quả (🟢/🛎/🔴/⚪) | Số đo chính | So tháng trước (mới · còn · đã hết · chưa có mốc).
+3. **Việc tháng trước** — từng dòng 🛎/🔴 của báo cáo trước: ĐÃ ĐÓNG hay CÒN, theo phép đo của lượt này. Còn từ hai tháng trở lên ⇒ đưa lên đầu.
+4. **🛎 Việc sửa cho phiên có người** — mỗi việc một dòng: `<tệp hoặc đối tượng>` — bằng chứng (lệnh + kết quả) — cách kiểm lại. Xếp theo mức hại.
+5. **Việc chỉ bác sĩ quyết được** — kèm lệnh cụ thể nếu có. Không có ⇒ bỏ mục này.
+Phiên có người làm việc sửa thì theo CLAUDE.md §0.5 (nhánh làm việc, PR, điều kiện gộp) và chạy chốt hồi quy trước khi commit. KHÔNG hỏi lại
+người dùng — phiên nền không có ai theo dõi; gặp quyết định cần người thì ghi vào báo cáo.
 
-BÁO CÁO: viết một bản tóm tắt ngắn gọn BẰNG TIẾNG VIỆT (đúng theo chỉ thị ngôn ngữ toàn cục của
-người dùng) liệt kê: bước 0 (mã tiền kiểm), mảng nào sạch, mảng nào có việc cần bác sĩ xử lý (kèm lệnh cụ thể để tự
-chạy), mảng nào có «🛎 việc sửa cho phiên có người» (kèm bằng chứng), mảng nào ⚪ chưa chạy được (kèm lệnh cần duyệt quyền).
-Lượt lịch KHÔNG commit, KHÔNG push, KHÔNG mở PR (các lệnh đó cố ý không khai quyền — gõ là lượt bị cắt ngang). Phiên có người
-làm việc sửa thì theo lệ dự án: thông điệp commit tiếng Việt, đẩy CHỈ lên nhánh làm việc, mở PR. TUYỆT ĐỐI KHÔNG tự gộp,
-fast-forward hay đẩy vào `master` (bác sĩ đã bỏ quy tắc tự gộp ngày 20/09/2026): mọi thay đổi vào `master` chỉ đi qua Pull
-Request do bác sĩ duyệt. KHÔNG hỏi lại người dùng — đây là phiên chạy nền không có ai theo dõi trực tiếp; nếu gặp quyết định
-thật sự cần người (không phải việc máy tự quyết được), chỉ ghi vào báo cáo, không dừng lại chờ.
-
-BƯỚC CUỐI BẮT BUỘC (lượt đã qua bước 0): chạy lệnh ghi dòng KẾT THÚC ở mục «DẤU VẾT LƯỢT» phía trên (`--ma` theo kết quả báo
-cáo). Thiếu bước này thì kỳ tháng bị cảm biến tính là LỠ dù báo cáo đã viết xong. Lượt dừng ở bước 0 thì KHÔNG ghi (xem bước 0).
+BƯỚC CUỐI BẮT BUỘC (lượt đã qua bước 0): sau khi Write báo cáo, chạy lệnh ghi dòng KẾT THÚC ở mục «DẤU VẾT LƯỢT», rồi mới đăng tin nhắn
+cuối. Thiếu bước này thì kỳ tháng bị tính là LỠ dù báo cáo đã viết xong. Lượt dừng ở bước 0 thì KHÔNG ghi.

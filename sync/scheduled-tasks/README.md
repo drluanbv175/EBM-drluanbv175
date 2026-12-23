@@ -32,7 +32,8 @@ lập lịch vẫn ghi «succeeded» (gói tuần W44 mất 26/10/2026; lượt 
    Thêm lệnh vào SKILL ⇒ khai trong CÙNG PR; bác sĩ chạy `python3 tools/quyen_lich_nen.py --ap-dung` (chỉ thêm, sao lưu trước).
 3. **Câu mô tả không gõ nguyên văn phải có «…»** (vd lời dặn «không thêm `cd … &&`») — phép dò bỏ qua mẫu mô tả với
    `git`/`gh`/`cd`; lệnh có chỗ điền `<…>` vẫn là lệnh thật, vẫn phải khai.
-4. **Đọc/tìm tệp bằng công cụ Read/Grep**, không gõ `cat`/`grep`/`ls`/`find` qua Bash. Ghi tệp bằng Write/Edit chỉ vào thư mục
+4. **Đọc tệp bằng công cụ Read; tìm chữ bằng `git grep …` đã khai quyền** — phiên lịch có thể KHÔNG có công cụ Grep/Glob (lượt 03/12/2026:
+   «No such tool available: Grep»). Không gõ `cat`/`grep`/`ls`/`find` qua Bash. Ghi tệp bằng Write/Edit chỉ vào thư mục
    khai ở `ghi` của tác vụ.
 5. **Bước 0 tiền kiểm** — trước mọi lệnh việc (chỉ sau lệnh ghi dấu vết BẮT ĐẦU nếu tác vụ có):
    `python3 tools/quyen_lich_nen.py --tac-vu <tên>[,<quy trình nó thi hành>]`. Mã 1 (thiếu quyền/lệnh chưa khai) hoặc mã 2 (không

@@ -1,6 +1,6 @@
 ---
 name: cap-nhat-thang-ebm
-description: Tác vụ THÁNG DUY NHẤT của hệ chứng cứ — ngày 1, 18:30: tiền kiểm quyền (thiếu ⇒ dừng ồn) → RÀ TOÀN BỘ vấn đề + khoảng trống → thu thập an toàn thuốc → cập nhật tháng + liêm chính → lấp khoảng trống (tìm ứng viên cho MỌI nguồn chưa tìm trong 30 ngày, hàng chờ bản nối tiếp, đề xuất watchlist) → gói duyệt chứng cứ (≤7 thẻ CANDIDATE) → phiếu theo thư mục EndNote (quét 8 chủ đề) → đồng bộ ba nơi (Obsidian làm mới, đối chiếu EndNote) → báo cáo rà → lấp → còn lại
+description: Tác vụ THÁNG DUY NHẤT của hệ chứng cứ — Chủ nhật thứ nhất của tháng, 18:30: tiền kiểm quyền (thiếu ⇒ dừng ồn) → RÀ TOÀN BỘ vấn đề + khoảng trống → thu thập an toàn thuốc → cập nhật tháng + liêm chính → lấp khoảng trống (tìm ứng viên cho MỌI nguồn chưa tìm trong 30 ngày, hàng chờ bản nối tiếp, đề xuất watchlist) → gói duyệt chứng cứ (≤7 thẻ CANDIDATE) → phiếu theo thư mục EndNote (quét 8 chủ đề) → đồng bộ ba nơi (Obsidian làm mới, đối chiếu EndNote) → báo cáo rà → lấp → còn lại
 ---
 
 NỀN TẢNG: CHỈ CHẠY TRÊN MAC — tác vụ gọi script bash (`*.sh`) ở bước 2–4. Windows: DỪNG ngay, báo «tác vụ này chỉ chạy trên Mac», không tự dịch sang lệnh khác.
@@ -72,7 +72,7 @@ CÁC BƯỚC:
    `medical-ebm-automation/data/archive/launchd_monthly.log`.
 4. `bash medical-ebm-automation/scripts/evidence_integrity_monthly.sh` — nhịp liêm chính tháng (tệp không tồn tại ⇒ bỏ qua và
    nói rõ). Log: `medical-ebm-automation/data/archive/evidence_integrity.log`.
-   SỔ XÁC MINH NGUỒN / RÚT BÀI KHO KHÔNG làm ở lượt này: owner DUY NHẤT là tác vụ lịch `kiem-rut-bai-kho-thang` (ngày 4,
+   SỔ XÁC MINH NGUỒN / RÚT BÀI KHO KHÔNG làm ở lượt này: owner DUY NHẤT là tác vụ lịch `kiem-rut-bai-kho-thang` (Chủ nhật thứ ba,
    chu_trinh_chung_cu.py --vong 3 — gồm xác minh theo dashboard, quét định danh chỉ-có-trong-hub, phủ bản ghi mồ côi, và phân
    xử đúng ca «bản đính chính bị rút» bác sĩ ĐÃ KÝ). Đính chính 14/11/2026: bước 4b cũ chạy lặp đúng lệnh xác minh đó sớm 3
    ngày (thiếu hai lượt phủ hub/mồ côi) và đọc mã 2 thành «có nguồn đã rút» — sai cho ca đính chính đã ký (mã 2 bật cả khi chỉ
