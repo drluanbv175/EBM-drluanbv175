@@ -594,14 +594,14 @@ NGHIA_TRANG_THAI = (
 COT_TRANG_THAI = tuple(k for k, _, _ in NGHIA_TRANG_THAI if k != "khac")
 
 
-def _bang_cau_hoi(kts: list, so_chu_de: int) -> list:
-    """Bảng câu hỏi lâm sàng dùng cho trang tổng và trang đề xuất: bốn ô diễn giải + chủ đề, nguồn."""
-    L = ["| # | %s | Chủ đề và nguồn |" % " | ".join(DG.HANG_BANG), "|---|%s---|" % ("---|" * len(DG.HANG_BANG))]
+def _the_cau_hoi(kts: list, so_chu_de: int) -> list:
+    """Các câu hỏi lâm sàng của trang tổng và trang đề xuất, mỗi câu một thẻ đánh số theo thứ tự ưu tiên toàn kho."""
+    L = []
     for g in kts:
         m, cds = g.chinh, sorted({x.slug for x in g.muc})
-        L.append("| %d | %s | %s%s<br>%s%s |" % (
-            g.hang, " | ".join(DG.o_bang(dien_giai(m))), _ds_lien_ket(cds[:so_chu_de]),
-            (" và %d chủ đề khác" % (len(cds) - so_chu_de)) if len(cds) > so_chu_de else "", _nguon_md(m), (" (%s)" % _o(m.nam, 12)) if m.nam else ""))
+        L += DG.the_cau_hoi(dien_giai(m), "**Chủ đề:** %s%s · **Nguồn:** %s%s" % (
+            _ds_lien_ket(cds[:so_chu_de]), (" và %d chủ đề khác" % (len(cds) - so_chu_de)) if len(cds) > so_chu_de else "", _nguon_md(m),
+            (" (%s)" % _o(m.nam, 12)) if m.nam else ""), so=g.hang)
     return L
 
 
@@ -635,7 +635,7 @@ def trang_tong_quan(chu_de: list, kts: list) -> list:
           "## Câu hỏi lâm sàng chưa có lời giải chắc chắn", "",
           "%d câu nên đọc trước, trong %d câu. Câu đứng trước là câu mà chứng cứ yếu nhất hoặc nhiều chủ đề cùng vướng; cách xếp ở [[%s]]." % (
               min(TOP_TONG_QUAN, len(kts)), len(kts), TEN_TRANG_DE_XUAT), ""]
-    L += _bang_cau_hoi(kts[:TOP_TONG_QUAN], 3) + ["", DG.CACH_DOC, "",
+    L += _the_cau_hoi(kts[:TOP_TONG_QUAN], 3) + [DG.CACH_DOC, "",
          "## Từng chủ đề đang chắc ở đâu, chưa chắc ở đâu", "",
          "Mỗi bảng gồm các chủ đề dùng chung chứng cứ. Số trong ô là số khuyến cáo; ô trống nghĩa là không có. Bấm tên chủ đề để đọc từng "
          "câu hỏi.", ""]
@@ -695,7 +695,7 @@ def trang_de_xuat(chu_de: list, kts: list, ung_vien: dict | None, ten_de_tai=Non
         L += _muc_de_xuat(g, do_luc, ten_de_tai)
     con = kts[TOP_DE_XUAT:TOP_BANG_DAY_DU]
     if con:
-        L += ["## Các câu hỏi tiếp theo", ""] + _bang_cau_hoi(con, 2) + [""]
+        L += ["## Các câu hỏi tiếp theo", ""] + _the_cau_hoi(con, 2)
     if len(kts) > TOP_BANG_DAY_DU:
         L += ["*Còn %d câu hỏi khác, đọc ở mục «%s» trong từng ghi chú chủ đề.*" % (len(kts) - TOP_BANG_DAY_DU, TEN_MUC), ""]
     return L + ["## Cách xếp thứ tự", "",

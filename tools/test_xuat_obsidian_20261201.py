@@ -1074,9 +1074,10 @@ def test_hub_lech_chi_tinh_ban_hien_hanh_va_ghi_lich_su(tmp_path):
     assert "ebm/lech" not in f["tags"] and (f["so_ban"], f["so_chu_de"], f["so_chu_de_hien_hanh"]) == (2, 1, 1)
     assert "[!info] Đã đổi qua các bản cập nhật" in t and "Khác nhau giữa các bản" not in t
     assert "Sơ đồ — cùng nguồn" not in t, "một chủ đề hiện hành thì không vẽ sơ đồ so sánh nguồn"
-    # 22/12/2026: bảng chỉ còn bản HIỆN HÀNH, mỗi hàng dẫn thẳng tới thẻ khuyến cáo; bản cũ gấp trong khung riêng, không trộn
+    # 22/12/2026: chỉ còn bản HIỆN HÀNH, mỗi thẻ dẫn thẳng tới khuyến cáo; bản cũ gấp trong khung riêng, không trộn
     than, cu = t.split("> [!note]- Các bản cũ (1)")
-    assert "| [[A_20261120]] | [[Câu hỏi A#Khuyến cáo X]] — Sẽ đổi | Cao | Áp dụng ngay | GRADE thử |" in than and "A_20260901" not in than.split("## Được trích", 1)[1]
+    assert ("- **[[Câu hỏi A#Khuyến cáo X]] — Sẽ đổi**\n    - **Chủ đề:** [[A_20261120]]\n    - **Quyết định:** Áp dụng ngay · **Mức chứng cứ:** Cao\n"
+            "    - **Cơ sở phân hạng:** GRADE thử\n") in than and "A_20260901" not in than.split("## Được trích", 1)[1]
     assert "> - [[A_20260901]] — Trung bình · Cân nhắc chọn lọc — Sẽ đổi" in cu
     assert "## Được trích trong 1 chủ đề" in t
     lech = (vault / X.THU_MUC_CHI_MUC / "Lệch giữa các chủ đề.md").read_text(encoding="utf-8")
@@ -1121,7 +1122,7 @@ def test_chi_muc_cap_nhat_noi_tiep_va_do_tuoi_chi_lay_ban_hien_hanh(tmp_path):
     assert "[Câu hỏi A](00%20Vấn%20đề%20lâm%20sàng/Câu%20hỏi%20A.md)" in phan and "A_20260901" not in phan, \
         "trang đầu chỉ liệt kê bản HIỆN HÀNH"
     hs = (vault / X.VD.THU_MUC / "Câu hỏi A.md").read_text(encoding="utf-8")
-    assert "| Hồ sơ chứng cứ đầy đủ | [Mở hồ sơ chứng cứ đầy đủ của dashboard](../03%20Chủ%20đề/A_20261120.md) |" in hs
+    assert "\n- **Hồ sơ chứng cứ đầy đủ:** [Mở hồ sơ chứng cứ đầy đủ của dashboard](../03%20Chủ%20đề/A_20261120.md)\n" in hs
     assert "Các bản trước (1): [bản 01/09/2026](../03%20Chủ%20đề/A_20260901.md)" in hs
     assert len(list((vault / X.VD.THU_MUC).glob("*.md"))) == 2, "một hồ sơ cho MỖI chủ đề hiện hành (A, C) — không cho bản cũ"
 

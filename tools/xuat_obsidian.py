@@ -100,7 +100,7 @@ for _s in (sys.stdout, sys.stderr):
 
 REPO = Path(__file__).resolve().parents[1]
 
-PHIEN_BAN_KHUON = 9                       # đổi khuôn ghi chú ⇒ tăng số này để ép sinh lại toàn bộ (4: chuẩn trình bày toàn hệ trinh_bay_chuan; 5: chuẩn v1.2 không cắt đoạn trong ngoặc — 06/12/2026; 6: tên tổng hợp đọc được thay mã slug, cắt chữ ở ranh giới từ, trang chuyên khoa bố cục khoa học — 16/12/2026; 7: tín hiệu rút bài đã giải (rút và đăng lại · bác sĩ ký xem xét) tách khỏi «đã rút», hàng tình trạng rút bài từng khuyến cáo, vấn đề liên quan — 17/12/2026; 8: lớp nguồn — tên bài gốc, trích dẫn chuẩn, bản mới hơn, đính chính, thẩm định; một bài một hồ sơ; hồ sơ nguồn theo bản hiện hành; dấu «*» đơn; khoảng tin cậy đúng mức — 22/12/2026; 9: chỗ chưa chắc thành câu hỏi lâm sàng, chứng cứ mạnh đến đâu thay bảng đếm sáu khâu, thay đổi và chủ đề liên quan bằng câu chữ — 22/12/2026)
+PHIEN_BAN_KHUON = 10                      # đổi khuôn ghi chú ⇒ tăng số này để ép sinh lại toàn bộ (4: chuẩn trình bày toàn hệ trinh_bay_chuan; 5: chuẩn v1.2 không cắt đoạn trong ngoặc — 06/12/2026; 6: tên tổng hợp đọc được thay mã slug, cắt chữ ở ranh giới từ, trang chuyên khoa bố cục khoa học — 16/12/2026; 7: tín hiệu rút bài đã giải (rút và đăng lại · bác sĩ ký xem xét) tách khỏi «đã rút», hàng tình trạng rút bài từng khuyến cáo, vấn đề liên quan — 17/12/2026; 8: lớp nguồn — tên bài gốc, trích dẫn chuẩn, bản mới hơn, đính chính, thẩm định; một bài một hồ sơ; hồ sơ nguồn theo bản hiện hành; dấu «*» đơn; khoảng tin cậy đúng mức — 22/12/2026; 9: chỗ chưa chắc thành câu hỏi lâm sàng, chứng cứ mạnh đến đâu thay bảng đếm sáu khâu, thay đổi và chủ đề liên quan bằng câu chữ — 22/12/2026; 10: bảng chỉ cho dữ liệu ngắn so được theo cột, chữ đọc thành câu thì thành thẻ, cửa ra `TBO.doi_bang_qua_kho` — 23/12/2026)
 TEN_MANIFEST = ".ebm-manifest.json"
 # THỨ TỰ ĐỌC của thư mục gốc (02/12/2026, bác sĩ: «Sắp xếp như vậy không khoa học»): Obsidian xếp danh sách tệp theo TÊN
 # nên chữ cái đầu quyết định thứ tự (Bằng chứng, Chỉ mục, Chủ đề… = vần a-b-c, không theo logic). Tiền tố số = thứ tự đọc,
@@ -220,6 +220,10 @@ def nap_module(duong: Path, ten: str):
 # nguồn chuẩn thì vault lệch kênh khác — đúng lỗi bác sĩ đã nêu).
 TBC = nap_module(Path(__file__).resolve().parents[1] / "sync" / "skills" / "cap-nhat-chung-cu-y-khoa" / "tools" / "trinh_bay_chuan.py",
                  "trinh_bay_chuan_obsidian")
+
+# Khuôn trình bày dùng chung của vault (23/12/2026): bảng chỉ cho dữ liệu ngắn so được theo cột, chữ đọc thành câu thì thành thẻ; cửa ra
+# `doi_bang_qua_kho` chạy trên mọi ghi chú. BẮT BUỘC như chuẩn trình bày toàn hệ: thiếu nó thì vault trở lại các bảng không đọc được.
+TBO = nap_module(Path(__file__).with_name("obsidian_trinh_bay.py"), "obsidian_trinh_bay")
 
 # Diễn giải chứng cứ thành lập luận lâm sàng (22/12/2026): một nơi tính, mọi trang dùng chung. Không nạp được ⇒ các lớp dựa vào nó tắt và báo.
 try:
@@ -2048,11 +2052,12 @@ def render_hub(h: HoSoHub, ten_map: dict | None = None, de_tai_trich: list | Non
     L.append("## Được trích trong %d chủ đề" % len({r.get("lc", r["slug"]) for r in h.dong}))
     L.append("")
     if cur:
-        L.extend(["| Chủ đề | Khuyến cáo | Mức chứng cứ | Quyết định | Cơ sở phân hạng |", "|---|---|---|---|---|"])
+        # Mỗi lần trích một thẻ (23/12/2026): chữ khuyến cáo và cơ sở phân hạng là câu, trong bảng năm cột mỗi cột chỉ còn vài chữ
         for r in moi_truoc:
-            L.append("| [[%s]] | %s%s | %s | %s | %s |" % (r["slug"], _lien_the(r, vd_neo), o_bang(r["title"]), o_bang(GRADE.get(r["grade"], r["grade"])),
-                                                          o_bang(DEC.get(r["dec"], r["dec"])), o_bang(r["grade_source"])))
-        L.append("")
+            L.extend(TBO.the("%s%s" % (_lien_the(r, vd_neo), o_bang(r["title"])), [
+                ("Chủ đề", "[[%s]]" % r["slug"]),
+                ("", TBO.cap_ngan([("Quyết định", o_bang(DEC.get(r["dec"], r["dec"]))), ("Mức chứng cứ", o_bang(GRADE.get(r["grade"], r["grade"])))])),
+                ("Cơ sở phân hạng", o_bang(r["grade_source"]))]))
     cu = sorted((r for r in h.dong if not r.get("cur", True)), key=lambda r: (_am_ngay(r.get("ngay")), r["slug"], r.get("idx", 0)))
     if cu:
         L.append("> [!note]- Các bản cũ (%d)" % len(cu))
@@ -3411,8 +3416,9 @@ def dung_ban_sao(cac_chu_de: list[ChuDe], khong: list[dict], nguon_rut: NguonRut
     # CỬA RA CHUNG (chuẩn trình bày toàn hệ, 06/12/2026): MỌI ghi chú .md do hệ sinh — kể cả chữ viết cứng trong mã các mô-đun
     # obsidian_* — qua `TBC.chuan_hoa_md` (chữ hoa nhấn mạnh ⇒ chữ thường in đậm, ngày ISO ⇒ dd/mm/yyyy), không sửa từng chuỗi. Tên trường
     # và mã của dashboard ⇒ nhãn tiếng Việt cũng ở đây, SAU mọi luật nhận diện ghi chú theo chữ gốc (`TBC.the_muc`, `lech_muc_doc`).
+    # Bước cuối, khi mọi chữ hiển thị đã chốt: bảng nào còn quá khổ đọc thì thành thẻ (23/12/2026, `TBO.doi_bang_qua_kho`).
     for rel in [k for k in ra if k.endswith(".md")]:
-        ra[rel] = gon_dong_trong(TBC.chuan_hoa_md(doi_may(gan_ten_lien_ket(ra[rel], ten_hien_md))))
+        ra[rel] = gon_dong_trong(TBO.doi_bang_qua_kho(TBC.chuan_hoa_md(doi_may(gan_ten_lien_ket(ra[rel], ten_hien_md)))))
     if TI is not None:
         ra.update(TI.tep_mau(khung_yaml))     # SAU cửa ra: `{{date:YYYY-MM-DD}}` là cú pháp của plugin «Mẫu», không phải chữ để chuẩn hoá
     return ra

@@ -419,7 +419,8 @@ def test_dung_ban_sao_sinh_lop_tat_dinh_lien_ket_dung():
     assert "[[%s/%s|" % (TM, K.TEN_TRANG) in a[K.duong_tong(TM)] and "[[%s/%s|" % (TM, K.TEN_KIEM) in trang
     assert not re.search(r"\[\[(%s|%s)[|\]]" % (re.escape(K.TEN_TRANG), re.escape(K.TEN_KIEM)), "".join(lop.values()))
     kiem = a["%s/%s.md" % (TM, K.TEN_KIEM)]
-    assert re.search(r"\| B3 \| [^|]+\| 1 cặp \|", kiem) and re.search(r"\| B3b \| [^|]+\| 1 cặp \|", kiem)
+    for ma in ("B3", "B3b"):       # 23/12/2026: cửa ra đổi bảng câu dài này thành thẻ; mã đọc cùng tên phép kiểm
+        assert re.search(r"^- \*\*%s · Cặp vấn đề [^\n]+\*\*\n    - \*\*Số:\*\* 1 cặp$" % ma, kiem, re.M), ma
 
 
 def test_mo_dun_khong_nap_duoc_thi_khong_muc_nao_nua_voi(monkeypatch):

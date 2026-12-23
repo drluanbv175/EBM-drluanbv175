@@ -7861,6 +7861,32 @@ def bh194_so_tra_noi_khi_cham_hon_dashboard():
     return True, "dẫn tới bản chưa vào sổ · không lộ nội dung chưa duyệt · cờ 🟠 thẻ đã bị hạ · không đo được ⇒ ⚪"
 
 
+def bh197_vault_bang_hay_the():
+    """23/12 — bác sĩ, kèm ảnh bảng bảy cột mỗi cột vài chữ: «Trình bày trong Obsidian không phù hợp chút nào». Đo trong Obsidian thật: 4.931
+    bảng nhét câu dài vào cột hẹp (hàng cao tới 35 dòng, bảng rộng 1.057 px trên khổ đọc 700 px). Bộ sinh chọn bảng vì dữ liệu có nhiều
+    trường, không vì người đọc cần so theo cột. Vá: `obsidian_trinh_bay.py` đo từng bảng ở khổ đọc, cửa ra cuối `dung_ban_sao` đổi bảng quá
+    khổ thành thẻ. Kiểm HÀNH VI: đổi đủ, không rơi chữ, không gãy liên kết, bảng ngắn và phần đầu YAML giữ nguyên, chạy lại không đổi."""
+    tb = _nap(REPO / "tools/obsidian_trinh_bay.py", "_bh197_tb")
+    cau = "Thuốc làm giảm nhập viện vì suy tim nhưng làm tăng kali máu nên phải kiểm tra lại sau bốn tuần ở người bệnh thận mạn " * 2
+    xau = "\n".join(["| # | Câu hỏi | Đã biết gì | Vì sao chưa chắc | Hiện nên làm gì |", "|---|---|---|---|---|",
+                     "| 1 | Có giúp không? | %s | • %s<br>• ý hai | [[A_B\\|Suy tim]] %s |" % (cau, cau, cau)])
+    ngan = "| Năm | Mức |\n|---|---|\n| 2025 | Cao |"
+    goc = "---\nx: 1\n---\n# T\n\n%s\n\n%s\n" % (ngan, xau)
+    moi = tb.doi_bang_qua_kho(goc)
+    if tb.so_bang_qua_kho(goc) != 1 or tb.so_bang_qua_kho(moi):
+        return False, "bảng năm cột câu dài không bị đo là quá khổ hoặc vẫn còn sau cửa ra"
+    if ngan not in moi or not moi.startswith("---\nx: 1\n---\n# T\n"):
+        return False, "bảng ngắn hoặc phần đầu YAML bị đổi oan"
+    if set(re.findall(r"[^\W_]+", xau.split("\n")[-1].replace("<br>", " "))) - set(re.findall(r"[^\W_]+", moi)):
+        return False, "đổi bảng thành thẻ làm rơi chữ"
+    if "[[A_B|Suy tim]]" not in moi or tb.doi_bang_qua_kho(moi) != moi:
+        return False, "liên kết trong thẻ gãy hoặc cửa ra không luỹ đẳng"
+    ma = (REPO / "tools/xuat_obsidian.py").read_text(encoding="utf-8")
+    if not re.search(r"^\s+ra\[rel\] = .*\bTBO\.doi_bang_qua_kho\(", ma, re.M):
+        return False, "xuat_obsidian.dung_ban_sao không còn gọi cửa ra đổi bảng quá khổ"
+    return True, "bảng quá khổ ⇒ thẻ, đủ chữ, đủ liên kết · bảng ngắn, YAML nguyên · luỹ đẳng · cửa ra còn nối"
+
+
 def bh177_endnote_giao_dich_treo():
     """03/11 — EndNote giữ MỘT giao dịch ghi chưa commit từ 19:00:59 ngày 02/11 tới 16:56 ngày 03/11 (~22 giờ; `sdb.nal` là
     rollback journal tên lạ). Không giác quan nào đo tuổi giao dịch; các phiên vẫn ghi tiếp vào giao dịch dở; mọi bản sao lưu
@@ -13344,6 +13370,7 @@ BAI_HOC = [
     # BH193 đứng cạnh BH175/BH176 (cùng họ «cổng định danh của kho toàn văn»).
     ("BH193", "22/12", "Toàn văn đúng BÀI và đúng PHIÊN BẢN: PMC nối PMID của tổng quan Cochrane mới với đề cương trùng tiêu đề (43203273, 43130039) và bài đã đăng với tiền ấn phẩm medRxiv (42628577), máy lưu thành toàn văn: đọc PMID/DOI tệp tự khai ở article-meta và phiên bản ở dòng trích dẫn Cochrane; cùng DOI vẫn nhận, lỗi mạng không thành kết luận", bh193_toan_van_dung_phien_ban),
     ("BH194", "22/12", "Sổ tra điểm khám chậm hơn dashboard phải NÓI RA: dẫn tới bản hiện hành có mục khớp mà chưa vào sổ, gắn cờ 🟠 thẻ «Áp dụng» mà bản hiện hành đã hạ (45 thẻ ngày 22/12), không in nội dung chưa duyệt (N4), không đo được thì ⚪", bh194_so_tra_noi_khi_cham_hon_dashboard),
+    ("BH197", "23/12", "Vault Obsidian: bảng chỉ cho dữ liệu ngắn so được theo cột; bảng nhét câu dài vào cột hẹp thì cửa ra đổi thành thẻ, không rơi chữ, không gãy liên kết", bh197_vault_bang_hay_the),
     ("BH165", "19/10", "Bước ⑧ EndNote đếm lại thư viện sau lệnh nhập (nhập im lặng ⇒ NHẬP HỤT, mã 2, dọn PDF mồ côi); build_library/make_derivatives ghi CẠNH dashboard, không theo thư mục đang đứng", bh165_nhap_endnote_dem_that_va_cong_cu_neo_dashboard),
     ("BH189", "14/12", "Cờ «EndNote KẸT GHI» chỉ do backend THẬT ghi/xoá (chốt BH165 ngoài pytest dùng EndNote giả nhập im lặng ⇒ ghi «kẹt ghi» vào ~/.ebm-endnote-ket-ghi.json lúc 20:05/20:29 ⇒ hòm việc 🔴, cửa ghi chặn ghi thật, BH169 đỏ theo; EndNote giả nhập được sẽ xoá cờ thật): điểm báo gác la_backend_that, lượt chốt cách ly tệp cờ", bh189_ket_ghi_endnote_chi_do_backend_that),
     ("BH190", "15/12", "EndNote mở hộp thoại modal «Database Is Read-Only» / «Database error … write access» khi OneDrive đồng bộ thư viện (lệnh nhập chạy không lỗi mà không lưu 0/25) mà giác quan chỉ báo «kẹt ghi» chung chung: đọc CHỈ ĐỌC hộp thoại qua System Events ⇒ nguyen_nhan + cách chữa OK → OneDrive xanh → ⌘Q; không đo được ⇒ ⚪; cửa ghi chặn; hòm việc 🔴; lượt chốt tắt phép đo sống", bh190_endnote_hop_thoai_database_read_only),

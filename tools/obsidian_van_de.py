@@ -95,8 +95,27 @@ def _nap_chuan_trinh_bay():
 
 TBC = _nap_chuan_trinh_bay()
 
+
+def _nap_trinh_bay():
+    """Khuôn trình bày dùng chung của vault (bảng hay thẻ) nằm cạnh tệp này; đã nạp thì dùng lại."""
+    ten = "obsidian_trinh_bay"
+    if ten in sys.modules:
+        return sys.modules[ten]
+    spec = importlib.util.spec_from_file_location(ten, Path(__file__).with_name(ten + ".py"))
+    m = importlib.util.module_from_spec(spec)
+    sys.modules[ten] = m
+    try:
+        spec.loader.exec_module(m)
+    except Exception:
+        sys.modules.pop(ten, None)
+        raise
+    return m
+
+
+TBO = _nap_trinh_bay()
+
 THU_MUC = "00 Vấn đề lâm sàng"
-PHIEN_BAN = 10                 # đổi khuôn trang hồ sơ ⇒ tăng số này (manifest `van_de.phien_ban`) — KHÔNG đụng PHIEN_BAN_KHUON chung
+PHIEN_BAN = 12                 # đổi khuôn trang hồ sơ ⇒ tăng số này (manifest `van_de.phien_ban`) — KHÔNG đụng PHIEN_BAN_KHUON chung
 CUNG_CO_KIEM_CHUNG = "Cần bác sĩ kiểm chứng"
 CHUA_XEP = "Chưa xếp chuyên khoa"
 BAN_TIN = "Bản tin cập nhật và công cụ"
@@ -1353,7 +1372,7 @@ def canh_bao_dau(v: VanDe, gon: bool = False) -> list[str]:
             ma(ms), (" (%d đang áp dụng ngay)" % ap) if ap else "", TEN_DOC_LAI))
     ms = [] if gon else [m for dec in THU_TU_DEC for m in v.muc if m.dec == dec and any(x.khac for x in m.cung_nguon)]
     if ms:
-        ra.append("- **Cùng một nguồn nhưng trang vấn đề khác quyết định khác:** %s. Xem hàng «%s» của khuyến cáo; hai bên chỉ được đặt cạnh, chưa "
+        ra.append("- **Cùng một nguồn nhưng trang vấn đề khác quyết định khác:** %s. Xem dòng «%s» của khuyến cáo; hai bên chỉ được đặt cạnh, chưa "
                   "phán bên nào đúng." % (ma(ms), NHAN_CUNG_NGUON))
     return ["**Cần đọc trước:**", ""] + ra + [""] if ra else []
 
@@ -1368,7 +1387,7 @@ def _ghi_chu_thay_o(the: dict, khoa: str) -> str:
             chu = " ".join(TBC.md_nhan_manh(TBC.hoa_dau(c), _thoat_o) for c in g["noi_dung"])
             ra.append(chu if khoa == "gradeBy" else "*%s:* %s" % ("Đặt cạnh, chưa phán chiều" if g["loai"] == "dat_canh" else g["nhan"], chu))
     if not ra and any(g["truong"] == ten for g in the["cho_bac_si"]):
-        return "Xem hàng «⚑ %s»." % TBC.TIEU_DE_CHO_BAC_SI
+        return "Xem dòng «⚑ %s»." % TBC.TIEU_DE_CHO_BAC_SI
     return "<br>".join(ra)
 
 
@@ -1394,13 +1413,15 @@ def _o_cung_nguon(m: Muc) -> str:
 
 
 def _the(m: Muc, lien=None) -> list[str]:
-    """Khuyến cáo MỘT mục: tiêu đề «Khuyến cáo <mã>» + bảng hai cột, chữ dashboard NGUYÊN VĂN.
+    """Khuyến cáo MỘT mục: tiêu đề «Khuyến cáo <mã>» rồi bốn lớp đọc từ trên xuống, chữ dashboard NGUYÊN VĂN.
+
+    Khuôn 23/12/2026 (bác sĩ gửi ảnh: «Trình bày trong Obsidian không phù hợp chút nào … phù hợp nhất,khoa học nhất»; bản trước là bảng hai
+    cột khoảng 20 hàng, con số lợi ích nằm lẫn giữa ai phân hạng và mức đọc nguồn). Lớp theo cách trình bày một khuyến cáo của GRADE/MAGICapp
+    và RIGHT: (1) khuyến cáo, quyết định, mức chắc chắn, loại bằng chứng; (2) cho ai, làm gì, lợi, hại, theo dõi; (3) căn cứ; (4) tài liệu.
+    Mọi trường của bản trước còn đủ (`LOP_KHUYEN_CAO`), chỉ đổi chỗ đứng.
 
     Vòng 4 (bác sĩ 05/12/2026: «Với cách trình bày này cũng chưa đạt chuẩn, hãy chỉnh sửa thể hiện được văn phong, đạt chuẩn quốc
-    tế»): bỏ ký hiệu khâu ①–⑤ và hàng «Khuyến cáo» lặp tiêu đề; tên khuyến cáo nằm ở hàng tiêu đề bảng. Thứ tự hàng theo cách trình
-    bày một khuyến cáo của GRADE/MAGICapp và RIGHT (mục 13a–c, 14): nội dung thực hành → quyết định → mức chắc chắn và người đánh
-    giá → cơ sở → đối tượng → lợi ích → tác hại → theo dõi → bối cảnh Việt Nam → loại bằng chứng → tài liệu tham khảo → tài liệu
-    gốc. Ô trống thì bỏ hàng (không in «chưa ghi» cho mọi trường), trừ ba hàng cốt lõi luôn hiện. `lien(chữ, mục, chi_pmid)`: biến chỗ nhắc
+    tế»): bỏ ký hiệu khâu ①–⑤. Trường trống thì bỏ dòng (không in «chưa ghi» cho mọi trường), trừ các dòng cốt lõi luôn hiện. `lien(chữ, mục, chi_pmid)`: biến chỗ nhắc
     mã khuyến cáo, PMID, mã dashboard thành liên kết (`gan_lien_ma`); None ⇒ giữ chữ."""
     L = ["#### %s" % tieu_de_the(m), ""]
     if m.rut == "da-rut":
@@ -1408,13 +1429,13 @@ def _the(m: Muc, lien=None) -> list[str]:
     elif m.rut == "quan-ngai":
         L += ["> **Nguồn có quan ngại** (expression of concern) — xem hồ sơ nguồn trước khi dùng.", ""]
     elif m.rut == "rut-va-thay":
-        L += ["> **Nguồn đã rút và đăng lại bản sửa** — khuyến cáo vẫn dùng được; đối chiếu số liệu với bản đã sửa (hàng «Tình trạng "
+        L += ["> **Nguồn đã rút và đăng lại bản sửa** — khuyến cáo vẫn dùng được; đối chiếu số liệu với bản đã sửa (dòng «Tình trạng "
               "rút bài của nguồn»).", ""]
     elif m.rut == "rut-da-xem-xet":
         L += ["> **Cờ rút bài đã được bác sĩ xem xét** — thông báo rút thuộc một bản đính chính, không phải bài chính; khuyến cáo vẫn "
-              "dùng được (hàng «Tình trạng rút bài của nguồn»).", ""]
+              "dùng được (dòng «Tình trạng rút bài của nguồn»).", ""]
     if m.ban_moi:
-        L += ["> **Nguồn đã có bản mới hơn** — khuyến cáo này còn viết theo bản cũ; xem hàng «Bản mới hơn của nguồn».", ""]
+        L += ["> **Nguồn đã có bản mới hơn** — khuyến cáo này còn viết theo bản cũ; xem dòng «Bản mới hơn của nguồn».", ""]
     cm = CHUAN_MUC.get(m.chuan_muc, _o_bang(m.chuan_muc)) if m.chuan_muc else ""
     # Thẻ mục chuẩn (TBC.the_muc): nội dung tách khỏi ghi chú vận hành; ghi chú gom về hai hàng «Việc chờ bác sĩ» và «Đối chiếu và
     # lịch sử thẩm định» — CÙNG cách với dashboard, Word và ghi chú chủ đề.
@@ -1424,7 +1445,6 @@ def _the(m: Muc, lien=None) -> list[str]:
     # Trường mà TOÀN BỘ chữ là ghi chú («ĐẶT CẠNH …», «Đọc toàn văn PMC — không tự gán GRADE»): đưa chữ ấy vào đúng hàng của nó, kèm nhãn,
     # thay cho câu «Chưa ghi…» sai sự thật (đo 22/12/2026: 104 ô thực hành, 26 ô hiệu quả, 94 ô người phân hạng); không lặp ở hàng đối chiếu.
     ho = {k: _ghi_chu_thay_o(the, k) if not ch.get(k) else "" for k in ("action", "effectText", "gradeBy")}
-    quyet = ["**%s**" % DEC.get(m.dec, _o_bang(m.dec))] + (["Lưu ý: %s" % _o_doan(ch["flag"]).replace("<br>", " ")] if ch.get("flag") else [])
     if ch.get("effectText"):
         loi = _o_doan(ch["effectText"])
     elif ho["effectText"]:
@@ -1433,42 +1453,64 @@ def _the(m: Muc, lien=None) -> list[str]:
         loi = "Nguồn không báo cáo hiệu quả định lượng trên kết cục; khuyến cáo dựa trên %s." % cm
     else:
         loi = "Chưa ghi nhận số liệu hiệu quả trên kết cục."
-    hang_bang = [(TBC.ten_truong("action"), _o_doan(ch.get("action")) or ho["action"] or "Chưa ghi nội dung thực hành cụ thể."),
-                 (NHAN_DEC, "<br>".join(quyet)),
-                 (NHAN_GRADE, GRADE.get(m.grade, _o_bang(m.grade))),
-                 (TBC.ten_truong("gradeBy"), _o_doan(ch.get("gradeBy")) or ho["gradeBy"] or ("Dashboard chưa ghi ai phân hạng." if m.grade in CO_HANG else "")),
-                 (NHAN_CAN_CU, _o_doan(ch.get("gradeSource"))),
-                 ("Mức đọc nguồn", MUC_DOC.get(m.muc_doc, "Dashboard chưa khai đã đọc toàn văn hay chỉ tóm tắt")
-                  + (("<br>" + CAU_LECH_MUC_DOC) if lech_muc_doc(m.muc_doc, m.can_cu) else "")),
-                 ("Thẩm định phương pháp", m.tham_dinh),
-                 ("Cơ sở của khuyến cáo", cm[:1].upper() + cm[1:]),
-                 ("Đối tượng áp dụng" if _la_huong_dan(m) else "Đối tượng nghiên cứu", _o_bang(m.quan_the)),
-                 (m.nhan_khung[0], _o_bang(m.can_thiep)),
-                 (m.nhan_khung[1], _o_bang(m.so_sanh)),
-                 (m.nhan_khung[2], _o_bang(m.ket_cuc)),
-                 ("Hiệu quả trên kết cục", loi),
-                 ("Nguồn gốc số liệu", TBC.md_nhan_manh(m.goc_so, _thoat_o)),
-                 (TBC.ten_truong("safety"), _o_doan(ch.get("safety"))),
-                 (TBC.ten_truong("monitoring"), _o_doan(ch.get("monitoring"))),
-                 (TBC.ten_truong("vn"), _o_doan(ch.get("vn"))),
-                 ("⚑ " + TBC.TIEU_DE_CHO_BAC_SI, "<br>".join("• " + " ".join(TBC.md_nhan_manh(TBC.hoa_dau(c), _thoat_o) for c in g["noi_dung"])
-                                                            for g in the["cho_bac_si"])),
-                 (TBC.TIEU_DE_DOI_CHIEU, "<br>".join(["**%s** · %s%s — %s" % (g["nhan"], (g["ngay"] + " · ") if g["ngay"] else "", g["truong"],
-                                                                          " ".join(TBC.md_nhan_manh(TBC.hoa_dau(c), _thoat_o) for c in g["noi_dung"]))
-                                                       for g in the["doi_chieu"] if not g.get("da_dat")] + [_o_bang(x) for x in tach_tai_lieu(m)[1]])),
-                 ("Loại bằng chứng", loai_bang_chung(m.thiet_ke)),
-                 ("Tài liệu tham khảo", _tham_khao(m)),
-                 ("Bản mới hơn của nguồn", "<br>".join(m.ban_moi + m.ban_moi_da_xet)),
-                 ("Đính chính đã công bố", "<br>".join(m.dinh_chinh)),
-                 ("Trích dẫn cần sửa ở dashboard", ("Khác bản ghi PubMed ở: %s." % ", ".join(m.lech_trich_dan)) if m.lech_trich_dan else ""),
-                 ("Tình trạng rút bài của nguồn", tinh_trang_rut(m)),
-                 (NHAN_CUNG_NGUON, _o_cung_nguon(m)),
-                 ("Tài liệu gốc", _tai_lieu(m))]
-    if lien is not None:
-        hang_bang = [(k, t if k in ("Tài liệu gốc", NHAN_CUNG_NGUON) or not co_chu(t) else lien(t, m, k == "Tài liệu tham khảo")) for k, t in hang_bang]
-    L += ["| Khuyến cáo | **%s** |" % (_o_bang(m.tieu_de) or "Không có tiêu đề"), "|---|---|"]
-    L += ["| %s | %s |" % (k, t) for k, t in hang_bang if co_chu(t)]
-    return L + [""]
+    huong_dan = _la_huong_dan(m)
+    # (1) khuyến cáo và mức, đọc trong một hơi
+    nhom_bc, bc = NHOM_BANG_CHUNG.get(_loai_thiet_ke(m.thiet_ke), "Khác"), loai_bang_chung(m.thiet_ke)
+    muc_do = TBO.cap_ngan([(NHAN_DEC, DEC.get(m.dec, _o_bang(m.dec))), (NHAN_GRADE, GRADE.get(m.grade, _o_bang(m.grade)) + dau_hang(m)),
+                           ("Loại bằng chứng", nhom_bc)])
+    luu_y = " ".join(TBO.cac_dong(_o_doan(ch.get("flag"))))
+    # (2) đem dùng: cho ai, làm gì, được gì, hại gì, theo dõi gì
+    dung = [("Đối tượng áp dụng" if huong_dan else "Đối tượng nghiên cứu", _o_bang(m.quan_the)),
+            (TBC.ten_truong("action"), _o_doan(ch.get("action")) or ho["action"] or "Chưa ghi nội dung thực hành cụ thể."),
+            ("Hiệu quả trên kết cục", loi),
+            (TBC.ten_truong("safety"), _o_doan(ch.get("safety"))),
+            (TBC.ten_truong("monitoring"), _o_doan(ch.get("monitoring"))),
+            (TBC.ten_truong("vn"), _o_doan(ch.get("vn"))),
+            ("⚑ " + TBC.TIEU_DE_CHO_BAC_SI, "<br>".join("• " + " ".join(TBC.md_nhan_manh(TBC.hoa_dau(c), _thoat_o) for c in g["noi_dung"])
+                                                       for g in the["cho_bac_si"]))]
+    # (3) vì sao tin được đến mức đó
+    can_cu = [("Thiết kế của nguồn", bc if bc != nhom_bc else ""),
+              (m.nhan_khung[0], _o_bang(m.can_thiep)),
+              (m.nhan_khung[1], _o_bang(m.so_sanh)),
+              (m.nhan_khung[2], _o_bang(m.ket_cuc)),
+              ("Cơ sở của khuyến cáo", cm[:1].upper() + cm[1:]),
+              (NHAN_CAN_CU, _o_doan(ch.get("gradeSource"))),
+              (TBC.ten_truong("gradeBy"), _o_doan(ch.get("gradeBy")) or ho["gradeBy"] or ("Dashboard chưa ghi ai phân hạng." if m.grade in CO_HANG else "")),
+              ("Thẩm định phương pháp", m.tham_dinh),
+              ("Mức đọc nguồn", MUC_DOC.get(m.muc_doc, "Dashboard chưa khai đã đọc toàn văn hay chỉ tóm tắt")
+               + (("<br>" + CAU_LECH_MUC_DOC) if lech_muc_doc(m.muc_doc, m.can_cu) else "")),
+              ("Nguồn gốc số liệu", TBC.md_nhan_manh(m.goc_so, _thoat_o)),
+              (TBC.TIEU_DE_DOI_CHIEU, "<br>".join(["**%s** · %s%s — %s" % (g["nhan"], (g["ngay"] + " · ") if g["ngay"] else "", g["truong"],
+                                                                       " ".join(TBC.md_nhan_manh(TBC.hoa_dau(c), _thoat_o) for c in g["noi_dung"]))
+                                                    for g in the["doi_chieu"] if not g.get("da_dat")] + [_o_bang(x) for x in tach_tai_lieu(m)[1]]))]
+    # (4) tài liệu
+    tai_lieu = [("Tài liệu tham khảo", _tham_khao(m)),
+                ("Bản mới hơn của nguồn", "<br>".join(m.ban_moi + m.ban_moi_da_xet)),
+                ("Đính chính đã công bố", "<br>".join(m.dinh_chinh)),
+                ("Trích dẫn cần sửa ở dashboard", ("Khác bản ghi PubMed ở: %s." % ", ".join(m.lech_trich_dan)) if m.lech_trich_dan else ""),
+                ("Tình trạng rút bài của nguồn", tinh_trang_rut(m)),
+                (NHAN_CUNG_NGUON, _o_cung_nguon(m)),
+                ("Tài liệu gốc", _tai_lieu(m))]
+
+    def dong(k: str, t: str) -> list:
+        if not co_chu(t):
+            return []
+        if lien is not None and k not in ("Tài liệu gốc", NHAN_CUNG_NGUON):
+            t = lien(t, m, k == "Tài liệu tham khảo")
+        return TBO.dong_nhan(k, t)
+    # mã → câu khuyến cáo → khung cảnh báo nguồn (đã rút, quan ngại, có bản mới) → mức: người đọc gặp cảnh báo TRƯỚC chữ «Áp dụng ngay»
+    L[2:2] = ["**%s**" % (TBO.bo_thoat_o(_o_bang(m.tieu_de)).replace("**", "") or "Không có tiêu đề"), ""]
+    L += [muc_do, ""]
+    if luu_y:
+        L += ["**Lưu ý:** %s" % (lien(luu_y, m, False) if lien is not None else luu_y), ""]
+    for ten, hang in zip(LOP_KHUYEN_CAO, (dung, can_cu, tai_lieu)):
+        ds = [y for k, t in hang for y in dong(k, t)]
+        if ds:
+            L += ["**%s**" % ten, ""] + ds + [""]
+    return L
+
+
+LOP_KHUYEN_CAO = ("Áp dụng tại phòng khám", "Căn cứ và thẩm định", "Tài liệu")      # nhãn ba lớp dưới dòng quyết định và mức chắc chắn
 
 
 def _nhan_ban(slug: str) -> str:
@@ -1553,21 +1595,19 @@ def trang(v: VanDe, ten_trang: str, ten_kt: str = "", ten_de_xuat: str = "", ten
             L += ["- " + lien(TBC.md_nhan_manh(TBC.hoa_dau(c), _o)) for c in b["cau"]]
             L.append("")
     # 3 — thông tin chung
-    L += ["## " + MUC[2], "", "| Mục | Nội dung |", "|---|---|"]
-    L.append("| Chuyên khoa | %s |" % (_o_bang(v.chuyen_khoa) + (("<br>Cũng liên quan: %s" % ", ".join(_o_bang(x) for x in v.ck_phu))
-                                                                  if v.ck_phu else "")))
-    L.append("| Câu hỏi lâm sàng | %s |" % (_o_doan([_o(v.cau_hoi)]) if _o(v.cau_hoi) else "Dashboard chưa ghi câu hỏi"))
+    L += ["## " + MUC[2], ""]
+    L += TBO.dong_nhan("Câu hỏi lâm sàng", _o_doan([_o(v.cau_hoi)]) if _o(v.cau_hoi) else "Dashboard chưa ghi câu hỏi")
     pico_ten = {"P": "Đối tượng (P)", "I": "Can thiệp (I)", "C": "So sánh (C)", "O": "Kết cục (O)"}
     for k, t in v.pico:
         if t:
-            L.append("| %s | %s |" % (pico_ten.get(k, _o_bang(k)), _o_doan([_o(t)])))
-    L.append("| Số khuyến cáo | %d — %s |" % (len(v.muc), _chu_quyet_dinh(v)))
-    L.append("| Cập nhật lần cuối | %s |" % (ngay_vn(v.cap_nhat) or "Dashboard chưa ghi"))
+            L += TBO.dong_nhan(pico_ten.get(k, _o_bang(k)), _o_doan([_o(t)]))
+    L += TBO.dong_nhan("Chuyên khoa", _o_bang(v.chuyen_khoa) + ((" (cũng liên quan: %s)" % ", ".join(_o_bang(x) for x in v.ck_phu)) if v.ck_phu else ""))
+    L += TBO.dong_nhan("Số khuyến cáo", "%d — %s" % (len(v.muc), _chu_quyet_dinh(v)))
+    L += TBO.dong_nhan("Cập nhật lần cuối", ngay_vn(v.cap_nhat) or "Dashboard chưa ghi")
     if doi:
-        L.append("| Danh mục nguồn đổi lần gần nhất | %s. Các bản sau ngày đó giữ nguyên danh mục nguồn; không suy ra được là đã tìm lại "
-                 "hay chưa |" % doi)
-    L.append("| Hồ sơ chứng cứ đầy đủ | [[%s\\|Mở hồ sơ chứng cứ đầy đủ của dashboard]] |" % v.slug)
-    L.append("")
+        L += TBO.dong_nhan("Danh mục nguồn đổi lần gần nhất", "%s. Các bản sau ngày đó giữ nguyên danh mục nguồn; không suy ra được là đã tìm lại "
+                           "hay chưa" % doi)
+    L += TBO.dong_nhan("Hồ sơ chứng cứ đầy đủ", "[[%s|Mở hồ sơ chứng cứ đầy đủ của dashboard]]" % v.slug) + [""]
     # 4 — độ mạnh của chứng cứ
     L += ["## " + MUC[3], ""] + (_khong_khung(v.do_manh, v, bo=("note",)) or
                                  ["**Chưa đo được:** phần đo độ mạnh chứng cứ không nạp được ở lượt này. Đọc mức chắc chắn của từng khuyến cáo ở mục 5.", ""])
@@ -1575,17 +1615,20 @@ def trang(v: VanDe, ten_trang: str, ten_kt: str = "", ten_de_xuat: str = "", ten
     L += ["## " + MUC[4], "",
           "Mã là mã khuyến cáo của dashboard; kết luận ở mục 2 dẫn chiếu theo mã này. Bấm mã để xem chi tiết từng khuyến cáo: "
           "thực hành tại phòng khám, quyết định, mức chắc chắn của bằng chứng, hiệu quả và tác hại trên người bệnh, tài liệu tham "
-          "khảo.", "",
-          "| Mã | Khuyến cáo | %s | %s | Loại bằng chứng |" % (NHAN_DEC, NHAN_GRADE), "|---|---|---|---|---|"]
-    xep = [m for dec in THU_TU_DEC for m in v.muc if m.dec == dec] + [m for m in v.muc if m.dec not in THU_TU_DEC]
-    for m in xep:
-        L.append("| %s | %s%s | %s | %s | %s |" % (lien_md(ma_hien(m), neo(tieu_de_the(m))), _o_bang(m.tieu_de) or "(không tiêu đề)",
+          "khảo.", ""]
+    dec_truoc = None
+    for m in [m for dec in THU_TU_DEC for m in v.muc if m.dec == dec] + [m for m in v.muc if m.dec not in THU_TU_DEC]:
+        if m.dec != dec_truoc:             # mỗi quyết định một bảng: cột «Quyết định» lặp một chữ ở mọi hàng thì đưa lên tên bảng
+            L += ([""] if dec_truoc is not None else []) + ["*%s: %s*" % (NHAN_DEC, DEC.get(m.dec, _o_bang(m.dec))), "",
+                                                            "| Mã | Khuyến cáo | %s | Loại bằng chứng |" % NHAN_GRADE, "|---|---|---|---|"]
+            dec_truoc = m.dec
+        L.append("| %s | %s%s | %s | %s |" % (lien_md(ma_hien(m), neo(tieu_de_the(m))), _o_bang(m.tieu_de) or "(không tiêu đề)",
                                                   " — **nguồn đã rút**" if m.rut == "da-rut" else
                                                   (" — **nguồn có quan ngại**" if m.rut == "quan-ngai" else
                                                    (" — *nguồn rút và đăng lại bản sửa*" if m.rut == "rut-va-thay" else
                                                     (" — *cờ rút bài đã được xem xét*" if m.rut == "rut-da-xem-xet" else
                                                      (" — *nguồn đã có bản mới hơn*" if m.ban_moi else "")))),
-                                                  DEC.get(m.dec, _o_bang(m.dec)), GRADE.get(m.grade, _o_bang(m.grade)) + dau_hang(m),
+                                                  GRADE.get(m.grade, _o_bang(m.grade)) + dau_hang(m),
                                                   NHOM_BANG_CHUNG.get(_loai_thiet_ke(m.thiet_ke), "Khác")))
     L.append("")
     dung = "".join(dau_hang(m) for m in v.muc)
@@ -1607,9 +1650,7 @@ def trang(v: VanDe, ten_trang: str, ten_kt: str = "", ten_de_xuat: str = "", ten
     L += ["## " + MUC[5], ""]
     hang = [x for muc_do in (DUT, CHO) for k, *_ in KHAU[:5] for x in dut.get(k, []) if x[0] == muc_do]
     if hang:
-        L += ["| Còn thiếu gì | Khi dùng trang này nên làm gì |", "|---|---|"]
-        L += ["| %s | %s |" % (lien_o(_o_bang(x[1])), _o_bang(x[3])) for x in hang]
-        L.append("")
+        L += TBO.bang_hoac_the(["Còn thiếu gì", "Khi dùng trang này nên làm gì"], [[lien_o(_o_bang(x[1])), _o_bang(x[3])] for x in hang])
     else:
         L += ["Không thấy chỗ thiếu nào trong những điều hệ kiểm được. Điều đó không có nghĩa là chứng cứ hoàn hảo.", ""]
     if d["chua_kiem_rut"]:
@@ -1633,11 +1674,10 @@ def trang(v: VanDe, ten_trang: str, ten_kt: str = "", ten_de_xuat: str = "", ten
                      "[[%s#%s|%s]]" % (t, MUC[7], t) for t in v.trang_dieu_tri)) if v.trang_dieu_tri else ""))
         L.append("")
     else:
-        L += ["| Khía cạnh | Nội dung |", "|---|---|"]
         nhan = dict(ETD)
         for k, t in v.etd:
             gt = STRENGTH.get(t, t) if k == "strength" else t
-            L.append("| %s | %s |" % (nhan.get(k, k), _o_bang(gt) if k == "strength" else lien_o(_o_doan([_o(gt)]))))
+            L += TBO.dong_nhan(nhan.get(k, k), _o_bang(gt) if k == "strength" else lien_o(_o_doan([_o(gt)])))
         L.append("")
     L += ["## Xem thêm", ""]
     L.append("- [[%s|Hồ sơ chứng cứ đầy đủ]]: từng nguồn, bảng chi tiết, thay đổi so với bản trước." % v.slug)
@@ -1686,8 +1726,7 @@ def khoa_van(s: str) -> str:
     return "".join(c for c in t if not unicodedata.combining(c))
 
 
-COT_TRANG_DAU = (("Vấn đề lâm sàng", "Tên vấn đề; bấm để mở."),
-                 ("Việc nên làm đầu tiên", "Dòng đầu của danh sách việc nên làm trong hồ sơ, chép nguyên văn; các việc còn lại ở mục 1 của trang."),
+COT_TRANG_DAU = (("Việc nên làm đầu tiên", "Dòng đầu của danh sách việc nên làm trong hồ sơ, chép nguyên văn; các việc còn lại ở mục 1 của trang."),
                  ("Dựa vào chứng cứ thế nào", "Độ chắc chắn của những khuyến cáo ghi «Áp dụng ngay», và số chỗ chứng cứ còn chưa chắc."),
                  ("Cập nhật", "Ngày cập nhật của bản hiện hành."))
 
@@ -1741,31 +1780,30 @@ def phan_tra_nhanh(van_de: list, ten: dict, ten_the: dict | None = None) -> list
 
 
 def phan_van_de(van_de: list, ten: dict) -> list[str]:
-    """Phần «Vấn đề lâm sàng theo chuyên khoa» của trang đầu: bảng «Cách đọc» trước, rồi mỗi chuyên khoa một bảng; MỌI ô ghi bằng
+    """Phần «Vấn đề lâm sàng theo chuyên khoa» của trang đầu: cách đọc trước, rồi mỗi vấn đề một thẻ; mọi ý ghi bằng
     lời (bác sĩ 05/12/2026: «áp dụng ghi như vậy sao hiểu; đứt ở gì, chờ gì, câu hỏi gì»; 22/12/2026: số đếm «rất mù mờ»)."""
     nhom = nhom_chuyen_khoa(van_de, ten)
     L = ["## " + TIEU_DE_VAN_DE, "",
          "Chuyên khoa theo cây nhóm EndNote của bác sĩ; trong mỗi chuyên khoa, vấn đề xếp theo vần. Bấm tên vấn đề để mở.", "",
          "**Chuyên khoa:** " + " · ".join((lien_md(ck, neo(ck)) if RE_TIEU_DE_AN_TOAN.fullmatch(ck) else _o(ck))
                                           + " (%d)" % len(ds) for ck, ds in nhom), "",
-         "**Cách đọc bảng**", "", "| Cột | Ý nghĩa |", "|---|---|"]
-    L += ["| %s | %s |" % (c, y) for c, y in COT_TRANG_DAU]
-    L.append("")
+         "**Mỗi vấn đề ghi ba điều**", ""]
+    L += [d for c, y in COT_TRANG_DAU for d in TBO.dong_nhan(c, y)] + [""]
     chua_nap = sum(1 for v in van_de if v.the_so_cai == 0)
     if chua_nap:
         L += ["Công cụ tra điểm khám chưa có bản hiện hành của %d vấn đề (chờ bác sĩ duyệt nạp sổ cái, Cổng B): với các vấn đề đó, đọc "
               "trang ở đây thay cho câu trả lời của công cụ." % chua_nap, ""]
-    dau_bang = "| " + " | ".join(c for c, _ in COT_TRANG_DAU) + " |"
-    ke = "|" + "---|" * len(COT_TRANG_DAU)
     for ck, ds in nhom:
-        L += ["### %s" % ck, "", "%d vấn đề." % len(ds), "", dau_bang, ke]
+        L += ["### %s" % ck, "", "%d vấn đề." % len(ds), ""]
         for v in ds:
-            phu = ("<br>*Cũng liên quan: %s*" % ", ".join(v.ck_phu)) if v.ck_phu else ""
-            L.append("| [[%s]]%s | %s | %s | %s |" % (ten[v.slug], phu, _o_bang(v.nen_lam[0]) if v.nen_lam else "Hồ sơ chưa ghi việc nên làm",
-                                                  o_dua_vao(v), ngay_vn(v.cap_nhat) or "Chưa ghi"))
+            viec, dua, ngay = (c for c, _ in COT_TRANG_DAU)
+            L += TBO.the("[[%s]]" % ten[v.slug], [
+                (viec, _o_bang(v.nen_lam[0]) if v.nen_lam else "Hồ sơ chưa ghi việc nên làm"),
+                (dua, " ".join(TBO.cac_dong(o_dua_vao(v)))),
+                (ngay, (ngay_vn(v.cap_nhat) or "Chưa ghi") + (" · *Cũng liên quan: %s*" % ", ".join(v.ck_phu) if v.ck_phu else ""))])
         khac = sorted((v for v in van_de if ck in v.ck_phu and v.chuyen_khoa != ck), key=lambda v: khoa_van(ten[v.slug]))
         if khac:
-            L += ["", "Xem thêm ở chuyên khoa khác: " + " · ".join("[[%s]]" % ten[v.slug] for v in khac)]
+            L += ["Xem thêm ở chuyên khoa khác: " + " · ".join("[[%s]]" % ten[v.slug] for v in khac)]
         L.append("")
     return L
 

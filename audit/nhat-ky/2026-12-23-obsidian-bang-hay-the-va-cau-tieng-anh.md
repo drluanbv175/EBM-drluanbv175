@@ -1,0 +1,35 @@
+# 23/12/2026 — Vault Obsidian nhét câu dài vào bảng; câu tiếng Anh nằm lẫn trong thẻ khuyến cáo
+
+Bác sĩ gửi ảnh một bảng bảy cột, mỗi cột vài chữ: «Trình bày trong Obsidian không phù hợp chút nào;Hãy kiểm tra toàn diện đảm bảo cách
+trình bày phù hợp nhất,khoa học nhất». Sau đó gửi ảnh một thẻ khuyến cáo có câu «We recommend the use of pirfenidone…»: «Trình bày lỗi ngôn ngữ».
+
+## 1. Bảng dùng sai chỗ
+
+**Hiện tượng.** Đo trong Obsidian 1.15.1, khổ đọc 700 px: 4.931 bảng nhét câu dài vào cột hẹp. Trang «Chuyên khoa · Hô hấp» có 38 trên 55 bảng
+như vậy, hàng cao tới 35 dòng. Bảng 125 câu hỏi ở trang «Khoảng trống» rộng 1.057 px. Mỗi khuyến cáo ở trang vấn đề là một bảng hai cột khoảng 20 hàng.
+
+**Nguyên nhân.** Bộ sinh chọn bảng vì dữ liệu có nhiều trường, không vì người đọc cần so theo cột. Các chốt cũ kiểm số cột và chữ cắt giữa từ,
+không chốt nào đo chiều cao hàng ở khổ đọc thật.
+
+**Đã sửa.** `tools/obsidian_trinh_bay.py` là nơi duy nhất quyết định bảng hay thẻ. Bảng chỉ cho dữ liệu ngắn so được theo cột; chữ đọc thành câu
+thành thẻ, tên đứng trước, mỗi ý một dòng có nhãn. Một khuyến cáo đi theo lớp như GRADE và MAGICapp, cảnh báo nguồn rút đứng ngay dưới tên. Cửa ra ở cuối
+`dung_ban_sao` đổi mọi bảng còn quá khổ thành thẻ, giữ nguyên từng chữ và từng liên kết, nên bộ sinh viết sau này không lách được.
+
+**Phép ước tính so với Obsidian thật** (182 bảng): đúng 167 (92 xấu, 75 tốt), báo thừa 14, bỏ sót 1.
+
+## 2. Câu tiếng Anh trong ô người khám đọc
+
+**Nguyên nhân.** Chữ nằm ở DATA của dashboard: khi trích khuyến cáo, câu gốc được chép thẳng vào `effectText` và `gradeSource`. Đổi khuôn trang không chữa được.
+Cổng liêm chính đọc nguồn và mức, không đọc ngôn ngữ.
+
+**Đã sửa ở nguồn.** Dịch 385 chỗ ở 82 dashboard hiện hành. Số liệu, chiều, độ mạnh và mức chứng cứ giữ nguyên: so số từng câu, so kết luận «khuyến cáo mạnh»
+bằng hàm của cổng, so từng trường DATA trước và sau, chạy cổng hai bản cho kết quả y hệt. Câu gốc lưu ở `meta.nhatKyBienSoan`.
+Hai câu ở hai dashboard đã có thẻ trong sổ cái chưa đổi: sửa đè tệp cũ làm lượt nạp nối tiếp so ba bên thành xung đột, nên hai câu đó vào bản mang ngày mới.
+
+## Bài học
+
+- Ảnh bác sĩ gửi kèm chữ «lỗi» chưa đủ để biết lỗi gì: lượt đầu đọc ảnh thứ hai thành lỗi khuôn bảng, trong khi lỗi là ngôn ngữ.
+- Câu đã dịch thì không còn là «nguyên văn»; đổi nhãn cùng lúc với đổi chữ.
+- Lần đo đầu tìm đoạn tiếng Anh theo một danh sách từ và bỏ sót 7 dashboard; phép nhận theo cấu trúc câu (động từ hoặc đại từ của câu, kèm từ nối) mới tìm đủ.
+
+Chốt: BH197 · `tools/test_obsidian_bang_hay_the_20261223.py` · luật ở tầng 2 §6.7.

@@ -21,9 +21,31 @@ Ranh giới (giữ 8 ranh giới của vault, §6.5):
 """
 from __future__ import annotations
 
+import importlib.util
 import re
+import sys
 import unicodedata
 from dataclasses import dataclass
+from pathlib import Path
+
+
+def _nap_trinh_bay():
+    """Khuôn trình bày dùng chung của vault (bảng hay thẻ) nằm cạnh tệp này; đã nạp thì dùng lại."""
+    ten = "obsidian_trinh_bay"
+    if ten in sys.modules:
+        return sys.modules[ten]
+    spec = importlib.util.spec_from_file_location(ten, Path(__file__).with_name(ten + ".py"))
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[ten] = mod
+    try:
+        spec.loader.exec_module(mod)
+    except Exception:
+        sys.modules.pop(ten, None)
+        raise
+    return mod
+
+
+TBO = _nap_trinh_bay()
 
 PMID_NGUONG = "21839614"        # GRADE guidelines 6 — imprecision: «an RR of under 0.75 or over 1.25 as a rough guide»
 PMID_GRADE = "21208779"         # GRADE guidelines 3 — rating the quality of evidence
@@ -642,11 +664,18 @@ HANG_BANG = ("Câu hỏi lâm sàng", "Đã biết", "Vì sao chưa chắc", "X�
 
 
 def o_bang(d: DienGiai) -> tuple:
-    """Bốn ô của mọi BẢNG khoảng trống (trang chuyên khoa, trang tổng, trang đề xuất) — cùng một cách nói ở mọi nơi."""
+    """Bốn ý của mọi câu hỏi chưa chắc (trang chuyên khoa, trang tổng, trang đề xuất) — cùng một cách nói ở mọi nơi."""
     cot3 = d.vi_sao[0] if d.vi_sao else "—"
     if d.nhom == "khong_loi":
         cot3 = "Đã nghiên cứu, không thấy lợi ích hoặc có hại. " + cot3
     return md(d.cau_hoi), md(o_da_biet(d)), md(cot3), md(o_xu_tri(d))
+
+
+def the_cau_hoi(d: DienGiai, chan: str, so: int | None = None) -> list:
+    """Một câu hỏi chưa chắc thành một THẺ (23/12/2026, bác sĩ gửi ảnh bảng bảy cột không đọc được): câu hỏi đứng trước, rồi đã biết gì, vì sao
+    chưa chắc, lúc này xử trí ra sao; `chan` = dòng cuối (chủ đề, nguồn). Bốn ý này là lập luận đọc từ trên xuống, không phải số liệu để so cột."""
+    o = o_bang(d)
+    return TBO.the(o[0], [*zip(HANG_BANG[1:], o[1:]), ("", chan)], so=so)
 
 
 CACH_DOC = ("*Cách đọc khoảng tin cậy: kết quả thật nhiều khả năng nằm trong khoảng đó. Khoảng còn chứa mức «không khác» thì chưa kết luận "
