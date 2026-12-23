@@ -53,8 +53,10 @@ RANH GIỚI — đọc kỹ trước khi sửa (đây là chỗ công cụ này 
   6. KHÔNG mất dữ liệu của bác sĩ: chỉ ghi đè/xoá tệp CÓ TRONG manifest và còn nguyên băm; tệp bị sửa tay được sao lưu sang
      `_ban-sua-tay/` (đuôi `.bak`, Obsidian không đánh chỉ mục) rồi mới ghi đè; tệp lạ trùng tên KHÔNG bị đụng; thư mục
      `Ghi chú của tôi/` không bao giờ bị ghi/xoá; van an toàn: số chủ đề xuất giảm quá nửa ⇒ không xoá (nghi mất đồng bộ).
-     Tệp hệ đã sinh (có trong manifest) mà nay VẮNG trên đĩa = bác sĩ hoặc OneDrive đã dời/xoá ⇒ KHÔNG tự tạo lại (21/12/2026:
-     tạo lại đúng đường dẫn vừa xoá làm OneDrive coi là tệp «tái chế», sinh hai mục trùng tên và tự ngắt); `--tao-lai-tep-vang`.
+     Tệp hệ đã sinh (có trong manifest) mà nay VẮNG trên đĩa = bác sĩ hoặc OneDrive đã dời/xoá ⇒ KHÔNG tự tạo lại (21/12/2026);
+     muốn có lại thì `--tao-lai-tep-vang`.
+     TÊN TỆP (23/12/2026): hai tệp mới mang cặp tên mà OneDrive trên Mac nhầm là một làm nó ngừng đồng bộ (`ten_tep_onedrive.py`) ⇒ tên
+     trang và thẻ mới được tách khi đặt; tên nào còn nhầm thì mỗi lượt chỉ tạo một tệp (`cho_tach`).
      Bản ghi BÓNG ngoài OneDrive (21/12/2026): vault nằm trong cây đồng bộ thì manifest được chép thêm ra `~/.ebm-obsidian-bong/`;
      OneDrive lùi `.ebm-manifest.json` về bản cũ (reset 20/12/2026) ⇒ gộp lại bản ghi bóng mới hơn, nên tệp hệ vắng vẫn là «vắng»
      (không tạo lại hàng loạt) và tệp hệ còn trên đĩa không thành «tệp lạ». Tệp hệ VỪA XOÁ (mồ côi, ghi ngày ở `da_xoa`) mà trong
@@ -327,6 +329,8 @@ try:
     TI = nap_module(Path(__file__).with_name("obsidian_tien_ich.py"), "obsidian_tien_ich")
 except Exception:  # noqa: BLE001
     TI = None
+# Tên tệp mà OneDrive trên Mac nhầm là một (23/12/2026): hai tệp MỚI mang cặp tên đó làm nó tự ngắt (`tools/ten_tep_onedrive.py`).
+TTO = nap_module(Path(__file__).with_name("ten_tep_onedrive.py"), "ten_tep_onedrive")
 TEP_TEN_GOI = Path(__file__).resolve().parents[1] / "sync" / (TI.TEN_TEP_TEN_GOI if TI is not None else "ten-goi-van-de.json")
 
 # Bản đồ kết nối chứng cứ (20/12/2026, bác sĩ: «…xây dựng bản đồ kết nối chứng cứ đã hoàn thiện và thể hiện được tính tư duy logic và
@@ -496,7 +500,7 @@ def doi_ten_thu_muc(vault: Path, mf: dict, ap_dung: bool) -> tuple[dict, list[tu
             if rel.startswith(cu + "/"):
                 rel_moi = moi + rel[len(cu):]
                 # Tệp VẪN nằm sau tên cũ (liên kết tượng trưng…) mà tên mới chưa có ⇒ hệ chưa từng ghi ở tên mới và cũng chưa ai
-                # xoá nó ⇒ KHÔNG phải «tệp vắng» (21/12/2026): bỏ khoá để lượt này ghi mới ở tên mới — đường dẫn mới, không «tái chế».
+                # xoá nó ⇒ KHÔNG phải «tệp vắng» (21/12/2026): bỏ khoá để lượt này ghi mới ở tên mới.
                 giu = (vault / rel_moi).exists() or not (vault / rel).exists()
                 rel = rel_moi
                 break
@@ -3116,9 +3120,15 @@ def ban_do_lien(van_de: list, ten: dict, chu_de=(), hub=None, ten_map: dict | No
                         ho_so={h.pmid: ten_map[k] for k, h in (hub or {}).items() if h.pmid and k in (ten_map or {})})
 
 
-def ten_the_kham(van_de: list, ten: dict) -> dict:
-    """{mã hồ sơ: tên thẻ khám nhanh}; lớp thẻ tắt ⇒ {}."""
-    return {v.slug: TK.ten_the(ten[v.slug]) for v in van_de if TK.co_the(v, VD)} if TK is not None else {}
+def ten_the_kham(van_de: list, ten: dict, ten_co=()) -> dict:
+    """{mã hồ sơ: tên thẻ khám nhanh}; lớp thẻ tắt ⇒ {}. `ten_co`: tên thẻ đang có trong vault (giữ nguyên); thẻ còn lại mà OneDrive trên Mac
+    nhầm với một thẻ khác thì tách tên."""
+    return TTO.tach_ten({v.slug: TK.ten_the(ten[v.slug]) for v in van_de if TK.co_the(v, VD)}, ten_co) if TK is not None else {}
+
+
+def ten_co_trong(tep_co, thu_muc: str) -> set:
+    """Tên (bỏ đuôi) của các tệp nằm ngay trong `thu_muc`, lấy từ tập đường dẫn tương đối `tep_co`."""
+    return {Path(r).stem for r in tep_co if r.rpartition("/")[0] == thu_muc}
 
 
 def tep_the_kham(van_de: list, ten: dict, ten_the: dict, bd=None) -> dict[str, str]:
@@ -3256,7 +3266,8 @@ def dung_ban_sao(cac_chu_de: list[ChuDe], khong: list[dict], nguon_rut: NguonRut
                  anh_doi_chieu: dict | None = None, viec_cho: tuple | None = None,
                  ung_vien: dict | None = None, chuyen_khoa: tuple | None = None,
                  dong_chay: tuple | None = None, xung_dot: list | None = None,
-                 co_quet_xung_dot: bool = False, vong: dict | None = None, nguon=None, ten_goi: dict | None = None) -> dict[str, str]:
+                 co_quet_xung_dot: bool = False, vong: dict | None = None, nguon=None, ten_goi: dict | None = None,
+                 tep_co=frozenset()) -> dict[str, str]:
     """TOÀN BỘ nội dung vault: {đường dẫn tương đối: văn bản}. Hàm thuần — cùng đầu vào cho cùng đầu ra.
     `de_tai`: lớp nghiên cứu đã đo (None = không đo được/không có); `de_tai_cu`: phần `de_tai` của manifest lần trước,
     chỉ để giữ liên kết NGƯỢC ở hồ sơ nguồn khi lượt này không đo được lớp nghiên cứu. `kho_tom_tat`: kho bản tóm tắt tiếng Việt
@@ -3274,7 +3285,9 @@ def dung_ban_sao(cac_chu_de: list[ChuDe], khong: list[dict], nguon_rut: NguonRut
     dấu ảnh chụp vào mọi trang của họ khoảng trống; đối chiếu (`so_khoang_trong.kiem_trang`) do `_chay_chinh` làm trên văn bản cuối
     cùng (sau bộ quét PII).
     `nguon` (22/12/2026): lớp nguồn (`NG.nap`) — trích dẫn PubMed, bản mới hơn, đính chính, sổ đã xét; None ⇒ các trang không có phần đó.
-    `ten_goi` (23/12/2026): {mã hồ sơ bỏ ngày: (tên khác…)} — bí danh của trang vấn đề và thẻ khám."""
+    `ten_goi` (23/12/2026): {mã hồ sơ bỏ ngày: (tên khác…)} — bí danh của trang vấn đề và thẻ khám.
+    `tep_co` (23/12/2026): đường dẫn tương đối các tệp hệ ĐANG có trong vault (`tep_he_dang_co`) — trang và thẻ đó giữ nguyên tên, chỉ trang và
+    thẻ mới bị tách tên khi OneDrive trên Mac nhầm nó với một tên khác."""
     ra: dict[str, str] = {}
     cac_chu_de = dien_pmid_tu_doi(bo_nhan_don_vi_vault(cac_chu_de, kho_tom_tat), nguon.kho if nguon is not None else None)
     nguon_rut = gop_rut_pubmed(nguon_rut, nguon)
@@ -3339,10 +3352,10 @@ def dung_ban_sao(cac_chu_de: list[ChuDe], khong: list[dict], nguon_rut: NguonRut
         da_dung = ({Path(k).stem for k in ra} | {TEN_TRANG_DAU[:-3]} | set(TEN_CHI_MUC_CO_DINH) | set(ten_map.values())
                    | {cd.slug for cd in cac_chu_de}
                    | ({KN.TEN_TRANG, KN.TEN_KIEM} if KN is not None else set()))
-        vd_ten = VD.dat_ten(vd_ds, da_dung)
+        vd_ten = VD.dat_ten(vd_ds, da_dung, ten_co_trong(tep_co, VD.THU_MUC))
         co_kn = KN is not None and kt is not None
         bd = ban_do_lien(vd_ds, vd_ten, (cd.slug for cd in cac_chu_de), hub, ten_map)
-        vd_the = ten_the_kham(vd_ds, vd_ten)
+        vd_the = ten_the_kham(vd_ds, vd_ten, ten_co_trong(tep_co, TK.THU_MUC) if TK is not None else ())
         ra.update(tep_van_de(vd_ds, vd_ten, mo_hinh_ck, co_lap_luan=co_kn, bd=bd, ten_the=vd_the))
         ra.update(tep_the_kham(vd_ds, vd_ten, vd_the, bd))
         van_de = (vd_ds, vd_ten)
@@ -3517,11 +3530,13 @@ def doc_manifest(vault: Path) -> dict:
 # Đo thật: hàng tải lên của OneDrive đứng từ 06:15 ngày 20/12/2026; một phiên khác reset OneDrive lúc 09:45 ⇒ `.ebm-manifest.json`
 # trong vault lùi về bản trên máy chủ (cũ hơn), trong khi tệp nội dung 09:38 được chép trả từ bản sao lưu lúc 17:01 (không kèm
 # manifest). Hệ quả: (1) tệp hệ còn trên đĩa mà manifest không có ⇒ «tệp lạ», hệ không bao giờ ghi đè ⇒ «Bản đồ kết nối chứng cứ»
-# đứng yên ở dữ liệu 20/12, `--kiem` báo cũ mãi; (2) tệp hệ vắng mà manifest không có ⇒ bị coi là MỚI và tạo lại cùng tên — đúng
-# điều kiện `HandleRecycledFile` ⇒ `FoundSameNamesUnderFolder` ⇒ OneDrive tự ngắt (176 sơ đồ lập luận, 21/12/2026). Bản ghi bóng
-# nằm ngoài OneDrive nên không bị lùi theo.
+# đứng yên ở dữ liệu 20/12, `--kiem` báo cũ mãi; (2) tệp hệ vắng mà manifest không có ⇒ bị coi là MỚI và tạo lại, trái với việc bác sĩ
+# đã dời nó đi. Bản ghi bóng nằm ngoài OneDrive nên không bị lùi theo.
+# ĐÍNH CHÍNH 23/12/2026: tạo lại tệp vừa xoá KHÔNG phải nguyên nhân làm OneDrive tự ngắt (nhánh `HandleRecycledFile` chỉ là tệp OneDrive
+# chưa có trong CSDL). Nguyên nhân là hai tên tiếng Việt khác nhau mà macOS không xếp được thứ tự: `tools/ten_tep_onedrive.py`.
 TEN_THU_MUC_BONG = ".ebm-obsidian-bong"
-HAN_THUNG_RAC_NGAY = 30   # Thùng rác OneDrive cá nhân tự xoá mục sau 30 ngày; trong hạn đó tạo lại cùng tên là điều kiện «tái chế»
+CHO_TACH_GIO = 6          # tệp mới có tên OneDrive nhầm với tệp khác: chờ chừng này giờ cho tệp trước lên xong rồi mới tạo
+HAN_THUNG_RAC_NGAY = 30   # Thùng rác OneDrive cá nhân tự xoá mục sau 30 ngày; trong hạn đó không tạo lại đúng đường dẫn hệ vừa xoá
 
 
 def duong_manifest_bong(vault: Path, home: Path | None = None) -> Path | None:
@@ -3690,8 +3705,7 @@ def don_thu_muc_rong(vault: Path, da_xoa: list[Path]) -> int:
     """Xoá thư mục cha của CHÍNH các tệp lượt này vừa xoá khi nó đã RỖNG HẲN, đi ngược lên tới (không gồm) gốc vault. Trả số thư mục
     đã xoá. `os.rmdir` tự từ chối thư mục còn bất kỳ tệp nào (kể cả tệp ẩn, ghi chú của bác sĩ) ⇒ không bao giờ xoá nội dung.
 
-    Vì sao (20/12/2026): bộ sinh trước đây chỉ xoá tệp, để lại thư mục rỗng. Khi lớp bản đồ kết nối bỏ thư mục «Lập luận theo vấn
-    đề» (OneDrive kẹt `FoundSameNamesUnderFolder` ở đó), thư mục rỗng còn lại vẫn mang trạng thái hỏng trong hàng chờ OneDrive."""
+    Vì sao (20/12/2026): bộ sinh trước đây chỉ xoá tệp, để lại thư mục rỗng."""
     goc = vault.resolve()
     so = 0
     for cha in sorted({d.parent for d in da_xoa}, key=lambda x: len(x.parts), reverse=True):
@@ -3723,26 +3737,79 @@ def nhom_theo_thu_muc(ds: list, toi_da: int = 4) -> str:
     return chu + (" · … và %d thư mục nữa" % (len(cap) - toi_da) if len(cap) > toi_da else "")
 
 
+def tep_he_dang_co(vault: Path, mf: dict) -> frozenset:
+    """Đường dẫn tương đối các tệp hệ đã ghi (manifest) mà CÒN trên đĩa. Tệp bị dời đi không tính: hộp thoại của OneDrive bảo người dùng
+    «rename or move one of the files», nên tệp đã dời phải được sinh lại bằng tên khác, không phải tên cũ."""
+    return frozenset(r for r in (mf.get("tep") or {}) if (vault / r).exists())
+
+
+def xep_cho_tach(vault: Path, se_tao: list, cho_cu: dict, bay_gio: dt.datetime) -> dict:
+    """{đường dẫn: giờ bắt đầu chờ (ISO)} — các tệp CHƯA được tạo ở lượt này vì OneDrive trên Mac nhầm tên của nó với một tệp khác cùng thư
+    mục (23/12/2026). Hai tệp như vậy cùng được thêm trong một mẻ làm OneDrive tự ngắt ⇒ mỗi lượt chỉ tạo một; tệp kia chờ
+    `CHO_TACH_GIO` giờ cho tệp trước lên xong. Tên trang và thẻ đã tách từ khâu đặt tên; đây là lưới đỡ cho mọi tên khác."""
+    theo_thu_muc: dict = {}
+    for rel in se_tao:
+        cha, _, ten = rel.rpartition("/")
+        theo_thu_muc.setdefault(cha, []).append(ten)
+    ra: dict = {}
+    for cha, moi in sorted(theo_thu_muc.items()):
+        try:
+            dang_co = [p.name for p in (vault / cha).iterdir()]
+        except OSError:
+            dang_co = []
+        nham: dict = {}
+        for a, b, _ in TTO.cap_de_nham(moi + dang_co):
+            nham.setdefault(a, set()).add(b)
+            nham.setdefault(b, set()).add(a)
+        co, tao = {unicodedata.normalize("NFC", t) for t in dang_co}, set()
+        for ten in sorted(moi):
+            doi_thu = nham.get(unicodedata.normalize("NFC", ten), set())
+            if not doi_thu:
+                continue
+            rel = (cha + "/" if cha else "") + ten
+            tu = _doc_gio(cho_cu.get(rel)) or bay_gio
+            if doi_thu & tao or (doi_thu & co and bay_gio - tu < dt.timedelta(hours=CHO_TACH_GIO)):
+                ra[rel] = tu.replace(microsecond=0).isoformat()
+            else:
+                tao.add(unicodedata.normalize("NFC", ten))
+    return ra
+
+
+def _doc_gio(s) -> dt.datetime | None:
+    try:
+        return dt.datetime.fromisoformat(s).replace(tzinfo=None)
+    except (TypeError, ValueError):
+        return None
+
+
 def ghi_ban_sao(vault: Path, ban_moi: dict[str, str], manifest_cu: dict, ap_dung: bool, cho_phep_giam: bool,
-                dau_thoi_gian: str, tao_lai_vang: bool = False, hom_nay: dt.date | None = None) -> dict:
+                dau_thoi_gian: str, tao_lai_vang: bool = False, hom_nay: dt.date | None = None,
+                bay_gio: dt.datetime | None = None, tranh_nham_ten: bool | None = None) -> dict:
     """Ghi/cập nhật/xoá theo manifest. Trả thống kê. KHÔNG bao giờ đụng tệp không thuộc manifest.
 
     Tệp VẮNG (21/12/2026): có trong manifest (hệ đã ghi) mà nay không còn trên đĩa ⇒ bác sĩ hoặc OneDrive đã dời/xoá. KHÔNG tạo lại
-    (trừ khi `tao_lai_vang`), giữ băm cũ trong manifest để hệ vẫn nhận là tệp của mình khi nó được đặt lại. Đo thật: bác sĩ dời
-    «01 Chỉ mục/Sơ đồ lập luận» ra iCloud, lượt nền tạo lại 176 tệp y hệt ⇒ OneDrive xử lý cả 176 qua `HandleRecycledFile`, hai
-    `FileAddition` cùng tên ⇒ `FoundSameNamesUnderFolder` ⇒ `disconnectDrive`, ứng dụng tự tắt (`audit/nhat-ky/2026-12-21-onedrive-tep-tai-che-so-do-lap-luan.md`).
+    (trừ khi `tao_lai_vang`), giữ băm cũ trong manifest để hệ vẫn nhận là tệp của mình khi nó được đặt lại. Ca thật: bác sĩ dời
+    «01 Chỉ mục/Sơ đồ lập luận» ra iCloud, lượt nền tạo lại cả 176 tệp trái ý bác sĩ (`audit/nhat-ky/2026-12-21-onedrive-tep-tai-che-so-do-lap-luan.md`,
+    phần nguyên nhân OneDrive đính chính ở `2026-12-23-onedrive-so-ten-tieng-viet-nham.md`).
 
     Băm KHÁC đã biết (`_bang_khac`, từ bản ghi bóng): tệp trên đĩa khớp MỘT bản ghi bất kỳ của hệ ⇒ vẫn là tệp hệ chưa sửa (không
     sao lưu `.bak` vô ích sau khi OneDrive lùi manifest). Tệp hệ VỪA XOÁ (`da_xoa`, 21/12/2026): lượt ghi thật xoá tệp mồ côi nào thì
     ghi ngày + băm; trong HAN_THUNG_RAC_NGAY ngày mà bộ sinh cần lại đúng đường dẫn đó ⇒ CHƯA tạo lại (`cho_thung_rac`), trừ khi
-    `tao_lai_vang`; quá hạn ⇒ tạo như tệp mới; OneDrive khôi phục đúng bản đã xoá (khớp băm) ⇒ nhận là tệp hệ."""
-    hom_nay = hom_nay or dt.date.today()
+    `tao_lai_vang`; quá hạn ⇒ tạo như tệp mới; OneDrive khôi phục đúng bản đã xoá (khớp băm) ⇒ nhận là tệp hệ.
+
+    `tranh_nham_ten` (23/12/2026; None ⇒ bật khi vault nằm trong cây đồng bộ): tệp mới có tên OneDrive trên Mac nhầm với một tệp cùng thư
+    mục thì chờ lượt sau (`xep_cho_tach`, ghi ở `cho_tach`)."""
+    bay_gio = (bay_gio or dt.datetime.now()).replace(tzinfo=None)
+    hom_nay = hom_nay or bay_gio.date()
     tep_cu: dict = dict(manifest_cu.get("tep") or {})
     khac: dict = manifest_cu.get("_bang_khac") or {}
     da_xoa_cu = _doc_da_xoa(manifest_cu.get("da_xoa"), hom_nay)
     kq = {"moi": 0, "doi": 0, "giu": 0, "sua_tay_da_luu": 0, "tep_la_bo_qua": [], "xoa": 0, "xoa_bi_chan": 0, "xoa_thu_muc": 0,
-          "loi": [], "vang": [], "tao_lai": [], "cho_thung_rac": [], "da_xoa": {}}
+          "loi": [], "vang": [], "tao_lai": [], "cho_thung_rac": [], "da_xoa": {}, "cho_tach": {}}
     tep_moi: dict = {}
+    if vault_dung_chung(vault) if tranh_nham_ten is None else tranh_nham_ten:
+        se_tao = [r for r in ban_moi if (tao_lai_vang or (r not in tep_cu and r not in da_xoa_cu)) and not _trong_vault(vault, r).exists()]
+        kq["cho_tach"] = xep_cho_tach(vault, se_tao, manifest_cu.get("cho_tach") or {}, bay_gio) if se_tao else {}
 
     def cua_he(rel: str, bam: str) -> bool:
         return bam == tep_cu.get(rel) or bam in (khac.get(rel) or ())
@@ -3776,6 +3843,10 @@ def ghi_ban_sao(vault: Path, ban_moi: dict[str, str], manifest_cu: dict, ap_dung
             continue
         elif rel in da_xoa_cu and not tao_lai_vang:
             kq["cho_thung_rac"].append(rel)              # hệ vừa xoá < 30 ngày: Thùng rác OneDrive còn bản cũ ⇒ chưa tạo lại
+            continue
+        elif rel in kq["cho_tach"]:                      # tên OneDrive nhầm với tệp cùng thư mục: chờ lượt sau
+            if rel in tep_cu:
+                tep_moi[rel] = tep_cu[rel]
             continue
         else:
             if rel in tep_cu or rel in da_xoa_cu:
@@ -4129,6 +4200,11 @@ def da_cu(vault: Path, goc: Path, bay_gio: dt.datetime) -> tuple[bool, str]:
     # Tệp LẠ đã ghi nhận (`la`) và tệp hệ vừa xoá còn trong hạn chờ Thùng rác (`da_xoa`): bộ ghi không tạo chúng nên chạy lại không đổi được
     # gì — không tính là cũ (giác quan hòm việc báo tệp lạ; tệp chờ hết hạn thì tự được tính là thiếu).
     la = {r for r in (mf.get("la") or []) if isinstance(r, str)} | set(_doc_da_xoa(mf.get("da_xoa"), bay_gio.date()))
+    cho_tach = mf.get("cho_tach") if isinstance(mf.get("cho_tach"), dict) else {}
+    for r, tu in sorted(cho_tach.items()):
+        if (_doc_gio(tu) or dt.datetime.min) + dt.timedelta(hours=CHO_TACH_GIO) <= bay_gio.replace(tzinfo=None):
+            return True, "tệp chờ tạo vì trùng tên theo cách OneDrive so đã đủ %d giờ (%s)" % (CHO_TACH_GIO, r)
+    la |= set(cho_tach)
     tep_mf = dict(mf.get("tep") or {})
     for r in la:
         tep_mf.setdefault(r, "")
@@ -4418,6 +4494,7 @@ def _chay_chinh(a, bay_gio: dt.datetime | None = None, ham_cong=chay_cong) -> in
         ban_moi = dung_ban_sao(duoc, khong, nguon_rut, hom_nay, de_tai, mf.get("de_tai"), kho_tom_tat=kho_tt, anh_doi_chieu=anh_dc,
                                viec_cho=viec_cho, ung_vien=ung_vien, chuyen_khoa=(cay_ck, phieu_ck), dong_chay=dong_chay,
                                xung_dot=xung_dot, co_quet_xung_dot=MC is not None, vong=vong, nguon=lop_nguon,
+                               tep_co=tep_he_dang_co(vault, mf),
                                ten_goi=TI.doc_ten_goi(chu_ten_goi) if TI is not None else None)
         htd = chuan_bi_hop_thu(goc)          # I2+I3: None khi cờ hòm thư Claude Duet TẮT
         if htd is not None:
@@ -4449,7 +4526,7 @@ def _chay_chinh(a, bay_gio: dt.datetime | None = None, ham_cong=chay_cong) -> in
         dem_tt = dem_tom_tat(ban_moi)
         so_giu_nc = _giu_lop_nghien_cuu(vault, mf, ban_moi) if (NC is not None and de_tai is None) else 0
         kq = ghi_ban_sao(vault, ban_moi, mf, a.ap_dung, a.chap_nhan_giam, bay_gio.strftime("%Y%m%d-%H%M%S"),
-                         tao_lai_vang=bool(getattr(a, "tao_lai_tep_vang", False)), hom_nay=bay_gio.date())
+                         tao_lai_vang=bool(getattr(a, "tao_lai_tep_vang", False)), hom_nay=bay_gio.date(), bay_gio=bay_gio)
         if a.ap_dung:
             doi_ch, an_cu = (dam_bao_loai_tru(vault, TI.bo_loc_ban_cu(THU_MUC_CHU_DE, slug_ban_cu(duoc, chuoi_phien_ban(duoc))), bool(mf.get("an_ban_cu")))
                              if TI is not None else ([], bool(mf.get("an_ban_cu"))))
@@ -4466,6 +4543,8 @@ def _chay_chinh(a, bay_gio: dt.datetime | None = None, ham_cong=chay_cong) -> in
                 manifest["vang"] = sorted(kq["vang"])        # không dấu thời gian ⇒ chạy lại không đổi manifest (KN-11)
             if kq["da_xoa"]:
                 manifest["da_xoa"] = kq["da_xoa"]            # ngày XOÁ (không phải ngày chạy) ⇒ chạy lại vẫn không đổi
+            if kq["cho_tach"]:
+                manifest["cho_tach"] = kq["cho_tach"]        # giờ BẮT ĐẦU chờ, không phải giờ chạy
             if kq["tep_la_bo_qua"]:
                 manifest["la"] = sorted(kq["tep_la_bo_qua"])  # cho giác quan hòm việc thấy tệp lạ (lượt nền in vào hư không)
             if NC is not None and de_tai is not None:
@@ -4534,7 +4613,8 @@ def _chay_chinh(a, bay_gio: dt.datetime | None = None, ham_cong=chay_cong) -> in
               else "mới %d · đổi %d · giữ %d · xoá %d" % (kq["moi"], kq["doi"], kq["giu"], kq["xoa"])
                  + (" · dọn %d thư mục rỗng" % kq["xoa_thu_muc"] if kq.get("xoa_thu_muc") else "")
                  + (" · vắng %d (không tạo lại)" % len(kq["vang"]) if kq.get("vang") else "")
-                 + (" · chờ thùng rác %d" % len(kq["cho_thung_rac"]) if kq.get("cho_thung_rac") else ""))
+                 + (" · chờ thùng rác %d" % len(kq["cho_thung_rac"]) if kq.get("cho_thung_rac") else "")
+                 + (" · chờ tách tên %d" % len(kq["cho_tach"]) if kq.get("cho_tach") else ""))
     noi("Obsidian %s: %d chủ đề xuất · %d không xuất · %d hồ sơ nguồn · %s" % (
         tieu, len(duoc), len(khong), sum(1 for k in ban_moi if k.startswith(THU_MUC_BANG_CHUNG + "/")), so_tep))
     if doi_ten:
@@ -4643,12 +4723,15 @@ def _chay_chinh(a, bay_gio: dt.datetime | None = None, ham_cong=chay_cong) -> in
             "lưu bằng --nhan-tu-manifest <tệp>; ghi chú của bác sĩ thì đổi tên" % (
                 len(kq["tep_la_bo_qua"]), ", ".join(kq["tep_la_bo_qua"][:3])))
     if kq["cho_thung_rac"]:
-        noi("  ⏳ %d tệp hệ đã xoá trong %d ngày qua nay cần lại — CHƯA tạo lại (Thùng rác OneDrive còn bản cũ; tạo lại cùng tên có "
-            "thể làm OneDrive tự ngắt), tự tạo khi quá hạn hoặc chạy với --tao-lai-tep-vang: %s" % (
+        noi("  ⏳ %d tệp hệ đã xoá trong %d ngày qua nay cần lại — CHƯA tạo lại (Thùng rác OneDrive còn bản cũ), "
+            "tự tạo khi quá hạn hoặc chạy với --tao-lai-tep-vang: %s" % (
                 len(kq["cho_thung_rac"]), HAN_THUNG_RAC_NGAY, nhom_theo_thu_muc(kq["cho_thung_rac"])))
+    if kq["cho_tach"]:
+        noi("  ⏳ %d tệp mới CHƯA tạo: OneDrive trên Mac nhầm tên của nó với một tệp cùng thư mục và sẽ ngừng đồng bộ nếu hai tệp cùng "
+            "lên một lúc — tự tạo sau %d giờ: %s" % (len(kq["cho_tach"]), CHO_TACH_GIO, ", ".join(sorted(kq["cho_tach"])[:3])))
     if kq["vang"]:
         noi("  ⏸ %d tệp hệ đã sinh nay VẮNG trong vault (bác sĩ hoặc OneDrive đã dời/xoá) — KHÔNG tự tạo lại: %s. Muốn có lại thì "
-            "chạy với --tao-lai-tep-vang (OneDrive còn giữ bản đã xoá trong Thùng rác thì tạo lại cùng tên có thể làm nó tự ngắt)"
+            "chạy với --tao-lai-tep-vang"
             % (len(kq["vang"]), nhom_theo_thu_muc(kq["vang"])))
     if kq["tao_lai"]:
         noi("  ↻ %d tệp vắng đã được TẠO LẠI theo --tao-lai-tep-vang: %s — theo dõi OneDrive vài phút" % (

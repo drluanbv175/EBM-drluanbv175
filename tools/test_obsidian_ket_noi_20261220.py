@@ -529,7 +529,7 @@ def test_ten_so_do_khac_ten_van_de_va_trong_tran_byte():
     cũ, 20/12/2026) — và tên tệp không vượt 255 byte kể cả khi tên vấn đề dài toàn ký tự tiếng Việt 3 byte."""
     assert K.duong_lap_luan("01 Chỉ mục", "Tiên lượng suy tim") == "01 Chỉ mục/%s/Tiên lượng suy tim · sơ đồ.canvas" % K.THU_MUC_LAP_LUAN
     assert K.ten_so_do("Tiên lượng suy tim") != "Tiên lượng suy tim"
-    # Không gian tên đã bỏ (OneDrive kẹt `FoundSameNamesUnderFolder` ở đó, 20/12/2026) — không được dùng lại.
+    # Tên thư mục đã bỏ 20/12/2026: đổi lại là thêm mới hàng loạt sơ đồ trong OneDrive.
     assert K.THU_MUC_LAP_LUAN not in ("Lập luận theo vấn đề", "Lập luận") and K.DUOI_SO_DO.strip() not in ("", "— lập luận")
     assert not set("()[]|#") & set(K.DUOI_SO_DO + K.THU_MUC_LAP_LUAN), "ngoặc/ký tự đặc biệt gãy liên kết Markdown và nhãn Mermaid"
     dai = "Ước lượng " + "ửễ" * 60

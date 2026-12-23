@@ -39,16 +39,10 @@ from dataclasses import dataclass
 TEN_TRANG = "Bản đồ kết nối chứng cứ"          # 01 Chỉ mục/<TEN_TRANG>.md + .canvas
 TEN_KIEM = "Kiểm tra logic chứng cứ"           # 01 Chỉ mục/<TEN_KIEM>.md
 THU_MUC_LAP_LUAN = "Sơ đồ lập luận"            # 01 Chỉ mục/<THU_MUC_LAP_LUAN>/<tên vấn đề> · sơ đồ.canvas
-# Thư mục và đuôi tên sơ đồ là KHÔNG GIAN TÊN MỚI, chưa từng dùng (bác sĩ 20/12/2026: «Do việc lập bản đồ kết nối chứng cứ với các
-# file đặt tên làm đồng bộ bị lỗi, chỉnh sửa lại vấn đề đó và đồng bộ lại sẽ được»). Nhật ký OneDrive (SyncEngine-*.odl, giải mã
-# bằng general.keystore cục bộ) ghi `FoundSameNamesUnderFolder` → `disconnectDrive` ở MỌI lượt khởi động, luôn trong thư mục cũ
-# «Lập luận theo vấn đề» (hai `FileAddition` cho cùng một đường dẫn), CẢ trước lẫn sau khi đổi đuôi « — lập luận» ⇒ lỗi bám THƯ
-# MỤC, không bám đuôi tên. Không dùng lại «Lập luận theo vấn đề», « — lập luận», hay «<tên vấn đề>.canvas» trơn (tên bản dựng tay
-# cũ còn treo trong dbfs.db). Đuôi không có ngoặc: «(» «)» gãy liên kết Markdown và bị chốt nhãn Mermaid cấm.
-# ĐÍNH CHÍNH 21/12/2026: lỗi KHÔNG bám thư mục — 21/12 nó tái phát y hệt ở «Sơ đồ lập luận». Cơ chế đo được: tệp bị XOÁ (bác sĩ dời
-# ra iCloud, bộ sinh dọn mồ côi khi đổi tên) rồi được TẠO LẠI đúng đường dẫn ⇒ OneDrive đi nhánh `HandleRecycledFile` ⇒ hai
-# `FileAddition` cùng tên. Sửa ở `xuat_obsidian.ghi_ban_sao`: tệp vắng không tự tạo lại. KHÔNG đổi tên thư mục/đuôi lần nữa — đổi tên
-# là xoá + tạo hàng loạt, chính là điều kiện gây lỗi (audit/nhat-ky/2026-12-21-onedrive-tep-tai-che-so-do-lap-luan.md).
+# Tên sơ đồ theo TÊN TRANG VẤN ĐỀ. Nguyên nhân thật của lỗi «A File Can't Be Synced» (23/12/2026, bác hai chẩn đoán 20 và 21/12): macOS
+# không xếp được thứ tự một số cặp tên tiếng Việt khác nhau («… Người loãng xương…» và «… Người lớn…») nên OneDrive coi là trùng tên khi hai
+# tệp cùng được thêm mới; tên trang vấn đề đã tách bằng `tools/ten_tep_onedrive.py`. KHÔNG đổi tên thư mục hay đuôi: đổi tên là thêm mới hàng
+# loạt, mọi cặp dễ nhầm sẽ cùng lên một mẻ. Đuôi không có ngoặc: «(» «)» gãy liên kết Markdown và bị chốt nhãn Mermaid cấm.
 DUOI_SO_DO = " · sơ đồ"
 PHIEN_BAN = 3                 # đổi bố cục canvas ⇒ tăng số này (manifest `ket_noi.phien_ban`): lượt nền tự dựng lại, chỉ tệp đổi nội dung mới ghi
 TRAN_BYTE_TEN = 240           # tên tệp tối đa 255 byte (APFS/NTFS/OneDrive); chừa lề

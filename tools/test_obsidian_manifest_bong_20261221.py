@@ -11,6 +11,9 @@ chế, tệp hệ VẮNG mà manifest đã lùi mất khoá thì bị coi là M�
 
 Dữ liệu giả hoàn toàn, không mạng; bản ghi bóng đặt vào thư mục tạm qua `EBM_OBSIDIAN_BONG` (không bao giờ ghi vào thư mục nhà thật).
 Chạy: ~/.ebm-venv/bin/python -B -m pytest -p no:cacheprovider tools/test_obsidian_manifest_bong_20261221.py
+
+ĐÍNH CHÍNH 23/12/2026: tạo lại tệp vừa xoá không phải nguyên nhân làm OneDrive tự ngắt; nguyên nhân là hai tên tiếng Việt mà macOS không
+xếp được thứ tự (`tools/ten_tep_onedrive.py`). Luật kiểm ở tệp này vẫn giữ vì tôn trọng việc bác sĩ đã dời hoặc xoá tệp.
 """
 from __future__ import annotations
 
