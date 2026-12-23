@@ -627,6 +627,18 @@ _RE_TRUOC_PHOI = re.compile(r"trước phơi nhiễm|truoc phoi nhiem|\bPrEP\b",
 _RE_SAU_PHOI = re.compile(r"(?:sau|vừa) (?:khi )?phơi nhiễm|(?:sau|vua) (?:khi )?phoi nhiem|\bPEP\b", re.I)
 
 
+# Từ ghép dán liền để so: in ra thì tách lại. Thêm từ dán mới ở `_BUNG` phải thêm ở đây (chốt `test_moi_tu_dan_lien_co_cach_in`).
+_TU_DAN = {"vắcxin": "vắc-xin", "đathuốc": "đa thuốc", "đabệnh": "đa bệnh", "cáchhồi": "cách hồi", "lipoproteina": "lipoprotein(a)", "huyếtápthấp": "huyết áp thấp", "tăngcânlại": "tăng cân lại"}
+
+
+def chu_nguoi_hoi(cau_hoi: str, k: int) -> dict[str, str]:
+    """Dạng dùng để so (dấu thanh dồn về cuối: «đaí») → chữ như người hỏi gõ («đái»). Dòng «khớp theo» là chữ bác sĩ đọc, không in dạng nội bộ."""
+    ra: dict[str, str] = {}
+    for tu in _RE_TU.findall(unicodedata.normalize("NFC", cau_hoi)) + _RE_TU.findall(_thay_viet(cau_hoi)):
+        ra.setdefault(_hai_dang(tu)[k], _TU_DAN.get(tu.lower(), tu))
+    return ra
+
+
 def nguoc_phoi_nhiem(cau_hoi: str, tieu_de: str) -> bool:
     """Hỏi thuốc uống trước phơi nhiễm mà thẻ chỉ nói về sau phơi nhiễm, hoặc ngược lại."""
     hoi, the_ = ((bool(_RE_TRUOC_PHOI.search(x)), bool(_RE_SAU_PHOI.search(x))) for x in (unicodedata.normalize("NFC", cau_hoi), unicodedata.normalize("NFC", tieu_de)))
@@ -650,6 +662,7 @@ def xep(cau_hoi: str, cards: list[dict], ung_vien: list[int], giu_het: bool = Fa
     cm = _chi_muc(cards, d)
     k = d
     nang = {x[k]: cm.nang(x[k], d) for x in pt["nd"]}
+    chu = chu_nguoi_hoi(cau_hoi, k)
     tong = sum(nang.values()) or 1.0
     hiem = {x for x in nang if cm.df_the[d].get(x, 0) <= 0.03 * len(cards)}
     kem = [(a[k], b[k]) for a, b in pt["kem"]]
@@ -786,7 +799,7 @@ def xep(cau_hoi: str, cards: list[dict], ung_vien: list[int], giu_het: bool = Fa
             # Mức lạc đề của một thẻ khác ý: thiếu từ hay từ ghép bị tách rời · từ ghép không nguyên ở tiêu đề · điều được hỏi chỉ nhắc ở cuối tiêu đề.
             lac = (not du or bool(roi), not all(cp in cap_td or cp in cap_ten for cp in ghep), not rieng and dau_the > 8)
             xet.append((dung, diem, str(c.get("date_added") or ""), i, {"_dung_y": dung, "_diem_y": round(Y, 2), "_chu_de_rieng": rieng, "_chu_de_so": chu_de_so,
-                                                                          "_tu": sorted(x for x, v in phu.items() if v > 0)}, o_tieu_de, lac))
+                                                                          "_tu": [chu.get(x, x) for x, v in phu.items() if v > 0]}, o_tieu_de, lac))
     xet.sort(key=lambda x: x[2], reverse=True)
     # Trong các thẻ khác ý, thẻ nói về ĐÚNG THỨ được hỏi đứng trước, rồi mới tới điểm: «sốt xuất huyết khi nào nhập viện» không được đưa lên đầu một thẻ viêm mạch
     # có nhắc sốt và xuất huyết, dù thẻ ấy nói về nhập viện.

@@ -5,6 +5,7 @@
 Đo khi thử nạp 55 bảng chưa từng vào sổ trên bản sao: «sai mà không nói» từ 0 lên 9 trên 280 câu. Cần bác sĩ kiểm chứng."""
 from __future__ import annotations
 
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -139,6 +140,28 @@ class HoiAnUong(unittest.TestCase):
         self.assertLess(yd.diem_y(self.BUA, {"an"}), yd.NGUONG_Y)
         self.assertEqual(1.0, yd.diem_y(self.AN, {"an"}))
 
+
+class DongKhopTheo(unittest.TestCase):
+    """Dòng «khớp theo» in chữ người hỏi gõ, không in dạng nội bộ dồn dấu về cuối («thaó, đaí, đương̀»)."""
+
+    def test_khop_theo_la_chu_nguoi_hoi_go(self):
+        kho = DEM + [HoiAnUong.AN]
+        for cau, mong in (("ăn uống cho người đái tháo đường", ["đái", "tháo", "đường"]), ("an uong cho nguoi dai thao duong", ["dai", "thao", "duong"]),
+                          ("ăn uống cho người ĐTĐ", ["đái", "tháo", "đường"])):
+            self.assertEqual(mong, tk.tra_chi_tiet(cau, kho)[0][0]["_khop"], cau)
+
+    def test_tu_cua_bo_khop_cu_cung_in_co_dau(self):
+        the_ = the("COPD_HIT", "Bệnh phổi tắc nghẽn mạn tính ở người lớn", "Bộ ba thuốc hít giảm tử vong ở người hay có đợt cấp", "Dùng bộ ba thuốc hít khi còn đợt cấp", "apply")
+        cau = "bộ ba thuốc hít giảm tử vong"
+        khop = tk.tra_chi_tiet(cau, DEM + [the_])[0][0]["_khop"]
+        self.assertIn("hít", khop)
+        self.assertLessEqual(set(khop), set(cau.split()))
+
+    def test_moi_tu_dan_lien_co_cach_in(self):
+        self.assertEqual("đa thuốc", yd.chu_nguoi_hoi("người cao tuổi đa thuốc", 1)[yd.tach("đa thuốc")[0][1]])
+        dan = {w for _m, thay in yd._BUNG for w in thay.split() if not w.isascii() and len(re.findall("[aeiouy]+", yd._gap(w))) >= 2}  # một âm tiết tiếng Việt chỉ có một cụm nguyên âm
+        self.assertTrue(dan)
+        self.assertLessEqual(dan, set(yd._TU_DAN), "từ dán liền chưa có cách in")
 
 if __name__ == "__main__":
     unittest.main()
