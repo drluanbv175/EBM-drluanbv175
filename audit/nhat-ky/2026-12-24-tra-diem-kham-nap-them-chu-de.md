@@ -10,10 +10,11 @@ phơi nhiễm» ra thẻ SAU phơi nhiễm. Sổ thật chưa đổi.
 2. Chữ quyết định nghĩa lại là chữ quá thường gặp nên bộ khớp bỏ qua: «trước/sau phơi nhiễm», «dự phòng KHÔNG kháng sinh», «KHÔNG đạt mục tiêu».
 3. Tên bảng nhắc một thuốc («semaglutide») làm mọi thẻ của bảng ấy được coi là thẻ về thuốc.
 4. Thẻ gọi tên ceftriaxon không được tính là thẻ về «kháng sinh».
+5. «Phối hợp chế độ ăn và vận động» có ở cuối khuyến cáo của thẻ thuốc, nên «ăn uống cho người đái tháo đường» ra thẻ orforglipron (lỗi có sẵn trên sổ thật).
 
 **Cách vá** (`tools/y_dinh_diem_kham.py`). Trừ điểm thẻ của bảng «Tiên lượng …» khi câu không hỏi tiên lượng, TRỪ thẻ «Áp dụng»: bốn thuốc nền của suy tim nằm ở bảng
 tiên lượng, trừ cả nó thì câu «suy tim … điều trị nền» ra ivabradine. Thêm `nguoc_phoi_nhiem()`; luật cho câu hỏi đích, kháng sinh dự phòng, kháng sinh nào, thuốc gọi đích
-danh; «tăng cân lại» gắn thành một từ ở cả hai phía.
+danh; «tăng cân lại» gắn thành một từ ở cả hai phía. Câu hỏi ăn uống hay tập luyện thì thẻ phải nêu việc ấy ở tiêu đề.
 
 **Hai lần tự làm sai trong lúc vá, ghi lại để khỏi lặp.**
 
@@ -38,6 +39,6 @@ nên trình bác sĩ quyết chứ không tự sửa.
 
 Nhãn bác sĩ duyệt trong `bo-vang.json` giữ nguyên từng chữ. Bộ thẻ đầu do máy soạn đổi mẫu tên dashboard của một câu (thiếu cách viết «ĐTĐ»), lý do ghi ở `sua_nhan`.
 
-**Kiểm hồi quy.** `tools/test_tra_diem_kham_bang_tien_luong_20261224.py` 13 ca; 19 đột biến đều làm chốt đỏ.
+**Kiểm hồi quy.** `tools/test_tra_diem_kham_bang_tien_luong_20261224.py` 15 ca; 23 đột biến đều làm chốt đỏ.
 
 **Bài học.** Bộ câu chấm chỉ bắt được câu nó có. Trước khi nạp một chủ đề, hỏi thêm vài câu phòng khám về chính chủ đề ấy và đọc thẻ đầu bằng mắt.

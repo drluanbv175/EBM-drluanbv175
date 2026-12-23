@@ -122,5 +122,23 @@ class HaiViecTraiChieuVaTenKhac(unittest.TestCase):
         self.assertEqual("VM_CHINH", ma("viêm mũi dị ứng thuốc đầu tay", DEM + [them, chinh])[0])
 
 
+class HoiAnUong(unittest.TestCase):
+    THUOC = the("DTD_THUOC", "Đái tháo đường típ 2 và béo phì", "Orforglipron ATTAIN-2: giảm cân 9,6% ở đái tháo đường típ 2", "Uống mỗi ngày; phối hợp chế độ ăn giảm năng lượng và tăng vận động", "apply")
+    BUA = the("DTD_BUA", "Đái tháo đường típ 2 và béo phì", "Đái tháo đường típ 2: một mũi phối hợp so với nền-bữa ăn cho HbA1c tương đương", "Cân nhắc trước khi tăng mũi tiêm")
+    AN = the("DTD_AN", "Người mắc bệnh mạn hỏi «tôi phải ăn uống thế nào»", "Chất xơ ở người đái tháo đường: ít nhất 14 g cho mỗi 1.000 kcal", "Lấy từ thực phẩm")
+
+    def test_the_thuoc_chi_nhac_che_do_an_o_khuyen_cao_khong_phai_cau_tra_loi(self):
+        for cau in ("ăn uống cho người đái tháo đường", "người đái tháo đường nên ăn gì"):
+            ra = ma(cau, DEM + [self.THUOC, self.BUA, self.AN])
+            self.assertEqual("DTD_AN", ra[0], cau)
+            self.assertNotIn("DTD_THUOC", ra)
+
+    def test_y_an_uong_doi_tieu_de_va_khong_nham_bua_an(self):
+        self.assertLess(yd.diem_y(self.THUOC, {"an"}), yd.NGUONG_Y)
+        self.assertLess(yd.diem_y(self.THUOC, {"tap"}), yd.NGUONG_Y)
+        self.assertLess(yd.diem_y(self.BUA, {"an"}), yd.NGUONG_Y)
+        self.assertEqual(1.0, yd.diem_y(self.AN, {"an"}))
+
+
 if __name__ == "__main__":
     unittest.main()

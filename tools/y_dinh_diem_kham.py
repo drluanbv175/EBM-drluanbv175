@@ -232,7 +232,7 @@ _Y_THE = {
     "ngung": r"giảm liều|giãn liều|ngừng|ngưng (?!thở)|dừng|rút (?:dần|thuốc)|gián đoạn",
     "noi_lai": r"nối lại|dùng lại|uống lại|(?:bắt đầu|khởi động) lại|tái khởi động",
     "tap": r"\btập\b|vận động|thể lực|thể dục|aerobic|kháng lực|phục hồi chức năng|đi bộ",
-    "an": r"chế độ ăn|dinh dưỡng|\băn\b|kiêng|uống (?:đủ |nhiều )?nước|\bmuối\b|\bđạm\b|chất xơ",
+    "an": r"chế độ ăn|dinh dưỡng|(?<!bữa )\băn\b|kiêng|uống (?:đủ |nhiều )?nước|\bmuối\b|\bđạm\b|chất xơ",
     "tien_luong": r"tiên lượng|tỷ lệ|tỉ lệ|dịch tễ|yếu tố nguy cơ|gặp ở|liên quan|\d% (?:có|bị|mắc)|dự báo|thang điểm",
 }
 _RE_Y_THE = {k: re.compile(v, re.I) for k, v in _Y_THE.items()}
@@ -245,6 +245,7 @@ _RE_KET_CUC = re.compile(r"(?:giảm|tăng|nguy cơ|tỷ lệ|tỉ lệ|số l�
 _HO_DIEU_TRI = frozenset({"dieu_tri", "thuoc", "lieu"})
 _RE_DT_CHUNG = re.compile(r"(?<!tâm lý )(?<!trong )(?<!sau )\b(?:điều trị|khởi trị)\b(?! (?:tâm lý|không (?:dùng )?thuốc|bằng (?:tập|phẫu)))", re.I)
 _Y_CHUNG = frozenset({"dieu_tri", "thuoc"})
+_Y_LOI_SONG = frozenset({"an", "tap"})
 _MAY_THO = frozenset({"cpap", "bipap"})     # can thiệp gọi đích danh mà không phải thuốc: «dùng CPAP» hỏi về CPAP, không hỏi thuốc
 _Y_TRUOC_DIEU_TRI = frozenset({"sang_loc", "chan_doan", "tien_luong"})
 # Hỏi «chọn thuốc gì», «đầu tay»: thẻ nêu LỰA CHỌN đứng trước thẻ nói về một thuốc lẻ hay một ngưỡng.
@@ -427,7 +428,8 @@ def diem_y(the: dict, y_hoi: set[str], goi_ten_can_thiep: bool = False) -> float
             # Thẻ mà việc chính là SÀNG LỌC, chẩn đoán… chỉ nhắc «điều trị» ở vế sau không phải câu trả lời cho «điều trị thế nào» («lao tiềm ẩn»: sàng lọc trước thuốc sinh học).
             d = 0.45 if y == "dieu_tri" and chinh <= _Y_TRUOC_DIEU_TRI else 0.75
         elif any(_RE_Y_THE[x].search(rec) for x in ho):
-            d = 0.75 if not vt or y == "lieu" else 0.35      # con số liều nằm ở khuyến cáo là chuyện thường
+            # Con số liều nằm ở khuyến cáo là chuyện thường. Còn «phối hợp chế độ ăn và vận động» có ở cuối mọi khuyến cáo thuốc: hỏi ăn gì thì thẻ phải nêu ở tiêu đề.
+            d = 0.75 if (not vt and y not in _Y_LOI_SONG) or y == "lieu" else 0.35
         else:
             d = 0.0
         if y == "thuoc" and d < 0.55 and _RE_DT_CHUNG.search(tieu_de[:som + 60]):
