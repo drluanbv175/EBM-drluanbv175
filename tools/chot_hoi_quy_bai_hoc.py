@@ -13519,12 +13519,16 @@ def bh186_ban_sao_obsidian_ban_cu_khong_thanh_chu_de_va_khong_lam_ban_vault():
     import ast
     import datetime as dt
     import hashlib
+    import os
     import tempfile
+    from unittest import mock
     tep = REPO / "tools" / "xuat_obsidian.py"
     if not tep.exists():
         return False, "thiếu tools/xuat_obsidian.py"
     m = _nap(tep, "_bh186_xuat")
-    with tempfile.TemporaryDirectory(prefix="bh186-") as tam:
+    # 24/12/2026: tắt lớp tóm tắt trong phép thử. Trước đó nó đọc kho `TomTatChungCu` THẬT cạnh thư viện EndNote, nên chốt đỏ giả mỗi
+    # khi có lượt dựng bản tóm tắt chạy xen giữa hai lượt sinh vault thử.
+    with mock.patch.dict(os.environ, {"EBM_TOM_TAT_THU_MUC": ""}), tempfile.TemporaryDirectory(prefix="bh186-") as tam:
         tam = Path(tam)
         goc, vault = tam / "goc", tam / "vault"
         (goc / "EBM-Dashboards" / "tools").mkdir(parents=True)
