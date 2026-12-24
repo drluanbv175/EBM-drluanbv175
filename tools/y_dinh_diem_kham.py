@@ -203,11 +203,23 @@ _TRUNG_TINH = ("mới chẩn đoán", "mới được chẩn đoán", "đã ch�
 # Nhóm người bệnh nêu trong câu hỏi: (cụm ở câu hỏi, mẫu phải thấy ở thẻ).
 _NHOM = (
     (("người cao tuổi", "cao tuổi", "người già", "người lớn tuổi", "lớn tuổi"), re.compile(r"cao tuổi|người già|lão khoa|suy yếu|frail|[≥>]\s?(?:60|65|70|75|80)|beers", re.I)),
-    (("phụ nữ có thai", "có thai", "mang thai", "thai kỳ"), re.compile(r"\bthai\b(?! ?(?:thuốc|độc))", re.I)),
-    (("cho con bú",), re.compile(r"cho con bú|cho bú|sữa mẹ", re.I)),
+    (("phụ nữ có thai", "có thai", "mang thai", "thai kỳ", "thai phụ", "bà bầu", "có bầu", "mang bầu", "đang bầu"), re.compile(r"\bthai\b(?! ?(?:thuốc|độc))", re.I)),
+    (("cho con bú", "cho bú", "nuôi con bằng sữa mẹ", "nuôi con bú"), re.compile(r"cho con bú|cho bú|sữa mẹ", re.I)),
     (("phụ nữ tuổi sinh đẻ", "tuổi sinh đẻ", "tuổi sinh sản", "khả năng mang thai"), re.compile(r"phụ nữ|sinh đẻ|sinh sản|mang thai|có thai|thai kỳ", re.I)),
     (("trẻ em", "trẻ nhỏ", "nhi khoa", "sơ sinh"), re.compile(r"trẻ|nhi khoa|vị thành niên|sơ sinh", re.I)),
 )
+# Có thai và cho con bú là hai nhóm mà thẻ của người bệnh chung có thể khuyên đúng thứ thuốc bị cấm. Đo 25/12/2026: «thuốc huyết áp khi mang thai» ra thẻ chọn
+# ức chế men chuyển cho người đái tháo đường, không một lời cảnh báo, vì thẻ «có nhắc» thai kỳ — ở đúng câu bị màn hình cắt mất.
+NHOM_CAM_THUOC = {_NHOM[1][1]: "người mang thai", _NHOM[2][1]: "người cho con bú"}
+# Nhắc để LOẠI nhóm ấy ra («trừ… thai kỳ», «ở người không mang thai») hay nhắc việc tránh thai thì không phải viết cho nhóm ấy.
+_LOAI_TRU = r"(?:không|chưa|ngoài|trừ) (?:đang |phải |muốn )?(?:mang thai|có thai|thai kỳ|cho con bú|cho bú)|(?:trừ|ngoại lệ|loại trừ)\b[^.;)]*(?:mang thai|có thai|thai kỳ|cho con bú|cho bú)"
+_RE_LOAI_TRU = re.compile(_LOAI_TRU, re.I)
+# «Chống chỉ định khi mang thai», «không dùng… ở người mang thai» ở tiêu đề là lời cấm trong thẻ của người bệnh chung: có ích để in ra, nhưng thẻ ấy không viết cho người mang thai.
+_RE_NGOAI_NHOM = re.compile(_LOAI_TRU + r"|"
+                            r"(?:chống chỉ định|không (?:dùng|kê|khởi trị))[^.;:)]*(?:mang thai|có thai|thai kỳ|cho con bú|cho bú)|(?:tránh|ngừa|phá|thử) thai|(?:có )?khả năng (?:mang|có) thai|(?:từng|tiền sử)[^.;:]{0,40}thai kỳ|"
+                            r"\bthai (?:guideline|population|adults?|patients?|cohort)", re.I)         # «2024 Thai Guideline» là hướng dẫn của Thái Lan
+# «Tránh thai» và «từng đái tháo đường thai kỳ» không nói gì về người ĐANG mang thai, kể cả khi đứng trong khuyến cáo.
+_RE_KHONG_VE_THAI = re.compile(r"(?:tránh|ngừa|phá|thử) thai|(?:từng|tiền sử)[^.;:]{0,40}thai kỳ", re.I)
 # Người hỏi gọi bệnh bằng xét nghiệm, thuốc hay tên hẹp hơn tên chủ đề: (mẫu ở câu hỏi đã chuẩn hoá, mẫu ở TÊN chủ đề). Thẻ vẫn phải tự nhắc từ được hỏi.
 # Cột cuối: True = xét nghiệm hay thuốc ĐỨNG THAY tên bệnh («LDL mục tiêu» là câu hỏi về lipid máu); False = tên bệnh hẹp hơn, thẻ nên tự ghi ở tiêu đề.
 _TEN_KHAC = tuple((re.compile(a, re.I), re.compile(b, re.I), thay) for a, b, thay in (
@@ -365,7 +377,7 @@ def phan_y(cau_hoi: str) -> dict:
 def cau_noi_dung(cau_hoi: str) -> str:
     """Câu hỏi chỉ còn từ nội dung (đúng chữ người gõ); rỗng khi không có chữ ý định nào để bỏ."""
     pt = phan_y(cau_hoi)
-    if not pt["y"] or not pt["nd"]:
+    if not (pt["y"] or pt["nhom"]) or not pt["nd"]:
         return ""
     k = 1 if pt["co_dau"] else 0
     giu = {x[k] for x in pt["nd"]}
@@ -669,6 +681,52 @@ def nguoc_phoi_nhiem(cau_hoi: str, tieu_de: str) -> bool:
     return hoi[0] != hoi[1] and the_[0] != the_[1] and hoi != the_
 
 
+def nhom_cam_thuoc(cau_hoi: str) -> list[re.Pattern]:
+    """Nhóm «mang thai», «cho con bú» mà câu hỏi nêu; rỗng khi không nêu."""
+    return [m for m in phan_y(cau_hoi)["nhom"] if m in NHOM_CAM_THUOC]
+
+
+def viet_cho_nhom(the: dict, mau: re.Pattern) -> bool:
+    """Thẻ viết RIÊNG cho nhóm: tiêu đề hoặc phần đầu tên bảng gọi tên nhóm. Quần thể chỉ tính khi mở đầu bằng nhóm ấy («Phụ nữ mang thai…»), không tính «kể cả…»."""
+    src = the.get("source") if isinstance(the.get("source"), dict) else {}
+    qt = str((the.get("pico") or {}).get("population") or "") if isinstance(the.get("pico"), dict) else ""
+    # «Phụ nữ có khả năng mang thai: tránh valproat» mở đầu tiêu đề là thẻ cho nhóm này; đứng ở cuối tiêu đề hay ở quần thể thì chỉ là phạm vi áp dụng.
+    td = unicodedata.normalize("NFC", str(the.get("topic") or ""))
+    dau = _TACH_DAU_CHU_DE.split(td, maxsplit=1)[0]
+    td = dau.replace("khả năng", "") + td[len(dau):]
+    cho = (td, _phan_dau_ten(unicodedata.normalize("NFC", str(src.get("title") or ""))), " ".join(unicodedata.normalize("NFC", qt).split()[:6]))
+    return any(mau.search(_RE_NGOAI_NHOM.sub(" ", x)) for x in cho)
+
+
+def tach_cau(s: object) -> list[str]:
+    """Tách câu ở dấu «. ! ?» khi chữ sau viết hoa hoặc là số (kiểm bằng `isupper` để nhận cả «Đ», «Ư»); khoảng trắng gộp về một."""
+    ra: list[str] = []
+    for manh in re.split(r"(?<=[.!?])\s+", re.sub(r"\s+", " ", unicodedata.normalize("NFC", str(s or ""))).strip()):
+        chu = next((x for x in manh if x.isalnum()), "a")
+        if ra and not (chu.isupper() or chu.isdigit()):
+            ra[-1] += " " + manh
+        elif manh:
+            ra.append(manh)
+    return ra
+
+
+def bang_cho_nhom(ten: str, mau: re.Pattern) -> bool:
+    """Bảng soạn RIÊNG cho nhóm («Phụ nữ tuổi sinh đẻ đang mắc bệnh mạn: chuẩn bị gì trước khi có thai…»), khác bảng chỉ kê «thai kỳ» trong danh sách nội dung."""
+    ten = unicodedata.normalize("NFC", ten or "")
+    return bool(re.match(r"\s*(?:phụ nữ|người (?:đang )?(?:mang thai|có thai|cho con bú)|thai (?:phụ|kỳ)|có thai|mang thai)", ten, re.I) and mau.search(_RE_NGOAI_NHOM.sub(" ", ten)))
+
+
+def cau_ve_nhom(the: dict, mau: re.Pattern) -> list[str]:
+    """Những câu trong thẻ (khuyến cáo rồi tới phần thực hành) có nhắc nhóm, nguyên văn, không trùng."""
+    pr = the.get("practice") if isinstance(the.get("practice"), dict) else {}
+    ra: list[str] = []
+    for o in (the.get("recommendation"), pr.get("safety"), pr.get("action"), pr.get("flag"), pr.get("monitoring")):
+        for cau in tach_cau(o):
+            if mau.search(_RE_KHONG_VE_THAI.sub(" ", cau)) and cau not in ra:
+                ra.append(cau)
+    return ra
+
+
 def tu_bang_tien_luong(the: dict) -> bool:
     src = the.get("source") if isinstance(the.get("source"), dict) else {}
     return bool(_RE_TEN_TIEN_LUONG.search(unicodedata.normalize("NFC", str(src.get("title") or ""))))
@@ -725,6 +783,7 @@ def xep(cau_hoi: str, cards: list[dict], ung_vien: list[int], giu_het: bool = Fa
     hoi_han = not hoi_nhip and bool(pt["y"] & _HO_DIEU_TRI) and bool(_RE_HOI_NHIP.search(unicodedata.normalize("NFC", cau_hoi)))
     # Gọi đích danh thuốc thì thẻ về thuốc ấy là câu trả lời — trừ khi người hỏi cần thứ KHÁC với việc dùng nó: thuốc thay thế, con số liều, cách ngừng.
     ten_du_y = pt["y"] <= _Y_CHUNG | {"theo_doi", "tranh", "du_phong"}
+    nhom_cam = [m for m in pt["nhom"] if m in NHOM_CAM_THUOC]
     xet = []
     for ten, ds in cm.theo_ten.items():
         trong_ten, o_dau, so_cap = ten_khop[ten]
@@ -780,7 +839,10 @@ def xep(cau_hoi: str, cards: list[dict], ung_vien: list[int], giu_het: bool = Fa
             if not la_cu and (not du or roi or nguoc_nhom or Y < NGUONG_Y):
                 continue
             rieng = bool(trong_ten) and o_dau
-            nhom_ok = [bool(m.search("%s %s %s" % (tieu_de, qt_the, str(c.get("recommendation") or "")[:400]))) for m in pt["nhom"]]
+            nhom_ok = [bool(m.search("%s %s %s" % (tieu_de, qt_the, str(c.get("recommendation") or "")[:400]))) for m in pt["nhom"] if m not in NHOM_CAM_THUOC]
+            # «Trừ… thai kỳ» là loại nhóm ấy ra, không phải nhắc tới để trả lời cho họ.
+            cho_nhom = [viet_cho_nhom(c, m) for m in nhom_cam]
+            nhom_ok += [ok or any(m.search(_RE_LOAI_TRU.sub(" ", x)) for x in cau_ve_nhom(c, m)) for m, ok in zip(nhom_cam, cho_nhom)]
             tac_hai = bool(_RE_TAC_HAI.search(tieu_de)) and not (ten_thuoc and ten_thuoc <= td)
             # Thẻ có thật sự NÓI VỀ điều được hỏi không: chủ đề của nó, hoặc từ đặc trưng nhất của câu hỏi nằm ở đầu tiêu đề (không phải nhắc thoáng ở cuối).
             bo = len(tach(_RE_DAN_NGUON.match(tieu_de).group(0))) if _RE_DAN_NGUON.match(tieu_de) else 0
@@ -826,7 +888,8 @@ def xep(cau_hoi: str, cards: list[dict], ung_vien: list[int], giu_het: bool = Fa
             phu_tron = dung and set(nang) <= td
             lac = (not du or bool(roi), not all(cp in cap_td or cp in cap_ten for cp in ghep), not rieng and dau_the > 8)
             xet.append((dung, diem, str(c.get("date_added") or ""), i, {"_dung_y": dung, "_diem_y": round(Y, 2), "_chu_de_rieng": rieng, "_chu_de_so": chu_de_so,
-                                                                          "_tu": [chu.get(x, x) for x, v in phu.items() if v > 0]}, o_tieu_de, lac, thieu_tu, phu_tron))
+                                                                          "_tu": [chu.get(x, x) for x, v in phu.items() if v > 0]}, o_tieu_de, lac, thieu_tu, phu_tron,
+                        2 if not all(cho_nhom) else 0 if rieng or all(bang_cho_nhom(ten, m) for m in nhom_cam) else 1))
     xet.sort(key=lambda x: x[2], reverse=True)
     # Trong các thẻ khác ý, thẻ nói về ĐÚNG THỨ được hỏi đứng trước, rồi mới tới điểm: «sốt xuất huyết khi nào nhập viện» không được đưa lên đầu một thẻ viêm mạch
     # có nhắc sốt và xuất huyết, dù thẻ ấy nói về nhập viện.
@@ -834,9 +897,12 @@ def xep(cau_hoi: str, cards: list[dict], ung_vien: list[int], giu_het: bool = Fa
     # Có thẻ đúng ý mà TIÊU ĐỀ chứa đủ mọi từ được hỏi thì thẻ thiếu hẳn một từ phải đứng sau nó: «ra máu âm đạo» từng ra thẻ viêm âm đạo (không có chữ «máu»;
     # chữ «ra» là của «nhận ra») trước thẻ «Ra máu âm đạo sau 12 tháng mất kinh» (đo 24/12/2026).
     co_phu_tron = any(x[8] for x in xet)
-    xet.sort(key=lambda x: (not x[0], not hoi_tre_em and rieng_tre_em(cards[x[3]]), co_phu_tron and x[7], 0 if x[0] else x[6], -x[1]))
+    # Người mang thai, cho con bú: thẻ viết riêng cho họ, thuộc bảng của bệnh được hỏi hay bảng soạn riêng cho họ, đứng trước thẻ của người bệnh chung dù khớp ít chữ hơn.
+    # Thẻ của bệnh KHÁC thì chỉ vượt lên khi không kém xa: «tăng huyết áp thai kỳ» không được ra thẻ hydroxychloroquin của lupus trước thẻ ghi thuốc hạ áp nào bị cấm.
+    cao_nhat = max((x[1] for x in xet if x[0]), default=0.0)
+    xet.sort(key=lambda x: (not x[0], bool(nhom_cam) and (x[9] > 1 or (x[9] == 1 and x[1] < cao_nhat - KEM_XA)), not hoi_tre_em and rieng_tre_em(cards[x[3]]), co_phu_tron and x[7], 0 if x[0] else x[6], -x[1]))
     if xet and xet[0][0] and not giu_het:         # đã có câu trả lời đúng ý: thẻ khác ý hay kém xa thẻ đầu chỉ làm nhiễu ba chỗ hiển thị
-        nguong = xet[0][1] - KEM_XA
+        nguong = (cao_nhat if nhom_cam else xet[0][1]) - KEM_XA
         dau = xet[0][5]
-        xet = [x for x in xet if x[0] and x[1] >= nguong and dau <= x[5]]
+        xet = [x for x in xet if x[0] and ((x[1] >= nguong and dau <= x[5]) or (nhom_cam and x[9] == 0))]
     return [(x[3], x[4]) for x in xet]
