@@ -184,6 +184,32 @@ def test_quet_ledger_hub_khong_hoi_lai_va_khong_de_ban_ghi_da_rut(tmp_path, monk
 
 
 @pytest.mark.parametrize("loai", ["pmid", "doi"])
+@pytest.mark.parametrize("tt,da_rut", [("retracted", True), ("expression_of_concern", False)])
+def test_quet_ledger_hub_quan_ngai_khong_thanh_da_rut(tmp_path, monkeypatch, loai, tt, da_rut):
+    """24/12/2026: bài chỉ mang cảnh báo quan ngại từng bị lượt hub ghi `da_rut` (dính vĩnh viễn, không hỏi lại nữa)."""
+    goc = tmp_path / "goc"
+    (goc / "tools").mkdir(parents=True)
+    shutil.copy(SX_NGUON, goc / "tools" / "so_xac_minh_nguon.py")
+    shutil.copy(BST_NGUON, goc / "tools" / "ban_sao_tran.py")
+    (goc / "EBM_MASTER").mkdir()
+    gt = PMID if loai == "pmid" else DOI
+    (goc / "EBM_MASTER" / "EBM_MASTER.json").write_text(json.dumps({"evidence_cards": [{"source": {loai: gt}}]}),
+                                                        encoding="utf-8")
+    (goc / "EBM-Dashboards").mkdir()
+    so = goc / "EBM-Dashboards" / ".so-xac-minh-nguon.json"
+    so.write_text(json.dumps({"phien_ban": 1, "muc": {}}), encoding="utf-8")
+
+    def _tra(ds):
+        return {d: {"status": tt, "source": "pubmed"} for d in ds}
+    _gia_app_sources(monkeypatch, chain_check=_tra, crossref_check=_tra)
+    sx = _nap("sx_hub_eoc_" + tmp_path.name, goc / "tools" / "so_xac_minh_nguon.py")
+    sx.quet_ledger_hub(1)
+    khoa, bg = next(iter(json.loads(so.read_text(encoding="utf-8"))["muc"].items()))
+    assert bool(bg.get("da_rut")) is da_rut and bool(bg.get("quan_ngai")) is (not da_rut)
+    assert sx._ban_ghi_cong(khoa, bg)["tinh_trang"] == tt
+
+
+@pytest.mark.parametrize("loai", ["pmid", "doi"])
 @pytest.mark.parametrize("tt", ["ok", "expression_of_concern"])
 def test_quet_ledger_hub_cho_ghi_van_chan_khi_ban_ghi_vua_thanh_da_rut(tmp_path, monkeypatch, tt, loai):
     """Lưới ở CHỖ GHI: bản ghi trở thành `da_rut` sau lúc chọn (vd tiến trình khác) — «ok»/EoC vẫn không được ghi đè."""

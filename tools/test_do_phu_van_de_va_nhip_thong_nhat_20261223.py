@@ -71,6 +71,32 @@ def test_endnote_khong_dem_bai_bac_si_da_loai_va_uu_tien_ap_dung():
     assert SD.truc_endnote(nguon, None, set(), "giao dịch treo") == {"tt": "khong_do", "ly_do": "giao dịch treo"}
 
 
+def test_ap_dung_phai_co_pdf_va_ban_tieng_viet():
+    """Bác sĩ 24/12/2026: chứng cứ áp dụng, tin cậy cao nhất, phải có toàn văn PDF và bản tiếng Việt, luôn đồng bộ."""
+    du = {"id": "PMID 1", "dat_sao": True, "toan_van": True, "tom_tat_pdf": ["a.pdf"], "chu_de": ["A.html", "B.html"]}
+    thieu_viet = {**du, "id": "PMID 2", "tom_tat_pdf": [], "chu_de": ["B.html"]}
+    thieu_pdf = {**du, "id": "PMID 3", "toan_van": False, "tom_tat_pdf": [], "chu_de": ["C.html"]}
+    khong_sao = {**du, "id": "PMID 4", "dat_sao": False, "tom_tat_pdf": [], "chu_de": ["D.html"]}
+    anh = {"bang": {"hang": [du, thieu_viet, thieu_pdf, khong_sao]}}
+    tb = SD.ap_dung_theo_bang(anh, True)
+    assert SD.truc_toan_van(tb["A.html"])["tt"] == SD.truc_ban_viet(tb["A.html"])["tt"] == "du"
+    assert SD.truc_toan_van(tb["B.html"])["tt"] == "du" and SD.truc_ban_viet(tb["B.html"])["thieu"] == ["PMID 2"]
+    assert SD.truc_toan_van(tb["C.html"])["thieu"] == ["PMID 3"] and "1/1" in SD.truc_toan_van(tb["C.html"])["ly_do"]
+    assert SD.truc_ban_viet(tb["D.html"])["tt"] == "du", "nguồn chưa đạt luật ★ thì không đòi bản tiếng Việt"
+    assert SD.ap_dung_theo_bang(anh, False) is None and SD.ap_dung_theo_bang(None, True) is None
+    for f in (SD.truc_toan_van, SD.truc_ban_viet):
+        assert f(None, "ảnh chụp cũ") == {"tt": "khong_do", "ly_do": "ảnh chụp cũ"}
+        assert f([])["tt"] == "du"  # bảng không có mục «Áp dụng» nào thì không thiếu gì
+
+
+def test_so_voi_so_cu_chi_co_sau_mat():
+    cu, moi = _so("du"), _so("thieu")
+    for t in ("toan_van", "ban_viet"):
+        del cu["tong_hop"]["dem"][t], cu["van_de"][0]["truc"][t]
+    chu = "\n".join(SD.dong_so_sanh(cu, moi))
+    assert "không so tổng" in chu and "nguồn có trong EndNote 0 → 1" in chu and "bản tiếng Việt" not in chu
+
+
 def test_anh_chup_cu_thi_khong_do_duoc():
     gio = dt.datetime(2026, 12, 23, 19, 0, tzinfo=dt.timezone.utc)
     anh = {"do_luc": (gio - dt.timedelta(hours=2)).isoformat(), "endnote": {"do_duoc": True},
@@ -111,7 +137,7 @@ def test_khong_do_duoc_khong_bao_gio_la_du():
 def test_bao_cao_neu_ten_va_so_voi_lan_truoc():
     so = _so("thieu")
     chu = "\n".join(SD.dong_tom_tat(so) + SD.dong_so_sanh(_so("du"), so))
-    for can in ("Lao", "W01-02", "W01-03", "WebDashboard_K_20261223.html", "Heart (4 bài)", "đủ cả sáu mặt 1 → 0", "vừa thiếu «nguồn có trong EndNote»"):
+    for can in ("Lao", "W01-02", "W01-03", "WebDashboard_K_20261223.html", "Heart (4 bài)", "đủ cả tám mặt 1 → 0", "vừa thiếu «nguồn có trong EndNote»"):
         assert can in chu, can
     assert SD.dong_so_sanh(None, so) == [] and SD.dong_so_sanh({"tong_hop": {}}, so) == []
     md = SD.bang_md(so)

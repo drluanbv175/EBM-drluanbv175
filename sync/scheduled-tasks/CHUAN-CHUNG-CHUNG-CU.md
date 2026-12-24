@@ -11,7 +11,7 @@ thì dừng ở việc đó và báo, không tự chọn. Kiểm: `python3 tools
 ## 1. Phạm vi: «tất cả các vấn đề» là gì
 
 Một vấn đề được tính khi có ở ÍT NHẤT một trong ba nơi: dashboard hiện hành, vault Obsidian, thư mục EndNote có bài thật. Sổ độ phủ
-`EBM-Dashboards/derivatives/SO-DO-PHU-VAN-DE.md` ghi mỗi vấn đề một dòng với sáu mặt:
+`EBM-Dashboards/derivatives/SO-DO-PHU-VAN-DE.md` ghi mỗi vấn đề một dòng với tám mặt:
 
 | Mặt | Đủ khi | Thiếu thì ai bù |
 |---|---|---|
@@ -19,6 +19,8 @@ Một vấn đề được tính khi có ở ÍT NHẤT một trong ba nơi: das
 | Quét | chủ đề đó có lượt quét đạt trong 35 ngày | lượt tuần quét cả danh sách; lượt tháng quét bù |
 | Obsidian | vault dựng từ đúng bản này | máy tự làm mới ở nền |
 | EndNote | mọi nguồn «Áp dụng» và «Cân nhắc» có bản ghi còn sống | phiên có người, lệnh sẵn trong sổ |
+| Toàn văn PDF | mọi nguồn «Áp dụng» có PDF toàn văn trong EndNote | phiên có người: gom, in PDF từ kho, gắn vào bản ghi |
+| Bản tiếng Việt | mọi nguồn «Áp dụng» tin cậy cao có bản tiếng Việt chi tiết cạnh PDF | phiên có người, từng bài, bản mới nhất trước |
 | Chuẩn | đạt mục 3 dưới đây trên đúng bản này | sửa tại dashboard trong phiên có người |
 | Bản đọc, Word | không cũ hơn nội dung | lượt tuần xuất lại tối đa 5 bản; phần dư ghi số |
 
@@ -49,7 +51,7 @@ Mọi lệnh mà từ hai tác vụ trở lên cùng được gõ phải có dò
 | Tái kiểm rút bài cả kho | `python3 tools/chu_trinh_chung_cu.py --vong 3 --ghi-log state/kiem-rut-bai-kho.log` | kiem-rut-bai-kho-thang | |
 | Rút bài toàn thư viện EndNote | `~/.ebm-venv/bin/python tools/kiem_rut_bai_endnote.py` | kiem-rut-bai-kho-thang | |
 
-## 3. Một chứng cứ được tính là đã cập nhật khi đủ cả tám điều
+## 3. Một chứng cứ được tính là đã cập nhật khi đủ cả chín điều
 
 1. Có PMID hoặc DOI phân giải được, tiêu đề khớp bài. Không có định danh thì dừng ở hàng ứng viên.
 2. Trạng thái rút bài đã TRA bằng công cụ và còn hạn 30 ngày. Không tra được thì ghi «chưa kiểm», không ghi «chưa bị rút».
@@ -59,8 +61,9 @@ Mọi lệnh mà từ hai tác vụ trở lên cùng được gõ phải có dò
 6. Dashboard qua cổng `verify_dashboard.py` và phép kiểm bảng đọc phải hiểu (BH196), trên đúng bản đang dùng.
 7. Bộ năm xuất từ đúng bản đó bằng `tools/xuat_goi_cap_nhat.py`.
 8. Ba nơi cùng nói một điều: vault dựng từ đúng bản đó, nguồn có bản ghi trong EndNote, chủ đề có giám sát.
+9. Nguồn «Áp dụng» có PDF toàn văn trong EndNote; nguồn «Áp dụng» tin cậy cao có thêm bản tiếng Việt chi tiết đã qua kiểm chéo (bác sĩ 24/12/2026).
 
-Lượt lịch chỉ làm được phần đo và phần CANDIDATE của danh sách này. Bác sĩ duyệt rồi thì phiên có người đi trọn tám điều.
+Lượt lịch chỉ làm được phần đo và phần CANDIDATE của danh sách này. Bác sĩ duyệt rồi thì phiên có người đi trọn chín điều.
 
 ## 4. Số dùng chung
 
