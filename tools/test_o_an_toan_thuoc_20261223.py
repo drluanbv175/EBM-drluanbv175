@@ -26,7 +26,7 @@ NHAN_A = {"effective_time": "20260101", "boxed_warning": ["WARNING: BLEEDING RIS
 
 def ho_so(**kw) -> dict:
     h = {"ten": "thuốc alpha", "ten_khac": ["alphadrug"], "cung_nhom": ["alphamat"], "cau": "chảy máu, nguy cơ cao hơn từ 60 tuổi",
-         "nhan": {"set_id": "a-1", "ngay": "2026-01-01", "ten": "alpha", "duong_dung": "oral",
+         "nhan": {"set_id": "a-1", "ngay": "2026-01-01", "ten": "alpha", "duong_dung": "oral", "hang": "Hãng A", "nhan_goc": True,
                   "hop_den": oat.bam_o(NHAN_A, "boxed_warning"), "chong_chi_dinh": oat.bam_o(NHAN_A, "contraindications")},
          "can_cu": ["age 60 or older", "active bleeding|haemorrhage"]}
     h.update(kw)
@@ -67,6 +67,7 @@ def test_so_that_du_truong_va_ten_khong_trung():
         assert h["ten"] and h["cau"] and h["can_cu"], k
         assert re.fullmatch(r"[0-9a-f-]{36}", h["nhan"]["set_id"]), k
         dt.date.fromisoformat(h["nhan"]["ngay"])
+        assert isinstance(h["nhan"].get("nhan_goc", False), bool) and (h["nhan"].get("hang") or not h["nhan"].get("nhan_goc")), k
         assert not h["cau"].endswith("."), k
         assert len(h["cau"].split()) <= 62, k
         for t in (h["ten"], *h["ten_khac"], *h.get("cung_nhom", [])):
@@ -541,3 +542,135 @@ def test_soat_nhan_bao_cau_de_doc_nham():
 
 def test_so_that_khong_con_cau_de_doc_nham():
     assert {k: x for k, h in oat.nap().items() if (x := oat.de_doc_nham(h["cau"]))} == {}
+
+
+# ───────── nhãn hãng, không phải nhãn đóng gói lại (24/12/2026) ─────────
+def nhan_fda(ma: str, ngay: str, hang: str, goc: bool, so: str = "ANDA1", chat=("ALPHA",), **kw) -> dict:
+    o = {"manufacturer_name": [hang], "substance_name": list(chat), "route": ["ORAL"], "product_type": ["HUMAN PRESCRIPTION DRUG"],
+         "application_number": [so], "brand_name": ["Alpha"], "generic_name": ["ALPHA"]}
+    return {**NHAN_A, "set_id": ma, "effective_time": ngay, "openfda": {**o, **({"is_original_packager": [True]} if goc else {})}, **kw}
+
+
+def test_nhan_hang_ba_trang_thai():
+    assert oat.nhan_hang(nhan_fda("x", "20260101", "H", True)) is True
+    assert oat.nhan_hang(nhan_fda("x", "20260101", "H", False)) is False
+    assert oat.nhan_hang({"openfda": {}}) is None and oat.nhan_hang({}) is None
+
+
+def test_tim_nhan_hang_thuoc_goc_lay_moi_nhat_dung_hoat_chat():
+    ds = [nhan_fda("cu", "20250101", "A", True), nhan_fda("moi", "20260601", "B", True), nhan_fda("chia-le", "20261201", "C", False),
+          nhan_fda("phoi-hop", "20261130", "D", True, chat=("ALPHA", "BETA"))]
+    hoi = []
+    kq = oat.tim_nhan_hang(nhan_fda("x", "20261220", "C", False), tai=lambda q: hoi.append(q) or {"results": ds})
+    assert [x["set_id"] for x in kq] == ["moi", "cu"] and len(hoi) == 1 and "ANDA" not in hoi[0]
+
+
+def test_tim_nhan_hang_biet_duoc_theo_so_dang_ky_truoc():
+    """Xarelto đóng gói lại phải về nhãn Janssen, không về thuốc gốc rivaroxaban dù nhãn đó mới hơn."""
+    r = nhan_fda("x", "20261204", "Kho", False, so="NDA9")
+
+    def tai(q):
+        return {"results": [nhan_fda("biet-duoc", "20260910", "Hãng", True, so="NDA9")]} if "NDA9" in q else {"results": [nhan_fda("goc", "20261021", "G", True)]}
+    assert [x["set_id"] for x in oat.tim_nhan_hang(r, tai=tai)] == ["biet-duoc"]
+    assert [x["set_id"] for x in oat.tim_nhan_hang(r, tai=lambda q: None if "NDA9" in q else tai(q))] == ["goc"]
+    assert oat.tim_nhan_hang({"openfda": {}}, tai=tai) == []
+
+
+def _so_tam(tmp_path, **nhan) -> Path:
+    p, h = tmp_path / "s.json", ho_so()
+    h["nhan"].update({"hang": "Kho", "nhan_goc": False, **nhan})
+    p.write_text(json.dumps({"thuoc": {"alpha": h}}, ensure_ascii=False), encoding="utf-8")
+    return p
+
+
+def test_doi_nhan_goc_chay_kho_roi_ghi(tmp_path):
+    p = _so_tam(tmp_path)
+    truoc, moi = p.read_bytes(), nhan_fda("b-2", "20260505", "Hãng B", True)
+    kw = {"nhan": lambda s: nhan_fda(s, "20261220", "Kho", False), "tim": lambda r: [moi]}
+    assert oat.doi_nhan_goc([], p, **kw)[0].startswith("✓") and p.read_bytes() == truoc
+    oat.doi_nhan_goc([], p, ghi=True, **kw)
+    n = json.loads(p.read_text(encoding="utf-8"))["thuoc"]["alpha"]["nhan"]
+    assert (n["set_id"], n["ngay"], n["hang"], n["nhan_goc"]) == ("b-2", "2026-05-05", "Hãng B", True)
+    assert n["hop_den"] == oat.bam_o(moi, "boxed_warning")
+    assert oat.con_dong_goi_lai(json.loads(p.read_text(encoding="utf-8"))["thuoc"]) == []
+
+
+def test_doi_nhan_goc_cau_mat_can_cu_thi_bao_khong_lui_ve_nhan_cu_hon(tmp_path):
+    """Ca simvastatin: nhãn hãng mới nhất bỏ một chống chỉ định thì phải báo để đọc, không lùi về nhãn hãng cũ còn khớp câu."""
+    p = _so_tam(tmp_path)
+    truoc = p.read_bytes()
+    ds = [nhan_fda("moi", "20261216", "N", True, contraindications=["hypersensitivity"], warnings=["age 60 or older"]), nhan_fda("cu", "20200101", "O", True)]
+    kq = oat.doi_nhan_goc([], p, ghi=True, nhan=lambda s: nhan_fda(s, "20260827", "Kho", False), tim=lambda r: ds)
+    assert kq[0].startswith("🛎 alpha: phải đọc nhãn moi") and "active bleeding" in kq[0]
+    assert json.loads(p.read_bytes()) == json.loads(truoc)
+
+
+def test_doi_nhan_goc_khai_tay(tmp_path):
+    p = _so_tam(tmp_path)
+    khong_khai = {k: v for k, v in nhan_fda("c-3", "20260601", "", True).items() if k != "openfda"}
+    assert "@<tên hãng>" in oat.doi_nhan_goc(["alpha=c-3"], p, ghi=True, nhan=lambda s: khong_khai)[0]
+    assert "đóng gói lại" in oat.doi_nhan_goc(["alpha=d-4"], p, ghi=True, nhan=lambda s: nhan_fda(s, "20260601", "Kho", False))[0]
+    assert oat.doi_nhan_goc(["la"], p)[0].startswith("✗")
+    assert not json.loads(p.read_text(encoding="utf-8"))["thuoc"]["alpha"]["nhan"]["nhan_goc"]
+    assert oat.doi_nhan_goc(["alpha=c-3@Novo Nordisk"], p, ghi=True, nhan=lambda s: khong_khai)[0].startswith("✓")
+    n = json.loads(p.read_text(encoding="utf-8"))["thuoc"]["alpha"]["nhan"]
+    assert (n["set_id"], n["hang"], n["nhan_goc"], n["ten"]) == ("c-3", "Novo Nordisk", True, "alpha")
+    assert oat.chot_nhan(["alpha"], p, nhan=lambda s: khong_khai)[0].startswith("✓")
+    assert json.loads(p.read_text(encoding="utf-8"))["thuoc"]["alpha"]["nhan"]["hang"] == "Novo Nordisk"
+
+
+def test_doi_nhan_goc_khong_thay_va_hoi_hong(tmp_path):
+    p = _so_tam(tmp_path)
+    assert oat.doi_nhan_goc([], p, nhan=lambda s: nhan_fda(s, "20260601", "Kho", False), tim=lambda r: [])[0].startswith("⚪ alpha: chưa tìm được")
+    assert oat.doi_nhan_goc([], p, nhan=_hong)[0].startswith("⚪ alpha: không hỏi được")
+
+
+def test_chot_nhan_tu_choi_nhan_dong_goi_lai(tmp_path):
+    p = _so_tam(tmp_path)
+    assert "đóng gói lại của Kho" in oat.chot_nhan(["alpha"], p, nhan=lambda s: nhan_fda(s, "20261220", "Kho", False))[0]
+    assert json.loads(p.read_text(encoding="utf-8"))["thuoc"]["alpha"]["nhan"]["ngay"] == "2026-01-01"
+
+
+def test_hom_viec_va_man_hinh_noi_nhan_dong_goi_lai(tmp_path, monkeypatch, hs, capsys):
+    hs["alpha"]["nhan"]["nhan_goc"] = False
+    _anh(tmp_path, monkeypatch, hs, ngay=lambda s: "2026-01-01")
+    ra, _, _ = _viec(tmp_path, monkeypatch, hs)
+    assert len(ra) == 1 and "1 câu an toàn đang dựa trên nhãn đóng gói lại" in ra[0][2] and "alpha" in ra[0][2] and ra[0][3].endswith("--nhan-goc")
+    oat.in_thuoc("thuốc alpha", hs)
+    assert "nhãn đóng gói lại" in capsys.readouterr().out
+    oat.in_thuoc("beta", hs)
+    assert "nhãn đóng gói lại" not in capsys.readouterr().out
+
+
+def test_lenh_nhan_goc_chay_kho_mac_dinh(monkeypatch, capsys):
+    goi = []
+    monkeypatch.setattr(oat, "doi_nhan_goc", lambda ds, ghi=False: goi.append((ds, ghi)) or ["✓ a", "🛎 b"])
+    assert oat.main(["--nhan-goc"]) == 0 and oat.main(["--nhan-goc", "a", "--ap-dung"]) == 0
+    assert goi == [([], False), (["a"], True)] and "Chạy khô, sẽ đổi 1 nhãn · 1 phải đọc" in capsys.readouterr().out
+    monkeypatch.setattr(oat, "doi_nhan_goc", lambda ds, ghi=False: ["✗ la: không có trong sổ"])
+    assert oat.main(["--nhan-goc", "la"]) == 3
+
+
+def test_soat_nhan_bo_qua_dau_gach_noi():
+    h = ho_so(cau="từng huyết khối tĩnh mạch sâu", can_cu=["history of deep vein thrombosis", "second- or third-degree"])
+    r = {"contraindications": ["History of deep-vein  thrombosis; second- or third- degree heart block"]}
+    assert not [x for x in oat.soat_nhan(h, r) if "cụm" in x]
+    assert [x for x in oat.soat_nhan(h, {"contraindications": ["deep-vein thrombosis"]}) if "cụm" in x]
+
+
+def test_so_that_gan_het_la_nhan_hang():
+    """Còn sót thì hòm việc nêu tên từng thuốc; sổ thật không được quay lại dùng hàng loạt nhãn đóng gói lại."""
+    d = oat.nap()
+    assert d["semaglutid"]["nhan"]["hang"] == "Novo Nordisk" and len(oat.con_dong_goi_lai(d)) * 20 < len(d)
+
+
+def test_khung_canh_bao_chi_co_tieu_de_la_khong_co():
+    assert oat.bam_o({"boxed_warning": ["BOXED WARNING"]}, "boxed_warning") == "" != oat.bam_o({"boxed_warning": ["WARNING: SUICIDALITY"]}, "boxed_warning")
+
+
+def test_chot_nhan_giu_ten_hang_da_doc_tren_nhan(tmp_path):
+    """Hãng do người đọc nhãn ghi; openFDA khai thiếu cờ về sau không được biến nhãn đó thành nhãn đóng gói lại."""
+    p = _so_tam(tmp_path, hang="Novo Nordisk", nhan_goc=True)
+    assert oat.chot_nhan(["alpha"], p, nhan=lambda s: nhan_fda(s, "20261220", "NOVO", False))[0].startswith("✓")
+    n = json.loads(p.read_text(encoding="utf-8"))["thuoc"]["alpha"]["nhan"]
+    assert (n["hang"], n["nhan_goc"], n["ngay"]) == ("Novo Nordisk", True, "2026-12-20")
