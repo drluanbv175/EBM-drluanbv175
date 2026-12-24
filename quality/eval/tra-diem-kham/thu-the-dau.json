@@ -48,6 +48,21 @@
    "ngay": "2026-12-25",
    "q": "rối loạn cương dương",
    "ly_do": "Nhãn soạn khi sổ chưa có chủ đề này, nên mẫu tên dashboard đòi nguyên cụm «rối loạn cương dương». Dashboard suy sinh dục nam và rối loạn cương vào sổ ngày 25/12/2026 ghi «rối loạn cương», nên bị loại oan. Mẫu nội dung «rối loạn cương» giữ nguyên."
+  },
+  {
+   "ngay": "2026-12-25",
+   "q": "loãng xương dùng thuốc gì đầu tay",
+   "ly_do": "Mẫu tên dashboard đòi tên MỞ ĐẦU bằng «loãng xương». Bản nối tiếp của chính dashboard ấy tên là «Người lớn khám ngoại trú có nguy cơ loãng xương: …», nên bị loại oan. Mẫu nội dung giữ nguyên."
+  },
+  {
+   "ngay": "2026-12-25",
+   "q": "ai cần đo mật độ xương",
+   "ly_do": "Cùng lý do với câu «loãng xương dùng thuốc gì đầu tay». Mẫu nội dung giữ nguyên."
+  },
+  {
+   "ngay": "2026-12-25",
+   "q": "người cao tuổi uống nhiều thuốc nên ngừng thuốc nào",
+   "ly_do": "Bản nối tiếp của dashboard «Lão khoa — Kê đơn an toàn» tên là «Người từ 65 tuổi dùng nhiều thuốc: …»; mẫu tên thiếu cách gọi «từ 65 tuổi» nên loại oan. Mẫu nội dung thêm «xét giảm»: thẻ «Hơn một nửa người cao tuổi ở cộng đồng có ít nhất một thuốc nên xét giảm, nhiều nhất là benzodiazepin» trả lời đúng câu hỏi ngừng thuốc nào."
   }
  ],
  "cau_hoi": [
@@ -174,13 +189,13 @@
   {
    "q": "loãng xương dùng thuốc gì đầu tay",
    "bo": "chinh",
-   "dashboard": "(?i)^loãng xương",
+   "dashboard": "(?i)loãng xương",
    "the": "(?i)bisphosphonat|alendronat|zoledron|denosumab"
   },
   {
    "q": "ai cần đo mật độ xương",
    "bo": "chinh",
-   "dashboard": "(?i)^loãng xương",
+   "dashboard": "(?i)loãng xương",
    "the": "(?i)DXA|mật độ xương"
   },
   {
@@ -900,8 +915,8 @@
   {
    "q": "người cao tuổi uống nhiều thuốc nên ngừng thuốc nào",
    "bo": "khoa_1",
-   "dashboard": "(?i)cao tuổi|lão khoa|đa bệnh",
-   "the": "(?i)STOPP|Beers|deprescrib|giảm thuốc|ngừng"
+   "dashboard": "(?i)cao tuổi|từ 65 tuổi|lão khoa|đa bệnh",
+   "the": "(?i)STOPP|Beers|deprescrib|giảm thuốc|ngừng|xét giảm"
   },
   {
    "q": "đau mắt đỏ nhỏ thuốc gì",

@@ -77,7 +77,7 @@ class CachVietKhacNhau(unittest.TestCase):
            "Dengue", "tạm ngưng thuốc", "đau thắt lưng", "bóc nội mạc", "bệnh động mạch cảnh", "bệnh ĐM cảnh",
            "phân suất tống máu trên 40%", "phân suất tống máu ≤35%", "phân suất tống máu từ 35% trở xuống", "LVEF ≥50%", "LVEF <40%", "nhịp xoang còn từ 70 lần/phút", "nhịp xoang trên 70/phút",
            "tăng cân lại", "lên cân trở lại", "số cân đã giảm quay lại", "cân tăng lại", "tang can lai",
-           "thuốc nam", "thuốc bắc", "thuốc đông y", "đông y", "thuốc y học cổ truyền", "y học cổ truyền", "thảo dược", "thảo mộc")
+           "thuốc nam", "thuốc bắc", "thuốc đông y", "đông y", "thuốc y học cổ truyền", "y học cổ truyền", "thảo dược", "thảo mộc", "hen phế quản", "hen suyễn", "chụp cắt lớp vi tính", "chụp cắt lớp mạch vành", "chụp CT")
 
     def test_moi_mau_bung_co_dau_hieu(self):
         thieu = [m.pattern for m, _r in yd._BUNG if not any(m.search(s) for s in self.MAU)]
@@ -277,6 +277,102 @@ class ChiMucGiuNhieuDanhSach(unittest.TestCase):
         a = yd._chi_muc(KHO, 1)
         sua = [dict(KHO[0], topic="Đổi tiêu đề"), *KHO[1:]]
         self.assertIsNot(yd._chi_muc(sua, 1), a)
+
+
+class TenMoDauBangNguoiBenh(unittest.TestCase):
+    """Bản nối tiếp đổi tên dashboard thành câu hỏi mở đầu bằng người bệnh (đo 25/12/2026 khi nạp thử 120 chủ đề: 9 câu ra thẻ đầu sai mà không nói)."""
+
+    def test_boc_toi_ten_benh(self):
+        for ten, mong in (("Người lớn khám ngoại trú có nguy cơ loãng xương: đánh giá ai, chọn thuốc nào", "loãng xương"),
+                          ("Người lớn khám ngoại trú vì hen: chẩn đoán thế nào cho chắc", "hen"),
+                          ("Người lớn viêm phổi cộng đồng: điều trị ở đâu", "viêm phổi cộng đồng"),
+                          ("Người suy tim ở phòng khám: chẩn đoán thế nào", "suy tim"),
+                          ("Người lớn khám ngoại trú có bất thường tuyến giáp: khi nào điều trị", "tuyến giáp")):
+            self.assertEqual(yd._benh_dau_ten(ten).strip(), mong)
+            self.assertEqual(yd._phan_dau_ten(ten).strip(), mong)
+
+    def test_ten_ma_nhom_nguoi_la_chu_de_thi_giu_nguyen(self):
+        for ten in ("Người cao tuổi đa bệnh: ưu tiên việc gì trước", "Người từ 65 tuổi dùng nhiều thuốc: rà đơn bằng gì", "Người lớn chưa có bệnh tim mạch: đo gì"):
+            self.assertEqual(yd.bo_nguoi_benh_ten(ten), ten)
+
+    def test_ten_khong_mo_dau_bang_nguoi_benh_thi_giu_nguyen(self):
+        """Bóc cả «Ở phòng khám ngoại trú: …» hay «COPD ngoại trú: …» từng làm sổ thật tụt từ 251 xuống 241 câu đúng."""
+        for ten in ("Ở phòng khám ngoại trú: nhận ra và xác định lao thế nào", "COPD ngoại trú: chẩn đoán", "Người lớn đến khám vì đau lưng — không có dấu hai chấm"):
+            self.assertEqual(yd.bo_nguoi_benh_ten(ten), ten)
+
+    def test_the_cua_bang_ten_cau_hoi_dung_truoc(self):
+        kho = [c for c in KHO if not c["source"]["title"].startswith("Hen")] + [
+            the("Người lớn khám ngoại trú vì hen: chẩn đoán thế nào cho chắc, bắt đầu thuốc gì", "Đo hô hấp ký trước tiên để chẩn đoán hen, FeNO là phép bổ trợ"),
+            the("Ở phòng khám ngoại trú: nhận ra và điều trị giãn phế quản thế nào", "Hen kèm giãn phế quản: xét nghiệm tìm nấm Aspergillus")]
+        self.assertIn("hô hấp ký", dau("hen phế quản chẩn đoán bằng gì", kho)["topic"])
+
+
+class CachGoiHenVaPhepChup(unittest.TestCase):
+    def test_dua_ve_mot_dang(self):
+        for a, b in (("hen phế quản", "hen"), ("chụp cắt lớp vi tính mạch vành", "chụp CT mạch vành"), ("hen suyễn", "hen")):
+            self.assertEqual(yd.tach(a), yd.tach(b))
+
+    def test_giu_nguyen_chu_khac(self):
+        self.assertNotEqual(yd.tach("giãn phế quản"), yd.tach("hen"))
+
+
+class HoiDungViecNao(unittest.TestCase):
+    LX = "Người lớn khám ngoại trú có nguy cơ loãng xương: đánh giá ai, chọn thuốc nào"
+    ST = "Suy tim — chẩn đoán và điều trị"
+
+    def test_hoi_thuoc_nao_khong_ra_the_khi_nao(self):
+        kho = KHO + [the(self.LX, "Bắt đầu thuốc loãng xương khi T-score từ −2,5 trở xuống, đã gãy cổ xương đùi", muc="high"),
+                     the(self.LX, "Sau gãy cổ xương đùi: zoledronat truyền tĩnh mạch", "Truyền zoledronat 5 mg mỗi năm")]
+        self.assertIn("zoledronat", dau("gãy cổ xương đùi rồi dùng thuốc loãng xương nào", kho)["topic"])
+
+    def test_cau_nao_la_hoi_chon_thuoc(self):
+        for q in ("dùng thuốc loãng xương nào", "chọn thuốc gì", "uống thuốc nào"):
+            self.assertTrue(yd._RE_HOI_CHON.search(q), q)
+        for q in ("động kinh kháng thuốc khi nào phẫu thuật", "ngừng thuốc lúc nào", "uống thuốc thế nào"):
+            self.assertFalse(yd._RE_HOI_CHON.search(q), q)
+
+    def test_hoi_may_thuoc(self):
+        kho = KHO + [the(THA, "Tăng huyết áp 130–139/80–89 ở người nguy cơ cao: bắt đầu thuốc sau 3 tháng", muc="high"),
+                     the(THA, "Tăng huyết áp độ 2: bắt đầu 2 thuốc khác nhóm", "Bắt đầu hai thuốc khác nhóm", "consider")]
+        self.assertRegex(dau("tăng huyết áp bắt đầu mấy thuốc", kho)["topic"], "2 thuốc|hai thuốc")
+
+    def test_hoi_dieu_tri_nen(self):
+        kho = KHO + [the(self.ST, "Suy tim phân suất tống máu giảm, điều trị nền rồi mà nhịp còn nhanh: ivabradin", muc="high"),
+                     the(self.ST, "Bốn nhóm thuốc là điều trị nền của suy tim phân suất tống máu giảm", "Khởi đủ bốn nhóm")]
+        self.assertIn("Bốn nhóm", dau("suy tim phân suất tống máu giảm điều trị nền", kho)["topic"])
+
+    def test_hoi_thuoc_can_tranh(self):
+        kho = KHO + [the(self.ST, "Suy tim ở người cao tuổi: rà soát toàn bộ đơn thuốc an toàn", "Tránh thuốc lợi ích thấp", muc="high"),
+                     the(self.ST, "Suy tim ở người cao tuổi: tránh NSAID, diltiazem", "Tránh NSAID", "consider")]
+        self.assertIn("tránh NSAID", dau("suy tim người cao tuổi thuốc cần tránh", kho)["topic"])
+
+    def test_the_chua_du_nhac_ten_khang_sinh_khong_la_cau_tra_loi(self):
+        q, ten = "viêm phổi cộng đồng kháng sinh ngoại trú", "Người lớn viêm phổi cộng đồng: điều trị ở đâu"
+        td, rec = "Viêm phổi cộng đồng: kháng sinh theo hướng dẫn Trung Quốc", "Đừng chép phần chọn kháng sinh (levofloxacin đứng hàng đầu)"
+        self.assertTrue(dau(q, KHO + [the(ten, td, rec, "consider")])["_dung_y"])
+        self.assertFalse(dau(q, KHO + [the(ten, td, rec, "notyet")])["_dung_y"])
+
+    def test_hoi_thuoc_gi_khong_ra_the_ve_mo(self):
+        q, ten = "tiểu không tự chủ dùng thuốc gì", "Tiểu không tự chủ — điều trị"
+        ket = dau(q, KHO + [the(ten, "Tiểu không tự chủ gắng sức: điều trị phẫu thuật tách hai nhóm người bệnh", "Cân nhắc thuốc trước")])
+        self.assertFalse(ket.get("_dung_y"))
+        self.assertTrue(dau(q, KHO + [the(ten, "Tiểu không tự chủ: thử mirabegron trước khi phẫu thuật")])["_dung_y"])
+        mo = the(ten, "Tiểu không tự chủ: dùng thuốc trước, phẫu thuật khi thuốc không đỡ")
+        self.assertTrue(dau("tiểu không tự chủ dùng thuốc gì trước phẫu thuật", KHO + [mo])["_dung_y"])
+
+    def test_khong_dung_duoc_thuoc_ra_thuoc_thay(self):
+        kho = KHO + [the(VKDT, "Không dùng được methotrexat: leflunomid hoặc sulfasalazin", "Leflunomid hoặc sulfasalazin", "consider")]
+        self.assertIn("leflunomid", dau("viêm khớp dạng thấp không dùng được methotrexate", kho)["topic"])
+
+    def test_ngung_thuoc_nao_nhan_the_giam_thuoc(self):
+        self.assertGreaterEqual(yd.diem_y(the("X", "Hơn một nửa người cao tuổi có thuốc nên xét giảm"), {"ngung"}), yd.NGUONG_Y)
+
+    def test_go_tro_ma_the_chi_ke_trong_quan_the(self):
+        """«hậu phẫu đau» từng ra thẻ rung nhĩ vì quần thể kê «yếu tố khởi phát (cường giáp, hậu phẫu)» và «đau»."""
+        c = the("Rung nhĩ — điều trị", "Người từ 75 tuổi: apixaban liều chuẩn", qt="Rung nhĩ có yếu tố khởi phát hậu phẫu, đau")
+        kho = KHO + [c]
+        self.assertEqual(yd.xep("hậu phẫu đau", kho, [len(kho) - 1]), [])
+        self.assertTrue(yd.xep("hậu phẫu đau điều trị", kho, [len(kho) - 1]), "có nêu việc thì vẫn hiện, kèm lời báo khác ý")
 
 
 if __name__ == "__main__":
