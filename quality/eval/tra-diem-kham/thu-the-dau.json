@@ -14,14 +14,14 @@
   "lac_de": "4 câu dò được ngày 24/12/2026 trên sổ 5.287 thẻ: máy ra thẻ lạc đề mà không nói. Dùng để sửa, nên không phải câu khoá."
  },
  "moc": {
-  "ngay": "2026-12-24",
-  "so_the": 5287,
+  "ngay": "2026-12-25",
+  "so_the": 5601,
   "tong": 284,
-  "dung": 246,
-  "noi_ro_khong_co": 12,
-  "co_ma_noi_chua_co": 26,
+  "dung": 251,
+  "noi_ro_khong_co": 8,
+  "co_ma_noi_chua_co": 25,
   "sai_im_lang": 0,
-  "ghi_chu": "Đo sau khi sửa bốn câu ra thẻ lạc đề mà không nói, trên sổ 5.287 thẻ. Mọi câu đã được nhìn thấy ít nhất một lần, nên mốc này chỉ để canh công cụ có tụt không."
+  "ghi_chu": "Đo trên sổ 5.601 thẻ sau khi nạp 14 chủ đề mới và sửa nhãn câu «rối loạn cương dương». Mọi câu đã được nhìn thấy ít nhất một lần, nên mốc này chỉ để canh công cụ có tụt không."
  },
  "sua_nhan": [
   {
@@ -43,6 +43,11 @@
    "ngay": "2026-12-24",
    "q": "đái tháo đường mục tiêu HbA1c người già",
    "ly_do": "Mẫu tên dashboard thiếu cách viết tắt «ĐTĐ», nên loại oan thẻ «Đích HbA1c dưới 7% cho nhiều người lớn; nới khi suy yếu, giảm nhận thức hoặc bệnh nặng kèm» của dashboard «Cá thể hoá điều trị ĐTĐ típ 2». Mẫu nội dung «HbA1c» giữ nguyên."
+  },
+  {
+   "ngay": "2026-12-25",
+   "q": "rối loạn cương dương",
+   "ly_do": "Nhãn soạn khi sổ chưa có chủ đề này, nên mẫu tên dashboard đòi nguyên cụm «rối loạn cương dương». Dashboard suy sinh dục nam và rối loạn cương vào sổ ngày 25/12/2026 ghi «rối loạn cương», nên bị loại oan. Mẫu nội dung «rối loạn cương» giữ nguyên."
   }
  ],
  "cau_hoi": [
@@ -1735,7 +1740,7 @@
   {
    "q": "rối loạn cương dương",
    "bo": "lac_de",
-   "dashboard": "(?i)rối loạn cương dương|nam khoa",
+   "dashboard": "(?i)rối loạn cương|nam khoa",
    "the": "(?i)^[^:]*rối loạn cương"
   },
   {
