@@ -41,6 +41,9 @@ _BUNG = [(re.compile(m, re.I if thuong else 0), r) for m, r, thuong in (
     (r"\bfibromyalgia\b", "đau xơ cơ", True), (r"\bthuyên tắc phổi\b|\bnhồi máu phổi\b", "thuyên tắc phổi", True),
     (r"\bgan nhiễm mỡ\b|\bMASLD\b|\bNAFLD\b", "gan nhiễm mỡ MASLD", True), (r"\bxử lí\b", "xử trí", True),
     (r"\bH\.\s*pylori\b|(?<!Helicobacter )\bpylori\b|\bHP\b(?= dạ dày)", "Helicobacter pylori", True), (r"\bkhởi đầu\b", "bắt đầu", True),
+    # «Điều trị ban đầu» là điều trị khởi đầu; «tuyến ban đầu», «chăm sóc ban đầu», «tín hiệu ban đầu» thì không (25/12/2026: «COPD điều trị ban đầu» ra thẻ
+    # «LAMA hít … tín hiệu ban đầu»).
+    (r"(?<=\bđiều trị )ban đầu\b", "bắt đầu", True), (r"(?<=\bdieu tri )ban dau\b", "bat dau", True),
     (r"\bHCC\b|\bung thư (?:biểu mô )?tế bào gan\b", "ung thư gan", True), (r"\bđa thuốc\b", "đathuốc", True), (r"\bđa bệnh(?: lý)?\b", "đabệnh", True), (r"\bmỡ máu\b|\bcholesterol máu\b", "lipid máu", True),
     (r"\bLDL(?:-?C)?\b", "LDL", True), (r"\bSGLT-?2i?\b", "SGLT2", True), (r"\bchóng mặt tư thế(?: kịch phát)? lành tính\b|\bBPPV\b", "chóng mặt tư thế lành tính BPPV", True),
     (r"\b(hẹp|hở) (?:van )?(?:động mạch )?chủ\b", r"\1 van động mạch chủ", True), (r"\b(hẹp|hở) (?:van )?(hai|ba) lá\b", r"\1 van \2 lá", True),
@@ -74,7 +77,7 @@ _BUNG = [(re.compile(m, re.I if thuong else 0), r) for m, r, thuong in (
 # (chốt `test_moi_mau_bung_co_dau_hieu`).
 _DAU_HIEU_HOA = ("THA", "ĐM", "NCT", "KS", "BTM", "CKD", "PAD")
 _DAU_HIEU = ("đtđ", "nmct", "vkdt", "hatt", "typ", "tuýp", "týp", "tip", "vắc", "vaccin", "vacxin", "chống đông", "fibromyalgia", "thuyên tắc phổi", "nhồi máu phổi", "thuốc nam", "thuốc bắc", "đông y", "thảo dược", "thảo mộc", "cổ truyền",
-             "nhiễm mỡ", "masld", "nafld", "xử lí", "pylori", "hp dạ dày", "khởi đầu", "hcc", "tế bào gan", "đa thuốc", "đa bệnh", "mỡ máu", "cholesterol máu", "ldl", "sglt",
+             "nhiễm mỡ", "masld", "nafld", "xử lí", "pylori", "hp dạ dày", "khởi đầu", "điều trị ban đầu", "dieu tri ban dau", "hcc", "tế bào gan", "đa thuốc", "đa bệnh", "mỡ máu", "cholesterol máu", "ldl", "sglt",
              "chóng mặt tư thế", "bppv", "hẹp", "hở", "tiền liệt", "sau zona", "ba thành phần", "ba thuốc hít", "thở oxy", "liệu pháp oxy", "nhiều thuốc", "nhiều loại thuốc", "cách hồi", "tăng nhẹ", "hơi tăng", "tiểu đường", "cao huyết áp", "tai biến",
              "cluster headache", "đầu chuỗi", "đa xơ cứng", "động mạch thái dương", "nhận thức", "mổ", "nhổ răng", "nha khoa", "thủ thuật răng", "stent", "khít", "ngừng thở",
              "corticoid dạng hít", "corticosteroid hít", "lipoprotein", "lp(a)", "lp (a)", "huyết áp thấp",
@@ -167,6 +170,9 @@ _TEN_KEM = tuple((re.compile(a, re.I), b) for a, b in (
     (r"^ho trên 8 tuần\b", "ho mạn ho kéo dài trên 8 tuần"),
     (r"\bkhối thượng thận tình cờ\b", "u thượng thận tình cờ khối thượng thận"),
     (r"^hạch to chưa rõ nguyên nhân\b", "hạch cổ to hạch to chưa rõ nguyên nhân"),
+    # Đo 25/12/2026, sau khi nạp nối tiếp 120 chủ đề vào sổ thật: «COPD điều trị khởi đầu» ra thẻ CPAP mà không báo, vì thẻ trả lời nó viết «theo nhóm ABE — GOLD
+    # 2027». Báo cáo GOLD và cách xếp nhóm A, B, E chỉ nói về COPD, nên tiêu đề có hai tên ấy mà thiếu tên bệnh thì được thêm tên bệnh.
+    (r"^(?!.*(?:\bCOPD\b|phổi tắc nghẽn))(?=.*(?:\bGOLD 20\d\d\b|\bnhóm ABE\b|\bnhóm A, B, E\b))", "COPD "),
 ))
 
 
@@ -291,8 +297,9 @@ _MAY_THO = frozenset({"cpap", "bipap"})     # can thiệp gọi đích danh mà 
 _Y_TRUOC_DIEU_TRI = frozenset({"sang_loc", "chan_doan", "tien_luong"})
 # Hỏi «chọn thuốc gì», «đầu tay»: thẻ nêu LỰA CHỌN đứng trước thẻ nói về một thuốc lẻ hay một ngưỡng.
 _RE_HOI_CHON = re.compile(r"chọn thuốc|thuốc gì|(?<!kháng )thuốc (?:(?!khi |lúc |thế )\w+ ){0,3}nào|phác đồ|chon thuoc|thuoc gi|thuoc nao|phac do", re.I)
-_RE_HOI_DAU_TAY = re.compile(r"đầu tay|hàng đầu|mới (?:được )?chẩn đoán|dau tay|hang dau|moi (?:duoc )?chan doan", re.I)
-_RE_DAU_TAY = re.compile(r"đầu tay|là thuốc chính|khởi trị|hàng đầu|điều trị ban đầu|lựa chọn (?:đầu|ưu tiên)|trước tiên", re.I)
+# «Điều trị khởi đầu», «khởi trị» hỏi đúng việc của «thuốc đầu tay» (25/12/2026: «COPD điều trị khởi đầu» ra thẻ CPAP rồi thẻ cai thuốc lá trước thẻ khởi trị).
+_RE_HOI_DAU_TAY = re.compile(r"đầu tay|hàng đầu|mới (?:được )?chẩn đoán|khởi trị|điều trị (?:khởi|ban) đầu|dau tay|hang dau|moi (?:duoc )?chan doan|khoi tri\b|dieu tri (?:khoi|ban) dau", re.I)
+_RE_DAU_TAY = re.compile(r"đầu tay|là thuốc chính|(?<!không )khởi trị|hàng đầu|điều trị (?:khởi|ban) đầu|lựa chọn (?:đầu|ưu tiên)|trước tiên", re.I)
 # Thẻ về TÁC HẠI hay nhãn của một thuốc: chỉ đứng đầu khi câu hỏi hỏi an toàn hoặc gọi đích danh thuốc ấy.
 _RE_TAC_HAI = re.compile(r"^\W*nhãn (?:fda|thuốc)|biến cố|(?<!người )(?<!nhóm )(?<!ai )tăng nguy cơ|cảnh báo", re.I)
 # Phần dẫn nguồn ở đầu tiêu đề («Cochrane 2025 (29 RCT, 3593 người):», «ATS 2019 —») không tính vào vị trí của điều thẻ nói.
