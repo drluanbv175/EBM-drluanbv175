@@ -26,6 +26,9 @@ KHO = DEM + [
     the("PEN_NHAN", DU, "Chủ động xem lại mọi nhãn «dị ứng penicillin», vì đa số không còn hoặc chưa từng dị ứng"),
     the("PEN_THAI", DU, "Thai phụ mang nhãn dị ứng penicillin nguy cơ thấp: nên được đánh giá trong thai kỳ", "", "consider"),
     the("CHEO", DU, "Dị ứng amoxicillin hoặc ampicillin: chọn beta-lactam thay thế theo bảng phản ứng chéo của Bộ Y tế 2026"),
+    the("KHANG_VIEM", DU, "Phản ứng với thuốc kháng viêm không steroid: phân loại phản ứng chéo hay chỉ một thuốc trước khi chọn thuốc thay", "", "consider"),
+    the("ASPIRIN_DP", "Dự phòng tiên phát", "Người đang uống aspirin dự phòng tiên phát: rà lại chỉ định, từ khoảng 75 tuổi nên bàn ngừng", "", "consider"),
+    the("DENGUE", "Sốt nhiệt đới", "Chưa loại trừ Dengue thì hạ sốt bằng paracetamol đơn chất, không dùng ibuprofen, diclofenac hay aspirin"),
     the("PARA", DU, "Người quá mẫn chéo thuốc giảm đau tại Việt Nam: đừng mặc định paracetamol là an toàn", "", "consider"),
 ]
 
@@ -67,6 +70,15 @@ class DiUngThuoc(unittest.TestCase):
         for q in ("dị ứng paracetamol", "dị ứng paracetamol dùng thuốc gì"):
             with self.subTest(q=q):
                 self.assertEqual("PARA", (tra(q) or [""])[0])
+
+    def test_di_ung_aspirin_ibuprofen_diclofenac_ra_the_phan_loai_phan_ung(self) -> None:
+        for q in ("dị ứng aspirin", "dị ứng ibuprofen dùng gì thay", "dị ứng diclofenac", "dị ứng NSAID"):
+            with self.subTest(q=q):
+                self.assertEqual("KHANG_VIEM", (tra(q) or [""])[0])
+
+    def test_hoi_cach_dung_thuoc_thi_the_di_ung_khong_chen_len_dau(self) -> None:
+        self.assertEqual("ASPIRIN_DP", tra("aspirin dự phòng tiên phát")[0])
+        self.assertEqual("DENGUE", tra("ibuprofen sốt Dengue")[0])
 
     def test_so_khong_co_the_thi_khong_dung_the_khac_the_cho(self) -> None:
         """Ghi thêm tên cho thẻ KHÔNG được biến câu ngoài phạm vi thành có thẻ."""

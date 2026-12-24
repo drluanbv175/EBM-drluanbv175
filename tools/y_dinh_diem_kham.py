@@ -138,12 +138,13 @@ _TEN_KEM = tuple((re.compile(a, re.I), b) for a, b in (
     (r"\bPrEP\b", "PrEP trước phơi nhiễm"),
     # Tỉ số hai huyết áp để tìm hẹp động mạch chân không phải thẻ về ĐO HUYẾT ÁP: «đo huyết áp tại nhà để chẩn đoán» từng ra thẻ này đầu tiên.
     (r"\b(?:(?:chỉ|tỉ|tỷ) số )?huyết áp (?:tâm thu )?cổ chân(?: ?[–/-] ?| trên | và | )cánh tay\b", "ABI cổ chân cánh tay"),
-    # Đo 24/12/2026, sau khi nạp mười chủ đề vào sổ thật: «men gan cao» ra thẻ statin rồi thẻ thuốc lao, vì thẻ tìm nguyên nhân viết «men gan bất thường»; hai câu dị
+    # Đo 24/12/2026, sau khi nạp mười chủ đề vào sổ thật: «men gan cao» ra thẻ statin rồi thẻ thuốc lao, vì thẻ tìm nguyên nhân viết «men gan bất thường»; các câu dị
     # ứng dưới đây bị báo «sổ không có» dù thẻ có sẵn. Amoxicillin, ampicillin là penicillin; thuốc thay thế trong bảng phản ứng chéo của Bộ Y tế là cephalosporin.
     # Thẻ ấy áp dụng cho cả người có lẫn không có triệu chứng, nên ghi đủ hai nhóm để câu nào cũng tới được.
     (r"\bmen gan bất thường lần đầu\b", "men gan cao tăng men gan bất thường chưa rõ nguyên nhân có hoặc không triệu chứng lần đầu"),
     (r"\bdị ứng amoxicillin hoặc ampicillin: chọn beta-lactam\b", "dị ứng penicillin amoxicillin hoặc ampicillin: chọn cephalosporin beta-lactam"),
     (r"\bquá mẫn chéo thuốc giảm đau\b", "dị ứng quá mẫn chéo thuốc giảm đau"),
+    (r"\bphản ứng với thuốc kháng viêm không steroid\b", "dị ứng phản ứng với thuốc kháng viêm không steroid NSAID aspirin ibuprofen diclofenac"),
 ))
 
 

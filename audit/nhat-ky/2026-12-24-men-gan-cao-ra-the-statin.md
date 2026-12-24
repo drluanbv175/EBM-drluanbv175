@@ -5,15 +5,18 @@
 - «men gan cao» ra thẻ «Statin: đo men gan một lần trước khi dùng», rồi thẻ thuốc lao. Thẻ «Men gan bất thường lần đầu: làm luôn bộ tìm nguyên nhân» không hiện.
 - «men gan cao không triệu chứng» ra thẻ thuốc lao; «tăng men gan không rõ nguyên nhân» không ra thẻ nào.
 - «dị ứng penicillin dùng cephalosporin được không» và «dị ứng paracetamol» bị báo «sổ không có», trong khi sổ có thẻ bảng phản ứng chéo của Bộ Y tế 2026 và thẻ quá mẫn chéo thuốc giảm đau.
+- «dị ứng aspirin», «dị ứng ibuprofen dùng gì thay», «dị ứng diclofenac», «dị ứng NSAID» không ra thẻ nào, trong khi sổ có thẻ phân loại phản ứng với thuốc kháng viêm không steroid.
 
-**Vì sao.** Thẻ và người hỏi dùng hai cách gọi. Thẻ viết «men gan bất thường», «dị ứng amoxicillin hoặc ampicillin», «quá mẫn chéo»; người hỏi gõ «men gan cao», «dị ứng penicillin», «dị ứng paracetamol». Bộ chấm 80 câu vàng và 280 câu thẻ đầu không có câu nào thuộc ba nhóm này, nên vẫn xanh.
+**Vì sao.** Thẻ và người hỏi dùng hai cách gọi. Thẻ viết «men gan bất thường», «dị ứng amoxicillin hoặc ampicillin», «quá mẫn chéo»; người hỏi gõ «men gan cao», «dị ứng penicillin», «dị ứng paracetamol». Bộ chấm 80 câu vàng và 280 câu thẻ đầu không có câu nào thuộc bốn nhóm này, nên vẫn xanh.
 
-**Đã sửa.** Thêm ba dòng tên khác vào danh sách đóng `_TEN_KEM` của `tools/y_dinh_diem_kham.py`. Đường này chỉ thêm chữ vào tiêu đề dùng để so, không đổi chữ của thẻ trong sổ.
+**Đã sửa.** Thêm bốn dòng tên khác vào danh sách đóng `_TEN_KEM` của `tools/y_dinh_diem_kham.py`. Đường này chỉ thêm chữ vào tiêu đề dùng để so, không đổi chữ của thẻ trong sổ.
 
 **Cách làm đã thử rồi bỏ.** Thêm luật viết lại câu hỏi «men gan cao» thành «tăng men gan» vào `_BUNG`: thẻ ra đúng, nhưng dòng «khớp theo» in chữ «tăng» mà người hỏi không gõ, và «men gan cao không triệu chứng» mất hết thẻ.
 
 **Đo lại trên sổ thật.** Bộ vàng 80/80; 280 câu thẻ đầu vẫn 241 câu đúng, 0 câu sai mà không nói. Hỏi đích danh «men gan tăng khi dùng statin», «men gan tăng khi uống thuốc lao» vẫn ra thẻ của thuốc đó.
 
-**Chốt.** `tools/test_tra_diem_kham_men_gan_di_ung_20261224.py`, tám ca; sáu đột biến, mỗi lần bỏ một phần tên thêm vào, đều làm đỏ đúng ca.
+**Chốt.** `tools/test_tra_diem_kham_men_gan_di_ung_20261224.py`, mười ca; bảy đột biến, mỗi lần bỏ một phần tên thêm vào, đều làm đỏ đúng ca.
 
-**Còn hở.** «dị ứng aspirin» và «dị ứng ibuprofen dùng gì thay» chưa tới được thẻ về thuốc kháng viêm không steroid. «men gan cao có triệu chứng mệt» chưa ra thẻ nào.
+**Đổi kèm theo.** Gõ trơ chữ «ibuprofen» thì thẻ thứ ba nay là thẻ phân loại phản ứng, thay cho thẻ dự phòng đau đầu kiểu căng thẳng.
+
+**Còn hở.** «men gan cao có triệu chứng mệt» chưa ra thẻ nào.
