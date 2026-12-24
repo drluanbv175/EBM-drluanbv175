@@ -249,7 +249,7 @@ def _linh_vuc(c: dict) -> str:
     hội chứng ruột kích thích…)»)."""
     src = c.get("source") if isinstance(c.get("source"), dict) else {}
     import y_dinh_diem_kham as yd
-    return _RE_DAU_LINH_VUC.split(yd.bo_ngu_canh_ten(str(src.get("title") or "")), maxsplit=1)[0].strip()
+    return _RE_DAU_LINH_VUC.split(yd.bo_ngu_canh_ten(yd.bo_nguoi_benh_ten(str(src.get("title") or ""))), maxsplit=1)[0].strip()
 
 
 def _cap_co_dau(van_ban: str) -> dict:
