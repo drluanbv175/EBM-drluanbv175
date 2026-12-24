@@ -3,7 +3,7 @@
   "mo_ta": "Sổ GẮN CHỐT của 12 nguyên tắc chuẩn mực cho kết nối ngoài (EndNote · Obsidian). CHỮ của nguyên tắc nằm ở .claude/rules/chung-cu-chi-tiet.md §6.6 (đó là phần bác sĩ duyệt và khoá — KNT-07); tệp này chỉ nói mỗi ô «nguyên tắc × kết nối» được chốt nào gác. `python3 tools/nguyen_tac_ket_noi.py` ĐỎ khi chốt không tồn tại/bị skip, khi nguyên tắc ở §6.6 thiếu trong sổ (hay ngược lại), khi ô trống, hoặc khi ô khai CHƯA ĐẠT mà điều kiện thiếu đã được lấp (khẳng định cũ). Bác sĩ giao 02/12/2026: «Hãy xây dựng nguyên tắc chuẩn mực cho các kết nối Endnote,Obsidian ,đảm bảo sự tự động tốt nhất và tuân theo các nguyên tắc của hệ thống».",
   "ket_noi": {
     "endnote": {
-      "ten": "EndNote — thư viện tham khảo của bác sĩ (ngoài thư mục đồng bộ; OneDrive/EndNote giữ bản dự phòng)",
+      "ten": "EndNote — thư viện tham khảo của bác sĩ (OneDrive/EndNote)",
       "huong": "hệ → thư viện, GHI CÓ CỔNG (chạy khô mặc định); đọc ngược chỉ để đo trạng thái",
       "tran_tu_dong": "phần GHI cần macOS + ứng dụng EndNote đang mở + người có mặt; máy chuẩn bị mọi thứ, canh, xếp việc 🛎 cho phiên Claude có người"
     },
