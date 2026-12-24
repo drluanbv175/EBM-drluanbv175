@@ -48,6 +48,7 @@ AGENTS_DIR = ROOT / ".claude" / "agents"
 ORCHESTRATORS = [
     AGENTS_DIR / "dieu-phoi-nghien-cuu.md",
     AGENTS_DIR / "dieu-phoi-lam-sang.md",
+    AGENTS_DIR / "dieu-phoi-chung-cu.md",  # 24/12/2026: lượt chứng cứ theo kỳ; bác sĩ hoặc tác vụ tuần gọi thẳng
 ]
 PLUGIN_REGISTRY_PATH = ROOT / "tools" / "orchestrator" / "plugin_ownership_registry.json"
 
@@ -198,7 +199,7 @@ def audit_routing() -> Dict:
     orphan_agents = agents - referenced
     # Loại khỏi "mồ côi": (a) guardrail chung tham-dinh-dau-ra — được GỌI BỞI các
     # nhạc trưởng ở bước cuối nhưng không nhất thiết bằng backtick trong chính file
-    # đó; (b) CHÍNH 2 nhạc trưởng — chúng không (và không cần) tự tham chiếu tên
+    # đó; (b) CHÍNH các nhạc trưởng — chúng không (và không cần) tự tham chiếu tên
     # mình, "mồ côi" ở đây vô nghĩa cho chủ thể điều phối.
     orchestrator_slugs = {p.stem for p in ORCHESTRATORS}
     orphan_agents -= {"tham-dinh-dau-ra"} | orchestrator_slugs

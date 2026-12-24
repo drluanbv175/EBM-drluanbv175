@@ -4,7 +4,7 @@
   "nen_tang": "darwin",
   "tac_vu": {
     "goi-duyet-tuan-ebm": {
-      "_ghi_chu": "22/12/2026: lại là TÁC VỤ TUẦN (thứ Hai 18:30, bác sĩ: «An toàn thuốc hằng tuần…» · «Gói duyệt chứng cứ hằng tuần…»): phần A tiền kiểm, phần B weekly_safety.sh rồi QUY TRÌNH gói duyệt. Ba lệnh thêm (tiền kiểm, sync_safety_check, weekly_safety.sh) trùng quy tắc đã khai ở cap-nhat-thang-ebm nên máy đã áp quyền tháng thì không phải áp thêm. Tác vụ tháng vẫn đọc quy trình này ở bước 5 khi tuần đó chưa có gói. 23/12/2026 (bác sĩ: «Các tác vụ tuần và các tác vụ liên quan về cập nhật chứng cứ luôn phải thống nhất với tác vụ tháng»): thêm phần C, cùng ba lệnh ba nơi với bước 6c của cap-nhat-thang-ebm — chỉ đọc hoặc gương một chiều, máy đã có quyền từ khoá tháng.",
+      "_ghi_chu": "22/12/2026: lại là TÁC VỤ TUẦN (thứ Hai 18:30, bác sĩ: «An toàn thuốc hằng tuần…» · «Gói duyệt chứng cứ hằng tuần…»): phần A tiền kiểm, phần B weekly_safety.sh rồi QUY TRÌNH gói duyệt. Ba lệnh thêm (tiền kiểm, sync_safety_check, weekly_safety.sh) trùng quy tắc đã khai ở cap-nhat-thang-ebm nên máy đã áp quyền tháng thì không phải áp thêm. Tác vụ tháng vẫn đọc quy trình này ở bước 5 khi tuần đó chưa có gói. 23/12/2026 (bác sĩ: «Các tác vụ tuần và các tác vụ liên quan về cập nhật chứng cứ luôn phải thống nhất với tác vụ tháng»): thêm phần C, cùng ba lệnh ba nơi với bước 6c của cap-nhat-thang-ebm — chỉ đọc hoặc gương một chiều, máy đã có quyền từ khoá tháng. 24/12/2026 (bác sĩ: «Duyệt đợt 1 và 2»): thêm một lệnh cho phần D ở khoá `lenh_thu` (máy chưa áp thì chỉ bỏ phần thử, lượt tuần vẫn chạy), chỉ chạy ở kỳ 2026-W53 và 2027-W01; công cụ tự từ chối kỳ khác, chỉ ghi state/dieu-phoi-chung-cu, một gói trong queue và tệp đáp án của người chấm ở ~/.ebm-csdl.",
       "lenh": [
         "python3 tools/quyen_lich_nen.py --tac-vu cap-nhat-thang-ebm,goi-duyet-tuan-ebm",
         "python3 tools/sync_safety_check.py",
@@ -32,6 +32,9 @@
         "python3 tools/xuat_obsidian.py --phong-nen",
         "python3 tools/endnote_suc_khoe.py",
         "python3 tools/doi_chieu_ba_noi.py --ghi"
+      ],
+      "lenh_thu": [
+        "python3 tools/dieu_phoi_chung_cu.py *"
       ],
       "khong_chay": ["python3 tools/ap_dung_de_xuat_watchlist.py", "python3 tools/quyen_lich_nen.py --ap-dung"],
       "ghi": ["queue/**", "alerts/**", "state/**", "EBM-Dashboards/surveillance/**"]
