@@ -73,7 +73,7 @@ def _mea(tmp_path: Path, *, tuan=None, song=None, ra=None, ma=None, toi_da=None)
     if toi_da is not None:
         (goc / "config").mkdir()
         (goc / "config" / "research_governor.json").write_text(
-            json.dumps({"nhip": {"luot_tuan": {"toi_da_ngay": toi_da}}}), encoding="utf-8")
+            json.dumps({"nhip": {"khi_co_van_de": {"toi_da_ngay": toi_da}}}), encoding="utf-8")
     return goc
 
 
@@ -158,7 +158,7 @@ def test_luot_tuan_cu_van_bao_so_song(tmp_path, tdx):
     viec = tdx.giac_quan_governor_nghien_cuu(_mea(tmp_path, tuan=tuan, song=_song(viec_he=[VH_SONG]), toi_da=8),
                                              bay_gio=BAY_GIO)
     assert [v[2] for v in viec] == ["Research Governor (đo sống 08:38 UTC): Giám sát agent: 1 mục cần sửa (GS-03)"]
-    assert any("chưa đo được tuần này" in x for x in tdx._CHUA_DO)
+    assert any("chưa đo lại" in x for x in tdx._CHUA_DO)
 
 
 # ───────────────────────────── hợp đồng hai repo ─────────────────────────────

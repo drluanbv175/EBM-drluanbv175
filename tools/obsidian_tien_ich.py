@@ -230,12 +230,34 @@ tags: ["cua-toi/cau-hoi"]
 Trả lời xong thì đổi thuộc tính «da_tra_loi» thành đã chọn.
 """ % LUU_Y_AN_DANH
 
+# Dùng chung `loai` với «Câu hỏi lâm sàng» ⇒ điều còn chưa rõ hiện ngay ở bảng «Ôn tập và ca của tôi» có sẵn (23/12/2026).
+MAU_BA_DONG = """---
+loai: "cau-hoi-lam-sang"
+van_de: ""
+ngay_hoi: "{{date:YYYY-MM-DD}}"
+da_tra_loi: false
+tags: ["cua-toi/cau-hoi", "cua-toi/ba-dong"]
+---
+
+# {{title}}
+
+%s
+
+1. **Câu hỏi lúc khám:**
+2. **Thẻ đã dùng:**
+3. **Điều chưa rõ:**
+
+Không còn gì chưa rõ thì đổi thuộc tính «da_tra_loi» thành đã chọn. Còn để trống thì ghi chú này hiện ở mục câu hỏi chưa trả lời của bảng
+«Ôn tập và ca của tôi».
+""" % LUU_Y_AN_DANH
+
 HUONG_DAN = """# Mẫu ghi chú: cách dùng
 
-Ba mẫu dưới đây để bác sĩ tạo ghi chú riêng trong thư mục «Ghi chú của tôi». Hệ không đọc để đổi khuyến cáo và không ghi vào thư mục đó.
+Bốn mẫu dưới đây để bác sĩ tạo ghi chú riêng trong thư mục «Ghi chú của tôi». Hệ không đọc để đổi khuyến cáo và không ghi vào thư mục đó.
 
 | Mẫu | Dùng khi |
 |---|---|
+| [[Ba dòng sau khám]] | Vừa khám xong, chỉ có một phút: câu hỏi, thẻ đã dùng, điều chưa rõ |
 | [[Ca đã ẩn danh]] | Muốn giữ lại một ca đáng nhớ: đã quyết định gì, dựa vào chứng cứ nào, kết cục ra sao |
 | [[Thẻ ôn tập]] | Muốn nhớ lâu một ngưỡng, một chống chỉ định, một cách xử trí |
 | [[Câu hỏi lâm sàng]] | Đang khám thì nảy ra câu hỏi chưa kịp tra; ghi lại để tra sau |
@@ -253,6 +275,7 @@ Ba mẫu dưới đây để bác sĩ tạo ghi chú riêng trong thư mục «G
 def tep_mau(khung_yaml) -> dict:
     """{đường dẫn: văn bản} của thư mục mẫu. Các mẫu KHÔNG mang dấu «ghi chú do hệ sinh»: chèn mẫu là chép cả thuộc tính sang ghi chú của
     bác sĩ, dấu đó sẽ làm ghi chú riêng bị hiểu là của hệ và bị ẩn khung thuộc tính."""
-    ra = {"%s/%s.md" % (THU_MUC_MAU, t): x for t, x in (("Ca đã ẩn danh", MAU_CA), ("Thẻ ôn tập", MAU_ON), ("Câu hỏi lâm sàng", MAU_HOI))}
+    ra = {"%s/%s.md" % (THU_MUC_MAU, t): x for t, x in (("Ca đã ẩn danh", MAU_CA), ("Thẻ ôn tập", MAU_ON), ("Câu hỏi lâm sàng", MAU_HOI),
+                                                         ("Ba dòng sau khám", MAU_BA_DONG))}
     ra["%s/00 Cách dùng mẫu.md" % THU_MUC_MAU] = khung_yaml({"ebm_sinh_tu_dong": True, "loai": "huong-dan", "tags": ["ebm/chi-muc"]}) + "\n\n" + HUONG_DAN
     return ra

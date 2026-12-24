@@ -184,10 +184,8 @@ def test_ngay_sai_khong_doan():
     assert T.doc_ngay("2027-01-31T00:00") == dt.date(2027, 1, 31) and T.doc_ngay("6/11/2026") == dt.date(2026, 11, 6)
 
 
-def test_luot_tuan_goi_cong_cu_va_da_khai_quyen():
-    lenh = "python3 tools/tom_tat_de_tai_tuan.py"
-    skill = (GOC / "sync" / "scheduled-tasks" / "ebm-governor-nghien-cuu-tuan" / "SKILL.md").read_text(encoding="utf-8")
-    khai = json.loads((GOC / "sync" / "quyen-lich-nen.json").read_text(encoding="utf-8"))
-    assert f"`{lenh}`" in skill
-    assert skill.index("luot --ghi") < skill.index(f"`{lenh}`") < skill.index("4. BÁO CÁO MỘT TRANG")
-    assert lenh in khai["tac_vu"]["ebm-governor-nghien-cuu-tuan"]["lenh"]
+def test_agent_governor_goi_cong_cu_sau_luot_ra():
+    """23/12/2026: không còn tác vụ lịch — agent Governor gọi bản tóm tắt sau lượt rà."""
+    md = (GOC / ".claude" / "agents" / "dieu-phoi-nghien-cuu.md").read_text(encoding="utf-8")
+    doan = md[md.index("**Khi nào chạy (bác sĩ 23/12/2026):**"):]
+    assert doan.index("luot --ghi") < doan.index("tools/tom_tat_de_tai_tuan.py") < doan.index("**Xác thực:**")

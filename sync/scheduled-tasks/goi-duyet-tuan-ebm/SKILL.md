@@ -7,7 +7,11 @@ TÁC VỤ TUẦN, thứ Hai 18:30 (bác sĩ 22/12/2026, nguyên văn: «An toàn
 ngoại trú» · «Gói duyệt chứng cứ hằng tuần: tối đa 7 thẻ đã kiểm PMID/DOI và rút bài, dừng ở CANDIDATE chờ bác sĩ duyệt»). Lời này
 thay nhịp tháng ngày 13/11/2026. Hai việc chạy trong MỘT lượt, an toàn thuốc trước: gói cần cảnh báo thuốc của chính tuần đó, và hai
 việc không giành nhau khoá quét. Tác vụ tháng `cap-nhat-thang-ebm` chỉ dựng gói khi tuần đó chưa có gói (bước 5 của nó) và khi đó bỏ
-qua phần A–B dưới đây vì đã làm ở bước 0–2 của nó.
+qua phần A–C dưới đây vì đã làm ở bước 0–2 và 6c của nó.
+
+CHUẨN CHUNG với tác vụ tháng (bác sĩ 23/12/2026: «Các tác vụ tuần và các tác vụ liên quan về cập nhật chứng cứ luôn phải thống nhất với
+tác vụ tháng»): trước phần A dùng Read đọc `sync/scheduled-tasks/CHUAN-CHUNG-CHUNG-CU.md` — phạm vi «tất cả các vấn đề», chủ của từng
+việc, tám điều của một chứng cứ đạt chuẩn, số dùng chung. Tệp này chỉ nói thứ tự bước; lệch nhau thì báo, không tự chọn.
 
 NỀN TẢNG: CHỈ CHẠY TRÊN MAC — phần B gọi script bash (`*.sh`). Windows: DỪNG ngay, báo «tác vụ này chỉ chạy trên Mac», không tự dịch sang lệnh khác.
 THƯ MỤC LÀM VIỆC (macOS) = "$HOME/Library/CloudStorage/OneDrive-Personal/Claude AI" (repo EBM-drluanbv175). Không thấy ⇒ DỪNG và báo nguyên văn.
@@ -29,7 +33,7 @@ QUY TẮC CHẠY LỆNH — lượt lịch KHÔNG có ai bấm «cho phép» (th
 - QUYỀN ĐÃ KHAI (28/10/2026, bác sĩ duyệt «khai đúng lệnh»; W44 mất vì 16/17 lệnh chưa được phép): mọi lệnh của quy trình
   này nằm ở `sync/quyen-lich-nen.json` và đã áp vào máy bằng `python3 tools/quyen_lich_nen.py --ap-dung`; lượt được GHI tệp
   (Write/Edit) chỉ trong `queue/`, `alerts/`, `state/`, `EBM-Dashboards/surveillance/`. Không dùng `cp`/`ls`/`find`/`curl`:
-  sao chép = Read rồi Write; danh sách tệp = cờ của chính công cụ. Thêm lệnh mới vào tệp này ⇒ khai ở `sync/quyen-lich-nen.json`
+  sao chép tệp nhỏ = Read rồi Write; danh sách tệp = cờ của chính công cụ. Thêm lệnh mới vào tệp này ⇒ khai ở `sync/quyen-lich-nen.json`
   trước (chốt BH173 đỏ nếu quên).
 
 PHẦN A — TIỀN KIỂM (lượt phải gãy ồn, không gãy âm thầm):
@@ -52,23 +56,58 @@ PHẦN B — AN TOÀN THUỐC NGOẠI TRÚ:
   KHÔNG gợi ý đổi thuốc hay liều. Mỗi cảnh báo về cách dùng MỚI thêm một dòng vào `alerts/<ngày>.md` (bước 6).
   Mục này không phải thẻ, không tính vào trần 7 thẻ.
 
+PHẦN C — BA NƠI VÀ TỪNG VẤN ĐỀ (23/12/2026; cùng ba lệnh với bước 6c của tác vụ tháng). Chạy SAU mục «phái sinh tươi» và TRƯỚC khi
+xuất gói ở bước 5, mỗi lệnh một lần gọi Bash, đúng thứ tự:
+- `python3 tools/xuat_obsidian.py --phong-nen` — làm mới vault ở nền khi đã cũ, không chờ.
+- `python3 tools/endnote_suc_khoe.py` — sức khoẻ thư viện EndNote, chỉ đọc.
+- `python3 tools/doi_chieu_ba_noi.py --ghi` — gọi với `run_in_background: true` rồi ĐỢI. Đối chiếu nguồn ở ba nơi, rồi lập sổ độ phủ từng
+  vấn đề `EBM-Dashboards/derivatives/SO-DO-PHU-VAN-DE.md`.
+Gói tuần có mục «## Độ phủ từng vấn đề»: chép nguyên khối «TỪNG VẤN ĐỀ …» công cụ in, gồm dòng so với lần đo trước. Chủ đề còn «chưa có
+lượt quét đạt» sau bước 1 thì nêu tên từng chủ đề; thẻ bác sĩ đã duyệt ✓ mà chưa vào dashboard thì nêu mã thẻ. Vault vừa phóng làm mới thì ghi «⏳ đang làm mới, lượt sau đếm lại», không gọi là
+lỗi. Lượt lịch KHÔNG GHI EndNote (BH173): vấn đề thiếu nguồn trong EndNote thành một dòng việc cho phiên có người, lệnh nằm sẵn trong
+sổ. ⚪ giữ nguyên là ⚪, KHÔNG đếm là thiếu và KHÔNG đọc thành đã đồng bộ.
+
+PHẦN D — LƯỢT THỬ ĐIỀU PHỐI CHỨNG CỨ (bác sĩ 24/12/2026, nguyên văn: «Duyệt đợt 1 và 2»). CHỈ hai kỳ 2026-W53 (thứ Hai 28/12/2026) và
+2027-W01 (thứ Hai 04/01/2027). Kỳ khác ⇒ bỏ qua cả phần này, không ghi gì; công cụ cũng tự từ chối. Chạy SAU bước 6, khi gói tuần đã xuất và
+qua phép kiểm mẫu thẻ, TRƯỚC `python3 tools/dung_hom_thu.py`. Phần này chỉ ra báo cáo: không đổi quyết định, mức chứng cứ, dashboard hay sổ nào.
+- Tiền kiểm quyền ở phần A in dòng «🟡 LỆNH LƯỢT THỬ CHƯA ĐƯỢC PHÉP» ⇒ KHÔNG gõ lệnh nào của phần D (gõ là lượt bị cắt ngang): ghi vào gói tuần
+  «⚪ lượt thử điều phối chứng cứ chưa chạy: máy chưa được phép», kèm lệnh bác sĩ tự chạy, rồi làm tiếp bước sau.
+- Dùng Read đọc `.claude/agents/dieu-phoi-chung-cu.md`, rồi CHÍNH PHIÊN NÀY làm đúng mục 5 của tệp đó. Không gọi agent `dieu-phoi-chung-cu` làm
+  lớp trung gian. Mỗi lần Bash một lệnh, không thêm `--goc`, `--ky`, `--chay-kho`:
+  1. `python3 tools/dieu_phoi_chung_cu.py hien-chuong` — phải «0 chỗ lệch».
+  2. `python3 tools/dieu_phoi_chung_cu.py lap-luot` — máy tự lấy việc, trong trần 1.000.000 token mỗi tuần.
+  3. `python3 tools/dieu_phoi_chung_cu.py cho-giao` — gọi đúng agent được in tên bằng công cụ Agent, chép NGUYÊN lời giao; tối đa ba agent cùng lúc.
+  4. `python3 tools/dieu_phoi_chung_cu.py ghi-ket-qua --viec <mã> --token <số>` sau mỗi agent xong; máy in lời giao sửa thì gửi lại cho chính agent
+     đó. Lặp bước 3–4 tới khi máy in «Tiếp theo: lap-kiem».
+  5. `python3 tools/dieu_phoi_chung_cu.py lap-kiem` rồi gọi MỘT agent `tham-dinh-dau-ra` với lời giao vừa in; xong thì
+     `python3 tools/dieu_phoi_chung_cu.py cham-kiem --token <số>`. Không mở tệp đáp án, không chấm lại cho tới khi qua.
+  6. `python3 tools/dieu_phoi_chung_cu.py dong-luot` ⇒ `queue/thu-dieu-phoi-<kỳ>.md`.
+- Lượt này KHÔNG mở trình duyệt nên không dùng `them-nguon`; mục mới chỉ có tiêu đề được máy tự ghi «chưa làm», chép vào báo cáo.
+- `ghi-ket-qua` hay `cham-kiem` thoát mã 1 kèm «Giao lại cho CHÍNH agent đó» là bước sửa bình thường, làm tiếp; `cham-kiem` hay `dong-luot`
+  thoát mã 3 nghĩa là lượt không được tính, vẫn chạy cho tới hết `dong-luot`.
+- Ngoài hai trường hợp đó, lệnh nào hỏng, bị từ chối quyền hay thoát khác 0 ⇒ dừng phần D, ghi vào gói tuần «⚪ lượt thử điều phối chứng cứ chưa chạy xong: <lệnh> — <lý
+  do>». Gói tuần đã xuất ở bước 5 vẫn gửi bình thường; phần D không bao giờ được giữ gói tuần lại.
+- Chạy xong ⇒ gói tuần thêm mục «## Lượt thử điều phối chứng cứ» gồm: số việc cần bác sĩ quyết, tên từng việc, số câu sai cài sẵn bắt được,
+  số trường cấm bị đổi, số token; gửi kèm `queue/thu-dieu-phoi-<kỳ>.md` cùng gói tuần. Người chấm bỏ sót câu sai cài sẵn ⇒ ghi rõ «kết quả lượt
+  thử không được tính», không trình việc nào của lượt đó.
+
 QUY TRÌNH (mẫu chuẩn: queue/tuan-2026-W33.md):
 0. Chạy `python3 tools/doc_ket_qua_rut_bai_kho.py` (đọc dòng KẾT THÚC cuối của `state/kiem-rut-bai-kho.log` do tác vụ
    tháng `kiem-rut-bai-kho-thang` ghi) và chép NGUYÊN VĂN dòng nó in vào gói tuần: 🔴 (mã thoát 1) ⇒ đặt dòng đó
    LÊN ĐẦU gói, TRƯỚC cả bảng tự đề xuất, và thêm vào alerts/<ngày>.md; ⚪ (mã thoát 3) ⇒ giữ nguyên chữ «chưa đo
    được», TUYỆT ĐỐI không viết «kho sạch»; 🟢 (mã thoát 0) ⇒ một dòng trong phần tình trạng.
-1. Chạy `python3 EBM-Dashboards/tools/surveillance_scan.py --json-report state/tuan.json` (con trỏ tăng dần tự lo cửa sổ; tôn trọng khoá .quet.lock — bị khoá thì dừng, báo rõ). Lệnh in `error:` hoặc `started_at` trong state/tuan.json không phải lượt vừa chạy ⇒ lượt quét KHÔNG chạy, tệp đó là của tuần trước: ghi «🔴 bước 1 không chạy được: <dòng error nguyên văn>» lên đầu gói + alerts/<ngày>.md, KHÔNG dựng thẻ từ tệp cũ (thêm 30/10/2026, BH174).
+1. Chạy `python3 EBM-Dashboards/tools/surveillance_scan.py --json-report state/tuan.json` (quét CẢ danh sách giám sát; gọi Bash với `run_in_background: true` rồi ĐỢI; con trỏ tăng dần tự lo cửa sổ; tôn trọng khoá .quet.lock — bị khoá thì dừng, báo rõ). Lệnh in `error:` hoặc `started_at` trong state/tuan.json không phải lượt vừa chạy ⇒ lượt quét KHÔNG chạy, tệp đó là của tuần trước: ghi «🔴 bước 1 không chạy được: <dòng error nguyên văn>» lên đầu gói + alerts/<ngày>.md, KHÔNG dựng thẻ từ tệp cũ (thêm 30/10/2026, BH174).
 1b. Chạy làn đối chiếu `python3 tools/doi_chieu_openalex.py --toan-bo --ngay 35 --max 10` — ứng viên «⚡ chỉ-OpenAlex» đáng chú ý thì đưa vào cân nhắc chọn thẻ (vẫn ≤7 tổng). Mã 0 = đã đối chiếu ĐỦ mọi chủ đề, không có gì mới; mã 1 = có ứng viên; mã 2 = lỗi hoặc «⚪ CHƯA ĐO ĐỦ» (OpenAlex báo 429 hết hạn mức trong ngày) ⇒ chép nguyên văn dòng ⚪ đó vào mục độ phủ của gói, KHÔNG viết «OpenAlex không có bài mới», KHÔNG chạy lại trong cùng lượt (chủ đề chưa tới lượt được xếp lên đầu ở lượt sau).
 1c. Đọc `EBM-Dashboards/surveillance/ung-vien-ngoai-quet.jsonl` (nếu có) — ứng viên do worker/canary/phiên thường phát hiện NGOÀI vòng quét; mục `trang_thai` còn CANDIDATE thì cân nhắc chọn thẻ như 1b (vẫn ≤7 tổng, vẫn kiểm rút bài ở bước 4); đã lên thẻ hoặc bị loại thì cập nhật `trang_thai` kèm tuần xử lý — không xoá dòng (giữ dấu vết).
    BẢN TIN Y HỌC SÁNG (thêm 20/12/2026, bác sĩ yêu cầu đồng bộ bản tin vào hệ): tin có DOI/PMID ĐÃ xác minh đã nằm sẵn trong `ung-vien-ngoai-quet.jsonl` (nguon_phat_hien «Bản tin y học sáng…»). Đọc thêm `EBM-Dashboards/surveillance/ban-tin-sang/hang-cho-doi-thuc-hanh.jsonl` (nếu có) — tin CÓ THỂ ĐỔI THỰC HÀNH nhưng chưa có định danh, `trang_thai: CAN_TIM_NGUON_GOC`, nguồn web CHƯA thẩm định: với mục còn trạng thái đó, tìm VĂN BẢN GỐC bằng công cụ (nhãn FDA/EMA, quyết định Bộ Y tế, bài báo có PMID/DOI — không dựa vào lời tin báo); tìm được và xác minh được thì cân nhắc như ứng viên 1b (vẫn ≤7 thẻ, vẫn kiểm rút bài ở bước 4), rồi cập nhật `trang_thai` của dòng (vd «ĐÃ TÌM NGUỒN GỐC <PMID/DOI/url chính thức> — tuần <W>» hoặc «KHÔNG TÌM ĐƯỢC NGUỒN GỐC — tuần <W>») — không xoá dòng. Tin không bao giờ tự thành thẻ khi chưa có văn bản gốc; Cổng A/B nguyên vẹn.
 1d. ỨNG VIÊN CHO KHOẢNG TRỐNG (thêm 12/12/2026, G2 — bác sĩ: «…với các khoảng trống cũng phải tự động hoàn thiện giúp tôi…» · «Ghép G vào»): chạy `python3 tools/chon_ung_vien_khoang_trong.py` (ngoại tuyến, CHỈ IN; đọc `state/khoang-trong-ung-vien.json` do công cụ tìm ứng viên khoảng trống ghi trong phiên có người — lượt lịch KHÔNG chạy lượt tìm đó). Công cụ đã lọc: chỉ mục ở danh sách «VÀO» (PMID hợp lệ + dấu «✓ không phát hiện rút bài» còn hạn) được cân nhắc chọn thẻ như 1b/1c, xét theo ĐÚNG thứ tự nó in (🔴 nguồn đã rút → 🟡 áp dụng trên chứng cứ yếu → phần còn lại), vẫn ≤7 thẻ TỔNG với mọi nguồn khác — công cụ không tự chiếm chỗ — và vẫn kiểm rút bài lại ở bước 4. ALERTS (rút bài dương tính) ⇒ bước 6, KHÔNG vào thẻ; SOURCE_UNAVAILABLE và «đã có trong kho» không lên thẻ — chép số đếm vào mục tình trạng. Mã 2 (⚪ tệp thiếu/hỏng/cũ, cờ hỏng) ⇒ chép NGUYÊN VĂN dòng ⚪ vào gói, TUYỆT ĐỐI không viết «0 ứng viên» hay «khoảng trống không có chứng cứ mới»; mã 1 ⇒ ghi «⚪ chưa phân loại khoảng trống — thứ tự 🔴→🟡 chưa áp»; mã 3 ⇒ ghi «⚪ làn ứng viên khoảng trống TẮT (cờ EBM_GOI_DUYET_KHOANG_TRONG)». Thẻ lấy từ làn này ghi ở khối Nguồn: «khoảng trống của nguồn PMID <n> (<loại>)».
-2. Đọc state/tuan.json: số chủ đề PASS/FAIL, tổng ứng viên, độ trễ (khối do_tre). Lưu bản sao vào EBM-Dashboards/surveillance/tuan-<ISO-week>-quet.json (Read rồi Write — không `cp`). Khối `quan_sat_han_che` (thêm 03/10/2026, EV-03) liệt kê chủ đề thẩm quyền 0 ứng viên mà làn PubMed KHÔNG quan sát được văn bản chính thức — chép vào gói dạng «⚪ 0 ≠ không có cập nhật — kênh khác: …», TUYỆT ĐỐI không viết «không có gì mới» cho các chủ đề đó.
+2. Lấy số chủ đề PASS/FAIL, tổng ứng viên, độ trễ từ phần đầu báo cáo bước 1 in ra; chi tiết từng chủ đề nằm ở state/tuan.json (hơn 6 MB: Grep hoặc Read từng đoạn, không đọc cả tệp). Bộ quét TỰ LƯU bản tuần `EBM-Dashboards/surveillance/tuan-<năm>-W<tuần>-quet.json` trước khi tiến con trỏ và in dòng «[Đã lưu bản tuần: …]» (23/12/2026; quét lại trong tuần thì hợp hai lượt). KHÔNG chép tay tệp này: lượt 01/12/2026 không để lại bản W49 nào nên 1.392 ứng viên của cửa sổ đó mất khỏi mọi phép đo sau. Không thấy dòng đó ⇒ ghi «🔴 bản quét tuần chưa được lưu» lên đầu gói và vào alerts/<ngày>.md. Khối `quan_sat_han_che` (thêm 03/10/2026, EV-03) liệt kê chủ đề thẩm quyền 0 ứng viên mà làn PubMed KHÔNG quan sát được văn bản chính thức — chép vào gói dạng «⚪ 0 ≠ không có cập nhật — kênh khác: …», TUYỆT ĐỐI không viết «không có gì mới» cho các chủ đề đó.
 2b. ĐO SẢN LƯỢNG TRUY VẤN + CHUỖI 0 ỨNG VIÊN (thêm 03/10/2026 — W39/W40: nhiều chủ đề 0 ứng viên mà lượt vẫn PASS, đề xuất viết lại truy vấn soạn 02/10 nằm chờ, không ai thấy). SAU bước 2 (tệp tuần này đã lưu):
    - `python3 tools/kiem_san_luong_giam_sat.py --json state/san-luong-giam-sat-gan-nhat.json --dung-lai-neu-moi-hon-ngay 2` (có mạng, ≈190 lời gọi esearch retmax=0). Mã 1 = có chủ đề «có thể mù» (≤3 bản ghi/90 ngày); mã 2 = NCBI chặn/mạng ⇒ ghi «⚪ chưa đo được sản lượng», TUYỆT ĐỐI không viết «không có chủ đề mù».
    - `python3 tools/kiem_chuoi_0_ung_vien.py` (ngoại tuyến): chủ đề 0 ứng viên ≥2 lượt tuần LIỀN (lượt/chủ đề suy giảm hoặc lỗi = KHÔNG ĐO ĐƯỢC, không bắc cầu) + đề xuất truy vấn CHỜ DUYỆT + sản lượng vừa đo. Mã 1 = có việc; mã 2 = không đo được (ghi ⚪, không phải ổn).
    Chép phần nó in vào mục tình trạng giám sát của gói. Chủ đề 0 ứng viên KHÔNG BAO GIỜ được viết là «không có gì mới»: «0 ứng viên ≠ không có chứng cứ mới». Có đề xuất chờ duyệt ⇒ ghi cho bác sĩ lệnh duyệt `python3 tools/ap_dung_de_xuat_watchlist.py` (chạy khô; bác sĩ đọc `_ly_do` rồi tự `--ap-dung`). Lượt lịch KHÔNG tự áp đề xuất, KHÔNG sửa watchlist, KHÔNG đổi PASS của bộ quét.
 3. Chọn TỐI ĐA 7 thẻ theo tác động lâm sàng ngoại trú (ưu tiên: guideline/nhãn an toàn > SR/MA > RCT lớn; loại mục da_co_trong_kho; mục rut_bai dương tính → alerts, KHÔNG vào queue). Ứng viên khoảng trống (1d) cạnh tranh trong CÙNG trần 7: chỉ mục «VÀO», 🔴 rồi 🟡 trước phần còn lại của làn đó. Phần dư GIỮ LẠI có ghi chú — không bỏ âm thầm.
-4. Với 7 PMID được chọn: kiểm rút bài qua `~/.ebm-venv/bin/python medical-ebm-automation/tools/check_citation_retraction.py <PMIDs>` (PHẢI venv — python3 hệ thống làm tầng NCBI rụng âm thầm, alert 17/08); lấy abstract bằng `python3 tools/tra_dinh_danh.py --pmids <PMIDs> --abstract` để trích HIỆU SỐ ĐÚNG NHƯ NGUỒN BÁO CÁO (không quy đổi HR/RR/OR; không thấy số thì ghi "tóm tắt không nêu").
+4. Với 7 PMID được chọn: kiểm rút bài qua `~/.ebm-venv/bin/python medical-ebm-automation/tools/check_citation_retraction.py --pmids <PMIDs>` (PHẢI venv — python3 hệ thống làm tầng NCBI rụng âm thầm, alert 17/08); lấy abstract bằng `python3 tools/tra_dinh_danh.py --pmids <PMIDs> --abstract` để trích HIỆU SỐ ĐÚNG NHƯ NGUỒN BÁO CÁO (không quy đổi HR/RR/OR; không thấy số thì ghi "tóm tắt không nêu").
 4b. ĐỌC TOÀN VĂN trước khi thẩm định (thêm 19/08 — trước đó gói tuần thẩm định 100% từ
 tóm tắt, kể cả khi bài OA nằm sẵn trên PMC):
    `python3 tools/gom_toan_van_dashboard.py --queue queue/tuan-<W>.md --unpaywall` (tải OA hợp pháp,
@@ -106,6 +145,7 @@ tóm tắt, kể cả khi bài OA nằm sẵn trên PMC):
    TRƯỚC khi gửi, 🟡 chỉ cảnh báo không chặn. Cuối gói: dòng tổng "Đã quét N chủ đề · M nguồn mới ·
    K thẻ trình · L giữ lại" + tuyên bố độ phủ (`python3 tools/tuyen_bo_do_phu.py`).
 6. Có sự kiện khẩn (ứng viên đã rút, cổng FAIL, cảnh báo an toàn thuốc mới) → thêm dòng vào alerts/<ngày>.md (idempotent, không nhân đôi).
+6b. Kỳ 2026-W53 và 2027-W01: chạy PHẦN D ở trên. Kỳ khác: bỏ qua.
 7. Không có thẻ đạt ngưỡng → vẫn xuất queue ghi "0 thẻ — đã quét N chủ đề, M nguồn mới, không đủ ngưỡng đổi thực hành". TUYỆT ĐỐI không hạ tiêu chuẩn.
 
 LUẬT CỨNG: không bịa; 100% thẻ có PMID/DOI phân giải; giữ nguyên grading của nguồn (không tự gán GRADE); mọi thẻ dừng ở CANDIDATE — TUYỆT ĐỐI không tự duyệt thay bác sĩ; không PII; mục 'apply' đề xuất phải nêu appraisalCompleteness (chỉ abstract = partial → tối đa "Cân nhắc"); FAIL phải lộ ra trong báo cáo, không làm đẹp số. Kết thúc bằng gửi file queue cho bác sĩ (SendUserFile) + tóm tắt ≤10 dòng. Cần bác sĩ kiểm chứng.

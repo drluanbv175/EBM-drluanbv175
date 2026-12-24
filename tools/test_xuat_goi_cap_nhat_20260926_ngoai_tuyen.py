@@ -185,6 +185,10 @@ class TestSongNgoaiTuyenChanXuat(_Nen):
     def test_chi_thieu_standards_van_chay_buoc_hai(self):
         """Đối chứng: gói cũ chỉ thiếu DATA.standards thì KHÔNG bị chặn oan."""
         def gia(cmd):
+            if cmd[1].endswith("kiem_trinh_bay_dashboard.py"):   # ①-ter (BH196)
+                return 0, "Tổng: 0 lỗi · 0 cảnh báo."
+            if cmd[1].endswith("kiem_viet_tat_da_nghia.py"):   # ①-quater (BH198)
+                return 0, "Tổng: 1 bảng đã soát · 0 chỗ mở chữ viết tắt sai"
             if cmd[1].endswith("build_ban_doc_chung_cu.py"):
                 return 1, "dừng có chủ ý — chỉ cần biết bước ② ĐÃ được gọi"
             raise AssertionError("Lệnh không mong đợi: %r" % cmd)
@@ -212,6 +216,10 @@ class TestSongChanProvenanceGoiMoi(_Nen):
 
     def test_doi_chung_da_ghi_luot_tim_khong_bi_chan(self):
         def gia(cmd):
+            if cmd[1].endswith("kiem_trinh_bay_dashboard.py"):   # ①-ter (BH196)
+                return 0, "Tổng: 0 lỗi · 0 cảnh báo."
+            if cmd[1].endswith("kiem_viet_tat_da_nghia.py"):   # ①-quater (BH198)
+                return 0, "Tổng: 1 bảng đã soát · 0 chỗ mở chữ viết tắt sai"
             if cmd[1].endswith("build_ban_doc_chung_cu.py"):
                 return 1, "dừng có chủ ý — chỉ cần biết bước ② ĐÃ được gọi"
             raise AssertionError("Lệnh không mong đợi: %r" % cmd)
@@ -222,7 +230,9 @@ class TestSongChanProvenanceGoiMoi(_Nen):
         self.assertNotIn("CHẶN BỞI CỔNG PROVENANCE", out)
 
 
-def _gia_day_chuyen(rc_verify=0, rc_strict=0, strict_out="KẾT QUẢ: ✓ PASS", rc_moi_nhat=0, rc_api=0):
+def _gia_day_chuyen(rc_verify=0, rc_strict=0, strict_out="KẾT QUẢ: ✓ PASS", rc_moi_nhat=0, rc_api=0,
+                    trinh_bay=(0, "Tổng: 0 lỗi · 0 cảnh báo. Cần bác sĩ kiểm chứng."),
+                    viet_tat=(0, "Tổng: 1 bảng đã soát · 0 chỗ mở chữ viết tắt sai · 0 bảng không đọc được")):
     """run() giả cho CẢ dây chuyền ②③④⑤⑥ chạy thông, không ghi đĩa."""
     def gia(cmd):
         ten = Path(cmd[1]).name
@@ -238,10 +248,16 @@ def _gia_day_chuyen(rc_verify=0, rc_strict=0, strict_out="KẾT QUẢ: ✓ PASS"
             return rc_api, "Tổng: 3 mục apply có PMID · ẩn giữ mù bộ vàng 0 · có kết quả 3 · NGHI 1 — CHƯA HIỆU CHUẨN"
         if ten == "kiem_moi_nhat_toan_van.py":   # ④-quater (06/11/2026) — chỉ cảnh báo
             return rc_moi_nhat, "Tổng: M1 2 · M1-cũ 0 · M2 1/3 ứng viên · ⚪ 0. Cần bác sĩ kiểm chứng."
+        if ten == "kiem_trinh_bay_dashboard.py":   # ①-ter (23/12/2026, BH196) — mã 3 chặn xuất
+            return trinh_bay
+        if ten == "kiem_viet_tat_da_nghia.py":   # ①-quater (23/12/2026, BH198) — mã 3 chặn xuất
+            return viet_tat
         if ten == "docx_sang_pdf_giu_mau.py":
             return 0, "✓ /gia/a.pdf"
         if ten == "xuat_trang_thai_cloud.py":
             return 0, "✓ mirror"
+        if ten == "kiem_nhat_quan_lien_bang.py":   # ④-sexies (23/12/2026, BH204) — chỉ cảnh báo
+            return 1, "🟠 PMID 111: 2 bảng ghi khác quyết định\n     A ITEM-01\nTổng: 192 bảng, 6033 mục · 1 nghiên cứu ghi khác nhau"
         # DOCX được nhận diện riêng ở TestDonViNgoaiTuyen._gia_co_docx (đường dẫn giả riêng).
         raise AssertionError("Lệnh không mong đợi: %r" % cmd)
     return gia
@@ -321,6 +337,80 @@ class TestDonViNgoaiTuyen(_Nen):
         self.assertIn("④-quater", out)
         self.assertIn("Tổng: M1 2", out)
         self.assertEqual(self.json_cuoi(out)["moi_nhat_toan_van_ma"], 1)
+
+    LOI_TB = ("Chốt trình bày — a.html\n  🔴 T3 · 1 chỗ — tính lại từ hai tỷ lệ của bài\n      [ITEM-01] effectText: 30 so với 50 mà ghi «thêm»\n"
+              "  🟠 C5 · 1 chỗ — đóng ngoặc\n      [ITEM-02] vn: (thiếu\nTổng: 1 lỗi · 1 cảnh báo. Cần bác sĩ kiểm chứng.")
+
+    def test_chot_trinh_bay_ma_3_chan_truoc_khi_sinh_tep(self):
+        """①-ter (bác sĩ 23/12/2026, BH196): câu sai/trống ⇒ mã 3, không gọi bước sinh tệp nào, in đúng chỗ phải sửa."""
+        rc, out, goi, _ = self.chay(DASH_CHI_THIEU_STANDARDS, False,
+                                    self._gia_co_docx(_gia_day_chuyen(trinh_bay=(3, self.LOI_TB))), verify_that=False)
+        self.assertEqual(rc, 3, out)
+        self.assertIn("30 so với 50 mà ghi «thêm»", out)
+        self.assertNotIn("(thiếu", out, "cảnh báo không được trộn vào danh sách phải sửa")
+        ten = [Path(c[1]).name for c in goi]
+        self.assertIn("kiem_trinh_bay_dashboard.py", ten)
+        self.assertNotIn("build_ban_doc_chung_cu.py", ten, "đã chặn mà vẫn sinh bản đọc")
+        kq = self.json_cuoi(out)
+        self.assertEqual((kq["trinh_bay_ma"], kq["cong_liem_chinh"]), (3, "CHẶN BỞI CHỐT TRÌNH BÀY"))
+
+    def test_chot_trinh_bay_canh_bao_khong_doi_ma_thoat(self):
+        rc, out, goi, _ = self.chay(DASH_CHI_THIEU_STANDARDS, False,
+                                    self._gia_co_docx(_gia_day_chuyen(trinh_bay=(1, "Tổng: 0 lỗi · 4 cảnh báo."))), verify_that=False)
+        self.assertEqual(rc, 0, out)
+        self.assertIn("4 cảnh báo", out)
+        self.assertIn("--het", out)
+        lenh = next(c for c in goi if Path(c[1]).name == "kiem_trinh_bay_dashboard.py")
+        self.assertEqual(Path(lenh[lenh.index("--kho") + 1]).name, "toan_van_oa")
+
+    def test_chot_trinh_bay_hong_thi_noi_khong_do_duoc(self):
+        """Công cụ con sập (mã 1 kèm traceback, hoặc mã 3 không có dòng «Tổng:») KHÔNG được đọc thành «đạt» hay thành «chặn»."""
+        for ma, chu in ((1, "Traceback …\nValueError: x"), (3, "Traceback …\nSystemExit: 3"), (2, "⚪ Không đọc được khối DATA")):
+            with self.subTest(ma=ma):
+                rc, out, _, _ = self.chay(DASH_CHI_THIEU_STANDARDS, False,
+                                          self._gia_co_docx(_gia_day_chuyen(trinh_bay=(ma, chu))), verify_that=False)
+                self.assertEqual(rc, 0, out)
+                self.assertIn("⚪ KHÔNG ĐO ĐƯỢC phần trình bày", out)
+
+    def test_so_voi_bang_khac_canh_bao_khong_doi_ma_thoat(self):
+        """④-sexies (BH204): in dòng lệch, truyền đúng bảng, `--online` chỉ khi bộ năm chạy online; công cụ sập thì nói ⚪."""
+        for online in (False, True):
+            with self.subTest(online=online):
+                rc, out, goi, _ = self.chay(DASH_CHI_THIEU_STANDARDS, online, self._gia_co_docx(_gia_day_chuyen()), verify_that=False)
+                self.assertEqual(rc, 0, out)
+                self.assertIn("🟠 PMID 111: 2 bảng ghi khác quyết định", out)
+                lenh = next(c for c in goi if Path(c[1]).name == "kiem_nhat_quan_lien_bang.py")
+                self.assertEqual(lenh[2], "--bang")
+                self.assertEqual("--online" in lenh, online)
+                self.assertEqual(self.json_cuoi(out)["nhat_quan_lien_bang_ma"], 1)
+        nen = _gia_day_chuyen()
+        rc, out, _, _ = self.chay(DASH_CHI_THIEU_STANDARDS, False, self._gia_co_docx(
+            lambda cmd: (1, "Traceback …") if Path(cmd[1]).name == "kiem_nhat_quan_lien_bang.py" else nen(cmd)), verify_that=False)
+        self.assertEqual(rc, 0, out)
+        self.assertIn("⚪ KHÔNG ĐO ĐƯỢC (mã 1)", out)
+
+    def test_chot_viet_tat_ma_3_chan_truoc_khi_sinh_tep(self):
+        """①-quater (BH198): mở chữ viết tắt sai nghĩa ⇒ mã 3, in đúng câu phải sửa, không gọi bước sinh tệp nào."""
+        loi = ("🔴 a.html: 1 chỗ\n   V1 ITEM-01 · vn: …biến cố XẢY viêm khớp dạng thấp NHIỀU HƠN…\n"
+               "Tổng: 1 bảng đã soát · 1 chỗ mở chữ viết tắt sai · 0 bảng không đọc được")
+        rc, out, goi, _ = self.chay(DASH_CHI_THIEU_STANDARDS, False,
+                                    self._gia_co_docx(_gia_day_chuyen(viet_tat=(3, loi))), verify_that=False)
+        self.assertEqual(rc, 3, out)
+        self.assertIn("XẢY viêm khớp dạng thấp", out)
+        ten = [Path(c[1]).name for c in goi]
+        self.assertLess(ten.index("kiem_trinh_bay_dashboard.py"), ten.index("kiem_viet_tat_da_nghia.py"))
+        self.assertNotIn("build_ban_doc_chung_cu.py", ten, "đã chặn mà vẫn sinh bản đọc")
+        kq = self.json_cuoi(out)
+        self.assertEqual((kq["viet_tat_ma"], kq["cong_liem_chinh"]), (3, "CHẶN BỞI CHỐT CHỮ VIẾT TẮT"))
+
+    def test_chot_viet_tat_hong_thi_noi_khong_do_duoc(self):
+        for ma, chu in ((1, "Traceback …\nValueError: x"), (3, "Traceback …\nSystemExit: 3"),
+                        (2, "⚪ a.html: KHÔNG ĐO ĐƯỢC (khối DATA)\nTổng: 0 bảng đã soát · 0 chỗ · 1 bảng không đọc được")):
+            with self.subTest(ma=ma):
+                rc, out, _, _ = self.chay(DASH_CHI_THIEU_STANDARDS, False,
+                                          self._gia_co_docx(_gia_day_chuyen(viet_tat=(ma, chu))), verify_that=False)
+                self.assertEqual(rc, 0, out)
+                self.assertIn("⚪ KHÔNG ĐO ĐƯỢC phần chữ viết tắt", out)
 
     def test_buoc_ngu_nghia_api_canh_bao_khong_doi_ma_thoat(self):
         """④-quinquies (bác sĩ 20/11/2026, «Làm 2,3,6» — mục 3): chỉ chạy khi --online, gọi đúng lệnh, mã 1 (có mục bị

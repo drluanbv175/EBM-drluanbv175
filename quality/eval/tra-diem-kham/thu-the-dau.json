@@ -14,14 +14,36 @@
  },
  "moc": {
   "ngay": "2026-12-23",
-  "so_the": 4179,
+  "so_the": 4304,
   "tong": 280,
-  "dung": 231,
-  "noi_ro_khong_co": 12,
-  "co_ma_noi_chua_co": 33,
-  "sai_im_lang": 4,
-  "ghi_chu": "Đo sau khi sửa công cụ, trên sổ đã nạp chín dashboard mới. Mọi câu đã được nhìn thấy ít nhất một lần, nên mốc này chỉ để canh công cụ có tụt không."
+  "dung": 236,
+  "noi_ro_khong_co": 13,
+  "co_ma_noi_chua_co": 31,
+  "sai_im_lang": 0,
+  "ghi_chu": "Đo sau khi sửa năm câu sai mà không nói, trên sổ 4.304 thẻ. Mọi câu đã được nhìn thấy ít nhất một lần, nên mốc này chỉ để canh công cụ có tụt không."
  },
+ "sua_nhan": [
+  {
+   "ngay": "2026-12-23",
+   "q": "đau lưng cấp thuốc giãn cơ",
+   "ly_do": "Mẫu tên dashboard chỉ nhận tên có chữ «đau», nên loại oan thẻ cùng hướng dẫn ACP 2017 nằm ở dashboard «Lý do khám ngoại trú thường gặp» (tiêu đề nói thẳng: cần thuốc thì chọn kháng viêm không steroid hoặc giãn cơ). Mẫu nội dung «giãn cơ» giữ nguyên."
+  },
+  {
+   "ngay": "2026-12-24",
+   "q": "bệnh thận mạn tăng kali máu xử trí",
+   "ly_do": "Mẫu tên dashboard soạn khi sổ chưa có chủ đề rối loạn kali, nên loại oan thẻ của dashboard «natri hoặc kali máu bất thường». Mẫu nội dung «kali» giữ nguyên."
+  },
+  {
+   "ngay": "2026-12-24",
+   "q": "tăng huyết áp hạ kali máu nghi cường aldosteron",
+   "ly_do": "Cùng lý do: thẻ «Tăng huyết áp kèm hạ kali: đo aldosteron và renin để tìm cường aldosteron tiên phát» trả lời đúng câu hỏi mà nằm ở dashboard «natri hoặc kali máu bất thường». Mẫu nội dung giữ nguyên."
+  },
+  {
+   "ngay": "2026-12-24",
+   "q": "đái tháo đường mục tiêu HbA1c người già",
+   "ly_do": "Mẫu tên dashboard thiếu cách viết tắt «ĐTĐ», nên loại oan thẻ «Đích HbA1c dưới 7% cho nhiều người lớn; nới khi suy yếu, giảm nhận thức hoặc bệnh nặng kèm» của dashboard «Cá thể hoá điều trị ĐTĐ típ 2». Mẫu nội dung «HbA1c» giữ nguyên."
+  }
+ ],
  "cau_hoi": [
   {
    "q": "lao tiềm ẩn điều trị thế nào",
@@ -308,7 +330,7 @@
   {
    "q": "đái tháo đường mục tiêu HbA1c người già",
    "bo": "chinh",
-   "dashboard": "(?i)đái tháo đường|cao tuổi|lão khoa",
+   "dashboard": "(?i)đái tháo đường|ĐTĐ|cao tuổi|lão khoa",
    "the": "(?i)HbA1c|A1c"
   },
   {
@@ -368,7 +390,7 @@
   {
    "q": "bệnh thận mạn tăng kali máu xử trí",
    "bo": "giu_lai",
-   "dashboard": "(?i)thận",
+   "dashboard": "(?i)thận|kali máu",
    "the": "(?i)kali"
   },
   {
@@ -800,7 +822,7 @@
   {
    "q": "tăng huyết áp hạ kali máu nghi cường aldosteron",
    "bo": "khoa_1",
-   "dashboard": "(?i)aldosteron|tăng huyết áp|nội tiết",
+   "dashboard": "(?i)aldosteron|tăng huyết áp|nội tiết|kali máu",
    "the": "(?i)ARR|cường aldosteron"
   },
   {
@@ -1412,7 +1434,7 @@
   {
    "q": "đau lưng cấp thuốc giãn cơ",
    "bo": "khoa_3",
-   "dashboard": "(?i)đau",
+   "dashboard": "(?i)đau|lý do khám ngoại trú",
    "the": "(?i)giãn cơ"
   },
   {

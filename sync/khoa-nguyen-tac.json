@@ -80,6 +80,15 @@
      "ngay": "01/12/2026",
      "nguyen_van": "Nguyên tắc của hệ thống,của các cổng,của các Agent được hoàn thiện và khóa chốt các nguyên tắc và chỉ tôi mới có quyền thay đổi và chỉnh sửa.",
      "ap_tai": []
+    },
+    {
+     "ma": "KNT-01.10",
+     "ten": "Thẩm định độc lập bảy bước trước mọi kết luận, khuyến nghị",
+     "ngay": "24/12/2026",
+     "nguyen_van": "Trước khi đưa ra bất kỳ kết luận hoặc khuyến nghị nào, hệ thống phải thực hiện quy trình thẩm định độc lập gồm: xác định vấn đề, kiểm chứng dữ liệu, đánh giá chất lượng bằng chứng, phản biện giả thuyết, phân tích các phương án thay thế, nhận diện rủi ro và kiểm tra tính nhất quán của lập luận. Chỉ đề xuất giải pháp sau khi đã so sánh các phương án theo tiêu chí khách quan, phù hợp với mục tiêu và điều kiện thực tế.",
+     "ap_tai": [
+      ".claude/agents/_TU-CHINH-SUA-PROTOCOL.md"
+     ]
     }
    ],
    "ten_ngan": "lời bác sĩ"
@@ -247,6 +256,20 @@
     "KNT-08": "40452672e9756449fa2c51a9b5ec6ee1e4cb19cf64e2f1b84974a1600c958362"
    },
    "bam_ban_ghi": "f8032220e84651a0686d649d18ce2dedfcb5e7f747b4a1fdeb0c914717c1d11e"
+  },
+  {
+   "truoc": "f8032220e84651a0686d649d18ce2dedfcb5e7f747b4a1fdeb0c914717c1d11e",
+   "ngay": "2026-12-24",
+   "vai": "BAC_SI",
+   "loai": "duyet",
+   "loi_nguyen_van": "Trước khi đưa ra bất kỳ kết luận hoặc khuyến nghị nào, hệ thống phải thực hiện quy trình thẩm định độc lập gồm: xác định vấn đề, kiểm chứng dữ liệu, đánh giá chất lượng bằng chứng, phản biện giả thuyết, phân tích các phương án thay thế, nhận diện rủi ro và kiểm tra tính nhất quán của lập luận. Chỉ đề xuất giải pháp sau khi đã so sánh các phương án theo tiêu chí khách quan, phù hợp với mục tiêu và điều kiện thực tế. Hãy ghi nhớ vào hệ thống",
+   "pham_vi": [
+    "KNT-01"
+   ],
+   "bam": {
+    "KNT-01": "6e832bb2b1b0de43044f658418912f715cff1aa37c9d809be85aa070b306ecf0"
+   },
+   "bam_ban_ghi": "7114df51442cdfb02bae31ba17270a665ddc026b12f1f3529dad20669b7c6cda"
   }
  ]
 }

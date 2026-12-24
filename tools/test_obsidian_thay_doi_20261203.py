@@ -73,8 +73,14 @@ def test_su_kien_chu_de_moi_va_ban_noi_tiep_bo_chu_de_khong_ngay():
                             cdm("C", "")])
     dong = {e["dong"] for e in ev}
     assert "🆕 Chủ đề mới: [[A_20261101]] — Câu [x] hỏi" in dong, "tiêu đề không được phá liên kết wiki hay xuống dòng"
-    assert "🔁 Bản nối tiếp 2/3: [[B_20261129]] — thêm 5 · bỏ 1 · đổi quyết định/mức 2 — so với [[B_20261101]]" in dong
+    assert "🔁 [[B_20261129]] — bản nối tiếp 2/3, so với [[B_20261101|bản 01/11/2026]]: thêm 5 · bỏ 1 · đổi quyết định hoặc mức 2" in dong
     assert len(ev) == 2, "chủ đề không có ngày trong tên tệp KHÔNG vào dòng thời gian (không đoán ngày)"
+
+
+def test_ban_noi_tiep_khong_doi_gi_thi_noi_thanh_cau():
+    """«thêm 0 · bỏ 0 · đổi 0» bắt người đọc tự suy ra; bản nối tiếp không đổi khuyến cáo thì nói thẳng."""
+    dong = TD.su_kien_chu_de([cdm("B_20261129", "20261129", 2, 2, "B_20261101", 0, 0, 0)])[0]["dong"]
+    assert dong.endswith(": không thêm, không bỏ khuyến cáo nào, không đổi quyết định hay mức") and "thêm 0" not in dong
 
 
 def test_tieu_de_dai_bi_cat_co_dau_lung():
@@ -168,7 +174,7 @@ def test_dung_ban_sao_co_trang_va_lien_ket_o_trang_dau():
         de_tai = [X.NC.DeTai(ma="DT-THU", do_duoc=True, su_kien_ky=[ky("2026-11-18T21:08:25+00:00")])]
     a = X.dung_ban_sao(kho, [], X.NguonRut(), HOM_NAY, de_tai=de_tai)
     t = _tran(a[X.DUONG_THAY_DOI])
-    assert "🔁 Bản nối tiếp 2/2: [[A_20261120]]" in t and "so với [[A_20261101]]" in t
+    assert "🔁 [[A_20261120]] — bản nối tiếp 2/2" in t and "so với [[A_20261101]]" in t
     assert "🆕 Chủ đề mới: [[A_20261101]] — Câu hỏi chủ đề" in t, "tiêu đề lấy từ câu hỏi của dashboard"
     if X.NC is not None:
         assert "✍️ [[DT-THU]] · G4 · APPROVED · STATISTICIAN (bản ghi sổ cái)" in t and "## 19/11/2026" in t
@@ -205,6 +211,7 @@ def test_da_cu_bao_cu_khi_chua_co_trang_thay_doi(tmp_path):
         mf["van_de"] = {"phien_ban": X.VD.PHIEN_BAN}
         mf["ket_noi"] = {"phien_ban": X.KN.PHIEN_BAN}
         mf["the_kham"], mf["ten_goi"] = {"phien_ban": X.TK.PHIEN_BAN}, X.sha16(X.doc_chu_ten_goi())   # thẻ khám nhanh, tên gọi khác (23/12/2026)
+        mf["ly_do_kham"] = X.dau_ly_do_kham(X.doc_ly_do_kham())   # tìm theo lý do khám (23/12/2026)
     if X.KN is not None:                               # trang «Bản đồ kết nối chứng cứ» có sẵn (20/12/2026): cùng lý do
         mf["tep"][X.DUONG_KET_NOI_TRANG] = "0" * 16
     (vault / X.TEN_MANIFEST).write_text(json.dumps(mf), encoding="utf-8", newline="\n")

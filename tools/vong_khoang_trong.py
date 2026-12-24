@@ -563,15 +563,15 @@ def trang_vault(so: dict | None, hang_cho: dict | None) -> list[str]:
         dck = {t: sum(1 for _, r in ds if r.get("trang_thai") == t) for t in TRANG_THAI + (KHONG_DO,)}
         L.extend(["", "## %s (%d)" % (_o(ck), len(ds)), "",
                   " · ".join("%s %d" % (NHAN[t].split(" ")[0], dck[t]) for t in TRANG_THAI + (KHONG_DO,) if dck[t]), "",
-                  "| Trạng thái | Loại | Chủ đề · mục | Nguồn | Ứng viên | Ghi chú |", "|---|---|---|---|---|---|"])
+                  "| Chủ đề · mục | Trạng thái | Loại | Nguồn | Ứng viên | Ghi chú |", "|---|---|---|---|---|---|"])
         for _k, r in ds[:TRAN_DONG_MOI_CHUYEN_KHOA]:
             uv = "⚪" if r.get("ung_vien") is None else (", ".join("PMID %s" % x for x in r["ung_vien"][:3]) or "—")
             kt_ = r.get("ung_vien_khong_trinh") or {}
             if kt_:
                 uv += " · không trình: " + "; ".join("PMID %s %s" % (p, _o(n)[:60]) for p, n in sorted(kt_.items())[:2])
-            L.append("| %s | %s | [[%s]] · %s — %s | %s | %s | %s |" % (
-                NHAN.get(r.get("trang_thai"), "⚪"), "".join(NHAN_LOAI.get(x, "") for x in r.get("loai") or []),
-                _o(r.get("slug_hien_hanh")), _o(r.get("item")), _o(r.get("tieu_de"))[:90], _o(r.get("nguon")) or "—", uv,
+            L.append("| [[%s]] · %s — %s | %s | %s | %s | %s | %s |" % (
+                _o(r.get("slug_hien_hanh")), _o(r.get("item")), _o(r.get("tieu_de"))[:90],
+                NHAN.get(r.get("trang_thai"), "⚪"), "".join(NHAN_LOAI.get(x, "") for x in r.get("loai") or []), _o(r.get("nguon")) or "—", uv,
                 _o(r.get("dong_bo") or r.get("ghi_chu") or ("đủ điều kiện lập phiếu" if r.get("ung_vien_du_phieu") else ""))))
         if len(ds) > TRAN_DONG_MOI_CHUYEN_KHOA:
             L.append("")                               # không có dòng trống thì Markdown đọc câu này thành một hàng của bảng
@@ -707,7 +707,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--goc", default=str(REPO))
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--theo-chu-de", action="store_true",
-                    help="số khoảng trống CÒN MỞ theo lát cắt dashboard × trạng thái (cho tác vụ thư mời hội thảo)")
+                    help="số khoảng trống CÒN MỞ theo lát cắt dashboard × trạng thái")
     a = ap.parse_args(argv)
     so = doc_so(Path(a.goc) / "state" / TEN_TEP)
     b, loi = bat()

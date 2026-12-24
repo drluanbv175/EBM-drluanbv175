@@ -1999,6 +1999,57 @@ def giac_quan_canh_bao_thuoc_khuyen_cao(state: Path | None = None, hom_nay: dt.d
     return ra
 
 
+def giac_quan_nhat_quan_lien_bang(state: Path | None = None, hom_nay: dt.date | None = None) -> list[tuple[int, str, str, str]]:
+    """CÙNG NGHIÊN CỨU, NHIỀU BẢNG (BH204, 23/12/2026). Chỉ đọc ảnh chụp của `kiem_nhat_quan_lien_bang.py`: 👤 nghiên cứu bị ghi khác nhau ·
+    🛎 mục còn dẫn hướng dẫn cũ, bản hướng dẫn mới chưa vào sổ · ⚪ khi chưa đo, đo đã lâu hoặc chưa hỏi được PubMed."""
+    _SO_GIAC_QUAN["chay"] += 1
+    try:
+        sp = _ilu_mea.spec_from_file_location("_nqlb_tdxv", Path(__file__).resolve().parent / "kiem_nhat_quan_lien_bang.py")
+        nq = _ilu_mea.module_from_spec(sp)
+        sp.loader.exec_module(nq)
+        ra, tt, chua = nq.viec(state or REPO / "state", hom_nay or dt.date.today())
+    except Exception as _exc:  # noqa: BLE001 — cảm biến hỏng phải hiện ra
+        _ghi_chet(["", "nhất quán giữa các bảng"], f"lỗi {type(_exc).__name__}")
+        return []
+    _THONG_TIN.extend(tt)
+    _CHUA_DO.extend(chua)
+    return ra
+
+
+def giac_quan_bhyt_byt(state: Path | None = None, hom_nay: dt.date | None = None) -> list[tuple[int, str, str, str]]:
+    """VĂN BẢN MỚI CỦA BỘ Y TẾ (BH202, 23/12/2026). Chỉ đọc ảnh chụp của `tra_bhyt_byt.py`: 🛎 thông tư về thuốc, bảo hiểm y tế hoặc hướng dẫn
+    điều trị chưa vào sổ · ⚪ khi chưa dò, dò hỏng, hoặc hiệu lực danh mục đã lâu chưa kiểm lại."""
+    _SO_GIAC_QUAN["chay"] += 1
+    try:
+        sp = _ilu_mea.spec_from_file_location("_bhyt_tdxv", Path(__file__).resolve().parent / "tra_bhyt_byt.py")
+        bb = _ilu_mea.module_from_spec(sp)
+        sp.loader.exec_module(bb)
+        ra, tt, chua = bb.viec(state or REPO / "state", hom_nay or dt.date.today())
+    except Exception as _exc:  # noqa: BLE001 — cảm biến hỏng phải hiện ra
+        _ghi_chet(["", "văn bản mới của Bộ Y tế"], f"lỗi {type(_exc).__name__}")
+        return []
+    _THONG_TIN.extend(tt)
+    _CHUA_DO.extend(chua)
+    return ra
+
+
+def giac_quan_o_an_toan_thuoc(state: Path | None = None, hom_nay: dt.date | None = None) -> list[tuple[int, str, str, str]]:
+    """Ô AN TOÀN THEO NHÃN THUỐC (BH203, 23/12/2026). Chỉ đọc ảnh chụp của `o_an_toan_thuoc.py`: 🛎 nhãn FDA đổi làm câu mất căn cứ, ô chép câu
+    cũ, mục «Áp dụng» còn trống ô an toàn · ⚪ khi chưa hỏi, hỏi hỏng hoặc hỏi đã lâu."""
+    _SO_GIAC_QUAN["chay"] += 1
+    try:
+        sp = _ilu_mea.spec_from_file_location("_oat_tdxv", Path(__file__).resolve().parent / "o_an_toan_thuoc.py")
+        oat = _ilu_mea.module_from_spec(sp)
+        sp.loader.exec_module(oat)
+        ra, tt, chua = oat.viec(state or REPO / "state", hom_nay or dt.date.today())
+    except Exception as _exc:  # noqa: BLE001 — cảm biến hỏng phải hiện ra
+        _ghi_chet(["", "ô an toàn theo nhãn thuốc"], f"lỗi {type(_exc).__name__}")
+        return []
+    _THONG_TIN.extend(tt)
+    _CHUA_DO.extend(chua)
+    return ra
+
+
 def giac_quan_nguoi_chet_lich_nen(kiem_fn=None) -> list[tuple[int, str, str, str]]:
     """⑦f CẢM BIẾN NGƯỜI CHẾT lịch nền (T2-01) — tách khỏi `main()` 14/11/2026 để nối dây kiểm được. CHỈ ĐỌC.
 
@@ -2074,9 +2125,10 @@ def giac_quan_quyen_lich_nen(kiem_fn=None) -> list[tuple[int, str, str, str]]:
     """QUYỀN LƯỢT LỊCH (⑦f-bis, 28/10/2026, BH173) — báo TRƯỚC kỳ, CHỈ ĐỌC.
 
     ⑦f (cảm biến người chết) chỉ thấy SAU khi kỳ đã lỡ; lượt lịch không có ai bấm «cho phép» nên lệnh chưa nằm trong
-    permissions.allow cắt ngang lượt mà vẫn ghi «succeeded» (W44). Ba nhánh của `quyen_lich_nen.kiem()`:
+    permissions.allow cắt ngang lượt mà vẫn ghi «succeeded» (W44). Bốn nhánh của `quyen_lich_nen.kiem()`:
       · `thieu_khai` ⇒ 👤 (lệnh SKILL.md chưa khai — khai thêm là quyết định của bác sĩ);
       · `thieu_may` ⇒ 🤖 (quy tắc đã khai mà máy chưa áp — `--ap-dung` chỉ thêm đúng mục đã khai);
+      · `thieu_thu` ⇒ 👤 (24/12/2026: lệnh của phần chạy thử có hạn, thiếu thì chỉ bỏ phần thử);
       · `khong_do` ⇒ ⚪ giác quan chết (14/11/2026): trước đó nhánh này IM — máy không phải nền tảng đã khai, tệp khai/SKILL/
         settings hỏng hay vắng thì bảng không nói gì, đọc như «quyền đủ». «Không đo được» không bao giờ là «đủ» (BH08).
     Công cụ hỏng (ngoại lệ) ⇒ ⚪ như mọi giác quan. `kiem_fn` chỉ để test thay phép đo (không đọc settings thật)."""
@@ -2097,6 +2149,9 @@ def giac_quan_quyen_lich_nen(kiem_fn=None) -> list[tuple[int, str, str, str]]:
         if _kq_qln["thieu_may"]:
             ra.append((0, "🤖", f"{len(_kq_qln['thieu_may'])} quy tắc quyền lượt lịch đã khai mà máy CHƯA áp — lượt lịch kế "
                        "tiếp sẽ bị cắt ngang", "python3 tools/quyen_lich_nen.py --ap-dung"))
+        if _kq_qln.get("thieu_thu"):
+            ra.append((0, "👤", f"{len(_kq_qln['thieu_thu'])} lệnh của phần CHẠY THỬ trong lượt lịch chưa được phép trên máy — "
+                       "lượt tuần vẫn chạy nhưng bỏ phần thử bác sĩ đã duyệt", "bác sĩ tự chạy: python3 tools/quyen_lich_nen.py --ap-dung"))
         if _kq_qln["khong_do"]:
             _ghi_chet(["", "quyền lượt lịch"], "không đo được — " + "; ".join(str(x) for x in _kq_qln["khong_do"])[:160])
     except Exception as _exc:  # noqa: BLE001 — cảm biến hỏng phải hiện ra, không được im lặng
@@ -2791,7 +2846,7 @@ def giac_quan_the_tuan_chua_quyet(queue_dir: Path, hom_nay: dt.date | None = Non
 
 def giac_quan_cap_nhat_thang_thu_muc(dash_dir: Path, hom_nay: dt.date | None = None) -> list[tuple[int, str, str, str]]:
     """PHIẾU CẬP NHẬT THÁNG THEO THƯ MỤC ENDNOTE (12/11/2026, bác sĩ: «Xây dựng tự động cập nhật chứng cứ hàng tháng với các thư
-    mục trong Endnote»). Phiếu tháng (tác vụ lịch tháng `cap-nhat-thang-ebm`, ngày 1) liệt kê thư mục cần BẢN NỐI TIẾP —
+    mục trong Endnote»). Phiếu tháng (tác vụ lịch tháng `cap-nhat-thang-ebm`, Chủ nhật thứ nhất) liệt kê thư mục cần BẢN NỐI TIẾP —
     việc agent tốn token nên chỉ làm khi bác sĩ duyệt ⇒ 👤; bước ghi EndNote máy làm được mà lượt lịch không được làm ⇒ 🛎.
     Logic ở `tools/cap_nhat_thang_thu_muc_endnote.giac_quan` (một nguồn
     cho CLI và bảng này): thư mục đã có bản dashboard mới hơn bản phiếu ghi thì tự rơi khỏi dòng nhắc. Ngoại tuyến. Chưa có phiếu
@@ -3380,7 +3435,7 @@ def giac_quan_cong_chan(goc_mea: Path | None = None, giay: int = 180) -> list[tu
     return viec
 
 
-# Lượt governor cũ quá ngần này ngày ⇒ ⚪ (mặc định; hiến chương `nhip.luot_tuan.toi_da_ngay` đọc được thì dùng số đó).
+# Lượt governor cũ quá ngần này ngày ⇒ ⚪ (mặc định; hiến chương `nhip.khi_co_van_de.toi_da_ngay` đọc được thì dùng số đó).
 NGAY_GOVERNOR_CU = 8
 SCHEMA_LUOT_GOVERNOR = "ebm.governor_luot/1"
 
@@ -3431,7 +3486,7 @@ def _qms_doi_sau(goc_mea: Path, ma: str, luc: dt.datetime) -> str | None:
     return f"qms/{moi[1]} ({giu})"
 
 
-# Trình thông dịch cho lệnh gợi ý governor: venv có `cryptography` (SKILL ebm-governor-nghien-cuu-tuan dùng đúng lệnh này).
+# Trình thông dịch cho lệnh gợi ý governor: venv có `cryptography` (`governor_khi_co_van_de.py` chạy cùng lệnh này).
 PY_VENV_GOVERNOR = "~/.ebm-venv/bin/python"
 
 # 05/12/2026 (kiểm toán, việc N1): ba lớp hệ thống của governor (kiểm chứng · giám sát agent · quy chuẩn) đo SỐNG qua
@@ -3515,7 +3570,7 @@ def giac_quan_governor_nghien_cuu(goc_mea: Path | None = None, bay_gio: dt.datet
     "Research Governor Agent" làm trung tâm điều phối toàn bộ 10 cổng.Agent này sẽ thay tôi chịu trách nhiều điều phối
     cả hệ thống nghiên cứu.»
 
-    Chỉ ĐỌC `medical-ebm-automation/state/governor/luot-gan-nhat.json` do tác vụ lịch `ebm-governor-nghien-cuu-tuan` ghi
+    Chỉ ĐỌC `medical-ebm-automation/state/governor/luot-gan-nhat.json` do `tools/governor_khi_co_van_de.py` ghi khi có dấu hiệu
     (lượt chạy vài phút — không chạy lại ở đây). Mỗi đề tài gộp thành ít dòng để hòm việc ≤ 12 dòng vẫn đọc được:
       - vỡ khoá ⇒ 🤖 ưu tiên 1, mỗi mục một dòng (bước đã khoá mà căn cứ đổi — hệ thay bằng phiên bản mới qua
         CAPA theo P-13; 05/12/2026: trước ghi 👤 «quyền bác sĩ», trái danh mục thẩm quyền đóng NTD-01);
@@ -3533,7 +3588,7 @@ def giac_quan_governor_nghien_cuu(goc_mea: Path | None = None, bay_gio: dt.datet
     nhan = ["", "Research Governor lượt tuần"]
     goc_mea = goc_mea or _GOC_MEA
     # venv, KHÔNG python3 hệ thống: thiếu `cryptography` ⇒ chữ ký sổ cái không kiểm được, số đo cổng lệch (03/12/2026 —
-    # lượt chạy theo gợi ý cũ ghi đè lượt đúng: C1a 74,7 thay vì 83,3, 2 «cổng chặn» giả). Cùng lệnh với SKILL tác vụ lịch.
+    # lượt chạy theo gợi ý cũ ghi đè lượt đúng: C1a 74,7 thay vì 83,3, 2 «cổng chặn» giả). Cùng lệnh với `governor_khi_co_van_de.py`.
     lenh_luot = f"{PY_VENV_GOVERNOR} medical-ebm-automation/tools/governor_nghien_cuu.py luot --ghi"
     # 05/12/2026 (N1): ba lớp hệ thống đo SỐNG — độc lập với lượt tuần, nên vẫn báo khi lượt tuần vắng/cũ/hỏng.
     song = lop_he_governor_song(goc_mea)
@@ -3556,7 +3611,7 @@ def giac_quan_governor_nghien_cuu(goc_mea: Path | None = None, bay_gio: dt.datet
     try:
         kq = json.loads((goc_mea / "state" / "governor" / "luot-gan-nhat.json").read_text(encoding="utf-8"))
     except OSError:
-        _ghi_chet(nhan, "chưa có lượt governor nào được lưu — tác vụ lịch ebm-governor-nghien-cuu-tuan chưa chạy")
+        _ghi_chet(nhan, "chưa có lượt governor nào được lưu — chạy: python3 tools/governor_khi_co_van_de.py --chay")
         return viec_song
     except ValueError:
         _ghi_chet(nhan, "tệp lượt governor hỏng")
@@ -3567,7 +3622,7 @@ def giac_quan_governor_nghien_cuu(goc_mea: Path | None = None, bay_gio: dt.datet
     toi_da = NGAY_GOVERNOR_CU
     try:
         hc = json.loads((goc_mea / "config" / "research_governor.json").read_text(encoding="utf-8"))
-        v = hc["nhip"]["luot_tuan"]["toi_da_ngay"]
+        v = hc["nhip"]["khi_co_van_de"]["toi_da_ngay"]
         if isinstance(v, int) and not isinstance(v, bool) and v > 0:
             toi_da = v
     except (OSError, ValueError, KeyError, TypeError):
@@ -3581,7 +3636,7 @@ def giac_quan_governor_nghien_cuu(goc_mea: Path | None = None, bay_gio: dt.datet
         tuoi = None
     if tuoi is None or tuoi > toi_da:
         moc = "không đọc được mốc" if tuoi is None else f"cũ {tuoi:.1f} ngày"
-        _CHUA_DO.append(f"Research Governor: lượt gần nhất {moc} (hạn {toi_da} ngày) — chưa đo được tuần này; "
+        _CHUA_DO.append(f"Research Governor: lượt gần nhất {moc} (hạn {toi_da} ngày) — chưa đo lại; "
                         f"chạy: {lenh_luot}")
         return viec_song
 
@@ -4736,6 +4791,9 @@ def main() -> int:
 
     # Cảnh báo đó chạm khuyến cáo nào trong kho, đã có người đọc đối chiếu chưa (23/12/2026).
     de_xuat += giac_quan_canh_bao_thuoc_khuyen_cao()
+    de_xuat += giac_quan_nhat_quan_lien_bang()
+    de_xuat += giac_quan_bhyt_byt()
+    de_xuat += giac_quan_o_an_toan_thuoc()                    # nhãn FDA đổi, ô an toàn còn trống (BH203)
 
     # ⑦f CẢM BIẾN NGƯỜI CHẾT (T2-01, 20/09/2026): mỗi KỲ lịch nền phải để lại dấu vết đầu ra ĐÚNG HẸN. ⑦d ở trên chỉ so
     # «PASS cuối» nên một lượt chạy tay chen giữa làm kỳ lỡ vô hình (đúng ca 14/09: 3/4 tác vụ bị xoá, không cảm biến nào

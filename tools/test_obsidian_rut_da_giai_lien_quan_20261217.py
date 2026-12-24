@@ -153,10 +153,8 @@ def _v(slug="A_20261101", muc=None, **kw):
 
 
 def _hang(L, ten):
-    for x in L:
-        if x.startswith("| %s | " % ten):
-            return x
-    return ""
+    """Dòng «- **Nhãn:** …» của thẻ khuyến cáo (khuôn 23/12/2026)."""
+    return VD.TBO.doc_y(L).get(ten, "")
 
 
 @pytest.mark.parametrize("ma", ["rut-da-xem-xet", "rut-va-thay"])

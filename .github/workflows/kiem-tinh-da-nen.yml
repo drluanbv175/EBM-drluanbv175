@@ -24,7 +24,7 @@ concurrency:
 
 jobs:
   kiem-tinh:
-    timeout-minutes: 15     # đo: lượt bình thường 0,5–1,5 phút; trần để job treo không ăn hàng giờ
+    timeout-minutes: 30     # đo 24/12/2026: lane Windows 10,1–14,5 phút/lượt (bộ test tools/ đã lớn), một lượt bị huỷ đúng phút 15; trần chỉ để job treo không ăn hàng giờ
     strategy:
       fail-fast: false
       matrix:
@@ -98,8 +98,12 @@ jobs:
   # Hẹp có chủ ý: không chạy cả `pytest tools/` (đã có ở ba lane trên) — đo 12/12 trên bản sao trần, venv chỉ có pytest,
   # HOME giả: `kiem --chay` = 140 chốt / 154 test pass, 0 skip, ~10 giây. Python 3.14 = máy Mac thật của bác sĩ (3.14.6).
   # Không cần cờ bật/tắt: job chạy ở mọi push như ba lane trên. Cần bác sĩ kiểm chứng.
+  # 23/12/2026 — máy INTEL (`macos-26-intel`) thay `macos-latest` (arm64): GitHub thiếu máy arm64, 22–23/12 có 86/178 lần chạy
+  # không được cấp máy rồi bị huỷ, `ci-ok` đỏ dù mã không lỗi (Linux cùng lượt chờ trung vị 0,3 phút). Cùng macOS 26, cùng mọi bước
+  # và mọi chốt; chỉ khác CPU (chốt không đọc kiến trúc CPU). Nhãn này chưa có ngày ngừng riêng; GitHub từng báo ngừng Intel sau khi
+  # bỏ ảnh macOS 15 (29/11/2027). Hết nhãn thì job đỏ, không xanh giả. Số đo + nguồn: audit/nhat-ky/2026-12-23-ci-macos-may-intel.md
   kiem-ket-noi-macos:
-    runs-on: macos-latest
+    runs-on: macos-26-intel
     timeout-minutes: 10     # đo cục bộ ~10 giây chạy chốt + khởi động runner; trần để job treo không ăn hàng giờ
     defaults:
       run:

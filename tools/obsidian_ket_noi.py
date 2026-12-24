@@ -39,27 +39,22 @@ from dataclasses import dataclass
 TEN_TRANG = "Bản đồ kết nối chứng cứ"          # 01 Chỉ mục/<TEN_TRANG>.md + .canvas
 TEN_KIEM = "Kiểm tra logic chứng cứ"           # 01 Chỉ mục/<TEN_KIEM>.md
 THU_MUC_LAP_LUAN = "Sơ đồ lập luận"            # 01 Chỉ mục/<THU_MUC_LAP_LUAN>/<tên vấn đề> · sơ đồ.canvas
-# Thư mục và đuôi tên sơ đồ là KHÔNG GIAN TÊN MỚI, chưa từng dùng (bác sĩ 20/12/2026: «Do việc lập bản đồ kết nối chứng cứ với các
-# file đặt tên làm đồng bộ bị lỗi, chỉnh sửa lại vấn đề đó và đồng bộ lại sẽ được»). Nhật ký OneDrive (SyncEngine-*.odl, giải mã
-# bằng general.keystore cục bộ) ghi `FoundSameNamesUnderFolder` → `disconnectDrive` ở MỌI lượt khởi động, luôn trong thư mục cũ
-# «Lập luận theo vấn đề» (hai `FileAddition` cho cùng một đường dẫn), CẢ trước lẫn sau khi đổi đuôi « — lập luận» ⇒ lỗi bám THƯ
-# MỤC, không bám đuôi tên. Không dùng lại «Lập luận theo vấn đề», « — lập luận», hay «<tên vấn đề>.canvas» trơn (tên bản dựng tay
-# cũ còn treo trong dbfs.db). Đuôi không có ngoặc: «(» «)» gãy liên kết Markdown và bị chốt nhãn Mermaid cấm.
-# ĐÍNH CHÍNH 21/12/2026: lỗi KHÔNG bám thư mục — 21/12 nó tái phát y hệt ở «Sơ đồ lập luận». Cơ chế đo được: tệp bị XOÁ (bác sĩ dời
-# ra iCloud, bộ sinh dọn mồ côi khi đổi tên) rồi được TẠO LẠI đúng đường dẫn ⇒ OneDrive đi nhánh `HandleRecycledFile` ⇒ hai
-# `FileAddition` cùng tên. Sửa ở `xuat_obsidian.ghi_ban_sao`: tệp vắng không tự tạo lại. KHÔNG đổi tên thư mục/đuôi lần nữa — đổi tên
-# là xoá + tạo hàng loạt, chính là điều kiện gây lỗi (audit/nhat-ky/2026-12-21-onedrive-tep-tai-che-so-do-lap-luan.md).
+# Tên sơ đồ theo TÊN TRANG VẤN ĐỀ. Nguyên nhân thật của lỗi «A File Can't Be Synced» (23/12/2026, bác hai chẩn đoán 20 và 21/12): macOS
+# không xếp được thứ tự một số cặp tên tiếng Việt khác nhau («… Người loãng xương…» và «… Người lớn…») nên OneDrive coi là trùng tên khi hai
+# tệp cùng được thêm mới; tên trang vấn đề đã tách bằng `tools/ten_tep_onedrive.py`. KHÔNG đổi tên thư mục hay đuôi: đổi tên là thêm mới hàng
+# loạt, mọi cặp dễ nhầm sẽ cùng lên một mẻ. Đuôi không có ngoặc: «(» «)» gãy liên kết Markdown và bị chốt nhãn Mermaid cấm.
 DUOI_SO_DO = " · sơ đồ"
 PHIEN_BAN = 3                 # đổi bố cục canvas ⇒ tăng số này (manifest `ket_noi.phien_ban`): lượt nền tự dựng lại, chỉ tệp đổi nội dung mới ghi
 TRAN_BYTE_TEN = 240           # tên tệp tối đa 255 byte (APFS/NTFS/OneDrive); chừa lề
 CUNG_CO_KIEM_CHUNG = "Cần bác sĩ kiểm chứng"
 
 # tầng thiết kế: (mã của `obsidian_van_de._loai_thiet_ke`, chữ ngắn, tên) — THỨ TỰ = thứ tự trình bày trên sơ đồ lập luận
-TANG = (("hướng dẫn/đồng thuận", "HD", "Hướng dẫn, đồng thuận"),
-        ("tổng quan/gộp", "SR", "Tổng quan hệ thống, phân tích gộp"),
-        ("thử nghiệm ngẫu nhiên", "RCT", "Thử nghiệm ngẫu nhiên (RCT)"),
-        ("quan sát", "QS", "Quan sát, chẩn đoán, tiên lượng"),
-        ("nhãn thuốc/cơ quan quản lý", "Nhãn", "Nhãn thuốc, cơ quan quản lý"),
+# Chữ ngắn phải ĐỌC ĐƯỢC ngay, không phải mã (HD, SR, KPH, ÁD…) — nó đứng một mình trên thẻ sơ đồ, xa mọi dòng giải nghĩa (23/12/2026)
+TANG = (("hướng dẫn/đồng thuận", "Hướng dẫn", "Hướng dẫn, đồng thuận"),
+        ("tổng quan/gộp", "Tổng quan", "Tổng quan hệ thống, phân tích gộp"),
+        ("thử nghiệm ngẫu nhiên", "Thử nghiệm", "Thử nghiệm ngẫu nhiên (RCT)"),
+        ("quan sát", "Quan sát", "Quan sát, chẩn đoán, tiên lượng"),
+        ("nhãn thuốc/cơ quan quản lý", "Nhãn thuốc", "Nhãn thuốc, cơ quan quản lý"),
         ("khác", "Khác", "Thiết kế khác"))
 TANG_NGAN = {k: s for k, s, _ in TANG}
 TANG_TEN = {k: t for k, _, t in TANG}
@@ -67,13 +62,13 @@ NHIEU_KHUYEN_CAO = ("hướng dẫn/đồng thuận", "nhãn thuốc/cơ quan qu
 NGHIEN_CUU_GOC = ("tổng quan/gộp", "thử nghiệm ngẫu nhiên", "quan sát")
 
 # (mã dashboard, chữ ngắn, tên, màu canvas)
-GRADE = (("high", "C", "Cao", "4"), ("mod", "TB", "Trung bình", "5"), ("low", "T", "Thấp", "3"), ("vlow", "RT", "Rất thấp", "2"),
-         ("na", "KPH", "Không phân hạng", ""))
+GRADE = (("high", "Cao", "Cao", "4"), ("mod", "Trung bình", "Trung bình", "5"), ("low", "Thấp", "Thấp", "3"), ("vlow", "Rất thấp", "Rất thấp", "2"),
+         ("na", "Không phân hạng", "Không phân hạng", ""))
 GRADE_NGAN = {k: s for k, s, _, _ in GRADE}
 GRADE_TEN = {k: t for k, _, t, _ in GRADE}
 GRADE_MAU = {k: c for k, _, _, c in GRADE}
-DEC = (("apply", "ÁD", "Áp dụng ngay", "4"), ("consider", "CN", "Cân nhắc chọn lọc", "3"), ("notyet", "CĐ", "Chưa đủ thay đổi", "2"),
-       ("", "—", "Chưa ghi quyết định", ""))
+DEC = (("apply", "Áp dụng", "Áp dụng ngay", "4"), ("consider", "Cân nhắc", "Cân nhắc chọn lọc", "3"), ("notyet", "Chưa đổi", "Chưa đủ thay đổi", "2"),
+       ("", "Chưa ghi", "Chưa ghi quyết định", ""))
 DEC_NGAN = {k: s for k, s, _, _ in DEC}
 DEC_TEN = {k: t for k, _, t, _ in DEC}
 DEC_MAU = {k: c for k, _, _, c in DEC}
@@ -196,7 +191,7 @@ def wl(dich: str, chu: str | None = None, bang: bool = False) -> str:
 
 
 def dem_chuoi(c: Counter, bang: tuple, sep: str = " · ") -> str:
-    """«ÁD 3 · CN 2» theo thứ tự của `bang` ((mã, chữ ngắn, …), …); bỏ mã đếm 0."""
+    """«Áp dụng 3 · Cân nhắc 2» theo thứ tự của `bang` ((mã, chữ ngắn, …), …); bỏ mã đếm 0."""
     return sep.join("%s %d" % (x[1], c[x[0]]) for x in bang if c.get(x[0]))
 
 
@@ -403,6 +398,17 @@ def mau_van_de(v: VanDeKN) -> str:
 
 def _nhan(nhan_tt: dict, k: str) -> tuple:
     return nhan_tt.get(k) or NHAN_TRANG_THAI.get(k) or ("◻", k)
+
+
+def _dem_tt_chu(c: Counter, nhan_tt: dict) -> str:
+    """Như `_dem_tt` nhưng có CHỮ sau biểu tượng («✅ đã đủ rõ để áp dụng 3»): dòng trong danh sách đủ chỗ, người đọc không phải nhớ biểu tượng."""
+    ra = []
+    for k, _, _ in TRANG_THAI:
+        if c.get(k):
+            bieu, chu = _nhan(nhan_tt, k)[:2]
+            chu = chu.split(" — ")[0]
+            ra.append("%s %s %d" % (bieu, chu[:1].lower() + chu[1:], c[k]))
+    return " · ".join(ra)
 
 
 def _dem_tt(c: Counter, nhan_tt: dict, sep: str = " · ") -> str:
@@ -809,40 +815,40 @@ def than_trang(van_de: list, pt: PhanTich, de_tai: list | None, so: dict, *, thu
           "| Cạnh tím trên bản đồ tổng | Cầu nối giữa hai chuyên khoa (≥ %d nguồn chung) |" % NGUONG_CANH_KHAC_CK,
           "| Thẻ vấn đề xanh lá / vàng / cam / đỏ | Hồ sơ đủ / chờ bác sĩ duyệt / còn thiếu / có nguồn đã rút |", ""]
     L += ["## 3. Toàn kho theo chuyên khoa", "",
-          "| Chuyên khoa | Vấn đề | Mục | %s | Câu hỏi chưa chắc | Hồ sơ còn thiếu |" % " | ".join(bt for _, bt, _ in tt),
-          "|---|---|---|%s---|---|" % ("---|" * len(tt))]
+          "| Chuyên khoa | Vấn đề | Khuyến cáo | Câu hỏi chưa chắc | Hồ sơ còn thiếu |", "|---|---|---|---|---|"]
+    hai = ["", "Số khuyến cáo theo trạng thái (ký hiệu ở mục 2):", "",          # mười hai cột trong một bảng rộng hơn khổ đọc ⇒ hai bảng
+           "| Chuyên khoa | %s |" % " | ".join(bt for _, bt, _ in tt), "|---|%s" % ("---|" * len(tt))]
     for s in chuyen_khoa(van_de):
         tv = [v for v in van_de if v.chuyen_khoa == s]
         c = Counter(m.trang_thai for v in tv for m in v.muc)
-        L.append("| %s | %d | %d | %s | %d | %d |" % (_o(s), len(tv), sum(len(v.muc) for v in tv), " | ".join(str(c.get(k, 0)) for k, *_ in tt),
-                                                    sum(len(v.cau_hoi_mo) for v in tv), sum(1 for v in tv if v.khau_dut)))
-    L += ["", "## 4. Từng vấn đề → sơ đồ lập luận", "",
-          "*Thiết kế: %s. GRADE: %s. Quyết định: %s.*" % (" · ".join("%s %s" % (s, t.lower()) for _, s, t in TANG),
-                                                          " · ".join("%s %s" % (s, t.lower()) for _, s, t, _ in GRADE),
-                                                          " · ".join("%s %s" % (s, t.lower()) for k, s, t, _ in DEC if k)), ""]
+        L.append("| %s | %d | %d | %d | %d |" % (_o(s), len(tv), sum(len(v.muc) for v in tv), sum(len(v.cau_hoi_mo) for v in tv),
+                                                 sum(1 for v in tv if v.khau_dut)))
+        hai.append("| %s | %s |" % (_o(s), " | ".join(str(c.get(k, 0)) for k, *_ in tt)))
+    # Mỗi vấn đề là một THẺ (tên, rồi từng dòng có nhãn), không phải một hàng bảy cột: chữ dài trong cột hẹp gãy vụn (bác sĩ 23/12/2026)
+    L += hai + ["", "## 4. Từng vấn đề → sơ đồ lập luận", "", "Con số đứng sau mỗi nhãn là số khuyến cáo của vấn đề.", ""]
     for s in chuyen_khoa(van_de):
         tv = sorted((v for v in van_de if v.chuyen_khoa == s), key=lambda v: v.ten)
-        L += ["### %s (%d)" % (_o(s), len(tv)), "",
-              "| Vấn đề | Lập luận | Chứng cứ theo thiết kế | GRADE | Quyết định | Trạng thái | Nối nhiều nhất với |",
-              "|---|---|---|---|---|---|---|"]
+        L += ["### %s (%d)" % (_o(s), len(tv)), ""]
         for v in tv:
             lg = pt.lang_gieng.get(v.slug) or []
             nb = lg[0] if lg and lg[0][0] in ten_cua else None
-            L.append("| %s | %s | %s | %s | %s | %s | %s |" % (
-                wl(v.ten), wl(duong_lap_luan(thu_muc, v.ten), "🗺", bang=True),
-                dem_chuoi(Counter(m.tang for m in v.muc), TANG), dem_chuoi(Counter(_grade(m) for m in v.muc), GRADE),
-                dem_chuoi(Counter(_dec(m) for m in v.muc), DEC), _dem_tt(Counter(m.trang_thai for m in v.muc), nhan_tt, " "),
-                ("%s (%d%s)" % (wl(duong_lap_luan(thu_muc, ten_cua[nb[0]]), _cat(ten_cua[nb[0]], 45), bang=True), nb[1],
-                                " · ⚡%d" % nb[2] if nb[2] else "")) if nb else "—"))
+            L += ["- **%s** · %s" % (wl(v.ten), wl(duong_lap_luan(thu_muc, v.ten), "sơ đồ lập luận")),
+                  "    - Thiết kế: " + (dem_chuoi(Counter(m.tang for m in v.muc), TANG) or "chưa có khuyến cáo"),
+                  "    - Mức chắc chắn (GRADE): " + (dem_chuoi(Counter(_grade(m) for m in v.muc), GRADE) or "—"),
+                  "    - Quyết định: " + (dem_chuoi(Counter(_dec(m) for m in v.muc), DEC) or "—"),
+                  "    - Trạng thái: " + (_dem_tt_chu(Counter(m.trang_thai for m in v.muc), nhan_tt) or "—")]
+            if nb:
+                L.append("    - Nối nhiều nhất với: %s — %d nguồn chung%s" % (
+                    wl(duong_lap_luan(thu_muc, ten_cua[nb[0]]), _cat(ten_cua[nb[0]], 80)), nb[1],
+                    ", %d nguồn ⚡ quyết định khác nhau" % nb[2] if nb[2] else ""))
         L.append("")
     L += ["## 5. Nguồn cầu nối", "",
           "Nguồn được nhiều vấn đề hiện hành cùng dựa vào là «xương sống» của kho: nguồn đó đổi (bản mới, rút bài) thì mọi vấn đề nối với "
-          "nó cần xem lại.", "",
-          "| Nguồn | Tiêu đề | Thiết kế | Số vấn đề | Quyết định ở các vấn đề | ⚡ |", "|---|---|---|---|---|---|"]
-    for k, theo in sorted(pt.dung.items(), key=lambda kv: (-len(kv[1]), kv[0]))[:TOP_CAU_NOI]:
-        L.append("| %s | %s | %s | %d | %s | %s |" % (wl(pt.ho_so[k]) if k in pt.ho_so else _o(k), _o(pt.tieu_de.get(k), 90),
-                                                    TANG_NGAN.get(pt.tang_nguon.get(k), "—"), len(theo),
-                                                    dem_chuoi(Counter(d for s in theo.values() for d in s), DEC), "⚡" if k in pt.lech else ""))
+          "nó cần xem lại.", ""]
+    for i, (k, theo) in enumerate(sorted(pt.dung.items(), key=lambda kv: (-len(kv[1]), kv[0]))[:TOP_CAU_NOI], 1):
+        L += ["%d. %s%s — %s" % (i, wl(pt.ho_so[k]) if k in pt.ho_so else _o(k), " ⚡" if k in pt.lech else "", _o(pt.tieu_de.get(k), 160) or "chưa có tiêu đề"),
+              "    - %d vấn đề dùng · %s · quyết định: %s" % (
+                  len(theo), TANG_TEN.get(pt.tang_nguon.get(k), "Thiết kế chưa rõ"), dem_chuoi(Counter(d for s in theo.values() for d in s), DEC) or "—")]
     L += ["", "## 6. Giới hạn", "",
           "- Chỉ dùng **bản hiện hành** của mỗi chủ đề; bản cũ không tính vào cạnh nối hay đối nghịch.",
           "- Tầng thiết kế theo chữ «Thiết kế» của dashboard (cùng luật với hồ sơ vấn đề); mục ghi tự do có thể xếp sai tầng — tầng chỉ "
@@ -864,7 +870,11 @@ def _khoi(tieu_de: str, dong: list) -> list:
 
 
 def _pt(a: int, b: int) -> str:
-    return "%.1f%%" % (100.0 * a / b) if b else "—"
+    return ("%.1f" % (100.0 * a / b)).replace(".", ",").removesuffix(",0") + "%" if b else "—"
+
+
+NHAN_RUT = {"da-rut": "đã rút", "quan-ngai": "có quan ngại", "rut-va-thay": "đã rút và đăng lại bản sửa", "da-kiem-con-han": "đã kiểm, còn hạn",
+            "rut-da-xem-xet": "cờ rút bài đã được bác sĩ xem xét", "chua-kiem-rut-bai": "chưa kiểm", "chua-do": "chưa đo"}
 
 
 def than_kiem(van_de: list, pt: PhanTich, *, thu_muc: str) -> tuple:
@@ -909,7 +919,7 @@ def than_kiem(van_de: list, pt: PhanTich, *, thu_muc: str) -> tuple:
         co = N - thieu_truong.get(t, 0)
         L.append("| Mục có trường «%s» | %d/%d (%s) | %s |" % (t, co, N, _pt(co, N), "✅" if co == N else "🟠"))
     L += ["| Mục có hồ sơ nguồn PMID/DOI | %d/%d (%s) | ℹ️ |" % (co_hs, N, _pt(co_hs, N)),
-          "| Rút bài của mục (mã lượt dựng) | %s | %s |" % (", ".join("%s %d" % (k, n) for k, n in sorted(rut.items(), key=lambda x: (-x[1], x[0]))),
+          "| Tình trạng rút bài của nguồn | %s | %s |" % (" · ".join("%s: %d" % (NHAN_RUT.get(k, k), n) for k, n in sorted(rut.items(), key=lambda x: (-x[1], x[0]))),
                                                         "🔴" if any(rut.get(k) for k in RUT_CHAN) else "✅"), ""]
     L += ["## B. Nhất quán logic", "", "| # | Phép kiểm | Số | Vì sao cần xem | Ai xử lý |", "|---|---|---|---|---|",
           "| B1 | «Áp dụng ngay» trên GRADE Thấp/Rất thấp | %d | GRADE chỉ cho khuyến cáo mạnh trên chứng cứ thấp ở vài tình huống đặc "

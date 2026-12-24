@@ -2,7 +2,7 @@
 
 Sự cố: hòm việc gợi ý `python3 medical-ebm-automation/tools/governor_nghien_cuu.py luot --ghi`; làm đúng theo gợi ý trên Mac
 ⇒ Python hệ thống thiếu `cryptography` ⇒ chữ ký sổ cái không kiểm được ⇒ lượt ghi đè lượt đúng bằng số đo lệch (C1a bảng
-điểm 74,7 thay vì 83,3, 2 «cổng chặn» giả). SKILL tác vụ lịch `ebm-governor-nghien-cuu-tuan` vốn đã dùng
+điểm 74,7 thay vì 83,3, 2 «cổng chặn» giả). SKILL tác vụ lịch tuần (bỏ 23/12/2026) vốn đã dùng
 `~/.ebm-venv/bin/python` — chỉ lệnh gợi ý lệch. Dựng tệp lượt giả trong thư mục tạm; không đọc dữ liệu đề tài thật.
 """
 
@@ -58,10 +58,11 @@ def test_lenh_luot_tong_dung_venv(tmp_path, tdx):
     assert viec and viec[0][3] == f"{LENH} --ghi"
 
 
-def test_cung_lenh_voi_skill_tac_vu_lich(tdx):
-    """Hai nơi nói cùng một lệnh: SKILL tác vụ lịch tuần chạy đúng chuỗi venv mà hòm việc gợi ý."""
-    skill = (GOC / "sync" / "scheduled-tasks" / "ebm-governor-nghien-cuu-tuan" / "SKILL.md").read_text(encoding="utf-8")
-    assert f"`{tdx.PY_VENV_GOVERNOR} medical-ebm-automation/tools/governor_nghien_cuu.py luot --ghi`" in skill
+def test_cung_lenh_voi_cong_cu_phong(tdx):
+    """Hai nơi nói cùng một lệnh: công cụ tự phóng (thay tác vụ lịch từ 23/12/2026) và lệnh hòm việc gợi ý, đều bằng venv."""
+    ma = (HERE / "governor_khi_co_van_de.py").read_text(encoding="utf-8")
+    assert '"governor_nghien_cuu.py"), "luot", "--ghi"]' in ma and "str(py)" in ma
+    assert tdx.PY_VENV_GOVERNOR == "~/.ebm-venv/bin/python"
 
 
 def test_khong_con_dong_thi_hanh_goi_python3():

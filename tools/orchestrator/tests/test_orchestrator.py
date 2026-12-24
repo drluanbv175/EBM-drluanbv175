@@ -35,8 +35,9 @@ class TestRegistry(unittest.TestCase):
         c = self.reg.counts()
         # 06/10/2026: +14 hội đồng cổng (11 điều phối cổng + giám khảo + phản biện + trọng tài — _HOI-DONG-CONG.md).
         # 15/12/2026: +3 vai rà độc lập (thong-ke-vien-phan-bien · phan-bien-doc-lap · co-van-tac-gia).
-        self.assertEqual(c["total"], 67, "phải có đúng 67 agent")
-        self.assertEqual(c["clinical"], 21)
+        # 24/12/2026: +1 điều phối chứng cứ theo kỳ (dieu-phoi-chung-cu).
+        self.assertEqual(c["total"], 68, "phải có đúng 68 agent")
+        self.assertEqual(c["clinical"], 22)
         self.assertEqual(c["research"], 45)
         self.assertEqual(c["guardrail"], 1)
         self.assertEqual(c["unknown"], 0, "mọi agent phải được phân cụm từ README")

@@ -2,7 +2,7 @@
 name: cap-nhat-chung-cu-y-khoa
 description: "CỬA VÀO DUY NHẤT cho mọi câu hỏi chủ đề chứng cứ: cập nhật, tiếp cận toàn diện, chẩn đoán–điều trị theo chứng cứ mới nhất của MỘT bệnh/vấn đề lâm sàng — quét theo tầng/orchestrator → Web Dashboard \"Evidence Workbench\" (3 cột, Clinical Quick View, tab Chuẩn & chất lượng) → cổng liêm chính → bộ năm (toàn văn, EndNote) → hub. Bài tổng thuật liền mạch chỉ dựng TỪ dashboard đã qua cổng. Không phải giám sát định kỳ hay Dashboard Master."
 metadata:
-  version: 1.65.0
+  version: 1.73.0
 ---
 
 # Skill: Cập nhật chứng cứ y khoa theo vấn đề lâm sàng cụ thể
@@ -161,6 +161,13 @@ mới nhất hay là chứng cứ có tính áp dụng cho thực hành lâm sà
    cạnh dashboard (cùng hàm của cổng BH161). Bộ năm chạy nó ở bước ④-quater, CHỈ CẢNH BÁO (không đổi mã
    thoát). Chạy trước bộ năm và xử lý từng dòng 🟠 khi còn làm được. Không bao giờ nâng `gradeLevel` hay
    đổi `decision` chỉ vì nguồn mới — luật cổng giữ nguyên.
+6. **Một nghiên cứu, một cách ghi (BH204, 23/12/2026).** TRƯỚC khi soạn mục trên một PMID, chạy
+   `python3 tools/kiem_nhat_quan_lien_bang.py --ho-so <PMID>`: kho đã có mục dùng nguồn đó ⇒ lấy kết quả, việc cần làm, ô an toàn và
+   căn cứ xếp mức từ mục đã qua cổng rồi chỉnh cho hợp quần thể của bảng này, KHÔNG viết lại từ đầu; `gradeLevel`/`decision` khác
+   các bảng kia thì phải nêu lý do ở `gradeSource` (kết cục khác, quần thể khác). Bộ năm chạy phép so này ở bước ④-sexies, CHỈ CẢNH
+   BÁO: 🟠 «ghi khác» ⇒ đọc lại nguồn, đề xuất bác sĩ cách ghi thống nhất, không tự đổi; 🟠 «đang dẫn … bản <năm>» ⇒ mở bản mới, đổi
+   nguồn hoặc ghi ở `gradeSource` «bản thay thế <tên, năm> không bàn lại/giữ nguyên điểm này»; 🆕 ⇒ đọc bài đó, đúng là bản mới thì
+   ghi vào `sync/ho-huong-dan.json` (thêm `ban`), là bài bàn luận hay bản đồng xuất bản thì ghi `da_xem`.
 
 **Với TỪNG PMID/DOI trước khi đưa vào gói:** kiểm rút bài bằng
 `python medical-ebm-automation/tools/check_citation_retraction.py --pmid <PMID…>` (chuỗi 3
@@ -220,6 +227,18 @@ Luôn xem xét khi liên quan:
 - theo dõi cần thiết;
 - phác đồ Bộ Y tế hoặc quy trình đơn vị;
 - người cao tuổi, frailty, CKD, bệnh gan, đa thuốc.
+
+**Bảo hiểm y tế và Bộ Y tế: tra, không viết theo trí nhớ (BH202, 23/12/2026).** Với mỗi thuốc và bệnh của bản cập nhật chạy
+`python3 tools/tra_bhyt_byt.py "<tên thuốc> <tên bệnh>"`: tuyến được dùng, tỷ lệ và điều kiện quỹ trả theo Thông tư 20/2022/TT-BYT, hướng dẫn hiện hành
+của Bộ Y tế kèm số quyết định. Ghi vào trường `vn` của mục, kèm số văn bản và ngày kiểm hiệu lực. Công cụ im ⇒ viết «chưa tra được trong danh mục»,
+không viết «không được trả». Dòng 🟠 «thông tư mới chưa đối chiếu» ⇒ đọc văn bản mới trước. Hướng dẫn Bộ Y tế khác khuyến cáo quốc tế ⇒ đặt cạnh
+nhau, nêu năm của từng bản, không tự chọn bên.
+
+**Ô an toàn cho mọi mục «Áp dụng» (BH203, 23/12/2026).** Mục `decision:'apply'` phải có `safety`: hại chính, chống chỉ định, điều phải theo dõi.
+Mục khuyên dùng thuốc ⇒ lấy câu từ sổ nhãn FDA, chép nguyên văn, tối đa hai thuốc: `python3 tools/o_an_toan_thuoc.py --thuoc "<tên>"`; bảng đã có thì
+`python3 tools/o_an_toan_thuoc.py <bảng>` rồi `--dien <kế hoạch.json>`. Mục chỉ nhắc tên thuốc, hoặc khuyên tránh thuốc đó, ⇒ viết câu riêng từ nội
+dung mục, không gắn câu nhãn. Không tự thêm liều; con số phải có trong mục hoặc trong nhãn. Thuốc chưa có trong sổ ⇒ đọc nhãn đúng đường dùng ở
+phòng khám, soạn câu nêu đủ chống chỉ định lớn, thêm hồ sơ vào sổ. Kết ô bằng nguồn và dấu «máy soạn <ngày>, chưa qua người kiểm».
 
 Đánh dấu `[CẦN XÁC NHẬN TẠI ĐƠN VỊ]` khi quyết định phụ thuộc quy trình, thuốc, xét nghiệm hoặc nguồn lực địa phương.
 
@@ -440,6 +459,34 @@ của cùng một thử nghiệm). Không tính được thì in rõ *"chưa ki�
 ③ **Bản Word** `derivatives/<mã>_TaiLieuChiTiet.docx` — bản lưu trữ chuẩn, có màu ·
 ④ **Word dạng HTML** `<mã>_TaiLieuChiTiet.html` — đọc thẳng trong khung chat (mất màu nền ô) ·
 ⑤ **PDF giữ màu** `<mã>_TaiLieuChiTiet.pdf` — giữ đúng huy hiệu mức chứng cứ (xanh lá Cao/Áp dụng ngay · cam Trung bình/Cân nhắc · đỏ Rất thấp), in bằng Chrome headless.
+
+**Sửa chữ trên từ hai bảng trở lên (BH201, 23/12/2026)** — mở chữ viết tắt, dịch cụm từ, thống nhất thuật ngữ: chỉ dùng
+`python3 tools/thay_chu_hang_loat.py --quy-tac <q>.json`, không `sed`, không kịch bản tự viết. Lượt thay ngày 23/12 chỉ nhìn chữ đã biến
+«XẢY RA» và «GLP-1 RA» thành «viêm khớp dạng thấp» mà mọi cổng vẫn xanh. Chạy khô ⇒ đọc hết ngữ cảnh khác nhau (`--ke-hoach <tệp>`) ⇒
+`--ap-dung --ma <mã vừa in>` ⇒ dựng lại bộ năm của các bảng đã đổi. Mã 3 = có chỗ lệch nghĩa, không bảng nào bị ghi: sửa quy tắc, KHÔNG
+`khai` cho qua khi chưa đọc câu; `khai` chỉ cho dấu thật sự là một phần của tên («tăng huyết áp»). Công cụ giữ con số, chiều và chữ
+«không», nhưng không biết câu nào đúng y khoa.
+
+**Chốt TRÌNH BÀY ①-ter — người khám đọc một lần phải hiểu (bác sĩ 23/12/2026, BH196).** Lời bác sĩ: «Phải giải quyết vấn đề chứ không để
+cần nguồn bổ sung», «Với cách trình bày vấn đề này sẽ không hiểu được chứng cứ đó… thông tin rất mù mờ». Bộ năm chạy
+`python3 tools/kiem_trinh_bay_dashboard.py <dashboard>.html` NGAY sau cổng nguồn, trước khi sinh bản đọc/Word/PDF; soạn xong khối `DATA` thì
+tự chạy trước. **🔴 T1–T7 ⇒ mã 3, KHÔNG xuất:** T1 nhãn «[CẦN …]» đứng thay kết quả (chỉ `[CẦN XÁC NHẬN TẠI ĐƠN VỊ]` được phép) · T2 ký tự hỏng
+(`u003c`, `undefined`) · T3 câu trên 1.000 người ngược «thêm/bớt», sai hiệu số hoặc ngoài khoảng tin cậy · T4 trỏ `ITEM-xx` không có trong bảng ·
+T5 mục không có kết quả nào · T6 `effect` có số mà thiếu `measure`, hoặc lồng đối tượng · T7 `etd` thiếu `desirable`/`undesirable` (viết
+`benefits`/`harms` thì màn hình để trống). **🟠 C1–C9 ⇒ vẫn xuất, sửa trước khi giao:** chữ nội bộ của máy, «chưa đọc toàn văn» khi kho đã có, tiêu đề
+> 185 ký tự, `action` chỉ chép kết quả, ngoặc lệch, mục `apply` thiếu `safety`, `etd.strength` viết thành câu (chỉ nhận `strong`/`conditional`;
+phần giải thích để ở `recommendation`), C8 câu tiếng Anh còn nằm trong ô người khám đọc, C9 câu
+«trên 1.000 người» tính từ số ca thô nói «không khác» trong khi hiệu số của bài nói có khác (dùng số đã hiệu chỉnh của bài). Cách viết từng ô:
+- **Tiếng Việt ở mọi ô người khám đọc** (bác sĩ 23/12/2026, kèm ảnh thẻ có câu «We recommend the use of pirfenidone…»: «Trình bày lỗi ngôn ngữ»): trích
+  khuyến cáo thì DỊCH, giữ đúng chiều, độ mạnh, mức và số, ghi «dịch từ nguyên văn»; câu gốc để ở `references`. Tên bài báo, tên văn bản, ký hiệu
+  (COR, LOE, RR…) giữ nguyên bản.
+- `effectText`: thử nghiệm nào, trên ai, bao lâu, so với gì, kết quả. Có hai tỷ lệ tuyệt đối thì viết «Tính trên 1.000 người (thời gian), <kết cục>: a ở
+  nhóm X so với b ở nhóm Y, tức bớt/thêm n người (khoảng tin cậy 95%: …)» — «bớt» khi nhóm X ít hơn, bất kể kết cục tốt hay xấu.
+- `action`: việc làm được ngay (làm gì, cho ai, liều/ngưỡng có nguồn, theo dõi gì) — không chép lại HR. `safety`: hại chính, chống chỉ định, điều phải theo dõi.
+- Nghiên cứu khác nguồn của mục: «Đọc cùng (tên, năm): …», «Nguồn cùng chiều: …», «Bổ sung: …» — không «ĐẶT CẠNH —», «CỦNG CỐ —».
+- Thiếu dữ liệu: nói thẳng chứng cứ còn thiếu điều gì và vì thế lúc này nên làm gì; không để nhãn chờ. Chốt KHÔNG phán đúng sai y khoa, không đổi mức.
+- Chữ viết tắt: viết đầy đủ theo nghĩa của CÂU, không thay hàng loạt theo chữ (CGA là đánh giá lão khoa toàn diện hoặc phân loại bệnh thận mạn của KDIGO). Bộ năm
+  chạy `python3 tools/kiem_viet_tat_da_nghia.py <dashboard>.html` ở ①-quater: mở sai nghĩa, lặp cụm hoặc mở dở ⇒ mã 3, KHÔNG xuất (BH198).
 
 **Kiểm chéo ngữ nghĩa ④-bis/④-ter — CHỈ CẢNH BÁO** (bác sĩ duyệt 25/09/2026, `audit/16`; không đổi mã thoát, không chặn
 xuất; chuyển sang CHẶN là quyết định của bác sĩ). ④-bis `tools/kiem_cheo_ngu_nghia.py` — **K3**: cụm điều kiện của mục

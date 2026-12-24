@@ -3,33 +3,23 @@
   "cua_so_ngay": 21,
   "che_do_chung_cu": {
     "tu_ngay": "2026-12-22",
-    "tom_tat": "Hệ chứng cứ từ 22/12/2026: lượt TUẦN goi-duyet-tuan-ebm (thứ Hai 18:30: an toàn thuốc ngoại trú rồi gói ≤7 thẻ) và lượt THÁNG cap-nhat-thang-ebm (ngày 1) — kỳ tuần đầu 28/12/2026; vắng gói W50–W51 là do nhịp tháng cũ, không phải sự cố.",
+    "tom_tat": "Hệ chứng cứ từ 22/12/2026: lượt TUẦN goi-duyet-tuan-ebm (thứ Hai 18:30: an toàn thuốc ngoại trú rồi gói ≤7 thẻ) và lượt THÁNG cap-nhat-thang-ebm (Chủ nhật thứ nhất) — kỳ tuần đầu 28/12/2026; vắng gói W50–W51 là do nhịp tháng cũ, không phải sự cố.",
     "nguyen_van": "An toàn thuốc hằng tuần: FDA, EMA, MHRA, Bộ Y tế; chỉ báo thuốc dùng ở ngoại trú. · Gói duyệt chứng cứ hằng tuần: tối đa 7 thẻ đã kiểm PMID/DOI và rút bài, dừng ở CANDIDATE chờ bác sĩ duyệt.",
     "_ghi_chu": "Thay chế độ «chỉ còn tác vụ tháng» khai 17/12/2026 (lời bác sĩ khi đó: «…chỉ còn tác vụ tháng để tiếp tục cập nhật»). Khai máy-đọc-được để cảm biến in dòng ⓘ. Tác vụ thu-thap-tuan-an-toan-thuoc cũ KHÔNG tạo lại: phần của nó là phần B trong lượt tuần. Thư mục bản chạy của các tác vụ đã bỏ không phải tác vụ đang chạy — đếm theo sổ app."
   },
+  "_lich_thang": "23/12/2026 — bác sĩ: «mỗi tác vụ tháng vào một chủ nhật để phòng hạn mức không đủ», «Để không nhiều tác vụ dồn vào một thời điểm thì sẽ không đủ token». Chủ nhật thứ 1: cap-nhat-thang-ebm · thứ 2: kiem-tra-hoan-thien-he-thong-thang · thứ 3: kiem-rut-bai-kho-thang. Cron viết `a-b * */7` (thứ mở đầu bằng `*` ⇒ ngày VÀ Chủ nhật); viết `a-b * 0` là HOẶC — chạy cả tuần. tu_ngay lùi về ngày đổi lịch để kỳ của lịch cũ không bị xét bằng lịch mới.",
   "khong_canh": {},
   "tac_vu": [
     {"id": "goi-duyet-tuan-ebm", "cron": "30 18 * * 1", "tu_ngay": "2026-12-28", "grace_gio": 30,
      "dau_vet": {"loai": "file-tuan-iso", "path": "queue/tuan-{iso_nam}-W{iso_tuan:02d}.md",
                  "_ghi_chu": "22/12/2026: bác sĩ đưa lại nhịp tuần. Dấu vết là gói tuần; phần an toàn thuốc trong cùng lượt để dấu ở launchd_weekly.log, do hook kiem_do_tuoi_chung_cu.py canh riêng (10 ngày) và lưới chạy bù phóng lại khi quá hạn."}},
-    {"id": "cap-nhat-thang-ebm", "cron": "30 18 1 * *", "tu_ngay": "2026-09-01", "grace_gio": 30,
+    {"id": "cap-nhat-thang-ebm", "cron": "30 18 1-7 * */7", "tu_ngay": "2026-12-23", "grace_gio": 30,
      "dau_vet": {"loai": "log-ket-thuc", "path": "medical-ebm-automation/data/archive/launchd_monthly.log"}},
-    {"id": "kiem-tra-hoan-thien-he-thong-thang", "cron": "0 18 3 * *", "tu_ngay": "2026-10-03", "grace_gio": 30,
+    {"id": "kiem-tra-hoan-thien-he-thong-thang", "cron": "0 18 8-14 * */7", "tu_ngay": "2026-12-23", "grace_gio": 30,
      "dau_vet": {"loai": "log-ket-thuc", "path": "state/kiem-tra-hoan-thien-he-thong.log", "ghi_boi": "tools/ghi_dau_vet_lich.py",
-                 "tu_ngay": "2026-12-03",
+                 "tu_ngay": "2026-12-23",
                  "_ghi_chu": "14/11/2026: tác vụ là phiên agent thuần (không script ghi log) — lệnh đầu lượt ghi BẮT ĐẦU, lệnh cuối lượt ghi KẾT THÚC qua tools/ghi_dau_vet_lich.py (giờ do máy lấy). Trước đó khai khong-co ⇒ cảm biến chỉ in ⚪ «không canh được». tu_ngay (đính chính PR #339): kỳ 03/12/2026 là kỳ ĐẦU có lệnh ghi dấu vết trong SKILL — từ mốc này máy có bản chạy mà thiếu log ⇒ 🔴 kỳ lỡ (kể cả khi lệnh --bat-dau đầu tiên bị cắt vì chưa áp quyền); kỳ trước mốc không xét bằng log."}},
-    {"id": "kiem-rut-bai-kho-thang", "cron": "30 18 4 * *", "tu_ngay": "2026-10-04", "grace_gio": 30,
-     "dau_vet": {"loai": "log-ket-thuc", "path": "state/kiem-rut-bai-kho.log"}},
-    {"id": "ebm-governor-nghien-cuu-tuan", "cron": "30 18 * * 0", "tu_ngay": "2026-12-06", "grace_gio": 30,
-     "dau_vet": {"loai": "log-ket-thuc", "path": "state/governor-nghien-cuu-tuan.log", "ghi_boi": "tools/ghi_dau_vet_lich.py",
-                 "tu_ngay": "2026-12-06",
-                 "_ghi_chu": "01/12/2026: lượt tuần của Research Governor (dieu-phoi-nghien-cuu) — bác sĩ yêu cầu governor thay bác sĩ điều phối toàn hệ nghiên cứu. Phiên agent thuần ⇒ BẮT ĐẦU/KẾT THÚC qua tools/ghi_dau_vet_lich.py. Cron PHẢI khớp nhip.luot_tuan của medical-ebm-automation/config/research_governor.json (governor_nghien_cuu.py hien-chuong đỏ khi lệch). Kỳ đầu 06/12/2026 (Chủ nhật đầu tiên sau khi gộp)."}},
-    {"id": "ebm-governor-tu-thi-cong", "cron": "30 20 * * 0", "tu_ngay": "2026-12-13", "grace_gio": 30,
-     "dau_vet": {"loai": "log-ket-thuc", "path": "state/governor-tu-thi-cong.log", "ghi_boi": "tools/ghi_dau_vet_lich.py",
-                 "tu_ngay": "2026-12-13",
-                 "_ghi_chu": "12/12/2026: vòng tự thi công của Research Governor (YC-12, bác sĩ duyệt «Duyệt cả ba» 12/12/2026; thử nghiệm 12/12/2026 → 09/01/2027, chỉ PR nháp). Tác vụ do BÁC SĨ tạo/bật trên máy (nhip.tu_thi_cong.lich của hiến chương); chạy 2 giờ SAU lượt tuần ebm-governor-nghien-cuu-tuan (30 18 * * 0) để đọc lượt governor mới. Phiên agent thuần ⇒ BẮT ĐẦU/KẾT THÚC qua tools/ghi_dau_vet_lich.py. Kỳ đầu 13/12/2026 — chưa bật thì cảm biến báo kỳ lỡ: đúng tín hiệu «thử nghiệm đã duyệt mà chưa chạy». 16/12/2026: tới 16/12 tác vụ CHƯA được tạo (cảm biến từng in ⚪ «máy không chạy lịch» — đã vá thành 🔴 «thieu_tac_vu»). Khi tạo: Folder = gốc «Claude AI» (công cụ MCP create_scheduled_task không có trường thư mục; Governor tuần tạo từ phiên agent 02/12 mang thư mục medical-ebm-automation ⇒ lượt 06/12 + 13/12 hỏng) — tạo xong chạy python3 tools/kiem_lich_nen.py: không được có «sai_thu_muc»."}},
-    {"id": "ebm-thu-moi-hoi-thao-tuan", "cron": "0 20 * * 0", "tu_ngay": "2026-12-14", "grace_gio": 30,
-     "dau_vet": {"loai": "file-ngay", "path": "EBM-Dashboards/surveillance/lich-hoi-thao/danh-sach-cap-nhat-hoi-thao-{ngay}.md",
-                 "_ghi_chu": "21/12/2026: tác vụ bác sĩ lập 14/12 (thư mời hội thảo → danh sách cập nhật chứng cứ). Bước 7 của SKILL LUÔN ghi danh sách mang ngày chạy (YYYYMMDD — date.fromisoformat của Python ≥ 3.11 đọc được), kể cả khi không có buổi nào ⇒ dấu vết theo ngày. Trước 21/12 tác vụ nằm ngoài sổ: lượt 21/12 (bù kỳ 20/12) «stopped» giữa chừng mà không cảm biến nào báo."}}
+    {"id": "kiem-rut-bai-kho-thang", "cron": "30 18 15-21 * */7", "tu_ngay": "2026-12-23", "grace_gio": 30,
+     "dau_vet": {"loai": "log-ket-thuc", "path": "state/kiem-rut-bai-kho.log"}}
   ]
 }

@@ -69,14 +69,19 @@ def loi_vang(cau: dict, ket: list[dict]) -> list[str]:
             return ["«%s» phải ra thẻ nhưng ra rỗng" % q]
         return ["«%s» ra thẻ LẠC ĐỀ: %s" % (q, str(x["topic"])[:70]) for x in ket
                 if not any(" %s " % kw in " %s " % van_ban_the(x) for kw in cau["the_phai_chua_mot_trong"])]
+    # Tiêu đề viết NGUYÊN cụm được hỏi thì không lạc đề, dù có nhắc cụm bị cấm: «Trước khi điều trị viêm gan C: thử viêm gan B, HIV…» là thẻ về viêm gan C.
+    # Nhãn của bác sĩ giữ nguyên; thẻ chỉ nói về viêm gan B vẫn bị bắt.
+    hoi = " %s " % " ".join(t._tach(q))
     return ["«%s» ra thẻ CẤM «%s»: %s" % (q, cam, str(x["topic"])[:70]) for x in ket for cam in cau["cam_tra_the_chua"]
-            if " %s " % cam in " %s " % " ".join(t._tach(str(x.get("topic", ""))))]
+            for td in [" %s " % " ".join(t._tach(str(x.get("topic", ""))))] if " %s " % cam in td and hoi not in td]
 
 
 def _thoa(c: dict, cau: dict) -> bool:
     src = c.get("source") if isinstance(c.get("source"), dict) else {}
     chu = re.sub(r"\s+", " ", "%s %s" % (c.get("topic"), c.get("recommendation")))
-    return bool(re.search(cau["dashboard"], str(src.get("title"))) and re.search(cau["the"], chu))
+    # «vắc-xin» và «vắc xin» là hai lối viết của một chữ: nhãn viết lối nào cũng nhận thẻ viết lối kia.
+    cach = (chu, re.sub(r"(?i)\bvắc-xin\b", "vắc xin", chu), re.sub(r"(?i)\bvắc xin\b", "vắc-xin", chu))
+    return bool(re.search(cau["dashboard"], str(src.get("title"))) and any(re.search(cau["the"], x) for x in cach))
 
 
 def ket_cuc(cau: dict, ket: list[dict], cards: list[dict]) -> str:

@@ -174,9 +174,10 @@ class ConSo(unittest.TestCase):
 
     def test_cau_tuyet_doi_nhan_dien_duoc(self):
         t, _ = T.tinh_tuyet_doi(K11, T.chuan_hoa(TOAN_VAN))
-        cau = T.chu_tuyet_doi(K11, t, "05/12/2026")
+        cau = T.chu_tuyet_doi(K11, t)
         self.assertIn("21,8% so với 26,5%", cau)
-        self.assertIn("ARR 4,7 điểm %; NNT 22", cau)
+        self.assertIn("chênh 4,7 điểm phần trăm; NNT 22, nghĩa là điều trị khoảng 22 người để tránh cho một người", cau)
+        self.assertTrue(cau.endswith("(Máy tính từ số liệu trong bài, chưa qua người kiểm.)"))
         dc = T._nap("dc", REPO / "tools" / "obsidian_dong_chay.py")
         self.assertEqual(dc.loai_hieu_so({"measure": "HR", "hr": 0.8}, cau), "tuyet_doi")
 
@@ -332,7 +333,7 @@ class GhiBanNoiTiep(unittest.TestCase):
         for k in ("decision", "gradeLevel", "effect", "title", "pmid", "design"):
             self.assertEqual(a[k], cu["items"][0][k], k)
         self.assertEqual(b, cu["items"][1])
-        self.assertTrue(moi["etd"]["recommendation"].startswith("Nội dung ITEM-02 (Dự thảo EtD"))
+        self.assertTrue(moi["etd"]["recommendation"].startswith("Nội dung ITEM-02 (Khối này do máy lập ngày 05/12/2026"))
         self.assertEqual(moi["meta"]["updated"], "2026-12-05")
         self.assertIn("bản nối tiếp 05/12/2026", moi["meta"]["eyebrow"])
         self.assertEqual(len(moi["standards"]["searchSources"]), 2)

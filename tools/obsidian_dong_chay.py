@@ -132,7 +132,7 @@ THU_TU_RUT = tuple(RUT)
 # ── ⑤ Hiệu số (đo theo chữ) ─────────────────────────────────────────────────────────────────────────────────────────
 # Viết tắt so khớp PHÂN BIỆT hoa/thường (tránh «md», «rd» trong chữ thường); cụm từ không phân biệt.
 RE_TD_VIET_TAT = re.compile(r"\b(?:NN[TH]|ARR|ARI|RD|W?MD)\b")
-RE_TD_CUM = re.compile(r"risk difference|chênh lệch nguy cơ|tuyệt đối|/\s?1[.,]?000\b|trên 1[.,]?000|per 1,?000|"
+RE_TD_CUM = re.compile(r"risk difference|chênh lệch nguy cơ|tuyệt đối|điểm phần trăm|/\s?1[.,]?000\b|trên 1[.,]?000|per 1,?000|"
                        r"\d+(?:[.,]\d+)?\s?%\s?(?:so với|vs\.?)\s?\d", re.I)
 RE_TG_VIET_TAT = re.compile(r"\b(?:a?RR|RRR|a?OR|a?HR|sHR|IRR|SMD)\b")
 RE_TG_CUM = re.compile(r"tỷ số|tỉ số|nguy cơ tương đối|odds ratio|hazard ratio|relative risk|risk ratio", re.I)
@@ -872,8 +872,8 @@ def muc_chu_de(cd: ChuDeDC) -> list:
 
 def than_do_manh(cd: ChuDeDC) -> list:
     """Thân của mục trên, dùng chung cho ghi chú chủ đề và trang vấn đề (bác sĩ 22/12/2026: bảng sáu khâu toàn số đếm «không thể
-    hiểu là đang trình bày gì»). Khuôn bảng theo ý bảng tóm tắt phát hiện của GRADE: khuyến cáo · chứng cứ đứng sau · lợi ích đo được ·
-    điều cần nhớ khi dùng. Các phép đo của hệ (trường còn thiếu, thẻ, gói triển khai) chỉ ở trang tổng [[Dòng chảy chứng cứ]]."""
+    hiểu là đang trình bày gì»). Bốn ý theo bảng tóm tắt phát hiện của GRADE: khuyến cáo · chứng cứ đứng sau · lợi ích đo được ·
+    điều cần nhớ khi dùng; mỗi khuyến cáo một thẻ vì cả bốn đều là câu, không phải số để so cột (23/12/2026). Các phép đo của hệ (trường còn thiếu, thẻ, gói triển khai) chỉ ở trang tổng [[Dòng chảy chứng cứ]]."""
     co = frozenset(m.ma for m in cd.muc if m.ma)
     ap = [m for m in cd.muc if m.dec == "apply"]
     L = []
@@ -893,16 +893,15 @@ def than_do_manh(cd: ChuDeDC) -> list:
                          DG.md(DG.do_manh(it)), DG.md(li, co, bang=True), DG.md(DG.can_nho(it, loai), co, bang=True)])
         cot = ["Nên áp dụng", "Chứng cứ đứng sau", "Lợi ích đo được", "Khi dùng cần nhớ"]
         bo = [i for i, trong in ((2, DG.CHUA_CO_SO), (3, "")) if all(h[i] == trong for h in hang)]     # cột không có gì để nói thì bỏ, nói một câu
-        L.append("| " + " | ".join(c for i, c in enumerate(cot) if i not in bo) + " |")
-        L.append("|" + "---|" * (len(cot) - len(bo)))
-        L += ["| " + " | ".join(x or "Hồ sơ chưa ghi điều cần thận trọng." for i, x in enumerate(h) if i not in bo) + " |" for h in hang]
+        for i_, h in enumerate(hang, 1):
+            L += DG.TBO.the(h[0], [(cot[i], x or "Hồ sơ chưa ghi điều cần thận trọng.") for i, x in enumerate(h) if i and i not in bo], so=i_)
         if bo:
-            L += ["", "Hồ sơ chưa ghi %s của các khuyến cáo này; đọc nguồn trước khi nói với người bệnh." % " và ".join(
+            L += ["Hồ sơ chưa ghi %s của các khuyến cáo này; đọc nguồn trước khi nói với người bệnh." % " và ".join(
                 {2: "con số lợi ích", 3: "điều cần thận trọng khi dùng"}[i] for i in bo)]
         if len(ds) > TRAN_BANG_MANH:
-            L += ["", "Còn %d khuyến cáo nên áp dụng khác: %s." % (
+            L += ([""] if L[-1] else []) + ["Còn %d khuyến cáo nên áp dụng khác: %s." % (
                 len(ds) - TRAN_BANG_MANH, ", ".join(DG.lien_muc(m.ma) if m.ma else "mục %d" % m.idx for m in ds[TRAN_BANG_MANH:]))]
-        L += ["", CACH_DOC_MANH, ""]
+        L += ([""] if L[-1] else []) + [CACH_DOC_MANH, ""]
     if cd.the_ban_nay == 0 and ap:
         L += ["> [!note] Tra nhanh tại phòng khám chưa theo kịp trang này",
               ("> Công cụ tra điểm khám còn trả lời theo bản cũ của chủ đề. Khi hai nơi khác nhau, dùng nội dung ở trang này."

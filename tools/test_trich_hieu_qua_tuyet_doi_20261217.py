@@ -185,7 +185,8 @@ def test_chieu_tot_doi_dau_loi_ich():
     kc["nhom_can_thiep"], kc["nhom_chung"] = kc["nhom_chung"], kc["nhom_can_thiep"]   # can thiệp 120 · chứng 87
     k = _kiem(kc)
     assert k["dat"] and k["loi_ich_1000"] == pytest.approx(33) and k["loai_nnt"] == "NNT"
-    assert "thêm 33 người đạt kết cục" in M.cau_de_xuat(k, "1")
+    c = M.cau_de_xuat(k, "1")
+    assert "tức thêm 33 người đạt kết cục (khoảng tin cậy 95%: thêm " in c and "điều trị khoảng 31 người thì thêm một người đạt" in c
 
 
 def test_chieu_xau_nhanh_can_thiep_cao_hon_la_nnh():
@@ -193,6 +194,17 @@ def test_chieu_xau_nhanh_can_thiep_cao_hon_la_nnh():
     kc["nhom_can_thiep"], kc["nhom_chung"] = kc["nhom_chung"], kc["nhom_can_thiep"]
     k = _kiem(kc)
     assert k["dat"] and k["loai_nnt"] == "NNH" and k["loi_ich_1000"] == pytest.approx(-33)
+    c = M.cau_de_xuat(k, "1")
+    assert "tức thêm 33 người (khoảng tin cậy 95%: thêm " in c and "cứ khoảng 31 người dùng thì thêm một người gặp" in c and "bớt" not in c
+
+
+@pytest.mark.parametrize("ktc,huong,chu", [
+    ([6.0, 60.0], "xau", "bớt 6,0 đến 60"), ([-60.0, -6.0], "xau", "thêm 6,0 đến 60"), ([-3.0, 20.0], "xau", "từ thêm 3,0 đến bớt 20"),
+    ([6.0, 60.0], "tot", "thêm 6,0 đến 60"), ([-60.0, -6.0], "tot", "bớt 6,0 đến 60"), ([-3.0, 20.0], "tot", "từ bớt 3,0 đến thêm 20"),
+    ([0.0, 20.0], "xau", "từ 0 đến bớt 20"), ([-20.0, 0.0], "tot", "từ bớt 20 đến 0")])
+def test_khoang_tin_cay_noi_dung_chieu_that(ktc, huong, chu):
+    """23/12/2026: khoảng tin cậy tính theo LỢI ÍCH từng được đọc thành số người gặp ⇒ 21 câu ở 17 bảng ghi ngược «thêm/bớt»."""
+    assert M._khoang_chu(ktc, huong) == chu
 
 
 def test_ktc_vat_qua_0_khong_co_nnt():
@@ -234,7 +246,8 @@ def test_so_tuong_doi_ngoai_trich_bi_bo_nhung_van_dat():
 
 def test_cau_de_xuat_kieu_viet():
     c = M.cau_de_xuat(_kiem(_kc()), "12345678")
-    assert "87 so với 120 trên 1.000 người" in c and "bớt 33 ca" in c and "NNT 31" in c and "PMID 12345678" in c
+    assert c.startswith("Tính trên 1.000 người") and ": 87 ở nhóm " in c and " so với 120 ở nhóm " in c and "tức bớt 33 người (khoảng tin cậy 95%: bớt " in c
+    assert "NNT 31, nghĩa là điều trị khoảng 31 người để tránh cho một người" in c and "PMID 12345678" in c and "KTC" not in c
 
 
 @pytest.mark.skipif(not (M.goc_du_lieu() / "medical-ebm-automation" / "tools" / "clinical_calc.py").is_file(),
@@ -419,7 +432,7 @@ def test_chieu_tuong_doi_nguoc_chenh_lech_thi_khong_nnt():
 def test_chi_phan_tram_tuong_doi_khong_vat_1_thi_nnt_uoc_diem():
     k = _kiem(_chi_phan_tram(_kc()))
     c = M.cau_de_xuat(k, "1")
-    assert k["nnt"] == 31 and k["nnt_uoc_diem"] and "ước điểm" in c and "HR 0,72 (KTC 95% 0,55–0,94)" in c
+    assert k["nnt"] == 31 and k["nnt_uoc_diem"] and "ước điểm" in c and "HR 0,72 (khoảng tin cậy 95% 0,55–0,94)" in c
 
 
 def test_so_viet_bang_chu_o_dau_cau():

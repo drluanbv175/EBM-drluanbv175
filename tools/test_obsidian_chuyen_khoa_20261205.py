@@ -456,14 +456,14 @@ def test_trang_chuyen_khoa_co_goi_y_khoang_trong_va_ap_dung():
     assert "## 3. Câu hỏi lâm sàng chưa có lời giải chắc chắn" in tm and "## 2. Việc nên làm, chứng cứ đủ chắc" in tm
     assert "**2 câu hỏi lâm sàng chưa có lời giải chắc chắn** (1 chưa đủ chứng cứ để đổi cách làm, 1 cân nhắc cho từng người bệnh)" in tm, \
         "câu hỏi nối tới hai vấn đề chỉ đếm một lần: các tình trạng cộng lại đúng bằng tổng"
-    assert tm.count("| Việc nên làm |") == 0 and "| Hồ sơ cần bổ sung |" in tm, "«việc nên làm» chỉ dùng cho khuyến cáo lâm sàng, không cho việc của hồ sơ"
+    assert "**Việc nên làm:**" not in tm and "\n- **Hồ sơ cần bổ sung:**" in tm, "«việc nên làm» chỉ dùng cho khuyến cáo lâm sàng, không cho việc của hồ sơ"
     assert "[[%s]]" % KT.TEN_TRANG_DE_XUAT in tm and "Có chứng cứ mới hơn — cần bản cập nhật" in tm
-    assert "Nhóm của bản tổng hợp cũ<br>• nhóm của bản dashboard CŨ" in tm, "lý do của đợt rà soát chép nguyên văn"
+    assert "Nhóm của bản tổng hợp cũ\n    - nhóm của bản dashboard CŨ" in tm, "lý do của đợt rà soát chép nguyên văn"
     assert "phiếu tháng" not in tm.split("## 7. Phương pháp")[0].lower(), "không dùng thuật ngữ vận hành ngoài mục phương pháp"
     rong = "\n".join(tr["%s/%s.md" % (CK.THU_MUC_CON, CK.ten_trang_ck("Bộ rỗng"))][2])
     assert "chưa có nhóm nào" in rong
     con = "\n".join(tr["%s/%s.md" % (CK.THU_MUC_CON, CK.ten_trang_ck(CK.CHUA_XEP))][2])
-    assert "Gợi ý chuyên khoa |" in con and "kéo nhóm vào" not in con.split("## 5. Chi tiết từng vấn đề")[1].split("### 5.2 Một bài lẻ")[0]
+    assert "<br>*Gợi ý: Tim mạch (2/3 bài)* |" in con and "kéo nhóm vào" not in con.split("## 5. Chi tiết từng vấn đề")[1].split("### 5.2 Một bài lẻ")[0]
     assert "chi tiết ở [[Chuyên khoa · Tim mạch#^vd-3|chuyên khoa Tim mạch, mục 6]]" in con, "nhóm có gợi ý: một dòng trỏ thẳng tới khối"
     assert "Suy tim cũ · 3 bài · 1 việc nên làm · 1 câu hỏi chưa chắc ^vd-3" not in tm and "câu hỏi chưa có lời giải chắc chắn. ^vd-3" in tm, \
         "neo khối đích có thật ở trang được trỏ tới"
@@ -593,8 +593,8 @@ def test_xuat_obsidian_sinh_ban_do_chuyen_khoa_va_chay_lai_khong_doi(goc_vault):
     trang_tm = vault / X.THU_MUC_CHI_MUC / CK.THU_MUC_CON / ("%s.md" % CK.ten_trang_ck("Tim mạch"))
     tm = trang_tm.read_text(encoding="utf-8")
     assert 'loai: "ban-do-chuyen-khoa"' in tong and 'loai: "chuyen-khoa-endnote"' in tm and 'chuyen_khoa: "Tim mạch"' in tm
-    assert re.search(r"\[\[A_20261201(\\\\?\|[^\]]+)?\]\] \(tổng hợp chính\)", tm), "khoá phiếu tháng EBM_A → slug bản hiện hành"
-    assert "[[A_20261201\\|" in tm, "liên kết chủ đề trong bảng mang tên đọc được (bí danh), không phải mã slug trần"
+    assert re.search(r"\[\[A_20261201\|[^\]\\]+\]\] \(tổng hợp chính\)", tm), \
+        "khoá phiếu tháng EBM_A → slug bản hiện hành; liên kết mang tên đọc được, và ngoài bảng thì «|» không thoát (thoát là gãy liên kết)"
     assert "Thuốc Y — chưa đủ chứng cứ" in tm and "Thuốc X giảm tử vong" in tm
     assert X.lien_trang_dau(CK.TEN_TRANG, X.DUONG_CHUYEN_KHOA) in (vault / X.TEN_TRANG_DAU).read_text(encoding="utf-8")
     assert X.da_cu(vault, goc, BAY_GIO) == (False, "")

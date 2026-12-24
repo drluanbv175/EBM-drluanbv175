@@ -83,7 +83,7 @@ def test_may_chua_ap_thi_bao_va_ap_dung_chi_them_dung_muc_khai(tmp_path):
     d = json.loads(st.read_text(encoding="utf-8"))
     assert d["permissions"]["allow"][0] == "Bash(git status)" and d["permissions"]["deny"] == ["Bash(rm *)"] and d["khac"] == 1
     assert len(list(st.parent.glob("settings.local.json.bak-quyen-lich-*"))) == 1
-    assert Q.kiem(goc, nen_tang="darwin") == {"khong_do": [], "thieu_khai": [], "thieu_may": []}
+    assert Q.kiem(goc, nen_tang="darwin") == {"khong_do": [], "thieu_khai": [], "thieu_may": [], "thieu_thu": []}
     assert Q.ap_dung(goc) == 0, "chạy lại không được thêm trùng"
     assert len(list(st.parent.glob("settings.local.json.bak-quyen-lich-*"))) == 1, "không có gì để thêm thì không sao lưu"
 
@@ -124,7 +124,7 @@ def test_khai_khong_chua_lenh_ghi_quyet_dinh_thay_bac_si():
     # máy) vẫn bị cấm ở assert dưới lẫn ở mẫu này.
     qln_chi_doc = re.compile(r"python3 tools/quyen_lich_nen\.py(?: --tac-vu [A-Za-z0-9,_-]+)?")
     for ten, tv in khai["tac_vu"].items():
-        for c in tv["lenh"]:
+        for c in [*tv["lenh"], *tv.get("lenh_thu", [])]:
             assert not any(x in c for x in cam), f"{ten}: lệnh ghi quyết định/cấu hình không được khai cho lượt lịch: {c}"
             assert "quyen_lich_nen" not in c or qln_chi_doc.fullmatch(c), f"{ten}: quyen_lich_nen chỉ được dạng chỉ-đọc: {c}"
             assert "--ap-dung" not in c, f"{ten}: {c}"
@@ -170,14 +170,57 @@ def test_do_lenh_dau_venv_bat_ky_va_env():
                                       "env EBM_WORKSPACE_ROOT=<thư mục> git -C x commit -m \"<t>\""]
 
 
-def test_tu_thi_cong_chi_pr_nhap_khong_gop_khong_vuot_hook():
-    """YC-12 (bác sĩ duyệt 12/12/2026): thử 4 tuần CHỈ PR nháp. Lượt lịch không được khai lệnh gộp/tự gộp/«ready», bỏ hook,
-    ép đẩy hay viết lại lịch sử; mọi `gh pr create` phải `--draft`; ghi ngoài thư mục làm việc chỉ worktree tự thi công."""
-    tv = json.loads((REPO / "sync" / "quyen-lich-nen.json").read_text(encoding="utf-8"))["tac_vu"]["ebm-governor-tu-thi-cong"]
-    cam = ("pr merge", "--auto", "pr ready", "--no-verify", "--force", "reset --hard", "rebase", "approve_gate",
-           "khoa_he_thong", "so_khoa", "--ap-dung")
-    for c in tv["lenh"]:
-        assert not any(x in c for x in cam), c
-        if c.startswith("gh pr create"):
-            assert " --draft " in c, c
-    assert [g for g in tv["ghi"] if g.startswith("~")] == ["~/.ebm-worktrees/tu-thi-cong-*/**"]
+def test_khong_tac_vu_lich_nao_duoc_tu_thi_cong():
+    """23/12/2026: vòng tự thi công chỉ chạy khi bác sĩ đã xác thực khuyến nghị ⇒ không lượt lịch nào được khai lệnh thi công,
+    đẩy nhánh, mở hay gộp PR, hoặc ghi vào worktree ngoài thư mục làm việc."""
+    so = json.loads((REPO / "sync" / "quyen-lich-nen.json").read_text(encoding="utf-8"))["tac_vu"]
+    cam = ("tu-thi-cong", " push ", "gh pr create", "gh pr merge", "--no-verify", "approve_gate", "so_khoa")
+    for ten, tv in so.items():
+        assert not [c for c in [*tv["lenh"], *tv.get("lenh_thu", [])] if any(x in c for x in cam)], ten
+        assert not [g for g in tv.get("ghi", []) if g.startswith("~")], ten
+
+
+# ───────────── Lệnh của phần chạy thử (24/12/2026) ─────────────
+def _khai_thu(**kw):
+    k = json.loads(json.dumps(KHAI_MAU))
+    k["tac_vu"]["tv-mau"]["lenh_thu"] = ["python3 tools/thu.py *"]
+    k["tac_vu"]["tv-mau"].update(kw)
+    return k
+
+
+def _chay_main(goc, monkeypatch, capsys, *co):
+    that = Q.kiem
+    with monkeypatch.context() as m:
+        m.setattr(Q, "kiem", lambda **k: that(goc, nen_tang="darwin", **k))
+        ma = Q.main([*co])
+    return ma, capsys.readouterr().out
+
+
+def test_lenh_thu_chua_ap_thi_chi_bo_phan_thu_khong_dung_luot(tmp_path, monkeypatch, capsys):
+    skill = SKILL_MAU + "Phần thử: `python3 tools/thu.py chay --so <n>`\n"
+    goc = _goc(tmp_path, skill, _khai_thu(), {"permissions": {"allow": []}})
+    kq = Q.kiem(goc, nen_tang="darwin")
+    assert kq["thieu_khai"] == [] and kq["thieu_thu"] == ["Bash(python3 tools/thu.py *)"] and "Bash(python3 tools/thu.py *)" not in kq["thieu_may"]
+    chinh = [q for q in Q.quy_tac_may(_khai_thu(), goc) if "thu.py" not in q]
+    (goc / ".claude" / "settings.local.json").write_text(json.dumps({"permissions": {"allow": chinh}}), encoding="utf-8")
+    for co in ((), ("--im-khi-on",)):
+        ma, chu = _chay_main(goc, monkeypatch, capsys, *co)
+        assert ma == 0 and "🟡 LỆNH LƯỢT THỬ CHƯA ĐƯỢC PHÉP" in chu and "🔴" not in chu
+    assert Q.ap_dung(goc) == 1                                                   # bác sĩ chạy --ap-dung thì lệnh thử cũng được thêm
+    ma, chu = _chay_main(goc, monkeypatch, capsys)
+    assert ma == 0 and "🟡" not in chu and "🟢 Mọi lệnh của lượt lịch" in chu
+
+
+def test_lenh_chinh_chua_ap_van_dung_luot_du_co_lenh_thu(tmp_path, monkeypatch, capsys):
+    goc = _goc(tmp_path, SKILL_MAU, _khai_thu(), {"permissions": {"allow": ["Bash(python3 tools/thu.py *)"]}})
+    ma, chu = _chay_main(goc, monkeypatch, capsys)
+    assert ma == 1 and "🔴" in chu
+    (goc / ".claude" / "settings.local.json").write_text('{"permissions": {"allow": []}}', encoding="utf-8")
+    trung = _khai_thu(lenh=[*KHAI_MAU["tac_vu"]["tv-mau"]["lenh"], "python3 tools/thu.py *"])    # đã là lệnh chính thì không được lùi thành lệnh thử
+    kq = Q.kiem(goc, trung, nen_tang="darwin")
+    assert "Bash(python3 tools/thu.py *)" in kq["thieu_may"] and kq["thieu_thu"] == []
+
+
+def test_lenh_thu_ghep_van_bi_bao(tmp_path):
+    goc = _goc(tmp_path, SKILL_MAU, _khai_thu(lenh_thu=["python3 tools/thu.py a && python3 tools/thu.py b"]), {"permissions": {"allow": []}})
+    assert any("thu.py a && " in c for _, c in Q.kiem(goc, nen_tang="darwin")["thieu_khai"])

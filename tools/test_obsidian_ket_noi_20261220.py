@@ -325,7 +325,15 @@ def test_phep_kiem_b_dem_dung_luat():
     assert so["b6"] == 1 and so["b7"] == 1 and so["b8"] == 1
     van = "\n".join(L)
     assert "> [!note]- B1 · Áp dụng trên chứng cứ thấp (2)" in van
-    assert "**B7 theo tầng thiết kế:** RCT 1" in van
+    assert "**B7 theo tầng thiết kế:** Thử nghiệm 1" in van
+
+
+def test_nhan_ngan_doc_duoc_ngay_khong_phai_ma_viet_tat():
+    """Chữ ngắn đứng một mình trên thẻ sơ đồ và trang kiểm, xa dòng giải nghĩa ⇒ không được là mã (HD, SR, KPH, ÁD, CĐ…)."""
+    ngan = [x[1] for bang in (K.TANG, K.GRADE, K.DEC) for x in bang]
+    assert all(len(x) >= 3 and x[1:] == x[1:].lower() for x in ngan), ngan
+    assert all(len({x[1] for x in b}) == len(b) for b in (K.TANG, K.GRADE, K.DEC)), "nhãn trong một thang phải khác nhau"
+    assert K.dem_chuoi({"apply": 3, "notyet": 1}, K.DEC) == "Áp dụng 3 · Chưa đổi 1"
 
 
 # ───────────────────────────── trang giải thích ─────────────────────────────
@@ -341,7 +349,16 @@ def test_trang_giai_thich_co_du_phan_va_mermaid_an_toan():
         m = re.match(r'\s+\w+\["(.*)"\]$', d)
         if m:
             assert not re.search(r'["\[\]{}()|#%;]', m.group(1).replace("<br/>", "")), d
-    assert "[[%s/Sơ đồ lập luận/Vấn đề A · sơ đồ.canvas\\|🗺]]" % TM in van, "liên kết trong ô bảng phải thoát «|»"
+    the = van.split("## 4. ", 1)[1].split("## 5. ", 1)[0]
+    assert "- **[[Vấn đề A]]** · [[%s/Sơ đồ lập luận/Vấn đề A · sơ đồ.canvas|sơ đồ lập luận]]\n    - Thiết kế: " % TM in the
+    assert "|---" not in the and "|---" not in van.split("## 5. ", 1)[1], "vấn đề và nguồn cầu nối là danh sách, không phải bảng bảy cột"
+    assert all("    - %s" % n in the for n in ("Thiết kế: ", "Mức chắc chắn (GRADE): ", "Quyết định: ", "Trạng thái: ", "Nối nhiều nhất với: "))
+    tt = [d.split("Trạng thái: ", 1)[1] for d in the.splitlines() if "    - Trạng thái: " in d]
+    bieu = {b: c.split(" — ")[0].lower() for b, c in K.NHAN_TRANG_THAI.values()}
+    assert tt and all(p == "—" or (p.split(" ", 1)[0] in bieu and p.lower().split(" ", 1)[1].startswith(bieu[p.split(" ", 1)[0]] + " "))
+                      for d in tt for p in d.split(" · ")), "trạng thái đọc bằng chữ, không chỉ biểu tượng và con số: %s" % tt
+    dau = [d for d in van.split("## 3. ", 1)[1].split("## 4. ", 1)[0].splitlines() if d.startswith("| Chuyên khoa")]
+    assert [d.count("|") - 1 for d in dau] == [5, 1 + len(K.TRANG_THAI)], "mười hai cột tách thành hai bảng"
     assert kq.so_lieu["du_lieu_den"] == "2026-11-01"
 
 
@@ -419,7 +436,8 @@ def test_dung_ban_sao_sinh_lop_tat_dinh_lien_ket_dung():
     assert "[[%s/%s|" % (TM, K.TEN_TRANG) in a[K.duong_tong(TM)] and "[[%s/%s|" % (TM, K.TEN_KIEM) in trang
     assert not re.search(r"\[\[(%s|%s)[|\]]" % (re.escape(K.TEN_TRANG), re.escape(K.TEN_KIEM)), "".join(lop.values()))
     kiem = a["%s/%s.md" % (TM, K.TEN_KIEM)]
-    assert re.search(r"\| B3 \| [^|]+\| 1 cặp \|", kiem) and re.search(r"\| B3b \| [^|]+\| 1 cặp \|", kiem)
+    for ma in ("B3", "B3b"):       # 23/12/2026: cửa ra đổi bảng câu dài này thành thẻ; mã đọc cùng tên phép kiểm
+        assert re.search(r"^- \*\*%s · Cặp vấn đề [^\n]+\*\*\n    - \*\*Số:\*\* 1 cặp$" % ma, kiem, re.M), ma
 
 
 def test_mo_dun_khong_nap_duoc_thi_khong_muc_nao_nua_voi(monkeypatch):
@@ -459,6 +477,7 @@ def test_da_cu_bao_cu_khi_chua_co_trang_ket_noi(tmp_path):
     mf["van_de"] = {"phien_ban": X.VD.PHIEN_BAN}
     mf["ket_noi"] = {"phien_ban": X.KN.PHIEN_BAN}
     mf["the_kham"], mf["ten_goi"] = {"phien_ban": X.TK.PHIEN_BAN}, X.sha16(X.doc_chu_ten_goi())   # thẻ khám nhanh, tên gọi khác (23/12/2026)
+    mf["ly_do_kham"] = X.dau_ly_do_kham(X.doc_ly_do_kham())   # tìm theo lý do khám (23/12/2026)
     (vault / X.TEN_MANIFEST).write_text(json.dumps(mf), encoding="utf-8")
     cu, vi_sao = X.da_cu(vault, goc, dt.datetime(2026, 12, 20, 11, 0, 0))
     assert cu is True and "bản đồ kết nối chứng cứ" in vi_sao
@@ -479,7 +498,7 @@ def test_tich_hop_trang_thai_tri_thuc_lay_tu_lop_khoang_trong():
     o = _nut(c, "## ⑤ ⛔")
     assert "Chưa đủ để đổi thực hành — 1" in o["text"] and "Mục: 03" in o["text"], "«Chưa đủ» + GRADE Thấp ⇒ ⛔ của lớp khoảng trống"
     assert "Mục: 02, 04" in _nut(c, "## ⑤ ◻")["text"], "«Cân nhắc» GRADE TB và hướng dẫn «Áp dụng» không phân hạng ⇒ ◻"
-    assert "**ITEM-04** · HD · GRADE **Không phân hạng**" in _nut(c, "**ITEM-04**")["text"], "tầng theo luật hồ sơ vấn đề"
+    assert "**ITEM-04** · Hướng dẫn · GRADE **Không phân hạng**" in _nut(c, "**ITEM-04**")["text"], "tầng theo luật hồ sơ vấn đề"
 
 
 def test_tich_hop_de_tai_dem_nguon_chung_qua_khoa_hub():
@@ -511,7 +530,7 @@ def test_ten_so_do_khac_ten_van_de_va_trong_tran_byte():
     cũ, 20/12/2026) — và tên tệp không vượt 255 byte kể cả khi tên vấn đề dài toàn ký tự tiếng Việt 3 byte."""
     assert K.duong_lap_luan("01 Chỉ mục", "Tiên lượng suy tim") == "01 Chỉ mục/%s/Tiên lượng suy tim · sơ đồ.canvas" % K.THU_MUC_LAP_LUAN
     assert K.ten_so_do("Tiên lượng suy tim") != "Tiên lượng suy tim"
-    # Không gian tên đã bỏ (OneDrive kẹt `FoundSameNamesUnderFolder` ở đó, 20/12/2026) — không được dùng lại.
+    # Tên thư mục đã bỏ 20/12/2026: đổi lại là thêm mới hàng loạt sơ đồ trong OneDrive.
     assert K.THU_MUC_LAP_LUAN not in ("Lập luận theo vấn đề", "Lập luận") and K.DUOI_SO_DO.strip() not in ("", "— lập luận")
     assert not set("()[]|#") & set(K.DUOI_SO_DO + K.THU_MUC_LAP_LUAN), "ngoặc/ký tự đặc biệt gãy liên kết Markdown và nhãn Mermaid"
     dai = "Ước lượng " + "ửễ" * 60

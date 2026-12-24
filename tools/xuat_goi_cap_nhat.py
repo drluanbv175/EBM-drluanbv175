@@ -22,7 +22,9 @@ Cách dùng:
                không bao giờ nhận --verified và tiêu đề ghi «CHƯA xác minh nguồn sống».
 
 Mã thoát: 0 xuất xong · 1 xuất nhưng thiếu sản phẩm/cổng chưa kết luận do mạng hoặc
-thiếu công cụ · 2 thiếu dashboard/công cụ bắt buộc hoặc bước ② hỏng · 3 CHẶN XUẤT bởi cổng.
+thiếu công cụ · 2 thiếu dashboard/công cụ bắt buộc hoặc bước ② hỏng · 3 CHẶN XUẤT bởi cổng
+liêm chính, bởi chốt trình bày ①-ter (câu sai, câu trống — BH196) hoặc bởi chốt chữ viết tắt
+nhiều nghĩa ①-quater (BH198).
     --json     in kết quả dạng JSON (đường dẫn các file) để tự động hoá.
 
 Vì sao gộp thành một lệnh: các sản phẩm này phải sinh từ CÙNG một khối DATA và
@@ -56,6 +58,7 @@ import importlib.util
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -720,6 +723,66 @@ def main() -> int:
 
     result["verified_flag"] = verified
 
+    # ── ①-ter Chốt TRÌNH BÀY (BH196, bác sĩ 23/12/2026) ───────────────────────
+    # «Với cách trình bày vấn đề này sẽ không hiểu được chứng cứ đó»: cổng ① kiểm nguồn, không đọc CHỮ. Đặt TRƯỚC ② vì bản đọc,
+    # Word, PDF đều chép chữ từ DATA — câu sai thì cả năm sản phẩm sai. Mã 3 (câu sai hoặc trống) ⇒ CHẶN XUẤT; mã 1 (đọc khó)
+    # chỉ nêu; mã khác ⇒ nói «không đo được», không im lặng.
+    print("①-ter Chốt trình bày (người khám đọc vào phải hiểu)…")
+    KTB = ROOT / "tools" / "kiem_trinh_bay_dashboard.py"
+    if not KTB.exists():
+        print("   ⚪ KHÔNG ĐO ĐƯỢC: thiếu tools/kiem_trinh_bay_dashboard.py")
+    else:
+        rc, out = run([py, str(KTB), str(dash), "--kho", str(kho_canh_dashboard(dash))])
+        result["trinh_bay_ma"] = rc
+        dong = [d for d in out.splitlines() if d.strip()]
+        tong = [d for d in dong if d.startswith("Tổng:")]
+        if rc == 3 and tong:
+            print("   ⛔ CHẶN XUẤT — bảng còn câu sai hoặc bỏ trống:")
+            co_loi = False
+            for d in dong:
+                if d.lstrip().startswith(("🔴", "🟠")):
+                    co_loi = "🔴" in d
+                if co_loi and d not in tong:
+                    print("   " + d)
+            print("   Cách sửa ĐÚNG: sửa ngay trong khối DATA theo gợi ý trên rồi chạy lại; không xoá mục để qua chốt.")
+            result["cong_liem_chinh"] = "CHẶN BỞI CHỐT TRÌNH BÀY"
+            if a.json:
+                print(json.dumps(result, ensure_ascii=False, indent=2))
+            return 3
+        if not tong or rc not in (0, 1):
+            print("   ⚪ KHÔNG ĐO ĐƯỢC phần trình bày: " + (dong or ["không rõ"])[-1][:160])
+        else:
+            print("   " + tong[-1])
+            if rc == 1:
+                print(f"   🟠 Có chỗ đọc khó — xem từng chỗ: python3 tools/kiem_trinh_bay_dashboard.py {shlex.quote(str(dash))} --het"
+                      " (không chặn xuất).")
+
+    # ── ①-quater Chốt CHỮ VIẾT TẮT NHIỀU NGHĨA (BH198, 23/12/2026) ─────────────
+    # Thay hàng loạt chữ viết tắt không nhìn câu: «XẢY RA» ⇒ «XẢY viêm khớp dạng thấp», phân loại CGA của KDIGO ⇒ «đánh giá lão khoa
+    # toàn diện» ở mục Áp dụng. ①-ter không biết nghĩa y khoa nên không thấy. Mã 3 ⇒ CHẶN XUẤT; mã khác 0 ⇒ nói «không đo được».
+    print("①-quater Chốt chữ viết tắt nhiều nghĩa (mở đúng nghĩa của câu)…")
+    KVT = ROOT / "tools" / "kiem_viet_tat_da_nghia.py"
+    if not KVT.exists():
+        print("   ⚪ KHÔNG ĐO ĐƯỢC: thiếu tools/kiem_viet_tat_da_nghia.py")
+    else:
+        rc, out = run([py, str(KVT), str(dash)])
+        result["viet_tat_ma"] = rc
+        dong = [d for d in out.splitlines() if d.strip()]
+        tong = [d for d in dong if d.startswith("Tổng:")]
+        if rc == 3 and tong:
+            print("   ⛔ CHẶN XUẤT — có chữ viết tắt mở sai nghĩa, mở dở hoặc lặp cụm:")
+            for d in dong:
+                print("   " + d)
+            print("   Cách sửa ĐÚNG: đọc lại nguồn của câu đó rồi viết đúng nghĩa trong khối DATA; không thay hàng loạt.")
+            result["cong_liem_chinh"] = "CHẶN BỞI CHỐT CHỮ VIẾT TẮT"
+            if a.json:
+                print(json.dumps(result, ensure_ascii=False, indent=2))
+            return 3
+        if not tong or rc != 0:
+            print("   ⚪ KHÔNG ĐO ĐƯỢC phần chữ viết tắt: " + (dong or ["không rõ"])[-1][:160])
+        else:
+            print("   " + tong[-1])
+
     # ── ② Bản đọc ─────────────────────────────────────────────────────────────
     print("② Bản đọc…")
     rc, out = run([py, BAN_DOC, dash])
@@ -860,6 +923,19 @@ def main() -> int:
         if rc == 1:
             print("   🟠 Có guideline ≥ 5 năm chưa ghi «đã kiểm phiên bản» hoặc nguồn mạnh/mới chưa có toàn văn — chạy lại lệnh"
                   " trên để xem từng mục (gom OA/Unpaywall → làn Chrome uỷ quyền); không chặn xuất.")
+
+    # ── ④-sexies Bảng này có nói khác bảng khác về cùng một nghiên cứu, có dẫn hướng dẫn cũ không? (BH204, 23/12/2026) ──
+    # CHỈ CẢNH BÁO: chọn bên nào đúng là của bác sĩ. `--online` ⇒ hỏi thêm PubMed cho đúng các họ hướng dẫn bảng này đang dẫn.
+    print("④-sexies So với các bảng khác: cùng nghiên cứu có ghi giống nhau, hướng dẫn có phải bản mới nhất (chỉ cảnh báo)…")
+    NQLB = ROOT / "tools" / "kiem_nhat_quan_lien_bang.py"
+    if not NQLB.exists():
+        print("   ⚠ Bỏ qua: thiếu tools/kiem_nhat_quan_lien_bang.py")
+    else:
+        rc, out = run([py, str(NQLB), "--bang", str(dash)] + (["--online"] if a.online else []))
+        result["nhat_quan_lien_bang_ma"] = rc
+        dong_nq = [dong for dong in out.splitlines() if dong.startswith(("🟠", "🆕", "⚪", "Tổng:"))]
+        print("\n".join("   " + dong[:260] for dong in dong_nq) if dong_nq else
+              f"   ⚪ KHÔNG ĐO ĐƯỢC (mã {rc}) — không phải «các bảng ghi giống nhau».")
 
     # ── ⑤ Bản PDF GIỮ MÀU ─────────────────────────────────────────────────────
     # pandoc bỏ hết màu nền ô khi chuyển .docx → HTML, nên bước ④ chỉ còn chữ.

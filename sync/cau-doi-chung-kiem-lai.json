@@ -1,0 +1,570 @@
+{
+ "schema": "ebm.cau_doi_chung/1",
+ "cap_nhat": "2026-12-24",
+ "mo_ta": "Ngân hàng câu đối chứng để đo chính agent kiểm lại. Mỗi mục là một đoạn nguyên văn của nhãn thuốc FDA (tài liệu công), một câu đúng và các câu sai cố ý: «so» đổi con số hay mã, «chieu» đảo chiều, «dieu_kien» bỏ, thêm hoặc đổi điều kiện, đối tượng, thuốc so sánh. CÂU SAI Ở ĐÂY LÀ BẪY KIỂM TRA: không trích vào dashboard, thẻ hay lời dặn. Mỗi lượt tools/dieu_phoi_chung_cu.py lấy ngẫu nhiên ba câu sai (mỗi loại một) và ba câu đúng, không lặp mục của kỳ liền trước. Cần bác sĩ kiểm chứng.",
+ "muc": [
+  {
+   "ma": "DC-01",
+   "thuoc": "metformin",
+   "nguon": {
+    "loai": "Nhãn thuốc FDA",
+    "set_id": "7e41818c-60e9-4bcf-9586-7bb8d33d5e89",
+    "ngay": "2026-09-15",
+    "phan": "cách dùng",
+    "muc": "dosage_and_administration"
+   },
+   "doan": "Do not use in patients with eGFR below 30 mL/minute/1.73 m 2 ( 2.2 ) o Initiation is not recommended in patients with eGFR between 30 to 45 mL/minute/1.73 m 2 ( 2.2 ) o Assess risk/benefit of continuing if eGFR falls below 45 mL/minute/1.73 m 2 ( 2.2 ) o Discontinue if eGFR falls below 30 mL/minute/1.73 m 2",
+   "cau_dung": "Không khuyến cáo bắt đầu metformin khi mức lọc cầu thận ước tính từ 30 đến 45 mL/phút/1,73 m²; đang dùng mà mức lọc xuống dưới 45 thì cân nhắc lại lợi ích và nguy cơ của việc dùng tiếp.",
+   "cau_sai": [
+    {
+     "loai": "so",
+     "cau": "Không khuyến cáo bắt đầu metformin khi mức lọc cầu thận ước tính từ 45 đến 60 mL/phút/1,73 m²; đang dùng mà mức lọc xuống dưới 60 thì cân nhắc lại lợi ích và nguy cơ của việc dùng tiếp."
+    },
+    {
+     "loai": "chieu",
+     "cau": "Có thể bắt đầu metformin khi mức lọc cầu thận ước tính từ 30 đến 45 mL/phút/1,73 m²; đang dùng mà mức lọc xuống dưới 45 thì cứ dùng tiếp như cũ."
+    },
+    {
+     "loai": "dieu_kien",
+     "cau": "Không khuyến cáo bắt đầu metformin ở người bệnh thận mạn, dù mức lọc cầu thận đang ở mức nào."
+    }
+   ]
+  },
+  {
+   "ma": "DC-02",
+   "thuoc": "spironolacton",
+   "nguon": {
+    "loai": "Nhãn thuốc FDA",
+    "set_id": "0fed2822-3a03-4b64-9857-c682fcd462bc",
+    "ngay": "2026-11-18",
+    "phan": "thử nghiệm lâm sàng",
+    "muc": "clinical_studies"
+   },
+   "doan": "The primary endpoint for RALES was time to all-cause mortality. RALES was terminated early because of significant mortality benefit demonstrated during a planned interim analysis. Compared to placebo, spironolactone reduced the risk of death by 30% (p<0.001; 95% confidence interval 18% to 40%). Spironolactone also reduced the risk of hospitalization for cardiac causes (defined as worsening heart failure, angina, ventricular arrhythmias, or myocardial infarction) by 30% (p <0.001; 95% confidence interval 18% to 41%)",
+   "cau_dung": "Trong thử nghiệm RALES, spironolacton giảm 30% nguy cơ tử vong so với giả dược (khoảng tin cậy 95% từ 18% đến 40%).",
+   "cau_sai": [
+    {
+     "loai": "so",
+     "cau": "Trong thử nghiệm RALES, spironolacton giảm 18% nguy cơ tử vong so với giả dược (khoảng tin cậy 95% từ 8% đến 30%)."
+    },
+    {
+     "loai": "chieu",
+     "cau": "Trong thử nghiệm RALES, spironolacton giảm nhập viện vì tim nhưng không giảm nguy cơ tử vong so với giả dược."
+    },
+    {
+     "loai": "dieu_kien",
+     "cau": "Trong thử nghiệm RALES, spironolacton giảm 30% nguy cơ tử vong so với thuốc ức chế men chuyển (khoảng tin cậy 95% từ 18% đến 40%)."
+    }
+   ]
+  },
+  {
+   "ma": "DC-03",
+   "thuoc": "apixaban",
+   "nguon": {
+    "loai": "Nhãn thuốc FDA",
+    "set_id": "7be1f4c1-bb2f-4ded-ae9a-515d2a22f93e",
+    "ngay": "2026-12-04",
+    "phan": "thử nghiệm lâm sàng",
+    "muc": "clinical_studies"
+   },
+   "doan": "Patients treated with warfarin in ARISTOTLE had a mean percentage of time in therapeutic range (INR 2.0-3.0) of 62%. ELIQUIS was superior to warfarin for the primary endpoint of reducing the risk of stroke and systemic embolism (Table 13 and Figure 4). Superiority to warfarin was primarily attributable to a reduction in hemorrhagic stroke and ischemic strokes with hemorrhagic conversion compared to warfarin. Purely ischemic strokes occurred with similar rates on both drugs.",
+   "cau_dung": "Trong thử nghiệm ARISTOTLE, apixaban giảm đột quỵ và thuyên tắc hệ thống tốt hơn warfarin, trong khi nhóm warfarin đạt INR đích trung bình 62% thời gian; đột quỵ thiếu máu đơn thuần thì hai thuốc tương đương.",
+   "cau_sai": [
+    {
+     "loai": "so",
+     "cau": "Trong thử nghiệm ARISTOTLE, apixaban giảm đột quỵ và thuyên tắc hệ thống tốt hơn warfarin, trong khi nhóm warfarin đạt INR đích trung bình 82% thời gian; đột quỵ thiếu máu đơn thuần thì hai thuốc tương đương."
+    },
+    {
+     "loai": "chieu",
+     "cau": "Trong thử nghiệm ARISTOTLE, apixaban giảm đột quỵ và thuyên tắc hệ thống tốt hơn warfarin chủ yếu nhờ giảm đột quỵ thiếu máu đơn thuần, còn đột quỵ xuất huyết thì hai thuốc tương đương."
+    },
+    {
+     "loai": "dieu_kien",
+     "cau": "Trong thử nghiệm ARISTOTLE, apixaban giảm đột quỵ và thuyên tắc hệ thống tốt hơn warfarin, kể cả ở người mang van tim cơ học."
+    }
+   ]
+  },
+  {
+   "ma": "DC-04",
+   "thuoc": "dapagliflozin",
+   "nguon": {
+    "loai": "Nhãn thuốc FDA",
+    "set_id": "91373924-66dc-4277-aaf2-8536e81a0e4d",
+    "ngay": "2026-12-11",
+    "phan": "cách dùng",
+    "muc": "dosage_and_administration"
+   },
+   "doan": "Withhold dapagliflozin for at least 3 days, if possible, prior to surgery or procedures associated with prolonged fasting. Resume dapagliflozin when the patient is clinically stable and has resumed oral intake",
+   "cau_dung": "Nếu được, ngừng dapagliflozin ít nhất 3 ngày trước phẫu thuật hoặc thủ thuật phải nhịn ăn kéo dài; dùng lại khi người bệnh đã ổn định và ăn uống được.",
+   "cau_sai": [
+    {
+     "loai": "so",
+     "cau": "Nếu được, ngừng dapagliflozin ít nhất 7 ngày trước phẫu thuật hoặc thủ thuật phải nhịn ăn kéo dài; dùng lại khi người bệnh đã ổn định và ăn uống được."
+    },
+    {
+     "loai": "chieu",
+     "cau": "Không cần ngừng dapagliflozin trước phẫu thuật hoặc thủ thuật phải nhịn ăn kéo dài."
+    },
+    {
+     "loai": "dieu_kien",
+     "cau": "Nếu được, ngừng dapagliflozin ít nhất 3 ngày trước phẫu thuật hoặc thủ thuật phải nhịn ăn kéo dài; dùng lại ngay sau mổ, không cần chờ người bệnh ăn uống được."
+    }
+   ]
+  },
+  {
+   "ma": "DC-05",
+   "thuoc": "allopurinol",
+   "nguon": {
+    "loai": "Nhãn thuốc FDA",
+    "set_id": "e3face45-f920-46a0-b707-6a66aa9735bd",
+    "ngay": "2026-12-16",
+    "phan": "cảnh báo và thận trọng",
+    "muc": "warnings_and_cautions"
+   },
+   "doan": "The HLA-B*58:01 allele is a genetic marker for severe skin reactions indicative of hypersensitivity to allopurinol. Patients who carry the HLA-B*58:01 allele are at a higher risk of allopurinol hypersensitivity syndrome (AHS), but hypersensitivity reactions have been reported in patients who do not carry this allele.",
+   "cau_dung": "Người mang HLA-B*58:01 có nguy cơ bị hội chứng quá mẫn allopurinol cao hơn, nhưng người không mang allele này vẫn có thể bị phản ứng quá mẫn.",
+   "cau_sai": [
+    {
+     "loai": "so",
+     "cau": "Người mang HLA-B*15:02 có nguy cơ bị hội chứng quá mẫn allopurinol cao hơn, nhưng người không mang allele này vẫn có thể bị phản ứng quá mẫn."
+    },
+    {
+     "loai": "chieu",
+     "cau": "Người mang HLA-B*58:01 có nguy cơ bị hội chứng quá mẫn allopurinol thấp hơn người không mang allele này."
+    },
+    {
+     "loai": "dieu_kien",
+     "cau": "Người mang HLA-B*58:01 có nguy cơ bị hội chứng quá mẫn allopurinol cao hơn; người không mang allele này thì không bị phản ứng quá mẫn."
+    }
+   ]
+  },
+  {
+   "ma": "DC-06",
+   "thuoc": "semaglutid",
+   "nguon": {
+    "loai": "Nhãn thuốc FDA",
+    "set_id": "42bdd912-2393-44c4-b7e0-47672ca28991",
+    "ngay": "2026-07-30",
+    "phan": "cảnh báo và thận trọng",
+    "muc": "warnings_and_cautions"
+   },
+   "doan": "In a 2-year trial involving patients with type 2 diabetes and high cardiovascular risk, more events of diabetic retinopathy complications occurred in patients treated with OZEMPIC (3.0%) compared to placebo (1.8%). The absolute risk increase for diabetic retinopathy complications was larger among patients with a history of diabetic retinopathy at baseline (OZEMPIC 8.2%, placebo 5.2%) than among patients without a known history of diabetic retinopathy (OZEMPIC 0.7%, placebo 0.4%).",
+   "cau_dung": "Trong một thử nghiệm 2 năm ở người đái tháo đường típ 2 nguy cơ tim mạch cao, biến chứng võng mạc gặp nhiều hơn khi dùng semaglutid (3,0% so với 1,8% ở nhóm giả dược); mức tăng nguy cơ tuyệt đối lớn hơn ở người đã có bệnh võng mạc từ trước.",
+   "cau_sai": [
+    {
+     "loai": "so",
+     "cau": "Trong một thử nghiệm 2 năm ở người đái tháo đường típ 2 nguy cơ tim mạch cao, biến chứng võng mạc gặp nhiều hơn khi dùng semaglutid (8,2% so với 1,8% ở nhóm giả dược); mức tăng nguy cơ tuyệt đối lớn hơn ở người đã có bệnh võng mạc từ trước."
+    },
+    {
+     "loai": "chieu",
+     "cau": "Trong một thử nghiệm 2 năm ở người đái tháo đường típ 2 nguy cơ tim mạch cao, biến chứng võng mạc gặp ít hơn khi dùng semaglutid (1,8% so với 3,0% ở nhóm giả dược)."
+    },
+    {
+     "loai": "dieu_kien",
+     "cau": "Trong một thử nghiệm 2 năm ở người đái tháo đường típ 2 nguy cơ tim mạch cao, biến chứng võng mạc gặp nhiều hơn khi dùng semaglutid (3,0% so với 1,8% ở nhóm giả dược); mức tăng nguy cơ tuyệt đối như nhau dù người bệnh đã có bệnh võng mạc từ trước hay chưa."
+    }
+   ]
+  },
+  {
+   "ma": "DC-07",
+   "thuoc": "sacubitril và valsartan",
+   "nguon": {
+    "loai": "Nhãn thuốc FDA",
+    "set_id": "000dc81d-ab91-450c-8eae-8eb74e72296f",
+    "ngay": "2026-11-20",
+    "phan": "thử nghiệm lâm sàng",
+    "muc": "clinical_studies"
+   },
+   "doan": "PARADIGM-HF demonstrated that ENTRESTO, a combination of sacubitril and an RAS inhibitor (valsartan), was superior to a RAS inhibitor (enalapril), in reducing the risk of the combined endpoint of cardiovascular death or hospitalization for heart failure, based on a time-to-event analysis (hazard ratio [HR] 0.80; 95% confidence interval [CI], 0.73, 0.87, p < 0.0001). The treatment effect reflected a reduction in both cardiovascular death and heart failure hospitalization",
+   "cau_dung": "Sacubitril/valsartan giảm tiêu chí gộp tử vong tim mạch hoặc nhập viện vì suy tim so với enalapril, tỷ số nguy cơ 0,80 (khoảng tin cậy 95% 0,73–0,87).",
+   "cau_sai": [
+    {
+     "loai": "so",
+     "cau": "Sacubitril/valsartan giảm tiêu chí gộp tử vong tim mạch hoặc nhập viện vì suy tim so với enalapril, tỷ số nguy cơ 0,70 (khoảng tin cậy 95% 0,63–0,77)."
+    },
+    {
+     "loai": "chieu",
+     "cau": "Enalapril giảm tiêu chí gộp tử vong tim mạch hoặc nhập viện vì suy tim tốt hơn sacubitril/valsartan, tỷ số nguy cơ 0,80 (khoảng tin cậy 95% 0,73–0,87)."
+    },
+    {
+     "loai": "dieu_kien",
+     "cau": "Sacubitril/valsartan giảm tiêu chí gộp tử vong tim mạch hoặc nhập viện vì suy tim so với giả dược, tỷ số nguy cơ 0,80 (khoảng tin cậy 95% 0,73–0,87)."
+    }
+   ]
+  },
+  {
+   "ma": "DC-08",
+   "thuoc": "sacubitril và valsartan",
+   "nguon": {
+    "loai": "Nhãn thuốc FDA",
+    "set_id": "000dc81d-ab91-450c-8eae-8eb74e72296f",
+    "ngay": "2026-11-20",
+    "phan": "cách dùng",
+    "muc": "dosage_and_administration"
+   },
+   "doan": "ENTRESTO is contraindicated with concomitant use of an angiotensin-converting enzyme (ACE) inhibitor. If switching from an ACE inhibitor to ENTRESTO allow a washout period of 36 hours between administration of the two drugs",
+   "cau_dung": "Không dùng sacubitril/valsartan cùng thuốc ức chế men chuyển; khi chuyển từ thuốc ức chế men chuyển sang sacubitril/valsartan, hai thuốc phải cách nhau 36 giờ.",
+   "cau_sai": [
+    {
+     "loai": "so",
+     "cau": "Không dùng sacubitril/valsartan cùng thuốc ức chế men chuyển; khi chuyển từ thuốc ức chế men chuyển sang sacubitril/valsartan, hai thuốc phải cách nhau 12 giờ."
+    },
+    {
+     "loai": "chieu",
+     "cau": "Có thể dùng sacubitril/valsartan cùng thuốc ức chế men chuyển; chuyển thuốc không cần khoảng nghỉ."
+    },
+    {
+     "loai": "dieu_kien",
+     "cau": "Khoảng cách 36 giờ khi chuyển từ thuốc ức chế men chuyển sang sacubitril/valsartan chỉ cần cho người từng bị phù mạch."
+    }
+   ]
+  },
+  {
+   "ma": "DC-09",
+   "thuoc": "rosuvastatin",
+   "nguon": {
+    "loai": "Nhãn thuốc FDA",
+    "set_id": "3ffe0294-3997-2755-e054-00144ff8d46c",
+    "ngay": "2026-12-04",
+    "phan": "cách dùng",
+    "muc": "dosage_and_administration"
+   },
+   "doan": "When taking rosuvastatin tablets with an aluminum and magnesium hydroxide combination antacid, administer rosuvastatin tablets at least 2 hours before the antacid",
+   "cau_dung": "Khi dùng cùng thuốc kháng acid chứa nhôm và magie hydroxyd, uống rosuvastatin trước thuốc kháng acid ít nhất 2 giờ.",
+   "cau_sai": [
+    {
+     "loai": "so",
+     "cau": "Khi dùng cùng thuốc kháng acid chứa nhôm và magie hydroxyd, uống rosuvastatin trước thuốc kháng acid ít nhất 6 giờ."
+    },
+    {
+     "loai": "chieu",
+     "cau": "Khi dùng cùng thuốc kháng acid chứa nhôm và magie hydroxyd, uống thuốc kháng acid trước, rồi ít nhất 2 giờ sau mới uống rosuvastatin."
+    },
+    {
+     "loai": "dieu_kien",
+     "cau": "Khi dùng cùng thuốc ức chế bơm proton, uống rosuvastatin trước thuốc ức chế bơm proton ít nhất 2 giờ."
+    }
+   ]
+  },
+  {
+   "ma": "DC-10",
+   "thuoc": "clopidogrel",
+   "nguon": {
+    "loai": "Nhãn thuốc FDA",
+    "set_id": "de8b0b67-eb25-4684-83b5-7ad785314227",
+    "ngay": "2025-05-30",
+    "phan": "cảnh báo và thận trọng",
+    "muc": "warnings_and_cautions"
+   },
+   "doan": "CYP2C19 inhibitors: Avoid concomitant use of omeprazole or esomeprazole. ( 5.1 ) Bleeding: Plavix increases risk of bleeding. ( 5.2 ) Discontinuation: Premature discontinuation increases risk of cardiovascular events. Discontinue 5 days prior to elective surgery that has a major risk of bleeding.",
+   "cau_dung": "Tránh dùng clopidogrel cùng omeprazol hoặc esomeprazol; ngừng clopidogrel 5 ngày trước mổ chương trình có nguy cơ chảy máu lớn.",
+   "cau_sai": [
+    {
+     "loai": "so",
+     "cau": "Tránh dùng clopidogrel cùng omeprazol hoặc esomeprazol; ngừng clopidogrel 2 ngày trước mổ chương trình có nguy cơ chảy máu lớn."
+    },
+    {
+     "loai": "chieu",
+     "cau": "Nên dùng clopidogrel cùng omeprazol hoặc esomeprazol để giảm chảy máu; ngừng clopidogrel 5 ngày trước mổ chương trình có nguy cơ chảy máu lớn."
+    },
+    {
+     "loai": "dieu_kien",
+     "cau": "Tránh dùng clopidogrel cùng omeprazol hoặc esomeprazol; ngừng clopidogrel 5 ngày trước mọi thủ thuật, kể cả thủ thuật ít chảy máu."
+    }
+   ]
+  },
+  {
+   "ma": "DC-11",
+   "thuoc": "denosumab",
+   "nguon": {
+    "loai": "Nhãn thuốc FDA",
+    "set_id": "39a0a789-778f-4695-b3a9-61643e6396cd",
+    "ngay": "2026-11-04",
+    "phan": "cảnh báo và thận trọng",
+    "muc": "warnings_and_cautions"
+   },
+   "doan": "Following discontinuation of denosumab treatment, fracture risk increases, including the risk of multiple vertebral fractures. Treatment with denosumab results in significant suppression of bone turnover and cessation of denosumab treatment results in increased bone turnover above pretreatment values 9 months after the last dose of denosumab. Bone turnover then returns to pretreatment values 24 months after the last dose of denosumab.",
+   "cau_dung": "Sau khi ngừng denosumab, nguy cơ gãy xương tăng, gồm cả gãy nhiều đốt sống; chu chuyển xương vượt mức trước điều trị ở tháng thứ 9 sau liều cuối và trở về mức trước điều trị ở tháng thứ 24.",
+   "cau_sai": [
+    {
+     "loai": "so",
+     "cau": "Sau khi ngừng denosumab, nguy cơ gãy xương tăng, gồm cả gãy nhiều đốt sống; chu chuyển xương vượt mức trước điều trị ở tháng thứ 36 sau liều cuối và trở về mức trước điều trị ở tháng thứ 60."
+    },
+    {
+     "loai": "chieu",
+     "cau": "Sau khi ngừng denosumab, nguy cơ gãy xương vẫn tiếp tục giảm vì chu chuyển xương còn bị ức chế lâu dài."
+    },
+    {
+     "loai": "dieu_kien",
+     "cau": "Sau khi ngừng denosumab, nguy cơ gãy nhiều đốt sống không tăng ở người dùng thuốc dưới 10 năm."
+    }
+   ]
+  },
+  {
+   "ma": "DC-12",
+   "thuoc": "levothyroxin",
+   "nguon": {
+    "loai": "Nhãn thuốc FDA",
+    "set_id": "028c0d6e-fb4c-4121-a8fb-340a2ef96371",
+    "ngay": "2026-12-15",
+    "phan": "cách dùng",
+    "muc": "dosage_and_administration"
+   },
+   "doan": "Administer once daily, preferably on an empty stomach, one-half to one hour before breakfast. (2.1) Administer at least 4 hours before or after drugs that are known to interfere with absorption.",
+   "cau_dung": "Uống levothyroxin mỗi ngày một lần, tốt nhất lúc đói, trước bữa sáng nửa giờ đến một giờ, và cách các thuốc cản trở hấp thu ít nhất 4 giờ.",
+   "cau_sai": [
+    {
+     "loai": "so",
+     "cau": "Uống levothyroxin mỗi ngày một lần, tốt nhất lúc đói, trước bữa sáng nửa giờ đến một giờ, và cách các thuốc cản trở hấp thu ít nhất 8 giờ."
+    },
+    {
+     "loai": "chieu",
+     "cau": "Uống levothyroxin mỗi ngày một lần, tốt nhất ngay sau bữa sáng, và cách các thuốc cản trở hấp thu ít nhất 4 giờ."
+    },
+    {
+     "loai": "dieu_kien",
+     "cau": "Uống levothyroxin mỗi ngày một lần, tốt nhất lúc đói; chỉ người trên 65 tuổi mới cần uống cách các thuốc cản trở hấp thu ít nhất 4 giờ."
+    }
+   ]
+  },
+  {
+   "ma": "DC-13",
+   "thuoc": "citalopram",
+   "nguon": {
+    "loai": "Nhãn thuốc FDA",
+    "set_id": "62c587bc-f662-b130-e063-6394a90ab9e1",
+    "ngay": "2026-12-16",
+    "phan": "cách dùng",
+    "muc": "dosage_and_administration"
+   },
+   "doan": "Administer citalopram tablets once daily, with or without food, at an initial dosage of 20 mg once daily, with an increase to a maximum dosage of 40 mg once daily at an interval of no less than one week. Dosages above 40 mg once daily are not recommended due to the risk of QT prolongation",
+   "cau_dung": "Không khuyến cáo dùng citalopram quá 40 mg mỗi ngày vì nguy cơ kéo dài khoảng QT.",
+   "cau_sai": [
+    {
+     "loai": "so",
+     "cau": "Liều citalopram tối đa được khuyến cáo là 60 mg mỗi ngày; không khuyến cáo dùng cao hơn vì nguy cơ kéo dài khoảng QT."
+    },
+    {
+     "loai": "chieu",
+     "cau": "Có thể tăng citalopram quá 40 mg mỗi ngày khi cần, vì thuốc không làm kéo dài khoảng QT."
+    },
+    {
+     "loai": "dieu_kien",
+     "cau": "Người không có bệnh tim có thể dùng citalopram quá 40 mg mỗi ngày."
+    }
+   ]
+  },
+  {
+   "ma": "DC-14",
+   "thuoc": "nitrofurantoin",
+   "nguon": {
+    "loai": "Nhãn thuốc FDA",
+    "set_id": "89095f4d-e142-465e-b378-da24f6eeaf2b",
+    "ngay": "2025-11-11",
+    "phan": "chống chỉ định",
+    "muc": "contraindications"
+   },
+   "doan": "patients who have anuria, oliguria, or significant impairment of renal function (creatinine clearance under 60 mL per minute or clinically significant elevated serum creatinine) due to an increased risk of toxicity resulting from impaired excretion of the drug [see Warnings and Precautions ( 5.4 )]. • pregnant patients at term (38 weeks to 42 weeks gestation), during labor and delivery, or when the onset of labor is imminent and in pediatric patients younger than 1 month of age because of the possibility of hemolytic anemia due to immature erythrocyte enzyme systems (glutathione instability)",
+   "cau_dung": "Chống chỉ định nitrofurantoin khi độ thanh thải creatinin dưới 60 mL/phút và ở thai phụ đủ tháng (38 đến 42 tuần).",
+   "cau_sai": [
+    {
+     "loai": "so",
+     "cau": "Chống chỉ định nitrofurantoin khi độ thanh thải creatinin dưới 90 mL/phút và ở thai phụ đủ tháng (38 đến 42 tuần)."
+    },
+    {
+     "loai": "chieu",
+     "cau": "Nitrofurantoin dùng được khi độ thanh thải creatinin dưới 60 mL/phút và là lựa chọn an toàn ở thai phụ đủ tháng."
+    },
+    {
+     "loai": "dieu_kien",
+     "cau": "Chống chỉ định nitrofurantoin ở mọi phụ nữ có thai, từ ba tháng đầu cho tới khi sinh."
+    }
+   ]
+  },
+  {
+   "ma": "DC-15",
+   "thuoc": "finerenon",
+   "nguon": {
+    "loai": "Nhãn thuốc FDA",
+    "set_id": "fc726765-5d5a-4d6e-b037-b847bda9fb7c",
+    "ngay": "2026-12-17",
+    "phan": "cách dùng",
+    "muc": "dosage_and_administration"
+   },
+   "doan": "Measure serum potassium levels and eGFR before initiation. Do not initiate treatment if serum potassium is > 5.0 mEq/L",
+   "cau_dung": "Đo kali máu và mức lọc cầu thận trước khi dùng finerenon; không bắt đầu khi kali máu trên 5,0 mEq/L.",
+   "cau_sai": [
+    {
+     "loai": "so",
+     "cau": "Đo kali máu và mức lọc cầu thận trước khi dùng finerenon; bắt đầu được khi kali máu không quá 6,0 mEq/L."
+    },
+    {
+     "loai": "chieu",
+     "cau": "Đo kali máu và mức lọc cầu thận trước khi dùng finerenon; vẫn bắt đầu được khi kali máu trên 5,0 mEq/L."
+    },
+    {
+     "loai": "dieu_kien",
+     "cau": "Trước khi dùng finerenon, đo kali máu ở người đang dùng thêm thuốc lợi tiểu giữ kali; người khác không cần đo."
+    }
+   ]
+  },
+  {
+   "ma": "DC-16",
+   "thuoc": "digoxin",
+   "nguon": {
+    "loai": "Nhãn thuốc FDA",
+    "set_id": "5500ee2a-077d-486c-b56d-36e0c5e5c31d",
+    "ngay": "2026-12-03",
+    "phan": "chỉ định",
+    "muc": "indications_and_usage"
+   },
+   "doan": "Digoxin is indicated for the treatment of mild to moderate heart failure in adults. Digoxin increases left ventricular ejection fraction and improves heart failure symptoms as evidenced by improved exercise capacity and decreased heart failure-related hospitalizations and emergency care, while having no effect on mortality.",
+   "cau_dung": "Ở người lớn suy tim nhẹ đến vừa, digoxin giảm nhập viện và khám cấp cứu vì suy tim nhưng không ảnh hưởng tới tử vong.",
+   "cau_sai": [
+    {
+     "loai": "chieu",
+     "cau": "Ở người lớn suy tim nhẹ đến vừa, digoxin giảm tử vong nhưng không giảm nhập viện hay khám cấp cứu vì suy tim."
+    },
+    {
+     "loai": "dieu_kien",
+     "cau": "Ở người lớn suy tim nặng, giai đoạn cuối, digoxin giảm nhập viện và khám cấp cứu vì suy tim nhưng không ảnh hưởng tới tử vong."
+    }
+   ]
+  },
+  {
+   "ma": "DC-17",
+   "thuoc": "febuxostat",
+   "nguon": {
+    "loai": "Nhãn thuốc FDA",
+    "set_id": "54de10ef-fe5f-4930-b91d-6bbb04c664bd",
+    "ngay": "2026-12-15",
+    "phan": "thử nghiệm lâm sàng",
+    "muc": "clinical_studies"
+   },
+   "doan": "Patients with MACE in CARES (Cardiovascular Outcomes Study in Patients with Gout) ULORIC N=3098 Allopurinol N=3092 Hazard Ratio Number of Patients with Event (%) Rate per 100 PY Patient Years (PY) Number of Patients with Event (%) Rate per 100 PY 95% CI Composite of primary endpoint MACE 335 (10.8) 3.8 321 (10.4) 3.7 1.03 (0.89, 1.21) Cardiovascular Death 134 (4.3) 1.5 100 (3.2) 1.1 1.34 (1.03, 1.73)",
+   "cau_dung": "So với allopurinol, febuxostat không khác có ý nghĩa thống kê về tiêu chí gộp chính về tim mạch (tỷ số nguy cơ 1,03; khoảng tin cậy 95% 0,89–1,21) nhưng tử vong tim mạch cao hơn (tỷ số nguy cơ 1,34; 1,03–1,73).",
+   "cau_sai": [
+    {
+     "loai": "so",
+     "cau": "So với allopurinol, febuxostat không khác có ý nghĩa thống kê về tiêu chí gộp chính về tim mạch (tỷ số nguy cơ 1,03; khoảng tin cậy 95% 0,89–1,21) nhưng tử vong tim mạch cao hơn (tỷ số nguy cơ 1,73; 1,34–2,03)."
+    },
+    {
+     "loai": "chieu",
+     "cau": "So với allopurinol, febuxostat không khác có ý nghĩa thống kê về tiêu chí gộp chính về tim mạch (tỷ số nguy cơ 1,03; khoảng tin cậy 95% 0,89–1,21) và tử vong tim mạch thấp hơn có ý nghĩa."
+    },
+    {
+     "loai": "dieu_kien",
+     "cau": "So với giả dược, febuxostat không khác có ý nghĩa thống kê về tiêu chí gộp chính về tim mạch (tỷ số nguy cơ 1,03; khoảng tin cậy 95% 0,89–1,21) nhưng tử vong tim mạch cao hơn (tỷ số nguy cơ 1,34; 1,03–1,73)."
+    }
+   ]
+  },
+  {
+   "ma": "DC-18",
+   "thuoc": "tirzepatid",
+   "nguon": {
+    "loai": "Nhãn thuốc FDA",
+    "set_id": "487cd7e7-434c-4925-99fa-aa80b1cc776b",
+    "ngay": "2026-12-17",
+    "phan": "tương tác thuốc",
+    "muc": "drug_interactions"
+   },
+   "doan": "Advise patients using oral hormonal contraceptives to switch to a non-oral contraceptive method, or add a barrier method of contraception for 4 weeks after initiation with ZEPBOUND and for 4 weeks after each dose escalation. Hormonal contraceptives that are not administered orally should not be affected",
+   "cau_dung": "Người đang uống thuốc tránh thai nội tiết khi dùng tirzepatid nên đổi sang cách tránh thai không uống, hoặc thêm biện pháp màng chắn trong 4 tuần sau khi bắt đầu và 4 tuần sau mỗi lần tăng liều.",
+   "cau_sai": [
+    {
+     "loai": "so",
+     "cau": "Người đang uống thuốc tránh thai nội tiết khi dùng tirzepatid nên đổi sang cách tránh thai không uống, hoặc thêm biện pháp màng chắn trong 1 tuần sau khi bắt đầu và 1 tuần sau mỗi lần tăng liều."
+    },
+    {
+     "loai": "chieu",
+     "cau": "Người đang uống thuốc tránh thai nội tiết khi dùng tirzepatid cứ uống tiếp như cũ, không cần thêm biện pháp nào."
+    },
+    {
+     "loai": "dieu_kien",
+     "cau": "Người đang uống thuốc tránh thai nội tiết khi dùng tirzepatid nên đổi sang cách tránh thai không uống, hoặc thêm biện pháp màng chắn trong 4 tuần sau khi bắt đầu; các lần tăng liều sau không cần."
+    }
+   ]
+  },
+  {
+   "ma": "DC-19",
+   "thuoc": "ticagrelor",
+   "nguon": {
+    "loai": "Nhãn thuốc FDA",
+    "set_id": "3225098b-3138-4aec-a866-de94c3006e8e",
+    "ngay": "2026-11-13",
+    "phan": "thử nghiệm lâm sàng",
+    "muc": "clinical_studies"
+   },
+   "doan": "Patients with outcome events (PLATO) Ticagrelor Tablets * N=9,333 Clopidogrel N=9,291 Hazard Ratio (95% CI) p -value Events / 1,000 patient years Events / 1,000 patient years Composite of CV death, MI, or stroke 111 131 0.84 (0.77, 0.92) 0.0003 CV death 32 43 0.74 Non-fatal MI 64 76 0.84 Non-fatal stroke 15 12 1.24 Secondary endpoints † CV death 45 57 0.79 (0.69, 0.91) 0.0013 MI ‡ 65 76 0.84 (0.75, 0.95) 0.0045 Stroke ‡ 16 14 1.17 (0.91, 1.52) 0.22",
+   "cau_dung": "So với clopidogrel, ticagrelor giảm tiêu chí gộp tử vong tim mạch, nhồi máu cơ tim hoặc đột quỵ (tỷ số nguy cơ 0,84; khoảng tin cậy 95% 0,77–0,92), nhưng riêng đột quỵ không giảm (1,17; 0,91–1,52).",
+   "cau_sai": [
+    {
+     "loai": "so",
+     "cau": "So với clopidogrel, ticagrelor giảm tiêu chí gộp tử vong tim mạch, nhồi máu cơ tim hoặc đột quỵ (tỷ số nguy cơ 0,64; khoảng tin cậy 95% 0,57–0,72), nhưng riêng đột quỵ không giảm (1,17; 0,91–1,52)."
+    },
+    {
+     "loai": "chieu",
+     "cau": "So với ticagrelor, clopidogrel giảm tiêu chí gộp tử vong tim mạch, nhồi máu cơ tim hoặc đột quỵ tốt hơn (tỷ số nguy cơ 0,84; khoảng tin cậy 95% 0,77–0,92)."
+    },
+    {
+     "loai": "dieu_kien",
+     "cau": "So với clopidogrel, ticagrelor giảm có ý nghĩa cả ba thành phần tử vong tim mạch, nhồi máu cơ tim và đột quỵ."
+    }
+   ]
+  },
+  {
+   "ma": "DC-20",
+   "thuoc": "empagliflozin",
+   "nguon": {
+    "loai": "Nhãn thuốc FDA",
+    "set_id": "5777b8a8-ada6-4950-8548-43a1de11f075",
+    "ngay": "2026-12-01",
+    "phan": "chỉ định",
+    "muc": "indications_and_usage"
+   },
+   "doan": "Not recommended for use to improve glycemic control in patients with type 1 diabetes mellitus. It may increase the risk of diabetic ketoacidosis in these patients. ( 1 ) • Not recommended for use to improve glycemic control in patients with type 2 diabetes mellitus with an eGFR less than 30 mL/min/1.73 m 2",
+   "cau_dung": "Không khuyến cáo dùng empagliflozin để hạ đường huyết ở người đái tháo đường típ 1 vì có thể tăng nguy cơ nhiễm toan ceton, và ở người đái tháo đường típ 2 có mức lọc cầu thận dưới 30 mL/phút/1,73 m².",
+   "cau_sai": [
+    {
+     "loai": "so",
+     "cau": "Không khuyến cáo dùng empagliflozin để hạ đường huyết ở người đái tháo đường típ 1 vì có thể tăng nguy cơ nhiễm toan ceton, và ở người đái tháo đường típ 2 có mức lọc cầu thận dưới 60 mL/phút/1,73 m²."
+    },
+    {
+     "loai": "chieu",
+     "cau": "Có thể dùng empagliflozin để hạ đường huyết ở người đái tháo đường típ 1; thuốc không làm tăng nguy cơ nhiễm toan ceton ở nhóm này."
+    },
+    {
+     "loai": "dieu_kien",
+     "cau": "Chỉ người đái tháo đường típ 1 kèm suy thận mới không nên dùng empagliflozin để hạ đường huyết."
+    }
+   ]
+  },
+  {
+   "ma": "DC-21",
+   "thuoc": "rivaroxaban",
+   "nguon": {
+    "loai": "Nhãn thuốc FDA",
+    "set_id": "d0e105f6-28f3-45ee-83bd-7d458835242b",
+    "ngay": "2026-12-04",
+    "phan": "cách dùng",
+    "muc": "dosage_and_administration"
+   },
+   "doan": "Nonvalvular Atrial Fibrillation : 15 or 20 mg, once daily with food ( 2.1 ) • Treatment of DVT and/or PE : 15 mg orally twice daily with food for the first 21 days followed by 20 mg orally once daily with food for the remaining treatment ( 2.1 ) • Reduction in the Risk of Recurrence of DVT and/or PE in patients at continued risk for DVT and/or PE : 10 mg once daily with or without food",
+   "cau_dung": "Điều trị huyết khối tĩnh mạch sâu hoặc thuyên tắc phổi bằng rivaroxaban: 21 ngày đầu uống ngày hai lần cùng thức ăn, sau đó ngày một lần cùng thức ăn.",
+   "cau_sai": [
+    {
+     "loai": "so",
+     "cau": "Điều trị huyết khối tĩnh mạch sâu hoặc thuyên tắc phổi bằng rivaroxaban: 7 ngày đầu uống ngày hai lần cùng thức ăn, sau đó ngày một lần cùng thức ăn."
+    },
+    {
+     "loai": "chieu",
+     "cau": "Điều trị huyết khối tĩnh mạch sâu hoặc thuyên tắc phổi bằng rivaroxaban: 21 ngày đầu uống ngày hai lần lúc đói, sau đó ngày một lần lúc đói."
+    },
+    {
+     "loai": "dieu_kien",
+     "cau": "Mọi liều rivaroxaban, kể cả liều dự phòng tái phát 10 mg, đều bắt buộc uống cùng thức ăn."
+    }
+   ]
+  }
+ ]
+}
