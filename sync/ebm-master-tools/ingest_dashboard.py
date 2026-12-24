@@ -583,7 +583,8 @@ def rehydrate_quarantined_card(data, card, *, today, dashboard_name):
 #     notyet, manage_ledger, «THAY NGUỒN (bác sĩ duyệt)», recommendation điền bằng bản tổng hợp…
 #     — hoặc dashboard cũ bị sửa tại chỗ sau khi nạp):
 #       – trường NGHIÊM (decision, gradeLevel, PMID/DOI/URL): GIỮ sổ, báo xung đột cho bác sĩ;
-#       – trường mô tả: sổ TRỐNG ⇒ bù theo bản mới; sổ là tiền tố của bản mới (chuỗi bị bộ tách
+#       – trường mô tả: sổ TRỐNG ⇒ bù theo bản mới (khuyến cáo chỉ chép lại TIÊU ĐỀ tính là trống:
+#         make_card tự điền tiêu đề khi mục chưa có `action`, không phải chữ người soạn); sổ là tiền tố của bản mới (chuỗi bị bộ tách
 #         trước 21/07/2026 cắt cụt tại dấu nháy, vd «Quy trình») ⇒ bù phần cắt cụt;
 #       – còn lại: dashboard KHÔNG đổi trường đó giữa hai bản ⇒ giữ sổ, im lặng; dashboard CÓ đổi ⇒
 #         giữ sổ và báo xung đột cho bác sĩ.
@@ -831,12 +832,21 @@ def _dat_truong(card, duong, value):
         card[duong] = value
 
 
+def _khuyen_cao_chi_lap_tieu_de(the, goc, v_so):
+    """Ô `recommendation` của thẻ chỉ chép lại tiêu đề (chỗ make_card điền tạm khi mục thiếu `action`)?
+
+    Đo 25/12/2026: 46 thẻ của sổ thật như vậy; bảng về sau đã có `action` mà nối tiếp vẫn giữ chữ
+    cũ vì tưởng là sửa ngoài dashboard, nên tra tại điểm khám chỉ thấy tiêu đề."""
+    chu = _normalized_topic(v_so)
+    return bool(chu) and chu in {_normalized_topic(the.get("topic")), _normalized_topic(goc.get("topic"))}
+
+
 def tron_ba_chieu(the, goc, moi):
     """So thẻ sổ cái (`the`) với thẻ dựng từ item bản cũ (`goc`) và bản mới (`moi`).
 
     Trả (thay, xung_dot):
       thay      — [(đường dẫn, giá trị mới, lý do)] với lý do ∈ {"theo bản mới", "bù trường
-                  trống", "bù phần bị cắt cụt"};
+                  trống", "bù khuyến cáo chỉ lặp tiêu đề", "bù phần bị cắt cụt"};
       xung_dot  — [(đường dẫn, giá trị sổ, giá trị gốc, giá trị mới)]: sổ đã bị sửa ngoài
                   dashboard ⇒ GIỮ sổ, bác sĩ quyết.
     Luật đầy đủ ở khối chú thích «TRỘN BA CHIỀU» phía trên. references xử lý riêng ở
@@ -853,6 +863,11 @@ def tron_ba_chieu(the, goc, moi):
         if duong not in NOI_TIEP_TRUONG_NGHIEM:
             if s_so == "":
                 thay.append((duong, v_moi, "bù trường trống"))
+                continue
+            if duong == "recommendation" and _khuyen_cao_chi_lap_tieu_de(the, goc, v_so):
+                # Bản mới cũng chỉ có tiêu đề ⇒ không có việc cần làm nào để bù: giữ sổ, im lặng.
+                if not _khuyen_cao_chi_lap_tieu_de(moi, moi, v_moi):
+                    thay.append((duong, v_moi, "bù khuyến cáo chỉ lặp tiêu đề"))
                 continue
             if (isinstance(v_so, str) and isinstance(v_moi, str)
                     and len(v_moi) > len(v_so) and v_moi.startswith(v_so)):

@@ -280,6 +280,34 @@ def test_tron_ba_chieu_khong_ghi_de_sua_doi_ngoai_dashboard(tmp_path):
     assert "practice.safety [bù trường trống]" in c["history"][-1]["change"]
 
 
+def test_khuyen_cao_chi_lap_tieu_de_duoc_bu_theo_bang(tmp_path):
+    """Thẻ nạp hồi mục chưa có `action` mang khuyến cáo = tiêu đề. Bảng nay đã có việc cần làm ⇒
+    nối tiếp phải bù, kể cả khi bản cũ và bản mới của bảng giống nhau; chữ người soạn thì giữ."""
+    mod = _nap_module()
+
+    def the(topic, khuyen_cao):
+        return {"topic": topic, "recommendation": khuyen_cao}
+
+    def ket(so, goc, moi):
+        thay, xung = mod.tron_ba_chieu(so, goc, moi)
+        return {d: (v, ly) for d, v, ly in thay}.get("recommendation"), [x[0] for x in xung]
+
+    bu = "bù khuyến cáo chỉ lặp tiêu đề"
+    moi = the("Tầm soát A", "Khám bàn chân hằng năm")
+    # Bảng không đổi giữa hai bản (trước đây im lặng giữ tiêu đề).
+    assert ket(the("Tầm soát A", "tầm  soát a"), moi, moi) == (("Khám bàn chân hằng năm", bu), [])
+    # Bảng có đổi (trước đây báo xung đột thừa); tiêu đề thẻ đã khác, khuyến cáo còn theo tiêu đề bản cũ.
+    goc = the("Tầm soát A", "Khám bàn chân")
+    assert ket(the("Tầm soát A (mới)", "Tầm soát A"), goc, moi) == (("Khám bàn chân hằng năm", bu), [])
+    # Thẻ đã theo tiêu đề mới từ lượt trước, khuyến cáo chép tiêu đề mới đó.
+    assert ket(the("Tầm soát A (mới)", "Tầm soát A (mới)"), goc, moi) == (("Khám bàn chân hằng năm", bu), [])
+    # Bản mới cũng chỉ có tiêu đề: không có gì để bù, không báo.
+    tron = the("Tầm soát A — bản mới", "Tầm soát A — bản mới")
+    assert ket(the("Tầm soát A", "Tầm soát A"), goc, tron) == (None, [])
+    # Chữ người soạn khác tiêu đề: vẫn giữ và báo.
+    assert ket(the("Tầm soát A", "Bác sĩ đã viết lại"), goc, moi) == (None, ["recommendation"])
+
+
 def test_truong_nghiem_bac_si_da_xoa_khong_tu_bu(tmp_path):
     """Sổ để TRỐNG một trường nghiêm (vd bác sĩ bỏ PMID sai khi «THAY NGUỒN») ⇒ không được tự «bù
     trường trống» từ dashboard — luật bù chỉ dành cho trường mô tả."""
