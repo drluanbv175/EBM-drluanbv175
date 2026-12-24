@@ -23,6 +23,7 @@ import argparse
 import ast
 import datetime as dt
 import hashlib
+import io
 import json
 import os
 import re
@@ -33,6 +34,7 @@ import sys
 import threading
 import time
 import unicodedata
+import zipfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -323,6 +325,23 @@ def khau_can_hoan_thien(goc_mea: Path, ma: str, giay: int = 180) -> tuple[str, s
     return khau, (capa if isinstance(capa, str) and capa else None)
 
 
+def noi_dung_word(tep: Path) -> object:
+    """Nội dung so được của một tệp .docx: {tên thành phần: SHA-256}, bỏ qua giờ nén của zip và giờ tạo/sửa ở core.xml.
+
+    23/12/2026: đề cương C1a trong gói nộp trùng bản hiện hành từng thành phần (0 dòng chữ khác) mà hòm việc vẫn báo KHÁC,
+    vì trước đây băm cả tệp — .docx là zip, dựng lại lúc khác là đổi byte. Tệp không phải zip ⇒ trả nguyên byte."""
+    du_lieu = tep.read_bytes()
+    try:
+        with zipfile.ZipFile(io.BytesIO(du_lieu)) as z:
+            phan = {i.filename: z.read(i) for i in z.infolist() if not i.is_dir()}
+    except zipfile.BadZipFile:
+        return du_lieu
+    if "docProps/core.xml" in phan:
+        phan["docProps/core.xml"] = re.sub(rb"<dcterms:(created|modified)\b[^>]*>[^<]*</dcterms:\1>", b"",
+                                           phan["docProps/core.xml"])
+    return {t: hashlib.sha256(d).hexdigest() for t, d in phan.items()}
+
+
 def goi_nop_irb(goc_mea: Path, ma: str) -> tuple[str | None, str | None]:
     """Gói nộp Hội đồng Đạo đức HIỆN HÀNH của một đề tài: (đường dẫn tương đối từ repo y khoa, cảnh báo | None).
 
@@ -330,7 +349,7 @@ def goi_nop_irb(goc_mea: Path, ma: str) -> tuple[str | None, str | None]:
     (bộ cũ còn ghi «không dùng hồ sơ bệnh án», trái đề cương hiện hành) — bác sĩ mở theo dòng đó là nộp nhầm bản cũ.
     Nay tìm trên đĩa, theo thứ tự: thư mục `ho_so_hdd/ban_nop_<YYYYMMDD>/` MỚI NHẤT có tệp Quyển 2 → danh mục
     `ho_so_hdd/DANH_MUC_HO_SO_HDD_<mã>.md` → không có (None). KHÔNG bao giờ lùi về bộ có tên ngày cố định.
-    Cảnh báo khi đề cương Word nằm trong gói KHÁC BYTE đề cương nộp hiện hành: gói dựng từ bản khác, nộp lúc này là
+    Cảnh báo khi đề cương Word nằm trong gói KHÁC NỘI DUNG đề cương nộp hiện hành: gói dựng từ bản khác, nộp lúc này là
     Quyển 1 và nguồn lệch nhau. Không đọc được một trong hai tệp ⇒ nói «chưa đối chiếu được», không im lặng."""
     goc = goc_mea / "exports" / ma
     hdd = goc / "ho_so_hdd"
@@ -344,8 +363,7 @@ def goi_nop_irb(goc_mea: Path, ma: str) -> tuple[str | None, str | None]:
     dai_dien = sorted(goi.glob("Quyen-2_*.pdf"))[0]
     ten = f"DE_CUONG_NOP_HOI_DONG_{ma}.docx"
     try:
-        lech = hashlib.sha256((goi / "word" / ten).read_bytes()).digest() != \
-            hashlib.sha256((goc / ten).read_bytes()).digest()
+        lech = noi_dung_word(goi / "word" / ten) != noi_dung_word(goc / ten)
     except OSError:
         canh = "chưa đối chiếu được đề cương trong gói với đề cương hiện hành (thiếu tệp Word)"
     else:
