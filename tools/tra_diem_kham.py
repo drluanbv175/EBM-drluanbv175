@@ -918,7 +918,57 @@ def _ten_chu_de(ten: str) -> str:
     return _cat(re.split(r"\s+[—–]\s+", yd.bo_ngu_canh_ten(ten), maxsplit=1)[0], 90)
 
 
+# Câu an toàn nằm ở phần khuyến cáo bị cắt thì phải in ra: dấu «…» không cho biết thứ bị giấu là một chống chỉ định (đo 25/12/2026: 26 thẻ, 14 thẻ «Áp dụng»).
+_RE_CAU_AN_TOAN = re.compile(r"(?<!không )(?<!không có )chống chỉ định|không (?:được )?dùng|không phối hợp|tránh dùng|cấm dùng|ng[ừư]ng ngay", re.I)
+
+
+def _quanh(cau: str, mau: re.Pattern, n: int = 420) -> str:
+    """Câu dài thì cắt QUANH chỗ khớp: cắt từ đầu câu sẽ giấu đúng chữ cần đọc thêm một lần nữa."""
+    m = mau.search(cau)
+    if len(cau) <= n or not m or m.end() <= n - 40:
+        return _cat(cau, n)
+    dau = cau.find(" ", max(0, m.start() - n // 3)) + 1
+    return "… " + _cat(cau[dau:], n)
+
+
+def dong_cau_bi_cat(the: dict, hien: str, nhom: list) -> list[str]:
+    """Dòng đỏ cho những câu mà phần đang hiện (`hien`) không có: câu về nhóm người bệnh được hỏi, rồi câu chống chỉ định bị cắt."""
+    import y_dinh_diem_kham as yd
+    ra, da_in = [], []
+    for m in nhom:
+        if yd.viet_cho_nhom(the, m):            # cả thẻ nói về nhóm này: không có câu nào cần kéo riêng ra
+            continue
+        ten = yd.NHOM_CAM_THUOC[m]
+        cau = yd.cau_ve_nhom(the, m)
+        moi = [x for x in cau if x not in hien]
+        if moi:
+            ra.append("    🔴 Về %s, thẻ ghi: «%s»" % (ten, _quanh(" ".join(moi), m)))
+            da_in += moi
+        elif not cau:
+            ra.append("    ⚪ Thẻ này KHÔNG nói gì về %s: 'chưa biết', không phải 'dùng được'." % ten)
+    if hien.endswith("…"):
+        # Chỉ xét phần CHƯA hiện: câu nằm vắt qua chỗ cắt mà chữ cấm đã hiện rồi thì không in lại.
+        con = " ".join(yd.tach_cau(the.get("recommendation")))[len(hien) - 2:]
+        cat = [x for x in yd.tach_cau(con) if _RE_CAU_AN_TOAN.search(x) and not any(x in y for y in da_in)]
+        if cat:
+            ra.append("    🔴 Phần bị cắt của khuyến cáo có câu an toàn: «%s»" % _quanh(" ".join(cat), _RE_CAU_AN_TOAN))
+    return ra
+
+
+def dong_nhom_cam_thuoc(cau_hoi: str, ket: list[dict]) -> list[str]:
+    """Câu hỏi về người mang thai hay cho con bú mà thẻ đầu viết cho người bệnh chung ⇒ nói ra trước mọi thẻ."""
+    import y_dinh_diem_kham as yd
+    thieu = [yd.NHOM_CAM_THUOC[m] for m in yd.nhom_cam_thuoc(cau_hoi) if ket and not yd.viet_cho_nhom(ket[0], m)]
+    return ["  🔴 CÂU HỎI VỀ %s, nhưng thẻ đầu KHÔNG viết riêng cho họ. Thuốc khuyên cho người bệnh chung có thể bị cấm ở nhóm này: đọc dòng đỏ dưới thẻ và nhãn thuốc trước khi kê."
+            % " VÀ ".join(x.upper() for x in thieu)] if thieu else []
+
+
 def dong_chua_dung_y(cau_hoi: str, ket: list[dict]) -> list[str]:
+    """Mọi lời cảnh báo đặt TRƯỚC thẻ: nhóm người bệnh dễ bị kê nhầm thuốc, rồi thẻ lạc ý hay lạc chủ đề."""
+    return dong_nhom_cam_thuoc(cau_hoi, ket) + _dong_lac_y(cau_hoi, ket)
+
+
+def _dong_lac_y(cau_hoi: str, ket: list[dict]) -> list[str]:
     """Lời nói thật đặt TRƯỚC thẻ khi thẻ đầu không phải câu trả lời cho điều đang hỏi; rỗng khi thẻ đầu đúng chủ đề và đúng ý.
 
     Hai tình huống khác nhau: (1) không thẻ nào trả lời đúng ý; (2) thẻ đầu nói đúng việc nhưng lấy từ chủ đề của bệnh khác."""
@@ -926,12 +976,16 @@ def dong_chua_dung_y(cau_hoi: str, ket: list[dict]) -> list[str]:
         return []
     dau = ket[0]
     so = _ten_chu_de(str(dau.get("_chu_de_so") or ""))
+    import y_dinh_diem_kham as yd
     if not dau.get("_dung_y", True):
-        import y_dinh_diem_kham as yd
         y = ", ".join(_TEN_Y[x] for x in _TEN_Y if x in yd.phan_y(cau_hoi)["y"])
         ra = ["  🟡 SỔ CHƯA CÓ THẺ TRẢ LỜI ĐÚNG ĐIỀU ĐANG HỎI%s. Các thẻ ghi «khác ý» chỉ nhắc tới từ được hỏi, đừng dùng như câu trả lời." % (" (%s)" % y if y else "")]
         return ra + (["     Sổ có chủ đề gần nhất: «%s»." % so] if so else [])
-    if not dau.get("_chu_de_rieng", True) and not any(c.get("_chu_de_rieng") and c.get("_dung_y") for c in ket):
+    # Câu về người mang thai hay cho con bú: thẻ viết cho họ được đưa lên đầu dù thuộc bệnh khác («tăng huyết áp thai kỳ» ra thẻ lupus), nên thẻ đúng bệnh đứng
+    # sau không miễn được lời báo này.
+    ten_bang = str((dau.get("source") if isinstance(dau.get("source"), dict) else {}).get("title") or "")
+    nhom_la = bool(so) and any(not yd.bang_cho_nhom(ten_bang, m) for m in yd.nhom_cam_thuoc(cau_hoi))         # bảng soạn riêng cho người mang thai thì không phải bảng lạ
+    if not dau.get("_chu_de_rieng", True) and (nhom_la or not any(c.get("_chu_de_rieng") and c.get("_dung_y") for c in ket)):
         nguon = dau.get("source") if isinstance(dau.get("source"), dict) else {}
         return ["  🟡 %s; thẻ đầu lấy từ chủ đề khác, «%s». Đọc tiêu đề thẻ xem có đúng người bệnh đang khám không." % (
             "Chủ đề «%s» trong sổ không có thẻ trả lời đúng ý này" % so if so else "SỔ CHƯA CÓ CHỦ ĐỀ RIÊNG cho điều đang hỏi", _ten_chu_de(str(nguon.get("title") or "")))]
@@ -985,6 +1039,8 @@ def in_quick_view(cau_hoi: str, ket: list[dict], vq: set[str], giay: float, loai
     if chua_dung:
         print("\n".join(chua_dung))
         _in_ban_moi(ban_moi)
+    import y_dinh_diem_kham as yd
+    nhom_cam = yd.nhom_cam_thuoc(cau_hoi)
     for thu_tu, c in enumerate(ket):
         src = c.get("source") if isinstance(c.get("source"), dict) else {}
         pm = src.get("pmid") or ""
@@ -1014,6 +1070,8 @@ def in_quick_view(cau_hoi: str, ket: list[dict], vq: set[str], giay: float, loai
             if the_cu:
                 print(bm.dong_the_cu(the_cu))
         print(f"    Khuyến cáo: {rec}{co}")
+        for dong in dong_cau_bi_cat(c, rec, nhom_cam):
+            print(dong)
         if c.get("_khop"):
             print(f"    (khớp theo: {', '.join(c['_khop'])}"
                   + (" — qua QUẦN THỂ của thẻ, đọc tiêu đề trước khi dựa vào" if c.get("_khop_quan_the") else "") + ")")
