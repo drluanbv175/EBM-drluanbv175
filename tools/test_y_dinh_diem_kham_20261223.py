@@ -325,6 +325,12 @@ class HoiDungViecNao(unittest.TestCase):
                      the(self.LX, "Sau gãy cổ xương đùi: zoledronat truyền tĩnh mạch", "Truyền zoledronat 5 mg mỗi năm")]
         self.assertIn("zoledronat", dau("gãy cổ xương đùi rồi dùng thuốc loãng xương nào", kho)["topic"])
 
+    def test_cau_nao_la_hoi_chon_thuoc(self):
+        for q in ("dùng thuốc loãng xương nào", "chọn thuốc gì", "uống thuốc nào"):
+            self.assertTrue(yd._RE_HOI_CHON.search(q), q)
+        for q in ("động kinh kháng thuốc khi nào phẫu thuật", "ngừng thuốc lúc nào", "uống thuốc thế nào"):
+            self.assertFalse(yd._RE_HOI_CHON.search(q), q)
+
     def test_hoi_may_thuoc(self):
         kho = KHO + [the(THA, "Tăng huyết áp 130–139/80–89 ở người nguy cơ cao: bắt đầu thuốc sau 3 tháng", muc="high"),
                      the(THA, "Tăng huyết áp độ 2: bắt đầu 2 thuốc khác nhóm", "Bắt đầu hai thuốc khác nhóm", "consider")]
@@ -351,6 +357,8 @@ class HoiDungViecNao(unittest.TestCase):
         ket = dau(q, KHO + [the(ten, "Tiểu không tự chủ gắng sức: điều trị phẫu thuật tách hai nhóm người bệnh", "Cân nhắc thuốc trước")])
         self.assertFalse(ket.get("_dung_y"))
         self.assertTrue(dau(q, KHO + [the(ten, "Tiểu không tự chủ: thử mirabegron trước khi phẫu thuật")])["_dung_y"])
+        mo = the(ten, "Tiểu không tự chủ: dùng thuốc trước, phẫu thuật khi thuốc không đỡ")
+        self.assertTrue(dau("tiểu không tự chủ dùng thuốc gì trước phẫu thuật", KHO + [mo])["_dung_y"])
 
     def test_khong_dung_duoc_thuoc_ra_thuoc_thay(self):
         kho = KHO + [the(VKDT, "Không dùng được methotrexat: leflunomid hoặc sulfasalazin", "Leflunomid hoặc sulfasalazin", "consider")]

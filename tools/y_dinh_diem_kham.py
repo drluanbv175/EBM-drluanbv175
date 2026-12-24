@@ -290,7 +290,7 @@ _Y_LOI_SONG = frozenset({"an", "tap"})
 _MAY_THO = frozenset({"cpap", "bipap"})     # can thiệp gọi đích danh mà không phải thuốc: «dùng CPAP» hỏi về CPAP, không hỏi thuốc
 _Y_TRUOC_DIEU_TRI = frozenset({"sang_loc", "chan_doan", "tien_luong"})
 # Hỏi «chọn thuốc gì», «đầu tay»: thẻ nêu LỰA CHỌN đứng trước thẻ nói về một thuốc lẻ hay một ngưỡng.
-_RE_HOI_CHON = re.compile(r"chọn thuốc|thuốc gì|thuốc (?:\w+ ){0,3}nào|phác đồ|chon thuoc|thuoc gi|thuoc nao|phac do", re.I)
+_RE_HOI_CHON = re.compile(r"chọn thuốc|thuốc gì|(?<!kháng )thuốc (?:(?!khi |lúc |thế )\w+ ){0,3}nào|phác đồ|chon thuoc|thuoc gi|thuoc nao|phac do", re.I)
 _RE_HOI_DAU_TAY = re.compile(r"đầu tay|hàng đầu|mới (?:được )?chẩn đoán|dau tay|hang dau|moi (?:duoc )?chan doan", re.I)
 _RE_DAU_TAY = re.compile(r"đầu tay|là thuốc chính|khởi trị|hàng đầu|điều trị ban đầu|lựa chọn (?:đầu|ưu tiên)|trước tiên", re.I)
 # Thẻ về TÁC HẠI hay nhãn của một thuốc: chỉ đứng đầu khi câu hỏi hỏi an toàn hoặc gọi đích danh thuốc ấy.
@@ -936,7 +936,7 @@ def xep(cau_hoi: str, cards: list[dict], ung_vien: list[int], giu_het: bool = Fa
             if dung and hoi_ks and c.get("decision") == "notyet":
                 dung = False
             # Hỏi dùng thuốc gì mà thẻ nói về mổ, không gọi tên thuốc nào ở tiêu đề.
-            if dung and hoi_chon and _RE_VE_PHAU_THUAT.search(tieu_de) and not _RE_TEN_THUOC.search(tieu_de):
+            if dung and hoi_chon and not _RE_VE_PHAU_THUAT.search(cau_hoi) and _RE_VE_PHAU_THUAT.search(tieu_de) and not _RE_TEN_THUOC.search(tieu_de):
                 dung = False
             if dung and hoi_ks_phong and not _RE_KS_DU_PHONG.search("%s %s" % (tieu_de, c.get("recommendation") or "")):
                 dung = False
