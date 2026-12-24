@@ -66,7 +66,7 @@ def gap(q: str) -> list[str]:
 
 class CachVietKhacNhau(unittest.TestCase):
     # Mỗi mẫu ở `_BUNG` phải có ít nhất một câu mẫu ở đây; mỗi nhánh của mẫu nên có một câu.
-    MAU = ("ĐTĐ", "đtđ típ 2", "THA", "NMCT", "nmct cũ", "VKDT", "HATT", "HATTr", "ĐM cảnh", "NCT", "KS", "BTM", "CKD", "PAD", "type 2", "tuýp 2", "týp 2", "tip 2", "typ 2", "vắc xin", "vắc-xin", "vaccine",
+    MAU = ("suy tim điều trị ban đầu", "suy tim dieu tri ban dau", "ĐTĐ", "đtđ típ 2", "THA", "NMCT", "nmct cũ", "VKDT", "HATT", "HATTr", "ĐM cảnh", "NCT", "KS", "BTM", "CKD", "PAD", "type 2", "tuýp 2", "týp 2", "tip 2", "typ 2", "vắc xin", "vắc-xin", "vaccine",
            "vacxin", "chống đông", "fibromyalgia", "nhồi máu phổi", "thuyên tắc phổi", "gan nhiễm mỡ", "MASLD", "NAFLD", "xử lí", "H. pylori", "pylori", "HP dạ dày", "khởi đầu", "HCC",
            "ung thư biểu mô tế bào gan", "ung thư tế bào gan", "đa thuốc", "đa bệnh lý", "đa bệnh", "mỡ máu", "cholesterol máu", "LDL-C", "LDLC", "ldl", "SGLT2i", "SGLT-2", "SGLT2",
            "chóng mặt tư thế kịch phát lành tính", "BPPV", "hẹp chủ", "hẹp van động mạch chủ", "hở chủ", "hẹp hai lá", "hở van ba lá", "phì đại tuyến tiền liệt", "u xơ tuyến tiền liệt",
