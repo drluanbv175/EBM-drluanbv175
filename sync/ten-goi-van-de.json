@@ -200,6 +200,11 @@
     "PhuKhoa_NgoaiTru": ["viêm âm đạo", "khí hư", "rong kinh", "ra máu tử cung bất thường", "đau bụng kinh", "lạc nội mạc tử cung", "u xơ tử cung", "buồng trứng đa nang", "PCOS", "tránh thai", "tránh thai khẩn cấp", "contraception"],
     "TaoBon_Tri_SoiMat_NgoaiTru": ["táo bón", "constipation", "trĩ", "hemorrhoids", "sỏi túi mật", "sỏi mật", "gallstones", "nhuận tràng"],
     "ThuocNam_ThucPhamBoSung_NgoaiTru": ["thuốc nam", "thực phẩm bổ sung", "thực phẩm chức năng", "herbal", "omega-3", "men gạo đỏ", "ginkgo"],
-    "UTai_NgheKem_ViemTai_NgoaiTru": ["ù tai", "tinnitus", "nghe kém", "điếc đột ngột", "hearing loss", "viêm tai giữa", "viêm ống tai ngoài", "ráy tai"]
+    "UTai_NgheKem_ViemTai_NgoaiTru": ["ù tai", "tinnitus", "nghe kém", "điếc đột ngột", "hearing loss", "viêm tai giữa", "viêm ống tai ngoài", "ráy tai"],
+    "HoMan_NguoiLon": ["ho mạn tính", "ho kéo dài trên 8 tuần", "ho do ACEI"],
+    "DaiThaoDuongTip1_NguoiLon": ["ĐTĐ típ 1", "T1D", "LADA", "đái tháo đường tự miễn", "type 1 diabetes"],
+    "BenhMan_TruocVaTrongThaiKy": ["thai kỳ", "pregnancy", "chuẩn bị mang thai", "tiền sản giật", "cho con bú", "tránh thai ở người bệnh mạn"],
+    "UThuongThanTinhCo_CuongCanGiap": ["u thượng thận", "adrenal incidentaloma", "cường cận giáp", "primary hyperparathyroidism", "tăng calci máu", "PTH", "pheochromocytoma", "cường aldosteron"],
+    "SuySinhDucNam_RoiLoanCuong": ["suy sinh dục nam", "testosteron", "hypogonadism", "rối loạn cương", "erectile dysfunction", "PDE5", "sildenafil", "yếu sinh lý"]
   }
 }

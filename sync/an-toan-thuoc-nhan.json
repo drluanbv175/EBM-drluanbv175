@@ -994,6 +994,32 @@
     "uncontrolled hypertension"
    ]
   },
+  "cinacalcet": {
+   "ten": "cinacalcet",
+   "ten_khac": [],
+   "cau": "chống chỉ định khởi đầu khi calci máu dưới giới hạn bình thường; có thể gây hạ calci máu nặng, QT dài, co giật, chảy máu tiêu hoá trên; theo dõi calci máu; làm tăng nồng độ thuốc chuyển hoá qua CYP2D6",
+   "nhan": {
+    "set_id": "6bad4e06-c0a1-4123-83c2-67d3b081e8a9",
+    "ngay": "2026-11-06",
+    "ten": "cinacalcet",
+    "hoat_chat": "cinacalcet",
+    "duong_dung": "oral",
+    "loai": "human prescription drug",
+    "hop_den": "",
+    "chong_chi_dinh": "a87a3a7b95625052",
+    "ccd_lon": [],
+    "hang": "Accord Healthcare, Inc.",
+    "nhan_goc": true
+   },
+   "can_cu": [
+    "less than the lower limit of the normal range",
+    "hypocalcemia",
+    "qt interval",
+    "seizures",
+    "upper gastrointestinal bleeding",
+    "cyp2d6"
+   ]
+  },
   "ciprofloxacin": {
    "ten": "ciprofloxacin",
    "ten_khac": [],
@@ -1109,6 +1135,45 @@
     "hepatotoxicity",
     "coronary artery disease"
    ]
+  },
+  "clomifen": {
+   "ten": "clomifen",
+   "ten_khac": [
+    "clomiphen",
+    "clomiphene"
+   ],
+   "cau": "chống chỉ định khi mang thai, bệnh gan hoặc từng rối loạn chức năng gan, ra máu tử cung chưa rõ nguyên nhân, u nang buồng trứng không do buồng trứng đa nang, u tuyến yên, rối loạn tuyến giáp hoặc thượng thận chưa kiểm soát; có thể gây nhìn mờ và quá kích buồng trứng: ngừng thuốc, khám ngay",
+   "nhan": {
+    "set_id": "72719958-7454-4c54-9bb4-f3054d0c5d82",
+    "ngay": "2026-11-18",
+    "ten": "clomiphene citrate",
+    "hoat_chat": "clomiphene citrate",
+    "duong_dung": "oral",
+    "loai": "human prescription drug",
+    "hop_den": "",
+    "chong_chi_dinh": "e3d966e867d24547",
+    "ccd_lon": [
+     "mang thai",
+     "bệnh gan",
+     "suy thận",
+     "ra máu âm đạo chưa rõ nguyên nhân"
+    ],
+    "hang": "Cosette Pharmaceuticals NC Laboratories, LLC",
+    "nhan_goc": true
+   },
+   "can_cu": [
+    "pregnan",
+    "liver disease",
+    "abnormal uterine bleeding",
+    "ovarian cysts",
+    "pituitary tumor",
+    "uncontrolled thyroid or adrenal",
+    "visual symptoms",
+    "ovarian hyperstimulation"
+   ],
+   "khong_neu": {
+    "suy thận": "nhãn nhắc «adrenal dysfunction» (tuyến thượng thận), không phải suy thận"
+   }
   },
   "clomipramin": {
    "ten": "clomipramin",
@@ -1660,6 +1725,32 @@
     "diarrhea"
    ]
   },
+  "doxazosin": {
+   "ten": "doxazosin",
+   "ten_khac": [],
+   "cau": "có thể gây tụt huyết áp tư thế, ngất, nhất là liều đầu và khi tăng liều; tụt huyết áp thêm khi dùng cùng thuốc ức chế PDE5; báo bác sĩ mắt trước mổ đục thuỷ tinh thể; cương đau kéo dài: cấp cứu; dị ứng prazosin, terazosin: không dùng",
+   "nhan": {
+    "set_id": "b5d1c604-ce3b-4973-845f-9db267a945cd",
+    "ngay": "2025-11-12",
+    "ten": "doxazosin",
+    "hoat_chat": "doxazosin mesylate",
+    "duong_dung": "oral",
+    "loai": "human prescription drug",
+    "hop_den": "",
+    "chong_chi_dinh": "d0a468132bd6c7af",
+    "ccd_lon": [],
+    "hang": "Upsher-Smith laboratories, LLC",
+    "nhan_goc": true
+   },
+   "can_cu": [
+    "postural hypotension",
+    "syncope",
+    "pde-5 inhibitor|pde5 inhibitor",
+    "floppy iris",
+    "priapism",
+    "terazosin"
+   ]
+  },
   "doxycyclin": {
    "ten": "doxycyclin",
    "ten_khac": [
@@ -1918,6 +2009,34 @@
     "urosepsis",
     "fournier",
     "amputation"
+   ]
+  },
+  "enalapril": {
+   "ten": "enalapril",
+   "ten_khac": [],
+   "cau": "chống chỉ định khi từng phù mạch, dùng cùng sacubitril (cách ít nhất 36 giờ) hoặc cùng aliskiren ở người đái tháo đường; ngừng ngay khi có thai vì gây hại thai; theo dõi kali máu và creatinin",
+   "nhan": {
+    "set_id": "b1df1832-dce4-443f-87fc-e4177d069035",
+    "ngay": "2026-12-09",
+    "ten": "enalapril maleate",
+    "hoat_chat": "enalapril maleate",
+    "duong_dung": "oral",
+    "loai": "human prescription drug",
+    "hop_den": "",
+    "chong_chi_dinh": "758b8eb3210d8c26",
+    "ccd_lon": [
+     "từng phù mạch"
+    ],
+    "hang": "Chartwell RX, LLC",
+    "nhan_goc": true
+   },
+   "can_cu": [
+    "history of angioedema",
+    "36 hours",
+    "aliskiren",
+    "fetal toxicity",
+    "hyperkalemia",
+    "renal function"
    ]
   },
   "entecavir": {
@@ -3067,6 +3186,87 @@
     "live vaccines"
    ]
   },
+  "insulin degludec": {
+   "ten": "insulin degludec",
+   "ten_khac": [],
+   "cau": "chống chỉ định khi đang hạ đường huyết; có thể gây hạ đường huyết nặng, hạ kali máu, giữ nước và suy tim khi dùng cùng pioglitazon; tăng liều cách nhau 3 đến 4 ngày; tránh nhầm giữa các loại insulin; không dùng chung bút tiêm",
+   "nhan": {
+    "set_id": "456c5e87-3dfd-46fa-8ac0-c6128d4c97c6",
+    "ngay": "2022-07-01",
+    "ten": "tresiba",
+    "hoat_chat": "insulin degludec",
+    "duong_dung": "subcutaneous",
+    "loai": "human prescription drug",
+    "hop_den": "",
+    "chong_chi_dinh": "3168d48dc1c2aa0b",
+    "ccd_lon": [],
+    "hang": "Novo Nordisk",
+    "nhan_goc": true
+   },
+   "can_cu": [
+    "during episodes of hypoglycemia",
+    "hypokalemia",
+    "heart failure",
+    "thiazolidinedione",
+    "mix-ups between insulin products",
+    "3 to 4 days",
+    "never share"
+   ]
+  },
+  "insulin glargin": {
+   "ten": "insulin glargin",
+   "ten_khac": [
+    "insulin glargine"
+   ],
+   "cau": "chống chỉ định khi đang hạ đường huyết; có thể gây hạ đường huyết nặng, hạ kali máu, giữ nước và suy tim khi dùng cùng pioglitazon; tránh nhầm giữa các loại insulin; không dùng chung bút tiêm",
+   "nhan": {
+    "set_id": "d5e07a0c-7e14-4756-9152-9fea485d654a",
+    "ngay": "2026-11-23",
+    "ten": "lantus solostar",
+    "hoat_chat": "insulin glargine",
+    "duong_dung": "subcutaneous",
+    "loai": "human prescription drug",
+    "hop_den": "",
+    "chong_chi_dinh": "5cdd1c3fa24713ca",
+    "ccd_lon": [],
+    "hang": "sanofi-aventis U.S. LLC",
+    "nhan_goc": true
+   },
+   "can_cu": [
+    "during episodes of hypoglycemia",
+    "hypokalemia",
+    "heart failure",
+    "thiazolidinedione",
+    "mix-ups between insulin products",
+    "never share"
+   ]
+  },
+  "insulin lispro": {
+   "ten": "insulin lispro",
+   "ten_khac": [],
+   "cau": "chống chỉ định khi đang hạ đường huyết; có thể gây hạ đường huyết nặng nếu tiêm mà không ăn, hạ kali máu, giữ nước và suy tim khi dùng cùng pioglitazon; tránh nhầm giữa các loại insulin; không dùng chung bút tiêm",
+   "nhan": {
+    "set_id": "c8ecbd7a-0e22-4fc7-a503-faa58c1b6f3f",
+    "ngay": "2026-06-16",
+    "ten": "humalog kwikpen",
+    "hoat_chat": "insulin lispro",
+    "duong_dung": "intravenous, subcutaneous",
+    "loai": "human prescription drug",
+    "hop_den": "",
+    "chong_chi_dinh": "a087c47b929f17f7",
+    "ccd_lon": [],
+    "hang": "Eli Lilly and Company",
+    "nhan_goc": true
+   },
+   "can_cu": [
+    "during episodes of hypoglycemia",
+    "hypokalemia",
+    "heart failure",
+    "thiazolidinedione",
+    "mix-ups between insulin products",
+    "never share"
+   ]
+  },
   "isoniazid": {
    "ten": "isoniazid",
    "ten_khac": [],
@@ -3316,6 +3516,41 @@
     "labor and delivery",
     "probenecid",
     "pentoxifylline"
+   ]
+  },
+  "labetalol": {
+   "ten": "labetalol",
+   "ten_khac": [],
+   "cau": "chống chỉ định khi hen, bệnh tắc nghẽn đường thở, suy tim mất bù, blốc nhĩ thất trên độ một, sốc tim, nhịp chậm nặng, dùng cùng verapamil hoặc diltiazem; không ngừng đột ngột; có thể gây tụt huyết áp tư thế, tổn thương gan",
+   "nhan": {
+    "set_id": "733d6e32-ac90-4796-bf25-9d5887c897a5",
+    "ngay": "2026-12-14",
+    "ten": "labetalol hydrochloride",
+    "hoat_chat": "labetalol hydrochloride",
+    "duong_dung": "oral",
+    "loai": "human prescription drug",
+    "hop_den": "",
+    "chong_chi_dinh": "44a31d9bf68e3592",
+    "ccd_lon": [
+     "blốc nhĩ thất",
+     "hen",
+     "suy tim",
+     "nhịp chậm",
+     "sốc tim"
+    ],
+    "hang": "Method Pharmaceuticals, LLC",
+    "nhan_goc": true
+   },
+   "can_cu": [
+    "obstructive airway disease",
+    "decompensated heart failure",
+    "greater than first degree heart block|greater-than-first-degree heart block",
+    "cardiogenic shock",
+    "severe bradycardia",
+    "non-dihydropyridine",
+    "abruptly",
+    "postural hypotension",
+    "liver injury|hepatic injury"
    ]
   },
   "lamotrigin": {
@@ -3644,7 +3879,6 @@
    "cung_nhom": [
     "ức chế men chuyển",
     "perindopril",
-    "enalapril",
     "ramipril",
     "acei"
    ],
@@ -3921,6 +4155,36 @@
     "fatal"
    ]
   },
+  "methyldopa": {
+   "ten": "methyldopa",
+   "ten_khac": [],
+   "cau": "chống chỉ định khi viêm gan hoặc xơ gan đang hoạt động, từng tổn thương gan do methyldopa, dùng cùng thuốc ức chế MAO; có thể gây thiếu máu tan máu, nghiệm pháp Coombs dương tính, vàng da trong 2 đến 3 tháng đầu, buồn ngủ",
+   "nhan": {
+    "set_id": "9e22e1d8-04ec-4b67-92ea-b09c706f2703",
+    "ngay": "2025-03-28",
+    "ten": "methyldopa",
+    "hoat_chat": "methyldopa",
+    "duong_dung": "oral",
+    "loai": "human prescription drug",
+    "hop_den": "",
+    "chong_chi_dinh": "ce6a2c899b07f661",
+    "ccd_lon": [
+     "thuốc ức chế MAO",
+     "bệnh gan"
+    ],
+    "hang": "Rising Pharma Holdings, Inc.",
+    "nhan_goc": true
+   },
+   "can_cu": [
+    "active hepatic disease",
+    "liver disorders previously associated",
+    "monoamine oxidase",
+    "hemolytic anemia",
+    "coombs",
+    "2 to 3 months",
+    "sedation"
+   ]
+  },
   "metoclopramid": {
    "ten": "metoclopramid",
    "ten_khac": [
@@ -4073,6 +4337,32 @@
     "agranulocytosis",
     "somnolence",
     "weight"
+   ]
+  },
+  "montelukast": {
+   "ten": "montelukast",
+   "ten_khac": [
+    "singulair"
+   ],
+   "cau": "cảnh báo đóng khung: rối loạn tâm thần kinh nặng, gồm kích động, trầm cảm, ý nghĩ và hành vi tự sát; dặn ngừng thuốc và báo ngay khi đổi tính, mất ngủ, buồn chán; không dùng để cắt cơn hen cấp",
+   "nhan": {
+    "set_id": "482dcc92-b47f-4ea6-854a-f5ac2aea7842",
+    "ngay": "2026-10-19",
+    "ten": "singulair",
+    "hoat_chat": "montelukast sodium",
+    "duong_dung": "oral",
+    "loai": "human prescription drug",
+    "hop_den": "04e6fcc4e8515db3",
+    "chong_chi_dinh": "df8d55ff5807c5d7",
+    "ccd_lon": [],
+    "hang": "Organon LLC",
+    "nhan_goc": true
+   },
+   "can_cu": [
+    "neuropsychiatric",
+    "suicidal thoughts",
+    "depression",
+    "acute asthma attack|acute asthma attacks"
    ]
   },
   "morphin": {
@@ -5736,6 +6026,35 @@
     "hyponatremia"
    ]
   },
+  "sildenafil": {
+   "ten": "sildenafil",
+   "ten_khac": [],
+   "cau": "chống chỉ định khi dùng cùng nitrat dưới mọi dạng hoặc riociguat; có thể gây tụt huyết áp khi dùng cùng thuốc chẹn alpha: bắt đầu 25 mg; cương trên 4 giờ, mất thị lực hoặc thính lực đột ngột: ngừng thuốc và cấp cứu",
+   "nhan": {
+    "set_id": "a17a970e-25a2-4807-9644-74e6d2bd2383",
+    "ngay": "2026-12-15",
+    "ten": "sildenafil",
+    "hoat_chat": "sildenafil citrate",
+    "duong_dung": "oral",
+    "loai": "human prescription drug",
+    "hop_den": "",
+    "chong_chi_dinh": "f4cbb574063683a4",
+    "ccd_lon": [
+     "dùng cùng nitrat"
+    ],
+    "hang": "Yaral Pharma Inc.",
+    "nhan_goc": true
+   },
+   "can_cu": [
+    "organic nitrates",
+    "riociguat",
+    "alpha-blocker|alpha blocker",
+    "25 mg",
+    "4 hours",
+    "sudden loss of vision",
+    "loss of hearing"
+   ]
+  },
   "simvastatin": {
    "ten": "simvastatin",
    "ten_khac": [],
@@ -6046,6 +6365,36 @@
     "CYP3A"
    ]
   },
+  "tadalafil": {
+   "ten": "tadalafil",
+   "ten_khac": [],
+   "cau": "chống chỉ định khi dùng cùng nitrat dưới mọi dạng hoặc riociguat; cách ít nhất 48 giờ mới xét dùng nitrat; có thể gây tụt huyết áp khi dùng cùng thuốc chẹn alpha; độ thanh thải creatinin dưới 30: không dùng hằng ngày; cương trên 4 giờ, mất thị lực hoặc thính lực đột ngột: ngừng thuốc và cấp cứu",
+   "nhan": {
+    "set_id": "78509a43-a907-4359-9022-f38c4f765880",
+    "ngay": "2026-12-14",
+    "ten": "n/a",
+    "hoat_chat": "tadalafil",
+    "duong_dung": "oral",
+    "loai": "human prescription drug",
+    "hop_den": "",
+    "chong_chi_dinh": "ece7eb9a1cc818d7",
+    "ccd_lon": [
+     "dùng cùng nitrat"
+    ],
+    "hang": "AustarPharma LLC",
+    "nhan_goc": true
+   },
+   "can_cu": [
+    "organic nitrate",
+    "riociguat",
+    "48 hours",
+    "alpha-blocker|alpha blocker",
+    "creatinine clearance less than 30",
+    "4 hours",
+    "sudden loss of vision",
+    "loss of hearing"
+   ]
+  },
   "tamoxifen": {
    "ten": "tamoxifen",
    "ten_khac": [],
@@ -6216,6 +6565,39 @@
     "hypercalcemia",
     "urolithiasis",
     "orthostatic hypotension"
+   ]
+  },
+  "testosteron": {
+   "ten": "testosteron",
+   "ten_khac": [
+    "testosterone"
+   ],
+   "cau": "chống chỉ định khi có ung thư vú ở nam, ung thư tiền liệt tuyến đã biết hoặc nghi ngờ, phụ nữ mang thai; có thể gây đa hồng cầu, huyết khối tĩnh mạch, tăng huyết áp, ngừng sinh tinh, nặng thêm ngưng thở khi ngủ; dạng gel: trẻ em chạm vào chỗ bôi có thể bị nam hoá",
+   "nhan": {
+    "set_id": "f4e8d29b-8707-4d47-e053-2a95a90aecee",
+    "ngay": "2026-11-24",
+    "ten": "androgel",
+    "hoat_chat": "testosterone",
+    "duong_dung": "transdermal",
+    "loai": "human prescription drug",
+    "hop_den": "d00ffa7371840208",
+    "chong_chi_dinh": "c6f4f519a546ceb5",
+    "ccd_lon": [
+     "mang thai"
+    ],
+    "hang": "ASCEND Therapeutics U.S., LLC",
+    "nhan_goc": true
+   },
+   "can_cu": [
+    "carcinoma of the breast",
+    "carcinoma of the prostate",
+    "pregnant",
+    "hematocrit",
+    "venous thromboembol",
+    "blood pressure increases",
+    "azoospermia",
+    "sleep apnea",
+    "virilization"
    ]
   },
   "ticagrelor": {
