@@ -12422,6 +12422,7 @@ _BH137_MODULE_NGUON = {
     "epistemonikos.py": ("SRC-036",),
     "retraction_watch.py": ("SRC-003",),
     "retraction_chain.py": ("SRC-003", "SRC-001", "SRC-005", "SRC-004"),
+    "ban_song_song.py": ("SRC-001",),   # 24/12: hỏi PubMed bản đăng song song của bài đang mang tín hiệu rút (PR y khoa 779)
     "guideline_citation_summary.py": ("SRC-005", "SRC-004"),
     "gold_copd.py": ("SRC-043",),
     "gina_asthma.py": ("SRC-044",),

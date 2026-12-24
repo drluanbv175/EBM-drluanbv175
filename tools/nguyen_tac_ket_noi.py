@@ -59,6 +59,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 from typing import Any
 
@@ -75,6 +76,7 @@ TEP_VAN = Path(".claude") / "rules" / "chung-cu-chi-tiet.md"
 TEP_BH = Path("tools") / "chot_hoi_quy_bai_hoc.py"
 TEP_TQ = Path("sync") / "nguyen-tac-duyet.json"
 TEP_KHOA = Path("sync") / "khoa-dat-chuan-ket-noi.json"
+TRAN_DONG_LENH = 24_000  # ký tự nodeid mỗi lượt pytest; Windows chặn cả dòng lệnh ở 32.767, chừa chỗ cho đường dẫn python và cờ
 SCHEMA_KHOA = "khoa_dat_chuan_ket_noi/v1"
 MOC_TU = "### 6.6 "
 MOC_DEN = "\n## 7. "
@@ -519,6 +521,23 @@ def python_co_pytest() -> str | None:
     return None
 
 
+def chia_lo_nodeid(nodeids: list[str], tran: int = TRAN_DONG_LENH) -> list[list[str]]:
+    """Chia danh sách nodeid thành nhiều lô, mỗi lô ghép lại không quá `tran` ký tự, giữ nguyên thứ tự và đủ số.
+
+    Vì sao: Windows giới hạn một dòng lệnh ở 32.767 ký tự. 24/12/2026 sổ chốt dài thêm 14 phép thử thì tràn: CI Windows
+    báo «[WinError 206] The filename or extension is too long», trong khi Mac và Linux vẫn xanh."""
+    lo: list[list[str]] = []
+    dai = 0
+    for n in nodeids:
+        them = len(subprocess.list2cmdline([n])) + 1
+        if not lo or dai + them > tran:
+            lo.append([])
+            dai = 0
+        lo[-1].append(n)
+        dai += them
+    return lo
+
+
 def chay_chot_test(kq: dict[str, Any], goc: Path = REPO, timeout: int = 1800, py: str | None = None) -> tuple[int, str]:
     """Chạy MỌI chốt dạng pytest của các ô không đỏ. (mã, ghi chú) — 0 xanh · 1 có test đỏ HOẶC chốt bị BỎ QUA (không đo
     được ≠ đạt) · 3 không dựng được pytest. `py` ép thông dịch viên (bài trông chừng môi trường dùng chính thông dịch viên
@@ -530,21 +549,33 @@ def chay_chot_test(kq: dict[str, Any], goc: Path = REPO, timeout: int = 1800, py
     if py is None:
         return 3, "không dựng được pytest (thiếu ~/.ebm-venv lẫn pytest ở thông dịch viên hiện tại) — KHÔNG đo được, không phải «đạt»"
     nodeids = [f"{m.group(1)}::{m.group(2)}" for m in (_CHOT_TEST.match(c) for c in ids) if m]
+    lo = chia_lo_nodeid(nodeids)
+    han = time.monotonic() + timeout  # hạn chung cho mọi lô, không nhân theo số lô
+    cuoi_lo: list[str] = []
+    hong: list[str] = []
+    bo: list[str] = []
     with tempfile.TemporaryDirectory(prefix="nkn_pyc_") as tam:
         env = {**os.environ, "PYTHONPYCACHEPREFIX": tam, "PYTHONDONTWRITEBYTECODE": "1"}
-        try:
-            r = subprocess.run([py, "-B", "-m", "pytest", "-q", "-rs", "-p", "no:cacheprovider", *nodeids], cwd=str(goc), env=env,
-                               capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout)
-        except subprocess.TimeoutExpired:
-            return 1, f"pytest quá {timeout} giây — coi như ĐỎ"
-    dong = (r.stdout or "").strip().splitlines()
-    duoi = "\n".join(dong[-12:])
-    cuoi = duoi.splitlines()[-1] if duoi else f"mã {r.returncode}"
-    if r.returncode == 0 and re.search(r"\b\d+ skipped\b", cuoi):
-        bo = [d for d in dong if d.startswith("SKIPPED")]
-        return 1, (f"{len(nodeids)} chốt pytest: {cuoi}\nCHỐT BỊ BỎ QUA lúc chạy thật — không đo được, KHÔNG phải đạt:\n"
-                   + "\n".join(bo[:12]))
-    return (0 if r.returncode == 0 else 1), f"{len(nodeids)} chốt pytest: " + cuoi + ("" if r.returncode == 0 else "\n" + duoi)
+        for phan in lo:
+            try:
+                r = subprocess.run([py, "-B", "-m", "pytest", "-q", "-rs", "-p", "no:cacheprovider", *phan], cwd=str(goc), env=env,
+                                   capture_output=True, text=True, encoding="utf-8", errors="replace",
+                                   timeout=max(1.0, han - time.monotonic()))
+            except subprocess.TimeoutExpired:
+                return 1, f"pytest quá {timeout} giây — coi như ĐỎ"
+            dong = (r.stdout or "").strip().splitlines()
+            cuoi = dong[-1] if dong else f"mã {r.returncode}"
+            cuoi_lo.append(cuoi)
+            if r.returncode != 0:
+                hong.append("\n".join(dong[-12:]))
+            elif re.search(r"\b\d+ skipped\b", cuoi):
+                bo.extend(d for d in dong if d.startswith("SKIPPED"))
+    dau = f"{len(nodeids)} chốt pytest: " + " · ".join(cuoi_lo)
+    if hong:
+        return 1, dau + "\n" + "\n".join(hong)
+    if bo:
+        return 1, dau + "\nCHỐT BỊ BỎ QUA lúc chạy thật — không đo được, KHÔNG phải đạt:\n" + "\n".join(bo[:12])
+    return 0, dau
 
 
 # ───────────────────────────── in ra

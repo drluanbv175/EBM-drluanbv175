@@ -8,3 +8,11 @@
 - **Quyết định:** 24/12/2026 hỏi bác sĩ có chuyển thư viện ra `~/EndNote-EBM` không, bác sĩ chọn «Để sau». Thư viện vẫn ở OneDrive, lỗi còn có thể gặp khi nhập bài lúc OneDrive đang chạy.
 - **Suy luận, chưa chứng minh riêng:** hộp «Database Is Read-Only» ngày 14–15/12 có cùng cơ chế.
 - **Chốt:** BH206; `tools/test_endnote_vi_tri_20261224.py`.
+
+## Bẫy gặp khi đưa lên CI
+
+- CI Windows đỏ với «[WinError 206] The filename or extension is too long»: `nguyen_tac_ket_noi.py --chay` dồn mọi chốt pytest vào
+  một dòng lệnh, thêm 14 phép thử thì vượt 32.767 ký tự. Mac và Linux không thấy vì giới hạn rộng hơn. Đã chia lô (`chia_lo_nodeid`);
+  lô hỏng hoặc bị bỏ qua làm cả lượt hỏng.
+- BH137 đỏ trên cây chính vì mô-đun `ban_song_song.py` của repo y khoa vào nền mà sổ ánh xạ ở repo gốc chưa khai. CI không thấy vì
+  bản sao trần không có repo y khoa. Đã khai về mục SRC-001 (PubMed).
