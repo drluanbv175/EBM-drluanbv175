@@ -272,6 +272,12 @@ def khoa_cua(pmid: str | None, rec: int) -> str:
 
 
 def thu_muc_ra(thu_vien: Path) -> Path:
+    """Nơi chứa bản tóm tắt tiếng Việt. Thư viện đang khai mà cấu hình có `kho_tom_tat` (thư viện đã rời OneDrive, bản tóm tắt ở
+    lại — `tools/endnote_vi_tri.py`) ⇒ dùng đường đó; còn lại như cũ: cạnh thư viện."""
+    ch = mod("nec").doc_cau_hinh() or {}
+    kho = ch.get("kho_tom_tat")
+    if isinstance(kho, str) and kho and Path(ch["thu_vien"]) == Path(thu_vien):
+        return Path(kho)
     return thu_vien.parent / TEN_THU_MUC_RA
 
 

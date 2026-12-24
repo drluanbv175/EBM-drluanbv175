@@ -1147,8 +1147,8 @@ def giac_quan_endnote(tinh_trang=None) -> list[tuple]:
     """THƯ VIỆN ENDNOTE (19/10/2026, bác sĩ: «Hãy làm tất cả 6 việc giúp tôi» — việc 6).
 
     GIAO DỊCH GHI TREO (03/11/2026) là ưu tiên 0 (🔴): EndNote giữ giao dịch chưa commit quá 30 phút — sự cố 02–03/11 mất ~22 giờ
-    thay đổi khi EndNote khởi động lại. Thư viện đặt trong OneDrive theo lựa chọn của bác sĩ ⇒ canh hai rủi ro Clarivate cảnh báo:
-    BẢN SAO XUNG ĐỘT đồng bộ và tệp chỉ còn trên mây (ưu tiên 1); cùng nhóm «_Cho thung rac…» còn bản ghi chờ bác sĩ chuyển vào thùng rác, bản ghi chờ bác sĩ
+    thay đổi khi EndNote khởi động lại. Canh (ưu tiên 1): thư viện đang dùng nằm trong thư mục đồng bộ (BH206, 24/12/2026), bản dự
+    phòng quá hạn, BẢN SAO XUNG ĐỘT đồng bộ và tệp chỉ còn trên mây; cùng nhóm «_Cho thung rac…» còn bản ghi chờ bác sĩ chuyển vào thùng rác, bản ghi chờ bác sĩ
     kéo vào nhóm ĐÃ có (post không cộng thêm được — đo 24/10/2026) và tên nhóm đang có ≥2 nhóm riêng (ưu tiên 2). Nguồn:
     `tools/endnote_suc_khoe.py` — chỉ đọc cơ sở dữ liệu `sdb.eni`, KHÔNG gửi AppleScript tới EndNote (không bật EndNote; riêng
     khoá kẹt ghi đọc hộp thoại modal qua System Events khi EndNote ĐANG chạy — 15/12/2026). Chưa khai thư viện /

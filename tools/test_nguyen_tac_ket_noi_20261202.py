@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import copy
 import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -479,6 +480,47 @@ def test_chay_khong_bo_qua_thi_van_xanh_ma_0(tmp_path, monkeypatch):
     monkeypatch.setattr(N, "python_co_pytest", lambda: "/py")
     monkeypatch.setattr(N.subprocess, "run", lambda lenh, **kw: _Kq(0, "2 passed in 0.1s"))
     assert N.chay_chot_test(N.danh_gia(goc), goc)[0] == 0
+
+
+def test_chia_lo_giu_du_nodeid_va_khong_vuot_tran():
+    ids = [f"tools/test_mau_{i:03d}.py::test_{'x' * (i % 90)}" for i in range(700)]
+    lo = N.chia_lo_nodeid(ids, 2_000)
+    assert [n for phan in lo for n in phan] == ids, "chia lô không được mất hay đảo chốt"
+    assert len(lo) > 1 and all(phan for phan in lo)
+    assert all(len(subprocess.list2cmdline(phan)) <= 2_000 for phan in lo)
+    assert all(len(subprocess.list2cmdline([*a, b[0]])) + 1 > 2_000 for a, b in zip(lo, lo[1:])), "mỗi lô phải đầy, đừng mở lô thừa"
+    dai = "tools/test_mau.py::test_" + "y" * 5_000
+    assert N.chia_lo_nodeid([dai, "a::b"], 2_000) == [[dai], ["a::b"]], "một nodeid quá dài vẫn phải được chạy, không bị bỏ"
+
+
+def test_dong_lenh_that_cua_so_chot_vua_gioi_han_windows():
+    """24/12/2026: sổ chốt dài thêm 14 phép thử, CI Windows báo WinError 206 vì dòng lệnh vượt 32.767 ký tự."""
+    ids = sorted({c for x in N.danh_gia(REPO)["o"] for c in x.get("chot", []) if N._CHOT_TEST.match(c)})
+    dau = [r"C:\hostedtoolcache\windows\Python\3.12.10\x64\python.exe", "-B", "-m", "pytest", "-q", "-rs", "-p", "no:cacheprovider"]
+    assert ids and all(len(subprocess.list2cmdline([*dau, *phan])) < 32_000 for phan in N.chia_lo_nodeid(ids))
+
+
+def test_hai_lo_cung_bo_qua_thi_neu_du_ca_hai(tmp_path, monkeypatch):
+    goc = _dung(tmp_path)
+    monkeypatch.setattr(N, "python_co_pytest", lambda: "/py")
+    monkeypatch.setattr(N, "chia_lo_nodeid", lambda ids: [["a::b"], ["c::d"]])
+    hang = [_Kq(0, f"SKIPPED [1] {t}.py:3: thiếu yaml\n1 skipped in 0.1s") for t in ("a", "c")]
+    monkeypatch.setattr(N.subprocess, "run", lambda lenh, **kw: hang.pop(0))
+    ma, ghi = N.chay_chot_test(N.danh_gia(goc), goc)
+    assert ma == 1 and "a.py:3" in ghi and "c.py:3" in ghi
+
+
+@pytest.mark.parametrize("ket_qua_dau", ["do", "bo_qua"])
+def test_lo_dau_hong_thi_ca_luot_hong_du_lo_sau_xanh(tmp_path, monkeypatch, ket_qua_dau):
+    goc = _dung(tmp_path)
+    monkeypatch.setattr(N, "python_co_pytest", lambda: "/py")
+    monkeypatch.setattr(N, "chia_lo_nodeid", lambda ids: [["a::b"], ["c::d"]])
+    dau = _Kq(1, "FAILED a::b\n1 failed in 0.1s") if ket_qua_dau == "do" else _Kq(0, "SKIPPED [1] a.py:3: thiếu yaml\n1 skipped in 0.1s")
+    hang = [dau, _Kq(0, "1 passed in 0.1s")]
+    monkeypatch.setattr(N.subprocess, "run", lambda lenh, **kw: hang.pop(0))
+    ma, ghi = N.chay_chot_test(N.danh_gia(goc), goc)
+    assert ma == 1 and not hang, "mọi lô đều phải chạy, lô xanh sau không được che lô hỏng trước"
+    assert ("1 failed" if ket_qua_dau == "do" else "thiếu yaml") in ghi
 
 
 def test_chay_ep_thong_dich_vien_khi_co_tham_so_py(tmp_path, monkeypatch):

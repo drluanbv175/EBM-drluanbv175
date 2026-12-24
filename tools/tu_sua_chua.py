@@ -355,6 +355,11 @@ VIEC_MAY = [
     # BẢN ĐỒ CHUYÊN KHOA ENDNOTE (05/12/2026): ảnh chụp chỉ-đọc cây bộ nhóm (chuyên khoa) → nhóm (vấn đề) → bản ghi cho trang
     # «Bản đồ chuyên khoa EndNote» của vault. `--kiem` (< 1 giây, không mở EndNote) mã 1 khi chưa có / thư viện đổi / quá 7 ngày;
     # lệnh sửa chỉ PHÓNG `--ghi` ở nền (đọc BẢN SAO thư viện, không ghi EndNote; khoá ngoài OneDrive). Cloud=False: không có EndNote.
+    # BẢN DỰ PHÒNG THƯ VIỆN ENDNOTE (24/12/2026, BH206): thư viện đang dùng nằm ngoài OneDrive, OneDrive giữ bản chép một chiều.
+    # `--kiem` (< 1 giây) mã 1 khi thư viện đã đổi và lần dự phòng trước quá 12 giờ; lệnh sửa chỉ PHÓNG lượt chép ở nền.
+    ("Bản dự phòng thư viện EndNote tới kỳ (chép phần đổi sang OneDrive ở nền)",
+     [PY, "tools/endnote_vi_tri.py", "--kiem"],
+     [PY, "tools/endnote_vi_tri.py", "--phong-nen"], False),
     ("Ảnh chụp cây chuyên khoa EndNote chưa có, cũ hoặc thư viện đã đổi (chụp lại ở nền)",
      [PY, "tools/cay_chuyen_khoa_endnote.py", "--kiem"],
      [PY, "tools/cay_chuyen_khoa_endnote.py", "--phong-nen"], False),

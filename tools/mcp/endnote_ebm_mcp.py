@@ -291,7 +291,7 @@ def _sc(props: dict, bat_buoc: list[str] | None = None) -> dict:
 
 _AP = {"type": "boolean", "description": "true = GHI thật; mặc định chạy khô (chỉ báo sẽ làm gì)"}
 CONG_CU = [
-    ("endnote_trang_thai", "Tình trạng thư viện EndNote: vị trí (OneDrive), bản sao xung đột, tệp chỉ còn trên mây, số bản ghi/"
+    ("endnote_trang_thai", "Tình trạng thư viện EndNote: vị trí (`dong_bo` khác null = nằm trong thư mục đồng bộ, dễ lỗi), bản dự phòng, bản sao xung đột, tệp chỉ còn trên mây, số bản ghi/"
      "có tệp/thùng rác, EndNote có đang mở, nhóm chờ thùng rác (`nhom_cho_thung_rac`: CHỈ nhóm còn bản ghi ở thư viện, đếm "
      "từ cơ sở dữ liệu; None = không đo được, khi đó `nhom_thung_rac_chua_dem` liệt kê tên nhóm — chưa đếm, KHÔNG phải việc "
      "chờ), NHÓM TRÙNG TÊN (`nhom_trung_ten`: từng group_id + số bài), khoá ghi. Chỉ đọc.", _sc({}), cc_trang_thai),

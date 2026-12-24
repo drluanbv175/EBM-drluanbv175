@@ -306,13 +306,18 @@ def ly_do_cau_hinh_hong(tep: Path | None = None) -> str | None:
     return _loi_loai_tru(ch.get(KHOA_LOAI_TRU))
 
 
-def ghi_cau_hinh(thu_vien: str, ung_dung: str, tep: Path | None = None, xac_nhan_hong: bool = False) -> dict:
+def ghi_cau_hinh(thu_vien: str, ung_dung: str, tep: Path | None = None, xac_nhan_hong: bool = False,
+                 chap_nhan_dong_bo: bool = False) -> dict:
     """Ghi thư viện chính. Tệp cũ HỎNG ⇒ từ chối (CauHinhHong) trừ khi `xac_nhan_hong` — khi đó chép tệp hỏng sang
     `<tên>.hong-<YYYYmmdd-HHMMSS>` TRƯỚC khi ghi (chép hỏng ⇒ không ghi gì). Trả cấu hình đã ghi; có bản giữ lại thì
     kèm khoá `ban_hong` (chỉ trong giá trị trả về, không ghi vào tệp)."""
     p = Path(thu_vien).expanduser()
     if p.suffix.lower() != ".enl" or not p.is_file():
         raise ValueError(f"không thấy thư viện EndNote (.enl): {p}")
+    noi = _sk().vi_tri_dong_bo(p.resolve())
+    if noi and not chap_nhan_dong_bo:  # BH206: đồng bộ chép đè nhật ký giao dịch ⇒ «Database error», bài không vào
+        raise ValueError(f"thư viện nằm trong {noi} — đang dùng ở đó thì lệnh nhập sẽ lỗi «Database error». Đưa ra ngoài thư mục "
+                         "đồng bộ (`python3 tools/endnote_vi_tri.py chuyen`), hoặc thêm --chap-nhan-thu-muc-dong-bo")
     if not _TEN_UNG_DUNG.match(ung_dung):
         raise ValueError(f"tên ứng dụng không hợp lệ: {ung_dung!r}")
     dich = tep or CAU_HINH
@@ -332,8 +337,8 @@ def ghi_cau_hinh(thu_vien: str, ung_dung: str, tep: Path | None = None, xac_nhan
             raise CauHinhHong(f"không giữ được bản hỏng {ban_hong} ({type(e).__name__}) — không ghi gì") from e
     cu = doc_cau_hinh(dich) or {}
     ch = {"thu_vien": str(p.resolve()), "ung_dung": ung_dung}
-    if cu.get("nhom_theo_chu_de") and cu.get("thu_vien") == ch["thu_vien"]:
-        ch["nhom_theo_chu_de"] = cu["nhom_theo_chu_de"]  # khai lại cùng thư viện: giữ bảng nhóm đã dựng
+    if cu.get("thu_vien") == ch["thu_vien"]:  # khai lại cùng thư viện: giữ bảng nhóm đã dựng, nơi tóm tắt và nơi dự phòng
+        ch.update({k: cu[k] for k in ("nhom_theo_chu_de", "kho_tom_tat", "du_phong") if cu.get(k)})
     if cu.get(KHOA_LOAI_TRU):
         # Loại trừ là quyết định của bác sĩ về BÀI BÁO, không về thư viện ⇒ giữ cả khi đổi thư viện (18/10/2026).
         ch[KHOA_LOAI_TRU] = cu[KHOA_LOAI_TRU]
@@ -2271,6 +2276,8 @@ def main(argv: list[str] | None = None) -> int:
                     help="nạp --ap-dung mà KHÔNG ghi tóm tắt tiếng Việt (mặc định nạp xong thì ghi)")
     ap.add_argument("--chi-khi-dang-mo", action="store_true",
                     help="EndNote chưa mở đúng thư viện thì in ⚪ và trả 0 — KHÔNG tự mở EndNote (công cụ khác gọi)")
+    ap.add_argument("--chap-nhan-thu-muc-dong-bo", action="store_true",
+                    help="vẫn khai thư viện nằm trong thư mục đồng bộ (OneDrive, iCloud…) dù lệnh nhập có thể lỗi")
     ap.add_argument("--xac-nhan-cau-hinh-hong", action="store_true",
                     help="cùng --ghi-cau-hinh: cho ghi đè tệp cấu hình HỎNG (giữ bản .hong-<ngày giờ> trước)")
     ap.add_argument("--chua-xac-minh", action="store_true",
@@ -2340,7 +2347,8 @@ def main(argv: list[str] | None = None) -> int:
 
     if a.ghi_cau_hinh:
         try:
-            ch = ghi_cau_hinh(a.ghi_cau_hinh, a.ung_dung, xac_nhan_hong=a.xac_nhan_cau_hinh_hong)
+            ch = ghi_cau_hinh(a.ghi_cau_hinh, a.ung_dung, xac_nhan_hong=a.xac_nhan_cau_hinh_hong,
+                              chap_nhan_dong_bo=a.chap_nhan_thu_muc_dong_bo)
         except KhongChayDuoc as e:
             print(f"✗ {e}")
             return MA_KHONG_CHAY
