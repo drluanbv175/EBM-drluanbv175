@@ -82,7 +82,7 @@
     "RoiLoanLoAu_NgoaiTru": ["GAD", "GAD-7", "lo âu", "anxiety", "cơn hoảng sợ", "panic"],
     "RoiLoanNatriKali_NgoaiTru": ["hạ natri", "tăng kali", "hạ kali", "hyponatremia", "hyperkalemia", "hypokalemia", "rối loạn điện giải"],
     "RoiLoanTrieuChungCoThe_NgoaiTru": ["SSD", "somatic symptom disorder", "rối loạn dạng cơ thể"],
-    "RoiLoanTuongTacNaoRuot_VanDong": ["DGBI", "khó tiêu chức năng", "FD", "táo bón", "liệt dạ dày", "gastroparesis", "functional dyspepsia"],
+    "RoiLoanTuongTacNaoRuot_VanDong": ["DGBI", "khó tiêu chức năng", "FD", "liệt dạ dày", "gastroparesis", "functional dyspepsia"],
     "RungNhi_NgoaiTru": ["AF", "AFib", "atrial fibrillation", "DOAC", "NOAC", "CHA₂DS₂-VA", "CHA2DS2-VASc", "warfarin", "kháng đông"],
     "RungNhi_StentMachVanh": ["AF-PCI", "rung nhĩ có stent", "kháng đông kèm kháng tiểu cầu"],
     "Ruou_ThuocLa_NgoaiTru": ["AUD", "nghiện rượu", "cai rượu", "cai thuốc lá", "smoking cessation", "varenicline", "AUDIT-C"],
@@ -191,6 +191,15 @@
     "TienLuongViemKhopDangThap": ["tiên lượng RA", "DAS28"],
     "TienLuongViemMach": ["tiên lượng GCA", "tiên lượng ANCA"],
     "TienLuongViemPhoiCongDong": ["PSI", "tiên lượng CAP"],
-    "TienLuongXoCungRaiRac": ["tiên lượng MS"]
+    "TienLuongXoCungRaiRac": ["tiên lượng MS"],
+    "ChanThuongDauNhe_NgoaiTru": ["chấn thương đầu", "chấn động não", "concussion", "head injury", "mTBI"],
+    "Cum_Covid19Cap_NgoaiTru": ["cúm", "influenza", "COVID cấp", "COVID-19", "oseltamivir", "Paxlovid"],
+    "DaiUonVan_VetThuong_NgoaiTru": ["dại", "rabies", "chó cắn", "mèo cắn", "uốn ván", "tetanus", "vết thương", "SAT", "huyết thanh kháng dại"],
+    "GiamTieuCau_HachTo_SutCan_NgoaiTru": ["giảm tiểu cầu", "thrombocytopenia", "ITP", "hạch to", "lymphadenopathy", "unintentional weight loss"],
+    "KhamTruocMo_NgungThuocQuanhMo_NgoaiTru": ["khám trước mổ", "khám tiền phẫu", "preoperative", "ngừng thuốc trước mổ", "perioperative", "ngừng thuốc trước nội soi"],
+    "PhuKhoa_NgoaiTru": ["viêm âm đạo", "khí hư", "rong kinh", "ra máu tử cung bất thường", "đau bụng kinh", "lạc nội mạc tử cung", "u xơ tử cung", "buồng trứng đa nang", "PCOS", "tránh thai", "tránh thai khẩn cấp", "contraception"],
+    "TaoBon_Tri_SoiMat_NgoaiTru": ["táo bón", "constipation", "trĩ", "hemorrhoids", "sỏi túi mật", "sỏi mật", "gallstones", "nhuận tràng"],
+    "ThuocNam_ThucPhamBoSung_NgoaiTru": ["thuốc nam", "thực phẩm bổ sung", "thực phẩm chức năng", "herbal", "omega-3", "men gạo đỏ", "ginkgo"],
+    "UTai_NgheKem_ViemTai_NgoaiTru": ["ù tai", "tinnitus", "nghe kém", "điếc đột ngột", "hearing loss", "viêm tai giữa", "viêm ống tai ngoài", "ráy tai"]
   }
 }

@@ -2385,6 +2385,35 @@
     "class ia or class iii"
    ]
   },
+  "fluconazole": {
+   "ten": "fluconazol",
+   "ten_khac": [
+    "fluconazole"
+   ],
+   "cau": "chống chỉ định dùng cùng erythromycin, pimozid, quinidin; có thể gây tổn thương gan nặng, hiếm gặp; phản vệ; bong tróc da: ngừng thuốc khi ban lan rộng; kéo dài QT; làm tăng INR khi dùng cùng warfarin; tránh trong 3 tháng đầu thai kỳ",
+   "nhan": {
+    "set_id": "8f90f169-6a72-4c33-a2af-0bc943602bc2",
+    "ngay": "2026-11-06",
+    "ten": "fluconazole",
+    "hoat_chat": "fluconazole",
+    "duong_dung": "oral",
+    "loai": "human prescription drug",
+    "hop_den": "",
+    "chong_chi_dinh": "0a498bd4b18de43c",
+    "ccd_lon": [],
+    "hang": "ANI Pharmaceuticals, Inc.",
+    "nhan_goc": true
+   },
+   "can_cu": [
+    "erythromycin, pimozide, and quinidine|erythromycin, pimozide and quinidine",
+    "hepatic toxicity",
+    "anaphylaxis",
+    "exfoliative skin",
+    "prolongation of the QT interval",
+    "warfarin",
+    "first trimester"
+   ]
+  },
   "fluoxetin": {
    "ten": "fluoxetin",
    "ten_khac": [
@@ -3464,6 +3493,36 @@
     "blood glucose"
    ]
   },
+  "levonorgestrel": {
+   "ten": "levonorgestrel",
+   "ten_khac": [
+    "levonorgestrel khẩn cấp"
+   ],
+   "cau": "viên khẩn cấp: không dùng khi đã có thai vì không còn tác dụng, không dùng làm biện pháp tránh thai hằng ngày; efavirenz, rifampicin, thuốc chống động kinh làm giảm hiệu quả; có thể gây buồn nôn, nôn, đau đầu, đổi kỳ kinh",
+   "nhan": {
+    "set_id": "6ce6b40e-14ac-47bd-a648-ddf9e452e559",
+    "ngay": "2023-01-31",
+    "ten": "plan b one-step",
+    "hoat_chat": "levonorgestrel",
+    "duong_dung": "oral",
+    "loai": "human otc drug",
+    "hop_den": "",
+    "chong_chi_dinh": "",
+    "ccd_lon": [
+     "mang thai"
+    ],
+    "hang": "Foundation Consumer Healthcare LLC",
+    "nhan_goc": true
+   },
+   "can_cu": [
+    "already pregnant",
+    "regular birth control",
+    "efavirenz",
+    "rifampin",
+    "seizures",
+    "menstrual changes"
+   ]
+  },
   "levothyroxin": {
    "ten": "levothyroxin",
    "ten_khac": [
@@ -4078,6 +4137,34 @@
     "serious infections",
     "neutropenia",
     "live attenuated vaccines|live vaccines"
+   ]
+  },
+  "naloxegol": {
+   "ten": "naloxegol",
+   "ten_khac": [],
+   "cau": "chống chỉ định khi có hoặc nghi tắc ruột và khi dùng cùng thuốc ức chế mạnh CYP3A4 như clarithromycin, ketoconazol; có thể gây hội chứng cai opioid, đau bụng dữ dội, thủng tiêu hoá: ngừng thuốc khi đau bụng nặng lên; giảm liều khi suy thận",
+   "nhan": {
+    "set_id": "28596788-b73f-4247-85fc-3105f51fff5a",
+    "ngay": "2026-09-01",
+    "ten": "movantik",
+    "hoat_chat": "naloxegol oxalate",
+    "duong_dung": "oral",
+    "loai": "human prescription drug",
+    "hop_den": "",
+    "chong_chi_dinh": "de71824cab978f08",
+    "ccd_lon": [
+     "tắc ruột"
+    ],
+    "hang": "Averitas Pharma, Inc.",
+    "nhan_goc": true
+   },
+   "can_cu": [
+    "gastrointestinal obstruction",
+    "clarithromycin, ketoconazole",
+    "opioid withdrawal",
+    "gastrointestinal perforation",
+    "abdominal pain",
+    "renal impairment"
    ]
   },
   "naproxen": {
@@ -4737,6 +4824,34 @@
     "rhabdomyolysis",
     "cyclosporine",
     "acute liver failure or decompensated cirrhosis"
+   ]
+  },
+  "polyethylene glycol": {
+   "ten": "polyethylen glycol",
+   "ten_khac": [
+    "polyethylene glycol",
+    "macrogol"
+   ],
+   "cau": "không dùng khi dị ứng với thuốc; có bệnh thận thì chỉ dùng khi bác sĩ theo dõi; ngừng khi chảy máu trực tràng, tiêu chảy, hoặc buồn nôn, chướng bụng, đau bụng tăng lên; dùng quá 1 tuần cần khám lại",
+   "nhan": {
+    "set_id": "0a5b2121-928f-8f49-e063-6394a90a8aaf",
+    "ngay": "2026-12-14",
+    "ten": "miralax orange flavor",
+    "hoat_chat": "polyethylene glycol 3350",
+    "duong_dung": "oral",
+    "loai": "human otc drug",
+    "hop_den": "",
+    "chong_chi_dinh": "",
+    "ccd_lon": [],
+    "hang": "Bayer HealthCare LLC.",
+    "nhan_goc": true
+   },
+   "can_cu": [
+    "allergic to polyethylene glycol",
+    "kidney disease",
+    "rectal bleeding",
+    "diarrhea",
+    "longer than 1 week"
    ]
   },
   "pramipexol": {
@@ -6279,6 +6394,36 @@
     "acute or severe bronchial asthma"
    ]
   },
+  "tranexamic acid": {
+   "ten": "tranexamic acid",
+   "ten_khac": [
+    "axit tranexamic",
+    "acid tranexamic"
+   ],
+   "cau": "chống chỉ định khi đang dùng thuốc tránh thai có estrogen, khi đang hoặc từng bị huyết khối kể cả tắc mạch võng mạc, khi có sẵn nguy cơ huyết khối (bệnh van tim, loạn nhịp, tăng đông); ngừng thuốc và khám mắt ngay khi nhìn mờ, đổi thị lực; giảm liều khi suy thận",
+   "nhan": {
+    "set_id": "e5a52dad-e328-48f2-9182-4df46f5572ef",
+    "ngay": "2026-12-18",
+    "ten": "tranexamic acid",
+    "hoat_chat": "tranexamic acid",
+    "duong_dung": "oral",
+    "loai": "human prescription drug",
+    "hop_den": "",
+    "chong_chi_dinh": "f2425654315d2c7a",
+    "ccd_lon": [
+     "huyết khối"
+    ],
+    "hang": "Dr. Reddy's Laboratories Inc.",
+    "nhan_goc": true
+   },
+   "can_cu": [
+    "combined hormonal contracept",
+    "retinal vein or artery occlusion",
+    "hypercoagulopathy",
+    "visual or ocular symptoms",
+    "renal impairment"
+   ]
+  },
   "trazodon": {
    "ten": "trazodon",
    "ten_khac": [
@@ -6305,6 +6450,36 @@
     "orthostatic hypotension",
     "QT interval",
     "priapism"
+   ]
+  },
+  "ulipristal": {
+   "ten": "ulipristal",
+   "ten_khac": [
+    "ulipristal acetat",
+    "ulipristal acetate"
+   ],
+   "cau": "chống chỉ định khi có thai hoặc nghi có thai; không dùng lặp lại trong cùng một chu kỳ kinh; không dùng cùng thuốc cảm ứng CYP3A4 như rifampicin; đau bụng dưới hoặc có thai sau khi uống: tìm thai ngoài tử cung; kinh trễ quá 1 tuần: thử thai",
+   "nhan": {
+    "set_id": "2bf93d23-cddd-4613-9066-5b5fa090404b",
+    "ngay": "2026-07-20",
+    "ten": "ella",
+    "hoat_chat": "ulipristal acetate",
+    "duong_dung": "oral",
+    "loai": "human prescription drug",
+    "hop_den": "",
+    "chong_chi_dinh": "40afad3af6457cf2",
+    "ccd_lon": [
+     "mang thai"
+    ],
+    "hang": "PMI Branded Pharmaceuticals, Inc.",
+    "nhan_goc": true
+   },
+   "can_cu": [
+    "known or suspected pregnancy",
+    "within the same menstrual cycle is not recommended",
+    "rifampin",
+    "ectopic pregnancy",
+    "beyond 1 week"
    ]
   },
   "upadacitinib": {

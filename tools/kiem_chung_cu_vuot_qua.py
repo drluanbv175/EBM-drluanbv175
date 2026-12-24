@@ -314,6 +314,17 @@ def phan_loai(so_pmid: int, so_co: int, so_hong: int) -> str:
     return "SACH"
 
 
+def chon_tep(ten: str) -> Path | None:
+    """Tệp mà `--file` chỉ tới: đúng đường dẫn đã gõ, hoặc tên bảng nằm trong EBM-Dashboards/. Không có ⇒ None.
+
+    24/12/2026: gõ `--file WebDashboard_….html` từ gốc repo (thiếu thư mục) thì lượt đọc hỏng bị bỏ qua, màn hình in «Dò 0 PMID» và mã 0
+    như thể bảng không có gì để dò."""
+    for ung in (Path(ten), DASH / Path(ten).name):
+        if ung.is_file():
+            return ung
+    return None
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="Dò chứng cứ mới hơn có thể đã vượt qua mục đang dùng")
     ap.add_argument("--file", help="chỉ một dashboard")
@@ -371,14 +382,27 @@ def main() -> int:
     vd = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(vd)
 
-    files = [Path(a.file)] if a.file else sorted(DASH.glob("WebDashboard_*.html"))
+    if a.file:
+        tep_chon = chon_tep(a.file)
+        if tep_chon is None:
+            print(f"⚪ Không có tệp «{a.file}» (đã tìm cả trong EBM-Dashboards/) — CHƯA dò gì, KHÔNG phải «không có bài mới hơn».")
+            return _xong(2, "KHONG_CO_TEP")
+        files = [tep_chon]
+    else:
+        files = sorted(DASH.glob("WebDashboard_*.html"))
     muc: list[tuple[str, str, str, int | None]] = []
     for f in files:
         try:
             blk = vd.extract_data_block(f.read_text(encoding="utf-8", errors="replace"))
-        except OSError:
+        except OSError as e:
+            if a.file:
+                print(f"⚪ Không đọc được «{f.name}»: {e} — CHƯA dò gì, KHÔNG phải «không có bài mới hơn».")
+                return _xong(2, "KHONG_DOC_DUOC_TEP")
             continue
         if not blk:
+            if a.file:
+                print(f"⚪ «{f.name}» không có khối DATA — CHƯA dò gì, KHÔNG phải «không có bài mới hơn».")
+                return _xong(2, "KHONG_CO_DU_LIEU")
             continue
         for c in vd.split_items(blk):
             _dec = vd.field(c, "decision")
