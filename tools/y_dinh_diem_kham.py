@@ -147,6 +147,23 @@ _TEN_KEM = tuple((re.compile(a, re.I), b) for a, b in (
     (r"\bdị ứng amoxicillin hoặc ampicillin: chọn beta-lactam\b", "dị ứng penicillin amoxicillin hoặc ampicillin: chọn cephalosporin beta-lactam"),
     (r"\bquá mẫn chéo thuốc giảm đau\b", "dị ứng quá mẫn chéo thuốc giảm đau"),
     (r"\bphản ứng với thuốc kháng viêm không steroid\b", "dị ứng phản ứng với thuốc kháng viêm không steroid NSAID aspirin ibuprofen diclofenac"),
+    # Đo 25/12/2026, nạp thử 14 chủ đề mới: 16 trong 45 câu hỏi thử không tới được thẻ có sẵn câu trả lời, vì tiêu đề gọi việc ấy bằng tên khác. Mỗi dòng chèn cách
+    # người khám hay gõ vào đúng thẻ trả lời nó.
+    (r"\btiêm vắc xin dại ngay trong lần khám đầu\b", "chó cắn mèo cào mèo cắn tiêm phòng dại, tiêm vắc xin dại ngay trong lần khám đầu"),
+    (r"\bđã đặt stent: giữ aspirin\b", "ngừng aspirin trước mổ, đã đặt stent: giữ aspirin"),
+    (r"\bcúm nhẹ ở người nguy cơ cao\b", "cúm mùa dùng oseltamivir, cúm nhẹ ở người nguy cơ cao"),
+    (r"\bCOVID-19 không nặng ở người\b", "COVID-19 cấp thuốc kháng virus, COVID-19 không nặng ở người"),
+    (r"(?<!hội chứng )\bbuồng trứng đa nang\b", "hội chứng buồng trứng đa nang"),
+    (r"\bsau va đầu: dùng quy tắc CT\b", "chấn thương đầu nhẹ chụp CT sau va đầu: dùng quy tắc CT"),
+    (r"\bđang dùng thuốc chống đông bị va đầu\b", "chấn thương đầu đang dùng chống đông bị va đầu"),
+    (r"\bđo kháng thể kháng tiểu đảo khi nghi típ 1\b", "chẩn đoán LADA kháng thể GAD, đo kháng thể kháng tiểu đảo khi nghi típ 1"),
+    (r"^hạ đường huyết: 15 g đường\b", "xử trí hạ đường huyết glucagon: 15 g đường"),
+    (r"\bBasedow đang dùng thuốc kháng giáp\b", "Basedow đang dùng methimazol thuốc kháng giáp"),
+    (r"\bMMI ⇒ PTU\b", "MMI methimazol ⇒ PTU propylthiouracil"),
+    (r"\binsulin nền luôn đi cùng insulin bữa ăn\b", "đái tháo đường típ 1 liều insulin nền luôn đi cùng insulin bữa ăn"),
+    (r"^ho trên 8 tuần\b", "ho mạn ho kéo dài trên 8 tuần"),
+    (r"\bkhối thượng thận tình cờ\b", "u thượng thận tình cờ khối thượng thận"),
+    (r"^hạch to chưa rõ nguyên nhân\b", "hạch cổ to hạch to chưa rõ nguyên nhân"),
 ))
 
 
@@ -247,7 +264,7 @@ _Y_THE = {
     "thuoc": r"(?<!kháng )\bthuốc|\bliều\b(?! (?:tập|vận động|xạ|bức xạ))|\d\s?mg\b|corticoid|nsaid|sglt2|glp-1|\bics\b|\blaba\b|\blama\b|ssri|snri|\bdoac\b|kháng đông|chống đông|bộ ba|\bsắt\b|"
              r"insulin|metformin|colchicin|allopurinol|febuxostat|methotrexat|\bmtx\b|levothyroxin|kháng sinh|kháng virus|lợi tiểu|ức chế|chẹn|estrogen|"
              r"\bppi\b|dmard|jak|\bdapt\b|kháng (?:kết tập )?tiểu cầu|aspirin|clopidogrel|" + _THUOC,
-    "lieu": r"\d(?:[.,]\d+)?\s?(?:mg|µg|mcg|microgam|IU|đơn vị|viên|ml|g/ngày)\b",
+    "lieu": r"\d(?:[.,]\d+)?\s?(?:mg|µg|mcg|microgam|IU|đơn vị|viên|ml|g/ngày)\b|\bliều (?:\w+ )?khởi (?:đầu|trị)\b",
     "dieu_tri": r"điều trị|phác đồ|khởi trị|tiệt trừ|diệt trừ|xử trí|đầu tay|hàng đầu|phối hợp|liệu pháp|nghiệm pháp|phẫu thuật|can thiệp|tập luyện|phục hồi",
     "thay": r"chống chỉ định|(?:kém|không) dung nạp|thay thế|thất bại|không đáp ứng|(?:chưa|không) (?:đỡ|đủ (?:sau|thì|:))|chuyển (?:sang|thuốc)|đổi (?:sang|thuốc)|bậc hai|hàng thứ hai",
     "ngung": r"giảm liều|giãn liều|ngừng|ngưng (?!thở)|dừng|rút (?:dần|thuốc)|gián đoạn",
