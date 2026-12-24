@@ -14,6 +14,7 @@ TOOLS = Path(__file__).resolve().parent
 if str(TOOLS) not in sys.path:
     sys.path.insert(0, str(TOOLS))
 import tra_diem_kham as tdk  # noqa: E402
+import y_dinh_diem_kham as yd  # noqa: E402
 from test_tra_diem_kham_ten_khac_20261224 import DEM, the  # noqa: E402
 
 GAN = "Men gan tăng, viêm gan C, xơ gan ở người lớn khám ngoại trú"
@@ -83,6 +84,31 @@ class DiUngThuoc(unittest.TestCase):
     def test_so_khong_co_the_thi_khong_dung_the_khac_the_cho(self) -> None:
         """Ghi thêm tên cho thẻ KHÔNG được biến câu ngoài phạm vi thành có thẻ."""
         self.assertEqual([], tra("dị ứng paracetamol", [c for c in KHO if c["id"] != "PARA"]))
+
+
+THA = "Tăng huyết áp ngoại trú — chẩn đoán, phân tầng nguy cơ, đích huyết áp, khởi trị"
+THA_DTD = "Tăng huyết áp khó kiểm soát/kháng trị ở người đái tháo đường típ 2 — nhận diện giả kháng trị, tìm nguyên nhân thứ phát"
+KHO_THA = DEM + [
+    the("CHUNG", THA, "ISH 2026 — khởi trị phần lớn người tăng huyết áp bằng viên phối hợp 2 thuốc", "", "consider"),
+    the("DTD_NHA", THA_DTD, "Đo huyết áp tại nhà cho mọi người đái tháo đường có tăng huyết áp; loại trừ giả kháng trị trước khi tăng thuốc"),
+    the("DTD_HAI", THA_DTD, "Tăng huyết áp từ 140/90: bắt đầu hai thuốc hoặc viên phối hợp"),
+]
+
+
+class BangSoanRiengChoMotNhom(unittest.TestCase):
+    def test_hoi_chung_thi_the_cua_bang_chung_dung_dau(self) -> None:
+        """Thẻ của bảng riêng là «Áp dụng» còn thẻ chung chỉ «Cân nhắc», nên thiếu mức trừ là thẻ riêng chiếm chỗ đầu."""
+        self.assertEqual("CHUNG", tra("tăng huyết áp", KHO_THA)[0])
+
+    def test_cau_co_nhac_nhom_ay_thi_the_rieng_van_dung_dau(self) -> None:
+        self.assertEqual("DTD_NHA", tra("tăng huyết áp kháng trị đái tháo đường", KHO_THA)[0])
+        self.assertFalse(yd.bang_nhom_rieng("Tăng huyết áp ở người đái tháo đường típ 2", "tăng huyết áp đái tháo đường"))
+        self.assertTrue(yd.bang_nhom_rieng("Tăng huyết áp ở người đái tháo đường típ 2", "tăng huyết áp"))
+
+    def test_ten_bang_khong_neu_nhom_mang_them_benh_thi_khong_tru(self) -> None:
+        for ten in ("Tăng huyết áp", "Đái tháo đường típ 2", "Đau lưng ở người đi làm", ""):
+            with self.subTest(ten=ten):
+                self.assertFalse(yd.bang_nhom_rieng(ten, "đau lưng"))
 
 
 if __name__ == "__main__":

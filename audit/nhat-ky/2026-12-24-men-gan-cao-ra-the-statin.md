@@ -15,7 +15,9 @@
 
 **Đo lại trên sổ thật.** Bộ vàng 80/80; 280 câu thẻ đầu vẫn 241 câu đúng, 0 câu sai mà không nói. Hỏi đích danh «men gan tăng khi dùng statin», «men gan tăng khi uống thuốc lao» vẫn ra thẻ của thuốc đó.
 
-**Chốt.** `tools/test_tra_diem_kham_men_gan_di_ung_20261224.py`, mười ca; bảy đột biến, mỗi lần bỏ một phần tên thêm vào, đều làm đỏ đúng ca.
+**Lỗi thứ hai, sau khi nạp thêm 597 thẻ (6.111 thẻ).** Hỏi trơ «tăng huyết áp» ra ba thẻ của bảng «Tăng huyết áp khó kiểm soát ở người đái tháo đường», hướng dẫn chung tụt mất. Vì tên bảng có chữ «đái tháo đường», mức trừ «bối cảnh mà câu hỏi không nhắc» lại bị bỏ qua. Nay thẻ của bảng soạn riêng cho một nhóm bị trừ điểm khi câu hỏi không nhắc nhóm ấy (`bang_nhom_rieng`). Câu có nhắc đái tháo đường vẫn ra thẻ của bảng riêng. Sau sửa, 280 câu thẻ đầu giữ 245 câu đúng, 0 câu sai mà không nói; bộ vàng 79/80, câu lệch là «viêm họng liên cầu kháng sinh» vì nhãn ghi «chưa giám sát» trong khi sổ nay đã có thẻ.
+
+**Chốt.** `tools/test_tra_diem_kham_men_gan_di_ung_20261224.py`, mười ba ca; chín đột biến đều làm đỏ đúng ca.
 
 **Đổi kèm theo.** Gõ trơ chữ «ibuprofen» thì thẻ thứ ba nay là thẻ phân loại phản ứng, thay cho thẻ dự phòng đau đầu kiểu căng thẳng.
 
