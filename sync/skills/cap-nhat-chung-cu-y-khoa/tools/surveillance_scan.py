@@ -840,7 +840,9 @@ def summarize_europe_pmc(
 # Nâng 100 → 150 (13/11/2026): bác sĩ duyệt đợt 7 watchlist (+28 chủ đề ⇒ 107 active). Số đo thời lượng: lượt tháng 13/11
 # quét 79 chủ đề trong 20 phút 14 giây (≈ 15 giây/chủ đề) ⇒ 107 ≈ 27 phút, 150 ≈ 38 phút; trường hợp xấu 38 giây/chủ đề
 # (W36–W44) ⇒ 150 ≈ 95 phút — vẫn trong một lượt nền tháng. Trần vẫn chặn watchlist sinh sai cỡ hàng trăm mục.
-TRAN_CHU_DE_ACTIVE = 150
+# Nâng 150 → 180 (24/12/2026): bác sĩ duyệt đợt 9 (+15 chủ đề ⇒ 165 active). Số đo thời lượng: lượt tuần W52 quét 145 chủ đề
+# trong 41 phút 21 giây (≈ 17 giây/chủ đề) ⇒ 165 ≈ 47 phút, 180 ≈ 51 phút; trường hợp xấu 38 giây/chủ đề ⇒ 180 ≈ 114 phút.
+TRAN_CHU_DE_ACTIVE = 180
 
 
 def kiem_tran_chu_de(topics: Sequence[dict[str, str]]) -> None:

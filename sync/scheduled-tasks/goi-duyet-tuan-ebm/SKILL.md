@@ -11,7 +11,7 @@ qua phần A–C dưới đây vì đã làm ở bước 0–2 và 6c của nó.
 
 CHUẨN CHUNG với tác vụ tháng (bác sĩ 23/12/2026: «Các tác vụ tuần và các tác vụ liên quan về cập nhật chứng cứ luôn phải thống nhất với
 tác vụ tháng»): trước phần A dùng Read đọc `sync/scheduled-tasks/CHUAN-CHUNG-CHUNG-CU.md` — phạm vi «tất cả các vấn đề», chủ của từng
-việc, tám điều của một chứng cứ đạt chuẩn, số dùng chung. Tệp này chỉ nói thứ tự bước; lệch nhau thì báo, không tự chọn.
+việc, chín điều của một chứng cứ đạt chuẩn, số dùng chung. Tệp này chỉ nói thứ tự bước; lệch nhau thì báo, không tự chọn.
 
 NỀN TẢNG: CHỈ CHẠY TRÊN MAC — phần B gọi script bash (`*.sh`). Windows: DỪNG ngay, báo «tác vụ này chỉ chạy trên Mac», không tự dịch sang lệnh khác.
 THƯ MỤC LÀM VIỆC (macOS) = "$HOME/Library/CloudStorage/OneDrive-Personal/Claude AI" (repo EBM-drluanbv175). Không thấy ⇒ DỪNG và báo nguyên văn.

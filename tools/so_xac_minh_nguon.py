@@ -470,7 +470,7 @@ def _gop_ban_ghi(goc, cua_toi: dict, tren_dia: dict) -> dict:
     if duong_dia and not duong_toi:
         # Phán quyết DƯƠNG TÍNH trên đĩa thắng phán quyết không dương tính của ta — chép NGUYÊN nhóm (kể cả ngày kiểm),
         # không trộn «ghi_chu_rut=retracted» của người kia với «kiem_rut_luc» của lần kiểm «ok» của ta.
-        _chep_phan_quyet(tren_dia, _TRUONG_PHAN_QUYET_RUT + ("quan_ngai",))
+        _chep_phan_quyet(tren_dia, _TRUONG_PHAN_QUYET_RUT + ("quan_ngai", "quan_ngai_qua"))
     elif duong_dia and duong_toi and any(ra.get(t, _VANG) != tren_dia.get(t, _VANG) for t in _TRUONG_PHAN_QUYET_RUT):
         # Luật 4: cả hai dương tính, nhóm phán quyết lệch nhau (ta đã đổi nhóm) ⇒ một bên thắng CẢ nhóm — không trộn
         # «rut_va_thay» của lần kiểm này với «kiem_rut_luc»/thông báo của lần kiểm kia. Cờ EoC xử lý riêng (dính) ở dưới.
@@ -479,7 +479,7 @@ def _gop_ban_ghi(goc, cua_toi: dict, tren_dia: dict) -> dict:
     if tren_dia.get("da_rut") and not ra.get("da_rut"):
         _chep_phan_quyet(tren_dia, _TRUONG_PHAN_QUYET_RUT)  # lưới cuối: «đã rút» trên đĩa không bao giờ mất
     if _la_eoc(tren_dia) and not _la_eoc(ra):
-        ra["quan_ngai"] = True
+        _chep_phan_quyet({**tren_dia, "quan_ngai": True}, ("quan_ngai", "quan_ngai_qua"))
     return ra
 
 
@@ -915,6 +915,20 @@ def _gan_dau_hieu_thong_bao(bg: dict, info: dict | None) -> None:
     bg["thong_bao_ids"] = sorted({str(x).strip().lower() for x in ids if str(x).strip()})
 
 
+def _dat_quan_ngai(bg: dict, info: dict | None) -> str:
+    """Đặt cờ Expression of Concern (cờ dính). Tín hiệu đến từ BẢN ĐĂNG SONG SONG ở tạp chí khác (24/12/2026,
+    `app/sources/ban_song_song.py`) thì ghi PMID bản đó: chính bản ghi này trên PubMed không mang thông báo nào, không nói rõ
+    thì bác sĩ mở ra sẽ tưởng máy báo sai. Trả câu thêm vào dòng in, rỗng khi thông báo gắn thẳng vào bài."""
+    info = info or {}
+    bg["quan_ngai"] = True
+    bss = info.get("ban_song_song")
+    if info.get("source") != "ban_song_song" or not isinstance(bss, dict):
+        bg.pop("quan_ngai_qua", None)
+        return ""
+    bg["quan_ngai_qua"] = str(bss.get("pmid") or "")
+    return f" [thông báo gắn ở bản đăng song song PMID {bss.get('pmid')}, {bss.get('journal') or 'tạp chí khác'}]"
+
+
 def nguon_da_rut(ten_file: str) -> list[dict]:
     """Nguồn của MỘT dashboard đã được sổ ghi nhận là ĐÃ RÚT / có quan ngại.
 
@@ -970,7 +984,7 @@ def _la_duong_tinh(bg: dict) -> bool:
     return bool(bg.get("da_rut")) or _la_eoc(bg)
 
 
-# Phán quyết hợp lệ của một bản ghi `da_rut` — `quet_ledger_hub` đặt `da_rut` cho cả EoC nên EoC cũng nằm đây.
+# Phán quyết hợp lệ của một bản ghi `da_rut`. EoC nằm đây vì sổ cũ: tới 24/12/2026 `quet_ledger_hub` đặt `da_rut` cho cả EoC.
 TRANG_THAI_PHAN_QUYET_DA_RUT = ("retracted", "expression_of_concern")
 
 
@@ -1012,7 +1026,9 @@ def _ban_ghi_cong(khoa: str, bg: dict) -> dict:
         "tinh_trang": tinh_trang,
         "tieu_de": bg.get("tieu_de") or "",
         "kiem_luc": (bg.get("kiem_rut_luc") or "")[:10],
-        "nguon": bg.get("nguon_xac_minh") or "",
+        "nguon": (bg.get("nguon_xac_minh") or "") + (
+            f"; thông báo gắn ở bản đăng song song PMID {bg['quan_ngai_qua']}"
+            if bg.get("quan_ngai_qua") and tinh_trang == "expression_of_concern" else ""),
         "rut_va_thay": bool(bg.get("rut_va_thay")),
         "thong_bao": bg.get("thong_bao_rut_doi") or "",
         "sua_loi_bi_rut": bool(bg.get("sua_loi_bi_rut")),
@@ -1611,8 +1627,8 @@ def kiem_rut_doi_qua_pmid(muc: dict, cap: list[tuple[str, str]], bay_gio: str) -
             nhan = "ĐÃ RÚT & ĐĂNG LẠI BẢN SỬA" if info.get("retract_and_replace") else "ĐÃ BỊ RÚT"
             print(f"  🔴 {khoa} (PMID {pmid}): {nhan}")
         elif tt == "expression_of_concern":
-            bg["quan_ngai"] = True
-            print(f"  🟠 {khoa} (PMID {pmid}): có Expression of Concern — bác sĩ đọc lại")
+            them = _dat_quan_ngai(bg, info)
+            print(f"  🟠 {khoa} (PMID {pmid}): có Expression of Concern — bác sĩ đọc lại{them}")
         elif tt == "unresolved":
             bg["nghi_ma"] = True
             print(f"  🟠 {khoa} (PMID {pmid}): chuỗi rút bài không lấy được bản ghi (nghi định danh ma) — rà tay")
@@ -1709,8 +1725,8 @@ def kiem_rut_lai_dich_danh(ids: list[str]) -> int:
             elif tt == "expression_of_concern":
                 bg["kiem_rut_luc"] = bay_gio
                 bg["ghi_chu_rut"] = tt
-                bg["quan_ngai"] = True
-                print(f"  🟠 {khoa}: Expression of Concern — đã cập nhật")
+                them = _dat_quan_ngai(bg, info)
+                print(f"  🟠 {khoa}: Expression of Concern — đã cập nhật{them}")
                 thay_doi += 1
             elif tt == "ok" and not bg.get("da_rut"):
                 bg["kiem_rut_luc"] = bay_gio
@@ -1919,8 +1935,8 @@ def lenh_quet(files: list[Path], vong: int) -> int:
                         if (info or {}).get("retract_and_replace") else "ĐÃ BỊ RÚT")
                 print(f"  🔴 {pmid}: {nhan}")
             elif trang_thai == "expression_of_concern":
-                muc[khoa]["quan_ngai"] = True
-                print(f"  🟠 {pmid}: có Expression of Concern — cần bác sĩ đọc lại")
+                them = _dat_quan_ngai(muc[khoa], info)
+                print(f"  🟠 {pmid}: có Expression of Concern — cần bác sĩ đọc lại{them}")
             elif trang_thai == "unresolved":
                 # PubMed không trả bản ghi. Mâu thuẫn với việc đã xác minh tồn tại ở
                 # trên => phải nói ra, không im lặng bỏ qua.
@@ -2282,12 +2298,13 @@ def quet_ledger_hub(vong: int = 1) -> None:
                     bg["ghi_chu_rut"] = tt
                     bg["kiem_rut_luc"] = bay_gio
                     bg["nguon_xac_minh"] = v.get("source") or "chain"
-                    if tt != "ok":
+                    if tt == "retracted":
                         bg["da_rut"] = True
                         if v.get("retract_and_replace"):
                             bg["rut_va_thay"] = True
-                        if tt == "retracted":
-                            _gan_dau_hieu_thong_bao(bg, v)
+                        _gan_dau_hieu_thong_bao(bg, v)
+                    elif tt != "ok":  # EoC CHƯA phải rút: cờ dính «quan ngại», như ba nhánh ghi kia (24/12/2026)
+                        _dat_quan_ngai(bg, v)
                     ghi += 1
         if cap_pm:
             ghi_pm, _chua_pm = kiem_rut_doi_qua_pmid(muc, cap_pm, bay_gio)
@@ -2311,12 +2328,13 @@ def quet_ledger_hub(vong: int = 1) -> None:
                         bg["ghi_chu_rut"] = tt
                         bg["kiem_rut_luc"] = bay_gio
                         bg["nguon_xac_minh"] = "crossref"
-                        if tt != "ok":
+                        if tt == "retracted":
                             bg["da_rut"] = True
                             if v.get("retract_and_replace"):
                                 bg["rut_va_thay"] = True
-                            if tt == "retracted":
-                                _gan_dau_hieu_thong_bao(bg, v)
+                            _gan_dau_hieu_thong_bao(bg, v)
+                        elif tt != "ok":
+                            _dat_quan_ngai(bg, v)
                         ghi += 1
         # các mục đã ghi thành công sẽ bị lọc ở vòng kế nhờ điều kiện còn-hạn
         can_pmid = [p for p in can_pmid

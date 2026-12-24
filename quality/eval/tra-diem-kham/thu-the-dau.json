@@ -10,17 +10,18 @@
   "khoa_1": "55 câu khoá trước khi sửa, đã mở một lần rồi dùng tiếp để sửa",
   "khoa_2": "54 câu khoá trước đợt sửa hai, đã mở một lần rồi dùng tiếp để sửa",
   "khoa_3": "46 câu viết từ thẻ bốc ngẫu nhiên, khoá trước đợt sửa cuối, mở một lần. Kết quả lúc mở là số để báo: 40 đúng ngay, 2 sổ không có và nói rõ, 4 sổ có mà nói chưa có, 0 sai mà không nói (bản trước khi sửa: 25, 1, 13, 7). Đọc lại bằng mắt thấy 3 câu trong 40 câu là đúng oan.",
-  "khoa_4": "32 câu (một câu trùng bộ trước nên tệp ghi 31) soạn cho chín dashboard vừa vào sổ ngày 23/12/2026, khoá trước khi sửa cách nhận tên dashboard dạng câu hỏi, mở một lần. Lúc mở: 24 đúng ngay, 6 sổ có mà nói chưa có, 2 sai mà không nói (bản đang chạy trước khi sửa: 12, 9, 11)."
+  "khoa_4": "32 câu (một câu trùng bộ trước nên tệp ghi 31) soạn cho chín dashboard vừa vào sổ ngày 23/12/2026, khoá trước khi sửa cách nhận tên dashboard dạng câu hỏi, mở một lần. Lúc mở: 24 đúng ngay, 6 sổ có mà nói chưa có, 2 sai mà không nói (bản đang chạy trước khi sửa: 12, 9, 11).",
+  "lac_de": "4 câu dò được ngày 24/12/2026 trên sổ 5.287 thẻ: máy ra thẻ lạc đề mà không nói. Dùng để sửa, nên không phải câu khoá."
  },
  "moc": {
-  "ngay": "2026-12-23",
-  "so_the": 4304,
-  "tong": 280,
-  "dung": 236,
-  "noi_ro_khong_co": 13,
-  "co_ma_noi_chua_co": 31,
+  "ngay": "2026-12-24",
+  "so_the": 5287,
+  "tong": 284,
+  "dung": 246,
+  "noi_ro_khong_co": 12,
+  "co_ma_noi_chua_co": 26,
   "sai_im_lang": 0,
-  "ghi_chu": "Đo sau khi sửa năm câu sai mà không nói, trên sổ 4.304 thẻ. Mọi câu đã được nhìn thấy ít nhất một lần, nên mốc này chỉ để canh công cụ có tụt không."
+  "ghi_chu": "Đo sau khi sửa bốn câu ra thẻ lạc đề mà không nói, trên sổ 5.287 thẻ. Mọi câu đã được nhìn thấy ít nhất một lần, nên mốc này chỉ để canh công cụ có tụt không."
  },
  "sua_nhan": [
   {
@@ -1724,6 +1725,30 @@
    "bo": "khoa_4",
    "dashboard": "(?i)uyết áp|xu thế",
    "the": "(?i)không băng quấn|đồng hồ"
+  },
+  {
+   "q": "ra máu âm đạo bất thường",
+   "bo": "lac_de",
+   "dashboard": "(?i)mãn kinh",
+   "the": "(?i)ra máu"
+  },
+  {
+   "q": "rối loạn cương dương",
+   "bo": "lac_de",
+   "dashboard": "(?i)rối loạn cương dương|nam khoa",
+   "the": "(?i)^[^:]*rối loạn cương"
+  },
+  {
+   "q": "thuốc nam và warfarin",
+   "bo": "lac_de",
+   "dashboard": "(?i)thuốc nam|thảo dược|kháng đông|chống đông",
+   "the": "(?i)(?:thuốc nam|thảo dược|thảo mộc).*(?:warfarin|kháng đông|chống đông)|(?:warfarin|kháng đông|chống đông).*(?:thuốc nam|thảo dược|thảo mộc)"
+  },
+  {
+   "q": "rối loạn ăn uống",
+   "bo": "lac_de",
+   "dashboard": "(?i)rối loạn ăn uống",
+   "the": "(?i)^[^:]*rối loạn ăn uống|chán ăn tâm thần|ăn vô độ"
   }
  ]
 }
