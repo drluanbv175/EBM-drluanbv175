@@ -12,5 +12,5 @@ lý do `KHONG_CO_TEP`, `KHONG_DOC_DUOC_TEP`, `KHONG_CO_DU_LIEU`. Quét cả kho 
 **Kiểm.** `tools/test_vuot_qua_tep_khong_co_20261224.py`: 6 ca đạt; 6/6 đột biến bị bắt, phục hồi thì xanh lại.
 
 **Đi kèm trong cùng lượt.** Chín chủ đề mới có tên gọi và lý do khám, để tra điểm khám và kho Obsidian tìm thấy: `sync/ten-goi-van-de.json`, `sync/ly-do-kham.json`. «Táo bón» nay
-trỏ về bảng táo bón riêng thay vì bảng rối loạn tương tác não–ruột. «Bệnh gamma đơn dòng» tách thành mục chờ, vì bảng giảm tiểu cầu không bàn tới. Sổ nhãn thuốc thêm sáu
+trỏ về bảng táo bón riêng thay vì bảng rối loạn tương tác não–ruột. «Bệnh gamma đơn dòng» tách thành mục chờ, vì bảng giảm tiểu cầu không bàn tới. Sổ nhãn thuốc thêm tám
 thuốc, đều lấy từ nhãn của hãng sản xuất; ba nhãn chọn lần đầu (fluconazol, ulipristal, levonorgestrel) là nhãn của nơi đóng gói lại, ngày mới mà chữ cũ, nên đã thay.

@@ -1865,6 +1865,34 @@
     "ischemic bowel disease"
    ]
   },
+  "eltrombopag": {
+   "ten": "eltrombopag",
+   "ten_khac": [
+    "eltrombopag olamin",
+    "eltrombopag olamine"
+   ],
+   "cau": "cảnh báo đóng khung: tổn thương gan nặng; thử ALT, AST, bilirubin trước khi dùng, mỗi 2 tuần khi chỉnh liều, sau đó mỗi tháng; huyết khối, kể cả tĩnh mạch cửa; uống trước 2 giờ hoặc sau 4 giờ so với sữa, canxi, sắt; thận trọng với rosuvastatin",
+   "nhan": {
+    "set_id": "7714a0ed-34bb-46e6-a0a5-b363908b22c2",
+    "ngay": "2026-12-18",
+    "ten": "promacta",
+    "hoat_chat": "eltrombopag olamine",
+    "duong_dung": "oral",
+    "loai": "human prescription drug",
+    "hop_den": "40c180dd757d26fb",
+    "chong_chi_dinh": "0267b8f766510981",
+    "ccd_lon": [],
+    "hang": "Novartis Pharmaceuticals Corporation",
+    "nhan_goc": true
+   },
+   "can_cu": [
+    "potentially life-threatening hepatotoxicity",
+    "every 2 weeks during the dose adjustment phase",
+    "Portal vein thrombosis",
+    "at least 2 hours before or 4 hours after",
+    "rosuvastatin"
+   ]
+  },
   "empagliflozin": {
    "ten": "empagliflozin",
    "ten_khac": [],
@@ -5482,6 +5510,29 @@
     "propranolol",
     "ischemic bowel disease",
     "within 2 weeks"
+   ]
+  },
+  "romiplostim": {
+   "ten": "romiplostim",
+   "ten_khac": [],
+   "cau": "có thể gây huyết khối: không dùng để đưa tiểu cầu về mức bình thường; có thể làm loạn sản tuỷ tiến triển thành lơ xê mi cấp; ngừng khi sau 4 tuần ở liều cao nhất mà tiểu cầu vẫn không đủ để tránh chảy máu",
+   "nhan": {
+    "set_id": "c45f9a58-37c1-4f76-8e36-97d38c577037",
+    "ngay": "2026-06-23",
+    "ten": "nplate",
+    "hoat_chat": "romiplostim",
+    "duong_dung": "subcutaneous",
+    "loai": "human prescription drug",
+    "hop_den": "",
+    "chong_chi_dinh": "4596a3862c76f69e",
+    "ccd_lon": [],
+    "hang": "Amgen, Inc",
+    "nhan_goc": true
+   },
+   "can_cu": [
+    "do not use Nplate in an attempt to normalize platelet counts",
+    "progression to acute myelogenous leukemia",
+    "after 4 weeks at the highest weekly dose"
    ]
   },
   "romosozumab": {
