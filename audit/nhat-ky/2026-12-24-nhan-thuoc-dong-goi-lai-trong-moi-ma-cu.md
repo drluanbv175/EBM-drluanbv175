@@ -15,6 +15,9 @@ nhãn đóng gói lại.
 **Vá.**
 - `o_an_toan_thuoc.py --nhan-goc`: biệt dược về nhãn cùng số đăng ký, thuốc gốc về nhãn hãng mới nhất. Câu mất căn cứ thì báo để đọc, không lùi về nhãn cũ hơn.
 - `--chot-nhan` từ chối nhãn đóng gói lại; hòm việc nêu tên thuốc còn dùng loại nhãn này; màn hình tra thuốc cảnh báo.
-- 80 thuốc đã đổi mã nhãn, không câu nào đổi chữ. Câu simvastatin chờ bác sĩ.
+- 80 thuốc đã đổi mã nhãn, không câu nào đổi chữ.
+- Câu simvastatin: bác sĩ 24/12/2026 «Duyệt câu simvastatin». Vế «chống chỉ định khi bệnh gan tiến triển, mang thai hoặc có thể mang thai,
+  cho con bú» thay bằng «chống chỉ định khi suy gan cấp, xơ gan mất bù; ngừng khi có thai; không nên cho con bú», theo nhãn NorthStar
+  (0376351b, 16/12/2026), khớp nhãn ZOCOR (8f55d5de, 28/03/2025). Không bảng nào đang chép câu cũ. Cả 234 thuốc nay dùng nhãn hãng.
 
 **Bài học.** Trước khi viết «nhãn hiện hành nêu/chưa nêu…», đọc tên hãng trên nhãn. Ngày mới nhất không phải là bản mới nhất.

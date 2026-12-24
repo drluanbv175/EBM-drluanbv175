@@ -5573,20 +5573,21 @@
   "simvastatin": {
    "ten": "simvastatin",
    "ten_khac": [],
-   "cau": "đau cơ, tiêu cơ vân: chống chỉ định dùng cùng thuốc ức chế mạnh CYP3A4, gemfibrozil, ciclosporin, danazol; chống chỉ định khi bệnh gan tiến triển, mang thai hoặc có thể mang thai, cho con bú; giới hạn liều khi dùng cùng amiodaron, amlodipin, verapamil, diltiazem; tăng men gan",
+   "cau": "đau cơ, tiêu cơ vân: chống chỉ định dùng cùng thuốc ức chế mạnh CYP3A4, gemfibrozil, ciclosporin, danazol; chống chỉ định khi suy gan cấp, xơ gan mất bù; ngừng khi có thai; không nên cho con bú; giới hạn liều khi dùng cùng amiodaron, amlodipin, verapamil, diltiazem; tăng men gan",
    "nhan": {
-    "set_id": "593f0007-9690-4de5-b1e9-59299e587643",
-    "ngay": "2026-08-27",
+    "set_id": "0376351b-f1a0-43e5-a0b4-533072c49f39",
+    "ngay": "2026-12-16",
     "ten": "simvastatin",
     "hoat_chat": "simvastatin",
     "duong_dung": "oral",
     "loai": "human prescription drug",
     "hop_den": "",
-    "chong_chi_dinh": "15c33e98830673d3",
+    "chong_chi_dinh": "19235732d5b7acb9",
     "ccd_lon": [
-     "mang thai",
      "bệnh gan"
-    ]
+    ],
+    "hang": "NorthStar Rx LLC",
+    "nhan_goc": true
    },
    "can_cu": [
     "rhabdomyolysis",
@@ -5597,10 +5598,10 @@
     "amlodipine",
     "verapamil",
     "diltiazem",
-    "Active liver disease",
-    "Women who are pregnant or may become pregnant",
+    "Acute liver failure or decompensated cirrhosis",
+    "when pregnancy is recognized",
     "danazol",
-    "nursing mothers"
+    "Breastfeeding not recommended|breastfeeding is not recommended"
    ]
   },
   "sitagliptin": {
