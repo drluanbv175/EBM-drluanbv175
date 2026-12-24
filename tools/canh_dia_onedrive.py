@@ -290,7 +290,19 @@ def _chay_nhip_that(spawner=None) -> dict:
     else:
         subprocess.Popen(lenh, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                          start_new_session=True, cwd=str(REPO))
-    return {"doi_chieu": da_phong_dc, "obsidian": True}
+    return {"doi_chieu": da_phong_dc, "obsidian": True, "du_phong_endnote": _nhip_du_phong_endnote()}
+
+
+def _nhip_du_phong_endnote() -> bool | str:
+    """Phóng lượt chép dự phòng thư viện EndNote khi tới kỳ (24/12/2026, `tools/endnote_vi_tri.py`). True = đã phóng · False = chưa
+    tới kỳ hoặc máy chưa khai thư viện · chuỗi «lỗi …» = không đo được (hiện trong state, không làm hỏng hai việc trên)."""
+    try:
+        evt = _nap_cong_cu("_evt_nhip_nen", "endnote_vi_tri.py")
+        if not Path(evt.CAU_HINH).is_file():
+            return False
+        return bool(evt.phong_nen()) if evt.do_du_phong()["trang_thai"] in ("toi_ky", "qua_han", "chua_co") else False
+    except Exception as e:  # noqa: BLE001 — nhịp phụ: nói ra, không chặn nhịp chính
+        return f"lỗi {type(e).__name__}: {str(e)[:120]}"
 
 
 # MÁY CHỦ GHI VAULT (12/12/2026, nhóm B — bác sĩ: «Làm cả A đến F»): vault Obsidian nằm trong OneDrive ⇒ nhịp nền CHỈ có hiệu lực trên

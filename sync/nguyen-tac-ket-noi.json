@@ -3,7 +3,7 @@
   "mo_ta": "Sổ GẮN CHỐT của 12 nguyên tắc chuẩn mực cho kết nối ngoài (EndNote · Obsidian). CHỮ của nguyên tắc nằm ở .claude/rules/chung-cu-chi-tiet.md §6.6 (đó là phần bác sĩ duyệt và khoá — KNT-07); tệp này chỉ nói mỗi ô «nguyên tắc × kết nối» được chốt nào gác. `python3 tools/nguyen_tac_ket_noi.py` ĐỎ khi chốt không tồn tại/bị skip, khi nguyên tắc ở §6.6 thiếu trong sổ (hay ngược lại), khi ô trống, hoặc khi ô khai CHƯA ĐẠT mà điều kiện thiếu đã được lấp (khẳng định cũ). Bác sĩ giao 02/12/2026: «Hãy xây dựng nguyên tắc chuẩn mực cho các kết nối Endnote,Obsidian ,đảm bảo sự tự động tốt nhất và tuân theo các nguyên tắc của hệ thống».",
   "ket_noi": {
     "endnote": {
-      "ten": "EndNote — thư viện tham khảo của bác sĩ (OneDrive/EndNote)",
+      "ten": "EndNote — thư viện tham khảo của bác sĩ (ngoài thư mục đồng bộ; OneDrive/EndNote giữ bản dự phòng)",
       "huong": "hệ → thư viện, GHI CÓ CỔNG (chạy khô mặc định); đọc ngược chỉ để đo trạng thái",
       "tran_tu_dong": "phần GHI cần macOS + ứng dụng EndNote đang mở + người có mặt; máy chuẩn bị mọi thứ, canh, xếp việc 🛎 cho phiên Claude có người"
     },
@@ -115,7 +115,9 @@
         "tools/test_endnote_loai_tru_thung_rac_20261018.py::test_su_co_18_10_khong_nhap_lai_doi_bac_si_da_loai_bai_khac_van_nap",
         "tools/test_endnote_giao_dich_treo_20261103.py::test_sao_luu_giua_giao_dich_cuon_lai_ve_trang_thai_da_commit", "tools/test_dien_pmid_endnote_20261203.py::test_ma_wos_khong_bao_gio_bi_ghi_de_ke_ca_khi_ap_dung", "tools/test_dien_pmid_endnote_20261203.py::test_sao_luu_hong_thi_khong_ghi_gi", "tools/test_mo_nhanh_moi_ho_so_20261203.py::test_cam_bien_mot_luot_dong_ket_noi_va_mo_che_do_chi_doc", "tools/test_ket_noi_n1_n6_20261205.py::test_giac_quan_dong_nhom_va_rw_duong_tinh",
         "tools/test_endnote_trung_lap_20261213.py::test_khong_co_lenh_ghi_hay_applescript_trong_dong_thi_hanh",
-        "tools/test_endnote_trung_lap_20261213.py::test_do_tren_sdb_gia_chi_doc_va_khong_do_duoc"
+        "tools/test_endnote_trung_lap_20261213.py::test_do_tren_sdb_gia_chi_doc_va_khong_do_duoc",
+        "tools/test_endnote_vi_tri_20261224.py::test_chuyen_giu_du_du_lieu_va_moi_khoa_cau_hinh",
+        "tools/test_endnote_vi_tri_20261224.py::test_du_phong_chi_chep_phan_doi_khong_xoa_va_theo_chu_ky"
       ]},
       "obsidian": {"chot": [
         "tools/test_xuat_obsidian_20261201.py::test_sua_tay_duoc_sao_luu_roi_moi_ghi_de",
@@ -145,7 +147,8 @@
         "tools/test_endnote_cho_ranh_20261215.py::test_nhap_cong_nem_thi_khong_gui_import",
         "tools/test_endnote_cho_ranh_20261215.py::test_moi_lenh_ghi_qua_cong_ngay_truoc_lenh_ghi",
         "tools/test_endnote_cho_ranh_20261215.py::test_qua_tran_bo_luot_khong_ghi",
-        "tools/test_endnote_cho_ranh_20261215.py::test_khong_do_duoc_keo_dai_toi_tran"
+        "tools/test_endnote_cho_ranh_20261215.py::test_khong_do_duoc_keo_dai_toi_tran",
+        "tools/test_endnote_vi_tri_20261224.py::test_du_phong_dung_khi_endnote_ban_hoac_so_bai_tut"
       ]},
       "obsidian": {"chot": [
         "tools/test_xuat_obsidian_20261201.py::test_chay_thu_khong_ghi_vault",
@@ -177,7 +180,8 @@
         "BH165",
         "tools/test_cap_nhat_thang_thu_muc_endnote_20261112.py::test_khai_lich_va_quyen_nhat_quan",
         "tools/test_dong_bo_ba_noi_vault_20261202.py::test_pham_vi_ghi_co_lenh_ghi_that_moi_phong_chay_kho_thi_khong",
-        "tools/test_endnote_anh_chup_20261213.py::test_noi_day_tha_khoa_goi_ca_hai_lenh_phong"
+        "tools/test_endnote_anh_chup_20261213.py::test_noi_day_tha_khoa_goi_ca_hai_lenh_phong",
+        "tools/test_endnote_vi_tri_20261224.py::test_nhip_nen_phong_du_phong_khi_toi_ky_va_noi_ra_khi_hong"
       ], "ghi_chu": "bước ⑧ của xuat_goi_cap_nhat.py + tác vụ tháng cap-nhat-thang-ebm; bước GHI chỉ phiên có người (KN-08)"},
       "obsidian": {"chot": [
         "tools/test_xuat_obsidian_20261201.py::test_buoc_10_phong_nen_khi_binh_thuong_va_khong_doi_rc_final",
@@ -222,7 +226,8 @@
         "BH190",
         "tools/test_endnote_hop_thoai_chi_doc_20261215.py::test_hop_thoai_mo_la_ket_ghi_kem_nguyen_nhan_va_cach_chua",
         "tools/test_endnote_hop_thoai_chi_doc_20261215.py::test_khong_do_duoc_hop_thoai_khi_endnote_chay_khong_bao_gio_la_khong_ket",
-        "tools/test_endnote_hop_thoai_chi_doc_20261215.py::test_suc_khoe_va_hom_viec_bao_nguyen_nhan_uu_tien_0"
+        "tools/test_endnote_hop_thoai_chi_doc_20261215.py::test_suc_khoe_va_hom_viec_bao_nguyen_nhan_uu_tien_0",
+        "tools/test_endnote_vi_tri_20261224.py::test_suc_khoe_bao_moi_thu_muc_dong_bo_khong_rieng_icloud"
       ]},
       "obsidian": {"chot": [
         "tools/test_obsidian_giac_quan_hom_viec_20261201.py::test_chua_bat_obsidian_khong_dong_nao_va_khong_phai_giac_quan_chet",
@@ -249,7 +254,8 @@
         "tools/test_hoan_thien_sau_ag_20261213.py::test_do_deu_nhip_deu_la_xanh",
         "tools/test_hoan_thien_sau_ag_20261213.py::test_do_deu_khoang_ho_qua_han_va_loi_la_vang",
         "tools/test_hoan_thien_sau_ag_20261213.py::test_do_deu_tinh_ca_khoang_tu_luot_cuoi_toi_hien_tai",
-        "tools/test_hoan_thien_sau_ag_20261213.py::test_main_ghi_lich_su_nhip_vao_state"
+        "tools/test_hoan_thien_sau_ag_20261213.py::test_main_ghi_lich_su_nhip_vao_state",
+        "tools/test_endnote_vi_tri_20261224.py::test_do_du_phong_qua_han_va_hong_bien_nhan"
       ], "ghi_chu": "độ tươi của EndNote theo sự kiện (bước ⑧ sau mỗi bộ năm) + phiếu tháng canh chủ đề thiếu bản nối tiếp; hạn đo được là giao dịch ghi treo · Đồng bộ ba nơi theo SỰ KIỆN (02/12/2026): nhả khoá ghi EndNote THẬT sau ≥ 1 lệnh ghi (`khoa_ghi_endnote._tha_khoa` — chỗ mọi đường ghi cùng đi qua) ⇒ `doi_chieu_ba_noi.py --phong-nen` (chỉ ĐỌC EndNote) ⇒ ảnh chụp có nội dung mới ⇒ làm mới vault (trang «Đồng bộ ba nơi» + `dong_bo_endnote` của hồ sơ nguồn); lượt làm mới vault thấy ảnh chụp thiếu/cũ ≥ 6 giờ/lệch dữ liệu nguồn ⇒ phóng đo lại. Hạn tươi ảnh chụp = 6 giờ (HAN_ANH_CHUP_GIO). CÒN HỞ NÓI THẬT: sửa TAY trong EndNote (không qua hệ) chỉ được bắt ở lần kích hoạt kế tiếp (đầu phiên/lượt làm mới vault). · NHỊP NỀN THEO THỜI GIAN (09/12/2026): agent launchd 5 phút sẵn có (`tools/canh_dia_onedrive.py`) mỗi `chu_ky_phut` (mặc định 30), khi đĩa 🟢, gọi `doi_chieu_ba_noi.can_phong_lai` (so vân tay ~0,01 giây; bắt cả sửa TAY trong EndNote/dashboard) ⇒ `phong_nen()` và `xuat_obsidian.py --phong-nen` (tự so vân tay); chỉ đọc EndNote, 0 token. TẮT mặc định — bật là cài đặt lịch nền (TQ-09): `sync/nhip-nen-ket-noi.json` `\"bat\": true` + lời duyệt nguyên văn; khi còn tắt thì khe «CÒN HỞ» ở trên vẫn đúng."},
       "obsidian": {
         "chot": [

@@ -7972,6 +7972,74 @@ def bh196_bang_chung_cu_doc_phai_hieu():
     return True, "7 loại câu sai/trống đều bị bắt · bảng lành im · bộ năm dừng mã 3 trước khi sinh tệp"
 
 
+def bh206_endnote_ngoai_thu_muc_dong_bo():
+    """24/12 — bác sĩ: «Vấn đề kết nối Endnote vẫn cha hoàn thiện,vẫn bị lỗi;Hãy giải quyết triệt để vấn đề này». Nhật ký hệ thống cho thấy OneDrive tải
+    `sdb.nal` lên rồi chép đè ngược xuống giữa giao dịch nhập ⇒ «Database error», 0/17 bài vào. Kiểm HÀNH VI trên thư viện giả: thư viện trong OneDrive
+    ⇒ đo ra và từ chối khai; chuyển ra ngoài không mất tệp, không mất khoá cấu hình, không xoá bản cũ; EndNote đang ghi hoặc số bài tụt ⇒ không chép đè
+    bản dự phòng."""
+    import json as _j
+    import os as _os
+    import sqlite3 as _sq
+    import tempfile as _t
+    import time as _tg
+    v = _nap(REPO / "tools/endnote_vi_tri.py", "_bh206_v")
+    sk = _nap(REPO / "tools/endnote_suc_khoe.py", "_bh206_sk")
+    nec = _nap(REPO / "tools/nap_endnote_chu_de.py", "_bh206_nec")
+
+    def csdl(tep, so):
+        kn = _sq.connect(tep)
+        kn.execute("CREATE TABLE IF NOT EXISTS refs(id INTEGER PRIMARY KEY, trash_state INTEGER DEFAULT 0)")
+        kn.execute("CREATE TABLE IF NOT EXISTS file_res(refs_id INTEGER)")
+        kn.execute("DELETE FROM refs")
+        kn.executemany("INSERT INTO refs(trash_state) VALUES (?)", [(0,)] * so)
+        kn.commit()
+        kn.close()
+        _os.utime(tep, (_tg.time() - 600,) * 2)
+    with _t.TemporaryDirectory() as tam:
+        goc = Path(tam).resolve()
+        od = goc / "Library" / "CloudStorage" / "OneDrive-Thu" / "EndNote"
+        (od / "T.Data" / "sdb").mkdir(parents=True)
+        (od / "T.enl").write_bytes(b"enl")
+        csdl(od / "T.Data" / "sdb" / "sdb.eni", 20)
+        ch = goc / "ch.json"
+        ch.write_text(_j.dumps({"thu_vien": str(od / "T.enl"), "nhom_theo_chu_de": {"a": "A"}}), encoding="utf-8")
+        try:
+            nec.ghi_cau_hinh(str(od / "T.enl"), "EndNote 2025", tep=ch)
+            return False, "khai được thư viện đang dùng nằm trong OneDrive"
+        except ValueError:
+            pass
+
+        def chuyen(mo):
+            return v.chuyen(goc / "Ngoai", cau_hinh=ch, sk=sk, dang_chay=lambda: mo, in_ra=lambda *_: None)
+        try:
+            chuyen(True)
+            return False, "chuyển thư viện khi EndNote đang mở"
+        except v.TuChoi:
+            pass
+        kq = chuyen(False)
+        moi, dp = Path(kq["thu_vien"]), od / "DU-PHONG"
+        c = _j.loads(ch.read_text(encoding="utf-8"))
+        if sk.vi_tri_dong_bo(moi) or c["thu_vien"] != str(moi) or c.get("nhom_theo_chu_de") != {"a": "A"} or not (dp / "T.enl").is_file():
+            return False, "chuyển xong mà mất khoá cấu hình, mất bản cũ hoặc thư viện vẫn trong thư mục đồng bộ"
+        csdl(sk.sdb(moi), 21)
+        sk.tep_nhat_ky(moi).write_bytes(b"x")
+        if v.du_phong(cau_hinh=ch, sk=sk, ap_dung=True)["lam"]:
+            return False, "chép dự phòng khi EndNote đang giữ giao dịch ghi"
+        sk.tep_nhat_ky(moi).unlink()
+        if not v.du_phong(cau_hinh=ch, sk=sk, ap_dung=True)["lam"] or v.so_ban_ghi(dp / "T.enl", sk) != 21:
+            return False, "bản dự phòng không theo kịp thư viện"
+        csdl(sk.sdb(moi), 3)
+        try:
+            v.du_phong(cau_hinh=ch, sk=sk, ap_dung=True)
+            return False, "số bài tụt từ 21 còn 3 mà vẫn chép đè bản dự phòng"
+        except v.TuChoi:
+            pass
+    if "endnote_vi_tri.py" not in (REPO / "tools/tu_sua_chua.py").read_text(encoding="utf-8") or not callable(
+            getattr(_nap(REPO / "tools/canh_dia_onedrive.py", "_bh206_cd"), "_nhip_du_phong_endnote", None)):
+        return False, "bản dự phòng không có đường tự chạy"
+    return True, "từ chối thư viện trong OneDrive · chuyển không mất gì · dự phòng dừng khi EndNote bận hoặc số bài tụt · có đường tự chạy"
+
+
 def bh205_luot_dieu_phoi_chung_cu():
     """24/12 — bác sĩ «Duyệt đợt 1 và 2» của phương án agent: máy giao việc cho tối đa ba agent, bác sĩ chỉ đọc gói cuối. Không có người đứng giữa nên
     mọi chốt phải là máy. Kiểm HÀNH VI: hiến chương lệch lời duyệt ⇒ đỏ; câu có số không nằm trong đoạn trích, hoặc gói mang trường quyết định ⇒ bị
@@ -13875,6 +13943,8 @@ BAI_HOC = [
     ("BH196", "23/12", "Bảng chứng cứ đọc phải HIỂU: nhãn «[CẦN …]» thay chỗ kết quả, câu «trên 1.000 người» ngược thêm/bớt, trỏ mục không có, mất hàng «Lợi ích/Tác hại» vì sai tên ô ⇒ bộ năm dừng mã 3 trước khi sinh tệp (rà 183 bảng 23/12)", bh196_bang_chung_cu_doc_phai_hieu),
     ("BH205", "24/12", "Lượt điều phối chứng cứ (bác sĩ «Duyệt đợt 1 và 2»): hiến chương lệch lời duyệt ⇒ đỏ; số, đoạn trích sai và trường quyết định bị chặn; "
      "người chấm bỏ sót câu sai cài sẵn ⇒ lượt không được tính; chỉ chạy đúng hai kỳ thử", bh205_luot_dieu_phoi_chung_cu),
+    ("BH206", "24/12", "Thư viện EndNote đang dùng nằm trong OneDrive thì OneDrive chép đè nhật ký giao dịch giữa lúc nhập («Database error», 0/17 bài vào): "
+     "thư viện phải ở ngoài thư mục đồng bộ, đám mây giữ bản dự phòng một chiều, tự chép mỗi 12 giờ, dừng khi EndNote bận hoặc số bài tụt", bh206_endnote_ngoai_thu_muc_dong_bo),
     ("BH204", "23/12", "Cùng một nghiên cứu mà các bảng khác chủ đề ghi khác mức hoặc khác quyết định (46 nghiên cứu ngày 23/12), mục còn dẫn hướng dẫn cũ, "
      "bản hướng dẫn mới trên PubMed: máy tự dò mỗi phiên, bộ năm và hòm việc đều nói; chỉ báo, không đổi mức hay quyết định", bh204_cung_nghien_cuu_nhieu_bang),
     ("BH201", "23/12", "Thay chữ hàng loạt chỉ nhìn chữ làm sai nghĩa 90 ô trên 35 bảng mà mọi cổng vẫn xanh: rơi «không», đổi số, đảo chiều, «GLP-1 RA» "

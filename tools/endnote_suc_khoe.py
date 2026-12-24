@@ -815,9 +815,15 @@ def tinh_trang(thu_vien: Path | None = None) -> dict:
     if kq["tep_chua_tai"]:
         kq["canh_bao"].append(f"{kq['tep_chua_tai']} tệp của thư viện chỉ còn trên mây — Finder: chuột phải thư mục EndNote → "
                               "«Always Keep on This Device»")
-    if kq["dong_bo"] == "iCloud":
-        kq["canh_bao"].append("thư viện nằm trong iCloud Drive — bác sĩ đã chọn OneDrive (19/10/2026); kiểm lại "
-                              "`~/.ebm-endnote.json`")
+    if kq["dong_bo"]:
+        # 24/12/2026 (BH206): nhật ký hệ thống cho thấy dịch vụ đồng bộ chép đè `sdb.nal` giữa giao dịch nhập ⇒ «Database error».
+        kq["canh_bao"].append(f"thư viện đang dùng nằm trong {kq['dong_bo']} — nguyên nhân của lỗi «Database error» khi nhập; "
+                              "đưa ra ngoài, giữ bản dự phòng: `python3 tools/endnote_vi_tri.py chuyen`")
+    kq["du_phong"] = _du_phong(thu_vien)
+    if kq["du_phong"].get("trang_thai") in ("qua_han", "chua_co", "khong_do_duoc"):
+        dp = kq["du_phong"]
+        kq["canh_bao"].append("bản dự phòng EndNote " + (f"đã cũ {dp['gio']:.0f} giờ" if dp["trang_thai"] == "qua_han" else
+                              f"chưa đo được hoặc chưa có ({dp.get('ly_do')})") + " — `python3 tools/endnote_vi_tri.py du-phong --ap-dung`")
     try:
         # Khoá RIÊNG (không vào `canh_bao`): treo là 🔴 — hòm việc và `main` đọc khoá này; mở ngắn (EndNote đang ghi) không báo.
         kq["giao_dich_mo"] = giao_dich_treo(thu_vien)
@@ -849,6 +855,20 @@ def tinh_trang(thu_vien: Path | None = None) -> dict:
         kq["canh_bao"].append(f"không đọc được hàng chờ đưa vào nhóm: {type(e).__name__}")
     kq["ket_ghi"] = danh_gia_ket_ghi()
     return kq
+
+
+def _du_phong(thu_vien: Path) -> dict:
+    """Tình trạng bản dự phòng của thư viện ĐANG KHAI (`tools/endnote_vi_tri.py`). Thư viện khác ⇒ `khong_ap_dung`; hỏng ⇒
+    `khong_do_duoc`, không bao giờ coi là «đã có dự phòng»."""
+    if thu_vien != thu_vien_cau_hinh():
+        return {"trang_thai": "khong_ap_dung", "ly_do": "không phải thư viện đang khai"}
+    try:
+        sp = importlib.util.spec_from_file_location("_evt_sk", Path(__file__).resolve().parent / "endnote_vi_tri.py")
+        m = importlib.util.module_from_spec(sp)
+        sp.loader.exec_module(m)
+        return m.do_du_phong(cau_hinh=CAU_HINH)
+    except Exception as e:  # noqa: BLE001 — cảm biến hỏng phải hiện ra (KN-06)
+        return {"trang_thai": "khong_do_duoc", "ly_do": f"{type(e).__name__}: {str(e)[:100]}"}
 
 
 def danh_gia_ket_ghi(danh_gia=None) -> dict:
