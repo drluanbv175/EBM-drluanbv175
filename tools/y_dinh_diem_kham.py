@@ -138,6 +138,13 @@ _TEN_KEM = tuple((re.compile(a, re.I), b) for a, b in (
     (r"\bPrEP\b", "PrEP trước phơi nhiễm"),
     # Tỉ số hai huyết áp để tìm hẹp động mạch chân không phải thẻ về ĐO HUYẾT ÁP: «đo huyết áp tại nhà để chẩn đoán» từng ra thẻ này đầu tiên.
     (r"\b(?:(?:chỉ|tỉ|tỷ) số )?huyết áp (?:tâm thu )?cổ chân(?: ?[–/-] ?| trên | và | )cánh tay\b", "ABI cổ chân cánh tay"),
+    # Đo 24/12/2026, sau khi nạp mười chủ đề vào sổ thật: «men gan cao» ra thẻ statin rồi thẻ thuốc lao, vì thẻ tìm nguyên nhân viết «men gan bất thường»; các câu dị
+    # ứng dưới đây bị báo «sổ không có» dù thẻ có sẵn. Amoxicillin, ampicillin là penicillin; thuốc thay thế trong bảng phản ứng chéo của Bộ Y tế là cephalosporin.
+    # Thẻ ấy áp dụng cho cả người có lẫn không có triệu chứng, nên ghi đủ hai nhóm để câu nào cũng tới được.
+    (r"\bmen gan bất thường lần đầu\b", "men gan cao tăng men gan bất thường chưa rõ nguyên nhân có hoặc không triệu chứng lần đầu"),
+    (r"\bdị ứng amoxicillin hoặc ampicillin: chọn beta-lactam\b", "dị ứng penicillin amoxicillin hoặc ampicillin: chọn cephalosporin beta-lactam"),
+    (r"\bquá mẫn chéo thuốc giảm đau\b", "dị ứng quá mẫn chéo thuốc giảm đau"),
+    (r"\bphản ứng với thuốc kháng viêm không steroid\b", "dị ứng phản ứng với thuốc kháng viêm không steroid NSAID aspirin ibuprofen diclofenac"),
 ))
 
 
@@ -609,6 +616,16 @@ def rieng_tre_em(the: dict) -> bool:
 # KHÔNG trừ: trừ cả nó thì câu «suy tim … điều trị nền» ra ivabradine (24/12/2026, đo khi thử nạp 42 bảng tiên lượng vào sổ).
 PHAT_BANG_TIEN_LUONG = 0.4
 PHAT_KHONG_NEU_THUOC = 0.4
+# Bảng soạn riêng cho người mang thêm một bệnh («Tăng huyết áp khó kiểm soát ở người đái tháo đường») mà câu hỏi không nhắc bệnh ấy: thẻ của bảng chung đứng trước.
+# Đo 24/12/2026 sau khi nạp 13 chủ đề: hỏi trơ «tăng huyết áp» ra ba thẻ của người đái tháo đường, thẻ hướng dẫn chung tụt mất.
+PHAT_BANG_NHOM_RIENG = 0.4
+_RE_CHO_NHOM = re.compile(r"\b(?:ở|cho) (?:người|bệnh nhân) (.+)$", re.I)
+
+
+def bang_nhom_rieng(dau_ten: str, cau_hoi: str) -> bool:
+    """Phần đầu tên bảng có nêu «ở người …» một bối cảnh trong `_BOI_CANH` mà câu hỏi không nhắc không."""
+    m = _RE_CHO_NHOM.search(dau_ten or "")
+    return bool(m) and any(b.search(m.group(1)) and not b.search(cau_hoi) for b in _BOI_CANH)
 _RE_TEN_TIEN_LUONG = re.compile(r"^\s*tiên lượng\b", re.I)
 _RE_HOI_TIEN_LUONG = re.compile(r"tiên lượng|nguy cơ|dự báo|tiến triển|diễn biến|biến chứng|tử vong|sống (?:được )?(?:bao lâu|mấy)|có (?:khỏi|chữa khỏi)|khỏi (?:hẳn|được)|tái phát (?:không|bao nhiêu)|"
                                 r"tien luong|nguy co|du bao|tien trien|dien bien|bien chung|tu vong|song (?:duoc )?(?:bao lau|may)|co (?:khoi|chua khoi)|khoi (?:han|duoc)", re.I)
@@ -775,6 +792,7 @@ def xep(cau_hoi: str, cards: list[dict], ung_vien: list[int], giu_het: bool = Fa
             # Hỏi «bao lâu một lần»: thẻ có ghi nhịp đứng trước. Hỏi về một nhóm người bệnh: thẻ viết CHO nhóm ấy (có ở tiêu đề) đứng trước thẻ chỉ nhắc nhóm trong khuyến cáo.
             diem += (0.35 if hoi_nhip and _RE_NHIP.search("%s %s" % (tieu_de, c.get("recommendation") or "")) else 0.0) + (0.35 if hoi_han and _RE_HAN.search(tieu_de) else 0.0) + 0.3 * sum(bool(m.search(tieu_de)) for m in pt["nhom"]) + 0.3 * _nhac_tuoi(tieu_de, pt["tuoi"])
             diem -= PHAT_BANG_TIEN_LUONG * (not hoi_tl and c.get("decision") != "apply" and tu_bang_tien_luong(c))
+            diem -= PHAT_BANG_NHOM_RIENG * bang_nhom_rieng(dau_ten, cau_hoi)
             # Câu gọi đích danh một thuốc: tên bảng hay một câu cuối khuyến cáo có nhắc thuốc ấy chưa làm nên thẻ về nó («béo phì dùng semaglutide»).
             diem -= PHAT_KHONG_NEU_THUOC * (bool(ten_thuoc) and not ten_thuoc & td)
             diem -= 0.5 * (hoi_dich and bool(_RE_KHONG_DAT_DICH.search(tieu_de)))
