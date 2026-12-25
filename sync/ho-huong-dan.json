@@ -1646,6 +1646,60 @@
    ],
    "truy_van": "\"American Cancer Society\"[ti] AND \"early detection of prostate cancer\"[ti]",
    "mau_tieu_de": "American Cancer Society guideline.*prostate cancer"
+  },
+  {
+   "ma": "ats-ers-ho-hap-ky",
+   "ten": "ATS/ERS — chuẩn kỹ thuật đo hô hấp ký",
+   "ban": [
+    {
+     "nam": 2005,
+     "pmid": [
+      "16055882"
+     ]
+    },
+    {
+     "nam": 2019,
+     "pmid": [
+      "31613151"
+     ]
+    }
+   ],
+   "truy_van": "(standardization[ti] OR standardisation[ti]) AND spirometry[ti]",
+   "mau_tieu_de": "standardi[sz]ation of spirometry"
+  },
+  {
+   "ma": "ers-ats-doc-chuc-nang-ho-hap",
+   "ten": "ERS/ATS — chuẩn đọc kết quả đo chức năng hô hấp",
+   "ban": [
+    {
+     "nam": 2005,
+     "pmid": [
+      "16264058"
+     ]
+    },
+    {
+     "nam": 2022,
+     "pmid": [
+      "34949706"
+     ]
+    }
+   ],
+   "truy_van": "(\"interpretive strategies\"[ti] OR \"interpretative strategies\"[ti]) AND \"lung function\"[ti]",
+   "mau_tieu_de": "interpret(ive|ative) strategies.*lung function"
+  },
+  {
+   "ma": "ers-chan-doan-hen",
+   "ten": "ERS — chẩn đoán hen ở người lớn",
+   "ban": [
+    {
+     "nam": 2022,
+     "pmid": [
+      "35169025"
+     ]
+    }
+   ],
+   "truy_van": "\"European Respiratory Society\"[ti] AND diagnosis[ti] AND asthma[ti] AND adults[ti]",
+   "mau_tieu_de": "European Respiratory Society guidelines?.*diagnosis of asthma in adults"
   }
  ]
 }
