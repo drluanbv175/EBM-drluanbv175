@@ -26,6 +26,11 @@ không giám sát (bản tin gộp). Bài bác sĩ đã loại khỏi EndNote (`
 CHỈ ĐỌC dashboard, manifest vault và ảnh chụp `state/doi-chieu-ba-noi.json`; không mạng, không ghi EndNote, không đổi `decision`/`gradeLevel`,
 không sửa watchlist. Chỉ ghi `state/so-do-phu-van-de.json` và `EBM-Dashboards/derivatives/SO-DO-PHU-VAN-DE.md`.
 
+RÀ ĐỊNH KỲ TỪNG THƯ MỤC ENDNOTE (25/12/2026). Bác sĩ: «- **Tình trạng cập nhật:** ⚪ Chưa được rà soát định kỳ hãy đưa vào tác vụ tháng để không tất
+cả các vấn đề luôn được cập nhật định kỳ». Phiếu tháng lập một lần đầu tháng nên thư mục tạo sau đó mang nhãn ấy tới kỳ sau. Lượt có ghi (tuần và
+tháng) nay đo lại phiếu khi còn thư mục chưa có trong phiếu, khi có lượt quét mới hơn phiếu, hoặc khi phiếu quá sáu ngày
+(`cap_nhat_thang_thu_muc_endnote.do_lai_phieu`: ghi đè phiếu đang có, không lập phiếu tháng khác), rồi nêu tên thư mục còn sót nếu có.
+
 Dùng:  python3 tools/doi_chieu_ba_noi.py --ghi          # lượt tuần và lượt tháng: đối chiếu xong tự lập sổ này
        python3 tools/so_do_phu_van_de.py [--ghi] [--json]  # chạy riêng, đọc ảnh chụp ba nơi hiện có
 Mã thoát khi chạy riêng: 0 mọi vấn đề đủ · 1 còn vấn đề thiếu · 2 không đo được. Cần bác sĩ kiểm chứng.
@@ -243,6 +248,46 @@ def chi_co_o_endnote(dash_dir: Path) -> dict:
     return {"do_duoc": False, "ly_do": "chưa có phiếu tháng nào", "thu_muc": []}
 
 
+def ra_dinh_ky(goc: Path, CN) -> dict:
+    """Mọi thư mục EndNote có bài đã có trong phiếu rà định kỳ chưa. Cây lấy từ ảnh chụp mà vault dùng, nên số này đúng bằng nhãn bác sĩ thấy."""
+    cu = CN.phieu_moi_nhat(goc / "EBM-Dashboards")
+    if cu is None:
+        return {"do_duoc": False, "ly_do": "chưa có phiếu tháng nào đọc được thư viện EndNote"}
+    d = cu[1]
+    tm = [t for t in d.get("thu_muc") or [] if isinstance(t, dict)]
+    try:
+        cay = json.loads((goc / "state" / "endnote-cay-chuyen-khoa.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        cay = None
+    chua = CN.thu_muc_chua_vao(cay, d)
+    return {"do_duoc": chua is not None, "ly_do": "" if chua is not None else "không đọc được ảnh chụp cây thư mục EndNote", "phieu": cu[0].name,
+            "sinh_luc": d.get("sinh_luc"), "so_thu_muc": len(tm), "chua_vao": chua or [],
+            "cho_quet": sorted({str(c.get("watchlist")) for t in tm for c in t.get("cho_quet") or [] if isinstance(c, dict)})}
+
+
+def con_so_khuyen_cao(goc: Path, X, da_doc: dict) -> dict:
+    """Số khuyến cáo «Áp dụng» có con số, đã đối chiếu tới đâu (`con_so_khuyen_cao.do`); hỏng hay vắng sổ ⇒ {"ly_do": …}, sổ độ phủ vẫn lập."""
+    try:
+        cs = _nap("con_so_khuyen_cao", "con_so_khuyen_cao.py")
+        so = cs.doc_so(goc)
+        if so is None:
+            return {"ly_do": "không đọc được EBM-Dashboards/%s" % cs.TEN_SO}
+        return cs.do([(X.slug_chu_de(t), d.get("items") or []) for t, (_sha, d, _loi) in sorted(da_doc.items()) if d], so)
+    except Exception as e:  # noqa: BLE001
+        return {"ly_do": "%s: %s" % (type(e).__name__, str(e)[:160])}
+
+
+def dong_ra_dinh_ky(r: dict) -> list[str]:
+    if not r["do_duoc"]:
+        return ["Rà định kỳ thư mục EndNote: ⚪ không đo được (%s)" % r["ly_do"]]
+    ra = ["Rà định kỳ thư mục EndNote (%s, đo %s): %d thư mục · chưa vào phiếu %d%s · bản tổng hợp chờ lượt quét kế tiếp ở %d chủ đề giám sát" % (
+        r["phieu"], str(r["sinh_luc"])[:16].replace("T", " "), r["so_thu_muc"], len(r["chua_vao"]),
+        (" — " + ", ".join("%s (%d bài)" % (x["ten"], x["so_bai"]) for x in r["chua_vao"])) if r["chua_vao"] else "", len(r["cho_quet"]))]
+    if r["chua_vao"]:
+        ra.append("    ⇒ python3 tools/cap_nhat_thang_thu_muc_endnote.py --ghi")
+    return ra
+
+
 def chi_co_o_obsidian(X, manifest: dict | None, hien_hanh: set[str]) -> list[str] | None:
     if manifest is None:
         return None
@@ -376,7 +421,7 @@ def lap_so(goc: Path, bay_gio: dt.datetime, anh: dict | None) -> dict | None:
     return {"phien_ban": PHIEN_BAN, "do_luc": bay_gio.isoformat(timespec="seconds"), "cua_so_ngay": CN.CUA_SO_UNG_VIEN_NGAY,
             "tong_hop": tong_hop(van_de), "van_de": van_de, "khong_tinh": bo,
             "giam_sat": {"so_chu_de": len(wl), "chua_quet": None if du_lieu.get("loi") else CN.chu_de_chua_quet(wl, bc["bao_cao"])},
-            "the_duyet": the_chua_vao(duyet, da_thay),
+            "the_duyet": the_chua_vao(duyet, da_thay), "ra_dinh_ky": ra_dinh_ky(goc, CN), "con_so": con_so_khuyen_cao(goc, X, da_doc),
             "chi_o_endnote": chi_co_o_endnote(dash_dir),
             "chi_o_obsidian": chi_co_o_obsidian(X, manifest, {Path(m["tep"]).name for m in ban.values()})}
 
@@ -409,6 +454,10 @@ def dong_tom_tat(so: dict) -> list[str]:
     else:
         ra.append("Chủ đề giám sát: %d đang bật · chưa có lượt quét đạt trong %d ngày: %d%s"
                   % (so["giam_sat"]["so_chu_de"], so["cua_so_ngay"], len(cq), (" — " + ", ".join(cq[:TRAN_IN])) if cq else ""))
+    ra += dong_ra_dinh_ky(so["ra_dinh_ky"])
+    cs = so["con_so"]
+    ra.append("Con số của khuyến cáo: ⚪ không đo được (%s)" % cs["ly_do"] if cs.get("ly_do") else
+              _nap("con_so_khuyen_cao", "con_so_khuyen_cao.py").cau_do(cs))
     td = so["the_duyet"]
     if not td["do_duoc"]:
         ra.append("Thẻ bác sĩ đã duyệt ✓: ⚪ không đo được (%s)" % td["ly_do"])
@@ -500,8 +549,29 @@ def _ghi_nguyen_tu(tep: Path, chu: str) -> None:
             os.unlink(tam)
 
 
+def bu_phieu(goc: Path, bay_gio: dt.datetime) -> str:
+    """Đo lại phiếu rà định kỳ khi cần; trả một dòng nói đã làm gì, "" khi phiếu còn đúng. Hỏng ⇒ dòng ⚪, không cản việc lập sổ."""
+    try:
+        CN = _nap("_cntm_sdp", "cap_nhat_thang_thu_muc_endnote.py")
+        dash_dir = goc / "EBM-Dashboards"
+        cu = CN.phieu_moi_nhat(dash_dir)
+        gio_tran = bay_gio.replace(tzinfo=None)
+        quet = CN.quet_dat_gan_nhat(CN.doc_bao_cao_quet(dash_dir, goc / "logs", gio_tran)["bao_cao"])
+        vi = CN.can_do_lai(cu[1] if cu else None, ra_dinh_ky(goc, CN).get("chua_vao"), max(quet.values(), default=None), gio_tran)
+        if not vi:
+            return ""
+        xong, chu = CN.do_lai_phieu(dash_dir, gio_tran)
+        return ("Đã đo lại phiếu rà định kỳ (%s): %s" if xong else "Phiếu rà định kỳ cần đo lại (%s): ⚪ chưa đo được — %s") % (vi, chu)
+    except Exception as e:  # noqa: BLE001
+        return "Phiếu rà định kỳ: ⚪ không đo lại được — %s: %s" % (type(e).__name__, str(e)[:160])
+
+
 def chay(goc: Path, bay_gio: dt.datetime, anh: dict | None, *, ghi: bool, ra=print) -> dict | None:
-    """Lập sổ, in tóm tắt, ghi hai tệp. Người gọi: `doi_chieu_ba_noi --ghi` và CLI dưới."""
+    """Lập sổ, in tóm tắt, ghi hai tệp. Người gọi: `doi_chieu_ba_noi --ghi` và CLI dưới. Lượt có ghi đo lại phiếu rà định kỳ TRƯỚC khi lập sổ."""
+    if ghi and (goc / "EBM-Dashboards").is_dir():
+        d = bu_phieu(goc, bay_gio)
+        if d:
+            ra(d)
     so = lap_so(goc, bay_gio, anh)
     if so is None:
         ra("TỪNG VẤN ĐỀ: ⚪ KHÔNG ĐO ĐƯỢC — không thấy kho EBM-Dashboards")

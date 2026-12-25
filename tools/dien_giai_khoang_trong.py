@@ -739,6 +739,23 @@ def do_manh(it: dict) -> str:
 CHUA_CO_SO = "Hồ sơ chưa có con số."
 
 
+def cau_hieu_so(ef: dict) -> str:
+    """Tỷ số có cấu trúc của mục thành một câu: đo kết cục nào, bao nhiêu, khoảng tin cậy, đọc thế nào. Khoảng còn chứa 1 thì KHÔNG nói
+    «thấp hơn 5%»: nói thẳng là chưa chứng minh được khác biệt (25/12/2026). Không đủ số hoặc không phải tỷ số ⇒ ""."""
+    x, lo, hi = (_so(ef.get(k)) for k in ("hr", "lo", "hi"))
+    if x is None or lo is None or hi is None or not la_ty_so(ef):
+        return ""
+    do, ci = _gon(ef.get("measure")), _gon(ef.get("ci"))
+    ten = RE_TY_SO.search(do)
+    ten = _gon(ten.group(0)) if ten else "Tỷ số"
+    ngoac = re.search(r"\(([^()]{8,140})\)", ci)       # «0,40–0,70 (tử vong mọi nguyên nhân)»: kết cục ghi ở ô khoảng tin cậy
+    kc = _gon(ef.get("outcome")) or _gon(do.replace(ten, " ", 1)).strip(" :,;—–-") or (_gon(ngoac.group(1)) if ngoac else "")
+    doc = "khoảng tin cậy còn chứa mức không khác nhau, nên chưa chứng minh được khác biệt" if lo <= 1 <= hi else _pt(x)
+    le = max([len(s) for s in re.findall(r"\d[.,](\d+)", ci)] or [0])      # giữ số chữ số thập phân bài đã ghi: 0,70 chứ không phải 0,7
+    so_ = [viet_so(v) if len(viet_so(v).partition(",")[2]) >= le else ("%.*f" % (le, v)).replace(".", ",") for v in (x, lo, hi)]
+    return "%s %s (khoảng tin cậy 95%%: %s đến %s)%s: %s." % (ten, *so_, (", " + thuong_dau(kc)) if kc else "", doc)
+
+
 def loi_ich(it: dict) -> tuple:
     """(chữ, loại) của lợi ích đo được: «tuyet_doi» (người bệnh được lợi bao nhiêu) · «tuong_doi» (chỉ tỷ số) · «khong» (hồ sơ không ghi)."""
     chinh, _ = tach_dat_canh(it.get("effectText"))
@@ -747,11 +764,9 @@ def loi_ich(it: dict) -> tuple:
     if td:
         return cham(chon_ve(". ".join(hoa_dau(x) for x in td[:3]), it.get("effect"), 200)), "tuyet_doi"
     e = it.get("effect")
-    ef = e if isinstance(e, dict) else {}
-    x, lo, hi = (_so(ef.get(k)) for k in ("hr", "lo", "hi"))
-    if x is not None and lo is not None and hi is not None and la_ty_so(ef):
-        ten = RE_TY_SO.search(str(ef.get("measure") or ""))
-        return "%s %s (%s đến %s): %s." % (_gon(ten.group(0)) if ten else "Tỷ số", viet_so(x), viet_so(lo), viet_so(hi), _pt(x)), "tuong_doi"
+    hs = cau_hieu_so(e if isinstance(e, dict) else {})
+    if hs:
+        return hs, "tuong_doi"
     tg = [v for v in ve if RE_HIEU_SO_CHU.search(v) or re.search(r"(?<![A-Za-z])a?(HR|RR|OR|IRR|MD|SMD)(?![A-Za-z])[^.;]{0,12}\d", v)]
     if tg:
         return cham(hoa_dau(tg[0])), "tuong_doi"
@@ -769,7 +784,7 @@ def can_nho(it: dict, loai_loi_ich: str) -> str:
     rob, ca = it.get("rob"), it.get("critical_appraisal")
     kl = _gon(ca.get("ket_luan")) if isinstance(ca, dict) else ""
     if (isinstance(rob, dict) and str(rob.get("Tổng thể") or rob.get("overall") or "").lower() == "h") or re.search(r"nguy cơ (cao|nghiêm trọng|nguy kịch)", kl):
-        ra.append("Nguy cơ sai lệch cao: hiệu quả thật có thể nhỏ hơn con số này")
+        ra.append("Nguy cơ sai lệch cao: hiệu quả thật có thể nhỏ hơn kết quả nghiên cứu nêu")
     elif re.search(r"độ tin cậy tổng thể: (rất )?thấp", kl, re.I):
         ra.append("Phân tích gộp có lỗi phương pháp then chốt: đọc con số dè dặt")
     if loai_loi_ich == "tuong_doi":

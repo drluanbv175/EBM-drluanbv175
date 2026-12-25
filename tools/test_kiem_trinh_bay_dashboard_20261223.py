@@ -284,3 +284,45 @@ def test_c8_cau_tieng_anh_phai_bat(o, chu):
 ])
 def test_c8_khong_bao_nham_ten_bai_ky_hieu(o, chu):
     assert "C8" not in _ma(K.kiem(_bang(_muc(**{o: chu}))), "canh_bao")
+
+
+# ── C10 (bác sĩ 25/12/2026): con số của mục «Áp dụng» phải đọc duyệt và đối chiếu với bài gốc ──────
+
+CAU_SO = "Biến cố mạch máu: RR 0,77 (khoảng tin cậy 95% 0,70 đến 0,85) so với giả dược."
+
+
+def _so_cs(bang: dict, *, doi_chieu: bool) -> dict:
+    cs = K._nap_con_so()
+    ds = [("bang", bang["items"])]
+    so, loi = cs.nhap({"phien_ban": 1, "muc": {}}, ds, [{"bang": "bang", "ma": "ITEM-01", "vai": "loi", "cau": CAU_SO}], "2026-12-25")
+    assert not loi, loi
+    if doi_chieu:
+        so["doi_chieu"] = {cs.khoa_cau(k, c): {"ngay": "2026-12-25", "kieu": "may", "nguon": "PMID 111"} for k, _, _, c, _ in cs.cau_hien_hanh(ds, so)}
+    return so
+
+
+def test_c10_chua_doc_duyet_roi_chua_doi_chieu_roi_im():
+    b = _bang(_muc(effectText=CAU_SO))
+    c10 = [x for x in K.kiem(b, so_con_so={"muc": {}})["canh_bao"] if x[0] == "C10"]
+    assert len(c10) == 1 and c10[0][1] == "ITEM-01" and c10[0][3].startswith("chưa đọc duyệt")
+    c10 = [x for x in K.kiem(b, so_con_so=_so_cs(b, doi_chieu=False))["canh_bao"] if x[0] == "C10"]
+    assert len(c10) == 1 and c10[0][3].startswith("chưa đối chiếu với bài gốc")
+    assert K.kiem(b, so_con_so=_so_cs(b, doi_chieu=True)) == {"loi": [], "canh_bao": []}
+
+
+def test_c10_chi_muc_ap_dung_va_khong_do_khi_khong_co_so():
+    assert "C10" not in _ma(K.kiem(_bang(_muc(effectText=CAU_SO, decision="consider")), so_con_so={"muc": {}}), "canh_bao")
+    assert "C10" not in _ma(K.kiem(_bang(_muc(effectText=CAU_SO))), "canh_bao")
+
+
+def test_c10_dong_lenh_doc_so_canh_bang(tmp_path, capsys):
+    dash = tmp_path / "EBM-Dashboards"
+    dash.mkdir()
+    b = _bang(_muc(effectText=CAU_SO))
+    tep = dash / "WebDashboard_X_20261225.html"
+    tep.write_text("<script>const DATA = %s;</script>" % json.dumps(b, ensure_ascii=False), encoding="utf-8")
+    assert K.main([str(tep)]) == 0 and "C10 không đo được" in capsys.readouterr().out
+    K._nap_con_so().ghi_tep(tmp_path, {"phien_ban": 1, "muc": {}})
+    assert K.main([str(tep)]) == 1
+    chu = capsys.readouterr().out
+    assert "C10 · 1 chỗ" in chu and "doi_chieu_con_so.py --chay" in chu, "chỉ cảnh báo: mã 1, không phải mã 3"

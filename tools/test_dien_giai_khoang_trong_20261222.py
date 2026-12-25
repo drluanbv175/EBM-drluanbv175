@@ -267,7 +267,10 @@ def test_do_manh_khong_suy_muc_khi_nguon_khong_ghi():
 def test_loi_ich_uu_tien_con_so_tuyet_doi():
     assert DG.loi_ich({"effectText": "HR 0,80 (0,70–0,92); NNT 20 trong 3 năm"}) == ("NNT 20 trong 3 năm.", "tuyet_doi")
     chu, loai = DG.loi_ich({"effect": _hr(0.80, 0.70, 0.92)})
-    assert loai == "tuong_doi" and chu == "HR 0,8 (0,7 đến 0,92): thấp hơn 20%."
+    assert loai == "tuong_doi" and chu == "HR 0,8 (khoảng tin cậy 95%: 0,7 đến 0,92): thấp hơn 20%."
+    chu, _ = DG.loi_ich({"effect": {**_hr(0.98, 0.90, 1.07), "outcome": "tử vong"}})
+    assert chu.startswith("HR 0,98 (khoảng tin cậy 95%: 0,9 đến 1,07), tử vong:") and "chưa chứng minh được khác biệt" in chu and "thấp hơn" not in chu, \
+        "khoảng tin cậy chứa 1 thì không được viết thành mức giảm"
     assert DG.loi_ich({}) == (DG.CHUA_CO_SO, "khong")
 
 

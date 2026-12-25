@@ -380,26 +380,31 @@ def test_muc_chu_de_noi_do_manh_bang_cau_khong_bang_so_dem():
     assert ("3 trong 4 khuyến cáo của chủ đề nên áp dụng ngay: 1 có chứng cứ mức cao hoặc trung bình; 1 dựa trên khuyến cáo mạnh, nhãn thuốc "
             "hoặc tiêu chuẩn chính thức (nguồn không chấm độ chắc chắn theo GRADE); 1 vẫn được khuyên làm dù chứng cứ thấp.") in t
     the = _the_manh(a)
-    assert all(list(y) == ["Chứng cứ đứng sau", "Lợi ích đo được", "Khi dùng cần nhớ"] for _, y in the)
+    CS = D.CS
+    assert [list(y) for _, y in the] == [["Chứng cứ đứng sau", x, "Khi dùng cần nhớ"] for x in (CS.NHAN_CHUA_DOC, CS.NHAN_CO_SO, CS.NHAN_CHUA_DOC)], \
+        "số chưa đối chiếu với bài gốc thì không được mang nhãn «Lợi ích đo được» (bác sĩ 25/12/2026)"
     assert [re.search(r"ITEM-\d\d", ten).group() for ten, _ in the] == ["ITEM-02", "ITEM-03", "ITEM-01"], "chứng cứ mạnh hơn đứng trước"
     hang = [[ten, *y.values()] for ten, y in the]
     assert "Khuyến cáo số 2" in hang[0][0] and "NNT 20 trong 3 năm" in hang[0][2]
     assert hang[2][3].startswith("Theo dõi kali máu.") and "Chứng cứ thấp: theo dõi đáp ứng, sẵn sàng đổi." in hang[2][3], "an toàn đứng trước"
     assert hang[0][3] == "Hồ sơ chưa ghi điều cần thận trọng.", "thiếu thì nói thiếu, không để ô trống"
-    assert "HR 0,80" in hang[2][2] and hang[1][2] == D.DG.CHUA_CO_SO and hang[1][1] == "Hướng dẫn thực hành; khuyến cáo mạnh"
+    assert "HR 0,80" in hang[2][2] and all(CS.CHUA_DOI_CHIEU in hang[i][2] for i in (0, 2))
+    assert "Hồ sơ chưa ghi con số lợi ích của riêng khuyến cáo này" in hang[1][2] and hang[1][1] == "Hướng dẫn thực hành; khuyến cáo mạnh"
+    assert D.DG.CHUA_CO_SO not in t, "không còn câu trống «Hồ sơ chưa có con số»"
     assert D.CACH_DOC_MANH in t and "ITEM-04" not in t, "mục «cân nhắc» thuộc phần chỗ chưa chắc, không lẫn vào bảng này"
     for cu in ("Khâu", "bảng họ của cổng", "EtD: có", "sổ cái", "Cổng B", "hiệu số"):
         assert cu not in t, "chữ nội bộ của hệ: %s" % cu
 
 
-def test_muc_chu_de_cot_khong_co_gi_de_noi_thi_bo_va_noi_mot_cau():
+def test_muc_chu_de_khong_co_dieu_can_nho_thi_noi_mot_cau_va_moi_the_van_co_dong_so_lieu():
     a = _cd("A_20261101", [_mc(1, effectText=""), _mc(2, effectText="")])
-    assert _the_manh(a) and all(list(y) == ["Chứng cứ đứng sau"] for _, y in _the_manh(a))
+    assert _the_manh(a) and all(list(y) == ["Chứng cứ đứng sau", D.CS.NHAN_CO_SO] for _, y in _the_manh(a))
     t = "\n".join(D.muc_chu_de(a))
-    assert "Hồ sơ chưa ghi con số lợi ích và điều cần thận trọng khi dùng của các khuyến cáo này; đọc nguồn trước khi nói với người bệnh." in t
+    assert t.count("Hồ sơ chưa ghi điều cần thận trọng khi dùng của các khuyến cáo này; đọc nguồn trước khi nói với người bệnh.") == 1
     assert "cả 2 đều có chứng cứ mức cao hoặc trung bình" in t
-    b = _cd("A_20261101", [_mc(1, effectText="NNT 20"), _mc(2, effectText="")])
-    assert all(list(y) == ["Chứng cứ đứng sau", "Lợi ích đo được"] for _, y in _the_manh(b)), "một mục có số thì mọi thẻ giữ dòng lợi ích"
+    so = {"loai": "co", "loi": "tuyet_doi", "hang": [("Lợi ích đo được", "NNT 20.", None)]}
+    b = _cd("A_20261101", [_mc(1, effectText="NNT 20", _con_so=so), _mc(2, effectText="")])
+    assert [list(y)[1] for _, y in _the_manh(b)] == ["Lợi ích đo được", D.CS.NHAN_CO_SO], "mỗi thẻ mang nhãn của chính nó"
     assert "Hồ sơ chưa ghi điều cần thận trọng khi dùng của các khuyến cáo này" in "\n".join(D.muc_chu_de(b))
 
 

@@ -104,7 +104,7 @@ for _s in (sys.stdout, sys.stderr):
 
 REPO = Path(__file__).resolve().parents[1]
 
-PHIEN_BAN_KHUON = 10                      # đổi khuôn ghi chú ⇒ tăng số này để ép sinh lại toàn bộ (4: chuẩn trình bày toàn hệ trinh_bay_chuan; 5: chuẩn v1.2 không cắt đoạn trong ngoặc — 06/12/2026; 6: tên tổng hợp đọc được thay mã slug, cắt chữ ở ranh giới từ, trang chuyên khoa bố cục khoa học — 16/12/2026; 7: tín hiệu rút bài đã giải (rút và đăng lại · bác sĩ ký xem xét) tách khỏi «đã rút», hàng tình trạng rút bài từng khuyến cáo, vấn đề liên quan — 17/12/2026; 8: lớp nguồn — tên bài gốc, trích dẫn chuẩn, bản mới hơn, đính chính, thẩm định; một bài một hồ sơ; hồ sơ nguồn theo bản hiện hành; dấu «*» đơn; khoảng tin cậy đúng mức — 22/12/2026; 9: chỗ chưa chắc thành câu hỏi lâm sàng, chứng cứ mạnh đến đâu thay bảng đếm sáu khâu, thay đổi và chủ đề liên quan bằng câu chữ — 22/12/2026; 10: bảng chỉ cho dữ liệu ngắn so được theo cột, chữ đọc thành câu thì thành thẻ, cửa ra `TBO.doi_bang_qua_kho` — 23/12/2026)
+PHIEN_BAN_KHUON = 11                      # đổi khuôn ghi chú ⇒ tăng số này để ép sinh lại toàn bộ (4: chuẩn trình bày toàn hệ trinh_bay_chuan; 5: chuẩn v1.2 không cắt đoạn trong ngoặc — 06/12/2026; 6: tên tổng hợp đọc được thay mã slug, cắt chữ ở ranh giới từ, trang chuyên khoa bố cục khoa học — 16/12/2026; 7: tín hiệu rút bài đã giải (rút và đăng lại · bác sĩ ký xem xét) tách khỏi «đã rút», hàng tình trạng rút bài từng khuyến cáo, vấn đề liên quan — 17/12/2026; 8: lớp nguồn — tên bài gốc, trích dẫn chuẩn, bản mới hơn, đính chính, thẩm định; một bài một hồ sơ; hồ sơ nguồn theo bản hiện hành; dấu «*» đơn; khoảng tin cậy đúng mức — 22/12/2026; 9: chỗ chưa chắc thành câu hỏi lâm sàng, chứng cứ mạnh đến đâu thay bảng đếm sáu khâu, thay đổi và chủ đề liên quan bằng câu chữ — 22/12/2026; 10: bảng chỉ cho dữ liệu ngắn so được theo cột, chữ đọc thành câu thì thành thẻ, cửa ra `TBO.doi_bang_qua_kho` — 23/12/2026; 11: con số của từng khuyến cáo «Áp dụng» theo sổ đã đối chiếu với bài gốc, tình trạng rà định kỳ theo sổ độ phủ — 25/12/2026)
 TEN_MANIFEST = ".ebm-manifest.json"
 # THỨ TỰ ĐỌC của thư mục gốc (02/12/2026, bác sĩ: «Sắp xếp như vậy không khoa học»): Obsidian xếp danh sách tệp theo TÊN
 # nên chữ cái đầu quyết định thứ tự (Bằng chứng, Chỉ mục, Chủ đề… = vần a-b-c, không theo logic). Tiền tố số = thứ tự đọc,
@@ -237,6 +237,12 @@ try:
     DG = nap_module(Path(__file__).with_name("dien_giai_khoang_trong.py"), "dien_giai_khoang_trong")
 except Exception:  # noqa: BLE001 — cùng một xử lý: tắt lớp, nói ra
     DG = None
+
+# Con số của từng khuyến cáo «Áp dụng» (25/12/2026, bác sĩ: «Phải rõ ràng vì đó là chứng cứ y khoa»): sổ đã đọc và đối chiếu với bài gốc.
+try:
+    CSK = nap_module(Path(__file__).with_name("con_so_khuyen_cao.py"), "con_so_khuyen_cao")
+except Exception:  # noqa: BLE001
+    CSK = None
 
 # Lớp «Nghiên cứu» (02/12/2026): nối hệ nghiên cứu G0–G10 vào vault. Không nạp được ⇒ lớp này TẮT và lượt sinh báo rõ,
 # KHÔNG làm sập phần chứng cứ (KN-09: lỗi phải lộ ra, kết nối phụ không chặn dây chuyền).
@@ -2569,14 +2575,20 @@ def doc_cay_chuyen_khoa(goc: Path) -> dict | None:
 
 
 def doc_phieu_thang(goc: Path) -> dict | None:
-    """Phiếu tháng thư mục EndNote MỚI NHẤT (`EBM-Dashboards/derivatives/CAP-NHAT-THANG-THU-MUC_YYYY-MM.json`); vắng/hỏng ⇒ None."""
+    """Phiếu tháng thư mục EndNote MỚI NHẤT (`EBM-Dashboards/derivatives/CAP-NHAT-THANG-THU-MUC_YYYY-MM.json`); vắng/hỏng ⇒ None. Phiếu lập lúc
+    không đọc được thư viện thì không thư mục nào có mã: lùi về phiếu trước nó (trang ghi rõ ngày rà), không để mọi vấn đề thành «thư mục mới»."""
     if CK is None:
         return None
-    try:
-        ds = sorted((Path(goc) / "EBM-Dashboards" / "derivatives").glob(CK.TIEN_TO_PHIEU + "*.json"))
-        return CK.kiem_phieu(json.loads(ds[-1].read_text(encoding="utf-8"))) if ds else None
-    except (OSError, ValueError, IndexError):
-        return None
+    dau = None
+    for p in sorted((Path(goc) / "EBM-Dashboards" / "derivatives").glob(CK.TIEN_TO_PHIEU + "*.json"), reverse=True):
+        try:
+            ph = CK.kiem_phieu(json.loads(p.read_text(encoding="utf-8")))
+        except (OSError, ValueError):
+            ph = None
+        if ph is not None and ph["nhom"]:
+            return ph
+        dau = dau or ph
+    return dau
 
 
 def van_tay_chuyen_khoa(goc: Path) -> str:
@@ -3213,6 +3225,28 @@ def bo_nhan_don_vi_vault(cac_chu_de: list[ChuDe], kho_tom_tat=None) -> list[ChuD
                   data_goc=cd.data_goc if cd.data_goc is not None else cd.data) for cd in cac_chu_de]
 
 
+def gan_con_so(cac_chu_de: list[ChuDe], pb: dict, con_so: dict | None) -> list[ChuDe]:
+    """Gắn vào BẢN SAO từng mục «Áp dụng» của bản hiện hành dòng số liệu đã đọc duyệt (`_con_so`, dựng ở `con_so_khuyen_cao.gan`), để mọi
+    trang in cùng một câu. Tính trên chữ NGUYÊN VĂN của dashboard (`data_goc`): khoá của sổ là vân tay chữ gốc. Mục quan sát có câu «trên
+    1.000 người» từ tỷ lệ thô thì thêm câu báo cuối ô kết quả, ở mọi bản."""
+    if CSK is None:
+        return list(cac_chu_de)
+    def goc_cua(cd):
+        return (cd.data_goc if cd.data_goc is not None else cd.data).get("items") or []
+    kq = CSK.gan(sorted((cd.slug, goc_cua(cd)) for cd in cac_chu_de if pb[cd.slug].hien_hanh), con_so)
+    ra = []
+    for cd in cac_chu_de:
+        goc_items, items = goc_cua(cd), []
+        for i, it in enumerate(cd.data.get("items") or []):
+            g = goc_items[i] if i < len(goc_items) else None
+            if isinstance(it, dict) and isinstance(g, dict):
+                them, bao = (kq.get(cd.slug) or [None] * len(goc_items))[i], CSK.bao_so_tho(g)
+                it = {**it, **({"_con_so": them} if them else {}), **({"effectText": "%s %s" % (chu_hieu_qua(it), bao)} if bao else {})}
+            items.append(it)
+        ra.append(dataclasses.replace(cd, data={**cd.data, "items": items}, data_goc=cd.data_goc if cd.data_goc is not None else cd.data))
+    return ra
+
+
 def chuan_bi_vong(goc: Path, env: dict | None = None, home: Path | None = None) -> dict | None:
     """Đầu vào sổ vòng khoảng trống khi cờ BẬT (None khi tắt/không nạp được): sổ + hàng chờ lần trước, tập PMID bác sĩ đã duyệt
     «ap_dung» ở thẻ tuần (None = sổ duyệt không đọc được ⇒ ⚪), bộ kiểm Robinson (None ⇒ ⚪ chưa kiểm khuôn), khoá F."""
@@ -3304,7 +3338,7 @@ def dung_ban_sao(cac_chu_de: list[ChuDe], khong: list[dict], nguon_rut: NguonRut
                  ung_vien: dict | None = None, chuyen_khoa: tuple | None = None,
                  dong_chay: tuple | None = None, xung_dot: list | None = None,
                  co_quet_xung_dot: bool = False, vong: dict | None = None, nguon=None, ten_goi: dict | None = None,
-                 tep_co=frozenset(), ly_do_kham: tuple | None = None) -> dict[str, str]:
+                 tep_co=frozenset(), ly_do_kham: tuple | None = None, con_so: dict | None = None) -> dict[str, str]:
     """TOÀN BỘ nội dung vault: {đường dẫn tương đối: văn bản}. Hàm thuần — cùng đầu vào cho cùng đầu ra.
     `de_tai`: lớp nghiên cứu đã đo (None = không đo được/không có); `de_tai_cu`: phần `de_tai` của manifest lần trước,
     chỉ để giữ liên kết NGƯỢC ở hồ sơ nguồn khi lượt này không đo được lớp nghiên cứu. `kho_tom_tat`: kho bản tóm tắt tiếng Việt
@@ -3325,11 +3359,13 @@ def dung_ban_sao(cac_chu_de: list[ChuDe], khong: list[dict], nguon_rut: NguonRut
     `ten_goi` (23/12/2026): {mã hồ sơ bỏ ngày: (tên khác…)} — bí danh của trang vấn đề và thẻ khám.
     `ly_do_kham` (23/12/2026): kết quả của `doc_ly_do_kham`; None ⇒ không có trang tìm theo lý do khám.
     `tep_co` (23/12/2026): đường dẫn tương đối các tệp hệ ĐANG có trong vault (`tep_he_dang_co`) — trang và thẻ đó giữ nguyên tên, chỉ trang và
-    thẻ mới bị tách tên khi OneDrive trên Mac nhầm nó với một tên khác."""
+    thẻ mới bị tách tên khi OneDrive trên Mac nhầm nó với một tên khác.
+    `con_so` (25/12/2026): sổ con số đã đọc và đối chiếu (`con_so_khuyen_cao.doc_so`); None ⇒ dòng số liệu mang nhãn trung tính «chưa đối chiếu»."""
     ra: dict[str, str] = {}
     cac_chu_de = dien_pmid_tu_doi(bo_nhan_don_vi_vault(cac_chu_de, kho_tom_tat), nguon.kho if nguon is not None else None)
     nguon_rut = gop_rut_pubmed(nguon_rut, nguon)
     pb = chuoi_phien_ban(cac_chu_de)
+    cac_chu_de = gan_con_so(cac_chu_de, pb, con_so)
     hub = gom_hub(cac_chu_de, nguon_rut, pb)
     ten_map = lap_ten_hub(hub.keys())
     co_dong_bo = lop_dong_bo_bat()
@@ -4405,6 +4441,11 @@ def da_cu(vault: Path, goc: Path, bay_gio: dt.datetime) -> tuple[bool, str]:
             vt = None
         if vt is not None and vt != (mf.get("tom_tat") or {}).get("van_tay"):
             return True, "kho tóm tắt chứng cứ tiếng Việt (TomTatChungCu) đã đổi"
+    if CSK is not None:
+        # Sổ con số: đọc thêm hay đối chiếu thêm câu nào thì vault phải theo. Sổ thiếu/hỏng ⇒ không đo được, KHÔNG tính là cũ.
+        vt_cs = CSK.van_tay(CSK.doc_so(goc))
+        if vt_cs and vt_cs != (mf.get("con_so") or {}).get("van_tay"):
+            return True, "sổ con số của khuyến cáo (EBM-Dashboards/%s) đã đổi" % CSK.TEN_SO
     if NG is not None:
         # Lớp nguồn: vân tay NỘI DUNG kho trích dẫn + sổ ấn bản + sổ đã xét. Kho thiếu ⇒ không đo được, KHÔNG tính là cũ.
         try:
@@ -4597,6 +4638,13 @@ def _chay_chinh(a, bay_gio: dt.datetime | None = None, ham_cong=chay_cong) -> in
                   "khỏi vault. Lấy lại tệp: git checkout -- sync/%s clinical_runtime/%s" % (
                       (TEP_LY_DO_KHAM.name, TEP_NGAN_HANG_CO_DO.name) * 2), file=sys.stderr)
             return 3
+        con_so = CSK.doc_so(goc) if CSK is not None else None
+        if con_so is None and (mf.get("con_so") or {}).get("van_tay"):
+            # cùng luật KN-09: lần trước vault CÓ con số đã đối chiếu; lượt này không đọc được sổ ⇒ ghi tiếp là đổi chúng thành «chưa đối chiếu»
+            print("⚪ Không đọc được sổ con số của khuyến cáo (%s) — lần trước vault đã có; KHÔNG ghi để khỏi mất kết quả đối chiếu khỏi vault. "
+                  "Chờ OneDrive tải xong EBM-Dashboards rồi chạy lại." % (
+                      "EBM-Dashboards/" + CSK.TEN_SO if CSK is not None else "không nạp được tools/con_so_khuyen_cao.py"), file=sys.stderr)
+            return 3
         duoc, khong, nguon_moi = thu_thap(goc, mf.get("nguon") or {}, bay_gio, ham_cong)
         nguon_rut = nap_nguon_rut(tat_ca_dinh_danh(duoc), goc)
         de_tai = NC.thu_thap(goc) if NC is not None else None       # None = lớp nghiên cứu không đo được lượt này
@@ -4614,7 +4662,7 @@ def _chay_chinh(a, bay_gio: dt.datetime | None = None, ham_cong=chay_cong) -> in
         ban_moi = dung_ban_sao(duoc, khong, nguon_rut, hom_nay, de_tai, mf.get("de_tai"), kho_tom_tat=kho_tt, anh_doi_chieu=anh_dc,
                                viec_cho=viec_cho, ung_vien=ung_vien, chuyen_khoa=(cay_ck, phieu_ck), dong_chay=dong_chay,
                                xung_dot=xung_dot, co_quet_xung_dot=MC is not None, vong=vong, nguon=lop_nguon,
-                               tep_co=tep_he_dang_co(vault, mf), ly_do_kham=ldk,
+                               tep_co=tep_he_dang_co(vault, mf), ly_do_kham=ldk, con_so=con_so,
                                ten_goi=TI.doc_ten_goi(chu_ten_goi) if TI is not None else None)
         htd = chuan_bi_hop_thu(goc)          # I2+I3: None khi cờ hòm thư Claude Duet TẮT
         if htd is not None:
@@ -4690,6 +4738,8 @@ def _chay_chinh(a, bay_gio: dt.datetime | None = None, ham_cong=chay_cong) -> in
                 manifest["khoang_trong"] = {"van_tay": KT.van_tay_ung_vien(ung_vien)}
             if DCC is not None:
                 manifest["dong_chay"] = {"van_tay": vt_dc}
+            if con_so is not None:
+                manifest["con_so"] = {"van_tay": CSK.van_tay(con_so)}
             if VD is not None:
                 manifest["van_de"] = {"phien_ban": VD.PHIEN_BAN}
             if TK is not None:

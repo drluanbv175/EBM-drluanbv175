@@ -617,6 +617,7 @@ def phan_tich(*, nhom: list[dict] | None, ban_ghi: dict[int, dict] | None, bang_
                 uv = ung_vien_manh(bao_cao, lc["watchlist"], ngay, set(dd.get("pmids") or ()), lan_dau)
                 lc["ung_vien"] = uv
                 if uv["so_bao_cao"] == 0:
+                    tm.setdefault("cho_quet", []).append({"watchlist": lc["watchlist"], "ngay_ban": lc["ngay"]})
                     tm["khong_do"].append(f"ứng viên của «{lc['watchlist']}» (chưa có lượt quét nào từ {ngay:%d/%m} trong "
                                           f"{CUA_SO_UNG_VIEN_NGAY} ngày)")
                 else:
@@ -1278,6 +1279,91 @@ def chia_thieu_pdf(thieu_pdf: list) -> dict:
             "mo_ta": f"kho có tệp toàn văn {co} · kho CHƯA có tệp {khong}" + (f" · chưa phân loại {chua_biet}" if chua_biet else "")}
 
 
+# ───────────────────────── đo lại phiếu giữa hai kỳ tháng ─────────────────────────
+# Bác sĩ 25/12/2026: «- **Tình trạng cập nhật:** ⚪ Chưa được rà soát định kỳ hãy đưa vào tác vụ tháng để không tất cả các vấn đề luôn được
+# cập nhật định kỳ». Đo hôm đó: phiếu tháng 12 lập ngày 01/12, từ đó tới 25/12 có thêm hàng chục thư mục mà không lượt nào đo lại, nên các thư
+# mục mới mang nhãn trên cho tới kỳ tháng sau. Nay mỗi lượt tuần và lượt tháng (`doi_chieu_ba_noi.py --ghi` → `so_do_phu_van_de.chay`) tự đo lại.
+HAN_PHIEU_NGAY = 6             # phiếu đo quá chừng này ngày ⇒ đo lại (hai lượt tuần cách nhau 7 ngày nên lượt nào cũng đo lại)
+
+
+def phieu_moi_nhat(dash_dir: Path) -> tuple[Path, dict] | None:
+    """(tệp .json, nội dung) của phiếu tháng mới nhất đọc được và có thư mục đo từ thư viện; không có ⇒ None."""
+    for p in sorted((Path(dash_dir) / "derivatives").glob(TIEN_TO_TEP + "*.json"), reverse=True):
+        try:
+            d = json.loads(p.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if isinstance(d, dict) and any(isinstance(t, dict) and isinstance(t.get("group_id"), int) for t in d.get("thu_muc") or []):
+            return p, d
+    return None
+
+
+def thu_muc_chua_vao(cay: dict | None, phieu: dict | None) -> list[dict] | None:
+    """Thư mục EndNote CÓ BÀI mà phiếu chưa có dòng nào. Cùng luật chọn thư mục của `phan_tich`: bỏ thư mục làm việc («_…») và thư mục không
+    còn bài nào ngoài thùng rác. None ⇒ không đo được (không đọc được cây hoặc phiếu), KHÔNG phải «không còn thư mục nào sót»."""
+    if not isinstance(cay, dict) or not cay.get("nhom") or not isinstance(phieu, dict):
+        return None
+    bg = cay.get("ban_ghi") or {}
+    co = {t.get("group_id") for t in phieu.get("thu_muc") or [] if isinstance(t, dict)}
+    ra = []
+    for n in cay["nhom"]:
+        so = sum(1 for r in n.get("rec") or [] if str(r) in bg and not bg[str(r)][3])
+        if so and not str(n.get("ten") or "").startswith("_") and n.get("group_id") not in co:
+            ra.append({"group_id": n["group_id"], "ten": str(n.get("ten") or ""), "so_bai": so})
+    return ra
+
+
+def can_do_lai(phieu: dict | None, chua_vao: list[dict] | None, luc_quet: dt.datetime | None, bay_gio: dt.datetime) -> str:
+    """Vì sao phải đo lại phiếu; "" ⇒ phiếu còn đúng. Chưa có phiếu nào ⇒ "" (lập phiếu ĐẦU là việc của lượt tháng, không lập thay)."""
+    if not phieu:
+        return ""
+    if chua_vao:
+        return "%d thư mục chưa có trong phiếu" % len(chua_vao)
+    try:
+        luc = dt.datetime.fromisoformat(str(phieu.get("sinh_luc")))
+    except ValueError:
+        return "phiếu không ghi lúc đo"
+    luc = luc.astimezone().replace(tzinfo=None) if luc.tzinfo else luc
+    if luc_quet is not None and luc_quet > luc:
+        return "có lượt quét chứng cứ mới hơn phiếu"
+    tuoi = (bay_gio - luc).days
+    return "phiếu đã đo %d ngày trước" % tuoi if tuoi > HAN_PHIEU_NGAY else ""
+
+
+def do_lai_phieu(dash_dir: Path, bay_gio: dt.datetime) -> tuple[bool, str]:
+    """Đo lại rồi ghi ĐÈ phiếu mới nhất: không quét, không hoàn thiện, không ghi EndNote, không lập phiếu của tháng khác (phiếu của một tháng
+    là dấu vết của lượt tháng). Kết quả bước máy của lượt tháng được giữ. Thư viện không đọc được ⇒ KHÔNG ghi: phiếu mới sẽ mất hết mã thư mục."""
+    cu = phieu_moi_nhat(dash_dir)
+    if cu is None:
+        return False, "chưa có phiếu tháng nào để đo lại; lượt tháng lập phiếu đầu tiên"
+    if _goc_du_lieu("EBM-Dashboards").resolve() != Path(dash_dir).resolve():
+        return False, "kho dashboard đang xem không phải kho của máy này"
+    pt, loi, _bc = thu_thap_va_phan_tich(bay_gio.date(), bay_gio)
+    if pt is None:
+        return False, str(loi)
+    if not any(isinstance(t.get("group_id"), int) for t in pt["thu_muc"]):
+        return False, "không đọc được thư viện EndNote; giữ phiếu cũ"
+    d = cu[1]
+    ghi_phieu(dash_dir, pt, viec_muc(pt), thang=str(d.get("thang") or cu[0].stem[len(TIEN_TO_TEP):]),
+              sinh_luc=dt.datetime.now().isoformat(timespec="minutes"),
+              che_do=re.sub(r" · đo lại \d\d/\d\d/\d{4}$", "", str(d.get("che_do") or "báo cáo")) + f" · đo lại {bay_gio:%d/%m/%Y}",
+              quet=d.get("quet"), hoan_thien=d.get("hoan_thien"))
+    return True, "%d thư mục" % len(pt["thu_muc"])
+
+
+def ghi_phieu(dash_dir: Path, pt: dict, vm: dict, *, thang: str, sinh_luc: str, che_do: str, quet, hoan_thien) -> tuple[Path, str]:
+    """Ghi phiếu `.md` + `.json` và đề xuất watchlist — một chỗ ghi cho lượt tháng và lượt đo lại."""
+    md, js = tep_phieu(dash_dir, thang)
+    md.parent.mkdir(parents=True, exist_ok=True)
+    kq_dx = ghi_de_xuat(Path(dash_dir) / "watchlist.de-xuat.json", de_xuat_watchlist(pt, thang, sinh_luc))
+    md.write_text(dung_phieu(pt, vm, thang=thang, sinh_luc=sinh_luc, che_do=che_do, quet=quet, hoan_thien=hoan_thien,
+                             de_xuat_kq=kq_dx), encoding="utf-8", newline="\n")
+    js.write_text(json.dumps({"thang": thang, "sinh_luc": sinh_luc, "che_do": che_do, **pt, "viec_muc": vm,
+                              "quet": quet, "hoan_thien": hoan_thien}, ensure_ascii=False, indent=1, default=_json_an_toan) + "\n",
+                  encoding="utf-8", newline="\n")
+    return md, kq_dx
+
+
 # ───────────────────────── điều phối ─────────────────────────
 
 def thu_thap_va_phan_tich(hom_nay: dt.date, bay_gio: dt.datetime) -> tuple[dict | None, str | None, dict]:
@@ -1413,14 +1499,7 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps({"thang": thang, **pt, "viec_muc": vm}, ensure_ascii=False, indent=1, default=_json_an_toan))
     if a.ghi:
         dash_dir = bc.get("dash_dir") or _goc_du_lieu("EBM-Dashboards")
-        md, js = tep_phieu(dash_dir, thang)
-        md.parent.mkdir(parents=True, exist_ok=True)
-        kq_dx = ghi_de_xuat(dash_dir / "watchlist.de-xuat.json", de_xuat_watchlist(pt, thang, sinh_luc))
-        md.write_text(dung_phieu(pt, vm, thang=thang, sinh_luc=sinh_luc, che_do=che_do, quet=kq_q, hoan_thien=kq_h,
-                                 de_xuat_kq=kq_dx), encoding="utf-8", newline="\n")
-        js.write_text(json.dumps({"thang": thang, "sinh_luc": sinh_luc, "che_do": che_do, **pt, "viec_muc": vm,
-                                  "quet": kq_q, "hoan_thien": kq_h}, ensure_ascii=False, indent=1, default=_json_an_toan) + "\n",
-                      encoding="utf-8", newline="\n")
+        md, kq_dx = ghi_phieu(dash_dir, pt, vm, thang=thang, sinh_luc=sinh_luc, che_do=che_do, quet=kq_q, hoan_thien=kq_h)
         print(f"  ✓ phiếu: {md}")
         print(f"  {kq_dx}")
     else:

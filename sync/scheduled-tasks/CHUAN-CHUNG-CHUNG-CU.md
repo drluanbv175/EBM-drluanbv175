@@ -27,6 +27,12 @@ Một vấn đề được tính khi có ở ÍT NHẤT một trong ba nơi: das
 Hai chiều ngược cũng phải báo: thư mục EndNote có bài mà hệ chưa có vấn đề, và vấn đề chỉ còn trong Obsidian. Sổ còn nêu thẻ gói tuần bác sĩ
 đã duyệt ✓ mà chưa có trong dashboard hiện hành nào: duyệt xong mà không vào bảng thì vấn đề vẫn chưa được bổ sung.
 
+Mọi thư mục EndNote có bài đều phải có dòng trong phiếu rà định kỳ `EBM-Dashboards/derivatives/CAP-NHAT-THANG-THU-MUC_<tháng>.md` (bác sĩ 25/12/2026,
+nguyên văn: «- **Tình trạng cập nhật:** ⚪ Chưa được rà soát định kỳ hãy đưa vào tác vụ tháng để không tất cả các vấn đề luôn được cập nhật định kỳ»).
+Trang chuyên khoa trong Obsidian lấy dòng «Tình trạng cập nhật» từ phiếu này. Lệnh `python3 tools/doi_chieu_ba_noi.py --ghi` của lượt tuần và lượt tháng tự
+đo lại phiếu khi có thư mục chưa vào phiếu, khi có lượt quét mới hơn phiếu, hoặc khi phiếu quá 6 ngày. Số «chưa vào phiếu» phải bằng 0; khác 0 thì nêu
+tên từng thư mục.
+
 ## 2. Chủ việc: mỗi việc một chủ, một lệnh
 
 Mọi lệnh mà từ hai tác vụ trở lên cùng được gõ phải có dòng ở đây. «Cũng gõ» là tác vụ được gõ cùng lệnh đó, viết y hệt.
@@ -56,7 +62,8 @@ Mọi lệnh mà từ hai tác vụ trở lên cùng được gõ phải có dò
 1. Có PMID hoặc DOI phân giải được, tiêu đề khớp bài. Không có định danh thì dừng ở hàng ứng viên.
 2. Trạng thái rút bài đã TRA bằng công cụ và còn hạn 30 ngày. Không tra được thì ghi «chưa kiểm», không ghi «chưa bị rút».
 3. Mức chứng cứ giữ như nguồn công bố; không ai tự nâng `gradeLevel`.
-4. Con số chép đúng như nguồn báo cáo, không quy đổi HR, RR, OR.
+4. Con số chép đúng như nguồn báo cáo, không quy đổi HR, RR, OR. Câu số liệu của mục «Áp dụng» đã đối chiếu với bài gốc và nằm trong sổ
+   `EBM-Dashboards/so-con-so-khuyen-cao.json` (bác sĩ 25/12/2026); nguồn không có con số thì nêu cơ sở áp dụng, không để trống, không ước đoán.
 5. Mục «Áp dụng» có bằng chứng đã đọc toàn văn; chỉ đọc tóm tắt thì tối đa «Cân nhắc».
 6. Dashboard qua cổng `verify_dashboard.py` và phép kiểm bảng đọc phải hiểu (BH196), trên đúng bản đang dùng.
 7. Bộ năm xuất từ đúng bản đó bằng `tools/xuat_goi_cap_nhat.py`.
@@ -73,6 +80,7 @@ Lượt lịch chỉ làm được phần đo và phần CANDIDATE của danh s�
 | Trần quét bù mỗi lượt tháng (chủ đề) | 8 | `tools/cap_nhat_thang_thu_muc_endnote.py` · `TRAN_QUET` |
 | Hạn ảnh chụp ba nơi (giờ) | 24 | `tools/so_do_phu_van_de.py` · `HAN_ANH_CHUP_GIO` |
 | Trần thẻ mỗi gói | 7 | SKILL tuần, bước 3 |
+| Hạn phiếu rà định kỳ (ngày) | 6 | `tools/cap_nhat_thang_thu_muc_endnote.py` · `HAN_PHIEU_NGAY` |
 
 ## 5. Cách nói trong mọi báo cáo
 

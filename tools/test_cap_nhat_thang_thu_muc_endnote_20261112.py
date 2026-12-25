@@ -175,6 +175,7 @@ def test_chua_quet_sau_dashboard_la_trang(tmp_path):
     t = _theo_ten(cn.phan_tich(**_fixture(tmp_path)))
     cq = t["Thư mục ChuaQuet"]
     assert cq["nhom"] == "d" and any("chưa có lượt quét" in x for x in cq["khong_do"])
+    assert [set(c) for c in cq["cho_quet"]] == [{"watchlist", "ngay_ban"}], "trang vault cần tên chủ đề và ngày bản để nói rõ đang chờ lượt quét nào"
     assert any("DATA" in x for x in cq["khong_do"])  # DATA không đọc được ⇒ ⚪
 
 

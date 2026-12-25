@@ -8453,6 +8453,54 @@ def bh199_nhip_chung_cu_thong_nhat_va_phu_het():
     return True, "ba tác vụ theo một chuẩn · bỏ bước ba nơi là đỏ · bản tuần hợp hai lượt · chủ đề chưa quét đi đầu, ứng viên có trong phiếu · ⚪ không thành đủ"
 
 
+def bh207_con_so_khuyen_cao_va_ra_dinh_ky():
+    """25/12 — bác sĩ: «- **Lợi ích đo được:** Hồ sơ chưa có con số. Phải rõ ràng vì đó là chứng cứ y khoa cho thực hành lâm sàng» và «- **Tình trạng
+    cập nhật:** ⚪ Chưa được rà soát định kỳ hãy đưa vào tác vụ tháng …». Đo hôm đó: bộ đọc cũ chỉ nhận HR/RR/OR, gọi cả số nguy cơ là lợi ích;
+    phiếu tháng lập một lần nên thư mục tạo sau không lượt nào rà. Kiểm HÀNH VI: con số chưa đối chiếu với bài gốc không được gọi là lợi ích,
+    nguy cơ không được gọi là lợi ích, mục không có số phải nêu cơ sở; số không có trong bài gốc ⇒ không khớp; thư mục mới ⇒ phiếu phải đo
+    lại, và không đo được không thành «không còn thư mục nào sót»."""
+    import datetime as _dt
+    cs = _nap(REPO / "tools/con_so_khuyen_cao.py", "_bh207_cs")
+    dc = _nap(REPO / "tools/doi_chieu_con_so.py", "_bh207_dc")
+    cn = _nap(REPO / "tools/cap_nhat_thang_thu_muc_endnote.py", "_bh207_cn")
+    ck = _nap(REPO / "tools/obsidian_chuyen_khoa.py", "_bh207_ck")
+    cau = "Tính trên 1.000 người (3 năm), nhập viện: 100 ở nhóm thuốc so với 150 ở nhóm giả dược, tức bớt 50 người."
+
+    def muc(ma, ket):
+        return {"id": ma, "title": "Nên làm %s" % ma, "decision": "apply", "design": "RCT", "pmid": "1", "effectText": ket}
+    ds = [("A", [muc("ITEM-01", cau), muc("ITEM-02", "Khuyến cáo mạnh cho người có triệu chứng."), muc("ITEM-03", "Chảy máu nặng 3,2% so với 1,1%.")])]
+    so, loi = cs.nhap({"phien_ban": 1, "muc": {}}, ds, [{"bang": "A", "ma": "ITEM-01", "vai": "loi", "cau": cau},
+                                                       {"bang": "A", "ma": "ITEM-03", "vai": "hai", "cau": "Chảy máu nặng 3,2% so với 1,1%."}], "2026-12-25")
+    if loi:
+        return False, "câu đúng nguyên văn mà sổ từ chối: %s" % loi[0]
+
+    def nhan(so_):
+        return [r["hang"][0] for r in cs.gan(ds, so_)["A"]]
+    if any("Lợi ích" in x[0] for x in nhan(so)):
+        return False, "con số chưa đối chiếu với bài gốc đã được gọi là lợi ích"
+    so["doi_chieu"] = {cs.khoa_cau(k, c): {"ngay": "2026-12-25", "kieu": "may", "nguon": "PMID 1"} for k, _s, _m, c, _i in cs.cau_hien_hanh(ds, so)}
+    sau = nhan(so)
+    if sau[0][0] != "Lợi ích đo được" or "Lợi ích" in sau[2][0]:
+        return False, "nhãn sai bản chất con số: %s" % [x[0] for x in sau]
+    if "Khuyến cáo mạnh" not in sau[1][1] or any("Hồ sơ chưa có con số" in x[1] for x in sau):
+        return False, "khuyến cáo không có con số để câu trống thay vì nêu cơ sở áp dụng"
+    if not cs.nhap(so, ds, [{"bang": "A", "ma": "ITEM-01", "vai": "loi", "cau": "Giảm 90% tử vong."}], "2026-12-25")[1]:
+        return False, "sổ nhận câu số liệu không có nguyên văn trong hồ sơ"
+    if dc.thieu("HR 0,72", dc.chuan_goc("hazard ratio 0.74")) != ["0,72"] or dc.thieu("HR 0,72", dc.chuan_goc("hazard ratio 0·72")):
+        return False, "đối chiếu nhận nhầm con số khác với bài gốc, hoặc không nhận ra đúng số"
+    cay = {"nhom": [{"group_id": 1, "ten": "Gút", "rec": [1]}, {"group_id": 2, "ten": "Zona", "rec": [1]}], "ban_ghi": {"1": ["11", "", "2026", False]}}
+    gio = _dt.datetime(2026, 12, 25, 9)
+    phieu = {"sinh_luc": "2026-12-25T07:00", "thu_muc": [{"group_id": 1}]}
+    chua = cn.thu_muc_chua_vao(cay, phieu)
+    if [x["ten"] for x in chua or []] != ["Zona"] or not cn.can_do_lai(phieu, chua, None, gio) or cn.can_do_lai(phieu, [], None, gio):
+        return False, "thư mục EndNote mới không làm phiếu rà định kỳ đo lại"
+    if cn.thu_muc_chua_vao(None, phieu) is not None:
+        return False, "không đọc được cây thư mục mà báo như đã rà hết"
+    if ck._trang_thai_phieu(None, co_phieu=True) != ck.PHIEU_MOI or ck._trang_thai_phieu(None, co_phieu=False) != ck.PHIEU_VANG:
+        return False, "thư mục mới và phiếu không đọc được mang cùng một nhãn"
+    return True, "số chưa đối chiếu không gọi là lợi ích · nguy cơ không gọi là lợi ích · không có số thì nêu cơ sở · thư mục mới ⇒ phiếu đo lại"
+
+
 def bh177_endnote_giao_dich_treo():
     """03/11 — EndNote giữ MỘT giao dịch ghi chưa commit từ 19:00:59 ngày 02/11 tới 16:56 ngày 03/11 (~22 giờ; `sdb.nal` là
     rollback journal tên lạ). Không giác quan nào đo tuổi giao dịch; các phiên vẫn ghi tiếp vào giao dịch dở; mọi bản sao lưu
@@ -13961,6 +14009,8 @@ BAI_HOC = [
     ("BH197", "23/12", "Vault Obsidian: bảng chỉ cho dữ liệu ngắn so được theo cột; bảng nhét câu dài vào cột hẹp thì cửa ra đổi thành thẻ, không rơi chữ, không gãy liên kết", bh197_vault_bang_hay_the),
     ("BH198", "23/12", "Mở chữ viết tắt phải đúng nghĩa của CÂU: «XẢY RA» thành «viêm khớp dạng thấp», phân loại CGA của KDIGO thành «đánh giá lão khoa toàn diện», lặp cụm, mở dở ⇒ bộ năm dừng mã 3 trước khi sinh tệp (đo 190 bảng 23/12: 0 báo nhầm)", bh198_mo_viet_tat_dung_nghia),
     ("BH199", "23/12", "Ba tác vụ chứng cứ (tuần, tháng, rút bài) theo MỘT chuẩn và phủ HẾT: tuần có bước ba nơi như tháng, lượt quét để lại bản tuần trước khi con trỏ tiến, chủ đề chưa quét đi đầu kể cả khi không có thư mục EndNote, sổ từng vấn đề không đọc ⚪ thành đủ", bh199_nhip_chung_cu_thong_nhat_va_phu_het),
+    ("BH207", "25/12", "Con số của khuyến cáo phải có nguyên văn trong bài gốc mới được gọi là lợi ích, nguy cơ không gọi là lợi ích, không có số thì nêu cơ sở áp dụng "
+     "(1.751 khuyến cáo); thư mục EndNote tạo giữa hai kỳ tháng tự vào phiếu rà định kỳ", bh207_con_so_khuyen_cao_va_ra_dinh_ky),
     ("BH165", "19/10", "Bước ⑧ EndNote đếm lại thư viện sau lệnh nhập (nhập im lặng ⇒ NHẬP HỤT, mã 2, dọn PDF mồ côi); build_library/make_derivatives ghi CẠNH dashboard, không theo thư mục đang đứng", bh165_nhap_endnote_dem_that_va_cong_cu_neo_dashboard),
     ("BH189", "14/12", "Cờ «EndNote KẸT GHI» chỉ do backend THẬT ghi/xoá (chốt BH165 ngoài pytest dùng EndNote giả nhập im lặng ⇒ ghi «kẹt ghi» vào ~/.ebm-endnote-ket-ghi.json lúc 20:05/20:29 ⇒ hòm việc 🔴, cửa ghi chặn ghi thật, BH169 đỏ theo; EndNote giả nhập được sẽ xoá cờ thật): điểm báo gác la_backend_that, lượt chốt cách ly tệp cờ", bh189_ket_ghi_endnote_chi_do_backend_that),
     ("BH190", "15/12", "EndNote mở hộp thoại modal «Database Is Read-Only» / «Database error … write access» khi OneDrive đồng bộ thư viện (lệnh nhập chạy không lỗi mà không lưu 0/25) mà giác quan chỉ báo «kẹt ghi» chung chung: đọc CHỈ ĐỌC hộp thoại qua System Events ⇒ nguyen_nhan + cách chữa OK → OneDrive xanh → ⌘Q; không đo được ⇒ ⚪; cửa ghi chặn; hòm việc 🔴; lượt chốt tắt phép đo sống", bh190_endnote_hop_thoai_database_read_only),

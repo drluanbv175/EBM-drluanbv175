@@ -325,11 +325,43 @@ def test_trang_thai_phieu_va_phan_loai_phu_c():
     assert _nhom(mh, 3)["trang_thai"] == CK.PHIEU["d"]
     assert _nhom(mh, 4)["trang_thai"] == CK.PHIEU_C["ebm_cu"], "nhóm «EBM · …» cũ không phải «chưa tổng hợp»"
     assert _nhom(mh, 6)["trang_thai"] == CK.PHIEU_C["noi_dung_that"]
-    assert _nhom(mh, 2)["trang_thai"] == CK.PHIEU_VANG
+    # 25/12/2026: phiếu có mà thiếu dòng của một thư mục nghĩa là thư mục tạo sau lần rà, không phải «chưa được rà soát định kỳ»
+    assert _nhom(mh, 2)["trang_thai"] == CK.PHIEU_MOI and _nhom(mh, 5)["trang_thai"] == CK.PHIEU_TRONG
+    khong_phieu, _ = _mh(phieu=None)
+    assert _nhom(khong_phieu, 2)["trang_thai"] == CK.PHIEU_VANG, "không đọc được phiếu thì không được nói là «thư mục mới»"
+    trang, _ = _mh(phieu=CK.kiem_phieu({"thang": "2026-12", "thu_muc": []}))
+    assert _nhom(trang, 2)["trang_thai"] == CK.PHIEU_VANG, "phiếu lập lúc không đọc được thư viện: không thư mục nào có mã ⇒ không đo được"
     assert CK._lop_nhom(_nhom(mh, 4)) != "ck_chua" and CK._lop_nhom(_nhom(mh, 6)) == "ck_chua"
     assert CK._lop_nhom(_nhom(mh, 1)) == "ck_noi_tiep"
     mh2, _ = _mh(phieu=CK.kiem_phieu({"thu_muc": [{"group_id": 3, "nhom": "d", "khong_do": ["số bài"]}]}))
     assert _nhom(mh2, 3)["trang_thai"] == CK.PHIEU_CHUA_DO, "d nhưng còn trục chưa đo ⇒ ⚪, không ✅"
+
+
+def _phieu_d(khong_do, cho_quet):
+    return CK.kiem_phieu({"thang": "2026-12", "sinh_luc": "2026-12-25T07:03", "thu_muc": [
+        {"group_id": 3, "nhom": "d", "khoa": ["EBM_CKD"], "khong_do": khong_do, "cho_quet": cho_quet}]})
+
+
+def test_ban_vua_dung_cho_luot_quet_thi_noi_dung_ten_va_neu_ngay():
+    """Đo 25/12/2026: 76 lý do «chưa đo được» đều là bản tổng hợp dựng 22–24/12 mà chưa có lượt quét nào sau ngày đó."""
+    cq = [{"watchlist": "CKD (KDIGO)", "ngay_ban": "2026-12-24"}]
+    mh, _ = _mh(phieu=_phieu_d(["ứng viên của «CKD (KDIGO)»"], cq))
+    assert _nhom(mh, 3)["trang_thai"] == CK.PHIEU_CHO_QUET
+    chu = "\n".join(CK.muc_nhom(_nhom(mh, 3), mh, KT))
+    assert "Chủ đề giám sát «CKD (KDIGO)»: bản tổng hợp ngày 24/12/2026, chưa có lượt quét nào sau ngày đó" in chu
+    assert "Lần rà soát định kỳ gần nhất: 25/12/2026" in chu and "ứng viên của" not in chu
+    con_khac, _ = _mh(phieu=_phieu_d(["ứng viên của «CKD (KDIGO)»", "dashboard của khoá X vắng"], cq))
+    assert _nhom(con_khac, 3)["trang_thai"] == CK.PHIEU_CHUA_DO, "còn lý do khác ngoài chờ quét ⇒ vẫn ⚪"
+    assert "dashboard của khoá X vắng" in "\n".join(CK.muc_nhom(_nhom(con_khac, 3), con_khac, KT))
+
+
+def test_thu_muc_lam_viec_va_thu_muc_loi():
+    cay = _cay()
+    cay["nhom"][1]["ten"] = "_Chờ xếp"
+    cay["nhom"][5]["loi"] = "không đo được thành viên"
+    mh, _ = _mh(cay=cay, phieu=_phieu_d([], []))
+    assert _nhom(mh, 2)["trang_thai"] == CK.PHIEU_VIEC and _nhom(mh, 6)["trang_thai"] == CK.PHIEU_VANG
+    assert "Chưa được rà soát định kỳ" not in Path(CK.__file__).read_text(encoding="utf-8").split("PHIEU_VANG = ")[1]
 
 
 def test_kiem_phieu_sai_khuon():

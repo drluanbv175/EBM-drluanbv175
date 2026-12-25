@@ -2,7 +2,7 @@
 name: cap-nhat-chung-cu-y-khoa
 description: "CỬA VÀO DUY NHẤT cho mọi câu hỏi chủ đề chứng cứ: cập nhật, tiếp cận toàn diện, chẩn đoán–điều trị theo chứng cứ mới nhất của MỘT bệnh/vấn đề lâm sàng — quét theo tầng/orchestrator → Web Dashboard \"Evidence Workbench\" (3 cột, Clinical Quick View, tab Chuẩn & chất lượng) → cổng liêm chính → bộ năm (toàn văn, EndNote) → hub. Bài tổng thuật liền mạch chỉ dựng TỪ dashboard đã qua cổng. Không phải giám sát định kỳ hay Dashboard Master."
 metadata:
-  version: 1.73.0
+  version: 1.74.0
 ---
 
 # Skill: Cập nhật chứng cứ y khoa theo vấn đề lâm sàng cụ thể
@@ -473,10 +473,11 @@ cần nguồn bổ sung», «Với cách trình bày vấn đề này sẽ khôn
 tự chạy trước. **🔴 T1–T7 ⇒ mã 3, KHÔNG xuất:** T1 nhãn «[CẦN …]» đứng thay kết quả (chỉ `[CẦN XÁC NHẬN TẠI ĐƠN VỊ]` được phép) · T2 ký tự hỏng
 (`u003c`, `undefined`) · T3 câu trên 1.000 người ngược «thêm/bớt», sai hiệu số hoặc ngoài khoảng tin cậy · T4 trỏ `ITEM-xx` không có trong bảng ·
 T5 mục không có kết quả nào · T6 `effect` có số mà thiếu `measure`, hoặc lồng đối tượng · T7 `etd` thiếu `desirable`/`undesirable` (viết
-`benefits`/`harms` thì màn hình để trống). **🟠 C1–C9 ⇒ vẫn xuất, sửa trước khi giao:** chữ nội bộ của máy, «chưa đọc toàn văn» khi kho đã có, tiêu đề
+`benefits`/`harms` thì màn hình để trống). **🟠 C1–C10 ⇒ vẫn xuất, sửa trước khi giao:** chữ nội bộ của máy, «chưa đọc toàn văn» khi kho đã có, tiêu đề
 > 185 ký tự, `action` chỉ chép kết quả, ngoặc lệch, mục `apply` thiếu `safety`, `etd.strength` viết thành câu (chỉ nhận `strong`/`conditional`;
 phần giải thích để ở `recommendation`), C8 câu tiếng Anh còn nằm trong ô người khám đọc, C9 câu
-«trên 1.000 người» tính từ số ca thô nói «không khác» trong khi hiệu số của bài nói có khác (dùng số đã hiệu chỉnh của bài). Cách viết từng ô:
+«trên 1.000 người» tính từ số ca thô nói «không khác» trong khi hiệu số của bài nói có khác (dùng số đã hiệu chỉnh của bài), C10 mục
+`apply` có con số chưa đọc duyệt hoặc chưa đối chiếu với bài gốc (khối dưới). Cách viết từng ô:
 - **Tiếng Việt ở mọi ô người khám đọc** (bác sĩ 23/12/2026, kèm ảnh thẻ có câu «We recommend the use of pirfenidone…»: «Trình bày lỗi ngôn ngữ»): trích
   khuyến cáo thì DỊCH, giữ đúng chiều, độ mạnh, mức và số, ghi «dịch từ nguyên văn»; câu gốc để ở `references`. Tên bài báo, tên văn bản, ký hiệu
   (COR, LOE, RR…) giữ nguyên bản.
@@ -487,6 +488,18 @@ phần giải thích để ở `recommendation`), C8 câu tiếng Anh còn nằm
 - Thiếu dữ liệu: nói thẳng chứng cứ còn thiếu điều gì và vì thế lúc này nên làm gì; không để nhãn chờ. Chốt KHÔNG phán đúng sai y khoa, không đổi mức.
 - Chữ viết tắt: viết đầy đủ theo nghĩa của CÂU, không thay hàng loạt theo chữ (CGA là đánh giá lão khoa toàn diện hoặc phân loại bệnh thận mạn của KDIGO). Bộ năm
   chạy `python3 tools/kiem_viet_tat_da_nghia.py <dashboard>.html` ở ①-quater: mở sai nghĩa, lặp cụm hoặc mở dở ⇒ mã 3, KHÔNG xuất (BH198).
+
+**Con số của từng khuyến cáo «Áp dụng» — đọc duyệt rồi đối chiếu với bài gốc (bác sĩ 25/12/2026, BH207).** Lời bác sĩ: «Lợi ích đo được: Hồ sơ
+chưa có con số. Phải rõ ràng vì đó là chứng cứ y khoa cho thực hành lâm sàng», «Hãy đảm bảo tất cả chứng cứ phải trung thực, có độ tin cậy cao nhất,
+mới nhất và được trình bày đúng chuẩn từng câu từng chữ và từng con số». Vault Obsidian chỉ gọi một con số là «Lợi ích đo được» khi sổ
+`EBM-Dashboards/so-con-so-khuyen-cao.json` có đủ hai bước dưới; thiếu bước nào thì trang ghi «chưa được đối chiếu lại với bài gốc». Làm NGAY sau khi bảng qua cổng:
+1. `python3 tools/con_so_khuyen_cao.py --cho-doc --bang <tên bảng>` ⇒ đọc từng mục, chọn vai: `loi` lợi ích · `kq` kết quả so sánh · `hai` nguy cơ · `cx` độ
+   chính xác · `nen` con số cần biết · `khong` khi chữ số chỉ là liều, ngưỡng, định nghĩa. Câu phải có nguyên văn trong ô kết quả của mục hoặc của nghiên cứu
+   nền (`nen`: mục khác trong kho mà khuyến cáo dựa vào). Nhập bằng `--ghi <tệp>.json`; câu trái luật thì cả lô bị từ chối.
+2. `python3 tools/doi_chieu_con_so.py --chay --bang <tên bảng> --ghi` ⇒ máy tìm từng con số trong tóm tắt PubMed và toàn văn. Câu máy chưa thấy ⇒ mở bài đọc tận
+   nơi (bảng, hình, phụ lục, nhãn thuốc) rồi `--doc-tay <tệp>.json --ghi` kèm chỗ đã đọc. Không tìm thấy trong bài ⇒ bỏ câu, đề xuất bác sĩ sửa ô.
+Không ghi nguy cơ thành lợi ích, không gọi kết quả của nghiên cứu quan sát là lợi ích của điều trị, không tự tính số «trên 1.000 người» từ số ca thô. Khuyến cáo
+thật sự không có con số ⇒ `khong`: trang nêu cơ sở áp dụng và vì sao chưa có số.
 
 **Kiểm chéo ngữ nghĩa ④-bis/④-ter — CHỈ CẢNH BÁO** (bác sĩ duyệt 25/09/2026, `audit/16`; không đổi mã thoát, không chặn
 xuất; chuyển sang CHẶN là quyết định của bác sĩ). ④-bis `tools/kiem_cheo_ngu_nghia.py` — **K3**: cụm điều kiện của mục
