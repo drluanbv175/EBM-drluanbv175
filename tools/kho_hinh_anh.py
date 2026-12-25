@@ -35,6 +35,7 @@ REPO = Path(__file__).resolve().parents[1]
 THU_MUC, TEN_SO = "hinh-anh", "so-hinh-anh.json"
 GIAY_PHEP = ("CC BY", "CC BY-SA", "CC0", "CC BY-NC", "CC BY-NC-SA", "CC BY-NC-ND", "CC BY-ND")   # trùng GIAY_PHEP_ANH của cổng (có test so)
 CANH_TOI_THIEU = 600
+RE_DONG_MAU = re.compile(r"images\?:\[[^\n]*")   # dòng chú giải khuôn DATA mà mọi bảng mang theo (`images?:[{file:'ten-tep.jpg'…`), không phải ảnh thật
 RE_TEN = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]*\.(?:jpg|jpeg|png)")
 MAU = {"tep": "/đường/dẫn/ảnh.jpg", "ten": "thuyen-tac-phoi-ct.jpg", "pmid": "12345678", "doi": "10.x/y", "pmcid": "PMC1234567", "giay_phep": "CC BY",
        "nhan_hinh": "Figure 2", "chu_thich_goc": "nguyên văn chú thích của bài", "tac_gia": "Tran 2024",
@@ -169,7 +170,7 @@ def kiem(dash: Path, noi=print) -> int:
         return 2
     tep = {p.name for p in (dash / THU_MUC).iterdir() if p.is_file() and not p.name.startswith(".")}
     dung = {t for p in dash.glob("WebDashboard_*.html") for t in re.findall(r"""\bfile["']?\s*:\s*["']([^"'/\\]+\.(?:jpe?g|png|webp))["']""",
-                                                                          p.read_text(encoding="utf-8", errors="replace"))}
+                                                                          RE_DONG_MAU.sub("", p.read_text(encoding="utf-8", errors="replace")))}
     nhom = (("mất tệp", sorted(set(so) - tep)), ("tệp không hồ sơ", sorted(tep - set(so))),
             ("sai băm", sorted(t for t in tep & set(so) if hashlib.sha256((dash / THU_MUC / t).read_bytes()).hexdigest() != so[t].get("sha256"))),
             ("bảng dùng mà kho không có", sorted(dung - set(so))))

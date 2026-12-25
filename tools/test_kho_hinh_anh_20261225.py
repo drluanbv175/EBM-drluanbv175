@@ -122,6 +122,20 @@ def test_kiem_kho(kho):
     assert K.kiem(dash, noi=lambda *_: None) == 1
 
 
+def test_kiem_khong_dem_ten_mau_trong_chu_giai_khuon(kho):
+    """Mọi bảng mang theo dòng chú giải của khuôn; tên mẫu «ten-tep.jpg» ở đó không phải ảnh bị mất, còn ảnh thật thiếu thì vẫn báo."""
+    dash = kho[0] if isinstance(kho, tuple) else kho
+    chu = "     images?:[{file:'ten-tep.jpg', kind:'CT ngực'}],\n"
+    (dash / K.THU_MUC).mkdir(exist_ok=True)
+    bang = dash / "WebDashboard_C_20261225.html"
+    bang.write_text(chu + "const DATA = {items:[]}", encoding="utf-8")
+    noi = []
+    assert K.kiem(dash, noi.append) == 0, noi
+    bang.write_text(chu + "images:[{file:'mat-that.jpg'}]", encoding="utf-8")
+    noi = []
+    assert K.kiem(dash, noi.append) == 1 and "mat-that.jpg" in "".join(noi) and "ten-tep" not in "".join(noi)
+
+
 def test_giay_phep_trung_voi_cong():
     v = _nap("_t_vd_kho", REPO / "sync" / "skills" / "cap-nhat-chung-cu-y-khoa" / "tools" / "verify_dashboard.py")
     assert {g.lower() for g in K.GIAY_PHEP} == v.GIAY_PHEP_ANH and K.CANH_TOI_THIEU == v.CANH_ANH_TOI_THIEU
