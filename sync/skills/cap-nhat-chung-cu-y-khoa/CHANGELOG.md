@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.75.0 — 2026-12-25 (mọi con số ở mọi ô, so theo cụm; câu so sánh phải nói số nào của nhóm nào — BH207)
+
+Phép đối chiếu buổi sáng hỏi từng số riêng lẻ nên cho qua số sai: 24,8% khớp nhầm số làm tròn 0.25, 3,1% khớp nhầm đề mục «3.1». Nay hai vế so sánh, và ước lượng cùng hai đầu khoảng tin cậy, phải đứng cạnh nhau trong bài. Thêm bước 3 `--moi-o` (bộ năm ④-septies) soi cả tiêu đề, ô hiệu số, việc cần làm và đầu bảng; thêm ô `ro` cho câu «số so với số» không gọi tên nhóm. Công cụ ở repo, không nằm trong skill.
+
 ## v1.74.0 — 2026-12-25 (con số của khuyến cáo phải đọc duyệt và đối chiếu với bài gốc — BH207)
 
 Bác sĩ chỉ vào dòng «Lợi ích đo được: Hồ sơ chưa có con số» trên trang Obsidian. Đo: bộ đọc cũ chỉ nhận HR/RR/OR, NNT và câu «trên 1.000 người», còn số nguy cơ thì bị gọi là lợi ích. Thêm cảnh báo C10 vào chốt ①-ter và khối hai bước sau khi bảng qua cổng: `tools/con_so_khuyen_cao.py` (đọc duyệt, chọn vai) rồi `tools/doi_chieu_con_so.py` (tìm từng con số trong bài gốc). Con số chưa đối chiếu không được gọi là lợi ích.

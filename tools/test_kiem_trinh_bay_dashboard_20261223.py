@@ -297,7 +297,7 @@ def _so_cs(bang: dict, *, doi_chieu: bool) -> dict:
     so, loi = cs.nhap({"phien_ban": 1, "muc": {}}, ds, [{"bang": "bang", "ma": "ITEM-01", "vai": "loi", "cau": CAU_SO}], "2026-12-25")
     assert not loi, loi
     if doi_chieu:
-        so["doi_chieu"] = {cs.khoa_cau(k, c): {"ngay": "2026-12-25", "kieu": "may", "nguon": "PMID 111"} for k, _, _, c, _ in cs.cau_hien_hanh(ds, so)}
+        so["doi_chieu"] = {cs.khoa_cau(k, c): {"ngay": "2026-12-25", "kieu": "may", "phep": cs.PHEP_MAY, "nguon": "PMID 111"} for k, _, _, c, _ in cs.cau_hien_hanh(ds, so)}
     return so
 
 

@@ -937,6 +937,19 @@ def main() -> int:
         print("\n".join("   " + dong[:260] for dong in dong_nq) if dong_nq else
               f"   ⚪ KHÔNG ĐO ĐƯỢC (mã {rc}) — không phải «các bảng ghi giống nhau».")
 
+    # ── ④-septies Mọi con số ở mọi ô của bảng có trong bài gốc không? (BH207, bác sĩ 25/12/2026) ──
+    # CHỈ CẢNH BÁO: số có thể nằm trong hình, phụ lục hoặc tính từ số ca. 🟠 = mở bài đọc lại, số lệch thì sửa đúng theo bài.
+    print("④-septies Soi từng con số ở mọi ô với bài gốc (chỉ cảnh báo)…")
+    DCCS = ROOT / "tools" / "doi_chieu_con_so.py"
+    if not DCCS.exists():
+        print("   ⚠ Bỏ qua: thiếu tools/doi_chieu_con_so.py")
+    else:
+        rc, out = run([py, str(DCCS), "--moi-o", str(dash)] + ([] if a.online else ["--khong-mang"]))
+        result["doi_chieu_con_so_ma"] = rc
+        dong_cs = [dong for dong in out.splitlines() if dong.startswith(("🟠", "⚪", "Tổng:"))]
+        print("\n".join("   " + dong[:260] for dong in dong_cs) if dong_cs else
+              f"   ⚪ KHÔNG ĐO ĐƯỢC (mã {rc}) — không phải «mọi con số đều khớp».")
+
     # ── ⑤ Bản PDF GIỮ MÀU ─────────────────────────────────────────────────────
     # pandoc bỏ hết màu nền ô khi chuyển .docx → HTML, nên bước ④ chỉ còn chữ.
     # Bước này đọc màu TỪ CHÍNH .docx rồi bơm lại vào HTML, sau đó in bằng Chrome
