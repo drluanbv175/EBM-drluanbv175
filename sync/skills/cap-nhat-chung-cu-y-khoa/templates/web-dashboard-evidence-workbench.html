@@ -400,6 +400,14 @@
   .tm-dc .tm-nh{font-weight:700;font-size:.9em;margin-bottom:2px}
   .tm-dc .tm-gc{margin:0 0 6px;padding-left:8px;border-left:2px solid var(--line);line-height:1.45}
   .tm-dc .tm-gm{font-size:.85em;opacity:.75;font-variant-numeric:tabular-nums}
+  .ha-luoi{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin:0 0 8px}
+  .ha-f{margin:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface-2,transparent)}
+  .ha-f img{display:block;width:100%;height:auto;background:#000}
+  .ha-f figcaption{padding:7px 9px;font-size:.92em;line-height:1.45}
+  .ha-f .ha-n{display:block;margin-top:4px;font-size:.85em;opacity:.75;overflow-wrap:anywhere}
+  .ha-h{font-weight:700;margin:8px 0 3px;font-size:.95em}
+  dl.ha-b{margin:0;display:grid;grid-template-columns:minmax(92px,28%) 1fr;gap:3px 10px;line-height:1.45}
+  dl.ha-b dt{font-weight:600;opacity:.8} dl.ha-b dd{margin:0}
 /* ▲ EBM-TRINH-BAY-CHUAN-CSS ▲ */
 </style>
 </head>
@@ -506,7 +514,10 @@
      groups:['cao-tuoi','ckd','gan','dtd','tim-mach','da-thuoc'],  // nhóm đặc biệt liên quan
      action, monitoring, vn, references:[…],
      flag?:'nhãn cảnh báo ngắn',         // vd 'Sai dân số', 'Kết cục trung gian'
-     safety?:'nội dung an toàn/chuyển tuyến (nếu có) → hiện ở tab An toàn'
+     safety?:'nội dung an toàn/chuyển tuyến (nếu có) → hiện ở tab An toàn',
+     images?:[{file:'ten-tep.jpg', kind:'CT ngực', caption:'chú thích tiếng Việt', credit:'tác giả, tạp chí, năm, hình, giấy phép'}],
+                                         // tệp ở EBM-Dashboards/hinh-anh/, PHẢI có trong so-hinh-anh.json (cổng kiểm)
+     imaging?:{sign,disease,reliability,differential,impact,standard,context:{symptoms,history,labs,risks,ddx}}
    } ]
    ================================================================================= */
 const DATA = {
@@ -944,8 +955,23 @@ const TBC=(()=>{
         nhom[nhom.length-1][1].push('<div class="tm-gc"><div class="tm-gm">'+esc(meta)+'</div><div>'+noiDoan(g.noi_dung,c=>htmlNhanManh(hoaDau(c)))+'</div></div>');}
       ra.push('<details class="kl-ls tm-dc"><summary>'+TIEU_DE_DOI_CHIEU+' ('+the.doi_chieu.length+')</summary>'+nhom.map(([n,x])=>'<div class="tm-nhom"><div class="tm-nh">'+n+'</div>'+x.join('')+'</div>').join('')+'</details>');}
     return ra.join('');}
+  // ── Ô HÌNH ẢNH của mục (= hinh_anh_muc / html_hinh_anh của bản Python; bác sĩ 25/12/2026) ──
+  const TIEU_DE_DAU_HIEU='Dấu hiệu hình ảnh', TIEU_DE_BOI_CANH='Đặt trong bối cảnh người bệnh', TIEU_DE_ANH='Hình minh hoạ';
+  const DAU_HIEU=[['sign','Đặc điểm hình ảnh'],['disease','Bệnh liên quan'],['reliability','Độ tin cậy của dấu hiệu'],['differential','Giúp phân biệt'],
+    ['impact','Ảnh hưởng đến điều trị'],['standard','Tiêu chuẩn và phân loại chuẩn hoá']];
+  const BOI_CANH=[['symptoms','Triệu chứng'],['history','Tiền sử'],['labs','Xét nghiệm'],['risks','Yếu tố nguy cơ'],['ddx','Chẩn đoán phân biệt']];
+  const RE_TEP_ANH=/^[A-Za-z0-9][A-Za-z0-9_-]*\.(?:jpg|jpeg|png|webp)$/;
+  function hinhAnhMuc(item){const im=(item&&item.imaging&&typeof item.imaging==='object')?item.imaging:{}, bc=(im.context&&typeof im.context==='object')?im.context:{};
+    const lay=(ds,o)=>ds.filter(([k])=>typeof o[k]==='string'&&o[k].trim()).map(([k,n])=>[n,o[k].trim()]);
+    const anh=(Array.isArray(item&&item.images)?item.images:[]).filter(a=>a&&RE_TEP_ANH.test(String(a.file||'')));
+    return {dau_hieu:lay(DAU_HIEU,im),boi_canh:lay(BOI_CANH,bc),anh};}
+  const escNhay=x=>esc(x).replace(/"/g,'&quot;').replace(/'/g,'&#x27;');
+  function htmlHinhAnh(item,goc){const h=hinhAnhMuc(item), g=goc==null?'hinh-anh/':goc, ra=[];
+    const bang=(ten,ds)=>ds.length?'<div class="ha-h">'+ten+'</div><dl class="ha-b">'+ds.map(([n,c])=>'<dt>'+n+'</dt><dd>'+htmlNhanManh(c)+'</dd>').join('')+'</dl>':'';
+    if(h.anh.length)ra.push('<div class="ha-luoi">'+h.anh.map(a=>'<figure class="ha-f"><a href="'+escNhay(g+a.file)+'" target="_blank" rel="noopener"><img loading="lazy" src="'+escNhay(g+a.file)+'" alt="'+escNhay(String(a.kind||'Hình'))+'"></a><figcaption><b>'+esc(String(a.kind||'Hình'))+'.</b> '+htmlNhanManh(String(a.caption||''))+'<span class="ha-n">'+esc(String(a.credit||''))+'</span></figcaption></figure>').join('')+'</div>');
+    ra.push(bang(TIEU_DE_DAU_HIEU,h.dau_hieu),bang(TIEU_DE_BOI_CANH,h.boi_canh));return ra.join('');}
   return {ngayVn,chuanHoa,tachCau,cauTrucKetLuan,tachTieuDe,tachEyebrow,doanNhanManh,htmlNhanManh,vanBanThuong,lichSuDayDu,htmlKetLuan,
-    THE_MUC,tenTruong,phanDoan,noiDoan,theMuc,htmlDoan,htmlGhiChuMuc};
+    THE_MUC,tenTruong,phanDoan,noiDoan,theMuc,htmlDoan,htmlGhiChuMuc,hinhAnhMuc,htmlHinhAnh};
 })();
 /* ▲ EBM-TRINH-BAY-CHUAN ▲ */
 function renderStatic(){
@@ -1084,11 +1110,17 @@ function toggleFacet(g,k){const s=state.filters[g];s.has(k)?s.delete(k):s.add(k)
 function clearFacet(g){state.filters[g].clear();buildFacets();render();}
 
 /* tabs */
+/* Bộ ảnh của cả bảng: mỗi mục một khối, bấm tên mục để mở thẩm định, bấm ảnh để xem cỡ gốc. */
+function anhView(){
+  return DATA.items.filter(x=>TBC.hinhAnhMuc(x).anh.length).map(e=>`<div class="dsec"><h3 style="cursor:pointer" onclick="select('${escHtml(e.id)}')">${escHtml(e.id)} · ${TBC.htmlNhanManh(e.title)}</h3>${TBC.htmlHinhAnh({images:e.images})}</div>`).join('');
+}
 function renderTabs(){
   const it=DATA.items;
   const nSafety=it.filter(x=>x.safety).length, nNot=it.filter(x=>x.decision==='notyet').length;
   const tabs=[['cqv','◧ Clinical Quick View',it.length],['quality','▣ Chuẩn & chất lượng','']];
   if(DATA.etd) tabs.push(['etd','⚖ GRADE EtD','']);
+  const nAnh=it.reduce((n,x)=>n+TBC.hinhAnhMuc(x).anh.length,0);
+  if(nAnh) tabs.push(['anh','🖼 Hình ảnh',nAnh]);
   tabs.push(
     ['safety','⚑ An toàn & chuyển tuyến',nSafety],
     ['notyet','⊘ Chưa đủ thay đổi',nNot],
@@ -1117,6 +1149,7 @@ function renderCenter(){
   if(state.tab==='cqv') host.innerHTML=tableView(filtered());
   else if(state.tab==='quality') host.innerHTML=qualityView();
   else if(state.tab==='etd') host.innerHTML=etdView();
+  else if(state.tab==='anh') host.innerHTML=anhView();
   else if(state.tab==='safety') host.innerHTML=cardView(DATA.items.filter(x=>x.safety),'safety');
   else if(state.tab==='notyet') host.innerHTML=cardView(DATA.items.filter(x=>x.decision==='notyet'),'notyet');
   else if(state.tab==='vn') host.innerHTML=vnView();
@@ -1212,7 +1245,7 @@ function renderDetail(){
   const eff=e.effect;
   /* Thẻ mục chuẩn (TBC.theMuc): tên + thứ tự trường cố định trên mọi kênh; ghi chú vận hành gom về «Việc chờ bác sĩ» và «Đối chiếu và
      lịch sử thẩm định». */
-  const thx=TBC.theMuc(e), tmH=k=>{const x=thx.truong.find(t=>t[0]===k);return x?TBC.htmlDoan(x[2]):'';}, gcH=TBC.htmlGhiChuMuc(thx);
+  const thx=TBC.theMuc(e), tmH=k=>{const x=thx.truong.find(t=>t[0]===k);return x?TBC.htmlDoan(x[2]):'';}, gcH=TBC.htmlGhiChuMuc(thx), haH=TBC.htmlHinhAnh(e);
   /* Có ước lượng điểm ⇒ ô số + forest, câu kết quả in dưới. Không có ⇒ câu kết quả là đoạn văn rộng cả khung, không nhét vào ô số. */
   const effMain=tmH('effectText'), effNgan=tmNgan(e,'effectText'), coSo=!!(eff&&eff.hr!=null);
   const statsHtml=(eff||effNgan)?`<div class="dsec"><h3>∑ ${escHtml(TBC.tenTruong('effectText',e))}</h3><div class="stats">
@@ -1247,6 +1280,7 @@ function renderDetail(){
       ${tmH('gradeBy')?`<div class="r"><span class="k">Tổ chức phân hạng</span><span class="v">${tmH('gradeBy')}</span></div>`:''}
     </div></div>
     <div class="dsec"><h3>◧ Đối chiếu ${escHtml(e.frame||'PICO')}</h3><div class="picogrid">${picoRows}</div></div>
+    ${haH?`<div class="dsec"><h3>🖼 Hình ảnh và dấu hiệu</h3>${haH}</div>`:''}
     ${statsHtml}
     ${robHtml}
     <div class="dsec"><h3>➤ Khuyến cáo / hành động và theo dõi</h3><div class="kvline">

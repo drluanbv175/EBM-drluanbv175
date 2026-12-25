@@ -355,6 +355,14 @@
   .tm-dc .tm-nh{font-weight:700;font-size:.9em;margin-bottom:2px}
   .tm-dc .tm-gc{margin:0 0 6px;padding-left:8px;border-left:2px solid var(--line);line-height:1.45}
   .tm-dc .tm-gm{font-size:.85em;opacity:.75;font-variant-numeric:tabular-nums}
+  .ha-luoi{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin:0 0 8px}
+  .ha-f{margin:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface-2,transparent)}
+  .ha-f img{display:block;width:100%;height:auto;background:#000}
+  .ha-f figcaption{padding:7px 9px;font-size:.92em;line-height:1.45}
+  .ha-f .ha-n{display:block;margin-top:4px;font-size:.85em;opacity:.75;overflow-wrap:anywhere}
+  .ha-h{font-weight:700;margin:8px 0 3px;font-size:.95em}
+  dl.ha-b{margin:0;display:grid;grid-template-columns:minmax(92px,28%) 1fr;gap:3px 10px;line-height:1.45}
+  dl.ha-b dt{font-weight:600;opacity:.8} dl.ha-b dd{margin:0}
 /* ▲ EBM-TRINH-BAY-CHUAN-CSS ▲ */
 </style>
 </head>
@@ -900,8 +908,23 @@ const TBC=(()=>{
         nhom[nhom.length-1][1].push('<div class="tm-gc"><div class="tm-gm">'+esc(meta)+'</div><div>'+noiDoan(g.noi_dung,c=>htmlNhanManh(hoaDau(c)))+'</div></div>');}
       ra.push('<details class="kl-ls tm-dc"><summary>'+TIEU_DE_DOI_CHIEU+' ('+the.doi_chieu.length+')</summary>'+nhom.map(([n,x])=>'<div class="tm-nhom"><div class="tm-nh">'+n+'</div>'+x.join('')+'</div>').join('')+'</details>');}
     return ra.join('');}
+  // ── Ô HÌNH ẢNH của mục (= hinh_anh_muc / html_hinh_anh của bản Python; bác sĩ 25/12/2026) ──
+  const TIEU_DE_DAU_HIEU='Dấu hiệu hình ảnh', TIEU_DE_BOI_CANH='Đặt trong bối cảnh người bệnh', TIEU_DE_ANH='Hình minh hoạ';
+  const DAU_HIEU=[['sign','Đặc điểm hình ảnh'],['disease','Bệnh liên quan'],['reliability','Độ tin cậy của dấu hiệu'],['differential','Giúp phân biệt'],
+    ['impact','Ảnh hưởng đến điều trị'],['standard','Tiêu chuẩn và phân loại chuẩn hoá']];
+  const BOI_CANH=[['symptoms','Triệu chứng'],['history','Tiền sử'],['labs','Xét nghiệm'],['risks','Yếu tố nguy cơ'],['ddx','Chẩn đoán phân biệt']];
+  const RE_TEP_ANH=/^[A-Za-z0-9][A-Za-z0-9_-]*\.(?:jpg|jpeg|png|webp)$/;
+  function hinhAnhMuc(item){const im=(item&&item.imaging&&typeof item.imaging==='object')?item.imaging:{}, bc=(im.context&&typeof im.context==='object')?im.context:{};
+    const lay=(ds,o)=>ds.filter(([k])=>typeof o[k]==='string'&&o[k].trim()).map(([k,n])=>[n,o[k].trim()]);
+    const anh=(Array.isArray(item&&item.images)?item.images:[]).filter(a=>a&&RE_TEP_ANH.test(String(a.file||'')));
+    return {dau_hieu:lay(DAU_HIEU,im),boi_canh:lay(BOI_CANH,bc),anh};}
+  const escNhay=x=>esc(x).replace(/"/g,'&quot;').replace(/'/g,'&#x27;');
+  function htmlHinhAnh(item,goc){const h=hinhAnhMuc(item), g=goc==null?'hinh-anh/':goc, ra=[];
+    const bang=(ten,ds)=>ds.length?'<div class="ha-h">'+ten+'</div><dl class="ha-b">'+ds.map(([n,c])=>'<dt>'+n+'</dt><dd>'+htmlNhanManh(c)+'</dd>').join('')+'</dl>':'';
+    if(h.anh.length)ra.push('<div class="ha-luoi">'+h.anh.map(a=>'<figure class="ha-f"><a href="'+escNhay(g+a.file)+'" target="_blank" rel="noopener"><img loading="lazy" src="'+escNhay(g+a.file)+'" alt="'+escNhay(String(a.kind||'Hình'))+'"></a><figcaption><b>'+esc(String(a.kind||'Hình'))+'.</b> '+htmlNhanManh(String(a.caption||''))+'<span class="ha-n">'+esc(String(a.credit||''))+'</span></figcaption></figure>').join('')+'</div>');
+    ra.push(bang(TIEU_DE_DAU_HIEU,h.dau_hieu),bang(TIEU_DE_BOI_CANH,h.boi_canh));return ra.join('');}
   return {ngayVn,chuanHoa,tachCau,cauTrucKetLuan,tachTieuDe,tachEyebrow,doanNhanManh,htmlNhanManh,vanBanThuong,lichSuDayDu,htmlKetLuan,
-    THE_MUC,tenTruong,phanDoan,noiDoan,theMuc,htmlDoan,htmlGhiChuMuc};
+    THE_MUC,tenTruong,phanDoan,noiDoan,theMuc,htmlDoan,htmlGhiChuMuc,hinhAnhMuc,htmlHinhAnh};
 })();
 /* ▲ EBM-TRINH-BAY-CHUAN ▲ */
 function renderStatic(){
@@ -1019,7 +1042,7 @@ function expandRow(e){
   const picoRows=['P','I','C','O'].map(k=>{const d=(e.pico||{})[k]||['—','match'];return `<div class="pico-r"><span class="k k${k}">${escHtml(FL[k]||k)}</span><span class="v">${TBC.htmlNhanManh(d[0])} ${d[1]==='match'?'<span class="ok">✓</span>':'<span class="no">⚠</span>'}</span></div>`;}).join('');
   const f=e.effect, fSc=f?effectScale(f):'ratio';
   /* Thẻ mục chuẩn (TBC.theMuc) — cùng tên/thứ tự trường với Evidence Workbench, Word và Obsidian. */
-  const thx=TBC.theMuc(e), tmH=k=>{const x=thx.truong.find(t=>t[0]===k);return x?TBC.htmlDoan(x[2]):'';}, gcH=TBC.htmlGhiChuMuc(thx);
+  const thx=TBC.theMuc(e), tmH=k=>{const x=thx.truong.find(t=>t[0]===k);return x?TBC.htmlDoan(x[2]):'';}, gcH=TBC.htmlGhiChuMuc(thx), haH=TBC.htmlHinhAnh(e);
   const robEsFull=robEntries(e.rob);
   const robFull=robEsFull?robEsFull.map(([d,r])=>`<div class="r"><span>${escHtml(d)}</span><i class="${RM[r][0]}">${RM[r][1]}</i></div>`).join('')
     :(typeof e.rob==='string'&&e.rob.trim())?`<div class="robtext">${escHtml(e.rob)}</div>`
@@ -1056,6 +1079,7 @@ function expandRow(e){
       </div>
       ${tmH('safety')?`<div class="safety"><div class="h">⚑ An toàn / chuyển tuyến</div>${tmH('safety')}</div>`:''}
       ${tmH('flag')?`<div class="safety"><div class="h">⚠ Lưu ý</div>${tmH('flag')}</div>`:''}
+      ${haH?`<div class="ha-khung">${haH}</div>`:''}
       ${gcH}
       <div class="srcs">
         ${e.pmid?`<a href="https://pubmed.ncbi.nlm.nih.gov/${encodeURIComponent(e.pmid)}/" target="_blank" rel="noopener"><span class="t pm">PMID</span> ${escHtml(e.pmid)}</a>`:''}

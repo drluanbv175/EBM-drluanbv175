@@ -252,6 +252,32 @@ def doan_row(table, label, chinh, value_color=None, value_bold=False, value_shad
     return row
 
 
+GOC_ANH = None      # thư mục hinh-anh/ cạnh dashboard; main() đặt theo tệp đầu vào
+
+
+def them_hinh_anh(table, it, rong):
+    """Hàng «Hình minh hoạ» (nhúng ảnh thật) và các hàng dấu hiệu, bối cảnh — cùng nhãn với dashboard (TBC.hinh_anh_muc)."""
+    h = TBC.hinh_anh_muc(it)
+    if h["anh"]:
+        row = table.add_row(); lc, vc = row.cells
+        style_cell(lc, shading=BG["lineLight"]); style_cell(vc)
+        add_run(lc.paragraphs[0], TBC.TIEU_DE_ANH, bold=True, size=9.5, color=COL["muted"])
+        for i, a in enumerate(h["anh"]):
+            p = vc.paragraphs[0] if i == 0 else vc.add_paragraph()
+            tep = os.path.join(GOC_ANH, a["file"]) if GOC_ANH else ""
+            try:
+                p.add_run().add_picture(tep, width=Cm(min(rong - 0.8, 11.4)))
+            except Exception as e:      # thiếu tệp ⇒ nói rõ trong tài liệu, không im lặng
+                add_run(p, "Không mở được tệp ảnh %s (%s)." % (a["file"], type(e).__name__), italic=True, size=9, color=COL["bad"])
+            pc = vc.add_paragraph(); pc.paragraph_format.space_after = Pt(1)
+            add_run(pc, "%s. " % (a.get("kind") or "Hình"), bold=True, size=9.5, color=COL["ink"])
+            add_runs_nhan_manh(pc, str(a.get("caption") or ""), size=9.5, color=COL["ink2"])
+            pn = vc.add_paragraph(); pn.paragraph_format.space_after = Pt(6)
+            add_run(pn, str(a.get("credit") or ""), italic=True, size=8, color=COL["muted"])
+    for nhan, chu in h["dau_hieu"] + [("Bối cảnh: " + n[0].lower() + n[1:], c) for n, c in h["boi_canh"]]:
+        doan_row(table, nhan, [chu], size=10)
+
+
 def build_item_table(doc, it, w_label=3.6, w_value=12.6):
     table = doc.add_table(rows=0, cols=2)
     table.alignment = WD_TABLE_ALIGNMENT.CENTER
@@ -296,6 +322,8 @@ def build_item_table(doc, it, w_label=3.6, w_value=12.6):
         add_run(p2, "Nguồn không cung cấp phân hạng", italic=True, size=9, color=COL["muted"])
     if chinh.get("gradeBy"):
         doan_row(table, TBC.ten_truong("gradeBy"), chinh["gradeBy"])
+
+    them_hinh_anh(table, it, w_value)
 
     if chinh.get("effectText"):
         # Nhãn hàng đổi theo LOẠI nội dung (hiệu đính văn phong 18/08/2026, theo phản hồi bác sĩ) — nay nằm ở nguồn chuẩn
@@ -584,6 +612,8 @@ def main():
                           "câu chữ trung thực hơn, không khẳng định điều chưa chắc đã xảy ra.")
     args = ap.parse_args()
 
+    global GOC_ANH
+    GOC_ANH = os.path.join(os.path.dirname(os.path.abspath(args.dashboard)), "hinh-anh")
     data = extract_dashboard_data(args.dashboard)
 
     part_defs = None
