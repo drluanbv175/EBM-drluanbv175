@@ -11,8 +11,11 @@ Ba nguồn tag cho mỗi bản ghi (ngoài thùng rác):
      guideline / nhãn thuốc / chống chỉ định chính thức (cổng `verify_dashboard` đã đòi normativeBasis cho `apply` trên `na`).
      low/vlow KHÔNG nhận, kể cả khi mục `apply` nhờ khuyến cáo mạnh. Consensus không bao giờ đủ.
   2. Tag theo nhóm đã ánh xạ ở `sync/endnote-tag-theo-nhom.json` (khoá group_id; bác sĩ duyệt cách làm 07/11/2026).
-  3. Nhóm mới chưa ánh xạ: «NC · …» ⇒ «Nghiên cứu khoa học»; «EBM · …»/«TT · …» ⇒ tag chuyên khoa suy từ câu hỏi bằng ĐÚNG
-     luật chuyên khoa của Antifacts (`build_antifacts.specialty_of_dashboard`); chuyên khoa không có tag riêng ⇒ «Nội ngoại chung».
+  3. Nhóm mới chưa ánh xạ: «NC · …» ⇒ «Nghiên cứu khoa học»; «EBM · …»/«TT · …» ⇒ tag mang tên BỘ CHUYÊN KHOA mà nhóm đang nằm
+     trong EndNote (25/12/2026). Đo hôm đó: suy từ câu hỏi cho kết quả khác bộ bác sĩ đã duyệt ở 53 nhóm (giãn phế quản, lao ⇒
+     «Nội ngoại chung»; lupus ⇒ «Thận tiết niệu»), hơn 2.000 cặp sẽ gắn sai. Nhóm còn ở gốc «My Groups» ⇒ báo 🛎 «chưa vào bộ
+     chuyên khoa», KHÔNG gắn trước (gắn rồi mới xếp bộ thì thẻ sai nằm lại, công cụ không gỡ thẻ chuyên khoa). Chỉ thư viện
+     KHÔNG có bộ nào mới suy từ câu hỏi bằng luật chuyên khoa của Antifacts (`build_antifacts.specialty_of_dashboard`).
      Nhóm khác (nhóm bác sĩ tự tạo) ⇒ báo «chưa ánh xạ», KHÔNG đoán. Nhóm LÀM VIỆC tên bắt đầu bằng «_» (agent tạo tạm: chờ
      thùng rác, cần toàn văn…) ⇒ không đòi tag và không tính là chỗ phân loại.
   4. Bản ghi LẺ (không thuộc nhóm nào) đã phân loại theo tiêu đề ở `sync/endnote-tag-ban-ghi-le.json` (khoá recNum; phiên
@@ -72,6 +75,7 @@ import signal
 import sqlite3
 import sys
 import time
+import unicodedata
 from collections.abc import Callable
 from pathlib import Path
 
@@ -97,6 +101,8 @@ CHUYEN_KHOA_TAG = {
     "Thận – Tiết niệu": "Thận tiết niệu", "Thần kinh – Đột quỵ": "Thần kinh", "Cơ xương khớp – Thấp khớp": "Khớp",
     "Tâm thần kinh": "Tâm thần", "Lão khoa – Đa bệnh lý": "Lão khoa",
 }
+# Tên bộ nhóm trong EndNote (không phân biệt hoa/thường: «Thần Kinh», «Lão Khoa») → tag chuyên khoa cùng tên.
+TAG_THEO_BO = {t.casefold(): t for t in (*CHUYEN_KHOA_TAG.values(), TAG_CHUNG, "Nghiên cứu khoa học")}
 TIEN_TO_NHOM_CHU_DE = ("EBM ·", "TT ·")
 TIEN_TO_NHOM_NGHIEN_CUU = ("NC ·",)
 # Nhóm LÀM VIỆC tạm («_Cho thung rac …», «_Can toan van … - Find Full Text» do agent tạo 06–07/11/2026): không phải phân loại
@@ -182,8 +188,10 @@ def dat_ap_dung_tin_cay(ngu_canh: list[dict]) -> bool:
     return False
 
 
-def tag_cua_nhom(group_id: int, ten: str, anh_xa: dict[str, dict], chuyen_khoa: Callable[[str], str]) -> list[str] | None:
-    """Tag cho bản ghi của một nhóm; None = nhóm chưa ánh xạ và không suy được (KHÔNG đoán)."""
+def tag_cua_nhom(group_id: int, ten: str, anh_xa: dict[str, dict], chuyen_khoa: Callable[[str], str],
+                 bo: str | None = None) -> list[str] | None:
+    """Tag cho bản ghi của một nhóm; None = nhóm chưa ánh xạ và không suy được (KHÔNG đoán). `bo` = tên bộ chuyên khoa chứa
+    nhóm trong EndNote: bộ có tag cùng tên ⇒ dùng tag đó, không đoán từ câu hỏi."""
     m = anh_xa.get(str(group_id))
     if m is not None:
         return [str(t) for t in m.get("tag") or []]
@@ -192,6 +200,9 @@ def tag_cua_nhom(group_id: int, ten: str, anh_xa: dict[str, dict], chuyen_khoa: 
         return [TAG_NGHIEN_CUU]
     for tt in TIEN_TO_NHOM_CHU_DE:
         if ten.startswith(tt):
+            tag_bo = TAG_THEO_BO.get(unicodedata.normalize("NFC", bo or "").strip().casefold())
+            if tag_bo:
+                return [tag_bo]
             return [CHUYEN_KHOA_TAG.get(chuyen_khoa(ten[len(tt):].strip()), TAG_CHUNG)]
     return None
 
@@ -200,14 +211,17 @@ def lap_ke_hoach(*, ban_ghi: dict[int, dict], nhom: list[dict], tag_hien_co: dic
                  anh_xa: dict[str, dict], chuyen_khoa: Callable[[str], str],
                  ngu_canh_cua: Callable[[str | None, str | None], list[dict]],
                  tag_le: dict[str, dict] | None = None, rut_bai: set[int] | None = None,
-                 bang_nhom: dict[str, str] | None = None, loai_bo: set[int] | None = None) -> dict:
+                 bang_nhom: dict[str, str] | None = None, loai_bo: set[int] | None = None,
+                 bo_nhom: dict[int, str] | None = None) -> dict:
     """Kế hoạch thuần: {thieu: {tag: [rec]}, thua_ap_dung: [rec], tag_chua_tao: [tag], nhom_chua_anh_xa: [...],
     chua_phan_loai: [rec], roi_nhom: [{rec, khoa, nhom}], rut_bai: [rec], dat_ap_dung: n, tong_ban_ghi: n}.
     `ban_ghi` = {rec: {pmid, doi, khoa: [khoá chủ đề]}} ngoài thùng rác; `tag_le` = {"<recNum>": {"tag": [...]}} của bản ghi lẻ
     (tệp `TEP_TAG_LE`); `rut_bai` = recNum ĐÃ RÚT (`kiem_rut_bai_endnote`); `bang_nhom` = {khoá chủ đề: tên nhóm};
-    `loai_bo` = recNum trích dẫn đề tài bác sĩ đã loại có chủ ý."""
+    `loai_bo` = recNum trích dẫn đề tài bác sĩ đã loại có chủ ý; `bo_nhom` = {group_id: tên bộ chuyên khoa} — rỗng/None nghĩa là
+    thư viện không có bộ nào. Có bộ mà nhóm chủ đề còn ở gốc ⇒ `nhom_ngoai_bo`, chưa đòi tag chuyên khoa."""
     can: dict[int, set[str]] = {}
     chua_anh_xa = []
+    ngoai_bo = []
     trong_nhom: set[int] = set()
     cho_thung_rac: set[int] = set()
     for n in nhom:
@@ -223,7 +237,11 @@ def lap_ke_hoach(*, ban_ghi: dict[int, dict], nhom: list[dict], tag_hien_co: dic
         if not rec:
             continue
         trong_nhom.update(rec)
-        tags = tag_cua_nhom(n["group_id"], n.get("ten") or "", anh_xa, chuyen_khoa)
+        bo = (bo_nhom or {}).get(n["group_id"])
+        if bo_nhom and bo is None and str(n["group_id"]) not in anh_xa and ten_n.strip().startswith(TIEN_TO_NHOM_CHU_DE):
+            ngoai_bo.append({"group_id": n["group_id"], "ten": ten_n, "so_ban_ghi": len(rec)})
+            continue
+        tags = tag_cua_nhom(n["group_id"], n.get("ten") or "", anh_xa, chuyen_khoa, bo)
         if tags is None:
             chua_anh_xa.append({"group_id": n["group_id"], "ten": n.get("ten") or "", "so_ban_ghi": len(rec)})
             continue
@@ -269,13 +287,14 @@ def lap_ke_hoach(*, ban_ghi: dict[int, dict], nhom: list[dict], tag_hien_co: dic
     return {"thieu": {t: sorted(v) for t, v in sorted(thieu.items(), key=lambda kv: (thu_tu.get(kv[0], 2), kv[0]))},
             "thua_ap_dung": thua, "tag_chua_tao": sorted(can_dung - ten_tag),
             "nhom_chua_anh_xa": sorted(chua_anh_xa, key=lambda x: -x["so_ban_ghi"]),
+            "nhom_ngoai_bo": sorted(ngoai_bo, key=lambda x: x["group_id"]),
             "chua_phan_loai": chua_phan_loai, "roi_nhom": roi_nhom, "rut_bai": rut,
             "dat_ap_dung": len(dat), "tong_ban_ghi": len(ban_ghi)}
 
 
 def con_viec(kh: dict) -> bool:
     return bool(kh.get("thieu") or kh.get("thua_ap_dung") or kh.get("tag_chua_tao") or kh.get("nhom_chua_anh_xa")
-                or kh.get("chua_phan_loai") or kh.get("roi_nhom") or kh.get("tag_trung"))
+                or kh.get("nhom_ngoai_bo") or kh.get("chua_phan_loai") or kh.get("roi_nhom") or kh.get("tag_trung"))
 
 
 # ───────────────────────── đọc thư viện thật (chỉ đọc) ─────────────────────────
@@ -339,6 +358,16 @@ def doc_tag(kn: sqlite3.Connection) -> tuple[set[str], dict[int, set[str]]]:
     return set(ten.values()), theo_rec
 
 
+def doc_bo_nhom(kn: sqlite3.Connection, sk=None) -> dict[int, str]:
+    """{group_id: tên bộ chuyên khoa} đọc từ chính thư viện (bảng `misc`, cùng bộ đọc với cây chuyên khoa của vault). Thư viện
+    không có bảng `misc`/không có bộ ⇒ {} (khi đó mới suy từ câu hỏi)."""
+    if not kn.execute("select 1 from sqlite_master where type = 'table' and name = 'misc'").fetchone():
+        return {}
+    cay = _nap("_cay_gte", "cay_chuyen_khoa_endnote.py").doc_cay(kn, sk)
+    ten_bo = {u: b["ten"] for b in cay["chuyen_khoa"] for u in b["nhom"]}
+    return {n["group_id"]: ten_bo[n["uuid"]] for n in cay["nhom"] if n["uuid"] in ten_bo}
+
+
 def ke_hoach_thu_vien(thu_vien: Path | None = None, *, anh_xa_tep: Path = TEP_ANH_XA, tag_le_tep: Path = TEP_TAG_LE) -> dict:
     """Kế hoạch cho thư viện thật. Không đo được ⇒ {"do_duoc": False, "ly_do": …} — không bao giờ coi là «đủ tag»."""
     try:
@@ -362,6 +391,7 @@ def ke_hoach_thu_vien(thu_vien: Path | None = None, *, anh_xa_tep: Path = TEP_AN
                 tieu_de[int(rec)] = ti or ""
             ten_tag, tag_hien_co = doc_tag(kn)
             trung = tag_trung_ten(kn)
+            bo_nhom = doc_bo_nhom(kn, sk)
         finally:
             kn.close()
         nhom = sk.doc_nhom(Path(tv))
@@ -374,7 +404,7 @@ def ke_hoach_thu_vien(thu_vien: Path | None = None, *, anh_xa_tep: Path = TEP_AN
                           chuyen_khoa=lambda q: ba.specialty_of_dashboard("", q),
                           ngu_canh_cua=lambda p, d: ttw._ngu_canh_cua(ds, p, d), tag_le=tag_le,
                           rut_bai={m["rec"] for m in rb.get("rut") or []}, bang_nhom=nap.nhom_da_ghi(),
-                          loai_bo=loai_bo_de_tai(ban_ghi, nap._tim_exports()))
+                          loai_bo=loai_bo_de_tai(ban_ghi, nap._tim_exports()), bo_nhom=bo_nhom)
     except (OSError, sqlite3.Error, ValueError, UnicodeDecodeError) as e:
         return {"do_duoc": False, "ly_do": f"{type(e).__name__}: {str(e)[:200]}"}
     kh.update(do_duoc=True, thu_vien=str(tv), tag_trung=trung, kiem_rut_bai=rb)
@@ -460,6 +490,8 @@ def tom_tat_mot_dong(kh: dict) -> str:
         phan.append(f"tag chưa tạo: {', '.join(kh['tag_chua_tao'])}")
     if kh["nhom_chua_anh_xa"]:
         phan.append(f"{len(kh['nhom_chua_anh_xa'])} nhóm chưa ánh xạ tag")
+    if kh.get("nhom_ngoai_bo"):
+        phan.append(f"{len(kh['nhom_ngoai_bo'])} nhóm chưa vào bộ chuyên khoa")
     if kh.get("chua_phan_loai"):
         phan.append(f"{len(kh['chua_phan_loai'])} bản ghi chưa phân loại (không nhóm, không tag)")
     if kh.get("roi_nhom"):
@@ -491,6 +523,11 @@ def in_ke_hoach(kh: dict) -> None:
     for n in kh["nhom_chua_anh_xa"]:
         print(f"👤 nhóm «{n['ten'][:70]}» (group_id {n['group_id']}, {n['so_ban_ghi']} bản ghi) chưa ánh xạ tag — thêm vào "
               f"{TEP_ANH_XA.relative_to(GOC).as_posix()} (bác sĩ chọn tag)")
+    if kh.get("nhom_ngoai_bo"):
+        print(f"🛎 {len(kh['nhom_ngoai_bo'])} nhóm chủ đề CHƯA VÀO BỘ CHUYÊN KHOA (còn ở gốc «My Groups») — xếp vào bộ trong EndNote "
+              "trước, rồi mới gắn tag chuyên khoa:")
+        for n in kh["nhom_ngoai_bo"]:
+            print(f"     group_id {n['group_id']} · {n['so_ban_ghi']} bản ghi · «{n['ten'][:80]}»")
     if kh.get("chua_phan_loai"):
         print(f"🛎 {len(kh['chua_phan_loai'])} bản ghi CHƯA PHÂN LOẠI (không thuộc nhóm nào, không tag chuyên khoa): recNum "
               f"{_ds(kh['chua_phan_loai'])} — bản ghi của chủ đề dashboard (Keywords «EBM: …») ⇒ đưa về nhóm của chủ đề; "
