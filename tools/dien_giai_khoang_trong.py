@@ -345,13 +345,19 @@ def doc_khoang(effect, chu: str = "", khong_kem: bool = False) -> str:
 
 
 # ───────────────────────────── đã biết gì ─────────────────────────────
+def bo_loi_kho(t: str) -> str:
+    """Bỏ lời dẫn về cách đọc («đọc toàn văn 08/12/2026»). Ngoặc chỉ có mỗi lời đó thì bỏ cả ngoặc: «BSR 2025 (đọc toàn văn): …» từng thành
+    «BSR 2025 (): …» (đo 25/12/2026: 33 chỗ trong vault)."""
+    return re.sub(r"\s*\(\s*\)", "", RE_KHO.sub("", t))
+
+
 def _bo_dan(t: str) -> str:
     t = _gon(t)
     truoc = None
     while truoc != t:
         truoc = t
         t = RE_LOI_DAN.sub("", t, count=1)
-    return hoa_dau(re.sub(r"\s+([;,.)])", r"\1", RE_KHO.sub("", t)))
+    return hoa_dau(re.sub(r"\s+([;,.)])", r"\1", bo_loi_kho(t)))
 
 
 def tach_dat_canh(effect_text) -> tuple:
@@ -498,7 +504,7 @@ def ly_do(m, it: dict, da_biet: str = "") -> tuple:
     if dk:
         them(dk)
     for tr in ("flag", "gradeSource"):
-        for c in tach_cau(RE_KHO.sub("", _gon(it.get(tr)))):
+        for c in tach_cau(bo_loi_kho(_gon(it.get(tr)))):
             for v in _tach(c, "; ", " · ", " | "):
                 v = _ve_ly_do(v)
                 if len(ra) >= TRAN_LY_DO:
@@ -776,7 +782,7 @@ def loi_ich(it: dict) -> tuple:
 def can_nho(it: dict, loai_loi_ich: str) -> str:
     """Điều cần nhớ khi đem dùng, tối đa ba ý: câu an toàn đầu tiên của hồ sơ đứng trước (chữ nguyên văn), rồi hệ quả của chỗ yếu, mỗi ý nói
     phải làm gì khác đi. Rỗng khi hồ sơ không ghi gì."""
-    an = next((c for c in tach_cau(RE_KHO.sub("", _gon(it.get("safety")))) if 15 <= len(c) <= 220 and not RE_NOI_BO.search(c)), "")
+    an = next((c for c in tach_cau(bo_loi_kho(_gon(it.get("safety")))) if 15 <= len(c) <= 220 and not RE_NOI_BO.search(c)), "")
     ra = [hoa_dau(an)] if an else []
     gr = str(it.get("gradeLevel") or "")
     if gr in YEU:
@@ -791,7 +797,7 @@ def can_nho(it: dict, loai_loi_ich: str) -> str:
         ra.append("Mới có mức giảm tương đối: nguy cơ nền của người bệnh thấp thì lợi ích thật nhỏ")
     if moi_doc_tom_tat(it):
         ra.append("Mới đọc bản tóm tắt: xem toàn văn trước khi dựa vào con số")
-    for c in tach_cau(RE_KHO.sub("", _gon(it.get("flag")))):
+    for c in tach_cau(bo_loi_kho(_gon(it.get("flag")))):
         for v in _tach(c, "; ", " · "):
             v = _ve_ly_do(v)
             if len(ra) < 3 and 20 <= len(v) <= 220 and noi_han_che(v):
