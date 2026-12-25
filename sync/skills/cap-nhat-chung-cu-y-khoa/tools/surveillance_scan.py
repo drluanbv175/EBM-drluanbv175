@@ -761,10 +761,12 @@ def summarize(ids: Sequence[str], *, fetch_json: Callable[[str], dict] = get_jso
     candidates: list[Candidate] = []
     for pmid in result.get("uids", []):
         item = result.get(str(pmid), {})
-        title = str(item.get("title") or "").strip()
+        # Sách và chuyên khảo trên NCBI Bookshelf (`doctype: book`) để tên ở `booktitle`, nơi xuất bản ở `publishername`; `title` và `source`
+        # rỗng. Đọc thiếu hai ô này thì tài liệu bị bỏ ở MỌI lượt và chủ đề không bao giờ «đạt» (25/12/2026: PMID 43050555, chuyên khảo NCI).
+        title = str(item.get("title") or item.get("booktitle") or "").strip()
         if not str(pmid).isdigit() or not title:
             continue
-        journal = str(item.get("source") or "").strip()
+        journal = str(item.get("source") or item.get("publishername") or "").strip()
         candidates.append(Candidate(
             pmid=str(pmid),
             publication_date=str(item.get("pubdate") or ""),
