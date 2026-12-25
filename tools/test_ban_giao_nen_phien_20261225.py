@@ -155,6 +155,16 @@ def test_do_nen_cong_thoi_gian_viet_va_hook_lau_nhat(tmp_path):
     assert kq["theo_hook"] == [("Gương Cloud", 60.0, 1, 1), ("Hòm việc", 2.0, 2, 0)]
 
 
+def test_do_nen_doc_nhat_ky_o_thu_muc_cau_hinh_dang_dung(tmp_path, monkeypatch):
+    """Tên thư mục cấu hình đổi được (máy này đã đổi một lần) ⇒ không ghi cứng; nhật ký cũ ở `~/.claude` vẫn đếm."""
+    monkeypatch.delenv("CLAUDE_CONFIG_DIR", raising=False)
+    for ten in (".claude-doi-moi/projects", ".claude-doi-moi/sessions", ".claude/projects"):
+        (tmp_path / ten).mkdir(parents=True)
+    assert BG.thu_muc_nhat_ky(tmp_path) == [tmp_path / ".claude-doi-moi" / "projects", tmp_path / ".claude" / "projects"]
+    shutil.rmtree(tmp_path / ".claude" / "projects")
+    assert BG.thu_muc_nhat_ky(tmp_path) == [tmp_path / ".claude-doi-moi" / "projects"]
+
+
 def test_do_nen_khong_co_lan_nao_thi_noi_chua_do_duoc(tmp_path, capsys):
     BG.in_do(BG.do_nen([tmp_path], 10), 10)
     assert "chưa đo được" in capsys.readouterr().out

@@ -172,8 +172,13 @@ def truoc_nen(du_lieu: dict) -> str:
 
 
 # ───────────────────────────── đo ─────────────────────────────
-def thu_muc_nhat_ky() -> list[Path]:
-    return [p for p in (Path.home() / ".claude-sach" / "projects", Path.home() / ".claude" / "projects") if p.is_dir()]
+def thu_muc_nhat_ky(home: Path | None = None) -> list[Path]:
+    """Nhật ký phiên ở thư mục cấu hình Claude Code đang dùng và ở `~/.claude` cũ. Hỏi `thu_muc_claude`, không ghi cứng tên:
+    ghi cứng thì lần đổi thư mục cấu hình kế tiếp phép đo báo «không có lần nén nào». Chỉ phép đo cần mô-đun này."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from thu_muc_claude import cac_thu_muc  # noqa: PLC0415
+
+    return [p / "projects" for p in cac_thu_muc(home) if (p / "projects").is_dir()]
 
 
 def do_nen(goc: list[Path], ngay: float, bay_gio: float | None = None) -> dict:
