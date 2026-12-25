@@ -268,7 +268,8 @@ def test_quet_dung_lenh_co_tran_moi_watchlist_mot_lan(tmp_path):
     pt = cn.phan_tich(**_fixture(tmp_path))
     ke = cn.ke_hoach_quet(pt, 8)
     assert [x["watchlist"] for x in ke] == [WL_A, WL_D]  # Cu + GuiMoi cùng WL_A ⇒ một lần; (d)/(b) không quét
-    assert ke[0]["lenh"][1:] == [str(cn.GOC / "ops" / "orchestrator.py"), "--topic", ke[0]["lat"], "--online"]
+    assert ke[0]["lenh"][1:] == [str(cn.GOC / "ops" / "orchestrator.py"), "--topic", ke[0]["lat"], "--online",
+                                  "--khong-endnote"]
     assert ke[0]["lenh"][0] == sys.executable
     assert len(cn.ke_hoach_quet(pt, 1)) == 1
     assert len(cn.ke_hoach_quet(pt, 99)) <= cn.TRAN_QUET
@@ -296,7 +297,8 @@ def test_quet_qua_main_ap_dung_goi_mock(monkeypatch, tmp_path):
     monkeypatch.setattr(cn.subprocess, "run", lambda lenh, **kw: (goi.append(lenh), _Kq(0, "KẾ HOẠCH run R1 — x"))[1])
     monkeypatch.setattr(cn, "thu_thap_va_phan_tich", lambda h, b: (pt, None, {"dash_dir": dash}))
     cn.main(["--quet", "--toi-da", "1", "--ghi", "--hom-nay", "2026-11-12"])
-    assert len(goi) == 1 and goi[0][2:] == ["--topic", goi[0][3], "--online"] and goi[0][1].endswith("orchestrator.py")
+    assert len(goi) == 1 and goi[0][2:] == ["--topic", goi[0][3], "--online", "--khong-endnote"]
+    assert goi[0][1].endswith("orchestrator.py")
 
 
 # ───────────────────────── --hoan-thien ─────────────────────────
@@ -306,13 +308,26 @@ def test_hoan_thien_dung_thu_tu_va_lenh(tmp_path):
     ke = cn.ke_hoach_hoan_thien(pt, cn.viec_muc(pt))
     assert [b["buoc"] for b in ke] == ["gom", "in_pdf", "gan_kho", "tom_tat_vi", "tom_tat_thu_vien"]
     lenh = {b["buoc"]: b["lenh"][1:] for b in ke}
-    assert lenh["gom"][0].endswith("gom_toan_van_dashboard.py") and lenh["gom"][1:] == ["--pmid", "1007", "--unpaywall"]
+    assert lenh["gom"][0].endswith("gom_toan_van_dashboard.py") and lenh["gom"][1:] == [
+        "--pmid", "1007", "--unpaywall", "--khong-endnote"]
     assert lenh["in_pdf"][0].endswith("in_pdf_toan_van_kho.py") and lenh["in_pdf"][-1] == "--ap-dung"
     assert lenh["gan_kho"][:2] == [lenh["gan_kho"][0], "--gan-kho"] and "--chi-khi-dang-mo" in lenh["gan_kho"]
     assert set(lenh["gan_kho"][lenh["gan_kho"].index("--pmid") + 1:lenh["gan_kho"].index("--ap-dung")]) == {"1007", "1008"}
     assert "--tom-tat-vi" in lenh["tom_tat_vi"] and lenh["tom_tat_vi"][lenh["tom_tat_vi"].index("--file") + 1].endswith(
         "WebDashboard_EBM_VanDeCuThe_GuiMoi_20261101.html")
     assert [b["ghi_endnote"] for b in ke] == [False, False, True, True, True]
+
+
+def test_moi_lenh_khong_khai_ghi_endnote_deu_chan_gan_pdf(tmp_path):
+    """25/12/2026: công cụ con gắn PDF mới vào EndNote đang mở dù bước khai `ghi_endnote: False`. Lượt lịch chạy đúng các lệnh này
+    ⇒ lệnh quét bù và bước gom phải mang `--khong-endnote`; chỉ bước khai ghi (có rào) mới được đụng thư viện."""
+    pt = cn.phan_tich(**_fixture(tmp_path))
+    lenh = [x["lenh"] for x in cn.ke_hoach_quet({**pt, "chua_quet": ["Zona"]}, 8)]
+    lenh += [b["lenh"] for b in cn.ke_hoach_hoan_thien(pt, cn.viec_muc(pt)) if not b["ghi_endnote"]]
+    cham = [x for x in lenh if x[1].endswith(("orchestrator.py", "gom_toan_van_dashboard.py"))]
+    assert {Path(x[1]).name for x in cham} == {"orchestrator.py", "gom_toan_van_dashboard.py"} and len(cham) >= 4
+    assert all("--khong-endnote" in x for x in cham), [x[1:] for x in cham if "--khong-endnote" not in x]
+    assert not any(x[1].endswith("nap_endnote_chu_de.py") for x in lenh)
 
 
 def test_hoan_thien_rao_kiem_truoc_tung_buoc_ghi():

@@ -43,12 +43,13 @@ CHẾ ĐỘ (chạy khô mặc định — không ghi, không gọi lệnh nào)
   ĐO/BÁO/DỰNG GÓI — phiếu, đề xuất, quét candidate, gom toàn văn vào kho đều thuộc loại đó (gói tuần đã chạy đúng các việc này);
   GHI EndNote (`nap_endnote_chu_de … --ap-dung`) thì KHÔNG khai cho lượt lịch. Nên lượt lịch chạy ①② và liệt kê ③④ thành việc 🛎
   cho phiên Claude; đổi ranh giới là quyết định của bác sĩ (sửa `_ranh_gioi` + chốt kèm nguyên văn lời bác sĩ), không phải đổi cờ.
-  • `--quet`: gọi `ops/orchestrator.py --topic "<lát cắt>" --online` TUẦN TỰ cho thư mục nhóm (a) có chủ đề trong watchlist (A2
-    quét `--khong-cursor` → toàn văn → sổ xác minh → cổng → hàng chờ). KHÔNG dựng dashboard, KHÔNG gọi agent. Trần `--toi-da`
-    (≤ TRAN_QUET), nghỉ giữa hai chủ đề, hạ tầng hỏng (mã 2: mạng/NCBI chặn/khoá bận) ⇒ dừng cả lượt. Vẫn là candidate-only.
+  • `--quet`: gọi `ops/orchestrator.py --topic "<lát cắt>" --online --khong-endnote` TUẦN TỰ cho thư mục nhóm (a) có chủ đề
+    trong watchlist (A2 quét `--khong-cursor` → toàn văn → sổ xác minh → cổng → hàng chờ). KHÔNG dựng dashboard, KHÔNG gọi
+    agent. Trần `--toi-da` (≤ TRAN_QUET), nghỉ giữa hai chủ đề, hạ tầng hỏng (mã 2: mạng/NCBI chặn/khoá bận) ⇒ dừng cả lượt.
+    Vẫn là candidate-only.
   • `--hoan-thien`: dây chuyền §6.2 phần MÁY cho mục apply/consider của các dashboard trong phiếu — ① gom toàn văn OA
-    (`gom_toan_van_dashboard.py --pmid … --unpaywall`) → ② in HTML trong kho sang PDF (`in_pdf_toan_van_kho.py --pmid … --ap-dung`)
-    → ③ gắn PDF kho vào bản ghi EndNote (`nap_endnote_chu_de.py --gan-kho --pmid … --ap-dung --chi-khi-dang-mo`) → ④ khối tiếng
+    (`gom_toan_van_dashboard.py --pmid … --unpaywall --khong-endnote`: PDF chỉ vào kho, ③ mới gắn) → ② in HTML trong kho sang
+    PDF (`in_pdf_toan_van_kho.py --pmid … --ap-dung`) → ③ gắn PDF kho vào bản ghi EndNote (`nap_endnote_chu_de.py --gan-kho --pmid … --ap-dung --chi-khi-dang-mo`) → ④ khối tiếng
     Việt (`--tom-tat-vi --file …`, và `--tom-tat-thu-vien` khi thư mục ngoài dashboard còn bài thiếu khối). ③④ GHI EndNote: chỉ
     chạy khi có THÊM `--ghi-endnote` (phiên có người — xem dưới), trên Mac, khi `endnote_suc_khoe` 🟢, không có giao dịch
     treo, không có khoá `~/.ebm-endnote-dang-ghi.json` của tiến trình khác, không có cờ
@@ -724,6 +725,12 @@ def viec_muc(pt: dict) -> dict:
     return ra
 
 
+def _lenh_quet(chu_de: str) -> list[str]:
+    """Lệnh quét bù một chủ đề. `--khong-endnote`: bước toàn văn của orchestrator gắn PDF mới vào EndNote đang mở, trong khi
+    việc ghi EndNote của công cụ này chỉ được đi qua ③④ có rào (25/12/2026)."""
+    return [PY, str(GOC / "ops" / "orchestrator.py"), "--topic", chu_de, "--online", "--khong-endnote"]
+
+
 def ke_hoach_quet(pt: dict, toi_da: int) -> list[dict]:
     """Chủ đề sẽ quét: chủ đề giám sát CHƯA có lượt quét đạt trong cửa sổ đi đầu (23/12/2026 — chúng chưa được rà lần nào, và chủ đề
     ngoài thư mục EndNote trước đó không bao giờ vào danh sách này), rồi tới lát cắt của thư mục (a) có chủ đề watchlist; mỗi mục
@@ -739,10 +746,10 @@ def ke_hoach_quet(pt: dict, toi_da: int) -> list[dict]:
             diem = (-int(bool((lc.get("do") or {}).get("m1"))), -len(uv.get("guideline") or []),
                     -(len(uv.get("sr_ma") or []) + len(uv.get("rct") or [])), -(lc.get("tuoi") or 0))
             ung.append((diem, {"thu_muc": tm["ten"], "lat": lc["lat"], "watchlist": lc["watchlist"],
-                               "lenh": [PY, str(GOC / "ops" / "orchestrator.py"), "--topic", lc["lat"], "--online"]}))
+                               "lenh": _lenh_quet(lc["lat"])}))
     ra, thay = [], set()
     chua = [{"thu_muc": f"chưa quét đạt trong {CUA_SO_UNG_VIEN_NGAY} ngày", "lat": w, "watchlist": w,
-             "lenh": [PY, str(GOC / "ops" / "orchestrator.py"), "--topic", w, "--online"]} for w in pt.get("chua_quet") or []]
+             "lenh": _lenh_quet(w)} for w in pt.get("chua_quet") or []]
     for x in chua + [x for _d, x in sorted(ung, key=lambda t: t[0])]:
         if x["watchlist"] in thay:
             continue
@@ -815,7 +822,8 @@ def ke_hoach_hoan_thien(pt: dict, vm: dict, toi_da_pmid: int = TOI_DA_PMID_HOAN_
     pm_pdf = sorted({x["pmid"] for x in vm["thieu_pdf"] if x.get("pmid")}, key=int)
     if pm_gom:
         buoc.append({"buoc": "gom", "ghi_endnote": False,
-                     "lenh": [PY, str(tools / "gom_toan_van_dashboard.py"), "--pmid", *pm_gom, "--unpaywall"]})
+                     "lenh": [PY, str(tools / "gom_toan_van_dashboard.py"), "--pmid", *pm_gom, "--unpaywall",
+                              "--khong-endnote"]})
     pm_in = sorted(set(pm_gom) | set(pm_pdf), key=int)
     if pm_in:
         buoc.append({"buoc": "in_pdf", "ghi_endnote": False,

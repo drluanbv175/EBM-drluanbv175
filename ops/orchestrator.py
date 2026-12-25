@@ -40,6 +40,7 @@ Dùng:
   python3 ops/orchestrator.py --topic "Suy tim" --dry-run
   python3 ops/orchestrator.py --topic "BenhThanMan_CKD" --online
   python3 ops/orchestrator.py --cu-nhat 3 --online          # 3 chủ đề cũ nhất
+  python3 ops/orchestrator.py --topic "Suy tim" --online --khong-endnote   # lượt không người: PDF chỉ vào kho
   python3 ops/orchestrator.py --resume 20260815T070102-suy-tim
 """
 from __future__ import annotations
@@ -154,10 +155,11 @@ def _ten_lat(db: Path) -> str:
 
 
 def ke_hoach(topic: str | None, online: bool, xuat: bool, *, uu_tien: bool = False,
-             run_id: str = "<run_id>", hau_to: str = "") -> list[dict]:
+             run_id: str = "<run_id>", hau_to: str = "", khong_endnote: bool = False) -> list[dict]:
     """Dựng danh sách bước. Mỗi bước: {buoc, lenh (list) | phien (str) | ghi_chu (str), lat?}.
 
     `hau_to` (chế độ lô) gắn `@<slug>` vào tên bước để `--resume` phân biệt các chủ đề trong cùng run_id.
+    `khong_endnote` đi xuống TV và B4: bước gom con của cả hai gắn PDF mới vào EndNote đang mở (25/12/2026).
     """
     vd = str(DASH / "tools" / "verify_dashboard.py")
     tt = _phan_giai(topic)
@@ -195,6 +197,8 @@ def ke_hoach(topic: str | None, online: bool, xuat: bool, *, uu_tien: bool = Fal
             tv += ["--a2-json", str(LOGS / f"{run_id}.A2-{slug_tv}.json")]
         if cac_db:
             tv += ["--dashboard", *[str(db) for db in cac_db]]
+        if khong_endnote:
+            tv.append("--khong-endnote")
         buoc.append({"buoc": "TV-toan-van" + hau_to, "lenh": tv})
     for db in cac_db:  # TỪNG lát cắt — chúng bổ sung nhau, không thay nhau (BH30)
         lat = _ten_lat(db)
@@ -209,7 +213,8 @@ def ke_hoach(topic: str | None, online: bool, xuat: bool, *, uu_tien: bool = Fal
         if xuat:
             buoc.append({"buoc": f"B4-bo-nam[{lat}]" + hau_to, "lat": lat,
                          "lenh": [PY, str(GOC / "tools" / "xuat_goi_cap_nhat.py"), str(db)]
-                                 + (["--online"] if online else [])})
+                                 + (["--online"] if online else [])
+                                 + (["--khong-endnote"] if khong_endnote else [])})
     if topic and not cac_db and tt["loai"] != "khong_can":
         buoc.append({"buoc": "B1-dung-dashboard" + hau_to,
                      "phien": f"chủ đề «{topic}» CHƯA có dashboard — cần PHIÊN skill "
@@ -672,6 +677,8 @@ def main() -> int:
     ap.add_argument("--dry-run", action="store_true", help="chỉ in kế hoạch, không chạy")
     ap.add_argument("--online", action="store_true", help="B2/B4 chạy chế độ --online")
     ap.add_argument("--xuat", action="store_true", help="chạy cả B4 BỘ NĂM (nặng)")
+    ap.add_argument("--khong-endnote", action="store_true",
+                    help="lượt không người: toàn văn mới chỉ vào kho, TV/B4 không ghi vào thư viện EndNote")
     ap.add_argument("--resume", metavar="RUN_ID", help="chạy tiếp run cũ, bỏ qua bước đã rc=0, GIỮ nguyên cờ cũ")
     a = ap.parse_args()
 
@@ -691,7 +698,7 @@ def main() -> int:
     log_f = LOGS / f"{run_id}.jsonl"
     da_xong: dict = {}
     tham_so = {"topic": a.topic, "cu_nhat": a.cu_nhat, "uu_tien": a.uu_tien, "online": a.online,
-               "xuat": a.xuat, "cac_chu_de": None}
+               "xuat": a.xuat, "khong_endnote": a.khong_endnote, "cac_chu_de": None}
     if a.resume:
         if not log_f.exists():
             print(f"🔴 không thấy log run {a.resume}")
@@ -705,13 +712,14 @@ def main() -> int:
                 da_xong[r["buoc"]] = {"lenh": r.get("lenh"), "dau_tep": r.get("dau_tep")}
             if "tham_so" in r:  # T1-09: resume KHÔNG được hạ cờ (thiếu --online ⇒ B2 offline ghi rc=0 như «đã xong»)
                 cu = r["tham_so"]
-                for k in ("topic", "cu_nhat", "uu_tien", "online", "xuat", "cac_chu_de"):
+                for k in ("topic", "cu_nhat", "uu_tien", "online", "xuat", "khong_endnote", "cac_chu_de"):
                     if k in cu and (tham_so.get(k) in (None, False)):
                         tham_so[k] = cu[k]
             elif r.get("topic") and not tham_so["topic"] and not tham_so["cu_nhat"]:
                 tham_so["topic"] = r["topic"]  # log cũ trước 20/09/2026
         a.topic, a.cu_nhat = tham_so["topic"], tham_so["cu_nhat"]
         a.uu_tien, a.online, a.xuat = tham_so["uu_tien"], tham_so["online"], tham_so["xuat"]
+        a.khong_endnote = tham_so["khong_endnote"]
 
     # ── xác định danh sách chủ đề (lô) và dựng kế hoạch ────────────────────────────────────────────
     ke: list[tuple[str | None, dict, list[dict]]] = []  # (topic, tt, các bước)
@@ -736,7 +744,7 @@ def main() -> int:
         for i, c in enumerate(chon):
             ke.append((c["q"], _phan_giai(c["q"]),
                        ke_hoach(c["q"], a.online, a.xuat, uu_tien=a.uu_tien and i == 0, run_id=run_id,
-                                hau_to=f"@{_slug(c['q'])[:24]}")))
+                                hau_to=f"@{_slug(c['q'])[:24]}", khong_endnote=a.khong_endnote)))
     else:
         tt = _phan_giai(a.topic)
         if a.topic and tt["loai"] == "khong_ro" and tt.get("loi_nap"):
@@ -749,7 +757,8 @@ def main() -> int:
             if tt.get("gan_dung"):
                 print("   Có phải: " + " · ".join(tt["gan_dung"]))
             return KHONG_PHAN_GIAI
-        ke.append((a.topic, tt, ke_hoach(a.topic, a.online, a.xuat, uu_tien=a.uu_tien, run_id=run_id)))
+        ke.append((a.topic, tt, ke_hoach(a.topic, a.online, a.xuat, uu_tien=a.uu_tien, run_id=run_id,
+                                         khong_endnote=a.khong_endnote)))
 
     tong_buoc = sum(len(k[2]) for k in ke)
     so_bo = sum(1 for k in ke for b in k[2] if _la_da_xong(b, da_xong))
