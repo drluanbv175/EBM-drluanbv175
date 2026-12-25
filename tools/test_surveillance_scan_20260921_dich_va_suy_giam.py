@@ -394,3 +394,38 @@ def test_since_hep_hon_con_tro_khong_duoc_day_con_tro_tien(monkeypatch):
     assert ghi.get("T", "2026-09-01") == "2026-09-01", "--since hẹp hơn con trỏ bỏ qua [09-01, 09-20) — không được ghi tiến"
     assert ghi.get("Khác", "2026-08-01") == "2026-08-01", "chủ đề không thuộc lượt quét giữ nguyên"
     assert ghi == {}, "nội dung con trỏ không đổi ⇒ ghi_cursor không được gọi (chốt mtime bất biến)"
+
+
+# ── Sách và chuyên khảo trên NCBI Bookshelf (25/12/2026) ──────────────────────────────────────────
+# Ca thật: PMID 43050555, chuyên khảo của Viện Ung thư Quốc gia Hoa Kỳ (10/2026). esummary trả `doctype: book`, `title` và `source` rỗng,
+# tên nằm ở `booktitle`, nơi xuất bản ở `publishername`. Bản cũ bỏ tài liệu ở mọi lượt và chủ đề suy giảm mãi.
+def _esummary(**ban_ghi):
+    theo_ma = {k.lstrip("p"): v for k, v in ban_ghi.items()}
+    return lambda _u: {"result": {"uids": list(theo_ma), **theo_ma}}
+
+
+def test_sach_ncbi_bookshelf_duoc_giu_kem_ten_va_nha_xuat_ban(monkeypatch):
+    goi = []
+    monkeypatch.setattr(S, "summarize_europe_pmc", lambda ids, **k: goi.append(list(ids)) or [])
+    ra = S.summarize(["43050555"], fetch_json=_esummary(p43050555={
+        "uid": "43050555", "doctype": "book", "title": "", "source": "", "pubdate": "2026 Oct", "pubtype": ["Review"],
+        "booktitle": "Tobacco and Alcohol: Understanding Co-Use to Reduce Cancer Incidence and Mortality",
+        "publishername": "National Cancer Institute (US)", "articleids": []}))
+    assert [c.pmid for c in ra] == ["43050555"], "sách NCBI Bookshelf bị bỏ khỏi lượt quét"
+    assert ra[0].title.startswith("Tobacco and Alcohol")
+    assert ra[0].journal_or_organization == "National Cancer Institute (US)"
+    assert not S._SUY_GIAM, f"tài liệu đã nhận mà vẫn ghi suy giảm: {S._SUY_GIAM}"
+
+
+def test_bai_bao_co_ten_rieng_khong_bi_ten_sach_de_len(monkeypatch):
+    monkeypatch.setattr(S, "summarize_europe_pmc", lambda ids, **k: [])
+    ra = S.summarize(["111"], fetch_json=_esummary(p111={
+        "uid": "111", "title": "Tên chương", "booktitle": "Tên cả cuốn", "source": "StatPearls", "publishername": "Nhà xuất bản",
+        "pubdate": "2026", "pubtype": [], "articleids": []}))
+    assert (ra[0].title, ra[0].journal_or_organization) == ("Tên chương", "StatPearls")
+
+
+def test_ban_ghi_trong_ca_hai_o_ten_van_bao_suy_giam(monkeypatch):
+    monkeypatch.setattr(S, "summarize_europe_pmc", lambda ids, **k: [])
+    ra = S.summarize(["111"], fetch_json=_esummary(p111={"uid": "111", "title": "", "booktitle": "", "articleids": []}))
+    assert not ra and S._SUY_GIAM, "bản ghi không có tên nào bị bỏ IM LẶNG"
