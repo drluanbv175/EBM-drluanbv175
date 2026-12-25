@@ -76,7 +76,28 @@ def _tt(kq: dict) -> dict:
 
 def test_repo_goc_nhan_ho_so_goc_va_du_buoc():
     assert KN.nhan_ho_so(REPO) == "goc"
-    assert [m for m, _ in KN.HO_SO["goc"]] == ["bien_dich", "da_nen", "dinh_tuyen_agent", "suc_khoe_agent", "ban_sao"]
+    assert [m for m, _ in KN.HO_SO["goc"]] == ["bien_dich", "da_nen", "dinh_tuyen_agent", "suc_khoe_agent",
+                                               "quet_cay", "ban_sao"]
+
+
+def test_moi_phep_thu_quet_ca_cay_deu_co_that():
+    """Đổi tên một phép thử quét cây mà không sửa danh sách ⇒ bước quet_cay lặng lẽ bỏ nó (⚪) — chặn ở đây.
+
+    25/12/2026: PR 952 đỏ ở cả ba lane vì một phép thử quét cả cây mã, còn lượt «phép thử liên quan» ở máy thì xanh."""
+    assert len(KN.NUT_QUET_CAY_GOC) >= 10
+    assert [n for n in KN.NUT_QUET_CAY_GOC if not KN.nut_co_that(REPO, n)] == []
+
+
+def test_buoc_quet_cay_do_khi_tep_moi_vi_pham(tmp_path, monkeypatch):
+    _ghi(tmp_path / "tools" / "test_quet.py", "from pathlib import Path\n\n\ndef test_cam():\n"
+         "    assert [p.name for p in Path(__file__).parent.glob('moi*.py') if 'CAM' in p.read_text()] == []\n")
+    monkeypatch.setattr(KN, "NUT_QUET_CAY_GOC", ("tools/test_quet.py::test_cam",))
+    bc = KN.BoiCanh(goc=tmp_path, ho_so="goc", sha="x", nen="y", doi=[("A", "tools/moi.py")])
+    _ghi(tmp_path / "tools" / "moi.py", "X = 'CAM'\n")
+    kq = dict(KN.HO_SO["goc"])["quet_cay"](bc)
+    assert kq.trang_thai == KN.DO and "test_cam" in " ".join(kq.chi_tiet)
+    _ghi(tmp_path / "tools" / "moi.py", "X = 'duoc'\n")
+    assert dict(KN.HO_SO["goc"])["quet_cay"](bc).trang_thai == KN.XANH
 
 
 def test_doc_pre_push_bo_ref_xoa():
