@@ -111,7 +111,7 @@ def test_bo_nam_chay_toan_van_truoc_endnote():
     i_tv = than_main.index('print("⑦ Toàn văn mọi trích dẫn…")')
     i_en = than_main.index('print("⑧ EndNote…")')
     assert i_tv < i_en, "toàn văn phải chạy TRƯỚC EndNote để PDF vừa gom được gắn ngay lúc nhập"
-    assert "buoc_toan_van(py, dash, result)" in than_main[i_tv:i_en]
+    assert "buoc_toan_van(py, dash, result, khong_endnote=a.khong_endnote)" in than_main[i_tv:i_en]
     assert "buoc_endnote(py, dash, verified)" in than_main[i_en:]
     than_tv = src[src.index("def buoc_toan_van("):src.index("def lenh_endnote(")]
     assert '"--moi-trich-dan"' in than_tv
