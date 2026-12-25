@@ -183,11 +183,14 @@ def buoc_dau_kiem_rut_bai(py: str, dash: Path, result: dict) -> int | None:
     return rc
 
 
-def buoc_toan_van(py: str, dash: Path, result: dict) -> int | None:
+def buoc_toan_van(py: str, dash: Path, result: dict, khong_endnote: bool = False) -> int | None:
     """⑦ TOÀN VĂN MỌI TRÍCH DẪN + phiếu xác thực. Best-effort: không đổi rc_final. Trả mã của công cụ (None nếu không chạy).
 
     `result["toan_van"]` CHỈ ghi khi công cụ trả 0 VÀ đã lập phiếu xác thực (có trích dẫn thật) — TT-06: trước đây mã 0 của một lượt
-    «Không có PMID nào» (đầu vào vắng bị bỏ lặng lẽ) cũng được ghi như đã xong. Mọi dòng «⚠»/«⚪» của công cụ con được in lại (W6)."""
+    «Không có PMID nào» (đầu vào vắng bị bỏ lặng lẽ) cũng được ghi như đã xong. Mọi dòng «⚠»/«⚪» của công cụ con được in lại (W6).
+
+    `khong_endnote`: ⑦ KHÔNG chỉ đọc — bước gom con gắn PDF mới vào EndNote đang mở. Cờ phải đi xuống tận đó (25/12/2026: ba PDF bị
+    gắn trong một lượt `--khong-endnote` vì cờ chỉ chặn ⑧)."""
     TV = ROOT / "tools" / "toan_van_theo_chu_de.py"
     if not TV.exists():
         print("   ⚠ Bỏ qua: thiếu tools/toan_van_theo_chu_de.py")
@@ -197,7 +200,7 @@ def buoc_toan_van(py: str, dash: Path, result: dict) -> int | None:
     bc_tv = (Path(bd).with_name(Path(bd).name.replace("_ban-doc.html", "_toan-van.md")) if bd.endswith("_ban-doc.html")
              else dash.parent / "derivatives" / f"{dash.stem}_toan-van.md")
     rc, out = run([py, str(TV), "--dashboard", str(dash), "--moi-trich-dan", "--kho", str(kho_canh_dashboard(dash)),
-                   "--bao-cao", str(bc_tv)], timeout=TIMEOUT_TOAN_VAN)
+                   "--bao-cao", str(bc_tv), *(["--khong-endnote"] if khong_endnote else [])], timeout=TIMEOUT_TOAN_VAN)
     co_phieu = False
     canh_bao: list[str] = []
     for dong in out.splitlines():
@@ -703,7 +706,8 @@ def main() -> int:
     ap.add_argument("--parts", help="file JSON nhóm 'phần' lớn cho bản Word (tuỳ chọn)")
     ap.add_argument("--json", action="store_true", help="in kết quả dạng JSON")
     ap.add_argument("--khong-endnote", action="store_true",
-                    help="bỏ bước ⑧ ghi EndNote — cho lượt lịch (ranh giới quyền lượt lịch BH173: lượt lịch không ghi EndNote)")
+                    help="KHÔNG ghi EndNote ở bất kỳ bước nào: bỏ ⑧, và ⑦ chỉ gom PDF vào kho, không gắn vào EndNote — cho lượt lịch "
+                         "(ranh giới quyền lượt lịch BH173) hoặc phiên được dặn không ghi EndNote")
     ap.add_argument("--khong-api", action="store_true",
                     help="bỏ MỌI bước gọi Claude API tính phí cho lượt này: ④-quinquies (kiểm ngữ nghĩa) và kiểm chủ đề --check-topic ở cổng ①")
     ap.add_argument("--khong-obsidian", action="store_true",
@@ -1028,7 +1032,7 @@ def main() -> int:
     elif not a.online:
         print("   ⚪ Bỏ qua (không có --online — cần mạng để gom toàn văn và dò đường đọc).")
     else:
-        buoc_toan_van(py, dash, result)
+        buoc_toan_van(py, dash, result, khong_endnote=a.khong_endnote)
 
     # ── ⑧ EndNote: trích dẫn của chủ đề vào nhóm «EBM · <câu hỏi>» (bác sĩ yêu cầu 11/10/2026) ──
     # Best-effort NHƯ ⑤ ⑥: tiện ích quản lý tài liệu, KHÔNG phải cổng — không đổi rc_final. Máy chưa cấu hình
