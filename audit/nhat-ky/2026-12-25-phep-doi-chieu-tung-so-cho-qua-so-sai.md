@@ -23,10 +23,10 @@ Dòng cuối nặng nhất: mức giảm trong nhóm dùng thuốc bị ghi thà
 xen. Không nhận số làm tròn. Kết quả của phép cũ hết hiệu lực (`PHEP_MAY = 2`). Lệnh `--moi-o` soi mọi ô của một bảng và chạy ở bước ④-septies của mỗi
 lượt dựng bộ năm (chỉ cảnh báo). Câu so hai con số mà không nói số nào của nhóm nào thì phải có ô `ro` mới vào sổ.
 
-**Đo toàn kho hiện hành (223 bảng).** 6.329 câu ở ô kết quả, 1.218 câu ở ô khác, 1.555 ô hiệu số có cấu trúc. Sau khi sửa: 363 câu ô kết quả chưa khớp cụm;
+**Đo toàn kho hiện hành (223 bảng).** 6.329 câu ở ô kết quả, 1.218 câu ở ô khác, 1.555 ô hiệu số có cấu trúc. Sau khi sửa: 357 câu ô kết quả chưa khớp cụm;
 phần lớn là câu «trên 1.000 người» do máy tính từ số ca hoặc đổi thang đo, các câu còn lại đã mở nguồn đọc tay.
 
-**Kiểm đột biến.** Lượt đầu lọt 11/44: viết thêm phép thử riêng cho từng điều kiện và bỏ hai đoạn mã thừa. Sau khi phép bóc số được sửa tiếp, lượt cuối 58/58 bị bắt.
+**Kiểm đột biến.** Lượt đầu lọt 11/44: viết thêm phép thử riêng cho từng điều kiện và bỏ hai đoạn mã thừa. Sau khi phép bóc số được sửa tiếp, lượt cuối 64/64 bị bắt.
 
 **Bài học.** «Tìm thấy số trong bài» không chứng minh «bài nói số đó về điều này». Phép so nào cũng phải thử bằng số sai một chữ số ở cuối, và phải thử
 trên bài dài. Khớp cụm vẫn không chứng minh đúng kết cục hay đúng nhóm: bước đó là lượt đọc của người.

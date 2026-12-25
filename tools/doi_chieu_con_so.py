@@ -112,6 +112,7 @@ _CAP = re.compile(_N + _LIEU + r"(\s*%)?(?:(?!ở nhóm)[^\d;.()]){0,45}" + _NGO
 _DOAN = re.compile(_N + r"\s*%?\s*(?:[–−-]|đến|tới)\s*(?:thêm |bớt )?[−-]?\s*" + _N)
 _DON_VI = re.compile(r"\s*(?:năm|tháng|tuần|ngày|giờ|phút|tuổi|thuốc|nghiên cứu|thử nghiệm|mg|μg|µg|g/|mL|ml|mmHg|mmol|/)")
 _THOI_GIAN = re.compile(r"\s*(?:năm|tháng|tuần|ngày|giờ|phút|tuổi|người|bệnh nhân|thử nghiệm|nghiên cứu)\b")
+_NGUONG = re.compile(r"(?:dưới|trên|đích|ngưỡng|[<>≤≥]) ?$", re.I)      # «đích dưới 55 so với 147 người»: 55 là ngưỡng, không phải một vế
 _VUONG = re.compile(r"\[[^\d\[\]]*" + _N + r"\s*;\s*" + _N + r"\s*\]")
 _NGHIN = re.compile(r"(?:trên|/) ?1\.?000", re.I)
 RONG = {2: 320, 3: 200}
@@ -140,7 +141,7 @@ def cum_so(cau: str) -> list:
     Từng số riêng lẻ có thể trùng tình cờ trong bài dài («3,1%» trùng «3.1 days»); cả cụm thì không."""
     c, ra = _BO.sub("¤", cau), []
     for m in list(_CAP_NHOM.finditer(c)) + list(_CAP.finditer(c)):
-        if not any(re.fullmatch(r"(?:19|20)\d\d", x) for x in (m[1], m[3])):
+        if not any(re.fullmatch(r"(?:19|20)\d\d", x) for x in (m[1], m[3])) and (m[2] or not _NGUONG.search(c[:m.start()])):
             ra.append(("%s ~ %s" % (m[1], m[3]), [_gia_tri(m[1]), _gia_tri(m[3])], bool(m[2])))
     for m in list(_DOAN.finditer(c)) + list(_VUONG.finditer(c)):
         truoc = c[:m.start(1)]
@@ -148,11 +149,14 @@ def cum_so(cau: str) -> list:
             continue                       # khoảng ngoài ngoặc là tuổi, liều, thời gian, không phải khoảng tin cậy
         if not truoc.rstrip(" :[(−-").endswith("¤") and (_DON_VI.match(c[m.end():]) or re.fullmatch(r"(?:19|20)\d\d", m[2])):
             continue                       # «(2,2–3,8 năm)», «(10/2015–9/2018)» là thời gian; khoảng tin cậy có nhãn 95% thì đơn vị nào cũng nhận
-        gan = truoc[-90:]
+        gan = re.sub(r"\([^()]*\)", lambda x: " " * len(x[0]), truoc[-90:])      # số trong ngoặc đã đóng thuộc kết quả đứng trước
         so_truoc = [(x[1], bool(_THOI_GIAN.match(gan[x.end():]))) for x in re.finditer(_N, gan)
                     if not re.search(r"(?:thang|PMID:?|mục) ?$", gan[:x.start()]) and not re.match(r"\s*m²", gan[x.end():]) and not re.fullmatch(r"(?:19|20)\d\d", x[1])]
         if so_truoc and ("," in m[1] + m[2] or "%" in m[0] or re.search(r"1\.?000", c)):
-            x = _uoc_luong(so_truoc, *sorted((_gia_tri(m[1]), _gia_tri(m[2]))))
+            thap, cao = sorted((_gia_tri(m[1]), _gia_tri(m[2])))
+            if re.search(r"[−-]$", truoc) and not re.search(r"[−-]\s*$", re.sub(r"^\s*%?\s*[–−-]", "", c[m.end(1):m.start(2)])):
+                thap = 0.0                 # «0,39 (−0,51 đến 1,29)»: khoảng vắt qua 0, ước lượng (đã bỏ dấu) nằm từ 0 trở lên
+            x = _uoc_luong(so_truoc, thap, cao)
             ra.append((" ~ ".join((x, m[1], m[2])), [_gia_tri(y) for y in (x, m[1], m[2])], False))
     return ra
 

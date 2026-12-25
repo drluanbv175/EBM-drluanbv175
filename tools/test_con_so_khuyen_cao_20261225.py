@@ -245,6 +245,16 @@ def test_ca_cum_so_phai_dung_canh_nhau_trong_bai(tmp_path, cau, goc, con):
     ("Tính trên 1.000 người (theo dõi 2,2–3,8 năm; đợt 10/2015–9/2018)", []),
     ("gấp 2,5 lần sau 14 ngày (3,1–4,9)", ["2,5 ~ 3,1 ~ 4,9"]),                             # không số nào trong khoảng: số gần nhất không phải thời gian
     ("lọc cầu thận dưới 60 mL/phút/1,73 m² (0,67–8,82)", ["60 ~ 0,67 ~ 8,82"]),            # diện tích da không phải ước lượng
+    ("giảm ho 0,33 (0,05–0,61); chất lượng sống 0,39 (−0,51 đến 1,29)", ["0,33 ~ 0,05 ~ 0,61", "0,39 ~ 0,51 ~ 1,29"]),         # khoảng vắt qua 0
+    ("sức cơ 0,90, điểm đau −1,2 (−1,5 đến −0,8)", ["1,2 ~ 1,5 ~ 0,8"]),
+    ("đau giảm 1,2 điểm với liều 0,5 (−1,5 đến −0,8)", ["1,2 ~ 1,5 ~ 0,8"]),                    # cả khoảng âm: 0,5 không phải ước lượng
+    ("mức nền 0,60, chênh 0,39 (−0,51 đến 1,29)", ["0,39 ~ 0,51 ~ 1,29"]),
+    ("HR 0,72 với liều 0,5 (0,60–0,87)", ["0,72 ~ 0,60 ~ 0,87"]),
+    ("chênh 0,60 rồi 0,39 (−0,51 đến −0,20)", ["0,39 ~ 0,51 ~ 0,20"]),
+    ("sau 9 tuần 0,60, chênh 0,15 (−0,51 đến −0,20)", ["0,15 ~ 0,51 ~ 0,20"]),                  # hai đầu cùng âm: 0,15 nằm ngoài, vẫn phải lộ ra
+    ("thêm 1 người tránh uống lại (8–26), thêm 11 ngày kiêng (5,08–16,81)", ["11 ~ 5,08 ~ 16,81"]),        # số trong ngoặc trước không phải ước lượng
+    ("100 người (6,6%) nhóm đích dưới 55 so với 147 người (9,7%) nhóm đích dưới 70", []),        # ngưỡng không phải một vế
+    ("tử vong dưới 5% so với 10%", ["5 ~ 10"]),
     ("đích 120 (khoảng tin cậy 95%: 115,2–124,1 mmHg)", ["120 ~ 115,2 ~ 124,1"]),
 ])
 def test_boc_cum_so(cau, cum):
