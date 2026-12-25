@@ -95,7 +95,7 @@ DEC_META = {
     "notyet":   ("CHƯA ĐỦ THAY ĐỔI", COL["bad"], BG["badBg"]),
 }
 DESIGN_LABEL = {"Guideline": "Guideline", "Meta": "Meta-analysis", "RCT": "RCT", "Cohort": "Cohort", "Consensus": "Đồng thuận"}
-GROUP_LABEL = {"cao-tuoi": "Người cao tuổi", "ckd": "CKD", "gan": "Bệnh gan", "dtd": "Đái tháo đường", "tim-mach": "Tim mạch", "da-thuoc": "Đa thuốc"}
+GROUP_LABEL = {"cao-tuoi": "Người cao tuổi", "thai-ky": "Thai kỳ · phụ nữ có khả năng mang thai", "tre-em": "Trẻ em · vị thành niên", "ckd": "CKD", "gan": "Bệnh gan", "dtd": "Đái tháo đường", "tim-mach": "Tim mạch", "da-thuoc": "Đa thuốc"}
 
 
 # ==================== 1. Trích DATA từ dashboard (JS object literal -> dict Python) ====================
