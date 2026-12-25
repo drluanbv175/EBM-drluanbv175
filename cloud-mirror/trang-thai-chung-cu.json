@@ -1,11 +1,11 @@
 {
-  "sinh_luc": "2026-12-25T18:45:19",
+  "sinh_luc": "2026-12-26T06:33:20",
   "may": "Mac",
   "co_du_lieu_dashboard_that": true,
   "bo_dem": {
     "do_tuoi_chung_cu": {
       "ma_thoat": 0,
-      "stdout": "🟢 HỆ GIÁM SÁT còn hoạt động — gói mới nhất 25/12/2026\n   211 chủ đề · trung vị 2 ngày kể từ lần xem lại · 0 chủ đề quá 35 ngày\n   (13 bản tin gộp không tính vào các số trên — không thể làm mới thành một chủ đề; 0 bản quá 35 ngày)",
+      "stdout": "🟢 HỆ GIÁM SÁT còn hoạt động — gói mới nhất 25/12/2026\n   221 chủ đề · trung vị 3 ngày kể từ lần xem lại · 0 chủ đề quá 35 ngày\n   (13 bản tin gộp không tính vào các số trên — không thể làm mới thành một chủ đề; 0 bản quá 35 ngày)",
       "stderr": ""
     },
     "quyet_dinh_da_duyet": {
@@ -16,7 +16,7 @@
     "tu_de_xuat_viec": {
       "ma_thoat": null,
       "stdout": "",
-      "stderr": "LỖI CHẠY: TimeoutExpired: Command '['/Users/nguyenluan/.ebm-venv/bin/python', '/Users/nguyenluan/Library/CloudStorage/OneDrive-Personal/Claude AI/tools/tu_de_xuat_viec.py', '--gon']' timed out after 90 seconds"
+      "stderr": "LỖI CHẠY: TimeoutExpired: Command '['/Library/Frameworks/Python.framework/Versions/3.14/bin/python3', '/Users/nguyenluan/Library/CloudStorage/OneDrive-Personal/Claude AI/tools/tu_de_xuat_viec.py', '--gon']' timed out after 90 seconds"
     }
   },
   "so_da_duyet": {
