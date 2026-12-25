@@ -40,6 +40,7 @@
     "DauManTinh_TiepCanToanDien": ["chronic pain", "đau lưng mạn", "opioid"],
     "DauThanKinh_TiepCanDieuTri": ["neuropathic pain", "đau dây V", "đau sau zona", "PHN", "pregabalin", "gabapentin"],
     "DauXoCo_Fibromyalgia": ["fibromyalgia", "FM", "đau lan toả mạn"],
+    "DoChucNangHoHap_NgoaiTru": ["hô hấp ký", "spirometry", "PFT", "pulmonary function test", "FEV1", "DLCO", "khuếch tán khí CO", "FeNO", "test giãn phế quản", "test methacholin", "lưu lượng đỉnh", "PRISm", "phế thân ký"],
     "DongKinh_NguoiLon_NgoaiTru": ["epilepsy", "co giật", "thuốc chống động kinh"],
     "DuPhongTimMachTienPhat_PhinhDongMachChuBung_NgoaiTru": ["dự phòng tiên phát", "aspirin", "nguy cơ tim mạch", "SCORE2", "PREVENT", "phình động mạch chủ bụng", "AAA"],
     "GanMatTuy_TienBo": ["PBC", "viêm tuỵ"],
