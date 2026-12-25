@@ -16,8 +16,8 @@
   "khoa_con": {
     "env": {
       "CLAUDE_AUTOCOMPACT_PCT_OVERRIDE": {
-        "gia_tri": "40",
-        "ly_do": "Bác sĩ 29/11/2026: «Làm tất cả vấn đề đảm bảo sử dụng token hiệu quả». Nén ngữ cảnh tự động ở 40% cửa sổ thay vì gần đầy: mỗi lượt gửi lại ít ngữ cảnh cũ hơn ⇒ ít token hơn cho phiên dài. Giá trị là CHUỖI vì đây là biến môi trường. Phần nhớ giữa các phiên do bộ nhớ memory/ + luật bàn giao đảm nhận, không dựa vào ngữ cảnh dài."
+        "gia_tri": "50",
+        "ly_do": "Bác sĩ 29/11/2026: «Làm tất cả vấn đề đảm bảo sử dụng token hiệu quả» ⇒ nén ở 40% cửa sổ. Bác sĩ 25/12/2026: «Ngưỡng nào phù hợp và tốt nhất cho tôi», rồi «Mất thời gian cho nén phiên quá;Hãy xử lí tối ưu nhất giúp tôi» ⇒ nâng lên 50%. Mô phỏng trên 130 phiên thật (10 ngày, 1.085 lần nén) so với 40%: số lần nén giảm 37%, token giảm 2–3%; từ 70% trở lên token tăng. Giá trị là CHUỖI vì đây là biến môi trường. Đo lại: python3 tools/ban_giao_nen_phien.py --do."
       }
     }
   }

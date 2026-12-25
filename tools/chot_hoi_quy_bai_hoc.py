@@ -11518,6 +11518,64 @@ def bh122_chu_trinh_khong_ra_do_gia_cho_dinh_chinh_da_ky():
 
 
 
+def bh209_nen_phien_khong_bat_cho_vo_ich():
+    """25/12 — bác sĩ: «Mất thời gian cho nén phiên quá;Hãy xử lí tối ưu nhất giúp tôi». Đo 10 ngày: 1.215 lần nén, chờ 65,7 giờ.
+    Hai gốc: (1) mọi hook SessionStart khai không matcher nên chạy lại ở MỖI lần nén, trong đó bước sinh gương Cloud luôn vượt
+    hạn 60 giây (bị huỷ 756/757 lần) ⇒ mỗi lần nén chờ thêm trọn 60 giây; (2) bản tóm tắt chép lại tin cũ và luật sẵn có nên dài
+    38–48 nghìn ký tự, viết mất khoảng 195 giây.
+    Vá: lúc nén chỉ chạy ba công cụ đọc nhanh, gương Cloud sinh ở nền (`--nen`), hook PreCompact chép nguyên văn lời bác sĩ ra
+    tệp rồi đặt trần độ dài cho bản tóm tắt.
+
+    Kiểm HÀNH VI: (a) tập công cụ chạy ở nguồn `compact` theo đúng matcher của bản khai; (b) `phong_nen` trả ngay với bộ phóng
+    giả, lượt thứ hai không phóng chồng; (c) lời dặn trên nhật ký giả: có trần, tin chép nguyên văn ra tệp; nhật ký không đọc
+    được ⇒ KHÔNG nói là đã chép (nói sai ở đây là làm mất lời bác sĩ)."""
+    import json as _json
+    import os as _os
+    import re as _re
+    import tempfile
+
+    cfg = _json.loads((REPO / "sync" / "hooks-sessionstart.json").read_text(encoding="utf-8"))
+    luc_nen = [h for g in cfg.get("SessionStart") or [] for h in g.get("hooks") or []
+               if not g.get("matcher") or _re.fullmatch(str(g["matcher"]), "compact")]
+    ten = {m.group(1) for h in luc_nen for m in [_re.search(r"tools/(\w+)\.py", str(h.get("command")))] if m}
+    if ten - {"canh_dia_onedrive", "canh_mang_vpn", "canh_dung_luong_may"}:
+        return False, f"lúc nén phiên vẫn chạy {sorted(ten)} — mỗi lần nén bắt bác sĩ chờ hook chậm nhất"
+    guong = [str(h.get("command")) for g in cfg["SessionStart"] for h in g["hooks"] if "xuat_trang_thai_cloud.py" in str(h.get("command"))]
+    if any("xuat_trang_thai_cloud.py --nen" not in c for c in guong):
+        return False, "hook sinh gương Cloud chạy chặn (không có --nen) — vượt hạn 60 giây, mỗi lần mở phiên chờ trọn 60 giây"
+    mo = _json.loads((REPO / ".claude" / "settings.json").read_text(encoding="utf-8"))["hooks"].get("PreCompact") or []
+    if not any("ban_giao_nen_phien.py\" --truoc-nen" in str(h.get("command")) for g in mo for h in g.get("hooks") or []):
+        return False, ".claude/settings.json không còn hook PreCompact gọi ban_giao_nen_phien.py --truoc-nen"
+
+    bg, xc = _nap(REPO / "tools/ban_giao_nen_phien.py", "_bh209_bg"), _nap(REPO / "tools/xuat_trang_thai_cloud.py", "_bh209_xc")
+    cu = _os.environ.get("EBM_BAN_GIAO_DIR")
+    with tempfile.TemporaryDirectory() as td:
+        goc, lenh = Path(td), []
+        xc.DASH = goc
+        ket = [xc.phong_nen(lenh.append, goc / "g.khoa"), xc.phong_nen(lenh.append, goc / "g.khoa")]
+        if ket != ["da_phong", "dang_chay"] or len(lenh) != 1:
+            return False, f"phóng gương ở nền sai: {ket}, {len(lenh)} lượt"
+        nk = goc / "p.jsonl"
+        nk.write_text(_json.dumps({"type": "user", "timestamp": "2026-12-25T01:00:00Z", "origin": {"kind": "human"},
+                                   "message": {"content": "lời bác sĩ mẫu"}}, ensure_ascii=False) + "\n", encoding="utf-8")
+        try:
+            _os.environ["EBM_BAN_GIAO_DIR"] = str(goc / "bg")
+            co = bg.truoc_nen({"transcript_path": str(nk), "session_id": "s1"})
+            khong = bg.truoc_nen({"transcript_path": str(goc / "khong-co.jsonl"), "session_id": "s2"})
+        finally:
+            _os.environ.pop("EBM_BAN_GIAO_DIR", None)
+            if cu is not None:
+                _os.environ["EBM_BAN_GIAO_DIR"] = cu
+        tep = goc / "bg" / "s1" / "TIN-BAC-SI.md"
+        if not tep.exists() or "lời bác sĩ mẫu" not in tep.read_text(encoding="utf-8") or "nguyên văn 1 tin" not in co:
+            return False, "không chép nguyên văn lời bác sĩ ra tệp trước khi nén"
+        if "TỐI ĐA" not in co or "TỐI ĐA" not in khong:
+            return False, "lời dặn nén không đặt trần độ dài"
+        if "chép nguyên văn" in khong:
+            return False, "nhật ký không đọc được mà lời dặn vẫn nói đã chép tin — bản tóm tắt sẽ bỏ lời bác sĩ"
+    return True, "lúc nén chỉ chạy công cụ đọc nhanh; gương Cloud sinh ở nền; lời bác sĩ chép nguyên văn, tóm tắt có trần"
+
+
 def bh147_hook_chot_hoi_quy_doc_ket_qua_nen_khong_chay_tron():
     """02/10 (HV-01) — hook SessionStart từng chạy TRỌN bộ chốt hồi quy (`chot_hoi_quy_bai_hoc.py --im-khi-on`) với
     `timeout: 30`, trong khi bộ chốt cần 46–55 giây trên máy thật: hook hết hạn ở 18/19 phiên từ 24/09. Lệnh hook kết
@@ -14085,6 +14143,8 @@ BAI_HOC = [
     ("BH122", "27/09", "Chu trình chứng cứ không kéo 🔴 «rút bỏ hẳn» cho ca đính-chính-bị-rút bác sĩ đã ký", bh122_chu_trinh_khong_ra_do_gia_cho_dinh_chinh_da_ky),
     ("BH150", "02/10", "Làn trình duyệt có người: FDA 401 là mã chặn bot; máy mở trang, bác sĩ tự xác nhận, máy ghi bằng chứng; lô không dừng vì chặn bot; Scopus/WoS/DynaMed chỉ thành ứng viên khi xác minh được", bh150_lan_trinh_duyet_co_nguoi_chan_bot_va_tai_khoan_bac_si),
     ("BH123", "27/09", "Sổ xác minh nhận bằng chứng trình duyệt thật cho miền chặn kiểm tự động, đúng như cổng", bh123_so_xac_minh_nhan_bang_chung_trinh_duyet_nhu_cong),
+    ("BH209", "25/12", "Nén phiên không bắt bác sĩ chờ vô ích: lúc nén chỉ chạy công cụ đọc nhanh, gương Cloud sinh ở nền, lời bác sĩ chép nguyên văn ra tệp "
+     "và bản tóm tắt có trần độ dài (đo 10 ngày: 1.215 lần nén, chờ 65,7 giờ, 12,6 giờ trong đó chờ một hook luôn bị huỷ)", bh209_nen_phien_khong_bat_cho_vo_ich),
     ("BH147", "02/10", "Hook chốt hồi quy ĐỌC kết quả chạy nền (chot_hoi_quy_nen.py), không chạy trọn bộ chốt 46–55 s dưới timeout 30 s; chưa đo/cũ/lỗi ⇒ 🟡 CHƯA ĐO ĐƯỢC, chỉ xanh THẬT còn mới mới im lặng", bh147_hook_chot_hoi_quy_doc_ket_qua_nen_khong_chay_tron),
     ("BH124", "27/09", "Không email cá nhân viết cứng trong mã repo công khai — email liên hệ API lấy từ cấu hình", bh124_khong_email_ca_nhan_viet_cung_trong_ma),
     ("BH125", "27/09", "Dự phòng tính phí của vòng quét tuần XOAY VÒNG (tối đa 2 chủ đề/TUẦN — 29/09) và không trình lại bài đã trình", bh125_du_phong_xoay_vong_va_khong_trinh_lai),

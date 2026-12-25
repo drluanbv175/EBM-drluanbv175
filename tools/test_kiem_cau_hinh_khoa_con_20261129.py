@@ -51,7 +51,7 @@ def _du_khoa_cap_mot() -> dict:
 
 
 def test_ban_khai_co_khoa_nen_som():
-    assert KHAI["khoa_con"]["env"][KHOA]["gia_tri"] == "40"
+    assert KHAI["khoa_con"]["env"][KHOA]["gia_tri"] == "50"
 
 
 def test_thieu_khoa_con_thi_ghi_dung_khoa_con_giu_khoa_khac(tmp_path):
@@ -61,27 +61,27 @@ def test_thieu_khoa_con_thi_ghi_dung_khoa_con_giu_khoa_khac(tmp_path):
     m = _nap(st)
     assert _chay(m, "--ap-dung") == 0
     sau = json.loads(st.read_text(encoding="utf-8"))
-    assert sau["env"][KHOA] == "40"
+    assert sau["env"][KHOA] == "50"
     assert sau["env"]["BIEN_RIENG_MAY"] == "1", "gán cả khối env là xoá biến riêng của máy"
     assert sau["theme"] == "dark"
 
 
 def test_khoa_con_o_local_lech_thi_sua_o_local(tmp_path):
     st = tmp_path / "settings.json"
-    st.write_text(json.dumps(dict(_du_khoa_cap_mot(), env={KHOA: "40"})), encoding="utf-8")
+    st.write_text(json.dumps(dict(_du_khoa_cap_mot(), env={KHOA: "50"})), encoding="utf-8")
     loc = tmp_path / "settings.local.json"
     loc.write_text(json.dumps({"env": {KHOA: "95", "KHAC": "x"}}), encoding="utf-8")
     m = _nap(st)
     assert _chay(m) == 1, "`.local` đè giá trị hiệu lực ⇒ phải báo lệch"
     assert _chay(m, "--ap-dung") == 0
     l2 = json.loads(loc.read_text(encoding="utf-8"))
-    assert l2["env"][KHOA] == "40" and l2["env"]["KHAC"] == "x"
+    assert l2["env"][KHOA] == "50" and l2["env"]["KHAC"] == "x"
     assert _chay(m) == 0
 
 
 def test_da_khop_thi_ma_0_khong_ghi(tmp_path):
     st = tmp_path / "settings.json"
-    st.write_text(json.dumps(dict(_du_khoa_cap_mot(), env={KHOA: "40"})), encoding="utf-8")
+    st.write_text(json.dumps(dict(_du_khoa_cap_mot(), env={KHOA: "50"})), encoding="utf-8")
     truoc = st.read_text(encoding="utf-8")
     m = _nap(st)
     assert _chay(m, "--ap-dung") == 0
