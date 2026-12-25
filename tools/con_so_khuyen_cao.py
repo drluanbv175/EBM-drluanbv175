@@ -21,6 +21,10 @@ TRUNG THỰC TỪNG CON SỐ (bác sĩ 25/12/2026: «Hãy đảm bảo tất c�
     hiệu số đã hiệu chỉnh, dưới nhãn «Mối liên quan đo được», kèm câu chưa chứng minh được là do điều trị;
   • câu «trên 1.000 người» phải tự khớp (chiều, hiệu, khoảng tin cậy) và NNT phải đúng với hiệu đó.
 
+ĐÚNG LOẠI NGHIÊN CỨU (25/12/2026). Hướng dẫn và phân tích gộp hay dẫn số từ đoàn hệ («nghiên cứu quan sát thấy … giảm 22–44%») hoặc từ mô hình
+(«theo mô hình, tránh được 6,7 ca»). Nhãn thiết kế của mục không nói điều đó, nên các câu ấy từng mang nhãn «Lợi ích đo được». Ô `nguon_so` của
+bản ghi khai con số lấy từ `thu_nghiem`, `quan_sat` hay `mo_hinh`; hồ sơ có dấu hiệu mà chưa khai thì sổ báo lỗi, không tự đoán.
+
 RÕ TỪNG CON SỐ (25/12/2026). Câu trong sổ giữ nguyên văn hồ sơ, nên có câu đứng một mình không đọc được: «Tăng kali 18,7% so với 9,1%»
 (nhóm nào?), «Methotrexat RR 0,72» (kết cục gì?). Ô `ro` của bản ghi nói nốt điều thiếu: số trước, số sau là nhóm nào, kết cục là gì. Ô này
 đứng ngay sau câu, không mang con số nào ngoài hồ sơ của mục. Câu «số so với số» mà không gọi tên hai nhóm thì phải có `ro`, sổ mới nhận.
@@ -37,7 +41,8 @@ Dùng:  python3 tools/con_so_khuyen_cao.py                      # đo: bao nhiê
        python3 tools/con_so_khuyen_cao.py --cho-doc [--bang X]  # liệt kê mục «Áp dụng» có chữ số mà chưa đọc duyệt
        python3 tools/con_so_khuyen_cao.py --ghi <tệp.json>      # nhập kết quả đọc: [{"bang","ma","vai","cau",["nen":{"bang","ma","vai","cau"}]}]
                                                                 (câu rỗng = lấy hiệu số của mục; `ket_cuc`, `thuoc_do` nói rõ kết cục, tên tỷ số;
-                                                                `ro` nói hai số là nhóm nào, kết cục gì khi câu chưa nói)
+                                                                `ro` nói hai số là nhóm nào, kết cục gì khi câu chưa nói;
+                                                                `nguon_so` = thu_nghiem | quan_sat | mo_hinh)
 Mã thoát: 0 đo/ghi xong · 2 sai dữ liệu nhập (không ghi gì) · 3 không đo được. Cần bác sĩ kiểm chứng.
 """
 from __future__ import annotations
@@ -60,6 +65,16 @@ NHAN_LIEN_QUAN, CAU_LIEN_QUAN = "Mối liên quan đo được", "Đây là nghi
 RE_QUAN_SAT = re.compile(r"cohort|đoàn hệ|thuần tập|quan sát|observational|registry|sổ (bộ|đăng ký)|bệnh.chứng|case.control|cắt ngang|cross.sectional|hồi cứu|"
                          r"mô phỏng thử nghiệm|real.world", re.I)
 RE_KHONG_QUAN_SAT = re.compile(r"\s*(guideline|hướng dẫn|meta|syst|tổng quan|phân tích gộp|rct|thử nghiệm ngẫu|nhãn|cơ quan)", re.I)
+# Nhãn thiết kế chỉ nói về CHÍNH MỤC: hướng dẫn hay phân tích gộp vẫn dẫn số từ đoàn hệ hoặc từ mô hình. Người đọc duyệt khai ở ô `nguon_so`
+# của bản ghi; câu hay hồ sơ mục có dấu hiệu mà chưa khai ⇒ sổ báo lỗi, không tự đoán.
+NGUON_SO = {
+    "quan_sat": (NHAN_LIEN_QUAN, "Số này lấy từ nghiên cứu quan sát: chưa chứng minh được khác biệt là do điều trị."),
+    "mo_hinh": ("Con số ước tính", "Đây là ước tính bằng mô hình hoặc bằng tính toán, không phải kết quả đo trực tiếp ở người bệnh."),
+    "thu_nghiem": ("", ""),
+}
+RE_RCT = re.compile(r"\s*(rct\b|thử nghiệm ngẫu)", re.I)
+RE_DAU_QUAN_SAT = re.compile(r"quan sát|đoàn hệ|thuần tập|bệnh.chứng|hồi cứu|sổ bộ|observational|cohort|case.control|registry", re.I)
+RE_DAU_MO_HINH = re.compile(r"theo mô hình|mô phỏng|ước tính (?:bằng|từ) mô hình|liên thử nghiệm", re.I)
 CAU_SO_THO = ("Lưu ý: số «trên 1.000 người» ở đây lấy từ tỷ lệ gặp thô của nghiên cứu quan sát, chưa hiệu chỉnh khác biệt giữa hai nhóm, nên "
               "không đọc thành mức lợi ích hay mức hại của điều trị.")
 RE_1000_THO = re.compile(r"trên 1\.000 người(?!-)", re.I)
@@ -96,6 +111,26 @@ def quan_sat(it: dict) -> bool:
 
 
 # ───────────────────────────── khoá nội dung ─────────────────────────────
+def nguon_so(it: dict, x: dict | None = None) -> str:
+    """Con số của bản ghi `x` đến từ đâu: ô đã khai khi đọc duyệt; mục vốn là nghiên cứu quan sát thì không khai nào nâng thành thử nghiệm được."""
+    khai = str((x or {}).get("nguon_so") or "")
+    return "quan_sat" if quan_sat(it) and khai != "mo_hinh" else khai
+
+
+def loi_nguon_so(it: dict, x: dict) -> str:
+    """Câu lợi ích hay so sánh ở hướng dẫn, phân tích gộp mà hồ sơ nói tới nghiên cứu quan sát hoặc mô hình thì phải khai nguồn của con số."""
+    khai = x.get("nguon_so")
+    if khai:
+        if khai not in NGUON_SO:
+            return "ô «nguon_so» lạ «%s»" % khai
+        return "mục là nghiên cứu quan sát, không khai «thu_nghiem» được" if khai == "thu_nghiem" and quan_sat(it) else ""
+    if x.get("vai") not in ("loi", "kq") or quan_sat(it) or RE_RCT.match(str(it.get("design") or "")):
+        return ""
+    chu = " ".join([cau_cua(it, x), ket_qua(it)] + [_gon(it.get(o)) for o in ("title", "design", "gradeSource", "rob")])
+    m = RE_DAU_QUAN_SAT.search(chu) or RE_DAU_MO_HINH.search(chu)
+    return "hồ sơ nhắc «%s» mà chưa nói con số lấy từ thử nghiệm, nghiên cứu quan sát hay mô hình: thêm ô «nguon_so»" % m[0] if m else ""
+
+
 def _gon(s) -> str:
     return re.sub(r"\s+", " ", str(s if s is not None else "")).strip()
 
@@ -270,15 +305,16 @@ def dong(it: dict, so: dict | None = None, chi_muc: dict | None = None) -> dict:
     hang, loi, loai = [], [], "khong"
 
     def chu_hien(x: dict, muc: dict, k_: str) -> tuple:
-        """(chữ hiện ra, đã đối chiếu với bài gốc?, là mối liên quan?) của một bản ghi."""
-        cau = cau_cua(muc, x)
-        xong, lq = da_doi_chieu(so, k_, cau), quan_sat(muc) and x.get("vai") in ("loi", "kq")
+        """(chữ hiện ra, đã đối chiếu với bài gốc?, nhãn thay khi số không đo từ thử nghiệm) của một bản ghi."""
+        cau, xong = cau_cua(muc, x), da_doi_chieu(so, k_, cau_cua(muc, x))
+        lq, them = NGUON_SO.get(nguon_so(muc, x), ("", "")) if x.get("vai") in ("loi", "kq") else ("", "")
+        them = CAU_LIEN_QUAN if lq and quan_sat(muc) and not x.get("nguon_so") else them
         ro = " " + DG.cham(DG.hoa_dau(_gon(x["ro"]))) if x.get("ro") else ""
-        return (trinh_bay(cau, muc) + ro + (" " + CAU_LIEN_QUAN if lq else "") + ("" if xong else " " + CHUA_DOI_CHIEU) if cau else "", xong, lq)
+        return (trinh_bay(cau, muc) + ro + (" " + them if them else "") + ("" if xong else " " + CHUA_DOI_CHIEU) if cau else "", xong, lq)
     if r and r.get("vai") in VAI:
         chu, xong, lq = chu_hien(r, it, k)
         if chu:
-            hang.append((NHAN_CHUA_DOC if not xong else NHAN_LIEN_QUAN if lq else VAI[r["vai"]], chu, None))
+            hang.append((NHAN_CHUA_DOC if not xong else lq or VAI[r["vai"]], chu, None))
             loai = "co"
             loi += [_loai(chu)] if r["vai"] == "loi" and not lq else []
     for n in (r or {}).get("nen") or []:
@@ -414,7 +450,7 @@ def kiem_so(so: dict, ds: list) -> list:
             if x.get("cau") and kk in cm and not co_nguyen_van(x["cau"], cm[kk][4]):
                 loi.append("%s: câu không có nguyên văn trong %s %s" % (k, cm[kk][0], cm[kk][1]))
             if x.get("vai") in VAI and kk in cm:
-                s_ = loi_cau(cau_cua(cm[kk][4], x), x["vai"], cm[kk][4]) or loi_ro(cm[kk][4], x)
+                s_ = loi_cau(cau_cua(cm[kk][4], x), x["vai"], cm[kk][4]) or loi_ro(cm[kk][4], x) or loi_nguon_so(cm[kk][4], x)
                 if s_:
                     loi.append("%s %s: %s" % (cm[kk][0], cm[kk][1], s_))
     return loi
@@ -437,11 +473,11 @@ def nhap(so: dict, ds: list, ban_ghi: list, ngay: str) -> tuple:
             loi.append("%s: khai có số mà không nêu câu, mục cũng không có hiệu số" % ten)
         elif b["vai"] in VAI and loi_cau(cau_cua(it, b), b["vai"], it):
             loi.append("%s (%s %s): %s" % (ten, b["bang"], b["ma"], loi_cau(cau_cua(it, b), b["vai"], it)))
-        elif b["vai"] in VAI and loi_ro(it, b):
-            loi.append("%s (%s %s): %s" % (ten, b["bang"], b["ma"], loi_ro(it, b)))
+        elif b["vai"] in VAI and (loi_ro(it, b) or loi_nguon_so(it, b)):
+            loi.append("%s (%s %s): %s" % (ten, b["bang"], b["ma"], loi_ro(it, b) or loi_nguon_so(it, b)))
         else:
             return {"khoa": khoa(it), "vai": b["vai"], "cau": b.get("cau") or "", "tieu_de": _gon(it.get("title")),
-                    **{x: _gon(b[x]) for x in ("ket_cuc", "thuoc_do", "cach", "ro") if b.get(x)}}
+                    **{x: _gon(b[x]) for x in ("ket_cuc", "thuoc_do", "cach", "ro", "nguon_so") if b.get(x)}}
         return None
     for i, b in enumerate(ban_ghi, 1):
         r = mot(b, "bản ghi %d" % i)

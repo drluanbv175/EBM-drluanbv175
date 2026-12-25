@@ -101,6 +101,80 @@ def test_quan_sat_la_moi_lien_quan_khong_phai_loi_ich():
     assert nhan == CS.NHAN_LIEN_QUAN and CS.CAU_LIEN_QUAN in chu and "tử vong mọi nguyên nhân" in chu and "0,69" in chu and r["loi"] == "khong"
 
 
+# Hướng dẫn, phân tích gộp dẫn số từ đoàn hệ hay từ mô hình (27 câu có thật từng mang nhãn «Lợi ích đo được», 25/12/2026)
+QS = "Các nghiên cứu quan sát thấy tử vong thấp hơn 22% ở nhóm dùng thuốc: HR 0,78 (0,65–0,93)."
+
+
+def _mot(ket=QS, vai="loi", design="Guideline", cau=None, **k):
+    o = {x: k.pop(x) for x in ("nguon_so",) if x in k}
+    ds = [("A", [_it(ket=ket, design=design, **k)])]
+    return ds, {"bang": "A", "ma": "ITEM-01", "vai": vai, "cau": ket if cau is None else cau, **o}
+
+
+@pytest.mark.parametrize("khai,nhan,cau", [
+    ("quan_sat", "Mối liên quan đo được", "nghiên cứu quan sát: chưa chứng minh được khác biệt là do điều trị"),
+    ("mo_hinh", "Con số ước tính", "không phải kết quả đo trực tiếp ở người bệnh"),
+])
+@pytest.mark.parametrize("vai", ["loi", "kq"])
+def test_so_quan_sat_va_mo_hinh_trong_huong_dan_khong_goi_la_loi_ich(khai, nhan, cau, vai):
+    ds, b = _mot(vai=vai, nguon_so=khai)
+    r = CS.dong(ds[0][1][0], _so(ds, [b], "het"))
+    assert r["hang"][0][0] == nhan and cau in r["hang"][0][1] and r["hang"][0][1].count("ước tính bằng mô hình") <= 1 and r["loi"] == "khong"
+
+
+def test_khai_thu_nghiem_thi_van_la_loi_ich_khong_kem_cau_canh_bao():
+    ds, b = _mot("Trong thử nghiệm, tử vong giảm: HR 0,78 (0,65–0,93); nghiên cứu quan sát cùng chiều.", nguon_so="thu_nghiem")
+    r = CS.dong(ds[0][1][0], _so(ds, [b], "het"))
+    assert r["hang"][0][0] == "Lợi ích đo được" and "chưa chứng minh" not in r["hang"][0][1] and r["loi"] == "tuong_doi"
+
+
+def test_nguy_co_khong_doi_nhan_theo_nguon_so():
+    ds, b = _mot("Nghiên cứu quan sát: chảy máu nặng 3,2% ở nhóm thuốc.", vai="hai", nguon_so="quan_sat")
+    r = CS.dong(ds[0][1][0], _so(ds, [b], "het"))
+    assert r["hang"][0][0] == "Nguy cơ đo được"
+
+
+def test_muc_doan_he_khong_khai_thanh_thu_nghiem_duoc():
+    ds, b = _mot("Tử vong thấp hơn 22% ở nhóm dùng thuốc.", design="Nghiên cứu đoàn hệ")
+    r = CS.dong(ds[0][1][0], _so(ds, [b], "het"))
+    assert r["hang"][0][0] == CS.NHAN_LIEN_QUAN and r["hang"][0][1].count(CS.CAU_LIEN_QUAN) == 1
+    for khai, mau in (("thu_nghiem", "không khai «thu_nghiem» được"), ("linh_tinh", "lạ «linh_tinh»")):
+        so, loi = CS.nhap({"muc": {}}, ds, [{**b, "nguon_so": khai}], "2026-12-25")
+        assert len(loi) == 1 and mau in loi[0] and so == {"muc": {}}
+    so = _so(ds, [b], "het")
+    next(iter(so["muc"].values()))["nguon_so"] = "thu_nghiem"
+    assert CS.dong(ds[0][1][0], so)["hang"][0][0] == CS.NHAN_LIEN_QUAN, "sổ bị sửa tay cũng không nâng được đoàn hệ thành lợi ích"
+    so = _so(ds, [{**b, "nguon_so": "mo_hinh"}], "het")
+    assert CS.dong(ds[0][1][0], so)["hang"][0][0] == "Con số ước tính"
+
+
+@pytest.mark.parametrize("sua,do", [
+    ({}, True), ({"vai": "kq"}, True), ({"vai": "hai"}, False), ({"vai": "nen"}, False), ({"nguon_so": "quan_sat"}, False),
+    ({"ket": "Tử vong thấp hơn 22%."}, False), ({"ket": "Theo mô hình, tránh được 6,7 ca."}, True), ({"ket": "Ước tính bằng mô hình: 6,7 ca."}, True),
+    ({"ket": "Tử vong thấp hơn 22%.", "gradeSource": "Dữ liệu từ cohort lớn"}, True), ({"ket": "Tử vong thấp hơn 22%.", "rob": "Chủ yếu nghiên cứu hồi cứu"}, True),
+    ({"ket": "Tử vong thấp hơn 22%.", "title": "Dữ liệu sổ bộ quốc gia"}, True), ({"ket": "Tử vong thấp hơn 22%.", "design": "Phân tích gộp 5 nghiên cứu bệnh-chứng"}, True),
+    ({"design": "RCT", "ket": "Nghiên cứu đoàn hệ mở rộng: tử vong thấp hơn 22%."}, False),
+    ({"ket": "Tử vong thấp hơn 22%. Nghiên cứu quan sát cùng chiều.", "cau": "Tử vong thấp hơn 22%."}, True),
+])
+def test_ho_so_co_dau_hieu_ma_chua_khai_nguon_so_thi_so_tu_choi(sua, do):
+    ds, b = _mot(**sua)
+    so, loi = CS.nhap({"muc": {}}, ds, [b], "2026-12-25")
+    assert bool(loi) is do and (not do or "thêm ô «nguon_so»" in loi[0])
+
+
+def test_ban_ghi_nen_cung_phai_khai_va_mang_dung_nhan():
+    cha, nen = _it(ket="Khuyến cáo mạnh.", design="Guideline"), _it("ITEM-02", dec="consider", ket=QS, design="Phân tích gộp")
+    ds, n = [("A", [cha, nen])], {"bang": "A", "ma": "ITEM-02", "vai": "loi", "cau": QS}
+    b = {"bang": "A", "ma": "ITEM-01", "vai": "khong"}
+    assert "thêm ô «nguon_so»" in CS.nhap({"muc": {}}, ds, [{**b, "nen": [n]}], "2026-12-25")[1][0]
+    so = _so(ds, [{**b, "nen": [{**n, "nguon_so": "quan_sat"}]}], "het")
+    r = CS.gan(ds, so)["A"][0]
+    assert r["loi"] == "khong" and "chưa chứng minh được khác biệt là do điều trị" in r["hang"][0][1]
+    assert CS.kiem_so(so, ds) == []
+    next(iter(so["muc"].values()))["nen"][0].pop("nguon_so")
+    assert any("thêm ô «nguon_so»" in x for x in CS.kiem_so(so, ds)), "gỡ ô nguồn số khỏi sổ thì chốt phải đỏ"
+
+
 def test_bao_so_tho_chi_o_nghien_cuu_quan_sat():
     assert CS.bao_so_tho(_it(design="Cohort", ket=CAU)) == CS.CAU_SO_THO
     assert CS.bao_so_tho(_it(ket=CAU)) == "" and CS.bao_so_tho(_it(design="Phân tích gộp nghiên cứu đoàn hệ", ket=CAU)) == ""
