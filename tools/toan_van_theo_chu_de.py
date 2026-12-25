@@ -331,6 +331,8 @@ def main(argv: list[str] | None = None, *, chay=_chay, kho: Path | None = None, 
     ap.add_argument("--kho", type=Path, default=None,
                     help="thư mục toan_van_oa (mặc định: EBM-Dashboards/toan_van_oa — bố cục lồng rồi anh em); bộ năm truyền kho "
                          "cạnh dashboard, đúng kho cổng liêm chính đọc")
+    ap.add_argument("--khong-endnote", action="store_true",
+                    help="truyền xuống bước gom: PDF mới chỉ vào kho, không gắn vào EndNote")
     a = ap.parse_args(argv)
     kho = kho or a.kho or KHO
     # TT-06 (15/10/2026): đầu vào ĐÃ KHAI mà vắng trước đây bị bỏ lặng lẽ ⇒ «Không có PMID nào…» mã 0 (xanh giả).
@@ -375,7 +377,8 @@ def main(argv: list[str] | None = None, *, chay=_chay, kho: Path | None = None, 
         dash_con = ["--dash", str(kho.parent)] if kho.name == "toan_van_oa" else []
         buoc = [
             ("① Gom bản hợp lệ (PMC OA + giấy phép mở)",
-             [py, str(REPO / "tools/gom_toan_van_dashboard.py"), "--pmid", *tat_ca, "--unpaywall"]),
+             [py, str(REPO / "tools/gom_toan_van_dashboard.py"), "--pmid", *tat_ca, "--unpaywall",
+              *(["--khong-endnote"] if a.khong_endnote else [])]),
             ("② Đọc sâu bài có toàn văn", [py, str(REPO / "tools/doc_sau_toan_van.py"), *dash_con, "--pmid", *tat_ca]),
         ]
         for ten, lenh in buoc:

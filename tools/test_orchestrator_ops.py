@@ -648,3 +648,48 @@ def test_main_a2_bi_tran_chan_thi_phieu_co_viec_cho_bac_si(tmp_path, monkeypatch
     assert "dự phòng tính phí CHƯA tới lượt" in noi_dung
     assert '--topic "Suy tim" --khong-cursor --tran-du-phong 5`' in noi_dung
     assert "ⓘ A2-quet: dự phòng tính phí CHƯA tới lượt" in capsys.readouterr().out
+
+
+# ── 25/12/2026: cờ --khong-endnote đi xuống mọi bước con có thể gắn PDF vào EndNote ──────────────────────────────
+def _buoc_cham_endnote(da_chay) -> dict[str, list[str]]:
+    """{tên công cụ: lệnh} của hai bước có tiến trình con gắn PDF vào EndNote đang mở."""
+    ten = ("toan_van_theo_chu_de.py", "xuat_goi_cap_nhat.py")
+    return {t: lenh for lenh in da_chay for t in ten if any(str(x).endswith(t) for x in lenh)}
+
+
+def test_khong_endnote_di_xuong_tv_va_bo_nam(tmp_path, monkeypatch, capsys):
+    m = _nap_op("orch_khong_en1")
+    da_chay, _db = _khung(tmp_path, monkeypatch, m, a2_json={"status": "PASS", "topics": []})
+    _chay_main(m, monkeypatch, "--topic", "Suy tim", "--online", "--xuat", "--khong-endnote")
+    cham = _buoc_cham_endnote(da_chay)
+    assert set(cham) == {"toan_van_theo_chu_de.py", "xuat_goi_cap_nhat.py"}
+    assert all("--khong-endnote" in lenh for lenh in cham.values()), cham
+    assert not any("--khong-endnote" in lenh for lenh in da_chay if lenh not in cham.values()), "công cụ khác không có cờ này"
+
+
+def test_khong_co_co_thi_giu_nep_cu(tmp_path, monkeypatch, capsys):
+    m = _nap_op("orch_khong_en2")
+    da_chay, _db = _khung(tmp_path, monkeypatch, m, a2_json={"status": "PASS", "topics": []})
+    _chay_main(m, monkeypatch, "--topic", "Suy tim", "--online", "--xuat")
+    assert _buoc_cham_endnote(da_chay) and not any("--khong-endnote" in lenh for lenh in da_chay)
+
+
+def test_resume_khong_lam_roi_co_khong_endnote(tmp_path, monkeypatch, capsys):
+    """Lượt không người dừng giữa chừng, `--resume` gõ thiếu cờ: bước toàn văn chạy lại vẫn KHÔNG được ghi EndNote."""
+    m = _nap_op("orch_khong_en3")
+    da_chay, _db = _khung(tmp_path, monkeypatch, m, a2_json={"status": "PASS", "topics": []},
+                          rc_theo_buoc={"toan_van_theo_chu_de": 1})
+    _chay_main(m, monkeypatch, "--topic", "Suy tim", "--online", "--khong-endnote")
+    rid = next((tmp_path / "logs").glob("*.jsonl")).stem
+    da_chay.clear()
+    _chay_main(m, monkeypatch, "--resume", rid)
+    lai = _buoc_cham_endnote(da_chay)
+    assert "--khong-endnote" in lai["toan_van_theo_chu_de.py"]
+
+
+def test_lo_cu_nhat_cung_mang_co(tmp_path, monkeypatch, capsys):
+    m = _nap_op("orch_khong_en4")
+    da_chay, _db = _khung(tmp_path, monkeypatch, m, a2_json={"status": "PASS", "topics": []})
+    monkeypatch.setattr(m, "chon_cu_nhat", lambda n: ([{"q": "Suy tim", "tuoi_max": 9, "lat": []}], []))
+    _chay_main(m, monkeypatch, "--cu-nhat", "1", "--online", "--khong-endnote")
+    assert "--khong-endnote" in _buoc_cham_endnote(da_chay)["toan_van_theo_chu_de.py"]

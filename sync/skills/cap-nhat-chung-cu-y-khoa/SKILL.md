@@ -447,6 +447,9 @@ Cả hai mẫu hỗ trợ field tùy chọn `effectText` (hiệu số phi-tỷ-s
 python3 tools/xuat_goi_cap_nhat.py <dashboard>.html --online
 ```
 
+Bước ⓪ (25/12/2026, chỉ khi `--online`): trước cổng, lệnh ghi dấu kiểm rút bài vào sổ cho mọi PMID/DOI của bảng, kể cả tài liệu tham khảo
+(`python3 tools/so_xac_minh_nguon.py --kiem-rut-bang <bảng>`). Dòng «N chưa kiểm được» nghĩa là CHƯA KIỂM, không phải sạch; chạy lại lệnh đó.
+
 Lệnh này tự làm trọn và sinh **năm** sản phẩm từ CÙNG một khối `DATA` (nên không bản nào tụt lại một phiên bản so với bản khác):
 ① **Dashboard** — đã qua **HAI** cổng chạy sẵn bên trong: `verify_dashboard.py --online` (liêm chính:
 PMID/DOI phân giải thật) và **①-bis `--strict-sources`** (cổng nguồn nghiêm ngặt) ·

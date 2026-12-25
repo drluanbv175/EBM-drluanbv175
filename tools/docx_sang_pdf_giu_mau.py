@@ -23,6 +23,7 @@ Chạy:  python3 tools/docx_sang_pdf_giu_mau.py <file.docx>
 from __future__ import annotations
 
 import argparse
+import html as html_mod
 import os
 import pathlib
 import re
@@ -148,6 +149,8 @@ def mau_tung_o(docx_path: pathlib.Path) -> list[list[list[str | None]]]:
             for o in hang.cells:
                 fill = None
                 for shd in o._tc.iter(f"{NS}shd"):
+                    if shd.getparent().tag == f"{NS}rPr":  # nền của đoạn chữ (huy hiệu), không phải nền ô
+                        continue
                     f = shd.get(f"{NS}fill")
                     if f and f.lower() not in ("auto", "ffffff"):
                         fill = f
@@ -158,8 +161,54 @@ def mau_tung_o(docx_path: pathlib.Path) -> list[list[list[str | None]]]:
     return ket_qua
 
 
-def bom_mau(html: str, mau: list[list[list[str | None]]]) -> tuple[str, int]:
-    """Gắn style nền cho từng <td>/<th> theo đúng thứ tự bảng → hàng → ô của .docx."""
+def huy_hieu_tung_o(docx_path: pathlib.Path) -> list[list[list[list[tuple[str, str, str]]]]]:
+    """Huy hiệu theo cấu trúc [bảng][hàng][ô] ⇒ [(chữ, màu nền, màu chữ)]: đoạn chữ có nền riêng trong ô.
+
+    25/12/2026: trước đây nền của huy hiệu ĐẦU TIÊN bị lấy làm nền cả ô, còn màu chữ trắng thì mất ⇒ ô «Mức chứng cứ ·
+    Quyết định» trong PDF là chữ đen trên nền sẫm, và huy hiệu thứ hai (quyết định) mất màu.
+    """
+    import docx
+
+    ket_qua = []
+    for bang in docx.Document(str(docx_path)).tables:
+        hang_list = []
+        for hang in bang.rows:
+            o_list = []
+            for o in hang.cells:
+                huy_hieu = []
+                for r in o._tc.iter(f"{NS}r"):
+                    rpr = r.find(f"{NS}rPr")
+                    shd = rpr.find(f"{NS}shd") if rpr is not None else None
+                    nen = (shd.get(f"{NS}fill") or "") if shd is not None else ""
+                    chu = " ".join("".join(x.text or "" for x in r.iter(f"{NS}t")).split())
+                    if not chu or not re.fullmatch(r"[0-9A-Fa-f]{6}", nen) or nen.lower() == "ffffff":
+                        continue
+                    mau_chu = rpr.find(f"{NS}color")
+                    mc = (mau_chu.get(f"{NS}val") or "") if mau_chu is not None else ""
+                    huy_hieu.append((chu, nen, mc if re.fullmatch(r"[0-9A-Fa-f]{6}", mc) else "000000"))
+                o_list.append(huy_hieu)
+            hang_list.append(o_list)
+        ket_qua.append(hang_list)
+    return ket_qua
+
+
+def _to_huy_hieu(noi_dung: str, huy_hieu: list[tuple[str, str, str]]) -> str:
+    """Bọc từng huy hiệu trong HTML của MỘT ô bằng nền và màu chữ của chính nó; tìm lần lượt từ trái sang."""
+    ra, vi_tri = [], 0
+    for chu, nen, mau_chu in huy_hieu:
+        mau_tim = r"\s+".join(re.escape(html_mod.escape(tu, quote=False)) for tu in chu.split())
+        m = re.compile(mau_tim).search(noi_dung, vi_tri)
+        if not m:
+            continue
+        ra.append(noi_dung[vi_tri:m.start()])
+        ra.append(f'<span style="background-color:#{nen};color:#{mau_chu};padding:1px 6px;border-radius:3px">{m.group(0)}</span>')
+        vi_tri = m.end()
+    ra.append(noi_dung[vi_tri:])
+    return "".join(ra)
+
+
+def bom_mau(html: str, mau: list[list[list[str | None]]], huy_hieu: list | None = None) -> tuple[str, int]:
+    """Gắn style nền cho từng <td>/<th> theo đúng thứ tự bảng → hàng → ô của .docx; `huy_hieu` tô riêng từng đoạn chữ."""
     da_bom = 0
     bang_html = list(re.finditer(r"<table\b.*?</table>", html, re.S | re.I))
     if len(bang_html) != len(mau):
@@ -198,6 +247,11 @@ def bom_mau(html: str, mau: list[list[list[str | None]]]) -> tuple[str, int]:
                         else:
                             moi_hang.append(om.group(0))
                         v2 = om.end()
+                        hh = huy_hieu[i][j][k] if huy_hieu and k < len(huy_hieu[i][j]) else []
+                        if hh:
+                            het = o_html[k + 1].start() if k + 1 < len(o_html) else len(hang)
+                            moi_hang.append(_to_huy_hieu(hang[v2:het], hh))
+                            v2 = het
                     moi_hang.append(hang[v2:])
                     hang = "".join(moi_hang)
                 moi_khoi.append(hang)
@@ -266,7 +320,7 @@ def main() -> int:
     # 2) Bơm màu đọc từ chính .docx
     mau = mau_tung_o(dx)
     tong_o_mau = sum(1 for b in mau for h in b for o in h if o)
-    html, da_bom = bom_mau(html, mau)
+    html, da_bom = bom_mau(html, mau, huy_hieu_tung_o(dx))
     print(f"  màu trong Word: {tong_o_mau} ô · bơm được vào HTML: {da_bom} ô")
 
     # 3) Chèn CSS in (đặt cuối <head> để thắng CSS sẵn có)

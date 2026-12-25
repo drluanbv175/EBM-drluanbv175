@@ -159,11 +159,38 @@ def kho_canh_dashboard(dash: Path) -> Path:
     return dash.parent / "toan_van_oa"
 
 
-def buoc_toan_van(py: str, dash: Path, result: dict) -> int | None:
+def buoc_dau_kiem_rut_bai(py: str, dash: Path, result: dict) -> int | None:
+    """⓪ Ghi dấu kiểm rút bài cho nguồn của bảng TRƯỚC cổng ① (25/12/2026). Best-effort: không đổi mã thoát — người chặn là cổng.
+
+    Cổng `--online` tra PubMed trực tiếp nhưng không ghi sổ, nên bảng mới xuất xong mà hồ sơ Obsidian vẫn ghi «Chưa kiểm»
+    (đo 25/12/2026: 364 nguồn). Đặt trước cổng để một bài vừa bị rút, chỉ nền Retraction Watch thấy, cũng kịp vào sổ và bị
+    cổng chặn ngay ở lượt này. Trả mã của công cụ con (None nếu không chạy)."""
+    SO_NGUON = ROOT / "tools" / "so_xac_minh_nguon.py"
+    if not SO_NGUON.exists():
+        print("⓪ Dấu kiểm rút bài… ⚪ bỏ qua: thiếu tools/so_xac_minh_nguon.py")
+        return None
+    if _dang_kiem_thu():
+        return None
+    print("⓪ Dấu kiểm rút bài của từng nguồn (ghi vào sổ)…")
+    rc, out = run([py, str(SO_NGUON), "--kiem-rut-bang", str(dash)], timeout=600)
+    result["dau_kiem_rut_bai_ma"] = rc
+    dong = [d for d in out.splitlines() if d.strip()]
+    chinh = [d for d in dong if d.startswith("Dấu kiểm rút bài:") or d.lstrip().startswith(("🔴", "🟠", "⚪ Chưa kiểm"))]
+    if not any(d.startswith("Dấu kiểm rút bài:") for d in chinh):
+        print(f"   ⚪ KHÔNG ĐO ĐƯỢC (mã {rc}): " + (dong or ["không có đầu ra"])[-1][:160])
+    for d in chinh:
+        print("   " + d.strip())
+    return rc
+
+
+def buoc_toan_van(py: str, dash: Path, result: dict, khong_endnote: bool = False) -> int | None:
     """⑦ TOÀN VĂN MỌI TRÍCH DẪN + phiếu xác thực. Best-effort: không đổi rc_final. Trả mã của công cụ (None nếu không chạy).
 
     `result["toan_van"]` CHỈ ghi khi công cụ trả 0 VÀ đã lập phiếu xác thực (có trích dẫn thật) — TT-06: trước đây mã 0 của một lượt
-    «Không có PMID nào» (đầu vào vắng bị bỏ lặng lẽ) cũng được ghi như đã xong. Mọi dòng «⚠»/«⚪» của công cụ con được in lại (W6)."""
+    «Không có PMID nào» (đầu vào vắng bị bỏ lặng lẽ) cũng được ghi như đã xong. Mọi dòng «⚠»/«⚪» của công cụ con được in lại (W6).
+
+    `khong_endnote`: ⑦ KHÔNG chỉ đọc — bước gom con gắn PDF mới vào EndNote đang mở. Cờ phải đi xuống tận đó (25/12/2026: ba PDF bị
+    gắn trong một lượt `--khong-endnote` vì cờ chỉ chặn ⑧)."""
     TV = ROOT / "tools" / "toan_van_theo_chu_de.py"
     if not TV.exists():
         print("   ⚠ Bỏ qua: thiếu tools/toan_van_theo_chu_de.py")
@@ -173,7 +200,7 @@ def buoc_toan_van(py: str, dash: Path, result: dict) -> int | None:
     bc_tv = (Path(bd).with_name(Path(bd).name.replace("_ban-doc.html", "_toan-van.md")) if bd.endswith("_ban-doc.html")
              else dash.parent / "derivatives" / f"{dash.stem}_toan-van.md")
     rc, out = run([py, str(TV), "--dashboard", str(dash), "--moi-trich-dan", "--kho", str(kho_canh_dashboard(dash)),
-                   "--bao-cao", str(bc_tv)], timeout=TIMEOUT_TOAN_VAN)
+                   "--bao-cao", str(bc_tv), *(["--khong-endnote"] if khong_endnote else [])], timeout=TIMEOUT_TOAN_VAN)
     co_phieu = False
     canh_bao: list[str] = []
     for dong in out.splitlines():
@@ -679,7 +706,8 @@ def main() -> int:
     ap.add_argument("--parts", help="file JSON nhóm 'phần' lớn cho bản Word (tuỳ chọn)")
     ap.add_argument("--json", action="store_true", help="in kết quả dạng JSON")
     ap.add_argument("--khong-endnote", action="store_true",
-                    help="bỏ bước ⑧ ghi EndNote — cho lượt lịch (ranh giới quyền lượt lịch BH173: lượt lịch không ghi EndNote)")
+                    help="KHÔNG ghi EndNote ở bất kỳ bước nào: bỏ ⑧, và ⑦ chỉ gom PDF vào kho, không gắn vào EndNote — cho lượt lịch "
+                         "(ranh giới quyền lượt lịch BH173) hoặc phiên được dặn không ghi EndNote")
     ap.add_argument("--khong-api", action="store_true",
                     help="bỏ MỌI bước gọi Claude API tính phí cho lượt này: ④-quinquies (kiểm ngữ nghĩa) và kiểm chủ đề --check-topic ở cổng ①")
     ap.add_argument("--khong-obsidian", action="store_true",
@@ -707,6 +735,10 @@ def main() -> int:
               "pdf": None, "pdf_ly_do": None,
               "cong_liem_chinh": "KHÔNG CHẠY", "verified_flag": False}
     rc_final = 0
+
+    # ── ⓪ Dấu kiểm rút bài vào sổ — trước cổng, cần mạng (25/12/2026) ───────────
+    if a.online:
+        buoc_dau_kiem_rut_bai(py, dash, result)
 
     # ── ① Cổng liêm chính — LUÔN chạy (vá 26/09/2026, #11) ──────────────────────
     # Có --online: đủ luật + phân giải PMID/DOI sống. Không có --online: vẫn chạy
@@ -1000,7 +1032,7 @@ def main() -> int:
     elif not a.online:
         print("   ⚪ Bỏ qua (không có --online — cần mạng để gom toàn văn và dò đường đọc).")
     else:
-        buoc_toan_van(py, dash, result)
+        buoc_toan_van(py, dash, result, khong_endnote=a.khong_endnote)
 
     # ── ⑧ EndNote: trích dẫn của chủ đề vào nhóm «EBM · <câu hỏi>» (bác sĩ yêu cầu 11/10/2026) ──
     # Best-effort NHƯ ⑤ ⑥: tiện ích quản lý tài liệu, KHÔNG phải cổng — không đổi rc_final. Máy chưa cấu hình
