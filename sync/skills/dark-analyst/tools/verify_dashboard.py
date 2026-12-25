@@ -1787,7 +1787,11 @@ def verify_pmid_online(pmid, retries=2):
 
     Vá 2026-07-25: NCBI đôi lúc trả HTTP 200 nhưng body là HTML "Blocked Diagnostic"
     thay vì JSON; nếu vậy dùng Europe PMC MED mirror làm fallback metadata để vẫn xác minh
-    PMID tồn tại + tiêu đề/năm, nhưng KHÔNG dùng fallback này cho cổng retraction."""
+    PMID tồn tại + tiêu đề/năm, nhưng KHÔNG dùng fallback này cho cổng retraction.
+
+    Vá 25/12/2026: hết lượt thử lại vì HTTP lỗi (429, 5xx, 403…) hay mất kết nối tới NCBI thì cũng hỏi Europe PMC như
+    nhánh trên (`_hoi_europe_pmc_khi_ncbi_loi`). Trước đó riêng hai nhánh này trả None ngay: đo cùng ngày, bộ năm chạy
+    song song ⇒ 9 trên 11 bảng ra «CHƯA XÁC MINH ĐƯỢC (mạng)» chỉ vì một, hai PMID có thật gặp 429."""
     url = ("https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi"
            "?db=pubmed&retmode=json&id=" + pmid)
     last_err = None
@@ -1832,14 +1836,23 @@ def verify_pmid_online(pmid, retries=2):
             if e.code in (429, 500, 502, 503, 504) and attempt < retries:
                 time.sleep(1.5 * (attempt + 1))
                 continue
-            return None, "lỗi mạng: %s" % e, ""
+            return _hoi_europe_pmc_khi_ncbi_loi(pmid, e)
         except Exception as e:
             last_err = e
             if attempt < retries:
                 time.sleep(1.5 * (attempt + 1))
                 continue
-            return None, "lỗi mạng: %s" % e, ""
+            return _hoi_europe_pmc_khi_ncbi_loi(pmid, e)
     return None, "lỗi mạng: hết lượt thử lại (%s)" % last_err, ""
+
+
+def _hoi_europe_pmc_khi_ncbi_loi(pmid, loi):
+    """NCBI hỏng hẳn sau các lượt thử lại ⇒ hỏi Europe PMC. Chỉ nhận khi Europe PMC CÓ bản ghi MED mang đúng PMID; mọi
+    trường hợp khác vẫn là None («không xác minh được», fail-closed), không bao giờ thành False."""
+    thay = verify_pmid_europe_pmc(pmid)
+    if thay[0] is True:
+        return thay
+    return None, "lỗi mạng: %s; Europe PMC cũng không xác minh được: %s" % (loi, thay[1]), ""
 
 
 def verify_pmid_europe_pmc(pmid):
