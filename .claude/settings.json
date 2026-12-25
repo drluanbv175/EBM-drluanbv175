@@ -1,5 +1,5 @@
 {
-  "_ghi_chu": "SessionStart ở đây CHỈ khai hook chuẩn bị phiên CLOUD. Script tự thoát ngay khi không phải môi trường remote, nên file này vô hại trên Mac/Windows của bác sĩ. Tám chốt SessionStart của MÁY THẬT nằm ở .claude/settings.local.json (không đi qua git, vì chúng trỏ vào venv/kho plugin/OneDrive riêng từng máy) — cài bằng tools/dong_bo_hook_sessionstart.py --ap-dung. Đã đo 01/09/2026: hook ở HAI file này CỘNG DỒN, cả hai đều chạy, không cái nào đè cái nào. UserPromptSubmit (28/10/2026, «một cửa vào»): tools/nhac_dinh_tuyen.py chạy bộ định tuyến intent.py trên câu bác sĩ gõ và chỉ nhắc khi câu là CHỦ ĐỀ chứng cứ/CA lâm sàng — Python thuần, không đường dẫn riêng máy nên khai ở file đi qua git cho MỌI nơi chạy; lỗi ⇒ im lặng, mã 0.",
+  "_ghi_chu": "SessionStart ở đây CHỈ khai hook chuẩn bị phiên CLOUD. Script tự thoát ngay khi không phải môi trường remote, nên file này vô hại trên Mac/Windows của bác sĩ. Tám chốt SessionStart của MÁY THẬT nằm ở .claude/settings.local.json (không đi qua git, vì chúng trỏ vào venv/kho plugin/OneDrive riêng từng máy) — cài bằng tools/dong_bo_hook_sessionstart.py --ap-dung. Đã đo 01/09/2026: hook ở HAI file này CỘNG DỒN, cả hai đều chạy, không cái nào đè cái nào. UserPromptSubmit (28/10/2026, «một cửa vào»): tools/nhac_dinh_tuyen.py chạy bộ định tuyến intent.py trên câu bác sĩ gõ và chỉ nhắc khi câu là CHỦ ĐỀ chứng cứ/CA lâm sàng — Python thuần, không đường dẫn riêng máy nên khai ở file đi qua git cho MỌI nơi chạy; lỗi ⇒ im lặng, mã 0. PreCompact (25/12/2026, BH209): tools/ban_giao_nen_phien.py chép nguyên văn tin bác sĩ ra tệp rồi dặn bản tóm tắt viết ngắn; mọi lỗi ⇒ mã 0, không bao giờ chặn nén.",
   "hooks": {
     "SessionStart": [
       {
@@ -29,6 +29,17 @@
             "type": "command",
             "command": "D=\"${CLAUDE_PROJECT_DIR:-$PWD}\"; if [ -f \"$D/tools/nhac_ban_giao_cuoi_luot.py\" ]; then PY=\"$(command -v python3 || command -v python)\"; if [ -n \"$PY\" ]; then \"$PY\" \"$D/tools/nhac_ban_giao_cuoi_luot.py\"; fi; fi; true",
             "timeout": 15
+          }
+        ]
+      }
+    ],
+    "PreCompact": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "D=\"${CLAUDE_PROJECT_DIR:-$PWD}\"; if [ -f \"$D/tools/ban_giao_nen_phien.py\" ]; then PY=\"$(command -v python3 || command -v python)\"; if [ -n \"$PY\" ]; then \"$PY\" \"$D/tools/ban_giao_nen_phien.py\" --truoc-nen; fi; fi; true",
+            "timeout": 30
           }
         ]
       }

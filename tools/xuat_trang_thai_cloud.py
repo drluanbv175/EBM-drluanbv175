@@ -37,6 +37,10 @@ Dùng:
     python3 tools/xuat_trang_thai_cloud.py           # ghi cloud-mirror/trang-thai-chung-cu.json
     python3 tools/xuat_trang_thai_cloud.py --in-thu  # chỉ in ra xem trước, không ghi file
     python3 tools/xuat_trang_thai_cloud.py --ghi-du-rong  # ÉP ghi dù thiếu EBM-Dashboards/
+    python3 tools/xuat_trang_thai_cloud.py --nen     # hook SessionStart: phóng lượt sinh gương ở NỀN rồi trả ngay
+
+CHẠY Ở NỀN (25/12/2026, BH209). Sinh gương mất hơn 60 giây trên máy thật, đúng bằng hạn của hook SessionStart: đo 10 ngày,
+hook bị huỷ ở 756/757 lần nén phiên, mỗi lần bắt bác sĩ chờ trọn 60 giây. Hook nay gọi `--nen`.
 
 Mã thoát: 0 = đã ghi gương (hoặc --in-thu) · 2 = CHƯA ĐO / KHÔNG GHI (máy không có
 EBM-Dashboards/ thật). Không có mã «FAIL» — đây là báo cáo, không phải phán quyết.
@@ -61,6 +65,10 @@ for _s in (sys.stdout, sys.stderr):
         pass
 
 REPO = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO / "tools"))
+import day_do_song_cloud as _dds  # noqa: E402  (khoá nguyên tử + cách tách tiến trình dùng chung)
+
+TEP_KHOA_NEN = _dds.THU_MUC_KHOA / "xuat-trang-thai-cloud.khoa"
 DASH = REPO / "EBM-Dashboards"
 MIRROR_DIR = REPO / "cloud-mirror"
 MIRROR_FILE = MIRROR_DIR / "trang-thai-chung-cu.json"
@@ -201,9 +209,26 @@ def can_ghi(moi: dict, tep: Path, bay_gio: dt.datetime | None = None) -> tuple[b
     return False, f"nội dung không đổi (chỉ số ngày/giờ trôi) — giữ gương {cu.get('sinh_luc')}"
 
 
+def phong_nen(spawner=None, tep_khoa: Path | None = None) -> str:
+    """Phóng lượt sinh gương ở tiến trình TÁCH RỜI. Trả «khong_du_lieu» · «dang_chay» · «da_phong» · «loi_phong»."""
+    if not DASH.is_dir():
+        return "khong_du_lieu"
+    tep_khoa = tep_khoa or TEP_KHOA_NEN
+    if not _dds.lay_khoa(tep_khoa):
+        return "dang_chay"
+    try:
+        (spawner or _dds._tach)([sys.executable, str(Path(__file__).resolve()), "--im-khi-on", "--trong-nen"])
+    except OSError:
+        _dds.nha_khoa(tep_khoa)
+        return "loi_phong"
+    return "da_phong"
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(
         description="Xuất trạng thái hệ cập nhật chứng cứ y khoa vào mirror đi qua git")
+    ap.add_argument("--nen", action="store_true", help="phóng lượt sinh gương ở nền rồi trả ngay (hook SessionStart)")
+    ap.add_argument("--trong-nen", action="store_true", help=argparse.SUPPRESS)
     ap.add_argument("--in-thu", action="store_true", help="chỉ in ra xem trước, không ghi file")
     ap.add_argument("--im-khi-on", action="store_true",
                     help="chỉ ghi file, không in gì khi có dữ liệu dashboard thật — dùng cho"
@@ -217,6 +242,17 @@ def main() -> int:
                          " ghi, mã 2 — để không xoá gương giá trị thật của máy có dữ liệu)")
     a = ap.parse_args()
 
+    if a.nen and phong_nen() != "khong_du_lieu":   # thiếu dữ liệu ⇒ đi tiếp xuống `_xuat`: báo ⚪ và mã 2 như chạy tay
+        return 0
+    if a.trong_nen:
+        try:
+            return _xuat(a)
+        finally:
+            _dds.nha_khoa(TEP_KHOA_NEN)
+    return _xuat(a)
+
+
+def _xuat(a: argparse.Namespace) -> int:
     if not a.in_thu and not DASH.is_dir() and not a.ghi_du_rong:
         # Vá 26/09/2026 (#36): KHÔNG ghi đè gương đang track bằng trạng thái rỗng. In cả
         # khi --im-khi-on — đây là tín hiệu bác sĩ cần thấy, không phải tiếng ồn.
