@@ -844,7 +844,7 @@ def summarize_europe_pmc(
 # (W36–W44) ⇒ 150 ≈ 95 phút — vẫn trong một lượt nền tháng. Trần vẫn chặn watchlist sinh sai cỡ hàng trăm mục.
 # Nâng 150 → 180 (24/12/2026): bác sĩ duyệt đợt 9 (+15 chủ đề ⇒ 165 active). Số đo thời lượng: lượt tuần W52 quét 145 chủ đề
 # trong 41 phút 21 giây (≈ 17 giây/chủ đề) ⇒ 165 ≈ 47 phút, 180 ≈ 51 phút; trường hợp xấu 38 giây/chủ đề ⇒ 180 ≈ 114 phút.
-# Nâng 180 → 200 (đề xuất 25/12/2026, chờ bác sĩ duyệt): thêm chín mục chẩn đoán hình ảnh ⇒ 188 active. Theo cùng số đo
+# Nâng 180 → 200 (bác sĩ duyệt 26/12/2026): thêm chín mục chẩn đoán hình ảnh ⇒ 188 active. Theo cùng số đo
 # 17 giây/chủ đề: 188 ≈ 53 phút, 200 ≈ 57 phút; trường hợp xấu 38 giây/chủ đề ⇒ 200 ≈ 127 phút.
 TRAN_CHU_DE_ACTIVE = 200
 
