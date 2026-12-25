@@ -111,8 +111,9 @@ QUY TRÌNH (mẫu chuẩn: queue/tuan-2026-W33.md):
 4. Với 7 PMID được chọn: kiểm rút bài qua `~/.ebm-venv/bin/python medical-ebm-automation/tools/check_citation_retraction.py --pmids <PMIDs>` (PHẢI venv — python3 hệ thống làm tầng NCBI rụng âm thầm, alert 17/08); lấy abstract bằng `python3 tools/tra_dinh_danh.py --pmids <PMIDs> --abstract` để trích HIỆU SỐ ĐÚNG NHƯ NGUỒN BÁO CÁO (không quy đổi HR/RR/OR; không thấy số thì ghi "tóm tắt không nêu").
 4b. ĐỌC TOÀN VĂN trước khi thẩm định (thêm 19/08 — trước đó gói tuần thẩm định 100% từ
 tóm tắt, kể cả khi bài OA nằm sẵn trên PMC):
-   `python3 tools/gom_toan_van_dashboard.py --queue queue/tuan-<W>.md --unpaywall` (tải OA hợp pháp,
-   idempotent; `--unpaywall` = tầng 2 BH160, CHỈ lưu bản mang giấy phép mở) →
+   `python3 tools/gom_toan_van_dashboard.py --queue queue/tuan-<W>.md --unpaywall --khong-endnote` (tải OA hợp pháp,
+   idempotent; `--unpaywall` = tầng 2 BH160, CHỈ lưu bản mang giấy phép mở; `--khong-endnote` = PDF mới chỉ vào kho, lượt lịch
+   KHÔNG gắn vào EndNote dù thư viện đang mở; dòng «⚪ EndNote: KHÔNG gắn … PMID …» ⇒ chép PMID vào gói cho phiên có người) →
    `python3 tools/doc_sau_toan_van.py --queue queue/tuan-<W>.md` →
    ĐỌC các bản `EBM-Dashboards/toan_van_oa/doc_sau/PMID-*.md` của thẻ được chọn.
    Mỗi thẻ thêm dòng `Thẩm định toàn văn:` — có toàn văn thì thẩm định TỪ TOÀN VĂN

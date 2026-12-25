@@ -19,7 +19,7 @@
         "python3 tools/kiem_chuoi_0_ung_vien.py",
         "~/.ebm-venv/bin/python medical-ebm-automation/tools/check_citation_retraction.py *",
         "python3 tools/tra_dinh_danh.py --pmids * --abstract",
-        "python3 tools/gom_toan_van_dashboard.py --queue queue/tuan-* --unpaywall",
+        "python3 tools/gom_toan_van_dashboard.py --queue queue/tuan-* --unpaywall --khong-endnote",
         "python3 tools/doc_sau_toan_van.py --queue queue/tuan-*",
         "python3 tools/doc_toan_van_co_nguoi.py --queue queue/tuan-*",
         "python3 tools/kiem_mau_the_chung_cu_tuan.py queue/tuan-*",
