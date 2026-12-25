@@ -147,6 +147,66 @@ def test_nhom_theo_thu_muc():
     assert X.nhom_theo_thu_muc(ds, toi_da=1) == "01 Chỉ mục/Sơ đồ lập luận (2) · … và 2 thư mục nữa"
 
 
+# ───────────────────────────── OneDrive đổi tên tệp hệ vừa ghi (25/12/2026) ─────────────────────────────
+# Windows cấm «:» trong tên tệp nên ở đó OneDrive dùng dấu khác; khuôn `R_THOI_DIEM` nhận cả hai dạng.
+DOI_TEN = " (2026-12-25 16-16-33 +0000)" if os.name == "nt" else " (2026-12-25 16:16:33 +0000)"
+
+
+def _doi_ten(vault: Path, rel: str, noi_dung: str) -> Path:
+    p = vault / (rel + DOI_TEN)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(noi_dung, encoding="utf-8")
+    return p
+
+
+def test_onedrive_doi_ten_tep_vua_ghi_thi_tao_lai(tmp_path):
+    vault = tmp_path / "v"
+    p = _doi_ten(vault, SO_DO, "bản cũ")
+    mf = {"tep": {SO_DO: X.sha16("bản cũ")}}
+    thu = X.ghi_ban_sao(vault, {SO_DO: "bản mới"}, mf, ap_dung=False, cho_phep_giam=True, dau_thoi_gian="t")
+    assert thu["doi_ten"] == {SO_DO: SO_DO + DOI_TEN} and not (vault / SO_DO).exists(), "chạy thử không được ghi"
+    kq = X.ghi_ban_sao(vault, {SO_DO: "bản mới"}, mf, ap_dung=True, cho_phep_giam=True, dau_thoi_gian="t")
+    assert kq["vang"] == [] and kq["tao_lai"] == [] and kq["moi"] == 1 and kq["doi_ten_da_dung"] == [SO_DO + DOI_TEN], kq
+    assert (vault / SO_DO).read_text(encoding="utf-8") == "bản mới"
+    assert p.read_text(encoding="utf-8") == "bản cũ", "không được đụng bản OneDrive đổi tên"
+
+
+def test_ban_doi_ten_khong_phai_ban_he_ghi_lan_cuoi_thi_van_ton_trong_viec_xoa(tmp_path):
+    """Bản xung đột cũ (nội dung khác bản ghi cuối) không chứng minh gì: trang vắng có thể do bác sĩ xoá."""
+    vault = tmp_path / "v"
+    _doi_ten(vault, SO_DO, "bản rất cũ")
+    kq = X.ghi_ban_sao(vault, {SO_DO: "bản mới"}, {"tep": {SO_DO: X.sha16("bản cũ")}}, ap_dung=True, cho_phep_giam=True, dau_thoi_gian="t")
+    assert kq["vang"] == [SO_DO] and kq["doi_ten"] == {} and not (vault / SO_DO).exists()
+
+
+def test_ban_doi_ten_cua_tep_khac_khong_lam_bang_chung(tmp_path):
+    vault = tmp_path / "v"
+    _doi_ten(vault, SO_DO.replace("loãng xương", "gút"), "bản cũ")
+    (vault / (SO_DO.replace(".canvas", " 2.canvas"))).write_text("bản cũ", encoding="utf-8")      # bản sao đánh số: khuôn khác
+    kq = X.ghi_ban_sao(vault, {SO_DO: "bản mới"}, {"tep": {SO_DO: X.sha16("bản cũ")}}, ap_dung=True, cho_phep_giam=True, dau_thoi_gian="t")
+    assert kq["vang"] == [SO_DO] and kq["doi_ten"] == {}
+
+
+def test_moi_ban_doi_ten_chi_dung_mot_lan(da_sinh, capsys):
+    """Trọn lượt: tạo lại một lần; sau đó bác sĩ xoá trang thì hệ KHÔNG tạo lại nữa dù bản đổi tên còn nằm đó."""
+    vault, goc = da_sinh
+    rel = _rel_chu_de()
+    p = vault / rel
+    ban = p.read_bytes()
+    p.rename(vault / (rel + DOI_TEN))
+    capsys.readouterr()
+    assert X.chay(args(vault, goc, ap_dung=True, im=False), BAY_GIO, cong_ok) == 0
+    assert p.read_bytes() == ban and "↻ 1 tệp bị OneDrive đổi tên" in capsys.readouterr().out
+    mf = X.doc_manifest(vault)
+    assert "vang" not in mf and mf["doi_ten_da_dung"] == [rel + DOI_TEN]
+    p.unlink()                                                          # lần này là bác sĩ xoá
+    assert X.chay(args(vault, goc, ap_dung=True, im=True), BAY_GIO, cong_ok) == 0
+    assert not p.exists() and X.doc_manifest(vault)["vang"] == [rel]
+    (vault / (rel + DOI_TEN)).unlink()                                  # bản đổi tên đã dọn ⇒ sổ không giữ khoá rác
+    assert X.chay(args(vault, goc, ap_dung=True, im=True), BAY_GIO, cong_ok) == 0
+    assert "doi_ten_da_dung" not in X.doc_manifest(vault)
+
+
 # ───────────────────────────── trọn lượt `chay` (điểm nối) ─────────────────────────────
 def test_luot_sinh_that_khong_tao_lai_tep_bac_si_da_doi_ra_ngoai(da_sinh, capsys):
     vault, goc = da_sinh
