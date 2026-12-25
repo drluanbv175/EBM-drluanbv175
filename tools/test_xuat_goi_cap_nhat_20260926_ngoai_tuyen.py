@@ -258,6 +258,8 @@ def _gia_day_chuyen(rc_verify=0, rc_strict=0, strict_out="KẾT QUẢ: ✓ PASS"
             return 0, "✓ mirror"
         if ten == "kiem_nhat_quan_lien_bang.py":   # ④-sexies (23/12/2026, BH204) — chỉ cảnh báo
             return 1, "🟠 PMID 111: 2 bảng ghi khác quyết định\n     A ITEM-01\nTổng: 192 bảng, 6033 mục · 1 nghiên cứu ghi khác nhau"
+        if ten == "doi_chieu_con_so.py":   # ④-septies (25/12/2026, BH207) — chỉ cảnh báo
+            return 1, "🟠 [ITEM-01] ô kết quả · chưa thấy trong bài gốc: 19,4 ~ 24,8\n    19,4% so với 24,8%\nTổng: 9 cụm số · 1 câu có số chưa thấy ở nguồn · 0 mục không có chữ gốc"
         # DOCX được nhận diện riêng ở TestDonViNgoaiTuyen._gia_co_docx (đường dẫn giả riêng).
         raise AssertionError("Lệnh không mong đợi: %r" % cmd)
     return gia
@@ -388,6 +390,23 @@ class TestDonViNgoaiTuyen(_Nen):
             lambda cmd: (1, "Traceback …") if Path(cmd[1]).name == "kiem_nhat_quan_lien_bang.py" else nen(cmd)), verify_that=False)
         self.assertEqual(rc, 0, out)
         self.assertIn("⚪ KHÔNG ĐO ĐƯỢC (mã 1)", out)
+
+    def test_soi_moi_con_so_canh_bao_khong_doi_ma_thoat(self):
+        """④-septies (BH207): in cụm số chưa thấy trong bài gốc, `--khong-mang` khi bộ năm chạy ngoại tuyến; công cụ sập thì nói ⚪."""
+        for online in (False, True):
+            with self.subTest(online=online):
+                rc, out, goi, _ = self.chay(DASH_CHI_THIEU_STANDARDS, online, self._gia_co_docx(_gia_day_chuyen()), verify_that=False)
+                self.assertEqual(rc, 0, out)
+                self.assertIn("chưa thấy trong bài gốc: 19,4 ~ 24,8", out)
+                lenh = next(c for c in goi if Path(c[1]).name == "doi_chieu_con_so.py")
+                self.assertEqual(lenh[2], "--moi-o")
+                self.assertEqual("--khong-mang" in lenh, not online)
+                self.assertEqual(self.json_cuoi(out)["doi_chieu_con_so_ma"], 1)
+        nen = _gia_day_chuyen()
+        rc, out, _, _ = self.chay(DASH_CHI_THIEU_STANDARDS, False, self._gia_co_docx(
+            lambda cmd: (1, "Traceback …") if Path(cmd[1]).name == "doi_chieu_con_so.py" else nen(cmd)), verify_that=False)
+        self.assertEqual(rc, 0, out)
+        self.assertIn("không phải «mọi con số đều khớp»", out)
 
     def test_chot_viet_tat_ma_3_chan_truoc_khi_sinh_tep(self):
         """①-quater (BH198): mở chữ viết tắt sai nghĩa ⇒ mã 3, in đúng câu phải sửa, không gọi bước sinh tệp nào."""

@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -40,7 +41,7 @@ def _so(ds, ban_ghi, doi=()):
     so, loi = CS.nhap({"phien_ban": 2, "muc": {}}, ds, ban_ghi, "2026-12-25")
     assert not loi, loi
     if doi == "het":
-        so["doi_chieu"] = {CS.khoa_cau(k, c): {"ngay": "2026-12-25", "kieu": "may", "nguon": "x"} for k, _, _, c, _ in CS.cau_hien_hanh(ds, so)}
+        so["doi_chieu"] = {CS.khoa_cau(k, c): {"ngay": "2026-12-25", "kieu": "may", "phep": 2, "nguon": "x"} for k, _, _, c, _ in CS.cau_hien_hanh(ds, so)}
     return so
 
 
@@ -84,7 +85,7 @@ def test_so_o_nghien_cuu_nen_neu_ten_va_lien_ket_dung_muc():
 
 
 def test_nen_mat_mot_van_giu_cac_nen_con_lai_va_nguy_co_co_nhan_rieng():
-    mat, hai = _it("ITEM-02", dec="consider", ket=CAU), _it("ITEM-03", dec="consider", ket="Chảy máu nặng 3,2% so với 1,1%.")
+    mat, hai = _it("ITEM-02", dec="consider", ket=CAU), _it("ITEM-03", dec="consider", ket="Chảy máu nặng 3,2% ở nhóm thuốc so với 1,1% ở nhóm giả dược.")
     ds = [("A_20261225", [_it(ket="Khuyến cáo mạnh.", design="Guideline"), mat, hai])]
     so = _so(ds, [{"bang": "A_20261225", "ma": "ITEM-01", "vai": "khong", "nen": [
         {"bang": "A_20261225", "ma": "ITEM-02", "vai": "loi", "cau": CAU}, {"bang": "A_20261225", "ma": "ITEM-03", "vai": "hai", "cau": hai["effectText"]}]}], "het")
@@ -192,6 +193,111 @@ def _kho(tmp_path, toan_van="", tom_tat=None):
     return kho, goi
 
 
+# Hai con số sai thật mà phép 1 cho qua ngày 25/12/2026, chép theo đúng chữ của bài
+EMPEROR = "The primary outcome occurred in 361 of 1863 patients (19.4%) in the empagliflozin group and in 462 of 1867 patients (24.7%) in the placebo group (hazard ratio, 0.75; 95% CI, 0.65 to 0.86). Change 0.25 (0.1)."
+OPTIMAS = ("3.1. Stroke Scales. The primary outcome occurred in 59 (3·3%) of 1814 participants in the early group and 59 (3·3%) of 1807 in the delayed group"
+           " (adjusted risk difference 0·000, 95% CI -0·011 to 0·012). Median time 3.1 days; 0.33 mg.")
+
+
+@pytest.mark.parametrize("cau,goc,con", [
+    ("19,4% so với 24,8%, HR 0,75 (khoảng tin cậy 95%: 0,65–0,86)", EMPEROR, ["24,8", "19,4 ~ 24,8"]),
+    ("19,4% so với 24,7%, HR 0,75 (khoảng tin cậy 95%: 0,65–0,86)", EMPEROR, []),
+    ("Kết cục 3,3% (sớm) so với 3,1% (muộn)", OPTIMAS, ["3,3 ~ 3,1"]),
+    ("Kết cục 3,3% (sớm) so với 3,3% (muộn)", OPTIMAS, []),
+    ("HR 0,72 (0,60–0,87)", "HR 0.72 (0.55-0.95) for death." + " filler" * 60 + " HR 0.91 (0.60-1.20)." + " filler" * 60 + " 0.87", ["0,72 ~ 0,60 ~ 0,87"]),
+    ("tỷ số 0,87 (0,75–1,00)", "rate ratio 0·868 [95% CI 0·753–1·002], a sentence long enough to count", []),
+    ("tỷ số 0,87 (0,75–1,00)", "rate ratio 0·9 [95% CI 0·8–1·0], a sentence long enough to count as one", ["0,87", "0,75", "0,87 ~ 0,75 ~ 1,00"]),
+    ("OR 3,08 (2,89–3,29)", "age over 70 (OR=3.08, 95% CI=[2.89,3.29], P <0.00001), long enough text", []),
+    ("100 ở nhóm thuốc so với 150 ở nhóm giả dược trên 1.000 người", "10.0% with drug and 15.0% with placebo, a sentence long enough", []),
+    ("HR 0,72 (0,60–0,87)", "HR 0.72 at 10, 20, 30 and 40 weeks (0.60 to 0.87), a sentence long enough", ["0,72 ~ 0,60 ~ 0,87"]),        # xen nhiều số
+    ("HR 0,72 (0,60–0,87)", "HR 0.72 (P=0.01) at 5 years (0.60 to 0.87), a sentence long enough", ["0,72 ~ 0,60 ~ 0,87"]),                # xen hai số là đã quá
+    ("HR 0,72 (0,60–0,87)", "HR 0.72 (P=0.01; 95% CI 0.60 to 0.87), a sentence long enough", []),                                          # xen một trị số p
+    ("Trên 1.000 người mỗi năm: 1,2 ca (0,6–1,7)", "incidence 0.12/100 PY; 95% CI, 0.06-0.17, a sentence long enough", []),                # «Trên» viết hoa
+    ("90,32% (85,12–95,52)", "rates were 90.32% (189 of 213; 95% CI 85.12 to 95.52), a sentence long enough", []),                         # cỡ mẫu «a of b»
+    ("HR 0,72 (0,60–0,87)", "HR 0.72." + " filler" * 40 + " Another estimate (0.60 to 0.87).", ["0,72 ~ 0,60 ~ 0,87"]),                  # ước lượng ở đoạn khác
+    ("HR 0,72 (0,60–0,87)", "HR 0.72 with lower bound 0.60." + " filler" * 40 + " 0.87 elsewhere.", ["0,72 ~ 0,60 ~ 0,87"]),            # hai đầu cách xa nhau
+    ("19,4% so với 24,7%", "19.4% of patients." + " filler" * 60 + " 24.7% of women.", ["19,4 ~ 24,7"]),                                  # hai vế ở hai đoạn
+    ("Kết cục 3,3% (sớm) so với 3,3% (muộn)", "The outcome was 3.3% in the early group, not reported in the other group.", ["3,3 ~ 3,3"]),  # một lần gặp không là hai
+    ("Điểm 3,3 (sớm) so với 3,1 (muộn)", "3.1. Stroke Scales. The mean score was 3.3 points in the early group.", ["3,3 ~ 3,1"]),       # số thứ tự đề mục
+    ("RR 1,06 (0,94–1,12)", "risk ratio 1.06, 95% CI 0.94-1.12. Sub-group analysis found more, a sentence long enough", []),           # số cuối câu
+    ("chênh −0,10 (−1,18 đến 0,97)", "mean difference, -0.10 ml per minute per 1.73 m 2 per year [95% CI, -1.18 to 0.97]; P=0.85, long enough", []),   # số của đơn vị
+    ("chênh −0,10 (−1,18 đến 0,97)", "difference, -0.10 ml per minute per 1.73 m 2 (P=0.85) [95% CI, -1.18 to 0.97], a sentence long enough", []),
+    ("VO₂ 3,46 (1,20–5,71)", "USMD = 3.46 ml.kg -1 .min -1 , 95% confidence interval: 1.20 to 5.71, P = .003, long enough", []),
+    ("90,32% (85,12–95,52)", "rates were 90.32% (112/124, 95% confidence interval [CI]: 85.12%-95.52%) and 81.45%", []),                       # cỡ mẫu
+    ("26,4% (thuốc) so với 31,2% (chứng)", "proportions were 0.264 and 0.312 respectively, a sentence long enough", []),                # bài viết phân số
+])
+def test_ca_cum_so_phai_dung_canh_nhau_trong_bai(tmp_path, cau, goc, con):
+    kho, _ = _kho(tmp_path, tom_tat=goc)
+    assert DCS.doi_chieu(cau, _it(), kho)[0] == con
+
+
+@pytest.mark.parametrize("cau,cum", [
+    ("Tử vong 5,4% với TAVI so với 10,0% với phẫu thuật (HR 0,53; khoảng tin cậy 95% 0,35–0,79)", ["5,4 ~ 10,0", "0,53 ~ 0,35 ~ 0,79"]),
+    ("Người 65–75 tuổi, 20 mg so với 40 mg, theo dõi 2019 so với 2024", []),
+    ("SMD −0,11 [−0,25; 0,03]", ["0,11 ~ 0,25 ~ 0,03"]),
+    ("Từ mức 3,0 đưa cholesterol về 1,4–1,8 mmol/L", []),
+    ("Người có INR 1,5 cần đạt đích 2,0–3,0", []),                                           # khoảng đích không đứng trong ngoặc
+    ("Nhồi máu cơ tim tăng 6,05 lần trong 7 ngày đầu (khoảng tin cậy 95% 3,86–9,50)", ["6,05 ~ 3,86 ~ 9,50"]),
+    ("muộn 1–5 năm 16,09 (9,00–22,00)", ["16,09 ~ 9,00 ~ 22,00"]),
+    ("thời gian nằm viện ngắn hơn 3,5 ngày (2,1–4,9)", ["3,5 ~ 2,1 ~ 4,9"]),
+    ("eGFR tăng 4,72 mL/phút/1,73 m² (0,67–8,82)", ["4,72 ~ 0,67 ~ 8,82"]),
+    ("HR 0,95 (0,65–0,86) năm 2024", ["0,95 ~ 0,65 ~ 0,86"]),                               # ước lượng ngoài khoảng vẫn phải lộ ra
+    ("Tính trên 1.000 người (theo dõi 2,2–3,8 năm; đợt 10/2015–9/2018)", []),
+    ("gấp 2,5 lần sau 14 ngày (3,1–4,9)", ["2,5 ~ 3,1 ~ 4,9"]),                             # không số nào trong khoảng: số gần nhất không phải thời gian
+    ("lọc cầu thận dưới 60 mL/phút/1,73 m² (0,67–8,82)", ["60 ~ 0,67 ~ 8,82"]),            # diện tích da không phải ước lượng
+    ("giảm ho 0,33 (0,05–0,61); chất lượng sống 0,39 (−0,51 đến 1,29)", ["0,33 ~ 0,05 ~ 0,61", "0,39 ~ 0,51 ~ 1,29"]),         # khoảng vắt qua 0
+    ("sức cơ 0,90, điểm đau −1,2 (−1,5 đến −0,8)", ["1,2 ~ 1,5 ~ 0,8"]),
+    ("đau giảm 1,2 điểm với liều 0,5 (−1,5 đến −0,8)", ["1,2 ~ 1,5 ~ 0,8"]),                    # cả khoảng âm: 0,5 không phải ước lượng
+    ("mức nền 0,60, chênh 0,39 (−0,51 đến 1,29)", ["0,39 ~ 0,51 ~ 1,29"]),
+    ("HR 0,72 với liều 0,5 (0,60–0,87)", ["0,72 ~ 0,60 ~ 0,87"]),
+    ("chênh 0,60 rồi 0,39 (−0,51 đến −0,20)", ["0,39 ~ 0,51 ~ 0,20"]),
+    ("sau 9 tuần 0,60, chênh 0,15 (−0,51 đến −0,20)", ["0,15 ~ 0,51 ~ 0,20"]),                  # hai đầu cùng âm: 0,15 nằm ngoài, vẫn phải lộ ra
+    ("thêm 1 người tránh uống lại (8–26), thêm 11 ngày kiêng (5,08–16,81)", ["11 ~ 5,08 ~ 16,81"]),        # số trong ngoặc trước không phải ước lượng
+    ("100 người (6,6%) nhóm đích dưới 55 so với 147 người (9,7%) nhóm đích dưới 70", []),        # ngưỡng không phải một vế
+    ("tử vong dưới 5% so với 10%", ["5 ~ 10"]),
+    ("đích 120 (khoảng tin cậy 95%: 115,2–124,1 mmHg)", ["120 ~ 115,2 ~ 124,1"]),
+])
+def test_boc_cum_so(cau, cum):
+    assert [c[0] for c in DCS.cum_so(cau)] == cum
+
+
+def test_ket_qua_cua_phep_doi_chieu_cu_het_hieu_luc():
+    ds = [("A", [_it(ket=CAU)])]
+    so = _so(ds, [{"bang": "A", "ma": "ITEM-01", "vai": "loi", "cau": CAU}], "het")
+    r = next(iter(so["doi_chieu"].values()))
+    assert CS.cho_doi_chieu(ds, so) == []
+    for kieu, con in (("may", 1), ("toan_van", 1), ("doc_tay", 0), ("nhan_openfda", 0)):
+        r.clear()
+        r.update(kieu=kieu, nguon="x")
+        assert len(CS.cho_doi_chieu(ds, so)) == con, kieu
+
+
+# ───────────────────────────── ô làm rõ: số nào của nhóm nào ─────────────────────────────
+@pytest.mark.parametrize("cau,thieu", [
+    ("Tăng kali 18,7% so với 9,1%.", True), ("Tử vong 3,9% so với 6,7%; HR 0,57 (0,41–0,78).", True), ("Giảm từ 21 so với 32 ca", True),
+    ("Tử vong 3,9% ở nhóm thuốc so với 6,7%.", False), ("5,4% với TAVI so với 10,0% với phẫu thuật", False), ("2,2% với liều giảm so với 1,8% với liều đủ", False),
+    ("95,6% (không RAI) so với 95,9% (RAI)", False), ("mổ khỏi 99,4% so với 0% khi không mổ", False), ("HR 0,72 (0,60–0,87)", False),
+    ("trong 4 ngày so với từ ngày 5: 2,1% so với 3,0%", False), ("Tử vong 3,9% (n=120) so với 6,7% (n=118)", True),
+])
+def test_nhan_ra_cau_khong_noi_so_nao_cua_nhom_nao(cau, thieu):
+    assert CS.thieu_nhom(cau) is thieu
+
+
+def test_cau_thieu_nhom_phai_co_o_lam_ro_moi_vao_so():
+    ds = [("A", [_it(ket="Theo dõi 12 tháng: tăng kali 18,7% so với 9,1%.")])]
+    bg = {"bang": "A", "ma": "ITEM-01", "vai": "hai", "cau": "tăng kali 18,7% so với 9,1%"}
+    ro = "số trước là nhóm spironolacton, số sau là nhóm giả dược"
+    for sua, mau in (({}, "thêm ô «ro»"), ({"ro": ro + ", sau 24 tháng"}, "không có trong hồ sơ: 24"), ({"ro": ro * 5}, "dài quá")):
+        so, loi = CS.nhap({"muc": {}}, ds, [{**bg, **sua}], "2026-12-25")
+        assert len(loi) == 1 and mau in loi[0] and so == {"muc": {}}
+    so = _so(ds, [{**bg, "ro": ro + ", sau 12 tháng"}], "het")
+    chu = CS.dong(ds[0][1][0], so)["hang"][0][1]
+    assert chu.endswith("Số trước là nhóm spironolacton, số sau là nhóm giả dược, sau 12 tháng."), chu
+    assert CS.kiem_so(so, ds) == []
+    next(iter(so["muc"].values())).pop("ro")
+    assert any("thêm ô «ro»" in x for x in CS.kiem_so(so, ds)), "gỡ ô làm rõ khỏi sổ thì chốt phải đỏ"
+
+
 def test_doi_chieu_gom_so_qua_cac_lop_va_dung_khi_du(tmp_path):
     day = " Nền chữ đủ dài để được tính là một nguồn đã đọc thật."
     kho, goi = _kho(tmp_path, "HR 0.72 (0.60 to 0.87)." + day, "5,441 patients." + day)
@@ -233,6 +339,94 @@ def test_lenh_chi_ghi_cau_khop_du(tmp_path, monkeypatch, capsys):
     con = CS.cho_doi_chieu(ds, CS.doc_so(tmp_path))
     chu = capsys.readouterr().out
     assert sorted(x[2] for x in con) == ["ITEM-02", "ITEM-03"] and "101" in chu and "không có chữ gốc" in chu, "không có bài gốc để đọc thì chưa đối chiếu"
+
+
+# ───────────────────────────── soi mọi ô của một bảng (năm ca có thật, 25/12/2026) ─────────────────────────────
+DAY = " Đoạn chữ đủ dài để được tính là một nguồn đã đọc thật sự."
+
+
+def _soi(tmp_path, it, goc, **dau):
+    kho, _ = _kho(tmp_path, goc + DAY)
+    return DCS.soi_bang({"items": [it] if isinstance(it, dict) else it, **dau}, kho)
+
+
+@pytest.mark.parametrize("hr,lo,hi,goc,o", [
+    (0.8, 0.69, 0.94, "RR, 0.81 [95% CI, 0.69-0.94]; survival 0.80 at 3 years.", ["ô hiệu số"]),                      # JAMA 2026: 0,81 bị chép thành 0,80
+    (0.81, 0.69, 0.94, "RR, 0.81 [95% CI, 0.69-0.94].", []),
+    (-1.88, -2.13, -1.63, "HbA1c -1.88% vs -0.79%; difference -1.08% [95% CI, -1.33% to -0.83%].", ["ô hiệu số"]),     # ACHIEVE-5: gọi mức giảm trong nhóm là chênh lệch
+    (-1.08, -1.33, -0.83, "HbA1c -1.88% vs -0.79%; difference -1.08% [95% CI, -1.33% to -0.83%].", []),
+])
+def test_o_hieu_so_phai_co_trong_bai_goc(tmp_path, hr, lo, hi, goc, o):
+    r = _soi(tmp_path, _it(effect=_hr(hr, lo, hi)), goc)
+    assert [x[1] for x in r["thieu"]] == o and r["khong_goc"] == []
+
+
+@pytest.mark.parametrize("ket,goc,con", [
+    ("19,4% so với 24,8%, HR 0,75 (0,65–0,86).", "19.4% vs 24.7%; HR 0.75 (0.65 to 0.86).", ["19,4 ~ 24,8"]),            # EMPEROR-Reduced
+    ("Kết cục gộp 3,3% (sớm) so với 3,1% (muộn).", "3.1. Setting. 3.3% (59/1814) vs 3.3% (59/1807).", ["3,3 ~ 3,1"]),     # OPTIMAS
+    ("O2-pulse 1,38 (0,85–1,90).", "1.38; 95% CI 0.85 to 1.91; ESR -0.64; 95% CI -3.23 to 1.90.", ["1,38 ~ 0,85 ~ 1,90"]),  # tập luyện ở viêm khớp dạng thấp
+    ("19,4% so với 24,7%, HR 0,75 (0,65–0,86).", "19.4% vs 24.7%; HR 0.75 (0.65 to 0.86).", []),
+])
+def test_o_ket_qua_lech_mot_chu_so_la_lo_ra(tmp_path, ket, goc, con):
+    r = _soi(tmp_path, _it(ket=ket), goc)
+    assert [y for x in r["thieu"] for y in x[3]] == con and r["soi"] >= 1
+
+
+def test_tieu_de_va_viec_can_lam_cung_duoc_soi(tmp_path):
+    goc = "HR 0.72 (0.60 to 0.87)."
+    r = _soi(tmp_path, _it(ket="HR 0,72 (0,60–0,87).", title="Thuốc A giảm tử vong (HR 0,62)", action="Dùng thuốc A: HR 0,72 (0,60–0,87)."), goc)
+    assert [(x[1], x[3]) for x in r["thieu"]] == [("title", ["0,62"])]
+
+
+def test_so_dan_tu_muc_khac_trong_bang_khong_bi_nghi(tmp_path):
+    kho, _ = _kho(tmp_path, "HR 0.72 (0.60 to 0.87)." + DAY)
+    hai = [_it(ket="HR 0,72 (0,60–0,87)."), _it("ITEM-02", ket="Khuyến cáo mạnh.", action="Ưu tiên thuốc A, HR 0,72 (0,60–0,87) ở ITEM-01.")]
+    assert DCS.soi_bang({"items": hai}, kho)["thieu"] == []
+    hai[1]["action"] = "Ưu tiên thuốc A, HR 0,72 (0,60–0,88) ở ITEM-01."
+    assert [x[0] for x in DCS.soi_bang({"items": hai}, kho)["thieu"]] == ["ITEM-02"]
+
+
+def test_so_dan_tu_muc_dung_bai_khac_van_duoc_nhan_va_mot_so_sai_chi_neu_mot_lan(tmp_path):
+    bai = {"11111111": "HR 0.72 (0.60 to 0.87)." + DAY, "22222222": "HR 0.90 (0.80 to 0.99)." + DAY}
+    (tmp_path / "EBM-Dashboards" / "toan_van_oa").mkdir(parents=True)
+    kho = DCS.Kho(tmp_path, lay_tom_tat=bai.get)
+    hai = [_it(ket="HR 0,72 (0,60–0,87)."), _it("ITEM-02", ket="HR 0,90 (0,80–0,98).", pmid="22222222", action="HR 0,90 (0,80–0,98); ở ITEM-01 là HR 0,72 (0,60–0,87).")]
+    assert [(x[0], x[1], x[3]) for x in DCS.soi_bang({"items": hai}, kho)["thieu"]] == [("ITEM-02", "ô kết quả", ["0,90 ~ 0,80 ~ 0,98"])]
+
+
+def test_khong_ghep_so_cua_hai_muc_thanh_mot_cum():
+    vt = DCS._noi([DCS._so_viet("Tử vong 0,72"), [], DCS._so_viet("(0,60–0,87)")])
+    assert [x[1] for x in vt] == [0.72, 0.6, 0.87] and not DCS.co_cum(DCS.cum_so("HR 0,72 (0,60–0,87)")[0], vt)
+
+
+def test_dau_bang_phai_khop_chinh_cac_muc(tmp_path):
+    it, goc = _it(ket="Tăng kali 9,7% so với 4,2%."), "9.7% vs 4.2%; eGFR below 45: 17.5% vs 7.5%."
+    r = _soi(tmp_path, it, goc, summary={"doNow": ["Tăng kali 9,7% so với 4,2%."]}, etd={"undesirable": "Tăng kali 9,7% so với 4,3%."})
+    assert [(x[0], x[1], x[3]) for x in r["thieu"]] == [("đầu bảng", "etd", ["9,7 ~ 4,3"])]
+
+
+def test_cau_may_tinh_tu_so_ca_duoc_noi_rieng_va_khong_co_bai_thi_noi_khong_do_duoc(tmp_path):
+    kho, _ = _kho(tmp_path, "Deaths 125 of 326 vs 159 of 329." + DAY)
+    cau = "Tính trên 1.000 người (36 tháng), tử vong: 383 ở nhóm thuốc so với 483 ở nhóm giả dược, tức bớt 100 người (khoảng tin cậy 95%: 24 đến 175)."
+    r = DCS.soi_bang({"items": [_it(ket=cau), _it("ITEM-02", ket="HR 0,72 (0,60–0,87).", pmid="")]}, kho)
+    assert r["thieu"] == [] and r["tinh"] == ["ITEM-01"] and r["khong_goc"] == ["ITEM-02"]
+
+
+def test_lenh_moi_o_khong_do_duoc_thi_noi_khong_do_duoc(tmp_path, monkeypatch, capsys):
+    class X:
+        doc_dashboard = staticmethod(lambda p: (None, "khối DATA hỏng") if "hong" in str(p) else ({"items": [_it(ket="HR 0,72 (0,60–0,87).")]}, ""))
+    monkeypatch.setattr(CS, "_nap", lambda ten: X)
+    _kho(tmp_path, "HR 0.72 (0.60 to 0.88)." + DAY)
+    lenh = ["--goc", str(tmp_path), "--khong-mang", "--moi-o"]
+    assert DCS.main(lenh + ["hong.html"]) == 3 and "KHÔNG ĐO ĐƯỢC" in capsys.readouterr().out
+    assert DCS.main(lenh + ["a.html"]) == 1 and "0,72 ~ 0,60 ~ 0,87" in capsys.readouterr().out
+    (next((tmp_path / "EBM-Dashboards" / "toan_van_oa").glob("*.xml"))).unlink()
+    assert DCS.main(lenh + ["a.html"]) == 3, "kho rỗng mà không hỏi PubMed thì không có gì để so"
+
+
+def test_bo_nam_goi_phep_soi_moi_o():
+    van = (TOOLS / "xuat_goi_cap_nhat.py").read_text(encoding="utf-8")
+    assert re.search(r'^        rc, out = run\(\[py, str\(DCCS\), "--moi-o", str\(dash\)\]', van, re.M)
 
 
 def test_khong_gia_dang_trinh_duyet():

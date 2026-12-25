@@ -58,7 +58,7 @@ def _chu(vault: Path) -> str:
 
 
 def _doi_chieu(so, ds):
-    so["doi_chieu"] = {CS.khoa_cau(k, c): {"ngay": "2026-12-25", "kieu": "may", "nguon": "PMID 111"} for k, _, _, c, _ in CS.cau_hien_hanh(ds, so)}
+    so["doi_chieu"] = {CS.khoa_cau(k, c): {"ngay": "2026-12-25", "kieu": "may", "phep": CS.PHEP_MAY, "nguon": "PMID 111"} for k, _, _, c, _ in CS.cau_hien_hanh(ds, so)}
     return so
 
 

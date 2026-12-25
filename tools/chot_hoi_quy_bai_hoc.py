@@ -8468,9 +8468,9 @@ def bh207_con_so_khuyen_cao_va_ra_dinh_ky():
 
     def muc(ma, ket):
         return {"id": ma, "title": "Nên làm %s" % ma, "decision": "apply", "design": "RCT", "pmid": "1", "effectText": ket}
-    ds = [("A", [muc("ITEM-01", cau), muc("ITEM-02", "Khuyến cáo mạnh cho người có triệu chứng."), muc("ITEM-03", "Chảy máu nặng 3,2% so với 1,1%.")])]
+    ds = [("A", [muc("ITEM-01", cau), muc("ITEM-02", "Khuyến cáo mạnh cho người có triệu chứng."), muc("ITEM-03", "Chảy máu nặng 3,2% ở nhóm thuốc so với 1,1% ở nhóm giả dược.")])]
     so, loi = cs.nhap({"phien_ban": 1, "muc": {}}, ds, [{"bang": "A", "ma": "ITEM-01", "vai": "loi", "cau": cau},
-                                                       {"bang": "A", "ma": "ITEM-03", "vai": "hai", "cau": "Chảy máu nặng 3,2% so với 1,1%."}], "2026-12-25")
+                                                       {"bang": "A", "ma": "ITEM-03", "vai": "hai", "cau": "Chảy máu nặng 3,2% ở nhóm thuốc so với 1,1% ở nhóm giả dược."}], "2026-12-25")
     if loi:
         return False, "câu đúng nguyên văn mà sổ từ chối: %s" % loi[0]
 
@@ -8479,6 +8479,10 @@ def bh207_con_so_khuyen_cao_va_ra_dinh_ky():
     if any("Lợi ích" in x[0] for x in nhan(so)):
         return False, "con số chưa đối chiếu với bài gốc đã được gọi là lợi ích"
     so["doi_chieu"] = {cs.khoa_cau(k, c): {"ngay": "2026-12-25", "kieu": "may", "nguon": "PMID 1"} for k, _s, _m, c, _i in cs.cau_hien_hanh(ds, so)}
+    if "Lợi ích" in nhan(so)[0][0]:
+        return False, "kết quả của phép đối chiếu cũ (hỏi từng số riêng lẻ) vẫn được tính là đã đối chiếu"
+    for r in so["doi_chieu"].values():
+        r["phep"] = cs.PHEP_MAY
     sau = nhan(so)
     if sau[0][0] != "Lợi ích đo được" or "Lợi ích" in sau[2][0]:
         return False, "nhãn sai bản chất con số: %s" % [x[0] for x in sau]
@@ -8488,6 +8492,17 @@ def bh207_con_so_khuyen_cao_va_ra_dinh_ky():
         return False, "sổ nhận câu số liệu không có nguyên văn trong hồ sơ"
     if dc.thieu("HR 0,72", dc.chuan_goc("hazard ratio 0.74")) != ["0,72"] or dc.thieu("HR 0,72", dc.chuan_goc("hazard ratio 0·72")):
         return False, "đối chiếu nhận nhầm con số khác với bài gốc, hoặc không nhận ra đúng số"
+    # 25/12 trưa — phép hỏi từng số cho qua số sai: 24,8% khớp nhầm 0.25; 3,1% khớp nhầm đề mục «3.1»; −1,88 là mức giảm trong nhóm, không phải hiệu số
+    goc = dc._vi_tri(dc.chuan_goc("3.1. Setting. 19.4% vs 24.7%, 0.25. HbA1c -1.88% vs -0.79%; difference -1.08% [95% CI, -1.33% to -0.83%]."))
+
+    def hop(cum):
+        return dc.co_cum(cum, goc)
+    if hop(dc.cum_so("19,4% so với 24,8%")[0]) or hop(dc.cum_so("19,4 điểm so với 3,1 điểm")[0]) or not hop(dc.cum_so("19,4% so với 24,7%")[0]):
+        return False, "phép so theo cụm nhận số làm tròn, số thứ tự đề mục, hoặc không nhận ra cặp số đúng"
+    if any(hop(dc.cum_hieu_so({"effect": {"hr": -1.88, "lo": lo, "hi": hi}})) for lo, hi in ((-2.13, -1.63), (-1.33, -0.83))) or not hop(dc.cum_hieu_so({"effect": {"hr": -1.08, "lo": -1.33, "hi": -0.83}})):
+        return False, "ô hiệu số ghi mức giảm trong nhóm thành chênh lệch mà không bị nêu"
+    if not cs.thieu_nhom("Tăng kali 18,7% so với 9,1%.") or cs.thieu_nhom("Tăng kali 18,7% ở nhóm thuốc so với 9,1%."):
+        return False, "câu so hai con số không nói số nào của nhóm nào vẫn vào được sổ"
     cay = {"nhom": [{"group_id": 1, "ten": "Gút", "rec": [1]}, {"group_id": 2, "ten": "Zona", "rec": [1]}], "ban_ghi": {"1": ["11", "", "2026", False]}}
     gio = _dt.datetime(2026, 12, 25, 9)
     phieu = {"sinh_luc": "2026-12-25T07:00", "thu_muc": [{"group_id": 1}]}
@@ -8498,7 +8513,7 @@ def bh207_con_so_khuyen_cao_va_ra_dinh_ky():
         return False, "không đọc được cây thư mục mà báo như đã rà hết"
     if ck._trang_thai_phieu(None, co_phieu=True) != ck.PHIEU_MOI or ck._trang_thai_phieu(None, co_phieu=False) != ck.PHIEU_VANG:
         return False, "thư mục mới và phiếu không đọc được mang cùng một nhãn"
-    return True, "số chưa đối chiếu không gọi là lợi ích · nguy cơ không gọi là lợi ích · không có số thì nêu cơ sở · thư mục mới ⇒ phiếu đo lại"
+    return True, "số chưa đối chiếu không gọi là lợi ích · so theo cụm số · nguy cơ không gọi là lợi ích · không có số thì nêu cơ sở · thư mục mới ⇒ phiếu đo lại"
 
 
 def bh177_endnote_giao_dich_treo():
