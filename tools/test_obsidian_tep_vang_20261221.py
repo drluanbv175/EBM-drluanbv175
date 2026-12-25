@@ -148,7 +148,8 @@ def test_nhom_theo_thu_muc():
 
 
 # ───────────────────────────── OneDrive đổi tên tệp hệ vừa ghi (25/12/2026) ─────────────────────────────
-DOI_TEN = " (2026-12-25 16:16:33 +0000)"
+# Windows cấm «:» trong tên tệp nên ở đó OneDrive dùng dấu khác; khuôn `R_THOI_DIEM` nhận cả hai dạng.
+DOI_TEN = " (2026-12-25 16-16-33 +0000)" if os.name == "nt" else " (2026-12-25 16:16:33 +0000)"
 
 
 def _doi_ten(vault: Path, rel: str, noi_dung: str) -> Path:
