@@ -159,6 +159,30 @@ def kho_canh_dashboard(dash: Path) -> Path:
     return dash.parent / "toan_van_oa"
 
 
+def buoc_dau_kiem_rut_bai(py: str, dash: Path, result: dict) -> int | None:
+    """⓪ Ghi dấu kiểm rút bài cho nguồn của bảng TRƯỚC cổng ① (25/12/2026). Best-effort: không đổi mã thoát — người chặn là cổng.
+
+    Cổng `--online` tra PubMed trực tiếp nhưng không ghi sổ, nên bảng mới xuất xong mà hồ sơ Obsidian vẫn ghi «Chưa kiểm»
+    (đo 25/12/2026: 364 nguồn). Đặt trước cổng để một bài vừa bị rút, chỉ nền Retraction Watch thấy, cũng kịp vào sổ và bị
+    cổng chặn ngay ở lượt này. Trả mã của công cụ con (None nếu không chạy)."""
+    SO_NGUON = ROOT / "tools" / "so_xac_minh_nguon.py"
+    if not SO_NGUON.exists():
+        print("⓪ Dấu kiểm rút bài… ⚪ bỏ qua: thiếu tools/so_xac_minh_nguon.py")
+        return None
+    if _dang_kiem_thu():
+        return None
+    print("⓪ Dấu kiểm rút bài của từng nguồn (ghi vào sổ)…")
+    rc, out = run([py, str(SO_NGUON), "--kiem-rut-bang", str(dash)], timeout=600)
+    result["dau_kiem_rut_bai_ma"] = rc
+    dong = [d for d in out.splitlines() if d.strip()]
+    chinh = [d for d in dong if d.startswith("Dấu kiểm rút bài:") or d.lstrip().startswith(("🔴", "🟠", "⚪ Chưa kiểm"))]
+    if not any(d.startswith("Dấu kiểm rút bài:") for d in chinh):
+        print(f"   ⚪ KHÔNG ĐO ĐƯỢC (mã {rc}): " + (dong or ["không có đầu ra"])[-1][:160])
+    for d in chinh:
+        print("   " + d.strip())
+    return rc
+
+
 def buoc_toan_van(py: str, dash: Path, result: dict) -> int | None:
     """⑦ TOÀN VĂN MỌI TRÍCH DẪN + phiếu xác thực. Best-effort: không đổi rc_final. Trả mã của công cụ (None nếu không chạy).
 
@@ -707,6 +731,10 @@ def main() -> int:
               "pdf": None, "pdf_ly_do": None,
               "cong_liem_chinh": "KHÔNG CHẠY", "verified_flag": False}
     rc_final = 0
+
+    # ── ⓪ Dấu kiểm rút bài vào sổ — trước cổng, cần mạng (25/12/2026) ───────────
+    if a.online:
+        buoc_dau_kiem_rut_bai(py, dash, result)
 
     # ── ① Cổng liêm chính — LUÔN chạy (vá 26/09/2026, #11) ──────────────────────
     # Có --online: đủ luật + phân giải PMID/DOI sống. Không có --online: vẫn chạy

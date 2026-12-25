@@ -1793,6 +1793,59 @@ def kiem_rut_lai_dich_danh(ids: list[str]) -> int:
     return 0
 
 
+def kiem_rut_bang(files: list[Path], vong: int = 2) -> int:
+    """Ghi đủ dấu kiểm rút bài cho nguồn PMID/DOI của CHÍNH các bảng này — bộ năm gọi trước cổng (25/12/2026).
+
+    Vì sao (đo 25/12/2026): 364 nguồn, 27 nguồn đang «Áp dụng», không có dấu kiểm trong sổ. Cổng tra PubMed trực tiếp
+    lúc xuất nhưng không ghi gì vào sổ, nên hồ sơ Obsidian ghi «Chưa kiểm» tới lượt quét tháng. `--quet` cả bảng thì
+    kiểm luôn mọi URL, hơn hai phút mỗi bảng; ở đây chỉ chạm nguồn đang thiếu hoặc quá hạn dấu.
+
+    Dấu còn hạn cần CẢ HAI: xác minh tồn tại và kiểm rút bài (`con_hieu_luc`). Chỉ làm vế sau thì nguồn vẫn là «chưa
+    kiểm». Luật bất đối xứng nằm ở `kiem_rut_lai_dich_danh`: không tra được thì giữ «chưa kiểm», không bao giờ «sạch».
+    Mã: 0 đủ dấu · 1 còn nguồn chưa kiểm được · 2 có bài bị rút · 3 không đọc được nguồn nào của bảng."""
+    vd = _nap_verify_dashboard()
+    nguon = gom_nguon(files, vd)
+    if not nguon:
+        print("⚪ KHÔNG ĐO ĐƯỢC: không đọc được nguồn nào của bảng — KHÔNG phải «đã kiểm là sạch».", file=sys.stderr)
+        print("[MA] KHONG_DO_DUOC", file=sys.stderr)
+        return 3
+    khoa_cua = {k.partition(":")[2]: k for k in sorted(nguon) if k.startswith(("pmid:", "doi:"))}
+    chua = pham_vi_kiem_rut_bai(list(khoa_cua))["chua"]
+    if chua:
+        so = doc_so()
+        muc = so["muc"]
+        can = [k for dd in chua for k in (cac_khoa_trong_so(muc, khoa_cua[dd]) or [khoa_cua[dd]])
+               if _can_xac_minh_ton_tai(muc.get(k) or {})]
+        for _ in range(max(1, vong)):
+            con_lai = []
+            for khoa in can:
+                bg = xac_minh_mot(khoa, vd)
+                if bg is None:
+                    con_lai.append(khoa)
+                    continue
+                cu = muc.get(khoa) or {}
+                bg["cac_dashboard"] = sorted(set(cu.get("cac_dashboard") or []) | nguon.get(chuan_hoa_khoa(khoa), set()))
+                for truong in ("kiem_rut_luc", "ghi_chu_rut", "quan_ngai", "nghi_ma"):
+                    if truong in cu:
+                        bg.setdefault(truong, cu[truong])
+                muc[khoa] = bg
+            if len(con_lai) < len(can):
+                ghi_so(so)
+            can = con_lai
+            if not can:
+                break
+        # Nguồn chưa xác minh được tồn tại vẫn đưa đi kiểm: tín hiệu «bị rút» nhận từ bất kỳ nguồn nào.
+        kiem_rut_lai_dich_danh([khoa_cua[dd] for dd in chua])
+    con = pham_vi_kiem_rut_bai(list(khoa_cua))["chua"]
+    duong = dinh_danh_da_rut(list(khoa_cua))
+    bi_rut = [d for d in duong if d["tinh_trang"] != "expression_of_concern"]
+    print(f"Dấu kiểm rút bài: {len(khoa_cua)} nguồn PMID/DOI · {len(khoa_cua) - len(chua)} đã có dấu còn hạn · "
+          f"{len(chua) - len(con)} vừa ghi · {len(con)} chưa kiểm được · {len(bi_rut)} bị rút · {len(duong) - len(bi_rut)} có thông báo quan ngại")
+    if con:
+        print("  ⚪ Chưa kiểm được (KHÔNG phải sạch): " + ", ".join(con[:12]) + (" …" if len(con) > 12 else ""))
+    return 2 if bi_rut else (1 if con else 0)
+
+
 def lenh_quet(files: list[Path], vong: int) -> int:
     vd = _nap_verify_dashboard()
     so = doc_so()
@@ -2420,6 +2473,9 @@ def main() -> int:
                          "MỒ CÔI mà --quet không bao giờ chạm tới (định danh chỉ xuất "
                          "hiện ở trường phụ như replacesPmid). Luật bất đối xứng giữ "
                          "nguyên: KHÔNG bao giờ xoá dương tính cũ.")
+    ap.add_argument("--kiem-rut-bang", nargs="+", metavar="TEP",
+                    help="ghi đủ dấu kiểm rút bài cho PMID/DOI của CHÍNH các bảng này (chỉ nguồn đang thiếu/quá hạn dấu; "
+                         "bộ năm tự gọi trước cổng). Mã 0 đủ · 1 còn thiếu · 2 có bài bị rút · 3 không đo được.")
     ap.add_argument("--sua-phan-quyet-tron", action="store_true",
                     help="khôi phục bản ghi da_rut bị lượt «ok» ghi đè ghi_chu_rut về 'retracted' (chạy khô mặc định)")
     ap.add_argument("--ap-dung", action="store_true", help="dùng với --sua-phan-quyet-tron: ghi thật vào sổ")
@@ -2503,6 +2559,8 @@ def _chay_lenh(a) -> int:
         return 0
     if a.kiem_rut_lai:
         return kiem_rut_lai_dich_danh(a.kiem_rut_lai)
+    if getattr(a, "kiem_rut_bang", None):
+        return kiem_rut_bang([Path(p) for p in a.kiem_rut_bang], a.vong)
     if a.quet_ledger:
         quet_ledger_hub(a.vong)
         return 0
