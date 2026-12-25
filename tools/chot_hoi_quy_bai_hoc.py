@@ -8578,7 +8578,7 @@ def bh210_chung_cu_hinh_anh_co_anh_that():
         vault.mkdir()
         (g / "a.png").write_bytes(b"\x89PNG\r\n\x1a\n" + b"\0\0\0\rIHDR" + _st.pack(">II", 1200, 800) + b"\x08\x02")
         x = {**kho.MAU, "tep": str(g / "a.png"), "ten": "a.png", "pmid": "555"}
-        for xau in ({"giay_phep": "Elsevier"}, {"xem": {}}, {"chu_thich_goc": ""}):
+        for xau in ({"giay_phep": "Elsevier"}, {"xem": {**kho.MAU["xem"], "ket_luan": "sai"}}, {"chu_thich_goc": ""}):
             if kho.them(dash, [{**x, **xau}], True, tra=lambda ds: {"555": "ok"}, noi=im) != 1 or (dash / kho.TEN_SO).exists():
                 return False, "ảnh thiếu điều kiện %s vẫn vào kho" % sorted(xau)
         if kho.them(dash, [x], True, tra=lambda ds: {"555": "retracted"}, noi=im) != 1 or kho.them(dash, [x], True, tra=lambda ds: {"555": "ok"}, noi=im):

@@ -815,6 +815,11 @@ def test_da_cu_khi_manifest_thieu_hoac_lech_phien_ban_lop(tmp_path):
     mf["hinh_anh"] = X.sha16(X.doc_chu_hinh_anh()) if X.doc_chu_hinh_anh() else ""   # bảng nối hình ảnh (25/12/2026)
     (vault / X.TEN_MANIFEST).write_text(json.dumps(mf), encoding="utf-8", newline="\n")
     assert X.da_cu(vault, goc, bg) == (False, "")
+    for hinh in (None, "vân tay cũ"):                  # bảng nối hình ảnh đổi, hoặc vault chưa từng có hình (25/12/2026) ⇒ bản sao cũ
+        mf.pop("hinh_anh", None) if hinh is None else mf.update(hinh_anh=hinh)
+        (vault / X.TEN_MANIFEST).write_text(json.dumps(mf), encoding="utf-8", newline="\n")
+        cu, vi = X.da_cu(vault, goc, bg)
+        assert cu is True and "bảng nối hình ảnh" in vi
 
 
 def test_thu_muc_ho_so_dung_dau_va_khong_trong_chi_muc_bo_qua():

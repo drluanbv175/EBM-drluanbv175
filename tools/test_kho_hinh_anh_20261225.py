@@ -109,6 +109,15 @@ def test_kiem_kho(kho):
     ra = []
     assert K.kiem(dash, noi=ra.append) == 1 and any("vang.jpg" in d for d in ra)
     (dash / "WebDashboard_B_20261225.html").unlink()
+    la, ra = dash / K.THU_MUC / "la.png", []
+    la.write_bytes(b"x")
+    assert K.kiem(dash, noi=ra.append) == 1 and any("tệp không hồ sơ: 1" in d for d in ra)
+    la.unlink()
+    goc, ra = (dash / K.THU_MUC / "ct-phoi.png").read_bytes(), []
+    (dash / K.THU_MUC / "ct-phoi.png").unlink()
+    assert K.kiem(dash, noi=ra.append) == 1 and any("mất tệp: 1" in d for d in ra)
+    (dash / K.THU_MUC / "ct-phoi.png").write_bytes(goc)
+    assert K.kiem(dash, noi=lambda *_: None) == 0
     (dash / K.THU_MUC / "ct-phoi.png").write_bytes(b"x")
     assert K.kiem(dash, noi=lambda *_: None) == 1
 
