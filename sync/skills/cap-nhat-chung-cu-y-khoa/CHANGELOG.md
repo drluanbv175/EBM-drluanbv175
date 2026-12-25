@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.77.0 — 2026-12-25 (tài liệu tham khảo viết dở — cảnh báo C11)
+
+44 tài liệu ở 33 bảng hiện hành lộ ô trống của bản ghi: mở đầu bằng dấu chấm vì không có tác giả, «2026;.» vì bài chưa ra bản in, «doi: .» vì bài không có DOI. Chốt ①-ter nay nêu C11, mục 5 thêm cách viết ô `references`. Công cụ ở repo, không nằm trong skill.
+
 ## v1.76.0 — 2026-12-25 (con số từ nghiên cứu quan sát hoặc mô hình nằm trong hướng dẫn không gọi là lợi ích — BH207)
 
 Nhãn thiết kế của mục chỉ nói mục là hướng dẫn hay phân tích gộp, không nói con số bên trong đo bằng gì. Vì thế 27 câu lấy số từ đoàn hệ, từ mô hình hoặc từ nhóm không có đối chứng từng mang nhãn «Lợi ích đo được», 7 câu mang nhãn «Kết quả so sánh». Thêm ô `nguon_so` (`thu_nghiem`, `quan_sat`, `mo_hinh`); hồ sơ có dấu hiệu mà chưa khai thì sổ từ chối. Công cụ ở repo, không nằm trong skill.

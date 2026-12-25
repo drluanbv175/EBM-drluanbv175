@@ -2,7 +2,7 @@
 name: cap-nhat-chung-cu-y-khoa
 description: "CỬA VÀO DUY NHẤT cho mọi câu hỏi chủ đề chứng cứ: cập nhật, tiếp cận toàn diện, chẩn đoán–điều trị theo chứng cứ mới nhất của MỘT bệnh/vấn đề lâm sàng — quét theo tầng/orchestrator → Web Dashboard \"Evidence Workbench\" (3 cột, Clinical Quick View, tab Chuẩn & chất lượng) → cổng liêm chính → bộ năm (toàn văn, EndNote) → hub. Bài tổng thuật liền mạch chỉ dựng TỪ dashboard đã qua cổng. Không phải giám sát định kỳ hay Dashboard Master."
 metadata:
-  version: 1.76.0
+  version: 1.77.0
 ---
 
 # Skill: Cập nhật chứng cứ y khoa theo vấn đề lâm sàng cụ thể
@@ -473,11 +473,13 @@ cần nguồn bổ sung», «Với cách trình bày vấn đề này sẽ khôn
 tự chạy trước. **🔴 T1–T7 ⇒ mã 3, KHÔNG xuất:** T1 nhãn «[CẦN …]» đứng thay kết quả (chỉ `[CẦN XÁC NHẬN TẠI ĐƠN VỊ]` được phép) · T2 ký tự hỏng
 (`u003c`, `undefined`) · T3 câu trên 1.000 người ngược «thêm/bớt», sai hiệu số hoặc ngoài khoảng tin cậy · T4 trỏ `ITEM-xx` không có trong bảng ·
 T5 mục không có kết quả nào · T6 `effect` có số mà thiếu `measure`, hoặc lồng đối tượng · T7 `etd` thiếu `desirable`/`undesirable` (viết
-`benefits`/`harms` thì màn hình để trống). **🟠 C1–C10 ⇒ vẫn xuất, sửa trước khi giao:** chữ nội bộ của máy, «chưa đọc toàn văn» khi kho đã có, tiêu đề
+`benefits`/`harms` thì màn hình để trống). **🟠 C1–C11 ⇒ vẫn xuất, sửa trước khi giao:** chữ nội bộ của máy, «chưa đọc toàn văn» khi kho đã có, tiêu đề
 > 185 ký tự, `action` chỉ chép kết quả, ngoặc lệch, mục `apply` thiếu `safety`, `etd.strength` viết thành câu (chỉ nhận `strong`/`conditional`;
 phần giải thích để ở `recommendation`), C8 câu tiếng Anh còn nằm trong ô người khám đọc, C9 câu
 «trên 1.000 người» tính từ số ca thô nói «không khác» trong khi hiệu số của bài nói có khác (dùng số đã hiệu chỉnh của bài), C10 mục
-`apply` có con số chưa đọc duyệt hoặc chưa đối chiếu với bài gốc (khối dưới). Cách viết từng ô:
+`apply` có con số chưa đọc duyệt hoặc chưa đối chiếu với bài gốc (khối dưới), C11 tài liệu tham khảo viết dở. Cách viết từng ô:
+- `references`: ghép từ bản ghi PubMed thì soát ô trống. Không có tác giả ⇒ ghi tên tổ chức, hoặc bắt đầu bằng tên bài, không để dấu chấm đứng đầu; bài chưa
+  ra bản in ⇒ «2026. Epub ahead of print. doi:…», khi làm bản nối tiếp thì tra lại tập, số, trang; bài không có DOI ⇒ bỏ hẳn «doi:».
 - **Tiếng Việt ở mọi ô người khám đọc** (bác sĩ 23/12/2026, kèm ảnh thẻ có câu «We recommend the use of pirfenidone…»: «Trình bày lỗi ngôn ngữ»): trích
   khuyến cáo thì DỊCH, giữ đúng chiều, độ mạnh, mức và số, ghi «dịch từ nguyên văn»; câu gốc để ở `references`. Tên bài báo, tên văn bản, ký hiệu
   (COR, LOE, RR…) giữ nguyên bản.
