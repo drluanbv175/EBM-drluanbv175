@@ -8501,6 +8501,12 @@ def bh207_con_so_khuyen_cao_va_ra_dinh_ky():
         return False, "phép so theo cụm nhận số làm tròn, số thứ tự đề mục, hoặc không nhận ra cặp số đúng"
     if any(hop(dc.cum_hieu_so({"effect": {"hr": -1.88, "lo": lo, "hi": hi}})) for lo, hi in ((-2.13, -1.63), (-1.33, -0.83))) or not hop(dc.cum_hieu_so({"effect": {"hr": -1.08, "lo": -1.33, "hi": -0.83}})):
         return False, "ô hiệu số ghi mức giảm trong nhóm thành chênh lệch mà không bị nêu"
+    # 25/12 chiều — «thuyên tắc phổi HR 1.96» không có trong bài gốc, từng lọt vì MỘT MỤC KHÁC của bảng có số 1,96
+    hai = [dict(muc("ITEM-01", "Ung thư HR 1,48 (1,04–2,09)."), pmid="11111111", action="Thuyên tắc phổi (HR 1,96)."), dict(muc("ITEM-02", "Bùng phát RR 1,96 (1,57–2,45)."), pmid="22222222")]
+    bai = {"11111111": "Cancer HR 1.48 (1.04 to 2.09); dose 1.96 mg daily in both arms of the trial.",
+           "22222222": "Disease flare after tapering: RR 1.96 (1.57 to 2.45) at six months."}
+    if [(x[0], x[3]) for x in dc.soi_bang({"items": hai}, dc.Kho(REPO / "tools", lay_tom_tat=bai.get))["thieu"]] != [("ITEM-01", ["1,96"])]:
+        return False, "tỷ số đứng lẻ sai được miễn vì trùng số ở mục khác của bảng hoặc trùng liều thuốc trong bài"
     if not cs.thieu_nhom("Tăng kali 18,7% so với 9,1%.") or cs.thieu_nhom("Tăng kali 18,7% ở nhóm thuốc so với 9,1%."):
         return False, "câu so hai con số không nói số nào của nhóm nào vẫn vào được sổ"
     # 25/12 chiều — hướng dẫn dẫn số từ đoàn hệ hay từ mô hình: nhãn thiết kế của mục không nói điều đó, 27 câu từng mang nhãn «Lợi ích đo được»

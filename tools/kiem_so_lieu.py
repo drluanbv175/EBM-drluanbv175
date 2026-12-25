@@ -37,6 +37,7 @@ from __future__ import annotations
 
 import argparse
 import importlib.util
+import json
 import re
 import sys
 import time
@@ -90,6 +91,25 @@ def lay_tom_tat(pmid: str) -> str | None:
             if lan < 2:
                 time.sleep(1.5 * (lan + 1))
     return None
+
+
+def lay_tom_tat_nxb(doi: str) -> str:
+    """Tóm tắt do nhà xuất bản gửi Crossref, cho bài mà PubMed chỉ có tên và tác giả; không lấy được ⇒ chuỗi rỗng («chưa thấy», không phải «không có»)."""
+    import html
+    import http.client
+    import urllib.parse
+    req = urllib.request.Request("https://api.crossref.org/works/" + urllib.parse.quote(doi), headers={"User-Agent": "EBM-Copilot/1.0"})
+    for lan in range(3):
+        try:
+            with urllib.request.urlopen(req, timeout=25) as r:
+                ban = json.loads(r.read().decode("utf-8", "replace"))
+            return html.unescape(re.sub(r"<[^>]+>", " ", (ban.get("message") or {}).get("abstract") or ""))
+        except (urllib.error.URLError, ValueError, http.client.HTTPException, OSError) as e:
+            if getattr(e, "code", 0) == 404:
+                break
+            if lan < 2:
+                time.sleep(1.5 * (lan + 1))
+    return ""
 
 
 def _chuan_hoa(t: str) -> str:

@@ -57,7 +57,7 @@ KIEU = {"may": "máy khớp đủ mọi số với toàn văn hoặc tóm tắt"
         "doc_tay": "đọc tay ở nguồn"}
 NGUON_TOI_THIEU = 12
 _SO = re.compile(r"(?<![\w.,])(\d{1,3}(?:\.\d{3})+|\d+(?:[.,]\d+)?)(?!\d)")
-_BO = re.compile(r"\d{1,2}/\d{1,2}/\d{4}|PMID:? *\d+|(?:ITEM-|mục |[Kk]huyến cáo |Bảng |Mục |CG|NG)\d+(?:\.\d+)*[a-z]?|(?:khoảng tin cậy|KTC|CI)(?: \d\d%|:? *\d\d%)|9\d% ?(?:CI|KTC)")
+_BO = re.compile(r"\d{1,2}/\d{1,2}/\d{4}|PMID:? *\d+|(?:ITEM-|mục |[Kk]huyến cáo |Bảng |Mục |CG|NG)\d+(?:\.\d+)*[a-z]?|(?:khoảng tin cậy|KTC|CI|CrI)(?: Bayes)?:? *\d\d%|9\d% ?(?:CI|CrI|KTC)")
 
 
 # ───────────────────────────── so số (hàm thuần) ─────────────────────────────
@@ -111,7 +111,7 @@ _CAP_NHOM = re.compile(_N + r"(\s*%)?\s+ở nhóm\b(?:(?! so với ).){1,160} so
 _CAP = re.compile(_N + _LIEU + r"(\s*%)?(?:(?!ở nhóm)[^\d;.()]){0,45}" + _NGOAC + r"[^\d;.()]{0,25}(?:so với|vs\.?)(?:(?!NNT|NNH)[^\d;.()]){0,30}" + _N + _LIEU, re.I)
 _DOAN = re.compile(_N + r"\s*%?\s*(?:[–−-]|đến|tới)\s*(?:thêm |bớt )?[−-]?\s*" + _N)
 _DON_VI = re.compile(r"\s*(?:năm|tháng|tuần|ngày|giờ|phút|tuổi|thuốc|nghiên cứu|thử nghiệm|mg|μg|µg|g/|mL|ml|mmHg|mmol|/)")
-_THOI_GIAN = re.compile(r"\s*(?:năm|tháng|tuần|ngày|giờ|phút|tuổi|người|bệnh nhân|thử nghiệm|nghiên cứu)\b")
+_THOI_GIAN = re.compile(r"\s*(?:năm|tháng|tuần|ngày|giờ|phút|tuổi|người|bệnh nhân|thử nghiệm|nghiên cứu|thuốc|đoàn hệ|biến cố|ca)\b")
 _NGUONG = re.compile(r"(?:dưới|trên|đích|ngưỡng|[<>≤≥]) ?$", re.I)      # «đích dưới 55 so với 147 người»: 55 là ngưỡng, không phải một vế
 _VUONG = re.compile(r"\[[^\d\[\]]*" + _N + r"\s*;\s*" + _N + r"\s*\]")
 _NGHIN = re.compile(r"(?:trên|/) ?1\.?000", re.I)
@@ -131,8 +131,11 @@ def _chu_so_le(x: str) -> int:
 
 def _uoc_luong(so_truoc: list, thap: float, cao: float) -> str:
     """Ước lượng của một khoảng tin cậy: số gần nhất đứng trước, nằm trong khoảng, không phải mốc thời gian («tăng 6,05 lần trong 7 ngày đầu
-    (3,86–9,50)» ⇒ 6,05). Không số nào nằm trong khoảng thì lấy số gần nhất, để một ước lượng chép sai vẫn bị nêu. `so_truoc`: [(số, là thời gian?)]."""
+    (3,86–9,50)» ⇒ 6,05). Không số nào nằm trong khoảng thì lấy số gần nhất, để một ước lượng chép sai vẫn bị nêu; trừ khi trước đó chỉ có
+    số ĐẾM hoặc mốc thời gian («tăng ở 21 thuốc (OR 1,37 đến 2,13)») ⇒ «?», chỉ so hai đầu khoảng. `so_truoc`: [(số, là thời gian hoặc số đếm?)]."""
     trong = [y for y in so_truoc if thap <= _gia_tri(y[0]) <= cao]
+    if not trong and all(la_dem for _, la_dem in so_truoc):
+        return "?"
     return ([y for y in trong if not y[1]] or trong or [y for y in so_truoc if not y[1]] or so_truoc)[-1][0]
 
 
@@ -157,15 +160,19 @@ def cum_so(cau: str) -> list:
             if re.search(r"[−-]$", truoc) and not re.search(r"[−-]\s*$", re.sub(r"^\s*%?\s*[–−-]", "", c[m.end(1):m.start(2)])):
                 thap = 0.0                 # «0,39 (−0,51 đến 1,29)»: khoảng vắt qua 0, ước lượng (đã bỏ dấu) nằm từ 0 trở lên
             x = _uoc_luong(so_truoc, thap, cao)
-            ra.append((" ~ ".join((x, m[1], m[2])), [_gia_tri(y) for y in (x, m[1], m[2])], False))
+            ra.append((" ~ ".join((x, m[1], m[2])), [None if y == "?" else _gia_tri(y) for y in (x, m[1], m[2])], False))
     return ra
+
+
+def _lien_so(goc: str) -> str:
+    return re.sub(r"(?<=\d) (?=\.\d)", "", goc)
 
 
 def _vi_tri(goc: str) -> list:
     """[(vị trí, giá trị, có dấu phần trăm hoặc đứng trong ngoặc, là số phụ?)] mọi số của bài. Số phụ là số của đơn vị (1,73 m²), của nhãn «95% CI» và cỡ
     mẫu «112/124»: chúng không tính vào thứ tự khi hỏi hai số có đứng liền nhau không. Số thứ tự đề mục («. 3.1. Stroke Scales») bị bỏ, số
     cuối câu («0.94-1.12. Sub-group analysis») thì không."""
-    g = re.sub(r"(?<=\d) (?=\.\d)", "", goc)
+    g = _lien_so(goc)
     phu = {i for m in _SO_PHU.finditer(g) for i in range(*m.span())}
     ra = []
     for m in re.finditer(r"(?<![\d.])(?:\d+(?:\.\d+)?|\.\d+)(?!\d)", g):
@@ -188,14 +195,14 @@ def co_cum(cum: tuple, vi_tri: list, nghin: bool = False) -> bool:
     gia, phan_tram = cum[1], cum[2]
     nua = [0.5 * 10 ** -_chu_so_le(x) for x in cum[0].split(" ~ ")]
     for he in (1, 0.01) + ((0.1, 0.001) if nghin else ()):
-        cho = [[p for p, v, pt, _ in vi_tri if _khop(v, g * he, n * he) and (pt or he != 1 or not phan_tram)] for g, n in zip(gia, nua)]
+        cho = [[p for p, v, pt, _ in vi_tri if g is None or _khop(v, g * he, n * he) and (pt or he != 1 or not phan_tram)] for g, n in zip(gia, nua)]
         if not all(cho):
             continue
         if len(cho) == 3:                  # ước lượng rồi tới hai đầu khoảng tin cậy liền nhau: không ghép đầu của kết quả này với kết quả khác
             stt = {x[0]: i for i, x in enumerate(y for y in vi_tri if not y[3])}
             cho = [[p for p in ds if p in stt] for ds in cho]
             lien = {(p, q) for p in cho[1] for q in cho[2] if abs(stt[p] - stt[q]) == 1 and abs(p - q) <= RONG[3]}
-            if any(abs(a - p) <= RONG[3] and 1 <= min(stt[p], stt[q]) - stt[a] <= SO_XEN for a in cho[0] for p, q in lien if a not in (p, q)):
+            if lien and gia[0] is None or any(abs(a - p) <= RONG[3] and 1 <= min(stt[p], stt[q]) - stt[a] <= SO_XEN for a in cho[0] for p, q in lien if a not in (p, q)):
                 return True
             continue
         for p in cho[0]:
@@ -241,13 +248,23 @@ def _chu_tep(p: Path) -> str:
         return ""
 
 
+def doi_khi_thieu_tom_tat(ban_ghi: str) -> str:
+    """DOI của bản ghi PubMed KHÔNG có đoạn tóm tắt nào (PMID 42303374: chỉ có tên bài và tác giả, trong khi nhà xuất bản vẫn công bố tóm tắt);
+    bản ghi có tóm tắt, hoặc không có DOI ⇒ chuỗi rỗng."""
+    doan = [d.strip() for d in re.split(r"\n\s*\n", ban_ghi or "")]
+    if any(len(d) > 300 and not re.match(r"Author information|Conflict of|Comment |Erratum|Update |©", d) and len(re.findall(r"\(\d+\)", d)) < 5 for d in doan):
+        return ""
+    m = re.search(r"\bdoi:\s*(10\.\d{4,9}/\S+)", ban_ghi or "")
+    return m[1].rstrip(".;,") if m else ""
+
+
 class Kho:
     """Chữ gốc theo PMID (toàn văn, tóm tắt) và theo URL (bản lưu nguồn cơ quan). Toàn văn đọc trước, PDF đọc sau cùng vì chậm."""
 
-    def __init__(self, goc: Path, mang: bool = True, lay_tom_tat=None):
+    def __init__(self, goc: Path, mang: bool = True, lay_tom_tat=None, lay_nxb=None):
         k = Path(goc) / "EBM-Dashboards" / "toan_van_oa"
         self.mang, self.tep, self.url, self._nho = mang, {}, {}, {}
-        self._tom_tat = lay_tom_tat or (lambda pm: _nap("kiem_so_lieu").lay_tom_tat(pm))
+        self._tom_tat, self._nxb, self._doi = lay_tom_tat or (lambda pm: _nap("kiem_so_lieu").lay_tom_tat(pm)), lay_nxb or (lambda doi: _nap("kiem_so_lieu").lay_tom_tat_nxb(doi)), {}
         for p in sorted(k.iterdir()) if k.is_dir() else []:
             m = re.match(r"PMID-(\d+)[_.]", p.name)
             if m and p.suffix in (".xml", ".html", ".pdf", ".txt"):
@@ -266,13 +283,20 @@ class Kho:
             self._nho[khoa] = chuan_goc(lay() or "")
         return self._nho[khoa]
 
+    def _pubmed(self, pm: str) -> str:
+        t = self._tom_tat(pm) or ""
+        self._doi[pm] = doi_khi_thieu_tom_tat(t)
+        return t
+
     def cac_lop(self, pmid: list, url: str):
-        """Sinh dần chữ gốc, lớp rẻ trước: chữ của kho và nguồn cơ quan ⇒ tóm tắt PubMed ⇒ PDF."""
+        """Sinh dần chữ gốc, lớp rẻ trước: chữ của kho và nguồn cơ quan ⇒ tóm tắt PubMed (PubMed không có thì của nhà xuất bản) ⇒ PDF."""
         for p in [t for pm in pmid for t in self.tep.get(pm, []) if t.suffix != ".pdf"] + ([self.url[url]] if url in self.url else []):
             yield p.name, self._doc(str(p), lambda p=p: _chu_tep(p))
         if self.mang:
             for pm in pmid:
-                yield "tóm tắt PMID " + pm, self._doc("ab:" + pm, lambda pm=pm: self._tom_tat(pm))
+                yield "tóm tắt PMID " + pm, self._doc("ab:" + pm, lambda pm=pm: self._pubmed(pm))
+                if self._doi.get(pm):
+                    yield "tóm tắt của nhà xuất bản (Crossref) PMID " + pm, self._doc("nxb:" + pm, lambda pm=pm: self._nxb(self._doi[pm]))
         for p in [t for pm in pmid for t in self.tep.get(pm, []) if t.suffix == ".pdf"]:
             yield p.name, self._doc(str(p), lambda p=p: _chu_tep(p))
 
@@ -355,21 +379,50 @@ def _cum_va_ty_so(cau: str) -> list:
     return cum + [(x, [_gia_tri(x)], False) for x in dict.fromkeys(_TY_SO.findall(cau)) if x not in da]
 
 
+_TU_TY_SO = re.compile(r"ratio|relative (?:risk|rate)|\b(?:a|s)?(?:HR|RR|OR|IRR|SMD|SIR)s?\b|hazard|odds|standardi[sz]ed mean|smd", re.I)
+_DON_VI_SAU = re.compile(r" ?(?:%|(?:mg|g|kg|kgf|mm|cm|m|mL|ml|L|mmol|years?|months?|weeks?|days?|points?)\b)")
+_TRO_MUC = re.compile(r"(?:ITEM-|\b[Mm]ục )0?(\d{1,3})\b")
+
+
+def co_ty_so(cum: tuple, vi_tri: list, chu: str) -> bool:
+    """Một tỷ số đứng LẺ (không kèm khoảng tin cậy) có thật là tỷ số ở bài không: ngay sau nó là hai đầu một khoảng chứa nó, hoặc ngay trước
+    nó có chữ chỉ tỷ số (giữa hai bên không quá hai con số khác) và sau nó không có đơn vị đo. Một số trùng tình cờ («1.96 mg», «z = 1.96») không chứng minh được «HR 1,96»."""
+    v, nua = cum[1][0], 0.5 * 10 ** -_chu_so_le(cum[0])
+    so = [x for x in vi_tri if not x[3]]
+    for i, x in enumerate(so):
+        if _khop(v, x[1], nua):
+            sau = so[i + 1:i + 3]
+            if len(sau) == 2 and sau[1][0] - x[0] <= RONG[3] and min(sau[0][1], sau[1][1]) <= x[1] <= max(sau[0][1], sau[1][1]) and sau[0][1] != sau[1][1]:
+                return True
+            tu = [m.end() for m in _TU_TY_SO.finditer(chu, max(0, x[0] - 90), x[0])]
+            if tu and sum(tu[-1] <= y[0] < x[0] for y in so) <= 2 and not _DON_VI_SAU.match(chu, x[0] + len(re.match(r"[\d.]+", chu[x[0]:])[0])):
+                return True
+    return False
+
+
 def soi_bang(d: dict, kho: Kho) -> dict:
     """Mọi cụm số ở MỌI ô của một bảng so với bài gốc của mục; tóm tắt đầu bảng và khối khuyến nghị so với chính các mục.
     {"soi": số cụm, "thieu": [(mã, ô, câu, [cụm chưa thấy])], "tinh": [mã mục có câu trên 1.000 người do máy tính từ số ca, bài không in sẵn],
     "khong_goc": [mã mục không có chữ gốc nào để đọc]}. Chỉ nêu, không phán sai."""
     muc = [it for it in d.get("items") or [] if isinstance(it, dict)]
-    ra, chu_muc = {"soi": 0, "thieu": [], "tinh": [], "khong_goc": []}, _so_viet([{k: v for k, v in it.items() if k not in ("references", "source", "critical_appraisal")} for it in muc])
-    ket_moi_muc = _noi([_so_viet([it.get("effectText") or "", ((cum_hieu_so(it) or ("",))[0]).replace(" ~ ", " ; ")]) for it in muc])
+    ra = {"soi": 0, "thieu": [], "tinh": [], "khong_goc": []}
+    chu_muc = _so_viet([[{k: v for k, v in it.items() if k not in ("references", "source", "critical_appraisal")}, (cum_hieu_so(it) or ("",))[0].replace(" ~ ", " ; ")] for it in muc])
+    # Tỷ số đứng lẻ chỉ được miễn khi có ở ô kết quả của CHÍNH mục, hay của mục mà câu trỏ tới: «HR 1.96» của RA_EULAR2024 từng lọt vì một mục khác có số 1,96
+    ket = {it.get("id"): _so_viet([it.get("effectText") or "", ((cum_hieu_so(it) or ("",))[0]).replace(" ~ ", " ; ")]) for it in muc}
+    ket_moi_muc = _noi(list(ket.values()))
+
+    def tro(cau: str) -> list:
+        return _noi([ket["ITEM-%02d" % int(n)] for n in _TRO_MUC.findall(cau) if "ITEM-%02d" % int(n) in ket])
+
     for it in muc:
         can = []
         if cum_hieu_so(it):
             can.append(["ô hiệu số", CS.cau_hieu_so(it) or CS._gon("%s %s" % (it["effect"].get("measure"), it["effect"].get("ci"))), [cum_hieu_so(it)]])
-        can += [["ô kết quả", c, _cum_va_ty_so(c)] for c in _cau_trong(it.get("effectText") or "")]
+        can += [["ô kết quả", c, [x for x in _cum_va_ty_so(c) if len(x[1]) > 1 or not co_cum(x, tro(c))]] for c in _cau_trong(it.get("effectText") or "")]
         for o, v in it.items():
             if o not in O_KHONG_SOI:       # số nhắc lại từ ô kết quả của mục này hay mục khác («xem ITEM-16») đã được soi ở chính ô ấy
-                can += [[o, c, [x for x in _cum_va_ty_so(c) if not co_cum(x, ket_moi_muc)]] for c in _cau_trong(v)]
+                can += [[o, c, [x for x in _cum_va_ty_so(c) if not co_cum(x, ket_moi_muc if len(x[1]) > 1 else ket[it.get("id")] or [])
+                                and not (len(x[1]) == 1 and co_cum(x, tro(c)))]] for c in _cau_trong(v)]
         can = [x for x in can if x[2]]
         ra["soi"] += sum(len(x[2]) for x in can)
         pmid, url = nguon_cua(it, json.dumps(it, ensure_ascii=False))
@@ -377,9 +430,9 @@ def soi_bang(d: dict, kho: Kho) -> dict:
         for _ten, chu in kho.cac_lop(pmid, url) if can else []:
             if len(chu) < 50:
                 continue
-            doc, vt = doc + 1, _vi_tri(chu)
+            doc, vt, chu = doc + 1, _vi_tri(chu), _lien_so(chu)      # `chu` cùng toạ độ với `vt`
             for x in can:
-                x[2] = [c for c in x[2] if not co_cum(c, vt, bool(_NGHIN.search(x[1])))]
+                x[2] = [c for c in x[2] if not (co_cum(c, vt, bool(_NGHIN.search(x[1]))) if len(c[1]) > 1 else co_ty_so(c, vt, chu))]
             can = [x for x in can if x[2]]
             if not can:
                 break

@@ -330,6 +330,8 @@ def test_ca_cum_so_phai_dung_canh_nhau_trong_bai(tmp_path, cau, goc, con):
     ("100 người (6,6%) nhóm đích dưới 55 so với 147 người (9,7%) nhóm đích dưới 70", []),        # ngưỡng không phải một vế
     ("tử vong dưới 5% so với 10%", ["5 ~ 10"]),
     ("đích 120 (khoảng tin cậy 95%: 115,2–124,1 mmHg)", ["120 ~ 115,2 ~ 124,1"]),
+    ("nguy cơ tăng ở 21 thuốc (OR 1,37 đến 2,13)", ["? ~ 1,37 ~ 2,13"]),                    # số đếm không phải ước lượng: chỉ so hai đầu khoảng
+    ("RR 1,20 ở 21 thuốc (1,37 đến 2,13)", ["1,20 ~ 1,37 ~ 2,13"]),                         # có ước lượng thật thì vẫn so cả ba số
 ])
 def test_boc_cum_so(cau, cum):
     assert [c[0] for c in DCS.cum_so(cau)] == cum
@@ -468,6 +470,36 @@ def test_so_dan_tu_muc_dung_bai_khac_van_duoc_nhan_va_mot_so_sai_chi_neu_mot_lan
     assert [(x[0], x[1], x[3]) for x in DCS.soi_bang({"items": hai}, kho)["thieu"]] == [("ITEM-02", "ô kết quả", ["0,90 ~ 0,80 ~ 0,98"])]
 
 
+@pytest.mark.parametrize("viec,con", [
+    ("Thuyên tắc phổi (HR 1,96) ở người nguy cơ cao.", ["1,96"]),                         # viêm khớp dạng thấp: bài gốc không có số này, một mục KHÁC trong bảng có
+    ("Thuyên tắc phổi (HR 1,96, xem ITEM-02) ở người nguy cơ cao.", []),
+    ("Thuyên tắc phổi (HR 1,96, xem mục 02) ở người nguy cơ cao.", []),
+    ("Ung thư (HR 1,48) ở người nguy cơ cao.", []),
+])
+def test_ty_so_dung_le_khong_duoc_mien_vi_trung_so_o_muc_khac(tmp_path, viec, con):
+    bai = {"11111111": "Cancer HR 1.48 (1.04 to 2.09)." + DAY, "22222222": "Flare RR 1.96 (1.57 to 2.45)." + DAY}
+    (tmp_path / "EBM-Dashboards" / "toan_van_oa").mkdir(parents=True)
+    hai = [_it(ket="Ung thư HR 1,48 (1,04–2,09).", action=viec), _it("ITEM-02", ket="Bùng phát RR 1,96 (1,57–2,45).", pmid="22222222")]
+    assert [y for x in DCS.soi_bang({"items": hai}, DCS.Kho(tmp_path, lay_tom_tat=bai.get))["thieu"] for y in x[3]] == con
+
+
+@pytest.mark.parametrize("goc,co", [
+    ("Death 1.2%; hazard ratio, 1.96; P=0.03.", True), ("Relative risk was 1.96 in men.", True), ("Death, 1.96 (1.22 to 3.10).", True),
+    ("Hazard ratios were 1.48, 1.20 and 1.96.", True), ("Cancer HR 1.48; dose 1.96 mg daily.", False), ("Cancer HR 1.48 (1.04-2.09); the z value 1.96.", False),
+    ("Patients took 1.96 mg daily.", False), ("Power 80%, z = 1.96.", False), ("Values 1.96, 2.4 and 3.8 g.", False),
+])
+def test_ty_so_dung_le_phai_la_ty_so_o_bai_goc(tmp_path, goc, co):
+    assert (_soi(tmp_path, _it(ket="Tử vong tăng (HR 1,96)."), goc)["thieu"] == []) is co
+
+
+@pytest.mark.parametrize("ket,goc,con", [
+    ("MD −3,13 (khoảng tin cậy Bayes 95% −4,13 đến −2,13).", "MD -3.13 (95% CrI -4.13 to -2.13).", 0),
+    ("MD −3,13 (khoảng tin cậy Bayes 95% −4,14 đến −2,13).", "MD -3.13 (95% CrI -4.13 to -2.13).", 1),
+])
+def test_nhan_khoang_tin_cay_khong_phai_con_so_cua_ket_qua(tmp_path, ket, goc, con):
+    assert len(_soi(tmp_path, _it(ket=ket), goc)["thieu"]) == con
+
+
 def test_khong_ghep_so_cua_hai_muc_thanh_mot_cum():
     vt = DCS._noi([DCS._so_viet("Tử vong 0,72"), [], DCS._so_viet("(0,60–0,87)")])
     assert [x[1] for x in vt] == [0.72, 0.6, 0.87] and not DCS.co_cum(DCS.cum_so("HR 0,72 (0,60–0,87)")[0], vt)
@@ -501,6 +533,33 @@ def test_lenh_moi_o_khong_do_duoc_thi_noi_khong_do_duoc(tmp_path, monkeypatch, c
 def test_bo_nam_goi_phep_soi_moi_o():
     van = (TOOLS / "xuat_goi_cap_nhat.py").read_text(encoding="utf-8")
     assert re.search(r'^        rc, out = run\(\[py, str\(DCCS\), "--moi-o", str\(dash\)\]', van, re.M)
+
+
+@pytest.mark.parametrize("goc,co", [
+    ("odds ratios ranged from 1.37 to 2.13 across drugs", True),
+    ("odds ratios 1.37, 1.55 and 2.13 across drugs", False),                                 # hai đầu khoảng phải liền nhau
+    ("odds ratios ranged from 1.37 to 2.31 across drugs", False),
+])
+def test_khoang_khong_co_uoc_luong(goc, co):
+    cum = DCS.cum_so("nguy cơ tăng ở 21 thuốc (OR 1,37 đến 2,13)")[0]
+    assert DCS.co_cum(cum, DCS._vi_tri(DCS.chuan_goc(goc))) is co
+
+
+# PubMed có khi chỉ giữ tên bài và tác giả trong khi nhà xuất bản vẫn công bố tóm tắt (đo 25/12/2026: PMID 42303374)
+BAN_GHI = "1. Tap Chi. 2026;31(6):396-406. doi:\n10.9999/tc-2025-1.\n\nMot ten bai.\n\nA B(1), C D(2).\n\nAuthor information:\n(1)" + "Khoa Duoc. " * 60
+CO_TOM_TAT = BAN_GHI + "\n\nBACKGROUND: " + "a long abstract sentence. " * 20
+
+
+def test_pubmed_khong_co_tom_tat_thi_doc_cua_nha_xuat_ban(tmp_path):
+    assert DCS.doi_khi_thieu_tom_tat(BAN_GHI) == "10.9999/tc-2025-1"
+    assert DCS.doi_khi_thieu_tom_tat(CO_TOM_TAT) == "" == DCS.doi_khi_thieu_tom_tat(None) == DCS.doi_khi_thieu_tom_tat("chỉ có tên bài")
+    nhieu = BAN_GHI + "\n\n" + ", ".join("Ten Tac Gia(%d)" % i for i in range(40))                  # danh sách tác giả dài không phải tóm tắt
+    assert DCS.doi_khi_thieu_tom_tat(nhieu) == "10.9999/tc-2025-1"
+    for ban, doi in ((BAN_GHI, ["10.9999/tc-2025-1"]), (CO_TOM_TAT, [])):
+        hoi = []
+        kho = DCS.Kho(tmp_path, lay_tom_tat=lambda pm, ban=ban: ban, lay_nxb=lambda d: hoi.append(d) or "Risk ratio 1.75 (95% CI 1.40 to 2.19) in the pooled analysis.")
+        con, doc = DCS.doi_chieu("RR 1,75 (1,40–2,19)", {"pmid": "42303374"}, kho)
+        assert (hoi, bool(con)) == (doi, not doi) and any("nhà xuất bản" in x for x in doc) is bool(doi)
 
 
 def test_khong_gia_dang_trinh_duyet():
