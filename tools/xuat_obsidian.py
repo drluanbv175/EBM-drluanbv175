@@ -3910,6 +3910,32 @@ def _doc_gio(s) -> dt.datetime | None:
         return None
 
 
+def ban_onedrive_doi_ten(vault: Path, rel: str, la_ban_he, da_dung: set[str]) -> str:
+    """Tệp hệ VẮNG trên đĩa: trả đường dẫn bản «<tên tệp> (2026-12-25 16:16:33 +0000)» nằm ngay cạnh nếu nội dung của nó đúng là bản hệ
+    ghi lần cuối (`la_ban_he(băm)`); không có ⇒ "". Đó là bằng chứng OneDrive đổi tên tệp vừa ghi, không phải bác sĩ dời hay xoá.
+
+    Ca thật 25/12/2026 23:16: hai trang vấn đề (sốt xuất huyết Dengue, sỏi thận–niệu quản) biến mất khỏi vault theo cách này; đuôi tệp không
+    còn là `.md` nên Obsidian cũng không hiện. Mỗi bản đổi tên chỉ dùng làm bằng chứng MỘT lần (`da_dung`): bác sĩ xoá trang sau khi nó
+    được tạo lại thì hệ tôn trọng. Chỉ ĐỌC bản đổi tên, không xoá, không đổi tên nó."""
+    if MC is None:
+        return ""
+    cha, ten = _trong_vault(vault, rel).parent, unicodedata.normalize("NFC", Path(rel).name)
+    try:
+        ds = sorted(os.listdir(cha))
+    except OSError:
+        return ""
+    for t in ds:
+        if not any(g == ten and kieu == "thoi_diem" for g, kieu in MC._goc_cua(unicodedata.normalize("NFC", t), [])):
+            continue
+        rel_t = unicodedata.normalize("NFC", (Path(rel).parent / t).as_posix())
+        try:
+            if rel_t not in da_dung and la_ban_he(sha16((cha / t).read_bytes())):
+                return rel_t
+        except OSError:
+            continue
+    return ""
+
+
 def ghi_ban_sao(vault: Path, ban_moi: dict[str, str], manifest_cu: dict, ap_dung: bool, cho_phep_giam: bool,
                 dau_thoi_gian: str, tao_lai_vang: bool = False, hom_nay: dt.date | None = None,
                 bay_gio: dt.datetime | None = None, tranh_nham_ten: bool | None = None) -> dict:
@@ -3918,7 +3944,8 @@ def ghi_ban_sao(vault: Path, ban_moi: dict[str, str], manifest_cu: dict, ap_dung
     Tệp VẮNG (21/12/2026): có trong manifest (hệ đã ghi) mà nay không còn trên đĩa ⇒ bác sĩ hoặc OneDrive đã dời/xoá. KHÔNG tạo lại
     (trừ khi `tao_lai_vang`), giữ băm cũ trong manifest để hệ vẫn nhận là tệp của mình khi nó được đặt lại. Ca thật: bác sĩ dời
     «01 Chỉ mục/Sơ đồ lập luận» ra iCloud, lượt nền tạo lại cả 176 tệp trái ý bác sĩ (`audit/nhat-ky/2026-12-21-onedrive-tep-tai-che-so-do-lap-luan.md`,
-    phần nguyên nhân OneDrive đính chính ở `2026-12-23-onedrive-so-ten-tieng-viet-nham.md`).
+    phần nguyên nhân OneDrive đính chính ở `2026-12-23-onedrive-so-ten-tieng-viet-nham.md`). NGOẠI LỆ có bằng chứng (25/12/2026): chính
+    OneDrive đổi tên tệp vừa ghi (`ban_onedrive_doi_ten`) ⇒ tạo lại, ghi ở `doi_ten`.
 
     Băm KHÁC đã biết (`_bang_khac`, từ bản ghi bóng): tệp trên đĩa khớp MỘT bản ghi bất kỳ của hệ ⇒ vẫn là tệp hệ chưa sửa (không
     sao lưu `.bak` vô ích sau khi OneDrive lùi manifest). Tệp hệ VỪA XOÁ (`da_xoa`, 21/12/2026): lượt ghi thật xoá tệp mồ côi nào thì
@@ -3933,7 +3960,8 @@ def ghi_ban_sao(vault: Path, ban_moi: dict[str, str], manifest_cu: dict, ap_dung
     khac: dict = manifest_cu.get("_bang_khac") or {}
     da_xoa_cu = _doc_da_xoa(manifest_cu.get("da_xoa"), hom_nay)
     kq = {"moi": 0, "doi": 0, "giu": 0, "sua_tay_da_luu": 0, "tep_la_bo_qua": [], "xoa": 0, "xoa_bi_chan": 0, "xoa_thu_muc": 0,
-          "loi": [], "vang": [], "tao_lai": [], "cho_thung_rac": [], "da_xoa": {}, "cho_tach": {}}
+          "loi": [], "vang": [], "tao_lai": [], "cho_thung_rac": [], "da_xoa": {}, "cho_tach": {}, "doi_ten": {}}
+    da_dung = {str(x) for x in manifest_cu.get("doi_ten_da_dung") or []}
     tep_moi: dict = {}
     if vault_dung_chung(vault) if tranh_nham_ten is None else tranh_nham_ten:
         se_tao = [r for r in ban_moi if (tao_lai_vang or (r not in tep_cu and r not in da_xoa_cu)) and not _trong_vault(vault, r).exists()]
@@ -3965,6 +3993,10 @@ def ghi_ban_sao(vault: Path, ban_moi: dict[str, str], manifest_cu: dict, ap_dung
                 if ap_dung:
                     sao_luu_sua_tay(vault, rel, dau_thoi_gian, kq["sua_tay_da_luu"])
             kq["doi"] += 1
+        elif rel in tep_cu and rel not in kq["cho_tach"] and (
+                ban_dt := ban_onedrive_doi_ten(vault, rel, lambda b, r=rel: cua_he(r, b), da_dung)):
+            kq["doi_ten"][rel] = ban_dt                  # OneDrive đổi tên tệp hệ vừa ghi ⇒ tạo lại, không coi là bác sĩ xoá
+            kq["moi"] += 1
         elif rel in tep_cu and not tao_lai_vang:
             kq["vang"].append(rel)                       # bác sĩ/OneDrive đã dời hoặc xoá: KHÔNG tạo lại cùng đường dẫn
             tep_moi[rel] = tep_cu[rel]
@@ -4018,6 +4050,7 @@ def ghi_ban_sao(vault: Path, ban_moi: dict[str, str], manifest_cu: dict, ap_dung
         if rel not in tep_moi and rel not in kq["da_xoa"]:
             kq["da_xoa"][rel] = v
     kq["tep_moi"] = tep_moi
+    kq["doi_ten_da_dung"] = sorted(x for x in da_dung | set(kq["doi_ten"].values()) if _trong_vault(vault, x).exists())
     kq["giam_manh_bi_chan"] = giam_manh and not cho_phep_giam
     return kq
 
@@ -4761,6 +4794,8 @@ def _chay_chinh(a, bay_gio: dt.datetime | None = None, ham_cong=chay_cong) -> in
                 manifest["da_xoa"] = kq["da_xoa"]            # ngày XOÁ (không phải ngày chạy) ⇒ chạy lại vẫn không đổi
             if kq["cho_tach"]:
                 manifest["cho_tach"] = kq["cho_tach"]        # giờ BẮT ĐẦU chờ, không phải giờ chạy
+            if kq["doi_ten_da_dung"]:
+                manifest["doi_ten_da_dung"] = kq["doi_ten_da_dung"]   # bản OneDrive đổi tên đã dùng làm bằng chứng tạo lại
             if kq["tep_la_bo_qua"]:
                 manifest["la"] = sorted(kq["tep_la_bo_qua"])  # cho giác quan hòm việc thấy tệp lạ (lượt nền in vào hư không)
             if NC is not None and de_tai is not None:
@@ -4958,6 +4993,9 @@ def _chay_chinh(a, bay_gio: dt.datetime | None = None, ham_cong=chay_cong) -> in
         noi("  ⏸ %d tệp hệ đã sinh nay VẮNG trong vault (bác sĩ hoặc OneDrive đã dời/xoá) — KHÔNG tự tạo lại: %s. Muốn có lại thì "
             "chạy với --tao-lai-tep-vang"
             % (len(kq["vang"]), nhom_theo_thu_muc(kq["vang"])))
+    if kq["doi_ten"]:
+        noi("  ↻ %d tệp bị OneDrive đổi tên ngay sau khi hệ ghi, đã được tạo lại đúng tên: %s (bản đổi tên vẫn nằm cạnh, không xoá)" % (
+            len(kq["doi_ten"]), ", ".join(sorted(kq["doi_ten"])[:3])))
     if kq["tao_lai"]:
         noi("  ↻ %d tệp vắng đã được TẠO LẠI theo --tao-lai-tep-vang: %s — theo dõi OneDrive vài phút" % (
             len(kq["tao_lai"]), nhom_theo_thu_muc(kq["tao_lai"])))
