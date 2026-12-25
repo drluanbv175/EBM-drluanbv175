@@ -198,3 +198,46 @@ def test_giac_quan_hom_viec(monkeypatch):
                                                    "nhom_chua_anh_xa": []}) == []
     src = (REPO / "tools" / "tu_de_xuat_viec.py").read_text(encoding="utf-8")
     assert "\n    de_xuat += giac_quan_gan_tag_endnote()\n" in src
+
+
+# ───────────────────────── (7) tag theo bộ chuyên khoa trong EndNote (25/12/2026) ─────────────────────────
+
+def test_bo_chuyen_khoa_thang_suy_tu_cau_hoi():
+    """Ca thật 25/12/2026: nhóm giãn phế quản nằm ở bộ «Hô hấp» mà luật suy trả «Nội ngoại chung»; bộ viết hoa khác tag vẫn khớp."""
+    assert G.tag_cua_nhom(247, "EBM · Ở phòng khám: giãn phế quản", {}, _ck, "Hô hấp") == ["Hô hấp"]
+    assert G.tag_cua_nhom(201, "EBM · Suy tim và đột quỵ", {}, _ck, "Thần Kinh") == ["Thần kinh"]
+    assert G.tag_cua_nhom(250, "EBM · Suy tim ở người già", {}, _ck, "Lão Khoa") == ["Lão khoa"]
+    # ánh xạ đã duyệt vẫn thắng bộ; bộ lạ (không có tag cùng tên) ⇒ luật suy; nhóm bác sĩ tự tạo ⇒ vẫn không đoán
+    assert G.tag_cua_nhom(9, "EBM · x", {"9": {"tag": ["Nội tiết"]}}, _ck, "Hô hấp") == ["Nội tiết"]
+    assert G.tag_cua_nhom(9, "EBM · Suy tim", {}, _ck, "Bộ lạ") == ["Tim mạch"]
+    assert G.tag_cua_nhom(9, "Nhóm bác sĩ tự tạo", {}, _ck, "Hô hấp") is None
+
+
+def test_nhom_con_o_goc_thi_khong_gan_truoc():
+    """Thư viện có bộ mà nhóm chủ đề chưa vào bộ ⇒ báo việc, không đòi tag chuyên khoa (thẻ đoán sai sẽ nằm lại sau khi xếp bộ)."""
+    kh = _ke_hoach(bo_nhom={8: "Hô hấp"}, tag_hien_co={2: {AD}}, ten_tag={"Tim mạch", AD})
+    assert "Tim mạch" not in kh["thieu"]
+    assert kh["nhom_ngoai_bo"] == [{"group_id": 9, "ten": "EBM · Suy tim", "so_ban_ghi": 2}]
+    assert kh["chua_phan_loai"] == []                       # vẫn thuộc nhóm ⇒ không báo trùng
+    assert G.con_viec({"nhom_ngoai_bo": kh["nhom_ngoai_bo"]})
+    assert "1 nhóm chưa vào bộ chuyên khoa" in G.tom_tat_mot_dong(dict(kh, do_duoc=True))
+    # nhóm vào bộ rồi ⇒ thẻ theo bộ, hết báo
+    kh = _ke_hoach(bo_nhom={9: "Hô hấp"}, tag_hien_co={2: {AD}}, ten_tag={"Hô hấp", AD})
+    assert kh["thieu"] == {"Hô hấp": [1, 2]} and kh["nhom_ngoai_bo"] == []
+    # thư viện không có bộ nào ⇒ giữ đường suy cũ
+    assert _ke_hoach(bo_nhom={})["thieu"]["Tim mạch"] == [2]
+
+
+def test_doc_bo_nhom_tu_thu_vien():
+    kn = sqlite3.connect(":memory:")
+    assert G.doc_bo_nhom(kn) == {}                          # không có bảng misc ⇒ {} (không sập)
+    kn.executescript("create table misc (code integer, subcode integer, value blob);"
+                     "create table groups (group_id integer, spec blob, members blob);"
+                     "create table refs (id integer, year text, trash_state integer, accession_number text,"
+                     " electronic_resource_number text);")
+    kn.execute("insert into misc values (17, 1, ?)", (b"<groupset><ids><id>S1</id></ids><name>H\xc3\xb4 h\xe1\xba\xa5p</name>"
+                                                    b"<members><member>U9</member></members></groupset>",))
+    for gid, u in ((9, "U9"), (10, "U10")):
+        kn.execute("insert into groups values (?, ?, NULL)",
+                   (gid, f"<dbmsgroup><ids><id>{u}</id></ids><name>EBM · x{gid}</name><rule>TYPE;3</rule></dbmsgroup>".encode()))
+    assert G.doc_bo_nhom(kn) == {9: "Hô hấp"}
