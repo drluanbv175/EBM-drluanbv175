@@ -104,7 +104,7 @@ for _s in (sys.stdout, sys.stderr):
 
 REPO = Path(__file__).resolve().parents[1]
 
-PHIEN_BAN_KHUON = 11                      # đổi khuôn ghi chú ⇒ tăng số này để ép sinh lại toàn bộ (4: chuẩn trình bày toàn hệ trinh_bay_chuan; 5: chuẩn v1.2 không cắt đoạn trong ngoặc — 06/12/2026; 6: tên tổng hợp đọc được thay mã slug, cắt chữ ở ranh giới từ, trang chuyên khoa bố cục khoa học — 16/12/2026; 7: tín hiệu rút bài đã giải (rút và đăng lại · bác sĩ ký xem xét) tách khỏi «đã rút», hàng tình trạng rút bài từng khuyến cáo, vấn đề liên quan — 17/12/2026; 8: lớp nguồn — tên bài gốc, trích dẫn chuẩn, bản mới hơn, đính chính, thẩm định; một bài một hồ sơ; hồ sơ nguồn theo bản hiện hành; dấu «*» đơn; khoảng tin cậy đúng mức — 22/12/2026; 9: chỗ chưa chắc thành câu hỏi lâm sàng, chứng cứ mạnh đến đâu thay bảng đếm sáu khâu, thay đổi và chủ đề liên quan bằng câu chữ — 22/12/2026; 10: bảng chỉ cho dữ liệu ngắn so được theo cột, chữ đọc thành câu thì thành thẻ, cửa ra `TBO.doi_bang_qua_kho` — 23/12/2026; 11: con số của từng khuyến cáo «Áp dụng» theo sổ đã đối chiếu với bài gốc, tình trạng rà định kỳ theo sổ độ phủ — 25/12/2026)
+PHIEN_BAN_KHUON = 12                      # đổi khuôn ghi chú ⇒ tăng số này để ép sinh lại toàn bộ (4: chuẩn trình bày toàn hệ trinh_bay_chuan; 5: chuẩn v1.2 không cắt đoạn trong ngoặc — 06/12/2026; 6: tên tổng hợp đọc được thay mã slug, cắt chữ ở ranh giới từ, trang chuyên khoa bố cục khoa học — 16/12/2026; 7: tín hiệu rút bài đã giải (rút và đăng lại · bác sĩ ký xem xét) tách khỏi «đã rút», hàng tình trạng rút bài từng khuyến cáo, vấn đề liên quan — 17/12/2026; 8: lớp nguồn — tên bài gốc, trích dẫn chuẩn, bản mới hơn, đính chính, thẩm định; một bài một hồ sơ; hồ sơ nguồn theo bản hiện hành; dấu «*» đơn; khoảng tin cậy đúng mức — 22/12/2026; 9: chỗ chưa chắc thành câu hỏi lâm sàng, chứng cứ mạnh đến đâu thay bảng đếm sáu khâu, thay đổi và chủ đề liên quan bằng câu chữ — 22/12/2026; 10: bảng chỉ cho dữ liệu ngắn so được theo cột, chữ đọc thành câu thì thành thẻ, cửa ra `TBO.doi_bang_qua_kho` — 23/12/2026; 11: con số của từng khuyến cáo «Áp dụng» theo sổ đã đối chiếu với bài gốc, tình trạng rà định kỳ theo sổ độ phủ — 25/12/2026; 12: chữ hiện đúng ở cả chế độ soạn, cửa ra `TBO.cua_ra_chu` — 25/12/2026)
 TEN_MANIFEST = ".ebm-manifest.json"
 # THỨ TỰ ĐỌC của thư mục gốc (02/12/2026, bác sĩ: «Sắp xếp như vậy không khoa học»): Obsidian xếp danh sách tệp theo TÊN
 # nên chữ cái đầu quyết định thứ tự (Bằng chứng, Chỉ mục, Chủ đề… = vần a-b-c, không theo logic). Tiền tố số = thứ tự đọc,
@@ -1769,7 +1769,7 @@ def render_chu_de(cd: ChuDe, nguon_rut: NguonRut, ten_map: dict | None = None, p
         tl = [str(r) for r in (it.get("references") or []) if str(r or "").strip()]
         td = sn["trich_dan"]
         if td:
-            than.append("- *Tài liệu:* %s%s" % (esc_md(td), ("; *dashboard ghi thêm:* " + esc_md(sn["du"])) if sn["du"] else ""))
+            than.append("- *Tài liệu:* %s%s" % (esc_md(td), (" *Dashboard ghi thêm:* " + esc_md(sn["du"])) if sn["du"] else ""))
         khac = [r for r in tl if not RE_KIEM_RUT.match(r) and not (td and r == sn["ref"])]
         than.extend("- *Tài liệu:* %s" % esc_md(r) for r in dict.fromkeys(
             (NG.chuan_tai_lieu(r, lop_nguon) or r) if NG is not None else r for r in khac) if r != td)
@@ -3508,12 +3508,13 @@ def dung_ban_sao(cac_chu_de: list[ChuDe], khong: list[dict], nguon_rut: NguonRut
     # obsidian_* — qua `TBC.chuan_hoa_md` (chữ hoa nhấn mạnh ⇒ chữ thường in đậm, ngày ISO ⇒ dd/mm/yyyy), không sửa từng chuỗi. Tên trường
     # và mã của dashboard ⇒ nhãn tiếng Việt cũng ở đây, SAU mọi luật nhận diện ghi chú theo chữ gốc (`TBC.the_muc`, `lech_muc_doc`).
     # Bước cuối, khi mọi chữ hiển thị đã chốt: bảng nào còn quá khổ đọc thì thành thẻ (23/12/2026, `TBO.doi_bang_qua_kho`).
+    # Sau cùng là cửa ra CHỮ (25/12/2026, `TBO.cua_ra_chu`): thẻ màu, dấu «<», dấu câu thừa hiện đúng ở cả chế độ soạn lẫn chế độ đọc.
     # Trang đề tài, chỉ mục đề tài, việc đang chờ: mã trạng thái và mã vai của công cụ ⇒ tiếng Việt (`TBO.doc_ma`), trước khi bảng thành thẻ.
     for rel in [k for k in ra if k == DUONG_VIEC_CHO or (
             NC is not None and k.endswith(".md") and (k == NC.DUONG_CHI_MUC or k.startswith(NC.THU_MUC + "/")))]:
         ra[rel] = TBO.doc_ma(ra[rel])
     for rel in [k for k in ra if k.endswith(".md")]:
-        ra[rel] = gon_dong_trong(TBO.doi_bang_qua_kho(TBC.chuan_hoa_md(doi_may(gan_ten_lien_ket(ra[rel], ten_hien_md)))))
+        ra[rel] = gon_dong_trong(TBO.cua_ra_chu(TBO.doi_bang_qua_kho(TBC.chuan_hoa_md(doi_may(gan_ten_lien_ket(ra[rel], ten_hien_md))))))
     if TI is not None:
         ra.update(TI.tep_mau(khung_yaml))     # SAU cửa ra: `{{date:YYYY-MM-DD}}` là cú pháp của plugin «Mẫu», không phải chữ để chuẩn hoá
     return ra
@@ -4042,7 +4043,11 @@ CSS_AN_THUOC_TINH = (
     # Tên tệp hiện thành tiêu đề (inline title) lặp ngay tiêu đề «#» của ghi chú hệ sinh, và với hồ sơ nguồn là một mã số (22/12/2026)
     "/* Ẩn luôn tên tệp in lặp phía trên tiêu đề của các ghi chú đó. */\n"
     ".view-content:has(.metadata-property[data-property-key=\"%s\"]) .inline-title { display: none !important; }\n"
-    % (KHOA_GHI_CHU_HE_SINH, TEN_DOAN_CSS_AN_THUOC_TINH, KHOA_GHI_CHU_HE_SINH, KHOA_GHI_CHU_HE_SINH)) + (TK.CSS if TK is not None else "")
+    # Mã neo khối («^vd-1», «^item-02») là đích của hàng nghìn liên kết nên phải giữ trong tệp; chế độ đọc tự ẩn, chế độ soạn in ra cuối dòng
+    # (bác sĩ 25/12/2026, ảnh trang chuyên khoa: «Lỗi định dạng»; đo cùng ngày: 29.124 neo «^item-…», 265 neo «^vd-…»).
+    "/* Ẩn mã neo của liên kết (^vd-1, ^item-02) ở cuối dòng trong chế độ soạn; liên kết vẫn chạy. */\n"
+    ".view-content:has(.metadata-property[data-property-key=\"%s\"]) .cm-blockid { display: none !important; }\n"
+    % (KHOA_GHI_CHU_HE_SINH, TEN_DOAN_CSS_AN_THUOC_TINH, KHOA_GHI_CHU_HE_SINH, KHOA_GHI_CHU_HE_SINH, KHOA_GHI_CHU_HE_SINH)) + (TK.CSS if TK is not None else "")
 
 
 # Phông chữ — bác sĩ 23/12/2026: «Font chữ bị lỗi,định dạng là font Times New Roman cho tất cả». Đo phông THẬT đã vẽ trên Obsidian 1.x
@@ -4670,7 +4675,7 @@ def _chay_chinh(a, bay_gio: dt.datetime | None = None, ham_cong=chay_cong) -> in
             chu_de_vault = {Path(r).stem for r in ban_moi if r.startswith(THU_MUC_CHU_DE + "/") and r.endswith(".md")}
             for rel, van in HTD.dung_trang(htd["so"], chu_de_vault, htd["loi"],
                                            dau={"ebm_sinh_tu_dong": True, "ebm_khuon": PHIEN_BAN_KHUON}).items():
-                ban_moi[rel] = TBC.chuan_hoa_md(van)
+                ban_moi[rel] = TBO.cua_ra_chu(TBC.chuan_hoa_md(van))
         che_do_pii, loi_co_pii = QP.doc_che_do() if QP is not None else ("bao", "")
         ban_moi, ket_pii = ap_quet_pii(ban_moi, che_do_pii)     # BIÊN GHI VAULT: quét PII ngay trước khi ghi (nhóm C)
         if skt is not None and skt.get("so") is not None:

@@ -18,6 +18,7 @@ LUẬT (một chỗ, mọi bộ sinh `obsidian_*` dùng chung)
   3. Một khuyến cáo trình bày theo lớp như GRADE/MAGICapp: khuyến cáo và mức → cách làm, lợi, hại, theo dõi → căn cứ → tài liệu.
   4. CỬA RA `doi_bang_qua_kho` chạy trên MỌI ghi chú ở cuối `xuat_obsidian.dung_ban_sao`: bảng nào còn quá khổ thì tự thành thẻ, giữ nguyên
      từng chữ và từng liên kết. Bộ sinh mới viết sau này không lách được luật.
+  5. CỬA RA CHỮ `cua_ra_chu` chạy ngay sau đó (25/12/2026): thẻ màu, dấu «<», dấu câu thừa hiện đúng ở cả chế độ soạn lẫn chế độ đọc.
 
 RANH GIỚI: chỉ đổi bố cục; không thêm, bớt hay đổi chữ của dữ liệu, không chạm `decision`/`gradeLevel`. Hàm thuần, không đọc ghi tệp.
 """
@@ -26,7 +27,7 @@ from __future__ import annotations
 import math
 import re
 
-PHIEN_BAN = 1
+PHIEN_BAN = 2          # 2: cửa ra chữ `cua_ra_chu` (25/12/2026)
 
 # ───────────────────────────── đo một bảng ở khổ đọc ─────────────────────────────
 KHO_DOC = 94             # số chữ cái một dòng ở khổ đọc 700 px, cỡ chữ 16 px, Times New Roman (phông của vault, `xuat_obsidian.CSS_PHONG`)
@@ -358,3 +359,132 @@ def doi_bang_qua_kho(text: str) -> str:
 def so_bang_qua_kho(text: str) -> int:
     """Số bảng quá khổ còn lại trong một ghi chú — phép đo cho chốt kiểm."""
     return sum(1 for *_x, dau, hang in cac_bang(text) if qua_kho(dau, hang))
+
+
+# ───────────────────────────── cửa ra chữ: hiện đúng ở CẢ hai chế độ của Obsidian ─────────────────────────────
+# Bác sĩ 25/12/2026, nguyên văn (kèm ảnh dòng chữ có «^vd-1» ở cuối): «Lỗi định dạng,hãy kiểm tra những lỗi tương tự và sửa giúp tôi».
+# Bác sĩ đọc vault ở chế độ SOẠN (Live Preview). Chế độ đó vẽ khác chế độ ĐỌC ở dòng chữ thường, tức ngoài khung màu và ngoài bảng (đo trên
+# Obsidian 1.15.1, 25/12/2026):
+#   • trong `<span …>…</span>` nó coi chữ là HTML thuần: `**đậm**` hiện cả dấu sao, `\\[` hiện cả dấu gạch; `<b>`, `<i>`, `&lt;` thì hiện đúng;
+#     dấu «<» trần đứng trước con số trong thẻ làm hỏng màu của MỌI dòng phía sau;
+#   • ngoài thẻ nó không dịch `&lt;` (hiện nguyên năm ký tự) nhưng hiểu `\\<`; «<» trước con số hay khoảng trắng thì để trần vẫn đúng.
+# Đo trên vault trước khi sửa: 23.816 thẻ màu và 3.123 `&lt;` nằm ở dòng chữ thường của «04 Bằng chứng».
+_RE_SPAN = re.compile(r"(<span(?: style=\"[^\"]*\")?>)(.*?)</span>")
+_THE_CHO_PHEP = r"/?(?:span|b|i|u|em|strong|br|sub|sup|mark|small)(?=[\s/>])|!--|https?://|mailto:"
+_RE_NHO_HON_THE = re.compile(r"(?<!\\)<(?=[^\W\d_]|[/!?])(?!%s)" % _THE_CHO_PHEP, re.I)      # «<bản này>» không phải thẻ HTML
+_RE_GIU_CHU = re.compile(r"(`+[^`\n]*`+|\]\([^)\n]*\)|\[\[[^\]\n]*\]\]|https?://[^\s<>)]+|<span[^>]*>.*?</span>|<!--.*?-->|<https?://[^>]*>)")
+_RE_THUC_THE = re.compile(r"&(?:[a-zA-Z]{2,8}|#\d{1,5}|#x[0-9a-fA-F]{1,4});")
+_MA_HTML = {"&": "&amp;", "<": "&lt;", ">": "&gt;"}
+
+
+def _ma_html(c: str) -> str:
+    """Một ký tự đã thoát (`\\X`) ⇒ mã HTML: hiện đúng X ở cả hai chế độ và không còn là dấu Markdown."""
+    return _MA_HTML.get(c) or ("&#%d;" % ord(c) if c in "\\`*_[]#$|%=~" else c)
+
+
+def md_sang_html(chu: str):
+    """Chữ Markdown trong một thẻ màu ⇒ HTML nội dòng (đậm, nghiêng, ký tự thoát). Có liên kết, lệnh, hay dấu nhấn không khép ⇒ None."""
+    if re.search(r"(?<!\\)`|\[\[|\]\(|==", chu):
+        return None
+    ra, mo, i = [], [], 0
+    while i < len(chu):
+        c = chu[i]
+        if c == "\\" and i + 1 < len(chu):
+            ra.append(_ma_html(chu[i + 1]))
+            i += 2
+        elif c == "*":
+            n = len(re.match(r"\*+", chu[i:]).group())
+            if n > 3:
+                return None
+            can = {1: ["i"], 2: ["b"], 3: ["b", "i"]}[n]
+            if mo and set(can) <= set(mo):
+                for t in list(reversed(mo))[:n if n < 3 else 2]:
+                    if t not in can:
+                        return None
+                    ra.append("</%s>" % t)
+                    mo.pop()
+                    can = [x for x in can if x != t]
+                    if not can:
+                        break
+            elif set(can) & set(mo):
+                return None
+            else:
+                ra += ["<%s>" % t for t in can]
+                mo += can
+            i += n
+        elif c == "&" and _RE_THUC_THE.match(chu, i):
+            m = _RE_THUC_THE.match(chu, i)
+            ra.append(m[0])
+            i = m.end()
+        elif c == "<" and re.match(r"</?(?:b|i|br|sub|sup)\s*/?>", chu[i:]):
+            m = re.match(r"</?(?:b|i|br|sub|sup)\s*/?>", chu[i:])
+            ra.append(m[0])
+            i += m.end()
+        else:
+            ra.append(c if c == ">" else _MA_HTML.get(c, c))
+            i += 1
+    return None if mo else "".join(ra)
+
+
+def _the_mau(m) -> str:
+    """Thẻ màu ⇒ bên trong là HTML; chữ có liên kết không viết thành HTML được ⇒ bỏ thẻ màu, giữ chữ và liên kết."""
+    trong = md_sang_html(m[2])
+    return m[1] + trong + "</span>" if trong is not None else m[2]
+
+
+def _chu_ngoai_the(s: str) -> str:
+    """Chữ thường ngoài thẻ, lệnh, liên kết: dấu «<» và dấu câu."""
+    s = s.replace("&lt;", "<")
+    s = _RE_NHO_HON_THE.sub(r"\\<", s)
+    s = s.replace('\\\\"', '"')                                  # «\\"» trong chuỗi tìm kiếm: nguồn thoát hai lần
+    s = re.sub(r"\((\*{2,3})\)", lambda m: "(" + "\\*" * len(m[1]) + ")", s)      # «(**)» là ký hiệu, không phải dấu in đậm
+    s = re.sub(r"(?<![./…«(])\.\.(?=\s|$|\*|_)(?!\.)", ".", s)     # «GRADE..» ⇒ «GRADE.»; «ITEM-32..39», ««..»», «…» giữ
+    s = re.sub(r"(?<=[^\s|>*#«([\-–—+]) +(?=[;,](?:\s|$))", "", s)     # «ước lượng ;» ⇒ «ước lượng;»
+    return re.sub(r"(?<=[\wÀ-ỹ)%]) +(?=\.(?:\s|$))", "", s)
+
+
+def cua_ra_chu(text: str) -> str:
+    """CỬA RA CHỮ (25/12/2026): mọi dòng của ghi chú hiện đúng ở cả chế độ soạn lẫn chế độ đọc. Không chạm YAML, khối mã, sơ đồ, lệnh trong
+    `…`, liên kết, địa chỉ web; không thêm, bớt hay đổi chữ người đọc thấy, trừ dấu câu thừa. Luỹ đẳng."""
+    L, i, rao = text.split("\n"), 0, ""
+    if L and L[0].strip() == "---":
+        i = next((j + 1 for j in range(1, len(L)) if L[j].strip() == "---"), 0)
+    for k in range(i, len(L)):
+        d = L[k].lstrip(" >")
+        if rao or d.startswith(("```", "~~~")):
+            rao = "" if rao and d.startswith(rao) else (rao or d[:3])
+            continue
+        dong = L[k]
+        if "<span" in dong:
+            dong = _RE_SPAN.sub(_the_mau, dong)
+        phan = _RE_GIU_CHU.split(dong)
+        phan[::2] = [_chu_ngoai_the(x) if x else x for x in phan[::2]]
+        phan[1::2] = [x.replace("&lt;", "<") if x.startswith("`") else x for x in phan[1::2]]      # ô lệnh in nguyên chữ ở mọi chế độ
+        dong = "".join(phan)
+        thut = re.match(r"[ \t>]*", dong).end()                # khoảng trắng lặp giữa dòng: chế độ đọc gộp lại, chế độ soạn để hở
+        L[k] = dong[:thut] + (re.sub(r"(?<=\S) {2,}(?=\S)", " ", dong[thut:]) if "  " in dong[thut:] and "`" not in dong else dong[thut:])
+    return "\n".join(L)
+
+
+def loi_hien_chu(text: str) -> list:
+    """Chỗ còn lộ ký hiệu ở chế độ soạn, để chốt kiểm và phép đo dùng: [(loại, đoạn chữ)]. Rỗng ⇒ sạch."""
+    ra, i, rao = [], 0, ""
+    L = text.split("\n")
+    if L and L[0].strip() == "---":
+        i = next((j + 1 for j in range(1, len(L)) if L[j].strip() == "---"), 0)
+    for dong in L[i:]:
+        d = dong.lstrip(" >")
+        if rao or d.startswith(("```", "~~~")):
+            rao = "" if rao and d.startswith(rao) else (rao or d[:3])
+            continue
+        for m in _RE_SPAN.finditer(dong):
+            if re.search(r"\*|\\|\[\[|<(?!/?(?:b|i|br|sub|sup)\b)", m[2]):
+                ra.append(("dấu Markdown trong thẻ màu", m[0][:120]))
+        ra += [("mã HTML lộ ra", x[:120]) for x in _RE_GIU_CHU.split(dong)[1::2] if x.startswith("`") and "&lt;" in x]
+        for x in _RE_GIU_CHU.split(dong)[::2]:
+            for ten, mau in (("mã HTML lộ ra", r"&lt;"), ("dấu «<» bị hiểu là thẻ", _RE_NHO_HON_THE.pattern),
+                             ("hai dấu chấm liền", r"(?<![./…«(])\.\.(?=\s|$|\*|_)(?!\.)"), ("ngoặc rỗng", r"(?<![\w\]])\(\s*\)")):
+                m = re.search(mau, x, re.I)
+                if m:
+                    ra.append((ten, x[max(0, m.start() - 40):m.end() + 30]))
+    return ra

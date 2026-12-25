@@ -8533,6 +8533,32 @@ def bh207_con_so_khuyen_cao_va_ra_dinh_ky():
     return True, "số chưa đối chiếu không gọi là lợi ích · so theo cụm số · số quan sát, mô hình và nguy cơ không gọi là lợi ích · không có số thì nêu cơ sở · thư mục mới ⇒ phiếu đo lại"
 
 
+def bh208_obsidian_chu_hien_o_che_do_soan():
+    """25/12 — bác sĩ, kèm ảnh trang Obsidian có «^vd-1» ở cuối dòng: «Lỗi định dạng,hãy kiểm tra những lỗi tương tự và sửa giúp tôi». Chế độ soạn
+    của Obsidian hiện cả mã neo khối, và chữ trong thẻ màu là HTML thuần nên dấu sao, dấu gạch chéo lộ ra. Đo cả vault (5.944 trang): 19.040 dấu
+    Markdown trong thẻ màu, 3.222 mã HTML lộ, 140 chỗ hai dấu chấm, 85 dấu «<» bị hiểu là thẻ, 33 cặp ngoặc rỗng. Vá: cửa ra chữ
+    `obsidian_trinh_bay.cua_ra_chu` ở điểm ghi, mã neo ẩn bằng CSS (giữ trong tệp vì liên kết trỏ tới). Kiểm HÀNH VI trên mã sống."""
+    tb = _nap(REPO / "tools/obsidian_trinh_bay.py", "_bh208_tb")
+    mau, het = '<span style="color:var(--color-red)">', "</span>"
+    goc = ("---\ny: \"**giữ**\"\n---\n**66 bài** trong EndNote. ^vd-1\n\n%s**Nên làm** nếu ngưỡng <30%s rồi hỏi..\n\nMốc (&lt;21 tuổi) `a **b**`\n\n"
+           "%sxem [[A|B]] **ngay**%s\n" % (mau, het, mau, het))
+    ra = tb.cua_ra_chu(goc)
+    if not tb.loi_hien_chu(goc) or tb.loi_hien_chu(ra):
+        return False, "phép đo không thấy lỗi có sẵn, hoặc lỗi vẫn còn sau cửa ra: %s" % tb.loi_hien_chu(ra)[:2]
+    if mau + "<b>Nên làm</b> nếu ngưỡng &lt;30" + het not in ra or "hỏi.\n" not in ra or "(\\<21 tuổi)" not in ra and "(<21 tuổi)" not in ra:
+        return False, "chữ trong thẻ màu, dấu câu hoặc dấu «<» ra trang chưa đúng: %r" % ra[-200:]
+    if not all(x in ra for x in ('---\ny: "**giữ**"\n---\n', "EndNote. ^vd-1\n", "`a **b**`", "xem [[A|B]] **ngay**")):
+        return False, "cửa ra đổi oan phần đầu YAML, mã neo, ô lệnh hoặc liên kết"
+    if tb.cua_ra_chu(ra) != ra:
+        return False, "cửa ra chữ không luỹ đẳng"
+    ma = (REPO / "tools/xuat_obsidian.py").read_text(encoding="utf-8")
+    if not re.search(r"^\s+ra\[rel\] = .*\bTBO\.cua_ra_chu\(", ma, re.M) or not re.search(r"^\s+ban_moi\[rel\] = TBO\.cua_ra_chu\(", ma, re.M):
+        return False, "xuat_obsidian không còn đưa ghi chú hoặc trang hòm thư qua cửa ra chữ"
+    if not re.search(r"^\s+'?\"?\.view-content:has\(.*\.cm-blockid \{ display: none !important; \}", ma, re.M):
+        return False, "mã neo khối không còn được ẩn ở chế độ soạn, hoặc luật ẩn không còn giới hạn ở ghi chú do hệ sinh"
+    return True, "thẻ màu dùng HTML, dấu câu sạch, mã neo ẩn mà vẫn còn trong tệp · YAML, ô lệnh, liên kết nguyên · luỹ đẳng · hai cửa ra còn nối"
+
+
 def bh177_endnote_giao_dich_treo():
     """03/11 — EndNote giữ MỘT giao dịch ghi chưa commit từ 19:00:59 ngày 02/11 tới 16:56 ngày 03/11 (~22 giờ; `sdb.nal` là
     rollback journal tên lạ). Không giác quan nào đo tuổi giao dịch; các phiên vẫn ghi tiếp vào giao dịch dở; mọi bản sao lưu
@@ -11518,6 +11544,64 @@ def bh122_chu_trinh_khong_ra_do_gia_cho_dinh_chinh_da_ky():
 
 
 
+def bh209_nen_phien_khong_bat_cho_vo_ich():
+    """25/12 — bác sĩ: «Mất thời gian cho nén phiên quá;Hãy xử lí tối ưu nhất giúp tôi». Đo 10 ngày: 1.215 lần nén, chờ 65,7 giờ.
+    Hai gốc: (1) mọi hook SessionStart khai không matcher nên chạy lại ở MỖI lần nén, trong đó bước sinh gương Cloud luôn vượt
+    hạn 60 giây (bị huỷ 756/757 lần) ⇒ mỗi lần nén chờ thêm trọn 60 giây; (2) bản tóm tắt chép lại tin cũ và luật sẵn có nên dài
+    38–48 nghìn ký tự, viết mất khoảng 195 giây.
+    Vá: lúc nén chỉ chạy ba công cụ đọc nhanh, gương Cloud sinh ở nền (`--nen`), hook PreCompact chép nguyên văn lời bác sĩ ra
+    tệp rồi đặt trần độ dài cho bản tóm tắt.
+
+    Kiểm HÀNH VI: (a) tập công cụ chạy ở nguồn `compact` theo đúng matcher của bản khai; (b) `phong_nen` trả ngay với bộ phóng
+    giả, lượt thứ hai không phóng chồng; (c) lời dặn trên nhật ký giả: có trần, tin chép nguyên văn ra tệp; nhật ký không đọc
+    được ⇒ KHÔNG nói là đã chép (nói sai ở đây là làm mất lời bác sĩ)."""
+    import json as _json
+    import os as _os
+    import re as _re
+    import tempfile
+
+    cfg = _json.loads((REPO / "sync" / "hooks-sessionstart.json").read_text(encoding="utf-8"))
+    luc_nen = [h for g in cfg.get("SessionStart") or [] for h in g.get("hooks") or []
+               if not g.get("matcher") or _re.fullmatch(str(g["matcher"]), "compact")]
+    ten = {m.group(1) for h in luc_nen for m in [_re.search(r"tools/(\w+)\.py", str(h.get("command")))] if m}
+    if ten - {"canh_dia_onedrive", "canh_mang_vpn", "canh_dung_luong_may"}:
+        return False, f"lúc nén phiên vẫn chạy {sorted(ten)} — mỗi lần nén bắt bác sĩ chờ hook chậm nhất"
+    guong = [str(h.get("command")) for g in cfg["SessionStart"] for h in g["hooks"] if "xuat_trang_thai_cloud.py" in str(h.get("command"))]
+    if any("xuat_trang_thai_cloud.py --nen" not in c for c in guong):
+        return False, "hook sinh gương Cloud chạy chặn (không có --nen) — vượt hạn 60 giây, mỗi lần mở phiên chờ trọn 60 giây"
+    mo = _json.loads((REPO / ".claude" / "settings.json").read_text(encoding="utf-8"))["hooks"].get("PreCompact") or []
+    if not any("ban_giao_nen_phien.py\" --truoc-nen" in str(h.get("command")) for g in mo for h in g.get("hooks") or []):
+        return False, ".claude/settings.json không còn hook PreCompact gọi ban_giao_nen_phien.py --truoc-nen"
+
+    bg, xc = _nap(REPO / "tools/ban_giao_nen_phien.py", "_bh209_bg"), _nap(REPO / "tools/xuat_trang_thai_cloud.py", "_bh209_xc")
+    cu = _os.environ.get("EBM_BAN_GIAO_DIR")
+    with tempfile.TemporaryDirectory() as td:
+        goc, lenh = Path(td), []
+        xc.DASH = goc
+        ket = [xc.phong_nen(lenh.append, goc / "g.khoa"), xc.phong_nen(lenh.append, goc / "g.khoa")]
+        if ket != ["da_phong", "dang_chay"] or len(lenh) != 1:
+            return False, f"phóng gương ở nền sai: {ket}, {len(lenh)} lượt"
+        nk = goc / "p.jsonl"
+        nk.write_text(_json.dumps({"type": "user", "timestamp": "2026-12-25T01:00:00Z", "origin": {"kind": "human"},
+                                   "message": {"content": "lời bác sĩ mẫu"}}, ensure_ascii=False) + "\n", encoding="utf-8")
+        try:
+            _os.environ["EBM_BAN_GIAO_DIR"] = str(goc / "bg")
+            co = bg.truoc_nen({"transcript_path": str(nk), "session_id": "s1"})
+            khong = bg.truoc_nen({"transcript_path": str(goc / "khong-co.jsonl"), "session_id": "s2"})
+        finally:
+            _os.environ.pop("EBM_BAN_GIAO_DIR", None)
+            if cu is not None:
+                _os.environ["EBM_BAN_GIAO_DIR"] = cu
+        tep = goc / "bg" / "s1" / "TIN-BAC-SI.md"
+        if not tep.exists() or "lời bác sĩ mẫu" not in tep.read_text(encoding="utf-8") or "nguyên văn 1 tin" not in co:
+            return False, "không chép nguyên văn lời bác sĩ ra tệp trước khi nén"
+        if "TỐI ĐA" not in co or "TỐI ĐA" not in khong:
+            return False, "lời dặn nén không đặt trần độ dài"
+        if "chép nguyên văn" in khong:
+            return False, "nhật ký không đọc được mà lời dặn vẫn nói đã chép tin — bản tóm tắt sẽ bỏ lời bác sĩ"
+    return True, "lúc nén chỉ chạy công cụ đọc nhanh; gương Cloud sinh ở nền; lời bác sĩ chép nguyên văn, tóm tắt có trần"
+
+
 def bh147_hook_chot_hoi_quy_doc_ket_qua_nen_khong_chay_tron():
     """02/10 (HV-01) — hook SessionStart từng chạy TRỌN bộ chốt hồi quy (`chot_hoi_quy_bai_hoc.py --im-khi-on`) với
     `timeout: 30`, trong khi bộ chốt cần 46–55 giây trên máy thật: hook hết hạn ở 18/19 phiên từ 24/09. Lệnh hook kết
@@ -14039,6 +14123,8 @@ BAI_HOC = [
     ("BH203", "23/12", "Ô an toàn của mục «Áp dụng»: câu theo nhãn FDA dùng chung một sổ, đủ chống chỉ định lớn; điền có kiểm (số lạ, đè ô, câu khác sổ ⇒ từ chối); "
                        "nhãn đổi hoặc hỏi nhãn hỏng thì phải nói ra", bh203_o_an_toan_theo_nhan_thuoc),
     ("BH197", "23/12", "Vault Obsidian: bảng chỉ cho dữ liệu ngắn so được theo cột; bảng nhét câu dài vào cột hẹp thì cửa ra đổi thành thẻ, không rơi chữ, không gãy liên kết", bh197_vault_bang_hay_the),
+    ("BH208", "25/12", "Chữ trong vault Obsidian hiện đúng ở cả chế độ soạn: trong thẻ màu dùng HTML, không dấu sao; mã neo ẩn nhưng còn trong tệp; không hai dấu chấm, "
+     "ngoặc rỗng (đo 5.944 trang: 19.040 dấu Markdown lộ trong thẻ màu)", bh208_obsidian_chu_hien_o_che_do_soan),
     ("BH198", "23/12", "Mở chữ viết tắt phải đúng nghĩa của CÂU: «XẢY RA» thành «viêm khớp dạng thấp», phân loại CGA của KDIGO thành «đánh giá lão khoa toàn diện», lặp cụm, mở dở ⇒ bộ năm dừng mã 3 trước khi sinh tệp (đo 190 bảng 23/12: 0 báo nhầm)", bh198_mo_viet_tat_dung_nghia),
     ("BH199", "23/12", "Ba tác vụ chứng cứ (tuần, tháng, rút bài) theo MỘT chuẩn và phủ HẾT: tuần có bước ba nơi như tháng, lượt quét để lại bản tuần trước khi con trỏ tiến, chủ đề chưa quét đi đầu kể cả khi không có thư mục EndNote, sổ từng vấn đề không đọc ⚪ thành đủ", bh199_nhip_chung_cu_thong_nhat_va_phu_het),
     ("BH207", "25/12", "Con số của khuyến cáo phải có nguyên văn trong bài gốc mới được gọi là lợi ích, nguy cơ không gọi là lợi ích, không có số thì nêu cơ sở áp dụng "
@@ -14085,6 +14171,8 @@ BAI_HOC = [
     ("BH122", "27/09", "Chu trình chứng cứ không kéo 🔴 «rút bỏ hẳn» cho ca đính-chính-bị-rút bác sĩ đã ký", bh122_chu_trinh_khong_ra_do_gia_cho_dinh_chinh_da_ky),
     ("BH150", "02/10", "Làn trình duyệt có người: FDA 401 là mã chặn bot; máy mở trang, bác sĩ tự xác nhận, máy ghi bằng chứng; lô không dừng vì chặn bot; Scopus/WoS/DynaMed chỉ thành ứng viên khi xác minh được", bh150_lan_trinh_duyet_co_nguoi_chan_bot_va_tai_khoan_bac_si),
     ("BH123", "27/09", "Sổ xác minh nhận bằng chứng trình duyệt thật cho miền chặn kiểm tự động, đúng như cổng", bh123_so_xac_minh_nhan_bang_chung_trinh_duyet_nhu_cong),
+    ("BH209", "25/12", "Nén phiên không bắt bác sĩ chờ vô ích: lúc nén chỉ chạy công cụ đọc nhanh, gương Cloud sinh ở nền, lời bác sĩ chép nguyên văn ra tệp "
+     "và bản tóm tắt có trần độ dài (đo 10 ngày: 1.215 lần nén, chờ 65,7 giờ, 12,6 giờ trong đó chờ một hook luôn bị huỷ)", bh209_nen_phien_khong_bat_cho_vo_ich),
     ("BH147", "02/10", "Hook chốt hồi quy ĐỌC kết quả chạy nền (chot_hoi_quy_nen.py), không chạy trọn bộ chốt 46–55 s dưới timeout 30 s; chưa đo/cũ/lỗi ⇒ 🟡 CHƯA ĐO ĐƯỢC, chỉ xanh THẬT còn mới mới im lặng", bh147_hook_chot_hoi_quy_doc_ket_qua_nen_khong_chay_tron),
     ("BH124", "27/09", "Không email cá nhân viết cứng trong mã repo công khai — email liên hệ API lấy từ cấu hình", bh124_khong_email_ca_nhan_viet_cung_trong_ma),
     ("BH125", "27/09", "Dự phòng tính phí của vòng quét tuần XOAY VÒNG (tối đa 2 chủ đề/TUẦN — 29/09) và không trình lại bài đã trình", bh125_du_phong_xoay_vong_va_khong_trinh_lai),
