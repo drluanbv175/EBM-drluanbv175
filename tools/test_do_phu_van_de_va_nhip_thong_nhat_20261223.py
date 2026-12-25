@@ -195,7 +195,7 @@ def test_quet_bu_di_dau_ke_ca_chu_de_ngoai_endnote():
           "chua_quet": ["Lao", "Zona"]}
     ke = CN.ke_hoach_quet(pt, 8)
     assert [x["watchlist"] for x in ke] == ["Lao", "Zona", "Gút"]  # Lao một lần dù có cả thư mục
-    assert ke[1]["lenh"][2:] == ["--topic", "Zona", "--online"]
+    assert ke[1]["lenh"][2:] == ["--topic", "Zona", "--online", "--khong-endnote"]
     assert len(CN.ke_hoach_quet({**pt, "chua_quet": [str(i) for i in range(99)]}, 99)) == CN.TRAN_QUET
     assert [x["watchlist"] for x in CN.ke_hoach_quet({**pt, "chua_quet": None}, 8)] == ["Gút", "Lao"]
 
