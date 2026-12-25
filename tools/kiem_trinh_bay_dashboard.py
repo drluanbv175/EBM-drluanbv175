@@ -22,8 +22,10 @@ HAI MỨC, đo trên mọi bảng hiện hành trước khi đặt mức:
     C9 câu trên 1.000 người (số ca thô) nói «không khác» trong khi hiệu số của bài nói có khác
     C10 mục «Áp dụng» có con số mà câu số liệu chưa đọc duyệt, hoặc chưa đối chiếu với bài gốc (bác sĩ 25/12/2026: chứng cứ phải «được trình bày
         đúng chuẩn từng câu từng chữ và từng con số»); vault chỉ gọi con số là lợi ích sau hai bước ấy
+    C11 tài liệu tham khảo viết dở: mở đầu bằng dấu chấm (thiếu tên tác giả), «2026;.» (thiếu tập, trang), «16():» hoặc «doi: .» (ô trống)
+        — đo 25/12/2026: 44 tài liệu ở 33 bảng hiện hành
 
-KHÔNG đọc: danh mục tài liệu tham khảo, chiến lược tìm, nhật ký biên soạn (giữ nguyên văn). Nhật ký lượt tìm ở thẻ «Chuẩn & chất lượng»
+KHÔNG đọc: chữ trong danh mục tài liệu tham khảo (chỉ soát chỗ viết dở, C11), chiến lược tìm, nhật ký biên soạn (giữ nguyên văn). Nhật ký lượt tìm ở thẻ «Chuẩn & chất lượng»
 (`currency`, `sourceVerification`, `gates`, `appraisal`) là hồ sơ truy vết ⇒ chỉ soát T1–T3, không soát chữ nội bộ. KHÔNG đổi chữ nào, KHÔNG phán đúng sai y khoa.
 Mã thoát: 0 đạt · 1 chỉ có cảnh báo · 3 có lỗi · 2 KHÔNG ĐO ĐƯỢC. Cần bác sĩ kiểm chứng.
 """
@@ -66,6 +68,8 @@ RE_MAY = re.compile(
 RE_CHUA_DOC = re.compile(r"(?i)chưa đọc (?:được )?toàn văn|chỉ (?:mới )?đọc (?:được )?tóm tắt|chờ toàn văn|chưa có toàn văn")
 RE_CHEP_KET_QUA = re.compile(r"\s*(?:Kết cục|Giảm \d|HR\b|RR\b|OR\b|SMD\b|Tỷ lệ|Tử vong|So với|Nhóm (?:can thiệp|chứng|điều trị|giả dược)\b)")
 RE_MUC = re.compile(r"\bITEM-(\d+)")
+# Tài liệu tham khảo ghép từ bản ghi thiếu ô: chỗ trống của ô lộ ra thành dấu câu đứng trơ.
+RE_THAM_KHAO_DO = re.compile(r"^\s*[.,;]\s|\b\d{4};\s*\.|\(\s*\)|\bdoi:\s*\.(?:\s|$)", re.I)
 # Câu đang nói tới mục của một bảng KHÁC (đứng trước mã mục), hoặc nói rõ mục đó không còn trong bảng (quanh mã mục).
 RE_BANG_KHAC = re.compile(r"(?i:\b(?:gói|dashboard)\s+(?!này))|\b[Bb]ảng (?:đó|«|[A-ZĐ])|\b[A-Z]\w*(?:_[A-Z]|[a-z][A-Z])\w*")
 
@@ -268,6 +272,10 @@ def kiem(data: dict, *, co_toan_van: Callable[[str], bool] | None = None, so_con
             cb.append(("C9", ma, "effectText", t))
         if it.get("decision") == "apply" and not str(it.get("safety") or "").strip():
             cb.append(("C6", ma, "safety", td[:80]))
+        for _, s in di(it.get("references") or []):
+            m = RE_THAM_KHAO_DO.search(s)
+            if m:
+                cb.append(("C11", ma, "references", doan(s, *m.span())))
         pmid = str(it.get("pmid") or "").strip()
         if co_toan_van and re.fullmatch(r"\d{1,9}", pmid):
             for o in O_MUC:
@@ -302,6 +310,7 @@ CACH_SUA = {
     "C9": "câu trên 1.000 người tính từ số ca thô trái với hiệu số của bài: dùng số đã hiệu chỉnh của bài, hoặc nói rõ đây là số thô",
     "C7": "để `strong` hoặc `conditional`, phần giải thích chuyển vào `recommendation`",
     "C8": "dịch sang tiếng Việt, giữ đúng chiều, độ mạnh, mức và số; ghi «dịch từ nguyên văn», câu gốc để ở `references`",
+    "C11": "tra lại PubMed rồi điền tác giả hoặc tên tổ chức, tập, số, trang; bài chưa ra bản in ghi «Epub ahead of print»; bài không có DOI thì bỏ «doi:»",
     "C10": "`python3 tools/con_so_khuyen_cao.py --cho-doc --bang <bảng>` rồi `--ghi`, sau đó `python3 tools/doi_chieu_con_so.py --chay --bang <bảng> --ghi`",
 }
 

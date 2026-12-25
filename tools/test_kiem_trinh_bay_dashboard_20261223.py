@@ -326,3 +326,25 @@ def test_c10_dong_lenh_doc_so_canh_bang(tmp_path, capsys):
     assert K.main([str(tep)]) == 1
     chu = capsys.readouterr().out
     assert "C10 · 1 chỗ" in chu and "doi_chieu_con_so.py --chay" in chu, "chỉ cảnh báo: mã 1, không phải mã 3"
+
+
+# ── C11 (25/12/2026): tài liệu tham khảo viết dở ──────────────────────────────────────────────────
+@pytest.mark.parametrize("chu", [
+    ". Tetanus vaccines: WHO position paper – February 2017. Wkly Epidemiol Rec. 2017;92(6):53-76. PMID 28185446.",
+    "Chen Y, Shi H, et al. Hearing Intervention. JAMA Neurol. 2026;. doi:10.1001/jamaneurol.2026.3395. PMID 42804222.",
+    "Fu Q, Yu H, et al. Effect of eradication. Front Microbiol. 2025;16():1530549. doi:10.3389/fmicb.2025.1530549.",
+    "Gauer RL, Whitaker DJ. Thrombocytopenia. Am Fam Physician. 2022;106(3):288-298. doi: . PMID: 36126009.",
+])
+def test_c11_tham_khao_viet_do_phai_bat(chu):
+    assert "C11" in _ma(K.kiem(_bang(_muc(references=[chu]))), "canh_bao")
+    assert "C11" in _ma(K.kiem(_bang(_muc(references=chu))), "canh_bao"), "ô viết thành một chuỗi cũng phải soát"
+
+
+@pytest.mark.parametrize("chu", [
+    "World Health Organization. Tetanus vaccines: WHO position paper. Wkly Epidemiol Rec. 2017;92(6):53-76. PMID 28185446.",
+    "Chen Y, et al. Hearing Intervention. JAMA Neurol. 2026;83(11):1076-1085. doi:10.1001/jamaneurol.2026.3395.",
+    "Leiva O, et al. Impact of Interferon. Eur J Haematol. 2026. Epub ahead of print. doi:10.1111/ejh.70383. PMID 43116826.",
+    "Fu Q, et al. Effect of eradication (H. pylori). Front Microbiol. 2025;16:1530549. doi:10.3389/fmicb.2025.1530549.",
+])
+def test_c11_tham_khao_du_thi_im(chu):
+    assert "C11" not in _ma(K.kiem(_bang(_muc(references=[chu]))), "canh_bao")
