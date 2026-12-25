@@ -7,7 +7,7 @@ trong Endnote». Trước đó lượt tháng chỉ có số GỘP: `doi_chieu_b
 bộ quét đi theo watchlist. Không phép đo nào trả lời được câu «vấn đề X đã được rà trong tháng này chưa, và có đủ ở ba nơi chưa»; vấn đề
 nằm ngoài watchlist hay ngoài EndNote rơi khỏi cả ba con số mà không ai thấy.
 
-Đo gì. Với mỗi dashboard HIỆN HÀNH, tám trục:
+Đo gì. Với mỗi dashboard HIỆN HÀNH, chín trục:
   giam_sat   có mục watchlist đang bật canh vấn đề này
   quet       mục đó có lượt quét ĐẠT trong cửa sổ `CUA_SO_UNG_VIEN_NGAY` ngày (hằng của phiếu tháng, không khai lại số)
   obsidian   vault dựng từ ĐÚNG bản này (cùng băm)
@@ -16,6 +16,10 @@ nằm ngoài watchlist hay ngoài EndNote rơi khỏi cả ba con số mà khôn
   ban_viet   mọi nguồn «Áp dụng» đạt luật ★ (tin cậy cao, bản hiện hành) có bản tiếng Việt chi tiết cạnh PDF ấy
   chuan      cổng liêm chính đạt trên đúng bản này, và chữ trong bảng không có lỗi trình bày
   phai_sinh  bản đọc và Word không cũ hơn nội dung
+  hinh_anh   vấn đề có hình ảnh thật đi kèm: nối tới mục hình ảnh còn sống, tệp đúng băm, bài nguồn ảnh không bị rút
+Trục `hinh_anh` theo lời bác sĩ 25/12/2026: «hãy hợp nhất và các vấn đề của tôi trong hệ thống chứng cứ,Endnote và Obsidian;Và việc hợp nhất sẽ được xây dựng đồng bộ
+vào hệ thống,vào tác vụ cập nhật định kỳ», «Chứng cứ hình ảnh nên phải luôn có hình ảnh kết hợp đi kèm một cách chi tiết». Bảng nối ở `sync/hinh-anh-theo-van-de.json`;
+vấn đề mà hình ảnh không giúp quyết định gì thì khai ở khoá `khong_can` kèm lý do, chưa khai thì tính là thiếu.
 Hai trục `toan_van`, `ban_viet` theo lời bác sĩ 24/12/2026: «Với các chứng cứ áp dụng cho thực hành lâm sàng với độ tin cậy cao nhất và mới nhất phải đảm bảo toàn
 văn (PDF và bản dịch tiếng Việt) và luôn phải đảm bảo sự đồng bộ». Nguồn không có PMID (trang cơ quan, nhãn thuốc) không nằm trong ảnh chụp nên không đếm ở hai trục này.
 Thêm hai chiều ngược: thư mục EndNote có bài thật mà hệ chưa có vấn đề tương ứng, và vấn đề có trong Obsidian mà hệ không còn bản nào.
@@ -61,10 +65,11 @@ TEN_BANG = "SO-DO-PHU-VAN-DE.md"
 HAN_ANH_CHUP_GIO = 24          # ảnh chụp ba nơi cũ hơn ⇒ trục EndNote là «không đo được», không dùng số cũ
 TRAN_IN = 8                    # số vấn đề in ra cho mỗi trục; bảng .md ghi đủ
 
-TRUC = ("giam_sat", "quet", "obsidian", "endnote", "toan_van", "ban_viet", "chuan", "phai_sinh")
+TRUC = ("giam_sat", "quet", "obsidian", "endnote", "toan_van", "ban_viet", "chuan", "phai_sinh", "hinh_anh")
 NHAN_TRUC = {"giam_sat": "có giám sát", "quet": "đã quét trong hạn", "obsidian": "Obsidian đúng bản", "endnote": "nguồn có trong EndNote",
              "toan_van": "nguồn «Áp dụng» có PDF toàn văn", "ban_viet": "nguồn «Áp dụng» tin cậy cao có bản tiếng Việt",
-             "chuan": "đạt chuẩn", "phai_sinh": "bản đọc và Word còn mới"}
+             "chuan": "đạt chuẩn", "phai_sinh": "bản đọc và Word còn mới",
+             "hinh_anh": "có hình ảnh đã kiểm nguồn"}
 VIEC = {
     "giam_sat": "bác sĩ duyệt đề xuất giám sát: python3 tools/ap_dung_de_xuat_watchlist.py (chạy khô trước)",
     "quet": "lượt tháng quét bù ở bước 6; quá 8 chủ đề thì quét lại cả danh sách",
@@ -74,6 +79,7 @@ VIEC = {
     "ban_viet": "phiên có người, từng bài: python3 tools/tom_tat_chung_cu_word.py hang-cho",
     "chuan": "sửa tại dashboard rồi chạy lại cổng: python3 tools/kiem_trinh_bay_dashboard.py EBM-Dashboards/<tệp>",
     "phai_sinh": "python3 tools/xuat_goi_cap_nhat.py EBM-Dashboards/<tệp> --online",
+    "hinh_anh": "phiên có người: thêm ảnh thật có giấy phép mở vào bảng hình ảnh, rồi nối ở sync/hinh-anh-theo-van-de.json",
 }
 
 
@@ -183,6 +189,33 @@ def truc_chuan(ten_tep: str, sha: str, sha_cong: str, manifest: dict | None, tri
     return _truc("du", canh_bao=canh)
 
 
+def truc_hinh_anh(goc: str, noi: dict | None, khong_can: dict, kho: dict, anh: dict | None, da_rut: set[str] | None, ly_do_khong_do: str = "") -> dict:
+    """Hình ảnh của MỘT vấn đề. `kho` = {bảng: {mã mục: [tệp ảnh]}} của các bản hiện hành; `anh` = {tệp: {"loi": "" hoặc lý do, "pmid": …}} sau khi
+    đối chiếu băm với sổ (None = không đọc được sổ); `da_rut` = PMID đã bị rút theo sổ xác minh (None = không đọc được). Bảng hình ảnh tự có ảnh
+    của mình; vấn đề khác lấy ảnh qua bảng nối."""
+    if noi is None:
+        return _truc("khong_do", ly_do_khong_do or "không đọc được bảng nối hình ảnh")
+    cho = [(goc, ma) for ma in kho.get(goc) or {}] + [x for x in noi.get(goc) or ()]
+    if not cho:
+        return (_truc("khong_ap", khong_can[goc]) if goc in khong_can else
+                _truc("thieu", "chưa có hình ảnh nào, cũng chưa ghi vì sao không cần"))
+    gay = ["%s#%s" % (b, ma) for b, ma in cho if not (kho.get(b) or {}).get(ma)]
+    tep = sorted({t for b, ma in cho for t in (kho.get(b) or {}).get(ma) or []})
+    if gay:
+        return _truc("thieu", "%d chỗ nối tới mục hình ảnh không còn hoặc chưa có ảnh: %s" % (len(gay), ", ".join(gay[:3])), gay=gay, so_anh=len(tep))
+    if anh is None:
+        return _truc("khong_do", "không đọc được sổ hình ảnh", so_anh=len(tep))
+    rut = [t for t in tep if str((anh.get(t) or {}).get("pmid") or "") in (da_rut or set())]
+    if rut:
+        return _truc("thieu", "bài nguồn của %d ảnh đã bị rút, phải gỡ ảnh: %s" % (len(rut), ", ".join(rut[:3])), rut=rut, so_anh=len(tep))
+    hong = ["%s (%s)" % (t, (anh.get(t) or {}).get("loi", "chưa có trong sổ")) for t in tep if (anh.get(t) or {"loi": "chưa có trong sổ"})["loi"]]
+    if hong:
+        return _truc("thieu", "%d ảnh không còn đúng hồ sơ: %s" % (len(hong), ", ".join(hong[:3])), hong=hong, so_anh=len(tep))
+    if da_rut is None:
+        return _truc("khong_do", "không đọc được sổ rút bài nên chưa biết nguồn ảnh còn đứng vững không", so_anh=len(tep))
+    return _truc("du", so_anh=len(tep))
+
+
 def tong_hop(van_de: list[dict]) -> dict:
     """Đếm theo trục. «đủ» của MỘT vấn đề đòi mọi trục đủ hoặc không áp; còn trục không đo được ⇒ vấn đề đó chưa được gọi là đủ."""
     dem = {t: {k: sum(1 for v in van_de if v["truc"][t]["tt"] == k) for k in ("du", "thieu", "khong_do", "khong_ap")} for t in TRUC}
@@ -263,6 +296,40 @@ def ra_dinh_ky(goc: Path, CN) -> dict:
     return {"do_duoc": chua is not None, "ly_do": "" if chua is not None else "không đọc được ảnh chụp cây thư mục EndNote", "phieu": cu[0].name,
             "sinh_luc": d.get("sinh_luc"), "so_thu_muc": len(tm), "chua_vao": chua or [],
             "cho_quet": sorted({str(c.get("watchlist")) for t in tm for c in t.get("cho_quet") or [] if isinstance(c, dict)})}
+
+
+def du_lieu_hinh_anh(goc: Path, X, da_doc: dict) -> dict:
+    """Đọc một lần cho cả sổ: bảng nối (repo), ảnh từng mục của bản hiện hành, hồ sơ và băm từng tệp ảnh đang dùng, PMID nguồn ảnh đã bị rút."""
+    HA = _nap("obsidian_hinh_anh", "obsidian_hinh_anh.py")
+    ra: dict = {"noi": None, "khong_can": {}, "kho": {}, "anh": None, "da_rut": None, "ly_do": ""}
+    for ten, (_sha, d, _loi) in da_doc.items():
+        muc = {str(i["id"]): [str(a["file"]) for a in i["images"] if isinstance(a, dict) and a.get("file")]
+               for i in (d or {}).get("items") or [] if isinstance(i, dict) and i.get("id") and isinstance(i.get("images"), list) and i["images"]}
+        if muc:
+            ra["kho"][HA.goc_slug(X.slug_chu_de(ten))] = muc
+    try:
+        chu = (REPO / "sync" / HA.TEN_TEP_NOI).read_text(encoding="utf-8")
+        ra["noi"], ra["khong_can"] = HA.doc_noi(chu), HA.doc_khong_can(chu)
+    except (OSError, ValueError, AttributeError, TypeError) as e:
+        ra["ly_do"] = "không đọc được sync/%s: %s" % (HA.TEN_TEP_NOI, str(e)[:120])
+    dash = goc / "EBM-Dashboards"
+    so = HA.doc_so_anh(dash)
+    if so is not None:
+        ra["anh"] = {}
+        for t in {t for m in ra["kho"].values() for ds in m.values() for t in ds}:
+            h = so.get(t) if isinstance(so.get(t), dict) else {}
+            try:
+                loi = "" if h.get("sha256") and HA.sha256_tep(dash / HA.THU_MUC_GOC / t) == h["sha256"] else "khác băm đã ghi" if h else "chưa có trong sổ"
+            except OSError:
+                loi = "mất tệp"
+            ra["anh"][t] = {"loi": loi, "pmid": str(h.get("pmid") or "")}
+    try:
+        SX = _nap("_sxm_sdp", "so_xac_minh_nguon.py")
+        muc = json.loads((dash / SX.SO.name).read_text(encoding="utf-8"))["muc"]
+        ra["da_rut"] = {k.split(":", 1)[1] for k, bg in muc.items() if k.startswith("pmid:") and SX._la_duong_tinh(bg)}
+    except (OSError, ValueError, KeyError, AttributeError, TypeError):
+        pass
+    return ra
 
 
 def con_so_khuyen_cao(goc: Path, X, da_doc: dict) -> dict:
@@ -391,6 +458,8 @@ def lap_so(goc: Path, bay_gio: dt.datetime, anh: dict | None) -> dict | None:
     tach_ten = _nap("_dkcd_sdp", "dang_ky_chu_de.py").tach_ten
 
     theo_bang = ap_dung_theo_bang(anh, co is not None)
+    ha = du_lieu_hinh_anh(goc, X, da_doc)
+    goc_slug = _nap("obsidian_hinh_anh", "obsidian_hinh_anh.py").goc_slug
     van_de, bo = [], []
     for khoa, m in sorted(ban.items()):
         tep = Path(m["tep"])
@@ -416,7 +485,9 @@ def lap_so(goc: Path, bay_gio: dt.datetime, anh: dict | None) -> dict | None:
                                 "endnote": truc_endnote(nguon_cua(X, data["items"]), co, bo_qua, ly_do_en),
                                 "toan_van": truc_toan_van(None if theo_bang is None else theo_bang.get(tep.name, []), ly_do_en),
                                 "ban_viet": truc_ban_viet(None if theo_bang is None else theo_bang.get(tep.name, []), ly_do_en),
-                                "chuan": truc_chuan(tep.name, sha, sha_cong, manifest, tb), "phai_sinh": ps}})
+                                "chuan": truc_chuan(tep.name, sha, sha_cong, manifest, tb), "phai_sinh": ps,
+                                "hinh_anh": truc_hinh_anh(goc_slug(X.slug_chu_de(tep.name)), ha["noi"], ha["khong_can"], ha["kho"], ha["anh"],
+                                                          ha["da_rut"], ha["ly_do"])}})
     wl = list(du_lieu.get("watchlist") or [])
     return {"phien_ban": PHIEN_BAN, "do_luc": bay_gio.isoformat(timespec="seconds"), "cua_so_ngay": CN.CUA_SO_UNG_VIEN_NGAY,
             "tong_hop": tong_hop(van_de), "van_de": van_de, "khong_tinh": bo,
@@ -430,7 +501,7 @@ def lap_so(goc: Path, bay_gio: dt.datetime, anh: dict | None) -> dict | None:
 def dong_tom_tat(so: dict) -> list[str]:
     th = so["tong_hop"]
     ra = ["TỪNG VẤN ĐỀ — đo lúc %s" % so["do_luc"].replace("T", " "),
-          "Vấn đề hiện hành: %d · đủ cả tám mặt %d · còn thiếu ít nhất một mặt %d · chỉ vướng phần không đo được %d"
+          "Vấn đề hiện hành: %d · đủ cả chín mặt %d · còn thiếu ít nhất một mặt %d · chỉ vướng phần không đo được %d"
           % (th["tong"], th["du_moi_truc"], th["co_thieu"], th["chi_khong_do"])]
     for t in TRUC:
         d = th["dem"][t]
@@ -489,8 +560,8 @@ def dong_so_sanh(cu: dict | None, moi: dict) -> list[str]:
         d0, d1 = cu["tong_hop"], moi["tong_hop"]
         chung = [t for t in TRUC if t in d0["dem"]]
         # Sổ lập trước khi thêm mặt đo thì «đủ mọi mặt» của hai lần không cùng nghĩa: không so hai con số ấy, chỉ so từng mặt có ở cả hai.
-        dau = ("đủ cả tám mặt %d → %d" % (d0["du_moi_truc"], d1["du_moi_truc"]) if len(chung) == len(TRUC)
-               else "lần trước đo %d mặt nên không so tổng (nay đủ cả tám mặt %d)" % (len(d0["dem"]), d1["du_moi_truc"]))
+        dau = ("đủ cả chín mặt %d → %d" % (d0["du_moi_truc"], d1["du_moi_truc"]) if len(chung) == len(TRUC)
+               else "lần trước đo %d mặt nên không so tổng (nay đủ cả chín mặt %d)" % (len(d0["dem"]), d1["du_moi_truc"]))
         ra = ["So với lần đo %s: %s; số vấn đề thiếu: %s" % (str(cu["do_luc"])[:16].replace("T", " "), dau,
             " · ".join("%s %d → %d" % (NHAN_TRUC[t], d0["dem"][t]["thieu"], d1["dem"][t]["thieu"]) for t in chung))]
         truoc = {v["khoa"]: v["truc"] for v in cu["van_de"]}

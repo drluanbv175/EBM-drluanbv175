@@ -8559,6 +8559,69 @@ def bh208_obsidian_chu_hien_o_che_do_soan():
     return True, "thẻ màu dùng HTML, dấu câu sạch, mã neo ẩn mà vẫn còn trong tệp · YAML, ô lệnh, liên kết nguyên · luỹ đẳng · hai cửa ra còn nối"
 
 
+def bh210_chung_cu_hinh_anh_co_anh_that():
+    """25/12 — bác sĩ: «Chứng cứ hình ảnh nên phải luôn có hình ảnh kết hợp đi kèm một cách chi tiết,các hình ảnh phải đảm bảo tính chính xác và độ sắc
+    nét tốt nhất». Đo hôm đó: 243 mục nói về siêu âm, X-quang, CT, MRI, không mục nào có hình; bài cho ảnh bị rút thì không lượt nào biết. Kiểm HÀNH VI:
+    ảnh thiếu một điều kiện không vào kho; cổng chặn dấu hiệu không ảnh, thiếu ô, ảnh bị thay; PMID nguồn ảnh đi cùng đường tra rút bài; vault không ghi
+    đè ảnh bác sĩ sửa; sổ độ phủ nêu chỗ nối gãy và bài nguồn bị rút."""
+    import struct as _st
+    import tempfile as _t
+    kho = _nap(REPO / "tools/kho_hinh_anh.py", "_bh210_kho")
+    ha = _nap(REPO / "tools/obsidian_hinh_anh.py", "_bh210_ha")
+    sd = _nap(REPO / "tools/so_do_phu_van_de.py", "_bh210_sd")
+    vd = _nap(REPO / "sync/skills/cap-nhat-chung-cu-y-khoa/tools/verify_dashboard.py", "_bh210_vd")
+    im = lambda *_: None  # noqa: E731
+    with _t.TemporaryDirectory() as tam:
+        g = Path(tam)
+        dash, vault = g / "dash", g / "vault"
+        dash.mkdir()
+        vault.mkdir()
+        (g / "a.png").write_bytes(b"\x89PNG\r\n\x1a\n" + b"\0\0\0\rIHDR" + _st.pack(">II", 1200, 800) + b"\x08\x02")
+        x = {**kho.MAU, "tep": str(g / "a.png"), "ten": "a.png", "pmid": "555"}
+        for xau in ({"giay_phep": "Elsevier"}, {"xem": {}}, {"chu_thich_goc": ""}):
+            if kho.them(dash, [{**x, **xau}], True, tra=lambda ds: {"555": "ok"}, noi=im) != 1 or (dash / kho.TEN_SO).exists():
+                return False, "ảnh thiếu điều kiện %s vẫn vào kho" % sorted(xau)
+        if kho.them(dash, [x], True, tra=lambda ds: {"555": "retracted"}, noi=im) != 1 or kho.them(dash, [x], True, tra=lambda ds: {"555": "ok"}, noi=im):
+            return False, "ảnh của bài đã rút vào được kho, hoặc ảnh đủ điều kiện bị từ chối"
+        day = {"sign": "s", "disease": "d", "reliability": "r", "differential": "f", "impact": "i", "standard": "t",
+               "context": {"symptoms": "a", "history": "b", "labs": "c", "risks": "e", "ddx": "g"}}
+        anh = [{"file": "a.png", "kind": "CT", "caption": "c", "credit": "Tran 2024, PMID 555, CC BY"}]
+
+        def cong(m):
+            loi: list = []
+            dat: list = []
+            html = "<script>const DATA = " + json.dumps({"items": [{"id": "ITEM-01", **m}]}) + ";\n/* ▲▲▲ HẾT KHỐI DATA ▲▲▲ */</script>"
+            vd.kiem_hinh_anh(html, str(dash / "b.html"), loi, [], dat)
+            return loi, dat
+        loi, dat = cong({"images": anh, "imaging": day})
+        if loi or not any("1 ảnh của 1 mục" in d for d in dat):
+            return False, "mục đủ ảnh, đủ ô mà cổng không cho qua, hoặc cổng không đọc mục nào: %s" % (loi[:1] or dat)
+        if not cong({"imaging": day})[0] or not cong({"images": anh, "imaging": {**day, "impact": ""}})[0]:
+            return False, "cổng cho qua dấu hiệu không có ảnh, hoặc thiếu ô ảnh hưởng điều trị"
+        if vd.nguon_anh_trong_muc('images:[{credit:"Tran 2024, PMID 555, CC BY"}]') != ["Tran 2024, PMID 555, CC BY"]:
+            return False, "PMID nguồn ảnh không vào đường tra rút bài"
+        if ha.chep(vault, dash, {"a.png"}, True)["moi"] != 1:
+            return False, "ảnh đúng hồ sơ không vào vault"
+        tep = vault / ha.THU_MUC / "a.png"
+        tep.write_bytes(b"bac si sua")
+        ha.chep(vault, dash, {"a.png"}, True)
+        ha.chep(vault, dash, set(), True)
+        if not tep.exists() or tep.read_bytes() != b"bac si sua":
+            return False, "vault ghi đè hoặc xoá ảnh bác sĩ đã sửa"
+        (dash / kho.THU_MUC / "a.png").write_bytes(b"bi thay")
+        if not cong({"images": anh, "imaging": day})[0]:
+            return False, "ảnh bị thay sau khi xem mà cổng không thấy"
+    noi, kc = {"V": (("H", "ITEM-01"),)}, {"H": {"ITEM-01": ["a.png"]}}
+    tot = {"a.png": {"loi": "", "pmid": "555"}}
+    if [sd.truc_hinh_anh("V", noi, {}, *b)["tt"] for b in ((kc, tot, set()), ({}, tot, set()), (kc, tot, {"555"}), (kc, None, set()))] != [
+            "du", "thieu", "thieu", "khong_do"]:
+        return False, "trục «hình ảnh» của sổ độ phủ phán sai chỗ nối gãy, bài nguồn bị rút hoặc sổ không đọc được"
+    chu = (REPO / "sync" / ha.TEN_TEP_NOI).read_text(encoding="utf-8")
+    if set(ha.doc_noi(chu)) & set(ha.doc_khong_can(chu)):
+        return False, "bảng nối tự mâu thuẫn"
+    return True, "ảnh vào kho qua một cửa · cổng chặn thiếu ảnh, thiếu ô, ảnh bị thay · nguồn ảnh được tra rút bài · vault giữ ảnh bác sĩ sửa · sổ độ phủ nêu chỗ gãy"
+
+
 def bh177_endnote_giao_dich_treo():
     """03/11 — EndNote giữ MỘT giao dịch ghi chưa commit từ 19:00:59 ngày 02/11 tới 16:56 ngày 03/11 (~22 giờ; `sdb.nal` là
     rollback journal tên lạ). Không giác quan nào đo tuổi giao dịch; các phiên vẫn ghi tiếp vào giao dịch dở; mọi bản sao lưu
@@ -14125,6 +14188,8 @@ BAI_HOC = [
     ("BH197", "23/12", "Vault Obsidian: bảng chỉ cho dữ liệu ngắn so được theo cột; bảng nhét câu dài vào cột hẹp thì cửa ra đổi thành thẻ, không rơi chữ, không gãy liên kết", bh197_vault_bang_hay_the),
     ("BH208", "25/12", "Chữ trong vault Obsidian hiện đúng ở cả chế độ soạn: trong thẻ màu dùng HTML, không dấu sao; mã neo ẩn nhưng còn trong tệp; không hai dấu chấm, "
      "ngoặc rỗng (đo 5.944 trang: 19.040 dấu Markdown lộ trong thẻ màu)", bh208_obsidian_chu_hien_o_che_do_soan),
+    ("BH210", "25/12", "Chứng cứ hình ảnh có ảnh thật đi kèm: ảnh thiếu giấy phép, chưa mở xem hay của bài bị rút không vào kho; cổng chặn dấu hiệu thiếu ảnh, thiếu ô; "
+     "nguồn ảnh được tra rút bài; Obsidian và sổ độ phủ tuần, tháng cùng nối (243 mục hình ảnh, 0 ảnh ngày 25/12)", bh210_chung_cu_hinh_anh_co_anh_that),
     ("BH198", "23/12", "Mở chữ viết tắt phải đúng nghĩa của CÂU: «XẢY RA» thành «viêm khớp dạng thấp», phân loại CGA của KDIGO thành «đánh giá lão khoa toàn diện», lặp cụm, mở dở ⇒ bộ năm dừng mã 3 trước khi sinh tệp (đo 190 bảng 23/12: 0 báo nhầm)", bh198_mo_viet_tat_dung_nghia),
     ("BH199", "23/12", "Ba tác vụ chứng cứ (tuần, tháng, rút bài) theo MỘT chuẩn và phủ HẾT: tuần có bước ba nơi như tháng, lượt quét để lại bản tuần trước khi con trỏ tiến, chủ đề chưa quét đi đầu kể cả khi không có thư mục EndNote, sổ từng vấn đề không đọc ⚪ thành đủ", bh199_nhip_chung_cu_thong_nhat_va_phu_het),
     ("BH207", "25/12", "Con số của khuyến cáo phải có nguyên văn trong bài gốc mới được gọi là lợi ích, nguy cơ không gọi là lợi ích, không có số thì nêu cơ sở áp dụng "

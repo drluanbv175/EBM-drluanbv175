@@ -1725,7 +1725,7 @@ def phan_tich_data_chat(html):
         join_string_concatenation(js_object_literal_to_json(block))))
 
 
-# ───────────────────────────── HÌNH ẢNH kèm mục (bác sĩ 25/12/2026, BH209) ─────────────────────────────
+# ───────────────────────────── HÌNH ẢNH kèm mục (bác sĩ 25/12/2026, BH210) ─────────────────────────────
 # «Chứng cứ hình ảnh phải luôn có hình ảnh kết hợp đi kèm … đảm bảo tính chính xác và độ sắc nét tốt nhất»; «Mỗi dấu hiệu hình ảnh cần làm rõ …».
 # Một ảnh y khoa gắn sai bệnh nguy hiểm hơn thiếu ảnh ⇒ ảnh chỉ được hiện khi có hồ sơ trong EBM-Dashboards/so-hinh-anh.json: tệp đúng băm, bài nguồn
 # và giấy phép mở, đủ nét, và đã được MỞ XEM đối chiếu với chú thích gốc. Khai `imaging` thì phải đủ sáu ô và đủ bối cảnh người bệnh.
@@ -3034,6 +3034,13 @@ def _da_xem_xet_thong_bao_dinh_chinh(duong_dan, record):
 
 
 _PMID_TRONG_THAM_KHAO = re.compile(r"\bPMID\s*:?\s*(\d{1,9})\b", re.I)
+_NGUON_ANH = re.compile(r"""\bcredit["']?\s*:\s*(?:"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)')""")
+
+
+def nguon_anh_trong_muc(ch):
+    """Các dòng «nguồn ảnh» (`images[].credit`) của một mục. Bài mà ta lấy ảnh cũng là nguồn đang dùng: bài ấy bị rút thì ảnh không được ở lại,
+    nên PMID ở đây đi cùng đường tra rút bài với tài liệu tham khảo, cả ở cổng này lẫn ở lượt tái kiểm hằng tháng (25/12/2026, BH210)."""
+    return [a or b for a, b in _NGUON_ANH.findall(ch or "")]
 
 
 def pmid_trong_references(html):
@@ -3050,7 +3057,7 @@ def pmid_trong_references(html):
     if not db:
         return ra
     for ch in split_items(db):
-        for r in array_field(ch, "references"):
+        for r in list(array_field(ch, "references") or []) + nguon_anh_trong_muc(ch):
             for m in _PMID_TRONG_THAM_KHAO.findall(r or ""):
                 if PMID_RE.match(m):
                     ra.add(m)

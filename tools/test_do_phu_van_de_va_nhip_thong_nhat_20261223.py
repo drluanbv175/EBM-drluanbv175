@@ -140,7 +140,7 @@ def test_khong_do_duoc_khong_bao_gio_la_du():
 def test_bao_cao_neu_ten_va_so_voi_lan_truoc():
     so = _so("thieu")
     chu = "\n".join(SD.dong_tom_tat(so) + SD.dong_so_sanh(_so("du"), so))
-    for can in ("Lao", "W01-02", "W01-03", "WebDashboard_K_20261223.html", "Heart (4 bài)", "đủ cả tám mặt 1 → 0", "vừa thiếu «nguồn có trong EndNote»",
+    for can in ("Lao", "W01-02", "W01-03", "WebDashboard_K_20261223.html", "Heart (4 bài)", "đủ cả chín mặt 1 → 0", "vừa thiếu «nguồn có trong EndNote»",
                 "265 thư mục · chưa vào phiếu 1 — Loét tá tràng (6 bài) · bản tổng hợp chờ lượt quét kế tiếp ở 2 chủ đề giám sát",
                 "cap_nhat_thang_thu_muc_endnote.py --ghi", "🟠 Con số của 5 khuyến cáo «Áp dụng»", "2 chờ đọc duyệt"):
         assert can in chu, can

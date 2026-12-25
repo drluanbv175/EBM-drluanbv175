@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Chốt: CHỨNG CỨ HÌNH ẢNH luôn có ảnh thật đi kèm, đúng nguồn, đủ khuôn dấu hiệu (BH209).
+"""Chốt: CHỨNG CỨ HÌNH ẢNH luôn có ảnh thật đi kèm, đúng nguồn, đủ khuôn dấu hiệu (BH210).
 
 VÌ SAO CÓ (bác sĩ 25/12/2026, nguyên văn):
   «Chứng cứ hình ảnh nên phải luôn có hình ảnh kết hợp đi kèm một cách chi tiết,các hình ảnh phải đảm bảo tính chính xác và độ sắc nét tốt nhất»

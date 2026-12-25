@@ -18,7 +18,7 @@ mốc lần trước đã dịch) và chỉ dựng gói ở bước 5 khi tuần
 
 CHUẨN CHUNG (bác sĩ 23/12/2026, nguyên văn: «Hãy đảm bảo việc cập nhật rà soát và bổ sung tất cả các vấn đề trong hệ thống chứng
 cứ,trong Obsidian và trong Endnote»): trước bước 0 dùng Read đọc `sync/scheduled-tasks/CHUAN-CHUNG-CHUNG-CU.md` — phạm vi «tất cả các
-vấn đề», chủ của từng việc, chín điều của một chứng cứ đạt chuẩn, số dùng chung với tác vụ tuần và rút bài. Tệp này chỉ nói
+vấn đề», chủ của từng việc, mười điều của một chứng cứ đạt chuẩn, số dùng chung với tác vụ tuần và rút bài. Tệp này chỉ nói
 thứ tự bước; lệch nhau thì báo, không tự chọn.
 
 MỤC TIÊU MỖI LƯỢT (bác sĩ 16/12/2026, nguyên văn): «Tác vụ cập nhật EBM theo tháng,hãy đảm bảo việc cập nhật sẽ rà lại toàn bộ
@@ -59,8 +59,8 @@ CÁC BƯỚC:
 1. `python3 tools/sync_safety_check.py` — 🔴 ⇒ DỪNG, báo nguyên văn.
 1b. RÀ TOÀN BỘ VẤN ĐỀ VÀ KHOẢNG TRỐNG (16/12/2026 — chặng (1) của mục tiêu lượt). Chạy lần lượt, mỗi lệnh một lần gọi Bash, giữ
    NGUYÊN VĂN đầu ra cho báo cáo 7 (e):
-   - `python3 tools/doi_chieu_ba_noi.py --ghi` — đối chiếu ba nơi rồi lập SỔ ĐỘ PHỦ TỪNG VẤN ĐỀ (23/12/2026): mỗi vấn đề một dòng, tám mặt
-     (giám sát · đã quét trong 35 ngày · Obsidian · EndNote · PDF toàn văn · bản tiếng Việt · đạt chuẩn · bản đọc và Word), kèm vấn đề chỉ có trong EndNote hoặc chỉ còn
+   - `python3 tools/doi_chieu_ba_noi.py --ghi` — đối chiếu ba nơi rồi lập SỔ ĐỘ PHỦ TỪNG VẤN ĐỀ (23/12/2026): mỗi vấn đề một dòng, chín mặt
+     (giám sát · đã quét trong 35 ngày · Obsidian · EndNote · PDF toàn văn · bản tiếng Việt · đạt chuẩn · bản đọc và Word · hình ảnh), kèm vấn đề chỉ có trong EndNote hoặc chỉ còn
      trong Obsidian. Gọi với `run_in_background: true` rồi ĐỢI. Đây là số TRƯỚC khi làm; bước 6c đo lại số SAU. Ghi lại số chủ đề «chưa có
      lượt quét đạt»: bước 5 và bước 6 dùng.
    - `python3 tools/tu_de_xuat_viec.py` — bảng «hệ còn gì để làm» toàn hệ (👤 thẩm quyền bác sĩ · 🤖 máy chạy được · 🛎 máy làm

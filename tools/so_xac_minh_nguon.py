@@ -1217,7 +1217,9 @@ def gom_nguon(files: list[Path], vd) -> dict[str, set[str]]:
             # tầng 2/3; nếu sổ không gom chúng thì `--quet` không bao giờ kiểm và cổng in mãi một cảnh
             # báo «CHƯA KIỂM» mà bác sĩ không gỡ được. Chỉ đọc references[] qua parser của cổng, không
             # quét cả tệp (ghi chú giải thích việc LOẠI một bài đã rút không phải là trích dẫn).
-            for r in (vd.array_field(ch, "references") or []):
+            # 25/12/2026 (BH210): bài nguồn của ảnh minh hoạ (`images[].credit`) cũng được tái kiểm rút bài hằng tháng như tài liệu tham khảo.
+            anh = getattr(vd, "nguon_anh_trong_muc", None)
+            for r in list(vd.array_field(ch, "references") or []) + (anh(ch) if anh else []):
                 for pm in _PMID_THAM_KHAO.findall(r or ""):
                     if vd.PMID_RE.match(pm):
                         nguon.setdefault(f"pmid:{pm}", set()).add(f.name)

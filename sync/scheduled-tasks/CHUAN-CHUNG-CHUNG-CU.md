@@ -11,7 +11,7 @@ thì dừng ở việc đó và báo, không tự chọn. Kiểm: `python3 tools
 ## 1. Phạm vi: «tất cả các vấn đề» là gì
 
 Một vấn đề được tính khi có ở ÍT NHẤT một trong ba nơi: dashboard hiện hành, vault Obsidian, thư mục EndNote có bài thật. Sổ độ phủ
-`EBM-Dashboards/derivatives/SO-DO-PHU-VAN-DE.md` ghi mỗi vấn đề một dòng với tám mặt:
+`EBM-Dashboards/derivatives/SO-DO-PHU-VAN-DE.md` ghi mỗi vấn đề một dòng với chín mặt:
 
 | Mặt | Đủ khi | Thiếu thì ai bù |
 |---|---|---|
@@ -23,6 +23,7 @@ Một vấn đề được tính khi có ở ÍT NHẤT một trong ba nơi: das
 | Bản tiếng Việt | mọi nguồn «Áp dụng» tin cậy cao có bản tiếng Việt chi tiết cạnh PDF | phiên có người, từng bài, bản mới nhất trước |
 | Chuẩn | đạt mục 3 dưới đây trên đúng bản này | sửa tại dashboard trong phiên có người |
 | Bản đọc, Word | không cũ hơn nội dung | lượt tuần xuất lại tối đa 5 bản; phần dư ghi số |
+| Hình ảnh | có ảnh thật kèm dấu hiệu, tệp đúng hồ sơ, bài nguồn ảnh không bị rút; hoặc đã ghi vì sao vấn đề không cần hình | phiên có người thêm ảnh rồi nối ở `sync/hinh-anh-theo-van-de.json` |
 
 Hai chiều ngược cũng phải báo: thư mục EndNote có bài mà hệ chưa có vấn đề, và vấn đề chỉ còn trong Obsidian. Sổ còn nêu thẻ gói tuần bác sĩ
 đã duyệt ✓ mà chưa có trong dashboard hiện hành nào: duyệt xong mà không vào bảng thì vấn đề vẫn chưa được bổ sung.
@@ -57,7 +58,7 @@ Mọi lệnh mà từ hai tác vụ trở lên cùng được gõ phải có dò
 | Tái kiểm rút bài cả kho | `python3 tools/chu_trinh_chung_cu.py --vong 3 --ghi-log state/kiem-rut-bai-kho.log` | kiem-rut-bai-kho-thang | |
 | Rút bài toàn thư viện EndNote | `~/.ebm-venv/bin/python tools/kiem_rut_bai_endnote.py` | kiem-rut-bai-kho-thang | |
 
-## 3. Một chứng cứ được tính là đã cập nhật khi đủ cả chín điều
+## 3. Một chứng cứ được tính là đã cập nhật khi đủ cả mười điều
 
 1. Có PMID hoặc DOI phân giải được, tiêu đề khớp bài. Không có định danh thì dừng ở hàng ứng viên.
 2. Trạng thái rút bài đã TRA bằng công cụ và còn hạn 30 ngày. Không tra được thì ghi «chưa kiểm», không ghi «chưa bị rút».
@@ -69,8 +70,10 @@ Mọi lệnh mà từ hai tác vụ trở lên cùng được gõ phải có dò
 7. Bộ năm xuất từ đúng bản đó bằng `tools/xuat_goi_cap_nhat.py`.
 8. Ba nơi cùng nói một điều: vault dựng từ đúng bản đó, nguồn có bản ghi trong EndNote, chủ đề có giám sát.
 9. Nguồn «Áp dụng» có PDF toàn văn trong EndNote; nguồn «Áp dụng» tin cậy cao có thêm bản tiếng Việt chi tiết đã qua kiểm chéo (bác sĩ 24/12/2026).
+10. Chứng cứ nói về một dấu hiệu hình ảnh thì có ảnh thật đi kèm (bác sĩ 25/12/2026): bài nguồn cho dùng lại, ảnh đã mở xem và khớp chú thích
+    gốc, đủ mười một ô về dấu hiệu, phân loại và bối cảnh người bệnh. Cổng `verify_dashboard.py` chặn khi thiếu.
 
-Lượt lịch chỉ làm được phần đo và phần CANDIDATE của danh sách này. Bác sĩ duyệt rồi thì phiên có người đi trọn chín điều.
+Lượt lịch chỉ làm được phần đo và phần CANDIDATE của danh sách này. Bác sĩ duyệt rồi thì phiên có người đi trọn mười điều.
 
 ## 4. Số dùng chung
 
