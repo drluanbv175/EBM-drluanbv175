@@ -125,7 +125,10 @@ def _so(tt_endnote: str) -> dict:
             "giam_sat": {"so_chu_de": 2, "chua_quet": ["Lao"]}, "chi_o_obsidian": [],
             "the_duyet": {"do_duoc": True, "tong": 3, "khong_ma": ["W01-03"],
                           "chua_vao": [{"the": "W01-02", "ten": "Đích | huyết áp", "pmid": "42", "doi": "10.1/x"}]},
-            "chi_o_endnote": {"do_duoc": True, "phieu": "p", "thu_muc": [{"ten": "Heart", "so_bai": 4}]}}
+            "chi_o_endnote": {"do_duoc": True, "phieu": "p", "thu_muc": [{"ten": "Heart", "so_bai": 4}]},
+            "ra_dinh_ky": {"do_duoc": True, "ly_do": "", "phieu": "CAP-NHAT-THANG-THU-MUC_2026-12.json", "sinh_luc": "2026-12-25T07:03",
+                           "so_thu_muc": 265, "chua_vao": [{"group_id": 7, "ten": "Loét tá tràng", "so_bai": 6}], "cho_quet": ["Lao", "Gút"]},
+            "con_so": {"apply": 5, "co": 1, "nen": 1, "chua_doc": 0, "khong": 1, "cho_doc": 2, "cho_doi_chieu": 0}}
 
 
 def test_khong_do_duoc_khong_bao_gio_la_du():
@@ -137,8 +140,13 @@ def test_khong_do_duoc_khong_bao_gio_la_du():
 def test_bao_cao_neu_ten_va_so_voi_lan_truoc():
     so = _so("thieu")
     chu = "\n".join(SD.dong_tom_tat(so) + SD.dong_so_sanh(_so("du"), so))
-    for can in ("Lao", "W01-02", "W01-03", "WebDashboard_K_20261223.html", "Heart (4 bài)", "đủ cả tám mặt 1 → 0", "vừa thiếu «nguồn có trong EndNote»"):
+    for can in ("Lao", "W01-02", "W01-03", "WebDashboard_K_20261223.html", "Heart (4 bài)", "đủ cả tám mặt 1 → 0", "vừa thiếu «nguồn có trong EndNote»",
+                "265 thư mục · chưa vào phiếu 1 — Loét tá tràng (6 bài) · bản tổng hợp chờ lượt quét kế tiếp ở 2 chủ đề giám sát",
+                "cap_nhat_thang_thu_muc_endnote.py --ghi", "🟠 Con số của 5 khuyến cáo «Áp dụng»", "2 chờ đọc duyệt"):
         assert can in chu, can
+    so["ra_dinh_ky"], so["con_so"] = {"do_duoc": False, "ly_do": "không đọc được ảnh chụp"}, {"ly_do": "sổ hỏng"}
+    chu = "\n".join(SD.dong_tom_tat(so))
+    assert "Rà định kỳ thư mục EndNote: ⚪ không đo được (không đọc được ảnh chụp)" in chu and "Con số của khuyến cáo: ⚪ không đo được (sổ hỏng)" in chu
     assert SD.dong_so_sanh(None, so) == [] and SD.dong_so_sanh({"tong_hop": {}}, so) == []
     md = SD.bang_md(so)
     assert "| W01-02 | Đích \\| huyết áp | PMID 42 · 10.1/x |" in md

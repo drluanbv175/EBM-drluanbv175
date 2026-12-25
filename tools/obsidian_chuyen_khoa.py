@@ -56,8 +56,15 @@ PHIEU_C = {"ebm_cu": ("🗂", "Nhóm của bản tổng hợp cũ"),
            "noi_dung_that": ("📭", "Chưa có bản tổng hợp riêng"),
            "khung": ("📁", "Thư mục phân loại"),
            "nc_tt": ("🎓", "Tài liệu đề tài nghiên cứu / tổng thuật")}
-PHIEU_CHUA_DO = ("⚪", "Đang được cập nhật ở phần đo được — còn phần chưa đo được")
-PHIEU_VANG = ("⚪", "Chưa được rà soát định kỳ")
+PHIEU_CHUA_DO = ("⚪", "Đang được cập nhật, còn phần chưa đo được")
+# 25/12/2026, bác sĩ: «- **Tình trạng cập nhật:** ⚪ Chưa được rà soát định kỳ hãy đưa vào tác vụ tháng …». Một nhãn ⚪ ấy trước đây gộp bốn việc khác
+# nhau: thư mục tạo sau lần rà gần nhất · bản tổng hợp dựng xong mà chưa tới lượt quét kế tiếp · thư mục không có bài · phiếu không đọc được. Chỉ việc
+# cuối là «không đo được»; ba việc đầu nay nói đúng tên. Phiếu tự đo lại ở mỗi lượt tuần và lượt tháng (`cap_nhat_thang_thu_muc_endnote.do_lai_phieu`).
+PHIEU_CHO_QUET = ("🕒", "Bản tổng hợp vừa dựng, chờ lượt quét chứng cứ mới kế tiếp")
+PHIEU_MOI = ("🕒", "Thư mục mới, vào lượt rà soát định kỳ kế tiếp")
+PHIEU_TRONG = ("📁", "Thư mục chưa có bài")
+PHIEU_VIEC = ("📁", "Thư mục làm việc, không phải một vấn đề")
+PHIEU_VANG = ("⚪", "Chưa đọc được kết quả rà soát định kỳ")
 
 MM_CHI_THI = '%%{init: {"flowchart": {"wrappingWidth": 360, "nodeSpacing": 12, "rankSpacing": 50, "padding": 8}}}%%'
 MM_KIEU = (
@@ -146,8 +153,11 @@ def kiem_phieu(d) -> dict | None:
             nhom[x["group_id"]] = {"nhom": str(x.get("nhom") or ""), "ly_do": [str(v) for v in (x.get("ly_do") or [])],
                                    "phu_loai": str(x.get("phu_loai") or ""), "ghi_chu": str(x.get("ghi_chu") or ""),
                                    "khoa": [str(v) for v in (x.get("khoa") or [])],
-                                   "khong_do": bool(x.get("khong_do")), "tuoi": x.get("tuoi_moi_nhat")}
-    return {"thang": str(d.get("thang") or ""), "nhom": nhom}
+                                   "khong_do": bool(x.get("khong_do")), "tuoi": x.get("tuoi_moi_nhat"),
+                                   "ly_do_khong_do": [str(v) for v in (x.get("khong_do") or [])],
+                                   "cho_quet": [{"watchlist": str(c.get("watchlist") or ""), "ngay_ban": str(c.get("ngay_ban") or "")}
+                                                for c in (x.get("cho_quet") or []) if isinstance(c, dict)]}
+    return {"thang": str(d.get("thang") or ""), "ngay": str(d.get("sinh_luc") or "")[:10], "nhom": nhom}
 
 
 def van_tay_phieu(p) -> str:
@@ -157,11 +167,16 @@ def van_tay_phieu(p) -> str:
 
 
 # ───────────────────────────── mô hình ─────────────────────────────
-def _trang_thai_phieu(rec: dict | None) -> tuple:
+def _trang_thai_phieu(rec: dict | None, *, co_phieu: bool = False, so_bai: int = 1, ten: str = "", loi: str = "") -> tuple:
     if not rec:
-        return PHIEU_VANG
+        if ten.startswith("_"):
+            return PHIEU_VIEC
+        if not so_bai and not loi:
+            return PHIEU_TRONG
+        return PHIEU_MOI if co_phieu and not loi else PHIEU_VANG
     if rec["nhom"] == "d" and rec["khong_do"]:
-        return PHIEU_CHUA_DO
+        # mọi phần chưa đo đều là «chưa có lượt quét sau ngày dựng bản» ⇒ chờ quét; còn lý do khác thì giữ ⚪
+        return PHIEU_CHO_QUET if rec.get("cho_quet") and len(rec["cho_quet"]) == len(rec.get("ly_do_khong_do") or []) else PHIEU_CHUA_DO
     if rec["nhom"] == "c" and rec.get("phu_loai") in PHIEU_C:
         return PHIEU_C[rec["phu_loai"]]
     return PHIEU.get(rec["nhom"], PHIEU_VANG)
@@ -246,7 +261,8 @@ def dung_mo_hinh(cay: dict, phieu: dict | None, chu_de: list, kts: list, khoa_sa
                 dem[k] += 1
         nhom.append({"group_id": n["group_id"], "uuid": n.get("uuid", ""), "ten": n.get("ten", ""), "rec": song,
                      "ids": ids, "so_bai": len(song), "nam_moi": max(nam) if nam else "", "phieu": rp,
-                     "trang_thai": _trang_thai_phieu(rp), "lien": lien, "kts": kts_n, "dem": dem,
+                     "trang_thai": _trang_thai_phieu(rp, co_phieu=bool(pn), so_bai=len(song), ten=str(n.get("ten") or ""), loi=str(n.get("loi") or "")),
+                     "lien": lien, "kts": kts_n, "dem": dem,
                      "de_tai": de_tai_cua_nhom(n.get("ten", ""), de_tai),
                      "ro": [ro[k] for k in sorted(ro, key=lambda x: (x[0], x[1]))], "loi": n.get("loi", "")})
     theo_uuid = {n["uuid"]: n for n in nhom if n["uuid"]}
@@ -337,7 +353,7 @@ def dung_mo_hinh(cay: dict, phieu: dict | None, chu_de: list, kts: list, khoa_sa
     lien_ck = sorted(((s, sorted(v)) for s, v in cd_ck.items() if len(v) >= 2), key=lambda t: (-len(t[1]), t[0]))
     return {"chuyen_khoa": ck, "nhom": nhom, "giao": giao, "giao_cua": giao_cua, "ck_cua_nhom": ck_cua_nhom,
             "canh": sorted(((a, b, c) for (a, b), c in canh.items() if c >= NGUONG_CANH_CK), key=lambda t: (-t[2], t[0], t[1])),
-            "lien_ck": lien_ck, "cd": cd_theo, "thang": (phieu or {}).get("thang", ""), "co_phieu": phieu is not None,
+            "lien_ck": lien_ck, "cd": cd_theo, "thang": (phieu or {}).get("thang", ""), "ngay_ra": (phieu or {}).get("ngay", ""), "co_phieu": bool(pn),
             "goi_y": goi_y}
 
 
@@ -370,6 +386,22 @@ def ten_hien(x: dict) -> str:
 
 def tinh_trang(x: dict) -> str:
     return "%s %s" % x["trang_thai"]
+
+
+def _ngay_viet(t: str) -> str:
+    m = re.fullmatch(r"(\d{4})-(\d{2})-(\d{2})", str(t or ""))
+    return "%s/%s/%s" % (m.group(3), m.group(2), m.group(1)) if m else ""
+
+
+def _dong_ra(ph: dict, mh: dict) -> list:
+    """Hai câu cho dòng «Tình trạng cập nhật»: lần rà gần nhất, và chủ đề giám sát nào còn chờ lượt quét sau ngày dựng bản."""
+    if not ph:
+        return []
+    ra = ["Chủ đề giám sát «%s»: bản tổng hợp ngày %s, chưa có lượt quét nào sau ngày đó" % (c["watchlist"], _ngay_viet(c["ngay_ban"]) or "không rõ")
+          for c in (ph.get("cho_quet") or [])[:3]]
+    ra += [y for y in (ph.get("ly_do_khong_do") or []) if len(ph.get("cho_quet") or []) != len(ph.get("ly_do_khong_do") or [])][:3]
+    ngay = _ngay_viet(mh.get("ngay_ra"))
+    return ra + (["Lần rà soát định kỳ gần nhất: %s" % ngay] if ngay else [])
 
 
 def _dem_kt_chu(dem: dict) -> str:
@@ -516,10 +548,12 @@ def so_do_tong(mh: dict, KT) -> str:
 def _phuong_phap(KT, mh: dict, so_muc: str) -> list:
     """Mục cuối trang: nguồn dữ liệu, cách nối, định nghĩa (GRADE, khung lý do khoảng trống), ranh giới — thuật ngữ vận hành CHỈ ở đây."""
     thang = mh.get("thang") or ""
+    ngay = _ngay_viet(mh.get("ngay_ra"))
     return ["## %s. Phương pháp và định nghĩa" % so_muc, "",
             "**Nguồn dữ liệu.** Chuyên khoa = bộ nhóm (Group Set) bác sĩ xếp trong EndNote; vấn đề = một nhóm trong bộ đó. "
             "Tổng hợp chứng cứ = các dashboard đã qua cổng liêm chính của hệ. Tình trạng cập nhật lấy từ đợt rà soát định kỳ thư "
-            "viện EndNote%s." % ((" (phiếu tháng %s)" % thang) if thang else ""), "",
+            "viện EndNote%s; mỗi tuần và mỗi tháng phiếu được đo lại, nên thư mục mới tạo có mặt ở lượt kế tiếp." % (
+                (" (phiếu tháng %s%s)" % (thang, ", đo ngày %s" % ngay if ngay else "")) if thang else ""), "",
             "**Nối vấn đề với tổng hợp chứng cứ.** (1) *Tổng hợp chính*: bác sĩ đã khai nhóm thuộc tổng hợp đó. (2) *Tổng hợp liên "
             "quan*: nhóm và tổng hợp có chung ít nhất %d tài liệu (PMID/DOI) — đo, không đoán theo tên. (3) Một khuyến cáo hay "
             "câu hỏi chưa chắc của tổng hợp khác chỉ được nối khi chính tài liệu nguồn của nó nằm trong nhóm; thẻ ghi «qua tài liệu trong "
@@ -584,13 +618,13 @@ def _chan_the(x: dict, m, i_van_de: dict | None) -> str:
 
 
 def _the_ro(ds: list, KT, i_van_de: dict | None = None) -> list:
-    """Việc nên làm, mỗi khuyến cáo một thẻ: chữ khuyến cáo nguyên văn → chứng cứ đứng sau → lợi ích đo được → (vấn đề), chủ đề, nguồn.
+    """Việc nên làm, mỗi khuyến cáo một thẻ: chữ khuyến cáo nguyên văn → chứng cứ đứng sau → con số đã đối chiếu với bài gốc, hoặc cơ sở
+    áp dụng khi hồ sơ chưa có con số (`con_so_khuyen_cao`) → (vấn đề), chủ đề, nguồn.
     `ds` = [(m, x)]. Bản trước là bảng 5–6 cột, mỗi cột vài chữ (ảnh bác sĩ gửi 23/12/2026)."""
     L = []
     for i, (m, x) in enumerate(ds, 1):
         it = m.chi_tiet or {"gradeLevel": m.grade}
-        L += KT.DG.TBO.the(_o(m.tieu_de), [("Chứng cứ đứng sau", _o(KT.DG.do_manh(it))), ("Lợi ích đo được", _o(KT.DG.loi_ich(it)[0])),
-                                          ("", _chan_the(x, m, i_van_de))], so=i)
+        L += KT.DG.TBO.the(_o(m.tieu_de), [("Chứng cứ đứng sau", _o(KT.DG.do_manh(it))), *KT.CS.hang_md(it, _o), ("", _chan_the(x, m, i_van_de))], so=i)
     return L
 
 
@@ -611,7 +645,7 @@ def muc_nhom(x: dict, mh: dict, KT, so: str = "", neo: str = "") -> list:
     ph = x["phieu"] or {}
     dong = KT.DG.TBO.dong_nhan
     L += dong("Nhóm trong EndNote", "«%s»" % _o(x["ten"]))
-    L += dong("Tình trạng cập nhật", [_o(y) for y in [tinh_trang(x), *(ph.get("ly_do") or [])[:4], ph.get("ghi_chu") or ""]])
+    L += dong("Tình trạng cập nhật", [_o(y) for y in [tinh_trang(x), *(ph.get("ly_do") or [])[:4], ph.get("ghi_chu") or "", *_dong_ra(ph, mh)]])
     if x["loi"]:
         L += dong("Đo được không", "⚪ %s" % _o(x["loi"]))
     L += dong("Tổng hợp chứng cứ", _lien_txt(x).split("; "))

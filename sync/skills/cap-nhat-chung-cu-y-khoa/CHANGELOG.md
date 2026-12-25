@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.74.0 — 2026-12-25 (con số của khuyến cáo phải đọc duyệt và đối chiếu với bài gốc — BH207)
+
+Bác sĩ chỉ vào dòng «Lợi ích đo được: Hồ sơ chưa có con số» trên trang Obsidian. Đo: bộ đọc cũ chỉ nhận HR/RR/OR, NNT và câu «trên 1.000 người», còn số nguy cơ thì bị gọi là lợi ích. Thêm cảnh báo C10 vào chốt ①-ter và khối hai bước sau khi bảng qua cổng: `tools/con_so_khuyen_cao.py` (đọc duyệt, chọn vai) rồi `tools/doi_chieu_con_so.py` (tìm từng con số trong bài gốc). Con số chưa đối chiếu không được gọi là lợi ích.
+
 ## v1.73.0 — 2026-12-23 (mọi mục «Áp dụng» có ô an toàn, câu theo nhãn thuốc — BH203)
 
 720 trong 1.373 mục «Áp dụng» không có ô an toàn. Thêm vào Bước 6 cách lấy câu từ sổ nhãn FDA (234 thuốc, `sync/an-toan-thuoc-nhan.json`), cách điền có kiểm bằng `tools/o_an_toan_thuoc.py`, và ba điều không làm: gắn câu theo tên thuốc mà không đọc mục, tự thêm liều, dùng nhãn khác đường dùng. Công cụ ở repo, không nằm trong skill.

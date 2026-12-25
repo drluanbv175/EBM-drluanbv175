@@ -40,9 +40,8 @@ from pathlib import Path
 from typing import NamedTuple
 
 
-def _nap_dien_giai():
+def _nap_dien_giai(ten: str = "dien_giai_khoang_trong"):
     """Mô-đun diễn giải nằm cạnh tệp này; đã nạp thì dùng lại. Không nạp được ⇒ ném lỗi (lớp này tắt và bên gọi báo rõ)."""
-    ten = "dien_giai_khoang_trong"
     if ten in sys.modules:
         return sys.modules[ten]
     spec = importlib.util.spec_from_file_location(ten, Path(__file__).with_name(ten + ".py"))
@@ -57,6 +56,7 @@ def _nap_dien_giai():
 
 
 DG = _nap_dien_giai()
+CS = _nap_dien_giai("con_so_khuyen_cao")        # dòng số liệu của từng khuyến cáo (25/12/2026)
 
 TEN_TRANG = "Dòng chảy chứng cứ"
 TEN_MUC = "Chứng cứ của chủ đề mạnh đến đâu"
@@ -872,8 +872,8 @@ def muc_chu_de(cd: ChuDeDC) -> list:
 
 def than_do_manh(cd: ChuDeDC) -> list:
     """Thân của mục trên, dùng chung cho ghi chú chủ đề và trang vấn đề (bác sĩ 22/12/2026: bảng sáu khâu toàn số đếm «không thể
-    hiểu là đang trình bày gì»). Bốn ý theo bảng tóm tắt phát hiện của GRADE: khuyến cáo · chứng cứ đứng sau · lợi ích đo được ·
-    điều cần nhớ khi dùng; mỗi khuyến cáo một thẻ vì cả bốn đều là câu, không phải số để so cột (23/12/2026). Các phép đo của hệ (trường còn thiếu, thẻ, gói triển khai) chỉ ở trang tổng [[Dòng chảy chứng cứ]]."""
+    hiểu là đang trình bày gì»). Bốn ý theo bảng tóm tắt phát hiện của GRADE: khuyến cáo · chứng cứ đứng sau · con số đã đối chiếu với bài
+    gốc (hoặc cơ sở áp dụng khi hồ sơ chưa có con số, 25/12/2026) · điều cần nhớ khi dùng; mỗi khuyến cáo một thẻ vì cả bốn đều là câu, không phải số để so cột (23/12/2026). Các phép đo của hệ (trường còn thiếu, thẻ, gói triển khai) chỉ ở trang tổng [[Dòng chảy chứng cứ]]."""
     co = frozenset(m.ma for m in cd.muc if m.ma)
     ap = [m for m in cd.muc if m.dec == "apply"]
     L = []
@@ -887,17 +887,14 @@ def than_do_manh(cd: ChuDeDC) -> list:
         hang = []
         for m in ds[:TRAN_BANG_MANH]:
             it = m.chi_tiet or {}
-            li, loai = DG.loi_ich(it)
-            hang.append(["%s %s" % (DG.lien_muc(m.ma, bang=True) if m.ma else "Mục %d" % m.idx,
-                                    DG.md(DG.cham(it.get("title") or "(không tiêu đề)"), co, bang=True)),
-                         DG.md(DG.do_manh(it)), DG.md(li, co, bang=True), DG.md(DG.can_nho(it, loai), co, bang=True)])
-        cot = ["Nên áp dụng", "Chứng cứ đứng sau", "Lợi ích đo được", "Khi dùng cần nhớ"]
-        bo = [i for i, trong in ((2, DG.CHUA_CO_SO), (3, "")) if all(h[i] == trong for h in hang)]     # cột không có gì để nói thì bỏ, nói một câu
-        for i_, h in enumerate(hang, 1):
-            L += DG.TBO.the(h[0], [(cot[i], x or "Hồ sơ chưa ghi điều cần thận trọng.") for i, x in enumerate(h) if i and i not in bo], so=i_)
-        if bo:
-            L += ["Hồ sơ chưa ghi %s của các khuyến cáo này; đọc nguồn trước khi nói với người bệnh." % " và ".join(
-                {2: "con số lợi ích", 3: "điều cần thận trọng khi dùng"}[i] for i in bo)]
+            cs = it.get("_con_so") or CS.dong(it)
+            hang.append(("%s %s" % (DG.lien_muc(m.ma) if m.ma else "Mục %d" % m.idx, DG.md(DG.cham(it.get("title") or "(không tiêu đề)"), co)),
+                         [("Chứng cứ đứng sau", DG.md(DG.do_manh(it))), *CS.hang_md({"_con_so": cs}, DG.md)], DG.md(DG.can_nho(it, cs["loi"]), co)))
+        co_nho = any(nho for _, _, nho in hang)       # không khuyến cáo nào có điều cần nhớ ⇒ nói một câu, không lặp ở từng thẻ
+        for i_, (ten, y, nho) in enumerate(hang, 1):
+            L += DG.TBO.the(ten, y + ([("Khi dùng cần nhớ", nho or "Hồ sơ chưa ghi điều cần thận trọng.")] if co_nho else []), so=i_)
+        if not co_nho:
+            L += ["Hồ sơ chưa ghi điều cần thận trọng khi dùng của các khuyến cáo này; đọc nguồn trước khi nói với người bệnh."]
         if len(ds) > TRAN_BANG_MANH:
             L += ([""] if L[-1] else []) + ["Còn %d khuyến cáo nên áp dụng khác: %s." % (
                 len(ds) - TRAN_BANG_MANH, ", ".join(DG.lien_muc(m.ma) if m.ma else "mục %d" % m.idx for m in ds[TRAN_BANG_MANH:]))]

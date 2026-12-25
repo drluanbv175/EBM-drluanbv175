@@ -61,9 +61,10 @@ xuất gói ở bước 5, mỗi lệnh một lần gọi Bash, đúng thứ t�
 - `python3 tools/xuat_obsidian.py --phong-nen` — làm mới vault ở nền khi đã cũ, không chờ.
 - `python3 tools/endnote_suc_khoe.py` — sức khoẻ thư viện EndNote, chỉ đọc.
 - `python3 tools/doi_chieu_ba_noi.py --ghi` — gọi với `run_in_background: true` rồi ĐỢI. Đối chiếu nguồn ở ba nơi, rồi lập sổ độ phủ từng
-  vấn đề `EBM-Dashboards/derivatives/SO-DO-PHU-VAN-DE.md`.
+  vấn đề `EBM-Dashboards/derivatives/SO-DO-PHU-VAN-DE.md`. Lệnh này cũng tự đo lại phiếu rà định kỳ của mọi thư mục EndNote (bác sĩ 25/12/2026).
 Gói tuần có mục «## Độ phủ từng vấn đề»: chép nguyên khối «TỪNG VẤN ĐỀ …» công cụ in, gồm dòng so với lần đo trước. Chủ đề còn «chưa có
-lượt quét đạt» sau bước 1 thì nêu tên từng chủ đề; thẻ bác sĩ đã duyệt ✓ mà chưa vào dashboard thì nêu mã thẻ. Vault vừa phóng làm mới thì ghi «⏳ đang làm mới, lượt sau đếm lại», không gọi là
+lượt quét đạt» sau bước 1 thì nêu tên từng chủ đề; dòng «Rà định kỳ thư mục EndNote» khác «chưa vào phiếu 0» thì nêu tên từng thư mục; dòng
+«Con số của … khuyến cáo» chép nguyên, mục chờ đọc duyệt hay câu chưa đối chiếu là việc cho phiên có người; thẻ bác sĩ đã duyệt ✓ mà chưa vào dashboard thì nêu mã thẻ. Vault vừa phóng làm mới thì ghi «⏳ đang làm mới, lượt sau đếm lại», không gọi là
 lỗi. Lượt lịch KHÔNG GHI EndNote (BH173): vấn đề thiếu nguồn trong EndNote thành một dòng việc cho phiên có người, lệnh nằm sẵn trong
 sổ. ⚪ giữ nguyên là ⚪, KHÔNG đếm là thiếu và KHÔNG đọc thành đã đồng bộ.
 

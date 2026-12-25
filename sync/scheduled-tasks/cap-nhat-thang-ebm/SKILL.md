@@ -150,7 +150,8 @@ CÁC BƯỚC:
    - `python3 tools/doi_chieu_ba_noi.py --ghi` — đối chiếu nguồn chính của MỌI mục «Áp dụng» (bản hiện hành) với EndNote (bản ghi ·
      tệp đính kèm · thẻ ★ · ⛔ đã rút) và Obsidian (hồ sơ nguồn), cùng TLTK đề tài G0–G10; ghi ảnh chụp `state/doi-chieu-ba-noi.json`
      cho hòm việc và trang Obsidian; rồi lập lại SỔ ĐỘ PHỦ TỪNG VẤN ĐỀ (số SAU, kèm dòng so với số TRƯỚC ở bước 1b). Gọi với
-     `run_in_background: true` rồi ĐỢI.
+     `run_in_background: true` rồi ĐỢI. Lệnh này cũng tự đo lại phiếu rà định kỳ khi còn thư mục EndNote chưa vào phiếu (bác sĩ 25/12/2026:
+     «… hãy đưa vào tác vụ tháng để không tất cả các vấn đề luôn được cập nhật định kỳ»).
    Lượt lịch KHÔNG GHI EndNote (ranh giới bác sĩ duyệt 28/10/2026, chốt BH173 — không nới): khoảng lệch thành việc có lệnh cho
    phiên Claude có người (bước 7 (f)). EndNote «không đo được» (giao dịch treo, cơ sở dữ liệu đang ghi dở) giữ ⚪ — KHÔNG đếm là
    thiếu, KHÔNG đọc thành «đã đồng bộ».
@@ -195,7 +196,9 @@ CÁC BƯỚC:
    mọi vấn đề đã được rà trong 35 ngày chưa (còn chủ đề nào thì nêu TÊN); mỗi vấn đề đã có đủ ở ba nơi chưa (bao nhiêu thiếu, thiếu
    ở nơi nào, lệnh bù lấy từ sổ); vấn đề nào chưa đạt chuẩn hoặc chưa đo được chuẩn. Vault vừa phóng làm mới ⇒ «⏳ đang làm mới, lượt
    sau đếm lại». Thẻ bác sĩ đã duyệt ✓ mà chưa vào dashboard ⇒ nêu mã thẻ, đưa vào việc cho phiên có người. Thư mục EndNote có bài mà
-   hệ chưa có vấn đề ⇒ nêu tên và số bài, bác sĩ chọn có lập vấn đề hay không. Cuối mục là
+   hệ chưa có vấn đề ⇒ nêu tên và số bài, bác sĩ chọn có lập vấn đề hay không. Dòng «Rà định kỳ thư mục EndNote» phải có «chưa vào phiếu 0»;
+   khác 0 ⇒ nêu tên từng thư mục và nói vì sao phiếu chưa đo lại được. Dòng «Con số của … khuyến cáo» chép nguyên: mục chờ đọc duyệt hay câu
+   chưa đối chiếu với bài gốc là việc cho phiên có người, không gọi con số chưa đối chiếu là lợi ích. Cuối mục là
    đường dẫn `EBM-Dashboards/derivatives/SO-DO-PHU-VAN-DE.md`.
 RÀNG BUỘC BẤT BIẾN:
 - CHỈ THU THẬP/BẢO TRÌ + CANDIDATE: kết quả vào hàng ứng viên; không dựng/sửa dashboard, không đổi decision/gradeLevel, không tự

@@ -87,9 +87,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 
-def _nap_dien_giai():
+def _nap_dien_giai(ten: str = "dien_giai_khoang_trong"):
     """Mô-đun diễn giải nằm cạnh tệp này; đã nạp thì dùng lại. Không nạp được ⇒ ném lỗi (lớp khoảng trống tắt và bên gọi báo rõ)."""
-    ten = "dien_giai_khoang_trong"
     if ten in sys.modules:
         return sys.modules[ten]
     spec = importlib.util.spec_from_file_location(ten, Path(__file__).with_name(ten + ".py"))
@@ -104,6 +103,7 @@ def _nap_dien_giai():
 
 
 DG = _nap_dien_giai()
+CS = _nap_dien_giai("con_so_khuyen_cao")        # dòng số liệu của từng khuyến cáo (25/12/2026)
 
 TEN_TRANG = "Bản đồ vấn đề và khoảng trống"                 # trang ở «01 Chỉ mục»
 TEN_TRANG_DE_XUAT = "Khoảng trống và đề xuất nghiên cứu"     # cũng ở «01 Chỉ mục» (không phụ thuộc repo y khoa)

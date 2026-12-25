@@ -20,6 +20,8 @@ HAI MỨC, đo trên mọi bảng hiện hành trước khi đặt mức:
     C5 ngoặc lệch           C6 mục «Áp dụng ngay» thiếu ô an toàn     C7 độ mạnh khuyến cáo viết thành câu (màn hình chỉ hiện «Có điều kiện»)
     C8 câu tiếng Anh còn nằm trong ô người khám đọc (bác sĩ 23/12/2026, kèm ảnh: «Trình bày lỗi ngôn ngữ»); tên bài, tên văn bản không tính
     C9 câu trên 1.000 người (số ca thô) nói «không khác» trong khi hiệu số của bài nói có khác
+    C10 mục «Áp dụng» có con số mà câu số liệu chưa đọc duyệt, hoặc chưa đối chiếu với bài gốc (bác sĩ 25/12/2026: chứng cứ phải «được trình bày
+        đúng chuẩn từng câu từng chữ và từng con số»); vault chỉ gọi con số là lợi ích sau hai bước ấy
 
 KHÔNG đọc: danh mục tài liệu tham khảo, chiến lược tìm, nhật ký biên soạn (giữ nguyên văn). Nhật ký lượt tìm ở thẻ «Chuẩn & chất lượng»
 (`currency`, `sourceVerification`, `gates`, `appraisal`) là hồ sơ truy vết ⇒ chỉ soát T1–T3, không soát chữ nội bộ. KHÔNG đổi chữ nào, KHÔNG phán đúng sai y khoa.
@@ -223,8 +225,9 @@ def _noi_ro(s: str, m: re.Match) -> bool:
                 or re.match(r"\s*(?:của |ở )?(?:gói|dashboard|bảng «)", s[m.end():]))
 
 
-def kiem(data: dict, *, co_toan_van: Callable[[str], bool] | None = None) -> dict:
-    """{'loi': [(mã, mục, ô, đoạn)], 'canh_bao': [...]}. Hàm thuần; `co_toan_van(pmid)` là hàm của cổng, None ⇒ không đo C2."""
+def kiem(data: dict, *, co_toan_van: Callable[[str], bool] | None = None, so_con_so: dict | None = None) -> dict:
+    """{'loi': [(mã, mục, ô, đoạn)], 'canh_bao': [...]}. Hàm thuần; `co_toan_van(pmid)` là hàm của cổng, None ⇒ không đo C2;
+    `so_con_so` là sổ đọc bằng `con_so_khuyen_cao.doc_so`, None ⇒ không đo C10."""
     loi: list[tuple[str, str, str, str]] = []
     cb: list[tuple[str, str, str, str]] = []
     muc = [i for i in (data.get("items") or []) if isinstance(i, dict)]
@@ -271,6 +274,11 @@ def kiem(data: dict, *, co_toan_van: Callable[[str], bool] | None = None) -> dic
                 m = RE_CHUA_DOC.search(str(it.get(o) or ""))
                 if m and co_toan_van(pmid):
                     cb.append(("C2", ma, o, doan(str(it[o]), *m.span())))
+    if so_con_so is not None:
+        cs, ds = _nap_con_so(), [("bang", muc)]
+        cb += [("C10", str(it.get("id") or "?"), "effectText", "chưa đọc duyệt: " + str(it.get("effectText") or it.get("title") or "")[:90])
+               for _, it in cs.cho_doc(ds, so_con_so)]
+        cb += [("C10", str(ma), "effectText", "chưa đối chiếu với bài gốc: " + cau[:90]) for _, _, ma, cau, _ in cs.cho_doi_chieu(ds, so_con_so)]
     etd = data.get("etd")
     if isinstance(etd, dict):
         if len(str(etd.get("strength") or "")) > DAI_DO_MANH:
@@ -294,7 +302,18 @@ CACH_SUA = {
     "C9": "câu trên 1.000 người tính từ số ca thô trái với hiệu số của bài: dùng số đã hiệu chỉnh của bài, hoặc nói rõ đây là số thô",
     "C7": "để `strong` hoặc `conditional`, phần giải thích chuyển vào `recommendation`",
     "C8": "dịch sang tiếng Việt, giữ đúng chiều, độ mạnh, mức và số; ghi «dịch từ nguyên văn», câu gốc để ở `references`",
+    "C10": "`python3 tools/con_so_khuyen_cao.py --cho-doc --bang <bảng>` rồi `--ghi`, sau đó `python3 tools/doi_chieu_con_so.py --chay --bang <bảng> --ghi`",
 }
+
+
+def _nap_con_so():
+    """`con_so_khuyen_cao` nạp theo tên thường: mô-đun ấy và bộ xuất Obsidian dùng chung một bản."""
+    ten = "con_so_khuyen_cao"
+    if ten not in sys.modules:
+        sp = importlib.util.spec_from_file_location(ten, Path(__file__).with_name(ten + ".py"))
+        sys.modules[ten] = importlib.util.module_from_spec(sp)
+        sp.loader.exec_module(sys.modules[ten])
+    return sys.modules[ten]
 
 
 def in_bao_cao(ten: str, kq: dict, *, toi_da: int = 6) -> None:
@@ -303,7 +322,7 @@ def in_bao_cao(ten: str, kq: dict, *, toi_da: int = 6) -> None:
         theo: dict[str, list] = {}
         for d in kq[nhom]:
             theo.setdefault(d[0], []).append(d)
-        for ma in sorted(theo):
+        for ma in sorted(theo, key=lambda x: (x[0], int(x[1:]))):
             print(f"  {dau} {ma} · {len(theo[ma])} chỗ — {CACH_SUA[ma]}")
             for _, muc, o, t in theo[ma][:toi_da]:
                 print(f"      [{muc}] {o}: {t}")
@@ -336,13 +355,16 @@ def main(argv: list[str] | None = None) -> int:
             continue
         kho = Path(a.kho) if a.kho else dash.parent / "toan_van_oa"
         co = (lambda p, k=kho: ham(p, k)) if ham and kho.is_dir() else None
-        kq = kiem(data, co_toan_van=co)
+        so_cs = _nap_con_so().doc_so(dash.resolve().parent.parent) if dash.resolve().parent.name == "EBM-Dashboards" else None
+        kq = kiem(data, co_toan_van=co, so_con_so=so_cs)
         ra[dash.name] = kq
         ma = max(ma, ma_thoat(kq))
         if not a.json:
             in_bao_cao(dash.name, kq, toi_da=10**6 if a.het else 6)
             if co is None:
                 print("  ⚪ C2 không đo được (không có kho toàn văn cạnh bảng).")
+            if so_cs is None:
+                print("  ⚪ C10 không đo được (không đọc được sổ con số cạnh bảng).")
     if a.json:
         print(json.dumps(ra, ensure_ascii=False, indent=1))
     return ma
