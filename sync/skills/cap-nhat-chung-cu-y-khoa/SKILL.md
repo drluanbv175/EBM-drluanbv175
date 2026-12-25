@@ -508,6 +508,13 @@ mới nhất và được trình bày đúng chuẩn từng câu từng chữ v�
 Không ghi nguy cơ thành lợi ích, không gọi kết quả của nghiên cứu quan sát là lợi ích của điều trị, không tự tính số «trên 1.000 người» từ số ca thô. Khuyến cáo
 thật sự không có con số ⇒ `khong`: trang nêu cơ sở áp dụng và vì sao chưa có số.
 
+**Chứng cứ về hình ảnh phải có ảnh thật đi kèm (bác sĩ 25/12/2026, BH210).** Lời bác sĩ: «Chứng cứ hình ảnh nên phải luôn có hình ảnh kết hợp đi kèm một
+cách chi tiết,các hình ảnh phải đảm bảo tính chính xác và độ sắc nét tốt nhất». Mục nói về một dấu hiệu trên siêu âm, X-quang, CT hay MRI thì khai `images` (ảnh
+thật, giấy phép mở, đã mở xem và khớp chú thích gốc) và `imaging` đủ mười một ô: dấu hiệu · bệnh · độ tin cậy · phân biệt · ảnh hưởng điều trị · tiêu chuẩn phân loại
+· triệu chứng · tiền sử · xét nghiệm · yếu tố nguy cơ · chẩn đoán phân biệt. Thiếu ô, thiếu ảnh, ảnh không hồ sơ hay sai băm ⇒ cổng chặn. Ảnh vào kho chỉ qua
+`python3 tools/kho_hinh_anh.py them --lo <tệp>.json --ghi`. Vấn đề nào dùng hình nào ghi ở `sync/hinh-anh-theo-van-de.json`. Đọc `references/15-chung-cu-hinh-anh.md`
+trước khi soạn.
+
 **Kiểm chéo ngữ nghĩa ④-bis/④-ter — CHỈ CẢNH BÁO** (bác sĩ duyệt 25/09/2026, `audit/16`; không đổi mã thoát, không chặn
 xuất; chuyển sang CHẶN là quyết định của bác sĩ). ④-bis `tools/kiem_cheo_ngu_nghia.py` — **K3**: cụm điều kiện của mục
 («nếu…», «trừ khi…», «ngoài thai kỳ»…) còn nguyên văn trong bản đọc/Word không, so theo từng mục. ④-ter
@@ -1372,6 +1379,7 @@ Không mặc định coi Web Dashboard theo vấn đề cụ thể là bản ghi
 - `references/12-direct-practice-readiness.md` (cổng phân loại READY_FOR_PHYSICIAN_DIRECT_USE / REVIEW_REQUIRED / BLOCKED_FOR_DIRECT_USE; nối với `medical-ebm-automation/tools/verify_direct_clinical_practice_readiness.py`)
 - `references/13-source-universe.md` (ma trận lớp nguồn bắt buộc: bibliographic core · guideline/HTA · high-impact journals · trial registries · drug safety · retraction/integrity · full-text/citation context)
 - `references/14-tai-dung-tai-lieu-co-san.md` (mới 07/09/2026 — quy trình 6 bước rà lại/dựng lại MỘT TÀI LIỆU ĐÃ SOẠN SẴN do bác sĩ/AI khác/nguồn ngoài viết; khác luồng mặc định vì rủi ro nằm ở nguồn giả tưởng hợp lý, artifact công cụ khác, hiệu số gán sai quần thể — xem 5G)
+- `references/15-chung-cu-hinh-anh.md` (25/12/2026: ảnh thật, khuôn dấu hiệu, nối hình ảnh vào từng vấn đề)
 - `tools/build_trang_doc_artifact.py` (mới 07/09/2026 — dựng trang đọc kiểu Artifact có thiết kế/mục lục/chip chứng cứ từ bản HTML thô của luồng "tài liệu có sẵn"; xem mục cùng tên trong `references/14-tai-dung-tai-lieu-co-san.md` để biết phần dùng lại an toàn vs. phần cần đối chiếu bố cục)
 - `quality/acceptance-checklist.md`
 - `quality/web-dashboard-acceptance-checklist.md`

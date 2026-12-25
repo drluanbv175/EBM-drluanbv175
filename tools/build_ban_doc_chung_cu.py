@@ -876,6 +876,26 @@ def khoi_khoa_summary_la(summary: dict) -> str:
     )
 
 
+def khoi_hinh_anh(items: list, src: Path | None) -> str:
+    """Phần «Hình ảnh và dấu hiệu»: ảnh nhúng thẳng vào trang (bản đọc nằm ở derivatives/ và hay được gửi đi một mình)."""
+    import base64
+    goc = (src.parent / "hinh-anh") if src else None
+
+    def duong(ten: str) -> str:
+        loai = {"png": "png", "webp": "webp"}.get(ten.rsplit(".", 1)[-1].lower(), "jpeg")
+        try:
+            return "data:image/%s;base64,%s" % (loai, base64.b64encode((goc / ten).read_bytes()).decode("ascii"))
+        except (OSError, TypeError):
+            return ""
+
+    ra = []
+    for it in items:
+        khoi = TBC.html_hinh_anh(it, duong)
+        if khoi:
+            ra.append(f'<article class="ha-muc"><h3>{nhan_manh_html(it.get("title", ""))}</h3>{khoi}</article>')
+    return "".join(ra)
+
+
 def build_page(data: dict, source_name: str, src: Path | None = None) -> str:
     meta = data.get("meta", {})
     summary = data.get("summary", {})
@@ -1055,7 +1075,13 @@ def build_page(data: dict, source_name: str, src: Path | None = None) -> str:
                      "  tuyến tính, vạch 0.")
     nav_chenh = '  <a href="#chenhlech">4. Hiệu số dạng chênh lệch</a>\n' if diff_items else ""
     so_khac = 5 if diff_items else 4
-    so_vn = so_khac + 1
+    anh_html = khoi_hinh_anh(items, src)
+    so_anh = so_khac + 1
+    so_vn = so_anh + (1 if anh_html else 0)
+    nav_anh = f'  <a href="#hinhanh">{so_anh}. Hình ảnh và dấu hiệu</a>\n' if anh_html else ""
+    sec_anh = (f'<section class="sec" id="hinhanh">\n  <div class="sec-head"><h2>{so_anh}. Hình ảnh và dấu hiệu</h2>'
+               '<p>ảnh thật từ bài báo có giấy phép mở, nguồn ghi dưới từng ảnh</p></div>\n  '
+               f'<style>{TBC.CSS_HINH_ANH}</style>{anh_html}\n</section>\n\n') if anh_html else ""
 
     css = CSS + (CSS_CHENH_LECH if diff_items else "")
     parts = [f"""<!doctype html>
@@ -1090,7 +1116,7 @@ def build_page(data: dict, source_name: str, src: Path | None = None) -> str:
   <a href="#ungho">2. Chứng cứ ủng hộ</a>
   <a href="#khong">3. Không ủng hộ hoặc gây hại</a>
 {nav_chenh}  <a href="#khac">{so_khac}. Khuyến cáo và đồng thuận</a>
-  <a href="#vn">{so_vn}. Áp dụng tại Việt Nam</a>
+{nav_anh}  <a href="#vn">{so_vn}. Áp dụng tại Việt Nam</a>
 </nav>
 
 <section class="sec" id="lam">
@@ -1127,7 +1153,7 @@ def build_page(data: dict, source_name: str, src: Path | None = None) -> str:
   <div class="noeffs">{noeff_html}</div>
 </section>
 
-<section class="sec vn" id="vn">
+{sec_anh}<section class="sec vn" id="vn">
   <div class="sec-head"><h2>{so_vn}. Áp dụng tại Việt Nam</h2><p>mục cần đối chiếu nguồn lực và quy trình tại đơn vị</p></div>
   <div class="flags">
     <h3>Cần xác nhận tại đơn vị trước khi áp dụng</h3>

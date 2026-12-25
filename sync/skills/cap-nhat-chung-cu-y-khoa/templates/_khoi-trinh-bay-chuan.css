@@ -29,4 +29,12 @@
   .tm-dc .tm-nh{font-weight:700;font-size:.9em;margin-bottom:2px}
   .tm-dc .tm-gc{margin:0 0 6px;padding-left:8px;border-left:2px solid var(--line);line-height:1.45}
   .tm-dc .tm-gm{font-size:.85em;opacity:.75;font-variant-numeric:tabular-nums}
+  .ha-luoi{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin:0 0 8px}
+  .ha-f{margin:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface-2,transparent)}
+  .ha-f img{display:block;width:100%;height:auto;background:#000}
+  .ha-f figcaption{padding:7px 9px;font-size:.92em;line-height:1.45}
+  .ha-f .ha-n{display:block;margin-top:4px;font-size:.85em;opacity:.75;overflow-wrap:anywhere}
+  .ha-h{font-weight:700;margin:8px 0 3px;font-size:.95em}
+  dl.ha-b{margin:0;display:grid;grid-template-columns:minmax(92px,28%) 1fr;gap:3px 10px;line-height:1.45}
+  dl.ha-b dt{font-weight:600;opacity:.8} dl.ha-b dd{margin:0}
 /* ▲ EBM-TRINH-BAY-CHUAN-CSS ▲ */
