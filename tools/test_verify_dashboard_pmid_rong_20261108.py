@@ -15,6 +15,7 @@ import importlib.util
 import json
 import sys
 import unittest
+import urllib.error
 from pathlib import Path
 from unittest import mock
 
@@ -103,6 +104,60 @@ class TestPmidRongKhongPhaiKhongTonTai(unittest.TestCase):
     def test_cac_ban_dong_bo_giong_het_nguon_chuan(self):
         for p in BAN_SAO:
             self.assertEqual(p.read_bytes(), NGUON.read_bytes(), f"{p} lệch nguồn chuẩn")
+
+
+def _chay_loi(loi, epmc, lan=None):
+    """NCBI ném lỗi mỗi lần gọi; trả (kết quả, số lần gọi NCBI, số lần hỏi Europe PMC)."""
+    dem = {"ncbi": 0, "epmc": 0}
+
+    def _mo(url, timeout=None):
+        assert "esummary" in url, url
+        dem["ncbi"] += 1
+        if lan is not None and dem["ncbi"] > lan:
+            return _PhanHoiGia(json.dumps(CO_BAN_GHI))
+        raise loi
+
+    def _epmc(_pmid):
+        dem["epmc"] += 1
+        return epmc
+    with mock.patch.object(vd, "source_urlopen", _mo), mock.patch.object(vd, "verify_pmid_europe_pmc", _epmc), \
+            mock.patch.object(vd.time, "sleep", lambda *_: None):
+        return vd.verify_pmid_online("20131255"), dem["ncbi"], dem["epmc"]
+
+
+def _http(ma):
+    return urllib.error.HTTPError("https://eutils.example/", ma, "giả", {}, None)
+
+
+class TestNcbiLoiThiHoiEuropePmc(unittest.TestCase):
+    """25/12/2026: bộ năm chạy song song ⇒ 9/11 bảng «CHƯA XÁC MINH ĐƯỢC (mạng)» vì 1–2 PMID có thật gặp HTTP 429; nhánh lỗi
+    HTTP và mất kết nối trả None ngay mà không hỏi Europe PMC như nhánh «phản hồi không phải JSON»."""
+
+    LOI = [_http(429), _http(503), _http(403), urllib.error.URLError("mất DNS"), TimeoutError("quá giờ")]
+
+    def test_europe_pmc_co_ban_ghi_thi_xac_minh_duoc(self):
+        for loi in self.LOI:
+            with self.subTest(loi=str(loi)):
+                kq, _n, hoi = _chay_loi(loi, (True, "tiêu đề từ Europe PMC", "2010"))
+                self.assertEqual(kq, (True, "tiêu đề từ Europe PMC", "2010"))
+                self.assertEqual(hoi, 1)
+
+    def test_europe_pmc_khong_tra_loi_thi_van_la_none(self):
+        for loi in self.LOI:
+            for epmc in ((None, "Europe PMC không trả bản ghi", ""), (False, "không thấy", "")):
+                with self.subTest(loi=str(loi), epmc=epmc[0]):
+                    (kq, info, _nam), _n, _h = _chay_loi(loi, epmc)
+                    self.assertIsNone(kq, "lỗi mạng không được thành «không tồn tại»")
+                    self.assertIn("lỗi mạng", info, "bộ năm nhận diện lỗi mạng bằng cụm này")
+
+    def test_429_thu_lai_het_luot_roi_moi_hoi_europe_pmc(self):
+        _kq, ncbi, hoi = _chay_loi(_http(429), (None, "", ""))
+        self.assertEqual((ncbi, hoi), (3, 1))
+
+    def test_ncbi_het_ban_o_luot_sau_thi_khong_hoi_europe_pmc(self):
+        kq, ncbi, hoi = _chay_loi(_http(429), (None, "", ""), lan=1)
+        self.assertIs(kq[0], True)
+        self.assertEqual((ncbi, hoi), (2, 0))
 
 
 if __name__ == "__main__":
