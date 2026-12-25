@@ -518,7 +518,7 @@ def test_noi_day_trang_duet_cung_luot_truoc_quet_pii():
                 if d.strip() and not d.strip().startswith("#")]
     i_dung = next(i for i, d in enumerate(thi_hanh) if d.startswith("ban_moi = dung_ban_sao(duoc, khong"))
     i_htd = next(i for i, d in enumerate(thi_hanh) if d.startswith("htd = chuan_bi_hop_thu(goc)"))
-    i_them = next(i for i, d in enumerate(thi_hanh) if d.startswith("ban_moi[rel] = TBC.chuan_hoa_md(van)"))
+    i_them = next(i for i, d in enumerate(thi_hanh) if d.startswith("ban_moi[rel] = TBO.cua_ra_chu(TBC.chuan_hoa_md(van))"))
     i_pii = next(i for i, d in enumerate(thi_hanh) if d.startswith("ban_moi, ket_pii = ap_quet_pii(ban_moi, che_do_pii)"))
     assert i_dung < i_htd < i_them < i_pii
     assert any(d.startswith('manifest["hop_thu_duet"] = {"van_tay": htd["van_tay"]}') for d in thi_hanh)

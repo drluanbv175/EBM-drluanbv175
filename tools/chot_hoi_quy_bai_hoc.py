@@ -8533,6 +8533,32 @@ def bh207_con_so_khuyen_cao_va_ra_dinh_ky():
     return True, "số chưa đối chiếu không gọi là lợi ích · so theo cụm số · số quan sát, mô hình và nguy cơ không gọi là lợi ích · không có số thì nêu cơ sở · thư mục mới ⇒ phiếu đo lại"
 
 
+def bh208_obsidian_chu_hien_o_che_do_soan():
+    """25/12 — bác sĩ, kèm ảnh trang Obsidian có «^vd-1» ở cuối dòng: «Lỗi định dạng,hãy kiểm tra những lỗi tương tự và sửa giúp tôi». Chế độ soạn
+    của Obsidian hiện cả mã neo khối, và chữ trong thẻ màu là HTML thuần nên dấu sao, dấu gạch chéo lộ ra. Đo cả vault (5.944 trang): 19.040 dấu
+    Markdown trong thẻ màu, 3.222 mã HTML lộ, 140 chỗ hai dấu chấm, 85 dấu «<» bị hiểu là thẻ, 33 cặp ngoặc rỗng. Vá: cửa ra chữ
+    `obsidian_trinh_bay.cua_ra_chu` ở điểm ghi, mã neo ẩn bằng CSS (giữ trong tệp vì liên kết trỏ tới). Kiểm HÀNH VI trên mã sống."""
+    tb = _nap(REPO / "tools/obsidian_trinh_bay.py", "_bh208_tb")
+    mau, het = '<span style="color:var(--color-red)">', "</span>"
+    goc = ("---\ny: \"**giữ**\"\n---\n**66 bài** trong EndNote. ^vd-1\n\n%s**Nên làm** nếu ngưỡng <30%s rồi hỏi..\n\nMốc (&lt;21 tuổi) `a **b**`\n\n"
+           "%sxem [[A|B]] **ngay**%s\n" % (mau, het, mau, het))
+    ra = tb.cua_ra_chu(goc)
+    if not tb.loi_hien_chu(goc) or tb.loi_hien_chu(ra):
+        return False, "phép đo không thấy lỗi có sẵn, hoặc lỗi vẫn còn sau cửa ra: %s" % tb.loi_hien_chu(ra)[:2]
+    if mau + "<b>Nên làm</b> nếu ngưỡng &lt;30" + het not in ra or "hỏi.\n" not in ra or "(\\<21 tuổi)" not in ra and "(<21 tuổi)" not in ra:
+        return False, "chữ trong thẻ màu, dấu câu hoặc dấu «<» ra trang chưa đúng: %r" % ra[-200:]
+    if not all(x in ra for x in ('---\ny: "**giữ**"\n---\n', "EndNote. ^vd-1\n", "`a **b**`", "xem [[A|B]] **ngay**")):
+        return False, "cửa ra đổi oan phần đầu YAML, mã neo, ô lệnh hoặc liên kết"
+    if tb.cua_ra_chu(ra) != ra:
+        return False, "cửa ra chữ không luỹ đẳng"
+    ma = (REPO / "tools/xuat_obsidian.py").read_text(encoding="utf-8")
+    if not re.search(r"^\s+ra\[rel\] = .*\bTBO\.cua_ra_chu\(", ma, re.M) or not re.search(r"^\s+ban_moi\[rel\] = TBO\.cua_ra_chu\(", ma, re.M):
+        return False, "xuat_obsidian không còn đưa ghi chú hoặc trang hòm thư qua cửa ra chữ"
+    if not re.search(r"^\s+'?\"?\.view-content:has\(.*\.cm-blockid \{ display: none !important; \}", ma, re.M):
+        return False, "mã neo khối không còn được ẩn ở chế độ soạn, hoặc luật ẩn không còn giới hạn ở ghi chú do hệ sinh"
+    return True, "thẻ màu dùng HTML, dấu câu sạch, mã neo ẩn mà vẫn còn trong tệp · YAML, ô lệnh, liên kết nguyên · luỹ đẳng · hai cửa ra còn nối"
+
+
 def bh177_endnote_giao_dich_treo():
     """03/11 — EndNote giữ MỘT giao dịch ghi chưa commit từ 19:00:59 ngày 02/11 tới 16:56 ngày 03/11 (~22 giờ; `sdb.nal` là
     rollback journal tên lạ). Không giác quan nào đo tuổi giao dịch; các phiên vẫn ghi tiếp vào giao dịch dở; mọi bản sao lưu
@@ -14039,6 +14065,8 @@ BAI_HOC = [
     ("BH203", "23/12", "Ô an toàn của mục «Áp dụng»: câu theo nhãn FDA dùng chung một sổ, đủ chống chỉ định lớn; điền có kiểm (số lạ, đè ô, câu khác sổ ⇒ từ chối); "
                        "nhãn đổi hoặc hỏi nhãn hỏng thì phải nói ra", bh203_o_an_toan_theo_nhan_thuoc),
     ("BH197", "23/12", "Vault Obsidian: bảng chỉ cho dữ liệu ngắn so được theo cột; bảng nhét câu dài vào cột hẹp thì cửa ra đổi thành thẻ, không rơi chữ, không gãy liên kết", bh197_vault_bang_hay_the),
+    ("BH208", "25/12", "Chữ trong vault Obsidian hiện đúng ở cả chế độ soạn: trong thẻ màu dùng HTML, không dấu sao; mã neo ẩn nhưng còn trong tệp; không hai dấu chấm, "
+     "ngoặc rỗng (đo 5.944 trang: 19.040 dấu Markdown lộ trong thẻ màu)", bh208_obsidian_chu_hien_o_che_do_soan),
     ("BH198", "23/12", "Mở chữ viết tắt phải đúng nghĩa của CÂU: «XẢY RA» thành «viêm khớp dạng thấp», phân loại CGA của KDIGO thành «đánh giá lão khoa toàn diện», lặp cụm, mở dở ⇒ bộ năm dừng mã 3 trước khi sinh tệp (đo 190 bảng 23/12: 0 báo nhầm)", bh198_mo_viet_tat_dung_nghia),
     ("BH199", "23/12", "Ba tác vụ chứng cứ (tuần, tháng, rút bài) theo MỘT chuẩn và phủ HẾT: tuần có bước ba nơi như tháng, lượt quét để lại bản tuần trước khi con trỏ tiến, chủ đề chưa quét đi đầu kể cả khi không có thư mục EndNote, sổ từng vấn đề không đọc ⚪ thành đủ", bh199_nhip_chung_cu_thong_nhat_va_phu_het),
     ("BH207", "25/12", "Con số của khuyến cáo phải có nguyên văn trong bài gốc mới được gọi là lợi ích, nguy cơ không gọi là lợi ích, không có số thì nêu cơ sở áp dụng "
