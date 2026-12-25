@@ -267,7 +267,8 @@ _Y_THE = {
     "du_phong": r"dự phòng|\bngừa\b|tiêm chủng|vắc-?\s?xin|vaccin|giảm nguy cơ|giảm tái phát|phòng tái phát",
     "dich": r"\bđích\b|mục tiêu|treat.to.target|[<≤]\s?\d+(?:[.,]\d+)?\s?(?:/\s?\d+\s?)?(?:mmHg|mg/dL|mmol|%|µmol)",
     "theo_doi": r"theo dõi|tái khám|kiểm tra lại|mỗi \d|sau \d+(?:[–-]\d+)? (?:tuần|tháng|năm)|\d+ (?:tuần|tháng|năm)/lần|bao lâu|giám sát",
-    "tranh": r"nhãn fda|nhãn thuốc|cảnh báo|chống chỉ định|tránh|không (?:nên )?dùng|thận trọng|an toàn|tăng nguy cơ|beers|stopp",
+    "tranh": r"nhãn fda|nhãn thuốc|cảnh báo|chống chỉ định|tránh|không (?:nên )?dùng|thận trọng|an toàn|tăng nguy cơ|beers|stopp|"
+             r"\bkhông (?:nên )?làm (?:\w+ ){0,3}khi\b(?! không)",       # thẻ nêu chống chỉ định của một thủ thuật mà không viết chữ «chống chỉ định» (25/12/2026)
     "chan_doan": r"chẩn đoán|tiêu chuẩn|phân biệt|loại trừ|xét nghiệm|nhận diện|đánh giá(?![^.;:—⇒]{0,25}\b(?:mỗi|hằng|hàng|định kỳ))|phân loại|danh pháp|định nghĩa|đọc kết quả|độ nhạy|hình ảnh|siêu âm|"
                  r"\bchụp\b|sinh thiết|chọc hút|hô hấp ký|\bIGRA\b|\bTST\b",
     "thuoc": r"(?<!kháng )\bthuốc|\bliều\b(?! (?:tập|vận động|xạ|bức xạ))|\d\s?mg\b|corticoid|nsaid|sglt2|glp-1|\bics\b|\blaba\b|\blama\b|ssri|snri|\bdoac\b|kháng đông|chống đông|bộ ba|\bsắt\b|"
