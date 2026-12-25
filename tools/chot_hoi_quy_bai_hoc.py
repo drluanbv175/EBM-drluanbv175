@@ -8503,6 +8503,17 @@ def bh207_con_so_khuyen_cao_va_ra_dinh_ky():
         return False, "ô hiệu số ghi mức giảm trong nhóm thành chênh lệch mà không bị nêu"
     if not cs.thieu_nhom("Tăng kali 18,7% so với 9,1%.") or cs.thieu_nhom("Tăng kali 18,7% ở nhóm thuốc so với 9,1%."):
         return False, "câu so hai con số không nói số nào của nhóm nào vẫn vào được sổ"
+    # 25/12 chiều — hướng dẫn dẫn số từ đoàn hệ hay từ mô hình: nhãn thiết kế của mục không nói điều đó, 27 câu từng mang nhãn «Lợi ích đo được»
+    qs = "Các nghiên cứu quan sát thấy tử vong thấp hơn: HR 0,78 (0,65–0,93)."
+    ds2, bg = [("B", [{**muc("ITEM-01", qs), "design": "Guideline"}])], {"bang": "B", "ma": "ITEM-01", "vai": "loi", "cau": qs}
+    if not cs.nhap({"muc": {}}, ds2, [bg], "2026-12-25")[1]:
+        return False, "hướng dẫn dẫn số quan sát mà sổ không đòi khai nguồn của con số"
+    for khai, dung in (("quan_sat", "Mối liên quan đo được"), ("mo_hinh", "Con số ước tính")):
+        so2, loi = cs.nhap({"muc": {}}, ds2, [{**bg, "nguon_so": khai}], "2026-12-25")
+        so2["doi_chieu"] = {cs.khoa_cau(k, c): {"ngay": "2026-12-25", "kieu": "may", "phep": cs.PHEP_MAY, "nguon": "PMID 1"} for k, _s, _m, c, _i in cs.cau_hien_hanh(ds2, so2)}
+        r2 = cs.gan(ds2, so2)["B"][0]
+        if loi or r2["hang"][0][0] != dung or r2["loi"] != "khong":
+            return False, "số lấy từ «%s» vẫn được tính là lợi ích (nhãn «%s»)" % (khai, r2["hang"][0][0])
     cay = {"nhom": [{"group_id": 1, "ten": "Gút", "rec": [1]}, {"group_id": 2, "ten": "Zona", "rec": [1]}], "ban_ghi": {"1": ["11", "", "2026", False]}}
     gio = _dt.datetime(2026, 12, 25, 9)
     phieu = {"sinh_luc": "2026-12-25T07:00", "thu_muc": [{"group_id": 1}]}
@@ -8513,7 +8524,7 @@ def bh207_con_so_khuyen_cao_va_ra_dinh_ky():
         return False, "không đọc được cây thư mục mà báo như đã rà hết"
     if ck._trang_thai_phieu(None, co_phieu=True) != ck.PHIEU_MOI or ck._trang_thai_phieu(None, co_phieu=False) != ck.PHIEU_VANG:
         return False, "thư mục mới và phiếu không đọc được mang cùng một nhãn"
-    return True, "số chưa đối chiếu không gọi là lợi ích · so theo cụm số · nguy cơ không gọi là lợi ích · không có số thì nêu cơ sở · thư mục mới ⇒ phiếu đo lại"
+    return True, "số chưa đối chiếu không gọi là lợi ích · so theo cụm số · số quan sát, mô hình và nguy cơ không gọi là lợi ích · không có số thì nêu cơ sở · thư mục mới ⇒ phiếu đo lại"
 
 
 def bh177_endnote_giao_dich_treo():

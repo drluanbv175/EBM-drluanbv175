@@ -2,7 +2,7 @@
 name: cap-nhat-chung-cu-y-khoa
 description: "CỬA VÀO DUY NHẤT cho mọi câu hỏi chủ đề chứng cứ: cập nhật, tiếp cận toàn diện, chẩn đoán–điều trị theo chứng cứ mới nhất của MỘT bệnh/vấn đề lâm sàng — quét theo tầng/orchestrator → Web Dashboard \"Evidence Workbench\" (3 cột, Clinical Quick View, tab Chuẩn & chất lượng) → cổng liêm chính → bộ năm (toàn văn, EndNote) → hub. Bài tổng thuật liền mạch chỉ dựng TỪ dashboard đã qua cổng. Không phải giám sát định kỳ hay Dashboard Master."
 metadata:
-  version: 1.75.0
+  version: 1.76.0
 ---
 
 # Skill: Cập nhật chứng cứ y khoa theo vấn đề lâm sàng cụ thể
@@ -496,7 +496,8 @@ mới nhất và được trình bày đúng chuẩn từng câu từng chữ v�
 1. `python3 tools/con_so_khuyen_cao.py --cho-doc --bang <tên bảng>` ⇒ đọc từng mục, chọn vai: `loi` lợi ích · `kq` kết quả so sánh · `hai` nguy cơ · `cx` độ
    chính xác · `nen` con số cần biết · `khong` khi chữ số chỉ là liều, ngưỡng, định nghĩa. Câu phải có nguyên văn trong ô kết quả của mục hoặc của nghiên cứu
    nền (`nen`: mục khác trong kho mà khuyến cáo dựa vào). Câu «18,7% so với 9,1%» không nói số nào của nhóm nào ⇒ thêm ô `ro` («số trước là nhóm
-   spironolacton, số sau là nhóm giả dược»), không mang con số ngoài hồ sơ. Nhập bằng `--ghi <tệp>.json`; câu trái luật thì cả lô bị từ chối.
+   spironolacton, số sau là nhóm giả dược»), không mang con số ngoài hồ sơ. Hướng dẫn hay phân tích gộp dẫn số từ đoàn hệ hoặc mô hình ⇒ thêm ô
+   `nguon_so`: `quan_sat` (trang ghi «Mối liên quan đo được»), `mo_hinh` («Con số ước tính») hoặc `thu_nghiem`; đọc bài rồi mới khai, sổ đòi ô này khi hồ sơ có dấu hiệu. Nhập bằng `--ghi <tệp>.json`; câu trái luật thì cả lô bị từ chối.
 2. `python3 tools/doi_chieu_con_so.py --chay --bang <tên bảng> --ghi` ⇒ máy tìm từng con số trong tóm tắt PubMed và toàn văn; hai vế so sánh, và ước lượng cùng hai
    đầu khoảng tin cậy, phải đứng cạnh nhau trong bài. Câu máy chưa thấy ⇒ mở bài đọc tận nơi (bảng, hình, phụ lục, nhãn thuốc) rồi `--doc-tay <tệp>.json --ghi` kèm chỗ đã đọc. Không tìm thấy trong bài ⇒ bỏ câu, đề xuất bác sĩ sửa ô.
 3. `python3 tools/doi_chieu_con_so.py --moi-o <bảng>.html` soi mọi con số ở MỌI ô (hiệu số, tiêu đề, việc cần làm, đầu bảng); bộ năm chạy nó ở ④-septies, chỉ
