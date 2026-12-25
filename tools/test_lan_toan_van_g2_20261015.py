@@ -255,7 +255,7 @@ def test_lenh_endnote_chua_xac_minh_khi_cong_khong_pass(tmp_path):
 
 
 # ═══ bộ năm đầu–cuối: main() với run() giả, ⑦ ⑧ được phép chạy (không chạm công cụ thật) ══════════════════════════════
-def _main_bo_nam(monkeypatch, tmp_path, *, online: bool, rc_cong: int):
+def _main_bo_nam(monkeypatch, tmp_path, *, online: bool, rc_cong: int, them: tuple[str, ...] = ()):
     cong_cu = tmp_path / "cc"
     cong_cu.mkdir()
     for ten in ("verify_dashboard.py", "build_dashboard_docx.py", "build_ban_doc_chung_cu.py"):
@@ -281,7 +281,7 @@ def _main_bo_nam(monkeypatch, tmp_path, *, online: bool, rc_cong: int):
     monkeypatch.setattr(xg, "run", run)
     dash = tmp_path / "WebDashboard_X_20261015.html"
     dash.write_text("<html></html>", encoding="utf-8")
-    monkeypatch.setattr(sys, "argv", ["xuat_goi_cap_nhat.py", str(dash)] + (["--online"] if online else []))
+    monkeypatch.setattr(sys, "argv", ["xuat_goi_cap_nhat.py", str(dash)] + (["--online"] if online else []) + list(them))
     with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
         xg.main()
     return [Path(c[1]).name for c in goi], {Path(c[1]).name: c for c in goi}

@@ -1263,6 +1263,8 @@ def main() -> int:
                     help="tầng 2 OA: bài không-PMC thử Unpaywall (bản OA hợp pháp ngoài PMC)")
     ap.add_argument("--gioi-han", type=int, default=0,
                     help="chỉ xử lý N PMID chưa có mỗi lần chạy (0 = không giới hạn)")
+    ap.add_argument("--khong-endnote", action="store_true",
+                    help="chỉ gom vào kho, KHÔNG gắn PDF mới vào EndNote (lượt lịch, hoặc phiên được dặn không ghi EndNote)")
     a = ap.parse_args()
     chi_dinh = bool(a.queue or a.pmid)
     files = ([Path(p) for m in a.file for p in glob.glob(m)] if a.file
@@ -1397,7 +1399,9 @@ def main() -> int:
             upw_moi, _ = tang_unpaywall(thu, gom=gom)
             moi += upw_moi
             pdf_moi = sorted(pmid_co_pdf(KHO) - pdf_truoc)
-            if pdf_moi and not os.environ.get("PYTEST_CURRENT_TEST"):  # dưới pytest không chạm EndNote thật
+            if pdf_moi and a.khong_endnote:
+                print(f"  ⚪ EndNote: KHÔNG gắn {len(pdf_moi)} PDF mới (--khong-endnote) — PMID {', '.join(pdf_moi)}")
+            elif pdf_moi and not os.environ.get("PYTEST_CURRENT_TEST"):  # dưới pytest không chạm EndNote thật
                 gan_vao_endnote(pdf_moi, KHO)
     hom_nay = date.today().isoformat()
     so_moi = {pm: ngay for pm, ngay in khong_pmc_cu.items() if pm in con_han}
