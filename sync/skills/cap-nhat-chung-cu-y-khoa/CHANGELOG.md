@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.78.0 — 2026-12-25 (chứng cứ hình ảnh có ảnh thật đi kèm — BH210)
+
+Kho có 243 mục nói về siêu âm, X-quang, CT, MRI mà không mục nào có hình. Nay mục hình ảnh khai `images` và `imaging` (mười một ô theo khuôn bác sĩ giao), hiện ở bảng, bản đọc, Word và Obsidian; cổng chặn khi thiếu ô, thiếu ảnh, ảnh không hồ sơ. Cách làm ở `references/15-chung-cu-hinh-anh.md`; ảnh vào kho qua `tools/kho_hinh_anh.py`.
+
 ## v1.77.0 — 2026-12-25 (tài liệu tham khảo viết dở — cảnh báo C11)
 
 44 tài liệu ở 33 bảng hiện hành lộ ô trống của bản ghi: mở đầu bằng dấu chấm vì không có tác giả, «2026;.» vì bài chưa ra bản in, «doi: .» vì bài không có DOI. Chốt ①-ter nay nêu C11, mục 5 thêm cách viết ô `references`. Công cụ ở repo, không nằm trong skill.

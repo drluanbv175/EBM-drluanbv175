@@ -1725,6 +1725,100 @@ def phan_tich_data_chat(html):
         join_string_concatenation(js_object_literal_to_json(block))))
 
 
+# ───────────────────────────── HÌNH ẢNH kèm mục (bác sĩ 25/12/2026, BH210) ─────────────────────────────
+# «Chứng cứ hình ảnh phải luôn có hình ảnh kết hợp đi kèm … đảm bảo tính chính xác và độ sắc nét tốt nhất»; «Mỗi dấu hiệu hình ảnh cần làm rõ …».
+# Một ảnh y khoa gắn sai bệnh nguy hiểm hơn thiếu ảnh ⇒ ảnh chỉ được hiện khi có hồ sơ trong EBM-Dashboards/so-hinh-anh.json: tệp đúng băm, bài nguồn
+# và giấy phép mở, đủ nét, và đã được MỞ XEM đối chiếu với chú thích gốc. Khai `imaging` thì phải đủ sáu ô và đủ bối cảnh người bệnh.
+GIAY_PHEP_ANH = {"cc by", "cc by-sa", "cc0", "cc by-nc", "cc by-nc-sa", "cc by-nc-nd", "cc by-nd"}
+CANH_ANH_TOI_THIEU, CANH_ANH_NET = 600, 1000
+O_DAU_HIEU = ("sign", "disease", "reliability", "differential", "impact", "standard")
+O_BOI_CANH = ("symptoms", "history", "labs", "risks", "ddx")
+
+
+def kiem_hinh_anh(html, duong_dan, errors, warns, oks):
+    """Kiểm `images`/`imaging` của từng mục với sổ hình ảnh cạnh dashboard. Bảng không khai hai trường này thì bỏ qua."""
+    import hashlib
+    import os
+    try:
+        items = phan_tich_data_chat(html).get("items") or []
+    except ValueError:
+        return                                  # khối DATA hỏng: kiem_parse_chat đã báo
+    co = [i for i in items if isinstance(i, dict) and ("images" in i or "imaging" in i)]
+    if not co:
+        return
+    goc = os.path.dirname(os.path.abspath(duong_dan))
+    try:
+        with open(os.path.join(goc, "so-hinh-anh.json"), encoding="utf-8") as f:
+            so = json.load(f)["anh"]
+    except (OSError, ValueError, KeyError) as e:
+        errors.append("HÌNH ẢNH: không đọc được sổ so-hinh-anh.json cạnh dashboard (%s) — không ảnh nào kiểm được nguồn."
+                      % type(e).__name__)
+        so = {}
+    n_anh, mo = 0, []
+    for it in co:
+        ma = it.get("id") or "?"
+        anh, im = it.get("images"), it.get("imaging")
+        if im is not None:
+            im = im if isinstance(im, dict) else {}
+            bc = im.get("context") if isinstance(im.get("context"), dict) else {}
+            thieu = [k for k in O_DAU_HIEU if not str(im.get(k) or "").strip()] + \
+                    ["context." + k for k in O_BOI_CANH if not str(bc.get(k) or "").strip()]
+            if thieu:
+                errors.append("[%s] HÌNH ẢNH: `imaging` thiếu ô %s — mỗi dấu hiệu phải nói đủ đặc điểm, bệnh, độ tin cậy, giúp "
+                              "phân biệt, ảnh hưởng điều trị, tiêu chuẩn và bối cảnh người bệnh." % (ma, ", ".join(thieu)))
+            if not anh:
+                errors.append("[%s] HÌNH ẢNH: mục mô tả dấu hiệu hình ảnh mà không có ảnh thật kèm theo." % ma)
+        if anh is None:
+            continue
+        if not isinstance(anh, list):
+            errors.append("[%s] HÌNH ẢNH: `images` phải là mảng." % ma)
+            continue
+        for a in anh:
+            a = a if isinstance(a, dict) else {}
+            tep = str(a.get("file") or "")
+            n_anh += 1
+            if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*\.(?:jpg|jpeg|png|webp)", tep):
+                errors.append("[%s] HÌNH ẢNH: tên tệp «%s» không hợp lệ (chỉ chữ, số, gạch; không đường dẫn)." % (ma, tep[:60]))
+                continue
+            h = so.get(tep)
+            if not isinstance(h, dict):
+                errors.append("[%s] HÌNH ẢNH: %s chưa có hồ sơ trong so-hinh-anh.json (nguồn, giấy phép, người xem)." % (ma, tep))
+                continue
+            loi = []
+            try:
+                with open(os.path.join(goc, "hinh-anh", tep), "rb") as f:
+                    if hashlib.sha256(f.read()).hexdigest() != h.get("sha256"):
+                        loi.append("tệp khác băm đã ghi (ảnh bị thay sau khi xem)")
+            except OSError:
+                loi.append("không có tệp trong hinh-anh/")
+            if str(h.get("giay_phep") or "").strip().lower() not in GIAY_PHEP_ANH:
+                loi.append("giấy phép «%s» không cho dùng lại" % (h.get("giay_phep") or "trống"))
+            if not (h.get("doi") or h.get("pmid") or h.get("pmcid")):
+                loi.append("không có định danh bài nguồn")
+            if str(h.get("rut_bai") or "").startswith("retracted"):
+                loi.append("bài nguồn đã bị rút")
+            elif h.get("rut_bai") != "ok":
+                warns.append("[%s] HÌNH ẢNH: %s — bài nguồn chưa kiểm rút bài." % (ma, tep))
+            xem = h.get("xem") if isinstance(h.get("xem"), dict) else {}
+            if xem.get("ket_luan") != "dung" or not xem.get("ngay"):
+                loi.append("chưa được mở xem và đối chiếu với chú thích gốc")
+            canh = max([v for v in (h.get("w"), h.get("h")) if isinstance(v, (int, float))] or [0])
+            if canh < CANH_ANH_TOI_THIEU:
+                loi.append("cạnh dài %d px, dưới mức %d" % (canh, CANH_ANH_TOI_THIEU))
+            elif canh < CANH_ANH_NET:
+                mo.append(tep)
+            for k, ten in (("kind", "loại hình"), ("caption", "chú thích"), ("credit", "nguồn ảnh")):
+                if not str(a.get(k) or "").strip():
+                    loi.append("thiếu %s" % ten)
+            if loi:
+                errors.append("[%s] HÌNH ẢNH: %s — %s." % (ma, tep, "; ".join(loi)))
+    if mo:
+        warns.append("HÌNH ẢNH: %d/%d ảnh có cạnh dài dưới %d px (bản nét nhất lấy được từ nguồn mở): %s."
+                     % (len(mo), n_anh, CANH_ANH_NET, ", ".join(mo[:6]) + (" …" if len(mo) > 6 else "")))
+    if n_anh:
+        oks.append("Hình ảnh: %d ảnh của %d mục đã đối chiếu với so-hinh-anh.json." % (n_anh, len(co)))
+
+
 def kiem_parse_chat(html, errors, warns, oks):
     """Khối DATA có parse được như TRÌNH DUYỆT không — chống TRANG TRẮNG im lặng.
 
@@ -2399,6 +2493,7 @@ def main():
 
     kiem_parse_chat(html, errors, warns, oks)
     kiem_khoa_summary(data, errors, warns, oks)
+    kiem_hinh_anh(html, a.file, errors, warns, oks)
 
     kind = meta_kind(data)
     is_tool = kind in {"cong-cu", "cong-cu-ho-tro", "tool"}
@@ -2939,6 +3034,13 @@ def _da_xem_xet_thong_bao_dinh_chinh(duong_dan, record):
 
 
 _PMID_TRONG_THAM_KHAO = re.compile(r"\bPMID\s*:?\s*(\d{1,9})\b", re.I)
+_NGUON_ANH = re.compile(r"""\bcredit["']?\s*:\s*(?:"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)')""")
+
+
+def nguon_anh_trong_muc(ch):
+    """Các dòng «nguồn ảnh» (`images[].credit`) của một mục. Bài mà ta lấy ảnh cũng là nguồn đang dùng: bài ấy bị rút thì ảnh không được ở lại,
+    nên PMID ở đây đi cùng đường tra rút bài với tài liệu tham khảo, cả ở cổng này lẫn ở lượt tái kiểm hằng tháng (25/12/2026, BH210)."""
+    return [a or b for a, b in _NGUON_ANH.findall(ch or "")]
 
 
 def pmid_trong_references(html):
@@ -2955,7 +3057,7 @@ def pmid_trong_references(html):
     if not db:
         return ra
     for ch in split_items(db):
-        for r in array_field(ch, "references"):
+        for r in list(array_field(ch, "references") or []) + nguon_anh_trong_muc(ch):
             for m in _PMID_TRONG_THAM_KHAO.findall(r or ""):
                 if PMID_RE.match(m):
                     ra.add(m)

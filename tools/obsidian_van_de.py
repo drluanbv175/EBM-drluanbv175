@@ -96,6 +96,8 @@ TBC = _nap("trinh_bay_chuan_van_de",
            Path(__file__).resolve().parents[1] / "sync" / "skills" / "cap-nhat-chung-cu-y-khoa" / "tools" / "trinh_bay_chuan.py")
 # Luật tên tệp mà OneDrive trên Mac nhầm là một (23/12/2026).
 TTO = _nap("ten_tep_onedrive_van_de", Path(__file__).with_name("ten_tep_onedrive.py"))
+# Ô hình ảnh của khuyến cáo và phần nối hình ảnh vào từng vấn đề (25/12/2026).
+HA = _nap("obsidian_hinh_anh", Path(__file__).with_name("obsidian_hinh_anh.py"))
 
 
 def _nap_trinh_bay():
@@ -117,7 +119,7 @@ def _nap_trinh_bay():
 TBO = _nap_trinh_bay()
 
 THU_MUC = "00 Vấn đề lâm sàng"
-PHIEN_BAN = 12                 # đổi khuôn trang hồ sơ ⇒ tăng số này (manifest `van_de.phien_ban`) — KHÔNG đụng PHIEN_BAN_KHUON chung
+PHIEN_BAN = 13                 # đổi khuôn trang hồ sơ ⇒ tăng số này (manifest `van_de.phien_ban`) — KHÔNG đụng PHIEN_BAN_KHUON chung
 CUNG_CO_KIEM_CHUNG = "Cần bác sĩ kiểm chứng"
 CHUA_XEP = "Chưa xếp chuyên khoa"
 BAN_TIN = "Bản tin cập nhật và công cụ"
@@ -308,6 +310,8 @@ class Muc:
     muc_doc: str = ""              # appraisalCompleteness: full · partial · "" (dashboard chưa khai)
     url: str = ""                  # url của nguồn không có PMID/DOI (nhãn thuốc, trang của cơ quan quản lý)
     cung_nguon: tuple = ()         # khuyến cáo ở VẤN ĐỀ KHÁC dùng chính nguồn này (`CungNguon`, …) — điền ở `gan_lien_quan`
+    hinh: dict | None = field(default=None, hash=False)     # ô hình ảnh (`TBC.hinh_anh_muc`): ảnh thật, dấu hiệu, bối cảnh; None ⇒ mục không có
+    cho_van_de: tuple = ()         # tên các trang vấn đề dùng hình ảnh của mục này (sync/hinh-anh-theo-van-de.json)
 
 
 @dataclass(frozen=True)
@@ -347,6 +351,7 @@ class VanDe:
     chua_chac: tuple = ()          # thân mục 7 dựng sẵn (`obsidian_khoang_trong.than_chua_chac`); () = lớp đó không nạp được
     trang_dieu_tri: tuple = ()     # trang TIÊN LƯỢNG không có khung EtD ⇒ tên trang xử trí cùng nguồn có khung đó (`gan_lien_quan`)
     ten_goi: tuple = ()            # tên gọi khác của bệnh (viết tắt, tiếng Anh) cho «Mở nhanh» — chỉ trang chính của bệnh đó
+    hinh: tuple = ()               # ((tên trang của bảng hình ảnh, Muc), …) hình ảnh nối vào vấn đề này
 
 
 # ───────────────────────────── tiện ích chữ ─────────────────────────────
@@ -1519,12 +1524,36 @@ def _the(m: Muc, lien=None) -> list[str]:
     # mã → câu khuyến cáo → khung cảnh báo nguồn (đã rút, quan ngại, có bản mới) → mức: người đọc gặp cảnh báo TRƯỚC chữ «Áp dụng ngay»
     L[2:2] = ["**%s**" % (TBO.bo_thoat_o(_o_bang(m.tieu_de)).replace("**", "") or "Không có tiêu đề"), ""]
     L += [muc_do, ""]
+    if m.cho_van_de:
+        L += ["**%s:** %s" % (HA.NHAN_DUNG_CHO, " · ".join("[[%s]]" % t for t in m.cho_van_de)), ""]
+    if m.hinh and (m.hinh.get("anh") or m.hinh.get("dau_hieu")):
+        L += ["**%s**" % HA.TIEU_DE_LOP, ""] + HA.khoi_day_du(m.hinh, _chu_hinh(m, lien), TBC.TIEU_DE_DAU_HIEU, TBC.TIEU_DE_BOI_CANH)
     if luu_y:
         L += ["**Lưu ý:** %s" % (lien(luu_y, m, False) if lien is not None else luu_y), ""]
     for ten, hang in zip(LOP_KHUYEN_CAO, (dung, can_cu, tai_lieu)):
         ds = [y for k, t in hang for y in dong(k, t)]
         if ds:
             L += ["**%s**" % ten, ""] + ds + [""]
+    return L
+
+
+def _chu_hinh(m: Muc, lien=None):
+    """Chữ của ô hình ảnh: nhấn mạnh theo chuẩn chung, PMID và mã khuyến cáo thành liên kết như các trường khác của thẻ."""
+    def chu(c):
+        t = TBC.md_nhan_manh(str(c), _o)
+        return TBO.bo_thoat_o(lien(t, m, False)) if lien is not None else t
+    return chu
+
+
+def hinh_van_de(v: VanDe, lien=None) -> list[str]:
+    """Mục «Hình ảnh của vấn đề này»: mỗi hình ảnh được nối vào vấn đề một khối (ảnh, dấu hiệu, liên kết tới thẻ đầy đủ ở bảng hình ảnh)."""
+    if not v.hinh:
+        return []
+    L = ["## " + HA.TIEU_DE_VAN_DE, "", "Mỗi hình mở được thẻ đầy đủ: bối cảnh người bệnh, tiêu chuẩn phân loại, mức chắc chắn và tài liệu.", ""]
+    for trang_, m in v.hinh:
+        L += ["### %s" % TBO.bo_thoat_o(_o_bang(m.tieu_de)).replace("**", ""), ""]
+        L += HA.khoi_gon(m.hinh or {}, _chu_hinh(m, lien))
+        L += ["[[%s#%s|Mở thẻ đầy đủ]] · %s" % (trang_, tieu_de_the(m), DEC.get(m.dec, _o_bang(m.dec))), ""]
     return L
 
 
@@ -1567,7 +1596,9 @@ def trang(v: VanDe, ten_trang: str, ten_kt: str = "", ten_de_xuat: str = "", ten
         L += [" · ".join((["**Áp dụng cho:** %s" % _o(ap_dung[0])] if ap_dung else [])
                          + (["**Cập nhật:** %s%s" % (ngay, (" (danh mục nguồn đổi lần gần nhất %s)" % doi) if doi else "")] if ngay else [])), ""]
     L += canh_bao_dau(v)
-    L.append("**Mục lục:** " + " · ".join(lien_md(t, neo(t)) for t in muc))
+    hinh = hinh_van_de(v, lambda t, m, chi_pmid=False: gan_lien_ma(t, (), v.slug, bd, bo_pmid=m.pmid, chi_pmid=True))
+    muc_luc = muc[:1] + ((HA.TIEU_DE_VAN_DE,) if hinh else ()) + muc[1:]
+    L.append("**Mục lục:** " + " · ".join(lien_md(t, neo(t)) for t in muc_luc))
     L.append("")
     nhanh = (["[[%s|Thẻ khám nhanh]]" % ten_the] if ten_the else []) + ["[[%s|Trang đầu]]" % ten_trang_dau, "[[%s|Hồ sơ chứng cứ đầy đủ]]" % v.slug]
     if lap_luan:
@@ -1588,6 +1619,7 @@ def trang(v: VanDe, ten_trang: str, ten_kt: str = "", ten_de_xuat: str = "", ten
         L += ["### " + tieu, ""]
         L += (["%d. %s" % (i, lien(TBC.md_nhan_manh(_o(x), _o))) for i, x in enumerate(ds, 1)] if ds else ["Dashboard chưa ghi."])
         L.append("")
+    L += hinh
     # 2 — kết luận: câu theo thứ tự gốc, bản cập nhật theo ngày (mới nhất trước)
     k = TBC.cau_truc_ket_luan(v.ket_luan)
     L += ["## " + MUC[1], ""]

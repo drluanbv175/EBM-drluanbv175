@@ -1057,3 +1057,60 @@ if __name__ == "__main__":       # tự thử nhanh: python3 trinh_bay_chuan.py 
     except (AttributeError, ValueError):
         pass
     print(json.dumps(cau_truc_ket_luan(" ".join(sys.argv[1:])), ensure_ascii=False, indent=1))
+
+
+# ───────────────────────────── Ô HÌNH ẢNH của mục (bác sĩ 25/12/2026) ─────────────────────────────
+# «Chứng cứ hình ảnh phải luôn có hình ảnh kết hợp đi kèm»: mục mang `images:[{file,kind,caption,credit}]` (tệp ở EBM-Dashboards/hinh-anh/, sổ
+# so-hinh-anh.json) và `imaging:{sign,disease,reliability,differential,impact,standard,context:{symptoms,history,labs,risks,ddx}}`. Bản JavaScript cùng
+# tên trong _khoi-trinh-bay-chuan.js; mọi kênh (bảng, bản đọc, Word, Obsidian) đọc qua hàm này để cùng nhãn và cùng thứ tự.
+TIEU_DE_DAU_HIEU = "Dấu hiệu hình ảnh"
+TIEU_DE_BOI_CANH = "Đặt trong bối cảnh người bệnh"
+TIEU_DE_ANH = "Hình minh hoạ"
+DAU_HIEU = (("sign", "Đặc điểm hình ảnh"), ("disease", "Bệnh liên quan"), ("reliability", "Độ tin cậy của dấu hiệu"),
+            ("differential", "Giúp phân biệt"), ("impact", "Ảnh hưởng đến điều trị"), ("standard", "Tiêu chuẩn và phân loại chuẩn hoá"))
+BOI_CANH = (("symptoms", "Triệu chứng"), ("history", "Tiền sử"), ("labs", "Xét nghiệm"), ("risks", "Yếu tố nguy cơ"),
+            ("ddx", "Chẩn đoán phân biệt"))
+CSS_HINH_ANH = (".ha-luoi{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin:0 0 10px}"
+                ".ha-f{margin:0;border:1px solid #d1d5db;border-radius:8px;overflow:hidden;break-inside:avoid}"
+                ".ha-f img{display:block;width:100%;height:auto;background:#000}.ha-f figcaption{padding:8px 10px;font-size:.92em;line-height:1.5}"
+                ".ha-f .ha-n{display:block;margin-top:4px;font-size:.85em;opacity:.75;overflow-wrap:anywhere}"
+                ".ha-h{font-weight:700;margin:10px 0 4px}dl.ha-b{margin:0;display:grid;grid-template-columns:minmax(110px,24%) 1fr;gap:4px 12px}"
+                "dl.ha-b dt{font-weight:600;opacity:.8}dl.ha-b dd{margin:0}.ha-muc{margin:0 0 22px}.ha-muc>h3{margin:0 0 8px}")
+RE_TEP_ANH = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]*\.(?:jpg|jpeg|png|webp)")
+
+
+def hinh_anh_muc(item) -> dict:
+    """Ô hình ảnh của một mục: `dau_hieu` và `boi_canh` = [(nhãn, chữ)], `anh` = các ảnh có tên tệp hợp lệ."""
+    item = item if isinstance(item, dict) else {}
+    im = item.get("imaging") if isinstance(item.get("imaging"), dict) else {}
+    bc = im.get("context") if isinstance(im.get("context"), dict) else {}
+
+    def lay(ds, o):
+        return [(n, o[k].strip()) for k, n in ds if isinstance(o.get(k), str) and o[k].strip()]
+
+    anh = [a for a in (item.get("images") if isinstance(item.get("images"), list) else [])
+           if isinstance(a, dict) and RE_TEP_ANH.fullmatch(str(a.get("file") or ""))]
+    return {"dau_hieu": lay(DAU_HIEU, im), "boi_canh": lay(BOI_CANH, bc), "anh": anh}
+
+
+def html_hinh_anh(item, duong=None) -> str:
+    """HTML ô hình ảnh. `duong(tên tệp)` trả địa chỉ ảnh (đường dẫn hoặc data URI); trả rỗng ⇒ nói rõ ảnh không mở được."""
+    import html as _h
+    h = hinh_anh_muc(item)
+    duong = duong or (lambda f: "hinh-anh/" + f)
+
+    def bang(ten, ds):
+        return ('<div class="ha-h">%s</div><dl class="ha-b">%s</dl>' % (
+            ten, "".join("<dt>%s</dt><dd>%s</dd>" % (n, html_nhan_manh(c)) for n, c in ds))) if ds else ""
+
+    ra = []
+    if h["anh"]:
+        o = []
+        for a in h["anh"]:
+            u, loai = duong(a["file"]), _h.escape(str(a.get("kind") or "Hình"))
+            hinh = '<img src="%s" alt="%s">' % (_h.escape(u, quote=True), loai) if u else "<p>Không mở được tệp ảnh %s.</p>" % _h.escape(a["file"])
+            o.append('<figure class="ha-f">%s<figcaption><b>%s.</b> %s<span class="ha-n">%s</span></figcaption></figure>' % (
+                hinh, loai, html_nhan_manh(str(a.get("caption") or "")), _h.escape(str(a.get("credit") or ""))))
+        ra.append('<div class="ha-luoi">%s</div>' % "".join(o))
+    ra += [bang(TIEU_DE_DAU_HIEU, h["dau_hieu"]), bang(TIEU_DE_BOI_CANH, h["boi_canh"])]
+    return "".join(ra)

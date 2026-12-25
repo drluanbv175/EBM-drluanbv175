@@ -217,7 +217,22 @@ const TBC=(()=>{
         nhom[nhom.length-1][1].push('<div class="tm-gc"><div class="tm-gm">'+esc(meta)+'</div><div>'+noiDoan(g.noi_dung,c=>htmlNhanManh(hoaDau(c)))+'</div></div>');}
       ra.push('<details class="kl-ls tm-dc"><summary>'+TIEU_DE_DOI_CHIEU+' ('+the.doi_chieu.length+')</summary>'+nhom.map(([n,x])=>'<div class="tm-nhom"><div class="tm-nh">'+n+'</div>'+x.join('')+'</div>').join('')+'</details>');}
     return ra.join('');}
+  // ── Ô HÌNH ẢNH của mục (= hinh_anh_muc / html_hinh_anh của bản Python; bác sĩ 25/12/2026) ──
+  const TIEU_DE_DAU_HIEU='Dấu hiệu hình ảnh', TIEU_DE_BOI_CANH='Đặt trong bối cảnh người bệnh', TIEU_DE_ANH='Hình minh hoạ';
+  const DAU_HIEU=[['sign','Đặc điểm hình ảnh'],['disease','Bệnh liên quan'],['reliability','Độ tin cậy của dấu hiệu'],['differential','Giúp phân biệt'],
+    ['impact','Ảnh hưởng đến điều trị'],['standard','Tiêu chuẩn và phân loại chuẩn hoá']];
+  const BOI_CANH=[['symptoms','Triệu chứng'],['history','Tiền sử'],['labs','Xét nghiệm'],['risks','Yếu tố nguy cơ'],['ddx','Chẩn đoán phân biệt']];
+  const RE_TEP_ANH=/^[A-Za-z0-9][A-Za-z0-9_-]*\.(?:jpg|jpeg|png|webp)$/;
+  function hinhAnhMuc(item){const im=(item&&item.imaging&&typeof item.imaging==='object')?item.imaging:{}, bc=(im.context&&typeof im.context==='object')?im.context:{};
+    const lay=(ds,o)=>ds.filter(([k])=>typeof o[k]==='string'&&o[k].trim()).map(([k,n])=>[n,o[k].trim()]);
+    const anh=(Array.isArray(item&&item.images)?item.images:[]).filter(a=>a&&RE_TEP_ANH.test(String(a.file||'')));
+    return {dau_hieu:lay(DAU_HIEU,im),boi_canh:lay(BOI_CANH,bc),anh};}
+  const escNhay=x=>esc(x).replace(/"/g,'&quot;').replace(/'/g,'&#x27;');
+  function htmlHinhAnh(item,goc){const h=hinhAnhMuc(item), g=goc==null?'hinh-anh/':goc, ra=[];
+    const bang=(ten,ds)=>ds.length?'<div class="ha-h">'+ten+'</div><dl class="ha-b">'+ds.map(([n,c])=>'<dt>'+n+'</dt><dd>'+htmlNhanManh(c)+'</dd>').join('')+'</dl>':'';
+    if(h.anh.length)ra.push('<div class="ha-luoi">'+h.anh.map(a=>'<figure class="ha-f"><a href="'+escNhay(g+a.file)+'" target="_blank" rel="noopener"><img loading="lazy" src="'+escNhay(g+a.file)+'" alt="'+escNhay(String(a.kind||'Hình'))+'"></a><figcaption><b>'+esc(String(a.kind||'Hình'))+'.</b> '+htmlNhanManh(String(a.caption||''))+'<span class="ha-n">'+esc(String(a.credit||''))+'</span></figcaption></figure>').join('')+'</div>');
+    ra.push(bang(TIEU_DE_DAU_HIEU,h.dau_hieu),bang(TIEU_DE_BOI_CANH,h.boi_canh));return ra.join('');}
   return {ngayVn,chuanHoa,tachCau,cauTrucKetLuan,tachTieuDe,tachEyebrow,doanNhanManh,htmlNhanManh,vanBanThuong,lichSuDayDu,htmlKetLuan,
-    THE_MUC,tenTruong,phanDoan,noiDoan,theMuc,htmlDoan,htmlGhiChuMuc};
+    THE_MUC,tenTruong,phanDoan,noiDoan,theMuc,htmlDoan,htmlGhiChuMuc,hinhAnhMuc,htmlHinhAnh};
 })();
 /* ▲ EBM-TRINH-BAY-CHUAN ▲ */
