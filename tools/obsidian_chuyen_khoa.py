@@ -44,7 +44,7 @@ TOP_RO_NHOM = 12            # mục «áp dụng được» liệt kê dưới m
 TOP_KT_CK = 15              # khoảng trống ưu tiên của một chuyên khoa
 TOP_RO_CK = 15              # khuyến cáo chứng cứ mạnh nhất nêu ở mục 2 của trang chuyên khoa (đủ hơn ở từng vấn đề)
 TOP_GIAO = 20
-PHIEN_BAN = 3               # đổi khuôn trang chuyên khoa ⇒ tăng số này: chỉ các trang này được làm mới, không sinh lại cả vault
+PHIEN_BAN = 4               # đổi khuôn trang chuyên khoa ⇒ tăng số này: chỉ các trang này được làm mới, không sinh lại cả vault
 TEP_DA_XET = Path(__file__).resolve().parents[1] / "sync" / "da-xet-tinh-moi.json"
 NGUONG_CAU_GAN_TRUNG = 0.5  # hai câu hỏi cùng nguồn giống nhau từ chừng này (Jaccard từ khoá) thì coi là gần như một câu
 TOP_LIEN_CK = 6             # vấn đề liên chuyên khoa nêu kèm câu hỏi và bài dùng chung; số còn lại nêu tên, vẫn bấm được
@@ -228,8 +228,8 @@ def de_tai_cua_nhom(ten_nhom: str, de_tai: dict | None) -> list:
 
 
 def dung_mo_hinh(cay: dict, phieu: dict | None, chu_de: list, kts: list, khoa_sang_slug: dict, KT,
-                 de_tai: dict | None = None, da_xet: dict | None = None) -> dict:
-    """Mô hình đầy đủ của bản đồ. `KT` = mô-đun lớp khoảng trống (dùng `trang_thai`, `phan_loai`). `de_tai` = {mã đề tài: tên
+                 de_tai: dict | None = None, da_xet: dict | None = None, hinh: dict | None = None) -> dict:
+    """Mô hình đầy đủ của bản đồ. `hinh` = {slug vấn đề: ((slug bảng hình ảnh, mã mục, tiêu đề), …)} (`obsidian_hinh_anh.noi_du_lieu`). `KT` = mô-đun lớp khoảng trống (dùng `trang_thai`, `phan_loai`). `de_tai` = {mã đề tài: tên
     ghi chú trong «02 Nghiên cứu»} — nhóm mang mã đề tài thì nối về trang đề tài (05/12/2026)."""
     ban_ghi = cay.get("ban_ghi") or {}
     pn = (phieu or {}).get("nhom") or {}
@@ -397,7 +397,11 @@ def dung_mo_hinh(cay: dict, phieu: dict | None, chu_de: list, kts: list, khoa_sa
     for c in ck:
         trang_cua.setdefault(c["ten"], c["trang"])
     ten_nguon = {khoa_muc(m): m.ten_nguon for cd in chu_de for m in cd.muc if khoa_muc(m) and getattr(m, "ten_nguon", "")}
-    return {"chuyen_khoa": ck, "da_xet": da_xet or {"bai_moi": {}, "van_ban": {}}, "cho": cho, "trang_cua": trang_cua, "ten_nguon": ten_nguon, "ban_ghi": ban_ghi, "k2s": dict(khoa_sang_slug),
+    dung_cho: dict = {}
+    for s, muc_h in sorted((hinh or {}).items()):
+        for b in dict.fromkeys(b for b, _ma, _t in muc_h):
+            dung_cho.setdefault(b, []).append(s)
+    return {"hinh": hinh or {}, "hinh_dung_cho": dung_cho, "chuyen_khoa": ck, "da_xet": da_xet or {"bai_moi": {}, "van_ban": {}}, "cho": cho, "trang_cua": trang_cua, "ten_nguon": ten_nguon, "ban_ghi": ban_ghi, "k2s": dict(khoa_sang_slug),
             "ma_cua": {cd.slug: frozenset(m.ma for m in cd.muc if m.ma) for cd in chu_de}, "nhom": nhom, "giao": giao, "giao_cua": giao_cua, "ck_cua_nhom": ck_cua_nhom,
             "canh": sorted(((a, b, c) for (a, b), c in canh.items() if c >= NGUONG_CANH_CK), key=lambda t: (-t[2], t[0], t[1])),
             "lien_ck": lien_ck, "cd": cd_theo, "thang": (phieu or {}).get("thang", ""), "ngay_ra": (phieu or {}).get("ngay", ""), "co_phieu": bool(pn),
@@ -987,11 +991,40 @@ def _the_kt(ds: list, KT, i_van_de: dict | None = None) -> list:
     return L
 
 
+def _hinh_cua(x: dict, mh: dict) -> list:
+    """Các hình ảnh nối vào vấn đề, theo bản tổng hợp đã gắn với nhóm; mỗi hình một lần."""
+    return list(dict.fromkeys(h for s in _gan(x) for h in mh["hinh"].get(s, ())))
+
+
+def dong_hinh(x: dict, mh: dict) -> list:
+    """Dòng nối vấn đề với hình ảnh, hai chiều: vấn đề → từng hình (bấm tới thẻ có ảnh); bảng hình ảnh → các vấn đề dùng nó (26/12/2026, bác sĩ:
+    «chưa có sự kết nối liền mạch với các vấn đề, các chuyên khoa»)."""
+    dung = list(dict.fromkeys(v for s in _gan(x) for v in mh["hinh_dung_cho"].get(s, ())))
+    if dung:
+        return ["- **Dùng cho các vấn đề (%d):** %s" % (len(dung), " · ".join("[[%s]]" % v for v in dung)), ""]
+    ds = _hinh_cua(x, mh)
+    return ["- **Hình ảnh giúp quyết định (%d):** %s" % (len(ds), " · ".join("[[%s#^%s|%s]]" % (b, _neo_muc(ma), _alias(re.sub(r"\*+", "", t)))
+                                                                         for b, ma, t in ds)), ""] if ds else []
+
+
+def dong_hinh_ck(c: dict, mh: dict) -> list:
+    """Đầu trang chuyên khoa: bảng hình ảnh của chuyên khoa, bao nhiêu vấn đề đã có hình. Bảng nằm ngay trong chuyên khoa đứng trước, rồi bảng mà các
+    vấn đề của chuyên khoa dùng nhiều nhất."""
+    rieng = [s for x in c["nhom"] for s in _gan(x) if s in mh["hinh_dung_cho"]]
+    vd = [x for x in c["nhom"] if not any(s in mh["hinh_dung_cho"] for s in _gan(x))]
+    dem = Counter(b for x in vd for b in dict.fromkeys(b for b, _ma, _t in _hinh_cua(x, mh)))
+    bang = list(dict.fromkeys(rieng + [b for b, _n in sorted(dem.items(), key=lambda t: (-t[1], t[0]))]))
+    if not bang:
+        return []
+    return ["**Chẩn đoán hình ảnh của chuyên khoa:** %s. %d/%d vấn đề có hình, xem dòng «Hình ảnh giúp quyết định» ở từng vấn đề. Tìm theo triệu "
+            "chứng: [[00 Chẩn đoán hình ảnh]]." % (" · ".join("[[%s]]" % b for b in bang), sum(1 for x in vd if _hinh_cua(x, mh)), len(vd)), ""]
+
+
 def muc_nhom(x: dict, mh: dict, KT, so: str = "", neo: str = "", di_tiep: str = "") -> list:
-    """Chi tiết MỘT vấn đề, theo mạch lập luận khi khám: câu hỏi → trả lời ngắn (mang neo khối để Bảng 1 trỏ tới) → việc làm và căn cứ → khuyến cáo chắc
+    """Chi tiết MỘT vấn đề, theo mạch lập luận khi khám: câu hỏi → trả lời ngắn (mang neo khối để Bảng 1 trỏ tới) → hình ảnh giúp quyết định → việc làm và căn cứ → khuyến cáo chắc
     nhất kèm con số → câu còn chưa chắc, đề xuất, lập luận → chứng cứ còn mới không → vấn đề liên quan → việc của hồ sơ."""
     L = ["### %s%s" % (("%s " % so) if so else "", _o(cau_hoi_day_du(x, mh))), ""]
-    L += dong_tra_loi(x, mh, KT, neo)
+    L += dong_tra_loi(x, mh, KT, neo) + dong_hinh(x, mh)
     dong = KT.DG.TBO.dong_nhan
     if x["ro"]:
         ds = _sap_ro([(m, x) for m in x["ro"]], KT)
@@ -1064,7 +1097,7 @@ def trang_ck(c: dict, mh: dict, KT) -> list:
     i_van_de.update({x["group_id"]: len(c["nhom"]) + i for i, x in enumerate(c.get("goi_y") or [], 1)})
     co_goi_y = bool(c.get("goi_y"))
     so_pp = "7" if co_goi_y else "6"
-    L += [_tom_tat_ck(c, KT), "", MUC_LUC, ""]
+    L += [_tom_tat_ck(c, KT), "", *dong_hinh_ck(c, mh), MUC_LUC, ""]
     L += ["## 1. Các vấn đề", "",
           "*Bảng 1. Các vấn đề của chuyên khoa — bấm tên vấn đề để tới phần chi tiết.*", ""]
     L += _bang_nhom(c["nhom"], mh, KT, cot_goi_y=bool(c.get("chua_xep")), i_van_de=i_van_de)
@@ -1218,12 +1251,12 @@ def trang_chua_do(ly_do: str) -> list:
 
 
 def cac_trang(cay: dict | None, phieu: dict | None, chu_de: list, kts: list, khoa_sang_slug: dict, KT,
-              de_tai: dict | None = None, da_xet: dict | None = None) -> dict:
+              de_tai: dict | None = None, da_xet: dict | None = None, hinh: dict | None = None) -> dict:
     """{đường tương đối trong «01 Chỉ mục»: (loại, tên chuyên khoa | "", dòng thân)} — exporter bọc YAML + chân trang.
     `de_tai` = {mã: tên ghi chú đề tài} (None ⇒ không nối nhóm đề tài)."""
     if not isinstance(cay, dict) or not cay.get("do_duoc"):
         return {"%s.md" % TEN_TRANG: ("ban-do-chuyen-khoa", "", trang_chua_do((cay or {}).get("ly_do", "")))}
-    mh = dung_mo_hinh(cay, phieu, chu_de, kts, khoa_sang_slug, KT, de_tai=de_tai, da_xet=da_xet)
+    mh = dung_mo_hinh(cay, phieu, chu_de, kts, khoa_sang_slug, KT, de_tai=de_tai, da_xet=da_xet, hinh=hinh)
     ra = {"%s.md" % TEN_TRANG: ("ban-do-chuyen-khoa", "", trang_tong(mh, KT))}
     for c in mh["chuyen_khoa"]:
         ra["%s/%s.md" % (THU_MUC_CON, c["trang"])] = ("chuyen-khoa-endnote", c["ten"], trang_ck(c, mh, KT))

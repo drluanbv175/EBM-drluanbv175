@@ -63,6 +63,7 @@ SPECIALTIES = [
     ("Tâm thần kinh", "🧩"),
     ("Lão khoa – Đa bệnh lý", "👴"),
     ("Cấp cứu", "🚑"),
+    ("Chẩn đoán hình ảnh", "🩻"),
     ("Thuốc & An toàn thuốc", "💊"),
     ("Tổng hợp / Đa khoa", "📚"),
 ]
@@ -94,6 +95,9 @@ def specialty_of_scale(group: str) -> str:
 # Bộ luật map DASHBOARD -> chuyên khoa (xét theo THỨ TỰ; khớp đầu tiên thắng).
 # Đặt nội tiết/thần kinh TRƯỚC "thận" để tránh 'than' dính nhầm 'thankinh'.
 DASH_RULES = [
+    # Bảng chẩn đoán hình ảnh ĐỨNG ĐẦU (26/12/2026, BH213): mã «HinhAnh_…» do hệ đặt nên không nhầm được. Xét theo câu hỏi thì chín bảng rải vào
+    # hô hấp, khớp, thần kinh… và mặt tiền không có chỗ nào mang tên «hình ảnh», bác sĩ mở ra tưởng là chưa có.
+    ("Chẩn đoán hình ảnh", ["hinhanh_"]),
     # Da liễu/Nhi khoa/PHCN ĐẶT TRƯỚC "Cấp cứu"/"Tổng hợp" để khớp từ khóa cụ thể
     # trước khi rơi vào "ban đầu" (cấp cứu ban đầu) hay bị gộp catch-all chung.
     ("Da liễu", ["dalieu", "da liễu", "hidradenitis", "viêm tuyến mồ hôi mủ", "acne inversa"]),
@@ -322,8 +326,22 @@ def load_projects(exports_dir: Path = None) -> list:
     return projects
 
 
+def ma_bang(fname: str) -> str:
+    """Mã chủ đề của một dashboard: bỏ tiền tố tệp và ngày, vd «HinhAnh_HoHap_NgoaiTru»."""
+    return re.sub(r"_?\d{8}$", "", re.sub(r"^WebDashboard_(?:EBM_)?(?:VanDeCuThe_)?|\.html$", "", fname))
+
+
+def ten_bang_hinh_anh(tep: Path = None) -> dict:
+    """{mã bảng hình ảnh, bỏ ngày: tên người đọc} ở `sync/hinh-anh-theo-van-de.json`, cùng tên Obsidian và EndNote đang dùng. Vắng tệp ⇒ rỗng."""
+    tep = tep or ROOT / "sync" / "hinh-anh-theo-van-de.json"
+    if not tep.exists():
+        return {}
+    return {k: v["ten"] for k, v in (json.loads(tep.read_text(encoding="utf-8")).get("bang") or {}).items()}
+
+
 def load_updates():
     lib = {}
+    ten_hinh = ten_bang_hinh_anh()
     if LIBRARY_JSON.exists():
         try:
             for e in json.loads(LIBRARY_JSON.read_text(encoding="utf-8")):
@@ -337,6 +355,11 @@ def load_updates():
         return out
 
     excluded = load_exclusions()
+    # Bảng hình ảnh mang tên chung cho mọi phiên bản, nên chỉ hiện bản mới nhất: hai dòng cùng tên thì bác sĩ không biết mở dòng nào.
+    moi_nhat = {}
+    for f in sorted(DASH_DIR.glob("WebDashboard_*HinhAnh_*.html"), key=lambda p: date_from_filename(p.name)):
+        if f.name not in excluded:
+            moi_nhat[ma_bang(f.name)] = f.name
     for f in sorted(DASH_DIR.glob("WebDashboard_*.html")):
         fname = f.name
         if fname in excluded:
@@ -344,9 +367,12 @@ def load_updates():
         meta = lib.get(fname, {})
         question = meta.get("question") or title_from_filename(fname)
         date = meta.get("updated") or date_from_filename(fname)
+        ma = ma_bang(fname)
+        if ma in ten_hinh and moi_nhat.get(ma, fname) != fname:
+            continue
         out.append({
             "file": f"EBM-Dashboards/{fname}",
-            "title": question,
+            "title": ten_hinh.get(ma, question),
             "eyebrow": meta.get("eyebrow", ""),
             "date": date,
             "specialty": specialty_of_dashboard(fname, question),

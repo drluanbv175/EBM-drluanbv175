@@ -10,7 +10,8 @@ chép lại nội dung, rồi đối chiếu với `sync/quyen-lich-nen.json`, b
   1. lệnh trong bảng được khai và được viết ở ĐÚNG các tác vụ ghi trong dòng đó, không thiếu và không thừa;
   2. lệnh từ hai tác vụ trở lên cùng gõ mà chưa có dòng trong bảng là việc chưa có chủ;
   3. cả ba SKILL dẫn tới tệp chuẩn;
-  4. số trong bảng khớp hằng số trong mã và khớp số viết trong SKILL.
+  4. số trong bảng khớp hằng số trong mã và khớp số viết trong SKILL;
+  5. mục 1b: mỗi tác vụ có phần chẩn đoán hình ảnh, và SKILL của nó có đúng chữ ghi trong bảng (26/12/2026, BH213).
 Chỉ đọc. Mã thoát: 0 thống nhất · 1 có chỗ lệch · 2 không đo được (thiếu tệp hoặc bảng không đọc được). Cần bác sĩ kiểm chứng.
 
 Dùng: python3 tools/kiem_thong_nhat_nhip_chung_cu.py [--goc <thư mục repo>]
@@ -96,6 +97,19 @@ def kiem(goc: Path) -> list[str]:
             lech.append("việc chưa có chủ: `%s` được gõ ở %s mà bảng không có dòng nào" % (lenh, ", ".join(o)))
 
     lech += ["%s không dẫn tới %s" % (t, CHUAN) for t in TAC_VU if CHUAN not in skill[t]]
+
+    # Bác sĩ 26/12/2026 hỏi thẳng tác vụ nào đã có hình ảnh; bảng mục 1b là câu trả lời, nên một tác vụ vắng trong bảng cũng là lệch.
+    co_hinh: set[str] = set()
+    for hang in bang(chuan, "1b."):
+        if len(hang) != 3:
+            raise KhongDoDuoc("hàng không đủ ba cột ở mục 1b: %s" % " | ".join(hang))
+        t, chu = hang[0], hang[2].strip("«»")
+        co_hinh.add(t)
+        if t not in TAC_VU:
+            lech.append("hình ảnh: tên tác vụ lạ ở mục 1b: %s" % t)
+        elif not chu or chu not in skill[t]:
+            lech.append("hình ảnh: SKILL %s không có «%s» như mục 1b ghi" % (t, chu))
+    lech += ["hình ảnh: mục 1b không nói %s làm gì với chẩn đoán hình ảnh" % t for t in TAC_VU if t not in co_hinh]
 
     so: dict[str, int] = {}
     for hang in bang(chuan, "4."):

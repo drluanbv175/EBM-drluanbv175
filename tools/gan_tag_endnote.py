@@ -16,6 +16,8 @@ Ba nguồn tag cho mỗi bản ghi (ngoài thùng rác):
      «Nội ngoại chung»; lupus ⇒ «Thận tiết niệu»), hơn 2.000 cặp sẽ gắn sai. Nhóm còn ở gốc «My Groups» ⇒ báo 🛎 «chưa vào bộ
      chuyên khoa», KHÔNG gắn trước (gắn rồi mới xếp bộ thì thẻ sai nằm lại, công cụ không gỡ thẻ chuyên khoa). Chỉ thư viện
      KHÔNG có bộ nào mới suy từ câu hỏi bằng luật chuyên khoa của Antifacts (`build_antifacts.specialty_of_dashboard`).
+     Nhóm chẩn đoán hình ảnh (tên «EBM · Chẩn đoán hình ảnh — …») nhận HAI thẻ: chuyên khoa như trên và «Chẩn đoán hình ảnh», để bác sĩ
+     bấm một thẻ là thấy mọi bài về hình ảnh dù nhóm nằm rải ở bảy bộ chuyên khoa (26/12/2026, BH213).
      Nhóm khác (nhóm bác sĩ tự tạo) ⇒ báo «chưa ánh xạ», KHÔNG đoán. Nhóm LÀM VIỆC tên bắt đầu bằng «_» (agent tạo tạm: chờ
      thùng rác, cần toàn văn…) ⇒ không đòi tag và không tính là chỗ phân loại.
   4. Bản ghi LẺ (không thuộc nhóm nào) đã phân loại theo tiêu đề ở `sync/endnote-tag-ban-ghi-le.json` (khoá recNum; phiên
@@ -90,6 +92,7 @@ TAG_NGHIEN_CUU = "Nghiên cứu khoa học"
 # đề» (nhãn bản ghi tóm tắt) KHÔNG phải khoá — đo 07/11/2026 trên Keywords của 2.433 bản ghi.
 KHOA_CHU_DE = re.compile(r"EBM:\s*((?:EBM_|DE-TAI_)[A-Za-z0-9_\-]+)")
 TAG_CHUNG = "Nội ngoại chung"
+TAG_HINH_ANH = "Chẩn đoán hình ảnh"  # trùng `obsidian_hinh_anh.TEN_NHOM` (test chốt); mọi bảng hình ảnh mang tiền tố tên này
 MUC_TIN_CAY = frozenset({"high", "mod", "moderate"})
 # `na` chỉ đạt khi nguồn là chuẩn mực chính thức (guideline / nhãn thuốc / chống chỉ định) — đúng ba điều kiện cổng đòi.
 THIET_KE_CHUAN_MUC = re.compile(r"guideline|hướng dẫn|khuyến cáo|nhãn thuốc|drug[\s-]*label|smpc|chống chỉ định", re.I)
@@ -200,10 +203,11 @@ def tag_cua_nhom(group_id: int, ten: str, anh_xa: dict[str, dict], chuyen_khoa: 
         return [TAG_NGHIEN_CUU]
     for tt in TIEN_TO_NHOM_CHU_DE:
         if ten.startswith(tt):
+            hinh = [TAG_HINH_ANH] if unicodedata.normalize("NFC", ten[len(tt):]).strip().startswith(TAG_HINH_ANH + " — ") else []
             tag_bo = TAG_THEO_BO.get(unicodedata.normalize("NFC", bo or "").strip().casefold())
             if tag_bo:
-                return [tag_bo]
-            return [CHUYEN_KHOA_TAG.get(chuyen_khoa(ten[len(tt):].strip()), TAG_CHUNG)]
+                return [tag_bo] + hinh
+            return [CHUYEN_KHOA_TAG.get(chuyen_khoa(ten[len(tt):].strip()), TAG_CHUNG)] + hinh
     return None
 
 

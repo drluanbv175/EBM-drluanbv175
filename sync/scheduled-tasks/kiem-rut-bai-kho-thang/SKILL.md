@@ -67,6 +67,9 @@ CÁC BƯỚC:
      bác sĩ xem; với thông báo rút là bản đính chính bị rút, dựng mẫu bằng `python3 tools/mau_ky_rut_bai.py` — CHỈ bác
      sĩ ký». Mục ⚪ «không đo được» giữ nguyên là ⚪, KHÔNG đọc thành đạt hay thành lỗi.
    - 2: nền tảng không đáng tin (nguồn giả/thiếu NCBI_EMAIL) — báo nguyên văn hướng dẫn sửa; KHÔNG suy diễn.
+3b. ẢNH THẬT TRONG BẢNG HÌNH ẢNH (26/12/2026; chuẩn chung mục 1b). Không có lệnh riêng: bài nguồn của ảnh nằm trong cùng lượt xác minh ở bước 2.
+   Bài nguồn bị rút ⇒ nêu bảng, tên vấn đề và tên ảnh, đưa lên đầu báo cáo cùng mục 🔴; gỡ hoặc thay ảnh là việc của phiên có người. Không có thì ghi
+   một dòng «Chẩn đoán hình ảnh: không thấy ảnh nào có bài nguồn bị rút», chỉ khi bước 2 mã 0 hoặc 1; bước 2 mã 2 ⇒ ⚪ chưa đo được.
 4. KHÔNG sửa dashboard, KHÔNG đổi decision/gradeLevel, KHÔNG ký sổ rút bài, KHÔNG xoá mục — thẩm quyền bác sĩ.
 
 RÀNG BUỘC BẤT BIẾN: chỉ GIÁM SÁT/PHÁT HIỆN; không PII; trả lời bằng tiếng Việt; kết «Cần bác sĩ kiểm chứng.»

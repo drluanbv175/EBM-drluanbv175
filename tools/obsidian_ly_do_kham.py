@@ -17,8 +17,9 @@ from __future__ import annotations
 
 import json
 import re
+from collections import Counter
 
-PHIEN_BAN = 1                 # đổi bố cục trang ⇒ tăng số này (manifest `ly_do_kham.phien_ban`): lượt nền tự dựng lại
+PHIEN_BAN = 2                 # đổi bố cục trang ⇒ tăng số này (manifest `ly_do_kham.phien_ban`): lượt nền tự dựng lại
 THU_MUC = "00 Lý do khám"
 TEN_TRANG = "00 Tìm theo lý do khám"
 TEN_CHUA_CO = "Vấn đề chưa có hồ sơ"
@@ -100,11 +101,16 @@ def _trang_ly_do(r: dict, theo_khoa: dict, ten: dict, ten_the: dict, thieu: dict
     co = [(v["nghi"], theo_khoa[v["khoa"]]) for v in r["van_de"] if v["khoa"] in theo_khoa]
     L += ["## Nghĩ tới bệnh nào thì mở trang nào", ""]
     if co:
-        L += ["| Nghĩ tới | Lúc đang khám | Cần đọc kỹ | Cập nhật |", "|---|---|---|---|"]
+        L += ["| Nghĩ tới | Lúc đang khám | Cần đọc kỹ | Hình ảnh | Cập nhật |", "|---|---|---|---|---|"]
         for nghi, v in co:
             the = "[[%s\\|thẻ khám]]" % ten_the[v.slug] if v.slug in ten_the else "—"
-            L.append("| %s | %s | [[%s\\|trang đầy đủ]] | %s |" % (vd._o_bang(nghi), the, ten[v.slug], vd.ngay_vn(v.cap_nhat)))
+            hinh = vd.HA.neo_van_de(ten[v.slug], "%d hình" % len(v.hinh), bang=True) if v.hinh else "không cần" if v.hinh_khong else "—"
+            L.append("| %s | %s | [[%s\\|trang đầy đủ]] | %s | %s |" % (vd._o_bang(nghi), the, ten[v.slug], hinh, vd.ngay_vn(v.cap_nhat)))
         L.append("")
+        bang = Counter(t for _n, v in co for t in dict.fromkeys(t for t, _m in v.hinh))
+        if bang:
+            L += ["**Khi nào chụp, chọn kỹ thuật nào:** " + " · ".join("[[%s]]" % t for t, _n in sorted(bang.items(), key=lambda x: (-x[1], x[0])))
+                  + ". Tìm theo triệu chứng khác: [[%s]]." % vd.HA.TEN_TRANG, ""]
     else:
         L += ["Hệ chưa có hồ sơ nào cho lý do khám này.", ""]
     chung = theo_khoa.get(KHOA_CHUNG)

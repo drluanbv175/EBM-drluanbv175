@@ -1,5 +1,91 @@
 {
- "_doc": "Vấn đề lâm sàng nối với mục hình ảnh (bác sĩ 25/12/2026, BH210). noi: {vấn đề bỏ ngày: [«bảng bỏ ngày#ITEM-xx»]}; khong_can: {vấn đề: lý do hình ảnh không giúp quyết định gì}. Vấn đề không có ở cả hai ⇒ sổ độ phủ báo thiếu. Chỉ nối tới mục CÓ ảnh: mục quy tắc (an toàn thuốc cản quang, «không cần chụp») không có dấu hiệu để minh hoạ, nối vào thì sổ độ phủ báo thiếu. Đọc bởi tools/obsidian_hinh_anh.py.",
+ "_doc": "Vấn đề lâm sàng nối với mục hình ảnh (bác sĩ 25/12/2026, BH210). noi: {vấn đề bỏ ngày: [«bảng bỏ ngày#ITEM-xx»]}; khong_can: {vấn đề: lý do hình ảnh không giúp quyết định gì}. Vấn đề không có ở cả hai ⇒ sổ độ phủ báo thiếu. Chỉ nối tới mục CÓ ảnh: mục quy tắc (an toàn thuốc cản quang, «không cần chụp») không có dấu hiệu để minh hoạ, nối vào thì sổ độ phủ báo thiếu. Đọc bởi tools/obsidian_hinh_anh.py. bang (26/12/2026, BH213): các bảng hình ảnh theo thứ tự đọc; ten: tên hiện ở Obsidian, EndNote và mặt tiền (luôn bắt đầu bằng «Chẩn đoán hình ảnh — »); khi: người bệnh hoặc tình huống nào thì mở bảng này; ten_khac: chữ gõ để mở nhanh.",
+ "bang": {
+  "HinhAnh_NguyenTac_AnToan_NgoaiTru": {
+   "ten": "Chẩn đoán hình ảnh — chỉ định và an toàn trước khi chụp",
+   "khi": "Chưa chỉ định: có cần chụp không, ai phải thận trọng với thuốc cản quang, ai chụp cộng hưởng từ được",
+   "ten_khac": [
+    "thuốc cản quang",
+    "an toàn MRI",
+    "chỉ định chụp"
+   ]
+  },
+  "HinhAnh_HePhanLoai_NgoaiTru": {
+   "ten": "Chẩn đoán hình ảnh — đọc phiếu trả có BI-RADS, LI-RADS, Lung-RADS và thang tương tự",
+   "khi": "Vừa nhận phiếu trả có ghi thang phân loại: con số nghĩa là gì, bước kế tiếp là gì",
+   "ten_khac": [
+    "BI-RADS",
+    "LI-RADS",
+    "Lung-RADS",
+    "PI-RADS",
+    "TI-RADS",
+    "CAD-RADS",
+    "Bosniak"
+   ]
+  },
+  "HinhAnh_HoHap_NgoaiTru": {
+   "ten": "Chẩn đoán hình ảnh — hô hấp",
+   "khi": "Ho, khó thở, sốt, đau ngực, ho ra máu",
+   "ten_khac": [
+    "X-quang ngực",
+    "siêu âm phổi",
+    "CT ngực"
+   ]
+  },
+  "HinhAnh_TimMach_NgoaiTru": {
+   "ten": "Chẩn đoán hình ảnh — tim mạch và mạch máu",
+   "khi": "Khó thở, đau ngực, tiếng thổi ở tim, đau cách hồi, sưng chân, hẹp động mạch cảnh, phình động mạch chủ",
+   "ten_khac": [
+    "siêu âm tim",
+    "siêu âm Doppler mạch",
+    "CT mạch vành"
+   ]
+  },
+  "HinhAnh_ThanKinh_NgoaiTru": {
+   "ten": "Chẩn đoán hình ảnh — thần kinh",
+   "khi": "Đau đầu, chóng mặt, yếu liệt, co giật, giảm trí nhớ, sau chấn thương đầu",
+   "ten_khac": [
+    "CT sọ não",
+    "MRI sọ não"
+   ]
+  },
+  "HinhAnh_GanMatTuy_Ruot_NgoaiTru": {
+   "ten": "Chẩn đoán hình ảnh — gan, mật, tụy và ruột",
+   "khi": "Đau bụng, vàng da, tăng men gan, khối, nang hoặc polyp tình cờ ở gan, mật, tụy",
+   "ten_khac": [
+    "siêu âm bụng",
+    "CT bụng",
+    "MRI gan mật"
+   ]
+  },
+  "HinhAnh_ThanTietNieu_PhuKhoa_Vu_NgoaiTru": {
+   "ten": "Chẩn đoán hình ảnh — thận, tiết niệu, phụ khoa và vú",
+   "khi": "Đau hông lưng, tiểu máu, đau bìu, đau hạ vị, ra máu âm đạo, khối ở vú, nang hoặc khối tình cờ",
+   "ten_khac": [
+    "siêu âm thận",
+    "siêu âm phụ khoa",
+    "chụp nhũ ảnh"
+   ]
+  },
+  "HinhAnh_CoXuongKhop_NgoaiTru": {
+   "ten": "Chẩn đoán hình ảnh — cơ xương khớp",
+   "khi": "Đau lưng, đau cổ, đau hoặc sưng khớp, chấn thương nhẹ, nghi gãy xương do loãng xương",
+   "ten_khac": [
+    "X-quang khớp",
+    "siêu âm khớp",
+    "MRI cột sống",
+    "đo mật độ xương"
+   ]
+  },
+  "HinhAnh_DauCo_TuyenGiap_Mat_NgoaiTru": {
+   "ten": "Chẩn đoán hình ảnh — đầu cổ, tuyến giáp và mắt",
+   "khi": "Nhân giáp, khối ở cổ, viêm xoang, đau tai, ù tai, nhìn mờ, tổn thương tình cờ ở tuyến yên",
+   "ten_khac": [
+    "siêu âm tuyến giáp",
+    "CT xoang"
+   ]
+  }
+ },
  "noi": {
   "BenhDMCanh_DuPhongDotQuy": [
    "HinhAnh_TimMach_NgoaiTru#ITEM-15",

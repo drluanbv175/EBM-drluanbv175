@@ -19,7 +19,7 @@ from __future__ import annotations
 import re
 from urllib.parse import unquote
 
-PHIEN_BAN = 2                 # đổi bố cục hoặc cách đặt tên thẻ ⇒ tăng số này (manifest `the_kham.phien_ban`): lượt nền tự dựng lại
+PHIEN_BAN = 3                 # đổi bố cục hoặc cách đặt tên thẻ ⇒ tăng số này (manifest `the_kham.phien_ban`): lượt nền tự dựng lại
 THU_MUC = "00 Thẻ khám nhanh"
 HAU_TO = " · thẻ khám"
 NGAN_SACH_CHU = 400           # số chữ của ba danh sách trên màn hình đầu. Đo 23/12/2026 trên 175 thẻ dựng như cửa sổ Obsidian của bác sĩ
@@ -30,6 +30,7 @@ TOI_THIEU = {"nen": 3, "khong": 2}
 TIEU_DE = {"co_do": "Cờ đỏ / chuyển tuyến", "nen": "Nên làm hiện nay", "khong": "Không nên / giới hạn"}
 TIEU_DE_CON_LAI = "Các ý còn lại"
 TIEU_DE_CHUNG_CU = "Khuyến cáo đang áp dụng ngay"
+TIEU_DE_HINH = "Hình ảnh của vấn đề này"      # sau bảng khuyến cáo ⇒ không tính vào màn hình đầu; dòng đầu thẻ có lối tắt «Xem hình ảnh»
 LOP_CSS = "ebm-the-kham"      # thuộc tính `cssclasses` của thẻ
 # Cột chữ 700 px mặc định bỏ trống nửa màn hình rộng, tiêu đề và khoảng cách lớn đẩy phần «Không nên» xuống dưới ⇒ chỉ RIÊNG thẻ khám dùng
 # cột rộng hơn và khoảng cách gọn hơn. Màn hình hẹp (điện thoại) không đổi vì chiều rộng là mức TỐI ĐA.
@@ -96,7 +97,7 @@ def the(v, ten_trang: str, vd, bd=None, ten_trang_dau: str = "00 Bắt đầu") 
     ap_dung = [t for k, t in v.pico if k == "P" and vd._o(t)]
     ngay = vd.ngay_vn(v.cap_nhat)
     L += [" · ".join(["**%s**" % vd.CUNG_CO_KIEM_CHUNG] + (["**Cập nhật:** %s" % ngay] if ngay else [])
-                     + ["[[%s|Mở trang đầy đủ]]" % ten_trang]), ""]
+                     + ["[[%s|Mở trang đầy đủ]]" % ten_trang] + ([vd.HA.neo_van_de(ten_trang, "Xem hình ảnh")] if v.hinh else [])), ""]
     if ap_dung:
         L += ["**Áp dụng cho:** %s" % vd._o(ap_dung[0]), ""]
     L += [ra_trang(x) for x in vd.canh_bao_dau(v, gon=True)]
@@ -127,6 +128,9 @@ def the(v, ten_trang: str, vd, bd=None, ten_trang_dau: str = "00 Bắt đầu") 
     else:
         L.append("Trang này không có khuyến cáo nào ở mức áp dụng ngay; các khuyến cáo cần cân nhắc nằm ở [[%s#%s|trang đầy đủ]]." % (
             ten_trang, vd.MUC[4]))
+    if v.hinh:
+        L += ["", "## " + TIEU_DE_HINH, ""] + ["- [[%s#%s|%s]]" % (t, vd.tieu_de_the(m), vd.TBO.bo_thoat_o(vd._o_bang(m.tieu_de)).replace("**", ""))
+                                              for t, m in v.hinh]
     L += ["", "---", "*Chữ lấy nguyên văn từ hồ sơ chứng cứ đã qua kiểm tra nguồn; hệ chỉ đề xuất, bác sĩ quyết định cho từng người bệnh.* "
           "[[%s|Về trang đầu]]" % ten_trang_dau]
     return L
