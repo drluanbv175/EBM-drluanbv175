@@ -54,6 +54,8 @@ Nguồn chép là bản ĐÃ COMMIT (HEAD) của checkout gốc — thay đổi 
   • (26/12/2026) XÉT CHIỀU trước khi chép (`chieu_lech`): PR y khoa có khi sửa agent trước, gốc nhận gương sau. Trước đây mọi
     tệp lệch đều bị coi là «gốc mới hơn» ⇒ `--ap-dung` dựng commit XOÁ nội dung 9 agent vừa gộp ở y khoa (chỉ chốt trước khi
     đẩy chặn được). `--ap-dung` và `--vao` nay chỉ chép tệp mà gốc chắc chắn mới hơn.
+  • (26/12/2026) HAI CHIỀU TỰ ĐỘNG nằm ở `tools/guong_agent_tu_dong.py` (tu_sua_chua gọi mỗi phiên, làm ở nền): mở PR gương ở bên cũ hơn,
+    gộp khi CI xanh và nội dung còn trùng byte repo nguồn. Công cụ này vẫn dùng khi cần làm tay một chiều gốc → y khoa.
 Dùng:  python3 tools/dong_bo_agent_y_khoa.py                     # báo cáo
        python3 tools/dong_bo_agent_y_khoa.py --ap-dung [--mo-pr]  # dựng PR cặp
        python3 tools/dong_bo_agent_y_khoa.py --vao ~/.ebm-worktrees/<cây> [--sinh-trach-nhiem]
@@ -307,13 +309,14 @@ def tieu_de_pr_cap(ten: list[str]) -> str:
 
 def ap_dung(repo: Path, mea: Path, nhanh: str, ten: list[str], *, mo_pr: bool, luc: dt.datetime | None = None,
             chay: Callable[..., subprocess.CompletedProcess] = subprocess.run,
-            goc_wt: Path | None = None) -> tuple[int, list[str]]:
-    """Dựng PR cặp cho `ten` trong worktree mới của repo y khoa. Trả (mã, dòng báo cáo).
+            goc_wt: Path | None = None, rev_goc: str = "HEAD", ten_nhanh: str | None = None) -> tuple[int, list[str]]:
+    """Dựng PR cặp cho `ten` trong worktree mới của repo y khoa. Trả (mã, dòng báo cáo). `rev_goc`/`ten_nhanh`: lượt tự động
+    (tools/guong_agent_tu_dong.py) chép từ `origin/master` và đặt tên nhánh riêng để chỉ tự gộp PR của chính nó.
     `goc_wt` mặc định `~/.ebm-worktrees` (ngoài OneDrive, không ở /private/tmp — CLAUDE.md §0.7)."""
     luc = luc or dt.datetime.now()
     nhan = luc.strftime("%Y%m%d-%H%M")
     wt = (goc_wt or Path.home() / ".ebm-worktrees") / f"ykhoa-dong-bo-agent-{nhan}"
-    nhanh_moi = f"claude/dong-bo-agent-{nhan}"
+    nhanh_moi = ten_nhanh or f"claude/dong-bo-agent-{nhan}"
     if wt.exists():
         return 3, [f"✗ {wt} đã tồn tại — không ghi chồng"]
     r = chay(["git", "-C", str(mea), "worktree", "add", "-q", "-b", nhanh_moi, str(wt), f"origin/{nhanh}"],
@@ -321,9 +324,9 @@ def ap_dung(repo: Path, mea: Path, nhanh: str, ten: list[str], *, mo_pr: bool, l
     if r.returncode != 0:
         return 3, [f"✗ tạo worktree hỏng: {(r.stderr or '').strip()[:300]}"]
     for t in ten:
-        du_lieu = doc_git(repo, f"HEAD:{THU_MUC_AGENT}/{t}")
+        du_lieu = doc_git(repo, f"{rev_goc}:{THU_MUC_AGENT}/{t}")
         if du_lieu is None:
-            return 3, [f"✗ không đọc được HEAD:{THU_MUC_AGENT}/{t} ở gốc"]
+            return 3, [f"✗ không đọc được {rev_goc}:{THU_MUC_AGENT}/{t} ở gốc"]
         (wt / THU_MUC_AGENT / t).write_bytes(du_lieu)
     r = chay([sys.executable, "-B", "scripts/regenerate_agent_manifest.py", "--write"], cwd=wt, capture_output=True, text=True)
     if r.returncode != 0:

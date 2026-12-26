@@ -1109,7 +1109,7 @@ def giac_quan_skill_tai_khoan(bundle: Path | None = None, hub: Path | None = Non
         dg = _ilu_mea.module_from_spec(sp)
         sp.loader.exec_module(dg)
         so = ra if ra is not None else (dg.RA_MAC_DINH if bundle is None and hub is None else None)
-        ket = dg.danh_gia(hub or dg.HUB, bundle or dg.dcbb.tim_bundle_cloud(None), ra=so)
+        ket = dg.danh_gia(hub or dg.HUB, bundle or dg.tim_guong(), ra=so)
         nhom = dg.tom_tat(ket)
     except Exception as exc:  # noqa: BLE001 — cảm biến hỏng/thiếu bộ tài khoản phải hiện ra, không im lặng như «đã khớp»
         _ghi_chet(["", "skill tài khoản claude.ai"], f"{type(exc).__name__}: {str(exc)[:90]}")
@@ -1131,7 +1131,7 @@ def giac_quan_skill_tai_khoan(bundle: Path | None = None, hub: Path | None = Non
         # 25/10/2026: câu cũ «bác sĩ tải ZIP lên» khiến bác sĩ tải lại ZIP CŨ còn trong CLAUDE_AI_SKILLS/ (đóng TRƯỚC khi repo đổi)
         # nhiều lần mà cảnh báo không hết. ZIP phải đóng lại từ repo trước (tools/tu_sua_chua.py --ap-dung nay tự làm).
         return [(2, f"{len(cap)} skill của bác sĩ trên TÀI KHOẢN claude.ai đã CŨ hơn repo ({dau}) — Cowork/claude.ai/Routine "
-                    "đang chạy bản cũ; MÁY đóng lại ZIP từ repo (lệnh dưới) rồi lưu thẳng lên tài khoản, bác sĩ chỉ bấm đồng ý — tải "
+                    "đang chạy bản cũ; phiên Claude Code làm ngay: MÁY đóng lại ZIP từ repo (lệnh dưới) rồi lưu thẳng lên tài khoản, bác sĩ chỉ bấm đồng ý — tải "
                     "lại ZIP cũ trong CLAUDE_AI_SKILLS/ không hết cảnh báo"
                     + (f"; {len(khac)} skill trùng tên mà KHÁC HẲN — bác sĩ quyết" if khac else "")
                     + (f"; thêm {len(moi)} skill chưa từng lên (tuỳ chọn)" if moi else ""), lenh)]
@@ -1163,6 +1163,30 @@ def giac_quan_chuan_moi(repo: Path = REPO, tep: Path | None = None) -> list[tupl
     dau = "; ".join(f"{u['ho']} {u['moi']} (sổ giữ {u['dang_giu']}, PMID {u['pmid']})" for u in ung[:3])
     return [(2, "🤖", f"{len(ung)} ứng viên phiên bản chuẩn mới hơn sổ quy chuẩn: {dau}{'…' if len(ung) > 3 else ''} — đọc nguồn chính thức rồi "
                       "mới sửa config/lop_quy_chuan.json ở repo y khoa", "python3 tools/do_chuan_moi.py")]
+
+
+def giac_quan_may_kia(noi: Path | None = None, may_nay: str | None = None) -> list[tuple[int, str, str, str]]:
+    """Máy KIA của bác sĩ (Mac ↔ Windows) còn lệch sau khi đã tự sửa (26/12/2026) — đọc `state/may/<máy>.json` máy đó tự ghi, không gọi mạng.
+    Máy kia chưa ghi lần nào ⇒ giác quan chết (⚪), không phải «đã khớp». Đứng ở Cloud ⇒ không có state/ ⇒ im."""
+    _SO_GIAC_QUAN["chay"] += 1
+    ra = []
+    try:
+        sp = _ilu_mea.spec_from_file_location("_ttm_tdxv", Path(__file__).resolve().parent / "trang_thai_may.py")
+        tt = _ilu_mea.module_from_spec(sp)
+        sp.loader.exec_module(tt)
+        nay = may_nay or tt.ten_may()
+        for may in tt.MAY_CUA_BAC_SI if nay in tt.MAY_CUA_BAC_SI else ():
+            if may == nay:
+                continue
+            d = tt.doc(may, noi)
+            if d is None:
+                _ghi_chet(["", f"trạng thái đồng bộ máy {may}"], "máy này chưa tự ghi lần nào — mở một phiên Claude Code trên máy đó là có")
+            elif lech := tt.con_lech(d):
+                ra.append((2, "🤖", f"Máy {may} lần mở {d['luc'][:10]} đã tự sửa mà còn {len(lech)} chỗ lệch: {'; '.join(lech[:2])[:260]}"
+                                    f"{'…' if len(lech) > 2 else ''}", "python3 tools/trang_thai_may.py"))
+    except Exception as exc:  # noqa: BLE001 — cảm biến hỏng phải hiện ra
+        _ghi_chet(["", "trạng thái máy kia"], f"{type(exc).__name__}: {str(exc)[:90]}")
+    return ra
 
 
 def giac_quan_skill_theo_chuan(repo: Path = REPO) -> list[tuple[int, str, str, str]]:
@@ -4040,7 +4064,9 @@ def giac_quan_agent_lech(goc_agents: Path, mea_agents: Path,
         if nguoc[khoa]:
             v = nguoc[khoa]
             ra.append((2, f"Agent gốc ↔ y khoa: {len(v)} tệp {mo}, KHÔNG chép gốc đè lên ({', '.join(v[:4])}"
-                          f"{'…' if len(v) > 4 else ''})", "python3 tools/dong_bo_agent_y_khoa.py  # chỉ đọc, xem đủ danh sách"))
+                          f"{'…' if len(v) > 4 else ''})",
+                       "python3 tools/guong_agent_tu_dong.py --chay  # máy tự làm mỗi phiên; lệnh này làm ngay" if khoa == "y_khoa_moi"
+                       else "python3 tools/dong_bo_agent_y_khoa.py  # chỉ đọc, xem đủ danh sách"))
     if keo_cay:
         ra.append((3, f"Agent: origin y khoa ĐÃ trùng gốc nhưng cây y khoa trên máy chưa kéo ({len(keo_cay)}: "
                       f"{', '.join(keo_cay[:4])}{'…' if len(keo_cay) > 4 else ''}) — không mở PR cặp trùng",
@@ -4903,6 +4929,7 @@ def main() -> int:
     # ⑦l2 SKILL THEO CHUẨN (26/12/2026): câu chữ trong skill trích phiên bản chuẩn đã bị thay — xem docstring.
     de_xuat += giac_quan_skill_theo_chuan()
     de_xuat += giac_quan_chuan_moi()
+    de_xuat += giac_quan_may_kia()
 
     # ⑦m THƯ VIỆN ENDNOTE (19/10/2026): bản sao xung đột OneDrive · tệp chỉ còn trên mây · nhóm chờ thùng rác — xem docstring.
     # ⑦m2 KHOÁ CHỐT NGUYÊN TẮC (01/12/2026): bộ đã duyệt bị sửa ⇒ 🔴; bộ dự thảo ⇒ một dòng TQ-11 — xem docstring.

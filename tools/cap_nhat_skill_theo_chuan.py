@@ -323,10 +323,10 @@ def mo_pr(repo: Path, mea: Path, goc_wt: Path | None = None, chay=subprocess.run
 NHANH_PR = "tu-dong/skill-theo-chuan-"
 
 
-def ly_do_chua_gop(pr: dict, duoc_cham: set[str], con_cau_cu: bool) -> str | None:
-    """None = đủ điều kiện gộp. Trường thiếu ⇒ coi như chưa đủ."""
+def ly_do_chua_gop(pr: dict, duoc_cham: set[str], con_cau_cu: bool, nhanh: str = NHANH_PR) -> str | None:
+    """None = đủ điều kiện gộp. Trường thiếu ⇒ coi như chưa đủ. `nhanh`: tiền tố nhánh của công cụ gọi (gương agent dùng chung luật)."""
     tep = {str(f.get("path")) for f in pr.get("files") or []}
-    if not str(pr.get("headRefName") or "").startswith(NHANH_PR) or pr.get("isCrossRepository") is not False:
+    if not str(pr.get("headRefName") or "").startswith(nhanh) or pr.get("isCrossRepository") is not False:
         return "không phải PR do công cụ này mở"
     if not tep or tep - duoc_cham:
         return f"chạm tệp ngoài phần máy sinh: {', '.join(sorted(tep - duoc_cham)) or '(không đọc được danh sách tệp)'}"
