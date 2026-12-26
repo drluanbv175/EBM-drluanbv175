@@ -10,8 +10,8 @@
 | Chuẩn báo cáo lệch giữa tài liệu | BTM | SAP ghi «STROBE + RECORD» (dữ liệu thường quy); dòng chuẩn báo cáo của G1 chỉ ghi «STROBE». |
 | Nhãn thiết kế không theo mục tiêu | C1a, BTM | G1, gói G2, SAP C1a và TRDS mục 15 ghi «Cắt ngang Mô tả (Cross-sectional / Prevalence)». Cả hai đề tài đều có mục tiêu PHÂN TÍCH yếu tố liên quan, và đề cương C1a ghi «mô tả cắt ngang có phân tích». |
 | Tiêu đề SAP ghi sai phiên bản | C1a | Tiêu đề ghi 1.4 trong khi bảng lịch sử đã có 1.5. G10 in phiên bản lấy từ tiêu đề. |
-| SAP thiếu phân tích mà G1/đề cương đã hứa | C1a | (1) Kế hoạch không đáp ứng (G1 `non_response_plan`, đề cương 4.4.2): tỷ lệ đồng ý/hoàn thành, so sánh người từ chối với người tham gia. (2) Đặc tính đo lường trong mẫu (đề cương 4.5.3): Cronbach's alpha/omega, EFA/CFA chia đôi mẫu và ngưỡng phù hợp. (3) Phân tích thăm dò định trước vai trò trung gian của kỳ vọng (đề cương 4.10, Phụ lục D.3). |
-| SAP thiếu phân tích mà G1 đã hứa | BTM | So sánh tuổi, giới, nhóm đối tượng giữa người bị loại vì chỉ có 1 lượt khám và mẫu nghiên cứu. |
+| SAP thiếu phân tích mà G1/đề cương đã hứa | C1a | (1) Phân tích người không trả lời (G1 `non_response_plan`, đề cương 4.4.2). (2) Kiểm độ tin cậy và cấu trúc của thang đo ngay trên mẫu của đề tài (đề cương 4.5.3). (3) Một phân tích trung gian mang tính thăm dò (đề cương 4.10, Phụ lục D.3). |
+| SAP thiếu phân tích mà G1 đã hứa | BTM | Đối chiếu đặc điểm cơ bản của nhóm bị loại do mới khám một lần với nhóm được giữ lại. |
 | Chưa có mối nối máy | mọi đề tài | Bảng kiểm soát sai lệch G1 không được đối chiếu với SAP. Trục `thiet_ke` chỉ so MÃ thiết kế. |
 
 ## Cách vá

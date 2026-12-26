@@ -1,8 +1,7 @@
 # 25/10/2026 — Agent hội đồng gọi `python3` hệ thống ⇒ không kiểm được chữ ký Ed25519 ⇒ đọc G4 đã khoá thành «chờ ký»
 
-**Hiện tượng.** Hội đồng G1 của C1a (run `wf_c6a486fb-641`, 10 agent) ghi vào biên bản tranh biện DP-G1-1 căn cứ «G4
-READY_FOR_SIGNATURE (nguồn sống), chưa khoá — còn cửa bổ sung SAP trước khi ký», và đề xuất bổ sung SAP «trước khi ký
-G4». Đo cùng lúc ở phiên chính: G4 `PASS_G4_SAP_LOCKED` (đã ký, đã khoá). Tái hiện: cùng lệnh
+**Hiện tượng.** Hội đồng G1 của C1a (run `wf_c6a486fb-641`, 10 agent) ghi vào biên bản tranh biện DP-G1-1 rằng G4
+đang READY_FOR_SIGNATURE, rồi lấy đó làm căn cứ đề xuất thêm nội dung vào SAP như thể cổng còn mở. Đo cùng lúc ở phiên chính: G4 `PASS_G4_SAP_LOCKED` (đã ký, đã khoá). Tái hiện: cùng lệnh
 `hoi_dong_cong.py cham-song --gate G4` chạy bằng `~/.ebm-venv/bin/python` ⇒ PASS_G4_SAP_LOCKED; bằng `python3` hệ thống
 ⇒ READY_FOR_SIGNATURE kèm «G4-HUMAN-01 BẤT THƯỜNG — chữ ký KHÔNG xác minh được (bị sửa sau khi ký…)».
 
