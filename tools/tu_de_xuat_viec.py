@@ -423,7 +423,7 @@ def viec_g0_c1a(khau: tuple[str, str | None] | None, goc_mea: Path, goc: Path = 
         return (2, "🤖", f"C1a: G0 đang MỞ CÓ KIỂM SOÁT bởi {khau[1]} — hệ sửa tại nguồn theo CAPA, kiểm bằng chốt G0 và "
                          "khoá lại phiên bản mới (P-13); PI chốt lại G0 (FINER · tính mới · ICTRP · PICO) trên phiên "
                          "bản mới khi hệ xong",
-                f"{lenh_do} · cd medical-ebm-automation && python3 tools/capa.py xem --study {C1A} --ma {khau[1]}")
+                f"{lenh_do} · cd medical-ebm-automation && python3 tools/capa.py xem {khau[1]} --study {C1A}")
     can_cu = []
     nut = [t for t in ("Chot G0 C1a.command", "Chot G0 C1a.ps1") if (goc / t).is_file()]
     if nut:
