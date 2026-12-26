@@ -44,7 +44,7 @@ def kho(tmp_path):
 
 def _them(dash, lo, ghi=True, tt=None):
     ra = []
-    return K.them(dash, lo, ghi, tra=lambda ds: {d: (tt or "ok") for d in ds}, noi=ra.append), "\n".join(ra)
+    return K.them(dash, lo, ghi, tra=lambda ds: {d: (tt or "ok") for d in ds}, noi=ra.append, lay=lambda ds: {p.name: [] for p in ds}), "\n".join(ra)
 
 
 def test_doc_co_anh():

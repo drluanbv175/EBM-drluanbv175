@@ -32,7 +32,10 @@ dấu hiệu nào thì không khai `imaging`; có ảnh phù hợp thì vẫn kh
 1. Bài có giấy phép CC. Hình ghi «reproduced», «reprinted», «with permission», «courtesy» hoặc lấy từ trang thứ ba thì bỏ, dù bài mang CC BY.
 2. Mở từng ảnh ra xem, đọc cạnh chú thích gốc. Ảnh không thấy đúng điều chú thích nói, hoặc chú thích để ngỏ chẩn đoán khác, thì bỏ. Nhiều khung hình trong một
    ảnh ⇒ chú thích tiếng Việt nói rõ khung nào là gì.
-3. Có tên người bệnh, số hồ sơ hay ngày sinh trên phim ⇒ bỏ.
+   Đọc cả tên bài và kết luận của ca, không chỉ chú thích hình: chú thích ghi «gãy» có thể thuộc một bài báo cáo ca đọc nhầm (BH214). Ca phức tạp hơn mục đang
+   minh hoạ, tuổi hoặc giới khác đối tượng của mục, thì nói ra ở chú thích.
+3. Có tên người bệnh, số hồ sơ hay ngày sinh trên phim ⇒ cắt hoặc bỏ. Mắt đọc dễ sót chữ nhỏ: `them` tự quét chữ (macOS), dòng lô khai `chu_da_xem` khi chữ
+   đó vô hại; quét cả kho: `python3 tools/kho_hinh_anh.py quet-chu`. Máy không quét được thì mở ảnh, phóng to từng góc (BH214).
 4. Lấy bản lớn nhất nguồn mở cho phép. Dưới 600 px cổng chặn, dưới 1.000 px cổng nhắc. Không phóng to hay làm nét bằng phần mềm: chi tiết sinh thêm là chi tiết giả.
 5. Chú thích và nguồn ghi bằng tiếng Việt; `credit` có tác giả, năm, PMID, giấy phép.
 
@@ -58,4 +61,6 @@ nguồn; khuôn tệp lô: `python3 tools/kho_hinh_anh.py mau`. Kiểm kho: `pyt
 - Trong EndNote, bài hình ảnh nằm ở nhóm hình ảnh và cả ở nhóm bệnh đang dùng nó: mở nhóm COPD là thấy bài về hình ảnh của COPD. Sau khi thêm mục hoặc thêm
   chỗ nối, đo bằng `python3 tools/noi_hinh_anh_endnote.py`; còn thiếu thì phiên có người giữ khoá giao diện (`python3 tools/gan_tag_endnote.py --giu-khoa 30`)
   rồi chạy lại với `--ap-dung`; EndNote nằm phía trước suốt lượt, khoảng năm giây một nhóm. Công cụ chỉ thêm bài vào nhóm đã có.
+- Độ phủ theo BỆNH: danh mục ở `sync/danh-muc-benh-hinh-anh.json`, đo bằng `python3 tools/do_phu_hinh_anh_theo_benh.py` (bệnh thiếu, mục chưa có ảnh, con trỏ
+  gãy, ảnh nhỏ). Dựng mục mới thì đổi `thieu` của bệnh đó thành `muc` trong cùng lượt (BH214).
 - Bảng hình ảnh lên bản nối tiếp thì giữ nguyên mã `ITEM-xx` của mục cũ; đổi mã thì sửa bảng nối cùng lúc.

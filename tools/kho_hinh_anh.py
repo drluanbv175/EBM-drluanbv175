@@ -8,9 +8,12 @@ cho dùng lại, chú thích gốc, người đã mở xem và kết luận kh�
 
 Dùng:  python3 tools/kho_hinh_anh.py them --lo <tệp>.json [--ghi]     # mặc định chạy khô
        python3 tools/kho_hinh_anh.py kiem                             # tệp mất, sai băm, không hồ sơ, không bảng nào dùng
+       python3 tools/kho_hinh_anh.py quet-chu [ảnh…]                  # ảnh lộ mã người bệnh, ngày, tên (macOS); không nêu ảnh ⇒ cả kho
        python3 tools/kho_hinh_anh.py mau                              # in khuôn một dòng của tệp lô
 Tệp lô: danh sách đối tượng {tep, ten, pmid, doi, pmcid, giay_phep, nhan_hinh, chu_thich_goc, tac_gia, xem: {ai, ngay, ket_luan: "dung"}}. Trạng thái
 rút bài do công cụ tự tra (`check_citation_retraction.py`), không nhận từ tệp lô; tra không được ⇒ «chua_kiem», cổng sẽ cảnh báo.
+Lệnh `them` tự quét chữ trên ảnh của lô (26/12/2026, BH214): thấy dấu định danh ⇒ từ chối, trừ khi dòng lô khai `chu_da_xem`: người xem ghi rõ chữ đó
+là gì. Máy không quét được (Windows, Linux) thì nói «chưa quét chữ», không nói là sạch.
 Mã thoát: 0 xong · 1 có ảnh bị từ chối hoặc kho có chỗ hỏng · 2 không đo được. Không PII: ảnh lộ tên người bệnh thì không đưa vào lô.
 """
 from __future__ import annotations
@@ -20,6 +23,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import struct
 import subprocess
 import sys
@@ -121,6 +125,54 @@ def tra_rut_bai(pmids: list[str]) -> dict[str, str]:
     return ra
 
 
+# Dấu định danh in trên phim: dãy từ 6 chữ số (mã người bệnh, mã phim), ngày tháng năm, nhãn tên/ngày sinh/mã, tuổi kiểu DICOM «045Y».
+RE_DINH_DANH = re.compile(
+    r"(?<![\d.,])\d{6,}(?![\d.,]*\d)|\b(?:[0-3]?\d)[/.-](?:[01]?\d|[A-Za-z]{3})[/.-](?:19|20)\d\d\b|\b(?:19|20)\d\d[/.-][01]?\d[/.-][0-3]?\d\b"
+    r"|(?i:\b(?:patient|name|dob|birth|mrn|pat\.? ?id|accession|họ tên|mã bn)\b\s*[:#])|\b0\d\dY\b")
+
+
+def lay_chu(tep: list[Path], swift=None) -> dict[str, list[str]] | None:
+    """{tên tệp: [chữ in trên ảnh]}; None khi máy không có Vision hoặc chạy hỏng. Ảnh đọc hỏng ⇒ không có tên trong kết quả."""
+    swift = swift or (shutil.which("swift") if sys.platform == "darwin" else None)
+    if not swift:
+        return None
+    ra: dict[str, list[str]] = {}
+    for i in range(0, len(tep), 60):
+        try:
+            p = subprocess.run([swift, str(REPO / "tools" / "doc_chu_anh.swift"), *map(str, tep[i:i + 60])], capture_output=True, text=True,
+                               encoding="utf-8", errors="replace", timeout=900)
+        except (OSError, subprocess.SubprocessError):
+            return None
+        if p.returncode != 0:
+            return None
+        for d in p.stdout.splitlines():
+            ten, _, chu = d.partition("\t")
+            ra.setdefault(ten, []).append(chu)
+    return {t: [c for c in ds if c] for t, ds in ra.items() if not any(c.startswith("!KHONG_") for c in ds)}
+
+
+def dau_dinh_danh(chu: list[str]) -> list[str]:
+    return sorted({c for c in chu if RE_DINH_DANH.search(c)})
+
+
+def quet_chu(dash: Path, ten: list[str], lay=lay_chu, noi=print) -> int:
+    so = doc_so(dash)
+    if so is None:
+        noi("⚪ KHÔNG ĐO ĐƯỢC: %s hỏng" % TEN_SO)
+        return 2
+    tep = [Path(t) if "/" in t else dash / THU_MUC / t for t in ten] or [dash / THU_MUC / t for t in sorted(so)]
+    chu = lay(tep) if tep else None
+    if chu is None:
+        noi("⚪ KHÔNG ĐO ĐƯỢC: máy này không đọc được chữ trên ảnh (cần macOS có swift)")
+        return 2
+    sot = [p.name for p in tep if p.name not in chu]
+    xau = {t: d for t, ds in sorted(chu.items()) if (d := dau_dinh_danh(ds)) and not (so.get(t) or {}).get("chu_da_xem")}
+    for t in xau:
+        noi("✗ %s: có dấu giống mã, ngày hoặc tên; mở ảnh, cắt hoặc che, hoặc khai chu_da_xem" % t)
+    noi("đã quét %d ảnh · nghi lộ định danh %d · không đọc được %d%s" % (len(chu), len(xau), len(sot), (" — " + ", ".join(sot[:8])) if sot else ""))
+    return 1 if xau else 2 if sot else 0
+
+
 def _ghi(d: Path, du_lieu: bytes) -> None:
     d.parent.mkdir(parents=True, exist_ok=True)
     tam = d.with_name("." + d.name + ".tmp")
@@ -128,17 +180,29 @@ def _ghi(d: Path, du_lieu: bytes) -> None:
     os.replace(tam, d)
 
 
-def them(dash: Path, lo: list[dict], ghi: bool, tra=tra_rut_bai, noi=print) -> int:
+def them(dash: Path, lo: list[dict], ghi: bool, tra=tra_rut_bai, noi=print, lay=lay_chu) -> int:
     so = doc_so(dash)
     if so is None:
         noi("⚪ %s hỏng: không ghi gì. Khôi phục sổ rồi chạy lại." % TEN_SO)
         return 2
     dat, tu_choi = [], 0
+    tep = [Path(str(x["tep"])) for x in lo if x.get("tep") and Path(str(x["tep"])).is_file()]
+    chu = lay(tep) if tep else {}
+    chua_quet = 0
     for x in lo:
         hs, b, loi = xet(x)
         cu = so.get(str(x.get("ten") or ""))
         if hs and isinstance(cu, dict) and cu.get("sha256") != hs["sha256"] and not x.get("thay"):
             hs, loi = None, ["tên này đã có ảnh khác trong kho; đổi tên, hoặc khai «thay»: true nếu là bản nét hơn của cùng hình"]
+        if hs:
+            ds = None if chu is None else chu.get(Path(str(x["tep"])).name)
+            da_xem = str(x.get("chu_da_xem") or "").strip()
+            if ds is None:
+                chua_quet += 1
+            elif dau_dinh_danh(ds) and len(da_xem) < 10:
+                hs, loi = None, ["trên ảnh có chữ giống mã, ngày hoặc tên người bệnh: cắt hoặc che, hoặc khai `chu_da_xem` ghi rõ chữ đó là gì"]
+            if hs and da_xem:
+                hs["chu_da_xem"] = da_xem
         if hs is None:
             tu_choi += 1
             noi("✗ %s: %s" % (x.get("ten") or x.get("tep") or "?", "; ".join(loi)))
@@ -158,8 +222,8 @@ def them(dash: Path, lo: list[dict], ghi: bool, tra=tra_rut_bai, noi=print) -> i
         so[ten] = hs
     if ghi and moi:
         _ghi(dash / TEN_SO, (json.dumps({"anh": dict(sorted(so.items()))}, ensure_ascii=False, indent=1) + "\n").encode("utf-8"))
-    noi("%s %d ảnh · từ chối %d · chưa kiểm được rút bài %d · kho có %d ảnh" % (
-        "đã ghi" if ghi else "chạy khô, sẽ ghi", moi, tu_choi, sum(1 for _t, h, _b in dat if h["rut_bai"] == "chua_kiem"), len(so)))
+    noi("%s %d ảnh · từ chối %d · chưa quét được chữ %d · chưa kiểm được rút bài %d · kho có %d ảnh" % (
+        "đã ghi" if ghi else "chạy khô, sẽ ghi", moi, tu_choi, chua_quet, sum(1 for _t, h, _b in dat if h["rut_bai"] == "chua_kiem"), len(so)))
     return 1 if tu_choi else 0
 
 
@@ -188,6 +252,8 @@ def main(argv: list[str] | None = None) -> int:
     t.add_argument("--lo", required=True, help="tệp JSON: danh sách ảnh")
     t.add_argument("--ghi", action="store_true")
     con.add_parser("kiem")
+    q = con.add_parser("quet-chu")
+    q.add_argument("anh", nargs="*")
     con.add_parser("mau")
     ap.add_argument("--dash", default=str(REPO / "EBM-Dashboards"))
     a = ap.parse_args(argv)
@@ -200,6 +266,8 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     if a.lenh == "kiem":
         return kiem(dash)
+    if a.lenh == "quet-chu":
+        return quet_chu(dash, a.anh)
     try:
         lo = json.loads(Path(a.lo).read_text(encoding="utf-8"))
     except (OSError, ValueError) as e:
