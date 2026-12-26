@@ -357,6 +357,48 @@ def test_dong_cua_may_noi_ve_binh_duyet_khong_bi_gop(tmp_path, tdx, monkeypatch)
     assert Q.hoan_dong_chi_api(ds, [_muc(de_tai=C1A, cham_khau=["G1"])]) == ds
 
 
+LECH_DT = {"nguon": "nhat_quan_xuyen_cong", "mo_ta": "lech_mem: SAP ↔ đặc tả phân tích G6 (đủ phân tích, neo vào SAP, đúng phiên "
+           "bản): 3 lỗi: GL_mot: thiếu nhóm tham chiếu", "lenh": "python3 tools/nhat_quan_xuyen_cong.py --study x"}
+
+
+def _dong_viec_he(tmp_path, tdx, *viec) -> list:
+    """Dòng việc hệ do CHÍNH cảm biến governor sinh — đổi khuôn câu ở đó thì các phép thử dưới đây đỏ."""
+    ds = tdx.giac_quan_governor_nghien_cuu(_mea(tmp_path, _luot(C1A, viec_he=list(viec))), bay_gio=BAY_GIO)
+    assert len(ds) == 1 and ds[0][1] == "🤖" and f"hệ còn {len(viec)} việc" in ds[0][2]
+    return ds
+
+
+@pytest.mark.parametrize("muc,hoan", [
+    ([_muc("GL-DOI", de_tai=C1A, cham_khau=["G1"])], True), ([_muc("GL-SAP", de_tai=C1A, cham_khau=["G4", "G6"])], True),
+    ([_muc("GL-SAU", de_tai=C1A, cham_khau=["G5"])], False), ([_muc("KHONG-MO-KHAU", de_tai=C1A, truoc_cong="G2")], False),
+    ([_muc("DE-TAI-KHAC", cham_khau=["G1"])], False), ([], False),
+    ([_muc("XONG", de_tai=C1A, cham_khau=["G1"], trang_thai="da_quyet", quyet={"loi": "đồng ý"})], False),
+], ids=["mo-khau-truoc", "mo-chinh-g4", "khau-sau-g4", "khong-mo-khau", "de-tai-khac", "rong", "da-quyet"])
+def test_khop_dac_ta_g6_doi_khi_ke_hoach_phan_tich_con_sap_doi(tmp_path, tdx, muc, hoan):
+    ds = _dong_viec_he(tmp_path, tdx, LECH_DT)
+    dau, cuoi = (1, "🤖", "dòng đầu", "a"), (3, "👤", "dòng cuối", "b")
+    ra = Q.hoan_dong_dac_ta([dau, *ds, cuoi], muc)
+    assert len(ra) == 3 and ra[0] == dau and ra[2] == cuoi, "không đụng dòng khác"
+    if not hoan:
+        assert ra[1] == ds[0], "không còn gì chờ, hay quyết định không đổi kế hoạch phân tích, thì vẫn là việc của hệ"
+        return
+    uu, ai, dong, lenh = ra[1]
+    assert (uu, ai) == (3, "🤖") and dong.startswith("C1a: ⏳ chưa tới lượt") and f"sắp đổi theo {muc[0]['ma']};" in dong and C1A in lenh
+
+
+def test_he_con_viec_khac_thi_khong_giau_dong(tmp_path, tdx):
+    cho = [_muc("GL-DOI", de_tai=C1A, cham_khau=["G1"])]
+    for i, viec in enumerate(([LECH_DT, {**LECH_DT, "mo_ta": "neo băm: vết có dòng mới"}], [{**LECH_DT, "mo_ta": "neo băm: vết có dòng mới"}])):
+        ds = _dong_viec_he(tmp_path / str(i), tdx, *viec)
+        assert Q.hoan_dong_dac_ta(ds, cho) == ds
+
+
+def test_hom_viec_noi_day_hoan_dac_ta(tmp_path, tdx):
+    ds = _dong_viec_he(tmp_path, tdx, LECH_DT)
+    ra = tdx.them_quyet_dinh_cho(ds, _so(tmp_path, _muc("GL-DOI", de_tai=C1A, truoc_cong="G2", cham_khau=["G1"])), HOM_NAY)
+    assert [r[1] for r in ra] == ["👤", "🤖"] and "⏳ chưa tới lượt chỉnh đặc tả" in ra[1][2] and tdx._GIAC_QUAN_CHET == []
+
+
 def test_hom_viec_noi_day_capa_mo_cua_de_tai(tmp_path, tdx, monkeypatch):
     ds = _dong_moi_chi(tmp_path, tdx, monkeypatch)
     qms = tmp_path / "mea2" / "exports" / C1A / "qms" / "CAPA"
