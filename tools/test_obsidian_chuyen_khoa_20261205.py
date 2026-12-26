@@ -486,7 +486,7 @@ def test_trang_chuyen_khoa_co_goi_y_khoang_trong_va_ap_dung():
     assert "### 6.1 Suy tim cũ" in tm, "tên hiển thị bỏ tiền tố «EBM · » của nhóm hệ; ô «Nhóm trong EndNote» giữ nguyên tên"
     assert "ck -.->|gợi ý| y0" in tm
     assert "## 3. Câu hỏi lâm sàng chưa có lời giải chắc chắn" in tm and "## 2. Việc nên làm, chứng cứ đủ chắc" in tm
-    assert "**2 câu hỏi lâm sàng chưa có lời giải chắc chắn** (1 chưa đủ chứng cứ để đổi cách làm, 1 cân nhắc cho từng người bệnh)" in tm, \
+    assert "**2 câu hỏi lâm sàng chưa có lời giải chắc chắn** (1 cân nhắc cho từng người bệnh, 1 chưa nên đổi cách làm hiện nay)" in tm, \
         "câu hỏi nối tới hai vấn đề chỉ đếm một lần: các tình trạng cộng lại đúng bằng tổng"
     assert "**Việc nên làm:**" not in tm and "\n- **Hồ sơ cần bổ sung:**" in tm, "«việc nên làm» chỉ dùng cho khuyến cáo lâm sàng, không cho việc của hồ sơ"
     assert "[[%s]]" % KT.TEN_TRANG_DE_XUAT in tm and "Có chứng cứ mới hơn — cần bản cập nhật" in tm
@@ -497,7 +497,7 @@ def test_trang_chuyen_khoa_co_goi_y_khoang_trong_va_ap_dung():
     con = "\n".join(tr["%s/%s.md" % (CK.THU_MUC_CON, CK.ten_trang_ck(CK.CHUA_XEP))][2])
     assert "<br>*Gợi ý: Tim mạch (2/3 bài)* |" in con and "kéo nhóm vào" not in con.split("## 5. Chi tiết từng vấn đề")[1].split("### 5.2 Một bài lẻ")[0]
     assert "chi tiết ở [[Chuyên khoa · Tim mạch#^vd-3|chuyên khoa Tim mạch, mục 6]]" in con, "nhóm có gợi ý: một dòng trỏ thẳng tới khối"
-    assert "Suy tim cũ · 3 bài · 1 việc nên làm · 1 câu hỏi chưa chắc ^vd-3" not in tm and "câu hỏi chưa có lời giải chắc chắn. ^vd-3" in tm, \
+    assert "Suy tim cũ · 3 bài · 1 việc nên làm · 1 câu hỏi chưa chắc ^vd-3" not in tm and re.search(r"(?m)^Vấn đề này chưa có bản tổng hợp riêng; .* \^vd-3$", tm), \
         "neo khối đích có thật ở trang được trỏ tới"
     assert "kéo nhóm vào" in tm, "chi tiết + việc tiếp theo nằm ở trang chuyên khoa được gợi ý"
     assert KT.cum_tu_cam("\n".join("\n".join(v[2]) for v in tr.values())) == []

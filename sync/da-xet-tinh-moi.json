@@ -1,0 +1,45 @@
+{
+ "schema": "ebm.da_xet_tinh_moi/1",
+ "_about": "Kết luận đã xét của mục «Chứng cứ còn mới không» trên trang chuyên khoa Obsidian. bai_moi: {lát cắt: {PMID: {ngay, ket_luan}}} — bài mới do bộ quét tìm được, đã đọc tóm tắt và so với câu trả lời của bản tổng hợp. van_ban: {PMID hoặc số hiệu: {ngay, ket_luan, thay}} — thay: khong_thay | co_ban_moi | chua_ro. Không đổi quyết định hay mức chứng cứ. Cần bác sĩ kiểm chứng.",
+ "bai_moi": {
+  "DauLung_ThanKinhToa_NgoaiTru": {
+   "43238649": {
+    "ngay": "2026-12-26",
+    "ket_luan": "nói về đau xơ cơ, không phải đau lưng; không liên quan câu hỏi này"
+   },
+   "43229289": {
+    "ngay": "2026-12-26",
+    "ket_luan": "tập làm giảm đau tính trung bình ở đau cơ xương mạn nhưng độ chắc chắn rất thấp; cùng chiều với khuyến cáo tập đang có, không đổi câu trả lời"
+   },
+   "43123775": {
+    "ngay": "2026-12-26",
+    "ket_luan": "150 người, chỉ so các liều dexmedetomidin thêm vào thuốc tiêm ngoài màng cứng, không so tiêm với không tiêm; không phải lý do để tiêm thường quy"
+   },
+   "42731318": {
+    "ngay": "2026-12-26",
+    "ket_luan": "504 người đau cơ xương, xem phim giáo dục 7 phút trước khi tập: sau 3 tháng đau không khác (chênh −0,08 điểm trên thang 10, khoảng tin cậy 95% −0,54 đến 0,37); không đổi câu trả lời"
+   },
+   "42228518": {
+    "ngay": "2026-12-26",
+    "ket_luan": "nói về dùng cần sa ở người lọc máu; không liên quan câu hỏi này"
+   }
+  }
+ },
+ "van_ban": {
+  "28192789": {
+   "ngay": "2026-12-26",
+   "thay": "khong_thay",
+   "ket_luan": "tra PubMed không thấy Hội Thầy thuốc Hoa Kỳ ra bản thay thế; hướng dẫn đa chuyên khoa năm 2026 về đau lưng cấp (PMID 42687437) đã có trong hồ sơ"
+  },
+  "33857615": {
+   "ngay": "2026-12-26",
+   "thay": "khong_thay",
+   "ket_luan": "tra PubMed không thấy bản thay thế của nhóm Canada"
+  },
+  "361/QĐ-BYT": {
+   "ngay": "2026-12-26",
+   "thay": "khong_thay",
+   "ket_luan": "không thấy văn bản thay thế; hai trang tra cứu pháp luật (luatminhkhue.vn, qlcl.net) ghi còn hiệu lực, trang của Bộ Y tế chưa đối chiếu được"
+  }
+ }
+}

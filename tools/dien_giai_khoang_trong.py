@@ -681,11 +681,12 @@ def o_bang(d: DienGiai) -> tuple:
     return md(d.cau_hoi), md(o_da_biet(d)), md(cot3), md(o_xu_tri(d))
 
 
-def the_cau_hoi(d: DienGiai, chan: str, so: int | None = None) -> list:
+def the_cau_hoi(d: DienGiai, chan: str, so: int | None = None, them: tuple = (), neo: str = "") -> list:
     """Một câu hỏi chưa chắc thành một THẺ (23/12/2026, bác sĩ gửi ảnh bảng bảy cột không đọc được): câu hỏi đứng trước, rồi đã biết gì, vì sao
-    chưa chắc, lúc này xử trí ra sao; `chan` = dòng cuối (chủ đề, nguồn). Bốn ý này là lập luận đọc từ trên xuống, không phải số liệu để so cột."""
+    chưa chắc, lúc này xử trí ra sao; `chan` = dòng cuối (chủ đề, nguồn). Bốn ý này là lập luận đọc từ trên xuống, không phải số liệu để so cột.
+    `them` = [(nhãn, chữ)] đứng sau «Xử trí lúc này»; `neo` = mã khối để liên kết khác trỏ thẳng tới câu hỏi này."""
     o = o_bang(d)
-    return TBO.the(o[0], [*zip(HANG_BANG[1:], o[1:]), ("", chan)], so=so)
+    return TBO.the(o[0], [*zip(HANG_BANG[1:], o[1:]), *them, ("", chan)], so=so, neo=neo)
 
 
 CACH_DOC = ("*Cách đọc khoảng tin cậy: kết quả thật nhiều khả năng nằm trong khoảng đó. Khoảng còn chứa mức «không khác» thì chưa kết luận "
