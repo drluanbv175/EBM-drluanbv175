@@ -21,7 +21,7 @@ Ngay sau khi gộp ba công cụ API (medical-ebm-automation#298), bác sĩ tự
    - «(SOP-TR-01)» không giải thích
    - «..»
    - «yeu to» ở Phụ lục A
-2. **Máy làm một trích dẫn ngược nghĩa.** SAP viết «EPV ≥ 10 (Ogundimu 2016, PMID 26964707: EPV nên dựa vào dữ liệu, không phải quy tắc cứng)». `TrichDan.thay` nuốt cả lời giải thích, thành «EPV ≥ 10 [41]», trong khi bài [41] phản đối ngưỡng cứng. Lỗi này do máy gây ra, không phải do người soạn.
+2. **Máy làm một trích dẫn ngược nghĩa.** SAP viết ngưỡng «EPV ≥ 10» kèm nguồn trong ngoặc (PMID 26964707) và một lời giải thích: nguồn ấy phản đối việc dùng ngưỡng cứng. `TrichDan.thay` nuốt cả lời giải thích, thành «EPV ≥ 10 [41]», trong khi bài [41] phản đối ngưỡng cứng. Lỗi này do máy gây ra, không phải do người soạn.
 3. **Bảng 3.1 xếp sai loại tài liệu.**
    - KDIGO Summit (Journal Article) bị xếp «Hướng dẫn thực hành».
    - Sau khi tách loại đồng thuận, lộ thêm một nghiên cứu quan sát tên «Concordance With … Guidelines for …» chiếm suất «hướng dẫn».

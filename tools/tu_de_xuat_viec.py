@@ -423,7 +423,7 @@ def viec_g0_c1a(khau: tuple[str, str | None] | None, goc_mea: Path, goc: Path = 
         return (2, "🤖", f"C1a: G0 đang MỞ CÓ KIỂM SOÁT bởi {khau[1]} — hệ sửa tại nguồn theo CAPA, kiểm bằng chốt G0 và "
                          "khoá lại phiên bản mới (P-13); PI chốt lại G0 (FINER · tính mới · ICTRP · PICO) trên phiên "
                          "bản mới khi hệ xong",
-                f"{lenh_do} · cd medical-ebm-automation && python3 tools/capa.py xem --study {C1A} --ma {khau[1]}")
+                f"{lenh_do} · cd medical-ebm-automation && python3 tools/capa.py xem {khau[1]} --study {C1A}")
     can_cu = []
     nut = [t for t in ("Chot G0 C1a.command", "Chot G0 C1a.ps1") if (goc / t).is_file()]
     if nut:
@@ -4606,7 +4606,7 @@ def them_quyet_dinh_cho(de_xuat: list, tep: Path | None = None, hom_nay: dt.date
     """QUYẾT ĐỊNH CHỜ BÁC SĨ (26/12/2026) — câu hỏi đã đủ gói mà không cảm biến nào đo, đọc từ sổ của `tools/quyet_dinh_cho.py`.
 
     Đứng ĐẦU bảng (cùng ưu tiên thì câu có hạn hiện trước); dòng mời ký cổng của đề tài còn câu phải quyết trước cổng đó ⇒ ⏳ chưa
-    tới lượt. Chưa có sổ ⇒ bảng giữ nguyên; sổ hỏng ⇒ giác quan CHẾT (⚪), không bao giờ là «không còn gì chờ quyết»."""
+    tới lượt; dòng mời trả tiền đọc lại một đề cương còn sắp đổi cũng vậy. Chưa có sổ ⇒ bảng giữ nguyên; sổ hỏng ⇒ giác quan CHẾT (⚪), không bao giờ là «không còn gì chờ quyết»."""
     _SO_GIAC_QUAN["chay"] += 1
     nhan = ["", "quyết định chờ bác sĩ"]
     try:
@@ -4617,7 +4617,8 @@ def them_quyet_dinh_cho(de_xuat: list, tep: Path | None = None, hom_nay: dt.date
         if loi:
             _ghi_chet(nhan, loi)
             return de_xuat
-        return qdc.dong_hom(muc, hom_nay) + qdc.hoan_dong_ky(de_xuat, muc)
+        return qdc.dong_hom(muc, hom_nay) + qdc.hoan_dong_chi_api(
+            qdc.hoan_dong_ky(de_xuat, muc), muc, lambda ma: _capa_dang_mo(_GOC_MEA, ma))
     except Exception as exc:  # noqa: BLE001 — cảm biến hỏng phải hiện ra
         _ghi_chet(nhan, f"lỗi {type(exc).__name__}")
         return de_xuat

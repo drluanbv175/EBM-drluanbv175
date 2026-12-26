@@ -348,4 +348,4 @@ def test_chi_dung_update_index_khong_ghi_noi_dung():
     assert tat_ca.count("checkout-index") == 1
     lenh = set(tat_ca) - {"checkout-index", "reflog"}
     assert lenh <= {"rev-parse", "fetch", "rev-list", "merge", "diff", "ls-files", "ls-tree", "hash-object",
-                    "config", "update-index"}, lenh
+                    "config", "update-index", "show"}, lenh  # show: đọc .gitignore của bản mới (26/12/2026)

@@ -3,8 +3,8 @@
 ## Đo
 
 - Bác sĩ chạy công cụ một chạm `Chot FINER C1a.command` (agent viết, chỉ soạn câu chữ) và chốt G0 lúc 09:02:59 ⇒
-  `PASS_G0_CONFIRMED`. Câu tính mới lấy nguyên từ `G0_KHOANG_TRONG_*.json` (agent soạn 10/10): «chưa thấy dữ liệu
-  công bố về mức hài lòng… tại một khoa khám theo yêu cầu của bệnh viện quân y tuyến cuối».
+  `PASS_G0_CONFIRMED`. Câu tính mới lấy nguyên từ `G0_KHOANG_TRONG_*.json` (agent soạn 10/10), khẳng định trong
+  nước chưa có số liệu công bố nào cho đúng bối cảnh của đề tài.
 - Biên bản tranh biện BD-G0-T2 (07/10, `sua_ket_luan`) đã giao gộp 5 DOI trong nước vào MỘT danh mục đọc cho PI; bản
   nháp 10/10 bỏ sót cả 5. Trong đó doi:10.52163/yhc.v67icd5.5018 (Tạp chí Y học Cộng đồng 2026, n=445, có đo hài lòng,
   Khoa Khám bệnh theo yêu cầu BV TƯQĐ 108 — xác minh Crossref) mâu thuẫn trực tiếp với câu đã chốt; hai bài khác ở
