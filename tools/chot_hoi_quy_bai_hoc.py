@@ -13717,7 +13717,9 @@ def bh184_ban_thao_tap_chi_khong_nhan_may_va_do_trang():
     spec = importlib.util.spec_from_file_location("_bh184_kbt", cong_cu)
     kb = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(kb)
-    sach = ("# TIÊU ĐỀ BÀI\n\n## TÓM TẮT\n\n**Kết quả:** [CẦN SỐ]%.\n\n**Từ khoá:** a, b.\n\n## ABSTRACT\n\n"
+    # 26/12/2026: thể lệ đòi tóm tắt bốn phần (repo y khoa, PR 784) ⇒ bài mẫu «sạch» phải đủ bốn phần, nếu không chốt đỏ giả.
+    sach = ("# TIÊU ĐỀ BÀI\n\n## TÓM TẮT\n\n**Mục tiêu:** Nêu mục tiêu.\n\n**Đối tượng và phương pháp:** Nêu phương pháp.\n\n"
+            "**Kết quả:** [CẦN SỐ]%.\n\n**Kết luận:** Nêu kết luận.\n\n**Từ khoá:** a, b.\n\n## ABSTRACT\n\n"
             "**Keywords:** a, b.\n\n## 1. ĐẶT VẤN ĐỀ\n\nNền [1].\n\n## TÀI LIỆU THAM KHẢO\n\n[1] A (2024). B. *C*, 1, 1.\n")
     co_nhan = sach.replace("## TÓM TẮT", "> [BẢN NHÁP AI — TÁC GIẢ PHẢI VIẾT LẠI & CHỊU TRÁCH NHIỆM]\n\n## TÓM TẮT")
     with _tf.TemporaryDirectory() as d:
