@@ -128,13 +128,15 @@
    },
    {
     "ten": "Viêm phổi quá mẫn",
-    "thieu": 2,
-    "ly_do": "chưa có mục riêng; gặp ở phòng khám nhưng không hằng ngày, thường do tuyến chuyên khoa chẩn đoán"
+    "muc": [
+     "HinhAnh_BoSung6_BenhItGap_NgoaiTru#ITEM-01"
+    ]
    },
    {
     "ten": "U trung biểu mô, dày màng phổi",
-    "thieu": 2,
-    "ly_do": "chưa có mục riêng; gặp ở phòng khám nhưng không hằng ngày, thường do tuyến chuyên khoa chẩn đoán"
+    "muc": [
+     "HinhAnh_BoSung6_BenhItGap_NgoaiTru#ITEM-02"
+    ]
    },
    {
     "ten": "Mủ màng phổi",
@@ -150,13 +152,15 @@
    },
    {
     "ten": "Dị vật đường thở",
-    "thieu": 3,
-    "ly_do": "hiếm ở phòng khám, chẩn đoán ở tuyến chuyên khoa"
+    "muc": [
+     "HinhAnh_BoSung6_BenhItGap_NgoaiTru#ITEM-03"
+    ]
    },
    {
     "ten": "Liệt cơ hoành",
-    "thieu": 3,
-    "ly_do": "hiếm ở phòng khám, chẩn đoán ở tuyến chuyên khoa"
+    "muc": [
+     "HinhAnh_BoSung6_BenhItGap_NgoaiTru#ITEM-04"
+    ]
    }
   ],
   "Tim mạch": [
@@ -326,33 +330,39 @@
    },
    {
     "ten": "Huyết khối thất trái",
-    "thieu": 2,
-    "ly_do": "chưa có mục riêng; gặp ở phòng khám nhưng không hằng ngày, thường do tuyến chuyên khoa chẩn đoán"
+    "muc": [
+     "HinhAnh_BoSung6_BenhItGap_NgoaiTru#ITEM-05"
+    ]
    },
    {
     "ten": "Bệnh cơ tim giãn",
-    "thieu": 2,
-    "ly_do": "chưa có mục riêng; gặp ở phòng khám nhưng không hằng ngày, thường do tuyến chuyên khoa chẩn đoán"
+    "muc": [
+     "HinhAnh_BoSung6_BenhItGap_NgoaiTru#ITEM-06"
+    ]
    },
    {
     "ten": "Viêm màng ngoài tim co thắt",
-    "thieu": 2,
-    "ly_do": "chưa có mục riêng; gặp ở phòng khám nhưng không hằng ngày, thường do tuyến chuyên khoa chẩn đoán"
+    "muc": [
+     "HinhAnh_BoSung6_BenhItGap_NgoaiTru#ITEM-07"
+    ]
    },
    {
     "ten": "Hở van động mạch chủ",
-    "thieu": 2,
-    "ly_do": "chưa có mục riêng; gặp ở phòng khám nhưng không hằng ngày, thường do tuyến chuyên khoa chẩn đoán"
+    "muc": [
+     "HinhAnh_BoSung6_BenhItGap_NgoaiTru#ITEM-08"
+    ]
    },
    {
     "ten": "Phình động mạch chi, động mạch khoeo",
-    "thieu": 3,
-    "ly_do": "hiếm ở phòng khám, chẩn đoán ở tuyến chuyên khoa"
+    "muc": [
+     "HinhAnh_BoSung6_BenhItGap_NgoaiTru#ITEM-09"
+    ]
    },
    {
     "ten": "Hẹp eo động mạch chủ",
-    "thieu": 3,
-    "ly_do": "hiếm ở phòng khám, chẩn đoán ở tuyến chuyên khoa"
+    "muc": [
+     "HinhAnh_BoSung6_BenhItGap_NgoaiTru#ITEM-10"
+    ]
    }
   ],
   "Tiêu hoá, gan mật, tụy": [
@@ -594,13 +604,15 @@
    },
    {
     "ten": "Viêm xơ đường mật nguyên phát",
-    "thieu": 3,
-    "ly_do": "hiếm ở phòng khám, chẩn đoán ở tuyến chuyên khoa"
+    "muc": [
+     "HinhAnh_BoSung6_BenhItGap_NgoaiTru#ITEM-11"
+    ]
    },
    {
     "ten": "U mô đệm đường tiêu hoá (GIST)",
-    "thieu": 3,
-    "ly_do": "hiếm ở phòng khám, chẩn đoán ở tuyến chuyên khoa"
+    "muc": [
+     "HinhAnh_BoSung6_BenhItGap_NgoaiTru#ITEM-12"
+    ]
    },
    {
     "ten": "Viêm đại tràng do thiếu máu",
@@ -823,28 +835,34 @@
    },
    {
     "ten": "Bệnh Moyamoya",
-    "thieu": 3,
-    "ly_do": "hiếm ở phòng khám, chẩn đoán ở tuyến chuyên khoa"
+    "muc": [
+     "HinhAnh_BoSung6_BenhItGap_NgoaiTru#ITEM-13"
+    ]
    },
    {
     "ten": "Nhồi máu tuỷ",
-    "thieu": 3,
-    "ly_do": "hiếm ở phòng khám, chẩn đoán ở tuyến chuyên khoa"
+    "muc": [
+     "HinhAnh_BoSung6_BenhItGap_NgoaiTru#ITEM-14"
+    ]
    },
    {
     "ten": "U tuỷ sống",
-    "thieu": 3,
-    "ly_do": "hiếm ở phòng khám, chẩn đoán ở tuyến chuyên khoa"
+    "muc": [
+     "HinhAnh_BoSung6_BenhItGap_NgoaiTru#ITEM-15"
+    ]
    },
    {
     "ten": "Viêm não tự miễn",
-    "thieu": 3,
-    "ly_do": "hiếm ở phòng khám, chẩn đoán ở tuyến chuyên khoa"
+    "muc": [
+     "HinhAnh_BoSung6_BenhItGap_NgoaiTru#ITEM-16"
+    ]
    },
    {
     "ten": "Teo nhiều hệ thống, liệt trên nhân tiến triển",
-    "thieu": 3,
-    "ly_do": "hiếm ở phòng khám, chẩn đoán ở tuyến chuyên khoa"
+    "muc": [
+     "HinhAnh_BoSung6_BenhItGap_NgoaiTru#ITEM-17",
+     "HinhAnh_BoSung6_BenhItGap_NgoaiTru#ITEM-18"
+    ]
    }
   ],
   "Cột sống": [
@@ -1088,23 +1106,28 @@
    },
    {
     "ten": "U dây thần kinh Morton",
-    "thieu": 2,
-    "ly_do": "chưa có mục riêng; gặp ở phòng khám nhưng không hằng ngày, thường do tuyến chuyên khoa chẩn đoán"
+    "muc": [
+     "HinhAnh_BoSung6_BenhItGap_NgoaiTru#ITEM-19"
+    ]
    },
    {
     "ten": "Loạn sản, va chạm khớp háng",
-    "thieu": 3,
-    "ly_do": "hiếm ở phòng khám, chẩn đoán ở tuyến chuyên khoa"
+    "muc": [
+     "HinhAnh_BoSung6_BenhItGap_NgoaiTru#ITEM-21",
+     "HinhAnh_BoSung6_BenhItGap_NgoaiTru#ITEM-22"
+    ]
    },
    {
     "ten": "Bệnh Paget xương",
-    "thieu": 3,
-    "ly_do": "hiếm ở phòng khám, chẩn đoán ở tuyến chuyên khoa"
+    "muc": [
+     "HinhAnh_BoSung6_BenhItGap_NgoaiTru#ITEM-23"
+    ]
    },
    {
-    "ten": "Viêm khớp thái dương hàm",
-    "thieu": 2,
-    "ly_do": "chưa có mục riêng; gặp ở phòng khám nhưng không hằng ngày, thường do tuyến chuyên khoa chẩn đoán"
+    "ten": "Rối loạn khớp thái dương hàm",
+    "muc": [
+     "HinhAnh_BoSung6_BenhItGap_NgoaiTru#ITEM-20"
+    ]
    }
   ],
   "Chấn thương chi": [
@@ -1290,8 +1313,9 @@
    },
    {
     "ten": "Nhồi máu thận",
-    "thieu": 3,
-    "ly_do": "hiếm ở phòng khám, chẩn đoán ở tuyến chuyên khoa"
+    "muc": [
+     "HinhAnh_BoSung6_BenhItGap_NgoaiTru#ITEM-24"
+    ]
    },
    {
     "ten": "Sỏi bàng quang",
@@ -1432,8 +1456,9 @@
    },
    {
     "ten": "Tử cung dị dạng",
-    "thieu": 2,
-    "ly_do": "chưa có mục riêng; gặp ở phòng khám nhưng không hằng ngày, thường do tuyến chuyên khoa chẩn đoán"
+    "muc": [
+     "HinhAnh_BoSung6_BenhItGap_NgoaiTru#ITEM-25"
+    ]
    }
   ],
   "Vú": [
@@ -1504,13 +1529,15 @@
    },
    {
     "ten": "Bướu giáp chìm sau xương ức",
-    "thieu": 2,
-    "ly_do": "chưa có mục riêng; gặp ở phòng khám nhưng không hằng ngày, thường do tuyến chuyên khoa chẩn đoán"
+    "muc": [
+     "HinhAnh_BoSung6_BenhItGap_NgoaiTru#ITEM-26"
+    ]
    },
    {
     "ten": "Lồi mắt do Basedow",
-    "thieu": 2,
-    "ly_do": "chưa có mục riêng; gặp ở phòng khám nhưng không hằng ngày, thường do tuyến chuyên khoa chẩn đoán"
+    "muc": [
+     "HinhAnh_BoSung6_BenhItGap_NgoaiTru#ITEM-27"
+    ]
    }
   ],
   "Tai mũi họng, đầu cổ, mắt": [
@@ -1607,13 +1634,15 @@
    },
    {
     "ten": "Nang giáp lưỡi",
-    "thieu": 2,
-    "ly_do": "chưa có mục riêng; gặp ở phòng khám nhưng không hằng ngày, thường do tuyến chuyên khoa chẩn đoán"
+    "muc": [
+     "HinhAnh_BoSung6_BenhItGap_NgoaiTru#ITEM-28"
+    ]
    },
    {
     "ten": "Cholesteatoma",
-    "thieu": 2,
-    "ly_do": "chưa có mục riêng; gặp ở phòng khám nhưng không hằng ngày, thường do tuyến chuyên khoa chẩn đoán"
+    "muc": [
+     "HinhAnh_BoSung6_BenhItGap_NgoaiTru#ITEM-29"
+    ]
    }
   ],
   "Huyết học": [
