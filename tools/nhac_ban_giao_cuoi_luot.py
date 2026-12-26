@@ -7,8 +7,8 @@ mất. Bác sĩ (30/11/2026) muốn ghi nhớ TỰ ĐỘNG. Hook này là cái c
 đặt `stop_hook_active` cho lần dừng kế tiếp ⇒ không bao giờ lặp vô hạn) khi:
   1. còn mục `[ ]` trong sổ `so-loi-dan-tu-bat.md` do CHÍNH phiên này bắt (bat_loi_dan_bac_si.py) — lời dặn chưa thành
      tệp memory;
-  2. lượt này đã GIAO việc (`gh pr create`, `gh pr merge`, `git push`) mà SAU lần giao cuối không có lần ghi nào vào thư
-     mục bộ nhớ — bàn giao §0.12 chưa ghi.
+  2. lượt này đã GIAO việc (`gh pr create`, `gh pr merge`, `git push`) mà SAU lần giao cuối không có lần ghi nào vào bộ nhớ
+     — bàn giao §0.12 chưa ghi. «Ghi» gồm tệp trong thư mục bộ nhớ ở máy VÀ công cụ bộ nhớ trên máy chủ (`_GHI_MAY_CHU`).
   3. (08/12/2026) BÁO CÁO cuối lượt xếp việc cho bác sĩ trái NTD-00 — dưới tiêu đề «Còn cần/chờ bác sĩ» (kể cả dòng
      «- Vẫn chờ lời bác sĩ: …») có mục KHÔNG gắn mã thẩm quyền `TQ-01…TQ-15` (`sync/nguyen-tac-duyet.json`), hoặc mục ĐÃ
      trình ở lượt trước mà không ghi «(mới: …)», hoặc dùng cụm §0.10 cấm («phần của bác sĩ»…). Ca gốc 08/12: ba báo cáo
@@ -65,6 +65,11 @@ def la_giao_viec(lenh: str) -> bool:
     """Lệnh Bash này có GIAO việc (mở/gộp PR, đẩy nhánh) không — chỉ xét phần là lệnh thật."""
     return bool(GIAO_VIEC.search(_bo_heredoc(lenh)))
 _CONG_CU_GHI = {"Write", "Edit", "MultiEdit", "NotebookEdit"}
+# Bộ nhớ trên MÁY CHỦ (vá 26/12/2026): từ 24/12 phiên ghi bàn giao bằng các công cụ này, không tệp nào ở máy đổi ⇒ bản cũ không
+# thấy và nhắc oan ở mỗi lần dừng. Chỉ kể lần ĐÃ LƯU: kết quả thật mở đầu bằng «Saved»; «Not saved», xung đột phiên bản, lỗi,
+# hay lời mời thêm vào tuỳ chọn claude.ai (đối số `store`) đều chưa lưu gì vào bộ nhớ của dự án.
+_GHI_MAY_CHU = {"mcp__memory__memory_write", "mcp__memory__memory_append", "mcp__memory__memory_str_replace"}
+_DA_LUU = "Saved"
 
 
 def _dong_nguoc(tep: Path, tran: int = TRAN_DOC):
@@ -95,8 +100,9 @@ def _la_luot_go_that(d: dict) -> bool:
 
 
 def cong_cu_luot_cuoi(tep: Path, tran: int = TRAN_DOC) -> list[tuple[str, dict]]:
-    """(tên công cụ, input) của LƯỢT CUỐI theo đúng thứ tự gọi."""
+    """(tên công cụ, input) của LƯỢT CUỐI theo đúng thứ tự gọi; lần lưu bộ nhớ máy chủ KHÔNG thành thì không kể."""
     nguoc: list[tuple[str, dict]] = []
+    ket_qua: dict[str, str] = {}        # đọc ngược nên kết quả đến TRƯỚC lần gọi của nó; chỉ giữ vài chữ đầu
     for dong in _dong_nguoc(tep, tran):
         if b'"type":"assistant"' not in dong and b'"type":"user"' not in dong:
             continue
@@ -106,18 +112,25 @@ def cong_cu_luot_cuoi(tep: Path, tran: int = TRAN_DOC) -> list[tuple[str, dict]]
             continue
         if _la_luot_go_that(d):
             break
-        if d.get("type") != "assistant":
-            continue
         noi = (d.get("message") or {}).get("content")
-        if isinstance(noi, list):
-            for x in reversed(noi):
-                if isinstance(x, dict) and x.get("type") == "tool_use":
-                    nguoc.append((str(x.get("name") or ""), x.get("input") if isinstance(x.get("input"), dict) else {}))
+        for x in reversed(noi) if isinstance(noi, list) else ():
+            if not isinstance(x, dict):
+                continue
+            if x.get("type") == "tool_result":
+                chu = x.get("content")
+                ket_qua[str(x.get("tool_use_id"))] = (chu if isinstance(chu, str) else " ".join(_van_ban(chu)))[:40]
+            elif x.get("type") == "tool_use" and d.get("type") == "assistant":
+                ten = str(x.get("name") or "")
+                if ten in _GHI_MAY_CHU and not ket_qua.get(str(x.get("id")), "").lstrip().startswith(_DA_LUU):
+                    continue
+                nguoc.append((ten, x.get("input") if isinstance(x.get("input"), dict) else {}))
     return list(reversed(nguoc))
 
 
 def _cham_bo_nho(ten: str, vao: dict, thu_muc: Path | None) -> bool:
-    """Lần gọi công cụ này có GHI vào thư mục bộ nhớ không (Write/Edit vào memory/, hoặc lệnh Bash nhắm vào đó)."""
+    """Lần gọi này có GHI vào bộ nhớ không (công cụ bộ nhớ máy chủ, Write/Edit vào memory/, hoặc lệnh Bash nhắm vào đó)."""
+    if ten in _GHI_MAY_CHU:
+        return not vao.get("store")
     goc = thu_muc.as_posix() if thu_muc is not None else None
     if ten in _CONG_CU_GHI:
         p = str(vao.get("file_path") or vao.get("notebook_path") or "").replace("\\", "/")
@@ -275,7 +288,8 @@ def ly_do_chan(du_lieu: dict) -> str:
         if giao and not any(_cham_bo_nho(t, v, thu_muc) for t, v in cc[giao[-1]:]):
             phan.append("🧠 Lượt này đã GIAO việc (gh pr create/merge hoặc git push) mà sau đó CHƯA ghi bàn giao bộ nhớ "
                         "(CLAUDE.md §0.12): 3–5 dòng đã làm · còn gì · nguyên văn quyết định bác sĩ · bẫy → tệp chủ đề + "
-                        "1 dòng MEMORY.md. Đã ghi đủ ở lượt trước / việc dở chưa đổi gì thì kết thúc lượt.")
+                        "1 dòng MEMORY.md, hoặc công cụ `memory_append`/`memory_write` khi phiên dùng bộ nhớ trên máy chủ. "
+                        "Đã ghi đủ ở lượt trước / việc dở chưa đổi gì thì kết thúc lượt.")
     if not phan:
         return ""
     return " ".join(phan) + " (Nhắc MỘT lần — tools/nhac_ban_giao_cuoi_luot.py.)"

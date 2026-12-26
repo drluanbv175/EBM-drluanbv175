@@ -8559,6 +8559,42 @@ def bh208_obsidian_chu_hien_o_che_do_soan():
     return True, "thẻ màu dùng HTML, dấu câu sạch, mã neo ẩn mà vẫn còn trong tệp · YAML, ô lệnh, liên kết nguyên · luỹ đẳng · hai cửa ra còn nối"
 
 
+def bh214_hinh_anh_phu_theo_benh_va_khong_lo_dinh_danh():
+    """26/12 — bác sĩ: «Tất cả các hình ảnh phải sắc nét,rõ ràng và vấn đề chẩn đoán hình ảnh phải phủ đầy đủ các bệnh». Sổ độ phủ đếm theo vấn đề nên báo
+    đủ khi 149 trên 267 bệnh của danh mục chưa có hình; một phim lộ mã người bệnh đã vào kho vì chữ nhỏ. Kiểm HÀNH VI: con trỏ gãy, mục không ảnh không thành «có hình»; thiếu
+    dữ liệu là không đo được; ảnh có dấu định danh bị từ chối và mã không bị in lại; không quét được thì nói ra."""
+    import struct as _s
+    import tempfile as _t
+    sys.path.insert(0, str(REPO / "tools"))
+    dp = _nap(REPO / "tools/do_phu_hinh_anh_theo_benh.py", "_bh214_dp")
+    kho = dp.KHO
+    dm = dp.doc_danh_muc(dp.DANH_MUC.read_text(encoding="utf-8"))
+    if sum(map(len, dm.values())) < 267:
+        return False, "danh mục bệnh bị rút ngắn: %d" % sum(map(len, dm.values()))
+    muc, so = {"H": {"ITEM-01": ["a.jpg"], "ITEM-02": []}}, {"a.jpg": {"w": 1200, "h": 900}}
+    for tro, mong in (("H#ITEM-01", (1, 0, 0)), ("H#ITEM-02", (0, 1, 0)), ("H#ITEM-03", (0, 0, 1)), ("K#ITEM-01", (0, 0, 1))):
+        k = dp.do({"N": [{"ten": "A", "muc": [tro]}]}, muc, so)
+        if (k["co_hinh"], len(k["chua_anh"]), len(k["gay"])) != mong:
+            return False, "đo sai độ phủ của bệnh trỏ tới %s: %s" % (tro, k)
+    try:
+        dp.doc_danh_muc(json.dumps({"benh": {"N": [{"ten": "A", "thieu": 2}]}}))
+        return False, "bệnh chưa có hình mà không ghi lý do vẫn được nhận"
+    except ValueError:
+        pass
+    with _t.TemporaryDirectory() as tam:
+        t = Path(tam)
+        (t / "a.png").write_bytes(b"\x89PNG\r\n\x1a\n" + b"\0\0\0\rIHDR" + _s.pack(">II", 1200, 800))
+        x, ra = {**kho.MAU, "tep": str(t / "a.png"), "ten": "ct.png", "pmid": "1"}, []
+
+        def them(chu):
+            return kho.them(t, [x], True, tra=lambda ds: {d: "ok" for d in ds}, noi=ra.append, lay=lambda ds: chu)
+        if them({"a.png": ["7654321"]}) != 1 or kho.doc_so(t) or "7654321" in "\n".join(ra):
+            return False, "ảnh lộ mã người bệnh vẫn vào kho, hoặc mã bị in lại ra màn hình"
+        if them(None) != 0 or "chưa quét được chữ 1" not in ra[-1]:
+            return False, "không quét được chữ mà không nói ra"
+    return True, "bệnh có ảnh thật mới tính là có hình; thiếu phải kèm lý do; ảnh lộ định danh không vào kho"
+
+
 def bh213_hinh_anh_co_loi_vao_o_moi_noi():
     """26/12 — bác sĩ: «Vấn đề chẩn đoán hình ảnh cho thực hành lâm sàng chưa thấy cập nhật động bộ vào hệ thống,Obsidian và Endnote,chưa có sự kết nối
     liền mạch với các vấn đề ,các chuyên khoa;Các tác vụ cập nhật đã bổ sung đồng bộ chưa rõ sao». Sổ độ phủ hôm đó báo đủ 142/142 vì chỉ đo dữ liệu đã
@@ -14303,6 +14339,8 @@ BAI_HOC = [
      "danh kèm kết luận, không in mã máy hay chỉ số đếm; bài chưa xét không được tính là đã xét", bh211_trang_van_de_doc_lien_mach_khong_ma_may),
     ("BH213", "26/12", "Chẩn đoán hình ảnh có lối vào ở mọi nơi bác sĩ mở: trang đầu, chuyên khoa, thẻ khám, lý do khám, nhóm và thẻ EndNote, mặt tiền; sổ độ phủ đo "
      "lối vào chứ không chỉ đo dữ liệu đã nối; tác vụ tuần, tháng, rút bài đều có phần hình ảnh", bh213_hinh_anh_co_loi_vao_o_moi_noi),
+    ("BH214", "26/12", "Hình ảnh đo theo BỆNH (danh mục 267 bệnh): con trỏ gãy, mục chưa có ảnh, bệnh thiếu đều nêu tên kèm lý do; ảnh lộ mã, tên, ngày của người bệnh "
+     "không vào kho", bh214_hinh_anh_phu_theo_benh_va_khong_lo_dinh_danh),
     ("BH212", "26/12", "Tính năng mới phải được dạy: chốt tự liệt kê từ mã công cụ, script của skill, cờ lệnh, trường dữ liệu và tiêu chí cổng mà không agent, "
      "luật hay skill nào nhắc (17 công cụ mồ côi ngày 26/12), không có danh sách viết tay để quên", bh212_tinh_nang_moi_phai_duoc_day),
     ("BH207", "25/12", "Con số của khuyến cáo phải có nguyên văn trong bài gốc mới được gọi là lợi ích, nguy cơ không gọi là lợi ích, không có số thì nêu cơ sở áp dụng "
