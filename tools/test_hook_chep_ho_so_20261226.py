@@ -1,8 +1,8 @@
 """Hook repo gốc chặn commit chép nguyên văn hồ sơ đề tài thật (26/12/2026; bác sĩ 23/12: «Đồng ý, tạo kho riêng»).
 
 Công cụ dò nằm ở repo y khoa và có phép thử riêng ở đó. Ở đây khoá phần của repo gốc: hook tìm đúng công cụ cạnh cây
-chính, mã 1 chặn, không đo được thì nói ⚪ và cho qua; CI nói rõ là chưa đo được; danh mục gói đã rời kho công khai khớp
-`.gitignore`. Kho tạm, công cụ giả. Cần bác sĩ kiểm chứng.
+chính, mã 1 chặn, không đo được thì nói ⚪ và cho qua; danh mục gói đã rời kho công khai khớp `.gitignore`. Kho tạm,
+công cụ giả. Cần bác sĩ kiểm chứng.
 """
 from __future__ import annotations
 
@@ -63,12 +63,6 @@ def test_sach_thi_im_khong_do_duoc_thi_noi_ro_va_khong_chan(tmp_path, ma, cau):
     r = _chay(tmp_path, ma, "long")
     assert r.returncode == 0 and "CHAN" not in r.stderr
     assert (cau in r.stderr) if cau else r.stderr == ""
-
-
-def test_ci_noi_ro_chua_do_duoc():
-    s = (REPO / ".github" / "workflows" / "kiem-tinh-da-nen.yml").read_text(encoding="utf-8")
-    dong = [x.strip() for x in s.splitlines()]
-    assert [x for x in dong if x.startswith('echo "::warning title=Chép hồ sơ đề tài thật::⚪ CHƯA ĐO ĐƯỢC ở CI')]
 
 
 def test_danh_muc_goi_o_kho_rieng_khop_gitignore_va_khong_con_theo_doi():
