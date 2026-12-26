@@ -1,7 +1,18 @@
 {
   "_mo_ta": "Tên gọi khác (viết tắt, tiếng Anh, tên thông dụng) của từng trang vấn đề trong vault Obsidian. Khoá = mã hồ sơ bỏ ngày. Mỗi tên chỉ thuộc MỘT trang. Không ghi dạng không dấu: Obsidian tự bỏ dấu khi tìm. Khoá ten_trang: tên ngắn đặt sẵn cho trang mà câu hỏi mở đầu bằng bối cảnh («Ở phòng khám ngoại trú, …»), dùng chung cho Obsidian và Antifacts; câu hỏi đầy đủ vẫn nằm trong trang.",
   "ten_trang": {
-    "DoChucNangHoHap_NgoaiTru": "Đo chức năng hô hấp"
+    "AnToanNguoiBenh_SaiSotNgoaiTru": "An toàn người bệnh và sai sót ở phòng khám",
+    "BenhLayTinhDuc_HIV_NgoaiTru": "Bệnh lây qua đường tình dục và dự phòng HIV",
+    "ChongMat_BPPV_NgoaiTru": "Chóng mặt và chóng mặt tư thế kịch phát lành tính (BPPV)",
+    "CovidKeoDai_MetMoiMan_NgoaiTru": "COVID kéo dài và mệt mỏi mạn",
+    "DoChucNangHoHap_NgoaiTru": "Đo chức năng hô hấp",
+    "GianPheQuan_NgoaiTru": "Giãn phế quản ở người lớn",
+    "HuyetKhoiTinhMach_ThuyenTacPhoi_NgoaiTru": "Huyết khối tĩnh mạch sâu và thuyên tắc phổi",
+    "Lao_LaoTiemAn_NgoaiTru": "Lao và lao tiềm ẩn",
+    "ManKinh_TienManKinh_NgoaiTru": "Mãn kinh và tiền mãn kinh",
+    "MASLD_ChanDoan_DieuTri_NgoaiTru": "Gan nhiễm mỡ chuyển hoá (MASLD) và xơ hoá gan",
+    "ThieuCo_NgoaiTru": "Thiểu cơ (sarcopenia)",
+    "ViemDaCoDia_MayDayMan_NgoaiTru": "Viêm da cơ địa và mày đay mạn"
   },
   "ten_goi": {
     "AnToanNguoiBenh_SaiSotNgoaiTru": ["an toàn người bệnh", "patient safety", "sai sót chẩn đoán"],
