@@ -260,7 +260,24 @@ def jats_sang_html(du_lieu: bytes) -> str:
     khai = _khai_bao_tac_gia(meta) if meta is not None else ""
     if khai:
         phan.append(khai)
+    cuoi = _bang_hinh_cuoi_tep(goc)
+    if cuoi:
+        phan.append(cuoi)
     return "\n".join(phan)
+
+
+def _bang_hinh_cuoi_tep(goc: ET.Element) -> str:
+    """Bảng, hình, hộp nằm trong `floats-group` — con trực tiếp của `article`, NGOÀI `body`/`back` (kiểu bản thảo tác giả NIH).
+
+    Đo 26/12/2026: trước bản vá khối này bị bỏ hẳn ⇒ 558 bản in trong kho thiếu sạch bảng, trong khi thân bài vẫn viết
+    «xem Bảng 1» (vd PMID 40418812: liều trần statin theo thuốc kháng virus chỉ có ở Bảng 4). In ở CUỐI bản, sau mọi phần
+    khác, để số trang của các phần đã in trước đây không đổi (tóm tắt chứng cứ dẫn theo số trang)."""
+    bai = goc if _ten(goc) == "article" else _tim(goc, "article")      # tệp tải từ PMC bọc <pmc-articleset> ngoài <article>
+    if bai is None:
+        return ""
+    muc = [_dung(x, 3) for fg in bai if _ten(fg) == "floats-group" for x in fg]
+    than = "".join(m for m in muc if m)
+    return f"<h2>Tables and figures (placed at the end of the source file)</h2>{than}" if than else ""
 
 
 def _khai_bao_tac_gia(meta: ET.Element) -> str:
