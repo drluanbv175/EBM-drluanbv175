@@ -153,6 +153,7 @@ TIEN_TO_THEO_DOI = ("nhãn thuốc", "cơ quan quản lý", "regulatory", "fda",
 DAU_THEO_DOI_TIEU_DE = ("DỰ THẢO", "DRAFT")
 
 TOP_TONG_QUAN = 30        # bảng ưu tiên ở trang tổng quan
+TOP_UNG_VIEN_THE = 3      # bài mới hơn nêu tên trong thẻ câu hỏi; nhiều hơn thì thêm liên kết mở đủ trên PubMed
 TOP_DE_XUAT = 25          # số khoảng trống trình bày đầy đủ khung đề xuất
 TOP_BANG_DAY_DU = 150     # bảng toàn kho ở trang đề xuất (phần còn lại xem ở từng chủ đề)
 
@@ -193,6 +194,7 @@ class ChuDeVao:
     nhom: str = ""                 # «Nhóm 03» | «Riêng lẻ» | "" (bản đồ tổng quan không nạp được)
     chac_chan: str = ""            # EtD `certainty` nguyên văn
     muc: tuple = ()
+    tom_tat: dict | None = field(default=None, hash=False, compare=False, repr=False)      # `summary` của dashboard: câu trả lời, nên, không nên, cờ đỏ
 
 
 @dataclass
@@ -209,6 +211,7 @@ class KhoangTrong:
     khoa_nguon: str = ""           # «PMID:123» | «DOI:…» | "" — khoá tra tệp ứng viên (tìm theo NGUỒN)
     # Gắn bởi `tim_chung_cu_khoang_trong.gan_trich_va_khoa` (13/12/2026); None = chưa đo (người dùng KHÔNG được suy ra «chưa trích»):
     da_trich: dict | None = None   # {slug: {PMID: [mã mục]}} — PMID dashboard hiện hành của từng chủ đề đã trích (pmid/source/references)
+    ung_vien_moi: list | None = None   # ứng viên còn phải đọc: đã bỏ bài hồ sơ đã trích và bài đã có kết luận trong sổ đã xem (None = chưa lọc)
     khoa_vong: dict | None = None  # {"<slug>#<idx>": khoá vòng} — khoá `vong_khoang_trong.phan_muc` của từng mục
 
     @property
@@ -488,6 +491,32 @@ def khung_de_xuat(g: KhoangTrong) -> list:
     ra.append("**Trước khi chọn:** chủ nhiệm đề tài xét tính khả thi và đạo đức; cỡ mẫu tính sau, từ hiệu quả có nguồn (PMID, DOI hoặc MCID). "
               "Chọn khung này thì mở đề tài qua `dieu-phoi-nghien-cuu` với đúng PICO trên.")
     return ra
+
+
+def bai_moi_phai_doc(g: KhoangTrong) -> tuple:
+    """(trạng thái, chữ) về bài mới hơn cho câu hỏi: «rut» nguồn hỏng phải thay · «cho» chờ bản chính thức · «co» có bài phải đọc · «het» đã tìm, không
+    còn bài nào phải đọc · «chua» chưa tìm hoặc không hỏi được nguồn. Bài mới hơn là ứng viên CHƯA thẩm định, không đổi quyết định nào."""
+    if "rut" in g.loai:
+        return "rut", "Tìm nguồn thay thế cho nguồn đã rút hoặc có quan ngại, rồi mới trả lời lại câu hỏi."
+    if all(la_theo_doi(x) for x in g.muc):
+        return "cho", "Chờ bản chính thức của cơ quan quản lý hoặc hội chuyên khoa."
+    rec = g.ung_vien
+    uv = g.ung_vien_moi if g.ung_vien_moi is not None else ((rec or {}).get("ung_vien") or [])
+    if not uv:
+        return ("het" if rec and rec.get("do_duoc") else "chua"), ""
+
+    def bai(u):
+        rut = str(u.get("rut") or "").strip()
+        return "[%s](https://pubmed.ncbi.nlm.nih.gov/%s/) (%s, %s%s)" % (
+            _o(u.get("tieu_de"), 90).replace("[", "(").replace("]", ")").rstrip("."), u.get("pmid"), _LOAI_BAI.get(
+                str(u.get("loai") or "").lower(), _o(u.get("loai") or "chưa rõ thiết kế", 40).lower()),
+            _o(u.get("nam")), "" if rut.startswith("✓") else "; rút bài: %s" % _o(rut or "chưa kiểm", 60))
+    return "co", "%s%s. Máy tìm theo từ khoá, chưa thẩm định, chưa dùng cho người bệnh." % (
+        "; ".join(bai(u) for u in uv[:TOP_UNG_VIEN_THE]), "; [mở cả %d bài trên PubMed](https://pubmed.ncbi.nlm.nih.gov/?term=%s)" % (
+            len(uv), "+".join(str(u.get("pmid")) for u in uv)) if len(uv) > TOP_UNG_VIEN_THE else "")
+
+
+_LOAI_BAI = {"rct": "thử nghiệm ngẫu nhiên", "guideline": "hướng dẫn", "sr": "tổng quan hệ thống", "ma": "phân tích gộp"}
 
 
 def nhan_ung_vien(rec, do_luc: str = "") -> list:

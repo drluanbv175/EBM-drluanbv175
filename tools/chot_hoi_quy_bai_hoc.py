@@ -8559,6 +8559,20 @@ def bh208_obsidian_chu_hien_o_che_do_soan():
     return True, "thẻ màu dùng HTML, dấu câu sạch, mã neo ẩn mà vẫn còn trong tệp · YAML, ô lệnh, liên kết nguyên · luỹ đẳng · hai cửa ra còn nối"
 
 
+def bh211_trang_van_de_doc_lien_mach_khong_ma_may():
+    """26/12 — bác sĩ, kèm ảnh trang «đau lưng»: «Tạo Hyperlink tạo kết nối vấn đề một cách liên tục;Phải rõ ràng là câu hỏi gì và phải đề xuất hay giải
+    quyết triệt để không để nửa vời như vậy», «không thể đọc và hiểu vấn đề một cách liên tục». Trang chỉ in «6 bản ghi chung», «2 chưa đủ…, 4 cân
+    nhắc…», «M1 7 guideline ≥ 5 năm», và báo «Có chứng cứ mới hơn» trong khi năm bài mới nói về đau xơ cơ, lọc máu… Kiểm HÀNH VI trên mã sống."""
+    t = _nap(REPO / "tools/test_obsidian_cau_hoi_lien_ket_20261226.py", "_bh211_t")
+    for ten, ham in sorted(vars(t).items()):
+        if ten.startswith("test_") and not ham.__code__.co_argcount:
+            try:
+                ham()
+            except AssertionError as e:
+                return False, "%s: %s" % (ten, str(e)[:160])
+    return True, "câu hỏi đủ chữ, câu trả lời kèm căn cứ, đề xuất từng câu · bài mới gọi đích danh, chưa xét không gọi là đã xét · mọi neo có thật"
+
+
 def bh210_chung_cu_hinh_anh_co_anh_that():
     """25/12 — bác sĩ: «Chứng cứ hình ảnh nên phải luôn có hình ảnh kết hợp đi kèm một cách chi tiết,các hình ảnh phải đảm bảo tính chính xác và độ sắc
     nét tốt nhất». Đo hôm đó: 243 mục nói về siêu âm, X-quang, CT, MRI, không mục nào có hình; bài cho ảnh bị rút thì không lượt nào biết. Kiểm HÀNH VI:
@@ -14194,6 +14208,8 @@ BAI_HOC = [
      "nguồn ảnh được tra rút bài; Obsidian và sổ độ phủ tuần, tháng cùng nối (243 mục hình ảnh, 0 ảnh ngày 25/12)", bh210_chung_cu_hinh_anh_co_anh_that),
     ("BH198", "23/12", "Mở chữ viết tắt phải đúng nghĩa của CÂU: «XẢY RA» thành «viêm khớp dạng thấp», phân loại CGA của KDIGO thành «đánh giá lão khoa toàn diện», lặp cụm, mở dở ⇒ bộ năm dừng mã 3 trước khi sinh tệp (đo 190 bảng 23/12: 0 báo nhầm)", bh198_mo_viet_tat_dung_nghia),
     ("BH199", "23/12", "Ba tác vụ chứng cứ (tuần, tháng, rút bài) theo MỘT chuẩn và phủ HẾT: tuần có bước ba nơi như tháng, lượt quét để lại bản tuần trước khi con trỏ tiến, chủ đề chưa quét đi đầu kể cả khi không có thư mục EndNote, sổ từng vấn đề không đọc ⚪ thành đủ", bh199_nhip_chung_cu_thong_nhat_va_phu_het),
+    ("BH211", "26/12", "Trang chuyên khoa Obsidian đọc liền mạch: vấn đề liên quan và câu hỏi đều bấm được, mỗi câu có đề xuất; bài mới và văn bản cũ gọi đích "
+     "danh kèm kết luận, không in mã máy hay chỉ số đếm; bài chưa xét không được tính là đã xét", bh211_trang_van_de_doc_lien_mach_khong_ma_may),
     ("BH207", "25/12", "Con số của khuyến cáo phải có nguyên văn trong bài gốc mới được gọi là lợi ích, nguy cơ không gọi là lợi ích, không có số thì nêu cơ sở áp dụng "
      "(1.751 khuyến cáo); thư mục EndNote tạo giữa hai kỳ tháng tự vào phiếu rà định kỳ", bh207_con_so_khuyen_cao_va_ra_dinh_ky),
     ("BH165", "19/10", "Bước ⑧ EndNote đếm lại thư viện sau lệnh nhập (nhập im lặng ⇒ NHẬP HỤT, mã 2, dọn PDF mồ côi); build_library/make_derivatives ghi CẠNH dashboard, không theo thư mục đang đứng", bh165_nhap_endnote_dem_that_va_cong_cu_neo_dashboard),

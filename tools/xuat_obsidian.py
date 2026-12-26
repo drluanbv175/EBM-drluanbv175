@@ -2554,15 +2554,31 @@ def vao_khoang_trong(cac_chu_de: list[ChuDe], pb: dict, nguon_rut: NguonRut, ten
                                  rut=ma in MA_RUT_CHAN, vn_can_xac_nhan="[CẦN" in vn_goc, ma=str(it.get("id") or "").strip(),
                                  chi_tiet={**it, "effectText": chu_hieu_qua(it)}))
         ra.append(KT.ChuDeVao(slug=cd.slug, cau_hoi=str(meta.get("question") or cd.slug), nhom=(nhom_cua or {}).get(cd.slug, ""),
-                              chac_chan=str(etd.get("certainty") or "") if isinstance(etd, dict) else "", muc=tuple(muc)))
+                              chac_chan=str(etd.get("certainty") or "") if isinstance(etd, dict) else "", muc=tuple(muc),
+                              tom_tat=cd.data.get("summary") if isinstance(cd.data.get("summary"), dict) else None))
     return ra
 
 
+def loc_ung_vien(kts: list, chu_de: dict, da_xem: dict | None) -> None:
+    """Gắn `ung_vien_moi` cho mỗi khoảng trống: bài mới hơn CÒN PHẢI ĐỌC, đã bỏ bài hồ sơ hiện hành trích rồi và bài có kết luận trong sổ đã xem
+    (`tim_chung_cu_khoang_trong.phan_ung_vien` — cùng luật với hàng chờ bản nối tiếp). Không nạp được lớp vòng ⇒ để None (trang nêu mọi ứng viên)."""
+    if VKT is None:
+        return
+    T = VKT._tim()
+    T.gan_trich_va_khoa(kts, chu_de, VKT.phan_muc)
+    for g in kts:
+        ds = (g.ung_vien or {}).get("ung_vien") or []
+        s = g.chinh.slug
+        khoa = [k for ten, k in (g.khoa_vong or {}).items() if ten.rsplit("#", 1)[0] == s]
+        g.ung_vien_moi = T.phan_ung_vien(ds, (g.da_trich or {}).get(s), khoa, da_xem)[0]
+
+
 def lop_khoang_trong(cac_chu_de: list[ChuDe], pb: dict, nguon_rut: NguonRut, ten_map: dict, kq_bd, trich: dict,
-                     ung_vien: dict | None) -> dict:
+                     ung_vien: dict | None, da_xem: dict | None = None) -> dict:
     """{chu_de: [ChuDeVao], kts: [KhoangTrong], muc: {slug: [dòng mục trong ghi chú chủ đề]}} — hàm thuần."""
     vao = vao_khoang_trong(cac_chu_de, pb, nguon_rut, ten_map, kq_bd.nhom if kq_bd is not None else None)
     kts = KT.gom_khoang_trong(vao, {k: tuple(v) for k, v in (trich or {}).items()}, ung_vien)
+    loc_ung_vien(kts, chu_de_vong(cac_chu_de, pb), da_xem)
     return {"chu_de": vao, "kts": kts, "muc": {cd.slug: KT.muc_chu_de(cd) for cd in vao}}
 
 
@@ -2611,7 +2627,7 @@ def van_tay_chuyen_khoa(goc: Path) -> str:
     cay = doc_cay_chuyen_khoa(goc)
     if cay is None:
         return ""
-    return "%s:%s" % (CAY_CK.van_tay(cay), CK.van_tay_phieu(doc_phieu_thang(goc)))
+    return CK.van_tay_lop(CAY_CK.van_tay(cay), doc_phieu_thang(goc))
 
 
 def khoa_sang_slug(cac_chu_de: list, pb: dict) -> dict:
@@ -2628,7 +2644,7 @@ def tep_chuyen_khoa(cay: dict, phieu: dict | None, kt: dict, k2s: dict, de_tai: 
     """Trang tổng «Bản đồ chuyên khoa EndNote» + một trang mỗi chuyên khoa (thư mục con của «01 Chỉ mục»). `de_tai` = {mã: tên
     ghi chú đề tài} để nối nhóm EndNote mang mã đề tài về trang đề tài."""
     ra = {}
-    for rel, (loai, ten_ck, than) in CK.cac_trang(cay, phieu, kt["chu_de"], kt["kts"], k2s, KT, de_tai=de_tai).items():
+    for rel, (loai, ten_ck, than) in CK.cac_trang(cay, phieu, kt["chu_de"], kt["kts"], k2s, KT, de_tai=de_tai, da_xet=CK.doc_da_xet()).items():
         truong = {"ebm_sinh_tu_dong": True, "ebm_khuon": PHIEN_BAN_KHUON, "loai": loai}
         if ten_ck:
             truong["chuyen_khoa"] = ten_ck
@@ -3416,7 +3432,8 @@ def dung_ban_sao(cac_chu_de: list[ChuDe], khong: list[dict], nguon_rut: NguonRut
     dem_rut: dict[str, dict] = {}
     kq_bd = ban_do_tong_quan(cac_chu_de, hub, pb, ten_map, de_tai, de_tai_cu, hom_nay, kho_tom_tat) if BD is not None else None
     trich = gop_trich_doi(trich_theo_hub(de_tai, de_tai_cu), hub) if NC is not None else {}
-    kt = lop_khoang_trong(cac_chu_de, pb, nguon_rut, ten_map, kq_bd, trich, ung_vien) if KT is not None else None
+    kt = lop_khoang_trong(cac_chu_de, pb, nguon_rut, ten_map, kq_bd, trich, ung_vien,
+                          da_xem=(vong or {}).get("da_xem")) if KT is not None else None
     dc = vao_dong_chay(cac_chu_de, pb, hub, nguon_rut, dong_chay, kt, trich, de_tai) if DCC is not None else None
     muc_dc = {c.slug: DCC.muc_chu_de(c) for c in dc["cds"]} if dc is not None else {}
     if dc is not None:
@@ -4834,7 +4851,7 @@ def _chay_chinh(a, bay_gio: dt.datetime | None = None, ham_cong=chay_cong) -> in
             if KN is not None:
                 manifest["ket_noi"] = {"phien_ban": KN.PHIEN_BAN}
             if CK is not None:
-                manifest["chuyen_khoa"] = {"van_tay": ("%s:%s" % (CAY_CK.van_tay(cay_ck), CK.van_tay_phieu(phieu_ck))
+                manifest["chuyen_khoa"] = {"van_tay": (CK.van_tay_lop(CAY_CK.van_tay(cay_ck), phieu_ck)
                                                        if cay_ck is not None else "")}
             if skt is not None and skt.get("so") is not None:
                 manifest["so_khoang_trong"] = {"van_tay": van_tay_so_hop_nhat(goc, ung_vien), "anh": skt["so"]["anh"]}
