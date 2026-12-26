@@ -42,6 +42,10 @@ LÀM GÌ (chỉ ĐỌC sync/skills/ và bộ skill tài khoản; chỉ GHI vào 
      `--da-luu <tên>` ghi sổ. Trang claude.ai chặn công cụ bấm/tải tệp ⇒ không tự động hoá bằng trình duyệt.
   9. KHÁC VỎ KHÔNG PHẢI CŨ (26/12/2026): claude.ai tự ghi lại phần đầu SKILL.md. Chỉ khác cách ghi đó (thân, mô tả, phiên bản và mọi
      tệp khác trùng) ⇒ «đã mới»; đo cùng ngày: 22 trong 30 cảnh báo «cũ» là loại này.
+  10. GƯƠNG MỚI NHẤT (26/12/2026 — bác sĩ: «Giải quyết cho trọn vẹn và tự động cho tôi»): ứng dụng Claude giữ thêm một bản chép của
+     tài khoản ở `<dữ liệu ứng dụng>/Claude/local-agent-mode-sessions/<tài khoản>/<tổ chức>/rpm/` (manifest có `lastUpdated` và giờ
+     đổi từng plugin). Đo: bản này lúc 26/12 10:46, còn `~/.claude/skills/synced` dừng ở 20/12. `tim_guong` lấy bản mới hơn ⇒ sau khi
+     lưu, máy đọc lại NỘI DUNG THẬT chứ không chỉ tin sổ ghi. Sổ ghi đã lưu mà bản chép SAU lúc lưu vẫn khác ⇒ «cập nhật» trở lại.
 
 Script này KHÔNG tự tải lên. Skill trong `CHI_CLAUDE_CODE` không đóng gói mặc định (nêu lý do; muốn
 vẫn đóng thì `--skill <tên>`).
@@ -58,6 +62,7 @@ import hashlib
 import importlib.util
 import io
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -205,6 +210,49 @@ def kiem_luat(ten: str, tep: dict[str, bytes]) -> tuple[list[str], list[str]]:
 
 
 # ------------------------------------------------------------------ tuổi gương & sổ lượt (BH168)
+def goc_ung_dung_claude() -> Path:
+    """Thư mục dữ liệu của ứng dụng Claude trên từng hệ điều hành."""
+    if sys.platform == "win32":
+        return Path(os.environ.get("APPDATA") or Path.home() / "AppData" / "Roaming") / "Claude"
+    if sys.platform == "darwin":
+        return Path.home() / "Library" / "Application Support" / "Claude"
+    return Path.home() / ".config" / "Claude"
+
+
+def guong_ung_dung(goc: Path | None = None) -> Path | None:
+    """Bản chép tài khoản do ứng dụng Claude giữ (mục 10). Không có, hoặc có hơn một tài khoản ⇒ None: không đoán tài khoản nào."""
+    ds = [m.parent for m in sorted(((goc or goc_ung_dung_claude()) / "local-agent-mode-sessions").glob("*/*/rpm/manifest.json"))]
+    return ds[0] if len(ds) == 1 else None
+
+
+def tim_guong(chi_dinh: str | None = None, goc_app: Path | None = None) -> Path:
+    """Bản chép tài khoản MỚI NHẤT trên máy: của ứng dụng Claude hoặc của Claude Code. Không có bản nào ⇒ KhongDoDuoc."""
+    if chi_dinh:
+        return dcbb.tim_bundle_cloud(chi_dinh)
+    app = guong_ung_dung(goc_app)
+    try:
+        code = dcbb.tim_bundle_cloud(None)
+    except KhongDoDuoc:
+        if app is None:
+            raise
+        return app
+    luc_app, luc_code = moc_guong(app), moc_guong(code)
+    return app if app is not None and luc_app is not None and (luc_code is None or luc_app > luc_code) else code
+
+
+def thu_muc_tk(bundle: Path, ten: str) -> Path:
+    """Thư mục skill `ten` trong bản chép: `<gốc>/<tên>` (Claude Code) hoặc `<gốc>/<mã plugin>/skills/<tên>` (ứng dụng Claude, plugin
+    mang đúng tên skill — skill cùng tên nằm trong plugin KHÁC không phải bản của bác sĩ)."""
+    try:
+        plugins = json.loads((bundle / "manifest.json").read_text(encoding="utf-8")).get("plugins") or []
+    except (OSError, ValueError, AttributeError):
+        plugins = []
+    for p in plugins if isinstance(plugins, list) else ():
+        if isinstance(p, dict) and p.get("name") == ten and p.get("id"):
+            return bundle / str(p["id"]) / "skills" / ten
+    return bundle / ten
+
+
 def moc_guong(bundle: Path | None) -> dt.datetime | None:
     """Lúc app đồng bộ gương bộ skill tài khoản về máy lần cuối (giờ có múi). Nguồn: `lastUpdated` (mili-giây) của manifest.json;
     thiếu/hỏng khoá ⇒ giờ sửa tệp manifest.json; không có manifest ⇒ None (không biết tuổi gương)."""
@@ -260,20 +308,20 @@ def doc_so_luot(ra: Path | None) -> dict[str, tuple[str, dt.datetime]]:
 
 
 # ------------------------------------------------------------------ đánh giá
-def doc_so_da_tai(ra: Path | None) -> dict[str, set[str]]:
-    """{tên ZIP: tập sha256 bác sĩ đã xác nhận tải lên} từ .bac-si-da-tai.json (mục 7). Không có/hỏng sổ ⇒ {}."""
+def doc_so_da_tai(ra: Path | None) -> dict[str, dict[str, dt.datetime | None]]:
+    """{tên ZIP: {sha256 đã tải lên: lần ghi cuối}} từ .bac-si-da-tai.json (mục 7). Không có/hỏng sổ ⇒ {}."""
     if ra is None or not (ra / SO_DA_TAI).is_file():
         return {}
     try:
         lan = json.loads((ra / SO_DA_TAI).read_text(encoding="utf-8")).get("lan") or []
     except (OSError, ValueError, AttributeError):
         return {}
-    ket: dict[str, set[str]] = {}
+    ket: dict[str, dict[str, dt.datetime | None]] = {}
     for muc in lan if isinstance(lan, list) else ():
         zips = muc.get("zip") if isinstance(muc, dict) else None
         for ten, sha in zips.items() if isinstance(zips, dict) else ():
             if isinstance(sha, str):
-                ket.setdefault(ten, set()).add(sha)
+                ket.setdefault(ten, {})[sha] = _gio(muc.get("luc"))
     return ket
 
 
@@ -366,20 +414,20 @@ def danh_gia(hub: Path, bundle: Path | None, chon: set[str] | None = None, tat_c
             continue
         if bundle is None:
             trang_thai = "khong_so"
-        elif not (bundle / ten / "SKILL.md").is_file():
+        elif not ((tm_tk := thu_muc_tk(bundle, ten)) / "SKILL.md").is_file():
             trang_thai = "moi"
         else:
-            tk = dcbb.tep_skill(bundle / ten)
+            tk = dcbb.tep_skill(tm_tk)
             rp = {r: hashlib.sha256(b).hexdigest() for r, b in nguon.items()}
-            muc["phien_ban_tk"] = _thong_tin_fm((bundle / ten / "SKILL.md").read_text(encoding="utf-8", errors="replace"))[0]
+            muc["phien_ban_tk"] = _thong_tin_fm((tm_tk / "SKILL.md").read_text(encoding="utf-8", errors="replace"))[0]
             vo = set(tk) == set(rp) and {r for r in tk if tk[r] != rp[r]} == {"SKILL.md"}
-            if tk == rp or (vo and cung_noi_dung((bundle / ten / "SKILL.md").read_bytes(), nguon["SKILL.md"])):
+            if tk == rp or (vo and cung_noi_dung((tm_tk / "SKILL.md").read_bytes(), nguon["SKILL.md"])):
                 trang_thai = "da_moi"
             else:
                 chung = set(tk) & set(rp)
                 muc["chi_tiet"] = {"tep_khac": sum(1 for r in chung if tk[r] != rp[r]), "tep_moi": len(set(rp) - set(tk)),
                                    "tep_bo": len(set(tk) - set(rp)), "skill_md_khac": tk.get("SKILL.md") != rp.get("SKILL.md")}
-                loai = dcbb.phan_loai(dcbb.Skill(ten, bundle / ten / "SKILL.md"), dcbb.Skill(ten, thu_muc / "SKILL.md"))[0]
+                loai = dcbb.phan_loai(dcbb.Skill(ten, tm_tk / "SKILL.md"), dcbb.Skill(ten, thu_muc / "SKILL.md"))[0]
                 trang_thai = "khac_han" if loai == "KHÁC HẲN" else "cap_nhat"
         tep = dict(nguon)
         if "SKILL.md" in tep:
@@ -390,10 +438,15 @@ def danh_gia(hub: Path, bundle: Path | None, chon: set[str] | None = None, tat_c
         ghi_chu_guong = ""
         if trang_thai in ("moi", "cap_nhat") and f"{ten}.zip" in so_luot:
             sha_cu, luc_dong = so_luot[f"{ten}.zip"]
-            if luc_dong > guong:
+            sha_nay = hashlib.sha256(_zip_byte(ten, tep, _che_do(thu_muc, tep))).hexdigest()
+            luc_luu = da_tai.get(f"{ten}.zip", {}).get(sha_nay)
+            if luc_luu is not None and luc_luu <= guong:
+                ghi_chu_guong = (f"sổ ghi đã lưu {luc_luu:%d/%m %H:%M} nhưng bản chép tài khoản lúc {guong.astimezone():%d/%m %H:%M} vẫn "
+                                 "khác ⇒ lưu lại")
+            elif luc_dong > guong or luc_luu is not None:
                 muc.update(trang_thai_guong=trang_thai, guong=guong.astimezone().isoformat(timespec="minutes"),
                            dong_goi_luc=luc_dong.astimezone().isoformat(timespec="minutes"))
-                if hashlib.sha256(_zip_byte(ten, tep, _che_do(thu_muc, tep))).hexdigest() == sha_cu:
+                if sha_nay == sha_cu:
                     trang_thai = "bac_si_da_tai" if sha_cu in da_tai.get(f"{ten}.zip", ()) else "khong_do_duoc"
                 else:
                     # Đã đóng gói sau lần đồng bộ gương (có thể đã lên tài khoản) mà repo đổi sau đó ⇒ cần tải bản mới, kể cả khi
@@ -611,7 +664,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="Đóng gói skill thành ZIP để bác sĩ tải lên tài khoản claude.ai.",
                                  formatter_class=argparse.RawDescriptionHelpFormatter, epilog=__doc__)
     ap.add_argument("--hub", default=str(HUB), help="thư mục skill nguồn (mặc định sync/skills của repo)")
-    ap.add_argument("--cloud", help="bộ skill tài khoản; bỏ trống thì tự dò ~/.claude/skills/synced/<uuid>")
+    ap.add_argument("--cloud", help="bộ skill tài khoản; bỏ trống thì tự lấy bản chép mới nhất trên máy (mục 10)")
     ap.add_argument("--ra", default=str(RA_MAC_DINH), help="thư mục ghi ZIP (mặc định CLAUDE_AI_SKILLS/ ở gốc repo, ngoài git)")
     ap.add_argument("--skill", action="append", default=[], help="chỉ đóng gói skill này (lặp được); bỏ qua phép chọn tự động")
     ap.add_argument("--tat-ca", action="store_true", help="đóng gói cả skill đã khớp tài khoản")
@@ -649,7 +702,7 @@ def main(argv=None) -> int:
     if a.im_khi_on:
         ra_kiem = Path(a.ra).expanduser().resolve()
         try:
-            ket = danh_gia(hub, dcbb.tim_bundle_cloud(a.cloud), ra=ra_kiem)
+            ket = danh_gia(hub, tim_guong(a.cloud), ra=ra_kiem)
         except KhongDoDuoc:
             return 0  # thiếu gương tài khoản: hòm việc đã báo ⚪ riêng; không có gì để tự đóng gói
         can = can_dong_goi_lai(ket, hub, doc_so_luot(ra_kiem))
@@ -660,7 +713,7 @@ def main(argv=None) -> int:
             return 1
         return 0
     try:
-        bundle = None if a.khong_so else dcbb.tim_bundle_cloud(a.cloud)
+        bundle = None if a.khong_so else tim_guong(a.cloud)
         ket = danh_gia(hub, bundle, set(a.skill) or None, a.tat_ca, ra=Path(a.ra).expanduser().resolve())
     except KhongDoDuoc as e:
         print(f"KHÔNG ĐO ĐƯỢC: {e}", file=sys.stderr)

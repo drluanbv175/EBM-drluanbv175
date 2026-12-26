@@ -8615,6 +8615,35 @@ def bh213_hinh_anh_co_loi_vao_o_moi_noi():
     return True, "tên bảng mở đầu «Chẩn đoán hình ảnh» · phép đo nêu đúng nơi thiếu lối vào · EndNote có thẻ riêng · mặt tiền có mục riêng · ba tác vụ đều có phần hình ảnh"
 
 
+def bh212_tinh_nang_moi_phai_duoc_day():
+    """26/12 — bác sĩ: «Các skill đã được xây dựng đồng bộ một cách tự động với hệ thống chưa», «Giải quyết cho trọn vẹn và tự động cho tôi». Đo hôm đó: 17
+    trong 278 công cụ không tài liệu nào dạy và không gì gọi; BH39, BH41 kiểm theo danh sách viết tay nên thứ mới không tự vào diện kiểm. Kiểm HÀNH VI:
+    kho đang có đủ dạy; trên kho giả, thêm một công cụ không ai nhắc phải đỏ đúng tên, nhắc rồi thì xanh."""
+    import subprocess as _sp
+    import tempfile as _t
+    k = _nap(REPO / "tools/kiem_day_he_thong.py", "_bh212_kd")
+    with _t.TemporaryDirectory() as tam:
+        g = Path(tam)
+        (g / "tools").mkdir()
+        (g / "CLAUDE.md").write_text("chạy tools/co_day.py\n", encoding="utf-8")
+        (g / "tools/co_day.py").write_text("pass\n", encoding="utf-8")
+        (g / "tools/moi_them.py").write_text("pass\n", encoding="utf-8")
+        _sp.run(["git", "-C", tam, "init", "-q"], check=True, capture_output=True)
+        _sp.run(["git", "-C", tam, "add", "-A", "-f"], check=True, capture_output=True)
+        if (k.kiem(g) or {}).get("cong_cu") != ["tools/moi_them.py"]:
+            return False, "công cụ mới không ai dạy mà chốt không nêu đúng tên"
+        (g / "CLAUDE.md").write_text("chạy tools/co_day.py rồi tools/moi_them.py\n", encoding="utf-8")
+        if (k.kiem(g) or {"cong_cu": ["?"]})["cong_cu"]:
+            return False, "đã dạy mà chốt vẫn đỏ"
+    kq = k.kiem(REPO, k.goc_y_khoa(REPO))
+    if kq is None:
+        return False, "không đọc được kho git"
+    thieu = [f"{len(v)} {k.NHAN[n]}: {', '.join(v[:3])}" for n, v in kq.items() if n in k.NHAN and v]
+    if thieu:
+        return False, "; ".join(thieu)
+    return True, "mọi công cụ, script, cờ lệnh, trường và tiêu chí đều được dạy" + (f"; chưa đo: {'; '.join(kq['khong_do'])}" if kq["khong_do"] else "")
+
+
 def bh211_trang_van_de_doc_lien_mach_khong_ma_may():
     """26/12 — bác sĩ, kèm ảnh trang «đau lưng»: «Tạo Hyperlink tạo kết nối vấn đề một cách liên tục;Phải rõ ràng là câu hỏi gì và phải đề xuất hay giải
     quyết triệt để không để nửa vời như vậy», «không thể đọc và hiểu vấn đề một cách liên tục». Trang chỉ in «6 bản ghi chung», «2 chưa đủ…, 4 cân
@@ -14268,6 +14297,8 @@ BAI_HOC = [
      "danh kèm kết luận, không in mã máy hay chỉ số đếm; bài chưa xét không được tính là đã xét", bh211_trang_van_de_doc_lien_mach_khong_ma_may),
     ("BH213", "26/12", "Chẩn đoán hình ảnh có lối vào ở mọi nơi bác sĩ mở: trang đầu, chuyên khoa, thẻ khám, lý do khám, nhóm và thẻ EndNote, mặt tiền; sổ độ phủ đo "
      "lối vào chứ không chỉ đo dữ liệu đã nối; tác vụ tuần, tháng, rút bài đều có phần hình ảnh", bh213_hinh_anh_co_loi_vao_o_moi_noi),
+    ("BH212", "26/12", "Tính năng mới phải được dạy: chốt tự liệt kê từ mã công cụ, script của skill, cờ lệnh, trường dữ liệu và tiêu chí cổng mà không agent, "
+     "luật hay skill nào nhắc (17 công cụ mồ côi ngày 26/12), không có danh sách viết tay để quên", bh212_tinh_nang_moi_phai_duoc_day),
     ("BH207", "25/12", "Con số của khuyến cáo phải có nguyên văn trong bài gốc mới được gọi là lợi ích, nguy cơ không gọi là lợi ích, không có số thì nêu cơ sở áp dụng "
      "(1.751 khuyến cáo); thư mục EndNote tạo giữa hai kỳ tháng tự vào phiếu rà định kỳ", bh207_con_so_khuyen_cao_va_ra_dinh_ky),
     ("BH165", "19/10", "Bước ⑧ EndNote đếm lại thư viện sau lệnh nhập (nhập im lặng ⇒ NHẬP HỤT, mã 2, dọn PDF mồ côi); build_library/make_derivatives ghi CẠNH dashboard, không theo thư mục đang đứng", bh165_nhap_endnote_dem_that_va_cong_cu_neo_dashboard),
