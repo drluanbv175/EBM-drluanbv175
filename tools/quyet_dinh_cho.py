@@ -15,6 +15,7 @@ VÀO HÒM VIỆC qua `tu_de_xuat_viec.them_quyet_dinh_cho`:
   • mỗi đề tài MỘT dòng 👤 (câu đầu theo thứ tự cổng → hạn, kèm mã các câu tiếp) — NTD-05; ưu tiên theo NTD-07: chặn tiến độ đề
     tài hoặc hạn ≤ 7 ngày/quá hạn ⇒ 1 · có hạn ⇒ 2 · còn lại ⇒ 3;
   • dòng mời ký/xác nhận cổng N của đề tài còn câu phải quyết trước cổng ≤ N ⇒ đổi thành ⏳ chưa tới lượt (không bỏ dòng).
+  • dòng mời trả tiền đọc lại đề cương (Claude API) của đề tài còn câu có `cham_khau` hoặc còn CAPA mở ⇒ gộp thành một dòng ⏳.
 Sổ hỏng/sai khuôn ⇒ giác quan CHẾT (⚪), không bao giờ đọc thành «không còn gì chờ quyết».
 
 CHỈ ghi câu đã tới lượt, gói đã đủ, và KHÔNG cảm biến nào đo (cổng chờ ký, công thức chờ duyệt… đã có cảm biến — ghi thêm là hỏi hai
@@ -40,7 +41,7 @@ import re
 import subprocess
 import sys
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 for _s in (sys.stdout, sys.stderr):
     try:
@@ -63,6 +64,12 @@ _RE_MOI_KY = (
     re.compile(r"^Research Governor · (?P<dt>\S+): (?:gói ký |\d+ việc chờ người có thẩm quyền.*? — đầu tiên: )(?P<g>G(?:10|[0-9]))\b"),
     re.compile(r"^(?P<dt>C1a|BTM): \d+/\d+ cổng cứng có chữ ký — bước tiếp là hồ sơ (?P<g>G(?:10|[0-9]))\b"),
 )
+# Dòng mời TRẢ TIỀN đọc lại đề cương qua Claude API: kiểm trích dẫn A12, phản biện máy, bình duyệt độc lập.
+_RE_MOI_CHI = (
+    re.compile(r"^Kiểm máy API (?P<dt>\S+): báo cáo (?P<ten>.+?) đã CŨ .*CHỜ BÁC SĨ DUYỆT gọi"),
+    re.compile(r"^Đề tài (?P<dt>\S+): .*?(?P<ten>bình duyệt độc lập).*phan_bien_doc_lap_api\.py --de-cuong"),
+)
+
 
 
 def _nap_ntd():
@@ -241,6 +248,38 @@ def hoan_dong_ky(de_xuat: list, muc: list[dict]) -> list:
                            f"python3 tools/quyet_dinh_cho.py ds --de-tai {ma}"))
                 continue
         ra.append(dong)
+    return ra
+
+
+def hoan_dong_chi_api(de_xuat: list, muc: list[dict], capa_mo: Callable[[str], list[str] | None] | None = None) -> list:
+    """Dòng mời trả tiền đọc lại đề cương mà đề cương CÒN SẮP ĐỔI ⇒ MỘT dòng ⏳ 🤖 ưu tiên 3 mỗi đề tài, nêu đúng thứ còn chờ.
+
+    Còn sắp đổi = có quyết định chờ mang `cham_khau` (đồng ý là mở khâu ra sửa), hoặc có phiếu CAPA mở (`capa_mo(ma)`; None là không
+    đo được ⇒ không tính). Trả tiền lúc này là đọc một bản sắp cũ. 26/12/2026: C1a đóng phiếu CAPA cuối trong khi các điểm sửa kế hoạch
+    phân tích còn chờ duyệt ⇒ dòng mời chi hiện lại ngay. Không còn gì chờ ⇒ giữ nguyên dòng."""
+    cham: dict[str, list[str]] = {}
+    for m in dang_cho(muc):
+        if m.get("cham_khau"):
+            cham.setdefault(m["de_tai"], []).append(m["ma"])
+    bi_danh = _nap_ntd().BI_DANH_DE_TAI
+    ra: list = []
+    gop: dict[str, tuple[int, list[str], list[str]]] = {}
+    for dong in de_xuat:
+        khop = next((k for k in (rx.match(str(dong[2])) for rx in _RE_MOI_CHI) if k), None) if dong[1] in ("👤", "🛎") else None
+        ma = bi_danh.get(khop["dt"], khop["dt"]) if khop else ""
+        cho = [*cham.get(ma, []), *((capa_mo(ma) if capa_mo else None) or [])] if ma else []
+        if not cho:
+            ra.append(dong)
+            continue
+        if ma not in gop:
+            gop[ma] = (len(ra), [], cho)
+            ra.append(None)
+        if khop["ten"] not in gop[ma][1]:
+            gop[ma][1].append(khop["ten"])
+    for ma, (i, ten, cho) in gop.items():
+        ra[i] = (3, "🤖", f"{_ten_ngan(ma)}: ⏳ chưa tới lượt gọi Claude API đọc lại đề cương ({'; '.join(ten)}) — đề cương còn sắp đổi theo "
+                          f"{', '.join(cho)}; chạy MỘT lượt trên bản đã khoá lại, lúc đó hòm việc tự mời",
+                 f"python3 tools/quyet_dinh_cho.py ds --de-tai {ma}")
     return ra
 
 

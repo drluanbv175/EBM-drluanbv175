@@ -52,7 +52,7 @@ def test_g0_mo_boi_capa_la_viec_he(tmp_path):
     assert (uu, nhan) == (2, "🤖")
     assert "MỞ CÓ KIỂM SOÁT bởi CAPA-20261203-01" in mo_ta and "P-13" in mo_ta and "PI chốt lại G0" in mo_ta
     assert "một cú đúp" not in mo_ta and "Chot G0" not in lenh  # không mời bấm nút chốt bản đang sửa
-    assert f"capa.py xem --study {T.C1A} --ma CAPA-20261203-01" in lenh and "buoc_dang_mo.py" in lenh
+    assert f"capa.py xem CAPA-20261203-01 --study {T.C1A}" in lenh and "buoc_dang_mo.py" in lenh
 
 
 def test_g0_khau_hien_hanh_la_viec_pi_voi_duong_dan_that(tmp_path):
