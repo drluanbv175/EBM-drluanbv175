@@ -28,7 +28,13 @@ CHỈ KÉO KHI ĐỦ MỌI ĐIỀU KIỆN — thiếu một là KHÔNG chạm c�
      sang máy kia. Trước khi tua nhanh, bỏ đúng các tệp đó khỏi CHỈ MỤC (`git update-index --force-remove`, không đụng
      cây làm việc) ⇒ tệp ở lại nguyên từng byte, kể cả phần sửa chưa commit. Chỉ áp cho đề tài không còn tệp nào ở bản
      mới; đề tài còn trong kho mà bản mới xoá vài tệp thì git xoá như thường (tệp cũ không được nằm lại làm số liệu cũ).
-KHÔNG commit · KHÔNG push · KHÔNG stash/reset/checkout · KHÔNG đổi nhánh. Không hỏi được GitHub, không phải repo,
+  9. TỆP VỪA KÉO BỊ CẮT CỤT THÌ LẤY LẠI (26/12/2026). Đo thật: sau lần kéo 18:11, `tools/run_g7_auto.py` của cây y khoa
+     còn 983.040/1.092.981 byte (đúng 15 khối 64 KiB) mà công cụ vẫn in «khớp GitHub», vì HEAD đúng còn tệp trên đĩa thì
+     không ai soi. Nay sau khi kéo, và cả khi cây đã khớp (lần kéo có thể do tiến trình khác làm), soi các tệp mà lần HEAD
+     đổi gần nhất ghi ra. CHỈ lấy lại khi đủ ba điều: nội dung đang có là phần đầu nguyên vẹn của bản trong kho (không
+     mất chữ nào của ai), chỉ mục vẫn là bản trong kho, và tệp không được ghi SAU lần kéo (ghi sau = có thể người khác vừa
+     sửa ⇒ để nguyên).
+KHÔNG commit · KHÔNG push · KHÔNG stash/reset/checkout (trừ mục 9: ghi lại đúng bản trong kho) · KHÔNG đổi nhánh. Không hỏi được GitHub, không phải repo,
 chốt an toàn không chạy được ⇒ ⚪ «chưa kiểm được» (mã 0 khi chưa biết cây lạc hậu) — «không đo được» KHÔNG phải
 «có vấn đề» (BH08), cũng KHÔNG phải «khớp».
 
@@ -37,13 +43,15 @@ Dùng:
     python3 tools/tu_keo_repo.py --ap-dung     # kéo tua nhanh nơi đủ điều kiện
     … --im-khi-on                              # im khi khớp (cho tu_sua_chua/hook)
 
-Mã thoát: 0 = mọi cây khớp GitHub (hoặc chưa kiểm được) · 1 = còn cây lạc hậu (đã kéo xong thì lượt kiểm sau trả 0).
+Mã thoát: 0 = mọi cây khớp GitHub (hoặc chưa kiểm được) · 1 = còn cây lạc hậu hoặc còn tệp vừa kéo bị cắt cụt (đã kéo,
+đã lấy lại xong thì lượt kiểm sau trả 0).
 """
 from __future__ import annotations
 
 import argparse
 import importlib.util
 import os
+import re
 import subprocess
 import sys
 import time
@@ -57,6 +65,7 @@ if hasattr(sys.stdout, "reconfigure"):
 TOOLS = Path(__file__).resolve().parent
 FETCH_CON_MOI_GIAY = 90          # vừa fetch trong chừng ấy giây ⇒ không fetch lại (lượt kiểm → sửa → kiểm của tu_sua_chua)
 HAN_MANG_GIAY = 30
+TRE_HEAD_GIAY = 5                # git ghi tệp TRƯỚC rồi mới dời HEAD ⇒ tệp do lần kéo ghi không mới hơn HEAD quá vài giây
 # Biến môi trường định vị repo: rò từ hook pre-commit/pytest sang tiến trình con là git chạy nhầm repo
 # (memory 27/10/2026 — «biến GIT_* rò rỉ làm mọi phép kiểm chạy sai thư mục»).
 _BIEN_GIT_DINH_VI = ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY",
@@ -335,6 +344,88 @@ def _tua_nhanh(cay: Path, ref: str, bo_qua: list[str] | tuple[str, ...]) -> tupl
     return True, f"{cu}→{moi}{ghi_them}"
 
 
+def _git_byte(cay: Path, *args: str, timeout: int = 180) -> bytes | None:
+    """Như `_git` nhưng trả stdout NGUYÊN BYTE (để so nội dung tệp); lệnh hỏng ⇒ None."""
+    env = {k: v for k, v in os.environ.items() if k not in _BIEN_GIT_DINH_VI}
+    try:
+        r = subprocess.run(["git", *args], cwd=cay, capture_output=True, timeout=timeout, env=env)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return r.stdout if r.returncode == 0 else None
+
+
+def tep_cat_cut(cay: Path) -> list[tuple[str, int, int]] | None:
+    """Tệp do lần HEAD đổi gần nhất ghi ra mà trên đĩa chỉ còn PHẦN ĐẦU của bản trong kho (mục 9 docstring đầu tệp).
+
+    Trả (tên, byte đang có, byte đủ). [] = không có (kể cả cây chưa từng kéo lần nào); None = không đo được.
+    So với `cat-file --filters` chứ không so blob thô: Windows đổi xuống dòng khi lấy tệp ra."""
+    ma, moc = _git(cay, "reflog", "show", "-1", "--date=unix", "--format=%gd", "HEAD")
+    khop = re.search(r"@\{(\d+)", moc) if ma == 0 else None
+    if khop is None:
+        return None
+    if _git(cay, "rev-parse", "--verify", "--quiet", "HEAD@{1}")[0] != 0:
+        return []
+    tap: list[set[str]] = []
+    for lenh in (("diff", "--name-only", "--no-renames", "-z", "HEAD@{1}", "HEAD"),
+                 ("diff", "--name-only", "--no-renames", "-z"),
+                 ("diff", "--cached", "--name-only", "--no-renames", "-z", "HEAD")):
+        ma, ra = _git(cay, *lenh, timeout=180, chi_ra=True)
+        if ma != 0:
+            return None
+        tap.append(set(_tach_z(ra)))
+    vua_ghi, dang_khac, da_xep = tap
+    cut: list[tuple[str, int, int]] = []
+    for p in sorted((vua_ghi & dang_khac) - da_xep):
+        duong = cay / p
+        if duong.is_symlink() or not duong.is_file():
+            continue
+        if duong.stat().st_mtime > int(khop.group(1)) + TRE_HEAD_GIAY:
+            continue
+        du = _git_byte(cay, "cat-file", "--filters", f"HEAD:{p}")
+        if du is None:
+            return None
+        co = duong.read_bytes()
+        if len(co) < len(du) and du.startswith(co):
+            cut.append((p, len(co), len(du)))
+    return cut
+
+
+def lay_lai_tep_cut(cay: Path, cut: list[tuple[str, int, int]]) -> list[str]:
+    """Ghi lại đúng bản trong kho cho từng tệp cắt cụt; trả tên các tệp VẪN chưa đủ sau khi ghi (đọc lại từ đĩa)."""
+    con: list[str] = []
+    for p, _co, _du in cut:
+        _git(cay, "checkout-index", "-f", "-u", "--", p, timeout=180)
+        try:
+            tren_dia = (cay / p).read_bytes()
+        except OSError:
+            tren_dia = None
+        if tren_dia is None or tren_dia != _git_byte(cay, "cat-file", "--filters", f"HEAD:{p}"):
+            con.append(p)
+    return con
+
+
+def xu_ly_cat_cut(cay: Path, nhan: str, ap_dung: bool, noi: Callable[[str], object] = print) -> bool:
+    """Soi (và lấy lại nếu `ap_dung`) tệp cắt cụt của lần kéo gần nhất. True ⇒ còn tệp chưa đủ.
+
+    Có tệp cụt thì LUÔN in, kể cả ở chế độ im; `noi` chỉ dùng cho dòng ⚪ không đo được."""
+    cut = tep_cat_cut(cay)
+    if cut is None:
+        noi(f"⚪ {nhan}: chưa soi được tệp cắt cụt của lần kéo gần nhất")
+        return False
+    if not cut:
+        return False
+    ke = _ke_ten([f"{p} ({co}/{du} byte)" for p, co, du in cut])
+    if not ap_dung:
+        print(f"🔴 {nhan}: {len(cut)} tệp vừa kéo bị CẮT CỤT — {ke}; chạy --ap-dung để lấy lại từ kho")
+        return True
+    con = lay_lai_tep_cut(cay, cut)
+    if con:
+        print(f"🔴 {nhan}: {len(con)} tệp vừa kéo bị CẮT CỤT, chưa lấy lại được — {_ke_ten(con)}")
+        return True
+    print(f"🩹 {nhan}: {len(cut)} tệp vừa kéo bị cắt cụt, đã lấy lại đủ từ kho — {ke}")
+    return False
+
+
 def phong_hom_viec_nen() -> bool:
     """Vừa kéo mã mới ⇒ bảng hòm việc (PR chờ gộp, cổng…) sinh trước lần kéo đã cũ: phóng `hom_viec_mot_cua --lam-moi` Ở NỀN
     (30/11/2026 — đo thật: hòm báo «7 PR chờ gộp» 11 giờ sau khi cả 7 đã gộp). Hook hòm việc chạy SONG SONG với hook này nên
@@ -372,7 +463,10 @@ def chay(ap_dung: bool, im: bool, cac_cay: list[Path] | None = None,
         nhan = f"{kq['ten']} ({kq.get('chinh', '?')})"
         tt = kq["trang_thai"]
         if tt == "khop":
-            noi(f"🟢 {nhan}: khớp GitHub")
+            if xu_ly_cat_cut(kq["cay"], nhan, ap_dung, noi):
+                con_lac_hau = True
+            else:
+                noi(f"🟢 {nhan}: khớp GitHub")
             continue
         if tt == "chua_kiem":
             noi(f"⚪ {nhan}: chưa kiểm được — {kq['ly_do']}")
@@ -397,6 +491,8 @@ def chay(ap_dung: bool, im: bool, cac_cay: list[Path] | None = None,
         if ok:
             da_keo = True
             print(f"⬇ {nhan}: đã kéo {kq['sau']} commit ({mo_ta})")
+            if xu_ly_cat_cut(kq["cay"], nhan, ap_dung, noi):
+                con_lac_hau = True
         else:
             con_lac_hau = True
             print(f"🟡 {nhan}: lạc hậu {kq['sau']} commit — {mo_ta}")
