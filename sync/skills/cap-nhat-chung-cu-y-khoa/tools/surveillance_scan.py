@@ -376,6 +376,8 @@ class TopicResult:
     # theo độ mạnh) — ghi lại để không bài nào bị bỏ im lặng. Mỗi mục: pmid · tang · diem · pubtype · title ·
     # ngay · tap_chi.
     khong_trinh: list[dict] = field(default_factory=list)
+    # Câu tiếng Anh các làn phụ đã dùng (26/12/2026) — rỗng: làn phụ CHƯA TÌM, khác «tìm mà không có».
+    truy_van_lan_phu: str = ""
 
 
 def _retry_wait(exc: BaseException, attempt: int) -> float:
@@ -1239,6 +1241,79 @@ def gan_do_tin_cay(candidates: Sequence[Candidate]) -> list[Candidate]:
             for c in candidates]
 
 
+# ── Câu tìm của CÁC LÀN PHỤ (26/12/2026) ───────────────────────────────────────────────────────────────────
+# Trước đó bốn làn phụ nhận TÊN chủ đề tiếng Việt («Đái tháo đường type 2 — điều trị») để hỏi nguồn tiếng Anh. Đo trên
+# lượt W52: 2/145 chủ đề có thử nghiệm, 2/145 có bản tiền in, 36/145 bị ClinicalTrials từ chối câu tìm (HTTP 400) —
+# ba con số đều đọc ra là «không có gì mới» trong khi thật ra là chưa tìm được.
+_CU_PHAP_PUBMED = re.compile(r"\[[A-Za-z][A-Za-z :/_-]*\]")
+_TOAN_TU = {"AND", "OR", "NOT"}
+# Từ nói LOẠI câu hỏi, không nói bệnh: PubMed tự nới chúng qua MeSH, còn ClinicalTrials và Europe PMC đòi khớp TỪNG từ
+# ⇒ «heart failure management guidelines» ra 0. Cụm nhiều từ phải khớp trọn cụm («primary care»), vì bỏ chữ «primary»
+# lẻ sẽ làm hỏng «primary aldosteronism».
+_CUM_CHUNG = re.compile(
+    r"(?<![\w-])(?:natural history|primary care|clinical practice|long-term outcomes?|treatments?|therap(?:y|ies)|management"
+    r"|guidelines?|recommendations?|diagnos(?:is|tic|tics)|prognos(?:is|tic)|outpatients?|mortality|update|patients)(?![\w-])",
+    re.IGNORECASE)
+_TU_NOI = {"in", "of", "and", "or", "the", "for", "with", "to", "on", "by"}
+# ClinicalTrials trả HTTP 400 «Too complicated query» khi câu quá nhiều từ (đo: 13 từ). Câu tìm đặt khái niệm chính trước.
+TRAN_TU_LAN_PHU = 8
+
+
+def truy_van_lan_phu(row: dict) -> str:
+    """Câu tìm TIẾNG ANH cho các làn phụ — rỗng nghĩa là KHÔNG có câu để tìm (không phải «không có kết quả»).
+
+    Thứ tự: `truy_van_lan_phu` (khai riêng cho làn phụ) → `truy_van_du_phong` → `query` khi thuần ASCII và không mang cú
+    pháp PubMed `[ta]`/`[pt]` (nguồn khác không hiểu) → tên chủ đề thuần ASCII («BPH / LUTS»)."""
+    for khoa in ("truy_van_lan_phu", "truy_van_du_phong", "query", "topic"):
+        cau = str(row.get(khoa) or "").strip()
+        if cau and not _KY_TU_KHONG_ASCII.search(cau) and not _CU_PHAP_PUBMED.search(cau):
+            return cau
+    return ""
+
+
+def got_tu_chung(cau: str) -> str:
+    """Bỏ từ chỉ loại câu hỏi và từ nối, giữ bệnh/can thiệp. Câu có toán tử mà bỏ xong hỏng cú pháp, hoặc bỏ xong rỗng ⇒
+    trả nguyên câu gốc. Câu không có toán tử thì cắt còn `TRAN_TU_LAN_PHU` từ đầu."""
+    co_toan_tu = any(t in _TOAN_TU for t in cau.split()) or any(k in cau for k in '()"')
+    # Từ trong ngoặc kép là một cụm nguyên: không bỏ chữ bên trong.
+    manh = re.findall(r'"[^"]*"|[^"]+', cau)
+    da_bo = " ".join(m if m.startswith('"') else _CUM_CHUNG.sub(" ", m) for m in manh)
+    tu = [t for t in re.findall(r'"[^"]*"|[()]|[^\s(),;"]+', da_bo) if t not in _TU_NOI]
+    if not co_toan_tu:
+        return " ".join(tu[:TRAN_TU_LAN_PHU]) or cau
+    truoc = "("
+    for t in [*tu, ")"]:
+        if (t in _TOAN_TU or t == ")") and (truoc in _TOAN_TU or truoc == "("):
+            return cau
+        truoc = t
+    return " ".join(tu).replace("( ", "(").replace(" )", ")")
+
+
+def tran_lan_phu(max_results: int) -> int:
+    """Số mục mỗi làn trong MỘT chủ đề: nửa `--max`, tối thiểu 3. Làn phụ là tín hiệu sớm, không được lấn át y văn đã
+    bình duyệt; hỏi riêng một chủ đề với `--max` lớn thì trần tự nới theo."""
+    return max(3, max_results // 2)
+
+
+# Bản tiền in chỉ nhận khi TIÊU ĐỀ nêu thiết kế cùng nhóm với các tầng PubMed (hướng dẫn · tổng quan/gộp · thử nghiệm).
+# Đo 90 ngày trên 46 chủ đề: không lọc ra 427 bài, phần lớn là thí nghiệm tế bào, báo cáo ca; lọc còn 26 bài.
+_THIET_KE_TIEN_IN = "(" + " OR ".join(f"TITLE:{t}" for t in (
+    "randomized", "randomised", "trial", '"systematic review"', '"meta-analysis"', "guideline", "guidelines")) + ")"
+
+
+# Lượt có con trỏ (lượt tuần): làn phụ nhìn từ lần quét trước, tối thiểu chừng này ngày. Giữ nguyên 90 ngày thì cùng một
+# thử nghiệm đứng đầu báo cáo suốt ba tháng; ngắn hơn hai tuần thì một tuần nguồn lỗi là mất (làn phụ không giữ con trỏ).
+CUA_SO_LAN_PHU_TOI_THIEU = 14
+
+
+def cua_so_lan_phu(days: int, tu_ngay: str) -> int:
+    """Số ngày các làn phụ nhìn lại. `tu_ngay` = mốc `YYYY/MM/DD` của con trỏ; rỗng (lần đầu, lượt không con trỏ) ⇒ `days`."""
+    if not tu_ngay:
+        return days
+    da_qua = (datetime.now(timezone.utc).date() - datetime.strptime(tu_ngay, "%Y/%m/%d").date()).days
+    return min(days, max(CUA_SO_LAN_PHU_TOI_THIEU, da_qua))
+
+
 def search_preprint_lane(topic: str, days: int, retmax: int,
                          *, fetch_json: Callable[[str], dict] = get_europe_pmc_json,
                          fetch_crossref: Callable[[str], dict] = get_crossref_json,
@@ -1253,13 +1328,21 @@ def search_preprint_lane(topic: str, days: int, retmax: int,
     since = (datetime.now(timezone.utc) - timedelta(days=days)).date().isoformat()
     today = datetime.now(timezone.utc).date().isoformat()
     params = {
-        "query": f'({topic}) AND SRC:PPR AND FIRST_PDATE:[{since} TO {today}]',
+        "query": (f"TITLE_ABS:({got_tu_chung(topic)}) AND {_THIET_KE_TIEN_IN} AND SRC:PPR "
+                  f"AND FIRST_PDATE:[{since} TO {today}]"),
         "format": "json", "pageSize": str(min(retmax, 10)),
         "sort": "FIRST_PDATE_D desc",
     }
     url = EUROPE_PMC + "?" + urllib.parse.urlencode(params)
     ra: list[Candidate] = []
+    da_thay_tieu_de: set[str] = set()   # một bản thảo đăng nhiều phiên bản, mỗi phiên bản một DOI — chỉ trình bản mới nhất
     for it in fetch_json(url).get("resultList", {}).get("result", []):
+        khoa_tieu_de = " ".join(str(it.get("title") or "").lower().split()).rstrip(".")
+        if khoa_tieu_de and khoa_tieu_de in da_thay_tieu_de:
+            continue
+        if khoa_tieu_de.startswith(("withdrawn", "retracted")):   # máy chủ tiền in ghi việc rút lại ngay ở tiêu đề
+            continue
+        da_thay_tieu_de.add(khoa_tieu_de)
         doi = str(it.get("doi") or "")
         # PREPRINT → BẢN BÌNH DUYỆT (16/08, hoãn 2 lần vì giá — nay làn đã trần
         # ≤10 nên 1 call Crossref/preprint là rẻ): quan hệ `is-preprint-of` cho
@@ -1294,6 +1377,9 @@ def search_preprint_lane(topic: str, days: int, retmax: int,
     return ra
 
 
+TRANG_THU_NGHIEM = 100   # số bản ghi lấy về để xếp hạng (một yêu cầu, chỉ vài trường)
+
+
 def search_trials_lane(topic: str, days: int, retmax: int,
                        *, fetch_json: Callable[[str], dict] = get_json,
                        ) -> list[Candidate]:
@@ -1303,15 +1389,19 @@ def search_trials_lane(topic: str, days: int, retmax: int,
     đề tài nghiên cứu đang chạy — trước đây chỉ được hỏi đúng một lần lúc G0.
     Lọc theo LastUpdatePostDate phía client (API v2 sort được nhưng cú pháp
     filter khoảng-ngày rườm rà); ứng viên mang NCT trong tiêu đề + cờ đã-có-
-    kết-quả. KHÔNG phải y văn — tầng riêng, không đếm vào nhóm bình duyệt."""
+    kết-quả. KHÔNG phải y văn — tầng riêng, không đếm vào nhóm bình duyệt.
+
+    CHỌN thử nghiệm nào để trình (26/12/2026): mốc cập nhật phần lớn là sửa hành chính, nên không lấy thẳng vài bản ghi
+    đứng đầu. Lấy một trang rồi xếp: kết quả VỪA đăng trong cửa sổ → pha 3/4 → nghiên cứu can thiệp → mới cập nhật."""
     since = (datetime.now(timezone.utc) - timedelta(days=days)).date().isoformat()
     params = {
-        "query.cond": topic, "pageSize": str(min(retmax, 15)),
+        "query.cond": got_tu_chung(topic), "pageSize": str(TRANG_THU_NGHIEM),
         "sort": "LastUpdatePostDate:desc",
-        "fields": ("NCTId|BriefTitle|OverallStatus|LastUpdatePostDate|HasResults"),
+        "fields": ("NCTId|BriefTitle|OverallStatus|LastUpdatePostDate|HasResults"
+                   "|ResultsFirstPostDate|Phase|StudyType"),
     }
     url = "https://clinicaltrials.gov/api/v2/studies?" + urllib.parse.urlencode(params)
-    ra: list[Candidate] = []
+    xep: list[tuple[tuple, Candidate]] = []
     for st in fetch_json(url).get("studies", []):
         ps = st.get("protocolSection", {})
         nct = ps.get("identificationModule", {}).get("nctId", "")
@@ -1320,8 +1410,18 @@ def search_trials_lane(topic: str, days: int, retmax: int,
         if not nct or (cap_nhat and cap_nhat < since):
             continue
         trang_thai = ps.get("statusModule", {}).get("overallStatus", "?")
+        ngay_kq = ps.get("statusModule", {}).get("resultsFirstPostDateStruct", {}).get("date", "")
+        kq_moi = bool(ngay_kq) and ngay_kq >= since
         co_kq = " · ĐÃ ĐĂNG KẾT QUẢ" if st.get("hasResults") else ""
-        ra.append(Candidate(
+        if kq_moi:
+            co_kq += f" {ngay_kq}"
+        thiet_ke = ps.get("designModule", {})
+        pha_muon = bool({"PHASE3", "PHASE4"} & set(thiet_ke.get("phases") or []))
+        if pha_muon:
+            co_kq += " · pha 3/4"
+        can_thiep = thiet_ke.get("studyType") == "INTERVENTIONAL"
+        # Trang đã xếp theo ngày cập nhật giảm dần; sort() ổn định nên khoá này giữ thứ tự đó trong mỗi nhóm.
+        xep.append(((not kq_moi, not pha_muon, not can_thiep), Candidate(
             pmid="",
             publication_date=cap_nhat,
             title=(f"[{nct} · {trang_thai}{co_kq}] "
@@ -1331,8 +1431,9 @@ def search_trials_lane(topic: str, days: int, retmax: int,
             journal_or_organization="ClinicalTrials.gov",
             tang="thu_nghiem_dang_ky",
             rut_bai="chua_kiem",
-        ))
-    return ra
+        )))
+    xep.sort(key=lambda cap: cap[0])
+    return [c for _, c in xep[:retmax]]
 
 
 def search_scopus_lane(topic: str, days: int, retmax: int,
@@ -1848,8 +1949,13 @@ def run_scan(
             # được kéo cả chủ đề FAIL.
             ghi_chu_lan: list[str] = []
             lan_phu_loi: list[str] = []  # TÊN làn hỏng — trường máy đọc riêng (review:thu-nhan #10)
+            cau_lan_phu = truy_van_lan_phu(row)
+            so_moi_lan = tran_lan_phu(max_results)
+            ngay_lan = cua_so_lan_phu(days, md)
+            if not cau_lan_phu:
+                ghi_chu_lan.append("làn phụ CHƯA TÌM: chủ đề không có câu tiếng Anh dùng được ngoài PubMed")
             try:
-                for candidate in search_scopus_lane(row["topic"], days, max_results):
+                for candidate in (search_scopus_lane(cau_lan_phu, ngay_lan, so_moi_lan) if cau_lan_phu else ()):
                     khoa_c = candidate.pmid or candidate.url
                     if khoa_c in all_pmids:
                         continue
@@ -1862,7 +1968,7 @@ def run_scan(
             # gan_do_tin_cay) vì CoreClient đôi khi trả pmid thật (trường
             # 'pubmedId'). Xem docstring search_core_lane() cho lý do đầy đủ.
             try:
-                for candidate in search_core_lane(row["topic"], days, max_results):
+                for candidate in (search_core_lane(got_tu_chung(cau_lan_phu), ngay_lan, so_moi_lan) if cau_lan_phu else ()):
                     khoa_c = candidate.pmid or candidate.url
                     if khoa_c in all_pmids:
                         continue
@@ -1880,7 +1986,7 @@ def run_scan(
             for lane_fn, ten_lan in ((search_preprint_lane, "preprint"),
                                      (search_trials_lane, "clinicaltrials")):
                 try:
-                    for candidate in lane_fn(row["topic"], days, max_results):
+                    for candidate in (lane_fn(cau_lan_phu, ngay_lan, so_moi_lan) if cau_lan_phu else ()):
                         khoa_c = candidate.pmid or candidate.url
                         if khoa_c in all_pmids:
                             continue
@@ -1911,7 +2017,7 @@ def run_scan(
                            + (f" || {ghi_chu}" if ghi_chu else ""))
             topic_results.append(TopicResult(
                 row["topic"], row["query"], trang_thai, unique, ghi_chu, suy_giam, lan_phu_loi,
-                khong_trinh))
+                khong_trinh, cau_lan_phu))
             if not ly_do_khong_leo:
                 cho_du_phong.append((len(topic_results) - 1, truy_van_du_phong))
             if cursor is not None and trang_thai == "PASS":
