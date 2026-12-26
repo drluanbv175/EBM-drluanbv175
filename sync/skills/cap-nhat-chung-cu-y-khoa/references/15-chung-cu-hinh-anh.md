@@ -53,4 +53,6 @@ nguồn; khuôn tệp lô: `python3 tools/kho_hinh_anh.py mau`. Kiểm kho: `pyt
   một trong hai. Obsidian đọc tệp này để đặt ảnh vào trang vấn đề; ảnh chép vào `06 Hình ảnh` của vault.
 - Lượt tuần và lượt tháng đo trục «hình ảnh» trong sổ độ phủ: chỗ nối gãy, ảnh sai băm, bài nguồn bị rút, vấn đề chưa có hình. Bài nguồn của ảnh được tra rút bài
   hằng tháng cùng tài liệu tham khảo.
+- Dựng bảng hình ảnh mới thì khai tên ở khoá `bang` của cùng tệp, trước khi nạp EndNote: `ten` mở đầu «Chẩn đoán hình ảnh — …», `khi` ghi triệu chứng hoặc
+  tình huống mở bảng. Obsidian, nhóm EndNote và mặt tiền lấy cùng tên đó; không khai thì bảng nằm lẫn như một bệnh thường (BH213).
 - Bảng hình ảnh lên bản nối tiếp thì giữ nguyên mã `ITEM-xx` của mục cũ; đổi mã thì sửa bảng nối cùng lúc.
