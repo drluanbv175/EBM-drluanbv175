@@ -253,6 +253,45 @@ def test_stop_cho_dung_khi_da_ghi_bo_nho_sau_lan_giao(bo_nho, tmp_path, ghi):
     assert nbg.ly_do_chan(_vao(tep)) == ""
 
 
+def _luu_may_chu(ten: str, ket_qua, ma: str = "bn", **vao) -> list[dict]:
+    """Một lần gọi công cụ bộ nhớ trên máy chủ kèm KẾT QUẢ của nó, đúng dạng transcript thật (đo 26/12/2026)."""
+    return [{"type": "assistant", "message": {"role": "assistant", "content": [
+                {"type": "tool_use", "id": ma, "name": f"mcp__memory__{ten}", "input": {"path": "/repos/x/project_a.md", **vao}}]}},
+            {"type": "user", "message": {"role": "user", "content": [
+                {"type": "tool_result", "tool_use_id": ma, "content": ket_qua}]}}]
+
+
+_DA_LUU_THAT = "Saved. The note's version is now 4d222ba8d57a: pass it as if_version to change the note again."
+
+
+# Ca THẬT 26/12/2026: phiên ghi bàn giao bằng `memory_append` sau mỗi lần gộp PR mà hook vẫn nhắc, ba lần liền.
+@pytest.mark.parametrize("ten", ["memory_write", "memory_append", "memory_str_replace"])
+@pytest.mark.parametrize("ket_qua", [_DA_LUU_THAT, [{"type": "text", "text": _DA_LUU_THAT}]])
+def test_stop_nhan_lan_ghi_bang_bo_nho_may_chu(bo_nho, tmp_path, ten, ket_qua):
+    tep = _transcript(tmp_path, [_go("Gộp"), _cong_cu("Bash", command="gh pr merge 991 --squash"), _ket_qua(),
+                                 *_luu_may_chu(ten, ket_qua, content="- 991 ĐÃ GỘP")])
+    assert nbg.ly_do_chan(_vao(tep)) == ""
+
+
+@pytest.mark.parametrize("dong_sau", [
+    _luu_may_chu("memory_append", "Not saved: the note has changed since you read it.", content="x"),      # xung đột phiên bản
+    _luu_may_chu("memory_append", _DA_LUU_THAT, content="x")[:1],                                            # không thấy kết quả
+    _luu_may_chu("memory_append", _DA_LUU_THAT, content="Trả lời bằng bảng", store="chat"),                 # mời lưu vào claude.ai
+    _luu_may_chu("memory_read", _DA_LUU_THAT), _luu_may_chu("memory_list", _DA_LUU_THAT),                    # chỉ đọc
+    [*_luu_may_chu("memory_append", "Not saved.", ma="a", content="x"), *_luu_may_chu("memory_read", _DA_LUU_THAT, ma="b")],
+])
+def test_stop_van_nhac_khi_bo_nho_may_chu_chua_luu(bo_nho, tmp_path, dong_sau):
+    tep = _transcript(tmp_path, [_go("Gộp"), _cong_cu("Bash", command="gh pr merge 991 --squash"), _ket_qua(), *dong_sau])
+    assert "§0.12" in nbg.ly_do_chan(_vao(tep))
+
+
+def test_stop_luu_may_chu_TRUOC_lan_giao_cuoi_khong_tinh(bo_nho, tmp_path):
+    tep = _transcript(tmp_path, [_go("Làm tiếp"), *_luu_may_chu("memory_append", _DA_LUU_THAT, content="x"),
+                                 _cong_cu("Bash", command="git push origin b"), _ket_qua()])
+    ly_do = nbg.ly_do_chan(_vao(tep))
+    assert "§0.12" in ly_do and "memory_append" in ly_do
+
+
 def test_stop_ghi_bo_nho_TRUOC_lan_giao_cuoi_khong_tinh(bo_nho, tmp_path):
     tep = _transcript(tmp_path, [_go("Làm tiếp"),
                                  _cong_cu("Write", file_path=str(bo_nho / "project-a.md"), content="x"),
