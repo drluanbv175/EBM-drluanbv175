@@ -66,7 +66,12 @@ def _repo(p: Path, tep: dict[str, str]) -> Path:
 
 
 def _hai_repo(tmp_path: Path, *, goc: dict[str, str], mea_origin: dict[str, str]):
-    goc_r = _repo(tmp_path / "goc", {f".claude/agents/{k}": v for k, v in goc.items()})
+    # Gốc đi TỪ bản y khoa đang giữ rồi mới đổi — đúng lịch sử thật của ca «gốc mới hơn» (26/12/2026: công cụ xét chiều).
+    goc_r = _repo(tmp_path / "goc", {f".claude/agents/{k}": mea_origin.get(k, v) for k, v in goc.items()})
+    for k, v in goc.items():
+        (goc_r / ".claude/agents" / k).write_text(v, encoding="utf-8", newline="\n")
+    _g(goc_r, "add", "-A")
+    _g(goc_r, "commit", "-q", "--allow-empty", "-m", "goc doi agent")
     mea = _repo(tmp_path / "mea", {**{f".claude/agents/{k}": v for k, v in mea_origin.items()},
                                    "runtime/agent_registry.py": REGISTRY,
                                    "scripts/regenerate_agent_manifest.py": REGEN})
@@ -78,7 +83,8 @@ def test_phan_loai_bon_nhom():
     goc = {"a.md": b"1", "b.md": b"2", "c.md": b"3", "moi.md": b"4"}
     org = {"a.md": b"1", "b.md": b"X", "c.md": b"3"}
     cay = {"a.md": b"1", "b.md": b"X", "c.md": b"CU"}
-    ds = {x["ten"]: x["loai"] for x in D.phan_loai(list(goc) + ["vang.md"], goc.get, org.get, cay.get)}
+    ds = {x["ten"]: x["loai"] for x in D.phan_loai(list(goc) + ["vang.md"], goc.get, org.get, cay.get,
+                                                      lambda *_: D.GOC_MOI)}
     assert ds == {"a.md": "khop", "b.md": "can_pr_cap", "c.md": "can_keo_cay", "moi.md": "chi_goc"}
 
 
@@ -196,7 +202,7 @@ def test_vao_cay_chi_chep_ban_head_va_bao_hong_manifest(tmp_path):
     ma, dong = D.dong_bo_vao_cay(goc, mea)
     assert ma == 0 and (mea / ".claude/agents/b.md").read_text(encoding="utf-8") == "HEAD\n"
     assert any("CHƯA COMMIT" in x for x in dong)
-    (mea / ".claude/agents/b.md").write_text("LECH\n", encoding="utf-8", newline="\n")
+    (mea / ".claude/agents/b.md").write_text("CU\n", encoding="utf-8", newline="\n")
     (mea / "scripts/regenerate_agent_manifest.py").write_text("import sys\nsys.exit(4)\n", encoding="utf-8")
     ma3, dong3 = D.dong_bo_vao_cay(goc, mea)
     assert ma3 == 3 and "manifest hỏng" in dong3[0]
