@@ -10,11 +10,12 @@
 | 11 trang chuyên khoa, 220 thẻ khám, 47 trang lý do khám | 0 trang có đường tới hình ảnh |
 | Thư mục «06 Hình ảnh» | 229 tệp ảnh, không trang nào dẫn |
 | EndNote | chín nhóm đã vào bộ chuyên khoa, tên là câu hỏi, không thẻ chung |
+| Nhóm bệnh trong EndNote | 388 lượt bài hình ảnh (127 bài) chưa nằm trong 120 nhóm bệnh đang dùng chúng |
 | Mặt tiền `Antifacts.html` | bản dựng 21/12, trước khi có hình ảnh |
 | Tác vụ | tháng nhắc «hình ảnh» trong danh sách chín mặt; tuần và rút bài không nhắc |
 
 **Nguyên nhân:** trục đo «dữ liệu đã nối chưa», không đo «người đọc có đường tới không». Mọi phép thử đều xanh vì cùng hỏi một câu.
 
-**Sửa tại nguồn:** tên chín bảng khai ở `sync/hinh-anh-theo-van-de.json` khoá `bang`, ba nơi dùng cùng tên; Obsidian có trang «00 Chẩn đoán hình ảnh» và đường đi hai chiều ở mọi loại trang; EndNote có thẻ «Chẩn đoán hình ảnh» cạnh thẻ chuyên khoa; mặt tiền có mục riêng; sổ độ phủ thêm khối «bác sĩ mở được ở đâu»; ba tác vụ có phần hình ảnh theo chuẩn chung mục 1b. Chốt BH213.
+**Sửa tại nguồn:** tên chín bảng khai ở `sync/hinh-anh-theo-van-de.json` khoá `bang`, ba nơi dùng cùng tên; Obsidian có trang «00 Chẩn đoán hình ảnh» và đường đi hai chiều ở mọi loại trang; EndNote có thẻ «Chẩn đoán hình ảnh» cạnh thẻ chuyên khoa; mặt tiền có mục riêng; `tools/noi_hinh_anh_endnote.py` đo và thêm bài hình ảnh vào nhóm bệnh; sổ độ phủ thêm khối «bác sĩ mở được ở đâu»; ba tác vụ có phần hình ảnh theo chuẩn chung mục 1b. Chốt BH213.
 
-**Bẫy:** đếm ảnh nhúng bằng mẫu `![[` cho 0 vì vault dùng dạng `![..](../06…)`; một phép đo cho 0 ở mọi trang thì nghi mẫu tìm trước.
+**Bẫy:** đếm ảnh nhúng bằng mẫu `![[` cho 0 vì vault dùng dạng `![..](../06…)`; một phép đo cho 0 ở mọi trang thì nghi mẫu tìm trước. Menu Add References To của EndNote thụt đầu dòng tên nhóm và cắt tên dài bằng «…», nên bấm theo tên nguyên văn sẽ trượt.

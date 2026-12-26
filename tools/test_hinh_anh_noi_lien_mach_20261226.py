@@ -42,6 +42,7 @@ C = _nap("_t_ck_ha", REPO / "tools" / "test_obsidian_chuyen_khoa_20261205.py")
 BA = _nap("_t_ba_ha", REPO / "tools" / "build_antifacts.py")
 GT = _nap("_t_gt_ha", REPO / "tools" / "gan_tag_endnote.py")
 NE = _nap("_t_ne_ha", REPO / "tools" / "nap_endnote_chu_de.py")
+NH = _nap("_t_nh_ha", REPO / "tools" / "noi_hinh_anh_endnote.py")
 KN = _nap("_t_kn_ha", REPO / "tools" / "kiem_thong_nhat_nhip_chung_cu.py")
 TEN = "Chẩn đoán hình ảnh — hô hấp"
 BANG = {"HinhAnh_HoHap": {"ten": TEN, "khi": "Ho, khó thở", "ten_khac": ["X-quang ngực"]}}
@@ -217,12 +218,13 @@ def test_mat_tien_co_muc_rieng_va_chi_ban_moi_nhat(tmp_path, monkeypatch):
 TEP = "WebDashboard_EBM_VanDeCuThe_HinhAnh_HoHap_20261226.html"
 CHUNG, TM = X.DUONG_HINH_ANH, X.VD.THU_MUC
 DU = {"manifest": {"tep": {CHUNG: {}, "%s/%s.md" % (TM, TEN): {}}},
-      "cay": {"do_duoc": True, "chuyen_khoa": [{"ten": "Hô hấp", "nhom": ["u1"]}], "nhom": [{"uuid": "u1", "ten": "EBM · " + TEN}]}, "mat_tien": "… %s …" % TEP}
+      "cay": {"do_duoc": True, "chuyen_khoa": [{"ten": "Hô hấp", "nhom": ["u1"]}], "nhom": [{"uuid": "u1", "ten": "EBM · " + TEN}]}, "mat_tien": "… %s …" % TEP,
+      "benh": {"cap": {}, "nhom_vang": [], "bai_vang": []}}
 
 
 def _do(bang=BANG, hh=None, **k):
     d = {**DU, **k}
-    return SD.hinh_anh_ba_noi(bang, hh or {"HinhAnh_HoHap": TEP}, d["manifest"], d["cay"], d["mat_tien"], CHUNG, TM)
+    return SD.hinh_anh_ba_noi(bang, hh or {"HinhAnh_HoHap": TEP}, d["manifest"], d["cay"], d["mat_tien"], CHUNG, TM, d["benh"])
 
 
 def _dong(h: dict) -> str:
@@ -233,7 +235,7 @@ def _dong(h: dict) -> str:
 
 def test_du_ca_ba_noi():
     chu = _dong(_do())
-    assert chu.startswith(SD.TIEU_DE_HINH) and chu.count("✓ đủ lối vào") == 3 and "✗" not in chu
+    assert chu.startswith(SD.TIEU_DE_HINH) and chu.count("✓ đủ lối vào") == 4 and "✗" not in chu
     assert "1 bảng hình ảnh · 142 vấn đề có ảnh thật" in chu and "1/1 đã quét đạt trong 35 ngày" in chu
 
 
@@ -242,6 +244,7 @@ def test_du_ca_ba_noi():
     ({"manifest": {"tep": {CHUNG: {}, "%s/Người lớn ho.md" % TM: {}}}}, "Obsidian"),
     ({"cay": {**DU["cay"], "nhom": [{"uuid": "u1", "ten": "EBM · Người lớn khám ngoại trú vì ho"}]}}, "EndNote"),
     ({"cay": {**DU["cay"], "chuyen_khoa": []}}, "EndNote"),
+    ({"benh": {"cap": {"EBM · Hen": [3, 4]}, "nhom_vang": [], "bai_vang": []}}, "EndNote, bài hình ảnh trong nhóm bệnh"),
     ({"mat_tien": "bản dựng cũ"}, "Mặt tiền Antifacts")])
 def test_thieu_loi_vao_thi_neu_ten_va_lenh(doi, noi):
     chu = _dong(_do(**doi))
@@ -249,7 +252,7 @@ def test_thieu_loi_vao_thi_neu_ten_va_lenh(doi, noi):
     assert len(dong) == 1 and dong[0].strip().startswith(noi + ":") and "⇒" in dong[0], chu
 
 
-@pytest.mark.parametrize("doi", [{"manifest": None}, {"cay": None}, {"cay": {"do_duoc": False}}, {"mat_tien": None}])
+@pytest.mark.parametrize("doi", [{"manifest": None}, {"cay": None}, {"cay": {"do_duoc": False}}, {"benh": None}, {"mat_tien": None}])
 def test_khong_do_duoc_khong_thanh_du_hay_thieu(doi):
     chu = _dong(_do(**doi))
     assert chu.count("⚪ không đo được") == 1 + 1 and "✗" not in chu        # một ở dòng Hệ thống (số đếm), một ở nơi không đo được
@@ -263,6 +266,116 @@ def test_bang_moi_chua_khai_ten_thi_bao():
 def test_doc_that_dung_mo_dun_va_khong_vo_khi_thieu_tep(tmp_path):
     h = SD.doc_hinh_anh_ba_noi(tmp_path, X, None, {TEP.replace("_HoHap_", "_HoHap_NgoaiTru_"): {}, "WebDashboard_EBM_VanDeCuThe_COPD_20261225.html": {}})
     assert h["so_bang"] == 1 and h["chua_khai"] == [] and not any(h[k]["do_duoc"] for k in ("obsidian", "endnote", "mat_tien"))
+
+
+# ───────────────────────────── bài hình ảnh nằm trong nhóm bệnh của EndNote ─────────────────────────────
+NOI = {"COPD": (("HinhAnh_HoHap", "ITEM-01"), ("HinhAnh_HoHap", "ITEM-02")), "Hen": (("HinhAnh_HoHap", "ITEM-01"),)}
+MUC = {("HinhAnh_HoHap", "ITEM-01"): ("111", ""), ("HinhAnh_HoHap", "ITEM-02"): ("", "10.1/Ab")}
+NHOM_CUA = {"EBM_VanDeCuThe_COPD": "COPD", "EBM_Hen": "EBM · Hen"}
+
+
+def _cay(copd=(), hen=(), them=(), ban_ghi=None):
+    return {"do_duoc": True, "nhom": [{"ten": "COPD", "rec": list(copd)}, {"ten": "EBM · Hen", "rec": list(hen)}, *them],
+            "ban_ghi": ban_ghi or {"5": ["111", "", "2024", False], "6": ["", "10.1/AB", "2025", False], "9": ["111", "", "2024", True]}}
+
+
+def test_neu_dung_bai_con_thieu_o_dung_nhom():
+    assert NH.cap_thieu(NOI, MUC, NHOM_CUA, _cay()) == {"cap": {"COPD": [5, 6], "EBM · Hen": [5]}, "nhom_vang": [], "bai_vang": []}
+    assert NH.cap_thieu(NOI, MUC, NHOM_CUA, _cay(copd=[5, 6], hen=[5]))["cap"] == {}
+    assert NH.cap_thieu(NOI, MUC, NHOM_CUA, _cay(copd=[6], hen=[5]))["cap"] == {"COPD": [5]}
+
+
+def test_nhom_trung_ten_bai_trong_thung_rac_hay_chua_co_thi_noi_ro_khong_dua_bua():
+    k = NH.cap_thieu(NOI, MUC, NHOM_CUA, _cay(them=[{"ten": "COPD", "rec": []}]))
+    assert k["nhom_vang"] == ["COPD"] and list(k["cap"]) == ["EBM · Hen"]
+    k = NH.cap_thieu(NOI, MUC, NHOM_CUA, _cay(ban_ghi={"9": ["111", "", "2024", True]}))
+    assert k["cap"] == {} and k["bai_vang"] == ["HinhAnh_HoHap#ITEM-01", "HinhAnh_HoHap#ITEM-02"]
+    assert NH.cap_thieu(NOI, MUC, {}, _cay())["nhom_vang"] == ["COPD", "Hen"]
+
+
+def test_muc_chi_lay_o_bang_hinh_anh():
+    d = {"items": [{"id": "ITEM-01", "pmid": 111, "doi": None}, {"id": ""}, "x"]}
+    assert NH.muc_cua({TEP: d, "WebDashboard_EBM_VanDeCuThe_COPD_20261225.html": d}, X.slug_chu_de, HA) == {("HinhAnh_HoHap", "ITEM-01"): ("111", "")}
+
+
+DAI = "EBM · Người lớn bị ngất hoặc hồi hộp đánh trống ngực tới phòng khám ngoại trú: ai phải chuyển viện ngay, ai theo dõi"
+MENU = ["Create Custom Group...", "missing value", "Hen", "   COPD", "   EBM · Hen", "   " + DAI[:90] + "…", "   Hen"]
+
+
+@pytest.mark.parametrize("ten, mong", [("COPD", 4), ("EBM · Hen", 5), (DAI, 6), ("Hen", 7), ("EBM · Hen phế quản", None), ("Gút", None)])
+def test_dong_menu_dung_nhom_ke_ca_ten_bi_cat(ten, mong):
+    assert NH.vi_tri_menu(MENU, ten) == mong
+
+
+def test_hai_dong_cung_khop_thi_khong_bam():
+    assert NH.vi_tri_menu([*MENU, "   " + DAI[:60] + "…"], DAI) is None
+
+
+class _EN:
+    ung_dung, ten = "EndNote X", "Tv.enl"
+
+    def __init__(self):
+        self.goi = []
+
+    def so_csdl(self):
+        return "77"
+
+    def _chay(self, than, *ds):
+        self.goi.append((than, ds))
+
+
+def _osa(menu: list[str], ma_bam: int = 0):
+    lenh = []
+
+    def chay(a, **k):
+        lenh.append((a[2:], k["input"]))
+        bam = "click mi" in k["input"]
+        return type("K", (), {"returncode": ma_bam if bam else 0, "stdout": "" if bam else "\n".join(menu) + "\n", "stderr": "lỗi giả" if bam and ma_bam else ""})()
+    return lenh, chay
+
+
+def test_them_vao_nhom_to_sang_dung_bai_roi_bam_dung_dong():
+    en, (lenh, chay) = _EN(), _osa(MENU)
+    assert NH.them_vao_nhom(en, DAI, [5, 6], chay=chay, nghi=lambda s: None) == ""
+    assert en.goi[0][1] == ("Tv.enl", '<RecordID database="77" recNum="5" />', '<RecordID database="77" recNum="6" />')
+    assert "highlight records" in en.goi[0][0] and "activate" not in "".join(x[1] for x in lenh) + en.goi[0][0]
+    assert lenh[-1][0] == ["EndNote X", "6", MENU[5]] and "is not (item 3 of argv)" in lenh[-1][1]
+
+
+def test_khong_thay_nhom_thi_khong_dong_vao_endnote_va_loi_bam_thi_bao():
+    en, (lenh, chay) = _EN(), _osa(MENU)
+    assert "không có đúng một dòng" in NH.them_vao_nhom(en, "Gút", [5], chay=chay, nghi=lambda s: None) and not en.goi and len(lenh) == 1
+    assert "lỗi giả" in NH.them_vao_nhom(_EN(), "COPD", [5], chay=_osa(MENU, 1)[1], nghi=lambda s: None)
+
+
+@pytest.mark.parametrize("k, ma, chu", [({"do_duoc": False, "ly_do": "bận"}, 2, "KHÔNG ĐO ĐƯỢC"),
+                                        ({"do_duoc": True, "cap": {}, "nhom_vang": [], "bai_vang": []}, 0, "✓"),
+                                        ({"do_duoc": True, "cap": {"COPD": [5]}, "nhom_vang": ["Hen"], "bai_vang": []}, 1, "1 lượt bài")])
+def test_lenh_do_mac_dinh_khong_ghi_gi(monkeypatch, capsys, k, ma, chu):
+    monkeypatch.setattr(NH, "do", lambda goc: k)
+    monkeypatch.setattr(NH, "them_vao_nhom", lambda *a, **b: pytest.fail("chạy đo mà lại thêm bài"))
+    assert NH.main([]) == ma and chu in capsys.readouterr().out
+
+
+def test_ap_dung_doi_giu_khoa_giao_dien(monkeypatch, capsys):
+    monkeypatch.setattr(NH, "do", lambda goc: {"do_duoc": True, "cap": {"COPD": [5]}, "nhom_vang": [], "bai_vang": []})
+    monkeypatch.setattr(NH.sys, "platform", "darwin")
+    monkeypatch.setattr(NH, "them_vao_nhom", lambda *a, **b: pytest.fail("chưa giữ khoá mà đã thêm bài"))
+    kg = type("KG", (), {"khoa_giao_dien_khac": staticmethod(lambda: None)})
+    monkeypatch.setattr(NH, "_nap", lambda t, f: type("NE", (), {"nap_khoa_ghi": staticmethod(lambda: kg)}))
+    assert NH.main(["--ap-dung"]) == 2 and "--giu-khoa" in capsys.readouterr().out
+
+
+def test_do_that_tren_kho_khai_va_bang_thi_so_do_phu_dem_dung(tmp_path, monkeypatch):
+    cay = {**_cay(), "phien_ban": 1, "chuyen_khoa": []}
+    monkeypatch.setattr(SD, "_nap", lambda t, f, _g=SD._nap: type("CK", (), {"doc_tep": staticmethod(lambda goc: cay)}) if f == "cay_chuyen_khoa_endnote.py" else _g(t, f))
+    noi = HA.doc_noi((REPO / "sync" / HA.TEN_TEP_NOI).read_text(encoding="utf-8"))
+    benh, ds = next((b, d) for b, d in noi.items() if d[0][0] == "HinhAnh_HoHap_NgoaiTru")
+    da_doc = {"WebDashboard_EBM_VanDeCuThe_HinhAnh_HoHap_NgoaiTru_20261226.html": ("sha", {"items": [{"id": ds[0][1], "pmid": "111"}]}, "")}
+    h = SD.doc_hinh_anh_ba_noi(tmp_path, X, None, da_doc, {"EBM_VanDeCuThe_" + benh: "COPD"})
+    assert h["endnote"]["benh"] == {"luot": 1, "nhom": ["COPD"]}
+    for trong in (None, {}):                                                    # máy chưa khai nhóm nào ⇒ không đo được, không phải «đủ»
+        assert SD.doc_hinh_anh_ba_noi(tmp_path, X, None, da_doc, trong)["endnote"]["benh"] is None
 
 
 # ───────────────────────────── ba tác vụ định kỳ ─────────────────────────────

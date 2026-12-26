@@ -8596,6 +8596,12 @@ def bh213_hinh_anh_co_loi_vao_o_moi_noi():
         return False, "đủ lối vào mà vẫn báo thiếu, hoặc không đo được mà đọc thành đủ hay thiếu: %s" % do(m=None, c=None, a=None)
     if gt.tag_cua_nhom(1, "EBM · " + ten, {}, lambda q: "", "Hô hấp") != ["Hô hấp", ha.TEN_NHOM] or gt.tag_cua_nhom(1, "EBM · Hen", {}, lambda q: "", "Hô hấp") != ["Hô hấp"]:
         return False, "nhóm EndNote của hình ảnh không nhận đủ thẻ chuyên khoa và thẻ «Chẩn đoán hình ảnh»"
+    nh = _nap(REPO / "tools/noi_hinh_anh_endnote.py", "_bh213_nh")
+    nhom = {"do_duoc": True, "nhom": [{"ten": "COPD", "rec": [6]}], "ban_ghi": {"5": ["111", "", "", False], "6": ["222", "", "", False]}}
+    thieu = nh.cap_thieu({"COPD": ((k, "ITEM-01"), (k, "ITEM-02"))}, {(k, "ITEM-01"): ("111", ""), (k, "ITEM-02"): ("222", "")}, {"EBM_VanDeCuThe_COPD": "COPD"}, nhom)
+    h = sd.hinh_anh_ba_noi({k: {"ten": ten}}, {k: tep}, mf, cay, tep, "C.md", "V", thieu)
+    if thieu["cap"] != {"COPD": [5]} or (h["endnote"]["benh"] or {}).get("luot") != 1:
+        return False, "bài hình ảnh chưa nằm trong nhóm bệnh của EndNote mà phép đo không nêu: %s" % thieu["cap"]
     if ba.specialty_of_dashboard("WebDashboard_EBM_VanDeCuThe_HinhAnh_CoXuongKhop_NgoaiTru_20261226.html", "đau khớp") != ha.TEN_NHOM:
         return False, "mặt tiền không xếp bảng hình ảnh vào mục «Chẩn đoán hình ảnh»"
     with _t.TemporaryDirectory() as tam:

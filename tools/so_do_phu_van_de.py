@@ -333,10 +333,12 @@ def du_lieu_hinh_anh(goc: Path, X, da_doc: dict) -> dict:
     return ra
 
 
-def hinh_anh_ba_noi(bang: dict | None, hien_hanh: dict, manifest: dict | None, cay: dict | None, mat_tien: str | None, duong_chung: str, thu_muc_vd: str) -> dict:
+def hinh_anh_ba_noi(bang: dict | None, hien_hanh: dict, manifest: dict | None, cay: dict | None, mat_tien: str | None, duong_chung: str, thu_muc_vd: str,
+                    benh: dict | None = None) -> dict:
     """Bác sĩ có NHÌN THẤY phần hình ảnh ở từng nơi không. Trục `hinh_anh` chỉ đo dữ liệu đã nối; đo 26/12/2026 trục đó đủ 142/142 mà bác sĩ không thấy
     gì, vì chín bảng mang tên như một bệnh thường và trang đầu không có đường tới. `bang` = `obsidian_hinh_anh.doc_bang`; `hien_hanh` = {bảng bỏ
-    ngày: tệp}; `cay` = ảnh chụp cây EndNote; `mat_tien` = chữ của Antifacts.html. Đầu vào None ⇒ nơi đó «không đo được», không phải «thiếu»."""
+    ngày: tệp}; `cay` = ảnh chụp cây EndNote; `mat_tien` = chữ của Antifacts.html; `benh` = `noi_hinh_anh_endnote.cap_thieu` (bài hình ảnh chưa vào nhóm bệnh). Đầu vào
+    None ⇒ nơi đó «không đo được», không phải «thiếu»."""
     ra: dict = {"so_bang": len(hien_hanh), "chua_khai": None if bang is None else sorted(set(hien_hanh) - set(bang))}
     ds = {k: v["ten"] for k, v in (bang or {}).items() if k in hien_hanh}
     tep = (manifest or {}).get("tep")
@@ -349,7 +351,8 @@ def hinh_anh_ba_noi(bang: dict | None, hien_hanh: dict, manifest: dict | None, c
         uu = {u: c.get("ten") for c in cay.get("chuyen_khoa") or [] for u in c.get("nhom") or []}
         nhom = {_nfc(n.get("ten")): uu.get(n.get("uuid")) for n in cay.get("nhom") or []}
         ra["endnote"].update(thieu=sorted(t for t in ds.values() if "EBM · " + t not in nhom),
-                             ngoai_bo=sorted(t for t in ds.values() if "EBM · " + t in nhom and not nhom["EBM · " + t]))
+                             ngoai_bo=sorted(t for t in ds.values() if "EBM · " + t in nhom and not nhom["EBM · " + t]),
+                             benh=None if benh is None else {"luot": sum(map(len, benh["cap"].values())), "nhom": sorted(benh["cap"])})
     ra["mat_tien"] = {"do_duoc": mat_tien is not None}
     if mat_tien is not None:
         ra["mat_tien"].update(thieu=sorted(f for f in hien_hanh.values() if f not in mat_tien))
@@ -360,7 +363,7 @@ def _nfc(s) -> str:
     return unicodedata.normalize("NFC", str(s or "")).strip()
 
 
-def doc_hinh_anh_ba_noi(goc: Path, X, manifest: dict | None, da_doc: dict) -> dict:
+def doc_hinh_anh_ba_noi(goc: Path, X, manifest: dict | None, da_doc: dict, nhom_cua: dict | None = None) -> dict:
     HA = _nap("obsidian_hinh_anh", "obsidian_hinh_anh.py")
     try:
         bang = HA.doc_bang((REPO / "sync" / HA.TEN_TEP_NOI).read_text(encoding="utf-8"))
@@ -375,7 +378,15 @@ def doc_hinh_anh_ba_noi(goc: Path, X, manifest: dict | None, da_doc: dict) -> di
     except OSError:
         mat_tien = None
     hh = {HA.goc_slug(X.slug_chu_de(t)): t for t in da_doc if HA.la_bang(X.slug_chu_de(t))}
-    return hinh_anh_ba_noi(bang, hh, manifest, cay, mat_tien, X.DUONG_HINH_ANH, X.VD.THU_MUC)
+    benh = None
+    if (cay or {}).get("do_duoc") and nhom_cua:                                      # máy chưa khai nhóm nào ⇒ không đo được, không phải «đủ»
+        try:
+            NH = _nap("_noi_ha_sdp", "noi_hinh_anh_endnote.py")
+            benh = NH.cap_thieu(HA.doc_noi((REPO / "sync" / HA.TEN_TEP_NOI).read_text(encoding="utf-8")),
+                                NH.muc_cua({t: v[1] for t, v in da_doc.items()}, X.slug_chu_de, HA), nhom_cua, cay)
+        except (OSError, ValueError, KeyError, IndexError, TypeError):
+            benh = None
+    return hinh_anh_ba_noi(bang, hh, manifest, cay, mat_tien, X.DUONG_HINH_ANH, X.VD.THU_MUC, benh)
 
 
 def con_so_khuyen_cao(goc: Path, X, da_doc: dict) -> dict:
@@ -539,7 +550,7 @@ def lap_so(goc: Path, bay_gio: dt.datetime, anh: dict | None) -> dict | None:
             "tong_hop": tong_hop(van_de), "van_de": van_de, "khong_tinh": bo,
             "giam_sat": {"so_chu_de": len(wl), "chua_quet": None if du_lieu.get("loi") else CN.chu_de_chua_quet(wl, bc["bao_cao"])},
             "the_duyet": the_chua_vao(duyet, da_thay), "ra_dinh_ky": ra_dinh_ky(goc, CN), "con_so": con_so_khuyen_cao(goc, X, da_doc),
-            "hinh_anh_ba_noi": doc_hinh_anh_ba_noi(goc, X, manifest, da_doc),
+            "hinh_anh_ba_noi": doc_hinh_anh_ba_noi(goc, X, manifest, da_doc, (ch or {}).get("nhom_theo_chu_de")),
             "chi_o_endnote": chi_co_o_endnote(dash_dir),
             "chi_o_obsidian": chi_co_o_obsidian(X, manifest, {Path(m["tep"]).name for m in ban.values()})}
 
@@ -572,6 +583,10 @@ def dong_hinh_anh(so: dict) -> list[str]:
     noi("EndNote", en, (["%d nhóm chưa mang tên hình ảnh: %s" % (len(en["thieu"]), ", ".join(en["thieu"][:3]))] if en.get("thieu") else []) + (
         ["%d nhóm chưa vào bộ chuyên khoa: %s" % (len(en["ngoai_bo"]), ", ".join(en["ngoai_bo"][:3]))] if en.get("ngoai_bo") else []),
         "phiên có người đổi tên hoặc kéo nhóm trong EndNote, rồi python3 tools/cay_chuyen_khoa_endnote.py --ghi")
+    if en["do_duoc"]:
+        b = en.get("benh")
+        noi("EndNote, bài hình ảnh trong nhóm bệnh", {"do_duoc": b is not None}, ["%d lượt bài chưa nằm trong %d nhóm bệnh: %s" % (
+            b["luot"], len(b["nhom"]), ", ".join(b["nhom"][:3]))] if b and b["luot"] else [], "phiên có người chạy python3 tools/noi_hinh_anh_endnote.py --ap-dung")
     noi("Mặt tiền Antifacts", mt, ["thiếu %d bảng bản mới nhất: %s" % (len(mt["thieu"]), ", ".join(mt["thieu"][:3]))] if mt.get("thieu") else [],
         "python3 tools/build_antifacts.py")
     return ra
