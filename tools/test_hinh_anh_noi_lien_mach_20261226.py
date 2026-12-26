@@ -329,7 +329,7 @@ def _osa(menu: list[str], ma_bam: int = 0):
 
     def chay(a, **k):
         lenh.append((a[2:], k["input"]))
-        bam = "click mi" in k["input"]
+        bam = k["input"] == NH._BAM
         return type("K", (), {"returncode": ma_bam if bam else 0, "stdout": "" if bam else "\n".join(menu) + "\n", "stderr": "lỗi giả" if bam and ma_bam else ""})()
     return lenh, chay
 
@@ -338,8 +338,36 @@ def test_them_vao_nhom_to_sang_dung_bai_roi_bam_dung_dong():
     en, (lenh, chay) = _EN(), _osa(MENU)
     assert NH.them_vao_nhom(en, DAI, [5, 6], chay=chay, nghi=lambda s: None) == ""
     assert en.goi[0][1] == ("Tv.enl", '<RecordID database="77" recNum="5" />', '<RecordID database="77" recNum="6" />')
-    assert "highlight records" in en.goi[0][0] and "activate" not in "".join(x[1] for x in lenh) + en.goi[0][0]
-    assert lenh[-1][0] == ["EndNote X", "6", MENU[5]] and "is not (item 3 of argv)" in lenh[-1][1]
+    assert "highlight records" in en.goi[0][0] and lenh[-1] == (["EndNote X", "Tv.enl", "6", MENU[5], "2"], NH._BAM)
+
+
+def test_kich_ban_bam_du_dieu_kien_moi_bam():
+    """Đo 26/12/2026: EndNote nằm sau hoặc tiêu điểm ở cột nhóm thì cú bấm được nhận mà không thêm bài; AXPress lên mục cha làm EndNote treo menu."""
+    dong = [x.strip() for x in NH._BAM.split("\n")]
+    thu_tu = [next(i for i, x in enumerate(dong) if x.startswith(d)) for d in (
+        "set frontmost to true", "set focused of b to true", "if n is not ((item 5 of argv) as integer) then error", "if name of mi is not (item 4 of argv) then error",
+        "if not (enabled of mi) then error", "click mi")]
+    assert thu_tu == sorted(thu_tu) and dong.count("click mi") == 1
+    assert "perform action" not in NH._BAM + NH._TEN_MENU and "click" not in NH._TEN_MENU
+
+
+def test_loi_thao_tac_thi_dung_nhom_vang_menu_thi_di_tiep(monkeypatch, capsys):
+    cap = {"A": [1], "B": [2], "C": [3]}
+    monkeypatch.setattr(NH, "do", lambda goc: {"do_duoc": True, "cap": cap, "nhom_vang": [], "bai_vang": []})
+    monkeypatch.setattr(NH.sys, "platform", "darwin")
+    monkeypatch.setattr(NH.time, "sleep", lambda s: None)
+    kg = type("KG", (), {"khoa_giao_dien_khac": staticmethod(lambda: {"pid": 1})})
+    ne = type("NE", (), {"nap_khoa_ghi": staticmethod(lambda: kg), "doc_cau_hinh": staticmethod(lambda: {"ung_dung": "EndNote X", "thu_vien": "/x/Tv.enl"}),
+                         "EndNoteMac": staticmethod(lambda ung_dung, thu_vien: (ung_dung, thu_vien))})
+    monkeypatch.setattr(NH, "_nap", lambda t, f: ne)
+    goi = []
+
+    def chay(loi):
+        goi.clear()
+        monkeypatch.setattr(NH, "them_vao_nhom", lambda en, t, r: goi.append((en, t)) or (loi if t == "A" else ""))
+        return NH.main(["--ap-dung"])
+    assert chay(NH.MENU_VANG) == 1 and [t for _, t in goi] == ["A", "B", "C"] and goi[0][0] == ("EndNote X", Path("/x/Tv.enl"))
+    assert chay("menu chưa bật") == 1 and [t for _, t in goi] == ["A"] and "dừng ở đây" in capsys.readouterr().out
 
 
 def test_khong_thay_nhom_thi_khong_dong_vao_endnote_va_loi_bam_thi_bao():

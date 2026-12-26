@@ -19,3 +19,7 @@
 **Sửa tại nguồn:** tên chín bảng khai ở `sync/hinh-anh-theo-van-de.json` khoá `bang`, ba nơi dùng cùng tên; Obsidian có trang «00 Chẩn đoán hình ảnh» và đường đi hai chiều ở mọi loại trang; EndNote có thẻ «Chẩn đoán hình ảnh» cạnh thẻ chuyên khoa; mặt tiền có mục riêng; `tools/noi_hinh_anh_endnote.py` đo và thêm bài hình ảnh vào nhóm bệnh; sổ độ phủ thêm khối «bác sĩ mở được ở đâu»; ba tác vụ có phần hình ảnh theo chuẩn chung mục 1b. Chốt BH213.
 
 **Bẫy:** đếm ảnh nhúng bằng mẫu `![[` cho 0 vì vault dùng dạng `![..](../06…)`; một phép đo cho 0 ở mọi trang thì nghi mẫu tìm trước. Menu Add References To của EndNote thụt đầu dòng tên nhóm và cắt tên dài bằng «…», nên bấm theo tên nguyên văn sẽ trượt.
+
+**Bẫy khi thêm bài vào nhóm EndNote qua menu (đo 12:29 tới 12:43 cùng ngày):**
+- EndNote nằm sau cửa sổ khác, hoặc tiêu điểm còn ở cột nhóm: System Events bấm được dòng menu, không báo lỗi, mà không bài nào được thêm. Phải đưa EndNote lên trước, chuyển tiêu điểm sang danh sách bài, và chỉ bấm khi dòng menu đang bật.
+- Gọi AXPress lên mục cha «Add References To» khi EndNote ở nền để lại một phiên menu treo: EndNote ngừng nhận AppleScript, Escape và chuột thật đều không gỡ được. Bác sĩ cho đóng ép rồi mở lại; thay đổi trước đó đã nằm trên đĩa nên không mất.

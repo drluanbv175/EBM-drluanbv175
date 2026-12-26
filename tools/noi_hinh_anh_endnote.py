@@ -11,7 +11,7 @@ bảng `nhom_theo_chu_de` của `~/.ebm-endnote.json`. Chỉ THÊM bài vào nh�
 
 Dùng (mặc định chỉ đo):
   python3 tools/noi_hinh_anh_endnote.py              # đo trên thư viện: còn bao nhiêu bài, ở nhóm nào
-  python3 tools/noi_hinh_anh_endnote.py --ap-dung    # phiên có người, EndNote đang mở: thêm bằng menu Groups › Add References To, rồi đo lại
+  python3 tools/noi_hinh_anh_endnote.py --ap-dung    # phiên có người: thêm bằng menu Groups › Add References To, rồi đo lại
 Trước --ap-dung phải giữ khoá phiên giao diện: python3 tools/gan_tag_endnote.py --giu-khoa 30. Mã thoát: 0 đủ · 1 còn thiếu · 2 không đo được.
 Cần bác sĩ kiểm chứng.
 """
@@ -125,33 +125,66 @@ def vi_tri_menu(menu: list[str], ten: str) -> int | None:
     return ra[0] if len(ra) == 1 else None
 
 
-_MENU = ('tell application "System Events" to tell process (item 1 of argv)\n'
-         'set mn to menu 1 of menu item "Add References To" of menu 1 of menu bar item "Groups" of menu bar 1\n')
+# EndNote phải đứng trước và tiêu điểm phải nằm ở danh sách bài, nếu không cú bấm được nhận mà không thêm bài nào và không báo lỗi (đo 26/12/2026 12:29).
+# Chỉ `click` đúng dòng nhóm: gọi AXPress lên mục cha «Add References To» để lại một phiên menu treo, EndNote ngừng nhận mọi lệnh, phải đóng ép mới hết.
+_BAM = """on tim(e, sau)
+tell application "System Events"
+repeat with f in (get UI elements of e)
+set r to role of f
+if r is "AXTable" then return contents of f
+if sau < 5 and r is in {"AXGroup", "AXScrollArea", "AXSplitGroup"} then
+set k to my tim(contents of f, sau + 1)
+if k is not missing value then return k
+end if
+end repeat
+return missing value
+end tell
+end tim
+on run argv
+tell application "System Events" to tell process (item 1 of argv)
+set frontmost to true
+delay 0.3
+set b to my tim(group 1 of splitter group 1 of group 1 of (first window whose name contains (item 2 of argv)), 0)
+if b is missing value then error "không thấy danh sách bài"
+set focused of b to true
+delay 0.2
+set n to count of (get value of attribute "AXSelectedRows" of b)
+if n is not ((item 5 of argv) as integer) then error "đang chọn " & n & " bài, cần " & (item 5 of argv)
+set mi to menu item ((item 3 of argv) as integer) of menu 1 of menu item "Add References To" of menu 1 of menu bar item "Groups" of menu bar 1
+if name of mi is not (item 4 of argv) then error "danh sách nhóm vừa đổi"
+if not (enabled of mi) then error "menu chưa bật"
+click mi
+end tell
+end run"""
 
 
-def _kich_ban(than: str, *doi_so: str, chay=subprocess.run) -> tuple[str, str]:
-    """(kết quả, lỗi) của một kịch bản System Events trên menu Groups › Add References To."""
-    k = chay(["osascript", "-", *doi_so], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60,
-             input="on run argv\n" + _MENU + than + "\nend run")
+_TEN_MENU = ('on run argv\ntell application "System Events" to tell process (item 1 of argv)\n'
+             'set t to name of menu items of menu 1 of menu item "Add References To" of menu 1 of menu bar item "Groups" of menu bar 1\nend tell\n'
+             "set AppleScript's text item delimiters to linefeed\nreturn t as text\nend run")
+MENU_VANG = "menu không có đúng một dòng ứng với nhóm này"
+
+
+def _osa(than: str, *doi_so: str, chay=subprocess.run) -> tuple[str, str]:
+    """(kết quả, lỗi) của một kịch bản System Events."""
+    k = chay(["osascript", "-", *doi_so], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60, input=than)
     return k.stdout.rstrip("\n"), "" if k.returncode == 0 else ((k.stderr or "").strip()[:200] or "osascript trả mã %d" % k.returncode)
 
 
 def them_vao_nhom(en, ten: str, rec: list[int], chay=subprocess.run, nghi=time.sleep) -> str:
-    """Hiện và tô sáng đúng các bài rồi bấm Groups › Add References To › <nhóm>, ở nền. Trả "" hoặc lý do lỗi. Dòng menu được đọc lại tên ngay trước khi
-    bấm: danh sách nhóm đổi giữa hai lệnh thì không bấm."""
-    chu, loi = _kich_ban("set t to name of menu items of mn\nend tell\nset AppleScript's text item delimiters to linefeed\nreturn t as text", en.ung_dung, chay=chay)
+    """Hiện và tô sáng đúng các bài rồi bấm Groups › Add References To › <nhóm>. Trả "" hoặc lý do lỗi. Ngay trước khi bấm, kịch bản đối chiếu lại tên
+    dòng menu và số bài đang chọn; lệch thì không bấm."""
+    chu, loi = _osa(_TEN_MENU, en.ung_dung, chay=chay)
     if loi:
         return "không đọc được menu: " + loi
     menu = chu.split("\n")
     i = vi_tri_menu(menu, ten)
     if i is None:
-        return "menu không có đúng một dòng ứng với nhóm này"
+        return MENU_VANG
     csdl = en.so_csdl()
     ma = ['<RecordID database="%s" recNum="%d" />' % (csdl, r) for r in rec]
     en._chay("set ids to items 2 thru -1 of argv\nshow records in ids in window (item 1 of argv)\nhighlight records in ids in window (item 1 of argv)", en.ten, *ma)
     nghi(0.6)
-    return _kich_ban("set mi to menu item ((item 2 of argv) as integer) of mn\nif name of mi is not (item 3 of argv) then error \"danh sách nhóm vừa đổi\"\n"
-                     "click mi\nend tell", en.ung_dung, str(i), menu[i - 1], chay=chay)[1]
+    return _osa(_BAM, en.ung_dung, en.ten, str(i), menu[i - 1], str(len(rec)), chay=chay)[1]
 
 
 def _in(k: dict, chi_tiet: int = 8) -> int:
@@ -174,7 +207,7 @@ def _in(k: dict, chi_tiet: int = 8) -> int:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Đưa bài chẩn đoán hình ảnh vào nhóm bệnh tương ứng trong EndNote (mặc định chỉ đo)")
     ap.add_argument("--goc", help="gốc dữ liệu (mặc định: gốc repo này)")
-    ap.add_argument("--ap-dung", action="store_true", help="thêm bài vào nhóm qua menu EndNote, rồi đo lại")
+    ap.add_argument("--ap-dung", action="store_true", help="thêm bài vào nhóm qua menu EndNote (EndNote đứng trước suốt lượt), rồi đo lại")
     ap.add_argument("--json", metavar="TỆP", help="ghi danh sách cặp ra tệp")
     a = ap.parse_args(argv)
     goc = Path(a.goc).expanduser() if a.goc else REPO
@@ -197,6 +230,9 @@ def main(argv: list[str] | None = None) -> int:
     for t, r in k["cap"].items():
         loi = them_vao_nhom(en, t, r)
         print(("✗ %s: %s" % (t[:70], loi)) if loi else "✓ %s: %d bài" % (t[:70], len(r)), flush=True)
+        if loi and loi != MENU_VANG:
+            print("⇒ dừng ở đây: lỗi thao tác thì các nhóm sau cũng hỏng")
+            break
     time.sleep(3)
     print("Đo lại trên thư viện:")
     return _in(do(goc))

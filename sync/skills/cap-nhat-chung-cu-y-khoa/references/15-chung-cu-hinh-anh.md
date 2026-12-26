@@ -57,5 +57,5 @@ nguồn; khuôn tệp lô: `python3 tools/kho_hinh_anh.py mau`. Kiểm kho: `pyt
   tình huống mở bảng. Obsidian, nhóm EndNote và mặt tiền lấy cùng tên đó; không khai thì bảng nằm lẫn như một bệnh thường (BH213).
 - Trong EndNote, bài hình ảnh nằm ở nhóm hình ảnh và cả ở nhóm bệnh đang dùng nó: mở nhóm COPD là thấy bài về hình ảnh của COPD. Sau khi thêm mục hoặc thêm
   chỗ nối, đo bằng `python3 tools/noi_hinh_anh_endnote.py`; còn thiếu thì phiên có người giữ khoá giao diện (`python3 tools/gan_tag_endnote.py --giu-khoa 30`)
-  rồi chạy lại với `--ap-dung`. Công cụ chỉ thêm bài vào nhóm đã có.
+  rồi chạy lại với `--ap-dung`; EndNote nằm phía trước suốt lượt, khoảng năm giây một nhóm. Công cụ chỉ thêm bài vào nhóm đã có.
 - Bảng hình ảnh lên bản nối tiếp thì giữ nguyên mã `ITEM-xx` của mục cũ; đổi mã thì sửa bảng nối cùng lúc.
