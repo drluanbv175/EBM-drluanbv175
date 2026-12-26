@@ -16,6 +16,7 @@ thiểu có thể áp dụng cho đề tài thật sau khi bác sĩ/PI cung cấ
 
 from __future__ import annotations
 
+import contextlib
 import csv
 import json
 import os
@@ -24,7 +25,7 @@ import sys
 import tempfile
 import pathlib
 from pathlib import Path
-from typing import Any, Dict
+from typing import Any, Dict, Iterator
 
 ROOT = Path(__file__).resolve().parents[1]
 import importlib.util as _ilu_mea  # noqa: E402
@@ -441,6 +442,29 @@ def _verify_pseudonymized_lock_path(exports_root: Path, mapping_root: Path,
     }
 
 
+@contextlib.contextmanager
+def _moi_truong_ky_gia_lap(key_path: Path) -> Iterator[None]:
+    """Môi trường ký THỬ NGHIỆM cho dữ liệu giả lập; ra khỏi khối là trả nguyên biến môi trường, kể cả khi lỗi.
+
+    26/12/2026 (bác sĩ duyệt «Làm cách A»): cổng thật bắt buộc chữ ký ed1 (YC-22, QĐ-6) còn fixture ký bằng khoá HMAC giả ⇒
+    `EBM_ED1_BAT_BUOC=0`, cùng lối `tests/conftest.py` của repo y khoa. Cổng chỉ nghe biến này trong ngữ cảnh kiểm thử."""
+    moi = {
+        "EBM_GATE_KEY_PATH": str(key_path),
+        "PYTEST_CURRENT_TEST": "synthetic practical readiness verifier",
+        "EBM_ED1_BAT_BUOC": "0",
+    }
+    cu = {ten: os.environ.get(ten) for ten in moi}
+    os.environ.update(moi)
+    try:
+        yield
+    finally:
+        for ten, gia_tri in cu.items():
+            if gia_tri is None:
+                os.environ.pop(ten, None)
+            else:
+                os.environ[ten] = gia_tri
+
+
 def run_verification() -> Dict[str, Any]:
     """Chạy toàn bộ verifier và trả summary máy-đọc-được."""
     with tempfile.TemporaryDirectory(prefix="ebm_practical_readiness_") as tmp:
@@ -450,15 +474,12 @@ def run_verification() -> Dict[str, Any]:
             mapping_root = tmp_root / "protected_mapping"
             key_path = tmp_root / "gate_approval_key"
             key_path.write_text("synthetic-practical-readiness-key", encoding="utf-8")
-            old_key = os.environ.get("EBM_GATE_KEY_PATH")
-            old_pytest = os.environ.get("PYTEST_CURRENT_TEST")
-            os.environ["EBM_GATE_KEY_PATH"] = str(key_path)
-            os.environ["PYTEST_CURRENT_TEST"] = "synthetic practical readiness verifier"
             raw_path = _write_csv(tmp_root / "raw_with_pii.csv", RAW_ROWS)
 
-            deid = _verify_deidentification_path(exports_root, raw_path)
-            pseudo = _verify_pseudonymized_lock_path(exports_root, mapping_root, raw_path)
-            date_exempt = _verify_declared_date_exemption(exports_root, mapping_root, raw_path)
+            with _moi_truong_ky_gia_lap(key_path):
+                deid = _verify_deidentification_path(exports_root, raw_path)
+                pseudo = _verify_pseudonymized_lock_path(exports_root, mapping_root, raw_path)
+                date_exempt = _verify_declared_date_exemption(exports_root, mapping_root, raw_path)
             return {
                 "status": "PASS",
                 "kind": "research_practical_readiness_verification",
@@ -469,15 +490,6 @@ def run_verification() -> Dict[str, Any]:
                 "declared_date_exemption": date_exempt,
             }
         finally:
-            if "old_key" in locals():
-                if old_key is None:
-                    os.environ.pop("EBM_GATE_KEY_PATH", None)
-                else:
-                    os.environ["EBM_GATE_KEY_PATH"] = old_key
-                if old_pytest is None:
-                    os.environ.pop("PYTEST_CURRENT_TEST", None)
-                else:
-                    os.environ["PYTEST_CURRENT_TEST"] = old_pytest
             _restore_temp_cleanup_access(tmp_root)
 
 
