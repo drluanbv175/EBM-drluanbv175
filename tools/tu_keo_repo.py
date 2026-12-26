@@ -28,6 +28,9 @@ CHỈ KÉO KHI ĐỦ MỌI ĐIỀU KIỆN — thiếu một là KHÔNG chạm c�
      sang máy kia. Trước khi tua nhanh, bỏ đúng các tệp đó khỏi CHỈ MỤC (`git update-index --force-remove`, không đụng
      cây làm việc) ⇒ tệp ở lại nguyên từng byte, kể cả phần sửa chưa commit. Chỉ áp cho đề tài không còn tệp nào ở bản
      mới; đề tài còn trong kho mà bản mới xoá vài tệp thì git xoá như thường (tệp cũ không được nằm lại làm số liệu cũ).
+     Ngoài `exports/` (26/12/2026 — gói trình bác sĩ ở `audit/` có chép chữ của hồ sơ): cũng ở lại khi `.gitignore` của
+     bản mới NÊU ĐÍCH DANH tệp hay thư mục đó (`/audit/goi.md`, `/audit/goi`), vì bản mới chỉ thôi theo dõi chứ không
+     xoá. Dòng có ký tự đại diện không tính; tệp bị xoá mà không được nêu tên thì git xoá như thường.
 KHÔNG commit · KHÔNG push · KHÔNG stash/reset/checkout · KHÔNG đổi nhánh. Không hỏi được GitHub, không phải repo,
 chốt an toàn không chạy được ⇒ ⚪ «chưa kiểm được» (mã 0 khi chưa biết cây lạc hậu) — «không đo được» KHÔNG phải
 «có vấn đề» (BH08), cũng KHÔNG phải «khớp».
@@ -44,8 +47,10 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import os
+import re
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 from typing import Callable
@@ -83,14 +88,17 @@ _DBS = _nap("dong_bo_skill_claude_codex")     # _resolve_repo_root — chịu đ
 _HV = _nap("hom_viec_mot_cua")                # phong_nen — làm mới hòm việc ở nền sau khi kéo (30/11/2026)
 
 
-def _git(cay: Path, *args: str, timeout: int = HAN_MANG_GIAY, chi_ra: bool = False) -> tuple[int, str]:
+def _git(cay: Path, *args: str, timeout: int = HAN_MANG_GIAY, chi_ra: bool = False,
+         tep_bo_qua: Path | None = None) -> tuple[int, str]:
     """Chạy git trong `cay`; trả (mã, stdout+stderr đã strip). Không bao giờ ném; không bao giờ hỏi mật khẩu.
 
-    `chi_ra=True`: chỉ stdout, KHÔNG strip — cho đầu ra `-z` (cảnh báo ở stderr không được lẫn vào danh sách tên tệp)."""
+    `chi_ra=True`: chỉ stdout, KHÔNG strip — cho đầu ra `-z` (cảnh báo ở stderr không được lẫn vào danh sách tên tệp).
+    `tep_bo_qua`: danh sách tệp bỏ qua chỉ có hiệu lực cho đúng lệnh này (`core.excludesFile`)."""
     env = {k: v for k, v in os.environ.items() if k not in _BIEN_GIT_DINH_VI}
     env["GIT_TERMINAL_PROMPT"] = "0"
     try:
-        r = subprocess.run(["git", *args], cwd=cay, capture_output=True, text=True, encoding="utf-8",
+        them = ["-c", f"core.excludesFile={tep_bo_qua.as_posix()}"] if tep_bo_qua else []
+        r = subprocess.run(["git", *them, *args], cwd=cay, capture_output=True, text=True, encoding="utf-8",
                            errors="replace", timeout=timeout, env=env)
         if chi_ra:
             return r.returncode, r.stdout or ""
@@ -171,8 +179,29 @@ def an_toan_onedrive(goc: Path) -> int:
 VUNG_HO_SO = "exports/"          # hồ sơ đề tài: rời kho công khai (sang kho riêng) nhưng PHẢI còn trên đĩa
 
 
+def thoi_theo_doi(cay: Path, ref: str) -> list[str] | None:
+    """Tệp ngoài `exports/` mà bản `ref` không còn theo dõi và `.gitignore` của nó nêu đích danh. None ⇒ không đo được."""
+    ma, ra = _git(cay, "diff", "--name-only", "--no-renames", "--diff-filter=D", "-z", "HEAD", ref, timeout=180,
+                  chi_ra=True)
+    mat = [p for p in _tach_z(ra) if not p.startswith(VUNG_HO_SO)]
+    if ma != 0 or not mat:
+        return None if ma != 0 else []
+    ma, ra = _git(cay, "ls-tree", "-z", "--name-only", ref, "--", ".gitignore", chi_ra=True)
+    if ma != 0 or not ra:
+        return None if ma != 0 else []
+    ma, ra = _git(cay, "show", f"{ref}:.gitignore", chi_ra=True)
+    if ma != 0:
+        return None
+    # so tên NGUYÊN VĂN nên dòng có ký tự đại diện không khớp tệp nào. git chỉ bỏ khoảng trắng CUỐI dòng: dòng thụt đầu
+    # dòng là một mẫu khác, git không coi tệp đó là được bỏ qua
+    ten = {d[1:] for d in (x.rstrip() for x in ra.splitlines()) if d.startswith("/")}
+    thu_muc = tuple(x.rstrip("/") + "/" for x in ten)
+    return [p for p in mat if p in ten or p.startswith(thu_muc)]
+
+
 def ho_so_roi_kho(cay: Path, ref: str) -> list[str] | None:
-    """Tệp của những đề tài mà bản `ref` gỡ TRỌN thư mục `exports/<đề tài>/` (HEAD còn, `ref` không còn tệp nào).
+    """Tệp của những đề tài mà bản `ref` gỡ TRỌN thư mục `exports/<đề tài>/` (HEAD còn, `ref` không còn tệp nào), cộng
+    tệp ngoài `exports/` mà bản `ref` chỉ thôi theo dõi (`thoi_theo_doi`).
 
     None ⇒ không đo được (không được suy ra «không có»). Tệp lẻ ngay dưới `exports/` không thuộc đề tài nào ⇒ bỏ qua."""
     theo_de_tai: list[dict[str, list[str]]] = []
@@ -187,7 +216,10 @@ def ho_so_roi_kho(cay: Path, ref: str) -> list[str] | None:
                 nhom.setdefault(phan[1], []).append(p)
         theo_de_tai.append(nhom)
     cu, moi = theo_de_tai
-    return sorted(p for de_tai, ds in cu.items() if de_tai not in moi for p in ds)
+    them = thoi_theo_doi(cay, ref)
+    if them is None:
+        return None
+    return sorted([*(p for de_tai, ds in cu.items() if de_tai not in moi for p in ds), *them])
 
 
 def _tach_z(s: str) -> list[str]:
@@ -280,12 +312,12 @@ def keo(kq: dict) -> tuple[bool, str]:
     cay, ref = kq["cay"], kq["ref"]
     roi = ho_so_roi_kho(cay, ref)
     if roi is None:
-        return False, "không đo được bản mới có gỡ hồ sơ đề tài khỏi kho hay không — không kéo (tệp trên đĩa có thể bị xoá)"
+        return False, "không đo được bản mới có gỡ hồ sơ khỏi kho hay không — không kéo (tệp trên đĩa có thể bị xoá)"
     if not roi:
         return _tua_nhanh(cay, ref, ())
     chup = _chup_chi_muc(cay, roi)
     if chup is None:
-        return False, "hồ sơ đề tài rời kho nhưng chỉ mục đang xung đột/không đọc được — không đụng"
+        return False, "hồ sơ rời kho nhưng chỉ mục đang xung đột/không đọc được — không đụng"
     co_truoc = [p for p in roi if os.path.lexists(cay / p)]
     # từng lô 100 tệp: Windows giới hạn một dòng lệnh ~32.000 ký tự, hai đề tài thật đã ~24.000
     bo_duoc = all(_git(cay, "update-index", "--force-remove", "--", *roi[i:i + 100], timeout=180)[0] == 0
@@ -295,9 +327,9 @@ def keo(kq: dict) -> tuple[bool, str]:
         _tra_chi_muc(cay, chup)
         return False, mo_ta
     mat = [p for p in co_truoc if not os.path.lexists(cay / p)]
-    de_tai = sorted({p.split("/")[1] for p in roi})
-    mo_ta += (f"; {len(co_truoc) - len(mat)}/{len(co_truoc)} tệp hồ sơ GIỮ NGUYÊN trên đĩa vì đề tài rời kho công khai: "
-              f"{_ke_ten(de_tai)}")
+    ten = sorted({p.split("/")[1] if p.startswith(VUNG_HO_SO) else p for p in roi})
+    mo_ta += (f"; {len(co_truoc) - len(mat)}/{len(co_truoc)} tệp hồ sơ GIỮ NGUYÊN trên đĩa vì rời kho công khai: "
+              f"{_ke_ten(ten)}")
     if mat:
         mo_ta += f"; 🔴 {len(mat)} tệp hồ sơ KHÔNG còn trên đĩa: {_ke_ten(mat)} — lấy lại từ kho riêng"
     return True, mo_ta
@@ -305,8 +337,20 @@ def keo(kq: dict) -> tuple[bool, str]:
 
 def _tua_nhanh(cay: Path, ref: str, bo_qua: list[str] | tuple[str, ...]) -> tuple[bool, str]:
     """Phần tua nhanh của `keo` (mục 7). `bo_qua`: tệp hồ sơ rời kho đã bỏ khỏi chỉ mục."""
+    if not bo_qua:
+        return _tua_nhanh_voi(cay, ref, (), None)
+    # Lúc này `.gitignore` trên đĩa còn là bản cũ, chưa nêu tên tệp nào ở `bo_qua`: git thấy chúng là tệp chưa theo dõi
+    # và từ chối cả lần kéo. Nêu tên chúng trong một tệp bỏ qua chỉ dùng cho đúng lệnh này.
+    with tempfile.TemporaryDirectory(prefix="tu-keo-") as tam:
+        tep = Path(tam) / "bo-qua"
+        tep.write_text("".join("/" + re.sub(r"([*?\[\\ ])", r"\\\1", p) + "\n" for p in bo_qua), encoding="utf-8",
+                       newline="\n")
+        return _tua_nhanh_voi(cay, ref, bo_qua, tep)
+
+
+def _tua_nhanh_voi(cay: Path, ref: str, bo_qua: list[str] | tuple[str, ...], tep_bo_qua: Path | None) -> tuple[bool, str]:
     cu = _git(cay, "rev-parse", "--short=8", "HEAD")[1]
-    ma, ra = _git(cay, "merge", "--ff-only", "-q", ref, timeout=180)
+    ma, ra = _git(cay, "merge", "--ff-only", "-q", ref, timeout=180, tep_bo_qua=tep_bo_qua)
     ghi_them = ""
     if ma != 0:
         dong = [d for d in ra.splitlines() if d.strip()]
@@ -324,7 +368,7 @@ def _tua_nhanh(cay: Path, ref: str, bo_qua: list[str] | tuple[str, ...]) -> tupl
             return False, tu_choi + " · chỉ mục đang xung đột/không đọc được — không đụng"
         ma, _ = _git(cay, "update-index", "--add", "--remove", "--", *giong)
         if ma == 0:
-            ma, ra = _git(cay, "merge", "--ff-only", "-q", ref, timeout=180)
+            ma, ra = _git(cay, "merge", "--ff-only", "-q", ref, timeout=180, tep_bo_qua=tep_bo_qua)
         if ma != 0:
             _tra_chi_muc(cay, chup)
             return False, (f"git từ chối tua nhanh kể cả sau khi nhận {len(giong)} tệp giống từng byte — đã trả chỉ "

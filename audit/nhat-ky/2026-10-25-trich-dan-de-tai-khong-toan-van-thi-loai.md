@@ -17,10 +17,10 @@ trích dẫn phải đảm bảo phù hợp nhất với nghiên cứu».
 ## Luật (khác kho chứng cứ)
 
 - Danh mục trích dẫn ĐỀ TÀI là tài liệu tham khảo của đề cương/bài báo: chỉ giữ bài đọc được toàn văn VÀ
-  gắn trực tiếp với một việc của đề tài (định nghĩa/chuẩn đo; số liệu đối chiếu cho đúng một kết cục; bối
-  cảnh trong nước/khu vực; tổng quan đặt khoảng trống). Loại: thử hết OA/Unpaywall → làn Chrome → ghi sổ
-  không truy cập mà vẫn thiếu toàn văn; lệch quần thể/kết cục; đề cương hay mô tả can thiệp chưa có số liệu;
-  tóm tắt hội nghị; tổng quan trùng ý.
+  phục vụ một việc nêu được tên, chẳng hạn cho định nghĩa hoặc chuẩn đo, cho con số để so với một kết cục, nói
+  về Việt Nam hay khu vực, hoặc là bài tổng quan chỉ ra chỗ còn trống. Loại bài mà
+  đã thử OA/Unpaywall, làn Chrome và ghi sổ vẫn không có toàn văn; bài khác quần thể hoặc khác kết cục; bài mới là
+  kế hoạch, chưa ra số liệu; bản tóm tắt ở hội nghị; bài tổng quan nói lại ý đã có.
 - KHÁC quy tắc kho chứng cứ (bác sĩ 23/10/2026, CLAUDE.md §6.2): ở kho chứng cứ, bài không có toàn văn được
   GIỮ ở dạng tóm tắt từ abstract (tối đa «cân nhắc»). Hai quy tắc không thay nhau.
 

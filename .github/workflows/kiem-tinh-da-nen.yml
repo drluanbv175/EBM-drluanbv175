@@ -161,3 +161,10 @@ jobs:
           [ "$KET_QUA" = "success" ] || { echo "kiem-tinh: $KET_QUA" >&2; exit 1; }
           [ "$KET_QUA_MACOS" = "success" ] || { echo "kiem-ket-noi-macos: $KET_QUA_MACOS" >&2; exit 1; }
           echo "✅ mọi lane kiem-tinh + lane macOS xanh"
+
+      # 26/12/2026: phép dò câu của hồ sơ đề tài thật cần kho riêng tư trên máy bác sĩ. CI không có nên nói rõ là CHƯA ĐO
+      # ĐƯỢC, để lượt xanh không bị đọc thành «đã kiểm». Phép đo chạy ở .githooks/pre-commit và ở
+      # tools/kiem_nhanh_truoc_day.py trước khi đẩy.
+      - name: Chép hồ sơ đề tài thật (CI không đo được, chỉ nói rõ)
+        run: |
+          echo "::warning title=Chép hồ sơ đề tài thật::⚪ CHƯA ĐO ĐƯỢC ở CI (không có kho riêng). Không phải đạt; phép đo chạy ở hook trước commit và trước khi đẩy của máy có kho riêng."

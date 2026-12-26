@@ -44,6 +44,20 @@
 # Hồ sơ kiểm kê/kiện toàn hệ thống (PHA 1 của prompt điều khiển 15/08/2026) — là tài
 # liệu hệ thống, cần theo repo sang máy Windows như CLAUDE.md
 !/audit/
+# 26/12/2026 (bác sĩ 23/12: «Đồng ý, tạo kho riêng»): các gói dưới đây chép nguyên văn hồ sơ đề tài thật nên không theo
+# dõi ở repo công khai này. Tệp vẫn ở trên đĩa và ở nhánh `goc` của kho riêng; danh mục: audit/GOI-O-KHO-RIENG.md.
+# Phải nêu ĐÍCH DANH: tools/tu_keo_repo.py dựa vào đúng các dòng này để giữ tệp trên đĩa khi kéo bản mới.
+/audit/GOI-DUYET-COMET-G0-HAI-DE-TAI_20261210.md
+/audit/GOI-KY-CONG-VA-KHOA-HE-THONG_20261214.md
+/audit/GOI-QUYET-DINH-DOT-CHUAN-HIEU-LUC-TIEN-CUU_20261216.md
+/audit/GOI-QUYET-DINH-HDKH-BTM-SAU-VONG-KIN_20261212.md
+/audit/GOI-QUYET-DINH-LOI-RA-KHOA_20261214.md
+/audit/GOI-QUYET-DINH-RUT-GON-DAT-VAN-DE_20261214.md
+/audit/GOI-QUYET-DINH-TQ04-G3V2-BTM_20261212.md
+/audit/GOI-QUYET-DINH_20261202.md
+/audit/KHOA-CONG-G0-HAI-DE-TAI_20261208.md
+/audit/NGUYEN-TAC-DUYET_DU-THAO_20261201.md
+/audit/goi-quyet-dinh-20261202/
 # 16/12/2026: bản Word (.docx) trong audit/ là bản XUẤT từ tệp .md cùng tên để bác sĩ đọc —
 # chưa từng được theo dõi (0 tệp .docx của audit/ trong lịch sử git); giữ trên OneDrive, không đưa lên git,
 # để chúng thôi làm «tệp chưa commit» trong sync_safety_check.
