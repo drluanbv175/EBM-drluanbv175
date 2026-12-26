@@ -77,7 +77,29 @@ def _tt(kq: dict) -> dict:
 def test_repo_goc_nhan_ho_so_goc_va_du_buoc():
     assert KN.nhan_ho_so(REPO) == "goc"
     assert [m for m, _ in KN.HO_SO["goc"]] == ["bien_dich", "da_nen", "dinh_tuyen_agent", "suc_khoe_agent",
-                                               "quet_cay", "thu_doi", "ban_sao"]
+                                               "quet_cay", "thu_doi", "chep_ho_so", "ban_sao"]
+
+
+@can_git
+@pytest.mark.parametrize("ma, mong", [(None, KN.CHUA_DO), (0, KN.XANH), (1, KN.DO), (2, KN.CHUA_DO)])
+def test_chi_doi_audit_van_do_cau_cua_ho_so_bang_cong_cu_repo_y_khoa(repo_goc, tmp_path, ma, mong):
+    """26/12/2026: `audit/` là «chỉ dữ liệu» nên mọi bước bỏ qua, mà đó lại là nơi câu của hồ sơ đề tài thật hay lọt vào
+    repo công khai nhất. Bước chep_ho_so vẫn chạy, bằng công cụ của repo y khoa cạnh cây chính (`ebm.cayChinh`)."""
+    if ma is not None:
+        yk = tmp_path / "chinh" / "medical-ebm-automation"
+        _ghi(yk / "runtime" / "agent_registry.py", "X = 1\n")
+        _ghi(yk / "tools" / "kiem_chep_ho_so.py",
+             "import sys\nfrom pathlib import Path\n\na = sys.argv[1:]\n"
+             "assert a[:2] == ['--tat-ca', '--repo'] and (Path(a[2]) / 'audit/goi.md').is_file()\n"
+             f"print('kết quả\\n      audit/goi.md:1 · 20 từ trùng')\nsys.exit({ma})\n")
+        _git(repo_goc, "config", "ebm.cayChinh", str(tmp_path / "chinh"))
+    _ghi(repo_goc / "audit" / "goi.md", "gói\n")
+    kq = KN.kiem_mot(repo_goc, _commit(repo_goc), None, None, None, False)
+    cac = _tt(kq)
+    assert cac.pop("chep_ho_so") == mong and set(cac.values()) == {KN.BO_QUA}
+    if mong == KN.DO:
+        b = next(x for x in kq["buoc"] if x["ma"] == "chep_ho_so")
+        assert "audit/goi.md:1" in " ".join(b["chi_tiet"]) and "kho hồ sơ riêng" in b["goi_y"]
 
 
 def test_buoc_thu_doi_chay_tep_thu_o_thu_muc_tools(tmp_path):
@@ -167,7 +189,8 @@ def test_chi_du_lieu_bo_qua_va_cu_phap_do(repo_goc):
     _ghi(repo_goc / "audit" / "nhat-ky" / "a.md", "# a\n")
     sha = _commit(repo_goc)
     kq = KN.kiem_mot(repo_goc, sha, None, None, None, False)
-    assert set(_tt(kq).values()) == {"bo_qua"} and kq["ma_thoat"] == 0
+    cac = _tt(kq)  # chỉ bước dò câu của hồ sơ còn chạy; repo giả không có repo y khoa cạnh nó nên chưa đo được
+    assert cac.pop("chep_ho_so") == "chua_do" and set(cac.values()) == {"bo_qua"} and kq["ma_thoat"] == 2
     _ghi(repo_goc / "tools" / "hong.py", "def f(:\n")
     sha2 = _commit(repo_goc)
     kq2 = KN.kiem_mot(repo_goc, sha2, None, None, ["bien_dich", "ban_sao"], False)

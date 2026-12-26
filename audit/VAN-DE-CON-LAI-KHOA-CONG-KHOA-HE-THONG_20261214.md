@@ -80,7 +80,7 @@ ký `ed1` theo vai; G2 chưa từng ký.
 
 | Cổng | Trạng thái đo | Việc còn lại theo thứ tự |
 |---|---|---|
-| G0 | `PASS_G0_CONFIRMED` (chấm sống), đang mở bởi CAPA-20261214-01 | ⏳ #652 gộp · 👤 PI sửa `novelty_justification` (gói ký 2.0a — câu hiện tại khẳng định «chưa thấy nghiên cứu gắn hài lòng với thời gian chờ lấy từ mốc HIS», trái toàn văn [7] doi:10.52163/yhc.v67i7.5934) rồi ghi `dau_van_tay_chot` mới (`e5da2ebb3bc8910f` nếu dán đúng câu đề xuất) · 🤖 `so_khoa.py chup --ghi` ⇒ G0 v4 |
+| G0 | `PASS_G0_CONFIRMED` (chấm sống), đang mở bởi CAPA-20261214-01 | ⏳ #652 gộp · 👤 PI sửa `novelty_justification` (gói ký 2.0a — câu hiện tại nói đề tài là đầu tiên ở một điểm mà bài [7] đã làm, trái toàn văn [7] doi:10.52163/yhc.v67i7.5934) rồi ghi `dau_van_tay_chot` mới (`e5da2ebb3bc8910f` nếu dán đúng câu đề xuất) · 🤖 `so_khoa.py chup --ghi` ⇒ G0 v4 |
 | G1 | `PASS_G1_CONFIRMED` (đo cả trên nhánh #652: G1-HUMAN-08 vẫn gắn đúng nội dung) | 🤖 khoá lại cùng lượt chụp ⇒ G1 v3 |
 | G3 | khoá v2, giữ | CAPA ghi `ly_do_khong_mo` G3 (nguồn G3 không đổi); `chuan_khoa` kiểm lại khi chụp |
 | G2 | `READY_FOR_IRB_SUBMISSION` trên bản CŨ | 🤖 sinh lại hồ sơ G2 sau khi G0/G1 khoá (đề cương nộp đổi ở #652) và chấm lại · ⏳ quyết định thật của Hội đồng Đạo đức · 👤 ký G2 vai IRB (gói ký 2.1). 8 ô giữ chỗ chỉ điền SAU phê duyệt (số IRB, ngày, mã OSF…) — không chặn nộp |

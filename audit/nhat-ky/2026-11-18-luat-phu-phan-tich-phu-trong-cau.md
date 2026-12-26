@@ -6,8 +6,8 @@ hạn còn lại giúp tôi». Mã ở PR y khoa drluanbv175/medical-ebm-automat
 ## Giới hạn
 
 - Luật phủ «SAP ↔ đặc tả G6» chỉ đòi phủ gạch đầu dòng §9 và mục nhãn đậm ở §1/§3/§5/§7.
-- Phân tích phụ viết liền trong câu văn thì không bị đòi phủ. Ví dụ BTM §4: «nếu biết khung mẫu thì báo thêm KTC có hiệu
-  chỉnh quần thể hữu hạn như một thông tin phụ».
+- Phân tích phụ viết liền trong câu văn thì không bị đòi phủ. Ví dụ BTM §4 hứa báo thêm khoảng tin cậy có
+  hiệu chỉnh quần thể hữu hạn, nhưng chỉ bằng một vế của câu văn.
 - Vì vậy agent bỏ nhầm `MT1_fpc` mà không có gì đỏ.
 - Phủ theo DÒNG cũng không bắt được, vì neo của phân tích chính nằm cùng gạch đầu dòng.
 

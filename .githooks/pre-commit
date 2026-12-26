@@ -130,6 +130,27 @@ if [ -f tools/kiem_bi_mat_truoc_commit.py ]; then
   fi
 fi
 
+# 26/12/2026 (bac si 23/12: «Dong y, tao kho rieng»): goi quyet dinh, nhat ky, phep thu o repo CONG KHAI nay tung chep
+# nguyen van ho so de tai that. Cong cu nam o repo y khoa, so voi kho rieng tren may; tim canh CAY CHINH cua repo nay vi
+# hook cung chay tu worktree ngoai cay. Ma 1 = dong them chep mot doan dai cua ho so ⇒ CHAN. Vang cong cu, khong co kho
+# rieng ⇒ ⚪ bao, KHONG chan.
+CAY_GOC=$(git config --get ebm.cayChinh 2>/dev/null)
+CHEP=""
+for UNG in "$CAY_GOC/medical-ebm-automation" "$REPO_ROOT/medical-ebm-automation" "$REPO_ROOT/../medical-ebm-automation"; do
+  if [ -z "$CHEP" ] && [ -f "$UNG/tools/kiem_chep_ho_so.py" ]; then CHEP="$UNG/tools/kiem_chep_ho_so.py"; fi
+done
+MA_CHEP=2
+if [ -n "$CHEP" ]; then
+  python3 "$CHEP" --staged --repo "$REPO_ROOT"
+  MA_CHEP=$?
+fi
+if [ "$MA_CHEP" -eq 1 ]; then
+  echo "CHAN COMMIT: dong sap commit chep nguyen van ho so de tai that vao repo CONG KHAI (xem 🔴 o tren)." >&2
+  exit 1
+elif [ "$MA_CHEP" -ne 0 ]; then
+  echo "⚪ pre-commit: chua do duoc doan chep ho so (cong cu: ${CHEP:-khong thay tools/kiem_chep_ho_so.py cua repo y khoa})" >&2
+fi
+
 # 19/10/2026 (BH166): nut bam dup .command phai mang bit thuc thi TRONG INDEX. Repo dat core.fileMode=false nen
 # chmod +x tren dia KHONG duoc git ghi lai — nut «Chuyen Nhom Vao Thung Rac.command» gop vao master voi 100644,
 # bac si bam dup khong chay. Sua: git update-index --chmod=+x -- <tep>.
