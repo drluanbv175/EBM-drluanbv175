@@ -250,7 +250,7 @@ def test_da_noi_vao_tu_sua_chua_truoc_buoc_dong_zip():
     ds = [" ".join(map(str, v[1])) for v in _nap("_test_tsc_cnstc", "tu_sua_chua.py").VIEC_MAY]
     vt = [i for i, x in enumerate(ds) if "cap_nhat_skill_theo_chuan.py" in x]
     zip_ = [i for i, x in enumerate(ds) if "dong_goi_skill_tai_khoan.py" in x]
-    assert len(vt) == 1 and vt[0] < zip_[0]
+    assert len(vt) == 2 and max(vt) < zip_[0], "mở PR và gộp PR đều đứng trước bước đóng ZIP"
 
 
 def test_hom_viec_neu_cau_chu_cu_va_khong_im_khi_hong(cay):

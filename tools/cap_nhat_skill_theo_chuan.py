@@ -20,12 +20,15 @@ BA PHẦN
      đổi nội dung bảng kiểm bên dưới là sai lặng lẽ. Phiên bản hiện hành RÚT từ bản chụp, nên sổ quy chuẩn lên bản mới thì
      luật tự đổi theo. Dòng nói về bản cũ có chủ ý: có từ ngữ lịch sử/extension, hoặc ghi `chuan-mien: <lý do>`.
 
-RANH GIỚI: không đụng `decision`, `gradeLevel`, liều, lời dặn; không sửa sổ quy chuẩn; không tự gộp PR; không tải ZIP lên claude.ai.
+RANH GIỚI: không đụng `decision`, `gradeLevel`, liều, lời dặn; không sửa sổ quy chuẩn; không tải ZIP lên claude.ai.
+TỰ GỘP (26/12/2026, bác sĩ: «phải hoàn thiện những vấn đề tự động vào hệ thống»; CLAUDE.md §0.5): chỉ PR do chính công cụ này mở, CI
+xanh, không xung đột, chỉ chạm tệp máy sinh, và KHÔNG còn câu chữ trích bản cũ. Thiếu một điều ⇒ giữ PR, nêu lý do.
 
 Dùng:  python3 tools/cap_nhat_skill_theo_chuan.py                      # kiểm, không ghi
        python3 tools/cap_nhat_skill_theo_chuan.py --ap-dung            # chụp lại + sinh lại khối trong cây này
        python3 tools/cap_nhat_skill_theo_chuan.py --mo-pr              # làm việc trên trong worktree riêng rồi mở PR
        python3 tools/cap_nhat_skill_theo_chuan.py --phong-nen          # có việc ⇒ phóng --mo-pr ở nền (tu_sua_chua)
+       python3 tools/cap_nhat_skill_theo_chuan.py --gop [--phong-nen]  # gộp PR của công cụ khi đủ điều kiện
        thêm --im-khi-on: chỉ nói khi có việc · --chi-may: bỏ phần câu chữ · --json: máy đọc
 Mã thoát: 0 khớp (kể cả ⚪ không có repo y khoa mà bản chụp còn khớp skill) · 1 có phần máy tự cập nhật được · 2 còn câu chữ
 trích chuẩn cũ · 3 hỏng (bản chụp/luật không đọc được, mở PR lỗi). Cần bác sĩ kiểm chứng.
@@ -317,6 +320,72 @@ def mo_pr(repo: Path, mea: Path, goc_wt: Path | None = None, chay=subprocess.run
             _git(repo, "worktree", "remove", "--force", str(wt))
 
 
+NHANH_PR = "tu-dong/skill-theo-chuan-"
+
+
+def ly_do_chua_gop(pr: dict, duoc_cham: set[str], con_cau_cu: bool) -> str | None:
+    """None = đủ điều kiện gộp. Trường thiếu ⇒ coi như chưa đủ."""
+    tep = {str(f.get("path")) for f in pr.get("files") or []}
+    if not str(pr.get("headRefName") or "").startswith(NHANH_PR) or pr.get("isCrossRepository") is not False:
+        return "không phải PR do công cụ này mở"
+    if not tep or tep - duoc_cham:
+        return f"chạm tệp ngoài phần máy sinh: {', '.join(sorted(tep - duoc_cham)) or '(không đọc được danh sách tệp)'}"
+    if con_cau_cu:
+        return "skill còn câu chữ trích phiên bản cũ, phải đọc và sửa trước"
+    if pr.get("mergeStateStatus") != "CLEAN" or pr.get("mergeable") != "MERGEABLE":
+        return f"CI chưa xanh hoặc có xung đột ({pr.get('mergeStateStatus')})"
+    ci = pr.get("statusCheckRollup") or []
+    if not ci or any((c.get("conclusion") or c.get("state")) not in ("SUCCESS", "SKIPPED", "NEUTRAL") for c in ci):
+        return "CI chưa có kết quả hoặc chưa xanh hết"
+    return None
+
+
+def gop_pr(repo: Path, mea: Path | None, chay=subprocess.run) -> tuple[int, str]:
+    """0 = không còn PR nào của công cụ, hoặc đã gộp · 1 = còn PR phải giữ · 3 = không hỏi được GitHub / gộp hỏng."""
+    def goi(*lenh: str) -> subprocess.CompletedProcess:
+        return chay(list(lenh), cwd=repo, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120)
+
+    r = goi("gh", "pr", "list", "--state", "open", "--base", "master", "--limit", "100", "--json",
+            "number,headRefName,headRefOid,isCrossRepository,files,mergeable,mergeStateStatus,statusCheckRollup")
+    try:
+        ds = [p for p in json.loads(r.stdout) if str(p.get("headRefName") or "").startswith(NHANH_PR)] if r.returncode == 0 else None
+    except (ValueError, AttributeError, TypeError):
+        ds = None
+    if ds is None:
+        return 3, "✗ không hỏi được GitHub về PR đang mở"
+    if not ds:
+        return 0, "✓ không có PR cập nhật skill nào đang mở"
+    luat = doc_json(repo, TEP_LUAT)
+    duoc = {TEP_CHUP, *(m["tep"] for m in luat["tep_chuan"]), *luat["bang_cong"]}
+    con_cu = bool(kiem(repo, mea)["cu"])
+    ma, dong = 0, []
+    for pr in ds:
+        ly_do = ly_do_chua_gop(pr, duoc, con_cu)
+        if ly_do:
+            ma = max(ma, 1)
+            dong.append(f"▪ giữ PR {pr['number']}: {ly_do}")
+            continue
+        r = goi("gh", "pr", "merge", str(pr["number"]), "--squash", "--match-head-commit", str(pr["headRefOid"]))
+        ma = max(ma, 0 if r.returncode == 0 else 3)
+        dong.append(f"✓ đã gộp PR {pr['number']}" if r.returncode == 0 else f"✗ gộp PR {pr['number']} hỏng: {(r.stderr or '').strip()[-200:]}")
+    return ma, "\n".join(dong)
+
+
+def pr_cho_gop(tep: Path | None = None) -> bool:
+    """Lượt nền gần nhất đã mở PR mà chưa thấy PR đó đóng ⇒ còn việc hỏi GitHub."""
+    try:
+        return "PR" in (d := json.loads((tep or TEP_KET_QUA).read_text(encoding="utf-8")))["dau_ra"] and not d.get("da_dong")
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
+
+
+def danh_dau_da_dong(tep: Path | None = None) -> None:
+    tep = tep or TEP_KET_QUA
+    if pr_cho_gop(tep):
+        d = json.loads(tep.read_text(encoding="utf-8")) | {"da_dong": True}
+        tep.write_text(json.dumps(d, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+
+
 def ghi_ket_qua(ma: int, dong: str, ban: str) -> None:
     TEP_KET_QUA.parent.mkdir(parents=True, exist_ok=True)
     TEP_KET_QUA.write_text(json.dumps({"luc": dt.datetime.now().isoformat(timespec="seconds"), "ma": ma, "ban": ban,
@@ -337,12 +406,32 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--ap-dung", action="store_true", help="chụp lại sổ quy chuẩn và sinh lại khối trong cây này")
     ap.add_argument("--mo-pr", action="store_true", help="cập nhật trong worktree riêng rồi mở PR")
     ap.add_argument("--phong-nen", action="store_true", help="có việc thì phóng --mo-pr ở nền")
+    ap.add_argument("--gop", action="store_true", help="gộp PR của công cụ khi đủ điều kiện; kèm --phong-nen thì làm ở nền")
+    ap.add_argument("--co-pr-cho", action="store_true", help="mã 1 khi còn PR của công cụ chờ gộp (không gọi mạng)")
     ap.add_argument("--im-khi-on", action="store_true", help="chỉ nói khi có việc")
     ap.add_argument("--chi-may", action="store_true", help="chỉ tính phần máy tự cập nhật (câu chữ trích bản cũ do hòm việc nêu)")
     ap.add_argument("--json", action="store_true", help="xuất JSON")
     a = ap.parse_args(argv)
+    if a.co_pr_cho:
+        if pr_cho_gop():
+            print("PR cập nhật skill theo chuẩn đang mở — máy gộp khi CI xanh")
+            return 1
+        return 0
+    if a.gop and a.phong_nen:
+        subprocess.Popen([sys.executable, str(Path(__file__).resolve()), "--gop"], cwd=REPO, stdin=subprocess.DEVNULL,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        return 0
     try:
         mea = goc_y_khoa()
+        if a.gop:
+            try:
+                ma, dong = gop_pr(REPO, mea)
+            except (OSError, subprocess.SubprocessError) as e:
+                ma, dong = 3, f"✗ {type(e).__name__}: {e}"
+            if ma == 0:
+                danh_dau_da_dong()
+            print(dong)
+            return ma
         if a.ap_dung:
             doi = ap_dung(REPO, mea)
             print("✓ đã cập nhật: " + ", ".join(doi) if doi else "✓ mọi khối tự sinh đã khớp")

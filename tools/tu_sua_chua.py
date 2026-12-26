@@ -234,6 +234,14 @@ VIEC_MAY = [
     ("Skill lệch sổ quy chuẩn hoặc hợp đồng cổng (mở PR ở nền)",
      [PY, "tools/cap_nhat_skill_theo_chuan.py", "--chi-may", "--im-khi-on"],
      [PY, "tools/cap_nhat_skill_theo_chuan.py", "--phong-nen", "--im-khi-on"], False),
+    # 26/12/2026 — bác sĩ: «phải hoàn thiện những vấn đề tự động vào hệ thống»: tự gộp PR của chính công cụ trên khi đủ điều kiện, và
+    # dò chuẩn mới mỗi tuần (sổ quy chuẩn chỉ rà lại sau 365 ngày). Cả hai chạy nền.
+    ("PR cập nhật skill theo chuẩn chờ gộp (gộp ở nền khi CI xanh)",
+     [PY, "tools/cap_nhat_skill_theo_chuan.py", "--co-pr-cho"],
+     [PY, "tools/cap_nhat_skill_theo_chuan.py", "--gop", "--phong-nen"], False),
+    ("Chưa dò phiên bản mới của chuẩn báo cáo trong 7 ngày (dò ở nền)",
+     [PY, "tools/do_chuan_moi.py", "--kiem-han"],
+     [PY, "tools/do_chuan_moi.py", "--phong-nen"], False),
     ("ZIP skill tài khoản cũ hơn repo — đóng lại để bác sĩ tải đúng bản mới",
      [PY, "tools/dong_goi_skill_tai_khoan.py", "--im-khi-on"],
      [PY, "tools/dong_goi_skill_tai_khoan.py"], False),
