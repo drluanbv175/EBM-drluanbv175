@@ -4,7 +4,7 @@ import sys
 root = Path(__file__).resolve().parents[1]
 all_text = "\n".join(p.read_text(encoding="utf-8", errors="ignore") for p in root.rglob("*.md"))
 checks = {
-    "Cổng G0-G9": ["G0", "G9", "Sẵn sàng triển khai", "Sẵn sàng phân tích"],
+    "Cổng G0-G10": ["G0", "G10", "Sẵn sàng triển khai", "Sẵn sàng phân tích"],
     "Chống bịa đặt": ["Không tạo số liệu", "Không bịa"],
     "Dữ liệu và bảo mật Việt Nam": ["91/2025/QH15", "dữ liệu sức khỏe", "khử định danh"],
     "Đạo đức Việt Nam": ["43/2024/TT-BYT", "Hội đồng đạo đức"],

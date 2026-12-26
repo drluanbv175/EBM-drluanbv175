@@ -3,10 +3,10 @@
 ## Chuẩn bắt buộc cần kiểm tra
 
 - Declaration of Helsinki hiện hành.
-- ICH E6(R3) GCP, ICH E8(R1), ICH E9/E9(R1) khi áp dụng.
+- ICH E6(R3) GCP (kèm Annex 2 cho yếu tố phi tập trung, thực dụng, dữ liệu thực tế), ICH E8(R1), ICH E9/E9(R1) khi áp dụng.
 - SPIRIT 2025 cho protocol thử nghiệm lâm sàng.
 - CONSORT 2025 cho báo cáo RCT.
-- Extension phù hợp: cluster, pragmatic, pilot/feasibility, non-inferiority/equivalence, harms, patient-reported outcomes, AI hoặc loại can thiệp đặc thù.
+- Extension phù hợp (nhiều extension viết trên nền ấn bản CONSORT trước; dùng cùng CONSORT 2025 và kiểm tra bản cập nhật trên EQUATOR): cluster, pragmatic, pilot/feasibility, non-inferiority/equivalence, harms, patient-reported outcomes, AI hoặc loại can thiệp đặc thù.
 - TIDieR khi cần mô tả can thiệp đủ tái lập.
 - CONSORT 2025 bổ sung mục Open Science (đăng ký, chia sẻ protocol/SAP/dữ liệu/mã) và nhấn mạnh hơn việc mô tả harms cùng sự tham gia của người bệnh/cộng đồng (PPI); dùng GRIPP2 nếu cần báo cáo PPI.
 

@@ -14,22 +14,24 @@ import re
 from pathlib import Path
 
 
+# Số mục theo mục lục ICH E3 (Step 4, 30/11/1995).
 ICH_E3_SECTIONS = {
-    "title_page": "Title Page",
-    "synopsis": "Synopsis (2)",
-    "toc": "Table of Contents (3)",
-    "abbreviations": "List of Abbreviations (4)",
-    "ethics": "Ethics (Section 2)",
-    "investigators": "Investigators and Study Administrative Structure (Section 3)",
-    "introduction": "Introduction (Section 4)",
-    "objectives": "Study Objectives and Plan (Section 5)",
-    "study_patients": "Study Patients (Section 6)",
-    "efficacy": "Efficacy Evaluation (Section 7)",
-    "safety": "Safety Evaluation (Section 8)",
-    "discussion": "Discussion and Overall Conclusions (Section 9)",
-    "tables_figures": "Tables, Figures, and Graphs (Section 10)",
-    "references": "References (Section 11)",
-    "appendices": "Appendices (Section 12-14)",
+    "title_page": "Title Page (Section 1)",
+    "synopsis": "Synopsis (Section 2)",
+    "toc": "Table of Contents (Section 3)",
+    "abbreviations": "List of Abbreviations (Section 4)",
+    "ethics": "Ethics (Section 5)",
+    "investigators": "Investigators and Study Administrative Structure (Section 6)",
+    "introduction": "Introduction (Section 7)",
+    "objectives": "Study Objectives (Section 8)",
+    "investigational_plan": "Investigational Plan (Section 9)",
+    "study_patients": "Study Patients (Section 10)",
+    "efficacy": "Efficacy Evaluation (Section 11)",
+    "safety": "Safety Evaluation (Section 12)",
+    "discussion": "Discussion and Overall Conclusions (Section 13)",
+    "tables_figures": "Tables, Figures (Section 14)",
+    "references": "Reference (Section 15)",
+    "appendices": "Appendices (Section 16)",
 }
 
 
@@ -41,7 +43,7 @@ def validate_ich_e3(filename: str) -> dict:
     results = {}
     for section_id, section_name in ICH_E3_SECTIONS.items():
         # Simple pattern matching for section headers
-        pattern = rf"(?i)##?\s*{re.escape(section_name.split('(')[0].strip())}"
+        pattern = rf"(?im)^#{{1,3}}\s*(?:\d+\.?\s+)?{re.escape(section_name.split('(')[0].strip())}"
         found = bool(re.search(pattern, content))
         results[section_id] = {"name": section_name, "found": found}
     

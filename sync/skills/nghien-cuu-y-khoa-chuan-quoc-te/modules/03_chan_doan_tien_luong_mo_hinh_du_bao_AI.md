@@ -2,7 +2,7 @@
 
 ## 1. Độ chính xác chẩn đoán
 
-Dùng STARD cho báo cáo. Xác định:
+Dùng STARD 2015 cho báo cáo, thêm STARD-AI 2025 khi index test dùng AI. Xác định:
 - Intended use, index test, reference standard.
 - Spectrum bệnh nhân và cách tuyển.
 - Ngưỡng dương tính được xác định trước hay sau dữ liệu.
@@ -28,5 +28,6 @@ Bắt buộc nêu:
 
 - Nêu nguồn dữ liệu, provenance, leakage, fairness/bias, drift và external validation.
 - Không tuyên bố sẵn sàng triển khai lâm sàng chỉ vì AUC cao.
+- Nghiên cứu dùng mô hình ngôn ngữ lớn: TRIPOD-LLM 2025; chatbot tư vấn sức khỏe: CHART 2025.
 - Kiểm tra extension/reporting guideline AI mới nhất trên EQUATOR trước công bố.
 - Bảo vệ dữ liệu, quyền riêng tư và khai báo sử dụng AI bắt buộc khi áp dụng.

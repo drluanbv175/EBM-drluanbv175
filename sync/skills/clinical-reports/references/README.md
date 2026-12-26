@@ -92,14 +92,14 @@ python validate_trial_report.py my_csr.md
 ### Regulatory Compliance
 - **HIPAA** - Privacy protection, 18 identifier removal, Safe Harbor method
 - **FDA** - 21 CFR Parts 11, 50, 56, 312 compliance
-- **ICH-GCP** - Good Clinical Practice standards
+- **ICH-GCP** - Good Clinical Practice, ICH E6(R3)
 - **ALCOA-CCEA** - Data integrity principles
 
 ### Professional Standards
 - **ACR** - American College of Radiology reporting standards
 - **CAP** - College of American Pathologists synoptic reporting
 - **CLSI** - Clinical Laboratory Standards Institute
-- **CONSORT** - Clinical trial reporting
+- **CONSORT 2025** - Randomised trial reporting
 - **ICH-E3** - Clinical study report structure
 
 ### Medical Coding Systems
@@ -210,7 +210,8 @@ The clinical-reports skill integrates seamlessly with:
 ### External Standards
 - CARE Guidelines: https://www.care-statement.org/
 - ICH-E3 Guideline: https://database.ich.org/sites/default/files/E3_Guideline.pdf
-- CONSORT Statement: http://www.consort-statement.org/
+- ICH E6(R3) GCP: https://database.ich.org/sites/default/files/ICH_E6%28R3%29_Step4_FinalGuideline_2025_0106.pdf
+- CONSORT 2025 and SPIRIT 2025: https://www.consort-spirit.org/
 - HIPAA: https://www.hhs.gov/hipaa/
 - ACR Practice Parameters: https://www.acr.org/Clinical-Resources/Practice-Parameters-and-Technical-Standards
 - CAP Cancer Protocols: https://www.cap.org/protocols-and-guidelines

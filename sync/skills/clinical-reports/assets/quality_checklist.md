@@ -102,7 +102,8 @@
 - [ ] Study design clearly described
 - [ ] Sample size justified
 - [ ] Statistical methods specified
-- [ ] CONSORT diagram included
+- [ ] CONSORT 2025 flow diagram included
+- [ ] CONSORT 2025 checklist completed (30 items, with page numbers)
 - [ ] Baseline demographics table
 - [ ] Primary endpoint results
 - [ ] All secondary endpoints reported
@@ -223,7 +224,7 @@
 - [ ] De-identification performed correctly
 
 ### FDA/ICH-GCP Compliance (Clinical Trials)
-- [ ] GCP principles followed
+- [ ] GCP principles followed (ICH E6(R3))
 - [ ] Informed consent documented
 - [ ] IRB approval current
 - [ ] Protocol adherence documented

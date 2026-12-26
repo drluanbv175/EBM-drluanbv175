@@ -1139,6 +1139,26 @@ def giac_quan_skill_tai_khoan(bundle: Path | None = None, hub: Path | None = Non
     return []
 
 
+def giac_quan_skill_theo_chuan(repo: Path = REPO) -> list[tuple[int, str, str, str]]:
+    """Skill còn CÂU CHỮ trích phiên bản chuẩn đã bị thay (26/12/2026). Đo: 4 skill dạy CONSORT 2010, ICH E6(R2) hoặc TRIPOD 2015 mà
+    không giác quan nào nhắc. Khối tự sinh do `tu_sua_chua` mở PR; câu chữ phải đọc rồi sửa cả đoạn ⇒ việc 🤖 của phiên. Không đọc
+    được bản chụp/luật ⇒ giác quan chết (⚪), không im như «đã khớp»."""
+    _SO_GIAC_QUAN["chay"] += 1
+    try:
+        sp = _ilu_mea.spec_from_file_location("_cnstc_tdxv", Path(__file__).resolve().parent / "cap_nhat_skill_theo_chuan.py")
+        cn = _ilu_mea.module_from_spec(sp)
+        sp.loader.exec_module(cn)
+        cu = cn.kiem(repo)["cu"]
+    except Exception as exc:  # noqa: BLE001 — cảm biến hỏng phải hiện ra
+        _ghi_chet(["", "skill theo chuẩn"], f"{type(exc).__name__}: {str(exc)[:90]}")
+        return []
+    if not cu:
+        return []
+    dau = "; ".join(f"{c['tep']}:{c['dong']} «{c['trich']}»" for c in cu[:3])
+    return [(2, "🤖", f"{len(cu)} chỗ trong skill còn trích phiên bản chuẩn đã bị thay ({dau}{'…' if len(cu) > 3 else ''}) — đọc và sửa "
+                      "cả đoạn theo bản hiện hành, không chỉ đổi số hiệu", "python3 tools/cap_nhat_skill_theo_chuan.py")]
+
+
 # Tác vụ kiểm tháng chạy mùng 3 ⇒ 31 ngày + 9 ngày ân hạn cho kỳ lỡ.
 HAN_TOM_TAT_VAULT_NGAY = 40
 
@@ -4823,6 +4843,9 @@ def main() -> int:
     # ⑦l SKILL TÀI KHOẢN CLAUDE.AI (04/10/2026, BH163): bộ skill Cowork/claude.ai/Routine nạp cũ hơn repo — xem docstring.
     for uu, dong, lenh in giac_quan_skill_tai_khoan():
         de_xuat.append((uu, "👤", dong, lenh))
+
+    # ⑦l2 SKILL THEO CHUẨN (26/12/2026): câu chữ trong skill trích phiên bản chuẩn đã bị thay — xem docstring.
+    de_xuat += giac_quan_skill_theo_chuan()
 
     # ⑦m THƯ VIỆN ENDNOTE (19/10/2026): bản sao xung đột OneDrive · tệp chỉ còn trên mây · nhóm chờ thùng rác — xem docstring.
     # ⑦m2 KHOÁ CHỐT NGUYÊN TẮC (01/12/2026): bộ đã duyệt bị sửa ⇒ 🔴; bộ dự thảo ⇒ một dòng TQ-11 — xem docstring.

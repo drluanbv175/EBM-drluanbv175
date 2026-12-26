@@ -228,6 +228,12 @@ VIEC_MAY = [
     # Thêm 25/10/2026 — ca thật: repo đổi skill 24/10 sau lần đóng ZIP 23/10; hòm việc báo «bác sĩ tải ZIP lên», bác sĩ tải lại
     # ZIP 23/10 nhiều lần mà cảnh báo không hết vì chưa ai đóng lại ZIP (BH41). Đóng gói chỉ ghi CLAUDE_AI_SKILLS/ (ngoài git);
     # tải lên tài khoản claude.ai vẫn là việc của bác sĩ. Cloud=False: container không có gương bộ skill tài khoản.
+    # Thêm 26/12/2026 — bác sĩ: «Xây dựng tự động cập nhật skill theo các chuẩn…». PHẢI đứng TRƯỚC mục đóng ZIP. Sổ quy chuẩn hoặc
+    # hợp đồng cổng của repo y khoa đổi ⇒ sinh lại khối trong skill ở worktree riêng, mở PR (không tự gộp). Câu chữ trích bản cũ
+    # là việc đọc rồi sửa ⇒ hòm việc nêu (giac_quan_skill_theo_chuan). Cloud=False: container thiếu gh/đăng nhập và repo y khoa.
+    ("Skill lệch sổ quy chuẩn hoặc hợp đồng cổng (mở PR ở nền)",
+     [PY, "tools/cap_nhat_skill_theo_chuan.py", "--chi-may", "--im-khi-on"],
+     [PY, "tools/cap_nhat_skill_theo_chuan.py", "--phong-nen", "--im-khi-on"], False),
     ("ZIP skill tài khoản cũ hơn repo — đóng lại để bác sĩ tải đúng bản mới",
      [PY, "tools/dong_goi_skill_tai_khoan.py", "--im-khi-on"],
      [PY, "tools/dong_goi_skill_tai_khoan.py"], False),

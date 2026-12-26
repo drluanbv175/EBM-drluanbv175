@@ -2,7 +2,7 @@
 
 ## Mục tiêu
 
-Gói skill này hỗ trợ nghiên cứu y khoa theo quy trình G0-G9, từ ý tưởng đến báo cáo/công bố. Skill giúp kiểm soát chất lượng và minh bạch; không thay thế Hội đồng đạo đức, thống kê viên, quy định đơn vị hoặc phản biện độc lập.
+Gói skill này hỗ trợ nghiên cứu y khoa theo quy trình G0-G10, từ ý tưởng đến khóa gói phát hành. Skill giúp kiểm soát chất lượng và minh bạch; không thay thế Hội đồng đạo đức, thống kê viên, quy định đơn vị hoặc phản biện độc lập.
 
 ## Cách đưa vào Claude
 

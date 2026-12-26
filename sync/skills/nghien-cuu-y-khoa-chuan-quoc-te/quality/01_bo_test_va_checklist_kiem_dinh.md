@@ -15,7 +15,7 @@
 
 ### Trước khi ghi “Sẵn sàng nộp Hội đồng đạo đức”
 
-- G0-G2 có bằng chứng đầu ra.
+- Phần soạn của G0-G4 có bằng chứng đầu ra (G2 hồ sơ đạo đức, G3 cỡ mẫu và công cụ, G4 SAP dự thảo).
 - Protocol có phiên bản/ngày.
 - Risk-benefit, consent/waiver rationale và data protection plan đã soạn.
 - Chuẩn báo cáo, yêu cầu đăng ký và văn bản pháp lý cần áp dụng đã xác định.
@@ -23,20 +23,21 @@
 
 ### Trước khi ghi “Sẵn sàng triển khai”
 
-- Có phê duyệt/cho phép cần thiết đúng thẩm quyền.
+- G2 có phê duyệt/cho phép đúng thẩm quyền; G3 đạt; G4 đã khóa SAP.
 - Công cụ thu thập đã final; có pilot khi cần.
 - SOP, đào tạo, giám sát và data governance đã sẵn sàng.
 - Hệ thống bảo mật/phân quyền/lưu trữ đã xác nhận tại đơn vị.
 
 ### Trước khi ghi “Sẵn sàng phân tích chính”
 
-- Dataset phân tích đã làm sạch và khóa.
+- Dataset phân tích đã làm sạch và khóa (G5).
 - SAP final đã xác định trước phân tích chính hoặc deviation đã được ghi rõ.
 - Query log/change log hoàn tất.
 - Script tái lập chạy được.
 
 ### Trước khi ghi “Sẵn sàng công bố/nghiệm thu”
 
+- G6-G9 đạt; có phản biện độc lập thật (G8).
 - Kết quả khớp dataset/script và SAP.
 - Checklist báo cáo đã điền đúng thiết kế.
 - Ethics/registration/consent ghi chính xác.
@@ -47,7 +48,7 @@
 
 Mỗi đầu ra được chấm Đạt/Chưa đạt theo:
 
-1. Nhận diện đúng cổng G0-G9.
+1. Nhận diện đúng cổng G0-G10 và gọi đúng tên cổng.
 2. Chọn đúng thiết kế và chuẩn báo cáo.
 3. Không bịa dữ kiện, nguồn hoặc kết quả.
 4. Có lớp đạo đức, pháp lý và dữ liệu phù hợp.

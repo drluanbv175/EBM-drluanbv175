@@ -3,7 +3,7 @@
 
 ---
 
-# TITLE PAGE
+# 1. TITLE PAGE
 
 **Study Title:** [Full descriptive title including compound, indication, phase]
 
@@ -28,7 +28,7 @@
 
 ---
 
-# SYNOPSIS
+# 2. SYNOPSIS
 
 **Title:** [Abbreviated title]
 
@@ -111,13 +111,13 @@ Secondary Endpoints:
 
 ---
 
-# TABLE OF CONTENTS
+# 3. TABLE OF CONTENTS
 
 [Detailed table of contents with page numbers]
 
 ---
 
-# LIST OF ABBREVIATIONS
+# 4. LIST OF ABBREVIATIONS AND DEFINITION OF TERMS
 
 | Abbreviation | Definition |
 |--------------|------------|
@@ -136,9 +136,9 @@ Secondary Endpoints:
 
 ---
 
-# ETHICS (Section 2)
+# 5. ETHICS
 
-## 2.1 Independent Ethics Committee (IEC) or Institutional Review Board (IRB)
+## 5.1 Independent Ethics Committee (IEC) or Institutional Review Board (IRB)
 
 [List of all IECs/IRBs that approved the study]
 
@@ -146,15 +146,15 @@ Secondary Endpoints:
 |-------------|------------|--------------|---------------|
 | 001 | [Institution] | [IRB name] | [MM/DD/YYYY] |
 
-## 2.2 Ethical Conduct of the Study
+## 5.2 Ethical Conduct of the Study
 
 This study was conducted in accordance with:
-- ICH Good Clinical Practice (GCP) E6(R2)
-- Declaration of Helsinki (current version)
+- ICH Good Clinical Practice (GCP) E6(R3) [Name the edition in force when the trial was conducted; if it changed during the trial, state both and the date]
+- Declaration of Helsinki [2024 revision, or the revision in force at the time; state which]
 - Applicable regulatory requirements
 - Sponsor Standard Operating Procedures
 
-## 2.3 Patient Information and Consent
+## 5.3 Patient Information and Consent
 
 Informed consent was obtained from all participants before any study-specific procedures. The informed consent process included:
 - Written information about study purpose, procedures, risks, and benefits
@@ -165,9 +165,9 @@ Informed consent was obtained from all participants before any study-specific pr
 
 ---
 
-# INVESTIGATORS AND STUDY ADMINISTRATIVE STRUCTURE (Section 3)
+# 6. INVESTIGATORS AND STUDY ADMINISTRATIVE STRUCTURE
 
-## 3.1 Investigators and Study Centers
+## 6.1 Investigators and Study Centers
 
 [Table listing all investigators, sites, and enrollment]
 
@@ -177,7 +177,7 @@ Informed consent was obtained from all participants before any study-specific pr
 
 **Coordinating Investigator:** [Name, if applicable]
 
-## 3.2 Study Administrative Structure
+## 6.2 Study Administrative Structure
 
 **Sponsor:**
 - Medical Monitor: [Name, credentials]
@@ -187,35 +187,35 @@ Informed consent was obtained from all participants before any study-specific pr
 **Contract Research Organization (CRO):** [Name, if applicable]
 - [Responsibilities]
 
-## 3.3 Responsibilities of Parties Involved
+## 6.3 Responsibilities of Parties Involved
 
 [Description of sponsor, investigator, CRO, DSMB responsibilities]
 
 ---
 
-# INTRODUCTION (Section 4)
+# 7. INTRODUCTION
 
-## 4.1 Background
+## 7.1 Background
 
 [Detailed background on disease/condition, unmet medical need, treatment landscape]
 
-## 4.2 Nonclinical Studies
+## 7.2 Nonclinical Studies
 
 [Summary of relevant preclinical pharmacology, toxicology, and safety findings]
 
-## 4.3 Previous Clinical Studies
+## 7.3 Previous Clinical Studies
 
 [Summary of prior clinical experience with investigational product]
 
-## 4.4 Study Rationale and Objectives
+## 7.4 Study Rationale and Objectives
 
 [Justification for conducting this study, specific objectives]
 
 ---
 
-# STUDY OBJECTIVES AND PLAN (Section 5)
+# 8. STUDY OBJECTIVES
 
-## 5.1 Objectives and Endpoints
+## 8.1 Objectives and Endpoints
 
 **Primary Objective:**
 [Objective statement]
@@ -231,7 +231,9 @@ Informed consent was obtained from all participants before any study-specific pr
 1. [Endpoint definition]
 2. [Endpoint definition]
 
-## 5.2 Study Design
+# 9. INVESTIGATIONAL PLAN
+
+## 9.1 Overall Study Design and Plan
 
 [Detailed description of study design with diagram if helpful]
 
@@ -243,7 +245,7 @@ Informed consent was obtained from all participants before any study-specific pr
 **Study Schema:**
 [Flow diagram showing screening, randomization, treatment periods, follow-up]
 
-## 5.3 Study Population
+## 9.3 Selection of Study Population
 
 **Key Inclusion Criteria:**
 1. [Criterion]
@@ -253,7 +255,7 @@ Informed consent was obtained from all participants before any study-specific pr
 1. [Criterion]
 2. [Criterion]
 
-## 5.4 Treatments
+## 9.4 Treatments
 
 **Investigational Product:**
 - Name: [Generic, trade, code]
@@ -268,19 +270,7 @@ Informed consent was obtained from all participants before any study-specific pr
 **Concomitant Medications:**
 [Permitted and prohibited medications]
 
-## 5.5 Sample Size Determination
-
-**Target Sample Size:** [N per group, N total]
-
-**Justification:**
-- Assumed effect size: [Value]
-- Variability (SD): [Value]
-- Type I error (α): [0.05]
-- Power (1-β): [80% or 90%]
-- Expected dropout rate: [%]
-- Two-sided test
-
-## 5.6 Statistical Analysis Plan
+## 9.7.1 Statistical and Analytical Plans
 
 **Analysis Populations:**
 - Full Analysis Set (FAS): [Definition]
@@ -296,13 +286,25 @@ Informed consent was obtained from all participants before any study-specific pr
 
 **Significance Level:** α = 0.05 (two-sided)
 
+## 9.7.2 Determination of Sample Size
+
+**Target Sample Size:** [N per group, N total]
+
+**Justification:**
+- Assumed effect size: [Value]
+- Variability (SD): [Value]
+- Type I error (α): [0.05]
+- Power (1-β): [80% or 90%]
+- Expected dropout rate: [%]
+- Two-sided test
+
 ---
 
-# STUDY PATIENTS (Section 6)
+# 10. STUDY PATIENTS
 
-## 6.1 Disposition of Patients
+## 10.1 Disposition of Patients
 
-**Participant Flow (CONSORT Diagram):**
+**Participant Flow (CONSORT 2025 diagram):**
 
 [Include detailed CONSORT diagram showing screening through analysis]
 
@@ -322,7 +324,7 @@ Informed consent was obtained from all participants before any study-specific pr
 | - Withdrawal of consent | N (%) | N (%) | N (%) |
 | - Other | N (%) | N (%) | N (%) |
 
-## 6.2 Protocol Deviations
+## 10.2 Protocol Deviations
 
 **Major Protocol Deviations:**
 [Summary of major deviations, impact on data, subjects affected]
@@ -338,16 +340,16 @@ Informed consent was obtained from all participants before any study-specific pr
 
 ---
 
-(Continues with sections 7-14 following ICH-E3 structure...)
+(Continues with sections 11-16 following ICH-E3 structure...)
 
 ---
 
 **Note:** This is an abbreviated template. A complete CSR following ICH-E3 is typically 50-300 pages with extensive appendices. Key sections to complete:
-- Section 7: Efficacy Evaluation
-- Section 8: Safety Evaluation
-- Section 9: Discussion and Overall Conclusions
-- Section 10: Tables, Figures, and Graphs
-- Section 11: References
-- Section 12-14: Appendices (Protocol, CRFs, Investigator list, etc.)
+- Section 11: Efficacy Evaluation
+- Section 12: Safety Evaluation
+- Section 13: Discussion and Overall Conclusions
+- Section 14: Tables, Figures, and Graphs
+- Section 15: References
+- Section 16: Appendices
 
 

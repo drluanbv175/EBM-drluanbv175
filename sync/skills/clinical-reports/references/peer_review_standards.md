@@ -150,19 +150,22 @@ Peer review ensures that clinical manuscripts meet standards for scientific rigo
 - Lack of blinding when feasible
 - Selection bias in enrollment
 
-### CONSORT Compliance
+### CONSORT 2025 Compliance
 
-**Verify:**
-- Title identifies as randomized trial
-- Structured abstract
-- Trial registration number provided
-- Protocol accessible
-- CONSORT flow diagram included
-- Baseline characteristics table
-- All outcomes reported (not just significant ones)
-- Adverse events reported
-- Funding source disclosed
-- Conflicts of interest declared
+**Verify (item numbers of CONSORT 2025; full list in `clinical_trial_reporting.md`):**
+- Title identifies as randomized trial; structured abstract (1a, 1b)
+- Registry, identifier and registration date (2)
+- Protocol and statistical analysis plan accessible (3)
+- Data, code and materials sharing stated (4)
+- Funding, role of funders, conflicts of interest (5a, 5b)
+- Patient and public involvement (8)
+- Changes after the trial started, with reasons (10)
+- Who is included in each analysis; missing data (21b, 21c)
+- Flow diagram with losses and exclusions (22a, 22b)
+- Delivery of intervention and concomitant care (24a, 24b)
+- Baseline characteristics table (25)
+- All outcomes reported, absolute and relative effects for binary outcomes (26)
+- Harms defined, assessed and reported (15, 27)
 
 ### Randomization and Allocation
 
@@ -244,7 +247,7 @@ Peer review ensures that clinical manuscripts meet standards for scientific rigo
 
 ## Diagnostic Study Review Criteria
 
-### STARD Guidelines (Standards for Reporting Diagnostic Accuracy Studies)
+### STARD 2015 Guidelines (Standards for Reporting Diagnostic Accuracy Studies)
 
 **Assess compliance:**
 - Study design described
@@ -347,7 +350,7 @@ Peer review ensures that clinical manuscripts meet standards for scientific rigo
 
 ## Systematic Review and Meta-Analysis Review Criteria
 
-### PRISMA Guidelines
+### PRISMA 2020 Guidelines
 
 **Verify:**
 - Title identifies as systematic review/meta-analysis
@@ -388,8 +391,8 @@ Peer review ensures that clinical manuscripts meet standards for scientific rigo
 
 **Assess:**
 - Appropriate quality assessment tool used
-  - RCTs: Cochrane Risk of Bias tool
-  - Observational: Newcastle-Ottawa Scale
+  - RCTs: Cochrane RoB 2
+  - Non-randomized studies of interventions: ROBINS-I; of exposures: ROBINS-E
   - Diagnostic: QUADAS-3 v1.2 (QUADAS-2: legacy)
 - Independent quality assessment
 - Results of quality assessment reported

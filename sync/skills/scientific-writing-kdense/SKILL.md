@@ -4,7 +4,7 @@ description: 'Viết bản thảo khoa học theo cấu trúc IMRAD, văn xuôi 
 allowed-tools: Read Write Edit Bash
 license: MIT license
 metadata:
-  version: "1.0"
+  version: "1.1"
   skill-author: K-Dense Inc.
 ---
 
@@ -153,11 +153,11 @@ Create effective data visualizations that enhance comprehension. For detailed be
 Ensure completeness and transparency by following established reporting standards. For comprehensive guideline details, refer to `references/reporting_guidelines.md`.
 
 **Key Guidelines:**
-- **CONSORT**: Randomized controlled trials
+- **CONSORT 2025**: Randomized controlled trials
 - **STROBE**: Observational studies (cohort, case-control, cross-sectional)
 - **PRISMA**: Systematic reviews and meta-analyses
 - **STARD**: Diagnostic accuracy studies
-- **TRIPOD**: Prediction model studies
+- **TRIPOD+AI**: Prediction model studies
 - **ARRIVE**: Animal research
 - **CARE**: Case reports
 - **SQUIRE**: Quality improvement studies

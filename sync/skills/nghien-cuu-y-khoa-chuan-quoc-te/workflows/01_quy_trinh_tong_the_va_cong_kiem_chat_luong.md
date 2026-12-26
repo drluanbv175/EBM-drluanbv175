@@ -8,73 +8,68 @@ Tạo `BẢN ĐỒ ĐỀ TÀI` và phân loại:
 - Giai đoạn: ý tưởng / protocol / chờ phê duyệt / đang thu thập / đã có dữ liệu / viết bài / nghiệm thu.
 - Sản phẩm cần làm ngay.
 
-## Giai đoạn 1: Concept note
+## G0. Câu hỏi nghiên cứu và khả thi
 
 Đầu ra 1–2 trang:
 1. Vấn đề và ý nghĩa thực hành.
 2. Khoảng trống bằng chứng hoặc vận hành.
-3. Câu hỏi nghiên cứu.
-4. Mục tiêu chính/phụ.
-5. Thiết kế dự kiến và lý do.
-6. Kết cục chính.
-7. Tính khả thi FINER:
-   - Feasible
-   - Interesting
-   - Novel
-   - Ethical
-   - Relevant
-8. Nguy cơ chính và kế hoạch giảm thiểu.
-9. Sản phẩm kỳ vọng.
+3. Câu hỏi nghiên cứu, mục tiêu chính/phụ, kết cục chính.
+4. Thiết kế dự kiến và lý do.
+5. FINER: Feasible, Interesting, Novel, Ethical, Relevant.
+6. Nguy cơ chính, kế hoạch giảm thiểu và sản phẩm kỳ vọng.
 
-## Giai đoạn 2: Design rationale
+## G1. Thiết kế và đề cương lõi
 
-Tạo bảng:
 | Câu hỏi | Thiết kế đề xuất | Vì sao phù hợp | Thiết kế không chọn và lý do | Chuẩn báo cáo | Nguy cơ sai lệch chính |
 |---|---|---|---|---|---|
 
-## Giai đoạn 3: Protocol và hồ sơ đạo đức
+Kèm đề cương lõi có phiên bản, kế hoạch triển khai (nhân lực, tiến độ, kinh phí) và sổ rủi ro.
 
-Không triển khai thu thập thực tế khi chưa xác định phê duyệt/cho phép cần thiết.
+## G2. Đạo đức và đăng ký (cổng cứng)
 
-## Giai đoạn 4: Công cụ và pilot
+- Hồ sơ đạo đức, đồng thuận, bảo vệ dữ liệu, đăng ký nghiên cứu khi áp dụng.
+- Không thu thập dữ liệu thật khi chưa có phê duyệt thật của Hội đồng.
 
-Yêu cầu:
-- Phiếu/CRF/codebook đồng bộ.
+## G3. Cỡ mẫu, biến số và công cụ (không ký, chặn cứng)
+
+- Cỡ mẫu: mỗi giả định có nguồn; effect size có PMID/DOI hoặc MCID.
+- Phiếu/CRF/codebook đồng bộ với mục tiêu và SAP.
 - Pilot đánh giá tính hiểu được, tính khả thi, thời gian, lỗi logic.
-- Nếu là PROM/thang đo: quy trình đo lường phù hợp.
+- PROM/thang đo: đánh giá tính chất đo lường theo COSMIN.
 
-## Giai đoạn 5: Tuyển mẫu và giám sát
+## G4. Kế hoạch phân tích thống kê (cổng cứng)
 
-- Đào tạo điều tra viên.
-- SOP tuyển mẫu.
-- Screening/recruitment log.
-- Protocol deviation log.
-- Báo cáo sự cố và chất lượng dữ liệu.
+- SAP và bảng khung trống chốt trước khi xem dữ liệu.
+- Đổi SAP sau đó phải ghi phiên bản, lý do, thời điểm.
 
-## Giai đoạn 6: Dữ liệu và khóa số
+## G5. Thu thập, làm sạch và khóa dữ liệu (cổng cứng)
 
-- Không sửa bản gốc.
-- Query dữ liệu có nhật ký.
-- Script tái lập.
+- Đào tạo điều tra viên, SOP tuyển mẫu, screening/recruitment log, protocol deviation log.
+- Không sửa bản gốc; query có nhật ký; script tái lập.
 - Khóa dataset trước phân tích chính.
 
-## Giai đoạn 7: Phân tích
+## G6. Phân tích và diễn giải
 
-- Chạy theo SAP.
-- Ghi phân tích ngoài kế hoạch.
-- Kiểm tra giả định và độ nhạy.
+- Chạy theo SAP; ghi rõ phân tích ngoài kế hoạch.
+- Kiểm tra giả định và độ nhạy; tách ý nghĩa thống kê với ý nghĩa lâm sàng.
 
-## Giai đoạn 8: Báo cáo
+## G7. Viết bản thảo
 
-- Chọn checklist đúng.
-- Báo cáo kết quả âm tính hoặc không thuận lợi trung thực.
-- Không che giấu missing, deviation hoặc hạn chế.
+- Chọn checklist đúng thiết kế; kiểm từng trích dẫn.
+- Báo cáo trung thực kết quả âm tính, missing, deviation và hạn chế.
 
-## Giai đoạn 9: Ứng dụng và lưu trữ
+## G8. Bình duyệt độc lập (cổng cứng)
 
-- Kế hoạch chuyển giao kết quả.
-- Lưu trữ hồ sơ/dữ liệu đúng thời hạn và thẩm quyền.
-- Kế hoạch cải tiến hoặc nghiên cứu tiếp theo.
+- Người phản biện không phải chủ nhiệm hay tác giả; giữ nguyên văn nhận xét và bản trả lời.
+
+## G9. Liêm chính tác giả và công bố (cổng cứng)
+
+- Authorship, COI, tài trợ, khai báo AI, quyền truy cập dữ liệu; chọn tạp chí và gói nộp.
+
+## G10. Khóa gói phát hành (cổng cứng)
+
+- Chủ nhiệm rà đúng manifest cuối rồi khóa. Khóa gói không đồng nghĩa đã nộp hay được chấp nhận.
+- Kèm kế hoạch chuyển giao kết quả, lưu trữ hồ sơ/dữ liệu đúng thời hạn và thẩm quyền.
 
 ## Mẫu báo cáo trạng thái cổng
 
