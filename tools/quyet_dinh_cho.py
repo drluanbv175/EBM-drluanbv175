@@ -71,6 +71,8 @@ _RE_MOI_CHI = (
     re.compile(r"^Đề tài (?P<dt>\S+): .*?(?P<ten>bình duyệt độc lập).*phan_bien_doc_lap_api\.py --de-cuong"),
     re.compile(r"^Research Governor · (?P<dt>\S+): 1 việc chờ người có thẩm quyền[^—]* — đầu tiên: \d+ mục phiếu (?P<ten>Hội đồng Khoa học) "),
 )
+# Dòng việc hệ «kế hoạch phân tích ↔ đặc tả phân tích G6 lệch» do governor sinh, chỉ nhận khi đó là việc DUY NHẤT của hệ (cùng lý do trên).
+_RE_LECH_DAC_TA = re.compile(r"^Research Governor · (?P<dt>\S+): hệ còn 1 việc — đầu tiên: lech\w*: SAP ↔ đặc tả phân tích G6\b")
 
 
 
@@ -282,6 +284,30 @@ def hoan_dong_chi_api(de_xuat: list, muc: list[dict], capa_mo: Callable[[str], l
         ra[i] = (3, "🤖", f"{_ten_ngan(ma)}: ⏳ chưa tới lượt chi cho việc đọc lại đề cương ({'; '.join(ten)}) — đề cương còn sắp đổi theo "
                           f"{', '.join(cho)}; chạy MỘT lượt trên bản đã khoá lại, lúc đó hòm việc tự mời",
                  f"python3 tools/quyet_dinh_cho.py ds --de-tai {ma}")
+    return ra
+
+
+def hoan_dong_dac_ta(de_xuat: list, muc: list[dict]) -> list:
+    """Dòng «hệ còn việc: đặc tả phân tích G6 lệch kế hoạch phân tích» của đề tài có quyết định chờ mà đồng ý là mở khâu ≤ G4 ra sửa ⇒ ⏳.
+
+    Kế hoạch phân tích còn sắp đổi thì khớp đặc tả lúc này là sửa một bản bác sĩ đã duyệt theo văn bản sắp cũ. 27/12/2026: C1a có 20 chỗ
+    lệch nằm trong chính gói đang chờ bác sĩ, mà hòm việc ghi «máy chạy được ngay». Không còn gì chờ ⇒ giữ nguyên dòng."""
+    cham: dict[str, list[str]] = {}
+    for m in dang_cho(muc):
+        so = [n for n in map(_so_cong, m.get("cham_khau") or []) if n is not None]
+        if so and min(so) <= 4:
+            cham.setdefault(m["de_tai"], []).append(m["ma"])
+    bi_danh = _nap_ntd().BI_DANH_DE_TAI
+    ra = []
+    for dong in de_xuat:
+        khop = _RE_LECH_DAC_TA.match(str(dong[2])) if dong[1] == "🤖" else None
+        ma = bi_danh.get(khop["dt"], khop["dt"]) if khop else ""
+        if not cham.get(ma):
+            ra.append(dong)
+            continue
+        ra.append((3, "🤖", f"{_ten_ngan(ma)}: ⏳ chưa tới lượt chỉnh đặc tả phân tích G6 theo kế hoạch phân tích — kế hoạch còn sắp đổi theo "
+                            f"{', '.join(cham[ma])}; bác sĩ quyết xong thì sửa một lượt rồi trình duyệt lại đặc tả",
+                   f"python3 tools/quyet_dinh_cho.py ds --de-tai {ma}"))
     return ra
 
 

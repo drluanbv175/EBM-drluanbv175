@@ -26,3 +26,9 @@ cũ của cùng công cụ đều bị bắt.
 
 **Bài học.** Báo cáo nói «ai đang giữ việc» phải đo, không suy từ trạng thái mở hay đóng. Sửa xong nội dung thì cập nhật
 phiếu ngay trong lượt đó, nếu không gói đưa người ký tự mâu thuẫn với lệnh kiểm. Hai chỉ tiêu thì hai dòng, không gộp màu.
+
+**Cùng loại, ở hòm việc của kho gốc.** Một đề tài có quyết định chờ bác sĩ mà đồng ý là sửa kế hoạch phân tích. Trong lúc đó
+hòm việc vẫn ghi «hệ còn việc, máy chạy được ngay» cho việc khớp đặc tả phân tích với kế hoạch ấy. Phiên nào làm theo sẽ sửa
+một đặc tả bác sĩ đã duyệt, theo một văn bản sắp cũ. `tools/quyet_dinh_cho.py::hoan_dong_dac_ta` nay ghi ⏳ kèm đúng quyết
+định đang chờ; còn việc khác của hệ thì giữ nguyên dòng. Phép thử: `tools/test_quyet_dinh_cho_20261226.py`, năm đột biến đều
+bị bắt.
