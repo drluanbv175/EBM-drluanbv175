@@ -167,6 +167,11 @@ VIEC_MAY = [
     ("Cây chính hai repo lạc hậu GitHub (tự kéo tua nhanh)",
      [PY, "tools/tu_keo_repo.py", "--im-khi-on"],
      [PY, "tools/tu_keo_repo.py", "--ap-dung", "--im-khi-on"], False),
+    # Thêm 26/12/2026 — bác sĩ: «Giải quyết cho trọn vẹn và tự động cho tôi». Đứng ở Mac không trả lời được máy Windows đã đồng bộ chưa. Mỗi máy
+    # tự đo và ghi state/may/<Mac|Windows>.json; lượt nền chờ 120 giây cho các việc dưới đây tự sửa xong rồi mới đo. Cloud=False: container mới.
+    ("Máy này chưa ghi trạng thái đồng bộ cho máy kia đọc (ghi ở nền)",
+     [PY, "tools/trang_thai_may.py", "--kiem"],
+     [PY, "tools/trang_thai_may.py", "--phong-nen"], False),
     # Thêm 27/08/2026 — PHẢI đứng TRƯỚC dong_bo_skill: sự cố BH77 tái phát lần 2
     # (OneDrive đồng bộ lại bản «Claude Science» cũ từ máy kia đè lên 2 skill đã
     # Việt hoá) cho thấy nếu đồng bộ chạy TRƯỚC khi nguồn được khôi phục, chính
@@ -242,9 +247,16 @@ VIEC_MAY = [
     ("Chưa dò phiên bản mới của chuẩn báo cáo trong 7 ngày (dò ở nền)",
      [PY, "tools/do_chuan_moi.py", "--kiem-han"],
      [PY, "tools/do_chuan_moi.py", "--phong-nen"], False),
-    ("ZIP skill tài khoản cũ hơn repo — đóng lại để bác sĩ tải đúng bản mới",
+    # Thêm 26/12/2026 — bác sĩ: «Giải quyết cho trọn vẹn và tự động cho tôi». Chín agent mới hơn ở repo y khoa nằm chờ vì chiều về gốc phải
+    # làm tay (BH41). Mở PR gương ở bên cũ hơn, gộp khi CI xanh và nội dung còn trùng byte repo nguồn; làm ở nền, kết quả ở
+    # state/guong-agent-tu-dong.json. Cloud=False: container thiếu gh và repo kia.
+    ("Agent hai repo lệch nhau hoặc PR gương chờ gộp (mở và gộp ở nền)",
+     [PY, "tools/guong_agent_tu_dong.py", "--kiem"],
+     [PY, "tools/guong_agent_tu_dong.py", "--phong-nen"], False),
+    # 26/12/2026: dựng luôn thư mục cho SavePlugin ⇒ phiên có người chỉ còn gọi SavePlugin, bác sĩ bấm đồng ý (chốt của ứng dụng).
+    ("ZIP skill tài khoản cũ hơn repo — đóng lại và dựng sẵn thư mục lưu lên tài khoản",
      [PY, "tools/dong_goi_skill_tai_khoan.py", "--im-khi-on"],
-     [PY, "tools/dong_goi_skill_tai_khoan.py"], False),
+     [PY, "tools/dong_goi_skill_tai_khoan.py", "--thu-muc-luu"], False),
     ("Cờ TẮT của plugin trùng bị app xoá",
      [PY, "tools/kiem_co_tat_plugin_trung.py", "--im-khi-on"],
      [PY, "tools/kiem_co_tat_plugin_trung.py", "--ap-dung"], False),

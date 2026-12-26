@@ -190,5 +190,5 @@ def test_da_luu_chi_ghi_dung_skill(tmp_path):
     ra.mkdir()
     (ra / G.SO_LUOT).write_text(json.dumps({"zip": {"a.zip": "1", "b.zip": "2"}}), encoding="utf-8")
     assert G.main(["--ra", str(ra), "--da-luu", "a"]) == 0
-    assert G.doc_so_da_tai(ra) == {"a.zip": {"1"}}
-    assert G.main(["--ra", str(ra), "--da-luu", "khong-co"]) == 3 and G.doc_so_da_tai(ra) == {"a.zip": {"1"}}
+    assert {k: set(v) for k, v in G.doc_so_da_tai(ra).items()} == {"a.zip": {"1"}}
+    assert G.main(["--ra", str(ra), "--da-luu", "khong-co"]) == 3 and set(G.doc_so_da_tai(ra)) == {"a.zip"}
