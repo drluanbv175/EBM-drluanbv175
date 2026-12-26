@@ -29,6 +29,12 @@ TKR = _load(_TOOLS / "tu_keo_repo.py", "tu_keo_repo_ho_so_roi_kho_20261223")
 HO_SO = {"exports/de-tai-a/meta.json": '{"v": 1}\n', "exports/de-tai-a/sau/bảng số.csv": "a,b\n1,2\n",
          "exports/de-tai-a/sap.md": "kế hoạch\n"}
 O_LAI = {"exports/de-tai-b/meta.json": '{"b": 1}\n', "exports/de-tai-b/cu.csv": "cũ\n"}
+GOI = {"audit/GOI KÝ_1.md": "gói\n", "audit/goi-2/a.py": "a = 1\n", "audit/goi-2/sau/b [1].md": "b\n",
+       "audit/goi-3/c.md": "c\n"}
+KHAC = {"audit/goi-3x.md": "tên gần giống\n", "audit/cu.md": "bỏ hẳn\n", "nhat_ky.log": "một\n",
+        "audit/phu_dinh.md": "lấy lại\n", "audit/thut.md": "thụt đầu dòng\n"}
+NEU_TEN = "/audit/GOI KÝ_1.md\n/audit/goi-2/  \n/audit/goi-3\n"
+KHONG_NEU = "*.log\n/nhat_*\n#audit/cu.md\n!audit/phu_dinh.md\n /audit/thut.md\n"
 
 
 def _g(cwd: Path, *args: str) -> str:
@@ -59,7 +65,8 @@ def kho(tmp_path_factory: pytest.TempPathFactory):
     _g(origin, "symbolic-ref", "HEAD", "refs/heads/master")
     _g(tmp, "clone", "-q", "-c", "core.autocrlf=false", str(origin), str(a))
     _g(a, "checkout", "-q", "-B", "master")
-    for ten, nd in {"x.txt": "1\n", ".gitignore": "/exports/\n", "exports/ghi_chu.md": "lẻ\n", **HO_SO, **O_LAI}.items():
+    for ten, nd in {"x.txt": "1\n", ".gitignore": "/exports/\n", "exports/ghi_chu.md": "lẻ\n", **HO_SO, **O_LAI, **GOI,
+                    **KHAC}.items():
         _ghi(a, ten, nd)
     _g(a, "add", "-A", "-f")
     _g(a, "commit", "-q", "-m", "c1")
@@ -151,6 +158,54 @@ def test_de_tai_con_trong_kho_thi_tep_bi_xoa_van_xoa(kho):
     assert _chay(a) == 0
     assert not (a / "exports/de-tai-b/cu.csv").exists() and not (a / "exports/ghi_chu.md").exists()
     assert _doc(a, "exports/de-tai-b/meta.json") == O_LAI["exports/de-tai-b/meta.json"]
+
+
+def _thoi_theo_doi(b: Path, tep: dict[str, str], dong: str) -> None:
+    _g(b, "rm", "-q", "--cached", *tep)
+    _ghi(b, ".gitignore", "/exports/\n" + dong)
+    _g(b, "add", ".gitignore")
+    _g(b, "commit", "-q", "-m", "thôi theo dõi")
+    _g(b, "push", "-q", "origin", "master")
+
+
+def test_tep_gitignore_neu_dich_danh_o_lai_tep_khac_van_xoa(kho, capsys):
+    """26/12/2026: gói trình bác sĩ chép chữ của hồ sơ thôi theo dõi ở kho công khai, tệp trên đĩa phải còn nguyên."""
+    a, b = kho
+    _ghi(a, "audit/goi-2/a.py", "a = 2  # đang sửa\n")
+    _thoi_theo_doi(b, {**GOI, **KHAC}, NEU_TEN + KHONG_NEU)
+    assert _chay(a) == 0
+    for ten, nd in {**GOI, "audit/goi-2/a.py": "a = 2  # đang sửa\n"}.items():
+        assert _doc(a, ten) == nd, ten
+    assert [x for x in KHAC if (a / x).exists()] == [], "không được nêu đích danh thì git xoá như thường"
+    assert _g(a, "ls-files", "audit") == "" and _g(a, "status", "--porcelain") == ""
+    ra = capsys.readouterr().out
+    assert "4/4 tệp hồ sơ GIỮ NGUYÊN trên đĩa" in ra and "audit/goi-2/a.py" in ra and "🔴" not in ra
+
+
+def test_exports_van_theo_luat_ca_de_tai_du_gitignore_neu_ten(kho):
+    a, b = kho
+    _thoi_theo_doi(b, {"exports/de-tai-b/cu.csv": ""}, "/exports/de-tai-b/cu.csv\n")
+    assert _chay(a) == 0
+    assert not (a / "exports/de-tai-b/cu.csv").exists(), "đề tài còn trong kho: tệp cũ không nằm lại làm số liệu cũ"
+
+
+def test_ban_moi_khong_co_gitignore_thi_xoa_nhu_thuong(kho):
+    a, b = kho
+    _g(b, "rm", "-q", ".gitignore", *GOI)
+    _g(b, "commit", "-q", "-m", "bỏ hẳn")
+    _g(b, "push", "-q", "origin", "master")
+    assert _chay(a) == 0 and not [x for x in GOI if (a / x).exists()]
+
+
+@pytest.mark.parametrize("lenh", [("diff", "--name-only"), ("ls-tree", "-z"), ("show",)])
+def test_khong_do_duoc_tep_thoi_theo_doi_thi_khong_keo(kho, monkeypatch, capsys, lenh):
+    a, b = kho
+    _thoi_theo_doi(b, GOI, NEU_TEN)
+    head, that = _g(a, "rev-parse", "HEAD"), TKR._git
+    monkeypatch.setattr(TKR, "_git",
+                        lambda cay, *a_, **k: (99, "") if a_[:len(lenh)] == lenh else that(cay, *a_, **k))
+    assert _chay(a) == 1 and _g(a, "rev-parse", "HEAD") == head
+    assert not [x for x in GOI if not (a / x).is_file()] and "không đo được" in capsys.readouterr().out
 
 
 def test_khong_do_duoc_thi_khong_keo(kho, monkeypatch, capsys):
