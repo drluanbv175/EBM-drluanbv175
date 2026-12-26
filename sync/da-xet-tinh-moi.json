@@ -65,6 +65,288 @@
     "ngay": "2026-12-26",
     "ket_luan": "phân tích biểu hiện gen của một thử nghiệm pha 2 để tìm nhóm đáp ứng baricitinib; chưa dùng được khi khám"
    }
+  },
+  "RA_EULAR2024": {
+   "43235234": {
+    "ngay": "2026-12-26",
+    "ket_luan": "tổng quan 16 nghiên cứu, 1.139 người viêm khớp dạng thấp: tofacitinib làm thay đổi dấu ấn chu chuyển xương, nhưng chưa đủ số liệu về mật độ xương và gãy xương, độ chắc chắn thấp đến rất thấp; chưa đổi câu trả lời"
+   },
+   "43235940": {
+    "ngay": "2026-12-26",
+    "ket_luan": "nói về hội chứng Sjögren, không phải viêm khớp dạng thấp: huyết khối tĩnh mạch gặp nhiều hơn (RR 2,14; 1,64–2,79); không áp cho câu hỏi này"
+   },
+   "43054885": {
+    "ngay": "2026-12-26",
+    "ket_luan": "một thuốc tương tự sinh học của adalimumab cho đáp ứng ở tuần 24 không kém thuốc gốc ở 201 người Ấn Độ (99,2% so với 100%); nhiều tác giả thuộc hãng sản xuất; không đổi thứ tự chọn thuốc"
+   },
+   "43171010": {
+    "ngay": "2026-12-26",
+    "ket_luan": "thử nghiệm 80 người, 12 tuần: chế độ ăn MIND kèm bánh vừng không đổi biểu hiện gen viêm; bản tóm tắt không nêu kết quả trên người bệnh; không đổi câu trả lời"
+   }
+  },
+  "ViemKhopDangThap": {
+   "43235234": {
+    "ngay": "2026-12-26",
+    "ket_luan": "tổng quan 16 nghiên cứu, 1.139 người viêm khớp dạng thấp: tofacitinib làm thay đổi dấu ấn chu chuyển xương, nhưng chưa đủ số liệu về mật độ xương và gãy xương, độ chắc chắn thấp đến rất thấp; chưa đổi câu trả lời"
+   },
+   "43235940": {
+    "ngay": "2026-12-26",
+    "ket_luan": "nói về hội chứng Sjögren, không phải viêm khớp dạng thấp: huyết khối tĩnh mạch gặp nhiều hơn (RR 2,14; 1,64–2,79); không áp cho câu hỏi này"
+   },
+   "43054885": {
+    "ngay": "2026-12-26",
+    "ket_luan": "một thuốc tương tự sinh học của adalimumab cho đáp ứng ở tuần 24 không kém thuốc gốc ở 201 người Ấn Độ (99,2% so với 100%); nhiều tác giả thuộc hãng sản xuất; không đổi thứ tự chọn thuốc"
+   },
+   "43171010": {
+    "ngay": "2026-12-26",
+    "ket_luan": "thử nghiệm 80 người, 12 tuần: chế độ ăn MIND kèm bánh vừng không đổi biểu hiện gen viêm; bản tóm tắt không nêu kết quả trên người bệnh; không đổi câu trả lời"
+   }
+  },
+  "VKDT_TongHop": {
+   "43235234": {
+    "ngay": "2026-12-26",
+    "ket_luan": "tổng quan 16 nghiên cứu, 1.139 người viêm khớp dạng thấp: tofacitinib làm thay đổi dấu ấn chu chuyển xương, nhưng chưa đủ số liệu về mật độ xương và gãy xương, độ chắc chắn thấp đến rất thấp; chưa đổi câu trả lời"
+   },
+   "43235940": {
+    "ngay": "2026-12-26",
+    "ket_luan": "nói về hội chứng Sjögren, không phải viêm khớp dạng thấp: huyết khối tĩnh mạch gặp nhiều hơn (RR 2,14; 1,64–2,79); không áp cho câu hỏi này"
+   },
+   "43054885": {
+    "ngay": "2026-12-26",
+    "ket_luan": "một thuốc tương tự sinh học của adalimumab cho đáp ứng ở tuần 24 không kém thuốc gốc ở 201 người Ấn Độ (99,2% so với 100%); nhiều tác giả thuộc hãng sản xuất; không đổi thứ tự chọn thuốc"
+   },
+   "43171010": {
+    "ngay": "2026-12-26",
+    "ket_luan": "thử nghiệm 80 người, 12 tuần: chế độ ăn MIND kèm bánh vừng không đổi biểu hiện gen viêm; bản tóm tắt không nêu kết quả trên người bệnh; không đổi câu trả lời"
+   }
+  },
+  "ThoaiHoaKhop_NgoaiTru": {
+   "43051256": {
+    "ngay": "2026-12-26",
+    "ket_luan": "tổng quan Cochrane về nghệ ở thoái hoá khớp gối: so với giả dược, có thể ít hoặc không giảm đau và không cải thiện chức năng, theo dõi dài nhất 3 tháng, tác dụng phụ chưa rõ. Không đổi câu trả lời; hồ sơ chưa có mục về nghệ, nên bổ sung vì người bệnh hay hỏi"
+   },
+   "43225144": {
+    "ngay": "2026-12-26",
+    "ket_luan": "nghiên cứu trên động vật (METTL3), chưa áp dụng cho người bệnh"
+   },
+   "43046064": {
+    "ngay": "2026-12-26",
+    "ket_luan": "tổng quan về phần mềm đọc cộng hưởng từ khớp gối bằng học sâu, chưa chứng minh ích lợi cho người bệnh; không đổi câu trả lời"
+   },
+   "42902285": {
+    "ngay": "2026-12-26",
+    "ket_luan": "fasinumab giảm đau ở tuần 16 nhưng chưa chắc đạt mức người bệnh nhận thấy, và có thể tăng phá huỷ khớp, thay khớp (6 thử nghiệm, 9.429 người); không có lý do đưa vào lựa chọn điều trị"
+   },
+   "43014013": {
+    "ngay": "2026-12-26",
+    "ket_luan": "thoái hoá khớp háng: tập khối lượng lớn hơn đi kèm đỡ đau và chức năng tốt hơn chút ít (144 người, phân tích thăm dò); cùng chiều với khuyến cáo tập đang có"
+   },
+   "42929654": {
+    "ngay": "2026-12-26",
+    "ket_luan": "so hai cách tổ chức tiêm huyết tương giàu tiểu cầu với nhau, không có nhóm giả dược; chính tác giả ghi không chứng minh được hiệu quả của thuốc tiêm. Khuyến cáo không dùng giữ nguyên"
+   },
+   "42442456": {
+    "ngay": "2026-12-26",
+    "ket_luan": "người bệnh tự khai đeo nẹp gối nhiều hơn thực tế (83% so với khoảng 60% theo cảm biến ở tuần 12); nhắc hỏi kỹ việc đeo nẹp, không đổi câu trả lời"
+   },
+   "42413648": {
+    "ngay": "2026-12-26",
+    "ket_luan": "dấu ấn trong máu đi kèm đáp ứng methotrexat ở thoái hoá khớp gối, phân tích thăm dò 87 người; chưa dùng để chọn người điều trị"
+   },
+   "42373005": {
+    "ngay": "2026-12-26",
+    "ket_luan": "tập có điện thoại hỗ trợ không hơn chăm sóc thường quy sau 12 tháng về đau và chức năng (330 người); khuyến cáo tập giữ nguyên, chưa có lý do ưu tiên hình thức này"
+   }
+  },
+  "Gout_NgoaiTru": {
+   "43085720": {
+    "ngay": "2026-12-26",
+    "ket_luan": "mới là bản mô tả thiết kế thử nghiệm ăn chay và quả amla ở người tăng acid uric, chưa có kết quả"
+   },
+   "43080249": {
+    "ngay": "2026-12-26",
+    "ket_luan": "giáo dục hành vi nhiều bước giúp thêm 18,7 điểm % người tăng acid uric đạt đích sau 6 tháng (150 người, một trung tâm), không đo cơn gút; cùng chiều với mục chăm sóc do điều dưỡng dẫn dắt, không đổi câu trả lời"
+   }
+  },
+  "ViemCotSongTheTruc_SpA": {
+   "43098591": {
+    "ngay": "2026-12-26",
+    "ket_luan": "gần một nửa (48,5%) người viêm cột sống thể trục có dấu hiệu nhạy cảm đau trung ương, kèm triệu chứng nặng hơn; độ chắc chắn thấp đến rất thấp. Ủng hộ việc nghĩ lại chẩn đoán, gồm đau xơ cơ, trước khi đổi thuốc; không đổi câu trả lời"
+   },
+   "43054106": {
+    "ngay": "2026-12-26",
+    "ket_luan": "golimumab hơn giả dược rõ (ASAS40: RR 3,25; 1,89–5,59; 4 thử nghiệm, 834 người), biến cố nặng quá ít để kết luận về an toàn; củng cố khuyến cáo thuốc ức chế TNF đang có"
+   },
+   "42935224": {
+    "ngay": "2026-12-26",
+    "ket_luan": "khoảng 13,8% người viêm khớp vảy nến có đái tháo đường, ở châu Á 16,8–18,3%; là số liệu tần suất, không đổi cách điều trị viêm cột sống. Hồ sơ chưa có mục tầm soát đái tháo đường cho nhóm vảy nến, có thể bổ sung"
+   },
+   "42920485": {
+    "ngay": "2026-12-26",
+    "ket_luan": "vận động ở người vảy nến và viêm khớp vảy nến: chứng cứ rất thấp, chưa đủ kết luận; không trái với khuyến cáo tập đang có"
+   },
+   "42605056": {
+    "ngay": "2026-12-26",
+    "ket_luan": "phân tích hậu kiểm bimekizumab: nam đáp ứng sớm hơn, cả hai giới đều cải thiện tới tuần 52; không đổi cách chọn thuốc"
+   },
+   "41878957": {
+    "ngay": "2026-12-26",
+    "ket_luan": "phối hợp guselkumab và golimumab không đạt kết cục chính (29% so với 22%; P = 0,557; 91 người, pha 2a); không có lý do phối hợp hai thuốc sinh học"
+   }
+  },
+  "HoiChungDauVungPhucHop_CRPS": {
+   "41320967": {
+    "ngay": "2026-12-26",
+    "ket_luan": "sau gãy đầu dưới xương quay, nẹp chức năng và bó bột có tỷ lệ hội chứng đau vùng phức hợp tương tự (6 thử nghiệm, 697 người); chọn nẹp hay bột chưa cho thấy phòng được hội chứng này, không đổi câu trả lời"
+   }
+  },
+  "DauCanCo_MyofascialPain_NgoaiTru": {
+   "43224359": {
+    "ngay": "2026-12-26",
+    "ket_luan": "tổng quan của 75 tổng quan về châm kim khô: 76% có nguy cơ sai lệch cao, chưa kết luận được hiệu quả giảm đau; cùng chiều với mức dè dặt đang ghi"
+   },
+   "42603654": {
+    "ngay": "2026-12-26",
+    "ket_luan": "châm kim khô cho co cứng cơ sau đột quỵ, không phải đau cân cơ; không áp cho câu hỏi này"
+   }
+  },
+  "RA_Than": {
+   "43235234": {
+    "ngay": "2026-12-26",
+    "ket_luan": "tổng quan 16 nghiên cứu, 1.139 người viêm khớp dạng thấp: tofacitinib làm thay đổi dấu ấn chu chuyển xương, nhưng chưa đủ số liệu về mật độ xương và gãy xương, độ chắc chắn thấp đến rất thấp; chưa đổi câu trả lời"
+   },
+   "43235940": {
+    "ngay": "2026-12-26",
+    "ket_luan": "nói về hội chứng Sjögren, không phải viêm khớp dạng thấp: huyết khối tĩnh mạch gặp nhiều hơn (RR 2,14; 1,64–2,79); không áp cho câu hỏi này"
+   },
+   "43054885": {
+    "ngay": "2026-12-26",
+    "ket_luan": "một thuốc tương tự sinh học của adalimumab cho đáp ứng ở tuần 24 không kém thuốc gốc ở 201 người Ấn Độ (99,2% so với 100%); nhiều tác giả thuộc hãng sản xuất; không đổi thứ tự chọn thuốc"
+   },
+   "43171010": {
+    "ngay": "2026-12-26",
+    "ket_luan": "thử nghiệm 80 người, 12 tuần: chế độ ăn MIND kèm bánh vừng không đổi biểu hiện gen viêm; bản tóm tắt không nêu kết quả trên người bệnh; không đổi câu trả lời"
+   }
+  },
+  "RA_TimMachChuyenHoaNoiTiet": {
+   "43235234": {
+    "ngay": "2026-12-26",
+    "ket_luan": "tổng quan 16 nghiên cứu, 1.139 người viêm khớp dạng thấp: tofacitinib làm thay đổi dấu ấn chu chuyển xương, nhưng chưa đủ số liệu về mật độ xương và gãy xương, độ chắc chắn thấp đến rất thấp; chưa đổi câu trả lời"
+   },
+   "43235940": {
+    "ngay": "2026-12-26",
+    "ket_luan": "nói về hội chứng Sjögren, không phải viêm khớp dạng thấp: huyết khối tĩnh mạch gặp nhiều hơn (RR 2,14; 1,64–2,79); không áp cho câu hỏi này"
+   },
+   "43054885": {
+    "ngay": "2026-12-26",
+    "ket_luan": "một thuốc tương tự sinh học của adalimumab cho đáp ứng ở tuần 24 không kém thuốc gốc ở 201 người Ấn Độ (99,2% so với 100%); nhiều tác giả thuộc hãng sản xuất; không đổi thứ tự chọn thuốc"
+   },
+   "43171010": {
+    "ngay": "2026-12-26",
+    "ket_luan": "thử nghiệm 80 người, 12 tuần: chế độ ăn MIND kèm bánh vừng không đổi biểu hiện gen viêm; bản tóm tắt không nêu kết quả trên người bệnh; không đổi câu trả lời"
+   }
+  },
+  "RA_TimMach": {
+   "43235234": {
+    "ngay": "2026-12-26",
+    "ket_luan": "tổng quan 16 nghiên cứu, 1.139 người viêm khớp dạng thấp: tofacitinib làm thay đổi dấu ấn chu chuyển xương, nhưng chưa đủ số liệu về mật độ xương và gãy xương, độ chắc chắn thấp đến rất thấp; chưa đổi câu trả lời"
+   },
+   "43235940": {
+    "ngay": "2026-12-26",
+    "ket_luan": "nói về hội chứng Sjögren, không phải viêm khớp dạng thấp: huyết khối tĩnh mạch gặp nhiều hơn (RR 2,14; 1,64–2,79); không áp cho câu hỏi này"
+   },
+   "43054885": {
+    "ngay": "2026-12-26",
+    "ket_luan": "một thuốc tương tự sinh học của adalimumab cho đáp ứng ở tuần 24 không kém thuốc gốc ở 201 người Ấn Độ (99,2% so với 100%); nhiều tác giả thuộc hãng sản xuất; không đổi thứ tự chọn thuốc"
+   },
+   "43171010": {
+    "ngay": "2026-12-26",
+    "ket_luan": "thử nghiệm 80 người, 12 tuần: chế độ ăn MIND kèm bánh vừng không đổi biểu hiện gen viêm; bản tóm tắt không nêu kết quả trên người bệnh; không đổi câu trả lời"
+   }
+  },
+  "VKDT_TamThanKinh": {
+   "43235234": {
+    "ngay": "2026-12-26",
+    "ket_luan": "tổng quan 16 nghiên cứu, 1.139 người viêm khớp dạng thấp: tofacitinib làm thay đổi dấu ấn chu chuyển xương, nhưng chưa đủ số liệu về mật độ xương và gãy xương, độ chắc chắn thấp đến rất thấp; chưa đổi câu trả lời"
+   },
+   "43235940": {
+    "ngay": "2026-12-26",
+    "ket_luan": "nói về hội chứng Sjögren, không phải viêm khớp dạng thấp: huyết khối tĩnh mạch gặp nhiều hơn (RR 2,14; 1,64–2,79); không áp cho câu hỏi này"
+   },
+   "43054885": {
+    "ngay": "2026-12-26",
+    "ket_luan": "một thuốc tương tự sinh học của adalimumab cho đáp ứng ở tuần 24 không kém thuốc gốc ở 201 người Ấn Độ (99,2% so với 100%); nhiều tác giả thuộc hãng sản xuất; không đổi thứ tự chọn thuốc"
+   },
+   "43171010": {
+    "ngay": "2026-12-26",
+    "ket_luan": "thử nghiệm 80 người, 12 tuần: chế độ ăn MIND kèm bánh vừng không đổi biểu hiện gen viêm; bản tóm tắt không nêu kết quả trên người bệnh; không đổi câu trả lời"
+   }
+  },
+  "TienLuongGout": {
+   "43085720": {
+    "ngay": "2026-12-26",
+    "ket_luan": "mới là bản mô tả thiết kế thử nghiệm ăn chay và quả amla ở người tăng acid uric, chưa có kết quả"
+   },
+   "43080249": {
+    "ngay": "2026-12-26",
+    "ket_luan": "giáo dục hành vi nhiều bước giúp thêm 18,7 điểm % người tăng acid uric đạt đích sau 6 tháng (150 người, một trung tâm), không đo cơn gút; cùng chiều với mục chăm sóc do điều dưỡng dẫn dắt, không đổi câu trả lời"
+   }
+  },
+  "TienLuongViemKhopDangThap": {
+   "43235234": {
+    "ngay": "2026-12-26",
+    "ket_luan": "tổng quan 16 nghiên cứu, 1.139 người viêm khớp dạng thấp: tofacitinib làm thay đổi dấu ấn chu chuyển xương, nhưng chưa đủ số liệu về mật độ xương và gãy xương, độ chắc chắn thấp đến rất thấp; chưa đổi câu trả lời"
+   },
+   "43235940": {
+    "ngay": "2026-12-26",
+    "ket_luan": "nói về hội chứng Sjögren, không phải viêm khớp dạng thấp: huyết khối tĩnh mạch gặp nhiều hơn (RR 2,14; 1,64–2,79); không áp cho câu hỏi này"
+   },
+   "43054885": {
+    "ngay": "2026-12-26",
+    "ket_luan": "một thuốc tương tự sinh học của adalimumab cho đáp ứng ở tuần 24 không kém thuốc gốc ở 201 người Ấn Độ (99,2% so với 100%); nhiều tác giả thuộc hãng sản xuất; không đổi thứ tự chọn thuốc"
+   },
+   "43171010": {
+    "ngay": "2026-12-26",
+    "ket_luan": "thử nghiệm 80 người, 12 tuần: chế độ ăn MIND kèm bánh vừng không đổi biểu hiện gen viêm; bản tóm tắt không nêu kết quả trên người bệnh; không đổi câu trả lời"
+   }
+  },
+  "TienLuongViemMach": {
+   "42625065": {
+    "ngay": "2026-12-26",
+    "ket_luan": "hướng dẫn châu Âu về viêm mạch IgA người lớn, 14 khuyến cáo: tiên lượng gần do biến chứng tiêu hoá, tiên lượng xa do tổn thương thận. Đã có mục riêng trong hồ sơ viêm mạch lớn và ANCA; câu trả lời ở đây chỉ nói về ba bệnh khác nên không đổi"
+   },
+   "42107587": {
+    "ngay": "2026-12-26",
+    "ket_luan": "khuyến cáo Pháp: siêu âm Doppler là hình ảnh đầu tiên khi nghi viêm động mạch tế bào khổng lồ, không chụp thường quy để theo dõi. Đã trích ở hồ sơ hình ảnh cơ xương khớp; không đổi câu trả lời về tiên lượng"
+   },
+   "43071166": {
+    "ngay": "2026-12-26",
+    "ket_luan": "viêm mạch do thuốc kháng giáp propylthiouracil: phần lớn tiến triển tốt sau khi ngừng thuốc sớm (ca bệnh kèm tổng quan các ca đã báo cáo); nhắc hỏi thuốc đang dùng, không đổi câu trả lời"
+   },
+   "42963807": {
+    "ngay": "2026-12-26",
+    "ket_luan": "bệnh Behçet: gần một nửa người bệnh có trầm cảm hoặc lo âu, số liệu rất không đồng nhất; bệnh này nằm ngoài câu hỏi"
+   },
+   "42954231": {
+    "ngay": "2026-12-26",
+    "ket_luan": "bệnh Behçet: siêu âm tim đánh dấu mô chưa cho thấy giảm chức năng thất trái rõ so với người khoẻ; nằm ngoài câu hỏi"
+   },
+   "42888447": {
+    "ngay": "2026-12-26",
+    "ket_luan": "hệ vi khuẩn ruột ở người viêm mạch khác người khoẻ, 12 nghiên cứu mô tả; chưa dùng được trong điều trị hay tiên lượng"
+   },
+   "42911562": {
+    "ngay": "2026-12-26",
+    "ket_luan": "thử nghiệm 98 người viêm mạch có tăng bạch cầu ái toan (EGPA): duy trì bằng rituximab không hơn azathioprin về thời gian lui bệnh, nhiễm khuẩn nặng nhiều hơn (46,9% so với 24,5%). Đã có mục riêng trong hồ sơ viêm mạch lớn và ANCA; không đổi câu trả lời ở đây"
+   },
+   "42772989": {
+    "ngay": "2026-12-26",
+    "ket_luan": "mô hình ước tính nguy cơ tái phát trong 2 năm ở viêm mạch ANCA (649 người, độ phân biệt 0,709), chưa kiểm định ở nơi khác nên chưa dùng để quyết định"
+   },
+   "41940456": {
+    "ngay": "2026-12-26",
+    "ket_luan": "viêm động mạch tế bào khổng lồ: PET có thể còn dương tính khi lâm sàng đã lui bệnh (70% ở tuần 52) và không dự báo cơn tái phát; không dựa riêng vào PET để đổi thuốc, không đổi câu trả lời"
+   }
   }
  },
  "van_ban": {
@@ -82,6 +364,11 @@
    "ngay": "2026-12-26",
    "thay": "khong_thay",
    "ket_luan": "không thấy văn bản thay thế; hai trang tra cứu pháp luật (luatminhkhue.vn, qlcl.net) ghi còn hiệu lực, trang của Bộ Y tế chưa đối chiếu được"
+  },
+  "34187784": {
+   "ngay": "2026-12-26",
+   "thay": "khong_thay",
+   "ket_luan": "tra PubMed không thấy nhóm Hà Lan ra bản thay thế. Có hướng dẫn vật lý trị liệu Hoa Kỳ mới hơn cho đau gân gót đoạn giữa (2024, PMID 39611662), chưa đọc toàn văn, nên đọc để bổ sung"
   }
  }
 }
