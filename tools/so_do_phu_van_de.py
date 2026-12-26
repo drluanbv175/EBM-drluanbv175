@@ -256,13 +256,17 @@ def ap_dung_theo_bang(anh: dict | None, do_duoc: bool) -> dict[str, list[dict]] 
     return ra
 
 
-def nguon_cua(X, items: list) -> list[dict]:
+def nguon_cua(X, items: list, gop_doi: dict | None = None) -> list[dict]:
+    """`gop_doi` = {DOI: PMID} trong manifest vault: mục chỉ ghi DOI mà bài đó có PMID thì ảnh chụp ba nơi giữ khoá PMID, nên phải so bằng PMID
+    (26/12/2026: hai hướng dẫn KDIGO có đủ trong EndNote vẫn bị báo thiếu vì so bằng khoá DOI)."""
+    gop = {str(k).lower(): str(v) for k, v in (gop_doi or {}).items()}
     ra = []
     for it in items:
         q = str((it or {}).get("decision") or "").strip().lower() if isinstance(it, dict) else ""
         if q not in ("apply", "consider"):
             continue
         pmid, doi = X.dinh_danh_muc(it)
+        pmid = pmid or gop.get(str(doi or "").lower(), "")
         if pmid or doi:
             ra.append({"khoa": ("pmid:" + pmid) if pmid else ("doi:" + doi), "dinh_danh": [x for x in (pmid, doi) if x], "decision": q})
     return ra
@@ -482,7 +486,7 @@ def lap_so(goc: Path, bay_gio: dt.datetime, anh: dict | None) -> dict | None:
                        "hoi": str((data.get("meta") or {}).get("question") or (data.get("meta") or {}).get("title") or lat)[:200],
                        "truc": {"giam_sat": gs, "quet": truc_quet(gs, dat_luc, CN.CUA_SO_UNG_VIEN_NGAY),
                                 "obsidian": truc_obsidian(tep.name, sha, manifest),
-                                "endnote": truc_endnote(nguon_cua(X, data["items"]), co, bo_qua, ly_do_en),
+                                "endnote": truc_endnote(nguon_cua(X, data["items"], (manifest or {}).get("gop_doi")), co, bo_qua, ly_do_en),
                                 "toan_van": truc_toan_van(None if theo_bang is None else theo_bang.get(tep.name, []), ly_do_en),
                                 "ban_viet": truc_ban_viet(None if theo_bang is None else theo_bang.get(tep.name, []), ly_do_en),
                                 "chuan": truc_chuan(tep.name, sha, sha_cong, manifest, tb), "phai_sinh": ps,

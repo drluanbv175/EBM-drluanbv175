@@ -71,6 +71,20 @@ def test_endnote_khong_dem_bai_bac_si_da_loai_va_uu_tien_ap_dung():
     assert SD.truc_endnote(nguon, None, set(), "giao dịch treo") == {"tt": "khong_do", "ly_do": "giao dịch treo"}
 
 
+def test_muc_chi_ghi_doi_so_bang_pmid_khi_vault_da_gop():
+    """26/12/2026: mục chỉ ghi DOI của hai hướng dẫn KDIGO bị báo thiếu dù EndNote có đủ, vì ảnh chụp ba nơi giữ khoá PMID."""
+    class X:
+        @staticmethod
+        def dinh_danh_muc(it):
+            return it.get("pmid", ""), it.get("doi", "")
+    muc = [{"doi": "10.1016/J.kint.1", "decision": "apply"}, {"doi": "10.1/khac", "decision": "consider"}]
+    nguon = SD.nguon_cua(X, muc, {"10.1016/j.kint.1": "36272764"})
+    assert [n["khoa"] for n in nguon] == ["pmid:36272764", "doi:10.1/khac"]
+    t = SD.truc_endnote(nguon, {"pmid:36272764"}, set())
+    assert t["thieu_ap_dung"] == [] and t["thieu_can_nhac"] == ["doi:10.1/khac"], "DOI chưa gộp vẫn phải bị báo thiếu"
+    assert SD.nguon_cua(X, muc[:1])[0]["khoa"] == "doi:10.1016/J.kint.1"
+
+
 def test_ap_dung_phai_co_pdf_va_ban_tieng_viet():
     """Bác sĩ 24/12/2026: chứng cứ áp dụng, tin cậy cao nhất, phải có toàn văn PDF và bản tiếng Việt, luôn đồng bộ."""
     du = {"id": "PMID 1", "dat_sao": True, "toan_van": True, "tom_tat_pdf": ["a.pdf"], "chu_de": ["A.html", "B.html"]}
