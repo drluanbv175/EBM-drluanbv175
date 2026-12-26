@@ -11,6 +11,6 @@
 - Thử nghiệm: xếp kết quả vừa đăng, pha 3/4, nghiên cứu can thiệp lên trước, vì mốc cập nhật phần lớn là sửa hành chính.
 - Lượt tuần nhìn từ lần quét trước (tối thiểu 14 ngày) thay vì 90 ngày.
 
-**Đo.** Cùng 47 chủ đề, 90 ngày. Trước: 0 chủ đề có thử nghiệm (16 lỗi), 0 có bản tiền in. Sau, chỉ sửa mã: 19 và 5, không lỗi. Khai thêm `truy_van_lan_phu` cho các chủ đề gồm nhiều bệnh, đo cả 183 chủ đề có câu tìm: 180 có thử nghiệm, 133 có bản tiền in, không lỗi. Năm chủ đề còn lại theo dõi một tổ chức (Cochrane, NICE, USPSTF, WHO, cảnh báo thuốc) nên làn phụ không áp dụng.
+**Đo.** Cùng 47 chủ đề, 90 ngày. Trước: 0 chủ đề có thử nghiệm (16 lỗi), 0 có bản tiền in. Sau, chỉ sửa mã: 19 và 5, không lỗi. Khai thêm `truy_van_lan_phu` cho các chủ đề gồm nhiều bệnh, đo cả 183 chủ đề có câu tìm: 182 có thử nghiệm, 134 có bản tiền in, không lỗi. Năm chủ đề còn lại theo dõi một tổ chức (Cochrane, NICE, USPSTF, WHO, cảnh báo thuốc) nên làn phụ không áp dụng.
 
 **Bài học.** Một làn trả 0 ở gần như mọi chủ đề là dấu hiệu làn hỏng, không phải dấu hiệu yên ắng. Vá một chỗ gọi nguồn ngoài thì soi luôn mọi chỗ gọi cạnh nó.
