@@ -35,7 +35,15 @@ LÀM GÌ (chỉ ĐỌC sync/skills/ và bộ skill tài khoản; chỉ GHI vào 
      đóng gói hiện tại vào `.bac-si-da-tai.json` (nối thêm, kèm lời và lúc ghi). Skill «không đo được» mà ZIP cùng nội dung nằm
      trong sổ đó ⇒ «bac_si_da_tai» (vẫn đóng gói để sổ lượt giữ dấu, không nhắc). Repo đổi nội dung ⇒ ZIP khác ⇒ lại «cập nhật».
 
-KHÔNG tự tải lên — thao tác trên tài khoản là của bác sĩ. Skill trong `CHI_CLAUDE_CODE` không đóng gói mặc định (nêu lý do; muốn
+  8. LƯU THẲNG LÊN TÀI KHOẢN (26/12/2026 — bác sĩ: «Sao không tự động giúp tôi», «Tải lên và phải hoàn thiện những vấn đề tự động
+     vào hệ thống»): skill tài khoản là plugin riêng mang ĐÚNG tên skill, nên công cụ SavePlugin của Claude Code thay đúng bản cũ (đo:
+     giữ nguyên mã plugin và mã skill). `--thu-muc-luu` dựng thư mục plugin cho skill cần cập nhật ở ~/.ebm-skill-tai-khoan (ngoài
+     repo: SavePlugin bỏ qua tệp git bỏ qua); phiên gọi SavePlugin từng thư mục, bác sĩ bấm đồng ý ở hộp hỏi; xong thì
+     `--da-luu <tên>` ghi sổ. Trang claude.ai chặn công cụ bấm/tải tệp ⇒ không tự động hoá bằng trình duyệt.
+  9. KHÁC VỎ KHÔNG PHẢI CŨ (26/12/2026): claude.ai tự ghi lại phần đầu SKILL.md. Chỉ khác cách ghi đó (thân, mô tả, phiên bản và mọi
+     tệp khác trùng) ⇒ «đã mới»; đo cùng ngày: 22 trong 30 cảnh báo «cũ» là loại này.
+
+Script này KHÔNG tự tải lên. Skill trong `CHI_CLAUDE_CODE` không đóng gói mặc định (nêu lý do; muốn
 vẫn đóng thì `--skill <tên>`).
 
 Mã thoát: 0 xong (kể cả không có gì cần tải) · 1 có skill bị chặn vì vi phạm luật tải lên · 3 không đo được (thiếu bộ skill tài
@@ -51,6 +59,7 @@ import importlib.util
 import io
 import json
 import re
+import shutil
 import subprocess
 import sys
 import zipfile
@@ -141,6 +150,17 @@ def ghi_ten(van_ban: str, ten: str) -> str:
     if n == 0:
         moi = "name: " + ten + ("\r\n" if "\r\n" in fm else "\n") + fm
     return van_ban[:m.start(1)] + moi + van_ban[m.end(1):]
+
+
+def cung_noi_dung(tk: bytes, repo: bytes) -> bool:
+    """Hai SKILL.md chỉ khác cách ghi phần đầu (mục 9)? Không có phần đầu ở một bên ⇒ không."""
+    vb = [b.decode("utf-8", "replace").replace("\r\n", "\n") for b in (tk, repo)]
+    m = [_FM.match(v) for v in vb]
+    if not all(m):
+        return False
+    than = [v[x.end():].strip() for v, x in zip(vb, m)]
+    mo_ta = [re.sub(r"\s+", " ", (doc_frontmatter(v) or {}).get("description", "")).strip() for v in vb]
+    return than[0] == than[1] and mo_ta[0] == mo_ta[1] and _thong_tin_fm(vb[0])[0] == _thong_tin_fm(vb[1])[0]
 
 
 def kiem_luat(ten: str, tep: dict[str, bytes]) -> tuple[list[str], list[str]]:
@@ -257,7 +277,7 @@ def doc_so_da_tai(ra: Path | None) -> dict[str, set[str]]:
     return ket
 
 
-def ghi_bac_si_da_tai(ra: Path, loi: str) -> dict[str, str]:
+def ghi_bac_si_da_tai(ra: Path, loi: str, chi: list[str] | None = None) -> dict[str, str]:
     """Nối vào .bac-si-da-tai.json MỘT lần xác nhận: mã băm mọi ZIP của lượt đóng gói hiện tại (.dong-goi.json) + nguyên văn lời
     bác sĩ + lúc ghi. Trả {tên ZIP: sha}. Thiếu lời hoặc chưa có lượt đóng gói ⇒ ValueError (không ghi gì)."""
     if not loi.strip():
@@ -268,6 +288,11 @@ def ghi_bac_si_da_tai(ra: Path, loi: str) -> dict[str, str]:
         raise ValueError(f"chưa đọc được sổ lượt đóng gói {ra / SO_LUOT}: {e}") from e
     if not isinstance(zips, dict) or not zips:
         raise ValueError(f"sổ lượt {ra / SO_LUOT} không có ZIP nào")
+    if chi:
+        thieu = [t for t in chi if f"{t}.zip" not in zips]
+        if thieu:
+            raise ValueError(f"lượt đóng gói hiện tại không có ZIP của: {', '.join(thieu)}")
+        zips = {f"{t}.zip": zips[f"{t}.zip"] for t in chi}
     so = ra / SO_DA_TAI
     try:
         cu = json.loads(so.read_text(encoding="utf-8")) if so.is_file() else {}
@@ -347,7 +372,8 @@ def danh_gia(hub: Path, bundle: Path | None, chon: set[str] | None = None, tat_c
             tk = dcbb.tep_skill(bundle / ten)
             rp = {r: hashlib.sha256(b).hexdigest() for r, b in nguon.items()}
             muc["phien_ban_tk"] = _thong_tin_fm((bundle / ten / "SKILL.md").read_text(encoding="utf-8", errors="replace"))[0]
-            if tk == rp:
+            vo = set(tk) == set(rp) and {r for r in tk if tk[r] != rp[r]} == {"SKILL.md"}
+            if tk == rp or (vo and cung_noi_dung((bundle / ten / "SKILL.md").read_bytes(), nguon["SKILL.md"])):
                 trang_thai = "da_moi"
             else:
                 chung = set(tk) & set(rp)
@@ -455,7 +481,8 @@ def viet_danh_sach(ket: list[dict], luc: str, bundle: Path | None) -> str:
     dong = [f"# Skill cần tải lên tài khoản claude.ai — {luc}", "",
             "Sinh bởi `python3 tools/dong_goi_skill_tai_khoan.py`. Bộ skill tài khoản đem so: "
             + (f"`{bundle}`." if bundle else "KHÔNG so (`--khong-so`)."), "",
-            "## Cách tải (bác sĩ tự làm — Claude không thao tác trên tài khoản)",
+            "Cách nhanh: nhắn Claude Code «lưu skill lên tài khoản», rồi bấm đồng ý cho từng skill. Cách tay ở dưới.", "",
+            "## Cách tải tay",
             "1. Mở claude.ai → trang quản lý **Skills** trong cài đặt → tải lên từng tệp `.zip` dưới đây, nhóm ① trước.",
             "2. Skill nhóm ① đã có trên tài khoản: nếu claude.ai báo trùng tên, xoá hoặc tắt bản cũ cùng tên rồi tải lại.",
             "3. Nhóm ② là skill chưa từng lên — tuỳ bác sĩ chọn; đọc cột «Mô tả» để quyết.",
@@ -525,6 +552,37 @@ def dong_goi(ket: list[dict], hub: Path, ra: Path, bundle: Path | None, luc: str
     return zip_moi
 
 
+TRAN_MO_TA_PLUGIN = 500   # claude.ai từ chối mô tả plugin dài hơn (đo 26/12/2026); mô tả của skill giữ nguyên
+THU_MUC_LUU = Path.home() / ".ebm-skill-tai-khoan"
+
+
+def dung_thu_muc_luu(ket: list[dict], dich: Path, hom_nay: dt.date | None = None) -> list[Path]:
+    """Dựng `<đích>/<tên>/{.claude-plugin/plugin.json, skills/<tên>/…}` cho skill ĐÃ có trên tài khoản mà cũ (mục 8). Skill chưa từng
+    lên, khác hẳn hoặc vi phạm luật: không dựng — đưa lên là quyết định riêng của bác sĩ."""
+    ngay = hom_nay or dt.date.today()
+    ra = []
+    for m in ket:
+        cu = m["trang_thai"] == "cap_nhat" or (m["trang_thai"] == "khong_do_duoc" and m.get("trang_thai_guong") == "cap_nhat")
+        if not cu or m["loi"]:
+            continue
+        goc = dich / m["ten"]
+        if goc.exists():
+            shutil.rmtree(goc)
+        for r, b in m["_tep"].items():
+            q = goc / "skills" / m["ten"] / r
+            q.parent.mkdir(parents=True, exist_ok=True)
+            q.write_bytes(b)
+        mo_ta = re.sub(r"\s+", " ", (doc_frontmatter(m["_tep"]["SKILL.md"].decode("utf-8", "replace")) or {}).get("description", ""))
+        if len(mo_ta) > TRAN_MO_TA_PLUGIN:
+            mo_ta = mo_ta[:TRAN_MO_TA_PLUGIN - 1].rsplit(" ", 1)[0] + "…"
+        (goc / ".claude-plugin").mkdir(parents=True, exist_ok=True)
+        (goc / ".claude-plugin" / "plugin.json").write_text(json.dumps(
+            {"name": m["ten"], "version": f"{ngay.year}.{ngay.month}.{ngay.day}", "description": mo_ta}, ensure_ascii=False, indent=1)
+            + "\n", encoding="utf-8")
+        ra.append(goc)
+    return ra
+
+
 def can_dong_goi_lai(ket: list[dict], hub: Path, so_luot: dict[str, tuple[str, dt.datetime]]) -> list[str]:
     """Skill phải ĐÓNG LẠI ZIP: sẽ đóng gói (cập nhật/mới, không lỗi luật) mà ZIP trong sổ lượt khác nội dung repo hiện tại hoặc
     chưa có ZIP (25/10/2026). Ca thật: repo đổi 24/10 sau lần đóng gói 23/10 ⇒ hòm việc báo «tải ZIP lên», bác sĩ tải lại đúng
@@ -564,8 +622,20 @@ def main(argv=None) -> int:
                     help="ghi nhận bác sĩ ĐÃ tải các ZIP của lượt đóng gói hiện tại (đối số: nguyên văn lời bác sĩ) rồi thoát")
     ap.add_argument("--im-khi-on", action="store_true",
                     help="chỉ KIỂM (cho tools/tu_sua_chua.py): mã 1 + một dòng khi có skill phải đóng lại ZIP; không ghi gì")
+    ap.add_argument("--thu-muc-luu", nargs="?", const=str(THU_MUC_LUU), metavar="DIR",
+                    help="dựng thư mục plugin cho skill cũ để phiên Claude Code gọi SavePlugin (mặc định ~/.ebm-skill-tai-khoan)")
+    ap.add_argument("--da-luu", action="append", default=[], metavar="TEN",
+                    help="ghi sổ skill vừa lưu xong bằng SavePlugin (lặp được) rồi thoát")
     a = ap.parse_args(argv)
     hub = Path(a.hub).expanduser().resolve()
+    if a.da_luu:
+        try:
+            ghi_bac_si_da_tai(Path(a.ra).expanduser().resolve(), "Lưu bằng SavePlugin; bác sĩ đồng ý ở hộp hỏi", a.da_luu)
+        except ValueError as e:
+            print(f"KHÔNG GHI: {e}", file=sys.stderr)
+            return 3
+        print(f"✓ Ghi sổ {len(a.da_luu)} skill đã lưu lên tài khoản")
+        return 0
     if a.bac_si_da_tai is not None:
         ra_ghi = Path(a.ra).expanduser().resolve()
         try:
@@ -600,6 +670,9 @@ def main(argv=None) -> int:
     ra = Path(a.ra).expanduser().resolve()
     if not a.chay_kho:
         dong_goi(ket, hub, ra, bundle, luc)
+    if a.thu_muc_luu and not a.chay_kho:
+        for d in dung_thu_muc_luu(ket, Path(a.thu_muc_luu).expanduser().resolve()):
+            print(f"  ▸ gọi SavePlugin: {d}")
     nhom = tom_tat(ket)
     if a.json:
         print(json.dumps({"luc": luc, "bundle": str(bundle) if bundle else None, "ra": None if a.chay_kho else str(ra),

@@ -1124,19 +1124,45 @@ def giac_quan_skill_tai_khoan(bundle: Path | None = None, hub: Path | None = Non
                   f"{len(kdd)} skill: gương cục bộ đồng bộ {kdd[0]['guong'][:10]}, cũ hơn ZIP cùng nội dung đóng gói "
                   f"{moi_nhat[:10]} — không thấy đã tải lên chưa; ZIP mới nhất ({moi_nhat[:16].replace('T', ' ')}): "
                   f"{', '.join(ten_moi[:4])}{'…' if len(ten_moi) > 4 else ''} — đã tải đúng ZIP này thì bỏ qua")
-    lenh = "python3 tools/dong_goi_skill_tai_khoan.py  # rồi mở CLAUDE_AI_SKILLS/DANH-SACH-TAI-LEN.md, bác sĩ tự tải ZIP lên claude.ai"
+    lenh = ("python3 tools/dong_goi_skill_tai_khoan.py --thu-muc-luu  # rồi gọi SavePlugin từng thư mục in ra (bác sĩ bấm đồng ý), xong "
+            "chạy lại với --da-luu <tên>; máy không có SavePlugin thì tải tay theo CLAUDE_AI_SKILLS/DANH-SACH-TAI-LEN.md")
     if cap or khac:
         dau = ", ".join(cap[:3]) + ("…" if len(cap) > 3 else "")
         # 25/10/2026: câu cũ «bác sĩ tải ZIP lên» khiến bác sĩ tải lại ZIP CŨ còn trong CLAUDE_AI_SKILLS/ (đóng TRƯỚC khi repo đổi)
         # nhiều lần mà cảnh báo không hết. ZIP phải đóng lại từ repo trước (tools/tu_sua_chua.py --ap-dung nay tự làm).
         return [(2, f"{len(cap)} skill của bác sĩ trên TÀI KHOẢN claude.ai đã CŨ hơn repo ({dau}) — Cowork/claude.ai/Routine "
-                    "đang chạy bản cũ; MÁY đóng lại ZIP từ repo (lệnh dưới) rồi bác sĩ tải đúng ZIP vừa đóng — tải lại ZIP cũ "
-                    "trong CLAUDE_AI_SKILLS/ không hết cảnh báo"
+                    "đang chạy bản cũ; MÁY đóng lại ZIP từ repo (lệnh dưới) rồi lưu thẳng lên tài khoản, bác sĩ chỉ bấm đồng ý — tải "
+                    "lại ZIP cũ trong CLAUDE_AI_SKILLS/ không hết cảnh báo"
                     + (f"; {len(khac)} skill trùng tên mà KHÁC HẲN — bác sĩ quyết" if khac else "")
                     + (f"; thêm {len(moi)} skill chưa từng lên (tuỳ chọn)" if moi else ""), lenh)]
     if moi:
         return [(3, f"{len(moi)} skill trong repo chưa từng lên tài khoản claude.ai (tuỳ chọn — đọc mô tả trong danh sách)", lenh)]
     return []
+
+
+def giac_quan_chuan_moi(repo: Path = REPO, tep: Path | None = None) -> list[tuple[int, str, str, str]]:
+    """Chuẩn báo cáo có phiên bản mới hơn sổ quy chuẩn (26/12/2026) — đọc kết quả lượt dò tuần của `do_chuan_moi.py`, không gọi mạng.
+    Chưa có lượt nào, lượt quá 14 ngày hoặc dò thiếu họ ⇒ giác quan chết (⚪), không phải «không có chuẩn mới»."""
+    _SO_GIAC_QUAN["chay"] += 1
+    try:
+        sp = _ilu_mea.spec_from_file_location("_dcm_tdxv", Path(__file__).resolve().parent / "do_chuan_moi.py")
+        dc = _ilu_mea.module_from_spec(sp)
+        sp.loader.exec_module(dc)
+        d = dc.doc_ket_qua(tep or repo / "state" / "do-chuan-moi.json")
+        if d is None or dt.datetime.now() - dt.datetime.fromisoformat(d["luc"]) > dt.timedelta(days=14):
+            _ghi_chet(["", "chuẩn mới"], "chưa có lượt dò phiên bản chuẩn trong 14 ngày — python3 tools/do_chuan_moi.py")
+            return []
+        if d.get("hong"):
+            _ghi_chet(["", "chuẩn mới"], f"lượt dò gần nhất thiếu {len(d['hong'])} họ chuẩn")
+        ung = dc.con_hieu_luc(d, json.loads((repo / "sync" / "chuan-skill.json").read_text(encoding="utf-8")))
+    except Exception as exc:  # noqa: BLE001 — cảm biến hỏng phải hiện ra
+        _ghi_chet(["", "chuẩn mới"], f"{type(exc).__name__}: {str(exc)[:90]}")
+        return []
+    if not ung:
+        return []
+    dau = "; ".join(f"{u['ho']} {u['moi']} (sổ giữ {u['dang_giu']}, PMID {u['pmid']})" for u in ung[:3])
+    return [(2, "🤖", f"{len(ung)} ứng viên phiên bản chuẩn mới hơn sổ quy chuẩn: {dau}{'…' if len(ung) > 3 else ''} — đọc nguồn chính thức rồi "
+                      "mới sửa config/lop_quy_chuan.json ở repo y khoa", "python3 tools/do_chuan_moi.py")]
 
 
 def giac_quan_skill_theo_chuan(repo: Path = REPO) -> list[tuple[int, str, str, str]]:
@@ -4876,6 +4902,7 @@ def main() -> int:
 
     # ⑦l2 SKILL THEO CHUẨN (26/12/2026): câu chữ trong skill trích phiên bản chuẩn đã bị thay — xem docstring.
     de_xuat += giac_quan_skill_theo_chuan()
+    de_xuat += giac_quan_chuan_moi()
 
     # ⑦m THƯ VIỆN ENDNOTE (19/10/2026): bản sao xung đột OneDrive · tệp chỉ còn trên mây · nhóm chờ thùng rác — xem docstring.
     # ⑦m2 KHOÁ CHỐT NGUYÊN TẮC (01/12/2026): bộ đã duyệt bị sửa ⇒ 🔴; bộ dự thảo ⇒ một dòng TQ-11 — xem docstring.
