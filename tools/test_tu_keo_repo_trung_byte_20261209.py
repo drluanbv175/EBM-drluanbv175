@@ -334,11 +334,18 @@ def test_chi_dung_update_index_khong_ghi_noi_dung():
     """Lời gọi thi hành (ast): nhánh mới chỉ thêm lệnh đọc + `update-index`; không lệnh ghi cây làm việc nào."""
     import ast
     cay = ast.parse((_TOOLS / "tu_keo_repo.py").read_text(encoding="utf-8"))
-    lenh = set()
-    for nut in ast.walk(cay):
-        if isinstance(nut, ast.Call) and getattr(nut.func, "id", "") == "_git":
-            for arg in nut.args[1:2]:
-                if isinstance(arg, ast.Constant) and isinstance(arg.value, str):
-                    lenh.add(arg.value)
+
+    def _lenh_git(nut_goc) -> list[str]:
+        return [arg.value for nut in ast.walk(nut_goc)
+                if isinstance(nut, ast.Call) and getattr(nut.func, "id", "") == "_git"
+                for arg in nut.args[1:2] if isinstance(arg, ast.Constant) and isinstance(arg.value, str)]
+
+    # Mục 9 (26/12/2026): lệnh ghi cây làm việc DUY NHẤT là `checkout-index` lấy lại tệp vừa kéo bị cắt cụt, gọi đúng
+    # một chỗ trong `lay_lai_tep_cut`; `reflog` chỉ đọc. Mọi hàm khác giữ nguyên lệ cũ.
+    ham_lay_lai = [n for n in cay.body if isinstance(n, ast.FunctionDef) and n.name == "lay_lai_tep_cut"]
+    assert len(ham_lay_lai) == 1 and _lenh_git(ham_lay_lai[0]) == ["checkout-index"]
+    tat_ca = _lenh_git(cay)
+    assert tat_ca.count("checkout-index") == 1
+    lenh = set(tat_ca) - {"checkout-index", "reflog"}
     assert lenh <= {"rev-parse", "fetch", "rev-list", "merge", "diff", "ls-files", "ls-tree", "hash-object",
                     "config", "update-index"}, lenh
