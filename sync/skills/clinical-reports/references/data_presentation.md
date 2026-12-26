@@ -224,7 +224,7 @@ ITT = intent-to-treat
 - Defines abbreviations
 - Provides context for interpretation
 
-### CONSORT Flow Diagram
+### CONSORT Flow Diagram (CONSORT 2025, items 22a-22b)
 
 **Purpose:** Show patient flow through randomized trial
 

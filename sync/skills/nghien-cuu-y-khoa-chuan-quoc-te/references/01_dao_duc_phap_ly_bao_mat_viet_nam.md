@@ -21,6 +21,7 @@ Khi nghiên cứu là thử nghiệm lâm sàng hoặc thuộc phạm vi áp d�
 - Giám sát và quản trị rủi ro tương xứng.
 - Tính toàn vẹn, khả năng truy xuất và bảo vệ dữ liệu.
 - Vai trò/trách nhiệm của nghiên cứu viên, nhà tài trợ và bên cung cấp dịch vụ.
+- Annex 2 (Step 4, 03/06/2026) khi thử nghiệm có yếu tố phi tập trung, thực dụng hoặc dùng dữ liệu thực tế.
 - Safety reporting, protocol deviations, trial registration và close-out theo quy định áp dụng.
 
 ## 2. Lớp kiểm tra bắt buộc tại Việt Nam
@@ -33,12 +34,16 @@ Khi nghiên cứu là thử nghiệm lâm sàng hoặc thuộc phạm vi áp d�
 
 ### Luật Khám bệnh, chữa bệnh
 
-- Kiểm tra Luật số 15/2023/QH15, hiệu lực từ 01/01/2024, khi nghiên cứu diễn ra trong cơ sở khám chữa bệnh hoặc sử dụng thông tin/hồ sơ phát sinh trong khám chữa bệnh.
+- Kiểm tra Luật số 15/2023/QH15, hiệu lực từ 01/01/2024, theo văn bản hợp nhất 26/VBHN-VPQH và các luật sửa đổi 112/2025/QH15, 113/2025/QH15, 54/2026/QH16 (hiệu lực 01/03/2027), khi nghiên cứu diễn ra trong cơ sở khám chữa bệnh hoặc sử dụng thông tin/hồ sơ phát sinh trong khám chữa bệnh.
 - Đối chiếu quy định nội bộ bệnh viện về hồ sơ, quyền người bệnh, chuyên môn, chuyển giao và lưu trữ.
 
 ### Bảo vệ dữ liệu cá nhân
 
-- Kiểm tra Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15, hiệu lực từ 01/01/2026, và văn bản hướng dẫn còn hiệu lực.
+- Kiểm tra Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15, hiệu lực từ 01/01/2026, và Nghị định 356/2025/NĐ-CP hướng dẫn thi hành.
+- Kiểm tra Luật Dữ liệu 60/2024/QH15 cùng Nghị định 165/2025/NĐ-CP và danh mục dữ liệu quan trọng, dữ liệu cốt lõi (Quyết định 20/2025/QĐ-TTg).
+- Chế tài hiện hành: Nghị định 330/2026/NĐ-CP và Nghị định 363/2026/NĐ-CP.
+- Đơn vị thuộc Bộ Quốc phòng: Thông tư 230/2026/TT-BQP, hiệu lực 01/02/2027; trước ngày đó áp dụng Thông tư 04/2025/TT-BQP.
+- Bảng đầy đủ, cập nhật tự động: `references/05_chuan_hien_hanh_tu_sinh.md`.
 - Dữ liệu sức khỏe và dữ liệu có khả năng nhận diện phải được quản trị như dữ liệu nhạy cảm theo quy định áp dụng.
 - Trước xử lý dữ liệu, xác định căn cứ, mục đích, phạm vi, thời hạn lưu trữ, người truy cập và nơi lưu trữ.
 - Tách khóa nhận diện khỏi bộ dữ liệu phân tích; ưu tiên dữ liệu đã khử định danh hoặc giả danh hóa phù hợp.
@@ -67,7 +72,7 @@ Khi nghiên cứu là thử nghiệm lâm sàng hoặc thuộc phạm vi áp d�
 - Ghi lại phạm vi sử dụng AI trong audit trail khi AI tham gia vào sản phẩm nghiên cứu.
 - Con người chịu trách nhiệm toàn bộ về số liệu, trích dẫn, code, diễn giải và công bố.
 
-## 5. Hồ sơ tối thiểu tại cổng G3
+## 5. Hồ sơ tối thiểu tại cổng G2 (Đạo đức và đăng ký)
 
 - Protocol có phiên bản và ngày.
 - Risk-benefit assessment.

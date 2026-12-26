@@ -1,10 +1,16 @@
 # Manifest
 
 - Tên gói: `nghien-cuu-y-khoa-chuan-quoc-te`
-- Phiên bản nội dung: 5.4
-- Ngày chỉnh sửa: 2026-09-06
+- Phiên bản nội dung: 6.0
+- Ngày chỉnh sửa: 2026-12-26
 - Ngôn ngữ: Tiếng Việt
-- Phạm vi: Nghiên cứu y khoa đa thiết kế, từ G0 đến G9.
+- Phạm vi: Nghiên cứu y khoa đa thiết kế, từ G0 đến G10.
+
+## Thay đổi của bản 6.0 (2026-12-26)
+
+1. Trục cổng thống nhất với hệ agent: G0-G10, Đạo đức = G2, SAP = G4, Phân tích = G6. Bảng quy đổi từ bản 5.x: `CHANGELOG_V11.md`.
+2. Thêm `references/05_chuan_hien_hanh_tu_sinh.md`, tự sinh từ sổ quy chuẩn của hệ.
+3. Bổ sung ICH E6(R3) Annex 2, STROBE-EPIC 2026, TARGET 2025, STARD-AI 2025, TRIPOD-LLM 2025, PRIOR 2022, CHART 2025 và nhóm văn bản dữ liệu của Việt Nam.
 
 ## Thay đổi của bản 5.4 (2026-09-06)
 

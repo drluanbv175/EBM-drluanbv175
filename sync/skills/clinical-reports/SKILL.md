@@ -4,7 +4,7 @@ description: 'Viết báo cáo lâm sàng: case report (chuẩn CARE), báo cáo
 allowed-tools: Read Write Edit Bash
 license: MIT License
 metadata:
-  version: "1.0"
+  version: "1.1"
   skill-author: K-Dense Inc.
 ---
 
@@ -491,63 +491,40 @@ The ICH E3 guideline defines the structure and content of clinical study reports
 
 **4. List of Abbreviations and Definitions**
 
-**5. Ethics** (Section 2)
-- IRB/IEC approvals
-- Informed consent process
-- GCP compliance statement
+**5. Ethics**
+- IRB/IEC approvals, informed consent process, GCP statement (ICH E6(R3))
 
-**6. Investigators and Study Administrative Structure** (Section 3)
-- List of investigators and sites
-- Study organization
-- Monitoring and quality assurance
+**6. Investigators and Study Administrative Structure**
+- Investigators and sites, study organization, monitoring
 
-**7. Introduction** (Section 4)
-- Background and rationale
-- Study objectives and purpose
+**7. Introduction**
 
-**8. Study Objectives and Plan** (Section 5)
-- Overall design and plan
-- Objectives (primary and secondary)
-- Endpoints (efficacy and safety)
-- Sample size determination
+**8. Study Objectives**
+- Primary and secondary objectives
 
-**9. Study Patients** (Section 6)
-- Inclusion and exclusion criteria
-- Patient disposition
-- Protocol deviations
-- Demographic and baseline characteristics
+**9. Investigational Plan**
+- Overall design, choice of control groups, study population, treatments
+- Efficacy and safety variables, data quality assurance
+- Planned statistical methods and sample size, changes in conduct or analyses
 
-**10. Efficacy Evaluation** (Section 7)
-- Data sets analyzed (ITT, PP, safety)
-- Demographic and other baseline characteristics
-- Efficacy results for primary and secondary endpoints
-- Subgroup analyses
-- Dropouts and missing data
+**10. Study Patients**
+- Disposition (CONSORT 2025 flow diagram), protocol deviations
 
-**11. Safety Evaluation** (Section 8)
-- Extent of exposure
-- Adverse events (summary tables)
-- Serious adverse events (narratives)
-- Laboratory values
-- Vital signs and physical findings
-- Deaths and other serious events
+**11. Efficacy Evaluation**
+- Data sets analyzed, baseline characteristics, treatment compliance, efficacy results, missing data
 
-**12. Discussion and Overall Conclusions** (Section 9)
-- Interpretation of results
-- Benefit-risk assessment
-- Clinical implications
+**12. Safety Evaluation**
+- Extent of exposure, adverse events, deaths and serious adverse events with narratives
+- Laboratory evaluation, vital signs and physical findings, safety conclusions
 
-**13. Tables, Figures, and Graphs** (Section 10)
+**13. Discussion and Overall Conclusions**
 
-**14. Reference List** (Section 11)
+**14. Tables, Figures and Graphs**
 
-**15. Appendices** (Section 12)
-- Study protocol and amendments
-- Sample case report forms
-- List of investigators and ethics committees
-- Patient information and consent forms
-- Investigator's brochure references
-- Publications based on the study
+**15. Reference List**
+
+**16. Appendices**
+- Protocol and amendments, sample case report form, IRB/IEC list and consent forms, investigators, publications
 
 **Key Principles:**
 - Objectivity and transparency
@@ -817,7 +794,7 @@ Clinical trial documentation must comply with FDA regulations:
 
 ### ICH-GCP Guidelines
 
-Good Clinical Practice (GCP) guidelines ensure quality and ethical standards in clinical trials:
+The current edition is ICH E6(R3): Principles and Annex 1 (06/01/2025), Annex 2 (03/06/2026). It asks for quality by design and for effort proportionate to risk:
 - Protocol adherence
 - Informed consent documentation
 - Source document requirements
@@ -920,7 +897,7 @@ Validation scripts are available in the `scripts/` directory.
 **Figures for Clinical Data:**
 - Kaplan-Meier survival curves
 - Forest plots for subgroup analyses
-- Patient flow diagrams (CONSORT)
+- Patient flow diagrams (CONSORT 2025)
 - Timeline figures for case reports
 - Before-and-after images
 
@@ -1025,6 +1002,7 @@ This skill includes comprehensive reference files and templates:
 - `references/diagnostic_reports_standards.md` - ACR, CAP, laboratory reporting standards
 - `references/clinical_trial_reporting.md` - ICH-E3, CONSORT, SAE reporting, CSR structure
 - `references/patient_documentation.md` - SOAP notes, H&P, discharge summaries, coding
+- `references/current_standards.md` - Editions in force (CONSORT, SPIRIT, ICH, Vietnamese regulations); generated, read it before citing an edition
 - `references/regulatory_compliance.md` - HIPAA, 21 CFR Part 11, ICH-GCP, FDA requirements
 - `references/medical_terminology.md` - SNOMED, LOINC, ICD-10, abbreviations, nomenclature
 - `references/data_presentation.md` - Tables, figures, safety data, CONSORT diagrams

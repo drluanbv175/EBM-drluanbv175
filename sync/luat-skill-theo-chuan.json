@@ -1,0 +1,27 @@
+{
+ "schema": "ebm.luat_skill_theo_chuan/1",
+ "mo_ta": "Luật cho tools/cap_nhat_skill_theo_chuan.py. ho_chuan: `mau` tìm trích dẫn có phiên bản (nhóm 1 = phiên bản), `rut` rút phiên bản hiện hành từ bản chụp sync/chuan-skill.json. Thêm chuẩn mới vào sổ quy chuẩn thì thêm một dòng ở đây nếu chuẩn đó có nhiều phiên bản.",
+ "tep_chuan": [
+  {"tep": "sync/skills/nghien-cuu-y-khoa-chuan-quoc-te/references/05_chuan_hien_hanh_tu_sinh.md"},
+  {"tep": "sync/skills/clinical-reports/references/current_standards.md", "chon": ["CONSORT-2025", "SPIRIT-2025", "ICH-E6R3", "ICH-E6R3-ANNEX2", "ICH-E9R1", "HELSINKI-2024", "CARE-2013", "STARD-2015", "STARD-AI-2025", "STROBE-2007", "PRISMA-2020", "ICMJE-2026", "TT-43-2024-BYT", "LUAT-91-2025", "ND-356-2025"]}
+ ],
+ "bang_cong": ["sync/skills/nghien-cuu-y-khoa-chuan-quoc-te/SKILL.md"],
+ "ho_chuan": [
+  {"ma": "CONSORT-2025", "mau": "CONSORT\\s+(20\\d\\d)", "rut": "CONSORT (20\\d\\d)"},
+  {"ma": "SPIRIT-2025", "mau": "SPIRIT\\s+(20\\d\\d)", "rut": "SPIRIT (20\\d\\d)"},
+  {"ma": "PRISMA-2020", "mau": "PRISMA\\s+(20\\d\\d)", "rut": "PRISMA (20\\d\\d)"},
+  {"ma": "STARD-2015", "mau": "STARD\\s+(20\\d\\d)", "rut": "STARD (20\\d\\d)"},
+  {"ma": "TRIPOD-AI-2024", "mau": "TRIPOD(?:\\+AI)?\\s+(20\\d\\d)", "rut": "TRIPOD\\+AI (20\\d\\d)"},
+  {"ma": "CHEERS-2022", "mau": "CHEERS\\s+(20\\d\\d)", "rut": "CHEERS (20\\d\\d)"},
+  {"ma": "ICH-E6R3", "mau": "E6\\s?\\((R\\d)\\)", "rut": "E6\\((R\\d)\\)"},
+  {"ma": "ICH-E8R1", "mau": "E8\\s?\\((R\\d)\\)", "rut": "E8\\((R\\d)\\)"},
+  {"ma": "ICH-E9R1", "mau": "E9\\s?\\((R\\d)\\)", "rut": "E9\\((R\\d)\\)"},
+  {"ma": "HELSINKI-2024", "mau": "Helsinki\\s*(?:,|\\()?\\s*((?:19|20)\\d\\d)", "rut": "sửa đổi (20\\d\\d)"},
+  {"ma": "WHO-TRDS-1.3.1", "mau": "TRDS\\s+v?(\\d\\.\\d(?:\\.\\d)?)", "rut": "Version (\\d\\.\\d\\.\\d)"}
+ ],
+ "van_ban_het_hieu_luc": [
+  {"mau": "04/2020/TT-BYT", "thay_bang": "Thông tư 43/2024/TT-BYT"},
+  {"mau": "13/2023/NĐ-CP", "thay_bang": "Luật 91/2025/QH15 và Nghị định 356/2025/NĐ-CP"},
+  {"mau": "40/2009/QH12", "thay_bang": "Luật 15/2023/QH15"}
+ ]
+}

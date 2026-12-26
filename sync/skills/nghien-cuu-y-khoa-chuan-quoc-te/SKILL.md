@@ -1,6 +1,6 @@
 ---
 name: nghien-cuu-y-khoa-chuan-quoc-te
-description: Thực hiện, thiết kế và rà soát nghiên cứu y khoa theo chuẩn quốc tế qua cổng chất lượng G0-G9. Dùng skill này khi người dùng cần xác định câu hỏi/đề cương/protocol, hồ sơ đạo đức và đăng ký nghiên cứu, tính cỡ mẫu, thiết kế biến số/CRF/phiếu khảo sát/data dictionary, viết kế hoạch phân tích thống kê (SAP), quản trị-làm sạch-khóa dữ liệu, chọn chuẩn báo cáo (STROBE, CONSORT 2025, SPIRIT 2025, PRISMA, STARD, TRIPOD+AI, GRADE...), viết bản thảo hoặc báo cáo nghiệm thu, rà soát liêm chính-tác giả-COI-khai báo AI, hoặc kiểm toán đồng bộ toàn hồ sơ trước khi nộp hội đồng đạo đức/triển khai/phân tích/công bố. Dùng cả khi yêu cầu không nói chữ "nghiên cứu" nhưng thực chất là thiết kế, phân tích hay báo cáo một đề tài y khoa, cải tiến chất lượng (QI) hoặc nghiên cứu triển khai. Skill này thay thế skill thống kê-chất lượng cũ cho mọi nhiệm vụ nghiên cứu.
+description: Thực hiện, thiết kế và rà soát nghiên cứu y khoa theo chuẩn quốc tế qua cổng chất lượng G0-G10. Dùng skill này khi người dùng cần xác định câu hỏi/đề cương/protocol, hồ sơ đạo đức và đăng ký nghiên cứu, tính cỡ mẫu, thiết kế biến số/CRF/phiếu khảo sát/data dictionary, viết kế hoạch phân tích thống kê (SAP), quản trị-làm sạch-khóa dữ liệu, chọn chuẩn báo cáo (STROBE, CONSORT 2025, SPIRIT 2025, PRISMA, STARD, TRIPOD+AI, GRADE...), viết bản thảo hoặc báo cáo nghiệm thu, rà soát liêm chính-tác giả-COI-khai báo AI, hoặc kiểm toán đồng bộ toàn hồ sơ trước khi nộp hội đồng đạo đức/triển khai/phân tích/công bố. Dùng cả khi yêu cầu không nói chữ "nghiên cứu" nhưng thực chất là thiết kế, phân tích hay báo cáo một đề tài y khoa, cải tiến chất lượng (QI) hoặc nghiên cứu triển khai. Skill này thay thế skill thống kê-chất lượng cũ cho mọi nhiệm vụ nghiên cứu.
 ---
 
 # Nghiên cứu y khoa chuẩn quốc tế
@@ -42,32 +42,53 @@ Trước khi soạn tài liệu dài, lập bảng sau và xác định cổng c
 | Dữ liệu hiện có | Chưa có / pilot / dữ liệu thật / dữ liệu thứ cấp / đã khóa |
 | Rủi ro đạo đức và dữ liệu | Can thiệp, nhóm dễ tổn thương, dữ liệu sức khỏe, AI, mẫu sinh học |
 | Sản phẩm cần tạo | Protocol, IRB, CRF, SAP, phân tích, bài báo, nghiệm thu... |
-| Cổng chất lượng hiện tại | G0-G9 và bằng chứng đã có/chưa có |
+| Cổng chất lượng hiện tại | G0-G10 và bằng chứng đã có/chưa có |
 
-## Cổng chất lượng G0-G9
+## Cổng chất lượng G0-G10
+
+Skill dùng CÙNG trục cổng với agent `dieu-phoi-nghien-cuu` và các tệp `tools/gN_quality_gate.py` của hệ nghiên cứu (thống nhất từ bản 6.0, 26/12/2026). Bản 5.x đánh số khác: xem `CHANGELOG_V11.md` khi gặp hồ sơ cũ.
+
+Tên cổng và người có thẩm quyền (khối tự sinh từ hợp đồng cổng của hệ, không sửa tay):
+
+<!-- CHUAN-TU-SINH:CONG:BAT-DAU -->
+| Cổng | Tên | Người có thẩm quyền ký |
+|---|---|---|
+| G0 | Câu hỏi nghiên cứu & tính khả thi | Không ký |
+| G1 | Thiết kế & đề cương lõi | Không ký |
+| G2 | Đạo đức & đăng ký | Hội đồng đạo đức |
+| G3 | Cỡ mẫu & bộ biến số | Không ký |
+| G4 | Kế hoạch phân tích thống kê (SAP) | Thống kê viên hoặc Chủ nhiệm đề tài |
+| G5 | Thu thập, làm sạch & khoá dữ liệu | Quản trị dữ liệu hoặc Chủ nhiệm đề tài |
+| G6 | Phân tích & diễn giải | Không ký |
+| G7 | Viết bản thảo | Không ký |
+| G8 | Bình duyệt trước nộp | Người phản biện độc lập |
+| G9 | Liêm chính tác giả & công bố | Chủ nhiệm đề tài |
+| G10 | Khoá gói phát hành | Chủ nhiệm đề tài |
+<!-- CHUAN-TU-SINH:CONG:HET -->
 
 Chỉ kết luận “sẵn sàng” khi có bằng chứng vượt cổng tương ứng.
 
 | Cổng | Điều kiện tối thiểu | Sản phẩm bắt buộc |
 |---|---|---|
-| G0. Ý tưởng | Giá trị, khả thi, câu hỏi ban đầu | Concept note + FINER |
-| G1. Thiết kế | Thiết kế phù hợp; chuẩn báo cáo xác định | Design rationale + reporting map |
-| G2. Protocol | Mục tiêu, kết cục, cỡ mẫu, biến, phân tích định trước | Protocol có phiên bản |
-| G3. Đạo đức/pháp lý/dữ liệu | Rủi ro-lợi ích, consent, bảo mật, thẩm quyền, đăng ký khi cần | Hồ sơ đạo đức + data protection/registration plan |
-| G4. Công cụ | CRF/phiếu khảo sát/codebook/pilot phù hợp | Bộ công cụ final + báo cáo pilot |
-| G5. Triển khai | SOP, đào tạo, giám sát và deviation log | SOP + training/monitoring log |
-| G6. Dữ liệu | Làm sạch tái lập, query giải quyết, khóa dữ liệu | Dataset phân tích + syntax + lock memo |
-| G7. Phân tích | Thực hiện theo SAP; deviation được giải trình | Output + analysis report |
-| G8. Báo cáo | Báo cáo minh bạch đúng checklist | Manuscript/report + checklist |
-| G9. Công bố/ứng dụng | Authorship, COI, AI/data disclosure, chuyển giao | Submission/close-out package |
+| G0 | Câu hỏi có giá trị, khả thi, có khoảng trống nghiên cứu | Concept note, PICO/PECO, kết cục chính, FINER |
+| G1 | Thiết kế phù hợp; chuẩn báo cáo xác định; mục tiêu và kết cục định trước | Đề cương lõi có phiên bản, design rationale, reporting map, kế hoạch triển khai |
+| G2 | Rủi ro-lợi ích, đồng thuận, bảo mật, thẩm quyền, đăng ký khi cần | Hồ sơ đạo đức, phê duyệt thật, kế hoạch dữ liệu và đăng ký |
+| G3 | Cỡ mẫu có nguồn cho từng giả định; biến số và công cụ đủ, đúng | Bản tính cỡ mẫu, data dictionary, CRF/phiếu, báo cáo pilot |
+| G4 | SAP chốt trước khi xem dữ liệu | SAP có phiên bản, bảng khung trống |
+| G5 | SOP, đào tạo, giám sát; làm sạch tái lập; hết query | SOP, nhật ký giám sát, dataset khóa, lock memo |
+| G6 | Phân tích theo SAP; mọi khác biệt được giải trình | Output, script tái lập, báo cáo phân tích, diễn giải |
+| G7 | Báo cáo minh bạch đúng checklist; trích dẫn đã kiểm | Manuscript/report, checklist đã điền |
+| G8 | Phản biện độc lập với nhóm tác giả | Nhận xét phản biện thật, bản trả lời |
+| G9 | Authorship, COI, tài trợ, khai báo AI, quyền truy cập dữ liệu | Bộ khai báo liêm chính, gói nộp |
+| G10 | Gói cuối khớp mọi cổng trước | Gói phát hành có manifest, chủ nhiệm khóa |
 
-> ⚠️ **Lưu ý trục cổng (đồng bộ hệ Agent EBM):** sơ đồ G0–G9 của SKILL này (Protocol=G2 · Đạo đức=G3 · Phân tích=G7) đánh số KHÁC trục của agent điều phối `dieu-phoi-nghien-cuu` (Đạo đức=**G2** 🔒 · SAP=**G4** 🔒 · Phân tích=**G6**). Khi vận hành trong hệ Agent, **trục AGENT là chuẩn vận hành**; SKILL này cấp nội dung/chuẩn báo cáo/template, KHÔNG cấp trục đánh số. Bàn giao luôn gọi cổng bằng **TÊN** (Đạo đức/SAP/Phân tích), không để trần số G. Bảng quy đổi đầy đủ: `.claude/agents/_CROSSWALK-NGHIEN-CUU.md` §1.
+G3 không có người ký nhưng chặn cứng: cỡ mẫu thiếu nguồn cho effect size thì chưa đạt. Có thể soạn G3 song song với G2, nhưng không chạm dữ liệu thật trước khi G2 đóng. AI không ký, không ghi “đã duyệt” thay người có thẩm quyền.
 
 **Kết luận trạng thái:**
-- “Sẵn sàng nộp Hội đồng đạo đức” chỉ khi các yêu cầu tương ứng G0-G3 đã được chứng minh.
-- “Sẵn sàng triển khai” chỉ khi có phê duyệt/cho phép cần thiết và đạt G0-G5.
-- “Sẵn sàng phân tích chính” chỉ khi đạt G6 và SAP đã chốt phù hợp.
-- “Sẵn sàng nộp công bố/nghiệm thu” chỉ khi đạt G7-G9.
+- “Sẵn sàng nộp Hội đồng đạo đức”: phần soạn của G0-G4 đã đủ (hồ sơ G2, cỡ mẫu và công cụ G3, SAP dự thảo G4).
+- “Sẵn sàng triển khai”: G2 đã có phê duyệt thật, G3 đạt, G4 đã khóa; SOP, đào tạo và phân quyền dữ liệu của G5 sẵn sàng.
+- “Sẵn sàng phân tích chính”: G5 đã khóa dữ liệu và G4 đã khóa SAP trước đó.
+- “Sẵn sàng nộp công bố/nghiệm thu”: đạt G6-G9; phát hành khi G10 đã khóa.
 
 ## Định tuyến tài liệu cần đọc
 
@@ -82,15 +103,16 @@ Chỉ đọc tài liệu cần cho nhiệm vụ hiện tại.
 | Dữ liệu thật/làm sạch/khóa số liệu | `workflows/05_quan_tri_du_lieu_lam_sach_khoa_so.md` |
 | Bài báo/nghiệm thu/công bố | `workflows/06_bao_cao_cong_bo_ung_dung.md`; `references/04_liem_chinh_cong_bo_tac_gia_AI.md` |
 | Kiểm toán đồng bộ hồ sơ | `workflows/07_kiem_toan_dong_bo_ho_so.md`; `quality/01_bo_test_va_checklist_kiem_dinh.md` |
+| Phiên bản chuẩn quốc tế và văn bản Việt Nam đang áp dụng | `references/05_chuan_hien_hanh_tu_sinh.md` (tự sinh từ sổ quy chuẩn của hệ) |
 | Chỉnh sửa/bảo trì skill | `workflows/08_bao_tri_skill_va_kiem_thu_sau_cap_nhat.md`; `quality/02_ca_kiem_thu_dau_ra.md` |
 
 ## Định tuyến theo thiết kế nghiên cứu
 
 | Tình huống | Mô-đun phải đọc | Chuẩn cần kiểm tra |
 |---|---|---|
-| Quan sát, khảo sát, PROM, dữ liệu thường quy | `modules/01_quan_sat_khao_sat_PROM_du_lieu_thuong_quy.md` | STROBE; CROSS/COSMIN/RECORD khi phù hợp |
-| Thử nghiệm/can thiệp | `modules/02_thu_nghiem_lam_sang_can_thiep.md` | SPIRIT, CONSORT, ICH E6(R3), đăng ký trial |
-| Chẩn đoán, tiên lượng, mô hình dự báo hoặc AI | `modules/03_chan_doan_tien_luong_mo_hinh_du_bao_AI.md` | STARD, TRIPOD+AI và công cụ bias phù hợp |
+| Quan sát, khảo sát, PROM, dữ liệu thường quy | `modules/01_quan_sat_khao_sat_PROM_du_lieu_thuong_quy.md` | STROBE; CROSS/COSMIN/RECORD khi phù hợp; TARGET 2025 khi mô phỏng thử nghiệm đích |
+| Thử nghiệm/can thiệp | `modules/02_thu_nghiem_lam_sang_can_thiep.md` | SPIRIT 2025, CONSORT 2025, ICH E6(R3) và Annex 2, đăng ký trial |
+| Chẩn đoán, tiên lượng, mô hình dự báo hoặc AI | `modules/03_chan_doan_tien_luong_mo_hinh_du_bao_AI.md` | STARD 2015, STARD-AI, TRIPOD+AI, TRIPOD-LLM và công cụ bias phù hợp |
 | Tổng quan hệ thống/meta-analysis/guideline | `modules/04_tong_quan_he_thong_tong_hop_chung_cu_huong_dan.md` | PRISMA/PRISMA-P/AGREE II/RIGHT/GRADE khi phù hợp |
 | Định tính, mixed methods, QI, implementation | `modules/05_dinh_tinh_hon_hop_cai_tien_chat_luong_trien_khai.md` | COREQ/SRQR/SQUIRE/StaRI khi phù hợp |
 | Ca bệnh, kinh tế y tế, động vật, mẫu sinh học | `modules/06_ca_benh_kinh_te_tien_lam_sang_mau_sinh_hoc.md` | CARE/CHEERS/ARRIVE và yêu cầu đặc thù |
@@ -109,7 +131,7 @@ Nếu loại nghiên cứu không có trong bảng, tra cứu EQUATOR hoặc ngu
 
 Trả lời bằng tiếng Việt khoa học, trực tiếp và có bảng khi hữu ích. Mỗi đầu ra quan trọng cần có:
 
-1. Cổng G0-G9 hiện tại và kết luận trạng thái.
+1. Cổng G0-G10 hiện tại (ghi cả TÊN cổng) và kết luận trạng thái.
 2. Phần đã hoàn thiện.
 3. Phần còn thiếu/cần xác nhận.
 4. Chuẩn/pháp lý cần kiểm tra và ngày kiểm tra nếu đã xác minh.

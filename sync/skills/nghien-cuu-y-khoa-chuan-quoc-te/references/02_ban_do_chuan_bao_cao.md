@@ -6,14 +6,15 @@ Reporting guidelines giúp mô tả nghiên cứu đầy đủ và minh bạch; 
 
 | Loại nghiên cứu | Protocol/đăng ký | Báo cáo chính | Công cụ bổ sung/đánh giá cần cân nhắc |
 |---|---|---|---|
-| Quan sát cắt ngang, bệnh-chứng, đoàn hệ | Protocol định trước; đăng ký nếu cần minh bạch | STROBE | ROBINS-I/ROBINS-E tùy câu hỏi và bản hiện hành |
+| Quan sát cắt ngang, bệnh-chứng, đoàn hệ | Protocol định trước; đăng ký nếu cần minh bạch | STROBE; STROBE-EPIC 2026 cho ước lượng hiện mắc/mới mắc; TARGET 2025 khi mô phỏng thử nghiệm đích | ROBINS-I/ROBINS-E tùy câu hỏi và bản hiện hành |
 | Nghiên cứu khảo sát | Protocol, pilot questionnaire | CROSS + STROBE nếu là quan sát | COSMIN nếu phát triển/thích nghi/đánh giá thang đo; CHERRIES nếu khảo sát web phù hợp |
 | Dữ liệu bệnh án/HIS/EMR/registry | Protocol và data extraction plan | STROBE + RECORD | Mô tả thuật toán chọn ca, mã hóa, linkage và validation |
 | RCT/thử nghiệm ngẫu nhiên | SPIRIT 2025; đăng ký trial trước tuyển mẫu; ICH GCP nếu áp dụng | CONSORT 2025 + extension thích hợp | TIDieR cho mô tả can thiệp; harms; pragmatic/pilot/cluster/AI extension nếu phù hợp |
 | Can thiệp không ngẫu nhiên | Protocol định trước | TREND hoặc chuẩn phù hợp; STROBE nếu quan sát | ROBINS-I; mô tả can thiệp |
-| Độ chính xác chẩn đoán | Protocol định trước/đăng ký nếu thích hợp | STARD | QUADAS-3 v1.2/QUADAS-C khi tổng hợp hoặc đánh giá sai lệch (QUADAS-2 chỉ để đọc nghiên cứu lịch sử) |
-| Mô hình dự báo/tiên lượng/diagnostic prediction | Protocol + SAP; đăng ký nếu phù hợp | TRIPOD+AI (áp dụng cho hồi quy hoặc ML theo phạm vi statement) | PROBAST+AI; calibration, discrimination, clinical utility |
+| Độ chính xác chẩn đoán | Protocol định trước/đăng ký nếu thích hợp | STARD 2015; STARD-AI 2025 khi index test dùng AI | QUADAS-3 v1.2/QUADAS-C khi tổng hợp hoặc đánh giá sai lệch (QUADAS-2 chỉ để đọc nghiên cứu lịch sử) |
+| Mô hình dự báo/tiên lượng/diagnostic prediction | Protocol + SAP; đăng ký nếu phù hợp | TRIPOD+AI (hồi quy hoặc ML); TRIPOD-LLM 2025 khi dùng mô hình ngôn ngữ lớn | PROBAST+AI; calibration, discrimination, clinical utility |
 | Systematic review/meta-analysis | PRISMA-P; PROSPERO/OSF nếu phù hợp | PRISMA 2020 và extension | RoB 2/ROBINS-I/QUADAS-3 v1.2/AMSTAR 2/ROBIS; QUADAS-2 chỉ để đọc nghiên cứu lịch sử; GRADE cho certainty |
+| Tổng quan của các tổng quan (umbrella) | Protocol/PROSPERO | PRIOR 2022 | AMSTAR 2/ROBIS; mức trùng lặp nghiên cứu gốc |
 | Scoping review | Protocol định trước/OSF nếu phù hợp | PRISMA-ScR | JBI methods nếu áp dụng |
 | Tổng quan độ chính xác chẩn đoán | Protocol/PROSPERO nếu phù hợp | PRISMA-DTA | QUADAS-3 v1.2 (QUADAS-2 chỉ để đọc nghiên cứu lịch sử); GRADE-DTA nếu áp dụng |
 | Nghiên cứu định tính | Protocol/reflexivity plan | COREQ cho phỏng vấn/focus group; SRQR rộng hơn | Audit trail, reflexivity, saturation/information power |

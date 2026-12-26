@@ -42,38 +42,23 @@ The EQUATOR Network (Enhancing the QUAlity and Transparency Of health Research) 
 
 **When to use:** Any randomized controlled trial (RCT), including pilot and feasibility trials
 
-**Latest version:** CONSORT 2010 (updated statement)
+**Latest version:** CONSORT 2025 (Hopewell S, et al. PLoS Med 2025;22(4):e1004587, doi:10.1371/journal.pmed.1004587, PMID 40228477)
 
 **Key components:**
-- **Checklist**: 25 items covering title, abstract, introduction, methods, results, discussion
+- **Checklist**: 30 items: title and abstract, open science, introduction, methods, results, discussion
 - **Flow diagram**: Participant flow through enrollment, allocation, follow-up, and analysis
 
-**Main checklist items:**
-1. Title identifies study as randomized trial
-2. Structured abstract
-3. Scientific background and rationale
-4. Specific objectives and hypotheses
-5. Trial design description (parallel, crossover, factorial, etc.)
-6. Eligibility criteria for participants
-7. Settings and locations of data collection
-8. Interventions described in sufficient detail for replication
-9. Primary and secondary outcomes defined
-10. Sample size determination and power calculation
-11. Randomization sequence generation
-12. Allocation concealment mechanism
-13. Blinding implementation
-14. Statistical methods
-15. Participant flow with reasons for dropouts
-16. Recruitment dates and follow-up dates
-17. Baseline characteristics table
-18. Analysis results for each outcome
-19. Harms and adverse events
-20. Trial limitations
-21. Generalizability
-22. Interpretation consistent with results
-23. Trial registration number
-24. Full protocol access
-25. Funding sources
+**Main checklist items (number of the CONSORT 2025 item):**
+- Title and structured abstract (1)
+- Open science: registration (2), access to protocol and statistical analysis plan (3), data sharing (4), funding and conflicts of interest (5)
+- Background and rationale (6); objectives for benefits and harms (7)
+- Patient and public involvement (8); trial design (9); changes to the protocol (10); setting (11); eligibility (12)
+- Intervention and comparator (13); outcomes (14); harms assessment (15); sample size and interim analyses (16)
+- Randomisation: sequence (17), concealment (18), implementation (19); blinding (20)
+- Statistical methods, who is analysed, missing data, additional analyses (21)
+- Participant flow (22); recruitment dates and stopping (23); delivery and concomitant care (24); baseline table (25)
+- Outcomes with absolute and relative effects for binary outcomes (26); harms (27); ancillary analyses (28)
+- Interpretation (29); limitations including generalisability (30)
 
 **Extensions for specific designs:**
 - CONSORT for cluster randomized trials
@@ -83,7 +68,7 @@ The EQUATOR Network (Enhancing the QUAlity and Transparency Of health Research) 
 - CONSORT for N-of-1 trials
 - CONSORT for stepped wedge designs
 
-**Where to access:** http://www.consort-statement.org/
+**Where to access:** https://www.consort-spirit.org/
 
 ### STROBE - Observational Studies
 
@@ -178,7 +163,7 @@ The EQUATOR Network (Enhancing the QUAlity and Transparency Of health Research) 
 - PRISMA for Diagnostic Test Accuracy
 - PRISMA for Equity-focused reviews
 
-**Where to access:** http://www.prisma-statement.org/
+**Where to access:** https://www.prisma-statement.org/
 
 ### SPIRIT - Study Protocols for Clinical Trials
 
@@ -252,7 +237,7 @@ The EQUATOR Network (Enhancing the QUAlity and Transparency Of health Research) 
 
 **When to use:** Studies developing, validating, or updating prediction models
 
-**Latest version:** TRIPOD 2015
+**Latest version:** TRIPOD+AI 2024 (Collins GS, et al. BMJ 2024;385:e078378, doi:10.1136/bmj-2023-078378, PMID 38626948). It covers regression and machine learning models. Studies using large language models: TRIPOD-LLM 2025.
 
 **Types of studies:**
 - Model development only
@@ -260,23 +245,15 @@ The EQUATOR Network (Enhancing the QUAlity and Transparency Of health Research) 
 - External validation of existing model
 - Model update
 
-**Main checklist items (22 items):**
-1. Title identifies study as prediction model study
-2. Abstract summarizes key elements
-3. Background and objectives
-4. Data source and participants
-5. Outcome definition
-6. Predictors (candidate and selected)
-7. Sample size justification
-8. Missing data handling
-9. Model building procedure
-10. Model specification (equation or algorithm)
-11. Model performance measures
-12. Risk groups if used
-13. Participant flow diagram
-14. Model development results
-15. Model performance
-16. Model updating if applicable
+**Main checklist topics (27 items; complete the official checklist):**
+- Title and structured abstract; background, intended use, health inequalities; objectives
+- Data sources, participants, preparation, outcome, predictors, sample size, missing data
+- Analysis: model building, class imbalance, fairness, performance measures (discrimination and calibration)
+- Model output, training versus evaluation differences, ethical approval
+- Open science: funding, conflicts of interest, protocol, registration, data and code sharing
+- Patient and public involvement
+- Results: participant flow, model development, full model specification, performance with confidence intervals, model updating
+- Interpretation, limitations, usability in current care
 
 **Where to access:** https://www.tripod-statement.org/
 
@@ -449,12 +426,12 @@ Page 6, lines 112-125: "Participants were community-dwelling adults aged 60-85 y
 
 | If your study is a... | Use this guideline |
 |----------------------|-------------------|
-| Randomized controlled trial | CONSORT |
+| Randomized controlled trial | CONSORT 2025 |
 | Cohort, case-control, or cross-sectional study | STROBE |
 | Systematic review or meta-analysis | PRISMA |
 | Protocol for a trial | SPIRIT |
 | Diagnostic accuracy study | STARD |
-| Prediction model study | TRIPOD |
+| Prediction model study | TRIPOD+AI |
 | Animal study | ARRIVE |
 | Case report | CARE |
 | Quality improvement study | SQUIRE |
@@ -617,9 +594,9 @@ checklist is provided as Supplementary File 1."
 ### Official Guideline Websites
 
 - **EQUATOR Network**: https://www.equator-network.org/
-- **CONSORT**: http://www.consort-statement.org/
+- **CONSORT**: https://www.consort-spirit.org/
 - **STROBE**: https://www.strobe-statement.org/
-- **PRISMA**: http://www.prisma-statement.org/
+- **PRISMA**: https://www.prisma-statement.org/
 - **SPIRIT**: https://www.spirit-statement.org/
 - **ARRIVE**: https://arriveguidelines.org/
 - **CARE**: https://www.care-statement.org/

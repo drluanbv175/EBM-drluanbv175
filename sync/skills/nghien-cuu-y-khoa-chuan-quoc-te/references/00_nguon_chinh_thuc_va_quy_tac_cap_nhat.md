@@ -4,13 +4,15 @@
 
 Mọi nội dung pháp lý, chuẩn báo cáo, đăng ký nghiên cứu, liêm chính xuất bản và yêu cầu kỹ thuật Claude Skills có thể thay đổi. Khi có truy cập internet, kiểm tra nguồn chính thức trước khi hoàn tất tài liệu chính thức; nếu không kiểm tra được, ghi `[CẦN KIỂM CHỨNG NGUỒN CHÍNH THỨC]`.
 
+Phiên bản chuẩn và văn bản đang áp dụng nằm ở `references/05_chuan_hien_hanh_tu_sinh.md`, tự sinh từ sổ quy chuẩn của hệ nghiên cứu. Khi bảng dưới đây khác tệp đó, dùng tệp đó.
+
 ## Danh mục nguồn nền tảng đã kiểm tra ngày 2026-05-30
 
 | Lĩnh vực | Nguồn ưu tiên | Tình trạng/điểm cần dùng |
 |---|---|---|
 | Claude Skills | Anthropic Platform Docs: Agent Skills overview; Skill authoring best practices | `SKILL.md` bắt buộc có `name`, `description`; `name` tối đa 64 ký tự; `description` tối đa 1024 ký tự; nên viết gọn và kiểm thử thực tế |
 | Đạo đức nghiên cứu người tham gia | World Medical Association, Declaration of Helsinki | Bản sửa đổi 2024; rủi ro-lợi ích, quyền người tham gia, công bằng, bảo vệ dữ liệu |
-| Thử nghiệm lâm sàng | ICH E6(R3) Good Clinical Practice | Step 4 Final Guideline, 2025; quality by design và giám sát dựa trên nguy cơ |
+| Thử nghiệm lâm sàng | ICH E6(R3) Good Clinical Practice | Step 4 Final Guideline, 2025; Annex 2 Step 4 ngày 03/06/2026; quality by design và giám sát dựa trên nguy cơ |
 | Reporting guidelines | EQUATOR Network; website guideline gốc | Kiểm tra chuẩn/extension đúng thiết kế và phiên bản hiện hành |
 | Thử nghiệm ngẫu nhiên | CONSORT-SPIRIT | CONSORT 2025 và SPIRIT 2025 |
 | Công bố y khoa | ICMJE Recommendations | Cập nhật tháng 01/2026; AI trong xuất bản và quyền tác giả truy cập dữ liệu |

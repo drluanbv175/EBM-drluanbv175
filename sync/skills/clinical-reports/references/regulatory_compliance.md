@@ -280,38 +280,32 @@ International ethical and scientific quality standard for designing, conducting,
 - Ensure credibility of clinical trial data
 
 **Regulatory adoption:**
+- Current edition: ICH E6(R3), Principles and Annex 1, Step 4 on 06 January 2025; Annex 2 (decentralised and pragmatic elements, real-world data), Step 4 on 03 June 2026
+- E6(R3) replaces the previous edition; the date it becomes binding differs by region, so check the local authority
 - FDA recognizes ICH-GCP (E6)
 - Required for studies supporting regulatory submissions
 
-### Principles of ICH-GCP
+### Principles of ICH-GCP (E6(R3): 11 principles)
 
-**1. Ethics:** Clinical trials should be conducted in accordance with ethical principles (Declaration of Helsinki, local laws)
+Summary; read the guideline for the full text: https://database.ich.org/sites/default/files/ICH_E6%28R3%29_Step4_FinalGuideline_2025_0106.pdf
 
-**2. Risk-benefit:** Trials should be scientifically sound with favorable risk-benefit ratio
+| No. | Principle | In practice |
+|---|---|---|
+| 1 | Ethics and participant protection | Declaration of Helsinki; rights, safety and well-being prevail over science and society; privacy protected |
+| 2 | Informed consent | Voluntary, documented, clear and concise information |
+| 3 | Independent review | IRB/IEC approval before the trial, then periodic review |
+| 4 | Scientific soundness | Adequate, current knowledge; periodic re-examination |
+| 5 | Qualified individuals | Education, training and experience for each task |
+| 6 | Quality by design | Identify factors critical to quality in advance; prevent recurrence of serious noncompliance |
+| 7 | Proportionality to risk | Processes match risk and importance of data; no unnecessary burden |
+| 8 | Clear protocol | Clear, concise, scientifically sound, operationally feasible |
+| 9 | Reliable results | Fit-for-purpose systems, traceable records, timely registration and posting of results |
+| 10 | Roles and responsibilities | Activities can be delegated; overall responsibility stays with sponsor or investigator |
+| 11 | Investigational products | GMP manufacture; managed per specifications and protocol |
 
-**3. Rights and welfare:** Rights, safety, and well-being of subjects take precedence over science and society
+### Essential Records
 
-**4. Available information:** Trials should use available nonclinical and clinical information
-
-**5. Quality:** Trials should be scientifically sound and described in clear, detailed protocol
-
-**6. Compliance:** Trials should comply with approved protocol
-
-**7. Qualified personnel:** Trials should be conducted by qualified individuals
-
-**8. Informed consent:** Freely given informed consent should be obtained from each subject
-
-**9. Privacy:** Confidentiality of subject records must be protected
-
-**10. Quality assurance:** Systems with procedures ensuring quality of data generated
-
-**11. Investigational products:** Manufactured, handled, and stored per GMP; used per approved protocol
-
-**12. Documentation:** Documentation systems should allow accurate reporting, interpretation, and verification
-
-**13. Quality management:** Sponsor should implement quality management system
-
-### Essential Documents
+E6(R3) uses the term "essential records" (Appendix C). Which records are essential depends on the trial; the list below is a starting point.
 
 **Before trial initiation:**
 - Investigator's Brochure
@@ -377,8 +371,8 @@ International ethical and scientific quality standard for designing, conducting,
 
 **Source data verification (SDV):**
 - Comparison of CRF data to source documents
-- Required by monitors
-- Can be 100% or risk-based sampling
+- Extent follows the monitoring plan and is proportionate to risk (E6(R3))
+- Combined with centralised monitoring where suitable
 
 **Good documentation practice:**
 - Contemporaneous (record in real-time or soon after)
@@ -404,7 +398,8 @@ International ethical and scientific quality standard for designing, conducting,
 - 2 years after last approval of marketing application (US)
 - At least 2 years after formal discontinuation of clinical development
 - Longer if required by local regulations
-- 25 years for some countries (e.g., Japan for new drugs)
+- EU: clinical trial master file at least 25 years after the end of the trial (Regulation 536/2014, Article 58)
+- E6(R3) gives no fixed number of years: follow the applicable regulation
 
 **Documents to retain:**
 - Protocols and amendments

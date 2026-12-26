@@ -3,7 +3,7 @@
 ## Thông tin kiểm soát
 *Hướng dẫn:* đây là trang kiểm soát phiên bản — mục đích là truy vết được lịch sử chỉnh sửa, tránh nộp nhầm bản cũ hoặc để hai bản đề cương "sống" song song mà không ai biết bản nào mới nhất.
 - Ghi ngày/phiên bản **cụ thể** (không ghi chung chung "2026"); mỗi lần đề cương thay đổi thực chất (đổi cỡ mẫu, đổi biến kết cục, đổi thiết kế…) phải tăng số phiên bản và cập nhật ngày — không chỉnh đè âm thầm lên bản cũ.
-- "Trạng thái" phải khớp với cổng G0-G9 đã qua THẬT trong sổ cái nghiên cứu, không phải tiến độ dự kiến (ví dụ "Nộp đạo đức" chỉ gắn sau khi G2 đã có hồ sơ nộp thật) — không đánh dấu "Được phê duyệt" khi còn đang sửa đổi.
+- "Trạng thái" phải khớp với cổng G0-G10 đã qua THẬT trong sổ cái nghiên cứu, không phải tiến độ dự kiến (ví dụ "Nộp đạo đức" chỉ gắn sau khi G2 đã có hồ sơ nộp thật) — không đánh dấu "Được phê duyệt" khi còn đang sửa đổi.
 - Nếu đề cương phải viết lại đáng kể sau khi nhóm nghiên cứu cung cấp công cụ/dữ liệu thật khác với giả định ban đầu (xem mục 10), ghi rõ lý do và phạm vi thay đổi ngay trong lịch sử phiên bản.
 - Kèm **Danh mục chữ viết tắt** (nếu đề cương dùng từ ba chữ viết tắt trở lên) và **Mục lục** ở trang sơ bộ — hai thứ hội đồng đọc đầu tiên; bản .docx do hệ thống xuất có trường Mục lục tự động, cập nhật trường (F9) khi mở.
 
@@ -132,7 +132,7 @@
 - Nếu có kế hoạch chuyển kết quả thành hành động cụ thể (đổi quy trình, cập nhật hướng dẫn khoa/đơn vị), nêu rõ — tránh mục này chỉ mang tính hình thức.
 
 ## 17. Tiến độ và nguồn lực
-*Hướng dẫn:* trình bày dạng bảng hoặc Gantt rút gọn theo mốc thời gian (chuẩn bị → nộp đạo đức → thu thập → làm sạch/khóa dữ liệu → phân tích → viết báo cáo), mỗi mốc có thời hạn cụ thể, đối chiếu được với tiến độ cổng G0-G9 thực tế.
+*Hướng dẫn:* trình bày dạng bảng hoặc Gantt rút gọn theo mốc thời gian (chuẩn bị → nộp đạo đức → thu thập → làm sạch/khóa dữ liệu → phân tích → viết báo cáo), mỗi mốc có thời hạn cụ thể, đối chiếu được với tiến độ cổng G0-G10 thực tế.
 - Liệt kê nhân sự (vai trò, trách nhiệm, số lượng), kinh phí theo hạng mục, trang thiết bị/phần mềm cần thiết; nêu rủi ro tiến độ chính và phương án dự phòng.
 - Đối chiếu tiến độ này với cỡ mẫu ở mục 9 — kiểm tra có đủ thời gian thu đủ số mẫu đã tính toán hay không, tránh lập tiến độ "trên giấy" không khớp thực tế.
 

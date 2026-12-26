@@ -4,7 +4,7 @@ description: 'Khung THẨM ĐỊNH chất lượng chứng cứ và tính hợp 
 allowed-tools: Read Write Edit
 license: MIT license
 compatibility: Analytical guidance needs no network.
-metadata: {"version": "1.1", "skill-author": "K-Dense Inc."}
+metadata: {"version": "1.2", "skill-author": "K-Dense Inc."}
 ---
 
 <!-- EBM-VN-GUARD -->

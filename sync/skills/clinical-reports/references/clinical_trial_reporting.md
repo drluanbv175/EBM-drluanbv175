@@ -21,6 +21,8 @@ The International Council for Harmonisation (ICH) E3 guideline defines the struc
 
 ### Main Sections of ICH-E3 CSR
 
+Section numbers below follow the table of contents of ICH E3 (Step 4, 30 November 1995; checked against the PDF on database.ich.org, 26/12/2026). Sub-headings without a number in E3 are working prompts, not guideline text.
+
 #### Section 1: Title Page
 
 **Required elements:**
@@ -60,279 +62,258 @@ The International Council for Harmonisation (ICH) E3 guideline defines the struc
    - Safety results
 5. Conclusions
 
-#### Section 3: Ethics
+#### Section 3: Table of Contents
 
-**3.1 Independent Ethics Committee/Institutional Review Board**
+#### Section 4: List of Abbreviations and Definition of Terms
+
+#### Section 5: Ethics
+
+**5.1 Independent Ethics Committee/Institutional Review Board**
 - Names and locations of all IRBs
 - Dates of initial approval
 - Dates of protocol amendment approvals
 - Documentation of continuing review
 
-**3.2 Ethical Conduct of Study**
+**5.2 Ethical Conduct of Study**
 - Statement of compliance with GCP and Declaration of Helsinki
 - Protocol adherence
 - Informed consent process
 
-**3.3 Patient Information and Consent**
+**5.3 Patient Information and Consent**
 - Description of informed consent procedures
 - Consent form versions used
 - Process for re-consent if applicable
 
-#### Section 4: Investigators and Study Administrative Structure
+#### Section 6: Investigators and Study Administrative Structure
 
-**4.1 Investigators**
+**6.1 Investigators**
 - List of principal investigators by site
 - Site addresses and enrollment
 - Coordinating investigator (if applicable)
 
-**4.2 Administrative Structure**
+**6.2 Administrative Structure**
 - Sponsor personnel and roles
 - CRO involvement (if applicable)
 - Monitoring procedures
 - Data management organization
 - Statistical analysis organization
 
-**4.3 Study Monitoring and Quality Assurance**
+**6.3 Study Monitoring and Quality Assurance**
 - Monitoring procedures and frequency
 - Source document verification
 - Quality control procedures
 - Audits performed
 
-#### Section 5: Introduction
+#### Section 7: Introduction
 
-**5.1 Background**
+**7.1 Background**
 - Disease or condition being studied
 - Current treatment landscape
 - Unmet medical need
 
-**5.2 Investigational Product**
+**7.2 Investigational Product**
 - Pharmacology and mechanism of action
 - Nonclinical findings
 - Prior clinical experience
 - Known safety profile
 
-**5.3 Non-Investigational Therapy**
+**7.3 Non-Investigational Therapy**
 - Comparator drugs or placebo
 - Concomitant medications allowed/prohibited
 
-#### Section 6: Study Objectives
+#### Section 8: Study Objectives
 
-**6.1 Primary Objective**
+**8.1 Primary Objective**
 - Main research question
 - Clearly stated and specific
 - Example: "To evaluate the efficacy of Drug X compared to placebo in reducing HbA1c in patients with type 2 diabetes mellitus over 24 weeks of treatment"
 
-**6.2 Secondary Objectives**
+**8.2 Secondary Objectives**
 - Additional research questions
 - Supportive efficacy endpoints
 - Safety objectives
 - Exploratory objectives
 
-**6.3 Endpoints**
+**8.3 Endpoints**
 - Primary endpoint definition and measurement
 - Secondary endpoints
 - Safety endpoints
 - Pharmacokinetic endpoints (if applicable)
 - Biomarker endpoints (if applicable)
 
-#### Section 7: Investigational Plan
+#### Section 9: Investigational Plan
 
-**7.1 Overall Study Design and Plan**
-- Study design type (parallel, crossover, factorial, etc.)
-- Randomization and blinding
-- Study phases or periods
-- Duration of treatment and follow-up
-- Dosing regimen
-- Study flow diagram (patient flowchart)
+**9.1 Overall Study Design and Plan**
+- Study design type, periods, duration, flow chart of assessments
 
-**7.2 Sample Size**
-- Target enrollment
-- Sample size justification
-- Power calculation assumptions:
-  - Expected effect size
-  - Variability estimates
-  - Type I error (alpha)
-  - Power (1 - beta)
-  - Drop-out rate assumptions
+**9.2 Discussion of Study Design, Including Choice of Control Groups**
 
-**7.3 Statistical Methods**
-- Analysis populations (ITT, PP, safety)
-- Handling of missing data
-- Interim analyses (if planned)
-- Multiplicity adjustments
-- Subgroup analyses
-- Sensitivity analyses
+**9.3 Selection of Study Population**
+- 9.3.1 Inclusion criteria; 9.3.2 Exclusion criteria; 9.3.3 Removal of patients from therapy or assessment
 
-**7.4 Changes to Protocol**
-- Protocol amendments and rationale
-- Impact on study conduct and analysis
+**9.4 Treatments**
+- Treatments administered, identity of product, method of assignment (randomization), dose selection, blinding, prior and concomitant therapy, treatment compliance
 
-#### Section 8: Study Patients
+**9.5 Efficacy and Safety Variables**
+- Measurements and flow chart, appropriateness of measurements, primary efficacy variable(s), drug concentrations
 
-**8.1 Inclusion and Exclusion Criteria**
-- Key inclusion criteria
-- Key exclusion criteria
-- Rationale for criteria
+**9.6 Data Quality Assurance**
 
-**8.2 Demographic and Baseline Characteristics**
-- Age, sex, race/ethnicity
-- Disease severity or stage
-- Prior therapies
-- Baseline values of key endpoints
-- Comparability across treatment groups
+**9.7 Statistical Methods Planned in the Protocol and Determination of Sample Size**
+- 9.7.1 Statistical and analytical plans: analysis sets, estimand (ICH E9(R1)), missing data, interim analyses, multiplicity, subgroups, sensitivity analyses
+- 9.7.2 Sample size: effect size with its source, variability, alpha, power, drop-out
 
-**8.3 Patient Disposition**
-- Number screened
-- Number randomized
-- Number completing study
-- Number withdrawn (by reason)
-- Number lost to follow-up
-- CONSORT flow diagram
+**9.8 Changes in the Conduct of the Study or Planned Analyses**
+- Protocol amendments, timing relative to unblinding, impact on analysis
 
-**8.4 Protocol Deviations**
-- Major protocol deviations
-- Minor protocol deviations
+#### Section 10: Study Patients
+
+**10.1 Disposition of Patients**
+- Numbers screened, randomized, completed, withdrawn (by reason), lost to follow-up
+- CONSORT 2025 flow diagram
+
+**10.2 Protocol Deviations**
+- Important deviations by center and by category
 - Impact on efficacy and safety analyses
-- Corrective actions taken
 
-**8.5 Demographic and Other Baseline Characteristics**
-- Detailed demographic tables
-- Baseline disease characteristics
-- Stratification factors
-- Medical history
-- Prior/concomitant medications
+#### Section 11: Efficacy Evaluation
 
-#### Section 9: Efficacy Evaluation
-
-**9.1 Data Sets Analyzed**
+**11.1 Data Sets Analyzed**
 - Intent-to-treat (ITT) population
 - Per-protocol (PP) population
 - Modified ITT
 - Other analysis sets
 - Justification for population definitions
 
-**9.2 Demographic and Baseline Characteristics**
+**11.2 Demographic and Baseline Characteristics**
 - Demographics by analysis population
 - Baseline comparability
 
-**9.3 Measurements of Treatment Compliance**
+**11.3 Measurements of Treatment Compliance**
 - Drug accountability
 - Pill counts or diary compliance
 - Plasma drug levels (if measured)
 - Percent of planned dose received
 
-**9.4 Efficacy Results**
+**11.4 Efficacy Results**
 
-**9.4.1 Primary Endpoint**
+**11.4.1 Analysis of Efficacy**
+
+Primary endpoint:
 - Results for primary endpoint
 - Statistical analysis
 - Effect size and confidence intervals
 - P-values
 - Subgroup analyses
 
-**9.4.2 Secondary Endpoints**
+Secondary endpoints:
 - Results for each secondary endpoint
 - Statistical analyses
 - Hierarchy of testing (if applicable)
 
-**9.4.3 Other Efficacy Endpoints**
+Other efficacy endpoints:
 - Exploratory endpoints
 - Post-hoc analyses
 - Responder analyses
 
-**9.5 Dropouts and Missing Data**
-- Patterns of missing data
-- Reasons for dropout
-- Sensitivity analyses for missing data
+**11.4.2 Statistical/Analytical Issues**
+- Adjustment for covariates; handling of dropouts or missing data; interim analyses and data monitoring
+- Multicentre studies; multiplicity; subgroups; sensitivity analyses
 
-#### Section 10: Safety Evaluation
+#### Section 12: Safety Evaluation
 
-**10.1 Extent of Exposure**
+**12.1 Extent of Exposure**
 - Duration of exposure
 - Dose intensity
 - Dose delays or reductions
 - Treatment discontinuations due to adverse events
 
-**10.2 Adverse Events**
+**12.2 Adverse Events**
 
-**10.2.1 Overview of Adverse Events**
+**12.2.1 Overview of Adverse Events**
 - Summary tables (any AE, treatment-related, serious, leading to discontinuation)
 - Percentage of patients with AEs
 - Comparison across treatment groups
 
-**10.2.2 Common Adverse Events**
+**12.2.2 Common Adverse Events**
 - AEs occurring in ≥5% or ≥10% of patients
 - Sorted by frequency
 - Preferred terms and system organ class (MedDRA)
 
-**10.2.3 Serious Adverse Events**
+**12.3 Deaths, Other Serious Adverse Events and Other Significant Adverse Events**
+
+**12.3.1 Deaths**
+- All deaths during study and follow-up
+- Detailed narratives for each death
+- Relationship to study drug
+- Autopsy findings (if available)
+
+**12.3.2 Other Serious Adverse Events**
 - Definition of SAE
 - Summary table of SAEs
 - Individual narratives for each SAE
 - Causality assessment
 - Outcome
 
-**10.2.4 Adverse Events Leading to Discontinuation**
+**12.3.3 Adverse Events Leading to Discontinuation**
 - AEs leading to study drug discontinuation
 - Frequency and type
 - Relationship to study drug
 
-**10.2.5 Deaths**
-- All deaths during study and follow-up
-- Detailed narratives for each death
-- Relationship to study drug
-- Autopsy findings (if available)
-
-**10.3 Clinical Laboratory Evaluations**
+**12.4 Clinical Laboratory Evaluations**
 - Laboratory abnormalities
 - Shift tables (normal to abnormal, abnormal to normal)
 - Mean changes from baseline
 - Laboratory values meeting protocol-defined criteria
 - Hepatotoxicity monitoring (if applicable)
 
-**10.4 Vital Signs and Physical Findings**
+**12.5 Vital Signs, Physical Findings and Other Observations Related to Safety**
+
+**12.5.1 Vital Signs and Physical Findings**
 - Vital signs (BP, HR, temperature, respiratory rate)
 - Mean changes from baseline
 - Clinically significant changes
 - Physical examination findings
 
-**10.5 ECG Evaluation**
+**12.5.2 ECG Evaluation**
 - QTc interval changes
 - Other ECG abnormalities
 - Clinically significant ECG findings
 
-**10.6 Special Safety Evaluations**
+**12.5.3 Special Safety Evaluations**
 - Immunogenicity (for biologics)
 - Pregnancy outcomes (if applicable)
 - Abuse potential (if applicable)
 - Withdrawal or rebound effects
 - Dependency potential
 
-#### Section 11: Discussion and Overall Conclusions
+**12.6 Safety Conclusions**
 
-**11.1 Efficacy Discussion**
+#### Section 13: Discussion and Overall Conclusions
+
+**13.1 Efficacy Discussion**
 - Interpretation of efficacy results
 - Clinical significance of findings
 - Consistency with prior studies
 - Limitations
 
-**11.2 Safety Discussion**
+**13.2 Safety Discussion**
 - Safety profile overview
 - Notable safety findings
 - Comparison to known safety profile
 - Risk-benefit assessment
 
-**11.3 Benefit-Risk Assessment**
+**13.3 Benefit-Risk Assessment**
 - Overall benefit-risk conclusion
 - Subpopulations with favorable/unfavorable benefit-risk
 - Implications for dosing or patient selection
 
-**11.4 Clinical Implications**
+**13.4 Clinical Implications**
 - Place in therapy
 - Target patient population
 - Comparison to existing therapies
 
-#### Section 12: Tables, Figures, and Graphs
+#### Section 14: Tables, Figures, and Graphs
 
 Comprehensive set of tables and figures for efficacy and safety data.
 
@@ -355,14 +336,14 @@ Comprehensive set of tables and figures for efficacy and safety data.
 - Forest plots (subgroup analyses)
 - Mean change over time plots
 
-#### Section 13: References
+#### Section 15: References
 
 - Publications cited in CSR
 - Relevant literature
 - Regulatory guidelines
 - Prior study reports
 
-#### Section 14: Appendices
+#### Section 16: Appendices
 
 **Required appendices:**
 - Study protocol and amendments
@@ -401,61 +382,60 @@ Comprehensive set of tables and figures for efficacy and safety data.
 
 CONSORT guidelines promote transparent and complete reporting of randomized controlled trials.
 
-### CONSORT 2010 Checklist
+### CONSORT 2025 Checklist (30 items)
 
-#### Title and Abstract
-- **1a. Title**: Identification as randomized trial in title
-- **1b. Abstract**: Structured summary covering trial design, methods, results, conclusions
+CONSORT 2025 replaces the previous edition of the statement. Source: Hopewell S, et al. PLoS Med. 2025;22(4):e1004587. doi:10.1371/journal.pmed.1004587. PMID: 40228477. The items are summarised below; for a submission, complete the official checklist from https://www.consort-spirit.org/ and state the page of each item.
 
-#### Introduction
-- **2a. Background**: Scientific background and explanation of rationale
-- **2b. Objectives**: Specific objectives or hypotheses
+| Section | Item | What to report (summary) |
+|---|---|---|
+| Title and abstract | 1a | Identify the study as a randomised trial |
+| | 1b | Structured summary: design, methods, results, conclusions |
+| Open science | 2 | Registry name, identifier with URL, registration date |
+| | 3 | Where to access the protocol and the statistical analysis plan |
+| | 4 | Where and how to access de-identified participant data, data dictionary, code, materials |
+| | 5a | Funding and other support; role of funders |
+| | 5b | Financial and other conflicts of interest of the authors |
+| Introduction | 6 | Background and rationale |
+| | 7 | Specific objectives for both benefits and harms |
+| Methods | 8 | Patient or public involvement in design, conduct, reporting |
+| | 9 | Trial design: type, allocation ratio, framework (superiority, non-inferiority...) |
+| | 10 | Important changes after the trial started, including non-prespecified outcomes or analyses, with reason |
+| | 11 | Settings and locations |
+| | 12a | Eligibility criteria for participants |
+| | 12b | Eligibility criteria for sites and for those delivering the intervention, if applicable |
+| | 13 | Intervention and comparator in enough detail to replicate |
+| | 14 | Prespecified primary and secondary outcomes: variable, metric, aggregation, time point |
+| | 15 | How harms were defined and assessed |
+| | 16a | Sample size with every assumption |
+| | 16b | Interim analyses and stopping guidelines |
+| | 17a | Who generated the random sequence and how |
+| | 17b | Type of randomisation and restrictions (blocks, strata) |
+| | 18 | Allocation concealment mechanism |
+| | 19 | Whether enrolling and assigning staff had access to the sequence |
+| | 20a | Who was blinded |
+| | 20b | How blinding was achieved; similarity of interventions |
+| | 21a | Methods comparing groups for primary and secondary outcomes, including harms |
+| | 21b | Who is included in each analysis, and in which group |
+| | 21c | Handling of missing data |
+| | 21d | Additional analyses, prespecified versus post hoc |
+| Results | 22a | Per group: assigned, received the intervention, analysed for the primary outcome (flow diagram) |
+| | 22b | Per group: losses and exclusions after randomisation, with reasons |
+| | 23a | Dates of recruitment and of follow-up for benefits and harms |
+| | 23b | Why the trial ended or was stopped, if relevant |
+| | 24a | Intervention and comparator as actually delivered (adherence, fidelity) |
+| | 24b | Concomitant care per group |
+| | 25 | Baseline table per group |
+| | 26 | Each outcome per group: number analysed, number with data, result, effect size with precision; absolute and relative effects for binary outcomes |
+| | 27 | All harms or unintended events per group |
+| | 28 | Ancillary analyses, prespecified versus post hoc |
+| Discussion | 29 | Interpretation balancing benefits and harms, with other relevant evidence |
+| | 30 | Limitations: bias, imprecision, generalisability, multiplicity |
 
-#### Methods - Participants
-- **3a. Eligibility**: Eligibility criteria for participants
-- **3b. Settings**: Settings and locations of data collection
+**Points that older drafts usually miss:** open-science items (2-5), patient and public involvement (8), changes to the protocol (10), who is analysed and how missing data are handled (21b, 21c), delivery and concomitant care (24a, 24b).
 
-#### Methods - Interventions
-- **4a. Interventions**: Details of interventions for each group
-- **4b. Details**: Sufficient details to allow replication
+**Extensions:** use the extension that matches the design (cluster, non-inferiority, crossover, pilot, stepped-wedge, PRO, AI, harms...). Several extensions were written for the earlier edition of CONSORT; combine them with CONSORT 2025 and check EQUATOR for an updated version before submission.
 
-#### Methods - Outcomes
-- **5. Outcomes**: Clearly defined primary and secondary outcome measures
-- **6a. Sample size**: How sample size was determined
-- **6b. Interim analyses**: When applicable, explanation of interim analyses
-
-#### Methods - Randomization
-- **7a. Sequence generation**: Method of random sequence generation
-- **7b. Allocation concealment**: Mechanism of allocation concealment
-- **8a. Implementation**: Who generated allocation, enrolled, and assigned participants
-- **8b. Blinding**: Whether participants, care providers, outcome assessors were blinded
-
-#### Methods - Statistical
-- **9. Statistical methods**: Methods for primary and secondary outcomes
-- **10. Additional analyses**: Subgroup or adjusted analyses
-
-#### Results - Participant Flow
-- **11a. Enrollment**: Numbers screened, randomized, allocated
-- **11b. Losses and exclusions**: For each group, losses and exclusions after randomization
-- **12. Recruitment**: Dates defining recruitment and follow-up periods
-- **13a. Baseline**: Baseline demographic and clinical characteristics
-- **13b. Baseline comparability**: Numbers analyzed in each group
-
-#### Results - Outcomes and Estimation
-- **14a. Outcomes**: For primary and secondary outcomes, results for each group
-- **14b. Binary outcomes**: For binary outcomes, effect sizes and confidence intervals
-- **15. Ancillary analyses**: Results of other analyses performed
-
-#### Results - Harms
-- **16. Harms**: All important harms or unintended effects in each group
-
-#### Discussion
-- **17a. Limitations**: Trial limitations, addressing biases, imprecision
-- **17b. Generalizability**: Generalizability (external validity) of trial findings
-- **18. Interpretation**: Interpretation consistent with results, balancing benefits and harms
-- **19. Registration**: Registration number and name of trial registry
-- **20. Protocol**: Where full trial protocol can be accessed
-- **21. Funding**: Sources of funding, role of funders
+**Protocols:** a randomised trial protocol follows SPIRIT 2025 (34 items), doi:10.1136/bmj-2024-081477, PMID: 40294953.
 
 ### CONSORT Flow Diagram
 
@@ -689,5 +669,5 @@ Scoring system based on 10 questions:
 
 ---
 
-This reference provides comprehensive guidance for clinical trial reporting following ICH-E3 and CONSORT guidelines, as well as SAE reporting requirements. Use these standards when preparing regulatory submissions and trial publications.
+This reference provides comprehensive guidance for clinical trial reporting following ICH-E3 and CONSORT 2025, as well as SAE reporting requirements. Use these standards when preparing regulatory submissions and trial publications.
 
