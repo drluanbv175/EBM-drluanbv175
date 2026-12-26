@@ -38,8 +38,10 @@ def _nap(ten: str, tep: Path):
 B = _nap("_t_ha_goc", REPO / "tools" / "test_obsidian_hinh_anh_20261225.py")
 G, X, HA, SD = B.G, B.X, B.HA, B.SD
 moi_truong = G.moi_truong
+C = _nap("_t_ck_ha", REPO / "tools" / "test_obsidian_chuyen_khoa_20261205.py")
 BA = _nap("_t_ba_ha", REPO / "tools" / "build_antifacts.py")
 GT = _nap("_t_gt_ha", REPO / "tools" / "gan_tag_endnote.py")
+NE = _nap("_t_ne_ha", REPO / "tools" / "nap_endnote_chu_de.py")
 KN = _nap("_t_kn_ha", REPO / "tools" / "kiem_thong_nhat_nhip_chung_cu.py")
 TEN = "Chẩn đoán hình ảnh — hô hấp"
 BANG = {"HinhAnh_HoHap": {"ten": TEN, "khi": "Ho, khó thở", "ten_khac": ["X-quang ngực"]}}
@@ -56,7 +58,7 @@ def test_khai_that_phu_het_va_dung_tien_to():
     assert HA.TIEN_TO_TEN == GT.TAG_HINH_ANH + " — "
 
 
-@pytest.mark.parametrize("sua", [{"ten": "Hô hấp"}, {"ten": "Chẩn đoán hình ảnh — "}, {"khi": ""}])
+@pytest.mark.parametrize("sua", [{"ten": "Người lớn khám ngoại trú vì ho kéo dài trên tám tuần"}, {"ten": "Chẩn đoán hình ảnh — "}, {"khi": ""}])
 def test_khai_hong_thi_keu(sua):
     with pytest.raises(ValueError):
         HA.doc_bang(json.dumps({"bang": {"HinhAnh_HoHap": {**BANG["HinhAnh_HoHap"], **sua}}}))
@@ -89,6 +91,8 @@ def _co(trang: dict, *chua: str) -> str:
 def test_trang_chung_di_tu_trang_dau_va_ve_lai(trang):
     chung = trang[X.DUONG_HINH_ANH]
     assert X.DUONG_HINH_ANH in _dich(trang["00 Bắt đầu.md"], "") and "00 Bắt đầu.md" in _dich(chung, "06 Hình ảnh")
+    muon = trang["00 Bắt đầu.md"].split("## Muốn làm gì", 1)[1].split("\n## ", 1)[0]
+    assert any("chụp" in d and "Chẩn%20đoán%20hình%20ảnh.md" in d for d in muon.splitlines()), "phần «Muốn làm gì» phải có đường tới hình ảnh"
     thu_tu = [chung.index("## " + x) for x in ("Đang ở bước nào", "Theo triệu chứng", "Theo bệnh đã biết", "Mọi tình huống trong từng bảng",
                                                "Vấn đề không cần hình ảnh, và vì sao")]
     assert thu_tu == sorted(thu_tu)
@@ -123,9 +127,60 @@ def test_moi_lien_ket_o_trang_chung_deu_co_dich(trang):
 
 
 def test_van_de_co_hinh_va_khong_can_deu_noi_ro_o_dau_trang(trang):
-    co, khong = trang[_co(trang, "Tắc mạch phổi", "## " + HA.TIEU_DE_VAN_DE)], trang[_co(trang, "chẩn đoán bằng hỏi bệnh và thang đo")]
-    assert co.index("[[#" + HA.TIEU_DE_VAN_DE) < co.index("## " + HA.TIEU_DE_VAN_DE) if "[[#" + HA.TIEU_DE_VAN_DE in co else HA.TIEU_DE_VAN_DE in co[:3000]
-    assert "## " + HA.TIEU_DE_VAN_DE not in khong
+    co, khong = trang[_co(trang, "# Tắc mạch phổi", "## " + HA.TIEU_DE_VAN_DE)], trang[_co(trang, "chẩn đoán bằng hỏi bệnh và thang đo")]
+    dau = co.split("\n## ", 1)[0]
+    assert "**Hình ảnh:** 1 tình huống có ảnh thật" in dau and ("", HA.TIEU_DE_VAN_DE) in _lien_ket(dau, X.VD.THU_MUC)
+    assert X.DUONG_HINH_ANH in _dich(co, X.VD.THU_MUC) and "%s/%s.md" % (X.VD.THU_MUC, TEN) in _dich(co, X.VD.THU_MUC)
+    assert "**Hình ảnh:** không cần" in khong.split("\n## ", 1)[0] and "## " + HA.TIEU_DE_VAN_DE not in khong
+
+
+def test_trang_dau_va_the_kham_co_loi_tat_toi_hinh(trang):
+    mo = [d for d in trang["00 Bắt đầu.md"].splitlines() if d.startswith("- [Tắc mạch phổi]")]
+    assert len(mo) == 1 and "[hình ảnh](" in mo[0]
+    the = next(t for k, t in trang.items() if k.startswith("00 Thẻ khám nhanh/Tắc mạch phổi"))
+    assert "[Xem hình ảnh](" in the.split("\n## ", 1)[0] and "%s/%s.md" % (X.VD.THU_MUC, TEN) in _dich(the, "00 Thẻ khám nhanh")
+
+
+# ───────────────────────────── trang lý do khám và trang chuyên khoa ─────────────────────────────
+def _vd(slug, *hinh, **k):
+    return X.VD.VanDe(slug=slug, cau_hoi=slug, cap_nhat="2026-12-01", muc=(), hinh=tuple((t, None) for t in hinh), **k)
+
+
+def _ly_do_kham(ds) -> str:
+    dl = {"ly_do": [{"ma": "lung", "ten": "Đau lưng", "co_do": "", "van_de": [{"nghi": v.slug, "khoa": v.slug.rsplit("_", 1)[0]}
+                                                                         for v in ds], "chua_co": []}], "chua_co": []}
+    ra = X.LK.tep(dl, ds, {v.slug: "Trang " + v.slug for v in ds}, {}, {"hoi_chung": {}}, X.VD, X.khung_yaml, "01 Chỉ mục", 9)
+    return next(t for k, t in ra.items() if "Đau lưng" in k)
+
+
+def test_ly_do_kham_goi_bang_lien_quan_khong_liet_ke_het():
+    khop = _vd("HinhAnh_Khop_20261226")
+    ds = [_vd("Lung_20261201", "Trang HinhAnh_Khop_20261226", "Bảng phiếu"), _vd("Xuong_20261201", "Bảng phiếu", "Bảng não"),
+          _vd("Than_20261201", "Bảng thận"), _vd("CanCo_20261201", hinh_khong="chẩn đoán bằng khám"), _vd("Khac_20261201"), khop]
+    t = _ly_do_kham(ds)
+    dong = {d.split("|")[1].strip(): d for d in t.splitlines() if d.startswith("| ") and "20261201" in d or "HinhAnh_Khop" in d and d.startswith("| ")}
+    assert "2 hình" in dong["Lung_20261201"] and "không cần" in dong["CanCo_20261201"] and "| — |" in dong["Khac_20261201"]
+    assert "chính là trang này" in dong["HinhAnh_Khop_20261226"]
+    chup = next(d for d in t.splitlines() if d.startswith("**Khi nào chụp"))
+    assert chup.index("HinhAnh_Khop") < chup.index("Bảng phiếu") and "Bảng não" not in chup and "Bảng thận" not in chup, chup
+    assert HA.TEN_TRANG in chup
+    nhieu = [_vd("A%d_20261201" % i, "B1", "B2", "B3", "B4", "B5") for i in range(2)]
+    chup = next(d for d in _ly_do_kham(nhieu).splitlines() if d.startswith("**Khi nào chụp"))
+    assert re.findall(r"\[\[(B\d)\]\]", chup) == ["B1", "B2", "B3"]
+
+
+def test_trang_chuyen_khoa_noi_hai_chieu_voi_hinh_anh():
+    hinh = {"SuyTim_20261201": (("CKD_20261201", "ITEM-02", "Siêu âm tim khi nghi suy tim"),)}      # CKD đóng vai bảng hình ảnh
+    kts = C.KT.gom_khoang_trong(C.CHU_DE, {}, None)
+    mh = C.CK.dung_mo_hinh(C._cay(), C._phieu(), C.CHU_DE, kts, C.K2S, C.KT, hinh=hinh)
+    xuoi, nguoc = "\n".join(C.CK.dong_hinh(C._nhom(mh, 1), mh)), "\n".join(C.CK.dong_hinh(C._nhom(mh, 3), mh))
+    assert "Hình ảnh giúp quyết định (1)" in xuoi and "[[CKD_20261201#^item-02|Siêu âm tim khi nghi suy tim]]" in xuoi
+    assert "Dùng cho các vấn đề (1)" in nguoc and "[[SuyTim_20261201]]" in nguoc
+    tim = next(c for c in mh["chuyen_khoa"] if c["ten"] == "Tim mạch")
+    dau = "\n".join(C.CK.dong_hinh_ck(tim, mh))
+    assert "[[CKD_20261201]]" in dau and ". 1/2 vấn đề có hình" in dau and "[[%s]]" % HA.TEN_TRANG in dau
+    khong = C.CK.dung_mo_hinh(C._cay(), C._phieu(), C.CHU_DE, kts, C.K2S, C.KT)
+    assert C.CK.dong_hinh(C._nhom(khong, 1), khong) == [] and C.CK.dong_hinh_ck(khong["chuyen_khoa"][0], khong) == []
 
 
 # ───────────────────────────── thẻ EndNote và mặt tiền ─────────────────────────────
@@ -135,6 +190,14 @@ def test_nhom_hinh_anh_nhan_hai_the():
     assert GT.tag_cua_nhom(292, "EBM · " + TEN, {}, ck) == ["Hô hấp", GT.TAG_HINH_ANH]
     assert GT.tag_cua_nhom(1, "EBM · Hen phế quản", {}, ck, "Hô hấp") == ["Hô hấp"]
     assert GT.tag_cua_nhom(2, "EBM · Câu hỏi có nhắc chẩn đoán hình ảnh", {}, ck, "Hô hấp") == ["Hô hấp"]
+
+
+def test_nhom_moi_cua_bang_hinh_anh_lay_ten_khai_san(tmp_path):
+    khai = json.loads((REPO / "sync" / HA.TEN_TEP_NOI).read_text(encoding="utf-8"))["bang"]
+    assert NE.ten_nhom_hinh_anh("EBM_VanDeCuThe_HinhAnh_HoHap_NgoaiTru") == "EBM · " + khai["HinhAnh_HoHap_NgoaiTru"]["ten"]
+    for khoa, tien_to in (("EBM_VanDeCuThe_COPD", "EBM · "), ("EBM_VanDeCuThe_HinhAnh_ChuaKhai", "EBM · "), ("EBM_VanDeCuThe_HinhAnh_HoHap_NgoaiTru", "TT · ")):
+        assert NE.ten_nhom_hinh_anh(khoa, tien_to) is None
+    assert NE.ten_nhom_hinh_anh("EBM_VanDeCuThe_HinhAnh_HoHap_NgoaiTru", tep=tmp_path / "vang.json") is None
 
 
 def test_mat_tien_co_muc_rieng_va_chi_ban_moi_nhat(tmp_path, monkeypatch):

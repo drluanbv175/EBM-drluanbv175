@@ -1620,8 +1620,7 @@ def trang(v: VanDe, ten_trang: str, ten_kt: str = "", ten_de_xuat: str = "", ten
         nhanh.append("[[%s|Gợi ý nghiên cứu từ các chỗ chưa chắc]]" % ten_de_xuat)
     L += ["**Liên kết nhanh:** " + " · ".join(nhanh), ""]
     if v.hinh:
-        L += ["**Hình ảnh của vấn đề này:** " + " · ".join("[[%s#%s|%s]]" % (t, tieu_de_the(m), TBO.bo_thoat_o(_o_bang(m.tieu_de)).replace("**", ""))
-                                                        for t, m in v.hinh), ""]
+        L += ["**Hình ảnh:** %d tình huống có ảnh thật ở phần %s." % (len(v.hinh), lien_md(HA.TIEU_DE_VAN_DE, neo(HA.TIEU_DE_VAN_DE))), ""]
     elif v.hinh_khong:
         L += ["**Hình ảnh:** không cần cho quyết định ở đây, vì %s." % _o(v.hinh_khong).rstrip("."), ""]
     if v.lien_quan:

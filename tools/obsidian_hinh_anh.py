@@ -190,24 +190,22 @@ def trang_chung(van_de: list, ten: dict, bang: dict, khong_can: dict, vd) -> lis
     L += ["- Người bệnh có triệu chứng, chưa biết chụp gì → phần %s ngay dưới" % vd.lien_md("Theo triệu chứng", vd.neo("Theo triệu chứng")),
           "- Đã biết bệnh, cần xem hình của bệnh đó → phần %s" % vd.lien_md("Theo bệnh đã biết", vd.neo("Theo bệnh đã biết")), ""]
     L += ["## Theo triệu chứng", ""] + [dong_bang(v) for v in benh] + [""]
-    L += ["## Theo bệnh đã biết", "", "Mỗi dòng là một vấn đề lâm sàng, bấm tên hình để mở thẻ có ảnh, dấu hiệu, độ tin cậy và cách xử trí.", ""]
+    L += ["## Theo bệnh đã biết", "", "Bấm tên bệnh để tới phần hình ảnh của bệnh đó: ảnh thật, dấu hiệu, độ tin cậy và cách xử trí.", ""]
     for ck, ds in vd.nhom_chuyen_khoa(co_hinh, ten):
-        L += ["### %s (%d)" % (ck, len(ds)), ""]
-        L += ["- %s: %s" % (neo_van_de(ten[v.slug], ten[v.slug]), " · ".join(
-            "[[%s#%s|%s]]" % (t, vd.tieu_de_the(m), vd.TBO.bo_thoat_o(vd._o_bang(m.tieu_de)).replace("**", "")) for t, m in v.hinh)) for v in ds] + [""]
-    L += ["## Mọi tình huống trong từng bảng", ""]
+        L += ["### %s (%d)" % (ck, len(ds)), ""] + ["- %s: %d hình" % (neo_van_de(ten[v.slug], ten[v.slug]), len(v.hinh)) for v in ds] + [""]
+    L += ["## Mọi tình huống trong từng bảng", "", "Mỗi dòng là một kết luận. Bấm để mở thẻ có ảnh; thẻ ghi luôn hình đó dùng cho những bệnh nào.", ""]
     for v in ds_bang:
         L += ["### %s (%d)" % (ten[v.slug], len(v.muc)), "", "*%s*" % vd._o(v.cau_hoi), ""]
-        L += ["- [[%s#%s|%s]]%s" % (ten[v.slug], vd.tieu_de_the(m), vd.TBO.bo_thoat_o(vd._o_bang(m.tieu_de)).replace("**", ""),
-                                    (", dùng cho: " + " · ".join("[[%s]]" % x for x in m.cho_van_de)) if m.cho_van_de else "") for m in v.muc] + [""]
+        L += ["- [[%s#%s|%s]]" % (ten[v.slug], vd.tieu_de_the(m), vd.TBO.bo_thoat_o(vd._o_bang(m.tieu_de)).replace("**", "")) for m in v.muc] + [""]
     khong: dict = {}
     for k, ly_do in khong_can.items():
         if k in theo:
             khong.setdefault(ly_do, []).append(ten[theo[k].slug])
     if khong:
         L += ["## Vấn đề không cần hình ảnh, và vì sao", ""]
-        L += ["- **%s:** %s" % (vd._o(ly_do[:1].upper() + ly_do[1:]).rstrip("."), " · ".join("[[%s]]" % t for t in sorted(ds, key=vd.khoa_van)))
-              for ly_do, ds in sorted(khong.items(), key=lambda x: (-len(x[1]), x[0]))] + [""]
+        for ly_do, ds in sorted(khong.items(), key=lambda x: (-len(x[1]), x[0])):
+            L += ["- **%s:**" % vd._o(ly_do[:1].upper() + ly_do[1:]).rstrip(".")] + ["    - [[%s]]" % t for t in sorted(ds, key=vd.khoa_van)]
+        L += [""]
     thieu = [v for v in van_de if not v.hinh and not la_bang(v.slug) and goc_slug(v.slug) not in khong_can]
     if thieu:
         L += ["## Vấn đề chưa xét phần hình ảnh", "", "Chưa có kết luận cần hay không cần chụp; không có nghĩa là không cần.", ""]

@@ -19,6 +19,7 @@ import json
 import re
 from collections import Counter
 
+TRAN_BANG_HINH = 3            # số bảng hình ảnh gợi ở một lý do khám; liệt kê cả sáu bảng cho «đau lưng» thì không còn là chỉ đường
 PHIEN_BAN = 2                 # đổi bố cục trang ⇒ tăng số này (manifest `ly_do_kham.phien_ban`): lượt nền tự dựng lại
 THU_MUC = "00 Lý do khám"
 TEN_TRANG = "00 Tìm theo lý do khám"
@@ -104,12 +105,16 @@ def _trang_ly_do(r: dict, theo_khoa: dict, ten: dict, ten_the: dict, thieu: dict
         L += ["| Nghĩ tới | Lúc đang khám | Cần đọc kỹ | Hình ảnh | Cập nhật |", "|---|---|---|---|---|"]
         for nghi, v in co:
             the = "[[%s\\|thẻ khám]]" % ten_the[v.slug] if v.slug in ten_the else "—"
-            hinh = vd.HA.neo_van_de(ten[v.slug], "%d hình" % len(v.hinh), bang=True) if v.hinh else "không cần" if v.hinh_khong else "—"
+            hinh = (vd.HA.neo_van_de(ten[v.slug], "%d hình" % len(v.hinh), bang=True) if v.hinh else "chính là trang này" if vd.HA.la_bang(v.slug)
+                    else "không cần" if v.hinh_khong else "—")
             L.append("| %s | %s | [[%s\\|trang đầy đủ]] | %s | %s |" % (vd._o_bang(nghi), the, ten[v.slug], hinh, vd.ngay_vn(v.cap_nhat)))
         L.append("")
-        bang = Counter(t for _n, v in co for t in dict.fromkeys(t for t, _m in v.hinh))
+        # Bảng ghi thẳng trong lý do khám đứng trước, rồi tới bảng được nhiều bệnh ở trên dùng nhất. Bảng chỉ một bệnh dùng thì bệnh đó đã dẫn tới rồi.
+        dem = Counter(t for _n, v in co for t in dict.fromkeys(t for t, _m in v.hinh))
+        bang = list(dict.fromkeys([ten[v.slug] for _n, v in co if vd.HA.la_bang(v.slug)]
+                                  + [t for t, n in sorted(dem.items(), key=lambda x: (-x[1], x[0])) if n > 1 or len(dem) == 1]))[:TRAN_BANG_HINH]
         if bang:
-            L += ["**Khi nào chụp, chọn kỹ thuật nào:** " + " · ".join("[[%s]]" % t for t, _n in sorted(bang.items(), key=lambda x: (-x[1], x[0])))
+            L += ["**Khi nào chụp, chọn kỹ thuật nào:** " + " · ".join("[[%s]]" % t for t in bang)
                   + ". Tìm theo triệu chứng khác: [[%s]]." % vd.HA.TEN_TRANG, ""]
     else:
         L += ["Hệ chưa có hồ sơ nào cho lý do khám này.", ""]
