@@ -16,8 +16,10 @@ LÀM GÌ
 ======
   • Báo cáo (mặc định, chỉ đọc): so từng agent có ở CẢ hai repo — bản gốc (HEAD của checkout đang chạy) với bản trên
     `origin/<nhánh y khoa>` (đã fetch) và bản ở CÂY y khoa trên máy:
-      - `can_pr_cap`  : gốc ≠ origin y khoa ⇒ cần PR cặp (`--ap-dung`);
+      - `can_pr_cap`  : gốc MỚI HƠN origin y khoa ⇒ cần PR cặp (`--ap-dung`);
       - `can_keo_cay` : origin đã trùng gốc nhưng cây y khoa trên máy chưa kéo ⇒ chỉ cần kéo cây (không mở PR trùng);
+      - `can_guong_ve_goc`: y khoa MỚI HƠN (bản gốc đang giữ là một bản CŨ trong lịch sử y khoa) ⇒ gương NGƯỢC về gốc;
+      - `xem_tay`     : hai bên cùng đổi, hoặc lịch sử không cho biết bên nào mới hơn ⇒ người xem, máy KHÔNG chép;
       - `chi_goc`     : agent chỉ có ở gốc ⇒ thêm agent mới vào y khoa là quyết định riêng (đổi số agent), máy không tự chép.
   • `--staged` (chốt pre-commit của repo gốc): agent đang STAGE khác bản origin y khoa ⇒ IN NHẮC kèm lệnh; LUÔN mã 0 — không chặn
     (PR cặp đi sau PR gốc vài phút–vài giờ là bình thường). Không gọi mạng: so với origin đã fetch lần gần nhất.
@@ -49,6 +51,9 @@ Nguồn chép là bản ĐÃ COMMIT (HEAD) của checkout gốc — thay đổi 
     manifest TRÙNG TỪNG BYTE bản chuẩn tắc (mỗi dòng agent cách một dòng trống ⇒ hai PR sửa hai agent khác nhau gộp sạch). Mọi
     chế độ ở trên vẫn chạy: registry còn hằng ghim (nhánh cũ) ⇒ thay SHA + chú thích như trước; đã bỏ hằng ⇒ chỉ sinh lại
     manifest, KHÔNG đụng registry. `--go-xung-dot` khi CHỈ manifest xung đột ⇒ sinh lại manifest, giữ nguyên registry nhánh.
+  • (26/12/2026) XÉT CHIỀU trước khi chép (`chieu_lech`): PR y khoa có khi sửa agent trước, gốc nhận gương sau. Trước đây mọi
+    tệp lệch đều bị coi là «gốc mới hơn» ⇒ `--ap-dung` dựng commit XOÁ nội dung 9 agent vừa gộp ở y khoa (chỉ chốt trước khi
+    đẩy chặn được). `--ap-dung` và `--vao` nay chỉ chép tệp mà gốc chắc chắn mới hơn.
 Dùng:  python3 tools/dong_bo_agent_y_khoa.py                     # báo cáo
        python3 tools/dong_bo_agent_y_khoa.py --ap-dung [--mo-pr]  # dựng PR cặp
        python3 tools/dong_bo_agent_y_khoa.py --vao ~/.ebm-worktrees/<cây> [--sinh-trach-nhiem]
@@ -61,6 +66,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import hashlib
 import importlib.util
 import json
 import os
@@ -119,9 +125,41 @@ def doc_git(repo: Path, rev_duong: str) -> bytes | None:
     return out if rc == 0 else None
 
 
+GOC_MOI, Y_KHOA_MOI, KHONG_RO = "goc_moi", "y_khoa_moi", "khong_ro"
+
+
+def ma_blob(nd: bytes) -> str:
+    """Mã blob git (SHA-1) của nội dung — không cần gọi git."""
+    return hashlib.sha1(b"blob %d\0" % len(nd) + nd, usedforsecurity=False).hexdigest()
+
+
+def blob_trong_lich_su(repo: Path, rev: str, ten: str) -> set[str]:
+    """Mọi bản (mã blob) tệp agent từng có trong lịch sử của `rev`, kể cả bản sinh ra ở commit gộp. Lỗi git ⇒ rỗng."""
+    rc, out = _git(repo, "log", "--full-history", "-m", "--raw", "--no-abbrev", "--no-renames", "--format=", rev, "--",
+                   f"{THU_MUC_AGENT}/{ten}")
+    if rc != 0:
+        return set()
+    ma: set[str] = set()
+    for d in out.decode("utf-8", "replace").split("\n"):
+        o = d.split()
+        if d.startswith(":") and len(o) >= 4:
+            ma |= {o[2], o[3]}
+    return ma - {"0" * 40}
+
+
+def chieu_lech(ten: str, goc: bytes, y_khoa: bytes, *, repo: Path, rev_goc: str, mea: Path, rev_y_khoa: str) -> str:
+    """Bên nào MỚI HƠN khi hai bản khác nhau: bản của bên cũ phải nằm trong lịch sử của bên mới. Cả hai chiều cùng đúng (một
+    bên hoàn nguyên) hoặc không chiều nào đúng (hai bên cùng đổi, lịch sử cụt) ⇒ KHONG_RO — không đoán."""
+    y_cu = ma_blob(y_khoa) in blob_trong_lich_su(repo, rev_goc, ten)
+    g_cu = ma_blob(goc) in blob_trong_lich_su(mea, rev_y_khoa, ten)
+    if y_cu == g_cu:
+        return KHONG_RO
+    return GOC_MOI if y_cu else Y_KHOA_MOI
+
+
 def phan_loai(ten_ds: list[str], doc_goc: Callable[[str], bytes | None], doc_origin: Callable[[str], bytes | None],
-              doc_cay: Callable[[str], bytes | None]) -> list[dict]:
-    """Phân loại từng agent theo ba bản (gốc · origin y khoa · cây y khoa trên máy). Hàm thuần — dễ kiểm."""
+              doc_cay: Callable[[str], bytes | None], chieu: Callable[[str, bytes, bytes], str]) -> list[dict]:
+    """Phân loại từng agent theo ba bản (gốc · origin y khoa · cây y khoa trên máy) và chiều mới cũ. Hàm thuần — dễ kiểm."""
     ra = []
     for ten in sorted(set(ten_ds)):
         g = doc_goc(ten)
@@ -131,7 +169,7 @@ def phan_loai(ten_ds: list[str], doc_goc: Callable[[str], bytes | None], doc_ori
         if o is None:
             loai = "chi_goc"
         elif g != o:
-            loai = "can_pr_cap"
+            loai = {GOC_MOI: "can_pr_cap", Y_KHOA_MOI: "can_guong_ve_goc"}.get(chieu(ten, g, o), "xem_tay")
         else:
             c = doc_cay(ten)
             loai = "can_keo_cay" if (c is not None and c != o) else "khop"
@@ -198,14 +236,23 @@ def bao_cao(repo: Path, mea: Path | None, nhanh: str) -> tuple[int, list[dict], 
     ds = phan_loai(ten_agent_hai_ben(repo, mea, nhanh),
                    lambda t: doc_git(repo, f"HEAD:{THU_MUC_AGENT}/{t}"),
                    lambda t: doc_git(mea, f"origin/{nhanh}:{THU_MUC_AGENT}/{t}"),
-                   lambda t: (mea / THU_MUC_AGENT / t).read_bytes() if (mea / THU_MUC_AGENT / t).is_file() else None)
+                   lambda t: (mea / THU_MUC_AGENT / t).read_bytes() if (mea / THU_MUC_AGENT / t).is_file() else None,
+                   lambda t, g, o: chieu_lech(t, g, o, repo=repo, rev_goc="HEAD", mea=mea, rev_y_khoa=f"origin/{nhanh}"))
     pr = [x["ten"] for x in ds if x["loai"] == "can_pr_cap"]
     keo = [x["ten"] for x in ds if x["loai"] == "can_keo_cay"]
     chi = [x["ten"] for x in ds if x["loai"] == "chi_goc"]
+    ve_goc = [x["ten"] for x in ds if x["loai"] == "can_guong_ve_goc"]
+    tay = [x["ten"] for x in ds if x["loai"] == "xem_tay"]
     dong = [f"Agent gốc (HEAD) ↔ y khoa (origin/{nhanh}): {len(ds)} tệp · cần PR cặp {len(pr)} · cần kéo cây {len(keo)} · "
-            f"chỉ có ở gốc {len(chi)}"]
+            f"cần gương về gốc {len(ve_goc)} · cần xem tay {len(tay)} · chỉ có ở gốc {len(chi)}"]
     if pr:
         dong.append(f"  🟠 cần PR CẶP: {', '.join(pr)} → python3 tools/dong_bo_agent_y_khoa.py --ap-dung --mo-pr")
+    if ve_goc:
+        dong.append(f"  🟠 y khoa MỚI HƠN, cần gương VỀ GỐC: {', '.join(ve_goc)} — kéo gốc và xem PR gốc đang mở trước, rồi chép bản "
+                    "y khoa về gốc bằng một PR gốc; máy KHÔNG chép gốc đè lên")
+    if tay:
+        dong.append(f"  🟠 không rõ bên nào mới hơn, XEM TAY: {', '.join(tay)} — hai bên cùng đổi hoặc lịch sử không đủ; "
+                    "máy KHÔNG chép")
     if keo:
         dong.append(f"  🟡 origin y khoa đã trùng gốc, CÂY y khoa trên máy chưa kéo: {', '.join(keo)} → "
                     f"git -C \"{mea}\" pull --ff-only (khi không có thay đổi chưa commit chồng lấn của phiên khác)")
@@ -214,7 +261,7 @@ def bao_cao(repo: Path, mea: Path | None, nhanh: str) -> tuple[int, list[dict], 
     chua_commit = _git(repo, "status", "--porcelain", "--", THU_MUC_AGENT)[1].decode("utf-8", "replace").strip()
     if chua_commit:
         dong.append("  ⚠ agent ở gốc có thay đổi CHƯA COMMIT — không sang y khoa; commit ở gốc trước rồi chạy lại")
-    return (1 if (pr or keo) else 0), ds, dong
+    return (1 if (pr or keo or ve_goc or tay) else 0), ds, dong
 
 
 def canh_bao_staged(repo: Path, mea: Path | None, nhanh: str) -> list[str]:
@@ -224,11 +271,15 @@ def canh_bao_staged(repo: Path, mea: Path | None, nhanh: str) -> list[str]:
     if not ten or mea is None or _git(mea, "rev-parse", "--verify", f"origin/{nhanh}")[0] != 0:
         return []
     ds = phan_loai(ten, lambda t: doc_git(repo, f":{THU_MUC_AGENT}/{t}"),
-                   lambda t: doc_git(mea, f"origin/{nhanh}:{THU_MUC_AGENT}/{t}"), lambda t: None)
+                   lambda t: doc_git(mea, f"origin/{nhanh}:{THU_MUC_AGENT}/{t}"), lambda t: None,
+                   lambda t, g, o: chieu_lech(t, g, o, repo=repo, rev_goc="HEAD", mea=mea, rev_y_khoa=f"origin/{nhanh}"))
     pr = [x["ten"] for x in ds if x["loai"] == "can_pr_cap"]
+    khac = [x["ten"] for x in ds if x["loai"] in ("can_guong_ve_goc", "xem_tay")]
+    nhac = [f"⚠ {len(khac)} agent đang commit ở gốc mà bản y khoa có nội dung gốc CHƯA TỪNG nhận ({', '.join(khac)}) — đưa phần "
+            "đó về gốc trước, kẻo mất."] if khac else []
     if not pr:
-        return []
-    return [f"⚠ NHẮC PR CẶP: {len(pr)} agent đang commit ở gốc khác bản sao trong repo y khoa ({', '.join(pr)}).",
+        return nhac
+    return nhac + [f"⚠ NHẮC PR CẶP: {len(pr)} agent đang commit ở gốc khác bản sao trong repo y khoa ({', '.join(pr)}).",
             "  Gộp PR gốc xong (hoặc ngay sau commit này) chạy: python3 tools/dong_bo_agent_y_khoa.py --ap-dung --mo-pr",
             "  (quên bước này ⇒ agent y khoa dạy luật cũ; BH107/hòm việc chỉ bắt được sau vài giờ — sự cố 20/11/2026)"]
 
@@ -337,7 +388,7 @@ def dong_bo_vao_cay(repo: Path, cay: Path, *, luc: dt.datetime | None = None,
     """Chép agent gốc (bản HEAD) VÀO một worktree y khoa ĐANG CÓ (23/11/2026 — nhánh tích hợp): mọi tệp agent có ở cả hai
     bên mà khác nhau, rồi sinh lại manifest, thay SHA vào MANIFEST_SELF_CHECK_SHA256, chạy `--check`. KHÔNG commit (người chạy
     commit cùng thay đổi của mình). Không thêm agent chỉ có ở gốc (đổi số agent là quyết định riêng). Trả (mã, dòng):
-    0 khớp sẵn / đã chép đạt · 2 không đo được · 3 manifest/SHA/--check hỏng."""
+    0 khớp sẵn / đã chép đạt · 1 còn tệp không chép vì gốc không chắc mới hơn · 2 không đo được · 3 manifest/SHA/--check hỏng."""
     luc = luc or dt.datetime.now()
     thu_muc = cay / THU_MUC_AGENT
     if not thu_muc.is_dir() or not (cay / TEP_REGISTRY).is_file():
@@ -346,20 +397,29 @@ def dong_bo_vao_cay(repo: Path, cay: Path, *, luc: dt.datetime | None = None,
     if rc != 0:
         return 2, ["⚪ không đọc được danh sách agent ở HEAD gốc"]
     ten_goc = [x for x in out.decode("utf-8", "replace").split("\n") if x.endswith(".md")]
-    khac, chi_goc = [], []
+    khac, chi_goc, bo_qua = [], [], []
     for t in ten_goc:
         dich = thu_muc / t
         if not dich.is_file():
             chi_goc.append(t)
             continue
         ban = doc_git(repo, f"HEAD:{THU_MUC_AGENT}/{t}")
-        if ban is not None and ban != dich.read_bytes():
+        cu = dich.read_bytes()
+        if ban is None or ban == cu:
+            continue
+        if chieu_lech(t, ban, cu, repo=repo, rev_goc="HEAD", mea=cay, rev_y_khoa="HEAD") == GOC_MOI:
             khac.append((t, ban))
+        else:
+            bo_qua.append(t)
     dong = []
     if _git(repo, "status", "--porcelain", "--", THU_MUC_AGENT)[1].strip():
         dong.append("  ⚠ agent ở gốc có thay đổi CHƯA COMMIT — không chép; commit ở gốc rồi chạy lại")
     if chi_goc:
         dong.append(f"  ⓘ chỉ có ở gốc (không chép): {', '.join(chi_goc)}")
+    if bo_qua:
+        dong.append(f"  🟠 KHÔNG chép vì gốc không chắc mới hơn (chép là mất nội dung y khoa): {', '.join(bo_qua)} — xem tay")
+    if not khac and bo_qua:
+        return 1, ["✗ không có agent nào chép được an toàn"] + dong
     if not khac:
         return 0, ["✓ agent của cây y khoa đã trùng HEAD gốc — không cần chép"] + dong
     for t, ban in khac:
@@ -375,7 +435,7 @@ def dong_bo_vao_cay(repo: Path, cay: Path, *, luc: dt.datetime | None = None,
     r = chay([sys.executable, "-B", "scripts/regenerate_agent_manifest.py", "--check"], cwd=cay, capture_output=True, text=True)
     if r.returncode != 0:
         return 3, [f"✗ regenerate_agent_manifest.py --check KHÔNG đạt ở {cay}"] + dong
-    return 0, [f"✓ đã chép {len(ten)} agent vào {cay}: {', '.join(ten)}; manifest sinh lại, --check đạt (chưa commit)"] + dong
+    return (1 if bo_qua else 0), [f"✓ đã chép {len(ten)} agent vào {cay}: {', '.join(ten)}; manifest sinh lại, --check đạt (chưa commit)"] + dong
 
 
 def _dong_doi(repo: Path, tu: str, toi: str, duong: str) -> list[str] | None:

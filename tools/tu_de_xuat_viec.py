@@ -3870,6 +3870,14 @@ def _doc_agent_origin_y_khoa(ten: str) -> bytes | None:
     return r.stdout if r.returncode == 0 else None
 
 
+def _doc_agent_chieu(ten: str, goc: bytes, y_khoa: bytes) -> str:
+    """Bên nào mới hơn (`dong_bo_agent_y_khoa.chieu_lech`): «goc_moi» · «y_khoa_moi» · «khong_ro»."""
+    sp = _ilu_mea.spec_from_file_location("_dbay_tdxv", Path(__file__).resolve().parent / "dong_bo_agent_y_khoa.py")
+    m = _ilu_mea.module_from_spec(sp)
+    sp.loader.exec_module(m)
+    return m.chieu_lech(ten, goc, y_khoa, repo=REPO, rev_goc="HEAD", mea=_GOC_MEA, rev_y_khoa=f"origin/{NHANH_Y_KHOA}")
+
+
 _PR_MO_CACHE: dict[str, list[tuple[int, str, list[str], bool]] | None] = {}
 
 
@@ -3925,7 +3933,7 @@ def _doc_agent_pr_mo(ten: str, chay=None) -> list[tuple[str, int, bool, bytes]] 
 
 @_co_the_chay_truoc
 def giac_quan_agent_lech(goc_agents: Path, mea_agents: Path,
-                         doc_origin=None, doc_pr_mo=None) -> list[tuple]:
+                         doc_origin=None, doc_pr_mo=None, doc_chieu=None) -> list[tuple]:
     """Agent `.claude/agents/*.md` của repo GỐC phải trùng từng byte bản ở repo Y KHOA (PM-15, kiểm toàn diện 02/10/2026).
 
     Chỉ một tệp doctrine (`_CONNECTOR-CHUNG-CU.md`, BH107) từng được so; cặp PR #77↔#61 cho thấy gộp một bên là hai bản lệch mà không
@@ -3942,7 +3950,11 @@ def giac_quan_agent_lech(goc_agents: Path, mea_agents: Path,
     khoa #444 (bản cặp dao-duc-dang-ky) ĐÃ gộp, PR cặp gốc #518 đã mở và chỉ chờ bác sĩ gộp — mà bảng vẫn báo 🤖 «đồng bộ bằng PR
     CẶP», làm theo là mở PR TRÙNG. Nay tệp lệch mà một PR mở ở repo này mang ĐÚNG nội dung của repo kia (gộp xong là hết lệch) ⇒
     dòng riêng «PR cặp đã mở — chờ gộp» (cờ thứ tư «👤»: gộp là thẩm quyền bác sĩ), không còn ở dòng 🤖. PR mở chạm tệp mà nội dung
-    KHÁC bản bên kia ⇒ vẫn là lệch cần xử lý (PR đó chưa đồng bộ). `doc_pr_mo` trả None/ném lỗi ⇒ hành vi cũ."""
+    KHÁC bản bên kia ⇒ vẫn là lệch cần xử lý (PR đó chưa đồng bộ). `doc_pr_mo` trả None/ném lỗi ⇒ hành vi cũ.
+
+    VÁ 26/12/2026 — `doc_chieu(tên, bản gốc, bản y khoa)`: tệp mà y khoa mới hơn (hoặc không rõ bên nào mới hơn) KHÔNG được
+    khuyên chạy `--ap-dung`. Đo 26/12: 9 agent vừa gộp ở y khoa bị khuyên «PR CẶP», làm theo là xoá nội dung mới. Không có
+    `doc_chieu` hoặc nó lỗi ⇒ vẫn báo lệch như cũ (công cụ gương tự xét chiều lần nữa trước khi chép)."""
     _SO_GIAC_QUAN["chay"] += 1
     if not (goc_agents.is_dir() and mea_agents.is_dir()):
         _ghi_chet(["", "agent gốc ↔ y khoa"], "thiếu một trong hai thư mục .claude/agents")
@@ -3974,7 +3986,19 @@ def giac_quan_agent_lech(goc_agents: Path, mea_agents: Path,
                 ben_kia = mea[n] if nhan == "gốc" else goc[n]
                 if noi_dung == ben_kia.read_bytes():
                     cho_gop.setdefault(n, []).append(f"{nhan} #{so}" + (" nháp" if nhap else ""))
-    lech_pr = [n for n in lech if n not in keo_cay and n not in cho_gop]
+    nguoc: dict[str, list[str]] = {"y_khoa_moi": [], "khong_ro": []}
+    if doc_chieu is not None:
+        for n in lech:
+            if n in keo_cay or n in cho_gop:
+                continue
+            try:
+                chieu = doc_chieu(n, goc[n].read_bytes(), (doc_origin(n) if doc_origin else None) or mea[n].read_bytes())
+            except Exception:  # noqa: BLE001 — không xét được chiều ⇒ giữ ở nhóm «cần PR cặp» (không giấu lệch)
+                continue
+            if chieu in nguoc:
+                nguoc[chieu].append(n)
+    khong_chep = {n for v in nguoc.values() for n in v}
+    lech_pr = [n for n in lech if n not in keo_cay and n not in cho_gop and n not in khong_chep]
     ra = []
     mo_ta = []
     if lech_pr:
@@ -3985,6 +4009,12 @@ def giac_quan_agent_lech(goc_agents: Path, mea_agents: Path,
         ra.append((2, "Agent gốc ↔ y khoa: " + "; ".join(mo_ta) + " — đồng bộ bằng PR CẶP (cùng nội dung ở cả hai repo)",
                    "python3 tools/dong_bo_agent_y_khoa.py  # rồi --ap-dung --mo-pr" if lech_pr
                    else "diff -rq .claude/agents medical-ebm-automation/.claude/agents"))
+    for khoa, mo in (("y_khoa_moi", "bản Y KHOA mới hơn — gương VỀ GỐC bằng PR gốc"),
+                     ("khong_ro", "không rõ bên nào mới hơn — xem tay từng tệp")):
+        if nguoc[khoa]:
+            v = nguoc[khoa]
+            ra.append((2, f"Agent gốc ↔ y khoa: {len(v)} tệp {mo}, KHÔNG chép gốc đè lên ({', '.join(v[:4])}"
+                          f"{'…' if len(v) > 4 else ''})", "python3 tools/dong_bo_agent_y_khoa.py  # chỉ đọc, xem đủ danh sách"))
     if keo_cay:
         ra.append((3, f"Agent: origin y khoa ĐÃ trùng gốc nhưng cây y khoa trên máy chưa kéo ({len(keo_cay)}: "
                       f"{', '.join(keo_cay[:4])}{'…' if len(keo_cay) > 4 else ''}) — không mở PR cặp trùng",
@@ -5024,7 +5054,7 @@ def main() -> int:
     for uu, dong, lenh in giac_quan_the_tuan_chua_quyet(_bst_mea.duong_goc("queue", REPO) or (REPO / "queue")):
         de_xuat.append((uu, "👤", dong, lenh))
     for dong_lech in giac_quan_agent_lech(REPO / ".claude" / "agents", _GOC_MEA / ".claude" / "agents",
-                                          doc_origin=_doc_agent_origin_y_khoa, doc_pr_mo=_doc_agent_pr_mo):
+                                          doc_origin=_doc_agent_origin_y_khoa, doc_pr_mo=_doc_agent_pr_mo, doc_chieu=_doc_agent_chieu):
         uu, dong, lenh = dong_lech[:3]
         de_xuat.append((uu, dong_lech[3] if len(dong_lech) > 3 else "🤖", dong, lenh))
     # ⑭ NGUYÊN TẮC DUYỆT (01/12/2026, bác sĩ duyệt nguyên văn 15 NTD): lời duyệt hết hiệu lực quay lại hòm việc (NTD-11),
@@ -5087,7 +5117,7 @@ def _dat_truoc_giac_quan_cham() -> None:
     _chay_truoc(giac_quan_gan_tag_endnote)
     _chay_truoc(giac_quan_governor_nghien_cuu)
     _chay_truoc(giac_quan_agent_lech, REPO / ".claude" / "agents", _GOC_MEA / ".claude" / "agents",
-                doc_origin=_doc_agent_origin_y_khoa, doc_pr_mo=_doc_agent_pr_mo)
+                doc_origin=_doc_agent_origin_y_khoa, doc_pr_mo=_doc_agent_pr_mo, doc_chieu=_doc_agent_chieu)
     # 12/12/2026 (YC-21): ba giác quan chỉ đọc chạy ở NỬA SAU của main — trước đây tuần tự trên đường găng (đo: skill tài
     # khoản 4,5 · PR chờ gộp 2,1 · NTD-11 9,6 giây). Đối số TRÙNG dòng gọi (chốt khớp dòng gọi). Giác quan PR chỉ ghi ảnh
     # chụp state/pr-mo-anh-chup.json (ghi đè, không giác quan nào của lượt đọc lại) nên chạy sớm không đổi kết quả.
