@@ -577,7 +577,7 @@ def viec(state: Path, hom_nay: dt.date) -> tuple[list[tuple[int, str, str, str]]
     bs = [x for x in d["canh_bao"] if trang_thai(x, so) == "can_bo_sung"]
     if bs:
         ra.append((1, "👤", f"{len(bs)} cảnh báo thuốc cần bổ sung vào khuyến cáo ({', '.join(x['thuoc'][0] for x in bs[:4])}{'…' if len(bs) > 4 else ''}) — đọc ở "
-                   "Hòm thư, duyệt nội dung", "python3 tools/canh_bao_thuoc_khuyen_cao.py"))
+                   "Hòm thư, duyệt nội dung", "python3 tools/canh_bao_thuoc_khuyen_cao.py", {"tham_quyen": ["TQ-04"]}))
     if cho:
         ra.append((1, "🛎", f"{len(cho)} cảnh báo thuốc chạm khuyến cáo đang dùng mà chưa đối chiếu ({', '.join(x['thuoc'][0] for x in cho[:4])}"
                    f"{'…' if len(cho) > 4 else ''}): đọc từng khuyến cáo rồi ghi kết luận", "python3 tools/canh_bao_thuoc_khuyen_cao.py --chi-tiet " + cho[0]["ma"]))

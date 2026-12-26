@@ -462,7 +462,7 @@ def giac_quan(goc: str | Path | None = None, quet_fn=None, tep_so_do: Path | Non
                 f"{ban}bản sao lưu và thư mục thường — máy không gỡ")
         if gb_tong >= NGUONG_GB_GAP:
             return [(1, "👤", dong + " — bác sĩ quyết phần giữ lại (bản sao lưu cũ, worktree bỏ dở)",
-                     "python3 tools/don_worktree_tam.py")], []
+                     "python3 tools/don_worktree_tam.py", {"tham_quyen": ["TQ-15"]})], []
         if thong_tin is not None:
             thong_tin.append(dong)
     return [], []

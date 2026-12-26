@@ -638,7 +638,7 @@ def giac_quan(goc: Path, env: dict | None = None, home: Path | None = None) -> t
     if du:
         ra.append((3, "👤", "Vòng khoảng trống: %d khung PICO [DỰ THẢO] cho khoảng trống tìm ≥ %d lượt không có ứng viên — bác sĩ xem, "
                    "chọn đề tài thì mới vào G0 (máy không thay G0)" % (len(du), SO_LUOT_TOI_THIEU_G7),
-                   "python3 tools/vong_khoang_trong.py"))
+                   "python3 tools/vong_khoang_trong.py", {"tham_quyen": ["TQ-01"]}))
     return ra, ""
 
 

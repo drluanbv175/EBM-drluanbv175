@@ -982,7 +982,7 @@ def giac_quan_so_tra_cham(do_phu=None) -> list[tuple[int, str, str, str]]:
         return []
     mo_ta = (f"Sổ tra điểm khám chậm hơn dashboard: {ha} thẻ còn ghi «Áp dụng» mà bản hiện hành đã hạ · {thieu} mục «Áp dụng» và "
              f"{d['muc_chua_vao_so']} mục tổng chưa vào sổ ({d['chua_tung_nap']} chủ đề chưa từng nạp, {d['so_con_ban_cu']} chủ đề còn bản cũ)")
-    return [(1 if ha else 2, "👤", mo_ta, "python3 tools/ban_moi_chua_vao_so.py --do-phu")]
+    return [(1 if ha else 2, "👤", mo_ta, "python3 tools/ban_moi_chua_vao_so.py --do-phu", {"tham_quyen": ["TQ-04"]})]
 
 
 def giac_quan_cham_tra_diem_kham(anh: dict | None = None, van_tay: str | None = None, bay_gio: dt.datetime | None = None) -> list[tuple[int, str, str, str]]:
@@ -1443,7 +1443,8 @@ def dong_nguon_can_doc_lai(td: dict, ng, hom_nay: dt.date) -> list[tuple[int, st
     if int(td.get("co_ban_moi") or 0):
         ra.append((2, "👤", f"Nguồn đã có bản mới hơn: {td['co_ban_moi']} khuyến cáo hiện hành ({td.get('ap_dung') or 0} đang «Áp dụng ngay») còn "
                    "viết theo bản cũ — trang «Nguồn cần đọc lại» trong Obsidian",
-                   "python3 tools/ban_ke_nhiem.py --phieu EBM-Dashboards/derivatives/PHIEU-DOI-CHIEU-NGUON-DA-CO-BAN-MOI.md"))
+                   "python3 tools/ban_ke_nhiem.py --phieu EBM-Dashboards/derivatives/PHIEU-DOI-CHIEU-NGUON-DA-CO-BAN-MOI.md",
+                   {"tham_quyen": ["TQ-04"]}))
     if int(td.get("thieu") or 0):
         ra.append((3, "🛎", f"Obsidian: {td['thieu']} hồ sơ nguồn chưa có trích dẫn từ PubMed", "python3 tools/trich_dan_nguon.py --bo-sung"))
     bkn = getattr(ng, "BKN", None)
@@ -1466,7 +1467,7 @@ def giac_quan_obsidian(vault: Path | None = None, goc: Path | None = None, bay_g
     làm mới — 👤 ưu tiên 2; (2) bản sao CŨ (băm dashboard/cổng/sổ rút bài/khuôn lệch manifest) mà đã ≥ HAN_BAN_SAO_OBSIDIAN_CU_GIO giờ
     kể từ lần sinh cuối và KHÔNG có lượt nền đang chạy, hoặc vault đã khởi tạo mà chưa sinh lần nào — 🛎 ưu tiên 2 (máy làm được,
     chưa ai chạy: `--phong-nen`); (3) sổ xác minh nguồn (rút bài) không đọc được ⇒ vault coi MỌI nguồn là «chưa kiểm rút bài» (an
-    toàn nhưng suy giảm) — 👤 ưu tiên 1.
+    toàn nhưng suy giảm) — 🤖 ưu tiên 1 (dựng lại sổ là việc của máy; 26/12/2026: trước ghi 👤, trái danh mục NTD-01).
 
     Chưa bật Obsidian (không có thư mục vault) hoặc máy không có kho chứng cứ ⇒ KHÔNG dòng nào và KHÔNG phải giác quan chết — cùng phán
     quyết với `--kiem`. Bản sao cũ DƯỚI hạn ân hạn ⇒ không dòng (hook phiên kế tiếp làm mới). Cảm biến tự lỗi ⇒ giác quan chết (⚪),
@@ -1487,14 +1488,14 @@ def giac_quan_obsidian(vault: Path | None = None, goc: Path | None = None, bay_g
         hop_le, ly_do = xuat.vault_hop_le(vault, goc)
         if not hop_le:
             return [(2, "👤", f"Obsidian: vault {vault} bị từ chối nên KHÔNG bao giờ được làm mới ({str(ly_do)[:90]})",
-                     "python3 tools/xuat_obsidian.py --kiem")]
+                     "python3 tools/xuat_obsidian.py --kiem", {"tham_quyen": ["TQ-09"]})]
         if not (goc / "EBM-Dashboards").is_dir():
             return []  # máy này không có kho chứng cứ ⇒ không có gì để sao (như `--kiem`)
         ra: list[tuple[int, str, str, str]] = []
         try:
             json.loads((goc / "EBM-Dashboards" / ".so-xac-minh-nguon.json").read_text(encoding="utf-8"))
         except (OSError, ValueError):
-            ra.append((1, "👤", "Obsidian: sổ xác minh nguồn (rút bài) không đọc được — vault coi MỌI nguồn là «chưa kiểm rút bài»",
+            ra.append((1, "🤖", "Obsidian: sổ xác minh nguồn (rút bài) không đọc được — vault coi MỌI nguồn là «chưa kiểm rút bài»",
                        "python3 tools/so_xac_minh_nguon.py --bao-cao"))
         # (5) MÁY CHỦ GHI VAULT + bản xung đột OneDrive (12/12/2026, nhóm A — bác sĩ: «Làm cả A đến F»): chỉ ĐỌC tên tệp, không xoá/đổi tên.
         mc = xuat.xet_may_chu(vault) if hasattr(xuat, "xet_may_chu") else None
@@ -1502,11 +1503,11 @@ def giac_quan_obsidian(vault: Path | None = None, goc: Path | None = None, bay_g
             chu = mc.may_chu or {}
             if mc.trang_thai == "hong":
                 ra.append((1, "👤", "Obsidian: tệp đánh dấu máy chủ ghi vault HỎNG — vault KHÔNG được làm mới cho tới khi bác sĩ sửa/xoá tệp",
-                           "python3 tools/obsidian_may_chu.py kiem"))
+                           "python3 tools/obsidian_may_chu.py kiem", {"tham_quyen": ["TQ-09"]}))
             elif mc.trang_thai == "may_la":
                 ra.append((3, "👤", f"Obsidian: máy này ({mc.may_nay.get('ten_may') or '?'}) KHÔNG phải máy chủ ghi vault "
                            f"(máy chủ: {chu.get('ten_may') or '?'}, khai {chu.get('ngay') or '?'}) — chỉ chạy khô; đổi máy chủ cần lời bác sĩ (TQ-09)",
-                           "python3 tools/obsidian_may_chu.py kiem"))
+                           "python3 tools/obsidian_may_chu.py kiem", {"tham_quyen": ["TQ-09"]}))
             elif mc.trang_thai == "chua_khai":
                 ra.append((3, "👤", "Obsidian: vault nằm trong OneDrive mà CHƯA khai máy chủ ghi — máy khác cùng ghi sẽ sinh bản xung đột "
                            "(khai = lời bác sĩ, TQ-09)", 'python3 tools/obsidian_may_chu.py khai --loi "<lời bác sĩ>"'))
@@ -1538,7 +1539,7 @@ def giac_quan_obsidian(vault: Path | None = None, goc: Path | None = None, bay_g
         if dang_ky is False:
             ra.append((2, "👤", f"Obsidian: bản sao ở {vault} đã sinh nhưng Obsidian CHƯA biết thư mục này — mở Obsidian bác sĩ sẽ thấy vault RỖNG "
                        "(File ▸ Open Vault… ▸ «Mở» ▸ ⌘⇧G ▸ gõ đường dẫn ▸ «Mở»)",
-                       f"open -a Obsidian  # rồi mở thư mục {vault} làm vault"))
+                       f"open -a Obsidian  # rồi mở thư mục {vault} làm vault", {"tham_quyen": ["TQ-10"]}))
         elif dang_ky is None:
             _ghi_chet(["", "vault đã đăng ký trong Obsidian"], "không đọc được obsidian.json")
         cu, vi_sao = xuat.da_cu(vault, goc, bay_gio)
@@ -1702,7 +1703,7 @@ def giac_quan_doi_chieu_ba_noi(anh: dict | None = None, bay_gio: dt.datetime | N
             if duong:
                 ra.append((0, "👤", f"🔴 Đề tài {d['ma']}: {len(duong)} tài liệu tham khảo chỉ có DOI mang phán quyết rút bài/quan ngại "
                            f"trong nền Retraction Watch (tải {rw.get('ngay_nen') or '?'}) ({_ds_ngan(duong)}) — bác sĩ xem; hệ KHÔNG "
-                           "tự đổi đề cương", "python3 tools/doi_chieu_ba_noi.py"))
+                           "tự đổi đề cương", "python3 tools/doi_chieu_ba_noi.py", {"tham_quyen": ["TQ-06"]}))
         return ra
     except Exception as exc:  # noqa: BLE001 — cảm biến hỏng phải hiện ra
         _ghi_chet(["", "đối chiếu ba nơi"], f"lỗi {type(exc).__name__}")
@@ -1760,7 +1761,7 @@ def giac_quan_khoa_nguyen_tac(danh_gia=None) -> list[tuple[int, str, str, str]]:
         ten = ", ".join(f"{x['ma']} {x['ten_ngan']}" for x in do) or "sổ duyệt"
         ra.append((0, "👤", f"Nguyên tắc ĐÃ DUYỆT bị sửa sau duyệt ({ten}) — lời duyệt hết hiệu lực; hệ trả nội dung về "
                    "bản đã duyệt hoặc trình bác sĩ duyệt lại (sync/khoa-nguyen-tac.json)",
-                   "python3 tools/khoa_nguyen_tac.py"))
+                   "python3 tools/khoa_nguyen_tac.py", {"tham_quyen": ["TQ-11"]}))
     chua = [x for x in kq["bo"] if x["trang_thai"] == "CHUA_DUYET"]
     if chua:
         ds = " · ".join(f"{x['ma']} {x['ten_ngan']}" for x in chua)
@@ -2000,7 +2001,8 @@ def phan_loai_lich_nen(phat_hien: list[dict]) -> tuple[list[tuple[int, str, str,
     16/12/2026: mức «thieu_tac_vu» (tác vụ đã khai mà CHƯA tạo/đã bị xoá trong app trên máy chạy lịch) là việc 👤 TQ-09 — máy
     không tạo tác vụ thay bác sĩ, «Run now» không có gì để bấm ⇒ không xếp 🛎."""
     viec = [(p["uu"], "👤", p["thong_diep"] + " (TQ-09)",
-             f"python3 tools/kiem_lich_nen.py  # tạo tác vụ trong app theo sync/scheduled-tasks/{p.get('id', '<id>')}/SKILL.md")
+             f"python3 tools/kiem_lich_nen.py  # tạo tác vụ trong app theo sync/scheduled-tasks/{p.get('id', '<id>')}/SKILL.md",
+             {"tham_quyen": ["TQ-09"]})
             if p.get("muc") == "thieu_tac_vu" else
             # 21/12/2026: vùng mù / thiếu nguồn git là việc của MÁY (khai sổ kỳ vọng, chép SKILL vào git qua PR) — không «Run now».
             (p["uu"], "🤖", p["thong_diep"],
@@ -2221,7 +2223,8 @@ def giac_quan_quyen_lich_nen(kiem_fn=None) -> list[tuple[int, str, str, str]]:
                        "tiếp sẽ bị cắt ngang", "python3 tools/quyen_lich_nen.py --ap-dung"))
         if _kq_qln.get("thieu_thu"):
             ra.append((0, "👤", f"{len(_kq_qln['thieu_thu'])} lệnh của phần CHẠY THỬ trong lượt lịch chưa được phép trên máy — "
-                       "lượt tuần vẫn chạy nhưng bỏ phần thử bác sĩ đã duyệt", "bác sĩ tự chạy: python3 tools/quyen_lich_nen.py --ap-dung"))
+                       "lượt tuần vẫn chạy nhưng bỏ phần thử bác sĩ đã duyệt", "bác sĩ tự chạy: python3 tools/quyen_lich_nen.py --ap-dung",
+                       {"tham_quyen": ["TQ-09"]}))
         if _kq_qln["khong_do"]:
             _ghi_chet(["", "quyền lượt lịch"], "không đo được — " + "; ".join(str(x) for x in _kq_qln["khong_do"])[:160])
     except Exception as _exc:  # noqa: BLE001 — cảm biến hỏng phải hiện ra, không được im lặng
@@ -3633,6 +3636,32 @@ def _khai_bao_nguon(x: object) -> tuple:
     return (d,) if d else ()
 
 
+# Cổng cần CHỮ KÝ theo vai — cùng bộ khoá với `gate_contract._GATE_REQUIRED_STAKEHOLDERS` của repo y khoa (phép thử so hai bên).
+CONG_CUNG_NGHIEN_CUU = frozenset({"G2", "G4", "G5", "G8", "G9", "G10"})
+# Mục «chờ người» của governor: nguồn ⇒ mã thẩm quyền / ưu tiên. `hoi_dong_cong` xét theo cổng; nguồn khác không có ở đây ⇒ dò chữ.
+_TQ_NGUON_GOVERNOR = {"rut_bai_sau_phat_hanh": "TQ-06", "ma_tran_8nt": "TQ-08"}
+_UU_NGUON_GOVERNOR = {"rut_bai_sau_phat_hanh": 0, "hoi_dong_cong": 1}
+
+
+def tham_quyen_muc_governor(x: dict) -> str | None:
+    """Mã thẩm quyền của MỘT mục `cho_nguoi` trong lượt governor (26/12/2026); None ⇒ để `chuan_hoa` dò chữ như cũ.
+
+    Governor đã đo «mục này chờ người»; loại thẩm quyền suy từ NGUỒN của phép đo, không đoán theo chữ: governor tự khai
+    `tham_quyen` ⇒ dùng nguyên · tiêu chí người ở cổng cứng ⇒ TQ-02 (ký theo vai), cổng khác ⇒ TQ-01 (chủ nhiệm chốt nội dung) ·
+    nhất quán xuyên cổng nêu đích danh vai giải quyết (kết cục chính lệch) ⇒ TQ-01 · gói đã phát hành trích bài bị rút ⇒ TQ-06 ·
+    triệu tập Hội đồng Khoa học máy có tính phí ⇒ TQ-08."""
+    tq = x.get("tham_quyen")
+    if isinstance(tq, str) or (isinstance(tq, list) and len(tq) == 1):
+        return str(tq if isinstance(tq, str) else tq[0])
+    nguon = x.get("nguon")
+    if nguon == "hoi_dong_cong":
+        m = re.match(r"(G(?:10|[0-9]))\b", str(x.get("mo_ta") or ""))
+        return None if not m else ("TQ-02" if m.group(1) in CONG_CUNG_NGHIEN_CUU else "TQ-01")
+    if nguon == "nhat_quan_xuyen_cong":
+        return "TQ-01" if x.get("vai") else None
+    return _TQ_NGUON_GOVERNOR.get(str(nguon))
+
+
 @_co_the_chay_truoc
 def giac_quan_governor_nghien_cuu(goc_mea: Path | None = None, bay_gio: dt.datetime | None = None
                                   ) -> list[tuple]:
@@ -3645,7 +3674,10 @@ def giac_quan_governor_nghien_cuu(goc_mea: Path | None = None, bay_gio: dt.datet
       - vỡ khoá ⇒ 🤖 ưu tiên 1, mỗi mục một dòng (bước đã khoá mà căn cứ đổi — hệ thay bằng phiên bản mới qua
         CAPA theo P-13; 05/12/2026: trước ghi 👤 «quyền bác sĩ», trái danh mục thẩm quyền đóng NTD-01);
       - hệ còn việc ⇒ MỘT dòng 🤖 ưu tiên 2 (đếm + mục đầu);
-      - chờ người có thẩm quyền ⇒ MỘT dòng 👤 ưu tiên 3 (đếm + vai + mục đầu);
+      - chờ người có thẩm quyền ⇒ 👤, mỗi loại thẩm quyền MỘT dòng (đếm + vai + mục đầu), nguồn khai mã TQ-xx
+        (`tham_quyen_muc_governor`); xác nhận cổng ở khâu cần hoàn thiện chặn tiến độ đề tài ⇒ ưu tiên 1 (NTD-07), gói đã
+        phát hành trích bài bị rút ⇒ 0 (NTD-06), còn lại 3 (26/12/2026: trước mọi dòng là 3, không khai mã, nên «chủ nhiệm
+        xác nhận lại G1» bị dán «[NTD-01 … — hệ làm]» và nằm gần cuối bảng trong lúc sắp tới ngày nộp Hội đồng);
       - gói ký có ba trục ĐẠT ⇒ 👤 ưu tiên 2 mỗi gói; gói chưa đạt đã nằm trong «hệ còn việc» (NTD-00: hệ quyết trước);
       - mục chưa đo được ⇒ ⚪ (`_CHUA_DO`) — bảng không bao giờ in 🟢 khi còn ⚪.
     Cổng chặn KHÔNG nhắc lại (giác quan «cổng nghiên cứu đang chặn» đã báo). Chưa có lượt / JSON hỏng / sai khuôn ⇒ giác
@@ -3767,12 +3799,16 @@ def giac_quan_governor_nghien_cuu(goc_mea: Path | None = None, bay_gio: dt.datet
         if he:
             viec.append((2, "🤖", f"Research Governor · {ma}: hệ còn {len(he)} việc — đầu tiên: {_mo(he[0])}",
                          str(he[0].get("lenh") or lenh_dt)))
-        nguoi = [x for x in (st.get("cho_nguoi") or []) if isinstance(x, dict)]
-        if nguoi:
+        theo_tq: dict[str, list[dict]] = {}
+        for x in st.get("cho_nguoi") or []:
+            if isinstance(x, dict):
+                theo_tq.setdefault(tham_quyen_muc_governor(x) or "", []).append(x)
+        for tq, nguoi in theo_tq.items():      # một gói chỉ mang MỘT loại thẩm quyền ⇒ mỗi loại một dòng (26/12/2026)
             vai = sorted({str(x["vai"]) for x in nguoi if x.get("vai")})
-            viec.append((3, "👤", f"Research Governor · {ma}: {len(nguoi)} việc chờ người có thẩm quyền"
-                                  + (f" ({', '.join(vai)})" if vai else "") + f" — đầu tiên: {_mo(nguoi[0])}",
-                         str(nguoi[0].get("lenh") or lenh_dt)))
+            viec.append((min(_UU_NGUON_GOVERNOR.get(str(x.get("nguon")), 3) for x in nguoi), "👤",
+                         f"Research Governor · {ma}: {len(nguoi)} việc chờ người có thẩm quyền"
+                         + (f" ({', '.join(vai)})" if vai else "") + f" — đầu tiên: {_mo(nguoi[0])}",
+                         str(nguoi[0].get("lenh") or lenh_dt), *(({"tham_quyen": [tq]},) if tq else ())))
         for g in st.get("goi_ky") or []:
             if not isinstance(g, dict) or (g.get("ba_truc") or {}).get("ket") != "DAT":
                 continue
@@ -4566,6 +4602,27 @@ def ap_nguyen_tac_duyet(de_xuat: list) -> list:
     return moi
 
 
+def them_quyet_dinh_cho(de_xuat: list, tep: Path | None = None, hom_nay: dt.date | None = None) -> list:
+    """QUYẾT ĐỊNH CHỜ BÁC SĨ (26/12/2026) — câu hỏi đã đủ gói mà không cảm biến nào đo, đọc từ sổ của `tools/quyet_dinh_cho.py`.
+
+    Đứng ĐẦU bảng (cùng ưu tiên thì câu có hạn hiện trước); dòng mời ký cổng của đề tài còn câu phải quyết trước cổng đó ⇒ ⏳ chưa
+    tới lượt. Chưa có sổ ⇒ bảng giữ nguyên; sổ hỏng ⇒ giác quan CHẾT (⚪), không bao giờ là «không còn gì chờ quyết»."""
+    _SO_GIAC_QUAN["chay"] += 1
+    nhan = ["", "quyết định chờ bác sĩ"]
+    try:
+        sp = _ilu_mea.spec_from_file_location("_qdc_tdxv", REPO / "tools" / "quyet_dinh_cho.py")
+        qdc = _ilu_mea.module_from_spec(sp)
+        sp.loader.exec_module(qdc)
+        muc, loi = qdc.doc(tep)
+        if loi:
+            _ghi_chet(nhan, loi)
+            return de_xuat
+        return qdc.dong_hom(muc, hom_nay) + qdc.hoan_dong_ky(de_xuat, muc)
+    except Exception as exc:  # noqa: BLE001 — cảm biến hỏng phải hiện ra
+        _ghi_chet(nhan, f"lỗi {type(exc).__name__}")
+        return de_xuat
+
+
 def dong_tom_tat(n_viec: int, n_chet: int, n_chua: int) -> list[str]:
     """Dòng tóm tắt đầu bảng khi KHÔNG có việc (thuần, 14/11/2026). Có việc ⇒ [] (bảng tự liệt kê từng dòng).
 
@@ -5111,6 +5168,8 @@ def main() -> int:
                                           doc_origin=_doc_agent_origin_y_khoa, doc_pr_mo=_doc_agent_pr_mo, doc_chieu=_doc_agent_chieu):
         uu, dong, lenh = dong_lech[:3]
         de_xuat.append((uu, dong_lech[3] if len(dong_lech) > 3 else "🤖", dong, lenh))
+    # ⑬b QUYẾT ĐỊNH CHỜ BÁC SĨ (26/12/2026): câu hỏi đủ gói mà không cảm biến nào đo — xem docstring; phải đứng TRƯỚC ⑭.
+    de_xuat = them_quyet_dinh_cho(de_xuat)
     # ⑭ NGUYÊN TẮC DUYỆT (01/12/2026, bác sĩ duyệt nguyên văn 15 NTD): lời duyệt hết hiệu lực quay lại hòm việc (NTD-11),
     # rồi chuẩn hoá MỌI dòng 👤 — ngoài danh mục thẩm quyền/phần máy chưa xong ⇒ 🤖 (NTD-01/02), còn lại kèm gói 8 thành
     # phần (NTD-03). Công cụ: tools/nguyen_tac_duyet.py (nguồn sự thật sync/nguyen-tac-duyet.json).
