@@ -1446,6 +1446,18 @@ def tep_toan_van_that(kho: Path, pm: str, chi_muc: dict[str, list[Path]] | None 
     return [q for ds in tep_toan_van(kho, pm, chi_muc).values() for q in ds if q.suffix != ".html" or la_html_toan_van(q)]
 
 
+# Nguồn tệp → trạng thái, xét ĐÚNG thứ tự này: nguồn đứng trước có tệp thật thì các nguồn sau không đổi được kết luận.
+_TRANG_THAI_THEO_NGUON = (("PMC", "oa_xml"), ("UPW", "oa_khac"), ("WTDM", "tdm_nxb"), ("CHR", "phien_chrome"))
+
+
+def _nguon_co_toan_van_that(tep) -> bool:
+    """Các tệp của MỘT nguồn (PMC, UPW, WTDM hoặc CHR) của một PMID có tệp toàn văn THẬT không — cùng kết luận với `tep_toan_van_that`.
+
+    Tệp không phải HTML xét trước: có PDF/XML rồi thì nguồn này đã đủ, không phải đọc và tách trọn trang HTML đứng cạnh (26/12/2026,
+    YC-21: kho có 1 492 trang HTML, 1 027 trang trong đó không đổi được kết luận mà lượt nào cũng bị tách, 25 giây CPU)."""
+    return any(q.suffix != ".html" for q in tep) or any(la_html_toan_van(q) for q in tep)
+
+
 def bao_phu_cuc_bo(pmids: list[str], kho: Path | None = None, hom_nay: date | None = None) -> dict[str, str]:
     """Trạng thái từng PMID chỉ từ kho cục bộ (NGOẠI TUYẾN): oa_xml · oa_khac · tdm_nxb · phien_chrome · da_doc_trinh_duyet · bac_si_da_doc_truc_tiep ·
     khong_truy_cap · chua_co. «bac_si_da_doc_truc_tiep» xét TRƯỚC «khong_truy_cap»: bác sĩ đã đọc thì không còn là «không có quyền».
@@ -1456,15 +1468,10 @@ def bao_phu_cuc_bo(pmids: list[str], kho: Path | None = None, hom_nay: date | No
     chi_muc = chi_muc_kho(kho)   # 20/12/2026 (YC-21): liệt kê kho MỘT lần cho cả lượt, không glob lại cho từng PMID
     ra = {}
     for pm in pmids:
-        that = {q.name.split("_", 1)[1].split(".", 1)[0] for q in tep_toan_van_that(kho, pm, chi_muc)}
-        if any(x.startswith("PMC") for x in that):
-            ra[pm] = "oa_xml"
-        elif "UPW" in that:
-            ra[pm] = "oa_khac"
-        elif "WTDM" in that:
-            ra[pm] = "tdm_nxb"
-        elif "CHR" in that:
-            ra[pm] = "phien_chrome"
+        tep = tep_toan_van(kho, pm, chi_muc)
+        co_tep = next((tt for nguon, tt in _TRANG_THAI_THEO_NGUON if _nguon_co_toan_van_that(tep.get(nguon, ()))), None)
+        if co_tep is not None:
+            ra[pm] = co_tep
         elif (kho / "trinh_duyet" / f"PMID-{pm}.json").exists():
             ra[pm] = "da_doc_trinh_duyet"
         elif pm in bsd:

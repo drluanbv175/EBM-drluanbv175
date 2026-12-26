@@ -121,18 +121,34 @@ def trich_cum_dieu_kien(van_ban: str) -> list[str]:
     return cum
 
 
+# Mô-đun nạp MỘT lần cho cả lượt (26/12/2026, YC-21). `doc_data` gọi `_nap_extract_data` cho TỪNG dashboard, và mỗi lần đó chạy lại
+# ba mô-đun (`ban_sao_tran`, `build_ban_doc_chung_cu`, cùng `trinh_bay_chuan` mà nó kéo theo). Kho 920 dashboard, hai giác quan của
+# hòm việc cùng gọi ⇒ 5 520 lần nạp mỗi lượt. Đo trên kho thật, đọc đủ 920 khối DATA: 2,6–3,0 giây CPU còn 1,6–1,7 khi có bytecode
+# sẵn; 13,4 còn 1,8 khi không có (`python -B` với kho bytecode trống).
+# Khoá là đường dẫn + mtime + cỡ: tệp đổi giữa chừng thì nạp lại, y như khi chưa có bộ nhớ này.
+_DA_NAP: dict[tuple[str, int, int], object] = {}
+
+
+def _nap_mot_lan(ten: str, tep: Path):
+    """Mô-đun của `tep`, nạp một lần cho mỗi (đường dẫn, mtime, cỡ). Tệp vắng ⇒ `FileNotFoundError`, không nhớ gì."""
+    st = tep.stat()
+    khoa = (str(tep), st.st_mtime_ns, st.st_size)
+    mod = _DA_NAP.get(khoa)
+    if mod is None:
+        sp = importlib.util.spec_from_file_location(ten, tep)
+        mod = importlib.util.module_from_spec(sp)
+        sp.loader.exec_module(mod)
+        _DA_NAP[khoa] = mod
+    return mod
+
+
 def _nap_extract_data():
     """Dùng CHÍNH bộ đọc DATA của dây chuyền bản đọc (máy thật trước, bản vendor git sau)."""
-    sp = importlib.util.spec_from_file_location("_bst_kcnn", REPO / "tools" / "ban_sao_tran.py")
-    bst = importlib.util.module_from_spec(sp)
-    sp.loader.exec_module(bst)
+    bst = _nap_mot_lan("_bst_kcnn", REPO / "tools" / "ban_sao_tran.py")
     duong = bst.duong_cong_cu_pipeline("build_ban_doc_chung_cu.py", REPO)
     if duong is None:
         return None
-    sp2 = importlib.util.spec_from_file_location("_bbd_kcnn", duong)
-    mod = importlib.util.module_from_spec(sp2)
-    sp2.loader.exec_module(mod)
-    return mod.extract_data
+    return _nap_mot_lan("_bbd_kcnn", Path(duong)).extract_data
 
 
 # ── Bộ đệm khối DATA theo băm nội dung (20/12/2026, YC-21) ─────────────────────────────────────────────────────────────

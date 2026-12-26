@@ -281,8 +281,10 @@ def thu_muc_ra(thu_vien: Path) -> Path:
     return thu_vien.parent / TEN_THU_MUC_RA
 
 
-def tep_word(thu_vien: Path, khoa: str) -> Path:
-    return thu_muc_ra(thu_vien) / f"{khoa}_TomTatChungCu.docx"
+def tep_word(thu_vien: Path, khoa: str, thu_muc: Path | None = None) -> Path:
+    """Đường dẫn bản Word của một bản ghi. `thu_muc`: kết quả `thu_muc_ra(thu_vien)` tính sẵn — người gọi duyệt cả thư viện thì
+    truyền vào để khỏi đọc lại tệp cấu hình cho từng bản ghi (26/12/2026, YC-21: 5 603 lần đọc mỗi lượt hàng chờ)."""
+    return (thu_muc_ra(thu_vien) if thu_muc is None else thu_muc) / f"{khoa}_TomTatChungCu.docx"
 
 
 def tep_pdf(tep_docx: Path) -> Path:
@@ -2199,7 +2201,8 @@ def hang_cho(thu_vien: Path, *, dashboard: Path | None = None) -> list[dict] | N
     moc = doc_moc(thu_vien)
     if moc is None:
         return None
-    co_pdf = [bg for bg in ban_ghi_co_pdf(thu_vien) if not tep_word(thu_vien, bg["khoa"]).is_file()]
+    thu_muc = thu_muc_ra(thu_vien)
+    co_pdf = [bg for bg in ban_ghi_co_pdf(thu_vien) if not tep_word(thu_vien, bg["khoa"], thu_muc).is_file()]
     moi = [dict(bg, nguon_hang_cho="moi") for bg in co_pdf if bg["rec"] not in moc]
     cu: list[dict] = []
     ngoai_le = doc_ngoai_le_moc(thu_vien)
@@ -2251,12 +2254,12 @@ HUONG_DAN_HANG_CHO = (
 # ───────────────────────── liệt kê / tiến độ ─────────────────────────
 
 def liet_ke(thu_vien: Path, *, tang: int | None = None, chua_lam: bool = False) -> list[dict]:
-    ds = ngu_canh_dashboard()
+    ds, thu_muc = ngu_canh_dashboard(), thu_muc_ra(thu_vien)
     ra = []
     for bg in ban_ghi_co_pdf(thu_vien):
         nc = _ngu_canh_cua(ds, bg["pmid"], bg["doi"])
         bg["tang"] = tang_uu_tien(nc)
-        bg["da_lam"] = tep_word(thu_vien, bg["khoa"]).is_file()
+        bg["da_lam"] = tep_word(thu_vien, bg["khoa"], thu_muc).is_file()
         bg["muc_dashboard"] = sorted({f"{x.get('muc')}:{x.get('decision')}" for x in nc if x.get("vai") == "muc"})
         if (tang is None or bg["tang"] == tang) and not (chua_lam and bg["da_lam"]):
             ra.append(bg)

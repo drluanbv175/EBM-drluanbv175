@@ -90,7 +90,7 @@ def test_bao_phu_cuc_bo_lap_chi_muc_mot_lan_va_ket_qua_y_nguyen(tmp_path, monkey
     monkeypatch.setattr(DTV, "la_html_toan_van", lambda q: False)   # cổng nội dung HTML không phải đối tượng của test này
     cu = {pm: DTV.tep_toan_van(kho, pm) for pm in _CAC_PM}
     goi_chi_muc, nhan = [], []
-    that_goc, cm_goc = DTV.tep_toan_van_that, DTV.chi_muc_kho
+    that_goc, cm_goc = DTV.tep_toan_van, DTV.chi_muc_kho   # 26/12/2026: `bao_phu_cuc_bo` gọi thẳng hàm liệt kê
 
     def dem_chi_muc(k):
         goi_chi_muc.append(k)
@@ -101,7 +101,7 @@ def test_bao_phu_cuc_bo_lap_chi_muc_mot_lan_va_ket_qua_y_nguyen(tmp_path, monkey
         return that_goc(k, pm, chi_muc)
 
     monkeypatch.setattr(DTV, "chi_muc_kho", dem_chi_muc)
-    monkeypatch.setattr(DTV, "tep_toan_van_that", ghi_nhan)
+    monkeypatch.setattr(DTV, "tep_toan_van", ghi_nhan)
     ra = DTV.bao_phu_cuc_bo(_CAC_PM, kho)
     assert len(goi_chi_muc) == 1, "chỉ mục phải dựng MỘT lần cho cả lượt"
     assert len(nhan) == len(_CAC_PM) and all(x is not None for x in nhan), "mỗi PMID phải dùng chỉ mục, không glob lại"
