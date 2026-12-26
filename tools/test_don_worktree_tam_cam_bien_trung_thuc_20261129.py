@@ -127,8 +127,8 @@ def test_tong_vuot_nguong_gap_ma_khong_go_duoc_la_viec_bac_si(tmp_path):
     tt: list[str] = []
     viec, _ = dwt.giac_quan(g, tep_so_do=sd, thong_tin=tt)
     assert len(viec) == 1 and tt == []
-    uu, ai, dong, _lenh = viec[0]
-    assert uu == 1 and ai == "👤" and "bác sĩ quyết" in dong and "GB" in dong
+    uu, ai, dong, _lenh, khai = viec[0]
+    assert uu == 1 and ai == "👤" and "bác sĩ quyết" in dong and "GB" in dong and khai == {"tham_quyen": ["TQ-15"]}
 
 
 def test_anh_chup_kieu_cu_thieu_so_ung_vien_dung_can_tren(tmp_path):

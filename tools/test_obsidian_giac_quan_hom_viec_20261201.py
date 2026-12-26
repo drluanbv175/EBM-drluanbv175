@@ -135,8 +135,8 @@ def test_vault_trong_cay_dong_bo_bi_rao_tu_choi_la_viec_cua_bac_si(tmp_path):
     vault.mkdir(parents=True)
     ra = _chay(vault, _goc(tmp_path))
     assert len(ra) == 1
-    uu, nhan, mo_ta, lenh = ra[0]
-    assert (uu, nhan) == (2, "👤") and "KHÔNG bao giờ được làm mới" in mo_ta and "onedrive" in mo_ta.lower()
+    uu, nhan, mo_ta, lenh, khai = ra[0]
+    assert (uu, nhan, khai) == (2, "👤", {"tham_quyen": ["TQ-09"]}) and "KHÔNG bao giờ được làm mới" in mo_ta and "onedrive" in mo_ta.lower()
     assert lenh == "python3 tools/xuat_obsidian.py --kiem"
 
 
@@ -215,7 +215,8 @@ def test_so_rut_bai_khong_doc_duoc_la_viec_uu_tien_1_ke_ca_khi_ban_sao_moi(tmp_p
     assert X.da_cu(vault, goc, BAY_GIO)[0] is False
     ra = _chay(vault, goc)
     assert len(ra) == 1
-    assert ra[0][:2] == (1, "👤") and "chưa kiểm rút bài" in ra[0][2] and "so_xac_minh_nguon.py" in ra[0][3]
+    # 26/12/2026: 🤖 — chạy lại công cụ dựng sổ là việc của máy (NTD-01), không phải thẩm quyền bác sĩ.
+    assert ra[0][:2] == (1, "🤖") and "chưa kiểm rút bài" in ra[0][2] and "so_xac_minh_nguon.py" in ra[0][3]
 
 
 def test_so_hong_va_ban_sao_cu_ra_hai_dong(tmp_path):
@@ -295,8 +296,8 @@ def test_vault_chua_dang_ky_la_viec_cua_bac_si_va_noi_ro_vault_rong(tmp_path, mo
     ra = _chay(vault, _goc(tmp_path))
     dong = _dong_chua_biet(ra)
     assert len(dong) == 1 and ra == dong
-    uu_tien, nhan, mo_ta, lenh = dong[0]
-    assert (uu_tien, nhan) == (2, "👤")
+    uu_tien, nhan, mo_ta, lenh, khai = dong[0]
+    assert (uu_tien, nhan, khai) == (2, "👤", {"tham_quyen": ["TQ-10"]})
     assert str(vault) in mo_ta and "RỖNG" in mo_ta and "Open Vault" in mo_ta and str(vault) in lenh
     assert TD._GIAC_QUAN_CHET == [], "đo được và kết luận «chưa đăng ký» là việc, không phải giác quan chết"
 

@@ -412,7 +412,7 @@ def test_bon_dong_giac_quan_hom_viec():
     TD = _nap("tdxv_lop_nguon_t", "tu_de_xuat_viec.py")
     assert TD.dong_nguon_can_doc_lai({}, NG, HOM_NAY) == [], "không có số đo ⇒ không dòng nào"
     ra = TD.dong_nguon_can_doc_lai({"co_ban_moi": 41, "ap_dung": 21, "thieu": 3}, NG, HOM_NAY)
-    assert [(u, n) for u, n, _, _ in ra] == [(2, "👤"), (3, "🛎")] and "41 khuyến cáo" in ra[0][2] and "21 đang" in ra[0][2]
+    assert [(x[0], x[1], *x[4:]) for x in ra] == [(2, "👤", {"tham_quyen": ["TQ-04"]}), (3, "🛎")] and "41 khuyến cáo" in ra[0][2] and "21 đang" in ra[0][2]
     ky = TD.dong_nguon_can_doc_lai({}, NG, dt.date(2027, 12, 20))
     assert {(n, "2028" in m) for _, n, m, _ in ky} == {("🛎", True), ("👤", True)}
     nguon = (REPO / "tools" / "tu_de_xuat_viec.py").read_text(encoding="utf-8")

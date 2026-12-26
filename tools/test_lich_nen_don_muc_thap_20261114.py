@@ -163,7 +163,7 @@ def test_giac_quan_quyen_du_thi_im(_sach):
 
 def test_giac_quan_quyen_lenh_chay_thu_la_viec_cua_bac_si(_sach):
     ra = M.giac_quan_quyen_lich_nen(lambda: {"khong_do": [], "thieu_khai": [], "thieu_may": [], "thieu_thu": ["Bash(python3 tools/thu.py *)"]})
-    assert [(u, ai) for u, ai, _v, _l in ra] == [(0, "👤")] and "CHẠY THỬ" in ra[0][2] and ra[0][3].endswith("quyen_lich_nen.py --ap-dung")
+    assert [(u, ai, k) for u, ai, _v, _l, k in ra] == [(0, "👤", {"tham_quyen": ["TQ-09"]})] and "CHẠY THỬ" in ra[0][2] and ra[0][3].endswith("quyen_lich_nen.py --ap-dung")
 
 
 def test_giac_quan_quyen_thieu_khai_va_thieu_may_van_bao_nhu_cu(_sach):

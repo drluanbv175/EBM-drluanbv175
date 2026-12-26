@@ -509,7 +509,8 @@ def giac_quan(**kw) -> tuple[list[tuple[int, str, str, str]], list[str], list[st
             gc, lenh = _lenh("chan")
             viec.append((1, "👤", f"Cổng provenance gói mới ĐANG CHẶN {len(nhom['chan'])} bản hiện hành CHỈ CÓ CỜ "
                                   f"provenanceUnknown (ngoài sổ nợ hoặc nợ quá hạn): {_ds(nhom['chan'])} — bản nối tiếp "
-                                  f"phải ghi lượt tìm vào searchSources + currency{gc}{XEM_TRUOC}", lenh))
+                                  f"phải ghi lượt tìm vào searchSources + currency (≈ 0,5–0,8 triệu token/chủ đề)"
+                                  f"{gc}{XEM_TRUOC}", lenh))
         if nhom["no"]:
             gc, lenh = _lenh("no")
             con = (dt.date.fromisoformat(sn["han"]) - dt.date.fromisoformat(kq["ngay"])).days

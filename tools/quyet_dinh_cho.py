@@ -1,0 +1,357 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""QUYẾT ĐỊNH CHỜ BÁC SĨ — sổ cho những câu hỏi mà không cảm biến nào đo được (26/12/2026).
+
+VÌ SAO CÓ. Hòm việc (`tu_de_xuat_viec.py`) chỉ thấy việc mà một cảm biến ĐO được: cổng, sổ khoá, PR, thẻ tuần. Một câu hỏi đã soạn
+đủ gói trong `audit/GOI-*.md` thì không cảm biến nào thấy. Kiểm 26/12/2026: năm quyết định đang chờ, hai câu có hạn trong vòng một
+tuần, hòm việc không hiện câu nào; cùng lúc đó hòm việc mời nộp hồ sơ và ký cổng của một đề tài còn điểm sửa phải quyết TRƯỚC khi nộp.
+
+SỔ `state/quyet-dinh-cho.json` — ngoài git (câu hỏi có thể mang nội dung đề tài, repo gốc công khai), OneDrive mang sang máy kia.
+Mỗi mục: `ma` · `de_tai` (mã đề tài, hoặc `he-thong`) · `cau_hoi` (một câu, có dấu hỏi) · `tham_quyen` (ĐÚNG một mã TQ-01…15) ·
+`goi` (tệp gói 8 thành phần, có thật) · `khuyen_nghi` · `lenh_ghi` (máy làm gì khi bác sĩ đồng ý); tuỳ chọn `truoc_cong` (phải quyết
+trước khi khoá/ký cổng này) · `cham_khau` (khâu sẽ phải mở) · `han` (YYYY-MM-DD, chỉ khi có hạn thật — NTD-04) · `can_cu` · `lua_chon`.
+
+VÀO HÒM VIỆC qua `tu_de_xuat_viec.them_quyet_dinh_cho`:
+  • mỗi đề tài MỘT dòng 👤 (câu đầu theo thứ tự cổng → hạn, kèm mã các câu tiếp) — NTD-05; ưu tiên theo NTD-07: chặn tiến độ đề
+    tài hoặc hạn ≤ 7 ngày/quá hạn ⇒ 1 · có hạn ⇒ 2 · còn lại ⇒ 3;
+  • dòng mời ký/xác nhận cổng N của đề tài còn câu phải quyết trước cổng ≤ N ⇒ đổi thành ⏳ chưa tới lượt (không bỏ dòng).
+Sổ hỏng/sai khuôn ⇒ giác quan CHẾT (⚪), không bao giờ đọc thành «không còn gì chờ quyết».
+
+CHỈ ghi câu đã tới lượt, gói đã đủ, và KHÔNG cảm biến nào đo (cổng chờ ký, công thức chờ duyệt… đã có cảm biến — ghi thêm là hỏi hai
+lần). `xong` chỉ từ lời bác sĩ trong chat, chép nguyên văn (NTD-09); sổ giữ băm của gói lúc quyết (NTD-11), mục đã quyết không xoá.
+
+Dùng:
+  python3 tools/quyet_dinh_cho.py ds [--de-tai <mã>] [--tat-ca] [--json]
+  python3 tools/quyet_dinh_cho.py them --tu-tep <mục.json> [--ghi]          # một mục hoặc danh sách; mặc định chạy khô
+  python3 tools/quyet_dinh_cho.py xong <MÃ> --loi "<nguyên văn lời bác sĩ>"
+  python3 tools/quyet_dinh_cho.py bo <MÃ> --ly-do "<vì sao không còn cần quyết>"
+  python3 tools/quyet_dinh_cho.py kiem                                       # 0 đạt · 1 có mục sai/quá hạn · 2 sổ không đọc được
+Cần bác sĩ kiểm chứng.
+"""
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import hashlib
+import importlib.util
+import json
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+from typing import Any
+
+for _s in (sys.stdout, sys.stderr):
+    try:
+        _s.reconfigure(encoding="utf-8")
+    except (AttributeError, ValueError):
+        pass
+
+REPO = Path(__file__).resolve().parents[1]
+SCHEMA = "ebm.quyet_dinh_cho/1"
+HE_THONG = "he-thong"
+TRANG_THAI = ("cho", "da_quyet", "bo")
+BAT_BUOC = ("ma", "de_tai", "cau_hoi", "tham_quyen", "goi", "khuyen_nghi", "lenh_ghi")
+NGAY_GAP = 7                       # NTD-07: hạn ≤ 7 ngày ⇒ ưu tiên ≤ 1
+TRAN_CAU_HOI = 260                 # NTD-08: một câu; dài hơn thì để trong gói
+_RE_MA = re.compile(r"[A-Z0-9][A-Z0-9-]{2,30}")
+_RE_CONG = re.compile(r"G(?:10|[0-9])")
+_RE_TIENG_VIET = re.compile(r"[ăâđêôơưàáảãạèéẻẽẹìíỉĩịòóỏõọùúủũụỳýỷỹỵ]", re.I)
+# Hai khuôn câu do `tu_de_xuat_viec.py` sinh khi mời người ký/xác nhận một cổng (phép thử đi qua chính hàm sinh dòng đó).
+_RE_MOI_KY = (
+    re.compile(r"^Research Governor · (?P<dt>\S+): (?:gói ký |\d+ việc chờ người có thẩm quyền.*? — đầu tiên: )(?P<g>G(?:10|[0-9]))\b"),
+    re.compile(r"^(?P<dt>C1a|BTM): \d+/\d+ cổng cứng có chữ ký — bước tiếp là hồ sơ (?P<g>G(?:10|[0-9]))\b"),
+)
+
+
+def _nap_ntd():
+    ten = "_ntd_qdc"
+    if ten not in sys.modules:
+        sp = importlib.util.spec_from_file_location(ten, Path(__file__).resolve().parent / "nguyen_tac_duyet.py")
+        m = importlib.util.module_from_spec(sp)
+        sys.modules[ten] = m
+        sp.loader.exec_module(m)
+    return sys.modules[ten]
+
+
+def cay_chinh() -> Path:
+    """Cây làm việc CHÍNH (`git config ebm.cayChinh`); không khai ⇒ cây này. Ghi sổ vào worktree tạm là mất khi gỡ worktree."""
+    try:
+        r = subprocess.run(["git", "-C", str(REPO), "config", "--get", "ebm.cayChinh"], capture_output=True, text=True, timeout=5,
+                           encoding="utf-8", errors="replace")
+        p = Path((r.stdout or "").strip())
+        return p if r.returncode == 0 and p.is_absolute() and p.is_dir() else REPO
+    except (OSError, subprocess.SubprocessError):
+        return REPO
+
+
+def tep_so() -> Path:
+    return cay_chinh() / "state" / "quyet-dinh-cho.json"
+
+
+def _ngay(v: Any) -> dt.date | None:
+    try:
+        return dt.date.fromisoformat(v) if isinstance(v, str) else None
+    except ValueError:
+        return None
+
+
+def _so_cong(g: Any) -> int | None:
+    return int(g[1:]) if isinstance(g, str) and _RE_CONG.fullmatch(g) else None
+
+
+def _duong_goi(goi: str, repo: Path = REPO) -> Path | None:
+    """Tệp gói tìm ở cây chính, cây này rồi repo y khoa; không có ⇒ None. Không nhận đường dẫn tuyệt đối hay `..`."""
+    p = Path(goi)
+    if p.is_absolute() or ".." in p.parts:
+        return None
+    for g in dict.fromkeys((cay_chinh(), repo, _nap_ntd().goc_y_khoa())):
+        if (g / p).is_file():
+            return g / p
+    return None
+
+
+def loi_muc(m: Any) -> list[str]:
+    """Lỗi KHUÔN của một mục (rỗng = đúng). Không phán nội dung y khoa."""
+    if not isinstance(m, dict):
+        return ["mục không phải đối tượng"]
+    loi = [f"thiếu «{k}»" for k in BAT_BUOC if not (isinstance(m.get(k), str) and m[k].strip())]
+    if loi:
+        return loi
+    if not _RE_MA.fullmatch(m["ma"]):
+        loi.append(f"mã «{m['ma']}» phải là chữ in hoa, số, gạch nối")
+    if m["tham_quyen"] not in {x for x, _ in _nap_ntd().PHAN_LOAI}:
+        loi.append(f"thẩm quyền «{m['tham_quyen']}» ngoài danh mục TQ-01…15 (việc của hệ thì đừng ghi vào đây)")
+    ch = m["cau_hoi"].strip()
+    if not ch.endswith("?") or not _RE_TIENG_VIET.search(ch) or len(ch) > TRAN_CAU_HOI or "\n" in ch:
+        loi.append(f"câu hỏi phải là MỘT câu tiếng Việt có dấu hỏi, ≤ {TRAN_CAU_HOI} ký tự")
+    if m.get("truoc_cong") is not None and _so_cong(m["truoc_cong"]) is None:
+        loi.append(f"truoc_cong «{m['truoc_cong']}» không phải G0…G10")
+    ck = m.get("cham_khau")
+    if ck is not None and not (isinstance(ck, list) and ck and all(_so_cong(g) is not None for g in ck)):
+        loi.append("cham_khau phải là danh sách G0…G10")
+    if m["de_tai"] == HE_THONG and (m.get("truoc_cong") or ck):
+        loi.append("việc hệ thống không gắn cổng đề tài")
+    if m.get("han") is not None and _ngay(m["han"]) is None:
+        loi.append(f"hạn «{m['han']}» không phải ngày YYYY-MM-DD")
+    lc = m.get("lua_chon")
+    if lc is not None and not (isinstance(lc, list) and all(k in " ".join(map(str, lc)).lower() for k in ("hoãn", "không"))):
+        loi.append("lựa chọn phải là danh sách có cả «hoãn» lẫn «không» (NTD-03)")
+    if m.get("trang_thai", "cho") not in TRANG_THAI:
+        loi.append(f"trạng thái «{m.get('trang_thai')}» lạ")
+    if m.get("trang_thai") == "da_quyet" and not str((m.get("quyet") or {}).get("loi") or "").strip():
+        loi.append("đã quyết mà không có nguyên văn lời bác sĩ (NTD-09)")
+    return loi
+
+
+def doc(tep: Path | None = None) -> tuple[list[dict], str | None]:
+    """(các mục, lý do KHÔNG đọc được | None). Chưa có sổ ⇒ ([], None): chưa ai ghi gì. Hỏng, sai khuôn, trùng mã ⇒ có lý do."""
+    tep = tep or tep_so()
+    if not tep.exists():
+        return [], None
+    try:
+        d = json.loads(tep.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        return [], f"sổ không đọc được ({type(exc).__name__})"
+    if not isinstance(d, dict) or d.get("schema") != SCHEMA or not isinstance(d.get("muc"), list):
+        return [], "sổ sai khuôn"
+    for i, m in enumerate(d["muc"], 1):
+        loi = loi_muc(m)
+        if loi:
+            return [], f"mục {i} sai khuôn: {loi[0]}"
+    ma = [m["ma"] for m in d["muc"]]
+    trung = sorted({x for x in ma if ma.count(x) > 1})
+    return ([], f"trùng mã {', '.join(trung)}") if trung else (d["muc"], None)
+
+
+def ghi(muc: list[dict], tep: Path | None = None) -> None:
+    tep = tep or tep_so()
+    tep.parent.mkdir(parents=True, exist_ok=True)
+    tam = tep.with_name(tep.name + f".tam-{os.getpid()}")
+    tam.write_text(json.dumps({"schema": SCHEMA, "muc": muc}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")
+    os.replace(tam, tep)
+
+
+# ───────────────────────── thứ tự · ưu tiên · dòng hòm việc (thuần) ─────────────────────────
+def dang_cho(muc: list[dict]) -> list[dict]:
+    """Mục chưa quyết, xếp theo thứ tự cổng → hạn → thứ tự ghi (NTD-05: đề tài trình theo thứ tự cổng)."""
+    cho = [m for m in muc if m.get("trang_thai", "cho") == "cho"]
+    return sorted(cho, key=lambda m: (99 if m.get("truoc_cong") is None else _so_cong(m["truoc_cong"]), m.get("han") or "9999-12-31"))
+
+
+def uu_tien(m: dict, hom_nay: dt.date) -> int:
+    han = _ngay(m.get("han"))
+    if m.get("truoc_cong") or (han and (han - hom_nay).days <= NGAY_GAP):
+        return 1
+    return 2 if han else 3
+
+
+def _ten_ngan(de_tai: str) -> str:
+    return next((k for k, v in _nap_ntd().BI_DANH_DE_TAI.items() if v == de_tai), "Hệ thống" if de_tai == HE_THONG else de_tai)
+
+
+def dong_hom(muc: list[dict], hom_nay: dt.date | None = None) -> list[tuple]:
+    """Mỗi đề tài MỘT dòng 👤 mang gói của câu đầu; các câu sau chỉ nêu mã. Dòng gấp hơn, hạn gần hơn đứng trước (thứ tự cổng chỉ so
+    được trong cùng một đề tài)."""
+    hom_nay = hom_nay or dt.date.today()
+    theo: dict[str, list[dict]] = {}
+    for m in dang_cho(muc):
+        theo.setdefault(m["de_tai"], []).append(m)
+    ra: list[tuple] = []
+    khoa_xep: list[tuple[int, str]] = []
+    for de_tai, ds in theo.items():
+        dau = ds[0]
+        uu, gan = min(uu_tien(m, hom_nay) for m in ds), min((m for m in ds if m.get("han")), key=lambda m: m["han"], default=None)
+        moc = ""
+        if gan:
+            con = (_ngay(gan["han"]) - hom_nay).days
+            moc = (f", hạn {_ngay(gan['han']):%d/%m/%Y}" + (f" ({gan['ma']})" if gan is not dau else "")
+                   + (" — ĐÃ QUÁ HẠN" if con < 0 else ""))
+        cong = f", trước {dau['truoc_cong']}" if dau.get("truoc_cong") else ""
+        cham = f" [chạm {', '.join(dau['cham_khau'])}]" if dau.get("cham_khau") else ""
+        tiep = f" · tiếp theo: {', '.join(m['ma'] for m in ds[1:])}" if len(ds) > 1 else ""
+        goi: dict[str, Any] = {
+            "cau_hoi": dau["cau_hoi"], "can_cu": f"gói {dau['goi']}" + (f" · {dau['can_cu']}" if dau.get("can_cu") else ""),
+            "khuyen_nghi": dau["khuyen_nghi"] if dau["khuyen_nghi"].startswith("ĐỀ XUẤT") else f"ĐỀ XUẤT: {dau['khuyen_nghi']}",
+            "lenh_ghi": dau["lenh_ghi"]}
+        if isinstance(dau.get("lua_chon"), list) and dau["lua_chon"]:
+            goi["lua_chon"] = [str(x) for x in dau["lua_chon"]]
+        ra.append((uu, "👤", f"{_ten_ngan(de_tai)}: {len(ds)} quyết định chờ bác sĩ{moc}{cong} — {dau['cau_hoi']}{cham}{tiep}",
+                   f"python3 tools/quyet_dinh_cho.py ds --de-tai {de_tai}  # gói: {dau['goi']}",
+                   {"tham_quyen": [dau["tham_quyen"]], "goi": goi}))
+        khoa_xep.append((uu, gan["han"] if gan else "9999-12-31"))
+    return [ra[i] for i in sorted(range(len(ra)), key=khoa_xep.__getitem__)]
+
+
+def hoan_dong_ky(de_xuat: list, muc: list[dict]) -> list:
+    """Dòng 👤 mời ký/xác nhận cổng N của đề tài còn câu phải quyết TRƯỚC cổng ≤ N ⇒ dòng ⏳ 🤖 ưu tiên 3 nêu đúng câu còn chờ.
+    Không khớp khuôn, không còn câu nào chờ ⇒ giữ nguyên dòng (thận trọng: không giấu việc của bác sĩ)."""
+    cho = [m for m in dang_cho(muc) if m.get("truoc_cong")]
+    bi_danh = _nap_ntd().BI_DANH_DE_TAI
+    ra = []
+    for dong in de_xuat:
+        khop = next((k for k in (rx.match(str(dong[2])) for rx in _RE_MOI_KY) if k), None) if dong[1] == "👤" else None
+        if khop:
+            ma, g = bi_danh.get(khop["dt"], khop["dt"]), khop["g"]
+            truoc = [m["ma"] for m in cho if m["de_tai"] == ma and _so_cong(m["truoc_cong"]) <= _so_cong(g)]
+            if truoc:
+                ra.append((3, "🤖", f"{_ten_ngan(ma)}: ⏳ {g} chưa tới lượt trình ký — còn {len(truoc)} quyết định phải chốt trước: "
+                                    f"{', '.join(truoc)}; chốt xong dòng mời ký tự hiện lại",
+                           f"python3 tools/quyet_dinh_cho.py ds --de-tai {ma}"))
+                continue
+        ra.append(dong)
+    return ra
+
+
+# ───────────────────────── CLI ─────────────────────────
+def _in(m: dict, hom_nay: dt.date) -> None:
+    han = _ngay(m.get("han"))
+    con = f" · hạn {han:%d/%m/%Y} (còn {(han - hom_nay).days} ngày)" if han else ""
+    print(f"\n[{m['ma']}] {_ten_ngan(m['de_tai'])} · {m['tham_quyen']}"
+          + (f" · trước {m['truoc_cong']}" if m.get("truoc_cong") else "") + con)
+    print(f"  Câu hỏi     : {m['cau_hoi']}\n  Khuyến nghị : {m['khuyen_nghi']}\n  Gói         : {m['goi']}")
+    if m.get("can_cu"):
+        print(f"  Căn cứ thêm : {m['can_cu']}")
+    print(f"  Khi đồng ý  : {m['lenh_ghi']}")
+    if m.get("trang_thai", "cho") != "cho":
+        q = m.get("quyet") or {}
+        print(f"  Kết quả     : {m['trang_thai']} {q.get('luc', '')} — «{q.get('loi') or q.get('ly_do') or ''}»")
+
+
+def _dong_muc(muc: list[dict], ma: str, trang_thai: str, them: dict, tep: Path) -> int:
+    m = next((x for x in muc if x["ma"] == ma), None)
+    if m is None or m.get("trang_thai", "cho") != "cho":
+        print(f"❌ {ma}: " + ("không có trong sổ" if m is None else f"đã {m['trang_thai']} — đổi ý thì ghi mục MỚI (NTD-12)"))
+        return 1
+    goi = _duong_goi(m["goi"])
+    m["trang_thai"] = trang_thai
+    m["quyet"] = {**them, "luc": dt.datetime.now().astimezone().isoformat(timespec="seconds"),
+                  "bam_goi": hashlib.sha256(goi.read_bytes()).hexdigest() if goi else None}
+    ghi(muc, tep)
+    print(f"✅ {ma}: {trang_thai}" + (f" — máy làm tiếp: {m['lenh_ghi']}" if trang_thai == "da_quyet" else ""))
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description="Sổ quyết định chờ bác sĩ")
+    ap.add_argument("--so", type=Path, help="đường dẫn sổ (mặc định state/quyet-dinh-cho.json của cây chính)")
+    con = ap.add_subparsers(dest="lenh", required=True)
+    p = con.add_parser("ds")
+    p.add_argument("--de-tai")
+    p.add_argument("--tat-ca", action="store_true")
+    p.add_argument("--json", action="store_true")
+    p = con.add_parser("them")
+    p.add_argument("--tu-tep", type=Path, required=True)
+    p.add_argument("--ghi", action="store_true")
+    for ten, co in (("xong", "--loi"), ("bo", "--ly-do")):
+        p = con.add_parser(ten)
+        p.add_argument("ma")
+        p.add_argument(co, required=True)
+    con.add_parser("kiem")
+    a = ap.parse_args(argv)
+    tep, hom_nay = a.so or tep_so(), dt.date.today()
+    muc, loi = doc(tep)
+    if loi:
+        print(f"⚪ {tep}: {loi} — KHÔNG phải «không còn gì chờ quyết»", file=sys.stderr)
+        return 2
+    if a.lenh == "ds":
+        ds = [m for m in (muc if a.tat_ca else dang_cho(muc)) if not a.de_tai or m["de_tai"] == a.de_tai]
+        if a.json:
+            print(json.dumps(ds, ensure_ascii=False, indent=1))
+            return 0
+        print(f"{len(ds)} quyết định" + ("" if a.tat_ca else " chờ bác sĩ") + (f" của {a.de_tai}" if a.de_tai else ""))
+        for m in ds:
+            _in(m, hom_nay)
+        print("\nCần bác sĩ kiểm chứng.")
+        return 0
+    if a.lenh == "them":
+        try:
+            moi = json.loads(a.tu_tep.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            print(f"❌ {a.tu_tep}: không đọc được ({type(exc).__name__})")
+            return 2
+        moi = moi if isinstance(moi, list) else [moi]
+        co, loi_ds = {m["ma"] for m in muc}, []
+        for m in moi:
+            ten = m.get("ma") if isinstance(m, dict) else "?"
+            ds = loi_muc(m)
+            if not ds and m.get("trang_thai", "cho") != "cho":
+                ds = ["mục mới phải ở trạng thái chờ"]
+            if not ds and ten in co:
+                ds = ["mã đã có trong sổ (đổi ý hoặc đổi gói ⇒ mã mới, NTD-12)"]
+            if not ds and _duong_goi(m["goi"]) is None:
+                ds = [f"không thấy gói {m['goi']}"]
+            loi_ds += [f"{ten}: {x}" for x in ds]
+            co.add(ten)
+        if loi_ds:
+            print("❌ chưa ghi gì:\n  " + "\n  ".join(loi_ds))
+            return 1
+        luc = dt.datetime.now().astimezone().isoformat(timespec="seconds")
+        for m in moi:
+            _in(m, hom_nay)
+        if a.ghi:
+            ghi(muc + [{**m, "trang_thai": "cho", "ghi_luc": luc} for m in moi], tep)
+        print(f"\n{'✅ đã ghi' if a.ghi else 'chạy khô, thêm --ghi để ghi'}: {len(moi)} mục → {tep}")
+        return 0
+    if a.lenh in ("xong", "bo"):
+        van = (a.loi if a.lenh == "xong" else a.ly_do).strip()
+        if not van:
+            print("❌ phải chép nguyên văn lời bác sĩ (NTD-09)" if a.lenh == "xong" else "❌ phải nêu lý do")
+            return 1
+        return _dong_muc(muc, a.ma, "da_quyet" if a.lenh == "xong" else "bo", {"loi" if a.lenh == "xong" else "ly_do": van}, tep)
+    # kiem
+    cho, loi_ds = dang_cho(muc), []
+    for m in cho:
+        if _duong_goi(m["goi"]) is None:
+            loi_ds.append(f"{m['ma']}: không thấy gói {m['goi']}")
+        han = _ngay(m.get("han"))
+        if han and han < hom_nay:
+            loi_ds.append(f"{m['ma']}: quá hạn {(hom_nay - han).days} ngày")
+    print(f"{'🔴' if loi_ds else '🟢'} sổ quyết định: {len(cho)} chờ · {len(muc) - len(cho)} đã đóng"
+          + ("\n  " + "\n  ".join(loi_ds) if loi_ds else ""))
+    return 1 if loi_ds else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

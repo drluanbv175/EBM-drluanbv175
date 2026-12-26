@@ -219,8 +219,8 @@ def test_giac_quan_hom_viec():
     import tu_de_xuat_viec as v
     so = {"ban": 178, "chua_tung_nap": 61, "so_con_ban_cu": 117, "muc_chua_vao_so": 1234, "ap_dung_chua_vao_so": 76,
           "the_khac_quyet_dinh": 67, "the_ap_dung_da_ha": ["a", "b"]}
-    (uu, nhan, mo_ta, lenh), = v.giac_quan_so_tra_cham(lambda: so)
-    assert (uu, nhan) == (1, "👤") and "2 thẻ còn ghi «Áp dụng»" in mo_ta and "--do-phu" in lenh
+    (uu, nhan, mo_ta, lenh, khai), = v.giac_quan_so_tra_cham(lambda: so)
+    assert (uu, nhan, khai) == (1, "👤", {"tham_quyen": ["TQ-04"]}) and "2 thẻ còn ghi «Áp dụng»" in mo_ta and "--do-phu" in lenh
     assert v.giac_quan_so_tra_cham(lambda: dict(so, ap_dung_chua_vao_so=0, the_khac_quyet_dinh=0, the_ap_dung_da_ha=[])) == []
     truoc = len(v._GIAC_QUAN_CHET)
     assert v.giac_quan_so_tra_cham(lambda: dict(so, ban=0)) == [] and len(v._GIAC_QUAN_CHET) == truoc + 1

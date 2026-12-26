@@ -442,7 +442,7 @@ def viec(state: Path, hom_nay: dt.date) -> tuple[list[tuple[int, str, str, str]]
     if d["lech"]:
         qd = sum("decision" in x["khac"] for x in d["lech"])
         ra.append((1, "👤", f"{len(d['lech'])} nghiên cứu được các bảng ghi khác nhau ({qd} khác quyết định, {len(d['lech']) - qd} chỉ khác mức chứng cứ): "
-                   "chọn cách ghi thống nhất", lenh))
+                   "chọn cách ghi thống nhất", lenh, {"tham_quyen": ["TQ-04"]}))
     tuoi = (hom_nay - dt.date.fromisoformat(d["ngay"])).days
     if tuoi > HAN_ANH_NGAY:
         chua.append(f"nhất quán giữa các bảng chứng cứ — số đo đã {tuoi} ngày")
