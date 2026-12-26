@@ -41,7 +41,7 @@ LÀM GÌ (chỉ ĐỌC sync/skills/ và bộ skill tài khoản; chỉ GHI vào 
      repo: SavePlugin bỏ qua tệp git bỏ qua); phiên gọi SavePlugin từng thư mục, bác sĩ bấm đồng ý ở hộp hỏi; xong thì
      `--da-luu <tên>` ghi sổ. Trang claude.ai chặn công cụ bấm/tải tệp ⇒ không tự động hoá bằng trình duyệt.
   9. KHÁC VỎ KHÔNG PHẢI CŨ (26/12/2026): claude.ai tự ghi lại phần đầu SKILL.md. Chỉ khác cách ghi đó (thân, mô tả, phiên bản và mọi
-     tệp khác trùng) ⇒ «đã mới»; trước đó 20/28 cảnh báo «cũ» là loại này.
+     tệp khác trùng) ⇒ «đã mới»; đo cùng ngày: 22 trong 30 cảnh báo «cũ» là loại này.
 
 Script này KHÔNG tự tải lên. Skill trong `CHI_CLAUDE_CODE` không đóng gói mặc định (nêu lý do; muốn
 vẫn đóng thì `--skill <tên>`).
