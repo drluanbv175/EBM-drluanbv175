@@ -1,0 +1,1634 @@
+{
+ "_doc": "Danh mục bệnh mà chẩn đoán hình ảnh phải phủ (bác sĩ 26/12/2026: «vấn đề chẩn đoán hình ảnh phải phủ đầy đủ các bệnh»). benh.<nhóm>: [{ten, muc: [«bảng bỏ ngày#ITEM-xx»]}] hoặc [{ten, thieu: mức ưu tiên 1–3, ly_do}]; 1 gặp hằng ngày, 2 nên có, 3 hiếm. ngoai_pham_vi: phương pháp không thuộc X-quang, siêu âm, cắt lớp, cộng hưởng từ. Đo bằng tools/do_phu_hinh_anh_theo_benh.py. Danh mục do máy lập từ thực hành ngoại trú người lớn, không phải danh sách chính thức của hội nào.",
+ "benh": {
+  "Hô hấp": [
+   {
+    "ten": "Viêm phổi",
+    "muc": [
+     "HinhAnh_HoHap_NgoaiTru#ITEM-01"
+    ]
+   },
+   {
+    "ten": "Áp xe phổi",
+    "muc": [
+     "HinhAnh_BoSung2_Nguc_TimMach_TieuHoa_NgoaiTru#ITEM-01"
+    ]
+   },
+   {
+    "ten": "Lao phổi",
+    "muc": [
+     "HinhAnh_HoHap_NgoaiTru#ITEM-06"
+    ]
+   },
+   {
+    "ten": "U nấm phổi",
+    "muc": [
+     "HinhAnh_BoSung_Nguc_MachMau_Bung_NgoaiTru#ITEM-03"
+    ]
+   },
+   {
+    "ten": "COVID-19 phổi",
+    "muc": [
+     "HinhAnh_HoHap_NgoaiTru#ITEM-14"
+    ]
+   },
+   {
+    "ten": "Ung thư phổi",
+    "muc": [
+     "HinhAnh_HoHap_NgoaiTru#ITEM-07",
+     "HinhAnh_HoHap_NgoaiTru#ITEM-09"
+    ]
+   },
+   {
+    "ten": "Nốt phổi đơn độc",
+    "muc": [
+     "HinhAnh_HoHap_NgoaiTru#ITEM-08",
+     "HinhAnh_HePhanLoai_NgoaiTru#ITEM-02"
+    ]
+   },
+   {
+    "ten": "Xẹp phổi",
+    "muc": [
+     "HinhAnh_BoSung2_Nguc_TimMach_TieuHoa_NgoaiTru#ITEM-02"
+    ]
+   },
+   {
+    "ten": "Bệnh phổi mô kẽ, xơ phổi",
+    "muc": [
+     "HinhAnh_HoHap_NgoaiTru#ITEM-10"
+    ]
+   },
+   {
+    "ten": "Bụi phổi silic",
+    "muc": [
+     "HinhAnh_BoSung_Nguc_MachMau_Bung_NgoaiTru#ITEM-04"
+    ]
+   },
+   {
+    "ten": "Giãn phế quản",
+    "muc": [
+     "HinhAnh_HoHap_NgoaiTru#ITEM-11"
+    ]
+   },
+   {
+    "ten": "Bệnh phổi tắc nghẽn mạn tính, khí phế thũng",
+    "muc": [
+     "HinhAnh_HoHap_NgoaiTru#ITEM-12"
+    ]
+   },
+   {
+    "ten": "Sarcoidosis",
+    "muc": [
+     "HinhAnh_HoHap_NgoaiTru#ITEM-13"
+    ]
+   },
+   {
+    "ten": "Tràn khí màng phổi",
+    "muc": [
+     "HinhAnh_HoHap_NgoaiTru#ITEM-15"
+    ]
+   },
+   {
+    "ten": "Tràn dịch màng phổi",
+    "muc": [
+     "HinhAnh_HoHap_NgoaiTru#ITEM-16"
+    ]
+   },
+   {
+    "ten": "Thuyên tắc phổi",
+    "muc": [
+     "HinhAnh_HoHap_NgoaiTru#ITEM-03",
+     "HinhAnh_HoHap_NgoaiTru#ITEM-04",
+     "HinhAnh_HoHap_NgoaiTru#ITEM-05"
+    ]
+   },
+   {
+    "ten": "Phù phổi",
+    "muc": [
+     "HinhAnh_HoHap_NgoaiTru#ITEM-02"
+    ]
+   },
+   {
+    "ten": "Ho ra máu",
+    "muc": [
+     "HinhAnh_HoHap_NgoaiTru#ITEM-18"
+    ]
+   },
+   {
+    "ten": "Khối trung thất",
+    "muc": [
+     "HinhAnh_BoSung_Nguc_MachMau_Bung_NgoaiTru#ITEM-02"
+    ]
+   },
+   {
+    "ten": "Gãy xương sườn, chấn thương ngực nhẹ",
+    "muc": [
+     "HinhAnh_BoSung2_Nguc_TimMach_TieuHoa_NgoaiTru#ITEM-04"
+    ]
+   },
+   {
+    "ten": "Viêm phổi quá mẫn",
+    "thieu": 2,
+    "ly_do": "chưa có mục riêng; gặp ở phòng khám nhưng không hằng ngày, thường do tuyến chuyên khoa chẩn đoán"
+   },
+   {
+    "ten": "U trung biểu mô, dày màng phổi",
+    "thieu": 2,
+    "ly_do": "chưa có mục riêng; gặp ở phòng khám nhưng không hằng ngày, thường do tuyến chuyên khoa chẩn đoán"
+   },
+   {
+    "ten": "Mủ màng phổi",
+    "muc": [
+     "HinhAnh_BoSung5_BenhConThieu_NgoaiTru#ITEM-06"
+    ]
+   },
+   {
+    "ten": "Di căn phổi",
+    "muc": [
+     "HinhAnh_BoSung5_BenhConThieu_NgoaiTru#ITEM-07"
+    ]
+   },
+   {
+    "ten": "Dị vật đường thở",
+    "thieu": 3,
+    "ly_do": "hiếm ở phòng khám, chẩn đoán ở tuyến chuyên khoa"
+   },
+   {
+    "ten": "Liệt cơ hoành",
+    "thieu": 3,
+    "ly_do": "hiếm ở phòng khám, chẩn đoán ở tuyến chuyên khoa"
+   }
+  ],
+  "Tim mạch": [
+   {
+    "ten": "Suy tim",
+    "muc": [
+     "HinhAnh_TimMach_NgoaiTru#ITEM-01",
+     "HinhAnh_TimMach_NgoaiTru#ITEM-02"
+    ]
+   },
+   {
+    "ten": "Bóng tim to",
+    "muc": [
+     "HinhAnh_TimMach_NgoaiTru#ITEM-03"
+    ]
+   },
+   {
+    "ten": "Hẹp van động mạch chủ",
+    "muc": [
+     "HinhAnh_TimMach_NgoaiTru#ITEM-04"
+    ]
+   },
+   {
+    "ten": "Bệnh van hai lá",
+    "muc": [
+     "HinhAnh_TimMach_NgoaiTru#ITEM-05"
+    ]
+   },
+   {
+    "ten": "Tăng áp phổi",
+    "muc": [
+     "HinhAnh_TimMach_NgoaiTru#ITEM-06"
+    ]
+   },
+   {
+    "ten": "Bệnh cơ tim phì đại",
+    "muc": [
+     "HinhAnh_TimMach_NgoaiTru#ITEM-07"
+    ]
+   },
+   {
+    "ten": "Bệnh cơ tim amyloid",
+    "muc": [
+     "HinhAnh_BoSung2_Nguc_TimMach_TieuHoa_NgoaiTru#ITEM-05"
+    ]
+   },
+   {
+    "ten": "Viêm cơ tim",
+    "muc": [
+     "HinhAnh_TimMach_NgoaiTru#ITEM-08"
+    ]
+   },
+   {
+    "ten": "Viêm nội tâm mạc",
+    "muc": [
+     "HinhAnh_TimMach_NgoaiTru#ITEM-09"
+    ]
+   },
+   {
+    "ten": "Rung nhĩ, huyết khối tiểu nhĩ",
+    "muc": [
+     "HinhAnh_TimMach_NgoaiTru#ITEM-10"
+    ]
+   },
+   {
+    "ten": "Bệnh mạch vành",
+    "muc": [
+     "HinhAnh_TimMach_NgoaiTru#ITEM-11",
+     "HinhAnh_TimMach_NgoaiTru#ITEM-12"
+    ]
+   },
+   {
+    "ten": "Hội chứng động mạch chủ cấp",
+    "muc": [
+     "HinhAnh_TimMach_NgoaiTru#ITEM-13"
+    ]
+   },
+   {
+    "ten": "Phình động mạch chủ bụng",
+    "muc": [
+     "HinhAnh_TimMach_NgoaiTru#ITEM-14"
+    ]
+   },
+   {
+    "ten": "Phình động mạch chủ ngực",
+    "muc": [
+     "HinhAnh_BoSung_Nguc_MachMau_Bung_NgoaiTru#ITEM-05"
+    ]
+   },
+   {
+    "ten": "Hẹp động mạch cảnh",
+    "muc": [
+     "HinhAnh_TimMach_NgoaiTru#ITEM-15"
+    ]
+   },
+   {
+    "ten": "Bệnh động mạch chi dưới",
+    "muc": [
+     "HinhAnh_TimMach_NgoaiTru#ITEM-16"
+    ]
+   },
+   {
+    "ten": "Thiếu máu chi cấp",
+    "muc": [
+     "HinhAnh_BoSung2_Nguc_TimMach_TieuHoa_NgoaiTru#ITEM-07"
+    ]
+   },
+   {
+    "ten": "Huyết khối tĩnh mạch sâu chi dưới",
+    "muc": [
+     "HinhAnh_TimMach_NgoaiTru#ITEM-17"
+    ]
+   },
+   {
+    "ten": "Huyết khối tĩnh mạch chi trên",
+    "muc": [
+     "HinhAnh_BoSung_Nguc_MachMau_Bung_NgoaiTru#ITEM-08"
+    ]
+   },
+   {
+    "ten": "Suy tĩnh mạch mạn",
+    "muc": [
+     "HinhAnh_TimMach_NgoaiTru#ITEM-18"
+    ]
+   },
+   {
+    "ten": "Viêm và tràn dịch màng ngoài tim",
+    "muc": [
+     "HinhAnh_BoSung_Nguc_MachMau_Bung_NgoaiTru#ITEM-01"
+    ]
+   },
+   {
+    "ten": "U trong buồng tim",
+    "muc": [
+     "HinhAnh_BoSung_Nguc_MachMau_Bung_NgoaiTru#ITEM-07"
+    ]
+   },
+   {
+    "ten": "Hẹp động mạch thận",
+    "muc": [
+     "HinhAnh_BoSung_Nguc_MachMau_Bung_NgoaiTru#ITEM-06"
+    ]
+   },
+   {
+    "ten": "Thông liên nhĩ",
+    "muc": [
+     "HinhAnh_BoSung2_Nguc_TimMach_TieuHoa_NgoaiTru#ITEM-06"
+    ]
+   },
+   {
+    "ten": "Hội chứng tĩnh mạch chủ trên",
+    "muc": [
+     "HinhAnh_BoSung2_Nguc_TimMach_TieuHoa_NgoaiTru#ITEM-03"
+    ]
+   },
+   {
+    "ten": "Viêm động mạch Takayasu",
+    "muc": [
+     "HinhAnh_BoSung4_ChanThuong_TieuHoa_TietNieu_HuyetHoc_NgoaiTru#ITEM-12"
+    ]
+   },
+   {
+    "ten": "Viêm động mạch tế bào khổng lồ",
+    "muc": [
+     "HinhAnh_CoXuongKhop_NgoaiTru#ITEM-19"
+    ]
+   },
+   {
+    "ten": "Huyết khối thất trái",
+    "thieu": 2,
+    "ly_do": "chưa có mục riêng; gặp ở phòng khám nhưng không hằng ngày, thường do tuyến chuyên khoa chẩn đoán"
+   },
+   {
+    "ten": "Bệnh cơ tim giãn",
+    "thieu": 2,
+    "ly_do": "chưa có mục riêng; gặp ở phòng khám nhưng không hằng ngày, thường do tuyến chuyên khoa chẩn đoán"
+   },
+   {
+    "ten": "Viêm màng ngoài tim co thắt",
+    "thieu": 2,
+    "ly_do": "chưa có mục riêng; gặp ở phòng khám nhưng không hằng ngày, thường do tuyến chuyên khoa chẩn đoán"
+   },
+   {
+    "ten": "Hở van động mạch chủ",
+    "thieu": 2,
+    "ly_do": "chưa có mục riêng; gặp ở phòng khám nhưng không hằng ngày, thường do tuyến chuyên khoa chẩn đoán"
+   },
+   {
+    "ten": "Phình động mạch chi, động mạch khoeo",
+    "thieu": 3,
+    "ly_do": "hiếm ở phòng khám, chẩn đoán ở tuyến chuyên khoa"
+   },
+   {
+    "ten": "Hẹp eo động mạch chủ",
+    "thieu": 3,
+    "ly_do": "hiếm ở phòng khám, chẩn đoán ở tuyến chuyên khoa"
+   }
+  ],
+  "Tiêu hoá, gan mật, tụy": [
+   {
+    "ten": "Viêm túi mật cấp",
+    "muc": [
+     "HinhAnh_GanMatTuy_Ruot_NgoaiTru#ITEM-01"
+    ]
+   },
+   {
+    "ten": "Sỏi ống mật chủ",
+    "muc": [
+     "HinhAnh_GanMatTuy_Ruot_NgoaiTru#ITEM-02"
+    ]
+   },
+   {
+    "ten": "Polyp túi mật",
+    "muc": [
+     "HinhAnh_GanMatTuy_Ruot_NgoaiTru#ITEM-03"
+    ]
+   },
+   {
+    "ten": "Dày thành, ung thư túi mật",
+    "muc": [
+     "HinhAnh_HePhanLoai_NgoaiTru#ITEM-14"
+    ]
+   },
+   {
+    "ten": "Tắc mật, vàng da",
+    "muc": [
+     "HinhAnh_GanMatTuy_Ruot_NgoaiTru#ITEM-04"
+    ]
+   },
+   {
+    "ten": "Ung thư đường mật",
+    "muc": [
+     "HinhAnh_BoSung_Nguc_MachMau_Bung_NgoaiTru#ITEM-11"
+    ]
+   },
+   {
+    "ten": "Gan nhiễm mỡ",
+    "muc": [
+     "HinhAnh_GanMatTuy_Ruot_NgoaiTru#ITEM-05"
+    ]
+   },
+   {
+    "ten": "Xơ gan",
+    "muc": [
+     "HinhAnh_GanMatTuy_Ruot_NgoaiTru#ITEM-06"
+    ]
+   },
+   {
+    "ten": "Ung thư gan nguyên phát",
+    "muc": [
+     "HinhAnh_HePhanLoai_NgoaiTru#ITEM-04",
+     "HinhAnh_GanMatTuy_Ruot_NgoaiTru#ITEM-07"
+    ]
+   },
+   {
+    "ten": "U máu gan và khối gan lành tính",
+    "muc": [
+     "HinhAnh_GanMatTuy_Ruot_NgoaiTru#ITEM-07"
+    ]
+   },
+   {
+    "ten": "Áp xe gan",
+    "muc": [
+     "HinhAnh_BoSung_Nguc_MachMau_Bung_NgoaiTru#ITEM-09"
+    ]
+   },
+   {
+    "ten": "Sán lá gan lớn",
+    "muc": [
+     "HinhAnh_BoSung_Nguc_MachMau_Bung_NgoaiTru#ITEM-16"
+    ]
+   },
+   {
+    "ten": "Huyết khối tĩnh mạch cửa",
+    "muc": [
+     "HinhAnh_BoSung_Nguc_MachMau_Bung_NgoaiTru#ITEM-12"
+    ]
+   },
+   {
+    "ten": "Cổ trướng",
+    "muc": [
+     "HinhAnh_BoSung2_Nguc_TimMach_TieuHoa_NgoaiTru#ITEM-13"
+    ]
+   },
+   {
+    "ten": "Viêm tụy cấp",
+    "muc": [
+     "HinhAnh_GanMatTuy_Ruot_NgoaiTru#ITEM-08"
+    ]
+   },
+   {
+    "ten": "Viêm tụy mạn",
+    "muc": [
+     "HinhAnh_GanMatTuy_Ruot_NgoaiTru#ITEM-09"
+    ]
+   },
+   {
+    "ten": "Nang tụy",
+    "muc": [
+     "HinhAnh_GanMatTuy_Ruot_NgoaiTru#ITEM-10"
+    ]
+   },
+   {
+    "ten": "Ung thư tụy",
+    "muc": [
+     "HinhAnh_BoSung_Nguc_MachMau_Bung_NgoaiTru#ITEM-10"
+    ]
+   },
+   {
+    "ten": "Lách to",
+    "muc": [
+     "HinhAnh_BoSung3_ChanThuong_Lao_UngThu_NgoaiTru#ITEM-10"
+    ]
+   },
+   {
+    "ten": "Viêm ruột thừa",
+    "muc": [
+     "HinhAnh_GanMatTuy_Ruot_NgoaiTru#ITEM-11"
+    ]
+   },
+   {
+    "ten": "Viêm túi thừa đại tràng",
+    "muc": [
+     "HinhAnh_GanMatTuy_Ruot_NgoaiTru#ITEM-12"
+    ]
+   },
+   {
+    "ten": "Tắc ruột non",
+    "muc": [
+     "HinhAnh_GanMatTuy_Ruot_NgoaiTru#ITEM-13"
+    ]
+   },
+   {
+    "ten": "Bệnh Crohn",
+    "muc": [
+     "HinhAnh_GanMatTuy_Ruot_NgoaiTru#ITEM-14"
+    ]
+   },
+   {
+    "ten": "Viêm loét đại tràng",
+    "muc": [
+     "HinhAnh_BoSung4_ChanThuong_TieuHoa_TietNieu_HuyetHoc_NgoaiTru#ITEM-06"
+    ]
+   },
+   {
+    "ten": "Lao ruột",
+    "muc": [
+     "HinhAnh_BoSung3_ChanThuong_Lao_UngThu_NgoaiTru#ITEM-09"
+    ]
+   },
+   {
+    "ten": "Xoắn đại tràng sigma",
+    "muc": [
+     "HinhAnh_BoSung4_ChanThuong_TieuHoa_TietNieu_HuyetHoc_NgoaiTru#ITEM-07"
+    ]
+   },
+   {
+    "ten": "Lồng ruột người lớn",
+    "muc": [
+     "HinhAnh_BoSung4_ChanThuong_TieuHoa_TietNieu_HuyetHoc_NgoaiTru#ITEM-08"
+    ]
+   },
+   {
+    "ten": "Thiếu máu ruột cấp",
+    "muc": [
+     "HinhAnh_BoSung_Nguc_MachMau_Bung_NgoaiTru#ITEM-13"
+    ]
+   },
+   {
+    "ten": "Ung thư thực quản",
+    "muc": [
+     "HinhAnh_BoSung2_Nguc_TimMach_TieuHoa_NgoaiTru#ITEM-08"
+    ]
+   },
+   {
+    "ten": "Co thắt tâm vị",
+    "muc": [
+     "HinhAnh_BoSung_Nguc_MachMau_Bung_NgoaiTru#ITEM-15"
+    ]
+   },
+   {
+    "ten": "Thoát vị hoành",
+    "muc": [
+     "HinhAnh_BoSung2_Nguc_TimMach_TieuHoa_NgoaiTru#ITEM-14"
+    ]
+   },
+   {
+    "ten": "Ung thư dạ dày",
+    "muc": [
+     "HinhAnh_BoSung2_Nguc_TimMach_TieuHoa_NgoaiTru#ITEM-09"
+    ]
+   },
+   {
+    "ten": "Ung thư đại tràng",
+    "muc": [
+     "HinhAnh_BoSung2_Nguc_TimMach_TieuHoa_NgoaiTru#ITEM-10",
+     "HinhAnh_GanMatTuy_Ruot_NgoaiTru#ITEM-15"
+    ]
+   },
+   {
+    "ten": "Ung thư trực tràng",
+    "muc": [
+     "HinhAnh_BoSung2_Nguc_TimMach_TieuHoa_NgoaiTru#ITEM-11"
+    ]
+   },
+   {
+    "ten": "Rò hậu môn",
+    "muc": [
+     "HinhAnh_BoSung2_Nguc_TimMach_TieuHoa_NgoaiTru#ITEM-12"
+    ]
+   },
+   {
+    "ten": "Thoát vị bẹn",
+    "muc": [
+     "HinhAnh_BoSung_Nguc_MachMau_Bung_NgoaiTru#ITEM-14"
+    ]
+   },
+   {
+    "ten": "Thủng tạng rỗng",
+    "muc": [
+     "HinhAnh_BoSung5_BenhConThieu_NgoaiTru#ITEM-01"
+    ]
+   },
+   {
+    "ten": "Nang gan",
+    "muc": [
+     "HinhAnh_BoSung5_BenhConThieu_NgoaiTru#ITEM-02"
+    ]
+   },
+   {
+    "ten": "Di căn gan",
+    "muc": [
+     "HinhAnh_BoSung5_BenhConThieu_NgoaiTru#ITEM-03"
+    ]
+   },
+   {
+    "ten": "Viêm xơ đường mật nguyên phát",
+    "thieu": 3,
+    "ly_do": "hiếm ở phòng khám, chẩn đoán ở tuyến chuyên khoa"
+   },
+   {
+    "ten": "U mô đệm đường tiêu hoá (GIST)",
+    "thieu": 3,
+    "ly_do": "hiếm ở phòng khám, chẩn đoán ở tuyến chuyên khoa"
+   },
+   {
+    "ten": "Viêm đại tràng do thiếu máu",
+    "muc": [
+     "HinhAnh_BoSung5_BenhConThieu_NgoaiTru#ITEM-04"
+    ]
+   },
+   {
+    "ten": "Thoát vị thành bụng, thoát vị rốn",
+    "muc": [
+     "HinhAnh_BoSung5_BenhConThieu_NgoaiTru#ITEM-05"
+    ]
+   }
+  ],
+  "Thần kinh": [
+   {
+    "ten": "Nhồi máu não",
+    "muc": [
+     "HinhAnh_ThanKinh_NgoaiTru#ITEM-01",
+     "HinhAnh_HePhanLoai_NgoaiTru#ITEM-17"
+    ]
+   },
+   {
+    "ten": "Thiếu máu não thoáng qua",
+    "muc": [
+     "HinhAnh_ThanKinh_NgoaiTru#ITEM-02"
+    ]
+   },
+   {
+    "ten": "Xuất huyết não",
+    "muc": [
+     "HinhAnh_ThanKinh_NgoaiTru#ITEM-03"
+    ]
+   },
+   {
+    "ten": "Xuất huyết dưới nhện",
+    "muc": [
+     "HinhAnh_ThanKinh_NgoaiTru#ITEM-04"
+    ]
+   },
+   {
+    "ten": "Phình mạch não",
+    "muc": [
+     "HinhAnh_BoSung_ThanKinh_DauCo_CoXuong_NgoaiTru#ITEM-01"
+    ]
+   },
+   {
+    "ten": "Dị dạng động tĩnh mạch não",
+    "muc": [
+     "HinhAnh_BoSung3_ChanThuong_Lao_UngThu_NgoaiTru#ITEM-06"
+    ]
+   },
+   {
+    "ten": "U máu thể hang",
+    "muc": [
+     "HinhAnh_BoSung2_ThanKinh_TaiMuiHong_Giap_NgoaiTru#ITEM-02"
+    ]
+   },
+   {
+    "ten": "Bóc tách động mạch cảnh, đốt sống",
+    "muc": [
+     "HinhAnh_BoSung2_ThanKinh_TaiMuiHong_Giap_NgoaiTru#ITEM-03"
+    ]
+   },
+   {
+    "ten": "Huyết khối tĩnh mạch não",
+    "muc": [
+     "HinhAnh_ThanKinh_NgoaiTru#ITEM-06"
+    ]
+   },
+   {
+    "ten": "Máu tụ dưới màng cứng mạn",
+    "muc": [
+     "HinhAnh_BoSung_ThanKinh_DauCo_CoXuong_NgoaiTru#ITEM-02"
+    ]
+   },
+   {
+    "ten": "Chấn thương sọ não nhẹ",
+    "muc": [
+     "HinhAnh_ThanKinh_NgoaiTru#ITEM-08"
+    ]
+   },
+   {
+    "ten": "Chóng mặt trung ương",
+    "muc": [
+     "HinhAnh_ThanKinh_NgoaiTru#ITEM-07"
+    ]
+   },
+   {
+    "ten": "Đa xơ cứng",
+    "muc": [
+     "HinhAnh_ThanKinh_NgoaiTru#ITEM-09"
+    ]
+   },
+   {
+    "ten": "Tổn thương chất trắng, bệnh mạch nhỏ",
+    "muc": [
+     "HinhAnh_ThanKinh_NgoaiTru#ITEM-10"
+    ]
+   },
+   {
+    "ten": "Sa sút trí tuệ, Alzheimer",
+    "muc": [
+     "HinhAnh_ThanKinh_NgoaiTru#ITEM-11"
+    ]
+   },
+   {
+    "ten": "Não úng thuỷ áp lực bình thường",
+    "muc": [
+     "HinhAnh_ThanKinh_NgoaiTru#ITEM-12"
+    ]
+   },
+   {
+    "ten": "Não úng thuỷ tắc nghẽn",
+    "muc": [
+     "HinhAnh_BoSung3_ChanThuong_Lao_UngThu_NgoaiTru#ITEM-08"
+    ]
+   },
+   {
+    "ten": "Động kinh",
+    "muc": [
+     "HinhAnh_ThanKinh_NgoaiTru#ITEM-13"
+    ]
+   },
+   {
+    "ten": "U màng não",
+    "muc": [
+     "HinhAnh_ThanKinh_NgoaiTru#ITEM-14"
+    ]
+   },
+   {
+    "ten": "U thần kinh đệm",
+    "muc": [
+     "HinhAnh_BoSung_ThanKinh_DauCo_CoXuong_NgoaiTru#ITEM-03"
+    ]
+   },
+   {
+    "ten": "Di căn não",
+    "muc": [
+     "HinhAnh_ThanKinh_NgoaiTru#ITEM-15"
+    ]
+   },
+   {
+    "ten": "Áp xe não",
+    "muc": [
+     "HinhAnh_BoSung_ThanKinh_DauCo_CoXuong_NgoaiTru#ITEM-04"
+    ]
+   },
+   {
+    "ten": "Ấu trùng sán não",
+    "muc": [
+     "HinhAnh_BoSung_ThanKinh_DauCo_CoXuong_NgoaiTru#ITEM-05"
+    ]
+   },
+   {
+    "ten": "Viêm não",
+    "muc": [
+     "HinhAnh_BoSung2_ThanKinh_TaiMuiHong_Giap_NgoaiTru#ITEM-01"
+    ]
+   },
+   {
+    "ten": "Lao màng não",
+    "muc": [
+     "HinhAnh_BoSung3_ChanThuong_Lao_UngThu_NgoaiTru#ITEM-07"
+    ]
+   },
+   {
+    "ten": "Đau dây thần kinh V",
+    "muc": [
+     "HinhAnh_ThanKinh_NgoaiTru#ITEM-16"
+    ]
+   },
+   {
+    "ten": "Bệnh Parkinson",
+    "muc": [
+     "HinhAnh_ThanKinh_NgoaiTru#ITEM-17"
+    ]
+   },
+   {
+    "ten": "Hạ áp lực nội sọ",
+    "muc": [
+     "HinhAnh_BoSung_ThanKinh_DauCo_CoXuong_NgoaiTru#ITEM-06"
+    ]
+   },
+   {
+    "ten": "Tăng áp lực nội sọ",
+    "muc": [
+     "HinhAnh_DauCo_TuyenGiap_Mat_NgoaiTru#ITEM-09"
+    ]
+   },
+   {
+    "ten": "Viêm thần kinh thị",
+    "muc": [
+     "HinhAnh_BoSung_ThanKinh_DauCo_CoXuong_NgoaiTru#ITEM-07"
+    ]
+   },
+   {
+    "ten": "Liệt dây VII ngoại biên",
+    "muc": [
+     "HinhAnh_BoSung2_ThanKinh_TaiMuiHong_Giap_NgoaiTru#ITEM-04"
+    ]
+   },
+   {
+    "ten": "Chiari và rỗng tuỷ",
+    "muc": [
+     "HinhAnh_BoSung4_ChanThuong_TieuHoa_TietNieu_HuyetHoc_NgoaiTru#ITEM-09"
+    ]
+   },
+   {
+    "ten": "Viêm tuỷ",
+    "muc": [
+     "HinhAnh_BoSung4_ChanThuong_TieuHoa_TietNieu_HuyetHoc_NgoaiTru#ITEM-10"
+    ]
+   },
+   {
+    "ten": "U tuyến yên",
+    "muc": [
+     "HinhAnh_DauCo_TuyenGiap_Mat_NgoaiTru#ITEM-10"
+    ]
+   },
+   {
+    "ten": "Bệnh Moyamoya",
+    "thieu": 3,
+    "ly_do": "hiếm ở phòng khám, chẩn đoán ở tuyến chuyên khoa"
+   },
+   {
+    "ten": "Nhồi máu tuỷ",
+    "thieu": 3,
+    "ly_do": "hiếm ở phòng khám, chẩn đoán ở tuyến chuyên khoa"
+   },
+   {
+    "ten": "U tuỷ sống",
+    "thieu": 3,
+    "ly_do": "hiếm ở phòng khám, chẩn đoán ở tuyến chuyên khoa"
+   },
+   {
+    "ten": "Viêm não tự miễn",
+    "thieu": 3,
+    "ly_do": "hiếm ở phòng khám, chẩn đoán ở tuyến chuyên khoa"
+   },
+   {
+    "ten": "Teo nhiều hệ thống, liệt trên nhân tiến triển",
+    "thieu": 3,
+    "ly_do": "hiếm ở phòng khám, chẩn đoán ở tuyến chuyên khoa"
+   }
+  ],
+  "Cột sống": [
+   {
+    "ten": "Đau lưng không đặc hiệu",
+    "muc": [
+     "HinhAnh_CoXuongKhop_NgoaiTru#ITEM-01"
+    ]
+   },
+   {
+    "ten": "Thoát vị đĩa đệm thắt lưng",
+    "muc": [
+     "HinhAnh_HePhanLoai_NgoaiTru#ITEM-16"
+    ]
+   },
+   {
+    "ten": "Hội chứng chùm đuôi ngựa, chèn ép tuỷ",
+    "muc": [
+     "HinhAnh_CoXuongKhop_NgoaiTru#ITEM-02"
+    ]
+   },
+   {
+    "ten": "Bệnh tuỷ cổ do thoái hoá",
+    "muc": [
+     "HinhAnh_CoXuongKhop_NgoaiTru#ITEM-03"
+    ]
+   },
+   {
+    "ten": "Hẹp ống sống thắt lưng",
+    "muc": [
+     "HinhAnh_BoSung2_CoXuong_TietNieu_PhuSan_NgoaiTru#ITEM-03"
+    ]
+   },
+   {
+    "ten": "Trượt đốt sống",
+    "muc": [
+     "HinhAnh_BoSung2_CoXuong_TietNieu_PhuSan_NgoaiTru#ITEM-04"
+    ]
+   },
+   {
+    "ten": "Vẹo cột sống",
+    "muc": [
+     "HinhAnh_BoSung3_ChanThuong_Lao_UngThu_NgoaiTru#ITEM-05"
+    ]
+   },
+   {
+    "ten": "Gãy lún đốt sống do loãng xương",
+    "muc": [
+     "HinhAnh_CoXuongKhop_NgoaiTru#ITEM-10"
+    ]
+   },
+   {
+    "ten": "Lao cột sống",
+    "muc": [
+     "HinhAnh_BoSung_ThanKinh_DauCo_CoXuong_NgoaiTru#ITEM-16"
+    ]
+   },
+   {
+    "ten": "Viêm cột sống dính khớp",
+    "muc": [
+     "HinhAnh_CoXuongKhop_NgoaiTru#ITEM-08"
+    ]
+   },
+   {
+    "ten": "Di căn cột sống",
+    "muc": [
+     "HinhAnh_CoXuongKhop_NgoaiTru#ITEM-02"
+    ]
+   }
+  ],
+  "Cơ xương khớp": [
+   {
+    "ten": "Thoái hoá khớp",
+    "muc": [
+     "HinhAnh_CoXuongKhop_NgoaiTru#ITEM-04"
+    ]
+   },
+   {
+    "ten": "Gút",
+    "muc": [
+     "HinhAnh_CoXuongKhop_NgoaiTru#ITEM-05"
+    ]
+   },
+   {
+    "ten": "Bệnh lắng đọng calci pyrophosphat",
+    "muc": [
+     "HinhAnh_CoXuongKhop_NgoaiTru#ITEM-06"
+    ]
+   },
+   {
+    "ten": "Viêm khớp dạng thấp",
+    "muc": [
+     "HinhAnh_CoXuongKhop_NgoaiTru#ITEM-07"
+    ]
+   },
+   {
+    "ten": "Viêm khớp vảy nến",
+    "muc": [
+     "HinhAnh_BoSung2_CoXuong_TietNieu_PhuSan_NgoaiTru#ITEM-06"
+    ]
+   },
+   {
+    "ten": "Loãng xương",
+    "muc": [
+     "HinhAnh_CoXuongKhop_NgoaiTru#ITEM-09"
+    ]
+   },
+   {
+    "ten": "Viêm khớp nhiễm khuẩn",
+    "muc": [
+     "HinhAnh_CoXuongKhop_NgoaiTru#ITEM-17"
+    ]
+   },
+   {
+    "ten": "Viêm xương tuỷ bàn chân đái tháo đường",
+    "muc": [
+     "HinhAnh_CoXuongKhop_NgoaiTru#ITEM-16"
+    ]
+   },
+   {
+    "ten": "Bàn chân Charcot",
+    "muc": [
+     "HinhAnh_BoSung4_ChanThuong_TieuHoa_TietNieu_HuyetHoc_NgoaiTru#ITEM-05"
+    ]
+   },
+   {
+    "ten": "Rách chóp xoay",
+    "muc": [
+     "HinhAnh_CoXuongKhop_NgoaiTru#ITEM-12"
+    ]
+   },
+   {
+    "ten": "Đông cứng khớp vai",
+    "muc": [
+     "HinhAnh_BoSung_ThanKinh_DauCo_CoXuong_NgoaiTru#ITEM-15"
+    ]
+   },
+   {
+    "ten": "Viêm gân vôi hoá vai",
+    "muc": [
+     "HinhAnh_BoSung4_ChanThuong_TieuHoa_TietNieu_HuyetHoc_NgoaiTru#ITEM-04"
+    ]
+   },
+   {
+    "ten": "Viêm mỏm trên lồi cầu ngoài",
+    "muc": [
+     "HinhAnh_BoSung2_CoXuong_TietNieu_PhuSan_NgoaiTru#ITEM-01"
+    ]
+   },
+   {
+    "ten": "Ngón tay lò xo",
+    "muc": [
+     "HinhAnh_BoSung2_CoXuong_TietNieu_PhuSan_NgoaiTru#ITEM-02"
+    ]
+   },
+   {
+    "ten": "De Quervain",
+    "muc": [
+     "HinhAnh_BoSung3_ChanThuong_Lao_UngThu_NgoaiTru#ITEM-04"
+    ]
+   },
+   {
+    "ten": "Hội chứng ống cổ tay",
+    "muc": [
+     "HinhAnh_CoXuongKhop_NgoaiTru#ITEM-18"
+    ]
+   },
+   {
+    "ten": "Nang hoạt dịch cổ tay",
+    "muc": [
+     "HinhAnh_BoSung2_CoXuong_TietNieu_PhuSan_NgoaiTru#ITEM-09"
+    ]
+   },
+   {
+    "ten": "Rách sụn chêm, dây chằng chéo",
+    "muc": [
+     "HinhAnh_CoXuongKhop_NgoaiTru#ITEM-22"
+    ]
+   },
+   {
+    "ten": "Kén Baker",
+    "muc": [
+     "HinhAnh_BoSung_ThanKinh_DauCo_CoXuong_NgoaiTru#ITEM-14"
+    ]
+   },
+   {
+    "ten": "Hoại tử chỏm xương đùi",
+    "muc": [
+     "HinhAnh_CoXuongKhop_NgoaiTru#ITEM-23"
+    ]
+   },
+   {
+    "ten": "Đứt gân gót",
+    "muc": [
+     "HinhAnh_CoXuongKhop_NgoaiTru#ITEM-24"
+    ]
+   },
+   {
+    "ten": "Viêm cân gan chân",
+    "muc": [
+     "HinhAnh_BoSung_ThanKinh_DauCo_CoXuong_NgoaiTru#ITEM-13"
+    ]
+   },
+   {
+    "ten": "Đau đa cơ dạng thấp",
+    "muc": [
+     "HinhAnh_CoXuongKhop_NgoaiTru#ITEM-20"
+    ]
+   },
+   {
+    "ten": "Khối phần mềm, u mỡ",
+    "muc": [
+     "HinhAnh_CoXuongKhop_NgoaiTru#ITEM-21",
+     "HinhAnh_BoSung2_CoXuong_TietNieu_PhuSan_NgoaiTru#ITEM-08"
+    ]
+   },
+   {
+    "ten": "U xương và di căn xương",
+    "muc": [
+     "HinhAnh_BoSung2_CoXuong_TietNieu_PhuSan_NgoaiTru#ITEM-05",
+     "HinhAnh_HePhanLoai_NgoaiTru#ITEM-13"
+    ]
+   },
+   {
+    "ten": "Đa u tuỷ xương",
+    "muc": [
+     "HinhAnh_BoSung_ThanKinh_DauCo_CoXuong_NgoaiTru#ITEM-17"
+    ]
+   },
+   {
+    "ten": "Áp xe da, viêm mô tế bào",
+    "muc": [
+     "HinhAnh_BoSung2_CoXuong_TietNieu_PhuSan_NgoaiTru#ITEM-07"
+    ]
+   },
+   {
+    "ten": "Viêm túi hoạt dịch mấu chuyển, đau mặt ngoài háng",
+    "muc": [
+     "HinhAnh_BoSung5_BenhConThieu_NgoaiTru#ITEM-13"
+    ]
+   },
+   {
+    "ten": "U dây thần kinh Morton",
+    "thieu": 2,
+    "ly_do": "chưa có mục riêng; gặp ở phòng khám nhưng không hằng ngày, thường do tuyến chuyên khoa chẩn đoán"
+   },
+   {
+    "ten": "Loạn sản, va chạm khớp háng",
+    "thieu": 3,
+    "ly_do": "hiếm ở phòng khám, chẩn đoán ở tuyến chuyên khoa"
+   },
+   {
+    "ten": "Bệnh Paget xương",
+    "thieu": 3,
+    "ly_do": "hiếm ở phòng khám, chẩn đoán ở tuyến chuyên khoa"
+   },
+   {
+    "ten": "Viêm khớp thái dương hàm",
+    "thieu": 2,
+    "ly_do": "chưa có mục riêng; gặp ở phòng khám nhưng không hằng ngày, thường do tuyến chuyên khoa chẩn đoán"
+   }
+  ],
+  "Chấn thương chi": [
+   {
+    "ten": "Gãy cổ xương đùi",
+    "muc": [
+     "HinhAnh_CoXuongKhop_NgoaiTru#ITEM-11"
+    ]
+   },
+   {
+    "ten": "Gãy xương thuyền",
+    "muc": [
+     "HinhAnh_CoXuongKhop_NgoaiTru#ITEM-14"
+    ]
+   },
+   {
+    "ten": "Gãy do mỏi",
+    "muc": [
+     "HinhAnh_CoXuongKhop_NgoaiTru#ITEM-15"
+    ]
+   },
+   {
+    "ten": "Bong gân cổ chân, quy tắc Ottawa",
+    "muc": [
+     "HinhAnh_CoXuongKhop_NgoaiTru#ITEM-13"
+    ]
+   },
+   {
+    "ten": "Gãy mắt cá",
+    "muc": [
+     "HinhAnh_BoSung3_ChanThuong_Lao_UngThu_NgoaiTru#ITEM-03"
+    ]
+   },
+   {
+    "ten": "Gãy đầu dưới xương quay",
+    "muc": [
+     "HinhAnh_BoSung3_ChanThuong_Lao_UngThu_NgoaiTru#ITEM-01"
+    ]
+   },
+   {
+    "ten": "Trật khớp vai",
+    "muc": [
+     "HinhAnh_BoSung3_ChanThuong_Lao_UngThu_NgoaiTru#ITEM-02"
+    ]
+   },
+   {
+    "ten": "Gãy xương đòn",
+    "muc": [
+     "HinhAnh_BoSung4_ChanThuong_TieuHoa_TietNieu_HuyetHoc_NgoaiTru#ITEM-01"
+    ]
+   },
+   {
+    "ten": "Gãy đầu trên xương cánh tay",
+    "muc": [
+     "HinhAnh_BoSung4_ChanThuong_TieuHoa_TietNieu_HuyetHoc_NgoaiTru#ITEM-02"
+    ]
+   },
+   {
+    "ten": "Gãy mâm chày",
+    "muc": [
+     "HinhAnh_BoSung4_ChanThuong_TieuHoa_TietNieu_HuyetHoc_NgoaiTru#ITEM-03"
+    ]
+   },
+   {
+    "ten": "Gãy xương bàn ngón tay",
+    "muc": [
+     "HinhAnh_BoSung5_BenhConThieu_NgoaiTru#ITEM-08"
+    ]
+   },
+   {
+    "ten": "Gãy chỏm quay, khuỷu",
+    "muc": [
+     "HinhAnh_BoSung5_BenhConThieu_NgoaiTru#ITEM-09"
+    ]
+   },
+   {
+    "ten": "Gãy xương bàn chân, gãy nền xương bàn năm",
+    "muc": [
+     "HinhAnh_BoSung5_BenhConThieu_NgoaiTru#ITEM-10"
+    ]
+   },
+   {
+    "ten": "Gãy khung chậu ở người cao tuổi",
+    "muc": [
+     "HinhAnh_BoSung5_BenhConThieu_NgoaiTru#ITEM-11"
+    ]
+   },
+   {
+    "ten": "Trật khớp cùng đòn",
+    "muc": [
+     "HinhAnh_BoSung5_BenhConThieu_NgoaiTru#ITEM-12"
+    ]
+   }
+  ],
+  "Thận, tiết niệu": [
+   {
+    "ten": "Sỏi tiết niệu",
+    "muc": [
+     "HinhAnh_ThanTietNieu_PhuKhoa_Vu_NgoaiTru#ITEM-01"
+    ]
+   },
+   {
+    "ten": "Tiểu máu",
+    "muc": [
+     "HinhAnh_ThanTietNieu_PhuKhoa_Vu_NgoaiTru#ITEM-02",
+     "HinhAnh_BoSung_TietNieu_PhuKhoa_Vu_NgoaiTru#ITEM-03"
+    ]
+   },
+   {
+    "ten": "Ung thư bàng quang",
+    "muc": [
+     "HinhAnh_HePhanLoai_NgoaiTru#ITEM-11",
+     "HinhAnh_BoSung_TietNieu_PhuKhoa_Vu_NgoaiTru#ITEM-03"
+    ]
+   },
+   {
+    "ten": "Nang thận",
+    "muc": [
+     "HinhAnh_ThanTietNieu_PhuKhoa_Vu_NgoaiTru#ITEM-03",
+     "HinhAnh_HePhanLoai_NgoaiTru#ITEM-10"
+    ]
+   },
+   {
+    "ten": "Ung thư thận",
+    "muc": [
+     "HinhAnh_ThanTietNieu_PhuKhoa_Vu_NgoaiTru#ITEM-04"
+    ]
+   },
+   {
+    "ten": "Viêm thận bể thận",
+    "muc": [
+     "HinhAnh_ThanTietNieu_PhuKhoa_Vu_NgoaiTru#ITEM-05"
+    ]
+   },
+   {
+    "ten": "Suy thận",
+    "muc": [
+     "HinhAnh_ThanTietNieu_PhuKhoa_Vu_NgoaiTru#ITEM-06"
+    ]
+   },
+   {
+    "ten": "Thận đa nang",
+    "muc": [
+     "HinhAnh_BoSung_TietNieu_PhuKhoa_Vu_NgoaiTru#ITEM-01"
+    ]
+   },
+   {
+    "ten": "Thận ứ nước",
+    "muc": [
+     "HinhAnh_BoSung_TietNieu_PhuKhoa_Vu_NgoaiTru#ITEM-02"
+    ]
+   },
+   {
+    "ten": "Lao tiết niệu",
+    "muc": [
+     "HinhAnh_BoSung2_CoXuong_TietNieu_PhuSan_NgoaiTru#ITEM-10"
+    ]
+   },
+   {
+    "ten": "Ung thư tuyến tiền liệt",
+    "muc": [
+     "HinhAnh_ThanTietNieu_PhuKhoa_Vu_NgoaiTru#ITEM-07",
+     "HinhAnh_HePhanLoai_NgoaiTru#ITEM-05"
+    ]
+   },
+   {
+    "ten": "Phì đại lành tính tuyến tiền liệt",
+    "muc": [
+     "HinhAnh_BoSung4_ChanThuong_TieuHoa_TietNieu_HuyetHoc_NgoaiTru#ITEM-13"
+    ]
+   },
+   {
+    "ten": "U tuyến thượng thận",
+    "muc": [
+     "HinhAnh_ThanTietNieu_PhuKhoa_Vu_NgoaiTru#ITEM-18"
+    ]
+   },
+   {
+    "ten": "U cơ mỡ mạch thận",
+    "muc": [
+     "HinhAnh_BoSung5_BenhConThieu_NgoaiTru#ITEM-14"
+    ]
+   },
+   {
+    "ten": "Nhồi máu thận",
+    "thieu": 3,
+    "ly_do": "hiếm ở phòng khám, chẩn đoán ở tuyến chuyên khoa"
+   },
+   {
+    "ten": "Sỏi bàng quang",
+    "muc": [
+     "HinhAnh_BoSung5_BenhConThieu_NgoaiTru#ITEM-15"
+    ]
+   }
+  ],
+  "Nam khoa": [
+   {
+    "ten": "Xoắn tinh hoàn",
+    "muc": [
+     "HinhAnh_ThanTietNieu_PhuKhoa_Vu_NgoaiTru#ITEM-08"
+    ]
+   },
+   {
+    "ten": "Viêm mào tinh, tinh hoàn",
+    "muc": [
+     "HinhAnh_BoSung4_ChanThuong_TieuHoa_TietNieu_HuyetHoc_NgoaiTru#ITEM-11"
+    ]
+   },
+   {
+    "ten": "Giãn tĩnh mạch thừng tinh",
+    "muc": [
+     "HinhAnh_ThanTietNieu_PhuKhoa_Vu_NgoaiTru#ITEM-09"
+    ]
+   },
+   {
+    "ten": "Ung thư tinh hoàn",
+    "muc": [
+     "HinhAnh_BoSung_TietNieu_PhuKhoa_Vu_NgoaiTru#ITEM-04"
+    ]
+   },
+   {
+    "ten": "Tràn dịch màng tinh hoàn",
+    "muc": [
+     "HinhAnh_BoSung_TietNieu_PhuKhoa_Vu_NgoaiTru#ITEM-04"
+    ]
+   }
+  ],
+  "Phụ khoa, sản khoa sớm": [
+   {
+    "ten": "Xoắn buồng trứng",
+    "muc": [
+     "HinhAnh_ThanTietNieu_PhuKhoa_Vu_NgoaiTru#ITEM-10"
+    ]
+   },
+   {
+    "ten": "Thai ngoài tử cung",
+    "muc": [
+     "HinhAnh_ThanTietNieu_PhuKhoa_Vu_NgoaiTru#ITEM-11"
+    ]
+   },
+   {
+    "ten": "Sảy thai, thai ngừng phát triển",
+    "muc": [
+     "HinhAnh_BoSung2_CoXuong_TietNieu_PhuSan_NgoaiTru#ITEM-11"
+    ]
+   },
+   {
+    "ten": "Thai trứng",
+    "muc": [
+     "HinhAnh_BoSung2_CoXuong_TietNieu_PhuSan_NgoaiTru#ITEM-12"
+    ]
+   },
+   {
+    "ten": "U buồng trứng",
+    "muc": [
+     "HinhAnh_ThanTietNieu_PhuKhoa_Vu_NgoaiTru#ITEM-12",
+     "HinhAnh_HePhanLoai_NgoaiTru#ITEM-09"
+    ]
+   },
+   {
+    "ten": "Dày nội mạc, ra máu sau mãn kinh",
+    "muc": [
+     "HinhAnh_ThanTietNieu_PhuKhoa_Vu_NgoaiTru#ITEM-13"
+    ]
+   },
+   {
+    "ten": "Polyp nội mạc tử cung",
+    "muc": [
+     "HinhAnh_BoSung_TietNieu_PhuKhoa_Vu_NgoaiTru#ITEM-08"
+    ]
+   },
+   {
+    "ten": "Ung thư nội mạc tử cung",
+    "muc": [
+     "HinhAnh_BoSung3_ChanThuong_Lao_UngThu_NgoaiTru#ITEM-11"
+    ]
+   },
+   {
+    "ten": "Ung thư cổ tử cung",
+    "muc": [
+     "HinhAnh_BoSung2_CoXuong_TietNieu_PhuSan_NgoaiTru#ITEM-13"
+    ]
+   },
+   {
+    "ten": "Lạc nội mạc tử cung",
+    "muc": [
+     "HinhAnh_ThanTietNieu_PhuKhoa_Vu_NgoaiTru#ITEM-14"
+    ]
+   },
+   {
+    "ten": "U xơ tử cung",
+    "muc": [
+     "HinhAnh_ThanTietNieu_PhuKhoa_Vu_NgoaiTru#ITEM-15"
+    ]
+   },
+   {
+    "ten": "Bệnh tuyến cơ tử cung",
+    "muc": [
+     "HinhAnh_BoSung_TietNieu_PhuKhoa_Vu_NgoaiTru#ITEM-05"
+    ]
+   },
+   {
+    "ten": "Áp xe vòi trứng buồng trứng",
+    "muc": [
+     "HinhAnh_BoSung_TietNieu_PhuKhoa_Vu_NgoaiTru#ITEM-07"
+    ]
+   },
+   {
+    "ten": "Hội chứng buồng trứng đa nang",
+    "muc": [
+     "HinhAnh_BoSung_TietNieu_PhuKhoa_Vu_NgoaiTru#ITEM-06"
+    ]
+   },
+   {
+    "ten": "Nang cơ năng, nang xuất huyết buồng trứng",
+    "muc": [
+     "HinhAnh_BoSung5_BenhConThieu_NgoaiTru#ITEM-16"
+    ]
+   },
+   {
+    "ten": "Dụng cụ tử cung lạc chỗ",
+    "muc": [
+     "HinhAnh_BoSung5_BenhConThieu_NgoaiTru#ITEM-17"
+    ]
+   },
+   {
+    "ten": "Tử cung dị dạng",
+    "thieu": 2,
+    "ly_do": "chưa có mục riêng; gặp ở phòng khám nhưng không hằng ngày, thường do tuyến chuyên khoa chẩn đoán"
+   }
+  ],
+  "Vú": [
+   {
+    "ten": "Ung thư vú",
+    "muc": [
+     "HinhAnh_ThanTietNieu_PhuKhoa_Vu_NgoaiTru#ITEM-16",
+     "HinhAnh_ThanTietNieu_PhuKhoa_Vu_NgoaiTru#ITEM-17",
+     "HinhAnh_HePhanLoai_NgoaiTru#ITEM-03"
+    ]
+   },
+   {
+    "ten": "U xơ tuyến vú",
+    "muc": [
+     "HinhAnh_BoSung_TietNieu_PhuKhoa_Vu_NgoaiTru#ITEM-09"
+    ]
+   },
+   {
+    "ten": "Áp xe vú",
+    "muc": [
+     "HinhAnh_BoSung_TietNieu_PhuKhoa_Vu_NgoaiTru#ITEM-10"
+    ]
+   },
+   {
+    "ten": "Vú to ở nam",
+    "muc": [
+     "HinhAnh_BoSung_TietNieu_PhuKhoa_Vu_NgoaiTru#ITEM-11"
+    ]
+   },
+   {
+    "ten": "Tiết dịch núm vú",
+    "muc": [
+     "HinhAnh_BoSung_TietNieu_PhuKhoa_Vu_NgoaiTru#ITEM-12"
+    ]
+   },
+   {
+    "ten": "Nang vú",
+    "muc": [
+     "HinhAnh_BoSung5_BenhConThieu_NgoaiTru#ITEM-18"
+    ]
+   }
+  ],
+  "Tuyến giáp, cận giáp": [
+   {
+    "ten": "Nhân giáp",
+    "muc": [
+     "HinhAnh_DauCo_TuyenGiap_Mat_NgoaiTru#ITEM-01",
+     "HinhAnh_HePhanLoai_NgoaiTru#ITEM-08"
+    ]
+   },
+   {
+    "ten": "Basedow, Hashimoto",
+    "muc": [
+     "HinhAnh_DauCo_TuyenGiap_Mat_NgoaiTru#ITEM-03"
+    ]
+   },
+   {
+    "ten": "Viêm giáp bán cấp",
+    "muc": [
+     "HinhAnh_BoSung2_ThanKinh_TaiMuiHong_Giap_NgoaiTru#ITEM-10"
+    ]
+   },
+   {
+    "ten": "Cường cận giáp",
+    "muc": [
+     "HinhAnh_ThanTietNieu_PhuKhoa_Vu_NgoaiTru#ITEM-19"
+    ]
+   },
+   {
+    "ten": "Bướu giáp chìm sau xương ức",
+    "thieu": 2,
+    "ly_do": "chưa có mục riêng; gặp ở phòng khám nhưng không hằng ngày, thường do tuyến chuyên khoa chẩn đoán"
+   },
+   {
+    "ten": "Lồi mắt do Basedow",
+    "thieu": 2,
+    "ly_do": "chưa có mục riêng; gặp ở phòng khám nhưng không hằng ngày, thường do tuyến chuyên khoa chẩn đoán"
+   }
+  ],
+  "Tai mũi họng, đầu cổ, mắt": [
+   {
+    "ten": "Viêm xoang",
+    "muc": [
+     "HinhAnh_DauCo_TuyenGiap_Mat_NgoaiTru#ITEM-05"
+    ]
+   },
+   {
+    "ten": "U xoang, polyp mũi",
+    "muc": [
+     "HinhAnh_BoSung2_ThanKinh_TaiMuiHong_Giap_NgoaiTru#ITEM-07"
+    ]
+   },
+   {
+    "ten": "Viêm xương chũm",
+    "muc": [
+     "HinhAnh_DauCo_TuyenGiap_Mat_NgoaiTru#ITEM-06"
+    ]
+   },
+   {
+    "ten": "Ù tai",
+    "muc": [
+     "HinhAnh_DauCo_TuyenGiap_Mat_NgoaiTru#ITEM-07"
+    ]
+   },
+   {
+    "ten": "U dây thần kinh tiền đình ốc",
+    "muc": [
+     "HinhAnh_BoSung_ThanKinh_DauCo_CoXuong_NgoaiTru#ITEM-08"
+    ]
+   },
+   {
+    "ten": "Bệnh Ménière",
+    "muc": [
+     "HinhAnh_BoSung2_ThanKinh_TaiMuiHong_Giap_NgoaiTru#ITEM-05"
+    ]
+   },
+   {
+    "ten": "Ung thư vòm",
+    "muc": [
+     "HinhAnh_BoSung_ThanKinh_DauCo_CoXuong_NgoaiTru#ITEM-09"
+    ]
+   },
+   {
+    "ten": "Ung thư thanh quản",
+    "muc": [
+     "HinhAnh_BoSung2_ThanKinh_TaiMuiHong_Giap_NgoaiTru#ITEM-08"
+    ]
+   },
+   {
+    "ten": "Áp xe quanh amidan",
+    "muc": [
+     "HinhAnh_BoSung2_ThanKinh_TaiMuiHong_Giap_NgoaiTru#ITEM-06"
+    ]
+   },
+   {
+    "ten": "Sỏi tuyến nước bọt",
+    "muc": [
+     "HinhAnh_BoSung_ThanKinh_DauCo_CoXuong_NgoaiTru#ITEM-10"
+    ]
+   },
+   {
+    "ten": "U tuyến mang tai",
+    "muc": [
+     "HinhAnh_BoSung_ThanKinh_DauCo_CoXuong_NgoaiTru#ITEM-11"
+    ]
+   },
+   {
+    "ten": "Khối ở cổ, hạch di căn",
+    "muc": [
+     "HinhAnh_DauCo_TuyenGiap_Mat_NgoaiTru#ITEM-04",
+     "HinhAnh_HePhanLoai_NgoaiTru#ITEM-12"
+    ]
+   },
+   {
+    "ten": "Nang khe mang, nang cổ",
+    "muc": [
+     "HinhAnh_BoSung2_ThanKinh_TaiMuiHong_Giap_NgoaiTru#ITEM-09"
+    ]
+   },
+   {
+    "ten": "Lao hạch",
+    "muc": [
+     "HinhAnh_BoSung_ThanKinh_DauCo_CoXuong_NgoaiTru#ITEM-12"
+    ]
+   },
+   {
+    "ten": "Bong võng mạc",
+    "muc": [
+     "HinhAnh_DauCo_TuyenGiap_Mat_NgoaiTru#ITEM-08"
+    ]
+   },
+   {
+    "ten": "Nang giáp lưỡi",
+    "thieu": 2,
+    "ly_do": "chưa có mục riêng; gặp ở phòng khám nhưng không hằng ngày, thường do tuyến chuyên khoa chẩn đoán"
+   },
+   {
+    "ten": "Cholesteatoma",
+    "thieu": 2,
+    "ly_do": "chưa có mục riêng; gặp ở phòng khám nhưng không hằng ngày, thường do tuyến chuyên khoa chẩn đoán"
+   }
+  ],
+  "Huyết học": [
+   {
+    "ten": "U lympho",
+    "muc": [
+     "HinhAnh_BoSung4_ChanThuong_TieuHoa_TietNieu_HuyetHoc_NgoaiTru#ITEM-14"
+    ]
+   }
+  ]
+ },
+ "ngoai_pham_vi": {
+  "Bệnh da": "chẩn đoán bằng khám da, soi da, sinh thiết",
+  "Bệnh đáy mắt": "chẩn đoán bằng soi và chụp đáy mắt",
+  "Bệnh niêm mạc ống tiêu hoá": "chẩn đoán bằng nội soi kèm giải phẫu bệnh",
+  "Bệnh trẻ em": "hệ này dành cho người lớn khám ngoại trú"
+ }
+}

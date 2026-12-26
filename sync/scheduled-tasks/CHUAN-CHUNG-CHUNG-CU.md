@@ -43,7 +43,7 @@ Lệnh `python3 tools/doi_chieu_ba_noi.py --ghi` in khối «CHẨN ĐOÁN HÌNH
 | Tác vụ | Làm gì với hình ảnh | Chữ phải có trong SKILL |
 |---|---|---|
 | goi-duyet-tuan-ebm | quét chủ đề giám sát của mọi bảng hình ảnh cùng cả danh sách; bài mới về hình ảnh vào thẻ như mọi bài khác; đo lối vào ở từng nơi | «## Chẩn đoán hình ảnh» |
-| cap-nhat-thang-ebm | như lượt tuần, thêm: nêu tên vấn đề chưa xét cần hay không cần chụp; đo trước và sau khi làm | «## Chẩn đoán hình ảnh» |
+| cap-nhat-thang-ebm | như lượt tuần, thêm: nêu tên vấn đề chưa xét cần hay không cần chụp; chạy `python3 tools/do_phu_hinh_anh_theo_benh.py` và chép dòng đầu cùng tên bệnh còn thiếu; đo trước và sau khi làm | «## Chẩn đoán hình ảnh» |
 | kiem-rut-bai-kho-thang | tái kiểm bài nguồn của mọi ảnh thật; nguồn bị rút thì nêu bảng và tên ảnh | «bài nguồn của ảnh» |
 
 Bốn điều phải đủ để một bảng hình ảnh được gọi là đã đồng bộ:

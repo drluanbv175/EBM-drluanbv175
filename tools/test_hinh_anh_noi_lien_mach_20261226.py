@@ -55,7 +55,7 @@ def test_khai_that_phu_het_va_dung_tien_to():
     bang = HA.doc_bang(chu)
     dung = {b for ds in HA.doc_noi(chu).values() for b, _ in ds}
     assert dung <= set(bang), "bảng đang nối mà chưa khai tên: %s" % sorted(dung - set(bang))
-    assert len(bang) == 9 and all(HA.la_bang(k) for k in bang)
+    assert len(bang) == 18 and all(HA.la_bang(k) for k in bang)
     assert HA.TIEN_TO_TEN == GT.TAG_HINH_ANH + " — "
 
 
