@@ -77,7 +77,24 @@ def _tt(kq: dict) -> dict:
 def test_repo_goc_nhan_ho_so_goc_va_du_buoc():
     assert KN.nhan_ho_so(REPO) == "goc"
     assert [m for m, _ in KN.HO_SO["goc"]] == ["bien_dich", "da_nen", "dinh_tuyen_agent", "suc_khoe_agent",
-                                               "quet_cay", "ban_sao"]
+                                               "quet_cay", "thu_doi", "ban_sao"]
+
+
+def test_buoc_thu_doi_chay_tep_thu_o_thu_muc_tools(tmp_path):
+    """Repo gốc đặt phép thử ở `tools/`, không ở `tests/`: tệp thử vừa đổi phải được chạy ngay trước khi đẩy.
+
+    26/12/2026: bước này vào hồ sơ repo gốc mà danh sách bước mong đợi ở phép thử trên chưa đổi; hook xanh vì nó chỉ
+    chạy tệp thử vừa đổi, còn tệp thử của chính công cụ vừa đổi thì không."""
+    def _bc(*doi):
+        return KN.BoiCanh(goc=tmp_path, ho_so="goc", sha="x", nen="y", doi=list(doi))
+    _ghi(tmp_path / "tools" / "cong_cu.py", "X = 1\n")
+    _ghi(tmp_path / "tools" / "test_moi.py", "def test_a():\n    assert False\n")
+    kq = KN.b_thu_doi(_bc(("A", "tools/test_moi.py"), ("M", "tools/cong_cu.py")))
+    assert kq.trang_thai == KN.DO and "tools/test_moi.py" in " ".join(kq.chi_tiet)
+    _ghi(tmp_path / "tools" / "test_moi.py", "def test_a():\n    assert True\n")
+    kq = KN.b_thu_doi(_bc(("A", "tools/test_moi.py"), ("M", "tools/cong_cu.py")))
+    assert kq.trang_thai == KN.XANH and "1 tệp phép thử" in kq.chi_tiet[0]
+    assert KN.b_thu_doi(_bc(("M", "tools/cong_cu.py"))).trang_thai == KN.BO_QUA
 
 
 def test_moi_phep_thu_quet_ca_cay_deu_co_that():
