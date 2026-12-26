@@ -1,8 +1,8 @@
 """YC-21 (26/12/2026): ba việc thừa làm hòm việc `tu_de_xuat_viec.py` chậm dần theo cỡ kho — bỏ việc thừa, kết quả Y NGUYÊN.
 
-Đo trên máy thật lúc tải 15 (920 dashboard, 6 954 PMID trong kho): lượt hòm việc 110–137 giây, riêng tiến trình chính hết 90 giây
-CPU. (1) `kiem_cheo_ngu_nghia.doc_data` nạp lại ba mô-đun cho TỪNG dashboard; (2) `bao_phu_cuc_bo` tách trọn cả những trang HTML
-đứng cạnh một PDF/XML đã quyết định xong kết quả; (3) hàng chờ tóm tắt Word đọc lại tệp cấu hình cho từng bản ghi.
+Đo trên máy thật, hai lượt liền nhau ở cùng mức tải (920 dashboard, 6 954 PMID trong kho): 61,3 giây còn 46,8; CPU của tiến trình
+chính 51,9 giây còn 28,8. (1) `kiem_cheo_ngu_nghia.doc_data` nạp lại ba mô-đun cho TỪNG dashboard; (2) `bao_phu_cuc_bo` tách trọn cả
+những trang HTML đứng cạnh một PDF/XML đã quyết định xong kết quả; (3) hàng chờ tóm tắt Word đọc lại tệp cấu hình cho từng bản ghi.
 
 Ngoại tuyến, thư mục tạm; không chạm kho thật.
 """
