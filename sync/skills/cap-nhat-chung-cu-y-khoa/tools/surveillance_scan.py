@@ -910,9 +910,11 @@ def load_watchlist(path: Path) -> list[dict[str, str]]:
         # `truy_van_du_phong` (tuỳ chọn, 27/09/2026) = truy vấn TIẾNG ANH ngôn ngữ tự nhiên cho bậc thang dự phòng
         # Consensus → SerpApi (tính phí). Thiếu thì chủ đề tên tiếng Việt KHÔNG leo thang — xem
         # `_co_nen_leo_thang_du_phong`. Phải chép qua đây: hàm này dựng lại từng mục, khoá không chép là mất.
-        truy_van_du_phong = str(raw.get("truy_van_du_phong") or "").strip()
-        if truy_van_du_phong:
-            muc["truy_van_du_phong"] = truy_van_du_phong
+        # `truy_van_lan_phu` (tuỳ chọn, 26/12/2026) = câu tìm riêng cho Scopus, CORE, bản tiền in, ClinicalTrials.
+        for khoa in ("truy_van_du_phong", "truy_van_lan_phu"):
+            cau = str(raw.get(khoa) or "").strip()
+            if cau:
+                muc[khoa] = cau
         active.append(muc)
     if not active:
         raise ValueError("watchlist không có chủ đề active")
