@@ -49,6 +49,18 @@ JATS = b"""<?xml version="1.0"?>
 <back><ref-list><ref id="r1"><mixed-citation>Tac gia A. Bai tham khao. 2019.</mixed-citation></ref></ref-list></back></article>"""
 
 
+def test_bang_o_floats_group_duoc_in_o_cuoi() -> None:
+    """Bảng ngoài `body` (floats-group, bản thảo tác giả NIH) phải có trong bản in, đứng SAU tài liệu tham khảo (26/12/2026)."""
+    noi = (b"<floats-group><table-wrap><label>Table 4</label><caption><p>Lieu tran</p></caption><table><tr><td>20 mg/ngay</td>"
+           b"</tr></table></table-wrap><fig><label>Figure 2</label><caption><p>Hinh cuoi</p></caption></fig></floats-group></article>")
+    h = IP.jats_sang_html(JATS.replace(b"</article>", noi))
+    assert "<td>20 mg/ngay</td>" in h and "Lieu tran" in h and "Hinh cuoi" in h
+    assert h.index("20 mg/ngay") > h.index("Bai tham khao"), "bảng cuối tệp in sau cùng ⇒ số trang phần cũ không đổi"
+    boc = JATS.replace(b"</article>", noi).replace(b"<article ", b"<pmc-articleset><article ") + b"</pmc-articleset>"
+    assert "<td>20 mg/ngay</td>" in IP.jats_sang_html(boc), "tệp PMC bọc <pmc-articleset> ngoài <article>"
+    assert "placed at the end" not in IP.jats_sang_html(JATS), "không có floats-group thì không thêm đề mục rỗng"
+
+
 def test_jats_sang_html_giu_cau_truc_va_khong_tai_tai_nguyen() -> None:
     h = IP.jats_sang_html(JATS)
     assert "<h1>Bai <i>thu</i> nghiem</h1>" in h
