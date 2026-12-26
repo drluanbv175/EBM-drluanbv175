@@ -493,45 +493,30 @@ def khung_de_xuat(g: KhoangTrong) -> list:
     return ra
 
 
-def can_de_co_loi_giai(g: KhoangTrong, d) -> list:
-    """Việc cụ thể để câu hỏi có lời giải chắc hơn (26/12/2026, bác sĩ: «phải đề xuất hay giải quyết triệt để không để nửa vời»): bài mới hơn phải
-    đọc, hoặc nghiên cứu có thể trả lời. `d` = `dien_giai(g.chinh)`. Bài mới hơn là ứng viên CHƯA thẩm định, không đổi quyết định nào."""
+def bai_moi_phai_doc(g: KhoangTrong) -> tuple:
+    """(trạng thái, chữ) về bài mới hơn cho câu hỏi: «rut» nguồn hỏng phải thay · «cho» chờ bản chính thức · «co» có bài phải đọc · «het» đã tìm, không
+    còn bài nào phải đọc · «chua» chưa tìm hoặc không hỏi được nguồn. Bài mới hơn là ứng viên CHƯA thẩm định, không đổi quyết định nào."""
     if "rut" in g.loai:
-        return ["Tìm nguồn thay thế cho nguồn đã rút hoặc có quan ngại, rồi mới trả lời lại câu hỏi."]
+        return "rut", "Tìm nguồn thay thế cho nguồn đã rút hoặc có quan ngại, rồi mới trả lời lại câu hỏi."
     if all(la_theo_doi(x) for x in g.muc):
-        return ["Chờ bản chính thức của cơ quan quản lý hoặc hội chuyên khoa; có bản đó thì cập nhật hồ sơ."]
-    ra, rec = [], g.ung_vien
+        return "cho", "Chờ bản chính thức của cơ quan quản lý hoặc hội chuyên khoa."
+    rec = g.ung_vien
     uv = g.ung_vien_moi if g.ung_vien_moi is not None else ((rec or {}).get("ung_vien") or [])
-    if uv:
-        def bai(u):
-            rut = str(u.get("rut") or "").strip()
-            return "[%s](https://pubmed.ncbi.nlm.nih.gov/%s/) (%s, %s%s)" % (
-                _o(u.get("tieu_de"), 90).replace("[", "(").replace("]", ")").rstrip("."), u.get("pmid"), _o(u.get("loai") or "chưa rõ thiết kế", 40).lower(),
-                _o(u.get("nam")), "" if rut.startswith("✓") else "; rút bài: %s" % _o(rut or "chưa kiểm", 60))
-        ra.append("Đọc và thẩm định %d bài mới hơn (máy tìm theo từ khoá, chưa thẩm định, chưa dùng cho người bệnh): %s%s." % (
-            len(uv), "; ".join(bai(u) for u in uv[:TOP_UNG_VIEN_THE]), "; [mở cả %d bài trên PubMed](https://pubmed.ncbi.nlm.nih.gov/?term=%s)" % (
-                len(uv), "+".join(str(u.get("pmid")) for u in uv)) if len(uv) > TOP_UNG_VIEN_THE else ""))
-    elif rec is None:
-        ra.append("⚪ Chưa tìm bài mới hơn cho câu hỏi này.")
-    elif not rec.get("do_duoc"):
-        ra.append("⚪ Lượt tìm bài mới hơn không hỏi được nguồn, nên chưa biết có hay không.")
-    elif rec.get("ung_vien"):
-        ra.append("Các bài mới hơn mà máy tìm được đều đã có trong hồ sơ hoặc đã xem và không đổi câu trả lời.")
-    else:
-        ra.append("Lượt tìm trên PubMed%s không thấy bài mới hơn cùng câu hỏi; điều đó không có nghĩa là không có." % (
-            (" ngày %s" % rec["do_luc"]) if rec.get("do_luc") else ""))
-    if d.nhom == "khong_loi":
-        return ra + ["Không cần mở nghiên cứu mới để quyết định khi khám: chứng cứ hiện có đã đủ để không làm thường quy."]
-    kh = str((g.chinh.chi_tiet or {}).get("frame") or "").upper()
-    if "PIRT" in kh or "CHẨN ĐOÁN" in kh:
-        tk = "nghiên cứu độ chính xác chẩn đoán trên người bệnh ngoại trú liên tiếp, có tiêu chuẩn tham chiếu"
-    elif "PROGRESS" in kh or "PECO" in kh:
-        tk = "đoàn hệ tiến cứu tại phòng khám, định trước các yếu tố nhiễu phải kiểm soát"
-    elif la_thu_nghiem(g.chinh):
-        tk = "tổng quan hệ thống kèm phân tích gộp cập nhật đúng câu hỏi này, sau khi tra các thử nghiệm đang chạy"
-    else:
-        tk = "thử nghiệm ngẫu nhiên so sánh trực tiếp; khi chưa làm được thì đoàn hệ tiến cứu tại phòng khám"
-    return ra + ["Nghiên cứu có thể trả lời (gợi ý, chủ nhiệm đề tài chốt): %s." % tk]
+    if not uv:
+        return ("het" if rec and rec.get("do_duoc") else "chua"), ""
+
+    def bai(u):
+        rut = str(u.get("rut") or "").strip()
+        return "[%s](https://pubmed.ncbi.nlm.nih.gov/%s/) (%s, %s%s)" % (
+            _o(u.get("tieu_de"), 90).replace("[", "(").replace("]", ")").rstrip("."), u.get("pmid"), _LOAI_BAI.get(
+                str(u.get("loai") or "").lower(), _o(u.get("loai") or "chưa rõ thiết kế", 40).lower()),
+            _o(u.get("nam")), "" if rut.startswith("✓") else "; rút bài: %s" % _o(rut or "chưa kiểm", 60))
+    return "co", "%s%s. Máy tìm theo từ khoá, chưa thẩm định, chưa dùng cho người bệnh." % (
+        "; ".join(bai(u) for u in uv[:TOP_UNG_VIEN_THE]), "; [mở cả %d bài trên PubMed](https://pubmed.ncbi.nlm.nih.gov/?term=%s)" % (
+            len(uv), "+".join(str(u.get("pmid")) for u in uv)) if len(uv) > TOP_UNG_VIEN_THE else "")
+
+
+_LOAI_BAI = {"rct": "thử nghiệm ngẫu nhiên", "guideline": "hướng dẫn", "sr": "tổng quan hệ thống", "ma": "phân tích gộp"}
 
 
 def nhan_ung_vien(rec, do_luc: str = "") -> list:

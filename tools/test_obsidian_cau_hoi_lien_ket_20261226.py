@@ -55,25 +55,65 @@ def test_lien_chuyen_khoa_bam_duoc_va_noi_ro_cai_gi_noi():
     assert "bản ghi chung" not in b
 
 
-def test_moi_cau_hoi_hien_du_chu_bam_duoc_va_co_de_xuat():
+def test_moi_cau_hoi_hien_mot_lan_doc_tu_tren_xuong_la_lap_luan():
     tr, kts = _trang()
     b = _khoi(tr["Chuyên khoa · Tim mạch"], "### 5.2 Suy tim")
-    ho_so = b.split("- **Câu hỏi chưa có lời giải chắc chắn (2)", 1)[1].split("\n\n", 1)[0]
-    dong = [x for x in ho_so.split("\n") if x.startswith("        - ")]
-    assert len(dong) == 2 and all(re.search(r"\[\[#\^vd-2-cau-\d\|.+\?\]\] \*\*Đề xuất:\*\* .*Việc nên làm cho (222|555)\.", x) for x in dong)
+    p = b.split("**Những điều chưa chắc, và nên làm gì lúc này (2 câu hỏi)**", 1)[1]
+    the = re.findall(r"(?m)^\d+\. \*\*(.+\?)\*\* \^vd-2-cau-(\d)\n((?:    - .*\n)+)", p)
+    assert [n for _c, n, _t in the] == ["1", "2"]
+    for cau, _n, than in the:
+        vt = [than.index("**%s:**" % x) for x in ("Đã biết", "Vì sao chưa chắc", "Xử trí lúc này", "Căn cứ")]
+        assert vt == sorted(vt) and re.search(r"\*\*Xử trí lúc này:\*\* .*Việc nên làm cho (222|555)\.", than)
+    assert p.split("**Chứng cứ này còn mới không")[0].count("^vd-2-cau-") == 2, "mỗi câu hỏi hiện đúng một lần"
     ten = KT.DG.NHOM
-    assert "**%s (1).** %s" % ten["chua_doi"] in ho_so and "**%s (1).** %s" % ten["can_nhac"] in ho_so, "mỗi nhóm nói luôn phải hiểu và làm thế nào"
-    assert not re.search(r"lời giải chắc chắn:\*\* \d", b), "không còn dòng chỉ có số đếm"
+    assert "*%s (1).* %s" % ten["chua_doi"] in p and "*%s (1).* %s" % ten["can_nhac"] in p, "mỗi nhóm nói luôn phải hiểu và làm thế nào"
+    assert "kết quả thật có thể khác nhiều" not in b, "câu khuôn không lặp ở từng câu hỏi"
+    assert "Hồ sơ cần bổ sung" not in b and "Quyết định sẽ đổi khi" not in b
     for g in kts:
         assert KT.dien_giai(g.chinh).cau_hoi in "\n".join(tr.values())
 
 
-def test_cau_vuot_tran_van_neu_du_va_tro_toi_chu_de(monkeypatch):
-    monkeypatch.setattr(CK, "TOP_KT_NHOM", 1)
-    b = _khoi(_trang()[0]["Chuyên khoa · Tim mạch"], "### 5.2 Suy tim")
-    assert "[[#^vd-2-cau-1|" in b and "[[#^vd-2-cau-2|" not in b, "câu không có thẻ trên trang thì không trỏ vào chỗ trống"
-    assert re.search(r"\[\[SuyTim_20261201#\^item-0[23]\|[^\]]+\]\] \*\*Đề xuất:\*\*", b)
-    assert "1 câu còn lại đã có đề xuất ở danh sách trên" in b
+def _g(slug, i, pmid, dec="consider", **k):
+    m = dataclasses.replace(G.M(slug, i, pmid, dec, "low"), ma="ITEM-%02d" % i, **{"chi_tiet": {"action": "Làm %s." % pmid}, **k})
+    return KT.gom_khoang_trong([G.CD(slug, [m])], {}, None)[0]
+
+
+MH = {"ma_cua": {"S_20261201": frozenset({"ITEM-40"})}, "cd": {}}
+
+
+def test_cau_cua_chinh_van_de_truoc_chu_de_lien_quan_gap_lai():
+    ds = [(_g("L_20261201", 1, "71"), {}), (_g("S_20261201", 2, "72"), {})]
+    x = {"lien": {"S_20261201": ("gắn", 3), "L_20261201": ("chung", 9)}}
+    t = "\n".join(CK.dong_cau_hoi(ds, x, MH, KT, "vd-1"))
+    truoc, sau = t.split("> [!note]- Câu hỏi của chủ đề liên quan (1): [[L_20261201]]")
+    assert "(1 câu hỏi)" in truoc and "Làm 72." in truoc and "Làm 71." not in truoc
+    assert "[[L_20261201#^item-01|" in sau and "Làm 71." in sau and all(d.startswith(">") for d in sau.strip().split("\n"))
+    khong_gan = "\n".join(CK.dong_cau_hoi(ds, {"lien": {}}, MH, KT, "vd-1"))
+    assert "(1 câu hỏi)" in khong_gan and "chủ đề liên quan (1)" in khong_gan, "chưa có bản tổng hợp chính thì lấy bản góp nhiều câu nhất"
+
+
+def test_ma_muc_thanh_so_muc_bam_duoc_va_het_chu_noi_bo():
+    g = _g("S_20261201", 2, "72", chi_tiet={"action": "Đổi thuốc (ITEM-40, ITEM-99); chuyển sớm (bước vận hành của dashboard)."})
+    t = "\n".join(CK.dong_cau_hoi([(g, {})], {"lien": {}}, MH, KT, ""))
+    assert "[[S_20261201#^item-40|mục 40]], ITEM-99" in t and "dashboard" not in t and "do hệ gợi ý, không phải chữ của nguồn" in t
+    assert "^" not in t.split("\n")[4].split("**")[-1], "không có neo của vấn đề thì không đặt mã khối"
+
+
+def test_cau_hoi_dung_mot_minh_van_hieu():
+    q = KT.DG.cau_hoi
+    p = {"P": "Người lupus", "I": "Duy trì prednison", "C": "Ngưng", "O": "Đợt cấp"}
+    assert q(p, "t") == "Với người lupus: duy trì prednison so với ngưng thì đợt cấp khác nhau thế nào?"
+    assert q({**p, "O": "Giảm đợt cấp"}, "t").endswith("so với ngưng có giúp giảm đợt cấp không?")
+    assert q({**p, "C": "(ca bệnh — không có nhóm so sánh)"}, "t") == "Với người lupus: duy trì prednison ảnh hưởng thế nào tới đợt cấp?"
+    assert "so với giả dược hoặc không có nhóm chứng" in q({**p, "C": "Giả dược hoặc không có nhóm chứng"}, "t"), "có nhóm so sánh thật thì phải giữ"
+    assert q({**p, "P": ""}, "t").startswith("Duy trì prednison so với")
+    assert q(p, "t", "PROGRESS").endswith("báo trước điều gì về đợt cấp?") and "nguy cơ đợt cấp" in q(p, "t", "PECO")
+
+
+def test_tra_loi_bo_cau_soan_ho_so_giu_moi_canh_bao():
+    bo, giu = CK.RE_CAU_HO_SO.search, ("Bản 14/11/2026 (lô 9): nhãn FDA ticagrelor cảnh báo ngưng thở khi ngủ.", "Bản 05/11/2026: chưa đổi kết luận về ALA.")
+    assert bo("Bản 22/12/2026 thêm ITEM-25…ITEM-30, đều ở mức «cân nhắc» hoặc «chưa đủ»; quyết định của các mục cũ giữ nguyên.") and bo("Cần bác sĩ kiểm chứng.")
+    assert not any(bo(x) for x in giu)
 
 
 def test_moi_neo_duoc_tro_toi_deu_co_that():
@@ -116,25 +156,19 @@ def _g222(uv):
     return next(g for g in KT.gom_khoang_trong(_chu_de(), {}, uv) if g.chinh.khoa[1] == "222")
 
 
-def test_can_gi_de_co_loi_giai_khong_noi_qua_dieu_da_do():
-    def chu(g):
-        return " ".join(KT.can_de_co_loi_giai(g, KT.dien_giai(g.chinh)))
-    c = chu(_g222(_ket(ung_vien=[_uv("901")])))
-    assert "[New trial (x)](https://pubmed.ncbi.nlm.nih.gov/901/)" in c and "chưa thẩm định, chưa dùng cho người bệnh" in c and "Nghiên cứu có thể trả lời" in c
-    nhieu = chu(_g222(_ket(ung_vien=[_uv(str(p)) for p in range(901, 906)])))
+def test_bai_moi_phai_doc_khong_noi_qua_dieu_da_do():
+    f = KT.bai_moi_phai_doc
+    tt, c = f(_g222(_ket(ung_vien=[_uv("901")])))
+    assert tt == "co" and "[New trial (x)](https://pubmed.ncbi.nlm.nih.gov/901/) (thử nghiệm ngẫu nhiên, 2026)" in c and "chưa thẩm định, chưa dùng cho người bệnh" in c
+    nhieu = f(_g222(_ket(ung_vien=[_uv(str(p)) for p in range(901, 906)])))[1]
     assert "[mở cả 5 bài trên PubMed](https://pubmed.ncbi.nlm.nih.gov/?term=901+902+903+904+905)" in nhieu and "/904/" not in nhieu
-    assert "rút bài: chưa kiểm" in chu(_g222(_ket(ung_vien=[{**_uv("901"), "rut": ""}]))) and "rút bài" not in c
-    assert "⚪ Chưa tìm" in chu(_g222(None))
-    assert "không hỏi được nguồn" in chu(_g222(_ket(do_duoc=False))) and "không thấy bài" not in chu(_g222(_ket(do_duoc=False)))
-    assert "không có nghĩa là không có" in chu(_g222(_ket()))
+    assert "rút bài: chưa kiểm" in f(_g222(_ket(ung_vien=[{**_uv("901"), "rut": ""}])))[1] and "rút bài" not in c
+    assert f(_g222(None)) == ("chua", "") and f(_g222(_ket(do_duoc=False))) == ("chua", ""), "không hỏi được nguồn không phải là đã tìm"
+    assert f(_g222(_ket())) == ("het", "")
     g = _g222(_ket(ung_vien=[_uv("901")]))
     g.ung_vien_moi = []
-    assert "đều đã có trong hồ sơ hoặc đã xem" in chu(g) and "901" not in chu(g)
-    d = dataclasses.replace(KT.dien_giai(g.chinh), nhom="khong_loi")
-    kl = " ".join(KT.can_de_co_loi_giai(g, d))
-    assert "đã đủ để không làm thường quy" in kl and "Nghiên cứu có thể trả lời" not in kl
-    r = dataclasses.replace(g, loai=("rut",))
-    assert KT.can_de_co_loi_giai(r, KT.dien_giai(r.chinh)) == ["Tìm nguồn thay thế cho nguồn đã rút hoặc có quan ngại, rồi mới trả lời lại câu hỏi."]
+    assert f(g) == ("het", "")
+    assert f(dataclasses.replace(g, loai=("rut",)))[0] == "rut"
 
 
 def test_loc_ung_vien_bo_bai_da_trich():
@@ -155,7 +189,7 @@ def test_ly_do_ra_soat_goi_ten_chu_de_khong_goi_ma_may():
 # ───────────────────────────── mở đầu đọc liền mạch, chứng cứ mới gọi đích danh (26/12/2026, tin nhắn thứ hai) ─────────────────────────────
 def _mh_lat(da_xet=None, moi=("901",), cu=("ITEM-01",)):
     cds = [dataclasses.replace(cd, cau_hoi="Suy tim: ai cần nhập viện, thuốc nào trước", tom_tat={
-        "conclusion": "Cho thuốc ngay (ITEM-01).", "doNow": ["Đo phù (ITEM-02)"], "dontDo": ["Không chờ"], "redFlags": ["Khó thở khi nằm"]})
+        "conclusion": "Cho thuốc ngay (ITEM-01). Bản 22/12/2026 thêm ITEM-02, đều ở mức «cân nhắc»; quyết định của các mục cũ giữ nguyên. Đo lại sau 3 ngày.", "doNow": ["Đo phù (ITEM-02)"], "dontDo": ["Không chờ"], "redFlags": ["Khó thở khi nằm"]})
         if cd.slug.startswith("SuyTim") else cd for cd in _chu_de()]
     cay = G._cay()
     cay["nhom"][0]["ten"] = "EBM · Suy tim: ai cần nhập…"
@@ -174,9 +208,9 @@ DAU = "### 5.1 Suy tim: ai cần nhập viện, thuốc nào trước"
 
 def test_mo_dau_la_cau_hoi_day_du_va_cau_tra_loi():
     b = _khoi(_mh_lat(), DAU)
-    assert b.lstrip().startswith("**Trả lời ngắn.** Cho thuốc ngay ([[SuyTim_20261201#^item-01|ITEM-01]]). Đọc đầy đủ: [[SuyTim_20261201]]. ^vd-1")
-    vi_tri = [b.index(x) for x in ("**Trả lời ngắn.**", "**Nên làm:**", "**Không nên làm:**", "**Dấu hiệu nguy hiểm:**", "**Nên làm, chứng cứ đủ chắc", "**Câu hỏi chưa có lời giải",
-                                   "**Lập luận cho từng câu", "**Chứng cứ này còn mới không:**", "**Tài liệu trong EndNote:**")]
+    assert b.lstrip().startswith("**Trả lời ngắn.** Cho thuốc ngay ([[SuyTim_20261201#^item-01|mục 1]]). ^vd-1\n\n- Đo lại sau 3 ngày.\n- Đọc đầy đủ: [[SuyTim_20261201]].")
+    vi_tri = [b.index(x) for x in ("**Trả lời ngắn.**", "**Nên làm:**", "**Không nên làm:**", "**Dấu hiệu nguy hiểm:**", "**Những việc có chứng cứ chắc", "**Những điều chưa chắc",
+                                   "**Chứng cứ này còn mới không:**", "**Tài liệu của vấn đề:**")]
     assert vi_tri == sorted(vi_tri), "người bệnh trước, việc của hồ sơ sau"
 
 
@@ -225,7 +259,7 @@ def test_hai_cau_cung_nguon_de_xuat_khac_thi_noi_ra():
         m = dataclasses.replace(G.M("S_20261201", int(ma[-1]), pmid, "consider", "low"), ma=ma, chi_tiet={"action": viec},
                                 pico=(("P", "người lớn"), ("I", cau), ("C", "giả dược"), ("O", "đau")))
         return KT.gom_khoang_trong([G.CD("S_20261201", [m])], {}, None)[0]
-    chu = lambda *gs: "\n".join(CK.dong_cau_hoi([(x, {}) for x in gs], KT, "vd-1"))  # noqa: E731
+    chu = lambda *gs: "\n".join(CK.dong_cau_hoi([(x, {}) for x in gs], {"lien": {}}, MH, KT, "vd-1"))  # noqa: E731
     assert chu(g("ITEM-01", "Tối đa 2 tuần."), g("ITEM-02", "Kê 5 ngày.")).count("đề xuất ghi khác") == 2
     assert "đề xuất ghi khác" not in chu(g("ITEM-01", "Kê 5 ngày."), g("ITEM-02", "Kê 5 ngày."))
     assert "đề xuất ghi khác" not in chu(g("ITEM-01", "Tối đa 2 tuần."), g("ITEM-02", "Kê 5 ngày.", pmid="78"))

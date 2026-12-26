@@ -120,6 +120,7 @@ RE_CHUA_CHAC_TIEU_DE = re.compile(r"chưa (đủ|rõ|chắc|có|được|biết|
 RE_KHONG_KEM = re.compile(r"không kém|non-?inferior", re.I)
 RE_KHONG_DAT = re.compile(r"(không|chưa) (đạt|chứng minh)[^.;]{0,25}không kém", re.I)
 KHONG_CO_SO_SANH = frozenset(("không áp dụng", "không có", "không so sánh", "n/a", "na", "không", "không có nhóm so sánh", "không có nhóm chứng"))
+RE_KHONG_SO_SANH = re.compile(r"^(?:\([^()—]*— ?)?không (?:có )?(?:nhóm )?(?:so sánh|chứng)\)?$|^không nêu\b", re.I)      # «(ca bệnh — không có nhóm so sánh)»
 DONG_TU_KET_CUC = ("tránh", "giảm", "phát hiện", "chẩn đoán", "dự phòng", "ngăn", "đạt", "cải thiện", "theo dõi", "chọn", "kiểm soát",
                    "nhận diện", "xác định", "loại trừ", "phòng", "duy trì", "tăng", "hạn chế", "bảo tồn", "làm", "rút ngắn", "kéo dài",
                    "phân biệt", "phân tầng", "nhận biết", "quyết định", "hướng dẫn", "tìm", "đánh giá", "lui", "không")
@@ -247,28 +248,34 @@ def _o_pico(s) -> str:
 
 
 def cau_hoi(pico: dict, tieu_de: str, khung: str = "") -> str:
-    """Câu hỏi lâm sàng ghép từ PICO nguyên văn. Thiếu can thiệp ⇒ dùng tiêu đề mục."""
+    """Câu hỏi lâm sàng ghép từ PICO nguyên văn, đứng một mình vẫn hiểu: người bệnh nào, so cái gì với cái gì, về kết cục nào. Thiếu can thiệp ⇒
+    dùng tiêu đề mục. Trước 26/12/2026 câu bỏ mất người bệnh («Phơi nhiễm thuốc so với không phơi nhiễm ảnh hưởng thế nào tới zona?»), bác sĩ:
+    «Đọc thật sự không thể hiểu nổi»."""
     p, i, c, o = (_o_pico(pico.get(k) or "") for k in ("P", "I", "C", "O"))
     kh = _gon(khung).upper()
-    if c.lower() in KHONG_CO_SO_SANH:
+    if c.lower() in KHONG_CO_SO_SANH or RE_KHONG_SO_SANH.match(c):
         c = ""
     if not i:
         return hoa_dau(_bo_cuoi(tieu_de)) + ": áp dụng được đến đâu?"
+    i = re.sub(r"^phơi nhiễm: ", "", i, flags=re.I)
+    voi = "Với %s: " % thuong_dau(p) if p else ""
+    i = thuong_dau(i) if p else hoa_dau(i)
     ss = " so với %s" % thuong_dau(c) if c else ""
+    dau = thuong_dau(o)
     mo_hinh = re.search(r"mô hình|thang (điểm|đo)|công cụ|score|thuật toán|bộ câu hỏi", i, re.I)
     if "PIRT" in kh or "CHẨN ĐOÁN" in kh or (mo_hinh and re.search(r"AUC|C-index|phân biệt|độ nhạy|độ đặc hiệu|chính xác", o, re.I)):
-        return "%s%s chính xác và hữu ích đến đâu%s?" % (hoa_dau(i), (" (đối chiếu với %s)" % thuong_dau(c)) if c else "",
-                                                        (", xét về %s" % thuong_dau(o)) if o else "")
+        return "%s%s%s chính xác và hữu ích đến đâu%s?" % (voi, i, (" (đối chiếu với %s)" % thuong_dau(c)) if c else "", (", xét về %s" % dau) if o else "")
     if not o:
-        return "%s%s: có nên áp dụng%s không?" % (hoa_dau(i), ss, (" cho %s" % thuong_dau(p)) if p else "")
+        return hoa_dau("%scó nên áp dụng %s%s không?" % (voi, thuong_dau(i), ss))
     if "PROGRESS" in kh:
-        return "%s%s báo trước điều gì về %s?" % (hoa_dau(i), ss, thuong_dau(o))
+        return "%s%s%s báo trước điều gì về %s?" % (voi, i, ss, dau)
     if "PECO" in kh:
-        return "%s%s có làm thay đổi nguy cơ %s không?" % (hoa_dau(i), ss, re.sub(r"^nguy cơ ", "", thuong_dau(o)))
-    dau = thuong_dau(o)
+        return "%s%s%s có làm thay đổi nguy cơ %s không?" % (voi, i, ss, re.sub(r"^nguy cơ ", "", dau))
     if dau.startswith(DONG_TU_KET_CUC):
-        return "%s%s có giúp %s không?" % (hoa_dau(i), ss, dau)
-    return "%s%s ảnh hưởng thế nào tới %s?" % (hoa_dau(i), ss, dau)
+        return "%s%s%s có giúp %s không?" % (voi, i, ss, dau)
+    if c:
+        return "%s%s%s thì %s khác nhau thế nào?" % (voi, i, ss, dau)
+    return "%s%s ảnh hưởng thế nào tới %s?" % (voi, i, dau)
 
 
 # ───────────────────────────── đọc khoảng tin cậy ─────────────────────────────
@@ -681,12 +688,11 @@ def o_bang(d: DienGiai) -> tuple:
     return md(d.cau_hoi), md(o_da_biet(d)), md(cot3), md(o_xu_tri(d))
 
 
-def the_cau_hoi(d: DienGiai, chan: str, so: int | None = None, them: tuple = (), neo: str = "") -> list:
+def the_cau_hoi(d: DienGiai, chan: str, so: int | None = None) -> list:
     """Một câu hỏi chưa chắc thành một THẺ (23/12/2026, bác sĩ gửi ảnh bảng bảy cột không đọc được): câu hỏi đứng trước, rồi đã biết gì, vì sao
-    chưa chắc, lúc này xử trí ra sao; `chan` = dòng cuối (chủ đề, nguồn). Bốn ý này là lập luận đọc từ trên xuống, không phải số liệu để so cột.
-    `them` = [(nhãn, chữ)] đứng sau «Xử trí lúc này»; `neo` = mã khối để liên kết khác trỏ thẳng tới câu hỏi này."""
+    chưa chắc, lúc này xử trí ra sao; `chan` = dòng cuối (chủ đề, nguồn). Bốn ý này là lập luận đọc từ trên xuống, không phải số liệu để so cột."""
     o = o_bang(d)
-    return TBO.the(o[0], [*zip(HANG_BANG[1:], o[1:]), *them, ("", chan)], so=so, neo=neo)
+    return TBO.the(o[0], [*zip(HANG_BANG[1:], o[1:]), ("", chan)], so=so)
 
 
 CACH_DOC = ("*Cách đọc khoảng tin cậy: kết quả thật nhiều khả năng nằm trong khoảng đó. Khoảng còn chứa mức «không khác» thì chưa kết luận "

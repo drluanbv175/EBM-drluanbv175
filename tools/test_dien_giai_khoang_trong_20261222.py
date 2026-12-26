@@ -40,20 +40,20 @@ def _hr(hr, lo, hi, measure="HR", scale="ratio"):
 
 # ───────────────────────────── câu hỏi ─────────────────────────────
 @pytest.mark.parametrize("pico,khung,cau", [
-    ({"I": "Thuốc K", "C": "Giả dược", "O": "Tử vong"}, "", "Thuốc K so với giả dược ảnh hưởng thế nào tới tử vong?"),
+    ({"I": "Thuốc K", "C": "Giả dược", "O": "Tử vong"}, "", "Thuốc K so với giả dược thì tử vong khác nhau thế nào?"),
     ({"I": "Thuốc K", "C": "Giả dược", "O": "Giảm nhập viện"}, "", "Thuốc K so với giả dược có giúp giảm nhập viện không?"),
     ({"I": "NSAID", "C": "không áp dụng", "O": "Nguy cơ suy thận cấp"}, "PECO", "NSAID có làm thay đổi nguy cơ suy thận cấp không?"),
     ({"I": "NT-proBNP", "C": "", "O": "Tử vong 1 năm"}, "PROGRESS", "NT-proBNP báo trước điều gì về tử vong 1 năm?"),
     ({"I": "D-dimer", "C": "CT động mạch phổi", "O": "Loại trừ thuyên tắc phổi"}, "PIRT",
      "D-dimer (đối chiếu với CT động mạch phổi) chính xác và hữu ích đến đâu, xét về loại trừ thuyên tắc phổi?"),
-    ({"I": "Thuốc K", "C": "", "O": "", "P": "Người cao tuổi"}, "", "Thuốc K: có nên áp dụng cho người cao tuổi không?"),
+    ({"I": "Thuốc K", "C": "", "O": "", "P": "Người cao tuổi"}, "", "Với người cao tuổi: có nên áp dụng thuốc K không?"),
 ])
 def test_cau_hoi_theo_loai_cau_hoi_lam_sang(pico, khung, cau):
     assert DG.cau_hoi(pico, "Tiêu đề", khung) == cau
 
 
 def test_cau_hoi_giu_chu_viet_tat_va_thieu_can_thiep_thi_dung_tieu_de():
-    assert DG.cau_hoi({"I": "SGLT2i", "C": "DPP-4i", "O": "BNP"}, "x") == "SGLT2i so với DPP-4i ảnh hưởng thế nào tới BNP?"
+    assert DG.cau_hoi({"I": "SGLT2i", "C": "DPP-4i", "O": "BNP"}, "x") == "SGLT2i so với DPP-4i thì BNP khác nhau thế nào?"
     assert DG.cau_hoi({"P": "người lớn"}, "Theo dõi sau thay van.") == "Theo dõi sau thay van: áp dụng được đến đâu?"
     assert ";" not in DG.cau_hoi({"I": "A; B", "C": "", "O": "đau; ngã"}, "x"), "một câu hỏi không mang hai vế rời"
 
@@ -209,7 +209,7 @@ def test_tach_hanh_dong_so_lieu_nam_nham_trong_action():
 def test_khoi_doc_theo_thu_tu_lap_luan():
     d = DG.dien_giai(_muc("Thuốc K chưa rõ lợi ích"), IT)
     t = "\n".join(DG.khoi(d, "Nguồn: [[PMID 1]]", frozenset()))
-    vi_tri = [t.index(x) for x in ("> [!question]+ Thuốc K so với giả dược", "**Người bệnh:**", "**Đã biết:**", "**Chứng cứ khác để so:**",
+    vi_tri = [t.index(x) for x in ("> [!question]+ Với người lớn mắc bệnh Y: thuốc K so với giả dược", "**Đã biết:**", "**Chứng cứ khác để so:**",
                                    "**Vì sao chưa chắc:**", "**Lúc này nên:**", "**Quyết định sẽ đổi khi:**", "Nguồn: [[PMID 1]]")]
     assert vi_tri == sorted(vi_tri)
     assert all(x.startswith(">") or not x for x in t.split("\n"))

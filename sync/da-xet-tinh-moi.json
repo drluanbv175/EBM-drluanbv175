@@ -23,6 +23,48 @@
     "ngay": "2026-12-26",
     "ket_luan": "nói về dùng cần sa ở người lọc máu; không liên quan câu hỏi này"
    }
+  },
+  "TienLuongLupusBanDoHeThong": {
+   "42648304": {
+    "ngay": "2026-12-26",
+    "ket_luan": "đồng thuận chuyên gia về điều trị 22 biểu hiện hiếm của lupus (như chảy máu phế nang lan toả, múa giật, viêm ruột mất đạm); không nói về tiên lượng chung, không đổi câu trả lời"
+   },
+   "43020872": {
+    "ngay": "2026-12-26",
+    "ket_luan": "hướng dẫn châu Mỹ Latinh cập nhật 2025: đích là lui bệnh hoặc hoạt động bệnh thấp, giảm corticoid; cùng chiều với câu trả lời đang có. Muốn trích từng khuyến cáo thì phải đọc toàn văn"
+   },
+   "42583845": {
+    "ngay": "2026-12-26",
+    "ket_luan": "mới đề xuất 39 mục cho bản sửa đổi của chỉ số tổn thương SDI, chưa có cách tính điểm; tiếp tục dùng SDI hiện hành"
+   },
+   "43237100": {
+    "ngay": "2026-12-26",
+    "ket_luan": "12 thử nghiệm, 769 người: methotrexat giảm điểm hoạt động bệnh ít ở 3 tháng (chênh −1,30; khoảng tin cậy 95% −2,18 đến −0,43), tác giả nói độ chắc chắn còn hạn chế; không đo tử vong hay tổn thương lâu dài, không đổi câu trả lời"
+   },
+   "43095034": {
+    "ngay": "2026-12-26",
+    "ket_luan": "nói về xét nghiệm chẩn đoán BC4d (độ nhạy 47,7%, độ đặc hiệu 91,3%, cả 10 báo cáo nguy cơ sai lệch cao khi chọn người bệnh), không phải tiên lượng; không đổi câu trả lời"
+   },
+   "42828202": {
+    "ngay": "2026-12-26",
+    "ket_luan": "vận động có thể giảm mệt chút ít, độ chắc chắn thấp; chưa chứng minh giảm hoạt động bệnh; không đổi câu trả lời"
+   },
+   "42796280": {
+    "ngay": "2026-12-26",
+    "ket_luan": "tuổi cao hơn và hội chứng Raynaud đi kèm bệnh phổi kẽ do lupus (8 nghiên cứu quan sát); các đoàn hệ dân số thấy có bệnh phổi kẽ thì tử vong cao hơn. Đáng nhớ khi hỏi khó thở, chưa đủ để đổi câu trả lời"
+   },
+   "43228447": {
+    "ngay": "2026-12-26",
+    "ket_luan": "phân tích hậu kiểm, chỉ mô tả, ở 101 người tổn thương da của một thử nghiệm pha 2 (deucravacitinib); không đổi câu trả lời"
+   },
+   "42629232": {
+    "ngay": "2026-12-26",
+    "ket_luan": "thử nghiệm pha 2, 43 người được phân tích, 12 tuần: memantin cải thiện điểm nhận thức, cảm nhận của người bệnh không khác rõ (P = 0,19); quá nhỏ để đổi xử trí"
+   },
+   "41870013": {
+    "ngay": "2026-12-26",
+    "ket_luan": "phân tích biểu hiện gen của một thử nghiệm pha 2 để tìm nhóm đáp ứng baricitinib; chưa dùng được khi khám"
+   }
   }
  },
  "van_ban": {

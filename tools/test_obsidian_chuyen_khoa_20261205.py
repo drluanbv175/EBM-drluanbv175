@@ -488,7 +488,7 @@ def test_trang_chuyen_khoa_co_goi_y_khoang_trong_va_ap_dung():
     assert "## 3. Câu hỏi lâm sàng chưa có lời giải chắc chắn" in tm and "## 2. Việc nên làm, chứng cứ đủ chắc" in tm
     assert "**2 câu hỏi lâm sàng chưa có lời giải chắc chắn** (1 cân nhắc cho từng người bệnh, 1 chưa nên đổi cách làm hiện nay)" in tm, \
         "câu hỏi nối tới hai vấn đề chỉ đếm một lần: các tình trạng cộng lại đúng bằng tổng"
-    assert "**Việc nên làm:**" not in tm and "\n- **Hồ sơ cần bổ sung:**" in tm, "«việc nên làm» chỉ dùng cho khuyến cáo lâm sàng, không cho việc của hồ sơ"
+    assert "**Việc nên làm:**" not in tm and "\n- **Việc còn phải làm cho hồ sơ:**" in tm, "«việc nên làm» chỉ dùng cho khuyến cáo lâm sàng, không cho việc của hồ sơ"
     assert "[[%s]]" % KT.TEN_TRANG_DE_XUAT in tm and "Có chứng cứ mới hơn — cần bản cập nhật" in tm
     assert "Nhóm của bản tổng hợp cũ\n    - nhóm của bản dashboard CŨ" in tm, "lý do của đợt rà soát chép nguyên văn"
     assert "phiếu tháng" not in tm.split("## 7. Phương pháp")[0].lower(), "không dùng thuật ngữ vận hành ngoài mục phương pháp"

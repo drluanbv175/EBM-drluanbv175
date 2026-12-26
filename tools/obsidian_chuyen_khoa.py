@@ -26,6 +26,7 @@ import hashlib
 import json
 import re
 import unicodedata
+from collections import Counter
 from pathlib import Path
 from urllib.parse import quote
 
@@ -39,12 +40,11 @@ NGUONG_NGUON_CHUNG = 2      # nhóm ↔ chủ đề chung ít nhất chừng nà
 NGUONG_GIAO = 2             # hai nhóm khác chuyên khoa chung ít nhất chừng này bản ghi mới tính là giao thoa
 NGUONG_CANH_CK = 3          # cạnh giữa hai chuyên khoa trên sơ đồ tổng quan: ít nhất chừng này bản ghi chung
 TY_LE_GOI_Y = 25            # gợi ý chuyên khoa cho nhóm chưa xếp: bài chung ≥ chừng này % số bài của nhóm (và ≥ NGUONG_GIAO bài)
-TOP_KT_NHOM = 12            # khoảng trống liệt kê dưới mỗi vấn đề (đủ số đếm ở bảng)
 TOP_RO_NHOM = 12            # mục «áp dụng được» liệt kê dưới mỗi vấn đề
 TOP_KT_CK = 15              # khoảng trống ưu tiên của một chuyên khoa
 TOP_RO_CK = 15              # khuyến cáo chứng cứ mạnh nhất nêu ở mục 2 của trang chuyên khoa (đủ hơn ở từng vấn đề)
 TOP_GIAO = 20
-PHIEN_BAN = 2               # đổi khuôn trang chuyên khoa ⇒ tăng số này: chỉ các trang này được làm mới, không sinh lại cả vault
+PHIEN_BAN = 3               # đổi khuôn trang chuyên khoa ⇒ tăng số này: chỉ các trang này được làm mới, không sinh lại cả vault
 TEP_DA_XET = Path(__file__).resolve().parents[1] / "sync" / "da-xet-tinh-moi.json"
 NGUONG_CAU_GAN_TRUNG = 0.5  # hai câu hỏi cùng nguồn giống nhau từ chừng này (Jaccard từ khoá) thì coi là gần như một câu
 TOP_LIEN_CK = 6             # vấn đề liên chuyên khoa nêu kèm câu hỏi và bài dùng chung; số còn lại nêu tên, vẫn bấm được
@@ -560,13 +560,28 @@ def dong_tra_loi(x: dict, mh: dict, KT, neo: str) -> list:
             "Chưa có bản tổng hợp nào trả lời vấn đề này." if not _co_noi(x) else
             "Vấn đề này chưa có bản tổng hợp riêng; các khuyến cáo và câu hỏi bên dưới lấy từ bản tổng hợp khác dùng cùng tài liệu.")
         return [cau + duoi, ""]
-    L = ["**Trả lời ngắn.** %s Đọc đầy đủ: [[%s]].%s" % (KT.DG.md(tt["conclusion"], co, s), s, duoi), ""]
+    y = [c for c in KT.DG.tach_cau(tt["conclusion"]) if not RE_CAU_HO_SO.search(c)] or [str(tt["conclusion"])]
+    L = ["**Trả lời ngắn.** %s%s" % (_chu(y[0], co, s, KT), duoi), ""] + ["- %s" % _chu(c, co, s, KT) for c in y[1:]] + [
+        "- Đọc đầy đủ: [[%s]]." % s, ""]
     for k, nhan in (("doNow", "Nên làm"), ("dontDo", "Không nên làm"), ("redFlags", "Dấu hiệu nguy hiểm")):
         ds = tt.get(k)
         L += KT.DG.TBO.dong_nhan(nhan, [_viec_co_can_cu(y, s, mh, KT) for y in ds if str(y or "").strip()] if isinstance(ds, list) else "")
     return L + [""]
 
 
+# Câu THUẦN về việc soạn hồ sơ, không nói gì về người bệnh: bỏ khỏi phần trả lời (vẫn còn nguyên ở ghi chú chủ đề). Câu «Bản 14/11/2026: … nhãn FDA
+# cảnh báo …» mang nội dung lâm sàng nên GIỮ (đo 26/12/2026: phép lọc theo chữ đầu câu từng bỏ mất một cảnh báo thuốc).
+RE_CAU_HO_SO = re.compile(r"^Bản [\d/]+ thêm (?:\[?ITEM-\w+\]?(?:…|, | và )?)+, đều ở mức [^.]*\.?$|^Bản [\d/]+ gồm \d+ mục chứng cứ|^Cần bác sĩ kiểm chứng\.?$|"
+                         r"^Quyết định của (?:các )?mục cũ giữ nguyên\.?$", re.I)
+
+
+def _chu(s, co, slug: str, KT) -> str:
+    """Chữ hồ sơ cho người đọc: «ITEM-40» ⇒ «mục 40» bấm được; mã không có trong chủ đề thì giữ nguyên."""
+    s = RE_VAN_HANH.sub("do hệ gợi ý, không phải chữ của nguồn", str(s).replace("[ITEM-", "[ ITEM-"))
+    return re.sub(r"\|ITEM-0*(\d+\w?)\]\]", r"|mục \1]]", KT.DG.md(s, co, slug))
+
+
+RE_VAN_HANH = re.compile(r"(?:là )?(?:bước vận hành|đánh giá vận hành)(?: của (?:dashboard|nhóm soạn|bảng))?", re.I)
 RE_CAN_CU = re.compile(r"\s*\((ITEM-\d+[A-Za-z]?(?:\s*[,;]\s*ITEM-\d+[A-Za-z]?)*)\)\s*\.?$")
 
 
@@ -578,12 +593,12 @@ def _viec_co_can_cu(y, s: str, mh: dict, KT) -> str:
     theo = {m.ma: m for m in mh["cd"][s].muc}
     mas = re.findall(r"ITEM-\w+", k.group(1)) if k else []
     if not mas or any(a not in theo for a in mas):
-        return KT.DG.md(y, co, s)
+        return _chu(y, co, s, KT)
     cc = []
     for a in mas:
         chu = KT.DG.do_manh(theo[a].chi_tiet or {"gradeLevel": theo[a].grade})
         cc.append(_lien_muc_cua(theo[a], chu[0].lower() + chu[1:] if chu else a))
-    return "%s. *Căn cứ:* %s." % (KT.DG.md(y[:k.start()], co, s).rstrip(". "), "; ".join(cc))
+    return "%s. *Căn cứ:* %s." % (_chu(y[:k.start()], co, s, KT).rstrip(". "), "; ".join(cc))
 
 
 def _pmid_bam(chu: str) -> str:
@@ -629,7 +644,7 @@ def dong_con_moi(x: dict, mh: dict, KT) -> list:
         if len(lat) > 1 and s:
             L.append("    - Bản tổng hợp [[%s]]:" % s)
         if xong:
-            L.append("    - **Bài mới đã xét (%d):**" % len(xong))
+            L.append("    - **Bài mới đã xét, đọc ở bản tóm tắt trên PubMed (%d):**" % len(xong))
             L += ["        - %s: %s (xét ngày %s)." % (bai(b), _pmid_bam(KT.DG.md(so[b[1]].get("ket_luan"))), _ngay_viet(so[b[1]].get("ngay"))) for b in xong]
         if chua:
             L.append("    - **Bài mới chưa xét (%d).** Bộ quét lấy theo danh sách giám sát%s, nên có thể có bài nói về bệnh khác; chưa dùng cho người bệnh:" % (
@@ -649,33 +664,79 @@ def dong_con_moi(x: dict, mh: dict, KT) -> list:
     return L + ["    - %s." % y for y in _dong_ra(ph, mh)]
 
 
-def dong_cau_hoi(ds: list, KT, neo: str) -> list:
-    """Mục «Câu hỏi chưa có lời giải chắc chắn» của hồ sơ: ĐỦ mọi câu, xếp theo lý do; mỗi câu bấm tới lập luận và kèm đề xuất xử trí (26/12/2026, bác
-    sĩ: «Phải rõ ràng là câu hỏi gì và phải đề xuất hay giải quyết triệt để không để nửa vời như vậy»; bản trước chỉ in «2 …, 4 …»).
-    `ds` = [(g, x)] đã xếp; `neo` = mã khối của vấn đề ("" ⇒ mọi câu trỏ tới ghi chú chủ đề)."""
+def _chia_cau_hoi(ds: list, x: dict) -> tuple:
+    """(câu của chính vấn đề, câu của chủ đề liên quan). Chính vấn đề = bản tổng hợp chính; chưa có thì bản góp nhiều câu nhất. Trước 26/12/2026 hai
+    loại trộn vào nhau: vấn đề tiên lượng lupus mở đầu bằng câu về gãy xương do corticoid."""
+    chinh = {g.chinh.slug for g, _x in ds} & set(_gan(x))
+    if not chinh and ds:
+        dem = Counter(g.chinh.slug for g, _x in ds)
+        chinh = {min(dem, key=lambda s: (-dem[s], s))}
+    return [t for t in ds if t[0].chinh.slug in chinh], [t for t in ds if t[0].chinh.slug not in chinh]
+
+
+def dong_cau_hoi(ds: list, x: dict, mh: dict, KT, neo: str) -> list:
+    """Phần «Những điều chưa chắc»: mỗi câu hỏi hiện ĐÚNG MỘT LẦN, đọc từ trên xuống là một lập luận: hỏi gì ở người bệnh nào → kết quả hiện có → chắc
+    đến đâu → nên làm gì. Xếp theo cách ra quyết định, câu của chủ đề liên quan gập lại phía sau (26/12/2026, bác sĩ: «Phải rõ ràng là câu hỏi gì và
+    phải đề xuất hay giải quyết triệt để», «không thể liền mạch tư duy»; bản trước in mỗi câu hai lần và lặp cùng câu khuôn ở từng câu)."""
     if not ds:
-        return ["- **Câu hỏi chưa có lời giải chắc chắn:** không có"]
-    L = ["- **Câu hỏi chưa có lời giải chắc chắn (%d), kèm đề xuất cho từng câu:**" % len(ds)]
-    dg = [KT.dien_giai(g.chinh) for g, _x in ds]
-    for k, (ten, nghia) in KT.DG.NHOM.items():
-        nhom = [(i, g, d) for i, ((g, _x), d) in enumerate(zip(ds, dg), 1) if d.nhom == k]
-        if not nhom:
+        return ["**Những điều chưa chắc:** không có câu nào.", ""]
+    rieng, khac = _chia_cau_hoi(ds, x)
+    dg = [KT.dien_giai(g.chinh) for g, _x in rieng]
+    L = ["**Những điều chưa chắc, và nên làm gì lúc này (%d câu hỏi)**" % len(rieng), ""]
+    so, xep = 0, [(k, [i for i, d in enumerate(dg) if d.nhom == k]) for k in KT.DG.NHOM]
+    thu_tu = {i: n for n, i in enumerate((i for _k, ii in xep for i in ii), 1)}
+    for k, ii in xep:
+        if not ii:
             continue
-        L.append("    - **%s (%d).** %s" % (ten, len(nhom), nghia))
-        for i, g, d in nhom:
-            lien = ("[[#^%s|%s]]" % (_neo_cau(neo, i), _alias(re.sub(r"\\?\*", "", d.cau_hoi)))) if neo and i <= TOP_KT_NHOM else _lien_muc_cua(g.chinh, d.cau_hoi)
-            L.append("        - Câu %d. %s **Đề xuất:** %s%s" % (i, lien, KT.DG.md(KT.DG.o_xu_tri(d)), _trung_nguon(i, ds, dg, KT)))
+        L += ["*%s (%d).* %s" % (KT.DG.NHOM[k][0], len(ii), KT.DG.NHOM[k][1]), ""]
+        for i in ii:
+            so += 1
+            g, d = rieng[i][0], dg[i]
+            m, co = g.chinh, mh["ma_cua"].get(g.chinh.slug, frozenset())
+            tt, bai = KT.bai_moi_phai_doc(g)
+            L += KT.DG.TBO.the(KT.DG.md(d.cau_hoi), [
+                ("Đã biết", _chu(KT.DG.o_da_biet(d), co, m.slug, KT)),
+                ("Vì sao chưa chắc", _chu(" ".join(RE_DO_CHAC_KHUON.sub(r"\1.", y) for y in d.vi_sao[:2]), co, m.slug, KT)),
+                ("Xử trí lúc này", _chu(d.xu_tri, co, m.slug, KT) + _trung_nguon(i, rieng, dg, thu_tu, KT)),
+                (NHAN_BAI_MOI.get(tt, ""), bai),
+                ("Căn cứ", "%s · nguồn %s%s" % (_lien_muc_cua(m, "đọc khuyến cáo đầy đủ"), _nguon_md(m), (" (%s)" % m.nam) if getattr(m, "nam", "") else ""))],
+                so=so, neo=_neo_cau(neo, thu_tu[i]) if neo else "")
+    tt = Counter(KT.bai_moi_phai_doc(g)[0] for g, _x in rieng)
+    cau = [chu % tt[k] for k, chu in (("co", "%d câu có bài mới hơn chờ đọc, đã ghi ở từng câu"), ("het", "%d câu đã tìm, không còn bài mới hơn phải đọc"),
+                                      ("chua", "⚪ %d câu chưa tìm")) if tt[k]]
+    L += [("*Bài mới hơn trên PubMed: %s.* " % "; ".join(cau) if cau else "") + "Muốn chọn câu hỏi làm đề tài nghiên cứu: [[%s]]." % KT.TEN_TRANG_DE_XUAT, ""]
+    theo: dict = {}
+    for g, _x in khac:
+        theo.setdefault(g.chinh.slug, []).append(g)
+    for s, gs in sorted(theo.items(), key=lambda t: (-len(t[1]), t[0])):
+        L.append("> [!note]- Câu hỏi của chủ đề liên quan (%d): %s" % (len(gs), _ten_chu_de(s, mh)))
+        for g in gs:
+            d = KT.dien_giai(g.chinh)
+            L.append("> - %s" % _lien_muc_cua(g.chinh, d.cau_hoi))
+            L.append(">     - **%s.** %s" % (KT.DG.NHOM[d.nhom][0], _chu(KT.DG.o_xu_tri(d), mh["ma_cua"].get(s, frozenset()), s, KT)))
+        L.append("")
     return L
 
 
-def _trung_nguon(i: int, ds: list, dg: list, KT) -> str:
+NHAN_BAI_MOI = {"co": "Bài mới hơn chờ đọc", "rut": "Việc phải làm", "cho": "Đang chờ"}
+RE_DO_CHAC_KHUON = re.compile(r"^(Độ chắc chắn (?:rất )?thấp): kết quả thật có thể khác nhiều so với con số trên\.?$")
+
+
+def _ten_chu_de(s: str, mh: dict) -> str:
+    """Tên người đọc hiểu của một bản tổng hợp: phần đầu câu hỏi của nó, bấm được."""
+    h = re.sub(r"\s+", " ", re.sub(r"\*+", "", str(mh["cd"][s].cau_hoi or ""))).strip() if s in mh["cd"] else ""
+    ten = re.split(r"[:;?(]| — ", h)[0].strip()
+    return "[[%s|%s]]" % (s, _alias(ten)) if 6 <= len(ten) <= 120 else "[[%s]]" % s
+
+
+def _trung_nguon(i: int, ds: list, dg: list, thu_tu: dict, KT) -> str:
     """Hai câu gần như một, cùng một nguồn, mà hồ sơ đề xuất khác nhau ⇒ nói ra để người đọc so, không chọn thay (đo 26/12/2026: hai câu về thuốc
     giãn cơ cùng PMID 34233900, một câu ghi tối đa 2 tuần, một câu ghi 5–7 ngày)."""
-    g, d = ds[i - 1][0], dg[i - 1]
-    for j, ((h, _x), e) in enumerate(zip(ds, dg), 1):
+    g, d = ds[i][0], dg[i]
+    for j, ((h, _x), e) in enumerate(zip(ds, dg)):
         if j != i and g.khoa_nguon and h.khoa_nguon == g.khoa_nguon and e.xu_tri != d.xu_tri and \
                 KT.jaccard(KT.tu_khoa(e.cau_hoi), KT.tu_khoa(d.cau_hoi)) >= NGUONG_CAU_GAN_TRUNG:
-            return " *Cùng nguồn và gần như cùng câu hỏi với câu %d nhưng đề xuất ghi khác; đọc cả hai trước khi quyết định.*" % j
+            return " *Cùng nguồn và gần như cùng câu hỏi với câu %d nhưng đề xuất ghi khác; đọc cả hai trước khi quyết định.*" % thu_tu[j]
     return ""
 
 
@@ -896,9 +957,7 @@ def _viec_tiep(x: dict, mh: dict, KT) -> list:
                   "(khai ở `~/.ebm-endnote.json`) để rà soát định kỳ canh nhóm, hoặc dựng tổng hợp riêng nếu câu hỏi khác.")
     elif nh == "b":
         ra.append("Tổng hợp chưa được giám sát tự động ⇒ duyệt đề xuất danh sách theo dõi (watchlist) để chứng cứ mới tự về.")
-    if x["kts"]:
-        ra.append("Muốn chọn đề tài nghiên cứu từ các câu hỏi trên: đọc [[%s]]." % KT.TEN_TRANG_DE_XUAT)
-    return ra or ["Không có việc cần làm."]
+    return ra
 
 
 def _chan_the(x: dict, m, i_van_de: dict | None) -> str:
@@ -920,13 +979,11 @@ def _the_ro(ds: list, KT, i_van_de: dict | None = None) -> list:
     return L
 
 
-def _the_kt(ds: list, KT, i_van_de: dict | None = None, neo: str = "") -> list:
+def _the_kt(ds: list, KT, i_van_de: dict | None = None) -> list:
     """Câu hỏi lâm sàng chưa chắc: cùng một thẻ với mọi trang khoảng trống (`dien_giai_khoang_trong.the_cau_hoi`)."""
     L = []
     for i, (g, x) in enumerate(ds, 1):
-        d = KT.dien_giai(g.chinh)
-        L += KT.DG.the_cau_hoi(d, _chan_the(x, g.chinh, i_van_de), so=i, neo=_neo_cau(neo, i) if neo else "", them=(
-            ("Quyết định sẽ đổi khi", KT.DG.md(d.doi_khi)), ("Để có lời giải chắc hơn", KT.can_de_co_loi_giai(g, d))) if neo else ())
+        L += KT.DG.the_cau_hoi(KT.dien_giai(g.chinh), _chan_the(x, g.chinh, i_van_de), so=i)
     return L
 
 
@@ -938,21 +995,16 @@ def muc_nhom(x: dict, mh: dict, KT, so: str = "", neo: str = "", di_tiep: str = 
     dong = KT.DG.TBO.dong_nhan
     if x["ro"]:
         ds = _sap_ro([(m, x) for m in x["ro"]], KT)
-        L += ["**Nên làm, chứng cứ đủ chắc (%d)**%s" % (len(ds), "" if len(ds) <= TOP_RO_NHOM else " — %d đầu:" % TOP_RO_NHOM), ""]
+        L += ["**Những việc có chứng cứ chắc, kèm con số (%d)**%s" % (len(ds), "" if len(ds) <= TOP_RO_NHOM else " — %d đầu:" % TOP_RO_NHOM), ""]
         L += _the_ro(ds[:TOP_RO_NHOM], KT)
-    cau = _sap_kt([(g, x) for g in x["kts"]])
-    L += dong_cau_hoi(cau, KT, neo) + [""]
-    if cau:
-        L += ["**Lập luận cho từng câu hỏi chưa chắc (%d)**%s" % (len(cau), "" if len(cau) <= TOP_KT_NHOM else
-              " — %d câu nên đọc trước; %d câu còn lại đã có đề xuất ở danh sách trên, bấm vào câu để đọc lập luận:" % (TOP_KT_NHOM, len(cau) - TOP_KT_NHOM)), ""]
-        L += _the_kt(cau[:TOP_KT_NHOM], KT, neo=neo)
+    L += dong_cau_hoi(_sap_kt([(g, x) for g in x["kts"]]), x, mh, KT, neo)
     L += dong_con_moi(x, mh, KT)
     if x["loi"]:
         L += dong("Đo được không", "⚪ %s" % _o(x["loi"]))
-    L += dong("Tổng hợp chứng cứ", _lien_txt(x).split("; "))
     L += dong_lien_ck(x, mh, KT)
-    L += dong("Hồ sơ cần bổ sung", _viec_tiep(x, mh, KT))
-    L += dong("Tài liệu trong EndNote", "%d bài%s, nhóm «%s»" % (x["so_bai"], (", mới nhất năm %s" % x["nam_moi"]) if x["nam_moi"] else "", _o(x["ten"]))) + [""]
+    L += dong("Tài liệu của vấn đề", [*_lien_txt(x).split("; "), "%d bài trong EndNote%s, nhóm «%s»" % (
+        x["so_bai"], (", mới nhất năm %s" % x["nam_moi"]) if x["nam_moi"] else "", _o(x["ten"]))])
+    L += dong("Việc còn phải làm cho hồ sơ", _viec_tiep(x, mh, KT)) + [""]
     if di_tiep:
         L += [di_tiep, ""]
     return L
