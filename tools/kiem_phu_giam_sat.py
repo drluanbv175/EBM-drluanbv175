@@ -24,6 +24,12 @@ vừa ghép bừa (`Than` ↔ "Bệnh thận nhi"), và **cái giá của ghép 
 Nên bản đồ là **KHAI BÁO** trong `EBM-Dashboards/giam-sat-chu-de.json`; công cụ này
 chỉ ĐỌC. Chủ đề chưa khai ⇒ báo **CHƯA KHAI BÁO**, không đoán hộ.
 
+KHAI Ở CẤP LÁT CẮT CŨNG LÀ ĐÃ KHAI (26/12/2026)
+===============================================
+Một chủ đề gốc có thể gồm nhiều bảng, mỗi bảng một mục canh riêng (chín bảng `HinhAnh_*` ứng với chín mục giám sát).
+Khi MỌI lát cắt của gốc đã khai riêng thì gốc được tính là đã khai; bản cũ chỉ nhìn cấp gốc nên báo «không lần quét nào
+tìm chứng cứ mới» cho đúng chín bảng vừa thêm vào danh sách. Thiếu dù một lát cắt ⇒ vẫn báo, kèm tên lát cắt còn thiếu.
+
 Mã thoát: 0 = mọi chủ đề đều đã khai · 1 = còn chủ đề chưa khai hoặc trỏ sai.
 """
 from __future__ import annotations
@@ -54,6 +60,13 @@ def _nap_dang_ky():
     return m
 
 
+def lat_cat_chua_khai(goc: str, theo_goc: dict, da_khai: set[str]) -> list[str]:
+    """Lát cắt của `goc` chưa được khai canh hoặc cố ý không canh. Rỗng = gốc đã phủ, dù khai ở cấp gốc hay từng lát cắt."""
+    if goc in da_khai:
+        return []
+    return sorted({lc for _n, lc, _p in theo_goc[goc]} - da_khai)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="Kiểm chủ đề có dashboard mà không ai giám sát")
     ap.add_argument("--im-khi-on", action="store_true",
@@ -77,7 +90,9 @@ def main() -> int:
     _vd, _lat, theo_goc = dk.quet_kho()
     chu_de = sorted(theo_goc)
 
-    chua_khai = [c for c in chu_de if c not in co_canh and c not in khong_can]
+    da_khai = set(co_canh) | set(khong_can)
+    con_thieu = {c: lat_cat_chua_khai(c, theo_goc, da_khai) for c in chu_de}
+    chua_khai = [c for c in chu_de if con_thieu[c]]
     # Trỏ tới một mục watchlist KHÔNG tồn tại (hoặc đã tắt) là dấu ✓ rỗng — nguy hiểm
     # hơn chưa khai, vì nó trông như đã canh.
     tro_sai = [(c, co_canh[c]) for c in chu_de
@@ -90,7 +105,9 @@ def main() -> int:
     if a.im_khi_on and not chua_khai and not tro_sai:
         return 0
 
-    da_canh = len([c for c in chu_de if c in co_canh])
+    # Gốc khai «cố ý không canh» thì đếm ở cột đó; gốc phủ bằng lát cắt đếm là có canh khi ít nhất một lát cắt có mục canh.
+    da_canh = len([c for c in chu_de if c in co_canh or (
+        c not in khong_can and not con_thieu[c] and any(lc in co_canh for _n, lc, _p in theo_goc[c]))])
     print(f"PHỦ GIÁM SÁT — {len(chu_de)} chủ đề gốc · {da_canh} có canh · "
           f"{len([c for c in chu_de if c in khong_can])} cố ý không canh · "
           f"{len(chua_khai)} CHƯA KHAI BÁO")
@@ -104,7 +121,8 @@ def main() -> int:
         print("  chủ đề này, và trước nay KHÔNG có gì báo:")
         for c in chua_khai:
             n = len({lc for _n, lc, _p in theo_goc[c]})
-            print(f"   {c}  ({n} lát cắt)")
+            thieu = con_thieu[c]
+            print(f"   {c}  ({n} lát cắt" + (f", còn thiếu {len(thieu)}: {', '.join(thieu)}" if len(thieu) < n else "") + ")")
         print("\n  Sửa: thêm mục vào EBM-Dashboards/watchlist.json rồi khai ánh xạ trong")
         print("  EBM-Dashboards/giam-sat-chu-de.json (hoặc khai vào 'khong_can' kèm lý do).")
     if not chua_khai and not tro_sai:
