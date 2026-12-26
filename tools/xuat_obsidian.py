@@ -2644,6 +2644,23 @@ def khoa_sang_slug(cac_chu_de: list, pb: dict) -> dict:
     return ra
 
 
+def gan_ten_doc(cay: dict, cac_chu_de: list, ten_trang: dict | None) -> dict:
+    """Bản sao cây nhóm EndNote mang `ten_doc` = tên trang đặt sẵn, cho nhóm mà tên là câu hỏi (thường bị cắt «…») của chủ đề có tên đó. Tên nhóm thật
+    trong EndNote (`ten`) giữ nguyên: phần chi tiết vẫn chỉ đúng nhóm bác sĩ thấy trong EndNote."""
+    def gon(s) -> str:
+        return re.sub(r"\s+", " ", str(s or "")).strip().casefold()
+    hoi = {gon((cd.data.get("meta") or {}).get("question")): ten_trang[HA.goc_slug(cd.slug)]
+           for cd in cac_chu_de if HA.goc_slug(cd.slug) in (ten_trang or {})}
+    if not hoi:
+        return cay
+
+    def ten_doc(ten: str) -> str:
+        t = gon(CK.ten_hien({"ten": ten}))
+        dau = t.rstrip("… ")
+        return next((x for h, x in hoi.items() if h and (h == t or (t.endswith("…") and len(dau) >= 30 and h.startswith(dau)))), "")
+    return {**cay, "nhom": [{**n, "ten_doc": ten_doc(n.get("ten", ""))} for n in cay.get("nhom") or []]}
+
+
 def tep_chuyen_khoa(cay: dict, phieu: dict | None, kt: dict, k2s: dict, de_tai: dict | None = None, hinh: dict | None = None) -> dict[str, str]:
     """Trang tổng «Bản đồ chuyên khoa EndNote» + một trang mỗi chuyên khoa (thư mục con của «01 Chỉ mục»). `de_tai` = {mã: tên
     ghi chú đề tài} để nối nhóm EndNote mang mã đề tài về trang đề tài."""
@@ -3242,7 +3259,7 @@ def gan_nhan_hinh(van_de: list, khai: dict | None) -> list:
 
 def tep_hinh_anh(van_de: list, ten: dict, khai: dict | None) -> dict[str, str]:
     """Trang chung «00 Chẩn đoán hình ảnh» ở đầu thư mục ảnh; không có bảng hình ảnh nào ⇒ không sinh trang."""
-    if not any(HA.la_bang(v.slug) or v.nhan for v in van_de):
+    if not any(HA.la_bang(v.slug) or HA.goc_slug(v.slug) in ((khai or {}).get("bang") or {}) for v in van_de):
         return {}
     L = [khung_yaml({"ebm_sinh_tu_dong": True, "ebm_khuon": PHIEN_BAN_KHUON, "loai": "chi-muc", "aliases": ["X-quang", "siêu âm", "CT", "MRI", "hình ảnh"],
                      "tags": ["ebm/chi-muc"]}), ""]
@@ -3411,7 +3428,7 @@ def dung_ban_sao(cac_chu_de: list[ChuDe], khong: list[dict], nguon_rut: NguonRut
                  dong_chay: tuple | None = None, xung_dot: list | None = None,
                  co_quet_xung_dot: bool = False, vong: dict | None = None, nguon=None, ten_goi: dict | None = None,
                  tep_co=frozenset(), ly_do_kham: tuple | None = None, con_so: dict | None = None,
-                 hinh_noi: dict | None = None, hinh_khai: dict | None = None) -> dict[str, str]:
+                 hinh_noi: dict | None = None, hinh_khai: dict | None = None, ten_trang: dict | None = None) -> dict[str, str]:
     """TOÀN BỘ nội dung vault: {đường dẫn tương đối: văn bản}. Hàm thuần — cùng đầu vào cho cùng đầu ra.
     `de_tai`: lớp nghiên cứu đã đo (None = không đo được/không có); `de_tai_cu`: phần `de_tai` của manifest lần trước,
     chỉ để giữ liên kết NGƯỢC ở hồ sơ nguồn khi lượt này không đo được lớp nghiên cứu. `kho_tom_tat`: kho bản tóm tắt tiếng Việt
@@ -3435,7 +3452,8 @@ def dung_ban_sao(cac_chu_de: list[ChuDe], khong: list[dict], nguon_rut: NguonRut
     thẻ mới bị tách tên khi OneDrive trên Mac nhầm nó với một tên khác.
     `con_so` (25/12/2026): sổ con số đã đọc và đối chiếu (`con_so_khuyen_cao.doc_so`); None ⇒ dòng số liệu mang nhãn trung tính «chưa đối chiếu».
     `hinh_noi` (25/12/2026): {vấn đề: các mục hình ảnh} (`obsidian_hinh_anh.doc_noi`); None ⇒ trang vấn đề không có phần hình ảnh.
-    `hinh_khai` (26/12/2026): {"bang": tên và «khi nào mở» của từng bảng hình ảnh, "khong_can": lý do không cần chụp}, cùng tệp `sync/`."""
+    `hinh_khai` (26/12/2026): {"bang": tên và «khi nào mở» của từng bảng hình ảnh, "khong_can": lý do không cần chụp}, cùng tệp `sync/`.
+    `ten_trang` (26/12/2026): {mã hồ sơ bỏ ngày: tên trang đặt sẵn} (`TI.doc_ten_trang`), thay tên máy cắt từ câu hỏi."""
     ra: dict[str, str] = {}
     cac_chu_de = dien_pmid_tu_doi(bo_nhan_don_vi_vault(cac_chu_de, kho_tom_tat), nguon.kho if nguon is not None else None)
     nguon_rut = gop_rut_pubmed(nguon_rut, nguon)
@@ -3483,7 +3501,7 @@ def dung_ban_sao(cac_chu_de: list[ChuDe], khong: list[dict], nguon_rut: NguonRut
         ra.update(tep_khoang_trong(kt, ung_vien, ten_dt.get))
         # `chuyen_khoa` = (ảnh chụp cây, phiếu tháng); không có ảnh chụp ⇒ lớp TẮT (không sinh trang)
         if CK is not None and chuyen_khoa is not None and chuyen_khoa[0] is not None:
-            ra.update(tep_chuyen_khoa(chuyen_khoa[0], chuyen_khoa[1], kt, khoa_sang_slug(cac_chu_de, pb), de_tai=ten_dt,
+            ra.update(tep_chuyen_khoa(gan_ten_doc(chuyen_khoa[0], cac_chu_de, ten_trang), chuyen_khoa[1], kt, khoa_sang_slug(cac_chu_de, pb), de_tai=ten_dt,
                                       hinh=HA.noi_du_lieu({cd.slug: cd.data.get("items") or [] for cd in cac_chu_de if pb[cd.slug].hien_hanh}, hinh_noi)))
     co_ck = bool(CK is not None and kt is not None and chuyen_khoa is not None and chuyen_khoa[0] is not None)
     van_de = None
@@ -3499,6 +3517,7 @@ def dung_ban_sao(cac_chu_de: list[ChuDe], khong: list[dict], nguon_rut: NguonRut
         vd_ds = vao_van_de(cac_chu_de, pb, nguon_rut, ten_map, kt, dc, mo_hinh_ck, nguon)
         if TI is not None and ten_goi:
             vd_ds = [dataclasses.replace(v, ten_goi=TI.ten_goi_cua(v.slug, ten_goi)) for v in vd_ds]
+        vd_ds = [dataclasses.replace(v, nhan=(ten_trang or {}).get(HA.goc_slug(v.slug), "")) for v in vd_ds]
         vd_ds = gan_nhan_hinh(vd_ds, hinh_khai)
         # tên trang hồ sơ phải DUY NHẤT trong cả vault (liên kết Obsidian phân giải theo tên) ⇒ dựng SAU mọi lớp khác
         da_dung = ({Path(k).stem for k in ra} | {TEN_TRANG_DAU[:-3], HA.TEN_TRANG} | set(TEN_CHI_MUC_CO_DINH) | set(ten_map.values())
@@ -4785,6 +4804,7 @@ def _chay_chinh(a, bay_gio: dt.datetime | None = None, ham_cong=chay_cong) -> in
                                xung_dot=xung_dot, co_quet_xung_dot=MC is not None, vong=vong, nguon=lop_nguon,
                                tep_co=tep_he_dang_co(vault, mf), ly_do_kham=ldk, con_so=con_so, hinh_noi=HA.doc_noi(chu_hinh_anh),
                                hinh_khai={"bang": HA.doc_bang(chu_hinh_anh), "khong_can": HA.doc_khong_can(chu_hinh_anh)},
+                               ten_trang=TI.doc_ten_trang(chu_ten_goi) if TI is not None else None,
                                ten_goi=TI.doc_ten_goi(chu_ten_goi) if TI is not None else None)
         htd = chuan_bi_hop_thu(goc)          # I2+I3: None khi cờ hòm thư Claude Duet TẮT
         if htd is not None:

@@ -339,9 +339,17 @@ def ten_bang_hinh_anh(tep: Path = None) -> dict:
     return {k: v["ten"] for k, v in (json.loads(tep.read_text(encoding="utf-8")).get("bang") or {}).items()}
 
 
+def ten_trang_dat_san(tep: Path = None) -> dict:
+    """{mã chủ đề bỏ ngày: tên trang đặt sẵn} ở `sync/ten-goi-van-de.json`, cùng tên Obsidian đang dùng. Vắng tệp ⇒ rỗng."""
+    tep = tep or ROOT / "sync" / "ten-goi-van-de.json"
+    if not tep.exists():
+        return {}
+    return dict(json.loads(tep.read_text(encoding="utf-8")).get("ten_trang") or {})
+
+
 def load_updates():
     lib = {}
-    ten_hinh = ten_bang_hinh_anh()
+    ten_hinh = {**ten_trang_dat_san(), **ten_bang_hinh_anh()}
     if LIBRARY_JSON.exists():
         try:
             for e in json.loads(LIBRARY_JSON.read_text(encoding="utf-8")):
@@ -355,10 +363,10 @@ def load_updates():
         return out
 
     excluded = load_exclusions()
-    # Bảng hình ảnh mang tên chung cho mọi phiên bản, nên chỉ hiện bản mới nhất: hai dòng cùng tên thì bác sĩ không biết mở dòng nào.
+    # Bảng có tên đặt sẵn mang tên chung cho mọi phiên bản, nên chỉ hiện bản mới nhất: hai dòng cùng tên thì bác sĩ không biết mở dòng nào.
     moi_nhat = {}
-    for f in sorted(DASH_DIR.glob("WebDashboard_*HinhAnh_*.html"), key=lambda p: date_from_filename(p.name)):
-        if f.name not in excluded:
+    for f in sorted(DASH_DIR.glob("WebDashboard_*.html"), key=lambda p: date_from_filename(p.name)):
+        if f.name not in excluded and ma_bang(f.name) in ten_hinh:
             moi_nhat[ma_bang(f.name)] = f.name
     for f in sorted(DASH_DIR.glob("WebDashboard_*.html")):
         fname = f.name
