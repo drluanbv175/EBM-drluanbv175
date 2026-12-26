@@ -288,6 +288,72 @@ def test_cau_truoc_g3_khong_hoan_viec_xac_nhan_g1_nhung_hoan_goi_ky_g4(tmp_path,
     assert Q.hoan_dong_ky(cua_may, [_muc("TRUOC-G3", truoc_cong="G3")]) == cua_may, "chỉ dòng của bác sĩ mới đợi quyết định"
 
 
+# ───────────────────────── 4. dòng mời trả tiền đọc lại đề cương đợi khi đề cương còn sắp đổi ─────────────────────────
+def _dong_moi_chi(tmp_path, tdx, monkeypatch, ma=C1A) -> list:
+    """Đủ năm dòng mời chi, do CHÍNH hai cảm biến của hòm việc tạo ra — đổi khuôn câu ở đó thì phép thử này đỏ."""
+    goc = tmp_path / "mea_api"
+    (goc / "tools").mkdir(parents=True)
+    bc = [{"ten": t, "tep_bao_cao": "x.md", "cu": True, "ly_do": "đề cương đổi"} for t in ("kiểm trích dẫn giả lập", "phản biện giả lập")]
+    (goc / "tools" / "duyet_kiem_may_api.py").write_text(
+        f"def tinh_trang_tat_ca(goc):\n    return [{{'study': {ma!r}, 'bao_cao': {bc!r}}}]\n", encoding="utf-8", newline="\n")
+    monkeypatch.setattr(tdx, "_chinh_sach_api_khi_can", lambda: {"tu_chay": {"de_cuong": False, "cafes": False}})
+    ds = tdx.giac_quan_kiem_may_api(goc)
+    nop = f"DE_CUONG_NOP_HOI_DONG_{ma}.md"
+    for i, ban in enumerate((None, f"sha256 {'0' * 64}  {nop}\n", "bản không ghi vân tay\n")):
+        d = tmp_path / f"kho{i}" / "exports" / ma
+        d.mkdir(parents=True)
+        for ten, chu in (("study_meta.json", "{}"), ("G10_checkpoint.json", "{}"), (nop, "# Đề cương giả lập\n")):
+            (d / ten).write_text(chu, encoding="utf-8", newline="\n")
+        if ban:
+            (d / f"PHAN_BIEN_DE_CUONG_NOP_20261204_{ma}.md").write_text("# Bình duyệt\n" + ban, encoding="utf-8", newline="\n")
+        ds += [(uu, "🛎", dong, lenh) for uu, dong, lenh in tdx.giac_quan_binh_duyet_doc_lap(d.parent)]
+    assert [(v[0], v[1]) for v in ds] == [(2, "👤"), (2, "👤"), (1, "🛎"), (1, "🛎"), (2, "🛎")]
+    return ds
+
+
+@pytest.mark.parametrize("muc,capa,ly_do", [
+    ([_muc("GL-DOI", de_tai=C1A, truoc_cong="G2", cham_khau=["G1"])], None, "GL-DOI"),
+    ([_muc("GL-DOI", de_tai=C1A, cham_khau=["G1"])], lambda ma: None, "GL-DOI"),
+    ([], lambda ma: ["CAPA-20260101-01"] if ma == C1A else [], "CAPA-20260101-01"),
+], ids=["quyet-dinh-mo-khau", "capa-khong-do-duoc", "capa-mo"])
+def test_de_cuong_con_sap_doi_thi_khong_moi_tra_tien_doc_lai(tmp_path, tdx, monkeypatch, muc, capa, ly_do):
+    ds = _dong_moi_chi(tmp_path, tdx, monkeypatch)
+    dau, cuoi = (1, "🤖", "dòng đầu", "a"), (3, "👤", "dòng cuối", "b")
+    ra = Q.hoan_dong_chi_api([dau, *ds, cuoi], muc, capa)
+    assert len(ra) == 3 and ra[0] == dau and ra[2] == cuoi, "gộp MỘT dòng tại chỗ, không đụng dòng khác"
+    uu, ai, dong, lenh = ra[1]
+    assert (uu, ai) == (3, "🤖") and dong.startswith("C1a: ⏳ chưa tới lượt") and f"sắp đổi theo {ly_do};" in dong and C1A in lenh
+    assert "(kiểm trích dẫn giả lập; phản biện giả lập; bình duyệt độc lập)" in dong
+
+
+@pytest.mark.parametrize("muc,capa", [
+    ([], None), ([], lambda ma: []), ([], lambda ma: None),
+    ([_muc("KHONG-MO-KHAU", de_tai=C1A, truoc_cong="G2")], None), ([_muc("DE-TAI-KHAC", cham_khau=["G1"])], None),
+    ([_muc("XONG", de_tai=C1A, cham_khau=["G1"], trang_thai="da_quyet", quyet={"loi": "đồng ý"})], None),
+], ids=["rong", "het-capa", "capa-khong-do-duoc", "khong-mo-khau", "de-tai-khac", "da-quyet"])
+def test_de_cuong_khong_con_cho_gi_thi_giu_nguyen_dong_moi_chi(tmp_path, tdx, monkeypatch, muc, capa):
+    ds = _dong_moi_chi(tmp_path, tdx, monkeypatch)
+    assert Q.hoan_dong_chi_api(ds, muc, capa) == ds
+
+
+def test_dong_cua_may_noi_ve_binh_duyet_khong_bi_gop(tmp_path, tdx, monkeypatch):
+    ds = [(uu, "🤖", dong, lenh) for uu, _, dong, lenh in _dong_moi_chi(tmp_path, tdx, monkeypatch)]
+    assert Q.hoan_dong_chi_api(ds, [_muc(de_tai=C1A, cham_khau=["G1"])]) == ds
+
+
+def test_hom_viec_noi_day_capa_mo_cua_de_tai(tmp_path, tdx, monkeypatch):
+    ds = _dong_moi_chi(tmp_path, tdx, monkeypatch)
+    qms = tmp_path / "mea2" / "exports" / C1A / "qms" / "CAPA"
+    qms.mkdir(parents=True)
+    monkeypatch.setattr(tdx, "_GOC_MEA", tmp_path / "mea2")
+    phieu = qms / "CAPA-20260101-01.json"
+    for trang_thai, so_dong in (("DANG_KHAC_PHUC", 1), ("DONG", 5)):
+        phieu.write_text(json.dumps({"ma": phieu.stem, "trang_thai": trang_thai}), encoding="utf-8", newline="\n")
+        ra = tdx.them_quyet_dinh_cho(ds, _so(tmp_path), HOM_NAY)
+        assert len(ra) == so_dong and (phieu.stem in ra[0][2]) == (so_dong == 1)
+    assert tdx._GIAC_QUAN_CHET == []
+
+
 # ───────────────────────── nối dây vào hòm việc ─────────────────────────
 def test_them_vao_dau_bang_va_hoan_dong_ky(tmp_path, tdx):
     ds = _dong_moi_ky(tmp_path, tdx)
