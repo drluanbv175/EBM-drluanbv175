@@ -350,6 +350,7 @@ GOC_MA = Path(__file__).resolve().parents[1]
 # Hình ảnh thật kèm khuyến cáo (25/12/2026): ảnh nhúng trong trang, phần nối vào từng vấn đề, chép tệp ảnh (`tools/obsidian_hinh_anh.py`).
 HA = nap_module(Path(__file__).with_name("obsidian_hinh_anh.py"), "obsidian_hinh_anh")
 TEP_HINH_ANH = GOC_MA / "sync" / HA.TEN_TEP_NOI
+DUONG_HINH_ANH = "%s/%s.md" % (HA.THU_MUC, HA.TEN_TRANG)
 TEP_LY_DO_KHAM = GOC_MA / "sync" / "ly-do-kham.json"
 TEP_NGAN_HANG_CO_DO = GOC_MA / "clinical_runtime" / "safety_net_templates.json"
 # Tên tệp mà OneDrive trên Mac nhầm là một (23/12/2026): hai tệp MỚI mang cặp tên đó làm nó tự ngắt (`tools/ten_tep_onedrive.py`).
@@ -2174,7 +2175,8 @@ def dung_chi_muc(cac_chu_de: list[ChuDe], khong: list[dict], hub: dict, dem_rut:
                  co_dong_bo: bool = False, co_chuyen_khoa: bool = False, co_dong_chay: bool = False,
                  van_de: tuple | None = None, xung_dot: list | None = None, co_quet_xung_dot: bool = False,
                  co_ket_noi: bool = False, doc_lai: list | None = None, do_duoc_nguon: bool = False,
-                 co_vong: bool = False, co_so_an_ban: bool = True, ten_the: dict | None = None, co_ly_do: bool = False) -> dict[str, str]:
+                 co_vong: bool = False, co_so_an_ban: bool = True, ten_the: dict | None = None, co_ly_do: bool = False,
+                 co_hinh: bool = False) -> dict[str, str]:
     """Các trang chỉ mục + trang đầu. Mọi thứ tất định theo dữ liệu (không in giờ chạy) để chạy lại không đổi tệp.
     `de_tai` (lớp nghiên cứu đã đo) hiện số đề tài ở bảng số liệu; `co_lop_cu` giữ liên kết tới chỉ mục đề tài khi lượt này
     không đo được lớp đó nhưng lần trước đã có. `doc_lai` (hàng của `hang_doc_lai`; None ⇒ không sinh trang «Nguồn cần đọc lại» và «Viết
@@ -2371,6 +2373,8 @@ def dung_chi_muc(cac_chu_de: list[ChuDe], khong: list[dict], hub: dict, dem_rut:
                   "- **Có một người bệnh với vấn đề X** → %s bấm tên bệnh ở phần «%s» ngay dưới → đọc «Hôm nay ở phòng khám», rồi thẻ của "
                   "khuyến cáo định dùng." % ("cần nhanh: bấm «thẻ» cạnh tên bệnh (cờ đỏ, nên làm, không nên trong một màn hình); cần kỹ:" if ten_the else "",
                                               VD.TIEU_DE_TRA_NHANH)]
+                 + (["- **Cần chụp gì, đọc phim hay vừa nhận phiếu trả** → [[%s]]: X-quang, siêu âm, cắt lớp vi tính, cộng hưởng từ theo triệu chứng và "
+                     "theo bệnh, kèm ảnh thật." % HA.TEN_TRANG] if co_hinh else [])
                  + (["- **Muốn ghi lại một ca, một câu hỏi hoặc một điều cần nhớ** → [[00 Cách dùng mẫu]]."] if TI is not None else [])
                  + (["- **Khuyến cáo nào dựa trên nguồn đã cũ hoặc cần đọc lại** → [[%s]]%s." % (
                      NG.TEN_TRANG, (" (%d khuyến cáo có nguồn đã ra bản mới)" % n_moi) if n_moi else "")] if co_doc_lai else [])
@@ -2640,11 +2644,12 @@ def khoa_sang_slug(cac_chu_de: list, pb: dict) -> dict:
     return ra
 
 
-def tep_chuyen_khoa(cay: dict, phieu: dict | None, kt: dict, k2s: dict, de_tai: dict | None = None) -> dict[str, str]:
+def tep_chuyen_khoa(cay: dict, phieu: dict | None, kt: dict, k2s: dict, de_tai: dict | None = None, hinh: dict | None = None) -> dict[str, str]:
     """Trang tổng «Bản đồ chuyên khoa EndNote» + một trang mỗi chuyên khoa (thư mục con của «01 Chỉ mục»). `de_tai` = {mã: tên
     ghi chú đề tài} để nối nhóm EndNote mang mã đề tài về trang đề tài."""
     ra = {}
-    for rel, (loai, ten_ck, than) in CK.cac_trang(cay, phieu, kt["chu_de"], kt["kts"], k2s, KT, de_tai=de_tai, da_xet=CK.doc_da_xet()).items():
+    for rel, (loai, ten_ck, than) in CK.cac_trang(cay, phieu, kt["chu_de"], kt["kts"], k2s, KT, de_tai=de_tai, da_xet=CK.doc_da_xet(),
+                                                      hinh=hinh).items():
         truong = {"ebm_sinh_tu_dong": True, "ebm_khuon": PHIEN_BAN_KHUON, "loai": loai}
         if ten_ck:
             truong["chuyen_khoa"] = ten_ck
@@ -3222,6 +3227,28 @@ def tep_the_kham(van_de: list, ten: dict, ten_the: dict, bd=None) -> dict[str, s
     return ra
 
 
+def gan_nhan_hinh(van_de: list, khai: dict | None) -> list:
+    """Bản sao các `VanDe` mang tên đặt sẵn của bảng hình ảnh (`nhan`, kèm tên mở nhanh) và lý do «không cần hình ảnh» — chạy TRƯỚC khi đặt tên trang.
+    `khai` = {"bang": `HA.doc_bang`, "khong_can": `HA.doc_khong_can`}."""
+    bang, khong = (khai or {}).get("bang") or {}, (khai or {}).get("khong_can") or {}
+    ra = []
+    for v in van_de:
+        k = HA.goc_slug(v.slug)
+        b = bang.get(k)
+        ra.append(dataclasses.replace(v, nhan=b["ten"], ten_goi=tuple(dict.fromkeys((*v.ten_goi, *b["ten_khac"])))) if b else
+                  dataclasses.replace(v, hinh_khong=khong[k]) if k in khong else v)
+    return ra
+
+
+def tep_hinh_anh(van_de: list, ten: dict, khai: dict | None) -> dict[str, str]:
+    """Trang chung «00 Chẩn đoán hình ảnh» ở đầu thư mục ảnh; không có bảng hình ảnh nào ⇒ không sinh trang."""
+    if not any(HA.la_bang(v.slug) or v.nhan for v in van_de):
+        return {}
+    L = [khung_yaml({"ebm_sinh_tu_dong": True, "ebm_khuon": PHIEN_BAN_KHUON, "loai": "chi-muc", "aliases": ["X-quang", "siêu âm", "CT", "MRI", "hình ảnh"],
+                     "tags": ["ebm/chi-muc"]}), ""]
+    return {DUONG_HINH_ANH: "\n".join(L + HA.trang_chung(van_de, ten, (khai or {}).get("bang") or {}, (khai or {}).get("khong_can") or {}, VD)) + "\n"}
+
+
 def gan_hinh_anh(van_de: list, ten: dict, noi: dict | None) -> list:
     """Bản sao các `VanDe` có hình ảnh nối vào (`hinh`), và mục hình ảnh biết mình dùng cho vấn đề nào (`cho_van_de`). Chỗ nối gãy (bảng chưa có,
     mục đổi mã, mục không có ảnh) bỏ qua ở trang; trục «hình ảnh» của `so_do_phu_van_de.py` nêu tên chỗ gãy."""
@@ -3235,13 +3262,12 @@ def gan_hinh_anh(van_de: list, ten: dict, noi: dict | None) -> list:
 
 
 def tep_van_de(van_de: list, ten: dict, mo_hinh_ck: dict | None, co_lap_luan: bool = False, bd=None,
-               ten_the: dict | None = None, hinh_noi: dict | None = None) -> dict[str, str]:
+               ten_the: dict | None = None) -> dict[str, str]:
     """Các trang hồ sơ vấn đề ở «00 Vấn đề lâm sàng» (một trang mỗi chủ đề hiện hành). `bd`: đích liên kết của cả vault (`ban_do_lien`).
-    `hinh_noi`: {vấn đề: các mục hình ảnh} đọc từ `sync/hinh-anh-theo-van-de.json`."""
+    `van_de` đã mang hình ảnh nối vào (`gan_hinh_anh`)."""
     ten_ck = {c["ten"]: c["trang"] for c in (mo_hinh_ck or {}).get("chuyen_khoa") or [] if c.get("trang")}
     ra = {}
     van_de = VD.gan_lien_quan(van_de, ten) if hasattr(VD, "gan_lien_quan") else van_de
-    van_de = gan_hinh_anh(van_de, ten, hinh_noi)
     for v in van_de:
         L = [khung_yaml(VD.truong_yaml(v, PHIEN_BAN_KHUON)), ""]
         L.extend(VD.trang(v, ten[v.slug], ten_kt=KT.TEN_TRANG if KT is not None else "",
@@ -3385,7 +3411,7 @@ def dung_ban_sao(cac_chu_de: list[ChuDe], khong: list[dict], nguon_rut: NguonRut
                  dong_chay: tuple | None = None, xung_dot: list | None = None,
                  co_quet_xung_dot: bool = False, vong: dict | None = None, nguon=None, ten_goi: dict | None = None,
                  tep_co=frozenset(), ly_do_kham: tuple | None = None, con_so: dict | None = None,
-                 hinh_noi: dict | None = None) -> dict[str, str]:
+                 hinh_noi: dict | None = None, hinh_khai: dict | None = None) -> dict[str, str]:
     """TOÀN BỘ nội dung vault: {đường dẫn tương đối: văn bản}. Hàm thuần — cùng đầu vào cho cùng đầu ra.
     `de_tai`: lớp nghiên cứu đã đo (None = không đo được/không có); `de_tai_cu`: phần `de_tai` của manifest lần trước,
     chỉ để giữ liên kết NGƯỢC ở hồ sơ nguồn khi lượt này không đo được lớp nghiên cứu. `kho_tom_tat`: kho bản tóm tắt tiếng Việt
@@ -3408,7 +3434,8 @@ def dung_ban_sao(cac_chu_de: list[ChuDe], khong: list[dict], nguon_rut: NguonRut
     `tep_co` (23/12/2026): đường dẫn tương đối các tệp hệ ĐANG có trong vault (`tep_he_dang_co`) — trang và thẻ đó giữ nguyên tên, chỉ trang và
     thẻ mới bị tách tên khi OneDrive trên Mac nhầm nó với một tên khác.
     `con_so` (25/12/2026): sổ con số đã đọc và đối chiếu (`con_so_khuyen_cao.doc_so`); None ⇒ dòng số liệu mang nhãn trung tính «chưa đối chiếu».
-    `hinh_noi` (25/12/2026): {vấn đề: các mục hình ảnh} (`obsidian_hinh_anh.doc_noi`); None ⇒ trang vấn đề không có phần hình ảnh."""
+    `hinh_noi` (25/12/2026): {vấn đề: các mục hình ảnh} (`obsidian_hinh_anh.doc_noi`); None ⇒ trang vấn đề không có phần hình ảnh.
+    `hinh_khai` (26/12/2026): {"bang": tên và «khi nào mở» của từng bảng hình ảnh, "khong_can": lý do không cần chụp}, cùng tệp `sync/`."""
     ra: dict[str, str] = {}
     cac_chu_de = dien_pmid_tu_doi(bo_nhan_don_vi_vault(cac_chu_de, kho_tom_tat), nguon.kho if nguon is not None else None)
     nguon_rut = gop_rut_pubmed(nguon_rut, nguon)
@@ -3456,7 +3483,8 @@ def dung_ban_sao(cac_chu_de: list[ChuDe], khong: list[dict], nguon_rut: NguonRut
         ra.update(tep_khoang_trong(kt, ung_vien, ten_dt.get))
         # `chuyen_khoa` = (ảnh chụp cây, phiếu tháng); không có ảnh chụp ⇒ lớp TẮT (không sinh trang)
         if CK is not None and chuyen_khoa is not None and chuyen_khoa[0] is not None:
-            ra.update(tep_chuyen_khoa(chuyen_khoa[0], chuyen_khoa[1], kt, khoa_sang_slug(cac_chu_de, pb), de_tai=ten_dt))
+            ra.update(tep_chuyen_khoa(chuyen_khoa[0], chuyen_khoa[1], kt, khoa_sang_slug(cac_chu_de, pb), de_tai=ten_dt,
+                                      hinh=HA.noi_du_lieu({cd.slug: cd.data.get("items") or [] for cd in cac_chu_de if pb[cd.slug].hien_hanh}, hinh_noi)))
     co_ck = bool(CK is not None and kt is not None and chuyen_khoa is not None and chuyen_khoa[0] is not None)
     van_de = None
     mo_hinh_ck = None
@@ -3471,16 +3499,19 @@ def dung_ban_sao(cac_chu_de: list[ChuDe], khong: list[dict], nguon_rut: NguonRut
         vd_ds = vao_van_de(cac_chu_de, pb, nguon_rut, ten_map, kt, dc, mo_hinh_ck, nguon)
         if TI is not None and ten_goi:
             vd_ds = [dataclasses.replace(v, ten_goi=TI.ten_goi_cua(v.slug, ten_goi)) for v in vd_ds]
+        vd_ds = gan_nhan_hinh(vd_ds, hinh_khai)
         # tên trang hồ sơ phải DUY NHẤT trong cả vault (liên kết Obsidian phân giải theo tên) ⇒ dựng SAU mọi lớp khác
-        da_dung = ({Path(k).stem for k in ra} | {TEN_TRANG_DAU[:-3]} | set(TEN_CHI_MUC_CO_DINH) | set(ten_map.values())
+        da_dung = ({Path(k).stem for k in ra} | {TEN_TRANG_DAU[:-3], HA.TEN_TRANG} | set(TEN_CHI_MUC_CO_DINH) | set(ten_map.values())
                    | {cd.slug for cd in cac_chu_de}
                    | ({KN.TEN_TRANG, KN.TEN_KIEM} if KN is not None else set())
                    | (LK.ten_co_dinh(ly_do_kham[0]) if ly_do_kham else set()))
         vd_ten = VD.dat_ten(vd_ds, da_dung, ten_co_trong(tep_co, VD.THU_MUC))
+        vd_ds = gan_hinh_anh(vd_ds, vd_ten, hinh_noi)       # trước MỌI trang: trang đầu, thẻ khám, lý do khám và trang hình ảnh cùng thấy một dữ liệu
         co_kn = KN is not None and kt is not None
         bd = ban_do_lien(vd_ds, vd_ten, (cd.slug for cd in cac_chu_de), hub, ten_map)
         vd_the = ten_the_kham(vd_ds, vd_ten, ten_co_trong(tep_co, TK.THU_MUC) if TK is not None else ())
-        ra.update(tep_van_de(vd_ds, vd_ten, mo_hinh_ck, co_lap_luan=co_kn, bd=bd, ten_the=vd_the, hinh_noi=hinh_noi))
+        ra.update(tep_van_de(vd_ds, vd_ten, mo_hinh_ck, co_lap_luan=co_kn, bd=bd, ten_the=vd_the))
+        ra.update(tep_hinh_anh(vd_ds, vd_ten, hinh_khai))
         ra.update(tep_the_kham(vd_ds, vd_ten, vd_the, bd))
         if ly_do_kham:
             ra.update(LK.tep(ly_do_kham[0], vd_ds, vd_ten, vd_the, ly_do_kham[1], VD, khung_yaml, THU_MUC_CHI_MUC, PHIEN_BAN_KHUON))
@@ -3513,7 +3544,7 @@ def dung_ban_sao(cac_chu_de: list[ChuDe], khong: list[dict], nguon_rut: NguonRut
                            doc_lai=hang_doc_lai(cac_chu_de, pb, ten_map, vd_neo, nguon, nguon_rut) if van_de is not None and NG is not None else None,
                            do_duoc_nguon=nguon is not None and nguon.kho is not None,
                            co_so_an_ban=nguon is None or nguon.co_so, co_vong=vong is not None and VKT is not None, ten_the=vd_the,
-                           co_ly_do=van_de is not None and bool(ly_do_kham)))
+                           co_ly_do=van_de is not None and bool(ly_do_kham), co_hinh=DUONG_HINH_ANH in ra))
     ten_hien = ten_hien_chu_de(cac_chu_de, pb, vd_ten)
     doi_may = VD.doi_ten_truong if VD is not None else (lambda t: t)
     if co_kn:
@@ -3530,7 +3561,7 @@ def dung_ban_sao(cac_chu_de: list[ChuDe], khong: list[dict], nguon_rut: NguonRut
         # hồ sơ vấn đề + trang đầu: `[[…]]` ⇒ liên kết Markdown chuẩn (bấm được ở mọi trình xem; Obsidian phân giải đường dẫn tương đối)
         mau = TI.tep_mau(khung_yaml) if TI is not None else {}      # chỉ mượn TÊN tệp để `[[00 Cách dùng mẫu]]` đổi được; nội dung thêm sau cửa ra
         duong = VD.ban_do_duong({**ra, **mau})
-        dau = (VD.THU_MUC + "/",) + ((TK.THU_MUC + "/",) if TK is not None else ()) + (LK.tien_to(THU_MUC_CHI_MUC) if ly_do_kham else ())
+        dau = (VD.THU_MUC + "/", HA.THU_MUC + "/") + ((TK.THU_MUC + "/",) if TK is not None else ()) + (LK.tien_to(THU_MUC_CHI_MUC) if ly_do_kham else ())
         for rel in [k for k in ra if k.startswith(dau)] + [TEN_TRANG_DAU]:
             ra[rel] = VD.doi_lien_ket(gan_ten_lien_ket(ra[rel], ten_hien_md), rel, duong)
     if vong is not None and VKT is not None:
@@ -4753,6 +4784,7 @@ def _chay_chinh(a, bay_gio: dt.datetime | None = None, ham_cong=chay_cong) -> in
                                viec_cho=viec_cho, ung_vien=ung_vien, chuyen_khoa=(cay_ck, phieu_ck), dong_chay=dong_chay,
                                xung_dot=xung_dot, co_quet_xung_dot=MC is not None, vong=vong, nguon=lop_nguon,
                                tep_co=tep_he_dang_co(vault, mf), ly_do_kham=ldk, con_so=con_so, hinh_noi=HA.doc_noi(chu_hinh_anh),
+                               hinh_khai={"bang": HA.doc_bang(chu_hinh_anh), "khong_can": HA.doc_khong_can(chu_hinh_anh)},
                                ten_goi=TI.doc_ten_goi(chu_ten_goi) if TI is not None else None)
         htd = chuan_bi_hop_thu(goc)          # I2+I3: None khi cờ hòm thư Claude Duet TẮT
         if htd is not None:

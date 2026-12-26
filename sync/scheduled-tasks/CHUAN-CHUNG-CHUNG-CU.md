@@ -34,6 +34,26 @@ Trang chuyên khoa trong Obsidian lấy dòng «Tình trạng cập nhật» t�
 đo lại phiếu khi có thư mục chưa vào phiếu, khi có lượt quét mới hơn phiếu, hoặc khi phiếu quá 6 ngày. Số «chưa vào phiếu» phải bằng 0; khác 0 thì nêu
 tên từng thư mục.
 
+## 1b. Chẩn đoán hình ảnh đi cùng mọi vấn đề
+
+Bác sĩ 26/12/2026, nguyên văn: «Vấn đề chẩn đoán hình ảnh cho thực hành lâm sàng chưa thấy cập nhật động bộ vào hệ thống,Obsidian và Endnote,chưa có sự
+kết nối liền mạch với các vấn đề ,các chuyên khoa;Các tác vụ cập nhật đã bổ sung đồng bộ chưa rõ sao». Vì vậy mỗi báo cáo có một phần riêng về hình ảnh.
+Lệnh `python3 tools/doi_chieu_ba_noi.py --ghi` in khối «CHẨN ĐOÁN HÌNH ẢNH — bác sĩ mở được ở đâu»; báo cáo chép nguyên khối, không tóm lại.
+
+| Tác vụ | Làm gì với hình ảnh | Chữ phải có trong SKILL |
+|---|---|---|
+| goi-duyet-tuan-ebm | quét chủ đề giám sát của mọi bảng hình ảnh cùng cả danh sách; bài mới về hình ảnh vào thẻ như mọi bài khác; đo lối vào ở từng nơi | «## Chẩn đoán hình ảnh» |
+| cap-nhat-thang-ebm | như lượt tuần, thêm: nêu tên vấn đề chưa xét cần hay không cần chụp; đo trước và sau khi làm | «## Chẩn đoán hình ảnh» |
+| kiem-rut-bai-kho-thang | tái kiểm bài nguồn của mọi ảnh thật; nguồn bị rút thì nêu bảng và tên ảnh | «bài nguồn của ảnh» |
+
+Bốn điều phải đủ để một bảng hình ảnh được gọi là đã đồng bộ:
+1. Tên mở đầu bằng «Chẩn đoán hình ảnh — …», khai ở `sync/hinh-anh-theo-van-de.json` khoá `bang`; Obsidian, EndNote và mặt tiền dùng cùng tên đó.
+2. Obsidian: có trang «00 Chẩn đoán hình ảnh», trang vấn đề, thẻ khám, trang lý do khám và trang chuyên khoa đều dẫn tới hình ảnh của vấn đề.
+3. EndNote: nhóm mang đúng tên, nằm trong một bộ chuyên khoa, bài mang thẻ «Chẩn đoán hình ảnh».
+4. Mỗi vấn đề hoặc nối tới ảnh thật (khoá `noi`), hoặc ghi vì sao không cần (khoá `khong_can`).
+
+Lượt lịch chỉ đo và nêu tên chỗ thiếu; thêm ảnh, nối vấn đề, đổi tên nhóm EndNote là việc của phiên có người.
+
 ## 2. Chủ việc: mỗi việc một chủ, một lệnh
 
 Mọi lệnh mà từ hai tác vụ trở lên cùng được gõ phải có dòng ở đây. «Cũng gõ» là tác vụ được gõ cùng lệnh đó, viết y hệt.

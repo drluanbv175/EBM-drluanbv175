@@ -8559,6 +8559,68 @@ def bh208_obsidian_chu_hien_o_che_do_soan():
     return True, "thẻ màu dùng HTML, dấu câu sạch, mã neo ẩn mà vẫn còn trong tệp · YAML, ô lệnh, liên kết nguyên · luỹ đẳng · hai cửa ra còn nối"
 
 
+def bh213_hinh_anh_co_loi_vao_o_moi_noi():
+    """26/12 — bác sĩ: «Vấn đề chẩn đoán hình ảnh cho thực hành lâm sàng chưa thấy cập nhật động bộ vào hệ thống,Obsidian và Endnote,chưa có sự kết nối
+    liền mạch với các vấn đề ,các chuyên khoa;Các tác vụ cập nhật đã bổ sung đồng bộ chưa rõ sao». Sổ độ phủ hôm đó báo đủ 142/142 vì chỉ đo dữ liệu đã
+    nối; chín bảng mang tên như một bệnh thường, trang đầu, chuyên khoa, thẻ khám, nhóm EndNote và mặt tiền không chỗ nào nói «hình ảnh». Kiểm HÀNH VI:
+    tên khai hỏng thì kêu; phép đo nêu đúng nơi thiếu lối vào, không đo được không thành đủ; nhóm EndNote nhận thẻ riêng; ba tác vụ đều có phần này."""
+    import shutil as _sh
+    import tempfile as _t
+    ha = _nap(REPO / "tools/obsidian_hinh_anh.py", "_bh213_ha")
+    sd = _nap(REPO / "tools/so_do_phu_van_de.py", "_bh213_sd")
+    gt = _nap(REPO / "tools/gan_tag_endnote.py", "_bh213_gt")
+    ba = _nap(REPO / "tools/build_antifacts.py", "_bh213_ba")
+    kn = _nap(REPO / "tools/kiem_thong_nhat_nhip_chung_cu.py", "_bh213_kn")
+    chu = (REPO / "sync" / ha.TEN_TEP_NOI).read_text(encoding="utf-8")
+    bang = ha.doc_bang(chu)
+    thieu = {b for ds in ha.doc_noi(chu).values() for b, _ in ds} - set(bang)
+    if thieu:
+        return False, "bảng hình ảnh đang nối với vấn đề mà chưa có tên «Chẩn đoán hình ảnh — …»: %s" % ", ".join(sorted(thieu))
+    try:
+        ha.doc_bang(json.dumps({"bang": {"HinhAnh_X": {"ten": "Người lớn khám vì ho", "khi": "Ho"}}}))
+        return False, "bảng hình ảnh mang tên như một bệnh thường mà không bị báo"
+    except ValueError:
+        pass
+    k, ten = "HinhAnh_X", ha.TIEN_TO_TEN + "hô hấp"
+    tep, trang = "WebDashboard_EBM_VanDeCuThe_HinhAnh_X_20261226.html", "V/%s.md" % ten
+    mf, cay = {"tep": {"C.md": {}, trang: {}}}, {"do_duoc": True, "chuyen_khoa": [{"ten": "Hô hấp", "nhom": ["u"]}], "nhom": [{"uuid": "u", "ten": "EBM · " + ten}]}
+
+    def do(m=mf, c=cay, a=tep):
+        h = sd.hinh_anh_ba_noi({k: {"ten": ten}}, {k: tep}, m, c, a, "C.md", "V")
+        return sd.dong_hinh_anh({"hinh_anh_ba_noi": h, "van_de": [], "cua_so_ngay": 35, "tong_hop": {"dem": {"hinh_anh": dict.fromkeys(("du", "khong_ap", "thieu", "khong_do"), 0)}}})
+    mong = {"Obsidian": do(m={"tep": {trang: {}}}), "EndNote": do(c={**cay, "nhom": [{"uuid": "u", "ten": "EBM · Người lớn khám vì ho"}]}), "Mặt tiền Antifacts": do(a="cũ")}
+    for noi, dong in mong.items():
+        if [d.split(":")[0].strip() for d in dong if "✗" in d] != [noi]:
+            return False, "%s mất lối vào hình ảnh mà phép đo không nêu đúng nơi đó: %s" % (noi, dong[-3:])
+    if any("✗" in d for d in do()) or sum("⚪ không đo được" in d for d in do(m=None, c=None, a=None)[2:]) != 3 - sum("Giám sát" in d for d in do()):
+        return False, "đủ lối vào mà vẫn báo thiếu, hoặc không đo được mà đọc thành đủ hay thiếu: %s" % do(m=None, c=None, a=None)
+    if gt.tag_cua_nhom(1, "EBM · " + ten, {}, lambda q: "", "Hô hấp") != ["Hô hấp", ha.TEN_NHOM] or gt.tag_cua_nhom(1, "EBM · Hen", {}, lambda q: "", "Hô hấp") != ["Hô hấp"]:
+        return False, "nhóm EndNote của hình ảnh không nhận đủ thẻ chuyên khoa và thẻ «Chẩn đoán hình ảnh»"
+    nh = _nap(REPO / "tools/noi_hinh_anh_endnote.py", "_bh213_nh")
+    nhom = {"do_duoc": True, "nhom": [{"ten": "COPD", "rec": [6]}], "ban_ghi": {"5": ["111", "", "", False], "6": ["222", "", "", False]}}
+    thieu = nh.cap_thieu({"COPD": ((k, "ITEM-01"), (k, "ITEM-02"))}, {(k, "ITEM-01"): ("111", ""), (k, "ITEM-02"): ("222", "")}, {"EBM_VanDeCuThe_COPD": "COPD"}, nhom)
+    h = sd.hinh_anh_ba_noi({k: {"ten": ten}}, {k: tep}, mf, cay, tep, "C.md", "V", thieu)
+    if thieu["cap"] != {"COPD": [5]} or (h["endnote"]["benh"] or {}).get("luot") != 1:
+        return False, "bài hình ảnh chưa nằm trong nhóm bệnh của EndNote mà phép đo không nêu: %s" % thieu["cap"]
+    if ba.specialty_of_dashboard("WebDashboard_EBM_VanDeCuThe_HinhAnh_CoXuongKhop_NgoaiTru_20261226.html", "đau khớp") != ha.TEN_NHOM:
+        return False, "mặt tiền không xếp bảng hình ảnh vào mục «Chẩn đoán hình ảnh»"
+    with _t.TemporaryDirectory() as tam:
+        g = Path(tam)
+        _sh.copytree(REPO / "sync/scheduled-tasks", g / "sync/scheduled-tasks")
+        _sh.copy(REPO / "sync/quyen-lich-nen.json", g / "sync")
+        (g / "tools").mkdir()
+        for x in ("cap_nhat_thang_thu_muc_endnote.py", "so_do_phu_van_de.py"):
+            _sh.copy(REPO / "tools" / x, g / "tools")
+        for t in kn.TAC_VU:
+            f = g / "sync/scheduled-tasks" / t / "SKILL.md"
+            cu = f.read_text(encoding="utf-8")
+            f.write_text(cu.replace("## Chẩn đoán hình ảnh", "x").replace("bài nguồn của ảnh", "x"), encoding="utf-8")
+            if not any("hình ảnh" in x and t in x for x in kn.kiem(g)):
+                return False, "tác vụ %s bỏ phần hình ảnh mà phép kiểm vẫn xanh" % t
+            f.write_text(cu, encoding="utf-8")
+    return True, "tên bảng mở đầu «Chẩn đoán hình ảnh» · phép đo nêu đúng nơi thiếu lối vào · EndNote có thẻ riêng · mặt tiền có mục riêng · ba tác vụ đều có phần hình ảnh"
+
+
 def bh212_tinh_nang_moi_phai_duoc_day():
     """26/12 — bác sĩ: «Các skill đã được xây dựng đồng bộ một cách tự động với hệ thống chưa», «Giải quyết cho trọn vẹn và tự động cho tôi». Đo hôm đó: 17
     trong 278 công cụ không tài liệu nào dạy và không gì gọi; BH39, BH41 kiểm theo danh sách viết tay nên thứ mới không tự vào diện kiểm. Kiểm HÀNH VI:
@@ -14239,6 +14301,8 @@ BAI_HOC = [
     ("BH199", "23/12", "Ba tác vụ chứng cứ (tuần, tháng, rút bài) theo MỘT chuẩn và phủ HẾT: tuần có bước ba nơi như tháng, lượt quét để lại bản tuần trước khi con trỏ tiến, chủ đề chưa quét đi đầu kể cả khi không có thư mục EndNote, sổ từng vấn đề không đọc ⚪ thành đủ", bh199_nhip_chung_cu_thong_nhat_va_phu_het),
     ("BH211", "26/12", "Trang chuyên khoa Obsidian đọc liền mạch: vấn đề liên quan và câu hỏi đều bấm được, mỗi câu có đề xuất; bài mới và văn bản cũ gọi đích "
      "danh kèm kết luận, không in mã máy hay chỉ số đếm; bài chưa xét không được tính là đã xét", bh211_trang_van_de_doc_lien_mach_khong_ma_may),
+    ("BH213", "26/12", "Chẩn đoán hình ảnh có lối vào ở mọi nơi bác sĩ mở: trang đầu, chuyên khoa, thẻ khám, lý do khám, nhóm và thẻ EndNote, mặt tiền; sổ độ phủ đo "
+     "lối vào chứ không chỉ đo dữ liệu đã nối; tác vụ tuần, tháng, rút bài đều có phần hình ảnh", bh213_hinh_anh_co_loi_vao_o_moi_noi),
     ("BH212", "26/12", "Tính năng mới phải được dạy: chốt tự liệt kê từ mã công cụ, script của skill, cờ lệnh, trường dữ liệu và tiêu chí cổng mà không agent, "
      "luật hay skill nào nhắc (17 công cụ mồ côi ngày 26/12), không có danh sách viết tay để quên", bh212_tinh_nang_moi_phai_duoc_day),
     ("BH207", "25/12", "Con số của khuyến cáo phải có nguyên văn trong bài gốc mới được gọi là lợi ích, nguy cơ không gọi là lợi ích, không có số thì nêu cơ sở áp dụng "

@@ -68,6 +68,10 @@ lượt quét đạt» sau bước 1 thì nêu tên từng chủ đề; dòng «
 lỗi. Lượt lịch KHÔNG GHI EndNote (BH173): vấn đề thiếu nguồn trong EndNote thành một dòng việc cho phiên có người, lệnh nằm sẵn trong
 sổ. ⚪ giữ nguyên là ⚪, KHÔNG đếm là thiếu và KHÔNG đọc thành đã đồng bộ.
 
+PHẦN C2 — CHẨN ĐOÁN HÌNH ẢNH (bác sĩ 26/12/2026; chuẩn chung mục 1b). Không có lệnh riêng: lấy khối «CHẨN ĐOÁN HÌNH ẢNH — bác sĩ mở được ở đâu»
+mà lệnh đối chiếu ở phần C vừa in. Gói tuần có mục «## Chẩn đoán hình ảnh» chép nguyên khối đó, rồi thêm một dòng: tuần này có bao nhiêu thẻ từ chủ đề
+giám sát hình ảnh, 0 thì ghi «0 thẻ, không có nghĩa là không có chứng cứ mới». Dòng ✗ giữ nguyên lệnh kèm theo làm việc cho phiên có người.
+
 PHẦN D — LƯỢT THỬ ĐIỀU PHỐI CHỨNG CỨ (bác sĩ 24/12/2026, nguyên văn: «Duyệt đợt 1 và 2»). CHỈ hai kỳ 2026-W53 (thứ Hai 28/12/2026) và
 2027-W01 (thứ Hai 04/01/2027). Kỳ khác ⇒ bỏ qua cả phần này, không ghi gì; công cụ cũng tự từ chối. Chạy SAU bước 6, khi gói tuần đã xuất và
 qua phép kiểm mẫu thẻ, TRƯỚC `python3 tools/dung_hom_thu.py`. Phần này chỉ ra báo cáo: không đổi quyết định, mức chứng cứ, dashboard hay sổ nào.

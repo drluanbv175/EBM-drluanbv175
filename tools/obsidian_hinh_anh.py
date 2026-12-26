@@ -24,6 +24,12 @@ TEN_TEP_NOI = "hinh-anh-theo-van-de.json"                    # sync/ — vấn �
 TIEU_DE_VAN_DE = "Hình ảnh của vấn đề này"
 NHAN_DUNG_CHO = "Vấn đề lâm sàng dùng hình ảnh này"
 TIEU_DE_LOP = "Hình ảnh và dấu hiệu"
+# Lối vào chung (26/12/2026, bác sĩ: «chưa có sự kết nối liền mạch với các vấn đề, các chuyên khoa»). Đo hôm đó: 133 trang vấn đề có ảnh thật mà
+# trang đầu, trang chuyên khoa, thẻ khám và trang lý do khám đều không có đường tới, còn chín bảng hình ảnh mang tên như một bệnh thường.
+TEN_NHOM = "Chẩn đoán hình ảnh"                               # tên nhóm ở trang đầu, tiền tố tên của mọi bảng hình ảnh
+TEN_TRANG = "00 Chẩn đoán hình ảnh"                           # trang chung, đứng đầu thư mục ảnh
+TIEN_TO_TEN = TEN_NHOM + " — "
+MA_BANG = "HinhAnh_"                                          # mã dashboard hình ảnh do hệ đặt
 BE_NGANG, BE_NGANG_NHO = 720, 480                            # điểm ảnh hiển thị; ảnh hẹp hơn thì Obsidian giữ cỡ thật
 _DUONG = "../" + quote(THU_MUC) + "/"
 RE_ANH_TRONG_TRANG = re.compile(re.escape(_DUONG) + r"([A-Za-z0-9][A-Za-z0-9_-]*\.(?:jpg|jpeg|png|webp))")
@@ -99,6 +105,26 @@ def doc_khong_can(chu: str) -> dict:
     return ra
 
 
+def la_bang(slug: str) -> bool:
+    return str(slug or "").startswith(MA_BANG)
+
+
+def doc_bang(chu: str) -> dict:
+    """`{"bang": {"<bảng>": {"ten", "khi", "ten_khac"}}}` ⇒ cùng bảng đó, giữ thứ tự khai. Tên thiếu tiền tố «Chẩn đoán hình ảnh — », trùng nhau, hoặc
+    thiếu câu «khi nào mở» là khai hỏng ⇒ ném lỗi: tên chung chung làm bác sĩ không nhận ra đó là phần hình ảnh."""
+    if not str(chu or "").strip():
+        return {}
+    ra, da = {}, set()
+    for k, v in (json.loads(chu).get("bang") or {}).items():
+        ten = re.sub(r"\s+", " ", str((v or {}).get("ten") or "")).strip()
+        khi = str((v or {}).get("khi") or "").strip()
+        if not re.fullmatch(r"[A-Za-z0-9_]+", str(k)) or not ten.startswith(TIEN_TO_TEN) or len(ten) <= len(TIEN_TO_TEN) or not khi or ten in da:
+            raise ValueError("bảng hình ảnh «%s» khai hỏng: cần `ten` riêng, bắt đầu bằng «%s», và `khi`" % (k, TIEN_TO_TEN))
+        da.add(ten)
+        ra[goc_slug(k)] = {"ten": ten, "khi": khi, "ten_khac": tuple(str(x) for x in (v.get("ten_khac") or ()) if str(x).strip())}
+    return ra
+
+
 def noi_van_de(van_de: list, noi: dict) -> tuple[dict, dict, list]:
     """(vấn đề → các mục hình ảnh, mục hình ảnh → các vấn đề, chỗ nối gãy). Vấn đề và bảng tính theo bản HIỆN HÀNH của lượt này; mục chưa có ảnh
     hay dấu hiệu thì tính là gãy (bảng hình ảnh lên bản mới, mục đổi mã)."""
@@ -117,6 +143,74 @@ def noi_van_de(van_de: list, noi: dict) -> tuple[dict, dict, list]:
             xuoi.setdefault(v.slug, []).append((b.slug, m))
             nguoc.setdefault((b.slug, ma), []).append(v.slug)
     return xuoi, nguoc, gay
+
+
+def noi_du_lieu(muc_cua: dict, noi: dict) -> dict:
+    """{slug vấn đề: ((slug bảng, mã mục, tiêu đề), …)} cho trang chuyên khoa. `muc_cua` = {slug bản hiện hành: `items` thô}. Cùng luật «có ảnh mới
+    tính» với `noi_van_de`."""
+    theo = {goc_slug(s): s for s in muc_cua}
+    ra: dict = {}
+    for vd, ds in sorted((noi or {}).items()):
+        for bang, ma in ds:
+            it = next((x for x in muc_cua.get(theo.get(bang), ()) if isinstance(x, dict) and str(x.get("id")) == ma and x.get("images")), None)
+            if it is not None and vd in theo:
+                ra.setdefault(theo[vd], []).append((theo[bang], ma, str(it.get("title") or ma)))
+    return {k: tuple(v) for k, v in ra.items()}
+
+
+# ───────────────────────────── trang chung «Chẩn đoán hình ảnh» ─────────────────────────────
+def neo_van_de(ten_trang: str, chu: str = "", bang: bool = False) -> str:
+    """Liên kết tới phần hình ảnh của một trang vấn đề."""
+    return "[[%s#%s%s|%s]]" % (ten_trang, TIEU_DE_VAN_DE, "\\" if bang else "", chu or TIEU_DE_VAN_DE)
+
+
+def _so(n: int, chu: str) -> str:
+    return "%d %s" % (n, chu)
+
+
+def trang_chung(van_de: list, ten: dict, bang: dict, khong_can: dict, vd) -> list:
+    """Thân trang «00 Chẩn đoán hình ảnh», đọc từ trên xuống theo việc ở phòng khám: đang ở bước nào → mở theo triệu chứng → theo bệnh đã biết →
+    vấn đề nào không cần chụp. `van_de`: bản hiện hành, đã qua `xuat_obsidian.gan_hinh_anh`. `vd`: mô-đun `obsidian_van_de`."""
+    theo = {goc_slug(v.slug): v for v in van_de}
+    ds_bang = [theo[k] for k in bang if k in theo] + sorted((v for v in van_de if la_bang(v.slug) and goc_slug(v.slug) not in bang), key=lambda v: v.slug)
+    co_hinh = [v for v in van_de if v.hinh and not la_bang(v.slug)]
+    so_anh = len({a["file"] for v in ds_bang for m in v.muc for a in ((m.hinh or {}).get("anh") or [])})
+    L = ["# " + TEN_NHOM, "", "**%s** · [[00 Bắt đầu|Về trang đầu]]" % vd.CUNG_CO_KIEM_CHUNG, "",
+         "X-quang, siêu âm, cắt lớp vi tính và cộng hưởng từ cho người khám ngoại trú: khi nào chụp, chọn kỹ thuật nào, dấu hiệu nào đổi cách xử trí. "
+         "Có %s trong %s, kèm %s, đã nối vào %s." % (
+             _so(sum(len(v.muc) for v in ds_bang), "tình huống và dấu hiệu"), _so(len(ds_bang), "bảng"), _so(so_anh, "ảnh thật"),
+             _so(len(co_hinh), "vấn đề lâm sàng")), ""]
+
+    def dong_bang(v) -> str:
+        b = bang.get(goc_slug(v.slug)) or {}
+        return "- %s → [[%s]]" % (b.get("khi") or vd._o(v.cau_hoi), ten[v.slug])
+    chung = [v for v in ds_bang if not v.ck_phu or goc_slug(v.slug).startswith(("HinhAnh_NguyenTac", "HinhAnh_HePhanLoai"))]
+    benh = [v for v in ds_bang if v not in chung]
+    L += ["## Đang ở bước nào", ""] + [dong_bang(v) for v in chung]
+    L += ["- Người bệnh có triệu chứng, chưa biết chụp gì → phần %s ngay dưới" % vd.lien_md("Theo triệu chứng", vd.neo("Theo triệu chứng")),
+          "- Đã biết bệnh, cần xem hình của bệnh đó → phần %s" % vd.lien_md("Theo bệnh đã biết", vd.neo("Theo bệnh đã biết")), ""]
+    L += ["## Theo triệu chứng", ""] + [dong_bang(v) for v in benh] + [""]
+    L += ["## Theo bệnh đã biết", "", "Bấm tên bệnh để tới phần hình ảnh của bệnh đó: ảnh thật, dấu hiệu, độ tin cậy và cách xử trí.", ""]
+    for ck, ds in vd.nhom_chuyen_khoa(co_hinh, ten):
+        L += ["### %s (%d)" % (ck, len(ds)), ""] + ["- %s: %d hình" % (neo_van_de(ten[v.slug], ten[v.slug]), len(v.hinh)) for v in ds] + [""]
+    L += ["## Mọi tình huống trong từng bảng", "", "Mỗi dòng là một kết luận. Bấm để mở thẻ có ảnh; thẻ ghi luôn hình đó dùng cho những bệnh nào.", ""]
+    for v in ds_bang:
+        L += ["### %s (%d)" % (ten[v.slug], len(v.muc)), "", "*%s*" % vd._o(v.cau_hoi), ""]
+        L += ["- [[%s#%s|%s]]" % (ten[v.slug], vd.tieu_de_the(m), vd.TBO.bo_thoat_o(vd._o_bang(m.tieu_de)).replace("**", "")) for m in v.muc] + [""]
+    khong: dict = {}
+    for k, ly_do in khong_can.items():
+        if k in theo:
+            khong.setdefault(ly_do, []).append(ten[theo[k].slug])
+    if khong:
+        L += ["## Vấn đề không cần hình ảnh, và vì sao", ""]
+        for ly_do, ds in sorted(khong.items(), key=lambda x: (-len(x[1]), x[0])):
+            L += ["- **%s:**" % vd._o(ly_do[:1].upper() + ly_do[1:]).rstrip(".")] + ["    - [[%s]]" % t for t in sorted(ds, key=vd.khoa_van)]
+        L += [""]
+    thieu = [v for v in van_de if not v.hinh and not la_bang(v.slug) and goc_slug(v.slug) not in khong_can]
+    if thieu:
+        L += ["## Vấn đề chưa xét phần hình ảnh", "", "Chưa có kết luận cần hay không cần chụp; không có nghĩa là không cần.", ""]
+        L += ["- [[%s]]" % ten[v.slug] for v in sorted(thieu, key=lambda v: vd.khoa_van(ten[v.slug]))] + [""]
+    return L + ["---", "*Hệ chỉ đề xuất, bác sĩ quyết định cho từng người bệnh.* [[00 Bắt đầu|Về trang đầu]]"]
 
 
 # ───────────────────────────── chép ảnh vào vault ─────────────────────────────

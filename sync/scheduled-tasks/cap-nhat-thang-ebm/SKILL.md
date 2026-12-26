@@ -200,6 +200,10 @@ CÁC BƯỚC:
    khác 0 ⇒ nêu tên từng thư mục và nói vì sao phiếu chưa đo lại được. Dòng «Con số của … khuyến cáo» chép nguyên: mục chờ đọc duyệt hay câu
    chưa đối chiếu với bài gốc là việc cho phiên có người, không gọi con số chưa đối chiếu là lợi ích. Cuối mục là
    đường dẫn `EBM-Dashboards/derivatives/SO-DO-PHU-VAN-DE.md`.
+   (h) HÌNH ẢNH (26/12/2026; chuẩn chung mục 1b): báo cáo có mục «## Chẩn đoán hình ảnh» chép nguyên khối «CHẨN ĐOÁN HÌNH ẢNH — bác sĩ mở
+   được ở đâu» mà lượt 6c in, rồi trả lời ba câu: mỗi vấn đề đã có ảnh thật, hoặc có lý do không cần chưa (vấn đề chưa xét thì nêu TÊN);
+   bác sĩ mở được hình ảnh từ trang nào của Obsidian, nhóm và thẻ nào của EndNote, mục nào của mặt tiền; chủ đề giám sát của mọi bảng
+   hình ảnh đã quét đạt trong 35 ngày chưa. Dòng ✗ giữ nguyên lệnh kèm theo, là việc cho phiên có người; ⚪ giữ nguyên là ⚪.
 RÀNG BUỘC BẤT BIẾN:
 - CHỈ THU THẬP/BẢO TRÌ + CANDIDATE: kết quả vào hàng ứng viên; không dựng/sửa dashboard, không đổi decision/gradeLevel, không tự
   áp dụng lâm sàng, không tự duyệt thẻ thay bác sĩ, không sửa `EBM-Dashboards/watchlist.json` (đề xuất chỉ nằm ở

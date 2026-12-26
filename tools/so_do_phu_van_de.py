@@ -49,6 +49,7 @@ import os
 import re
 import sys
 import tempfile
+import unicodedata
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -336,6 +337,62 @@ def du_lieu_hinh_anh(goc: Path, X, da_doc: dict) -> dict:
     return ra
 
 
+def hinh_anh_ba_noi(bang: dict | None, hien_hanh: dict, manifest: dict | None, cay: dict | None, mat_tien: str | None, duong_chung: str, thu_muc_vd: str,
+                    benh: dict | None = None) -> dict:
+    """Bác sĩ có NHÌN THẤY phần hình ảnh ở từng nơi không. Trục `hinh_anh` chỉ đo dữ liệu đã nối; đo 26/12/2026 trục đó đủ 142/142 mà bác sĩ không thấy
+    gì, vì chín bảng mang tên như một bệnh thường và trang đầu không có đường tới. `bang` = `obsidian_hinh_anh.doc_bang`; `hien_hanh` = {bảng bỏ
+    ngày: tệp}; `cay` = ảnh chụp cây EndNote; `mat_tien` = chữ của Antifacts.html; `benh` = `noi_hinh_anh_endnote.cap_thieu` (bài hình ảnh chưa vào nhóm bệnh). Đầu vào
+    None ⇒ nơi đó «không đo được», không phải «thiếu»."""
+    ra: dict = {"so_bang": len(hien_hanh), "chua_khai": None if bang is None else sorted(set(hien_hanh) - set(bang))}
+    ds = {k: v["ten"] for k, v in (bang or {}).items() if k in hien_hanh}
+    tep = (manifest or {}).get("tep")
+    co_bang = bang is not None
+    ra["obsidian"] = {"do_duoc": co_bang and isinstance(tep, dict)}
+    if ra["obsidian"]["do_duoc"]:
+        ra["obsidian"].update(trang_chung=duong_chung in tep, thieu=sorted(t for t in ds.values() if "%s/%s.md" % (thu_muc_vd, t) not in tep))
+    ra["endnote"] = {"do_duoc": co_bang and bool((cay or {}).get("do_duoc"))}
+    if ra["endnote"]["do_duoc"]:
+        uu = {u: c.get("ten") for c in cay.get("chuyen_khoa") or [] for u in c.get("nhom") or []}
+        nhom = {_nfc(n.get("ten")): uu.get(n.get("uuid")) for n in cay.get("nhom") or []}
+        ra["endnote"].update(thieu=sorted(t for t in ds.values() if "EBM · " + t not in nhom),
+                             ngoai_bo=sorted(t for t in ds.values() if "EBM · " + t in nhom and not nhom["EBM · " + t]),
+                             benh=None if benh is None else {"luot": sum(map(len, benh["cap"].values())), "nhom": sorted(benh["cap"])})
+    ra["mat_tien"] = {"do_duoc": mat_tien is not None}
+    if mat_tien is not None:
+        ra["mat_tien"].update(thieu=sorted(f for f in hien_hanh.values() if f not in mat_tien))
+    return ra
+
+
+def _nfc(s) -> str:
+    return unicodedata.normalize("NFC", str(s or "")).strip()
+
+
+def doc_hinh_anh_ba_noi(goc: Path, X, manifest: dict | None, da_doc: dict, nhom_cua: dict | None = None) -> dict:
+    HA = _nap("obsidian_hinh_anh", "obsidian_hinh_anh.py")
+    try:
+        bang = HA.doc_bang((REPO / "sync" / HA.TEN_TEP_NOI).read_text(encoding="utf-8"))
+    except (OSError, ValueError, AttributeError, TypeError):
+        bang = None
+    try:
+        cay = _nap("_cay_sdp", "cay_chuyen_khoa_endnote.py").doc_tep(goc)
+    except Exception:  # noqa: BLE001
+        cay = None
+    try:
+        mat_tien = (goc / "Antifacts.html").read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        mat_tien = None
+    hh = {HA.goc_slug(X.slug_chu_de(t)): t for t in da_doc if HA.la_bang(X.slug_chu_de(t))}
+    benh = None
+    if (cay or {}).get("do_duoc") and nhom_cua:                                      # máy chưa khai nhóm nào ⇒ không đo được, không phải «đủ»
+        try:
+            NH = _nap("_noi_ha_sdp", "noi_hinh_anh_endnote.py")
+            benh = NH.cap_thieu(HA.doc_noi((REPO / "sync" / HA.TEN_TEP_NOI).read_text(encoding="utf-8")),
+                                NH.muc_cua({t: v[1] for t, v in da_doc.items()}, X.slug_chu_de, HA), nhom_cua, cay)
+        except (OSError, ValueError, KeyError, IndexError, TypeError):
+            benh = None
+    return hinh_anh_ba_noi(bang, hh, manifest, cay, mat_tien, X.DUONG_HINH_ANH, X.VD.THU_MUC, benh)
+
+
 def con_so_khuyen_cao(goc: Path, X, da_doc: dict) -> dict:
     """Số khuyến cáo «Áp dụng» có con số, đã đối chiếu tới đâu (`con_so_khuyen_cao.do`); hỏng hay vắng sổ ⇒ {"ly_do": …}, sổ độ phủ vẫn lập."""
     try:
@@ -497,11 +554,48 @@ def lap_so(goc: Path, bay_gio: dt.datetime, anh: dict | None) -> dict | None:
             "tong_hop": tong_hop(van_de), "van_de": van_de, "khong_tinh": bo,
             "giam_sat": {"so_chu_de": len(wl), "chua_quet": None if du_lieu.get("loi") else CN.chu_de_chua_quet(wl, bc["bao_cao"])},
             "the_duyet": the_chua_vao(duyet, da_thay), "ra_dinh_ky": ra_dinh_ky(goc, CN), "con_so": con_so_khuyen_cao(goc, X, da_doc),
+            "hinh_anh_ba_noi": doc_hinh_anh_ba_noi(goc, X, manifest, da_doc, (ch or {}).get("nhom_theo_chu_de")),
             "chi_o_endnote": chi_co_o_endnote(dash_dir),
             "chi_o_obsidian": chi_co_o_obsidian(X, manifest, {Path(m["tep"]).name for m in ban.values()})}
 
 
 # ───────────────────────────── trình bày ─────────────────────────────
+TIEU_DE_HINH = "CHẨN ĐOÁN HÌNH ẢNH — bác sĩ mở được ở đâu"      # ba SKILL chứng cứ chép nguyên khối này vào báo cáo (CHUAN-CHUNG mục 1b)
+
+
+def dong_hinh_anh(so: dict) -> list[str]:
+    """Khối hình ảnh cho báo cáo tuần và tháng: có bao nhiêu, nối tới đâu, ba nơi và mặt tiền có lối vào chưa, chủ đề giám sát đã quét chưa."""
+    h = so["hinh_anh_ba_noi"]
+    d = so["tong_hop"]["dem"]["hinh_anh"]
+    bang = [v for v in so["van_de"] if "_HinhAnh_" in v["khoa"]]
+    ra = [TIEU_DE_HINH, "  Hệ thống: %d bảng hình ảnh · %d vấn đề có ảnh thật · %d vấn đề đã ghi vì sao không cần · %d còn thiếu · ⚪ không đo được %d" % (
+        h["so_bang"], d["du"] - sum(v["truc"]["hinh_anh"]["tt"] == "du" for v in bang), d["khong_ap"], d["thieu"], d["khong_do"])]
+    if h["chua_khai"] is None:
+        ra.append("  ⚪ không đọc được phần khai tên bảng (sync/hinh-anh-theo-van-de.json · bang)")
+    elif h["chua_khai"]:
+        ra.append("  ✗ bảng chưa khai tên «Chẩn đoán hình ảnh — …»: %s ⇒ khai ở sync/hinh-anh-theo-van-de.json · bang" % ", ".join(h["chua_khai"]))
+    if bang:
+        ra.append("  Giám sát: %d/%d bảng có chủ đề đang bật · %d/%d đã quét đạt trong %d ngày" % (
+            sum(v["truc"]["giam_sat"]["tt"] == "du" for v in bang), len(bang), sum(v["truc"]["quet"]["tt"] == "du" for v in bang), len(bang), so["cua_so_ngay"]))
+    ob, en, mt = h["obsidian"], h["endnote"], h["mat_tien"]
+
+    def noi(ten: str, x: dict, loi: list[str], viec: str) -> None:
+        ra.append("  %s: %s" % (ten, "⚪ không đo được" if not x["do_duoc"] else "✓ đủ lối vào" if not loi else "✗ %s ⇒ %s" % ("; ".join(loi), viec)))
+    noi("Obsidian", ob, ([] if ob.get("trang_chung") else ["chưa có trang «00 Chẩn đoán hình ảnh»"]) + (
+        ["%d bảng chưa có trang mang tên hình ảnh: %s" % (len(ob["thieu"]), ", ".join(ob["thieu"][:3]))] if ob.get("thieu") else []) if ob["do_duoc"] else [],
+        "python3 tools/xuat_obsidian.py --phong-nen")
+    noi("EndNote", en, (["%d nhóm chưa mang tên hình ảnh: %s" % (len(en["thieu"]), ", ".join(en["thieu"][:3]))] if en.get("thieu") else []) + (
+        ["%d nhóm chưa vào bộ chuyên khoa: %s" % (len(en["ngoai_bo"]), ", ".join(en["ngoai_bo"][:3]))] if en.get("ngoai_bo") else []),
+        "phiên có người đổi tên hoặc kéo nhóm trong EndNote, rồi python3 tools/cay_chuyen_khoa_endnote.py --ghi")
+    if en["do_duoc"]:
+        b = en.get("benh")
+        noi("EndNote, bài hình ảnh trong nhóm bệnh", {"do_duoc": b is not None}, ["%d lượt bài chưa nằm trong %d nhóm bệnh: %s" % (
+            b["luot"], len(b["nhom"]), ", ".join(b["nhom"][:3]))] if b and b["luot"] else [], "phiên có người chạy python3 tools/noi_hinh_anh_endnote.py --ap-dung")
+    noi("Mặt tiền Antifacts", mt, ["thiếu %d bảng bản mới nhất: %s" % (len(mt["thieu"]), ", ".join(mt["thieu"][:3]))] if mt.get("thieu") else [],
+        "python3 tools/build_antifacts.py")
+    return ra
+
+
 def dong_tom_tat(so: dict) -> list[str]:
     th = so["tong_hop"]
     ra = ["TỪNG VẤN ĐỀ — đo lúc %s" % so["do_luc"].replace("T", " "),
@@ -529,6 +623,7 @@ def dong_tom_tat(so: dict) -> list[str]:
     else:
         ra.append("Chủ đề giám sát: %d đang bật · chưa có lượt quét đạt trong %d ngày: %d%s"
                   % (so["giam_sat"]["so_chu_de"], so["cua_so_ngay"], len(cq), (" — " + ", ".join(cq[:TRAN_IN])) if cq else ""))
+    ra += dong_hinh_anh(so) if so.get("hinh_anh_ba_noi") else []
     ra += dong_ra_dinh_ky(so["ra_dinh_ky"])
     cs = so["con_so"]
     ra.append("Con số của khuyến cáo: ⚪ không đo được (%s)" % cs["ly_do"] if cs.get("ly_do") else

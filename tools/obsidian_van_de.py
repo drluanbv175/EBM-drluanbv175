@@ -119,11 +119,12 @@ def _nap_trinh_bay():
 TBO = _nap_trinh_bay()
 
 THU_MUC = "00 Vấn đề lâm sàng"
-PHIEN_BAN = 13                 # đổi khuôn trang hồ sơ ⇒ tăng số này (manifest `van_de.phien_ban`) — KHÔNG đụng PHIEN_BAN_KHUON chung
+PHIEN_BAN = 14                 # đổi khuôn trang hồ sơ ⇒ tăng số này (manifest `van_de.phien_ban`) — KHÔNG đụng PHIEN_BAN_KHUON chung
 CUNG_CO_KIEM_CHUNG = "Cần bác sĩ kiểm chứng"
 CHUA_XEP = "Chưa xếp chuyên khoa"
 BAN_TIN = "Bản tin cập nhật và công cụ"
 CANH_BAO_THUOC = "Cảnh báo an toàn thuốc"
+HINH_ANH = HA.TEN_NHOM                 # nhóm riêng ở trang đầu cho các bảng hình ảnh; chuyên khoa EndNote của bảng giữ làm phụ
 # Tiền tố MÃ dashboard (không đoán theo chữ của câu hỏi): bản tin và cảnh báo thuốc không phải «vấn đề» của một chuyên khoa. Đo
 # 22/12/2026: 12/14 trang loại này nằm lẫn giữa danh sách bệnh vì trùng nguồn với một nhóm EndNote.
 MA_BAN_TIN = ("Uptodate_", "CapNhatTuan_")
@@ -352,6 +353,8 @@ class VanDe:
     trang_dieu_tri: tuple = ()     # trang TIÊN LƯỢNG không có khung EtD ⇒ tên trang xử trí cùng nguồn có khung đó (`gan_lien_quan`)
     ten_goi: tuple = ()            # tên gọi khác của bệnh (viết tắt, tiếng Anh) cho «Mở nhanh» — chỉ trang chính của bệnh đó
     hinh: tuple = ()               # ((tên trang của bảng hình ảnh, Muc), …) hình ảnh nối vào vấn đề này
+    hinh_khong: str = ""           # lý do đã ghi vì sao vấn đề này không cần hình ảnh
+    nhan: str = ""                 # tên đặt sẵn của trang (bảng hình ảnh: «Chẩn đoán hình ảnh — hô hấp»); "" ⇒ lấy từ câu hỏi
 
 
 # ───────────────────────────── tiện ích chữ ─────────────────────────────
@@ -901,8 +904,13 @@ def la_tien_luong(slug: str) -> bool:
 
 def _ten_goc(v, so_doan: int = 1, toi_da: int = TRAN_TIEU_DE) -> str:
     """Tên trang trước khi làm an toàn/khử trùng. Trang TIÊN LƯỢNG mà câu hỏi không nói «tiên lượng» ⇒ thêm chữ đó ở đầu: tên giống
-    hệt trang điều trị thì người đọc mở nhầm (đo 22/12/2026: 1 trang)."""
+    hệt trang điều trị thì người đọc mở nhầm (đo 22/12/2026: 1 trang). Bảng HÌNH ẢNH luôn mở đầu bằng «Chẩn đoán hình ảnh» (đo 26/12/2026: tám trên
+    chín bảng mang tên như một lý do khám thường, bác sĩ không nhận ra)."""
+    if v.nhan:
+        return v.nhan
     t = tieu_de_ngan(v.cau_hoi, so_doan=so_doan, toi_da=toi_da) or v.slug
+    if HA.la_bang(v.slug):
+        return HA.TIEN_TO_TEN + t
     return "Tiên lượng — " + t if la_tien_luong(v.slug) and "tiên lượng" not in t.casefold() else t
 
 
@@ -970,7 +978,8 @@ def chon_chuyen_khoa(diem: dict | None, nhan_dang: str, slug: str = "") -> tuple
 
     `slug` (22/12/2026): bản tin tuần và cảnh báo an toàn thuốc nhận ra theo MÃ dashboard do hệ đặt (`MA_BAN_TIN`,
     `MA_CANH_BAO_THUOC`) — chúng gom nhiều bệnh nên không thuộc một chuyên khoa nào; chuyên khoa EndNote đã nối vẫn giữ làm phụ."""
-    loai = (CANH_BAO_THUOC if str(slug).startswith(MA_CANH_BAO_THUOC) else BAN_TIN if str(slug).startswith(MA_BAN_TIN) else "")
+    loai = (CANH_BAO_THUOC if str(slug).startswith(MA_CANH_BAO_THUOC) else HINH_ANH if HA.la_bang(slug)
+            else BAN_TIN if str(slug).startswith(MA_BAN_TIN) else "")
     if not diem:
         return loai or (BAN_TIN if RE_BAN_TIN.search(nhan_dang or "") else CHUA_XEP), ()
     xep = sorted(diem.items(), key=lambda kv: (-kv[1], _khoa(kv[0])))
@@ -1549,7 +1558,8 @@ def hinh_van_de(v: VanDe, lien=None) -> list[str]:
     """Mục «Hình ảnh của vấn đề này»: mỗi hình ảnh được nối vào vấn đề một khối (ảnh, dấu hiệu, liên kết tới thẻ đầy đủ ở bảng hình ảnh)."""
     if not v.hinh:
         return []
-    L = ["## " + HA.TIEU_DE_VAN_DE, "", "Mỗi hình mở được thẻ đầy đủ: bối cảnh người bệnh, tiêu chuẩn phân loại, mức chắc chắn và tài liệu.", ""]
+    L = ["## " + HA.TIEU_DE_VAN_DE, "", "Mỗi hình mở được thẻ đầy đủ: bối cảnh người bệnh, tiêu chuẩn phân loại, mức chắc chắn và tài liệu. "
+         "Khi nào nên chụp, chọn kỹ thuật nào: %s." % " · ".join("[[%s]]" % t for t in dict.fromkeys(t for t, _m in v.hinh)), ""]
     for trang_, m in v.hinh:
         L += ["### %s" % TBO.bo_thoat_o(_o_bang(m.tieu_de)).replace("**", ""), ""]
         L += HA.khoi_gon(m.hinh or {}, _chu_hinh(m, lien))
@@ -1604,9 +1614,15 @@ def trang(v: VanDe, ten_trang: str, ten_kt: str = "", ten_de_xuat: str = "", ten
     if lap_luan:
         # canvas không phải ghi chú .md nên `doi_lien_ket` không đổi được ⇒ viết thẳng liên kết Markdown tương đối
         nhanh.append(lien_md("🗺 Sơ đồ lập luận", ma_hoa_duong(posixpath.relpath(lap_luan, THU_MUC))))
+    if v.hinh or HA.la_bang(v.slug):
+        nhanh.append("[[%s|Mọi hình ảnh]]" % HA.TEN_TRANG)
     if ten_de_xuat and v.kts:
         nhanh.append("[[%s|Gợi ý nghiên cứu từ các chỗ chưa chắc]]" % ten_de_xuat)
     L += ["**Liên kết nhanh:** " + " · ".join(nhanh), ""]
+    if v.hinh:
+        L += ["**Hình ảnh:** %d tình huống có ảnh thật ở phần %s." % (len(v.hinh), lien_md(HA.TIEU_DE_VAN_DE, neo(HA.TIEU_DE_VAN_DE))), ""]
+    elif v.hinh_khong:
+        L += ["**Hình ảnh:** không cần cho quyết định ở đây, vì %s." % _o(v.hinh_khong).rstrip("."), ""]
     if v.lien_quan:
         L += ["**Vấn đề liên quan** (dùng chung nguồn chứng cứ — đọc cùng để không bỏ sót khuyến cáo ở trang bên cạnh): " + " · ".join(
             "[[%s]]%s" % (t, " (cập nhật %s, **mới hơn trang này**)" % ngay_vn(c) if _moi_hon(c, v.cap_nhat) else "")
@@ -1798,13 +1814,14 @@ def muc_luc_trang_dau() -> str:
 
 
 def nhom_chuyen_khoa(van_de: list, ten: dict) -> list:
-    """[(chuyên khoa, [vấn đề theo vần])] — cảnh báo an toàn thuốc trước, các chuyên khoa theo vần, bản tin và «chưa xếp» sau cùng."""
+    """[(chuyên khoa, [vấn đề theo vần])] — cảnh báo an toàn thuốc và chẩn đoán hình ảnh trước, các chuyên khoa theo vần, bản tin và «chưa xếp» sau
+    cùng."""
     nhom: dict = {}
     for v in van_de:
         nhom.setdefault(v.chuyen_khoa, []).append(v)
-    dac_biet = (CANH_BAO_THUOC, BAN_TIN, CHUA_XEP)
-    thu_tu = ([k for k in dac_biet[:1] if k in nhom] + sorted((k for k in nhom if k not in dac_biet), key=khoa_van)
-              + [k for k in dac_biet[1:] if k in nhom])
+    dac_biet = (CANH_BAO_THUOC, HINH_ANH, BAN_TIN, CHUA_XEP)
+    thu_tu = ([k for k in dac_biet[:2] if k in nhom] + sorted((k for k in nhom if k not in dac_biet), key=khoa_van)
+              + [k for k in dac_biet[2:] if k in nhom])
     return [(ck, sorted(nhom[ck], key=lambda v: khoa_van(ten[v.slug]))) for ck in thu_tu]
 
 
@@ -1815,10 +1832,12 @@ def phan_tra_nhanh(van_de: list, ten: dict, ten_the: dict | None = None) -> list
     ten_the = ten_the or {}
 
     def mot(v: VanDe) -> str:
-        return "[[%s]]" % ten[v.slug] + (" ([[%s|thẻ]])" % ten_the[v.slug] if v.slug in ten_the else "")
+        kem = (["[[%s|thẻ]]" % ten_the[v.slug]] if v.slug in ten_the else []) + ([HA.neo_van_de(ten[v.slug], "hình ảnh")] if v.hinh else [])
+        return "[[%s]]" % ten[v.slug] + (" (%s)" % ", ".join(kem) if kem else "")
     L = ["## " + TIEU_DE_TRA_NHANH, "",
-         "Bấm tên bệnh để mở trang đầy đủ%s. Đang ở trang khác: bấm ⌘O (Windows: Ctrl+O) rồi gõ tên bệnh, chữ viết tắt hoặc tên tiếng Anh, có dấu "
-         "hay không dấu đều được («rung nhi», «AF»)." % (", bấm «thẻ» để mở thẻ khám nhanh một màn hình" if ten_the else ""), "",
+         "Bấm tên bệnh để mở trang đầy đủ%s%s. Đang ở trang khác: bấm ⌘O (Windows: Ctrl+O) rồi gõ tên bệnh, chữ viết tắt hoặc tên tiếng Anh, có dấu "
+         "hay không dấu đều được («rung nhi», «AF»)." % (", bấm «thẻ» để mở thẻ khám nhanh một màn hình" if ten_the else "",
+                                                       ", bấm «hình ảnh» để xem phim và dấu hiệu của bệnh đó" if any(v.hinh for v in van_de) else ""), "",
          "Bản cũ của các hồ sơ đứng cuối danh sách «Mở nhanh» và không hiện khi tìm toàn vault; không tệp nào bị xoá. Mở bản cũ từ dòng «Các bản trước» ở "
          "cuối trang vấn đề. Muốn tìm cả trong bản cũ thì gỡ mục «03 Chủ đề» ở Cài đặt → Tệp và liên kết → Tệp bị loại trừ.", ""]
     nhom = nhom_chuyen_khoa(van_de, ten)
@@ -1829,6 +1848,9 @@ def phan_tra_nhanh(van_de: list, ten: dict, ten_the: dict | None = None) -> list
         con = [v for v in ds if not la_tien_luong(v.slug)]
         L += ["### " + ck + DUOI_TRA_NHANH, ""] + ["- " + mot(v) for v in con or tl]
         L += (["- *Tiên lượng*"] + ["    - " + mot(v) for v in tl] if con and tl else [])
+        ha = [v for v in van_de if ck in v.ck_phu and v.chuyen_khoa == HINH_ANH]
+        L += (["- *%s*" % HINH_ANH] + ["    - " + mot(v) for v in sorted(ha, key=lambda v: khoa_van(ten[v.slug]))] if ha else [])
+        L += ["- [[%s|Tìm hình theo triệu chứng, theo bệnh]]" % HA.TEN_TRANG] if ck == HINH_ANH else []
         L += ["- " + lien_md("Việc nên làm đầu tiên của từng vấn đề", neo(ck))] if RE_TIEU_DE_AN_TOAN.fullmatch(ck) else []
         L.append("")
     return L

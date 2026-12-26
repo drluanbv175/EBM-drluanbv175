@@ -371,6 +371,21 @@ def ghi_nhom(khoa: str, ten: str, tep: Path | None = None) -> None:
     _ghi_json(tep or CAU_HINH, ch)
 
 
+def ten_nhom_hinh_anh(khoa: str, tien_to: str = TIEN_TO_NHOM, tep: Path | None = None) -> str | None:
+    """Tên nhóm của một bảng CHẨN ĐOÁN HÌNH ẢNH chưa có nhóm: lấy ở `sync/hinh-anh-theo-van-de.json` khoá `bang`, cùng tên Obsidian đang dùng, thay
+    vì câu hỏi (26/12/2026, BH213: chín nhóm mang tên câu hỏi nên bác sĩ tìm «hình ảnh» trong EndNote không thấy). Chủ đề khác, chưa khai hoặc tệp
+    hỏng ⇒ None, tên lấy từ câu hỏi như cũ."""
+    ma = re.sub(r"^(?:EBM_)?(?:VanDeCuThe_)?", "", str(khoa))
+    if tien_to != TIEN_TO_NHOM or not ma.startswith("HinhAnh_"):
+        return None
+    tep = tep or Path(__file__).resolve().parents[1] / "sync" / "hinh-anh-theo-van-de.json"
+    try:
+        ten = json.loads(tep.read_text(encoding="utf-8"))["bang"][ma]["ten"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    return tien_to + ten if isinstance(ten, str) and ten.strip() else None
+
+
 def sap_xep_phien_ban(files: list[Path]) -> list[Path]:
     """Gom các phiên bản cùng chủ đề và đưa bản MỚI NHẤT (đuôi _YYYYMMDD lớn nhất) lên trước — tên nhóm lấy theo bản đó."""
     def ngay(f: Path) -> int:
@@ -1867,7 +1882,7 @@ def nap_nhieu(files: list[Path], *, endnote, ap_dung: bool, kho: Path | None, te
 
     Bác sĩ dặn 11/10/2026: «chủ đề nào đã có và trùng thì giữ nguyên và bổ sung phần thiếu». Câu hỏi lâm sàng đổi chữ giữa
     các phiên bản (Suy tim tổng hợp: 5 bản, 4 câu khác nhau) nên đặt tên theo câu hỏi sẽ sinh nhiều nhóm gần trùng. Vì vậy:
-    nhóm đã ghi nhớ cho chủ đề (bảng `nhom_theo_chu_de` trong cấu hình máy) thắng; chưa có thì bản MỚI NHẤT đặt tên và các bản
+    nhóm đã ghi nhớ cho chủ đề (bảng `nhom_theo_chu_de` trong cấu hình máy) thắng; bảng hình ảnh có tên khai sẵn; chưa có nữa thì bản MỚI NHẤT đặt tên và các bản
     cũ hơn đổ vào cùng nhóm (bản ghi đã có giữ nguyên, chỉ thêm bài và thêm thành viên nhóm còn thiếu). `--ten-nhom` của
     bác sĩ thắng tất cả và được ghi nhớ.
 
@@ -1886,7 +1901,7 @@ def nap_nhieu(files: list[Path], *, endnote, ap_dung: bool, kho: Path | None, te
     ds = sap_xep_phien_ban(files)  # bản MỚI NHẤT của mỗi chủ đề đứng trước
     for i, f in enumerate(ds):
         khoa = khoa_chu_de(f)
-        ten = ten_nhom or bang.get(khoa)
+        ten = ten_nhom or bang.get(khoa) or ten_nhom_hinh_anh(khoa, tien_to)
         th = tong_hop if tong_hop is not None and khoa not in da_tong_hop else None
         da_tong_hop.add(khoa)
         try:
