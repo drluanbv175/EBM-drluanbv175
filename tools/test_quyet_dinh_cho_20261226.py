@@ -336,6 +336,22 @@ def test_de_cuong_khong_con_cho_gi_thi_giu_nguyen_dong_moi_chi(tmp_path, tdx, mo
     assert Q.hoan_dong_chi_api(ds, muc, capa) == ds
 
 
+HDKH = {"nguon": "hoi_dong_khoa_hoc", "mo_ta": "4 mục phiếu Hội đồng Khoa học ⚪ (HDKH:1, HDKH:2): chưa có biên bản còn hiệu lực",
+        "lenh": "python3 tools/hoi_dong_khoa_hoc.py uoc-tinh --study x", "vai": "PI"}
+
+
+def test_moi_hop_hoi_dong_khoa_hoc_cung_doi_khi_do_la_viec_duy_nhat(tmp_path, tdx):
+    """Dòng do cảm biến governor sinh ra. Nhóm còn việc khác của bác sĩ thì giữ nguyên dòng, không che việc đó."""
+    cho = [_muc("GL-DOI", de_tai=C1A, cham_khau=["G1"])]
+    mot = tdx.giac_quan_governor_nghien_cuu(_mea(tmp_path / "a", _luot(C1A, cho_nguoi=[HDKH])), bay_gio=BAY_GIO)
+    assert len(mot) == 1 and mot[0][1] == "👤"
+    ra = Q.hoan_dong_chi_api(mot, cho)
+    assert len(ra) == 1 and ra[0][1] == "🤖" and "(Hội đồng Khoa học)" in ra[0][2] and "GL-DOI" in ra[0][2]
+    assert Q.hoan_dong_chi_api(mot, []) == mot, "không còn gì chờ thì dòng mời hiện nguyên"
+    hai = tdx.giac_quan_governor_nghien_cuu(_mea(tmp_path / "b", _luot(C1A, cho_nguoi=[HDKH, {**HDKH, "mo_ta": "việc khác"}])), bay_gio=BAY_GIO)
+    assert any("2 việc chờ người" in r[2] for r in hai) and Q.hoan_dong_chi_api(hai, cho) == hai
+
+
 def test_dong_cua_may_noi_ve_binh_duyet_khong_bi_gop(tmp_path, tdx, monkeypatch):
     ds = [(uu, "🤖", dong, lenh) for uu, _, dong, lenh in _dong_moi_chi(tmp_path, tdx, monkeypatch)]
     assert Q.hoan_dong_chi_api(ds, [_muc(de_tai=C1A, cham_khau=["G1"])]) == ds

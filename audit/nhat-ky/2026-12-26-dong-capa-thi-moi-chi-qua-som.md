@@ -13,3 +13,7 @@ thành một dòng ⏳ nêu đúng thứ còn chờ; hết chờ thì dòng mờ
 
 **Chốt giữ.** `tools/test_quyet_dinh_cho_20261226.py` mục 4: dòng thử do chính hai cảm biến sinh ra, nên đổi khuôn câu ở đó thì phép
 thử đỏ. Tám đột biến đều bị bắt.
+
+**Bổ sung 27/12/2026.** Hòm việc sinh lại bằng bản đã gộp vẫn mời họp Hội đồng Khoa học cho cùng đề tài: đó là dòng của Research
+Governor nên khuôn câu cũ không nhận ra. Nay dòng này cũng chờ, chỉ khi nó là việc duy nhất của nhóm; nhóm còn việc khác của bác sĩ
+thì giữ nguyên để không che việc đó.
