@@ -296,7 +296,7 @@ def dung_mo_hinh(cay: dict, phieu: dict | None, chu_de: list, kts: list, khoa_sa
         for g in kts_n:
             for k in g.loai:
                 dem[k] += 1
-        nhom.append({"group_id": n["group_id"], "uuid": n.get("uuid", ""), "ten": n.get("ten", ""), "rec": song,
+        nhom.append({"group_id": n["group_id"], "uuid": n.get("uuid", ""), "ten": n.get("ten", ""), "ten_doc": n.get("ten_doc", ""), "rec": song,
                      "ids": ids, "so_bai": len(song), "nam_moi": max(nam) if nam else "", "phieu": rp, "xet_xong": xet_xong,
                      "trang_thai": xet_xong or _trang_thai_phieu(rp, co_phieu=bool(pn), so_bai=len(song), ten=str(n.get("ten") or ""), loi=str(n.get("loi") or "")),
                      "lien": lien, "kts": kts_n, "dem": dem,
@@ -429,6 +429,8 @@ def _alias(s) -> str:
 
 def ten_hien(x: dict) -> str:
     """Tên vấn đề để ĐỌC: bỏ tiền tố «EBM · » do hệ đặt (tên nhóm EndNote đầy đủ vẫn ghi ở phần chi tiết)."""
+    if x.get("ten_doc"):
+        return x["ten_doc"]
     t = str(x.get("ten") or "")
     return t[len(TIEN_TO_NHOM_HE):] if t.startswith(TIEN_TO_NHOM_HE) and len(t) > len(TIEN_TO_NHOM_HE) else t
 

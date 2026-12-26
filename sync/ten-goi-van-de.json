@@ -1,5 +1,8 @@
 {
-  "_mo_ta": "Tên gọi khác (viết tắt, tiếng Anh, tên thông dụng) của từng trang vấn đề trong vault Obsidian. Khoá = mã hồ sơ bỏ ngày. Mỗi tên chỉ thuộc MỘT trang. Không ghi dạng không dấu: Obsidian tự bỏ dấu khi tìm.",
+  "_mo_ta": "Tên gọi khác (viết tắt, tiếng Anh, tên thông dụng) của từng trang vấn đề trong vault Obsidian. Khoá = mã hồ sơ bỏ ngày. Mỗi tên chỉ thuộc MỘT trang. Không ghi dạng không dấu: Obsidian tự bỏ dấu khi tìm. Khoá ten_trang: tên ngắn đặt sẵn cho trang mà câu hỏi mở đầu bằng bối cảnh («Ở phòng khám ngoại trú, …»), dùng chung cho Obsidian và Antifacts; câu hỏi đầy đủ vẫn nằm trong trang.",
+  "ten_trang": {
+    "DoChucNangHoHap_NgoaiTru": "Đo chức năng hô hấp"
+  },
   "ten_goi": {
     "AnToanNguoiBenh_SaiSotNgoaiTru": ["an toàn người bệnh", "patient safety", "sai sót chẩn đoán"],
     "BenhDMCanh_DuPhongDotQuy": ["hẹp động mạch cảnh", "carotid stenosis"],

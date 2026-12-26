@@ -40,6 +40,16 @@ def doc_ten_goi(chu: str) -> dict:
         return {}
 
 
+def doc_ten_trang(chu: str) -> dict:
+    """{mã hồ sơ bỏ ngày: tên trang đặt sẵn} (26/12/2026). Tên máy cắt từ câu hỏi mở đầu bằng «Ở phòng khám ngoại trú, …» nên trang «Đo chức năng
+    hô hấp» đứng cuối danh sách 240 trang, bác sĩ tưởng chưa có. Tệp hỏng ⇒ {} (trang lấy tên từ câu hỏi như cũ)."""
+    try:
+        d = json.loads(chu).get("ten_trang") or {}
+        return {str(k): " ".join(v.split()) for k, v in d.items() if isinstance(v, str) and v.strip()}
+    except (ValueError, AttributeError):
+        return {}
+
+
 def ten_goi_cua(slug: str, bang: dict) -> tuple:
     return tuple((bang or {}).get(RE_NGAY_CUOI.sub("", slug), ()))
 
