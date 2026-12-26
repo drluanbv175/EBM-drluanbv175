@@ -5,6 +5,7 @@ Trước đó Scopus, CORE, bản tiền in và ClinicalTrials nhận TÊN chủ
 """
 from __future__ import annotations
 
+import json
 import sys
 import urllib.parse
 from datetime import datetime, timedelta, timezone
@@ -54,6 +55,19 @@ def test_khong_co_cau_tieng_anh_thi_khong_goi_lan_nao_va_noi_ro_chua_tim(goi):
     assert "làn phụ CHƯA TÌM" in kq["error"]
     assert kq["truy_van_lan_phu"] == ""
     assert kq["lan_phu_loi"] == []   # không phải làn hỏng: chủ đề theo dõi một TỔ CHỨC, không theo bệnh
+
+
+def test_cau_tim_phu_khai_trong_tep_watchlist_toi_duoc_cac_lan(goi, tmp_path):
+    """Đi qua `load_watchlist` thật: hàm này dựng lại từng mục, khoá không chép là mất (147 chủ đề đã khai mà không dùng)."""
+    tep = tmp_path / "watchlist.json"
+    tep.write_text(json.dumps({"topics": [{
+        "topic": "Đo chức năng hô hấp", "query": "spirometry interpretation", "truy_van_du_phong": "lung function",
+        "truy_van_lan_phu": 'spirometry OR "exhaled nitric oxide"'}]}), encoding="utf-8")
+    [muc] = S.load_watchlist(tep)
+    assert muc["truy_van_du_phong"] == "lung function"
+    kq = _quet(muc)
+    assert kq["truy_van_lan_phu"] == 'spirometry OR "exhaled nitric oxide"'
+    assert goi and all("spirometry" in cau and "nitric oxide" in cau for _, cau, _, _ in goi)
 
 
 @pytest.mark.parametrize(("row", "mong"), [
