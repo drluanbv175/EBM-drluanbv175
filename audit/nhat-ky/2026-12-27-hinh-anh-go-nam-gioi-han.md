@@ -6,5 +6,7 @@ Bác sĩ: «Giới hạn khi áp dụng nên hãy loại bỏ các giới hạn 
 - **Bẫy: kho bài mở dùng để đối chiếu cũng có bài đã rút.** Tìm bài mở theo từ khoá đem về 1.238 bài, quét Retraction Watch thấy 5 bài đã rút; một bài đã lọt vào bảng mới và chỉ bị cổng chặn ở bước cuối. Phải quét rút bài ngay khi nạp kho, trước khi giao cho agent đọc.
 - **Bẫy: máy chủ PMC chỉ đưa ảnh bản nhỏ.** Bản lớn của ảnh MDPI nằm ở trang nhà xuất bản, cùng tên tệp (cạnh dài khoảng 2.000 px so với 700 px). Ảnh nhỏ không đồng nghĩa với không có bản lớn.
 - **Bẫy: câu tìm PubMed ghép nhiều từ khoá bằng AND gần như luôn ra rỗng.** Tìm hướng dẫn phải dùng tên bệnh ở tiêu đề kèm loại bài; đổi cách tìm thì phần lớn bệnh có hướng dẫn chính thức.
+- **Bẫy: ảnh đúng nguồn, đúng giấy phép mà sai bệnh.** Người thẩm định độc lập mở 78 ảnh của ba bảng, thấy 25 chỗ phải sửa, ba chỗ nặng: ảnh dị dạng động tĩnh mạch nằm ở mục dị dạng tĩnh mạch; ảnh u nền sọ nằm ở mục khối cổ; dòng dấu hiệu tả nút nhầy mà ảnh là cửa sổ phổi, không thấy nút nhầy. Mọi cổng máy đều xanh. Phải mở từng ảnh cạnh tiêu đề mục, không chỉ cạnh chú thích gốc.
+- **Bẫy: chú thích tiếng Việt tả khung hình không có trên tệp.** Chú thích gốc gộp hai hình (A–C và D–F), tệp chỉ có A–C.
 
 Cần bác sĩ kiểm chứng.
