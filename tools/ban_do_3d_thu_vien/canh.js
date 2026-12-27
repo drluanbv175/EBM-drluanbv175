@@ -98,8 +98,9 @@ const LUI=1.15,truoc=(p,le=.35)=>[p.nha[0]+le,p.nha[1]+.95+LUI];
 function*toi(p,q,le){if(p===q||p.o===q.id)return;yield*di_(p,...truoc(q,le));p.o=q.id;yield*xoay(p,Math.PI)}
 function*ve(p){if(p.o==='nha')return;p.noi='về bàn';yield*di_(p,p.nha[0]+.05,p.nha[1]);yield*xoay(p,0);while(p.ngoi<1)p.ngoi=Math.min(1,p.ngoi+(yield)*4);p.g.position.set(p.nha[0],0,p.nha[1]);p.o='nha';p.noi=''}
 function*cung(...g){g=g.map(x=>(x.next(),x));while(g.length){const t=yield;g=g.filter(x=>!x.next(t).done)}}
-function*trao(a,b,s=1){a.noiChuyen=1;yield*cho(s);a.noiChuyen=0}
-/* một cổng: giao → agent của cổng làm trọn → phản biện độc lập → chốt kiểm → bác sĩ xác thực → báo cáo */
+const gapNhau=[];/* ai đã gặp ai, để phép thử thấy cổng không gặp chủ nhiệm */
+function*trao(a,b,s=1){gapNhau.push(a.id+' > '+b.id);a.noiChuyen=1;yield*cho(s);a.noiChuyen=0}
+/* một cổng: điều phối tổng giao → agent của cổng làm trọn → phản biện độc lập → chốt kiểm → bàn giao điều phối tổng → điều phối tổng trình chủ nhiệm */
 function*chayCong(c){const tong=NG[CT.dieu_phoi_tong],dp=NG[c.dieu_phoi],v=sc(c.id),st=tt(c.id),nv=c.nhiem_vu.filter(n=>n.dieu_kien?v?.ap_dung[n.ma]===true:v?.ap_dung[n.ma]!==false),vai=[...new Set([...c.ky,...(v?.cho_nguoi||[]).flatMap(x=>String(x.vai||'').split(/[\s,/|]+/)).filter(x=>vaiTen[x])])];
 congChay=c.id;lien=new Set([tong.id,dp.id]);const ke=(t)=>{loiKe=`${c.id}. ${t}`;veKe()};
 ke(`Điều phối tổng giao cổng cho agent của ${c.id}`);tong.noi=`giao cổng ${c.id}`;theo=tong;yield*toi(tong,dp);yield*trao(tong,dp);yield*cung(ve(tong),cho(.3));
@@ -109,23 +110,25 @@ ke(c.quyet_dinh.length?`Ba phản biện độc lập xét ${c.quyet_dinh.length
 /* từng người tới, xem riêng rồi về: không ai nghe người trước nói */let veTruoc=cho(0);for(const[i,h]of pb.entries()){h.noi=`tới cổng ${c.id}`;theo=h;yield*cung(veTruoc,toi(h,dp,0));h.noi=lam[i];h.noiChuyen=1;yield*cho(1.6);h.noiChuyen=0;h.noi='';h.xong=true;veTruoc=ve(h)}
 dp.noi='sửa theo phản biện';dp.go=1;yield*cung(veTruoc,cho(1.6));dp.go=0;dp.noi='';
 const ck=NG['tham-dinh-dau-ra'];if(ck&&ck!==dp){lien.add(ck.id);ke('Chốt kiểm đầu ra lần cuối');theo=ck;ck.noi=`tới cổng ${c.id}`;yield*toi(ck,dp,0);ck.noi='kiểm liêm chính';yield*cho(1.2);ck.xong=true;yield*cung(ve(ck),cho(.3))}
+/* cổng không gặp chủ nhiệm: bàn giao điều phối tổng; điều phối tổng đo lại, xử lý rồi mới trình */
+ke(`Agent ${c.id} bàn giao, điều phối tổng đo lại và xử lý`);dp.hs.visible=true;dp.noi='bàn giao điều phối tổng';theo=dp;yield*toi(dp,tong);yield*trao(dp,tong,.8);dp.hs.visible=false;dp.xong=true;theo=tong;tong.noi='đo lại, xử lý vướng mắc';tong.go=1;yield*cung(ve(dp),cho(2));tong.go=0;tong.noi='';
 let dung=false;
-for(const x of vai){const n=NG['nguoi:'+x],cho_=v&&st!=='da_khoa'&&((v.cho_nguoi||[]).some(q=>String(q.vai).includes(x))||c.ky.includes(x));ke(c.id==='G2'?'Hồ sơ hoàn thiện để nộp Hội đồng Đạo đức, không cần ký':`Hồ sơ đã đủ, trình ${vaiTen[x]} ${n?'xác thực':'quyết định'}`);
-if(!n){dp.noi=cho_?`chờ ${vaiTen[x]}`:`trình ${vaiTen[x]}`;theo=dp;yield*cho(1.6);if(cho_)dung=true;else dp.noi='';continue}
-lien.add(n.id);dp.hs.visible=true;dp.noi=`trình → ${vaiTen[x]}`;theo=dp;yield*toi(dp,n);yield*trao(dp,n,.8);dp.hs.visible=false;
+for(const x of vai){const n=NG['nguoi:'+x],cho_=v&&st!=='da_khoa'&&((v.cho_nguoi||[]).some(q=>String(q.vai).includes(x))||c.ky.includes(x));ke(c.id==='G2'?'Hồ sơ hoàn thiện để nộp Hội đồng Đạo đức, không cần ký':`Điều phối tổng trình ${vaiTen[x]} ${n?'xác thực':'quyết định'}`);
+if(!n){tong.noi=cho_?`chờ ${vaiTen[x]}`:`trình ${vaiTen[x]}`;theo=tong;yield*cho(1.6);if(cho_)dung=true;else tong.noi='';continue}
+lien.add(n.id);tong.hs.visible=true;tong.noi=`trình → ${vaiTen[x]}`;theo=tong;yield*toi(tong,n);yield*trao(tong,n,.8);tong.hs.visible=false;
 if(cho_){n.noi=st==='cho_nguoi'?'chưa quyết':'chưa tới lượt quyết';n.treo=1;dung=true}else{n.noi=v?'đã xác nhận':'xem và xác thực';n.go=1;yield*cho(1.4);n.go=0;n.noi='';n.xong=true}}
-if(v&&st!=='da_khoa'){ke(dung&&st==='cho_nguoi'&&c.id!=='G2'?`Đề tài đang dừng thật ở đây: chờ ${vai.map(x=>vaiTen[x]).join(' hoặc ').toLowerCase()} quyết`:`Trạng thái thật: ${ttTen(c.id,st).toLowerCase()}`);yield*cung(ve(dp),cho(3));return false}
-ke('Agent của cổng báo cáo, chuyển sang cổng kế tiếp');dp.noi='báo cáo';theo=dp;yield*toi(dp,tong);yield*trao(dp,tong,.8);dp.xong=true;yield*ve(dp);return true}
+if(v&&st!=='da_khoa'){ke(dung&&st==='cho_nguoi'&&c.id!=='G2'?`Đề tài đang dừng thật ở đây: chờ ${vai.map(x=>vaiTen[x]).join(' hoặc ').toLowerCase()} quyết`:`Trạng thái thật: ${ttTen(c.id,st).toLowerCase()}`);yield*cung(ve(tong),cho(3));return false}
+ke('Điều phối tổng nhận kết quả, chuyển sang cổng kế tiếp');yield*ve(tong);return true}
 function*chayChuoi(ds){for(const c of ds){DS.forEach(p=>{p.xong=false});const ok=yield*chayCong(c);if(!ok&&S())break}theo=null}
 
 /* ── Việc THẬT đang chạy: cảnh đi theo từng sự kiện máy chủ gửi về, thay cho mô phỏng ── */
 const hangSK=[];let songAi=null,songXong=false;
 const nhanLam=(id,chu)=>{const p=NG[id];if(!p)return;p.viecThat=chu;if(!p.di)p.noi=chu;p.go=p.ngoi>.5?1:0;lien.add(id)};
-function*chaySong(chinh){const A=NG[chinh],T0=NG[CT.dieu_phoi_tong];lien=new Set([chinh]);if(A!==T0){T0.noi='giao việc của bác sĩ';theo=T0;yield*toi(T0,A);yield*trao(T0,A);yield*ve(T0)}theo=A;nhanLam(chinh,A.viecThat||'đang đọc lời giao');
+function*chaySong(chinh){const A=NG[chinh],T0=NG[CT.dieu_phoi_tong];lien=new Set([chinh]);const P=NG['nguoi:PI'];if(P){T0.noi='nhận việc của chủ nhiệm';theo=T0;yield*toi(T0,P);yield*trao(P,T0,.8);yield*ve(T0)}if(A!==T0){T0.noi='giao việc';theo=T0;yield*toi(T0,A);yield*trao(T0,A);yield*ve(T0)}theo=A;nhanLam(chinh,A.viecThat||'đang đọc lời giao');
 for(;;){const e=hangSK.shift();if(!e){if(songXong)break;yield;continue}const a=NG[e.ai]||A,b=NG[e.den];
 if(e.loai==='giao'){if(!b||a===b){nhanLam(a.id,'nhờ trợ lý: '+(e.chu||'việc phụ'));continue}a.go=0;a.noi='giao việc → '+tenA(e.den);b.xong=false;theo=a;yield*toi(a,b);yield*trao(a,b);nhanLam(b.id,b.viecThat||e.chu||'nhận việc');yield*ve(a);if(a.viecThat)nhanLam(a.id,'đợi '+tenA(e.den));theo=b}
 else if(e.loai==='xong'&&b&&a!==b){a.go=0;a.viecThat='';a.hs.visible=true;a.noi='trả kết quả → '+tenA(e.den);theo=a;yield*toi(a,b);yield*trao(a,b,.6);a.hs.visible=false;a.xong=true;yield*ve(a);nhanLam(b.id,'đọc kết quả');theo=b}}
-DS.forEach(p=>{p.go=0;p.viecThat='';if(p!==A&&!p.di)p.noi=''});yield*ve(A);A.noi='';A.xong=true;theo=null}
+DS.forEach(p=>{p.go=0;p.viecThat='';if(p!==A&&!p.di)p.noi=''});if(A===T0&&P){A.hs.visible=true;A.noi='báo cáo chủ nhiệm';theo=A;yield*toi(A,P);yield*trao(A,P,.8);A.hs.visible=false}yield*ve(A);A.noi='';A.xong=true;theo=null}
 function batDauSong(chinh){datLai();DS.forEach(p=>p.viecThat='');hangSK.length=0;songAi=chinh;songXong=false;loiKe=tenA(chinh)+' đang làm việc bác sĩ giao';veKe();phim=chaySong(chinh);tamDung=false;theoDoi=true;veNut()}
 function suKienSong(e){if(e.loai==='lam'){nhanLam(NG[e.ai]?e.ai:songAi,e.chu)}else if(e.loai!=='noi')hangSK.push(e)}
 let phim=null,congChay=null,lien=new Set(),loiKe='',theo=null,nhanh=1,tamDung=false,theoDoi=true,that={};
@@ -166,4 +169,4 @@ maVe.render(canh,may);veNhan();xinKhung()}
 let choKhung=0;const xinKhung=()=>{if(!document.hidden&&!choKhung)choKhung=requestAnimationFrame(t=>{choKhung=0;khung_(t)})};
 document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(choKhung);choKhung=0}else{truoc_=performance.now();xinKhung()}});
 /* cho phép thử tua nhanh mô phỏng; trả về vị trí và câu kể để kiểm không ai kẹt */
-globalThis.banDo3D={tua(giay){let n=0;for(;n<giay&&phim;n+=.05)if(phim.next(.05).done){phim=null;theo=null;veNut()}return{giay:+n.toFixed(1),xong:!phim,ke:loiKe,ngoai:DS.filter(p=>{const{x,z}=p.g.position;return!(Math.abs(x)<=RX&&z>=Z0&&z<=Z1)}).map(p=>p.id),chuaVe:DS.filter(p=>p.o!=='nha').map(p=>p.id)}},ve:()=>({goi:maVe.info.render.calls,tam:maVe.info.render.triangles})};
+globalThis.banDo3D={tua(giay){let n=0;for(;n<giay&&phim;n+=.05)if(phim.next(.05).done){phim=null;theo=null;veNut()}return{giay:+n.toFixed(1),xong:!phim,ke:loiKe,ngoai:DS.filter(p=>{const{x,z}=p.g.position;return!(Math.abs(x)<=RX&&z>=Z0&&z<=Z1)}).map(p=>p.id),chuaVe:DS.filter(p=>p.o!=='nha').map(p=>p.id),gap:gapNhau.splice(0)}},ve:()=>({goi:maVe.info.render.calls,tam:maVe.info.render.triangles})};

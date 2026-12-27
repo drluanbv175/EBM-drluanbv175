@@ -137,6 +137,9 @@ def _giao_co_do(tmp_path, *lan_do):
     return G.GiaoViec(tmp_path, [sys.executable, str(tmp_path / "gia.py")], lambda *_: ds.pop(0) if len(ds) > 1 else ds[0])
 
 
+PHIEU = f"{G.DIEU_KIEN_XONG}\n- không còn việc nào của agent"
+
+
 @pytest.mark.parametrize("lan_do,vong,cau", [
     (([],), 1, "không còn việc"), ((["a", "b"], ["b"], []), 3, "không còn việc"), ((["a"], ["a"]), 2, "không bớt được việc nào"),
     ((["a", "b", "c", "d", "e"], ["b", "c", "d", "e"], ["c", "d", "e"], ["d", "e"]), 4, "còn 2 việc chưa xong"),
@@ -144,7 +147,7 @@ def _giao_co_do(tmp_path, *lan_do):
 ])
 def test_tu_do_lai_va_giao_tiep_toi_khi_het_viec(tmp_path, lan_do, vong, cau):
     g = _giao_co_do(tmp_path, *lan_do)
-    ma = g.giao("dieu-phoi-g3", "mau", "làm đi")
+    ma = g.giao("dieu-phoi-tong", "mau", PHIEU, cong="G3")
     v = _doi(g, ma, 40)
     assert cau in v["ket"]["da_do_lai"] and not v["ket"]["hong"]
     assert sum("Máy đo lại" in s.get("chu", "") for s in v["su_kien"]) == vong
@@ -153,11 +156,24 @@ def test_tu_do_lai_va_giao_tiep_toi_khi_het_viec(tmp_path, lan_do, vong, cau):
         assert "vẫn còn việc" in loi and ds[ds.index("--resume") + 1] == "phien-gia"
 
 
-@pytest.mark.parametrize("agent,study,loi", [("a", "mau", "Đã xong phần đầu.\n**" + G.CAN_TRA_LOI + "** chọn A hay B?"), ("a", "", "hỏi chung"), ("a", "mau", "hong")])
-def test_cho_bac_si_hay_hong_thi_khong_tu_giao_tiep(tmp_path, agent, study, loi):
+HOI = PHIEU + "\nĐã xong phần đầu.\n**" + G.CAN_TRA_LOI + "** chọn A hay B?"
+
+
+@pytest.mark.parametrize("study,loi", [("mau", HOI), ("", PHIEU), ("mau", PHIEU + " hong"), ("mau", "Vì sao G1 dừng?")])
+def test_cho_bac_si_hay_hong_hay_chi_hoi_thi_khong_tu_giao_tiep(tmp_path, study, loi):
     g = _giao_co_do(tmp_path, ["a"])
-    v = _doi(g, g.giao(agent, study, loi))
+    v = _doi(g, g.giao("a", study, loi))
     assert "da_do_lai" not in v["ket"]
+
+
+def test_tra_loi_cau_hoi_thi_viec_cu_di_tiep_con_hoi_them_thi_khong(tmp_path):
+    g, nhan = _giao_co_do(tmp_path, []), []
+    g.con_viec = lambda *a: nhan.append(a) or []
+    ma = g.giao("a", "mau", HOI, cong="G3")
+    _doi(g, ma)
+    sau = g.giao("a", "mau", "Chọn A", ma)
+    assert "da_do_lai" in _doi(g, sau)["ket"] and nhan == [("mau", "G3")]  # vẫn đo đúng cổng được giao lúc đầu
+    assert "da_do_lai" not in _doi(g, g.giao("a", "mau", "Giải thích thêm giúp tôi", sau))["ket"] and len(nhan) == 1
 
 
 def test_dung_giua_hai_vong_thi_khong_chay_tiep(tmp_path):
@@ -168,7 +184,7 @@ def test_dung_giua_hai_vong_thi_khong_chay_tiep(tmp_path):
         assert g.dung(g.dang_chay()[0])
         return ["a"]
     g.con_viec = do
-    v = _doi(g, g.giao("a", "mau", "làm đi"))
+    v = _doi(g, g.giao("a", "mau", PHIEU))
     assert v["ket"]["hong"] and "đã dừng" in v["ket"]["van_ban"] and len(luot) == 1
 
 

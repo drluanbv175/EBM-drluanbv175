@@ -257,13 +257,13 @@ def do_song(yk: Path, study: str, so_luong: int) -> Dict[str, Any]:
                               datetime.now().astimezone().isoformat(timespec="minutes"))
 
 
-def viec_con_cua_agent(yk: Path, agent: str, study: str) -> Optional[List[str]]:
-    """Việc agent còn nợ ở khâu ĐANG MỞ, đo sống. Không phải agent giữ khâu đó ⇒ []; không đo được ⇒ None."""
+def viec_con_cua_agent(yk: Path, study: str, cong: str = "") -> Optional[List[str]]:
+    """Việc agent còn nợ ở khâu ĐANG MỞ, đo sống. Được giao một cổng mà khâu mở đã sang cổng khác ⇒ []; không đo được ⇒ None."""
     b = _chay_json(yk, ["tools/buoc_dang_mo.py", "--study", study, "--json"])
     g = (b or {}).get("khau_dang_mo")
     if not b or (g is None and b.get("khong_do")):
         return None
-    if not g or agent not in (DIEU_PHOI_TONG, f"dieu-phoi-{g.lower()}"):
+    if not g or (cong and cong != g):
         return []
     t = _chay_json(yk, ["tools/hoi_dong_cong.py", "trach-nhiem", "--study", study, "--gate", g, "--json"])
     if not t or "ket_luan" not in t:
@@ -363,10 +363,11 @@ def tao_may_chu(goc: Path, cong_mang: int = 0, so_luong: int = 4) -> ThreadingHT
     yk = goc / "medical-ebm-automation"
     cau_truc = doc_cau_truc(yk)
     agent_co = {a["id"] for a in cau_truc["agent"]} | set(VAI_CHUNG) | {c["dieu_phoi"] for c in cau_truc["cong"]} | {DIEU_PHOI_TONG}
+    cong_co = {f"G{i}" for i in range(11)}
     ma_phien = secrets.token_urlsafe(24)
     viec: Dict[str, Dict[str, Any]] = {}
     khoa = threading.Lock()
-    giao = GV.GiaoViec(goc, con_viec=lambda a, s: viec_con_cua_agent(yk, a, s))
+    giao = GV.GiaoViec(goc, con_viec=lambda s, c: viec_con_cua_agent(yk, s, c))
 
     def _do_lai(study: str, dau: str) -> None:
         do_va_luu(goc, study, so_luong, dau)
@@ -442,9 +443,11 @@ def tao_may_chu(goc: Path, cong_mang: int = 0, so_luong: int = 4) -> ThreadingHT
                 yc = json.loads(self.rfile.read(dai).decode("utf-8"))
                 study_co = {d["study"] for d in de_tai_that(yk)}
                 if self.path == "/giao":
-                    if not isinstance(yc, dict) or (yc.get("tiep") is None and yc.get("agent") not in agent_co) or yc.get("study") not in study_co | {""}:
-                        raise ValueError("Agent hoặc đề tài này không có trong hệ.")
-                    return self._tra(202, {"id": giao.giao(yc.get("agent"), yc["study"], yc.get("loi"), yc.get("tiep"))})
+                    if not isinstance(yc, dict) or yc.get("study") not in study_co | {""} or yc.get("cong", "") not in cong_co | {""}:
+                        raise ValueError("Cổng hoặc đề tài này không có trong hệ.")
+                    if yc.get("tiep") is None and yc.get("agent") != DIEU_PHOI_TONG:  # bác sĩ 27/12/2026
+                        raise ValueError("Các cổng không nhận việc trực tiếp từ chủ nhiệm. Giao cho điều phối tổng.")
+                    return self._tra(202, {"id": giao.giao(DIEU_PHOI_TONG, yc["study"], yc.get("loi"), yc.get("tiep"), yc.get("cong", ""))})
                 doi_so = lenh_cua_viec(yc, study_co, agent_co)
             except ValueError as e:
                 return self._tra(400, {"loi": str(e) if not isinstance(e, (json.JSONDecodeError, UnicodeDecodeError))

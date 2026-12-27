@@ -27,17 +27,24 @@ CAM = [
     "Bash(*api_khi_can*)", "Bash(*--goi-api*)", "Bash(*Phat Khoa*)", "Bash(*ebm-secrets*)", "Bash(*--no-verify*)",
     "Bash(*ghi_duyet_the_tuan*)", "Bash(*nguyen_tac_duyet.py*ghi-duyet*)", "Read(~/.ebm-secrets/**)",
 ]
-LOI_NEN = ("Đang cần bác sĩ trả lời mới làm tiếp được thì mở đầu dòng câu hỏi bằng «CẦN BÁC SĨ TRẢ LỜI:». "
+LOI_NEN = ("Bạn là người duy nhất nói với bác sĩ: các cổng không gặp chủ nhiệm. Agent cổng báo vướng hay hỏi thì bạn xử lý trước, "
+           "không chuyển nguyên lời lên. Đang cần bác sĩ trả lời mới làm tiếp được thì mở đầu dòng câu hỏi bằng «CẦN BÁC SĨ TRẢ LỜI:». "
            "Bạn đang được giao việc từ bản đồ 3D của hệ nghiên cứu; bạn CHÍNH LÀ agent được nêu tên, không gọi lại chính mình. "
            "Không có người ngồi trả lời giữa chừng: cần bác sĩ quyết thì dừng, viết câu hỏi rõ ràng ở cuối, bác sĩ sẽ trả lời "
            "tiếp trong cùng cuộc này. Việc bị từ chối quyền thì ghi lại, không tìm đường vòng. Báo cáo cuối bằng tiếng Việt, "
            "ngắn, nêu: đã làm gì, kết quả kiểm, còn gì chờ người. Bác sĩ chỉ thấy câu trả lời CUỐI CÙNG của bạn: nếu hook hay "
            "hệ thống nhắc thêm việc sau khi bạn đã báo cáo thì xử lý xong phải viết lại TRỌN báo cáo, không nói về hook.")
 CAN_TRA_LOI = "CẦN BÁC SĨ TRẢ LỜI:"
+DIEU_KIEN_XONG = "XONG KHI"  # đầu mục của phiếu giao đủ (phieu.js)
 TOI_VONG = 3        # số lần tự giao tiếp khi đo lại vẫn còn việc của agent
 TOI_DA = 2          # số việc chạy cùng lúc; mỗi đề tài tối đa một
 GIU_SU_KIEN = 600
 NOI_BO = {"SubagentHandback", "ToolSearch", "TodoWrite", "SendUserMessage"}  # việc nội bộ, không đáng hiện cho bác sĩ
+
+
+def dang_hoi(chu: str) -> bool:
+    """Agent dừng để hỏi bác sĩ: có một dòng mở đầu bằng CAN_TRA_LOI."""
+    return bool(re.search(rf"^\W*{CAN_TRA_LOI}", chu, re.M))
 
 
 def tep_nhat_ky(goc: Path) -> Path:
@@ -120,12 +127,12 @@ class GiaoViec:
     def __init__(self, goc: Path, lenh: Optional[List[str]] = None,
                  con_viec: Optional[Callable[[str, str], Optional[List[str]]]] = None) -> None:
         self.goc = goc
-        self.con_viec = con_viec or (lambda _a, _s: None)  # (agent, đề tài) → việc agent còn nợ; None = không đo được
+        self.con_viec = con_viec or (lambda _s, _c: None)  # (đề tài, cổng được giao) → việc agent còn nợ; None = không đo được
         self.lenh = lenh or [shutil.which("claude") or str(Path.home() / ".local" / "bin" / "claude")]
         self.viec: Dict[str, Dict[str, Any]] = {}
         self.khoa = threading.Lock()
 
-    def giao(self, agent: str, study: str, loi: str, tiep: Optional[str] = None) -> str:
+    def giao(self, agent: str, study: str, loi: str, tiep: Optional[str] = None, cong: str = "") -> str:
         """Bắt đầu một việc (hoặc nói tiếp trong việc cũ). Trả mã việc; không nhận được ⇒ ValueError kèm lý do cho bác sĩ."""
         if not isinstance(loi, str) or not 3 <= len(loi.strip()) <= 16000:
             raise ValueError("Lời giao đang trống hoặc quá dài.")
@@ -135,14 +142,16 @@ class GiaoViec:
                 raise ValueError("Đề tài này đang có một việc chạy. Đợi xong hoặc bấm Dừng rồi giao tiếp.")
             if len(chay) >= TOI_DA:
                 raise ValueError(f"Đang có {TOI_DA} việc chạy. Đợi một việc xong rồi giao tiếp.")
-            phien = None
+            # chỉ phiếu có điều kiện xong mới được máy tự giao tiếp; câu hỏi hay việc tự gõ thì trả lời xong là dừng
+            phien, tu_tiep = None, bool(study) and DIEU_KIEN_XONG in loi
             if tiep is not None:
                 cu = self.viec.get(tiep)
                 if not cu or not cu["phien"]:
                     raise ValueError("Không còn cuộc cũ để nói tiếp. Giao thành việc mới.")
-                agent, study, phien = cu["agent"], cu["study"], cu["phien"]
+                agent, study, phien, cong = cu["agent"], cu["study"], cu["phien"], cu["cong"]
+                tu_tiep = cu["tu_tiep"] and dang_hoi(cu["ket"]["van_ban"])  # trả lời câu agent hỏi thì việc cũ đi tiếp
             ma = secrets.token_hex(6)
-            v = self.viec[ma] = {"id": ma, "agent": agent, "study": study, "loi": loi.strip(), "phien": phien, "xong": False,
+            v = self.viec[ma] = {"id": ma, "agent": agent, "study": study, "loi": loi.strip(), "phien": phien, "xong": False, "cong": cong, "tu_tiep": tu_tiep,
                                  "bat_dau": time.time(), "su_kien": [], "ket": None, "dung": False, "p": None}
         try:
             v["p"] = self._mo(agent, phien)
@@ -176,18 +185,18 @@ class GiaoViec:
                 ket = self._mot_vong(v, loi)
             except Exception as e:  # noqa: BLE001 — hỏng giữa chừng phải báo hỏng, không để việc treo mãi
                 ket = {"hong": True, "van_ban": f"Agent dừng giữa chừng: {type(e).__name__}", "bi_chan": []}
-            if v["dung"] or ket["hong"] or not v["study"] or re.search(rf"^\W*{CAN_TRA_LOI}", ket["van_ban"], re.M):
+            if v["dung"] or ket["hong"] or not v["tu_tiep"] or dang_hoi(ket["van_ban"]):
                 break
             self._bao(v, {"loai": "lam", "ai": v["agent"], "chu": "Máy đo lại xem còn việc không"})
             try:
-                con = self.con_viec(v["agent"], v["study"])
+                con = self.con_viec(v["study"], v["cong"])
             except Exception:  # noqa: BLE001
                 con = None
             if con is None:
                 het = "Máy chưa đo lại được phần việc này; không hiểu là đã đạt."
                 break
             if not con:
-                het = "Máy đã đo lại: khâu đang mở không còn việc của agent này."
+                het = f"Máy đã đo lại: {v['cong'] or 'khâu đang mở'} không còn việc của agent."
                 break
             if vong == TOI_VONG or (truoc is not None and not set(truoc) - set(con)):
                 het = (f"Máy đã đo lại sau {vong + 1} vòng: còn {len(con)} việc chưa xong"

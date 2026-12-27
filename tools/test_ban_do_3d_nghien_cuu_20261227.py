@@ -114,14 +114,29 @@ def test_phieu_dieu_phoi_tong_chiu_trach_nhiem():
     assert "undefined" not in _phieu("dieuPhoiTong", ct=ct, s=None, m="de-tai", mo=None)
 
 
-@pytest.mark.parametrize("agent,buoc,tn,mong", [
-    ("dieu-phoi-g3", {"khau_dang_mo": "G3"}, {"ket_luan": "AGENT_CON_VIEC", "agent_con_viec": [{"id": "A", "label": "b"}]}, ["G3 A: b"]),
-    (B.DIEU_PHOI_TONG, {"khau_dang_mo": "G3"}, {"ket_luan": "AGENT_XONG_CHO_NGUOI", "agent_con_viec": []}, []),
-    ("dieu-phoi-g5", {"khau_dang_mo": "G3"}, None, []), ("dieu-phoi-g3", None, None, None), ("dieu-phoi-g3", {"khau_dang_mo": "G3"}, None, None),
+@pytest.mark.parametrize("cong,buoc,tn,mong", [
+    ("G3", {"khau_dang_mo": "G3"}, {"ket_luan": "AGENT_CON_VIEC", "agent_con_viec": [{"id": "A", "label": "b"}]}, ["G3 A: b"]),
+    ("", {"khau_dang_mo": "G3"}, {"ket_luan": "AGENT_XONG_CHO_NGUOI", "agent_con_viec": []}, []),
+    ("G1", {"khau_dang_mo": "G3"}, {"ket_luan": "AGENT_CON_VIEC", "agent_con_viec": [{"id": "A"}]}, []),
+    ("G3", None, None, None), ("G3", {"khau_dang_mo": "G3"}, None, None),
 ])
-def test_do_viec_con_cua_agent(monkeypatch, tmp_path, agent, buoc, tn, mong):
+def test_do_viec_con_cua_agent(monkeypatch, tmp_path, cong, buoc, tn, mong):
     monkeypatch.setattr(B, "_chay_json", lambda _yk, ds: buoc if "buoc_dang_mo" in ds[0] else tn)
-    assert B.viec_con_cua_agent(tmp_path, agent, "x") == mong
+    assert B.viec_con_cua_agent(tmp_path, "x", cong) == mong
+
+
+def test_viec_cua_cong_di_qua_dieu_phoi_tong():
+    p = _phieu("quaTong", tong="tong", m="de-tai", o="cổng G3", den="dieu-phoi-g3", phieu="XONG KHI", chiRa=False)
+    assert p.startswith("Vai: tong") and "Các cổng không gặp chủ nhiệm" in p and "Giao phiếu bên dưới cho dieu-phoi-g3" in p
+    assert "bạn xử lý trước" in p and "tự đo" in p and p.rstrip().endswith("XONG KHI")
+    assert "chỉ rà, không sửa" in _phieu("quaTong", tong="tong", m="x", o="G5", den="dieu-phoi-g5", phieu="x", chiRa=True)
+    assert "GIỚI HẠN" in _phieu("quaTong", tong="tong", m="", o="nghề Cỡ mẫu", viec="Hỏi")
+
+
+def test_trang_chi_giao_cho_dieu_phoi_tong_va_cong_khong_gap_chu_nhiem():
+    mau, canh = B.MAU.read_text(encoding="utf-8"), (B.THU_VIEN / "canh.js").read_text(encoding="utf-8")
+    assert "goi('/giao',{agent:CT.dieu_phoi_tong," in mau and mau.count("goi('/giao',") == 1
+    assert "toi(tong,n)" in canh and "toi(dp,n)" not in canh and "trao(dp,n" not in canh
 
 
 # ── Danh mục chạy ngay ──
@@ -199,6 +214,19 @@ def test_thieu_ma_phien_hay_sai_nguon_deu_bi_chan(may):
     assert _goi(may, "POST", "/viec", yc, **{"X-Ma-Phien": ma, "Origin": "https://trang-la.example"})[0] == 403
     assert _goi(may, "GET", "/", Host="trang-la.example")[0] == 403  # đổi tên miền về 127.0.0.1 cũng không lấy được mã
     assert _goi(may, "POST", "/viec", {"viec": "approve_gate"}, **{"X-Ma-Phien": ma})[0] == 400
+
+
+def test_may_chu_tu_choi_giao_thang_cho_cong(may, monkeypatch):
+    nhan = []
+    monkeypatch.setattr(may.giao, "giao", lambda *a: nhan.append(a) or "0" * 12)
+    dau = {"X-Ma-Phien": _ma(may)}
+    for ai in ("dieu-phoi-g3", "co-mau-nghien-cuu", "giam-khao-cong", None):
+        st, th = _goi(may, "POST", "/giao", {"agent": ai, "study": "de-tai-mau", "loi": "làm"}, **dau)
+        assert st == 400 and "Giao cho điều phối tổng" in json.loads(th)["loi"]
+    than = {"agent": B.DIEU_PHOI_TONG, "study": "de-tai-mau", "loi": "làm"}
+    assert _goi(may, "POST", "/giao", {**than, "cong": "G11"}, **dau)[0] == 400
+    assert _goi(may, "POST", "/giao", {**than, "cong": "G3"}, **dau)[0] == 202
+    assert nhan == [(B.DIEU_PHOI_TONG, "de-tai-mau", "làm", None, "G3")]
 
 
 def test_cau_truc_that_khop_ten_agent():
