@@ -289,6 +289,21 @@ def test_loi_giao_mang_ma_viec_ma_khong_doi_loi_bac_si(tmp_path):
     assert "--study" not in G.loi_tham_dinh("ab", "", False) and "gon" in G.loi_tham_dinh("ab", "", False)
 
 
+def test_ban_do_khac_co_luat_tham_dinh_rieng_thi_khong_bi_chen_loi_dan(tmp_path):
+    """Bản đồ hệ chứng cứ dùng chung lớp này, có sổ bảy bước riêng: chèn lời dặn của hệ nghiên cứu là giao sai việc cho agent."""
+    g = _giao_co_do(tmp_path, [])
+    v = _doi(g, g.giao("dieu-phoi-chung-cu", "", "Xem cảnh báo thuốc tuần này"))
+    assert json.loads(v["ket"]["van_ban"])[0] == "Xem cảnh báo thuốc tuần này" and "tham_dinh" not in v["ket"]
+    sp = importlib.util.spec_from_file_location("_t_ban_do_chung_cu_dung_chung", Path(__file__).resolve().parent / "ban_do_3d_chung_cu.py")
+    chung_cu = importlib.util.module_from_spec(sp)
+    sp.loader.exec_module(chung_cu)
+    may = chung_cu.tao_may_chu(tmp_path)  # máy chủ thật của bản đồ chứng cứ, chưa phục vụ ai
+    try:
+        assert may.giao.phieu is None and "tham_dinh_bay_buoc.py" in chung_cu.GV.LOI_NEN
+    finally:
+        may.server_close()
+
+
 @pytest.mark.parametrize("loi", [PHIEU, "Vì sao G1 dừng?", HOI], ids=["viec-lon", "cau-hoi", "agent-dang-hoi"])
 def test_chua_tham_dinh_thi_tra_ve_dung_mot_lan_roi_bao_bac_si(tmp_path, loi):
     g = _giao_co_phieu(tmp_path, THIEU)

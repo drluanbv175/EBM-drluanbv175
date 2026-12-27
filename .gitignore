@@ -37,6 +37,8 @@
 # Bản đồ 3D hệ nghiên cứu (27/12/2026); trang sinh ra và số đo vẫn bị bỏ qua vì mang trạng thái đề tài thật
 !/Ban Do 3D Nghien Cuu.command
 !/Ban Do 3D Nghien Cuu.bat
+!/Ban Do 3D Chung Cu.command
+!/Ban Do 3D Chung Cu.bat
 # Một nút xác thực: hệ làm xong hết mới trình một gói (27/12/2026, tools/ky_mot_lan.py)
 !/Xac Thuc Thong Qua.command
 !/Xac Thuc Thong Qua.bat

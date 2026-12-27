@@ -187,7 +187,9 @@ class GiaoViec:
                  phieu: Optional[Callable[[str, str], Optional[Dict[str, Any]]]] = None) -> None:
         self.goc = goc
         self.con_viec = con_viec or (lambda _s, _c: None)  # (đề tài, cổng được giao) → việc agent còn nợ; None = không đo được
-        self.phieu = phieu or (lambda _s, _m: None)        # (đề tài, mã việc) → phiếu thẩm định bảy bước; None = không đo được
+        # (đề tài, mã việc) → phiếu thẩm định bảy bước của hệ NGHIÊN CỨU. Bản đồ hệ chứng cứ dùng chung lớp này mà có luật và sổ bảy bước
+        # riêng: không truyền bộ đọc thì không chèn lời dặn, không đòi phiếu.
+        self.phieu = phieu
         self.lenh = lenh or [shutil.which("claude") or str(Path.home() / ".local" / "bin" / "claude")]
         self.viec: Dict[str, Dict[str, Any]] = {}
         self.khoa = threading.Lock()
@@ -260,7 +262,8 @@ class GiaoViec:
     def _theo(self, v: Dict[str, Any]) -> None:
         """Chạy tới khi hết việc của agent VÀ kết luận đã được thẩm định: xong một vòng thì MÁY đo lại, còn việc và có tiến triển thì
         giao tiếp cùng cuộc. Chỉ thiếu phiếu thẩm định thì trả về đúng một lần; vẫn thiếu thì bác sĩ thấy câu trả lời kèm cảnh báo."""
-        loi, truoc, nhac, vong, het = v["loi"] + loi_tham_dinh(v["id"], v["study"], v["day_du"]), None, False, 0, ""
+        dan = loi_tham_dinh(v["id"], v["study"], v["day_du"]) if self.phieu else ""
+        loi, truoc, nhac, vong, het = v["loi"] + dan, None, False, 0, ""
         while True:
             vong, tu, con, phieu, het = vong + 1, time.time(), [], None, ""
             try:
@@ -277,7 +280,7 @@ class GiaoViec:
                     con = None
                 het = ("Máy chưa đo lại được phần việc này; không hiểu là đã đạt." if con is None else "" if con else
                        f"Máy đã đo lại: {v['cong'] or 'khâu đang mở'} không còn việc của agent.")
-            phieu = self._doc_phieu(v, tu)
+            phieu = self._doc_phieu(v, tu) if self.phieu else None
             if con and (vong > TOI_VONG or (truoc is not None and not set(truoc) - set(con))):
                 het = (f"Máy đã đo lại sau {vong} vòng: còn {len(con)} việc chưa xong"
                        f"{'' if vong > TOI_VONG else ' và vòng vừa rồi không bớt được việc nào'}. Cần xem lại nguyên nhân:\n- " + "\n- ".join(con))
@@ -286,11 +289,10 @@ class GiaoViec:
                 truoc, bao = con, f"Còn {len(con)} việc, máy tự giao tiếp vòng {vong + 1}"
                 loi = ("Máy vừa đo lại hồ sơ, vẫn còn việc của agent. Tìm nguyên nhân gốc và làm tiếp cho xong, không lặp lại cách "
                        "vừa không được, không nới chốt. Kết luận mới thì soạn phiếu thẩm định mới:\n- " + "\n- ".join(con))
-            elif phieu["sua_duoc"] and phieu["thieu"] and not nhac:
+            elif phieu and phieu["sua_duoc"] and phieu["thieu"] and not nhac:
                 nhac, bao = True, "Kết luận chưa thẩm định đủ bảy bước, máy trả về làm tiếp"
                 loi = ("Chưa đưa câu trả lời này cho bác sĩ được, vì kết luận chưa thẩm định đủ bảy bước:\n- " + "\n- ".join(phieu["thieu"])
-                       + "\nLàm thật phần còn thiếu, ghi lại phiếu, sửa kết luận nếu thẩm định cho thấy khác, rồi viết lại TRỌN báo cáo."
-                       + loi_tham_dinh(v["id"], v["study"], v["day_du"]))
+                       + "\nLàm thật phần còn thiếu, ghi lại phiếu, sửa kết luận nếu thẩm định cho thấy khác, rồi viết lại TRỌN báo cáo." + dan)
             else:
                 break
             self._bao(v, {"loai": "noi", "ai": v["agent"], "chu": bao})
