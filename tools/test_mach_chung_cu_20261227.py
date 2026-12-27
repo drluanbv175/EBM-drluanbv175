@@ -183,3 +183,26 @@ def test_mo_san_chon_khuyen_cao_co_nguon_dung_vung(kho):
     _sua(kho, "state/canh-bao-thuoc-khuyen-cao.json", {"canh_bao": [{"ma": m, "ngay": n, "dung": [{"tep": TEP, "ma": i, "decision": "apply"}]} for m, n, i in (("c2", "2026-12-23", "ITEM-02"), ("c1", "2026-12-22", "ITEM-01"))]})
     M._NHO.clear()
     assert M.dang_nghi(kho[0], [VD])["muc"] == "ITEM-01"
+
+
+RUT = {"loai": "pmid", "gia_tri": "111", "da_rut": True, "thong_bao_ids": ["999"]}
+
+
+@pytest.mark.parametrize("bg,khai,ky,tt", [
+    ({"rut_va_thay": True}, True, False, "luu_y"), ({"rut_va_thay": True}, False, False, "chan"), ({}, True, False, "chan"),
+    ({"sua_loi_bi_rut": True}, False, True, "luu_y"), ({"sua_loi_bi_rut": True}, False, False, "chan"), ({}, False, True, "chan"),
+])
+def test_rut_bai_da_giai_khong_bao_do_gia_con_lai_van_chan(kho, bg, khai, ky, tt):
+    """Đo thật 27/12/2026: hai khuyến cáo bị tô «Bài đã bị rút» dù bác sĩ đã ký hoặc bảng đã trích bản thay."""
+    if khai:
+        kho[1]["items"][0]["replacementNoticePmid"] = "999"
+    _sua(kho, "EBM-Dashboards/.so-xac-minh-nguon.json", {"muc": {"pmid:111": {**RUT, **bg}}})
+    _sua(kho, "EBM-Dashboards/rut-bai-da-xem-xet.json", {"muc": [{"khoa": "pmid:111", "thong_bao_ids": ["999"], "da_xem_boi": "Bác sĩ A", "ngay": "2026-09-24", "ly_do": "Đã đọc thông báo rút của bản đính chính"}] if ky else []})
+    b, m = _b(kho)
+    assert b["rut_bai"]["tt"] == tt and (b["dung_bang"]["tt"] == "chan") == (tt == "chan")
+
+
+def test_chu_ky_cho_thong_bao_khac_khong_tinh(kho):
+    _sua(kho, "EBM-Dashboards/.so-xac-minh-nguon.json", {"muc": {"pmid:111": {**RUT, "sua_loi_bi_rut": True, "thong_bao_ids": ["999", "1000"]}}})
+    _sua(kho, "EBM-Dashboards/rut-bai-da-xem-xet.json", {"muc": [{"khoa": "pmid:111", "thong_bao_ids": ["999"], "da_xem_boi": "Bác sĩ A", "ngay": "2026-09-24", "ly_do": "Đã đọc thông báo rút của bản đính chính"}]})
+    assert _b(kho)[0]["rut_bai"]["tt"] == "chan"

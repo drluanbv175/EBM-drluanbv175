@@ -166,13 +166,36 @@ def _tin_cay(goc: Path, v: Dict[str, Any], it: Dict[str, Any]) -> Dict[str, Any]
                  lam="Đặt cạnh các bảng ghi nghiên cứu này khác nhau, đề xuất một cách ghi thống nhất." if khac else "Tìm con số lợi ích trong bài gốc và ghi vào bảng." if not con else "")
 
 
+def _da_ky_dinh_chinh(goc: Path, khoa: str, b: Dict[str, Any]) -> bool:
+    """Bác sĩ đã ký «bản đính chính bị rút, không phải bài chính» cho đúng tập thông báo này? Hỏi hàm của cổng; không hỏi được ⇒ chưa ký."""
+    ids = sorted({str(x).strip().lower() for x in b.get("thong_bao_ids") or [] if str(x).strip()})
+    if not (b.get("sua_loi_bi_rut") and ids):
+        return False
+    try:
+        if "cong" not in _NHO:
+            sp = importlib.util.spec_from_file_location("_cong_cho_mach", _O_DAY.parent / "sync/skills/cap-nhat-chung-cu-y-khoa/tools/verify_dashboard.py")
+            _NHO["cong"] = importlib.util.module_from_spec(sp)
+            sp.loader.exec_module(_NHO["cong"])
+        return bool(_NHO["cong"]._da_xem_xet_thong_bao_dinh_chinh(str(goc / "EBM-Dashboards" / "a.html"), {
+            "khoa": khoa, "loai": b.get("loai", ""), "gia_tri": b.get("gia_tri", ""), "tinh_trang": "retracted", "sua_loi_bi_rut": True, "thong_bao_ids": ids}))
+    except Exception:  # noqa: BLE001 — không đối chiếu được chữ ký thì giữ báo đỏ
+        return False
+
+
 def _nguon(goc: Path, it: Dict[str, Any]) -> Dict[str, Any]:
     hoi, so = "Nguồn còn đứng vững không?", _json(goc / "EBM-Dashboards" / ".so-xac-minh-nguon.json")
     ma = [f"{k}:{_chu(it.get(k))}" for k in ("pmid", "doi") if _chu(it.get(k))]
     ten = ["Mã nguồn", ", ".join(m.replace("pmid:", "PMID ").replace("doi:", "DOI ") for m in ma) or _chu(it.get("url"))]
     muc = (so or {}).get("muc") or {}
     bg = [muc[k] for m in ma for k in XM.cac_khoa_trong_so(muc, m)]
-    if any(b.get("da_rut") for b in bg):
+    rut = [(k, muc[k]) for m in ma for k in XM.cac_khoa_trong_so(muc, m) if muc[k].get("da_rut")]
+    thay = [k for k, b in rut if b.get("rut_va_thay") and (it.get("replacementNoticePmid") or it.get("replacementNoticeDoi"))]
+    ky = [k for k, b in rut if k not in thay and _da_ky_dinh_chinh(goc, k, b)]
+    if rut and len(thay) + len(ky) == len(rut):
+        if thay:
+            return _buoc("rut_bai", hoi, "Đã rút, có bản sửa thay", "luu_y", "Vì vậy chỉ dùng số liệu của bản đã sửa, như bảng đang ghi.", ten, "Tạp chí rút bản đầu rồi đăng lại bản đã sửa; bảng đang trích bản đã sửa.")
+        return _buoc("rut_bai", hoi, "Chỉ bản đính chính bị rút", "luu_y", "Vì vậy bài chính vẫn dùng được.", ten, "Bác sĩ đã đọc thông báo rút và ký: phần bị rút là bản đính chính, không phải bài này.")
+    if rut:
         return _buoc("rut_bai", hoi, "Bài đã bị rút", "chan", "Vì vậy dừng ở đây: không dùng khuyến cáo này cho tới khi có nguồn khác thay.", ten, lam="Tìm nguồn còn đứng vững để thay, hoặc đề xuất gỡ khuyến cáo.")
     if any(b.get("quan_ngai") for b in bg):
         return _buoc("rut_bai", hoi, "Tạp chí nêu quan ngại", "luu_y", "Vì vậy tạm giảm sức nặng của nguồn này và chờ kết luận của tạp chí.", ten)
