@@ -354,13 +354,29 @@ def test_g0_cho_chot_cung_vao_goi_cua_dieu_phoi_tong(tmp_path, tdx):
     assert "đang ở G0" in r[2] and "ky_mot_lan.py" in r[3]
 
 
+@pytest.mark.parametrize("cong,nguoi", [("G1", "🤖"), ("G2", "🤖"), ("G4", "🤖"), ("G8", "👤")])
+def test_chua_tham_dinh_bay_buoc_thi_la_viec_cua_dieu_phoi_tong(tmp_path, tdx, cong, nguoi):
+    """Bác sĩ 27/12/2026: điều phối tổng thẩm định bảy bước trước rồi mới trình. G8 là việc của người phản biện, không phải gói để trình."""
+    ds = tdx.giac_quan_governor_nghien_cuu(_mea(tmp_path, _luot(BTM, goi_ky=[
+        {"gate": cong, "vai": "INDEPENDENT_PEER_REVIEWER" if cong == "G8" else "PI", "ba_truc": {"ket": "DAT"}}])), bay_gio=BAY_GIO)
+    (r,) = Q.gop_moi_ky(ds, lambda ma: ma != BTM)
+    assert r[1] == nguoi and ("thẩm định bảy bước" in r[2]) is (nguoi == "🤖") and (r[3].endswith("--cho-tham-dinh")) is (nguoi == "🤖")
+    assert Q.gop_moi_ky(ds, lambda _ma: True) == Q.gop_moi_ky(ds) and Q.gop_moi_ky(ds)[0][1] == "👤"
+
+
 def test_hom_viec_noi_day_gop_ca_khi_so_quyet_dinh_hong(tmp_path, tdx):
     _goi_nop(tmp_path)
     ds = _dong_moi_ky(tmp_path, tdx)
-    assert [r[1] for r in tdx.them_quyet_dinh_cho(ds, _so(tmp_path), HOM_NAY)] == ["👤"]
-    hong = tmp_path / "hong.json"
+    tdx._GOC_MEA = tmp_path / "mea"
+    cat, hong = tmp_path / "mea" / "exports" / C1A / "tham_dinh", tmp_path / "hong.json"
+    cat.mkdir(parents=True)
+    (cat / "20261226-100000_viec_giao_ab_cd.json").write_text("{}", encoding="utf-8")
     hong.write_text("{", encoding="utf-8")
-    assert [r[1] for r in tdx.them_quyet_dinh_cho(ds, hong, HOM_NAY)] == ["👤"] and len(tdx._GIAC_QUAN_CHET) == 1
+    assert [r[1] for r in tdx.them_quyet_dinh_cho(ds, _so(tmp_path), HOM_NAY)] == ["🤖"], "phiếu của việc khác không tính là đã thẩm định gói"
+    assert [r[1] for r in tdx.them_quyet_dinh_cho(ds, hong, HOM_NAY)] == ["🤖"] and len(tdx._GIAC_QUAN_CHET) == 1
+    (cat / "20261226-100000_goi_xac_thuc_c1a_cd.json").write_text("{}", encoding="utf-8")
+    assert [r[1] for r in tdx.them_quyet_dinh_cho(ds, _so(tmp_path), HOM_NAY)] == ["👤"]
+    assert [r[1] for r in tdx.them_quyet_dinh_cho(ds, hong, HOM_NAY)] == ["👤"]
 
 
 # ───────────────────────── 4. dòng mời trả tiền đọc lại đề cương đợi khi đề cương còn sắp đổi ─────────────────────────

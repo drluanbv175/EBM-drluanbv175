@@ -42,6 +42,60 @@ def test_phep_do_hong_van_du_muoi_mot_cong_va_deu_chua_do():
     assert {c["trang_thai"] for c in kq["cong"].values()} == {"khong_do"}
 
 
+def _hai_cong(mo, *cho_nguoi):
+    return {"khau_dang_mo": mo, "cong": {f"G{i}": {"trang_thai": "cho_nguoi" if f"G{i}" in cho_nguoi else "da_khoa"} for i in range(11)}}
+
+
+@pytest.mark.parametrize("mo,cho,thieu,mong", [
+    ("G1", ("G1",), ["gói chờ thẩm định"], {"G1": "cho_tham_dinh"}),        # còn việc của điều phối tổng: không mời chủ nhiệm
+    ("G1", ("G1",), [], {"G1": "cho_nguoi"}), ("G1", ("G1",), None, {"G1": "khong_do"}),  # không đo được thì không đoán
+    ("G2", ("G2", "G4"), [], {"G2": "cho_nguoi", "G4": "cho_tham_dinh"}),   # gói chỉ lập cho khâu đang mở
+    ("G8", ("G8",), ["x"], {"G8": "cho_nguoi"}),                            # người phản biện độc lập quyết, không qua gói xác thực
+])
+def test_goi_chua_tham_dinh_thi_khong_noi_cho_nguoi_quyet(mo, cho, thieu, mong):
+    hoi = []
+    kq = B.xet_goi(_hai_cong(mo, *cho), lambda: hoi.append(1) or thieu)
+    assert {g: c["trang_thai"] for g, c in kq["cong"].items() if c["trang_thai"] != "da_khoa"} == mong
+    assert len(hoi) == (0 if mo == "G8" else 1), "đo gói tốn gần một phút: chỉ đo khi cần, và một lần"
+
+
+def test_het_viec_cua_agent_thi_do_song_xet_ca_goi(monkeypatch, tmp_path):
+    lenh = []
+
+    def chay(_yk, ds):
+        lenh.append(Path(ds[0]).name)
+        if "buoc_dang_mo" in ds[0]:
+            return {"khau_dang_mo": "G0", "cong": [{"gate": "G0", "da_khoa": False, "vi_tri": "KHAU_CAN_HOAN_THIEN"}]}
+        return {"dau": "ab", "thieu": []} if "ky_mot_lan" in ds[0] else XONG
+    monkeypatch.setattr(B, "_chay_json", chay)
+    kq = B.do_song(tmp_path, "x", 2)
+    assert kq["cong"]["G0"]["trang_thai"] == "cho_tham_dinh" and lenh.count("ky_mot_lan.py") == 1
+
+
+def test_so_do_kieu_cu_coi_nhu_chua_do(tmp_path, monkeypatch):
+    """Nghĩa của «chờ người» đã đổi ngày 27/12/2026: số đo cũ mà hiện ra thì thành báo nhầm là gói đã trình."""
+    (tmp_path / "state").mkdir()
+    so = tmp_path / "state" / B.TEN_SO_DO
+    so.write_text(json.dumps({"cu": {"cong": {}}, "moi": {"cong": {}, "ban": B.BAN_SO_DO}}), encoding="utf-8")
+    assert [*B.doc_so_do(tmp_path)] == ["moi"]
+    monkeypatch.setattr(B, "do_song", lambda *_a: {"cong": {}})
+    (tmp_path / "medical-ebm-automation" / "exports" / "cu").mkdir(parents=True)
+    B.do_va_luu(tmp_path, "cu", 1)
+    assert sorted(B.doc_so_do(tmp_path)) == ["cu", "moi"]
+    so.write_text("[1]", encoding="utf-8")
+    assert B.doc_so_do(tmp_path) == {}
+
+
+def test_moi_trang_thai_deu_co_ten_mau_va_loi_giai_thich():
+    mau, canh = B.MAU.read_text(encoding="utf-8"), (B.THU_VIEN / "canh.js").read_text(encoding="utf-8")
+    vong = (B.THU_VIEN / "vong.js").read_text(encoding="utf-8")
+    khoa = lambda van, ten: set(re.findall(r"(\w+):", re.search(rf"const {ten}={{(.*?)}};", van, re.S).group(1).split("//")[0]))  # noqa: E731
+    tt = {"da_khoa", "dat_cho_khoa", "cho_tham_dinh", "cho_nguoi", "agent_con_viec", "cho_cong_truoc", "chua_toi_luot", "khong_do", "loi_phan_cong"}
+    assert khoa(mau, "TT") == khoa(canh, "MAU_TT") == tt and tt <= khoa(mau, "CAU")
+    assert khoa(vong, "BUOC_THAT") == tt - {"khong_do"}, "không đo được thì không có bước"
+    assert all(f"--{k}:" in mau for k in tt)
+
+
 # ── Trang ──
 def test_chu_trong_ho_so_khong_dong_duoc_the_script():
     trang = B.dung_trang({"x": "</script><img onerror=1>\u2028"}, "<script>const D=/*DU_LIEU_BAN_DO*/null</script>")
@@ -77,6 +131,17 @@ def _phieu(ham, **vao):
     r = subprocess.run([node, "-e", js], capture_output=True, text=True, encoding="utf-8", timeout=60)
     assert r.returncode == 0, r.stderr
     return r.stdout
+
+
+def test_viec_lap_lien_nhau_gop_mot_dong_kem_so_lan():
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("máy không có node")
+    js = (f"const P=require({json.dumps(str(B.THU_VIEN / 'phieu.js'))});"
+          "process.stdout.write(JSON.stringify([P.gopLap(['a','b','b','b','c','b'],3),P.gopLap([],7)]))")
+    r = subprocess.run([node, "-e", js], capture_output=True, text=True, encoding="utf-8", timeout=60)
+    assert json.loads(r.stdout) == [["b (3 lần)", "c", "b"], []], r.stderr
+    assert "PHIEU.gopLap(buocSong.map(chuSK),7)" in B.MAU.read_text(encoding="utf-8"), "trang phải dùng đúng hàm này"
 
 
 CONG_MAU = {"id": "G3", "ten": "Cỡ mẫu", "dieu_phoi": "dieu-phoi-g3", "nguyen_tac": [{"ten": "Không bịa cỡ hiệu ứng", "do_duoc": False}],
@@ -125,6 +190,67 @@ def test_do_viec_con_cua_agent(monkeypatch, tmp_path, cong, buoc, tn, mong):
     assert B.viec_con_cua_agent(tmp_path, "x", cong) == mong
 
 
+XONG = {"ket_luan": "AGENT_XONG_CHO_NGUOI", "agent_con_viec": []}
+
+
+@pytest.mark.parametrize("cong,chot,goi,mong", [
+    ("", True, {"dau": "ab12", "thieu": ["chưa có phiếu"]}, ["dấu ab12"]),                       # giao cả đề tài: gói phải được thẩm định
+    ("", True, {"khong_can": "x", "cho": [["chủ nhiệm", "a"], ["agent", "soạn đề xuất"], ["hệ", "chờ G1 khoá trước"]]}, ["soạn đề xuất"]),
+    ("", True, {"khong_can": "x", "cho": []}, []), ("", True, None, None),                         # không đo được thì không nói đã xong
+    ("G1", True, {"dau": "ab12", "thieu": []}, []),                                                # giao một cổng: gói là việc sau đó
+    ("G1", False, {"khong_can": "x", "cho": [["agent", "in phiếu chốt"]]}, ["in phiếu chốt"]),     # đề tài mới: cổng chỉ xong khi có phiếu chốt
+])
+def test_het_viec_o_cong_thi_xem_goi_da_san_sang_chua(monkeypatch, tmp_path, cong, chot, goi, mong):
+    lenh = []
+
+    def chay(_yk, ds):
+        lenh.append(ds)
+        return {"khau_dang_mo": "G1"} if "buoc_dang_mo" in ds[0] else goi if "ky_mot_lan" in ds[0] else XONG
+    monkeypatch.setattr(B, "_chay_json", chay)
+    (tmp_path / "exports" / "x").mkdir(parents=True)
+    ts = {"dau_van_tay_chot": "a"} if chot else {}
+    (tmp_path / "exports" / "x" / "study_meta.json").write_text(json.dumps({"gate_params": {"G0": {"dau_van_tay_chot": "a"}, "G1": ts}}), encoding="utf-8")
+    ra = B.viec_con_cua_agent(tmp_path, "x", cong)
+    assert ra is None if mong is None else (len(ra) == len(mong) and all(m in r for m, r in zip(mong, ra)))
+    for ds in lenh:
+        assert "--ky" not in ds and ("ky_mot_lan" not in ds[0] or ds[-1] == "--cho-tham-dinh")
+
+
+def test_may_doc_phieu_tham_dinh_cua_dung_viec(monkeypatch, tmp_path):
+    lenh = []
+    monkeypatch.setattr(B, "_chay_json", lambda _yk, ds: lenh.append(ds) or {"dat": True})
+    assert B.phieu_tham_dinh(tmp_path, "x", "ab12") == {"dat": True}
+    B.phieu_tham_dinh(tmp_path, "", "ab12")
+    assert lenh == [["tools/tham_dinh_ket_luan.py", "xem", "--study", "x", "--loai", "viec_giao", "--ma", "ab12", "--json"],
+                    ["tools/tham_dinh_ket_luan.py", "xem", "--loai", "viec_giao", "--ma", "ab12", "--json"]]
+
+
+def test_phieu_giao_doi_tham_dinh_bay_buoc_va_so_phuong_an():
+    ct = {"dieu_phoi_tong": "tong", "cong": [CONG_MAU]}
+    tong = _phieu("dieuPhoiTong", ct=ct, s=None, m="de-tai", mo=None)
+    qua = _phieu("quaTong", tong="tong", m="x", o="G3", den="dieu-phoi-g3", phieu="P", chiRa=False)
+    for p in (tong, qua):
+        assert "đủ bảy bước" in p and "so các phương án theo cùng tiêu chí rồi mới đề xuất" in p and "phương án đã so" in p
+    assert "phiếu thẩm định bảy bước còn hiệu lực" in tong.split("TÌNH TRẠNG")[0], "là điều kiện xong, không chỉ là lời khuyên"
+    assert "de_xuat_g0_g1.py" in _phieu("cong", c={**CONG_MAU, "id": "G1"}, v=None, m="x", mo="G1", tong="t")
+    assert "de_xuat_g0_g1.py" not in _phieu("cong", c=CONG_MAU, v=None, m="x", mo="G3", tong="t")
+
+
+def test_trang_bao_ngay_khi_ket_luan_chua_tham_dinh():
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("máy không có node")
+    mau = B.MAU.read_text(encoding="utf-8")
+    ham = re.search(r"^const veThamDinh=.*$", mau, re.M).group(0)
+    js = ("const X=s=>String(s).replace(/</g,'&lt;');" + ham + "console.log(JSON.stringify([undefined,{dat:true,doc:['Kết luận <b>'],thieu:[]},"
+          "{dat:false,doc:[],thieu:['bước 4 <i>']}].map(veThamDinh)))")
+    r = subprocess.run([node, "-e", js], capture_output=True, text=True, encoding="utf-8", timeout=60)
+    khong, dat, thieu = json.loads(r.stdout)
+    assert khong == ["", ""] and dat[0] == "" and "<details" in dat[1] and "Kết luận &lt;b>" in dat[1]
+    assert "chưa thẩm định đủ bảy bước" in thieu[0] and "bước 4 &lt;i>" in thieu[0] and thieu[1] == ""
+    assert "${canhTD}<div class=\"kqv\">" in mau, "cảnh báo đứng trước câu trả lời"
+
+
 def test_viec_cua_cong_di_qua_dieu_phoi_tong():
     p = _phieu("quaTong", tong="tong", m="de-tai", o="cổng G3", den="dieu-phoi-g3", phieu="XONG KHI", chiRa=False)
     assert p.startswith("Vai: tong") and "Các cổng không gặp chủ nhiệm" in p and "Giao phiếu bên dưới cho dieu-phoi-g3" in p
@@ -134,9 +260,8 @@ def test_viec_cua_cong_di_qua_dieu_phoi_tong():
 
 
 def test_trang_chi_giao_cho_dieu_phoi_tong_va_cong_khong_gap_chu_nhiem():
-    mau, canh = B.MAU.read_text(encoding="utf-8"), (B.THU_VIEN / "canh.js").read_text(encoding="utf-8")
+    mau = B.MAU.read_text(encoding="utf-8")  # cảnh 3D không cho cổng gặp chủ nhiệm: test_ban_do_3d_canh_20261227.py chạy cảnh thật
     assert "goi('/giao',{agent:CT.dieu_phoi_tong," in mau and mau.count("goi('/giao',") == 1
-    assert "toi(tong,n)" in canh and "toi(dp,n)" not in canh and "trao(dp,n" not in canh
 
 
 # ── Danh mục chạy ngay ──

@@ -7,7 +7,7 @@ CẤU TRÚC đọc thẳng từ mã của repo y khoa (không chép tay lần th
   - nhiệm vụ, người chấm chéo, điểm quyết định, phân công tiêu chí: `tools/hoi_dong_cong.py`
   - vai ký cổng cứng: `tools/gate_contract.py::_GATE_REQUIRED_STAKEHOLDERS`
   - tên cổng, nguyên tắc riêng: `config/nguyen_tac_cong.json` · công cụ của agent: `config/phan_cong_cong_cu.json`
-TRẠNG THÁI đọc từ hai phép đo CHỈ ĐỌC có sẵn: `buoc_dang_mo.py` và `hoi_dong_cong.py trach-nhiem`.
+TRẠNG THÁI đọc từ ba phép đo CHỈ ĐỌC có sẵn: `buoc_dang_mo.py`, `hoi_dong_cong.py trach-nhiem`, `ky_mot_lan.py --cho-tham-dinh`.
 Không đo được thì ghi «chưa đo được», không bao giờ tô màu đạt. Công cụ này không ký, không mở, không chặn cổng.
 
 Chạy:
@@ -41,7 +41,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional
 
 if str(Path(__file__).resolve().parent) not in sys.path:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -53,15 +53,16 @@ TEN_TRANG = "BAN-DO-3D-NGHIEN-CUU.html"
 TEN_SO_DO = "ban-do-3d-nghien-cuu.json"
 THU_VIEN = Path(__file__).resolve().with_name("ban_do_3d_thu_vien")
 CHO_DU_LIEU = "/*DU_LIEU_BAN_DO*/null"
-CHO_MA = {"/*PHIEU_3D*/": "phieu.js", "/*THU_VIEN_3D*/": "three-0.187.0.min.js", "/*CANH_3D*/": "canh.js"}
+CHO_MA = {"/*PHIEU_3D*/": "phieu.js", "/*VONG_3D*/": "vong.js", "/*THU_VIEN_3D*/": "three-0.187.0.min.js", "/*CANH_3D*/": "canh.js"}
 HET_GIO_MOI_PHEP_DO = 900  # giây — chấm sống một cổng trên OneDrive có lúc mất vài phút
+BAN_SO_DO = 2  # đổi nghĩa của một trạng thái thì tăng số này: số đo kiểu cũ coi như chưa đo, không hiển thị sai nghĩa
 
 VAI_NGUOI = {
     "PI": "Chủ nhiệm đề tài",
     "IRB": "Hội đồng Đạo đức",
     "STATISTICIAN": "Thống kê viên",
     "DATA_MANAGER": "Quản lý dữ liệu",
-    "INDEPENDENT_PEER_REVIEWER": "Phản biện độc lập",
+    "INDEPENDENT_PEER_REVIEWER": "Người phản biện ngoài",  # người thật ở G8; ba phản biện độc lập là agent, xem VAI_CHUNG
 }
 TEN_AGENT = {
     "an-toan-nghien-cuu": "An toàn người tham gia", "bien-so-nghien-cuu": "Bộ biến số", "binh-duyet": "Bình duyệt",
@@ -247,14 +248,27 @@ def _chay_json(yk: Path, doi_so: List[str]) -> Optional[Dict[str, Any]]:
         return None
 
 
+def xet_goi(kq: Dict[str, Any], goi_thieu: Callable[[], Optional[List[str]]]) -> Dict[str, Any]:
+    """Cổng đã hết việc của agent thì gói đang ở tay ai: chưa qua thẩm định của điều phối tổng ⇒ `cho_tham_dinh` (việc của hệ, bước 6);
+    đã trình ⇒ `cho_nguoi` (bước 7); không đo được ⇒ `khong_do`, không đoán (bác sĩ 27/12/2026).
+
+    Gói lập cho khâu ĐANG MỞ, nên cổng khác cùng hết việc của agent thì chưa có gói. G8 do người phản biện quyết, không qua gói xác thực."""
+    for g, c in kq["cong"].items():
+        if c["trang_thai"] == "cho_nguoi" and g != "G8":
+            thieu = goi_thieu() if g == kq["khau_dang_mo"] else ["chưa lập gói"]
+            c["trang_thai"] = "khong_do" if thieu is None else "cho_tham_dinh" if thieu else "cho_nguoi"
+    return kq
+
+
 def do_song(yk: Path, study: str, so_luong: int) -> Dict[str, Any]:
-    """Đo một đề tài: chuỗi khoá + bảng trách nhiệm 11 cổng (chỉ đọc)."""
+    """Đo một đề tài: chuỗi khoá, bảng trách nhiệm 11 cổng, rồi gói xác thực đang ở tay ai (chỉ đọc)."""
     with ThreadPoolExecutor(max_workers=so_luong) as nhom:
         b = nhom.submit(_chay_json, yk, ["tools/buoc_dang_mo.py", "--study", study, "--json"])
         t = {f"G{i}": nhom.submit(_chay_json, yk, ["tools/hoi_dong_cong.py", "trach-nhiem", "--study", study,
                                                     "--gate", f"G{i}", "--json"]) for i in range(11)}
-        return gop_trang_thai(study, b.result(), {g: f.result() for g, f in t.items()},
-                              datetime.now().astimezone().isoformat(timespec="minutes"))
+        kq = gop_trang_thai(study, b.result(), {g: f.result() for g, f in t.items()},
+                            datetime.now().astimezone().isoformat(timespec="minutes"))
+    return xet_goi(kq, lambda: goi_con_thieu(yk, study))
 
 
 def viec_con_cua_agent(yk: Path, study: str, cong: str = "") -> Optional[List[str]]:
@@ -268,7 +282,34 @@ def viec_con_cua_agent(yk: Path, study: str, cong: str = "") -> Optional[List[st
     t = _chay_json(yk, ["tools/hoi_dong_cong.py", "trach-nhiem", "--study", study, "--gate", g, "--json"])
     if not t or "ket_luan" not in t:
         return None
-    return [f"{g} {x.get('id')}: {x.get('label') or x.get('viec') or ''}" for x in t.get("agent_con_viec") or []]
+    con = [f"{g} {x.get('id')}: {x.get('label') or x.get('viec') or ''}" for x in t.get("agent_con_viec") or []]
+    return con if con or (cong and not chua_chot_lan_nao(yk, study)) else goi_con_thieu(yk, study)
+
+
+def chua_chot_lan_nao(yk: Path, study: str) -> bool:
+    """Đề tài mới: chủ nhiệm chưa chốt G0 hoặc G1 lần nào, nên việc của hai cổng này chỉ xong khi đã có phiếu để chốt."""
+    try:
+        ts = json.loads((yk / "exports" / study / "study_meta.json").read_text(encoding="utf-8")).get("gate_params") or {}
+        return not all((ts.get(g) or {}).get("dau_van_tay_chot") for g in ("G0", "G1"))
+    except (OSError, ValueError, AttributeError):
+        return False
+
+
+def goi_con_thieu(yk: Path, study: str) -> Optional[List[str]]:
+    """Việc của điều phối tổng còn chắn giữa hồ sơ đã xong và chủ nhiệm: phần chưa soạn, hoặc gói xác thực chưa thẩm định bảy bước.
+    Đo bằng chính nút xác thực, chế độ chỉ đọc (gần một phút). Không đo được ⇒ None."""
+    k = _chay_json(yk, [str(GOC_REPO / "tools" / "ky_mot_lan.py"), "--study", study, "--yk", str(yk), "--cho-tham-dinh"])
+    if k is None:
+        return None
+    if k.get("dau"):
+        return [f"gói xác thực chờ thẩm định bảy bước: xem gói bằng «python3 tools/ky_mot_lan.py --study {study} --cho-tham-dinh», cất phiếu loại "
+                f"goi_xac_thuc, mã {study}, dấu {k['dau']}. Kết luận của việc này cũng là gói đó thì dùng lại nội dung, chỉ đổi đối tượng"]
+    return [str(x) for ai, x in k.get("cho") or [] if ai == "agent"]
+
+
+def phieu_tham_dinh(yk: Path, study: str, ma: str) -> Optional[Dict[str, Any]]:
+    """Phiếu bảy bước của một việc giao, do công cụ của repo y khoa kiểm (bác sĩ 27/12/2026)."""
+    return _chay_json(yk, ["tools/tham_dinh_ket_luan.py", "xem", *(["--study", study] if study else []), "--loai", "viec_giao", "--ma", ma, "--json"])
 
 
 def de_tai_that(yk: Path) -> List[Dict[str, str]]:
@@ -322,8 +363,8 @@ def dung_du_lieu(goc: Path, cau_truc: Optional[Dict[str, Any]] = None, may: Opti
 def doc_so_do(goc: Path) -> Dict[str, Any]:
     try:
         kq = json.loads((goc / "state" / TEN_SO_DO).read_text(encoding="utf-8"))
-        return kq if isinstance(kq, dict) else {}
-    except (OSError, ValueError):
+        return {k: v for k, v in kq.items() if v.get("ban") == BAN_SO_DO}
+    except (OSError, ValueError, AttributeError):
         return {}
 
 
@@ -334,7 +375,7 @@ def do_va_luu(goc: Path, study: str, so_luong: int, dau: Optional[str] = None) -
     """Đo một đề tài rồi lưu; đọc lại sổ ngay trước khi ghi để hai lượt đo hai đề tài không đè nhau."""
     yk = goc / "medical-ebm-automation"
     dau = dau or GV.dau_ho_so(yk / "exports" / study)  # lấy TRƯỚC khi đo: sửa giữa chừng thì lần sau vẫn thấy lệch
-    kq = {**do_song(yk, study, so_luong), "dau": dau}
+    kq = {**do_song(yk, study, so_luong), "dau": dau, "ban": BAN_SO_DO}
     with _KHOA_SO_DO:
         so = doc_so_do(goc)
         so[study] = kq
@@ -367,7 +408,7 @@ def tao_may_chu(goc: Path, cong_mang: int = 0, so_luong: int = 4) -> ThreadingHT
     ma_phien = secrets.token_urlsafe(24)
     viec: Dict[str, Dict[str, Any]] = {}
     khoa = threading.Lock()
-    giao = GV.GiaoViec(goc, con_viec=lambda s, c: viec_con_cua_agent(yk, s, c))
+    giao = GV.GiaoViec(goc, con_viec=lambda s, c: viec_con_cua_agent(yk, s, c), phieu=lambda s, m: phieu_tham_dinh(yk, s, m))
 
     def _do_lai(study: str, dau: str) -> None:
         do_va_luu(goc, study, so_luong, dau)

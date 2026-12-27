@@ -66,10 +66,28 @@ class Gia:
 
     def xuyen_cong(self, cong):
         self.da_xet = cong
-        return getattr(self, "vuong", []), getattr(self, "xem", []), 26
+        return getattr(self, "vuong", []), getattr(self, "xem", []), getattr(self, "khop", 26)
 
     def agent_con_viec(self, cong=()):
         return getattr(self, "dang_do", []), getattr(self, "chua_pb", [])
+
+    def tham_dinh(self, dau):
+        """Phiếu của điều phối tổng: mặc định có phiếu đúng dấu; `phieu` là tập dấu đã thẩm định, None là gói nào cũng có."""
+        co = getattr(self, "phieu", None) is None or dau in self.phieu
+        return (["Kết luận: gói đủ điều kiện", "Khuyến nghị: thông qua"], []) if co else ([], ["chưa có phiếu thẩm định bảy bước"])
+
+    def chua_khoa_duoc(self, goi):
+        self.da_thu = [v.ma for v in goi.viec]
+        return getattr(self, "khong_khoa", [])
+
+    def ho_so_g2(self):
+        return ["G2_A3.md [ab]"]
+
+    def chot_dau(self):
+        return getattr(self, "dau_tien", None)
+
+    def lan_dau(self, _g, _loi):
+        return getattr(self, "g3_moi", None)
 
     def chan_khoa(self):
         return self.chan
@@ -148,10 +166,246 @@ def test_moi_goi_phai_qua_dieu_phoi_tong(tmp_path, capsys, cong, xet):
     d = Gia(tmp_path, con=() if cong else ("G1",), cong=cong)
     goi = K.gom(d)
     K.in_goi("x", goi)
-    assert goi.viec and d.da_xet == xet and "Điều phối tổng đã thông qua và chịu trách nhiệm" in capsys.readouterr().out
+    ra = capsys.readouterr().out
+    assert goi.viec and d.da_xet == xet and "Điều phối tổng đã thông qua và chịu trách nhiệm" in ra and "26 điểm đối chiếu giữa các cổng khớp" in ra
+    d.khop = 0
+    assert "chưa có điểm nào giữa các cổng xác nhận được là khớp" in K.gom(d).thong_qua, "đề tài mới: không viết «0 điểm khớp»"
     d.vuong = [("agent", "các cổng còn lệch nhau, cỡ mẫu")]
     n = tra(K.DONG_Y)
     assert K.ky(d, n) == 1 and n.hoi == [] and d.nhat_ky == [] and d.vuong[0] in K.gom(d).cho
+
+
+@pytest.mark.parametrize("cong", [None, ("G9", "G9.ky", []), ("G2", "G2.ky", [])])
+def test_chua_tham_dinh_bay_buoc_thi_dieu_phoi_tong_khong_trinh(tmp_path, capsys, cong):
+    """Bác sĩ 27/12/2026: điều phối tổng kết luận hay khuyến nghị gì cũng phải thẩm định độc lập trước."""
+    d = Gia(tmp_path, con=() if cong else ("G1",), cong=cong)
+    d.phieu = set()
+    goi = K.gom(d)
+    assert not goi.viec and not goi.thong_qua and [ai for ai, _ in goi.cho] == ["agent"] and "thẩm định bảy bước" in goi.cho[0][1]
+    n = tra(K.DONG_Y)
+    assert K.ky(d, n) == 1 and d.nhat_ky == [] and not [c for c in n.hoi if K.DONG_Y in c]
+    d.chua_pb = ["G1-T4"]
+    goi = K.gom(d)
+    cho = goi.cho_tham_dinh
+    assert cho["loai"] == "goi_xac_thuc" and cho["ma"] == "de-tai" and cho["viec"][0]["noi_dung"] and "G1-T4" in cho["luu_y"][0]
+    capsys.readouterr()
+    K.in_goi("x", goi)
+    assert "Lưu ý trước khi xác thực" not in capsys.readouterr().out, "chưa có gì để xác thực thì không nhắc bác sĩ lưu ý"
+    d.phieu = {cho["dau"]}                      # thẩm định đúng gói này ⇒ trình được, và chủ nhiệm đọc được phiếu
+    goi = K.gom(d)
+    K.in_goi("x", goi)
+    ra = capsys.readouterr().out
+    assert "Lưu ý trước khi xác thực: G1-T4" in ra
+    assert "Thẩm định của điều phối tổng" in ra and "Kết luận: gói đủ điều kiện" in ra
+    assert bool(goi.viec) is (cong is None or cong[0] != "G2") and goi.nhap_g2 is bool(cong and cong[0] == "G2")
+
+
+@pytest.mark.parametrize("cong,thu", [(None, ["ct", "bang", "G1"]), (("G9", "G9.ky", []), ["G9"]), (("G2", "G2.ky", []), ["G2"])])
+def test_xac_thuc_xong_ma_van_khong_khoa_duoc_thi_khong_moi(tmp_path, cong, thu):
+    """Luật có sẵn «gói ký chỉ trình khi chuẩn khoá đạt»: nút này từng không đo, bác sĩ có thể gõ đồng ý rồi máy từ chối khoá ngay sau đó."""
+    d, n = Gia(tmp_path, con=() if cong else ("ct", "bang", "G1"), cong=cong), tra(K.DONG_Y)
+    d.khong_khoa = ["G3, cỡ mẫu và bộ biến số: xác thực xong vẫn chưa khoá được, thiếu toàn văn"]
+    goi = K.gom(d)
+    assert not goi.viec and not goi.cho_tham_dinh and ("agent", d.khong_khoa[0]) in goi.cho, "còn việc của hệ, chưa tới lượt thẩm định gói"
+    assert [x.split("-")[-1] for x in d.da_thu] == [{"ct": "thuc", "bang": "bien"}.get(x, x) for x in thu]
+    assert K.ky(d, n) == 1 and d.nhat_ky == [] and not [c for c in n.hoi if K.DONG_Y in c]
+
+
+def _bo_thu(tmp_path, tu_choi=(), song=K.CONG_THIET_KE, ket="DAT", ly=("[ba_truc] tiêu chí người của G1 chưa xác nhận",)):
+    """BoDo thật, chỉ thay công cụ của repo y khoa: hồ sơ thật nằm ở `goc`, mọi thao tác thử phải rơi vào bản sao."""
+    goc = tmp_path / "exports" / "x"
+    goc.mkdir(parents=True)
+    (goc / "study_meta.json").write_text('{"gate_params": {}}\n', encoding="utf-8", newline="\n")
+    d, vet = object.__new__(K.BoDo), []
+    d.study, d.ra, d.yk, d.ref, d._khoa = "x", goc, tmp_path, None, {}
+
+    def chep(ra, study, tam):
+        dich = tam / "exports" / study
+        dich.mkdir(parents=True)
+        (dich / "study_meta.json").write_bytes((ra / "study_meta.json").read_bytes())
+        return dich
+
+    def lam(ten, ma=0):
+        def f(*a, **k):
+            vet.append((ten, *[x for x in a if isinstance(x, (str, Path, list))]))
+            return ma
+        return f
+    d.XNL = SimpleNamespace(_chep_tam=chep, xac_nhan=lam("xac"))
+    d.BB = SimpleNamespace(duyet_bang=lam("bang"))
+    d.BPS = SimpleNamespace(_study_dir="gốc", main=lambda ds: vet.append(("ct", d.BPS._study_dir("x"), ds)) or 0)
+    d.SK = SimpleNamespace(chup=lambda q, ra, s, tn, **k: vet.append(("chup", q, ra, k)) or {
+        "viec": [], "tu_choi": list(tu_choi), "khoa_song": {g: True for g in song}}, doc_so=lambda _q: {"cong": {"G4": {"mo_boi_capa": "CAPA-1"}}})
+    d.CK = SimpleNamespace(danh_gia=lambda s, g, ra, **k: vet.append(("do", g, ra, k)) or {"ket": ket, "do": list(ly) if ket != "DAT" or g not in song else [],
+                                                                                           "chua_do": []})
+    return d, vet
+
+
+def _goi_thiet_ke(d):
+    return K.Goi([K.Viec("cong-thuc", "Công thức", ["a"], lambda: 1, thu=lambda ra: d.thu_cong_thuc(ra, ["egfr", "bmi"])),
+                  K.Viec("bang-bien", "Bảng", ["b"], lambda: 1, thu=lambda ra: d.thu_bang(ra)),
+                  K.Viec("xac-nhan-G3", "G3", ["c"], lambda: 1, thu=lambda ra: d.thu_xac_nhan(ra, "G3", {"a": True}))])
+
+
+def test_lam_thu_tron_goi_tren_ban_sao_dung_thu_tu_roi_moi_ket_luan(tmp_path):
+    d, vet = _bo_thu(tmp_path)
+    truoc = (d.ra / "study_meta.json").read_bytes()
+    assert d.chua_khoa_duoc(_goi_thiet_ke(d)) == []
+    assert [v[0] for v in vet] == ["ct", "bang", "xac", "chup"]
+    tam = vet[3][2]
+    assert tam != d.ra and vet[0][1] == tam and vet[1][1] == tam and vet[2][1:] == ("x", "G3", tam.parents[1]) and vet[3][1] == tam / "qms"
+    assert "ghi" not in vet[3][3] and "--ap-dung" in vet[0][2] and "egfr,bmi" in vet[0][2]
+    assert (d.ra / "study_meta.json").read_bytes() == truoc and not tam.exists() and d.BPS._study_dir == "gốc"
+    d.chua_khoa_duoc(_goi_thiet_ke(d))
+    assert len(vet) == 4, "gói không đổi thì không đo lại"
+    khac = _goi_thiet_ke(d)
+    khac.viec[0].noi_dung = ["a đã đổi"]
+    d.chua_khoa_duoc(khac)
+    assert len(vet) == 8, "gói đổi thì phải thử lại"
+
+
+def test_khoa_bi_tu_choi_hoac_im_lang_khong_khoa_deu_phai_noi_ra(tmp_path):
+    d, _ = _bo_thu(tmp_path, tu_choi=[("G1", "CHUA_DO: thiếu toàn văn")], song=("G0", "G1"), ket="CHUA_DAT")
+    ra = d.chua_khoa_duoc(_goi_thiet_ke(d))
+    assert len(ra) == 2 and ra[0].startswith("G1, thiết kế") and "thiếu toàn văn" in ra[0]
+    assert ra[1].startswith("G3, ") and "tiêu chí người" in ra[1], "không bị từ chối mà cũng không khoá thì vẫn phải nêu lý do"
+
+
+def test_buoc_lam_thu_bi_tu_choi_thi_dung_o_do_va_khong_do_duoc_thi_noi_khong_do_duoc(tmp_path):
+    d, vet = _bo_thu(tmp_path)
+    d.BB.duyet_bang = lambda *_a, **_k: print("bảng cũ so với bộ biến") or 1
+    ra = d.chua_khoa_duoc(_goi_thiet_ke(d))
+    assert len(ra) == 1 and ra[0].startswith("Bảng: làm thử") and "bảng cũ so với bộ biến" in ra[0] and [v[0] for v in vet] == ["ct"]
+    d, _ = _bo_thu(tmp_path / "b")
+    d.SK.chup = lambda *_a, **_k: 1 / 0
+    with pytest.raises(K.KhongDoDuoc, match="thử bước khoá"):
+        d.chua_khoa_duoc(_goi_thiet_ke(d))
+
+
+def test_cong_ky_so_cai_do_chuan_khoa_nhu_goi_sap_trinh(tmp_path):
+    d, vet = _bo_thu(tmp_path)
+    goi = K.Goi([K.Viec("ky-G4", "Ký G4", ["x"], lambda: 1)])
+    assert d.chua_khoa_duoc(goi) == [] and vet == [("do", "G4", d.ra, {"capa_mo": "CAPA-1", "truoc_ky": True})]
+    d, _ = _bo_thu(tmp_path / "b", ket="CHUA_DO", ly=("[trich_dan] chưa kiểm rút bài",))
+    ra = d.chua_khoa_duoc(goi)
+    assert len(ra) == 1 and ra[0].startswith("G4, kế hoạch phân tích thống kê: chưa đủ chuẩn") and "rút bài" in ra[0]
+
+
+def test_hoi_phieu_cua_dung_dau_goi():
+    d, hoi = object.__new__(K.BoDo), []
+    d.study = "x"
+    d.TD = SimpleNamespace(hieu_luc=lambda *a, **k: hoi.append((a, k)) or (None, ["cũ"]), cho_nguoi=lambda p: [p])
+    assert d.tham_dinh("ab12") == ([], ["cũ"]) and hoi == [(("x", "goi_xac_thuc"), {"dau": "ab12"})]
+    d.TD.hieu_luc = lambda *_a, **_k: ("phiếu", [])
+    assert d.tham_dinh("ab12") == (["phiếu"], [])
+
+
+def test_goi_doi_sau_khi_tham_dinh_thi_phai_tham_dinh_lai(tmp_path):
+    d = Gia(tmp_path, con=("G1",))
+    d.phieu = set()
+    d.phieu = {K.gom(d).cho_tham_dinh["dau"]}
+    assert K.gom(d).viec
+    d.dau = "noi-dung-khac"
+    assert not K.gom(d).viec
+
+
+def test_de_tai_moi_chot_lan_dau_ngay_o_nut(tmp_path):
+    phieu = tmp_path / "PHIEU_CHOT_G0_G1_x.md"
+    phieu.write_text("phiếu", encoding="utf-8")
+    d = Gia(tmp_path)
+    d.dau_tien = ("agent", "G0: agent dieu-phoi-g0 soạn đủ đề xuất", phieu)
+    goi = K.gom(d)
+    assert not goi.viec and goi.cho == [("agent", "G0: agent dieu-phoi-g0 soạn đủ đề xuất")]  # chưa chốt thì chưa xét thiết kế
+    d.dau_tien = ("chủ nhiệm", "G0: đọc phiếu rồi chốt", phieu)
+    d.khong_khoa = ["G0: thiếu toàn văn"]  # chốt câu hỏi chưa phải là khoá cổng: chuẩn khoá để dành cho lúc khoá
+    goi = K.gom(d)
+    assert [v.ma for v in goi.viec] == ["chot-dau"] and goi.viec[0].tu_hoi and goi.viec[0].doc[0].startswith(str(phieu))
+    phieu.write_text("phiếu đã sửa một chữ", encoding="utf-8")
+    assert K.gom(d).dau() != goi.dau(), "phiếu chốt đổi thì gói khác đi, phải thẩm định lại"
+    d.phieu = set()
+    assert not K.gom(d).viec and K.gom(d).cho_tham_dinh["dau"], "phiếu chốt cũng phải qua điều phối tổng"
+    d.phieu = None
+    n = tra("")
+    assert K.ky(d, n) == 1 and d.nhat_ky == [] and "Gõ CO" in n.hoi[0]
+
+    def lenh(*ds):
+        assert ds == ("de_xuat_g0_g1.py", "chot", "--study", "de-tai")
+        d.nhat_ky.append("chot")
+        d.dau_tien = None
+        return 0
+    d.lenh, d.con = lenh, []
+    n = tra("CO")
+    assert K.ky(d, n) == 0 and d.nhat_ky == ["chot"] and len(n.hoi) == 1  # công cụ gốc tự xin DONG-Y, nút không hỏi hai lần
+
+
+@pytest.mark.parametrize("ts,buoc,mong", [
+    ({"G0": {"dau_van_tay_chot": "a"}, "G1": {"dau_van_tay_chot": "b"}}, None, None),
+    ({}, SimpleNamespace(loai="nguoi", viec="đọc phiếu"), ("chủ nhiệm", "G0: đọc phiếu")),
+    ({"G0": {"dau_van_tay_chot": "a"}}, SimpleNamespace(loai="agent", viec="soạn"), ("agent", "G1: soạn")),
+    ({}, SimpleNamespace(loai="may", viec="in phiếu"), ("agent", "G0: in phiếu")),
+    ({}, None, ("agent", "G0: chưa dựng được nền bằng chứng"))])
+def test_do_buoc_chot_lan_dau(tmp_path, ts, buoc, mong):
+    d = object.__new__(K.BoDo)
+    d.ra, d.tham_so, d.buoc_cong = tmp_path, lambda g: ts.get(g, {}), lambda: (None, {}, None)
+    d.CXS = SimpleNamespace(buoc_de_xuat=lambda _c, _g: buoc)
+    kq = d.chot_dau()
+    assert kq is None if mong is None else (kq[0] == mong[0] and kq[1].startswith(mong[1]))
+
+
+def _g3_gia(tmp_path, con):
+    """XNL giả: chấm trên BẢN SAO; `con` là tiêu chí còn thiếu sau khi đã ghi các lời đồng ý."""
+    (tmp_path / "study_meta.json").write_text('{"gate_params": {"G3": {"hypothesis_confirmed": true}}}\n', encoding="utf-8")
+    d = object.__new__(K.BoDo)
+    d.ra, d.study, d.yk, d.da_cham = tmp_path, "x", tmp_path, []
+
+    def chep(ra, study, tam):
+        (tam / study).mkdir()
+        (tam / study / "study_meta.json").write_bytes((ra / "study_meta.json").read_bytes())
+        return tam / study
+
+    def cham(_g, _s, ra, _goc):
+        d.da_cham.append(json.loads((ra / "study_meta.json").read_text(encoding="utf-8"))["gate_params"]["G3"])
+        return {"human_criteria": [{"id": x, "label": "nhãn", "status": "REVIEW"} for x in con], "automatic_criteria": [{"id": "A", "status": "PASS"}]}
+    d.XNL = SimpleNamespace(_chep_tam=chep, KhongDoDuoc=K.KhongDoDuoc, _thoi_diem_bay_gio=lambda: "t", ghi_xac_nhan=lambda *_: b"", cham=cham,
+                            dung_goi=lambda *_: {"dau_moi": "bb", "dau_cu": None, "trang_thai": "REVIEW", "tai_lieu": [{"path": "A4.md", "sha256": "12" * 32}]})
+    return d
+
+
+def test_g3_lan_dau_cham_thu_tren_ban_sao(tmp_path):
+    d = _g3_gia(tmp_path, [])
+    truoc = (tmp_path / "study_meta.json").read_bytes()
+    k = d.lan_dau("G3", K.LOI_G3)
+    assert k["san_sang"] and set(k["them"]) == {x for x, _ in K.LOI_G3} - {"hypothesis_confirmed"} | {"reviewed_by_role"}
+    assert d.da_cham[0]["effect_source_confirmed"] is True and (tmp_path / "study_meta.json").read_bytes() == truoc
+    k = _g3_gia(tmp_path, ["G3-HUMAN-04"]).lan_dau("G3", K.LOI_G3)
+    assert not k["san_sang"] and "G3-HUMAN-04" in k["du_kien_ly_do"]
+    d.tham_so = lambda _g: {**{x: True for x, _ in K.LOI_G3}, "reviewed_by_role": "PI"}
+    assert d.lan_dau("G3", K.LOI_G3) is None
+
+
+def test_g3_lan_dau_chu_nhiem_doc_tung_loi_roi_moi_ghi(tmp_path):
+    d = Gia(tmp_path, con=("G3",))
+    d.g3_moi = {"trang_thai": "REVIEW", "san_sang": True, "dau_moi": "bb", "dau_cu": None, "tai_lieu": [{"path": "A4.md", "sha256": "12" * 32}],
+                "them": {"assumptions_confirmed": True, "reviewed_by_role": "PI"}}
+    v = K.gom(d).viec[0]
+    assert v.ma == "xac-nhan-G3" and "giả định phụ" in v.noi_dung[0] and "lần đầu" in v.noi_dung[1] and len(v.noi_dung) == 2
+    cu = (tmp_path / "study_meta.json").read_bytes()
+    d.tu_choi = "G3"
+    assert v.lam() == 1 and (tmp_path / "study_meta.json").read_bytes() == cu
+    d.tu_choi = None
+    assert v.lam() == 0 and d.tham_so("G3") == {"assumptions_confirmed": True, "reviewed_by_role": "PI"}
+
+
+def test_lenh_cho_tham_dinh_in_dau_cua_goi(tmp_path, monkeypatch, capsys):
+    d = Gia(tmp_path, con=("G1",))
+    d.phieu = set()
+    monkeypatch.setattr(K, "de_tai_that", lambda _y: ["de-tai"])
+    monkeypatch.setattr(K, "BoDo", lambda *_: d)
+    assert K.main(["--study", "de-tai", "--yk", str(tmp_path), "--cho-tham-dinh"]) == 0
+    k = json.loads(capsys.readouterr().out)
+    assert k["dau"] and k["viec"][0]["ten"].startswith("Xác nhận G1") and k["thieu"]
+    d.phieu = None
+    assert K.main(["--study", "de-tai", "--yk", str(tmp_path), "--cho-tham-dinh"]) == 0
+    assert "khong_can" in json.loads(capsys.readouterr().out)
 
 
 def test_doi_chieu_xuyen_cong_chan_dung_cho():
@@ -159,13 +413,15 @@ def test_doi_chieu_xuyen_cong_chan_dung_cho():
         return {"ma": "x", "ten": muc + nguon, "muc": muc, "ghi_chu": "", "cong_trach_nhiem": cong, "nguon": [{"cong": nguon}], **k}
     ds = [truc("khop", ["G1"], "G1"), truc("lech_cung", ["G3", "G10"], "G3–G4"), truc("lech_mem", ["G1", "G10"], "G1–G2"),
           truc("lech_mem", ["G3", "G6"], "G3–G6"), truc("lech_cung", ["G6"], "G6"), truc("can_xem", ["G1"], "G1"),
-          truc("lech_cung", ["G1"], "G1", vai_giai_quyet="PI"), truc("lech_mem", ["G3"], "G3", cho_khau_mo={"khau": "G1"})]
+          truc("lech_cung", ["G1"], "G1", vai_giai_quyet="PI"), truc("lech_mem", ["G3"], "G3", cho_khau_mo={"khau": "G1"}),
+          truc("chua_du", ["G0"], "A"), truc("chua_du", ["G3"], "B"), truc("chua_du", ["G6"], "C")]
     d = object.__new__(K.BoDo)
     d.study, ra = "x", json.dumps({"thong_so": ds, "tong": {"khop": 1}})
     d.goi = lambda *_: SimpleNamespace(stdout=ra, stderr="")
     vuong, xem, khop = d.xuyen_cong(K.CONG_HO_SO)
     assert [a for a, _ in vuong] == ["agent", "agent", "chủ nhiệm"] and khop == 1
-    assert [x.split(":")[0] for x in xem] == ["lech_memG3–G6", "can_xemG1"]
+    assert [x.split(":")[0] for x in xem[:-1]] == ["lech_memG3–G6", "can_xemG1"]
+    assert xem[-1] == "2 điểm chưa đối chiếu được vì mới có một nơi ghi, không phải là đã khớp (chua_duA; chua_duB)", "đề tài mới: gom một dòng"
     ra = "hỏng"
     with pytest.raises(K.KhongDoDuoc):
         d.xuyen_cong(K.CONG_HO_SO)

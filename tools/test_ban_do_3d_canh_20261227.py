@@ -1,0 +1,299 @@
+#!/usr/bin/env python3
+"""Hồi quy 27/12/2026 — cảnh 3D phải cho thấy MỘT vòng làm việc khép kín (bác sĩ: «Với sơ đồ 3D tôi chưa thấy được cách vận hành một cách
+liền mạch hay quy trình làm việc khép kín») mà không rối (bác sĩ: «Điều phối tổng giải quyết tất cả vấn đề đưa thêm các bàn vào chỉ làm rối bản
+đồ 3D») và vẫn thấy phản biện (bác sĩ: «Phản biện sao không còn»). Chạy chính trang đã dựng trong node với trình duyệt giả rồi tua nhanh: hồ sơ đi đủ sáu bước, chưa đạt thì quay về đúng nơi, khoá cổng này
+thì cổng sau tự bắt đầu, chỉ điều phối tổng đi lại, cổng không gặp người có thẩm quyền."""
+from __future__ import annotations
+
+import importlib.util
+import json
+import re
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+_sp = importlib.util.spec_from_file_location("_t_ban_do_3d_canh", Path(__file__).resolve().parent / "ban_do_3d_nghien_cuu.py")
+B = importlib.util.module_from_spec(_sp)
+_sp.loader.exec_module(B)
+
+NODE = shutil.which("node")
+can_node = pytest.mark.skipif(not NODE, reason="máy không có node")
+PHAN_BIEN = ["giam-khao-cong", "phan-bien-tranh-bien", "trong-tai-tranh-bien"]
+KY = {2: ["IRB"], 4: ["STATISTICIAN", "PI"], 5: ["DATA_MANAGER", "PI"], 8: ["INDEPENDENT_PEER_REVIEWER"], 9: ["PI"], 10: ["PI"]}  # như gate_contract.py
+
+# Trình duyệt giả: đủ cho trang chạy tới hết, không vẽ gì. Thư viện 3D là bản thật, chỉ thay bộ vẽ WebGL.
+GIA = r"""
+const fs=require('fs'),vm=require('vm'),[,,trang,viec]=process.argv;
+const but=new Proxy({},{get:(t,k)=>k in t?t[k]:k==='measureText'?s=>({width:String(s).length*8}):()=>{},set:(t,k,v)=>(t[k]=v,true)});
+const phan=()=>({style:{},dataset:{},textContent:'',innerHTML:'',value:'',clientWidth:1000,clientHeight:700,offsetWidth:90,offsetHeight:30,scrollTop:0,
+classList:{add(){},remove(){},toggle(){},contains:()=>false},append(){},prepend(){},setAttribute(){},getAttribute:()=>null,addEventListener(){},removeEventListener(){},
+querySelector:()=>phan(),querySelectorAll:()=>[],contains:()=>false,focus(){},get lastElementChild(){return phan()},getContext:()=>but,getRootNode:()=>tl,ownerDocument:tl});
+var co={},tl={hidden:true,activeElement:null,getElementById:i=>co[i]=co[i]||phan(),createElement:phan,createElementNS:phan,addEventListener(){},removeEventListener(){}};
+class Ve{constructor(){this.domElement=phan();this.shadowMap={};this.capabilities={maxTextureSize:4096};this.info={render:{}}}setPixelRatio(){}setSize(){}render(){}}
+const g={console,document:tl,performance,navigator:{},devicePixelRatio:1,matchMedia:()=>({matches:false}),requestAnimationFrame:()=>1,cancelAnimationFrame(){},setInterval(f){g.nhip=f},setTimeout(){},
+ResizeObserver:class{constructor(f){this.f=f}observe(){this.f()}}};
+g.globalThis=g;g.window=g;g.self=g;vm.createContext(g);
+const ma=[...fs.readFileSync(trang,'utf8').matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
+/* mã đã gộp thành dòng rất dài: hỏng thì in riêng lời lỗi */const hong=e=>{console.error(String(e.stack||e).split('\n').filter(x=>x.length<300).join('\n'));process.exit(3)};
+try{vm.runInContext(ma[0],g);g.THREE=Object.create(g.THREE,{WebGLRenderer:{value:Ve}});vm.runInContext(ma[1],g)}catch(e){hong(e)}
+/* gộp nhiều nhịp tua thành một bản ghi */
+const tua=(s=1200)=>{const r={giay:0,buoc:[],gap:[],ngoai:new Set(),di:new Set(),noi:new Set(),ngoi:new Set(),ke:[]};for(let i=0;i<s*4;i++){const k=g.banDo3D.tua(.25);r.giay+=k.giay;g.banDo3D.nguoi().forEach(([id,di,hien,noi,ten])=>{if(di)r.di.add(id);if(noi)r.noi.add((ten||id)+': '+noi);if(hien&&id.startsWith('nguoi:'))r.ngoi.add(k.vg[0]+' '+id)});r.buoc.push(...k.buoc);r.gap.push(...k.gap);k.ngoai.forEach(x=>r.ngoai.add(x));if(r.ke[r.ke.length-1]!==k.ke)r.ke.push(k.ke);Object.assign(r,{xong:k.xong,chuaVe:k.chuaVe,hoSo:k.hoSo,vg:k.vg});if(k.xong)break}r.ngoai=[...r.ngoai];for(const k of['di','noi','ngoi'])r[k]=[...r[k]];r.soDo=co['so-do'].innerHTML;r.loi=co['loi-buoc'].innerHTML;r.cau=co['ke'].textContent;return r};
+Promise.resolve().then(()=>new Function('B','tua','co','cuaSo',fs.readFileSync(viec,'utf8'))(g.banDo3D,tua,co,g)).then(r=>process.stdout.write(JSON.stringify(r))).catch(hong);
+"""
+
+
+def _cau_truc():
+    cong = [{"id": f"G{i}", "ten": f"Cổng {i}", "dieu_phoi": f"dieu-phoi-g{i}", "ky": KY.get(i, []), "so_tieu_chi": 3, "nguyen_tac": [],
+             "quyet_dinh": [] if i in (5, 9) else [{"ma": "D", "cau_hoi": "Chọn gì", "tham_quyen": "PI"}],
+             "nhiem_vu": [{"ma": f"G{i}-T{j}", "viec": f"việc {j}", "agent": "co-mau-nghien-cuu", "cham": [], "dieu_kien": None, "dau_ra": []}
+                          for j in range(1, 4)]} for i in range(11)]
+    return {"cong": cong, "cho": {"co-mau-nghien-cuu": "G3"}, "dieu_phoi_tong": B.DIEU_PHOI_TONG,
+            "agent": [{"id": "co-mau-nghien-cuu", "ten": "Cỡ mẫu", "lam": ["G3-T1"], "cham": [], "cong_cu": 0}],
+            "vai_nguoi": [{"id": k, "ten": v} for k, v in B.VAI_NGUOI.items()],
+            "vai_chung": [{"id": k, "ten": v[0], "mo_ta": v[1]} for k, v in B.VAI_CHUNG.items()]}
+
+
+def _do(mo, trang_thai, **them):
+    cong = {}
+    for i in range(11):
+        tt = "da_khoa" if mo is None or i < mo else trang_thai if i == mo else "chua_toi_luot"
+        cong[f"G{i}"] = {"trang_thai": tt, "so_dat": 2, "so_tieu_chi": 3, "cho_nguoi": [], "agent_con_viec": [], "cho_cong_truoc": [],
+                         "chua_phan_cong": [], "ap_dung": {}, "danh_gia_cheo": {}, "chat_luong_chua_bao_dam": [], "mo_boi_capa": None, **(them if i == mo else {})}
+    return {"study": "x", "do_luc": "2026-12-27T18:00+07:00", "khau_dang_mo": None if mo is None else f"G{mo}", "cong": cong}
+
+
+def _chay(tmp_path, js, do=None, co_de_tai=True, may=None):
+    dl = {"dung_luc": "", "thu_muc": "/x", "cau_truc": _cau_truc(), "may": may, "de_tai": [{"study": "x", "ten": "Đề tài", "do": do}] if co_de_tai else []}
+    for ten, van in (("trang.html", B.dung_trang(dl)), ("gia.js", GIA), ("viec.js", js)):
+        (tmp_path / ten).write_text(van, encoding="utf-8")
+    r = subprocess.run([NODE, str(tmp_path / "gia.js"), str(tmp_path / "trang.html"), str(tmp_path / "viec.js")], capture_output=True, text=True,
+                       encoding="utf-8", timeout=300)
+    assert r.returncode == 0, r.stderr
+    return json.loads(r.stdout)
+
+
+def _yen(r):
+    """Kết thúc: không ai kẹt, không ai đi xuyên tường, mọi người về chỗ, và suốt lượt chỉ điều phối tổng đi lại."""
+    assert r["xong"] and not r["ngoai"] and not r["chuaVe"], (r["ngoai"], r["chuaVe"], r["ke"][-3:])
+    assert r["di"] == [B.DIEU_PHOI_TONG]
+
+
+@can_node
+def test_giua_phong_chi_co_mot_ban_va_ba_phan_bien_ngoi_ngay_ban_do(tmp_path):
+    r = _chay(tmp_path, "return {ban:B.ban(),nguoi:Object.fromEntries(B.nguoi().map(x=>[x[0],[x[2],x[5]]])),so:B.nguoi().length}")
+    assert len(r["ban"]) == 12, "mười một bàn cổng và MỘT bàn giữa phòng"
+    giua = [b for b in r["ban"] if abs(b[0]) < 7 and b[1] > -5]
+    assert len(giua) == 1 and giua[0][0] == 0
+    ng = r["nguoi"]
+    assert r["so"] == len(ng) and sorted(ng) == sorted([*(f"dieu-phoi-g{i}" for i in range(11)), B.DIEU_PHOI_TONG, *PHAN_BIEN, "nguoi:PI", "nguoi:IRB"])
+    assert ng[B.DIEU_PHOI_TONG][1][1] < giua[0][1], "điều phối tổng ngồi phía trong bàn"
+    assert [ng[p][0] for p in PHAN_BIEN] == [True] * 3 and len({ng[p][1][0] for p in PHAN_BIEN}) == 3
+    for p in PHAN_BIEN:
+        x, z = ng[p][1]
+        assert abs(x) < 2.9 and giua[0][1] < z < giua[0][1] + 2, f"{p} ngồi ngay bàn, đối diện điều phối tổng"
+
+
+@can_node
+@pytest.mark.parametrize("cong,khach", [("G1", None), ("G2", "nguoi:IRB"), ("G4", None), ("G8", "nguoi:INDEPENDENT_PEER_REVIEWER")])
+def test_nguoi_khac_chi_ngoi_vao_ban_o_cong_thuoc_tham_quyen_ho(tmp_path, cong, khach):
+    r = _chay(tmp_path, f"B.dien('{cong}');return tua(30)", _do(0, "agent_con_viec"))
+    assert {x for x in r["ngoi"] if x.startswith(cong + " ")} == {f"{cong} nguoi:PI", *([f"{cong} {khach}"] if khach else [])}
+
+
+@can_node
+def test_mot_cong_di_het_vong_roi_nam_lai_dung_cho_that(tmp_path):
+    r = _chay(tmp_path, "return tua()", _do(3, "cho_tham_dinh"))
+    _yen(r)
+    assert r["buoc"] == [["G3", 2, 1], ["G3", 3, 1], ["G3", 4, 1], ["G3", 3, 2], ["G3", 4, 2], ["G3", 5, 2], ["G3", 6, 2],
+                         ["G4", 2, 1], ["G3", 4, 1]], "chưa đạt thì về bước 3; khoá xong thì G4 tự ở bước 2; rồi hồ sơ nằm lại bước thật"
+    ke = " | ".join(r["ke"])
+    assert "Phần sau là mô phỏng" in ke and "không ai phải giao lại" in ke
+    for i, viec in enumerate(["soát từng sản phẩm", "cố bác kết luận, xét 1 điểm phải quyết", "kiểm căn cứ, phân xử"], 1):
+        assert f"phản biện độc lập {i}/3, {viec}" in ke
+    assert {x for x in r["gap"] if any(p in x for p in PHAN_BIEN)} == {f"{B.DIEU_PHOI_TONG} > {p}" for p in PHAN_BIEN}, \
+        "phản biện nhận hồ sơ từ điều phối tổng, không nhận thẳng từ cổng"
+    for i, ten in enumerate(["vấn đề", "dữ liệu", "bằng chứng", "phản biện", "phương án", "rủi ro", "nhất quán"], 1):
+        assert f"thẩm định bảy bước, {i}. {ten}" in ke
+    dau = {x: next(i for i, k in enumerate(r["ke"]) if x in k) for x in ("agent sửa đúng chỗ sai", "thẩm định bảy bước, 1.")}
+    assert dau["agent sửa đúng chỗ sai"] < dau["thẩm định bảy bước, 1."] and f"{PHAN_BIEN[2]}: lỗi có căn cứ, phải sửa" in r["noi"], \
+        "phản biện còn thấy lỗi thì hồ sơ về nguồn ngay, chưa thẩm định bảy bước"
+    assert sum("phản biện độc lập 1/3" in k for k in r["ke"]) == 2, "sửa xong thì phản biện soát lại"
+    assert ke.count("Đề tài đang dừng thật ở đây") == 1 and r["cau"].startswith("Hồ sơ G3 đang ở bước 4")
+    assert r["soDo"].count("<button") == 6 and 'class="tram dang that"' in r["soDo"]
+    assert r["loi"].count("<span") == 6 and re.findall(r'<span class="dang">(\d)\.', r["loi"]) == ["4"], \
+        "đủ sáu lời chồng nhau, chỉ hiện một: khung bên dưới không nhảy khi đổi bước nên bấm nút giao việc không trượt"
+
+
+@can_node
+def test_ca_chuoi_khep_ve_de_tai_sau_va_moi_duong_tra_ve_deu_thay(tmp_path):
+    r = _chay(tmp_path, "B.dien(null);return tua()", _do(1, "agent_con_viec"))
+    _yen(r)
+    theo = {f"G{i}": [b for g, b, _ in r["buoc"] if g == f"G{i}"] for i in range(11)}
+    for i in range(1, 11):
+        di = theo[f"G{i}"]
+        assert [b for j, b in enumerate(di) if b not in di[:j]][:5] == [2, 3, 4, 5, 6], (i, di)
+    lui = {(a[1], b[1]) for a, b in zip(r["buoc"], r["buoc"][1:]) if a[0] == b[0] and b[1] < a[1] and b[2] > a[2]}
+    assert lui == {(4, 3), (5, 2)}, lui
+    assert r["buoc"][-2:] == [["G0", 1, 1], ["G1", 3, 1]], "hết G10 thì về bước 1 của đề tài sau, rồi hồ sơ về chỗ thật"
+    assert any("sổ tay nghề" in k for k in r["ke"])
+    for i in range(1, 11):
+        assert any(k.startswith(f"G{i - 1} khoá xong thì G{i} tự bắt đầu") for k in r["ke"]), i
+    for x in r["gap"]:
+        a, b = x.split(" > ")
+        assert B.DIEU_PHOI_TONG in (a, b), x
+        assert not (re.match(r"dieu-phoi-g\d", a) and b.startswith("nguoi:")) and not (re.match(r"dieu-phoi-g\d", b) and a.startswith("nguoi:")), x
+    assert {x.split(" > ")[1] for x in r["gap"] if x.startswith(B.DIEU_PHOI_TONG) and "nguoi:" in x} == {
+        "nguoi:PI", "nguoi:IRB", "nguoi:INDEPENDENT_PEER_REVIEWER"}, "G4, G5 nhận chủ nhiệm hoặc vai khác: chủ nhiệm xác thực một lần cho cả gói"
+
+
+@can_node
+@pytest.mark.parametrize("do,vg", [(_do(5, "agent_con_viec"), ["G5", 3, 3]), (_do(0, "cho_nguoi"), ["G0", 5, 5]), (_do(2, "cho_nguoi"), ["G2", 5, 5]),
+                                   (_do(1, "cho_tham_dinh"), ["G1", 4, 4]), (_do(9, "dat_cho_khoa"), ["G9", 6, 6]),
+                                   (_do(None, ""), ["G10", 7, 7]), (_do(4, "khong_do"), ["G4", 0, None]), (None, ["G0", 0, None])])
+def test_ho_so_nam_dung_buoc_do_duoc_va_khong_do_thi_khong_doan(tmp_path, do, vg):
+    r = _chay(tmp_path, "return tua()", do)
+    _yen(r)
+    assert r["vg"] == vg
+    if vg[2] is None:
+        assert "Chưa đo được" in r["cau"] or "chưa được đo" in r["cau"]
+
+
+@can_node
+def test_viec_that_di_theo_su_kien_may_chu(tmp_path):
+    js = """
+tua(.5);B.song('G1');const T='dieu-phoi-nghien-cuu',e=(loai,ai,den,chu)=>B.suKien({loai,ai,den,chu});const r=[];
+for(const x of [['lam',T,,'Đọc hồ sơ'],['giao',T,'dieu-phoi-g1','Làm G1'],['lam','dieu-phoi-g1',,'Viết đề cương'],['xong','dieu-phoi-g1',T],['giao',T,'giam-khao-cong','Soát'],['lam','giam-khao-cong',,'Đọc đề cương'],['xong','giam-khao-cong',T],
+['giao',T,'tham-dinh-dau-ra','Kiểm'],['xong','tham-dinh-dau-ra',T],['lam',T,,'Máy đo lại xem còn việc không'],['noi',T,,'Còn 2 việc, máy tự giao tiếp vòng 2'],['giao',T,'dieu-phoi-g1','Sửa'],['xong','dieu-phoi-g1',T],['giao',T,'dieu-phoi-g3','Tính lại cỡ mẫu'],['xong','dieu-phoi-g3',T],['giao',T,'thong-ke-vien-phan-bien','Rà']]){e(...x);r.push(tua(40))}
+B.hetSong('xong');r.push(tua(60));const c=r[r.length-1];return{buoc:r.flatMap(x=>x.buoc),gap:r.flatMap(x=>x.gap),di:[...new Set(r.flatMap(x=>x.di))],noi:r.flatMap(x=>x.noi),xong:c.xong,ngoai:c.ngoai,cau:c.cau,vg:c.vg}"""
+    r = _chay(tmp_path, js, _do(1, "agent_con_viec"))
+    i = next(j for j, x in enumerate(r["buoc"]) if x[1] == 1)
+    buoc = [x[:2] for x in r["buoc"][i:]]
+    assert buoc == [["G1", 1], ["G1", 2], ["G1", 3], ["G1", 4], ["G1", 2], ["G1", 3], ["G1", 4], ["G3", 3], ["G3", 4], ["G3", 5]], buoc
+    assert max(x[2] for x in r["buoc"]) == 2, "máy giao tiếp thì sơ đồ ghi lượt 2"
+    assert r["xong"] and not r["ngoai"] and r["cau"].startswith("Việc thật.") and r["di"] == [B.DIEU_PHOI_TONG]
+    assert not any(re.match(r"dieu-phoi-g\d", x) and "nguoi:" in x for x in r["gap"])
+    for x in ("Phản biện soát lỗi: Đọc đề cương", "Chốt kiểm đầu ra: Kiểm", "thong-ke-vien-phan-bien: Rà", "dieu-phoi-g1: Viết đề cương",
+              f"{B.DIEU_PHOI_TONG}: đọc nhận xét của phản biện soát lỗi"):
+        assert x in r["noi"], (x, r["noi"])
+
+
+@can_node
+def test_nhieu_agent_soat_cung_luc_thi_moi_nguoi_mot_ghe_dung_ten(tmp_path):
+    """Agent kiểm đầu ra ngồi nhờ ghế phản biện; người của ghế đó tới sau thì ngồi ghế rảnh. Xong thì trả ghế, hồ sơ về tay điều phối tổng."""
+    js = """
+tua(.5);B.song('G1');const T='dieu-phoi-nghien-cuu',e=(loai,ai,den,chu)=>B.suKien({loai,ai,den,chu}),ghe=()=>B.nguoi().filter(x=>x[4]).map(x=>[x[0],x[4],x[3]]);
+e('giao',T,'dieu-phoi-g1','Làm');e('xong','dieu-phoi-g1',T);e('giao',T,'tham-dinh-dau-ra','thử bác bỏ');e('giao',T,'giam-khao-cong','soát');const a=tua(60),g1=ghe();
+e('xong','tham-dinh-dau-ra',T);e('xong','giam-khao-cong',T);const b=tua(60);return{g1,g2:ghe(),a:a.hoSo,b:b.hoSo,ban:B.ban().find(x=>Math.abs(x[0])<1&&x[1]>0),noi:b.noi}"""
+    r = _chay(tmp_path, js, _do(1, "agent_con_viec"))
+    assert r["g1"] == [[PHAN_BIEN[0], "Chốt kiểm đầu ra", "thử bác bỏ"], [PHAN_BIEN[1], "Phản biện soát lỗi", "soát"]]
+    assert r["g2"] == [] and r["a"][2] > r["ban"][1] > r["b"][2], (r["a"], r["b"])
+
+
+@can_node
+@pytest.mark.parametrize("ai", PHAN_BIEN)
+def test_bam_vao_phan_bien_nao_cung_thay_ca_ba_va_san_pham_chua_duoc_phan_bien(tmp_path, ai):
+    r = _chay(tmp_path, f"cuaSo.di('{ai}');return co['bang'].innerHTML", _do(3, "agent_con_viec", chat_luong_chua_bao_dam=["G3-T2"]))
+    for ma in PHAN_BIEN:
+        assert all(x in r for x in B.VAI_CHUNG[ma])
+    assert "<h2>Ba phản biện độc lập</h2>" in r and "cũng không có tiêu chí máy: G3-T2." in r and "không nhận thẳng từ cổng" in r
+
+
+@can_node
+def test_giao_sang_cong_khac_thi_ho_so_ve_ban_dieu_phoi_tong_truoc(tmp_path):
+    js = """
+tua(.5);B.song('G1');const T='dieu-phoi-nghien-cuu',g=n=>B.suKien({loai:'giao',ai:T,den:'dieu-phoi-g'+n,chu:'Làm'});g(1);const a=tua(40);g(3);const b=tua(40);
+B.hetSong('xong');tua(60);B.song('G3');g(3);const c=tua(40);return{a,b,c}"""
+    r = _chay(tmp_path, js, _do(1, "agent_con_viec"))
+    assert r["a"]["vg"][:2] == ["G1", 3] and [x[:2] for x in r["b"]["buoc"]] == [["G1", 4], ["G3", 3]]
+    assert r["b"]["hoSo"] == r["c"]["hoSo"] != r["a"]["hoSo"], "hồ sơ phải nằm ở bàn G3, không nằm lại bàn G1"
+
+
+@can_node
+def test_goi_lai_cong_da_lam_la_tra_ve_sua_va_moi_cong_dem_luot_rieng(tmp_path):
+    js = """
+tua(.5);B.song('G1');const T='dieu-phoi-nghien-cuu',g=n=>B.suKien({loai:'giao',ai:T,den:'dieu-phoi-g'+n,chu:'Làm',lai:true}),x=n=>B.suKien({loai:'xong',ai:'dieu-phoi-g'+n,den:T});
+const lui=[],r=[];for(const n of[1,1,3,1]){g(n);const b=[];for(let i=0;i<2000;i++){b.push(...B.tua(.05).buoc);if(co['so-do'].innerHTML.includes('Trả về bước 3')&&!lui.includes(n+' '+r.length))lui.push(n+' '+r.length)}r.push(b);x(n);tua(40)}
+B.hetSong('xong');tua(60);B.song('G3');g(1);const sau=tua(60).buoc;return{r:r.map(b=>b.filter(y=>y[1]===3)),lui,sau:sau.filter(y=>y[1]===3)}"""
+    r = _chay(tmp_path, js, _do(1, "agent_con_viec"))
+    assert r["r"] == [[["G1", 3, 1]], [["G1", 3, 2]], [["G3", 3, 1]], [["G1", 3, 3]]], r["r"]
+    assert r["lui"] == ["1 1", "1 3"], "cổng chưa từng làm thì là đi tiếp; cổng đã làm mà nhận lại hồ sơ thì phải thấy đường trả về"
+    assert r["sau"] == [["G1", 3, 1]], "việc mới thì đếm lượt lại từ đầu"
+
+
+@can_node
+def test_mo_trang_giua_viec_dang_chay_thi_toi_ngay_cho_dang_lam(tmp_path):
+    """Trang tải lại giữa một việc dài: hỏi máy chủ một lần rồi đứng ngay ở bước hiện tại, không diễn bù cả đoạn đã qua."""
+    js = """
+const T='dieu-phoi-nghien-cuu',ds=[['giao',T,'dieu-phoi-g1','Làm'],['xong','dieu-phoi-g1',T],['giao',T,'giam-khao-cong','Soát'],['xong','giam-khao-cong',T],['giao',T,'dieu-phoi-g1','Sửa'],
+['lam','dieu-phoi-g1',,'Viết lại mục 4']].map(([loai,ai,den,chu],i)=>({loai,ai,den,chu,n:i+1}));let hoi=0;
+cuaSo.fetch=async d=>({ok:true,json:async()=>d==='/trang-thai'?{do:{},dang_do:null,dang_giao:['v']}:(hoi++,{id:'v',agent:T,study:'x',cong:'G1',giay:300,xong:false,ket:null,su_kien:ds})});
+cuaSo.document.hidden=false;cuaSo.nhip();for(let i=0;i<9;i++)await new Promise(r=>setImmediate(r));const k=B.tua(.05);
+return{hoi,vg:k.vg,noi:B.nguoi().filter(p=>p[3]).map(p=>[p[0],p[3]]),con:tua(5).buoc,ke:k.ke}"""
+    r = _chay(tmp_path, f"return(async()=>{{{js}}})()", _do(1, "agent_con_viec"), may={"ma": "m", "viec": []})
+    assert r["hoi"] == 1 and r["vg"][:2] == ["G1", 3] and r["noi"] == [["dieu-phoi-g1", "Viết lại mục 4"]] and r["con"] == []
+    assert "Viết lại mục 4" in r["ke"]
+
+
+@can_node
+def test_viec_that_hong_giua_chung_thi_ho_so_ve_ban_va_khong_bao_xong(tmp_path):
+    js = """
+tua(.5);B.song('G1');const T='dieu-phoi-nghien-cuu';B.suKien({loai:'giao',ai:T,den:'dieu-phoi-g1',chu:'Làm'});const a=tua(40);B.hetSong('hong');const b=tua(60);return{a,b}"""
+    r = _chay(tmp_path, js, _do(1, "agent_con_viec"))
+    assert r["a"]["vg"][1] == 3 and r["b"]["vg"][1] == 4 and r["b"]["xong"]
+    assert not any("nguoi:" in x for x in r["b"]["gap"]), "việc hỏng thì không trình chủ nhiệm như đã xong"
+
+
+@can_node
+def test_chi_xem_cau_truc_van_chay_het_chuoi(tmp_path):
+    r = _chay(tmp_path, "return tua()", co_de_tai=False)
+    _yen(r)
+    assert r["vg"][:2] == ["G0", 1] and {b[0] for b in r["buoc"]} == {f"G{i}" for i in range(11)}
+
+
+# ── Hàm thuần của vòng ──
+def _vong(js):
+    r = subprocess.run([NODE, "-e", f"const V=require({json.dumps(str(B.THU_VIEN / 'vong.js'))});process.stdout.write(JSON.stringify({js}))"],
+                       capture_output=True, text=True, encoding="utf-8", timeout=60)
+    assert r.returncode == 0, r.stderr
+    return json.loads(r.stdout)
+
+
+@can_node
+def test_vong_khep_kin_va_cong_khong_bao_gio_gap_nguoi_co_tham_quyen():
+    assert _vong("[1,2,3,4,5,6].map(b=>V.keTiep(b))") == [2, 3, 4, 5, 6, 2], "khoá xong thì về bước 2 của cổng sau, không về bước 1"
+    assert _vong("[1,2,3,4,5,6].map(b=>V.keTiep(b,false))") == [1, 2, 3, 3, 2, 6]
+    trao = _vong("V.TRAO")
+    nguoi = set(_vong("V.NGUOI_THAT"))
+    assert all("tong" in cap for cap in trao.values()), "mọi lần trao đều có điều phối tổng ở một đầu"
+    assert not any("cong" in cap and nguoi & set(cap) for cap in trao.values())
+    can = {f"{a}-{b}" for a, b in ((1, 2), (2, 3), (3, 4), (4, 5), (5, 6), (6, 2), (4, 3), (5, 2))}
+    assert set(trao) == can
+
+
+@can_node
+def test_ai_xac_thuc_chu_nhiem_dung_truoc():
+    ten = "{PI:'a',IRB:'b',STATISTICIAN:'c',INDEPENDENT_PEER_REVIEWER:'d'}"
+    q = _vong(f"[[['STATISTICIAN','PI'],[]],[['IRB'],['PI']],[[],['IRB, PI']],[[],[]],[['LA'],[]]].map(([ky,cho])=>V.nguoiQuyet({{ky}},{{cho_nguoi:cho.map(vai=>({{vai}}))}},{ten}))")
+    assert q == [["PI", "STATISTICIAN"], ["IRB"], ["PI", "IRB"], ["PI"], ["PI"]]
+
+
+@can_node
+def test_su_kien_that_ra_dung_buoc():
+    T = "'dieu-phoi-nghien-cuu'"
+    ds = [("{loai:'giao',den:'dieu-phoi-g4'}", 2, 3), ("{loai:'giao',den:'co-mau-nghien-cuu'}", 2, 3), ("{loai:'giao',den:'giam-khao-cong'}", 3, 4),
+          ("{loai:'giao',den:'tham-dinh-dau-ra'}", 4, 4), ("{loai:'giao',den:'general-purpose'}", 3, 3), (f"{{loai:'xong',ai:'x',den:{T}}}", 3, 4),
+          ("{loai:'xong',ai:'x',den:'dieu-phoi-g4'}", 3, 3), (f"{{loai:'lam',ai:{T},chu:'Máy đo lại'}}", 3, 4), (f"{{loai:'lam',ai:{T},chu:'Đọc'}}", 1, 2),
+          (f"{{loai:'lam',ai:{T},chu:'Đọc'}}", 4, 4), ("{loai:'noi',chu:'Còn 1 việc, máy tự giao tiếp vòng 2'}", 4, 2),
+          ("{loai:'noi',chu:'Thiếu phiếu, máy trả về làm tiếp'}", 4, 4), ("{loai:'noi',chu:'chào'}", 3, 3)]
+    assert _vong("[" + ",".join(f"V.buocSuKien({e},{t},{T})" for e, t, _ in ds) + "]") == [m for *_, m in ds]
+
+
+@can_node
+def test_so_do_ve_duong_tra_ve_va_khong_do_thi_noi_ro():
+    di = "['a','b','c','d','e','f']"
+    r = _vong(f"[V.soDo({{cong:'G4',b:4,that:3,lan:2,lui:[4,3],di:{di}}}),V.soDo({{cong:'G4',b:7,that:7,lan:1,lui:null,di:{di},sau:'G5'}}),V.loiThat({{id:'G4'}},null,null,'x')]")
+    assert 'class="lui"' in r[0] and "G4, lượt 2" in r[0] and "Trả về bước 3" in r[0] and "hồ sơ thật đang ở đây" in r[0]
+    assert 'class="lui"' not in r[1] and "Đã khoá, sang G5" in r[1]
+    assert r[2] == "Chưa đo được G4, không hiểu là đã đạt."

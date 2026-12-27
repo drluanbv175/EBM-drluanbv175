@@ -4643,9 +4643,10 @@ def them_quyet_dinh_cho(de_xuat: list, tep: Path | None = None, hom_nay: dt.date
         muc, loi = qdc.doc(tep)
         if loi:
             _ghi_chet(nhan, loi)
-            return qdc.gop_moi_ky(de_xuat)
+            return qdc.gop_moi_ky(de_xuat, lambda ma: qdc.co_phieu_tham_dinh(_GOC_MEA, ma))
+        gop = qdc.gop_moi_ky(qdc.hoan_dong_ky(de_xuat, muc), lambda ma: qdc.co_phieu_tham_dinh(_GOC_MEA, ma))
         return qdc.dong_hom(muc, hom_nay) + qdc.hoan_dong_chi_api(
-            qdc.hoan_dong_dac_ta(qdc.gop_moi_ky(qdc.hoan_dong_ky(de_xuat, muc)), muc), muc, lambda ma: _capa_dang_mo(_GOC_MEA, ma))
+            qdc.hoan_dong_dac_ta(gop, muc), muc, lambda ma: _capa_dang_mo(_GOC_MEA, ma))
     except Exception as exc:  # noqa: BLE001 — cảm biến hỏng phải hiện ra
         _ghi_chet(nhan, f"lỗi {type(exc).__name__}")
         return de_xuat

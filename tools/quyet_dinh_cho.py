@@ -270,14 +270,21 @@ def hoan_dong_ky(de_xuat: list, muc: list[dict]) -> list:
     return ra
 
 
-def gop_moi_ky(de_xuat: list) -> list:
+def co_phieu_tham_dinh(goc_mea: Path, ma: str) -> bool:
+    """Điều phối tổng đã từng cất phiếu bảy bước cho gói xác thực của đề tài này chưa. Chỉ xem CÓ hay không cho nhanh: phiếu có còn khớp
+    gói hiện tại không thì `ky_mot_lan.py` đo lại lúc mở, lệch là nó không trình."""
+    return any((goc_mea / "exports" / ma / "tham_dinh").glob("*_goi_xac_thuc_*.json"))
+
+
+def gop_moi_ky(de_xuat: list, da_tham_dinh: Callable[[str], bool] | None = None) -> list:
     """Mọi lời mời ký/xác nhận cổng của CÙNG đề tài ⇒ MỘT dòng 👤 do điều phối tổng trình (bác sĩ 27/12/2026: «Tất cả phải qua điều phối
     tổng,điều phối tổng sẽ xử lí và chịu trách nhiệm trước chủ nhiệm đề tài;Các cổng không gặp trực tiếp chủ nhiệm đề tài»).
 
     Trước đó mỗi cổng mỗi dòng, mỗi dòng một lệnh trình ký riêng: C1a chốt xong hai quyết định là hiện ba dòng (G2, G2, G4). Đứng SAU
     `hoan_dong_ky`. Bước hiện tại là cổng thấp nhất; gói của cổng sau chưa có khi cổng trước chưa xong nên không mời trước. Lệnh là lệnh
     XEM (`ky_mot_lan.py` không `--ky`): nó đo lại và chỉ trình khi điều phối tổng đã thông qua. G2 là việc của Hội đồng, G8 là việc của
-    người phản biện: nói đúng như thế, không mời chủ nhiệm ký."""
+    người phản biện: nói đúng như thế, không mời chủ nhiệm ký. Gói chưa có phiếu thẩm định bảy bước (`da_tham_dinh(ma)` là False; None là
+    không đo được, giữ dòng 👤) ⇒ còn là việc của điều phối tổng, 🤖 (bác sĩ 27/12/2026: thẩm định trước mọi kết luận, khuyến nghị)."""
     ra: list = []
     gop: dict[str, tuple[int, list[tuple[int, tuple]]]] = {}
     for dong in de_xuat:
@@ -314,6 +321,10 @@ def gop_moi_ky(de_xuat: list) -> list:
         if ho_so.startswith(CHUA_CO_GOI_NOP):   # phần của hệ chưa xong thì không mời bác sĩ (NTD-02)
             ra[i] = (uu, "🤖", f"{_ten_ngan(ma)}: hồ sơ nộp Hội đồng Đạo đức (G2) chưa dựng gói nộp — điều phối tổng dựng xong mới trình",
                      ho_so[len(CHUA_CO_GOI_NOP):])
+            continue
+        if so != 8 and da_tham_dinh and not da_tham_dinh(ma):
+            ra[i] = (uu, "🤖", f"{_ten_ngan(ma)}: điều phối tổng phải thẩm định bảy bước cho gói đang ở G{so} rồi mới trình chủ nhiệm",
+                     f"python3 tools/ky_mot_lan.py --study {ma} --cho-tham-dinh")
             continue
         ra[i] = (uu, "👤", f"{_ten_ngan(ma)}: {viec}", f"python3 tools/ky_mot_lan.py --study {ma}" + (f" · {ho_so}" if ho_so else ""),
                  {**({"tham_quyen": [tq]} if tq else {}), "goi": {"cau_hoi": hoi, "khuyen_nghi": nghi, "lenh_ghi": NUT_XAC_THUC}})
