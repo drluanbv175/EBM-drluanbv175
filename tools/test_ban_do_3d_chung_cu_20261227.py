@@ -90,15 +90,15 @@ def test_moi_phong_dung_mot_agent_va_khop_hien_chuong():
     hc = json.loads((REPO / "sync/hien-chuong-chung-cu.json").read_text(encoding="utf-8"))
     ct = B.doc_cau_truc()
     ag = [k["agent"] for k in ct["khau"]]
-    assert all(isinstance(a, str) for a in ag) and len(set(ag)) == len(ag) == 9
+    assert all(isinstance(a, str) for a in ag) and len(set(ag)) == len(ag) == 8
     assert [(k["id"], k["agent"]) for k in ct["khau"]] == [(p["ma"], p["agent"]) for p in hc["phong"]]
     assert set(B.TEN_AGENT) == {B.DIEU_PHOI, *ag}
 
 
 def test_moi_phong_deu_duoc_xep_viec():
     ids = [k["id"] for k in B.KHAU]
-    assert len(ids) == len(set(ids)) == 9 and sorted(B.THU_TU_XEP) == sorted(ids)
-    assert [k["chang"] for k in B.KHAU] == [0] * 3 + [1] * 3 + [2] * 3  # cảnh xếp ba phòng một dãy
+    assert len(ids) == len(set(ids)) == 8 and sorted(B.THU_TU_XEP) == sorted(ids)
+    assert [k["chang"] for k in B.KHAU] == [0] * 3 + [1] * 2 + [2] * 3  # mỗi chặng một dãy liền nhau; cảnh chia đều chiều ngang
 
 
 # ── Trạng thái: thiếu hoặc cũ thì không bao giờ «đạt» ──
@@ -155,7 +155,7 @@ def test_ap_dung_dua_bai_da_rut_la_khan(goc):
 def test_viec_cho_doi_mau_phong(goc, ai, uu, du, mong):
     _viec(goc, {"ai": ai, "uu": uu, "viec": "3 thẻ", "loai": "TQ-04", "goi": {"bon_tru": {"san_sang_quyet": du}},
                 "lenh": "python3 tools/kiem_nhat_quan_lien_bang.py"})
-    assert _tt(goc)["nhat_quan"] == mong
+    assert _tt(goc)["tham_dinh"] == mong
 
 
 def test_xep_viec():

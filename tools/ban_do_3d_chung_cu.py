@@ -3,7 +3,7 @@
 """ban_do_3d_chung_cu.py — BẢN ĐỒ 3D điều hành hệ cập nhật chứng cứ (bác sĩ 27/12/2026: «Lập bản đồ 3D cho hệ thống cập nhật
 chứng cứ», rồi «Gom Máy và điều phối chứng cứ lại thành một Điều phối tổng», «Cập nhật củ đề cũng gom vào một điều phối tổng»). Anh em với `ban_do_3d_nghien_cuu.py`; dùng chung thư viện 3D và phần chạy agent thật `ban_do_3d_giao_viec.py`.
 
-Chín phòng, ba chặng: thu nhận → thẩm định, kiểm → đưa vào dùng; mỗi phòng một agent (bác sĩ: «Mỗi phòng gom lại chịu một Agent»). MỘT điều phối tổng
+Tám phòng, ba chặng: thu nhận → thẩm định, kiểm → đưa vào dùng; mỗi phòng một agent (bác sĩ: «Mỗi phòng gom lại chịu một Agent»). MỘT điều phối tổng
 (`dieu-phoi-chung-cu`) nhận mọi việc, giao từng phòng, thẩm định bảy bước (`tham_dinh_bay_buoc.py`), và là người duy nhất trình bác sĩ.
 CẤU TRÚC: phòng, agent, loại việc, trần, kỳ thử, điều không được làm đọc từ `sync/hien-chuong-chung-cu.json`; lịch từ
 `sync/lich-nen-ky-vong.json`; bảng khâu ở `KHAU` (phép thử kiểm mọi công cụ, agent có thật).
@@ -94,16 +94,15 @@ TEN_AGENT = {
     "cap-nhat-guideline": ("Theo dõi chứng cứ mới", "Tìm bài mới, hướng dẫn đã có bản mới và chủ đề nào cần làm mới trước."),
     "ke-don-an-toan": ("An toàn thuốc", "Đọc cảnh báo của cơ quan quản lý, xem khuyến cáo nào đang dùng bị ảnh hưởng."),
     "trich-xuat-y-van": ("Đọc bài gốc", "Trích dân số, thiết kế, kết cục và con số từ bài gốc, giữ đúng như bài báo cáo."),
-    "tham-dinh-grade-nnt": ("Thẩm định", "Xét nguy cơ sai lệch, chấm độ tin cậy theo GRADE, tính lợi ích và tác hại tuyệt đối, kể cả bài về xét nghiệm và hình ảnh."),
+    "tham-dinh-grade-nnt": ("Thẩm định", "Xét nguy cơ sai lệch, chấm độ tin cậy theo GRADE, tính lợi ích và tác hại tuyệt đối, kể cả bài về xét nghiệm và hình ảnh. Đặt cạnh các bảng ghi khác nhau về cùng một nghiên cứu rồi đề xuất cách ghi thống nhất."),
     "kiem-chung-trich-dan": ("Kiểm trích dẫn", "Xác minh PMID, DOI có thật, đúng nội dung và tình trạng rút bài."),
-    "huong-dan-lam-sang": ("Đối chiếu khuyến cáo", "Đặt cạnh các cách ghi khác nhau của cùng một nghiên cứu, đề xuất cách ghi thống nhất."),
     "tham-dinh-dau-ra": ("Phản biện độc lập", "Không tham gia soạn; chấm từng câu với nguồn và phản biện kết luận của Điều phối tổng trước khi tới bác sĩ."),
     "so-cai-ghi-nho": ("Thư ký sổ", "Giữ sổ tra và ba nơi khớp nhau: hệ thống, EndNote, Obsidian. Chỉ nạp điều bác sĩ đã xác thực."),
     "tra-cuu-chung-cu": ("Tra câu hỏi lâm sàng", "Trả lời một câu hỏi tại phòng khám, có trích dẫn."),
 }
 BAC_SI = "bac-si"
 
-# ── Chín phòng ──
+# ── Tám phòng ──
 # Agent và sổ tay nghề của phòng đọc từ `phong` của hiến chương. `buoc`: agent của phòng làm gì, theo thứ tự; việc nào cũng do điều phối
 # tổng giao và nhận lại. `so_do`: các số đo của phòng, số đầu lên biển. `viec`: mẫu tìm trong hòm việc, xét theo `THU_TU_XEP`.
 KHAU: List[Dict[str, Any]] = [
@@ -117,15 +116,12 @@ KHAU: List[Dict[str, Any]] = [
     {"id": "toan_van", "chang": 0, "ten": "Đọc bài gốc", "y": "Khuyến cáo «Áp dụng» phải dựa trên bài đã đọc toàn văn. Tìm bản mở trước, đọc rồi trích con số.",
      "cong_cu": ["gom_toan_van_dashboard.py", "lan_chrome.py", "doc_sau_toan_van.py", "so_toan_van.py"],
      "buoc": ["tìm bản toàn văn mở", "đọc bài, trích con số"], "so_do": ["toan_van"], "do": [], "viec": r"lan_chrome|doc_toan_van_co_nguoi|chưa có PDF|rag_toan_van"},
-    {"id": "tham_dinh", "chang": 1, "ten": "Thẩm định", "y": "Xét bài có đáng tin không, lợi ích lớn tới đâu, và từng con số có đúng như bài gốc không.",
-     "cong_cu": ["con_so_khuyen_cao.py", "doi_chieu_con_so.py", "kiem_phan_hang.py"],
-     "buoc": ["xét nguy cơ sai lệch", "chấm mức chứng cứ, tính lợi ích", "tìm lại từng con số trong bài gốc"], "so_do": ["tham_dinh"], "do": ["con_so"], "viec": r"bo_vang"},
+    {"id": "tham_dinh", "chang": 1, "ten": "Thẩm định, đối chiếu", "y": "Xét bài có đáng tin không, lợi ích lớn tới đâu, con số có đúng như bài gốc không. Một nghiên cứu ở nhiều bảng phải được ghi như nhau.",
+     "cong_cu": ["con_so_khuyen_cao.py", "doi_chieu_con_so.py", "kiem_phan_hang.py", "kiem_nhat_quan_lien_bang.py", "dang_ky_chu_de.py"],
+     "buoc": ["xét nguy cơ sai lệch", "chấm mức chứng cứ, tính lợi ích", "tìm lại từng con số trong bài gốc", "so mọi bảng, đề xuất cách ghi thống nhất"], "so_do": ["tham_dinh", "nhat_quan"], "do": ["con_so", "nhat_quan"], "viec": r"bo_vang|dang_ky_chu_de|kiem_nhat_quan"},
     {"id": "rut_bai", "chang": 1, "ten": "Trích dẫn, rút bài", "y": "Mã bài phải có thật và đúng nội dung. Mỗi tháng hỏi lại mọi nguồn trong kho xem có bài nào đã bị rút.",
      "cong_cu": ["chu_trinh_chung_cu.py", "so_xac_minh_nguon.py", "kiem_rut_bai_endnote.py", "doc_ket_qua_rut_bai_kho.py"],
      "buoc": ["hỏi ba nguồn báo rút bài", "xem khuyến cáo nào dựa vào bài đó"], "so_do": ["rut_bai"], "do": ["rut_bai"], "viec": r"chu_trinh_chung_cu|rut_bai"},
-    {"id": "nhat_quan", "chang": 1, "ten": "Các bảng nói cùng một điều", "y": "Một nghiên cứu xuất hiện ở nhiều bảng thì phải được ghi như nhau, và hướng dẫn được dẫn phải là bản mới nhất.",
-     "cong_cu": ["kiem_nhat_quan_lien_bang.py", "dang_ky_chu_de.py"],
-     "buoc": ["so mọi bảng đang dùng", "đặt cạnh, đề xuất cách ghi thống nhất"], "so_do": ["nhat_quan"], "do": ["nhat_quan"], "viec": r"dang_ky_chu_de|kiem_nhat_quan"},
     {"id": "dung_bang", "chang": 2, "ten": "Dựng bảng, chốt kiểm", "y": "Điều phối tổng viết bảng; agent của phòng chấm từng câu với nguồn. Cổng máy chặn khi thiếu nguồn, câu khó hiểu hoặc con số sai chiều.",
      "cong_cu": ["xuat_goi_cap_nhat.py", "kiem_trinh_bay_dashboard.py", "kiem_viet_tat_da_nghia.py", "dieu_phoi_chung_cu.py", "ghi_duyet_the_tuan.py", "tham_dinh_bay_buoc.py"],
      "buoc": ["chạy cổng liêm chính", "chấm từng câu với nguồn", "phản biện kết luận"], "so_do": ["dung_bang", "duyet"], "do": ["luot"], "viec": r"xac_nhan_trinh_duyet|ghi_duyet_the_tuan"},
@@ -139,7 +135,7 @@ KHAU: List[Dict[str, Any]] = [
 ]
 CHANG = ["Thu nhận", "Thẩm định và kiểm", "Đưa vào dùng"]
 # Câu việc nhắc nhiều công cụ: phòng hẹp nghĩa xét trước (việc thiếu PDF cũng nhắc EndNote).
-THU_TU_XEP = ["toan_van", "thuoc", "quet", "tham_dinh", "dung_bang", "nhat_quan", "tra_kham", "dong_bo", "rut_bai"]
+THU_TU_XEP = ["toan_van", "thuoc", "quet", "tham_dinh", "dung_bang", "tra_kham", "dong_bo", "rut_bai"]
 TEN_SO_DO_PHONG = {"quet": "Độ phủ của lượt quét", "hang_cho": "Chủ đề cần làm mới", "thuoc": "Cảnh báo thuốc", "toan_van": "Toàn văn", "tham_dinh": "Con số của khuyến cáo",
                    "rut_bai": "Lượt kiểm rút bài", "nhat_quan": "Nghiên cứu ghi khác nhau", "dung_bang": "Bảng đạt chuẩn", "duyet": "Thẻ tuần", "ba_noi": "Ba nơi", "vao_so": "Sổ tra",
                    "tra_kham": "Câu thử tại phòng khám"}

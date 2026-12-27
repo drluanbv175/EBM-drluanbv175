@@ -34,7 +34,8 @@
   {"ma": "P-11", "ten": "Cập nhật chủ đề cũng qua điều phối tổng", "ngay": "27/12/2026", "nguon": "chat", "nguyen_van": "Cập nhật củ đề cũng gom vào một điều phối tổng"},
   {"ma": "P-12", "ten": "Giải quyết hết, không để việc chờ bác sĩ", "ngay": "27/12/2026", "nguon": "chat", "nguyen_van": "Đừng để các vấn đề chờ bác sĩ mà điều phối tổng giải quyết tất cả và chịu trách nhiệm trước tôi;Nên Gộp việc cho một điều phối tổng,điều phải tổng phải thực sự giỏi và toàn năng"},
   {"ma": "P-13", "ten": "Mỗi phòng một agent", "ngay": "27/12/2026", "nguon": "chat", "nguyen_van": "Mỗi phòng gom lại chịu một Agent giúp tôi"},
-  {"ma": "P-14", "ten": "Thẩm định độc lập bảy bước trước mọi kết luận", "ngay": "27/12/2026", "nguon": "chat", "nguyen_van": "Điều phối tổng khi đưa ra bất kỳ kết luận hoặc khuyến nghị nào, phải thực hiện quy trình thẩm định độc lập gồm: xác định vấn đề, kiểm chứng dữ liệu, đánh giá chất lượng bằng chứng, phản biện giả thuyết, phân tích các phương án thay thế, nhận diện rủi ro và kiểm tra tính nhất quán của lập luận. Chỉ đề xuất giải pháp sau khi đã so sánh các phương án theo tiêu chí khách quan, phù hợp với mục tiêu và điều kiện thực tế."}
+  {"ma": "P-14", "ten": "Thẩm định độc lập bảy bước trước mọi kết luận", "ngay": "27/12/2026", "nguon": "chat", "nguyen_van": "Điều phối tổng khi đưa ra bất kỳ kết luận hoặc khuyến nghị nào, phải thực hiện quy trình thẩm định độc lập gồm: xác định vấn đề, kiểm chứng dữ liệu, đánh giá chất lượng bằng chứng, phản biện giả thuyết, phân tích các phương án thay thế, nhận diện rủi ro và kiểm tra tính nhất quán của lập luận. Chỉ đề xuất giải pháp sau khi đã so sánh các phương án theo tiêu chí khách quan, phù hợp với mục tiêu và điều kiện thực tế."},
+  {"ma": "P-15", "ten": "Không giữ agent dư thừa", "ngay": "27/12/2026", "nguon": "chat", "nguyen_van": "Agent 6 bị dư thừa nên gộp lại cho phù hợp"}
  ],
  "yeu_cau": [
   {"ma": "R-01", "noi_dung": "Việc của mỗi lượt chỉ lấy từ kết quả các phép dò của máy; agent không tự nghĩ ra việc.",
@@ -60,7 +61,7 @@
   {"ma": "R-11", "noi_dung": "Mọi việc của hệ chứng cứ, kể cả cập nhật một chủ đề, giao vào điều phối tổng; agent của phòng nhận việc từ điều phối tổng và trả kết quả cho điều phối tổng, không gặp bác sĩ.", "tu_nguyen_tac": ["P-09", "P-10", "P-11"], "do_bang": ["tools/ban_do_3d_chung_cu.py", "tools/test_ban_do_3d_chung_cu_20261227.py"]},
   {"ma": "R-12", "noi_dung": "Điều phối tổng tự quyết và làm tới xong mọi việc trong phạm vi uỷ quyền; bác sĩ chỉ thấy việc phải do bác sĩ xác thực, đã có một phương án chốt sẵn, và thao tác chỉ làm được bằng tay bác sĩ.", "tu_nguyen_tac": ["P-02", "P-12"], "do_bang": ["tools/dieu_phoi_tong_chung_cu.py"]},
   {"ma": "R-13", "noi_dung": "Báo cáo trách nhiệm nêu đủ mọi việc đang mở kèm số ngày đã mở; không đọc được thì nói chưa biết; không ghi quyết định của điều phối tổng thành lời bác sĩ.", "tu_nguyen_tac": ["P-09", "P-12"], "do_bang": ["tools/dieu_phoi_tong_chung_cu.py", "tools/test_ban_do_3d_chung_cu_20261227.py"]},
-  {"ma": "R-14", "noi_dung": "Mỗi phòng có đúng một agent chịu trách nhiệm trọn việc của phòng; agent đó đọc thêm sổ tay nghề khi việc cần chuyên môn khác.", "tu_nguyen_tac": ["P-12", "P-13"], "do_bang": ["tools/dieu_phoi_chung_cu.py"]},
+  {"ma": "R-14", "noi_dung": "Mỗi phòng có đúng một agent chịu trách nhiệm trọn việc của phòng; agent đó đọc thêm sổ tay nghề khi việc cần chuyên môn khác.", "tu_nguyen_tac": ["P-12", "P-13", "P-15"], "do_bang": ["tools/dieu_phoi_chung_cu.py"]},
   {"ma": "R-15", "noi_dung": "Mỗi kết luận hay khuyến nghị của điều phối tổng có một hồ sơ đủ bảy bước, người phản biện khác người soạn, ít nhất hai phương án kể cả giữ nguyên, chấm trên ít nhất ba tiêu chí có an toàn; chưa qua cổng thì chỉ là báo cáo, không gọi là kết luận.", "tu_nguyen_tac": ["P-02", "P-14"], "do_bang": ["tools/tham_dinh_bay_buoc.py", "tools/test_tham_dinh_bay_buoc_20261227.py"]}
  ],
  "chuc_nang": [
@@ -81,7 +82,7 @@
   "duoc": [
    "Đọc mọi bảng chứng cứ, sổ và ảnh chụp của hệ chứng cứ.",
    "Tải nguồn mở: tóm tắt PubMed, nhãn thuốc FDA, trang cơ quan quản lý được phép tải; dùng toàn văn đã có trong kho.",
-   "Giao việc cho agent của chín phòng trong trần đã duyệt.",
+   "Giao việc cho agent của tám phòng trong trần đã duyệt.",
    "Tự quyết các loại việc nêu ở `uy_quyen.tu_quyet`, ghi dưới tên điều phối tổng.",
    "Cập nhật trọn một chủ đề theo skill cap-nhat-chung-cu-y-khoa, gồm các bước ghi mà skill đó cho phép.",
    "Ghi vào state/ và một gói trong queue/."
@@ -134,9 +135,8 @@
   {"ma": "quet", "ten": "Chứng cứ mới", "agent": "cap-nhat-guideline", "so_tay": []},
   {"ma": "thuoc", "ten": "An toàn thuốc", "agent": "ke-don-an-toan", "so_tay": []},
   {"ma": "toan_van", "ten": "Đọc bài gốc", "agent": "trich-xuat-y-van", "so_tay": []},
-  {"ma": "tham_dinh", "ten": "Thẩm định", "agent": "tham-dinh-grade-nnt", "so_tay": ["tham-dinh-phe-binh", "tham-dinh-do-chinh-xac-chan-doan"]},
+  {"ma": "tham_dinh", "ten": "Thẩm định, đối chiếu", "agent": "tham-dinh-grade-nnt", "so_tay": ["tham-dinh-phe-binh", "tham-dinh-do-chinh-xac-chan-doan", "huong-dan-lam-sang"]},
   {"ma": "rut_bai", "ten": "Trích dẫn, rút bài", "agent": "kiem-chung-trich-dan", "so_tay": []},
-  {"ma": "nhat_quan", "ten": "Các bảng nói cùng một điều", "agent": "huong-dan-lam-sang", "so_tay": []},
   {"ma": "dung_bang", "ten": "Dựng bảng, chốt kiểm", "agent": "tham-dinh-dau-ra", "so_tay": []},
   {"ma": "dong_bo", "ten": "Sổ tra và ba nơi", "agent": "so-cai-ghi-nho", "so_tay": []},
   {"ma": "tra_kham", "ten": "Tra tại phòng khám", "agent": "tra-cuu-chung-cu", "so_tay": []}
@@ -144,7 +144,7 @@
  "day_cong_cu": {
   "cap-nhat-guideline": ["tools/kiem_nhat_quan_lien_bang.py", "tools/hang_cho_ban_noi_tiep.py", "tools/ban_moi_chua_vao_so.py"],
   "trich-xuat-y-van": ["tools/kiem_moi_nhat_toan_van.py"],
-  "huong-dan-lam-sang": ["tools/kiem_nhat_quan_lien_bang.py", "tools/thay_chu_hang_loat.py"],
+  "tham-dinh-grade-nnt": ["tools/kiem_nhat_quan_lien_bang.py", "tools/thay_chu_hang_loat.py"],
   "ke-don-an-toan": ["tools/o_an_toan_thuoc.py", "tools/canh_bao_thuoc_khuyen_cao.py", "tools/tra_bhyt_byt.py", "tools/an_toan_thuoc_tuan.py"],
   "tham-dinh-dau-ra": ["tools/kiem_trinh_bay_dashboard.py", "tools/dieu_phoi_chung_cu.py"]
  },
@@ -152,7 +152,7 @@
   "AT": {"ten": "An toàn thuốc, nhãn thuốc đổi, văn bản Bộ Y tế", "agent": "ke-don-an-toan", "uoc_token": {"co_dinh": 160000, "moi_muc": 18000, "toi_da_muc": 6}, "uu_tien": 1},
   "GL": {"ten": "Hướng dẫn điều trị đã có bản mới", "agent": "cap-nhat-guideline", "uoc_token": {"co_dinh": 160000, "moi_muc": 25000, "toi_da_muc": 5}, "uu_tien": 2},
   "THE": {"ten": "Thẻ chứng cứ của gói tuần", "agent": "trich-xuat-y-van", "uoc_token": {"co_dinh": 160000, "moi_muc": 27000, "toi_da_muc": 7}, "uu_tien": 3},
-  "LECH": {"ten": "Một nghiên cứu được các bảng ghi khác nhau", "agent": "huong-dan-lam-sang", "uoc_token": {"co_dinh": 160000, "moi_muc": 13000, "toi_da_muc": 5}, "uu_tien": 4},
+  "LECH": {"ten": "Một nghiên cứu được các bảng ghi khác nhau", "agent": "tham-dinh-grade-nnt", "uoc_token": {"co_dinh": 160000, "moi_muc": 13000, "toi_da_muc": 5}, "uu_tien": 4},
   "KIEM": {"ten": "Kiểm lại từng câu với nguồn", "agent": "tham-dinh-dau-ra", "uoc_token": {"co_dinh": 160000, "moi_muc": 1700, "toi_da_muc": 110}, "uu_tien": 0}
  },
  "nhip": {

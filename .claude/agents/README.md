@@ -57,7 +57,7 @@ Mọi agent (toàn đội) phải áp dụng **`_NGUYEN-TAC-TRUNG-THUC-BAO-MAT-P
 | `tram-cam-lo-au` | **Trầm cảm/lo âu người lớn**: sàng lọc công cụ kiểm định · chăm sóc theo bậc — **bắt buộc sàng lọc tự sát qua `sang-loc-co-do` TRƯỚC** | "Tiếp cận trầm cảm/lo âu", "sàng lọc PHQ-9/GAD-7", "khi nào chuyển tâm thần" |
 | `ket-qua-hoc-tap` | Theo dõi kết cục ẩn danh → tín hiệu cải tiến (GIẢ THUYẾT, không đổi thực hành) | Khép vòng "Theo dõi" EBM |
 | `cap-nhat-guideline` | Theo dõi guideline/trial mới · cảnh báo khuyến cáo lỗi thời | Rà cập nhật đổi thực hành |
-| `dieu-phoi-chung-cu` | ĐIỀU PHỐI TỔNG hệ chứng cứ (bác sĩ 27/12/2026): thay bác sĩ giải quyết mọi việc, chín phòng mỗi phòng một agent, thẩm định bảy bước trước khi kết luận. Lượt theo kỳ: gom việc máy đã phát hiện · giao năm agent chuyên trách · kiểm lại có câu cài lỗi · chặn trường cấm đổi | Mọi việc của hệ chứng cứ, kể cả cập nhật một chủ đề (theo skill `cap-nhat-chung-cu-y-khoa`); ra một gói |
+| `dieu-phoi-chung-cu` | ĐIỀU PHỐI TỔNG hệ chứng cứ (bác sĩ 27/12/2026): thay bác sĩ giải quyết mọi việc, tám phòng mỗi phòng một agent, thẩm định bảy bước trước khi kết luận. Lượt theo kỳ: gom việc máy đã phát hiện · giao năm agent chuyên trách · kiểm lại có câu cài lỗi · chặn trường cấm đổi | Mọi việc của hệ chứng cứ, kể cả cập nhật một chủ đề (theo skill `cap-nhat-chung-cu-y-khoa`); ra một gói |
 
 ## Cụm Nghiên cứu (45 agent — 31 chuyên trách + 14 hội đồng cổng)
 | Agent | Vai trò | Gọi khi |

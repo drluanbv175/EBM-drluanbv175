@@ -1,5 +1,5 @@
 /* Cảnh 3D của bản đồ hệ chứng cứ. Nhúng vào ban_do_3d_chung_cu.mau.html; dùng chung CT, M, D, chon, TT, tt, veNut, di với khuôn trang.
-   Ba dãy là ba chặng, chín phòng, mỗi phòng một agent. Điều phối tổng ở sảnh đi giao việc từng phòng, nhận kết quả rồi báo bác sĩ (áo trắng).
+   Ba dãy là ba chặng, tám phòng, mỗi phòng một agent. Điều phối tổng ở sảnh đi giao việc từng phòng, nhận kết quả rồi báo bác sĩ (áo trắng).
    Khi có việc thật thì cảnh đi theo sự kiện máy chủ gửi về. */
 const T=THREE,X0=-25.4,X1=13.2,Z0=-15,Z1=16,san=$('san'),nhanEl=$('nhan'),CHU='"Noto Serif","Times New Roman",Times,serif';
 const MAU={khan:'#c8412c',can_quyet:'#e0a030',cho_bac_si:'#f1dca6',con_viec:'#2f73c4',so_cu:'#8f98a6',khong_do:'#ffffff',dat:'#2f8a63'},TOI=['cho_bac_si','khong_do','can_quyet'];
@@ -35,14 +35,14 @@ function dang(p,t){const n=p.ngoi,b=p.di?Math.sin(p.buoc):0;p.g.position.y=-.3*n
 p.tay.forEach(([a,k],i)=>{const s=(i?1:-1)*b,g=p.go?Math.sin(t*9+i*2+p.so)*.07:0;if(p.hs.visible){a.rotation.x=-.55;k.rotation.x=-1.05}else if(n||p.go){a.rotation.x=-.62+g;k.rotation.x=-.75-g}else if(p.noiChuyen){a.rotation.x=i?-.5+Math.sin(t*4)*.2:0;k.rotation.x=i?-1.1:-.1}else{a.rotation.x=s*.55;k.rotation.x=-.25}})}
 
 /* ── Bố trí phòng ── */
-const PX=i=>-11.2+(i%3)*9.6,PZ=i=>-9.6+(i/3|0)*10.4,cua={},vtBang=i=>[PX(i)+(i%3===2?3:3.9),PZ(i)+2.7];
-CT.khau.forEach((k,i)=>{const x=PX(i),z=PZ(i),c=k.chang,nen=new T.Mesh(new T.PlaneGeometry(9.1,7.9),new T.MeshLambertMaterial({color:SAN[c]}));nen.rotation.x=-Math.PI/2;nen.position.set(x,.02,z);nen.receiveShadow=true;canh.add(nen);
-hop(x,0,z-3.75,9.1,1.7,.22,'#f7f7f3');ban_(x,z-3.75,9.1,.3);for(const s of[-1,1]){hop(x+s*4.5,0,z-2.3,.12,.95,2.9,'#f7f7f3');ban_(x+s*4.5,z-2.3,.1,2.8)}
+const DAY=i=>CT.khau[i].chang,VT=i=>{const c=DAY(i),d=CT.khau.findIndex(k=>k.chang===c);return[i-d,CT.khau.filter(k=>k.chang===c).length]},BUOC=i=>28.8/VT(i)[1],RONG=i=>BUOC(i)-.5,PX=i=>-16+BUOC(i)*(VT(i)[0]+.5),PZ=i=>-9.6+DAY(i)*10.4,cua={},vtBang=i=>[PX(i)+RONG(i)/2-1.5,PZ(i)+2.7];
+CT.khau.forEach((k,i)=>{const x=PX(i),z=PZ(i),c=k.chang,R=RONG(i),nen=new T.Mesh(new T.PlaneGeometry(R,7.9),new T.MeshLambertMaterial({color:SAN[c]}));nen.rotation.x=-Math.PI/2;nen.position.set(x,.02,z);nen.receiveShadow=true;canh.add(nen);
+hop(x,0,z-3.75,R,1.7,.22,'#f7f7f3');ban_(x,z-3.75,R,.3);for(const s of[-1,1]){hop(x+s*(R/2-.05),0,z-2.3,.12,.95,2.9,'#f7f7f3');ban_(x+s*(R/2-.05),z-2.3,.1,2.8)}
 const t=anh(1024,288),m=tam(8.7,2.45,t,x,2.85,z-3.62,-.12);m.userData.id=k.id;cua[k.id]={t,m,x,z,i};hop(x,1.6,z-3.86,8.95,2.7,.14,'#3b4757');
 /* kệ công cụ của phòng */hop(x-3.2,0,z-1.05,1.9,1,.8,'#54667a');hop(x-3.2,1,z-1,1.7,.08,.7,'#dfe8f0');hop(x-3.75,1.08,z-1,.4,.34,.4,'#39c5a5');tru(x-2.75,1.08,z-1,.14,.14,.26,'#e0a030');ban_(x-3.2,z-1.05,1.8,.7);ban(x+1.2,z-1.05);nguoi(k.agent,x+1.2,z-2,c,k.id)});
 /* băng chuyền mỗi dãy, chừa lối đi giữa các phòng */
-for(let r=0;r<3;r++){const z=PZ(r*3)+2.7;for(let i=0;i<3;i++){const x=PX(i);hop(x,.42,z,7.2,.16,.95,'#46525f');hop(x,.58,z,7,.03,.74,'#6e7d8c');for(const s of[-1,1]){hop(x+s*3.1,0,z,.16,.44,.7,'#8a98a6');}ban_(x,z,6.9,.6)}
-const t=anh(1024,120),g=t._g;g.font='600 66px '+CHU;g.fillStyle='rgba(10,33,72,.75)';g.fillText(`Chặng ${r+1}. ${CT.chang[r]}`,6,82);tam(9.4,1.1,t,PX(0)+.2,.05,PZ(r*3)+4.35,-Math.PI/2,true)}
+for(let r=0;r<CT.chang.length;r++){const d=CT.khau.findIndex(k=>k.chang===r),z=PZ(d)+2.7;CT.khau.forEach((k,i)=>{if(k.chang!==r)return;const x=PX(i),L=RONG(i)-1.9;hop(x,.42,z,L,.16,.95,'#46525f');hop(x,.58,z,L-.2,.03,.74,'#6e7d8c');for(const s of[-1,1])hop(x+s*(L/2-.5),0,z,.16,.44,.7,'#8a98a6');ban_(x,z,L-.3,.6)});
+const t=anh(1024,120),g=t._g;g.font='600 66px '+CHU;g.fillStyle='rgba(10,33,72,.75)';g.fillText(`Chặng ${r+1}. ${CT.chang[r]}`,6,82);tam(9.4,1.1,t,r?-11:.6,.05,z+1.65,-Math.PI/2,true)}
 /* sảnh: điều phối tổng và bàn bác sĩ */
 const TONG=CT.dieu_phoi;{const x=-20.9,n=new T.Mesh(new T.PlaneGeometry(7.4,25.6),new T.MeshLambertMaterial({color:'#dcdfe6'}));n.rotation.x=-Math.PI/2;n.position.set(x,.02,-.6);canh.add(n);
 [[TONG,-7.4,'dp','Nhận việc, giao việc, chịu trách nhiệm'],['bac-si',4.6,'nguoi','Bác sĩ xác thực']].forEach(([id,z,ph,chu])=>{ban(x,z,ph==='nguoi');nguoi(id,x,z-.95,ph,'sanh');const t=anh(1024,120),g=t._g;let c=78;g.textAlign='center';g.fillStyle='rgba(10,33,72,.75)';do g.font=`600 ${c-=4}px `+CHU;while(g.measureText(chu).width>1000);g.fillText(chu,512,84);tam(7,.82,t,x,.05,z+3.1,-Math.PI/2,true)});
@@ -72,7 +72,7 @@ function*toi(p,q){if(p.o===q.id)return;const[x,z]=q.o==='nha'?q.nha:[q.g.positio
 function*ve(p){if(p.o==='nha')return;p.noi='';yield*di_(p,...p.nha);yield*xoay(p,0);while(p.ngoi<1)p.ngoi=Math.min(1,p.ngoi+(yield)*4);p.g.position.set(p.nha[0],0,p.nha[1]);p.o='nha'}
 function*cung(...g){g=g.map(x=>(x.next(),x));while(g.length){const t=yield;g=g.filter(x=>!x.next(t).done)}}
 function*trao(a,s=.9){a.noiChuyen=1;yield*nghi(s);a.noiChuyen=0}
-function*theDi(i,j){const[x,z]=i<0?[PX(0)-3.3,PZ(0)+2.7]:vtBang(i),[u,v]=vtBang(j),b=the.g;b.visible=true;const doan=i>=0&&(i/3|0)!==(j/3|0);if(doan||i<0)b.position.set(doan?PX(j)-3.3:x,.68,v);else b.position.set(x,.68,z);for(;;){const d=PX(j)-b.position.x,t=yield;if(Math.abs(d)<.08)break;b.position.x+=Math.sign(d)*Math.min(Math.abs(d),t*4.5)}}
+function*theDi(i,j){const[x,z]=i<0?[-14.5,PZ(0)+2.7]:vtBang(i),[u,v]=vtBang(j),b=the.g;b.visible=true;const doan=i>=0&&DAY(i)!==DAY(j);if(doan||i<0)b.position.set(doan?-14.5:x,.68,v);else b.position.set(x,.68,z);for(;;){const d=PX(j)-b.position.x,t=yield;if(Math.abs(d)<.08)break;b.position.x+=Math.sign(d)*Math.min(Math.abs(d),t*4.5)}}
 /* một phòng: điều phối tổng tới giao, agent của phòng làm trọn, trả kết quả; cuối dây chuyền điều phối tổng báo bác sĩ */
 function*chayKhau(k,truoc){const c=cua[k.id],P=NG[TONG],A=NG[k.agent],ke=t=>{loiKe=`${c.i+1}. ${k.ten}: ${t}`;veKe()};khauChay=k.id;lien=new Set([TONG,A.id]);
 ke(k.y);P.noi='giao việc: '+k.ten.toLowerCase();P.hs.visible=true;theo=P;yield*cung(toi(P,A),theDi(truoc,c.i));yield*trao(P);P.hs.visible=false;P.noi='';

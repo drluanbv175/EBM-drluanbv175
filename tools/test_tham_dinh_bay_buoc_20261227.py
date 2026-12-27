@@ -202,6 +202,13 @@ def test_gop_hong_thi_hom_viec_in_nhu_cu(monkeypatch, tmp_path):
     assert HV.gom_chung_cu(viec) is viec
 
 
+def test_hom_viec_in_ra_qua_ham_gop(monkeypatch, capsys):
+    nhan = {}
+    monkeypatch.setattr(HV, "dong_hom", lambda d, **k: nhan.update(k) or [])
+    HV.main(["--doc"])
+    assert nhan.get("gom") is HV.gom_chung_cu
+
+
 def test_so_ngay_mo_giu_ngay_cu_va_khong_doan():
     a, b = {"viec": "3 thẻ chờ", "lenh": "x"}, {"viec": "việc mới", "lenh": "y"}
     cu = {TN.khoa_viec(a): "2026-12-20", "đã hết": "2026-01-01"}
