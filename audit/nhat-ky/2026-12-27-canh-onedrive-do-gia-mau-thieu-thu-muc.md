@@ -5,6 +5,9 @@ bác sĩ làm ở OneDrive. Đếm trực tiếp thì cả thư mục nhật ký
 tác vụ nền ghi lúc 10:27:37 là 11 tệp, 0,2 MB; cùng phút đó phiên Claude đếm được 11 tệp ở `~/Library/Logs/OneDrive` và 504
 tệp ở `FileProviderLogs`. Tác vụ nền thấy thư mục thứ hai nhưng không mở được.
 
+**Quy mô.** Đọc lại nhật ký phiên bốn ngày 23–27/12: hook chạy 862 lượt thì 264 lượt báo đỏ kiểu này, trung vị +101
+tệp/phút. Tính lại từ số tệp ở hai lượt đỏ liên tiếp thì tốc độ thật cao nhất là 24 tệp/phút, chưa cặp nào chạm ngưỡng 30.
+
 **Nguyên nhân.** `dem_thu_muc` bỏ qua lỗi mở thư mục, nên mẫu của tác vụ nền thiếu cả một thư mục mà không ghi là thiếu.
 `phan_loai` lấy tổng của mẫu đủ trừ tổng của mẫu thiếu. Con số khớp: 504 tệp chia cho 192 là 2,6 phút, chia cho 108 là 4,7
 phút, đúng khoảng cách từ lượt nền gần nhất (chu kỳ 5 phút) tới lúc mở phiên.
