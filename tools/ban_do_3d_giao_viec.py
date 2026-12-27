@@ -27,11 +27,14 @@ CAM = [
     "Bash(*api_khi_can*)", "Bash(*--goi-api*)", "Bash(*Phat Khoa*)", "Bash(*ebm-secrets*)", "Bash(*--no-verify*)",
     "Bash(*ghi_duyet_the_tuan*)", "Bash(*nguyen_tac_duyet.py*ghi-duyet*)", "Read(~/.ebm-secrets/**)",
 ]
-LOI_NEN = ("Bạn đang được giao việc từ bản đồ 3D của hệ nghiên cứu; bạn CHÍNH LÀ agent được nêu tên, không gọi lại chính mình. "
+LOI_NEN = ("Đang cần bác sĩ trả lời mới làm tiếp được thì mở đầu dòng câu hỏi bằng «CẦN BÁC SĨ TRẢ LỜI:». "
+           "Bạn đang được giao việc từ bản đồ 3D của hệ nghiên cứu; bạn CHÍNH LÀ agent được nêu tên, không gọi lại chính mình. "
            "Không có người ngồi trả lời giữa chừng: cần bác sĩ quyết thì dừng, viết câu hỏi rõ ràng ở cuối, bác sĩ sẽ trả lời "
            "tiếp trong cùng cuộc này. Việc bị từ chối quyền thì ghi lại, không tìm đường vòng. Báo cáo cuối bằng tiếng Việt, "
            "ngắn, nêu: đã làm gì, kết quả kiểm, còn gì chờ người. Bác sĩ chỉ thấy câu trả lời CUỐI CÙNG của bạn: nếu hook hay "
            "hệ thống nhắc thêm việc sau khi bạn đã báo cáo thì xử lý xong phải viết lại TRỌN báo cáo, không nói về hook.")
+CAN_TRA_LOI = "CẦN BÁC SĨ TRẢ LỜI:"
+TOI_VONG = 3        # số lần tự giao tiếp khi đo lại vẫn còn việc của agent
 TOI_DA = 2          # số việc chạy cùng lúc; mỗi đề tài tối đa một
 GIU_SU_KIEN = 600
 NOI_BO = {"SubagentHandback", "ToolSearch", "TodoWrite", "SendUserMessage"}  # việc nội bộ, không đáng hiện cho bác sĩ
@@ -114,15 +117,17 @@ class PhienDich:
 class GiaoViec:
     """Giữ các việc đang giao. Mọi việc bị dừng khi máy chủ tắt."""
 
-    def __init__(self, goc: Path, lenh: Optional[List[str]] = None) -> None:
+    def __init__(self, goc: Path, lenh: Optional[List[str]] = None,
+                 con_viec: Optional[Callable[[str, str], Optional[List[str]]]] = None) -> None:
         self.goc = goc
+        self.con_viec = con_viec or (lambda _a, _s: None)  # (agent, đề tài) → việc agent còn nợ; None = không đo được
         self.lenh = lenh or [shutil.which("claude") or str(Path.home() / ".local" / "bin" / "claude")]
         self.viec: Dict[str, Dict[str, Any]] = {}
         self.khoa = threading.Lock()
 
     def giao(self, agent: str, study: str, loi: str, tiep: Optional[str] = None) -> str:
         """Bắt đầu một việc (hoặc nói tiếp trong việc cũ). Trả mã việc; không nhận được ⇒ ValueError kèm lý do cho bác sĩ."""
-        if not isinstance(loi, str) or not 3 <= len(loi.strip()) <= 8000:
+        if not isinstance(loi, str) or not 3 <= len(loi.strip()) <= 16000:
             raise ValueError("Lời giao đang trống hoặc quá dài.")
         with self.khoa:
             chay = [v for v in self.viec.values() if not v["xong"]]
@@ -139,14 +144,8 @@ class GiaoViec:
             ma = secrets.token_hex(6)
             v = self.viec[ma] = {"id": ma, "agent": agent, "study": study, "loi": loi.strip(), "phien": phien, "xong": False,
                                  "bat_dau": time.time(), "su_kien": [], "ket": None, "dung": False, "p": None}
-        ds = [*self.lenh, "-p", "--output-format", "stream-json", "--verbose", "--permission-mode", "auto",
-              "--permission-prompts", "none", "--agent", agent, "--append-system-prompt", LOI_NEN, "--disallowedTools", *CAM]
-        if phien:
-            ds += ["--resume", phien]
         try:
-            v["p"] = subprocess.Popen(ds, cwd=str(self.goc), env=moi_truong(dict(os.environ)), stdin=subprocess.PIPE,
-                                      stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8",
-                                      errors="replace", start_new_session=os.name != "nt")
+            v["p"] = self._mo(agent, phien)
         except OSError as e:
             with self.khoa:
                 del self.viec[ma]
@@ -154,12 +153,72 @@ class GiaoViec:
         threading.Thread(target=self._theo, args=(v,), daemon=True).start()
         return ma
 
+    def _mo(self, agent: str, phien: Optional[str]) -> "subprocess.Popen[str]":
+        ds = [*self.lenh, "-p", "--output-format", "stream-json", "--verbose", "--permission-mode", "auto",
+              "--permission-prompts", "none", "--agent", agent, "--append-system-prompt", LOI_NEN, "--disallowedTools", *CAM]
+        if phien:
+            ds += ["--resume", phien]
+        return subprocess.Popen(ds, cwd=str(self.goc), env=moi_truong(dict(os.environ)), stdin=subprocess.PIPE,
+                                stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8",
+                                errors="replace", start_new_session=os.name != "nt")
+
+    def _bao(self, v: Dict[str, Any], *sk: Dict[str, Any]) -> None:
+        with self.khoa:
+            for s in sk:
+                v["su_kien"].append({**s, "n": (v["su_kien"][-1]["n"] + 1) if v["su_kien"] else 1})
+            del v["su_kien"][:-GIU_SU_KIEN]
+
     def _theo(self, v: Dict[str, Any]) -> None:
+        """Chạy tới khi hết việc của agent: xong một vòng thì MÁY đo lại, còn việc và có tiến triển thì giao tiếp cùng cuộc."""
+        loi, truoc, het = v["loi"], None, ""
+        for vong in range(TOI_VONG + 1):
+            try:
+                ket = self._mot_vong(v, loi)
+            except Exception as e:  # noqa: BLE001 — hỏng giữa chừng phải báo hỏng, không để việc treo mãi
+                ket = {"hong": True, "van_ban": f"Agent dừng giữa chừng: {type(e).__name__}", "bi_chan": []}
+            if v["dung"] or ket["hong"] or not v["study"] or re.search(rf"^\W*{CAN_TRA_LOI}", ket["van_ban"], re.M):
+                break
+            self._bao(v, {"loai": "lam", "ai": v["agent"], "chu": "Máy đo lại xem còn việc không"})
+            try:
+                con = self.con_viec(v["agent"], v["study"])
+            except Exception:  # noqa: BLE001
+                con = None
+            if con is None:
+                het = "Máy chưa đo lại được phần việc này; không hiểu là đã đạt."
+                break
+            if not con:
+                het = "Máy đã đo lại: khâu đang mở không còn việc của agent này."
+                break
+            if vong == TOI_VONG or (truoc is not None and not set(truoc) - set(con)):
+                het = (f"Máy đã đo lại sau {vong + 1} vòng: còn {len(con)} việc chưa xong"
+                       f"{'' if vong == TOI_VONG else ' và vòng vừa rồi không bớt được việc nào'}. Cần xem lại nguyên nhân:\n- " + "\n- ".join(con))
+                break
+            truoc = con
+            loi = ("Máy vừa đo lại hồ sơ, vẫn còn việc của agent. Tìm nguyên nhân gốc và làm tiếp cho xong, không lặp lại cách "
+                   "vừa không được, không nới chốt:\n- " + "\n- ".join(con))
+            self._bao(v, {"loai": "noi", "ai": v["agent"], "chu": f"Còn {len(con)} việc, máy tự giao tiếp vòng {vong + 2}"})
+            with self.khoa:
+                if v["dung"]:
+                    break
+                try:
+                    v["p"] = self._mo(v["agent"], v["phien"])
+                except OSError:
+                    het = "Không mở lại được agent để làm tiếp."
+                    break
+        if v["dung"]:
+            ket = {**ket, "hong": True, "van_ban": "Bác sĩ đã dừng việc này. Phần đã sửa trước đó vẫn còn trên đĩa."}
+        elif het:
+            ket = {**ket, "van_ban": f"{ket['van_ban']}\n\n{het}", "da_do_lai": het}
+        with self.khoa:
+            v.update(ket=ket, xong=True, p=None, giay=round(time.time() - v["bat_dau"]))
+        self._ghi_nhat_ky(v)
+
+    def _mot_vong(self, v: Dict[str, Any], loi_giao: str) -> Dict[str, Any]:
         p, dich, loi = v["p"], PhienDich(v["agent"]), []
         t = threading.Thread(target=lambda: loi.extend(p.stderr.readlines()[-20:]), daemon=True)
         t.start()
         try:
-            p.stdin.write(v["loi"])
+            p.stdin.write(loi_giao)
             p.stdin.close()
         except OSError:
             pass
@@ -167,17 +226,10 @@ class GiaoViec:
             sk = dich.dong(tho)
             with self.khoa:
                 v["phien"] = dich.phien or v["phien"]
-                for s in sk:
-                    v["su_kien"].append({**s, "n": (v["su_kien"][-1]["n"] + 1) if v["su_kien"] else 1})
-                del v["su_kien"][:-GIU_SU_KIEN]
+            self._bao(v, *sk)
         p.wait()
         t.join(2)
-        ket = dich.ket or {"hong": True, "van_ban": "Agent dừng giữa chừng. " + "".join(loi)[-800:].strip(), "bi_chan": []}
-        if v["dung"]:
-            ket = {**ket, "hong": True, "van_ban": "Bác sĩ đã dừng việc này. Phần đã sửa trước đó vẫn còn trên đĩa."}
-        with self.khoa:
-            v.update(ket=ket, xong=True, p=None, giay=round(time.time() - v["bat_dau"]))
-        self._ghi_nhat_ky(v)
+        return dich.ket or {"hong": True, "van_ban": "Agent dừng giữa chừng. " + "".join(loi)[-800:].strip(), "bi_chan": []}
 
     def _ghi_nhat_ky(self, v: Dict[str, Any]) -> None:
         try:
@@ -204,10 +256,11 @@ class GiaoViec:
         """Dừng cả nhóm tiến trình của việc này; chỉ đụng tiến trình do chính bản đồ mở."""
         with self.khoa:
             v = self.viec.get(ma)
-            p = v and v["p"]
-            if not p:
+            if not v or v["xong"]:
                 return False
-            v["dung"] = True
+            v["dung"], p = True, v["p"]
+        if not p or p.poll() is not None:  # đang giữa hai vòng: cờ dừng là đủ
+            return True
         try:
             if os.name == "nt":
                 subprocess.run(["taskkill", "/T", "/F", "/PID", str(p.pid)], capture_output=True, timeout=20)

@@ -7,6 +7,8 @@ import http.client
 import importlib.util
 import json
 import re
+import shutil
+import subprocess
 import threading
 import time
 from pathlib import Path
@@ -63,6 +65,63 @@ def test_agent_chuyen_mon_thuoc_cong_dung_no_truoc_nhat():
 def test_ba_vai_soat_deu_la_phan_bien():
     ds = [B.VAI_CHUNG[k][0] for k in ("giam-khao-cong", "phan-bien-tranh-bien", "trong-tai-tranh-bien")]
     assert ds == ["Phản biện soát lỗi", "Phản biện đối lập", "Phản biện phân xử"]
+
+
+# ── Phiếu giao việc ──
+def _phieu(ham, **vao):
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("máy không có node")
+    js = (f"const P=require({json.dumps(str(B.THU_VIEN / 'phieu.js'))});"
+          f"const v={json.dumps(vao)};v.vai=x=>'vai '+x;v.ten=(g,s)=>s;process.stdout.write(P.{ham}(v))")
+    r = subprocess.run([node, "-e", js], capture_output=True, text=True, encoding="utf-8", timeout=60)
+    assert r.returncode == 0, r.stderr
+    return r.stdout
+
+
+CONG_MAU = {"id": "G3", "ten": "Cỡ mẫu", "dieu_phoi": "dieu-phoi-g3", "nguyen_tac": [{"ten": "Không bịa cỡ hiệu ứng", "do_duoc": False}],
+            "quyet_dinh": [{"ma": "DP", "cau_hoi": "Chọn cỡ hiệu ứng nào", "tham_quyen": "PI"}],
+            "nhiem_vu": [{"ma": "G3-T1", "viec": "Tính cỡ mẫu", "agent": "co-mau", "cham": ["ra-thong-ke"], "dau_ra": ["A5.md"]},
+                         {"ma": "G3-T9", "viec": "Không áp dụng", "agent": "x", "cham": [], "dau_ra": []}]}
+
+
+def _so_do(trang_thai):
+    return {"trang_thai": trang_thai, "ap_dung": {"G3-T9": False}, "chat_luong_chua_bao_dam": ["G3-T3"],
+            "agent_con_viec": [{"id": f"G3-AUTO-{i:02d}", "label": "dài " * 60 + f"hết{i}", "agent": "co-mau"} for i in range(14)],
+            "cho_nguoi": [{"id": "G3-HUMAN-01", "label": "Xác nhận", "vai": "PI"}]}
+
+
+def test_phieu_cong_du_moi_muc_khong_cat():
+    p = _phieu("cong", c=CONG_MAU, v=_so_do("agent_con_viec"), m="de-tai", mo="G3", tong="tong")
+    for i in range(14):
+        assert f"G3-AUTO-{i:02d}" in p and f"hết{i}" in p
+    for chu in ("Báo cho: tong", "XONG KHI", "Sổ tay: co-mau", "Sản phẩm: A5.md", "ra-thong-ke", "G3-T3", "Không bịa cỡ hiệu ứng",
+                "Chọn cỡ hiệu ứng nào (thẩm quyền: vai PI)", "G3-HUMAN-01", "nguyên nhân gốc", "GIỚI HẠN", "BÀN GIAO", "--gate G3"):
+        assert chu in p, chu
+    assert "G3-T9" not in p and "undefined" not in p
+
+
+@pytest.mark.parametrize("tt,cau", [("da_khoa", "không sửa"), ("chua_toi_luot", "chưa tới lượt"), ("cho_cong_truoc", "chưa tới lượt")])
+def test_phieu_cong_chua_duoc_lam_thi_khong_giao_sua(tt, cau):
+    p = _phieu("cong", c=CONG_MAU, v=_so_do(tt), m="de-tai", mo="G1", tong="tong")
+    assert cau in p and "TIÊU CHÍ CÒN" not in p and "GIỚI HẠN" in p
+
+
+def test_phieu_dieu_phoi_tong_chiu_trach_nhiem():
+    ct = {"dieu_phoi_tong": "tong", "cong": [CONG_MAU]}
+    p = _phieu("dieuPhoiTong", ct=ct, s={"cong": {"G3": _so_do("agent_con_viec")}}, m="de-tai", mo="G3")
+    assert "chịu trách nhiệm trước chủ nhiệm" in p and "14 việc của agent" in p and "hết13" in p and "Xac Thuc Thong Qua" in p
+    assert "undefined" not in _phieu("dieuPhoiTong", ct=ct, s=None, m="de-tai", mo=None)
+
+
+@pytest.mark.parametrize("agent,buoc,tn,mong", [
+    ("dieu-phoi-g3", {"khau_dang_mo": "G3"}, {"ket_luan": "AGENT_CON_VIEC", "agent_con_viec": [{"id": "A", "label": "b"}]}, ["G3 A: b"]),
+    (B.DIEU_PHOI_TONG, {"khau_dang_mo": "G3"}, {"ket_luan": "AGENT_XONG_CHO_NGUOI", "agent_con_viec": []}, []),
+    ("dieu-phoi-g5", {"khau_dang_mo": "G3"}, None, []), ("dieu-phoi-g3", None, None, None), ("dieu-phoi-g3", {"khau_dang_mo": "G3"}, None, None),
+])
+def test_do_viec_con_cua_agent(monkeypatch, tmp_path, agent, buoc, tn, mong):
+    monkeypatch.setattr(B, "_chay_json", lambda _yk, ds: buoc if "buoc_dang_mo" in ds[0] else tn)
+    assert B.viec_con_cua_agent(tmp_path, agent, "x") == mong
 
 
 # ── Danh mục chạy ngay ──

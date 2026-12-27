@@ -53,7 +53,7 @@ TEN_TRANG = "BAN-DO-3D-NGHIEN-CUU.html"
 TEN_SO_DO = "ban-do-3d-nghien-cuu.json"
 THU_VIEN = Path(__file__).resolve().with_name("ban_do_3d_thu_vien")
 CHO_DU_LIEU = "/*DU_LIEU_BAN_DO*/null"
-CHO_MA = {"/*THU_VIEN_3D*/": "three-0.187.0.min.js", "/*CANH_3D*/": "canh.js"}
+CHO_MA = {"/*PHIEU_3D*/": "phieu.js", "/*THU_VIEN_3D*/": "three-0.187.0.min.js", "/*CANH_3D*/": "canh.js"}
 HET_GIO_MOI_PHEP_DO = 900  # giây — chấm sống một cổng trên OneDrive có lúc mất vài phút
 
 VAI_NGUOI = {
@@ -257,6 +257,20 @@ def do_song(yk: Path, study: str, so_luong: int) -> Dict[str, Any]:
                               datetime.now().astimezone().isoformat(timespec="minutes"))
 
 
+def viec_con_cua_agent(yk: Path, agent: str, study: str) -> Optional[List[str]]:
+    """Việc agent còn nợ ở khâu ĐANG MỞ, đo sống. Không phải agent giữ khâu đó ⇒ []; không đo được ⇒ None."""
+    b = _chay_json(yk, ["tools/buoc_dang_mo.py", "--study", study, "--json"])
+    g = (b or {}).get("khau_dang_mo")
+    if not b or (g is None and b.get("khong_do")):
+        return None
+    if not g or agent not in (DIEU_PHOI_TONG, f"dieu-phoi-{g.lower()}"):
+        return []
+    t = _chay_json(yk, ["tools/hoi_dong_cong.py", "trach-nhiem", "--study", study, "--gate", g, "--json"])
+    if not t or "ket_luan" not in t:
+        return None
+    return [f"{g} {x.get('id')}: {x.get('label') or x.get('viec') or ''}" for x in t.get("agent_con_viec") or []]
+
+
 def de_tai_that(yk: Path) -> List[Dict[str, str]]:
     """Đề tài thật: thư mục trong exports/ có study_meta.json khai tên đề tài."""
     ra = []
@@ -352,7 +366,7 @@ def tao_may_chu(goc: Path, cong_mang: int = 0, so_luong: int = 4) -> ThreadingHT
     ma_phien = secrets.token_urlsafe(24)
     viec: Dict[str, Dict[str, Any]] = {}
     khoa = threading.Lock()
-    giao = GV.GiaoViec(goc)
+    giao = GV.GiaoViec(goc, con_viec=lambda a, s: viec_con_cua_agent(yk, a, s))
 
     def _do_lai(study: str, dau: str) -> None:
         do_va_luu(goc, study, so_luong, dau)
@@ -423,7 +437,7 @@ def tao_may_chu(goc: Path, cong_mang: int = 0, so_luong: int = 4) -> ThreadingHT
                 m = re.fullmatch(r"/giao/([0-9a-f]{12})/dung", self.path)
                 if m:
                     return self._tra(200, {"da_dung": giao.dung(m.group(1))})
-                if self.path not in ("/viec", "/giao") or not 0 < dai < 40000:
+                if self.path not in ("/viec", "/giao") or not 0 < dai < 80000:
                     raise ValueError("Yêu cầu không hợp lệ.")
                 yc = json.loads(self.rfile.read(dai).decode("utf-8"))
                 study_co = {d["study"] for d in de_tai_that(yk)}

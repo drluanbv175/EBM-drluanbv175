@@ -74,7 +74,7 @@ if "treo" in loi:
     time.sleep(60)
 if "hong" in loi:
     sys.stderr.write("lỗi giả"); sys.exit(1)
-print(json.dumps({"type": "result", "is_error": False, "session_id": "phien-gia", "result": json.dumps([loi, sys.argv[1:]])}), flush=True)
+print(json.dumps({"type": "result", "is_error": False, "session_id": "phien-gia", "result": loi if "TRẢ LỜI" in loi else json.dumps([loi, sys.argv[1:]], ensure_ascii=False)}), flush=True)
 '''
 
 
@@ -99,11 +99,11 @@ def _doi(g, ma, giay=20):
 def test_giao_roi_noi_tiep_cung_cuoc(giao, tmp_path):
     ma = giao.giao("dieu-phoi-g3", "mau", "--dangerously-skip-permissions làm việc này")
     v = _doi(giao, ma)
-    loi, doi_so = json.loads(v["ket"]["van_ban"])
+    loi, doi_so = json.loads(v["ket"]["van_ban"].split("\n\n")[0])
     assert loi.startswith("--dangerously") and not any("dangerously" in x for x in doi_so)  # lời giao không thành cờ lệnh
     assert doi_so[doi_so.index("--permission-mode") + 1] == "auto" and "Bash(*approve_gate*)" in doi_so
     assert doi_so[doi_so.index("--agent") + 1] == "dieu-phoi-g3" and "--resume" not in doi_so
-    _, ds2 = json.loads(_doi(giao, giao.giao("", "", "tiếp đi", ma))["ket"]["van_ban"])
+    _, ds2 = json.loads(_doi(giao, giao.giao("", "", "tiếp đi", ma))["ket"]["van_ban"].split("\n\n")[0])
     assert ds2[ds2.index("--resume") + 1] == "phien-gia" and ds2[ds2.index("--agent") + 1] == "dieu-phoi-g3"
     time.sleep(0.2)
     assert len(G.tep_nhat_ky(tmp_path).read_text(encoding="utf-8").splitlines()) == 2
@@ -123,11 +123,53 @@ def test_agent_chet_giua_chung_bao_hong_khong_bao_xong(giao):
     assert v["ket"]["hong"] and "lỗi giả" in v["ket"]["van_ban"]
 
 
-@pytest.mark.parametrize("loi", ["", "  ", None, 5, "x" * 9000])
+@pytest.mark.parametrize("loi", ["", "  ", None, 5, "x" * 17000])
 def test_loi_giao_xau_bi_tu_choi(giao, loi):
     with pytest.raises(ValueError):
         giao.giao("a", "mau", loi)
     assert not giao.viec
+
+
+def _giao_co_do(tmp_path, *lan_do):
+    """Mỗi lần đo lại lấy một kết quả trong `lan_do`; hết thì lặp cái cuối."""
+    (tmp_path / "gia.py").write_text(GIA, encoding="utf-8")
+    ds = list(lan_do)
+    return G.GiaoViec(tmp_path, [sys.executable, str(tmp_path / "gia.py")], lambda *_: ds.pop(0) if len(ds) > 1 else ds[0])
+
+
+@pytest.mark.parametrize("lan_do,vong,cau", [
+    (([],), 1, "không còn việc"), ((["a", "b"], ["b"], []), 3, "không còn việc"), ((["a"], ["a"]), 2, "không bớt được việc nào"),
+    ((["a", "b", "c", "d", "e"], ["b", "c", "d", "e"], ["c", "d", "e"], ["d", "e"]), 4, "còn 2 việc chưa xong"),
+    ((None,), 1, "không hiểu là đã đạt"),
+])
+def test_tu_do_lai_va_giao_tiep_toi_khi_het_viec(tmp_path, lan_do, vong, cau):
+    g = _giao_co_do(tmp_path, *lan_do)
+    ma = g.giao("dieu-phoi-g3", "mau", "làm đi")
+    v = _doi(g, ma, 40)
+    assert cau in v["ket"]["da_do_lai"] and not v["ket"]["hong"]
+    assert sum("Máy đo lại" in s.get("chu", "") for s in v["su_kien"]) == vong
+    if vong > 1:
+        loi, ds = json.loads(v["ket"]["van_ban"].split("\n\n")[0])
+        assert "vẫn còn việc" in loi and ds[ds.index("--resume") + 1] == "phien-gia"
+
+
+@pytest.mark.parametrize("agent,study,loi", [("a", "mau", "Đã xong phần đầu.\n**" + G.CAN_TRA_LOI + "** chọn A hay B?"), ("a", "", "hỏi chung"), ("a", "mau", "hong")])
+def test_cho_bac_si_hay_hong_thi_khong_tu_giao_tiep(tmp_path, agent, study, loi):
+    g = _giao_co_do(tmp_path, ["a"])
+    v = _doi(g, g.giao(agent, study, loi))
+    assert "da_do_lai" not in v["ket"]
+
+
+def test_dung_giua_hai_vong_thi_khong_chay_tiep(tmp_path):
+    g, mo, luot = _giao_co_do(tmp_path, ["a"]), None, []
+    mo, g._mo = g._mo, lambda *a: luot.append(a) or mo(*a)
+
+    def do(*_a):  # bác sĩ bấm Dừng đúng lúc máy đang đo lại
+        assert g.dung(g.dang_chay()[0])
+        return ["a"]
+    g.con_viec = do
+    v = _doi(g, g.giao("a", "mau", "làm đi"))
+    assert v["ket"]["hong"] and "đã dừng" in v["ket"]["van_ban"] and len(luot) == 1
 
 
 # ── Canh hồ sơ ──
