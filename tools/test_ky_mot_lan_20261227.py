@@ -1,6 +1,9 @@
 # -*- coding: utf-8 -*-
-"""Nút ký một lần: một DONG-Y cho cả gói, đúng thứ tự, không ký ngầm, không ký thay (27/12/2026)."""
+"""Nút ký một lần: một DONG-Y cho cả gói, đúng thứ tự, không ký ngầm, không ký thay (27/12/2026).
+
+Bộ đo ở đây là giả. Chỗ nối với công cụ thật của repo y khoa do `thu_nut_tron_vong.py` thử, chạy tay."""
 import json
+import re
 import sys
 from pathlib import Path
 from types import SimpleNamespace
@@ -82,6 +85,12 @@ class Gia:
 
     def ho_so_g2(self):
         return ["G2_A3.md [ab]"]
+
+    def doc_cong(self, g, tep_ky):
+        return [f"chữ ký gắn vào {tep_ky}"], [f"{g}.docx [ab]"]
+
+    def dau_ban_thao(self):
+        return "0123456789abcdef"
 
     def chot_dau(self):
         return getattr(self, "dau_tien", None)
@@ -486,7 +495,7 @@ def test_cong_truoc_chua_khoa_thi_khong_moi_ky(tmp_path):
 def test_g4_ghi_co_roi_ky_tu_choi_thi_hoan_nguyen(tmp_path):
     d = Gia(tmp_path, con=("G4",), cong=("G4", "G4.xac_nhan", ["mục còn mở: G4-HUMAN-04, G4-HUMAN-08"]))
     goi = K.gom(d)
-    assert [v.ma for v in goi.viec] == ["ky-G4"] and "dữ liệu thiếu" in " ".join(goi.viec[0].noi_dung)
+    assert [v.ma for v in goi.viec] == ["ky-G4", "khoa"] and "dữ liệu thiếu" in " ".join(goi.viec[0].noi_dung)
     cu = (tmp_path / "study_meta.json").read_bytes()
     d.tu_choi = "G4"
     assert goi.viec[0].lam() == 1 and (tmp_path / "study_meta.json").read_bytes() == cu
@@ -510,11 +519,139 @@ def test_g2_g8_khong_bao_gio_ky_thay(tmp_path):
 
 
 def test_doc_ban_thao_g7_ghi_dung_dau(tmp_path):
-    ct = ['mục còn mở: G7-HUMAN-04', 'đặt dau_van_tay_chot="0123456789abcdef"']
-    d = Gia(tmp_path, con=(), cong=("G7", "G7.xac_nhan", ct))
+    d = Gia(tmp_path, con=(), cong=GOI_KY[-1])
     v = K.gom(d).viec[0]
     v.lam()
     assert d.tham_so("G7")["dau_van_tay_chot"] == "0123456789abcdef"
+
+
+GOI_KY = [("G4", "G4.ky", []), ("G5", "G5.ky", ["mục cần xác nhận: G5-HUMAN-01"]), ("G9", "G9.ky", []), ("G10", "G10.ky", []),
+          ("G7", "G7.xac_nhan", ["mục cần xác nhận: G7-HUMAN-04, G7-HUMAN-05"])]
+
+
+@pytest.mark.parametrize("cong", GOI_KY, ids=[x[0] for x in GOI_KY])
+def test_xac_thuc_va_khoa_so_la_mot_lan(tmp_path, cong):
+    """Bác sĩ 27/12/2026: hệ ký cổng nhiều quá, chỉ xác thực để thông qua. Ký xong mà hỏi thêm lần nữa chỉ để khoá sổ là hai lần."""
+    d, n = Gia(tmp_path, con=(), cong=cong), tra(K.DONG_Y)
+    goc = d._lam
+
+    def lam(ten):  # như công cụ thật: ghi chữ ký xong thì sổ khoá mới có việc; khoá xong thì cổng hết mở
+        ma = goc(ten)
+        if ten == "khoa":
+            d.con, d.cong = [], None
+        elif ten.startswith(("ky ", "g7_")):
+            d.con = ["khoa"]
+        return ma
+    d._lam = lam
+    assert K.ky(d, n) == 0 and len(n.hoi) == 1 and d.nhat_ky[-1] == "khoa", (n.hoi, d.nhat_ky)
+
+
+def test_nhap_xong_quyet_dinh_cua_hoi_dong_thi_khoa_so_luon(tmp_path):
+    d, n = Gia(tmp_path, con=(), cong=("G2", "G2.ky", [])), tra("CO")
+    goc = d._lam
+
+    def lam(ten):
+        ma = goc(ten)
+        d.con = ["khoa"] if ten == "trinh_ky_cong.py" else []
+        d.cong = None if ten == "khoa" else d.cong
+        return ma
+    d._lam = lam
+    assert K.ky(d, n) == 0 and d.nhat_ky == ["trinh_ky_cong.py", "khoa"] and len(n.hoi) == 1, (n.hoi, d.nhat_ky)
+
+
+def test_ky_xong_ma_khoa_so_bi_tu_choi_thi_noi_ro(tmp_path, capsys):
+    d = Gia(tmp_path, con=(), cong=GOI_KY[1])
+    d.tu_choi = "khoa"
+    assert K.ky(d, tra(K.DONG_Y)) == 1 and d.nhat_ky == ["ky G5", "khoa"]
+    assert "Đã ghi xong 1 việc trước đó" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("cong", GOI_KY, ids=[x[0] for x in GOI_KY])
+def test_goi_xac_thuc_noi_bang_loi_thuong(tmp_path, cong):
+    """Chạy thử trên đề tài giả lập: nút từng bảo chủ nhiệm «đọc» một dòng lệnh máy và liệt kê mã tiêu chí."""
+    van = "\n".join(x for v in K.gom(Gia(tmp_path, con=(), cong=cong)).viec for x in (v.ten, *v.noi_dung, *v.doc))
+    assert not re.search(r"approve_gate|--artifact|HUMAN-|<MÃ|\bKý\b", van), van
+    assert f"{cong[0]}.docx" in van and "\ntôi " in van
+
+
+def test_bac_si_bam_nut_thi_viec_cua_may_chi_neu_ten(tmp_path, capsys):
+    """Dòng chờ từng in «cổng cứng ở mức CHUA_CHAY — chưa READY để ký — sinh bằng tools/run_g5_auto.py» cho chủ nhiệm đọc."""
+    goi = K.Goi(cho=[("agent", "G5, khoá dữ liệu: cổng cứng ở mức CHUA_CHAY (sinh bằng tools/run_g5_auto.py)"), ("hệ", "G7, bản thảo: chờ G6 khoá trước"),
+                     ("agent", "điều phối tổng phải thẩm định bảy bước cho gói này rồi mới trình (thiếu phiếu)"), ("người phản biện", "G8: chưa có nhận xét")])
+    K.in_goi("x", goi, nguoi=True)
+    ra = capsys.readouterr().out
+    assert "Hệ còn làm tiếp, bác sĩ chưa phải làm gì: G5, khoá dữ liệu; G7, bản thảo; điều phối tổng phải thẩm định bảy bước" in ra
+    assert "tools/" not in ra and "CHUA_CHAY" not in ra and "Chờ người phản biện: G8: chưa có nhận xét" in ra
+    K.in_goi("x", goi)
+    ra = capsys.readouterr().out
+    assert "Chờ agent: G5, khoá dữ liệu: cổng cứng ở mức CHUA_CHAY (sinh bằng tools/run_g5_auto.py)" in ra and "chưa phải làm gì" not in ra, (
+        "lượt xem của agent phải giữ lý do để biết sửa gì")
+    d = Gia(tmp_path, con=(), cong=GOI_KY[1])
+    d.truoc = ["G4"]
+    assert K.ky(d, tra()) == 1 and "bác sĩ chưa phải làm gì: G5, khoá dữ liệu.\n" in capsys.readouterr().out
+
+
+def test_nut_tu_lam_buoc_ke_nen_khong_bao_bac_si_go_lenh(capsys):
+    d = object.__new__(K.BoDo)
+    assert d.lang(lambda: print("rác\n✅ Đã xác nhận lại lúc 10:00. Bước kế: `python3 tools/so_khoa.py kiem`.") or 0) == 0
+    assert capsys.readouterr().out.strip() == "✅ Đã xác nhận lại lúc 10:00."
+    assert d.lang(lambda: print("⛔ Từ chối. Bước kế: `python3 x`") or 1) == 1
+    assert "Bước kế: `python3 x`" in capsys.readouterr().out, "bị từ chối thì giữ nguyên lời công cụ gốc"
+
+
+def test_may_do_lau_thi_noi_truoc_va_xong_thi_noi_da_thong_qua(tmp_path, monkeypatch, capsys):
+    d = Gia(tmp_path, con=("G1",))
+    monkeypatch.delenv("CLAUDECODE", raising=False)
+    monkeypatch.setattr(K, "de_tai_that", lambda _y: ["de-tai"])
+    monkeypatch.setattr(K, "BoDo", lambda *_: d)
+    monkeypatch.setattr(K.sys, "stdin", SimpleNamespace(isatty=lambda: True, readline=lambda: K.DONG_Y + "\n"))
+    monkeypatch.setattr(K.sys.stdout, "isatty", lambda: True, raising=False)
+    assert K.main(["--study", "de-tai", "--yk", str(tmp_path), "--ky"]) == 0
+    ra = capsys.readouterr().out
+    assert ra.index("Đang kiểm de-tai") < ra.index("══ de-tai") < ra.index("✅ Đã thông qua cả 2 mục")
+
+
+def test_loi_xac_nhan_doc_duoc_sau_chu_toi():
+    for x in (*(c for _, c in K.LOI_G3 + K.LOI_G4), *K.LOI_KY.values()):
+        assert x.startswith(("đã ", "đồng ý ", "xác nhận ")), f"«tôi {x}» không thành câu"
+
+
+def test_tai_lieu_phai_doc_truoc_khi_xac_thuc(tmp_path, monkeypatch):
+    for t in ("G5_A6_x.md", "G5_A6_x.docx", "G5_A7_y.md", "G5_checkpoint.json", "DATA_LOCK_memo.md"):
+        (tmp_path / t).write_text(t, encoding="utf-8")
+    monkeypatch.setitem(sys.modules, "dung_goi_ky", SimpleNamespace(
+        tai_lieu_cong=lambda ra, _s, g: [{"tep": p.name} for p in sorted(ra.glob(f"{g}_*"))]))
+    d = SimpleNamespace(ra=tmp_path, yk=tmp_path, study="x")
+    with pytest.raises(K.KhongDoDuoc):  # chưa có biên bản khoá thì không mời xác thực với con số trống
+        K.BoDo.doc_cong(d, "G5", "G5_checkpoint.json")
+    (tmp_path / "DATA_LOCK_manifest.json").write_text(json.dumps(
+        {"row_count": 428, "column_count": 8, "lock_date": "2026-12-27", "query_log": {"open_queries": []}}), encoding="utf-8")
+    biet, doc = K.BoDo.doc_cong(d, "G5", "G5_checkpoint.json")
+    assert biet[0] == "bộ dữ liệu có 428 dòng, 8 biến, khoá ngày 27/12/2026, còn 0 câu hỏi dữ liệu chưa trả lời"
+    assert "G5_checkpoint.json" in biet[1] and [x.split(" [")[0] for x in doc] == ["DATA_LOCK_memo.md", "G5_A6_x.docx", "G5_A7_y.md"]
+    (tmp_path / "G5_checkpoint.json").write_text("đổi", encoding="utf-8")
+    (tmp_path / "G5_A6_x.docx").write_text("đổi", encoding="utf-8")
+    sau = K.BoDo.doc_cong(d, "G5", "G5_checkpoint.json")
+    assert sau[0][1] != biet[1] and sau[1][1] != doc[1], "tệp đổi thì dấu gói phải đổi, lời đồng ý cũ hết hiệu lực"
+    with pytest.raises(K.KhongDoDuoc):
+        K.BoDo.doc_cong(d, "G10", "G10_checkpoint.json")
+    (tmp_path / "G10_RELEASE_READINESS.json").write_text(json.dumps({"release": {
+        "purpose": "JOURNAL_SUBMISSION", "package_version": "1.0", "target_system_or_recipient_ref": "TAP-CHI-01"}}), encoding="utf-8")
+    assert K.BoDo.doc_cong(d, "G10", "G10_checkpoint.json")[0][0] == "gói phiên bản 1.0, mục đích: nộp tạp chí, nơi nhận: TAP-CHI-01"
+
+
+def test_dau_ban_thao_lay_tu_bo_cham_song(tmp_path, monkeypatch):
+    """Nút từng dò dấu trong câu chữ của bước G7; dữ liệu thật không có câu ấy nên bác sĩ đọc xong vẫn không xác nhận được."""
+    tra_ve, goi_voi = {"dau_ban_thao": "0123456789abcdef"}, []
+    monkeypatch.setitem(sys.modules, "g7_quality_gate", SimpleNamespace(
+        evaluate_study=lambda st, ra, *, write=True, repo_root=None: goi_voi.append((st, ra, write)) or tra_ve))
+    d = SimpleNamespace(ra=tmp_path, study="x")
+    assert K.BoDo.dau_ban_thao(d) == "0123456789abcdef"
+    assert goi_voi == [("x", tmp_path, False)], "xem gói thì không được ghi vào hồ sơ đề tài"
+    for hong in ({}, {"dau_ban_thao": None}, {"dau_ban_thao": "không đọc được"}):
+        tra_ve = hong
+        with pytest.raises(K.KhongDoDuoc):
+            K.BoDo.dau_ban_thao(d)
 
 
 def test_agent_khong_ky_duoc(monkeypatch, capsys):

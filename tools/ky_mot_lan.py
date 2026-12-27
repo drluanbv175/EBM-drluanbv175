@@ -30,7 +30,8 @@ Giữ nguyên:
     python3 tools/ky_mot_lan.py --study <mã> --cho-tham-dinh   # cho điều phối tổng: gói đang chờ thẩm định, kèm dấu (JSON)
     python3 tools/ky_mot_lan.py --study <mã> --ky  # người có thẩm quyền tự chạy
 Mã thoát: 0 xong hoặc không có gì phải ký · 1 còn việc, hoặc không gõ DONG-Y · 2 không đo được · 3 không có terminal/tham số
-sai · 10 (khi xem) đang có gói chờ ký. Cần bác sĩ kiểm chứng."""
+sai · 10 (khi xem) đang có gói chờ ký. Sửa tệp này hoặc sửa bước ký của repo y khoa thì chạy thêm `tools/thu_nut_tron_vong.py`:
+bộ đo giả của phép thử nhanh không thấy lỗi ở chỗ nối với công cụ thật. Cần bác sĩ kiểm chứng."""
 from __future__ import annotations
 
 import argparse
@@ -69,10 +70,16 @@ CUA_NGUOI = {"nguoi": "chủ nhiệm", "chi_phi": "chủ nhiệm"}  # loại bư
 LOI_G3 = (("effect_source_confirmed", "đã xem nguồn của tham số chính dùng để tính cỡ mẫu"),
           ("assumptions_confirmed", "đồng ý các giả định phụ ở bảng tham số (bỏ cuộc, tỷ lệ biến cố, độ lệch chuẩn, tỷ lệ hiện mắc)"),
           ("hypothesis_confirmed", "đồng ý loại giả thuyết của phép tính"),
-          ("recruitment_feasibility_confirmed", "cơ sở tuyển đủ cỡ mẫu này trong thời gian thu thập"))
+          ("recruitment_feasibility_confirmed", "xác nhận cơ sở tuyển đủ cỡ mẫu này trong thời gian thu thập"))
 LOI_G4 = (("epv_vif_reviewed", "đã rà số biến cố trên mỗi biến và đa cộng tuyến (mục 5)"),
           ("missing_data_mechanism_confirmed", "đồng ý cơ chế và cách xử lý dữ liệu thiếu (mục 6)"),
-          ("subgroup_multiplicity_predefined_confirmed", "nhóm con và cách xử lý đa so sánh được định trước khi có dữ liệu"))
+          ("subgroup_multiplicity_predefined_confirmed", "xác nhận nhóm con và cách xử lý đa so sánh đã định trước khi có dữ liệu"))
+LOI_KY = {"G5": "đồng ý khoá bộ dữ liệu này; từ đây chỉ phân tích trên đúng bản đã khoá",
+          "G9": "xác nhận từng tác giả đã tự khai và bộ khai báo là đúng: đóng góp, xung đột lợi ích, tài trợ, dùng AI, chia sẻ dữ liệu",
+          "G10": "đồng ý phát hành đúng các tệp trong gói này"}
+MUC_DICH_GOI = {"ETHICS_SUBMISSION": "trình Hội đồng Đạo đức", "REGISTRY_UPDATE": "cập nhật bản đăng ký nghiên cứu",
+                "JOURNAL_SUBMISSION": "nộp tạp chí", "INSTITUTIONAL_ARCHIVE": "lưu trữ tại đơn vị",
+                "INTERNAL_HANDOFF": "bàn giao nội bộ", "RESEARCH_DOSSIER": "hồ sơ nghiên cứu hoàn chỉnh"}
 
 
 class KhongDoDuoc(RuntimeError):
@@ -173,7 +180,8 @@ class BoDo:
         with contextlib.redirect_stdout(io.StringIO()) as b:
             ma = ham()
         chu = b.getvalue()
-        print("\n".join(x for x in chu.splitlines() if x.startswith(("✅", "✓"))) if not ma else chu)
+        # câu «Bước kế: <lệnh>» của công cụ gốc là để chạy rời; ở đây nút tự làm bước ấy
+        print("\n".join(x.split(" Bước kế:")[0] for x in chu.splitlines() if x.startswith(("✅", "✓"))) if not ma else chu)
         return ma
 
     def lenh_lang(self, *ds: str) -> int:
@@ -389,6 +397,36 @@ class BoDo:
         """Ghi cờ xác nhận người ký vừa đồng ý; trả byte cũ để hoàn nguyên."""
         return _ghi_tham_so(self.ra, g, them)
 
+    def doc_cong(self, g: str, tep_ky: str) -> Tuple[List[str], List[str]]:
+        """(điều cần biết, tài liệu phải đọc) của một cổng sắp xác thực, bằng lời thường. Có bản Word thì chỉ nêu bản Word; tệp máy
+        mang chữ ký nêu kèm mã băm, để phiếu thẩm định và lời đồng ý gắn vào đúng bản này."""
+        import dung_goi_ky as DGK
+        ds = [self.ra / x["tep"] for x in DGK.tai_lieu_cong(self.ra, self.study, g)]
+        biet = [f"chữ ký gắn vào {Path(tep_ky).name}, bản {_bam_tep(self.yk / tep_ky)}"]
+        try:
+            if g == "G5":
+                ds.insert(0, self.ra / "DATA_LOCK_memo.md")
+                k = json.loads((self.ra / "DATA_LOCK_manifest.json").read_text(encoding="utf-8"))
+                biet.insert(0, f"bộ dữ liệu có {k['row_count']} dòng, {k['column_count']} biến, khoá ngày {_ngay_vn(k['lock_date'])}, "
+                               f"còn {len(k['query_log']['open_queries'])} câu hỏi dữ liệu chưa trả lời")
+            elif g == "G10":
+                k = json.loads((self.ra / "G10_RELEASE_READINESS.json").read_text(encoding="utf-8"))["release"]
+                biet.insert(0, f"gói phiên bản {k['package_version']}, mục đích: {MUC_DICH_GOI.get(k['purpose'], k['purpose'])}, "
+                               f"nơi nhận: {k['target_system_or_recipient_ref']}")
+        except (OSError, ValueError, KeyError, TypeError) as e:
+            raise KhongDoDuoc(f"{g}: không đọc được bản khai của cổng ({type(e).__name__})") from e
+        word = {p.stem for p in ds if p.suffix == ".docx"}
+        return biet, [f"{p.name} [{_bam_tep(p)}]" for p in ds if p.suffix == ".docx" or (p.suffix == ".md" and p.stem not in word)]
+
+    def dau_ban_thao(self) -> str:
+        """Dấu bản thảo mà bộ chấm G7 đang so. Lấy từ báo cáo chấm sống: dò trong câu chữ thì có lúc không thấy, bác sĩ đọc xong
+        mà nút không ghi được (lộ ra khi chạy thử trên đề tài giả lập, 27/12/2026)."""
+        import g7_quality_gate as G7Q
+        dau = str(G7Q.evaluate_study(self.study, self.ra, write=False).get("dau_ban_thao") or "")
+        if not re.fullmatch(r"[0-9a-f]{8,64}", dau):
+            raise KhongDoDuoc("G7: bộ chấm không trả dấu của bản thảo")
+        return dau
+
     def ho_so_g2(self) -> List[str]:
         """Các tệp của bộ hồ sơ nộp Hội đồng, kèm mã băm: phiếu thẩm định gắn vào đúng bản này."""
         ds = [*sorted(self.ra.glob("G2_A*.md")), *sorted(self.ra.glob("DE_CUONG_NOP_HOI_DONG_*.md"))]
@@ -402,6 +440,10 @@ def _ghi_tham_so(ra: Path, g: str, them: Dict[str, Any]) -> bytes:
     m.setdefault("gate_params", {}).setdefault(g, {}).update(them)
     p.write_text(json.dumps(m, ensure_ascii=False, indent=2) + ("\n" if cu.endswith(b"\n") else ""), encoding="utf-8", newline="\n")
     return cu
+
+
+def _ngay_vn(s: Any) -> str:
+    return "/".join(reversed(str(s)[:10].split("-")))
 
 
 def _bam_tep(p: Path) -> str:
@@ -503,17 +545,26 @@ def gom_thiet_ke(d: Any, goi: Goi) -> None:
         return
     san = d.can_khoa()
     if goi.viec or san:
-        goi.viec.append(Viec("khoa", "Khoá sổ các cổng đạt chuẩn, giữ nguyên bản đã khoá trước đó", san or [
-            "máy chấm lại trước khi khoá; cổng nào chưa đạt thì bị từ chối và nêu lý do"],
-            lambda: d.lenh("so_khoa.py", "chup", "--study", d.study, "--ghi")))
+        goi.viec.append(_khoa_so(d, san))
+
+
+def _khoa_so(d: Any, san: Optional[List[str]] = None) -> Viec:
+    """Bước cuối của mọi gói: xác thực và khoá sổ là một lần, không hỏi lại."""
+    return Viec("khoa", "Khoá sổ các cổng đạt chuẩn, giữ nguyên bản đã khoá trước đó", san or [
+        "máy chấm lại trước khi khoá; cổng nào chưa đạt thì bị từ chối và nêu lý do"],
+        lambda: d.lenh("so_khoa.py", "chup", "--study", d.study, "--ghi"))
+
+
+def _tep_ky(ctx: Any, g: str) -> str:
+    """Tệp đại diện mà lệnh ký của repo y khoa đòi cho cổng này."""
+    tep = re.search(r"--artifact\s+(\S+)", ctx.lenh_ky(g)[0])
+    if not tep:
+        raise KhongDoDuoc(f"{g}: không xác định được tệp phải ký")
+    return tep.group(1).strip("'\"")
 
 
 def _ky_so_cai(d: Any, ctx: Any, g: str) -> int:
-    tep = re.search(r"--artifact\s+(\S+)", ctx.lenh_ky(g)[0])
-    if not tep:
-        print(f"Không xác định được tệp phải ký của {g}.")
-        return 2
-    return d.lenh("approve_gate.py", "--study", d.study, "--gate", g, "--artifact", tep.group(1).strip("'\""),
+    return d.lenh("approve_gate.py", "--study", d.study, "--gate", g, "--artifact", _tep_ky(ctx, g),
                   "--reviewer-role", "PI", "--reviewer-ref", str(d.ref))
 
 
@@ -555,23 +606,21 @@ def gom_ky(d: Any, goi: Goi) -> None:
         elif g == "G8":
             goi.cho.append(("người phản biện", f"G8: {b.viec}"))
         elif g == "G4" and b.loai == "nguoi" and muc <= {f"G4-HUMAN-0{i}" for i in range(1, 9)} and b.ma != "G4.du_kien":
-            sap = re.search(r"--artifact\s+(\S+)", ctx.lenh_ky("G4")[0])
-            tep = sap.group(1).strip("'\"") if sap else "?"
-            goi.viec.append(Viec("ky-G4", "Ký G4, khoá kế hoạch phân tích trước khi có dữ liệu", [
-                *(f"tôi {x}" for _, x in LOI_G4), "sau khi ký, sửa kế hoạch phải ghi thành bản bổ sung"],
-                lambda: _ky_g4(d, ctx), [f"{tep} [{_bam_tep(d.yk / tep)}]"]))
+            biet, doc = d.doc_cong(g, _tep_ky(ctx, g))
+            goi.viec.append(Viec("ky-G4", "Xác thực G4, khoá kế hoạch phân tích trước khi có dữ liệu", [
+                *(f"tôi {x}" for _, x in LOI_G4), "sau khi khoá, sửa kế hoạch phải ghi thành bản bổ sung", *biet],
+                lambda: _ky_g4(d, ctx), doc))
         elif g == "G7" and muc and muc <= {"G7-HUMAN-04", "G7-HUMAN-05"}:
-            dau = re.search(r'dau_van_tay_chot="([0-9a-f]{8,64})"', json.dumps(hang, ensure_ascii=False).replace('\\"', '"'))
-            if dau:
-                goi.viec.append(Viec("doc-G7", "Xác nhận đã đọc trọn bản thảo", [f"dấu bản thảo {dau.group(1)}"],
-                                     lambda: _doc_g7(d, dau.group(1)), [str(ctx.tep("G7_A8_MANUSCRIPT_{study}.md").name)]))
-            else:
-                goi.cho.append(("chủ nhiệm", "G7: đọc bản thảo; không lấy được dấu nội dung để ghi"))
+            dau = d.dau_ban_thao()
+            goi.viec.append(Viec("doc-G7", "Xác thực G7, bản thảo", ["tôi đã đọc trọn bản thảo này", f"lời xác nhận gắn vào bản có dấu {dau}"],
+                                 lambda: _doc_g7(d, dau), d.doc_cong(g, "G7_checkpoint.json")[1]))
         elif g in ("G5", "G9", "G10") and b.ma == f"{g}.ky":
-            goi.viec.append(Viec(f"ky-{g}", f"Ký {g}, {TEN_CONG[g]}", [b.viec, *b.chi_tiet[:1]],
-                                 lambda g=g: _ky_so_cai(d, ctx, g), [ctx.lenh_ky(g)[0]]))
+            biet, doc = d.doc_cong(g, _tep_ky(ctx, g))
+            goi.viec.append(Viec(f"ky-{g}", f"Xác thực {g}, {TEN_CONG[g]}", [f"tôi {LOI_KY[g]}", *biet],
+                                 lambda g=g: _ky_so_cai(d, ctx, g), doc))
         else:
-            goi.cho.append((CUA_NGUOI.get(b.loai, "agent"), f"{g}: {b.viec}" + (f" ({'; '.join(b.chi_tiet[:3])})" if b.chi_tiet else "")))
+            goi.cho.append((CUA_NGUOI.get(b.loai, "agent"), f"{g}, {TEN_CONG[g]}: {b.viec.removeprefix(g + ' ')}"
+                            + (f" ({'; '.join(b.chi_tiet[:3])})" if b.chi_tiet else "")))
         return
 
 
@@ -583,12 +632,13 @@ def gom(d: Any) -> Goi:
     gom_thiet_ke(d, goi)
     if not goi.viec and not any(ai == "agent" for ai, _ in goi.cho):
         gom_ky(d, goi)
-        if goi.viec:
-            dieu_phoi_tong(d, goi, tuple(dict.fromkeys(v.ma.rsplit("-", 1)[-1] for v in goi.viec)))
+        if goi.viec and dieu_phoi_tong(d, goi, tuple(dict.fromkeys(v.ma.rsplit("-", 1)[-1] for v in goi.viec))):
+            goi.viec.append(_khoa_so(d))
     return goi
 
 
-def in_goi(study: str, goi: Goi, chi_tiet: bool = True) -> None:
+def in_goi(study: str, goi: Goi, chi_tiet: bool = True, nguoi: bool = False) -> None:
+    """`nguoi`: bác sĩ đang bấm nút, nên việc của máy chỉ nêu tên; lý do kỹ thuật để cho lượt xem của agent."""
     print(f"\n══ {study}")
     if goi.viec:
         print(f"Hệ đã làm xong phần của mình. {len(goi.viec)} mục chờ bác sĩ xác thực MỘT lần để thông qua:")
@@ -608,8 +658,12 @@ def in_goi(study: str, goi: Goi, chi_tiet: bool = True) -> None:
             print(f"  {x}")
     for x in goi.luu_y if goi.thong_qua else ():  # chưa thông qua thì lưu ý đi theo gói tới điều phối tổng (--cho-tham-dinh)
         print(f"\n  Lưu ý trước khi xác thực: {x}")
+    may = [x.split(":")[0].split(" (")[0] for ai, x in goi.cho if nguoi and ai in ("agent", "hệ")]
+    if may:
+        print(f"  Hệ còn làm tiếp, bác sĩ chưa phải làm gì: {'; '.join(dict.fromkeys(may))}.")
     for ai, x in goi.cho:
-        print(f"  Chờ {ai}: {x}")
+        if not (nguoi and ai in ("agent", "hệ")):
+            print(f"  Chờ {ai}: {x}")
 
 
 def ky(d: Any, nhap: Callable[[str], str] = input, toi_da: int = 6) -> int:
@@ -622,10 +676,10 @@ def ky(d: Any, nhap: Callable[[str], str] = input, toi_da: int = 6) -> int:
         d.ref = r
     for _ in range(toi_da):
         goi = gom(d)
-        in_goi(d.study, goi)
+        in_goi(d.study, goi, nguoi=True)
         if goi.nhap_g2 and nhap("\nĐã có quyết định chấp thuận bằng văn bản? Gõ CO để nhập, Enter để thôi: ").strip() == "CO":
-            if d.lenh("trinh_ky_cong.py", "--study", d.study, "--gate", "G2"):
-                return 1
+            if d.lenh("trinh_ky_cong.py", "--study", d.study, "--gate", "G2") or _khoa_so(d).lam():
+                return 1  # công cụ nhập đã xin xác nhận; khoá sổ là bước cuối của chính lần đó
             continue
         if not goi.viec:
             return 1 if goi.cho else 0
@@ -651,6 +705,7 @@ def ky(d: Any, nhap: Callable[[str], str] = input, toi_da: int = 6) -> int:
                       "Xử lý xong chạy lại nút này, nó đi tiếp từ đây." if i > 1 else
                       f"\nDừng: công cụ gốc từ chối (mã {ma}), lý do ở ngay trên. Chưa việc nào được ghi.")
                 return 1
+        print(f"\n✅ Đã thông qua cả {len(goi.viec)} mục. Máy xem còn gì cần bác sĩ nữa không, khoảng một hai phút…", flush=True)
     print("Đã qua nhiều vòng mà vẫn còn việc; chạy lại để xem.")
     return 1
 
@@ -678,14 +733,16 @@ def main(argv: Optional[List[str]] = None) -> int:
         co = False
         for s in [a.study] if a.study else ds:
             d = BoDo(yk, s, ma_nguoi_ky(yk / "exports" / s))
-            if a.ky and a.study:
-                return ky(d)
+            if a.ky:
+                print(f"\nĐang kiểm {s}, khoảng một hai phút…", flush=True)
+                if a.study:
+                    return ky(d)
             goi = gom(d)
             if a.cho_tham_dinh:
                 print(json.dumps(goi.cho_tham_dinh or {"study": s, "khong_can": "không có gói nào đang chờ thẩm định",
                                                        "cho": goi.cho}, ensure_ascii=False, indent=1))
                 continue
-            in_goi(s, goi, not a.gon)
+            in_goi(s, goi, not a.gon, nguoi=a.ky)
             co = co or bool(goi.viec)
         if a.ky:
             chon = input(f"\nXác thực đề tài nào? Gõ số 1 tới {len(ds)}, Enter để thôi: ").strip()
