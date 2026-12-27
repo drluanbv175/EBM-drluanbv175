@@ -12,9 +12,12 @@ khoa, mọi chữ ký của chủ nhiệm đi qua nút, thì lộ các lỗi dư
    kê bản thảo và thư nộp bài.
 6. Máy đo một hai phút mà màn hình trống, xong không nói đã thông qua. Dòng chờ của máy in cả lý do kỹ thuật và lệnh máy cho chủ nhiệm đọc.
 7. G8 còn việc của agent mà nút lại nói đang chờ người phản biện.
+8. Khoảng 1 trong 7 gói không bao giờ trình được. Phiếu thẩm định bảy bước mang dấu băm của gói; bộ lọc định danh thấy 9 hoặc 12 chữ số liền nhau
+   trong mã băm thì coi là số căn cước và từ chối phiếu. Màn hình chỉ báo «chưa có gì cần xác thực», và kẹt luôn vì dấu chỉ đổi khi hồ sơ đổi.
 
 **Nguyên nhân chung.** Bộ đo giả trả đúng thứ nút mong đợi, kể cả câu chữ mà công cụ thật không in. Phép thử vì vậy chỉ chứng minh nút khớp với bộ
-giả, không chứng minh nút khớp với hệ.
+giả, không chứng minh nút khớp với hệ. Riêng lỗi 8 còn phụ thuộc mã băm của từng lượt: hai lượt thử trọn vòng đầu đều đạt, lượt thứ ba mới dừng ở
+G4. Lỗi kiểu này phải đo trên nhiều mã băm (đo 200.000 mã, 15,2% dính), không suy từ vài lượt chạy đạt.
 
 **Sửa tại nguồn.**
 - Xác thực và khoá sổ là một gói, gõ đồng ý một lần. Nhập xong quyết định của Hội đồng ở G2 thì khoá sổ luôn.
@@ -22,6 +25,8 @@ giả, không chứng minh nút khớp với hệ.
 - Dấu bản thảo lấy từ báo cáo chấm sống của G7; không lấy được thì báo «không đo được», không mời.
 - `dung_goi_ky.py` ở repo y khoa bỏ bản lưu khỏi danh sách tài liệu của cổng, và kê bản thảo, thư nộp bài khi gói phát hành có chúng. Gói ký Word
   dùng chung danh sách này nên cũng đúng theo.
+- Bộ dò định danh dùng chung của repo y khoa (`pii_van_ban.che_ma_may`) che mã băm trước khi dò số. Trước đó bốn nơi đã vá riêng cùng lỗi này mà
+  bộ dò chung vẫn chưa biết. Số định danh đứng cạnh mã băm vẫn bị bắt. Mã việc giao từ bản đồ dài 12 ký tự, 2% dính: nay không cấp mã có dãy số dài.
 - Bác sĩ bấm nút thì việc còn của máy chỉ nêu tên; lý do kỹ thuật giữ lại cho lượt xem của agent.
 
 **Chốt.** `tools/thu_nut_tron_vong.py` chạy lại trọn vòng này: mỗi cổng chủ nhiệm xác thực đúng một lần, cổng chuyển sang đạt, màn hình không còn

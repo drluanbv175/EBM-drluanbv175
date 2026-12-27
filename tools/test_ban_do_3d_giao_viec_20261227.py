@@ -289,6 +289,14 @@ def test_loi_giao_mang_ma_viec_ma_khong_doi_loi_bac_si(tmp_path):
     assert "--study" not in G.loi_tham_dinh("ab", "", False) and "gon" in G.loi_tham_dinh("ab", "", False)
 
 
+def test_ma_viec_khong_giong_so_dinh_danh(tmp_path, monkeypatch):
+    """Phiếu thẩm định mang mã việc; mã có dãy số dài thì bộ lọc định danh của repo y khoa chặn phiếu."""
+    cap = ["0123" + "45678901", "a123" + "45678bcd", "0912" + "345678ab", "a1b2c3d4e5f6", "ffffffffffff"]
+    monkeypatch.setattr(G.secrets, "token_hex", lambda n: cap.pop(0))
+    ma = _giao_co_phieu(tmp_path, _dat).giao("a", "mau", PHIEU)
+    assert ma == "a1b2c3d4e5f6" and cap == ["ffffffffffff"]
+
+
 def test_ban_do_khac_co_luat_tham_dinh_rieng_thi_khong_bi_chen_loi_dan(tmp_path):
     """Bản đồ hệ chứng cứ dùng chung lớp này, có sổ bảy bước riêng: chèn lời dặn của hệ nghiên cứu là giao sai việc cho agent."""
     g = _giao_co_do(tmp_path, [])

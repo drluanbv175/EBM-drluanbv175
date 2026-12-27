@@ -59,6 +59,13 @@ def loi_tham_dinh(ma: str, study: str, day_du: bool) -> str:
             "tiêu chí hay câu lệnh; tên tệp chỉ ghi khi bác sĩ cần mở.")
 
 
+def ma_viec() -> str:
+    """Mã 12 ký tự không có dãy số dài: 2% mã ngẫu nhiên có 9 đến 12 chữ số liền nhau, bộ lọc định danh đọc là số căn cước rồi chặn phiếu."""
+    while re.search(r"\d{8}", ma := secrets.token_hex(6)):
+        pass
+    return ma
+
+
 def dang_hoi(chu: str) -> bool:
     """Agent dừng để hỏi bác sĩ: có một dòng mở đầu bằng CAN_TRA_LOI."""
     return bool(re.search(rf"^\W*{CAN_TRA_LOI}", chu, re.M))
@@ -214,7 +221,7 @@ class GiaoViec:
                 agent, study, phien, cong, con = cu["agent"], cu["study"], cu["phien"], cu["cong"], cu["con"]
                 hoi = dang_hoi(cu["ket"]["van_ban"])  # trả lời câu agent hỏi thì việc cũ đi tiếp
                 tu_tiep, day_du = cu["tu_tiep"] and hoi, cu["day_du"] and hoi
-            ma = secrets.token_hex(6)
+            ma = ma_viec()
             v = self.viec[ma] = {"id": ma, "agent": agent, "study": study, "loi": loi.strip(), "phien": phien, "xong": False, "cong": cong, "tu_tiep": tu_tiep,
                                  "day_du": day_du, "da_goi": set(), "con": con, "bat_dau": time.time(), "su_kien": [], "ket": None, "dung": False, "p": None}
         try:
