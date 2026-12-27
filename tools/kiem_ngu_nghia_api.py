@@ -330,9 +330,11 @@ def _doan_xml(t: str, co_bang: bool = False, cu: bool = False) -> list[str]:
     except ET.ParseError:
         return [x for x in re.split(r"\n\s*\n", re.sub(r"<[^>]+>", " ", t if cu else _so_mu().doi_sup_html(t))) if x.strip()]
 
+    mu = None if cu else _so_mu().chu_thich_mu(root)
+
     def gon(el) -> str:
         # bh215-mien: nhánh `cu` dựng lại đúng gói đã gửi trước 27/12/2026 để so băm
-        return re.sub(r"\s+", " ", "".join(el.itertext()) if cu else _so_mu().chu_xml(el)).strip()
+        return re.sub(r"\s+", " ", "".join(el.itertext()) if cu else _so_mu().chu_xml(el, mu)).strip()
     trong_bang: set = set()
     bang: list[str] = []
     if co_bang:

@@ -141,8 +141,8 @@ def _con(el: ET.Element, sau: int) -> str:
     out = [_e(el.text)]
     for c in el:
         h = _dung(c, sau)
-        if _ten(c) == "xref" and h and _sm().la_chu_thich_dinh(c, re.sub(r"<[^>]+>", "", _sm().doi_sup_html("".join(out[-8:])))[-60:]):
-            h = f"<sup>{h}</sup>"          # số tham khảo dính sau chữ mà XML không đặt trong <sup>: «2008» + «64» từng in thành «200864»
+        if _ten(c) == "xref" and h[:1].isdecimal() and "".join(out[-2:])[-1:].isdecimal():
+            h = " " + h                    # «[<xref>1</xref><xref>2</xref>]» từng in thành «[12]»
         out.append(h)
         out.append(_e(c.tail))
     return "".join(out)
@@ -222,6 +222,8 @@ def jats_sang_html(du_lieu: bytes) -> str:
         goc = ET.fromstring(du_lieu)
     except ET.ParseError as e:
         raise ValueError(f"XML JATS hỏng: {e}") from e
+    for x in _sm().chu_thich_mu(goc):
+        x.tag = "sup"                      # số tham khảo dính sau chữ mà XML không đặt trong <sup>: «2008» + «64» từng in thành «200864»
     meta = _tim(goc, "article-meta")
     phan: list[str] = []
     tieu_de = _tim(meta, "article-title") if meta is not None else None
@@ -277,7 +279,8 @@ def jats_sang_html(du_lieu: bytes) -> str:
     cuoi = _bang_hinh_cuoi_tep(goc)
     if cuoi:
         phan.append(cuoi)
-    return "\n".join(phan)
+    # hai số chú thích sát nhau mà bài không ghi dấu phân cách: «³⁰» «³¹» từng in thành «³⁰³¹»
+    return re.sub(r"(\d(?:</\w+>)*</sup>)(<sup>(?:<\w+>)*)(?=\d)", r"\1\2,", "\n".join(phan))
 
 
 def _bang_hinh_cuoi_tep(goc: ET.Element) -> str:

@@ -36,11 +36,11 @@ _CHU_DUOI = "₀₁₂₃₄₅₆₇₈₉"
 _DUOI = str.maketrans(_CHU_SO, _CHU_DUOI)
 _XUONG = str.maketrans(_CHU_MU + "⁺⁻⁽⁾" + _CHU_DUOI, _CHU_SO + "+-()" + _CHU_SO)
 _DUOI_XUONG = str.maketrans(_CHU_DUOI, _CHU_SO)
-_GACH = r"\-‐‑−–"                                 # mọi dấu gạch gặp trong số mũ («10−3») và dãy số chú thích («12–14»), viết cho lớp ký tự
+_GACH = r"\-‐‑‒−–"                                # mọi dấu gạch gặp trong số mũ («10−3») và dãy số chú thích («12–14»), viết cho lớp ký tự
 # Nội dung được phép nâng thành số mũ: số 1–4 chữ số (kèm một chữ cái: «2a»), dấu cộng trừ («10−3», «Ca2+»), dấu phân cách, chữ cái đứng riêng và
 # ký hiệu chú thích («1,*», «2,a»), số trang trong ngoặc («4(2)»), «284e293» (phông của Elsevier ghi gạch nối thành «e»). Từ hai chữ cái liền nhau trở lên là chữ, không phải số mũ («SD2», «1st»).
-_THE = r"(?:\d{1,4}[a-z]?|[a-zA-Z]|[*†‡§¶#‖]+)"
-_DANG_MU = re.compile(r"\s*[,;]?\s*(?:[%s+]?%s(?:[\s,;.%s+]{1,3}%s|(?<=\de)\d{1,4}|\(\d{1,4}\)|[*†‡§¶#‖])*[+%s,;.:)]?|\(\d{1,4}(?:\s?[,%s]\s?\d{1,4})*\)|\d\s?=)\s*\Z"
+_THE = r"(?:\d{1,4}[a-z]?|[a-zA-Z]|[*†‡§¶#‖ǁ]+)"
+_DANG_MU = re.compile(r"\s*[,;]?\s*(?:[%s+]?%s(?:[\s,;.%s+]{1,3}%s|(?<=\de)\d{1,4}|\(\d{1,4}\)|[*†‡§¶#‖ǁ])*[+%s,;.:)]?|\(\d{1,4}(?:\s?[,%s]\s?\d{1,4})*\)|\d\s?=)\s*\Z"
                       % (_GACH, _THE, _GACH, _THE, _GACH, _GACH))
 _THAP_PHAN = re.compile(r"\d[.·]\d")              # «0.05» in nhỏ là số liệu của bảng, hình; Unicode không có dấu chấm mũ
 
@@ -77,12 +77,17 @@ def len_mu(s: str) -> str:
 
 
 def _trong_sup(x: str, dung_truoc: str = "") -> str:
-    """Nội dung một thẻ <sup> của XML, HTML. Số mũ thập phân «g/m<sup>2.7</sup>» ⇒ «g/m²·⁷»; nhãn không đổi được mà có số («S3.1.1-2», «V600E»)
-    ⇒ cách chữ đứng trước một khoảng trắng."""
-    if re.fullmatch(r"\s*\d\.\d\s*", x):
-        return x.replace(".", "·").translate(_LEN)
-    moi = len_mu(x)
-    return " " + x if moi == x and x[:1].isalpha() and re.search(r"\d", x) and dung_truoc and not dung_truoc.isspace() else moi
+    """Nội dung một thẻ <sup> của XML, HTML. Số mũ thập phân «g/m<sup>2.7</sup>», «SCr<sup>−1.154</sup>» ⇒ «g/m²·⁷», «SCr⁻¹·¹⁵⁴»; phân số
+    «TJC<sup>1/2</sup>» ⇒ «TJC¹/²», còn «1<sup>1/2</sup> tháng» là hỗn số «1 1/2»; dãy pha chữ «15–18,e24» ⇒ nâng phần chỉ có số; nhãn không
+    đổi được mà có số («S3.1.1-2», «V600E») ⇒ cách chữ đứng trước một khoảng trắng."""
+    if re.fullmatch(r"\s*[+%s]?\s?\d{1,2}\.\d{1,4}\s*" % _GACH, x):
+        return re.sub("[%s]" % _GACH, "⁻", x).replace(".", "·").translate(_LEN)
+    if re.fullmatch(r"\s*\d{1,3}\s?/\s?\d{1,3}\s*", x):
+        return " " + x.strip() if dung_truoc.isdecimal() else x.translate(_LEN)
+    moi, phan = len_mu(x), re.split(r"(\A\s*\.|[,;]\s*)", x)
+    if moi == x and len(phan) > 1 and not re.search(r"[\[\]()]", x):      # «<sup>[29,36]</sup>» giữ nguyên cả cụm
+        moi = "".join(y if i % 2 or _NAM.search(y) else _trong_sup(y) for i, y in enumerate(phan))
+    return " " + x if moi == x and x[:1].isalnum() and re.search(r"\d", x) and dung_truoc and not dung_truoc.isspace() else moi
 
 
 # ▼ KÝ HIỆU CÓ SỐ MŨ ▼ — khối này trùng từng ký tự ở `tools/so_mu.py` và `trinh_bay_chuan.py`; bảng `KY_HIEU` trùng bản JavaScript của dashboard.
@@ -431,25 +436,84 @@ _TRONG_DONG = frozenset(
     "private-char inline-formula inline-graphic alternatives tex-math milestone-start milestone-end index-term target ruby rb rt i b u em strong span "
     "math mrow mi mn mo ms mtext msub msup msubsup mfrac msqrt mroot mover munder munderover mstyle mfenced mpadded menclose semantics".split())
 _BO_XML = frozenset({"annotation", "annotation-xml", "object-id"})
-_SO_CHU_THICH = re.compile(r"\d{1,4}[a-z]?")
+_SO_CHU_THICH = re.compile(r"\d{1,4}[a-z]?(?:(?:\s*[,;%s]\s*|\s+)\d{1,4}[a-z]?)*\)?" % _GACH)   # một số, hoặc cả dãy trong một thẻ: «20 21», «14–22 36», «19)»
 _LOAI_CHU_THICH = frozenset({"bibr", "ref", "fn", "table-fn", "aff", "author-notes", "corresp"})
+_THAM_KHAO = frozenset({"bibr", "ref"})
 _LIEN_KET = frozenset({"xref", "ext-link", "uri", "email", "named-content"})
 _DS_SO = re.compile(r"[\[(][\d\s,;%s]*\Z" % _GACH)                               # đang trong danh sách số có ngoặc: «[13, », «(4–»
 _DAY_MU = re.compile(r"[%s]\s*(?:[,;%s]\s?)?\Z" % (_CHU_MU, _GACH))              # đang trong một dãy số chú thích: «¹⁵,», «¹–», «¹⁵ »
-_DINH_CHU = re.compile(r"[\w)\]%*†‡§¶][.,;:”’»)\]%*†‡§¶]{0,2}\Z")
+_DINH_CHU = re.compile(r"[\w)\]%°*†‡§¶⁎?!][.,;:?!'\"”“’»)\]%*†‡§¶⁎]{0,3}\Z")
+_CHI_NGAN = re.compile(r"[\s,;%s]*" % _GACH)
+_DAN_SO = re.compile(r"\b(?:refs?\.?|references?|citations?)\s+\Z", re.I)          # «(ref. 36)», «References 27, 51»: số thường
 
 
 def _ten(el) -> str:
     return el.tag.rsplit("}", 1)[-1].rsplit(":", 1)[-1] if isinstance(el.tag, str) else ""
 
 
-def la_chu_thich_dinh(e, truoc: str) -> bool:
-    """Thẻ <xref> là số tài liệu tham khảo hay số chú thích dính ngay sau chữ `truoc` mà bài không đặt trong <sup> («treatment.<xref>20</xref>»,
-    «2008<xref>64</xref>») ⇒ phải là số mũ; trong danh sách có ngoặc «[13, 14]» thì không."""
-    t = "".join(e.itertext()).strip()
-    return (_ten(e) == "xref" and e.get("ref-type") in _LOAI_CHU_THICH and bool(_SO_CHU_THICH.fullmatch(t)) and not _NAM.match(t)
-            and not any(_ten(c) == "sup" for c in e.iter())
-            and bool(_DAY_MU.search(truoc) or _DINH_CHU.search(truoc) and not _DS_SO.search(truoc)))
+def chu_thich_mu(goc) -> set:
+    """Các thẻ <xref> mang số tài liệu tham khảo, số chú thích được in nhỏ phía trên mà XML không đặt trong <sup>: số dính ngay sau chữ
+    («treatment.<xref>20</xref>», «assays.<xref>20 21</xref>») hoặc chỉ cách chữ bằng dấu xuống dòng do XML tự ngắt. Số cách chữ một khoảng trắng
+    («in RA <xref>22</xref>. The») chỉ nhận khi bài chủ yếu trích dẫn bằng số mũ, nên cần đưa cả bài vào. Các số nối nhau bằng dấu phân cách là
+    một dãy, cùng theo số đứng đầu dãy: «[1,2,…,30]» là số thường tới hết. Số đứng đầu ô bảng, đầu đoạn là số thường."""
+    mu, cho, dem = set(), [], [0, 0]                      # chờ xét theo kiểu cả bài; [số lần trích bằng số mũ, số lần trích trong ngoặc]
+    truoc, ngan, dang = "", False, False                  # chữ đứng trước trong cùng khối; từ số trước tới đây chỉ có dấu phân cách?; số trước là gì
+
+    def them(s) -> None:
+        nonlocal truoc, ngan
+        if s:
+            truoc, ngan = (truoc + s)[-400:], ngan and _CHI_NGAN.fullmatch(s) is not None
+
+    def xet(la_tham_khao: bool):
+        """True: số mũ; False: số thường; None: chờ xem cả bài."""
+        if _DS_SO.search(truoc):
+            dem[1] += 1
+            return False
+        gan = truoc.rstrip()
+        if not gan or _DAN_SO.search(truoc):
+            return False
+        if _DAY_MU.search(truoc) or _DINH_CHU.search(gan if re.search(r"\n\s*\Z", truoc) else truoc):
+            return True
+        return None if la_tham_khao and truoc != gan and _DINH_CHU.search(gan) else False
+
+    def di(e) -> None:
+        nonlocal truoc, ngan, dang
+        ten = _ten(e)
+        if not ten or ten in _BO_XML:
+            return
+        khoi = ten not in _TRONG_DONG
+        if khoi:
+            truoc, ngan = "", False
+        chu = "".join(e.itertext()) if ten in ("sup", "tex-math", "xref") else ""
+        co_sup = ten == "xref" and any(_ten(c) == "sup" for c in e.iter())
+        if ten in ("sup", "tex-math"):
+            them(_trong_sup(chu) if ten == "sup" else "x")
+            dem[0] += any(_ten(c) == "xref" and c.get("ref-type") in _THAM_KHAO for c in e.iter())
+        elif (ten == "xref" and e.get("ref-type") in _LOAI_CHU_THICH and _SO_CHU_THICH.fullmatch(chu.strip()) and not _NAM.search(chu) and not co_sup):
+            la_tham_khao = e.get("ref-type") in _THAM_KHAO
+            if not ngan:
+                dang = xet(la_tham_khao)
+            if dang:
+                mu.add(e)
+                dem[0] += la_tham_khao
+            elif dang is None:
+                cho.append(e)
+            truoc, ngan = (truoc + (len_mu(chu) if dang else chu))[-400:], True
+        else:
+            if ten == "xref" and e.get("ref-type") in _THAM_KHAO:
+                dem[0] += co_sup
+                dem[1] += chu.lstrip().startswith(("[", "("))
+            them(e.text)
+            for c in e:
+                di(c)
+                them(c.tail)
+        if khoi:
+            truoc, ngan = "", False
+
+    di(goc)
+    if dem[0] > dem[1]:
+        mu.update(cho)
+    return mu
 
 
 def _latex(s: str) -> str:
@@ -458,9 +522,13 @@ def _latex(s: str) -> str:
     return re.sub(r"\^\{?([+\-−]?\d{1,3})\}?", lambda x: len_mu(x[1]), (m[1] if m else s).replace("$", ""))
 
 
-def chu_xml(el) -> str:
-    """Chữ của một phần tử XML với số mũ, số chú thích đúng dạng. Thay cho `"".join(el.itertext())` và `" ".join(el.itertext())`."""
+def chu_xml(el, mu: set | None = None) -> str:
+    """Chữ của một phần tử XML với số mũ, số chú thích đúng dạng. Thay cho `"".join(el.itertext())` và `" ".join(el.itertext())`. Đọc từng phần
+    của một bài thì đưa vào `mu = chu_thich_mu(<cả bài>)` tính một lần."""
     ra: list = []
+    if mu is None:
+        mu = chu_thich_mu(el) if el is not None else set()
+    san, ngan = 0, " "                                    # chỗ bắt đầu và dấu ngăn hai số sát nhau của thẻ đang đọc riêng: trong <sup> là «³,⁴»
 
     def duoi() -> str:
         return next((x[-1] for x in reversed(ra) if x), "")
@@ -469,12 +537,15 @@ def chu_xml(el) -> str:
         if duoi() and duoi() != "\n":
             ra.append("\n")
 
-    def trong(e, dong: bool) -> str:
+    def trong(e, dong: bool, dau: str = " ") -> str:
         """Chữ của riêng `e` (không ghi vào kết quả chung)."""
-        n = len(ra)
+        nonlocal san, ngan
+        n, cu = len(ra), (san, ngan)
+        san, ngan = n, dau
         noi_dung(e, dong)
         x = "".join(ra[n:])
         del ra[n:]
+        san, ngan = cu
         return x
 
     def noi_dung(e, dong: bool) -> None:
@@ -500,20 +571,18 @@ def chu_xml(el) -> str:
                 ra.append(c.tail)
 
     def lien_ket(e, dong: bool) -> None:
-        """Số chú thích dính sau chữ ⇒ số mũ (`la_chu_thich_dinh`). Hai số sát nhau mà không phải số mũ ⇒ cách một khoảng trắng."""
-        x, cuoi = trong(e, dong), "".join(ra[-12:])[-60:]
-        if la_chu_thich_dinh(e, cuoi):
-            if _DAY_MU.search(cuoi):
-                if cuoi[-1:] in _CHU_MU:
-                    ra.append(",")                        # hai thẻ liền nhau không có dấu phân cách ⇒ «¹⁶⁰,¹⁶⁴», không dính thành một số
-                for i in range(len(ra) - 1, -1, -1):      # «¹–⁵»: gạch giữa hai số mũ cũng là ký tự mũ
-                    if ra[i]:
-                        ra[i] = re.sub(r"[%s](?=\s?\Z)" % _GACH, "⁻", ra[i])
-                        break
-            ra.append(len_mu(x))
-            return
-        if cuoi[-1:].isdecimal() and x[:1].isdecimal():
-            ra.append(" ")
+        """Số chú thích in nhỏ phía trên (`chu_thich_mu`) ⇒ số mũ. Hai số sát nhau mà bài không ghi dấu phân cách ⇒ «¹⁶⁰,¹⁶⁴», «13 14»."""
+        x, cuoi = trong(e, dong), "".join(ra[max(san, len(ra) - 12):])[-60:]
+        if e in mu:
+            noi, x = _DAY_MU.search(cuoi), len_mu(re.sub(r"\s+", " ", x))
+            for i in range(len(ra) - 1, -1, -1):          # «¹–⁵»: gạch giữa hai số mũ cũng là ký tự mũ; «et al⏎³²»: dấu xuống dòng là do XML tự ngắt
+                ra[i] = re.sub(r"[%s](?=\s?\Z)" % _GACH, "⁻", ra[i]) if noi else ra[i].rstrip()
+                if ra[i]:
+                    break
+        if cuoi and x and cuoi[-1] in _CHU_MU and x[0] in _CHU_MU:
+            ra.append(",")
+        elif cuoi[-1:].isdecimal() and x[:1].isdecimal():
+            ra.append(ngan)
         ra.append(x)
 
     def the(e, dong: bool, co_math: bool) -> None:
@@ -521,7 +590,7 @@ def chu_xml(el) -> str:
         if not ten or ten in _BO_XML or (ten == "tex-math" and co_math):
             return
         if ten == "sup":
-            x = trong(e, True)
+            x = trong(e, True, ",")
             ra.append(_trong_sup(x, duoi()) if x.strip() else x)
             return
         if ten in _LIEN_KET:

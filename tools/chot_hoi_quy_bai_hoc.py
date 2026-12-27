@@ -8571,8 +8571,9 @@ def bh215_so_mu_va_so_chu_thich_dung_dang():
                     ("nhánh I2, vitamin B2, `kg/m2`", None), ('{"tau2": 0.1}', None), ("https://x.org/m2", None)):
         if sm.chuan_ky_hieu(vao) != (ra or vao) or tb.van_ban_thuong(ra or vao) != (ra or vao) or ra and tb.van_ban_thuong(vao) != ra:
             return False, "bảng ký hiệu đổi sai «%s» ⇒ «%s»" % (vao, sm.chuan_ky_hieu(vao))
-    chu = sm.chu_xml(_ET.fromstring('<p>50 × 10<sup>9</sup>/L; HR 0.85<sup>20</sup>; fell.<xref ref-type="bibr">12</xref> See [<xref ref-type="bibr">3</xref>]</p>'))
-    if chu != "50 × 10⁹/L; HR 0.85²⁰; fell.¹² See [3]":
+    chu = sm.chu_xml(_ET.fromstring('<p>50 × 10<sup>9</sup>/L; HR 0.85<sup>20</sup>; fell.<xref ref-type="bibr">12</xref> '
+                                    'Rose.<xref ref-type="bibr">20 21</xref> See [<xref ref-type="bibr">3</xref>,<xref ref-type="bibr">4</xref>]</p>'))
+    if chu != "50 × 10⁹/L; HR 0.85²⁰; fell.¹² Rose.²⁰ ²¹ See [3,4]":
         return False, "đọc XML sai số mũ hoặc số chú thích: «%s»" % chu
     if sm.doi_sup_html("10<sup>9</sup>/L, the 1<sup>st</sup>") != "10⁹/L, the 1<sup>st</sup>":
         return False, "đọc HTML sai số mũ"

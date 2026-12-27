@@ -208,15 +208,50 @@ _NS = 'xmlns:mml="http://www.w3.org/1998/Math/MathML"'
     ('<p>in 2008<xref ref-type="bibr" rid="b64">64</xref> and</p>', "in 2008⁶⁴ and"),
     ('<p>care.<xref ref-type="bibr">1</xref>–<xref ref-type="bibr">5</xref> We</p>', "care.¹⁻⁵ We"),
     ('<p>care.<xref ref-type="bibr">160</xref><xref ref-type="bibr">164</xref> We</p>', "care.¹⁶⁰,¹⁶⁴ We"),
+    ('<p>care.<xref ref-type="bibr"><sup>30</sup></xref><xref ref-type="bibr"><sup>31</sup></xref> We</p>', "care.³⁰,³¹ We"),
+    # một thẻ mang cả dãy số (BMJ); dãy nối tiếp ở thẻ sau; dấu xuống dòng do XML tự ngắt trước thẻ
+    ('<p>TSH assays.<xref ref-type="bibr">20 21</xref> Study</p>', "TSH assays.²⁰ ²¹ Study"),
+    ('<p>26 papers<xref ref-type="bibr">14–22 36</xref>\n<xref ref-type="bibr">41–43</xref> were</p>', "26 papers¹⁴⁻²² ³⁶ ⁴¹⁻⁴³ were"),
+    ('<p>by Atkin <italic>et al</italic>\n<xref ref-type="bibr">32</xref> and</p>', "by Atkin et al³² and"),
+    ('<p>cSDHs<xref ref-type="bibr">2</xref>,<xref ref-type="bibr">19)</xref>. We</p>', "cSDHs²,¹⁹⁾. We"),
+    # số cách chữ một khoảng trắng: theo kiểu trích dẫn của cả bài
+    ('<p>fell.<xref ref-type="bibr">1</xref> in RA <xref ref-type="bibr">22</xref>, <xref ref-type="bibr">23</xref>. We (ref. <xref ref-type="bibr">4</xref>)</p>', "fell.¹ in RA²², ²³. We (ref. 4)"),
+    ('<p>fell [<xref ref-type="bibr">1</xref>], [<xref ref-type="bibr">3</xref>] in RA <xref ref-type="bibr">22</xref>. Rose.<xref ref-type="bibr">9</xref> We</p>', "fell [1], [3] in RA 22. Rose.⁹ We"),
+    ('<p>in <xref ref-type="bibr">[7]</xref> and <xref ref-type="bibr">[8]</xref> RA <xref ref-type="bibr">22</xref>. Rose.<xref ref-type="bibr">9</xref> We</p>', "in [7] and [8] RA 22. Rose.⁹ We"),
+    ('<p>in selected references.<xref ref-type="bibr">15</xref> We</p>', "in selected references.¹⁵ We"),
+    # trong thẻ <sup>
+    ('<p>et al., 2018<sup><xref ref-type="bibr">97</xref></sup> fell.<sup><xref ref-type="bibr">3</xref><xref ref-type="bibr">4</xref></sup></p>', "et al., 2018⁹⁷ fell.³,⁴"),
+    ('<p>NMO.<sup><xref ref-type="bibr">15</xref>–<xref ref-type="bibr">18</xref>,e24–e26</sup> The procedure<sup>.<xref ref-type="bibr">12</xref></sup> The</p>', "NMO.¹⁵⁻¹⁸,e24–e26 The procedure.¹² The"),
+    ("<p>drugs.<sup>[29,36,38]</sup> BRAF<sup>V600E</sup> goal.<sup>S4.5.1-19</sup> agents<sup>22||</sup></p>", "drugs.[29,36,38] BRAF V600E goal. S4.5.1-19 agents 22||"),
+    ("<p>175 × (SCr)<sup>−1.154</sup> × (Age)<sup>-0.203</sup></p>", "175 × (SCr)⁻¹·¹⁵⁴ × (Age)⁻⁰·²⁰³"),
+    ("<p>TJC<sup>1/2</sup> for 1<sup>1/2</sup> months, <sup>131/123</sup>I</p>", "TJC¹/² for 1 1/2 months, ¹³¹/¹²³I"),
     # đã có ngoặc thì là số thường; hình, bảng không phải số chú thích
     ('<p>care [<xref ref-type="bibr">13</xref>, <xref ref-type="bibr">14</xref>]. We</p>', "care [13, 14]. We"),
     ('<p>care [<xref ref-type="bibr">13</xref>,<xref ref-type="bibr">14</xref>] (<xref ref-type="bibr">4</xref>) We</p>', "care [13,14] (4) We"),
+    ('<p>(refs <xref ref-type="bibr">12</xref>,<xref ref-type="bibr">13–15</xref>) We</p>', "(refs 12,13–15) We"),
+    ('<p>care [<xref ref-type="bibr">13</xref><xref ref-type="bibr">14</xref>], Table <xref ref-type="table">2</xref>,<xref ref-type="bibr">9</xref> We</p>', "care [13 14], Table 2,⁹ We"),
+    ('<table><tr><td>HOPE<xref ref-type="bibr">44</xref></td><td><xref ref-type="bibr">45 46</xref></td></tr></table>', "HOPE⁴⁴ 45 46"),
+    ('<td>HOPE<p><xref ref-type="bibr">5</xref> years</p><xref ref-type="bibr">6</xref> sites</td>', "HOPE 5 years 6 sites"),
+    ('<p>care<sup>12</sup> <xref ref-type="bibr">13</xref> We</p>', "care¹² ¹³ We"),
+    (r'<p>with <inline-formula><tex-math>\begin{document}$x$\end{document}</tex-math></inline-formula><xref ref-type="bibr">12</xref> We</p>', "with x¹² We"),
     ('<p>see Table<xref ref-type="table">2</xref> and</p>', "see Table2 and"), ("<p>the 1<sup>st</sup> visit</p>", "the 1st visit"),
     ("<p>CO<sub>2</sub> level</p>", "CO2 level"), ("<p>χ<sup>2</sup><sub>2</sub> = 5</p>", "χ²₂ = 5"),
     (f"<p {_NS}><mml:math><mml:msup><mml:mi>I</mml:mi><mml:mn>2</mml:mn></mml:msup></mml:math> = 45%</p>", "I² = 45%"),
 ])
 def test_doc_xml(xml, ra):
     assert re.sub(r"\s+", " ", M.chu_xml(ET.fromstring(xml))).strip() == ra
+
+
+def test_doc_tung_doan_van_theo_kieu_trich_dan_cua_ca_bai():
+    bai = ET.fromstring('<body><p>fell.<xref ref-type="bibr">1</xref></p><p>in RA <xref ref-type="bibr">22</xref>. We</p></body>')
+    assert [M.chu_xml(p) for p in bai] == ["fell.¹", "in RA 22. We"]
+    assert [M.chu_xml(p, M.chu_thich_mu(bai)) for p in bai] == ["fell.¹", "in RA²². We"]
+
+
+@pytest.mark.parametrize("ngan", [",", ", ", " "])
+def test_danh_sach_dai_trong_ngoac_vuong_la_so_thuong_toi_het(ngan):
+    the = ngan.join(f'<xref ref-type="bibr">{n}</xref>' for n in range(1, 61))
+    assert M.chu_xml(ET.fromstring(f"<p>care [{the}] We</p>")) == "care [" + ngan.join(map(str, range(1, 61))) + "] We"
 
 
 def test_o_bang_xml_khong_dinh_nhau_chu_trong_dong_khong_bi_tach():

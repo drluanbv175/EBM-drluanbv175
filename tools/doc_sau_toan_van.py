@@ -183,8 +183,8 @@ class LoiDocPdf(Exception):
         self.ly_do = ly_do
 
 
-def _chu(el: ET.Element) -> str:
-    return re.sub(r"\s+", " ", SM.chu_xml(el)).strip()
+def _chu(el: ET.Element, mu: set | None = None) -> str:
+    return re.sub(r"\s+", " ", SM.chu_xml(el, mu)).strip()
 
 
 def _cat(vb: str, gioi_han_tu: int, nhan: str) -> str:
@@ -202,20 +202,24 @@ def _goc_bai(root: ET.Element) -> ET.Element:
 
 def _mot_bai(xml_path: Path) -> dict:
     art = _goc_bai(ET.fromstring(xml_path.read_bytes()))
+    mu = SM.chu_thich_mu(art)                     # bài có trích dẫn bằng số mũ hay không thì phải nhìn cả bài
+
+    def chu(el: ET.Element) -> str:
+        return _chu(el, mu)
     meta = {"tieu_de": "", "tap_chi": "", "nam": "", "doi": "", "dang_ky": [],
             "phuong_phap": [], "ket_qua": [], "han_che": [], "tai_tro": []}
     tt = art.find(".//article-title")
     if tt is not None:
-        meta["tieu_de"] = _chu(tt)
+        meta["tieu_de"] = chu(tt)
     jt = art.find(".//journal-title")
     if jt is not None:
-        meta["tap_chi"] = _chu(jt)
+        meta["tap_chi"] = chu(jt)
     for y in art.findall(".//pub-date/year"):
         meta["nam"] = meta["nam"] or (y.text or "")
     for aid in art.findall(".//article-id"):
         if aid.get("pub-id-type") == "doi":
             meta["doi"] = (aid.text or "").strip()
-    toan_bo = _chu(art)
+    toan_bo = chu(art)
     meta["dang_ky"] = sorted(set(MA_DANG_KY.findall(SM.khong_mu(toan_bo))))
     body = art.find(".//body")
     if body is not None:
@@ -224,15 +228,15 @@ def _mot_bai(xml_path: Path) -> dict:
         # xuống con. Tránh vừa bỏ sót tiểu mục vừa lấy trùng hai tầng.
         def _walk(sec: ET.Element) -> None:
             td = sec.find("title")
-            ten = _chu(td) if td is not None else ""
+            ten = chu(td) if td is not None else ""
             loai = ("phuong_phap" if NHAN_MUC["phuong_phap"].search(ten)
                     else "ket_qua" if NHAN_MUC["ket_qua"].search(ten) else None)
             if loai:
-                doan = [_chu(p) for p in sec.iter("p")]
+                doan = [chu(p) for p in sec.iter("p")]
                 meta[loai] += [f"**{ten}.** " + d for d in doan if d]
                 return
             if NHAN_MUC["ban_luan"].search(ten):
-                meta["han_che"] += [d for d in (_chu(p) for p in sec.iter("p"))
+                meta["han_che"] += [d for d in (chu(p) for p in sec.iter("p"))
                                     if re.search(r"limitation|hạn chế", d, re.I)]
                 return
             for con in sec.findall("sec"):
@@ -241,18 +245,18 @@ def _mot_bai(xml_path: Path) -> dict:
             _walk(sec)
     # Tài trợ + COI: funding-group, fn conflict, sec ở <back>
     for fs in art.findall(".//funding-statement"):
-        meta["tai_tro"].append(_chu(fs))
+        meta["tai_tro"].append(chu(fs))
     for fn in art.findall(".//fn"):
         if re.search(r"coi|conflict|competing", fn.get("fn-type", ""), re.I):
-            meta["tai_tro"].append(_chu(fn))
+            meta["tai_tro"].append(chu(fn))
     back = art.find(".//back")
     if back is not None:
         for sec in back.iter("sec"):
             td = sec.find("title")
             if td is not None and re.search(r"funding|conflict|competing|disclos",
-                                            _chu(td), re.I):
-                meta["tai_tro"].append(f"**{_chu(td)}.** " + " ".join(
-                    _chu(p) for p in sec.findall("p")))
+                                            chu(td), re.I):
+                meta["tai_tro"].append(f"**{chu(td)}.** " + " ".join(
+                    chu(p) for p in sec.findall("p")))
     return meta
 
 

@@ -134,6 +134,15 @@ def test_doc_sau_tach_cau_sau_so_chu_thich(tmp_path):
     assert "50 × 10⁹/L in 187²⁰ of" in chu and "109/L" not in chu and bai["dang_ky"] == ["NCT01234567"]
 
 
+def test_ba_noi_doc_tung_doan_xet_kieu_trich_dan_cua_ca_bai(tmp_path):
+    bai = ("<article><body><sec><title>Results</title><p>Bleeding fell in 187 of 900.<xref ref-type='bibr'>1</xref></p><p>The scale was valid in RA "
+           "<xref ref-type='bibr'>22</xref>. " + "Rates did not differ. " * 400 + "</p></sec></body></article>")
+    f = tmp_path / "PMID-1_PMC1.xml"
+    f.write_text(bai, encoding="utf-8")
+    for chu in (_nap("doc_sau_toan_van")._mot_bai(f)["ket_qua"][1], _nap("kiem_ngu_nghia_api")._doan_xml(bai)[-1], _nap("dieu_phoi_chung_cu").chu_toan_van_mo(tmp_path, "1")):
+        assert "valid in RA²². Rates" in chu
+
+
 def test_tom_tat_pubmed_chu_thuan(monkeypatch):
     T = _nap("tra_dinh_danh")
     monkeypatch.setattr(T, "_tai", lambda u, *a, **k: "1. J. 2020.\n\nPlatelets < 50 × 109/L; I2 = 45%.\n\nPMID: 123".encode("utf-8"))
@@ -363,6 +372,10 @@ def test_ban_in_toan_van_giu_so_mu():
     P = _nap("in_pdf_toan_van_kho")
     html = P.jats_sang_html(XML.replace("in 187", "<italic>in</italic> 187").encode("utf-8"))
     assert "10<sup>9</sup>/L" in html and re.search(r"187<sup>\s*(?:<[^>]+>)*20", html), "số tham khảo dính sau số từng in thành «18720»"
+    than = P.jats_sang_html(("<article><body><p>assays.<xref ref-type='bibr'>20 21</xref> fell.<xref ref-type='bibr'>160</xref><xref ref-type='bibr'>164</xref> "
+                             "rose.<xref ref-type='bibr'><sup>30</sup></xref><xref ref-type='bibr'><sup>31</sup></xref> [<xref ref-type='bibr'>1</xref>"
+                             "<xref ref-type='bibr'>2</xref>,<xref ref-type='bibr'>3</xref>]</p></body></article>").encode())
+    assert ("assays.<sup>20 21</sup> fell.<sup>160</sup><sup>,164</sup> rose.<sup>30</sup><sup>,31</sup> [1 2,3]") in than
     trang = P.bao_trang(html, "1", Path("PMC1.xml"))
     assert ("U+2070-209F" in trang) is ("Times New Roman" in trang)
 
