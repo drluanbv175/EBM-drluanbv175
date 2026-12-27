@@ -52,10 +52,13 @@ DOI = [
     ("HBV DNA 2 × 103 to <1 × 107 IU/mL", "HBV DNA 2 × 10³ to <1 × 10⁷ IU/mL"), ("chỉ số cơ <41 cm²/m2, 20 mm/m2", "chỉ số cơ <41 cm²/m², 20 mm/m²"),
     ("BMI 30–42 Kg/m2", "BMI 30–42 Kg/m²"), ("15 grains/m3", "15 grains/m³"), ("2 µmol.kg−1.hr-1", "2 µmol.kg⁻¹.hr⁻¹"), ("3 µmol hr-1", "3 µmol hr⁻¹"),
     ("Nagelkerke's R2 was 3%", "Nagelkerke's R² was 3%"), ("assessed with I2. Results", "assessed with I². Results"), ("the I2 test", "the I² test"),
+    ("| Kết cục | I2 | I2 |", "| Kết cục | I² | I² |"), ("|  | I2 | p |", "|  | I² | p |"), ("| I2 | 45% |", "| I² | 45% |"), ("| I2 | < 25% |", "| I² | < 25% |"),
     ("a low-K+ diet", "a low-K⁺ diet"), ("([18F]-FDG); \\[18F\\]FAPI-74", "([¹⁸F]-FDG); \\[¹⁸F\\]FAPI-74"), ("18F-choline; 13C NMR", "¹⁸F-choline; ¹³C NMR"),
 ]
 KHONG_DOI = [
     "The I1 and I2 groups", "nhánh (I2), Can thiệp I2 40 mg", "thụ thể I2R và vitamin B2", "T2DM, CO2, SpO2, HbA1c", "biến km2_linh_vuc, 5 mg day-1, ngày 109",
+    # mã mục của bảng kiểm báo cáo (ACCORD có I1, I2, I3), không phải thống kê I²
+    "| Mục | Nội dung |\n|---|---|\n| I1 | Introduction |\n| I2 | Introduction |", "I2", "mục I2 của ACCORD", "Mục I2: nêu mục đích", "ACCORD I2: nêu mục đích",
     "103/µL", "khoảng 1·10–1·26", "https://x.org/18F-FDG?m2=1", "doi:10.1016/j.x.18F-FDG.m2", "mã `kg/m2` và `I2 = 45%`", "[xem](trang/18F-FDG)",
     "<a href=\"a/18F-FDG\">x</a>", "bản in «0.5×109 per litre», mất định dạng số mũ", "phương sai (1 + 1/m)B/m2",
     # tên biến trong khuôn câu của chương trình, không phải ký hiệu thống kê
