@@ -14,7 +14,8 @@ trước khi khoá/ký cổng này) · `cham_khau` (khâu sẽ phải mở) · `
 VÀO HÒM VIỆC qua `tu_de_xuat_viec.them_quyet_dinh_cho`:
   • mỗi đề tài MỘT dòng 👤 (câu đầu theo thứ tự cổng → hạn, kèm mã các câu tiếp) — NTD-05; ưu tiên theo NTD-07: chặn tiến độ đề
     tài hoặc hạn ≤ 7 ngày/quá hạn ⇒ 1 · có hạn ⇒ 2 · còn lại ⇒ 3;
-  • dòng mời ký/xác nhận cổng N của đề tài còn câu phải quyết trước cổng ≤ N ⇒ đổi thành ⏳ chưa tới lượt (không bỏ dòng).
+  • lời mời ký/xác nhận cổng N của đề tài còn câu phải quyết trước cổng ≤ N ⇒ gộp thành một dòng ⏳ chưa tới lượt (không bỏ việc);
+  • lời mời ký còn lại của mỗi đề tài ⇒ MỘT dòng 👤 do điều phối tổng trình, xem bằng `ky_mot_lan.py`: các cổng không gặp chủ nhiệm.
   • dòng mời chi để đọc lại đề cương (Claude API, họp Hội đồng Khoa học) của đề tài còn câu có `cham_khau` hoặc còn CAPA mở ⇒ gộp thành một dòng ⏳.
 Sổ hỏng/sai khuôn ⇒ giác quan CHẾT (⚪), không bao giờ đọc thành «không còn gì chờ quyết».
 
@@ -63,7 +64,11 @@ _RE_TIENG_VIET = re.compile(r"[ăâđêôơưàáảãạèéẻẽẹìíỉĩ�
 _RE_MOI_KY = (
     re.compile(r"^Research Governor · (?P<dt>\S+): (?:gói ký |\d+ việc chờ người có thẩm quyền.*? — đầu tiên: )(?P<g>G(?:10|[0-9]))\b"),
     re.compile(r"^(?P<dt>C1a|BTM): \d+/\d+ cổng cứng có chữ ký — bước tiếp là hồ sơ (?P<g>G(?:10|[0-9]))\b"),
+    re.compile(r"^(?P<dt>C1a|BTM): (?P<g>G0) chờ PI chốt\b"),
 )
+CHUA_CO_GOI_NOP = "chưa có gói nộp — dựng: "
+_RE_HO_SO = re.compile(rf"(?:xem medical-ebm-automation/|{CHUA_CO_GOI_NOP}).*?(?= · đo lại|$)")
+NUT_XAC_THUC = "bác sĩ tự bấm «Xac Thuc Thong Qua.command» (Windows: tệp .bat cùng tên)"
 # Dòng mời CHI cho một lượt đọc lại đề cương: kiểm trích dẫn A12, phản biện máy, bình duyệt độc lập (Claude API), họp Hội đồng Khoa học
 # (token). Dòng governor chỉ nhận khi đó là việc DUY NHẤT của nhóm: «N việc … — đầu tiên: …» với N > 1 còn che việc khác của bác sĩ.
 _RE_MOI_CHI = (
@@ -235,23 +240,83 @@ def dong_hom(muc: list[dict], hom_nay: dt.date | None = None) -> list[tuple]:
     return [ra[i] for i in sorted(range(len(ra)), key=khoa_xep.__getitem__)]
 
 
+def _moi_ky(dong) -> tuple[str, str] | None:
+    """(mã đề tài, cổng) khi đây là dòng 👤 mời ký/xác nhận một cổng; không khớp khuôn ⇒ None (giữ nguyên dòng, không giấu việc)."""
+    k = next((k for k in (rx.match(str(dong[2])) for rx in _RE_MOI_KY) if k), None) if dong[1] == "👤" else None
+    return (_nap_ntd().BI_DANH_DE_TAI.get(k["dt"], k["dt"]), k["g"]) if k else None
+
+
 def hoan_dong_ky(de_xuat: list, muc: list[dict]) -> list:
-    """Dòng 👤 mời ký/xác nhận cổng N của đề tài còn câu phải quyết TRƯỚC cổng ≤ N ⇒ dòng ⏳ 🤖 ưu tiên 3 nêu đúng câu còn chờ.
-    Không khớp khuôn, không còn câu nào chờ ⇒ giữ nguyên dòng (thận trọng: không giấu việc của bác sĩ)."""
+    """Lời mời ký/xác nhận cổng N của đề tài còn câu phải quyết TRƯỚC cổng ≤ N ⇒ MỘT dòng ⏳ 🤖 ưu tiên 3 mỗi đề tài, nêu đúng câu còn
+    chờ. Không khớp khuôn, không còn câu nào chờ ⇒ giữ nguyên dòng (thận trọng: không giấu việc của bác sĩ)."""
     cho = [m for m in dang_cho(muc) if m.get("truoc_cong")]
-    bi_danh = _nap_ntd().BI_DANH_DE_TAI
-    ra = []
+    ra: list = []
+    gop: dict[str, tuple[int, set[str], list[str]]] = {}
     for dong in de_xuat:
-        khop = next((k for k in (rx.match(str(dong[2])) for rx in _RE_MOI_KY) if k), None) if dong[1] == "👤" else None
-        if khop:
-            ma, g = bi_danh.get(khop["dt"], khop["dt"]), khop["g"]
-            truoc = [m["ma"] for m in cho if m["de_tai"] == ma and _so_cong(m["truoc_cong"]) <= _so_cong(g)]
-            if truoc:
-                ra.append((3, "🤖", f"{_ten_ngan(ma)}: ⏳ {g} chưa tới lượt trình ký — còn {len(truoc)} quyết định phải chốt trước: "
-                                    f"{', '.join(truoc)}; chốt xong dòng mời ký tự hiện lại",
-                           f"python3 tools/quyet_dinh_cho.py ds --de-tai {ma}"))
-                continue
-        ra.append(dong)
+        k = _moi_ky(dong)
+        truoc = [m["ma"] for m in cho if k and m["de_tai"] == k[0] and _so_cong(m["truoc_cong"]) <= _so_cong(k[1])]
+        if not k or not truoc:
+            ra.append(dong)
+            continue
+        if k[0] not in gop:
+            gop[k[0]] = (len(ra), set(), [])
+            ra.append(None)
+        gop[k[0]][1].add(k[1])
+        gop[k[0]][2].extend(x for x in truoc if x not in gop[k[0]][2])
+    for ma, (i, cong, ds) in gop.items():
+        ra[i] = (3, "🤖", f"{_ten_ngan(ma)}: ⏳ {', '.join(sorted(cong, key=_so_cong))} chưa tới lượt xác thực — còn {len(ds)} quyết định phải "
+                          f"chốt trước: {', '.join(ds)}; chốt xong điều phối tổng trình một gói",
+                 f"python3 tools/quyet_dinh_cho.py ds --de-tai {ma}")
+    return ra
+
+
+def gop_moi_ky(de_xuat: list) -> list:
+    """Mọi lời mời ký/xác nhận cổng của CÙNG đề tài ⇒ MỘT dòng 👤 do điều phối tổng trình (bác sĩ 27/12/2026: «Tất cả phải qua điều phối
+    tổng,điều phối tổng sẽ xử lí và chịu trách nhiệm trước chủ nhiệm đề tài;Các cổng không gặp trực tiếp chủ nhiệm đề tài»).
+
+    Trước đó mỗi cổng mỗi dòng, mỗi dòng một lệnh trình ký riêng: C1a chốt xong hai quyết định là hiện ba dòng (G2, G2, G4). Đứng SAU
+    `hoan_dong_ky`. Bước hiện tại là cổng thấp nhất; gói của cổng sau chưa có khi cổng trước chưa xong nên không mời trước. Lệnh là lệnh
+    XEM (`ky_mot_lan.py` không `--ky`): nó đo lại và chỉ trình khi điều phối tổng đã thông qua. G2 là việc của Hội đồng, G8 là việc của
+    người phản biện: nói đúng như thế, không mời chủ nhiệm ký."""
+    ra: list = []
+    gop: dict[str, tuple[int, list[tuple[int, tuple]]]] = {}
+    for dong in de_xuat:
+        k = _moi_ky(dong)
+        if not k:
+            ra.append(dong)
+            continue
+        if k[0] not in gop:
+            gop[k[0]] = (len(ra), [])
+            ra.append(None)
+        gop[k[0]][1].append((_so_cong(k[1]), dong))
+    ntd = _nap_ntd()
+    for ma, (i, ds) in gop.items():
+        so = min(n for n, _ in ds)
+        dau = [d for n, d in ds if n == so]
+        khai = (ntd.tham_quyen_khai(d[4].get("tham_quyen")) if len(d) > 4 and isinstance(d[4], dict) else None for d in dau)
+        tq = next((x for x in khai if x), None) or ntd.phan_loai(dau[0][2], dau[0][3])
+        if so == 2:
+            viec, hoi, nghi = (
+                "điều phối tổng giao một bộ hồ sơ nộp Hội đồng Đạo đức (G2), không cần ký — nộp Hội đồng; có văn bản chấp thuận thì "
+                "nhập số và ngày", "Bộ hồ sơ này đã nộp Hội đồng Đạo đức, hoặc đã có văn bản chấp thuận chưa?",
+                "ĐỀ XUẤT: nộp bộ hồ sơ hiện hành; có văn bản thì bấm nút để nhập số và ngày")
+        elif so == 8:
+            viec, hoi, nghi = (
+                "điều phối tổng chuyển bản thảo cho người phản biện độc lập (G8), chủ nhiệm không ký phần này — xem còn chờ gì",
+                "Đã có nhận xét của người phản biện độc lập chưa?",
+                "ĐỀ XUẤT: gửi bản thảo cho người phản biện; có nhận xét thật thì họ tự ghi, chủ nhiệm không ký thay")
+        else:
+            viec, hoi, nghi = (
+                f"điều phối tổng trình MỘT gói để chủ nhiệm xác thực một lần, đang ở G{so} — xem trọn nội dung rồi thông qua",
+                "Bác sĩ xác thực gói này để thông qua chưa?", "ĐỀ XUẤT: xem trọn gói bằng lệnh của dòng này rồi bấm nút, xác thực một lần")
+        ho_so = next((m.group(0) for _, d in ds for m in [_RE_HO_SO.search(str(d[3]))] if m), "") if so == 2 else ""
+        uu = min(d[0] for _, d in ds)
+        if ho_so.startswith(CHUA_CO_GOI_NOP):   # phần của hệ chưa xong thì không mời bác sĩ (NTD-02)
+            ra[i] = (uu, "🤖", f"{_ten_ngan(ma)}: hồ sơ nộp Hội đồng Đạo đức (G2) chưa dựng gói nộp — điều phối tổng dựng xong mới trình",
+                     ho_so[len(CHUA_CO_GOI_NOP):])
+            continue
+        ra[i] = (uu, "👤", f"{_ten_ngan(ma)}: {viec}", f"python3 tools/ky_mot_lan.py --study {ma}" + (f" · {ho_so}" if ho_so else ""),
+                 {**({"tham_quyen": [tq]} if tq else {}), "goi": {"cau_hoi": hoi, "khuyen_nghi": nghi, "lenh_ghi": NUT_XAC_THUC}})
     return ra
 
 

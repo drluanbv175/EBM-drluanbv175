@@ -262,12 +262,11 @@ def _dong_moi_ky(tmp_path, tdx) -> list:
     return ds
 
 
-def test_con_cau_truoc_cong_thi_moi_dong_moi_ky_thanh_cho_toi_luot(tmp_path, tdx):
+def test_con_cau_truoc_cong_thi_loi_moi_ky_gop_thanh_mot_dong_cho_toi_luot(tmp_path, tdx):
     ds = _dong_moi_ky(tmp_path, tdx)
     ra = Q.hoan_dong_ky(ds, [_muc("GL-TRUOC", de_tai=C1A, truoc_cong="G2")])
-    assert [(r[0], r[1]) for r in ra] == [(3, "🤖")] * 4
-    assert [re.search(r"⏳ (G\d+) chưa tới lượt", r[2]).group(1) for r in ra] == ["G2", "G2", "G4", "G2"]
-    assert all("còn 1 quyết định phải chốt trước: GL-TRUOC" in r[2] and C1A in r[3] for r in ra)
+    assert [(r[0], r[1]) for r in ra] == [(3, "🤖")], "một dòng cho cả đề tài, không lặp lại từng cổng"
+    assert "⏳ G2, G4 chưa tới lượt xác thực" in ra[0][2] and "còn 1 quyết định phải chốt trước: GL-TRUOC" in ra[0][2] and C1A in ra[0][3]
 
 
 @pytest.mark.parametrize("muc", [
@@ -286,6 +285,82 @@ def test_cau_truoc_g3_khong_hoan_viec_xac_nhan_g1_nhung_hoan_goi_ky_g4(tmp_path,
     assert ra[0] == ds[0] and ra[1][1] == "🤖" and "⏳ G4 chưa tới lượt" in ra[1][2]
     cua_may = [(1, "🤖", ds[1][2], ds[1][3])]
     assert Q.hoan_dong_ky(cua_may, [_muc("TRUOC-G3", truoc_cong="G3")]) == cua_may, "chỉ dòng của bác sĩ mới đợi quyết định"
+
+
+# ───────────────────────── 3b. các cổng không gặp chủ nhiệm: mỗi đề tài một dòng do điều phối tổng trình (27/12/2026) ──────────────
+def _hop_le(tmp_path, ra: list) -> list[dict]:
+    """Dòng qua đúng khâu chuẩn hoá của hòm việc rồi qua bộ kiểm bảng; trả các dòng 👤 kèm gói duyệt."""
+    for t in ("tools/ky_mot_lan.py", "Xac Thuc Thong Qua.command"):
+        (tmp_path / "goc" / t).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / "goc" / t).write_text("x", encoding="utf-8")
+    ra, bc = N.chuan_hoa(ra, hom_nay=HOM_NAY, repo=tmp_path / "goc", goc_mea=tmp_path / "goc", chay=lambda ds: (1, ""))
+    bang = {"sinh_luc": dt.datetime(2026, 12, 26, 9).isoformat(), "chet": [], "chua_do": [],
+            "viec": [{"uu": u, "ai": a, "viec": v, "lenh": lenh, **(g[0] if g else {})} for u, a, v, lenh, *g in ra]}
+    assert bc["ngoai_danh_muc"] == [] and N.kiem_hom(bang, set(N._ten_tq()), dt.datetime(2026, 12, 26, 10))["do"] == []
+    return [v for v in bang["viec"] if v["ai"] == "👤"]
+
+
+def _goi_nop(tmp_path) -> None:
+    d = tmp_path / "mea" / "exports" / C1A / "ho_so_hdd" / "ban_nop_20261226"
+    d.mkdir(parents=True)
+    (d / "Quyen-2_gia-lap.pdf").write_bytes(b"x")
+
+
+def test_chot_xong_quyet_dinh_thi_con_mot_loi_moi_va_g2_khong_doi_ky(tmp_path, tdx):
+    _goi_nop(tmp_path)
+    ds = _dong_moi_ky(tmp_path, tdx)
+    dau, cuoi = (1, "🤖", "dòng đầu", "a"), (3, "👤", "Hệ thống: 1 quyết định chờ bác sĩ — hoãn hay không?", "b")
+    ra = Q.gop_moi_ky([dau, *ds, cuoi])
+    assert len(ra) == 3 and ra[0] == dau and ra[2] == cuoi, "bốn lời mời thành một dòng tại chỗ, dòng khác giữ nguyên"
+    uu, ai, viec, lenh, khai = ra[1]
+    assert (uu, ai) == (1, "👤") and viec.startswith("C1a: điều phối tổng giao một bộ hồ sơ nộp Hội đồng Đạo đức (G2), không cần ký")
+    assert lenh.startswith(f"python3 tools/ky_mot_lan.py --study {C1A}") and khai["tham_quyen"] == ["TQ-02"]
+    assert not re.search(r"--ky\b|approve_gate|trinh-ky|--gate", lenh), "lệnh ở hòm việc chỉ để xem"
+    assert "Quyen-2_gia-lap.pdf (⚠ chưa đối chiếu được" in lenh, "giữ đường dẫn hồ sơ và cảnh báo của nó"
+
+
+def test_goi_thiet_ke_la_mot_dong_xac_thuc_giu_dung_tham_quyen(tmp_path, tdx):
+    goi = [{"gate": "G4", "vai": "PI", "ba_truc": {"ket": "DAT"}}]
+    ds = tdx.giac_quan_governor_nghien_cuu(_mea(tmp_path, _luot(BTM, goi_ky=goi, cho_nguoi=[G1_XN])), bay_gio=BAY_GIO)
+    assert [r[1] for r in ds] == ["👤", "👤"]
+    (moi,) = _hop_le(tmp_path, Q.gop_moi_ky(ds[::-1]))
+    assert "MỘT gói để chủ nhiệm xác thực một lần, đang ở G1" in moi["viec"] and "G4" not in moi["viec"], "bước hiện tại là cổng thấp nhất"
+    assert moi["loai"] == "TQ-01" and moi["uu"] == min(r[0] for r in ds) and moi["goi"]["lenh_ghi"] == Q.NUT_XAC_THUC
+    assert moi["lenh"] == f"python3 tools/ky_mot_lan.py --study {BTM}"
+
+
+def test_hai_de_tai_hai_dong_va_g8_khong_moi_chu_nhiem_ky(tmp_path, tdx):
+    a = tdx.giac_quan_governor_nghien_cuu(_mea(tmp_path / "a", _luot(BTM, cho_nguoi=[G1_XN])), bay_gio=BAY_GIO)
+    b = tdx.giac_quan_governor_nghien_cuu(_mea(tmp_path / "b", _luot(C1A, goi_ky=[
+        {"gate": "G8", "vai": "INDEPENDENT_PEER_REVIEWER", "ba_truc": {"ket": "DAT"}}])), bay_gio=BAY_GIO)
+    ra = Q.gop_moi_ky(a + b)
+    assert [r[2].split(":")[0] for r in ra] == ["BTM", "C1a"] and "chủ nhiệm không ký phần này" in ra[1][2]
+
+
+@pytest.mark.parametrize("ho_so,nguoi,lenh", [
+    ("xem medical-ebm-automation/exports/x/Quyen-2_a.pdf (⚠ khác bản hiện hành)", "👤", "ky_mot_lan.py"),
+    ("chưa có gói nộp — dựng: cd medical-ebm-automation && python3 tools/ho_so_hdd_bvqy175.py dung", "🤖", "ho_so_hdd_bvqy175.py dung"),
+], ids=["co-goi-nop", "chua-dung-goi-nop"])
+def test_ho_so_nop_giu_duong_dan_va_canh_bao_chua_co_thi_la_viec_cua_he(ho_so, nguoi, lenh):
+    dong = (1, "👤", "C1a: 0/6 cổng cứng có chữ ký — bước tiếp là hồ sơ G2 nộp IRB thật", ho_so + " · đo lại: cd x")
+    (r,) = Q.gop_moi_ky([dong])
+    assert r[1] == nguoi and lenh in r[3] and "đo lại" not in r[3] and (nguoi == "🤖" or r[3].endswith(ho_so))
+
+
+def test_g0_cho_chot_cung_vao_goi_cua_dieu_phoi_tong(tmp_path, tdx):
+    dong = tdx.viec_g0_c1a(("G0", None), tmp_path / "mea", tmp_path)
+    assert dong[1] == "👤"
+    (r,) = Q.gop_moi_ky([dong])
+    assert "đang ở G0" in r[2] and "ky_mot_lan.py" in r[3]
+
+
+def test_hom_viec_noi_day_gop_ca_khi_so_quyet_dinh_hong(tmp_path, tdx):
+    _goi_nop(tmp_path)
+    ds = _dong_moi_ky(tmp_path, tdx)
+    assert [r[1] for r in tdx.them_quyet_dinh_cho(ds, _so(tmp_path), HOM_NAY)] == ["👤"]
+    hong = tmp_path / "hong.json"
+    hong.write_text("{", encoding="utf-8")
+    assert [r[1] for r in tdx.them_quyet_dinh_cho(ds, hong, HOM_NAY)] == ["👤"] and len(tdx._GIAC_QUAN_CHET) == 1
 
 
 # ───────────────────────── 4. dòng mời trả tiền đọc lại đề cương đợi khi đề cương còn sắp đổi ─────────────────────────
@@ -417,7 +492,7 @@ def test_them_vao_dau_bang_va_hoan_dong_ky(tmp_path, tdx):
     ds = _dong_moi_ky(tmp_path, tdx)
     tep = _so(tmp_path, _muc("GL-TRUOC", de_tai=C1A, truoc_cong="G2"))
     ra = tdx.them_quyet_dinh_cho(ds, tep, HOM_NAY)
-    assert ra[0][1] == "👤" and ra[0][2].startswith("C1a: 1 quyết định chờ bác sĩ") and [r[1] for r in ra[1:]] == ["🤖"] * 4
+    assert ra[0][1] == "👤" and ra[0][2].startswith("C1a: 1 quyết định chờ bác sĩ") and [r[1] for r in ra[1:]] == ["🤖"]
     assert tdx._GIAC_QUAN_CHET == []
 
 
