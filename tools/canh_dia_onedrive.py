@@ -599,7 +599,7 @@ def main(argv: list[str] | None = None) -> int:
             pass
     ap = argparse.ArgumentParser(description="Canh đĩa + log OneDrive (chỉ đo và báo)")
     ap.add_argument("--im-khi-on", action="store_true", help="im lặng khi 🟢")
-    ap.add_argument("--thong-bao", action="store_true", help="thông báo hệ thống macOS khi 🔴 (chống lặp)")
+    ap.add_argument("--thong-bao", action="store_true", help="(tác vụ nền) thông báo hệ thống macOS khi 🔴 (chống lặp) và một lần khi không mở được thư mục log")
     ap.add_argument("--cai-launchd", action="store_true", help="in/cài agent launchd chạy mỗi 5 phút (macOS)")
     ap.add_argument("--go-launchd", action="store_true", help="in/gỡ agent launchd")
     ap.add_argument("--ap-dung", action="store_true", help="với --cai-launchd/--go-launchd: làm thật (mặc định chạy khô)")
