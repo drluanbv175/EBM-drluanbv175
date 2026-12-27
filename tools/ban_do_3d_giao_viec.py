@@ -23,7 +23,7 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 
 CAM = [
-    "Bash(*approve_gate*)", "Bash(*xac_nhan_lai_cong*)", "Bash(*chay_sap_g6.py*duyet*)", "Bash(*de_xuat_g0_g1.py*chot*)",
+    "Bash(*approve_gate*)", "Bash(*ky_mot_lan*--ky*)", "Bash(*xac_nhan_lai_cong*)", "Bash(*chay_sap_g6.py*duyet*)", "Bash(*de_xuat_g0_g1.py*chot*)",
     "Bash(*api_khi_can*)", "Bash(*--goi-api*)", "Bash(*Phat Khoa*)", "Bash(*ebm-secrets*)", "Bash(*--no-verify*)",
     "Bash(*ghi_duyet_the_tuan*)", "Bash(*nguyen_tac_duyet.py*ghi-duyet*)", "Read(~/.ebm-secrets/**)",
 ]

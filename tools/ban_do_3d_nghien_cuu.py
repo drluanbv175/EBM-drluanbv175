@@ -80,27 +80,16 @@ TEN_AGENT = {
 }
 # Vai dùng chung cho mọi cổng — đứng ở tầng điều phối, không phải agent nhiệm vụ của một cổng.
 VAI_CHUNG = {
-    "giam-khao-cong": ("Giám khảo", "Chấm độc lập đầu ra của agent theo tám tiêu chí chất lượng."),
-    "phan-bien-tranh-bien": ("Phản biện", "Tìm phản đối mạnh nhất, có căn cứ, với kết luận dự kiến của điều phối cổng."),
-    "trong-tai-tranh-bien": ("Trọng tài", "Phán từng phản đối; tranh chấp thuộc thẩm quyền người thì chuyển bác sĩ."),
+    # bác sĩ 27/12/2026: ba vai này đều là PHẢN BIỆN, độc lập, để nghiên cứu không còn sai sót (mã agent giữ nguyên)
+    "giam-khao-cong": ("Phản biện soát lỗi",
+                       "Không phải người soạn. Soát từng sản phẩm theo tám tiêu chí; lỗi nào nêu ra cũng kèm căn cứ."),
+    "phan-bien-tranh-bien": ("Phản biện đối lập",
+                             "Cố bác kết luận của cổng bằng phản đối mạnh nhất có căn cứ; không bịa phản đối cho có."),
+    "trong-tai-tranh-bien": ("Phản biện phân xử",
+                             "Không tham gia soạn. Kiểm căn cứ hai bên rồi phân xử; việc thuộc thẩm quyền người thì chuyển bác sĩ."),
     "tham-dinh-dau-ra": ("Chốt kiểm đầu ra", "Kiểm liêm chính lần cuối trước khi trả sản phẩm cho bác sĩ."),
 }
 DIEU_PHOI_TONG = "dieu-phoi-nghien-cuu"
-# Chỗ ngồi trong văn phòng: mỗi agent đúng một phòng. Chỉ để bày cảnh, không quyết ai làm việc gì.
-PHONG = [
-    ("y_van", "Y văn", ("khoang-trong-nghien-cuu", "thu-thu-tai-lieu", "tong-quan-y-van", "trich-xuat-y-van",
-                        "huong-dan-lam-sang")),
-    ("thiet_ke", "Thiết kế và đạo đức", ("cau-hoi-nghien-cuu", "thiet-ke-nghien-cuu", "ke-hoach-trien-khai",
-                                         "dao-duc-dang-ky", "an-toan-nghien-cuu", "cong-cu-do-luong",
-                                         "nghien-cuu-dinh-tinh", "kinh-te-y-te")),
-    ("so_lieu", "Dữ liệu và thống kê", ("co-mau-nghien-cuu", "bien-so-nghien-cuu", "quan-ly-du-lieu",
-                                        "phan-tich-thong-ke", "meta-phan-tich", "mo-hinh-tien-luong")),
-    ("viet", "Viết và công bố", ("dien-giai-ket-qua", "viet-ban-thao", "hieu-dinh-song-ngu", "nop-bai-phan-hoi",
-                                 "co-van-tac-gia", "so-cai-ghi-nho")),
-    ("kiem", "Kiểm chứng và phản biện", ("kiem-chung-trich-dan", "binh-duyet", "phan-bien-doc-lap",
-                                        "thong-ke-vien-phan-bien", "tham-dinh-phe-binh")),
-]
-
 # Danh mục ĐÓNG các việc bấm chạy được từ bản đồ. Mọi lệnh đều chỉ đọc hồ sơ đề tài; `do` chỉ ghi state/ và trang bản đồ.
 # {study}/{gate}/{agent} được thay bằng giá trị ĐÃ đối chiếu với danh sách thật, không bao giờ qua shell.
 VIEC_CHAY_NGAY: Dict[str, Dict[str, Any]] = {
@@ -139,6 +128,44 @@ def trinh_python() -> str:
         if p.exists():
             return str(p)
     return sys.executable
+
+
+def xep_cho(cong: List[Dict[str, Any]], vai: List[str]) -> Dict[str, Dict[str, Any]]:
+    """Mỗi cổng là một phòng làm việc: `ban` = agent có bàn ở cổng, `ky` = người ngồi bàn ký, `nha` = ai ngồi sẵn ở đó.
+
+    Suy hoàn toàn từ bảng phân công nên agent mới tự có chỗ. Agent làm nhiều cổng có bàn ở từng cổng, ngồi sẵn ở cổng đầu;
+    agent chỉ chấm chéo ngồi ở cổng nó chấm đang ít người nhất.
+    """
+    kq: Dict[str, Dict[str, Any]] = {c["id"]: {"ban": [], "ky": None, "nha": []} for c in cong}
+    da_co: set = set()
+
+    def _dat(g: str, ten: str) -> None:
+        if ten not in kq[g]["ban"]:
+            kq[g]["ban"].append(ten)
+        if ten not in da_co:
+            da_co.add(ten)
+            kq[g]["nha"].append(ten)
+
+    dieu_phoi = {c["dieu_phoi"] for c in cong}
+    cham: Dict[str, List[str]] = {}
+    for c in cong:
+        for n in c["nhiem_vu"]:
+            if n["agent"] not in dieu_phoi:
+                _dat(c["id"], n["agent"])
+            for k in n["cham"]:
+                cham.setdefault(k, []).append(c["id"])
+    for ten in sorted(set(cham) - da_co - dieu_phoi):
+        _dat(min(dict.fromkeys(cham[ten]), key=lambda g: len(kq[g]["ban"])), ten)
+    # Người ký: ai ký ít cổng hơn được ngồi bàn ký trước; người ký nhiều cổng ngồi sẵn ở cổng cuối và đi tới các cổng kia.
+    cua_vai = {v: [c["id"] for c in cong if v in c["ky"]] for v in vai}
+    for v in sorted(vai, key=lambda v: len(cua_vai[v])):
+        for g in reversed(cua_vai[v]):
+            if kq[g]["ky"] is None:
+                kq[g]["ky"] = "nguoi:" + v
+                if "nguoi:" + v not in da_co:
+                    da_co.add("nguoi:" + v)
+                    kq[g]["nha"].append("nguoi:" + v)
+    return kq
 
 
 # ── Cấu trúc ─────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -180,11 +207,9 @@ def doc_cau_truc(yk: Path) -> Dict[str, Any]:
     for m in cc.values():
         if m.get("chu") in agent:
             agent[m["chu"]]["cong_cu"] += 1
-    da_xep = {a for _, _, ds in PHONG for a in ds}
-    phong = [{"id": i, "ten": t, "agent": [a for a in ds if a in agent]} for i, t, ds in PHONG]
-    phong[0]["agent"] += sorted(set(agent) - da_xep)  # agent mới chưa xếp chỗ vẫn phải hiện ra
-    return {"phong": phong, "cong": cong, "agent": sorted(agent.values(), key=lambda a: a["id"]),
-            "vai_nguoi": [{"id": k, "ten": VAI_NGUOI.get(k, k)} for k in HD.THAM_QUYEN],
+    vai = list(HD.THAM_QUYEN)
+    return {"cho": xep_cho(cong, vai), "cong": cong, "agent": sorted(agent.values(), key=lambda a: a["id"]),
+            "vai_nguoi": [{"id": k, "ten": VAI_NGUOI.get(k, k)} for k in vai],
             "vai_chung": [{"id": k, "ten": v[0], "mo_ta": v[1]} for k, v in VAI_CHUNG.items()],
             "dieu_phoi_tong": DIEU_PHOI_TONG}
 
