@@ -114,7 +114,9 @@ def kiem_dashboard(toi_da: int) -> dict:
         return k
     js, css = DB.JS.read_text(encoding="utf-8"), DB.CSS.read_text(encoding="utf-8")
     for p in dashboard_hien_hanh():
-        _ghi(k, _khoi_dung(p.read_text(encoding="utf-8"), js, css), p.name, toi_da)
+        for q in (p, NLM_DASH / p.name):             # trang trung tâm mở bản sao ở WEB_DASHBOARDS, không mở bản ở EBM-Dashboards
+            if q.is_file():
+                _ghi(k, _khoi_dung(q.read_text(encoding="utf-8"), js, css), "%s/%s" % (q.parent.name, q.name), toi_da)
     return k
 
 

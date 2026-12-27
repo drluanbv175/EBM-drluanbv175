@@ -242,9 +242,10 @@ def test_bang_ky_hieu_cua_dashboard_lech_ban_python_thi_bao(monkeypatch, capsys)
 def test_ap_khoi_vao_dashboard_da_xuat_giu_nguyen_data(tmp_path, monkeypatch, capsys):
     """Dashboard nhúng sẵn vỏ: khối đổi mà không áp lại thì trang đã xuất vẫn hiện «109/L»."""
     B = _nap("dong_bo_khoi_trinh_bay")
-    dash, luu = tmp_path / "EBM-Dashboards", tmp_path / "luu"
+    dash, hub, luu = tmp_path / "EBM-Dashboards", tmp_path / "WEB_DASHBOARDS", tmp_path / "luu"
     dash.mkdir()
-    monkeypatch.setattr(B, "DASH", dash)
+    hub.mkdir()
+    monkeypatch.setattr(B, "DASH", [dash, hub])
     monkeypatch.setattr(B, "KHO_LUU", luu)
     monkeypatch.setattr(B, "NGOAI_GIT", [])
     khuon = B.TRONG_GIT[0].read_text(encoding="utf-8")
@@ -253,32 +254,41 @@ def test_ap_khoi_vao_dashboard_da_xuat_giu_nguyen_data(tmp_path, monkeypatch, ca
     du_lieu = 'const DATA = {meta:{question:"BMI 30 kg/m2 · escHtml(e.source)"}, items:[]};\n/* HẾT KHỐI DATA'
     cu, moi = (B.RE_DATA.sub(lambda _m: du_lieu, x, count=1) for x in (cu, khuon))
     assert cu != moi and cu.count("escHtml(e.source") > 3 and "escHtml(r)" in cu, "bản cũ dựng thử phải khác khuôn thật"
-    (dash / "WebDashboard_A_20261226.html").write_text(cu, encoding="utf-8", newline="\n")
+    ten = "WebDashboard_A_20261226.html"
+    for d in (dash, hub):
+        (d / ten).write_text(cu, encoding="utf-8", newline="\n")
     (dash / "ghi-chu.html").write_text("không phải dashboard", encoding="utf-8", newline="\n")
 
     assert B.main([]) == 0, "không kèm --dashboard thì không xét dashboard"
-    assert B.main(["--dashboard"]) == 1 and "≠ 1 dashboard lệch khối" in capsys.readouterr().out
-    assert (dash / "WebDashboard_A_20261226.html").read_text(encoding="utf-8") == cu and not luu.exists(), "chạy thử không được ghi"
+    assert B.main(["--dashboard"]) == 1 and "≠ 2 dashboard lệch khối" in capsys.readouterr().out
+    assert all((d / ten).read_text(encoding="utf-8") == cu for d in (dash, hub)) and not luu.exists(), "chạy thử không được ghi"
 
     assert B.main(["--dashboard", "--ap-dung"]) == 0
-    assert (dash / "WebDashboard_A_20261226.html").read_text(encoding="utf-8") == moi, "sau khi áp phải trùng khuôn hiện hành, DATA giữ nguyên"
-    ban_luu = [p for p in luu.rglob("*") if p.is_file()]
-    assert [p.name for p in ban_luu] == ["WebDashboard_A_20261226.html"] and ban_luu[0].read_text(encoding="utf-8") == cu
-    assert sorted(p.name for p in dash.iterdir()) == ["WebDashboard_A_20261226.html", "ghi-chu.html"], "sót tệp tạm"
+    assert all((d / ten).read_text(encoding="utf-8") == moi for d in (dash, hub)), "sau khi áp phải trùng khuôn hiện hành, DATA giữ nguyên"
+    ban_luu = sorted(p for p in luu.rglob("*") if p.is_file())
+    assert [p.parent.name for p in ban_luu] == ["EBM-Dashboards", "WEB_DASHBOARDS"] and all(p.read_text(encoding="utf-8") == cu for p in ban_luu)
+    assert sorted(p.name for p in dash.iterdir()) == [ten, "ghi-chu.html"], "sót tệp tạm"
     assert B.main(["--dashboard"]) == 0, "áp xong chạy lại phải không còn lệch"
 
 
-@pytest.mark.parametrize("hong", ["<body>không có khối dữ liệu</body>", 'const DATA = {a:"function renderStatic(){"}; /* HẾT KHỐI DATA */ function renderStatic(){}'],
-                         ids=["khong-co-data", "khoi-se-chen-vao-data"])
-def test_dashboard_khong_tach_duoc_data_thi_de_nguyen(tmp_path, monkeypatch, capsys, hong):
+KHOI_CU = "/* ▼ EBM-TRINH-BAY-CHUAN v1 ▼ */ x /* ▲ EBM-TRINH-BAY-CHUAN ▲ */"
+
+
+@pytest.mark.parametrize("hong, vi", [(KHOI_CU + " function renderStatic(){}", "không tách được khối DATA"),
+                                      ('const DATA = {a:"%s"}; /* HẾT KHỐI DATA */ function renderStatic(){}' % KHOI_CU, "khối DATA bị đổi"),
+                                      ("const DATA = {}; /* HẾT KHỐI DATA */ function renderStatic(){}", "cần thay cả vỏ bằng reskin_dashboards.py")],
+                         ids=["khong-co-data", "khoi-nam-trong-data", "vo-chua-tung-co-khoi"])
+def test_dashboard_khong_ap_duoc_thi_de_nguyen_va_noi_ro(tmp_path, monkeypatch, capsys, hong, vi):
     B = _nap("dong_bo_khoi_trinh_bay")
-    monkeypatch.setattr(B, "DASH", tmp_path)
+    monkeypatch.setattr(B, "DASH", [tmp_path])
     monkeypatch.setattr(B, "KHO_LUU", tmp_path / "luu")
     monkeypatch.setattr(B, "NGOAI_GIT", [])
     tep = tmp_path / "WebDashboard_B_20261226.html"
-    tep.write_text("<style></style>" + hong + ("" if "renderStatic" in hong else "function renderStatic(){}"), encoding="utf-8", newline="\n")
+    tep.write_text("<style></style>" + hong, encoding="utf-8", newline="\n")
     truoc = tep.read_bytes()
-    assert B.main(["--dashboard", "--ap-dung"]) == 1 and "✗ WebDashboard_B_20261226.html: không tách được khối DATA" in capsys.readouterr().out
+    assert B.main(["--dashboard", "--ap-dung"]) == 1
+    dong = [x for x in capsys.readouterr().out.splitlines() if x.startswith("✗ ")]
+    assert len(dong) == 1 and "/WebDashboard_B_20261226.html: " in dong[0] and vi in dong[0]
     assert tep.read_bytes() == truoc and not (tmp_path / "luu").exists()
 
 
@@ -292,9 +302,30 @@ def test_bo_kiem_chi_lenh_sua_khi_dashboard_lech(monkeypatch, capsys):
 
 def test_may_khong_co_dashboard_thi_noi_chua_do_duoc(tmp_path, monkeypatch, capsys):
     B = _nap("dong_bo_khoi_trinh_bay")
-    monkeypatch.setattr(B, "DASH", tmp_path / "khong-co")
+    monkeypatch.setattr(B, "DASH", [tmp_path / "khong-co"])
     monkeypatch.setattr(B, "NGOAI_GIT", [])
-    assert B.main(["--dashboard"]) == 0 and "chưa đo được dashboard" in capsys.readouterr().out
+    assert B.main(["--dashboard"]) == 0 and "không có khong-co trên máy này: chưa đo được" in capsys.readouterr().out
+
+
+def test_bo_kiem_xet_ca_ban_sao_o_trung_tam(tmp_path, monkeypatch):
+    K = _nap("kiem_chuan_trinh_bay")
+    khuon, ten = K.DB.TRONG_GIT[0].read_text(encoding="utf-8"), "WebDashboard_A_20261226.html"
+    dash, hub = tmp_path / "EBM-Dashboards", tmp_path / "WEB_DASHBOARDS"
+    for d in (dash, hub):
+        d.mkdir()
+        (d / ten).write_text(khuon, encoding="utf-8", newline="\n")
+    monkeypatch.setattr(K, "DASH", dash)
+    monkeypatch.setattr(K, "NLM_DASH", hub)
+    k = K.kiem_dashboard(5)
+    assert (k["dat"], k["vi_pham"]) == (2, 0)
+    (hub / ten).write_text(khuon.replace("TBC.chuanKyHieu(e.source)", "e.source"), encoding="utf-8", newline="\n")
+    k = K.kiem_dashboard(5)
+    assert (k["dat"], k["vi_pham"], k["vi_du"]) == (1, 1, ["WEB_DASHBOARDS/" + ten]), "bản sao ở trung tâm lệch mà bộ kiểm không thấy"
+    (hub / ten).write_text(K.DB.RE_JS.sub("", khuon), encoding="utf-8", newline="\n")
+    assert K.kiem_dashboard(5)["vi_pham"] == 1, "vỏ không có khối thì không được tính là đạt"
+    (hub / ten).unlink()
+    k = K.kiem_dashboard(5)
+    assert (k["dat"], k["vi_pham"]) == (1, 0), "dashboard chưa nạp vào trung tâm thì chưa có bản sao, không phải lỗi"
 
 
 def test_kieu_chu_kho_obsidian_co_phong_so_mu():

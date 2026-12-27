@@ -11,8 +11,9 @@ CSS ngay trước `</style>` đầu tiên.
 Bảng ký hiệu có số mũ (`KY_HIEU`: «109/L» ⇒ «10⁹/L»…) chỉ viết ở bản Python; công cụ này sinh bản JavaScript giữa hai mốc `▼ KY_HIEU ▼` …
 `▲ KY_HIEU ▲` của khối nguồn trước khi chép vào template (27/12/2026).
 
-Dashboard đã xuất mang vỏ nhúng sẵn, nên khối đổi thì chúng vẫn hiện kiểu cũ: `--dashboard` áp khối vào mọi `EBM-Dashboards/WebDashboard_*.html`,
-khối DATA giữ nguyên từng ký tự, bản trước khi đổi cất ở `~/.ebm-csdl/khoi-trinh-bay/<giờ>/`. Đổi cả bố cục thì dùng `reskin_dashboards.py`.
+Dashboard đã xuất mang vỏ nhúng sẵn, nên khối đổi thì chúng vẫn hiện kiểu cũ: `--dashboard` áp khối vào mọi `WebDashboard_*.html` ở `EBM-Dashboards/`
+và ở `EBM_MASTER/WEB_DASHBOARDS/` (bản sao mà trang trung tâm và NotebookLM mở); khối DATA giữ nguyên từng ký tự, bản trước khi đổi cất ở
+`~/.ebm-csdl/khoi-trinh-bay/<giờ>/`. Đổi cả bố cục, hoặc vỏ quá cũ chưa từng có khối, thì dùng `EBM-Dashboards/tools/reskin_dashboards.py`.
 
 Dùng:  python3 tools/dong_bo_khoi_trinh_bay.py            # chạy thử: báo tệp lệch, mã 1 nếu có tệp lệch
        python3 tools/dong_bo_khoi_trinh_bay.py --ap-dung  # ghi (nguyên tử)
@@ -46,7 +47,8 @@ NEO_JS, NEO_CSS = "function renderStatic(){", "</style>"
 RE_DATA = re.compile(r"const\s+DATA\s*=.*?HẾT KHỐI DATA", re.S)
 # Ô của vỏ in thẳng chữ gốc (nguồn, thiết kế, nguy cơ sai lệch, tài liệu tham khảo): phải đi qua bộ đổi số mũ của khối.
 RE_O_THO = re.compile(r"escHtml\((e\.(?:source|rob|design)(?:\|\|'[^']*')?|r)\)")
-DASH, KHO_LUU = ROOT / "EBM-Dashboards", Path.home() / ".ebm-csdl" / "khoi-trinh-bay"
+DASH = [ROOT / "EBM-Dashboards", ROOT / "EBM_MASTER" / "WEB_DASHBOARDS"]
+KHO_LUU = Path.home() / ".ebm-csdl" / "khoi-trinh-bay"
 
 
 def khoi_ky_hieu() -> str:
@@ -88,23 +90,25 @@ def dong_bo_dashboard(js: str, css: str, ap_dung: bool) -> tuple[int, int]:
     """Áp khối vào mọi dashboard đã xuất, có bản lưu ngoài OneDrive. Trả (số tệp lệch khối, số tệp không xử lý được)."""
     luu = KHO_LUU / datetime.now().strftime("%Y%m%d-%H%M%S")
     lech = loi = 0
-    for p in sorted(DASH.glob("WebDashboard_*.html")):
+    for p in [x for d in DASH for x in sorted(d.glob("WebDashboard_*.html"))]:
         tho = p.read_bytes()
         try:
             cu = tho.decode("utf-8")
+            if not RE_JS.search(cu):          # vỏ không gọi hàm nào của khối: chèn khối vào thì trang vẫn hiện kiểu cũ mà bộ kiểm lại báo đạt
+                raise ValueError("vỏ chưa có khối chuẩn trình bày, cần thay cả vỏ bằng reskin_dashboards.py")
             moi, dl = ap_khoi(cu, js, css), RE_DATA.search(cu)
             if not dl or RE_DATA.search(moi).group() != dl.group():
                 raise ValueError("không tách được khối DATA, hoặc khối DATA bị đổi")
         except ValueError as e:
             loi += 1
-            print("✗ %s: %s" % (p.name, e))
+            print("✗ %s/%s: %s" % (p.parent.name, p.name, e))
             continue
         if moi == cu:
             continue
         lech += 1
         if ap_dung:
-            luu.mkdir(parents=True, exist_ok=True)
-            (luu / p.name).write_bytes(tho)
+            (luu / p.parent.name).mkdir(parents=True, exist_ok=True)
+            (luu / p.parent.name / p.name).write_bytes(tho)
             tam = p.with_name("." + p.name + ".tmp")
             tam.write_bytes(moi.encode("utf-8"))
             os.replace(tam, p)
@@ -151,9 +155,10 @@ def main(argv=None) -> int:
     if not lech:
         print("✓ mọi template mang đúng khối chuẩn trình bày")
     loi = 0
-    if ns.dashboard and not DASH.is_dir():
-        print("⚪ không có EBM-Dashboards trên máy này: chưa đo được dashboard (KHÔNG có nghĩa là đạt)")
-    elif ns.dashboard:
+    if ns.dashboard:
+        for d in DASH:
+            if not d.is_dir():
+                print("⚪ không có %s trên máy này: chưa đo được (KHÔNG có nghĩa là đạt)" % d.name)
         n, loi = dong_bo_dashboard(js, css, ns.ap_dung)
         lech += n
     return 1 if loi or (lech and not ns.ap_dung) else 0
