@@ -156,6 +156,11 @@ def _nap(ten: str, duong: Path):
     return m
 
 
+def _so_mu():
+    """Mô-đun giữ đúng dạng số mũ, số chú thích khi rút chữ của bài («10⁹/L», «treatment.²⁰»)."""
+    return sys.modules.get("_kna_so_mu") or _nap("_kna_so_mu", Path(__file__).resolve().parent / "so_mu.py")
+
+
 def _bvk():
     return _nap("_kna_bvk", Path(__file__).resolve().parent / "bo_vang_kiem_ngu_nghia.py")
 
@@ -205,7 +210,9 @@ def dung_noi_dung(it: dict, tom_tat: str, doan: str = "") -> str:
 
 def khoa_muc(it: dict, tom_tat: str, model: str, phien_ban: str | None = None, doan: str = "") -> str:
     """Vân tay một lượt chấm: đổi prompt/model/mục/tóm tắt/đoạn toàn văn ⇒ khoá mới (không dùng nhầm kết quả cũ).
-    Không có đoạn toàn văn ⇒ khoá y hệt bản cũ (bộ đệm đo 19/11 vẫn dùng được)."""
+    Không có đoạn toàn văn ⇒ khoá y hệt bản cũ (bộ đệm đo 19/11 vẫn dùng được). Đoạn toàn văn vào khoá theo cách rút chữ trước 27/12/2026
+    (`Doan.cu`): giữ đúng số mũ chỉ đổi cách trình bày của cùng một đoạn, kết quả đã trả phí vẫn dùng được."""
+    doan = getattr(doan, "cu", doan)
     van_ban = (tom_tat or "") + (("\x00" + doan) if doan else "")
     goi = json.dumps([phien_ban or PHIEN_BAN_PROMPT, model, it.get("title"), it.get("population"), it.get("action"),
                       hashlib.sha256(van_ban.encode("utf-8")).hexdigest()], ensure_ascii=False)
@@ -308,17 +315,24 @@ def _ten(el) -> str:
     return el.tag.split("}")[-1] if isinstance(el.tag, str) else ""
 
 
-def _doan_xml(t: str, co_bang: bool = False) -> list[str]:
+class Doan(str):
+    """Đoạn toàn văn gửi đi; `cu` là cùng đoạn theo cách rút chữ trước 27/12/2026, chỉ để tính khoá bộ đệm (`khoa_muc`)."""
+
+    cu = ""
+
+
+def _doan_xml(t: str, co_bang: bool = False, cu: bool = False) -> list[str]:
     """Đoạn văn JATS (<p> của tóm tắt + thân bài). `co_bang` ⇒ thêm MỖI DÒNG BẢNG (<tr>) thành một đoạn, mở đầu bằng nhãn +
     chú thích của bảng làm ngữ cảnh («[TABLE 5 — … type 1 …] ô | ô | ô»); <p> nằm trong bảng không lấy hai lần."""
     import xml.etree.ElementTree as ET
     try:
         root = ET.fromstring(t.encode("utf-8"))
     except ET.ParseError:
-        return [x for x in re.split(r"\n\s*\n", re.sub(r"<[^>]+>", " ", t)) if x.strip()]
+        return [x for x in re.split(r"\n\s*\n", re.sub(r"<[^>]+>", " ", t if cu else _so_mu().doi_sup_html(t))) if x.strip()]
 
     def gon(el) -> str:
-        return re.sub(r"\s+", " ", "".join(el.itertext())).strip()
+        # bh215-mien: nhánh `cu` dựng lại đúng gói đã gửi trước 27/12/2026 để so băm
+        return re.sub(r"\s+", " ", "".join(el.itertext()) if cu else _so_mu().chu_xml(el)).strip()
     trong_bang: set = set()
     bang: list[str] = []
     if co_bang:
@@ -345,38 +359,42 @@ def _doan_xml(t: str, co_bang: bool = False) -> list[str]:
     return ra + bang
 
 
-def _doan_html(t: str) -> list[str]:
+def _doan_html(t: str, cu: bool = False) -> list[str]:
     import html as _h
+    t = t if cu else _so_mu().doi_sup_html(t)
     t = re.sub(r"<(script|style|noscript|nav|header|footer|aside|form|svg)\b.*?</\1\s*>", " ", t, flags=re.I | re.S)
     t = re.sub(r"</?(?:p|div|li|h\d|tr|section|br)\b[^>]*>", "\n\n", t, flags=re.I)
     t = _h.unescape(re.sub(r"<[^>]+>", " ", t))
     return [x for x in (re.sub(r"\s+", " ", d).strip() for d in re.split(r"\n\s*\n", t)) if len(x) > 40]
 
 
-def _doan_pdf(tep: Path) -> list[str]:
+def _doan_pdf(tep: Path, cu: bool = False) -> list[str]:
     try:
         from pypdf import PdfReader
-        trang = [(pg.extract_text() or "") for pg in PdfReader(str(tep)).pages[:80]]
+        # bh215-mien: nhánh `cu` dựng lại đúng gói đã gửi trước 27/12/2026 để so băm
+        rut = (lambda pg: pg.extract_text() or "") if cu else _so_mu().chu_trang
+        trang = [rut(pg) for pg in PdfReader(str(tep)).pages[:80]]
     except Exception:  # noqa: BLE001 — PDF hỏng/thiếu thư viện ⇒ không có đoạn
         return []
     ra = []
     for tr in trang:
-        for d in re.split(r"\n\s*\n|(?<=[.!?])\n(?=[A-Z])", tr):
+        for d in re.split(r"\n\s*\n|" + ("(?<=[.!?])" if cu else _so_mu().SAU_CAU) + r"\n(?=[A-Z])", tr):
             x = re.sub(r"\s+", " ", d).strip()
             if len(x) > 40:
                 ra.append(x)
     return ra
 
 
-def boc_doan_toan_van(tep: Path, co_bang: bool = False) -> list[str]:
+def boc_doan_toan_van(tep: Path, co_bang: bool = False, cu: bool = False) -> list[str]:
+    """Các đoạn chữ của tệp toàn văn, số mũ và số chú thích đúng dạng; `cu` ⇒ rút như trước 27/12/2026 (chỉ `doan_toan_van` cần, để tính khoá)."""
     tep = Path(tep)
     if tep.suffix.lower() == ".pdf":
-        return _doan_pdf(tep)
+        return _doan_pdf(tep, cu)
     try:
         t = tep.read_text(encoding="utf-8", errors="replace")
     except OSError:
         return []
-    return _doan_xml(t, co_bang) if tep.suffix.lower() == ".xml" else _doan_html(t)
+    return _doan_xml(t, co_bang, cu) if tep.suffix.lower() == ".xml" else _doan_html(t, cu)
 
 
 # Cụm y khoa tiếng Việt thường gặp ⇒ gốc từ tiếng Anh (khớp chuỗi con trên toàn văn đã hạ chữ thường) — để mục tiếng Việt tìm
@@ -471,11 +489,12 @@ def doan_toan_van(it: dict, kho: Path | None, *, bo_nho: dict | None = None, quy
         if bo_nho is not None and key in bo_nho:
             ds = bo_nho[key]
         else:
-            ds = boc_doan_toan_van(f, co_bang)
+            ds = boc_doan_toan_van(f, co_bang), boc_doan_toan_van(f, co_bang, cu=True)
             if bo_nho is not None:
                 bo_nho[key] = ds
-        d = chon_doan(ds, it)
+        d = Doan(chon_doan(ds[0], it))
         if d:
+            d.cu = chon_doan(ds[1], it) or str(d)
             return d, ly
         ly = "toàn văn không có đoạn liên quan"
     return "", ly

@@ -4204,7 +4204,8 @@ CSS_PHONG = (
               for ten in ("ui-sans-serif", "ui-monospace") for dam, kieu, a, b in _KIEU_PHONG)
     + '@font-face { font-family: "%s"; src: local("STIX Two Math"), local("STIXTwoMath-Regular"), local("STIXTwoMath"), local("Cambria Math"); '
       "ascent-override: 90%%; descent-override: 22%%; line-gap-override: 0%%; unicode-range: %s; }\n" % (PHONG_KY_HIEU, DAI_KY_HIEU)
-    + "body {\n" + "".join('  --font-%s-theme: "%s", "%s";\n' % (v, PHONG_CHU, PHONG_KY_HIEU) for v in ("interface", "text", "monospace")) + "}\n")
+    + "body {\n" + "".join('  --font-%s-theme: "%s", "%s";\n' % (v, PHONG_CHU, PHONG_KY_HIEU) for v in ("interface", "text", "monospace")) + "}\n"
+    + TBC.CSS_SO_MU)                                # Times New Roman của macOS thiếu ⁰⁴–⁹⁻⁺: «10⁹», «10⁻³» từng lệch cỡ giữa các chữ số
 
 
 def _dam_bao_doan_css(vault: Path, ten: str, noi_dung: str, mac_dinh: dict | None = None) -> list[str]:

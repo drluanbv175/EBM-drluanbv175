@@ -11,7 +11,8 @@ Kênh và phép đo:
   cong_cu     bản chạy ngoài git của trinh_bay_chuan.py (EBM-Dashboards/tools, EBM_MASTER/skill_assets) trùng byte nguồn.
   bo_nam      sản phẩm phái sinh của dashboard hiện hành (Word .docx, HTML tài liệu chi tiết, bản đọc, Markdown): chữ đã chuẩn —
               mỗi dòng chữ (Word, HTML) là ĐIỂM BẤT ĐỘNG của chuẩn (áp lần nữa không đổi gì: không còn CHỮ HOA nhấn mạnh) và
-              không còn ngày ISO «2026-12-06» trong chữ hiển thị; tệp Markdown là điểm bất động của cửa ra `chuan_hoa_md`.
+              không còn ngày ISO «2026-12-06», không còn số mũ viết dính («× 109/L», «kg/m2», «I2 = 45%») trong chữ hiển thị; tệp
+              Markdown là điểm bất động của cửa ra `chuan_hoa_md`.
   obsidian    ghi chú do hệ sinh trong vault (frontmatter `ebm_sinh_tu_dong: true`): cùng phép đo như bo_nam.
   notebooklm  bản chạy `EBM_MASTER/tools/notebooklm_export.py` trùng nguồn git `sync/ebm-master-tools/` (06/12/2026) + mọi tệp
               `EBM_MASTER/NOTEBOOKLM_SOURCES/*.md` là điểm bất động của cửa ra `chuan_hoa_md`.
@@ -55,6 +56,10 @@ DB = _nap("dong_bo_khoi_trinh_bay_kiem", ROOT / "tools" / "dong_bo_khoi_trinh_ba
 # Mẫu ngày ISO của BỘ KIỂM cố ý RỘNG hơn mẫu đổi của nguồn chuẩn (chỉ loại số dính liền): kiểm độc lập, bắt được cả ngày mà
 # bộ đổi bỏ sót (06/12/2026 bắt được «Kiểm 2026-11-06:» khi bộ đổi chưa nhận dấu hai chấm).
 RE_ISO = re.compile(r"(?<![\w/.-])20\d\d-[01]\d-[0-3]\d(?!\d|-\d)")
+# Số mũ viết dính (bác sĩ 27/12/2026: «số chú thích hoặc số mũ đôi phải đúng chuẩn định dạng»): mẫu riêng của bộ kiểm, không dùng bảng
+# `KY_HIEU` của bộ đổi, để một lỗ hổng trong bảng không làm bộ kiểm im theo.
+RE_THIEU_MU = re.compile(r"[0-9A-Za-z)]\^[-−(]?[0-9]|[×x]\s?10[-−–][1-9](?![0-9%])|[×x]\s?10(?:[5-9]|1[0-2])\s?/|(?<![A-Za-z0-9])(?:kg/|[0-9.,]+\s?)"
+                         r"(?:mm|cm|m)[23](?![\w.])|/(?:mm3|m2|cm2)(?![\w.])|(?<![\w.-])I2\s?(?:=|[0-9]{1,3}\s?%)|(?<![\w.,-])(?:18F-FDG|99mTc|1[23]1I)(?!\w)|</?sup>")
 
 
 def _ten(p: Path) -> str:
@@ -145,6 +150,17 @@ def _dong_docx(p: Path) -> list:
     return ra
 
 
+def _loi_so_mu(x: str) -> str:
+    """Số mũ còn viết dính trong một dòng chữ ('' = không). Địa chỉ trang, DOI, mã nội dòng, câu trích nói về chính lỗi này: không chấm."""
+    for i, phan in enumerate(TBC._RX_GIU.split(x)):
+        m = None if i % 2 else RE_THIEU_MU.search(phan)
+        if m:
+            return "số mũ viết dính: «%s»" % phan[max(0, m.start() - 40):m.end() + 20].strip()
+    y = TBC.chuan_ky_hieu(x)
+    k = next((i for i, (a, b) in enumerate(zip(x, y)) if a != b), 0)
+    return "số mũ viết dính: «%s»" % x[max(0, k - 40):k + 20].strip() if y != x else ""
+
+
 def _loi_md(s: str) -> str:
     """Markdown: tài liệu phải là ĐIỂM BẤT ĐỘNG của cửa ra chung `TBC.chuan_hoa_md` (áp lần nữa không đổi gì — không còn CHỮ HOA
     nhấn mạnh, ngày ISO trong chữ hiển thị, chữ liên kết viết hoa). '' = đạt; ngược lại là dòng đầu tiên còn lệch."""
@@ -168,6 +184,9 @@ def _loi_md(s: str) -> str:
         m = RE_ISO.search(x)
         if m:
             return "ngày ISO trong chữ hiển thị: «%s»" % x[max(0, m.start() - 40):m.end() + 20].strip()
+        loi = _loi_so_mu(x)
+        if loi:
+            return loi
     return ""
 
 
@@ -180,6 +199,9 @@ def _loi_dong(dong: list) -> str:
         m = RE_ISO.search(x)
         if m:
             return "ngày ISO trong chữ hiển thị: «%s»" % x[max(0, m.start() - 40):m.end() + 20]
+        loi = _loi_so_mu(x)
+        if loi:
+            return loi
         if TBC.van_ban_thuong(x) != x:
             return "CHỮ HOA nhấn mạnh còn sót: «%s»" % x[:110]
     return ""

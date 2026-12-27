@@ -220,7 +220,7 @@ def chuan_bi(goc: Path) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
             khong.append({"khoa": k, "muc": ["%s#%s" % (m["tep"], m["id"]) for m in n["muc"]], "ly_do": t["ly_do"]})
             continue
         vb, cat = Tm.van_ban_gui(t["tep"])
-        gui.append(dict(n, loai="nguon", goi=goi_cua(n), khoa=k, cid=Tm.custom_id(k), cong_cu=cc, tep=t["tep"].name,
+        gui.append(dict(n, loai="nguon", goi=goi_cua(n), khoa=k, cid=Tm.custom_id(k), cong_cu=cc, tep=t["tep"].name, duong=t["tep"],
                         quyen=t["ly_do"], van_ban=vb, cat=cat, sha=Tm.sha(vb)))
     return gui, khong
 
@@ -414,8 +414,9 @@ def dung_don_vi(goc: Path, cac_lo: Sequence[Path], lo_hqtd: Optional[Path], calc
                 if n is None:
                     ghi.append("%s: không còn trong phạm vi (đã có thẩm định/EtD hoặc mục đổi) — bỏ" % meta.get("khoa"))
                     continue
-                if meta.get("sha") != n["sha"]:
-                    ghi.append("%s: chữ gửi lúc gọi API khác chữ hiện tại — không đối chiếu được, cần gọi lại" % n["khoa"])
+                n = Tm.dung_chu_da_gui(n, str(meta.get("sha")))
+                if n is None:
+                    ghi.append("%s: chữ gửi lúc gọi API khác chữ hiện tại — không đối chiếu được, cần gọi lại" % theo_cid[cid]["khoa"])
                     dem["sha_lech"] += 1
                     continue
                 van = _tra_loi(tep, lo, cid)
@@ -450,8 +451,9 @@ def dung_don_vi(goc: Path, cac_lo: Sequence[Path], lo_hqtd: Optional[Path], calc
         gui0, _ = Tm.chuan_bi(goc, chi_pmid=[str(v.get("pmid") or "") for v in lo["nguon"].values()])
         for n in gui0:
             meta = (lo.get("nguon") or {}).get(n["cid"]) or {}
-            if meta.get("sha") != n["sha"]:
-                ghi.append("Gói 0 %s: chữ gửi khác chữ hiện tại — bỏ" % n["khoa"])
+            khoa, n = n["khoa"], Tm.dung_chu_da_gui(n, str(meta.get("sha")))
+            if n is None:
+                ghi.append("Gói 0 %s: chữ gửi khác chữ hiện tại — bỏ" % khoa)
                 continue
             van = _tra_loi(lo_hqtd, lo, n["cid"])
             if van is None:

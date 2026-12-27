@@ -8,6 +8,9 @@ git (`dashboard_mockups/templates/`, `EBM_MASTER/skill_assets/`); công cụ nà
 `/* ▼ EBM-TRINH-BAY-CHUAN… ▼ */` … `/* ▲ EBM-TRINH-BAY-CHUAN… ▲ */`. Chưa có mốc ⇒ chèn JS ngay trước `function renderStatic(){`,
 CSS ngay trước `</style>` đầu tiên.
 
+Bảng ký hiệu có số mũ (`KY_HIEU`: «109/L» ⇒ «10⁹/L»…) chỉ viết ở bản Python; công cụ này sinh bản JavaScript giữa hai mốc `▼ KY_HIEU ▼` …
+`▲ KY_HIEU ▲` của khối nguồn trước khi chép vào template (27/12/2026).
+
 Dùng:  python3 tools/dong_bo_khoi_trinh_bay.py            # chạy thử: báo tệp lệch, mã 1 nếu có tệp lệch
        python3 tools/dong_bo_khoi_trinh_bay.py --ap-dung  # ghi (nguyên tử)
 Bản ngoài git chỉ xử lý khi tồn tại (máy thật); không có thì bỏ qua có khai báo.
@@ -15,6 +18,8 @@ Bản ngoài git chỉ xử lý khi tồn tại (máy thật); không có thì b
 from __future__ import annotations
 
 import argparse
+import importlib.util
+import json
 import os
 import re
 import sys
@@ -31,7 +36,23 @@ NGOAI_GIT = [ROOT / "dashboard_mockups" / "templates" / "evidence-workbench-temp
              ROOT / "EBM_MASTER" / "skill_assets" / "web-dashboard-dark-analyst.html"]
 RE_JS = re.compile(r"/\* ▼ EBM-TRINH-BAY-CHUAN v.*?/\* ▲ EBM-TRINH-BAY-CHUAN ▲ \*/\n?", re.S)
 RE_CSS = re.compile(r"/\* ▼ EBM-TRINH-BAY-CHUAN-CSS v.*?/\* ▲ EBM-TRINH-BAY-CHUAN-CSS ▲ \*/\n?", re.S)
+RE_KY_HIEU = re.compile(r"  /\* ▼ KY_HIEU ▼ \*/\n.*?  /\* ▲ KY_HIEU ▲ \*/\n", re.S)
 NEO_JS, NEO_CSS = "function renderStatic(){", "</style>"
+
+
+def khoi_ky_hieu() -> str:
+    """Bảng ký hiệu của `trinh_bay_chuan.py` viết thành JavaScript (cờ `gu`; cú pháp biểu thức dùng chung hai ngôn ngữ)."""
+    p = NGUON.parent / "tools" / "trinh_bay_chuan.py"
+    sp = importlib.util.spec_from_file_location("_tbc_dong_bo_ky_hieu", str(p))
+    t = importlib.util.module_from_spec(sp)
+    sys.modules[sp.name] = t
+    sp.loader.exec_module(t)
+
+    def js(x):
+        return json.dumps(x, ensure_ascii=False).replace("</", "<\\/")      # «</» trong chuỗi làm HTML đóng thẻ script sớm
+    return ("  /* ▼ KY_HIEU ▼ */\n  // Sinh từ trinh_bay_chuan.KY_HIEU bằng tools/dong_bo_khoi_trinh_bay.py; không sửa tay.\n  const KY_HIEU=[\n    "
+            + ",\n    ".join(js(x) for x in t.KY_HIEU) + "\n  ].map(x=>new RegExp(x,'gu')), KH_GIU=new RegExp(" + js(t.KY_HIEU_GIU)
+            + ",'u'),\n    KH_CO=new RegExp(" + js(t.KY_HIEU_CO) + ",'u');\n  /* ▲ KY_HIEU ▲ */\n")
 
 
 def ap_khoi(html: str, js: str, css: str) -> str:
@@ -61,6 +82,13 @@ def main(argv=None) -> int:
     ns = a.parse_args(argv)
     js, css = JS.read_text(encoding="utf-8"), CSS.read_text(encoding="utf-8")
     lech = 0
+    js_moi = RE_KY_HIEU.sub(lambda _m: khoi_ky_hieu(), js)
+    if js_moi != js:
+        lech += 1
+        js = js_moi
+        print(("✓ đã sinh lại bảng ký hiệu trong " if ns.ap_dung else "≠ bảng ký hiệu lệch bản Python: ") + JS.relative_to(ROOT).as_posix())
+        if ns.ap_dung:
+            JS.write_text(js, encoding="utf-8", newline="\n")
     for p in TRONG_GIT + [x for x in NGOAI_GIT if x.exists()]:
         cu = p.read_text(encoding="utf-8")
         try:

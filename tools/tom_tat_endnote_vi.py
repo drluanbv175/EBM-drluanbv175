@@ -575,6 +575,19 @@ _SO = re.compile(r"\d+(?:\.\d+)?")
 _DAU_CACH_UNICODE = re.compile(r"[\u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]")
 
 
+_SM = None
+
+
+def _so_mu():
+    """Đọc số có số mũ, số chú thích (`so_mu.py`), nạp một lần."""
+    global _SM
+    if _SM is None:
+        sp = importlib.util.spec_from_file_location("_so_mu_tom_tat_vi", Path(__file__).resolve().parent / "so_mu.py")
+        _SM = importlib.util.module_from_spec(sp)
+        sp.loader.exec_module(_SM)
+    return _SM
+
+
 def _cac_so(s: str) -> set[str]:
     """Các con số trong chuỗi. Chuẩn hoá hai cách viết của abstract: «0·85» (Lancet) → 0.85; «1,234» / «1 234» (phân
     cách hàng nghìn) → 1234. Dấu phẩy thập phân KHÔNG chuẩn hoá — tóm tắt phải chép số đúng như abstract.
@@ -591,8 +604,8 @@ def _cac_so(s: str) -> set[str]:
 
 def so_khong_khop(tom_tat: dict, goc: str) -> list[str]:
     """Các số có trong tóm tắt máy mà KHÔNG có nguyên văn trong abstract gốc. Rỗng mới được in tóm tắt."""
-    co = _cac_so(goc)
-    return sorted({x for k, _ in NHAN_TOM_TAT for x in _cac_so(str(tom_tat.get(k) or "")) if x not in co})
+    co = _cac_so(_so_mu().doc_so_bai(goc))
+    return sorted({x for k, _ in NHAN_TOM_TAT for x in _cac_so(_so_mu().doc_so(str(tom_tat.get(k) or ""))) if x not in co})
 
 
 def _bo_qua(tt) -> bool:
@@ -616,7 +629,7 @@ def khong_co_abstract(goc: str) -> bool:
 def van_ban_toan_van_pmc(pmid: str | None, kho: Path | None) -> str:
     """Văn bản TOÀN VĂN PMC TRUY CẬP MỞ (JATS XML `PMID-<n>_PMC<id>.xml` trong kho, qua `tep_toan_van_that`) của MỘT PMID —
     văn bản đối chiếu số cho tóm tắt máy «toan_van_pmc». Không có tệp hợp lệ / XML hỏng ⇒ ''. Các mẩu chữ nối bằng dấu cách:
-    nối liền thì «<td>12</td><td>3</td>» thành «123» — một con số không có trong bài lại được coi là khớp."""
+    nối liền thì «<td>12</td><td>3</td>» thành «123» — một con số không có trong bài lại được coi là khớp. Số mũ, số chú thích giữ đúng dạng."""
     if not pmid or kho is None:
         return ""
     try:
@@ -628,7 +641,7 @@ def van_ban_toan_van_pmc(pmid: str | None, kho: Path | None) -> str:
             goc = ET.parse(q).getroot()
         except (ET.ParseError, OSError):
             continue
-        return " ".join(t.strip() for t in goc.itertext() if t.strip())
+        return " ".join(_so_mu().chu_xml(goc).split())
     return ""
 
 

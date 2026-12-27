@@ -39,6 +39,7 @@ import json
 import re
 import sys
 import warnings
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 
@@ -53,6 +54,7 @@ def _nap(ten: str):
 
 
 CS = _nap("con_so_khuyen_cao")
+SM = _nap("so_mu")                        # số mũ, số chú thích giữ đúng dạng: «10⁹/L», «0.85²⁰» không bị đọc thành 109, 0.8520
 KIEU = {"may": "máy khớp đủ mọi số với toàn văn hoặc tóm tắt", "toan_van": "khớp sau khi đọc bản PDF", "nhan_openfda": "khớp nhãn hiện hành trên openFDA",
         "doc_tay": "đọc tay ở nguồn"}
 NGUON_TOI_THIEU = 12
@@ -62,8 +64,8 @@ _BO = re.compile(r"\d{1,2}/\d{1,2}/\d{4}|PMID:? *\d+|(?:ITEM-|mục |[Kk]huyến
 
 # ───────────────────────────── so số (hàm thuần) ─────────────────────────────
 def chuan_goc(t: str) -> str:
-    """Đưa mọi lối viết số của bài về một dạng: 0·72 và 0,72 ⇒ 0.72; 5,441 và 5 441 ⇒ 5441; mọi dấu trừ ⇒ «-»."""
-    t = re.sub("[·∙]", ".", t)
+    """Đưa mọi lối viết số của bài về một dạng: 0·72 và 0,72 ⇒ 0.72; 5,441 và 5 441 ⇒ 5441; mọi dấu trừ ⇒ «-»; «× 109/L» ⇒ «× 10⁹/L»."""
+    t = re.sub("[·∙]", ".", SM.chuan_ky_hieu(t))
     t = re.sub("[‐‑−–]", "-", t)
     t = re.sub("[\u2009\u00a0\u202f]", " ", t)
     t = re.sub(r"(?<![\d.,])(\d*\.\d+),(?=\d*\.\d)", r"\1 ; ", t)      # «[2.89,3.29]» viết liền là hai số
@@ -73,7 +75,7 @@ def chuan_goc(t: str) -> str:
 
 def so_cua(cau: str) -> list:
     """[(chữ, giá trị, có dấu %)] các số cốt lõi của câu tiếng Việt (hàng nghìn dấu chấm, thập phân dấu phẩy)."""
-    ra, c = [], _BO.sub("", cau)
+    ra, c = [], _BO.sub("", SM.chuan_ky_hieu(cau))
     for m in _SO.finditer(c):
         x = m[1]
         v = x.replace(".", "") if re.fullmatch(r"\d{1,3}(\.\d{3})+", x) and not x.startswith("0.") else x.replace(",", ".")
@@ -142,7 +144,7 @@ def _uoc_luong(so_truoc: list, thap: float, cao: float) -> str:
 def cum_so(cau: str) -> list:
     """[(chữ hiện, [các giá trị], là phần trăm?)] những số phải đứng CẠNH NHAU trong bài: hai vế «A so với B»; hiệu số và hai đầu khoảng tin cậy.
     Từng số riêng lẻ có thể trùng tình cờ trong bài dài («3,1%» trùng «3.1 days»); cả cụm thì không."""
-    c, ra = _BO.sub("¤", cau), []
+    c, ra = _BO.sub("¤", SM.chuan_ky_hieu(cau)), []
     for m in list(_CAP_NHOM.finditer(c)) + list(_CAP.finditer(c)):
         if not any(re.fullmatch(r"(?:19|20)\d\d", x) for x in (m[1], m[3])) and (m[2] or not _NGUONG.search(c[:m.start()])):
             ra.append(("%s ~ %s" % (m[1], m[3]), [_gia_tri(m[1]), _gia_tri(m[3])], bool(m[2])))
@@ -241,9 +243,14 @@ def _chu_tep(p: Path) -> str:
             with warnings.catch_warnings():
                 warnings.simplefilter("ignore")
                 from pypdf import PdfReader
-                return " ".join((t.extract_text() or "") for t in PdfReader(str(p)).pages[:150])
+                return " ".join(SM.chu_trang(t) for t in PdfReader(str(p)).pages[:150])
         t = p.read_text(encoding="utf-8", errors="replace")
-        return t if p.suffix == ".txt" else html.unescape(re.sub(r"<[^>]+>", " ", re.sub(r"(?s)<(script|style)\b.*?</\1>", " ", t)))
+        if p.suffix == ".xml":
+            try:
+                return SM.chu_xml(ET.fromstring(p.read_bytes()))
+            except ET.ParseError:
+                pass                       # XML hỏng ⇒ bỏ thẻ như HTML ở dưới
+        return t if p.suffix == ".txt" else html.unescape(re.sub(r"<[^>]+>", " ", SM.doi_sup_html(re.sub(r"(?s)<(script|style)\b.*?</\1>", " ", t))))
     except Exception:  # noqa: BLE001 — một tệp hỏng không được giết cả lượt; vắng chữ ⇒ câu ở lại danh sách chưa khớp
         return ""
 

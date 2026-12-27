@@ -21,6 +21,7 @@ dẫn thay thế). Cần bác sĩ kiểm chứng.
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import json
 import re
 import sys
@@ -96,6 +97,14 @@ def ban_ghi(pmids: list[str]) -> list[dict]:
     return ra
 
 
+def _so_mu():
+    """Bản chữ thuần của PubMed mất số mũ («50 × 109/L»): `so_mu.chuan_ky_hieu` trả lại ở các mẫu chắc chắn."""
+    sp = importlib.util.spec_from_file_location("_so_mu_tdd", Path(__file__).resolve().parent / "so_mu.py")
+    m = importlib.util.module_from_spec(sp)
+    sp.loader.exec_module(m)
+    return m
+
+
 def tom_tat(pmids: list[str]) -> dict[str, str]:
     ds = ",".join(pmids)
     vb = _tai(f"{EUTILS}/efetch.fcgi?db=pubmed&rettype=abstract&retmode=text&id={ds}").decode(
@@ -104,7 +113,7 @@ def tom_tat(pmids: list[str]) -> dict[str, str]:
     for doan in vb.split("\n\n\n"):
         m = re.search(r"PMID: (\d+)", doan)
         if m:
-            ra[m.group(1)] = re.sub(r"\s+", " ", doan).strip()
+            ra[m.group(1)] = _so_mu().chuan_ky_hieu(re.sub(r"\s+", " ", doan).strip())
     return ra
 
 

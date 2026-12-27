@@ -81,8 +81,23 @@ def _request_bytes(url: str, *, timeout: int = 20, attempts: int = 2) -> bytes:
     raise RuntimeError(str(last or "lỗi mạng không xác định"))
 
 
+_SM = None
+
+
+def _so_mu():
+    """Số mũ, số chú thích giữ đúng dạng khi rút chữ của bản ghi (`tools/so_mu.py`), nạp một lần."""
+    global _SM
+    if _SM is None:
+        import importlib.util
+
+        spec = importlib.util.spec_from_file_location("_so_mu_evidence_prefetch", Path(__file__).resolve().parents[1] / "so_mu.py")
+        _SM = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(_SM)
+    return _SM
+
+
 def _text(node: ET.Element | None) -> str:
-    return "" if node is None else "".join(node.itertext()).strip()
+    return _so_mu().chu_xml(node).strip()
 
 
 def _pubmed_record(pmid: str) -> dict[str, Any]:

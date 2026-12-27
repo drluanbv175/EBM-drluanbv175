@@ -39,6 +39,7 @@ if str(REPO / "tools") not in sys.path:
     sys.path.insert(0, str(REPO / "tools"))
 
 import cong_dieu_phoi_chung_cu as cong  # noqa: E402
+import so_mu  # noqa: E402
 
 HIEN_CHUONG = REPO / "sync" / "hien-chuong-chung-cu.json"
 CAU_DOI_CHUNG = REPO / "sync" / "cau-doi-chung-kiem-lai.json"
@@ -256,7 +257,7 @@ def chu_toan_van_mo(kho: Path, pmid: str, tran_chu: int = 70000) -> str:
         for than in goc.iter("body"):
             for e in than.iter():
                 if e.tag in ("title", "p", "td", "th"):
-                    dong.append(re.sub(r"\s+", " ", "".join(e.itertext())).strip())
+                    dong.append(re.sub(r"\s+", " ", so_mu.chu_xml(e)).strip())
         chu = "\n".join(x for x in dong if x)
         if len(chu) >= DAI_DOC_SAU:
             return chu[:tran_chu]

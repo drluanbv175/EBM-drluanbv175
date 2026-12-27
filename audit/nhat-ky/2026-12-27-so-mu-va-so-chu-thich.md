@@ -1,0 +1,23 @@
+# 27/12/2026 — Số mũ và số chú thích bị làm phẳng ở mọi công cụ đọc bài, và bộ kiểm trình bày hồ sơ nghiên cứu báo nhầm quá nửa (BH215)
+
+**Lời bác sĩ, nguyên văn:** «số chú thích hoặc số mũ đôi phải đúng chuẩn định dạng»; «Tất cả vấn đề chỉnh bày phải đúng chuẩn định dạng,đúng chuẩn tất cả cho cả hệ nghiên cứu y khoa và chứng cứ y khoa cho thực hành lâm sàng».
+
+**Hiện tượng.** Một trang Obsidian ghi «giảm tiểu cầu (<50 × 109/L)». Mọi công cụ đọc bài đều làm phẳng chữ: `extract_text()` của PDF, `itertext()` của XML và phép bỏ thẻ HTML biến «10⁹/L» thành «109/L», «treatment.²⁰ Prognosis» thành «treatment.20 Prognosis», «0.85²⁰» thành «0.8520». Hậu quả không chỉ là xấu: phép so số lấy nhầm số chú thích làm số liệu, câu dính nhau nên bản đọc sâu bỏ sót câu. Bản chữ thuần của PubMed cũng mất số mũ ngay từ nguồn.
+
+**Cách vá.**
+- Một bộ đọc chung `tools/so_mu.py`, trùng byte ở hai repo. PDF: `pypdf` trả từng mảnh chữ kèm cỡ và vị trí, mảnh nhỏ hơn và nhô lên so với chữ kề là số mũ; đưa ký tự mũ về số thường mà không trùng chữ rút thường thì trả chữ rút thường, nên không mất chữ. XML, HTML: thẻ `<sup>` và số tham khảo dính sau chữ.
+- Một bảng ký hiệu `KY_HIEU` ở cửa ra cho chữ đã gõ dính, bản Python và bản JavaScript sinh từ cùng một chỗ. Chỉ nhận mẫu mà cách đọc khác là vô nghĩa.
+- DATA của dashboard và sổ cái không đổi: chỉ đổi cách đọc bài và cách in ra.
+- Kết quả gọi API đã trả phí vẫn dùng được: khoá bộ đệm tính theo cách rút chữ cũ.
+
+**Đo trên kho thật.** Kho Obsidian dựng thử 6.713 tệp: 0 chỗ còn thiếu số mũ, 116.916 liên kết không gãy cái nào. Bộ năm của 247 dashboard hiện hành: 958/985 tệp đạt, 27 tệp sinh lại là hết. Hai bảng ký hiệu cũ và mới so trên 6.933 tệp, kết quả giống hệt.
+
+**Phần hồ sơ nghiên cứu.** Đo hai đề tài thật trên bản chép ra 962 lỗi trình bày. Đọc từng loại thì quá nửa là bộ kiểm báo nhầm: số mục «2.2» ở cột «Vị trí» bị coi là số thập phân, gói câu hỏi bảo vệ (tự ghi là không nộp) bị chấm như văn bản nộp, «Phụ lục I» của một Thông tư bị coi là phụ lục thiếu. Sửa bộ kiểm còn 259, ở 25 trong 136 tệp, đều là tệp viết tay và bản Word cũ. Đề cương nộp, mẫu chính thức và hồ sơ nộp IRB của cả hai đề tài: 0 lỗi; số mũ viết dính: 0. Nếu sửa tài liệu theo bộ kiểm cũ thì cửa ra đã đổi «2.2» thành «2,2» trong bảng đối chiếu chuẩn báo cáo.
+
+**Hai bẫy gặp khi làm.**
+- Bảng ký hiệu chậm khi một dòng có dấu hiệu thì dò cả tệp: 700 tệp mất 13,8 giây, dò theo cụm dòng còn 2,75 giây, kết quả giống hệt.
+- «{tau2}» trong khuôn câu là tên biến của chương trình; đổi thành «{tau²}» làm hỏng bộ sinh cỡ mẫu. Mẫu τ, χ nay không nhận tên nằm trong ngoặc nhọn hoặc nháy.
+
+**Kiểm hồi quy.** `tools/test_so_mu_20261227.py`, `tools/test_so_mu_cong_cu_20261227.py`, chốt BH215 ở repo gốc; `tests/test_so_mu_va_bo_kiem_trinh_bay_20261227.py` ở repo y khoa. Đột biến: 30/30 ở mô đun số mũ, 50/50 ở nơi gọi của hệ chứng cứ (lượt đầu lọt 19 vì thiếu phép thử), 41/41 ở phần hồ sơ nghiên cứu; bản không bẻ thì xanh. BH215 nêu tên mọi công cụ còn đọc bài bằng `extract_text()` hay `itertext()` mà không qua `so_mu` và không ghi lý do miễn.
+
+**Còn lại.** Chỉ số dưới (CO2, SpO2) vẫn viết liền theo lệ y văn tiếng Việt.

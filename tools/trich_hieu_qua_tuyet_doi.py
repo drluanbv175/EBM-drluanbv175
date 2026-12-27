@@ -230,13 +230,36 @@ def van_ban_tep(f: Path) -> str:
     return "\n".join(kna().boc_doan_toan_van(f, co_bang=True))
 
 
-def van_ban_gui(f: Path) -> Tuple[str, bool]:
-    t = van_ban_tep(f)
+def _cat_tran(t: str) -> Tuple[str, bool]:
     return (t[:TRAN_KY_TU_GUI], True) if len(t) > TRAN_KY_TU_GUI else (t, False)
+
+
+def van_ban_gui(f: Path) -> Tuple[str, bool]:
+    return _cat_tran(van_ban_tep(f))
 
 
 def sha(s: str) -> str:
     return hashlib.sha256(s.encode("utf-8")).hexdigest()
+
+
+def van_ban_khop_bam(f: Optional[Path], bam: str) -> Optional[Tuple[str, bool]]:
+    """(chữ, bị cắt?) của tệp ĐÚNG như lúc gửi API: thử cách rút hiện nay, rồi cách rút trước 27/12/2026 (chưa giữ số mũ, số chú thích). Kết quả
+    đã trả phí vẫn được kiểm trên đúng chữ mô hình đã đọc. Không cách nào trùng băm ⇒ None: tệp trong kho đã đổi."""
+    if not f or not Path(f).is_file():
+        return None
+    for lay in (lambda: van_ban_tep(Path(f)), lambda: "\n".join(kna().boc_doan_toan_van(Path(f), co_bang=True, cu=True))):
+        t, cat = _cat_tran(lay())
+        if sha(t) == str(bam or ""):
+            return t, cat
+    return None
+
+
+def dung_chu_da_gui(n: Dict[str, Any], bam: str) -> Optional[Dict[str, Any]]:
+    """Nguồn `n` với đúng chữ đã gửi lúc gọi API (băm `bam`); chữ trong kho không còn như lúc gửi ⇒ None."""
+    if n["sha"] == bam:
+        return n
+    vb = van_ban_khop_bam(n.get("duong"), bam)
+    return dict(n, van_ban=vb[0], cat=vb[1], sha=bam) if vb else None
 
 
 # ── lời nhắn ────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -302,11 +325,15 @@ _SO_CHU = re.compile(r"\b(" + "|".join(_CHUC) + r")(?:[-\s](" + "|".join(_DON_VI
                      + "|".join(_DON_VI) + r")\b", re.I)
 
 
+def _so_mu():
+    return _nap("so_mu", Path(__file__).resolve().parent / "so_mu.py")
+
+
 def so_trong(van: str) -> set:
     """Mọi con số trong một đoạn (chấm giữa «6·2» của Lancet = dấu thập phân; «1,577» / «1 577» = phân cách nghìn;
     số 0–99 viết bằng chữ tiếng Anh — «Thirty-five of the 73» = 35).
     Lấy CẢ hai cách đọc của cụm có phân cách (1577 và 1, 577) — mọi giá trị đều là dãy chữ số có thật trong đoạn."""
-    v = (van or "").replace("·", ".").replace("\u2212", "-")
+    v = _so_mu().doc_so_bai(van).replace("·", ".").replace("\u2212", "-")      # «0.85²⁰» là 0.85, «10⁹» không phải số 10
     ra = set()
     for m in list(_SO.finditer(v)) + list(_SO_DON.finditer(v)):
         try:
@@ -517,7 +544,7 @@ def chuan_bi(goc: Path, chi_pmid: Sequence[str] = (),
             khong.append(dict(n, ly_do=t["ly_do"]))
             continue
         vb, cat = van_ban_gui(t["tep"])
-        gui.append(dict(n, tep=t["tep"].name, quyen=t["ly_do"], van_ban=vb, cat=cat, sha=sha(vb)))
+        gui.append(dict(n, tep=t["tep"].name, duong=t["tep"], quyen=t["ly_do"], van_ban=vb, cat=cat, sha=sha(vb)))
     return gui, khong
 
 
@@ -664,7 +691,8 @@ def tong_hop(gui: List[Dict[str, Any]], khong: List[Dict[str, Any]], lo: Dict[st
                for m in n["muc"]]
         dong = {"khoa": n["khoa"], "pmid": n["pmid"], "tep_gui": n["tep"], "quyen": n["quyen"], "cat": n["cat"], "muc": muc}
         meta = (lo.get("nguon") or {}).get(n["cid"]) or {}
-        if meta.get("sha") and meta["sha"] != n["sha"]:
+        n = dung_chu_da_gui(n, meta["sha"]) if meta.get("sha") else n
+        if n is None:
             ra["nguon"].append(dict(dong, trang_thai="toan_van_da_doi",
                                     ly_do="chữ gửi lúc gọi API khác chữ hiện tại — không đối chiếu được, cần gọi lại"))
             continue

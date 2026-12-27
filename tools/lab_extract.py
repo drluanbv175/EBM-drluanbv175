@@ -31,16 +31,34 @@ for _s_r4 in (_sys_r4.stdout, _sys_r4.stderr):
 # Dòng dạng:  <Tên>  <giá trị>  [đơn vị]  (low - high) | [low-high] | low - high
 # Hỗ trợ số thập phân dùng '.' hoặc ',' ; dấu gạch '-', '–', '—' ; ngoặc () [] hoặc không.
 _NUM = r"[-+]?\d+(?:[.,]\d+)?"
+_DV = r"A-Za-zµμ%\^*\d\.·⁰¹²³⁴⁵⁶⁷⁸⁹⁻"     # đơn vị có số mũ thật: «10⁹/L», «mm³», «mL/min/1.73m²»
 _LINE = re.compile(
     rf"^\s*(?P<ten>[^:|\t]+?)\s*[:|\t]?\s*"
     rf"(?P<gt>{_NUM})\s*"
-    rf"(?P<dv>[A-Za-zµ%/\^\d\.]+(?:/[A-Za-zµ%\^\d\.]+)?)?\s*"
+    rf"(?P<dv>(?:×\s?)?[{_DV}/]+(?:/[{_DV}]+)?)?\s*"
     rf"[\(\[]?\s*(?P<low>{_NUM})\s*[-–—]\s*(?P<high>{_NUM})\s*[\)\]]?\s*$"
 )
 # Dòng chỉ có giá trị, KHÔNG kèm khoảng tham chiếu → trích nhưng cờ '?'
 _LINE_NORANGE = re.compile(
-    rf"^\s*(?P<ten>[^:|\t]+?)\s*[:|\t]\s*(?P<gt>{_NUM})\s*(?P<dv>[A-Za-zµ%/\^\d\.]+)?\s*$"
+    rf"^\s*(?P<ten>[^:|\t]+?)\s*[:|\t]\s*(?P<gt>{_NUM})\s*(?P<dv>(?:×\s?)?[{_DV}/]+)?\s*$"
 )
+
+
+def _so_mu():
+    """Mô-đun `so_mu.py` cùng thư mục (nạp theo đường dẫn để chạy được từ mọi nơi)."""
+    import importlib.util
+    ten = "_so_mu_lab"
+    if ten not in _sys_r4.modules:
+        sp = importlib.util.spec_from_file_location(ten, os.path.join(os.path.dirname(os.path.abspath(__file__)), "so_mu.py"))
+        m = importlib.util.module_from_spec(sp)
+        sp.loader.exec_module(m)
+        _sys_r4.modules[ten] = m
+    return _sys_r4.modules[ten]
+
+
+def _don_vi(dv) -> str:
+    """Đơn vị đúng dạng số mũ: phiếu in «109/L», «10^9/L», «10*9/L», «1.73m2» ⇒ «10⁹/L», «1.73m²»."""
+    return _so_mu().chuan_ky_hieu((dv or "").strip())
 
 
 def _f(x: str) -> float:
@@ -58,13 +76,13 @@ def parse_lab_text(text: str) -> list:
         if m:
             gt, low, high = _f(m["gt"]), _f(m["low"]), _f(m["high"])
             flag = "L" if gt < low else ("H" if gt > high else "normal")
-            out.append({"ten": m["ten"].strip(), "gia_tri": gt, "don_vi": (m["dv"] or "").strip(),
+            out.append({"ten": m["ten"].strip(), "gia_tri": gt, "don_vi": _don_vi(m["dv"]),
                         "tc_thap": low, "tc_cao": high, "co": flag})
             continue
         m = _LINE_NORANGE.match(ln)
         if m and re.search(r"[A-Za-zÀ-ỹ]", m["ten"]):  # tên phải có chữ (tránh dòng nhiễu thuần số)
             out.append({"ten": m["ten"].strip(), "gia_tri": _f(m["gt"]),
-                        "don_vi": (m["dv"] or "").strip(), "tc_thap": None,
+                        "don_vi": _don_vi(m["dv"]), "tc_thap": None,
                         "tc_cao": None, "co": "?"})
     return out
 
@@ -90,11 +108,11 @@ def pdf_to_text(path: str) -> str:
     try:
         import pdfplumber  # type: ignore
         with pdfplumber.open(path) as pdf:
-            return "\n".join((p.extract_text() or "") for p in pdf.pages)
+            return "\n".join((p.extract_text() or "") for p in pdf.pages)      # bh215-mien: thư viện pdfplumber, `_so_mu().chuan_ky_hieu` chuẩn hoá sau
     except ImportError:
         try:
             from pypdf import PdfReader  # type: ignore
-            return "\n".join((pg.extract_text() or "") for pg in PdfReader(path).pages)
+            return "\n".join(_so_mu().chu_trang(pg) for pg in PdfReader(path).pages)
         except ImportError:
             raise SystemExit("Cần cài pdfplumber hoặc pypdf để đọc PDF (pip install pdfplumber).")
 

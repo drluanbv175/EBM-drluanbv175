@@ -112,9 +112,21 @@ def _nguyen(x, mac: int) -> int:
         return mac
 
 
+_SM = None
+
+
+def _so_mu():
+    global _SM
+    if _SM is None:
+        sp = importlib.util.spec_from_file_location("_so_mu_tdn", Path(__file__).resolve().parent / "so_mu.py")
+        _SM = importlib.util.module_from_spec(sp)
+        sp.loader.exec_module(_SM)
+    return _SM
+
+
 def _chu(nut) -> str:
-    """Toàn bộ chữ của một nút XML (tên bài có thẻ <i>, <sup>…)."""
-    return _gon("".join(nut.itertext())) if nut is not None else ""
+    """Toàn bộ chữ của một nút XML (tên bài có thẻ <i>; <sup> thành ký tự mũ: «¹⁸F-FDG», «10⁹»)."""
+    return _gon(_so_mu().chu_xml(nut))
 
 
 RE_BAN_SOAN = re.compile(r"(?i)(?:writing committee(?: members)?|authors?/task force members?|task force members?|wri?ting group(?: members)?)")

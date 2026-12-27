@@ -592,8 +592,21 @@ def _tai(url: str, lan_thu: int = 3, cho: float = 2.0) -> bytes:
     raise RuntimeError(f"không tải được sau {lan_thu} lần: {loi}")
 
 
+_SM = None
+
+
+def _so_mu():
+    """Số mũ, số chú thích giữ đúng dạng khi rút chữ («10⁹/L», «¹⁸F-FDG»), nạp một lần."""
+    global _SM
+    if _SM is None:
+        sp = importlib.util.spec_from_file_location("_so_mu_endnote", ROOT / "tools" / "so_mu.py")
+        _SM = importlib.util.module_from_spec(sp)
+        sp.loader.exec_module(_SM)
+    return _SM
+
+
 def _chu(n: ET.Element | None) -> str:
-    return re.sub(r"\s+", " ", "".join(n.itertext())).strip() if n is not None else ""
+    return re.sub(r"\s+", " ", _so_mu().chu_xml(n)).strip()
 
 
 def _nam(s: str) -> str:

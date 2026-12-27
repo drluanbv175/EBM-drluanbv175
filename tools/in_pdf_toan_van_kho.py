@@ -96,6 +96,17 @@ def _nap(ten: str, tep: str):
     return m
 
 
+_SM = None
+
+
+def _sm():
+    """Số mũ, số chú thích giữ đúng dạng khi rút chữ của công thức, tên bài, danh mục tham khảo."""
+    global _SM
+    if _SM is None:
+        _SM = _nap("_so_mu_in_pdf", "so_mu.py")
+    return _SM
+
+
 _DTV = None
 
 
@@ -129,7 +140,10 @@ def _con(el: ET.Element, sau: int) -> str:
     """Nội dung bên trong một phần tử: text + từng con (kèm tail)."""
     out = [_e(el.text)]
     for c in el:
-        out.append(_dung(c, sau))
+        h = _dung(c, sau)
+        if _ten(c) == "xref" and h and _sm().la_chu_thich_dinh(c, re.sub(r"<[^>]+>", "", _sm().doi_sup_html("".join(out[-8:])))[-60:]):
+            h = f"<sup>{h}</sup>"          # số tham khảo dính sau chữ mà XML không đặt trong <sup>: «2008» + «64» từng in thành «200864»
+        out.append(h)
         out.append(_e(c.tail))
     return "".join(out)
 
@@ -182,7 +196,7 @@ def _dung(el: ET.Element, sau: int = 2) -> str:
     if t in ("xref", "ext-link", "uri", "named-content", "styled-content", "abbrev", "email"):
         return _con(el, sau)
     if t in ("disp-formula", "inline-formula", "math"):
-        return f"<span>{_e(''.join(el.itertext()))}</span>"
+        return f"<span>{_e(_sm().chu_xml(el))}</span>"
     if t in ("fn",):
         return f"<div class='chu-thich'>{_con(el, sau)}</div>"
     if t == "break":
@@ -198,7 +212,7 @@ def _tim(goc: ET.Element, ten: str) -> ET.Element | None:
 
 
 def _chu(e: ET.Element | None) -> str:
-    return " ".join("".join(e.itertext()).split()) if e is not None else ""
+    return " ".join(_sm().chu_xml(e).split())
 
 
 def jats_sang_html(du_lieu: bytes) -> str:
@@ -253,7 +267,7 @@ def jats_sang_html(du_lieu: bytes) -> str:
         for c in sau_bai:
             t = _ten(c)
             if t == "ref-list":
-                refs = [f"<li>{_e(' '.join(''.join(r.itertext()).split()))}</li>" for r in c.iter() if _ten(r) == "ref"]
+                refs = [f"<li>{_e(_chu(r))}</li>" for r in c.iter() if _ten(r) == "ref"]
                 phan.append("<h2>References</h2><ol class='tltk'>" + "".join(refs) + "</ol>")
             elif t in ("ack", "app-group", "fn-group", "sec", "notes", "glossary"):
                 phan.append(_dung(c, 2))
@@ -336,8 +350,9 @@ def bao_trang(than: str, pmid: str, nguon: Path, hom_nay: date | None = None) ->
     dai = (f"<div class='banin'><b>BẢN IN TỪ KHO TOÀN VĂN EBM</b> · PMID {_e(pmid)} · nguồn: {_e(nguon.name)} ({_e(nhan)}) · "
            f"in ngày {hom_nay.strftime('%d/%m/%Y')} — không phải bản PDF của nhà xuất bản; hình không kèm; dùng nội bộ để đọc và "
            f"đối chiếu, không phân phối lại.</div>")
-    return (f"<!doctype html><html><head><meta charset='utf-8'><title>PMID {_e(pmid)}</title><style>{CSS}</style></head>"
-            f"<body>{dai}{than}</body></html>")
+    return _sm().gan_phong_so_mu(
+        f"<!doctype html><html><head><meta charset='utf-8'><title>PMID {_e(pmid)}</title><style>{CSS}</style></head>"
+        f"<body>{dai}{than}</body></html>")
 
 
 # ───────────────────────── chọn bài ─────────────────────────

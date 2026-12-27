@@ -8559,6 +8559,43 @@ def bh208_obsidian_chu_hien_o_che_do_soan():
     return True, "thẻ màu dùng HTML, dấu câu sạch, mã neo ẩn mà vẫn còn trong tệp · YAML, ô lệnh, liên kết nguyên · luỹ đẳng · hai cửa ra còn nối"
 
 
+def bh215_so_mu_va_so_chu_thich_dung_dang():
+    """27/12 — bác sĩ: «số chú thích hoặc số mũ đôi phải đúng chuẩn định dạng», «Tất cả vấn đề chỉnh bày phải đúng chuẩn định dạng». Mọi công cụ đọc
+    bài đều làm phẳng chữ: «10⁹/L» thành «109/L», «0.85²⁰» thành «0.8520» — con số sai, không chỉ là lỗi trình bày; một trang Obsidian đã ghi «giảm
+    tiểu cầu (<50 × 109/L)». Vá: một bộ đọc `so_mu.py` cho PDF, XML, HTML và một bảng ký hiệu ở cửa ra. Kiểm HÀNH VI, và rà mọi công cụ: đọc bài
+    bằng `extract_text()`, `itertext()` mà không qua `so_mu` thì phải ghi «bh215-mien: lý do» ngay tại dòng đó hoặc dòng trên."""
+    import xml.etree.ElementTree as _ET
+    sm = _nap(REPO / "tools/so_mu.py", "_bh215_sm")
+    tb = _nap(REPO / "sync/skills/cap-nhat-chung-cu-y-khoa/tools/trinh_bay_chuan.py", "_bh215_tb")
+    for vao, ra in (("<50 × 109/L", "<50 × 10⁹/L"), ("30 kg/m2", "30 kg/m²"), ("I2 = 45%", "I² = 45%"), ("eGFR 45 mL·min−1·1,73 m−2", "eGFR 45 mL·min⁻¹·1,73 m⁻²"),
+                    ("nhánh I2, vitamin B2, `kg/m2`", None), ('{"tau2": 0.1}', None), ("https://x.org/m2", None)):
+        if sm.chuan_ky_hieu(vao) != (ra or vao) or tb.van_ban_thuong(ra or vao) != (ra or vao) or ra and tb.van_ban_thuong(vao) != ra:
+            return False, "bảng ký hiệu đổi sai «%s» ⇒ «%s»" % (vao, sm.chuan_ky_hieu(vao))
+    chu = sm.chu_xml(_ET.fromstring('<p>50 × 10<sup>9</sup>/L; HR 0.85<sup>20</sup>; fell.<xref ref-type="bibr">12</xref> See [<xref ref-type="bibr">3</xref>]</p>'))
+    if chu != "50 × 10⁹/L; HR 0.85²⁰; fell.¹² See [3]":
+        return False, "đọc XML sai số mũ hoặc số chú thích: «%s»" % chu
+    if sm.doi_sup_html("10<sup>9</sup>/L, the 1<sup>st</sup>") != "10⁹/L, the 1<sup>st</sup>":
+        return False, "đọc HTML sai số mũ"
+    manh = [("HR 0.85", 10.0, 700.0, 0, 72.0), ("20", 6.5, 703.6, 0, 107.0), (" vs", 10.0, 700.0, 0, 114.0)]
+    if sm.ghep(manh) != "HR 0.85²⁰ vs" or sm.ghep([(a, 10.0, c, d, e) for a, _b, c, d, e in manh]) != "HR 0.8520 vs":
+        return False, "đọc PDF: số in nhỏ phía trên không thành ký tự mũ, hoặc chữ cùng cỡ bị coi là số mũ"
+    if sm.doc_so("0,85²⁰").split() != ["0,85"]:
+        return False, "số chú thích lọt vào phép so số"
+    if not (sm.KY_HIEU == tb.KY_HIEU and sm.CSS_SO_MU == tb.CSS_SO_MU):
+        return False, "bảng ký hiệu ở so_mu.py và trinh_bay_chuan.py lệch nhau (chép khối «KÝ HIỆU CÓ SỐ MŨ»)"
+    sai = []
+    for p in sorted([*(REPO / "tools").glob("*.py"), *(REPO / "tools/orchestrator").glob("*.py"), *(REPO / "sync/skills").glob("*/tools/*.py"),
+                     *(REPO / "sync/skills").glob("*/scripts/*.py"), *(REPO / "sync/ebm-master-tools").glob("*.py")]):
+        if p.name in ("so_mu.py", "chot_hoi_quy_bai_hoc.py") or p.name.startswith("test_"):
+            continue
+        dong = p.read_text(encoding="utf-8", errors="replace").split("\n")
+        sai += ["%s:%d" % (p.relative_to(REPO).as_posix(), i + 1) for i, d in enumerate(dong)
+                if re.search(r"\.(?:extract_text|itertext)\(", d.split("#")[0]) and "`" not in d and "bh215-mien:" not in d + dong[i - 1]]
+    if sai:
+        return False, "đọc bài mà làm mất số mũ (dùng so_mu.chu_trang, so_mu.chu_xml, hoặc ghi «bh215-mien: lý do»): " + ", ".join(sai[:6])
+    return True, "10⁹/L, kg/m², I² đúng ký tự mũ ở PDF, XML, HTML và cửa ra · tên nhánh, tên biến, liên kết giữ nguyên · số chú thích không lọt vào số liệu"
+
+
 def bh214_hinh_anh_phu_theo_benh_va_khong_lo_dinh_danh():
     """26/12 — bác sĩ: «Tất cả các hình ảnh phải sắc nét,rõ ràng và vấn đề chẩn đoán hình ảnh phải phủ đầy đủ các bệnh». Sổ độ phủ đếm theo vấn đề nên báo
     đủ khi 149 trên 267 bệnh của danh mục chưa có hình; một phim lộ mã người bệnh đã vào kho vì chữ nhỏ. Kiểm HÀNH VI: con trỏ gãy, mục không ảnh không thành «có hình»; thiếu
@@ -14341,6 +14378,8 @@ BAI_HOC = [
      "lối vào chứ không chỉ đo dữ liệu đã nối; tác vụ tuần, tháng, rút bài đều có phần hình ảnh", bh213_hinh_anh_co_loi_vao_o_moi_noi),
     ("BH214", "26/12", "Hình ảnh đo theo BỆNH (danh mục 267 bệnh): con trỏ gãy, mục chưa có ảnh, bệnh thiếu đều nêu tên kèm lý do; ảnh lộ mã, tên, ngày của người bệnh "
      "không vào kho", bh214_hinh_anh_phu_theo_benh_va_khong_lo_dinh_danh),
+    ("BH215", "27/12", "Số mũ và số chú thích đúng dạng ở mọi nơi: đọc PDF, XML, HTML giữ «10⁹/L», «0.85²⁰»; cửa ra viết «kg/m²», «I²»; công cụ mới đọc bài mà "
+     "làm phẳng số mũ thì bị nêu tên (một trang từng ghi «tiểu cầu <50 × 109/L»)", bh215_so_mu_va_so_chu_thich_dung_dang),
     ("BH212", "26/12", "Tính năng mới phải được dạy: chốt tự liệt kê từ mã công cụ, script của skill, cờ lệnh, trường dữ liệu và tiêu chí cổng mà không agent, "
      "luật hay skill nào nhắc (17 công cụ mồ côi ngày 26/12), không có danh sách viết tay để quên", bh212_tinh_nang_moi_phai_duoc_day),
     ("BH207", "25/12", "Con số của khuyến cáo phải có nguyên văn trong bài gốc mới được gọi là lợi ích, nguy cơ không gọi là lợi ích, không có số thì nêu cơ sở áp dụng "
