@@ -19,6 +19,14 @@ GOC = Path(__file__).resolve().parents[1]
 NAY = date.today()
 
 
+class _HomNayCoDinh(date):
+    """Công cụ dùng CHUNG «hôm nay» với phép thử: CI 27/12/2026 chạy qua 00:00 UTC, mốc 43 ngày ra «im 44 ngày»."""
+
+    @classmethod
+    def today(cls):
+        return NAY
+
+
 def _nap(ten: str):
     spec = importlib.util.spec_from_file_location(f"{ten}_qua_han_test", GOC / "tools" / f"{ten}.py")
     mod = importlib.util.module_from_spec(spec)
@@ -47,6 +55,7 @@ def cay(tmp_path, monkeypatch):
     con.execute("CREATE TABLE source_log (run_at TEXT, source TEXT, record_count INT, status TEXT, mode TEXT)")
     con.commit()
     con.close()
+    monkeypatch.setattr(sh, "date", _HomNayCoDinh)
     monkeypatch.setattr(sh, "GOC", tmp_path)
     monkeypatch.setattr(sh, "SO", tmp_path / "data" / "sources.json")
     monkeypatch.setattr(sh, "_goc_engine", lambda: tmp_path / "medical-ebm-automation")
