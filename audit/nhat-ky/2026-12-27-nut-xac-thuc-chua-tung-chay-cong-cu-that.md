@@ -10,7 +10,7 @@ khoa, mọi chữ ký của chủ nhiệm đi qua nút, thì lộ các lỗi dư
 4. Ở G7 nút dò dấu bản thảo trong câu chữ của bước. Dữ liệu thật không có câu ấy, nên chủ nhiệm đọc xong bản thảo vẫn không xác nhận được.
 5. Danh sách phải đọc có cả bản lưu cũ `.bak-…` mà máy để lại khi ghi lại tài liệu. Gói phát hành G10 để nộp tạp chí thì chỉ kê đề cương, không
    kê bản thảo và thư nộp bài.
-6. Máy đo một hai phút mà màn hình trống, xong không nói đã thông qua. Dòng chờ của máy in cả lý do kỹ thuật và lệnh máy cho chủ nhiệm đọc.
+6. Máy đo một hai phút mà màn hình trống, cả ngay sau khi gõ đồng ý; xong không nói đã thông qua. Dòng chờ của máy in cả lý do kỹ thuật và lệnh máy cho chủ nhiệm đọc.
 7. G8 còn việc của agent mà nút lại nói đang chờ người phản biện.
 8. Khoảng 1 trong 7 gói không bao giờ trình được. Phiếu thẩm định bảy bước mang dấu băm của gói; bộ lọc định danh thấy 9 hoặc 12 chữ số liền nhau
    trong mã băm thì coi là số căn cước và từ chối phiếu. Màn hình chỉ báo «chưa có gì cần xác thực», và kẹt luôn vì dấu chỉ đổi khi hồ sơ đổi.

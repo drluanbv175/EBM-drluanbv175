@@ -60,6 +60,7 @@ for _s in (sys.stdout, sys.stderr):
 GOC = Path(__file__).resolve().parents[1]
 DONG_Y = "DONG-Y"
 DANG_KIEM = "\nĐang kiểm {}, khoảng một hai phút…"  # máy đo thật nên lâu; không nói thì người bấm tưởng nút treo
+DANG_GHI = "\nĐã nhận lời đồng ý. Máy so lại lần cuối rồi mới ghi, khoảng một hai phút. Đừng đóng cửa sổ này…"
 CAN_KIEM = "Cần bác sĩ kiểm chứng."
 CONG_THIET_KE = ("G0", "G1", "G3")
 CONG_HO_SO = ("G0", "G1", "G2", "G3")  # phải hết việc của agent thì mới mời bác sĩ: đề cương + hồ sơ nộp Hội đồng
@@ -703,6 +704,7 @@ def ky(d: Any, nhap: Callable[[str], str] = input, toi_da: int = 6) -> int:
         if nhap(f"\nĐã đọc và đồng ý cả {len(goi.viec)} mục trên? Gõ {DONG_Y} để thông qua: ").strip() != DONG_Y:
             print("Không gõ đúng câu xác nhận ⇒ KHÔNG ghi gì.")
             return 1
+        print(DANG_GHI, flush=True)
         if gom(d).dau() != goi.dau():
             print("Nội dung vừa đổi trong lúc đọc ⇒ KHÔNG ghi gì. Chạy lại để xem bản mới.")
             return 1

@@ -623,10 +623,13 @@ def test_may_do_lau_thi_noi_truoc_va_xong_thi_noi_da_thong_qua(tmp_path, monkeyp
     go = iter(["1\n", K.DONG_Y + "\n"])  # bấm đúp nút: xem mọi đề tài, chọn một, rồi đồng ý
     monkeypatch.setattr(K.sys, "stdin", SimpleNamespace(isatty=lambda: True, readline=lambda: next(go)))
     monkeypatch.setattr(K.sys.stdout, "isatty", lambda: True, raising=False)
+    do_that = K.gom
+    monkeypatch.setattr(K, "gom", lambda x: print("[đo]") or do_that(x))
     assert K.main(["--yk", str(tmp_path), "--ky"]) == 0
-    xem, ky = capsys.readouterr().out.split("Xác thực đề tài nào?")
-    assert xem.index("Đang kiểm de-tai") < xem.index("══ de-tai")
-    assert ky.index("Đang kiểm de-tai") < ky.index("══ de-tai") < ky.index("✅ Đã thông qua cả 2 mục")
+    xem, ky = (re.findall(r"Đang kiểm de-tai|\[đo\]|══ de-tai|Đã nhận lời đồng ý|── 1/2|✅ Đã thông qua cả 2 mục", x)
+               for x in capsys.readouterr().out.split("Xác thực đề tài nào?"))
+    assert xem == ["Đang kiểm de-tai", "[đo]", "══ de-tai"]
+    assert ky == [*xem, "Đã nhận lời đồng ý", "[đo]", "── 1/2", "✅ Đã thông qua cả 2 mục", "[đo]", "══ de-tai"], "lần đo nào cũng báo trước"
 
 
 def test_loi_xac_nhan_doc_duoc_sau_chu_toi():
