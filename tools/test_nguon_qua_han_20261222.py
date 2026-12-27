@@ -19,8 +19,9 @@ GOC = Path(__file__).resolve().parents[1]
 NAY = date.today()
 
 
-class _HomNayCoDinh(date):
-    """Công cụ dùng CHUNG «hôm nay» với phép thử: CI 27/12/2026 chạy qua 00:00 UTC, mốc 43 ngày ra «im 44 ngày»."""
+class _NgayGhim(date):
+    """Đồng hồ của công cụ ghim vào NAY. NAY tính lúc NẠP tệp còn `main()` hỏi ngày lúc CHẠY, nên lượt chạy vắt qua nửa
+    đêm lệch một ngày (CI Windows 27/12/2026, 23:58 tới 00:14 UTC: chờ «im 43 ngày», công cụ in «im 44 ngày»)."""
 
     @classmethod
     def today(cls):
@@ -48,6 +49,7 @@ def _muc(sid="SRC-020", moc=None, nhip="monthly", **k) -> dict:
 def cay(tmp_path, monkeypatch):
     """Cây máy thật giả: có gốc dữ liệu ngoài git (engine + CSDL), sổ nguồn riêng."""
     sh = _nap("sources_health")
+    monkeypatch.setattr(sh, "date", _NgayGhim)
     (tmp_path / "data").mkdir()
     db = tmp_path / "medical-ebm-automation" / "data" / "medical_ebm.db"
     db.parent.mkdir(parents=True)
@@ -55,7 +57,6 @@ def cay(tmp_path, monkeypatch):
     con.execute("CREATE TABLE source_log (run_at TEXT, source TEXT, record_count INT, status TEXT, mode TEXT)")
     con.commit()
     con.close()
-    monkeypatch.setattr(sh, "date", _HomNayCoDinh)
     monkeypatch.setattr(sh, "GOC", tmp_path)
     monkeypatch.setattr(sh, "SO", tmp_path / "data" / "sources.json")
     monkeypatch.setattr(sh, "_goc_engine", lambda: tmp_path / "medical-ebm-automation")

@@ -162,6 +162,12 @@ DAU_HIEU_PP = (
     ("Cỡ mẫu / lực mẫu", re.compile(r"sample\s+size|statistical\s+power|power\s+calculation", re.I)),
 )
 _EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
+# Hết câu trong chữ rút từ PDF. pypdf 7.x để số chú thích in cao dính ngay sau dấu chấm («treatment.20 Prognosis»); bản 6.x chèn
+# dấu cách nên cắt được. Không cắt thì câu dài quá 420 ký tự và `_trich_theo` bỏ qua: đo 27/12/2026 trên 697 PDF, hiệu số còn
+# 3.933 dòng thay vì 3.967. Chỉ cắt khi TRƯỚC dấu chấm là chữ cái hoặc dấu đóng ngoặc, nháy, %: «p < 0.05 In», «P<.001 Among»,
+# «phiên bản 3.2 The» giữ nguyên. Chỗ cắt rộng bằng không nên không mất ký tự nào của bài.
+_HET_CAU_PDF = re.compile(r"(?<=[.!?])\s+|(?:(?<=[^\W\d_][.!?])|(?<=[)\]”’%][.!?]))"
+                          r"(?=\d{1,3}(?:\s?[,–-]\s?\d{1,3})*\s+[A-Z])")
 
 
 class LoiDocPdf(Exception):
@@ -408,7 +414,7 @@ def _cau_pdf(khoi, muc_uu_tien: tuple[str, ...], bo_muc: tuple[str, ...] = ("tai
     thu_tu = {m: k for k, m in enumerate(muc_uu_tien)}
     chon = [k for k in khoi if k[0] not in bo_muc and (chi_muc is None or k[0] in chi_muc)]
     for muc, so, vb, td in sorted(chon, key=lambda k: thu_tu.get(k[0], len(muc_uu_tien))):
-        for cau in re.split(r"(?<=[.!?])\s+", vb):
+        for cau in _HET_CAU_PDF.split(vb):
             if cau.strip():
                 yield muc, so, cau.strip(), td
 
