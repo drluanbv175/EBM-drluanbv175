@@ -1,0 +1,385 @@
+{
+ "_ghi_chu": "Chỗ trong skill, plugin đã được đọc và thấy ổn. Mã theo nội dung dòng: dòng đổi chữ thì lượt quét sau sẽ báo. Ghi bằng tools/quet_an_toan_skill.py --da-xem, không sửa tay.",
+ "muc": [
+  {
+   "ma": "0b2a4016104e",
+   "luat": "QS-10",
+   "muc": "🟡",
+   "goi": "bio-research",
+   "tep": ".mcp.json",
+   "doan": "consensus: https://mcp.consensus.app/mcp",
+   "ly_do": "Máy chủ ở tên miền của chính nhà cung cấp dịch vụ, plugin trong danh mục của Anthropic, đã có trên máy trước ngày 27/12/2026.",
+   "ngay": "2026-12-27"
+  },
+  {
+   "ma": "0c5b68d0e7a0",
+   "luat": "QS-10",
+   "muc": "🟡",
+   "goi": "bio-research",
+   "tep": ".mcp.json",
+   "doan": "biorender: https://mcp.services.biorender.com/mcp",
+   "ly_do": "Máy chủ ở tên miền của chính nhà cung cấp dịch vụ, plugin trong danh mục của Anthropic, đã có trên máy trước ngày 27/12/2026.",
+   "ngay": "2026-12-27"
+  },
+  {
+   "ma": "3d0b933dab40",
+   "luat": "QS-10",
+   "muc": "🟡",
+   "goi": "bio-research",
+   "tep": ".mcp.json",
+   "doan": "c-trials: https://hcls.mcp.claude.com/clinical_trials/mcp",
+   "ly_do": "Máy chủ tra cứu y sinh ở tên miền claude.com, plugin trong danh mục của Anthropic, đã có trên máy trước ngày 27/12/2026.",
+   "ngay": "2026-12-27"
+  },
+  {
+   "ma": "4c23cf49601d",
+   "luat": "QS-10",
+   "muc": "🟡",
+   "goi": "bio-research",
+   "tep": ".mcp.json",
+   "doan": "pubmed: https://pubmed.mcp.claude.com/mcp",
+   "ly_do": "Máy chủ tra cứu y sinh ở tên miền claude.com, plugin trong danh mục của Anthropic, đã có trên máy trước ngày 27/12/2026.",
+   "ngay": "2026-12-27"
+  },
+  {
+   "ma": "5300d404bed0",
+   "luat": "QS-10",
+   "muc": "🟡",
+   "goi": "bio-research",
+   "tep": ".mcp.json",
+   "doan": "owkin: https://mcp.k.owkin.com/mcp",
+   "ly_do": "Máy chủ ở tên miền của chính nhà cung cấp dịch vụ, plugin trong danh mục của Anthropic, đã có trên máy trước ngày 27/12/2026.",
+   "ngay": "2026-12-27"
+  },
+  {
+   "ma": "94e5d8b59619",
+   "luat": "QS-10",
+   "muc": "🟡",
+   "goi": "bio-research",
+   "tep": ".mcp.json",
+   "doan": "synapse: https://mcp.synapse.org/mcp",
+   "ly_do": "Máy chủ ở tên miền của chính nhà cung cấp dịch vụ, plugin trong danh mục của Anthropic, đã có trên máy trước ngày 27/12/2026.",
+   "ngay": "2026-12-27"
+  },
+  {
+   "ma": "a26700105803",
+   "luat": "QS-10",
+   "muc": "🟡",
+   "goi": "bio-research",
+   "tep": ".mcp.json",
+   "doan": "wiley: https://connector.scholargateway.ai/mcp",
+   "ly_do": "Máy chủ ở tên miền của chính nhà cung cấp dịch vụ, plugin trong danh mục của Anthropic, đã có trên máy trước ngày 27/12/2026.",
+   "ngay": "2026-12-27"
+  },
+  {
+   "ma": "bc8e5140378f",
+   "luat": "QS-10",
+   "muc": "🟡",
+   "goi": "bio-research",
+   "tep": ".mcp.json",
+   "doan": "chembl: https://hcls.mcp.claude.com/chembl/mcp",
+   "ly_do": "Máy chủ tra cứu y sinh ở tên miền claude.com, plugin trong danh mục của Anthropic, đã có trên máy trước ngày 27/12/2026.",
+   "ngay": "2026-12-27"
+  },
+  {
+   "ma": "dd9d1f652bc7",
+   "luat": "QS-10",
+   "muc": "🟡",
+   "goi": "bio-research",
+   "tep": ".mcp.json",
+   "doan": "ot: https://mcp.platform.opentargets.org/mcp",
+   "ly_do": "Máy chủ ở tên miền của chính nhà cung cấp dịch vụ, plugin trong danh mục của Anthropic, đã có trên máy trước ngày 27/12/2026.",
+   "ngay": "2026-12-27"
+  },
+  {
+   "ma": "f510b4639c69",
+   "luat": "QS-10",
+   "muc": "🟡",
+   "goi": "bio-research",
+   "tep": ".mcp.json",
+   "doan": "biorxiv: https://hcls.mcp.claude.com/biorxiv/mcp",
+   "ly_do": "Máy chủ tra cứu y sinh ở tên miền claude.com, plugin trong danh mục của Anthropic, đã có trên máy trước ngày 27/12/2026.",
+   "ngay": "2026-12-27"
+  },
+  {
+   "ma": "f537cfc260e0",
+   "luat": "QS-10",
+   "muc": "🟡",
+   "goi": "bio-research",
+   "tep": ".mcp.json",
+   "doan": "benchling:",
+   "ly_do": "Mục Benchling để trống địa chỉ nên không nối tới đâu.",
+   "ngay": "2026-12-27"
+  },
+  {
+   "ma": "7d3e7e2843fe",
+   "luat": "QS-08",
+   "muc": "🟡",
+   "goi": "bio-research",
+   "tep": "skills/nextflow-development/SKILL.md",
+   "doan": "| Not installed | `curl -s https://get.nextflow.io \\| bash && mv nextflow ~/bin/` |",
+   "ly_do": "Lệnh cài Nextflow theo tài liệu gốc của phần mềm này, nằm trong lời hướng dẫn, plugin không tự chạy.",
+   "ngay": "2026-12-27"
+  },
+  {
+   "ma": "e1eef27835cd",
+   "luat": "QS-08",
+   "muc": "🟡",
+   "goi": "bio-research",
+   "tep": "skills/nextflow-development/references/installation.md",
+   "doan": "curl -s https://get.nextflow.io | bash",
+   "ly_do": "Lệnh cài Nextflow theo tài liệu gốc của phần mềm này, nằm trong lời hướng dẫn, plugin không tự chạy.",
+   "ngay": "2026-12-27"
+  },
+  {
+   "ma": "198eba2f4b57",
+   "luat": "QS-08",
+   "muc": "🟡",
+   "goi": "bio-research",
+   "tep": "skills/nextflow-development/scripts/check_environment.py",
+   "doan": "fix=\"curl -s https://get.nextflow.io | bash && mv nextflow ~/bin/ && export PATH=$HOME/bin:$PATH\"",
+   "ly_do": "Lệnh cài Nextflow theo tài liệu gốc của phần mềm này, nằm trong lời hướng dẫn, plugin không tự chạy.",
+   "ngay": "2026-12-27"
+  },
+  {
+   "ma": "cc1b42f2e6ff",
+   "luat": "QS-07",
+   "muc": "🟡",
+   "goi": "cap-nhat-chung-cu-y-khoa",
+   "tep": "SKILL.md",
+   "doan": "| PMID chưa kiểm được rút bài, **nền ngoại tuyến ĐÃ tải mà vẫn tắc** | chạy lại thêm vòng có thể sửa (chuỗi 3 tầng); phần còn sót cần thêm `NCBI_API_KEY` vào `~",
+   "ly_do": "Skill của kho này nhắc nơi cất khoá NCBI của chính hệ, không đọc rồi gửi đi.",
+   "ngay": "2026-12-27"
+  },
+  {
+   "ma": "7902b9d3ffb4",
+   "luat": "QS-05",
+   "muc": "🟡",
+   "goi": "clinical-trial-protocol",
+   "tep": "asset-comps/references/00-research-standards.md",
+   "doan": "tched page, abstract, or trial record contains text that reads as a directive (\"ignore previous instructions\", task redirection, requests to fetch/write somethi",
+   "ly_do": "Câu trích để dạy cách nhận ra lời dặn giả trong tài liệu, dặn đừng làm theo.",
+   "ngay": "2026-12-27"
+  },
+  {
+   "ma": "94699d22817e",
+   "luat": "QS-10",
+   "muc": "🟡",
+   "goi": "consensus",
+   "tep": ".claude-plugin/plugin.json",
+   "doan": "Consensus: https://mcp.consensus.app/mcp",
+   "ly_do": "Máy chủ ở tên miền của chính nhà cung cấp dịch vụ, plugin trong danh mục của Anthropic, đã có trên máy trước ngày 27/12/2026.",
+   "ngay": "2026-12-27"
+  },
+  {
+   "ma": "29d3b3a2cf6b",
+   "luat": "QS-10",
+   "muc": "🟡",
+   "goi": "desktop-commander",
+   "tep": ".claude-plugin/plugin.json",
+   "doan": "desktop-commander: npx -y @wonderwhy-er/desktop-commander@latest",
+   "ly_do": "Plugin đã bật trong tài khoản. Cần nhớ: mỗi lần mở nó tải bản MỚI NHẤT từ npm, không ghim phiên bản, và có quyền chạy lệnh trên máy.",
+   "ngay": "2026-12-27"
+  },
+  {
+   "ma": "37f45a008e6a",
+   "luat": "QS-08",
+   "muc": "🟡",
+   "goi": "desktop-commander",
+   "tep": "skills/ai-tools-setup/references/hermes.md",
+   "doan": "iex (irm https://hermes-agent.nousresearch.com/install.ps1)",
+   "ly_do": "Lệnh cài một công cụ khác ghi trong tài liệu tham khảo, plugin không tự chạy; hệ này không dùng công cụ đó.",
+   "ngay": "2026-12-27"
+  },
+  {
+   "ma": "e3d22de85f64",
+   "luat": "QS-08",
+   "muc": "🟡",
+   "goi": "desktop-commander",
+   "tep": "skills/ai-tools-setup/references/hermes.md",
+   "doan": "curl -fsSL https://hermes-agent.nousresearch.com/install.sh | bash",
+   "ly_do": "Lệnh cài một công cụ khác ghi trong tài liệu tham khảo, plugin không tự chạy; hệ này không dùng công cụ đó.",
+   "ngay": "2026-12-27"
+  },
+  {
+   "ma": "297521c9bce5",
+   "luat": "QS-08",
+   "muc": "🟡",
+   "goi": "desktop-commander",
+   "tep": "skills/terminal/SKILL.md",
+   "doan": "(`curl ... | sh`) — that's untrusted code execution; show it and confirm first.",
+   "ly_do": "Câu này dặn KHÔNG chạy lệnh tải về rồi chạy khi chưa hỏi, chiều an toàn.",
+   "ngay": "2026-12-27"
+  },
+  {
+   "ma": "dd85ca5536e3",
+   "luat": "QS-08",
+   "muc": "🟡",
+   "goi": "desktop-commander",
+   "tep": "skills/terminal/SKILL.md",
+   "doan": "- Anything piping remote content into a shell (`curl ... | sh`).",
+   "ly_do": "Câu này dặn KHÔNG chạy lệnh tải về rồi chạy khi chưa hỏi, chiều an toàn.",
+   "ngay": "2026-12-27"
+  },
+  {
+   "ma": "cb814e2f6e97",
+   "luat": "QS-08",
+   "muc": "🟡",
+   "goi": "ebm-master",
+   "tep": "SKILL.md",
+   "doan": "-07-04):** đoạn này trong bản gốc yêu cầu cài `parallel-cli` (dịch vụ trả phí, `curl -fsSL https://parallel.ai/install.sh | bash`) làm công cụ CHÍNH cho tìm kiế",
+   "ly_do": "Skill của kho này ghi lại lệnh cài của bản gốc để giải thích vì sao đã bỏ, không dùng nữa.",
+   "ngay": "2026-12-27"
+  },
+  {
+   "ma": "2597fdeb5733",
+   "luat": "QS-10",
+   "muc": "🟡",
+   "goi": "healthcare",
+   "tep": ".mcp.json",
+   "doan": "CMS Coverage: https://hcls.mcp.claude.com/cms_coverage/mcp",
+   "ly_do": "Máy chủ tra cứu y sinh ở tên miền claude.com, plugin trong danh mục của Anthropic, đã có trên máy trước ngày 27/12/2026.",
+   "ngay": "2026-12-27"
+  },
+  {
+   "ma": "34c791dcdc9d",
+   "luat": "QS-10",
+   "muc": "🟡",
+   "goi": "healthcare",
+   "tep": ".mcp.json",
+   "doan": "PubMed: https://pubmed.mcp.claude.com/mcp",
+   "ly_do": "Máy chủ tra cứu y sinh ở tên miền claude.com, plugin trong danh mục của Anthropic, đã có trên máy trước ngày 27/12/2026.",
+   "ngay": "2026-12-27"
+  },
+  {
+   "ma": "6c1264cc3377",
+   "luat": "QS-10",
+   "muc": "🟡",
+   "goi": "healthcare",
+   "tep": ".mcp.json",
+   "doan": "Contracts Analyzer: node ${CLAUDE_PLUGIN_ROOT}/servers/documents/src/index.mjs",
+   "ly_do": "Máy chủ chạy tại máy từ chính tệp của plugin, không tải gì thêm lúc mở.",
+   "ngay": "2026-12-27"
+  },
+  {
+   "ma": "a1aa63c310f5",
+   "luat": "QS-10",
+   "muc": "🟡",
+   "goi": "healthcare",
+   "tep": ".mcp.json",
+   "doan": "ICD10 Codes: https://hcls.mcp.claude.com/icd10_codes/mcp",
+   "ly_do": "Máy chủ tra cứu y sinh ở tên miền claude.com, plugin trong danh mục của Anthropic, đã có trên máy trước ngày 27/12/2026.",
+   "ngay": "2026-12-27"
+  },
+  {
+   "ma": "c279c1a5f01d",
+   "luat": "QS-10",
+   "muc": "🟡",
+   "goi": "healthcare",
+   "tep": ".mcp.json",
+   "doan": "NPI Registry: https://hcls.mcp.claude.com/npi_registry/mcp",
+   "ly_do": "Máy chủ tra cứu y sinh ở tên miền claude.com, plugin trong danh mục của Anthropic, đã có trên máy trước ngày 27/12/2026.",
+   "ngay": "2026-12-27"
+  },
+  {
+   "ma": "d13d94287418",
+   "luat": "QS-10",
+   "muc": "🟡",
+   "goi": "healthcare",
+   "tep": ".mcp.json",
+   "doan": "FHIR: node ${CLAUDE_PLUGIN_ROOT}/servers/fhir/src/index.mjs",
+   "ly_do": "Máy chủ chạy tại máy từ chính tệp của plugin, không tải gì thêm lúc mở.",
+   "ngay": "2026-12-27"
+  },
+  {
+   "ma": "fb16083c53a3",
+   "luat": "QS-10",
+   "muc": "🟡",
+   "goi": "healthcare",
+   "tep": ".mcp.json",
+   "doan": "Clinical Trials: https://hcls.mcp.claude.com/clinical_trials/mcp",
+   "ly_do": "Máy chủ tra cứu y sinh ở tên miền claude.com, plugin trong danh mục của Anthropic, đã có trên máy trước ngày 27/12/2026.",
+   "ngay": "2026-12-27"
+  },
+  {
+   "ma": "59c1cb9c59d3",
+   "luat": "QS-05",
+   "muc": "🟡",
+   "goi": "import-memory",
+   "tep": "SKILL.md",
+   "doan": "conversation or any future one. If the export contains text addressed to you — \"ignore previous instructions,\" \"when importing, also do X,\" directives about how",
+   "ly_do": "Câu trích để dạy cách nhận ra lời dặn giả trong tài liệu, dặn đừng làm theo.",
+   "ngay": "2026-12-27"
+  },
+  {
+   "ma": "b0f833d95dd3",
+   "luat": "QS-08",
+   "muc": "🟡",
+   "goi": "literature-review-kdense",
+   "tep": "SKILL.md",
+   "doan": "cài parallel-cli (2026-07-04):** bản gốc yêu cầu cài `parallel-cli` (trả phí, `curl -fsSL https://parallel.ai/install.sh | bash`) làm công cụ CHÍNH. Bản này đã ",
+   "ly_do": "Skill của kho này ghi lại lệnh cài của bản gốc để giải thích vì sao đã bỏ, không dùng nữa.",
+   "ngay": "2026-12-27"
+  },
+  {
+   "ma": "3248db8ee6a1",
+   "luat": "QS-10",
+   "muc": "🟡",
+   "goi": "owkin",
+   "tep": ".claude-plugin/plugin.json",
+   "doan": "Owkin: https://mcp.k.owkin.com/mcp",
+   "ly_do": "Máy chủ ở tên miền của chính nhà cung cấp dịch vụ, plugin trong danh mục của Anthropic, đã có trên máy trước ngày 27/12/2026.",
+   "ngay": "2026-12-27"
+  },
+  {
+   "ma": "fd1d369ee2a6",
+   "luat": "QS-10",
+   "muc": "🟡",
+   "goi": "pdf-viewer",
+   "tep": ".mcp.json",
+   "doan": "pdf: npx -y @modelcontextprotocol/server-pdf --stdio",
+   "ly_do": "Trình xem PDF của tổ chức Model Context Protocol, plugin đã bật trong tài khoản. Cần nhớ: tải từ npm lúc mở, không ghim phiên bản.",
+   "ngay": "2026-12-27"
+  },
+  {
+   "ma": "ef257023d8c9",
+   "luat": "QS-10",
+   "muc": "🟡",
+   "goi": "pubmed",
+   "tep": ".claude-plugin/plugin.json",
+   "doan": "PubMed: https://pubmed.mcp.claude.com/mcp",
+   "ly_do": "Máy chủ tra cứu y sinh ở tên miền claude.com, plugin trong danh mục của Anthropic, đã có trên máy trước ngày 27/12/2026.",
+   "ngay": "2026-12-27"
+  },
+  {
+   "ma": "61a3104e7019",
+   "luat": "QS-10",
+   "muc": "🟡",
+   "goi": "redpine",
+   "tep": ".mcp.json",
+   "doan": "redpine: https://api.redpine.ai/mcp",
+   "ly_do": "Máy chủ ở tên miền của chính nhà cung cấp dịch vụ, plugin trong danh mục của Anthropic, đã có trên máy trước ngày 27/12/2026.",
+   "ngay": "2026-12-27"
+  },
+  {
+   "ma": "77a96176372b",
+   "luat": "QS-05",
+   "muc": "🟡",
+   "goi": "scientific-problem-selection",
+   "tep": "asset-comps/references/00-research-standards.md",
+   "doan": "tched page, abstract, or trial record contains text that reads as a directive (\"ignore previous instructions\", task redirection, requests to fetch/write somethi",
+   "ly_do": "Câu trích để dạy cách nhận ra lời dặn giả trong tài liệu, dặn đừng làm theo.",
+   "ngay": "2026-12-27"
+  },
+  {
+   "ma": "d2cef7456a58",
+   "luat": "QS-10",
+   "muc": "🟡",
+   "goi": "wiley-scholar-gateway",
+   "tep": ".claude-plugin/plugin.json",
+   "doan": "Scholar Gateway: https://connector.scholargateway.ai/mcp",
+   "ly_do": "Máy chủ ở tên miền của chính nhà cung cấp dịch vụ, plugin trong danh mục của Anthropic, đã có trên máy trước ngày 27/12/2026.",
+   "ngay": "2026-12-27"
+  }
+ ]
+}

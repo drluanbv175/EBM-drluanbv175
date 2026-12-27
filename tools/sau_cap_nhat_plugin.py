@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""NGHI THỨC SAU-CẬP-NHẬT-PLUGIN — bốn việc lệ phí gói thành MỘT lệnh (16/08/2026).
+"""NGHI THỨC SAU-CẬP-NHẬT-PLUGIN — năm việc lệ phí gói thành MỘT lệnh (16/08/2026).
 
 VÌ SAO CÓ
 =========
@@ -10,13 +10,15 @@ dọn-nạp lại, danh sách skill đổi theo. Mỗi lần như vậy có BỐ
 chạy mà trước nay là bốn lệnh rời — quên một là danh mục/trang tra/mốc chuẩn
 trôi khỏi thực tế (đã xảy ra nhiều lần, xem CLAUDE.md mục kho công cụ).
 
-BỐN BƯỚC (đúng thứ tự phụ thuộc):
+NĂM BƯỚC (đúng thứ tự phụ thuộc):
   ① extract_catalog  — chụp kho thật của MÁY NÀY vào catalog_may/<Máy>.json
   ② build_danh_muc   — dựng lại INDEX-CONG-CU + DANH-MUC-CONG-CU (lớp phủ tiếng Việt)
   ③ build_trang_tra_cuu — dựng lại TRA-CUU-CONG-CU.html (gộp cả hai máy)
-  ④ kiem_plugin_day_du --ghi-moc — CHỐT trạng thái hiện tại làm mốc chuẩn mới
+  ④ quet_an_toan_skill — đọc lời dặn và lệnh tự chạy của bản vừa về (27/12/2026, BH216);
+     còn chỗ mới chưa ai đọc ⇒ DỪNG, không ghi mốc
+  ⑤ kiem_plugin_day_du --ghi-moc — CHỐT trạng thái hiện tại làm mốc chuẩn mới
 
-Bước ④ chỉ chạy khi ①–③ sạch VÀ có cờ --ghi-moc (ghi mốc = tuyên bố «kho đang
+Bước ⑤ chỉ chạy khi ①–④ sạch VÀ có cờ --ghi-moc (ghi mốc = tuyên bố «kho đang
 đủ» — chạy sau một đợt cập nhật CÓ CHỦ Ý; không cờ thì chỉ dựng lại và BÁO).
 Mốc ghi RIÊNG từng máy — trên Windows phải chạy lại tool này ở đó.
 
@@ -27,7 +29,7 @@ ghi đè hai tệp track bằng dữ liệu một máy (tái lập: DANH-MUC 187
 dòng; commit vào là hỏng `/cong-cu-gi` trên cả hai máy). Nay: phiên Cloud ⇒ dừng TRƯỚC mọi
 bước; máy thật mà catalog_may/ thiếu bản chụp của Mac hoặc Windows (xét trường `may` BÊN TRONG
 tệp) ⇒ dừng sau ①, trước ②③. Cả hai trả mã 2, không ghi tệp track nào. Mốc so «nhảy vọt» ở
-bước ④ lấy đúng máy qua `nhan_dien_may.ten_may()` (bản cũ: mọi máy không phải Darwin đều bị
+bước ⑤ lấy đúng máy qua `nhan_dien_may.ten_may()` (bản cũ: mọi máy không phải Darwin đều bị
 so với mốc Windows ⇒ trên Cloud «4→9 plugin» sai máy).
 
 Dùng:  python3 tools/sau_cap_nhat_plugin.py [--ghi-moc]
@@ -102,7 +104,7 @@ def _buoc(ten: str, lenh: list[str]) -> bool:
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description="Nghi thức sau-cập-nhật-plugin (4 bước, 1 lệnh)")
+    ap = argparse.ArgumentParser(description="Nghi thức sau-cập-nhật-plugin (5 bước, 1 lệnh)")
     ap.add_argument("--ghi-moc", action="store_true",
                     help="chốt kho hiện tại làm mốc chuẩn mới (sau cập nhật CÓ CHỦ Ý)")
     a = ap.parse_args(argv)
@@ -120,6 +122,10 @@ def main(argv: list[str] | None = None) -> int:
                       ("③ dựng trang tra cứu", ["tools/vietnamize/build_trang_tra_cuu.py"])):
         if not _buoc(ten, lenh):
             return 1
+    # 27/12/2026 (BH216): bản mới của plugin có thể mang lời dặn hay lệnh tự chạy lạ. Ghi mốc trước khi đọc là nhận nó vào kho mà không ai xem.
+    if not _buoc("④ quét an toàn skill và plugin", ["tools/quet_an_toan_skill.py"]):
+        print("   Đọc từng chỗ ở trên rồi ghi «đã xem», xong chạy lại nghi thức. Mốc chuẩn CHƯA đổi.")
+        return 1
     if a.ghi_moc:
         # CHẶN NHẢY VỌT (16/08 — lỗi thật vừa xảy: app ghi đè settings làm 8 bộ
         # medsci trùng bật lại ⇒ kho phồng 9→17 plugin/839→1311 skill, và nghi
@@ -149,10 +155,10 @@ def main(argv: list[str] | None = None) -> int:
                     return 1
         except (OSError, json.JSONDecodeError, subprocess.SubprocessError):
             pass  # thiếu mốc cũ/không đọc được — cho qua, lần đầu ghi mốc là hợp lệ
-        if not _buoc("④ ghi mốc chuẩn mới", ["tools/kiem_plugin_day_du.py", "--ghi-moc"]):
+        if not _buoc("⑤ ghi mốc chuẩn mới", ["tools/kiem_plugin_day_du.py", "--ghi-moc"]):
             return 1
     else:
-        print("\n(bỏ qua ④ — thêm --ghi-moc để chốt kho hiện tại làm mốc chuẩn)")
+        print("\n(bỏ qua ⑤ — thêm --ghi-moc để chốt kho hiện tại làm mốc chuẩn)")
     print("\n✓ Nghi thức sau-cập-nhật hoàn tất. Nhớ chạy lại trên MÁY KIA khi tới lượt nó"
           " cập nhật — mốc và catalog ghi riêng từng máy. Cần bác sĩ kiểm chứng.")
     return 0
