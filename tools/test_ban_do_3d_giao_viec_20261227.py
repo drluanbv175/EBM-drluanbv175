@@ -7,6 +7,7 @@ import json
 import os
 import sys
 import time
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -49,9 +50,66 @@ def test_agent_chay_nen_chi_xong_khi_co_thong_bao():
     assert [e["loai"] for e in p.dong(_d(type="system", subtype="task_notification", tool_use_id="t1"))] == ["xong"]
 
 
+def _he(phu, ma, **k):
+    return _d(type="system", subtype=phu, tool_use_id=ma, task_id="a1", **k)
+
+
+def test_goi_lai_agent_da_bao_cao_hien_thanh_mot_luot_giao():
+    """Dòng thật của Claude Code 27/12/2026: agent đã báo cáo rồi được nhắn làm tiếp thì việc của nó vẫn mang mã của lượt gọi ĐẦU, còn bắt đầu
+    và kết thúc mang mã của lượt nhắn. Bỏ sót thì trang không hiện khúc «trả về sửa rồi soát lại»."""
+    con = {}
+    p = G.PhienDich("dieu-phoi-nghien-cuu", con)
+    p.dong(_goi("t1", "Agent", {"subagent_type": "dieu-phoi-g3", "description": "Làm G3"}))
+    assert p.dong(_he("task_started", "t1", subagent_type="dieu-phoi-g3", is_backgrounded=False)) == []  # lượt gọi đầu đã báo rồi
+    p.dong(_tra("t1"))
+    p = G.PhienDich("dieu-phoi-nghien-cuu", con)  # vòng sau của cùng một việc: bộ đọc mới, vẫn nhớ ai là ai
+    assert p.dong(_goi("t9", "SendMessage", {"to": "a1", "summary": "Sửa số ca biến cố"})) == [
+        {"loai": "lam", "ai": "dieu-phoi-nghien-cuu", "chu": "Nhắn agent làm tiếp: Sửa số ca biến cố"}]
+    assert p.dong(_he("task_started", "t9", subagent_type="dieu-phoi-g3", is_backgrounded=True)) == [
+        {"loai": "giao", "ai": "dieu-phoi-nghien-cuu", "den": "dieu-phoi-g3", "chu": "Sửa số ca biến cố", "lai": True}]
+    assert p.dong(_tra("t9", tool_use_result={"success": True, "resumedAgentId": "a1"})) == [], "mới nhắn được, chưa phải làm xong"
+    assert p.dong(_goi("t10", "Edit", {"file_path": "/x/G3.md"}, "t1")) == [{"loai": "lam", "ai": "dieu-phoi-g3", "chu": "Sửa G3.md"}]
+    assert p.dong(_he("task_notification", "t9")) == [{"loai": "xong", "ai": "dieu-phoi-g3", "den": "dieu-phoi-nghien-cuu"}]
+    assert p.dong(_he("task_started", "la", subagent_type="x")) == []
+
+
+def _ket(chu, hong=False, chan=(), phu="success"):
+    return _d(type="result", subtype=phu, is_error=hong, result=chu, permission_denials=[{"tool_name": "Read", "tool_input": {"file_path": x}} for x in chan])
+
+
+def test_dong_ket_thuc_rong_khong_xoa_cau_tra_loi_va_khong_giau_viec_bi_chan():
+    p = G.PhienDich("a")
+    for d in (_ket("Báo cáo nháp", chan=["/k/1.md"]), _ket("Báo cáo cuối", chan=["/k/1.md", "/k/2.md"]), _ket("", chan=["/k/3.md"])):
+        p.dong(d)
+    assert p.ket == {"hong": False, "van_ban": "Báo cáo cuối", "bi_chan": ["Đọc 1.md", "Đọc 2.md", "Đọc 3.md"]}
+    p.dong(_ket("", hong=True, phu="error_max_turns"))
+    assert p.ket["hong"] and p.ket["van_ban"] == "Agent dừng vì lỗi (error_max_turns)."
+    q = G.PhienDich("a")
+    q.dong(_ket(""))
+    assert q.ket["van_ban"] == G.KHONG_TRA_LOI and not q.ket["hong"], "không có câu trả lời thì nói không có, không ghi «success»"
+    q.dong(_ket("Đây rồi"))
+    assert q.ket["van_ban"] == "Đây rồi"
+
+
 @pytest.mark.parametrize("dong", ["", "không phải json", "[]", "3", '{"type":"assistant","message":{"content":"chữ"}}', '{"type":"la"}'])
 def test_dong_la_khong_lam_hong(dong):
     assert G.PhienDich("a").dong(dong) == []
+
+
+@pytest.mark.parametrize("lenh,mong", [  # lệnh thật của agent 27/12/2026, không kèm ghi chú nào
+    ('cd medical-ebm-automation && ls exports/x/ 2>&1 | head -50; python3 tools/buoc_dang_mo.py --study x; echo "MA=$?"', "Xem khâu đang mở"),
+    ("PY=~/.ebm-venv/bin/python; $PY tools/hoi_dong_cong.py trach-nhiem --study x --gate ALL; echo MA=$?; cat x/study_meta.json | head -80",
+     "Đo phần việc của agent ở các cổng"),
+    ("PY=a; $PY tools/nhat_quan_xuyen_cong.py --study x | tail; $PY -B tools/hoi_dong_cong.py tom-tat; $PY tools/hoi_dong_cong.py x",
+     "Đối chiếu giữa các cổng, đo phần việc của agent ở các cổng"),
+    ("~/.ebm-venv/bin/python -B tools/g3_quality_gate.py --study x && python3 tools/run_g3_auto.py", "Chấm cổng G3, dựng hồ sơ G3"),
+    ("sed -n 60,122p exports/x/GOI_DE_XUAT_*.md", "Đọc hồ sơ"), ("PY=a; sed -n 53,127p tools/de_xuat_g0_g1.py | head", "Đọc hồ sơ"),
+    ("python3 tools/la_lam.py", "Chạy công cụ la_lam"), ("rm -rf x; ls", "Chạy lệnh"), ("", "Chạy lệnh"),
+    ("cat > /tmp/phieu.json <<'EOF'\n{\"gia_tri\": \"python3 tools/buoc_dang_mo.py\"}\nEOF\npython3 tools/tham_dinh_ket_luan.py kiem --tep /tmp/phieu.json",
+     "Viết phieu.json, lập phiếu thẩm định bảy bước")])
+def test_lenh_khong_ghi_chu_van_noi_duoc_dang_lam_gi(lenh, mong):
+    assert G._ten_viec("Bash", {"command": lenh}) == mong
+    assert G._ten_viec("Bash", {"command": lenh, "description": "Đo lại G1"}) == "Đo lại G1"
 
 
 # ── Môi trường và chốt cấm ──
@@ -60,7 +118,7 @@ def test_moi_truong_khong_mang_khoa_api():
     assert ra == {"PATH": "x", "CLAUDE_CONFIG_DIR": "/c", "PYTHONUTF8": "1"}
 
 
-@pytest.mark.parametrize("ten", ["approve_gate", "xac_nhan_lai_cong", "ebm-secrets", "api_khi_can", "--goi-api", "--no-verify", "Phat Khoa"])
+@pytest.mark.parametrize("ten", ["approve_gate", "xac_nhan_lai_cong", "ebm-secrets", "api_khi_can", "--goi-api", "--no-verify", "Phat Khoa", "quyet_dinh_cho.py*xong"])
 def test_lenh_cua_nguoi_bi_cam(ten):
     assert f"Bash(*{ten}*)" in G.CAM
 
@@ -72,9 +130,13 @@ loi = sys.stdin.read()
 print(json.dumps({"type": "system", "subtype": "init", "session_id": "phien-gia"}), flush=True)
 if "treo" in loi:
     time.sleep(60)
-if "hong" in loi:
+if "GIA-HONG" in loi:
     sys.stderr.write("lỗi giả"); sys.exit(1)
-print(json.dumps({"type": "result", "is_error": False, "session_id": "phien-gia", "result": json.dumps([loi, sys.argv[1:]])}), flush=True)
+if "goi-kiem" in loi:
+    print(json.dumps({"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "k1", "name": "Agent", "input": {"subagent_type": "tham-dinh-dau-ra"}}]}}), flush=True)
+if "lam-tiep" in loi:
+    print(json.dumps({"type": "assistant", "parent_tool_use_id": "k1", "message": {"content": [{"type": "tool_use", "id": "k2", "name": "Read", "input": {"file_path": "/x/a.md"}}]}}), flush=True)
+print(json.dumps({"type": "result", "is_error": False, "session_id": "phien-gia", "result": loi if "TRẢ LỜI" in loi else json.dumps([loi, sys.argv[1:]], ensure_ascii=False)}), flush=True)
 '''
 
 
@@ -99,14 +161,21 @@ def _doi(g, ma, giay=20):
 def test_giao_roi_noi_tiep_cung_cuoc(giao, tmp_path):
     ma = giao.giao("dieu-phoi-g3", "mau", "--dangerously-skip-permissions làm việc này")
     v = _doi(giao, ma)
-    loi, doi_so = json.loads(v["ket"]["van_ban"])
+    loi, doi_so = json.loads(v["ket"]["van_ban"].split("\n\n")[0])
     assert loi.startswith("--dangerously") and not any("dangerously" in x for x in doi_so)  # lời giao không thành cờ lệnh
     assert doi_so[doi_so.index("--permission-mode") + 1] == "auto" and "Bash(*approve_gate*)" in doi_so
     assert doi_so[doi_so.index("--agent") + 1] == "dieu-phoi-g3" and "--resume" not in doi_so
-    _, ds2 = json.loads(_doi(giao, giao.giao("", "", "tiếp đi", ma))["ket"]["van_ban"])
+    _, ds2 = json.loads(_doi(giao, giao.giao("", "", "tiếp đi", ma))["ket"]["van_ban"].split("\n\n")[0])
     assert ds2[ds2.index("--resume") + 1] == "phien-gia" and ds2[ds2.index("--agent") + 1] == "dieu-phoi-g3"
     time.sleep(0.2)
     assert len(G.tep_nhat_ky(tmp_path).read_text(encoding="utf-8").splitlines()) == 2
+
+
+def test_noi_tiep_van_nho_ai_la_ai(giao):
+    ma = giao.giao("dieu-phoi-nghien-cuu", "mau", "goi-kiem một lượt")
+    _doi(giao, ma)
+    v = _doi(giao, giao.giao("", "", "lam-tiep phần đó", ma))
+    assert {"loai": "lam", "ai": "tham-dinh-dau-ra", "chu": "Đọc a.md"} in [{k: e[k] for k in ("loai", "ai", "chu")} for e in v["su_kien"] if e["loai"] == "lam"]
 
 
 def test_mot_de_tai_mot_viec_va_dung_duoc(giao):
@@ -119,15 +188,190 @@ def test_mot_de_tai_mot_viec_va_dung_duoc(giao):
 
 
 def test_agent_chet_giua_chung_bao_hong_khong_bao_xong(giao):
-    v = _doi(giao, giao.giao("a", "mau", "hong nhé"))
+    v = _doi(giao, giao.giao("a", "mau", "GIA-HONG nhé"))
     assert v["ket"]["hong"] and "lỗi giả" in v["ket"]["van_ban"]
 
 
-@pytest.mark.parametrize("loi", ["", "  ", None, 5, "x" * 9000])
+@pytest.mark.parametrize("loi", ["", "  ", None, 5, "x" * 17000])
 def test_loi_giao_xau_bi_tu_choi(giao, loi):
     with pytest.raises(ValueError):
         giao.giao("a", "mau", loi)
     assert not giao.viec
+
+
+def _giao_co_do(tmp_path, *lan_do):
+    """Mỗi lần đo lại lấy một kết quả trong `lan_do`; hết thì lặp cái cuối."""
+    (tmp_path / "gia.py").write_text(GIA, encoding="utf-8")
+    ds = list(lan_do)
+    return G.GiaoViec(tmp_path, [sys.executable, str(tmp_path / "gia.py")], lambda *_: ds.pop(0) if len(ds) > 1 else ds[0])
+
+
+PHIEU = f"{G.DIEU_KIEN_XONG}\n- không còn việc nào của agent"
+
+
+@pytest.mark.parametrize("lan_do,vong,cau", [
+    (([],), 1, "không còn việc"), ((["a", "b"], ["b"], []), 3, "không còn việc"), ((["a"], ["a"]), 2, "không bớt được việc nào"),
+    ((["a", "b", "c", "d", "e"], ["b", "c", "d", "e"], ["c", "d", "e"], ["d", "e"]), 4, "còn 2 việc chưa xong"),
+    ((None,), 1, "không hiểu là đã đạt"),
+])
+def test_tu_do_lai_va_giao_tiep_toi_khi_het_viec(tmp_path, lan_do, vong, cau):
+    g = _giao_co_do(tmp_path, *lan_do)
+    ma = g.giao("dieu-phoi-tong", "mau", PHIEU, cong="G3")
+    v = _doi(g, ma, 40)
+    assert cau in v["ket"]["da_do_lai"] and not v["ket"]["hong"]
+    assert sum("Máy đo lại" in s.get("chu", "") for s in v["su_kien"]) == vong
+    if vong > 1:
+        loi, ds = json.loads(v["ket"]["van_ban"].split("\n\n")[0])
+        assert "vẫn còn việc" in loi and ds[ds.index("--resume") + 1] == "phien-gia"
+
+
+HOI = PHIEU + "\nĐã xong phần đầu.\n**" + G.CAN_TRA_LOI + "** chọn A hay B?"
+
+
+@pytest.mark.parametrize("study,loi", [("mau", HOI), ("", PHIEU), ("mau", PHIEU + " GIA-HONG"), ("mau", "Vì sao G1 dừng?")])
+def test_cho_bac_si_hay_hong_hay_chi_hoi_thi_khong_tu_giao_tiep(tmp_path, study, loi):
+    g = _giao_co_do(tmp_path, ["a"])
+    v = _doi(g, g.giao("a", study, loi))
+    assert "da_do_lai" not in v["ket"]
+
+
+def test_tra_loi_cau_hoi_thi_viec_cu_di_tiep_con_hoi_them_thi_khong(tmp_path):
+    g, nhan = _giao_co_do(tmp_path, []), []
+    g.con_viec = lambda *a: nhan.append(a) or []
+    ma = g.giao("a", "mau", HOI, cong="G3")
+    assert _doi(g, ma)["cong"] == "G3", "cảnh 3D phải biết việc thuộc cổng nào"
+    sau = g.giao("a", "mau", "Chọn A", ma)
+    assert "da_do_lai" in _doi(g, sau)["ket"] and nhan == [("mau", "G3")]  # vẫn đo đúng cổng được giao lúc đầu
+    assert "da_do_lai" not in _doi(g, g.giao("a", "mau", "Giải thích thêm giúp tôi", sau))["ket"] and len(nhan) == 1
+
+
+def test_dung_giua_hai_vong_thi_khong_chay_tiep(tmp_path):
+    g, mo, luot = _giao_co_do(tmp_path, ["a"]), None, []
+    mo, g._mo = g._mo, lambda *a: luot.append(a) or mo(*a)
+
+    def do(*_a):  # bác sĩ bấm Dừng đúng lúc máy đang đo lại
+        assert g.dung(g.dang_chay()[0])
+        return ["a"]
+    g.con_viec = do
+    v = _doi(g, g.giao("a", "mau", PHIEU))
+    assert v["ket"]["hong"] and "đã dừng" in v["ket"]["van_ban"] and len(luot) == 1
+
+
+# ── Thẩm định bảy bước trước khi nói với bác sĩ (bác sĩ 27/12/2026) ──
+def _dat(muc="day_du", phut=0, ai="tham-dinh-dau-ra"):
+    return {"dat": True, "thieu": [], "doc": ["Kết luận: xong"], "muc": muc, "nguoi_kiem": ai,
+            "luc_cat": (datetime.now().astimezone() - timedelta(minutes=phut)).isoformat(timespec="seconds")}
+
+
+THIEU = {"dat": False, "thieu": ["bước 4: chưa nêu điều gì làm kết luận này sai"], "doc": [], "muc": None, "luc_cat": None, "nguoi_kiem": None}
+
+
+def _giao_co_phieu(tmp_path, *phieu, con=()):
+    """`phieu`: mỗi vòng máy đọc được một phiếu (hàm thì gọi tới, để giờ cất là giờ thật); hết thì lặp cái cuối."""
+    g, ds = _giao_co_do(tmp_path, *(con or ([],))), list(phieu)
+
+    def doc(*_a):
+        x = ds.pop(0) if len(ds) > 1 else ds[0]
+        return x() if callable(x) else x
+    g.phieu, g.luot, mo = doc, [], g._mo
+    g._mo = lambda *a: g.luot.append(a) or mo(*a)
+    return g
+
+
+def test_loi_giao_mang_ma_viec_ma_khong_doi_loi_bac_si(tmp_path):
+    g = _giao_co_phieu(tmp_path, _dat)
+    ma = g.giao("a", "mau", PHIEU + " goi-kiem")
+    v = _doi(g, ma)
+    nhan = json.loads(v["ket"]["van_ban"].split("\n\n")[0])[0]
+    assert v["loi"] == PHIEU + " goi-kiem" and nhan.startswith(v["loi"]) and ma in nhan and "--study mau" in nhan and "day_du" in nhan
+    assert v["ket"]["tham_dinh"] == {"dat": True, "doc": ["Kết luận: xong"], "thieu": []} and len(g.luot) == 1
+    assert "lời thường" in nhan and "mã trạng thái của máy" in nhan, "câu trả lời viết cho bác sĩ đọc"
+    assert "--study" not in G.loi_tham_dinh("ab", "", False) and "gon" in G.loi_tham_dinh("ab", "", False)
+
+
+def test_ma_viec_khong_giong_so_dinh_danh(tmp_path, monkeypatch):
+    """Phiếu thẩm định mang mã việc; mã có dãy số dài thì bộ lọc định danh của repo y khoa chặn phiếu."""
+    cap = ["0123" + "45678901", "a123" + "45678bcd", "0912" + "345678ab", "a1b2c3d4e5f6", "ffffffffffff"]
+    monkeypatch.setattr(G.secrets, "token_hex", lambda n: cap.pop(0))
+    ma = _giao_co_phieu(tmp_path, _dat).giao("a", "mau", PHIEU)
+    assert ma == "a1b2c3d4e5f6" and cap == ["ffffffffffff"]
+
+
+def test_ban_do_khac_co_luat_tham_dinh_rieng_thi_khong_bi_chen_loi_dan(tmp_path):
+    """Bản đồ hệ chứng cứ dùng chung lớp này, có sổ bảy bước riêng: chèn lời dặn của hệ nghiên cứu là giao sai việc cho agent."""
+    g = _giao_co_do(tmp_path, [])
+    v = _doi(g, g.giao("dieu-phoi-chung-cu", "", "Xem cảnh báo thuốc tuần này"))
+    assert json.loads(v["ket"]["van_ban"])[0] == "Xem cảnh báo thuốc tuần này" and "tham_dinh" not in v["ket"]
+    sp = importlib.util.spec_from_file_location("_t_ban_do_chung_cu_dung_chung", Path(__file__).resolve().parent / "ban_do_3d_chung_cu.py")
+    chung_cu = importlib.util.module_from_spec(sp)
+    sp.loader.exec_module(chung_cu)
+    may = chung_cu.tao_may_chu(tmp_path)  # máy chủ thật của bản đồ chứng cứ, chưa phục vụ ai
+    try:
+        assert may.giao.phieu is None and "tham_dinh_bay_buoc.py" in chung_cu.GV.LOI_NEN
+    finally:
+        may.server_close()
+
+
+@pytest.mark.parametrize("loi", [PHIEU, "Vì sao G1 dừng?", HOI], ids=["viec-lon", "cau-hoi", "agent-dang-hoi"])
+def test_chua_tham_dinh_thi_tra_ve_dung_mot_lan_roi_bao_bac_si(tmp_path, loi):
+    g = _giao_co_phieu(tmp_path, THIEU)
+    v = _doi(g, g.giao("a", "mau", loi))
+    assert len(g.luot) == 2 and not v["ket"]["hong"]
+    assert v["ket"]["tham_dinh"] == {"dat": False, "doc": [], "thieu": THIEU["thieu"]}
+    assert sum("trả về làm tiếp" in s.get("chu", "") for s in v["su_kien"]) == 1
+    assert "bước 4: chưa nêu" in v["ket"]["van_ban"], "agent phải được nghe đúng chỗ còn thiếu"
+
+
+def test_bo_sung_phieu_xong_thi_dat(tmp_path):
+    g = _giao_co_phieu(tmp_path, {**THIEU, "thieu": ["goi-kiem"]}, _dat)
+    v = _doi(g, g.giao("a", "mau", PHIEU))
+    assert len(g.luot) == 2 and v["ket"]["tham_dinh"]["dat"] and v["ket"]["tham_dinh"]["doc"]
+
+
+@pytest.mark.parametrize("phieu,loi,cau", [
+    (lambda: _dat(phut=30), PHIEU + " goi-kiem", "từ trước lượt làm vừa rồi"),
+    (lambda: _dat("gon", ai=None), PHIEU, "cần phiếu mức day_du"),
+    (_dat, PHIEU, "chưa được gọi lần nào"),
+    (_dat, "Có nên hoãn không?", "chưa được gọi lần nào"),
+    (lambda: _dat(ai="phan-bien-doc-lap"), PHIEU + " goi-kiem", "phan-bien-doc-lap đã kiểm"),
+], ids=["phieu-cu", "viec-lon-muc-gon", "khong-goi-nguoi-kiem", "cau-hoi-khai-khong", "khai-nham-nguoi-kiem"])
+def test_phieu_khai_khong_dung_viec_that_thi_khong_tinh(tmp_path, phieu, loi, cau):
+    g = _giao_co_phieu(tmp_path, phieu)
+    td = _doi(g, g.giao("a", "mau", loi))["ket"]["tham_dinh"]
+    assert not td["dat"] and td["doc"] == [] and cau in " ".join(td["thieu"]) and len(td["thieu"]) == 1
+
+
+def test_cau_hoi_nho_dung_phieu_gon(tmp_path):
+    g = _giao_co_phieu(tmp_path, lambda: _dat("gon", ai=None))
+    assert _doi(g, g.giao("a", "", "Vì sao G1 dừng?"))["ket"]["tham_dinh"]["dat"] and len(g.luot) == 1
+
+
+def test_viec_lon_da_xong_ma_hoi_them_thi_phieu_gon_la_du(tmp_path):
+    g = _giao_co_phieu(tmp_path, _dat, lambda: _dat("gon", ai=None))
+    ma = g.giao("a", "mau", PHIEU + " goi-kiem")
+    assert _doi(g, ma)["ket"]["tham_dinh"]["dat"]
+    v = _doi(g, g.giao("a", "mau", "Giải thích thêm giúp tôi", ma))
+    assert v["ket"]["tham_dinh"] == {"dat": True, "doc": ["Kết luận: xong"], "thieu": []} and len(g.luot) == 2
+
+
+@pytest.mark.parametrize("phieu", [None, {}, {"dat": True}, lambda: 1 / 0])
+def test_khong_doc_duoc_phieu_thi_noi_khong_doc_duoc(tmp_path, phieu):
+    g = _giao_co_phieu(tmp_path, phieu)
+    v = _doi(g, g.giao("a", "mau", PHIEU))
+    assert not v["ket"]["tham_dinh"]["dat"] and "chưa đọc được phiếu" in v["ket"]["tham_dinh"]["thieu"][0] and len(g.luot) == 1
+
+
+def test_con_viec_thi_lam_het_viec_truoc_roi_moi_doi_phieu(tmp_path):
+    g = _giao_co_phieu(tmp_path, THIEU, con=(["a", "b"], ["b"], []))
+    v = _doi(g, g.giao("a", "mau", PHIEU), 40)
+    chu = [s["chu"] for s in v["su_kien"] if "máy" in s.get("chu", "") and s["loai"] == "noi"]
+    assert ["máy tự giao tiếp" in c for c in chu if "tự giao tiếp" in c or "trả về" in c] == [True, True, False] and len(g.luot) == 4
+    assert "không còn việc" in v["ket"]["da_do_lai"] and not v["ket"]["tham_dinh"]["dat"]
+
+
+def test_hong_thi_khong_noi_gi_ve_tham_dinh(tmp_path):
+    g = _giao_co_phieu(tmp_path, THIEU)
+    assert "tham_dinh" not in _doi(g, g.giao("a", "mau", "GIA-HONG"))["ket"] and len(g.luot) == 1
 
 
 # ── Canh hồ sơ ──
