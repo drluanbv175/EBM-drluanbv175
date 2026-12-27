@@ -17,7 +17,9 @@ Chạy:
   python3 tools/ban_do_3d_nghien_cuu.py --mo       # mở bản đồ có nút «Chạy ngay» (hoặc bấm đúp «Ban Do 3D Nghien Cuu»)
 
 GIAO VIỆC TỪ BẢN ĐỒ (bác sĩ 27/12/2026: «Từ bản đồ có thể giao nhiệm vụ hay thực hiện tác vụ một cách trực tiếp»):
-  - Giao agent: trang mở phiên mới trong ứng dụng Claude (`claude://code/new`), điền sẵn lời giao; bác sĩ đọc rồi gửi.
+  - Giao ngay: agent chạy thật ở nền trên máy này, cảnh 3D đi theo từng bước thật (`ban_do_3d_giao_viec.py`).
+  - Hoặc mở phiên riêng trong ứng dụng Claude (`claude://code/new`) đã điền sẵn lời giao.
+  - Khi bản đồ đang mở (--mo), hồ sơ đề tài đổi thì máy tự đo lại và trang tự cập nhật.
   - Chạy ngay: chỉ các phép đo CHỈ ĐỌC ở `VIEC_CHAY_NGAY`, qua máy chủ nghe trên 127.0.0.1, có mã phiên. Trình duyệt
     gửi MÃ VIỆC, không gửi được câu lệnh. Không có việc nào ký, khoá, duyệt hay sửa hồ sơ.
 Ra: BAN-DO-3D-NGHIEN-CUU.html và state/ban-do-3d-nghien-cuu.json ở gốc cây chính. Cả hai mang trạng thái đề tài thật
@@ -30,6 +32,7 @@ import json
 import os
 import re
 import secrets
+import signal
 import subprocess
 import sys
 import threading
@@ -39,6 +42,10 @@ from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, Dict, List, Optional
+
+if str(Path(__file__).resolve().parent) not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+import ban_do_3d_giao_viec as GV  # noqa: E402 — chạy agent thật + canh hồ sơ đổi
 
 GOC_REPO = Path(__file__).resolve().parents[1]
 MAU = Path(__file__).resolve().with_name("ban_do_3d_nghien_cuu.mau.html")
@@ -309,9 +316,11 @@ def doc_so_do(goc: Path) -> Dict[str, Any]:
 _KHOA_SO_DO = threading.Lock()
 
 
-def do_va_luu(goc: Path, study: str, so_luong: int) -> Dict[str, Any]:
+def do_va_luu(goc: Path, study: str, so_luong: int, dau: Optional[str] = None) -> Dict[str, Any]:
     """Đo một đề tài rồi lưu; đọc lại sổ ngay trước khi ghi để hai lượt đo hai đề tài không đè nhau."""
-    kq = do_song(goc / "medical-ebm-automation", study, so_luong)
+    yk = goc / "medical-ebm-automation"
+    dau = dau or GV.dau_ho_so(yk / "exports" / study)  # lấy TRƯỚC khi đo: sửa giữa chừng thì lần sau vẫn thấy lệch
+    kq = {**do_song(yk, study, so_luong), "dau": dau}
     with _KHOA_SO_DO:
         so = doc_so_do(goc)
         so[study] = kq
@@ -339,10 +348,17 @@ def tao_may_chu(goc: Path, cong_mang: int = 0, so_luong: int = 4) -> ThreadingHT
     """Máy chủ chỉ nghe 127.0.0.1. Mọi yêu cầu chạy việc phải mang mã phiên nằm trong trang do chính nó phát."""
     yk = goc / "medical-ebm-automation"
     cau_truc = doc_cau_truc(yk)
-    agent_co = {a["id"] for a in cau_truc["agent"]} | {c["dieu_phoi"] for c in cau_truc["cong"]} | {DIEU_PHOI_TONG}
+    agent_co = {a["id"] for a in cau_truc["agent"]} | set(VAI_CHUNG) | {c["dieu_phoi"] for c in cau_truc["cong"]} | {DIEU_PHOI_TONG}
     ma_phien = secrets.token_urlsafe(24)
     viec: Dict[str, Dict[str, Any]] = {}
     khoa = threading.Lock()
+    giao = GV.GiaoViec(goc)
+
+    def _do_lai(study: str, dau: str) -> None:
+        do_va_luu(goc, study, so_luong, dau)
+        _ghi(goc / TEN_TRANG, dung_trang(dung_du_lieu(goc, cau_truc)))  # trang mở ngoại tuyến cũng theo kịp
+
+    canh = GV.CanhHoSo(lambda: [d["study"] for d in de_tai_that(yk)], lambda s: yk / "exports" / s, lambda: doc_so_do(goc), _do_lai)
 
     def _chay(ma: str, yc: Dict[str, Any], doi_so: List[str]) -> None:
         try:
@@ -391,6 +407,12 @@ def tao_may_chu(goc: Path, cong_mang: int = 0, so_luong: int = 4) -> ThreadingHT
                 with khoa:
                     v = dict(viec.get(m.group(1)) or {})
                 return self._tra(200, v) if v else self._tra(404, {"loi": "Không có việc này."})
+            m = re.fullmatch(r"/giao/([0-9a-f]{12})(?:\?tu=(\d{1,9}))?", self.path)
+            if m and self._co_ma():
+                v = giao.xem(m.group(1), int(m.group(2) or 0))
+                return self._tra(200, v) if v else self._tra(404, {"loi": "Không có việc này."})
+            if self.path == "/trang-thai" and self._co_ma():
+                return self._tra(200, {"do": doc_so_do(goc), "dang_do": canh.dang_do, "dang_giao": giao.dang_chay()})
             return self._tra(404, {"loi": "Không có trang này."})
 
         def do_POST(self) -> None:
@@ -398,10 +420,18 @@ def tao_may_chu(goc: Path, cong_mang: int = 0, so_luong: int = 4) -> ThreadingHT
                 return self._tra(403, {"loi": "Trang đã cũ hoặc không phải của máy chủ này. Mở lại bản đồ."})
             try:
                 dai = int(self.headers.get("Content-Length") or 0)
-                if self.path != "/viec" or not 0 < dai < 4000:
+                m = re.fullmatch(r"/giao/([0-9a-f]{12})/dung", self.path)
+                if m:
+                    return self._tra(200, {"da_dung": giao.dung(m.group(1))})
+                if self.path not in ("/viec", "/giao") or not 0 < dai < 40000:
                     raise ValueError("Yêu cầu không hợp lệ.")
                 yc = json.loads(self.rfile.read(dai).decode("utf-8"))
-                doi_so = lenh_cua_viec(yc, {d["study"] for d in de_tai_that(yk)}, agent_co)
+                study_co = {d["study"] for d in de_tai_that(yk)}
+                if self.path == "/giao":
+                    if not isinstance(yc, dict) or (yc.get("tiep") is None and yc.get("agent") not in agent_co) or yc.get("study") not in study_co | {""}:
+                        raise ValueError("Agent hoặc đề tài này không có trong hệ.")
+                    return self._tra(202, {"id": giao.giao(yc.get("agent"), yc["study"], yc.get("loi"), yc.get("tiep"))})
+                doi_so = lenh_cua_viec(yc, study_co, agent_co)
             except ValueError as e:
                 return self._tra(400, {"loi": str(e) if not isinstance(e, (json.JSONDecodeError, UnicodeDecodeError))
                                        else "Yêu cầu không đọc được."})
@@ -417,7 +447,9 @@ def tao_may_chu(goc: Path, cong_mang: int = 0, so_luong: int = 4) -> ThreadingHT
                 threading.Thread(target=_chay, args=(ma, yc, doi_so), daemon=True).start()
             return self._tra(202, {"id": ma})
 
-    return ThreadingHTTPServer(("127.0.0.1", cong_mang), XuLy)
+    may = ThreadingHTTPServer(("127.0.0.1", cong_mang), XuLy)
+    may.giao, may.canh = giao, canh
+    return may
 
 
 def main(argv: Optional[List[str]] = None) -> int:
@@ -456,11 +488,21 @@ def main(argv: Optional[List[str]] = None) -> int:
         print(f"Bản đồ đang mở ở {dia_chi} — đóng cửa sổ này (hoặc Ctrl+C) để tắt.", flush=True)
         if not a.khong_trinh_duyet:
             webbrowser.open(dia_chi)
+        dung = threading.Event()
+        threading.Thread(target=may.canh.chay, args=(dung,), daemon=True).start()
+
+        def _tat(*_a: Any) -> None:  # đóng cửa sổ Terminal gửi SIGHUP: phải dừng agent đang chạy trước khi thoát
+            raise KeyboardInterrupt
+        for ten in ("SIGTERM", "SIGHUP"):
+            if hasattr(signal, ten):
+                signal.signal(getattr(signal, ten), _tat)
         try:
             may.serve_forever()
         except KeyboardInterrupt:
             pass
         finally:
+            dung.set()
+            may.giao.dung_het()
             may.server_close()
     return 0
 

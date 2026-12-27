@@ -1,5 +1,5 @@
 @echo off
-rem Bam dup: mo ban do 3D he nghien cuu. Chi do va doc, khong ky cong. Dong cua so nay la tat.
+rem Bam dup: mo ban do 3D he nghien cuu. Tu do lai, giao viec duoc; khong ky cong. Dong cua so nay la tat.
 chcp 65001 >nul
 cd /d "%~dp0"
 set "PY=%USERPROFILE%\.ebm-venv\Scripts\python.exe"

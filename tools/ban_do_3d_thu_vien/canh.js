@@ -127,10 +127,20 @@ if(v&&st!=='da_khoa'){ke(dung&&st==='cho_nguoi'?`Đề tài đang dừng thật 
 ke('Điều phối cổng báo cáo, chuyển sang cổng kế tiếp');dp.noi='báo cáo';theo=dp;yield*toi(dp,tong);yield*trao(dp,tong,.8);dp.xong=true;yield*ve(dp);return true}
 function*chayChuoi(ds){for(const c of ds){DS.forEach(p=>{p.xong=false});const ok=yield*chayCong(c);if(!ok&&S())break}theo=null}
 
+/* ── Việc THẬT đang chạy: cảnh đi theo từng sự kiện máy chủ gửi về, thay cho mô phỏng ── */
+const hangSK=[];let songAi=null,songXong=false;
+const nhanLam=(id,chu)=>{const p=NG[id];if(!p)return;p.viecThat=chu;if(!p.di)p.noi=chu;p.go=p.ngoi>.5?1:0;lien.add(id)};
+function*chaySong(chinh){const A=NG[chinh],T0=NG[CT.dieu_phoi_tong];lien=new Set([chinh]);if(A!==T0){T0.noi='giao việc của bác sĩ';theo=T0;yield*toi(T0,A);yield*trao(T0,A);yield*ve(T0)}theo=A;nhanLam(chinh,A.viecThat||'đang đọc lời giao');
+for(;;){const e=hangSK.shift();if(!e){if(songXong)break;yield;continue}const a=NG[e.ai]||A,b=NG[e.den];
+if(e.loai==='giao'){if(!b||a===b){nhanLam(a.id,'nhờ trợ lý: '+(e.chu||'việc phụ'));continue}a.go=0;a.noi='giao việc → '+tenA(e.den);b.xong=false;theo=a;yield*toi(a,b);yield*trao(a,b);nhanLam(b.id,b.viecThat||e.chu||'nhận việc');yield*ve(a);if(a.viecThat)nhanLam(a.id,'đợi '+tenA(e.den));theo=b}
+else if(e.loai==='xong'&&b&&a!==b){a.go=0;a.viecThat='';a.hs.visible=true;a.noi='trả kết quả → '+tenA(e.den);theo=a;yield*toi(a,b);yield*trao(a,b,.6);a.hs.visible=false;a.xong=true;yield*ve(a);nhanLam(b.id,'đọc kết quả');theo=b}}
+DS.forEach(p=>{p.go=0;p.viecThat='';if(p!==A&&!p.di)p.noi=''});yield*ve(A);A.noi='';A.xong=true;theo=null}
+function batDauSong(chinh){datLai();DS.forEach(p=>p.viecThat='');hangSK.length=0;songAi=chinh;songXong=false;loiKe=tenA(chinh)+' đang làm việc bác sĩ giao';veKe();phim=chaySong(chinh);tamDung=false;theoDoi=true;veNut()}
+function suKienSong(e){if(e.loai==='lam'){nhanLam(NG[e.ai]?e.ai:songAi,e.chu)}else if(e.loai!=='noi')hangSK.push(e)}
 let phim=null,congChay=null,lien=new Set(),loiKe='',theo=null,nhanh=1,tamDung=false,theoDoi=true,that={};
-const veKe=()=>{$('ke').textContent=loiKe||'Bấm một cổng để xem việc được giao thế nào'};
+const veKe=()=>{const k=$('ke');k.classList.toggle('that',!!songAi);k.textContent=(songAi?'Việc thật. ':'Mô phỏng. ')+(loiKe||'Bấm một cổng để xem việc được giao thế nào')};
 function datLai(){phim=null;congChay=null;lien=new Set();theo=null;loiKe='';DS.forEach(p=>{p.treo=0;p.noiChuyen=0;p.di=0;veCho(p)});veKe()}
-function batDau(id){datLai();const i=CT.cong.findIndex(c=>c.id===id);phim=chayChuoi(i<0?CT.cong:[CT.cong[i]]);tamDung=false;veNut()}
+function batDau(id){if(songAi)return;datLai();const i=CT.cong.findIndex(c=>c.id===id);phim=chayChuoi(i<0?CT.cong:[CT.cong[i]]);tamDung=false;veNut()}
 
 /* ── Nhãn ── */
 const nh={};for(const p of DS){const e=document.createElement('button');e.className='n';e.tabIndex=-1;e.dataset.di=p.id;e.innerHTML=`<i style="background:${PB[p.ph][0]}"></i><span><b></b><small></small></span>`;e.querySelector('b').textContent=M[p.id].ten;nhanEl.append(e);nh[p.id]={e,b:e.querySelector('b'),s:e.querySelector('small'),k:'',w:0,h:0}}

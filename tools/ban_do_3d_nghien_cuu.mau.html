@@ -24,6 +24,10 @@ select{width:min(380px,100%)}#tim{width:180px}button{cursor:pointer}button:hover
 .n.lam{background:var(--ink);color:#fff;border-radius:9px;padding:5px 12px}.n.lam::after{border-top-color:var(--ink)}.n.lam small{display:block}
 .n.treo{background:#e0a030;color:#231700}.n.treo::after{border-top-color:#e0a030}.n.xong b::after{content:" ✓";color:#1d8a5c}.n.chon{outline:3px solid #2f73c4}
 #tren{position:absolute;left:14px;right:14px;top:12px;pointer-events:none;display:flex}#ke{background:rgba(255,255,255,.92);border-radius:14px;padding:7px 14px;font-weight:600;max-width:640px}
+#ke.that{background:#1d7a55;color:#fff}
+#song{border-radius:14px;background:#e6f4ec;padding:14px;margin-bottom:18px}#song.hong{background:#fbeae6}#song h3{margin-top:0}#song ul{margin:8px 0;padding-left:18px;font-size:14px}#song textarea{min-height:80px;margin-top:10px}
+.kqv{white-space:pre-wrap;overflow-wrap:anywhere;max-height:420px;overflow:auto;background:#fff;border-radius:10px;padding:10px 12px;font-size:15px}
+#tt-do{font-size:14px;color:var(--mo);display:flex;align-items:center;gap:7px}#tt-do i{width:9px;height:9px;border-radius:50%;background:var(--chua_toi_luot)}#tt-do.on i{background:#2f8a63}#tt-do.do i{background:#2f73c4}#tt-do.mat i{background:#c8412c}
 #dieu{position:absolute;left:14px;right:14px;bottom:12px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}#dieu>*{pointer-events:auto}
 aside{overflow:auto;background:var(--bg);border-radius:18px;padding:18px 18px 36px}
 .o{flex:none;width:13px;height:13px;border-radius:3px;border:1px solid var(--vien);display:inline-block}
@@ -44,11 +48,12 @@ textarea{font:inherit;font-size:15px;width:100%;min-height:150px;color:inherit;b
 <body>
 <header>
 <h1>Văn phòng nghiên cứu y khoa</h1>
+<span id="tt-do" role="status"><i></i><span></span></span>
 <select id="de-tai" aria-label="Đề tài đang xem"></select>
 <input id="tim" type="search" list="ds" placeholder="Tìm cổng, agent" aria-label="Tìm cổng hoặc agent"><datalist id="ds"></datalist>
 </header>
 <div id="san"><div id="nhan" aria-hidden="true"></div><div id="tren"><div id="ke" role="status"></div></div><div id="dieu"></div></div>
-<aside id="bang" aria-live="polite"></aside>
+<aside id="ben"><section id="song" hidden aria-live="polite"></section><div id="bang"></div></aside>
 <script>/*THU_VIEN_3D*/</script>
 <script>
 {
@@ -90,25 +95,26 @@ const LUAT='Giới hạn: không ký cổng, không bật cờ xác nhận, khô
 const ke=(ds,ai)=>ds.slice(0,8).map(v=>`- ${v.id}: ${String(v.label||'').slice(0,150)}${ai&&v.agent?` (${v.agent})`:''}`).join('\n')+(ds.length>8?`\n- và ${ds.length-8} mục nữa trong bảng chấm`:'');
 function loiGiao(n){const m=maDT(),dau=m?`Đề tài: ${m}.\n`:'',c=n?.c,v=c&&sc(c.id),kho=v&&['cho_cong_truoc','chua_toi_luot','da_khoa'].includes(v.trang_thai),mo=S()?.khau_dang_mo;
 const chamCau=g=>`Trước khi làm, chấm sống lại: python3 tools/hoi_dong_cong.py trach-nhiem --study ${m} --gate ${g} (trong medical-ebm-automation).\n`;
-if(c){if(!m)return`Dùng agent ${c.dieu_phoi} trả lời câu hỏi của tôi về cổng ${c.id} (${c.ten}): `;
-let y=`Dùng agent ${c.dieu_phoi}, dưới điều phối tổng ${CT.dieu_phoi_tong}, cho cổng ${c.id} (${c.ten}).\n${dau}${chamCau(c.id)}`;
+if(c){if(!m)return`Vai: ${c.dieu_phoi}. Trả lời câu hỏi của tôi về cổng ${c.id} (${c.ten}): `;
+let y=`Vai: ${c.dieu_phoi}, dưới điều phối tổng ${CT.dieu_phoi_tong}, cho cổng ${c.id} (${c.ten}).\n${dau}${chamCau(c.id)}`;
 if(v?.trang_thai==='da_khoa')y+=`Cổng này đang khoá. Chỉ rà và báo cáo, không sửa.`;
 else if(kho)y+=`Cổng này chưa tới lượt${mo?`, khâu đang mở là ${mo}`:''}. Chỉ rà trước hồ sơ và liệt kê thứ cần chuẩn bị, chưa sửa hồ sơ của cổng.`;
 else{if(v?.agent_con_viec.length)y+=`Làm cho tới khi đạt các tiêu chí sau:\n${ke(v.agent_con_viec,1)}\n`;if(v?.cho_nguoi.length)y+=`Chuẩn bị gói ký đầy đủ để người có thẩm quyền quyết, kèm khuyến nghị và lệnh ký:\n${ke(v.cho_nguoi)}`}
 return y+'\n'+LUAT}
 if(n?.a){const no=[];for(const[g,k]of Object.entries(S()?.cong||{}))if(k.trang_thai==='agent_con_viec')for(const x of k.agent_con_viec)if(x.agent===n.id)no.push({...x,id:g+' '+x.id});
-return`Dùng agent ${n.id} (${n.ten}).\n${dau}${no.length?`Làm các việc còn nợ ở cổng đang mở:\n${ke(no)}`:'Việc tôi muốn giao: '}\n${LUAT}`}
-if(n&&n.loai!=='tong')return`Dùng agent ${n.loai==='nguoi'?CT.dieu_phoi_tong:n.id}.\n${dau}${n.loai==='nguoi'?`Gom mọi mục đang chờ ${n.ten} quyết ngay lúc này thành một gói ký: câu hỏi, căn cứ, lựa chọn, khuyến nghị, hệ quả, lệnh ký. Tôi tự ký.`:'Việc tôi muốn giao: '}\n${LUAT}`;
-return`Dùng agent ${CT.dieu_phoi_tong}.\n${dau}${m?`Đo lại chuỗi khoá G0–G10, chọn đúng khâu đang mở${mo?` (lần đo gần nhất: ${mo})`:''}, giao việc cho điều phối cổng đó và làm tới khi chỉ còn phần của người có thẩm quyền.`:'Việc tôi muốn giao: '}\n${LUAT}`}
-const nhap={},khoaNhap=()=>maDT()+'|'+(chon||''),lienKet=q=>'claude://code/new?folder='+encodeURIComponent(D.thu_muc)+'&q='+encodeURIComponent(q);
+return`Vai: ${n.id} (${n.ten}).\n${dau}${no.length?`Làm các việc còn nợ ở cổng đang mở:\n${ke(no)}`:'Việc tôi muốn giao: '}\n${LUAT}`}
+if(n&&n.loai!=='tong')return`Vai: ${n.loai==='nguoi'?CT.dieu_phoi_tong:n.id}.\n${dau}${n.loai==='nguoi'?`Gom mọi mục đang chờ ${n.ten} quyết ngay lúc này thành một gói ký: câu hỏi, căn cứ, lựa chọn, khuyến nghị, hệ quả, lệnh ký. Tôi tự ký.`:'Việc tôi muốn giao: '}\n${LUAT}`;
+return`Vai: ${CT.dieu_phoi_tong}.\n${dau}${m?`Đo lại chuỗi khoá G0–G10, chọn đúng khâu đang mở${mo?` (lần đo gần nhất: ${mo})`:''}, giao việc cho điều phối cổng đó và làm tới khi chỉ còn phần của người có thẩm quyền.`:'Việc tôi muốn giao: '}\n${LUAT}`}
+const aiNhan=n=>n?.loai==='cong'?n.c.dieu_phoi:!n||n.loai==='nguoi'?CT.dieu_phoi_tong:n.id;
+const nhap={},khoaNhap=()=>maDT()+'|'+(chon||''),lienKet=q=>'claude://code/new?folder='+encodeURIComponent(D.thu_muc)+'&q='+encodeURIComponent('Dùng đúng agent nêu ở dòng đầu.\n'+q);
 function oGiao(n){const q=nhap[khoaNhap()]??loiGiao(n);let v=[];if(n?.c&&maDT())v=['cham_cong','nhat_quan','uoc_tinh'];else if(n?.a||n?.loai==='tong'&&!maDT())v=['agent'];else if(maDT()&&n?.loai!=='chung')v=['do','con_gi','nhat_quan'];
-return`<section class="giao"><h3>Giao việc</h3><p class="nho">Sửa lời giao nếu cần. Nút dưới mở phiên Claude mới đã điền sẵn; việc chỉ bắt đầu khi bác sĩ bấm gửi ở đó.</p><textarea id="loi" maxlength="4500" aria-label="Lời giao việc">${X(q)}</textarea><div class="hang"><a class="chinh" id="gui" href="${X(lienKet(q))}">Mở phiên để giao</a><button data-chep-loi="1">Chép lời giao</button></div>${v.length?`<h3 style="margin-top:18px">${D.may?'Chạy ngay':'Lệnh kiểm tra'}</h3><p class="nho mo">${D.may?'Chỉ đo và đọc, không sửa hồ sơ, không tốn agent.':'Để bấm chạy ngay tại đây, mở bản đồ bằng nút «Ban Do 3D Nghien Cuu» trong thư mục Claude AI. Ở trang này nút chép lệnh.'}</p><div class="hang">${v.map(k=>`<button data-viec="${k}">${VIEC[k][0]}</button>`).join('')}</div><div id="kq"></div>`:''}</section>`}
+return`<section class="giao"><h3>Giao việc</h3><p class="nho">${D.may?'Bấm «Giao ngay» là agent làm luôn trên máy này và được sửa hồ sơ. Lệnh ký, xác nhận cổng, đọc khoá đã bị chặn.':'Để giao ngay tại đây, mở bản đồ bằng nút «Ban Do 3D Nghien Cuu». Ở trang này, nút dưới mở phiên Claude đã điền sẵn lời giao.'}</p><textarea id="loi" maxlength="4500" aria-label="Lời giao việc">${X(q)}</textarea><div class="hang">${D.may?`<button class="chinh" data-giao="${X(aiNhan(n))}">Giao ngay cho ${X(tenA(aiNhan(n)))}</button><a class="nut" id="gui" style="align-self:center" href="${X(lienKet(q))}">Mở phiên riêng</a>`:`<a class="chinh" id="gui" href="${X(lienKet(q))}">Mở phiên để giao</a>`}<button data-chep-loi="1">Chép lời giao</button></div><p id="loi-giao" class="nho" role="alert"></p>${v.length?`<h3 style="margin-top:18px">${D.may?'Chạy ngay':'Lệnh kiểm tra'}</h3><p class="nho mo">${D.may?'Chỉ đo và đọc, không sửa hồ sơ, không tốn agent.':'Để bấm chạy ngay tại đây, mở bản đồ bằng nút «Ban Do 3D Nghien Cuu» trong thư mục Claude AI. Ở trang này nút chép lệnh.'}</p><div class="hang">${v.map(k=>`<button data-viec="${k}">${VIEC[k][0]}</button>`).join('')}</div><div id="kq"></div>`:''}</section>`}
 async function chayViec(k,b){const n=M[chon],y={viec:k};if(k==='agent')y.agent=n.loai==='tong'?CT.dieu_phoi_tong:n.id;else{y.study=maDT();if(n?.c)y.gate=n.c.id}
 const l=VIEC[k][1].replace('{s}',y.study).replace('{g}',y.gate).replace('{a}',y.agent),o=$('kq'),noi=(t,c)=>{o.innerHTML=`<p class="nho" style="margin:10px 0 0"><strong>${X(t)}</strong></p>${c?`<div class="kq">${X(c)}</div>`:''}`};
 if(!D.may){o.innerHTML=lenh(l);return}
 b.disabled=true;const ai=y.agent||n?.c?.dieu_phoi||CT.dieu_phoi_tong;that={...that,[ai]:'đang chạy: '+VIEC[k][0].toLowerCase()};const t0=Date.now(),H={'X-Ma-Phien':D.may.ma,'Content-Type':'application/json'};try{const r=await fetch('/viec',{method:'POST',headers:H,body:JSON.stringify(y)}),j=await r.json();if(!r.ok)throw Error(j.loi);
 for(;;){if(o.isConnected)noi(`Đang chạy: ${VIEC[k][0].toLowerCase()}, ${Math.round((Date.now()-t0)/1000)} giây${k==='do'?' (thường mất vài phút)':''}`);await new Promise(x=>setTimeout(x,1500));const p=await fetch('/viec/'+j.id,{headers:H}),v=await p.json();if(!p.ok)throw Error(v.loi);
-if(v.xong){if(k==='do'&&v.ma===0){sessionStorage.setItem('mo',JSON.stringify([y.study,chon]));location.reload();return}
+if(v.xong){if(k==='do')await capNhat();
 if(o.isConnected)noi(v.ma===-1?'Không chạy được':v.ma===0?'Đã chạy xong':'Đã chạy xong, còn việc phải làm',v.van_ban);break}}}
 catch(e){if(o.isConnected)noi(e instanceof TypeError?'Máy chủ bản đồ đã tắt. Mở lại bằng nút «Ban Do 3D Nghien Cuu».':e.message)}b.disabled=false;delete that[ai];if(NG[ai])NG[ai].go=0}
 function tuoi(){const s=S();if(dt<0)return'<p class="mo nho">Đang xem cấu trúc của hệ, không gắn đề tài nào.</p>';const l='python3 tools/ban_do_3d_nghien_cuu.py --do --study '+D.de_tai[dt].study;if(!s)return`<div class="can"><p><strong>Đề tài này chưa được đo.</strong> Mọi cổng để trống, không có nghĩa là đạt.</p>${lenh(l)}</div>`;
@@ -139,25 +145,43 @@ if(a.length)h+=`<h3>Quyết được ngay (${a.length})</h3>`+a.map(x=>x[1]).joi
 else if(n.loai==='chung')h+=`<p class="mo"><code>${X(n.id)}</code></p><p>${X(n.v.mo_ta)} Dùng chung cho mọi cổng.</p><!--giao-->`;
 else if(n.loai==='tong')h+=`<p class="mo"><code>${X(n.id)}</code></p><p>Giữ toàn bộ chuỗi G0 đến G10: chọn cổng làm tiếp, giao việc cho điều phối cổng, gom kết luận rồi bàn giao bác sĩ. Không ký, không mở cổng.</p>`+bangTong().replace('<h2>','<h3>').replace('</h2>','</h3>');
 else{h+=`<p class="mo"><code>${X(n.id)}</code></p><p>Chịu trách nhiệm kết quả của ${nut(n.c.id,n.c.id+' '+n.c.ten)}: giao ${n.c.nhiem_vu.length} nhiệm vụ, tổ chức chấm chéo, bàn giao cho ${nut(CT.dieu_phoi_tong,'Điều phối tổng')}. Không ký thay người.</p>`;const c=sc(n.c.id);if(c)h+=`<p class="tt">${mauO(c.trang_thai)}${TT[c.trang_thai]}</p>`+(['chua_toi_luot','da_khoa'].includes(c.trang_thai)?'':dsViec(c));h+='<!--giao-->'}return h}
-const veBang=()=>{const n=M[chon];$('bang').innerHTML=(!n?bangTong():n.loai==='cong'?bangCong(n.c):n.loai==='agent'?bangAgent(n.a):bangKhac(n)).replace('<!--giao-->',()=>oGiao(n))+'<p class="mo nho" style="margin-top:24px">Người đi lại trong cảnh là mô phỏng theo bảng phân công thật, không phải agent đang chạy. Màu cửa và số tiêu chí là số đo thật. Trang này không ký và không mở cổng. Cần bác sĩ kiểm chứng.</p>';$('bang').scrollTop=0};
+let giuCho=false;
+const veBang=()=>{const n=M[chon];$('bang').innerHTML=(!n?bangTong():n.loai==='cong'?bangCong(n.c):n.loai==='agent'?bangAgent(n.a):bangKhac(n)).replace('<!--giao-->',()=>oGiao(n))+'<p class="mo nho" style="margin-top:24px">Dòng trên cảnh ghi «Mô phỏng» thì người đi lại chỉ là mô phỏng theo bảng phân công thật; ghi «Việc thật» thì đó là agent đang chạy. Màu cửa và số tiêu chí là số đo thật. Trang này không ký và không mở cổng. Cần bác sĩ kiểm chứng.</p>';if(!giuCho)$('ben').scrollTop=0;giuCho=false};
 veBang();
 /*CANH_3D*/
 
+/* ── Việc thật và tự cập nhật (chỉ khi mở bằng máy chủ bản đồ) ── */
+const goi=async(d,than)=>{const r=await fetch(d,{method:than===undefined?'GET':'POST',headers:{'X-Ma-Phien':D.may.ma,'Content-Type':'application/json'},body:than===undefined?undefined:JSON.stringify(than)}),j=await r.json();if(!r.ok)throw Error(j.loi||'Máy chủ không nhận.');return j};
+const phut=g=>g<60?`${g} giây`:`${Math.floor(g/60)} phút ${g%60} giây`;
+let viecSong=null,buocSong=[];
+const chuSK=e=>e.loai==='giao'?`${tenA(e.ai)} giao việc cho ${tenA(e.den)}${e.chu?': '+e.chu:''}`:e.loai==='xong'?`${tenA(e.ai)} trả kết quả`:e.loai==='noi'?`${tenA(e.ai)}: ${e.chu.slice(0,220)}`:`${tenA(e.ai)}: ${e.chu}`;
+const dam=t=>X(t).replace(/&#42;&#42;(.+?)&#42;&#42;/g,'<b>$1</b>').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/^#+ (.+)$/gm,'<b>$1</b>').replace(/`([^`\n]+)`/g,'<code>$1</code>');
+function veSong(v){const o=$('song');o.hidden=!v;if(!v)return;const k=v.ket,cu=$('tra-loi')?.value||'';o.classList.toggle('hong',!!k?.hong);
+o.innerHTML=`<h3>${X(tenA(v.agent))}: ${k?(k.hong?'dừng, chưa xong':'đã xong'):'đang làm'}, ${phut(v.giay)}</h3>${v.study?`<p class="nho mo">${X(v.study)}</p>`:''}`+(k?`<div class="kqv">${dam(k.van_ban)}</div>${k.bi_chan.length?`<p class="nho" style="margin-top:8px"><strong>Bị chặn quyền:</strong> ${X(k.bi_chan.join('; '))}</p>`:''}<textarea id="tra-loi" aria-label="Trả lời agent" placeholder="Trả lời hoặc giao tiếp trong cùng cuộc này">${X(cu)}</textarea><div class="hang" style="margin:8px 0 0"><button class="chinh" data-tiep="1">Gửi tiếp</button><button data-dong="1">Đóng</button></div><p id="loi-tiep" class="nho" role="alert"></p>`:`<ul>${buocSong.slice(-7).map(e=>`<li>${X(chuSK(e))}</li>`).join('')||'<li>Đang khởi động, thường mất 20 tới 40 giây</li>'}</ul><button data-dung="1">Dừng việc này</button>`)}
+async function theoSong(id){if(viecSong===id)return;viecSong=id;buocSong=[];let tu=0,lan1=true;for(;viecSong===id;){let v;try{v=await goi(`/giao/${id}?tu=${tu}`)}catch(e){if(e instanceof TypeError){await new Promise(r=>setTimeout(r,3000));continue}break}
+if(viecSong!==id)break;if(lan1){batDauSong(v.agent);lan1=false}for(const e of v.su_kien){tu=e.n;buocSong.push(e);suKienSong(e)}if(v.su_kien.length&&!v.xong){const e=v.su_kien[v.su_kien.length-1];if(e.loai!=='noi'){loiKe=chuSK(e);veKe()}}
+veSong(v);if(v.xong){songXong=true;loiKe=tenA(v.agent)+(v.ket.hong?' dừng, chưa xong':' đã xong, xem kết quả ở khung bên');veKe();songAi=null;$('ben').scrollTop=0;break}await new Promise(r=>setTimeout(r,1200))}}
+async function giaoNgay(agent,loi,tiep,bao){bao.textContent='';try{const j=await goi('/giao',{agent,study:maDT(),loi,...(tiep?{tiep}:{})});viecSong=null;$('ben').scrollTop=0;theoSong(j.id)}catch(e){bao.textContent=e instanceof TypeError?'Máy chủ bản đồ đã tắt. Mở lại bằng nút «Ban Do 3D Nghien Cuu».':e.message}}
+const ttDo=(lop,chu)=>{$('tt-do').className=lop;$('tt-do').lastElementChild.textContent=chu};
+async function capNhat(){try{const t=await goi('/trang-thai');let doi=false;for(const d of D.de_tai){const m=t.do[d.study];if(m&&m.do_luc!==d.do?.do_luc){d.do=m;if(maDT()===d.study)doi=true}}
+if(doi){veBien();if(!$('ben').contains(document.activeElement)){giuCho=true;veBang()}}
+const s=S();t.dang_do?ttDo('do','Hồ sơ đổi, đang đo lại'):ttDo('on',s?`Tự cập nhật, đo lúc ${gio(s.do_luc)}`:'Tự cập nhật');if(t.dang_giao.length&&!songAi&&!t.dang_giao.includes(viecSong))theoSong(t.dang_giao[t.dang_giao.length-1])}catch(e){ttDo('mat',e instanceof TypeError?'Mất kết nối với bản đồ':'Trang đã cũ, hãy tải lại')}}
+
 /* ── Điều khiển ── */
-function veNut(){$('dieu').innerHTML=`<button data-lam="dung">${phim&&!tamDung?'Tạm dừng':'Chạy tiếp'}</button><button data-lam="lai">Chạy lại</button><button data-lam="chuoi">Cả chuỗi G0–G10</button><button data-lam="nhanh" aria-pressed="${nhanh>1}">Nhanh gấp ba</button><button data-lam="theo" aria-pressed="${theoDoi}">Theo người đang làm</button><button data-lam="canh">Toàn cảnh</button><button data-lam="tren">Nhìn từ trên</button>`}
+function veNut(){$('dieu').innerHTML=`${songAi?'':`<button data-lam="dung">${phim&&!tamDung?'Tạm dừng':'Chạy tiếp'}</button><button data-lam="lai">Chạy lại</button><button data-lam="chuoi">Cả chuỗi G0–G10</button>`}<button data-lam="nhanh" aria-pressed="${nhanh>1}">Nhanh gấp ba</button><button data-lam="theo" aria-pressed="${theoDoi}">Theo người đang làm</button><button data-lam="canh">Toàn cảnh</button><button data-lam="tren">Nhìn từ trên</button>`}
 const macDinh=()=>M[chon]?.c?.id||S()?.khau_dang_mo||null;
 function di(id,may_=true){chon=M[id]?id:null;veBang();const n=M[chon];if(n?.c){theoDoi=true;batDau(n.c.id)}else if(n&&may_){theoDoi=false;veNut();ngam(id)}else if(!n)toanCanh()}
 $('de-tai').innerHTML=D.de_tai.map((d,i)=>`<option value="${i}">${X(d.ten)}</option>`).join('')+'<option value="-1">Chỉ xem cấu trúc hệ</option>';$('de-tai').value=dt;
 $('de-tai').onchange=e=>{dt=+e.target.value;chon=null;veBien();veBang();batDau(macDinh())};
 const nhanTim=n=>n.loai==='cong'?n.id+' '+n.c.ten:n.ten,bo=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d');$('ds').innerHTML=N.map(n=>`<option value="${X(nhanTim(n))}">`).join('');
 $('tim').onchange=e=>{const v=bo(e.target.value.trim());if(!v)return;const f=k=>N.find(n=>k(bo(nhanTim(n)))||k(n.id)),r=N.find(n=>bo(n.id)===v)||f(x=>x===v)||f(x=>x.startsWith(v))||f(x=>x.includes(v));if(r)di(r.id);else{e.target.setCustomValidity('Không có cổng hay agent nào tên như vậy.');e.target.reportValidity()}};$('tim').oninput=e=>e.target.setCustomValidity('');
-document.addEventListener('click',async e=>{const b=e.target.closest('button,a#gui');if(!b)return;const d=b.dataset;if(b.id==='gui'){const n=M[chon],p=NG[n?.loai==='cong'?n.c.dieu_phoi:n?.loai==='nguoi'||!n?CT.dieu_phoi_tong:n.id];if(p){that={[p.id]:'vừa mở phiên giao việc'};setTimeout(()=>that={},9000)}return}
-if('di'in d)di(d.di);else if(d.viec)chayViec(d.viec,b);else if(d.lam){const k=d.lam;if(k==='dung'){if(phim)tamDung=!tamDung;else batDau(macDinh());veNut()}else if(k==='lai')batDau(macDinh());else if(k==='chuoi'){chon=null;veBang();theoDoi=true;batDau(null)}else if(k==='nhanh'){nhanh=nhanh>1?1:3;veNut()}else if(k==='theo'){theoDoi=!theoDoi;veNut()}else toanCanh(k)}
+document.addEventListener('click',async e=>{const b=e.target.closest('button,a#gui');if(!b)return;const d=b.dataset;if(b.id==='gui'){const n=M[chon],p=NG[aiNhan(n)];if(p){that={[p.id]:'vừa mở phiên giao việc'};setTimeout(()=>that={},9000)}return}
+if('di'in d)di(d.di);else if(d.giao)giaoNgay(d.giao,$('loi').value,null,$('loi-giao'));else if(d.tiep)giaoNgay('',$('tra-loi').value,viecSong,$('loi-tiep'));else if(d.dung){b.disabled=true;goi(`/giao/${viecSong}/dung`,{}).catch(()=>{})}else if(d.dong){viecSong=null;veSong(null);batDau(macDinh())}else if(d.viec)chayViec(d.viec,b);else if(d.lam){const k=d.lam;if(k==='dung'){if(phim)tamDung=!tamDung;else batDau(macDinh());veNut()}else if(k==='lai')batDau(macDinh());else if(k==='chuoi'){chon=null;veBang();theoDoi=true;batDau(null)}else if(k==='nhanh'){nhanh=nhanh>1?1:3;veNut()}else if(k==='theo'){theoDoi=!theoDoi;veNut()}else toanCanh(k)}
 else if(d.chepLoi||d.chep){const t=d.chep?b.previousElementSibling:$('loi');try{await navigator.clipboard.writeText(d.chep||t.value);b.textContent='Đã chép'}catch{if(t.select)t.select();else getSelection().selectAllChildren(t);b.textContent='Đã bôi chọn'}}});
 $('bang').addEventListener('input',e=>{if(e.target.id==='loi'){nhap[khoaNhap()]=e.target.value;$('gui').href=lienKet(e.target.value)}});
 cv.addEventListener('keydown',e=>{const i=CT.cong.findIndex(c=>c.id===M[chon]?.c?.id);if(e.key==='ArrowRight')di(CT.cong[Math.min(CT.cong.length-1,i+1)].id);else if(e.key==='ArrowLeft')di(CT.cong[Math.max(0,i<0?CT.cong.length-1:i-1)].id);else if(e.key==='Escape')di('');else return;e.preventDefault()});
-try{const[s,c]=JSON.parse(sessionStorage.getItem('mo'));sessionStorage.removeItem('mo');const i=D.de_tai.findIndex(d=>d.study===s);if(i>=0){dt=i;$('de-tai').value=i}if(M[c])chon=c}catch{}
 veBien();veKe();veNut();veBang();theoDoi=false;if(!Y.matches)batDau(macDinh());khung_(performance.now());
+if(D.may){capNhat();setInterval(()=>{if(!document.hidden)capNhat()},8000)}else ttDo('','Ảnh chụp, không tự cập nhật');
 document.fonts?.ready.then(veBien);
 }
 </script>
