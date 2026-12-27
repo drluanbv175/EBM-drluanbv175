@@ -20,6 +20,8 @@ Cũng ở các hàm đó: biểu thức `<[^>]+>` coi «eGFR <90 and >30» là m
 
 Bảng ký hiệu thêm các dạng hiếm gặp khi đo («P = 3.1 × 10-21», «cm²/m2», «hr-1», «[18F]-FDG»): 43 chỗ đổi thêm trên 42.982 nguồn chữ, đọc từng chỗ, không chỗ nào sai. Khuôn dashboard nhúng ở repo y khoa đã cũ hơn bản chuẩn, chép lại cùng lượt.
 
+**Mã mục «I2» không phải thống kê I².** Mẫu «ô bảng chỉ có I2» đổi luôn cột mã mục của bảng kiểm ACCORD (I1, I2, I3): bộ kiểm báo lỗi giả, kịch bản giả lập đồng thuận Delphi ở CI của repo y khoa đỏ, và bản Word in mã mục thành «I²». Nay ô «I2» ở đầu hàng chỉ được đổi khi ô kế bên là số; «I2» đứng một mình, «mục I2», «ACCORD I2» giữ nguyên. Đo trước khi siết: dashboard, vault Obsidian và hồ sơ đề tài không có ô nào chỉ ghi «I2», nên không chỗ nào đang đúng bị mất.
+
 **Hai bẫy gặp khi làm.**
 - Bảng ký hiệu chậm khi một dòng có dấu hiệu thì dò cả tệp: 700 tệp mất 13,8 giây, dò theo cụm dòng còn 2,75 giây, kết quả giống hệt.
 - «{tau2}» trong khuôn câu là tên biến của chương trình; đổi thành «{tau²}» làm hỏng bộ sinh cỡ mẫu. Mẫu τ, χ nay không nhận tên nằm trong ngoặc nhọn hoặc nháy.
