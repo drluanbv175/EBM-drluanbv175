@@ -34,6 +34,9 @@
 !/Nhap Kenh Canh Bao.command
 !/Nhap Kenh Canh Bao.bat
 !/Chay Viec Mac.command
+# Bản đồ 3D hệ nghiên cứu (27/12/2026); trang sinh ra và số đo vẫn bị bỏ qua vì mang trạng thái đề tài thật
+!/Ban Do 3D Nghien Cuu.command
+!/Ban Do 3D Nghien Cuu.bat
 # Nút chuyển nhóm «_Cho thung rac…» của EndNote vào thùng rác (19/10/2026, bác sĩ bấm — tools/chuyen_nhom_vao_thung_rac.py)
 !/Chuyen Nhom Vao Thung Rac.command
 # Hướng dẫn đi KÈM nút trên. Bản đầu (02/09/2026) rơi đúng bẫy BH70 mà chính dòng chú thích
