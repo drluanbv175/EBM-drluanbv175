@@ -261,7 +261,7 @@ _MOD: dict = {}
 
 def mod(ten: str):
     tep = {"sk": "endnote_suc_khoe.py", "nec": "nap_endnote_chu_de.py", "tt": "tom_tat_endnote_vi.py",
-           "sx": "so_xac_minh_nguon.py", "gte": "gan_tag_endnote.py"}[ten]
+           "sx": "so_xac_minh_nguon.py", "gte": "gan_tag_endnote.py", "sm": "so_mu.py"}[ten]
     if ten not in _MOD:
         _MOD[ten] = _nap(f"_ttcc_{ten}", tep)
     return _MOD[ten]
@@ -351,9 +351,14 @@ def _chuan_so(s: str) -> str:
 _SO = re.compile(r"\d+(?:\.\d+)?")
 
 
-def cac_so(s: str) -> list[str]:
-    """Các số trong chuỗi; số nguyên bỏ số 0 đứng đầu («08/12/2009» ≡ «December 8, 2009»)."""
+def _rut_so(s: str) -> list[str]:
     return [x if "." in x else (x.lstrip("0") or "0") for x in _SO.findall(_chuan_so(s))]
+
+
+def cac_so(s: str) -> list[str]:
+    """Các số trong CHỮ CỦA BÀI; số nguyên bỏ số 0 đứng đầu («08/12/2009» ≡ «December 8, 2009»). Số chú thích không tính («0.85²⁰» là 0.85),
+    «10⁹/L» và «109/L» cùng ra 109 (`so_mu.doc_so_bai`): bỏ số mũ TRƯỚC khi `_chuan_so` chạy NFKC, vì NFKC đổi «0.85²⁰» thành «0.8520»."""
+    return _rut_so(mod("sm").doc_so_bai(s or ""))
 
 
 # Chấm giữa có khoảng trắng HAI bên giữa hai chữ số («≥60 · 45–<60», số đếm «34 · 3 · 9») là dấu PHÂN CÁCH danh sách trong chữ
@@ -365,7 +370,7 @@ def cac_so_tom_tat(s: str) -> list[str]:
     """Các số trong CHỮ CỦA BẢN TÓM TẮT. 04/11/2026: bản vá 28/10 ghép «11 ·1», «2·⏎12» của PDF thành số thập phân — đúng cho văn
     bản BÀI, nhưng áp cả lên bản tóm tắt thì « · » phân cách biến «≥60 · 45» thành 60.45 ⇒ cổng chặn số đúng (PMID 39490700,
     41033330). Phía tóm tắt: chấm giữa có khoảng trắng hai bên là phân cách; «0·85», «1 ·01» vẫn là thập phân."""
-    return cac_so(_CHAM_GIUA_PHAN_CACH.sub(" ; ", s or ""))
+    return _rut_so(mod("sm").doc_so(_CHAM_GIUA_PHAN_CACH.sub(" ; ", s or "")))
 
 
 def _so_khop(so: str, tap: set[str]) -> bool:
@@ -395,7 +400,7 @@ def tach_trang(pdf: Path | bytes) -> list[str]:
     ra = []
     for tr in doc.pages:
         try:
-            ra.append(tr.extract_text() or "")
+            ra.append(mod("sm").chu_trang(tr))
         except Exception:  # noqa: BLE001 — một trang hỏng không làm hỏng cả bài
             ra.append("")
     return ra

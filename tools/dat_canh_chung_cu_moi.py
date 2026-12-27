@@ -65,6 +65,7 @@ def _nap(ten: str, duong: Path):
     return mod
 
 
+SM = _nap("_so_mu_dccm", Path(__file__).resolve().parent / "so_mu.py")      # số mũ, số chú thích giữ đúng dạng khi bỏ thẻ
 DA_XET = DASH / "vuot-qua-da-xet.json"
 
 # Nhóm dashboard KHÔNG có phần chủ đề (tach_ten() lấy chính tên nhóm làm lát cắt): các bản tin theo tuần/đợt KHÔNG thay thế
@@ -175,7 +176,7 @@ def _ket_luan_tu_abstract(xml: str, pmid: str) -> str:
         return "«bài không có abstract trên PubMed»"
 
     def sach(t: str) -> str:
-        t = re.sub(r"<[^>]+>", "", t)
+        t = re.sub(r"<[^>]+>", "", SM.doi_sup_html(t))
         return re.sub(r"\s+", " ", t).strip()
 
     for thuoc_tinh, noi_dung in phan:
@@ -184,7 +185,7 @@ def _ket_luan_tu_abstract(xml: str, pmid: str) -> str:
             return sach(noi_dung)
     # không nhãn kết luận → 2 câu cuối của toàn abstract, NÓI RÕ đó không phải mục kết luận
     toan = " ".join(sach(nd) for _, nd in phan)
-    cau = re.split(r"(?<=[.!?])\s+", toan)
+    cau = SM.HET_CAU.split(toan)
     duoi = " ".join(cau[-2:]) if len(cau) >= 2 else toan
     return f"(abstract không có mục kết luận — trích 2 câu cuối) {duoi}"
 

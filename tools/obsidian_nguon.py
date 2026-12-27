@@ -39,6 +39,7 @@ def _nap(ten: str, tep: str):
 
 TDN = _nap("trich_dan_nguon_obs", "trich_dan_nguon.py")
 BKN = _nap("ban_ke_nhiem_obs", "ban_ke_nhiem.py")
+SM = _nap("so_mu_obs", "so_mu.py")                 # «18F-FDG» trong tên bài ⇒ «¹⁸F-FDG»
 
 TEN_TRANG = "Nguồn cần đọc lại"
 TEN_THANG = "Viết tắt và thang phân hạng"
@@ -164,7 +165,7 @@ def truong_hub(b: dict | None, co_moi: bool, co_sua: bool) -> dict:
         # CHỈ bí danh ngắn «Pitt B và cs., 2014»: đưa cả tên bài vào thì «Mở nhanh» khớp mờ hồ sơ nguồn lên trước trang bệnh (mô phỏng
         # 22/12/2026 trên 81 từ khoá). Tên bài đầy đủ nằm ở `ten_goc` và ở tiêu đề trang ⇒ tìm toàn vault vẫn ra.
         ra["aliases"] = [n] if n else []
-        ra["ten_goc"] = TDN._gon(b["ten"]).rstrip(".")
+        ra["ten_goc"] = SM.chuan_ky_hieu(TDN._gon(b["ten"])).rstrip(".")
         if n:
             ra["tac_gia_nam"] = n
         if re.fullmatch(r"\d{4}", str(b.get("nam") or "")):

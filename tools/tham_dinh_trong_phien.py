@@ -173,6 +173,10 @@ def _knn():
     return _nap("knn", TOOLS / "kiem_ngu_nghia_api.py")
 
 
+def _sm():
+    return _nap("sm", TOOLS / "so_mu.py")
+
+
 def _xo():
     return _nap("xo", TOOLS / "xuat_obsidian.py")
 
@@ -187,12 +191,12 @@ def doan_pdf_co_trang(tep: Path) -> list[tuple[str, str]]:
     """[(«tr. N», đoạn)] từ PDF bằng pypdf; PDF hỏng/thiếu thư viện ⇒ []."""
     try:
         from pypdf import PdfReader
-        trang = [(pg.extract_text() or "") for pg in PdfReader(str(tep)).pages]
+        trang = [_sm().chu_trang(pg) for pg in PdfReader(str(tep)).pages]
     except Exception:  # noqa: BLE001 — không đọc được ⇒ không có đoạn (bên gọi báo «không đo được»)
         return []
     ra = []
     for so, tr in enumerate(trang, 1):
-        for d in re.split(r"\n\s*\n|(?<=[.!?])\n(?=[A-Z])", tr):
+        for d in re.split(r"\n\s*\n|(?=\n)" + _sm().SAU_CAU + r"\n(?=[A-Z])", tr):
             x = re.sub(r"\s+", " ", d).strip()
             if len(x) > 40:
                 ra.append(("tr. %d" % so, x))
@@ -257,13 +261,23 @@ def chuan_hoa(s: str) -> str:
 
 class VanBan(str):
     """Toàn văn đã chuẩn hoá, kèm bản BỎ MỌI KHOẢNG TRẮNG (`ks`) cho tệp PDF — bộ bóc PDF hay chèn khoảng trắng giữa chữ
-    («T wo review authors», «ar ti- cles»); so khớp không khoảng trắng vẫn là so NGUYÊN VĂN từng ký tự."""
+    («T wo review authors», «ar ti- cles»); so khớp không khoảng trắng vẫn là so NGUYÊN VĂN từng ký tự. `doc_so` là cùng chữ đó đã bỏ số
+    chú thích, để tìm SỐ: `chuan_hoa` làm phẳng ký tự mũ nên «187²⁰ patients» thành «18720 patients»."""
+
+    doc_so = ""
 
     @property
     def ks(self) -> str:
         if "_ks" not in self.__dict__:
             self.__dict__["_ks"] = re.sub(r"\s+", "", str(self))
         return self.__dict__["_ks"]
+
+
+def van_ban_de_kiem(tho: str) -> VanBan:
+    """Toàn văn thô ⇒ dạng để kiểm trích dẫn nguyên văn và kiểm số."""
+    vb = VanBan(chuan_hoa(tho))
+    vb.doc_so = chuan_hoa(_sm().doc_so_bai(tho))
+    return vb
 
 
 def co_nguyen_van(trich: str, van_ban: str) -> bool:
@@ -305,6 +319,8 @@ def so_co_trong(x, van_ban_chuan: str) -> bool:
         return False
     if isinstance(x, bool):
         return False
+    if getattr(van_ban_chuan, "doc_so", "") and so_co_trong(x, van_ban_chuan.doc_so):
+        return True
     if isinstance(x, int) or (isinstance(x, float) and float(x).is_integer() and abs(x) >= 100):
         return bool(mau_so_nguyen(int(x)).search(van_ban_chuan))
     for dang in {("%.1f" % x), ("%.2f" % x), ("%g" % x)}:
@@ -443,7 +459,7 @@ def _van_ban_chuan_cua(kho: Path, tep: str) -> str | None:
     f = Path(kho) / tep
     if not f.is_file():
         return None
-    return VanBan(chuan_hoa(" ".join(d for _, d in doan_toan_van(f))))
+    return van_ban_de_kiem(" ".join(d for _, d in doan_toan_van(f)))
 
 
 _HQTD: dict = {}
@@ -465,11 +481,10 @@ def van_ban_da_gui(dv: dict, kho: Path, tep: str) -> tuple[str | None, str | Non
     f = Path(kho) / tep
     if not f.is_file():
         return None, "không có tệp toàn văn %s" % tep
-    T = _hqtd()["T"]
-    vb, _cat = T.van_ban_gui(f)
-    if T.sha(vb) != str(dv.get("sha") or ""):
+    vb = _hqtd()["T"].van_ban_khop_bam(f, str(dv.get("sha") or ""))
+    if vb is None:
         return None, "toàn văn %s đã đổi từ lúc gửi Claude API (băm khác) — không đối chiếu được" % tep
-    return vb, None
+    return vb[0], None
 
 
 def kiem_robins_i(dv: dict, vb: str) -> tuple[dict, list[str]]:
@@ -691,7 +706,7 @@ def kiem_don_vi(dv: dict, kho: Path, doc_dash) -> dict:
             h = _hqtd()
             tinh, loi = kiem_tuyet_doi(dv, it, tho, h["T"], h["calc"], h["API"].co_nguyen_van)
             return {"dat": not loi, "loi": loi, "tinh": tinh}
-        vb = VanBan(chuan_hoa(tho))
+        vb = van_ban_de_kiem(tho)
     elif cc == "tuyet_doi":
         return {"dat": False, "loi": ["đơn vị tuyet_doi phải mang băm chữ đã gửi API (`sha`)"], "tinh": {}}
     else:

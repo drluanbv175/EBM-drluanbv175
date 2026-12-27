@@ -22,6 +22,7 @@ API key NCBI là TÙY CHỌN (đặt biến môi trường NCBI_API_KEY để t�
 import argparse
 import json
 import os
+import re
 import sys
 import time
 import xml.etree.ElementTree as ET
@@ -34,6 +35,21 @@ except ImportError:
 
 BASE_URL = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/"
 DISCLAIMER = "⚠️ Cần bác sĩ kiểm chứng trước khi áp dụng lâm sàng."
+
+
+_MU = str.maketrans("0123456789+-−–()", "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁻⁻⁽⁾")
+
+
+def _chu_xml(el) -> str:
+    """Chữ của một phần tử XML, kể cả phần sau thẻ con; <sup>9</sup> giữ thành số mũ («10⁹/L», không phải «109/L»). `findtext` chỉ trả chữ
+    đứng TRƯỚC thẻ con đầu tiên, nên tên bài có chữ nghiêng hay số mũ từng bị cắt cụt (sửa 27/12/2026)."""
+    if el is None:
+        return ""
+    t = el.text or ""
+    for c in el:
+        x = _chu_xml(c)
+        t += (x.translate(_MU) if c.tag == "sup" and re.fullmatch(r"[\d\s,+\-−–()]{1,12}", x) else x) + (c.tail or "")
+    return t
 
 
 class PubMedClient:
@@ -150,7 +166,6 @@ class PubMedClient:
             if not year:
                 md = art.findtext(".//Journal/JournalIssue/PubDate/MedlineDate", "")
                 if md:
-                    import re
                     mt = re.search(r"\d{4}", md)
                     year = mt.group() if mt else ""
 
@@ -158,15 +173,14 @@ class PubMedClient:
             parts = []
             for ab in art.findall(".//Abstract/AbstractText"):
                 label = ab.get("Label")
-                txt = "".join(ab.itertext()).strip()
+                txt = _chu_xml(ab).strip()
                 parts.append(f"{label}: {txt}" if label else txt)
             abstract = "\n".join(p for p in parts if p)
 
             return {
                 "pmid": pmid,
                 "doi": doi,
-                "title": "".join(art.find(".//ArticleTitle").itertext()).strip()
-                         if art.find(".//ArticleTitle") is not None else "",
+                "title": _chu_xml(art.find(".//ArticleTitle")).strip(),
                 "authors": authors,
                 "journal": journal.findtext(".//Title", "") if journal is not None else "",
                 "year": year,

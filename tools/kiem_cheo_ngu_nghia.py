@@ -94,8 +94,9 @@ def chuan_hoa(t: str, html: bool = True) -> str:
 
     html=True (DATA, bản đọc, Word HTML): bỏ mọi thẻ HTML THẬT. html=False (tóm tắt nguồn — văn bản thuần): chỉ bỏ thẻ định
     dạng nội dòng, mọi «<»/«>» khác là dấu so sánh và được GIỮ."""
-    t = (_THE_HTML if html else _THE_DINH_DANG).sub(" ", t or "")
-    t = _html.unescape(t)
+    SM = _nap_mot_lan("_so_mu_kcnn", REPO / "tools" / "so_mu.py")
+    t = (_THE_HTML if html else _THE_DINH_DANG).sub(" ", SM.doi_sup_html(t or ""))
+    t = SM.chuan_ky_hieu(_html.unescape(t))      # DATA ghi «kg/m2», «10^9», sản phẩm in «kg/m²», «10⁹»: cùng một cụm
     t = unicodedata.normalize("NFC", t).lower()
     t = t.replace("’", "'").replace("‘", "'").replace("“", '"').replace("”", '"')
     t = t.replace("≤", "<=").replace("≥", ">=").replace(" ", " ")

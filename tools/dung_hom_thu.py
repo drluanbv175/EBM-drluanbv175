@@ -22,6 +22,9 @@ import subprocess
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import so_mu  # noqa: E402 — cùng thư mục, cần sys.path ở trên
+
 for _s in (sys.stdout, sys.stderr):
     try:
         _s.reconfigure(encoding="utf-8")
@@ -613,7 +616,7 @@ def main() -> int:
     if khoi_vi:
         khoi.append(khoi_vi)
 
-    RA.write_text(f"""<!DOCTYPE html>
+    trang = f"""<!DOCTYPE html>
 <html lang="vi"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Hòm thư Bác sĩ — EBM</title>
@@ -739,7 +742,8 @@ def main() -> int:
 {_phu_luc_thong_ke()}
 <p class="chan">Mọi thẻ dừng ở CANDIDATE — đề xuất để bác sĩ phản bác, quyết định áp dụng
 thuộc Cổng A/B của bác sĩ. Cần bác sĩ kiểm chứng trước khi áp dụng cho người bệnh cụ thể.</p>
-</body></html>""", encoding="utf-8", newline="\n")
+</body></html>"""
+    RA.write_text(so_mu.gan_phong_so_mu(so_mu.chuan_ky_hieu(trang)), encoding="utf-8", newline="\n")
     print(f"✓ {RA.name} — {len(khoi)} khối")
     return 0
 

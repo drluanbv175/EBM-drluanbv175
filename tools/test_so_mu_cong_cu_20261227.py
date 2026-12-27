@@ -1,0 +1,421 @@
+# -*- coding: utf-8 -*-
+"""Các công cụ của hệ chứng cứ dùng đúng bộ đọc giữ số mũ, số chú thích (27/12/2026).
+
+`tools/test_so_mu_20261227.py` thử riêng bộ đọc. Tệp này thử nơi gọi: số chú thích không lọt vào phép so số, kết quả gọi API đã trả phí vẫn
+dùng được sau khi đổi cách rút chữ, và trang do hệ sinh ra hiện số mũ đúng dạng.
+"""
+from __future__ import annotations
+
+import ast
+import importlib.util
+import json
+import re
+import sys
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+TOOLS = ROOT / "tools"
+sys.path.insert(0, str(TOOLS))
+
+
+def _nap(ten: str, duong=None):
+    duong = duong or TOOLS / (ten + ".py")
+    khoa = "_smcc_" + ten
+    if khoa not in sys.modules:
+        sp = importlib.util.spec_from_file_location(khoa, str(duong))
+        m = importlib.util.module_from_spec(sp)
+        sys.modules[khoa] = m
+        sp.loader.exec_module(m)
+    return sys.modules[khoa]
+
+
+# ───────────────────────────── nạp EndNote, so tên bài, so cụm điều kiện ─────────────────────────────
+def test_nap_endnote_giu_so_mu_o_ca_ba_nguon():
+    N = _nap("nap_endnote_chu_de")
+    xml = ("<PubmedArticleSet><PubmedArticle><MedlineCitation><PMID>1</PMID><Article><ArticleTitle>Use of <sup>18</sup>F-FDG in <i>sepsis</i>.</ArticleTitle>"
+           "<Abstract><AbstractText>Below 50 × 10<sup>9</sup>/L, eGFR &lt;60 mL/min/1.73 m2.</AbstractText></Abstract></Article></MedlineCitation></PubmedArticle></PubmedArticleSet>")
+    pm = N.phan_tich_pubmed_xml(xml.encode("utf-8"))["1"]
+    assert pm["tieu_de"] == "Use of ¹⁸F-FDG in sepsis." and pm["tom_tat"] == "Below 50 × 10⁹/L, eGFR <60 mL/min/1.73 m²."
+    ep = N.phan_tich_europepmc({"resultList": {"result": [{"pmid": "2", "title": "Use of &lt;sup&gt;18&lt;/sup&gt;F-FDG",
+                                                          "abstractText": "<h4>Results</h4>50 × 10<sup>9</sup>/L; BMI 30 kg/m2"}]}})["2"]
+    assert ep["tieu_de"] == "Use of ¹⁸F-FDG" and ep["tom_tat"] == "Results 50 × 10⁹/L; BMI 30 kg/m²"
+    cr = N.phan_tich_crossref({"message": {"title": ["Imaging with <sup>68</sup>Ga in <i>vivo</i>, a review"], "DOI": "10.1/x"}})
+    assert cr["tieu_de"] == "Imaging with ⁶⁸Ga in vivo, a review"
+
+
+def test_ten_bai_khi_ra_kho_toan_van():
+    assert _nap("ra_dinh_danh_kho_toan_van")._sach("Nursing Home Residents<sup>1</sup>, BMI &gt;30 kg/m2.") == "Nursing Home Residents¹, BMI >30 kg/m²"
+
+
+def test_cum_dieu_kien_van_khop_khi_san_pham_in_dung_so_mu():
+    K = _nap("kiem_cheo_ngu_nghia")
+    cum = K.trich_cum_dieu_kien("Giảm liều khi mức lọc cầu thận dưới 45 mL/phút/1,73 m2; ngừng nếu tiểu cầu dưới 50 × 10^9/L")
+    ban_in = K.chuan_hoa("<p>Giảm liều khi mức lọc cầu thận dưới 45 mL/phút/1,73 m²; ngừng nếu tiểu cầu dưới 50 × 10<sup>9</sup>/L</p>")
+    assert len(cum) == 2 and all(c in ban_in for c in cum), cum
+
+
+# ───────────────────────────── so số: số chú thích không phải số liệu ─────────────────────────────
+def test_cong_dieu_phoi_so_so():
+    C = _nap("cong_dieu_phoi_chung_cu")
+    nguon = C.so_cua_nguon("hazard ratio 0.85²⁰ in 187²¹ patients, platelets 50 × 10⁹/L, eGFR <60 mL/min/1.73 m²")
+    assert C.so_thieu("Tỷ số nguy cơ 0,85 ở 187 người bệnh; tiểu cầu 50 × 10⁹/L; mức lọc cầu thận dưới 60 mL/phút/1,73 m²", nguon) == []
+    assert C.so_thieu("Tỷ số nguy cơ 0,8520 ở 18721 người bệnh", nguon) == ["0,8520", "18721"]
+    assert C.so_thieu("Tỷ số nguy cơ 0,85²⁰ ở 187²¹ người bệnh", nguon) == [], "câu trình có số chú thích thì vẫn so đúng số"
+
+
+def test_tom_tat_word_so_so():
+    T = _nap("tom_tat_chung_cu_word")
+    assert T.cac_so("HR 0.85²⁰, 50 × 10⁹/L") == T.cac_so("HR 0.85, 50 × 109/L")
+    assert "0.8520" not in T.cac_so("HR 0.85²⁰")
+
+
+def test_tom_tat_endnote_so_so():
+    V = _nap("tom_tat_endnote_vi")
+    khoa = V.NHAN_TOM_TAT[0][0]
+    goc = "Hazard ratio 0.85²⁰ in 187²¹ patients with platelets below 50 × 10⁹/L"
+    assert V.so_khong_khop({khoa: "Tỷ số nguy cơ 0.85 ở 187 người bệnh, tiểu cầu dưới 50 × 10⁹/L"}, goc) == []      # tóm tắt chép số đúng như bài
+    assert V.so_khong_khop({khoa: "Tỷ số nguy cơ 0.8520 ở 18720 người bệnh"}, goc) == ["0.8520", "18720"]
+
+
+def test_tham_dinh_trong_phien_tim_so_khi_bai_co_so_chu_thich():
+    P = _nap("tham_dinh_trong_phien")
+    vb = P.van_ban_de_kiem("Death occurred in 187²⁰ patients, hazard ratio 0.85²¹ overall.")
+    assert P.so_co_trong(187, vb) and P.so_co_trong(0.85, vb)
+
+
+def test_doi_chieu_con_so_khong_lay_109_lam_so_lieu():
+    """Tóm tắt PubMed bản chữ thuần viết «× 109/L»: 109 không phải số liệu của bài, cũng không phải số phải có trong bài."""
+    D = _nap("doi_chieu_con_so")
+    assert D.chuan_goc("50 × 109/L; 0·72") == "50 × 10⁹/L; 0.72"
+    assert [x[0] for x in D.so_cua("Tiểu cầu dưới 50 × 109/L, tỷ số 0,85²⁰")] == ["50", "0,85"]
+
+
+def test_ket_luan_abstract_tach_cau_sau_so_chu_thich():
+    D = _nap("dat_canh_chung_cu_moi")
+    xml = ("<PubmedArticleSet><PubmedArticle><MedlineCitation><PMID Version=\"1\">1</PMID><Abstract><AbstractText>First.<sup>3</sup> "
+           "Platelets fell below 50 × 10<sup>9</sup>/L. Use the drug.</AbstractText></Abstract></MedlineCitation></PubmedArticle></PubmedArticleSet>")
+    ra = D._ket_luan_tu_abstract(xml, "1")
+    assert "50 × 10⁹/L. Use the drug." in ra and "First" not in ra
+
+
+# ───────────────────────────── nguồn đọc từ trang mạng, kho toàn văn, PubMed ─────────────────────────────
+TRANG = "<html><head><title>T</title></head><body><h1>Results</h1><p>Platelets below 50 × 10<sup>9</sup>/L.<sup>12</sup> Stop the drug.</p></body></html>"
+
+
+def test_trang_nguon_chinh_thuc():
+    assert "50 × 10⁹/L.¹² Stop" in _nap("doc_nguon_chinh_thuc").boc_chu(TRANG)[1]
+
+
+def test_kho_tim_kiem_toan_van(tmp_path):
+    R = _nap("rag_toan_van")
+    (tmp_path / "a.xml").write_text(XML, encoding="utf-8")
+    (tmp_path / "a.html").write_text(TRANG, encoding="utf-8")
+    assert "50 × 10⁹/L in 187²⁰ of" in R.van_ban_tep(tmp_path / "a.xml")
+    assert re.search(r"50 × 10⁹/L\.\s?¹² Stop", R.van_ban_tep(tmp_path / "a.html"))
+
+
+def test_doan_trang_mang_gui_mo_hinh():
+    K = _nap("kiem_ngu_nghia_api")
+    trang = "<p>%s</p>" % ("Platelets fell below 50 × 10<sup>9</sup>/L in patients given the drug during the whole follow-up period. " * 3)
+    assert "50 × 10⁹/L" in " ".join(K._doan_html(trang)) and "50 × 10 9 /L" in " ".join(K._doan_html(trang, cu=True))
+
+
+def test_doc_sau_tach_cau_sau_so_chu_thich(tmp_path):
+    D = _nap("doc_sau_toan_van")
+    hai_cau = "The hazard ratio for death was 0.85 (95% CI 0.75 to 0.96) with the drug.¹² Platelets fell below 50 × 10⁹/L in 187 of 900 patients (P = 0.03)."
+    assert len(D._cau_hieu_so([hai_cau])) == 2, "số chú thích đứng giữa hai câu không được dính hai câu làm một"
+    f = tmp_path / "PMC1.xml"
+    f.write_text(XML.replace("Platelets", "Registered as NCT01234567<sup>20</sup>. Platelets"), encoding="utf-8")
+    bai = D._mot_bai(f)
+    chu = json.dumps(bai, ensure_ascii=False, default=str)
+    assert "50 × 10⁹/L in 187²⁰ of" in chu and "109/L" not in chu and bai["dang_ky"] == ["NCT01234567"]
+
+
+def test_tom_tat_pubmed_chu_thuan(monkeypatch):
+    T = _nap("tra_dinh_danh")
+    monkeypatch.setattr(T, "_tai", lambda u, *a, **k: "1. J. 2020.\n\nPlatelets < 50 × 109/L; I2 = 45%.\n\nPMID: 123".encode("utf-8"))
+    assert "50 × 10⁹/L; I² = 45%" in T.tom_tat(["123"])["123"]
+
+
+def test_hieu_so_tuyet_doi_doc_so():
+    so = _nap("trich_hieu_qua_tuyet_doi").so_trong("hazard ratio 0.85²⁰ in 187²¹ patients with platelets below 50 × 10⁹/L")
+    assert {0.85, 187.0, 50.0} <= so and not so & {0.852, 18721.0, 20.0, 21.0, 10.0}, "10⁹ là một đơn vị, không phải số liệu 10"
+
+
+def test_so_lieu_cua_tom_tat():
+    assert _nap("kiem_so_lieu")._chuan_hoa("50 × 109/L, 0·72") == "50 × 10⁹/L, 0.72"
+
+
+# ───────────────────────────── phiếu xét nghiệm ─────────────────────────────
+@pytest.mark.parametrize("dong, dv", [("Bạch cầu: 12.5 109/L (4.0 - 10.0)", "10⁹/L"), ("Tiểu cầu: 90 10^9/L (150 - 400)", "10⁹/L"),
+                                      ("Tiểu cầu: 90 10⁹/L (150 - 400)", "10⁹/L"), ("Hồng cầu: 3.1 ×10¹²/L (4.0 - 5.5)", "×10¹²/L"),
+                                      ("eGFR: 45 mL/min/1.73m2 (60 - 120)", "mL/min/1.73m²"), ("Kali: 5.8 mmol/L (3.5 - 5.0)", "mmol/L")])
+def test_don_vi_tren_phieu_xet_nghiem(dong, dv):
+    kq = _nap("lab_extract").parse_lab_text(dong)
+    assert len(kq) == 1 and kq[0]["don_vi"] == dv and kq[0]["co"] in ("H", "L"), kq
+
+
+# ───────────────────────────── kết quả API đã trả phí vẫn dùng được ─────────────────────────────
+XML = ("<article><body><sec><title>Results</title><p>Platelets fell below 50 × 10<sup>9</sup>/L in 187<xref ref-type=\"bibr\">20</xref> of 900 "
+       "patients given the drug during follow-up.</p></sec></body></article>")
+
+
+def test_khoa_bo_dem_giu_nguyen_khi_doi_cach_rut_chu():
+    K = _nap("kiem_ngu_nghia_api")
+    cu, moi = K._doan_xml(XML, cu=True)[0], K._doan_xml(XML)[0]
+    assert "50 × 109/L in 18720 of" in cu and "50 × 10⁹/L in 187²⁰ of" in moi
+    d = K.Doan(moi)
+    d.cu = cu
+    muc = {"title": "T", "population": "P", "action": "A"}
+    assert K.khoa_muc(muc, "tóm tắt", "m", doan=d) == K.khoa_muc(muc, "tóm tắt", "m", doan=cu) != K.khoa_muc(muc, "tóm tắt", "m", doan=moi)
+
+
+def test_kiem_lai_tren_dung_chu_da_gui(tmp_path):
+    H = _nap("trich_hieu_qua_tuyet_doi")
+    f = tmp_path / "PMC1.xml"
+    f.write_text(XML, encoding="utf-8")
+    cu = "\n".join(H.kna().boc_doan_toan_van(f, co_bang=True, cu=True))
+    nguon = {"khoa": "k", "duong": f, "van_ban": "chữ hiện nay", "sha": "khác", "cat": False}
+    assert H.dung_chu_da_gui(nguon, H.sha(cu))["van_ban"] == cu
+    assert H.dung_chu_da_gui(nguon, "0" * 64) is None and H.dung_chu_da_gui(nguon, "khác") is nguon
+
+
+def test_luot_goi_api_cu_kiem_tren_dung_chu_da_gui(tmp_path, monkeypatch):
+    """Lượt gọi trước 27/12/2026 gửi chữ rút theo cách cũ: kết quả đã trả phí không bị bỏ vì hệ đổi cách rút chữ."""
+    A = _nap("hoan_thien_api")
+    f = tmp_path / "PMC1.xml"
+    f.write_text(XML, encoding="utf-8")
+    cu, _cat = A.T()._cat_tran("\n".join(A.T().kna().boc_doan_toan_van(f, co_bang=True, cu=True)))
+    nguon = {"khoa": "pmid:1", "cid": "pmid_1", "loai": "nguon", "duong": f, "van_ban": A.T().van_ban_gui(f)[0], "sha": "băm mới", "cat": False}
+    (tmp_path / "lo").mkdir()
+    (tmp_path / "lo" / "pmid_1.txt").write_text("{}", encoding="utf-8")
+    (tmp_path / "lo.json").write_text(json.dumps({"ten": "lo", "model": "m", "nguon": {"pmid_1": {"khoa": "pmid:1", "sha": A.T().sha(cu)}}}),
+                                      encoding="utf-8")
+    dung = []
+    monkeypatch.setattr(A, "chuan_bi", lambda goc: ([nguon], []))
+    monkeypatch.setattr(A, "don_vi_nguon", lambda n, *a: (dung.append(n["van_ban"]), ([], []))[1])
+    kq = A.dung_don_vi(tmp_path, [tmp_path / "lo.json"], None, None, type("API", (), {"doc_json": staticmethod(json.loads)}))
+    assert dung == [cu] and not kq["bao_cao"]["dem"].get("sha_lech")
+
+
+# ───────────────────────────── trang do hệ sinh ra ─────────────────────────────
+def _dung_dang(trang: str) -> bool:
+    return "50 × 10⁹/L" in trang and "I² = 45%" in trang and "U+2070-209F" in trang
+
+
+def test_bai_doc_tu_dashboard(tmp_path, monkeypatch, capsys):
+    X = _nap("xuat_tong_thuat")
+    monkeypatch.setattr(X, "RA_DIR", tmp_path / "ra")
+    md = tmp_path / "bai.md"
+    md.write_text("# Bài thử\n\nTiểu cầu dưới 50 × 109/L [1]; I2 = 45% [1]. Cần bác sĩ kiểm chứng.\n\n## Nguồn\n\n1. A. Bài. 2024. PMID 12345678\n",
+                  encoding="utf-8")
+    monkeypatch.setattr(sys, "argv", ["xuat_tong_thuat.py", str(md)])
+    assert X.main() == 0 and _dung_dang((tmp_path / "ra" / "bai.html").read_text(encoding="utf-8")), capsys.readouterr().out
+
+
+def test_trang_hom_thu(tmp_path, monkeypatch):
+    H = _nap("dung_hom_thu")
+    (tmp_path / "queue").mkdir()
+    (tmp_path / "queue" / "tuan-2026-W52.md").write_text("# Gói tuần\n\nTiểu cầu dưới 50 × 109/L; I2 = 45%.\n", encoding="utf-8")
+    monkeypatch.setattr(H, "REPO", tmp_path)
+    monkeypatch.setattr(H, "RA", tmp_path / "hom-thu.html")
+    monkeypatch.setattr(H, "khoi_an_toan_thuoc", lambda *a: "")
+    monkeypatch.setattr(H, "khoi_viec_cho_bac_si", lambda *a: "")
+    monkeypatch.setattr(sys, "argv", ["dung_hom_thu.py"])
+    H.main()
+    assert _dung_dang((tmp_path / "hom-thu.html").read_text(encoding="utf-8"))
+
+
+def test_trang_antifacts(tmp_path, monkeypatch):
+    A = _nap("build_antifacts")
+    dem = {"updates": 1, "scales": 0, "research": 0, "projects": 0}
+    monkeypatch.setattr(A, "build_data", lambda: {"totals": dem, "counts": {}, "projects": [],
+                                                  "updates": [{"title": "Tiểu cầu dưới 50 × 109/L; I2 = 45%", "specialty": "Huyết học"}]})
+    monkeypatch.setattr(A, "OUT_HTML", tmp_path / "a.html")
+    A.main()
+    assert '"title": "Tiểu cầu dưới 50 × 10⁹/L; I² = 45%"' in (tmp_path / "a.html").read_text(encoding="utf-8")
+
+
+def test_ban_in_giu_mau_cua_word(tmp_path, monkeypatch):
+    docx = pytest.importorskip("docx")
+    P = _nap("docx_sang_pdf_giu_mau")
+    docx.Document().save(str(tmp_path / "x.docx"))
+    (tmp_path / "x.html").write_text("<html><head><style>body{font-family:'Times New Roman'}</style></head><body><p>Tiểu cầu dưới 50 × 109/L; "
+                                     "I2 = 45%</p></body></html>", encoding="utf-8")
+
+    def in_gia(lenh, **_k):
+        """Trình duyệt giả: chép trang sẽ in ra tệp đích để đọc lại."""
+        dich = next(x.split("=", 1)[1] for x in lenh if x.startswith("--print-to-pdf="))
+        Path(dich).write_bytes(Path(lenh[-1][len("file://"):]).read_bytes())
+        return type("KQ", (), {"stderr": "", "returncode": 0})()
+    monkeypatch.setattr(P, "tim_trinh_duyet", lambda: "trinh-duyet")
+    monkeypatch.setattr(P.subprocess, "run", in_gia)
+    monkeypatch.setattr(sys, "argv", ["x", str(tmp_path / "x.docx"), "--html-co-san", str(tmp_path / "x.html"), "--ra", str(tmp_path / "x.pdf")])
+    assert P.main() == 0 and _dung_dang((tmp_path / "x.pdf").read_text(encoding="utf-8"))
+
+
+def test_bang_ky_hieu_cua_dashboard_lech_ban_python_thi_bao(monkeypatch, capsys):
+    B = _nap("dong_bo_khoi_trinh_bay")
+    assert B.khoi_ky_hieu() in B.JS.read_text(encoding="utf-8")
+    monkeypatch.setattr(B, "khoi_ky_hieu", lambda: "  /* ▼ KY_HIEU ▼ */\n  /* ▲ KY_HIEU ▲ */\n")
+    assert B.main([]) == 1 and "bảng ký hiệu lệch bản Python" in capsys.readouterr().out
+
+
+def test_ap_khoi_vao_dashboard_da_xuat_giu_nguyen_data(tmp_path, monkeypatch, capsys):
+    """Dashboard nhúng sẵn vỏ: khối đổi mà không áp lại thì trang đã xuất vẫn hiện «109/L»."""
+    B = _nap("dong_bo_khoi_trinh_bay")
+    dash, hub, luu = tmp_path / "EBM-Dashboards", tmp_path / "WEB_DASHBOARDS", tmp_path / "luu"
+    dash.mkdir()
+    hub.mkdir()
+    monkeypatch.setattr(B, "DASH", [dash, hub])
+    monkeypatch.setattr(B, "KHO_LUU", luu)
+    monkeypatch.setattr(B, "NGOAI_GIT", [])
+    khuon = B.TRONG_GIT[0].read_text(encoding="utf-8")
+    cu = B.RE_JS.sub("/* ▼ EBM-TRINH-BAY-CHUAN v1 ▼ */ const TBC={}; /* ▲ EBM-TRINH-BAY-CHUAN ▲ */\n", khuon, count=1)
+    cu = re.sub(r"escHtml\(TBC\.chuanKyHieu\(((?:e\.\w+(?:\|\|'[^']*')?|r))\)\)", r"escHtml(\1)", cu)
+    du_lieu = 'const DATA = {meta:{question:"BMI 30 kg/m2 · escHtml(e.source)"}, items:[]};\n/* HẾT KHỐI DATA'
+    cu, moi = (B.RE_DATA.sub(lambda _m: du_lieu, x, count=1) for x in (cu, khuon))
+    assert cu != moi and cu.count("escHtml(e.source") > 3 and "escHtml(r)" in cu, "bản cũ dựng thử phải khác khuôn thật"
+    ten = "WebDashboard_A_20261226.html"
+    for d in (dash, hub):
+        (d / ten).write_text(cu, encoding="utf-8", newline="\n")
+    (dash / "ghi-chu.html").write_text("không phải dashboard", encoding="utf-8", newline="\n")
+
+    assert B.main([]) == 0, "không kèm --dashboard thì không xét dashboard"
+    assert B.main(["--dashboard"]) == 1 and "≠ 2 dashboard lệch khối" in capsys.readouterr().out
+    assert all((d / ten).read_text(encoding="utf-8") == cu for d in (dash, hub)) and not luu.exists(), "chạy thử không được ghi"
+
+    assert B.main(["--dashboard", "--ap-dung"]) == 0
+    assert all((d / ten).read_text(encoding="utf-8") == moi for d in (dash, hub)), "sau khi áp phải trùng khuôn hiện hành, DATA giữ nguyên"
+    ban_luu = sorted(p for p in luu.rglob("*") if p.is_file())
+    assert [p.parent.name for p in ban_luu] == ["EBM-Dashboards", "WEB_DASHBOARDS"] and all(p.read_text(encoding="utf-8") == cu for p in ban_luu)
+    assert sorted(p.name for p in dash.iterdir()) == [ten, "ghi-chu.html"], "sót tệp tạm"
+    assert B.main(["--dashboard"]) == 0, "áp xong chạy lại phải không còn lệch"
+
+
+KHOI_CU = "/* ▼ EBM-TRINH-BAY-CHUAN v1 ▼ */ x /* ▲ EBM-TRINH-BAY-CHUAN ▲ */"
+
+
+@pytest.mark.parametrize("hong, vi", [(KHOI_CU + " function renderStatic(){}", "không tách được khối DATA"),
+                                      ('const DATA = {a:"%s"}; /* HẾT KHỐI DATA */ function renderStatic(){}' % KHOI_CU, "khối DATA bị đổi"),
+                                      ("const DATA = {}; /* HẾT KHỐI DATA */ function renderStatic(){}", "cần thay cả vỏ bằng reskin_dashboards.py")],
+                         ids=["khong-co-data", "khoi-nam-trong-data", "vo-chua-tung-co-khoi"])
+def test_dashboard_khong_ap_duoc_thi_de_nguyen_va_noi_ro(tmp_path, monkeypatch, capsys, hong, vi):
+    B = _nap("dong_bo_khoi_trinh_bay")
+    monkeypatch.setattr(B, "DASH", [tmp_path])
+    monkeypatch.setattr(B, "KHO_LUU", tmp_path / "luu")
+    monkeypatch.setattr(B, "NGOAI_GIT", [])
+    tep = tmp_path / "WebDashboard_B_20261226.html"
+    tep.write_text("<style></style>" + hong, encoding="utf-8", newline="\n")
+    truoc = tep.read_bytes()
+    assert B.main(["--dashboard", "--ap-dung"]) == 1
+    dong = [x for x in capsys.readouterr().out.splitlines() if x.startswith("✗ ")]
+    assert len(dong) == 1 and "/WebDashboard_B_20261226.html: " in dong[0] and vi in dong[0]
+    assert tep.read_bytes() == truoc and not (tmp_path / "luu").exists()
+
+
+def test_bo_kiem_chi_lenh_sua_khi_dashboard_lech(monkeypatch, capsys):
+    K = _nap("kiem_chuan_trinh_bay")
+    for vi_pham in (1, 0):
+        monkeypatch.setitem(K.KIEM, "dashboard", lambda _n, v=vi_pham: {"kenh": "dashboard", "dat": 1, "vi_pham": v, "chua_do": 0, "vi_du": []})
+        assert K.main(["--kenh", "dashboard"]) == vi_pham
+        assert ("dong_bo_khoi_trinh_bay.py --dashboard --ap-dung" in capsys.readouterr().out) is bool(vi_pham)
+
+
+def test_may_khong_co_dashboard_thi_noi_chua_do_duoc(tmp_path, monkeypatch, capsys):
+    B = _nap("dong_bo_khoi_trinh_bay")
+    monkeypatch.setattr(B, "DASH", [tmp_path / "khong-co"])
+    monkeypatch.setattr(B, "NGOAI_GIT", [])
+    assert B.main(["--dashboard"]) == 0 and "không có khong-co trên máy này: chưa đo được" in capsys.readouterr().out
+
+
+def test_bo_kiem_xet_ca_ban_sao_o_trung_tam(tmp_path, monkeypatch):
+    K = _nap("kiem_chuan_trinh_bay")
+    khuon, ten = K.DB.TRONG_GIT[0].read_text(encoding="utf-8"), "WebDashboard_A_20261226.html"
+    dash, hub = tmp_path / "EBM-Dashboards", tmp_path / "WEB_DASHBOARDS"
+    for d in (dash, hub):
+        d.mkdir()
+        (d / ten).write_text(khuon, encoding="utf-8", newline="\n")
+    monkeypatch.setattr(K, "DASH", dash)
+    monkeypatch.setattr(K, "NLM_DASH", hub)
+    k = K.kiem_dashboard(5)
+    assert (k["dat"], k["vi_pham"]) == (2, 0)
+    (hub / ten).write_text(khuon.replace("TBC.chuanKyHieu(e.source)", "e.source"), encoding="utf-8", newline="\n")
+    k = K.kiem_dashboard(5)
+    assert (k["dat"], k["vi_pham"], k["vi_du"]) == (1, 1, ["WEB_DASHBOARDS/" + ten]), "bản sao ở trung tâm lệch mà bộ kiểm không thấy"
+    (hub / ten).write_text(K.DB.RE_JS.sub("", khuon), encoding="utf-8", newline="\n")
+    assert K.kiem_dashboard(5)["vi_pham"] == 1, "vỏ không có khối thì không được tính là đạt"
+    (hub / ten).unlink()
+    k = K.kiem_dashboard(5)
+    assert (k["dat"], k["vi_pham"]) == (1, 0), "dashboard chưa nạp vào trung tâm thì chưa có bản sao, không phải lỗi"
+
+
+def test_kieu_chu_kho_obsidian_co_phong_so_mu():
+    X = _nap("xuat_obsidian")
+    css = [v for v in vars(X).values() if isinstance(v, str) and "--font-text-theme" in v]
+    assert css and all(X.TBC.CSS_SO_MU in v for v in css)
+
+
+def test_ban_in_toan_van_giu_so_mu():
+    P = _nap("in_pdf_toan_van_kho")
+    html = P.jats_sang_html(XML.replace("in 187", "<italic>in</italic> 187").encode("utf-8"))
+    assert "10<sup>9</sup>/L" in html and re.search(r"187<sup>\s*(?:<[^>]+>)*20", html), "số tham khảo dính sau số từng in thành «18720»"
+    trang = P.bao_trang(html, "1", Path("PMC1.xml"))
+    assert ("U+2070-209F" in trang) is ("Times New Roman" in trang)
+
+
+def test_ba_trang_trung_tam_chi_doi_chu_hien_thi(tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(str(ROOT / "sync" / "ebm-master-tools"))
+    A = _nap("sync_all_so_mu", ROOT / "sync" / "ebm-master-tools" / "sync_all.py")
+    dich = tmp_path / "Claude AI" / "sync" / "skills" / "cap-nhat-chung-cu-y-khoa" / "tools"
+    dich.mkdir(parents=True)
+    (dich / "trinh_bay_chuan.py").write_bytes((ROOT / "sync/skills/cap-nhat-chung-cu-y-khoa/tools/trinh_bay_chuan.py").read_bytes())
+    monkeypatch.setattr(A, "ONEDRIVE", str(tmp_path))
+    trang = tmp_path / "x.html"
+    trang.write_text("<html><head><style>body{font-family:'Times New Roman'}</style></head><body><p>BMI 30 kg/m2</p><a href=\"a/m2\">x</a>"
+                     "<script>const chi2=2, D={\"t\":\"I2 = 45%\"};</script></body></html>", encoding="utf-8")
+    assert A.chuan_trang_trung_tam(str(trang)) is True
+    s = trang.read_text(encoding="utf-8")
+    assert "30 kg/m²" in s and '"t":"I² = 45%"' in s and "const chi2=2" in s and 'href="a/m2"' in s
+    assert A.chuan_trang_trung_tam(str(trang)) is False, "chạy lại phải không đổi gì thêm"
+
+
+def test_ten_bai_trong_ho_so_obsidian():
+    N = _nap("trich_dan_nguon")
+    nut = ET.fromstring("<ArticleTitle>Value of <sup>18</sup>F-FDG in <i>Aspergillus</i></ArticleTitle>")
+    assert N._chu(nut) == "Value of ¹⁸F-FDG in Aspergillus"
+    assert _nap("obsidian_nguon").truong_hub({"ten": "Value of 18F-FDG PET.", "nam": "2020"}, False, False)["ten_goc"] == "Value of ¹⁸F-FDG PET"
+
+
+# ───────────────────────────── năm script tra PubMed của skill ─────────────────────────────
+SCRIPT = ["citation-management-kdense/scripts/extract_metadata.py", "citation-management-kdense/scripts/search_pubmed.py",
+          "literature-review-kdense/scripts/pubmed_lookup.py", "nghien-cuu-ebm-tong-hop/scripts/pubmed_search.py",
+          "research-lookup-kdense/scripts/pubmed_lookup.py"]
+
+
+@pytest.mark.parametrize("tep", SCRIPT)
+def test_script_pubmed_khong_cat_cut_ten_bai(tep):
+    """`findtext` chỉ trả chữ đứng trước thẻ con đầu tiên: tên bài có chữ nghiêng hay số mũ từng bị cắt cụt."""
+    ma = (ROOT / "sync" / "skills" / tep).read_text(encoding="utf-8")
+    cay = ast.parse(ma)
+    nut = [n for n in cay.body if isinstance(n, ast.FunctionDef) and n.name == "_chu_xml"
+           or isinstance(n, ast.Assign) and getattr(n.targets[0], "id", "") == "_MU"]
+    khung = {"re": re}
+    exec(compile(ast.Module(body=nut, type_ignores=[]), tep, "exec"), khung)      # noqa: S102 — chỉ hàm thuần của chính repo
+    ten = ET.fromstring("<ArticleTitle>Low <i>platelets</i> below 50 × 10<sup>9</sup>/L</ArticleTitle>")
+    assert khung["_chu_xml"](ten) == "Low platelets below 50 × 10⁹/L" and khung["_chu_xml"](None) == ""
+    assert not re.search(r"findtext\([\"']\.//ArticleTitle", ma) and re.search(r"_chu_xml\(\w+\.find\([\"']\.//ArticleTitle", ma)
+
+
+# ───────────────────────────── bộ kiểm trình bày ─────────────────────────────
+def test_bo_kiem_co_mau_rieng_khong_dua_vao_bang_cua_cua_ra(monkeypatch):
+    """Bảng ký hiệu của cửa ra có lỗ hổng thì bộ kiểm vẫn phải thấy."""
+    K = _nap("kiem_chuan_trinh_bay")
+    monkeypatch.setattr(K.TBC, "chuan_ky_hieu", lambda s: s)
+    for x in ("tiểu cầu 50 × 109/L", "BMI 30 kg/m2", "I2 = 45%", "chụp 18F-FDG", "10^7 IU/mL"):
+        assert K._loi_so_mu(x), x
+    for x in ("tiểu cầu 50 × 10⁹/L", "BMI 30 kg/m²", "I² = 45%", "vitamin B2", "xem `kg/m2`", "https://x.org/kg/m2"):
+        assert not K._loi_so_mu(x), x

@@ -93,6 +93,19 @@ def lay_tom_tat(pmid: str) -> str | None:
     return None
 
 
+_SM = None
+
+
+def _so_mu():
+    """Số mũ, số chú thích giữ đúng dạng khi rút chữ của bài (`so_mu.py`), nạp một lần."""
+    global _SM
+    if _SM is None:
+        sp = importlib.util.spec_from_file_location("_so_mu_ksl", Path(__file__).resolve().parent / "so_mu.py")
+        _SM = importlib.util.module_from_spec(sp)
+        sp.loader.exec_module(_SM)
+    return _SM
+
+
 def lay_tom_tat_nxb(doi: str) -> str:
     """Tóm tắt do nhà xuất bản gửi Crossref, cho bài mà PubMed chỉ có tên và tác giả; không lấy được ⇒ chuỗi rỗng («chưa thấy», không phải «không có»)."""
     import html
@@ -103,7 +116,7 @@ def lay_tom_tat_nxb(doi: str) -> str:
         try:
             with urllib.request.urlopen(req, timeout=25) as r:
                 ban = json.loads(r.read().decode("utf-8", "replace"))
-            return html.unescape(re.sub(r"<[^>]+>", " ", (ban.get("message") or {}).get("abstract") or ""))
+            return html.unescape(re.sub(r"<[^>]+>", " ", _so_mu().doi_sup_html((ban.get("message") or {}).get("abstract") or "")))
         except (urllib.error.URLError, ValueError, http.client.HTTPException, OSError) as e:
             if getattr(e, "code", 0) == 404:
                 break
@@ -113,8 +126,8 @@ def lay_tom_tat_nxb(doi: str) -> str:
 
 
 def _chuan_hoa(t: str) -> str:
-    """Đưa mọi lối viết số về dạng dấu chấm để so được: 0·72 và 0,72 → 0.72."""
-    return re.sub(r"(?<=\d)[·,](?=\d)", ".", t)
+    """Đưa mọi lối viết số về dạng dấu chấm để so được: 0·72 và 0,72 → 0.72; «× 109/L» của tóm tắt PubMed là 10⁹, không phải số 109."""
+    return re.sub(r"(?<=\d)[·,](?=\d)", ".", _so_mu().chuan_ky_hieu(t))
 
 
 # ── TẦNG TOÀN VĂN (nâng cấp A, 15/08/2026 — bác sĩ duyệt) ────────────────────
@@ -136,7 +149,7 @@ def lay_toan_van(pmid: str) -> str | None:
         try:
             from xml.etree import ElementTree as ET
             goc = ET.fromstring(f.read_bytes())
-            ra = re.sub(r"\s+", " ", " ".join(goc.itertext())) or None
+            ra = re.sub(r"\s+", " ", _so_mu().chu_xml(goc)) or None
         except Exception:  # noqa: BLE001 — một file hỏng không được giết cả lượt
             ra = None
         break

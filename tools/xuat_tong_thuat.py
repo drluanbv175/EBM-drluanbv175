@@ -38,6 +38,9 @@ import webbrowser
 from datetime import date
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import so_mu  # noqa: E402 — cùng thư mục, cần sys.path ở trên
+
 for _s in (sys.stdout, sys.stderr):
     try:
         _s.reconfigure(encoding="utf-8")
@@ -364,7 +367,7 @@ def main() -> int:
               "cổng của Skill cap-nhat-chung-cu-y-khoa; bài này chưa qua cổng liêm chính, không vào bộ năm/hub.")
     RA_DIR.mkdir(parents=True, exist_ok=True)
     ra = RA_DIR / (src.stem + ".html")
-    ra.write_text(render(md, src.name), encoding="utf-8", newline="\n")
+    ra.write_text(so_mu.gan_phong_so_mu(so_mu.chuan_ky_hieu(render(md, src.name))), encoding="utf-8", newline="\n")
     print(f"✓ {_hien_duong(ra)}")
     # Disclaimer in TRƯỚC nhánh --mo: dòng bắt buộc này không được phụ thuộc vào việc
     # mở trình duyệt thành công hay không.

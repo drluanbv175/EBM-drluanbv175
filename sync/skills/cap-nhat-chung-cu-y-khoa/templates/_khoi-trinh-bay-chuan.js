@@ -1,4 +1,4 @@
-/* ▼ EBM-TRINH-BAY-CHUAN v1.3 ▼ — bản JavaScript của sync/skills/cap-nhat-chung-cu-y-khoa/tools/trinh_bay_chuan.py (nguồn chuẩn
+/* ▼ EBM-TRINH-BAY-CHUAN v1.4 ▼ — bản JavaScript của sync/skills/cap-nhat-chung-cu-y-khoa/tools/trinh_bay_chuan.py (nguồn chuẩn
    DUY NHẤT của cấu trúc trình bày; bác sĩ 06/12/2026: mọi văn bản đồng bộ chuẩn quốc tế, đồng bộ giữa hệ thống · EndNote · Obsidian).
    KHÔNG sửa tay khối này trong template: sửa nguồn _khoi-trinh-bay-chuan.js rồi chạy tools/dong_bo_khoi_trinh_bay.py; test
    tools/test_trinh_bay_chuan_20261206.py đối chiếu Python ↔ JavaScript trên cùng bộ mẫu. */
@@ -82,6 +82,50 @@ const TBC=(()=>{
     const dau=t.slice(0,vt[0]).trim(), doan=[];
     vt.forEach((a,i)=>{const b=i+1<vt.length?vt[i+1]:t.length;const x=t.slice(a,b).replace(/^\s*[—·]\s*/u,'').trim();if(x)doan.push(x);});
     return [dau,doan];}
+  // ── số mũ, số chú thích (= chuan_ky_hieu của bản Python; bác sĩ 27/12/2026) ──
+  /* ▼ KY_HIEU ▼ */
+  // Sinh từ trinh_bay_chuan.KY_HIEU bằng tools/dong_bo_khoi_trinh_bay.py; không sửa tay.
+  const KY_HIEU=[
+    "((?:^|[^0-9])10)\\s?\\^\\s?[({]?([-−–+]?[0-9]{1,2})[)}^]?(?![0-9])",
+    "((?:^|[^0-9.,])10)\\*([0-9]{1,2})(?=\\s?/\\s?[A-Za-zµμ])",
+    "((?:^|[^0-9.,])10)\\(([0-9]{1,2})\\)(?=\\s?/\\s?[A-Za-zµμ]|\\s?(?:cells|CFU|copies|tế bào|bản sao))",
+    "([×xX*]\\s?10)([-−–][1-9]|−[1-9][0-9])(?![0-9%]|[.,·][0-9])",
+    "((?:^|[^A-Za-zÀ-ỹ])[Pp](?:[- ](?:trend|value|interaction))?\\s?(?:[=<≤]|&lt;)\\s?[0-9][0-9.,·]*\\s?[×xX*]\\s?10)([-–][1-9][0-9])(?![0-9%]|[.,·][0-9])",
+    "([×xX*]\\s?10)([2-9]|1[0-3])(?=\\s?/\\s?(?:[Ll]|[µμu][Ll]|m[Ll]|d[Ll]|mm|cm|kg|g|lít)(?![A-Za-zÀ-ỹ])|\\s?(?:cells?|CFU|cfu|copies|organisms?|platelets|tế bào|bản sao|tiểu cầu|bạch cầu|vi khuẩn|per|vg)(?![A-Za-zÀ-ỹ])|\\s?(?:IU|UI|U)\\s?/\\s?m?[Ll]|\\s?(?:to|and|đến|và|-|–)\\s?[<≤]?\\s?[0-9][0-9.,]*\\s?[×xX]\\s?10)",
+    "((?:^|[^0-9.,])10)(9|12)(?=\\s?/\\s?(?:[Ll]|lít)(?![A-Za-zÀ-ỹ]))",
+    "((?:^|[^A-Za-zÀ-ỹ_])[cdkmµμ]m)\\^?([23])(?![0-9A-Za-zÀ-ỹ_]|[.,·][0-9])",
+    "((?:(?:^|[^A-Za-zÀ-ỹ])(?:(?:kg|mg|g|[µμ]g|mcg|ng|IU|UI|U|mL|ml|L|l|lít|min|phút|giờ|h|day|ngày|W|kcal|kJ|Gy|mCi|MBq|mmol|mol|cells|tế bào|người|patients?)|[cm]?m[²³]?|Kg|grains|particles|spores|hạt)\\s?/\\s?|per |mỗi |(?:^|[^A-Za-zÀ-ỹ0-9.,])[0-9][0-9.,]*\\s?)m)\\^?([23])(?![0-9A-Za-zÀ-ỹ_]|[.,·][0-9])",
+    "(\\(\\s?m)\\^?([23])(?=\\s?\\))",
+    "((?:^|[^A-Za-zÀ-ỹ])(?:mg|g|[µμ]g|ng|pg|mL|ml|[µμ]L|L|mmol|[µμ]mol|nmol|mEq|U|IU|UI|kcal|kJ|m|cm|kg|W)(?:\\s?[·⋅.]\\s?|\\s)(?:kg|min|hr?|L|l|mL|ml|dL|s|m|phút|giờ))([-−–][123])(?![0-9A-Za-zÀ-ỹ_]|[.,·][0-9])",
+    "((?:^|[^A-Za-zÀ-ỹ])(?:mg|g|[µμ]g|ng|pg|mL|ml|[µμ]L|L|mmol|[µμ]mol|nmol|mEq|U|IU|UI|kcal|kJ|m|cm|kg|W)(?:\\s?[·⋅.]\\s?|\\s)min)([-−–]1)(?=\\s?[·⋅.]?\\s?\\[?1[.,·]73\\s?m)",
+    "((?:^|[^0-9.,])1[.,·]73\\s?m\\]?)([-−–]2)(?![0-9A-Za-zÀ-ỹ_]|[.,·][0-9])",
+    "((?:^|[^A-Za-zÀ-ỹ])(?:mg|g|[µμ]g|ng|pg|mL|ml|[µμ]L|L|mmol|[µμ]mol|nmol|mEq|U|IU|UI|kcal|kJ|m|cm|kg|W)(?:\\s?[·⋅.]\\s?|\\s)(?:day|d|ngày|week|tuần))(−[123])(?![0-9A-Za-zÀ-ỹ_]|[.,·][0-9])",
+    "(⁻[¹²³](?:\\s?[·⋅.]\\s?|\\s)(?:kg|min|hr?|L|l|mL|ml|dL|s|m|day|d|phút|giờ|ngày|week|wk|month|year|yr|tuần|tháng|năm))([-−–][123])(?![0-9A-Za-zÀ-ỹ_]|[.,·][0-9])",
+    "((?:^|[^A-Za-zÀ-ỹ0-9])(?<!I1 and )(?<!I1 và )(?<!I1\\) and )(?<!I1, )(?<!I1/)(?<![Mm]ục )(?<!ACCORD )I)(2)(?=\\s*(?:[=:<>≤≥≈~¼…]|&[lg]t;)|\\s?\\(?\\s?[0-9]{1,3}(?:[.,][0-9]+)?\\s?%|\\s?\\((?:%|95)|\\s[0-9]{1,3}(?:[.,][0-9]+)?(?:[-–—,;)]|\\s(?:phần trăm|với|và|ở)(?![A-Za-zÀ-ỹ]))|[-\\s]+(?:statistics?|values?|results?|tests?|was|were|is|of|and|index|thống kê|là|cao|thấp|từ|trên|dưới|lớn|nhỏ|không|đều|gần|khoảng|chỉ|đến|tới|theo|cho|của|và|hoặc|rất|thường|vượt|bằng|nằm)(?![A-Za-zÀ-ỹ]))",
+    "((?:[Hh]eterogeneity|[Ii]nconsistency|dị biệt|đồng nhất|nhất quán|thống kê|[Bb]áo cáo|[Bb]áo|[Đđ]ánh giá|[Đđ]o|[Gg]hi nhận|[Dd]ùng|[Nn]êu|[Nn]gưỡng|bằng|dù|cả ở|cao|95%|(?:assessed|measured|quantified|evaluated|calculated|estimated|expressed) (?:with|using|by|as|via)(?: the)?)[\\s,(:—–]{1,4}I)(2)(?![0-9A-Za-zÀ-ỹ_])",
+    "((?:τ[2²]|[Tt]au[2²]|χ[2²]|[Cc]hi[2²]|Cochran Q|(?:^|[^A-Za-zÀ-ỹ])Q)\\)?[\\s,;/]{1,3}(?:và |and |hoặc |or )?I)(2)(?![0-9A-Za-zÀ-ỹ_])",
+    "((?:^|[^A-Za-zÀ-ỹ0-9])I)(2)(?=[\\s,;/]{1,3}(?:và |and |hoặc |or )?(?:τ|[Tt]au|χ|[Cc]hi|Cochran|Q(?![A-Za-zÀ-ỹ])|khoảng dự báo|prediction interval))",
+    "((?<!\\n)(?<!^)\\|[^\\S\\n]*I)(2)(?=\\s*(?:\\||$))",
+    "((?:^|\\n)[^\\S\\n]*\\|[^\\S\\n]*I)(2)(?=[^\\S\\n]*\\|[^\\S\\n]*(?:[0-9<>≤≥=≈~]|&[lg]t;))",
+    "((?:^|[^A-Za-zÀ-ỹ0-9])[IRr])\\^(2)(?![0-9A-Za-zÀ-ỹ_*])",
+    "([χτσω]|ηp?|(?:^|[^A-Za-zÀ-ỹ_{\\x22'])(?:[Cc]hi|[Tt]au|[Ee]ta))\\^?(2)(?![0-9A-Za-zÀ-ỹ_]|[\\s-]receptor)",
+    "((?:^|[^A-Za-zÀ-ỹ0-9])[Rr])(2)(?=\\s*(?:[=<>≤≥≈]|&[lg]t;)\\s*[-−]?(?:0?[.,][0-9]|[01](?![0-9.,])|[0-9.,]+\\s?%))",
+    "((?:[Aa]djusted|[Pp]seudo|Nagelkerke(?:['’]s)?|McFadden|[Hh]ệ số xác định|hiệu chỉnh)[\\s-]R)(2)(?![0-9A-Za-zÀ-ỹ])",
+    "((?:regression|hồi quy)\\s?\\(R)(2)(?![0-9A-Za-zÀ-ỹ])",
+    "((?:^|[^A-Za-zÀ-ỹ0-9])(?:Ca|Mg|Fe|Zn|Cu|Mn|Ba|Sr|Al|Cr|Pb|Hg|Cd|Ni))([23]\\+)(?![0-9A-Za-zÀ-ỹ+])",
+    "((?:^|[\\s(\\[,;>]|(?:[Ll]ow|[Hh]igh)-)(?<!itamin )(?:Na|K|H|Li))(\\+)(?![0-9A-Za-zÀ-ỹ+])",
+    "(⁺\\s?/\\s?(?:Na|K|H|Li))(\\+)(?![0-9A-Za-zÀ-ỹ+])",
+    "((?:^|[^A-Za-zÀ-ỹ0-9.,]))(99m(?=Tc(?![a-zà-ỹ0-9]))|18(?=F-(?:[A-Z]|[Ff]l[ou]|tetraf|choline|piflu|fallyp|sodium))|6[78](?=Ga(?![a-zà-ỹ0-9]))|177(?=Lu(?![a-zà-ỹ0-9]))|12[345](?=I(?![A-Za-zÀ-ỹ0-9]))|131(?=I(?![A-Za-zÀ-ỹ0-9]))|11(?=C-(?:PiB|PIB|acet|chol|meth))|13(?=N-(?:am|NH3))|15(?=O-(?:H2O|water|nước))|64(?=Cu(?![a-zà-ỹ0-9]))|82(?=Rb(?![a-zà-ỹ0-9]))|89(?=Zr(?![a-zà-ỹ0-9]))|90(?=Y-)|111(?=In(?![a-zà-ỹ0-9]))|201(?=Tl(?![a-zà-ỹ0-9]))|22[35](?=(?:Ra|Ac)(?![a-zà-ỹ0-9])))",
+    "([\\[(])(18(?=F\\\\?(?:[\\])]|\\]-)[A-Za-z])|1[14](?=C\\\\?(?:[\\])]|\\]-)[A-Za-z])|6[48](?=(?:Ga|Cu)\\\\?(?:[\\])]|\\]-)[A-Z]))",
+    "((?:^|[^A-Za-zÀ-ỹ0-9.,]))(1[34])(?=C(?:[-‐–]?\\s?(?:UBT|ure|label|or |and |hoặc |và |NMR|HSQC)|\\s?/\\s?1[34]C)(?!\\s?1[0-9][ABD]))",
+    "((?:hơi thở|test thở|[Uu]rê|[Uu]rea|breath tests?)\\s\\(?|[1¹][3³]C\\s?/\\s?)(1[34])(?=C(?![a-zà-ỹ0-9]))",
+    "([0-9]\\s?)(o)(?=C(?![A-Za-zÀ-ỹ0-9]))"
+  ].map(x=>new RegExp(x,'gu')), KH_GIU=new RegExp("((?:https?://|www\\.)\\S+|\\b10\\.[0-9]{4,9}/\\S+|data:[a-z]+/[^\\s\\x22')<>]+|`[^`]*`|\\[\\[[^\\]|]*|\\]\\([^)]*\\)|<\/?[A-Za-z][^<>]*>|«[^»]*»(?=[^.;»]{0,40}số mũ))",'u'),
+    KH_CO=new RegExp("10\\s?[\\^*(]|[×xX*]\\s?10[-−–0-9]|10(?:9|12)\\s?/|m\\^?[23]|[gnhLlsmtờydkr\\]][-−–][123]|[IRr]\\^?2|(?:[χτσω]|ηp?|hi|au|ta)\\^?2|[23]\\+|(?:Na|K|H|Li)\\+|[0-9]m?(?:Tc|F|Ga|Lu|I|C|N-|O-|Cu|Rb|Zr|Y-|In|Tl|Ra|Ac)|oC",'u');
+  /* ▲ KY_HIEU ▲ */
+  const KH_MU='⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁻⁻ᵐ°', nangMu=c=>KH_MU.charAt('0123456789+-−–mo'.indexOf(c))||c;
+  const chuanKyHieu=v=>{const s=String(v==null?'':v);if(!KH_CO.test(s))return s;
+    return s.split(KH_GIU).map((x,i)=>i%2?x:KY_HIEU.reduce((t,r)=>t.replace(r,(m,a,b)=>a+Array.from(b,nangMu).join('')),x)).join('');};
   const DAU_THANH=/[̣̀́̃̉]/g;
   // v1.3 (06/12/2026): phần nguyên âm phải là MỘT VẦN có thật (cả dạng không dấu mũ/móc) — «PII», «AGREE II», «CEA» không còn bị hạ.
   const VAN_CO_DAU='a ă â e ê i o ô ơ u ư y ai ao au ay âu ây eo êu ia iê iu oa oă oe oi oo ôi ơi ua uâ uê ui uô uơ uy ưa ưi ươ ưu yê iêu yêu oai oay oeo uây uôi uya uyê uyu ươi ươu'.split(' ');
@@ -98,12 +142,12 @@ const TBC=(()=>{
   const DTR=new Map(DANH_TU_RIENG.map(x=>[x.toLowerCase(),x]));
   const RE_DTR=new RegExp('(?<![\\p{L}\\p{N}_])('+[...DANH_TU_RIENG].sort((a,b)=>b.length-a.length).map(x=>x.toLowerCase()).join('|')+')(?![\\p{L}\\p{N}_])','gu');
   const KHONG_DAU_NHAN_MANH=new Set(['NHANH','SOM','MUON','CAO','THAP','MOI','RUNG','GAN','THAN','MAU','NANG','NHE','DAI','NGAN','TOAN','SUY','NGAY','SAU','HAI']);
-  const RE_ISO=/(?<![\p{L}\p{N}_\/.\-])(20[0-9]{2})-([01][0-9])-([0-3][0-9])(?:[T ]([0-2][0-9]):([0-5][0-9])(?::[0-5][0-9](?:\.[0-9]+)?)?(Z|[+-][01][0-9]:?[0-5][0-9])?)?(?![\p{L}\p{N}_\/\-]|[.:][\p{L}\p{N}_])/gu;
-  const isoVn=(m0,y,mo,d,h,mi,z)=>{if(h&&z){const lech=z==='Z'?0:(z[0]==='+'?1:-1)*(+z.slice(1,3)*60+ +z.slice(-2));const g=new Date(Date.UTC(+y,+mo-1,+d,+h,+mi));if(g.getUTCFullYear()!==+y||g.getUTCMonth()!==+mo-1||g.getUTCDate()!==+d||g.getUTCHours()!==+h)return m0;const t=new Date(g.getTime()+(7*60-lech)*60000);return p2(t.getUTCDate())+'/'+p2(t.getUTCMonth()+1)+'/'+t.getUTCFullYear()+' '+p2(t.getUTCHours())+':'+p2(t.getUTCMinutes())+' (giờ Việt Nam)';}return d+'/'+mo+'/'+y+(h?' '+h+':'+mi:'');};
+  const RE_ISO=/(?<![\p{L}\p{N}_\/.\-])(20[0-9]{2})-([01][0-9])-([0-3][0-9])(?:[T ]([0-2][0-9]):([0-5][0-9])(?::[0-5][0-9](?:\.[0-9]+)?)?(Z|[+-][01][0-9]:?[0-5][0-9])?|\/([0-3][0-9])|([a-z]))?(?![\p{L}\p{N}_\/\-]|[.:][\p{L}\p{N}_])/gu;
+  const isoVn=(m0,y,mo,d,h,mi,z,den,ban)=>{if(den)return +den>+d?d+'–'+den+'/'+mo+'/'+y:m0;if(ban)return d+'/'+mo+'/'+y+' bản '+ban;if(h&&z){const lech=z==='Z'?0:(z[0]==='+'?1:-1)*(+z.slice(1,3)*60+ +z.slice(-2));const g=new Date(Date.UTC(+y,+mo-1,+d,+h,+mi));if(g.getUTCFullYear()!==+y||g.getUTCMonth()!==+mo-1||g.getUTCDate()!==+d||g.getUTCHours()!==+h)return m0;const t=new Date(g.getTime()+(7*60-lech)*60000);return p2(t.getUTCDate())+'/'+p2(t.getUTCMonth()+1)+'/'+t.getUTCFullYear()+' '+p2(t.getUTCHours())+':'+p2(t.getUTCMinutes())+' (giờ Việt Nam)';}return d+'/'+mo+'/'+y+(h?' '+h+':'+mi:'');};
   const camTruong=t=>{const cam=new Set();for(const m of t.matchAll(/\[[^\]]*\]|«[^»]*»/g))for(let i=m.index;i<m.index+m[0].length;i++)cam.add(i);return cam;};
   function doanNhanManh(s){
     let t=chuanHoa(s), cam=camTruong(t);
-    t=t.replace(RE_ISO,(m0,y,mo,d,h,mi,z,off)=>cam.has(off)?m0:isoVn(m0,y,mo,d,h,mi,z));
+    t=chuanKyHieu(t.replace(RE_ISO,(m0,y,mo,d,h,mi,z,den,ban,off)=>cam.has(off)?m0:isoVn(m0,y,mo,d,h,mi,z,den,ban)));
     cam=camTruong(t);
     const tu=[...t.matchAll(/\p{L}+/gu)].map(m=>[m.index,m.index+m[0].length]).filter(x=>!cam.has(x[0]));
     const hoa=x=>{const w=t.slice(x[0],x[1]);const satSo=(x[0]>0&&isDigit(t.charAt(x[0]-1)))||(x[1]<t.length&&isDigit(t.charAt(x[1])));return Array.from(w).length>=2&&wUpper(w)&&!satSo;};
@@ -232,7 +276,7 @@ const TBC=(()=>{
     const bang=(ten,ds)=>ds.length?'<div class="ha-h">'+ten+'</div><dl class="ha-b">'+ds.map(([n,c])=>'<dt>'+n+'</dt><dd>'+htmlNhanManh(c)+'</dd>').join('')+'</dl>':'';
     if(h.anh.length)ra.push('<div class="ha-luoi">'+h.anh.map(a=>'<figure class="ha-f"><a href="'+escNhay(g+a.file)+'" target="_blank" rel="noopener"><img loading="lazy" src="'+escNhay(g+a.file)+'" alt="'+escNhay(String(a.kind||'Hình'))+'"></a><figcaption><b>'+esc(String(a.kind||'Hình'))+'.</b> '+htmlNhanManh(String(a.caption||''))+'<span class="ha-n">'+esc(String(a.credit||''))+'</span></figcaption></figure>').join('')+'</div>');
     ra.push(bang(TIEU_DE_DAU_HIEU,h.dau_hieu),bang(TIEU_DE_BOI_CANH,h.boi_canh));return ra.join('');}
-  return {ngayVn,chuanHoa,tachCau,cauTrucKetLuan,tachTieuDe,tachEyebrow,doanNhanManh,htmlNhanManh,vanBanThuong,lichSuDayDu,htmlKetLuan,
+  return {chuanKyHieu,KY_HIEU,ngayVn,chuanHoa,tachCau,cauTrucKetLuan,tachTieuDe,tachEyebrow,doanNhanManh,htmlNhanManh,vanBanThuong,lichSuDayDu,htmlKetLuan,
     THE_MUC,tenTruong,phanDoan,noiDoan,theMuc,htmlDoan,htmlGhiChuMuc,hinhAnhMuc,htmlHinhAnh};
 })();
 /* ▲ EBM-TRINH-BAY-CHUAN ▲ */

@@ -2,7 +2,7 @@
 name: cap-nhat-chung-cu-y-khoa
 description: "CỬA VÀO DUY NHẤT cho mọi câu hỏi chủ đề chứng cứ: cập nhật, tiếp cận toàn diện, chẩn đoán–điều trị theo chứng cứ mới nhất của MỘT bệnh/vấn đề lâm sàng — quét theo tầng/orchestrator → Web Dashboard \"Evidence Workbench\" (3 cột, Clinical Quick View, tab Chuẩn & chất lượng) → cổng liêm chính → bộ năm (toàn văn, EndNote) → hub. Bài tổng thuật liền mạch chỉ dựng TỪ dashboard đã qua cổng. Không phải giám sát định kỳ hay Dashboard Master."
 metadata:
-  version: 1.77.0
+  version: 1.79.0
 ---
 
 # Skill: Cập nhật chứng cứ y khoa theo vấn đề lâm sàng cụ thể
@@ -608,7 +608,7 @@ trên chứng cứ yếu/không phân hạng, trên 16 dashboard** (trước ch�
 
 **Chạy tiếp sau bộ năm:** `tools/drug_safety_scan.py` (nếu có thuốc + cao tuổi/đa thuốc) → `tools/build_library.py add <dashboard>.html` (tích lũy vào chỉ mục tra cứu).
 
-**Chuẩn trình bày TOÀN HỆ (bác sĩ 06/12/2026; luật CLAUDE.md tầng 2 §6.7):** mọi sản phẩm (dashboard, bộ năm, bản đọc, Obsidian, EndNote) trình bày theo MỘT nguồn `tools/trinh_bay_chuan.py` (bản JS khối `EBM-TRINH-BAY-CHUAN` trong template) — cụm CHỮ HOA nhấn mạnh ⇒ **in đậm** chữ thường, ngày dd/mm/yyyy, tài liệu tham khảo giữ nguyên văn. Mọi bộ sinh gọi cửa ra chung NGAY TRƯỚC lệnh ghi: Markdown `chuan_hoa_md` · Word `chuan_hoa_docx` · HTML `chuan_hoa_html`. Agent KHÔNG vá trình bày từng chuỗi/từng kênh/từng tệp: lỗi trình bày ⇒ sửa nguồn chuẩn (Python + JS cùng lúc, 0 lệch) hoặc cửa ra, rồi kiểm toàn hệ bằng `python3 tools/kiem_chuan_trinh_bay.py`. Bộ sinh mới ghi tài liệu chứng cứ PHẢI nối cửa ra. Tài liệu nghiên cứu (đề cương, luận văn) theo chuẩn riêng, không qua cửa ra. Chỉ đổi BỐ CỤC chữ — không đổi `decision`/`gradeLevel`/nội dung.
+**Chuẩn trình bày TOÀN HỆ (bác sĩ 06/12/2026; luật CLAUDE.md tầng 2 §6.7):** mọi sản phẩm (dashboard, bộ năm, bản đọc, Obsidian, EndNote) trình bày theo MỘT nguồn `tools/trinh_bay_chuan.py` (bản JS khối `EBM-TRINH-BAY-CHUAN` trong template) — cụm CHỮ HOA nhấn mạnh ⇒ **in đậm** chữ thường, ngày dd/mm/yyyy, số mũ và số chú thích là ký tự mũ thật («10⁹/L», «kg/m²», «I² = 45%», «điều trị.²⁰»; chép số từ bài thì giữ số mũ, không thành «109/L»), tài liệu tham khảo giữ nguyên văn. Mọi bộ sinh gọi cửa ra chung NGAY TRƯỚC lệnh ghi: Markdown `chuan_hoa_md` · Word `chuan_hoa_docx` · HTML `chuan_hoa_html`. Agent KHÔNG vá trình bày từng chuỗi/từng kênh/từng tệp: lỗi trình bày ⇒ sửa nguồn chuẩn (Python + JS cùng lúc, 0 lệch) hoặc cửa ra, rồi kiểm toàn hệ bằng `python3 tools/kiem_chuan_trinh_bay.py`. Bộ sinh mới ghi tài liệu chứng cứ PHẢI nối cửa ra. Tài liệu nghiên cứu (đề cương, luận văn) theo chuẩn riêng, không qua cửa ra. Chỉ đổi BỐ CỤC chữ — không đổi `decision`/`gradeLevel`/nội dung.
 
 **KHÔNG tự chạy `EBM_MASTER/tools/sync_all.py`** (đổi mặc định 2026-08-05 theo yêu cầu bác sĩ) — chỉ chạy khi bác sĩ yêu cầu riêng. ⚠️ Bỏ chạy `sync_all.py` là CHƯA ĐỦ để giữ một gói ngoài Antifacts: `tools/build_antifacts.py` quét `EBM-Dashboards/WebDashboard_*.html` bằng glob và scheduled-task `ebm-antifacts-weekly` (thay hai lịch launchd đã TẮT từ 15/08/2026) vẫn dựng lại hub từ chính thư mục đó. Muốn giữ ngoài hub thì phải khai tên file vào `EBM-Dashboards/antifacts-exclude.txt` rồi chạy lại `build_antifacts.py`.
 
@@ -1393,7 +1393,7 @@ Ngoài thư mục skill (dùng chung với các skill/quy trình EBM khác — K
 - `data/sources.json` + `tools/tuyen_bo_do_phu.py` — sổ đăng ký nguồn máy-đọc thật (PubMed · Retraction Watch ngoại tuyến · Crossref · Europe PMC · openFDA · OpenAlex · ClinicalTrials.gov+preprint · trạm web hội) và bộ sinh khối "TUYÊN BỐ ĐỘ PHỦ" trung thực từ chính sổ đó; `build_ban_doc_chung_cu.py` tự nhúng khối này vào footer bản đọc — xem `references/13-source-universe.md` §ĐÍNH CHÍNH 10/09/2026
 - `tools/sources_health.py` · `tools/giam_sat_to_chuc.py` — kiểm sức khoẻ định kỳ và bật trạm web hội (chỉ chạy trên máy thật, ngoài sandbox)
 - `EBM_MASTER/tools/sync_all.py` — **KHÔNG còn tự chạy** (đổi 2026-08-05); chỉ khi bác sĩ yêu cầu
-- `EBM-Dashboards/tools/reskin_dashboards.py` — áp lại vỏ template chuẩn (EW/DA) cho MỌI dashboard đã xuất bản khi bố cục/CSS template đổi (bóc khối `DATA`, bọc vỏ mới, giữ nguyên dữ liệu, tự backup).
+- `EBM-Dashboards/tools/reskin_dashboards.py` — áp lại vỏ template chuẩn (EW/DA) cho MỌI dashboard đã xuất bản khi bố cục/CSS template đổi (bóc khối `DATA`, bọc vỏ mới, giữ nguyên dữ liệu, tự backup). Chỉ khối chuẩn trình bày đổi (ký hiệu, số mũ, ngày) thì dùng `tools/dong_bo_khoi_trinh_bay.py --dashboard --ap-dung` của repo gốc.
 
 ---
 

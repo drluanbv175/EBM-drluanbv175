@@ -32,6 +32,9 @@ import subprocess
 import sys
 import tempfile
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import so_mu  # noqa: E402 — cùng thư mục, cần sys.path ở trên
+
 # Windows: stdout mặc định cp1252 → mọi print() tiếng Việt ném UnicodeEncodeError.
 # Vá 12/08/2026, cùng đợt với build_dashboard_docx.py và build_dashboard_from_data.py:
 # bước ⑤ của dây chuyền bị bỏ qua với thông báo 'charmap codec can't encode ơ'
@@ -328,6 +331,7 @@ def main() -> int:
         html = html.replace("</head>", CSS_IN + "</head>", 1)
     else:
         html = CSS_IN + html
+    html = so_mu.gan_phong_so_mu(so_mu.chuan_ky_hieu(html))    # số mũ đúng ký tự và đều cỡ trong bản in
 
     # 4) In PDF
     with tempfile.TemporaryDirectory() as tmp:
