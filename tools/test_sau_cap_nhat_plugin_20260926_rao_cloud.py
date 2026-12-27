@@ -6,7 +6,7 @@ từ catalog_may/ chỉ có bản chụp của container; rồi so kho Cloud v�
 Test khoá:
   (i)  phiên Cloud ⇒ mã 2, KHÔNG gọi bước nào (không extract/build_*);
   (ii) máy thật mà catalog_may/ chỉ có MỘT máy ⇒ mã 2 sau ①, không gọi build_danh_muc/build_trang_tra_cuu;
-  (iii) đủ Mac + Windows (xét trường `may` BÊN TRONG tệp) ⇒ chạy đủ ①②③;
+  (iii) đủ Mac + Windows (xét trường `may` BÊN TRONG tệp) ⇒ chạy đủ ①②③④ (④ quét an toàn skill, 27/12/2026);
   (iv) `de_xuat_plugin`: Cloud không có mục 🤖 «ghi mốc», rc=2 trên Cloud không gợi ý sau_cap_nhat_plugin;
        máy thật giữ nguyên lệnh cũ.
 Ngoại tuyến: `_buoc` giả ghi nhận, catalog_may/ giả trong thư mục tạm.
@@ -85,7 +85,7 @@ def test_iii_du_hai_may_chay_du_buoc(goi, monkeypatch, tmp_path):
     _chup(tmp_path / "catalog_may", "Windows.json", "Windows")
     assert S.main([]) == 0
     assert goi == ["tools/vietnamize/extract_catalog.py", "tools/vietnamize/build_danh_muc.py",
-                   "tools/vietnamize/build_trang_tra_cuu.py"]
+                   "tools/vietnamize/build_trang_tra_cuu.py", "tools/quet_an_toan_skill.py"]
 
 
 def test_moc_so_nhay_vot_dung_ten_may_cua_nhan_dien_may():

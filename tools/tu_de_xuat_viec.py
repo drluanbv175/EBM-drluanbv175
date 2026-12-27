@@ -862,6 +862,32 @@ def de_xuat_plugin(rc: int, cloud: bool) -> list[tuple[int, str, str, str]]:
     return []
 
 
+@_co_the_chay_truoc
+def giac_quan_skill_chua_doc(giay: int = 120) -> list[tuple[int, str, str, str]]:
+    """Skill, plugin đang nạp có lời dặn hay lệnh tự chạy MỚI mà chưa ai đọc (27/12/2026, BH216) — hỏi `quet_an_toan_skill.py`.
+
+    Kho của tài khoản tự đổi giữa phiên: `kiem_plugin_day_du.py` chỉ thấy số skill và phiên bản, không thấy bản mới dặn mô hình làm gì; skill lưu trên
+    claude.ai thì không có mốc nào. Phiên Cloud cài mới mỗi lần nên không hỏi. Không đo được ⇒ giác quan chết, KHÔNG phải «không có gì mới»."""
+    if la_phien_cloud():
+        return []
+    nhan = ["", "quét an toàn skill"]
+    _SO_GIAC_QUAN["chay"] += 1
+    try:
+        r = subprocess.run([sys.executable, "-B", "tools/quet_an_toan_skill.py", "--json"], capture_output=True, text=True, timeout=giay, cwd=REPO,
+                           encoding="utf-8", errors="replace")
+        d = json.loads(r.stdout or "")
+        moi, so_do = d["moi"], int(d["do"])
+    except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError) as e:
+        _ghi_chet(nhan, f"không đo được ({type(e).__name__})")
+        return []
+    if not moi:
+        return []
+    goi = sorted({c["goi"] for c in moi})
+    ke = ", ".join(goi[:3]) + (f" và {len(goi) - 3} gói khác" if len(goi) > 3 else "")
+    return [(1 if so_do else 2, "🤖", f"Skill hoặc plugin có {len(moi)} chỗ mới chưa ai đọc ({so_do} chỗ nguy hiểm) ở {ke} — đọc từng chỗ trước khi dùng tiếp",
+             "python3 tools/quet_an_toan_skill.py")]
+
+
 # Nguồn mà «hỏng kéo dài» là việc gấp hơn (ưu tiên 1): ba nguồn khám phá lõi + nguồn an toàn thuốc của engine.
 _NGUON_THIET_YEU = frozenset({"pubmed", "europepmc", "crossref", "openfda", "feed_fda_medwatch", "feed_fda_recalls",
                               "feed_mhra_dsu"})
@@ -5097,6 +5123,7 @@ def main() -> int:
                           capture_output=True, text=True, timeout=60, cwd=REPO,
                           encoding="utf-8", errors="replace")
     de_xuat.extend(de_xuat_plugin(r_pl.returncode, la_phien_cloud()))
+    de_xuat += giac_quan_skill_chua_doc()
 
     # ⑩ PHÁI SINH LỖI THỜI (16/08 — đo được 45/62 bản Word/bản-đọc CŨ HƠN chính
     # dashboard sau các đợt sửa nội dung: bác sĩ đọc bản lỗi thời mà không biết).
@@ -5239,6 +5266,7 @@ def _dat_truoc_giac_quan_cham() -> None:
     _chay_truoc(giac_quan_skill_tai_khoan)
     _chay_truoc(giac_quan_pr_cho_gop, [("gốc", REPO), ("y khoa", _GOC_MEA)] if _GOC_MEA.exists() else [("gốc", REPO)])
     _chay_truoc(loi_duyet_het_hieu_luc, _GOC_MEA)
+    _chay_truoc(giac_quan_skill_chua_doc)
 
 
 if __name__ == "__main__":
