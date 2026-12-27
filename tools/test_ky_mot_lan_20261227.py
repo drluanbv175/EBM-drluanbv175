@@ -422,6 +422,10 @@ def test_doi_chieu_xuyen_cong_chan_dung_cho():
     assert [a for a, _ in vuong] == ["agent", "agent", "chủ nhiệm"] and khop == 1
     assert [x.split(":")[0] for x in xem[:-1]] == ["lech_memG3–G6", "can_xemG1"]
     assert xem[-1] == "2 điểm chưa đối chiếu được vì mới có một nơi ghi, không phải là đã khớp (chua_duA; chua_duB)", "đề tài mới: gom một dòng"
+    ra = json.dumps({"tong": {"khop": 0}, "thong_so": [truc("lech_mem", ["G4", "G6"], "G4–G6", ma=m, khau_xu_ly=k)
+                                                       for m, k in (("agent G4 sửa", "G4"), ("tới lượt G6", None))]})
+    vuong, xem, _ = d.xuyen_cong(("G4",))
+    assert len(vuong) == len(xem) == 1 and vuong[0][0] == "agent", "đặc tả còn lỗi thì G4 sửa trước khi mời ký"
     ra = "hỏng"
     with pytest.raises(K.KhongDoDuoc):
         d.xuyen_cong(K.CONG_HO_SO)

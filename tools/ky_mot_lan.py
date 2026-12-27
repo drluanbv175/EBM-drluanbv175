@@ -250,7 +250,8 @@ class BoDo:
     def xuyen_cong(self, cong: Tuple[str, ...]) -> Tuple[List[Tuple[str, str]], List[str], int]:
         """Các cổng có nói cùng một điều không: (chỗ lệch chặn gói, chỗ người ký cần biết, số trục đã khớp).
 
-        Lệch mềm mà nguồn nằm ở cổng SAU gói này thì chỉ nêu: khâu sau sửa khi tới lượt, không sửa trước."""
+        Lệch mềm mà nguồn nằm ở cổng SAU gói này thì chỉ nêu: khâu sau sửa khi tới lượt, không sửa trước. Trục tự khai
+        cổng có agent phải sửa (`khau_xu_ly`) thì theo cổng đó: đặc tả phân tích dùng tới G6 nhưng G4 sửa trước khi ký."""
         r = self.goi("nhat_quan_xuyen_cong.py", "--study", self.study, "--json")
         try:
             k = json.loads(r.stdout)
@@ -265,7 +266,7 @@ class BoDo:
                 chua.append(str(t.get("ten")))
                 continue
             cau = f"{t.get('ten')}: {str(t.get('ghi_chu') or '')[:200]}"
-            nguon = [int(x) for x in re.findall(r"G(\d+)", " ".join(str(n.get("cong")) for n in t.get("nguon") or []))]
+            nguon = [int(x) for x in re.findall(r"G(\d+)", str(t.get("khau_xu_ly") or [n.get("cong") for n in t.get("nguon") or []]))]
             if t["muc"] == "lech_cung" or (t["muc"] == "lech_mem" and max(nguon, default=0) <= cuoi):
                 vuong.append(("chủ nhiệm" if t.get("vai_giai_quyet") else "agent", f"các cổng còn lệch nhau, {cau}"))
             else:
