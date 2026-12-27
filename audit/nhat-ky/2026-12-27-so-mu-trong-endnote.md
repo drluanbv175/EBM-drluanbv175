@@ -15,4 +15,8 @@
 
 **Không ghi được.** Ô có chữ đậm hay nghiêng riêng (chủ yếu là ghi chú nghiên cứu của bác sĩ) chỉ được báo: lệnh của EndNote chỉ nhận chữ thường nên ghi vào là mất định dạng.
 
+**Lượt ghi thật đầu tiên bị EndNote từ chối.** 13:19 ngày 27/12/2026: 20 tên bài đầu đọc lại không khớp, EndNote mở hộp thoại «Database Is Read-Only» và công cụ dừng, 0/926 ô được ghi. Thư viện trùng từng byte với bản sao lưu lấy ngay trước đó. Đây là lỗi đã biết khi thư viện nằm trong OneDrive (BH190): bác sĩ bấm OK, thoát rồi mở lại EndNote, sau đó chạy lại cùng lệnh.
+
+**Ba trang trung tâm cũng hiện thẻ thô.** Bốn tên bài trong sổ cái mang sẵn thẻ của PubMed («≥35<sup>0</sup> weeks», «<i>Clostridioides difficile</i>»), trang thoát ký tự nên bác sĩ đọc thấy nguyên thẻ. `chuan_trang_trung_tam` nay đổi số trong <sup> thành ký tự mũ và bỏ thẻ còn lại; thẻ thật của trang và mã JavaScript giữ nguyên, sổ cái không đổi.
+
 **Kiểm hồi quy.** `tools/test_so_mu_endnote_20261227.py`, chốt BH215. Đột biến 98/98 bị bắt (lượt đầu lọt 9 vì thiếu phép thử, 8 bản tương đương đã loại).

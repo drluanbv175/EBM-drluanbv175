@@ -381,6 +381,15 @@ def test_ba_trang_trung_tam_chi_doi_chu_hien_thi(tmp_path, monkeypatch):
     s = trang.read_text(encoding="utf-8")
     assert "30 kg/m²" in s and '"t":"I² = 45%"' in s and "const chi2=2" in s and 'href="a/m2"' in s
     assert A.chuan_trang_trung_tam(str(trang)) is False, "chạy lại phải không đổi gì thêm"
+    # Tên bài mang sẵn thẻ của PubMed: trang thoát ký tự nên thẻ hiện thô; thẻ thật của trang và chuỗi trong mã phải còn
+    trang.write_text("<html><head><style>body{}</style></head><body><i>nghiêng</i> ≥35&lt;sup&gt;0&lt;/sup&gt; weeks, &lt;i&gt;C. difficile&lt;/i&gt;, p &lt; 0,05"
+                     "<script>const D={\"t\":\"≥35<sup>0<\\/sup> weeks, β<sub>2<\\/sub>, <i>C. difficile<\\/i>, cụt <sup>\"}, M=\"<b>PICO</b>\";</script></body></html>",
+                     encoding="utf-8")
+    assert A.chuan_trang_trung_tam(str(trang)) is True
+    s = trang.read_text(encoding="utf-8")
+    assert "<i>nghiêng</i> ≥35⁰ weeks, C. difficile, p &lt; 0,05" in s
+    assert '"t":"≥35⁰ weeks, β2, C. difficile, cụt "' in s and '"<b>PICO</b>"' in s
+    assert A.chuan_trang_trung_tam(str(trang)) is False
 
 
 def test_ten_bai_trong_ho_so_obsidian():
