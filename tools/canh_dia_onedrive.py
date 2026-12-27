@@ -7,29 +7,36 @@ VÌ SAO CÓ. Vụ «OneDrive ghi log liên tục» đã xảy ra ba lần (21/08
 Chữa tận gốc là việc của bác sĩ (OneDrive → Sync Issues, xử lý hộp thoại, KHÔNG Reset); công cụ này chỉ ĐO và BÁO, không xoá, không dừng gì.
 
     python3 tools/canh_dia_onedrive.py                       # đo MỘT mẫu, ghi state, in kết quả
-    python3 tools/canh_dia_onedrive.py --im-khi-on           # (hook) im lặng khi 🟢; mã 0 xanh · 1 vàng · 2 đỏ · 3 KHÔNG đo được
-    python3 tools/canh_dia_onedrive.py --thong-bao           # thêm thông báo hệ thống macOS khi 🔴 (chống lặp: ≥60 phút/lần)
+    python3 tools/canh_dia_onedrive.py --im-khi-on           # (hook) im lặng khi 🟢; mã 0 xanh · 1 vàng · 2 đỏ · 3 KHÔNG đo được (đủ)
+    python3 tools/canh_dia_onedrive.py --thong-bao           # (tác vụ nền) thông báo macOS khi 🔴 (≥60 phút/lần); thiếu quyền đọc: một lần
     python3 tools/canh_dia_onedrive.py --cai-launchd         # CHẠY KHÔ: in plist chạy mỗi 5 phút (macOS); thêm --ap-dung để cài; --go-launchd để gỡ
 
-NHỊP NỀN KẾT NỐI (09/12/2026, KN-07): mỗi lượt (5 phút) — nếu `sync/nhip-nen-ket-noi.json` có "bat": true, đĩa 🟢 và đã qua
+NHỊP NỀN KẾT NỐI (09/12/2026, KN-07): mỗi lượt (5 phút) — nếu `sync/nhip-nen-ket-noi.json` có "bat": true, phần đo được 🟢 và đã qua
 `chu_ky_phut` (mặc định 30) — làm mới ảnh chụp đối chiếu ba nơi khi cần và kiểm vault Obsidian ở nền. TẮT mặc định (TQ-09).
 
 Ngưỡng (đo thật 02/10): 🔴 đĩa trống < 10 GiB · log OneDrive > 8 GiB · log tăng ≥ 150 MB/phút hoặc ≥ 30 tệp/phút giữa hai mẫu cách ≥ 2 phút ·
 đĩa giảm đủ nhanh để cạn trong < 2 giờ. 🟡 đĩa trống < 20 GiB · log > 1 GiB · đĩa giảm ≥ 150 MB/phút (có thể chỉ là đồng bộ sau khởi động).
 KHÔNG đo được (không thấy thư mục log/không đọc được) ⇒ ⚪ nói rõ, KHÔNG báo xanh. Một mẫu đơn lẻ không chứng minh vòng lặp — tốc độ chỉ tính
-khi có mẫu trước 2 phút – 3 giờ. Cần bác sĩ kiểm chứng."""
+khi có mẫu trước 2 phút – 3 giờ.
+
+ĐO RIÊNG TỪNG THƯ MỤC (27/12/2026). Hai nơi chạy công cụ này có quyền đọc khác nhau: tác vụ nền không mở được `FileProviderLogs`,
+phiên Claude thì mở được. Mẫu ghi rõ thư mục nào mở được; tốc độ chỉ tính trên thư mục mà cả hai lần đo cùng mở được;
+không mở được ⇒ mức THIEU (⚪), không phải 0 tệp. Nhật ký: audit/nhat-ky/2026-12-27-canh-onedrive-do-gia-mau-thieu-thu-muc.md.
+Cần bác sĩ kiểm chứng."""
 from __future__ import annotations
 
 import argparse
+import errno
 import json
 import os
 import plistlib
 import shutil
+import stat
 import subprocess
 import sys
 import time
 from datetime import datetime, timezone
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 REPO = Path(__file__).resolve().parent.parent
 TEP_STATE = REPO / "state" / "canh-dia-onedrive.json"
@@ -46,8 +53,19 @@ KHOANG_THONG_BAO_GIAY = 3600
 HAN_QUET_GIAY = 6.0
 
 
+def _co_that(p: Path) -> bool:
+    """Có thư mục này không. Chỉ «không thấy» mới là không: `Path.is_dir()` trả False cả khi bị từ chối quyền, thư mục khi đó rơi khỏi
+    mẫu mà không ai biết."""
+    try:
+        return stat.S_ISDIR(p.stat().st_mode)
+    except (FileNotFoundError, NotADirectoryError):
+        return False
+    except OSError:
+        return True
+
+
 def thu_muc_log() -> list[Path]:
-    """Thư mục log OneDrive theo nền tảng (chỉ trả những thư mục CÓ THẬT)."""
+    """Thư mục log OneDrive theo nền tảng (chỉ trả những thư mục CÓ THẬT, kể cả thư mục không được phép mở)."""
     home = Path.home()
     ung_vien: list[Path] = []
     if sys.platform == "darwin":
@@ -57,33 +75,70 @@ def thu_muc_log() -> list[Path]:
         goc = os.environ.get("LOCALAPPDATA")
         if goc:
             ung_vien = [Path(goc) / "Microsoft" / "OneDrive" / "logs"]
-    return [p for p in ung_vien if p.is_dir()]
+    return [p for p in ung_vien if _co_that(p)]
+
+
+def khoa_thu_muc(p: Path) -> str:
+    """Tên một thư mục log trong mẫu: «~/…» khi nằm trong thư mục người dùng (không ghi tên tài khoản máy vào state)."""
+    try:
+        return "~/" + p.relative_to(Path.home()).as_posix()
+    except ValueError:
+        return p.as_posix()
+
+
+def _ten_loi(e: OSError) -> str:
+    """«PermissionError EPERM» (macOS không cho mở) khác «PermissionError EACCES» (quyền tệp) — giữ mã để biết đường chữa."""
+    ma = errno.errorcode.get(e.errno) if e.errno is not None else None
+    return type(e).__name__ + (f" {ma}" if ma else "")
+
+
+def dem_mot_thu_muc(goc: Path, han: float) -> dict | None:
+    """Đếm MỘT thư mục log tới mốc `han` (time.monotonic). None = thư mục không còn ở đó.
+
+    `mo_duoc` False ⇒ `tep`/`byte` là None, KHÔNG phải 0. `do_do` = hết hạn khi chưa đếm xong. `loi` = lỗi đầu tiên làm số đo thiếu
+    (chính thư mục hoặc một mục con không mở được). Tệp hay thư mục con vừa bị OneDrive dọn thì không còn gì để đếm, không phải thiếu."""
+    kq: dict = {"mo_duoc": False, "tep": None, "byte": None, "do_do": False, "loi": None}
+    cho = [goc]
+    while cho:
+        if time.monotonic() > han:
+            kq["do_do"] = True
+            break
+        try:
+            with os.scandir(cho.pop()) as it:
+                if not kq["mo_duoc"]:
+                    kq.update(mo_duoc=True, tep=0, byte=0)
+                for e in it:
+                    try:
+                        if e.is_dir(follow_symlinks=False):
+                            cho.append(Path(e.path))
+                        elif e.is_file(follow_symlinks=False):
+                            kq["tep"] += 1
+                            kq["byte"] += e.stat(follow_symlinks=False).st_size
+                    except FileNotFoundError:
+                        continue
+                    except OSError as loi:
+                        kq["loi"] = kq["loi"] or _ten_loi(loi)
+        except FileNotFoundError:
+            if not kq["mo_duoc"]:
+                return None
+        except OSError as loi:
+            kq["loi"] = kq["loi"] or _ten_loi(loi)
+    return kq
 
 
 def dem_thu_muc(duong: list[Path], han_giay: float = HAN_QUET_GIAY) -> dict:
-    """Tổng số tệp + dung lượng; quá hạn thời gian thì trả số đo dở (do_do=True) — KHÔNG im lặng cắt."""
-    ket = {"tep": 0, "byte": 0, "do_do": False}
+    """Số đo riêng của TỪNG thư mục (`thu_muc`) và tổng của phần mở được; quá hạn thời gian thì trả số đo dở (do_do=True) — KHÔNG im
+    lặng cắt; có thư mục mà không mở được cái nào ⇒ tổng là None, không phải 0."""
     han = time.monotonic() + han_giay
+    rieng: dict[str, dict] = {}
     for goc in duong:
-        pending = [goc]
-        while pending:
-            if time.monotonic() > han:
-                ket["do_do"] = True
-                return ket
-            try:
-                with os.scandir(pending.pop()) as it:
-                    for e in it:
-                        try:
-                            if e.is_dir(follow_symlinks=False):
-                                pending.append(Path(e.path))
-                            elif e.is_file(follow_symlinks=False):
-                                ket["tep"] += 1
-                                ket["byte"] += e.stat(follow_symlinks=False).st_size
-                        except OSError:
-                            continue
-            except OSError:
-                continue
-    return ket
+        v = dem_mot_thu_muc(goc, han)
+        if v is not None:
+            rieng[khoa_thu_muc(goc)] = v
+    mo = [v for v in rieng.values() if v["mo_duoc"]]
+    co_so = bool(mo) or not rieng
+    return {"tep": sum(v["tep"] for v in mo) if co_so else None, "byte": sum(v["byte"] for v in mo) if co_so else None,
+            "do_do": any(v["do_do"] for v in rieng.values()), "thu_muc": rieng}
 
 
 def do_mau(thu_muc: list[Path] | None = None, bay_gio: float | None = None) -> dict:
@@ -93,18 +148,76 @@ def do_mau(thu_muc: list[Path] | None = None, bay_gio: float | None = None) -> d
         trong, tong = du.free, du.total
     except OSError:
         trong = tong = None
-    mau = {"t": time.time() if bay_gio is None else bay_gio, "dia_trong": trong, "dia_tong": tong,
-           "co_log": bool(thu_muc), "log_tep": None, "log_byte": None, "do_do": False}
-    if thu_muc:
-        d = dem_thu_muc(thu_muc)
-        mau.update(log_tep=d["tep"], log_byte=d["byte"], do_do=d["do_do"])
-    return mau
+    d = dem_thu_muc(thu_muc)
+    co_log = bool(d["thu_muc"])
+    return {"t": time.time() if bay_gio is None else bay_gio, "dia_trong": trong, "dia_tong": tong, "co_log": co_log,
+            "log_tep": d["tep"] if co_log else None, "log_byte": d["byte"] if co_log else None, "do_do": d["do_do"],
+            "thu_muc": d["thu_muc"]}
+
+
+# ---- SO HAI LẦN ĐO THEO TỪNG THƯ MỤC (27/12/2026) --------------------------------------------------------------------------------
+# VÌ SAO. Tác vụ nền đếm 11 tệp (không mở được FileProviderLogs), phiên Claude đếm 515 (mở được cả hai); lấy tổng trừ tổng ra «+108
+# tệp/phút» ⇒ 🔴 giả kèm việc cho bác sĩ, trong khi cả thư mục chỉ sinh vài tệp mỗi phút. Chiều ngược lại: nhật ký tăng thật ở
+# FileProviderLogs thì tác vụ nền vẫn 🟢. Hai mẫu chỉ so được trên phần cả hai cùng đo.
+def _thu_muc(mau: dict | None) -> dict[str, dict]:
+    """Số đo theo thư mục của một mẫu. Mẫu ghi trước 27/12/2026 (hoặc mẫu hỏng) không có ⇒ rỗng: không biết đã đếm thư mục nào."""
+    d = mau.get("thu_muc") if isinstance(mau, dict) else None
+    return {k: v for k, v in d.items() if isinstance(v, dict)} if isinstance(d, dict) else {}
+
+
+def _co_so_do(v: dict) -> bool:
+    return bool(v.get("mo_duoc")) and all(isinstance(v.get(x), (int, float)) for x in ("tep", "byte"))
+
+
+def _dem_tron(v: dict) -> bool:
+    """Lần đo này đếm TRỌN thư mục: mở được, không hết hạn, không sót mục con."""
+    return _co_so_do(v) and not v.get("do_do") and not v.get("loi")
+
+
+def khong_mo_duoc(mau: dict) -> list[str]:
+    """Thư mục log có thật mà lần đo này không mở được (hết hạn trước khi tới lượt thì đã có `do_do` nói)."""
+    return [k for k, v in _thu_muc(mau).items() if not v.get("mo_duoc") and not v.get("do_do")]
+
+
+def toc_do_log(mau: dict, truoc: dict | None) -> dict[str, tuple[float, float]]:
+    """{thư mục: (MB/phút, tệp/phút)} — CHỈ những thư mục cả hai lần đo cùng mở được, cách nhau 2 phút – 3 giờ. HÀM THUẦN.
+
+    Lần đo TRƯỚC phải trọn thư mục: trước thiếu thì hiệu số là phần thiếu, không phải phần tăng. Lần đo SAU thiếu thì tốc độ chỉ thấp
+    hơn thật nên vẫn dùng được. Giờ đo lấy theo từng thư mục (`moc_log`), không có thì lấy giờ của mẫu."""
+    kq: dict[str, tuple[float, float]] = {}
+    cu = _thu_muc(truoc)
+    for k, v in _thu_muc(mau).items():
+        c = cu.get(k)
+        if c is None or not _co_so_do(v) or not _dem_tron(c):
+            continue
+        t = c.get("t", (truoc or {}).get("t"))
+        if not isinstance(t, (int, float)) or not CUA_SO_TOC_DO_GIAY[0] <= mau["t"] - t <= CUA_SO_TOC_DO_GIAY[1]:
+            continue
+        phut = (mau["t"] - t) / 60
+        kq[k] = ((v["byte"] - c["byte"]) / MIB / phut, (v["tep"] - c["tep"]) / phut)
+    return kq
+
+
+def cap_nhat_moc(cu, mau: dict) -> dict[str, dict]:
+    """Lần đo TRỌN gần nhất của từng thư mục, mỗi mục mang giờ riêng (`t`). Mốc quá 3 giờ thì `toc_do_log` tự không dùng.
+
+    Tác vụ nền ghi đè `mau` mỗi 5 phút mà không mở được FileProviderLogs. Chỉ so với `mau` thì phiên Claude không bao giờ còn cặp số
+    đo cho thư mục đó: hết đỏ giả nhưng mất luôn khả năng thấy vòng lặp thật."""
+    return {**_thu_muc({"thu_muc": cu}), **{k: {**v, "t": mau["t"]} for k, v in _thu_muc(mau).items() if _dem_tron(v)}}
+
+
+def mau_truoc(st: dict) -> dict:
+    """Mẫu để tính tốc độ: đĩa lấy ở mẫu gần nhất, từng thư mục log lấy ở lần gần nhất đếm trọn thư mục đó (`moc_log`)."""
+    mau = st.get("mau")
+    return {**(mau if isinstance(mau, dict) else {}), "thu_muc": st.get("moc_log")}
 
 
 def phan_loai(mau: dict, truoc: dict | None) -> tuple[str, list[str]]:
-    """Trả (mức, lý do). mức ∈ XANH | VANG | DO | KHONG_DO. HÀM THUẦN — không đọc đĩa."""
+    """Trả (mức, lý do). mức ∈ XANH | THIEU | VANG | DO | KHONG_DO. HÀM THUẦN — không đọc đĩa.
+    THIEU = phần đo được đều ổn nhưng có thư mục log không mở được hay không đọc hết: không phải xanh, cũng không phải có vấn đề."""
     do: list[str] = []
     vang: list[str] = []
+    thieu: list[str] = []
     if mau.get("dia_trong") is None:
         return "KHONG_DO", ["không đọc được dung lượng đĩa"]
     gib = mau["dia_trong"] / GIB
@@ -118,15 +231,16 @@ def phan_loai(mau: dict, truoc: dict | None) -> tuple[str, list[str]]:
             do.append(f"log OneDrive {lg:.1f} GiB / {mau['log_tep']} tệp (> {DO_LOG_GIB} GiB — vòng lặp log?)")
         elif lg > VANG_LOG_GIB:
             vang.append(f"log OneDrive {lg:.1f} GiB / {mau['log_tep']} tệp (> {VANG_LOG_GIB} GiB)")
+    toc_do = toc_do_log(mau, truoc)
+    # cộng phần TĂNG của từng thư mục: thư mục vừa được dọn bớt không che thư mục kia đang tăng
+    mb_phut, tep_phut = (sum(max(0.0, x[i]) for x in toc_do.values()) for i in (0, 1))
+    if mb_phut >= DO_TOC_DO_MB_PHUT or tep_phut >= DO_TOC_DO_TEP_PHUT:
+        o_dau = ", ".join(k for k, x in toc_do.items() if max(x) > 0)
+        do.append(f"log đang TĂNG NÓNG: +{mb_phut:.0f} MB/phút, +{tep_phut:.0f} tệp/phút ở {o_dau}")
     if truoc and truoc.get("t") is not None:
         dt = mau["t"] - truoc["t"]
         if CUA_SO_TOC_DO_GIAY[0] <= dt <= CUA_SO_TOC_DO_GIAY[1]:
             phut = dt / 60
-            if mau.get("log_byte") is not None and truoc.get("log_byte") is not None:
-                mb_phut = (mau["log_byte"] - truoc["log_byte"]) / MIB / phut
-                tep_phut = (mau["log_tep"] - truoc["log_tep"]) / phut
-                if mb_phut >= DO_TOC_DO_MB_PHUT or tep_phut >= DO_TOC_DO_TEP_PHUT:
-                    do.append(f"log đang TĂNG NÓNG: +{mb_phut:.0f} MB/phút, +{tep_phut:.0f} tệp/phút")
             if truoc.get("dia_trong") is not None:
                 giam_mb_phut = (truoc["dia_trong"] - mau["dia_trong"]) / MIB / phut
                 if giam_mb_phut >= DO_TOC_DO_MB_PHUT:
@@ -139,10 +253,17 @@ def phan_loai(mau: dict, truoc: dict | None) -> tuple[str, list[str]]:
         vang.append("đếm tệp log chưa xong trong hạn — số đo log là CẬN DƯỚI")
     if not mau.get("co_log"):
         vang.append("không thấy thư mục log OneDrive — chỉ đo được đĩa, KHÔNG biết có vòng lặp log hay không")
+    for k, v in _thu_muc(mau).items():
+        if v.get("loi") and not v.get("mo_duoc"):
+            thieu.append(f"KHÔNG mở được {k} ({v['loi']}) — không biết ở đó có vòng lặp log hay không")
+        elif v.get("loi"):
+            thieu.append(f"{k} có mục không đọc được ({v['loi']}) — số đo ở đó là CẬN DƯỚI")
     if do:
-        return "DO", do + vang
+        return "DO", do + vang + thieu
     if vang:
-        return "VANG", vang
+        return "VANG", vang + thieu
+    if thieu:
+        return "THIEU", thieu
     return "XANH", []
 
 
@@ -170,16 +291,32 @@ def can_thong_bao(muc: str, st: dict, bay_gio: float) -> bool:
     return muc == "DO" and (bay_gio - float(st.get("thong_bao_luc") or 0)) >= KHOANG_THONG_BAO_GIAY
 
 
-def thong_bao_he_thong(noi_dung: str) -> bool:
+def thong_bao_he_thong(noi_dung: str, tieu_de: str = "ĐĨA / ONEDRIVE — cần xem") -> bool:
     if sys.platform != "darwin":
         return False
     loi = noi_dung.replace("\\", " ").replace('"', "'")[:180]
     try:
-        subprocess.run(["osascript", "-e", f'display notification "{loi}" with title "ĐĨA / ONEDRIVE — cần xem"'],
+        subprocess.run(["osascript", "-e", f'display notification "{loi}" with title "{tieu_de}"'],
                        capture_output=True, timeout=10)
         return True
     except (OSError, subprocess.SubprocessError):
         return False
+
+
+def bao_thieu_mot_lan(mau: dict, muc: str, da_bao: list[str]) -> list[str]:
+    """Tác vụ nền không mở được một thư mục log ⇒ thông báo ĐÚNG MỘT LẦN cho mỗi thư mục. Trả danh sách đã báo (ghi vào state).
+
+    Mở lại được thì quên, để lần sau mất quyền còn báo. Đang 🔴 thì nhường cho thông báo đỏ, lượt sau báo. Chỉ lượt `--thong-bao` gọi hàm
+    này: phiên Claude mở được mọi thư mục, để nó sửa danh sách thì cứ mở một phiên là bác sĩ nhận lại thông báo cũ."""
+    thieu = khong_mo_duoc(mau)
+    da_bao = [k for k in da_bao if k in thieu]
+    chua = [k for k in thieu if k not in da_bao]
+    if chua and muc != "DO":
+        ten = ", ".join(PurePosixPath(k).name for k in chua)
+        if thong_bao_he_thong(f"Tác vụ nền không mở được thư mục nhật ký {ten} nên không canh được vòng lặp log ở đó. "
+                              "Đây không phải lỗi OneDrive. Chỉ báo một lần.", "ĐĨA / ONEDRIVE — canh chưa đủ"):
+            da_bao += chua
+    return da_bao
 
 
 def tao_plist(python: str, tep: Path) -> bytes:
@@ -241,10 +378,13 @@ def cai_launchd(ap_dung: bool, go: bool) -> int:
 # KHÔNG ghi EndNote (KN-08: ghi EndNote chỉ phiên có người), không gọi API, không xoá.
 # THẨM QUYỀN: thêm một nhịp nền là cài đặt lịch nền (TQ-09) ⇒ TẮT mặc định; chỉ bật khi `sync/nhip-nen-ket-noi.json` có
 # `"bat": true` kèm lời duyệt nguyên văn của bác sĩ. Đĩa/OneDrive chưa 🟢 ⇒ nhường (không thêm tải khi OneDrive đang kẹt).
+# Mức THIEU (27/12/2026) vẫn chạy: phần đo được đều ổn, chỉ thiếu quyền mở một thư mục log. Tác vụ nền thiếu quyền đó ở MỌI lượt, nên đòi
+# đúng 🟢 thì nhịp này dừng hẳn từ ngày công cụ biết nói thật là mình đo thiếu.
 # Không bao giờ ném, không đổi mã thoát của bộ canh đĩa; lỗi ghi vào state `nhip_ket_noi.loi` (KN-09). Tắt khẩn: EBM_KHONG_NHIP_KET_NOI=1.
 TEP_NHIP = REPO / "sync" / "nhip-nen-ket-noi.json"
 CHU_KY_MAC_DINH_PHUT = 30
 CHU_KY_TOI_THIEU_PHUT, CHU_KY_TOI_DA_PHUT = 15, 360
+MUC_CHAY_NHIP = ("XANH", "THIEU")
 
 
 def doc_cau_hinh_nhip(tep: Path | None = None) -> dict:
@@ -343,7 +483,7 @@ def nhip_ket_noi(muc: str, st: dict, bay_gio: float, cau_hinh: dict | None = Non
         return {**cu, "trang_thai": "cau_hinh_hong", "loi": ch["loi"]}
     if not ch.get("bat"):
         return {**cu, "trang_thai": "chua_bat"}
-    if muc != "XANH":
+    if muc not in MUC_CHAY_NHIP:
         return {**cu, "trang_thai": "nhuong_dia_chua_xanh"}
     luc_cu = cu.get("luc")
     if isinstance(luc_cu, (int, float)) and 0 <= bay_gio - luc_cu < ch["chu_ky_phut"] * 60:
@@ -441,6 +581,15 @@ def in_do_deu_nhip(st: dict, bay_gio: float, cau_hinh: dict | None = None) -> in
     return {"XANH": 0, "VANG": 1, "KHONG_DO": 3}[kq["muc"]]
 
 
+def mo_ta_log(mau: dict) -> str:
+    """Cụm số đo log để in — chỉ nói số của phần mở được, không in 0 thay cho phần không đo được."""
+    if not mau.get("co_log"):
+        return "không thấy log"
+    if mau.get("log_byte") is None:
+        return "log KHÔNG đo được"
+    return f"log {mau['log_byte'] / MIB:.0f} MB/{mau['log_tep']} tệp" + (" (chỉ phần mở được)" if khong_mo_duoc(mau) else "")
+
+
 def main(argv: list[str] | None = None) -> int:
     for luong in (sys.stdout, sys.stderr):
         try:
@@ -450,7 +599,7 @@ def main(argv: list[str] | None = None) -> int:
             pass
     ap = argparse.ArgumentParser(description="Canh đĩa + log OneDrive (chỉ đo và báo)")
     ap.add_argument("--im-khi-on", action="store_true", help="im lặng khi 🟢")
-    ap.add_argument("--thong-bao", action="store_true", help="thông báo hệ thống macOS khi 🔴 (chống lặp)")
+    ap.add_argument("--thong-bao", action="store_true", help="(tác vụ nền) thông báo hệ thống macOS khi 🔴 (chống lặp) và một lần khi không mở được thư mục log")
     ap.add_argument("--cai-launchd", action="store_true", help="in/cài agent launchd chạy mỗi 5 phút (macOS)")
     ap.add_argument("--go-launchd", action="store_true", help="in/gỡ agent launchd")
     ap.add_argument("--ap-dung", action="store_true", help="với --cai-launchd/--go-launchd: làm thật (mặc định chạy khô)")
@@ -462,10 +611,14 @@ def main(argv: list[str] | None = None) -> int:
         return in_do_deu_nhip(doc_state(), time.time())
     st = doc_state()
     mau = do_mau()
-    muc, ly_do = phan_loai(mau, st.get("mau"))
-    moi = {"mau": mau, "muc": muc, "ly_do": ly_do, "thong_bao_luc": st.get("thong_bao_luc", 0)}
+    muc, ly_do = phan_loai(mau, mau_truoc(st))
+    da_bao = st.get("thieu_da_bao")
+    moi = {"mau": mau, "muc": muc, "ly_do": ly_do, "moc_log": cap_nhat_moc(st.get("moc_log"), mau),
+           "thong_bao_luc": st.get("thong_bao_luc", 0), "thieu_da_bao": da_bao if isinstance(da_bao, list) else []}
     if a.thong_bao and can_thong_bao(muc, st, mau["t"]) and thong_bao_he_thong("; ".join(ly_do)):
         moi["thong_bao_luc"] = mau["t"]
+    if a.thong_bao:
+        moi["thieu_da_bao"] = bao_thieu_mot_lan(mau, muc, moi["thieu_da_bao"])
     nhip = nhip_ket_noi(muc, st, mau["t"])
     if nhip is None:
         nhip = st.get("nhip_ket_noi")
@@ -476,14 +629,16 @@ def main(argv: list[str] | None = None) -> int:
         ghi_state(moi)
     except OSError as e:
         print(f"⚠ không ghi được state: {e}", file=sys.stderr)
-    ma = {"XANH": 0, "VANG": 1, "DO": 2, "KHONG_DO": 3}[muc]
+    ma = {"XANH": 0, "VANG": 1, "DO": 2, "THIEU": 3, "KHONG_DO": 3}[muc]
     if muc == "XANH" and a.im_khi_on:
         return 0
-    bieu = {"XANH": "🟢", "VANG": "🟡", "DO": "🔴", "KHONG_DO": "⚪"}[muc]
+    bieu = {"XANH": "🟢", "VANG": "🟡", "DO": "🔴", "THIEU": "⚪", "KHONG_DO": "⚪"}[muc]
     luc = datetime.fromtimestamp(mau["t"], tz=timezone.utc).astimezone().strftime("%H:%M")
     trong = "?" if mau["dia_trong"] is None else f"{mau['dia_trong'] / GIB:.0f}"
-    log = "không thấy log" if not mau["co_log"] else f"log {mau['log_byte'] / MIB:.0f} MB/{mau['log_tep']} tệp"
-    print(f"{bieu} ĐĨA/ONEDRIVE {luc}: trống {trong} GiB · {log}" + (f" — {'; '.join(ly_do)}" if ly_do else ""))
+    print(f"{bieu} ĐĨA/ONEDRIVE {luc}: trống {trong} GiB · {mo_ta_log(mau)}" + (f" — {'; '.join(ly_do)}" if ly_do else ""))
+    nen_thieu = [k for k in moi["thieu_da_bao"] if k not in khong_mo_duoc(mau)]
+    if nen_thieu and not a.im_khi_on:
+        print(f"   ⚪ Tác vụ nền 5 phút không mở được {', '.join(nen_thieu)}: giữa hai phiên không ai canh ở đó.")
     if muc == "DO":
         print("   → mở menu OneDrive → Sync Issues, xử lý hộp thoại «Remove files from OneDrive?» (KHÔNG bấm Reset). "
               "Công cụ này không xoá gì; xoá log chỉ sau khi vòng lặp dừng và có sự đồng ý của bác sĩ.")
