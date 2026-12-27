@@ -8576,6 +8576,8 @@ def bh215_so_mu_va_so_chu_thich_dung_dang():
         return False, "đọc XML sai số mũ hoặc số chú thích: «%s»" % chu
     if sm.doi_sup_html("10<sup>9</sup>/L, the 1<sup>st</sup>") != "10⁹/L, the 1<sup>st</sup>":
         return False, "đọc HTML sai số mũ"
+    if _nap(REPO / "tools/nap_endnote_chu_de.py", "_bh215_nen")._bo_the_html("10<sup>9</sup>/L, HR 0.85<sup>20</sup>") != "10⁹/L, HR 0.85²⁰":
+        return False, "nạp EndNote từ Europe PMC làm mất số mũ («10 9 /L»)"
     manh = [("HR 0.85", 10.0, 700.0, 0, 72.0), ("20", 6.5, 703.6, 0, 107.0), (" vs", 10.0, 700.0, 0, 114.0)]
     if sm.ghep(manh) != "HR 0.85²⁰ vs" or sm.ghep([(a, 10.0, c, d, e) for a, _b, c, d, e in manh]) != "HR 0.8520 vs":
         return False, "đọc PDF: số in nhỏ phía trên không thành ký tự mũ, hoặc chữ cùng cỡ bị coi là số mũ"

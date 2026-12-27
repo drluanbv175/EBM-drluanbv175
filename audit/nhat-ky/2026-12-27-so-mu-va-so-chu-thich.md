@@ -14,10 +14,16 @@
 
 **Phần hồ sơ nghiên cứu.** Đo hai đề tài thật trên bản chép ra 962 lỗi trình bày. Đọc từng loại thì quá nửa là bộ kiểm báo nhầm: số mục «2.2» ở cột «Vị trí» bị coi là số thập phân, gói câu hỏi bảo vệ (tự ghi là không nộp) bị chấm như văn bản nộp, «Phụ lục I» của một Thông tư bị coi là phụ lục thiếu. Sửa bộ kiểm còn 259, ở 25 trong 136 tệp, đều là tệp viết tay và bản Word cũ. Đề cương nộp, mẫu chính thức và hồ sơ nộp IRB của cả hai đề tài: 0 lỗi; số mũ viết dính: 0. Nếu sửa tài liệu theo bộ kiểm cũ thì cửa ra đã đổi «2.2» thành «2,2» trong bảng đối chiếu chuẩn báo cáo.
 
+**Còn sót ở các hàm bỏ thẻ HTML, tìm ra trước khi gộp.** BH215 chỉ dò `extract_text()` và `itertext()`, nên không thấy những nơi tự bỏ thẻ bằng biểu thức chính quy. Đo kho ứng viên thật (36.895 bản ghi): 561 tóm tắt bài mất số mũ, 24 tên bài hiện nguyên thẻ «<sup>18</sup>F-FDG» vì Europe PMC mã hoá thẻ hai lần. Đường dự phòng Europe PMC khi nạp EndNote biến «10⁹/L» thành «10 9 /L», và một phép thử cũ đang chốt đúng cái sai đó. Vá ở hàm làm sạch chung của repo y khoa, các lane hướng dẫn, abstract theo DOI, đường nạp EndNote (PubMed, Europe PMC, Crossref), phép so cụm điều kiện và phép rà tên bài trong kho toàn văn. So hàm cũ với hàm mới trên 54.439 tên bài và tóm tắt: 602 chỗ đổi, đều chỉ là dạng ký tự.
+
+Cũng ở các hàm đó: biểu thức `<[^>]+>` coi «eGFR <90 and >30» là một thẻ và xoá ngưỡng số, còn lại «eGFR 30». Thẻ thật luôn mở đầu bằng chữ, nên biểu thức mới đòi một chữ cái sau dấu «<».
+
+Bảng ký hiệu thêm các dạng hiếm gặp khi đo («P = 3.1 × 10-21», «cm²/m2», «hr-1», «[18F]-FDG»): 43 chỗ đổi thêm trên 42.982 nguồn chữ, đọc từng chỗ, không chỗ nào sai. Khuôn dashboard nhúng ở repo y khoa đã cũ hơn bản chuẩn, chép lại cùng lượt.
+
 **Hai bẫy gặp khi làm.**
 - Bảng ký hiệu chậm khi một dòng có dấu hiệu thì dò cả tệp: 700 tệp mất 13,8 giây, dò theo cụm dòng còn 2,75 giây, kết quả giống hệt.
 - «{tau2}» trong khuôn câu là tên biến của chương trình; đổi thành «{tau²}» làm hỏng bộ sinh cỡ mẫu. Mẫu τ, χ nay không nhận tên nằm trong ngoặc nhọn hoặc nháy.
 
-**Kiểm hồi quy.** `tools/test_so_mu_20261227.py`, `tools/test_so_mu_cong_cu_20261227.py`, chốt BH215 ở repo gốc; `tests/test_so_mu_va_bo_kiem_trinh_bay_20261227.py` ở repo y khoa. Đột biến: 30/30 ở mô đun số mũ, 50/50 ở nơi gọi của hệ chứng cứ (lượt đầu lọt 19 vì thiếu phép thử), 29/29 ở lệnh áp cho dashboard và phép kiểm bản sao ở trung tâm, 41/41 ở phần hồ sơ nghiên cứu; bản không bẻ thì xanh. BH215 nêu tên mọi công cụ còn đọc bài bằng `extract_text()` hay `itertext()` mà không qua `so_mu` và không ghi lý do miễn.
+**Kiểm hồi quy.** `tools/test_so_mu_20261227.py`, `tools/test_so_mu_cong_cu_20261227.py`, chốt BH215 ở repo gốc; `tests/test_so_mu_va_bo_kiem_trinh_bay_20261227.py` ở repo y khoa. Đột biến: 30/30 ở mô đun số mũ, 50/50 ở nơi gọi của hệ chứng cứ (lượt đầu lọt 19 vì thiếu phép thử), 29/29 ở lệnh áp cho dashboard và phép kiểm bản sao ở trung tâm, 49/49 ở phần hồ sơ nghiên cứu và bản ghi các nguồn, 27/27 ở mẫu ký hiệu thêm và đường nạp EndNote; bản không bẻ thì xanh. BH215 nêu tên mọi công cụ còn đọc bài bằng `extract_text()` hay `itertext()` mà không qua `so_mu` và không ghi lý do miễn.
 
 **Còn lại.** Chỉ số dưới (CO2, SpO2) vẫn viết liền theo lệ y văn tiếng Việt.

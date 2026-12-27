@@ -48,7 +48,7 @@ def test_chuan_hoa_nguon_van_ban_thuan_giu_chu_giua_hai_dau():
     raw = "Risk was < 3 % in arm A; drug Z is not recommended when > 5 % in arm B."
     assert "drug z is not recommended" in Q.chuan_hoa_nguon(raw)
     assert "drug z" not in K3.chuan_hoa(raw.replace("< 3", "<x"))      # dạng «<chữ … >» trong HTML vẫn là thẻ
-    assert Q.chuan_hoa_nguon("Drug <i>X</i> reduced 10<sup>3</sup> events.") == "drug x reduced 10 3 events."
+    assert Q.chuan_hoa_nguon("Drug <i>X</i> reduced 10<sup>3</sup> events.") == "drug x reduced 10³ events."      # số mũ giữ dạng số mũ (27/12/2026)
 
 
 def test_k4_thay_cau_nam_giua_dau_so_sanh():

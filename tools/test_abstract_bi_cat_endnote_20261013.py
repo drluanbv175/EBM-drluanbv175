@@ -59,8 +59,9 @@ def test_bo_the_khong_dung_chu(chu):
 
 
 def test_bo_the_that_va_de_nguyen_the_la():
+    # 27/12/2026: phép thử từng chốt đúng cái sai «HbA 1c and 10 9 /L in H. pylori , bold»; số mũ giữ dạng số mũ, thẻ trong dòng không chừa khoảng trắng
     assert N._bo_the_html("HbA<sub>1c</sub> and 10<sup>9</sup>/L in <i>H. pylori</i>, <b>bold</b><br/>x<BR>y") == \
-        "HbA 1c and 10 9 /L in H. pylori , bold x y"
+        "HbA1c and 10⁹/L in H. pylori, bold x y"
     assert N._bo_the_html('<H4 class="x">Methods</H4>ok') == "Methods ok"
     assert N._bo_the_html("a <foo> b <b-blocker> c") == "a <foo> b <b-blocker> c", "thẻ lạ để nguyên — không xoá chữ"
 
@@ -69,7 +70,9 @@ def test_giai_ma_thuc_the_va_the_ma_hoa_kep():
     assert N._bo_the_html("target &lt;140 mm Hg &amp; P &gt; 0.05") == "target <140 mm Hg & P > 0.05"
     assert N._bo_the_html("Management of &lt;i&gt;Helicobacter pylori&lt;/i&gt; infection") == \
         "Management of Helicobacter pylori infection"
-    assert N._bo_the_html("HbA&lt;sub&gt;1c&lt;/sub&gt; &lt;7%") == "HbA 1c <7%"
+    assert N._bo_the_html("HbA&lt;sub&gt;1c&lt;/sub&gt; &lt;7%") == "HbA1c <7%"
+    assert N._bo_the_html("Prognostic value of &lt;sup&gt;18&lt;/sup&gt;F-FDG PET") == "Prognostic value of ¹⁸F-FDG PET"
+    assert N._bo_the_html("HR 0.85<sup>20</sup>, risk.&lt;sup&gt;1,2&lt;/sup&gt; We") == "HR 0.85²⁰, risk.¹,² We"
 
 
 def test_phan_tich_europepmc_giu_nguyen_abstract():

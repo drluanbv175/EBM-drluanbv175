@@ -47,12 +47,19 @@ DOI = [
     ("χ2 (1) = 19,9; τ2 = 0,02", "χ² (1) = 19,9; τ² = 0,02"), ("R2 = 0,927", "R² = 0,927"), ("Ca2+ 1,1 mmol/L", "Ca²⁺ 1,1 mmol/L"),
     ("theo dõi K+ mỗi tháng", "theo dõi K⁺ mỗi tháng"), ("chụp 18F-FDG và 99mTc", "chụp ¹⁸F-FDG và ⁹⁹ᵐTc"), ("test hơi thở urê 13C", "test hơi thở urê ¹³C"),
     ("sốt 38,5 oC", "sốt 38,5 °C"),
+    # các dạng còn sót khi đo trên 17.599 tóm tắt bài của kho ứng viên
+    ("P = 3.1 × 10-21; p-trend = 5.1 x 10–29", "P = 3.1 × 10⁻²¹; p-trend = 5.1 x 10⁻²⁹"), ("β = 1.20 × 10−30 esu", "β = 1.20 × 10⁻³⁰ esu"),
+    ("HBV DNA 2 × 103 to <1 × 107 IU/mL", "HBV DNA 2 × 10³ to <1 × 10⁷ IU/mL"), ("chỉ số cơ <41 cm²/m2, 20 mm/m2", "chỉ số cơ <41 cm²/m², 20 mm/m²"),
+    ("BMI 30–42 Kg/m2", "BMI 30–42 Kg/m²"), ("15 grains/m3", "15 grains/m³"), ("2 µmol.kg−1.hr-1", "2 µmol.kg⁻¹.hr⁻¹"), ("3 µmol hr-1", "3 µmol hr⁻¹"),
+    ("Nagelkerke's R2 was 3%", "Nagelkerke's R² was 3%"), ("assessed with I2. Results", "assessed with I². Results"), ("the I2 test", "the I² test"),
+    ("a low-K+ diet", "a low-K⁺ diet"), ("([18F]-FDG); \\[18F\\]FAPI-74", "([¹⁸F]-FDG); \\[¹⁸F\\]FAPI-74"), ("18F-choline; 13C NMR", "¹⁸F-choline; ¹³C NMR"),
 ]
 KHONG_DOI = [
     "The I1 and I2 groups", "nhánh (I2), Can thiệp I2 40 mg", "thụ thể I2R và vitamin B2", "T2DM, CO2, SpO2, HbA1c", "biến km2_linh_vuc, 5 mg day-1, ngày 109",
     "103/µL", "khoảng 1·10–1·26", "https://x.org/18F-FDG?m2=1", "doi:10.1016/j.x.18F-FDG.m2", "mã `kg/m2` và `I2 = 45%`", "[xem](trang/18F-FDG)",
     "<a href=\"a/18F-FDG\">x</a>", "bản in «0.5×109 per litre», mất định dạng số mũ", "phương sai (1 + 1/m)B/m2",
     # tên biến trong khuôn câu của chương trình, không phải ký hiệu thống kê
+    "4 x 10-12 weeks", "2 x 10–14 days", "(sau/trước × 100) là", "4 x 100 U/mL", "18F-sheath", "surveys-1 and -2, IL-1β", "phase III-1 trial",
     "I² = {i2}%, τ² = {tau2}", '{"tau2": 0.1, "chi2": 3.2}', "row['tau2']", "tối đa (14C), 14A–14C", "vitamin K+ D, HLA-B27+",
 ]
 

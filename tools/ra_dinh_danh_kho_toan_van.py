@@ -94,6 +94,7 @@ def _nap(tep: str, ten: str):
 
 
 g = _nap("gom_toan_van_dashboard.py", "_gom_ra_dinh_danh")  # cổng BH175 + định vị kho + email lịch sự
+SM = _nap("so_mu.py", "_so_mu_ra_dinh_danh")                # tên bài giữ số mũ: «¹⁸F-FDG»
 
 
 def _sk():
@@ -158,8 +159,8 @@ def _lay(url: str, *, timeout: int = 30, so_lan: int = 3) -> bytes:
 
 def _sach(s) -> str:
     """Tiêu đề từ API: bỏ thẻ (<i>…), giải mã thực thể, gộp khoảng trắng, bỏ dấu chấm cuối của PubMed."""
-    s = html.unescape(re.sub(r"<[^>]+>", "", str(s or "")))
-    return re.sub(r"\s+", " ", s).strip().rstrip(".").strip()
+    s = html.unescape(re.sub(r"<[^>]+>", "", SM.doi_sup_html(str(s or ""))))
+    return SM.chuan_ky_hieu(re.sub(r"\s+", " ", s).strip().rstrip(".").strip())
 
 
 def _tu_pubmed(pmids: list[str], email: str, trang_thai: dict) -> dict[str, dict]:

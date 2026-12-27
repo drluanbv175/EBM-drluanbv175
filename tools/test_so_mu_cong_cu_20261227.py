@@ -32,6 +32,31 @@ def _nap(ten: str, duong=None):
     return sys.modules[khoa]
 
 
+# ───────────────────────────── nạp EndNote, so tên bài, so cụm điều kiện ─────────────────────────────
+def test_nap_endnote_giu_so_mu_o_ca_ba_nguon():
+    N = _nap("nap_endnote_chu_de")
+    xml = ("<PubmedArticleSet><PubmedArticle><MedlineCitation><PMID>1</PMID><Article><ArticleTitle>Use of <sup>18</sup>F-FDG in <i>sepsis</i>.</ArticleTitle>"
+           "<Abstract><AbstractText>Below 50 × 10<sup>9</sup>/L, eGFR &lt;60 mL/min/1.73 m2.</AbstractText></Abstract></Article></MedlineCitation></PubmedArticle></PubmedArticleSet>")
+    pm = N.phan_tich_pubmed_xml(xml.encode("utf-8"))["1"]
+    assert pm["tieu_de"] == "Use of ¹⁸F-FDG in sepsis." and pm["tom_tat"] == "Below 50 × 10⁹/L, eGFR <60 mL/min/1.73 m²."
+    ep = N.phan_tich_europepmc({"resultList": {"result": [{"pmid": "2", "title": "Use of &lt;sup&gt;18&lt;/sup&gt;F-FDG",
+                                                          "abstractText": "<h4>Results</h4>50 × 10<sup>9</sup>/L; BMI 30 kg/m2"}]}})["2"]
+    assert ep["tieu_de"] == "Use of ¹⁸F-FDG" and ep["tom_tat"] == "Results 50 × 10⁹/L; BMI 30 kg/m²"
+    cr = N.phan_tich_crossref({"message": {"title": ["Imaging with <sup>68</sup>Ga in <i>vivo</i>, a review"], "DOI": "10.1/x"}})
+    assert cr["tieu_de"] == "Imaging with ⁶⁸Ga in vivo, a review"
+
+
+def test_ten_bai_khi_ra_kho_toan_van():
+    assert _nap("ra_dinh_danh_kho_toan_van")._sach("Nursing Home Residents<sup>1</sup>, BMI &gt;30 kg/m2.") == "Nursing Home Residents¹, BMI >30 kg/m²"
+
+
+def test_cum_dieu_kien_van_khop_khi_san_pham_in_dung_so_mu():
+    K = _nap("kiem_cheo_ngu_nghia")
+    cum = K.trich_cum_dieu_kien("Giảm liều khi mức lọc cầu thận dưới 45 mL/phút/1,73 m2; ngừng nếu tiểu cầu dưới 50 × 10^9/L")
+    ban_in = K.chuan_hoa("<p>Giảm liều khi mức lọc cầu thận dưới 45 mL/phút/1,73 m²; ngừng nếu tiểu cầu dưới 50 × 10<sup>9</sup>/L</p>")
+    assert len(cum) == 2 and all(c in ban_in for c in cum), cum
+
+
 # ───────────────────────────── so số: số chú thích không phải số liệu ─────────────────────────────
 def test_cong_dieu_phoi_so_so():
     C = _nap("cong_dieu_phoi_chung_cu")
