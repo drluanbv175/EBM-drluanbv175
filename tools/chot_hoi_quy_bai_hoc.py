@@ -11124,7 +11124,11 @@ def bh149_canh_dia_onedrive_do_that_va_khong_bao_xanh_khi_khong_do_duoc():
 
     Mở rộng 27/12/2026: tác vụ nền không mở được FileProviderLogs (mẫu 11 tệp), phiên Claude mở được (515 tệp); tổng trừ tổng ra ĐỎ GIẢ
     +192 và +108 tệp/phút, còn tác vụ nền thì XANH dù thiếu cả một thư mục. Kiểm: đúng cặp mẫu đó ⇒ XANH; mẫu nền một mình ⇒ THIEU
-    (không xanh, không đỏ); không mở được thì mẫu ghi «không đo được» chứ không phải 0 tệp; mức THIEU không làm dừng nhịp KN-07."""
+    (không xanh, không đỏ); không mở được thì mẫu ghi «không đo được» chứ không phải 0 tệp; mức THIEU không làm dừng nhịp KN-07.
+
+    Mở rộng 27/12/2026 (chiều): 40 lần trong một tuần máy báo ĐỎ «cạn sau X giờ» chỉ vì một cặp mẫu, không lần nào đĩa cạn; dòng đỏ còn
+    khuyên vào OneDrive dù nhật ký 57 MB. Kiểm: đĩa giảm một lần rồi thôi ⇒ không đỏ; giảm liên tục 30 phút và sắp cạn ⇒ ĐỎ; lời khuyên chỉ
+    dẫn sang OneDrive khi nhật ký là nguyên nhân, và không loại trừ OneDrive khi chưa đọc hết thư mục nhật ký."""
     import ast as _ast
     import errno as _errno
     import importlib.util as _iu
@@ -11176,6 +11180,25 @@ def bh149_canh_dia_onedrive_do_that_va_khong_bao_xanh_khi_khong_do_duoc():
     if m.phan_loai(kd, None)[0] != "KHONG_DO":
         return False, "không đọc được đĩa mà không báo KHÔNG ĐO ĐƯỢC — «không đo được» bị đọc thành ổn"
 
+    def chuoi(cac_gib):
+        st = {}
+        for i, gib in enumerate(cac_gib):
+            truoc, mm = m.mau_truoc(st), mau(t=1000.0 + 300 * i, dia=gib, log_mb=57, tep=538)
+            st = {"mau": mm, "lich_su_dia": m.ghep_lich_su_dia(truoc, mm)}
+        return m.phan_loai(mm, truoc)[0], " ".join(m.viec_nen_lam(mm, truoc))
+    for nhan, cac_gib in (("một lần", (50, 50, 46)), ("10 phút, chạm ba nhịp đo", (50, 48, 44, 42)), ("rồi tự về, ca 27/12", (27.3, 24.4, 21.5, 25.4))):
+        if chuoi(cac_gib)[0] != "XANH":
+            return False, f"đĩa giảm {nhan} mà {chuoi(cac_gib)[0]} — đỏ giả mỗi khi có việc chép vài GiB"
+    muc, viec = chuoi((58, 54, 50, 46, 42, 38, 34))
+    if muc != "DO":
+        return False, f"đĩa giảm liên tục 30 phút, sắp cạn mà {muc} — hết đỏ giả nhưng mất luôn báo sớm thật"
+    if "Sync Issues" in viec or "canh_dung_luong_may.py" not in viec:
+        return False, f"nhật ký 57 MB, đĩa giảm vì việc khác mà lời khuyên là «{viec}»"
+    if "Sync Issues" not in " ".join(m.viec_nen_lam(mau(log_mb=24000, tep=24796), None)):
+        return False, "vòng lặp log thật mà lời khuyên không dẫn bác sĩ tới OneDrive"
+    if "Không phải do" in " ".join(m.viec_nen_lam(mau(dia=9.0, o_fp=khong_mo), None)):
+        return False, "chưa mở được FileProviderLogs mà đã nói không phải do nhật ký OneDrive"
+
     def tu_choi(duong="."):
         raise PermissionError(_errno.EPERM, "Operation not permitted", str(duong))
     with _tf.TemporaryDirectory() as td:
@@ -11196,7 +11219,8 @@ def bh149_canh_dia_onedrive_do_that_va_khong_bao_xanh_khi_khong_do_duoc():
     if sum("tools/canh_dia_onedrive.py --im-khi-on" in c for c in lenh) != 1:
         return False, "sync/hooks-sessionstart.json không gọi tools/canh_dia_onedrive.py --im-khi-on đúng một lần — công cụ có mà không ai gọi"
     return True, ("ca đo 02/10 ⇒ ĐỎ; không đo được ⇒ KHÔNG_ĐO; không suy tốc độ từ mẫu quá gần; tốc độ chỉ so thư mục cả hai lần đo cùng "
-                  "mở được; không mở được ≠ 0 tệp; công cụ chỉ đo; hook có gọi")
+                  "mở được; không mở được ≠ 0 tệp; đĩa giảm nhất thời không đỏ, giảm 30 phút liền thì đỏ; lời khuyên theo nguyên nhân; công cụ chỉ "
+                  "đo; hook có gọi")
 
 
 def bh173_quyen_luot_lich_khai_dung_lenh():
@@ -14399,7 +14423,7 @@ BAI_HOC = [
     ("BH120", "27/09", "Chu trình chứng cứ phủ cả bản ghi MỒ CÔI của sổ xác minh (không chỉ định danh trong dashboard)", bh120_chu_trinh_phu_ban_ghi_mo_coi_cua_so_xac_minh),
     ("BH148", "02/10", "Chu trình chứng cứ ĐO SẢN LƯỢNG truy vấn giám sát (không chỉ đo khai báo): chủ đề ≤3 bản ghi/90 ngày ⇒ «có thể mù»; lỗi mạng ⇒ KHÔNG ĐO ĐƯỢC chứ không phải ổn; đề xuất không được bỏ/đổi tầng bắt-cái-mới", bh148_chu_trinh_do_san_luong_truy_van_giam_sat_khong_chi_do_khai_bao),
     ("BH121", "27/09", "Phủ mồ côi của sổ xác minh GIỮ phán quyết rút bài đã có (sổ phải hội tụ)", bh121_phu_mo_coi_giu_phan_quyet_rut_bai_da_co),
-    ("BH149", "02/10", "Canh đĩa + log OneDrive (vòng lặp log tái diễn lần 3: 24 GB/24.796 tệp/54 tệp mỗi phút): đo thật, ĐỎ đúng ca 02/10, KHÔNG ĐO ĐƯỢC ≠ ổn, hai lần đo chỉ so thư mục cùng mở được (đỏ giả 27/12), chỉ đo không xoá, hook có gọi", bh149_canh_dia_onedrive_do_that_va_khong_bao_xanh_khi_khong_do_duoc),
+    ("BH149", "02/10", "Canh đĩa + log OneDrive (vòng lặp log tái diễn lần 3: 24 GB/24.796 tệp/54 tệp mỗi phút): đo thật, ĐỎ đúng ca 02/10, KHÔNG ĐO ĐƯỢC ≠ ổn, hai lần đo chỉ so thư mục cùng mở được (đỏ giả 27/12), đĩa giảm nhất thời không đỏ, chỉ đo không xoá, hook có gọi", bh149_canh_dia_onedrive_do_that_va_khong_bao_xanh_khi_khong_do_duoc),
     ("BH171", "27/10", "Canh mạng + VPN (Kaspersky VPN rớt ⇒ «No network route» 1 giờ 50 phút tới khi khởi động lại): nhắc ở phút 2, tự nối lại VPN ≤ 2 lần, VPN tắt có mạng chỉ nhắc, không đo được ≠ ổn, state ngoài OneDrive, hook có gọi", bh171_canh_mang_vpn_bao_som_khi_vpn_rot_mat_duong_mang),
     ("BH172", "28/10", "Một cửa vào cho câu hỏi CHỦ ĐỀ chứng cứ («tiếp cận … toàn diện dựa trên chứng cứ mới nhất» từng rẽ sang skill tổng thuật / trả lời từ trí nhớ): router + hook UserPromptSubmit nhắc + mô tả skill 80 ký tự + cổng --dashboard của xuat_tong_thuat", bh172_mot_cua_vao_chu_de_chung_cu),
     ("BH173", "28/10", "Quyền lượt lịch khai ĐÚNG LỆNH (gói tuần W44 mất vì lượt lịch không ai bấm «cho phép» bị cắt mà vẫn «succeeded»): mọi lệnh SKILL.md tác vụ lịch phải có trong sync/quyen-lich-nen.json, không khai lệnh ghi quyết định, --ap-dung chỉ thêm + sao lưu, giác quan báo trước kỳ", bh173_quyen_luot_lich_khai_dung_lenh),
