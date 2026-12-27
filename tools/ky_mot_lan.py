@@ -4,6 +4,8 @@
 «Bây giờ thu gom lại cho gọn gàng giúp hệ thống vận hành một cách tốt nhất,tự động nhất;Vì hệ hiện tại ký cổng nhiều quá» và
 «ký là khi hệ thống phải hoàn thiện tất cả vấn đề như hồ sơ nộp hội đồng y đức,đề cương phải hoàn thiện đúng chuẩn […] nên
 ký ở đây chỉ là tôi xác thực để thông qua»). Agent còn việc ở đề cương, cỡ mẫu hay hồ sơ nộp Hội đồng ⇒ KHÔNG trình gói.
+Mọi gói phải qua điều phối tổng trước (bác sĩ 27/12/2026: «Tất cả vấn đề điều phối tổng thông qua và phải chịu trách nhiệm
+trước chủ nhiệm đề tài»): phần việc của agent đã hết và các cổng nói cùng một điều; điều chưa bảo đảm phải nêu ra.
 
 Trước đây một quyết định tách thành nhiều lệnh dài phải gõ đúng thứ tự (khoá lại G1 và G3 của một đề tài: bốn lệnh, ba lần
 xác nhận). Công cụ này KHÔNG phải đường ký mới và không bớt cổng nào: nó gọi lại đúng các công cụ của repo y khoa, theo đúng
@@ -86,6 +88,7 @@ class Goi:
     cho: List[Tuple[str, str]] = field(default_factory=list)  # (ai, việc) — chưa ký được, nêu rõ chờ ai
     nhap_g2: bool = False
     luu_y: List[str] = field(default_factory=list)  # người ký cần biết; không chặn
+    thong_qua: str = ""  # lời điều phối tổng chịu trách nhiệm về gói, kèm số đo
 
     def dau(self) -> str:
         return hashlib.sha256("".join(v.dau() for v in self.viec).encode("utf-8")).hexdigest()
@@ -177,8 +180,30 @@ class BoDo:
         return "" if r.returncode == 0 else "\n".join(
             x for x in (r.stdout + r.stderr).splitlines() if x.lstrip().startswith(("-", "(", "⛔", "🔴"))) or "không đo được"
 
-    def agent_con_viec(self) -> Tuple[List[str], List[str]]:
-        """(việc agent còn phải làm ở đề cương và hồ sơ nộp Hội đồng, sản phẩm chưa có phản biện độc lập còn hiệu lực)."""
+    def xuyen_cong(self, cong: Tuple[str, ...]) -> Tuple[List[Tuple[str, str]], List[str], int]:
+        """Các cổng có nói cùng một điều không: (chỗ lệch chặn gói, chỗ người ký cần biết, số trục đã khớp).
+
+        Lệch mềm mà nguồn nằm ở cổng SAU gói này thì chỉ nêu: khâu sau sửa khi tới lượt, không sửa trước."""
+        r = self.goi("nhat_quan_xuyen_cong.py", "--study", self.study, "--json")
+        try:
+            k = json.loads(r.stdout)
+            truc, khop = k["thong_so"], int(k["tong"]["khop"])
+        except (ValueError, KeyError, TypeError) as e:
+            raise KhongDoDuoc(f"đối chiếu giữa các cổng: {(r.stdout + r.stderr).strip()[-200:]}") from e
+        cuoi, vuong, xem = max(int(g[1:]) for g in cong), [], []
+        for t in truc:
+            if t.get("muc") == "khop" or t.get("cho_khau_mo") or not set(cong) & set(t.get("cong_trach_nhiem") or []):
+                continue
+            cau = f"{t.get('ten')}: {str(t.get('ghi_chu') or '')[:200]}"
+            nguon = [int(x) for x in re.findall(r"G(\d+)", " ".join(str(n.get("cong")) for n in t.get("nguon") or []))]
+            if t["muc"] == "lech_cung" or (t["muc"] == "lech_mem" and max(nguon, default=0) <= cuoi):
+                vuong.append(("chủ nhiệm" if t.get("vai_giai_quyet") else "agent", f"các cổng còn lệch nhau, {cau}"))
+            else:
+                xem.append(cau)
+        return vuong, xem, khop
+
+    def agent_con_viec(self, cong: Tuple[str, ...] = CONG_HO_SO) -> Tuple[List[str], List[str]]:
+        """(việc agent còn phải làm ở các cổng của gói, sản phẩm chưa có phản biện độc lập còn hiệu lực)."""
         def _mot(g: str) -> Tuple[str, List[str]]:
             r = self.goi("hoi_dong_cong.py", "trach-nhiem", "--study", self.study, "--gate", g, "--json")
             try:
@@ -191,9 +216,9 @@ class BoDo:
             if ket != "AGENT_CON_VIEC":
                 raise KhongDoDuoc(f"phần việc của agent ở {g}: {ket}")
             viec = [str(v["id"]) for v in k.get("agent_con_viec") or [] if isinstance(v, dict) and v.get("id")]
-            return f"{g}, {TEN_HO_SO[g]}: chưa hoàn thiện" + (f" ({', '.join(viec[:6])})" if viec else ""), []
+            return f"{g}, {TEN_HO_SO.get(g, g)}: chưa hoàn thiện" + (f" ({', '.join(viec[:6])})" if viec else ""), []
         with ThreadPoolExecutor(max_workers=4) as nhom:
-            kq = list(nhom.map(_mot, CONG_HO_SO))
+            kq = list(nhom.map(_mot, cong))
         return [x for x, _ in kq if x], [m for _, ds in kq for m in ds]
 
     # ── 1. thiết kế
@@ -263,6 +288,22 @@ def _bam_tep(p: Path) -> str:
         return "không đọc được"
 
 
+def dieu_phoi_tong(d: Any, goi: Goi, cong: Tuple[str, ...]) -> bool:
+    """Điều phối tổng xét gói trước khi tới chủ nhiệm. Chưa thông qua ⇒ rút gói, nêu việc còn lại; không phiền bác sĩ."""
+    dang_do, chua_pb = d.agent_con_viec(cong)
+    vuong, xem, khop = d.xuyen_cong(cong)
+    if chua_pb:
+        goi.luu_y.append(f"{', '.join(chua_pb)}: chưa có phản biện độc lập cho bản hiện tại (phản biện là tư vấn, không chặn)")
+    goi.luu_y.extend(f"đối chiếu giữa các cổng còn chỗ cần xem, {x}" for x in xem)
+    if dang_do or vuong:
+        goi.viec.clear()
+        goi.cho += [*(("agent", x) for x in dang_do), *vuong]
+        return False
+    goi.thong_qua = (f"Điều phối tổng đã thông qua và chịu trách nhiệm về gói này: {', '.join(cong)} hết việc của agent, "
+                     f"{khop} điểm đối chiếu giữa các cổng khớp, {len(goi.luu_y)} điều cần chủ nhiệm biết.")
+    return True
+
+
 def gom_thiet_ke(d: Any, goi: Goi) -> None:
     ct = d.cong_thuc()
     if ct and not d.ref:
@@ -291,12 +332,7 @@ def gom_thiet_ke(d: Any, goi: Goi) -> None:
         goi.viec.append(Viec(f"xac-nhan-{g}", f"Xác nhận {g}, {TEN_CONG[g]}", [
             f"nội dung đã đổi từ lần xác nhận trước (dấu {k.get('dau_cu') or 'chưa có'} thành {k.get('dau_moi')})"],
             lambda g=g: d.lang(lambda: d.xac_nhan(g)), [f"{x['path']} [{str(x.get('sha256') or '')[:16]}]" for x in k.get("tai_lieu") or []]))
-    dang_do, chua_pb = d.agent_con_viec() if goi.viec else ([], [])
-    if chua_pb:
-        goi.luu_y.append(f"{', '.join(chua_pb)}: chưa có phản biện độc lập cho bản hiện tại (phản biện là tư vấn, không chặn)")
-    if dang_do:  # hệ chưa làm xong thì chưa phiền bác sĩ
-        goi.viec.clear()
-        goi.cho.extend(("agent", x) for x in dang_do)
+    if goi.viec and not dieu_phoi_tong(d, goi, CONG_HO_SO):
         return
     san = d.can_khoa()
     if goi.viec or san:
@@ -379,6 +415,8 @@ def gom(d: Any) -> Goi:
     gom_thiet_ke(d, goi)
     if not goi.viec and not any(ai == "agent" for ai, _ in goi.cho):
         gom_ky(d, goi)
+        if goi.viec:
+            dieu_phoi_tong(d, goi, tuple(dict.fromkeys(v.ma.rsplit("-", 1)[-1] for v in goi.viec)))
     return goi
 
 
@@ -395,6 +433,8 @@ def in_goi(study: str, goi: Goi, chi_tiet: bool = True) -> None:
                     print(f"   đọc: {x}")
     else:
         print("Chưa có gì cần bác sĩ xác thực lúc này.")
+    if goi.viec and goi.thong_qua:
+        print(f"\n{goi.thong_qua}")
     for x in goi.luu_y:
         print(f"\n  Lưu ý trước khi xác thực: {x}")
     for ai, x in goi.cho:

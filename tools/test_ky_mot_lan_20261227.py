@@ -64,7 +64,11 @@ class Gia:
     def can_khoa(self):
         return ["G1: khoá v2"] if self.nhat_ky and self.nhat_ky[-1] in ("ct", "bang", "G1") or "khoa" in self.con else []
 
-    def agent_con_viec(self):
+    def xuyen_cong(self, cong):
+        self.da_xet = cong
+        return getattr(self, "vuong", []), getattr(self, "xem", []), 26
+
+    def agent_con_viec(self, cong=()):
         return getattr(self, "dang_do", []), getattr(self, "chua_pb", [])
 
     def chan_khoa(self):
@@ -137,6 +141,34 @@ def test_he_chua_lam_xong_thi_khong_moi_bac_si(tmp_path):
     d.dang_do = ["G2, hồ sơ nộp Hội đồng Đạo đức: chưa hoàn thiện"]
     assert K.ky(d, n) == 1 and n.hoi == [] and d.nhat_ky == []
     assert ("agent", d.dang_do[0]) in K.gom(d).cho
+
+
+@pytest.mark.parametrize("cong,xet", [(None, K.CONG_HO_SO), (("G9", "G9.ky", []), ("G9",)), (("G4", "G4.x", ["G4-HUMAN-01"]), ("G4",))])
+def test_moi_goi_phai_qua_dieu_phoi_tong(tmp_path, capsys, cong, xet):
+    d = Gia(tmp_path, con=() if cong else ("G1",), cong=cong)
+    goi = K.gom(d)
+    K.in_goi("x", goi)
+    assert goi.viec and d.da_xet == xet and "Điều phối tổng đã thông qua và chịu trách nhiệm" in capsys.readouterr().out
+    d.vuong = [("agent", "các cổng còn lệch nhau, cỡ mẫu")]
+    n = tra(K.DONG_Y)
+    assert K.ky(d, n) == 1 and n.hoi == [] and d.nhat_ky == [] and d.vuong[0] in K.gom(d).cho
+
+
+def test_doi_chieu_xuyen_cong_chan_dung_cho():
+    def truc(muc, cong, nguon, **k):
+        return {"ma": "x", "ten": muc + nguon, "muc": muc, "ghi_chu": "", "cong_trach_nhiem": cong, "nguon": [{"cong": nguon}], **k}
+    ds = [truc("khop", ["G1"], "G1"), truc("lech_cung", ["G3", "G10"], "G3–G4"), truc("lech_mem", ["G1", "G10"], "G1–G2"),
+          truc("lech_mem", ["G3", "G6"], "G3–G6"), truc("lech_cung", ["G6"], "G6"), truc("can_xem", ["G1"], "G1"),
+          truc("lech_cung", ["G1"], "G1", vai_giai_quyet="PI"), truc("lech_mem", ["G3"], "G3", cho_khau_mo={"khau": "G1"})]
+    d = object.__new__(K.BoDo)
+    d.study, ra = "x", json.dumps({"thong_so": ds, "tong": {"khop": 1}})
+    d.goi = lambda *_: SimpleNamespace(stdout=ra, stderr="")
+    vuong, xem, khop = d.xuyen_cong(K.CONG_HO_SO)
+    assert [a for a, _ in vuong] == ["agent", "agent", "chủ nhiệm"] and khop == 1
+    assert [x.split(":")[0] for x in xem] == ["lech_memG3–G6", "can_xemG1"]
+    ra = "hỏng"
+    with pytest.raises(K.KhongDoDuoc):
+        d.xuyen_cong(K.CONG_HO_SO)
 
 
 def test_san_pham_chua_phan_bien_phai_noi_truoc_khi_xac_thuc(tmp_path, capsys):
