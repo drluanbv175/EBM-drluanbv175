@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Văn phòng nghiên cứu 3D</title>
+<!-- Sinh bằng tools/ban_do_3d_nghien_cuu.py — sửa ở tệp khuôn và ban_do_3d_thu_vien/canh.js, không sửa tay trang đã sinh. -->
+<style>
+:root{color-scheme:light;--bg:#fff;--nen:#dfeafa;--ink:#0a2148;--mo:#52617c;--mat:#eef3fb;--vien:#c8d4e6;
+--da_khoa:#2f8a63;--dat_cho_khoa:#7fae3e;--cho_nguoi:#e0a030;--agent_con_viec:#2f73c4;--cho_cong_truoc:#8f98a6;--chua_toi_luot:#c5ccd6;--khong_do:#fff;--loi_phan_cong:#c8412c}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:var(--nen);color:var(--ink);font:17px/1.45 "Noto Serif","Times New Roman",Times,serif;display:grid;gap:12px;padding:12px;grid-template:auto minmax(0,1fr)/minmax(0,1fr) minmax(330px,400px)}
+header{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:0 4px}
+h1{font-size:21px;line-height:1.2;margin:0 auto 0 0;font-weight:600}h2{font-size:23px;line-height:1.25;margin:0 0 6px;font-weight:600}h3{font-size:16px;margin:22px 0 6px;font-weight:600}p{margin:0 0 10px}
+select,input,button{font:inherit;color:inherit;background:#fff;border:1px solid var(--vien);border-radius:20px;min-height:40px;padding:6px 14px}
+select{width:min(380px,100%)}#tim{width:180px}button{cursor:pointer}button:hover{border-color:var(--ink)}button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+:focus-visible{outline:3px solid #2f73c4;outline-offset:2px}
+#san{position:relative;overflow:hidden;border-radius:18px;border:6px solid rgba(255,255,255,.75);background:#e8eef7}
+#san>canvas{display:block;width:100%;height:100%;cursor:grab;outline-offset:-4px}#san.hong::before{content:"Trình duyệt này không mở được cảnh 3D. Khung bên vẫn đủ nội dung.";position:absolute;inset:40% 10% auto;text-align:center}
+#nhan{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.n{position:absolute;left:0;top:0;visibility:hidden;pointer-events:auto;display:flex;align-items:center;gap:7px;min-height:0;padding:3px 11px;border:0;border-radius:16px;background:#fff;box-shadow:0 2px 7px rgba(10,33,72,.2);font-size:14px;line-height:1.3;text-align:left;white-space:nowrap}
+.n::after{content:"";position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-top-color:#fff;border-bottom:0}
+.n i{flex:none;width:9px;height:9px;border-radius:50%}.n b{font-weight:600}.n small{display:none;font-size:13px;opacity:.85}
+.n.lam{background:var(--ink);color:#fff;border-radius:9px;padding:5px 12px}.n.lam::after{border-top-color:var(--ink)}.n.lam small{display:block}
+.n.treo{background:#e0a030;color:#231700}.n.treo::after{border-top-color:#e0a030}.n.xong b::after{content:" ✓";color:#1d8a5c}.n.chon{outline:3px solid #2f73c4}
+#tren{position:absolute;left:14px;right:14px;top:12px;pointer-events:none;display:flex}#ke{background:rgba(255,255,255,.92);border-radius:14px;padding:7px 14px;font-weight:600;max-width:640px}
+#dieu{position:absolute;left:14px;right:14px;bottom:12px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}#dieu>*{pointer-events:auto}
+aside{overflow:auto;background:var(--bg);border-radius:18px;padding:18px 18px 36px}
+.o{flex:none;width:13px;height:13px;border-radius:3px;border:1px solid var(--vien);display:inline-block}
+.mo{color:var(--mo)}.nho{font-size:14px}.tt{display:flex;gap:8px;align-items:center;font-weight:600;margin:0 0 12px}
+.viec{border-top:1px solid var(--vien);padding:9px 0;overflow-wrap:anywhere}.viec p{margin:0}.can{background:var(--mat);border-radius:12px;padding:12px 14px;margin:0 0 14px}
+table{border-collapse:collapse;width:100%;font-size:14px}th{text-align:left;font-weight:600}td,th{border-bottom:1px solid var(--vien);padding:7px 6px 7px 0;vertical-align:top}
+.nut{border:0;border-radius:0;background:none;padding:0;min-height:0;text-align:left;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--vien)}.nut:hover{text-decoration-color:currentColor}
+code{font:13px/1.45 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+.lenh{display:flex;gap:8px;align-items:flex-start;background:var(--mat);border-radius:10px;padding:10px;margin-top:10px}.lenh code{flex:1}.lenh button{min-height:32px;padding:2px 12px}
+textarea{font:inherit;font-size:15px;width:100%;min-height:150px;color:inherit;background:#fff;border:1px solid var(--vien);border-radius:10px;padding:10px;resize:vertical}
+.giao{border:2px solid var(--ink);border-radius:14px;padding:14px;margin:18px 0}.giao h3{margin-top:0}.giao .hang{margin:10px 0 0}
+.chinh{background:var(--ink);color:#fff;border-color:var(--ink);text-decoration:none;display:inline-flex;align-items:center;min-height:40px;padding:6px 16px;border-radius:20px}
+.kq{white-space:pre-wrap;overflow:auto;max-height:340px;background:var(--mat);border-radius:10px;padding:10px;margin:10px 0 0;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+.hang{display:flex;gap:8px;margin:0 0 14px;flex-wrap:wrap}
+@media(max-width:860px){html,body{height:auto}body{display:block;padding:8px}header{margin-bottom:8px}#san{height:66vh;min-height:430px;margin-bottom:8px}#tim{flex:1}#dieu{flex-wrap:nowrap;overflow-x:auto;pointer-events:auto}#dieu button{flex:none}}
+</style>
+</head>
+<body>
+<header>
+<h1>Văn phòng nghiên cứu y khoa</h1>
+<select id="de-tai" aria-label="Đề tài đang xem"></select>
+<input id="tim" type="search" list="ds" placeholder="Tìm cổng, agent" aria-label="Tìm cổng hoặc agent"><datalist id="ds"></datalist>
+</header>
+<div id="san"><div id="nhan" aria-hidden="true"></div><div id="tren"><div id="ke" role="status"></div></div><div id="dieu"></div></div>
+<aside id="bang" aria-live="polite"></aside>
+<script>/*THU_VIEN_3D*/</script>
+<script>
+{
+const D=/*DU_LIEU_BAN_DO*/null;
+const CT=D.cau_truc,$=i=>document.getElementById(i),X=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const TT={da_khoa:'Đã khoá',dat_cho_khoa:'Đạt, chờ khoá',cho_nguoi:'Chờ người quyết',agent_con_viec:'Agent còn việc',cho_cong_truoc:'Chờ cổng trước',chua_toi_luot:'Chưa tới lượt',khong_do:'Chưa đo được',loi_phan_cong:'Có tiêu chí chưa giao ai'};
+const CAU={da_khoa:'Nội dung cổng đã được xác nhận và khoá. Muốn sửa phải mở lại có kiểm soát.',dat_cho_khoa:'Mọi tiêu chí đã đạt, còn bước khoá.',cho_nguoi:'Agent đã làm xong phần của mình. Cổng đứng lại vì cần người có thẩm quyền quyết.',agent_con_viec:'Hệ còn việc phải làm ở cổng này trước khi trình người.',cho_cong_truoc:'Chưa làm tiếp được, vì một cổng đứng trước chưa khoá.',chua_toi_luot:'Chưa có tài liệu của cổng này.',khong_do:'Phép đo không trả kết quả. Không được hiểu là đạt.',loi_phan_cong:'Bộ chấm có tiêu chí chưa giao cho ai: đây là lỗi của hệ, cần sửa bảng phân công.'};
+const vaiTen=Object.fromEntries(CT.vai_nguoi.map(v=>[v.id,v.ten])),agTen=Object.fromEntries([...CT.agent,...CT.vai_chung].map(a=>[a.id,a.ten]));
+const tenA=i=>agTen[i]||(i===CT.dieu_phoi_tong?'Điều phối tổng':/^dieu-phoi-g/.test(i)?'Điều phối '+i.slice(10).toUpperCase():i);
+const NGAN={G0:'Câu hỏi',G1:'Đề cương',G2:'Đạo đức',G3:'Cỡ mẫu, biến số',G4:'Kế hoạch phân tích',G5:'Dữ liệu',G6:'Phân tích',G7:'Bản thảo',G8:'Bình duyệt',G9:'Liêm chính',G10:'Phát hành'};
+
+/* ── Nút và quan hệ (dùng cho khung bên và cho cảnh) ── */
+const N=[],M={},E=[],them=o=>{N.push(o);M[o.id]=o},noi=(a,b,loai)=>M[a]&&M[b]&&E.push({a,b,loai});
+CT.cong.forEach(c=>{them({id:c.id,loai:'cong',ten:c.id,c});them({id:c.dieu_phoi,loai:'dp',ten:'Điều phối '+c.id,c})});
+them({id:CT.dieu_phoi_tong,loai:'tong',ten:'Điều phối tổng'});CT.vai_chung.forEach(v=>them({id:v.id,loai:'chung',ten:v.ten,v}));
+CT.vai_nguoi.forEach(v=>them({id:'nguoi:'+v.id,loai:'nguoi',ten:v.ten,v}));CT.agent.forEach(a=>them({id:a.id,loai:'agent',ten:a.ten,a}));
+CT.cong.forEach(c=>{noi(CT.dieu_phoi_tong,c.dieu_phoi,'giao');noi(c.dieu_phoi,c.id,'giao');c.ky.forEach(v=>noi('nguoi:'+v,c.id,'ky'));c.nhiem_vu.forEach(n=>{noi(n.agent,c.id,'lam');n.cham.forEach(k=>noi(k,c.id,'cham'))})});
+CT.vai_chung.forEach(v=>noi(CT.dieu_phoi_tong,v.id,'giao'));
+const lienQuan=id=>{const s=new Set([id]),n=M[id],g=n?.loai==='dp'?n.c.id:id;for(const e of E)if(e.a===g||e.b===g){s.add(e.a);s.add(e.b)}return s};
+
+/* ── Trạng thái đề tài ── */
+let dt=Math.max(0,D.de_tai.findIndex(d=>d.do)),chon=null;if(!D.de_tai.length)dt=-1;
+const S=()=>D.de_tai[dt]?.do,sc=g=>S()?.cong[g],tt=g=>dt<0?null:(sc(g)?.trang_thai||'khong_do');
+const Y=matchMedia('(prefers-reduced-motion:reduce)');
+
+/* ── Khung bên: trả lời «đang vướng ở đâu, ai làm tiếp» ── */
+const nut=(id,chu)=>`<button class="nut" data-di="${X(id)}">${X(chu)}</button>`,mauO=s=>`<i class="o" style="background:var(--${s})"></i>`;
+const lenh=(s)=>`<div class="lenh"><code>${X(s)}</code><button data-chep="${X(s)}">Chép</button></div>`;
+const gio=s=>new Date(s).toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit',year:'numeric'});
+const viec=(v,ai)=>`<div class="viec"><p><strong>${X(v.label||v.id)}</strong></p>${v.viec&&v.viec!==v.label?`<p class="nho">${X(v.viec)}</p>`:''}<p class="nho mo">${ai} · mã ${X(v.id)}</p></div>`;
+const vaiChu=s=>String(s||'').split(/[,/|]+/).map(v=>vaiTen[v.trim()]||v.trim()).join(', ');
+const dsViec=c=>{let h='';const kh=(t,ds,f)=>{if(ds.length)h+=`<h3>${t} (${ds.length})</h3>`+ds.map(v=>viec(v,f(v))).join('')};
+kh('Người có thẩm quyền phải quyết',c.cho_nguoi,v=>X(vaiChu(v.vai))+(v.agent_chuan_bi?' quyết; hồ sơ do '+nut(v.agent_chuan_bi,tenA(v.agent_chuan_bi))+' chuẩn bị':''));
+kh('Việc của agent',c.agent_con_viec,v=>nut(v.agent,tenA(v.agent)));kh('Vướng từ cổng trước',c.cho_cong_truoc,v=>(v.cong||[]).map(g=>nut(g,g)).join(', '));kh('Tiêu chí chưa giao ai',c.chua_phan_cong,()=>'Lỗi bảng phân công');return h};
+/* ── Giao việc cho agent và chạy phép đo ── */
+const VIEC={do:['Đo lại toàn đề tài','python3 tools/ban_do_3d_nghien_cuu.py --do --study {s}'],cham_cong:['Chấm lại cổng này','cd medical-ebm-automation && python3 tools/hoi_dong_cong.py trach-nhiem --study {s} --gate {g}'],uoc_tinh:['Ước tính chi phí họp hội đồng','cd medical-ebm-automation && python3 tools/hoi_dong_cong.py uoc-tinh --study {s} --gate {g}'],con_gi:['Liệt kê việc còn lại','cd medical-ebm-automation && python3 tools/study_readiness.py --study {s}'],nhat_quan:['Kiểm nhất quán xuyên cổng','cd medical-ebm-automation && python3 tools/nhat_quan_xuyen_cong.py --study {s}'],agent:['Kiểm tiêu chuẩn agent này','cd medical-ebm-automation && python3 tools/tieu_chuan_hoan_thien.py --agent {a}']};
+const maDT=()=>dt<0?'':D.de_tai[dt].study;
+const LUAT='Giới hạn: không ký cổng, không bật cờ xác nhận, không khoá thay người, không bịa số liệu hay nguồn, không đưa thông tin định danh. Cổng đang khoá thì chỉ mở lại qua CAPA. Muốn họp hội đồng nhiều agent hoặc gọi Claude API thì hỏi tôi trước. Sửa tại nguồn, xong thì chấm lại và báo: đã làm gì, tiêu chí nào đổi, còn gì chờ người.';
+const ke=(ds,ai)=>ds.slice(0,8).map(v=>`- ${v.id}: ${String(v.label||'').slice(0,150)}${ai&&v.agent?` (${v.agent})`:''}`).join('\n')+(ds.length>8?`\n- và ${ds.length-8} mục nữa trong bảng chấm`:'');
+function loiGiao(n){const m=maDT(),dau=m?`Đề tài: ${m}.\n`:'',c=n?.c,v=c&&sc(c.id),kho=v&&['cho_cong_truoc','chua_toi_luot','da_khoa'].includes(v.trang_thai),mo=S()?.khau_dang_mo;
+const chamCau=g=>`Trước khi làm, chấm sống lại: python3 tools/hoi_dong_cong.py trach-nhiem --study ${m} --gate ${g} (trong medical-ebm-automation).\n`;
+if(c){if(!m)return`Dùng agent ${c.dieu_phoi} trả lời câu hỏi của tôi về cổng ${c.id} (${c.ten}): `;
+let y=`Dùng agent ${c.dieu_phoi}, dưới điều phối tổng ${CT.dieu_phoi_tong}, cho cổng ${c.id} (${c.ten}).\n${dau}${chamCau(c.id)}`;
+if(v?.trang_thai==='da_khoa')y+=`Cổng này đang khoá. Chỉ rà và báo cáo, không sửa.`;
+else if(kho)y+=`Cổng này chưa tới lượt${mo?`, khâu đang mở là ${mo}`:''}. Chỉ rà trước hồ sơ và liệt kê thứ cần chuẩn bị, chưa sửa hồ sơ của cổng.`;
+else{if(v?.agent_con_viec.length)y+=`Làm cho tới khi đạt các tiêu chí sau:\n${ke(v.agent_con_viec,1)}\n`;if(v?.cho_nguoi.length)y+=`Chuẩn bị gói ký đầy đủ để người có thẩm quyền quyết, kèm khuyến nghị và lệnh ký:\n${ke(v.cho_nguoi)}`}
+return y+'\n'+LUAT}
+if(n?.a){const no=[];for(const[g,k]of Object.entries(S()?.cong||{}))if(k.trang_thai==='agent_con_viec')for(const x of k.agent_con_viec)if(x.agent===n.id)no.push({...x,id:g+' '+x.id});
+return`Dùng agent ${n.id} (${n.ten}).\n${dau}${no.length?`Làm các việc còn nợ ở cổng đang mở:\n${ke(no)}`:'Việc tôi muốn giao: '}\n${LUAT}`}
+if(n&&n.loai!=='tong')return`Dùng agent ${n.loai==='nguoi'?CT.dieu_phoi_tong:n.id}.\n${dau}${n.loai==='nguoi'?`Gom mọi mục đang chờ ${n.ten} quyết ngay lúc này thành một gói ký: câu hỏi, căn cứ, lựa chọn, khuyến nghị, hệ quả, lệnh ký. Tôi tự ký.`:'Việc tôi muốn giao: '}\n${LUAT}`;
+return`Dùng agent ${CT.dieu_phoi_tong}.\n${dau}${m?`Đo lại chuỗi khoá G0–G10, chọn đúng khâu đang mở${mo?` (lần đo gần nhất: ${mo})`:''}, giao việc cho điều phối cổng đó và làm tới khi chỉ còn phần của người có thẩm quyền.`:'Việc tôi muốn giao: '}\n${LUAT}`}
+const nhap={},khoaNhap=()=>maDT()+'|'+(chon||''),lienKet=q=>'claude://code/new?folder='+encodeURIComponent(D.thu_muc)+'&q='+encodeURIComponent(q);
+function oGiao(n){const q=nhap[khoaNhap()]??loiGiao(n);let v=[];if(n?.c&&maDT())v=['cham_cong','nhat_quan','uoc_tinh'];else if(n?.a||n?.loai==='tong'&&!maDT())v=['agent'];else if(maDT()&&n?.loai!=='chung')v=['do','con_gi','nhat_quan'];
+return`<section class="giao"><h3>Giao việc</h3><p class="nho">Sửa lời giao nếu cần. Nút dưới mở phiên Claude mới đã điền sẵn; việc chỉ bắt đầu khi bác sĩ bấm gửi ở đó.</p><textarea id="loi" maxlength="4500" aria-label="Lời giao việc">${X(q)}</textarea><div class="hang"><a class="chinh" id="gui" href="${X(lienKet(q))}">Mở phiên để giao</a><button data-chep-loi="1">Chép lời giao</button></div>${v.length?`<h3 style="margin-top:18px">${D.may?'Chạy ngay':'Lệnh kiểm tra'}</h3><p class="nho mo">${D.may?'Chỉ đo và đọc, không sửa hồ sơ, không tốn agent.':'Để bấm chạy ngay tại đây, mở bản đồ bằng nút «Ban Do 3D Nghien Cuu» trong thư mục Claude AI. Ở trang này nút chép lệnh.'}</p><div class="hang">${v.map(k=>`<button data-viec="${k}">${VIEC[k][0]}</button>`).join('')}</div><div id="kq"></div>`:''}</section>`}
+async function chayViec(k,b){const n=M[chon],y={viec:k};if(k==='agent')y.agent=n.loai==='tong'?CT.dieu_phoi_tong:n.id;else{y.study=maDT();if(n?.c)y.gate=n.c.id}
+const l=VIEC[k][1].replace('{s}',y.study).replace('{g}',y.gate).replace('{a}',y.agent),o=$('kq'),noi=(t,c)=>{o.innerHTML=`<p class="nho" style="margin:10px 0 0"><strong>${X(t)}</strong></p>${c?`<div class="kq">${X(c)}</div>`:''}`};
+if(!D.may){o.innerHTML=lenh(l);return}
+b.disabled=true;const ai=y.agent||n?.c?.dieu_phoi||CT.dieu_phoi_tong;that={...that,[ai]:'đang chạy: '+VIEC[k][0].toLowerCase()};const t0=Date.now(),H={'X-Ma-Phien':D.may.ma,'Content-Type':'application/json'};try{const r=await fetch('/viec',{method:'POST',headers:H,body:JSON.stringify(y)}),j=await r.json();if(!r.ok)throw Error(j.loi);
+for(;;){if(o.isConnected)noi(`Đang chạy: ${VIEC[k][0].toLowerCase()}, ${Math.round((Date.now()-t0)/1000)} giây${k==='do'?' (thường mất vài phút)':''}`);await new Promise(x=>setTimeout(x,1500));const p=await fetch('/viec/'+j.id,{headers:H}),v=await p.json();if(!p.ok)throw Error(v.loi);
+if(v.xong){if(k==='do'&&v.ma===0){sessionStorage.setItem('mo',JSON.stringify([y.study,chon]));location.reload();return}
+if(o.isConnected)noi(v.ma===-1?'Không chạy được':v.ma===0?'Đã chạy xong':'Đã chạy xong, còn việc phải làm',v.van_ban);break}}}
+catch(e){if(o.isConnected)noi(e instanceof TypeError?'Máy chủ bản đồ đã tắt. Mở lại bằng nút «Ban Do 3D Nghien Cuu».':e.message)}b.disabled=false;delete that[ai];if(NG[ai])NG[ai].go=0}
+function tuoi(){const s=S();if(dt<0)return'<p class="mo nho">Đang xem cấu trúc của hệ, không gắn đề tài nào.</p>';const l='python3 tools/ban_do_3d_nghien_cuu.py --do --study '+D.de_tai[dt].study;if(!s)return`<div class="can"><p><strong>Đề tài này chưa được đo.</strong> Mọi cổng để trống, không có nghĩa là đạt.</p>${lenh(l)}</div>`;
+const g=(Date.now()-new Date(s.do_luc))/36e5;return g>24?`<div class="can"><p><strong>Số đo đã cũ ${Math.floor(g/24)} ngày.</strong> Đo lúc ${gio(s.do_luc)}; hồ sơ có thể đã đổi.</p>${lenh(l)}</div>`:`<p class="mo nho">Đo lúc ${gio(s.do_luc)}.</p>`}
+function bangTong(){const s=S();let h='';
+if(dt>=0){h+=`<h2>${s?.khau_dang_mo?`Đang dừng ở ${s.khau_dang_mo}`:'Toàn cảnh đề tài'}</h2><p>${X(D.de_tai[dt].ten)}</p>`+tuoi();
+if(s?.khau_dang_mo){const k=s.khau_dang_mo,c=s.cong[k],n=c.cho_nguoi.length,a=c.agent_con_viec.length;h+=`<div class="can"><p class="tt">${mauO(c.trang_thai)}${TT[c.trang_thai]}</p><p>${CAU[c.trang_thai]}${n?` Còn ${n} mục chờ ${X([...new Set(c.cho_nguoi.map(v=>vaiChu(v.vai)))].join(', ').toLowerCase())}.`:''}${a?` Còn ${a} việc của agent.`:''}</p>${c.mo_boi_capa?`<p class="nho">Cổng đang mở lại có kiểm soát theo ${X(c.mo_boi_capa)}.</p>`:''}${nut(k,'Xem việc phải làm ở '+k)}</div>`}
+h+='<!--giao-->'+`<h3>Mười một cổng</h3><table><thead><tr><th>Cổng</th><th>Trạng thái</th><th>Tiêu chí đạt</th></tr></thead><tbody>${CT.cong.map(c=>{const v=sc(c.id);return`<tr><td>${nut(c.id,c.id+' '+(NGAN[c.id]||''))}</td><td>${mauO(tt(c.id))} ${TT[tt(c.id)]}</td><td>${v?.so_tieu_chi!=null&&v.trang_thai!=='chua_toi_luot'?v.so_dat+'/'+v.so_tieu_chi:'—'}</td></tr>`}).join('')}</tbody></table>`}
+else h+=`<h2>Cấu trúc hệ nghiên cứu</h2>${tuoi()}<p>Năm tầng trách nhiệm. Người có thẩm quyền ký sáu cổng cứng; điều phối tổng giao việc cho mười một điều phối cổng; mỗi cổng có agent làm và agent khác chấm chéo.</p><!--giao-->`;
+const nhieu=[...CT.agent].map(a=>({a,g:new Set(a.lam.map(k=>k.split('-')[0])).size})).sort((p,q)=>q.g-p.g||q.a.lam.length-p.a.lam.length||q.a.cham.length-p.a.cham.length).slice(0,6);
+h+=`<h3>Agent gánh nhiều cổng nhất</h3><p class="nho mo">Agent ở đây sai thì nhiều cổng cùng phải làm lại, nên rà trước.</p><table><thead><tr><th>Agent</th><th>Cổng</th><th>Việc làm</th><th>Việc chấm</th></tr></thead><tbody>${nhieu.map(({a,g})=>`<tr><td>${nut(a.id,a.ten)}</td><td>${g}</td><td>${a.lam.length}</td><td>${a.cham.length}</td></tr>`).join('')}</tbody></table>`;return h}
+function bangCong(c){const s=tt(c.id),v=sc(c.id),i=CT.cong.indexOf(c);let h=`<div class="hang">${i?`<button data-di="${CT.cong[i-1].id}">← ${CT.cong[i-1].id}</button>`:''}${i<10?`<button data-di="${CT.cong[i+1].id}">${CT.cong[i+1].id} →</button>`:''}<button data-di="">Toàn cảnh</button></div><h2>${c.id}. ${X(c.ten)}</h2>`;
+if(s)h+=`<p class="tt">${mauO(s)}${TT[s]}${v?.so_tieu_chi!=null&&s!=='chua_toi_luot'?`, ${v.so_dat}/${v.so_tieu_chi} tiêu chí đạt`:''}</p><p>${CAU[s]}</p>`+(v?.mo_boi_capa?`<p class="nho">Đang mở lại có kiểm soát theo ${X(v.mo_boi_capa)}.</p>`:'');
+h+=`<p>${c.ky.length?`Cổng cứng: <strong>${c.ky.map(k=>nut('nguoi:'+k,vaiTen[k])).join(' hoặc ')}</strong> ký thì mới qua.`:'Cổng này không cần chữ ký sổ cái, nhưng phải đạt bộ chấm trước khi làm tiếp.'} Chịu trách nhiệm: ${nut(c.dieu_phoi,'Điều phối '+c.id)}.</p>`;
+if(v&&s!=='chua_toi_luot'&&s!=='da_khoa')h+=dsViec(v);
+h+='<!--giao-->';
+const nv=c.nhiem_vu.filter(n=>v?.ap_dung[n.ma]!==false),bo=c.nhiem_vu.length-nv.length;
+h+=`<h3>Ai làm, ai chấm chéo</h3><table><thead><tr><th>Nhiệm vụ</th><th>Làm</th><th>Chấm chéo</th></tr></thead><tbody>${nv.map(n=>`<tr><td>${X(n.viec)}${n.dieu_kien?`<br><span class="mo">${v&&v.ap_dung[n.ma]==null?'Chưa xác định có áp dụng không; điều kiện: ':'Điều kiện: '}${X(n.dieu_kien)}</span>`:''}</td><td>${nut(n.agent,tenA(n.agent))}</td><td>${n.cham.map(k=>nut(k,tenA(k))).join('<br>')}</td></tr>`).join('')}</tbody></table>${bo?`<p class="nho mo">${bo} nhiệm vụ không áp dụng cho thiết kế của đề tài này nên không liệt kê.</p>`:''}${v?.chat_luong_chua_bao_dam.length&&s!=='chua_toi_luot'?`<p class="nho"><strong>Chất lượng chưa được bảo đảm:</strong> ${X(v.chat_luong_chua_bao_dam.join(', '))} không có tiêu chí máy và chưa được chấm chéo trên bản hiện tại.</p>`:''}`;
+if(c.quyet_dinh.length)h+=`<h3>Điểm phải quyết</h3>${c.quyet_dinh.map(q=>`<div class="viec"><p>${X(q.cau_hoi)}</p><p class="nho mo">Thẩm quyền: ${X(vaiTen[q.tham_quyen]||q.tham_quyen)}</p></div>`).join('')}`;
+if(c.nguyen_tac.length)h+=`<h3>Nguyên tắc riêng của cổng</h3><ul class="nho">${c.nguyen_tac.map(n=>`<li>${X(n.ten)}${n.do_duoc?'':' <span class="mo">(chưa đo được bằng máy)</span>'}</li>`).join('')}</ul>`;
+return h}
+function bangAgent(a){const f=k=>{const g=k.split('-')[0],n=CT.cong.find(c=>c.id===g).nhiem_vu.find(n=>n.ma===k);return`<tr><td>${nut(g,g)}</td><td>${X(n.viec)}</td></tr>`},no=[];for(const[g,c]of Object.entries(S()?.cong||{}))if(c.trang_thai!=='chua_toi_luot')for(const v of c.agent_con_viec)if(v.agent===a.id)no.push(viec(v,nut(g,g)));
+return`<div class="hang"><button data-di="">Toàn cảnh</button></div><h2>${X(a.ten)}</h2><p class="mo"><code>${X(a.id)}</code></p><p>${a.lam.length?`Làm ${a.lam.length} nhiệm vụ`:'Không làm nhiệm vụ, chỉ chấm'}${a.cham.length?`${a.lam.length?', chấm':''} chéo ${a.cham.length} nhiệm vụ của agent khác`:''}${a.cong_cu?`, giữ ${a.cong_cu} công cụ`:''}.</p>`+(no.length?`<h3>Còn nợ ở đề tài này (${no.length})</h3>${no.join('')}`:'')+'<!--giao-->'+(a.lam.length?`<h3>Việc phải làm</h3><table><tbody>${a.lam.map(f).join('')}</tbody></table>`:'')+(a.cham.length?`<h3>Việc chấm chéo</h3><table><tbody>${a.cham.map(f).join('')}</tbody></table>`:'')}
+function bangKhac(n){let h=`<div class="hang"><button data-di="">Toàn cảnh</button></div><h2>${X(n.ten)}</h2>`;
+if(n.loai==='nguoi'){const k=CT.cong.filter(c=>c.ky.includes(n.v.id)),ch=[];for(const[g,c]of Object.entries(S()?.cong||{}))if(c.trang_thai!=='chua_toi_luot')for(const v of c.cho_nguoi)if((v.vai||'').split(/[\s,/|]+/).includes(n.v.id))ch.push([c.trang_thai==='cho_nguoi',viec(v,nut(g,g))]);
+h+=`<p>Có thẩm quyền ký: ${k.map(c=>nut(c.id,c.id+' '+(NGAN[c.id]||''))).join(', ')||'không cổng nào'}. Agent chuẩn bị hồ sơ nhưng không ký thay.</p>`;const a=ch.filter(x=>x[0]),b=ch.filter(x=>!x[0]);
+if(a.length)h+=`<h3>Quyết được ngay (${a.length})</h3>`+a.map(x=>x[1]).join('');if(b.length)h+=`<h3>Sẽ tới lượt khi cổng trước xong (${b.length})</h3>`+b.map(x=>x[1]).join('');h+='<!--giao-->'}
+else if(n.loai==='chung')h+=`<p class="mo"><code>${X(n.id)}</code></p><p>${X(n.v.mo_ta)} Dùng chung cho mọi cổng.</p><!--giao-->`;
+else if(n.loai==='tong')h+=`<p class="mo"><code>${X(n.id)}</code></p><p>Giữ toàn bộ chuỗi G0 đến G10: chọn cổng làm tiếp, giao việc cho điều phối cổng, gom kết luận rồi bàn giao bác sĩ. Không ký, không mở cổng.</p>`+bangTong().replace('<h2>','<h3>').replace('</h2>','</h3>');
+else{h+=`<p class="mo"><code>${X(n.id)}</code></p><p>Chịu trách nhiệm kết quả của ${nut(n.c.id,n.c.id+' '+n.c.ten)}: giao ${n.c.nhiem_vu.length} nhiệm vụ, tổ chức chấm chéo, bàn giao cho ${nut(CT.dieu_phoi_tong,'Điều phối tổng')}. Không ký thay người.</p>`;const c=sc(n.c.id);if(c)h+=`<p class="tt">${mauO(c.trang_thai)}${TT[c.trang_thai]}</p>`+(['chua_toi_luot','da_khoa'].includes(c.trang_thai)?'':dsViec(c));h+='<!--giao-->'}return h}
+const veBang=()=>{const n=M[chon];$('bang').innerHTML=(!n?bangTong():n.loai==='cong'?bangCong(n.c):n.loai==='agent'?bangAgent(n.a):bangKhac(n)).replace('<!--giao-->',()=>oGiao(n))+'<p class="mo nho" style="margin-top:24px">Người đi lại trong cảnh là mô phỏng theo bảng phân công thật, không phải agent đang chạy. Màu cửa và số tiêu chí là số đo thật. Trang này không ký và không mở cổng. Cần bác sĩ kiểm chứng.</p>';$('bang').scrollTop=0};
+veBang();
+/*CANH_3D*/
+
+/* ── Điều khiển ── */
+function veNut(){$('dieu').innerHTML=`<button data-lam="dung">${phim&&!tamDung?'Tạm dừng':'Chạy tiếp'}</button><button data-lam="lai">Chạy lại</button><button data-lam="chuoi">Cả chuỗi G0–G10</button><button data-lam="nhanh" aria-pressed="${nhanh>1}">Nhanh gấp ba</button><button data-lam="theo" aria-pressed="${theoDoi}">Theo người đang làm</button><button data-lam="canh">Toàn cảnh</button><button data-lam="tren">Nhìn từ trên</button>`}
+const macDinh=()=>M[chon]?.c?.id||S()?.khau_dang_mo||null;
+function di(id,may_=true){chon=M[id]?id:null;veBang();const n=M[chon];if(n?.c){theoDoi=true;batDau(n.c.id)}else if(n&&may_){theoDoi=false;veNut();ngam(id)}else if(!n)toanCanh()}
+$('de-tai').innerHTML=D.de_tai.map((d,i)=>`<option value="${i}">${X(d.ten)}</option>`).join('')+'<option value="-1">Chỉ xem cấu trúc hệ</option>';$('de-tai').value=dt;
+$('de-tai').onchange=e=>{dt=+e.target.value;chon=null;veBien();veBang();batDau(macDinh())};
+const nhanTim=n=>n.loai==='cong'?n.id+' '+n.c.ten:n.ten,bo=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d');$('ds').innerHTML=N.map(n=>`<option value="${X(nhanTim(n))}">`).join('');
+$('tim').onchange=e=>{const v=bo(e.target.value.trim());if(!v)return;const f=k=>N.find(n=>k(bo(nhanTim(n)))||k(n.id)),r=N.find(n=>bo(n.id)===v)||f(x=>x===v)||f(x=>x.startsWith(v))||f(x=>x.includes(v));if(r)di(r.id);else{e.target.setCustomValidity('Không có cổng hay agent nào tên như vậy.');e.target.reportValidity()}};$('tim').oninput=e=>e.target.setCustomValidity('');
+document.addEventListener('click',async e=>{const b=e.target.closest('button,a#gui');if(!b)return;const d=b.dataset;if(b.id==='gui'){const n=M[chon],p=NG[n?.loai==='cong'?n.c.dieu_phoi:n?.loai==='nguoi'||!n?CT.dieu_phoi_tong:n.id];if(p){that={[p.id]:'vừa mở phiên giao việc'};setTimeout(()=>that={},9000)}return}
+if('di'in d)di(d.di);else if(d.viec)chayViec(d.viec,b);else if(d.lam){const k=d.lam;if(k==='dung'){if(phim)tamDung=!tamDung;else batDau(macDinh());veNut()}else if(k==='lai')batDau(macDinh());else if(k==='chuoi'){chon=null;veBang();theoDoi=true;batDau(null)}else if(k==='nhanh'){nhanh=nhanh>1?1:3;veNut()}else if(k==='theo'){theoDoi=!theoDoi;veNut()}else toanCanh(k)}
+else if(d.chepLoi||d.chep){const t=d.chep?b.previousElementSibling:$('loi');try{await navigator.clipboard.writeText(d.chep||t.value);b.textContent='Đã chép'}catch{if(t.select)t.select();else getSelection().selectAllChildren(t);b.textContent='Đã bôi chọn'}}});
+$('bang').addEventListener('input',e=>{if(e.target.id==='loi'){nhap[khoaNhap()]=e.target.value;$('gui').href=lienKet(e.target.value)}});
+cv.addEventListener('keydown',e=>{const i=CT.cong.findIndex(c=>c.id===M[chon]?.c?.id);if(e.key==='ArrowRight')di(CT.cong[Math.min(CT.cong.length-1,i+1)].id);else if(e.key==='ArrowLeft')di(CT.cong[Math.max(0,i<0?CT.cong.length-1:i-1)].id);else if(e.key==='Escape')di('');else return;e.preventDefault()});
+try{const[s,c]=JSON.parse(sessionStorage.getItem('mo'));sessionStorage.removeItem('mo');const i=D.de_tai.findIndex(d=>d.study===s);if(i>=0){dt=i;$('de-tai').value=i}if(M[c])chon=c}catch{}
+veBien();veKe();veNut();veBang();theoDoi=false;if(!Y.matches)batDau(macDinh());khung_(performance.now());
+document.fonts?.ready.then(veBien);
+}
+</script>
+</body>
+</html>
