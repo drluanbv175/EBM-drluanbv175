@@ -22,5 +22,7 @@
 - Bỏ hình trùng mà viết luật theo VAI («độ nhạy thì không vẽ») là quá rộng: độ nhạy có phơi nhiễm khác vẫn cần hình. Phép thử cũ bắt được. Luật đúng: chỉ bỏ khi đầu vào trùng hẳn.
 - Sổ đột biến không nhận phần thay thế rỗng; muốn «xoá dòng» thì thay bằng `pass` hoặc biểu thức trung tính.
 - Đọc bản thảo mới thấy lỗi câu chữ và thứ tự; không chốt nào thay được bước này.
+- Điền sẵn câu kết quả vào Tóm tắt theo luật «câu có khoảng tin cậy gặp trước tiên» là sai: câu đó hay là ước lượng chưa hiệu chỉnh, câu tả cách tính hoặc thống kê F của biến công cụ. Soi cả 55 bài thử mới thấy, không cổng nào bắt. Luật đúng: chỉ điền khi chắc đó là ước lượng chính và một câu đủ nghĩa; còn lại để ô chờ.
+- Chép thư mục đề tài để chạy tiếp phải giữ giờ tệp (`cp -Rp` hoặc `cp -Rc`). Cổng G6 và phép kiểm độ tươi của G10 dựa vào giờ tệp; chép bằng `cp -R` thì cổng chặn giả.
 
 **Giới hạn còn lại:** che ô nhỏ xét từng bảng. Trừ hai bảng cùng nhóm người vẫn có thể ra một nhóm dưới ngưỡng, nên trước khi công bố phải trừ thử bằng tay.
