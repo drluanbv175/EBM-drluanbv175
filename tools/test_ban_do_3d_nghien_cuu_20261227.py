@@ -54,22 +54,10 @@ def test_khuon_that_nhung_du_ma_va_khong_goi_mang():
     assert "mô phỏng theo bảng phân công thật" in trang  # nói rõ người đi lại không phải agent đang chạy
 
 
-def _cong(ma, ky=(), **viec):
-    return {"id": ma, "dieu_phoi": "dieu-phoi-" + ma.lower(), "ky": list(ky),
-            "nhiem_vu": [{"agent": a.replace("_", "-"), "cham": list(c)} for a, c in viec.items()]}
-
-
-def test_moi_cong_la_phong_cua_chinh_agent_lam_cong_do():
-    cong = [_cong("G1", thiet_ke=["tham-dinh", "co-mau"], an_toan=["tham-dinh"]),
-            _cong("G3", co_mau=["tham-dinh"], dieu_phoi_g3=["thiet-ke"]),
-            _cong("G4", ["TK", "PI"], thiet_ke=["co-mau"]), _cong("G10", ["PI"], so_cai=[])]
-    cho = B.xep_cho(cong, ["PI", "TK", "LE"])
-    assert cho["G1"]["ban"] == ["thiet-ke", "an-toan"] and cho["G4"]["ban"] == ["thiet-ke"]  # làm hai cổng, có bàn ở cả hai
-    assert cho["G4"]["nha"] == ["nguoi:TK"] and "thiet-ke" in cho["G1"]["nha"]
-    assert cho["G3"]["ban"] == ["co-mau", "tham-dinh"]  # chỉ chấm chéo: cổng ít người nhất; điều phối cổng không chiếm bàn agent
-    assert cho["G4"]["ky"] == "nguoi:TK" and cho["G10"]["ky"] == "nguoi:PI" and cho["G1"]["ky"] is None
-    ngoi = [x for c in cho.values() for x in c["nha"]]
-    assert len(ngoi) == len(set(ngoi))  # mỗi người đúng một chỗ quen
+def test_agent_chuyen_mon_thuoc_cong_dung_no_truoc_nhat():
+    cong = [{"id": g, "nhiem_vu": [{"agent": a, "cham": c} for a, c in ds]} for g, ds in (
+        ("G1", [("thiet-ke", ["co-mau", "tham-dinh"])]), ("G3", [("co-mau", ["thiet-ke"])]), ("G4", [("thiet-ke", [])]))]
+    assert B.cong_cua_agent(cong) == {"thiet-ke": "G1", "co-mau": "G3", "tham-dinh": "G1"}
 
 
 def test_ba_vai_soat_deu_la_phan_bien():

@@ -130,41 +130,17 @@ def trinh_python() -> str:
     return sys.executable
 
 
-def xep_cho(cong: List[Dict[str, Any]], vai: List[str]) -> Dict[str, Dict[str, Any]]:
-    """Mỗi cổng là một phòng làm việc: `ban` = agent có bàn ở cổng, `ky` = người ngồi bàn ký, `nha` = ai ngồi sẵn ở đó.
+def cong_cua_agent(cong: List[Dict[str, Any]]) -> Dict[str, str]:
+    """Agent chuyên môn → cổng dùng nó trước nhất (cổng có nhiệm vụ của nó, không có thì cổng nó chấm chéo).
 
-    Suy hoàn toàn từ bảng phân công nên agent mới tự có chỗ. Agent làm nhiều cổng có bàn ở từng cổng, ngồi sẵn ở cổng đầu;
-    agent chỉ chấm chéo ngồi ở cổng nó chấm đang ít người nhất.
+    Mỗi cổng chỉ có MỘT agent ngồi làm (điều phối cổng, bác sĩ 27/12/2026); agent chuyên môn là sổ tay nghề của cổng đó.
     """
-    kq: Dict[str, Dict[str, Any]] = {c["id"]: {"ban": [], "ky": None, "nha": []} for c in cong}
-    da_co: set = set()
-
-    def _dat(g: str, ten: str) -> None:
-        if ten not in kq[g]["ban"]:
-            kq[g]["ban"].append(ten)
-        if ten not in da_co:
-            da_co.add(ten)
-            kq[g]["nha"].append(ten)
-
-    dieu_phoi = {c["dieu_phoi"] for c in cong}
-    cham: Dict[str, List[str]] = {}
-    for c in cong:
-        for n in c["nhiem_vu"]:
-            if n["agent"] not in dieu_phoi:
-                _dat(c["id"], n["agent"])
-            for k in n["cham"]:
-                cham.setdefault(k, []).append(c["id"])
-    for ten in sorted(set(cham) - da_co - dieu_phoi):
-        _dat(min(dict.fromkeys(cham[ten]), key=lambda g: len(kq[g]["ban"])), ten)
-    # Người ký: ai ký ít cổng hơn được ngồi bàn ký trước; người ký nhiều cổng ngồi sẵn ở cổng cuối và đi tới các cổng kia.
-    cua_vai = {v: [c["id"] for c in cong if v in c["ky"]] for v in vai}
-    for v in sorted(vai, key=lambda v: len(cua_vai[v])):
-        for g in reversed(cua_vai[v]):
-            if kq[g]["ky"] is None:
-                kq[g]["ky"] = "nguoi:" + v
-                if "nguoi:" + v not in da_co:
-                    da_co.add("nguoi:" + v)
-                    kq[g]["nha"].append("nguoi:" + v)
+    kq: Dict[str, str] = {}
+    for vai in ("agent", "cham"):
+        for c in cong:
+            for n in c["nhiem_vu"]:
+                for ten in [n["agent"]] if vai == "agent" else n["cham"]:
+                    kq.setdefault(ten, c["id"])
     return kq
 
 
@@ -207,9 +183,8 @@ def doc_cau_truc(yk: Path) -> Dict[str, Any]:
     for m in cc.values():
         if m.get("chu") in agent:
             agent[m["chu"]]["cong_cu"] += 1
-    vai = list(HD.THAM_QUYEN)
-    return {"cho": xep_cho(cong, vai), "cong": cong, "agent": sorted(agent.values(), key=lambda a: a["id"]),
-            "vai_nguoi": [{"id": k, "ten": VAI_NGUOI.get(k, k)} for k in vai],
+    return {"cho": cong_cua_agent(cong), "cong": cong, "agent": sorted(agent.values(), key=lambda a: a["id"]),
+            "vai_nguoi": [{"id": k, "ten": VAI_NGUOI.get(k, k)} for k in HD.THAM_QUYEN],
             "vai_chung": [{"id": k, "ten": v[0], "mo_ta": v[1]} for k, v in VAI_CHUNG.items()],
             "dieu_phoi_tong": DIEU_PHOI_TONG}
 
