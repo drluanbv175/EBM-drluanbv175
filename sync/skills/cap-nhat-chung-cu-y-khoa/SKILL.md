@@ -1393,7 +1393,7 @@ Ngoài thư mục skill (dùng chung với các skill/quy trình EBM khác — K
 - `data/sources.json` + `tools/tuyen_bo_do_phu.py` — sổ đăng ký nguồn máy-đọc thật (PubMed · Retraction Watch ngoại tuyến · Crossref · Europe PMC · openFDA · OpenAlex · ClinicalTrials.gov+preprint · trạm web hội) và bộ sinh khối "TUYÊN BỐ ĐỘ PHỦ" trung thực từ chính sổ đó; `build_ban_doc_chung_cu.py` tự nhúng khối này vào footer bản đọc — xem `references/13-source-universe.md` §ĐÍNH CHÍNH 10/09/2026
 - `tools/sources_health.py` · `tools/giam_sat_to_chuc.py` — kiểm sức khoẻ định kỳ và bật trạm web hội (chỉ chạy trên máy thật, ngoài sandbox)
 - `EBM_MASTER/tools/sync_all.py` — **KHÔNG còn tự chạy** (đổi 2026-08-05); chỉ khi bác sĩ yêu cầu
-- `EBM-Dashboards/tools/reskin_dashboards.py` — áp lại vỏ template chuẩn (EW/DA) cho MỌI dashboard đã xuất bản khi bố cục/CSS template đổi (bóc khối `DATA`, bọc vỏ mới, giữ nguyên dữ liệu, tự backup).
+- `EBM-Dashboards/tools/reskin_dashboards.py` — áp lại vỏ template chuẩn (EW/DA) cho MỌI dashboard đã xuất bản khi bố cục/CSS template đổi (bóc khối `DATA`, bọc vỏ mới, giữ nguyên dữ liệu, tự backup). Chỉ khối chuẩn trình bày đổi (ký hiệu, số mũ, ngày) thì dùng `tools/dong_bo_khoi_trinh_bay.py --dashboard --ap-dung` của repo gốc.
 
 ---
 

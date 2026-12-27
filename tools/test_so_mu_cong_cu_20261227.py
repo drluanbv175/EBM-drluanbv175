@@ -239,6 +239,64 @@ def test_bang_ky_hieu_cua_dashboard_lech_ban_python_thi_bao(monkeypatch, capsys)
     assert B.main([]) == 1 and "bảng ký hiệu lệch bản Python" in capsys.readouterr().out
 
 
+def test_ap_khoi_vao_dashboard_da_xuat_giu_nguyen_data(tmp_path, monkeypatch, capsys):
+    """Dashboard nhúng sẵn vỏ: khối đổi mà không áp lại thì trang đã xuất vẫn hiện «109/L»."""
+    B = _nap("dong_bo_khoi_trinh_bay")
+    dash, luu = tmp_path / "EBM-Dashboards", tmp_path / "luu"
+    dash.mkdir()
+    monkeypatch.setattr(B, "DASH", dash)
+    monkeypatch.setattr(B, "KHO_LUU", luu)
+    monkeypatch.setattr(B, "NGOAI_GIT", [])
+    khuon = B.TRONG_GIT[0].read_text(encoding="utf-8")
+    cu = B.RE_JS.sub("/* ▼ EBM-TRINH-BAY-CHUAN v1 ▼ */ const TBC={}; /* ▲ EBM-TRINH-BAY-CHUAN ▲ */\n", khuon, count=1)
+    cu = re.sub(r"escHtml\(TBC\.chuanKyHieu\(((?:e\.\w+(?:\|\|'[^']*')?|r))\)\)", r"escHtml(\1)", cu)
+    du_lieu = 'const DATA = {meta:{question:"BMI 30 kg/m2 · escHtml(e.source)"}, items:[]};\n/* HẾT KHỐI DATA'
+    cu, moi = (B.RE_DATA.sub(lambda _m: du_lieu, x, count=1) for x in (cu, khuon))
+    assert cu != moi and cu.count("escHtml(e.source") > 3 and "escHtml(r)" in cu, "bản cũ dựng thử phải khác khuôn thật"
+    (dash / "WebDashboard_A_20261226.html").write_text(cu, encoding="utf-8", newline="\n")
+    (dash / "ghi-chu.html").write_text("không phải dashboard", encoding="utf-8", newline="\n")
+
+    assert B.main([]) == 0, "không kèm --dashboard thì không xét dashboard"
+    assert B.main(["--dashboard"]) == 1 and "≠ 1 dashboard lệch khối" in capsys.readouterr().out
+    assert (dash / "WebDashboard_A_20261226.html").read_text(encoding="utf-8") == cu and not luu.exists(), "chạy thử không được ghi"
+
+    assert B.main(["--dashboard", "--ap-dung"]) == 0
+    assert (dash / "WebDashboard_A_20261226.html").read_text(encoding="utf-8") == moi, "sau khi áp phải trùng khuôn hiện hành, DATA giữ nguyên"
+    ban_luu = [p for p in luu.rglob("*") if p.is_file()]
+    assert [p.name for p in ban_luu] == ["WebDashboard_A_20261226.html"] and ban_luu[0].read_text(encoding="utf-8") == cu
+    assert sorted(p.name for p in dash.iterdir()) == ["WebDashboard_A_20261226.html", "ghi-chu.html"], "sót tệp tạm"
+    assert B.main(["--dashboard"]) == 0, "áp xong chạy lại phải không còn lệch"
+
+
+@pytest.mark.parametrize("hong", ["<body>không có khối dữ liệu</body>", 'const DATA = {a:"function renderStatic(){"}; /* HẾT KHỐI DATA */ function renderStatic(){}'],
+                         ids=["khong-co-data", "khoi-se-chen-vao-data"])
+def test_dashboard_khong_tach_duoc_data_thi_de_nguyen(tmp_path, monkeypatch, capsys, hong):
+    B = _nap("dong_bo_khoi_trinh_bay")
+    monkeypatch.setattr(B, "DASH", tmp_path)
+    monkeypatch.setattr(B, "KHO_LUU", tmp_path / "luu")
+    monkeypatch.setattr(B, "NGOAI_GIT", [])
+    tep = tmp_path / "WebDashboard_B_20261226.html"
+    tep.write_text("<style></style>" + hong + ("" if "renderStatic" in hong else "function renderStatic(){}"), encoding="utf-8", newline="\n")
+    truoc = tep.read_bytes()
+    assert B.main(["--dashboard", "--ap-dung"]) == 1 and "✗ WebDashboard_B_20261226.html: không tách được khối DATA" in capsys.readouterr().out
+    assert tep.read_bytes() == truoc and not (tmp_path / "luu").exists()
+
+
+def test_bo_kiem_chi_lenh_sua_khi_dashboard_lech(monkeypatch, capsys):
+    K = _nap("kiem_chuan_trinh_bay")
+    for vi_pham in (1, 0):
+        monkeypatch.setitem(K.KIEM, "dashboard", lambda _n, v=vi_pham: {"kenh": "dashboard", "dat": 1, "vi_pham": v, "chua_do": 0, "vi_du": []})
+        assert K.main(["--kenh", "dashboard"]) == vi_pham
+        assert ("dong_bo_khoi_trinh_bay.py --dashboard --ap-dung" in capsys.readouterr().out) is bool(vi_pham)
+
+
+def test_may_khong_co_dashboard_thi_noi_chua_do_duoc(tmp_path, monkeypatch, capsys):
+    B = _nap("dong_bo_khoi_trinh_bay")
+    monkeypatch.setattr(B, "DASH", tmp_path / "khong-co")
+    monkeypatch.setattr(B, "NGOAI_GIT", [])
+    assert B.main(["--dashboard"]) == 0 and "chưa đo được dashboard" in capsys.readouterr().out
+
+
 def test_kieu_chu_kho_obsidian_co_phong_so_mu():
     X = _nap("xuat_obsidian")
     css = [v for v in vars(X).values() if isinstance(v, str) and "--font-text-theme" in v]

@@ -329,6 +329,10 @@ KIEM = {"template": kiem_template, "dashboard": kiem_dashboard, "cong_cu": kiem_
         "obsidian": kiem_obsidian, "notebooklm": kiem_notebooklm}
 
 
+CACH_SUA = {"template": "python3 tools/dong_bo_khoi_trinh_bay.py --ap-dung",
+            "dashboard": "python3 tools/dong_bo_khoi_trinh_bay.py --dashboard --ap-dung"}
+
+
 def main(argv=None) -> int:
     try:
         sys.stdout.reconfigure(encoding="utf-8")
@@ -354,6 +358,8 @@ def main(argv=None) -> int:
             print("%s %-10s đạt %d · vi phạm %d · chưa đo %d" % (dau, k["kenh"], k["dat"], k["vi_pham"], k["chua_do"]))
             for x in k["vi_du"]:
                 print("     · " + x)
+            if k["vi_pham"] and k["kenh"] in CACH_SUA:
+                print("     → sửa bằng: " + CACH_SUA[k["kenh"]])
         print("⚪ = chưa đo được (kênh vắng trên máy) — KHÔNG phải đạt.")
     return 1 if any(k["vi_pham"] for k in ket) else 0
 

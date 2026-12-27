@@ -10,7 +10,7 @@
 - DATA của dashboard và sổ cái không đổi: chỉ đổi cách đọc bài và cách in ra.
 - Kết quả gọi API đã trả phí vẫn dùng được: khoá bộ đệm tính theo cách rút chữ cũ.
 
-**Đo trên kho thật.** Kho Obsidian dựng thử 6.713 tệp: 0 chỗ còn thiếu số mũ, 116.916 liên kết không gãy cái nào. Bộ năm của 247 dashboard hiện hành: 958/985 tệp đạt, 27 tệp sinh lại là hết. Hai bảng ký hiệu cũ và mới so trên 6.933 tệp, kết quả giống hệt.
+**Đo trên kho thật.** Kho Obsidian dựng thử 6.713 tệp: 0 chỗ còn thiếu số mũ, 116.916 liên kết không gãy cái nào. Bộ năm của 247 dashboard hiện hành: 958/985 tệp đạt, 27 tệp sinh lại là hết. Dashboard đã xuất nhúng sẵn vỏ cũ, nên thêm lệnh `dong_bo_khoi_trinh_bay.py --dashboard --ap-dung`: thử trên bản chép 518 tệp, dựng mọi thẻ và mọi mục trước và sau, 53 tệp đổi 234 dòng hiển thị, tất cả là số mũ và ngày, DATA giữ nguyên từng ký tự, còn 0 chỗ thiếu số mũ. Hai bảng ký hiệu cũ và mới so trên 6.933 tệp, kết quả giống hệt.
 
 **Phần hồ sơ nghiên cứu.** Đo hai đề tài thật trên bản chép ra 962 lỗi trình bày. Đọc từng loại thì quá nửa là bộ kiểm báo nhầm: số mục «2.2» ở cột «Vị trí» bị coi là số thập phân, gói câu hỏi bảo vệ (tự ghi là không nộp) bị chấm như văn bản nộp, «Phụ lục I» của một Thông tư bị coi là phụ lục thiếu. Sửa bộ kiểm còn 259, ở 25 trong 136 tệp, đều là tệp viết tay và bản Word cũ. Đề cương nộp, mẫu chính thức và hồ sơ nộp IRB của cả hai đề tài: 0 lỗi; số mũ viết dính: 0. Nếu sửa tài liệu theo bộ kiểm cũ thì cửa ra đã đổi «2.2» thành «2,2» trong bảng đối chiếu chuẩn báo cáo.
 
@@ -18,6 +18,6 @@
 - Bảng ký hiệu chậm khi một dòng có dấu hiệu thì dò cả tệp: 700 tệp mất 13,8 giây, dò theo cụm dòng còn 2,75 giây, kết quả giống hệt.
 - «{tau2}» trong khuôn câu là tên biến của chương trình; đổi thành «{tau²}» làm hỏng bộ sinh cỡ mẫu. Mẫu τ, χ nay không nhận tên nằm trong ngoặc nhọn hoặc nháy.
 
-**Kiểm hồi quy.** `tools/test_so_mu_20261227.py`, `tools/test_so_mu_cong_cu_20261227.py`, chốt BH215 ở repo gốc; `tests/test_so_mu_va_bo_kiem_trinh_bay_20261227.py` ở repo y khoa. Đột biến: 30/30 ở mô đun số mũ, 50/50 ở nơi gọi của hệ chứng cứ (lượt đầu lọt 19 vì thiếu phép thử), 41/41 ở phần hồ sơ nghiên cứu; bản không bẻ thì xanh. BH215 nêu tên mọi công cụ còn đọc bài bằng `extract_text()` hay `itertext()` mà không qua `so_mu` và không ghi lý do miễn.
+**Kiểm hồi quy.** `tools/test_so_mu_20261227.py`, `tools/test_so_mu_cong_cu_20261227.py`, chốt BH215 ở repo gốc; `tests/test_so_mu_va_bo_kiem_trinh_bay_20261227.py` ở repo y khoa. Đột biến: 30/30 ở mô đun số mũ, 50/50 ở nơi gọi của hệ chứng cứ (lượt đầu lọt 19 vì thiếu phép thử), 22/22 ở lệnh áp cho dashboard, 41/41 ở phần hồ sơ nghiên cứu; bản không bẻ thì xanh. BH215 nêu tên mọi công cụ còn đọc bài bằng `extract_text()` hay `itertext()` mà không qua `so_mu` và không ghi lý do miễn.
 
 **Còn lại.** Chỉ số dưới (CO2, SpO2) vẫn viết liền theo lệ y văn tiếng Việt.
