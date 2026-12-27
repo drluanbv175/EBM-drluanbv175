@@ -96,7 +96,7 @@ def chu_cua_tep(p: Path) -> str:
         rd = PdfReader(str(p))
         n = len(rd.pages)
         chi_so = sorted(set(list(range(min(4, n))) + list(range(max(0, n - 2), n))))
-        return "\n".join((rd.pages[i].extract_text() or "") for i in chi_so)
+        return "\n".join((rd.pages[i].extract_text() or "") for i in chi_so)      # bh215-mien: chỉ tìm câu giấy phép, không đọc số
     except Exception:  # noqa: BLE001 — PDF hỏng/mã hoá ⇒ không thấy giấy phép (fail-closed: không giữ vì đoán)
         return ""
 
@@ -157,7 +157,7 @@ def chu_trang_dau(p: Path) -> str:
     """Chữ trang 1 của PDF (dải đầu trang của bản in). Lỗi đọc ⇒ chuỗi rỗng."""
     try:
         from pypdf import PdfReader
-        return PdfReader(str(p)).pages[0].extract_text() or ""
+        return PdfReader(str(p)).pages[0].extract_text() or ""      # bh215-mien: chỉ nhận nguồn của bản in, không đọc số
     except Exception:  # noqa: BLE001 — PDF hỏng ⇒ không biết nguồn ⇒ không dời vì đoán
         return ""
 

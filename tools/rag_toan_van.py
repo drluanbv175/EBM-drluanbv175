@@ -115,7 +115,7 @@ def _gon(s: str) -> str:
 
 def _van_ban(p: Path) -> str:
     try:
-        return re.sub(r"\s+", " ", " ".join(ET.fromstring(p.read_bytes()).itertext()))
+        return re.sub(r"\s+", " ", _mo_dun("so_mu.py").chu_xml(ET.fromstring(p.read_bytes())))
     except ET.ParseError:
         return ""
 
@@ -162,7 +162,7 @@ def van_ban_tep(q: Path) -> str:
         return _van_ban(q)
     if q.suffix == ".html":
         gt = _mo_dun("gom_toan_van_dashboard.py")
-        return _gon(gt.phan_tich_trang_html(q.read_bytes().decode("utf-8", errors="replace"))["than_bai"])
+        return _gon(gt.phan_tich_trang_html(_mo_dun("so_mu.py").doi_sup_html(q.read_bytes().decode("utf-8", errors="replace")))["than_bai"])
     trang, _tieu_de = _mo_dun("doc_sau_toan_van.py")._doc_pdf(q)
     return _gon(" ".join(trang))
 

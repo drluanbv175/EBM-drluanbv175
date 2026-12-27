@@ -10,10 +10,16 @@ Cổng chỉ nói «câu này có chỗ dựa bằng chữ hay không»; nghĩa 
 from __future__ import annotations
 
 import datetime as dt
+import importlib.util
 import re
 import unicodedata
 from decimal import Decimal, InvalidOperation
+from pathlib import Path
 from typing import Any, Callable
+
+_sp_mu = importlib.util.spec_from_file_location("_so_mu_cong_dp", Path(__file__).resolve().parent / "so_mu.py")
+SM = importlib.util.module_from_spec(_sp_mu)
+_sp_mu.loader.exec_module(SM)
 
 # ───────────────────────────── Loại nguồn: trần chữ mỗi đoạn trích + có được dùng làm căn cứ không ─────────────────────────────
 LOAI_NGUON = {
@@ -120,8 +126,9 @@ def _tach_ngay(chu: str) -> tuple[str, set[tuple], set[tuple]]:
 
 
 def so_cua_nguon(chu: str) -> dict:
-    """Mọi số, ngày, tháng đọc được trong đoạn nguồn. Đọc RỘNG: thà coi là có rồi để agent kiểm lại nhìn nghĩa."""
-    chu = unicodedata.normalize("NFKC", str(chu or "")).translate(_GACH)
+    """Mọi số, ngày, tháng đọc được trong đoạn nguồn. Đọc RỘNG: thà coi là có rồi để agent kiểm lại nhìn nghĩa. Số chú thích bỏ TRƯỚC khi NFKC
+    làm phẳng ký tự mũ: «0.85²⁰» là 0.85, không phải 0.8520."""
+    chu = unicodedata.normalize("NFKC", SM.doc_so_bai(str(chu or ""))).translate(_GACH)
     con, ngay, thang = _tach_ngay(chu)
     so = {s for tk in _RE_SO.findall(con) for s in cach_doc(tk)}
     so |= {_gon(re.sub(r"\D", "", tk)) for tk in _RE_NGHIN_CACH.findall(con)}
@@ -136,7 +143,7 @@ def so_cua_nguon(chu: str) -> dict:
 
 def so_thieu(cau: str, nguon: dict) -> list[str]:
     """Các số trong `cau` không có trong nguồn. Số dính vào chữ (HbA1c, SGLT2, GLP-1) là tên, không phải số liệu."""
-    chu = unicodedata.normalize("NFKC", str(cau or "")).translate(_GACH)
+    chu = unicodedata.normalize("NFKC", SM.doc_so(str(cau or ""))).translate(_GACH)
     con, ngay, thang = _tach_ngay(chu)
     thieu = [f"{d:02d}/{m:02d}/{y}" for y, m, d in sorted(ngay - nguon["ngay"])]
     thieu += [f"{m:02d}/{y}" for y, m in sorted(thang - nguon["thang"])]

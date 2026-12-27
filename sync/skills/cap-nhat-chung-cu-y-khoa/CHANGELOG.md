@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.79.0 — 2026-12-27 (số mũ và số chú thích đúng ký tự — BH215)
+
+Bác sĩ: «số chú thích hoặc số mũ đôi phải đúng chuẩn định dạng». Chữ rút từ bài làm phẳng số mũ: «10⁹/L» thành «109/L», «0.85²⁰» thành «0.8520». Nay `tools/trinh_bay_chuan.py` và khối chuẩn trong khuôn dashboard đổi chữ gõ dính («× 109/L», «kg/m2», «I2 = 45%») thành ký tự mũ thật lúc hiển thị; DATA giữ nguyên. Khi điền DATA thì viết thẳng ký tự mũ. Bộ đọc bài `tools/so_mu.py` ở repo, không nằm trong skill.
+
 ## v1.78.0 — 2026-12-25 (chứng cứ hình ảnh có ảnh thật đi kèm — BH210)
 
 Kho có 243 mục nói về siêu âm, X-quang, CT, MRI mà không mục nào có hình. Nay mục hình ảnh khai `images` và `imaging` (mười một ô theo khuôn bác sĩ giao), hiện ở bảng, bản đọc, Word và Obsidian; cổng chặn khi thiếu ô, thiếu ảnh, ảnh không hồ sơ. Cách làm ở `references/15-chung-cu-hinh-anh.md`; ảnh vào kho qua `tools/kho_hinh_anh.py`.

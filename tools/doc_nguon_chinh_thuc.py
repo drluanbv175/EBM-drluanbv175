@@ -104,6 +104,11 @@ def vd():
     return _nap("_dnct_vd", VD_NGUON)
 
 
+def so_mu():
+    """Số mũ, số chú thích giữ đúng dạng khi rút chữ của trang và PDF."""
+    return _nap("_dnct_so_mu", Path(__file__).resolve().parent / "so_mu.py")
+
+
 def dtcn():
     """Mô-đun bảng điều khoản NXB (`tools/doc_toan_van_co_nguoi.py`) — nguồn DUY NHẤT của DIEU_KHOAN_NXB / uỷ quyền."""
     return _nap("_dnct_dtcn", REPO / "tools" / "doc_toan_van_co_nguoi.py")
@@ -201,7 +206,7 @@ def boc_chu(html: str) -> tuple[str, str]:
     """(tiêu đề, chữ thân trang đã gộp khoảng trắng) — bỏ script/style/nav/header/footer/aside/form."""
     m = re.search(r"<title[^>]*>(.*?)</title>", html, re.I | re.S)
     tieu_de = _html.unescape(re.sub(r"\s+", " ", m.group(1))).strip() if m else ""
-    than = _THE_BO.sub(" ", html)
+    than = so_mu().doi_sup_html(_THE_BO.sub(" ", html))
     than = re.sub(r"<[^>]+>", " ", than)
     return tieu_de, re.sub(r"\s+", " ", _html.unescape(than)).strip()
 
@@ -262,7 +267,7 @@ def boc_noi_dung(loai: str, du_lieu: bytes, url: str = "") -> tuple[str, str]:
         except ImportError as exc:
             raise ValueError("thiếu pypdf để đọc PDF") from exc
         doc = PdfReader(io.BytesIO(du_lieu))
-        chu = re.sub(r"\s+", " ", " ".join((trang.extract_text() or "") for trang in doc.pages)).strip()
+        chu = re.sub(r"\s+", " ", " ".join(so_mu().chu_trang(trang) for trang in doc.pages)).strip()
         tieu_de = str((doc.metadata or {}).get("/Title") or "").strip() or url.rsplit("/", 1)[-1]
         return tieu_de, chu
     if "json" in loai:

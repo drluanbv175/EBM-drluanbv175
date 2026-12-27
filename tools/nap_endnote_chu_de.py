@@ -592,8 +592,21 @@ def _tai(url: str, lan_thu: int = 3, cho: float = 2.0) -> bytes:
     raise RuntimeError(f"không tải được sau {lan_thu} lần: {loi}")
 
 
+_SM = None
+
+
+def _so_mu():
+    """Số mũ, số chú thích giữ đúng dạng khi rút chữ («10⁹/L», «¹⁸F-FDG»), nạp một lần."""
+    global _SM
+    if _SM is None:
+        sp = importlib.util.spec_from_file_location("_so_mu_endnote", ROOT / "tools" / "so_mu.py")
+        _SM = importlib.util.module_from_spec(sp)
+        sp.loader.exec_module(_SM)
+    return _SM
+
+
 def _chu(n: ET.Element | None) -> str:
-    return re.sub(r"\s+", " ", "".join(n.itertext())).strip() if n is not None else ""
+    return _so_mu().chuan_ky_hieu(re.sub(r"\s+", " ", _so_mu().chu_xml(n)).strip())
 
 
 def _nam(s: str) -> str:
@@ -698,14 +711,18 @@ LO_EUROPEPMC = 80
 # («<140 mm Hg», «P < .001», «<0·05») không mã hoá. Regex cũ `<[^>]+>` coi mọi «<» là đầu thẻ ⇒ xoá từ «<140» tới thẻ
 # `<h4>` kế tiếp (INTERACT2 PMID 23713578 còn «target systolic level of Results»). Thẻ lạ ngoài danh sách thì ĐỂ NGUYÊN:
 # hiện thừa một thẻ vô hại, xoá nhầm chữ của abstract thì không.
-_THE_HTML = re.compile(r"</?(?:h[1-6]|p|br|div|span|i|b|u|em|strong|sup|sub|sc)(?=[\s/>])[^<>]*>", re.I)
+# Thẻ khối thành một khoảng trắng; thẻ trong dòng bỏ hẳn («in <i>H. pylori</i>, …»), sau khi số trong <sup> đã thành ký tự mũ: «10⁹/L».
+_THE_KHOI = re.compile(r"</?(?:h[1-6]|p|br|div)(?=[\s/>])[^<>]*>", re.I)
+_THE_DONG = re.compile(r"</?(?:span|i|b|u|em|strong|sup|sub|sc)(?=[\s/>])[^<>]*>", re.I)
 
 
 def _bo_the_html(s: str) -> str:
     """Bỏ thẻ HTML thật, giải mã thực thể, rồi bỏ thẻ lần nữa: Europe PMC mã hoá KÉP thẻ trong một số tiêu đề
     («&lt;i&gt;Helicobacter pylori&lt;/i&gt;», đo 13/10 — 6/828 PMID). «&lt;140» giải mã thành «<140» là chữ, lượt hai
     không đụng vì không phải tên thẻ trong danh sách."""
-    return re.sub(r"\s+", " ", _THE_HTML.sub(" ", html.unescape(_THE_HTML.sub(" ", s or "")))).strip()
+    def bo(x: str) -> str:
+        return _THE_KHOI.sub(" ", _THE_DONG.sub("", _so_mu().doi_sup_html(x)))
+    return _so_mu().chuan_ky_hieu(re.sub(r"\s+", " ", bo(html.unescape(bo(s or "")))).strip())
 
 
 def phan_tich_europepmc(js: dict) -> dict[str, dict]:
@@ -754,7 +771,7 @@ _LOAI_SACH_CROSSREF = ("book", "monograph", "edited-book", "reference-book")
 
 def phan_tich_crossref(js: dict) -> dict | None:
     m = (js or {}).get("message") or {}
-    tieu_de = " ".join(m.get("title") or []).strip()
+    tieu_de = _bo_the_html(" ".join(m.get("title") or []))
     if not tieu_de:
         return None
     tac_gia = []

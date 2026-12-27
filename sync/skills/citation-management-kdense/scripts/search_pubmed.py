@@ -9,10 +9,27 @@ import os
 import requests
 import argparse
 import json
+import re
 import time
 import xml.etree.ElementTree as ET
 from typing import List, Dict, Optional
 from datetime import datetime
+
+
+_MU = str.maketrans("0123456789+-−–()", "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁻⁻⁽⁾")
+
+
+def _chu_xml(el) -> str:
+    """Chữ của một phần tử XML, kể cả phần sau thẻ con; <sup>9</sup> giữ thành số mũ («10⁹/L», không phải «109/L»). `findtext` chỉ trả chữ
+    đứng TRƯỚC thẻ con đầu tiên, nên tên bài có chữ nghiêng hay số mũ từng bị cắt cụt (sửa 27/12/2026)."""
+    if el is None:
+        return ""
+    t = el.text or ""
+    for c in el:
+        x = _chu_xml(c)
+        t += (x.translate(_MU) if c.tag == "sup" and re.fullmatch(r"[\d\s,+\-−–()]{1,12}", x) else x) + (c.tail or "")
+    return t
+
 
 class PubMedSearcher:
     """Search PubMed using NCBI E-utilities API."""
@@ -193,7 +210,6 @@ class PubMedSearcher:
             if not year:
                 medline_date = article_elem.findtext('.//Journal/JournalIssue/PubDate/MedlineDate', '')
                 if medline_date:
-                    import re
                     year_match = re.search(r'\d{4}', medline_date)
                     if year_match:
                         year = year_match.group()
@@ -201,14 +217,15 @@ class PubMedSearcher:
             metadata = {
                 'pmid': pmid,
                 'doi': doi,
-                'title': article_elem.findtext('.//ArticleTitle', ''),
+                'title': _chu_xml(article_elem.find('.//ArticleTitle')).strip(),
                 'authors': ' and '.join(authors),
                 'journal': journal.findtext('.//Title', ''),
                 'year': year,
                 'volume': journal.findtext('.//JournalIssue/Volume', ''),
                 'issue': journal.findtext('.//JournalIssue/Issue', ''),
                 'pages': article_elem.findtext('.//Pagination/MedlinePgn', ''),
-                'abstract': article_elem.findtext('.//Abstract/AbstractText', '')
+                'abstract': '\n'.join(x for x in ((a.get('Label') + ': ' if a.get('Label') else '') + _chu_xml(a).strip()
+                                                  for a in article_elem.findall('.//Abstract/AbstractText')) if x)
             }
             
             return metadata

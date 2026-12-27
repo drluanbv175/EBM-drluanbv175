@@ -456,6 +456,11 @@ def _run(online=False):
         if r.returncode != 0:
             print("⛔ DỪNG sync_all — %s trả mã lỗi %s." % (generator, r.returncode))
             return r.returncode
+    for ten in ("DANH_MUC.html", "EBM_WEBAPP.html", "EBM_LIENKET.html"):
+        try:
+            chuan_trang_trung_tam(os.path.join(HUB, ten))
+        except Exception as exc:  # noqa: BLE001 — trang vẫn đủ nội dung, chỉ thiếu bước số mũ
+            print("  ⚠ %s chưa qua bước chuẩn hoá số mũ (%s)." % (ten, exc))
 
     # Làm giàu THƯ VIỆN chứng cứ (EBM-Dashboards/library.json) TRƯỚC khi dựng Antifacts → mọi
     # dashboard tích lũy ĐẦY ĐỦ badge (Áp dụng/Cân nhắc/PMID), không chỉ tiêu đề. Idempotent;
@@ -501,6 +506,30 @@ def _run(online=False):
         print("  Mở: Antifacts.html (trung tâm EBM theo chuyên khoa — cập nhật + thang điểm)")
     print("  NotebookLM: bộ nguồn .md ở EBM_MASTER/NOTEBOOKLM_SOURCES/ — kéo-thả thẳng vào NotebookLM.")
     return 0
+
+
+_CHUOI_JSON = re.compile(r'"(?:[^"\\]|\\.)*"')
+
+
+def chuan_trang_trung_tam(duong):
+    """Ba trang trung tâm (DANH_MUC, EBM_WEBAPP, EBM_LIENKET) lấy chữ thẳng từ sổ cái: ký hiệu viết dính («I2», «×109/L», «mm3») hiện
+    thành số mũ thật, kèm phông cho số mũ (bác sĩ 27/12/2026). Sổ cái KHÔNG đổi. Trong <script> chỉ sửa chuỗi dữ liệu, không đụng mã."""
+    import importlib.util  # noqa: PLC0415
+    f = os.path.join(ONEDRIVE, "Claude AI", "sync", "skills", "cap-nhat-chung-cu-y-khoa", "tools", "trinh_bay_chuan.py")
+    sp = importlib.util.spec_from_file_location("trinh_bay_chuan_sync_all", f)
+    tbc = importlib.util.module_from_spec(sp)
+    sys.modules["trinh_bay_chuan_sync_all"] = tbc
+    sp.loader.exec_module(tbc)
+    with open(duong, encoding="utf-8") as fh:
+        cu = fh.read()
+    phan = re.split(r"(<script\b[^>]*>.*?</script>)", cu, flags=re.S | re.I)
+    moi = "".join(_CHUOI_JSON.sub(lambda m: tbc.chuan_ky_hieu(m[0]), x) if i % 2 else tbc.chuan_ky_hieu(x) for i, x in enumerate(phan))
+    moi = tbc.gan_phong_so_mu(moi)
+    if moi != cu:
+        with open(duong + ".tam", "w", encoding="utf-8") as fh:
+            fh.write(moi)
+        os.replace(duong + ".tam", duong)
+    return moi != cu
 
 
 def main():

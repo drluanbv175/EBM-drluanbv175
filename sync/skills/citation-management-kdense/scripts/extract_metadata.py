@@ -15,6 +15,22 @@ import xml.etree.ElementTree as ET
 from typing import Optional, Dict, List, Tuple
 from urllib.parse import urlparse
 
+
+_MU = str.maketrans("0123456789+-−–()", "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁻⁻⁽⁾")
+
+
+def _chu_xml(el) -> str:
+    """Chữ của một phần tử XML, kể cả phần sau thẻ con; <sup>9</sup> giữ thành số mũ («10⁹/L», không phải «109/L»). `findtext` chỉ trả chữ
+    đứng TRƯỚC thẻ con đầu tiên, nên tên bài có chữ nghiêng hay số mũ từng bị cắt cụt (sửa 27/12/2026)."""
+    if el is None:
+        return ""
+    t = el.text or ""
+    for c in el:
+        x = _chu_xml(c)
+        t += (x.translate(_MU) if c.tag == "sup" and re.fullmatch(r"[\d\s,+\-−–()]{1,12}", x) else x) + (c.tail or "")
+    return t
+
+
 class MetadataExtractor:
     """Extract metadata from various sources and generate BibTeX."""
     
@@ -197,7 +213,7 @@ class MetadataExtractor:
                     'type': 'pmid',
                     'entry_type': 'article',
                     'pmid': pmid,
-                    'title': article_elem.findtext('.//ArticleTitle', ''),
+                    'title': _chu_xml(article_elem.find('.//ArticleTitle')).strip(),
                     'authors': self._format_authors_pubmed(article_elem.findall('.//Author')),
                     'year': self._extract_year_pubmed(article_elem),
                     'journal': journal.findtext('.//Title', ''),

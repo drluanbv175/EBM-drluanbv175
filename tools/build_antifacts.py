@@ -28,6 +28,9 @@ ROOT = Path(__file__).resolve().parent.parent
 DASH_DIR = ROOT / "EBM-Dashboards"
 LIBRARY_JSON = DASH_DIR / "library.json"
 import importlib.util as _ilu_mea  # noqa: E402
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import so_mu  # noqa: E402 — «I2», «×109/L» trong dữ liệu dashboard hiện thành «I²», «×10⁹/L»
 _sp_mea = _ilu_mea.spec_from_file_location("_bst_ba", Path(__file__).resolve().parent / "ban_sao_tran.py")
 _bst_mea = _ilu_mea.module_from_spec(_sp_mea)
 _sp_mea.loader.exec_module(_bst_mea)
@@ -896,7 +899,7 @@ def render_header(data):
 def main():
     configure_utf8_stdio()
     data = build_data()
-    data_js = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
+    data_js = so_mu.chuan_ky_hieu(json.dumps(data, ensure_ascii=False)).replace("</", "<\\/")
     html = HEAD + render_header(data) + "<script>const DATA=" + data_js + ";</script>" + BODY_TAIL
     OUT_HTML.write_text(html, encoding="utf-8")
 

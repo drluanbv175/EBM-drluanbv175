@@ -213,6 +213,7 @@ MAU_CHUOI = [
     "• Kiểm 2026-11-06: PubMed. Ngày 2026-11-07. tệp bao-cao-2026-11-13.md",
     "tương tác p=0,83. Ở EF ≥60%, riêng. Ở COPD, trích máu", "Ở SENATOR, Ý TƯỞNG TỰ SÁT", "xong.** KHÔNG DÙNG thuốc",
     "khoá lúc 2026-12-04T05:56:42Z (G1) · ảnh chụp 2026-12-06 07:03:29+07:00 · lệch 2026-12-31T20:15:00-05:00 · sai 2026-13-45T10:00Z",
+    "Tổng hợp 2026-07-23/24 từ bảy nguồn (prompt 2026-11-20c); đợt 2026-07-23/05; mã 2026-11-20ca",
     "2026-12-04T20:30:00Z", "Kết quả: ⚪ CHƯA ĐO ĐƯỢC", "5 m² KHÔNG đổi", "Kết luận. ⚠️ KHÔNG DÙNG",
     # v1.2 (06/12/2026): không cắt bên trong ngoặc — hai bản phải cùng hành vi
     "ACG 2026 (GRADE; đọc toàn văn 30/10/2026): ≥20 u tuyến ⇒ xét nghiệm. USMSTF 2020 (đã đọc toàn văn): >10 u tuyến",
@@ -221,6 +222,13 @@ MAU_CHUOI = [
     # v1.3 (06/12/2026): chỉ VẦN có thật mới là âm tiết — chữ viết tắt/số La Mã giữ nguyên, từ Việt (cả không dấu) vẫn hạ
     "KHÔNG PII, KHÔNG bịa", "ĐTĐ TÍP II và GIAI ĐOẠN III", "AGREE II CHƯA chấm", "KHÔNG dùng CEA đơn độc", "LƯU Ý: KHÔNG DÙNG",
     "GIỮ NGUYÊN QUYẾT ĐỊNH", "LUU Y MUON", "KHUYẾN CÁO MỚI NGƯỜI CAO TUỔI", "CHUYỂN TUYẾN NGAY", "theo EAU KHÔNG khuyến cáo",
+    # v1.4 (27/12/2026): số mũ viết dính ⇒ ký tự mũ; hai bản phải cùng bảng, cùng vùng giữ nguyên
+    "giảm tiểu cầu (<50 × 109/L), HBV DNA >10^7 IU/mL, 5 × 10-8, 2 x 10^(-3)", "BMI ≥30 kg/m2; eGFR <60 mL/phút/1,73 m2 [3 mm2]",
+    "dị biệt I2 81%; I2 = 0%; I2, tau2 và khoảng dự báo; χ2 (1) = 19,9; R2 = 0,927; I^2 &lt; 50%", "18F-FDG, 99mTc và 123I; Ca2+ 1,1 mmol/L",
+    "bản in «0.5×109 per litre», mất định dạng số mũ", "thụ thể I2R, vitamin B2, 1·10–1·26, 103/µL, day-1, km2_linh_vuc, T2DM, CO2",
+    "https://x.org/18F-FDG?m2=1 · doi:10.1016/j.x.18F-FDG.m2 · `kg/m2` · <a href=\"a/18F-FDG\">18F-FDG</a>", "mL·kg−1·min−1 KHÔNG đổi, nốt <80 mm3", "eGFR 45 mL·min−1·1,73 m−2, 90 ml min−1 [1.73 m]−2",
+    "thuần (I2 61 phần trăm), I2 đến 79%; không báo I2; bằng I2, Tau2 và Chi2; I2 0,56–0,97", "the I1 and I2 groups; nhánh (I2), Can thiệp I2 40 mg; R2 — đề nghị",
+    "hạ Na+ + tăng K+; (Na+ + K+), bơm H+/K+; vitamin K+ D, HLA-B27+", "[18F]FDG, (18F)FDG, [14C]metformin, 18F-FCH; test hơi thở urê (13C/14C), 13C- or 14C-UBT; tối đa (14C), 14A–14C",
 ]
 _CHAY_JS = r"""
 const fs=require('fs');const src=fs.readFileSync(process.argv[1],'utf8');   // node -e: argv[1] là đối số đầu
@@ -229,7 +237,7 @@ const v=JSON.parse(fs.readFileSync(0,'utf8'));
 console.log(JSON.stringify({
   nm:v.s.map(x=>TBC.htmlNhanManh(x)), vt:v.s.map(x=>TBC.vanBanThuong(x)), pd:v.s.map(x=>TBC.phanDoan(x)),
   nd:v.s.map(x=>TBC.noiDoan(TBC.phanDoan(x).chinh,TBC.vanBanThuong)), kl:v.s.map(x=>TBC.htmlKetLuan(x)), ck:v.s.map(x=>TBC.cauTrucKetLuan(x)), td:v.s.map(x=>TBC.tachTieuDe(x)),
-  ng:v.s.map(x=>TBC.ngayVn(x)), tm:v.m.map(it=>TBC.htmlGhiChuMuc(TBC.theMuc(it))),
+  ng:v.s.map(x=>TBC.ngayVn(x)), kh:v.s.map(x=>TBC.chuanKyHieu(x)), bang:TBC.KY_HIEU.map(r=>r.source.split('\\/').join('/')), tm:v.m.map(it=>TBC.htmlGhiChuMuc(TBC.theMuc(it))),
   tmc:v.m.map(it=>TBC.theMuc(it).truong.map(([k,t,c])=>[k,t,TBC.htmlDoan(c)])), the:TBC.THE_MUC}));
 """
 
@@ -248,7 +256,8 @@ def test_python_va_javascript_trung_ket_qua():
         "pd": [T.phan_doan(x) for x in MAU_CHUOI],
         "nd": [T.noi_doan(T.phan_doan(x)["chinh"], T.van_ban_thuong) for x in MAU_CHUOI], "kl": [T.html_ket_luan(x) for x in MAU_CHUOI],
         "ck": [T.cau_truc_ket_luan(x) for x in MAU_CHUOI], "td": [list(T.tach_tieu_de(x)) for x in MAU_CHUOI],
-        "ng": [T.ngay_vn(x) for x in MAU_CHUOI], "tm": [T.html_ghi_chu_muc(T.the_muc(it)) for it in muc],
+        "ng": [T.ngay_vn(x) for x in MAU_CHUOI], "kh": [T.chuan_ky_hieu(x) for x in MAU_CHUOI],
+        "bang": list(T.KY_HIEU), "tm": [T.html_ghi_chu_muc(T.the_muc(it)) for it in muc],
         "tmc": [[[k, t, T.html_doan(c)] for k, t, c in T.the_muc(it)["truong"]] for it in muc],
         "the": [list(x) for x in T.THE_MUC]}, ensure_ascii=False))
     for khoa in py:
@@ -446,6 +455,8 @@ def test_cua_ra_markdown_dau_nhan_manh_khong_che_dau_cau():
 def test_ngay_iso_trong_chu_hien_thi_thanh_dd_mm_yyyy():
     x = T.van_ban_thuong("hiệu lực 2023-10-09; lúc 2026-12-06T10:30 [2026-01-01] «2025-11-04» https://x.org/2026-01-01")
     assert x == "hiệu lực 09/10/2023; lúc 06/12/2026 10:30 [2026-01-01] «2025-11-04» https://x.org/2026-01-01"
+    assert T.van_ban_thuong("Tổng hợp 2026-07-23/24 (prompt 2026-11-20c), đợt 2026-07-23/05") == \
+        "Tổng hợp 23–24/07/2026 (prompt 20/11/2026 bản c), đợt 2026-07-23/05"          # ngày sau nhỏ hơn: không đoán
     assert T.van_ban_thuong("• Kiểm 2026-11-06: PubMed. Ngày 2026-11-07.") == "• Kiểm 06/11/2026: PubMed. Ngày 07/11/2026."
     assert T.van_ban_thuong("tệp bao-cao-2026-11-13.md và x_2026-11-13") == "tệp bao-cao-2026-11-13.md và x_2026-11-13"
 
@@ -611,6 +622,10 @@ def test_bo_kiem_tuan_thu_do_markdown_bang_diem_bat_dong_cua_cua_ra():
     assert K._loi_dong(["Tú LTC và cs. (2025). HÀI LÒNG NGƯỜI BỆNH."]) == ""          # trích dẫn không chấm
     assert K._loi_dong(["Tuyệt đối KHÔNG dùng"]).startswith("CHỮ HOA")
     assert K._loi_dong(["hiệu lực 2023-10-09"]).startswith("ngày ISO")
+    for x in ("giảm tiểu cầu (<50 × 109/L)", "BMI ≥30 kg/m2", "dị biệt I2 = 45%", "HBV DNA >10^7 IU/mL", "chụp 18F-FDG", "theo dõi K+ mỗi tháng"):
+        assert K._loi_dong([x]).startswith("số mũ viết dính"), x
+        assert K._loi_dong([T.van_ban_thuong(x)]) == "", x
+    assert K._loi_dong(["bản văn bản in «0.5×109 per litre», mất định dạng số mũ", "xem https://x.org/m2 và vitamin B2"]) == ""
 
 
 def test_bo_kiem_kenh_notebooklm(tmp_path, monkeypatch):

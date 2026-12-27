@@ -84,6 +84,10 @@ for _s in (sys.stdout, sys.stderr):
 REPO = Path(__file__).resolve().parents[1]
 DASH = REPO / "EBM-Dashboards"
 KHO = DASH / "toan_van_oa"
+# Số mũ, số chú thích giữ đúng dạng khi rút chữ của bài («10⁹/L», «treatment.²⁰»)
+_sp_mu = importlib.util.spec_from_file_location("_so_mu_doc_sau", Path(__file__).resolve().parent / "so_mu.py")
+SM = importlib.util.module_from_spec(_sp_mu)
+_sp_mu.loader.exec_module(SM)
 # Bộ tách mục DÙNG CHUNG với cổng liêm chính — bản vendor qua git (luôn có trên mọi checkout, kể cả worktree/CI).
 VERIFY_DASHBOARD = REPO / "sync" / "skills" / "cap-nhat-chung-cu-y-khoa" / "tools" / "verify_dashboard.py"
 
@@ -162,11 +166,12 @@ DAU_HIEU_PP = (
     ("Cỡ mẫu / lực mẫu", re.compile(r"sample\s+size|statistical\s+power|power\s+calculation", re.I)),
 )
 _EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
-# Hết câu trong chữ rút từ PDF. pypdf 7.x để số chú thích in cao dính ngay sau dấu chấm («treatment.20 Prognosis»); bản 6.x chèn
-# dấu cách nên cắt được. Không cắt thì câu dài quá 420 ký tự và `_trich_theo` bỏ qua: đo 27/12/2026 trên 697 PDF, hiệu số còn
-# 3.933 dòng thay vì 3.967. Chỉ cắt khi TRƯỚC dấu chấm là chữ cái hoặc dấu đóng ngoặc, nháy, %: «p < 0.05 In», «P<.001 Among»,
-# «phiên bản 3.2 The» giữ nguyên. Chỗ cắt rộng bằng không nên không mất ký tự nào của bài.
-_HET_CAU_PDF = re.compile(r"(?<=[.!?])\s+|(?:(?<=[^\W\d_][.!?])|(?<=[)\]”’%][.!?]))"
+# Hết câu trong chữ rút từ PDF. Số chú thích in cao đứng giữa dấu chấm và câu sau («treatment.²⁰ Prognosis») ⇒ cắt sau số, `SM.HET_CAU`.
+# Trang nào `chu_trang` phải trả chữ rút thường thì số vẫn dính («treatment.20 Prognosis»): cắt ngay sau dấu chấm, không thì câu dài quá
+# 420 ký tự và `_trich_theo` bỏ qua (đo 27/12/2026 trên 697 PDF: hiệu số còn 3.933 dòng thay vì 3.967). Chỉ cắt khi TRƯỚC dấu chấm là chữ
+# cái hoặc dấu đóng ngoặc, nháy, %: «p < 0.05 In», «P<.001 Among», «phiên bản 3.2 The» giữ nguyên. Chỗ cắt rộng bằng không nên không mất
+# ký tự nào của bài.
+_HET_CAU_PDF = re.compile(SM.HET_CAU.pattern + r"|(?:(?<=[^\W\d_][.!?])|(?<=[)\]”’%][.!?]))"
                           r"(?=\d{1,3}(?:\s?[,–-]\s?\d{1,3})*\s+[A-Z])")
 
 
@@ -179,7 +184,7 @@ class LoiDocPdf(Exception):
 
 
 def _chu(el: ET.Element) -> str:
-    return re.sub(r"\s+", " ", " ".join(el.itertext())).strip()
+    return re.sub(r"\s+", " ", SM.chu_xml(el)).strip()
 
 
 def _cat(vb: str, gioi_han_tu: int, nhan: str) -> str:
@@ -211,7 +216,7 @@ def _mot_bai(xml_path: Path) -> dict:
         if aid.get("pub-id-type") == "doi":
             meta["doi"] = (aid.text or "").strip()
     toan_bo = _chu(art)
-    meta["dang_ky"] = sorted(set(MA_DANG_KY.findall(toan_bo)))
+    meta["dang_ky"] = sorted(set(MA_DANG_KY.findall(SM.khong_mu(toan_bo))))
     body = art.find(".//body")
     if body is not None:
         # Duyệt cây CÓ NHẬN CHỦ: sec khớp Phương pháp/Kết quả nhận trọn cây con
@@ -254,7 +259,7 @@ def _mot_bai(xml_path: Path) -> dict:
 def _cau_hieu_so(ket_qua: list[str], toi_da: int = 14) -> list[str]:
     ra = []
     for doan in ket_qua:
-        for cau in re.split(r"(?<=[.!?])\s+", doan):
+        for cau in SM.HET_CAU.split(doan):
             # >420 ký tự gần như chắc là BẢNG bị ép phẳng thành «câu» — bỏ
             if 25 < len(cau) < 420 and CAU_HIEU_SO.search(cau):
                 ra.append(cau.strip())
@@ -334,7 +339,7 @@ def _doc_pdf(pdf: Path) -> tuple[list[str], str]:
         rd = PdfReader(str(pdf))
         if rd.is_encrypted:
             rd.decrypt("")  # chỉ mở được PDF khoá bằng mật khẩu RỖNG (quyền in/chép); mật khẩu thật ⇒ lỗi dưới
-        trang = [(p.extract_text() or "") for p in rd.pages]
+        trang = [SM.chu_trang(p) for p in rd.pages]
     except Exception as e:  # noqa: BLE001 — pypdf ném nhiều loại lỗi với tệp hỏng/không phải PDF
         raise LoiDocPdf("pdf_hong", f"PDF hỏng/không đọc được ({type(e).__name__})") from e
     try:  # metadata hỏng không được biến một PDF đọc được chữ thành «hỏng»
@@ -465,7 +470,7 @@ def ban_doc_tdm_md(pm: str, trang: list[str], tieu_de: str, ten_tep: str, nhan_n
         trg = sorted({k[1] for k in khoi if k[0] == loai})
         ban_do.append(f"{ten} tr. {trg[0]}" if trg else f"{ten} —")
     noi_dung = " ".join(k[2] for k in khoi if k[0] != "tai_lieu")
-    dang_ky = sorted(set(MA_DANG_KY.findall(noi_dung)))
+    dang_ky = sorted(set(MA_DANG_KY.findall(SM.khong_mu(noi_dung))))
     d = [f"# Đọc sâu toàn văn — PMID {pm}",
          f"\n> Trích MÁY từ PDF qua **{nhan_nguon}** (tệp `{ten_tep}`, ngoài git; {cau_nguon}). Bản đọc chỉ ghi DỮ KIỆN + VỊ TRÍ TRANG + trích ≤ {TRAN_TU_TRICH} từ/lần — "
          f"KHÔNG chép đoạn văn (khác bản OA JATS); đủ ngữ cảnh thì đọc chính tệp PDF ở trang ghi kèm. "

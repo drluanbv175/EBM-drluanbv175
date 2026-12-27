@@ -21,6 +21,8 @@ tách riêng, mới nhất trước; tiêu đề chỉ nêu chủ đề; không 
   3. «Giới hạn và lưu ý» (câu mở bằng ⚠) tách khỏi các ý.
   4. «Lịch sử cập nhật»: mỗi bản một mục có ngày dd/mm/yyyy, MỚI NHẤT trước, mỗi câu một dòng.
   5. Chữ hoa nhấn mạnh tiếng Việt ⇒ chữ thường in đậm (giữ ý nhấn, bỏ «hét»); viết tắt (ESC, LVEF, ĐTĐ…) và nhãn [CẦN …] giữ nguyên.
+  6. Số mũ, số chú thích là ký tự mũ thật: «10⁹/L», «kg/m²», «I² = 45%», «¹⁸F-FDG», không viết dính «109/L», «m2», «I2» (bác sĩ 27/12/2026:
+     «số chú thích hoặc số mũ đôi phải đúng chuẩn định dạng»). Bảng `KY_HIEU` chỉ gồm mẫu chắc chắn; phông của số mũ ở `CSS_SO_MU`.
 
 BẤT BIẾN: chỉ đổi BỐ CỤC — không rút gọn, không viết lại, không đổi chữ y khoa. `cau_truc_ket_luan` tự kiểm BẢO TOÀN (mọi câu gốc
 có mặt đúng một lần); không bảo toàn ⇒ trả cấu trúc dự phòng (mỗi câu một ý theo thứ tự gốc, không dời lịch sử) và `bao_toan=False`.
@@ -35,8 +37,9 @@ import datetime as _dt
 import html
 import re
 import unicodedata
+from itertools import groupby
 
-PHIEN_BAN = "1.3"
+PHIEN_BAN = "1.4"
 TIEU_DE_KET_LUAN = "Kết luận thực hành"
 TIEU_DE_LUU_Y = "Giới hạn và lưu ý"
 TIEU_DE_LICH_SU = "Lịch sử cập nhật"
@@ -234,6 +237,128 @@ def tach_eyebrow(e) -> tuple:
     return dau, doan
 
 
+# ───────────────────────────── số mũ, số chú thích ─────────────────────────────
+# ▼ KÝ HIỆU CÓ SỐ MŨ ▼ — khối này trùng từng ký tự ở `tools/so_mu.py` và `trinh_bay_chuan.py`; bảng `KY_HIEU` trùng bản JavaScript của dashboard.
+# Chữ thuần không còn dấu vết số mũ («50 × 109/L» của PubMed, «kg/m2» gõ tay). Chỉ nhận mẫu mà cách đọc khác là vô nghĩa: «109/L» luôn là
+# 10⁹ mỗi lít; «103/µL» có thể đúng là 103 tế bào nên chỉ nhận khi đứng sau dấu nhân. Mỗi mẫu có hai nhóm: (1) giữ nguyên, (2) nâng thành số
+# mũ; ký tự nằm ngoài hai nhóm («^», ngoặc) bị bỏ. Viết bằng cú pháp chung của Python và JavaScript.
+_CHU = "A-Za-zÀ-ỹ"
+_HET = r"(?![0-9%s_]|[.,·][0-9])" % _CHU
+_DV1 = r"(?:mg|g|[µμ]g|ng|pg|mL|ml|[µμ]L|L|mmol|[µμ]mol|nmol|mEq|U|IU|UI|kcal|kJ|m|cm|kg|W)"
+_DV2 = r"(?:kg|mg|g|[µμ]g|mcg|ng|IU|UI|U|mL|ml|L|l|lít|min|phút|giờ|h|day|ngày|W|kcal|kJ|Gy|mCi|MBq|mmol|mol|cells|tế bào|người|patients?)"
+_NOI = r"(?:\s?[·⋅.]\s?|\s)"
+_NHANH = r"(?<!I1 and )(?<!I1 và )(?<!I1\) and )(?<!I1, )(?<!I1/)"         # «I1 and I2 groups»: tên nhánh thử nghiệm, không phải thống kê I²
+KY_HIEU = (
+    # luỹ thừa của 10 có dấu mũ: «10^9», «10^(-3)», «10*9/L» (UCUM), «10(9)/L» (PubMed cũ)
+    r"((?:^|[^0-9])10)\s?\^\s?[({]?([-−–+]?[0-9]{1,2})[)}^]?(?![0-9])",
+    r"((?:^|[^0-9.,])10)\*([0-9]{1,2})(?=\s?/\s?[A-Za-zµμ])",
+    r"((?:^|[^0-9.,])10)\(([0-9]{1,2})\)(?=\s?/\s?[A-Za-zµμ]|\s?(?:cells|CFU|copies|tế bào|bản sao))",
+    # sau dấu nhân: «× 10−3», «× 109/L», «x 106 tế bào»; «·» không tính là dấu nhân vì «1·10–1·26» của Lancet là khoảng 1,10 đến 1,26
+    r"([×xX*]\s?10)([-−–][1-9]|−[1-9][0-9])(?![0-9%]|[.,·][0-9])",
+    r"((?:^|[^%s])[Pp](?:[- ](?:trend|value|interaction))?\s?(?:[=<≤]|&lt;)\s?[0-9][0-9.,·]*\s?[×xX*]\s?10)([-–][1-9][0-9])(?![0-9%%]|[.,·][0-9])" % _CHU,
+    r"([×xX*]\s?10)([2-9]|1[0-3])(?=\s?/\s?(?:[Ll]|[µμu][Ll]|m[Ll]|d[Ll]|mm|cm|kg|g|lít)(?![A-Za-zÀ-ỹ])"
+    r"|\s?(?:cells?|CFU|cfu|copies|organisms?|platelets|tế bào|bản sao|tiểu cầu|bạch cầu|vi khuẩn|per|vg)(?![A-Za-zÀ-ỹ])"
+    r"|\s?(?:IU|UI|U)\s?/\s?m?[Ll]|\s?(?:to|and|đến|và|-|–)\s?[<≤]?\s?[0-9][0-9.,]*\s?[×xX]\s?10)",
+    r"((?:^|[^0-9.,])10)(9|12)(?=\s?/\s?(?:[Ll]|lít)(?![A-Za-zÀ-ỹ]))",
+    # diện tích, thể tích: «cm2», «mm3», «kg/m2», «1,73 m2», «(m2)»
+    r"((?:^|[^%s_])[cdkmµμ]m)\^?([23])%s" % (_CHU, _HET),
+    # «B/m2» trong công thức gộp ước lượng là số bộ dữ liệu gán bổ sung ⇒ «/m2» chỉ đổi khi trước dấu gạch là đơn vị đo
+    r"((?:(?:^|[^%s])(?:%s|[cm]?m[²³]?|Kg|grains|particles|spores|hạt)\s?/\s?|per |mỗi |(?:^|[^%s0-9.,])[0-9][0-9.,]*\s?)m)\^?([23])%s" % (_CHU, _DV2, _CHU, _HET),
+    r"(\(\s?m)\^?([23])(?=\s?\))",
+    # đơn vị có số mũ âm: «mL·kg−1·min−1»; «day» chỉ nhận dấu trừ thật vì «day-1» còn là ngày thứ nhất
+    r"((?:^|[^%s])%s%s(?:kg|min|hr?|L|l|mL|ml|dL|s|m|phút|giờ))([-−–][123])%s" % (_CHU, _DV1, _NOI, _HET),
+    # mức lọc cầu thận viết bằng số mũ âm: «mL·min−1·1,73 m−2», «mL/min/1.73 m-2»
+    r"((?:^|[^%s])%s%smin)([-−–]1)(?=\s?[·⋅.]?\s?\[?1[.,·]73\s?m)" % (_CHU, _DV1, _NOI),
+    r"((?:^|[^0-9.,])1[.,·]73\s?m\]?)([-−–]2)%s" % _HET,
+    r"((?:^|[^%s])%s%s(?:day|d|ngày|week|tuần))(−[123])%s" % (_CHU, _DV1, _NOI, _HET),
+    r"(⁻[¹²³]%s(?:kg|min|hr?|L|l|mL|ml|dL|s|m|day|d|phút|giờ|ngày|week|wk|month|year|yr|tuần|tháng|năm))([-−–][123])%s" % (_NOI, _HET),
+    # thống kê: I², χ², τ², η², ω², σ², R²; «{tau2}», «"tau2"» trong khuôn câu là tên biến
+    r"((?:^|[^%s0-9])%sI)(2)(?=\s*(?:[=:<>≤≥≈~¼…]|&[lg]t;)|\s?\(?\s?[0-9]{1,3}(?:[.,][0-9]+)?\s?%%|\s?\((?:%%|95)"
+    r"|\s[0-9]{1,3}(?:[.,][0-9]+)?(?:[-–—,;)]|\s(?:phần trăm|với|và|ở)(?![%s]))"
+    r"|[-\s]+(?:statistics?|values?|results?|tests?|was|were|is|of|and|index|thống kê|là|cao|thấp|từ|trên|dưới|lớn|nhỏ|không|đều|gần|khoảng|chỉ|đến|tới|theo"
+    r"|cho|của|và|hoặc|rất|thường|vượt|bằng|nằm)(?![%s]))" % (_CHU, _NHANH, _CHU, _CHU),
+    r"((?:[Hh]eterogeneity|[Ii]nconsistency|dị biệt|đồng nhất|nhất quán|thống kê|[Bb]áo cáo|[Bb]áo|[Đđ]ánh giá|[Đđ]o|[Gg]hi nhận|[Dd]ùng|[Nn]êu|[Nn]gưỡng"
+    r"|bằng|dù|cả ở|cao|95%%|(?:assessed|measured|quantified|evaluated|calculated|estimated|expressed) (?:with|using|by|as|via)(?: the)?)[\s,(:—–]{1,4}I)(2)(?![0-9%s_])" % _CHU,
+    r"((?:τ[2²]|[Tt]au[2²]|χ[2²]|[Cc]hi[2²]|Cochran Q|(?:^|[^%s])Q)\)?[\s,;/]{1,3}(?:và |and |hoặc |or )?I)(2)(?![0-9%s_])" % (_CHU, _CHU),
+    r"((?:^|[^%s0-9])I)(2)(?=[\s,;/]{1,3}(?:và |and |hoặc |or )?(?:τ|[Tt]au|χ|[Cc]hi|Cochran|Q(?![%s])|khoảng dự báo|prediction interval))" % (_CHU, _CHU),
+    r"((?:^|\|)\s*I)(2)(?=\s*(?:\||$))",                     # ô bảng chỉ có «I2»
+    r"((?:^|[^%s0-9])[IRr])\^(2)(?![0-9%s_*])" % (_CHU, _CHU),
+    r"([χτσω]|ηp?|(?:^|[^%s_{\x22'])(?:[Cc]hi|[Tt]au|[Ee]ta))\^?(2)(?![0-9%s_]|[\s-]receptor)" % (_CHU, _CHU),
+    r"((?:^|[^%s0-9])[Rr])(2)(?=\s*(?:[=<>≤≥≈]|&[lg]t;)\s*[-−]?(?:0?[.,][0-9]|[01](?![0-9.,])|[0-9.,]+\s?%%))" % _CHU,
+    r"((?:[Aa]djusted|[Pp]seudo|Nagelkerke(?:['’]s)?|McFadden|[Hh]ệ số xác định|hiệu chỉnh)[\s-]R)(2)(?![0-9%s])" % _CHU,
+    r"((?:regression|hồi quy)\s?\(R)(2)(?![0-9%s])" % _CHU,
+    # ion, đồng vị phóng xạ, độ C
+    r"((?:^|[^%s0-9])(?:Ca|Mg|Fe|Zn|Cu|Mn|Ba|Sr|Al|Cr|Pb|Hg|Cd|Ni))([23]\+)(?![0-9%s+])" % (_CHU, _CHU),
+    r"((?:^|[\s(\[,;>]|(?:[Ll]ow|[Hh]igh)-)(?<!itamin )(?:Na|K|H|Li))(\+)(?![0-9%s+])" % _CHU,
+    r"(⁺\s?/\s?(?:Na|K|H|Li))(\+)(?![0-9%s+])" % _CHU,
+    r"((?:^|[^%s0-9.,]))(99m(?=Tc(?![a-zà-ỹ0-9]))|18(?=F-(?:[A-Z]|[Ff]l[ou]|tetraf|choline|piflu|fallyp|sodium))|6[78](?=Ga(?![a-zà-ỹ0-9]))"
+    r"|177(?=Lu(?![a-zà-ỹ0-9]))|12[345](?=I(?![A-Za-zÀ-ỹ0-9]))|131(?=I(?![A-Za-zÀ-ỹ0-9]))|11(?=C-(?:PiB|PIB|acet|chol|meth))|13(?=N-(?:am|NH3))"
+    r"|15(?=O-(?:H2O|water|nước))|64(?=Cu(?![a-zà-ỹ0-9]))|82(?=Rb(?![a-zà-ỹ0-9]))|89(?=Zr(?![a-zà-ỹ0-9]))|90(?=Y-)|111(?=In(?![a-zà-ỹ0-9]))"
+    r"|201(?=Tl(?![a-zà-ỹ0-9]))|22[35](?=(?:Ra|Ac)(?![a-zà-ỹ0-9])))" % _CHU,
+    r"([\[(])(18(?=F\\?(?:[\])]|\]-)[A-Za-z])|1[14](?=C\\?(?:[\])]|\]-)[A-Za-z])|6[48](?=(?:Ga|Cu)\\?(?:[\])]|\]-)[A-Z]))",                      # «[18F]FDG», «[11C]Pittsburgh», «[14C]metformin»
+    # test hơi thở urê: «13C-UBT», «13C/14C», «13C or 14C urea»; «14C» của mục khuyến cáo (14A–14C) không đổi
+    r"((?:^|[^%s0-9.,]))(1[34])(?=C(?:[-‐–]?\s?(?:UBT|ure|label|or |and |hoặc |và |NMR|HSQC)|\s?/\s?1[34]C)(?!\s?1[0-9][ABD]))" % _CHU,
+    r"((?:hơi thở|test thở|[Uu]rê|[Uu]rea|breath tests?)\s\(?|[1¹][3³]C\s?/\s?)(1[34])(?=C(?![a-zà-ỹ0-9]))",
+    r"([0-9]\s?)(o)(?=C(?![%s0-9]))" % _CHU,
+)
+# Giữ nguyên từng ký tự: địa chỉ trang, DOI, ảnh nhúng (chữ base64 có cả «8t/m3/NQ»), mã nội dòng, đích liên kết, thẻ HTML, và câu trích đang
+# nói về chính lỗi này («bản văn bản in «0.5×109 per litre», mất định dạng số mũ»).
+KY_HIEU_GIU = (r"((?:https?://|www\.)\S+|\b10\.[0-9]{4,9}/\S+|data:[a-z]+/[^\s\x22')<>]+|`[^`]*`|\[\[[^\]|]*|\]\([^)]*\)|</?[A-Za-z][^<>]*>"
+               r"|«[^»]*»(?=[^.;»]{0,40}số mũ))")
+KY_HIEU_CO = (r"10\s?[\^*(]|[×xX*]\s?10[-−–0-9]|10(?:9|12)\s?/|m\^?[23]|[gnhLlsmtờydkr\]][-−–][123]|[IRr]\^?2|(?:[χτσω]|ηp?|hi|au|ta)\^?2|[23]\+|(?:Na|K|H|Li)\+"
+              r"|[0-9]m?(?:Tc|F|Ga|Lu|I|C|N-|O-|Cu|Rb|Zr|Y-|In|Tl|Ra|Ac)|oC")      # lọc nhanh: dòng không có dấu hiệu nào thì khỏi dò bảng
+_NANG = str.maketrans("0123456789+-−–mo", "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁻⁻ᵐ°")
+_RX_KY_HIEU, _RX_GIU, _RX_CO = tuple(re.compile(x) for x in KY_HIEU), re.compile(KY_HIEU_GIU), re.compile(KY_HIEU_CO)
+
+
+def chuan_ky_hieu(s: str) -> str:
+    """Trả lại số mũ cho chữ thuần ở các mẫu chắc chắn trong `KY_HIEU`: «50 × 109/L» ⇒ «50 × 10⁹/L», «kg/m2» ⇒ «kg/m²», «I2 = 45%» ⇒ «I² = 45%»,
+    «Ca2+» ⇒ «Ca²⁺». Chỉ đổi dạng ký tự; chạy lại không đổi gì thêm."""
+    if not s or not _RX_CO.search(s):
+        return s
+    phan = _RX_GIU.split(s)
+    for i in range(0, len(phan), 2):              # phần lẻ là chỗ phải giữ nguyên
+        dong = phan[i].split("\n")
+        co = [_RX_CO.search(d) is not None for d in dong]
+        # Tệp dài chỉ dò các dòng có dấu hiệu cùng dòng kề trên, kề dưới (đơn vị bị ngắt dòng «kg/» rồi «m2» vẫn nhận ra)
+        gan, ra = [any(co[max(0, j - 1):j + 2]) for j in range(len(dong))], []
+        for do, nhom in groupby(range(len(dong)), gan.__getitem__):
+            khoi = "\n".join(dong[j] for j in nhom)
+            for rx in _RX_KY_HIEU if do else ():
+                khoi = rx.sub(lambda m: m[1] + m[2].translate(_NANG), khoi)
+            ra.append(khoi)
+        phan[i] = "\n".join(ra)
+    return "".join(phan)
+
+
+# Times New Roman của macOS chỉ có ¹ ² ³; ⁰ ⁴–⁹ ⁻ ⁺ bị vẽ bằng phông khác nên «¹⁸F», «10⁻³» lệch cỡ. Khai lại đúng tên phông này: chữ thường vẫn là
+# Times New Roman, riêng số mũ và chỉ số dưới lấy trọn từ STIX Two Text (có sẵn trên macOS, cùng dáng Times). Máy Windows không có STIX thì dùng
+# chính Times New Roman, vốn đủ các ký tự này. Mọi trang HTML, bản in PDF và kho Obsidian dùng chung khối này.
+_KIEU_TIMES = (("100 500", "normal", "", "PSMT"), ("600 900", "normal", " Bold", "PS-BoldMT"),
+               ("100 500", "italic", " Italic", "PS-ItalicMT"), ("600 900", "italic", " Bold Italic", "PS-BoldItalicMT"))
+_STIX = 'local("STIX Two Text"),local("STIXTwoText"),'
+CSS_SO_MU = "".join(
+    '@font-face{font-family:"Times New Roman";font-weight:%s;font-style:%s;src:%slocal("Times New Roman%s"),local("TimesNewRoman%s")%s}\n'
+    % (dam, kieu, ('local("STIX Two Text Italic"),local("STIXTwoText-Italic"),' if kieu == "italic" else "") + _STIX if mu else "",
+       ten, ma, ";unicode-range:U+00B2-00B3,U+00B9,U+1D43-1D61,U+2070-209F" if mu else "")
+    for mu in (False, True) for dam, kieu, ten, ma in _KIEU_TIMES)
+
+
+def gan_phong_so_mu(html: str) -> str:
+    """Trang HTML dùng Times New Roman ⇒ thêm `CSS_SO_MU` vào cuối <head> (không có <head> thì sau thẻ <style> đầu tiên). Luỹ đẳng;
+    trang không dùng Times New Roman giữ nguyên."""
+    if "Times New Roman" not in html or "U+2070-209F" in html:
+        return html
+    khoi = "<style>\n" + CSS_SO_MU + "</style>\n"
+    for moc in ("</head>", "</style>"):
+        i = html.find(moc)
+        if i >= 0:
+            i += len(moc) if moc == "</style>" else 0
+            return html[:i] + khoi + html[i:]
+    return html
+# ▲ KÝ HIỆU CÓ SỐ MŨ ▲
+
+
 # ───────────────────────────── chữ hoa nhấn mạnh ─────────────────────────────
 # Một từ được HẠ chữ thường chỉ khi đúng cấu trúc MỘT âm tiết tiếng Việt (phụ âm đầu? + 1–3 nguyên âm + phụ âm cuối?) sau khi bỏ dấu
 # thanh — «ƯCMC», «ĐTĐ», «CHA₂DS₂-VA», «COPD», «LVEF» không phải âm tiết ⇒ giữ nguyên. Viết tắt y khoa TRÙNG dạng âm tiết thì liệt kê
@@ -363,12 +488,16 @@ def _cum_nhan_manh(t: str, cam: list, dau_cau: str = ".!?:—") -> list:
 # Mốc có MÚI GIỜ («…T05:56:42Z», «…07:03:29+07:00» — dấu thời gian của sổ khoá/ảnh chụp) ⇒ đổi sang giờ Việt Nam, ghi «(giờ Việt Nam)»
 # (lỗi 06/12/2026: phép đo độc lập bắt «2026-12-04T05:56:42Z» còn nguyên trong vault vì mẫu không nhận hậu tố múi giờ).
 _RE_ISO = re.compile(r"(?<![\w/.-])(20[0-9]{2})-([01][0-9])-([0-3][0-9])"
-                     r"(?:[T ]([0-2][0-9]):([0-5][0-9])(?::[0-5][0-9](?:\.[0-9]+)?)?(Z|[+-][01][0-9]:?[0-5][0-9])?)?"
+                     r"(?:[T ]([0-2][0-9]):([0-5][0-9])(?::[0-5][0-9](?:\.[0-9]+)?)?(Z|[+-][01][0-9]:?[0-5][0-9])?|/([0-3][0-9])|([a-z]))?"
                      r"(?![\w/-]|[.:]\w)")   # «.»/«:» cuối câu, nhãn được
 
 
 def _iso_vn(m) -> str:
-    y, mo, d, h, mi, z = m.group(1), m.group(2), m.group(3), m.group(4), m.group(5), m.group(6)
+    y, mo, d, h, mi, z, den, ban = m.groups()
+    if den:                                        # khoảng ngày «2026-07-23/24» ⇒ «23–24/07/2026»; ngày sau không lớn hơn thì không đoán
+        return "%s–%s/%s/%s" % (d, den, mo, y) if int(den) > int(d) else m.group(0)
+    if ban:                                        # mã bản trong ngày «2026-11-20c» ⇒ «20/11/2026 bản c»
+        return "%s/%s/%s bản %s" % (d, mo, y, ban)
     if h and z:
         try:
             lech = 0 if z == "Z" else (1 if z[0] == "+" else -1) * (int(z[1:3]) * 60 + int(z[-2:]))
@@ -391,10 +520,10 @@ def doan_nhan_manh(s) -> list:
     """Chia chữ thành [(đoạn, in_dam)]: mỗi CỤM chữ hoa nhấn mạnh (các từ viết hoa ≥ 2 chữ cái cách nhau bởi khoảng trắng/gạch nối, có
     ≥ 1 từ tiếng Việt CÓ DẤU — hoặc thuộc `_TU_KHONG_DAU_NHAN_MANH` — đúng cấu trúc âm tiết) ⇒ in đậm; trong cụm, từ đúng cấu trúc âm
     tiết hạ chữ thường, viết tắt giữ nguyên; danh từ riêng viết hoa lại; chữ đầu câu viết hoa lại. Không đụng: chữ trong [ ] (nhãn hệ
-    thống [CẦN NGUỒN TOÀN VĂN]…) và « » (trích nguyên văn). Ngày ISO ngoài vùng đó ⇒ dd/mm/yyyy."""
+    thống [CẦN NGUỒN TOÀN VĂN]…) và « » (trích nguyên văn). Ngày ISO ngoài vùng đó ⇒ dd/mm/yyyy. Số mũ viết dính ⇒ ký tự mũ."""
     t = chuan_hoa(s)
     cam = _cam_truong(t)
-    t = _RE_ISO.sub(lambda m: m.group(0) if cam[m.start()] else _iso_vn(m), t)
+    t = chuan_ky_hieu(_RE_ISO.sub(lambda m: m.group(0) if cam[m.start()] else _iso_vn(m), t))
     cam = _cam_truong(t)
     ra, bd = [], 0
     for a, b, chu in _cum_nhan_manh(t, cam):
@@ -437,8 +566,8 @@ def _vung_bao_ve(x: str) -> list:
 
 
 def _tu_so_sanh(x: str) -> list:
-    """Bộ từ để kiểm bảo toàn chữ: không phân biệt hoa/thường, ngày ISO quy về dd/mm/yyyy."""
-    return sorted(re.findall(r"\w+", _RE_ISO_MD.sub(_iso_vn, x).lower()))
+    """Bộ từ để kiểm bảo toàn chữ: không phân biệt hoa/thường, ngày ISO quy về dd/mm/yyyy, số mũ viết dính quy về ký tự mũ."""
+    return sorted(re.findall(r"\w+", chuan_ky_hieu(_RE_ISO_MD.sub(_iso_vn, x)).lower()))
 
 
 _RE_TIEU_DE_MD = re.compile(r"\s*(?:#{1,6}\s|>\s*\[![^\]]+\])")    # tiêu đề # và dòng tiêu đề callout: vốn đã đậm
@@ -474,6 +603,7 @@ def chuan_hoa_dong_md(dong: str, tieu_de=None) -> str:
     """MỘT dòng Markdown theo chuẩn (xem khối chú thích trên). `tieu_de` = True (hoặc dòng là tiêu đề #/callout): chỉ hạ chữ, không
     bọc **. Ô/dòng trích dẫn tài liệu tham khảo giữ nguyên văn. Tự kiểm bảo toàn chữ; không bảo toàn ⇒ trả nguyên dòng."""
     goc = dong = unicodedata.normalize("NFC", dong)
+    dong = chuan_ky_hieu(dong)                          # kể cả dòng trích dẫn tài liệu tham khảo: tên bài gốc in «¹⁸F-FDG», «10⁹/L»
     if not _vung_trich_dan(dong):
         dong = _RE_CHU_LIEN_KET.sub(_chu_lien_ket, dong)
     cam = _vung_bao_ve(dong)
@@ -584,6 +714,11 @@ def chuan_hoa_docx(doc) -> int:
         for p in _doan_lien_ke(k):
             ten_kieu = (getattr(getattr(p, "style", None), "name", "") or "").lower()
             tieu_de = ten_kieu.startswith(("heading", "title"))
+            for r in p.runs:                             # số mũ viết dính ⇒ ký tự mũ (Times New Roman của Word có đủ các ký tự này)
+                t_mu = chuan_ky_hieu(r.text)
+                if t_mu != r.text:
+                    r.text = t_mu
+                    doi += 1
             if _RE_TRICH_DAN.search(p.text or ""):
                 continue                                 # đoạn trích dẫn tài liệu tham khảo: nguyên văn thư mục
             truoc = ""
@@ -664,6 +799,8 @@ def chuan_hoa_html(html: str) -> str:
                     ngu_canh = ""
             ra.append(x)
             continue
+        if not bo_qua:
+            x = chuan_ky_hieu(x)
         if bo_qua or not x.strip() or _RE_TRICH_DAN.search(x):
             ra.append(x)
             ngu_canh += x
@@ -692,7 +829,7 @@ def chuan_hoa_html(html: str) -> str:
             z = x
         ra.append(z)
         ngu_canh += re.sub(r"</?strong>", "", z)
-    return "".join(ra)
+    return gan_phong_so_mu("".join(ra))
 
 
 # ───────────────────────────── kết xuất ─────────────────────────────

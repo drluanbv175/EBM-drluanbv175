@@ -15,6 +15,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
 import time
 import urllib.parse
@@ -75,6 +76,21 @@ def _doi_cua_chinh_bai(art: ET.Element) -> str:
     return ""
 
 
+_MU = str.maketrans("0123456789+-−–()", "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁻⁻⁽⁾")
+
+
+def _chu_xml(el) -> str:
+    """Chữ của một phần tử XML, kể cả phần sau thẻ con; <sup>9</sup> giữ thành số mũ («10⁹/L», không phải «109/L»). `findtext` chỉ trả chữ
+    đứng TRƯỚC thẻ con đầu tiên, nên tên bài có chữ nghiêng hay số mũ từng bị cắt cụt (sửa 27/12/2026)."""
+    if el is None:
+        return ""
+    t = el.text or ""
+    for c in el:
+        x = _chu_xml(c)
+        t += (x.translate(_MU) if c.tag == "sup" and re.fullmatch(r"[\d\s,+\-−–()]{1,12}", x) else x) + (c.tail or "")
+    return t
+
+
 def efetch(pmids: list[str]) -> list[dict]:
     if not pmids:
         return []
@@ -83,7 +99,7 @@ def efetch(pmids: list[str]) -> list[dict]:
     out = []
     for art in root.findall(".//PubmedArticle"):
         pmid = art.findtext(".//PMID") or ""
-        title = (art.findtext(".//ArticleTitle") or "").strip()
+        title = _chu_xml(art.find(".//ArticleTitle")).strip()
         journal = art.findtext(".//Journal/Title") or ""
         year = art.findtext(".//JournalIssue/PubDate/Year") or \
             art.findtext(".//JournalIssue/PubDate/MedlineDate") or ""
