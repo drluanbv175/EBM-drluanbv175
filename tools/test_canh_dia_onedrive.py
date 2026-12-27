@@ -6,6 +6,8 @@
 không đo được ⇒ KHÔNG_ĐO (không xanh); tốc độ chỉ tính khi có mẫu trước 2 phút–3 giờ; thông báo chống lặp; công cụ KHÔNG xoá gì.
 27/12/2026: tác vụ nền không mở được FileProviderLogs, phiên Claude mở được ⇒ lấy tổng trừ tổng ra 🔴 giả +192 và +108 tệp/phút, còn tác
 vụ nền thì 🟢 dù thiếu cả một thư mục. Phần cuối tệp dựng lại đúng ca đó trên thư mục thật.
+27/12/2026 (chiều): một lần chép vài GiB từng ra 🔴 «cạn sau 0,4 giờ» kèm lời khuyên vào OneDrive. Nhóm «đĩa giảm» kiểm: giảm nhất thời thì
+không báo, giảm liên tục 30 phút thì báo, lời khuyên theo đúng nguyên nhân.
 Offline, không chạm OneDrive thật."""
 from __future__ import annotations
 
@@ -113,18 +115,126 @@ def test_log_tang_cham_khong_bao_dong():
     assert cd.phan_loai(_mau(t=1000.0 + 600, log_mb=11, tep=110), truoc)[0] == "XANH"
 
 
-def test_dia_giam_nhanh_co_the_can_trong_2h_la_do():
-    truoc = _mau(t=1000.0, dia_gib=50.0)
-    sau = _mau(t=1000.0 + 600, dia_gib=50.0 - 800 * 10 / 1024)          # 800 MB/phút, còn ~42 GiB ⇒ cạn sau ~0,9 giờ
-    muc, ly = cd.phan_loai(sau, truoc)
-    assert muc == "DO" and any("cạn sau" in x for x in ly)
+def _chuoi_dia(diem, tong=228 * GIB):
+    """Chạy lần lượt các lần đo [(phút, GiB trống)] qua đúng đường của `main` (hàng mốc + phân loại). Trả [(mức, lý do, giảm)]."""
+    st, ra = {}, []
+    for phut, gib in diem:
+        mau = {**_mau(t=1_000_000.0 + phut * 60, dia_gib=gib), "dia_tong": tong}
+        truoc = cd.mau_truoc(st)
+        ra.append((*cd.phan_loai(mau, truoc), cd.xet_dia_giam(mau, truoc)))
+        st = {"mau": mau, "lich_su_dia": cd.ghep_lich_su_dia(truoc, mau)}
+    return ra
 
 
-def test_dia_giam_vua_phai_chi_la_vang_vi_co_the_la_dong_bo():
-    truoc = _mau(t=1000.0, dia_gib=58.0)
-    sau = _mau(t=1000.0 + 600, dia_gib=58.0 - 200 * 10 / 1024)          # 200 MB/phút ⇒ ~4,7 giờ
-    muc, ly = cd.phan_loai(sau, truoc)
-    assert muc == "VANG" and any("đồng bộ" in x for x in ly)
+def _nhip(gib_dau, mb_phut, so_nhip, cach=5):
+    """Các lần đo cách nhau `cach` phút, đĩa giảm đều `mb_phut`."""
+    return [(i * cach, gib_dau - mb_phut * i * cach / 1024) for i in range(so_nhip)]
+
+
+def test_dia_giam_mot_lan_khong_bao_dong():
+    """Luật cũ báo 🔴 ở đúng cặp mẫu này: 800 MB/phút, còn 42 GiB ⇒ «cạn sau 0,9 giờ». Một cặp mẫu không nói được là chép một lần rồi thôi."""
+    muc, ly, giam = _chuoi_dia([(0, 50.0), (10, 50.0 - 800 * 10 / 1024)])[-1]
+    assert (muc, ly) == ("XANH", []) and giam["kieu"] == "ngan" and round(giam["mb_phut"]) == 800 and giam["gio_can"] < cd.DO_CAN_GIO
+
+
+def test_ca_27_12_dia_tut_6_gib_roi_tu_ve_khong_lan_nao_do():
+    """Đo thật 11:44–12:04: 21,3 → 15,5 → 19,4 GiB trong 10 phút. Chỉ còn 🟡 vì dưới 20 GiB, không 🔴 và không nói «cạn sau»."""
+    ra = _chuoi_dia([(0, 21.4), (5, 21.3), (10, 18.4), (15, 15.5), (20, 19.4), (25, 19.6)])
+    assert [muc for muc, _, _ in ra] == ["XANH", "XANH", "VANG", "VANG", "VANG", "VANG"]
+    assert not any("giảm" in x or "cạn" in x for _, ly, _ in ra for x in ly)
+
+
+@pytest.mark.parametrize("dai, mb_phut", [(10, 600), (20, 300), (20, 900)])
+def test_mot_lan_chep_toi_20_phut_khong_bao_oan_du_nhip_do_roi_vao_dau(dai, mb_phut):
+    """Một lần chép 10 phút có thể chạm tới ba khoảng đo: bản nháp đòi 15 phút vẫn báo oan nó ở hai trong năm pha."""
+    for pha in range(5):
+        ra = _chuoi_dia([(p, 50.0 - mb_phut * min(max(p - 10, 0), dai) / 1024) for p in range(pha, 60, 5)])
+        assert {muc for muc, _, _ in ra} == {"XANH"} and any(g for _, _, g in ra), (pha, [ly for _, ly, _ in ra if ly])
+
+
+def test_dia_giam_lien_tuc_30_phut_va_sap_can_thi_do():
+    ra = _chuoi_dia(_nhip(60.0, 800, 8))
+    assert [muc for muc, _, _ in ra] == ["XANH"] * 6 + ["DO", "DO"]
+    assert ra[6][1] == ["đĩa giảm liên tục 30 phút, 800 MB/phút — cạn sau ~0.8 giờ"]
+    assert "liên tục 35 phút" in ra[7][1][0], "nói đúng đã giảm bao lâu, không dừng ở 30"
+
+
+def test_dia_giam_lien_tuc_nhung_con_lau_moi_can_chi_la_vang():
+    muc, ly, _ = _chuoi_dia(_nhip(90.0, 200, 7))[-1]
+    assert muc == "VANG" and ly == ["đĩa giảm liên tục 30 phút, 200 MB/phút (cạn sau ~7 giờ)"]
+
+
+@pytest.mark.parametrize("tre, mong", [(0, "DO"), (50, "DO"), (120, "XANH")])
+def test_nhip_dau_chay_tre_vai_chuc_giay_van_tinh_du_30_phut(tre, mong):
+    """launchd không chạy đúng từng giây: nhịp đầu trễ 50 giây thì sáu nhịp sau chỉ dài 29 phút 10 giây. Hụt hẳn hai phút thì chờ nhịp nữa."""
+    assert _chuoi_dia([(tre / 60, 60.0)] + _nhip(60.0, 800, 7)[1:])[-1][0] == mong
+
+
+@pytest.mark.parametrize("giua", [44.0, 44.5, 43.9])
+def test_mot_khoang_ngung_giam_thi_tinh_lai_tu_dau(giua):
+    """50 → 47 → 44 rồi đứng (hoặc nhả chỗ, hoặc nhích 0,1 GiB): đoạn giảm đã đứt, phải đủ 30 phút mới sau đó."""
+    ra = _chuoi_dia([(0, 50.0), (5, 47.0), (10, 44.0)] + [(15 + 5 * i, giua - 3 * i) for i in range(7)])
+    assert [muc for muc, _, _ in ra] == ["XANH"] * 9 + ["DO"]
+
+
+def test_mo_nhieu_phien_don_dap_khong_lam_du_30_phut_som_hon():
+    """Mỗi phiên mở là thêm một lần đo. Đếm số lần đo mà không nhìn đồng hồ thì vài phiên mở liền nhau đã thành «kéo dài»."""
+    ra = _chuoi_dia([(p / 2, 60.0 - 0.4 * p) for p in range(0, 70)])      # 0,5 phút một lần, 819 MB/phút
+    do = [i / 2 for i, (muc, _, _) in enumerate(ra) if muc == "DO"]
+    assert do and 29.0 <= do[0] <= 31.5, do[:3]
+
+
+def test_lan_do_qua_gan_moc_cuoi_thi_so_voi_moc_xa_hon():
+    """Mở phiên nửa phút sau nhịp nền: nửa phút đó đĩa đứng yên không có nghĩa là hết giảm, tụt 0,5 GiB cũng chưa nói lên điều gì."""
+    dang_giam = _nhip(60.0, 800, 8)
+    cuoi = dang_giam[-1][1]
+    assert _chuoi_dia(dang_giam + [(35.5, cuoi)])[-1][0] == "DO"
+    assert _chuoi_dia([(0, 50.0), (5, 50.0), (5.5, 49.5)])[-1][2] is None
+
+
+def test_hang_moc_dia_gon_va_bo_moc_qua_3_gio():
+    st = {}
+    for giay in range(0, 5 * 3600, 60):
+        mau = _mau(t=1_000_000.0 + giay)
+        st = {"mau": mau, "lich_su_dia": cd.ghep_lich_su_dia(cd.mau_truoc(st), mau)}
+    ds = st["lich_su_dia"]
+    assert len(ds) <= 3 * 60 / 4 + 1 and all(b["t"] - a["t"] >= 240 for a, b in zip(ds, ds[1:]))
+    assert mau["t"] - ds[0]["t"] <= 3 * 3600
+
+
+def test_hai_lan_do_xa_nhau_thi_noi_chua_biet_khong_do():
+    """Máy ngủ hoặc không có tác vụ nền: 50 → 30 GiB trong 60 phút, không ai đo ở giữa."""
+    muc, ly, giam = _chuoi_dia([(0, 50.0), (60, 30.0)])[-1]
+    assert muc == "VANG" and giam["kieu"] == "dut" and ly == [
+        "đĩa giảm 20.0 GiB trong 60 phút, ở giữa không có lần đo nào — chưa biết còn giảm tiếp không"]
+    assert _chuoi_dia([(0, 100.0), (60, 90.0)])[-1][0] == "XANH", "còn lâu mới cạn thì khỏi nói"
+    assert _chuoi_dia([(0, 50.0), (181, 10.5)])[-1][2] is None, "quá 3 giờ: không so"
+
+
+def test_lo_mot_nhip_nen_van_noi_duoc_lo_hai_nhip_thi_dut():
+    def giam_deu(*phut):
+        return _chuoi_dia([(p, 60.0 - 0.8 * p) for p in phut])[-1]
+    assert giam_deu(0, 5, 15, 20, 25, 30)[0] == "DO"
+    muc, _, giam = giam_deu(0, 5, 20, 25, 30, 35)
+    assert muc == "XANH" and giam["kieu"] == "ngan" and round(giam["phut"]) == 15
+
+
+def test_mau_cua_may_khac_khong_thanh_dia_giam():
+    """`state/` nằm trong OneDrive: máy Windows ghi 200 GiB trống, vài phút sau Mac đo 40 GiB thì không phải đĩa vừa mất 160 GiB."""
+    st = {"mau": {**_mau(t=1_000_000.0, dia_gib=200.0), "dia_tong": 476 * GIB}}
+    st["lich_su_dia"] = cd.ghep_lich_su_dia({}, st["mau"])
+    mau = _mau(t=1_000_300.0, dia_gib=40.0)
+    assert cd.phan_loai(mau, cd.mau_truoc(st)) == ("XANH", []) and cd.xet_dia_giam(mau, cd.mau_truoc(st)) is None
+
+
+def test_dong_ho_lui_hoac_moc_hong_khong_lam_sap():
+    mau = _mau(t=1_000_000.0, dia_gib=30.0)
+    for hong in ("x", [], [1, None, {"t": "a", "trong": 5}], [{"t": 2_000_000.0, "trong": 90 * GIB, "tong": 228 * GIB}]):
+        truoc = {"lich_su_dia": hong}
+        assert cd.xet_dia_giam(mau, truoc) is None
+        assert cd.ghep_lich_su_dia(truoc, mau) == [{"t": mau["t"], "trong": mau["dia_trong"], "tong": 228 * GIB}]
+    khong_do = {**mau, "dia_trong": None}
+    assert cd.xet_dia_giam(khong_do, None) is None and cd.ghep_lich_su_dia(None, khong_do) == [] and cd.viec_nen_lam(khong_do, None) == []
 
 
 @pytest.mark.parametrize("dt", [30, 119, 3 * 3600 + 10, -100])
@@ -132,13 +242,63 @@ def test_toc_do_chi_tinh_khi_mau_truoc_trong_cua_so_2_phut_3_gio(dt):
     truoc = _mau(t=1000.0, log_mb=1, tep=1, dia_gib=80.0)
     sau = _mau(t=1000.0 + dt, log_mb=9000, tep=900000, dia_gib=79.0)   # nhảy rất lớn nhưng khoảng cách mẫu không hợp lệ
     muc, ly = cd.phan_loai(sau, truoc)
-    assert not any("TĂNG NÓNG" in x or "cạn sau" in x for x in ly), "không suy tốc độ từ hai mẫu quá gần/quá xa"
+    assert not any("TĂNG NÓNG" in x or "cạn sau" in x or "đĩa giảm" in x for x in ly), "không suy tốc độ từ hai mẫu quá gần/quá xa"
     assert muc == "DO"  # vẫn đỏ vì log tuyệt đối > 8 GiB — ngưỡng tĩnh không phụ thuộc mẫu trước
 
 
 def test_mau_truoc_hong_hoac_thieu_khoa_khong_gay_sap():
     for truoc in ({}, {"t": None}, {"t": 900.0}, {"t": 900.0, "log_byte": None, "dia_trong": None}):
         assert cd.phan_loai(_mau(t=1500.0), truoc)[0] == "XANH"
+
+
+# ---- lời khuyên theo đúng nguyên nhân (27/12/2026) ------------------------------------------------------------------------
+def _khuyen(mau, truoc=None):
+    assert cd.phan_loai(mau, truoc)[0] == "DO", "chỉ 🔴 mới có việc cho bác sĩ"
+    return cd.viec_nen_lam(mau, truoc)
+
+
+def _dang_can(log_mb=57, tep=538, **them):
+    """(mẫu, mẫu trước) sau 30 phút giảm đều 800 MB/phút, còn 22,6 GiB: 🔴 chỉ vì đĩa giảm."""
+    st = {}
+    for phut, gib in _nhip(46.0, 800, 7):
+        truoc, mau = cd.mau_truoc(st), _mau(t=1_000_000.0 + phut * 60, dia_gib=gib, log_mb=log_mb, tep=tep, **them)
+        st = {"mau": mau, "lich_su_dia": cd.ghep_lich_su_dia(truoc, mau)}
+    return mau, truoc
+
+
+def test_dia_het_cho_ma_nhat_ky_nho_thi_khong_day_bac_si_sang_onedrive():
+    """Đúng cảnh 27/12: nhật ký 57 MB/538 tệp, đĩa giảm vì việc khác, mà dòng đỏ vẫn khuyên vào OneDrive."""
+    for mau, truoc in (_dang_can(), (_mau(dia_gib=9.0, log_mb=57, tep=538), None)):
+        viec = _khuyen(mau, truoc)
+        assert len(viec) == 1 and "canh_dung_luong_may.py --bao-cao" in viec[0]
+        assert "Không phải do nhật ký OneDrive (chỉ 57 MB)" in viec[0] and "Sync Issues" not in viec[0]
+
+
+@pytest.mark.parametrize("mau, truoc", [
+    (_mau(log_mb=24000, tep=24796), None),
+    (_mau(t=1600.0, log_mb=12, tep=640), _mau(t=1000.0, log_mb=10, tep=100))])
+def test_nhat_ky_onedrive_phinh_thi_moi_dan_toi_onedrive(mau, truoc):
+    viec = _khuyen(mau, truoc)
+    assert len(viec) == 1 and "Sync Issues" in viec[0] and "KHÔNG bấm Reset" in viec[0]
+
+
+def test_ca_hai_nguyen_nhan_thi_noi_ca_hai_viec():
+    viec = _khuyen(_mau(dia_gib=6.0, log_mb=24000, tep=24796))
+    assert len(viec) == 2 and "Sync Issues" in viec[0] and "canh_dung_luong_may.py" in viec[1]
+    assert "Không phải do nhật ký" not in viec[1], "nhật ký 24 GB mà nói không phải do nó"
+
+
+@pytest.mark.parametrize("them", [{"thu_muc": {LOG_CHINH: _dem(11, 0.2), LOG_FP: KHONG_MO}}, {"thu_muc": {LOG_CHINH: _dem(11, 0.2, do_do=True)}},
+                                  {"thu_muc": {LOG_CHINH: _dem(11, 0.2, loi="PermissionError EACCES")}}, {"co_log": False}])
+def test_chua_doc_het_nhat_ky_thi_khong_duoc_loai_tru_onedrive(them):
+    """Tác vụ nền không mở được FileProviderLogs. Nói «không phải do OneDrive» ở đó là khẳng định điều không đo được."""
+    viec = _khuyen(_mau(dia_gib=9.0, **them))
+    assert "Chưa loại trừ được nhật ký OneDrive" in viec[0] and "Không phải do" not in viec[0]
+
+
+def test_nhat_ky_vai_gib_thi_nhac_ca_onedrive():
+    viec = _khuyen(_mau(dia_gib=9.0, log_mb=3072, tep=3000))
+    assert "Nhật ký OneDrive chiếm 3.0 GiB" in viec[0] and "Sync Issues" in viec[0]
 
 
 # ---- thông báo chống lặp -----------------------------------------------------------------------------------------------
@@ -219,6 +379,18 @@ def test_main_thong_bao_chi_goi_mot_lan_trong_60_phut(monkeypatch, tmp_path):
     assert len(goi) == 1
     _chay_main(monkeypatch, tmp_path, mau, truoc_state={"thong_bao_luc": mau["t"] - 120}, argv=["--thong-bao"])
     assert len(goi) == 1, "lượt sau 2 phút không được thông báo lại"
+
+
+@pytest.mark.parametrize("giay, mong", [(9, True), (45, True), (300, False)])
+def test_may_nang_tai_van_gui_duoc_thong_bao(monkeypatch, giay, mong):
+    """Đo 27/12/2026: osascript mất khoảng 9 giây lúc 11:49 và quá 10 giây lúc 11:43 nên thông báo rơi."""
+    def chay(lenh, timeout, **_):
+        if giay > timeout:
+            raise cd.subprocess.TimeoutExpired(lenh, timeout)
+    monkeypatch.setattr(cd.sys, "platform", "darwin")
+    monkeypatch.setattr(cd.subprocess, "run", chay)
+    assert cd.thong_bao_he_thong("x") is mong
+    assert cd.HAN_THONG_BAO_GIAY * 2 < 300, "hai thông báo liền nhau vẫn phải xong trước lượt nền kế tiếp"
 
 
 # ---- launchd ----------------------------------------------------------------------------------------------------------
@@ -324,11 +496,11 @@ def test_lan_do_truoc_con_thieu_thi_khong_lam_moc():
 
 
 def test_mau_cu_chua_co_truong_moi_van_doc_duoc():
-    """Không biết mẫu cũ đã đếm thư mục nào ⇒ không suy tốc độ log; tốc độ giảm của đĩa thì vẫn tính như trước."""
+    """Không biết mẫu cũ đã đếm thư mục nào ⇒ không suy tốc độ log; chỗ trống của đĩa thì vẫn lấy làm mốc đầu tiên."""
     phien = _mau(t=1300.0, thu_muc={LOG_CHINH: _dem(11, 0.2), LOG_FP: _dem(504, 57)})
     assert cd.phan_loai(phien, _mau_cu(1000.0, 11, 0.2)) == ("XANH", [])
-    muc, ly = cd.phan_loai(phien, _mau_cu(1000.0, 11, 0.2, dia_gib=103.0))
-    assert muc == "VANG" and "đĩa giảm" in ly[0]
+    giam = cd.xet_dia_giam(phien, _mau_cu(1000.0, 11, 0.2, dia_gib=103.0))
+    assert giam["kieu"] == "ngan" and round(giam["gib"], 1) == 3.0
 
 
 def _tu_choi(monkeypatch):
@@ -541,3 +713,78 @@ def test_state_hong_o_truong_moi_khong_lam_sap(may, hong):
     may.state.parent.mkdir(parents=True)
     may.state.write_text(json.dumps(hong), encoding="utf-8", newline="\n")
     assert may.phien(0)[:2] == (0, "")
+
+
+# ---- 27/12/2026 (chiều): đĩa giảm nhất thời, chạy trọn qua main() ----------------------------------------------------------
+def test_mo_phien_luc_dang_chep_vai_gib_thi_hook_im(may):
+    """Tác vụ nền đo lúc 0 và 5 phút, bác sĩ mở phiên ở phút thứ 8 giữa lúc đĩa đang giảm 1.024 MB/phút. Luật cũ ra 🔴 «cạn sau 0,4 giờ»."""
+    may.trong_gib = 28
+    may.nen(0)
+    may.nen(5)
+    may.trong_gib = 25
+    assert may.phien(8)[:2] == (0, "")
+    ma, out, _ = may.chay_tay(8.2)
+    assert ma == 0 and "🟢" in out and "Đĩa vừa giảm 3.0 GiB trong 3 phút" in out and "chưa báo động" in out
+
+
+def test_dia_giam_keo_dai_thi_nen_bao_mot_lan_va_phien_noi_dung_viec(may):
+    for i in range(8):
+        may.trong_gib = 60 - 4 * i
+        may.nen(5 * i, mo_duoc=True)
+    assert [td for td, _ in may.thong_bao] == ["đỏ"] and "đĩa giảm liên tục 30 phút" in may.thong_bao[0][1]
+    may.trong_gib = 30
+    ma, out, st = may.phien(37.5)
+    assert ma == 2 and "đĩa giảm liên tục" in out and "canh_dung_luong_may.py --bao-cao" in out
+    assert "Sync Issues" not in out and "Không phải do nhật ký OneDrive" in out and st["muc"] == "DO"
+
+
+def test_dang_vang_vi_dia_thap_thi_hook_khong_ke_them_chuyen_dia_vua_giam(may):
+    """Hook đầu phiên chỉ nói điều cần làm. «Chưa báo động» là chuyện của người đang tự gõ lệnh để xem."""
+    may.trong_gib = 19
+    may.nen(0, mo_duoc=True)
+    may.trong_gib = 16
+    ma, out, _ = may.phien(5)
+    assert ma == 1 and out.startswith("🟡") and "đĩa trống 16.0 GiB" in out and "vừa giảm" not in out
+    assert "Đĩa vừa giảm 3.0 GiB trong 5 phút" in may.chay_tay(5.2)[1]
+
+
+def test_dang_giam_nhanh_thi_nhip_nen_van_nhuong(may, monkeypatch):
+    """Mức xanh không có nghĩa là được chép thêm: nhịp nền có thể chép dự phòng cả thư viện EndNote vào lúc đĩa đang vơi."""
+    hoi = []
+    monkeypatch.setattr(cd, "nhip_ket_noi", lambda muc, st, t: hoi.append(muc))
+    may.trong_gib = 40
+    may.nen(0, mo_duoc=True)
+    may.trong_gib = 36
+    ma, _, st = may.nen(5, mo_duoc=True)
+    assert (ma, st["muc"]) == (0, "XANH") and hoi[0] in cd.MUC_CHAY_NHIP and hoi[1] not in cd.MUC_CHAY_NHIP
+
+
+def test_thong_bao_cho_lau_khong_de_mau_moi_hon_cua_phien(may, monkeypatch):
+    """Trong lúc tác vụ nền chờ macOS nhận thông báo, một phiên mở ra và đếm trọn cả hai thư mục. Ghi đè bằng mẫu nền là mất mốc đó."""
+    def cham(nd, td="đỏ"):
+        may.thong_bao.append((td, nd))
+        monkeypatch.setattr(cd, "thong_bao_he_thong", lambda *a: True)
+        may.phien(1)
+        return True
+    monkeypatch.setattr(cd, "thong_bao_he_thong", cham)
+    may.trong_gib = 9
+    may.nen(0, mo_duoc=True)
+    st = json.loads(may.state.read_text(encoding="utf-8"))
+    assert st["mau"]["t"] == 1_798_000_060.0 and st["thong_bao_luc"] == 1_798_000_000.0
+    assert may.nen(5)[2]["thong_bao_luc"] == 1_798_000_000.0 and len(may.thong_bao) == 1, "đã báo rồi thì 60 phút sau mới báo lại"
+
+
+def test_khong_co_gi_de_bao_thi_chi_ghi_state_mot_lan(may, monkeypatch):
+    """`state/` nằm trong OneDrive, mỗi lần ghi là một lần tải lên; tác vụ nền chạy 288 lượt mỗi ngày."""
+    dem, that = [], cd.ghi_state
+    monkeypatch.setattr(cd, "ghi_state", lambda d, *a: dem.append(1) or that(d, *a))
+    may.nen(0, mo_duoc=True)
+    assert len(dem) == 1
+
+
+def test_state_truoc_ban_nay_chay_tron_main_va_co_hang_moc(may):
+    may.state.parent.mkdir(parents=True)
+    mau = {**_mau(t=1_798_000_000.0 - 300, dia_gib=104.0), "thu_muc": {}}
+    may.state.write_text(json.dumps({"mau": mau, "muc": "XANH", "ly_do": []}), encoding="utf-8", newline="\n")
+    ma, out, st = may.phien(0)
+    assert (ma, out) == (0, "") and [round(x["trong"] / GIB) for x in st["lich_su_dia"]] == [104, 100]
