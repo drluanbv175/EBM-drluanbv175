@@ -10,7 +10,7 @@ xác nhận). Công cụ này KHÔNG phải đường ký mới và không bớt
 thứ tự, sau khi đã cho người ký xem trọn nội dung. Bốn lần ngồi cho một đề tài:
 
   1. Đề cương và hồ sơ nộp Hội đồng đã đủ (G0–G3 hết việc của agent): công thức biến phái sinh · bảng bộ biến · xác nhận G0, G1, G3 · khoá sổ
-  2. Sau Hội đồng      nhập quyết định của Hội đồng (G2, công cụ riêng hỏi từng ô) · kế hoạch phân tích G4
+  2. Sau Hội đồng      G2 chỉ giao hồ sơ, không ký; có văn bản của Hội đồng thì nhập (công cụ riêng hỏi từng ô) · kế hoạch phân tích G4
   3. Khoá dữ liệu      G5
   4. Trước công bố     đọc bản thảo G7 · (phản biện G8 do người phản biện) · liêm chính G9 · gói phát hành G10
 
@@ -348,7 +348,7 @@ def gom_ky(d: Any, goi: Goi) -> None:
         muc = set(re.findall(r"G\d+-HUMAN-\w+", " ".join(b.chi_tiet)))
         if g == "G2" and b.ma == "G2.ky":
             goi.nhap_g2 = True
-            goi.cho.append(("Hội đồng Đạo đức", "G2: có quyết định chấp thuận thì chạy --ky để nhập"))
+            goi.cho.append(("Hội đồng Đạo đức", "G2: hồ sơ đã đủ để nộp, không cần ký; khi có văn bản chấp thuận thì bấm nút này để nhập số và ngày"))
         elif g == "G8":
             goi.cho.append(("người phản biện", f"G8: {b.viec}"))
         elif g == "G4" and b.loai == "nguoi" and muc <= {f"G4-HUMAN-0{i}" for i in range(1, 9)} and b.ma != "G4.du_kien":

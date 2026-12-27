@@ -214,6 +214,7 @@ def test_g2_g8_khong_bao_gio_ky_thay(tmp_path):
     for g in ("G2", "G8"):
         goi = K.gom(Gia(tmp_path, con=(), cong=(g, f"{g}.ky", [])))
         assert not goi.viec and goi.cho and goi.nhap_g2 is (g == "G2")
+        assert g != "G2" or "hồ sơ đã đủ để nộp, không cần ký" in goi.cho[0][1]
 
 
 def test_doc_ban_thao_g7_ghi_dung_dau(tmp_path):
