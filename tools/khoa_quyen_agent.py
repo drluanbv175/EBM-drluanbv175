@@ -11,6 +11,10 @@ pre-commit» chỉ nằm trong câu chữ. Công cụ này đưa ranh giới đ�
     python3 tools/khoa_quyen_agent.py --ap-dung     # BÁC SĨ tự chạy ở Terminal: bật rào (có sao lưu)
     python3 tools/khoa_quyen_agent.py --go          # BÁC SĨ tự chạy ở Terminal: gỡ rào
 
+RÀO BỊ MẤT THÌ PHẢI CÓ NGƯỜI BÁO (28/12/2026). Rào nằm trong `settings.json`, tệp mà ứng dụng Claude từng ghi đè hai lần
+(17/08 và 21/08/2026). `canh()` đo rào đã bật có còn nguyên không để hòm việc (`tu_de_xuat_viec.py`) báo bác sĩ; chỉ đo, không bật lại.
+`--go` xoá luôn kịch bản đã chép ra, nên máy phân biệt được «bác sĩ đã gỡ» với «bị mất».
+
 Đổi cài đặt máy là thẩm quyền bác sĩ (TQ-09): `--ap-dung` và `--go` từ chối chạy trong phiên agent.
 Nguồn khai: `sync/khoa-quyen-agent/khai.json`; kịch bản hook được chép ra `~/.ebm-khoa-quyen/` để
 đổi nhánh hay OneDrive chưa tải xong không làm rào tắt im lặng.
@@ -25,6 +29,7 @@ import json
 import os
 import shutil
 import sys
+import time
 from pathlib import Path
 
 for _s in (sys.stdout, sys.stderr):
@@ -36,6 +41,11 @@ for _s in (sys.stdout, sys.stderr):
 REPO = Path(__file__).resolve().parents[1]
 KHAI = REPO / "sync/khoa-quyen-agent/khai.json"
 TEN_HOOK = "chan_lenh_vuot_quyen.py"
+TEN_SAO_LUU = "settings.json.truoc-khoa-quyen-"
+LUAT_THIEU = "thiếu luật cấm "
+HOOK_MAT, HOOK_DOI, HOOK_TAT = ("chưa có hook chặn lệnh Bash", "hook chặn lệnh Bash khác bản khai",
+                                "disableAllHooks đang bật nên hook không chạy")
+CHU_THUONG = {HOOK_MAT: "không có chốt chặn lệnh", HOOK_DOI: "chốt chặn lệnh đã bị đổi", HOOK_TAT: "mọi chốt đang bị tắt chung"}
 BIEN_AGENT = ("CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CLAUDE_CODE_REMOTE")
 
 
@@ -49,14 +59,20 @@ def thu_muc_cau_hinh() -> list[Path]:
     App có thể chạy phiên với `CLAUDE_CONFIG_DIR` khác `~/.claude`, còn Terminal của bác sĩ thì
     không mang biến đó. Chỉ ghi một nơi là bật rào ở chỗ không phiên nào đọc.
     """
+    return [d for d in _ung_vien() if (d / "settings.json").is_file()]
+
+
+def _ung_vien() -> list[Path]:
     nha = Path.home()
     ds = [Path(os.environ["CLAUDE_CONFIG_DIR"])] if os.environ.get("CLAUDE_CONFIG_DIR") else []
-    ds += [nha / ".claude", *sorted(nha.glob(".claude-*"))]
-    ra: list[Path] = []
-    for d in ds:
-        if (d / "settings.json").is_file() and d not in ra:
-            ra.append(d)
-    return ra
+    return list(dict.fromkeys([*ds, nha / ".claude", *sorted(nha.glob(".claude-*"))]))
+
+
+def noi_phai_co_rao() -> list[Path]:
+    """Hồ sơ Claude Code có phiên chạy (thư mục `projects`) hoặc đã từng bật rào (còn bản sao lưu), kể cả khi `settings.json` đã mất.
+
+    `~/.claude-*` còn là thư mục của phần mềm khác; đòi rào ở đó là báo động giả."""
+    return [d for d in _ung_vien() if (d / "projects").is_dir() or any(d.glob(TEN_SAO_LUU + "*"))]
 
 
 def dich_hook() -> Path:
@@ -78,24 +94,83 @@ def lech(st: dict) -> list[str]:
     """Những gì cấu hình này còn thiếu so với bản khai."""
     khai = doc_khai()
     co = set((st.get("permissions") or {}).get("deny") or [])
-    ra = [f"thiếu luật cấm {r}" for r in khai["deny"] if r not in co]
+    ra = [LUAT_THIEU + r for r in khai["deny"] if r not in co]
     muc = [m for m in (st.get("hooks") or {}).get(khai["hook"]["su_kien"]) or [] if _la_hook_cua_ta(m)]
     if not muc:
-        ra.append("chưa có hook chặn lệnh Bash")
+        ra.append(HOOK_MAT)
     elif not any(m.get("matcher") == khai["hook"]["matcher"] and any(
             h.get("command") == lenh_hook() for h in m["hooks"]) for m in muc):
-        ra.append("hook chặn lệnh Bash khác bản khai")
+        ra.append(HOOK_DOI)
     if st.get("disableAllHooks"):
-        ra.append("disableAllHooks đang bật nên hook không chạy")
+        ra.append(HOOK_TAT)
     return ra
+
+
+def _doc_cai_dat(f: Path) -> dict:
+    st = json.loads(f.read_text(encoding="utf-8"))
+    if not isinstance(st, dict):
+        raise ValueError("không phải đối tượng JSON")
+    return st
+
+
+def _doc_hai_lan(f: Path) -> dict:
+    """Ứng dụng có thể đang ghi đè tệp đúng lúc đo: gặp JSON dở thì đợi một nhịp rồi đọc lại, hỏng cả hai lần mới là hỏng."""
+    try:
+        return _doc_cai_dat(f)
+    except ValueError:
+        time.sleep(0.3)
+        return _doc_cai_dat(f)
+
+
+def _ke_thieu(ds: list[str], tong: int) -> str:
+    """Điều thiếu của một nơi, viết cho bác sĩ đọc."""
+    luat = sum(x.startswith(LUAT_THIEU) for x in ds)
+    ra = ["không còn luật cấm nào" if luat == tong else f"thiếu {luat}/{tong} luật cấm"] if luat else []
+    return ", ".join(ra + [CHU_THUONG[x] for x in ds if x in CHU_THUONG])
+
+
+def canh() -> dict:
+    """Rào đã bật ở máy này còn nguyên không — hòm việc đọc. CHỈ ĐO, không ghi gì.
+
+    `muc`: «chua_bat» (chưa bật lần nào ở máy này, hoặc bác sĩ đã gỡ) · «du» · «mat» (mất hẳn hay thiếu một phần) · «cu» (đủ, nhưng
+    kịch bản chặn lệnh cũ hơn bản trong repo). `thieu`: {nơi: điều thiếu}. `hong`: nơi có tệp cài đặt không đọc được thành JSON, lệnh
+    bật sẽ từ chối tới khi tệp được khôi phục. Lỗi đĩa hay quyền đọc ⇒ ném OSError: bên gọi phải ghi «không đo được»."""
+    khai, dich = doc_khai(), dich_hook()
+    thieu, hong, con_dau = {}, [], dich.is_file()
+    for d in noi_phai_co_rao():
+        ten = "~/" + d.name if d.parent == Path.home() else str(d)
+        if not (d / "settings.json").is_file():
+            thieu[ten] = "tệp cài đặt không còn"
+            continue
+        try:
+            ds = lech(_doc_hai_lan(d / "settings.json"))
+        except ValueError:
+            thieu[ten] = "tệp cài đặt hỏng"
+            hong.append(ten)
+            continue
+        con_dau = con_dau or HOOK_MAT not in ds or sum(x.startswith(LUAT_THIEU) for x in ds) < len(khai["deny"])
+        if ds:
+            thieu[ten] = _ke_thieu(ds, len(khai["deny"]))
+    if not con_dau:
+        return {"muc": "chua_bat", "thieu": {}, "hong": []}
+    if not dich.is_file():
+        thieu["~/" + dich.parent.name] = "không còn kịch bản chặn lệnh"
+    if thieu:
+        return {"muc": "mat", "thieu": thieu, "hong": hong}
+    cu = dich.read_bytes() != (REPO / khai["hook"]["kich_ban"]).read_bytes()
+    return {"muc": "cu" if cu else "du", "thieu": {}, "hong": []}
 
 
 def trang_thai() -> tuple[int, list[str]]:
     khai, dong, ma = doc_khai(), [], 0
     nguon, dich = REPO / khai["hook"]["kich_ban"], dich_hook()
     ds = thu_muc_cau_hinh()
-    if not ds:
+    vang = [d for d in noi_phai_co_rao() if d not in ds]
+    if not ds and not vang:
         return 1, ["⚪ không thấy thư mục cấu hình Claude Code nào trên máy này"]
+    for d in vang:
+        ma = 1
+        dong.append(f"⚪ {d}: không có settings.json nên không có rào")
     if not dich.is_file():
         ma = 1
         dong.append(f"⚪ chưa chép kịch bản hook ra {dich}")
@@ -149,10 +224,10 @@ def ap_dung(bat: bool) -> int:
         print(f"⛔ Từ chối: đang chạy trong phiên agent ({agent[0]}). Bác sĩ tự chạy lệnh này ở Terminal.")
         return 2
     ds = thu_muc_cau_hinh()
-    if not ds:
+    moi = {d: _sua({}, True) for d in noi_phai_co_rao() if d not in ds} if bat else {}   # tệp cài đặt đã mất: dựng lại
+    if not ds and not moi:
         print("⛔ Không thấy settings.json nào của Claude Code trên máy này.")
         return 2
-    moi = {}
     for d in ds:                                # đọc hết trước: một tệp hỏng thì không ghi tệp nào
         try:
             moi[d] = _sua(json.loads((d / "settings.json").read_text(encoding="utf-8")), bat)
@@ -167,15 +242,20 @@ def ap_dung(bat: bool) -> int:
         gio = _dt.datetime.now().strftime("%Y%m%d-%H%M%S")
         for d, st in moi.items():
             f = d / "settings.json"
-            shutil.copy2(f, d / f"settings.json.truoc-khoa-quyen-{gio}")
+            cu = f"bản cũ: {TEN_SAO_LUU}{gio}" if f.is_file() else "trước đó không có tệp này"
+            if f.is_file():
+                shutil.copy2(f, d / f"{TEN_SAO_LUU}{gio}")
             tam = d / "settings.json.tam-khoa-quyen"
             tam.write_text(json.dumps(st, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
             os.replace(tam, f)
-            print(f"✓ {'đã bật' if bat else 'đã gỡ'} rào ở {f} (bản cũ: settings.json.truoc-khoa-quyen-{gio})")
+            print(f"✓ {'đã bật' if bat else 'đã gỡ'} rào ở {f} ({cu})")
+        if not bat:
+            dich.unlink(missing_ok=True)        # còn kịch bản mà không còn luật thì `canh()` hiểu là rào bị mất
     except OSError as e:
         print(f"⛔ Không ghi được: {e}")
         return 2
-    print("Có hiệu lực từ phiên Claude Code mở sau lúc này.")
+    print("Có hiệu lực ngay, kể cả ở phiên Claude Code đang mở." if bat else
+          "Chốt chặn lệnh hết tác dụng ngay; phiên đang mở có thể còn giữ luật cấm tới khi mở lại.")
     return 0
 
 

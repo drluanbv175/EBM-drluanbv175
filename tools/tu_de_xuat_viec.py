@@ -1215,6 +1215,49 @@ def giac_quan_may_kia(noi: Path | None = None, may_nay: str | None = None) -> li
     return ra
 
 
+def giac_quan_rao_cam(canh=None) -> list[tuple]:
+    """Rào cấm agent mà bác sĩ đã tự bật (QĐ-3) có còn nguyên không (28/12/2026) — hỏi `khoa_quyen_agent.canh()`, CHỈ ĐO.
+
+    Rào nằm trong settings.json, tệp ứng dụng Claude từng ghi đè 17/08 và 21/08/2026: mất rào thì agent chạy tiếp như thường, không công cụ
+    nào báo. Bật lại là đổi cài đặt máy (TQ-09) nên máy chỉ mời, không làm thay. Chưa bật lần nào ở máy này, hoặc bác sĩ đã gỡ ⇒ im.
+    Phiên Cloud không mang rào này ⇒ im. Không đo được ⇒ giác quan chết (⚪), KHÔNG phải «còn nguyên»."""
+    if la_phien_cloud():
+        return []
+    _SO_GIAC_QUAN["chay"] += 1
+    try:
+        if canh is None:
+            sp = _ilu_mea.spec_from_file_location("_kqa_tdxv", Path(__file__).resolve().parent / "khoa_quyen_agent.py")
+            kq = _ilu_mea.module_from_spec(sp)
+            sp.loader.exec_module(kq)
+            canh = kq.canh
+        d = canh()
+        muc, hong = d["muc"], d["hong"]
+        ke = "; ".join(f"{noi} {dieu}" for noi, dieu in d["thieu"].items())
+        if muc not in ("chua_bat", "du", "mat", "cu") or (muc == "mat") != bool(ke):
+            raise ValueError(f"kết quả lạ «{muc}»")
+    except Exception as exc:  # noqa: BLE001 — cảm biến hỏng phải hiện ra, không im như «rào còn nguyên»
+        _ghi_chet(["", "rào cấm agent"], f"{type(exc).__name__}: {str(exc)[:90]}")
+        return []
+    if muc in ("chua_bat", "du"):
+        return []
+    bat = "python3 tools/khoa_quyen_agent.py --ap-dung"
+    goi = {"cau_hoi": "Bác sĩ có bật lại rào cấm agent trên máy này không?",
+           "can_cu": "đo lại bằng: python3 tools/khoa_quyen_agent.py kiem · bác sĩ đã quyết bật ở QĐ-3",
+           "lua_chon": ["Bật lại bằng lệnh ở dòng việc", "Hoãn — hệ nhắc lại tới khi rào đủ", "Không dùng rào nữa: chạy lệnh đó với --go, hệ thôi nhắc"],
+           "khuyen_nghi": "ĐỀ XUẤT: bật lại; chỉ một lệnh ở Terminal, có sao lưu cài đặt cũ",
+           "he_qua": "Chưa bật ⇒ lệnh ký vẫn tự từ chối khi không có người gõ ở Terminal, nhưng agent lỡ đọc tệp khoá hay sửa sổ cái thì không bị "
+                     "chặn và không để lại vết",
+           "lenh_ghi": f"bác sĩ tự chạy ở Terminal: {bat}"}
+    if muc == "cu":
+        return [(2, "👤", f"Rào cấm agent còn chặn nhưng theo kịch bản cũ — khi tiện, chạy lại {bat} ở Terminal để cài đặt theo kịp bản mới", bat,
+                 {"tham_quyen": ["TQ-09"], "goi": {**goi, "he_qua": "Chưa cập nhật ⇒ rào cũ vẫn chặn, chỉ thiếu phần mới của kịch bản"}})]
+    if hong:                                    # lệnh bật từ chối chạy khi có tệp cài đặt hỏng: đừng mời một lệnh sẽ hỏng
+        return [(1, "👤", f"Tệp cài đặt của Claude bị hỏng ({', '.join(hong)}) nên rào cấm agent mất tác dụng — bảo Claude khôi phục tệp từ bản sao trước, "
+                          f"rồi chạy {bat} ở Terminal. Đo được: {ke}", "python3 tools/khoa_quyen_agent.py",
+                 {"tham_quyen": ["TQ-09"], "goi": {**goi, "khuyen_nghi": "ĐỀ XUẤT: khôi phục tệp cài đặt trước, rồi bật lại rào"}})]
+    return [(1, "👤", f"Rào cấm agent trong cài đặt Claude không còn đủ — chạy lại {bat} ở Terminal. Đo được: {ke}", bat, {"tham_quyen": ["TQ-09"], "goi": goi})]
+
+
 def giac_quan_skill_theo_chuan(repo: Path = REPO) -> list[tuple[int, str, str, str]]:
     """Skill còn CÂU CHỮ trích phiên bản chuẩn đã bị thay (26/12/2026). Đo: 4 skill dạy CONSORT 2010, ICH E6(R2) hoặc TRIPOD 2015 mà
     không giác quan nào nhắc. Khối tự sinh do `tu_sua_chua` mở PR; câu chữ phải đọc rồi sửa cả đoạn ⇒ việc 🤖 của phiên. Không đọc
@@ -5016,6 +5059,8 @@ def main() -> int:
     de_xuat += giac_quan_skill_theo_chuan()
     de_xuat += giac_quan_chuan_moi()
     de_xuat += giac_quan_may_kia()
+    # ⑦l3 RÀO CẤM AGENT (28/12/2026): bác sĩ đã bật mà cài đặt bị ghi đè thì phải có dòng báo — xem docstring.
+    de_xuat += giac_quan_rao_cam()
 
     # ⑦m THƯ VIỆN ENDNOTE (19/10/2026): bản sao xung đột OneDrive · tệp chỉ còn trên mây · nhóm chờ thùng rác — xem docstring.
     # ⑦m2 KHOÁ CHỐT NGUYÊN TẮC (01/12/2026): bộ đã duyệt bị sửa ⇒ 🔴; bộ dự thảo ⇒ một dòng TQ-11 — xem docstring.
