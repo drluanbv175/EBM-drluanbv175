@@ -1,0 +1,196 @@
+#!/usr/bin/env python3
+"""Thử nút «Xác thực thông qua» bằng CÔNG CỤ THẬT của repo y khoa: một đề tài giả lập chạy G0–G10, mọi chữ ký của chủ nhiệm đi qua nút.
+
+Phép thử nhanh (test_ky_mot_lan_20261227.py) dùng bộ đo giả nên che lỗi: lượt chạy thật đầu tiên lộ lỗi ở G4–G10 mà hơn 60 phép thử không
+thấy (audit/nhat-ky/2026-12-27-nut-xac-thuc-chua-tung-chay-cong-cu-that.md). CI kho gốc không có repo y khoa nên không chạy được tệp này.
+Chạy tay mỗi khi sửa nút hoặc sửa bước ký của repo y khoa, khoảng 20 phút, không mạng, không API, khoá giả, hồ sơ giả ở thư mục tạm:
+
+    python3 tools/thu_nut_tron_vong.py [--yk <repo y khoa>] [--kich-ban rct_nhi_phan] [--giu]    # --giu: giữ màn hình từng lần bấm để đọc lại
+
+Đề tài giả không bao giờ đạt chuẩn khoá của đề tài thật (không có hồ sơ của đơn vị, thư mục tạm không phải kho git). Vì vậy hai phép đo
+chuẩn khoá chỉ ghi lý do rồi cho đi tiếp, bước khoá sổ chỉ ghi nhận là đã gọi; ba đoạn này đo trên bản sao hồ sơ đề tài thật.
+"""
+from __future__ import annotations
+
+import argparse
+import contextlib
+import copy
+import io
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from datetime import datetime
+from pathlib import Path
+from typing import Any, Dict, List
+
+GOC = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(GOC / "tools"))
+import ky_mot_lan as K  # noqa: E402
+
+KY = ("G4", "G5", "G7", "G9", "G10")  # cổng mà chủ nhiệm xác thực; G2 chờ Hội đồng, G8 chờ người phản biện
+CO_NGUOI = {"G4": ("epv_vif_reviewed", "missing_data_mechanism_confirmed", "subgroup_multiplicity_predefined_confirmed",
+                   "subgroup_multiplicity_predefined_at", "reviewed_by_role", "reviewed_at", "dau_van_tay_chot"),
+            "G7": ("manuscript_reviewed_confirmed", "dau_van_tay_chot", "reviewed_by_role", "reviewed_at")}
+CHU_MAY = re.compile(r"approve_gate|--artifact|HUMAN-\d|<MÃ|\.bak-|\bNone\b")
+
+
+def phieu(td: Any, goi: K.Goi, study: str) -> Dict[str, Any]:
+    """Phiếu bảy bước mà điều phối tổng ghi trước khi trình; nội dung giả, khuôn thật."""
+    cham = {k: {"muc": "dat", "vi_sao": "đã xét theo số đo ở bước hai"} for k in td.TIEU_CHI}
+    lam, hoan = copy.deepcopy(cham), copy.deepcopy(cham)
+    lam["chi_phi"]["muc"] = hoan["muc_tieu"]["muc"] = "mot_phan"
+    luc = datetime.now().astimezone().isoformat(timespec="minutes")
+    return {"schema": td.SCHEMA, "muc": "day_du", "nguoi_soan": "dieu-phoi-nghien-cuu",
+            "doi_tuong": {"loai": "goi_xac_thuc", "ma": study, "dau": goi.cho_tham_dinh["dau"]},
+            "van_de": {"cau_hoi": "Gói này đã đủ để trình chủ nhiệm chưa?", "cho_ai": "chủ nhiệm đề tài", "dat_khi": ["không còn việc của agent"]},
+            "du_lieu": [{"noi_dung": "Bảng trách nhiệm ra mã 0", "pham_vi": "các cổng của gói", "luc": luc,
+                         "can_cu": [{"loai": "lenh", "gia_tri": "hoi_dong_cong.py trach-nhiem", "ket_qua": "mã 0"}]}],
+            "bang_chung": [{"noi_dung": "phép chấm sống của cổng", "muc": "phep_do", "vi_sao": "chạy lại ra cùng kết quả"}],
+            "phan_bien": [{"sai_neu": "hồ sơ đổi sau lần chấm", "da_tim": "so mã băm", "ket_qua": "không thấy đổi"}],
+            "phuong_an": [{"ten": "Trình ngay", "kieu": "lam", "cham": lam}, {"ten": "Hoãn một tuần", "kieu": "hoan", "cham": hoan}],
+            "rui_ro": [{"rui_ro": "chủ nhiệm xác thực bản còn sót lỗi", "ai_chiu": "chủ nhiệm", "dao_nguoc": True, "giam_thieu": "mở lại bằng CAPA"}],
+            "nhat_quan": {"da_doi_chieu": ["các cổng trước"], "mau_thuan": [], "khong_manh_hon_can_cu": "chỉ kết luận phần của agent"},
+            "ket_luan": "Phần việc của agent đã xong.", "khuyen_nghi": {"phuong_an": "Trình ngay", "ly_do": "đủ điều kiện, đúng mục tiêu hơn"},
+            "chac_chan": "cao", "chua_lam_duoc": [],
+            "kiem_doc_lap": {"agent": "tham-dinh-dau-ra", "da_kiem": ["đọc lại hồ sơ"], "ket": "dong_y", "y_kien": []}}
+
+
+def bam(yk: Path, study: str) -> int:
+    """Một lần bấm nút như chủ nhiệm: điều phối tổng ghi phiếu, chủ nhiệm đọc rồi gõ đồng ý."""
+    khoa = os.environ.get("EBM_GATE_KEY_PATH", "")
+    if not os.environ.get("PYTEST_CURRENT_TEST") or not khoa or "ebm-secrets" in khoa or not study.startswith("ZZCANARY") or (yk / ".git").exists():
+        print("Chỉ chạy trên đề tài giả lập ở thư mục tạm, với khoá giả của pytest.", file=sys.stderr)
+        return 3
+    d = K.BoDo(yk, study, K.ma_nguoi_ky(yk / "exports" / study) or "PI-01")
+    do_that, ly, da_khoa, hoi, thay = d.chua_khoa_duoc, [], [], [], []
+    d.chua_khoa_duoc = lambda goi: ly.extend(do_that(goi)) or []
+    d.chan_khoa = lambda: ""
+    khoa_that = K._khoa_so
+
+    def khoa_so(d_: Any, san: Any = None) -> K.Viec:
+        v = khoa_that(d_, san)
+        v.lam = lambda: da_khoa.append(v.ten) or 0
+        return v
+    K._khoa_so = khoa_so
+    can = d.can_khoa
+    d.can_khoa = lambda: [] if da_khoa else can()
+
+    in_that = K.in_goi
+
+    def xem(*a: Any, **k: Any) -> None:
+        with contextlib.redirect_stdout(io.StringIO()) as chu:
+            in_that(*a, **k)
+        thay.append(chu.getvalue())
+        print(thay[-1], end="")
+    K.in_goi = xem
+
+    goi = K.gom(d)
+    if goi.cho_tham_dinh:
+        _, loi = d.TD.ghi(phieu(d.TD, goi, study), study)
+        if loi:
+            print("Phiếu thẩm định không ghi được:", loi)
+
+    def nhap(cau: str) -> str:
+        if K.DONG_Y not in cau:
+            return ""
+        hoi.append(cau.strip())
+        return K.DONG_Y
+    ma = K.ky(d, nhap)
+    print("KQ_JSON " + json.dumps({"ma": ma, "hoi": hoi, "khoa": len(da_khoa), "chu_may": CHU_MAY.findall("\n".join(thay)), "thay": thay,
+                                   "chua_khoa_duoc": len(ly)}, ensure_ascii=False))
+    return 0
+
+
+def lop_nut(tv: Any, tam: Path) -> Any:
+    class Nut(tv.TronVong):
+        """Đề tài giả lập như thường, nhưng chủ nhiệm không gõ lệnh ký nào: mọi lời đồng ý đi qua nút."""
+        ghi: List[Dict[str, Any]] = []
+
+        def nut(self, g: str) -> None:
+            truoc = self.cham(g)
+            r = subprocess.run([sys.executable, "-B", str(Path(__file__).resolve()), "--bam", str(self.repo), self.study], cwd=self.repo,
+                               env=self.env, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=1800)
+            (tam / f"man_hinh_{g}.txt").write_text(r.stdout + "\n--- lỗi\n" + r.stderr[-6000:], encoding="utf-8")
+            kq = next((json.loads(x[8:]) for x in r.stdout.splitlines() if x.startswith("KQ_JSON ")), {"ma": r.returncode, "loi": r.stderr[-500:]})
+            self.ghi.append({"cong": g, "truoc": truoc, "sau": self.cham(g), **kq})
+            print(f"\n{g}: {truoc} → {self.ghi[-1]['sau']}; gõ đồng ý {len(kq.get('hoi') or [])} lần; mã {kq.get('ma')}", flush=True)
+
+        def _bo_co(self, g: str) -> None:
+            """Người ký chưa đồng ý lời nào: nút phải tự trình rồi mới ghi."""
+            m = self._meta()
+            for k in CO_NGUOI[g]:
+                m["gate_params"].setdefault(g, {}).pop(k, None)
+            self._ghi_meta(m)
+
+        def _ky(self, g: str, artifact: str, vai: str, ref: str, *them: str) -> Dict[str, Any]:
+            if g in ("G4", "G5", "G9", "G10"):
+                if vai != "PI":
+                    return {"ma": None}  # chữ ký thống kê viên, quản lý dữ liệu: hệ không đòi
+                if g == "G4":
+                    self._bo_co(g)
+                self.nut(g)
+                if not self.ghi[-1]["sau"].startswith("PASS"):
+                    self.dung = f"{g}: nút không ký được"
+                    return {"ma": 1}
+                import gia_lap_van_ban_tac_tu as VB
+                VB.noi_so_trang_thai(self.out, self.study, g, self.hom_nay.isoformat(), f"{artifact}, chủ nhiệm xác thực qua nút")
+                return {"ma": 0}
+            self.nut(g)  # G2, G8: nút phải nói đang chờ ai, rồi người có thẩm quyền ký bằng đường của họ
+            return super()._ky(g, artifact, vai, ref, *them)
+
+        def g7(self) -> None:
+            super().g7()
+            self._bo_co("G7")
+            self.nut("G7")
+    return Nut
+
+
+def test_nut_tron_vong(monkeypatch: Any) -> None:
+    tam, yk = Path(os.environ["THU_NUT_TAM"]), Path(os.environ["THU_NUT_YK"])
+    sys.path.insert(0, str(yk / "tools"))
+    import gia_lap_tron_vong as TV
+    from tests import canh_bi_mat_that as CBM
+    CBM.tao_khoa_gia(tam / "khoa-gia")
+    monkeypatch.setenv("EBM_GATE_KEY_PATH", str(tam / "khoa-gia" / CBM.TEN_KHOA_GIA))
+    tv = lop_nut(TV, tam)(os.environ["THU_NUT_KICH_BAN"], TV.dung_ban_sao_tron_vong(yk, tam))
+    bc = tv.chay_tron_vong()
+    (tam / "ket_qua.json").write_text(json.dumps({"bam": tv.ghi, "dung": bc["dung"]}, ensure_ascii=False, indent=1), encoding="utf-8")
+    assert not bc["dung"], bc["dung"]
+    assert [x["cong"] for x in tv.ghi] == ["G2", "G4", "G5", "G7", "G8", "G9", "G10"]
+    for x in tv.ghi:
+        assert not x.get("chu_may"), (x["cong"], x["chu_may"])
+        if x["cong"] in KY:
+            assert x["sau"].startswith("PASS") and len(x["hoi"]) == 1 and x["khoa"] == 1, x
+        else:
+            assert x["ma"] == 1 and not x["hoi"] and any(x["cong"] in t for t in x["thay"]), x
+
+
+def main(argv: Any = None) -> int:
+    ap = argparse.ArgumentParser(description="Thử nút «Xác thực thông qua» trên một đề tài giả lập, bằng công cụ thật.")
+    ap.add_argument("--yk", type=Path, help="repo y khoa; mặc định là repo cạnh kho này")
+    ap.add_argument("--kich-ban", default="cat_ngang_mo_ta", help="mã kịch bản của bộ giả lập trọn vòng (repo y khoa)")
+    ap.add_argument("--giu", action="store_true", help="giữ thư mục tạm để đọc lại màn hình từng lần bấm")
+    ap.add_argument("--bam", nargs=2, metavar=("REPO", "DE_TAI"), help=argparse.SUPPRESS)
+    a = ap.parse_args(argv)
+    if a.bam:
+        return bam(Path(a.bam[0]), a.bam[1])
+    yk = (a.yk or K.tim_yk()).expanduser().resolve()
+    tam, mau = Path(tempfile.mkdtemp(prefix="thu-nut-")), yk / "tests" / "fixtures"
+    env = {**os.environ, "PYTHONUTF8": "1", "THU_NUT_TAM": str(tam), "THU_NUT_YK": str(yk), "THU_NUT_KICH_BAN": a.kich_ban,
+           "EBM_SPSS_PYTHON": str(tam / "khong-co-spss"),
+           "GIA_LAP_A12_CHI_KHO": "1", "GIA_LAP_NEN_G0_DIR": str(mau / "gia_lap_nen_g0"), "GIA_LAP_A12_KHO": str(mau / "gia_lap_a12" / "a12_theo_pmid.json")}
+    ma = subprocess.run([sys.executable, "-B", "-m", "pytest", "-q", "-s", "-p", "no:cacheprovider", "--noconftest", "-p", "tests.conftest",
+                         f"--rootdir={yk}", str(Path(__file__).resolve())], cwd=yk, env=env).returncode  # chỉ dùng lưới canh của repo y khoa
+    if ma or a.giu:
+        print(f"{'Hỏng. ' if ma else ''}Màn hình từng lần bấm và hồ sơ giả còn ở {tam}")
+    else:
+        shutil.rmtree(tam, ignore_errors=True)
+    return ma
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
