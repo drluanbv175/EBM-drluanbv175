@@ -187,6 +187,34 @@
     "lồi mắt Basedow",
     "cholesteatoma"
    ]
+  },
+  "HinhAnh_BoSung7_DauCoNaoNgucMach_NgoaiTru": {
+   "ten": "Chẩn đoán hình ảnh — đầu cổ, não, ngực, mạch máu (bổ sung bảy)",
+   "khi": "Chấn thương cổ hoặc mặt, sưng đau quanh mắt, nuốt đau kèm khối cổ, sưng cổ kèm sốt, đau đầu sét đánh lặp lại, co giật kèm huyết áp cao, khó thở ở người suy giảm miễn dịch, tay lạnh khi giơ cao",
+   "ten_khac": [
+    "chấn thương cột sống cổ",
+    "áp xe cổ sâu",
+    "viêm mô tế bào hốc mắt",
+    "PRES",
+    "RCVS",
+    "Pneumocystis",
+    "hội chứng lối thoát ngực",
+    "May-Thurner"
+   ]
+  },
+  "HinhAnh_BoSung8_BungChauCoXuongVu_NgoaiTru": {
+   "ten": "Chẩn đoán hình ảnh — bụng chậu, cơ xương khớp, vú (bổ sung tám)",
+   "khi": "Đau lưng kèm sốt hoặc CRP cao, báng mới xuất hiện, tiểu máu không đau, đau xương lan toả, vô sinh, ra máu kéo dài sau sẩy, đau chậu khi đứng lâu, rách cơ khi chạy, túi độn vú đổi dạng",
+   "ten_khac": [
+    "viêm đĩa đệm đốt sống",
+    "Budd-Chiari",
+    "sán chó",
+    "ung thư niệu quản",
+    "nhuyễn xương",
+    "ứ dịch vòi trứng",
+    "sót nhau",
+    "túi độn vú"
+   ]
   }
  },
  "noi": {
@@ -201,7 +229,8 @@
    "HinhAnh_TimMach_NgoaiTru#ITEM-14",
    "HinhAnh_CoXuongKhop_NgoaiTru#ITEM-16",
    "HinhAnh_BoSung2_Nguc_TimMach_TieuHoa_NgoaiTru#ITEM-07",
-   "HinhAnh_BoSung6_BenhItGap_NgoaiTru#ITEM-09"
+   "HinhAnh_BoSung6_BenhItGap_NgoaiTru#ITEM-09",
+   "HinhAnh_BoSung7_DauCoNaoNgucMach_NgoaiTru#ITEM-15"
   ],
   "BenhMachMauNao_HopNhat": [
    "HinhAnh_ThanKinh_NgoaiTru#ITEM-01",
@@ -216,7 +245,9 @@
    "HinhAnh_BoSung3_ChanThuong_Lao_UngThu_NgoaiTru#ITEM-06",
    "HinhAnh_BoSung_ThanKinh_DauCo_CoXuong_NgoaiTru#ITEM-01",
    "HinhAnh_BoSung_ThanKinh_DauCo_CoXuong_NgoaiTru#ITEM-02",
-   "HinhAnh_BoSung6_BenhItGap_NgoaiTru#ITEM-13"
+   "HinhAnh_BoSung6_BenhItGap_NgoaiTru#ITEM-13",
+   "HinhAnh_BoSung7_DauCoNaoNgucMach_NgoaiTru#ITEM-10",
+   "HinhAnh_BoSung7_DauCoNaoNgucMach_NgoaiTru#ITEM-14"
   ],
   "BenhMachVanh_TongHop": [
    "HinhAnh_TimMach_NgoaiTru#ITEM-11",
@@ -291,7 +322,8 @@
    "HinhAnh_HoHap_NgoaiTru#ITEM-16",
    "HinhAnh_HoHap_NgoaiTru#ITEM-06",
    "HinhAnh_BoSung5_BenhConThieu_NgoaiTru#ITEM-06",
-   "HinhAnh_BoSung2_Nguc_TimMach_TieuHoa_NgoaiTru#ITEM-01"
+   "HinhAnh_BoSung2_Nguc_TimMach_TieuHoa_NgoaiTru#ITEM-01",
+   "HinhAnh_BoSung7_DauCoNaoNgucMach_NgoaiTru#ITEM-12"
   ],
   "CKM_TimThanChuyenHoa": [
    "HinhAnh_TimMach_NgoaiTru#ITEM-01",
@@ -352,11 +384,15 @@
    "HinhAnh_DauCo_TuyenGiap_Mat_NgoaiTru#ITEM-08",
    "HinhAnh_ThanKinh_NgoaiTru#ITEM-09",
    "HinhAnh_DauCo_TuyenGiap_Mat_NgoaiTru#ITEM-09",
-   "HinhAnh_BoSung_ThanKinh_DauCo_CoXuong_NgoaiTru#ITEM-07"
+   "HinhAnh_BoSung_ThanKinh_DauCo_CoXuong_NgoaiTru#ITEM-07",
+   "HinhAnh_BoSung7_DauCoNaoNgucMach_NgoaiTru#ITEM-03",
+   "HinhAnh_BoSung7_DauCoNaoNgucMach_NgoaiTru#ITEM-02"
   ],
   "ChanThuongDauNhe_NgoaiTru": [
    "HinhAnh_ThanKinh_NgoaiTru#ITEM-08",
-   "HinhAnh_BoSung_ThanKinh_DauCo_CoXuong_NgoaiTru#ITEM-02"
+   "HinhAnh_BoSung_ThanKinh_DauCo_CoXuong_NgoaiTru#ITEM-02",
+   "HinhAnh_BoSung7_DauCoNaoNgucMach_NgoaiTru#ITEM-01",
+   "HinhAnh_BoSung7_DauCoNaoNgucMach_NgoaiTru#ITEM-02"
   ],
   "ChongMat_BPPV_NgoaiTru": [
    "HinhAnh_ThanKinh_NgoaiTru#ITEM-07",
@@ -379,7 +415,9 @@
    "HinhAnh_BoSung_TietNieu_PhuKhoa_Vu_NgoaiTru#ITEM-01",
    "HinhAnh_BoSung_TietNieu_PhuKhoa_Vu_NgoaiTru#ITEM-03",
    "HinhAnh_BoSung2_CoXuong_TietNieu_PhuSan_NgoaiTru#ITEM-10",
-   "HinhAnh_BoSung5_BenhConThieu_NgoaiTru#ITEM-15"
+   "HinhAnh_BoSung5_BenhConThieu_NgoaiTru#ITEM-15",
+   "HinhAnh_BoSung8_BungChauCoXuongVu_NgoaiTru#ITEM-07",
+   "HinhAnh_BoSung8_BungChauCoXuongVu_NgoaiTru#ITEM-08"
   ],
   "DaiThaoDuong_ChanDoanDieuTriBienChung": [
    "HinhAnh_CoXuongKhop_NgoaiTru#ITEM-16",
@@ -401,7 +439,9 @@
    "HinhAnh_BoSung2_ThanKinh_TaiMuiHong_Giap_NgoaiTru#ITEM-03",
    "HinhAnh_BoSung3_ChanThuong_Lao_UngThu_NgoaiTru#ITEM-07",
    "HinhAnh_BoSung4_ChanThuong_TieuHoa_TietNieu_HuyetHoc_NgoaiTru#ITEM-09",
-   "HinhAnh_BoSung6_BenhItGap_NgoaiTru#ITEM-20"
+   "HinhAnh_BoSung6_BenhItGap_NgoaiTru#ITEM-20",
+   "HinhAnh_BoSung7_DauCoNaoNgucMach_NgoaiTru#ITEM-10",
+   "HinhAnh_BoSung7_DauCoNaoNgucMach_NgoaiTru#ITEM-09"
   ],
   "DauDauMan_TramCamLoAu_NgoaiTru": [
    "HinhAnh_ThanKinh_NgoaiTru#ITEM-14",
@@ -420,7 +460,9 @@
    "HinhAnh_BoSung_ThanKinh_DauCo_CoXuong_NgoaiTru#ITEM-03",
    "HinhAnh_BoSung2_ThanKinh_TaiMuiHong_Giap_NgoaiTru#ITEM-03",
    "HinhAnh_BoSung3_ChanThuong_Lao_UngThu_NgoaiTru#ITEM-07",
-   "HinhAnh_BoSung4_ChanThuong_TieuHoa_TietNieu_HuyetHoc_NgoaiTru#ITEM-09"
+   "HinhAnh_BoSung4_ChanThuong_TieuHoa_TietNieu_HuyetHoc_NgoaiTru#ITEM-09",
+   "HinhAnh_BoSung7_DauCoNaoNgucMach_NgoaiTru#ITEM-10",
+   "HinhAnh_BoSung7_DauCoNaoNgucMach_NgoaiTru#ITEM-09"
   ],
   "DauLung_ThanKinhToa_NgoaiTru": [
    "HinhAnh_CoXuongKhop_NgoaiTru#ITEM-01",
@@ -432,14 +474,17 @@
    "HinhAnh_BoSung_ThanKinh_DauCo_CoXuong_NgoaiTru#ITEM-16",
    "HinhAnh_BoSung3_ChanThuong_Lao_UngThu_NgoaiTru#ITEM-05",
    "HinhAnh_BoSung5_BenhConThieu_NgoaiTru#ITEM-11",
-   "HinhAnh_BoSung6_BenhItGap_NgoaiTru#ITEM-15"
+   "HinhAnh_BoSung6_BenhItGap_NgoaiTru#ITEM-15",
+   "HinhAnh_BoSung8_BungChauCoXuongVu_NgoaiTru#ITEM-19",
+   "HinhAnh_BoSung8_BungChauCoXuongVu_NgoaiTru#ITEM-04"
   ],
   "DauManTinh_TiepCanToanDien": [
    "HinhAnh_CoXuongKhop_NgoaiTru#ITEM-01",
    "HinhAnh_CoXuongKhop_NgoaiTru#ITEM-04",
    "HinhAnh_CoXuongKhop_NgoaiTru#ITEM-12",
    "HinhAnh_BoSung5_BenhConThieu_NgoaiTru#ITEM-13",
-   "HinhAnh_BoSung_ThanKinh_DauCo_CoXuong_NgoaiTru#ITEM-13"
+   "HinhAnh_BoSung_ThanKinh_DauCo_CoXuong_NgoaiTru#ITEM-13",
+   "HinhAnh_BoSung8_BungChauCoXuongVu_NgoaiTru#ITEM-11"
   ],
   "DauThanKinh_TiepCanDieuTri": [
    "HinhAnh_ThanKinh_NgoaiTru#ITEM-16",
@@ -467,7 +512,10 @@
    "HinhAnh_BoSung4_ChanThuong_TieuHoa_TietNieu_HuyetHoc_NgoaiTru#ITEM-02",
    "HinhAnh_BoSung5_BenhConThieu_NgoaiTru#ITEM-08",
    "HinhAnh_BoSung5_BenhConThieu_NgoaiTru#ITEM-09",
-   "HinhAnh_BoSung5_BenhConThieu_NgoaiTru#ITEM-12"
+   "HinhAnh_BoSung5_BenhConThieu_NgoaiTru#ITEM-12",
+   "HinhAnh_BoSung7_DauCoNaoNgucMach_NgoaiTru#ITEM-15",
+   "HinhAnh_BoSung8_BungChauCoXuongVu_NgoaiTru#ITEM-15",
+   "HinhAnh_BoSung8_BungChauCoXuongVu_NgoaiTru#ITEM-14"
   ],
   "DoChucNangHoHap_NgoaiTru": [
    "HinhAnh_HoHap_NgoaiTru#ITEM-12",
@@ -483,14 +531,17 @@
    "HinhAnh_BoSung2_ThanKinh_TaiMuiHong_Giap_NgoaiTru#ITEM-01",
    "HinhAnh_BoSung2_ThanKinh_TaiMuiHong_Giap_NgoaiTru#ITEM-02",
    "HinhAnh_BoSung3_ChanThuong_Lao_UngThu_NgoaiTru#ITEM-06",
-   "HinhAnh_BoSung6_BenhItGap_NgoaiTru#ITEM-16"
+   "HinhAnh_BoSung6_BenhItGap_NgoaiTru#ITEM-16",
+   "HinhAnh_BoSung7_DauCoNaoNgucMach_NgoaiTru#ITEM-09",
+   "HinhAnh_BoSung7_DauCoNaoNgucMach_NgoaiTru#ITEM-11"
   ],
   "DuPhongTimMachTienPhat_PhinhDongMachChuBung_NgoaiTru": [
    "HinhAnh_TimMach_NgoaiTru#ITEM-14",
    "HinhAnh_TimMach_NgoaiTru#ITEM-12",
    "HinhAnh_HePhanLoai_NgoaiTru#ITEM-07",
    "HinhAnh_BoSung_Nguc_MachMau_Bung_NgoaiTru#ITEM-05",
-   "HinhAnh_BoSung6_BenhItGap_NgoaiTru#ITEM-09"
+   "HinhAnh_BoSung6_BenhItGap_NgoaiTru#ITEM-09",
+   "HinhAnh_BoSung7_DauCoNaoNgucMach_NgoaiTru#ITEM-17"
   ],
   "GanMatTuy_TienBo": [
    "HinhAnh_GanMatTuy_Ruot_NgoaiTru#ITEM-01",
@@ -506,7 +557,9 @@
    "HinhAnh_BoSung_Nguc_MachMau_Bung_NgoaiTru#ITEM-12",
    "HinhAnh_BoSung2_Nguc_TimMach_TieuHoa_NgoaiTru#ITEM-13",
    "HinhAnh_BoSung5_BenhConThieu_NgoaiTru#ITEM-02",
-   "HinhAnh_BoSung5_BenhConThieu_NgoaiTru#ITEM-03"
+   "HinhAnh_BoSung5_BenhConThieu_NgoaiTru#ITEM-03",
+   "HinhAnh_BoSung8_BungChauCoXuongVu_NgoaiTru#ITEM-01",
+   "HinhAnh_BoSung8_BungChauCoXuongVu_NgoaiTru#ITEM-02"
   ],
   "GiamTieuCau_HachTo_SutCan_NgoaiTru": [
    "HinhAnh_HePhanLoai_NgoaiTru#ITEM-12",
@@ -518,12 +571,14 @@
    "HinhAnh_BoSung4_ChanThuong_TieuHoa_TietNieu_HuyetHoc_NgoaiTru#ITEM-14",
    "HinhAnh_BoSung3_ChanThuong_Lao_UngThu_NgoaiTru#ITEM-10",
    "HinhAnh_BoSung_ThanKinh_DauCo_CoXuong_NgoaiTru#ITEM-17",
-   "HinhAnh_BoSung_ThanKinh_DauCo_CoXuong_NgoaiTru#ITEM-12"
+   "HinhAnh_BoSung_ThanKinh_DauCo_CoXuong_NgoaiTru#ITEM-12",
+   "HinhAnh_BoSung7_DauCoNaoNgucMach_NgoaiTru#ITEM-04"
   ],
   "GianPheQuan_NgoaiTru": [
    "HinhAnh_HoHap_NgoaiTru#ITEM-11",
    "HinhAnh_HoHap_NgoaiTru#ITEM-18",
-   "HinhAnh_HoHap_NgoaiTru#ITEM-06"
+   "HinhAnh_HoHap_NgoaiTru#ITEM-06",
+   "HinhAnh_BoSung7_DauCoNaoNgucMach_NgoaiTru#ITEM-13"
   ],
   "Gout_NgoaiTru": [
    "HinhAnh_CoXuongKhop_NgoaiTru#ITEM-05",
@@ -533,7 +588,8 @@
   "HenPheQuan_NguoiLon": [
    "HinhAnh_HoHap_NgoaiTru#ITEM-15",
    "HinhAnh_HoHap_NgoaiTru#ITEM-12",
-   "HinhAnh_HoHap_NgoaiTru#ITEM-11"
+   "HinhAnh_HoHap_NgoaiTru#ITEM-11",
+   "HinhAnh_BoSung7_DauCoNaoNgucMach_NgoaiTru#ITEM-13"
   ],
   "HoHap": [
    "HinhAnh_HoHap_NgoaiTru#ITEM-01",
@@ -549,7 +605,10 @@
    "HinhAnh_BoSung5_BenhConThieu_NgoaiTru#ITEM-06",
    "HinhAnh_BoSung6_BenhItGap_NgoaiTru#ITEM-02",
    "HinhAnh_BoSung6_BenhItGap_NgoaiTru#ITEM-03",
-   "HinhAnh_BoSung6_BenhItGap_NgoaiTru#ITEM-04"
+   "HinhAnh_BoSung6_BenhItGap_NgoaiTru#ITEM-04",
+   "HinhAnh_BoSung7_DauCoNaoNgucMach_NgoaiTru#ITEM-13",
+   "HinhAnh_BoSung7_DauCoNaoNgucMach_NgoaiTru#ITEM-12",
+   "HinhAnh_BoSung7_DauCoNaoNgucMach_NgoaiTru#ITEM-14"
   ],
   "HoMan_NguoiLon": [
    "HinhAnh_HoHap_NgoaiTru#ITEM-11",
@@ -567,7 +626,9 @@
    "HinhAnh_HePhanLoai_NgoaiTru#ITEM-15",
    "HinhAnh_BoSung_Nguc_MachMau_Bung_NgoaiTru#ITEM-08",
    "HinhAnh_BoSung_ThanKinh_DauCo_CoXuong_NgoaiTru#ITEM-14",
-   "HinhAnh_BoSung2_Nguc_TimMach_TieuHoa_NgoaiTru#ITEM-03"
+   "HinhAnh_BoSung2_Nguc_TimMach_TieuHoa_NgoaiTru#ITEM-03",
+   "HinhAnh_BoSung7_DauCoNaoNgucMach_NgoaiTru#ITEM-16",
+   "HinhAnh_BoSung8_BungChauCoXuongVu_NgoaiTru#ITEM-14"
   ],
   "Lao_LaoTiemAn_NgoaiTru": [
    "HinhAnh_HoHap_NgoaiTru#ITEM-06",
@@ -589,7 +650,8 @@
    "HinhAnh_BoSung3_ChanThuong_Lao_UngThu_NgoaiTru#ITEM-01",
    "HinhAnh_BoSung4_ChanThuong_TieuHoa_TietNieu_HuyetHoc_NgoaiTru#ITEM-02",
    "HinhAnh_BoSung5_BenhConThieu_NgoaiTru#ITEM-11",
-   "HinhAnh_BoSung6_BenhItGap_NgoaiTru#ITEM-23"
+   "HinhAnh_BoSung6_BenhItGap_NgoaiTru#ITEM-23",
+   "HinhAnh_BoSung8_BungChauCoXuongVu_NgoaiTru#ITEM-17"
   ],
   "LupusBanDoHeThong_SLE_NgoaiTru": [
    "HinhAnh_CoXuongKhop_NgoaiTru#ITEM-23",
@@ -611,7 +673,9 @@
    "HinhAnh_BoSung5_BenhConThieu_NgoaiTru#ITEM-01",
    "HinhAnh_BoSung2_Nguc_TimMach_TieuHoa_NgoaiTru#ITEM-13",
    "HinhAnh_BoSung_ThanKinh_DauCo_CoXuong_NgoaiTru#ITEM-12",
-   "HinhAnh_BoSung3_ChanThuong_Lao_UngThu_NgoaiTru#ITEM-01"
+   "HinhAnh_BoSung3_ChanThuong_Lao_UngThu_NgoaiTru#ITEM-01",
+   "HinhAnh_BoSung8_BungChauCoXuongVu_NgoaiTru#ITEM-03",
+   "HinhAnh_BoSung8_BungChauCoXuongVu_NgoaiTru#ITEM-05"
   ],
   "MASLD_ChanDoan_DieuTri_NgoaiTru": [
    "HinhAnh_GanMatTuy_Ruot_NgoaiTru#ITEM-05",
@@ -650,7 +714,8 @@
    "HinhAnh_HePhanLoai_NgoaiTru#ITEM-04",
    "HinhAnh_BoSung2_Nguc_TimMach_TieuHoa_NgoaiTru#ITEM-13",
    "HinhAnh_BoSung_Nguc_MachMau_Bung_NgoaiTru#ITEM-12",
-   "HinhAnh_BoSung5_BenhConThieu_NgoaiTru#ITEM-02"
+   "HinhAnh_BoSung5_BenhConThieu_NgoaiTru#ITEM-02",
+   "HinhAnh_BoSung8_BungChauCoXuongVu_NgoaiTru#ITEM-01"
   ],
   "Ngat_HoiHop_NgoaiTru": [
    "HinhAnh_TimMach_NgoaiTru#ITEM-04",
@@ -678,7 +743,11 @@
    "HinhAnh_BoSung2_Nguc_TimMach_TieuHoa_NgoaiTru#ITEM-01",
    "HinhAnh_BoSung5_BenhConThieu_NgoaiTru#ITEM-06",
    "HinhAnh_BoSung4_ChanThuong_TieuHoa_TietNieu_HuyetHoc_NgoaiTru#ITEM-11",
-   "HinhAnh_BoSung_TietNieu_PhuKhoa_Vu_NgoaiTru#ITEM-07"
+   "HinhAnh_BoSung_TietNieu_PhuKhoa_Vu_NgoaiTru#ITEM-07",
+   "HinhAnh_BoSung7_DauCoNaoNgucMach_NgoaiTru#ITEM-05",
+   "HinhAnh_BoSung8_BungChauCoXuongVu_NgoaiTru#ITEM-18",
+   "HinhAnh_BoSung8_BungChauCoXuongVu_NgoaiTru#ITEM-19",
+   "HinhAnh_BoSung8_BungChauCoXuongVu_NgoaiTru#ITEM-09"
   ],
   "NotPhoi_UPhoi_ChanDoan": [
    "HinhAnh_HoHap_NgoaiTru#ITEM-08",
@@ -714,7 +783,11 @@
    "HinhAnh_BoSung3_ChanThuong_Lao_UngThu_NgoaiTru#ITEM-11",
    "HinhAnh_BoSung5_BenhConThieu_NgoaiTru#ITEM-16",
    "HinhAnh_BoSung5_BenhConThieu_NgoaiTru#ITEM-17",
-   "HinhAnh_BoSung6_BenhItGap_NgoaiTru#ITEM-25"
+   "HinhAnh_BoSung6_BenhItGap_NgoaiTru#ITEM-25",
+   "HinhAnh_BoSung8_BungChauCoXuongVu_NgoaiTru#ITEM-10",
+   "HinhAnh_BoSung8_BungChauCoXuongVu_NgoaiTru#ITEM-12",
+   "HinhAnh_BoSung8_BungChauCoXuongVu_NgoaiTru#ITEM-11",
+   "HinhAnh_BoSung8_BungChauCoXuongVu_NgoaiTru#ITEM-06"
   ],
   "PhucHoiChucNang_SauDotQuy_NgoaiTru": [
    "HinhAnh_ThanKinh_NgoaiTru#ITEM-01",
@@ -782,7 +855,10 @@
    "HinhAnh_ThanTietNieu_PhuKhoa_Vu_NgoaiTru#ITEM-05",
    "HinhAnh_ThanTietNieu_PhuKhoa_Vu_NgoaiTru#ITEM-19",
    "HinhAnh_BoSung_TietNieu_PhuKhoa_Vu_NgoaiTru#ITEM-02",
-   "HinhAnh_BoSung5_BenhConThieu_NgoaiTru#ITEM-15"
+   "HinhAnh_BoSung5_BenhConThieu_NgoaiTru#ITEM-15",
+   "HinhAnh_BoSung8_BungChauCoXuongVu_NgoaiTru#ITEM-07",
+   "HinhAnh_BoSung8_BungChauCoXuongVu_NgoaiTru#ITEM-08",
+   "HinhAnh_BoSung8_BungChauCoXuongVu_NgoaiTru#ITEM-04"
   ],
   "SotCap_VungNhietDoi_NgoaiTru": [
    "HinhAnh_HoHap_NgoaiTru#ITEM-16",
@@ -798,7 +874,8 @@
   "SuySinhDucNam_RoiLoanCuong": [
    "HinhAnh_DauCo_TuyenGiap_Mat_NgoaiTru#ITEM-10",
    "HinhAnh_ThanTietNieu_PhuKhoa_Vu_NgoaiTru#ITEM-09",
-   "HinhAnh_BoSung_TietNieu_PhuKhoa_Vu_NgoaiTru#ITEM-11"
+   "HinhAnh_BoSung_TietNieu_PhuKhoa_Vu_NgoaiTru#ITEM-11",
+   "HinhAnh_BoSung8_BungChauCoXuongVu_NgoaiTru#ITEM-09"
   ],
   "SuyThuongThan_ThuocBenhKem_DoiTuongTienLuong": [
    "HinhAnh_ThanTietNieu_PhuKhoa_Vu_NgoaiTru#ITEM-18",
@@ -856,7 +933,10 @@
   "SuyTinhMachMan_NgoaiTru": [
    "HinhAnh_TimMach_NgoaiTru#ITEM-18",
    "HinhAnh_TimMach_NgoaiTru#ITEM-17",
-   "HinhAnh_BoSung_ThanKinh_DauCo_CoXuong_NgoaiTru#ITEM-14"
+   "HinhAnh_BoSung_ThanKinh_DauCo_CoXuong_NgoaiTru#ITEM-14",
+   "HinhAnh_BoSung7_DauCoNaoNgucMach_NgoaiTru#ITEM-16",
+   "HinhAnh_BoSung8_BungChauCoXuongVu_NgoaiTru#ITEM-11",
+   "HinhAnh_BoSung8_BungChauCoXuongVu_NgoaiTru#ITEM-13"
   ],
   "SuyYeu_Frailty_NguoiCaoTuoi": [
    "HinhAnh_CoXuongKhop_NgoaiTru#ITEM-09",
@@ -888,7 +968,9 @@
    "HinhAnh_BoSung2_Nguc_TimMach_TieuHoa_NgoaiTru#ITEM-11",
    "HinhAnh_BoSung2_CoXuong_TietNieu_PhuSan_NgoaiTru#ITEM-13",
    "HinhAnh_BoSung3_ChanThuong_Lao_UngThu_NgoaiTru#ITEM-11",
-   "HinhAnh_BoSung_ThanKinh_DauCo_CoXuong_NgoaiTru#ITEM-09"
+   "HinhAnh_BoSung_ThanKinh_DauCo_CoXuong_NgoaiTru#ITEM-09",
+   "HinhAnh_BoSung7_DauCoNaoNgucMach_NgoaiTru#ITEM-04",
+   "HinhAnh_BoSung8_BungChauCoXuongVu_NgoaiTru#ITEM-20"
   ],
   "TangApPhoi_NguoiLon": [
    "HinhAnh_TimMach_NgoaiTru#ITEM-06",
@@ -904,7 +986,8 @@
    "HinhAnh_TimMach_NgoaiTru#ITEM-13",
    "HinhAnh_BoSung_Nguc_MachMau_Bung_NgoaiTru#ITEM-06",
    "HinhAnh_BoSung_Nguc_MachMau_Bung_NgoaiTru#ITEM-05",
-   "HinhAnh_BoSung6_BenhItGap_NgoaiTru#ITEM-10"
+   "HinhAnh_BoSung6_BenhItGap_NgoaiTru#ITEM-10",
+   "HinhAnh_BoSung7_DauCoNaoNgucMach_NgoaiTru#ITEM-09"
   ],
   "TangSanTuyenTienLiet_BPH_LUTS": [
    "HinhAnh_ThanTietNieu_PhuKhoa_Vu_NgoaiTru#ITEM-07",
@@ -913,7 +996,8 @@
    "HinhAnh_ThanTietNieu_PhuKhoa_Vu_NgoaiTru#ITEM-02",
    "HinhAnh_BoSung4_ChanThuong_TieuHoa_TietNieu_HuyetHoc_NgoaiTru#ITEM-13",
    "HinhAnh_BoSung5_BenhConThieu_NgoaiTru#ITEM-15",
-   "HinhAnh_BoSung_TietNieu_PhuKhoa_Vu_NgoaiTru#ITEM-02"
+   "HinhAnh_BoSung_TietNieu_PhuKhoa_Vu_NgoaiTru#ITEM-02",
+   "HinhAnh_BoSung8_BungChauCoXuongVu_NgoaiTru#ITEM-09"
   ],
   "TaoBon_Tri_SoiMat_NgoaiTru": [
    "HinhAnh_GanMatTuy_Ruot_NgoaiTru#ITEM-01",
@@ -933,7 +1017,8 @@
    "HinhAnh_CoXuongKhop_NgoaiTru#ITEM-09",
    "HinhAnh_BoSung_ThanKinh_DauCo_CoXuong_NgoaiTru#ITEM-02",
    "HinhAnh_BoSung5_BenhConThieu_NgoaiTru#ITEM-11",
-   "HinhAnh_BoSung3_ChanThuong_Lao_UngThu_NgoaiTru#ITEM-01"
+   "HinhAnh_BoSung3_ChanThuong_Lao_UngThu_NgoaiTru#ITEM-01",
+   "HinhAnh_BoSung8_BungChauCoXuongVu_NgoaiTru#ITEM-06"
   ],
   "Than": [
    "HinhAnh_ThanTietNieu_PhuKhoa_Vu_NgoaiTru#ITEM-06",
@@ -943,7 +1028,9 @@
    "HinhAnh_ThanTietNieu_PhuKhoa_Vu_NgoaiTru#ITEM-05",
    "HinhAnh_BoSung_TietNieu_PhuKhoa_Vu_NgoaiTru#ITEM-01",
    "HinhAnh_BoSung_TietNieu_PhuKhoa_Vu_NgoaiTru#ITEM-02",
-   "HinhAnh_BoSung5_BenhConThieu_NgoaiTru#ITEM-14"
+   "HinhAnh_BoSung5_BenhConThieu_NgoaiTru#ITEM-14",
+   "HinhAnh_BoSung8_BungChauCoXuongVu_NgoaiTru#ITEM-04",
+   "HinhAnh_BoSung8_BungChauCoXuongVu_NgoaiTru#ITEM-08"
   ],
   "ThieuCo_NgoaiTru": [
    "HinhAnh_CoXuongKhop_NgoaiTru#ITEM-09",
@@ -957,7 +1044,9 @@
    "HinhAnh_BoSung5_BenhConThieu_NgoaiTru#ITEM-13",
    "HinhAnh_BoSung_ThanKinh_DauCo_CoXuong_NgoaiTru#ITEM-14",
    "HinhAnh_BoSung6_BenhItGap_NgoaiTru#ITEM-21",
-   "HinhAnh_BoSung6_BenhItGap_NgoaiTru#ITEM-22"
+   "HinhAnh_BoSung6_BenhItGap_NgoaiTru#ITEM-22",
+   "HinhAnh_BoSung8_BungChauCoXuongVu_NgoaiTru#ITEM-16",
+   "HinhAnh_BoSung8_BungChauCoXuongVu_NgoaiTru#ITEM-15"
   ],
   "TienLuongBanChanThanKinhDTD": [
    "HinhAnh_CoXuongKhop_NgoaiTru#ITEM-16",
@@ -1090,7 +1179,9 @@
    "HinhAnh_BoSung5_BenhConThieu_NgoaiTru#ITEM-02",
    "HinhAnh_BoSung5_BenhConThieu_NgoaiTru#ITEM-03",
    "HinhAnh_BoSung_Nguc_MachMau_Bung_NgoaiTru#ITEM-09",
-   "HinhAnh_BoSung_Nguc_MachMau_Bung_NgoaiTru#ITEM-16"
+   "HinhAnh_BoSung_Nguc_MachMau_Bung_NgoaiTru#ITEM-16",
+   "HinhAnh_BoSung8_BungChauCoXuongVu_NgoaiTru#ITEM-02",
+   "HinhAnh_BoSung8_BungChauCoXuongVu_NgoaiTru#ITEM-01"
   ],
   "UTai_NgheKem_ViemTai_NgoaiTru": [
    "HinhAnh_DauCo_TuyenGiap_Mat_NgoaiTru#ITEM-06",
@@ -1098,7 +1189,9 @@
    "HinhAnh_ThanKinh_NgoaiTru#ITEM-07",
    "HinhAnh_BoSung_ThanKinh_DauCo_CoXuong_NgoaiTru#ITEM-08",
    "HinhAnh_BoSung2_ThanKinh_TaiMuiHong_Giap_NgoaiTru#ITEM-05",
-   "HinhAnh_BoSung6_BenhItGap_NgoaiTru#ITEM-29"
+   "HinhAnh_BoSung6_BenhItGap_NgoaiTru#ITEM-29",
+   "HinhAnh_BoSung7_DauCoNaoNgucMach_NgoaiTru#ITEM-08",
+   "HinhAnh_BoSung7_DauCoNaoNgucMach_NgoaiTru#ITEM-07"
   ],
   "UThuongThanTinhCo_CuongCanGiap": [
    "HinhAnh_ThanTietNieu_PhuKhoa_Vu_NgoaiTru#ITEM-18",
@@ -1156,7 +1249,10 @@
   ],
   "ViemMuiDiUng_ViemXoang_NgoaiTru": [
    "HinhAnh_DauCo_TuyenGiap_Mat_NgoaiTru#ITEM-05",
-   "HinhAnh_BoSung2_ThanKinh_TaiMuiHong_Giap_NgoaiTru#ITEM-07"
+   "HinhAnh_BoSung2_ThanKinh_TaiMuiHong_Giap_NgoaiTru#ITEM-07",
+   "HinhAnh_BoSung7_DauCoNaoNgucMach_NgoaiTru#ITEM-03",
+   "HinhAnh_BoSung7_DauCoNaoNgucMach_NgoaiTru#ITEM-06",
+   "HinhAnh_BoSung7_DauCoNaoNgucMach_NgoaiTru#ITEM-05"
   ],
   "XoCungRaiRac_MS_NgoaiTru": [
    "HinhAnh_ThanKinh_NgoaiTru#ITEM-09",
