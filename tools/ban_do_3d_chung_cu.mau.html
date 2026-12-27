@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Văn phòng chứng cứ 3D</title>
+<!-- Sinh bằng tools/ban_do_3d_chung_cu.py — sửa ở tệp khuôn và ban_do_3d_thu_vien/canh_chung_cu.js, không sửa tay trang đã sinh. -->
+<style>
+:root{color-scheme:light;--bg:#fff;--nen:#dbe8ea;--ink:#0a2148;--mo:#52617c;--mat:#edf4f4;--vien:#c3d2d6;
+--khan:#c8412c;--can_quyet:#e0a030;--cho_bac_si:#f1dca6;--con_viec:#2f73c4;--so_cu:#8f98a6;--khong_do:#fff;--dat:#2f8a63;--du:#2f8a63;--thieu:#c8412c;--khong_ap:#d5dbe3}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:var(--nen);color:var(--ink);font:17px/1.45 "Noto Serif","Times New Roman",Times,serif;display:grid;gap:12px;padding:12px;grid-template:auto minmax(0,1fr)/minmax(0,1fr) minmax(330px,410px)}
+header{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:0 4px}
+h1{font-size:21px;line-height:1.2;margin:0 auto 0 0;font-weight:600}h2{font-size:23px;line-height:1.25;margin:0 0 6px;font-weight:600}h3{font-size:17px;margin:22px 0 6px;font-weight:600}p{margin:0 0 10px}
+input,button{font:inherit;color:inherit;background:#fff;border:1px solid var(--vien);border-radius:20px;min-height:40px;padding:6px 14px}
+#tim{width:min(420px,100%)}button{cursor:pointer}button:hover{border-color:var(--ink)}button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid #2f73c4;outline-offset:2px}
+#san{position:relative;overflow:hidden;border-radius:18px;border:6px solid rgba(255,255,255,.75);background:#e6eef2}
+#san>canvas{display:block;width:100%;height:100%;cursor:grab;outline-offset:-4px}#san.hong::before{content:"Trình duyệt này không mở được cảnh 3D. Khung bên vẫn đủ nội dung.";position:absolute;inset:40% 10% auto;text-align:center}
+#nhan{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.n{position:absolute;left:0;top:0;visibility:hidden;pointer-events:auto;display:flex;align-items:center;gap:7px;min-height:0;padding:3px 11px;border:0;border-radius:16px;background:#fff;box-shadow:0 2px 7px rgba(10,33,72,.2);font-size:14px;line-height:1.3;text-align:left;white-space:nowrap}
+.n::after{content:"";position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-top-color:#fff;border-bottom:0}
+.n.duoi::after{display:none}
+.n i{flex:none;width:9px;height:9px;border-radius:50%}.n b{font-weight:600}.n small{display:none;font-size:13px;opacity:.88}
+.n.lam{background:var(--ink);color:#fff;border-radius:9px;padding:5px 12px}.n.lam::after{border-top-color:var(--ink)}.n.lam small{display:block}
+.n.treo{background:#e0a030;color:#231700}.n.treo::after{border-top-color:#e0a030}.n.xong b::after{content:" ✓";color:#1d8a5c}.n.chon{outline:3px solid #2f73c4}
+#tren{position:absolute;left:14px;right:14px;top:12px;pointer-events:none;display:flex}#ke{background:rgba(255,255,255,.93);border-radius:14px;padding:7px 14px;font-weight:600;max-width:680px}#ke.that{background:#1d7a55;color:#fff}
+#dieu{position:absolute;left:14px;right:14px;bottom:12px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}#dieu>*{pointer-events:auto}
+#song{border-radius:14px;background:#e6f4ec;padding:14px;margin-bottom:18px}#song.hong{background:#fbeae6}#song h3{margin-top:0}#song ul{margin:8px 0;padding-left:18px;font-size:15px}#song textarea{min-height:80px;margin-top:10px}
+.kqv{white-space:pre-wrap;overflow-wrap:anywhere;max-height:420px;overflow:auto;background:#fff;border-radius:10px;padding:10px 12px;font-size:15px}
+#tt-do{font-size:15px;color:var(--mo);display:flex;align-items:center;gap:7px}#tt-do i{width:9px;height:9px;border-radius:50%;background:#c5ccd6}#tt-do.on i{background:#2f8a63}#tt-do.mat i{background:#c8412c}
+aside{overflow:auto;background:var(--bg);border-radius:18px;padding:18px 18px 36px}
+.o{flex:none;width:13px;height:13px;border-radius:3px;border:1px solid rgba(10,33,72,.35);display:inline-block}
+.mo{color:var(--mo)}.nho{font-size:15px}.tt{display:flex;gap:8px;align-items:center;font-weight:600;margin:0 0 10px}
+.viec{border-top:1px solid var(--vien);padding:10px 0;overflow-wrap:anywhere}.viec p{margin:0 0 4px}.can{background:var(--mat);border-radius:12px;padding:12px 14px;margin:0 0 14px}.can p:last-child{margin:0}
+.so{font-size:34px;line-height:1.1;font-weight:600;margin:0}
+table{border-collapse:collapse;width:100%;font-size:15px}th{text-align:left;font-weight:600}td,th{border-bottom:1px solid var(--vien);padding:7px 6px 7px 0;vertical-align:top}td.p{text-align:right;white-space:nowrap;padding-right:0}
+.nut{border:0;border-radius:0;background:none;padding:0;min-height:0;text-align:left;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--vien);color:inherit}.nut:hover{text-decoration-color:currentColor}
+code{font:13px/1.45 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}summary{cursor:pointer;font-size:15px;color:var(--mo)}
+.lenh{display:flex;gap:8px;align-items:flex-start;background:var(--mat);border-radius:10px;padding:10px;margin-top:8px}.lenh code{flex:1}.lenh button{min-height:32px;padding:2px 12px}
+textarea{font:inherit;font-size:15px;width:100%;min-height:170px;color:inherit;background:#fff;border:1px solid var(--vien);border-radius:10px;padding:10px;resize:vertical}
+.giao{border:2px solid var(--ink);border-radius:14px;padding:14px;margin:18px 0}.giao h3{margin-top:0}.giao .hang{margin:10px 0 0}
+.chinh{background:var(--ink);color:#fff;border-color:var(--ink);text-decoration:none;display:inline-flex;align-items:center;min-height:40px;padding:6px 16px;border-radius:20px}
+.kq{white-space:pre-wrap;overflow:auto;max-height:340px;background:var(--mat);border-radius:10px;padding:10px;margin:10px 0 0;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+.hang{display:flex;gap:8px;margin:0 0 14px;flex-wrap:wrap}
+@media(max-width:1100px){html,body{height:auto}body{display:block;padding:8px}header{margin-bottom:8px}#san{height:60vh;min-height:400px;margin-bottom:8px}#dieu{flex-wrap:nowrap;overflow-x:auto;pointer-events:auto}#dieu button{flex:none}}
+</style>
+</head>
+<body>
+<header>
+<h1>Văn phòng cập nhật chứng cứ</h1>
+<span id="tt-do" role="status"><i></i><span></span></span>
+<input id="tim" type="search" list="ds" placeholder="Tìm chủ đề, phòng, agent" aria-label="Tìm chủ đề, phòng hoặc agent"><datalist id="ds"></datalist>
+</header>
+<div id="san"><div id="nhan" aria-hidden="true"></div><div id="tren"><div id="ke" role="status"></div></div><div id="dieu"></div></div>
+<aside id="ben"><section id="song" hidden aria-live="polite"></section><div id="bang"></div></aside>
+<script>/*THU_VIEN_3D*/</script>
+<script>
+{
+const D=/*DU_LIEU_BAN_DO*/null;
+const CT=D.cau_truc,$=i=>document.getElementById(i),X=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),NUT_MO='«Ban Do 3D Chung Cu»';
+const TT={khan:'Phải xử lý ngay',can_quyet:'Cần bác sĩ xác thực sớm',cho_bac_si:'Cần xác thực, không gấp',con_viec:'Điều phối tổng đang xử lý',so_cu:'Số đo đã cũ',khong_do:'Chưa đo được',dat:'Đạt, số đo còn mới'};
+const CAU={khan:'Có khuyến cáo Áp dụng dựa vào bài đã bị rút.',can_quyet:'Điều phối tổng đã làm tới chỗ cần lời của bác sĩ.',cho_bac_si:'Phòng vẫn chạy. Có việc cần bác sĩ xác thực khi thuận tiện.',con_viec:'Không cần bác sĩ. Việc còn lại do Điều phối tổng chịu trách nhiệm.',so_cu:'Không dùng số này để kết luận. Đo lại trước.',khong_do:'Thiếu số đo. Không được hiểu là đạt.',dat:'Không còn việc nào ở phòng này.'};
+const Y=matchMedia('(prefers-reduced-motion:reduce)'),M={},N=[],them=o=>{N.push(o);M[o.id]=o};
+CT.khau.forEach((k,i)=>them({id:k.id,loai:'khau',ten:k.ten,k,i}));
+CT.agent.forEach(a=>them({id:a.id,loai:'agent',ten:a.ten,a}));them({id:'bac-si',loai:'bacsi',ten:'Bác sĩ'});D.chu_de.forEach(c=>them({id:'cd:'+c.id,loai:'chude',ten:c.hoi,cd:c.id}));
+const tenN=i=>M[i]?.ten||i,tt=i=>D.khau[i].tt,cdCua=n=>D.chu_de.find(c=>c.id===n.cd);let chon=null;
+
+const nut=(id,chu)=>`<button class="nut" data-di="${X(id)}">${X(chu)}</button>`,mauO=s=>`<i class="o" style="background:var(--${s})"></i>`,so=n=>n.toLocaleString('vi-VN');
+const gio=s=>new Date(s).toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit',year:'numeric'}),ngay=s=>s.replace(/^(\d{4})(\d\d)(\d\d)$/,'$3/$2/$1');
+const soDo=d=>d.an_so?'':so(d.so)+(d.tong!=null?'/'+so(d.tong):''),cauDo=v=>v.do.map(d=>d.trong?'chưa đo được '+d.ten.toLowerCase():`${soDo(d)} ${d.chu}`.trim()).join('; '),hoa=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const lenh=s=>`<div class="lenh"><code>${X(s)}</code><button data-chep="${X(s)}">Chép</button></div>`;
+const viec=(v,k)=>`<div class="viec"><p>${X(v.viec)}${v.so_ngay?` <span class="mo">(đã mở ${v.so_ngay} ngày)</span>`:''}</p>${k?`<p class="nho mo">Phòng ${nut(k.id,k.ten)}</p>`:''}<details><summary>Cách làm</summary>${v.khuyen_nghi?`<p class="nho">${X(v.khuyen_nghi)}</p>`:''}${v.han?`<p class="nho mo">Hạn: ${X(v.han)}</p>`:''}${lenh(v.lenh)}</details></div>`;
+const PHAN={xac_thuc:'Bác sĩ xác thực',tay:'Thao tác bằng tay bác sĩ, khi tiện',xu_ly:'Điều phối tổng đang xử lý'};
+const dsViec=ds=>Object.keys(PHAN).map(a=>[a,ds.filter(v=>v.phan===a)]).filter(x=>x[1].length).map(([a,d])=>`<h3>${PHAN[a]} (${d.length})</h3>${d.map(v=>viec(v)).join('')}`).join('');
+const moiViec=p=>CT.khau.flatMap(k=>D.khau[k.id].viec.filter(v=>v.phan===p).map(v=>[v,k])).sort((a,b)=>a[0].uu-b[0].uu||(b[0].so_ngay||0)-(a[0].so_ngay||0));
+
+/* ── Lời giao ── */
+const LUAT='Cách làm: tự giải quyết tới xong và chịu trách nhiệm trước tôi; việc thuộc phòng nào thì giao agent của phòng đó, tối đa ba agent cùng lúc. Kết luận, khuyến nghị nào cũng qua thẩm định bảy bước (tools/tham_dinh_bay_buoc.py), người phản biện khác người soạn, so ít nhất hai phương án; nêu mã hồ sơ.\nGiới hạn: không đổi quyết định, mức chứng cứ hay liều của mục đã có khi tôi chưa xác thực; không ghi quyết định của bạn thành lời tôi. Không bịa nguồn. Báo lại: đã giải quyết gì, căn cứ, việc nào cần tôi xác thực kèm phương án đã chốt sẵn.';
+const VAI=`Vai: ${CT.dieu_phoi} (Điều phối tổng).`,ke=ds=>ds.map(v=>'- '+v.viec+(v.lenh?`\n  Lệnh: ${v.lenh}`:'')).join('\n');
+function loiGiao(n){const k=n?.k||CT.khau.find(x=>x.agent===n?.id);
+if(k){const v=D.khau[k.id],h=v.viec.filter(x=>x.phan==='xu_ly'),b=v.viec.filter(x=>x.phan==='xac_thuc');return`${VAI}\nPhòng: ${k.ten}. Agent chịu trách nhiệm: ${k.agent}. ${k.y}\nSố đo gần nhất: ${cauDo(v)}. Đo lại trước khi làm.\n${h.length?`\nGiải quyết cho xong:\n${ke(h)}\n`:''}${b.length?`\nChốt sẵn một phương án để tôi xác thực:\n${ke(b)}\n`:''}${h.length+b.length?'':'\nViệc tôi muốn giao: \n'}\n${LUAT}`}
+if(n?.loai==='chude'){const c=cdCua(n),th=Object.entries(c.mat).filter(([,x])=>x[0]==='thieu').map(([m,x])=>`${CT.mat[m]}${x[1]?` (${x[1]})`:''}`);return`${VAI} Làm theo skill cap-nhat-chung-cu-y-khoa.\nCập nhật chủ đề: «${c.hoi}»\nBảng đang dùng: EBM-Dashboards/${c.tep}\n${th.length?`Mặt còn thiếu: ${th.join('; ')}.\n`:''}Kiểm trước xem có chứng cứ mới hơn làm đổi khuyến cáo không. Có thì soạn bản nối tiếp, qua cổng rồi xuất bộ tài liệu. Không có thì báo đã tìm ở đâu, tới ngày nào, và dừng.\n\n${LUAT}`}
+return`${VAI}\nGiải quyết hết việc của hệ chứng cứ. Bắt đầu bằng «python3 tools/dieu_phoi_tong_chung_cu.py», làm phần «Điều phối tổng tự quyết và xử lý» từ trên xuống, an toàn thuốc trước, trong trần ${so(CT.tran.token_tuan)} token mỗi tuần. Phần «Bác sĩ xác thực» thì chốt sẵn một phương án cho mỗi việc, gộp thành một gói để tôi trả lời một lần. Việc chưa làm kịp thì ghi tên và lý do.\n\n${LUAT}`}
+const nhap={},lienKet=q=>'claude://code/new?folder='+encodeURIComponent(D.thu_muc)+'&q='+encodeURIComponent(q);
+const ton=n=>n?.loai==='chude'?'Cập nhật trọn một chủ đề thường tốn 0,5 đến 0,8 triệu token.':n?.k||n?.loai==='agent'&&n.id!==CT.dieu_phoi?'':`Trần ${so(CT.tran.token_tuan/1e6)} triệu token mỗi tuần.`;
+function oGiao(n){const q=nhap[chon||'']??loiGiao(n),k=n?.k||CT.khau.find(x=>x.agent===n?.id),v=k?k.do:n?.loai==='chude'?[]:['luot','lich'];
+return`<section class="giao"><h3>Giao Điều phối tổng</h3><p class="nho">${D.may?'Bấm «Giao ngay» là làm luôn trên máy này. Ghi lời duyệt, nạp sổ tra và sửa sổ quyết định đã bị chặn.':`Muốn giao ngay tại đây, mở bản đồ bằng nút ${NUT_MO}. Ở trang này, nút dưới mở phiên Claude đã điền sẵn lời giao.`} ${ton(n)}</p><textarea id="loi" maxlength="7500" aria-label="Lời giao việc">${X(q)}</textarea><div class="hang">${D.may?`<button class="chinh" data-giao="${X(CT.dieu_phoi)}">${n?.k||n?.loai==='chude'||k?'Giao ngay':'Giao giải quyết hết'}</button><a class="nut" id="gui" style="align-self:center" href="${X(lienKet(q))}">Mở phiên riêng</a>`:`<a class="chinh" id="gui" href="${X(lienKet(q))}">Mở phiên để giao</a>`}<button data-chep-loi="1">Chép lời giao</button></div><p id="loi-giao" class="nho" role="alert"></p>${v.length&&D.may?`<h3 style="margin-top:18px">Đo ngay</h3><p class="nho mo">Chỉ đọc, không tốn token.</p><div class="hang">${v.map(k=>`<button data-viec="${k}">${X(CT.viec[k])}</button>`).join('')}</div><div id="kq"></div>`:''}</section>`}
+
+/* ── Khung bên ── */
+const veLai='<div class="hang"><button data-di="">Toàn cảnh</button></div>';
+const LICH={'goi-duyet-tuan-ebm':'Lượt tuần: an toàn thuốc và gói thẻ','cap-nhat-thang-ebm':'Lượt tháng: rà mọi chủ đề','kiem-rut-bai-kho-thang':'Kiểm rút bài cả kho','kiem-tra-hoan-thien-he-thong-thang':'Kiểm tra toàn hệ thống'};
+const ketLuan=()=>D.ket_luan.length?`<h3>Kết luận đã qua thẩm định bảy bước</h3>${D.ket_luan.map(d=>`<div class="viec"><p><strong>${X(d.cau_hoi)}</strong></p><p>${X(d.ket_luan)}</p><p class="nho mo">Độ chắc ${X(d.do_chac)}, ${d.tu_quyet?'Điều phối tổng tự quyết':'chờ bác sĩ xác thực'}, ${gio(d.luc)}, hồ sơ <code>${X(d.ma)}</code></p></div>`).join('')}`:'';
+function bangTong(){const x=moiViec('xac_thuc'),t=moiViec('tay'),l_=moiViec('xu_ly'),kh=CT.khau.filter(k=>tt(k.id)==='khan');
+let h=kh.length?`<div class="can"><p class="tt">${mauO('khan')}Phải xử lý ngay</p>${kh.map(k=>`<p>${nut(k.id,k.ten)}: ${CAU.khan}</p>`).join('')}</div>`:'';
+h+=D.hom_luc?`<h2>${x.length?`Cần bác sĩ xác thực ${x.length} việc`:'Không có việc nào cần bác sĩ xác thực'}</h2><p>Điều phối tổng đang chịu trách nhiệm ${l_.length} việc còn lại${t.length?`; ${t.length} thao tác chỉ làm được bằng tay bác sĩ, để ở ${nut('bac-si','bàn của bác sĩ')}, khi nào tiện thì làm`:''}.</p><p class="mo nho">Theo hòm việc lúc ${gio(D.hom_luc)}.</p>`:'<h2>Chưa đọc được hòm việc</h2><p>Không biết còn việc nào. Không có nghĩa là hết việc.</p>';
+h+=x.map(([v,k])=>viec(v,k)).join('')+'<!--giao-->'+ketLuan();
+h+=`<h3>Chín phòng</h3><table><thead><tr><th>Phòng</th><th>Tình trạng</th><th style="text-align:right">Việc</th></tr></thead><tbody>${CT.khau.map((k,i)=>`<tr><td>${i+1}. ${nut(k.id,k.ten)}<br><span class="mo">${X(tenN(k.agent))}</span></td><td>${mauO(tt(k.id))} ${TT[tt(k.id)]}</td><td class="p">${D.khau[k.id].viec.length}</td></tr>`).join('')}</tbody></table>`;
+const l=Object.entries(D.ky_toi).filter(x=>x[1]&&LICH[x[0]]).sort((a,b)=>new Date(a[1])-new Date(b[1]));if(l.length)h+=`<h3>Lịch sắp tới</h3><table><tbody>${l.map(([i,t])=>`<tr><td>${LICH[i]}</td><td class="p">${gio(t)}</td></tr>`).join('')}</tbody></table>`;
+const th=D.chu_de.filter(c=>Object.values(c.mat).some(m=>m[0]==='thieu')),kd=D.chu_de.filter(c=>!th.includes(c)&&Object.values(c.mat).some(m=>m[0]==='khong_do'));
+h+=`<h3>Chủ đề</h3>${D.chu_de.length?`<p>${so(D.chu_de.length)} chủ đề. ${th.length?`${th.length} chủ đề còn thiếu một mặt:`:kd.length?`Không thấy chủ đề nào thiếu, còn ${kd.length} chủ đề chưa đo đủ.`:'Chủ đề nào cũng đủ các mặt theo lần đo gần nhất.'} Gõ tên bệnh vào ô tìm ở trên để mở.</p>${th.slice(0,12).map(c=>`<div class="viec">${nut('cd:'+c.id,c.hoi)}</div>`).join('')}`:'<p>Chưa đọc được danh sách chủ đề.</p>'}`;return h}
+function oDo(v){return v.do.map(d=>d.trong?`<div class="can"><p><strong>Chưa đo được: ${X(d.ten.toLowerCase())}.</strong> Không có nghĩa là đạt.</p></div>`:`<div class="can">${d.an_so?`<p><strong>${X(hoa(d.chu))}.</strong></p>`:`<p class="so">${soDo(d)}</p><p>${X(d.chu)}</p>`}${d.ghi.map(g=>`<p class="nho">${X(g)}</p>`).join('')}<p class="nho mo">Đo lúc ${gio(d.luc)}${d.cu?'. <strong>Đã quá hạn, cần đo lại.</strong>':''}</p></div>`).join('')}
+const viecTuan=a=>a.viec_tuan.length?`<p class="nho">Trong lượt tuần, agent này nhận: ${X(a.viec_tuan.join('; ').toLowerCase())}.</p>`:'';
+function bangKhau(k){const i=M[k.id].i,v=D.khau[k.id],s=v.tt,a=M[k.agent].a;return`<div class="hang">${i?`<button data-di="${CT.khau[i-1].id}" aria-label="Phòng trước">← ${i}</button>`:''}${i<CT.khau.length-1?`<button data-di="${CT.khau[i+1].id}" aria-label="Phòng sau">${i+2} →</button>`:''}<button data-di="">Toàn cảnh</button></div><h2>${i+1}. ${X(k.ten)}</h2><p>${X(k.y)}</p><p class="tt">${mauO(s)}${TT[s]}</p><p>${CAU[s]}</p>${oDo(v)}${dsViec(v.viec)}<!--giao--><h3>Agent chịu trách nhiệm</h3><p>${nut(a.id,a.ten)}. ${X(a.mo_ta)}</p><ol class="nho">${k.buoc.map(b=>`<li>${X(hoa(b))}</li>`).join('')}</ol>${viecTuan(a)}<details><summary>Công cụ và sổ tay nghề</summary><ul class="nho">${[a.id,...k.so_tay,...k.cong_cu].map(c=>`<li><code>${X(c)}</code></li>`).join('')}</ul></details>`}
+function bangAgent(a){const k=CT.khau.find(x=>x.agent===a.id);let h=`${veLai}<h2>${X(a.ten)}</h2><p>${X(a.mo_ta)}</p><p class="mo"><code>${X(a.id)}</code></p>`;
+if(k)return h+`<p>Phòng: ${nut(k.id,k.ten)}. Nhận việc từ ${nut(CT.dieu_phoi,tenN(CT.dieu_phoi))} và trả kết quả cho Điều phối tổng, không gặp bác sĩ.</p>${viecTuan(a)}<!--giao-->`;
+return h+'<!--giao-->'+ketLuan()+dsViec(moiViec('xu_ly').map(x=>x[0]))+`<h3>Không được làm</h3><ul class="nho">${CT.khong_duoc.map(x=>`<li>${X(x)}</li>`).join('')}</ul><p class="nho mo">Kỳ thử lượt tuần bác sĩ đã duyệt: ${X(CT.ky_thu.join(', '))}.</p>`}
+function bangChuDe(c){const O={du:'Đủ',thieu:'Còn thiếu',khong_do:'Chưa đo được',khong_ap:'Không áp dụng'},duong=D.may?'/bang/'+encodeURIComponent(c.tep):'EBM-Dashboards/'+encodeURIComponent(c.tep);
+return`${veLai}<h2>${X(c.hoi)}</h2><p>Bảng đang dùng ngày ${ngay(c.ngay)}${c.so_ban>1?`, bản thứ ${c.so_ban}`:''}.</p><p><a class="chinh" target="_blank" rel="noopener" href="${X(duong)}">Mở bảng chứng cứ</a></p><h3>Chín mặt của chủ đề</h3><table><tbody>${Object.entries(CT.mat).map(([m,t])=>{const[x,l]=c.mat[m];return`<tr><td>${X(t)}${l&&x!=='du'?`<br><span class="mo">${X(l)}</span>`:''}</td><td>${mauO(O[x]?x:'khong_do')} ${O[x]||O.khong_do}</td></tr>`}).join('')}</tbody></table><!--giao-->`}
+function bangBacSi(){const x=moiViec('xac_thuc'),t=moiViec('tay');return`${veLai}<h2>Bàn của bác sĩ</h2><p>${!D.hom_luc?'Chưa đọc được hòm việc.':x.length?`${x.length} việc cần xác thực, việc gấp đứng trước.`:'Không có việc nào cần xác thực.'} Chỉ Điều phối tổng trình bác sĩ; chỉ lời bác sĩ mới thành quyết định của bác sĩ.</p>${x.map(([v,k])=>viec(v,k)).join('')}${t.length?`<h3>Thao tác bằng tay, khi tiện (${t.length})</h3><p class="nho">Máy không làm được các bước này. Việc phụ thuộc vào chúng đi tiếp khi bác sĩ làm xong.</p>${t.map(([v,k])=>viec(v,k)).join('')}`:''}<!--giao-->`}
+let giuCho=false;
+const veBang=()=>{const n=M[chon];$('bang').innerHTML=(!n?bangTong():n.loai==='khau'?bangKhau(n.k):n.loai==='agent'?bangAgent(n.a):n.loai==='chude'?bangChuDe(cdCua(n)):bangBacSi()).replace('<!--giao-->',()=>oGiao(n))+'<p class="mo nho" style="margin-top:24px">Người đi lại trên cảnh là mô phỏng theo thứ tự làm việc của phòng, trừ khi dòng trên cảnh ghi «Việc thật». Màu phòng và các con số là số đo thật. Cần bác sĩ kiểm chứng.</p>';if(!giuCho)$('ben').scrollTop=0;giuCho=false};
+veBang();
+/*CANH_CHUNG_CU*/
+
+/* ── Máy chủ bản đồ: đo ngay, giao ngay, tự cập nhật ── */
+const TAT=`Máy chủ bản đồ đã tắt. Mở lại bằng nút ${NUT_MO}.`,goi=async(d,than)=>{const r=await fetch(d,{method:than===undefined?'GET':'POST',headers:{'X-Ma-Phien':D.may.ma,'Content-Type':'application/json'},body:than===undefined?undefined:JSON.stringify(than)}),j=await r.json();if(!r.ok)throw Error(j.loi||'Máy chủ không nhận.');return j},loiMang=e=>e instanceof TypeError?TAT:e.message,doi=ms=>new Promise(r=>setTimeout(r,ms));
+async function chayViec(k,b){const o=$('kq'),n=M[chon],ai=n?.k?n.k.agent:CT.dieu_phoi,noi=(t,c)=>{if(o.isConnected)o.innerHTML=`<p class="nho"><strong>${X(t)}</strong></p>${c?`<div class="kq">${X(c)}</div>`:''}`};b.disabled=true;that={...that,[ai]:CT.viec[k].toLowerCase()};const t0=Date.now();
+try{const j=await goi('/viec',{viec:k});for(;;){noi(`Đang chạy, ${Math.round((Date.now()-t0)/1000)} giây`);await doi(1200);const v=await goi('/viec/'+j.id);if(v.xong){noi(v.ma===-1?'Không chạy được':v.ma===0?'Đã đo xong':'Đã đo xong, có điều cần xem',v.van_ban);break}}}catch(e){noi(loiMang(e))}b.disabled=false;const{[ai]:_,...con}=that;that=con;if(NG[ai])NG[ai].go=0}
+const phut=g=>g<60?`${g} giây`:`${Math.floor(g/60)} phút ${g%60} giây`;let viecSong=null,buocSong=[];
+const chuSK=e=>e.loai==='giao'?`${tenN(e.ai)} giao việc cho ${tenN(e.den)}${e.chu?': '+e.chu:''}`:e.loai==='xong'?`${tenN(e.ai)} trả kết quả`:`${tenN(e.ai)}: ${e.chu.slice(0,220)}`;
+const dam=t=>X(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/^#+ (.+)$/gm,'<b>$1</b>').replace(/`([^`\n]+)`/g,'<code>$1</code>');
+function veSong(v){const o=$('song');o.hidden=!v;if(!v)return;const k=v.ket,cu=$('tra-loi')?.value||'',cd=M['cd:'+v.study];o.classList.toggle('hong',!!k?.hong);
+o.innerHTML=`<h3>${X(tenN(v.agent))}: ${k?(k.hong?'dừng, chưa xong':'đã xong'):'đang làm'}, ${phut(v.giay)}</h3>${cd?`<p class="nho mo">${X(cd.ten)}</p>`:''}`+(k?`<div class="kqv">${dam(k.van_ban)}</div><p class="nho" style="margin-top:8px">${v.ho_so?.length?`<strong>Đã qua thẩm định bảy bước:</strong> ${v.ho_so.map(d=>`${X(d.ket_luan)} (chắc ${X(d.do_chac)}, hồ sơ <code>${X(d.ma)}</code>)`).join('; ')}`:'<strong>Chưa có hồ sơ thẩm định bảy bước.</strong> Đọc như báo cáo, chưa phải kết luận hay khuyến nghị.'}</p>${k.bi_chan.length?`<p class="nho" style="margin-top:8px"><strong>Bị chặn quyền:</strong> ${X(k.bi_chan.join('; '))}</p>`:''}<textarea id="tra-loi" aria-label="Trả lời agent" placeholder="Trả lời hoặc giao tiếp trong cùng cuộc này">${X(cu)}</textarea><div class="hang" style="margin:8px 0 0"><button class="chinh" data-tiep="1">Gửi tiếp</button><button data-dong="1">Đóng</button></div><p id="loi-tiep" class="nho" role="alert"></p>`:`<ul>${buocSong.slice(-7).map(e=>`<li>${X(chuSK(e))}</li>`).join('')||'<li>Đang khởi động, thường mất 20 tới 40 giây</li>'}</ul><button data-dung="1">Dừng việc này</button>`)}
+async function theoSong(id){if(viecSong===id)return;viecSong=id;buocSong=[];let tu=0,dau=true;while(viecSong===id){let v;try{v=await goi(`/giao/${id}?tu=${tu}`)}catch(e){if(e instanceof TypeError){await doi(3000);continue}break}
+if(viecSong!==id)break;if(dau){batDauSong(v.agent);dau=false}for(const e of v.su_kien){tu=e.n;buocSong.push(e);suKienSong(e)}const c=v.su_kien.filter(e=>e.loai!=='noi').pop();if(c&&!v.xong){loiKe=chuSK(c);veKe()}veSong(v);
+if(v.xong){songXong=true;loiKe=tenN(v.agent)+(v.ket.hong?' dừng, chưa xong':' đã xong, xem kết quả ở khung bên');veKe();songAi=null;veNut();$('ben').scrollTop=0;break}await doi(1200)}}
+async function giaoNgay(agent,loi,tiep,bao){bao.textContent='';const n=M[chon];try{const j=await goi('/giao',{agent,study:tiep?'':n?.loai==='chude'?n.cd:'',loi,...(tiep?{tiep}:{})});viecSong=null;$('ben').scrollTop=0;theoSong(j.id)}catch(e){bao.textContent=loiMang(e)}}
+const ttDo=(l,c)=>{$('tt-do').className=l;$('tt-do').lastElementChild.textContent=c};let dauCu=JSON.stringify([D.khau,D.ket_luan])+D.hom_luc;
+async function capNhat(){try{const{dang_giao,...t}=await goi('/trang-thai');const m=JSON.stringify([t.khau,t.ket_luan])+t.hom_luc;Object.assign(D,t);if(m!==dauCu){dauCu=m;veBien();if(!$('bang').contains(document.activeElement)&&!$('kq')?.textContent){giuCho=true;veBang()}}ttDo('on','Đang tự cập nhật');if(dang_giao.length&&!songAi&&!dang_giao.includes(viecSong))theoSong(dang_giao[dang_giao.length-1])}catch(e){ttDo('mat',e instanceof TypeError?'Mất kết nối với bản đồ':'Trang đã cũ, hãy tải lại')}}
+
+/* ── Điều khiển ── */
+function veNut(){$('dieu').innerHTML=`${songAi?'':`<button data-lam="dung">${phim&&!tamDung?'Tạm dừng':phim?'Chạy tiếp':chon&&M[chon].k?'Xem phòng này chạy':'Xem cả dây chuyền chạy'}</button>`}<button data-lam="nhanh" aria-pressed="${nhanh>1}">Nhanh gấp ba</button><button data-lam="theo" aria-pressed="${theoDoi}">Theo người đang làm</button><button data-lam="canh">Toàn cảnh</button><button data-lam="tren">Nhìn từ trên</button>`}
+function di(id){chon=M[id]?id:null;veBang();const n=M[chon];if(n?.loai==='khau'){if(!songAi){if(Y.matches)datLai();else batDau(n.id)}theoDoi=false;ngam(n.id)}else if(n&&NG[n.id]){theoDoi=false;ngam(n.id)}else if(!n){if(!songAi)datLai();toanCanh()}veNut()}
+const boDau=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d'),timDuoc=N;$('ds').innerHTML=timDuoc.map(n=>`<option value="${X(n.ten)}">`).join('');
+$('tim').onchange=e=>{const v=boDau(e.target.value.trim());if(!v)return;const f=k=>timDuoc.find(n=>k(boDau(n.ten))),tu=v.split(/\s+/),r=f(x=>x===v)||f(x=>x.startsWith(v))||f(x=>x.includes(v))||f(x=>tu.every(t=>x.includes(t)));if(r)di(r.id);else{e.target.setCustomValidity('Không có chủ đề, phòng hay agent nào tên như vậy.');e.target.reportValidity()}};$('tim').oninput=e=>e.target.setCustomValidity('');
+document.addEventListener('click',async e=>{const b=e.target.closest('button,a#gui');if(!b||b.id==='gui')return;const d=b.dataset;
+if('di'in d)di(d.di);else if(d.giao)giaoNgay(d.giao,$('loi').value,null,$('loi-giao'));else if(d.tiep)giaoNgay('',$('tra-loi').value,viecSong,$('loi-tiep'));else if(d.dung){b.disabled=true;goi(`/giao/${viecSong}/dung`,{}).catch(()=>{})}else if(d.dong){viecSong=null;veSong(null);datLai();toanCanh()}else if(d.viec)chayViec(d.viec,b);
+else if(d.lam){const k=d.lam;if(k==='dung'){if(phim)tamDung=!tamDung;else{theoDoi=true;batDau(M[chon]?.k?.id)}}else if(k==='nhanh')nhanh=nhanh>1?1:3;else if(k==='theo')theoDoi=!theoDoi;else toanCanh(k);veNut()}
+else if(d.chepLoi||d.chep){const t=d.chep?b.previousElementSibling:$('loi');try{await navigator.clipboard.writeText(d.chep||t.value);b.textContent='Đã chép'}catch{if(t.select)t.select();else getSelection().selectAllChildren(t);b.textContent='Đã bôi chọn'}}});
+$('bang').addEventListener('input',e=>{if(e.target.id==='loi'){nhap[chon||'']=e.target.value;$('gui').href=lienKet(e.target.value)}});
+cv.addEventListener('keydown',e=>{const i=M[chon]?.k?M[M[chon].k.id].i:-1,n=CT.khau.length;if(e.key==='ArrowRight')di(CT.khau[Math.min(n-1,i+1)].id);else if(e.key==='ArrowLeft')di(CT.khau[i<0?n-1:Math.max(0,i-1)].id);else if(e.key==='Escape')di('');else return;e.preventDefault()});
+veBien();veKe();veNut();khung_(performance.now());if(D.may){capNhat();setInterval(()=>{if(!document.hidden)capNhat()},8000)}else ttDo('',`Ảnh chụp lúc ${gio(D.dung_luc)}`);
+document.fonts?.ready.then(veBien);
+}
+</script>
+</body>
+</html>
