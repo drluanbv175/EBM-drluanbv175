@@ -592,21 +592,21 @@ def _tai(url: str, lan_thu: int = 3, cho: float = 2.0) -> bytes:
     raise RuntimeError(f"không tải được sau {lan_thu} lần: {loi}")
 
 
-_SM = None
+_SME = None
 
 
-def _so_mu():
-    """Số mũ, số chú thích giữ đúng dạng khi rút chữ («10⁹/L», «¹⁸F-FDG»), nạp một lần."""
-    global _SM
-    if _SM is None:
-        sp = importlib.util.spec_from_file_location("_so_mu_endnote", ROOT / "tools" / "so_mu.py")
-        _SM = importlib.util.module_from_spec(sp)
-        sp.loader.exec_module(_SM)
-    return _SM
+def _sme():
+    """`so_mu_endnote.py`: chữ vào EndNote đúng dạng số mũ («10⁹/L», «¹⁸F-FDG», «m(2)» kiểu cũ ⇒ «m²»), nạp một lần."""
+    global _SME
+    if _SME is None:
+        sp = importlib.util.spec_from_file_location("_so_mu_endnote", ROOT / "tools" / "so_mu_endnote.py")
+        _SME = importlib.util.module_from_spec(sp)
+        sp.loader.exec_module(_SME)
+    return _SME
 
 
 def _chu(n: ET.Element | None) -> str:
-    return _so_mu().chuan_ky_hieu(re.sub(r"\s+", " ", _so_mu().chu_xml(n)).strip())
+    return _sme().chuan(re.sub(r"\s+", " ", _sme().SM.chu_xml(n)).strip())
 
 
 def _nam(s: str) -> str:
@@ -713,7 +713,8 @@ LO_EUROPEPMC = 80
 # hiện thừa một thẻ vô hại, xoá nhầm chữ của abstract thì không.
 # Thẻ khối thành một khoảng trắng; thẻ trong dòng bỏ hẳn («in <i>H. pylori</i>, …»), sau khi số trong <sup> đã thành ký tự mũ: «10⁹/L».
 _THE_KHOI = re.compile(r"</?(?:h[1-6]|p|br|div)(?=[\s/>])[^<>]*>", re.I)
-_THE_DONG = re.compile(r"</?(?:span|i|b|u|em|strong|sup|sub|sc)(?=[\s/>])[^<>]*>", re.I)
+_THE_DONG = re.compile(r"</?(?:span|i|b|u|em|strong|sup|sub|scp?)(?=[\s/>])[^<>]*>", re.I)
+CO_THE = re.compile(_THE_DONG.pattern + "|" + _THE_KHOI.pattern + r"|&(?:lt|gt|amp|#\d+);", re.I)       # tên bài đã nạp còn thẻ, mã HTML
 
 
 def _bo_the_html(s: str) -> str:
@@ -721,8 +722,8 @@ def _bo_the_html(s: str) -> str:
     («&lt;i&gt;Helicobacter pylori&lt;/i&gt;», đo 13/10 — 6/828 PMID). «&lt;140» giải mã thành «<140» là chữ, lượt hai
     không đụng vì không phải tên thẻ trong danh sách."""
     def bo(x: str) -> str:
-        return _THE_KHOI.sub(" ", _THE_DONG.sub("", _so_mu().doi_sup_html(x)))
-    return _so_mu().chuan_ky_hieu(re.sub(r"\s+", " ", bo(html.unescape(bo(s or "")))).strip())
+        return _THE_KHOI.sub(" ", _THE_DONG.sub("", _sme().SM.doi_sup_html(x)))
+    return _sme().chuan(re.sub(r"\s+", " ", bo(html.unescape(bo(s or "")))).strip())
 
 
 def phan_tich_europepmc(js: dict) -> dict[str, dict]:

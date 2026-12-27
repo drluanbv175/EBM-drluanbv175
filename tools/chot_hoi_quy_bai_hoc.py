@@ -8578,6 +8578,13 @@ def bh215_so_mu_va_so_chu_thich_dung_dang():
         return False, "đọc HTML sai số mũ"
     if _nap(REPO / "tools/nap_endnote_chu_de.py", "_bh215_nen")._bo_the_html("10<sup>9</sup>/L, HR 0.85<sup>20</sup>") != "10⁹/L, HR 0.85²⁰":
         return False, "nạp EndNote từ Europe PMC làm mất số mũ («10 9 /L»)"
+    en = _nap(REPO / "tools/so_mu_endnote.py", "_bh215_en")
+    if en.chuan("1.73 m(2), I(2) = 0%, FEV(1), HBsAg(+), 16(10):775") != "1.73 m², I² = 0%, FEV1, HBsAg(+), 16(10):775":
+        return False, "kiểu cũ của PubMed trong EndNote: đổi sót hoặc đổi nhầm «%s»" % en.chuan("1.73 m(2), I(2) = 0%, FEV(1), HBsAg(+), 16(10):775")
+    if en.chu_dung("Load 104 copies , HbA 1c", "LOAD 10⁴ copies, HbA1c") != ("Load 10⁴ copies, HbA1c", "pubmed") or en.chu_dung("Liều 104, bác sĩ ghi", "Load 10⁴")[1]:
+        return False, "sửa EndNote theo PubMed: bỏ sót số mũ của bài, hoặc sửa cả bài khác chữ với PubMed"
+    if "BMI 30 kg/m²" not in _nap(REPO / "tools/tom_tat_endnote_vi.py", "_bh215_tt").khoi_thu_vien("PMID 1", {"P": "BMI 30 kg/m2"}, None):
+        return False, "khối tiếng Việt ghi vào EndNote còn số mũ viết dính"
     manh = [("HR 0.85", 10.0, 700.0, 0, 72.0), ("20", 6.5, 703.6, 0, 107.0), (" vs", 10.0, 700.0, 0, 114.0)]
     if sm.ghep(manh) != "HR 0.85²⁰ vs" or sm.ghep([(a, 10.0, c, d, e) for a, _b, c, d, e in manh]) != "HR 0.8520 vs":
         return False, "đọc PDF: số in nhỏ phía trên không thành ký tự mũ, hoặc chữ cùng cỡ bị coi là số mũ"
