@@ -195,12 +195,26 @@ def _muc_chua_do(d: dict) -> list:
     return [f"khoá chua_do của bảng sai kiểu ({type(v).__name__}) — làm mới: python3 tools/hom_viec_mot_cua.py --lam-moi"]
 
 
+def gom_chung_cu(viec: list) -> list:
+    """Mọi việc chứng cứ của bác sĩ thành MỘT dòng do điều phối tổng trình (bác sĩ 27/12/2026). Gộp hỏng ⇒ in như cũ, không mất việc."""
+    try:
+        sp = importlib.util.spec_from_file_location("_dieu_phoi_tong_cho_hom", REPO / "tools" / "dieu_phoi_tong_chung_cu.py")
+        m = importlib.util.module_from_spec(sp)
+        sp.loader.exec_module(m)
+        return m.mot_dong_hom(viec)
+    except Exception:  # noqa: BLE001 — hòm việc phải in được trong mọi trường hợp
+        return viec
+
+
 def dong_hom(d: dict | None, bay_gio: datetime | None = None, toi_da: int = TOI_DA_DONG,
-             doi_ma: bool = False) -> list[str]:
-    """Các dòng in ra (≤ toi_da). Thuần — không I/O. `doi_ma`: HEAD đã đổi sau khi sinh bảng (xem `ma_da_doi`)."""
+             doi_ma: bool = False, gom=None) -> list[str]:
+    """Các dòng in ra (≤ toi_da). Thuần — không I/O. `doi_ma`: HEAD đã đổi sau khi sinh bảng (xem `ma_da_doi`).
+    `gom`: hàm gộp việc trước khi in (`gom_chung_cu`)."""
     if d is None:
         return ["📥 HÒM VIỆC: chưa có bảng (state/hom-viec.json) — đang dựng ở nền; xem ngay: python3 tools/tu_de_xuat_viec.py"]
     viec = [v for v in d["viec"] if isinstance(v, dict)]
+    if gom is not None:
+        viec = gom(viec)
     bac_si = sorted([v for v in viec if v.get("ai") == "👤"], key=lambda v: v.get("uu", 9))
     chuong = sorted([v for v in viec if v.get("ai") == "🛎"], key=lambda v: v.get("uu", 9))
     may = [v for v in viec if v.get("ai") == "🤖"]
@@ -422,7 +436,7 @@ def main(argv: list[str] | None = None) -> int:
         cham = None
     if cham:
         print(cham)
-    for dong in dong_hom(d, doi_ma=doi):
+    for dong in dong_hom(d, doi_ma=doi, gom=gom_chung_cu):
         print(dong)
     bo_nho = dong_bo_nho()
     if bo_nho:

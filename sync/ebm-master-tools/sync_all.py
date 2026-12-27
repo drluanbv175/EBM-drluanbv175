@@ -509,11 +509,21 @@ def _run(online=False):
 
 
 _CHUOI_JSON = re.compile(r'"(?:[^"\\]|\\.)*"')
+# Tên bài của PubMed mang sẵn thẻ; trang thoát ký tự nên bác sĩ đọc thấy «35<sup>0</sup> weeks», «<i>Clostridioides difficile</i>». Số trong <sup>
+# thành ký tự mũ, thẻ còn lại bỏ đi và giữ chữ. Phần HTML chỉ đụng thẻ đã thoát ký tự: «<i>» thật ở đó là định dạng của trang.
+_THE_TEN_BAI = re.compile(r"(?:&lt;|<)(?:sup(?:&gt;|>)([0-9+−-]{1,4})(?:&lt;|<)\\?/sup|\\?/?(?:i|su[bp]|scp))(?:&gt;|>)")
+_THE_DA_THOAT = re.compile(_THE_TEN_BAI.pattern.replace("(?:&lt;|<)", "&lt;").replace("(?:&gt;|>)", "&gt;"))
+_NANG = str.maketrans("0123456789+-−", "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁻")
+
+
+def _bo_the_ten_bai(s, mau):
+    return mau.sub(lambda m: (m[1] or "").translate(_NANG), s)
 
 
 def chuan_trang_trung_tam(duong):
     """Ba trang trung tâm (DANH_MUC, EBM_WEBAPP, EBM_LIENKET) lấy chữ thẳng từ sổ cái: ký hiệu viết dính («I2», «×109/L», «mm3») hiện
-    thành số mũ thật, kèm phông cho số mũ (bác sĩ 27/12/2026). Sổ cái KHÔNG đổi. Trong <script> chỉ sửa chuỗi dữ liệu, không đụng mã."""
+    thành số mũ thật, thẻ lẫn trong tên bài thì bỏ, kèm phông cho số mũ (bác sĩ 27/12/2026). Sổ cái KHÔNG đổi. Trong <script> chỉ sửa chuỗi
+    dữ liệu, không đụng mã."""
     import importlib.util  # noqa: PLC0415
     f = os.path.join(ONEDRIVE, "Claude AI", "sync", "skills", "cap-nhat-chung-cu-y-khoa", "tools", "trinh_bay_chuan.py")
     sp = importlib.util.spec_from_file_location("trinh_bay_chuan_sync_all", f)
@@ -523,7 +533,8 @@ def chuan_trang_trung_tam(duong):
     with open(duong, encoding="utf-8") as fh:
         cu = fh.read()
     phan = re.split(r"(<script\b[^>]*>.*?</script>)", cu, flags=re.S | re.I)
-    moi = "".join(_CHUOI_JSON.sub(lambda m: tbc.chuan_ky_hieu(m[0]), x) if i % 2 else tbc.chuan_ky_hieu(x) for i, x in enumerate(phan))
+    moi = "".join(_CHUOI_JSON.sub(lambda m: tbc.chuan_ky_hieu(_bo_the_ten_bai(m[0], _THE_TEN_BAI)), x) if i % 2
+                  else tbc.chuan_ky_hieu(_bo_the_ten_bai(x, _THE_DA_THOAT)) for i, x in enumerate(phan))
     moi = tbc.gan_phong_so_mu(moi)
     if moi != cu:
         with open(duong + ".tam", "w", encoding="utf-8") as fh:

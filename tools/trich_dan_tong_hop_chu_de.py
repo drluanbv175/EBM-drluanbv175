@@ -204,7 +204,8 @@ def dung_noi_dung(data: dict, dash: Path, *, xac_minh: bool, so_trich_dan: int) 
     else:
         dong.extend([nec().DONG_CHUA_XAC_MINH, nec().CHAN_CHUA_XAC_MINH])
     nam = (re.search(r"(20\d\d)", cap_nhat or "") or re.search(r"_(20\d\d)\d{4}$", dash.stem))
-    return {"tieu_de": TIEU_DE + cau_hoi, "tom_tat": "\n".join(dong), "nam": nam.group(1) if nam else ""}
+    chuan = _tt()._sme().chuan                                    # số mũ đúng dạng: dashboard giữ chữ gõ «kg/m2», bản ghi EndNote in «kg/m²»
+    return {"tieu_de": chuan(TIEU_DE + cau_hoi), "tom_tat": chuan("\n".join(dong)), "nam": nam.group(1) if nam else ""}
 
 
 def _sha_tep(p: Path | None) -> str:

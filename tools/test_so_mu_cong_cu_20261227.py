@@ -134,6 +134,15 @@ def test_doc_sau_tach_cau_sau_so_chu_thich(tmp_path):
     assert "50 × 10⁹/L in 187²⁰ of" in chu and "109/L" not in chu and bai["dang_ky"] == ["NCT01234567"]
 
 
+def test_ba_noi_doc_tung_doan_xet_kieu_trich_dan_cua_ca_bai(tmp_path):
+    bai = ("<article><body><sec><title>Results</title><p>Bleeding fell in 187 of 900.<xref ref-type='bibr'>1</xref></p><p>The scale was valid in RA "
+           "<xref ref-type='bibr'>22</xref>. " + "Rates did not differ. " * 400 + "</p></sec></body></article>")
+    f = tmp_path / "PMID-1_PMC1.xml"
+    f.write_text(bai, encoding="utf-8")
+    for chu in (_nap("doc_sau_toan_van")._mot_bai(f)["ket_qua"][1], _nap("kiem_ngu_nghia_api")._doan_xml(bai)[-1], _nap("dieu_phoi_chung_cu").chu_toan_van_mo(tmp_path, "1")):
+        assert "valid in RA²². Rates" in chu
+
+
 def test_tom_tat_pubmed_chu_thuan(monkeypatch):
     T = _nap("tra_dinh_danh")
     monkeypatch.setattr(T, "_tai", lambda u, *a, **k: "1. J. 2020.\n\nPlatelets < 50 × 109/L; I2 = 45%.\n\nPMID: 123".encode("utf-8"))
@@ -363,8 +372,178 @@ def test_ban_in_toan_van_giu_so_mu():
     P = _nap("in_pdf_toan_van_kho")
     html = P.jats_sang_html(XML.replace("in 187", "<italic>in</italic> 187").encode("utf-8"))
     assert "10<sup>9</sup>/L" in html and re.search(r"187<sup>\s*(?:<[^>]+>)*20", html), "số tham khảo dính sau số từng in thành «18720»"
+    than = P.jats_sang_html(("<article><body><p>assays.<xref ref-type='bibr'>20 21</xref> fell.<xref ref-type='bibr'>160</xref><xref ref-type='bibr'>164</xref> "
+                             "rose.<xref ref-type='bibr'><sup>30</sup></xref><xref ref-type='bibr'><sup>31</sup></xref> [<xref ref-type='bibr'>1</xref>"
+                             "<xref ref-type='bibr'>2</xref>,<xref ref-type='bibr'>3</xref>]</p></body></article>").encode())
+    assert ("assays.<sup>20 21</sup> fell.<sup>160</sup><sup>,164</sup> rose.<sup>30</sup><sup>,31</sup> [1 2,3]") in than
+    # tệp XML tự ngắt dòng quanh thẻ: trình duyệt hiện mỗi chỗ ngắt thành một khoảng trắng
+    ngat = P.jats_sang_html(("<article><body><p>systems.\n<xref ref-type='bibr'>\n<sup>1</sup>\n</xref> The (<italic>I</italic>\n<sup>2</sup> = 9%) 45.<sup>\n<xref ref-type='bibr'>20</xref>\n</sup>\n, "
+                             "<sup><xref ref-type='bibr'>2</xref><xref ref-type='bibr'>6</xref></sup> fell.\n<sup>3</sup>\n–\n<sup>5</sup> and\n<sup>18</sup>F [\n<xref ref-type='bibr'>7</xref>\n]. "
+                             "Low<xref ref-type='table-fn'>c</xref> 5. <sup>2</sup> Adjusted <sup>12</sup> <sup>13</sup></p></body></article>").encode())
+    assert ("systems.<sup>1</sup> The (<i>I</i><sup>2</sup> = 9%) 45.<sup>20,2,6</sup> fell.\n<sup>3–5</sup> and\n<sup>18</sup>F [7]. "
+            "Low<sup>c</sup> 5. <sup>2</sup> Adjusted <sup>12</sup> <sup>13</sup>") in ngat
+    ngoac = P.jats_sang_html(("<article><body><p>rose <sup>(</sup>\n<xref ref-type='bibr'>\n<sup>2</sup>\n</xref>\n<sup>)</sup> We <bold>ATI</bold>\n<bold>\n<sup>1</sup>\n</bold>\n = 5 acid.<xref ref-type='bibr'><sup>46</sup></xref>A trial"
+                              "<sup>27</sup><sup>b</sup></p></body></article>").encode())
+    assert "rose<sup>(2)</sup> We <b>ATI</b><b><sup>1</sup></b>\n\n = 5 acid.<sup>46</sup> A trial<sup>27</sup><sup>,b</sup>" in ngoac
+    day = P.jats_sang_html(("<article><body><p>needed\n<sup><xref ref-type='bibr'>1</xref>–\n<xref ref-type='bibr'>3</xref></sup>. more.<sup>1\u00a0-\u00a04</sup> class<sup>\n<xref ref-type='bibr'>4</xref>"
+                            "\n–<xref ref-type='bibr'>6</xref>,<xref ref-type='bibr'>13</xref>\n<xref ref-type='bibr'/>–<xref ref-type='bibr'>16</xref></sup> (Kwok; 2015)<sup><xref ref-type='bibr'>58</xref>, "
+                            "<sup>\n<xref ref-type='bibr'>150</xref>\n</sup></sup> 1.73 m²<sup><xref ref-type='bibr'>21</xref></sup> [10<xref ref-type='bibr'>\n<sup>9</sup>\n</xref>/L] al.<xref ref-type='bibr'>\n"
+                            "<sup>1</sup>\n</xref>—we Mg<sup>2</sup>\n<sup>+</sup> al.<xref ref-type='bibr'><sup>25</sup></xref><sup>b</sup>Only life,<sup>[</sup>\n<xref ref-type='bibr'>\n<sup>1</sup>\n</xref>\n"
+                            "<sup>]</sup> CFI was<disp-formula>CFI=1</disp-formula>. TLI was<disp-formula>TLI=2</disp-formula>For Society. <xref ref-type='bibr'>22</xref> Pads CSD.<xref ref-type='ref'>121</xref>Also</p></body></article>").encode())
+    assert ("needed<sup>1–3</sup>. more.<sup>1-4</sup> class<sup>4–6,13–16</sup> (Kwok; 2015)<sup>58, 150</sup> 1.73 m²<sup>,21</sup> [10<sup>9</sup>/L] al.<sup>1</sup>—we Mg<sup>2+</sup> "
+            "al.<sup>25</sup> <sup>b</sup>Only life,<sup>[1]</sup> CFI was\n<span>CFI=1</span>. TLI was\n<span>TLI=2</span>\nFor Society.<sup>22</sup> Pads CSD.<sup>121</sup> Also") in day
+    le = P.jats_sang_html(("<article><body><p>abdominal pain.18 On the other hand, rose<sup>2 </sup>The end.<xref ref-type='bibr'><sup>12</sup></xref> <xref ref-type='bibr'>"
+                           "<sup>13</sup></xref> We</p></body></article>").encode())
+    assert "abdominal pain.<sup>18</sup> On the other hand, rose<sup>2</sup> The end.<sup>12</sup> <sup>13</sup> We" in le
+    # nhóm tạp chí BMJ: «17 20–22 32» còn hai thẻ sát nhau «1720», «22 32»
+    bmj = P.jats_sang_html(("<article><body><p>adults.<xref ref-type='bibr' rid='R17'>1720</xref><xref ref-type='bibr' rid='R32'>22 32</xref> We</p></body><back><ref-list>"
+                            + "".join(f"<ref id='R{n}'><label>{n}</label></ref>" for n in range(1, 41)) + "</ref-list></back></article>").encode())
+    assert "adults.<sup>17 20–22 32</sup> We" in bmj
+    # chỉ số dưới bị nhà xuất bản đặt thành số mũ; «CO» rồi số tham khảo 2 thì vẫn là số tham khảo
+    co = P.jats_sang_html(("<article><body><p>breath CO<sup>2</sup> and CHA<sup>2</sup>DS<sup>2</sup>-VASc may reduce CO<xref ref-type='bibr'><sup>2</sup></xref> or CO<sup><xref ref-type='bibr'>2</xref></sup></p></body></article>").encode())
+    assert "breath CO<sub>2</sub> and CHA<sub>2</sub>DS<sub>2</sub>-VASc may reduce CO<sup>2</sup> or CO<sup>2</sup>" in co
     trang = P.bao_trang(html, "1", Path("PMC1.xml"))
     assert ("U+2070-209F" in trang) is ("Times New Roman" in trang)
+
+
+def test_ban_in_bo_do_dung_cua_trang_nhung_giu_chu_cua_bai():
+    ip = _nap("in_pdf_toan_van_kho")
+    nut = ('<p><button class="button-link"><span>Paul</span> <span>Heidenreich</span> MD<sup>a</sup></button><button class="button-link">Shelley Zieroth MD</button>'
+           '<button class="button-link">Show more</button><button class="x">Add to Mendeley</button></p>')
+    ra = ip.lam_sach_html(nut)
+    assert re.sub(r"<[^>]+>", "", ra) == "Paul Heidenreich MDa Shelley Zieroth MD" and "<button" not in ra
+    assert "sup, sub { line-height: 0; }" in ip.CSS, "dòng có số mũ không được cao hơn dòng khác"
+    bai = ('<nav><ul><li>Journals</li></ul></nav><select><option>This issue</option></select><div class="a toolbar-outer-wrap b"><div>Split View</div>PDF</div>'
+           '<section class="c-article-recommendations">Similar content</section><h2><button>About</button></h2><p>Mortality fell.<button class="lww-article__citation">1</button> Next.</p>'
+           '<div class="content">Text of the article</div>')
+    assert ip.lam_sach_html(bai) == '<h2>About</h2><p>Mortality fell.<sup>1</sup> Next.</p><div class="content">Text of the article</div>'
+    dai = "<nav>" + "word " * 301 + "</nav>"
+    assert ip.lam_sach_html(dai) == dai                                         # khối dài có thể là chữ của bài
+    assert ip.lam_sach_html("<nav>Menu<p>Text</p>") == "<nav>Menu<p>Text</p>"    # thẻ không đóng thì không bỏ phần còn lại của trang
+
+
+def test_ban_in_tu_html_nang_so_in_nho_bang_css():
+    P = _nap("in_pdf_toan_van_kho")
+    than = P.lam_sach_html("<html><head><style>.xref-bibr{vertical-align:super}</style></head><body><p>guidelines.<a class='xref-bibr' href='#ref-2'>2</a> The "
+                           "(<em>I</em>\n<sup>2</sup> = 5%) pain<span><a class='reference-citations__ctrl' href='#'>15</a><div class='dropBlock__holder'><div class='citation'>"
+                           "<div>15.</div>Andersson HI</div></div></span> and</p><h2>References</h2><p>15. Andersson HI</p></body></html>")
+    assert re.sub(r"</?(?:a|span|p|em|h2)\b[^>]*>", "", than) == "guidelines.<sup>2</sup> The (I<sup>2</sup> = 5%) pain<sup>15</sup> andReferences15. Andersson HI"
+
+
+def test_ban_in_danh_so_tham_khao_theo_dung_so_cua_bai():
+    P = _nap("in_pdf_toan_van_kho")
+    html = P.jats_sang_html(("<article><back><ref-list><ref><label>[7]</label><element-citation><collab>WHO &lt;A&gt;</collab><source>Guide</source><year>2012</year></element-citation></ref>"
+                             "<ref><label>S1</label><mixed-citation>Han X. Title.</mixed-citation></ref><ref><mixed-citation>Guan W. Title.</mixed-citation></ref></ref-list></back></article>").encode())
+    assert re.findall(r"<li.*?</li>", html) == ['<li value="7">WHO &lt;A&gt;. Guide. 2012.</li>', "<li class='khong-so'>S1 Han X. Title.</li>", "<li class='khong-so'>Guan W. Title.</li>"]
+
+
+def test_ban_in_nhan_chu_thich_dung_lien_truoc_chu():
+    P = _nap("in_pdf_toan_van_kho")
+    fn = "<fn><label>%s</label><p>%s</p></fn>"
+    html = P.jats_sang_html(("<article><body><table-wrap><table><tr><td>1</td></tr></table><table-wrap-foot>" + fn % ("a", "Not given.") + fn % ("<sup>b</sup>", "x</p><p>y")
+                             + fn % ("*", "P") + "<fn><p>NA</p></fn></table-wrap-foot></table-wrap></body></article>").encode())
+    assert re.findall(r"<div class='chu-thich'>((?:(?!<div).)*?)</div>", html) == ["", "<sup>a</sup> Not given.", "<sup>b</sup> x<p>y</p>", "* P", "<p>NA</p>"]
+    assert ".chu-thich p { margin: 2px 0; }" in P.CSS
+
+
+def test_ban_in_so_hang_nghin_khong_gay_dong():
+    P = _nap("in_pdf_toan_van_kho")
+    than = "<p>100\u2009220 người, 1\u2008000\xa0000 lượt, 33&thinsp;936, 7&#8201;500, 8&#x2009;100, 9&nbsp;200; Bảng 2\xa015 dòng, 10\u2009000mg, 10\u20095000, a\u2009220</p>"
+    ra = P.bao_trang(than, "1", Path("PMC1.xml"))
+    n = "\u202f"
+    assert f"100{n}220 người, 1{n}000{n}000 lượt, 33{n}936, 7{n}500, 8{n}100, 9{n}200; Bảng 2\xa015 dòng, 10{n}000mg, 10\u20095000, a\u2009220" in ra
+
+
+def test_ban_in_bo_chu_cua_giao_dien_web():
+    P = _nap("in_pdf_toan_van_kho")
+    an = "<span class='u-x sr-only'>%s</span>"
+    than = P.lam_sach_html(
+        "<ol><li><a href='x.gif'><span>Download: <span>Download high-res image (123KB)</span></span></a></li><li><a href='y'>Download: Download full-size image</a></li></ol>"
+        "<ol><li></li><li>&nbsp;<b> </b></li><li>Mục thật</li></ol>"
+        "<table><tr><td><span class='screen-reader-only'>Empty Cell</span></td><td>" + an % "Characteristic Controls (n = 20)" + "</td></tr></table>"
+        "<p>We searched <a href='https://pubmed.ncbi.nlm.nih.gov/'>PubMed</a> and <a href='#s2'>Abstract</a>, <a href='https://x.org/a'>Article</a>.</p>"
+        "<ul><li>Guan W. Lancet 2020. [<a href='https://doi.org/10.1/a'>DOI</a>] [<a href='https://pubmed.ncbi.nlm.nih.gov/12345678/'>PubMed</a>]</li>"
+        "<li>Li X. BMJ 2021. <a href='http://scholar.google.com/scholar_lookup?a'>Google Scholar" + an % ", opens in a new tab" + "</a> | <a href='https://www.scopus.com/inward/x'>Scopus (12)</a>, <a "
+        "href='https://doi.org/10.1/b'>Crossref</a></li></ul><p>Xem <a href='https://doi.org/10.1/c'>[12]</a>, [13] và <a href='z'>View PDF of the protocol</a></p>"
+        "<div class='x recommended-articles'>" + "Bài khác. " * 400 + "</div><div role='navigation'>Outline <a href='#a'>Methods</a></div><nav>" + "chữ của bài " * 101 + "</nav>")
+    chu = " ".join(re.sub(r"<[^>]+>", " ", than).split())
+    assert chu.startswith("Mục thật Characteristic Controls (n = 20) We searched PubMed and Abstract , Article . Guan W. Lancet 2020. Li X. BMJ 2021. Xem [12] , [13] và View PDF of the protocol chữ của bài")
+    assert "Bài khác" not in chu and "Outline" not in chu and than.count("<li>") == 3
+
+
+def test_ban_in_de_muc_abstract_va_tep_phu_luc():
+    P = _nap("in_pdf_toan_van_kho")
+    khung = "<article><front><article-meta><abstract>%s</abstract></article-meta></front><body><p>x</p></body><back>%s</back></article>"
+    sec = "<sec><title>%s</title><sec><title>Methods</title><p>y</p></sec></sec>"
+    for ten, muc in (("ABSTRACT", ["ABSTRACT", "Methods"]), ("Summary:", ["Summary:", "Methods"]), ("Background", ["Abstract", "Background", "Methods"])):
+        assert re.findall(r"<h\d>(.*?)</h\d>", P.jats_sang_html((khung % (sec % ten, "")).encode())) == muc, ten
+    pl = "<supplementary-material><p>File 1</p></supplementary-material><supplementary-material><p>File 2</p></supplementary-material><supplementary-material><media/></supplementary-material>"
+    lk = ("<p><ext-link>a.org</ext-link><ext-link>NCT123</ext-link>, <ext-link>c.org</ext-link> và <ext-link>http://d/</ext-link><email>e@f</email><email>g@h</email>. "
+          "<ext-link href='u'>aged 5</ext-link><ext-link href='u'>16</ext-link> <uri>on</uri><uri>x.org</uri><uri>(y)</uri><uri>w</uri><uri>.z</uri> <uri>k.org</uri><uri>Phụ lục</uri>=<uri>v</uri>:<uri>t</uri>x<uri>u</uri></p>")
+    ra = P.jats_sang_html((khung % ("<p>z</p>", "<sec><title>S</title>" + pl + lk + "</sec>")).encode())
+    assert "<div><p>File 1</p></div><div><p>File 2</p></div><p>a.org; NCT123, c.org và http://d/; e@f; g@h. aged 516 on x.org(y)w.z k.org Phụ lục=v:txu</p>" in ra
+    assert "a { color: inherit; text-decoration: none; }" in P.CSS and "max-width: calc(100% - 1px)" in P.CSS and "Helvetica" not in P.CSS
+
+
+def test_ban_in_html_giu_kieu_chu_cua_trang_goc(tmp_path):
+    """Oxford, BMJ, NEJM, Lancet đặt mỗi mảnh của một tài liệu tham khảo trong một khối; bản in từng rơi mỗi mảnh một dòng, một bài Oxford dài 76 trang (27/12/2026)."""
+    P = _nap("in_pdf_toan_van_kho")
+    than = P.lam_sach_html(
+        "<div class='ref-content'><span class='label'>7</span><div class='mixed-citation citation'><p></p><div class='surname'>OXFORD</div> &nbsp; <div class='given-names'>L</div>. "
+        "<div class='source'>Respir Med</div> &nbsp;<div class='year'>2015</div>;<div class='volume'>109</div></div></div>"
+        "<ol><li><a href='#x'>↵</a><div><ol class='cit-auth-list'><li>BMJTEN A, </li><li>Kim D</li></ol><cite>. CNS Drugs 2022</cite></div><div class='cit-extra'><a href='#'>OpenUrl</a></div></li></ol>"
+        "<div class='biblioentry'><div class='label'>8.</div><div class='citations'><div class='citation'><div class='citation-content'>NEJMTEN J 2019</div><div class='external-links'>Go to Citation</div></div></div></div>"
+        "<div class='biblioentry'><div class='citations'><div class='citation'><div class='citation-content'><div class='label'>9.</div><div>LANCETTEN K</div><div>Chest 2020</div></div></div></div></div>"
+        "<div><sup>†</sup><p class='display-inline'>GHICHU</p></div><div>TRUOC</div><div class='h3'><div class='heading-text'>DEMUC</div></div><table><tr><th>Plus<break></break>NIV</th></tr></table>"
+        "<div id='onetrust-consent-sdk'>Performance Cookies</div><div class='gen-ai x'>Reading Assistant</div><p>CUOI</p>")
+    chu = re.sub(r"<[^>]+>", "", than)
+    assert not re.search("↵|OpenUrl|Go to Citation|Performance|Reading Assistant", chu) and "Plus<br>NIV" in than
+    td = P.tim_trinh_duyet()
+    if not td:
+        pytest.skip("máy không có Chrome hay Edge — CHƯA ĐO ĐƯỢC")
+    try:
+        P.in_pdf(P.bao_trang(than, "1", Path("PMC1.html")), tmp_path / "x.pdf", td)
+    except RuntimeError as loi:
+        if "sandbox" not in str(loi):
+            raise
+        pytest.skip("máy chặn hộp cát của Chrome (Ubuntu của GitHub) — CHƯA ĐO ĐƯỢC; Mac và Windows đo được")
+    from pypdf import PdfReader
+    dong = [re.sub(r"\s+", "", x) for x in PdfReader(str(tmp_path / "x.pdf")).pages[0].extract_text().splitlines()]
+    for can in ("7OXFORDL.RespirMed2015;109", "BMJTENA,KimD.CNSDrugs2022", "8.NEJMTENJ2019", "9.LANCETTENKChest2020", "†GHICHU"):
+        assert any(can in x for x in dong), (can, dong)
+    assert "DEMUC" in dong and "cite { font-style: normal; }" in P.CSS and "div.heading-text, span.heading-text, div.h3, div.h4, div.h5 { display: block; font-weight: bold;" in P.CSS
+
+
+def test_bang_rong_khong_lam_co_chu_ca_bai(tmp_path):
+    """Một bảng hay một địa chỉ web rộng hơn trang từng làm Chrome co chữ của cả bài: 378 trong 4.230 bản in có chữ dưới 8,4 pt, có bản còn 5,7 pt (27/12/2026)."""
+    P = _nap("in_pdf_toan_van_kho")
+    td = P.tim_trinh_duyet()
+    if not td:
+        pytest.skip("máy không có Chrome")
+    from pypdf import PdfReader
+
+    def bang(n: int) -> str:
+        return "<div class='bang'>BANG%d<table><tr>%s</tr></table></div>" % (n, "".join(f"<td>Characteristic{i}</td>" for i in range(n)))
+
+    than = ("<p>THANBAI</p>" + bang(3) + "<p>GIUA https://example.org/" + "a" * 260 + "</p><pre>" + "word " * 60 + "</pre><div style='width:1500px'>KHOI</div>"
+            + "<table><tr><td>ODAI" + "x" * 200 + "</td><td>b</td></tr></table>" + bang(9) + "<div style='margin-left:300px'>" + bang(6) + "</div><p>SAU</p>" + bang(20) + "<p>CUOI</p>")
+    try:
+        P.in_pdf(P.bao_trang(than, "1", Path("PMC1.xml")), tmp_path / "x.pdf", td)
+    except RuntimeError as loi:
+        if "sandbox" not in str(loi):
+            raise
+        pytest.skip("máy chặn hộp cát của Chrome (Ubuntu của GitHub) — CHƯA ĐO ĐƯỢC; Mac và Windows đo được")
+    co, huong = {}, {}
+    for t in PdfReader(str(tmp_path / "x.pdf")).pages:
+        def v(x, cm, tm, _f, s, ngang=float(t.mediabox.width) > float(t.mediabox.height)):
+            for k in re.findall(r"THANBAI|GIUA|KHOI|SAU|CUOI|ODAI|BANG\d+|Characteristic0", x):
+                co.setdefault(k, []).append(round(abs(s * tm[3] * cm[3]), 1))
+                huong[k] = ngang
+        t.extract_text(visitor_text=v)
+    assert [co[k] for k in ("THANBAI", "GIUA", "KHOI", "SAU", "CUOI")] == [[10.5]] * 5, "chữ thân bài giữ nguyên cỡ"
+    b3, b9, b6, b20 = co["Characteristic0"]
+    assert b3 == co["ODAI"][0] == 8.5 and 6.3 <= b9 < 8.5 and b6 < 8.5 and 0.55 * b9 < b20 < b9, "chỉ bảng quá rộng mới thu nhỏ"
+    assert [huong[k] for k in ("BANG3", "BANG9", "BANG20", "CUOI")] == [False, False, True, False], "bảng phải thu quá một phần tư thì sang trang ngang"
 
 
 def test_ba_trang_trung_tam_chi_doi_chu_hien_thi(tmp_path, monkeypatch):
@@ -381,6 +560,15 @@ def test_ba_trang_trung_tam_chi_doi_chu_hien_thi(tmp_path, monkeypatch):
     s = trang.read_text(encoding="utf-8")
     assert "30 kg/m²" in s and '"t":"I² = 45%"' in s and "const chi2=2" in s and 'href="a/m2"' in s
     assert A.chuan_trang_trung_tam(str(trang)) is False, "chạy lại phải không đổi gì thêm"
+    # Tên bài mang sẵn thẻ của PubMed: trang thoát ký tự nên thẻ hiện thô; thẻ thật của trang và chuỗi trong mã phải còn
+    trang.write_text("<html><head><style>body{}</style></head><body><i>nghiêng</i> ≥35&lt;sup&gt;0&lt;/sup&gt; weeks, &lt;i&gt;C. difficile&lt;/i&gt;, p &lt; 0,05"
+                     "<script>const D={\"t\":\"≥35<sup>0<\\/sup> weeks, β<sub>2<\\/sub>, <i>C. difficile<\\/i>, cụt <sup>\"}, M=\"<b>PICO</b>\";</script></body></html>",
+                     encoding="utf-8")
+    assert A.chuan_trang_trung_tam(str(trang)) is True
+    s = trang.read_text(encoding="utf-8")
+    assert "<i>nghiêng</i> ≥35⁰ weeks, C. difficile, p &lt; 0,05" in s
+    assert '"t":"≥35⁰ weeks, β2, C. difficile, cụt "' in s and '"<b>PICO</b>"' in s
+    assert A.chuan_trang_trung_tam(str(trang)) is False
 
 
 def test_ten_bai_trong_ho_so_obsidian():

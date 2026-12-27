@@ -71,6 +71,19 @@ def test_so_khong_co_tren_trang_bi_chan():
     assert any("0.78" in x for x in loi)
 
 
+def test_so_trang_trong_cau_khong_phai_so_lieu():
+    """«(trang 39–41)» là chỗ đứng: bài không cần có con số ấy. Số vượt số trang của tệp và số liệu đứng sau vẫn phải kiểm."""
+    def loi(cau: str) -> list[str]:
+        tt = _hop_le()
+        tt["diem_manh"] = [cau]
+        return T.kiem_tom_tat(tt, TRANG, NGU_CANH)
+    for cau in ("Phân nhóm ngẫu nhiên có giấu (trang 2).", "Xem tr. 1–2, 4 và tr.2.", "Xem Trang 1 và trang 2; trang 4.", "Xem trang 1 và 3."):
+        assert loi(cau) == [], cau
+    for cau, so in (("Xem trang 88.", "88"), ("Xem trang 2, 88% người bệnh.", "88"), ("Xem trang 2, 7.5 mg.", "7.5"), ("Có 2 người (trang 4).", "2"), ("Xem trang 2, 3% người bệnh.", "3"), ("Xem trang 2, 3.5 mg.", "3.5"),
+                    ("Xem trang 1–77.", "77")):
+        assert any(f"số {so} " in x or f", {so} " in x or f"{so}, " in x for x in loi(cau)), cau
+
+
 def test_so_dung_nhung_sai_trang_bi_chan():
     tt = _hop_le()
     tt["tac_hai"][0]["trang"] = 1  # số 474 nằm ở trang 4, không ở trang 1±1

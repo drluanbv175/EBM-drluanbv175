@@ -179,7 +179,48 @@ def kiem_hien_chuong(hc: Any, repo: Path = REPO, agent_md: Callable[[str], str |
     if not tq.get("duoc") or not tq.get("khong"):
         loi.append("tham_quyen phải khai cả việc được làm lẫn việc không được làm")
     loi += _kiem_nhip(hc)
+    loi += _kiem_phong(hc, repo, agent_md)
+    loi += _kiem_uy_quyen(hc, P, repo)
     loi += _kiem_agent(hc, P, R, F, repo, agent_md)
+    return loi
+
+
+def _kiem_phong(hc: dict, repo: Path, agent_md: Callable[[str], str | None]) -> list[str]:
+    """Mỗi phòng đúng một agent, không agent nào giữ hai phòng (bác sĩ 27/12/2026, P-13)."""
+    ds = [x for x in hc.get("phong") or [] if isinstance(x, dict)]
+    ma, ag = [x.get("ma") for x in ds], [x.get("agent") for x in ds]
+    loi = [] if ds else ["thiếu phong"]
+    loi += [f"phong: lặp {m}" for m in sorted({str(m) for m in [*ma, *ag] if (ma + ag).count(m) > 1})]
+    md = agent_md(AGENT) or ""
+    for x in ds:
+        if not isinstance(x.get("agent"), str) or x["agent"] == AGENT:
+            loi.append(f"phong {x.get('ma')}: phải có đúng một agent riêng")
+            continue
+        if AGENT not in (agent_md(x["agent"]) or AGENT):
+            loi.append(f"agent {x['agent']} chưa biết mình nhận việc từ {AGENT}")
+        for t in [x["agent"], *(x.get("so_tay") or [])]:
+            if agent_md(t) is None:
+                loi.append(f"phong {x['ma']}: không có tệp agent {t}")
+            if f"`{t}`" not in md:
+                loi.append(f"agent {AGENT} không nhắc {t} của phòng {x['ma']}")
+    ngoai = {x.get("agent") for x in (hc.get("loai_viec") or {}).values()} - {a for a in ag if isinstance(a, str)}
+    return loi + [f"loai_viec: agent không giữ phòng nào: {a}" for a in sorted(map(str, ngoai))]
+
+
+# Các loại chỉ bác sĩ mới được xác thực; muốn chuyển sang tự quyết phải có lời bác sĩ nêu đích danh, và sửa cả dòng này.
+BAC_SI_GIU = {"TQ-02", "TQ-04", "TQ-05", "TQ-06", "TQ-07", "TQ-11", "TQ-12", "TQ-14"}
+
+
+def _kiem_uy_quyen(hc: dict, P: dict, repo: Path) -> list[str]:
+    """Phạm vi điều phối tổng tự quyết: phủ đủ danh mục thẩm quyền đóng, không lấn loại bác sĩ giữ."""
+    u = hc.get("uy_quyen") or {}
+    tu, tay, bs = set(u.get("tu_quyet") or {}), set(u.get("tay_bac_si") or []), set(u.get("bac_si_xac_thuc") or [])
+    loi = [] if u.get("can_cu") in P else ["uy_quyen: không truy về lời bác sĩ nào"]
+    if tu & BAC_SI_GIU or not BAC_SI_GIU <= bs:
+        loi.append(f"uy_quyen: loại bác sĩ giữ bị chuyển đi: {sorted(tu & BAC_SI_GIU | BAC_SI_GIU - bs)}")
+    du = {x["ma"] for x in doc_json(repo / "sync" / "nguyen-tac-duyet.json")["danh_muc_tham_quyen"]}
+    if tu | tay | bs != du:
+        loi.append(f"uy_quyen: lệch danh mục thẩm quyền: {sorted((tu | tay | bs) ^ du)}")
     return loi
 
 
@@ -253,11 +294,11 @@ def chu_toan_van_mo(kho: Path, pmid: str, tran_chu: int = 70000) -> str:
             goc = et.parse(p).getroot()
         except (OSError, et.ParseError):
             continue
-        dong = []
+        dong, mu = [], so_mu.chu_thich_mu(goc)
         for than in goc.iter("body"):
             for e in than.iter():
                 if e.tag in ("title", "p", "td", "th"):
-                    dong.append(re.sub(r"\s+", " ", so_mu.chu_xml(e)).strip())
+                    dong.append(re.sub(r"\s+", " ", so_mu.chu_xml(e, mu)).strip())
         chu = "\n".join(x for x in dong if x)
         if len(chu) >= DAI_DOC_SAU:
             return chu[:tran_chu]
