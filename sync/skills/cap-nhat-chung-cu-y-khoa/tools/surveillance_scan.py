@@ -848,7 +848,9 @@ def summarize_europe_pmc(
 # trong 41 phút 21 giây (≈ 17 giây/chủ đề) ⇒ 165 ≈ 47 phút, 180 ≈ 51 phút; trường hợp xấu 38 giây/chủ đề ⇒ 180 ≈ 114 phút.
 # Nâng 180 → 200 (bác sĩ duyệt 26/12/2026): thêm chín mục chẩn đoán hình ảnh ⇒ 188 active. Theo cùng số đo
 # 17 giây/chủ đề: 188 ≈ 53 phút, 200 ≈ 57 phút; trường hợp xấu 38 giây/chủ đề ⇒ 200 ≈ 127 phút.
-TRAN_CHU_DE_ACTIVE = 200
+# Nâng 200 → 210 (bác sĩ duyệt 27/12/2026): thêm hai mục hình ảnh cho 37 bệnh mới ⇒ 202 active. Theo cùng số đo
+# 17 giây/chủ đề: 202 ≈ 57 phút, 210 ≈ 60 phút; trường hợp xấu 38 giây/chủ đề ⇒ 210 ≈ 133 phút.
+TRAN_CHU_DE_ACTIVE = 210
 
 
 def kiem_tran_chu_de(topics: Sequence[dict[str, str]]) -> None:
