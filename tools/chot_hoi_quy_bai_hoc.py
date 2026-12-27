@@ -11157,10 +11157,18 @@ def bh149_canh_dia_onedrive_do_that_va_khong_bao_xanh_khi_khong_do_duoc():
     `tools/canh_dia_onedrive.py` (chỉ ĐO và BÁO; hook SessionStart + agent launchd tuỳ chọn). Kiểm HÀNH VI hàm thuần `phan_loai` với
     đúng ca đo 02/10: log 24 GB/24.796 tệp ⇒ ĐỎ; +54 tệp/phút giữa hai mẫu cách 10 phút ⇒ ĐỎ; đĩa trống 9 GiB ⇒ ĐỎ; không đọc được
     đĩa ⇒ KHÔNG_ĐO (không xanh); không thấy thư mục log ⇒ VÀNG (không xanh); bình thường ⇒ XANH; tốc độ không suy ra từ hai mẫu
-    cách < 2 phút; công cụ KHÔNG có lệnh xoá/giết tiến trình; và bản khai hook trong git có gọi nó (chốt có mà không ai gọi thì không tồn tại)."""
+    cách < 2 phút; công cụ KHÔNG có lệnh xoá/giết tiến trình; và bản khai hook trong git có gọi nó (chốt có mà không ai gọi thì không tồn tại).
+
+    Mở rộng 27/12/2026: tác vụ nền không mở được FileProviderLogs (mẫu 11 tệp), phiên Claude mở được (515 tệp); tổng trừ tổng ra ĐỎ GIẢ
+    +192 và +108 tệp/phút, còn tác vụ nền thì XANH dù thiếu cả một thư mục. Kiểm: đúng cặp mẫu đó ⇒ XANH; mẫu nền một mình ⇒ THIEU
+    (không xanh, không đỏ); không mở được thì mẫu ghi «không đo được» chứ không phải 0 tệp; mức THIEU không làm dừng nhịp KN-07."""
     import ast as _ast
+    import errno as _errno
     import importlib.util as _iu
     import json as _json
+    import os as _os
+    import tempfile as _tf
+    import types as _ty
     p = REPO / "tools" / "canh_dia_onedrive.py"
     if not p.exists():
         return False, "thiếu tools/canh_dia_onedrive.py"
@@ -11170,9 +11178,17 @@ def bh149_canh_dia_onedrive_do_that_va_khong_bao_xanh_khi_khong_do_duoc():
     sp.loader.exec_module(m)
     G, M = m.GIB, m.MIB
 
-    def mau(t=1000.0, dia=100.0, log_mb=1.0, tep=10, co_log=True):
-        return {"t": t, "dia_trong": int(dia * G), "dia_tong": 228 * G, "co_log": co_log,
-                "log_tep": tep if co_log else None, "log_byte": int(log_mb * M) if co_log else None, "do_do": False}
+    chinh, fp = "~/Library/Logs/OneDrive", "~/Library/Group Containers/UBF8T346G9.OneDriveStandaloneSuite/FileProviderLogs"
+    khong_mo = {"mo_duoc": False, "tep": None, "byte": None, "do_do": False, "loi": "PermissionError EPERM"}
+
+    def dem(tep, mb):
+        return {"mo_duoc": True, "tep": tep, "byte": int(mb * M), "do_do": False, "loi": None}
+
+    def mau(t=1000.0, dia=100.0, log_mb=1.0, tep=10, co_log=True, o_fp=None):
+        rieng = {chinh: dem(tep, log_mb), **({fp: o_fp} if o_fp else {})} if co_log else {}
+        mo = [v for v in rieng.values() if v["mo_duoc"]]
+        return {"t": t, "dia_trong": int(dia * G), "dia_tong": 228 * G, "co_log": co_log, "do_do": False, "thu_muc": rieng,
+                "log_tep": sum(v["tep"] for v in mo) if mo else None, "log_byte": sum(v["byte"] for v in mo) if mo else None}
     ca = [
         ("bình thường", mau(), None, "XANH"),
         ("ca 02/10: log 24 GB / 24.796 tệp", mau(log_mb=24000, tep=24796), None, "DO"),
@@ -11181,6 +11197,9 @@ def bh149_canh_dia_onedrive_do_that_va_khong_bao_xanh_khi_khong_do_duoc():
         ("đĩa trống 15 GiB", mau(dia=15.0), None, "VANG"),
         ("không thấy thư mục log", mau(co_log=False), None, "VANG"),
         ("tốc độ từ hai mẫu cách 30 giây", mau(t=1030.0, log_mb=9000, tep=900000, dia=99.0), mau(t=1000.0, log_mb=1, tep=1), "DO"),
+        ("ca 27/12: mẫu nền thiếu FileProviderLogs, phiên đếm thêm 504 tệp ở đó", mau(t=1157.5, log_mb=0.2, tep=11, o_fp=dem(504, 57)),
+         mau(log_mb=0.2, tep=11, o_fp=khong_mo), "XANH"),
+        ("ca 27/12: tác vụ nền không mở được FileProviderLogs", mau(log_mb=0.2, tep=11, o_fp=khong_mo), None, "THIEU"),
     ]
     for nhan, mm, truoc, mong in ca:
         muc, ly = m.phan_loai(mm, truoc)
@@ -11193,6 +11212,17 @@ def bh149_canh_dia_onedrive_do_that_va_khong_bao_xanh_khi_khong_do_duoc():
     kd["dia_trong"] = None
     if m.phan_loai(kd, None)[0] != "KHONG_DO":
         return False, "không đọc được đĩa mà không báo KHÔNG ĐO ĐƯỢC — «không đo được» bị đọc thành ổn"
+
+    def tu_choi(duong="."):
+        raise PermissionError(_errno.EPERM, "Operation not permitted", str(duong))
+    with _tf.TemporaryDirectory() as td:
+        m.os = _ty.SimpleNamespace(**{**vars(_os), "scandir": tu_choi})      # chỉ thay trong mô-đun vừa nạp, không đụng `os` chung
+        that = m.do_mau([Path(td)])
+    if that["log_tep"] is not None or [v["mo_duoc"] for v in that["thu_muc"].values()] != [False]:
+        return False, "thư mục log không mở được mà mẫu vẫn ghi số tệp — tác vụ nền mù một thư mục vẫn báo ổn, phiên sau trừ ra đỏ giả"
+    if m.nhip_ket_noi("THIEU", {}, 1.0, {"bat": True, "chu_ky_phut": 30, "loi": None}, chay=dict,
+                      may_chu=lambda: (True, ""))["trang_thai"] == "nhuong_dia_chua_xanh":
+        return False, "mức THIEU làm nhịp nền KN-07 nhường — tác vụ nền đo thiếu ở mọi lượt nên nhịp EndNote · Obsidian dừng hẳn"
     cay = _ast.parse(p.read_text(encoding="utf-8"))
     goi = {f"{n.func.value.id}.{n.func.attr}" for n in _ast.walk(cay)
            if isinstance(n, _ast.Call) and isinstance(n.func, _ast.Attribute) and isinstance(n.func.value, _ast.Name)}
@@ -11202,7 +11232,8 @@ def bh149_canh_dia_onedrive_do_that_va_khong_bao_xanh_khi_khong_do_duoc():
     lenh = [h["command"] for g in cfg.get("SessionStart") or [] for h in g.get("hooks") or []]
     if sum("tools/canh_dia_onedrive.py --im-khi-on" in c for c in lenh) != 1:
         return False, "sync/hooks-sessionstart.json không gọi tools/canh_dia_onedrive.py --im-khi-on đúng một lần — công cụ có mà không ai gọi"
-    return True, "ca đo 02/10 ⇒ ĐỎ; không đo được ⇒ KHÔNG_ĐO; không suy tốc độ từ mẫu quá gần; công cụ chỉ đo; hook có gọi"
+    return True, ("ca đo 02/10 ⇒ ĐỎ; không đo được ⇒ KHÔNG_ĐO; không suy tốc độ từ mẫu quá gần; tốc độ chỉ so thư mục cả hai lần đo cùng "
+                  "mở được; không mở được ≠ 0 tệp; công cụ chỉ đo; hook có gọi")
 
 
 def bh173_quyen_luot_lich_khai_dung_lenh():
@@ -14407,7 +14438,7 @@ BAI_HOC = [
     ("BH120", "27/09", "Chu trình chứng cứ phủ cả bản ghi MỒ CÔI của sổ xác minh (không chỉ định danh trong dashboard)", bh120_chu_trinh_phu_ban_ghi_mo_coi_cua_so_xac_minh),
     ("BH148", "02/10", "Chu trình chứng cứ ĐO SẢN LƯỢNG truy vấn giám sát (không chỉ đo khai báo): chủ đề ≤3 bản ghi/90 ngày ⇒ «có thể mù»; lỗi mạng ⇒ KHÔNG ĐO ĐƯỢC chứ không phải ổn; đề xuất không được bỏ/đổi tầng bắt-cái-mới", bh148_chu_trinh_do_san_luong_truy_van_giam_sat_khong_chi_do_khai_bao),
     ("BH121", "27/09", "Phủ mồ côi của sổ xác minh GIỮ phán quyết rút bài đã có (sổ phải hội tụ)", bh121_phu_mo_coi_giu_phan_quyet_rut_bai_da_co),
-    ("BH149", "02/10", "Canh đĩa + log OneDrive (vòng lặp log tái diễn lần 3: 24 GB/24.796 tệp/54 tệp mỗi phút): đo thật, ĐỎ đúng ca 02/10, KHÔNG ĐO ĐƯỢC ≠ ổn, chỉ đo không xoá, hook có gọi", bh149_canh_dia_onedrive_do_that_va_khong_bao_xanh_khi_khong_do_duoc),
+    ("BH149", "02/10", "Canh đĩa + log OneDrive (vòng lặp log tái diễn lần 3: 24 GB/24.796 tệp/54 tệp mỗi phút): đo thật, ĐỎ đúng ca 02/10, KHÔNG ĐO ĐƯỢC ≠ ổn, hai lần đo chỉ so thư mục cùng mở được (đỏ giả 27/12), chỉ đo không xoá, hook có gọi", bh149_canh_dia_onedrive_do_that_va_khong_bao_xanh_khi_khong_do_duoc),
     ("BH171", "27/10", "Canh mạng + VPN (Kaspersky VPN rớt ⇒ «No network route» 1 giờ 50 phút tới khi khởi động lại): nhắc ở phút 2, tự nối lại VPN ≤ 2 lần, VPN tắt có mạng chỉ nhắc, không đo được ≠ ổn, state ngoài OneDrive, hook có gọi", bh171_canh_mang_vpn_bao_som_khi_vpn_rot_mat_duong_mang),
     ("BH172", "28/10", "Một cửa vào cho câu hỏi CHỦ ĐỀ chứng cứ («tiếp cận … toàn diện dựa trên chứng cứ mới nhất» từng rẽ sang skill tổng thuật / trả lời từ trí nhớ): router + hook UserPromptSubmit nhắc + mô tả skill 80 ký tự + cổng --dashboard của xuat_tong_thuat", bh172_mot_cua_vao_chu_de_chung_cu),
     ("BH173", "28/10", "Quyền lượt lịch khai ĐÚNG LỆNH (gói tuần W44 mất vì lượt lịch không ai bấm «cho phép» bị cắt mà vẫn «succeeded»): mọi lệnh SKILL.md tác vụ lịch phải có trong sync/quyen-lich-nen.json, không khai lệnh ghi quyết định, --ap-dung chỉ thêm + sao lưu, giác quan báo trước kỳ", bh173_quyen_luot_lich_khai_dung_lenh),

@@ -4,6 +4,8 @@
 
 Vì sao có. Bác sĩ 26/12/2026: «Tất cả các hình ảnh phải sắc nét,rõ ràng và vấn đề chẩn đoán hình ảnh phải phủ đầy đủ các bệnh». Sổ độ phủ cũ đếm theo
 vấn đề của hệ nên báo đủ, trong khi chưa ai đếm theo bệnh. Danh mục ở `sync/danh-muc-benh-hinh-anh.json`.
+Bác sĩ 27/12/2026 yêu cầu gỡ giới hạn «danh mục do máy tự lập»: `sync/doi-chieu-danh-muc-hinh-anh-acr.json` xếp TỪNG chủ đề của danh sách ACR vào đúng một
+trong ba ô: bệnh đã có, ngoài phạm vi, hoặc chưa có mục. Ô «chưa có» luôn được in ra, không tính là đủ.
 
 Một bệnh «có hình» khi mục nó trỏ tới còn trong bảng HIỆN HÀNH, mục đó có ảnh, và mọi ảnh còn trong kho. Trỏ tới mục không có ảnh ⇒ «có mục, chưa có ảnh».
 Dùng:  python3 tools/do_phu_hinh_anh_theo_benh.py [--json] [--dash THƯ_MỤC]
@@ -28,6 +30,7 @@ sys.path.insert(0, str(REPO / "tools"))
 import kho_hinh_anh as KHO  # noqa: E402
 
 DANH_MUC = REPO / "sync" / "danh-muc-benh-hinh-anh.json"
+DOI_CHIEU = REPO / "sync" / "doi-chieu-danh-muc-hinh-anh-acr.json"
 CANH_NET = 800                                         # dưới mức này vẫn đọc được nhưng phóng to thì vỡ; kho đã chặn dưới 600
 RE_MUC = re.compile(r"([A-Za-z0-9_]+)#(ITEM-\d+)")
 RE_TEP = re.compile(r"^WebDashboard_EBM_(?:VanDeCuThe_)?(.+)_(\d{8})\.html$")
@@ -48,6 +51,28 @@ def doc_danh_muc(chu: str) -> dict[str, list[dict]]:
             if not ten or ten.casefold() in da or not hop:
                 raise ValueError("%s: «%s» khai hỏng hoặc trùng tên" % (nhom, ten))
             da.add(ten.casefold())
+    return ra
+
+
+def doc_doi_chieu(chu: str, danh_muc: dict[str, list[dict]]) -> dict[str, list[dict]]:
+    """{benh | ngoai | chua: [chủ đề]}. Khai không đúng một ô, lý do quá ngắn, trùng, hoặc trỏ tới bệnh không có trong danh mục ⇒ ném lỗi."""
+    ten = {b["ten"] for ds in danh_muc.values() for b in ds}
+    ra: dict[str, list[dict]] = {"benh": [], "ngoai": [], "chua": []}
+    da: set[tuple[str, str]] = set()
+    for x in json.loads(chu)["chu_de"]:
+        o, khoa = [k for k in ra if x.get(k)], (str(x.get("nhom")), str(x.get("chuyen_de") or "").strip())
+        if len(o) != 1 or not khoa[1] or khoa in da:
+            raise ValueError("chủ đề «%s» khai hỏng hoặc trùng" % khoa[1])
+        if o[0] == "benh":
+            la = [t for t in x["benh"] if t not in ten]
+            if la:
+                raise ValueError("chủ đề «%s» trỏ tới bệnh không có trong danh mục: %s" % (khoa[1], ", ".join(la)))
+        elif len(str(x[o[0]])) < 6:
+            raise ValueError("chủ đề «%s» thiếu lý do" % khoa[1])
+        da.add(khoa)
+        ra[o[0]].append(x)
+    if not da:
+        raise ValueError("bảng đối chiếu rỗng")
     return ra
 
 
@@ -110,6 +135,7 @@ def main(argv: list[str] | None = None) -> int:
     dash = Path(a.dash).expanduser()
     try:
         dm = doc_danh_muc(DANH_MUC.read_text(encoding="utf-8"))
+        dc = doc_doi_chieu(DOI_CHIEU.read_text(encoding="utf-8"), dm)
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
         print("⚪ KHÔNG ĐO ĐƯỢC: danh mục bệnh hỏng (%s)" % e)
         return 2
@@ -120,6 +146,7 @@ def main(argv: list[str] | None = None) -> int:
         print("⚪ KHÔNG ĐO ĐƯỢC: %s không có kho ảnh hoặc bảng hình ảnh đọc được" % dash)
         return 2
     kq = do(dm, muc, so)
+    kq["acr"] = {"co_muc": len(dc["benh"]), "ngoai": len(dc["ngoai"]), "chua": [x["chuyen_de"] for x in dc["chua"]]}
     if a.json:
         print(json.dumps(kq, ensure_ascii=False, indent=1))
     else:
@@ -127,6 +154,10 @@ def main(argv: list[str] | None = None) -> int:
             "✓" if kq["co_hinh"] == kq["tong"] else "🟠", kq["co_hinh"], kq["tong"], len(kq["chua_anh"]), len(kq["thieu"]), len(kq["gay"]), CANH_NET, len(kq["mo"])))
         for n, (c, t) in kq["nhom"].items():
             print("  %-34s %d/%d" % (n, c, t))
+        print("  Đối chiếu %d chủ đề của ACR: %d ứng với bệnh đã có · %d ngoài phạm vi phòng khám người lớn · %d chưa có mục" % (
+            sum(map(len, dc.values())), len(dc["benh"]), len(dc["ngoai"]), len(dc["chua"])))
+        for x in dc["chua"]:
+            print("  ◦ ACR, chưa có mục: %s — %s" % (x["chuyen_de"], x["chua"]))
         for x in kq["gay"]:
             print("  ✗ gãy: %s → %s" % (x["ten"], ", ".join(x["muc"])))
         for x in kq["chua_anh"]:
