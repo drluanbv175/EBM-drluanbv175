@@ -204,7 +204,7 @@ def test_chua_tham_dinh_bay_buoc_thi_dieu_phoi_tong_khong_trinh(tmp_path, capsys
     goi = K.gom(d)
     K.in_goi("x", goi)
     ra = capsys.readouterr().out
-    assert "Lưu ý trước khi xác thực: G1-T4" in ra
+    assert ("Lưu ý trước khi xác thực: G1-T4" if goi.viec else "Lưu ý: G1-T4") in ra
     assert "Thẩm định của điều phối tổng" in ra and "Kết luận: gói đủ điều kiện" in ra
     assert bool(goi.viec) is (cong is None or cong[0] != "G2") and goi.nhap_g2 is bool(cong and cong[0] == "G2")
 
@@ -518,6 +518,22 @@ def test_g2_g8_khong_bao_gio_ky_thay(tmp_path):
         assert g != "G2" or "hồ sơ đã đủ để nộp, không cần ký" in goi.cho[0][1]
 
 
+def test_g8_con_viec_cua_agent_thi_khong_goi_nguoi_phan_bien(tmp_path, capsys):
+    d = Gia(tmp_path, con=(), cong=("G8", "G8.sua", ["thiếu hồ sơ"]))
+    goc = d.buoc_cong
+    d.buoc_cong = lambda: (*goc()[:2], lambda *_: print("chú thích của máy") or SimpleNamespace(
+        ma="G8.sua", loai="agent", viec="G8 chưa đạt chuẩn", chi_tiet=["thiếu hồ sơ"]))
+    goi = K.gom(d)
+    assert goi.cho == [("agent", "G8, phản biện độc lập: chưa đạt chuẩn (thiếu hồ sơ)")]
+    assert capsys.readouterr().out == "", "chú thích của công cụ gốc không lọt vào màn hình người đọc"
+    goi.thong_qua, goi.luu_y = "Điều phối tổng đã thông qua", ["còn một điểm"]
+    K.in_goi("x", goi)
+    assert "\n  Lưu ý: còn một điểm" in capsys.readouterr().out
+    goi.viec = [K.Viec("a", "b", [], lambda: 0)]
+    K.in_goi("x", goi)
+    assert "\n  Lưu ý trước khi xác thực: còn một điểm" in capsys.readouterr().out
+
+
 def test_doc_ban_thao_g7_ghi_dung_dau(tmp_path):
     d = Gia(tmp_path, con=(), cong=GOI_KY[-1])
     v = K.gom(d).viec[0]
@@ -604,11 +620,13 @@ def test_may_do_lau_thi_noi_truoc_va_xong_thi_noi_da_thong_qua(tmp_path, monkeyp
     monkeypatch.delenv("CLAUDECODE", raising=False)
     monkeypatch.setattr(K, "de_tai_that", lambda _y: ["de-tai"])
     monkeypatch.setattr(K, "BoDo", lambda *_: d)
-    monkeypatch.setattr(K.sys, "stdin", SimpleNamespace(isatty=lambda: True, readline=lambda: K.DONG_Y + "\n"))
+    go = iter(["1\n", K.DONG_Y + "\n"])  # bấm đúp nút: xem mọi đề tài, chọn một, rồi đồng ý
+    monkeypatch.setattr(K.sys, "stdin", SimpleNamespace(isatty=lambda: True, readline=lambda: next(go)))
     monkeypatch.setattr(K.sys.stdout, "isatty", lambda: True, raising=False)
-    assert K.main(["--study", "de-tai", "--yk", str(tmp_path), "--ky"]) == 0
-    ra = capsys.readouterr().out
-    assert ra.index("Đang kiểm de-tai") < ra.index("══ de-tai") < ra.index("✅ Đã thông qua cả 2 mục")
+    assert K.main(["--yk", str(tmp_path), "--ky"]) == 0
+    xem, ky = capsys.readouterr().out.split("Xác thực đề tài nào?")
+    assert xem.index("Đang kiểm de-tai") < xem.index("══ de-tai")
+    assert ky.index("Đang kiểm de-tai") < ky.index("══ de-tai") < ky.index("✅ Đã thông qua cả 2 mục")
 
 
 def test_loi_xac_nhan_doc_duoc_sau_chu_toi():
@@ -637,7 +655,11 @@ def test_tai_lieu_phai_doc_truoc_khi_xac_thuc(tmp_path, monkeypatch):
         K.BoDo.doc_cong(d, "G10", "G10_checkpoint.json")
     (tmp_path / "G10_RELEASE_READINESS.json").write_text(json.dumps({"release": {
         "purpose": "JOURNAL_SUBMISSION", "package_version": "1.0", "target_system_or_recipient_ref": "TAP-CHI-01"}}), encoding="utf-8")
-    assert K.BoDo.doc_cong(d, "G10", "G10_checkpoint.json")[0][0] == "gói phiên bản 1.0, mục đích: nộp tạp chí, nơi nhận: TAP-CHI-01"
+    with pytest.raises(K.KhongDoDuoc):  # chưa kê tệp trong gói thì không mời phát hành «đúng các tệp trong gói này»
+        K.BoDo.doc_cong(d, "G10", "G10_checkpoint.json")
+    (tmp_path / "G10_checkpoint.json").write_text(json.dumps({"release_manifest": {"files": {"a": {}, "b": {}}}}), encoding="utf-8")
+    assert K.BoDo.doc_cong(d, "G10", "G10_checkpoint.json")[0][0] == (
+        "gói phiên bản 1.0, mục đích: nộp tạp chí, nơi nhận: TAP-CHI-01; gồm 2 tệp, kê đủ trong G10_checkpoint.json")
 
 
 def test_dau_ban_thao_lay_tu_bo_cham_song(tmp_path, monkeypatch):

@@ -59,6 +59,7 @@ for _s in (sys.stdout, sys.stderr):
 
 GOC = Path(__file__).resolve().parents[1]
 DONG_Y = "DONG-Y"
+DANG_KIEM = "\nĐang kiểm {}, khoảng một hai phút…"  # máy đo thật nên lâu; không nói thì người bấm tưởng nút treo
 CAN_KIEM = "Cần bác sĩ kiểm chứng."
 CONG_THIET_KE = ("G0", "G1", "G3")
 CONG_HO_SO = ("G0", "G1", "G2", "G3")  # phải hết việc của agent thì mới mời bác sĩ: đề cương + hồ sơ nộp Hội đồng
@@ -411,8 +412,9 @@ class BoDo:
                                f"còn {len(k['query_log']['open_queries'])} câu hỏi dữ liệu chưa trả lời")
             elif g == "G10":
                 k = json.loads((self.ra / "G10_RELEASE_READINESS.json").read_text(encoding="utf-8"))["release"]
+                goi = json.loads((self.yk / tep_ky).read_text(encoding="utf-8"))["release_manifest"]["files"]
                 biet.insert(0, f"gói phiên bản {k['package_version']}, mục đích: {MUC_DICH_GOI.get(k['purpose'], k['purpose'])}, "
-                               f"nơi nhận: {k['target_system_or_recipient_ref']}")
+                               f"nơi nhận: {k['target_system_or_recipient_ref']}; gồm {len(goi)} tệp, kê đủ trong {Path(tep_ky).name}")
         except (OSError, ValueError, KeyError, TypeError) as e:
             raise KhongDoDuoc(f"{g}: không đọc được bản khai của cổng ({type(e).__name__})") from e
         word = {p.stem for p in ds if p.suffix == ".docx"}
@@ -603,8 +605,8 @@ def gom_ky(d: Any, goi: Goi) -> None:
             else:
                 goi.cho += tam.cho
             goi.luu_y, goi.tham_dinh, goi.thong_qua, goi.cho_tham_dinh = tam.luu_y, tam.tham_dinh, tam.thong_qua, tam.cho_tham_dinh
-        elif g == "G8":
-            goi.cho.append(("người phản biện", f"G8: {b.viec}"))
+        elif g == "G8" and b.loai in CUA_NGUOI:  # agent chưa làm xong hồ sơ phản biện thì chưa phải lượt người phản biện
+            goi.cho.append(("người phản biện", f"G8, {TEN_CONG[g]}: {b.viec.replace(' G8', '')}"))
         elif g == "G4" and b.loai == "nguoi" and muc <= {f"G4-HUMAN-0{i}" for i in range(1, 9)} and b.ma != "G4.du_kien":
             biet, doc = d.doc_cong(g, _tep_ky(ctx, g))
             goi.viec.append(Viec("ky-G4", "Xác thực G4, khoá kế hoạch phân tích trước khi có dữ liệu", [
@@ -625,7 +627,13 @@ def gom_ky(d: Any, goi: Goi) -> None:
 
 
 def gom(d: Any) -> Goi:
-    """Gói ký hiện tại. Còn việc ở thiết kế thì chưa xét các cổng sau; đề tài mới chưa chốt thì chưa xét thiết kế."""
+    """Gói ký hiện tại. Công cụ gốc in chú thích của máy trong lúc chấm; điều người đọc cần đã nằm trong gói nên không in lại."""
+    with contextlib.redirect_stdout(io.StringIO()):
+        return _gom(d)
+
+
+def _gom(d: Any) -> Goi:
+    """Còn việc ở thiết kế thì chưa xét các cổng sau; đề tài mới chưa chốt thì chưa xét thiết kế."""
     goi = Goi()
     if gom_chot_dau(d, goi):
         return goi
@@ -657,7 +665,7 @@ def in_goi(study: str, goi: Goi, chi_tiet: bool = True, nguoi: bool = False) -> 
         for x in goi.tham_dinh if chi_tiet else goi.tham_dinh[:2]:
             print(f"  {x}")
     for x in goi.luu_y if goi.thong_qua else ():  # chưa thông qua thì lưu ý đi theo gói tới điều phối tổng (--cho-tham-dinh)
-        print(f"\n  Lưu ý trước khi xác thực: {x}")
+        print(f"\n  Lưu ý{' trước khi xác thực' if goi.viec else ''}: {x}")
     may = [x.split(":")[0].split(" (")[0] for ai, x in goi.cho if nguoi and ai in ("agent", "hệ")]
     if may:
         print(f"  Hệ còn làm tiếp, bác sĩ chưa phải làm gì: {'; '.join(dict.fromkeys(may))}.")
@@ -674,6 +682,7 @@ def ky(d: Any, nhap: Callable[[str], str] = input, toi_da: int = 6) -> int:
             print("Mã không hợp lệ ⇒ không ghi gì.")
             return 1
         d.ref = r
+    print(DANG_KIEM.format(d.study), flush=True)
     for _ in range(toi_da):
         goi = gom(d)
         in_goi(d.study, goi, nguoi=True)
@@ -733,10 +742,10 @@ def main(argv: Optional[List[str]] = None) -> int:
         co = False
         for s in [a.study] if a.study else ds:
             d = BoDo(yk, s, ma_nguoi_ky(yk / "exports" / s))
+            if a.ky and a.study:
+                return ky(d)
             if a.ky:
-                print(f"\nĐang kiểm {s}, khoảng một hai phút…", flush=True)
-                if a.study:
-                    return ky(d)
+                print(DANG_KIEM.format(s), flush=True)
             goi = gom(d)
             if a.cho_tham_dinh:
                 print(json.dumps(goi.cho_tham_dinh or {"study": s, "khong_can": "không có gói nào đang chờ thẩm định",

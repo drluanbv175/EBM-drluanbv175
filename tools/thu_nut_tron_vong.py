@@ -3,9 +3,9 @@
 
 Phép thử nhanh (test_ky_mot_lan_20261227.py) dùng bộ đo giả nên che lỗi: lượt chạy thật đầu tiên lộ lỗi ở G4–G10 mà hơn 60 phép thử không
 thấy (audit/nhat-ky/2026-12-27-nut-xac-thuc-chua-tung-chay-cong-cu-that.md). CI kho gốc không có repo y khoa nên không chạy được tệp này.
-Chạy tay mỗi khi sửa nút hoặc sửa bước ký của repo y khoa, khoảng nửa giờ, không mạng, không API, khoá giả, hồ sơ giả ở thư mục tạm:
+Chạy tay mỗi khi sửa nút hoặc sửa bước ký của repo y khoa, khoảng 20 phút, không mạng, không API, khoá giả, hồ sơ giả ở thư mục tạm:
 
-    python3 tools/thu_nut_tron_vong.py [--yk <repo y khoa>] [--giu]    # --giu: giữ màn hình từng lần bấm để đọc lại
+    python3 tools/thu_nut_tron_vong.py [--yk <repo y khoa>] [--kich-ban rct_nhi_phan] [--giu]    # --giu: giữ màn hình từng lần bấm để đọc lại
 
 Đề tài giả không bao giờ đạt chuẩn khoá của đề tài thật (không có hồ sơ của đơn vị, thư mục tạm không phải kho git). Vì vậy hai phép đo
 chuẩn khoá chỉ ghi lý do rồi cho đi tiếp, bước khoá sổ chỉ ghi nhận là đã gọi; ba đoạn này đo trên bản sao hồ sơ đề tài thật.
@@ -156,7 +156,7 @@ def test_nut_tron_vong(monkeypatch: Any) -> None:
     from tests import canh_bi_mat_that as CBM
     CBM.tao_khoa_gia(tam / "khoa-gia")
     monkeypatch.setenv("EBM_GATE_KEY_PATH", str(tam / "khoa-gia" / CBM.TEN_KHOA_GIA))
-    tv = lop_nut(TV, tam)("cat_ngang_mo_ta", TV.dung_ban_sao_tron_vong(yk, tam))
+    tv = lop_nut(TV, tam)(os.environ["THU_NUT_KICH_BAN"], TV.dung_ban_sao_tron_vong(yk, tam))
     bc = tv.chay_tron_vong()
     (tam / "ket_qua.json").write_text(json.dumps({"bam": tv.ghi, "dung": bc["dung"]}, ensure_ascii=False, indent=1), encoding="utf-8")
     assert not bc["dung"], bc["dung"]
@@ -172,6 +172,7 @@ def test_nut_tron_vong(monkeypatch: Any) -> None:
 def main(argv: Any = None) -> int:
     ap = argparse.ArgumentParser(description="Thử nút «Xác thực thông qua» trên một đề tài giả lập, bằng công cụ thật.")
     ap.add_argument("--yk", type=Path, help="repo y khoa; mặc định là repo cạnh kho này")
+    ap.add_argument("--kich-ban", default="cat_ngang_mo_ta", help="mã kịch bản của bộ giả lập trọn vòng (repo y khoa)")
     ap.add_argument("--giu", action="store_true", help="giữ thư mục tạm để đọc lại màn hình từng lần bấm")
     ap.add_argument("--bam", nargs=2, metavar=("REPO", "DE_TAI"), help=argparse.SUPPRESS)
     a = ap.parse_args(argv)
@@ -179,7 +180,8 @@ def main(argv: Any = None) -> int:
         return bam(Path(a.bam[0]), a.bam[1])
     yk = (a.yk or K.tim_yk()).expanduser().resolve()
     tam, mau = Path(tempfile.mkdtemp(prefix="thu-nut-")), yk / "tests" / "fixtures"
-    env = {**os.environ, "PYTHONUTF8": "1", "THU_NUT_TAM": str(tam), "THU_NUT_YK": str(yk), "EBM_SPSS_PYTHON": str(tam / "khong-co-spss"),
+    env = {**os.environ, "PYTHONUTF8": "1", "THU_NUT_TAM": str(tam), "THU_NUT_YK": str(yk), "THU_NUT_KICH_BAN": a.kich_ban,
+           "EBM_SPSS_PYTHON": str(tam / "khong-co-spss"),
            "GIA_LAP_A12_CHI_KHO": "1", "GIA_LAP_NEN_G0_DIR": str(mau / "gia_lap_nen_g0"), "GIA_LAP_A12_KHO": str(mau / "gia_lap_a12" / "a12_theo_pmid.json")}
     ma = subprocess.run([sys.executable, "-B", "-m", "pytest", "-q", "-s", "-p", "no:cacheprovider", "--noconftest", "-p", "tests.conftest",
                          f"--rootdir={yk}", str(Path(__file__).resolve())], cwd=yk, env=env).returncode  # chỉ dùng lưới canh của repo y khoa
