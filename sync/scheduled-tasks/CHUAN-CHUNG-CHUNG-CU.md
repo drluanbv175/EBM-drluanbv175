@@ -4,6 +4,9 @@ Bác sĩ 23/12/2026, nguyên văn: «Hãy đảm bảo việc cập nhật rà s
 và trong Endnote;Việc cập nhật phải đảm bảo đồng bộ hệ thống,Obsidian và Endnote;Mỗi chứng cứ cập nhật phải đúng chuẩn của hệ thống đã
 được xậy dựng;Các tác vụ tuần và các tác vụ liên quan về cập nhật chứng cứ luôn phải thống nhất với tác vụ tháng».
 
+Chủ chung của hệ chứng cứ là Điều phối tổng `dieu-phoi-chung-cu` (bác sĩ 27/12/2026): thay bác sĩ giải quyết và chịu trách nhiệm trước bác sĩ.
+Việc nào Điều phối tổng tự quyết, việc nào bác sĩ xác thực: mục `uy_quyen` trong `sync/hien-chuong-chung-cu.json`.
+
 Ba tác vụ lịch của hệ chứng cứ theo tệp này: tuần `goi-duyet-tuan-ebm`, tháng `cap-nhat-thang-ebm`, rút bài `kiem-rut-bai-kho-thang`.
 Ngày giờ từng tác vụ ở `sync/lich-nen-ky-vong.json`. SKILL của tác vụ nói thứ tự bước; tệp này nói phạm vi, chủ việc và chuẩn. Hai nơi nói khác nhau
 thì dừng ở việc đó và báo, không tự chọn. Kiểm: `python3 tools/kiem_thong_nhat_nhip_chung_cu.py` (chốt BH199, chạy trong CI).
