@@ -74,14 +74,15 @@ body { font: 10.5pt/1.45 "Times New Roman", Georgia, serif; color: #111; overflo
 body * { max-width: 100%; }
 .ngang { page: ngang; }
 pre, code { white-space: pre-wrap; }
-.banin { font: 8.5pt/1.35 -apple-system, Helvetica, Arial, sans-serif; color: #444; border: 1px solid #bbb;
+a { color: inherit; text-decoration: none; }
+.banin { font: 9pt/1.35 "Times New Roman", Georgia, serif; color: #444; border: 1px solid #bbb;
          background: #f4f4f4; padding: 6px 8px; margin-bottom: 12px; }
 h1 { font-size: 15pt; line-height: 1.25; margin: 4px 0 6px; }
 h2 { font-size: 12.5pt; margin: 14px 0 4px; }
 h3 { font-size: 11pt; margin: 10px 0 3px; }
 h4, h5, h6 { font-size: 10.5pt; margin: 8px 0 2px; }
 .meta { font-size: 9pt; color: #333; margin: 2px 0; }
-table { border-collapse: collapse; font-size: 8.5pt; margin: 6px 0; max-width: 100%; }
+table { border-collapse: collapse; font-size: 8.5pt; margin: 6px 0; max-width: calc(100% - 1px); }
 td, th { border: 1px solid #999; padding: 2px 4px; vertical-align: top; overflow-wrap: break-word; }
 .bang, .hinh, .hop { margin: 8px 0; page-break-inside: avoid; }
 .chu-thich { font-size: 9pt; }
@@ -157,12 +158,27 @@ _THE_NOI_TUYEN = {"italic": "i", "bold": "b", "sup": "sup", "sub": "sub", "under
 _BO_QUA = {"graphic", "inline-graphic", "media", "alternatives-graphic", "object-id", "permissions", "custom-meta-group",
            "funding-group", "history", "kwd-group", "counts", "article-categories", "self-uri", "related-article",
            "processing-meta"}
+_LIEN_NHAU = {"ext-link", "uri", "email", "inline-supplementary-material"}
+_DIA_CHI = r"(?:https?://|www\.|NCT\d|[\w.+-]+@|[\w-]+\.(?:gov|org|com|net|edu)\b)"
 _THE_BANG = {"table", "thead", "tbody", "tfoot", "tr", "td", "th", "col", "colgroup"}
+
+
+def _dich(c: ET.Element) -> str:
+    return next((v for k, v in c.attrib.items() if k.endswith("href")), None) or _chu(c)
+
+
+def _ngan_lien_ket(truoc: str, sau: str) -> str:
+    """Hai liên kết khác đích đứng sát nhau từng in dính («clinicaltrials.govNCT03313453»): hai địa chỉ thì ngăn bằng «; », chữ thường thì một khoảng trắng.
+    Một cụm chữ bị tách thành nhiều liên kết CÙNG đích («children aged 5» «to» «16», NICE) thì để nguyên."""
+    a, b = (re.sub(r"<[^>]+>", "", x) for x in (truoc, sau))
+    if not (a[-1:].isalnum() or a[-1:] == "/") or not b[:1].isalnum():
+        return ""
+    return "; " if re.search(_DIA_CHI + r"\S*\Z", a) and re.match(_DIA_CHI, b) else " "
 
 
 def _con(el: ET.Element, sau: int) -> str:
     """Nội dung bên trong một phần tử: text + từng con (kèm tail)."""
-    out = [_e(el.text)]
+    out, truoc = [_e(el.text)], None
     for c in el:
         h = _dung(c, sau)
         if _ten(c) == "xref" or c.get("ref-type"):                      # số chú thích được nâng đã đổi tên thẻ thành <sup>
@@ -171,6 +187,9 @@ def _con(el: ET.Element, sau: int) -> str:
                 h = ("," if _ten(el) == "sup" else " ") + h        # «[<xref>1</xref><xref>2</xref>]» từng in thành «[12]»
             elif h and c.get("ref-type") in _sm()._LOAI_CHU_THICH and (_ten(el) == "sup" or h.startswith("<sup>")):
                 h = _MOC + h
+        elif h and truoc is not None and _ten(c) in _LIEN_NHAU and _dich(truoc) != _dich(c):
+            h = _ngan_lien_ket("".join(out), h) + h
+        truoc = None if (c.tail or "").strip() or _ten(c) not in _LIEN_NHAU else c if h else truoc
         out.append(h)
         out.append(_e(c.tail))
     return "".join(out)
@@ -222,6 +241,9 @@ def _dung(el: ET.Element, sau: int = 2) -> str:
         tom = el.find("./{*}caption") if el.find("./{*}caption") is not None else el.find("caption")
         dau = (f"<b>{_con(nhan, sau)}</b> " if nhan is not None else "") + (_con(tom, sau) if tom is not None else "")
         return f"<div class='hinh chu-thich'>[Hình — chỉ giữ chú thích] {dau}</div>"
+    if t == "supplementary-material":
+        x = _con(el, sau).strip()
+        return f"<div>{x}</div>" if x else ""
     if t == "boxed-text":
         return f"<div class='hop'>{_con(el, sau)}</div>"
     if t in ("label", "caption"):
@@ -331,7 +353,10 @@ def jats_sang_html(du_lieu: bytes) -> str:
         for c in meta:
             if _ten(c) == "abstract":
                 tieu = c.get("abstract-type")
-                co_tieu_de = any(_ten(x) == "title" for x in c)      # abstract tự có <title> ⇒ không thêm đề mục trùng
+                dau_tien = next((x for x in c if _ten(x) in ("title", "sec", "p")), None)
+                co_tieu_de = any(_ten(x) == "title" for x in c) or (      # abstract tự có <title>, hoặc bọc cả bài trong một <sec> tên «ABSTRACT» ⇒ không thêm đề mục trùng
+                    dau_tien is not None and _ten(dau_tien) == "sec"
+                    and re.fullmatch(r"\W*(?:abstract|summary)\W*", _chu(next((x for x in dau_tien if _ten(x) == "title"), None)), re.I) is not None)
                 dau = "" if co_tieu_de else f"<h2>Abstract{' (' + _e(tieu) + ')' if tieu else ''}</h2>"
                 phan.append(f"{dau}{_con(c, 2 if co_tieu_de else 3)}")
     than = _tim(goc, "body")
@@ -402,8 +427,11 @@ def _khai_bao_tac_gia(meta: ET.Element) -> str:
 _DO_TRANG = re.compile(r"<(nav|select|button|div|ul|section|aside|header)\b([^>]*)>", re.I)
 _LOP_DO_TRANG = re.compile(r"\bclass=[\"'](?:[^\"']*\s)?(?:toolbar-outer-wrap|widget-SitePageHeader|ai-onboarding-discovery-tooltip|related-topic-tags"
                            r"|c-article-recommendations|c-article-share-box|c-article-sidebar|app-masthead__access-container|app-explore-related-subjects"
-                           r"|article-tools|navigation-menu-share|info-panel__article_tools|concept-badge-large)(?=[\s\"'])", re.I)
-_TU_TOI_DA_DO_TRANG = 300
+                           r"|article-tools|navigation-menu-share|info-panel__article_tools|concept-badge-large|recommended-articles|related-content-area|share-popover"
+                           r"|below_the_abstract_content_recommendations|widget-RelatedTags|core-collateral-(?:share|metrics)|share-self|tab-metrics-inner"
+                           r"|axel-related-articles|app-article-metrics-bar|plumX-metrics|omni-advertisement\S*|omni-ovid-banner)(?=[\s\"'])"
+                           r"|\brole=[\"']navigation[\"']", re.I)
+_TU_TOI_DA_DO_TRANG, _TU_TOI_DA_KHOI = 300, 3000            # khối gọi đúng tên thì dài vẫn bỏ: «Recommended articles» của ScienceDirect chép cả tóm tắt của bài khác
 # Nhãn của nút điều khiển. Nút khác nhãn này là chữ của bài: tên tác giả (Elsevier, MDPI), số tài liệu tham khảo (LWW), tên mục.
 _NHAN_NUT = re.compile(
     r"(?:(?:show|hide|view|open|close|download|add|search|share|cite|save|copy|get|sign|log|manage|toggle|back|submit|cancel)\b.{0,60}"
@@ -415,7 +443,7 @@ _NHAN_NUT = re.compile(
 
 def bo_do_dung_trang(s: str) -> str:
     """Bỏ thực đơn, nút bấm, thanh chia sẻ của trang web khỏi thân bài. Đo 27/12/2026: khoảng 100 trong 594 bản in từ HTML có «Download PDF», «Share»
-    chen vào bài. Nút chỉ bị bỏ khi nhãn nằm trong `_NHAN_NUT` và không ở trong đề mục; khối dài quá 300 từ thì giữ, vì có thể là chữ của bài."""
+    chen vào bài. Nút chỉ bị bỏ khi nhãn nằm trong `_NHAN_NUT` và không ở trong đề mục; thực đơn dài quá 300 từ thì giữ, vì có thể là chữ của bài."""
     ra, i = [], 0
     for m in _DO_TRANG.finditer(s):
         ten, lop = m[1].lower(), _LOP_DO_TRANG.search(m[2]) is not None
@@ -428,7 +456,7 @@ def bo_do_dung_trang(s: str) -> str:
                 cuoi = t.end()
                 break
         chu = _html.unescape(re.sub(r"<[^>]+>", " ", s[m.start():cuoi])).split() if cuoi > 0 else []
-        if cuoi < 0 or len(chu) > _TU_TOI_DA_DO_TRANG:
+        if cuoi < 0 or len(chu) > (_TU_TOI_DA_KHOI if lop else _TU_TOI_DA_DO_TRANG):
             continue
         if ten == "button" and not lop and (not _NHAN_NUT.fullmatch(" ".join(chu))
                                             or re.search(r"<h[1-6]\b[^>]*>\s*(?:<[^>]+>\s*)*\Z", s[max(0, m.start() - 300):m.start()], re.I)):
@@ -436,6 +464,37 @@ def bo_do_dung_trang(s: str) -> str:
         ra.append(s[i:m.start()])
         i = cuoi
     return "".join(ra) + s[i:]
+
+
+# Nhãn của liên kết và nhãn dành cho máy đọc màn hình: chữ của giao diện, không phải của bài.
+_NHAN_TRANG = re.compile(
+    r"(?:download:? )?download(?: (?:(?:high-res|full-size) image|slide|all slides|source data|powerpoint|pdf|(?:[\w-]+ ){1,3}(?:document|file|spreadsheet)))?(?: \([\d.,]+ ?[kmg]b\))?"
+    r"|\(?,? ?opens? in (?:a )?(?:new (?:tab|window)|separate window|table viewer|figure viewer)\)?|view (?:pdf|article|large|in scopus|in article|\d+ citations)|back to top"
+    r"|go to (?:figure|table) in article|navigate to (?:figure|table) in review|get rights and content|(?:e?pmc )?copyright notice|empty cell|openurl placeholder text"
+    r"|author links open overlay panel|learn more\.?|loading\.*|external link|digital object identifier \(doi\)|close figure [\d.]+|google preview|quiz ref id|cited here"
+    r"|what.s this\?", re.I)
+# Nhãn tra cứu trong danh mục tham khảo; chỉ bỏ khi liên kết trỏ ra trang tra cứu, vì «PubMed» trong phần phương pháp là chữ của bài.
+_NHAN_TRA_CUU = re.compile(r"\[?(?:google scholar|pubmed|medline|crossref|doi|(?:europe )?pmc free article|pmc|worldcat|scopus(?: \(\d+\))?|search ads|full text(?: pdf)?|abstract|article|cas"
+                           r"|web of science|isi)\]?", re.I)
+_TRANG_TRA_CUU = re.compile(r"scholar\.google|pubmed[^\"' ]*?/\??\D{0,40}\d{5,}|nlm\.nih\.gov/pmc/articles|doi\.org/10\.|scopus\.com|worldcat\.org|europepmc\.org|adsabs|webof(?:knowledge|science)|linkout"
+                            r"|crossref|external-ref|getaccess|ncbi\.nlm\.nih\.gov/entrez", re.I)
+_LIEN_KET = re.compile(r"<a\b([^>]*)>((?:(?!<a\b|</a\s*>).)*)</a\s*>", re.I | re.S)
+_NHAN_AN = re.compile(r"<(span|strong|div|p)\b[^>]*\bclass=[\"'][^\"']*(?<![\w-])(?:show-for-sr|sr-only|screen-?reader(?:-only|-?text)?|visually-?hidden|off-?screen)(?![\w-])[^>]*>"
+                      r"([^<]*)</\1\s*>", re.I)
+_BO, _THE_K = "\ue002", r"(?:\s|&nbsp;|\xa0|</?[a-z][^>]*>)"
+
+
+def bo_nhan_trang(s: str) -> str:
+    """Bỏ chữ của giao diện web nằm trong liên kết và trong nhãn ẩn. Đo 27/12/2026 trên 594 bài nguồn HTML: «Download full-size image» ở 160 bài, «Empty Cell» trong ô
+    trống của bảng ở 62 bài, dãy «PubMed · Google Scholar · Crossref» sau từng tài liệu tham khảo ở khoảng 370 bài. JAMA để chữ của bảng dạng ảnh trong nhãn ẩn, nên
+    nhãn ẩn chỉ bị bỏ khi đúng là nhãn giao diện."""
+    def chu(x: str) -> str:
+        return " ".join(_html.unescape(re.sub(r"<[^>]+>", " ", x)).replace(_BO, " ").split())
+    s = _NHAN_AN.sub(lambda m: _BO if _NHAN_TRANG.fullmatch(chu(m[2])) else m[0], s)
+    s = _LIEN_KET.sub(lambda m: _BO if _NHAN_TRANG.fullmatch(chu(m[2])) or _NHAN_TRA_CUU.fullmatch(chu(m[2])) and _TRANG_TRA_CUU.search(m[1]) else m[0], s)
+    s = re.sub(rf"\[((?:{_THE_K})*{_BO}(?:{_THE_K}|{_BO})*)\]", r"\1", s)                                  # «[PubMed]» bỏ rồi còn «[]»
+    s = re.sub(rf"({_BO}(?:{_THE_K}|{_BO})*)[|·,;/](?=(?:{_THE_K})*{_BO})", r"\1", s).replace(_BO, "")       # dấu ngăn giữa hai liên kết đã bỏ
+    return re.sub(r"<li\b[^>]*>(?:\s|&nbsp;|\xa0|</?(?!li\b)[a-z][^>]*>)*</li\s*>", "", s, flags=re.I)        # mục danh sách không còn chữ: «1.» «2.» đứng trơ
 
 
 def lam_sach_html(van_ban: str) -> str:
@@ -453,13 +512,17 @@ def lam_sach_html(van_ban: str) -> str:
     s = re.sub(r"\s(src|srcset|data-src)\s*=\s*(\"[^\"]*\"|'[^']*')", "", s, flags=re.I)  # bỏ mọi nguồn tải còn sót
     # Hiện lại phần thân bài trang gốc ẩn bằng style ghi thẳng trên thẻ (chương thu gọn, tab chưa mở) — vùng lưu đã là thân bài.
     s = _THUOC_TINH_STYLE.sub(lambda m: m.group(1) + m.group(2)[0] + _AN_TRONG_STYLE.sub("", m.group(2)[1:-1]) + m.group(2)[-1], s)
-    s = _sm().sua_so_mu_html(bo_do_dung_trang(s))                              # trang in nhỏ số tham khảo bằng CSS; bản in không mang CSS đó
+    s = _sm().sua_so_mu_html(bo_nhan_trang(bo_do_dung_trang(s)))                              # trang in nhỏ số tham khảo bằng CSS; bản in không mang CSS đó
     return re.sub(r"</?button\b[^>]*>", "", re.sub(r"</button\s*>(?=[^\W_]|<button\b)", " ", s, flags=re.I), flags=re.I).strip()   # nút còn lại là chữ của bài
+
+
+_NHOM_NGHIN = re.compile(r"(?<=\d)(?:[\u2005-\u200a\xa0]|&(?:nbsp|thinsp|#160|#8199|#820[01]|#x(?:a0|200[7-9]));)(?=\d{3}(?!\d))", re.I)
 
 
 def bao_trang(than: str, pmid: str, nguon: Path, hom_nay: date | None = None) -> str:
     """Bọc thân HTML thành trang in có dải ghi nguồn ở đầu trang."""
     hom_nay = hom_nay or date.today()
+    than = _NHOM_NGHIN.sub("\u202f", than)       # «100 220» có dấu cách mảnh từng gãy ở cuối dòng thành hai số 100 và 220 (PMID 41057234, 27/12/2026)
     loai = {"PMC": "XML JATS (PMC Open Access)", "UPW": "bản mang giấy phép mở (Unpaywall)",
             "CHR": "bản lưu trong phiên trình duyệt có uỷ quyền của bác sĩ — CÓ BẢN QUYỀN"}
     nhan = next((v for k, v in loai.items() if f"_{k}" in nguon.name), "kho toàn văn")

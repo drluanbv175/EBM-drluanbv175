@@ -446,6 +446,45 @@ def test_ban_in_nhan_chu_thich_dung_lien_truoc_chu():
     assert ".chu-thich p { margin: 2px 0; }" in P.CSS
 
 
+def test_ban_in_so_hang_nghin_khong_gay_dong():
+    P = _nap("in_pdf_toan_van_kho")
+    than = "<p>100\u2009220 người, 1\u2008000\xa0000 lượt, 33&thinsp;936, 7&#8201;500, 8&#x2009;100, 9&nbsp;200; Bảng 2\xa015 dòng, 10\u2009000mg, 10\u20095000, a\u2009220</p>"
+    ra = P.bao_trang(than, "1", Path("PMC1.xml"))
+    n = "\u202f"
+    assert f"100{n}220 người, 1{n}000{n}000 lượt, 33{n}936, 7{n}500, 8{n}100, 9{n}200; Bảng 2\xa015 dòng, 10{n}000mg, 10\u20095000, a\u2009220" in ra
+
+
+def test_ban_in_bo_chu_cua_giao_dien_web():
+    P = _nap("in_pdf_toan_van_kho")
+    an = "<span class='u-x sr-only'>%s</span>"
+    than = P.lam_sach_html(
+        "<ol><li><a href='x.gif'><span>Download: <span>Download high-res image (123KB)</span></span></a></li><li><a href='y'>Download: Download full-size image</a></li></ol>"
+        "<ol><li></li><li>&nbsp;<b> </b></li><li>Mục thật</li></ol>"
+        "<table><tr><td><span class='screen-reader-only'>Empty Cell</span></td><td>" + an % "Characteristic Controls (n = 20)" + "</td></tr></table>"
+        "<p>We searched <a href='https://pubmed.ncbi.nlm.nih.gov/'>PubMed</a> and <a href='#s2'>Abstract</a>, <a href='https://x.org/a'>Article</a>.</p>"
+        "<ul><li>Guan W. Lancet 2020. [<a href='https://doi.org/10.1/a'>DOI</a>] [<a href='https://pubmed.ncbi.nlm.nih.gov/12345678/'>PubMed</a>]</li>"
+        "<li>Li X. BMJ 2021. <a href='http://scholar.google.com/scholar_lookup?a'>Google Scholar" + an % ", opens in a new tab" + "</a> | <a href='https://www.scopus.com/inward/x'>Scopus (12)</a>, <a "
+        "href='https://doi.org/10.1/b'>Crossref</a></li></ul><p>Xem <a href='https://doi.org/10.1/c'>[12]</a>, [13] và <a href='z'>View PDF of the protocol</a></p>"
+        "<div class='x recommended-articles'>" + "Bài khác. " * 400 + "</div><div role='navigation'>Outline <a href='#a'>Methods</a></div><nav>" + "chữ của bài " * 101 + "</nav>")
+    chu = " ".join(re.sub(r"<[^>]+>", " ", than).split())
+    assert chu.startswith("Mục thật Characteristic Controls (n = 20) We searched PubMed and Abstract , Article . Guan W. Lancet 2020. Li X. BMJ 2021. Xem [12] , [13] và View PDF of the protocol chữ của bài")
+    assert "Bài khác" not in chu and "Outline" not in chu and than.count("<li>") == 3
+
+
+def test_ban_in_de_muc_abstract_va_tep_phu_luc():
+    P = _nap("in_pdf_toan_van_kho")
+    khung = "<article><front><article-meta><abstract>%s</abstract></article-meta></front><body><p>x</p></body><back>%s</back></article>"
+    sec = "<sec><title>%s</title><sec><title>Methods</title><p>y</p></sec></sec>"
+    for ten, muc in (("ABSTRACT", ["ABSTRACT", "Methods"]), ("Summary:", ["Summary:", "Methods"]), ("Background", ["Abstract", "Background", "Methods"])):
+        assert re.findall(r"<h\d>(.*?)</h\d>", P.jats_sang_html((khung % (sec % ten, "")).encode())) == muc, ten
+    pl = "<supplementary-material><p>File 1</p></supplementary-material><supplementary-material><p>File 2</p></supplementary-material><supplementary-material><media/></supplementary-material>"
+    lk = ("<p><ext-link>a.org</ext-link><ext-link>NCT123</ext-link>, <ext-link>c.org</ext-link> và <ext-link>http://d/</ext-link><email>e@f</email><email>g@h</email>. "
+          "<ext-link href='u'>aged 5</ext-link><ext-link href='u'>16</ext-link> <uri>on</uri><uri>x.org</uri><uri>(y)</uri><uri>w</uri><uri>.z</uri> <uri>k.org</uri><uri>Phụ lục</uri>=<uri>v</uri>:<uri>t</uri>x<uri>u</uri></p>")
+    ra = P.jats_sang_html((khung % ("<p>z</p>", "<sec><title>S</title>" + pl + lk + "</sec>")).encode())
+    assert "<div><p>File 1</p></div><div><p>File 2</p></div><p>a.org; NCT123, c.org và http://d/; e@f; g@h. aged 516 on x.org(y)w.z k.org Phụ lục=v:txu</p>" in ra
+    assert "a { color: inherit; text-decoration: none; }" in P.CSS and "max-width: calc(100% - 1px)" in P.CSS and "Helvetica" not in P.CSS
+
+
 def test_bang_rong_khong_lam_co_chu_ca_bai(tmp_path):
     """Một bảng hay một địa chỉ web rộng hơn trang từng làm Chrome co chữ của cả bài: 378 trong 4.230 bản in có chữ dưới 8,4 pt, có bản còn 5,7 pt (27/12/2026)."""
     P = _nap("in_pdf_toan_van_kho")
@@ -459,7 +498,12 @@ def test_bang_rong_khong_lam_co_chu_ca_bai(tmp_path):
 
     than = ("<p>THANBAI</p>" + bang(3) + "<p>GIUA https://example.org/" + "a" * 260 + "</p><pre>" + "word " * 60 + "</pre><div style='width:1500px'>KHOI</div>"
             + "<table><tr><td>ODAI" + "x" * 200 + "</td><td>b</td></tr></table>" + bang(9) + "<div style='margin-left:300px'>" + bang(6) + "</div><p>SAU</p>" + bang(20) + "<p>CUOI</p>")
-    P.in_pdf(P.bao_trang(than, "1", Path("PMC1.xml")), tmp_path / "x.pdf", td)
+    try:
+        P.in_pdf(P.bao_trang(than, "1", Path("PMC1.xml")), tmp_path / "x.pdf", td)
+    except RuntimeError as loi:
+        if "sandbox" not in str(loi):
+            raise
+        pytest.skip("máy chặn hộp cát của Chrome (Ubuntu của GitHub) — CHƯA ĐO ĐƯỢC; Mac và Windows đo được")
     co, huong = {}, {}
     for t in PdfReader(str(tmp_path / "x.pdf")).pages:
         def v(x, cm, tm, _f, s, ngang=float(t.mediabox.width) > float(t.mediabox.height)):
