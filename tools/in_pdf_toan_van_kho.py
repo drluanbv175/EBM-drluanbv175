@@ -69,7 +69,11 @@ _THUOC_TINH_STYLE = re.compile(r"(\sstyle\s*=\s*)(\"[^\"]*\"|'[^']*')", re.I)
 
 CSS = """
 @page { size: A4; margin: 14mm 13mm; }
-body { font: 10.5pt/1.45 "Times New Roman", Georgia, serif; color: #111; }
+@page ngang { size: A4 landscape; margin: 13mm 14mm; }
+body { font: 10.5pt/1.45 "Times New Roman", Georgia, serif; color: #111; overflow-wrap: anywhere; }
+body * { max-width: 100%; }
+.ngang { page: ngang; }
+pre, code { white-space: pre-wrap; }
 .banin { font: 8.5pt/1.35 -apple-system, Helvetica, Arial, sans-serif; color: #444; border: 1px solid #bbb;
          background: #f4f4f4; padding: 6px 8px; margin-bottom: 12px; }
 h1 { font-size: 15pt; line-height: 1.25; margin: 4px 0 6px; }
@@ -78,11 +82,31 @@ h3 { font-size: 11pt; margin: 10px 0 3px; }
 h4, h5, h6 { font-size: 10.5pt; margin: 8px 0 2px; }
 .meta { font-size: 9pt; color: #333; margin: 2px 0; }
 table { border-collapse: collapse; font-size: 8.5pt; margin: 6px 0; max-width: 100%; }
-td, th { border: 1px solid #999; padding: 2px 4px; vertical-align: top; }
+td, th { border: 1px solid #999; padding: 2px 4px; vertical-align: top; overflow-wrap: break-word; }
 .bang, .hinh, .hop { margin: 8px 0; page-break-inside: avoid; }
 .chu-thich { font-size: 9pt; }
+.chu-thich p { margin: 2px 0; }
 ol.tltk { font-size: 8.5pt; }
+ol.tltk li.khong-so { list-style: none; }
 blockquote { margin: 6px 18px; color: #333; }
+sup, sub { line-height: 0; }
+"""
+
+# Một bảng rộng hơn trang thì Chrome co chữ của CẢ bài cho vừa: đo 27/12/2026, 378 trong 4.230 bản in có chữ thân bài dưới 8,4 pt, nhỏ nhất 5,7 pt. Trước khi in,
+# thu nhỏ riêng từng bảng quá rộng; bảng phải thu quá một phần tư thì sang trang ngang. Số đo là px ở 96 dpi: vùng in A4 đứng 184 mm, A4 ngang 269 mm.
+CO_BANG = """
+(function () {
+  var DUNG = 695, NGANG = 1016;
+  document.body.style.cssText += ';margin:0;width:' + DUNG + 'px';
+  document.querySelectorAll('td,th').forEach(function (o) { if (/[^\\s\\-\\/]{25}/.test(o.textContent)) o.style.overflowWrap = 'anywhere'; });
+  document.querySelectorAll('table').forEach(function (t) {
+    var cho = Math.min(DUNG, t.parentElement.clientWidth || DUNG), rong = t.offsetWidth;
+    if (rong <= cho + 1) return;
+    if (cho / rong < 0.75) { (t.closest('.bang,figure') || t).classList.add('ngang'); cho = NGANG; }
+    if (rong > cho - 6) t.style.zoom = (cho - 6) / rong;        // chừa 6 px cho viền, vì Chrome làm tròn lên khi thu nhỏ
+  });
+  document.body.style.width = '';
+})();
 """
 
 
@@ -141,8 +165,12 @@ def _con(el: ET.Element, sau: int) -> str:
     out = [_e(el.text)]
     for c in el:
         h = _dung(c, sau)
-        if _ten(c) == "xref" and h[:1].isdecimal() and "".join(out[-2:])[-1:].isdecimal():
-            h = " " + h                    # «[<xref>1</xref><xref>2</xref>]» từng in thành «[12]»
+        if _ten(c) == "xref" or c.get("ref-type"):                      # số chú thích được nâng đã đổi tên thẻ thành <sup>
+            h = re.sub(rf"\A{_NGAT}|{_NGAT}\Z", "", h)
+            if h[:1].isdecimal() and "".join(out[-2:])[-1:].isdecimal():
+                h = ("," if _ten(el) == "sup" else " ") + h        # «[<xref>1</xref><xref>2</xref>]» từng in thành «[12]»
+            elif h and c.get("ref-type") in _sm()._LOAI_CHU_THICH and (_ten(el) == "sup" or h.startswith("<sup>")):
+                h = _MOC + h
         out.append(h)
         out.append(_e(c.tail))
     return "".join(out)
@@ -153,6 +181,11 @@ def _dung(el: ET.Element, sau: int = 2) -> str:
     t = _ten(el)
     if t in _BO_QUA:
         return ""
+    if t in ("sup", "sub"):                # «<sup>⏎7⏎</sup>»: khoảng trắng trong thẻ cũng hiện ra trước số
+        x = _con(el, sau)
+        if t == "sup":                     # thẻ lồng nhau thì số bị nâng hai lần; «4⏎–6», «1 - 3» là một dãy
+            x = re.sub(rf"(?<=[\d>])[{_TR}]*([{_GA}])[{_TR}]*(?=(?:<\w+>|{_MOC})*\d)", r"\1", re.sub(r"</?sup>", "", x))
+        return f"<{t}>{x.strip()}</{t}>" + (" " if x[-1:] == " " and (el.tail or "")[:1].isalnum() else "")
     if t in _THE_NOI_TUYEN:
         h = _THE_NOI_TUYEN[t]
         return f"<{h}>{_con(el, sau)}</{h}>"
@@ -196,8 +229,14 @@ def _dung(el: ET.Element, sau: int = 2) -> str:
     if t in ("xref", "ext-link", "uri", "named-content", "styled-content", "abbrev", "email"):
         return _con(el, sau)
     if t in ("disp-formula", "inline-formula", "math"):
-        return f"<span>{_e(_sm().chu_xml(el))}</span>"
+        ngan = "\n" if t == "disp-formula" else ""
+        return f"{ngan}<span>{_e(_sm().chu_xml(el))}</span>{ngan}"
     if t in ("fn",):
+        con = list(el)
+        if len(con) > 1 and _ten(con[0]) == "label" and _ten(con[1]) == "p":            # nhãn đứng liền trước chữ của chú thích, in nhỏ phía trên
+            nhan = " ".join(_con(con[0], sau).split())
+            nhan = f"<sup>{nhan}</sup>" if _sm()._NHAN_CHU_THICH.fullmatch(nhan) else nhan
+            return f"<div class='chu-thich'>{nhan} {_con(con[1], sau).strip()}{''.join(_dung(c, sau) for c in con[2:])}</div>"
         return f"<div class='chu-thich'>{_con(el, sau)}</div>"
     if t == "break":
         return "<br>"
@@ -213,6 +252,40 @@ def _tim(goc: ET.Element, ten: str) -> ET.Element | None:
 
 def _chu(e: ET.Element | None) -> str:
     return " ".join(_sm().chu_xml(e).split())
+
+
+def _muc_tham_khao(r: ET.Element) -> str:
+    """Một mục của danh mục tham khảo. Số thứ tự lấy đúng số của bài: `<label>` nằm trong chữ mà danh sách lại tự đánh số thì in thành «1. 1. Guan W»."""
+    nhan = " ".join(_chu(c) for c in r if _ten(c) == "label")
+    chu = _e(" ".join(x for x in (_chu(c) for c in r if _ten(c) != "label") if x))
+    so = re.fullmatch(r"[\[(]?(\d{1,4})[\])]?\.?", nhan)
+    return f'<li value="{so[1]}">{chu}</li>' if so else f"<li class='khong-so'>{_e(nhan)}{' ' if nhan else ''}{chu}</li>"
+
+
+_MOC = "\ue000"                          # đánh dấu số tài liệu tham khảo trong lúc dựng, bỏ trước khi in
+_NT, _TR, _GA = r"(?:i|b|u|span|code)", " \\t\\r\\n\\xa0\\u2009\\u200a\\u202f", "–−‐‑-"
+_NGAT = rf"[{_TR}]*\n[{_TR}]*"            # dấu xuống dòng do tệp XML tự ngắt quanh thẻ; trình duyệt hiện thành khoảng trắng
+_MO, _DONG = rf"(?:<{_NT}>)*", r"(?:</(?:i|b|u|span|code|sup|sub)>)*"
+_DINH = [(re.compile(m.replace("MOC", _MOC)), t) for m, t in (
+    (rf"((?:<{_NT}>)+)([{_TR}]+)", r"\2\1"), (rf"([{_TR}]+)((?:</{_NT}>)+)", r"\2\1"),                       # khoảng trắng ra ngoài thẻ đậm, nghiêng
+    (rf"</sup>[{_TR}]*(MOC?)<sup>(?=[+,;:)\]{_GA}])|(?<=[,;(\[{_GA}])</sup>[{_TR}]*(MOC?)<sup>", r"\1\2"),       # «<sup>(</sup>⏎<sup>2</sup>⏎<sup>)</sup>»: một cụm
+    (rf"</sup>[{_TR}]*([{_GA}])[{_TR}]*(MOC?)<sup>|</sup>[{_TR}]*(,)[{_TR}]*(?:(MOC)<sup>|<sup>(?=(?:<\w+>)*MOC))", r"\1\2\3\4"),    # «³» – «⁵», «²⁰» , «²¹»: dấu ngăn cũng in nhỏ
+    (rf"(</sup>)[{_TR}]+(?=MOC?<sup>)", "\\1\ue001"),                                                       # «¹² ¹³»: khoảng trắng là dấu ngăn của bài
+    (rf"((?:[\w.,;:!?)\]%*†‡”\"’'»/↔]){_DONG})[{_TR}]+(?={_MO}(?:MOC{_MO}<sup>|<sup>(?:<\w+>|[(\[,])*MOC))", r"\1"),    # «trial. ¹⁴ The»
+    (rf"([\w)\]%]{_DONG}){_NGAT}(?={_MO}<su[pb]>(?:(?!</su[pb]>).)*</su[pb]>(?![^\W\d_]))", r"\1"),            # «I⏎² = 90%»
+    (rf"{_NGAT}(?={_DONG}(?:[,;:)\]†‡§¶]|\.(?!\d)))|(?<=[\[(]){_NGAT}", ""),                                      # «²⁰⏎,», «[⏎13»
+    (r"(</sup>)(?=<sup>[a-z]</sup>[^\W\d_])", "\\1\ue001"),                                                      # «al.²⁵ ᵇOnly patients»: chú thích mới
+    (r"([\da-z](?:</\w+>)*</sup>(?:</\w+>)*|[⁰¹²³⁴⁵⁶⁷⁸⁹])(MOC?<sup>(?:<\w+>|MOC)*)(?=[\da-z])", r"\1\2,"),              # «³⁰» «³¹» từng in thành «³⁰³¹»
+    (r"(MOC(?:<\w+>)*<sup>(?:(?!</sup>).)*</sup>|<sup>[^<]*MOC(?:(?!</sup>).)*</sup>)(?=[^\W\d_])", r"\1 "),    # «reflux.⁴⁶A trial»
+)]
+
+
+def _dinh_so_mu(h: str) -> str:
+    """Số mũ, số chú thích đứng sát chữ đứng trước như trên trang của tạp chí; hai số chú thích liền nhau vẫn có dấu ngăn."""
+    h = _sm().ha_chi_so(h)                                                      # «CO<sup>2</sup>»; số tham khảo có `_MOC` đứng trước nên không bị nhầm
+    for mau, thay in _DINH:
+        h = mau.sub(thay, h)
+    return h.replace("\ue001", " ").replace(_MOC, "")
 
 
 def jats_sang_html(du_lieu: bytes) -> str:
@@ -269,7 +342,7 @@ def jats_sang_html(du_lieu: bytes) -> str:
         for c in sau_bai:
             t = _ten(c)
             if t == "ref-list":
-                refs = [f"<li>{_e(_chu(r))}</li>" for r in c.iter() if _ten(r) == "ref"]
+                refs = [_muc_tham_khao(r) for r in c.iter() if _ten(r) == "ref"]
                 phan.append("<h2>References</h2><ol class='tltk'>" + "".join(refs) + "</ol>")
             elif t in ("ack", "app-group", "fn-group", "sec", "notes", "glossary"):
                 phan.append(_dung(c, 2))
@@ -279,8 +352,7 @@ def jats_sang_html(du_lieu: bytes) -> str:
     cuoi = _bang_hinh_cuoi_tep(goc)
     if cuoi:
         phan.append(cuoi)
-    # hai số chú thích sát nhau mà bài không ghi dấu phân cách: «³⁰» «³¹» từng in thành «³⁰³¹»
-    return re.sub(r"(\d(?:</\w+>)*</sup>)(<sup>(?:<\w+>)*)(?=\d)", r"\1\2,", "\n".join(phan))
+    return _sm().nang_so_tran(_dinh_so_mu("\n".join(phan)))
 
 
 def _bang_hinh_cuoi_tep(goc: ET.Element) -> str:
@@ -326,6 +398,46 @@ def _khai_bao_tac_gia(meta: ET.Element) -> str:
 
 # ───────────────────────── HTML lưu sẵn → HTML in ─────────────────────────
 
+# Đồ dùng của trang web, không phải chữ của bài: thực đơn, ô chọn, nút bấm, thanh chia sẻ, bài gợi ý (OUP, Springer, Elsevier).
+_DO_TRANG = re.compile(r"<(nav|select|button|div|ul|section|aside|header)\b([^>]*)>", re.I)
+_LOP_DO_TRANG = re.compile(r"\bclass=[\"'](?:[^\"']*\s)?(?:toolbar-outer-wrap|widget-SitePageHeader|ai-onboarding-discovery-tooltip|related-topic-tags"
+                           r"|c-article-recommendations|c-article-share-box|c-article-sidebar|app-masthead__access-container|app-explore-related-subjects"
+                           r"|article-tools|navigation-menu-share|info-panel__article_tools|concept-badge-large)(?=[\s\"'])", re.I)
+_TU_TOI_DA_DO_TRANG = 300
+# Nhãn của nút điều khiển. Nút khác nhãn này là chữ của bài: tên tác giả (Elsevier, MDPI), số tài liệu tham khảo (LWW), tên mục.
+_NHAN_NUT = re.compile(
+    r"(?:(?:show|hide|view|open|close|download|add|search|share|cite|save|copy|get|sign|log|manage|toggle|back|submit|cancel)\b.{0,60}"
+    r"|more(?: actions| menu items)?|outline|pdf|permissions|favorite|metrics|menu|issues|media|journals|topics|information|about(?: journal)?|for authors"
+    r"|collections|permalink|figure viewer|recommended articles|special issue articles|similar articles|cited by other articles|links to ncbi databases"
+    r"|article figures \(\d+\)|this journal|privacy settings|your privacy choices.{0,40}|here.s how you know|what do these dates mean\?"
+    r"|\d+\.\d\d(?: [^\w\s])?|connexion|voir tous .{0,40}|autoriser tous .{0,40}|enregistrer les param.{0,20}|×|)", re.I)
+
+
+def bo_do_dung_trang(s: str) -> str:
+    """Bỏ thực đơn, nút bấm, thanh chia sẻ của trang web khỏi thân bài. Đo 27/12/2026: khoảng 100 trong 594 bản in từ HTML có «Download PDF», «Share»
+    chen vào bài. Nút chỉ bị bỏ khi nhãn nằm trong `_NHAN_NUT` và không ở trong đề mục; khối dài quá 300 từ thì giữ, vì có thể là chữ của bài."""
+    ra, i = [], 0
+    for m in _DO_TRANG.finditer(s):
+        ten, lop = m[1].lower(), _LOP_DO_TRANG.search(m[2]) is not None
+        if m.start() < i or not (lop or ten in ("nav", "select", "button")):
+            continue
+        sau, cuoi = 0, -1
+        for t in re.compile(rf"<(/?){ten}\b[^>]*>", re.I).finditer(s, m.start()):
+            sau += -1 if t[1] else 1
+            if sau == 0:
+                cuoi = t.end()
+                break
+        chu = _html.unescape(re.sub(r"<[^>]+>", " ", s[m.start():cuoi])).split() if cuoi > 0 else []
+        if cuoi < 0 or len(chu) > _TU_TOI_DA_DO_TRANG:
+            continue
+        if ten == "button" and not lop and (not _NHAN_NUT.fullmatch(" ".join(chu))
+                                            or re.search(r"<h[1-6]\b[^>]*>\s*(?:<[^>]+>\s*)*\Z", s[max(0, m.start() - 300):m.start()], re.I)):
+            continue
+        ra.append(s[i:m.start()])
+        i = cuoi
+    return "".join(ra) + s[i:]
+
+
 def lam_sach_html(van_ban: str) -> str:
     """HTML lưu từ trang (Unpaywall/phiên Chrome) → THÂN HTML an toàn để in: gỡ mọi script/style/khung nhúng/ảnh/liên kết tài
     nguyên (không có lượt gọi mạng nào lúc in; PDF base64 nhúng trong `<script>` của bộ lưu Chrome cũng bị gỡ), gỡ vỏ
@@ -341,7 +453,8 @@ def lam_sach_html(van_ban: str) -> str:
     s = re.sub(r"\s(src|srcset|data-src)\s*=\s*(\"[^\"]*\"|'[^']*')", "", s, flags=re.I)  # bỏ mọi nguồn tải còn sót
     # Hiện lại phần thân bài trang gốc ẩn bằng style ghi thẳng trên thẻ (chương thu gọn, tab chưa mở) — vùng lưu đã là thân bài.
     s = _THUOC_TINH_STYLE.sub(lambda m: m.group(1) + m.group(2)[0] + _AN_TRONG_STYLE.sub("", m.group(2)[1:-1]) + m.group(2)[-1], s)
-    return s.strip()
+    s = _sm().sua_so_mu_html(bo_do_dung_trang(s))                              # trang in nhỏ số tham khảo bằng CSS; bản in không mang CSS đó
+    return re.sub(r"</?button\b[^>]*>", "", re.sub(r"</button\s*>(?=[^\W_]|<button\b)", " ", s, flags=re.I), flags=re.I).strip()   # nút còn lại là chữ của bài
 
 
 def bao_trang(than: str, pmid: str, nguon: Path, hom_nay: date | None = None) -> str:
@@ -355,7 +468,7 @@ def bao_trang(than: str, pmid: str, nguon: Path, hom_nay: date | None = None) ->
            f"đối chiếu, không phân phối lại.</div>")
     return _sm().gan_phong_so_mu(
         f"<!doctype html><html><head><meta charset='utf-8'><title>PMID {_e(pmid)}</title><style>{CSS}</style></head>"
-        f"<body>{dai}{than}</body></html>")
+        f"<body>{dai}{than}<script>{CO_BANG}</script></body></html>")
 
 
 # ───────────────────────── chọn bài ─────────────────────────
