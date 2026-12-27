@@ -91,7 +91,15 @@ ol.tltk { font-size: 8.5pt; }
 ol.tltk li.khong-so { list-style: none; }
 blockquote { margin: 6px 18px; color: #333; }
 sup, sub { line-height: 0; }
-"""
+""" + """
+.mixed-citation, .mixed-citation *, .cit-auth-list, .cit-auth-list li, .biblioentry .label, .biblioentry .citations, .biblioentry .citation, .citation-content, .citation-content > div,
+.info-card-affilitation .aff *, .keyword, .display-inline { display: inline; }
+.cit-auth-list { padding: 0; }
+.ref-content > .label, .biblioentry .label, .citation-content > div { margin-right: .35em; }
+cite { font-style: normal; }
+div.heading-text, span.heading-text, div.h3, div.h4, div.h5 { display: block; font-weight: bold; font-size: 11pt; margin: 10px 0 3px; }
+div.h3, span.h3 { font-size: 12.5pt; }
+"""  # kiểu chữ của trang gốc mà bản in từ HTML không mang theo: thiếu nó thì mỗi mảnh của một tài liệu tham khảo (Oxford, BMJ, NEJM, Lancet) rơi một dòng, đề mục JAMA lẫn vào bài
 
 # Một bảng rộng hơn trang thì Chrome co chữ của CẢ bài cho vừa: đo 27/12/2026, 378 trong 4.230 bản in có chữ thân bài dưới 8,4 pt, nhỏ nhất 5,7 pt. Trước khi in,
 # thu nhỏ riêng từng bảng quá rộng; bảng phải thu quá một phần tư thì sang trang ngang. Số đo là px ở 96 dpi: vùng in A4 đứng 184 mm, A4 ngang 269 mm.
@@ -429,8 +437,10 @@ _LOP_DO_TRANG = re.compile(r"\bclass=[\"'](?:[^\"']*\s)?(?:toolbar-outer-wrap|wi
                            r"|c-article-recommendations|c-article-share-box|c-article-sidebar|app-masthead__access-container|app-explore-related-subjects"
                            r"|article-tools|navigation-menu-share|info-panel__article_tools|concept-badge-large|recommended-articles|related-content-area|share-popover"
                            r"|below_the_abstract_content_recommendations|widget-RelatedTags|core-collateral-(?:share|metrics)|share-self|tab-metrics-inner"
-                           r"|axel-related-articles|app-article-metrics-bar|plumX-metrics|omni-advertisement\S*|omni-ovid-banner)(?=[\s\"'])"
-                           r"|\brole=[\"']navigation[\"']", re.I)
+                           r"|axel-related-articles|app-article-metrics-bar|plumX-metrics|omni-advertisement\S*|omni-ovid-banner"
+                           r"|gen-ai|js-left-nav-col|info-card-name|info-card-search(?:-label)?|issue-navigation|submitCommentPlaceHolder|cit-extra|external-links|share-buttons|plum-x"
+                           r"|omni-article-tool-button-group|omni-ovid-footer|omni-skip-to-content-wrapper|citation-link-group|publication-control-bar|c-ad|c-status-message)(?=[\s\"'])"
+                           r"|\brole=[\"']navigation[\"']|\bid=[\"']onetrust-[\w-]+[\"']", re.I)
 _TU_TOI_DA_DO_TRANG, _TU_TOI_DA_KHOI = 300, 3000            # khối gọi đúng tên thì dài vẫn bỏ: «Recommended articles» của ScienceDirect chép cả tóm tắt của bài khác
 # Nhãn của nút điều khiển. Nút khác nhãn này là chữ của bài: tên tác giả (Elsevier, MDPI), số tài liệu tham khảo (LWW), tên mục.
 _NHAN_NUT = re.compile(
@@ -472,7 +482,7 @@ _NHAN_TRANG = re.compile(
     r"|\(?,? ?opens? in (?:a )?(?:new (?:tab|window)|separate window|table viewer|figure viewer)\)?|view (?:pdf|article|large|in scopus|in article|\d+ citations)|back to top"
     r"|go to (?:figure|table) in article|navigate to (?:figure|table) in review|get rights and content|(?:e?pmc )?copyright notice|empty cell|openurl placeholder text"
     r"|author links open overlay panel|learn more\.?|loading\.*|external link|digital object identifier \(doi\)|close figure [\d.]+|google preview|quiz ref id|cited here"
-    r"|what.s this\?", re.I)
+    r"|what.s this\?|↵|skip to (?:main )?content|view author publications", re.I)
 # Nhãn tra cứu trong danh mục tham khảo; chỉ bỏ khi liên kết trỏ ra trang tra cứu, vì «PubMed» trong phần phương pháp là chữ của bài.
 _NHAN_TRA_CUU = re.compile(r"\[?(?:google scholar|pubmed|medline|crossref|doi|(?:europe )?pmc free article|pmc|worldcat|scopus(?: \(\d+\))?|search ads|full text(?: pdf)?|abstract|article|cas"
                            r"|web of science|isi)\]?", re.I)
@@ -512,6 +522,8 @@ def lam_sach_html(van_ban: str) -> str:
     s = re.sub(r"\s(src|srcset|data-src)\s*=\s*(\"[^\"]*\"|'[^']*')", "", s, flags=re.I)  # bỏ mọi nguồn tải còn sót
     # Hiện lại phần thân bài trang gốc ẩn bằng style ghi thẳng trên thẻ (chương thu gọn, tab chưa mở) — vùng lưu đã là thân bài.
     s = _THUOC_TINH_STYLE.sub(lambda m: m.group(1) + m.group(2)[0] + _AN_TRONG_STYLE.sub("", m.group(2)[1:-1]) + m.group(2)[-1], s)
+    s = re.sub(r"<break\b[^>]*>(?:\s*</break\s*>)?", "<br>", s, flags=re.I)                  # JAMA: «Plus<break>NIV» từng in thành «PlusNIV»
+    s = re.sub(r"\s+(?:&nbsp;|\xa0)\s*(?=<div\b)", " ", s)                                   # Oxford đệm ba khoảng trắng giữa họ và tên
     s = _sm().sua_so_mu_html(bo_nhan_trang(bo_do_dung_trang(s)))                              # trang in nhỏ số tham khảo bằng CSS; bản in không mang CSS đó
     return re.sub(r"</?button\b[^>]*>", "", re.sub(r"</button\s*>(?=[^\W_]|<button\b)", " ", s, flags=re.I), flags=re.I).strip()   # nút còn lại là chữ của bài
 

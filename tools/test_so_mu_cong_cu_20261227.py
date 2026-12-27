@@ -485,6 +485,35 @@ def test_ban_in_de_muc_abstract_va_tep_phu_luc():
     assert "a { color: inherit; text-decoration: none; }" in P.CSS and "max-width: calc(100% - 1px)" in P.CSS and "Helvetica" not in P.CSS
 
 
+def test_ban_in_html_giu_kieu_chu_cua_trang_goc(tmp_path):
+    """Oxford, BMJ, NEJM, Lancet đặt mỗi mảnh của một tài liệu tham khảo trong một khối; bản in từng rơi mỗi mảnh một dòng, một bài Oxford dài 76 trang (27/12/2026)."""
+    P = _nap("in_pdf_toan_van_kho")
+    than = P.lam_sach_html(
+        "<div class='ref-content'><span class='label'>7</span><div class='mixed-citation citation'><p></p><div class='surname'>OXFORD</div> &nbsp; <div class='given-names'>L</div>. "
+        "<div class='source'>Respir Med</div> &nbsp;<div class='year'>2015</div>;<div class='volume'>109</div></div></div>"
+        "<ol><li><a href='#x'>↵</a><div><ol class='cit-auth-list'><li>BMJTEN A, </li><li>Kim D</li></ol><cite>. CNS Drugs 2022</cite></div><div class='cit-extra'><a href='#'>OpenUrl</a></div></li></ol>"
+        "<div class='biblioentry'><div class='label'>8.</div><div class='citations'><div class='citation'><div class='citation-content'>NEJMTEN J 2019</div><div class='external-links'>Go to Citation</div></div></div></div>"
+        "<div class='biblioentry'><div class='citations'><div class='citation'><div class='citation-content'><div class='label'>9.</div><div>LANCETTEN K</div><div>Chest 2020</div></div></div></div></div>"
+        "<div><sup>†</sup><p class='display-inline'>GHICHU</p></div><div>TRUOC</div><div class='h3'><div class='heading-text'>DEMUC</div></div><table><tr><th>Plus<break></break>NIV</th></tr></table>"
+        "<div id='onetrust-consent-sdk'>Performance Cookies</div><div class='gen-ai x'>Reading Assistant</div><p>CUOI</p>")
+    chu = re.sub(r"<[^>]+>", "", than)
+    assert not re.search("↵|OpenUrl|Go to Citation|Performance|Reading Assistant", chu) and "Plus<br>NIV" in than
+    td = P.tim_trinh_duyet()
+    if not td:
+        pytest.skip("máy không có Chrome hay Edge — CHƯA ĐO ĐƯỢC")
+    try:
+        P.in_pdf(P.bao_trang(than, "1", Path("PMC1.html")), tmp_path / "x.pdf", td)
+    except RuntimeError as loi:
+        if "sandbox" not in str(loi):
+            raise
+        pytest.skip("máy chặn hộp cát của Chrome (Ubuntu của GitHub) — CHƯA ĐO ĐƯỢC; Mac và Windows đo được")
+    from pypdf import PdfReader
+    dong = [re.sub(r"\s+", "", x) for x in PdfReader(str(tmp_path / "x.pdf")).pages[0].extract_text().splitlines()]
+    for can in ("7OXFORDL.RespirMed2015;109", "BMJTENA,KimD.CNSDrugs2022", "8.NEJMTENJ2019", "9.LANCETTENKChest2020", "†GHICHU"):
+        assert any(can in x for x in dong), (can, dong)
+    assert "DEMUC" in dong and "cite { font-style: normal; }" in P.CSS and "div.heading-text, span.heading-text, div.h3, div.h4, div.h5 { display: block; font-weight: bold;" in P.CSS
+
+
 def test_bang_rong_khong_lam_co_chu_ca_bai(tmp_path):
     """Một bảng hay một địa chỉ web rộng hơn trang từng làm Chrome co chữ của cả bài: 378 trong 4.230 bản in có chữ dưới 8,4 pt, có bản còn 5,7 pt (27/12/2026)."""
     P = _nap("in_pdf_toan_van_kho")
