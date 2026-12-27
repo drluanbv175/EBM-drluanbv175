@@ -46,17 +46,58 @@ def _hai_cong(mo, *cho_nguoi):
     return {"khau_dang_mo": mo, "cong": {f"G{i}": {"trang_thai": "cho_nguoi" if f"G{i}" in cho_nguoi else "da_khoa"} for i in range(11)}}
 
 
-@pytest.mark.parametrize("mo,cho,thieu,mong", [
-    ("G1", ("G1",), ["gói chờ thẩm định"], {"G1": "cho_tham_dinh"}),        # còn việc của điều phối tổng: không mời chủ nhiệm
-    ("G1", ("G1",), [], {"G1": "cho_nguoi"}), ("G1", ("G1",), None, {"G1": "khong_do"}),  # không đo được thì không đoán
-    ("G2", ("G2", "G4"), [], {"G2": "cho_nguoi", "G4": "cho_tham_dinh"}),   # gói chỉ lập cho khâu đang mở
-    ("G8", ("G8",), ["x"], {"G8": "cho_nguoi"}),                            # người phản biện độc lập quyết, không qua gói xác thực
+@pytest.mark.parametrize("mo,cho,tay_ai,mong", [
+    ("G1", ("G1",), "cho_tham_dinh", {"G1": "cho_tham_dinh"}),                      # còn việc của điều phối tổng: không mời chủ nhiệm
+    ("G1", ("G1",), "cho_nguoi", {"G1": "cho_nguoi"}), ("G1", ("G1",), "khong_do", {"G1": "khong_do"}),
+    ("G2", ("G2", "G4"), "cho_quyet", {"G2": "cho_quyet", "G4": "cho_tham_dinh"}),  # gói chỉ lập cho khâu đang mở
+    ("G8", ("G8",), "cho_tham_dinh", {"G8": "cho_nguoi"}),                          # người phản biện quyết, không qua gói xác thực
 ])
-def test_goi_chua_tham_dinh_thi_khong_noi_cho_nguoi_quyet(mo, cho, thieu, mong):
+def test_goi_chua_tham_dinh_thi_khong_noi_cho_nguoi_quyet(mo, cho, tay_ai, mong):
     hoi = []
-    kq = B.xet_goi(_hai_cong(mo, *cho), lambda: hoi.append(1) or thieu)
+    kq = B.xet_goi(_hai_cong(mo, *cho), lambda: hoi.append(1) or tay_ai)
     assert {g: c["trang_thai"] for g, c in kq["cong"].items() if c["trang_thai"] != "da_khoa"} == mong
     assert len(hoi) == (0 if mo == "G8" else 1), "đo gói tốn gần một phút: chỉ đo khi cần, và một lần"
+
+
+@pytest.mark.parametrize("nut,mong", [
+    (None, "khong_do"), ({"dau": "ab"}, "cho_tham_dinh"), ({"cho": [["agent", "soạn"]]}, "cho_tham_dinh"), ({"cho": []}, "cho_nguoi"),
+    ({"cho": [["Hội đồng Đạo đức", "nộp"]]}, "cho_nguoi"), ({"cho": [["agent", "soạn"], ["bác sĩ", "1 câu"]]}, "cho_quyet"),
+])
+def test_trang_thai_lay_theo_dung_nut_xac_thuc(monkeypatch, tmp_path, nut, mong):
+    monkeypatch.setattr(B, "_chay_json", lambda _yk, ds: nut if "ky_mot_lan" in ds[0] else pytest.fail(str(ds)))
+    assert B.goi_o_tay_ai(tmp_path, "x") == mong
+
+
+def _so_cau(goc, *ma, **them):
+    (goc / "state").mkdir(exist_ok=True)
+    (goc / "state" / "quyet-dinh-cho.json").write_text(json.dumps({"schema": "ebm.quyet_dinh_cho/1", "muc": [
+        {"ma": m, "de_tai": "de-tai-mau", "cau_hoi": f"Khoa trả lời câu {m} thế nào?", "tham_quyen": "TQ-01", "goi": "audit/GOI-X.md",
+         "khuyen_nghi": "ĐỀ XUẤT: A: hỏi", "lenh_ghi": "ghi", "truoc_cong": "G1", "lua_chon": ["A: hỏi", "B: hoãn", "C: không"], **them} for m in ma]}),
+        encoding="utf-8")
+
+
+def test_cau_cho_bac_si_doc_song_tu_so_chung_va_tra_loi_xong_thi_do_lai(may, tmp_path):
+    """28/12/2026: bản đồ từng ghi «Chờ thẩm định» trong khi hệ đang đợi chính bác sĩ trả lời."""
+    truoc = may.canh.dau("de-tai-mau")
+    assert B.cau_cho(tmp_path, "de-tai-mau") == [] and '"cho_quyet":[]' in _goi(may, "GET", "/")[1]
+    _so_cau(tmp_path, "XN-1", han="2099-12-30")
+    cau = json.loads(_goi(may, "GET", "/trang-thai", **{"X-Ma-Phien": _ma(may)})[1])["cho_quyet"]["de-tai-mau"]
+    assert cau[0]["ma"] == "XN-1" and cau[0]["khuyen_nghi"] == "A: hỏi" and cau[0]["moc"].startswith("trước G1, hạn 30/12/2099")
+    assert "Khoa trả lời câu XN-1 thế nào?" in _goi(may, "GET", "/")[1]
+    co_cau = may.canh.dau("de-tai-mau")
+    assert co_cau != truoc, "có câu mới thì phải đo lại, dù hồ sơ không đổi"
+    _so_cau(tmp_path, "XN-1", trang_thai="da_quyet", quyet={"loi": "A"})
+    assert may.canh.dau("de-tai-mau") == truoc and B.cau_cho(tmp_path, "de-tai-mau") == []
+    (tmp_path / "state" / "quyet-dinh-cho.json").write_text("{", encoding="utf-8")
+    assert B.cau_cho(tmp_path, "de-tai-mau") is None and may.canh.dau("de-tai-mau") != truoc, "sổ hỏng không phải là hết câu"
+
+
+def test_phieu_giao_neu_cau_chu_nhiem_chua_tra_loi():
+    hoi = [{"ma": "XN-1", "cau_hoi": "Đo bằng máy nào?", "moc": "trước G1"}, {"ma": "XN-2", "cau_hoi": "Có ngoại kiểm không?", "moc": ""}]
+    ct = {"dieu_phoi_tong": "tong", "cong": [CONG_MAU]}
+    for p in (_phieu("dieuPhoiTong", ct=ct, s=None, m="x", mo=None, hoi=hoi), _phieu("quaTong", tong="tong", m="x", o="G3", viec="làm", hoi=hoi)):
+        assert "- Đo bằng máy nào? (trước G1, mã XN-1)\n- Có ngoại kiểm không? (mã XN-2)" in p and "không trả lời thay" in p
+    assert "CHƯA TRẢ LỜI" not in _phieu("quaTong", tong="tong", m="x", o="G3", viec="làm", hoi=[])
 
 
 def test_het_viec_cua_agent_thi_do_song_xet_ca_goi(monkeypatch, tmp_path):
@@ -90,7 +131,7 @@ def test_moi_trang_thai_deu_co_ten_mau_va_loi_giai_thich():
     mau, canh = B.MAU.read_text(encoding="utf-8"), (B.THU_VIEN / "canh.js").read_text(encoding="utf-8")
     vong = (B.THU_VIEN / "vong.js").read_text(encoding="utf-8")
     khoa = lambda van, ten: set(re.findall(r"(\w+):", re.search(rf"const {ten}={{(.*?)}};", van, re.S).group(1).split("//")[0]))  # noqa: E731
-    tt = {"da_khoa", "dat_cho_khoa", "cho_tham_dinh", "cho_nguoi", "agent_con_viec", "cho_cong_truoc", "chua_toi_luot", "khong_do", "loi_phan_cong"}
+    tt = {"da_khoa", "dat_cho_khoa", "cho_tham_dinh", "cho_quyet", "cho_nguoi", "agent_con_viec", "cho_cong_truoc", "chua_toi_luot", "khong_do", "loi_phan_cong"}
     assert khoa(mau, "TT") == khoa(canh, "MAU_TT") == tt and tt <= khoa(mau, "CAU")
     assert khoa(vong, "BUOC_THAT") == tt - {"khong_do"}, "không đo được thì không có bước"
     assert all(f"--{k}:" in mau for k in tt)
@@ -197,6 +238,7 @@ XONG = {"ket_luan": "AGENT_XONG_CHO_NGUOI", "agent_con_viec": []}
     ("", True, {"dau": "ab12", "thieu": ["chưa có phiếu"]}, ["dấu ab12"]),                       # giao cả đề tài: gói phải được thẩm định
     ("", True, {"khong_can": "x", "cho": [["chủ nhiệm", "a"], ["agent", "soạn đề xuất"], ["hệ", "chờ G1 khoá trước"]]}, ["soạn đề xuất"]),
     ("", True, {"khong_can": "x", "cho": []}, []), ("", True, None, None),                         # không đo được thì không nói đã xong
+    ("", True, {"khong_can": "x", "cho": [["bác sĩ", "1 câu phải trả lời trước"]]}, []),           # câu của bác sĩ không phải việc agent nợ
     ("G1", True, {"dau": "ab12", "thieu": []}, []),                                                # giao một cổng: gói là việc sau đó
     ("G1", False, {"khong_can": "x", "cho": [["agent", "in phiếu chốt"]]}, ["in phiếu chốt"]),     # đề tài mới: cổng chỉ xong khi có phiếu chốt
 ])

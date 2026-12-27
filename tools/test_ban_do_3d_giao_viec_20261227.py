@@ -118,7 +118,7 @@ def test_moi_truong_khong_mang_khoa_api():
     assert ra == {"PATH": "x", "CLAUDE_CONFIG_DIR": "/c", "PYTHONUTF8": "1"}
 
 
-@pytest.mark.parametrize("ten", ["approve_gate", "xac_nhan_lai_cong", "ebm-secrets", "api_khi_can", "--goi-api", "--no-verify", "Phat Khoa"])
+@pytest.mark.parametrize("ten", ["approve_gate", "xac_nhan_lai_cong", "ebm-secrets", "api_khi_can", "--goi-api", "--no-verify", "Phat Khoa", "quyet_dinh_cho.py*xong"])
 def test_lenh_cua_nguoi_bi_cam(ten):
     assert f"Bash(*{ten}*)" in G.CAM
 

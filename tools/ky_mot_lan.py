@@ -7,7 +7,8 @@ ký ở đây chỉ là tôi xác thực để thông qua»). Agent còn việc 
 Mọi gói phải qua điều phối tổng trước (bác sĩ 27/12/2026: «Tất cả vấn đề điều phối tổng thông qua và phải chịu trách nhiệm
 trước chủ nhiệm đề tài»): phần việc của agent đã hết, các cổng nói cùng một điều, máy đã làm thử trọn gói trên bản sao và thấy gõ
 xong là khoá được (chuẩn khoá của repo y khoa), và điều phối tổng đã thẩm định đúng gói này qua bảy bước (phiếu
-`tham_dinh_ket_luan.py` của repo y khoa, bác sĩ 27/12/2026); điều chưa bảo đảm phải nêu ra.
+`tham_dinh_ket_luan.py` của repo y khoa, bác sĩ 27/12/2026); điều chưa bảo đảm phải nêu ra. Còn câu bác sĩ phải quyết trước (sổ
+`quyet_dinh_cho.py`, chung với hòm việc) thì cũng KHÔNG trình gói: nút nêu đúng câu ấy, kèm khuyến nghị và hạn.
 
 Trước đây một quyết định tách thành nhiều lệnh dài phải gõ đúng thứ tự (khoá lại G1 và G3 của một đề tài: bốn lệnh, ba lần
 xác nhận). Công cụ này KHÔNG phải đường ký mới và không bớt cổng nào: nó gọi lại đúng các công cụ của repo y khoa, theo đúng
@@ -51,6 +52,10 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
+if str(Path(__file__).resolve().parent) not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+import quyet_dinh_cho as QDC  # noqa: E402 — câu đang chờ bác sĩ, sổ chung với hòm việc
+
 for _s in (sys.stdout, sys.stderr):
     try:
         _s.reconfigure(encoding="utf-8")
@@ -62,6 +67,7 @@ DONG_Y = "DONG-Y"
 DANG_KIEM = "\nĐang kiểm {}, khoảng một hai phút…"  # máy đo thật nên lâu; không nói thì người bấm tưởng nút treo
 DANG_GHI = "\nĐã nhận lời đồng ý. Máy so lại lần cuối rồi mới ghi, khoảng một hai phút. Đừng đóng cửa sổ này…"
 CAN_KIEM = "Cần bác sĩ kiểm chứng."
+BAC_SI = "bác sĩ"  # trong `Goi.cho`: gói bị giữ vì còn câu bác sĩ phải trả lời trước
 CONG_THIET_KE = ("G0", "G1", "G3")
 CONG_HO_SO = ("G0", "G1", "G2", "G3")  # phải hết việc của agent thì mới mời bác sĩ: đề cương + hồ sơ nộp Hội đồng
 TEN_CONG = {"G0": "câu hỏi nghiên cứu", "G1": "thiết kế và đề cương lõi", "G2": "quyết định của Hội đồng Đạo đức",
@@ -112,6 +118,7 @@ class Goi:
     thong_qua: str = ""  # lời điều phối tổng chịu trách nhiệm về gói, kèm số đo
     tham_dinh: List[str] = field(default_factory=list)  # phiếu bảy bước của điều phối tổng, cho chủ nhiệm đọc
     cho_tham_dinh: Dict[str, Any] = field(default_factory=dict)  # gói đã xong phần máy, còn chờ điều phối tổng thẩm định
+    cho_quyet: List[Dict[str, Any]] = field(default_factory=list)  # câu của đề tài mà chỉ bác sĩ trả lời được
 
     def dau(self) -> str:
         return hashlib.sha256("".join(v.dau() for v in self.viec).encode("utf-8")).hexdigest()
@@ -309,6 +316,13 @@ class BoDo:
         p, thieu = self.TD.hieu_luc(self.study, "goi_xac_thuc", dau=dau)
         return (self.TD.cho_nguoi(p), []) if p else ([], thieu)
 
+    def cho_quyet(self) -> List[Dict[str, Any]]:
+        """Câu của đề tài này đang chờ bác sĩ trả lời. Sổ hỏng là không đo được, không phải hết câu."""
+        try:
+            return QDC.cua_de_tai(self.study, self.yk.parent / "state" / QDC.TEN_SO)
+        except QDC.SoHong as e:
+            raise KhongDoDuoc(f"sổ quyết định chờ bác sĩ: {e}") from e
+
     # ── 0. đề tài mới
     def chot_dau(self) -> Optional[Tuple[str, str, Path]]:
         """G0 hoặc G1 chưa được chốt lần nào ⇒ (ai, việc, phiếu) theo chuỗi của repo y khoa; None khi đã chốt ít nhất một lần
@@ -458,14 +472,17 @@ def _bam_tep(p: Path) -> str:
 
 def dieu_phoi_tong(d: Any, goi: Goi, cong: Tuple[str, ...]) -> bool:
     """Điều phối tổng xét gói trước khi tới chủ nhiệm. Chưa thông qua ⇒ rút gói, nêu việc còn lại; không phiền bác sĩ."""
+    cau = QDC.chan_goi(d.cho_quyet(), cong)  # câu trả lời còn có thể đổi nội dung gói, nên chưa mời xác thực và chưa thẩm định
     dang_do, chua_pb = d.agent_con_viec(cong)
     vuong, xem, khop = d.xuyen_cong(cong)
     if chua_pb:
         goi.luu_y.append(f"{', '.join(chua_pb)}: chưa có phản biện độc lập cho bản hiện tại (phản biện là tư vấn, không chặn)")
     goi.luu_y.extend(f"đối chiếu giữa các cổng còn chỗ cần xem, {x}" for x in xem)
-    if dang_do or vuong:
+    if dang_do or vuong or cau:
         goi.viec.clear()
         goi.cho += [*(("agent", x) for x in dang_do), *vuong]
+        if cau:
+            goi.cho.append((BAC_SI, f"{len(cau)} câu phải trả lời trước khi trình gói này ({', '.join(m['ma'] for m in cau)})"))
         return False
     chua = [] if goi.viec[0].tu_hoi else d.chua_khoa_duoc(goi)  # chốt câu hỏi lần đầu chưa phải là khoá cổng
     if chua:
@@ -635,11 +652,11 @@ def gom(d: Any) -> Goi:
 
 def _gom(d: Any) -> Goi:
     """Còn việc ở thiết kế thì chưa xét các cổng sau; đề tài mới chưa chốt thì chưa xét thiết kế."""
-    goi = Goi()
+    goi = Goi(cho_quyet=d.cho_quyet())
     if gom_chot_dau(d, goi):
         return goi
     gom_thiet_ke(d, goi)
-    if not goi.viec and not any(ai == "agent" for ai, _ in goi.cho):
+    if not goi.viec and not any(ai in ("agent", BAC_SI) for ai, _ in goi.cho):
         gom_ky(d, goi)
         if goi.viec and dieu_phoi_tong(d, goi, tuple(dict.fromkeys(v.ma.rsplit("-", 1)[-1] for v in goi.viec))):
             goi.viec.append(_khoa_so(d))
@@ -667,11 +684,19 @@ def in_goi(study: str, goi: Goi, chi_tiet: bool = True, nguoi: bool = False) -> 
             print(f"  {x}")
     for x in goi.luu_y if goi.thong_qua else ():  # chưa thông qua thì lưu ý đi theo gói tới điều phối tổng (--cho-tham-dinh)
         print(f"\n  Lưu ý{' trước khi xác thực' if goi.viec else ''}: {x}")
+    if goi.cho_quyet:
+        print(f"\n{'Ngoài gói này, điều phối tổng còn' if goi.viec else 'Điều phối tổng'} cần bác sĩ trả lời {len(goi.cho_quyet)} câu:")
+        for i, m in enumerate(goi.cho_quyet, 1):
+            print(f"\n{i}. {m['cau_hoi']}")
+            for x in [*(m.get("lua_chon") or []), "Khuyến nghị " + m["khuyen_nghi"].removeprefix("ĐỀ XUẤT:").strip(),
+                      ", ".join(x for x in ("Cần " + QDC.moc(m) if QDC.moc(m) else "", f"căn cứ: {m['goi']}") if x)] if chi_tiet else []:
+                print(f"   {x}")
+        print("\nTrả lời trong khung chat với Claude; máy ghi đúng lời bác sĩ rồi làm tiếp.")
     may = [x.split(":")[0].split(" (")[0] for ai, x in goi.cho if nguoi and ai in ("agent", "hệ")]
     if may:
-        print(f"  Hệ còn làm tiếp, bác sĩ chưa phải làm gì: {'; '.join(dict.fromkeys(may))}.")
+        print(f"  Hệ còn làm tiếp{'' if goi.cho_quyet else ', bác sĩ chưa phải làm gì'}: {'; '.join(dict.fromkeys(may))}.")
     for ai, x in goi.cho:
-        if not (nguoi and ai in ("agent", "hệ")):
+        if ai != BAC_SI and not (nguoi and ai in ("agent", "hệ")):  # câu chờ bác sĩ đã nêu trọn ở trên
             print(f"  Chờ {ai}: {x}")
 
 
@@ -741,7 +766,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         if a.study and a.study not in ds:
             print(f"Không thấy đề tài {a.study}.", file=sys.stderr)
             return 3
-        co = False
+        co, chon_duoc = False, []
         for s in [a.study] if a.study else ds:
             d = BoDo(yk, s, ma_nguoi_ky(yk / "exports" / s))
             if a.ky and a.study:
@@ -750,15 +775,21 @@ def main(argv: Optional[List[str]] = None) -> int:
                 print(DANG_KIEM.format(s), flush=True)
             goi = gom(d)
             if a.cho_tham_dinh:
-                print(json.dumps(goi.cho_tham_dinh or {"study": s, "khong_can": "không có gói nào đang chờ thẩm định",
-                                                       "cho": goi.cho}, ensure_ascii=False, indent=1))
+                print(json.dumps({**(goi.cho_tham_dinh or {"study": s, "khong_can": "không có gói nào đang chờ thẩm định", "cho": goi.cho}),
+                                  "cho_quyet": goi.cho_quyet}, ensure_ascii=False, indent=1))
                 continue
             in_goi(s, goi, not a.gon, nguoi=a.ky)
             co = co or bool(goi.viec)
+            if goi.viec or goi.nhap_g2:
+                chon_duoc.append(s)
+        if a.ky and not chon_duoc:
+            print("\nLúc này chưa đề tài nào có gói để xác thực.")
+            return 1
         if a.ky:
-            chon = input(f"\nXác thực đề tài nào? Gõ số 1 tới {len(ds)}, Enter để thôi: ").strip()
-            if chon.isdigit() and 1 <= int(chon) <= len(ds):
-                s = ds[int(chon) - 1]
+            print("\nXác thực đề tài nào?\n" + "\n".join(f"  {i}. {s}" for i, s in enumerate(chon_duoc, 1)))
+            chon = input("Gõ số, Enter để thôi: ").strip()
+            if chon.isdigit() and 1 <= int(chon) <= len(chon_duoc):
+                s = chon_duoc[int(chon) - 1]
                 return ky(BoDo(yk, s, ma_nguoi_ky(yk / "exports" / s)))
             return 1
     except KhongDoDuoc as e:

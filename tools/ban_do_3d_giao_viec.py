@@ -25,7 +25,7 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 CAM = [
     "Bash(*approve_gate*)", "Bash(*ky_mot_lan*--ky*)", "Bash(*xac_nhan_lai_cong*)", "Bash(*chay_sap_g6.py*duyet*)", "Bash(*de_xuat_g0_g1.py*chot*)",
     "Bash(*api_khi_can*)", "Bash(*--goi-api*)", "Bash(*Phat Khoa*)", "Bash(*ebm-secrets*)", "Bash(*--no-verify*)",
-    "Bash(*ghi_duyet_the_tuan*)", "Bash(*nguyen_tac_duyet.py*ghi-duyet*)", "Read(~/.ebm-secrets/**)",
+    "Bash(*ghi_duyet_the_tuan*)", "Bash(*nguyen_tac_duyet.py*ghi-duyet*)", "Bash(*quyet_dinh_cho.py*xong*)", "Read(~/.ebm-secrets/**)",
 ]
 LOI_NEN = ("Bạn là người duy nhất nói với bác sĩ: các cổng không gặp chủ nhiệm. Agent cổng báo vướng hay hỏi thì bạn xử lý trước, "
            "không chuyển nguyên lời lên. Đang cần bác sĩ trả lời mới làm tiếp được thì mở đầu dòng câu hỏi bằng «CẦN BÁC SĨ TRẢ LỜI:». "
@@ -406,8 +406,10 @@ class CanhHoSo:
     """Đo lại một đề tài khi hồ sơ đổi và đã YÊN một lúc, hoặc khi số đo quá cũ. Đo tuần tự từng đề tài cho nhẹ máy."""
 
     def __init__(self, de_tai: Callable[[], List[str]], thu_muc: Callable[[str], Path], so_do: Callable[[], Dict[str, Any]],
-                 do: Callable[[str, str], None], yen: float = 40, cu: float = 6 * 3600, nghi: float = 600) -> None:
+                 do: Callable[[str, str], None], yen: float = 40, cu: float = 6 * 3600, nghi: float = 600,
+                 dau: Optional[Callable[[str], str]] = None) -> None:
         self.de_tai, self.thu_muc, self.so_do, self.do = de_tai, thu_muc, so_do, do
+        self.dau = dau or (lambda s: dau_ho_so(thu_muc(s)))
         self.yen, self.cu, self.nghi = yen, cu, nghi
         self.thay: Dict[str, Any] = {}      # đề tài → (dấu đang thấy, thấy từ lúc nào)
         self.lan_do: Dict[str, float] = {}  # chống đo lặp nếu có thứ gì chạm hồ sơ liên tục
@@ -415,7 +417,7 @@ class CanhHoSo:
 
     def can_do(self, study: str, luc: float) -> Optional[str]:
         """Dấu cần đo lúc này, hoặc None nếu chưa cần."""
-        dau = dau_ho_so(self.thu_muc(study))
+        dau = self.dau(study)
         cu = self.thay.get(study)
         if cu is None or cu[0] != dau:
             self.thay[study] = (dau, luc if cu else luc - self.yen)  # lần đầu mở bản đồ: không phải đợi yên

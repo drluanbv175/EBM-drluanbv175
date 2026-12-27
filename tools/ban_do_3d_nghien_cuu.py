@@ -8,6 +8,7 @@ CẤU TRÚC đọc thẳng từ mã của repo y khoa (không chép tay lần th
   - vai ký cổng cứng: `tools/gate_contract.py::_GATE_REQUIRED_STAKEHOLDERS`
   - tên cổng, nguyên tắc riêng: `config/nguyen_tac_cong.json` · công cụ của agent: `config/phan_cong_cong_cu.json`
 TRẠNG THÁI đọc từ ba phép đo CHỈ ĐỌC có sẵn: `buoc_dang_mo.py`, `hoi_dong_cong.py trach-nhiem`, `ky_mot_lan.py --cho-tham-dinh`.
+CÂU CHỜ BÁC SĨ đọc sống từ sổ `quyet_dinh_cho.py`, chung với hòm việc và nút xác thực.
 Không đo được thì ghi «chưa đo được», không bao giờ tô màu đạt. Công cụ này không ký, không mở, không chặn cổng.
 
 Chạy:
@@ -46,6 +47,7 @@ from typing import Any, Callable, Dict, List, Optional
 if str(Path(__file__).resolve().parent) not in sys.path:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ban_do_3d_giao_viec as GV  # noqa: E402 — chạy agent thật + canh hồ sơ đổi
+import quyet_dinh_cho as QDC  # noqa: E402 — câu đang chờ bác sĩ, sổ chung với hòm việc và nút xác thực
 
 GOC_REPO = Path(__file__).resolve().parents[1]
 MAU = Path(__file__).resolve().with_name("ban_do_3d_nghien_cuu.mau.html")
@@ -248,15 +250,14 @@ def _chay_json(yk: Path, doi_so: List[str]) -> Optional[Dict[str, Any]]:
         return None
 
 
-def xet_goi(kq: Dict[str, Any], goi_thieu: Callable[[], Optional[List[str]]]) -> Dict[str, Any]:
-    """Cổng đã hết việc của agent thì gói đang ở tay ai: chưa qua thẩm định của điều phối tổng ⇒ `cho_tham_dinh` (việc của hệ, bước 6);
-    đã trình ⇒ `cho_nguoi` (bước 7); không đo được ⇒ `khong_do`, không đoán (bác sĩ 27/12/2026).
+def xet_goi(kq: Dict[str, Any], tay_ai: Callable[[], str]) -> Dict[str, Any]:
+    """Cổng đã hết việc của agent thì gói đang ở tay ai: bác sĩ còn phải trả lời một câu trước ⇒ `cho_quyet`; chưa qua thẩm định của điều
+    phối tổng ⇒ `cho_tham_dinh`; đã trình ⇒ `cho_nguoi`; không đo được ⇒ `khong_do`, không đoán (bác sĩ 27/12/2026).
 
     Gói lập cho khâu ĐANG MỞ, nên cổng khác cùng hết việc của agent thì chưa có gói. G8 do người phản biện quyết, không qua gói xác thực."""
     for g, c in kq["cong"].items():
         if c["trang_thai"] == "cho_nguoi" and g != "G8":
-            thieu = goi_thieu() if g == kq["khau_dang_mo"] else ["chưa lập gói"]
-            c["trang_thai"] = "khong_do" if thieu is None else "cho_tham_dinh" if thieu else "cho_nguoi"
+            c["trang_thai"] = tay_ai() if g == kq["khau_dang_mo"] else "cho_tham_dinh"
     return kq
 
 
@@ -268,7 +269,7 @@ def do_song(yk: Path, study: str, so_luong: int) -> Dict[str, Any]:
                                                     "--gate", f"G{i}", "--json"]) for i in range(11)}
         kq = gop_trang_thai(study, b.result(), {g: f.result() for g, f in t.items()},
                             datetime.now().astimezone().isoformat(timespec="minutes"))
-    return xet_goi(kq, lambda: goi_con_thieu(yk, study))
+    return xet_goi(kq, lambda: goi_o_tay_ai(yk, study))
 
 
 def viec_con_cua_agent(yk: Path, study: str, cong: str = "") -> Optional[List[str]]:
@@ -295,10 +296,39 @@ def chua_chot_lan_nao(yk: Path, study: str) -> bool:
         return False
 
 
+def _xem_goi(yk: Path, study: str) -> Optional[Dict[str, Any]]:
+    """Hỏi chính nút xác thực, chế độ chỉ đọc (gần một phút). Không đo được ⇒ None."""
+    return _chay_json(yk, [str(GOC_REPO / "tools" / "ky_mot_lan.py"), "--study", study, "--yk", str(yk), "--cho-tham-dinh"])
+
+
+def goi_o_tay_ai(yk: Path, study: str) -> str:
+    """Trạng thái của khâu đang mở khi agent đã xong, theo nút xác thực: bác sĩ mở nơi nào cũng thấy cùng một điều."""
+    k = _xem_goi(yk, study)
+    if k is None:
+        return "khong_do"
+    cho = [ai for ai, _ in k.get("cho") or []]
+    return "cho_quyet" if "bác sĩ" in cho else "cho_tham_dinh" if k.get("dau") or "agent" in cho else "cho_nguoi"
+
+
+def cau_cho(goc: Path, study: str) -> Optional[List[Dict[str, Any]]]:
+    """Câu của đề tài mà chỉ bác sĩ trả lời được, đọc sống từ sổ. Sổ hỏng ⇒ None, không phải hết câu."""
+    try:
+        return [{"ma": m["ma"], "cau_hoi": m["cau_hoi"], "lua_chon": [str(x) for x in m.get("lua_chon") or []], "moc": QDC.moc(m), "goi": m["goi"],
+                 "khuyen_nghi": m["khuyen_nghi"].removeprefix("ĐỀ XUẤT:").strip()} for m in QDC.cua_de_tai(study, goc / "state" / QDC.TEN_SO)]
+    except QDC.SoHong:
+        return None
+
+
+def dau_de_tai(goc: Path, study: str) -> str:
+    """Dấu của mọi thứ quyết định trạng thái: hồ sơ, và các câu còn chờ bác sĩ. Bác sĩ vừa trả lời thì cũng phải đo lại."""
+    cau = cau_cho(goc, study)
+    return "|".join([GV.dau_ho_so(goc / "medical-ebm-automation" / "exports" / study), *(["?"] if cau is None else [c["ma"] for c in cau])])
+
+
 def goi_con_thieu(yk: Path, study: str) -> Optional[List[str]]:
     """Việc của điều phối tổng còn chắn giữa hồ sơ đã xong và chủ nhiệm: phần chưa soạn, hoặc gói xác thực chưa thẩm định bảy bước.
-    Đo bằng chính nút xác thực, chế độ chỉ đọc (gần một phút). Không đo được ⇒ None."""
-    k = _chay_json(yk, [str(GOC_REPO / "tools" / "ky_mot_lan.py"), "--study", study, "--yk", str(yk), "--cho-tham-dinh"])
+    Câu chờ bác sĩ không tính vào đây: agent không trả lời thay. Không đo được ⇒ None."""
+    k = _xem_goi(yk, study)
     if k is None:
         return None
     if k.get("dau"):
@@ -357,7 +387,7 @@ def dung_du_lieu(goc: Path, cau_truc: Optional[Dict[str, Any]] = None, may: Opti
     cu = doc_so_do(goc)
     return {"dung_luc": datetime.now().astimezone().isoformat(timespec="minutes"), "thu_muc": str(goc),
             "cau_truc": cau_truc or doc_cau_truc(yk), "may": may,
-            "de_tai": [{**d, "do": cu.get(d["study"])} for d in de_tai_that(yk)]}
+            "de_tai": [{**d, "do": cu.get(d["study"]), "cho_quyet": cau_cho(goc, d["study"])} for d in de_tai_that(yk)]}
 
 
 def doc_so_do(goc: Path) -> Dict[str, Any]:
@@ -374,7 +404,7 @@ _KHOA_SO_DO = threading.Lock()
 def do_va_luu(goc: Path, study: str, so_luong: int, dau: Optional[str] = None) -> Dict[str, Any]:
     """Đo một đề tài rồi lưu; đọc lại sổ ngay trước khi ghi để hai lượt đo hai đề tài không đè nhau."""
     yk = goc / "medical-ebm-automation"
-    dau = dau or GV.dau_ho_so(yk / "exports" / study)  # lấy TRƯỚC khi đo: sửa giữa chừng thì lần sau vẫn thấy lệch
+    dau = dau or dau_de_tai(goc, study)  # lấy TRƯỚC khi đo: sửa giữa chừng thì lần sau vẫn thấy lệch
     kq = {**do_song(yk, study, so_luong), "dau": dau, "ban": BAN_SO_DO}
     with _KHOA_SO_DO:
         so = doc_so_do(goc)
@@ -414,7 +444,8 @@ def tao_may_chu(goc: Path, cong_mang: int = 0, so_luong: int = 4) -> ThreadingHT
         do_va_luu(goc, study, so_luong, dau)
         _ghi(goc / TEN_TRANG, dung_trang(dung_du_lieu(goc, cau_truc)))  # trang mở ngoại tuyến cũng theo kịp
 
-    canh = GV.CanhHoSo(lambda: [d["study"] for d in de_tai_that(yk)], lambda s: yk / "exports" / s, lambda: doc_so_do(goc), _do_lai)
+    canh = GV.CanhHoSo(lambda: [d["study"] for d in de_tai_that(yk)], lambda s: yk / "exports" / s, lambda: doc_so_do(goc), _do_lai,
+                       dau=lambda s: dau_de_tai(goc, s))
 
     def _chay(ma: str, yc: Dict[str, Any], doi_so: List[str]) -> None:
         try:
@@ -468,7 +499,8 @@ def tao_may_chu(goc: Path, cong_mang: int = 0, so_luong: int = 4) -> ThreadingHT
                 v = giao.xem(m.group(1), int(m.group(2) or 0))
                 return self._tra(200, v) if v else self._tra(404, {"loi": "Không có việc này."})
             if self.path == "/trang-thai" and self._co_ma():
-                return self._tra(200, {"do": doc_so_do(goc), "dang_do": canh.dang_do, "dang_giao": giao.dang_chay()})
+                return self._tra(200, {"do": doc_so_do(goc), "dang_do": canh.dang_do, "dang_giao": giao.dang_chay(),
+                                       "cho_quyet": {d["study"]: cau_cho(goc, d["study"]) for d in de_tai_that(yk)}})
             return self._tra(404, {"loi": "Không có trang này."})
 
         def do_POST(self) -> None:

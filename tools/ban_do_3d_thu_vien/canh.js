@@ -5,7 +5,7 @@
    Phản biện, thẩm định, trình, khoá đều làm tại bàn đó, KHÔNG dựng thêm bàn. Làn kẻ sàn, sơ đồ vòng và câu kể cùng đọc một biến VG;
    ai trao cho ai đọc từ VONG.TRAO, nhiệm vụ từng cổng đọc từ bảng phân công thật. */
 const T=THREE,RX=12.6,Z0=-9.7,Z1=10.8,san=$('san'),nhanEl=$('nhan');
-const MAU_TT={da_khoa:'#2f8a63',dat_cho_khoa:'#7fae3e',cho_tham_dinh:'#2f73c4',cho_nguoi:'#e0a030',agent_con_viec:'#2f73c4',cho_cong_truoc:'#8f98a6',chua_toi_luot:'#c5ccd6',khong_do:'#ffffff',loi_phan_cong:'#c8412c'};
+const MAU_TT={da_khoa:'#2f8a63',dat_cho_khoa:'#7fae3e',cho_tham_dinh:'#2f73c4',cho_quyet:'#e0a030',cho_nguoi:'#e0a030',agent_con_viec:'#2f73c4',cho_cong_truoc:'#8f98a6',chua_toi_luot:'#c5ccd6',khong_do:'#ffffff',loi_phan_cong:'#c8412c'};
 const PB={tong:['#e0a030','#c47a12'],dp:['#3f8fd0','#1f3d73'],pb:['#7d5bb8','#6a48a6'],nguoi:['#0a2148','#f3f3ee']}; /* vai: chấm nhãn, áo */
 const LO={l:-7.9,r:7.9,t:-5,b:Z1-.85},TL=1.25,BAN={z:2.45,w:4.6*TL,d:1.5*TL},THAM={x:0,z:2.2,a:5.15,b:2.8},LAN=.46; /* lối qua mười một cổng; bàn giữa lớn hơn vì mọi việc qua đây; thảm; nửa khoảng hai làn */
 
@@ -105,7 +105,7 @@ oSan(-6.4,LO.b-.36,12.8,.72,.3,'#d8dfeb');chuSan('Hết G10: bài học vào s�
 /* vòng của cổng đang xem: bàn điều phối tổng nằm ngay trong vòng */
 if(VG.c){const R=tuyen(VG.c);for(const i in R)vet(R[i],.44,VG.qua.includes(i)?'#7fa9de':'#c9d9f0',VG.lo?null:VG.qua.includes(i)?'#ffffff':'#7795c4');if(VG.lo)vet(VG.lo,.44,VG.lui?'#c8412c':'#1f5fb8','#ffffff',!!VG.lui)}
 oSan(THAM.x-THAM.a,THAM.z-THAM.b,THAM.a*2,THAM.b*2,1.1,'#c9d9f0');
-for(const c of CT.cong){const k=cua[c.id],s=tt(c.id),v=sc(c.id),mau=s?MAU_TT[s]:'#5b7196',toi=!s?0:['chua_toi_luot','khong_do'].includes(s),chu=toi?'#26344d':s==='cho_nguoi'?'#231700':'#ffffff',x1=k.mx+.2,x2=k.mx+(c.id.length>2?2.15:1.55);
+for(const c of CT.cong){const k=cua[c.id],s=tt(c.id),v=sc(c.id),mau=s?MAU_TT[s]:'#5b7196',toi=!s?0:['chua_toi_luot','khong_do'].includes(s),chu=toi?'#26344d':['cho_nguoi','cho_quyet'].includes(s)?'#231700':'#ffffff',x1=k.mx+.2,x2=k.mx+(c.id.length>2?2.15:1.55);
 oSan(k.mx,k.mz,k.mw,k.md,.22,mau);if(s==='khong_do'){gs.strokeStyle='#26344d';gs.lineWidth=.06*PX;gs.setLineDash([.25*PX,.18*PX]);gs.beginPath();gs.roundRect(xp(k.mx+.08),zp(k.mz+.08),(k.mw-.16)*PX,(k.md-.16)*PX,.18*PX);gs.stroke();gs.setLineDash([])}
 if(c===VG.c||khoTam.has(c.id)){gs.strokeStyle=c===VG.c?'#0a2148':'#3aa876';gs.lineWidth=.13*PX;gs.beginPath();gs.roundRect(xp(k.mx),zp(k.mz),k.mw*PX,k.md*PX,.22*PX);gs.stroke()}
 chuSan(c.id,x1,k.mz+.88,.98,chu,{can:'left',dam:700});chuSan(NGAN[c.id]||c.ten,x2,k.mz+(s?.6:.84),.52,chu,{can:'left',rong:k.mx+k.mw-.15-x2});

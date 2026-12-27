@@ -79,6 +79,9 @@ class Gia:
         co = getattr(self, "phieu", None) is None or dau in self.phieu
         return (["Kết luận: gói đủ điều kiện", "Khuyến nghị: thông qua"], []) if co else ([], ["chưa có phiếu thẩm định bảy bước"])
 
+    def cho_quyet(self):
+        return getattr(self, "cau", [])
+
     def chua_khoa_duoc(self, goi):
         self.da_thu = [v.ma for v in goi.viec]
         return getattr(self, "khong_khoa", [])
@@ -317,6 +320,77 @@ def test_goi_doi_sau_khi_tham_dinh_thi_phai_tham_dinh_lai(tmp_path):
     assert not K.gom(d).viec
 
 
+def _cau(ma="XN-1", truoc="G1", de_tai="de-tai", **them):
+    return {"ma": ma, "de_tai": de_tai, "cau_hoi": f"Khoa trả lời câu {ma} thế nào?", "tham_quyen": "TQ-01", "goi": f"audit/GOI-{ma}.md",
+            "khuyen_nghi": "ĐỀ XUẤT: A: hỏi một lần", "lenh_ghi": "máy ghi rồi làm tiếp", "truoc_cong": truoc,
+            "lua_chon": ["A: hỏi", "B: hoãn", "C: không hỏi"], **them}
+
+
+@pytest.mark.parametrize("cong,truoc", [(None, "G1"), (None, "G3"), (("G2", "G2.ky", []), "G2"), (("G9", "G9.ky", []), "G4")])
+def test_con_cau_bac_si_phai_quyet_truoc_thi_chua_moi_va_neu_dung_cau(tmp_path, capsys, cong, truoc):
+    """28/12/2026: hồ sơ còn câu bác sĩ phải quyết trước mà nút ghi «chờ agent», và có phiếu thẩm định là mời khoá luôn."""
+    d = Gia(tmp_path, con=() if cong else ("ct", "bang", "G1"), cong=cong or ("G2", "G2.ky", []))
+    d.cau = [_cau(truoc=truoc, han="2099-12-30")]
+    goi = K.gom(d)
+    assert not goi.viec and not goi.cho_tham_dinh, "câu trả lời còn có thể đổi gói, nên cũng chưa tới lượt thẩm định"
+    assert [ai for ai, _ in goi.cho] == [K.BAC_SI] and "XN-1" in goi.cho[0][1], "gói thiết kế bị giữ thì không xét tiếp cổng sau"
+    assert goi.nhap_g2 is (cong is not None and cong[0] == "G2")
+    K.in_goi("x", goi, nguoi=True)
+    ra = capsys.readouterr().out
+    for x in ("Điều phối tổng cần bác sĩ trả lời 1 câu:", "Khoa trả lời câu XN-1 thế nào?", "A: hỏi", "C: không hỏi", "Khuyến nghị A: hỏi một lần",
+              f"Cần trước {truoc}, hạn 30/12/2099 (còn ", "căn cứ: audit/GOI-XN-1.md", "Trả lời trong khung chat"):
+        assert x in ra, x
+    assert "chưa phải làm gì" not in ra and "Chờ bác sĩ:" not in ra
+    assert K.ky(d, lambda c: "" if "Gõ CO" in c else pytest.fail("còn câu phải quyết trước mà vẫn hỏi xác thực")) == 1 and not d.nhat_ky
+
+
+def test_cau_cho_cong_sau_thi_khong_giu_goi_nhung_van_noi_ra(tmp_path, capsys):
+    d = Gia(tmp_path)
+    d.cau = [_cau(truoc="G4"), _cau("XN-2", truoc=None)]
+    goi = K.gom(d)
+    assert len(goi.viec) == 4 and not goi.cho
+    K.in_goi("x", goi)
+    ra = capsys.readouterr().out
+    assert "Ngoài gói này, điều phối tổng còn cần bác sĩ trả lời 2 câu:" in ra and "\n   căn cứ: audit/GOI-XN-2.md" in ra
+    d.dang_do = ["G1: chưa hoàn thiện (G1-AUTO-01)"]
+    K.in_goi("x", K.gom(d), nguoi=True)
+    ra = capsys.readouterr().out
+    assert "\nĐiều phối tổng cần bác sĩ trả lời 2 câu:" in ra and "Hệ còn làm tiếp: G1." in ra
+
+
+def test_doc_dung_cau_cua_de_tai_va_so_hong_thi_noi_khong_do_duoc(tmp_path):
+    d = object.__new__(K.BoDo)
+    d.yk, d.study, so = tmp_path / "medical-ebm-automation", "de-tai", tmp_path / "state" / "quyet-dinh-cho.json"
+    assert d.cho_quyet() == [], "chưa ai ghi sổ là chưa có câu nào"
+    so.parent.mkdir()
+    muc = [_cau("SAU", "G4"), _cau("KHAC", de_tai="de-tai-khac"), _cau(), _cau("XONG", trang_thai="da_quyet", quyet={"loi": "A"})]
+    so.write_text(json.dumps({"schema": "ebm.quyet_dinh_cho/1", "muc": muc}), encoding="utf-8")
+    assert [m["ma"] for m in d.cho_quyet()] == ["XN-1", "SAU"]
+    so.write_text("{", encoding="utf-8")
+    with pytest.raises(K.KhongDoDuoc, match="sổ quyết định"):
+        d.cho_quyet()
+
+
+def test_bam_nut_ma_khong_de_tai_nao_co_goi_thi_khong_hoi_chon(tmp_path, monkeypatch, capsys):
+    ds = {}
+    for t, con in (("cho-cau", ("G1",)), ("co-goi", ("G1",))):
+        (tmp_path / t).mkdir()
+        ds[t] = Gia(tmp_path / t, con=con)
+        ds[t].study = t
+    ds["cho-cau"].cau = [_cau(de_tai="cho-cau")]
+    monkeypatch.delenv("CLAUDECODE", raising=False)
+    monkeypatch.setattr(K, "de_tai_that", lambda _y: list(ds))
+    monkeypatch.setattr(K, "BoDo", lambda _y, s, _r: ds[s])
+    go = iter(["1\n", K.DONG_Y + "\n"])
+    monkeypatch.setattr(K.sys, "stdin", SimpleNamespace(isatty=lambda: True, readline=lambda: next(go)))
+    monkeypatch.setattr(K.sys.stdout, "isatty", lambda: True, raising=False)
+    assert K.main(["--yk", str(tmp_path), "--ky"]) == 0
+    assert "Xác thực đề tài nào?\n  1. co-goi\nGõ số" in capsys.readouterr().out and "khoa" in ds["co-goi"].nhat_ky and not ds["cho-cau"].nhat_ky
+    monkeypatch.setattr(K, "de_tai_that", lambda _y: ["cho-cau"])
+    assert K.main(["--yk", str(tmp_path), "--ky"]) == 1, "không có gói thì không hỏi gì thêm"
+    assert "Lúc này chưa đề tài nào có gói để xác thực." in capsys.readouterr().out
+
+
 def test_de_tai_moi_chot_lan_dau_ngay_o_nut(tmp_path):
     phieu = tmp_path / "PHIEU_CHOT_G0_G1_x.md"
     phieu.write_text("phiếu", encoding="utf-8")
@@ -415,6 +489,13 @@ def test_lenh_cho_tham_dinh_in_dau_cua_goi(tmp_path, monkeypatch, capsys):
     d.phieu = None
     assert K.main(["--study", "de-tai", "--yk", str(tmp_path), "--cho-tham-dinh"]) == 0
     assert "khong_can" in json.loads(capsys.readouterr().out)
+    d.cau = [_cau()]
+    assert K.main(["--study", "de-tai", "--yk", str(tmp_path), "--cho-tham-dinh"]) == 0
+    k = json.loads(capsys.readouterr().out)
+    assert k["cho_quyet"][0]["ma"] == "XN-1" and "dau" not in k
+    import ban_do_3d_nghien_cuu as B
+    monkeypatch.setattr(B, "_chay_json", lambda *_: k)
+    assert B.goi_o_tay_ai(tmp_path, "de-tai") == "cho_quyet", "bản đồ phải hiểu đúng lời của nút"
 
 
 def test_doi_chieu_xuyen_cong_chan_dung_cho():

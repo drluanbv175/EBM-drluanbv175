@@ -28,7 +28,7 @@ const NGUOI_THAT=['chu_nhiem','tham_quyen'];
 const keTiep=(b,dat=true)=>dat?(b===SO_BUOC?2:b+1):BUOC[b-1].lui||b;
 
 /* Bước thật của một cổng theo số đo. 1–6: hồ sơ đang nằm ở bước đó · DA_XONG · 0: chưa bắt đầu · null: chưa đo được, không đoán. */
-const BUOC_THAT={da_khoa:DA_XONG,dat_cho_khoa:6,cho_nguoi:5,cho_tham_dinh:4,agent_con_viec:3,loi_phan_cong:3,cho_cong_truoc:0,chua_toi_luot:0};
+const BUOC_THAT={da_khoa:DA_XONG,dat_cho_khoa:6,cho_nguoi:5,cho_tham_dinh:4,cho_quyet:4,agent_con_viec:3,loi_phan_cong:3,cho_cong_truoc:0,chua_toi_luot:0};
 const buocThat=k=>BUOC_THAT[k?.trang_thai]??null;
 
 /* Một câu về chỗ hồ sơ thật đang nằm. */
@@ -36,7 +36,7 @@ function loiThat(c,v,b,ai){const g=c.id,o=`Hồ sơ ${g} đang ở bước ${b}:
 if(b===null)return`Chưa đo được ${g}, không hiểu là đã đạt.`;
 if(b===0)return`${g} chưa bắt đầu, còn đợi cổng trước.`;
 if(b===3)return o+`agent còn ${(v?.agent_con_viec||[]).length||'một số'} việc.`;
-if(b===4)return o+'agent đã xong, điều phối tổng còn phải thẩm định rồi mới trình một gói.';
+if(b===4)return o+(v?.trang_thai==='cho_quyet'?'điều phối tổng cần bác sĩ trả lời trước rồi mới trình một gói.':'agent đã xong, điều phối tổng còn phải thẩm định rồi mới trình một gói.');
 if(b===5)return o+(g==='G2'?'nộp Hội đồng Đạo đức, chờ văn bản chấp thuận.':`chờ ${ai} xác thực.`);
 if(b===6)return o+'đủ tiêu chí, còn khoá.';
 return b===DA_XONG?`${g} đã đi hết vòng và đã khoá.`:''}

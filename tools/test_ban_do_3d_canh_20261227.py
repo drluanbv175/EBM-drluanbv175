@@ -64,8 +64,9 @@ def _do(mo, trang_thai, **them):
     return {"study": "x", "do_luc": "2026-12-27T18:00+07:00", "khau_dang_mo": None if mo is None else f"G{mo}", "cong": cong}
 
 
-def _chay(tmp_path, js, do=None, co_de_tai=True, may=None):
-    dl = {"dung_luc": "", "thu_muc": "/x", "cau_truc": _cau_truc(), "may": may, "de_tai": [{"study": "x", "ten": "Đề tài", "do": do}] if co_de_tai else []}
+def _chay(tmp_path, js, do=None, co_de_tai=True, may=None, hoi=()):
+    dl = {"dung_luc": "", "thu_muc": "/x", "cau_truc": _cau_truc(), "may": may,
+          "de_tai": [{"study": "x", "ten": "Đề tài", "do": do, "cho_quyet": None if hoi is None else list(hoi)}] if co_de_tai else []}
     for ten, van in (("trang.html", B.dung_trang(dl)), ("gia.js", GIA), ("viec.js", js)):
         (tmp_path / ten).write_text(van, encoding="utf-8")
     r = subprocess.run([NODE, str(tmp_path / "gia.js"), str(tmp_path / "trang.html"), str(tmp_path / "viec.js")], capture_output=True, text=True,
@@ -150,7 +151,7 @@ def test_ca_chuoi_khep_ve_de_tai_sau_va_moi_duong_tra_ve_deu_thay(tmp_path):
 
 @can_node
 @pytest.mark.parametrize("do,vg", [(_do(5, "agent_con_viec"), ["G5", 3, 3]), (_do(0, "cho_nguoi"), ["G0", 5, 5]), (_do(2, "cho_nguoi"), ["G2", 5, 5]),
-                                   (_do(1, "cho_tham_dinh"), ["G1", 4, 4]), (_do(9, "dat_cho_khoa"), ["G9", 6, 6]),
+                                   (_do(1, "cho_tham_dinh"), ["G1", 4, 4]), (_do(1, "cho_quyet"), ["G1", 4, 4]), (_do(9, "dat_cho_khoa"), ["G9", 6, 6]),
                                    (_do(None, ""), ["G10", 7, 7]), (_do(4, "khong_do"), ["G4", 0, None]), (None, ["G0", 0, None])])
 def test_ho_so_nam_dung_buoc_do_duoc_va_khong_do_thi_khong_doan(tmp_path, do, vg):
     r = _chay(tmp_path, "return tua()", do)
@@ -234,6 +235,23 @@ return{hoi,vg:k.vg,noi:B.nguoi().filter(p=>p[3]).map(p=>[p[0],p[3]]),con:tua(5).
     r = _chay(tmp_path, f"return(async()=>{{{js}}})()", _do(1, "agent_con_viec"), may={"ma": "m", "viec": []})
     assert r["hoi"] == 1 and r["vg"][:2] == ["G1", 3] and r["noi"] == [["dieu-phoi-g1", "Viết lại mục 4"]] and r["con"] == []
     assert "Viết lại mục 4" in r["ke"]
+
+
+@can_node
+def test_cau_cho_bac_si_hien_ngay_dau_khung_va_tra_loi_xong_thi_het(tmp_path):
+    """28/12/2026: hệ đợi bác sĩ trả lời mà bản đồ ghi «Chờ thẩm định», nên bác sĩ tưởng máy đang làm."""
+    cau = {"ma": "XN-1", "cau_hoi": "Đo bằng máy nào?", "lua_chon": ["A: máy", "B: hoãn"], "khuyen_nghi": "A: hỏi", "moc": "trước G1", "goi": "audit/G.md"}
+    js = """
+const doc=()=>[co.bang.innerHTML.includes('Điều phối tổng cần bác sĩ trả lời 1 câu'),co.bang.innerHTML.includes('Chờ bác sĩ trả lời')],a=doc(),chu=co.bang.innerHTML,ke=tua(60).ke;
+cuaSo.fetch=async()=>({ok:true,json:async()=>({do:{},dang_do:null,dang_giao:[],cho_quyet:{x:[]}})});cuaSo.document.hidden=false;cuaSo.nhip();
+for(let i=0;i<9;i++)await new Promise(r=>setImmediate(r));return{a,chu,ke,b:doc()}"""
+    r = _chay(tmp_path, f"return(async()=>{{{js}}})()", _do(1, "cho_quyet"), may={"ma": "m", "viec": []}, hoi=[cau])
+    assert r["a"] == [True, True] and r["b"][0] is False
+    assert any("Hồ sơ G1 đang ở bước 4: điều phối tổng cần bác sĩ trả lời trước" in x for x in r["ke"]), r["ke"]
+    for x in ("Đo bằng máy nào?", "A: máy<br>B: hoãn", "Khuyến nghị A: hỏi", "Cần trước G1, căn cứ: audit/G.md", "Trả lời trong khung chat"):
+        assert x in r["chu"], x
+    assert r["chu"].index("Đo bằng máy nào?") < r["chu"].index("Giao việc"), "việc của bác sĩ đứng trước"
+    assert "Không đọc được sổ câu hỏi" in _chay(tmp_path, "return co.bang.innerHTML", _do(1, "cho_tham_dinh"), hoi=None)
 
 
 @can_node

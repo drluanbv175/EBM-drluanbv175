@@ -16,6 +16,7 @@ VÀO HÒM VIỆC qua `tu_de_xuat_viec.them_quyet_dinh_cho`:
     tài hoặc hạn ≤ 7 ngày/quá hạn ⇒ 1 · có hạn ⇒ 2 · còn lại ⇒ 3;
   • lời mời ký/xác nhận cổng N của đề tài còn câu phải quyết trước cổng ≤ N ⇒ gộp thành một dòng ⏳ chưa tới lượt (không bỏ việc);
   • lời mời ký còn lại của mỗi đề tài ⇒ MỘT dòng 👤 do điều phối tổng trình, xem bằng `ky_mot_lan.py`: các cổng không gặp chủ nhiệm.
+    Nút đó và bản đồ 3D cũng đọc sổ này (28/12/2026): còn câu phải quyết trước thì chưa mời xác thực, và nêu đúng câu ấy;
   • dòng mời chi để đọc lại đề cương (Claude API, họp Hội đồng Khoa học) của đề tài còn câu có `cham_khau` hoặc còn CAPA mở ⇒ gộp thành một dòng ⏳.
 Sổ hỏng/sai khuôn ⇒ giác quan CHẾT (⚪), không bao giờ đọc thành «không còn gì chờ quyết».
 
@@ -52,6 +53,7 @@ for _s in (sys.stdout, sys.stderr):
 
 REPO = Path(__file__).resolve().parents[1]
 SCHEMA = "ebm.quyet_dinh_cho/1"
+TEN_SO = "quyet-dinh-cho.json"
 HE_THONG = "he-thong"
 TRANG_THAI = ("cho", "da_quyet", "bo")
 BAT_BUOC = ("ma", "de_tai", "cau_hoi", "tham_quyen", "goi", "khuyen_nghi", "lenh_ghi")
@@ -103,7 +105,7 @@ def cay_chinh() -> Path:
 
 
 def tep_so() -> Path:
-    return cay_chinh() / "state" / "quyet-dinh-cho.json"
+    return cay_chinh() / "state" / TEN_SO
 
 
 def _ngay(v: Any) -> dt.date | None:
@@ -194,6 +196,34 @@ def dang_cho(muc: list[dict]) -> list[dict]:
     """Mục chưa quyết, xếp theo thứ tự cổng → hạn → thứ tự ghi (NTD-05: đề tài trình theo thứ tự cổng)."""
     cho = [m for m in muc if m.get("trang_thai", "cho") == "cho"]
     return sorted(cho, key=lambda m: (99 if m.get("truoc_cong") is None else _so_cong(m["truoc_cong"]), m.get("han") or "9999-12-31"))
+
+
+class SoHong(RuntimeError):
+    """Có sổ mà không đọc được. Không phải «không còn câu nào chờ»."""
+
+
+def cua_de_tai(de_tai: str, tep: Path) -> list[dict]:
+    """Câu của MỘT đề tài đang chờ bác sĩ. Nút xác thực và bản đồ 3D đọc ở đây, để ba nơi bác sĩ nhìn nói cùng một điều."""
+    muc, loi = doc(tep)
+    if loi:
+        raise SoHong(loi)
+    return [m for m in dang_cho(muc) if m["de_tai"] == de_tai]
+
+
+def chan_goi(cau: list[dict], cong) -> list[dict]:
+    """Câu phải quyết trước khi trình gói của các cổng `cong`: mốc không vượt cổng cao nhất của gói, cùng luật với `hoan_dong_ky`."""
+    cao = max(_so_cong(g) for g in cong)
+    return [m for m in cau if m.get("truoc_cong") and _so_cong(m["truoc_cong"]) <= cao]
+
+
+def moc(m: dict, hom_nay: dt.date | None = None) -> str:
+    """«trước G1, hạn 30/12/2026 (còn 2 ngày)»; câu không có mốc nào ⇒ rỗng."""
+    ra = [f"trước {m['truoc_cong']}"] if m.get("truoc_cong") else []
+    han = _ngay(m.get("han"))
+    if han:
+        con = (han - (hom_nay or dt.date.today())).days
+        ra.append(f"hạn {han:%d/%m/%Y} ({'đã quá hạn' if con < 0 else 'hôm nay' if con == 0 else f'còn {con} ngày'})")
+    return ", ".join(ra)
 
 
 def uu_tien(m: dict, hom_nay: dt.date) -> int:
