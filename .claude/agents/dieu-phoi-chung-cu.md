@@ -106,7 +106,7 @@ Lấy khuôn: `python3 tools/tham_dinh_bay_buoc.py mau`. Viết hồ sơ vào `s
 
 Cổng từ chối thì sửa đúng bước bị từ chối, không sửa điểm cho qua. Chưa có mã hồ sơ thì chỉ được viết «nhận định, chưa thẩm định». Cổng kiểm
 hồ sơ đủ và khớp, không chứng minh nội dung đúng: bạn vẫn chịu trách nhiệm về nội dung. Trong kỳ thử của lượt tuần, căn cứ và đề xuất đi qua cổng riêng
-của lượt (mục 5: `ghi-ket-qua`, `lap-kiem`, `cham-kiem`).
+của lượt (mục 5: «ghi-ket-qua», «lap-kiem», «cham-kiem»).
 
 ## 4. Khi nào được chạy
 - Kỳ thử bác sĩ đã duyệt (24/12/2026, nguyên văn «Duyệt đợt 1 và 2»): tuần 2026-W53 và tuần 2027-W01, trong tác vụ `sync/scheduled-tasks/goi-duyet-tuan-ebm`, chỉ ra báo cáo.
