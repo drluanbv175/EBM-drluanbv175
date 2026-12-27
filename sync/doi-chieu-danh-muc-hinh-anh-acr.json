@@ -1,0 +1,1696 @@
+{
+ "_doc": "Đối chiếu danh mục bệnh hình ảnh với danh sách chủ đề ACR Appropriateness Criteria (acsearch.acr.org, đọc 27/12/2026). Mỗi chủ đề khai ĐÚNG một trong ba: benh (tên trong danh-muc-benh-hinh-anh.json), ngoai (lý do ngoài phạm vi phòng khám người lớn), chua (nói thẳng là chưa có mục, kèm lý do). Kiểm: tools/do_phu_hinh_anh_theo_benh.py.",
+ "ngay_doc": "2026-12-27",
+ "chu_de": [
+  {
+   "chuyen_de": "Breast Imaging During Lactation",
+   "nhom": "Breast",
+   "benh": [
+    "Áp xe vú",
+    "Ung thư vú"
+   ]
+  },
+  {
+   "chuyen_de": "Breast Imaging During Pregnancy",
+   "nhom": "Breast",
+   "benh": [
+    "Ung thư vú",
+    "Áp xe vú"
+   ]
+  },
+  {
+   "chuyen_de": "Breast Implant Evaluation",
+   "nhom": "Breast",
+   "benh": [
+    "Vỡ túi độn vú"
+   ]
+  },
+  {
+   "chuyen_de": "Breast Pain",
+   "nhom": "Breast",
+   "chua": "đau vú lan toả theo chu kỳ thường không cần phim; khối kèm theo thì đi theo các mục vú đã có"
+  },
+  {
+   "chuyen_de": "Evaluation of Nipple Discharge",
+   "nhom": "Breast",
+   "benh": [
+    "Tiết dịch núm vú"
+   ]
+  },
+  {
+   "chuyen_de": "Evaluation of the Symptomatic Male Breast",
+   "nhom": "Breast",
+   "benh": [
+    "Vú to ở nam"
+   ]
+  },
+  {
+   "chuyen_de": "Female Breast Cancer Screening",
+   "nhom": "Breast",
+   "benh": [
+    "Ung thư vú"
+   ]
+  },
+  {
+   "chuyen_de": "Imaging after Breast Surgery",
+   "nhom": "Breast",
+   "ngoai": "lập kế hoạch hoặc làm thủ thuật, theo dõi sau can thiệp ở tuyến chuyên khoa"
+  },
+  {
+   "chuyen_de": "Imaging after Mastectomy and Breast Reconstruction",
+   "nhom": "Breast",
+   "ngoai": "lập kế hoạch hoặc làm thủ thuật, theo dõi sau can thiệp ở tuyến chuyên khoa"
+  },
+  {
+   "chuyen_de": "Imaging of Ductal Carcinoma in Situ (DCIS)",
+   "nhom": "Breast",
+   "benh": [
+    "Ung thư vú"
+   ]
+  },
+  {
+   "chuyen_de": "Imaging of Invasive Breast Cancer",
+   "nhom": "Breast",
+   "benh": [
+    "Ung thư vú"
+   ]
+  },
+  {
+   "chuyen_de": "Imaging of the Axilla",
+   "nhom": "Breast",
+   "benh": [
+    "Ung thư vú",
+    "U lympho"
+   ]
+  },
+  {
+   "chuyen_de": "Male Breast Cancer Screening",
+   "nhom": "Breast",
+   "ngoai": "tầm soát người khoẻ, thuộc bảng dự phòng"
+  },
+  {
+   "chuyen_de": "Monitoring Response to Neoadjuvant Systemic Therapy for Breast Cancer",
+   "nhom": "Breast",
+   "ngoai": "lập kế hoạch hoặc làm thủ thuật, theo dõi sau can thiệp ở tuyến chuyên khoa"
+  },
+  {
+   "chuyen_de": "Palpable Breast Masses",
+   "nhom": "Breast",
+   "benh": [
+    "U xơ tuyến vú",
+    "Ung thư vú",
+    "Nang vú"
+   ]
+  },
+  {
+   "chuyen_de": "Supplemental Breast Cancer Screening Based on Breast Density",
+   "nhom": "Breast",
+   "ngoai": "tầm soát người khoẻ, thuộc bảng dự phòng"
+  },
+  {
+   "chuyen_de": "Transgender Breast Cancer Screening",
+   "nhom": "Breast",
+   "ngoai": "tầm soát người khoẻ, thuộc bảng dự phòng"
+  },
+  {
+   "chuyen_de": "Blunt Chest Trauma-Suspected Cardiac Injury",
+   "nhom": "Cardiac",
+   "ngoai": "chấn thương nặng, xử trí ở cấp cứu"
+  },
+  {
+   "chuyen_de": "Congenital or Acquired Heart Disease",
+   "nhom": "Cardiac",
+   "benh": [
+    "Thông liên nhĩ",
+    "Hẹp eo động mạch chủ",
+    "Hẹp van động mạch chủ",
+    "Bệnh van hai lá"
+   ]
+  },
+  {
+   "chuyen_de": "Dyspnea-Suspected Cardiac Origin (Ischemia Already Excluded)",
+   "nhom": "Cardiac",
+   "benh": [
+    "Suy tim",
+    "Bóng tim to",
+    "Bệnh cơ tim giãn"
+   ]
+  },
+  {
+   "chuyen_de": "Evaluation of Cardiac Masses",
+   "nhom": "Cardiac",
+   "benh": [
+    "U trong buồng tim"
+   ]
+  },
+  {
+   "chuyen_de": "Evaluation of Coronary Artery Anomalies",
+   "nhom": "Cardiac",
+   "chua": "hiếm ở người lớn khám ngoại trú, cần cắt lớp mạch vành ở tuyến chuyên khoa"
+  },
+  {
+   "chuyen_de": "Imaging for Pulmonary Embolism, Known Clot",
+   "nhom": "Cardiac",
+   "benh": [
+    "Thuyên tắc phổi"
+   ]
+  },
+  {
+   "chuyen_de": "Infective Endocarditis",
+   "nhom": "Cardiac",
+   "benh": [
+    "Viêm nội tâm mạc"
+   ]
+  },
+  {
+   "chuyen_de": "Nonischemic Myocardial Disease with Clinical Manifestations (Ischemic Cardiomyopathy Already Excluded)",
+   "nhom": "Cardiac",
+   "benh": [
+    "Viêm cơ tim",
+    "Bệnh cơ tim phì đại",
+    "Bệnh cơ tim amyloid",
+    "Bệnh cơ tim giãn"
+   ]
+  },
+  {
+   "chuyen_de": "Preprocedural Chest or Cardiac Imaging for Cardiothoracic Surgery",
+   "nhom": "Cardiac",
+   "ngoai": "lập kế hoạch hoặc làm thủ thuật, theo dõi sau can thiệp ở tuyến chuyên khoa"
+  },
+  {
+   "chuyen_de": "Preprocedural Planning for Left Atrial Procedures in Atrial Fibrillation",
+   "nhom": "Cardiac",
+   "ngoai": "lập kế hoạch hoặc làm thủ thuật, theo dõi sau can thiệp ở tuyến chuyên khoa"
+  },
+  {
+   "chuyen_de": "Preprocedural Planning for Transcatheter Aortic Valve Replacement",
+   "nhom": "Cardiac",
+   "ngoai": "lập kế hoạch hoặc làm thủ thuật, theo dõi sau can thiệp ở tuyến chuyên khoa"
+  },
+  {
+   "chuyen_de": "Suspected Acute Aortic Syndrome",
+   "nhom": "Cardiac",
+   "benh": [
+    "Hội chứng động mạch chủ cấp"
+   ]
+  },
+  {
+   "chuyen_de": "Syncope",
+   "nhom": "Cardiac",
+   "benh": [
+    "Hẹp van động mạch chủ",
+    "Bệnh cơ tim phì đại",
+    "Thuyên tắc phổi"
+   ]
+  },
+  {
+   "chuyen_de": "Workup of Noncerebral Systemic Arterial Embolic Source",
+   "nhom": "Cardiac",
+   "benh": [
+    "Rung nhĩ, huyết khối tiểu nhĩ",
+    "Huyết khối thất trái",
+    "Viêm nội tâm mạc"
+   ]
+  },
+  {
+   "chuyen_de": "Abnormal Liver Function Tests",
+   "nhom": "Gastrointestinal",
+   "benh": [
+    "Gan nhiễm mỡ",
+    "Xơ gan",
+    "Tắc mật, vàng da"
+   ]
+  },
+  {
+   "chuyen_de": "Acute Left Upper Quadrant Pain",
+   "nhom": "Gastrointestinal",
+   "benh": [
+    "Lách to",
+    "Phình động mạch tạng",
+    "Viêm tụy cấp"
+   ]
+  },
+  {
+   "chuyen_de": "Acute Nonlocalized Abdominal Pain",
+   "nhom": "Gastrointestinal",
+   "benh": [
+    "Thủng tạng rỗng",
+    "Tắc ruột non",
+    "Thiếu máu ruột cấp"
+   ]
+  },
+  {
+   "chuyen_de": "Acute Pancreatitis",
+   "nhom": "Gastrointestinal",
+   "benh": [
+    "Viêm tụy cấp"
+   ]
+  },
+  {
+   "chuyen_de": "Anorectal Disease",
+   "nhom": "Gastrointestinal",
+   "benh": [
+    "Rò hậu môn"
+   ]
+  },
+  {
+   "chuyen_de": "Chronic Liver Disease",
+   "nhom": "Gastrointestinal",
+   "benh": [
+    "Xơ gan",
+    "Gan nhiễm mỡ",
+    "Ung thư gan nguyên phát"
+   ]
+  },
+  {
+   "chuyen_de": "Chronic Pancreatitis",
+   "nhom": "Gastrointestinal",
+   "benh": [
+    "Viêm tụy mạn"
+   ]
+  },
+  {
+   "chuyen_de": "Colorectal Cancer Screening",
+   "nhom": "Gastrointestinal",
+   "benh": [
+    "Ung thư đại tràng"
+   ]
+  },
+  {
+   "chuyen_de": "Crohn Disease",
+   "nhom": "Gastrointestinal",
+   "benh": [
+    "Bệnh Crohn"
+   ]
+  },
+  {
+   "chuyen_de": "Dysphagia",
+   "nhom": "Gastrointestinal",
+   "benh": [
+    "Ung thư thực quản",
+    "Co thắt tâm vị",
+    "Túi thừa Zenker"
+   ]
+  },
+  {
+   "chuyen_de": "Epigastric Pain",
+   "nhom": "Gastrointestinal",
+   "benh": [
+    "Thoát vị hoành",
+    "Ung thư dạ dày",
+    "Viêm tụy cấp"
+   ]
+  },
+  {
+   "chuyen_de": "Hernia",
+   "nhom": "Gastrointestinal",
+   "benh": [
+    "Thoát vị bẹn",
+    "Thoát vị thành bụng, thoát vị rốn",
+    "Thoát vị hoành"
+   ]
+  },
+  {
+   "chuyen_de": "Imaging After Liver Transplant",
+   "nhom": "Gastrointestinal",
+   "ngoai": "lập kế hoạch hoặc làm thủ thuật, theo dõi sau can thiệp ở tuyến chuyên khoa"
+  },
+  {
+   "chuyen_de": "Imaging of Mesenteric Ischemia",
+   "nhom": "Gastrointestinal",
+   "benh": [
+    "Thiếu máu ruột cấp"
+   ]
+  },
+  {
+   "chuyen_de": "Jaundice",
+   "nhom": "Gastrointestinal",
+   "benh": [
+    "Tắc mật, vàng da"
+   ]
+  },
+  {
+   "chuyen_de": "Left Lower Quadrant Pain",
+   "nhom": "Gastrointestinal",
+   "benh": [
+    "Viêm túi thừa đại tràng"
+   ]
+  },
+  {
+   "chuyen_de": "Liver Lesion-Initial Characterization",
+   "nhom": "Gastrointestinal",
+   "benh": [
+    "U máu gan và khối gan lành tính",
+    "Nang gan",
+    "Ung thư gan nguyên phát"
+   ]
+  },
+  {
+   "chuyen_de": "Nonvariceal Upper Gastrointestinal Bleeding",
+   "nhom": "Gastrointestinal",
+   "ngoai": "nội soi trước, xử trí ở cấp cứu"
+  },
+  {
+   "chuyen_de": "Palpable Abdominal Mass-Suspected Neoplasm",
+   "nhom": "Gastrointestinal",
+   "benh": [
+    "Ung thư đại tràng",
+    "Ung thư dạ dày",
+    "Thoát vị thành bụng, thoát vị rốn"
+   ]
+  },
+  {
+   "chuyen_de": "Pancreatic Cyst",
+   "nhom": "Gastrointestinal",
+   "benh": [
+    "Nang tụy"
+   ]
+  },
+  {
+   "chuyen_de": "Preoperative and Postoperative Imaging for Bariatric Procedures",
+   "nhom": "Gastrointestinal",
+   "ngoai": "lập kế hoạch hoặc làm thủ thuật, theo dõi sau can thiệp ở tuyến chuyên khoa"
+  },
+  {
+   "chuyen_de": "Right Lower Quadrant Pain",
+   "nhom": "Gastrointestinal",
+   "benh": [
+    "Viêm ruột thừa"
+   ]
+  },
+  {
+   "chuyen_de": "Right Upper Quadrant Pain",
+   "nhom": "Gastrointestinal",
+   "benh": [
+    "Viêm túi mật cấp"
+   ]
+  },
+  {
+   "chuyen_de": "Screening, Locoregional Assessment, and Surveillance of Pancreatic Ductal Adenocarcinoma",
+   "nhom": "Gastrointestinal",
+   "benh": [
+    "Ung thư tụy"
+   ]
+  },
+  {
+   "chuyen_de": "Sepsis",
+   "nhom": "Gastrointestinal",
+   "ngoai": "xử trí ở hồi sức, cấp cứu"
+  },
+  {
+   "chuyen_de": "Staging and Disease Monitoring of Colon Cancer and Appendiceal Cancer",
+   "nhom": "Gastrointestinal",
+   "benh": [
+    "Ung thư đại tràng"
+   ]
+  },
+  {
+   "chuyen_de": "Staging and Disease Monitoring of Rectal Cancer",
+   "nhom": "Gastrointestinal",
+   "benh": [
+    "Ung thư trực tràng"
+   ]
+  },
+  {
+   "chuyen_de": "Staging and Follow-up of Anal Cancer",
+   "nhom": "Gastrointestinal",
+   "chua": "chẩn đoán bằng khám và sinh thiết, phim để xếp giai đoạn ở tuyến ung bướu"
+  },
+  {
+   "chuyen_de": "Staging and Follow-up of Esophageal Cancer",
+   "nhom": "Gastrointestinal",
+   "benh": [
+    "Ung thư thực quản"
+   ]
+  },
+  {
+   "chuyen_de": "Staging and Follow-up of Gastric Cancer",
+   "nhom": "Gastrointestinal",
+   "benh": [
+    "Ung thư dạ dày"
+   ]
+  },
+  {
+   "chuyen_de": "Staging and Follow-up of Pancreatic Neuroendocrine Tumors",
+   "nhom": "Gastrointestinal",
+   "chua": "hiếm, chưa có mục riêng cho u thần kinh nội tiết tụy"
+  },
+  {
+   "chuyen_de": "Staging and Follow-up of Primary Liver Cancer",
+   "nhom": "Gastrointestinal",
+   "benh": [
+    "Ung thư gan nguyên phát"
+   ]
+  },
+  {
+   "chuyen_de": "Suspected Small-Bowel Obstruction",
+   "nhom": "Gastrointestinal",
+   "benh": [
+    "Tắc ruột non"
+   ]
+  },
+  {
+   "chuyen_de": "Abnormal Uterine Bleeding",
+   "nhom": "Gyn and OB",
+   "benh": [
+    "Dày nội mạc, ra máu sau mãn kinh",
+    "U xơ tử cung",
+    "Polyp nội mạc tử cung",
+    "Bệnh tuyến cơ tử cung"
+   ]
+  },
+  {
+   "chuyen_de": "Acute Pelvic Pain in the Reproductive Age Group",
+   "nhom": "Gyn and OB",
+   "benh": [
+    "Xoắn buồng trứng",
+    "Thai ngoài tử cung",
+    "Áp xe vòi trứng buồng trứng"
+   ]
+  },
+  {
+   "chuyen_de": "Assessment of Gravid Cervix",
+   "nhom": "Gyn and OB",
+   "ngoai": "theo dõi thai và sản khoa chuyên sâu"
+  },
+  {
+   "chuyen_de": "Clinically Suspected Adnexal Mass, No Acute Symptoms",
+   "nhom": "Gyn and OB",
+   "benh": [
+    "U buồng trứng",
+    "Nang cơ năng, nang xuất huyết buồng trứng"
+   ]
+  },
+  {
+   "chuyen_de": "Endometriosis",
+   "nhom": "Gyn and OB",
+   "benh": [
+    "Lạc nội mạc tử cung"
+   ]
+  },
+  {
+   "chuyen_de": "Female Infertility",
+   "nhom": "Gyn and OB",
+   "benh": [
+    "Ứ dịch, tắc vòi trứng",
+    "Hội chứng buồng trứng đa nang",
+    "Tử cung dị dạng"
+   ]
+  },
+  {
+   "chuyen_de": "Fibroids",
+   "nhom": "Gyn and OB",
+   "benh": [
+    "U xơ tử cung"
+   ]
+  },
+  {
+   "chuyen_de": "First Trimester Vaginal Bleeding",
+   "nhom": "Gyn and OB",
+   "benh": [
+    "Sảy thai, thai ngừng phát triển",
+    "Thai ngoài tử cung",
+    "Thai trứng"
+   ]
+  },
+  {
+   "chuyen_de": "Gestational Trophoblastic Disease",
+   "nhom": "Gyn and OB",
+   "benh": [
+    "Thai trứng"
+   ]
+  },
+  {
+   "chuyen_de": "Growth Disturbances–Risk of Fetal Growth Restriction",
+   "nhom": "Gyn and OB",
+   "ngoai": "theo dõi thai và sản khoa chuyên sâu"
+  },
+  {
+   "chuyen_de": "Multiple Gestations",
+   "nhom": "Gyn and OB",
+   "ngoai": "theo dõi thai và sản khoa chuyên sâu"
+  },
+  {
+   "chuyen_de": "Nuchal Translucency Evaluation at 11 to 14 Weeks Gestational Age",
+   "nhom": "Gyn and OB",
+   "ngoai": "theo dõi thai và sản khoa chuyên sâu"
+  },
+  {
+   "chuyen_de": "Ovarian Cancer Screening",
+   "nhom": "Gyn and OB",
+   "benh": [
+    "U buồng trứng"
+   ]
+  },
+  {
+   "chuyen_de": "Pelvic Floor Dysfunction in Females",
+   "nhom": "Gyn and OB",
+   "benh": [
+    "Sa tạng chậu"
+   ]
+  },
+  {
+   "chuyen_de": "Placenta Accreta Spectrum Disorder",
+   "nhom": "Gyn and OB",
+   "ngoai": "theo dõi thai và sản khoa chuyên sâu"
+  },
+  {
+   "chuyen_de": "Postmenopausal Acute Pelvic Pain",
+   "nhom": "Gyn and OB",
+   "benh": [
+    "Xoắn buồng trứng",
+    "U buồng trứng"
+   ]
+  },
+  {
+   "chuyen_de": "Postmenopausal Subacute or Chronic Pelvic Pain",
+   "nhom": "Gyn and OB",
+   "benh": [
+    "Ứ huyết tĩnh mạch chậu",
+    "U buồng trứng"
+   ]
+  },
+  {
+   "chuyen_de": "Postpartum Hemorrhage",
+   "nhom": "Gyn and OB",
+   "benh": [
+    "Sót nhau, sót thai"
+   ]
+  },
+  {
+   "chuyen_de": "Pretreatment Evaluation and Follow-Up of Endometrial Cancer",
+   "nhom": "Gyn and OB",
+   "benh": [
+    "Ung thư nội mạc tử cung"
+   ]
+  },
+  {
+   "chuyen_de": "Pretreatment Evaluation and Follow-up of Invasive Cancer of the Cervix",
+   "nhom": "Gyn and OB",
+   "benh": [
+    "Ung thư cổ tử cung"
+   ]
+  },
+  {
+   "chuyen_de": "Second and Third Trimester Screening for Fetal Anomaly",
+   "nhom": "Gyn and OB",
+   "ngoai": "theo dõi thai và sản khoa chuyên sâu"
+  },
+  {
+   "chuyen_de": "Second and Third Trimester Vaginal Bleeding",
+   "nhom": "Gyn and OB",
+   "ngoai": "theo dõi thai và sản khoa chuyên sâu"
+  },
+  {
+   "chuyen_de": "Staging and Follow-up of Ovarian Cancer",
+   "nhom": "Gyn and OB",
+   "benh": [
+    "U buồng trứng"
+   ]
+  },
+  {
+   "chuyen_de": "Staging and Follow-up of Primary Vaginal Cancer",
+   "nhom": "Gyn and OB",
+   "chua": "hiếm, chẩn đoán bằng khám và sinh thiết"
+  },
+  {
+   "chuyen_de": "Staging and Follow-up of Vulvar Cancer",
+   "nhom": "Gyn and OB",
+   "chua": "hiếm, chẩn đoán bằng khám và sinh thiết"
+  },
+  {
+   "chuyen_de": "Acute Elbow and Forearm Pain",
+   "nhom": "Musculoskeletal",
+   "benh": [
+    "Gãy chỏm quay, khuỷu"
+   ]
+  },
+  {
+   "chuyen_de": "Acute Hand and Wrist Trauma",
+   "nhom": "Musculoskeletal",
+   "benh": [
+    "Gãy đầu dưới xương quay",
+    "Gãy xương thuyền",
+    "Gãy xương bàn ngón tay"
+   ]
+  },
+  {
+   "chuyen_de": "Acute Trauma to the Ankle",
+   "nhom": "Musculoskeletal",
+   "benh": [
+    "Bong gân cổ chân, quy tắc Ottawa",
+    "Gãy mắt cá"
+   ]
+  },
+  {
+   "chuyen_de": "Acute Trauma to the Foot",
+   "nhom": "Musculoskeletal",
+   "benh": [
+    "Gãy xương bàn chân, gãy nền xương bàn năm"
+   ]
+  },
+  {
+   "chuyen_de": "Acute Trauma to the Knee",
+   "nhom": "Musculoskeletal",
+   "benh": [
+    "Gãy mâm chày",
+    "Rách sụn chêm, dây chằng chéo"
+   ]
+  },
+  {
+   "chuyen_de": "Chronic Ankle Pain",
+   "nhom": "Musculoskeletal",
+   "benh": [
+    "Đứt gân gót",
+    "Bong gân cổ chân, quy tắc Ottawa"
+   ]
+  },
+  {
+   "chuyen_de": "Chronic Elbow Pain",
+   "nhom": "Musculoskeletal",
+   "benh": [
+    "Viêm mỏm trên lồi cầu ngoài"
+   ]
+  },
+  {
+   "chuyen_de": "Chronic Foot Pain",
+   "nhom": "Musculoskeletal",
+   "benh": [
+    "Viêm cân gan chân",
+    "U dây thần kinh Morton",
+    "Gãy do mỏi"
+   ]
+  },
+  {
+   "chuyen_de": "Chronic Hand and Wrist Pain",
+   "nhom": "Musculoskeletal",
+   "benh": [
+    "Hội chứng ống cổ tay",
+    "De Quervain",
+    "Viêm khớp dạng thấp"
+   ]
+  },
+  {
+   "chuyen_de": "Chronic Knee Pain",
+   "nhom": "Musculoskeletal",
+   "benh": [
+    "Thoái hoá khớp",
+    "Bệnh gân bánh chè",
+    "U tế bào khổng lồ bao gân hoạt dịch"
+   ]
+  },
+  {
+   "chuyen_de": "Diagnosis and Monitoring of Sarcopenia",
+   "nhom": "Musculoskeletal",
+   "chua": "thiểu cơ đã có bảng riêng ngoài nhóm hình ảnh, chưa có mục kèm ảnh"
+  },
+  {
+   "chuyen_de": "Imaging After Total Knee Arthroplasty",
+   "nhom": "Musculoskeletal",
+   "ngoai": "lập kế hoạch hoặc làm thủ thuật, theo dõi sau can thiệp ở tuyến chuyên khoa"
+  },
+  {
+   "chuyen_de": "Osteoporosis and Bone Mineral Density",
+   "nhom": "Musculoskeletal",
+   "benh": [
+    "Loãng xương",
+    "Nhuyễn xương"
+   ]
+  },
+  {
+   "chuyen_de": "Soft Tissue Masses",
+   "nhom": "Musculoskeletal",
+   "benh": [
+    "Khối phần mềm, u mỡ"
+   ]
+  },
+  {
+   "chuyen_de": "Suspected Osteomyelitis of the Foot in Patients with Diabetes Mellitus",
+   "nhom": "Musculoskeletal",
+   "benh": [
+    "Viêm xương tuỷ bàn chân đái tháo đường"
+   ]
+  },
+  {
+   "chuyen_de": "Altered Mental Status, Coma, Delirium, and Psychosis",
+   "nhom": "Neurologic",
+   "benh": [
+    "Viêm não",
+    "Xuất huyết não",
+    "Hội chứng bệnh não sau có hồi phục"
+   ]
+  },
+  {
+   "chuyen_de": "Brain Tumors",
+   "nhom": "Neurologic",
+   "benh": [
+    "U màng não",
+    "U thần kinh đệm",
+    "Di căn não"
+   ]
+  },
+  {
+   "chuyen_de": "Cranial Neuropathy",
+   "nhom": "Neurologic",
+   "benh": [
+    "Đau dây thần kinh V",
+    "Liệt dây VII ngoại biên"
+   ]
+  },
+  {
+   "chuyen_de": "Dementia",
+   "nhom": "Neurologic",
+   "benh": [
+    "Sa sút trí tuệ, Alzheimer"
+   ]
+  },
+  {
+   "chuyen_de": "Demyelinating Diseases",
+   "nhom": "Neurologic",
+   "benh": [
+    "Đa xơ cứng",
+    "Viêm tuỷ"
+   ]
+  },
+  {
+   "chuyen_de": "Dizziness and Ataxia",
+   "nhom": "Neurologic",
+   "benh": [
+    "Chóng mặt trung ương"
+   ]
+  },
+  {
+   "chuyen_de": "Hearing Loss and/or Vertigo",
+   "nhom": "Neurologic",
+   "benh": [
+    "U dây thần kinh tiền đình ốc",
+    "Xơ cứng tai",
+    "Bệnh Ménière",
+    "Cholesteatoma"
+   ]
+  },
+  {
+   "chuyen_de": "Horner Syndrome",
+   "nhom": "Neurologic",
+   "benh": [
+    "Bóc tách động mạch cảnh, đốt sống",
+    "Ung thư phổi"
+   ]
+  },
+  {
+   "chuyen_de": "Imaging of Facial Trauma Following Primary Survey",
+   "nhom": "Neurologic",
+   "benh": [
+    "Gãy sàn hốc mắt, xương hàm mặt"
+   ]
+  },
+  {
+   "chuyen_de": "Movement Disorders and Neurodegenerative Diseases",
+   "nhom": "Neurologic",
+   "benh": [
+    "Bệnh Parkinson",
+    "Teo nhiều hệ thống, liệt trên nhân tiến triển"
+   ]
+  },
+  {
+   "chuyen_de": "Myelopathy",
+   "nhom": "Neurologic",
+   "benh": [
+    "Bệnh tuỷ cổ do thoái hoá",
+    "Viêm tuỷ",
+    "Nhồi máu tuỷ"
+   ]
+  },
+  {
+   "chuyen_de": "Neck Mass/Adenopathy",
+   "nhom": "Neurologic",
+   "benh": [
+    "Khối ở cổ, hạch di căn",
+    "Lao hạch",
+    "Nang khe mang, nang cổ"
+   ]
+  },
+  {
+   "chuyen_de": "Neuroendocrine Imaging",
+   "nhom": "Neurologic",
+   "benh": [
+    "U tuyến yên"
+   ]
+  },
+  {
+   "chuyen_de": "Orbits, Vision, and Visual Loss",
+   "nhom": "Neurologic",
+   "benh": [
+    "Viêm mô tế bào hốc mắt",
+    "Lồi mắt do Basedow",
+    "Viêm thần kinh thị"
+   ]
+  },
+  {
+   "chuyen_de": "Parathyroid Adenoma",
+   "nhom": "Neurologic",
+   "benh": [
+    "Cường cận giáp"
+   ]
+  },
+  {
+   "chuyen_de": "Plexopathy",
+   "nhom": "Neurologic",
+   "chua": "đám rối thần kinh cánh tay, thắt lưng cùng: cần cộng hưởng từ chuyên khoa, chưa có mục riêng"
+  },
+  {
+   "chuyen_de": "Seizures and Epilepsy",
+   "nhom": "Neurologic",
+   "benh": [
+    "Động kinh"
+   ]
+  },
+  {
+   "chuyen_de": "Sinonasal Disease",
+   "nhom": "Neurologic",
+   "benh": [
+    "Viêm xoang",
+    "U xoang, polyp mũi"
+   ]
+  },
+  {
+   "chuyen_de": "Staging and Post-Therapy Assessment of Head and Neck Cancer",
+   "nhom": "Neurologic",
+   "benh": [
+    "Ung thư vòm",
+    "Ung thư thanh quản",
+    "Ung thư họng miệng, hạ họng"
+   ]
+  },
+  {
+   "chuyen_de": "Syncope",
+   "nhom": "Neurologic",
+   "benh": [
+    "Hẹp van động mạch chủ",
+    "Bệnh cơ tim phì đại",
+    "Thuyên tắc phổi"
+   ]
+  },
+  {
+   "chuyen_de": "Thoracic Back Pain",
+   "nhom": "Neurologic",
+   "benh": [
+    "Gãy lún đốt sống do loãng xương",
+    "Di căn cột sống",
+    "Viêm đĩa đệm đốt sống do vi khuẩn"
+   ]
+  },
+  {
+   "chuyen_de": "Thoracic Outlet Syndrome",
+   "nhom": "Neurologic",
+   "benh": [
+    "Hội chứng lối thoát ngực"
+   ]
+  },
+  {
+   "chuyen_de": "Thyroid Disease",
+   "nhom": "Neurologic",
+   "benh": [
+    "Nhân giáp",
+    "Basedow, Hashimoto",
+    "Viêm giáp bán cấp"
+   ]
+  },
+  {
+   "chuyen_de": "Tinnitus",
+   "nhom": "Neurologic",
+   "benh": [
+    "Ù tai"
+   ]
+  },
+  {
+   "chuyen_de": "Vision Loss",
+   "nhom": "Neurologic",
+   "benh": [
+    "Bong võng mạc",
+    "Viêm thần kinh thị",
+    "U tuyến yên"
+   ]
+  },
+  {
+   "chuyen_de": "Abdominal Pain-Child",
+   "nhom": "Pediatric",
+   "ngoai": "trẻ em"
+  },
+  {
+   "chuyen_de": "Antenatal Hydronephrosis-Infant",
+   "nhom": "Pediatric",
+   "ngoai": "trẻ em"
+  },
+  {
+   "chuyen_de": "Ataxia-Child",
+   "nhom": "Pediatric",
+   "ngoai": "trẻ em"
+  },
+  {
+   "chuyen_de": "Congenital or Acquired Heart Disease",
+   "nhom": "Pediatric",
+   "ngoai": "trẻ em"
+  },
+  {
+   "chuyen_de": "Crohn Disease-Child",
+   "nhom": "Pediatric",
+   "ngoai": "trẻ em"
+  },
+  {
+   "chuyen_de": "Developmental Dysplasia of the Hip-Child",
+   "nhom": "Pediatric",
+   "ngoai": "trẻ em"
+  },
+  {
+   "chuyen_de": "Fever Without Source or Unknown Origin-Child",
+   "nhom": "Pediatric",
+   "ngoai": "trẻ em"
+  },
+  {
+   "chuyen_de": "Gastrointestinal Bleeding-Child",
+   "nhom": "Pediatric",
+   "ngoai": "trẻ em"
+  },
+  {
+   "chuyen_de": "Hematuria-Child",
+   "nhom": "Pediatric",
+   "ngoai": "trẻ em"
+  },
+  {
+   "chuyen_de": "Hydrocephalus-Child",
+   "nhom": "Pediatric",
+   "ngoai": "trẻ em"
+  },
+  {
+   "chuyen_de": "Ingested or Aspirated Foreign Body-Child",
+   "nhom": "Pediatric",
+   "ngoai": "trẻ em"
+  },
+  {
+   "chuyen_de": "Orbital Imaging and Vision Loss-Child",
+   "nhom": "Pediatric",
+   "ngoai": "trẻ em"
+  },
+  {
+   "chuyen_de": "Pneumonia in the Immunocompetent Child",
+   "nhom": "Pediatric",
+   "ngoai": "trẻ em"
+  },
+  {
+   "chuyen_de": "Scoliosis-Child",
+   "nhom": "Pediatric",
+   "ngoai": "trẻ em"
+  },
+  {
+   "chuyen_de": "Seizures-Child",
+   "nhom": "Pediatric",
+   "ngoai": "trẻ em"
+  },
+  {
+   "chuyen_de": "Sinusitis–Child",
+   "nhom": "Pediatric",
+   "ngoai": "trẻ em"
+  },
+  {
+   "chuyen_de": "Soft Tissue Vascular Anomalies: Vascular Malformations  and Infantile Vascular Tumors (Non-CNS)-Child",
+   "nhom": "Pediatric",
+   "ngoai": "trẻ em"
+  },
+  {
+   "chuyen_de": "Suspected Abdominal Neoplasm-Child",
+   "nhom": "Pediatric",
+   "ngoai": "trẻ em"
+  },
+  {
+   "chuyen_de": "Suspected Appendicitis-Child",
+   "nhom": "Pediatric",
+   "ngoai": "trẻ em"
+  },
+  {
+   "chuyen_de": "Suspected Physical Abuse-Child",
+   "nhom": "Pediatric",
+   "ngoai": "trẻ em"
+  },
+  {
+   "chuyen_de": "Urinary Tract Infection–Child",
+   "nhom": "Pediatric",
+   "ngoai": "trẻ em"
+  },
+  {
+   "chuyen_de": "Vomiting in Infants",
+   "nhom": "Pediatric",
+   "ngoai": "trẻ em"
+  },
+  {
+   "chuyen_de": "Major Blunt Trauma",
+   "nhom": "Polytrauma",
+   "ngoai": "chấn thương nặng, xử trí ở cấp cứu"
+  },
+  {
+   "chuyen_de": "Minor Blunt Trauma",
+   "nhom": "Polytrauma",
+   "benh": [
+    "Chấn thương sọ não nhẹ",
+    "Chấn thương cột sống cổ",
+    "Gãy xương sườn, chấn thương ngực nhẹ"
+   ]
+  },
+  {
+   "chuyen_de": "Penetrating Torso Trauma",
+   "nhom": "Polytrauma",
+   "ngoai": "chấn thương nặng, xử trí ở cấp cứu"
+  },
+  {
+   "chuyen_de": "Staging and Follow-Up of Leukemia",
+   "nhom": "Systemic Oncology",
+   "ngoai": "theo dõi chuyên khoa huyết học, ít dựa vào phim"
+  },
+  {
+   "chuyen_de": "Staging and Follow-up of Melanoma",
+   "nhom": "Systemic Oncology",
+   "ngoai": "theo dõi chuyên khoa ung bướu"
+  },
+  {
+   "chuyen_de": "Acute Respiratory Illness in Immunocompetent Patients",
+   "nhom": "Thoracic",
+   "benh": [
+    "Viêm phổi",
+    "COVID-19 phổi"
+   ]
+  },
+  {
+   "chuyen_de": "Acute Respiratory Illness in Immunocompromised Patients",
+   "nhom": "Thoracic",
+   "benh": [
+    "Viêm phổi do Pneumocystis",
+    "U nấm phổi",
+    "Lao phổi"
+   ]
+  },
+  {
+   "chuyen_de": "Chronic Cough",
+   "nhom": "Thoracic",
+   "benh": [
+    "Giãn phế quản",
+    "Lao phổi",
+    "Ung thư phổi"
+   ]
+  },
+  {
+   "chuyen_de": "Chronic Dyspnea-Noncardiovascular Origin",
+   "nhom": "Thoracic",
+   "benh": [
+    "Bệnh phổi tắc nghẽn mạn tính, khí phế thũng",
+    "Bệnh phổi mô kẽ, xơ phổi"
+   ]
+  },
+  {
+   "chuyen_de": "Diffuse Lung Disease",
+   "nhom": "Thoracic",
+   "benh": [
+    "Bệnh phổi mô kẽ, xơ phổi",
+    "Sarcoidosis",
+    "Viêm phổi quá mẫn"
+   ]
+  },
+  {
+   "chuyen_de": "Hemoptysis",
+   "nhom": "Thoracic",
+   "benh": [
+    "Ho ra máu"
+   ]
+  },
+  {
+   "chuyen_de": "Imaging of Mediastinal Masses",
+   "nhom": "Thoracic",
+   "benh": [
+    "Khối trung thất"
+   ]
+  },
+  {
+   "chuyen_de": "Imaging of Possible Tuberculosis",
+   "nhom": "Thoracic",
+   "benh": [
+    "Lao phổi"
+   ]
+  },
+  {
+   "chuyen_de": "Indolent Lung Cancer",
+   "nhom": "Thoracic",
+   "benh": [
+    "Nốt phổi đơn độc",
+    "Ung thư phổi"
+   ]
+  },
+  {
+   "chuyen_de": "Intensive Care Unit Patients",
+   "nhom": "Thoracic",
+   "ngoai": "xử trí ở hồi sức, cấp cứu"
+  },
+  {
+   "chuyen_de": "Nontraumatic Chest Wall Pain",
+   "nhom": "Thoracic",
+   "benh": [
+    "Gãy xương sườn, chấn thương ngực nhẹ"
+   ]
+  },
+  {
+   "chuyen_de": "Preprocedural Chest or Cardiac Imaging for Cardiothoracic Surgery",
+   "nhom": "Thoracic",
+   "ngoai": "lập kế hoạch hoặc làm thủ thuật, theo dõi sau can thiệp ở tuyến chuyên khoa"
+  },
+  {
+   "chuyen_de": "Rib Fractures",
+   "nhom": "Thoracic",
+   "benh": [
+    "Gãy xương sườn, chấn thương ngực nhẹ"
+   ]
+  },
+  {
+   "chuyen_de": "Routine Chest Imaging",
+   "nhom": "Thoracic",
+   "ngoai": "tầm soát người khoẻ, thuộc bảng dự phòng"
+  },
+  {
+   "chuyen_de": "Sepsis",
+   "nhom": "Thoracic",
+   "ngoai": "xử trí ở hồi sức, cấp cứu"
+  },
+  {
+   "chuyen_de": "Staging and Follow-up of Esophageal Cancer",
+   "nhom": "Thoracic",
+   "benh": [
+    "Ung thư thực quản"
+   ]
+  },
+  {
+   "chuyen_de": "Suspected Pulmonary Hypertension",
+   "nhom": "Thoracic",
+   "benh": [
+    "Tăng áp phổi"
+   ]
+  },
+  {
+   "chuyen_de": "Thoracic Outlet Syndrome",
+   "nhom": "Thoracic",
+   "benh": [
+    "Hội chứng lối thoát ngực"
+   ]
+  },
+  {
+   "chuyen_de": "Tracheobronchial Disease",
+   "nhom": "Thoracic",
+   "benh": [
+    "Dị vật đường thở",
+    "Bệnh phổi dị ứng do Aspergillus",
+    "Giãn phế quản"
+   ]
+  },
+  {
+   "chuyen_de": "Workup of Pleural Effusion or Pleural Disease",
+   "nhom": "Thoracic",
+   "benh": [
+    "Tràn dịch màng phổi",
+    "Mủ màng phổi",
+    "U trung biểu mô, dày màng phổi"
+   ]
+  },
+  {
+   "chuyen_de": "Acute Onset Flank Pain-Suspicion of Stone Disease (Urolithiasis)",
+   "nhom": "Urologic",
+   "benh": [
+    "Sỏi tiết niệu"
+   ]
+  },
+  {
+   "chuyen_de": "Acute Onset of Scrotal Pain-Without Trauma, Without Antecedent Mass",
+   "nhom": "Urologic",
+   "benh": [
+    "Xoắn tinh hoàn",
+    "Viêm mào tinh, tinh hoàn"
+   ]
+  },
+  {
+   "chuyen_de": "Acute Pyelonephritis",
+   "nhom": "Urologic",
+   "benh": [
+    "Viêm thận bể thận"
+   ]
+  },
+  {
+   "chuyen_de": "Adrenal Mass Evaluation",
+   "nhom": "Urologic",
+   "benh": [
+    "U tuyến thượng thận"
+   ]
+  },
+  {
+   "chuyen_de": "Autosomal Dominant Polycystic Kidney Disease",
+   "nhom": "Urologic",
+   "benh": [
+    "Thận đa nang"
+   ]
+  },
+  {
+   "chuyen_de": "Hematospermia",
+   "nhom": "Urologic",
+   "chua": "thường lành tính ở người trẻ, chưa có mục riêng; người từ 40 tuổi đi theo mục tuyến tiền liệt"
+  },
+  {
+   "chuyen_de": "Hematuria",
+   "nhom": "Urologic",
+   "benh": [
+    "Tiểu máu",
+    "Ung thư đường bài tiết trên",
+    "Ung thư bàng quang"
+   ]
+  },
+  {
+   "chuyen_de": "Hydronephrosis on Prior Imaging-Unknown Cause",
+   "nhom": "Urologic",
+   "benh": [
+    "Thận ứ nước",
+    "Xơ hoá sau phúc mạc"
+   ]
+  },
+  {
+   "chuyen_de": "Indeterminate Renal Mass",
+   "nhom": "Urologic",
+   "benh": [
+    "Nang thận",
+    "Ung thư thận",
+    "U cơ mỡ mạch thận"
+   ]
+  },
+  {
+   "chuyen_de": "Lower Urinary Tract Symptoms: Suspicion of Benign Prostatic Hyperplasia",
+   "nhom": "Urologic",
+   "benh": [
+    "Phì đại lành tính tuyến tiền liệt"
+   ]
+  },
+  {
+   "chuyen_de": "Newly Diagnosed Palpable Scrotal Abnormality",
+   "nhom": "Urologic",
+   "benh": [
+    "Ung thư tinh hoàn",
+    "Tràn dịch màng tinh hoàn",
+    "Giãn tĩnh mạch thừng tinh"
+   ]
+  },
+  {
+   "chuyen_de": "Penetrating Trauma-Abdomen and Pelvis",
+   "nhom": "Urologic",
+   "ngoai": "chấn thương nặng, xử trí ở cấp cứu"
+  },
+  {
+   "chuyen_de": "Posttreatment Follow-up and Active Surveillance of Renal Cell Carcinoma",
+   "nhom": "Urologic",
+   "benh": [
+    "Ung thư thận"
+   ]
+  },
+  {
+   "chuyen_de": "Post-Treatment Follow-up of Prostate Cancer",
+   "nhom": "Urologic",
+   "benh": [
+    "Ung thư tuyến tiền liệt"
+   ]
+  },
+  {
+   "chuyen_de": "Post-Treatment Surveillance of Bladder Cancer",
+   "nhom": "Urologic",
+   "benh": [
+    "Ung thư bàng quang"
+   ]
+  },
+  {
+   "chuyen_de": "Pretreatment Detection, Surveillance, and Staging of Prostate Cancer",
+   "nhom": "Urologic",
+   "benh": [
+    "Ung thư tuyến tiền liệt"
+   ]
+  },
+  {
+   "chuyen_de": "Pretreatment Staging of Urothelial Cancer",
+   "nhom": "Urologic",
+   "benh": [
+    "Ung thư đường bài tiết trên",
+    "Ung thư bàng quang"
+   ]
+  },
+  {
+   "chuyen_de": "Recurrent Lower Urinary Tract Infections in Females",
+   "nhom": "Urologic",
+   "benh": [
+    "Sỏi bàng quang",
+    "Viêm thận bể thận"
+   ]
+  },
+  {
+   "chuyen_de": "Renal Failure",
+   "nhom": "Urologic",
+   "benh": [
+    "Suy thận"
+   ]
+  },
+  {
+   "chuyen_de": "Renal Transplant Dysfunction",
+   "nhom": "Urologic",
+   "ngoai": "theo dõi ghép tạng ở trung tâm ghép"
+  },
+  {
+   "chuyen_de": "Renovascular Hypertension",
+   "nhom": "Urologic",
+   "benh": [
+    "Hẹp động mạch thận"
+   ]
+  },
+  {
+   "chuyen_de": "Sepsis",
+   "nhom": "Urologic",
+   "ngoai": "xử trí ở hồi sức, cấp cứu"
+  },
+  {
+   "chuyen_de": "Staging and Follow-up of Adrenal Cancer",
+   "nhom": "Urologic",
+   "benh": [
+    "U tuyến thượng thận"
+   ]
+  },
+  {
+   "chuyen_de": "Staging and Surveillance of Testicular Cancer",
+   "nhom": "Urologic",
+   "benh": [
+    "Ung thư tinh hoàn"
+   ]
+  },
+  {
+   "chuyen_de": "Staging of Renal Cell Carcinoma",
+   "nhom": "Urologic",
+   "benh": [
+    "Ung thư thận"
+   ]
+  },
+  {
+   "chuyen_de": "Abdominal Aortic Aneurysm or Dissection-Interventional Planning and Follow-up",
+   "nhom": "Vascular",
+   "ngoai": "lập kế hoạch hoặc làm thủ thuật, theo dõi sau can thiệp ở tuyến chuyên khoa"
+  },
+  {
+   "chuyen_de": "Chylothorax Treatment Planning",
+   "nhom": "Vascular",
+   "ngoai": "lập kế hoạch hoặc làm thủ thuật, theo dõi sau can thiệp ở tuyến chuyên khoa"
+  },
+  {
+   "chuyen_de": "Clinically Suspected Vascular Malformation of the Extremities",
+   "nhom": "Vascular",
+   "benh": [
+    "Dị dạng mạch phần mềm"
+   ]
+  },
+  {
+   "chuyen_de": "Dialysis Fistula Malfunction",
+   "nhom": "Vascular",
+   "chua": "cầu nối lọc máu theo dõi ở đơn vị lọc máu, chưa có mục riêng"
+  },
+  {
+   "chuyen_de": "Imaging of Deep Inferior Epigastric Arteries for Surgical Planning (Breast Reconstruction Surgery)",
+   "nhom": "Vascular",
+   "ngoai": "lập kế hoạch hoặc làm thủ thuật, theo dõi sau can thiệp ở tuyến chuyên khoa"
+  },
+  {
+   "chuyen_de": "Imaging of Mesenteric Ischemia",
+   "nhom": "Vascular",
+   "benh": [
+    "Thiếu máu ruột cấp"
+   ]
+  },
+  {
+   "chuyen_de": "Lower Extremity Arterial Claudication-Imaging Assessment for Revascularization",
+   "nhom": "Vascular",
+   "benh": [
+    "Bệnh động mạch chi dưới"
+   ]
+  },
+  {
+   "chuyen_de": "Lower Extremity Arterial Revascularization-Post-Therapy Imaging",
+   "nhom": "Vascular",
+   "ngoai": "lập kế hoạch hoặc làm thủ thuật, theo dõi sau can thiệp ở tuyến chuyên khoa"
+  },
+  {
+   "chuyen_de": "Lower Extremity Chronic Venous Disease",
+   "nhom": "Vascular",
+   "benh": [
+    "Suy tĩnh mạch mạn"
+   ]
+  },
+  {
+   "chuyen_de": "Nonatherosclerotic Peripheral Arterial Disease",
+   "nhom": "Vascular",
+   "benh": [
+    "Viêm động mạch Takayasu",
+    "Phình động mạch chi, động mạch khoeo"
+   ]
+  },
+  {
+   "chuyen_de": "Noncerebral Vasculitis",
+   "nhom": "Vascular",
+   "benh": [
+    "Viêm động mạch Takayasu",
+    "Viêm động mạch tế bào khổng lồ"
+   ]
+  },
+  {
+   "chuyen_de": "Nonthrombotic Iliac Vein Lesion",
+   "nhom": "Vascular",
+   "benh": [
+    "Hội chứng May–Thurner"
+   ]
+  },
+  {
+   "chuyen_de": "Nontraumatic Aortic Disease",
+   "nhom": "Vascular",
+   "benh": [
+    "Phình động mạch chủ ngực",
+    "Phình động mạch chủ bụng",
+    "Viêm động mạch Takayasu"
+   ]
+  },
+  {
+   "chuyen_de": "Nonvariceal Upper Gastrointestinal Bleeding",
+   "nhom": "Vascular",
+   "ngoai": "nội soi trước, xử trí ở cấp cứu"
+  },
+  {
+   "chuyen_de": "Preprocedural Planning for Transcatheter Aortic Valve Replacement",
+   "nhom": "Vascular",
+   "ngoai": "lập kế hoạch hoặc làm thủ thuật, theo dõi sau can thiệp ở tuyến chuyên khoa"
+  },
+  {
+   "chuyen_de": "Pulmonary Arteriovenous Malformation (PAVM)",
+   "nhom": "Vascular",
+   "benh": [
+    "Dị dạng động tĩnh mạch phổi"
+   ]
+  },
+  {
+   "chuyen_de": "Pulsatile Abdominal Mass, Suspected Abdominal Aortic Aneurysm",
+   "nhom": "Vascular",
+   "benh": [
+    "Phình động mạch chủ bụng"
+   ]
+  },
+  {
+   "chuyen_de": "Renovascular Hypertension",
+   "nhom": "Vascular",
+   "benh": [
+    "Hẹp động mạch thận"
+   ]
+  },
+  {
+   "chuyen_de": "Screening for Abdominal Aortic Aneurysm",
+   "nhom": "Vascular",
+   "benh": [
+    "Phình động mạch chủ bụng"
+   ]
+  },
+  {
+   "chuyen_de": "Sudden Onset of Cold, Painful Leg",
+   "nhom": "Vascular",
+   "benh": [
+    "Thiếu máu chi cấp"
+   ]
+  },
+  {
+   "chuyen_de": "Suspected and Known Renal or Splanchnic Artery Aneurysm",
+   "nhom": "Vascular",
+   "benh": [
+    "Phình động mạch tạng"
+   ]
+  },
+  {
+   "chuyen_de": "Suspected Lower Extremity Deep Vein Thrombosis",
+   "nhom": "Vascular",
+   "benh": [
+    "Huyết khối tĩnh mạch sâu chi dưới"
+   ]
+  },
+  {
+   "chuyen_de": "Suspected Retroperitoneal Bleed",
+   "nhom": "Vascular",
+   "benh": [
+    "Tụ máu bao cơ thẳng bụng",
+    "Phình động mạch chủ bụng"
+   ]
+  },
+  {
+   "chuyen_de": "Suspected Upper-Extremity Deep Vein Thrombosis",
+   "nhom": "Vascular",
+   "benh": [
+    "Huyết khối tĩnh mạch chi trên"
+   ]
+  },
+  {
+   "chuyen_de": "Thoracic Aortic Aneurysm or Dissection-Treatment Planning and Follow-Up",
+   "nhom": "Vascular",
+   "ngoai": "lập kế hoạch hoặc làm thủ thuật, theo dõi sau can thiệp ở tuyến chuyên khoa"
+  },
+  {
+   "chuyen_de": "Thoracic Outlet Syndrome",
+   "nhom": "Vascular",
+   "benh": [
+    "Hội chứng lối thoát ngực"
+   ]
+  },
+  {
+   "chuyen_de": "Thoracic Venous Occlusions-Suspected Superior Vena Cava Syndrome",
+   "nhom": "Vascular",
+   "benh": [
+    "Hội chứng tĩnh mạch chủ trên"
+   ]
+  },
+  {
+   "chuyen_de": "Thoracoabdominal Aortic Aneurysm or Dissection: Treatment Planning and Follow-Up",
+   "nhom": "Vascular",
+   "ngoai": "lập kế hoạch hoặc làm thủ thuật, theo dõi sau can thiệp ở tuyến chuyên khoa"
+  },
+  {
+   "chuyen_de": "Workup of Noncerebral Systemic Arterial Embolic Source",
+   "nhom": "Vascular",
+   "benh": [
+    "Rung nhĩ, huyết khối tiểu nhĩ",
+    "Huyết khối thất trái",
+    "Viêm nội tâm mạc"
+   ]
+  },
+  {
+   "chuyen_de": "Abdominal Aortic Aneurysm or Dissection-Interventional Planning and Follow-up",
+   "nhom": "Interventional Radiology",
+   "ngoai": "lập kế hoạch hoặc làm thủ thuật, theo dõi sau can thiệp ở tuyến chuyên khoa"
+  },
+  {
+   "chuyen_de": "Central Venous Access Device and Site Selection",
+   "nhom": "Interventional Radiology",
+   "ngoai": "lập kế hoạch hoặc làm thủ thuật, theo dõi sau can thiệp ở tuyến chuyên khoa"
+  },
+  {
+   "chuyen_de": "Dialysis Fistula Malfunction",
+   "nhom": "Interventional Radiology",
+   "chua": "cầu nối lọc máu theo dõi ở đơn vị lọc máu, chưa có mục riêng"
+  },
+  {
+   "chuyen_de": "Lower Extremity Chronic Venous Disease",
+   "nhom": "Interventional Radiology",
+   "benh": [
+    "Suy tĩnh mạch mạn"
+   ]
+  },
+  {
+   "chuyen_de": "Management of Acute Pulmonary Embolism",
+   "nhom": "Interventional Radiology",
+   "ngoai": "lập kế hoạch hoặc làm thủ thuật, theo dõi sau can thiệp ở tuyến chuyên khoa"
+  },
+  {
+   "chuyen_de": "Management of Chylothorax",
+   "nhom": "Interventional Radiology",
+   "ngoai": "lập kế hoạch hoặc làm thủ thuật, theo dõi sau can thiệp ở tuyến chuyên khoa"
+  },
+  {
+   "chuyen_de": "Management of Iliac Artery Occlusive Disease",
+   "nhom": "Interventional Radiology",
+   "ngoai": "lập kế hoạch hoặc làm thủ thuật, theo dõi sau can thiệp ở tuyến chuyên khoa"
+  },
+  {
+   "chuyen_de": "Management of Liver Cancer",
+   "nhom": "Interventional Radiology",
+   "ngoai": "lập kế hoạch hoặc làm thủ thuật, theo dõi sau can thiệp ở tuyến chuyên khoa"
+  },
+  {
+   "chuyen_de": "Management of Uterine Fibroids",
+   "nhom": "Interventional Radiology",
+   "ngoai": "lập kế hoạch hoặc làm thủ thuật, theo dõi sau can thiệp ở tuyến chuyên khoa"
+  },
+  {
+   "chuyen_de": "Radiologic Management of Biliary Obstruction",
+   "nhom": "Interventional Radiology",
+   "ngoai": "lập kế hoạch hoặc làm thủ thuật, theo dõi sau can thiệp ở tuyến chuyên khoa"
+  },
+  {
+   "chuyen_de": "Radiologic Management of Gastric Varices",
+   "nhom": "Interventional Radiology",
+   "ngoai": "lập kế hoạch hoặc làm thủ thuật, theo dõi sau can thiệp ở tuyến chuyên khoa"
+  },
+  {
+   "chuyen_de": "Radiologic Management of Iliofemoral Venous Thrombosis",
+   "nhom": "Interventional Radiology",
+   "ngoai": "lập kế hoạch hoặc làm thủ thuật, theo dõi sau can thiệp ở tuyến chuyên khoa"
+  },
+  {
+   "chuyen_de": "Radiologic Management of Infected Fluid Collections",
+   "nhom": "Interventional Radiology",
+   "ngoai": "lập kế hoạch hoặc làm thủ thuật, theo dõi sau can thiệp ở tuyến chuyên khoa"
+  },
+  {
+   "chuyen_de": "Radiologic Management of Lower Gastrointestinal Tract Bleeding",
+   "nhom": "Interventional Radiology",
+   "ngoai": "lập kế hoạch hoặc làm thủ thuật, theo dõi sau can thiệp ở tuyến chuyên khoa"
+  },
+  {
+   "chuyen_de": "Radiologic Management of Mesenteric Ischemia",
+   "nhom": "Interventional Radiology",
+   "ngoai": "lập kế hoạch hoặc làm thủ thuật, theo dõi sau can thiệp ở tuyến chuyên khoa"
+  },
+  {
+   "chuyen_de": "Radiologic Management of Portal Hypertension",
+   "nhom": "Interventional Radiology",
+   "ngoai": "lập kế hoạch hoặc làm thủ thuật, theo dõi sau can thiệp ở tuyến chuyên khoa"
+  },
+  {
+   "chuyen_de": "Radiologic Management of Pulmonary Nodules and Masses",
+   "nhom": "Interventional Radiology",
+   "ngoai": "lập kế hoạch hoặc làm thủ thuật, theo dõi sau can thiệp ở tuyến chuyên khoa"
+  },
+  {
+   "chuyen_de": "Radiologic Management of Urinary Tract Obstruction",
+   "nhom": "Interventional Radiology",
+   "ngoai": "lập kế hoạch hoặc làm thủ thuật, theo dõi sau can thiệp ở tuyến chuyên khoa"
+  },
+  {
+   "chuyen_de": "Radiologic Management of Venous Thromboembolism-Inferior Vena Cava Filters",
+   "nhom": "Interventional Radiology",
+   "ngoai": "lập kế hoạch hoặc làm thủ thuật, theo dõi sau can thiệp ở tuyến chuyên khoa"
+  },
+  {
+   "chuyen_de": "Thoracic Aortic Aneurysm or Dissection-Treatment Planning and Follow-Up",
+   "nhom": "Interventional Radiology",
+   "ngoai": "lập kế hoạch hoặc làm thủ thuật, theo dõi sau can thiệp ở tuyến chuyên khoa"
+  },
+  {
+   "chuyen_de": "Thoracoabdominal Aortic Aneurysm or Dissection: Treatment Planning and Follow-Up",
+   "nhom": "Interventional Radiology",
+   "ngoai": "lập kế hoạch hoặc làm thủ thuật, theo dõi sau can thiệp ở tuyến chuyên khoa"
+  }
+ ]
+}

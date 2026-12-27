@@ -19,6 +19,15 @@ GOC = Path(__file__).resolve().parents[1]
 NAY = date.today()
 
 
+class _NgayGhim(date):
+    """Đồng hồ của công cụ ghim vào NAY. NAY tính lúc NẠP tệp còn `main()` hỏi ngày lúc CHẠY, nên lượt chạy vắt qua nửa
+    đêm lệch một ngày (CI Windows 27/12/2026, 23:58 tới 00:14 UTC: chờ «im 43 ngày», công cụ in «im 44 ngày»)."""
+
+    @classmethod
+    def today(cls):
+        return NAY
+
+
 def _nap(ten: str):
     spec = importlib.util.spec_from_file_location(f"{ten}_qua_han_test", GOC / "tools" / f"{ten}.py")
     mod = importlib.util.module_from_spec(spec)
@@ -40,6 +49,7 @@ def _muc(sid="SRC-020", moc=None, nhip="monthly", **k) -> dict:
 def cay(tmp_path, monkeypatch):
     """Cây máy thật giả: có gốc dữ liệu ngoài git (engine + CSDL), sổ nguồn riêng."""
     sh = _nap("sources_health")
+    monkeypatch.setattr(sh, "date", _NgayGhim)
     (tmp_path / "data").mkdir()
     db = tmp_path / "medical-ebm-automation" / "data" / "medical_ebm.db"
     db.parent.mkdir(parents=True)

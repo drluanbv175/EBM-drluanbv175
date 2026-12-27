@@ -99,6 +99,13 @@ def test_dia_chua_xanh_thi_nhuong(muc):
     assert goi == [] and r["trang_thai"] == "nhuong_dia_chua_xanh"
 
 
+def test_do_thieu_vi_khong_mo_duoc_thu_muc_log_thi_nhip_van_chay():
+    """27/12/2026: tác vụ nền không mở được FileProviderLogs ở MỌI lượt. Mức THIEU mà cũng nhường thì nhịp KN-07 dừng hẳn."""
+    goi = []
+    r = cd.nhip_ket_noi("THIEU", {}, 10_000.0, BAT, chay=lambda: goi.append(1) or {})
+    assert goi == [1] and r["trang_thai"] == "da_chay"
+
+
 def test_chua_toi_chu_ky_thi_giu_nguyen():
     goi = []
     st = {"nhip_ket_noi": {"luc": 10_000.0, "trang_thai": "da_chay"}}

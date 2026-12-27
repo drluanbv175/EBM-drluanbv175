@@ -1,5 +1,5 @@
 {
- "_doc": "Danh mục bệnh mà chẩn đoán hình ảnh phải phủ (bác sĩ 26/12/2026: «vấn đề chẩn đoán hình ảnh phải phủ đầy đủ các bệnh»). benh.<nhóm>: [{ten, muc: [«bảng bỏ ngày#ITEM-xx»]}] hoặc [{ten, thieu: mức ưu tiên 1–3, ly_do}]; 1 gặp hằng ngày, 2 nên có, 3 hiếm. ngoai_pham_vi: phương pháp không thuộc X-quang, siêu âm, cắt lớp, cộng hưởng từ. Đo bằng tools/do_phu_hinh_anh_theo_benh.py. Danh mục do máy lập từ thực hành ngoại trú người lớn, không phải danh sách chính thức của hội nào.",
+ "_doc": "Danh mục bệnh mà chẩn đoán hình ảnh phải phủ (bác sĩ 26/12/2026: «vấn đề chẩn đoán hình ảnh phải phủ đầy đủ các bệnh»). benh.<nhóm>: [{ten, muc: [«bảng bỏ ngày#ITEM-xx»]}] hoặc [{ten, thieu: mức ưu tiên 1–3, ly_do}]; 1 gặp hằng ngày, 2 nên có, 3 hiếm. ngoai_pham_vi: phương pháp không thuộc X-quang, siêu âm, cắt lớp, cộng hưởng từ. Đo bằng tools/do_phu_hinh_anh_theo_benh.py. Danh mục do máy lập từ thực hành ngoại trú người lớn; từ 27/12/2026 đối chiếu từng chủ đề với danh sách ACR Appropriateness Criteria ở sync/doi-chieu-danh-muc-hinh-anh-acr.json.",
  "benh": {
   "Hô hấp": [
    {
@@ -160,6 +160,24 @@
     "ten": "Liệt cơ hoành",
     "muc": [
      "HinhAnh_BoSung6_BenhItGap_NgoaiTru#ITEM-04"
+    ]
+   },
+   {
+    "ten": "Viêm phổi do Pneumocystis",
+    "muc": [
+     "HinhAnh_BoSung7_DauCoNaoNgucMach_NgoaiTru#ITEM-12"
+    ]
+   },
+   {
+    "ten": "Bệnh phổi dị ứng do Aspergillus",
+    "muc": [
+     "HinhAnh_BoSung7_DauCoNaoNgucMach_NgoaiTru#ITEM-13"
+    ]
+   },
+   {
+    "ten": "Dị dạng động tĩnh mạch phổi",
+    "muc": [
+     "HinhAnh_BoSung7_DauCoNaoNgucMach_NgoaiTru#ITEM-14"
     ]
    }
   ],
@@ -362,6 +380,30 @@
     "ten": "Hẹp eo động mạch chủ",
     "muc": [
      "HinhAnh_BoSung6_BenhItGap_NgoaiTru#ITEM-10"
+    ]
+   },
+   {
+    "ten": "Hội chứng lối thoát ngực",
+    "muc": [
+     "HinhAnh_BoSung7_DauCoNaoNgucMach_NgoaiTru#ITEM-15"
+    ]
+   },
+   {
+    "ten": "Hội chứng May–Thurner",
+    "muc": [
+     "HinhAnh_BoSung7_DauCoNaoNgucMach_NgoaiTru#ITEM-16"
+    ]
+   },
+   {
+    "ten": "Phình động mạch tạng",
+    "muc": [
+     "HinhAnh_BoSung7_DauCoNaoNgucMach_NgoaiTru#ITEM-17"
+    ]
+   },
+   {
+    "ten": "Dị dạng mạch phần mềm",
+    "muc": [
+     "HinhAnh_BoSung8_BungChauCoXuongVu_NgoaiTru#ITEM-13"
     ]
    }
   ],
@@ -625,6 +667,30 @@
     "muc": [
      "HinhAnh_BoSung5_BenhConThieu_NgoaiTru#ITEM-05"
     ]
+   },
+   {
+    "ten": "Hội chứng Budd–Chiari",
+    "muc": [
+     "HinhAnh_BoSung8_BungChauCoXuongVu_NgoaiTru#ITEM-01"
+    ]
+   },
+   {
+    "ten": "Nang sán chó ở gan",
+    "muc": [
+     "HinhAnh_BoSung8_BungChauCoXuongVu_NgoaiTru#ITEM-02"
+    ]
+   },
+   {
+    "ten": "Túi thừa Zenker",
+    "muc": [
+     "HinhAnh_BoSung8_BungChauCoXuongVu_NgoaiTru#ITEM-03"
+    ]
+   },
+   {
+    "ten": "Tụ máu bao cơ thẳng bụng",
+    "muc": [
+     "HinhAnh_BoSung8_BungChauCoXuongVu_NgoaiTru#ITEM-05"
+    ]
    }
   ],
   "Thần kinh": [
@@ -863,6 +929,24 @@
      "HinhAnh_BoSung6_BenhItGap_NgoaiTru#ITEM-17",
      "HinhAnh_BoSung6_BenhItGap_NgoaiTru#ITEM-18"
     ]
+   },
+   {
+    "ten": "Hội chứng bệnh não sau có hồi phục",
+    "muc": [
+     "HinhAnh_BoSung7_DauCoNaoNgucMach_NgoaiTru#ITEM-09"
+    ]
+   },
+   {
+    "ten": "Hội chứng co mạch não có hồi phục",
+    "muc": [
+     "HinhAnh_BoSung7_DauCoNaoNgucMach_NgoaiTru#ITEM-10"
+    ]
+   },
+   {
+    "ten": "Nang màng nhện",
+    "muc": [
+     "HinhAnh_BoSung7_DauCoNaoNgucMach_NgoaiTru#ITEM-11"
+    ]
    }
   ],
   "Cột sống": [
@@ -930,6 +1014,18 @@
     "ten": "Di căn cột sống",
     "muc": [
      "HinhAnh_CoXuongKhop_NgoaiTru#ITEM-02"
+    ]
+   },
+   {
+    "ten": "Chấn thương cột sống cổ",
+    "muc": [
+     "HinhAnh_BoSung7_DauCoNaoNgucMach_NgoaiTru#ITEM-01"
+    ]
+   },
+   {
+    "ten": "Viêm đĩa đệm đốt sống do vi khuẩn",
+    "muc": [
+     "HinhAnh_BoSung8_BungChauCoXuongVu_NgoaiTru#ITEM-19"
     ]
    }
   ],
@@ -1128,6 +1224,36 @@
     "muc": [
      "HinhAnh_BoSung6_BenhItGap_NgoaiTru#ITEM-20"
     ]
+   },
+   {
+    "ten": "Rách cơ đùi sau, bắp chân",
+    "muc": [
+     "HinhAnh_BoSung8_BungChauCoXuongVu_NgoaiTru#ITEM-14"
+    ]
+   },
+   {
+    "ten": "Bệnh gân bánh chè",
+    "muc": [
+     "HinhAnh_BoSung8_BungChauCoXuongVu_NgoaiTru#ITEM-15"
+    ]
+   },
+   {
+    "ten": "U tế bào khổng lồ bao gân hoạt dịch",
+    "muc": [
+     "HinhAnh_BoSung8_BungChauCoXuongVu_NgoaiTru#ITEM-16"
+    ]
+   },
+   {
+    "ten": "Nhuyễn xương",
+    "muc": [
+     "HinhAnh_BoSung8_BungChauCoXuongVu_NgoaiTru#ITEM-17"
+    ]
+   },
+   {
+    "ten": "Viêm xương tuỷ mạn",
+    "muc": [
+     "HinhAnh_BoSung8_BungChauCoXuongVu_NgoaiTru#ITEM-18"
+    ]
    }
   ],
   "Chấn thương chi": [
@@ -1322,6 +1448,24 @@
     "muc": [
      "HinhAnh_BoSung5_BenhConThieu_NgoaiTru#ITEM-15"
     ]
+   },
+   {
+    "ten": "Xơ hoá sau phúc mạc",
+    "muc": [
+     "HinhAnh_BoSung8_BungChauCoXuongVu_NgoaiTru#ITEM-04"
+    ]
+   },
+   {
+    "ten": "Ung thư đường bài tiết trên",
+    "muc": [
+     "HinhAnh_BoSung8_BungChauCoXuongVu_NgoaiTru#ITEM-07"
+    ]
+   },
+   {
+    "ten": "Thận móng ngựa",
+    "muc": [
+     "HinhAnh_BoSung8_BungChauCoXuongVu_NgoaiTru#ITEM-08"
+    ]
    }
   ],
   "Nam khoa": [
@@ -1353,6 +1497,12 @@
     "ten": "Tràn dịch màng tinh hoàn",
     "muc": [
      "HinhAnh_BoSung_TietNieu_PhuKhoa_Vu_NgoaiTru#ITEM-04"
+    ]
+   },
+   {
+    "ten": "Viêm, áp xe tuyến tiền liệt",
+    "muc": [
+     "HinhAnh_BoSung8_BungChauCoXuongVu_NgoaiTru#ITEM-09"
     ]
    }
   ],
@@ -1459,6 +1609,30 @@
     "muc": [
      "HinhAnh_BoSung6_BenhItGap_NgoaiTru#ITEM-25"
     ]
+   },
+   {
+    "ten": "Sa tạng chậu",
+    "muc": [
+     "HinhAnh_BoSung8_BungChauCoXuongVu_NgoaiTru#ITEM-06"
+    ]
+   },
+   {
+    "ten": "Ứ dịch, tắc vòi trứng",
+    "muc": [
+     "HinhAnh_BoSung8_BungChauCoXuongVu_NgoaiTru#ITEM-10"
+    ]
+   },
+   {
+    "ten": "Ứ huyết tĩnh mạch chậu",
+    "muc": [
+     "HinhAnh_BoSung8_BungChauCoXuongVu_NgoaiTru#ITEM-11"
+    ]
+   },
+   {
+    "ten": "Sót nhau, sót thai",
+    "muc": [
+     "HinhAnh_BoSung8_BungChauCoXuongVu_NgoaiTru#ITEM-12"
+    ]
    }
   ],
   "Vú": [
@@ -1498,6 +1672,12 @@
     "ten": "Nang vú",
     "muc": [
      "HinhAnh_BoSung5_BenhConThieu_NgoaiTru#ITEM-18"
+    ]
+   },
+   {
+    "ten": "Vỡ túi độn vú",
+    "muc": [
+     "HinhAnh_BoSung8_BungChauCoXuongVu_NgoaiTru#ITEM-20"
     ]
    }
   ],
@@ -1642,6 +1822,48 @@
     "ten": "Cholesteatoma",
     "muc": [
      "HinhAnh_BoSung6_BenhItGap_NgoaiTru#ITEM-29"
+    ]
+   },
+   {
+    "ten": "Gãy sàn hốc mắt, xương hàm mặt",
+    "muc": [
+     "HinhAnh_BoSung7_DauCoNaoNgucMach_NgoaiTru#ITEM-02"
+    ]
+   },
+   {
+    "ten": "Viêm mô tế bào hốc mắt",
+    "muc": [
+     "HinhAnh_BoSung7_DauCoNaoNgucMach_NgoaiTru#ITEM-03"
+    ]
+   },
+   {
+    "ten": "Ung thư họng miệng, hạ họng",
+    "muc": [
+     "HinhAnh_BoSung7_DauCoNaoNgucMach_NgoaiTru#ITEM-04"
+    ]
+   },
+   {
+    "ten": "Áp xe cổ sâu",
+    "muc": [
+     "HinhAnh_BoSung7_DauCoNaoNgucMach_NgoaiTru#ITEM-05"
+    ]
+   },
+   {
+    "ten": "Viêm quanh chóp răng",
+    "muc": [
+     "HinhAnh_BoSung7_DauCoNaoNgucMach_NgoaiTru#ITEM-06"
+    ]
+   },
+   {
+    "ten": "U cuộn cảnh",
+    "muc": [
+     "HinhAnh_BoSung7_DauCoNaoNgucMach_NgoaiTru#ITEM-07"
+    ]
+   },
+   {
+    "ten": "Xơ cứng tai",
+    "muc": [
+     "HinhAnh_BoSung7_DauCoNaoNgucMach_NgoaiTru#ITEM-08"
     ]
    }
   ],
