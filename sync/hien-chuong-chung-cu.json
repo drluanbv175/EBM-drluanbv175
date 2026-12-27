@@ -35,7 +35,9 @@
   {"ma": "P-12", "ten": "Giải quyết hết, không để việc chờ bác sĩ", "ngay": "27/12/2026", "nguon": "chat", "nguyen_van": "Đừng để các vấn đề chờ bác sĩ mà điều phối tổng giải quyết tất cả và chịu trách nhiệm trước tôi;Nên Gộp việc cho một điều phối tổng,điều phải tổng phải thực sự giỏi và toàn năng"},
   {"ma": "P-13", "ten": "Mỗi phòng một agent", "ngay": "27/12/2026", "nguon": "chat", "nguyen_van": "Mỗi phòng gom lại chịu một Agent giúp tôi"},
   {"ma": "P-14", "ten": "Thẩm định độc lập bảy bước trước mọi kết luận", "ngay": "27/12/2026", "nguon": "chat", "nguyen_van": "Điều phối tổng khi đưa ra bất kỳ kết luận hoặc khuyến nghị nào, phải thực hiện quy trình thẩm định độc lập gồm: xác định vấn đề, kiểm chứng dữ liệu, đánh giá chất lượng bằng chứng, phản biện giả thuyết, phân tích các phương án thay thế, nhận diện rủi ro và kiểm tra tính nhất quán của lập luận. Chỉ đề xuất giải pháp sau khi đã so sánh các phương án theo tiêu chí khách quan, phù hợp với mục tiêu và điều kiện thực tế."},
-  {"ma": "P-15", "ten": "Không giữ agent dư thừa", "ngay": "27/12/2026", "nguon": "chat", "nguyen_van": "Agent 6 bị dư thừa nên gộp lại cho phù hợp"}
+  {"ma": "P-15", "ten": "Không giữ agent dư thừa", "ngay": "27/12/2026", "nguon": "chat", "nguyen_van": "Agent 6 bị dư thừa nên gộp lại cho phù hợp"},
+  {"ma": "P-16", "ten": "Một vấn đề đọc liền mạch, thấy được cách nghĩ", "ngay": "27/12/2026", "nguon": "chat", "nguyen_van": "Nhìn vào sơ đồ chưa thấy được vấn đề một cách liền mạch và tính tư duy ở đây"},
+  {"ma": "P-17", "ten": "Quy trình khép kín", "ngay": "27/12/2026", "nguon": "chat", "nguyen_van": "Vận hành một cách liền mạch hay quy trình làm việc khép kín"}
  ],
  "yeu_cau": [
   {"ma": "R-01", "noi_dung": "Việc của mỗi lượt chỉ lấy từ kết quả các phép dò của máy; agent không tự nghĩ ra việc.",
@@ -62,7 +64,8 @@
   {"ma": "R-12", "noi_dung": "Điều phối tổng tự quyết và làm tới xong mọi việc trong phạm vi uỷ quyền; bác sĩ chỉ thấy việc phải do bác sĩ xác thực, đã có một phương án chốt sẵn, và thao tác chỉ làm được bằng tay bác sĩ.", "tu_nguyen_tac": ["P-02", "P-12"], "do_bang": ["tools/dieu_phoi_tong_chung_cu.py"]},
   {"ma": "R-13", "noi_dung": "Báo cáo trách nhiệm nêu đủ mọi việc đang mở kèm số ngày đã mở; không đọc được thì nói chưa biết; không ghi quyết định của điều phối tổng thành lời bác sĩ.", "tu_nguyen_tac": ["P-09", "P-12"], "do_bang": ["tools/dieu_phoi_tong_chung_cu.py", "tools/test_ban_do_3d_chung_cu_20261227.py"]},
   {"ma": "R-14", "noi_dung": "Mỗi phòng có đúng một agent chịu trách nhiệm trọn việc của phòng; agent đó đọc thêm sổ tay nghề khi việc cần chuyên môn khác.", "tu_nguyen_tac": ["P-12", "P-13", "P-15"], "do_bang": ["tools/dieu_phoi_chung_cu.py"]},
-  {"ma": "R-15", "noi_dung": "Mỗi kết luận hay khuyến nghị của điều phối tổng có một hồ sơ đủ bảy bước, người phản biện khác người soạn, ít nhất hai phương án kể cả giữ nguyên, chấm trên ít nhất ba tiêu chí có an toàn; chưa qua cổng thì chỉ là báo cáo, không gọi là kết luận.", "tu_nguyen_tac": ["P-02", "P-14"], "do_bang": ["tools/tham_dinh_bay_buoc.py", "tools/test_tham_dinh_bay_buoc_20261227.py"]}
+  {"ma": "R-15", "noi_dung": "Mỗi kết luận hay khuyến nghị của điều phối tổng có một hồ sơ đủ bảy bước, người phản biện khác người soạn, ít nhất hai phương án kể cả giữ nguyên, chấm trên ít nhất ba tiêu chí có an toàn; chưa qua cổng thì chỉ là báo cáo, không gọi là kết luận.", "tu_nguyen_tac": ["P-02", "P-14"], "do_bang": ["tools/tham_dinh_bay_buoc.py", "tools/test_tham_dinh_bay_buoc_20261227.py"]},
+  {"ma": "R-16", "noi_dung": "Mỗi khuyến cáo đọc được thành một mạch tám câu hỏi, câu sau dựa vào câu trước; bước thiếu số đo thì nói chưa biết; bước còn hở nêu việc phải làm và ghi ở sổ nào, làm xong thì đo lại đúng bước đó.", "tu_nguyen_tac": ["P-16", "P-17"], "do_bang": ["tools/mach_chung_cu.py", "tools/test_mach_chung_cu_20261227.py"]}
  ],
  "chuc_nang": [
   {"ma": "F-01", "ten": "Nhận việc từ các phép dò", "dap_ung": ["R-01", "R-07"],
@@ -76,7 +79,8 @@
   {"ma": "F-05", "ten": "Trình một gói duyệt duy nhất, kèm số đo của chính lượt", "dap_ung": ["R-04", "R-05", "R-08", "R-10"],
    "cong_cu": ["tools/dieu_phoi_chung_cu.py", "tools/dung_hom_thu.py"]},
   {"ma": "F-06", "ten": "Giữ sổ trách nhiệm của cả hệ, chia việc tự quyết và việc bác sĩ xác thực", "dap_ung": ["R-11", "R-12", "R-13", "R-14"], "cong_cu": ["tools/dieu_phoi_tong_chung_cu.py", "tools/ban_do_3d_chung_cu.py"]},
-  {"ma": "F-07", "ten": "Thẩm định độc lập trước khi kết luận", "dap_ung": ["R-15"], "cong_cu": ["tools/tham_dinh_bay_buoc.py"]}
+  {"ma": "F-07", "ten": "Thẩm định độc lập trước khi kết luận", "dap_ung": ["R-15"], "cong_cu": ["tools/tham_dinh_bay_buoc.py"]},
+  {"ma": "F-08", "ten": "Đi mạch của một vấn đề và khép bước còn hở", "dap_ung": ["R-16"], "cong_cu": ["tools/mach_chung_cu.py"]}
  ],
  "tham_quyen": {
   "duoc": [

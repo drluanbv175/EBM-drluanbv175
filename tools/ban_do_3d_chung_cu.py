@@ -36,7 +36,7 @@ from datetime import datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
-from urllib.parse import unquote
+from urllib.parse import parse_qs, unquote
 
 _O_DAY = Path(__file__).resolve().parent
 
@@ -56,6 +56,7 @@ GV = _nap("ban_do_3d_giao_viec")
 DT = _nap("ghi_duyet_the_tuan")     # đếm thẻ tuần chưa có quyết định
 TN = _nap("dieu_phoi_tong_chung_cu")  # chia việc: bác sĩ xác thực, thao tác tay, tự xử lý
 TD = _nap("tham_dinh_bay_buoc")       # sổ kết luận đã qua thẩm định bảy bước
+MC = _nap("mach_chung_cu")            # mạch suy luận của một khuyến cáo
 
 GOC_REPO = _O_DAY.parent
 MAU = _O_DAY / "ban_do_3d_chung_cu.mau.html"
@@ -348,6 +349,16 @@ def chu_de(goc: Path) -> List[Dict[str, Any]]:
     return ra
 
 
+def _dong_van_de(goc: Path) -> List[Dict[str, Any]]:
+    s = _json(goc / "state" / "so-do-phu-van-de.json")
+    return [v for v in (s.get("van_de") or [] if isinstance(s, dict) else []) if isinstance(v, dict) and v.get("khoa") and v.get("tep")]
+
+
+def mach_cua(goc: Path, khoa: str, muc: Optional[str] = None) -> Optional[Dict[str, Any]]:
+    v = next((v for v in _dong_van_de(goc) if v["khoa"] == khoa), None)
+    return MC.dung_mach(goc, v, muc) if v else None
+
+
 def _chay_json(goc: Path, doi_so: List[str]) -> Optional[Any]:
     """Một phép đo chỉ đọc, lấy JSON. Mã thoát khác 0 là kết quả của phép đo, không phải hỏng."""
     try:
@@ -400,6 +411,7 @@ def dung_du_lieu(goc: Path, ct: Optional[Dict[str, Any]] = None, may: Optional[D
             "hom_luc": luc.isoformat(timespec="minutes") if luc else None, "ngoai": len(viec["ngoai"]),
             "khau": {k["id"]: {"tt": trang_thai_khau([do[i] for i in k["so_do"]], viec[k["id"]], con_han), "viec": viec[k["id"]],
                                "do": [{"ten": TEN_SO_DO_PHONG[i], **(do[i] or {"trong": True})} for i in k["so_do"]]} for k in KHAU},
+            "mach": MC.dang_nghi(goc, _dong_van_de(goc)),
             "ket_luan": [{k: d.get(k) for k in ("ma", "luc", "cau_hoi", "ket_luan", "do_chac", "tu_quyet")} for d in TD.doc_so(goc)[-8:]][::-1],
             "ky_toi": {t["id"]: ky_toi(t["cron"], bg) for t in ct["lich"]}, "chu_de": chu_de(goc)}
 
@@ -412,7 +424,7 @@ def dung_trang(du_lieu: Dict[str, Any]) -> str:
 
 
 # ── Máy chủ của bản đồ sống ──────────────────────────────────────────────────────────────────────────────────────────
-NGUON = ["state/so-do-phu-van-de.json", "state/canh-bao-thuoc-khuyen-cao.json", "state/hang-cho-ban-noi-tiep.json", "state/nhat-quan-lien-bang.json",
+NGUON = ["state/canh-bao-thuoc-da-doi-chieu.jsonl", "EBM-Dashboards/.so-xac-minh-nguon.json", "state/so-do-phu-van-de.json", "state/canh-bao-thuoc-khuyen-cao.json", "state/hang-cho-ban-noi-tiep.json", "state/nhat-quan-lien-bang.json",
          "state/doi-chieu-ba-noi.json", "state/cham-tra-diem-kham.json", "state/o-an-toan-thuoc.json", "state/hom-viec.json", "state/duyet-the-tuan.jsonl",
          "state/" + TEN_SO_DO, "state/" + TN.SO_NGAY_MO, TD.SO, "queue"]
 NGUON_LENH = ["state/hom-viec.json", "EBM_MASTER/EBM_MASTER.json", "state/chi-muc-ban-hien-hanh.json", "state/kiem-rut-bai-kho.log"]
@@ -487,6 +499,10 @@ def tao_may_chu(goc: Path, cong_mang: int = 0) -> ThreadingHTTPServer:
                 return self._tra(404, {"loi": "Không có bảng này."})
             if not self._co_ma():
                 return self._tra(403, {"loi": "Trang đã cũ. Tải lại bản đồ."})
+            if self.path.startswith("/mach?"):
+                q = parse_qs(self.path[6:])
+                m = mach_cua(goc, (q.get("cd") or [""])[0], (q.get("muc") or [None])[0])
+                return self._tra(200, m) if m else self._tra(404, {"loi": "Không đọc được bảng chứng cứ của vấn đề này."})
             m = re.fullmatch(r"/viec/([0-9a-f]{12})", self.path)
             if m:
                 with khoa:

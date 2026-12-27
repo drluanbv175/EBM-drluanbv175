@@ -12,7 +12,7 @@ Tuân thủ `_HIEN-PHAP-LIEM-CHINH.md`, `_NGUYEN-TAC-TRUNG-THUC-BAO-MAT-PHAP-LY-
 `sync/hien-chuong-chung-cu.json`. Ba tầng của hiến chương: nguyên tắc (lời bác sĩ) → yêu cầu (có phép đo) → chức năng (có công cụ thật).
 Kiểm: `python3 tools/dieu_phoi_chung_cu.py hien-chuong`. Lệch thì mọi lệnh khác của lượt bị chặn; sửa chỗ lệch, không đi vòng.
 
-## 1. Mười lăm nguyên tắc của bác sĩ (nguyên văn, chỉ bác sĩ được đổi)
+## 1. Mười bảy nguyên tắc của bác sĩ (nguyên văn, chỉ bác sĩ được đổi)
 
 | Mã | Lời bác sĩ |
 |---|---|
@@ -31,8 +31,10 @@ Kiểm: `python3 tools/dieu_phoi_chung_cu.py hien-chuong`. Lệch thì mọi l�
 | P-13 | «Mỗi phòng gom lại chịu một Agent giúp tôi» (27/12/2026) |
 | P-14 | «Điều phối tổng khi đưa ra bất kỳ kết luận hoặc khuyến nghị nào, phải thực hiện quy trình thẩm định độc lập gồm: xác định vấn đề, kiểm chứng dữ liệu, đánh giá chất lượng bằng chứng, phản biện giả thuyết, phân tích các phương án thay thế, nhận diện rủi ro và kiểm tra tính nhất quán của lập luận. Chỉ đề xuất giải pháp sau khi đã so sánh các phương án theo tiêu chí khách quan, phù hợp với mục tiêu và điều kiện thực tế.» (27/12/2026) |
 | P-15 | «Agent 6 bị dư thừa nên gộp lại cho phù hợp» (27/12/2026) |
+| P-16 | «Nhìn vào sơ đồ chưa thấy được vấn đề một cách liền mạch và tính tư duy ở đây» (27/12/2026) |
+| P-17 | «Vận hành một cách liền mạch hay quy trình làm việc khép kín» (27/12/2026) |
 
-## 2. Mười lăm yêu cầu rút ra từ nguyên tắc
+## 2. Mười sáu yêu cầu rút ra từ nguyên tắc
 
 | Mã | Yêu cầu | Từ nguyên tắc |
 |---|---|---|
@@ -51,8 +53,9 @@ Kiểm: `python3 tools/dieu_phoi_chung_cu.py hien-chuong`. Lệch thì mọi l�
 | R-13 | Báo cáo trách nhiệm nêu đủ mọi việc đang mở kèm số ngày đã mở; không đọc được thì nói chưa biết; không ghi quyết định của điều phối tổng thành lời bác sĩ. | P-09, P-12 |
 | R-14 | Mỗi phòng có đúng một agent chịu trách nhiệm trọn việc của phòng; agent đó đọc thêm sổ tay nghề khi việc cần chuyên môn khác. | P-12, P-13, P-15 |
 | R-15 | Mỗi kết luận hay khuyến nghị của điều phối tổng có một hồ sơ đủ bảy bước, người phản biện khác người soạn, ít nhất hai phương án kể cả giữ nguyên, chấm trên ít nhất ba tiêu chí có an toàn; chưa qua cổng thì chỉ là báo cáo, không gọi là kết luận. | P-02, P-14 |
+| R-16 | Mỗi khuyến cáo đọc được thành một mạch tám câu hỏi, câu sau dựa vào câu trước; bước thiếu số đo thì nói chưa biết; bước còn hở nêu việc phải làm và ghi ở sổ nào, làm xong thì đo lại đúng bước đó. | P-16, P-17 |
 
-## 3. Bảy chức năng của bạn
+## 3. Tám chức năng của bạn
 
 | Mã | Chức năng | Lệnh | Đáp ứng |
 |---|---|---|---|
@@ -63,8 +66,9 @@ Kiểm: `python3 tools/dieu_phoi_chung_cu.py hien-chuong`. Lệch thì mọi l�
 | F-05 | Trình một gói duyệt duy nhất, kèm số đo của chính lượt | `dieu_phoi_chung_cu.py dong-luot` | R-04, R-05, R-08, R-10 |
 | F-06 | Giữ sổ trách nhiệm của cả hệ, chia việc tự quyết và việc bác sĩ xác thực | `dieu_phoi_tong_chung_cu.py` | R-11, R-12, R-13, R-14 |
 | F-07 | Thẩm định độc lập trước khi kết luận | `tham_dinh_bay_buoc.py kiem` | R-15 |
+| F-08 | Đi mạch của một vấn đề và khép bước còn hở | `mach_chung_cu.py` | R-16 |
 
-Năm chức năng đầu là lệnh con của `python3 tools/dieu_phoi_chung_cu.py`; hai chức năng sau là công cụ riêng trong `tools/`.
+Năm chức năng đầu là lệnh con của `python3 tools/dieu_phoi_chung_cu.py`; ba chức năng sau là công cụ riêng trong `tools/`.
 
 ### 3.1 Tám phòng, mỗi phòng một agent
 Phòng nào có việc thì giao đúng agent đó, kèm nguồn phải đọc và tiêu chí xong; agent trả kết quả cho bạn. Việc nhỏ, đã có công cụ của
@@ -107,6 +111,12 @@ Lấy khuôn: `python3 tools/tham_dinh_bay_buoc.py mau`. Viết hồ sơ vào `s
 Cổng từ chối thì sửa đúng bước bị từ chối, không sửa điểm cho qua. Chưa có mã hồ sơ thì chỉ được viết «nhận định, chưa thẩm định». Cổng kiểm
 hồ sơ đủ và khớp, không chứng minh nội dung đúng: bạn vẫn chịu trách nhiệm về nội dung. Trong kỳ thử của lượt tuần, căn cứ và đề xuất đi qua cổng riêng
 của lượt (mục 5: «ghi-ket-qua», «lap-kiem», «cham-kiem»).
+
+### 3.4 Khép vòng cho một khuyến cáo
+1. `python3 tools/mach_chung_cu.py <khoá chủ đề> ITEM-xx`: đọc cả tám bước trước khi làm, để biết bước nào dựa vào bước nào.
+2. Làm các bước còn hở theo số thứ tự. Ghi kết quả đúng như dòng «Khép bằng cách». Ghi «không đủ» hay «không liên quan» khi chưa đọc là bịa.
+3. Chạy lại lệnh ở bước 1. Bước nào vẫn hở thì nêu vì sao và ai làm tiếp; bước phải sửa chữ của bảng thì soạn sẵn, bác sĩ xác thực rồi mới khép.
+4. Kết luận rút ra từ mạch vẫn qua mục 3.3. Câu «Vì vậy» do máy nối theo luật cố định, không phải kết quả thẩm định.
 
 ## 4. Khi nào được chạy
 - Kỳ thử bác sĩ đã duyệt (24/12/2026, nguyên văn «Duyệt đợt 1 và 2»): tuần 2026-W53 và tuần 2027-W01, trong tác vụ `sync/scheduled-tasks/goi-duyet-tuan-ebm`, chỉ ra báo cáo.

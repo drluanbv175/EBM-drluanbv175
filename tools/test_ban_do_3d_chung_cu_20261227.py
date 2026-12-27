@@ -266,6 +266,16 @@ def test_giao_dieu_phoi_tong_theo_chu_de_co_that_thi_nhan(may):
     assert ma == 202, than
 
 
+def test_mach_can_ma_phien_va_chi_theo_van_de_co_that(may, monkeypatch):
+    monkeypatch.setattr(B.MC, "dung_mach", lambda goc, v, muc=None: {"cd": v["khoa"], "muc": muc})
+    assert _goi(may, "/mach?cd=gut")[0] == 403
+    d = {"X-Ma-Phien": _ma(may)}
+    ma, than, _ = _goi(may, "/mach?cd=gut&muc=ITEM-02", **d)
+    assert ma == 200 and json.loads(than) == {"cd": "gut", "muc": "ITEM-02"}
+    for la in ("/mach?cd=..%2Fx", "/mach?cd=", "/mach?muc=ITEM-01"):
+        assert _goi(may, la, **d)[0] == 404
+
+
 def test_mo_bang_chi_trong_danh_sach_va_trong_hop_cat(may):
     ma, than, dau = _goi(may, "/bang/WebDashboard_gut.html")
     assert ma == 200 and "bảng gút" in than
