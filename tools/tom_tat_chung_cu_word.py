@@ -930,6 +930,15 @@ def cac_chuoi_kiem_so(x, duong: str = "") -> list[tuple[str, str]]:
     return ra
 
 
+_DAN_TRANG = re.compile(r"\b(?:tr\.|trang)\s?(\d{1,3}(?![\d%]|[.,]\d)(?:\s?(?:[–\-,;]|và)\s?\d{1,3}(?![\d%]|[.,]\d))*)", re.I)
+
+
+def _bo_dan_trang(x: str, so_trang: int) -> str:
+    """Bỏ «(trang 39–41)» trước khi kiểm số: số trang là chỗ đứng, không phải số liệu, nên bài không cần có con số ấy (27/12/2026, PMID
+    41081513: «trang 44» bị báo «số 44 không có trong bài»). Số lớn hơn số trang của tệp thì vẫn kiểm như số liệu."""
+    return _DAN_TRANG.sub(lambda m: " " if max(map(int, re.findall(r"\d+", m[1]))) <= so_trang else m[0], x)
+
+
 def _amstar2_sai_thang(mien) -> list[str]:
     """Mục AMSTAR-2 chấm «Có một phần» ngoài mục 2, 4, 7, 8, 9 (Shea 2017). Chỉ xét miền có `ten` mở đầu «Mục n» hoặc
     «Mục n–m» (mục gộp: mọi mục trong khoảng phải cho phép «Có một phần»); tên khác không đoán được số mục ⇒ bỏ qua."""
@@ -1173,7 +1182,7 @@ def kiem_tom_tat(tt: dict, trang: list[str], ngu_canh: dict) -> list[str]:
         x = str(x or "")
         if "[ngoài bài" in x:
             continue
-        sai = [so for so in cac_so_tom_tat(x) if not (_so_khop(so, tap_bai) or _so_khop(so, tap_bang))]
+        sai = [so for so in cac_so_tom_tat(_bo_dan_trang(x, len(trang))) if not (_so_khop(so, tap_bai) or _so_khop(so, tap_bang))]
         if sai:
             loi.append(f"{ten}: số {', '.join(sorted(set(sai)))} không có trong bài — chép đúng số của bài, hoặc ghi "
                        "«[ngoài bài: <nguồn>]» nếu lấy từ nguồn khác")

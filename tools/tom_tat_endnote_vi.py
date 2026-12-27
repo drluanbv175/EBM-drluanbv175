@@ -575,17 +575,17 @@ _SO = re.compile(r"\d+(?:\.\d+)?")
 _DAU_CACH_UNICODE = re.compile(r"[\u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]")
 
 
-_SM = None
+_SME = None
 
 
-def _so_mu():
-    """Đọc số có số mũ, số chú thích (`so_mu.py`), nạp một lần."""
-    global _SM
-    if _SM is None:
-        sp = importlib.util.spec_from_file_location("_so_mu_tom_tat_vi", Path(__file__).resolve().parent / "so_mu.py")
-        _SM = importlib.util.module_from_spec(sp)
-        sp.loader.exec_module(_SM)
-    return _SM
+def _sme():
+    """`so_mu_endnote.py`: chữ vào EndNote đúng dạng số mũ, và cách đọc số có số mũ (`.SM` = `so_mu.py`), nạp một lần."""
+    global _SME
+    if _SME is None:
+        sp = importlib.util.spec_from_file_location("_so_mu_tom_tat_vi", Path(__file__).resolve().parent / "so_mu_endnote.py")
+        _SME = importlib.util.module_from_spec(sp)
+        sp.loader.exec_module(_SME)
+    return _SME
 
 
 def _cac_so(s: str) -> set[str]:
@@ -604,8 +604,11 @@ def _cac_so(s: str) -> set[str]:
 
 def so_khong_khop(tom_tat: dict, goc: str) -> list[str]:
     """Các số có trong tóm tắt máy mà KHÔNG có nguyên văn trong abstract gốc. Rỗng mới được in tóm tắt."""
-    co = _cac_so(_so_mu().doc_so_bai(goc))
-    return sorted({x for k, _ in NHAN_TOM_TAT for x in _cac_so(_so_mu().doc_so(str(tom_tat.get(k) or ""))) if x not in co})
+    sm = _sme().SM
+    # Số in nhỏ của abstract cũng là số có trong bài: tóm tắt viết «54Fe», «10 12/L» vẫn khớp «⁵⁴Fe», «10¹²/L». Tách riêng bằng dấu cách nên «0,85²⁰»
+    # cho 0,85 và 20, không bao giờ cho 0,8520.
+    co = _cac_so(sm.doc_so_bai(goc)) | _cac_so(re.sub("[⁰¹²³⁴⁵⁶⁷⁸⁹]+", lambda m: f" {sm.ve_thuong(m[0])} ", goc or ""))
+    return sorted({x for k, _ in NHAN_TOM_TAT for x in _cac_so(sm.doc_so(str(tom_tat.get(k) or ""))) if x not in co})
 
 
 def _bo_qua(tt) -> bool:
@@ -641,7 +644,7 @@ def van_ban_toan_van_pmc(pmid: str | None, kho: Path | None) -> str:
             goc = ET.parse(q).getroot()
         except (ET.ParseError, OSError):
             continue
-        return " ".join(_so_mu().chu_xml(goc).split())
+        return " ".join(_sme().SM.chu_xml(goc).split())
     return ""
 
 
@@ -728,16 +731,16 @@ def khoi_tieng_viet(muc: dict, kho: Path | None, tom_tat: dict | None = None) ->
         dong = [*_khoi_muc(chinh[0], chinh[1:], len(tk)), dong_dd, CHAN]
         if tom_tat:
             dong += ["", *_dong_may(tom_tat), _chan_may(tom_tat)]
-        return "\n".join(dong)
-    dong = [*_khoi_tham_khao(tk[0], len(tk) - 1, tom_tat), dong_dd, _chan_may(tom_tat) if tom_tat else CHAN]
-    return "\n".join(dong)
+    else:
+        dong = [*_khoi_tham_khao(tk[0], len(tk) - 1, tom_tat), dong_dd, _chan_may(tom_tat) if tom_tat else CHAN]
+    return _sme().chuan("\n".join(dong))                      # cửa ra: mọi dòng của khối đúng dạng số mũ, kể cả chữ của kho tóm tắt máy
 
 
 def khoi_thu_vien(dinh_danh: str, tom_tat: dict, kho: Path | None, pmid: str | None = None) -> str:
     """Khối cho bài trong thư viện KHÔNG thuộc dashboard nào (24/10/2026): chỉ có tóm tắt máy — không mức chứng cứ, không
     khuyến nghị. Dòng đầu mang `MO_DAU` để lượt chạy lại nhận ra và THAY khối cũ (abstract gốc giữ dưới dấu phân cách)."""
-    return "\n".join([f"{MO_DAU} {NHAN_DONG['thu_vien']}", *_dong_may(tom_tat),
-                      f"{dinh_danh} · Toàn văn: {trang_thai_toan_van(pmid, kho)}", _chan_may(tom_tat)])
+    return _sme().chuan("\n".join([f"{MO_DAU} {NHAN_DONG['thu_vien']}", *_dong_may(tom_tat),
+                                   f"{dinh_danh} · Toàn văn: {trang_thai_toan_van(pmid, kho)}", _chan_may(tom_tat)]))
 
 
 def chuan_dong(s: str) -> str:
