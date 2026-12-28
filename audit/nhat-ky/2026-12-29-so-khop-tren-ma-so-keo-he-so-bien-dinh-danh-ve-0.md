@@ -28,8 +28,9 @@ hồi quy đa danh, biến còn lại so khớp như cũ (White, Royston & Wood 
 gói mice của R, Python gán lại để so. `chay_sap_g6 kiem` đối chiếu hai chiều với câu của kế hoạch phân tích. Cách mặc định
 KHÔNG đổi: kế hoạch không định thì mọi số giữ nguyên, vì đổi cách gán là việc phải định trước khi có dữ liệu.
 
-**Kiểm hồi quy.** Độ phủ của khoảng tin cậy và độ chệch được kiểm riêng cho từng cách gán, ở cả Python lẫn R; bảy tình huống phân
-tích cho ra đúng 499 số của mã cũ khi không khai; 44 đột biến ở `config/dot_bien/gan-theo-loai-bien-20261229.json`.
+**Kiểm hồi quy.** Độ phủ của khoảng tin cậy và độ chệch được kiểm riêng cho từng cách gán, ở cả Python lẫn R. Không khai cách gán
+thì bảy tình huống phân tích, một lượt chạy trọn kèm R và một mô hình hồi quy thứ tự cho ra đúng 563 số của mã cũ. Có 49 đột
+biến ở `config/dot_bien/gan-theo-loai-bien-20261229.json`.
 
 **Bài học.** Mô phỏng kiểm bộ gán phải có một kịch bản cho mỗi LOẠI biến mà bộ gán nhận, với hệ số thật khác 0 và mã số không
 xếp theo chiều tác động. Cần bác sĩ kiểm chứng.
