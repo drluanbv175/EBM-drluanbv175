@@ -13,7 +13,7 @@ Bác sĩ: «Tất cả phải được thực hiện chi tiết trên bản đ�
 
 ## Cách vá
 
-- Hai phiếu nằm ngay trên trang (`tools/phieu_ban_do.py`, `tools/ban_do_3d_thu_vien/phieu_dien.js`). Ô được dựng từ đúng các câu công cụ gốc sẽ hỏi; công cụ gốc
+- Hai phiếu nằm ngay trên trang (`tools/phieu_ban_do.py`, `tools/ban_do_3d_thu_vien/dien.js`). Ô được dựng từ đúng các câu công cụ gốc sẽ hỏi; công cụ gốc
   vẫn hỏi đủ, kiểm và ghi. Trang không gửi lời đồng ý nào: bác sĩ đọc lại phiếu do máy kê rồi gõ lời đồng ý ở hộp của máy.
 - Phiên bản thì chọn theo đúng chữ hồ sơ đang ghi. Đề xuất nào hỏi đúng hay sai thì chép ngay dưới câu; đề xuất đổi thì phải trả lời lại.
 - Có câu sai thì phiếu không chốt được; một nút trả về cho điều phối tổng kèm đúng chỗ sai và các chỗ đã xác nhận.
