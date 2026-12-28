@@ -284,7 +284,7 @@ def dung_mach(goc: Path, v: Dict[str, Any], ma: Optional[str] = None) -> Optiona
         x["khep"] = _cach_khep(goc, v, it, x)
     sm = d.get("summary") if isinstance(d.get("summary"), dict) else {}
     return {"cd": v["khoa"], "muc": it["id"], "van_de": _chu(v.get("hoi") or (d.get("meta") or {}).get("question")), "cau_hoi": _chu((d.get("meta") or {}).get("question")), "diem": _chu(it.get("title")),
-            "ket": b[5]["dap"], "quyet": it.get("decision"), "viec": _chu(it.get("action")), "buoc": b, "chung": _chu(sm.get("conclusion")), "co_do": [_chu(x) for x in sm.get("redFlags") or [] if _chu(x)],
+            "ket": b[5]["dap"], "quyet": it.get("decision"), "muc_grade": it.get("gradeLevel"), "viec": _chu(it.get("action")), "buoc": b, "chung": _chu(sm.get("conclusion")), "co_do": [_chu(x) for x in sm.get("redFlags") or [] if _chu(x)],
             "nhanh": [{"ma": i["id"], "ten": _chu(i.get("title")), "quyet": i.get("decision"), "muc": MUC.get(i.get("gradeLevel"), ("chưa rõ mức",))[0]} for i in ds]}
 
 
