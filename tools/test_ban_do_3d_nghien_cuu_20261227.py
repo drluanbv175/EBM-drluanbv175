@@ -306,6 +306,15 @@ def test_trang_chi_giao_cho_dieu_phoi_tong_va_cong_khong_gap_chu_nhiem():
     assert "goi('/giao',{agent:CT.dieu_phoi_tong," in mau and mau.count("goi('/giao',") == 1
 
 
+def test_thu_da_an_thi_khong_hien():
+    """29/12/2026: nút «Xác thực» trong khung đọc tài liệu mang thuộc tính hidden mà vẫn hiện thành ô đen không chữ, bấm được, vì
+    lớp «chinh» đặt display. Mọi thứ mang hidden phải ẩn, dù lớp nào đặt display."""
+    kieu = re.search(r"<style>(.*?)</style>", B.MAU.read_text(encoding="utf-8"), re.S).group(1)
+    assert "[hidden]{display:none!important}" in kieu
+    con_lai = kieu.replace("[hidden]{display:none!important}", "")
+    assert not re.search(r"display:(?!none)[a-z-]+\s*!important", con_lai), "luật display khác mang !important sẽ làm thứ đã ẩn hiện lại"
+
+
 # ── Danh mục chạy ngay ──
 STUDY, AGENT = {"de-tai-mau"}, {"co-mau-nghien-cuu"}
 
