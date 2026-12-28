@@ -24,6 +24,10 @@ LỆNH
       Mã 0 không có lỗi · 1 có lỗi hoặc có việc chờ bác sĩ · 2 có phần không đo được.
   python3 tools/bao_tri_he_nghien_cuu.py xet-gop --kho goc|yk --so <PR>
       PR này tác vụ có được tự gộp không. Mã 0 được, in lệnh gộp ghim đúng commit · 1 không, nêu lý do · 2 chưa biết. Không gộp thay.
+  python3 tools/bao_tri_he_nghien_cuu.py doc-chuan --ma <MÃ> [--url <trang khác>]
+      Mở trang theo dõi phiên bản của một chuẩn (`trang_theo_doi` trong sổ, không có thì nguồn đang ghi), in các dòng nói phiên bản, ngày, sửa đổi:
+      trang web, PDF, JSON hoặc DOI (Crossref, PubMed). Chỉ đọc, không lưu tệp.
+      Mã 0 đọc được · 2 không đọc được (trang chặn máy, cần trình duyệt). Còn hiệu lực hay không do người đọc kết luận rồi ghi bằng `ghi-chuan`.
   python3 tools/bao_tri_he_nghien_cuu.py ghi-chuan --ma <MÃ> --ket con-hieu-luc|co-ban-moi|khong-doc-duoc --can-cu "<đã đọc gì>" --nguon <URL>
       Ghi kết quả rà một chuẩn vào lô chờ `state/ra-chuan-cho-gop.json`.
   python3 tools/bao_tri_he_nghien_cuu.py ap-chuan --cay <worktree của kho y khoa>
@@ -36,12 +40,17 @@ from __future__ import annotations
 import argparse
 import ast
 import datetime as dt
+import html
 import importlib.util
 import json
 import os
 import re
 import subprocess
 import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import NamedTuple
@@ -294,8 +303,8 @@ def do_chuan(yk: Kho, goc: Path, hom_nay: dt.date) -> list[dict]:
         raise KhongDo("không thấy sổ quy chuẩn của kho y khoa")
     lo = _doc_json(goc / TEP_LO_CHUAN, {})
     cho, han = lo_chuan(so, lo), int(so.get("han_ra_soat_ngay") or 365)
-    ra = [_viec(f"CHUAN-{c['ma']}", "thuong_le", 2, f"rà «{c['ten']}», đang ghi {c['phien_ban']}, rà lần cuối {c.get('ngay_ra_soat') or 'chưa'}: {c['nguon']}",
-                f"python3 tools/bao_tri_he_nghien_cuu.py ghi-chuan --ma {c['ma']}") for c in chuan_ke(so, lo, hom_nay)]
+    ra = [_viec(f"CHUAN-{c['ma']}", "thuong_le", 2, f"rà «{c['ten']}», đang ghi {c['phien_ban']}, rà lần cuối {c.get('ngay_ra_soat') or 'chưa'}: {noi_xem_chuan(c)}",
+                f"python3 tools/bao_tri_he_nghien_cuu.py doc-chuan --ma {c['ma']}") for c in chuan_ke(so, lo, hom_nay)]
     qua = [c["ma"] for c in so["chuan"] if not c.get("ngay_ra_soat") or (hom_nay - dt.date.fromisoformat(c["ngay_ra_soat"])).days > han]
     if qua:
         ra.append(_viec("CHUAN-QUA-HAN", "loi", 1, f"{len(qua)} chuẩn quá hạn rà {han} ngày, hệ không dùng để phân xử: {', '.join(qua[:6])}"))
@@ -305,6 +314,112 @@ def do_chuan(yk: Kho, goc: Path, hom_nay: dt.date) -> list[dict]:
                         "python3 tools/bao_tri_he_nghien_cuu.py ap-chuan --cay <worktree>"))
     ra += [_viec(f"CHUAN-MOI-{ma}", "bac_si", 1, f"chuẩn {ma} có bản mới: {x['can_cu'][:160]} ({x['nguon']})") for ma, x in cho.items() if x["ket"] == "co-ban-moi"]
     return ra
+
+
+# Xưng đúng là máy, không giả trình duyệt; không gửi email hay tên người.
+_TU_XUNG = {"User-Agent": "ebm-standards-check/1.0 (automated, reads one public page per standard)"}
+_TOI_DA_BYTE = 60_000_000
+_NOI_PHIEN_BAN = re.compile(r"(?i)\b(version|revis|amend|consolidat|adopt|updated?\b|supersed|replace|withdrawn|effective|step\s?[45]|edition|final)|"
+                            r"sửa đổi|bổ sung|thay thế|hiệu lực|ban hành|hợp nhất|\b(19|20)\d\d\b")
+_TRANG_CHAN = re.compile(r"(?i)captcha|verify (that )?you are (a )?human|just a moment|access denied|request rejected|enable javascript|đang tải (dữ liệu|nội dung)")
+_PUBMED_SUA = {"UpdateIn", "ErratumIn", "RetractionIn", "PartialRetractionIn", "ExpressionOfConcernIn", "RepublishedIn",
+               "CorrectedandRepublishedIn", "RetractedandRepublishedIn"}
+_DOC_PDF = """import io, sys, pypdf
+r = pypdf.PdfReader(io.BytesIO(sys.stdin.buffer.read()))
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+print(f"PDF {len(r.pages)} trang")
+for t in r.pages[:4]: print(t.extract_text() or "")"""
+
+
+def tai(url: str) -> tuple[bytes, str, str]:
+    """(nội dung, kiểu, ngày sửa máy chủ khai). Trang trả lỗi, chặn máy hay không mở được ⇒ KhongDo. Giữ trong bộ nhớ, không lưu tệp."""
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, headers=_TU_XUNG), timeout=45) as r:  # noqa: S310
+            return r.read(_TOI_DA_BYTE), r.headers.get_content_type(), r.headers.get("Last-Modified") or ""
+    except urllib.error.HTTPError as e:
+        raise KhongDo(f"trang trả mã {e.code}") from e
+    except (OSError, ValueError) as e:
+        raise KhongDo(f"không mở được trang ({getattr(e, 'reason', None) or type(e).__name__})") from e
+
+
+def chu_cua_trang(than: bytes, kieu: str) -> list[str]:
+    """Các dòng chữ của một trang HTML hay của bốn trang đầu một PDF. Trang gần như không có chữ (dựng bằng JavaScript, ảnh quét) ⇒ KhongDo."""
+    if than[:5] == b"%PDF-" or kieu == "application/pdf":
+        r = subprocess.run([_venv(), "-I", "-c", _DOC_PDF], input=than, capture_output=True, timeout=120)
+        if r.returncode:
+            raise KhongDo("không đọc được PDF: " + (r.stderr.decode("utf-8", "replace").strip().splitlines() or ["không rõ"])[-1][:120])
+        van = r.stdout.decode("utf-8", "replace")
+    elif kieu.endswith("json"):
+        van = json.dumps(json.loads(than), ensure_ascii=False, indent=0)
+    else:
+        van = re.sub(r"(?is)<(script|style|noscript|svg)\b.*?</\1\s*>|<!--.*?-->", " ", than.decode("utf-8", "replace"))
+        van = html.unescape(re.sub(r"(?i)</?(a|b|i|em|strong|span|sup|sub|small)\b[^>]*>", "", van))
+        van = re.sub(r"<[^>]+>", "\n", van)
+    dong = list(dict.fromkeys(x for x in (" ".join(d.split()) for d in van.splitlines()) if x))
+    if sum(map(len, dong)) < 300 or (len(dong) < 40 and any(_TRANG_CHAN.search(d) for d in dong)):
+        raise KhongDo("trang gần như không có chữ hoặc đòi chứng minh là người: mở bằng trình duyệt của ứng dụng")
+    return dong
+
+
+def doc_doi(doi: str, tai_ve=tai) -> list[str]:
+    """Bài gốc của chuẩn: Crossref (nhà xuất bản khai) và PubMed. Dòng «sửa, thay, rút» chỉ in khi bản ghi thật có."""
+    cr = json.loads(tai_ve("https://api.crossref.org/works/" + urllib.parse.quote(doi, safe="/"))[0])["message"]
+    ngay = "-".join(str(x) for x in (cr.get("published") or cr.get("issued") or {}).get("date-parts", [[]])[0])
+    ten = html.unescape(re.sub(r"<[^>]+>", "", f"{(cr.get('title') or ['không có tiêu đề'])[0]} · {(cr.get('container-title') or [''])[0]}"))
+    ra = [f"Crossref: {' '.join(ten.split())} · {ngay}"]
+    sua = [f"{x.get('type')} → {x.get('DOI')}" for x in cr.get("updated-by") or []]
+    ra.append("Crossref ghi bản này đã được: " + "; ".join(sua) if sua else "Crossref: không ghi bản sửa, thay hay rút nào")
+    api = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/"
+    ids = json.loads(tai_ve(f"{api}esearch.fcgi?db=pubmed&retmode=json&term={urllib.parse.quote(doi + '[doi]')}")[0])["esearchresult"]["idlist"]
+    if len(ids) != 1:
+        return ra + [f"PubMed: {len(ids)} bản ghi mang DOI này, không kết luận được từ PubMed"]
+    bai = ET.fromstring(tai_ve(f"{api}efetch.fcgi?db=pubmed&retmode=xml&id={ids[0]}")[0])
+    sua = [f"{c.get('RefType')}: {c.findtext('RefSource')} (PMID {c.findtext('PMID') or 'không ghi'})" for c in bai.iter("CommentsCorrections")
+           if c.get("RefType") in _PUBMED_SUA]
+    return ra + [f"PubMed PMID {ids[0]}: " + ("; ".join(sua) if sua else "không ghi bản sửa, thay hay rút nào")]
+
+
+def ban_moi_tren_pubmed(c: dict, dcm, goi) -> str:
+    """Bài xuất bản sau bản đang giữ mà tiêu đề ghi tên chuẩn kèm số bản hay năm mới hơn, hoặc ghi «updated», «revised»: ứng viên để đọc."""
+    ten = re.search(r"[A-Z][A-Za-z]*[A-Z][A-Za-z]*(?:[-+][A-Za-z]+)*", re.sub(r"\([^)]*\)", " ", c["ten"]))
+    nam = [int(n) for n in re.findall(r"\b(?:19|20)\d\d\b", c["phien_ban"] + " " + c["ma"])]
+    if not (ten and nam):
+        return "tên chuẩn không có chữ viết tắt kèm năm để tìm bản mới trên PubMed: xem trang của nhóm soạn"
+    try:
+        ids = goi("esearch.fcgi", {"term": f'"{ten[0]}"[ti] AND {max(nam) + 1}:3000[dp]', "retmax": 200, "sort": "pub_date"})["esearchresult"]["idlist"]
+        kq = goi("esummary.fcgi", {"id": ",".join(ids)})["result"] if ids else {}
+    except (OSError, ValueError, KeyError) as e:
+        raise KhongDo(f"PubMed không trả lời khi tìm bản mới ({type(e).__name__})") from e
+    so_ban = re.compile(re.escape(ten[0]) + r"[ -]*(?:statement )?\(?(?:v(?:ersion)?[ .]?\d|\d\.\d|(20\d\d))", re.I)
+
+    def la_ban_moi(t: str) -> bool:
+        so = so_ban.search(t)
+        return bool(so and int(so[1] or 9999) > max(nam)) or bool(dcm.NGU_CANH.search(t) and re.search(r"(?i)\bupdated?\b|\brevis(ed|ion)\b", t))
+    tua = {i: str((kq.get(i) or {}).get("title") or "") for i in ids}
+    moi = [f"PMID {i} «{t[:150]}»" for i, t in tua.items() if la_ban_moi(t)]
+    return f"tìm «{ten[0]}» trong tiêu đề từ {max(nam) + 1}: " + ("; ".join(moi[:5]) if moi else (
+        f"{len(ids)} bài, không bài nào tự nhận là bản mới. Nhóm soạn có thể chỉ đăng bản mới trên trang của họ: tìm trang đó rồi đọc bằng --url"))
+
+
+def noi_xem_chuan(c: dict) -> str:
+    """Trang cho biết bản hiện hành. Nguồn trích của nhiều chuẩn là tệp của đúng một phiên bản: đọc lại bao nhiêu lần cũng không thấy bản mới."""
+    return c.get("trang_theo_doi") or c["nguon"]
+
+
+def doc_chuan(c: dict, url: str | None = None, tai_ve=tai) -> list[str]:
+    """Các dòng để người đọc so với «đang ghi». Không kết luận còn hiệu lực hay không."""
+    nguon = url or noi_xem_chuan(c)
+    doi = re.search(r"(?:doi\.org/|^)(10\.\d{4,9}/\S+)", nguon)
+    if doi:
+        dcm = _nap("do_chuan_moi")
+        return doc_doi(doi[1], tai_ve) + [ban_moi_tren_pubmed(c, dcm, dcm._goi)]
+    than, kieu, sua = tai_ve(nguon)
+    dong = chu_cua_trang(than, kieu)
+    ra = [f"máy chủ khai sửa lần cuối: {sua}"] if sua else []
+    if than[:5] == b"%PDF-":
+        ra.append("⚠ đây là tệp của MỘT phiên bản, không cho biết đã có bản mới hơn: đọc thêm trang của nơi ban hành bằng --url")
+    cau = [c for d in dong[12:] for c in (re.split(r"(?<=[.;])\s+", d) if len(d) > 220 else [d])]   # đoạn dài: chỉ lấy câu nói phiên bản
+    return ra + [d[:220] for d in dong[:12]] + ["…"] + [c[:320] for c in cau if _NOI_PHIEN_BAN.search(c)][:60]
 
 
 def ghi_chuan(goc: Path, so: dict, ma: str, ket: str, can_cu: str, nguon: str, hom_nay: dt.date) -> str:
@@ -600,6 +715,9 @@ def main(argv: list[str] | None = None) -> int:
     p = con.add_parser("xet-gop", help="PR này tác vụ có được tự gộp không")
     p.add_argument("--kho", choices=("goc", "yk"), required=True)
     p.add_argument("--so", type=int, required=True)
+    p = con.add_parser("doc-chuan", help="đọc nguồn của một chuẩn, in các dòng nói phiên bản và ngày")
+    p.add_argument("--ma", required=True)
+    p.add_argument("--url", help="đọc trang khác trang đang ghi trong sổ (nguồn đã dời chỗ)")
     p = con.add_parser("ghi-chuan", help="ghi kết quả rà một chuẩn vào lô chờ")
     p.add_argument("--ma", required=True)
     p.add_argument("--ket", choices=KET_CHUAN, required=True)
@@ -613,6 +731,13 @@ def main(argv: list[str] | None = None) -> int:
             return lenh_do(a)
         if a.lenh == "xet-gop":
             return lenh_xet_gop(a)
+        if a.lenh == "doc-chuan":
+            c = next((x for x in _doc_json(hai_kho(a.goc)[1].cay / SO_CHUAN, {"chuan": []})["chuan"] if x["ma"] == a.ma), None)
+            if c is None:
+                raise ValueError(f"sổ quy chuẩn không có mã «{a.ma}»")
+            print(f"{c['ten']}\nđang ghi: {c['phien_ban']} · rà lần cuối {c.get('ngay_ra_soat') or 'chưa'}\nđọc: {a.url or noi_xem_chuan(c)}\n")
+            print("\n".join("  " + d for d in doc_chuan(c, a.url)))
+            return 0
         if a.lenh == "ghi-chuan":
             print(ghi_chuan(a.goc, _doc_json(hai_kho(a.goc)[1].cay / SO_CHUAN, {"chuan": []}), a.ma, a.ket, a.can_cu, a.nguon, dt.date.today()))
             return 0

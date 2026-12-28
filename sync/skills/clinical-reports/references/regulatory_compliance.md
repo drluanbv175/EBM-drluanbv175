@@ -287,7 +287,7 @@ International ethical and scientific quality standard for designing, conducting,
 
 ### Principles of ICH-GCP (E6(R3): 11 principles)
 
-Summary; read the guideline for the full text: https://database.ich.org/sites/default/files/ICH_E6%28R3%29_Step4_FinalGuideline_2025_0106.pdf
+Summary; read the guideline for the full text: https://ich.org/guidelines/e6/
 
 | No. | Principle | In practice |
 |---|---|---|

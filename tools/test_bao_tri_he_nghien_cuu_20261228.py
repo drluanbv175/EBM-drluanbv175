@@ -241,6 +241,97 @@ def test_ghi_ket_qua_ra_phai_co_bang_chung_da_doc():
         assert json.loads((Path(d) / B.TEP_LO_CHUAN).read_text(encoding="utf-8"))["C1"]["ngay"] == "2027-01-05"
 
 
+DAI = "<p>" + "Đoạn văn của trang, đủ dài để không bị coi là trang rỗng. " * 8 + "</p>"
+C_ICH = {"ma": "ICH-X", "ten": "ICH X", "phien_ban": "Bản 2025", "nguon": "https://ich.org/x.pdf"}
+
+
+def test_doc_chuan_in_dung_dong_phien_ban_cua_trang_web():
+    trang = f"<title>E6 GCP</title><script>var y='2099'</script><h1>E6</h1>{'<li>mục</li>' * 3}" + "".join(f"<li>Mục {i}</li>" for i in range(12)) + \
+        f"{DAI}<p>Adopted on <b>16 June 2026</b></p><p>Điều này không nói gì</p><p>{'Câu dẫn rất dài. ' * 20}Bản rời chỉ để tới hết 2026.</p>"
+    goi = []
+
+    def tai_gia(u):
+        goi.append(u)
+        return trang.encode(), "text/html", "Mon, 28 Dec 2026"
+
+    ra = B.doc_chuan({**C_ICH, "trang_theo_doi": "https://ich.org/e6/"}, None, tai_gia)
+    assert goi == ["https://ich.org/e6/"], "có trang theo dõi thì không đọc tệp cố định"
+    assert "Bản rời chỉ để tới hết 2026." in ra, "đoạn dài phải lấy đúng câu, không cắt cụt trước câu cần đọc"
+    assert "Adopted on 16 June 2026" in ra and "máy chủ khai sửa lần cuối: Mon, 28 Dec 2026" in ra
+    assert not [d for d in ra if "2099" in d or "không nói gì" in d], ra
+    B.doc_chuan(C_ICH, "https://khac.org/", tai_gia)
+    assert goi[-1] == "https://khac.org/"
+
+
+def test_doc_chuan_trang_rong_hay_chan_may_la_khong_doc_duoc():
+    assert "trình duyệt" in _loi(B.chu_cua_trang, b"<html><div id=app></div></html>", "text/html")
+    chan = f"<p>Just a moment...</p>{DAI}".encode()
+    assert "trình duyệt" in _loi(B.chu_cua_trang, chan, "text/html")
+    assert "trình duyệt" in _loi(B.chu_cua_trang, f"<p>Đang tải dữ liệu...</p>{DAI}".encode(), "text/html")
+    assert B.chu_cua_trang(DAI.encode(), "text/html")
+
+
+def test_doc_chuan_trang_tra_loi_hay_mat_mang_khong_thanh_da_doc():
+    that = B.urllib.request.urlopen
+    try:
+        for loi, chu in ((B.urllib.error.HTTPError("https://x.org/", 403, "Forbidden", None, None), "403"), (B.urllib.error.URLError("hết giờ"), "hết giờ")):
+            def hong(yc, timeout, loi=loi):
+                assert "ebm-standards-check" in yc.get_header("User-agent") and "Mozilla" not in yc.get_header("User-agent")
+                raise loi
+            B.urllib.request.urlopen = hong
+            assert chu in _loi(B.tai, "https://x.org/")
+    finally:
+        B.urllib.request.urlopen = that
+
+
+def test_doc_chuan_noi_ro_pdf_chi_la_mot_phien_ban():
+    that = B.chu_cua_trang
+    try:
+        B.chu_cua_trang = lambda *_a: ["PDF 3 trang", "Step 4"]
+        ra = B.doc_chuan(C_ICH, None, lambda _u: (b"%PDF-1.7", "application/pdf", ""))
+    finally:
+        B.chu_cua_trang = that
+    assert "không cho biết đã có bản mới" in ra[0] and "Step 4" in ra
+
+
+def test_doc_chuan_theo_doi_lay_ban_sua_tu_crossref_va_pubmed():
+    cr = {"message": {"title": ["<i>CONSORT</i>\n 2025"], "container-title": ["BMJ &amp; Co"], "published": {"date-parts": [[2025, 4, 14]]},
+                      "updated-by": [{"type": "correction", "DOI": "10.1/x"}]}}
+    xml = ('<PubmedArticleSet><PubmedArticle><CommentsCorrectionsList><CommentsCorrections RefType="ErratumIn"><RefSource>BMJ. 2025</RefSource>'
+           '<PMID>7</PMID></CommentsCorrections><CommentsCorrections RefType="CommentIn"><RefSource>thư</RefSource></CommentsCorrections>'
+           "</CommentsCorrectionsList></PubmedArticle></PubmedArticleSet>")
+
+    def tai_gia(ids):
+        def f(u):
+            return (json.dumps(cr) if "crossref" in u else json.dumps({"esearchresult": {"idlist": ids}}) if "esearch" in u else xml).encode(), "", ""
+        return f
+
+    ra = " | ".join(B.doc_doi("10.1136/bmj-2024-081123", tai_gia(["40228833"])))
+    assert "CONSORT 2025 · BMJ & Co · 2025-4-14" in ra and "correction → 10.1/x" in ra and "ErratumIn: BMJ. 2025 (PMID 7)" in ra and "thư" not in ra
+    assert "không kết luận được từ PubMed" in B.doc_doi("10.1/y", tai_gia([]))[-1], "không thấy bản ghi không phải là «không có bản sửa»"
+
+
+def test_tim_ban_moi_chi_neu_bai_tu_nhan_la_ban_moi():
+    dcm = B._nap("do_chuan_moi")
+    c = {"ma": "ROBINS-I-2016", "ten": "ROBINS-I — công cụ nguy cơ sai lệch", "phien_ban": "ROBINS-I (2016)"}
+    cau = []
+
+    def goi(duong, ts):
+        cau.append(ts.get("term"))
+        tua = {"1": "ROBINS-I V2: a tool for risk of bias", "2": "Use of ROBINS-I in a review of statins", "3": "Quality appraised with PRISMA 2020 and ROBINS-I",
+               "4": "Applying the ROBINS-I 2016 tool", "5": "ROBINS-I 2027 tool", "6": "Revised guidance for ROBINS-I: a new tool"}
+        return {"esearchresult": {"idlist": list(tua)}} if "esearch" in duong else {"result": {i: {"title": x} for i, x in tua.items()}}
+
+    ra = B.ban_moi_tren_pubmed(c, dcm, goi)
+    assert cau[0] == '"ROBINS-I"[ti] AND 2017:3000[dp]' and re.findall(r"PMID (\d)", ra) == ["1", "5", "6"], ra
+    assert "--url" in B.ban_moi_tren_pubmed({**c, "phien_ban": "(2030)"}, dcm, lambda d, ts: {"esearchresult": {"idlist": []}})
+    assert "trang của nhóm soạn" in B.ban_moi_tren_pubmed({**c, "ten": "Nguyên tắc chung"}, dcm, goi)
+
+    def hong(*_a):
+        raise OSError("mất mạng")
+    assert "PubMed" in _loi(B.ban_moi_tren_pubmed, c, dcm, hong)
+
+
 def test_chep_lo_vao_so_chi_doi_ngay_va_can_cu_trong_cay_rieng():
     with tempfile.TemporaryDirectory() as d:
         cay, so = Path(d), _so("2026-12-10", "2026-12-10", "2026-12-10")
@@ -435,22 +526,23 @@ def test_skill_noi_cach_lam_cho_moi_ma_viec_cong_cu_sinh_ra():
 def test_lenh_trong_skill_dung_cu_phap_cong_cu():
     """Mỗi lệnh của công cụ này trong SKILL phải phân tích được: sai một cờ thì lượt lịch hỏng giữa chừng."""
     lenh = [c for c in Q.lenh_trong_skill(SKILL.read_text(encoding="utf-8")) if "bao_tri_he_nghien_cuu.py" in c]
-    assert len(lenh) == 4, lenh
+    assert len(lenh) == 5, lenh
     goi = {}
-    that = {t: getattr(B, t) for t in ("lenh_do", "lenh_xet_gop", "ghi_chuan", "ap_chuan", "hai_kho", "_doc_json")}
+    that = {t: getattr(B, t) for t in ("lenh_do", "lenh_xet_gop", "ghi_chuan", "ap_chuan", "doc_chuan", "hai_kho", "_doc_json")}
     try:
         B.lenh_do = lambda a: goi.setdefault("do", 0)
         B.lenh_xet_gop = lambda a: goi.setdefault("xet-gop", 0)
         B.ghi_chuan = lambda *a: goi.setdefault("ghi-chuan", "ghi")
         B.ap_chuan = lambda *a: goi.setdefault("ap-chuan", ["C1"])
-        B.hai_kho, B._doc_json = (lambda _g: (YK, YK)), (lambda *_a: {})
+        B.doc_chuan = lambda *a: goi.setdefault("doc-chuan", ["dòng"])
+        B.hai_kho, B._doc_json = (lambda _g: (YK, YK)), (lambda *_a: {"chuan": [{**C_ICH, "ma": "X"}]})
         for c in lenh:
             c = c.replace("<goc|yk>", "yk").replace("<PR>", "9").replace("<con-hieu-luc|co-ban-moi|khong-doc-duoc>", "con-hieu-luc")
             assert B.main(shlex.split(re.sub(r"<[^<>]*>", "X", c))[2:]) == 0, c
     finally:
         for t, h in that.items():
             setattr(B, t, h)
-    assert set(goi) == {"do", "xet-gop", "ghi-chuan", "ap-chuan"}
+    assert set(goi) == {"do", "xet-gop", "doc-chuan", "ghi-chuan", "ap-chuan"}
 
 
 def test_lenh_sua_khong_bao_gio_vao_danh_sach_cho_phep_san():
