@@ -57,6 +57,7 @@ DT = _nap("ghi_duyet_the_tuan")     # đếm thẻ tuần chưa có quyết đ�
 TN = _nap("dieu_phoi_tong_chung_cu")  # chia việc: bác sĩ xác thực, thao tác tay, tự xử lý
 TD = _nap("tham_dinh_bay_buoc")       # sổ kết luận đã qua thẩm định bảy bước
 MC = _nap("mach_chung_cu")            # mạch suy luận của một khuyến cáo
+ND = _nap("noi_dung_phong_chung_cu")  # hồ sơ thật đang nằm ở từng phòng, gọi bằng tên
 
 GOC_REPO = _O_DAY.parent
 MAU = _O_DAY / "ban_do_3d_chung_cu.mau.html"
@@ -346,9 +347,21 @@ def chu_de(goc: Path) -> List[Dict[str, Any]]:
     ra = []
     for v in s.get("van_de", []) if isinstance(s, dict) else []:
         if isinstance(v, dict) and v.get("khoa") and isinstance(v.get("truc"), dict):
-            ra.append({"id": v["khoa"], "hoi": str(v.get("hoi") or v["khoa"]), "ngay": str(v.get("ngay") or ""), "tep": str(v.get("tep") or ""), "so_ban": v.get("so_ban"),
+            ra.append({"id": v["khoa"], "hoi": ND.ten_van_de(v) or v["khoa"], "ngay": str(v.get("ngay") or ""), "tep": str(v.get("tep") or ""), "so_ban": v.get("so_ban"),
                        "mat": {m: [(v["truc"].get(m) or {}).get("tt", "khong_do"), (v["truc"].get(m) or {}).get("ly_do", "")] for m in MAT}})
     return ra
+
+
+def noi_dung(goc: Path) -> Dict[str, Any]:
+    """Hồ sơ của tám phòng. Thẻ tuần nào chưa quyết thì hỏi chính công cụ ghi quyết định."""
+    goi = DT.goi_moi_nhat(goc / "queue")
+
+    def chua() -> Optional[List[str]]:
+        try:
+            return DT.chua_quyet(goi, goc / "state" / "duyet-the-tuan.jsonl")[1] if goi else None
+        except OSError:
+            return None
+    return ND.dung(goc, goi, chua)
 
 
 def _dong_van_de(goc: Path) -> List[Dict[str, Any]]:
@@ -413,6 +426,7 @@ def dung_du_lieu(goc: Path, ct: Optional[Dict[str, Any]] = None, may: Optional[D
             "hom_luc": luc.isoformat(timespec="minutes") if luc else None, "ngoai": len(viec["ngoai"]),
             "khau": {k["id"]: {"tt": trang_thai_khau([do[i] for i in k["so_do"]], viec[k["id"]], con_han), "viec": viec[k["id"]],
                                "do": [{"ten": TEN_SO_DO_PHONG[i], **(do[i] or {"trong": True})} for i in k["so_do"]]} for k in KHAU},
+            "noi_dung": noi_dung(goc),
             "mach": MC.dang_nghi(goc, _dong_van_de(goc)),
             "ket_luan": [{k: d.get(k) for k in ("ma", "luc", "cau_hoi", "ket_luan", "do_chac", "tu_quyet")} for d in TD.doc_so(goc)[-8:]][::-1],
             "ky_toi": {t["id"]: ky_toi(t["cron"], bg) for t in ct["lich"]}, "chu_de": chu_de(goc)}
@@ -519,7 +533,7 @@ def tao_may_chu(goc: Path, cong_mang: int = 0) -> ThreadingHTTPServer:
                 return self._tra(200, v) if v else self._tra(404, {"loi": "Không có việc này."})
             if self.path == "/trang-thai":
                 d = du_lieu()
-                return self._tra(200, {**{k: d[k] for k in ("dung_luc", "hom_luc", "ngoai", "khau", "ket_luan", "ky_toi", "chu_de")}, "dang_giao": giao.dang_chay()})
+                return self._tra(200, {**{k: d[k] for k in ("dung_luc", "hom_luc", "ngoai", "khau", "noi_dung", "ket_luan", "ky_toi", "chu_de")}, "dang_giao": giao.dang_chay()})
             return self._tra(404, {"loi": "Không có trang này."})
 
         def do_POST(self) -> None:
