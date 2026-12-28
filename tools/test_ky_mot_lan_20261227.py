@@ -875,8 +875,167 @@ def test_agent_khong_ky_duoc(monkeypatch, capsys):
 
 
 def test_ban_do_3d_cam_agent_goi_nut_ky():
+    import fnmatch
+
     import ban_do_3d_giao_viec as GV
     assert "Bash(*ky_mot_lan*--ky*)" in GV.CAM
+    assert fnmatch.fnmatch("python3 tools/ky_mot_lan.py --study x --ky-tren-ban-do g.json", "*ky_mot_lan*--ky*"), "đường gọi từ bản đồ cũng nằm trong lệnh cấm agent"
+
+
+# ── Xác thực ngay trên bản đồ 3D (28/12/2026) ──
+def _tren_ban_do(d, tra_loi, da_doc=None, truoc=lambda: None):
+    """Chạy một lần xác thực từ bản đồ với hộp giả. Trả (mã, các câu đã hỏi, các bước đã báo)."""
+    hoi, buoc, ds = [], [], list(tra_loi)
+    da_doc = da_doc or {**json.loads(json.dumps(K.goi_cho_doc(K.gom(d)))), "ten": "Đề tài mẫu"}
+    truoc()
+
+    def hop(cau, che):
+        hoi.append((cau, che))
+        return ds.pop(0) if ds else None
+    ma = K.ky_tren_ban_do(d, da_doc, hop, lambda b, **k: buoc.append({"b": b, **k}))
+    return ma, hoi, buoc
+
+
+def test_xac_thuc_tren_ban_do_mot_hop_roi_ghi_du_dung_thu_tu(tmp_path):
+    d = Gia(tmp_path)
+    ma, hoi, buoc = _tren_ban_do(d, [K.DONG_Y])
+    assert ma == 0 and d.nhat_ky == ["ct", "bang", "G1", "khoa"], "cùng thứ tự với nút ở cửa sổ"
+    assert len(hoi) == 1 and hoi[0][1] is False and "4 mục của đề tài «Đề tài mẫu»" in hoi[0][0] and "\n4. " in hoi[0][0] and K.DONG_Y in hoi[0][0]
+    assert [(b["b"], b.get("i")) for b in buoc] == [("san_sang", None), ("hoi", None), ("kiem", None), ("ghi", 1), ("ghi", 2), ("ghi", 3), ("ghi", 4), ("xong", None)]
+    assert [b["ten"] for b in buoc if b["b"] == "ghi"] == [v["ten"] for v in K.goi_cho_doc(K.gom(Gia(tmp_path)))["viec"]]
+
+
+@pytest.mark.parametrize("chu,dat", [("DONG-Y", True), (" dong-y ", True), ("Đồng ý", True), ("ĐỒNG-Ý", True), ("dong y", True), ("", False), ("co", False), ("ok", False),
+                                     ("DONG", False), ("không đồng ý", False), ("DONG-Y?", False), ("dong-y dong-y", False), ("D", False)])
+def test_chu_nao_la_loi_dong_y(chu, dat):
+    assert K.la_dong_y(chu) is dat
+
+
+@pytest.mark.parametrize("tra_loi,so_hop", [([None], 1), (["co", None], 2), (["", "co", "khong"], 3)])
+def test_dong_hop_hay_go_sai_thi_khong_ghi_gi(tmp_path, tra_loi, so_hop):
+    d = Gia(tmp_path)
+    ma, hoi, buoc = _tren_ban_do(d, tra_loi)
+    assert ma == 1 and d.nhat_ky == [] and len(hoi) == so_hop and [b["b"] for b in buoc] == ["san_sang", "hoi", "thoi"] and "chưa ghi gì" in buoc[-1]["chu"]
+
+
+def test_go_nham_mot_lan_thi_duoc_go_lai(tmp_path):
+    d = Gia(tmp_path)
+    ma, hoi, _ = _tren_ban_do(d, ["DONH-Y", K.DONG_Y])
+    assert ma == 0 and len(hoi) == 2 and hoi[1][0].startswith("Chữ vừa gõ chưa phải DONG-Y") and d.nhat_ky[-1] == "khoa"
+
+
+def test_ho_so_khac_ban_da_doc_thi_khong_ghi_du_da_go_dong_y(tmp_path):
+    """Máy đo lại SAU lời đồng ý: agent sửa hồ sơ trong lúc bác sĩ đang đọc thì lời ấy không dành cho bản mới."""
+    d = Gia(tmp_path)
+    ma, _, buoc = _tren_ban_do(d, [K.DONG_Y], truoc=lambda: setattr(d, "dau", "cc"))
+    assert ma == 1 and d.nhat_ky == [] and [b["b"] for b in buoc] == ["san_sang", "hoi", "kiem", "da_doi"]
+
+
+@pytest.mark.parametrize("sua", [lambda g: g["viec"][0]["noi_dung"].append("thêm"), lambda g: g["viec"].pop(), lambda g: g["viec"][0].update(ma="khac"),
+                                 lambda g: g["viec"][2]["doc"].append("la.md"), lambda g: g["viec"].reverse()])
+def test_ban_hien_tren_trang_sai_mot_chu_la_khong_ghi(tmp_path, sua):
+    d = Gia(tmp_path)
+    g = json.loads(json.dumps(K.goi_cho_doc(K.gom(d))))
+    assert K.dau_da_doc(g["viec"]) == K.gom(d).dau() == g["dau"]
+    sua(g)
+    ma, _, buoc = _tren_ban_do(d, [K.DONG_Y], g)
+    assert ma == 1 and d.nhat_ky == [] and buoc[-1]["b"] == "da_doi"
+
+
+@pytest.mark.parametrize("luc,so_hop", [(1, 0), (2, 1)])
+def test_may_chua_ghi_khoa_duoc_thi_khong_hoi_uong_cong_va_khong_ghi(tmp_path, capsys, luc, so_hop):
+    """Đo trước khi hỏi, đo lại sau lời đồng ý. Lý do kỹ thuật nằm ở lời của công cụ, không đổ vào câu nói với bác sĩ."""
+    d, lan = Gia(tmp_path), []
+    d.chan_khoa = lambda: lan.append(1) or ("🔴 cây làm việc lạc hậu" if len(lan) == luc else "")
+    ma, hoi, buoc = _tren_ban_do(d, [K.DONG_Y])
+    assert ma == 1 and d.nhat_ky == [] and len(hoi) == so_hop and buoc[-1]["b"] == "chua_khoa_duoc"
+    assert "lạc hậu" not in buoc[-1]["chu"] and "cây làm việc lạc hậu" in capsys.readouterr().out
+
+
+def test_cong_cu_goc_tu_choi_thi_dung_dung_muc_va_noi_ten_muc(tmp_path):
+    d = Gia(tmp_path)
+    ma, _, buoc = _tren_ban_do(d, [K.DONG_Y], truoc=lambda: setattr(d, "tu_choi", "G1"))
+    assert ma == 1 and d.nhat_ky == ["ct", "bang", "G1"] and buoc[-1]["b"] == "tu_choi" and buoc[-1]["i"] == 3 and buoc[-1]["ten"].startswith("Xác nhận G1")
+
+
+def test_viec_moi_lo_ra_thi_khong_hoi_noi_tiep(tmp_path):
+    """Gói kế tiếp phải hiện trên bản đồ để đọc trước đã; hỏi nối tiếp là bắt đồng ý điều chưa đọc."""
+    d = Gia(tmp_path)
+    d.lo_them = "G3"
+    ma, hoi, buoc = _tren_ban_do(d, [K.DONG_Y, K.DONG_Y])
+    assert ma == 0 and len(hoi) == 1 and "G3" in d.con and buoc[-1]["b"] == "xong"
+
+
+def test_khong_co_goi_thi_khong_hoi_va_chua_co_ma_thi_hoi_ma_truoc(tmp_path):
+    d = Gia(tmp_path)
+    assert _tren_ban_do(d, [K.DONG_Y], {"viec": []})[1:] == ([], [{"b": "khong_co", "chu": "Không có gói nào để xác thực."}])
+    d.ref = None
+    ma, hoi, _ = _tren_ban_do(d, ["Nguyễn Văn A", K.DONG_Y])
+    assert ma == 1 and len(hoi) == 1 and "Không ghi họ tên" in hoi[0][0] and d.nhat_ky == []
+    d.ref = None
+    assert _tren_ban_do(d, ["PI-01", K.DONG_Y])[0] == 0 and d.ref == "PI-01"
+
+
+@pytest.mark.parametrize("tu_choi,ket,ma", [(None, "xong", 0), ("trinh_ky_cong.py", "tu_choi", 1), ("khoa", "tu_choi", 1)])
+def test_nhap_quyet_dinh_hoi_dong_tu_ban_do(tmp_path, tu_choi, ket, ma):
+    d = Gia(tmp_path, con=(), cong=("G2", "G2.ky", []))
+    d.tu_choi = tu_choi
+    ra, hoi, buoc = _tren_ban_do(d, [], {"viec": [], "nhap_g2": True})
+    assert (ra, buoc[-1]["b"], hoi) == (ma, ket, []), "từng ô của quyết định do công cụ gốc tự hỏi, không hỏi DONG-Y chung"
+    assert d.nhat_ky == (["trinh_ky_cong.py"] if tu_choi == "trinh_ky_cong.py" else ["trinh_ky_cong.py", "khoa"])
+
+
+def _dong_su_kien(chu):
+    return [json.loads(x[len(K.DAU_BAO):]) for x in chu.splitlines() if x.startswith(K.DAU_BAO)]
+
+
+def test_noi_voi_hop_that_bao_tung_buoc_va_may_khong_co_hop_thi_ma_rieng(tmp_path, monkeypatch, capsys):
+    d = Gia(tmp_path)
+    monkeypatch.setattr(K, "BoDo", lambda *_: d)
+    monkeypatch.setattr(K, "de_tai_that", lambda _y: ["de-tai"])
+    tep = tmp_path / "goi.json"
+    tep.write_text(json.dumps({**K.goi_cho_doc(K.gom(d)), "ten": "Đề tài mẫu"}, ensure_ascii=False), encoding="utf-8")
+    lenh = ["--study", "de-tai", "--yk", str(tmp_path), "--ky-tren-ban-do", str(tep)]
+    monkeypatch.delenv("CLAUDECODE", raising=False)
+
+    def khong_hop(*_a, **_k):
+        raise K.HH.KhongCoHop("màn hình đang khoá")
+    monkeypatch.setattr(K.HH, "go", khong_hop)
+    assert K.main(lenh) == K.MA_KHONG_HOP and d.nhat_ky == []
+    assert [x["b"] for x in _dong_su_kien(capsys.readouterr().out)] == ["san_sang", "hoi", "hop", "khong_hop"]
+    nut = []
+    monkeypatch.setattr(K.HH, "go", lambda cau, dong_y, **k: nut.append((dong_y, k["che"])) or K.DONG_Y)
+    monkeypatch.setattr(K.HH, "chay_hoi_qua_hop", lambda lenh, cwd, hoi, in_ra: in_ra("đã khoá\n") or d.nhat_ky.append(Path(lenh[2]).name) or 0)
+    assert K.main(lenh) == 0 and nut == [("Xác thực", False)] and d.nhat_ky[-1] == "so_khoa.py", "công cụ gốc chạy qua hộp, không đòi cửa sổ lệnh"
+    ra = capsys.readouterr().out
+    assert [x["b"] for x in _dong_su_kien(ra)] == ["san_sang", "hoi", "hop", "hop_xong", "kiem", "ghi", "ghi", "ghi", "ghi", "xong"]
+    assert not [x for x in ra.splitlines() if K.DAU_BAO in x and not x.startswith(K.DAU_BAO)], "dòng máy đọc luôn đứng riêng, không dính vào chữ của công cụ"
+
+
+def test_khong_do_lai_duoc_thi_noi_khong_do_duoc(tmp_path, monkeypatch, capsys):
+    d = Gia(tmp_path)
+    tep = tmp_path / "goi.json"
+    tep.write_text(json.dumps(K.goi_cho_doc(K.gom(d))), encoding="utf-8")
+    monkeypatch.setattr(K, "BoDo", lambda *_: d)
+    monkeypatch.setattr(K, "de_tai_that", lambda _y: ["de-tai"])
+    monkeypatch.delenv("CLAUDECODE", raising=False)
+    monkeypatch.setattr(K.HH, "go", lambda *_a, **_k: K.DONG_Y)
+
+    def hong(_d):
+        raise K.KhongDoDuoc("tệp đang bận")
+    monkeypatch.setattr(K, "gom", hong)
+    assert K.main(["--study", "de-tai", "--yk", str(tmp_path), "--ky-tren-ban-do", str(tep)]) == 2 and d.nhat_ky == []
+    assert _dong_su_kien(capsys.readouterr().out)[-1]["b"] == "khong_do"
+
+
+@pytest.mark.parametrize("them,moi_truong", [([], "1"), (["--ky"], None)])
+def test_phien_claude_hay_lenh_lan_lon_thi_tu_choi_truoc_khi_hien_hop(tmp_path, monkeypatch, them, moi_truong):
+    monkeypatch.setenv("CLAUDECODE", "1") if moi_truong else monkeypatch.delenv("CLAUDECODE", raising=False)
+    monkeypatch.setattr(K.HH, "go", lambda *_a, **_k: pytest.fail("đã hiện hộp"))
+    monkeypatch.setattr(K, "de_tai_that", lambda _y: pytest.fail("đã đọc hồ sơ"))
+    assert K.main(["--study", "de-tai", "--ky-tren-ban-do", str(tmp_path / "g.json"), *them]) == 3
+    monkeypatch.delenv("CLAUDECODE", raising=False)
+    assert K.main(["--ky-tren-ban-do", str(tmp_path / "g.json")]) == 3, "thiếu đề tài"
 
 
 def test_ma_nguoi_ky_lay_tu_ho_so(tmp_path):

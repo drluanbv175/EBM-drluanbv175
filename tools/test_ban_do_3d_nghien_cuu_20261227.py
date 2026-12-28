@@ -216,7 +216,7 @@ def test_phieu_cong_chua_duoc_lam_thi_khong_giao_sua(tt, cau):
 def test_phieu_dieu_phoi_tong_chiu_trach_nhiem():
     ct = {"dieu_phoi_tong": "tong", "cong": [CONG_MAU]}
     p = _phieu("dieuPhoiTong", ct=ct, s={"cong": {"G3": _so_do("agent_con_viec")}}, m="de-tai", mo="G3")
-    assert "chịu trách nhiệm trước chủ nhiệm" in p and "14 việc của agent" in p and "hết13" in p and "Xac Thuc Thong Qua" in p
+    assert "chịu trách nhiệm trước chủ nhiệm" in p and "14 việc của agent" in p and "hết13" in p and "bấm «Xác thực» ngay trên bản đồ 3D" in p
     assert "undefined" not in _phieu("dieuPhoiTong", ct=ct, s=None, m="de-tai", mo=None)
 
 

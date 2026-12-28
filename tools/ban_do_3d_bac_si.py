@@ -6,30 +6,36 @@ cách đầy đủ trên bàn đồ 3D»). Dùng bởi `ban_do_3d_nghien_cuu.py 
 Trước đó bản đồ chỉ đo và giao việc: muốn đọc gói, xác thực, trả lời câu hỏi hay mở hồ sơ thì phải rời bản đồ. Nay:
   - đọc trọn gói chờ xác thực, đọc hồ sơ căn cứ, xem tài liệu từng cổng ngay trên trang;
   - trả lời câu hỏi đang chờ: máy ghi nguyên văn vào sổ `quyet_dinh_cho.py`, rồi giao điều phối tổng làm tiếp;
-  - mở cửa sổ «Xac Thuc Thong Qua» đúng đề tài đang xem.
+  - xác thực: bấm trên bản đồ, gõ DONG-Y ở hộp của máy hiện đè lên bản đồ, rồi xem từng mục đang ghi ngay trên bản đồ (bác sĩ 28/12/2026: «Tất cả phải
+    được thực hiện chi tiết trên bản đồ 3D và thực hiện các tác vụ trên đó»).
 
 Ranh giới: agent chạy trên máy này về nguyên tắc cũng gọi được máy chủ bản đồ, nên trang mạng không bao giờ là bằng chứng có
 bác sĩ ở đó. Vì thế:
-  - XÁC THỰC: bản đồ chỉ mở cửa sổ của nút. Lời DONG-Y vẫn phải do người gõ ở cửa sổ đó, qua đúng mọi chốt của `ky_mot_lan.py`.
+  - XÁC THỰC: máy chủ chỉ khởi động `ky_mot_lan.py --ky-tren-ban-do` rồi thuật lại nó đang làm gì. Lời DONG-Y do CHÍNH công cụ ấy hỏi bằng hộp của hệ điều
+    hành; trang và máy chủ không có đường nào chuyển lời ấy. Mọi chốt của công cụ giữ nguyên. Máy không có hộp gõ chữ thì mở cửa sổ của nút.
   - TRẢ LỜI CÂU HỎI: chỉ ghi khi có người bấm trên hộp xác nhận của hệ điều hành; hộp hiện nguyên văn câu trả lời.
   - ĐỌC, MỞ TỆP: chỉ tài liệu trong audit/ và exports/<đề tài>/, chỉ các đuôi ở `MO_DUOC`; không mở được tệp chạy."""
 from __future__ import annotations
 
 import http.client
+import json
 import os
 import re
+import secrets
 import shlex
+import shutil
 import subprocess
 import sys
 import tempfile
 import threading
-import unicodedata
+import time
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 if str(Path(__file__).resolve().parent) not in sys.path:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
+import hop_hoi_may as HH  # noqa: E402 — hộp hỏi của hệ điều hành
 import quyet_dinh_cho as QDC  # noqa: E402
 
 CONG_MANG = 8977  # địa chỉ cố định của bản đồ hệ nghiên cứu: tab bác sĩ đã ghim phải mở lại được ở đúng chỗ cũ
@@ -41,6 +47,11 @@ NGUON = "ban-do-3d"
 DONG_Y, KHONG = "Đúng, ghi lại", "Không ghi"
 CHO_BAM = 180  # giây chờ người bấm hộp xác nhận; hết giờ là không ghi
 TRAN_LOI, TRAN_HOP = 1200, 1600  # chữ của một câu trả lời, của cả hộp: dài hơn thì hộp cao quá màn hình, người bấm không đọc hết
+CHO_CUA_SO = 25  # giây chờ thấy cửa sổ của nút chạy thật; quá hạn thì báo chưa mở được, không báo bừa là đã mở
+DAU_BAO = "@@"  # đầu dòng máy đọc của `ky_mot_lan.py --ky-tren-ban-do`
+TAM = "xac-thuc-"  # đầu tên thư mục tạm của một lần xác thực
+NHO_XAC_THUC = 900  # giây còn nhớ kết quả một lần xác thực, để trang tải lại vẫn hiện được
+TEN_NHAT_KY, DONG_NHAT_KY = "ban-do-3d-nhat-ky.jsonl", 400
 _MOT_HOP = threading.Lock()  # mỗi lúc một hộp: hai hộp chồng nhau thì người bấm không biết đang đồng ý điều gì
 
 # Tên tài liệu cho người đọc. Tệp ngoài bảng thì hiện tên tệp: không đoán.
@@ -139,10 +150,103 @@ def mo_bang_may(p: Path) -> None:
         raise ValueError("Máy không mở được tệp này.")
 
 
-# ── Xác thực: chỉ mở cửa sổ, không xác thực thay ─────────────────────────────────────────────────────────────────────
+# ── Xác thực: máy chủ chỉ khởi động công cụ và thuật lại, không xác thực thay ────────────────────────────────────────
+class XacThuc:
+    """Một lần xác thực bấm từ bản đồ. Công cụ xác thực chạy riêng, tự hỏi bác sĩ bằng hộp của máy; ở đây chỉ đưa cho nó ĐÚNG gói trang đang hiện và
+    đọc lại từng bước. Lời của công cụ ghi ra tệp tạm chứ không qua ống dẫn: bản đồ có tắt giữa chừng thì phần đang ghi vẫn chạy trọn."""
+
+    def __init__(self, goc: Path, cong_cu: Path, python: str, xong: Callable[[str], None] = lambda _s: None) -> None:
+        self.goc, self.cong_cu, self.python, self.xong = goc, cong_cu, python, xong
+        self._lan: Dict[str, Dict[str, Any]] = {}
+        self._khoa, self._mot_luot = threading.Lock(), threading.Lock()
+
+    def dang(self) -> Optional[Dict[str, Any]]:
+        """Lần đang chạy; không có thì lần vừa xong ít phút. None: không có gì để hiện."""
+        with self._khoa:
+            chay = next((v for v in self._lan.values() if "ma" not in v), None)
+            v = chay or max((v for v in self._lan.values() if time.time() - v["het"] < NHO_XAC_THUC), key=lambda v: v["het"], default=None)
+            return v and {"id": v["id"], "study": v["study"], "xong": "ma" in v}
+
+    def dang_ghi(self, study: str) -> bool:
+        v = self.dang()
+        return bool(v and v["study"] == study and not v["xong"])
+
+    def bat_dau(self, study: str, goi: Dict[str, Any], ten: str) -> str:
+        """Trả mã để trang hỏi tiếp. Bấm lần nữa khi lần trước của cùng đề tài chưa xong thì trả lại đúng lần ấy, không hiện hai hộp."""
+        if os.environ.get("CLAUDECODE"):
+            raise ValueError("Bản đồ này do một phiên Claude mở nên không xác thực được từ đây. Tắt đi rồi mở lại bằng nút «Ban Do 3D Nghien Cuu».")
+        with self._mot_luot:  # bấm đúp là hai yêu cầu tới cùng lúc
+            return self._mo(study, goi, ten)
+
+    def _mo(self, study: str, goi: Dict[str, Any], ten: str) -> str:
+        cu = self.dang()
+        if cu and not cu["xong"]:
+            if cu["study"] == study:
+                return str(cu["id"])
+            raise ValueError("Một đề tài khác đang được xác thực. Đợi xong rồi bấm lại.")
+        for cu_ in Path(tempfile.gettempdir()).glob(TAM + "*"):  # bản đồ tắt giữa chừng thì lần ấy không ai dọn
+            if cu_.is_dir() and time.time() - cu_.stat().st_mtime > 86400:
+                shutil.rmtree(cu_, ignore_errors=True)
+        thu_muc = Path(tempfile.mkdtemp(prefix=TAM))
+        try:
+            (thu_muc / "goi.json").write_text(json.dumps({**goi, "ten": ten, "viec": [
+                {**v, "doc": [x["tep"] if isinstance(x, dict) else x for x in v.get("doc") or []]} for v in goi.get("viec") or []]}, ensure_ascii=False), encoding="utf-8")
+            with (thu_muc / "loi.txt").open("wb") as f:
+                # --yk: đúng cây hồ sơ bản đồ đang hiện. Bỏ đi thì công cụ tự tìm cây chính, tức là đọc một nơi mà ghi vào nơi khác
+                p = subprocess.Popen([self.python, "-B", "-u", str(self.cong_cu), "--study", study, "--yk", str(self.goc / "medical-ebm-automation"),
+                                      "--ky-tren-ban-do", str(thu_muc / "goi.json")],
+                                     cwd=str(self.goc), stdin=subprocess.DEVNULL, stdout=f, stderr=subprocess.STDOUT, start_new_session=os.name != "nt",
+                                     env={**os.environ, "PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8"})
+        except OSError as e:
+            shutil.rmtree(thu_muc, ignore_errors=True)
+            raise ValueError("Máy chưa khởi động được công cụ xác thực. Đợi một lát rồi bấm lại.") from e
+        ma = secrets.token_hex(6)
+        with self._khoa:
+            self._lan[ma] = {"id": ma, "study": study, "luc": time.time(), "thu_muc": thu_muc}
+        threading.Thread(target=self._doi, args=(self._lan[ma], p), daemon=True).start()
+        return ma
+
+    def _doi(self, v: Dict[str, Any], p: "subprocess.Popen[bytes]") -> None:
+        ma = p.wait()
+        chu = self._doc(v)
+        with self._khoa:
+            v.update(chu=chu, het=time.time(), ma=ma)
+        shutil.rmtree(v["thu_muc"], ignore_errors=True)
+        self.xong(v["study"])
+
+    @staticmethod
+    def _doc(v: Dict[str, Any]) -> str:
+        try:
+            return (v["thu_muc"] / "loi.txt").read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            return ""
+
+    def xem(self, ma: str) -> Optional[Dict[str, Any]]:
+        """Các bước đã qua (`buoc`), lời của công cụ (`loi`), và mã thoát khi đã xong."""
+        with self._khoa:
+            v = dict(self._lan.get(ma) or {})
+        if not v:
+            return None
+        dong, buoc = (v["chu"] if "chu" in v else self._doc(v)).splitlines(), []
+        for x in dong:
+            if x.startswith(DAU_BAO):
+                try:
+                    buoc.append(json.loads(x[len(DAU_BAO):]))
+                except ValueError:
+                    pass  # dòng đang ghi dở: lần hỏi sau sẽ đủ
+        loi = re.sub(r"\n{3,}", "\n\n", "\n".join(x for x in dong if not x.startswith(DAU_BAO))).strip()
+        return {"id": v["id"], "study": v["study"], "giay": round(v.get("het", time.time()) - v["luc"]), "xong": "ma" in v, "ma": v.get("ma"),
+                "buoc": buoc, "loi": loi[-6000:]}
+
+
+def co_hop_go() -> bool:
+    """Máy này hiện được hộp gõ chữ của hệ điều hành không. Không thì xác thực ở cửa sổ của nút."""
+    return sys.platform == "darwin"
+
+
 def mo_xac_thuc(goc: Path, study: str) -> None:
-    """Mở cửa sổ của nút «Xac Thuc Thong Qua» cho đúng một đề tài. Cửa sổ do hệ điều hành mở nên không thừa hưởng môi trường của phiên
-    Claude, và chỉ nhận lời gõ của người ngồi ở máy; mọi chốt của nút giữ nguyên."""
+    """Đường dự phòng: mở cửa sổ của nút «Xac Thuc Thong Qua» cho đúng một đề tài. Cửa sổ do hệ điều hành mở nên không thừa hưởng môi trường
+    của phiên Claude, và chỉ nhận lời gõ của người ngồi ở máy; mọi chốt của nút giữ nguyên. Chỉ trả về khi đã thấy cửa sổ chạy thật."""
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{1,120}", study):
         raise ValueError("Mã đề tài không hợp lệ.")
     nut = goc / (NUT + (".bat" if os.name == "nt" else ".command"))
@@ -154,35 +258,23 @@ def mo_xac_thuc(goc: Path, study: str) -> None:
     if sys.platform != "darwin":
         raise ValueError(f"Máy này không mở được cửa sổ xác thực từ bản đồ. Chạy tệp «{nut.name}».")
     # Finder không truyền được tham số cho tệp .command, nên mở qua một tệp tạm; tệp tự xoá ngay khi chạy
-    thu_muc = Path(tempfile.mkdtemp(prefix="xac-thuc-"))
+    thu_muc = Path(tempfile.mkdtemp(prefix=TAM))
     tam = thu_muc / f"{NUT}.command"
     tam.write_text(f"#!/bin/bash\nrm -rf {shlex.quote(str(thu_muc))}\nexec /bin/bash {shlex.quote(str(nut))} --study {shlex.quote(study)}\n",
                    encoding="utf-8", newline="\n")
     tam.chmod(0o700)
     mo_bang_may(tam)
+    het = time.time() + CHO_CUA_SO
+    while thu_muc.exists():  # việc đầu tiên cửa sổ làm là xoá thư mục tạm này
+        if time.time() > het:
+            raise ValueError(f"Đã gọi mở cửa sổ xác thực nhưng chưa thấy nó chạy. Bấm đúp nút «{NUT}» trong thư mục Claude AI để xác thực.")
+        time.sleep(0.2)
 
 
 # ── Trả lời câu hỏi đang chờ ─────────────────────────────────────────────────────────────────────────────────────────
 def hoi_nguoi(chu: str, cho: int = CHO_BAM) -> bool:
     """Hộp xác nhận của hệ điều hành. True chỉ khi có người bấm nút đồng ý; bấm huỷ, hết giờ, máy không có hộp ⇒ False."""
-    try:
-        if sys.platform == "darwin":
-            ma = ("on run a", "tell current application to activate",
-                  "display dialog (item 1 of a) with title (item 2 of a) buttons {item 3 of a, item 4 of a} default button 1 cancel button 1 "
-                  "with icon caution giving up after (item 5 of a as integer)", "end run")
-            r = subprocess.run(["osascript", *(x for d in ma for x in ("-e", d)), chu, "Bản đồ hệ nghiên cứu", KHONG, DONG_Y, str(cho)],
-                               capture_output=True, text=True, encoding="utf-8", timeout=cho + 20)
-            ra = unicodedata.normalize("NFC", r.stdout)
-            return r.returncode == 0 and f"button returned:{DONG_Y}" in ra and "gave up:false" in ra
-        if os.name == "nt":
-            ps = ("Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.MessageBox]::Show($env:EBM_HOI, 'Ban do he nghien cuu', "
-                  "'YesNo', 'Warning', 'Button2', 'DefaultDesktopOnly')")
-            r = subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, text=True, encoding="utf-8", errors="replace",
-                               timeout=cho, env={**os.environ, "EBM_HOI": f"{chu}\n\nYes: {DONG_Y}. No: {KHONG}."})
-            return r.returncode == 0 and r.stdout.strip() == "Yes"
-    except (OSError, subprocess.SubprocessError):
-        pass
-    return False
+    return HH.bam(chu, DONG_Y, KHONG, cho)
 
 
 def ghi_tra_loi(goc: Path, study: str, tra_loi: Any, hoi: Optional[Callable[[str], bool]] = None) -> List[Dict[str, str]]:
@@ -220,6 +312,24 @@ def ghi_tra_loi(goc: Path, study: str, tra_loi: Any, hoi: Optional[Callable[[str
     finally:
         _MOT_HOP.release()
     return [{k: str(m.get(k) or "") for k in ("ma", "cau_hoi", "goi", "lenh_ghi")} | {"loi": loi[m["ma"]]} for m in muc]
+
+
+# ── Nhật ký yêu cầu ──────────────────────────────────────────────────────────────────────────────────────────────────
+_KHOA_NHAT_KY = threading.Lock()
+
+
+def ghi_yeu_cau(goc: Path, viec: str, ma: int, loi: str = "") -> None:
+    """Mỗi lệnh bác sĩ bấm để lại một dòng: loại việc, mã trả lời, lý do nếu bị từ chối. Không tên đề tài, không nội dung. Trước 28/12/2026 không có dòng
+    nào, nên khi bác sĩ báo «không thực hiện được lệnh» thì không biết cú bấm có tới máy chủ không."""
+    tep = goc / "state" / TEN_NHAT_KY
+    dong = json.dumps({"luc": datetime.now().astimezone().isoformat(timespec="seconds"), "viec": viec, "ma": ma, **({"loi": loi} if loi else {})}, ensure_ascii=False)
+    try:
+        with _KHOA_NHAT_KY:
+            cu = tep.read_text(encoding="utf-8").splitlines()[-DONG_NHAT_KY + 1:] if tep.is_file() else []
+            tep.parent.mkdir(parents=True, exist_ok=True)
+            tep.write_text("\n".join([*cu, dong]) + "\n", encoding="utf-8", newline="\n")
+    except OSError:
+        pass  # nhật ký hỏng không được làm hỏng lệnh của bác sĩ
 
 
 # ── Địa chỉ cố định ──────────────────────────────────────────────────────────────────────────────────────────────────

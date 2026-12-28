@@ -32,7 +32,7 @@ CAM = [
 LOI_NEN = ("Bạn là người duy nhất nói với bác sĩ: các cổng không gặp chủ nhiệm. Agent cổng báo vướng hay hỏi thì bạn xử lý trước, "
            "không chuyển nguyên lời lên. Đang cần bác sĩ trả lời mới làm tiếp được thì mở đầu dòng câu hỏi bằng «CẦN BÁC SĨ TRẢ LỜI:». "
            "Giao việc cho agent cổng, soạn phần kế tiếp, nhờ MỘT agent kiểm độc lập là việc của bạn: làm luôn, không xin phép. "
-           "Lời xác nhận của bác sĩ đi qua nút «Xac Thuc Thong Qua», không bảo bác sĩ tự sửa tệp hồ sơ. Gọi người đọc là «bác sĩ». "
+           "Gói đã sẵn sàng thì nhắc bác sĩ bấm «Xác thực» ngay trên bản đồ 3D, không bảo bác sĩ chạy lệnh hay tự sửa tệp hồ sơ. Gọi người đọc là «bác sĩ». "
            "Bạn đang được giao việc từ bản đồ 3D của hệ nghiên cứu; bạn CHÍNH LÀ agent được nêu tên, không gọi lại chính mình. "
            "Không có người ngồi trả lời giữa chừng: cần bác sĩ quyết thì dừng, viết câu hỏi rõ ràng ở cuối, bác sĩ sẽ trả lời "
            "tiếp trong cùng cuộc này. Việc bị từ chối quyền thì ghi lại, không tìm đường vòng. Báo cáo cuối bằng tiếng Việt, "
@@ -406,6 +406,11 @@ class GiaoViec:
                           "giay": v["giay"] if v.get("giay") is not None else round(time.time() - v.get("bat_dau", time.time())),
                           "su_kien": [s for s in v["su_kien"] if s["n"] > tu]}
 
+    def dang_lam(self, study: str) -> bool:
+        """Có agent đang làm ở đề tài này: hồ sơ còn đổi, chưa phải lúc xác thực."""
+        with self.khoa:
+            return any(v["study"] == study and not v["xong"] for v in self.viec.values())
+
     def dang_chay(self) -> List[str]:
         with self.khoa:
             return [k for k, v in self.viec.items() if not v["xong"]]
@@ -455,8 +460,9 @@ class CanhHoSo:
 
     def __init__(self, de_tai: Callable[[], List[str]], thu_muc: Callable[[str], Path], so_do: Callable[[], Dict[str, Any]],
                  do: Callable[[str, str], None], yen: float = 40, cu: float = 6 * 3600, nghi: float = 600,
-                 dau: Optional[Callable[[str], str]] = None) -> None:
+                 dau: Optional[Callable[[str], str]] = None, dang_ghi: Callable[[str], bool] = lambda _s: False) -> None:
         self.de_tai, self.thu_muc, self.so_do, self.do = de_tai, thu_muc, so_do, do
+        self.dang_ghi = dang_ghi  # đề tài đang được ghi lời xác thực: đo giữa chừng vừa tranh máy vừa ra số đo dở
         self.dau = dau or (lambda s: dau_ho_so(thu_muc(s)))
         self.yen, self.cu, self.nghi = yen, cu, nghi
         self.thay: Dict[str, Any] = {}      # đề tài → (dấu đang thấy, thấy từ lúc nào)
@@ -468,12 +474,20 @@ class CanhHoSo:
         """Bác sĩ vừa trả lời hoặc vừa mở cửa sổ xác thực: kết quả phải lên bản đồ sớm, không đợi mười phút."""
         self.sat[study] = time.time() + trong
 
+    def vua_ghi_xong(self, study: str) -> None:
+        """Lần xác thực trên bản đồ vừa xong: biết chắc hồ sơ đã yên nên lượt dò kế tiếp đo ngay, và trang thôi mời xác thực gói cũ."""
+        self.theo_sat(study)
+        self.lan_do.pop(study, None)
+        self.thay[study] = (self.dau(study), time.time() - self.yen)
+
     def da_doi(self, study: str) -> bool:
         """Hồ sơ đã khác bản của lần đo đang hiện: gói trong lần đo đó không còn đúng để mời xác thực."""
         return study in self.thay and (self.so_do().get(study) or {}).get("dau") != self.thay[study][0]
 
     def can_do(self, study: str, luc: float) -> Optional[str]:
         """Dấu cần đo lúc này, hoặc None nếu chưa cần."""
+        if self.dang_ghi(study):
+            return None
         dau = self.dau(study)
         cu = self.thay.get(study)
         if cu is None or cu[0] != dau:
