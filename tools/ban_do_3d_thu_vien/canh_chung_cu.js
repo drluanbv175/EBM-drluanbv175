@@ -191,7 +191,7 @@ let lui=0,luiNay=0;const GOC={canh:[0,.8],tren:[0,.24]},GIUA=new T.Vector3((X0+X
 const thu=new T.PerspectiveCamera(),goc8=[];for(const x of[X0,X1])for(const z of[Z0,Z1])for(const y of[0,z<0?4.4:.6])goc8.push(new T.Vector3(x,y,z));
 const dat=([a,p],d,r)=>[new T.Vector3(d.x+r*Math.sin(p)*Math.sin(a),d.y+r*Math.cos(p),d.z+r*Math.sin(p)*Math.cos(a)),d.clone()];
 /* lùi dần tới khi cả văn phòng nằm trong khung, chừa chỗ cho câu kể và hàng nút */
-const xa=(goc=GOC.canh)=>{const ngang=.985*(1-2*lui/W);thu.fov=may.fov;thu.aspect=may.aspect;thu.updateProjectionMatrix();const v=new T.Vector3();for(let r=50;r<335;r+=2.5){const[c,t]=dat(goc,GIUA,r);thu.position.copy(c);thu.lookAt(t);thu.updateMatrixWorld();if(goc8.every(q=>{v.copy(q).project(thu);return Math.abs(v.x)<ngang&&v.y<1-(W<620?80:96)/H&&v.y>-1+(W<620?130:112)/H}))return r}return 335};
+const xa=(goc=GOC.canh)=>{const ngang=.985*(1-2*lui/W);thu.fov=may.fov;thu.aspect=may.aspect;thu.updateProjectionMatrix();const v=new T.Vector3();for(let r=50;r<335;r+=2.5){const[c,t]=dat(goc,GIUA,r);thu.position.copy(c);thu.lookAt(t);thu.updateMatrixWorld();if(goc8.every(q=>{v.copy(q).project(thu);return Math.abs(v.x)<ngang&&v.y<1-(W<620?150:124)/H&&v.y>-1+(W<620?130:112)/H}))return r}return 335};
 const bayToi=(goc,d,r)=>{const[c,t]=dat(goc,d,r);if(Y.matches){may.position.copy(c);dk.target.copy(t);return}bay={c0:may.position.clone(),t0:dk.target.clone(),c,t,u:0}};
 const toanCanh=(g='canh')=>{theoDoi=false;bayToi(GOC[g],GIUA,xa(GOC[g]));veNut()};
 const ngam=id=>{const p=NG[id],k=cua[id];if(p||k)bayToi([dk.getAzimuthalAngle(),dk.getPolarAngle()],p?new T.Vector3(p.g.position.x,1,p.g.position.z):new T.Vector3(k.x,1.7,k.z-1.2),Math.min(xa(),(W-lui*2<620?66:50)*(k&&RONG(k.i)>10?1.3:1)))};
