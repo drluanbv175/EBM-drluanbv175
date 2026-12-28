@@ -41,6 +41,13 @@ gõ tới đó là bị cắt ngang, cảm biến chỉ thấy «BẮT ĐẦU th
   · ngoài các khoá đã khai, xét cả SKILL của mọi tác vụ đang chạy theo `sync/lich-nen-ky-vong.json` (tác vụ lịch mới mà quên
     khai khoá thì mọi lệnh của nó đều là «chưa khai», không lặng im). Thư mục SKILL cũ không còn lịch (`ebm-*`) không xét.
 
+TÁC VỤ CHẠY Ở CHẾ ĐỘ «auto» (28/12/2026, tác vụ tuần bảo trì hệ nghiên cứu). Ứng dụng nay lưu chế độ quyền theo từng tác vụ; ở «auto», lệnh
+chưa nằm sẵn trong allow được bộ xét tự động duyệt hay từ chối TỪNG LẦN, lượt không bị cắt ngang. Tác vụ khai `"che_do": "auto"` thì:
+  · phép kiểm đọc chế độ THẬT trong sổ ứng dụng: khác «auto» ⇒ `sai_che_do` (🔴, dừng lượt); không thấy tác vụ đang bật ⇒ `khong_do`;
+  · quy tắc máy chưa áp mà chỉ tác vụ đó cần ⇒ `cho_bo_xet`, không dừng lượt;
+  · lệnh SỬA của nó khai ở `lenh_auto`: vẫn phải khai y như trong SKILL.md, vẫn không được là lệnh ghi quyết định, nhưng KHÔNG BAO GIỜ được
+    `--ap-dung` chép vào allow. Allow có hiệu lực với mọi phiên ở thư mục này: chép «gh pr merge *» vào đó là bỏ bộ xét của tất cả.
+
 Ranh giới: chỉ khai lệnh ĐO/BÁO/DỰNG GÓI; không khai lệnh ghi quyết định thay bác sĩ (xem `_ranh_gioi` trong tệp khai).
 """
 from __future__ import annotations
@@ -48,6 +55,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import fnmatch
+import importlib.util
 import json
 import re
 import shutil
@@ -188,16 +196,33 @@ def quy_tac_ghi(g: str, tuyet_doi: str) -> list[str]:
     return [f"Edit({tuyet_doi}/{g})"]
 
 
+def che_do_ung_dung(ma: str) -> str | None:
+    """Chế độ quyền mà sổ ứng dụng ghi cho tác vụ `ma` ĐANG BẬT; không có tác vụ hoặc không đọc được sổ ⇒ None. Nhiều tài khoản ghi khác
+    nhau ⇒ trả chế độ không phải «auto» (chiều thận trọng)."""
+    sp = importlib.util.spec_from_file_location("_qln_kiem_lich_nen", Path(__file__).resolve().parent / "kiem_lich_nen.py")
+    kln = importlib.util.module_from_spec(sp)
+    sp.loader.exec_module(kln)
+    thay: set[str] = set()
+    for tep in kln.tep_cau_hinh_lich_app():
+        try:
+            ds = json.loads(tep.read_text(encoding="utf-8"))["scheduledTasks"]
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
+        thay |= {str(tv.get("permissionMode") or "default") for tv in ds if isinstance(tv, dict) and tv.get("id") == ma and tv.get("enabled") is True}
+    return None if not thay else min(thay - {"auto"}, default="auto")
+
+
 def kiem(goc: Path = GOC, khai: dict | None = None, settings: Path | None = None, nen_tang: str | None = None,
-         tac_vu: list[str] | None = None) -> dict:
-    """{'khong_do': [lý do], 'thieu_khai': [(tác vụ, lệnh)], 'thieu_may': [quy tắc], 'thieu_thu': [quy tắc]}. Thuần đọc.
+         tac_vu: list[str] | None = None, che_do=che_do_ung_dung) -> dict:
+    """{'khong_do': [lý do], 'thieu_khai': [(tác vụ, lệnh)], 'thieu_may': [quy tắc], 'thieu_thu': [quy tắc], 'sai_che_do': [(tác vụ, chế độ)],
+    'cho_bo_xet': [quy tắc]}. Thuần đọc.
 
     `lenh_thu` của một tác vụ là lệnh của phần CHẠY THỬ có hạn (24/12/2026): vẫn phải khai và áp như mọi lệnh, nhưng máy chưa áp thì chỉ phần
     thử bị bỏ (`thieu_thu`), không dừng việc chính của lượt.
 
     `tac_vu` (danh sách tên) giới hạn phép kiểm vào đúng các tác vụ đó — dùng cho bước tiền kiểm của một lượt lịch.
     Tên không có trong tệp khai ⇒ `khong_do` (gõ sai tên ở SKILL.md phải ồn, không được thành «đủ» vì tập rỗng)."""
-    ra: dict = {"khong_do": [], "thieu_khai": [], "thieu_may": [], "thieu_thu": []}
+    ra: dict = {"khong_do": [], "thieu_khai": [], "thieu_may": [], "thieu_thu": [], "sai_che_do": [], "cho_bo_xet": []}
     if khai is None:
         try:
             khai = json.loads((goc / "sync" / "quyen-lich-nen.json").read_text(encoding="utf-8"))
@@ -219,7 +244,7 @@ def kiem(goc: Path = GOC, khai: dict | None = None, settings: Path | None = None
             xet.setdefault(t, {})
     for ten, tv in xet.items():
         # Mục `lenh` có toán tử shell là quy tắc vô hiệu (Claude Code xét từng lệnh con) — báo, đừng để nó «phủ» SKILL.
-        for c in [*tv.get("lenh", []), *tv.get("lenh_thu", [])]:
+        for c in [*tv.get("lenh", []), *tv.get("lenh_thu", []), *tv.get("lenh_auto", [])]:
             if ly_do_ghep(c) and (ten, c) not in ra["thieu_khai"]:
                 ra["thieu_khai"].append((ten, c))
         skill = goc / "sync" / "scheduled-tasks" / ten / "SKILL.md"
@@ -233,6 +258,8 @@ def kiem(goc: Path = GOC, khai: dict | None = None, settings: Path | None = None
                 ra["thieu_khai"].append((ten, f"ghi: {g}"))  # vùng ghi ngoài phạm vi cho phép — không bao giờ cấp
         khong_chay = list(tv.get("khong_chay", []))
         phu = [*tv.get("lenh", []), *tv.get("lenh_thu", []), *khong_chay]
+        if tv.get("che_do") == "auto":
+            phu += tv.get("lenh_auto", [])
         for c in lenh_trong_skill(vb):
             # Lệnh ghép chỉ hợp lệ khi lượt KHÔNG gõ nó (khai ở khong_chay — in cho người chạy tay).
             thieu = (not duoc_phu(c, khong_chay)) if ly_do_ghep(c) else (not duoc_phu(c, phu))
@@ -252,6 +279,16 @@ def kiem(goc: Path = GOC, khai: dict | None = None, settings: Path | None = None
     chinh = {f"Bash({c})" for tv in khai.get("tac_vu", {}).values() for c in tv.get("lenh", [])}
     thu = {f"Bash({c})" for tv in khai.get("tac_vu", {}).values() for c in tv.get("lenh_thu", [])} - chinh
     thieu = [q for q in quy_tac_may(khai, goc) if q not in co]
+    auto = {t: tv for t, tv in khai.get("tac_vu", {}).items() if tv.get("che_do") == "auto"}
+    khac = set(quy_tac_may({"tac_vu": {t: tv for t, tv in khai.get("tac_vu", {}).items() if t not in auto}}, goc))
+    for t in auto:
+        cd = che_do(t)
+        if cd is None:
+            ra["khong_do"].append(f"{t}: khai chạy ở chế độ «auto» mà sổ ứng dụng trên máy này không có tác vụ đang bật tên đó")
+        elif cd != "auto":
+            ra["sai_che_do"].append((t, cd))
+    ra["cho_bo_xet"] = [q for q in thieu if auto and q not in khac]
+    thieu = [q for q in thieu if q not in ra["cho_bo_xet"]]
     ra["thieu_may"], ra["thieu_thu"] = [q for q in thieu if q not in thu], [q for q in thieu if q in thu]
     return ra
 
@@ -292,7 +329,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"🟡 LỆNH LƯỢT THỬ CHƯA ĐƯỢC PHÉP — bỏ phần chạy thử, việc chính của lượt vẫn chạy{pham_vi}:")
         for q in kq["thieu_thu"]:
             print(f"   ⚪ máy chưa áp: {q} → bác sĩ chạy: python3 tools/quyen_lich_nen.py --ap-dung")
-    if kq["thieu_khai"] or kq["thieu_may"]:
+    if kq["thieu_khai"] or kq["thieu_may"] or kq.get("sai_che_do"):
         if not a.json:
             print(f"🔴 LƯỢT LỊCH SẼ BỊ CẮT NGANG — có lệnh chưa được phép (lượt vẫn ghi «succeeded»){pham_vi}:")
             for ten, c in kq["thieu_khai"]:
@@ -304,7 +341,10 @@ def main(argv: list[str] | None = None) -> int:
                     print(f"   ✗ {ten}: SKILL.md có lệnh chưa khai ở sync/quyen-lich-nen.json — {c}")
             for q in kq["thieu_may"]:
                 print(f"   ✗ máy chưa áp: {q}")
-            print("   → khai lệnh mới ở sync/quyen-lich-nen.json (bác sĩ duyệt) rồi: python3 tools/quyen_lich_nen.py --ap-dung")
+            for ten, cd in kq.get("sai_che_do") or []:
+                print(f"   ✗ {ten}: ứng dụng đang để chế độ quyền «{cd}», tác vụ này cần «auto» → bác sĩ mở trang của tác vụ, bấm Edit, chọn lại chế độ quyền")
+            if kq["thieu_khai"] or kq["thieu_may"]:
+                print("   → khai lệnh mới ở sync/quyen-lich-nen.json (bác sĩ duyệt) rồi: python3 tools/quyen_lich_nen.py --ap-dung")
         return 1
     if kq["khong_do"]:
         if not a.json:
@@ -313,6 +353,8 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"   ⚪ {x}")
         return 2
     if not (a.json or a.im_khi_on):
+        if kq.get("cho_bo_xet"):
+            print(f"ⓘ {len(kq['cho_bo_xet'])} lệnh của tác vụ chạy ở chế độ «auto» chưa nằm sẵn trong allow: bộ xét của ứng dụng quyết từng lần, lượt không bị cắt.")
         print(f"🟢 Mọi lệnh {'của việc chính ' if kq.get('thieu_thu') else ''}của lượt lịch đã khai đều đã được phép trên máy này.{pham_vi}")
     return 0
 

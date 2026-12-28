@@ -71,7 +71,7 @@ def _goc_hai(tmp_path: Path, allow: list[str]) -> Path:
 def test_tac_vu_chi_xet_quy_tac_cua_tac_vu_neu_ten(tmp_path):
     goc = _goc_hai(tmp_path, ["Bash(python3 tools/a.py)"])
     assert Q.kiem(goc, nen_tang="darwin")["thieu_may"] == ["Bash(python3 tools/b.py)"]  # đo cả tập: có thiếu
-    assert Q.kiem(goc, nen_tang="darwin", tac_vu=["a"]) == {"khong_do": [], "thieu_khai": [], "thieu_may": [], "thieu_thu": []}
+    assert Q.kiem(goc, nen_tang="darwin", tac_vu=["a"]) == {"khong_do": [], "thieu_khai": [], "thieu_may": [], "thieu_thu": [], "sai_che_do": [], "cho_bo_xet": []}
     assert Q.kiem(goc, nen_tang="darwin", tac_vu=["b"])["thieu_may"] == ["Bash(python3 tools/b.py)"]
 
 

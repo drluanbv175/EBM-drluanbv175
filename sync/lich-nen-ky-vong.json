@@ -20,6 +20,10 @@
                  "tu_ngay": "2026-12-23",
                  "_ghi_chu": "14/11/2026: tác vụ là phiên agent thuần (không script ghi log) — lệnh đầu lượt ghi BẮT ĐẦU, lệnh cuối lượt ghi KẾT THÚC qua tools/ghi_dau_vet_lich.py (giờ do máy lấy). Trước đó khai khong-co ⇒ cảm biến chỉ in ⚪ «không canh được». tu_ngay (đính chính PR #339): kỳ 03/12/2026 là kỳ ĐẦU có lệnh ghi dấu vết trong SKILL — từ mốc này máy có bản chạy mà thiếu log ⇒ 🔴 kỳ lỡ (kể cả khi lệnh --bat-dau đầu tiên bị cắt vì chưa áp quyền); kỳ trước mốc không xét bằng log."}},
     {"id": "kiem-rut-bai-kho-thang", "cron": "30 18 15-21 * */7", "tu_ngay": "2026-12-23", "grace_gio": 30,
-     "dau_vet": {"loai": "log-ket-thuc", "path": "state/kiem-rut-bai-kho.log"}}
+     "dau_vet": {"loai": "log-ket-thuc", "path": "state/kiem-rut-bai-kho.log"}},
+    {"id": "bao-tri-va-loi-he-nghien-cuu-tuan", "cron": "30 18 * * 2", "tu_ngay": "2026-12-29", "grace_gio": 30,
+     "dau_vet": {"loai": "log-ket-thuc", "path": "state/bao-tri-va-loi-he-nghien-cuu.log", "ghi_boi": "tools/ghi_dau_vet_lich.py",
+                 "tu_ngay": "2026-12-29",
+                 "_ghi_chu": "28/12/2026, bác sĩ: «thêm tác vụ tuần». Thứ Ba để không trùng tối với gói chứng cứ thứ Hai và ba tác vụ tháng Chủ nhật."}}
   ]
 }

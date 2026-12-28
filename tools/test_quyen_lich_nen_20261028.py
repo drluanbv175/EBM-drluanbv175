@@ -83,7 +83,7 @@ def test_may_chua_ap_thi_bao_va_ap_dung_chi_them_dung_muc_khai(tmp_path):
     d = json.loads(st.read_text(encoding="utf-8"))
     assert d["permissions"]["allow"][0] == "Bash(git status)" and d["permissions"]["deny"] == ["Bash(rm *)"] and d["khac"] == 1
     assert len(list(st.parent.glob("settings.local.json.bak-quyen-lich-*"))) == 1
-    assert Q.kiem(goc, nen_tang="darwin") == {"khong_do": [], "thieu_khai": [], "thieu_may": [], "thieu_thu": []}
+    assert Q.kiem(goc, nen_tang="darwin") == {"khong_do": [], "thieu_khai": [], "thieu_may": [], "thieu_thu": [], "sai_che_do": [], "cho_bo_xet": []}
     assert Q.ap_dung(goc) == 0, "chạy lại không được thêm trùng"
     assert len(list(st.parent.glob("settings.local.json.bak-quyen-lich-*"))) == 1, "không có gì để thêm thì không sao lưu"
 

@@ -50,3 +50,14 @@ lập lịch vẫn ghi «succeeded» (gói tuần W44 mất 26/10/2026; lượt 
    `sync/lich-nen-ky-vong.json` và khoá ở `sync/quyen-lich-nen.json` (trừ khoá quy trình), và thêm MỘT dòng vào
    `TAC_VU_LICH_DA_BO` trong `tools/verify_claude_code_repo_alignment.py`, trỏ tệp nhật ký `audit/nhat-ky/…` ghi lời bác sĩ.
    Chốt `doctrine_tac_vu_lich` (pre-commit) chặn CLAUDE.md/AGENTS.md còn gọi tên đó là tác vụ.
+
+## Tác vụ có lệnh SỬA chạy ở chế độ quyền «auto» (28/12/2026)
+Ứng dụng nay lưu chế độ quyền theo TỪNG tác vụ (trang của tác vụ → Edit). Ở «auto», lệnh chưa nằm sẵn trong allow được bộ xét của ứng dụng duyệt
+hay từ chối từng lần, lượt không treo chờ người bấm. Tác vụ đầu tiên dùng: `bao-tri-va-loi-he-nghien-cuu-tuan`.
+
+1. Khai `"che_do": "auto"` ở `sync/quyen-lich-nen.json`. Lệnh ĐO vẫn ở `lenh`; lệnh SỬA (commit, đẩy, mở và gộp PR, dọn cây) ở `lenh_auto`: vẫn khai
+   y như trong SKILL, vẫn không được là lệnh ghi quyết định, nhưng KHÔNG BAO GIỜ được `--ap-dung` chép vào allow. Allow có hiệu lực với mọi phiên ở thư
+   mục này; chép «gh pr merge *» vào đó là bỏ bộ xét của tất cả (chốt BH173 mục 15).
+2. Bước 0 đọc chế độ THẬT trong sổ của ứng dụng: khác «auto» ⇒ mã 1, không rõ ⇒ mã 2, đều dừng lượt (mục 16). Đổi chế độ là việc bác sĩ bấm.
+3. SKILL phải có câu «Lệnh bị từ chối ⇒ KHÔNG tìm đường khác»: bỏ việc đó, ghi bàn giao, kết mã 2.
+4. Quyền tự gộp đi qua một lệnh xét riêng, và lệnh đó giữ lại mọi PR đổi lời dặn, quyền hay rào của chính tác vụ.
