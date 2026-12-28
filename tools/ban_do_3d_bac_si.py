@@ -89,17 +89,17 @@ def doc_tep(goc: Path, duong: Any, study: str = "") -> Dict[str, Any]:
         raise ValueError("Tệp này mở bằng ứng dụng của máy, không đọc được trên trang.")
     word = p.with_suffix(".docx")
     return {"ten": ten_tai_lieu(p, study), "tep": p.name, "noi_dung": p.read_text(encoding="utf-8", errors="replace"),
-            "sua_luc": _gio(p), "word": str(duong_hien(goc, word)) if word.is_file() else ""}
+            "sua_luc": _gio(p), "word": duong_hien(goc, word) if word.is_file() else ""}
 
 
-def duong_hien(goc: Path, p: Path) -> Path:
-    """Đường dẫn tương đối để trang gửi lại được."""
+def duong_hien(goc: Path, p: Path) -> str:
+    """Đường dẫn tương đối để trang gửi lại được. Luôn viết bằng «/», kể cả trên Windows: gói xác thực và sổ câu hỏi cũng ghi như vậy."""
     for nen in (goc / "medical-ebm-automation", goc):
         try:
-            return Path(p.resolve().relative_to(nen.resolve()).as_posix())
+            return p.resolve().relative_to(nen.resolve()).as_posix()
         except ValueError:
             continue
-    return Path(p.name)
+    return p.name
 
 
 def _gio(p: Path) -> str:
@@ -122,7 +122,7 @@ def tai_lieu_cong(goc: Path, study: str, cong: str, dau_ra: List[str]) -> List[D
         md, khac = thu_muc / f"{s}.md", next((q for q in (thu_muc / f"{s}{d}" for d in (".docx", ".pdf")) if q.is_file()), None)
         if md.is_file() or khac:
             ra.append({"ten": ten_tai_lieu(Path(s), study), "sua_luc": _gio(md if md.is_file() else khac),
-                       "doc": str(duong_hien(goc, md)) if md.is_file() else "", "mo": str(duong_hien(goc, khac)) if khac else ""})
+                       "doc": duong_hien(goc, md) if md.is_file() else "", "mo": duong_hien(goc, khac) if khac else ""})
     return ra
 
 

@@ -16,5 +16,8 @@ nút sẽ in, nên hai nơi không lệch; `quyet_dinh_cho.ghi_loi_bac_si` ghi n
 **Lỗi bắt được nhờ viết bài kiểm, trước khi tới bác sĩ.** (1) Hồ sơ vừa đổi mà trang vẫn mời xác thực gói cũ. (2) Việc xong dưới một giây
 thì mở lại báo lỗi: số giây bằng 0 bị coi là chưa có. (3) Câu chỉ có hạn đọc thành «Cần hạn 15/01/2027».
 
+**Lỗi chỉ lộ ở mục Windows của CI.** Đường dẫn tài liệu hiện bằng dấu gạch ngược, lệch với gói xác thực và sổ câu hỏi luôn ghi «/». Mac không
+thấy vì ở đó hai cách viết trùng nhau; nay có bài kiểm dùng đường dẫn kiểu Windows, chạy được trên mọi máy.
+
 **Kiểm hồi quy.** `test_ban_do_3d_bac_si_20261228.py` và năm bộ liên quan; 86 đột biến đều bị bắt. Lượt đầu lọt mười, trong đó có liên kết
 tên `.md` trỏ sang tệp chạy lệnh: bài kiểm thiếu trường hợp, không phải chốt thiếu.

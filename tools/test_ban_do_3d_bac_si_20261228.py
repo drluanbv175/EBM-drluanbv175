@@ -17,7 +17,7 @@ import subprocess
 import sys
 import threading
 import unicodedata
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 import pytest
 
@@ -81,6 +81,16 @@ def test_doc_kem_ten_tieng_viet_va_ban_word(goc):
     d = BS.doc_tep(goc, f"G1_A2_PROTOCOL_DESIGN_{S}.md", S)
     assert d["ten"] == "Thiết kế, đề cương lõi" and d["word"] == f"exports/{S}/G1_A2_PROTOCOL_DESIGN_{S}.docx"
     assert BS.doc_tep(goc, "audit/GOI-A.md")["word"] == ""
+
+
+def test_duong_dan_hien_luon_dung_gach_xuoi():
+    """28/12/2026, mục Windows của CI: đường dẫn ra «exports\\a.md», lệch với gói xác thực và sổ câu hỏi luôn ghi «exports/a.md»."""
+    class Win(PureWindowsPath):
+        def resolve(self):
+            return self
+    goc = Win("C:/kho")
+    assert [BS.duong_hien(goc, Win(x)) for x in ("C:/kho/medical-ebm-automation/exports/x/a.md", "C:/kho/audit/b.md", "D:/la/c.md")] == [
+        "exports/x/a.md", "audit/b.md", "c.md"]
 
 
 @pytest.mark.parametrize("duong", [
