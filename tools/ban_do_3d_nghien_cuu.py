@@ -441,6 +441,14 @@ def do_va_luu(goc: Path, study: str, so_luong: int, dau: Optional[str] = None) -
     return kq
 
 
+def lenh_tu_mo(goc: Path) -> List[str]:
+    """Lệnh mở bản đồ khi đăng nhập. Luôn là mã ở cây chính: cây làm việc tạm sẽ bị gỡ. Cây chính chưa có bản chạy thường trực ⇒ ValueError."""
+    tep = goc / "tools" / Path(__file__).name
+    if not TT.chay_thu(tep, "--tu-kiem", "--thuong-truc", "--goc", str(goc)):
+        raise ValueError("Bản đồ trong thư mục Claude AI chưa phải bản mới nên chưa bật được. Máy tự kéo bản mới về trong vài giờ; khi đó bật lại.")
+    return [trinh_python(), "-B", str(tep), "--mo", "--khong-trinh-duyet", "--thuong-truc"]
+
+
 # ── Dấu của bản đang chạy ─────────────────────────────────────────────────────────────────────────────────────────────
 def dau_trang() -> str:
     """Khuôn và mã của trang, đọc từ đĩa: đổi là trang đang mở tự tải lại, không cần mở lại máy chủ."""
@@ -503,6 +511,10 @@ def tao_may_chu(goc: Path, cong_mang: int = 0, so_luong: int = 4) -> ThreadingHT
         if not (goi.get("viec") or goi.get("nhap_g2")) or yc.get("dau") != (goi.get("dau") or ""):
             raise ValueError("Gói này đã khác bản đang hiện. Khung sẽ tự cập nhật; đọc lại rồi xác thực.")
         return {"id": xt.bat_dau(study, goi, next((d["ten"] for d in de_tai_that(yk) if d["study"] == study), study))}
+
+    def _tu_mo(bat: bool) -> Callable[[], None]:
+        lenh = lenh_tu_mo(goc) if bat else []
+        return lambda: TT.dat_tu_mo(NHAN_LAUNCHD, lenh, bat)
 
     def _chay(ma: str, yc: Dict[str, Any], doi_so: List[str]) -> None:
         try:
@@ -607,7 +619,7 @@ def tao_may_chu(goc: Path, cong_mang: int = 0, so_luong: int = 4) -> ThreadingHT
             if not self._dung_chu():
                 return self._tra(403, {"loi": "Sai địa chỉ."})
             if self.path == "/":
-                return self._tra(200, dung_trang(dung_du_lieu(goc, cau_truc, {"ma": ma_phien, "hop": BS.co_hop_go(), "ban": f"{dau_may}.{dau_trang()}"})), "text/html")
+                return self._tra(200, dung_trang(dung_du_lieu(goc, cau_truc, {"ma": ma_phien, "hop": BS.co_hop_go(), "tu_mo": TT.dang_tu_mo(NHAN_LAUNCHD), "ban": f"{dau_may}.{dau_trang()}"})), "text/html")
             m = re.fullmatch(r"/viec/([0-9a-f]{12})", self.path)
             if m and self._co_ma():
                 with khoa:
@@ -625,7 +637,7 @@ def tao_may_chu(goc: Path, cong_mang: int = 0, so_luong: int = 4) -> ThreadingHT
                 so, cau = doc_so_do(goc), {d["study"]: cau_cho(goc, d["study"]) for d in de_tai_that(yk)}
                 return self._tra(200, {"do": {s: khop_cau(so.get(s), c) for s, c in cau.items() if s in so}, "cho_quyet": cau, "doi": [s for s in cau if canh.da_doi(s)],
                                        "dang_do": canh.dang_do, "dang_lam": giao.theo_de_tai(), "he_thong": cau_cho(goc, QDC.HE_THONG),
-                                       "viec_hoi": giao.cho_tra_loi(), "xac_thuc": xt.dang(), "ban": f"{dau_may}.{dau_trang()}"})
+                                       "viec_hoi": giao.cho_tra_loi(), "xac_thuc": xt.dang(), "tu_mo": TT.dang_tu_mo(NHAN_LAUNCHD), "ban": f"{dau_may}.{dau_trang()}"})
             if self._doc_cho_bac_si():
                 return None
             return self._tra(404, {"loi": "Không có trang này."})
@@ -651,9 +663,11 @@ def tao_may_chu(goc: Path, cong_mang: int = 0, so_luong: int = 4) -> ThreadingHT
                 m = re.fullmatch(r"/giao/([0-9a-f]{12})/dung", self.path)
                 if m:
                     return self._tra(200, {"da_dung": giao.dung(m.group(1))})
-                if self.path not in ("/viec", "/giao", "/xac-thuc", "/tra-loi", "/mo") or not 0 < dai < 80000:
+                if self.path not in ("/viec", "/giao", "/xac-thuc", "/tra-loi", "/mo", "/tu-mo") or not 0 < dai < 80000:
                     raise ValueError("Yêu cầu không hợp lệ.")
                 yc = json.loads(self.rfile.read(dai).decode("utf-8"))
+                if self.path == "/tu-mo":
+                    return self._tra(200, {"tu_mo": BS.doi_tu_mo(yc.get("bat") if isinstance(yc, dict) else None, _tu_mo)})
                 study_co = {d["study"] for d in de_tai_that(yk)}
                 if self._lam_cho_bac_si(yc, study_co):
                     return None
@@ -730,11 +744,11 @@ def main(argv: Optional[List[str]] = None) -> int:
         dung_trang(dung_du_lieu(goc))
         return 0
     if a.cai_launchd or a.go_launchd:
-        tep = goc / "tools" / Path(__file__).name  # luôn là mã ở cây chính: cây làm việc tạm sẽ bị gỡ
-        if a.cai_launchd and not TT.chay_thu(tep, "--tu-kiem", "--thuong-truc"):
-            print(f"✗ {tep} chưa có bản chạy thường trực. Kéo cây chính về bản mới rồi cài lại.", file=sys.stderr)
+        try:
+            return TT.cai_launchd(NHAN_LAUNCHD, [] if a.go_launchd else lenh_tu_mo(goc), a.ap_dung, a.go_launchd)
+        except ValueError as e:
+            print(f"✗ {e}", file=sys.stderr)
             return 2
-        return TT.cai_launchd(NHAN_LAUNCHD, [trinh_python(), "-B", str(tep), "--mo", "--khong-trinh-duyet", "--thuong-truc"], a.ap_dung, a.go_launchd)
     de_tai = de_tai_that(yk)
     if a.study and a.study not in {d["study"] for d in de_tai}:
         print(f"Không có đề tài «{a.study}» trong exports/.", file=sys.stderr)

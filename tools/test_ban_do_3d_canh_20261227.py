@@ -31,7 +31,7 @@ const chuVe=[],but=new Proxy({},{get:(t,k)=>k in t?t[k]:k==='fillText'?s=>{chuVe
 const phan=()=>({style:{},dataset:{},textContent:'',innerHTML:'',value:'',clientWidth:1000,clientHeight:700,offsetWidth:90,offsetHeight:30,scrollTop:0,
 classList:{ds:new Set(),add(x){this.ds.add(x)},remove(x){this.ds.delete(x)},toggle(x,co=!this.ds.has(x)){co?this.ds.add(x):this.ds.delete(x)},contains(x){return this.ds.has(x)}},append(){},prepend(){},setAttribute(){},getAttribute:()=>null,addEventListener(){},removeEventListener(){},
 querySelector:()=>phan(),querySelectorAll:()=>[],contains:()=>false,focus(){},scrollIntoView(){},close(){},showModal(){},replaceChildren(){},options:[],get lastElementChild(){return phan()},getContext:()=>but,getRootNode:()=>tl,ownerDocument:tl});
-var co={},tl={hidden:true,hien:[],activeElement:null,getElementById:i=>co[i]=co[i]||phan(),createElement:phan,createElementNS:phan,querySelector:()=>null,head:phan(),addEventListener(k,f){if(k==='click')tl.nhanBam=f;if(/^pointer/.test(k))tl[k]=f;if(k==='visibilitychange')tl.hien.push(f)},removeEventListener(){}};
+var co={},tl={hidden:true,hien:[],activeElement:null,getElementById:i=>co[i]=co[i]||phan(),createElement:phan,createElementNS:phan,querySelector:()=>null,querySelectorAll:()=>[],head:phan(),addEventListener(k,f){if(k==='click')tl.nhanBam=f;if(/^pointer/.test(k))tl[k]=f;if(k==='visibilitychange')tl.hien.push(f)},removeEventListener(){}};
 const kho={};
 class Ve{constructor(){this.domElement=phan();this.shadowMap={};this.capabilities={maxTextureSize:4096};this.info={render:{}}}setPixelRatio(v){g.net=v}setSize(){}render(){g.lanVe++}}
 const g={console,lanVe:0,net:0,chuVe,document:tl,performance,navigator:{},location:{hash:'',reload(){}},history:{replaceState(){}},CSS:{escape:String},sessionStorage:{getItem:k=>kho[k]??null,setItem:(k,v)=>{kho[k]=String(v)}},devicePixelRatio:1,matchMedia:()=>({matches:false}),requestAnimationFrame:f=>{g.khung=f;return 1},cancelAnimationFrame(){},setInterval(f){g.nhip=f},setTimeout(){},
@@ -478,6 +478,37 @@ const hoi=[],f=cuaSo.fetch;cuaSo.fetch=(d,o)=>{{if(d==='/trang-thai')hoi.push(1)
 const dem=async()=>{{cuaSo.nhip();await nhip();return hoi.splice(0).length}};await dem();cuaSo.document.hidden=true;
 const ra=[await dem()];gio+=31000;ra.push(await dem(),await dem());cuaSo.document.hidden=false;ra.push(await dem());return ra}})()"""
     assert _chay(tmp_path, js, _do(1, "agent_con_viec"), may=MAY_HOP) == [0, 1, 0, 1]
+
+
+@can_node
+def test_cong_tac_tu_mo_cung_may_ngay_tren_ban_do(tmp_path):
+    """Bác sĩ 28/12/2026: «ghim bản đồ vào Chrome và đảm bảo bản đồ luôn được cập nhật»."""
+    js = f"""return(async()=>{{{NHAN}const goi=[];const xemMay=()=>({{moi:co['bat-mo'].hidden,khung:co.bang.innerHTML,tin:co.tin?.textContent}}),ra=[xemMay()];
+cuaSo.bam({{ban:'may'}});ra.push(xemMay());
+cuaSo.fetch=async(d,o)=>{{if(o.body)goi.push([d,o.body]);return{{ok:tra!==null,json:async()=>tra?{{tu_mo:JSON.parse(o.body).bat}}:{{loi:'Chưa đổi gì'}}}}}};let tra=null;const doi=async()=>{{for(let i=0;i<9;i++)await new Promise(r=>setImmediate(r))}};
+cuaSo.bam({{tuMo:'1'}});ra.push(co.tin.textContent);await doi();ra.push(xemMay());tra=1;cuaSo.bam({{tuMo:'1'}});await doi();ra.push(xemMay());cuaSo.bam({{tuMo:'0'}});await doi();ra.push(xemMay());
+await nhan({{tu_mo:true}});ra.push(xemMay());return[ra,goi]}})()"""
+    (dau, mo, cho, tu_choi, bat, tat, song), goi = _chay(tmp_path, js, _do(1, "agent_con_viec"), may={**MAY_HOP, "tu_mo": False})
+    assert dau["moi"] is False and "Tự mở khi đăng nhập máy: đang tắt" in mo["khung"] and 'data-tu-mo="1">Bật tự mở</button>' in mo["khung"]
+    for x in ("chọn «Ghim»", "địa chỉ không đổi", 'data-viec="do">Đo lại ngay', "có việc chờ bác sĩ", "mất kết nối"):
+        assert x in mo["khung"], x
+    assert "Bấm «Bật tự mở» ở hộp đó" in cho and tu_choi["tin"] == "Chưa đổi gì" and "đang tắt" in tu_choi["khung"] and tu_choi["moi"] is False, "chưa bấm hộp thì vẫn là đang tắt"
+    assert "Đã bật" in bat["tin"] and bat["moi"] is True and "đang bật" in bat["khung"] and 'data-tu-mo="0">Tắt tự mở</button>' in bat["khung"]
+    assert "Đã tắt" in tat["tin"] and tat["moi"] is False and song["moi"] is True and "đang bật" in song["khung"], "đổi ở nơi khác thì trang cũng theo"
+    assert goi == [["/tu-mo", '{"bat":true}'], ["/tu-mo", '{"bat":true}'], ["/tu-mo", '{"bat":false}']]
+    khac = "cuaSo.bam({ban:'may'});return[co['bat-mo'].hidden,co.bang.innerHTML]"
+    an, chu = _chay(tmp_path, khac, _do(1, "agent_con_viec"), may={**MAY, "tu_mo": None})
+    assert an is True and "data-tu-mo" not in chu and "Ghim" in chu, "máy không có launchd thì không mời bật thứ không bật được"
+    an, chu = _chay(tmp_path, khac, _do(1, "agent_con_viec"))
+    assert an is True and "ảnh chụp" in chu and "data-" not in chu.replace('data-di=""', "")
+
+
+@can_node
+def test_dang_doi_hop_cua_may_thi_trang_khong_tu_tai_lai(tmp_path):
+    """Lộ ra khi tập dượt 28/12/2026: bản mới tới đúng lúc hộp đang chờ bấm, trang tải lại, bác sĩ không còn thấy lệnh đã xong hay chưa."""
+    js = f"""return(async()=>{{{NHAN}let tai=0,xong;cuaSo.location.reload=()=>tai++;cuaSo.sessionStorage.setItem('ban-do-tai-lai','0');const cho=async()=>{{for(let i=0;i<9;i++)await new Promise(r=>setImmediate(r))}};
+cuaSo.fetch=(d,o)=>new Promise(r=>xong=()=>r({{ok:true,json:async()=>({{tu_mo:true}})}}));cuaSo.bam({{tuMo:'1'}});await cho();await nhan({{ban:'moi',tu_mo:false}});const a=tai;xong();await cho();await nhan({{ban:'moi',tu_mo:true}});return[a,tai]}})()"""
+    assert _chay(tmp_path, js, _do(1, "agent_con_viec"), may={**MAY_HOP, "tu_mo": False, "ban": "cu"}) == [0, 1]
 
 
 @can_node

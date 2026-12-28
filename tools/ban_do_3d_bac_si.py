@@ -13,7 +13,7 @@ Ranh giới: agent chạy trên máy này về nguyên tắc cũng gọi đượ
 bác sĩ ở đó. Vì thế:
   - XÁC THỰC: máy chủ chỉ khởi động `ky_mot_lan.py --ky-tren-ban-do` rồi thuật lại nó đang làm gì. Lời DONG-Y do CHÍNH công cụ ấy hỏi bằng hộp của hệ điều
     hành; trang và máy chủ không có đường nào chuyển lời ấy. Mọi chốt của công cụ giữ nguyên. Máy không có hộp gõ chữ thì mở cửa sổ của nút.
-  - TRẢ LỜI CÂU HỎI: chỉ ghi khi có người bấm trên hộp xác nhận của hệ điều hành; hộp hiện nguyên văn câu trả lời.
+  - TRẢ LỜI CÂU HỎI, TỰ MỞ CÙNG MÁY: chỉ làm khi có người bấm trên hộp xác nhận của hệ điều hành; hộp hiện nguyên văn điều sắp làm.
   - ĐỌC, MỞ TỆP: chỉ tài liệu trong audit/ và exports/<đề tài>/, chỉ các đuôi ở `MO_DUOC`; không mở được tệp chạy."""
 from __future__ import annotations
 
@@ -312,6 +312,32 @@ def ghi_tra_loi(goc: Path, study: str, tra_loi: Any, hoi: Optional[Callable[[str
     finally:
         _MOT_HOP.release()
     return [{k: str(m.get(k) or "") for k in ("ma", "cau_hoi", "goi", "lenh_ghi")} | {"loi": loi[m["ma"]]} for m in muc]
+
+
+# ── Tự mở cùng máy ───────────────────────────────────────────────────────────────────────────────────────────────────
+CONG_TAC = {True: ("Bật tự mở", "Cho bản đồ hệ nghiên cứu tự mở mỗi khi đăng nhập máy này?\n\nBản đồ chạy ở nền và chỉ máy này xem được. Địa chỉ không đổi nên thẻ đã "
+                   "ghim trong Chrome lúc nào cũng mở được. Muốn tắt thì tắt ngay trên bản đồ."),
+            False: ("Tắt tự mở", "Thôi cho bản đồ hệ nghiên cứu tự mở khi đăng nhập?\n\nBản đồ đang mở vẫn dùng được. Từ lần đăng nhập sau, muốn có bản đồ thì "
+                    "bấm nút «Ban Do 3D Nghien Cuu» trong thư mục Claude AI.")}
+
+
+def doi_tu_mo(bat: Any, chuan_bi: Callable[[bool], Callable[[], None]], hoi: Callable[[str, str, str, int], bool] = HH.bam) -> bool:
+    """Công tắc «tự mở cùng máy». Thứ máy tự chạy khi đăng nhập là cài đặt của bác sĩ: chỉ đổi khi có người bấm hộp của máy, và không đổi từ bản đồ
+    do một phiên Claude mở. `chuan_bi` chạy trước khi hỏi: máy chưa bật được thì nói luôn, không hỏi rồi mới từ chối."""
+    if not isinstance(bat, bool):
+        raise ValueError("Yêu cầu không hợp lệ.")
+    if os.environ.get("CLAUDECODE"):
+        raise ValueError("Bản đồ này do một phiên Claude mở nên không đổi được cách máy tự mở. Tắt đi rồi mở lại bằng nút «Ban Do 3D Nghien Cuu».")
+    (nut, chu), lam = CONG_TAC[bat], chuan_bi(bat)
+    if not _MOT_HOP.acquire(blocking=False):
+        raise ValueError("Đang có một hộp xác nhận chờ bấm trên màn hình máy này.")
+    try:
+        if not hoi(chu, nut, "Không đổi", CHO_BAM):
+            raise ValueError(f"Chưa đổi gì, vì hộp xác nhận chưa được bấm «{nut}».")
+        lam()
+    finally:
+        _MOT_HOP.release()
+    return bat
 
 
 # ── Nhật ký yêu cầu ──────────────────────────────────────────────────────────────────────────────────────────────────
