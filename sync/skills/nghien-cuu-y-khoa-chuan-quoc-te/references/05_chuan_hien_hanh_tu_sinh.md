@@ -9,8 +9,8 @@ Khi nội dung khác trong skill trích một phiên bản khác bảng này, d�
 | Chuẩn | Phiên bản | Cổng | Nguồn |
 |---|---|---|---|
 | WMA Declaration of Helsinki — Ethical Principles for Medical Research Involving Human Participants | Bản sửa đổi 2024 — 75th WMA General Assembly, Helsinki, 10/2024 | G0, G2, G3, G5 | https://www.wma.net/policies-post/wma-declaration-of-helsinki/ |
-| ICH E6(R3) Guideline for Good Clinical Practice | Final version (Step 4) — adopted 06/01/2025 | G1, G2, G5, G8, G9, G10 | https://database.ich.org/sites/default/files/ICH_E6%28R3%29_Step4_FinalGuideline_2025_0106.pdf |
-| ICH E6(R3) Annex 2 — thử nghiệm phi tập trung, thực dụng, dữ liệu thực tế | Annex 2 — Step 4, adopted 03/06/2026 | G1, G2 | https://database.ich.org/sites/default/files/ICH_E6%28R3%29_Annex%202_Guideline_Step%204_2026_0603_0.pdf |
+| ICH E6(R3) Guideline for Good Clinical Practice | Final version (Step 4) — adopted 06/01/2025 | G1, G2, G5, G8, G9, G10 | https://ich.org/guidelines/e6/ |
+| ICH E6(R3) Annex 2 — thử nghiệm phi tập trung, thực dụng, dữ liệu thực tế | Annex 2 — Step 4, adopted 03/06/2026 | G1, G2 | https://ich.org/guidelines/e6/ |
 | ICH E9(R1) Addendum on Estimands and Sensitivity Analysis in Clinical Trials | Final version (Step 4) — adopted 20/11/2019 | G0, G1, G3, G4, G6 | https://database.ich.org/sites/default/files/E9-R1_Step4_Guideline_2019_1203.pdf |
 | International Ethical Guidelines for Health-related Research Involving Humans (CIOMS/WHO) | Geneva 2016 | G2 | https://cioms.ch/wp-content/uploads/2017/01/WEB-CIOMS-EthicalGuidelines.pdf |
 | WHO Trial Registration Data Set | Version 1.3.1 — 24 mục | G2, G10 | https://www.who.int/tools/clinical-trials-registry-platform/network/who-data-set |

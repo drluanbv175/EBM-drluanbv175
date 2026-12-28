@@ -10,8 +10,8 @@ Khi nội dung khác trong skill trích một phiên bản khác bảng này, d�
 |---|---|---|---|
 | CONSORT 2025 — Consolidated Standards of Reporting Trials | CONSORT 2025 (đồng xuất bản BMJ/JAMA, 04–06/2025) | G1, G3, G4, G6, G7, G8, G10 | https://doi.org/10.1136/bmj-2024-081123 |
 | SPIRIT 2025 — Standard Protocol Items: Recommendations for Interventional Trials | SPIRIT 2025 (đồng xuất bản BMJ/JAMA/Lancet, 04–08/2025) | G0, G1, G3, G4, G5, G10 | https://doi.org/10.1136/bmj-2024-081477 |
-| ICH E6(R3) Guideline for Good Clinical Practice | Final version (Step 4) — adopted 06/01/2025 | G1, G2, G5, G8, G9, G10 | https://database.ich.org/sites/default/files/ICH_E6%28R3%29_Step4_FinalGuideline_2025_0106.pdf |
-| ICH E6(R3) Annex 2 — thử nghiệm phi tập trung, thực dụng, dữ liệu thực tế | Annex 2 — Step 4, adopted 03/06/2026 | G1, G2 | https://database.ich.org/sites/default/files/ICH_E6%28R3%29_Annex%202_Guideline_Step%204_2026_0603_0.pdf |
+| ICH E6(R3) Guideline for Good Clinical Practice | Final version (Step 4) — adopted 06/01/2025 | G1, G2, G5, G8, G9, G10 | https://ich.org/guidelines/e6/ |
+| ICH E6(R3) Annex 2 — thử nghiệm phi tập trung, thực dụng, dữ liệu thực tế | Annex 2 — Step 4, adopted 03/06/2026 | G1, G2 | https://ich.org/guidelines/e6/ |
 | ICH E9(R1) Addendum on Estimands and Sensitivity Analysis in Clinical Trials | Final version (Step 4) — adopted 20/11/2019 | G0, G1, G3, G4, G6 | https://database.ich.org/sites/default/files/E9-R1_Step4_Guideline_2019_1203.pdf |
 | WMA Declaration of Helsinki — Ethical Principles for Medical Research Involving Human Participants | Bản sửa đổi 2024 — 75th WMA General Assembly, Helsinki, 10/2024 | G0, G2, G3, G5 | https://www.wma.net/policies-post/wma-declaration-of-helsinki/ |
 | CARE — CAse REport guidelines | CARE 2013 | G1, G7 | https://doi.org/10.1186/1752-1947-7-223 |

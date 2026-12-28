@@ -89,7 +89,7 @@
    "ma": "ICH-E6R3",
    "ten": "ICH E6(R3) Guideline for Good Clinical Practice",
    "phien_ban": "Final version (Step 4) — adopted 06/01/2025",
-   "nguon": "https://database.ich.org/sites/default/files/ICH_E6%28R3%29_Step4_FinalGuideline_2025_0106.pdf",
+   "nguon": "https://ich.org/guidelines/e6/",
    "cong": [
     "G1",
     "G2",
@@ -103,7 +103,7 @@
    "ma": "ICH-E6R3-ANNEX2",
    "ten": "ICH E6(R3) Annex 2 — thử nghiệm phi tập trung, thực dụng, dữ liệu thực tế",
    "phien_ban": "Annex 2 — Step 4, adopted 03/06/2026",
-   "nguon": "https://database.ich.org/sites/default/files/ICH_E6%28R3%29_Annex%202_Guideline_Step%204_2026_0603_0.pdf",
+   "nguon": "https://ich.org/guidelines/e6/",
    "cong": [
     "G1",
     "G2"
