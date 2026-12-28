@@ -109,7 +109,8 @@ def test_giac_quan_the_tuan(tmp_path, monkeypatch):
 # ── HV-04: PR chờ gộp ──────────────────────────────────────────────────────────────────────────────────────────────────
 def _pr(so, tuoi_gio, ci, base="master", draft=False):
     tao = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=tuoi_gio)).isoformat().replace("+00:00", "Z")
-    roll = {"xanh": [{"conclusion": "SUCCESS"}], "do": [{"conclusion": "FAILURE"}], "chay": [{"status": "IN_PROGRESS"}]}[ci]
+    roll = {"xanh": [{"conclusion": "SUCCESS"}], "do": [{"conclusion": "FAILURE"}], "chay": [{"status": "IN_PROGRESS"}],
+            "thieu": [{"name": "ci-ok", "conclusion": "SUCCESS"}, {"name": "gia-lap-ok", "conclusion": "SKIPPED"}]}[ci]
     return {"number": so, "createdAt": tao, "baseRefName": base, "isDraft": draft, "statusCheckRollup": roll}
 
 
@@ -132,6 +133,13 @@ def test_pr_cho_gop_dem_ci_xep_chong_va_bo_nhap(khong_cloud):
 def test_pr_do_hoac_cu_la_uu_tien_cao(khong_cloud):
     assert TD.giac_quan_pr_cho_gop([("gốc", Path("."))], chay=lambda lenh: json.dumps([_pr(1, 5, "do")]))[0][0] == 1
     assert TD.giac_quan_pr_cho_gop([("gốc", Path("."))], chay=lambda lenh: json.dumps([_pr(1, 60, "xanh")]))[0][0] == 1
+
+
+def test_pr_chua_chay_gia_lap_thi_khong_dem_la_xanh_va_neu_ten(khong_cloud):
+    prs = [_pr(5, 1, "xanh"), _pr(7, 1, "thieu")]
+    ((uu, _ai, dong, _lenh),) = TD.giac_quan_pr_cho_gop([("gốc", Path("."))], chay=lambda lenh: json.dumps(prs))
+    assert uu == 1 and "CI xanh 1/2" in dong
+    assert "#7" in dong.split("CHƯA CHẠY giả lập")[1] and "#5" not in dong.split("CHƯA CHẠY giả lập")[1]
 
 
 def test_gh_khong_tra_loi_la_giac_quan_chet_khong_phai_0_pr(khong_cloud):

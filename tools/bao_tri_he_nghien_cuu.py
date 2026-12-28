@@ -236,7 +236,7 @@ def do_pr(k: Kho, trang_thai_ci, chay=chay_lenh) -> list[dict]:
         elif ci == "do":
             ra.append(_viec(f"PR-{k.ma}-{so}", "loi", 0, f"{o}: có ô kiểm đỏ, đọc nhật ký rồi sửa", xem))
         else:
-            ra.append(_viec(f"PR-{k.ma}-{so}", "tin", 3, f"{o}: GitHub chưa kiểm xong", xem))
+            ra.append(_viec(f"PR-{k.ma}-{so}", "tin", 3, f"{o}: " + ("giả lập, đột biến chưa chạy trên bản này" if ci == "thieu" else "GitHub chưa kiểm xong"), xem))
     return ra
 
 
@@ -586,6 +586,8 @@ def xet_gop(k: Kho, pr: dict, trang_thai_ci, can_duyet, cach_cham: set[str], doc
     ci = trang_thai_ci(o_kiem)
     if ci == "do":
         khong.append("có ô kiểm đỏ")
+    elif ci == "thieu":
+        chua.append("giả lập hoặc sổ đột biến chưa đạt lần nào trên bản này, ô «bỏ qua» là của lúc PR còn nháp")
     elif ci != "xanh" or not any((c.get("name") or c.get("context")) == "ci-ok" for c in o_kiem):
         chua.append("GitHub chưa kiểm xong (chưa đủ ô kiểm, hoặc chưa có ô ci-ok)")
     if can_duyet(pr.get("files") or []):
