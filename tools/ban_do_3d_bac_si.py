@@ -65,6 +65,7 @@ TEN_TAI_LIEU = {
     "G7_A8_MANUSCRIPT_EN": "Bản thảo tiếng Anh", "A12_CITATION_VERIFICATION": "Kiểm trích dẫn", "G8_A9_PRESUBMISSION": "Phản biện trước khi nộp",
     "G9_A10_AUTHOR_INTEGRITY": "Khai báo của tác giả", "G9_COVER_LETTER": "Thư nộp bài", "REPORTING_CHECKLIST": "Bảng kiểm chuẩn báo cáo",
     "DE_CUONG_THONG_NHAT": "Đề cương thống nhất", "DE_CUONG_NOP_HOI_DONG": "Đề cương nộp Hội đồng", "SO_TRANG_THAI": "Sổ trạng thái đề tài",
+    "PHIEU_CHOT_G0_G1": "Phiếu chốt câu hỏi và đề cương lõi",
 }
 #: Tài liệu bác sĩ cần ở cổng này mà bảng nhiệm vụ của cổng không khai là đầu ra.
 THEM_O_CONG = {"G2": ("DE_CUONG_NOP_HOI_DONG",)}

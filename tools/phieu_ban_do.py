@@ -79,6 +79,11 @@ def o_chot(cau: Sequence[Tuple[str, str]], noi_tra: Sequence[str]) -> List[Dict[
               for i, t in enumerate(noi_tra, 1))]
 
 
+def can_phieu(goi: Optional[Mapping[str, Any]]) -> bool:
+    """Gói này bác sĩ trả lời bằng phiếu, không phải bằng một lời đồng ý chung."""
+    return bool(goi and (goi.get("nhap_g2") or any(isinstance(v, Mapping) and v.get("tu_hoi") for v in goi.get("viec") or [])))
+
+
 # ── Đọc phiếu ────────────────────────────────────────────────────────────────────────────────────────────────────────
 def dang_hien(o_hoi: Sequence[Mapping[str, Any]], dien: Mapping[str, Any]) -> List[Mapping[str, Any]]:
     """Các ô phải điền với những gì đã chọn: ô phụ chỉ hiện khi ô chính có đúng giá trị của nó."""
@@ -173,7 +178,8 @@ class TraLoi:
         for loi, (mau, moi) in LOI_XIN.items():
             if mau.search(chu):
                 return self._xin(loi, moi)
-        o = next((o for o in self.o_hoi if re.search(rf"(?:^|\n)[ \t]*{re.escape(o['hoi'])}[^\n]*{_DUOI}", chu)), None)
+        # hai ô cùng khớp phần đầu câu thì lấy ô khớp dài hơn: «Ngày đăng ký» không trả lời thay cho «Ngày đăng ký lại»
+        o = max((o for o in self.o_hoi if re.search(rf"(?:^|\n)[ \t]*{re.escape(o['hoi'])}[^\n]*{_DUOI}", chu)), key=lambda o: len(o["hoi"]), default=None)
         khoa, ten = (o["khoa"], ten_ngan(o)) if o else (f"hop_{len(self.nhan)}", _ten_cau(chu))
         tra = self._tu_o(o, chu) if o and khoa not in self.nhan else None
         if tra is not None:

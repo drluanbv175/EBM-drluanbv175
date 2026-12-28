@@ -11,9 +11,14 @@ import math
 import re
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
+
+if str(Path(__file__).resolve().parent) not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+import phieu_ban_do as PB  # noqa: E402
 
 _sp = importlib.util.spec_from_file_location("_t_ban_do_3d_canh", Path(__file__).resolve().parent / "ban_do_3d_nghien_cuu.py")
 B = importlib.util.module_from_spec(_sp)
@@ -29,7 +34,7 @@ GIA = r"""
 const fs=require('fs'),vm=require('vm'),[,,trang,viec]=process.argv;
 const chuVe=[],but=new Proxy({},{get:(t,k)=>k in t?t[k]:k==='fillText'?s=>{chuVe.push(String(s));chuVe.length>4000&&chuVe.splice(0,2000)}:k==='measureText'?s=>({width:String(s).length*8}):/^create.*Gradient$/.test(k)?()=>({addColorStop(){}}):()=>{},set:(t,k,v)=>(t[k]=v,true)});
 const phan=()=>({style:{},dataset:{},textContent:'',innerHTML:'',value:'',clientWidth:1000,clientHeight:700,offsetWidth:90,offsetHeight:30,scrollTop:0,
-classList:{ds:new Set(),add(x){this.ds.add(x)},remove(x){this.ds.delete(x)},toggle(x,co=!this.ds.has(x)){co?this.ds.add(x):this.ds.delete(x)},contains(x){return this.ds.has(x)}},append(){},prepend(){},setAttribute(){},getAttribute:()=>null,addEventListener(){},removeEventListener(){},
+classList:{ds:new Set(),add(x){this.ds.add(x)},remove(x){this.ds.delete(x)},toggle(x,co=!this.ds.has(x)){co?this.ds.add(x):this.ds.delete(x)},contains(x){return this.ds.has(x)}},append(){},prepend(){},setAttribute(){},getAttribute:()=>null,addEventListener(k,f){(this.nghe??={})[k]=f},removeEventListener(){},
 querySelector:()=>phan(),querySelectorAll:()=>[],contains:()=>false,focus(){},scrollIntoView(){},close(){},showModal(){},replaceChildren(){},options:[],get lastElementChild(){return phan()},getContext:()=>but,getRootNode:()=>tl,ownerDocument:tl});
 var co={},tl={hidden:true,hien:[],activeElement:null,getElementById:i=>co[i]=co[i]||phan(),createElement:phan,createElementNS:phan,querySelector:()=>null,querySelectorAll:()=>[],head:phan(),addEventListener(k,f){if(k==='click')tl.nhanBam=f;if(/^pointer/.test(k))tl[k]=f;if(k==='visibilitychange')tl.hien.push(f)},removeEventListener(){}};
 const kho={};
@@ -66,10 +71,10 @@ def _do(mo, trang_thai, **them):
     return {"study": "x", "do_luc": "2026-12-27T18:00+07:00", "khau_dang_mo": None if mo is None else f"G{mo}", "cong": cong}
 
 
-def _chay(tmp_path, js, do=None, co_de_tai=True, may=None, hoi=()):
+def _chay(tmp_path, js, do=None, co_de_tai=True, may=None, hoi=(), kho=None):
     dl = {"dung_luc": "", "thu_muc": "/x", "cau_truc": _cau_truc(), "may": may,
           "de_tai": [{"study": "x", "ten": "Đề tài", "do": do, "cho_quyet": None if hoi is None else list(hoi)}] if co_de_tai else []}
-    for ten, van in (("trang.html", B.dung_trang(dl)), ("gia.js", GIA), ("viec.js", js)):
+    for ten, van in (("trang.html", B.dung_trang(dl)), ("gia.js", GIA.replace("const kho={};", f"const kho={json.dumps(kho or {})};")), ("viec.js", js)):
         (tmp_path / ten).write_text(van, encoding="utf-8")
     r = subprocess.run([NODE, str(tmp_path / "gia.js"), str(tmp_path / "trang.html"), str(tmp_path / "viec.js")], capture_output=True, text=True,
                        encoding="utf-8", timeout=300)
@@ -511,14 +516,96 @@ cuaSo.fetch=(d,o)=>new Promise(r=>xong=()=>r({{ok:true,json:async()=>({{tu_mo:tr
     assert _chay(tmp_path, js, _do(1, "agent_con_viec"), may={**MAY_HOP, "tu_mo": False, "ban": "cu"}) == [0, 1]
 
 
+# ── Phiếu bác sĩ điền ngay trên bản đồ (bác sĩ 28/12/2026: «Tất cả phải chi tiết và thực hiện tác vụ tại bản đồ») ──
+G2 = {**GOI, "viec": [], "nhap_g2": True, "dau": "", "o_hoi": PB.o_g2("cross_sectional"), "ho_so": [{"tep": "exports/x/G2_A3.md [ab]", "ten": "Hồ sơ <đạo đức>"}]}
+CHOT = {**GOI, "dau": "d9", "viec": [{"ten": "Chốt câu hỏi nghiên cứu", "noi_dung": ["a"], "doc": [{"tep": "p.md", "ten": "Phiếu"}], "tu_hoi": True}],
+        "o_hoi": PB.o_chot([("G0 · Khả thi", "Phòng khám có đủ 200 người mỗi tháng"), ("G0 · Khả thi", "Có 2 người thu số liệu"), ("G1 · Thời gian", "Thu xong trong 6 tháng")], ["WHO ICTRP"])}
+QD = {"nguoi_ky": "Chủ tịch Hội đồng", "hoi_dong": "Hội đồng A", "so": "12/QĐ-A", "ngay": "2026-12-01", "loai": "APPROVED", "de_cuong": "v1.1", "han": PB.CO_HAN, "den": "2099-12-01",
+      "icf": PB.CO_ICF, "icf_ban": "v1.0", "tuyen": "RETROSPECTIVE_SECONDARY_DATA"}
+DIEN = KHONG_MO + """const dien=(o,v)=>co.bang.nghe.input({target:{id:'o-'+o,value:v,closest:s=>s==='[data-o]'?{dataset:{o}}:null}}),o=()=>[...co.bang.innerHTML.matchAll(/data-o="(\\w+)"/g)].map(m=>m[1]),
+bang=()=>co.bang.innerHTML,QD=%s;cuaSo.document.hidden=false;""" % json.dumps(QD, ensure_ascii=False)
+
+
 @can_node
-def test_nhap_quyet_dinh_hoi_dong_cung_o_tren_ban_do(tmp_path):
-    g2 = {**GOI, "viec": [], "nhap_g2": True, "dau": ""}
-    do = {**_do(2, "cho_nguoi"), "goi": g2}
-    js = f"return(async()=>{{const nut0=co.dieu.innerHTML;{XT}await toi({{b:'hoi'}},{{b:'hop',chu:'Số quyết định:'}});const a=xt(),da=dong();await het({{b:'xong',n:2}},0);return[nut0,a,da,co.xt.innerHTML]}})()"
-    nut0, a, da, cuoi = _chay(tmp_path, js, do, may=MAY_HOP)
-    assert "Nhập quyết định của Hội đồng" in nut0 and "Nhập quyết định của Hội đồng" in _chay(tmp_path, "cuaSo.bam({ban:'cho'});return co.bang.innerHTML", do, may=MAY_HOP)
-    assert "Trả lời từng ô ở hộp" in a["chu"] and da[:2] == ["xong", "dang"] and "DONG-Y" not in a["chu"] and "Đã xác thực xong" in cuoi
+def test_quyet_dinh_hoi_dong_dien_mot_phieu_ngay_tren_trang(tmp_path):
+    """Trước đó mười mấy hộp nối nhau, gõ sai một ô là làm lại từ đầu. Giờ nút dẫn tới phiếu; chỉ nút cuối phiếu mới gửi, và chỉ gửi ô đang hiện."""
+    js = DIEN + """cuaSo.bam({ban:'cho'});const cho=bang(),nut0=co.dieu.innerHTML;cuaSo.bam({xac:'1'});const a=bang(),oa=o();await nhip();const chuaGui=di.length;
+for(const[k,v]of Object.entries(QD))dien(k,v);dien('tuyen','PROSPECTIVE_NEW_PARTICIPANTS');const ob=o();dien('noi_dk','OSF');dien('tuyen',QD.tuyen);const oc=o();dien('so','');cuaSo.bam({xac:'phieu'});await nhip();const thieu=[co['loi-phieu'].textContent,di.length];
+dien('so',' '+QD.so+' ');const con=co['loi-phieu'].textContent;cuaSo.bam({xac:'phieu'});await nhip();return{cho,nut:nut0,a,oa,ob,oc,chuaGui,thieu,con,di,sau:bang()}"""
+    r = _chay(tmp_path, f"return(async()=>{{{js}}})()", {**_do(2, "cho_nguoi"), "goi": G2}, may=MAY_HOP)
+    assert "Hồ sơ đã đủ để nộp Hội đồng Đạo đức" in r["cho"] and "Nộp Hội đồng, nhập quyết định" in r["nut"] and 'data-xac="1">Nhập quyết định của Hội đồng</button>' in r["cho"]
+    assert "Hồ sơ &#60;đạo đức&#62;" in r["cho"] and 'data-doc="exports/x/G2_A3.md [ab]"' in r["cho"] and "data-thu-muc" in r["cho"], "mang hồ sơ đi nộp thì phải mở được ngay từ gói"
+    assert "<h2>Quyết định của Hội đồng Đạo đức</h2>" in r["a"] and r["chuaGui"] == 0, "bấm nút của gói chỉ mở phiếu"
+    assert r["oa"] == ["nguoi_ky", "hoi_dong", "so", "ngay", "loai", "de_cuong", "han", "icf", "tuyen", "pham_vi"] and "Còn 9 ô chưa điền." in r["a"]
+    assert {"den", "icf_ban", "noi_dk", "ma_dk", "ngay_dk"} <= set(r["ob"]) and "noi_dk" not in r["oc"], "ô phụ chỉ hiện khi lựa chọn cần tới nó"
+    assert r["thieu"] == ["Chưa điền ô «Số quyết định».", 0] and r["con"].startswith("Đã điền đủ.") and "gõ KY THAT" in r["con"]
+    (duong, than), = r["di"]
+    assert duong == "/xac-thuc" and than == {"study": "x", "dau": "", "dien": QD}, "không gửi ô của lựa chọn đã bỏ, không gửi lời đồng ý nào"
+    assert PB.loi_phieu(PB.o_g2("cross_sectional"), than["dien"], "2026-12-28") == "" and "<h2>Việc chờ bác sĩ</h2>" in r["sau"]
+
+
+@can_node
+def test_ghi_phieu_thi_thay_dung_thu_tu_va_ghi_xong_thi_het_nhap(tmp_path):
+    js = DIEN + """cuaSo.bam({ban:'phieu'});for(const[k,v]of Object.entries(QD))dien(k,v);cuaSo.bam({xac:'phieu'});await nhip();
+await toi({b:'san_sang',phieu:'g2',muc:['Ghi quyết định','Khoá sổ']},{b:'kiem'});const a=xt(),da=dong();await toi({b:'hoi'},{b:'hop',chu:'Đúng thì gõ'});const b=xt(),db=dong(),canh=tua(8);
+await toi({b:'hop_xong'},{b:'ghi',i:1,n:2,ten:'Ghi quyết định'});const c=xt(),dc=dong();await toi({b:'ghi',i:2,n:2,ten:'Khoá sổ'});await het({b:'xong',n:2},0);const e=xt();cuaSo.bam({dongXt:'1'});cuaSo.bam({ban:'phieu'});return{a,da,b,db,canh:canh.noi,c,dc,e,de:dong(),lai:bang()}"""
+    r = _chay(tmp_path, f"return(async()=>{{{js}}})()", {**_do(2, "cho_nguoi"), "goi": G2}, may=MAY_HOP)
+    assert r["da"] == ["dang", "", "", ""] and "Đang so lại hồ sơ" in r["a"]["chu"] and "Chừng một phút nữa một hộp hiện" in r["a"]["chu"], "máy so lại trước, rồi mới hỏi"
+    assert r["db"] == ["xong", "dang", "", ""] and "đúng thì gõ KY THAT vào hộp" in r["b"]["chu"] and "DONG-Y" not in r["b"]["chu"] and any("chờ gõ KY THAT" in x for x in r["canh"])
+    assert r["dc"] == ["xong", "xong", "dang", ""] and "Đang ghi quyết định của Hội đồng" in r["c"]["chu"]
+    assert "Đã ghi quyết định của Hội đồng" in r["e"]["chu"] and r["de"] == ["xong"] * 4 and "Còn 9 ô chưa điền." in r["lai"], "ghi xong thì bỏ bản nháp"
+
+
+@can_node
+def test_dong_hop_thi_phieu_con_nguyen_de_sua(tmp_path):
+    js = DIEN + """cuaSo.bam({ban:'phieu'});for(const[k,v]of Object.entries(QD))dien(k,v);cuaSo.bam({xac:'phieu'});await nhip();
+await toi({b:'san_sang',phieu:'g2',muc:['Ghi','Khoá']},{b:'kiem'},{b:'hoi'},{b:'hop',chu:'x'},{b:'hop_xong'});await het({b:'thoi',chu:'Hộp đã đóng, nên chưa ghi gì.'},1);const a=xt(),n=nut();cuaSo.bam({xac:'1'});return[a,n,bang(),di.length]"""
+    a, nut, lai, gui = _chay(tmp_path, f"return(async()=>{{{js}}})()", {**_do(2, "cho_nguoi"), "goi": G2}, may=MAY_HOP)
+    assert "Chưa ghi" in a["chu"] and nut == ["Mở lại phiếu", "Đóng"] and gui == 1
+    assert 'value="12/QĐ-A"' in lai and 'value="2099-12-01"' in lai and "Đã điền đủ." in lai and re.search(r'value="APPROVED" checked', lai)
+
+
+@can_node
+def test_chot_de_tai_moi_tra_loi_tung_cau_va_cau_sai_thi_tra_ve_soan_lai(tmp_path):
+    js = DIEN + """cuaSo.bam({ban:'cho'});const cho=bang(),nut0=co.dieu.innerHTML;cuaSo.bam({xac:'1'});const a=bang();dien('cau_1','dung');dien('cau_2','sai');dien('cau_3','dung');dien('tra_1','2026-12-20');const s=bang();
+co.bang.nghe.input({target:{id:'ghi-sai',value:'Chỉ có 1 người.',closest:()=>null}});cuaSo.bam({soanLai:'1'});await nhip();const giao=di.splice(0);
+cuaSo.bam({ban:'phieu'});const moi=bang();for(const k of['cau_1','cau_2','cau_3'])dien(k,'dung');dien('tra_1','2026-12-20');cuaSo.bam({xac:'phieu'});await nhip();return{cho,nut:nut0,a,s,giao,moi,di}"""
+    r = _chay(tmp_path, f"return(async()=>{{{js}}})()", {**_do(0, "cho_nguoi"), "goi": CHOT}, may=MAY_HOP)
+    assert "Đề tài mới chờ bác sĩ chốt" in r["cho"] and "Điền phiếu chốt" in r["cho"] and "Chốt câu hỏi, đề cương" in r["nut"] and "DONG-Y" not in r["cho"]
+    assert r["a"].count("<h3>G0 · Khả thi</h3>") == 1 and "<h3>G1 · Thời gian</h3>" in r["a"] and r["a"].count("<span>Đúng</span>") == 3 and "trialsearch.who.int" in r["a"]
+    assert "1 câu bác sĩ trả lời là sai" in r["s"] and 'data-xac="phieu"' not in r["s"] and "data-soan-lai" in r["s"], "có câu sai thì không còn nút chốt"
+    (duong, than), = r["giao"]
+    assert duong == "/giao" and than["agent"] == B.DIEU_PHOI_TONG and "CHỖ SAI\n- [G0 · Khả thi] Có 2 người thu số liệu\n" in than["loi"] and "Chỉ có 1 người." in than["loi"]
+    assert "giữ nguyên\n- [G0 · Khả thi] Phòng khám có đủ 200 người mỗi tháng\n- [G1 · Thời gian] Thu xong trong 6 tháng" in than["loi"]
+    assert "Còn 4 ô chưa điền." in r["moi"], "đã trả về soạn lại thì phiếu sau điền từ đầu"
+    assert r["di"] == [["/xac-thuc", {"study": "x", "dau": "d9", "dien": {"cau_1": "dung", "cau_2": "dung", "cau_3": "dung", "tra_1": "2026-12-20"}}]]
+
+
+@can_node
+def test_cau_hoi_doi_thi_khong_mang_loi_tra_loi_cu_sang(tmp_path):
+    """Đề xuất soạn lại thì câu số 1 đã là câu khác. Giữ chữ «đúng» của câu cũ là bác sĩ xác nhận một điều chưa đọc."""
+    khac = {**CHOT, "o_hoi": PB.o_chot([("G0 · Khả thi", "Phòng khám có đủ 900 người mỗi tháng")], ["WHO ICTRP"])}
+    js = DIEN + "cuaSo.bam({ban:'phieu'});dien('cau_1','dung');const a=bang();tt={do:{x:" + json.dumps({**_do(0, "cho_nguoi"), "do_luc": "2026-12-28T20:00+07:00", "goi": khac}, ensure_ascii=False) + "}};cuaSo.nhip();await nhip();return[a,bang()]"
+    a, b = _chay(tmp_path, f"return(async()=>{{{js}}})()", {**_do(0, "cho_nguoi"), "goi": CHOT}, may=MAY_HOP)
+    assert 'value="dung" checked' in a and "900 người" in b and "checked" not in b and "Còn 2 ô chưa điền." in b
+
+
+@can_node
+def test_dang_dien_phieu_thi_khong_tu_tai_lai_va_tai_lai_thi_con_nguyen(tmp_path):
+    js = f"""return(async()=>{{{CHUA_TAI_LAI}{DIEN.replace(KHONG_MO, "")}cuaSo.bam({{ban:'phieu'}});dien('so','12/QĐ-A');tt={{ban:'moi'}};cuaSo.nhip();await nhip();const a=lan,gio=Date.now()+7e5;
+cuaSo.Date=class extends Date{{static now(){{return gio}}}};cuaSo.nhip();await nhip();return[a,lan,cuaSo.sessionStorage.getItem('ban-do-nhap')]}})()"""
+    do = {**_do(2, "cho_nguoi"), "goi": G2}
+    a, b, nhap = _chay(tmp_path, js, do, may={**MAY_HOP, "ban": "cu"})
+    assert (a, b) == (0, 1), "đang điền thì không cắt ngang; bỏ đó hơn mười phút thì vẫn nhận được bản mới"
+    con = _chay(tmp_path, "return co.bang.innerHTML", do, may=MAY_HOP, kho={"ban-do-nhap": nhap})
+    assert "<h2>Quyết định của Hội đồng Đạo đức</h2>" in con and 'value="12/QĐ-A"' in con and "Còn 8 ô chưa điền." in con
+
+
+@can_node
+def test_may_khong_co_hop_thi_phieu_nhuong_cho_cua_so_cua_nut(tmp_path):
+    js = f"return(async()=>{{{KHONG_MO}cuaSo.bam({{ban:'cho'}});const a=co.bang.innerHTML;cuaSo.bam({{xac:'1'}});await nhip();cuaSo.bam({{ban:'phieu'}});return[a,di,co.bang.innerHTML]}})()"
+    a, di, b = _chay(tmp_path, js, {**_do(2, "cho_nguoi"), "goi": G2}, may=MAY)
+    assert "Cửa sổ hỏi lần lượt từng ô" in a and di == [["/xac-thuc", {"study": "x", "dau": ""}]] and "data-o=" not in b
 
 
 @can_node

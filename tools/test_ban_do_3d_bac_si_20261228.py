@@ -26,7 +26,7 @@ import pytest
 _sp = importlib.util.spec_from_file_location("_t_ban_do_3d_bac_si", Path(__file__).resolve().parent / "ban_do_3d_nghien_cuu.py")
 B = importlib.util.module_from_spec(_sp)
 _sp.loader.exec_module(B)
-BS, QDC = B.BS, B.QDC
+BS, PB, QDC = B.BS, B.PB, B.QDC
 S = "de-tai-mau"
 
 
@@ -305,6 +305,39 @@ def test_cong_cu_tu_choi_thi_trang_co_du_ly_do(may, cong_cu, monkeypatch):
     assert v["ma"] == 1 and v["buoc"][-1]["b"] == "tu_choi" and "TỪ CHỐI: thiếu mục" in v["loi"] and "@@" not in v["loi"]
     j = _goi(may, "POST", "/xac-thuc", {"study": S, "dau": "d1"}, **ma)[1].get("id")
     assert j != i, "lần đã xong không giữ chỗ cho lần sau"
+
+
+QD = {"nguoi_ky": "Chủ tịch Hội đồng", "hoi_dong": "Hội đồng A", "so": "12/QĐ-A", "ngay": "2026-12-01", "loai": "APPROVED", "de_cuong": "v1.1", "han": PB.KHONG_HAN,
+      "icf": PB.MIEN_ICF, "tuyen": "RETROSPECTIVE_SECONDARY_DATA"}
+
+
+@pytest.mark.parametrize("goi,dien,thieu", [
+    ({"dau": "", "nhap_g2": True, "viec": [], "o_hoi": PB.o_g2("cross_sectional")}, QD, "so"),
+    ({"dau": "d1", "nhap_g2": False, "viec": [{"ma": "chot", "ten": "Chốt", "noi_dung": [], "doc": [], "tu_hoi": True}],
+      "o_hoi": PB.o_chot([("G0 · Khả thi", "Có đủ 200 người")], ["WHO ICTRP"])}, {"cau_1": "dung", "tra_1": "2026-12-20"}, "tra_1")])
+def test_goi_co_phieu_chi_hien_hop_khi_phieu_da_du(may, cong_cu, monkeypatch, goi, dien, thieu):
+    monkeypatch.setattr(BS, "co_hop_go", lambda: True)
+    may.xac_thuc.cong_cu = cong_cu
+    (cong_cu.parent / "di-tiep").touch()
+    _co_goi(may, goi)
+    ma, than = _ma(may), {"study": S, "dau": goi["dau"]}
+    thieu_o = {k: v for k, v in dien.items() if k != thieu}
+    for d, loi in ((None, "Phiếu không đọc được"), ("x", "Phiếu không đọc được"), (thieu_o, "Chưa điền ô"), ({**dien, "la": "x"}, "không còn dùng")):
+        st, ra, _ = _goi(may, "POST", "/xac-thuc", {**than, **({} if d is None else {"dien": d})}, **ma)
+        assert st == 400 and loi in ra["loi"] and may.xac_thuc.dang() is None, "phiếu chưa đủ thì nói ngay trên trang, không mở công cụ"
+    st, ra, _ = _goi(may, "POST", "/xac-thuc", {**than, "dien": dien, "dong_y": "KY THAT"}, **ma)
+    assert st == 200, ra
+    _doi_xong(lambda: _goi(may, "GET", f"/xac-thuc/{ra['id']}", **ma)[1])
+    nhan = json.loads((cong_cu.parent / "nhan.json").read_text(encoding="utf-8"))["goi"]
+    assert nhan["dien"] == dien and nhan["o_hoi"] == json.loads(json.dumps(goi["o_hoi"])) and "KY THAT" not in json.dumps(nhan, ensure_ascii=False)
+
+
+def test_so_do_cu_chua_ghi_o_thi_do_lai_chu_khong_hien_phieu_trong(may):
+    for g in ({"dau": "", "nhap_g2": True, "viec": []}, {"dau": "d", "nhap_g2": False, "viec": [{"ten": "Chốt", "noi_dung": [], "doc": [], "tu_hoi": True}]}):
+        _co_goi(may, g)
+        assert B.doc_so_do(may.goc_thu) == {}
+        _co_goi(may, {**g, "o_hoi": PB.o_g2("rct")})
+        assert S in B.doc_so_do(may.goc_thu)
 
 
 @pytest.mark.parametrize("than,goi", [({"dau": "khac"}, GOI), ({}, GOI), ({"dau": "d1"}, None), ({"dau": "d1"}, {**GOI, "viec": []})])
@@ -645,6 +678,9 @@ def test_do_song_giu_noi_dung_goi_de_bac_si_doc(monkeypatch, tmp_path):
         kq = B.do_song(tmp_path, S, 2)
         assert kq["cong"]["G0"]["trang_thai"] == tt and kq["goi"]["viec"][0]["doc"] == [
             {"tep": f"exports/{S}/G1_A2_PROTOCOL_DESIGN_{S}.md [ab]", "ten": "Thiết kế, đề cương lõi"}]
+    goi.update(viec=[], nhap_g2=True, o_hoi=[], ho_so=[f"exports/{S}/DE_CUONG_NOP_HOI_DONG_{S}.md [ab]"])
+    monkeypatch.setattr(B, "_chay_json", chay("KHAU_CAN_HOAN_THIEN", "AGENT_XONG_CHO_NGUOI"))
+    assert B.do_song(tmp_path, S, 2)["goi"]["ho_so"] == [{"tep": f"exports/{S}/DE_CUONG_NOP_HOI_DONG_{S}.md [ab]", "ten": "Đề cương nộp Hội đồng"}]
     monkeypatch.setattr(B, "_chay_json", chay("KHAU_CAN_HOAN_THIEN", "AGENT_CON_VIEC"))
     assert B.do_song(tmp_path, S, 2)["goi"] is None, "còn việc của agent thì không có gói nào để mời"
 

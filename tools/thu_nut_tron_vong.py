@@ -134,7 +134,7 @@ def bam(yk: Path, study: str, tren_ban_do: bool = False) -> int:
     if tren_ban_do:
         da_doc = K.gom(d)
         K.in_goi(study, da_doc, nguoi=True)
-        d.lenh = K.lenh_qua_hop(yk, lambda cau, _che: nhap(cau) or None)
+        d.hoi = lambda cau, _che: nhap(cau) or None
         ma = K.ky_tren_ban_do(d, json.loads(json.dumps(K.goi_cho_doc(da_doc))), lambda cau, _che: nhap(cau) or None, lambda b, **_k: buoc.append(b))
     else:
         ma = K.ky(d, nhap)

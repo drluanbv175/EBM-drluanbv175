@@ -39,7 +39,8 @@ function goi(g,tep,goiTen=x=>x){const con=g.tham_dinh.filter(x=>!/^(Kết luận
 for(const x of con){const l=LOAI.find(([d])=>x.startsWith(d)),cuoi=nhom[nhom.length-1],ten=l?(l[1]||l[0]):'';if(l&&cuoi?.ten!==ten)nhom.push({ten,ds:[]});else if(!cuoi)nhom.push({ten:'Thẩm định',ds:[]});const chu=l?x.slice(l[0].length).replace(/^:?\s+/,''):x;nhom[nhom.length-1].ds.push(l?.[0]==='Kiểm độc lập bởi'?chu.replace(/^[\w-]+/,goiTen):chu)}
 return(chinh(g).length?`<h2>Kết luận của điều phối tổng</h2>${chinh(g).map(x=>`<p>${nhan(x)}</p>`).join('')}${g.thong_qua?`<p>${trong(g.thong_qua)}</p>`:''}`:'')
 +(g.luu_y.length?`<h2>Điều cần biết trước khi xác thực</h2><ul>${g.luu_y.map(x=>`<li>${trong(x)}</li>`).join('')}</ul>`:'')
-+(g.viec.length?`<h2>${g.viec.length} mục sẽ được xác thực</h2>${g.viec.map((v,i)=>`<h3>${i+1}. ${thoat(v.ten)}</h3>${dongGoi(v.noi_dung)}${v.doc.length?`<p>Đọc thêm:</p><ul>${v.doc.map(x=>`<li>${tep(x)}</li>`).join('')}</ul>`:''}`).join('')}`:'')
++(g.ho_so?.length?`<h2>Bộ hồ sơ để nộp</h2><ul>${g.ho_so.map(x=>`<li>${tep(x)}</li>`).join('')}</ul>`:'')
++(g.viec.length?`<h2>${g.o_hoi?.length?'Điều bác sĩ sẽ chốt':`${g.viec.length} mục sẽ được xác thực`}</h2>${g.viec.map((v,i)=>`<h3>${i+1}. ${thoat(v.ten)}</h3>${dongGoi(v.noi_dung)}${v.doc.length?`<p>Đọc thêm:</p><ul>${v.doc.map(x=>`<li>${tep(x)}</li>`).join('')}</ul>`:''}`).join('')}`:'')
 +(nhom.length?`<h2>Các bước thẩm định</h2>${nhom.map(n=>`<h3>${n.ten}</h3>${n.ds.length>1?`<ul>${n.ds.map(x=>`<li>${trong(x)}</li>`).join('')}</ul>`:`<p>${trong(n.ds[0])}</p>`}`).join('')}`:'')}
 return{html,thoat,goi,chinh,nhan}})();
 if(typeof module!=='undefined')module.exports=DOC;

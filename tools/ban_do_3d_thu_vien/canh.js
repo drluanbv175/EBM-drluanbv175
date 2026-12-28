@@ -165,7 +165,7 @@ DS.forEach(p=>{p.xong=false;noi_(p,'')});datYen()}
    thì ghi trên đầu người đó: vàng là đang đợi người ấy, trắng có dòng phụ là còn việc mà chưa chạy. Không ai đi lại, không ai gõ máy. */
 const ghiThat=(p,chu,kieu)=>{noi_(p,chu,0);p.kieu=kieu};
 function nhanThat(){const s=S(),v=K.v,t=v?.trang_thai;if(!s)return;if(D.de_tai[dt].doi)return ghiThat(TONG,'hồ sơ vừa đổi, máy đang đo lại','con');
-const g=goiDangMoi(),q=(hoi()||[]).length,bs=[g&&(g.viec.length?`xác thực ${g.viec.length} mục`:'nộp hồ sơ, rồi nhập quyết định'),q&&`trả lời ${q} câu`,VH[maDT()]&&'trả lời điều phối tổng'].filter(Boolean);
+const g=goiDangMoi(),q=(hoi()||[]).length,bs=[g&&viecGoi(g),q&&`trả lời ${q} câu`,VH[maDT()]&&'trả lời điều phối tổng'].filter(Boolean);
 if(bs.length)ghiThat(PI,'chờ '+bs.join(', '),'treo');
 if(t==='agent_con_viec'||t==='loi_phan_cong')ghiThat(K.dp,`còn ${v.agent_con_viec.length||''} việc, chưa chạy`.replace('  ',' '),'con');
 else if(t==='cho_tham_dinh')ghiThat(TONG,'còn thẩm định, chưa chạy','con');else if(t==='dat_cho_khoa'&&!g)ghiThat(TONG,'còn khoá, chưa chạy','con');

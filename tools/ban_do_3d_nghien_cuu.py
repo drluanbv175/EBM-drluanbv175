@@ -54,6 +54,7 @@ if str(Path(__file__).resolve().parent) not in sys.path:
 import ban_do_3d_bac_si as BS  # noqa: E402 — phần việc của bác sĩ làm ngay trên bản đồ
 import ban_do_3d_giao_viec as GV  # noqa: E402 — chạy agent thật + canh hồ sơ đổi
 import ban_do_3d_thuong_truc as TT  # noqa: E402 — khởi động cùng máy, tự lấy bản mới
+import phieu_ban_do as PB  # noqa: E402 — phiếu bác sĩ điền trên bản đồ
 import quyet_dinh_cho as QDC  # noqa: E402 — câu đang chờ bác sĩ, sổ chung với hòm việc và nút xác thực
 
 GOC_REPO = Path(__file__).resolve().parents[1]
@@ -62,7 +63,7 @@ TEN_TRANG = "BAN-DO-3D-NGHIEN-CUU.html"
 TEN_SO_DO = "ban-do-3d-nghien-cuu.json"
 THU_VIEN = Path(__file__).resolve().with_name("ban_do_3d_thu_vien")
 CHO_DU_LIEU = "/*DU_LIEU_BAN_DO*/null"
-CHO_MA = {"/*DOC_3D*/": "doc.js", "/*PHIEU_3D*/": "phieu.js", "/*VONG_3D*/": "vong.js", "/*THU_VIEN_3D*/": "three-0.187.0.min.js",
+CHO_MA = {"/*DOC_3D*/": "doc.js", "/*DIEN_3D*/": "dien.js", "/*PHIEU_3D*/": "phieu.js", "/*VONG_3D*/": "vong.js", "/*THU_VIEN_3D*/": "three-0.187.0.min.js",
          "/*PHONG_3D*/": "phong.js", "/*CANH_3D*/": "canh.js"}
 HET_GIO_MOI_PHEP_DO = 900  # giây — chấm sống một cổng trên OneDrive có lúc mất vài phút
 BAN_SO_DO = 4  # đổi nghĩa của một trạng thái thì tăng số này: số đo kiểu cũ coi như chưa đo, không hiển thị sai nghĩa
@@ -284,8 +285,8 @@ def do_song(yk: Path, study: str, so_luong: int) -> Dict[str, Any]:
     def tay_ai() -> str:
         k = _xem_goi(yk, study)
         goi.update((k or {}).get("goi") or {})
-        for v in goi.get("viec") or []:
-            v["doc"] = [x if isinstance(x, dict) else {"tep": x, "ten": BS.ten_tai_lieu(Path(BS.bo_bam(x)), study)} for x in v["doc"]]
+        for noi, khoa in [*((v, "doc") for v in goi.get("viec") or []), *([(goi, "ho_so")] if goi.get("ho_so") else [])]:
+            noi[khoa] = [x if isinstance(x, dict) else {"tep": x, "ten": BS.ten_tai_lieu(Path(BS.bo_bam(x)), study)} for x in noi[khoa]]
         return trang_thai_goi(k)
     kq = xet_goi(kq, tay_ai)
     if (kq["cong"].get(kq["khau_dang_mo"]) or {}).get("trang_thai") == "dat_cho_khoa":
@@ -421,7 +422,8 @@ def dung_du_lieu(goc: Path, cau_truc: Optional[Dict[str, Any]] = None, may: Opti
 def doc_so_do(goc: Path) -> Dict[str, Any]:
     try:
         kq = json.loads((goc / "state" / TEN_SO_DO).read_text(encoding="utf-8"))
-        return {k: v for k, v in kq.items() if v.get("ban") == BAN_SO_DO}
+        # gói cần phiếu mà số đo cũ chưa ghi các ô thì coi như chưa đo: máy đo lại, trang không hiện một phiếu trống
+        return {k: v for k, v in kq.items() if v.get("ban") == BAN_SO_DO and not (PB.can_phieu(v.get("goi")) and not v["goi"].get("o_hoi"))}
     except (OSError, ValueError, AttributeError):
         return {}
 
@@ -510,6 +512,11 @@ def tao_may_chu(goc: Path, cong_mang: int = 0, so_luong: int = 4) -> ThreadingHT
             raise ValueError("Hồ sơ vừa đổi, máy đang đo lại. Vài phút nữa gói đúng với hồ sơ mới hiện ở đây.")
         if not (goi.get("viec") or goi.get("nhap_g2")) or yc.get("dau") != (goi.get("dau") or ""):
             raise ValueError("Gói này đã khác bản đang hiện. Khung sẽ tự cập nhật; đọc lại rồi xác thực.")
+        if PB.can_phieu(goi):
+            loi = PB.loi_phieu(goi["o_hoi"], yc.get("dien"))
+            if loi:
+                raise ValueError(loi)
+            goi = {**goi, "dien": yc["dien"]}
         return {"id": xt.bat_dau(study, goi, next((d["ten"] for d in de_tai_that(yk) if d["study"] == study), study))}
 
     def _tu_mo(bat: bool) -> Callable[[], None]:
