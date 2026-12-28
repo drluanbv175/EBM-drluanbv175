@@ -85,11 +85,17 @@ const HO_SO = { type: 'object', required: ['trang_thai_song', 'nhiem_vu', 'dp'],
     properties: { ma: { type: 'string' }, tai_lieu_xet: { type: 'array', items: { type: 'string' } },
       ket_luan_de_xuat: { type: 'string' }, luan_diem: { type: 'array', minItems: 1, items: LUAN_DIEM } } } },
   ghi_chu: { type: 'string' } } }
+// 28/12/2026 — mỗi LỖI một mục: trước đây một trục chỉ có một nhan_xet nên nhiều lỗi dồn vào một ô và trôi mất khi đóng việc.
+const PHAT_HIEN = { type: 'array', items: { type: 'object', required: ['trich', 'vi_sao_sai', 'khau_goc'], properties: {
+  trich: { type: 'string' }, vi_sao_sai: { type: 'string' }, khau_goc: { enum: CONG }, de_xuat: { type: 'string' },
+  can_cu: { type: 'array', items: CAN_CU.items } } } }
+const TACH_LOI = 'Trục can_sua/loi_do phải có phat_hien: MỖI LỖI một mục, không gộp (trich = câu sai chép nguyên văn hoặc ' +
+  '«thiếu: …»; vi_sao_sai; khau_goc = cổng phải sửa); nhan_xet chỉ là câu tóm của trục. '
 const MUC_CHAM = { type: 'object', required: ['nguoi_cham', 'vai', 'tieu_chi', 'ket_luan'], properties: {
   nguoi_cham: { type: 'string' }, vai: { enum: ['chuyen_mon', 'giam_khao'] },
   tieu_chi: { type: 'array', minItems: 8, maxItems: 8, items: { type: 'object', required: ['ma', 'muc'], properties: {
     ma: { enum: ['RQ1', 'RQ2', 'RQ3', 'RQ4', 'RQ5', 'RQ6', 'RQ7', 'RQ8'] },
-    muc: { enum: ['dat', 'can_sua', 'loi_do', 'khong_ap_dung'] }, nhan_xet: { type: 'string' },
+    muc: { enum: ['dat', 'can_sua', 'loi_do', 'khong_ap_dung'] }, nhan_xet: { type: 'string' }, phat_hien: PHAT_HIEN,
     can_cu: { type: 'array', items: CAN_CU.items } } } },
   ket_luan: { enum: ['dat', 'dat_co_luu_y', 'tra_ve_sua'] }, bai_hoc_he_thong: BAI_HOC } }
 const VONG = { type: 'object', required: ['luan_diem'], properties: { luan_diem: { type: 'array', minItems: 1, items: LUAN_DIEM } } }
@@ -200,7 +206,7 @@ const chamMot = (n, nguoi, vai) => goi(
   `${CHUNG}\nBạn là người chấm «${nguoi}» (vai ${vai}) cho ĐẦU RA nhiệm vụ ${n.ma} của tác giả «${n.tac_gia}». ` +
   `Tệp: ${n.tai_lieu.join(', ')}. Chấm ĐỦ RQ1–RQ8 theo rubric của .claude/agents/_HOI-DONG-CONG.md §3 ` +
   `(trạng thái sống chỉ đọc: \`python3 tools/hoi_dong_cong.py cham-song --study ${STUDY} --gate ${GATE}\`). ` +
-  'can_sua/loi_do bắt buộc có nhận xét + căn cứ; lỗi đỏ RQ3/RQ6/RQ7 ⇒ tra_ve_sua; khong_ap_dung phải nêu lý do. ' + NQ_RQ4 +
+  'can_sua/loi_do bắt buộc có nhận xét + căn cứ; lỗi đỏ RQ3/RQ6/RQ7 ⇒ tra_ve_sua; khong_ap_dung phải nêu lý do. ' + TACH_LOI + NQ_RQ4 +
   `${BAI_HOC_LOI} Trả nguoi_cham="${nguoi}", vai="${vai}".`,
   { label: `chấm ${n.ma} · ${nguoi}`, phase: 'Đánh giá chéo', agentType: nguoi, schema: MUC_CHAM })
 const chamXong = (cham, n) => {
@@ -257,7 +263,7 @@ const chamGom = nhom => goi(
   'riêng đủ RQ1–RQ8, xét từng đầu ra trên tệp của chính nó, không để nhận xét đầu ra này lan sang đầu ra khác: ' +
   nhom.map(n => `${n.ma} (tác giả «${n.tac_gia}»; tệp: ${n.tai_lieu.join(', ')})`).join(' · ') +
   `. Rubric .claude/agents/_HOI-DONG-CONG.md §3 (trạng thái sống chỉ đọc: \`python3 tools/hoi_dong_cong.py cham-song --study ${STUDY} --gate ${GATE}\`). ` +
-  'can_sua/loi_do bắt buộc có nhận xét + căn cứ; lỗi đỏ RQ3/RQ6/RQ7 ⇒ tra_ve_sua; khong_ap_dung phải nêu lý do. ' + NQ_RQ4 +
+  'can_sua/loi_do bắt buộc có nhận xét + căn cứ; lỗi đỏ RQ3/RQ6/RQ7 ⇒ tra_ve_sua; khong_ap_dung phải nêu lý do. ' + TACH_LOI + NQ_RQ4 +
   `${BAI_HOC_LOI} Trả danh_gia = đúng một mục cho MỖI mã nhiệm vụ (ma_nhiem_vu), nguoi_cham="giam-khao-cong", vai="giam_khao".`,
   { label: `giám khảo ${nhom.map(n => n.ma).join('+')}`, phase: 'Đánh giá chéo', agentType: 'giam-khao-cong', schema: GOM_CHAM })
 const nhomGK = []
