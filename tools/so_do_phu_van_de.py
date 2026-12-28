@@ -84,6 +84,12 @@ VIEC = {
 }
 
 
+def gon_cau_hoi(cau: str, toi_da: int = 199) -> str:
+    """Rút gọn câu hỏi về trong hạn, lùi về khoảng trắng chứ không cắt giữa chữ."""
+    cau = cau.strip()
+    return cau if len(cau) <= toi_da else cau[:toi_da - 1].rsplit(" ", 1)[0].rstrip(" ,;:") + "…"
+
+
 def _nap(ten: str, tep: str):
     if ten in sys.modules:
         return sys.modules[ten]
@@ -540,7 +546,7 @@ def lap_so(goc: Path, bay_gio: dt.datetime, anh: dict | None) -> dict | None:
         ps = (_truc("khong_do", "không đo được bản phái sinh") if cu is None else
               _truc("thieu", "bản đọc hoặc Word vắng hay cũ hơn nội dung") if tep.name in cu else _truc("du"))
         van_de.append({"khoa": khoa, "tep": tep.name, "ngay": m["ngay"], "so_ban": len(m["cac_ban"]),
-                       "hoi": str((data.get("meta") or {}).get("question") or (data.get("meta") or {}).get("title") or lat)[:200],
+                       "hoi": gon_cau_hoi(str((data.get("meta") or {}).get("question") or (data.get("meta") or {}).get("title") or lat)),
                        "truc": {"giam_sat": gs, "quet": truc_quet(gs, dat_luc, CN.CUA_SO_UNG_VIEN_NGAY),
                                 "obsidian": truc_obsidian(tep.name, sha, manifest),
                                 "endnote": truc_endnote(nguon_cua(X, data["items"], (manifest or {}).get("gop_doi")), co, bo_qua, ly_do_en),

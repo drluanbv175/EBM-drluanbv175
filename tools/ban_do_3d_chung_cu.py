@@ -21,6 +21,7 @@ Ra: BAN-DO-3D-CHUNG-CU.html và state/ban-do-3d-chung-cu.json (không vào git).
 from __future__ import annotations
 
 import argparse
+import hashlib
 import importlib.util
 import json
 import os
@@ -57,6 +58,8 @@ DT = _nap("ghi_duyet_the_tuan")     # đếm thẻ tuần chưa có quyết đ�
 TN = _nap("dieu_phoi_tong_chung_cu")  # chia việc: bác sĩ xác thực, thao tác tay, tự xử lý
 TD = _nap("tham_dinh_bay_buoc")       # sổ kết luận đã qua thẩm định bảy bước
 MC = _nap("mach_chung_cu")            # mạch suy luận của một khuyến cáo
+BC = _nap("ban_do_3d_bac_si_chung_cu")  # thẻ tuần, lời trả lời, tài liệu: phần bác sĩ làm ngay trên trang
+ND = _nap("noi_dung_phong_chung_cu")  # hồ sơ thật đang nằm ở từng phòng, gọi bằng tên
 
 GOC_REPO = _O_DAY.parent
 MAU = _O_DAY / "ban_do_3d_chung_cu.mau.html"
@@ -77,6 +80,7 @@ CAM_THEM = [
     "Edit(EBM_MASTER/**)", "Edit(EBM-Dashboards/quyet-dinh-da-duyet.json)", "Edit(EBM-Dashboards/mau-thuan-da-duyet.json)",
     "Edit(EBM-Dashboards/vuot-qua-da-xet.json)", "Edit(EBM-Dashboards/rut-bai-da-xem-xet.json)",
     "Edit(EBM-Dashboards/dieu-khoan-bac-si-uy-quyen.json)", "Edit(EBM-Dashboards/watchlist.json)",
+    "Edit(state/duyet-the-tuan.jsonl)", "Edit(state/loi-bac-si-chung-cu.jsonl)", "Bash(*loi-bac-si-chung-cu*)", "Bash(*duyet-the-tuan.jsonl*)",
     "Edit(sync/hien-chuong-chung-cu.json)", "Edit(sync/nguyen-tac-duyet.json)",
 ]
 GV.CAM = [*GV.CAM, *CAM_THEM]
@@ -346,9 +350,21 @@ def chu_de(goc: Path) -> List[Dict[str, Any]]:
     ra = []
     for v in s.get("van_de", []) if isinstance(s, dict) else []:
         if isinstance(v, dict) and v.get("khoa") and isinstance(v.get("truc"), dict):
-            ra.append({"id": v["khoa"], "hoi": str(v.get("hoi") or v["khoa"]), "ngay": str(v.get("ngay") or ""), "tep": str(v.get("tep") or ""), "so_ban": v.get("so_ban"),
+            ra.append({"id": v["khoa"], "hoi": ND.ten_van_de(v) or v["khoa"], "ngay": str(v.get("ngay") or ""), "tep": str(v.get("tep") or ""), "so_ban": v.get("so_ban"),
                        "mat": {m: [(v["truc"].get(m) or {}).get("tt", "khong_do"), (v["truc"].get(m) or {}).get("ly_do", "")] for m in MAT}})
     return ra
+
+
+def noi_dung(goc: Path) -> Dict[str, Any]:
+    """Hồ sơ của tám phòng. Thẻ tuần nào chưa quyết thì hỏi chính công cụ ghi quyết định."""
+    goi = DT.goi_moi_nhat(goc / "queue")
+
+    def chua() -> Optional[List[str]]:
+        try:
+            return DT.chua_quyet(goi, goc / "state" / "duyet-the-tuan.jsonl")[1] if goi else None
+        except OSError:
+            return None
+    return ND.dung(goc, goi, chua)
 
 
 def _dong_van_de(goc: Path) -> List[Dict[str, Any]]:
@@ -408,11 +424,14 @@ def dung_du_lieu(goc: Path, ct: Optional[Dict[str, Any]] = None, may: Optional[D
     con_han = luc is not None and bg - luc <= timedelta(days=2)
     do, viec = do_khau(goc, lenh if isinstance(lenh, dict) else {}, bg), xep_viec(hom)
     ct = ct or doc_cau_truc()
-    TN.gan_so_ngay([v for ds in viec.values() for v in ds], _json(goc / "state" / TN.SO_NGAY_MO) or {}, bg)
+    moi = [v for ds in viec.values() for v in ds]
+    TN.gan_so_ngay(moi, _json(goc / "state" / TN.SO_NGAY_MO) or {}, bg)
+    BC.gan(goc, moi)
     return {"dung_luc": bg.isoformat(timespec="minutes"), "thu_muc": str(goc), "cau_truc": ct, "may": may,
             "hom_luc": luc.isoformat(timespec="minutes") if luc else None, "ngoai": len(viec["ngoai"]),
             "khau": {k["id"]: {"tt": trang_thai_khau([do[i] for i in k["so_do"]], viec[k["id"]], con_han), "viec": viec[k["id"]],
                                "do": [{"ten": TEN_SO_DO_PHONG[i], **(do[i] or {"trong": True})} for i in k["so_do"]]} for k in KHAU},
+            "noi_dung": noi_dung(goc), "the_tuan": BC.the_tuan(goc),
             "mach": MC.dang_nghi(goc, _dong_van_de(goc)),
             "ket_luan": [{k: d.get(k) for k in ("ma", "luc", "cau_hoi", "ket_luan", "do_chac", "tu_quyet")} for d in TD.doc_so(goc)[-8:]][::-1],
             "ky_toi": {t["id"]: ky_toi(t["cron"], bg) for t in ct["lich"]}, "chu_de": chu_de(goc)}
@@ -428,7 +447,7 @@ def dung_trang(du_lieu: Dict[str, Any]) -> str:
 # ── Máy chủ của bản đồ sống ──────────────────────────────────────────────────────────────────────────────────────────
 NGUON = ["state/canh-bao-thuoc-da-doi-chieu.jsonl", "EBM-Dashboards/.so-xac-minh-nguon.json", "state/so-do-phu-van-de.json", "state/canh-bao-thuoc-khuyen-cao.json", "state/hang-cho-ban-noi-tiep.json", "state/nhat-quan-lien-bang.json",
          "state/doi-chieu-ba-noi.json", "state/cham-tra-diem-kham.json", "state/o-an-toan-thuoc.json", "state/hom-viec.json", "state/duyet-the-tuan.jsonl",
-         "state/" + TEN_SO_DO, "state/" + TN.SO_NGAY_MO, TD.SO, "queue"]
+         "state/" + TEN_SO_DO, "state/" + TN.SO_NGAY_MO, "state/" + BC.SO_LOI, "state/chi-muc-ban-hien-hanh.json", TD.SO, "queue"]
 NGUON_LENH = ["state/hom-viec.json", "EBM_MASTER/EBM_MASTER.json", "state/chi-muc-ban-hien-hanh.json", "state/kiem-rut-bai-kho.log"]
 
 
@@ -453,7 +472,7 @@ def tao_may_chu(goc: Path, cong_mang: int = 0) -> ThreadingHTTPServer:
 
     def du_lieu() -> Dict[str, Any]:
         with khoa:
-            d = dau(goc, NGUON) + datetime.now().strftime("|%Y%m%d%H")  # sang giờ mới thì tính lại hạn của số đo
+            d = dau(goc, [*NGUON, *(p.relative_to(goc).as_posix() for p in (goc / "queue").glob("tuan-*.md"))]) + datetime.now().strftime("|%Y%m%d%H")  # sang giờ mới thì tính lại hạn của số đo
             if nho["dau"] != d:
                 nho.update(dl=dung_du_lieu(goc, ct), dau=d)
             return nho["dl"]
@@ -492,7 +511,7 @@ def tao_may_chu(goc: Path, cong_mang: int = 0) -> ThreadingHTTPServer:
             if not self._dung_chu():
                 return self._tra(403, {"loi": "Sai địa chỉ."})
             if self.path == "/":
-                return self._tra(200, dung_trang({**du_lieu(), "may": {"ma": ma_phien}}), "text/html")
+                return self._tra(200, dung_trang({**du_lieu(), "may": {"ma": ma_phien, "ban": ban_trang()}}), "text/html")
             if self.path.startswith("/bang/"):  # mở bảng chứng cứ; hộp cát để trang đó không gọi được máy chủ này
                 ten = unquote(self.path[6:])
                 p = goc / "EBM-Dashboards" / ten
@@ -517,9 +536,16 @@ def tao_may_chu(goc: Path, cong_mang: int = 0) -> ThreadingHTTPServer:
                     tu = datetime.now().astimezone() - timedelta(seconds=v["giay"] + 5)
                     v["ho_so"] = [{k: d.get(k) for k in ("ma", "ket_luan", "do_chac", "tu_quyet")} for d in TD.doc_so(goc) if (_luc(d.get("luc")) or tu) > tu]
                 return self._tra(200, v) if v else self._tra(404, {"loi": "Không có việc này."})
+            if self.path.startswith("/doc?"):
+                try:
+                    return self._tra(200, BC.doc_tep(goc, (parse_qs(self.path[5:]).get("tep") or [""])[0]))
+                except (OSError, ValueError) as e:
+                    return self._tra(404, {"loi": str(e) if isinstance(e, ValueError) else "Tệp chưa tải về máy."})
+            if self.path == "/lich-su":
+                return self._tra(200, {"viec": BC.da_giao(giao)})
             if self.path == "/trang-thai":
                 d = du_lieu()
-                return self._tra(200, {**{k: d[k] for k in ("dung_luc", "hom_luc", "ngoai", "khau", "ket_luan", "ky_toi", "chu_de")}, "dang_giao": giao.dang_chay()})
+                return self._tra(200, {**{k: d[k] for k in ("dung_luc", "hom_luc", "ngoai", "khau", "noi_dung", "ket_luan", "ky_toi", "chu_de", "the_tuan")}, "ban": ban_trang(), "dang_giao": giao.dang_chay()})
             return self._tra(404, {"loi": "Không có trang này."})
 
         def do_POST(self) -> None:
@@ -530,11 +556,16 @@ def tao_may_chu(goc: Path, cong_mang: int = 0) -> ThreadingHTTPServer:
                 m = re.fullmatch(r"/giao/([0-9a-f]{12})/dung", self.path)
                 if m:
                     return self._tra(200, {"da_dung": giao.dung(m[1])})
-                if self.path not in ("/viec", "/giao") or not 0 < dai < 40000:
+                if self.path not in ("/viec", "/giao", "/the-tuan", "/tra-loi") or not 0 < dai < 40000:
                     raise ValueError("Yêu cầu không hợp lệ.")
                 yc = json.loads(self.rfile.read(dai).decode("utf-8"))
                 if not isinstance(yc, dict):
                     raise ValueError("Yêu cầu không hợp lệ.")
+                if self.path == "/the-tuan":
+                    return self._tra(200, {"da_ghi": BC.ghi_the(goc, yc)})
+                if self.path == "/tra-loi":
+                    ds = [v for k in du_lieu()["khau"].values() for v in k["viec"]]
+                    return self._tra(200, {"da_ghi": BC.ghi_loi(goc, yc, ds)})
                 if self.path == "/giao":
                     pham_vi = yc.get("study") or CA_HE
                     if pham_vi not in {CA_HE, *(c["id"] for c in du_lieu()["chu_de"])} or (yc.get("tiep") is None and yc.get("agent") != DIEU_PHOI):
@@ -558,7 +589,69 @@ def tao_may_chu(goc: Path, cong_mang: int = 0) -> ThreadingHTTPServer:
 
     may = ThreadingHTTPServer(("127.0.0.1", cong_mang), XuLy)
     may.giao = giao
+    may.ranh = lambda: not giao.dang_chay() and all(v["xong"] for v in list(viec.values())) and not BC.BS._MOT_HOP.locked()
     return may
+
+
+# ── Luôn mới: mã đổi thì tự mở lại, khuôn trang đổi thì trang tự tải lại, hòm việc cũ thì tự đo lại ──────────────────────
+MA_NGUON = ["mach_chung_cu.py", "noi_dung_phong_chung_cu.py", "dieu_phoi_tong_chung_cu.py", "tham_dinh_bay_buoc.py", "ghi_duyet_the_tuan.py", "quyet_dinh_cho.py"]
+
+
+def _bam_tep(ds: List[Path]) -> str:
+    h = hashlib.sha256()
+    for p in ds:
+        try:
+            h.update(p.name.encode("utf-8") + p.read_bytes())
+        except OSError:
+            h.update(b"-")
+    return h.hexdigest()[:16]
+
+
+def ban_trang() -> str:
+    """Bản của khuôn trang và cảnh. Trang đang mở thấy số này đổi thì tự tải lại."""
+    return _bam_tep([MAU, CANH, *sorted((_O_DAY / "ban_do_3d_thu_vien").glob("*.js"))])
+
+
+def ban_ma() -> str:
+    """Bản của mã máy chủ, tính theo nội dung: OneDrive chạm giờ sửa tệp thì không coi là đổi."""
+    return _bam_tep([*sorted(_O_DAY.glob("ban_do_3d*.py")), *(_O_DAY / t for t in MA_NGUON), _O_DAY.parent / "sync" / "hien-chuong-chung-cu.json"])
+
+
+def ma_chay_duoc() -> bool:
+    """Bản mới có nạp được không. Đang kéo dở hay mã hỏng ⇒ giữ bản đang chạy."""
+    try:
+        return subprocess.run([sys.executable, "-B", str(_O_DAY / "ban_do_3d_chung_cu.py"), "--help"], capture_output=True, timeout=60).returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
+def canh_ma(may: Any, dung: threading.Event, ban: Callable[[], str] = ban_ma, thu: Callable[[], bool] = ma_chay_duoc, nhip: float = 30) -> None:
+    """Mã đổi, đứng yên một nhịp, nạp được và không việc nào đang chạy ⇒ dừng máy chủ với cờ `mo_lai`; `main` mở lại bằng bản mới."""
+    dau_, truoc, hong = ban(), None, None
+    while not dung.wait(nhip):
+        moi = ban()
+        if moi != dau_ and moi == truoc and moi != hong and may.ranh():
+            if thu():
+                may.mo_lai = True
+                may.shutdown()
+                return
+            hong = moi
+        truoc = moi
+
+
+def lam_moi_hom_viec(goc: Path) -> None:
+    """Hòm việc chỉ được đo lại khi mở phiên Claude; bản đồ mở cả ngày nên tự nhắc. Công cụ tự xét cũ hay mới, có khoá, chạy nền."""
+    subprocess.run([NC.trinh_python(), "-B", "tools/hom_viec_mot_cua.py", "--doc", "--lam-moi-nen"], cwd=str(goc), capture_output=True, timeout=120)
+
+
+def canh_hom_viec(goc: Path, dung: threading.Event, lam: Callable[[Path], None] = lam_moi_hom_viec, nhip: float = 1800) -> None:
+    while True:
+        try:
+            lam(goc)
+        except Exception:  # noqa: BLE001 — một lượt nhắc hỏng không được làm chết việc canh; số cũ vẫn bị trang nói là cũ
+            pass
+        if dung.wait(nhip):
+            return
 
 
 def canh_nguon(goc: Path, dung: threading.Event, do: Callable[[Path], Any] = do_lenh, nhip: float = 20, nghi: float = 600) -> None:
@@ -610,6 +703,9 @@ def main(argv: Optional[List[str]] = None) -> int:
     print(f"Bản đồ đang mở ở {dia_chi} — đóng cửa sổ này (hoặc Ctrl+C) để tắt.", flush=True)
     dung = threading.Event()
     threading.Thread(target=canh_nguon, args=(goc, dung), daemon=True).start()
+    threading.Thread(target=canh_hom_viec, args=(goc, dung), daemon=True).start()
+    if os.name != "nt":  # Windows không thay được chính tiến trình đang chạy: mở lại bằng nút
+        threading.Thread(target=canh_ma, args=(may, dung), daemon=True).start()
 
     def _tat(*_a: Any) -> None:  # đóng cửa sổ Terminal gửi SIGHUP: phải dừng agent đang chạy trước khi thoát
         raise KeyboardInterrupt
@@ -624,6 +720,9 @@ def main(argv: Optional[List[str]] = None) -> int:
         dung.set()
         may.giao.dung_het()
         may.server_close()
+    if getattr(may, "mo_lai", False):  # cùng số tiến trình, cùng địa chỉ: tab đã ghim không phải làm gì
+        ds = [x for x in sys.argv[1:] if x != "--khong-trinh-duyet"]
+        os.execv(sys.executable, [sys.executable, "-B", str(Path(__file__).resolve()), *ds, "--khong-trinh-duyet"])
     return 0
 
 
