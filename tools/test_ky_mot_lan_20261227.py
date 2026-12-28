@@ -5,6 +5,7 @@ Bộ đo ở đây là giả. Chỗ nối với công cụ thật của repo y k
 import json
 import os
 import re
+import subprocess
 import sys
 from pathlib import Path
 from types import SimpleNamespace
@@ -1081,6 +1082,54 @@ def test_hop_cuoi_khong_bao_gio_dai_qua_mot_hop(tmp_path, ten):
     assert tl("Gõ đúng chữ  KY THAT  để ký: ", False) is None and 900 < len(hoi[0]) <= HH.TRAN_CHU and "o39" not in hoi[0] and "Ô 39" in hoi[0]
 
 
+@pytest.mark.parametrize("doi,chu", [({"so": " 12/QĐ-A"}, "ký tự lạ"), ({"so": "12\x07"}, "ký tự lạ"), ({"so": "x" * 201}, "dài quá 200 chữ"), ({"ngay": "01/12/2026"}, "một ngày hợp lệ"),
+                                     ({"han": PB.CO_HAN, "den": "2026-12-01"}, "đã qua"), ({"han": PB.CO_HAN, "den": "2026-12-28"}, "")])
+def test_luat_cua_tung_o(doi, chu):
+    ra = PB.loi_phieu(PB.o_g2("cross_sectional"), {**QD, **doi}, "2026-12-28")
+    assert (chu in ra) if chu else ra == "", ra
+
+
+def test_tong_quan_tim_y_van_truoc_ngay_dang_ky_thi_chan():
+    o, d = PB.o_g2("sr_ma"), {**QD, "noi_dk": "PROSPERO", "ma_dk": "CRD1", "ngay_dk": "2026-11-20"}
+    assert "đứng trước ô «Ngày đăng ký»" in PB.loi_phieu(o, {**d, "ngay_tim": "2026-11-19"}, "2026-12-28")
+    assert PB.loi_phieu(o, {**d, "ngay_tim": "2026-11-20"}, "2026-12-28") == ""
+
+
+def _tra_loi(dien, o=None, go=("chữ người gõ", K.DONG_Y, PB.KY_THAT)):
+    hoi, con = [], list(go)
+    return PB.TraLoi(o or PB.o_g2("cross_sectional"), dien, lambda c, che: (hoi.append((c, che)), con.pop(0))[1], lambda *_a, **_k: None, "x", {"i": 1, "n": 1, "ten": "x"}), hoi
+
+
+def test_cong_cu_hoi_lai_mot_o_thi_hoi_nguoi_khong_tra_lai_y_cu():
+    """Công cụ hỏi lại nghĩa là nó không nhận chữ ấy: đưa lại y cũ thì vòng hỏi không bao giờ dừng."""
+    tl, hoi = _tra_loi(QD)
+    assert tl("SỐ quyết định: ", False) == "12/QĐ-A" and not hoi
+    assert tl("SỐ quyết định: ", False) == "chữ người gõ" and len(hoi) == 1
+
+
+def test_danh_sach_cua_cong_cu_khong_co_lua_chon_ay_thi_hoi_nguoi():
+    tl, hoi = _tra_loi(QD)
+    assert tl("Loại quyết định:\n  1) EXEMPT\n  2) APPROVED\nChọn số: ", False) == "2" and not hoi
+    tl, hoi = _tra_loi(QD)
+    assert tl("Loại quyết định:\n  1) EXEMPT\n  2) WAIVER\nChọn số: ", False) == "chữ người gõ" and len(hoi) == 1
+
+
+def test_hop_khong_lap_lai_chu_vua_dua_vao():
+    """Cửa sổ lệnh nhắc lại chữ vừa gõ ở đầu câu sau; hộp chỉ được hiện đúng câu công cụ hỏi."""
+    tl, hoi = _tra_loi(QD)
+    assert tl("SỐ quyết định: ", False) == "12/QĐ-A"
+    tl("12/QĐ-A\n  Câu chưa có ô nào: ", False)
+    assert hoi == [("Câu chưa có ô nào:", False)]
+
+
+def test_o_da_dien_ma_cong_cu_khong_hoi_thi_hop_cuoi_noi_ro():
+    tl, hoi = _tra_loi(QD, go=[PB.KY_THAT])
+    for cau in ("Người ký: ", "Tên/mã Hội đồng: "):
+        tl(cau, False)
+    assert tl("Gõ đúng chữ  KY THAT  để ký: ", False) == PB.KY_THAT
+    assert "Công cụ không dùng tới: Số quyết định, Ngày phê duyệt" in hoi[0][0]
+
+
 def test_phieu_hoi_dong_lay_phien_ban_tu_ho_so_va_van_ban_khac_thi_chua_ghi():
     """Bộ chấm G2 so phiên bản từng chữ, nên phiếu cho chọn đúng chữ hồ sơ đang ghi; chọn «khác» thì không bao giờ tới được công cụ ký."""
     o = PB.o_g2("cross_sectional", {"de_cuong": "1.0 ", "icf_ban": "1.0"})
@@ -1130,6 +1179,42 @@ Path({str(tmp_path / "kq.json")!r}).write_text(json.dumps(kq, ensure_ascii=False
     assert len(hop) == 1 and "Công cụ không dùng tới" not in hop[0], "mọi câu đều có ô; chỉ còn lời đồng ý cuối"
     assert (kq["g2_approval_number"], kq["g2_ethics_decision"], kq["g2_protocol_version"], kq["g2_recruitment_mode"]) == (dien["so"], dien["loai"], dien["de_cuong"], dien["tuyen"])
     assert [kq.get(k) for k in ("g2_valid_until", "g2_first_search_date", "g2_registration_id")] == [them.get(k) for k in ("den", "ngay_tim", "ma_dk")]
+
+
+@pytest.mark.skipif(_yk() is None, reason="cần repo y khoa cạnh repo này")
+def test_o_cua_phieu_chep_dung_dieu_ho_so_dang_ghi(tmp_path):
+    """Phiếu hỏi «đúng thực tế không» thì phải cho thấy đang hỏi điều gì; phiên bản thì lấy đúng chữ mà bộ chấm G2 đem so (tập dượt 28/12/2026)."""
+    ra = tmp_path / "exports" / "x"
+    ra.mkdir(parents=True)
+    dx = {"G0": {"a": {"gia_tri": "đủ 220 người", "bac_si_kiem": "Đủ người không?"}, "b": {"gia_tri": "trong 6 tháng", "bac_si_kiem": "Đủ người không?"},
+                 "c": {"gia_tri": "máy tự kiểm được"}, "bo_ket_cuc_cot_loi": {"gia_tri": {"ket_qua": "chua_co"}}},
+          "G1": {"design": {"gia_tri": "cross_sectional", "bac_si_kiem": "Làm thiết kế này được không?"}}}
+    (ra / "chay.py").write_text(f"""import json, sys
+from pathlib import Path
+sys.path[:0] = [{str(Path(K.__file__).parent)!r}, {str(_yk() / "tools")!r}]
+import de_xuat_g0_g1 as DX, ky_mot_lan as K
+ra, kq = Path({str(ra)!r}), []
+d = K.BoDo.__new__(K.BoDo)
+d.yk, d.study, d.ra = ra.parents[1], "x", ra
+(ra / DX.TEP.format(study="x")).write_text(json.dumps({dx!r}), encoding="utf-8")
+DX.cong_can_chot = lambda *_a: ["G0", "G1"]
+for g2 in ({{"protocol_version": "1.0", "icf_version": "1.2"}}, {{"protocol_version": "1.0", "icf_version": "1.2", "icf_waiver_requested": True}}, {{}}):
+    (ra / "study_meta.json").write_text(json.dumps({{"gate_params": {{"G2": g2}}}}), encoding="utf-8")
+    kq.append({{o["khoa"]: [c[0] for c in o.get("chon") or []] for o in d.o_g2()}})
+kq.append([[o["nhan"], o.get("ghi")] for o in d.o_chot()])
+DX.cong_can_chot = lambda *_a: ["G1"]
+kq.append([o["nhan"] for o in d.o_chot()])
+print(json.dumps(kq))
+""", encoding="utf-8")
+    r = subprocess.run([sys.executable, "-B", str(ra / "chay.py")], capture_output=True, text=True, encoding="utf-8", cwd=tmp_path)
+    assert r.returncode == 0, r.stderr[-900:]
+    thuong, mien, trong, chot, chi_g1 = json.loads(r.stdout.splitlines()[-1])
+    assert (thuong["de_cuong"], thuong["icf_ban"], thuong["icf"]) == (["1.0", PB.KHAC], ["1.2", PB.KHAC], [PB.CO_ICF, PB.MIEN_ICF])
+    assert (mien["icf"], mien["icf_ban"]) == ([PB.MIEN_ICF, PB.KHAC], []), "hồ sơ xin miễn thì không bắt chọn một phiên bản phiếu đồng thuận"
+    assert (trong["de_cuong"], trong["icf_ban"]) == ([], []), "hồ sơ chưa ghi phiên bản thì để ô gõ, không bịa lựa chọn"
+    assert chot[0] == ["Đủ người không?", "đủ 220 người\ntrong 6 tháng"] and chot[1][0] == "Làm thiết kế này được không?" and chot[1][1] not in ("cross_sectional", None)
+    assert [x[0] for x in chot[2:]] == ["Ngày bác sĩ tự tra WHO ICTRP", "Ngày bác sĩ tự tra COMET"] and chot[2][1] is None and chot[3][1], "nơi tra COMET thì nói đề xuất đang ghi gì"
+    assert chi_g1 == ["Làm thiết kế này được không?"], "chỉ chốt lại đề cương thì không hỏi lại ngày tra của câu hỏi nghiên cứu"
 
 
 def _dong_su_kien(chu):

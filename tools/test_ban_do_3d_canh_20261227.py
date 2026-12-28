@@ -643,18 +643,25 @@ def test_dang_dien_hay_giao_viec_thi_khung_viec_chiem_tron_cot(tmp_path):
     js = KHONG_MO + "const k=()=>cuaSo.document.body.dataset.khung,r=[k()];for(const b of['cho','phieu','giao','may']){cuaSo.bam({ban:b});r.push(k())}cuaSo.bam({di:''});r.push(k());return r"
     assert _chay(tmp_path, f"return(async()=>{{{js}}})()", {**_do(2, "cho_nguoi"), "goi": G2}, may=MAY_HOP) == ["", "cho", "phieu", "giao", "may", ""]
     mau = (Path(B.__file__).parent / "ban_do_3d_nghien_cuu.mau.html").read_text(encoding="utf-8")
+    assert "#dieu .lenh-that{flex-wrap:wrap" in mau, "khung hẹp: nút xác thực xuống hàng, không tràn ra ngoài mép phải"
     assert "[data-khung=phieu] #vong,[data-khung=giao] #vong{display:none}" in mau and ".cau .o-nhap{display:block" in mau, "ô nhập nằm dưới nhãn, không ép nhãn thành cột hẹp"
 
 
+def _roi(a, b):
+    """Hai nhãn [mã, x, y, rộng, cao] không chạm nhau."""
+    return a[1] + a[3] <= b[1] or b[1] + b[3] <= a[1] or a[2] + a[4] <= b[2] or b[2] + b[4] <= a[2]
+
+
 @can_node
-@pytest.mark.parametrize("rong,cao", [(590, 700), (1000, 700), (380, 560)])
+@pytest.mark.parametrize("rong,cao", [(590, 700), (1000, 700), (810, 540), (380, 430)])
 def test_nhan_dang_noi_viec_khong_de_len_nhau(tmp_path, rong, cao):
     """Nhìn tận mắt 28/12/2026: «Hội đồng Đạo đức» đè lên nửa nhãn «Chủ nhiệm đề tài: chờ nộp hồ sơ, rồi nhập quyết định»."""
-    js = "cuaSo.document.hidden=false;cuaSo.document.hien.forEach(f=>f());let t=1e6;return[{},{di:'nguoi:PI'},{di:'G2'},{di:''}].map(d=>{if(d.di!==undefined)cuaSo.bam(d);for(let i=0;i<80;i++)cuaSo.khung(t+=16);return B.nhan()})"
+    js = "cuaSo.document.hidden=false;cuaSo.document.hien.forEach(f=>f());let t=1e6;return[{},{di:'nguoi:PI'},{di:'giam-khao-cong'},{di:'G2'},{di:''}].map(d=>{if(d.di!==undefined)cuaSo.bam(d);for(let i=0;i<80;i++)cuaSo.khung(t+=16);return B.nhan()})"
     cu = GIA
     try:
         globals()["GIA"] = cu.replace("clientWidth:1000,clientHeight:700,offsetWidth:90,offsetHeight:30", f"clientWidth:{rong},clientHeight:{cao},offsetWidth:150,offsetHeight:40")
         assert GIA != cu
+        mep = []
         for do in ({**_do(2, "cho_nguoi"), "goi": G2}, {**_do(8, "cho_nguoi"), "goi": None}, {**_do(4, "cho_nguoi"), "goi": GOI}):
             for lan in _chay(tmp_path, js, do, may=MAY_HOP):
                 nguoi = [x for x in lan if not re.fullmatch(r"G\d+", x[0])]
@@ -662,7 +669,13 @@ def test_nhan_dang_noi_viec_khong_de_len_nhau(tmp_path, rong, cao):
                 for i, a in enumerate(nguoi):
                     assert a[1] >= 0 and a[1] + a[3] <= rong and a[2] >= 0 and a[2] + a[4] <= cao, (a, "nhãn ra ngoài khung")
                     for b in nguoi[i + 1:]:
-                        assert a[1] + a[3] <= b[1] or b[1] + b[3] <= a[1] or a[2] + a[4] <= b[2] or b[2] + b[4] <= a[2], (a, b)
+                        assert _roi(a, b), (a, b)
+                # phóng to vào giữa phòng thì bàn ở mép khung bị đẩy tên vào trong: được nằm sát mép, không được đè lên tên cổng bên cạnh
+                cong = [x for x in lan if x not in nguoi]
+                sat = [a for a in cong if a[1] <= 4 or a[1] + a[3] >= rong - 4] if rong >= 800 else []  # khung hẹp thì cỡ nhãn giả ở đây rộng hơn thật
+                mep += sat
+                assert all(_roi(a, b) for a in sat for b in cong if a is not b), cong
+        assert mep or rong < 800, "không lần nào có tên cổng sát mép thì bài này không thử được gì"
     finally:
         globals()["GIA"] = cu
 
@@ -672,10 +685,11 @@ def test_cong_cu_tu_choi_thi_ly_do_o_ngay_tren_the_va_do_lai_xong_thi_noi_xong(t
     js = XT + """v={...v,ly_do:'TỪ CHỐI ký G2: chưa đủ\\n- thiếu <số>',het:1};await het({b:'tu_choi',ten:'Ghi'},1,'dài dòng');const a=xt();return a"""
     a = _chay(tmp_path, f"return(async()=>{{{js}}})()", {**_do(1, "cho_nguoi"), "goi": GOI}, may=MAY_HOP)
     assert "<b>Công cụ nói:</b> TỪ CHỐI ký G2: chưa đủ\n- thiếu &" in a["chu"] and a["chu"].index("Công cụ nói") < a["chu"].index("Lời của công cụ")
-    js = XT + """await toi({b:'hoi'},{b:'kiem'});v={...v,het:Date.parse('2026-12-28T20:00:30+07:00')/1000};await het({b:'xong',n:2},0);const a=xt().chu;tt={doi:['x']};cuaSo.nhip();await nhip();const b=xt().chu;
-tt={do:{x:%s}};cuaSo.nhip();await nhip();return[a,b,xt().chu]""" % json.dumps({**_do(4, "agent_con_viec"), "do_luc": "2026-12-28T20:03+07:00", "goi": None}, ensure_ascii=False)
-    a, b, c = _chay(tmp_path, f"return(async()=>{{{js}}})()", {**_do(1, "cho_nguoi"), "goi": GOI}, may=MAY_HOP)
-    assert "Máy đang đo lại" in a and "Máy đang đo lại" in b and "Máy đã đo lại đề tài" in c and "Máy đang đo lại" not in c
+    js = XT + """await toi({b:'hoi'},{b:'kiem'});v={...v,het:Date.parse('2026-12-28T20:00:30+07:00')/1000};await het({b:'xong',n:2},0);tt={doi:['x']};cuaSo.nhip();await nhip();const b=xt().chu;
+tt={do:{x:%s}};cuaSo.nhip();await nhip();return[b,xt().chu]""" % json.dumps({**_do(4, "agent_con_viec"), "do_luc": "2026-12-28T20:03+07:00", "goi": None}, ensure_ascii=False)
+    # số đo ghi tới phút: đo ngay trước lúc ghi thì cùng phút 20:00, chỉ dấu «đã đổi» cho biết đó là số cũ
+    b, c = _chay(tmp_path, f"return(async()=>{{{js}}})()", {**_do(1, "cho_nguoi"), "do_luc": "2026-12-28T20:00+07:00", "goi": GOI}, may=MAY_HOP)
+    assert "Máy đang đo lại" in b and "Máy đã đo lại đề tài" in c and "Máy đang đo lại" not in c
 
 
 @can_node

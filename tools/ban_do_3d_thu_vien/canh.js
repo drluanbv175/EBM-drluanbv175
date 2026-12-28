@@ -221,12 +221,15 @@ const hienNhan=(n,x,y)=>{if(n.an!==0){n.e.style.visibility='visible';n.an=0}n.e.
 function veNhan(){const da=[];
 /* tên cổng: đủ chỗ thì một dòng tên, một dòng trạng thái; hẹp hơn thì mã trên tên dưới (màu ô mã vẫn là trạng thái); hẹp nữa thì chỉ còn mã */
 {const a=cua.G4?.neo,b=cua.G5?.neo,kc=a&&b?Math.abs(chieu(b[0],0,b[1])[0]-chieu(a[0],0,a[1])[0]):999,co=kc>158?'':kc>96?'gon':'ma';if(co!==coBC){coBC=co;nhanEl.dataset.co=co;for(const i in cua)cua[i].bc.w=0}}
-for(const i in cua){const k=cua[i],o=k.bc,[x,y,z]=chieu(k.neo[0],0,k.neo[1]);if(z>1||x<-60||x>W+60||y<-20||y>H+20){anNhan(o);continue}doCo(o);const l=Math.max(4,Math.min(W-o.w-4,x-o.w/2)),t=y-o.h/2-(coBC==='gon'?7:0);da.push([l-2,t-2,l+o.w+2,t+o.h+2]);hienNhan(o,l,t)}
+/* bàn nằm sát mép khung thì tên cổng bị đẩy vào trong: đẩy tới mức đè lên tên cổng bên cạnh thì thôi không hiện */
+const vuong=o=>da.some(q=>o[0]<q[2]&&o[2]>q[0]&&o[1]<q[3]&&o[3]>q[1]),mep=[];
+for(const i in cua){const k=cua[i],o=k.bc,[x,y,z]=chieu(k.neo[0],0,k.neo[1]);if(z>1||x<-60||x>W+60||y<-20||y>H+20){anNhan(o);continue}doCo(o);const l0=x-o.w/2,l=Math.max(4,Math.min(W-o.w-4,l0)),t=y-o.h/2-(coBC==='gon'?7:0),q=[l-2,t-2,l+o.w+2,t+o.h+2];if(l!==l0){mep.push([o,q]);continue}da.push(q);hienNhan(o,l,t)}
+for(const[o,q]of mep)if(vuong(q))anNhan(o);else{da.push(q);hienNhan(o,q[0]+2,q[1]+2)}
 const ds=[],lq=chon&&!M[chon].c?lienQuan(chon):null;for(const p of DS){const n=p.n,lm=that[p.id]||p.noi,[x,y,z]=chieu(p.g.position.x,p.duoi?0:(p.ngoi>.5?2.42:2.78)*p.k,p.g.position.z+(p.duoi?.62*p.k:0)),u=!p.g.visible?99:p.id===chon?0:p.id===ro?1:lm?2:lq?.has(p.id)?4:p===TONG||(p===PI||p.nhom)&&W>=620?6:99; /* agent cổng chỉ có nhãn khi có việc: tên cổng dưới chân bàn đã nói đủ */
 const kieu=lm?that[p.id]?'lam':p.kieu||'lam':'',k=[p.id,p.ten,lm,p.b,p.xong,p.id===chon,kieu].join('|');if(n.k!==k){n.k=k;n.e.dataset.di=p.id;n.b.textContent=p.ten||!lm&&p.nhom||M[p.id].ten;n.s.textContent=lm;n.i.textContent=lm&&p.b||'';for(const[l,co]of[['lam',kieu==='lam'],['treo',kieu==='treo'],['con',kieu==='con'],['xong',p.xong&&!lm],['chon',p.id===chon]])n.e.classList.toggle(l,!!co);n.w=0}
 if(u<99&&z<1&&x>-20&&x<W+20&&y>0&&y<H)ds.push([u,x,y,n,p.duoi]);else anNhan(n)}
 /* nhãn đang nói việc thì không ẩn: bị đè thì dời sang chỗ trống gần nhất, về phía không che người (nhãn dưới chân thì xuống, nhãn trên đầu thì lên, hoặc sang bên) */
-const vuong=o=>da.some(q=>o[0]<q[2]&&o[2]>q[0]&&o[1]<q[3]&&o[3]>q[1]),neTranh=(o,duoi)=>{const w=o[2]-o[0],h=o[3]-o[1];let tot=o,xa_=1/0;for(const q of da)for(const[l,t]of[[o[0],duoi?q[3]:q[1]-h],[q[0]-w,o[1]],[q[2],o[1]]]){const k=[l,t,l+w,t+h],c=Math.abs(l-o[0])+Math.abs(t-o[1]);if(c<xa_&&(duoi?t>=o[1]:t<=o[1])&&l>=2&&l+w<=W-2&&t>=2&&t+h<=H-2&&!vuong(k)){xa_=c;tot=k}}return tot};
+const neTranh=(o,duoi)=>{const w=o[2]-o[0],h=o[3]-o[1];let tot=o,xa_=1/0;for(const q of da)for(const[l,t]of[[o[0],duoi?q[3]:q[1]-h],[q[0]-w,o[1]],[q[2],o[1]]]){const k=[l,t,l+w,t+h],c=Math.abs(l-o[0])+Math.abs(t-o[1]);if(c<xa_&&(duoi?t>=o[1]:t<=o[1])&&l>=2&&l+w<=W-2&&t>=2&&t+h<=H-2&&!vuong(k)){xa_=c;tot=k}}return tot};
 ds.sort((a,b)=>a[0]-b[0]||b[2]-a[2]);for(const[u,x,y,n,duoi]of ds){doCo(n);const cx=Math.max(n.w/2+4,Math.min(W-n.w/2-4,x)),tr=duoi?y+7:y-n.h-9;let o=[cx-n.w/2-2,tr,cx+n.w/2+2,tr+n.h+3];if(vuong(o)){if(u>2){anNhan(n);continue}o=neTranh(o,duoi)}da.push(o);hienNhan(n,o[0]+2,o[1])}}
 
 /* ── Máy ảnh ── */

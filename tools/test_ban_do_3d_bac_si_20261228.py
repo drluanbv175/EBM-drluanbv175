@@ -233,7 +233,7 @@ for _ in range(600):
     time.sleep(.05)
 bao("hop_xong"); bao("kiem"); bao("ghi", i=1, n=2, ten="Xác nhận G1"); print("đang ghi G1")
 if (day / "hong").exists():
-    print("TỪ CHỐI: thiếu mục"); bao("tu_choi", i=1, n=2, ten="Xác nhận G1"); sys.exit(1)
+    print("✗ TỪ CHỐI: thiếu mục"); bao("tu_choi", i=1, n=2, ten="Xác nhận G1"); sys.exit(1)
 bao("ghi", i=2, n=2, ten="Khoá sổ"); time.sleep(.3); (day / "da-ghi").write_text("x"); bao("xong", n=2)
 '''
 GOI = {"dau": "d1", "nhap_g2": False, "viec": [{"ma": "G1", "ten": "Xác nhận G1", "noi_dung": ["a"], "doc": [{"tep": "x.md [ab]", "ten": "Thiết kế"}]},
@@ -303,7 +303,7 @@ def test_cong_cu_tu_choi_thi_trang_co_du_ly_do(may, cong_cu, monkeypatch):
     i = _goi(may, "POST", "/xac-thuc", {"study": S, "dau": "d1"}, **ma)[1]["id"]
     v = _doi_xong(lambda: _goi(may, "GET", f"/xac-thuc/{i}", **ma)[1])
     assert v["ma"] == 1 and v["buoc"][-1]["b"] == "tu_choi" and "TỪ CHỐI: thiếu mục" in v["loi"] and "@@" not in v["loi"]
-    assert isinstance(v["het"], float) and v["ly_do"] == BS.ly_do_dung(v["loi"])
+    assert isinstance(v["het"], float) and v["ly_do"] == "TỪ CHỐI: thiếu mục"
     j = _goi(may, "POST", "/xac-thuc", {"study": S, "dau": "d1"}, **ma)[1].get("id")
     assert j != i, "lần đã xong không giữ chỗ cho lần sau"
 
