@@ -443,6 +443,36 @@ tt={{doi:['x']}};cuaSo.nhanNut(true);cuaSo.nhip();await nhip();await nhip();cons
     assert _chay(tmp_path, js, {**_do(1, "cho_nguoi"), "goi": GOI}, may=MAY_HOP) == [False, True]
 
 
+KHONG_MO = XT.replace("cuaSo.bam({ban:'cho'});cuaSo.bam({xac:'1'});await nhip();", "")
+CHUA_TAI_LAI = KHONG_MO + "cuaSo.sessionStorage.setItem('ban-do-tai-lai',0);let lan=0;cuaSo.location.reload=()=>lan++;"  # lúc mở trang giả chưa có máy chủ nên đã dùng một lượt
+
+
+@can_node
+def test_co_ban_moi_thi_trang_tu_tai_lai_nhung_khong_cat_ngang_bac_si(tmp_path):
+    """Bác sĩ 28/12/2026: «đảm bảo bản đồ luôn được cập nhật». Tải lại giữa lúc đang gõ hay đang xác thực thì thành mất việc."""
+    js = f"""return(async()=>{{{CHUA_TAI_LAI}const ra={{}},d=cuaSo.document,hoi=async t=>{{cuaSo.nhip();await nhip();ra[t]=lan}};
+tt={{ban:'cu'}};await hoi('cung_ban');tt={{ban:'moi'}};
+co.ben.contains=()=>true;d.activeElement={{tagName:'TEXTAREA'}};await hoi('dang_go');d.activeElement=null;
+const q=d.querySelector;d.querySelector=s=>s==='dialog[open]'?{{}}:null;await hoi('dang_doc');d.querySelector=q;
+tt={{ban:'moi',xac_thuc:{{id:ID,study:'x',xong:false}}}};await hoi('dang_xac_thuc');tt.xac_thuc.xong=true;await het({{b:'xong',n:2}},0);await hoi('con_xem_ket_qua');cuaSo.bam({{dongXt:'1'}});
+await hoi('ranh');await hoi('ngay_sau_do');return ra}})()"""
+    r = _chay(tmp_path, js, {**_do(1, "cho_nguoi"), "goi": {**GOI, "dau": "d1"}}, may={**MAY_HOP, "ban": "cu"})
+    assert r == {"cung_ban": 0, "dang_go": 0, "dang_doc": 0, "dang_xac_thuc": 0, "con_xem_ket_qua": 0, "ranh": 1, "ngay_sau_do": 1}
+    js = f"""return(async()=>{{{CHUA_TAI_LAI}tt={{ban:'moi',xac_thuc:{{id:ID,study:'x',xong:false}}}};
+cuaSo.nhip();await nhip();tt.xac_thuc.xong=true;await het({{b:'xong',n:2}},0);const a=lan,gio=Date.now()+7e5;cuaSo.Date=class extends Date{{static now(){{return gio}}}};cuaSo.nhip();await nhip();return[a,lan]}})()"""
+    assert _chay(tmp_path, js, {**_do(1, "cho_nguoi"), "goi": GOI}, may={**MAY_HOP, "ban": "cu"}) == [0, 1], "kết quả để mở qua đêm không được chặn bản mới mãi"
+
+
+@can_node
+def test_the_ghim_nam_nen_van_hoi_va_mo_ra_thi_hoi_ngay(tmp_path):
+    """Thẻ đã ghim chỉ còn biểu tượng kèm số việc chờ: nằm nền mà thôi hỏi thì con số ấy sai."""
+    js = f"""return(async()=>{{let mo=null;const them=cuaSo.document.addEventListener;{KHONG_MO}
+const hoi=[],f=cuaSo.fetch;cuaSo.fetch=(d,o)=>{{if(d==='/trang-thai')hoi.push(1);return f(d,o)}};let gio=Date.now();cuaSo.Date=class extends Date{{static now(){{return gio}}}};
+const dem=async()=>{{cuaSo.nhip();await nhip();return hoi.splice(0).length}};await dem();cuaSo.document.hidden=true;
+const ra=[await dem()];gio+=31000;ra.push(await dem(),await dem());cuaSo.document.hidden=false;ra.push(await dem());return ra}})()"""
+    assert _chay(tmp_path, js, _do(1, "agent_con_viec"), may=MAY_HOP) == [0, 1, 0, 1]
+
+
 @can_node
 def test_nhap_quyet_dinh_hoi_dong_cung_o_tren_ban_do(tmp_path):
     g2 = {**GOI, "viec": [], "nhap_g2": True, "dau": ""}
