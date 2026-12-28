@@ -4,7 +4,8 @@
 nhật»). Dùng chung cho các bản đồ, không chạy riêng.
 
 Trước đó bản đồ chỉ sống khi có người bấm nút mở: khởi động lại máy là thẻ đã ghim báo lỗi, còn mã mới gộp thì phải tắt đi mở lại mới có. Nay:
-  - KHỞI ĐỘNG CÙNG MÁY: một tác vụ launchd của người dùng mở máy chủ khi đăng nhập và mở lại nếu nó tắt (`cai_launchd`; chạy thử mặc định, `--ap-dung` mới làm).
+  - KHỞI ĐỘNG CÙNG MÁY: một tác vụ launchd của người dùng mở máy chủ khi đăng nhập và mở lại nếu nó tắt. Đổi thứ máy tự chạy là việc của bác sĩ: bấm công
+    tắc trên bản đồ rồi đồng ý ở hộp của máy (`dat_tu_mo`), hoặc tự chạy `cai_launchd` (chạy thử mặc định, `--ap-dung` mới làm).
   - TỰ LẤY BẢN MỚI: mã đang nạp khác bản trên đĩa thì máy chủ tự mở lại bằng bản mới, cùng địa chỉ (`canh_ma`). Không bao giờ làm giữa lúc đang ghi lời xác
     thực, agent đang chạy hay hộp của máy đang chờ bấm; bản mới không chạy được thì giữ bản đang chạy.
   - TRANG THEO KỊP: trang mang dấu của bản đã phát (`ban`), thấy dấu ở máy chủ đổi thì tự tải lại khi bác sĩ không gõ dở."""
@@ -120,13 +121,55 @@ def tao_plist(nhan: str, lenh: List[str], nha: Optional[Path] = None) -> bytes:
         "StandardOutPath": os.devnull, "StandardErrorPath": str(THU_MUC_NHAT_KY / f"{nhan.rsplit('.', 1)[-1]}.launchd.err")})
 
 
+def _tep_launchd(nhan: str) -> Path:
+    return Path.home() / "Library" / "LaunchAgents" / f"{nhan}.plist"
+
+
+def _launchctl(*doi_so: str) -> "subprocess.CompletedProcess[str]":
+    return subprocess.run(["launchctl", *doi_so], capture_output=True, text=True, encoding="utf-8", errors="replace", check=False, timeout=30)
+
+
+def dang_tu_mo(nhan: str) -> Optional[bool]:
+    """Lần đăng nhập sau bản đồ có tự mở không. None: máy này không có launchd nên không có công tắc nào để bật."""
+    return _tep_launchd(nhan).is_file() if sys.platform == "darwin" else None
+
+
+def dat_tu_mo(nhan: str, lenh: List[str], bat: bool) -> None:
+    """Công tắc trên bản đồ. Không bao giờ gỡ tác vụ đang chạy: nó có thể chính là máy chủ đang trả lời cú bấm này.
+
+    BẬT: ghi tệp; tác vụ chưa nạp thì nạp luôn, nó đợi bản đang mở tắt đi rồi lên thay. TẮT: chỉ xoá tệp, bản đang mở dùng tiếp tới khi đăng xuất."""
+    lay_uid, tep = getattr(os, "getuid", None), _tep_launchd(nhan)
+    if sys.platform != "darwin" or lay_uid is None:
+        raise ValueError("Máy này không có phần tự mở cùng máy. Mở bản đồ bằng nút «Ban Do 3D Nghien Cuu».")
+    try:
+        if not bat:
+            tep.unlink(missing_ok=True)
+            return
+        cu = tep.read_bytes() if tep.is_file() else None
+        for d in (THU_MUC_NHAT_KY, tep.parent):
+            d.mkdir(parents=True, exist_ok=True)
+        tep.write_bytes(tao_plist(nhan, lenh))
+        dich = f"gui/{lay_uid()}"
+        if _launchctl("print", f"{dich}/{nhan}").returncode == 0:
+            return
+        r = _launchctl("bootstrap", dich, str(tep))
+        if r.returncode:  # trả lại như cũ: để tệp nằm đó thì công tắc hiện «đang bật» trong khi máy không nhận
+            if cu is None:
+                tep.unlink(missing_ok=True)
+            else:
+                tep.write_bytes(cu)
+            raise ValueError(f"macOS không nhận phần tự mở ({(r.stderr or '').strip()[:160] or f'mã {r.returncode}'}). Chưa đổi gì.")
+    except (OSError, subprocess.SubprocessError) as e:
+        raise ValueError(f"Máy chưa đổi được phần tự mở ({type(e).__name__}).") from e
+
+
 def cai_launchd(nhan: str, lenh: List[str], ap_dung: bool, go: bool = False) -> int:
     """Cài hoặc gỡ. Không có `ap_dung` thì chỉ in ra sẽ làm gì. Cài lại đè bản cũ được."""
     lay_uid = getattr(os, "getuid", None)
     if sys.platform != "darwin" or lay_uid is None:
         print("⚪ Khởi động cùng máy chỉ cài được trên macOS.")
         return 3
-    dich, tep = f"gui/{lay_uid()}", Path.home() / "Library" / "LaunchAgents" / f"{nhan}.plist"
+    dich, tep = f"gui/{lay_uid()}", _tep_launchd(nhan)
 
     def go_ra() -> None:
         subprocess.run(["launchctl", "bootout", f"{dich}/{nhan}"], capture_output=True, check=False)

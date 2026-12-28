@@ -165,7 +165,7 @@ DS.forEach(p=>{p.xong=false;noi_(p,'')});datYen()}
    thì ghi trên đầu người đó: vàng là đang đợi người ấy, trắng có dòng phụ là còn việc mà chưa chạy. Không ai đi lại, không ai gõ máy. */
 const ghiThat=(p,chu,kieu)=>{noi_(p,chu,0);p.kieu=kieu};
 function nhanThat(){const s=S(),v=K.v,t=v?.trang_thai;if(!s)return;if(D.de_tai[dt].doi)return ghiThat(TONG,'hồ sơ vừa đổi, máy đang đo lại','con');
-const g=goiDangMoi(),q=(hoi()||[]).length,bs=[g&&(g.viec.length?`xác thực ${g.viec.length} mục`:'nộp hồ sơ, rồi nhập quyết định'),q&&`trả lời ${q} câu`,VH[maDT()]&&'trả lời điều phối tổng'].filter(Boolean);
+const g=goiDangMoi(),q=(hoi()||[]).length,bs=[g&&viecGoi(g),q&&`trả lời ${q} câu`,VH[maDT()]&&'trả lời điều phối tổng'].filter(Boolean);
 if(bs.length)ghiThat(PI,'chờ '+bs.join(', '),'treo');
 if(t==='agent_con_viec'||t==='loi_phan_cong')ghiThat(K.dp,`còn ${v.agent_con_viec.length||''} việc, chưa chạy`.replace('  ',' '),'con');
 else if(t==='cho_tham_dinh')ghiThat(TONG,'còn thẩm định, chưa chạy','con');else if(t==='dat_cho_khoa'&&!g)ghiThat(TONG,'còn khoá, chưa chạy','con');
@@ -216,34 +216,44 @@ for(const p of DS){const e=document.createElement('button');e.className=p.duoi?'
 for(const c of CT.cong){const e=document.createElement('button'),k=cua[c.id];e.className='bc';e.tabIndex=-1;e.dataset.di=c.id;e.title=`${c.id}. ${c.ten}`;e.innerHTML=`<i>${c.id}</i><span><b>${NGAN[c.id]||X(c.ten)}</b><small></small></span>`;nhanEl.append(e);k.bc={e,i:e.querySelector('i'),s:e.querySelector('small'),k:'',w:0,h:0}}
 function veTenCong(){for(const c of CT.cong){const o=cua[c.id].bc,s=tt(c.id),k=[s,VG.c===c,S()?.khau_dang_mo===c.id].join('|');if(o.k===k)continue;o.k=k;o.w=0;o.i.style.background=s?s==='khong_do'?'#ffffff':MAU_TT[s]:'#33588f';o.i.style.color=['cho_nguoi','cho_quyet','chua_toi_luot','dat_cho_khoa','khong_do'].includes(s)?'#0a2148':'#ffffff';
 o.s.textContent=s?ttTen(c.id,s):'';o.e.classList.toggle('chon',VG.c===c);o.e.classList.toggle('mo',S()?.khau_dang_mo===c.id)}veLai()}
-const V=new T.Vector3(),chieu=(x,y,z)=>{V.set(x,y,z).project(may);return[(V.x+1)/2*W,(1-V.y)/2*H,V.z]};let W=1,H=1,ro=null,coBC='';
+const V=new T.Vector3(),chieu=(x,y,z)=>{V.set(x,y,z).project(may);return[(V.x+1)/2*W,(1-V.y)/2*H,V.z]};let W=1,H=1,DINH=48,DAY=62,ro=null,coBC='';/* DINH, DAY: phần câu kể và hàng nút chiếm ở trên và ở dưới khung */
 const hienNhan=(n,x,y)=>{if(n.an!==0){n.e.style.visibility='visible';n.an=0}n.e.style.transform=`translate(${Math.round(x)}px,${Math.round(y)}px)`},anNhan=n=>{if(!n.an){n.e.style.visibility='hidden';n.an=1}},doCo=n=>{if(!n.w){n.w=n.e.offsetWidth;n.h=n.e.offsetHeight}};
 function veNhan(){const da=[];
 /* tên cổng: đủ chỗ thì một dòng tên, một dòng trạng thái; hẹp hơn thì mã trên tên dưới (màu ô mã vẫn là trạng thái); hẹp nữa thì chỉ còn mã */
 {const a=cua.G4?.neo,b=cua.G5?.neo,kc=a&&b?Math.abs(chieu(b[0],0,b[1])[0]-chieu(a[0],0,a[1])[0]):999,co=kc>158?'':kc>96?'gon':'ma';if(co!==coBC){coBC=co;nhanEl.dataset.co=co;for(const i in cua)cua[i].bc.w=0}}
-for(const i in cua){const k=cua[i],o=k.bc,[x,y,z]=chieu(k.neo[0],0,k.neo[1]);if(z>1||x<-60||x>W+60||y<-20||y>H+20){anNhan(o);continue}doCo(o);const l=Math.max(4,Math.min(W-o.w-4,x-o.w/2)),t=y-o.h/2-(coBC==='gon'?7:0);da.push([l-2,t-2,l+o.w+2,t+o.h+2]);hienNhan(o,l,t)}
+/* bàn nằm sát mép khung thì tên cổng bị đẩy vào trong: đẩy tới mức đè lên tên cổng bên cạnh thì thôi không hiện */
+const vuong=o=>da.some(q=>o[0]<q[2]&&o[2]>q[0]&&o[1]<q[3]&&o[3]>q[1]),mep=[];
+for(const i in cua){const k=cua[i],o=k.bc,[x,y,z]=chieu(k.neo[0],0,k.neo[1]);if(z>1||x<-60||x>W+60||y<-20||y>H+20){anNhan(o);continue}doCo(o);const l0=x-o.w/2,l=Math.max(4,Math.min(W-o.w-4,l0)),t=y-o.h/2-(coBC==='gon'?7:0),q=[l-2,t-2,l+o.w+2,t+o.h+2];if(l!==l0){mep.push([o,q]);continue}da.push(q);hienNhan(o,l,t)}
+for(const[o,q]of mep)if(vuong(q))anNhan(o);else{da.push(q);hienNhan(o,q[0]+2,q[1]+2)}
 const ds=[],lq=chon&&!M[chon].c?lienQuan(chon):null;for(const p of DS){const n=p.n,lm=that[p.id]||p.noi,[x,y,z]=chieu(p.g.position.x,p.duoi?0:(p.ngoi>.5?2.42:2.78)*p.k,p.g.position.z+(p.duoi?.62*p.k:0)),u=!p.g.visible?99:p.id===chon?0:p.id===ro?1:lm?2:lq?.has(p.id)?4:p===TONG||(p===PI||p.nhom)&&W>=620?6:99; /* agent cổng chỉ có nhãn khi có việc: tên cổng dưới chân bàn đã nói đủ */
 const kieu=lm?that[p.id]?'lam':p.kieu||'lam':'',k=[p.id,p.ten,lm,p.b,p.xong,p.id===chon,kieu].join('|');if(n.k!==k){n.k=k;n.e.dataset.di=p.id;n.b.textContent=p.ten||!lm&&p.nhom||M[p.id].ten;n.s.textContent=lm;n.i.textContent=lm&&p.b||'';for(const[l,co]of[['lam',kieu==='lam'],['treo',kieu==='treo'],['con',kieu==='con'],['xong',p.xong&&!lm],['chon',p.id===chon]])n.e.classList.toggle(l,!!co);n.w=0}
 if(u<99&&z<1&&x>-20&&x<W+20&&y>0&&y<H)ds.push([u,x,y,n,p.duoi]);else anNhan(n)}
-ds.sort((a,b)=>a[0]-b[0]||b[2]-a[2]);for(const[u,x,y,n,duoi]of ds){doCo(n);const cx=Math.max(n.w/2+4,Math.min(W-n.w/2-4,x)),tr=duoi?y+7:y-n.h-9,o=[cx-n.w/2-2,tr,cx+n.w/2+2,tr+n.h+3];if(u>2&&da.some(q=>o[0]<q[2]&&o[2]>q[0]&&o[1]<q[3]&&o[3]>q[1])){anNhan(n);continue}da.push(o);hienNhan(n,o[0]+2,o[1])}}
+/* nhãn đang nói việc thì không ẩn: bị đè thì dời sang chỗ trống gần nhất, về phía không che người (nhãn dưới chân thì xuống, nhãn trên đầu thì lên, hoặc sang bên);
+   phía ấy hết chỗ, vì phải chừa hàng nút và câu kể, thì mới dời ngược lại */
+const neTranh=(o,duoi)=>{const w=o[2]-o[0],h=o[3]-o[1];let tot=o,xa_=1/0;for(const q of da)for(const[l,t]of[[o[0],q[3]],[o[0],q[1]-h],[q[0]-w,o[1]],[q[2],o[1]]]){const k=[l,t,l+w,t+h],c=Math.abs(l-o[0])+Math.abs(t-o[1])+((duoi?t<o[1]:t>o[1])?1e3:0);if(c<xa_&&l>=2&&l+w<=W-2&&t>=DINH-10&&t+h<=H-DAY+12&&!vuong(k)){xa_=c;tot=k}}return tot};
+ds.sort((a,b)=>a[0]-b[0]||b[2]-a[2]);for(const[u,x,y,n,duoi]of ds){doCo(n);const cx=Math.max(n.w/2+4,Math.min(W-n.w/2-4,x)),tr=duoi?y+7:y-n.h-9;let o=[cx-n.w/2-2,tr,cx+n.w/2+2,tr+n.h+3];if(vuong(o)){if(u>2){anNhan(n);continue}o=neTranh(o,duoi)}da.push(o);hienNhan(n,o[0]+2,o[1])}}
 
 /* ── Máy ảnh ── */
-const GOC={canh:[.05,.8],tren:[0,.14]},GIUA=new T.Vector3(0,.4,.3);let bay=null;
+const GOC={canh:[.05,.8],tren:[0,.14]},GIUA=new T.Vector3(0,.4,.3);let bay=null,oNha='canh';/* oNha: góc toàn cảnh đang đứng; rỗng khi bác sĩ đã xoay hay phóng tới một chỗ */
 /* khoảng cách vừa khít: lùi dần tới khi cả văn phòng nằm trong khung, chừa chỗ cho câu kể và hàng nút */
 const thu=new T.PerspectiveCamera(),goc8=[];for(const x of[-RX-.4,RX+.4])for(const z of[Z0-.4,Z1+.5])for(const y of[-.6,z<0?CAO+.15:.4])goc8.push(new T.Vector3(x,y,z));
 const dat=(goc,dich,r)=>{const[a,p]=goc;return[new T.Vector3(dich.x+r*Math.sin(p)*Math.sin(a),dich.y+r*Math.cos(p),dich.z+r*Math.sin(p)*Math.cos(a)),dich.clone()]};
-const xa=(goc=GOC.canh)=>{thu.fov=may.fov;thu.aspect=may.aspect;thu.updateProjectionMatrix();const v=new T.Vector3();for(let r=60;r<400;r+=1){const[c,t]=dat(goc,GIUA,r);thu.position.copy(c);thu.lookAt(t);thu.updateMatrixWorld();if(goc8.every(q=>{v.copy(q).project(thu);return Math.abs(v.x)<.99&&v.y<1-96/H&&v.y>-1+124/H}))return r}return 400};
+const xa=(goc=GOC.canh)=>{thu.fov=may.fov;thu.aspect=may.aspect;thu.updateProjectionMatrix();const v=new T.Vector3();for(let r=60;r<400;r+=1){const[c,t]=dat(goc,GIUA,r);thu.position.copy(c);thu.lookAt(t);thu.updateMatrixWorld();if(goc8.every(q=>{v.copy(q).project(thu);return Math.abs(v.x)<.99&&v.y<1-2*DINH/H&&v.y>-1+2*DAY/H}))return r}return 400};
+/* vùng trống giữa câu kể và hàng nút: phòng nằm gọn và đúng giữa vùng ấy. Câu kể dài ngắn theo từng bước, nên chỉ đo lại khi đổi cỡ khung, đổi hàng nút hay về toàn
+   cảnh, để cảnh không nhảy theo chữ */
+const doVung=()=>{const a=$('ke').offsetHeight,b=$('dieu').offsetHeight;DINH=a?a+18:48;DAY=b?b+20:62;for(const m of[may,thu])m.setViewOffset(W,H,0,(DAY-DINH)/2,W,H)},
+vungDoi=()=>{const cu=DAY;doVung();if(Math.abs(DAY-cu)>6&&oNha&&!theoDoi)toanCanh(oNha);veLai()};
 const bayToi=(goc,dich,r)=>{const[c,t]=dat(goc,dich,r);veLai();if(Y.matches){may.position.copy(c);dk.target.copy(t);return}bay={c0:may.position.clone(),t0:dk.target.clone(),c,t,u:0}};
 const gocNhin=g=>g==='tren'?GOC.tren:[GOC.canh[0],Math.max(.34,Math.min(GOC.canh[1],GOC.canh[1]-(1.75-may.aspect)*.5))];
-const toanCanh=(g='canh')=>{const q=gocNhin(g);theoDoi=false;bayToi(q,GIUA,xa(q));veNut()},gan_=()=>Math.min(xa(),W<620?60:56);
-const ngam=id=>{const p=NG[id],k=cua[id];if(!p&&!k)return;bayToi([dk.getAzimuthalAngle(),dk.getPolarAngle()],new T.Vector3(p?p.g.position.x:k.x,1,p?p.g.position.z:k.z),gan_())};
-dk.addEventListener('start',()=>{bay=null;veLai();if(theoDoi){theoDoi=false;veNut()}});
+const toanCanh=(g='canh')=>{const q=gocNhin(g);theoDoi=false;oNha=g;doVung();bayToi(q,GIUA,xa(q));veNut()},gan_=()=>Math.min(xa(),W<620?60:56);
+const ngam=id=>{const p=NG[id],k=cua[id];if(!p&&!k)return;oNha='';bayToi([dk.getAzimuthalAngle(),dk.getPolarAngle()],new T.Vector3(p?p.g.position.x:k.x,1,p?p.g.position.z:k.z),gan_())};
+dk.addEventListener('start',()=>{bay=null;oNha='';veLai();if(theoDoi){theoDoi=false;veNut()}});
 const tia=new T.Raycaster(),tm=new T.Vector2(),vat=()=>[...DS.filter(p=>p.g.visible).map(p=>p.chup),...Object.values(cua).map(k=>k.o)];
 const trung=e=>{tm.set(e.offsetX/W*2-1,1-e.offsetY/H*2);tia.setFromCamera(tm,may);const u=tia.intersectObjects(vat())[0]?.object.userData;return u?.p?.id||u?.id||null};
 let nhan0=null;cv.addEventListener('pointerdown',e=>nhan0=[e.clientX,e.clientY]);cv.addEventListener('pointerup',e=>{if(nhan0&&Math.hypot(e.clientX-nhan0[0],e.clientY-nhan0[1])<5){const r=trung(e);if(r)di(r)}nhan0=null});
 cv.addEventListener('pointermove',e=>{if(e.buttons)return;const r=trung(e);if(r!==ro){ro=r;cv.style.cursor=r?'pointer':'';veLai()}});cv.addEventListener('pointerleave',()=>{if(ro){ro=null;veLai()}});
 /* gọi thẳng một lần lúc mở: đợi trình duyệt báo cỡ thì có khi vài giây đầu khung trống */
-const doCoKhung=()=>{const w=san.clientWidth,h=san.clientHeight,lan1=W===1;if(!w||!h||w===W&&h===H)return;W=w;H=h;netTot=Math.min(3,Math.max(2,devicePixelRatio));net=lan1?netTot:Math.min(net,netTot);datNet(net,true);may.aspect=W/H;may.updateProjectionMatrix();if(lan1){const q=gocNhin('canh'),[c,t]=dat(q,GIUA,xa(q));may.position.copy(c);dk.target.copy(t)}else if(!theoDoi)toanCanh();for(const p of DS)p.n.w=0;for(const i in cua)cua[i].bc.w=0;veLai()};
+const doCoKhung=()=>{const w=san.clientWidth,h=san.clientHeight,lan1=W===1;if(!w||!h||w===W&&h===H)return;W=w;H=h;netTot=Math.min(3,Math.max(2,devicePixelRatio));net=lan1?netTot:Math.min(net,netTot);datNet(net,true);doVung();if(lan1){const q=gocNhin('canh'),[c,t]=dat(q,GIUA,xa(q));may.position.copy(c);dk.target.copy(t)}else if(!theoDoi)toanCanh(oNha||'canh');for(const p of DS)p.n.w=0;for(const i in cua)cua[i].bc.w=0;veLai()};
 
 /* ── Nhịp vẽ ── chỉ vẽ khi có gì đổi, nên thẻ ghim mở cả ngày không làm nóng máy. Máy đuối lúc cảnh đang động thì vẽ thưa điểm hơn; đứng yên thì vẽ lại ở mức nét nhất */
 let netTot=net,netDang=0,truoc_=0,gio_=0,nghi=0,dem=0,cham=16;const dV=new T.Vector3();
@@ -265,4 +275,4 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnim
 let gioTroi=new Date().getHours();const theoGio=()=>{chinhGio();const h=new Date().getHours();if(h!==gioTroi){gioTroi=h;veTroi(h)}veLai()};
 /* cho phép thử tua nhanh rồi đọc: hồ sơ qua những bước nào, ai trao cho ai, có ai kẹt hay đi ra ngoài phòng không */
 globalThis.banDo3D={tua(giay){let n=0;const ngoai=new Set();for(;n<giay&&phim;n+=.05){tien(.05);for(const p of DS){const{x,z}=p.g.position;if(!(Math.abs(x)<=RX&&z>=Z0&&z<=Z1))ngoai.add(p.id)}}return{giay:+n.toFixed(1),xong:!phim,ke:loiKe,ngoai:[...ngoai],chuaVe:DS.filter(p=>p.o!=='nha').map(p=>p.id),gap:gapNhau.splice(0),buoc:nhatKy.splice(0),hoSo:HS.g.position.toArray().map(v=>+v.toFixed(2)),hien:HS.g.visible,vg:[VG.c?.id,VG.b,VG.that]}},
-ve:()=>({goi:maVe.info.render.calls,tam:maVe.info.render.triangles,net:[netDang,net,netTot],khung:maVe.info.render.frame,cham:+cham.toFixed(1)}),nguoi:()=>DS.map(p=>[p.id,p.di,p.g.visible,p.noi,p.ten,p.nha,p.kieu||'',p.go]),ban:()=>dsBan,gio:()=>[DONG_HO.h.rotation.z,DONG_HO.p.rotation.z,gioTroi],moPhong,dien:batDau,yen:datYen,song:batDauSong,suKien:suKienSong,hetSong:k=>{songXong=k;songAi=null}};
+ve:()=>({goi:maVe.info.render.calls,tam:maVe.info.render.triangles,net:[netDang,net,netTot],khung:maVe.info.render.frame,cham:+cham.toFixed(1)}),nguoi:()=>DS.map(p=>[p.id,p.di,p.g.visible,p.noi,p.ten,p.nha,p.kieu||'',p.go]),ban:()=>dsBan,nhan:()=>[...DS.map(p=>[p.id,p.n]),...Object.keys(cua).map(i=>[i,cua[i].bc])].filter(([,n])=>n.an===0).map(([i,n])=>[i,...n.e.style.transform.match(/-?\d+/g).map(Number),n.w,n.h]),gio:()=>[DONG_HO.h.rotation.z,DONG_HO.p.rotation.z,gioTroi],moPhong,dien:batDau,yen:datYen,song:batDauSong,suKien:suKienSong,hetSong:k=>{songXong=k;songAi=null}};

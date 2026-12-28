@@ -25,6 +25,8 @@ Giữ nguyên:
   - Từ bản đồ 3D (`--ky-tren-ban-do`, bác sĩ 28/12/2026: «Tất cả phải được thực hiện chi tiết trên bản đồ 3D»): bác sĩ đọc trọn gói trên bản đồ,
     công cụ NÀY tự hỏi DONG-Y bằng hộp của hệ điều hành (`hop_hoi_may.py`). Trang và máy chủ bản đồ không chuyển được lời đồng ý nào, nên agent
     có gọi cũng chỉ làm hiện một hộp trên màn hình bác sĩ. Gói đo lại ngay trước khi ghi phải trùng từng chữ với bản đã đọc.
+  - Hai việc nhiều câu (nhập quyết định của Hội đồng, chốt đề tài mới): bác sĩ điền một phiếu trên bản đồ, `phieu_ban_do.py` trả lời công cụ gốc bằng
+    đúng các ô ấy; lời đồng ý cuối vẫn gõ ở hộp của hệ điều hành, hộp kê đủ những gì công cụ đã nhận.
   - Nội dung đổi giữa lúc xem và lúc gõ DONG-Y ⇒ không ghi gì. Việc MỚI lộ ra sau khi ghi ⇒ trình gói mới, hỏi lại.
   - Mọi từ chối của công cụ gốc giữ nguyên; bước nào từ chối thì dừng ở đó, chạy lại nút là đi tiếp từ chỗ dừng.
   - Lời khai của tác giả, quyết định của Hội đồng, nhận xét của phản biện: chỉ nêu là còn thiếu, không điền thay.
@@ -49,7 +51,6 @@ import re
 import subprocess
 import sys
 import tempfile
-import unicodedata
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
@@ -59,6 +60,7 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 if str(Path(__file__).resolve().parent) not in sys.path:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
 import hop_hoi_may as HH  # noqa: E402 — hỏi người bằng hộp của hệ điều hành
+import phieu_ban_do as PB  # noqa: E402 — phiếu bác sĩ điền trên bản đồ
 import quyet_dinh_cho as QDC  # noqa: E402 — câu đang chờ bác sĩ, sổ chung với hòm việc
 
 for _s in (sys.stdout, sys.stderr):
@@ -123,6 +125,8 @@ class Goi:
     viec: List[Viec] = field(default_factory=list)
     cho: List[Tuple[str, str]] = field(default_factory=list)  # (ai, việc) — chưa ký được, nêu rõ chờ ai
     nhap_g2: bool = False
+    o_hoi: List[Dict[str, Any]] = field(default_factory=list)  # các ô bác sĩ điền trên bản đồ; rỗng là gói chỉ cần một lời đồng ý
+    ho_so: List[str] = field(default_factory=list)  # bộ hồ sơ bác sĩ mang nộp Hội đồng, để mở ngay từ gói
     luu_y: List[str] = field(default_factory=list)  # người ký cần biết; không chặn
     thong_qua: str = ""  # lời điều phối tổng chịu trách nhiệm về gói, kèm số đo
     tham_dinh: List[str] = field(default_factory=list)  # phiếu bảy bước của điều phối tổng, cho chủ nhiệm đọc
@@ -192,10 +196,14 @@ class BoDo:
         import xac_nhan_lai_cong as XNL
         self.BB, self.BPS, self.BDM, self.CXS, self.MT, self.XNL, self.TD, self.CK, self.SK = BB, BPS, BDM, CXS, MT, XNL, TD, CK, SK
         self._khoa: Dict[str, List[str]] = {}  # dấu gói → vì sao chưa khoá được; gói không đổi thì không đo lại
+        self.hoi: Optional[Callable[[str, bool], Optional[str]]] = None  # không có cửa sổ lệnh thì câu công cụ tự hỏi đi qua đây
 
     def lenh(self, *ds: str) -> int:
-        """Chạy công cụ y khoa ngay ở terminal này (công cụ hỏi mật khẩu khoá thì người ký gõ trực tiếp)."""
-        return subprocess.run([sys.executable, "-B", f"tools/{ds[0]}", *ds[1:]], cwd=self.yk).returncode
+        """Chạy công cụ y khoa ngay ở terminal này (công cụ hỏi mật khẩu khoá thì người ký gõ trực tiếp). Từ bản đồ thì mọi câu nó hỏi đi qua `hoi`."""
+        lenh = [sys.executable, "-B", f"tools/{ds[0]}", *ds[1:]]
+        if self.hoi:
+            return HH.chay_hoi_qua_hop(lenh, self.yk, self.hoi, lambda x: print(x, end="", flush=True))
+        return subprocess.run(lenh, cwd=self.yk).returncode
 
     def lang(self, ham: Callable[[], int]) -> int:
         """Chạy bước không cần hỏi thêm: đạt thì chỉ in dòng kết quả, bị từ chối thì in trọn lời công cụ gốc."""
@@ -360,7 +368,8 @@ class BoDo:
             return None
         ctx, _, _ = self.buoc_cong()
         b = self.CXS.buoc_de_xuat(ctx, g)
-        phieu = next(iter(sorted(self.ra.glob("PHIEU_CHOT_G0_G1_*.docx")) + sorted(self.ra.glob("PHIEU_CHOT_G0_G1_*.md"))), self.ra)
+        # công cụ chốt so dấu trên bản .md, nên bác sĩ cũng đọc đúng bản ấy; bản đồ có sẵn nút mở bản Word cùng tên
+        phieu = next(iter(sorted(self.ra.glob("PHIEU_CHOT_G0_G1_*.md"))), self.ra)
         if b is None:
             return "agent", f"{g}: chưa dựng được nền bằng chứng để đề xuất; điều phối tổng chạy chay_xuyen_suot.py rồi xem lý do", phieu
         return CUA_NGUOI.get(b.loai, "agent"), f"{g}: {b.viec}", phieu
@@ -387,6 +396,34 @@ class BoDo:
         con = [f"{x.get('id')} {x.get('label')}" for n in ("automatic_criteria", "human_criteria") for x in bao.get(n) or []
                if x.get("status") != "PASS"]
         return {**k, "trang_thai": "REVIEW", "san_sang": not con, "them": them, "du_kien_ly_do": "; ".join(con[:4])}
+
+    def o_chot(self) -> List[Dict[str, Any]]:
+        """Các câu công cụ chốt sẽ hỏi, theo đúng thứ tự của nó: dữ kiện chỉ bác sĩ biết, rồi ngày tự tra từng nơi đăng ký."""
+        import de_xuat_g0_g1 as DX
+        dx, meta = DX._doc(self.ra / DX.TEP.format(study=self.study)), DX._doc(self.ra / "study_meta.json")
+        can = DX.cong_can_chot(self.study, self.yk)
+        tra = ["WHO ICTRP", *(["PROSPERO"] if DX.can_prospero(dx, meta) else []), *(["COMET"] if DX.can_comet(dx, meta) else [])] if "G0" in can else []
+        ghi: Dict[str, str] = {}
+        for g in can:
+            for khoa, o in (dx.get(g) or {}).items():
+                cau = DX._chu(o.get("bac_si_kiem")) if isinstance(o, dict) else ""
+                if cau:  # một câu hỏi chung cho nhiều mục thì chép đủ các mục
+                    gt = o.get("gia_tri")
+                    if khoa == "design":  # hồ sơ ghi mã thiết kế; bác sĩ đọc tên
+                        from run_g1_auto import _DESIGN_LABEL
+                        gt = _DESIGN_LABEL.get(str(gt), gt)
+                    ghi[cau] = "\n".join(x for x in (ghi.get(cau), DX._chu(gt)) if x)
+        if "COMET" in tra:
+            ghi["COMET"] = DX._ket_qua_comet(dx)
+        return PB.o_chot(DX.cau_hoi_bac_si(dx, can), tra, ghi)
+
+    def o_g2(self) -> List[Dict[str, Any]]:
+        """Các ô của quyết định Hội đồng, kèm phiên bản mà bộ chấm G2 sẽ đem so với văn bản."""
+        import g2_quality_gate as G2Q
+        import trinh_ky_cong as TKC
+        g2 = G2Q._g2_meta(json.loads((self.ra / "study_meta.json").read_text(encoding="utf-8")))
+        ban = {"de_cuong": g2.get("protocol_version"), **({"icf": "miễn"} if g2.get("icf_waiver_requested") is True else {"icf_ban": g2.get("icf_version")})}
+        return PB.o_g2(TKC.doc_design_code(self.ra), ban)
 
     # ── 1. thiết kế
     def cong_thuc(self) -> Dict[str, Dict[str, str]]:
@@ -542,8 +579,9 @@ def gom_chot_dau(d: Any, goi: Goi) -> bool:
     goi.viec.append(Viec("chot-dau", "Đề tài mới: chốt câu hỏi nghiên cứu và đề cương lõi", [
         "máy đã chấm thử G0 và G1 đạt với đúng bản đề xuất trong phiếu",
         "nút sẽ hỏi từng dữ kiện chỉ chủ nhiệm biết và ngày chủ nhiệm tự tra WHO ICTRP; sai một câu thì không ghi gì"],
-        lambda: d.lenh("de_xuat_g0_g1.py", "chot", "--study", d.study), [f"{phieu} [{_bam_tep(phieu)}]"], tu_hoi=True))
-    dieu_phoi_tong(d, goi, ("G0",))
+        lambda: d.lenh("de_xuat_g0_g1.py", "chot", "--study", d.study), [f"exports/{d.study}/{phieu.name} [{_bam_tep(phieu)}]"], tu_hoi=True))
+    if dieu_phoi_tong(d, goi, ("G0",)):
+        goi.o_hoi = d.o_chot()
     return True
 
 
@@ -682,7 +720,8 @@ def gom_ky(d: Any, goi: Goi) -> None:
         b = viec_cua_cong(ctx, chuoi, g)
         muc = set(re.findall(r"G\d+-HUMAN-\w+", " ".join(b.chi_tiet)))
         if g == "G2" and b.ma == "G2.ky":
-            goi.nhap_g2 = True  # đã có văn bản của Hội đồng thì luôn nhập được, không chờ phiếu thẩm định
+            goi.nhap_g2, goi.o_hoi = True, d.o_g2()  # đã có văn bản của Hội đồng thì luôn nhập được, không chờ phiếu thẩm định
+            goi.ho_so = [f"exports/{d.study}/{x}" for x in d.ho_so_g2()]
             tam = Goi([Viec("giao-G2", "Giao hồ sơ nộp Hội đồng Đạo đức, không cần ký", ["bộ chấm G2: đủ để nộp"], lambda: 0, d.ho_so_g2())])
             if dieu_phoi_tong(d, tam, CONG_HO_SO):  # «đã đủ để nộp» cũng là một kết luận của điều phối tổng
                 goi.cho.append(("Hội đồng Đạo đức", "G2: hồ sơ đã đủ để nộp, không cần ký; khi có văn bản chấp thuận thì bấm nút này để nhập số và ngày"))
@@ -733,7 +772,7 @@ def goi_cho_doc(goi: Goi) -> Dict[str, Any]:
     """Đúng những gì `in_goi` in cho bác sĩ, dạng dữ liệu, kèm dấu: bản đồ 3D hiện gói để đọc, lúc ghi so lại đúng bản đã đọc."""
     return {"dau": goi.dau() if goi.viec else "", "nhap_g2": goi.nhap_g2,
             "viec": [{"ma": v.ma, "ten": v.ten, "noi_dung": v.noi_dung, "doc": v.doc, **({"tu_hoi": True} if v.tu_hoi else {})} for v in goi.viec],
-            "thong_qua": goi.thong_qua, "tham_dinh": goi.tham_dinh, "luu_y": goi.luu_y if goi.thong_qua else [],
+            **({"o_hoi": goi.o_hoi} if goi.o_hoi else {}), **({"ho_so": goi.ho_so} if goi.ho_so else {}), "thong_qua": goi.thong_qua, "tham_dinh": goi.tham_dinh, "luu_y": goi.luu_y if goi.thong_qua else [],
             "cho": [[ai, x] for ai, x in goi.cho if ai not in ("agent", "hệ", BAC_SI)]}
 
 
@@ -841,8 +880,7 @@ def dau_da_doc(viec: List[Dict[str, Any]]) -> str:
 
 def la_dong_y(chu: str) -> bool:
     """Chữ gõ trong hộp có phải lời đồng ý không. Bộ gõ tiếng Việt hay chữ thường không làm lời ấy đổi nghĩa: «dong-y», «Đồng ý» đều là đồng ý."""
-    s = unicodedata.normalize("NFD", chu.strip().lower().replace("đ", "d"))
-    return re.sub(r"[\s\-–—]", "", "".join(c for c in s if not unicodedata.combining(c))) == "dongy"
+    return PB.dung_loi(chu, DONG_Y)
 
 
 def ky_tren_ban_do(d: Any, da_doc: Dict[str, Any], hoi: Callable[[str, bool], Optional[str]], bao: Callable[..., None] = khong_bao) -> int:
@@ -850,9 +888,9 @@ def ky_tren_ban_do(d: Any, da_doc: Dict[str, Any], hoi: Callable[[str, bool], Op
       - chỉ xem nhanh có ghi khoá được không rồi hỏi DONG-Y ngay, vì nội dung đã đọc xong; máy đo lại SAU lời đồng ý và chỉ ghi khi gói trùng từng chữ
         với bản đã đọc;
       - mỗi lần đúng một gói: việc mới lộ ra sau khi ghi phải hiện trên bản đồ để đọc trước đã, không hỏi nối tiếp.
-    `hoi(câu, che chữ)` trả None khi người đóng hộp."""
+    Gói có phiếu thì đi đường của phiếu (`_ghi_phieu`). `hoi(câu, che chữ)` trả None khi người đóng hộp."""
     viec = [v for v in da_doc.get("viec") or [] if isinstance(v, dict)]
-    ten, tu_hoi = " ".join(str(da_doc.get("ten") or d.study).split()), bool(viec and viec[0].get("tu_hoi"))
+    ten = " ".join(str(da_doc.get("ten") or d.study).split())
     ten = ten if len(ten) <= 170 else ten[:170].rsplit(" ", 1)[0] + "…"
 
     def dung(buoc: str, ly: str) -> int:
@@ -861,13 +899,15 @@ def ky_tren_ban_do(d: Any, da_doc: Dict[str, Any], hoi: Callable[[str, bool], Op
         return 1
 
     def khoa_duoc() -> bool:
-        chan = "" if tu_hoi else d.chan_khoa()
+        chan = d.chan_khoa()
         if chan:
             print(chan)  # lý do của máy đi vào lời của công cụ, để điều phối tổng gỡ; bác sĩ chỉ cần biết là chưa ghi gì
         return not chan
     chua = "Máy chưa đủ điều kiện ghi khoá lúc này nên chưa ghi gì. Đây là việc của máy, không phải của bác sĩ."
     if not viec and not da_doc.get("nhap_g2"):
         return dung("khong_co", "Không có gói nào để xác thực.")
+    if da_doc.get("nhap_g2") or viec[0].get("tu_hoi"):
+        return _ghi_phieu(d, da_doc, viec, ten, hoi, bao, dung)
     bao("san_sang")
     if not khoa_duoc():
         return dung("chua_khoa_duoc", chua)
@@ -876,31 +916,20 @@ def ky_tren_ban_do(d: Any, da_doc: Dict[str, Any], hoi: Callable[[str, bool], Op
         d.ref = (hoi("Mã tham chiếu chủ nhiệm, ví dụ PI-01. Không ghi họ tên hay số điện thoại:", False) or "").strip()
         if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{1,40}", d.ref):
             return dung("thoi", "Mã tham chiếu chưa hợp lệ nên chưa ghi gì.")
-    if viec and not tu_hoi:
-        cau = (f"Xác thực {len(viec)} mục của đề tài «{ten}»\n\n" + "\n".join(f"{i}. {v.get('ten')}" for i, v in enumerate(viec, 1))
-               + f"\n\nĐồng ý cả {len(viec)} mục thì gõ {DONG_Y} vào ô dưới.")
-        for lan in range(3):
-            tl = hoi(cau if not lan else f"Chữ vừa gõ chưa phải {DONG_Y}.\n\n{cau}", False)
-            if tl is None:
-                return dung("thoi", "Hộp xác thực đã đóng mà chưa có lời đồng ý, nên chưa ghi gì.")
-            if la_dong_y(tl):
-                break
-        else:
-            return dung("thoi", f"Ba lần gõ đều chưa phải {DONG_Y}, nên chưa ghi gì.")
+    cau = (f"Xác thực {len(viec)} mục của đề tài «{ten}»\n\n" + "\n".join(f"{i}. {v.get('ten')}" for i, v in enumerate(viec, 1))
+           + f"\n\nĐồng ý cả {len(viec)} mục thì gõ {DONG_Y} vào ô dưới.")
+    for lan in range(3):
+        tl = hoi(cau if not lan else f"Chữ vừa gõ chưa phải {DONG_Y}.\n\n{cau}", False)
+        if tl is None:
+            return dung("thoi", "Hộp xác thực đã đóng mà chưa có lời đồng ý, nên chưa ghi gì.")
+        if la_dong_y(tl):
+            break
+    else:
+        return dung("thoi", f"Ba lần gõ đều chưa phải {DONG_Y}, nên chưa ghi gì.")
     bao("kiem")
-    if not viec:
-        bao("ghi", i=1, n=2, ten="Nhập quyết định của Hội đồng Đạo đức")
-        if d.lenh("trinh_ky_cong.py", "--study", d.study, "--gate", "G2"):
-            return dung("tu_choi", "Quyết định của Hội đồng chưa được ghi. Lý do ở lời của công cụ.")
-        khoa = _khoa_so(d)
-        bao("ghi", i=2, n=2, ten=khoa.ten)
-        if khoa.lam():
-            return dung("tu_choi", "Đã ghi quyết định của Hội đồng, còn bước khoá sổ bị từ chối. Lý do ở lời của công cụ.")
-        bao("xong", n=2)
-        return 0
     goi = gom(d)
     if goi.dau() != dau_da_doc(viec):
-        return dung("da_doi", "Hồ sơ đã khác bản bác sĩ đọc trên bản đồ, nên chưa ghi gì. Đọc lại bản mới rồi xác thực.")
+        return dung("da_doi", DA_DOI)
     if not khoa_duoc():
         return dung("chua_khoa_duoc", chua)
     if ghi_goi(goi, bao):
@@ -910,9 +939,43 @@ def ky_tren_ban_do(d: Any, da_doc: Dict[str, Any], hoi: Callable[[str, bool], Op
     return 0
 
 
-def lenh_qua_hop(yk: Path, hoi: Callable[[str, bool], Optional[str]]) -> Callable[..., int]:
-    """Cách chạy công cụ gốc khi không có cửa sổ lệnh: công cụ nào tự hỏi (mật khẩu khoá, từng ô của quyết định) thì câu hỏi đi qua `hoi`."""
-    return lambda *ds: HH.chay_hoi_qua_hop([sys.executable, "-B", f"tools/{ds[0]}", *ds[1:]], yk, hoi, lambda x: print(x, end="", flush=True))
+DA_DOI = "Hồ sơ đã khác bản bác sĩ đọc trên bản đồ, nên chưa ghi gì. Đọc lại bản mới rồi xác thực."
+GHI_G2, GHI_CHOT = "Ghi quyết định của Hội đồng Đạo đức vào hồ sơ", "Chốt câu hỏi nghiên cứu và đề cương lõi"
+
+
+def _ghi_phieu(d: Any, da_doc: Dict[str, Any], viec: List[Dict[str, Any]], ten: str, hoi: Callable[[str, bool], Optional[str]],
+               bao: Callable[..., None], dung: Callable[[str, str], int]) -> int:
+    """Gói bác sĩ trả lời bằng phiếu trên bản đồ. Đo lại hồ sơ TRƯỚC khi chạy công cụ gốc, vì từ đó công cụ hỏi thẳng tới lời đồng ý cuối; công cụ gốc
+    vẫn hỏi đủ câu, vẫn là nơi duy nhất kiểm và ghi."""
+    muc, dien = [GHI_CHOT] if viec else [GHI_G2, _khoa_so(d).ten], da_doc.get("dien")
+    bao("san_sang", phieu="chot" if viec else "g2", muc=muc)
+    bao("kiem")
+    goi = gom(d)
+    if ((goi.dau() != dau_da_doc(viec)) if viec else not goi.nhap_g2) or da_doc.get("o_hoi") != json.loads(json.dumps(goi.o_hoi)):
+        return dung("da_doi", DA_DOI)
+    loi = PB.loi_phieu(goi.o_hoi, dien)
+    if loi:
+        return dung("phieu_sai", f"{loi} Chưa ghi gì.")
+    tl = PB.TraLoi(goi.o_hoi, dien, hoi, bao, ten, {"i": 1, "n": len(muc), "ten": muc[0]})
+    d.hoi, cu = tl, d.hoi
+    try:
+        ma = goi.viec[0].lam() if viec else d.lenh("trinh_ky_cong.py", "--study", d.study, "--gate", "G2")
+    finally:
+        d.hoi = cu
+    if ma and tl.thoi:
+        return dung("thoi", "Hộp xác thực đã đóng mà chưa có lời đồng ý, nên chưa ghi gì.")
+    if ma:
+        return dung("tu_choi", f"«{muc[0]}» chưa được ghi. Lý do ở lời của công cụ.")
+    if not viec:
+        bao("ghi", i=2, n=2, ten=muc[1])
+        if _khoa_so(d).lam():
+            return dung("tu_choi", "Đã ghi quyết định của Hội đồng, còn bước khoá sổ bị từ chối. Lý do ở lời của công cụ.")
+    print(f"\n✅ Đã ghi xong: {'; '.join(muc)}.")
+    bao("xong", n=len(muc))
+    return 0
+
+
+NUT_HOP = {DONG_Y: "Xác thực", PB.KY_THAT: "Ghi lại"}  # chữ trên nút của hộp xin lời đồng ý
 
 
 def _tu_ban_do(yk: Path, study: str, tep: Path) -> int:
@@ -923,11 +986,11 @@ def _tu_ban_do(yk: Path, study: str, tep: Path) -> int:
     def hoi(cau: str, che: bool) -> Optional[str]:
         """Báo cho trang biết đang có hộp chờ: bác sĩ nhìn bản đồ thì thấy vì sao máy dừng. Chữ gõ không báo lại."""
         bao("hop", chu=(cau.strip().splitlines() or [""])[-1].strip()[:200])
-        tl = HH.go(cau, "Xác thực" if DONG_Y in cau else "Tiếp tục", che=che)
+        tl = HH.go(cau, next((nut for loi, nut in NUT_HOP.items() if loi in cau), "Tiếp tục"), che=che)
         bao("hop_xong")
         return tl
     d = BoDo(yk, study, ma_nguoi_ky(yk / "exports" / study))
-    d.lenh = lenh_qua_hop(yk, hoi)  # type: ignore[method-assign]
+    d.hoi = hoi
     try:
         return ky_tren_ban_do(d, json.loads(tep.read_text(encoding="utf-8")), hoi, bao)
     except HH.KhongCoHop as e:
