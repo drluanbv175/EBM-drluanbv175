@@ -274,6 +274,7 @@ def test_goi_cho_xac_thuc_hien_dau_khung_va_trang_khong_ky_thay(tmp_path):
     assert "Gói chờ bác sĩ xác thực, 2 mục" in r["chu"] and r["chu"].index("Gói chờ") < r["chu"].index("Giao việc")
     for x in ("<li>Xác nhận G1</li><li>Khoá sổ</li>", "<b>Kết luận:</b> Đủ để xác thực", "data-doc-goi", "data-xac", "gõ DONG-Y ở đó", "không xác thực thay"):
         assert x in r["chu"], x
+    assert r["chu"].index("Khoá sổ") < r["chu"].index("data-doc-goi") < r["chu"].index("data-xac") < r["chu"].index("<b>Kết luận:</b>"), "kết luận dài đẩy nút xuống dưới màn hình"
     assert r["ten"].startswith("(1) ") and r["nut"] == "1 việc chờ bác sĩ" and not r["an"]
     tinh = _chay(tmp_path, "return co.bang.innerHTML", {**_do(1, "cho_nguoi"), "goi": GOI})
     assert "data-doc-goi" in tinh and "data-xac" not in tinh and "Xac Thuc Thong Qua" in tinh
