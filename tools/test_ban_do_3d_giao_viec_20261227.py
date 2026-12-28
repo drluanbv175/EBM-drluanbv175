@@ -234,6 +234,15 @@ def test_mot_de_tai_mot_viec_va_dung_duoc(giao):
     assert v["ket"]["hong"] and "đã dừng" in v["ket"]["van_ban"]
 
 
+def test_bao_viec_dang_chay_theo_dung_de_tai(giao):
+    """28/12/2026: bản đồ đang xem đề tài này mà diễn việc của đề tài kia thì hình không còn trung thực."""
+    a, b = giao.giao("dieu-phoi-nghien-cuu", "mau", "treo máy"), giao.giao("dieu-phoi-nghien-cuu", "khac", "treo máy")
+    assert giao.theo_de_tai() == {"mau": a, "khac": b}
+    assert giao.dung(a)
+    _doi(giao, a)
+    assert giao.theo_de_tai() == {"khac": b}, "việc đã dừng thì không còn là đang chạy"
+
+
 def test_agent_chet_giua_chung_bao_hong_khong_bao_xong(giao):
     v = _doi(giao, giao.giao("a", "mau", "GIA-HONG nhé"))
     assert v["ket"]["hong"] and "lỗi giả" in v["ket"]["van_ban"]

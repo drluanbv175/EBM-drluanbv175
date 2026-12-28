@@ -66,7 +66,7 @@ function soDo({cong,b,that,lan,lui,di,sau}){
 const r=lui&&LUI[lui[1]]?.[lui[0]];
 const nut=TRAM.map(([x,y],i)=>{const n=i+1,lop=(b===n?' dang':b>n?' roi':'')+(that===n?' that':'');
 return`<button class="tram${lop}" style="left:${(x/3.6).toFixed(2)}%;top:${(y/1.9).toFixed(2)}%" data-di="${di[i]}" aria-label="Bước ${n}, ${BUOC[i].ten}, ${BUOC[i].ai}${that===n?', hồ sơ thật đang ở đây':''}"${b===n?' aria-current="step"':''}><i>${n}</i><span>${BUOC[i].ten}</span></button>`}).join('');
-return`<svg viewBox="0 0 360 190" aria-hidden="true"><path class="ray" d="${NOI}"/>${MUI.map(([x,y,q])=>`<path class="mui" d="M-4-5L4 0L-4 5" transform="translate(${x} ${y})rotate(${q})"/>`).join('')}${r?`<path class="lui" d="${r}"/>`:''}</svg>${nut}<p class="giua"><strong>${cong?`${cong}${lan>1?`, lượt ${lan}`:''}`:'Một vòng'}</strong><br>${b===DA_XONG?`Đã khoá${sau?`, sang ${sau}`:''}`:lui?`Trả về bước ${lui[1]}`:b?`Bước ${b} trên ${SO_BUOC}`:'Chưa bắt đầu'}</p>`}
+return`<svg viewBox="0 0 360 190" aria-hidden="true"><path class="ray" d="${NOI}"/>${MUI.map(([x,y,q])=>`<path class="mui" d="M-4-5L4 0L-4 5" transform="translate(${x} ${y})rotate(${q})"/>`).join('')}${r?`<path class="lui" d="${r}"/>`:''}</svg>${nut}<p class="giua"><strong>${cong?`${cong}${lan>1?`, lượt ${lan}`:''}`:'Một vòng'}</strong><br>${b===DA_XONG?`Đã khoá${sau?`, sang ${sau}`:''}`:lui?`Trả về bước ${lui[1]}`:b?`Bước ${b} trên ${SO_BUOC}`:!cong?'cho mỗi cổng':that===null?'Chưa đo được':'Chưa bắt đầu'}</p>`}
 
 /* Lời của bước đang đứng: ai làm, làm gì, xong khi nào, chưa đạt thì quay về đâu. */
 function loiBuoc(b,{ai,sau}={}){const x=BUOC[b-1];if(!x)return'';

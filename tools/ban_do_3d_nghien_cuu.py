@@ -62,7 +62,8 @@ TEN_TRANG = "BAN-DO-3D-NGHIEN-CUU.html"
 TEN_SO_DO = "ban-do-3d-nghien-cuu.json"
 THU_VIEN = Path(__file__).resolve().with_name("ban_do_3d_thu_vien")
 CHO_DU_LIEU = "/*DU_LIEU_BAN_DO*/null"
-CHO_MA = {"/*DOC_3D*/": "doc.js", "/*PHIEU_3D*/": "phieu.js", "/*VONG_3D*/": "vong.js", "/*THU_VIEN_3D*/": "three-0.187.0.min.js", "/*CANH_3D*/": "canh.js"}
+CHO_MA = {"/*DOC_3D*/": "doc.js", "/*PHIEU_3D*/": "phieu.js", "/*VONG_3D*/": "vong.js", "/*THU_VIEN_3D*/": "three-0.187.0.min.js",
+         "/*PHONG_3D*/": "phong.js", "/*CANH_3D*/": "canh.js"}
 HET_GIO_MOI_PHEP_DO = 900  # giây — chấm sống một cổng trên OneDrive có lúc mất vài phút
 BAN_SO_DO = 4  # đổi nghĩa của một trạng thái thì tăng số này: số đo kiểu cũ coi như chưa đo, không hiển thị sai nghĩa
 
@@ -623,7 +624,7 @@ def tao_may_chu(goc: Path, cong_mang: int = 0, so_luong: int = 4) -> ThreadingHT
             if self.path == "/trang-thai" and self._co_ma():
                 so, cau = doc_so_do(goc), {d["study"]: cau_cho(goc, d["study"]) for d in de_tai_that(yk)}
                 return self._tra(200, {"do": {s: khop_cau(so.get(s), c) for s, c in cau.items() if s in so}, "cho_quyet": cau, "doi": [s for s in cau if canh.da_doi(s)],
-                                       "dang_do": canh.dang_do, "dang_giao": giao.dang_chay(), "he_thong": cau_cho(goc, QDC.HE_THONG),
+                                       "dang_do": canh.dang_do, "dang_lam": giao.theo_de_tai(), "he_thong": cau_cho(goc, QDC.HE_THONG),
                                        "viec_hoi": giao.cho_tra_loi(), "xac_thuc": xt.dang(), "ban": f"{dau_may}.{dau_trang()}"})
             if self._doc_cho_bac_si():
                 return None
