@@ -1,6 +1,6 @@
 {
   "_ghi_chu": "KHAI QUYỀN cho lượt LỊCH NỀN (28/10/2026, bác sĩ chọn «khai đúng lệnh»). Lượt lịch chạy ở chế độ quyền «default», không có ai bấm «cho phép»: lệnh nào chưa nằm sẵn trong permissions.allow là lượt bị CẮT NGANG mà vẫn ghi «succeeded» — gói tuần W44 (26/10/2026) mất vì `python3 tools/tu_de_xuat_viec.py` đòi duyệt (đo: 16/17 lệnh của gói tuần chưa được phép, 0 quyền ghi tệp). Tệp này đi qua git; `tools/quyen_lich_nen.py --ap-dung` áp vào .claude/settings.local.json của MÁY (sao lưu trước, chỉ THÊM đúng các mục khai ở đây). Mỗi lệnh khai Y NHƯ trong SKILL.md của tác vụ, «*» thay chỗ tham số (tuần, PMID, tệp). Thêm lệnh mới vào SKILL.md của tác vụ ⇒ khai thêm ở đây rồi `--ap-dung`; `tools/quyen_lich_nen.py` (giác quan của bảng tự đề xuất + chốt BH173) báo TRƯỚC khi lượt lịch hỏng.",
-  "_ranh_gioi": "CHỈ lệnh ĐO/BÁO/DỰNG GÓI của quy trình đã được bác sĩ duyệt; KHÔNG khai lệnh ghi quyết định thay bác sĩ (ap_dung_de_xuat_watchlist --ap-dung, ghi_vuot_qua_da_xet, approve_gate, nap_endnote --ap-dung…). Lệnh SKILL.md chỉ in cho bác sĩ tự chạy thì khai ở `khong_chay` của tác vụ, không vào allow.",
+  "_ranh_gioi": "Tác vụ có `che_do: auto` khai lệnh SỬA ở `lenh_auto`: phải khai đủ, không được là lệnh ghi quyết định, và không bao giờ chép vào allow. CHỈ lệnh ĐO/BÁO/DỰNG GÓI của quy trình đã được bác sĩ duyệt; KHÔNG khai lệnh ghi quyết định thay bác sĩ (ap_dung_de_xuat_watchlist --ap-dung, ghi_vuot_qua_da_xet, approve_gate, nap_endnote --ap-dung…). Lệnh SKILL.md chỉ in cho bác sĩ tự chạy thì khai ở `khong_chay` của tác vụ, không vào allow.",
   "nen_tang": "darwin",
   "tac_vu": {
     "goi-duyet-tuan-ebm": {
@@ -117,6 +117,51 @@
         "python3 tools/ghi_vuot_qua_da_xet.py *",
         "python3 tools/ap_dung_de_xuat_watchlist.py"],
       "ghi": ["alerts/**"]
+    },
+    "bao-tri-va-loi-he-nghien-cuu-tuan": {
+      "_ghi_chu": "28/12/2026, bác sĩ: «thêm tác vụ tuần» (gói GOI-QUYET-DINH-BAO-TRI-VA-LOI-DINH-KY_20261228). Chạy ở chế độ quyền «auto» của ứng dụng: bộ xét duyệt hay từ chối từng lệnh. `lenh` là lệnh đo và ghi sổ; `lenh_auto` là lệnh SỬA (cây riêng, commit, đẩy, PR, gộp, bật lại lịch, lưu hồ sơ), KHÔNG bao giờ được chép vào allow vì allow có hiệu lực với mọi phiên.",
+      "che_do": "auto",
+      "lenh": [
+        "python3 tools/ghi_dau_vet_lich.py bao-tri-va-loi-he-nghien-cuu-tuan --bat-dau",
+        "python3 tools/ghi_dau_vet_lich.py bao-tri-va-loi-he-nghien-cuu-tuan --ma *",
+        "python3 tools/quyen_lich_nen.py --tac-vu bao-tri-va-loi-he-nghien-cuu-tuan",
+        "python3 tools/sync_safety_check.py",
+        "python3 tools/bao_tri_he_nghien_cuu.py do",
+        "python3 tools/bao_tri_he_nghien_cuu.py xet-gop --kho * --so *",
+        "python3 tools/bao_tri_he_nghien_cuu.py ghi-chuan *",
+        "python3 tools/quyet_dinh_cho.py ds",
+        "~/.ebm-venv/bin/python medical-ebm-automation/tools/kiem_chung_he_thong.py chay --yeu-cau * --ghi"
+      ],
+      "lenh_auto": [
+        "git -C * grep -n -E *",
+        "gh run list --repo * --workflow * --event schedule --limit 5",
+        "gh run view * --repo * --log-failed",
+        "gh workflow enable * --repo *",
+        "gh pr checks * --repo * --watch --interval 300",
+        "git -C medical-ebm-automation worktree add * -b bao-tri/* origin/feat/r1-1-2-design-gap-remediation",
+        "git worktree add * -b bao-tri/* origin/master",
+        "git -C medical-ebm-automation worktree remove *",
+        "git worktree remove *",
+        "~/.ebm-venv/bin/python -B -m pytest -q -p no:cacheprovider *",
+        "~/.ebm-venv/bin/ruff check *",
+        "~/.ebm-venv/bin/python -B */tools/khoa_he_thong.py them-thay-doi *",
+        "~/.ebm-venv/bin/python -B */tools/kiem_nhanh_truoc_day.py",
+        "~/.ebm-venv/bin/python -B */tools/kiem_dot_bien_dinh_ky.py --goc * --chi *",
+        "python3 tools/bao_tri_he_nghien_cuu.py ap-chuan --cay *",
+        "git -C * add *",
+        "git -C * commit -m * -m *",
+        "git -C * push -u origin bao-tri/*",
+        "gh pr create --repo * --base * --head bao-tri/* --title * --body *",
+        "gh pr ready * --repo * --undo",
+        "gh pr merge * --repo * --merge --match-head-commit *",
+        "gh pr merge * --repo * --squash --match-head-commit *",
+        "python3 tools/quyet_dinh_cho.py them --tu-tep * --ghi",
+        "~/.ebm-venv/bin/python medical-ebm-automation/tools/ho_so_rieng.py chup --ly-do * --ghi",
+        "~/.ebm-venv/bin/python medical-ebm-automation/tools/ho_so_rieng.py chup --nhap --ly-do * --ghi",
+        "~/.ebm-venv/bin/python medical-ebm-automation/tools/ho_so_rieng.py chup-goi --ly-do * --ghi *"
+      ],
+      "khong_chay": [],
+      "ghi": ["state/**"]
     }
   }
 }

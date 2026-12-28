@@ -125,9 +125,10 @@ def cong_quyen(repo: Path, ma: str, nen_tang: str | None = None) -> tuple[str, l
     else:
         return "khong_ap", []
     kq = _nap_quyen().kiem(repo, khai=khai, nen_tang=nen_tang or sys.platform, tac_vu=ds)
-    if kq["thieu_khai"] or kq["thieu_may"]:
+    if kq["thieu_khai"] or kq["thieu_may"] or kq["sai_che_do"]:
         return "thieu", ([f"SKILL có lệnh chưa khai: {c}" for _t, c in kq["thieu_khai"]]
-                         + [f"máy chưa áp: {q}" for q in kq["thieu_may"]])
+                         + [f"máy chưa áp: {q}" for q in kq["thieu_may"]]
+                         + [f"ứng dụng đang để chế độ quyền «{cd}», tác vụ cần «auto»" for _t, cd in kq["sai_che_do"]])
     if kq["khong_do"]:
         return "khong_do", list(kq["khong_do"])
     return "du", []

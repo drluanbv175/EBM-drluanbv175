@@ -8559,6 +8559,50 @@ def bh208_obsidian_chu_hien_o_che_do_soan():
     return True, "thẻ màu dùng HTML, dấu câu sạch, mã neo ẩn mà vẫn còn trong tệp · YAML, ô lệnh, liên kết nguyên · luỹ đẳng · hai cửa ra còn nối"
 
 
+def bh217_he_nghien_cuu_tu_bao_tri_ma_khong_tu_noi_rao():
+    """28/12 — bác sĩ hỏi việc bảo trì và vá lỗi của hệ nghiên cứu đã vào tác vụ định kỳ chưa; đo cùng ngày: phần kiểm có lịch, phần vá thì không, và GitHub tự
+    tắt lịch của kho công khai sau 60 ngày im mà hòm việc vẫn im vì lượt cuối còn xanh. Bác sĩ: «thêm tác vụ tuần». Kiểm HÀNH VI: lịch bị tắt hay lỡ kỳ phải ra việc dù
+    lượt cuối xanh; không hỏi được GitHub thì không bao giờ là «lịch còn chạy»; tác vụ không tự gộp PR chạm cách chấm của cổng, bớt phép thử hay nới rào của chính nó."""
+    import datetime as _d
+    import json as _j
+    import tempfile as _t
+    b = _nap(REPO / "tools/bao_tri_he_nghien_cuu.py", "_bh217_b")
+    luc = _d.datetime(2026, 12, 29, 11, 30)
+
+    def gh(state, luot):
+        def chay(lenh, *_a):
+            d = lenh[2]
+            if "/workflows" in d:
+                tra = {"workflows": [{"path": ".github/workflows/tuan.yml", "state": state, "created_at": "2026-10-01T00:00:00Z"}]}
+            elif "/actions/runs" in d:
+                tra = {"workflow_runs": [{"path": ".github/workflows/tuan.yml", "created_at": luot}]}
+            else:
+                tra = {"pushed_at": "2026-12-29T00:00:00Z"}
+            return 0, _j.dumps(tra), ""
+        return chay
+    with _t.TemporaryDirectory() as d:
+        wf = Path(d) / ".github" / "workflows"
+        wf.mkdir(parents=True)
+        (wf / "tuan.yml").write_text("on:\n  schedule:\n    - cron: \"0 20 * * 0\"\n", encoding="utf-8")
+        k = b.Kho("yk", "y khoa", Path(d), "chu/kho", "chinh")
+        ma = [[v["ma"] for v in b.do_lich_github(k, luc, gh(*x))] for x in (("active", "2026-12-27T21:00:00Z"), ("disabled_inactivity", "2026-12-27T21:00:00Z"), ("active", "2026-12-20T21:00:00Z"))]
+        if ma != [[], ["LICH-TAT-yk-tuan.yml"], ["LICH-LO-yk-tuan.yml"]]:
+            return False, f"lịch GitHub bị tắt hoặc lỡ kỳ mà không ra việc (lượt cuối vẫn xanh nên không ai thấy): {ma}"
+    hong = b.ghep([("lịch", lambda: b.do_lich_github(b.Kho("goc", "gốc", REPO, "chu/kho", "x"), luc, lambda *_a: (1, "", "mất mạng")))])
+    if b.ma_thoat(hong) != 2 or hong["sach"]:
+        return False, "không hỏi được GitHub mà vẫn báo lịch sạch"
+    pr = {"state": "OPEN", "isDraft": False, "baseRefName": "chinh", "headRefName": "bao-tri/20270105-a", "mergeable": "MERGEABLE", "changedFiles": 1, "statusCheckRollup": [{"name": "ci-ok"}]}
+
+    def gop(tep, bot=0):
+        return b.xet_gop(k, {**pr, "files": [{"path": tep, "additions": 1, "deletions": bot}]}, lambda _r: "xanh", lambda _f: False, {"tools/g3_quality_gate.py"}, None)[0]
+    kq = {t: gop(t, x) for t, x in (("tools/a.py", 0), ("tools/g3_quality_gate.py", 0), ("tests/test_a.py", 9), ("tools/bao_tri_he_nghien_cuu.py", 0), ("exports/a/b.md", 0))}
+    if list(kq.values()) != [0, 1, 1, 1, 1]:
+        return False, f"tác vụ tuần tự gộp PR ngoài phạm vi bác sĩ duyệt (hoặc giữ nhầm PR sạch): {kq}"
+    if not re.search(r"^\s+de_xuat \+= giac_quan_lich_github\(", (REPO / "tools/tu_de_xuat_viec.py").read_text(encoding="utf-8"), re.M):
+        return False, "hòm việc không gọi cảm biến lịch GitHub — có công cụ mà không ai gọi (BH41)"
+    return True, "lịch GitHub tắt hay lỡ kỳ đều lộ ra; không đo được thì không báo sạch; tác vụ tuần chỉ tự gộp PR trong phạm vi đã duyệt"
+
+
 def bh216_skill_moi_phai_duoc_doc():
     """27/12 — bác sĩ gửi trang một khoá học về AI cho nghiên cứu: «đọc liên kết trên có thể bổ sung hoàn thiện thêm cho hệ thống nghiên cứu y khoa giúp
     tôi». Trang nhắc kiểm an toàn skill trước khi cài; đo lại thì hệ chưa có: kho plugin tự đổi phiên bản mà nghi thức sau cập nhật ghi luôn mốc chuẩn, không
@@ -11328,7 +11372,10 @@ def bh173_quyen_luot_lich_khai_dung_lenh():
     Mở rộng 14/11/2026 (việc I, dọn mức thấp lịch nền): (13) MỌI tác vụ trong sổ kỳ vọng (kể cả tác vụ rút bài ngày 4) có bước 0
     `quyen_lich_nen --tac-vu <tập chứa chính nó>` đứng TRƯỚC lệnh việc đầu tiên, có DỪNG LƯỢT NGAY trước lệnh đó — luật chung,
     tác vụ mới thêm vào sổ mà thiếu bước 0 cũng đỏ; (14) cảm biến nay ĐỌC mã KẾT THÚC: mã 2 (hoặc «tổng thể=CÓ BƯỚC LỖI») ⇒
-    🟠 «lượt không trọn», không đúng hẹn; mã 0/1 (lượt đi hết) ⇒ đúng hẹn; không đọc được mã ⇒ ⚪ (không ok, không lỡ)."""
+    🟠 «lượt không trọn», không đúng hẹn; mã 0/1 (lượt đi hết) ⇒ đúng hẹn; không đọc được mã ⇒ ⚪ (không ok, không lỡ).
+    Mở rộng 28/12/2026 (tác vụ tuần bảo trì hệ nghiên cứu chạy ở chế độ «auto» và có lệnh SỬA): (15) lệnh ở `lenh_auto` phải khai như mọi
+    lệnh, không được là lệnh ghi quyết định, và không bao giờ được chép vào allow (allow có hiệu lực với mọi phiên); (16) tác vụ khai «auto» mà
+    ứng dụng để chế độ khác, hoặc không rõ, thì không bao giờ được báo là đủ quyền."""
     import json as _json
     import tempfile as _tf
     Q = _nap(REPO / "tools" / "quyen_lich_nen.py", "_bh173_qln")
@@ -11341,9 +11388,22 @@ def bh173_quyen_luot_lich_khai_dung_lenh():
     khai = _json.loads((REPO / "sync" / "quyen-lich-nen.json").read_text(encoding="utf-8"))
     cam = re.compile(r"--ap-dung|ap_dung_de_xuat_watchlist|ghi_vuot_qua_da_xet|approve_gate|nap_endnote|manage_ledger|"
                      r"ingest_dashboard|ghi_duyet_the_tuan")
-    xau = [c for tv in khai.get("tac_vu", {}).values() for c in [*tv.get("lenh", []), *tv.get("lenh_thu", [])] if cam.search(c)]
+    xau = [c for tv in khai.get("tac_vu", {}).values() for c in [*tv.get("lenh", []), *tv.get("lenh_thu", []), *tv.get("lenh_auto", [])] if cam.search(c)]
     if xau:
         return False, f"tệp khai cho lượt lịch quyền chạy lệnh ghi quyết định thay bác sĩ: {xau[:2]}"
+    # (15) lệnh SỬA không vào allow · (16) chế độ thật khác «auto» thì không báo đủ.
+    sua = {f"Bash({c})" for tv in khai.get("tac_vu", {}).values() for c in tv.get("lenh_auto", [])}
+    if lot := sorted(sua & set(Q.quy_tac_may(khai, REPO))):
+        return False, f"lệnh SỬA của tác vụ chạy ở chế độ «auto» sẽ bị --ap-dung chép vào allow của mọi phiên: {lot[:2]}"
+    with _tf.TemporaryDirectory() as d:
+        g = Path(d)
+        for p16, nd16 in (("sync/scheduled-tasks/t/SKILL.md", "`git push <x>`\n"), (".claude/settings.local.json", '{"permissions": {"allow": []}}'),
+                          ("sync/quyen-lich-nen.json", _json.dumps({"nen_tang": "darwin", "tac_vu": {"t": {"che_do": "auto", "lenh": [], "lenh_auto": ["git push *"]}}}))):
+            (g / p16).parent.mkdir(parents=True, exist_ok=True)
+            (g / p16).write_text(nd16, encoding="utf-8", newline="\n")
+        ka16, kd16, kn16 = (Q.kiem(g, nen_tang="darwin", tac_vu=["t"], che_do=lambda _t, c=c: c) for c in ("auto", "default", None))
+        if ka16["thieu_khai"] or ka16["khong_do"] or ka16["sai_che_do"] or kd16["sai_che_do"] != [("t", "default")] or not kn16["khong_do"]:
+            return False, "tác vụ khai chạy ở chế độ «auto» mà ứng dụng để chế độ khác (hoặc không rõ) vẫn được báo đủ quyền"
     with _tf.TemporaryDirectory() as d:
         g = Path(d)
         (g / "sync").mkdir()
@@ -14478,6 +14538,8 @@ BAI_HOC = [
      "làm phẳng số mũ thì bị nêu tên (một trang từng ghi «tiểu cầu <50 × 109/L»)", bh215_so_mu_va_so_chu_thich_dung_dang),
     ("BH216", "27/12", "Skill, plugin bản mới phải được đọc trước khi nhận vào kho: chữ không hiện, câu dặn giấu người dùng, lệnh tải về rồi chạy bị nêu tên; "
      "còn chỗ chưa đọc thì nghi thức sau cập nhật không ghi mốc (trước đó kho tự đổi bản mà không gì đọc lời dặn mới)", bh216_skill_moi_phai_duoc_doc),
+    ("BH217", "28/12", "Hệ nghiên cứu tự bảo trì hằng tuần: lịch GitHub bị tắt hay lỡ kỳ lộ ra dù lượt cuối còn xanh; không đo được không thành sạch; tác vụ không tự gộp PR "
+     "chạm cách chấm của cổng, bớt phép thử hay nới rào của chính nó", bh217_he_nghien_cuu_tu_bao_tri_ma_khong_tu_noi_rao),
     ("BH212", "26/12", "Tính năng mới phải được dạy: chốt tự liệt kê từ mã công cụ, script của skill, cờ lệnh, trường dữ liệu và tiêu chí cổng mà không agent, "
      "luật hay skill nào nhắc (17 công cụ mồ côi ngày 26/12), không có danh sách viết tay để quên", bh212_tinh_nang_moi_phai_duoc_day),
     ("BH207", "25/12", "Con số của khuyến cáo phải có nguyên văn trong bài gốc mới được gọi là lợi ích, nguy cơ không gọi là lợi ích, không có số thì nêu cơ sở áp dụng "

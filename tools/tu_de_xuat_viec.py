@@ -638,6 +638,41 @@ def giac_quan_ci(cac_repo, co_gh: bool | None = None, doc=None) -> list[tuple]:
     return ra
 
 
+@_co_the_chay_truoc
+def giac_quan_lich_github(cac_repo, do=None) -> list[tuple]:
+    """LỊCH CHẠY Ở GITHUB CÒN BẬT VÀ ĐÚNG KỲ KHÔNG (28/12/2026, BH217) — hỏi `bao_tri_he_nghien_cuu.do_lich_github`, CHỈ ĐỌC.
+
+    `giac_quan_ci` đọc kết quả lượt gần nhất mà không xem lượt đó cũ bao lâu. GitHub tự tắt lịch của kho công khai sau 60 ngày không có hoạt
+    động: lượt cuối vẫn xanh nên hòm việc im, trong khi diễn tập đêm, cài lỗi giả tuần và giám sát tuần đã ngừng. Lịch bị GitHub tắt hay lỡ kỳ
+    ⇒ 🤖; lịch bị người tắt bằng tay ⇒ 👤 (TQ-09); không đo được ⇒ giác quan chết (⚪), KHÔNG phải «lịch còn chạy». `do` để kiểm thử."""
+    _SO_GIAC_QUAN["chay"] += 1
+    nhan = ["", "lịch chạy ở GitHub"]
+    if la_phien_cloud():
+        _ghi_chet(nhan, "phiên Cloud — gh không có xác thực ở đây")
+        return []
+    ra: list[tuple] = []
+    try:
+        sp = _ilu_mea.spec_from_file_location("_btnc_tdxv", Path(__file__).resolve().parent / "bao_tri_he_nghien_cuu.py")
+        bt = _ilu_mea.module_from_spec(sp)
+        sp.loader.exec_module(bt)
+        bay_gio = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
+        for ma, ten, cay in cac_repo:
+            for v in (do or bt.do_lich_github)(bt.Kho(ma, ten, cay, _owner_repo_tu_remote(cay), ""), bay_gio):
+                if v["nhom"] == "bac_si":
+                    ra.append((v["uu"], "👤", v["mo_ta"], v["lenh"], {"tham_quyen": ["TQ-09"], "goi": {
+                        "cau_hoi": f"Bác sĩ có bật lại lịch này ở kho {ten} không?", "can_cu": f"GitHub trả trạng thái của lịch: {v['mo_ta']}",
+                        "lua_chon": ["Bật lại bằng lệnh ở dòng việc", "Hoãn, hệ nhắc lại lượt sau", "Bỏ hẳn lịch: gỡ phần schedule trong tệp workflow qua PR"],
+                        "khuyen_nghi": "ĐỀ XUẤT: bật lại nếu không nhớ đã chủ ý tắt; lịch này kiểm hệ khi không ai mở phiên",
+                        "he_qua": "Để tắt ⇒ phép kiểm theo lịch không chạy, lỗi chỉ lộ khi có người đẩy mã",
+                        "lenh_ghi": f"bác sĩ nói «bật lại» ⇒ máy chạy {v['lenh']}"}}))
+                else:
+                    ra.append((v["uu"], "🤖", v["mo_ta"], v["lenh"]))
+    except Exception as exc:  # noqa: BLE001 — cảm biến hỏng phải hiện ra, không im như «lịch còn chạy»
+        _ghi_chet(nhan, f"{type(exc).__name__}: {str(exc)[:110]}")
+        return []
+    return ra
+
+
 def _nhanh_mac_dinh(duong_repo: Path, urlopen=None, co_gh: bool | None = None) -> str:
     """Nhánh MẶC ĐỊNH của repo để lọc cảm biến CI (26/09/2026).
 
@@ -2266,10 +2301,11 @@ def giac_quan_quyen_lich_nen(kiem_fn=None) -> list[tuple[int, str, str, str]]:
     """QUYỀN LƯỢT LỊCH (⑦f-bis, 28/10/2026, BH173) — báo TRƯỚC kỳ, CHỈ ĐỌC.
 
     ⑦f (cảm biến người chết) chỉ thấy SAU khi kỳ đã lỡ; lượt lịch không có ai bấm «cho phép» nên lệnh chưa nằm trong
-    permissions.allow cắt ngang lượt mà vẫn ghi «succeeded» (W44). Bốn nhánh của `quyen_lich_nen.kiem()`:
+    permissions.allow cắt ngang lượt mà vẫn ghi «succeeded» (W44). Năm nhánh của `quyen_lich_nen.kiem()`:
       · `thieu_khai` ⇒ 👤 (lệnh SKILL.md chưa khai — khai thêm là quyết định của bác sĩ);
       · `thieu_may` ⇒ 🤖 (quy tắc đã khai mà máy chưa áp — `--ap-dung` chỉ thêm đúng mục đã khai);
       · `thieu_thu` ⇒ 👤 (24/12/2026: lệnh của phần chạy thử có hạn, thiếu thì chỉ bỏ phần thử);
+      · `sai_che_do` ⇒ 👤 (28/12/2026: tác vụ khai chạy ở chế độ «auto» mà ứng dụng để chế độ khác);
       · `khong_do` ⇒ ⚪ giác quan chết (14/11/2026): trước đó nhánh này IM — máy không phải nền tảng đã khai, tệp khai/SKILL/
         settings hỏng hay vắng thì bảng không nói gì, đọc như «quyền đủ». «Không đo được» không bao giờ là «đủ» (BH08).
     Công cụ hỏng (ngoại lệ) ⇒ ⚪ như mọi giác quan. `kiem_fn` chỉ để test thay phép đo (không đọc settings thật)."""
@@ -2294,6 +2330,9 @@ def giac_quan_quyen_lich_nen(kiem_fn=None) -> list[tuple[int, str, str, str]]:
             ra.append((0, "👤", f"{len(_kq_qln['thieu_thu'])} lệnh của phần CHẠY THỬ trong lượt lịch chưa được phép trên máy — "
                        "lượt tuần vẫn chạy nhưng bỏ phần thử bác sĩ đã duyệt", "bác sĩ tự chạy: python3 tools/quyen_lich_nen.py --ap-dung",
                        {"tham_quyen": ["TQ-09"]}))
+        for ten, che_do in _kq_qln.get("sai_che_do") or []:
+            ra.append((0, "👤", f"Tác vụ lịch {ten} cần chế độ quyền «auto» mà ứng dụng đang để «{che_do}» — lượt kế sẽ dừng ngay bước đầu",
+                       "bác sĩ mở trang của tác vụ trong ứng dụng Claude, bấm Edit, chọn lại chế độ quyền", {"tham_quyen": ["TQ-09"]}))
         if _kq_qln["khong_do"]:
             _ghi_chet(["", "quyền lượt lịch"], "không đo được — " + "; ".join(str(x) for x in _kq_qln["khong_do"])[:160])
     except Exception as _exc:  # noqa: BLE001 — cảm biến hỏng phải hiện ra, không được im lặng
@@ -4973,6 +5012,8 @@ def main() -> int:
     # Sửa 29/11/2026: canh MỌI workflow có run trên nhánh mặc định (tự dò — `workflow_can_canh`), không còn MỘT tên
     # viết cứng mỗi repo; `timed_out`/`startup_failure` cũng là đỏ (`_KET_LUAN_DO`).
     de_xuat += giac_quan_ci((("y khoa", _GOC_MEA), ("gốc", REPO)), co_gh=bool(shutil.which("gh")))
+    # 28/12/2026 (BH217): lượt cuối xanh mà lịch đã bị GitHub tắt hay đã lỡ kỳ — xem docstring.
+    de_xuat += giac_quan_lich_github((("yk", "y khoa", _GOC_MEA), ("goc", "gốc", REPO)))
 
     # ⑦c GIÁC QUAN GIT (bài «40 file chưa commit mà tưởng cây sạch»): đếm file
     # bẩn + commit chưa đẩy ở cả hai repo. Chỉ ĐẾM và BÁO — không tự add của ai.
@@ -5313,6 +5354,7 @@ def _dat_truoc_giac_quan_cham() -> None:
     _chay_truoc(giac_quan_pr_cho_gop, [("gốc", REPO), ("y khoa", _GOC_MEA)] if _GOC_MEA.exists() else [("gốc", REPO)])
     _chay_truoc(loi_duyet_het_hieu_luc, _GOC_MEA)
     _chay_truoc(giac_quan_skill_chua_doc)
+    _chay_truoc(giac_quan_lich_github, (("yk", "y khoa", _GOC_MEA), ("goc", "gốc", REPO)))
 
 
 if __name__ == "__main__":

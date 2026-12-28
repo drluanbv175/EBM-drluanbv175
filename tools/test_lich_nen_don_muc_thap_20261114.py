@@ -233,9 +233,9 @@ def test_tien_kiem_rut_bai_bat_dung_quy_tac_moi_chua_ap(tmp_path):
     cu = [q for q in Q.quy_tac_may({"tac_vu": {TV_RUT_BAI: khai["tac_vu"][TV_RUT_BAI]}}, tmp_path) if q != moi]
     _ghi(tmp_path / ".claude" / "settings.local.json", json.dumps({"permissions": {"allow": cu}}))
     kq = Q.kiem(tmp_path, nen_tang="darwin", tac_vu=[TV_RUT_BAI])
-    assert kq == {"khong_do": [], "thieu_khai": [], "thieu_may": [moi], "thieu_thu": []}, kq
+    assert kq == {"khong_do": [], "thieu_khai": [], "thieu_may": [moi], "thieu_thu": [], "sai_che_do": [], "cho_bo_xet": []}, kq
     _ghi(tmp_path / ".claude" / "settings.local.json", json.dumps({"permissions": {"allow": cu + [moi]}}))
-    assert Q.kiem(tmp_path, nen_tang="darwin", tac_vu=[TV_RUT_BAI]) == {"khong_do": [], "thieu_khai": [], "thieu_may": [], "thieu_thu": []}
+    assert Q.kiem(tmp_path, nen_tang="darwin", tac_vu=[TV_RUT_BAI]) == {"khong_do": [], "thieu_khai": [], "thieu_may": [], "thieu_thu": [], "sai_che_do": [], "cho_bo_xet": []}
 
 
 # ── (5) quy ước soạn SKILL lịch: văn bản tồn tại và khớp MÃ SỐNG ──────────────────────────────────────────────────────
