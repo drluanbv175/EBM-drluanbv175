@@ -178,6 +178,53 @@ def test_noi_tiep_van_nho_ai_la_ai(giao):
     assert {"loai": "lam", "ai": "tham-dinh-dau-ra", "chu": "Đọc a.md"} in [{k: e[k] for k in ("loai", "ai", "chu")} for e in v["su_kien"] if e["loai"] == "lam"]
 
 
+def _nhat_ky(goc, *ds):
+    G.tep_nhat_ky(goc).parent.mkdir(exist_ok=True)
+    G.tep_nhat_ky(goc).write_text("\n".join(x if isinstance(x, str) else json.dumps(
+        {"id": "0" * 12, "luc": datetime.now().astimezone().isoformat(), "agent": "a", "study": "mau", "loi": "việc", "phien": "p", "giay": 5,
+         "ket": {"hong": False, "van_ban": "xong"}, **x}) for x in ds) + "\n", encoding="utf-8")
+
+
+def test_mo_lai_ban_do_van_doc_va_noi_tiep_duoc_viec_cu(giao, tmp_path):
+    """28/12/2026: đóng bản đồ là mất câu trả lời của điều phối tổng, bác sĩ không nói tiếp được."""
+    ma = giao.giao("dieu-phoi-nghien-cuu", "mau", "việc đầu", cong="G3")
+    _doi(giao, ma)
+    time.sleep(0.2)
+    moi = G.GiaoViec(tmp_path, giao.lenh)
+    v = moi.xem(ma)
+    assert v["xong"] and v["cong"] == "G3" and "việc đầu" in v["ket"]["van_ban"] and v["su_kien"] == []
+    _, ds = json.loads(_doi(moi, moi.giao("", "", "tiếp đi", ma))["ket"]["van_ban"].split("\n\n")[0])
+    assert ds[ds.index("--resume") + 1] == "phien-gia" and ds[ds.index("--agent") + 1] == "dieu-phoi-nghien-cuu"
+    time.sleep(0.2)
+    assert [x["id"] for x in moi.lich_su("mau")][-1] == ma and len(moi.lich_su("mau")) == 2 and moi.lich_su("khác") == []
+    assert moi.xem("f" * 12) is None
+
+
+def test_nhat_ky_hong_mot_dong_khong_mat_ca_lich_su(tmp_path):
+    _nhat_ky(tmp_path, "{hỏng", {"id": "1" * 12}, "[1]", {"id": None}, {"id": "2" * 12, "ket": None}, {"id": "3" * 12, "loi": "x" * 5000})
+    ra = G.GiaoViec(tmp_path, ["x"]).lich_su("mau")
+    assert [x["id"][0] for x in ra] == ["3", "1"] and len(ra[0]["loi"]) == 1200
+    assert G.GiaoViec(tmp_path / "trong", ["x"]).lich_su("mau") == []
+
+
+HOI_BS = {"hong": False, "van_ban": "Đã xong.\n**" + G.CAN_TRA_LOI + "** A hay B?"}
+
+
+@pytest.mark.parametrize("ds,mong", [
+    ([{"id": "1" * 12, "ket": HOI_BS}], {"mau": "1" * 12}), ([{"id": "1" * 12, "ket": HOI_BS}, {"id": "2" * 12}], {}),  # đã nói tiếp hay giao việc khác
+    ([{"id": "1" * 12, "ket": {**HOI_BS, "hong": True}}], {}), ([{"id": "1" * 12, "ket": HOI_BS, "luc": "2020-01-01T00:00+07:00"}], {}),
+    ([{"id": "1" * 12, "ket": HOI_BS, "luc": "hỏng"}], {}), ([{"id": "1" * 12, "ket": HOI_BS}, {"id": "2" * 12, "study": "khác"}], {"mau": "1" * 12}),
+    ([{"id": "1" * 12, "ket": HOI_BS, "study": ""}], {"": "1" * 12}),
+])
+def test_viec_dang_dung_de_hoi_thi_nhac_bac_si(tmp_path, ds, mong):
+    _nhat_ky(tmp_path, *ds)
+    g = G.GiaoViec(tmp_path, ["x"])
+    assert g.cho_tra_loi() == mong
+    assert [x["id"] for x in g.lich_su("mau") if x["hoi"]] == [v for k, v in mong.items() if k == "mau"]
+    g.viec["a"] = {"study": "mau", "xong": False}
+    assert "mau" not in g.cho_tra_loi(), "đang làm tiếp thì không nhắc nữa"
+
+
 def test_mot_de_tai_mot_viec_va_dung_duoc(giao):
     ma = giao.giao("a", "mau", "treo máy")
     with pytest.raises(ValueError, match="Đề tài này đang có một việc"):
@@ -415,6 +462,25 @@ def test_so_do_qua_cu_thi_do_lai(canh):
 def test_khong_do_lap_lien_tuc(canh):
     canh.lan_do["mau"] = T0
     assert canh.can_do("mau", T0 + 599) is None and canh.can_do("mau", T0 + 601)
+
+
+def test_bac_si_vua_lam_xong_thi_do_som(canh, monkeypatch):
+    monkeypatch.setattr(G.time, "time", lambda: T0)
+    canh.do("mau", canh.can_do("mau", T0))
+    canh.lan_do["mau"] = T0
+    assert not canh.da_doi("mau")
+    so = canh.so_do()
+    monkeypatch.setattr(canh, "so_do", lambda: {**so, "chưa nhìn": {"dau": "x"}})
+    assert not canh.da_doi("chưa nhìn"), "chưa nhìn hồ sơ lần nào thì chưa được bảo là đã đổi"
+    monkeypatch.undo()
+    monkeypatch.setattr(G.time, "time", lambda: T0)
+    (canh.hs / "a.md").write_text("22", encoding="utf-8")
+    assert canh.can_do("mau", T0 + 70) is None and canh.da_doi("mau"), "hồ sơ đổi thì gói cũ hết đúng, dù chưa đo lại"
+    assert canh.can_do("mau", T0 + 120) is None, "bình thường phải cách lần trước mười phút"
+    canh.theo_sat("mau")
+    assert canh.can_do("mau", T0 + 120), "bác sĩ vừa xác thực hay trả lời: yên là đo ngay"
+    canh.lan_do["mau"] = T0 + 3700
+    assert canh.can_do("mau", T0 + 3770) is None, "hết một giờ thì về nhịp thường"
 
 
 def test_dau_bo_qua_tep_an_va_thay_xoa_tep(tmp_path):

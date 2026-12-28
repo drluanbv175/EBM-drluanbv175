@@ -26,6 +26,8 @@ CAM = [
     "Bash(*approve_gate*)", "Bash(*ky_mot_lan*--ky*)", "Bash(*xac_nhan_lai_cong*)", "Bash(*chay_sap_g6.py*duyet*)", "Bash(*de_xuat_g0_g1.py*chot*)",
     "Bash(*api_khi_can*)", "Bash(*--goi-api*)", "Bash(*Phat Khoa*)", "Bash(*ebm-secrets*)", "Bash(*--no-verify*)",
     "Bash(*ghi_duyet_the_tuan*)", "Bash(*nguyen_tac_duyet.py*ghi-duyet*)", "Bash(*quyet_dinh_cho.py*xong*)", "Read(~/.ebm-secrets/**)",
+    # máy chủ bản đồ và hộp xác nhận là của bác sĩ: agent không tự gọi, không tự bấm (28/12/2026)
+    "Bash(*127.0.0.1:*)", "Bash(*localhost:*)", "Bash(*osascript*)", "Bash(*ghi_loi_bac_si*)", "Bash(*ghi_tra_loi*)",
 ]
 LOI_NEN = ("Bạn là người duy nhất nói với bác sĩ: các cổng không gặp chủ nhiệm. Agent cổng báo vướng hay hỏi thì bạn xử lý trước, "
            "không chuyển nguyên lời lên. Đang cần bác sĩ trả lời mới làm tiếp được thì mở đầu dòng câu hỏi bằng «CẦN BÁC SĨ TRẢ LỜI:». "
@@ -215,7 +217,7 @@ class GiaoViec:
             phien, con, tu_tiep = None, {}, bool(study) and DIEU_KIEN_XONG in loi
             day_du = DIEU_KIEN_XONG in loi
             if tiep is not None:
-                cu = self.viec.get(tiep)
+                cu = self.viec.get(tiep) or self._tu_nhat_ky(tiep)
                 if not cu or not cu["phien"]:
                     raise ValueError("Không còn cuộc cũ để nói tiếp. Giao thành việc mới.")
                 agent, study, phien, cong, con = cu["agent"], cu["study"], cu["phien"], cu["cong"], cu["con"]
@@ -347,15 +349,61 @@ class GiaoViec:
             tep.parent.mkdir(parents=True, exist_ok=True)
             with tep.open("a", encoding="utf-8", newline="\n") as f:
                 f.write(json.dumps({"luc": datetime.now().astimezone().isoformat(timespec="minutes"),
-                                    **{k: v[k] for k in ("agent", "study", "loi", "phien", "giay", "ket")}}, ensure_ascii=False) + "\n")
+                                    **{k: v[k] for k in ("id", "agent", "study", "cong", "tu_tiep", "day_du", "loi", "phien", "giay", "ket")}},
+                                   ensure_ascii=False) + "\n")
         except OSError:
             pass
+
+    def _doc_nhat_ky(self) -> List[Dict[str, Any]]:
+        """Các việc đã xong, cũ trước. Dòng hỏng thì bỏ qua; bản ghi trước 28/12/2026 không có mã nên không mở lại được."""
+        try:
+            dong = tep_nhat_ky(self.goc).read_text(encoding="utf-8").splitlines()
+        except OSError:
+            return []
+        ra = []
+        for x in dong:
+            try:
+                d = json.loads(x)
+            except ValueError:
+                continue
+            if isinstance(d, dict) and d.get("id") and isinstance(d.get("ket"), dict):
+                ra.append(d)
+        return ra
+
+    def _tu_nhat_ky(self, ma: str) -> Optional[Dict[str, Any]]:
+        """Việc của lần mở bản đồ trước: đủ để đọc lại kết quả và nói tiếp trong đúng cuộc cũ."""
+        d = next((x for x in reversed(self._doc_nhat_ky()) if x["id"] == ma), None)
+        return d and {"cong": "", "tu_tiep": False, "day_du": False, "phien": None, **d, "xong": True, "con": {}, "su_kien": []}
+
+    def cho_tra_loi(self, ngay: float = 7) -> Dict[str, str]:
+        """Đề tài → mã việc gần nhất đang dừng để hỏi bác sĩ. Sau đó đã giao việc khác, hoặc quá `ngay` ngày, thì không nhắc nữa."""
+        cuoi: Dict[str, Dict[str, Any]] = {str(x.get("study") or ""): x for x in self._doc_nhat_ky()}  # việc sau đè việc trước
+        with self.khoa:
+            chay = {v["study"] for v in self.viec.values() if not v["xong"]}
+        ra = {}
+        for s, x in cuoi.items():
+            try:
+                tuoi = time.time() - datetime.fromisoformat(x["luc"]).timestamp()
+            except (KeyError, TypeError, ValueError):
+                continue
+            if s not in chay and tuoi <= ngay * 86400 and not x["ket"].get("hong") and dang_hoi(str(x["ket"].get("van_ban") or "")):
+                ra[s] = x["id"]
+        return ra
+
+    def lich_su(self, study: str, so: int = 12) -> List[Dict[str, Any]]:
+        """Việc đã giao của một đề tài, mới trước. Lời giao chỉ trả phần đầu: trang chỉ cần đủ để gọi tên việc."""
+        cho = set(self.cho_tra_loi().values())
+        ra = [x for x in reversed(self._doc_nhat_ky()) if x.get("study") == study][:so]
+        return [{"id": x["id"], "luc": x.get("luc"), "cong": x.get("cong") or "", "loi": str(x.get("loi") or "")[:1200], "giay": x.get("giay"),
+                 "hong": bool(x["ket"].get("hong")), "hoi": x["id"] in cho} for x in ra]
 
     def xem(self, ma: str, tu: int = 0) -> Optional[Dict[str, Any]]:
         with self.khoa:
             v = self.viec.get(ma)
+        v = v or self._tu_nhat_ky(ma)
+        with self.khoa:
             return v and {**{k: v[k] for k in ("id", "agent", "study", "cong", "loi", "xong", "ket")},
-                          "giay": v.get("giay") or round(time.time() - v["bat_dau"]),
+                          "giay": v["giay"] if v.get("giay") is not None else round(time.time() - v.get("bat_dau", time.time())),
                           "su_kien": [s for s in v["su_kien"] if s["n"] > tu]}
 
     def dang_chay(self) -> List[str]:
@@ -413,7 +461,16 @@ class CanhHoSo:
         self.yen, self.cu, self.nghi = yen, cu, nghi
         self.thay: Dict[str, Any] = {}      # đề tài → (dấu đang thấy, thấy từ lúc nào)
         self.lan_do: Dict[str, float] = {}  # chống đo lặp nếu có thứ gì chạm hồ sơ liên tục
+        self.sat: Dict[str, float] = {}     # đề tài → tới lúc nào thì hồ sơ đổi là đo ngay khi yên, không đợi đủ `nghi`
         self.dang_do: Optional[str] = None
+
+    def theo_sat(self, study: str, trong: float = 3600) -> None:
+        """Bác sĩ vừa trả lời hoặc vừa mở cửa sổ xác thực: kết quả phải lên bản đồ sớm, không đợi mười phút."""
+        self.sat[study] = time.time() + trong
+
+    def da_doi(self, study: str) -> bool:
+        """Hồ sơ đã khác bản của lần đo đang hiện: gói trong lần đo đó không còn đúng để mời xác thực."""
+        return study in self.thay and (self.so_do().get(study) or {}).get("dau") != self.thay[study][0]
 
     def can_do(self, study: str, luc: float) -> Optional[str]:
         """Dấu cần đo lúc này, hoặc None nếu chưa cần."""
@@ -422,7 +479,8 @@ class CanhHoSo:
         if cu is None or cu[0] != dau:
             self.thay[study] = (dau, luc if cu else luc - self.yen)  # lần đầu mở bản đồ: không phải đợi yên
         so = self.so_do().get(study) or {}
-        if luc - self.lan_do.get(study, -1e12) < self.nghi or luc - self.thay[study][1] < self.yen:
+        nghi = min(self.nghi, 60) if luc < self.sat.get(study, 0) else self.nghi
+        if luc - self.lan_do.get(study, -1e12) < nghi or luc - self.thay[study][1] < self.yen:
             return None
         try:
             tuoi = luc - datetime.fromisoformat(so["do_luc"]).timestamp()

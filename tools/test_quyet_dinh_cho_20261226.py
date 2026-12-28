@@ -578,6 +578,36 @@ def test_xong_chep_nguyen_van_loi_bac_si_va_bam_goi_khong_ghi_de(cay, capsys):
     assert Q.dang_cho(Q.doc()[0]) == [] and len(Q.doc()[0]) == 2, "mục đã đóng giữ lại trong sổ"
 
 
+def test_ghi_loi_nhieu_cau_mot_lan_mot_cau_sai_thi_khong_ghi_cau_nao(cay):
+    """28/12/2026: bác sĩ trả lời ngay trên bản đồ 3D, nhiều câu một lượt; ghi nửa chừng thì sổ lệch với điều bác sĩ vừa bấm đồng ý."""
+    _them(cay, [_muc(), _muc("GL-02")], "--ghi")
+    tep = Q.tep_so()
+    truoc = tep.read_bytes()
+    for xau in ({"GL-01": "Chọn A", "LA": "Chọn B"}, {"GL-01": "Chọn A", "GL-02": "  "}):
+        with pytest.raises(ValueError):
+            Q.ghi_loi_bac_si(xau, "ban-do-3d", tep, cay)
+        assert tep.read_bytes() == truoc
+    ra = Q.ghi_loi_bac_si({"GL-01": " Chọn A, vì rẻ hơn. ", "GL-02": "Hoãn"}, "ban-do-3d", tep, cay)
+    assert [m["ma"] for m in ra] == ["GL-01", "GL-02"] and Q.dang_cho(Q.doc()[0]) == []
+    q = Q.doc()[0][0]["quyet"]
+    assert (q["loi"], q["nguon"]) == ("Chọn A, vì rẻ hơn.", "ban-do-3d") and dt.datetime.fromisoformat(q["luc"]).tzinfo
+    assert q["bam_goi"] == Q.bam_goi("audit/GOI-GIA-LAP.md", cay) == hashlib.sha256((cay / "audit" / "GOI-GIA-LAP.md").read_bytes()).hexdigest()
+    with pytest.raises(ValueError, match="không còn chờ"):  # đã quyết thì không ghi đè: đổi ý là một mục mới
+        Q.ghi_loi_bac_si({"GL-01": "Đổi ý"}, "ban-do-3d", tep, cay)
+    tep.write_text("{", encoding="utf-8")
+    with pytest.raises(Q.SoHong):
+        Q.ghi_loi_bac_si({"GL-01": "A"}, "ban-do-3d", tep, cay)
+    assert tep.read_text(encoding="utf-8") == "{", "sổ hỏng không bị ghi đè"
+
+
+def test_moc_thanh_cau_doc_duoc():
+    """Trước đó nơi hiện tự ghép «Cần » vào trước mốc, nên câu chỉ có hạn đọc thành «Cần hạn 15/01/2027»."""
+    assert Q.moc_chu(_muc(truoc_cong="G2"), HOM_NAY) == "Cần trước G2"
+    assert Q.moc_chu(_muc(han="2027-01-15"), HOM_NAY).startswith("Hạn 15/01/2027")
+    assert Q.moc_chu(_muc(truoc_cong="G2", han="2027-01-15"), HOM_NAY).startswith("Cần trước G2, hạn 15/01/2027")
+    assert Q.moc_chu(_muc(), HOM_NAY) == ""
+
+
 def test_ds_va_kiem(cay, capsys):
     _them(cay, [_muc(han="2099-01-01"), _muc("GL-02", de_tai=C1A)], "--ghi")
     capsys.readouterr()

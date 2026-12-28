@@ -17,6 +17,10 @@ Chạy:
   python3 tools/ban_do_3d_nghien_cuu.py --do --study <mã>
   python3 tools/ban_do_3d_nghien_cuu.py --mo       # mở bản đồ có nút «Chạy ngay» (hoặc bấm đúp «Ban Do 3D Nghien Cuu»)
 
+VIỆC CỦA BÁC SĨ LÀM TRỌN TRÊN BẢN ĐỒ (bác sĩ 28/12/2026: «Các tác vụ được thực hiện một cách đầy đủ trên bàn đồ 3D»), ở
+`ban_do_3d_bac_si.py`: đọc gói chờ xác thực và hồ sơ, trả lời câu đang chờ, mở đề tài mới, xem lại việc đã giao, mở cửa sổ xác thực.
+Lời DONG-Y vẫn gõ ở cửa sổ của nút «Xac Thuc Thong Qua»; câu trả lời chỉ được ghi khi người bấm hộp xác nhận của máy.
+
 GIAO VIỆC TỪ BẢN ĐỒ (bác sĩ 27/12/2026: «Từ bản đồ có thể giao nhiệm vụ hay thực hiện tác vụ một cách trực tiếp»):
   - Giao ngay: agent chạy thật ở nền trên máy này, cảnh 3D đi theo từng bước thật (`ban_do_3d_giao_viec.py`).
   - Hoặc mở phiên riêng trong ứng dụng Claude (`claude://code/new`) đã điền sẵn lời giao.
@@ -43,9 +47,11 @@ from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
+from urllib.parse import parse_qs, urlsplit
 
 if str(Path(__file__).resolve().parent) not in sys.path:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
+import ban_do_3d_bac_si as BS  # noqa: E402 — phần việc của bác sĩ làm ngay trên bản đồ
 import ban_do_3d_giao_viec as GV  # noqa: E402 — chạy agent thật + canh hồ sơ đổi
 import quyet_dinh_cho as QDC  # noqa: E402 — câu đang chờ bác sĩ, sổ chung với hòm việc và nút xác thực
 
@@ -55,9 +61,9 @@ TEN_TRANG = "BAN-DO-3D-NGHIEN-CUU.html"
 TEN_SO_DO = "ban-do-3d-nghien-cuu.json"
 THU_VIEN = Path(__file__).resolve().with_name("ban_do_3d_thu_vien")
 CHO_DU_LIEU = "/*DU_LIEU_BAN_DO*/null"
-CHO_MA = {"/*PHIEU_3D*/": "phieu.js", "/*VONG_3D*/": "vong.js", "/*THU_VIEN_3D*/": "three-0.187.0.min.js", "/*CANH_3D*/": "canh.js"}
+CHO_MA = {"/*DOC_3D*/": "doc.js", "/*PHIEU_3D*/": "phieu.js", "/*VONG_3D*/": "vong.js", "/*THU_VIEN_3D*/": "three-0.187.0.min.js", "/*CANH_3D*/": "canh.js"}
 HET_GIO_MOI_PHEP_DO = 900  # giây — chấm sống một cổng trên OneDrive có lúc mất vài phút
-BAN_SO_DO = 2  # đổi nghĩa của một trạng thái thì tăng số này: số đo kiểu cũ coi như chưa đo, không hiển thị sai nghĩa
+BAN_SO_DO = 3  # đổi nghĩa của một trạng thái thì tăng số này: số đo kiểu cũ coi như chưa đo, không hiển thị sai nghĩa
 
 VAI_NGUOI = {
     "PI": "Chủ nhiệm đề tài",
@@ -93,6 +99,7 @@ VAI_CHUNG = {
     "tham-dinh-dau-ra": ("Chốt kiểm đầu ra", "Kiểm liêm chính lần cuối trước khi trả sản phẩm cho bác sĩ."),
 }
 DIEU_PHOI_TONG = "dieu-phoi-nghien-cuu"
+DAU_HIEU = "<title>Văn phòng nghiên cứu 3D</title>"  # nhận ra chính trang này khi nó đang chạy sẵn
 # Danh mục ĐÓNG các việc bấm chạy được từ bản đồ. Mọi lệnh đều chỉ đọc hồ sơ đề tài; `do` chỉ ghi state/ và trang bản đồ.
 # {study}/{gate}/{agent} được thay bằng giá trị ĐÃ đối chiếu với danh sách thật, không bao giờ qua shell.
 VIEC_CHAY_NGAY: Dict[str, Dict[str, Any]] = {
@@ -262,14 +269,25 @@ def xet_goi(kq: Dict[str, Any], tay_ai: Callable[[], str]) -> Dict[str, Any]:
 
 
 def do_song(yk: Path, study: str, so_luong: int) -> Dict[str, Any]:
-    """Đo một đề tài: chuỗi khoá, bảng trách nhiệm 11 cổng, rồi gói xác thực đang ở tay ai (chỉ đọc)."""
+    """Đo một đề tài: chuỗi khoá, bảng trách nhiệm 11 cổng, rồi gói xác thực đang ở tay ai kèm nội dung gói để bác sĩ đọc (chỉ đọc)."""
     with ThreadPoolExecutor(max_workers=so_luong) as nhom:
         b = nhom.submit(_chay_json, yk, ["tools/buoc_dang_mo.py", "--study", study, "--json"])
         t = {f"G{i}": nhom.submit(_chay_json, yk, ["tools/hoi_dong_cong.py", "trach-nhiem", "--study", study,
                                                     "--gate", f"G{i}", "--json"]) for i in range(11)}
         kq = gop_trang_thai(study, b.result(), {g: f.result() for g, f in t.items()},
                             datetime.now().astimezone().isoformat(timespec="minutes"))
-    return xet_goi(kq, lambda: goi_o_tay_ai(yk, study))
+    goi: Dict[str, Any] = {}
+
+    def tay_ai() -> str:
+        k = _xem_goi(yk, study)
+        goi.update((k or {}).get("goi") or {})
+        for v in goi.get("viec") or []:
+            v["doc"] = [x if isinstance(x, dict) else {"tep": x, "ten": BS.ten_tai_lieu(Path(BS.bo_bam(x)), study)} for x in v["doc"]]
+        return trang_thai_goi(k)
+    kq = xet_goi(kq, tay_ai)
+    if (kq["cong"].get(kq["khau_dang_mo"]) or {}).get("trang_thai") == "dat_cho_khoa":
+        tay_ai()  # đạt đủ tiêu chí mà chưa khoá: khoá sổ cũng là một lần xác thực, bác sĩ cần đọc được gói ấy
+    return {**kq, "goi": goi or None}
 
 
 def viec_con_cua_agent(yk: Path, study: str, cong: str = "") -> Optional[List[str]]:
@@ -301,9 +319,8 @@ def _xem_goi(yk: Path, study: str) -> Optional[Dict[str, Any]]:
     return _chay_json(yk, [str(GOC_REPO / "tools" / "ky_mot_lan.py"), "--study", study, "--yk", str(yk), "--cho-tham-dinh"])
 
 
-def goi_o_tay_ai(yk: Path, study: str) -> str:
+def trang_thai_goi(k: Optional[Dict[str, Any]]) -> str:
     """Trạng thái của khâu đang mở khi agent đã xong, theo nút xác thực: bác sĩ mở nơi nào cũng thấy cùng một điều."""
-    k = _xem_goi(yk, study)
     if k is None:
         return "khong_do"
     cho = [ai for ai, _ in k.get("cho") or []]
@@ -313,10 +330,18 @@ def goi_o_tay_ai(yk: Path, study: str) -> str:
 def cau_cho(goc: Path, study: str) -> Optional[List[Dict[str, Any]]]:
     """Câu của đề tài mà chỉ bác sĩ trả lời được, đọc sống từ sổ. Sổ hỏng ⇒ None, không phải hết câu."""
     try:
-        return [{"ma": m["ma"], "cau_hoi": m["cau_hoi"], "lua_chon": [str(x) for x in m.get("lua_chon") or []], "moc": QDC.moc(m), "goi": m["goi"],
-                 "khuyen_nghi": m["khuyen_nghi"].removeprefix("ĐỀ XUẤT:").strip()} for m in QDC.cua_de_tai(study, goc / "state" / QDC.TEN_SO)]
+        return [{"ma": m["ma"], "cau_hoi": m["cau_hoi"], "lua_chon": [str(x) for x in m.get("lua_chon") or []], "moc": QDC.moc(m), "moc_chu": QDC.moc_chu(m), "goi": m["goi"],
+                 "bam": QDC.bam_goi(m["goi"], goc) or "", "khuyen_nghi": m["khuyen_nghi"].removeprefix("ĐỀ XUẤT:").strip()}
+                for m in QDC.cua_de_tai(study, goc / "state" / QDC.TEN_SO)]
     except QDC.SoHong:
         return None
+
+
+def khop_cau(so: Optional[Dict[str, Any]], cau: Optional[List[Dict[str, Any]]]) -> Optional[Dict[str, Any]]:
+    """Bác sĩ vừa trả lời hết câu mà lượt đo sau chưa xong: số đo cũ còn ghi «chờ bác sĩ trả lời» thì sai, việc đã ở tay điều phối tổng."""
+    if not so or cau is None or cau:
+        return so
+    return {**so, "cong": {g: {**c, "trang_thai": "cho_tham_dinh"} if c["trang_thai"] == "cho_quyet" else c for g, c in so["cong"].items()}}
 
 
 def dau_de_tai(goc: Path, study: str) -> str:
@@ -386,8 +411,8 @@ def dung_du_lieu(goc: Path, cau_truc: Optional[Dict[str, Any]] = None, may: Opti
     yk = goc / "medical-ebm-automation"
     cu = doc_so_do(goc)
     return {"dung_luc": datetime.now().astimezone().isoformat(timespec="minutes"), "thu_muc": str(goc),
-            "cau_truc": cau_truc or doc_cau_truc(yk), "may": may,
-            "de_tai": [{**d, "do": cu.get(d["study"]), "cho_quyet": cau_cho(goc, d["study"])} for d in de_tai_that(yk)]}
+            "cau_truc": cau_truc or doc_cau_truc(yk), "may": may, "he_thong": cau_cho(goc, QDC.HE_THONG),
+            "de_tai": [{**d, "do": khop_cau(cu.get(d["study"]), cau), "cho_quyet": cau} for d in de_tai_that(yk) for cau in [cau_cho(goc, d["study"])]]}
 
 
 def doc_so_do(goc: Path) -> Dict[str, Any]:
@@ -476,6 +501,17 @@ def tao_may_chu(goc: Path, cong_mang: int = 0, so_luong: int = 4) -> ThreadingHT
             self.end_headers()
             self.wfile.write(b)
 
+        def _ve_dia_chi_chinh(self) -> bool:
+            """Gõ «localhost» thì chuyển sang 127.0.0.1, không báo lỗi. Chỉ chuyển trang chủ, không trả dữ liệu gì."""
+            cong = self.server.server_address[1]
+            if self.path != "/" or self.headers.get("Host") != f"localhost:{cong}":
+                return False
+            self.send_response(302)
+            self.send_header("Location", f"http://127.0.0.1:{cong}/")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return True
+
         def _dung_chu(self) -> bool:
             """Chặn trang web lạ mượn trình duyệt gọi vào: đúng Host của mình, và nếu có Origin thì phải là mình."""
             chu = f"127.0.0.1:{self.server.server_address[1]}"
@@ -484,7 +520,55 @@ def tao_may_chu(goc: Path, cong_mang: int = 0, so_luong: int = 4) -> ThreadingHT
         def _co_ma(self) -> bool:
             return secrets.compare_digest((self.headers.get("X-Ma-Phien") or "").encode("utf-8"), ma_phien.encode("ascii"))
 
+        def _hoi(self, ten: str) -> str:
+            return (parse_qs(urlsplit(self.path).query).get(ten) or [""])[0]
+
+        def _doc_cho_bac_si(self) -> bool:
+            """Tài liệu và việc đã giao, chỉ đọc. True khi đường dẫn thuộc nhóm này và đã trả lời."""
+            duong = urlsplit(self.path).path
+            if duong not in ("/doc", "/tai-lieu", "/lich-su") or not self._co_ma():
+                return False
+            study, cong = self._hoi("study"), self._hoi("cong")
+            try:
+                if study and study not in {d["study"] for d in de_tai_that(yk)}:
+                    raise ValueError("Đề tài này không có trong hệ.")
+                if duong == "/doc":
+                    self._tra(200, BS.doc_tep(goc, self._hoi("tep"), study))
+                elif duong == "/lich-su":
+                    self._tra(200, {"viec": giao.lich_su(study)})
+                else:
+                    c = next((x for x in cau_truc["cong"] if x["id"] == cong), None)
+                    if c is None or not study:
+                        raise ValueError("Cổng hoặc đề tài này không có trong hệ.")
+                    self._tra(200, {"tai_lieu": BS.tai_lieu_cong(goc, study, cong, [x for n in c["nhiem_vu"] for x in n["dau_ra"]])})
+            except (ValueError, OSError) as e:
+                self._tra(400, {"loi": str(e) if isinstance(e, ValueError) else "Tệp này đang không đọc được."})
+            return True
+
+        def _lam_cho_bac_si(self, yc: Any, study_co: set) -> bool:
+            """Ba việc của chính bác sĩ: mở cửa sổ xác thực, ghi câu trả lời, mở tệp. Lỗi ⇒ ValueError kèm lời cho bác sĩ."""
+            if self.path not in ("/xac-thuc", "/tra-loi", "/mo"):
+                return False
+            study, tep = (yc.get("study"), yc.get("tep")) if isinstance(yc, dict) else (None, None)
+            khong_can_de_tai = study == "" and (self.path == "/tra-loi" or self.path == "/mo" and tep)  # câu và gói của hệ thống
+            if not isinstance(study, str) or study not in study_co and not khong_can_de_tai:
+                raise ValueError("Đề tài này không có trong hệ.")
+            try:
+                if self.path == "/xac-thuc":
+                    BS.mo_xac_thuc(goc, study)
+                elif self.path == "/mo":
+                    BS.mo_bang_may(BS.tep_ho_so(goc, tep, study) if tep else yk / "exports" / study)
+                ra = {"da_ghi": BS.ghi_tra_loi(goc, study, yc.get("tra_loi"))} if self.path == "/tra-loi" else {"mo": True}
+            except OSError as e:
+                raise ValueError("Máy chưa làm được việc này vì tệp đang bận. Đợi một lát rồi thử lại.") from e
+            if study and self.path != "/mo":
+                canh.theo_sat(study)
+            self._tra(200, ra)
+            return True
+
         def do_GET(self) -> None:
+            if self._ve_dia_chi_chinh():
+                return None
             if not self._dung_chu():
                 return self._tra(403, {"loi": "Sai địa chỉ."})
             if self.path == "/":
@@ -499,8 +583,12 @@ def tao_may_chu(goc: Path, cong_mang: int = 0, so_luong: int = 4) -> ThreadingHT
                 v = giao.xem(m.group(1), int(m.group(2) or 0))
                 return self._tra(200, v) if v else self._tra(404, {"loi": "Không có việc này."})
             if self.path == "/trang-thai" and self._co_ma():
-                return self._tra(200, {"do": doc_so_do(goc), "dang_do": canh.dang_do, "dang_giao": giao.dang_chay(),
-                                       "cho_quyet": {d["study"]: cau_cho(goc, d["study"]) for d in de_tai_that(yk)}})
+                so, cau = doc_so_do(goc), {d["study"]: cau_cho(goc, d["study"]) for d in de_tai_that(yk)}
+                return self._tra(200, {"do": {s: khop_cau(so.get(s), c) for s, c in cau.items() if s in so}, "cho_quyet": cau, "doi": [s for s in cau if canh.da_doi(s)],
+                                       "dang_do": canh.dang_do, "dang_giao": giao.dang_chay(), "he_thong": cau_cho(goc, QDC.HE_THONG),
+                                       "viec_hoi": giao.cho_tra_loi()})
+            if self._doc_cho_bac_si():
+                return None
             return self._tra(404, {"loi": "Không có trang này."})
 
         def do_POST(self) -> None:
@@ -511,10 +599,12 @@ def tao_may_chu(goc: Path, cong_mang: int = 0, so_luong: int = 4) -> ThreadingHT
                 m = re.fullmatch(r"/giao/([0-9a-f]{12})/dung", self.path)
                 if m:
                     return self._tra(200, {"da_dung": giao.dung(m.group(1))})
-                if self.path not in ("/viec", "/giao") or not 0 < dai < 80000:
+                if self.path not in ("/viec", "/giao", "/xac-thuc", "/tra-loi", "/mo") or not 0 < dai < 80000:
                     raise ValueError("Yêu cầu không hợp lệ.")
                 yc = json.loads(self.rfile.read(dai).decode("utf-8"))
                 study_co = {d["study"] for d in de_tai_that(yk)}
+                if self._lam_cho_bac_si(yc, study_co):
+                    return None
                 if self.path == "/giao":
                     if not isinstance(yc, dict) or yc.get("study") not in study_co | {""} or yc.get("cong", "") not in cong_co | {""}:
                         raise ValueError("Cổng hoặc đề tài này không có trong hệ.")
@@ -552,7 +642,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     ap.add_argument("--luong", type=int, default=4, help="số phép đo chạy cùng lúc (mặc định 4)")
     ap.add_argument("--mo", action="store_true", help="mở bản đồ kèm máy chủ «Chạy ngay» trên máy này")
     ap.add_argument("--khong-trinh-duyet", action="store_true", help="với --mo: không tự mở trình duyệt")
-    ap.add_argument("--cong-mang", type=int, default=0, help="với --mo: cổng mạng cố định (mặc định tự chọn)")
+    ap.add_argument("--cong-mang", type=int, default=BS.CONG_MANG, help="với --mo: cổng mạng; giữ một số để tab đã ghim luôn mở lại được (0: tự chọn)")
     ap.add_argument("--goc", type=Path, help="thư mục chứa medical-ebm-automation/")
     a = ap.parse_args(argv)
     goc = a.goc or cay_chinh()
@@ -573,11 +663,15 @@ def main(argv: Optional[List[str]] = None) -> int:
                                      if d["do"] else "CHƯA ĐO (chạy lại với --do)"))
     print(f"Đã dựng {goc / TEN_TRANG}")
     if a.mo:
-        may = tao_may_chu(goc, a.cong_mang, max(1, a.luong))
-        dia_chi = f"http://127.0.0.1:{may.server_address[1]}/"
-        print(f"Bản đồ đang mở ở {dia_chi} — đóng cửa sổ này (hoặc Ctrl+C) để tắt.", flush=True)
+        may, dia_chi = BS.mo_may_chu(lambda cong: tao_may_chu(goc, cong, max(1, a.luong)), a.cong_mang, DAU_HIEU)
         if not a.khong_trinh_duyet:
             webbrowser.open(dia_chi)
+        if may is None:
+            print(f"Bản đồ đang chạy sẵn ở {dia_chi} — đã mở lại trang đó, cửa sổ này đóng được.", flush=True)
+            return 0
+        if a.cong_mang and may.server_address[1] != a.cong_mang:
+            print(f"Địa chỉ quen của bản đồ (cổng {a.cong_mang}) đang bị chương trình khác giữ, nên lần này bản đồ ở địa chỉ khác.", flush=True)
+        print(f"Bản đồ đang mở ở {dia_chi} — đóng cửa sổ này (hoặc Ctrl+C) để tắt.", flush=True)
         dung = threading.Event()
         threading.Thread(target=may.canh.chay, args=(dung,), daemon=True).start()
 

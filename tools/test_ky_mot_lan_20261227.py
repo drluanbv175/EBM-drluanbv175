@@ -495,7 +495,26 @@ def test_lenh_cho_tham_dinh_in_dau_cua_goi(tmp_path, monkeypatch, capsys):
     assert k["cho_quyet"][0]["ma"] == "XN-1" and "dau" not in k
     import ban_do_3d_nghien_cuu as B
     monkeypatch.setattr(B, "_chay_json", lambda *_: k)
-    assert B.goi_o_tay_ai(tmp_path, "de-tai") == "cho_quyet", "bản đồ phải hiểu đúng lời của nút"
+    assert B.trang_thai_goi(B._xem_goi(tmp_path, "de-tai")) == "cho_quyet", "bản đồ phải hiểu đúng lời của nút"
+
+
+def test_ban_do_hien_dung_goi_ma_nut_se_in(tmp_path, monkeypatch, capsys):
+    """28/12/2026: bác sĩ đọc gói trên bản đồ rồi mới mở nút; hai nơi khác nhau một dòng là đọc nhầm thứ mình xác thực."""
+    d = Gia(tmp_path, con=("G1",))
+    monkeypatch.setattr(K, "de_tai_that", lambda _y: ["de-tai"])
+    monkeypatch.setattr(K, "BoDo", lambda *_: d)
+    K.main(["--study", "de-tai", "--yk", str(tmp_path), "--cho-tham-dinh"])
+    goi = json.loads(capsys.readouterr().out)["goi"]
+    K.main(["--study", "de-tai", "--yk", str(tmp_path)])
+    in_ra = capsys.readouterr().out
+    that = K.gom(d)
+    assert goi["tham_dinh"] and goi["thong_qua"] and any(v["noi_dung"] for v in goi["viec"])
+    assert [(v["ten"], v["noi_dung"], v["doc"]) for v in goi["viec"]] == [(v.ten, v.noi_dung, v.doc) for v in that.viec]
+    dong = [x for v in goi["viec"] for x in (v["ten"], *v["noi_dung"], *v["doc"])] + goi["tham_dinh"] + goi["luu_y"] + [goi["thong_qua"]]
+    assert all(x in in_ra for x in dong) and in_ra.count("\n1. ") == 1
+    thu = K.Goi(viec=[K.Viec("Việc", ["nội dung"], ["a.md"], lambda: 0)], luu_y=["lưu ý"], cho=[("agent", "x"), ("hệ", "y"), (K.BAC_SI, "z"), ("Hội đồng", "nộp")])
+    ra = K.goi_cho_doc(thu)
+    assert ra["luu_y"] == [] and ra["cho"] == [["Hội đồng", "nộp"]], "chưa thông qua thì lưu ý chưa phải điều trình bác sĩ"
 
 
 def test_doi_chieu_xuyen_cong_chan_dung_cho():

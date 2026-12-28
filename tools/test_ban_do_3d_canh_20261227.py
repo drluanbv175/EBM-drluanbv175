@@ -29,12 +29,13 @@ const fs=require('fs'),vm=require('vm'),[,,trang,viec]=process.argv;
 const but=new Proxy({},{get:(t,k)=>k in t?t[k]:k==='measureText'?s=>({width:String(s).length*8}):()=>{},set:(t,k,v)=>(t[k]=v,true)});
 const phan=()=>({style:{},dataset:{},textContent:'',innerHTML:'',value:'',clientWidth:1000,clientHeight:700,offsetWidth:90,offsetHeight:30,scrollTop:0,
 classList:{add(){},remove(){},toggle(){},contains:()=>false},append(){},prepend(){},setAttribute(){},getAttribute:()=>null,addEventListener(){},removeEventListener(){},
-querySelector:()=>phan(),querySelectorAll:()=>[],contains:()=>false,focus(){},get lastElementChild(){return phan()},getContext:()=>but,getRootNode:()=>tl,ownerDocument:tl});
-var co={},tl={hidden:true,activeElement:null,getElementById:i=>co[i]=co[i]||phan(),createElement:phan,createElementNS:phan,addEventListener(){},removeEventListener(){}};
+querySelector:()=>phan(),querySelectorAll:()=>[],contains:()=>false,focus(){},scrollIntoView(){},close(){},showModal(){},replaceChildren(){},options:[],get lastElementChild(){return phan()},getContext:()=>but,getRootNode:()=>tl,ownerDocument:tl});
+var co={},tl={hidden:true,activeElement:null,getElementById:i=>co[i]=co[i]||phan(),createElement:phan,createElementNS:phan,querySelector:()=>null,head:phan(),addEventListener(k,f){if(k==='click')tl.nhanBam=f},removeEventListener(){}};
+const kho={};
 class Ve{constructor(){this.domElement=phan();this.shadowMap={};this.capabilities={maxTextureSize:4096};this.info={render:{}}}setPixelRatio(){}setSize(){}render(){}}
-const g={console,document:tl,performance,navigator:{},devicePixelRatio:1,matchMedia:()=>({matches:false}),requestAnimationFrame:()=>1,cancelAnimationFrame(){},setInterval(f){g.nhip=f},setTimeout(){},
+const g={console,document:tl,performance,navigator:{},location:{hash:'',reload(){}},history:{replaceState(){}},CSS:{escape:String},sessionStorage:{getItem:k=>kho[k]??null,setItem:(k,v)=>{kho[k]=String(v)}},devicePixelRatio:1,matchMedia:()=>({matches:false}),requestAnimationFrame:()=>1,cancelAnimationFrame(){},setInterval(f){g.nhip=f},setTimeout(){},
 ResizeObserver:class{constructor(f){this.f=f}observe(){this.f()}}};
-g.globalThis=g;g.window=g;g.self=g;vm.createContext(g);
+g.bam=d=>{const b={dataset:d,id:''};tl.nhanBam({target:{closest:()=>b}})};g.globalThis=g;g.window=g;g.self=g;vm.createContext(g);
 const ma=[...fs.readFileSync(trang,'utf8').matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
 /* mã đã gộp thành dòng rất dài: hỏng thì in riêng lời lỗi */const hong=e=>{console.error(String(e.stack||e).split('\n').filter(x=>x.length<300).join('\n'));process.exit(3)};
 try{vm.runInContext(ma[0],g);g.THREE=Object.create(g.THREE,{WebGLRenderer:{value:Ve}});vm.runInContext(ma[1],g)}catch(e){hong(e)}
@@ -240,7 +241,8 @@ return{hoi,vg:k.vg,noi:B.nguoi().filter(p=>p[3]).map(p=>[p[0],p[3]]),con:tua(5).
 @can_node
 def test_cau_cho_bac_si_hien_ngay_dau_khung_va_tra_loi_xong_thi_het(tmp_path):
     """28/12/2026: hệ đợi bác sĩ trả lời mà bản đồ ghi «Chờ thẩm định», nên bác sĩ tưởng máy đang làm."""
-    cau = {"ma": "XN-1", "cau_hoi": "Đo bằng máy nào?", "lua_chon": ["A: máy", "B: hoãn"], "khuyen_nghi": "A: hỏi", "moc": "trước G1", "goi": "audit/G.md"}
+    cau = {"ma": "XN-1", "cau_hoi": "Đo bằng máy nào, <5 phút?", "lua_chon": ["A: máy", "B: hoãn"], "khuyen_nghi": "A: hỏi", "moc": "trước G1", "moc_chu": "Cần trước G1",
+           "goi": "audit/G.md", "bam": "ab"}
     js = """
 const doc=()=>[co.bang.innerHTML.includes('Điều phối tổng cần bác sĩ trả lời 1 câu'),co.bang.innerHTML.includes('Chờ bác sĩ trả lời')],a=doc(),chu=co.bang.innerHTML,ke=tua(60).ke;
 cuaSo.fetch=async()=>({ok:true,json:async()=>({do:{},dang_do:null,dang_giao:[],cho_quyet:{x:[]}})});cuaSo.document.hidden=false;cuaSo.nhip();
@@ -248,10 +250,64 @@ for(let i=0;i<9;i++)await new Promise(r=>setImmediate(r));return{a,chu,ke,b:doc(
     r = _chay(tmp_path, f"return(async()=>{{{js}}})()", _do(1, "cho_quyet"), may={"ma": "m", "viec": []}, hoi=[cau])
     assert r["a"] == [True, True] and r["b"][0] is False
     assert any("Hồ sơ G1 đang ở bước 4: điều phối tổng cần bác sĩ trả lời trước" in x for x in r["ke"]), r["ke"]
-    for x in ("Đo bằng máy nào?", "A: máy<br>B: hoãn", "Khuyến nghị A: hỏi", "Cần trước G1, căn cứ: audit/G.md", "Trả lời trong khung chat"):
+    for x in ("<legend>Đo bằng máy nào, &#60;5 phút?</legend>", "<span>A: máy <strong>(khuyến nghị)</strong></span>", "<span>B: hoãn</span>", "Khuyến nghị A: hỏi", 'data-doc="audit/G.md">Đọc căn cứ',
+              "Cần trước G1, ", 'data-tl="giao"', 'data-tl="ghi"', "hộp xác nhận"):
         assert x in r["chu"], x
-    assert r["chu"].index("Đo bằng máy nào?") < r["chu"].index("Giao việc"), "việc của bác sĩ đứng trước"
+    tinh = _chay(tmp_path, "return co.bang.innerHTML", _do(1, "cho_quyet"), hoi=[cau])  # trang ảnh chụp không ghi được: chỉ đường khác
+    assert "Trả lời trong khung chat" in tinh and "căn cứ: audit/G.md" in tinh and "data-tl" not in tinh and 'type="radio"' not in tinh
+    assert r["chu"].index("Đo bằng máy nào") < r["chu"].index("Giao việc"), "việc của bác sĩ đứng trước"
     assert "Không đọc được sổ câu hỏi" in _chay(tmp_path, "return co.bang.innerHTML", _do(1, "cho_tham_dinh"), hoi=None)
+
+
+GOI = {"viec": [{"ten": "Xác nhận G1", "noi_dung": ["a"], "doc": []}, {"ten": "Khoá sổ", "noi_dung": [], "doc": []}], "nhap_g2": False, "thong_qua": "", "luu_y": [],
+       "tham_dinh": ["Kết luận: Đủ để xác thực", "Khuyến nghị: Xác thực một lần"], "cho": []}
+MAY = {"ma": "m"}
+NHAN = """
+const nhan=async(t)=>{cuaSo.fetch=async()=>({ok:true,json:async()=>({do:{},dang_do:null,dang_giao:[],cho_quyet:{x:[]},doi:[],he_thong:[],viec_hoi:{},...t})});cuaSo.document.hidden=false;cuaSo.nhip();
+for(let i=0;i<9;i++)await new Promise(r=>setImmediate(r))},xem=()=>({chu:co.bang.innerHTML,ten:cuaSo.document.title,an:co['cho-bs'].hidden,nut:co['cho-bs'].textContent});
+"""
+
+
+@can_node
+def test_goi_cho_xac_thuc_hien_dau_khung_va_trang_khong_ky_thay(tmp_path):
+    r = _chay(tmp_path, f"return(async()=>{{{NHAN}await nhan({{}});return xem()}})()", {**_do(1, "cho_nguoi"), "goi": GOI}, may=MAY)
+    assert "Gói chờ bác sĩ xác thực, 2 mục" in r["chu"] and r["chu"].index("Gói chờ") < r["chu"].index("Giao việc")
+    for x in ("<li>Xác nhận G1</li><li>Khoá sổ</li>", "<b>Kết luận:</b> Đủ để xác thực", "data-doc-goi", "data-xac", "gõ DONG-Y ở đó", "không xác thực thay"):
+        assert x in r["chu"], x
+    assert r["ten"].startswith("(1) ") and r["nut"] == "1 việc chờ bác sĩ" and not r["an"]
+    tinh = _chay(tmp_path, "return co.bang.innerHTML", {**_do(1, "cho_nguoi"), "goi": GOI})
+    assert "data-doc-goi" in tinh and "data-xac" not in tinh and "Xac Thuc Thong Qua" in tinh
+
+
+@can_node
+@pytest.mark.parametrize("tt,goi", [("cho_tham_dinh", GOI), ("agent_con_viec", GOI), ("cho_nguoi", None), ("cho_nguoi", {**GOI, "viec": []})])
+def test_chua_toi_luot_bac_si_thi_khong_moi_xac_thuc(tmp_path, tt, goi):
+    r = _chay(tmp_path, f"return(async()=>{{{NHAN}await nhan({{}});return xem()}})()", {**_do(1, tt), "goi": goi}, may=MAY)
+    assert "data-xac" not in r["chu"] and r["an"] and not r["ten"].startswith("(")
+
+
+@can_node
+def test_ho_so_da_doi_thi_goi_cu_khong_con_de_moi(tmp_path):
+    """Vừa xác thực xong, hoặc agent vừa sửa: gói của lần đo trước mà còn hiện thì bác sĩ tưởng phải bấm lần nữa."""
+    r = _chay(tmp_path, f"return(async()=>{{{NHAN}await nhan({{doi:['x']}});const a=xem();await nhan({{}});return[a,xem()]}})()", {**_do(1, "cho_nguoi"), "goi": GOI}, may=MAY)
+    assert "Hồ sơ đã đổi sau lần đo" in r[0]["chu"] and "data-xac" not in r[0]["chu"] and r[0]["an"]
+    assert "data-xac" in r[1]["chu"] and r[1]["nut"] == "1 việc chờ bác sĩ"
+
+
+@can_node
+def test_so_viec_cho_dem_ca_goi_cau_hoi_viec_agent_hoi_va_he_thong(tmp_path):
+    c = "{ma:'A',cau_hoi:'Câu <i>',lua_chon:[],khuyen_nghi:'x',goi:'g',bam:'',moc:'',moc_chu:''}"
+    js = f"""return(async()=>{{{NHAN}await nhan({{cho_quyet:{{x:[{c}]}},he_thong:[{{...{c},ma:'B'}}],viec_hoi:{{x:'aaaaaaaaaaaa','':'bbbbbbbbbbbb'}}}});const a=xem();
+cuaSo.bam({{cho:'1'}});return[a,co.bang.innerHTML]}})()"""
+    a, chu = _chay(tmp_path, js, {**_do(1, "cho_nguoi"), "goi": GOI}, may=MAY)
+    assert a["nut"] == "5 việc chờ bác sĩ" and a["ten"].startswith("(5) ")
+    assert re.findall(r'data-den="(-?\d)"(?: data-(?:toi|xem)="(\w+)")?', chu) == [("0", ""), ("0", "aaaaaaaaaaaa"), ("0", "A"), ("-1", "B"), ("-2", "bbbbbbbbbbbb")]
+    assert "Đọc và xác thực gói 2 mục" in chu and "<i>" not in chu.replace('<i class="o"', "")
+
+
+@can_node
+def test_mo_de_tai_moi_chi_co_khi_may_chu_dang_chay(tmp_path):
+    assert "Mở đề tài mới…" in _chay(tmp_path, "return co['de-tai'].innerHTML", may=MAY) and "Mở đề tài mới" not in _chay(tmp_path, "return co['de-tai'].innerHTML")
 
 
 @can_node

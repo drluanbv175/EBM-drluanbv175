@@ -28,7 +28,7 @@ Giữ nguyên:
 
     python3 tools/ky_mot_lan.py                    # xem mọi đề tài (chỉ đọc)
     python3 tools/ky_mot_lan.py --study <mã>       # xem một gói
-    python3 tools/ky_mot_lan.py --study <mã> --cho-tham-dinh   # cho điều phối tổng: gói đang chờ thẩm định, kèm dấu (JSON)
+    python3 tools/ky_mot_lan.py --study <mã> --cho-tham-dinh   # JSON: gói chờ điều phối tổng thẩm định, kèm dấu; và gói đã trình, để bản đồ 3D hiện
     python3 tools/ky_mot_lan.py --study <mã> --ky  # người có thẩm quyền tự chạy
 Mã thoát: 0 xong hoặc không có gì phải ký · 1 còn việc, hoặc không gõ DONG-Y · 2 không đo được · 3 không có terminal/tham số
 sai · 10 (khi xem) đang có gói chờ ký. Sửa tệp này hoặc sửa bước ký của repo y khoa thì chạy thêm `tools/thu_nut_tron_vong.py`:
@@ -663,6 +663,13 @@ def _gom(d: Any) -> Goi:
     return goi
 
 
+def goi_cho_doc(goi: Goi) -> Dict[str, Any]:
+    """Đúng những gì `in_goi` in cho bác sĩ, dạng dữ liệu: bản đồ 3D hiện cùng một gói để đọc, còn xác thực vẫn ở nút này."""
+    return {"viec": [{"ten": v.ten, "noi_dung": v.noi_dung, "doc": v.doc} for v in goi.viec], "nhap_g2": goi.nhap_g2,
+            "thong_qua": goi.thong_qua, "tham_dinh": goi.tham_dinh, "luu_y": goi.luu_y if goi.thong_qua else [],
+            "cho": [[ai, x] for ai, x in goi.cho if ai not in ("agent", "hệ", BAC_SI)]}
+
+
 def in_goi(study: str, goi: Goi, chi_tiet: bool = True, nguoi: bool = False) -> None:
     """`nguoi`: bác sĩ đang bấm nút, nên việc của máy chỉ nêu tên; lý do kỹ thuật để cho lượt xem của agent."""
     print(f"\n══ {study}")
@@ -689,7 +696,7 @@ def in_goi(study: str, goi: Goi, chi_tiet: bool = True, nguoi: bool = False) -> 
         for i, m in enumerate(goi.cho_quyet, 1):
             print(f"\n{i}. {m['cau_hoi']}")
             for x in [*(m.get("lua_chon") or []), "Khuyến nghị " + m["khuyen_nghi"].removeprefix("ĐỀ XUẤT:").strip(),
-                      ", ".join(x for x in ("Cần " + QDC.moc(m) if QDC.moc(m) else "", f"căn cứ: {m['goi']}") if x)] if chi_tiet else []:
+                      ", ".join(x for x in (QDC.moc_chu(m), f"căn cứ: {m['goi']}") if x)] if chi_tiet else []:
                 print(f"   {x}")
         print("\nTrả lời trong khung chat với Claude; máy ghi đúng lời bác sĩ rồi làm tiếp.")
     may = [x.split(":")[0].split(" (")[0] for ai, x in goi.cho if nguoi and ai in ("agent", "hệ")]
@@ -776,7 +783,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             goi = gom(d)
             if a.cho_tham_dinh:
                 print(json.dumps({**(goi.cho_tham_dinh or {"study": s, "khong_can": "không có gói nào đang chờ thẩm định", "cho": goi.cho}),
-                                  "cho_quyet": goi.cho_quyet}, ensure_ascii=False, indent=1))
+                                  "cho_quyet": goi.cho_quyet, "goi": goi_cho_doc(goi)}, ensure_ascii=False, indent=1))
                 continue
             in_goi(s, goi, not a.gon, nguoi=a.ky)
             co = co or bool(goi.viec)

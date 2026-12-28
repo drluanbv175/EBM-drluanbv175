@@ -63,6 +63,8 @@ MAU = _O_DAY / "ban_do_3d_chung_cu.mau.html"
 CANH = _O_DAY / "ban_do_3d_thu_vien" / "canh_chung_cu.js"
 CHO_CANH = "/*CANH_CHUNG_CU*/"
 TEN_TRANG = "BAN-DO-3D-CHUNG-CU.html"
+CONG_MANG = 8978  # địa chỉ cố định, cùng luật với bản đồ nghiên cứu (8977): tab bác sĩ đã ghim phải mở lại được
+DAU_HIEU = "<title>Văn phòng chứng cứ 3D</title>"  # nhận ra chính trang này khi nó đang chạy sẵn
 TEN_SO_DO = "ban-do-3d-chung-cu.json"
 HET_GIO = 600  # chấm lại sổ tra mất gần bốn phút khi máy bận
 CA_HE = "he-chung-cu"  # phạm vi của một việc giao không gắn chủ đề nào
@@ -584,7 +586,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     ap.add_argument("--mo", action="store_true", help="mở bản đồ sống trên máy này")
     ap.add_argument("--khong-do", action="store_true", help="dùng số đo đã lưu, không chạy lại hai lệnh đo")
     ap.add_argument("--khong-trinh-duyet", action="store_true", help="với --mo: không tự mở trình duyệt")
-    ap.add_argument("--cong-mang", type=int, default=0, help="với --mo: cổng mạng cố định (mặc định tự chọn)")
+    ap.add_argument("--cong-mang", type=int, default=CONG_MANG, help="với --mo: cổng mạng; giữ một số để tab đã ghim luôn mở lại được (0: tự chọn)")
     ap.add_argument("--goc", type=Path, help="thư mục chứa EBM-Dashboards/ và state/")
     a = ap.parse_args(argv)
     goc = (a.goc or cay_chinh()).resolve()
@@ -599,11 +601,13 @@ def main(argv: Optional[List[str]] = None) -> int:
     print(f"Đã dựng {goc / TEN_TRANG}")
     if not a.mo:
         return 0
-    may = tao_may_chu(goc, a.cong_mang)
-    dia_chi = f"http://127.0.0.1:{may.server_address[1]}/"
-    print(f"Bản đồ đang mở ở {dia_chi} — đóng cửa sổ này (hoặc Ctrl+C) để tắt.", flush=True)
+    may, dia_chi = NC.BS.mo_may_chu(lambda cong: tao_may_chu(goc, cong), a.cong_mang, DAU_HIEU)
     if not a.khong_trinh_duyet:
         webbrowser.open(dia_chi)
+    if may is None:
+        print(f"Bản đồ đang chạy sẵn ở {dia_chi} — đã mở lại trang đó, cửa sổ này đóng được.", flush=True)
+        return 0
+    print(f"Bản đồ đang mở ở {dia_chi} — đóng cửa sổ này (hoặc Ctrl+C) để tắt.", flush=True)
     dung = threading.Event()
     threading.Thread(target=canh_nguon, args=(goc, dung), daemon=True).start()
 

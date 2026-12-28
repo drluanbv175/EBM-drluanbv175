@@ -37,7 +37,25 @@ return `Vai: ${ct.dieu_phoi_tong}, điều phối tổng.\nĐề tài: ${m}.\nB�
 +(c&&v?muc(`VIỆC CÒN Ở KHÂU ĐANG MỞ ${mo}`,viecCon(v.agent_con_viec,0))+muc(`CHỜ NGƯỜI Ở ${mo}`,nguoi(v.cho_nguoi,vai)):'')+cauCho(hoi)
 +muc('CÁCH LÀM',[`Đo lại chuỗi: python3 tools/buoc_dang_mo.py --study ${m}, rồi python3 tools/hoi_dong_cong.py trach-nhiem --study ${m} --gate ALL (trong medical-ebm-automation).`,'Giao đúng khâu được làm tiếp cho dieu-phoi-gN của cổng đó, mỗi lần một cổng, kèm danh sách tiêu chí và điều kiện xong.','Nhận lại thì tự đo, không tin lời báo: trách nhiệm cổng, nhất quán giữa các cổng, bản kê nghề đủ dòng. Thiếu thì trả về làm tiếp.','Các cổng không gặp chủ nhiệm. Cổng báo vướng thì bạn xử lý trước; chỉ hỏi chủ nhiệm điều thuộc thẩm quyền hoặc dữ kiện chỉ chủ nhiệm có, gom một lần, kèm khuyến nghị.','Cổng xong thì sang khâu kế được phép làm. Tiếp tục tới khi chỉ còn việc của người.','Vướng thì tìm nguyên nhân gốc và sửa tại cổng sinh ra lỗi, không vá ở cổng sau.',thamDinh])
 +gioiHan+muc('BÀN GIAO',['Đã giải quyết gì, bằng chứng đo, còn gì chờ ai.','Các phương án đã so, khuyến nghị và lý do chọn.','Điều chưa bảo đảm và rủi ro, nói thẳng.','Nếu gói đã sẵn sàng: nhắc chủ nhiệm bấm nút «Xac Thuc Thong Qua», không gửi danh sách lệnh ký rời.'])}
+/* Bác sĩ vừa trả lời trên bản đồ: lời đã vào sổ quyết định, điều phối tổng làm tiếp phần phụ thuộc. ds: [{ma, cau_hoi, goi, lenh_ghi, loi}]. */
+function sauTraLoi({tong,m,ds}){
+return `Vai: ${tong}, điều phối tổng.\n${m?`Đề tài: ${m}.\n`:''}Báo cho: chủ nhiệm đề tài. Chủ nhiệm vừa trả lời câu bạn hỏi; bạn làm tiếp và chịu trách nhiệm.\n`
++muc('CHỦ NHIỆM ĐÃ TRẢ LỜI, đã ghi nguyên văn vào sổ quyết định, không ghi lại',ds.map(x=>`${x.cau_hoi} (mã ${x.ma}, gói ${x.goi}). Trả lời: «${x.loi}». Việc của máy khi chủ nhiệm đồng ý: ${x.lenh_ghi}`))
++muc('XONG KHI',['Phần việc theo đúng câu trả lời đã làm xong và đo lại đạt. Câu trả lời là không hoặc hoãn thì không làm phần ấy, chỉ nêu hệ quả.','Khâu được làm tiếp không còn việc của agent; các cổng không lệch nhau ở phần đã sửa.','Còn gói nào cần xác thực thì đã thẩm định bảy bước.'])
++muc('CÁCH LÀM',['Đọc gói căn cứ của từng câu trước khi sửa; làm đúng câu chữ và phạm vi mà chủ nhiệm đã chọn, không làm rộng hơn.','Cổng đang khoá thì mở lại qua CAPA theo quy trình, sửa tại cổng sinh ra nội dung, rồi sinh lại phần phụ thuộc.','Giao đúng cổng giữ việc, mỗi lần một cổng, kèm điều kiện xong. Nhận lại thì tự đo.','Câu trả lời chưa đủ rõ để làm thì hỏi lại đúng chỗ chưa rõ, không suy đoán.',thamDinh])
++gioiHan+muc('BÀN GIAO',['Đã làm gì theo từng câu trả lời, bằng chứng đo.','Phần nào chưa làm và vì sao.','Việc kế tiếp của chủ nhiệm, nếu có.'])}
+/* Đề tài mới: chủ nhiệm chỉ đưa tên và điều đã biết; hệ soạn trọn câu hỏi và đề cương lõi rồi trình một phiếu để chốt. */
+function deTaiMoi({tong,ten,biet}){
+return `Vai: ${tong}, điều phối tổng.\nĐỀ TÀI MỚI: ${ten.trim()}\nBáo cho: chủ nhiệm đề tài. Bạn chịu trách nhiệm trước chủ nhiệm.\n`
++(biet?.trim()?`\nCHỦ NHIỆM ĐÃ BIẾT\n${biet.trim()}\n`:'')
++muc('XONG KHI',['Đề tài có thư mục riêng trong medical-ebm-automation/exports, tệp study_meta.json ghi đúng tên đề tài ở trên.','Câu hỏi nghiên cứu (G0) và đề cương lõi (G1) đã soạn đủ, máy chấm thử đạt, in thành MỘT phiếu đề xuất.','Phiếu đã thẩm định bảy bước; chủ nhiệm chỉ còn đọc và chốt một lần.'])
++muc('CÁCH LÀM',['Tìm đề tài trùng hoặc gần trùng trong exports trước. Có thì dừng, nêu rõ và hỏi chủ nhiệm.','Đặt mã đề tài ngắn theo tên: chữ thường không dấu, nối bằng gạch ngang.','Trong medical-ebm-automation chạy python3 tools/chay_xuyen_suot.py chay --study <mã> --topic "<tên đề tài>", rồi làm theo việc kế tiếp mà lệnh in ra.','Điều chủ nhiệm chưa nói thì đề xuất phương án tốt nhất kèm căn cứ, ghi rõ là đề xuất. Không bịa số liệu, nguồn, quy mô hay mốc thời gian của bệnh viện.',thamDinh])
++gioiHan+muc('BÀN GIAO',['Mã đề tài, câu hỏi nghiên cứu, thiết kế đề xuất và lý do chọn.','Phiếu để chủ nhiệm chốt, kèm điều còn thiếu mà chỉ chủ nhiệm có.','Điều chưa bảo đảm.'])}
+/* Gọi tên một việc đã giao từ lời giao của nó, để danh sách việc đọc là hiểu. */
+function tenViec({loi,cong}){const s=String(loi||''),lay=re=>(s.match(re)||[])[1]?.trim();const t=lay(/^ĐỀ TÀI MỚI: (.+)$/m);if(t)return'Mở đề tài mới: '+t;
+if(/^CHỦ NHIỆM ĐÃ TRẢ LỜI/m.test(s))return'Làm tiếp theo câu trả lời của bác sĩ';const v=lay(/^Việc tôi muốn giao: (.+)$/m)||lay(/^Trả lời câu hỏi của tôi: (.+)$/m);if(v)return v;
+if(/^Vai: /.test(s))return cong?'Làm việc của cổng '+cong:'Làm tiếp cả đề tài';return s.split('\n')[0].slice(0,120)}
 /* việc lặp liền nhau thì gộp một dòng kèm số lần, để `so` dòng cuối nói được nhiều hơn */
 const gopLap=(ds,so)=>ds.reduce((r,c)=>{const t=r[r.length-1];if(t?.[0]===c)t[1]++;else r.push([c,1]);return r},[]).slice(-so).map(([c,n])=>n>1?`${c} (${n} lần)`:c);
-return{cong,quaTong,dieuPhoiTong,viecCon,gioiHan,muc,gopLap}})();
+return{cong,quaTong,dieuPhoiTong,sauTraLoi,deTaiMoi,tenViec,viecCon,gioiHan,muc,gopLap}})();
 if(typeof module!=='undefined')module.exports=PHIEU;
