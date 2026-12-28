@@ -147,8 +147,9 @@ for(;;){if(o.isConnected)noi(`Đang chạy: ${VIEC[k][0].toLowerCase()}, ${Math.
 if(v.xong){if(k==='do')await capNhat();
 if(o.isConnected)noi(v.ma===-1?'Không chạy được':v.ma===0?'Đã chạy xong':'Đã chạy xong, còn việc phải làm',v.van_ban);break}}}
 catch(e){if(o.isConnected)noi(e instanceof TypeError?'Máy chủ bản đồ đã tắt. Mở lại bằng nút «Ban Do 3D Nghien Cuu».':e.message)}b.disabled=false;delete that[ai];if(NG[ai])NG[ai].go=0}
-function tuoi(){const s=S();if(dt<0)return'<p class="mo nho">Đang xem cấu trúc của hệ, không gắn đề tài nào.</p>';const l='python3 tools/ban_do_3d_nghien_cuu.py --do --study '+D.de_tai[dt].study;if(!s)return`<div class="can"><p><strong>Đề tài này chưa được đo.</strong> Mọi cổng để trống, không có nghĩa là đạt.</p>${lenh(l)}</div>`;
-const g=(Date.now()-new Date(s.do_luc))/36e5;return g>24?`<div class="can"><p><strong>Số đo đã cũ ${Math.floor(g/24)} ngày.</strong> Đo lúc ${gio(s.do_luc)}; hồ sơ có thể đã đổi.</p>${lenh(l)}</div>`:`<p class="mo nho">Đo lúc ${gio(s.do_luc)}.</p>`}
+function tuoi(){const s=S();if(dt<0)return'<p class="mo nho">Đang xem cấu trúc của hệ, không gắn đề tài nào.</p>';/* có máy chủ thì máy tự đo: không bảo bác sĩ chạy dòng lệnh */
+const l=D.may?'':lenh('python3 tools/ban_do_3d_nghien_cuu.py --do --study '+D.de_tai[dt].study),tu=D.may?' Máy đang tự đo, thường mất vài phút; xong thì trang tự hiện.':'';if(!s)return`<div class="can"><p><strong>Đề tài này chưa được đo.</strong>${tu} Mọi cổng để trống, không có nghĩa là đạt.</p>${l}</div>`;
+const g=(Date.now()-new Date(s.do_luc))/36e5;return g>24?`<div class="can"><p><strong>Số đo đã cũ ${Math.floor(g/24)} ngày.</strong> Đo lúc ${gio(s.do_luc)}; hồ sơ có thể đã đổi.${tu}</p>${l}</div>`:`<p class="mo nho">Đo lúc ${gio(s.do_luc)}.</p>`}
 /* ── Phần việc của bác sĩ, làm trọn ngay tại đây (bác sĩ 28/12/2026: «Các tác vụ được thực hiện một cách đầy đủ trên bàn đồ 3D») ──
    Trang mạng không chứng minh được có bác sĩ ở đó, vì agent cũng gọi được. Nên câu trả lời chỉ được ghi sau khi người bấm hộp xác nhận
    của máy, còn lời DONG-Y vẫn gõ ở cửa sổ của nút xác thực. */
@@ -272,7 +273,7 @@ if(t.he_thong!==undefined&&JSON.stringify(t.he_thong)!==JSON.stringify(D.he_thon
 VH=t.viec_hoi||{};if(xemCho&&JSON.stringify(nhomCho())!==truoc)doi=true;
 const moi=Object.keys(t.cho_quyet||{}).find(k=>!D.de_tai.some(d=>d.study===k));if(moi){if(dt===-2)history.replaceState(null,'','#'+encodeURIComponent(moi));if(taiLai())return}
 if(doi){if(!phim&&!songAi)datYen();else veBien();if(ep||!$('ben').contains(document.activeElement)){giuCho=!ep;veBang()}}
-veTab();const s=S();t.dang_do?ttDo('do','Hồ sơ đổi, đang đo lại'):ttDo('on',s?`Đo lúc ${gioGon(s.do_luc)}, tự cập nhật`:'Tự cập nhật');if(t.dang_giao.length&&!songAi&&!t.dang_giao.includes(viecSong))theoSong(t.dang_giao[t.dang_giao.length-1])}
+veTab();const s=S();t.dang_do?ttDo('do',s?'Hồ sơ đổi, đang đo lại':'Đang đo, chừng vài phút'):ttDo('on',s?`Đo lúc ${gioGon(s.do_luc)}, tự cập nhật`:'Tự cập nhật');if(t.dang_giao.length&&!songAi&&!t.dang_giao.includes(viecSong))theoSong(t.dang_giao[t.dang_giao.length-1])}
 catch(e){veTab(true);if(e instanceof TypeError)ttDo('mat','Mất kết nối với bản đồ');else if(!taiLai())ttDo('mat','Trang đã cũ, hãy tải lại')}}
 
 /* ── Điều khiển ── */

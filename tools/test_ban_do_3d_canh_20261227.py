@@ -295,6 +295,17 @@ def test_ho_so_da_doi_thi_goi_cu_khong_con_de_moi(tmp_path):
 
 
 @can_node
+@pytest.mark.parametrize("do,tt", [(None, "Đang đo, chừng vài phút"), ({**_do(1, "cho_tham_dinh"), "do_luc": "2026-12-20T18:00+07:00"}, "Hồ sơ đổi, đang đo lại")])
+def test_may_dang_tu_do_thi_noi_dang_do_khong_bao_bac_si_chay_dong_lenh(tmp_path, do, tt):
+    """28/12/2026: bản đồ mới bỏ số đo kiểu cũ; trong vài phút máy tự đo, trang lại hiện một dòng lệnh python cho bác sĩ chép."""
+    js = f"return(async()=>{{{NHAN}co['tt-do']={{lastElementChild:{{}}}};await nhan({{dang_do:'x'}});return[xem().chu,co['tt-do'].lastElementChild.textContent]}})()"
+    chu, tren = _chay(tmp_path, js, do, may=MAY)
+    assert tren == tt and "ban_do_3d_nghien_cuu.py --do" not in chu and "Máy đang tự đo" in chu, "số đo cũ một ngày hay chưa có số đo đều do máy tự lo"
+    tinh = _chay(tmp_path, "return co.bang.innerHTML", do)
+    assert "--do --study x" in tinh and "Máy đang tự đo" not in tinh, "mở thẳng tệp thì không có máy nào tự đo"
+
+
+@can_node
 def test_so_viec_cho_dem_ca_goi_cau_hoi_viec_agent_hoi_va_he_thong(tmp_path):
     c = "{ma:'A',cau_hoi:'Câu <i>',lua_chon:[],khuyen_nghi:'x',goi:'g',bam:'',moc:'',moc_chu:''}"
     js = f"""return(async()=>{{{NHAN}await nhan({{cho_quyet:{{x:[{c}]}},he_thong:[{{...{c},ma:'B'}}],viec_hoi:{{x:'aaaaaaaaaaaa','':'bbbbbbbbbbbb'}}}});const a=xem();
