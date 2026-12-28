@@ -106,27 +106,49 @@ def _can_le(doan) -> str:
             WD_ALIGN_PARAGRAPH.JUSTIFY: "justify"}.get(doan.alignment, "")
 
 
+def _run_sang_html(run) -> str:
+    """Một run Word → HTML, giữ in đậm/nghiêng, chữ gạch ngang, số mũ, chỉ số dưới, ngắt dòng, màu chữ và cỡ chữ riêng.
+
+    Vì sao (28/12/2026): bản đầu bỏ nét gạch ngang nên trong bản đặt cạnh câu cũ và câu mới, chữ BỎ hiện y như chữ GIỮ;
+    bỏ số mũ thì «10» kèm mũ 5 thành «105»."""
+    t = _thoat(run.text).replace("\n", "<br>")
+    if not t:
+        return ""
+    if run.font.strike:
+        t = f"<s>{t}</s>"
+    if run.font.superscript:
+        t = f"<sup>{t}</sup>"
+    elif run.font.subscript:
+        t = f"<sub>{t}</sub>"
+    if run.bold:
+        t = f"<strong>{t}</strong>"
+    if run.italic:
+        t = f"<em>{t}</em>"
+    kieu = []
+    mau_chu = _mau_chu_run(run)
+    if mau_chu:
+        kieu.append(f"color:{mau_chu}")
+    co = _co_chu_run(run)
+    if co:
+        kieu.append(f"font-size:{co:g}pt")
+    return f'<span style="{";".join(kieu)}">{t}</span>' if kieu else t
+
+
 def _doan_sang_html(doan) -> str:
-    """Một đoạn văn Word → thẻ HTML tương ứng, giữ đề mục, in đậm/nghiêng, màu chữ, cỡ chữ riêng và căn lề."""
+    """Một đoạn văn Word → thẻ HTML tương ứng, giữ đề mục, kiểu chữ của từng run, liên kết và căn lề.
+
+    `doan.runs` KHÔNG gồm chữ nằm trong liên kết, nên đi theo `iter_inner_content()`: trước 28/12/2026 chữ có liên kết
+    (PMID, DOI) biến mất khỏi bản in."""
     ten = (doan.style.name or "").lower() if doan.style is not None else ""
     noi_dung = []
-    for run in doan.runs:
-        t = _thoat(run.text)
-        if not t:
-            continue
-        if run.bold:
-            t = f"<strong>{t}</strong>"
-        if run.italic:
-            t = f"<em>{t}</em>"
-        kieu = []
-        mau_chu = _mau_chu_run(run)
-        if mau_chu:
-            kieu.append(f"color:{mau_chu}")
-        co = _co_chu_run(run)
-        if co:
-            kieu.append(f"font-size:{co:g}pt")
-        if kieu:
-            t = f'<span style="{";".join(kieu)}">{t}</span>'
+    for phan in doan.iter_inner_content():
+        if hasattr(phan, "runs"):  # liên kết: giữ chữ, trỏ tới địa chỉ khi là trang web
+            t = "".join(_run_sang_html(r) for r in phan.runs)
+            dia_chi = phan.address or ""
+            if t and dia_chi.lower().startswith(("http://", "https://")):
+                t = f'<a href="{_html.escape(dia_chi, quote=True)}">{t}</a>'
+        else:
+            t = _run_sang_html(phan)
         noi_dung.append(t)
     text = "".join(noi_dung) or _thoat(doan.text)
     if not text.strip():
