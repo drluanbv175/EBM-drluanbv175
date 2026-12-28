@@ -147,7 +147,8 @@ def test_khuon_that_nhung_du_ma_va_khong_goi_mang():
     trang = B.dung_trang({"cau_truc": {}, "de_tai": []})
     for cho in (B.CHO_DU_LIEU, *B.CHO_MA):
         assert cho not in trang
-    assert not re.search(r"<(?:script|link|img)[^>]+(?:src|href)=", trang)  # mở được ngoại tuyến
+    goi = re.findall(r"<(?:script|link|img)[^>]+?(?:src|href)=\S*", trang)  # mở được ngoại tuyến
+    assert goi == ['<img src="${ANH[d]}"'], "chỗ duy nhất đặt hình là khung đọc, và ở đó chỉ nhận hình máy chủ gửi kèm (test_ho_so_hien_tron_…)"
     assert "Người chỉ đi lại khi có việc đang chạy thật, hoặc khi bác sĩ bấm «Mô phỏng»" in trang  # nói rõ khi nào hình là thật
 
 
@@ -382,6 +383,17 @@ def test_chay_viec_va_nhan_ket_qua(may):
             break
         time.sleep(0.1)
     assert v["ma"] == 1 and v["van_ban"] == "đã nhận de-tai-mau"  # mã 1 là «còn việc», không phải hỏng
+
+
+def test_tai_lieu_agent_nhac_toi_trong_cau_tra_loi_bam_mo_duoc(may, tmp_path, monkeypatch):
+    (tmp_path / "audit").mkdir()
+    (tmp_path / "audit" / "GOI.md").write_text("gói", encoding="utf-8")
+    v = {"id": "0" * 12, "agent": B.DIEU_PHOI_TONG, "study": "de-tai-mau", "xong": True, "su_kien": [], "ket": {"hong": False, "van_ban": "Đã soạn `audit/GOI.md`, còn `audit/mat.md`.", "bi_chan": []}}
+    monkeypatch.setattr(may.giao, "xem", lambda ma, tu=0: v)
+    ket = json.loads(_goi(may, "GET", "/giao/" + "0" * 12, **{"X-Ma-Phien": _ma(may)})[1])["ket"]
+    assert ket["lien"] == {"audit/GOI.md": "audit/GOI.md"} and ket["van_ban"] == v["ket"]["van_ban"] and "lien" not in v["ket"], "bản lưu của việc không bị đổi"
+    v["ket"] = None
+    assert json.loads(_goi(may, "GET", "/giao/" + "0" * 12, **{"X-Ma-Phien": _ma(may)})[1])["ket"] is None, "việc đang chạy chưa có câu trả lời"
 
 
 def test_thieu_ma_phien_hay_sai_nguon_deu_bi_chan(may):
