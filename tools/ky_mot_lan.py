@@ -74,6 +74,8 @@ TEN_CONG = {"G0": "câu hỏi nghiên cứu", "G1": "thiết kế và đề cư�
             "G3": "cỡ mẫu và bộ biến số", "G4": "kế hoạch phân tích thống kê", "G5": "khoá dữ liệu",
             "G7": "bản thảo", "G8": "phản biện độc lập", "G9": "liêm chính tác giả", "G10": "gói phát hành"}
 TEN_HO_SO = {**TEN_CONG, "G2": "hồ sơ nộp Hội đồng Đạo đức"}
+CONG_CHU_NHIEM_KY = ("G4", "G5", "G9", "G10")  # cổng mà vai chủ nhiệm ghi được quyết định vào sổ cái
+THU_HOI = "thu-hoi"
 CUA_NGUOI = {"nguoi": "chủ nhiệm", "chi_phi": "chủ nhiệm"}  # loại bước còn lại (soạn, chạy máy, gỡ lỗi) là việc của điều phối tổng
 LOI_G3 = (("effect_source_confirmed", "đã xem nguồn của tham số chính dùng để tính cỡ mẫu"),
           ("assumptions_confirmed", "đồng ý các giả định phụ ở bảng tham số (bỏ cuộc, tỷ lệ biến cố, độ lệch chuẩn, tỷ lệ hiện mắc)"),
@@ -148,7 +150,7 @@ def de_tai_that(yk: Path) -> List[str]:
 
 
 def ma_nguoi_ky(ra: Path) -> Optional[str]:
-    """Mã tham chiếu chủ nhiệm đã dùng trong hồ sơ (cột người duyệt công thức). Không đoán: chưa có thì hỏi."""
+    """Mã tham chiếu chủ nhiệm đã dùng trong hồ sơ: cột người duyệt công thức, chưa có thì sổ cái. Không đoán: chưa có đâu thì hỏi."""
     dem: Counter = Counter()
     try:
         with (ra / "_bien-phai-sinh.csv").open(encoding="utf-8-sig", newline="") as f:
@@ -158,6 +160,10 @@ def ma_nguoi_ky(ra: Path) -> Optional[str]:
                     dem[m.group(1)] += 1
     except OSError:
         pass
+    if not dem:
+        with contextlib.suppress(OSError, ValueError, AttributeError, TypeError):
+            dem.update(m for r in json.loads((ra / "approval_ledger.json").read_text(encoding="utf-8")) if r.get("reviewer_role") == "PI"
+                       for m in [str(r.get("reviewer_identity_reference") or "")] if re.fullmatch(r"[A-Za-z0-9][\w.-]{1,40}", m))
     return dem.most_common(1)[0][0] if dem else None
 
 
@@ -222,7 +228,7 @@ class BoDo:
         if dau not in self._khoa:
             try:
                 self._khoa[dau] = self._thu_khoa(goi.viec) if any(v.thu for v in goi.viec) else [
-                    x for g in dict.fromkeys(v.ma.rsplit("-", 1)[-1] for v in goi.viec) for x in self._chuan_truoc_ky(g)]
+                    x for g in dict.fromkeys(v.ma.rsplit("-", 1)[-1] for v in goi.viec if v.ma != THU_HOI) for x in self._chuan_truoc_ky(g)]
             except Exception as e:  # noqa: BLE001 — không thử được thì nói không đo được, không coi là khoá được
                 raise KhongDoDuoc(f"thử bước khoá: {type(e).__name__}: {str(e)[:200]}") from e
         return self._khoa[dau]
@@ -322,6 +328,21 @@ class BoDo:
             return QDC.cua_de_tai(self.study, self.yk.parent / "state" / QDC.TEN_SO)
         except QDC.SoHong as e:
             raise KhongDoDuoc(f"sổ quyết định chờ bác sĩ: {e}") from e
+
+    def phe_duyet_cu(self) -> List[Dict[str, Any]]:
+        """Phê duyệt ghi khi cổng trước chưa khoá, nay hết hiệu lực CHỈ vì tài liệu đã sửa: đặt lại đúng bản cũ là nó có hiệu lực trở lại.
+        Đo bằng bộ giải trình sổ cái của repo y khoa; không đo được là không đo được, không phải là không có."""
+        if not (self.ra / "approval_ledger.json").is_file():
+            return []
+        r = self.goi("giai_trinh_so_cai.py", "do", "--study", self.study, "--json")
+        try:
+            k = json.loads(r.stdout)
+            if k["do_duoc"]:
+                return [b for b in k["ban_ghi"] if b["song_lai_neu_khoi_phuc"] and b["ngoai_thu_tu"]]
+            ly = "; ".join(k["ly_do_khong_do_duoc"])
+        except (ValueError, KeyError, TypeError):
+            ly = (r.stdout + r.stderr).strip()[-200:]
+        raise KhongDoDuoc(f"phê duyệt cũ trong sổ cái: {ly}")
 
     # ── 0. đề tài mới
     def chot_dau(self) -> Optional[Tuple[str, str, Path]]:
@@ -561,11 +582,49 @@ def gom_thiet_ke(d: Any, goi: Goi) -> None:
             lambda g=g, them=them: _xac_nhan_kem_loi(d, g, them),
             [f"{x['path']} [{str(x.get('sha256') or '')[:16]}]" for x in k.get("tai_lieu") or []],
             thu=lambda ra, g=g, them=them: d.thu_xac_nhan(ra, g, them)))
+    if goi.viec or not goi.cho:
+        gom_thu_hoi(d, goi)
     if goi.viec and not dieu_phoi_tong(d, goi, CONG_HO_SO):
         return
     san = d.can_khoa()
-    if goi.viec or san:
+    if san or any(v.ma != THU_HOI for v in goi.viec):  # thu hồi không làm cổng nào đạt thêm nên một mình nó không có gì để khoá
         goi.viec.append(_khoa_so(d, san))
+
+
+def gom_thu_hoi(d: Any, goi: Goi) -> None:
+    """Phê duyệt cũ còn «ngủ» thì đóng luôn trong gói này. Trước đó việc này là một câu hỏi riêng, đồng ý xong bác sĩ còn phải tự chạy
+    hai lệnh ký rời, trái lời bác sĩ 27/12/2026 «xác thực để thông qua» một lần."""
+    cu = d.phe_duyet_cu()
+    ds = [b for b in cu if b["gate_id"] in CONG_CHU_NHIEM_KY]
+    if ds:
+        goi.viec.append(Viec(THU_HOI, f"Đóng hẳn {len(ds)} phê duyệt cũ đã hết hiệu lực", [
+            *(f"{b['gate_id']}, {TEN_CONG[b['gate_id']]}: phê duyệt lúc {_gio_ngay(b['gio_vn'])}, khi {_va(b['cong_cung_truoc_chua_duyet'])} "
+              f"chưa khoá (bản ghi {b['approval_id']})" for b in ds),
+            "chúng hết hiệu lực chỉ vì tài liệu đã sửa sau đó; đặt lại đúng bản cũ thì có hiệu lực trở lại, nên phải ghi thu hồi",
+            "sổ cái thêm mỗi phê duyệt một dòng từ chối, không xoá dòng nào; không cổng nào mở ra, tới lượt thì xác thực như thường"],
+            lambda: _thu_hoi(d, ds)))
+    goi.cho += [("người đã phê duyệt", f"{b['gate_id']}, {TEN_CONG[b['gate_id']]}: phê duyệt cũ lúc {_gio_ngay(b['gio_vn'])} phải do chính vai đó thu hồi")
+                for b in cu if b not in ds]
+
+
+def _thu_hoi(d: Any, ds: List[Dict[str, Any]]) -> int:
+    for b in ds:
+        ma = d.lenh("approve_gate.py", "--study", d.study, "--gate", b["gate_id"], "--artifact", f"exports/{d.study}/{b['tep_ky']}",
+                    "--reviewer-role", "PI", "--reviewer-ref", str(d.ref), "--decision", "REJECTED",
+                    "--scope", f"Thu hồi phê duyệt {b['gate_id']} {b['approval_id']} ({b['gio_vn']}) ghi khi chưa tới lượt; tới lượt thì ký lại")
+        if ma:
+            return ma
+    return 0
+
+
+def _gio_ngay(s: str) -> str:
+    """«19/11/2026 04:08» thành «04:08 ngày 19/11/2026»."""
+    ngay, _, gio = s.partition(" ")
+    return f"{gio} ngày {ngay}" if gio else s
+
+
+def _va(ds: List[str]) -> str:
+    return " và ".join([", ".join(ds[:-1]), ds[-1]] if len(ds) > 1 else ds)
 
 
 def _khoa_so(d: Any, san: Optional[List[str]] = None) -> Viec:
@@ -698,7 +757,7 @@ def in_goi(study: str, goi: Goi, chi_tiet: bool = True, nguoi: bool = False) -> 
             for x in [*(m.get("lua_chon") or []), "Khuyến nghị " + m["khuyen_nghi"].removeprefix("ĐỀ XUẤT:").strip(),
                       ", ".join(x for x in (QDC.moc_chu(m), f"căn cứ: {m['goi']}") if x)] if chi_tiet else []:
                 print(f"   {x}")
-        print("\nTrả lời trong khung chat với Claude; máy ghi đúng lời bác sĩ rồi làm tiếp.")
+        print("\nTrả lời ngay trên bản đồ 3D, hoặc trong khung chat với Claude; máy ghi đúng lời bác sĩ rồi làm tiếp.")
     may = [x.split(":")[0].split(" (")[0] for ai, x in goi.cho if nguoi and ai in ("agent", "hệ")]
     if may:
         print(f"  Hệ còn làm tiếp{'' if goi.cho_quyet else ', bác sĩ chưa phải làm gì'}: {'; '.join(dict.fromkeys(may))}.")

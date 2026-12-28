@@ -34,7 +34,15 @@ class Gia:
         return 0
 
     def lenh(self, *ds):
+        if "REJECTED" in ds:
+            self.lenh_thu_hoi = [*getattr(self, "lenh_thu_hoi", []), ds]
+            ma = self._lam("thu hồi " + ds[4])
+            self.cu = [b for b in self.cu if ma or b["gate_id"] != ds[4]]
+            return ma
         return self._lam({"so_khoa.py": "khoa", "approve_gate.py": "ky " + (ds[4] if len(ds) > 4 else "")}.get(ds[0], ds[0]))
+
+    def phe_duyet_cu(self):
+        return getattr(self, "cu", [])
 
     def lenh_lang(self, *ds):
         self.lenh_ct = ds
@@ -300,6 +308,8 @@ def test_cong_ky_so_cai_do_chuan_khoa_nhu_goi_sap_trinh(tmp_path):
     d, _ = _bo_thu(tmp_path / "b", ket="CHUA_DO", ly=("[trich_dan] chưa kiểm rút bài",))
     ra = d.chua_khoa_duoc(goi)
     assert len(ra) == 1 and ra[0].startswith("G4, kế hoạch phân tích thống kê: chưa đủ chuẩn") and "rút bài" in ra[0]
+    d, vet = _bo_thu(tmp_path / "c", ket="CHUA_DO", ly=("x",))
+    assert d.chua_khoa_duoc(K.Goi([K.Viec(K.THU_HOI, "Đóng", ["x"], lambda: 1)])) == [] and not vet, "thu hồi không khoá cổng nào nên không đo chuẩn khoá"
 
 
 def test_hoi_phieu_cua_dung_dau_goi():
@@ -320,6 +330,79 @@ def test_goi_doi_sau_khi_tham_dinh_thi_phai_tham_dinh_lai(tmp_path):
     assert not K.gom(d).viec
 
 
+def _cu(g="G4", **them):
+    return {"gate_id": g, "approval_id": f"{g.lower()}aa", "gio_vn": "19/11/2026 04:08", "tep_ky": f"{g}.md", "cong_cung_truoc_chua_duyet": ["G2"],
+            "song_lai_neu_khoi_phuc": True, "ngoai_thu_tu": True, **them}
+
+
+def test_phe_duyet_cu_dong_trong_cung_mot_lan_xac_thuc(tmp_path, capsys):
+    """28/12/2026: đồng ý đóng hai phê duyệt cũ xong, bác sĩ còn phải tự chạy hai lệnh ký rời ở cửa sổ dòng lệnh."""
+    d, n = Gia(tmp_path, con=("G1",)), tra(K.DONG_Y)
+    d.cu = [_cu(), _cu("G10", cong_cung_truoc_chua_duyet=["G2", "G5", "G9"])]
+    assert K.ky(d, n) == 0 and len(n.hoi) == 1, "một lần gõ cho cả gói"
+    assert d.nhat_ky == ["G1", "thu hồi G4", "thu hồi G10", "khoa"]
+    ds = d.lenh_thu_hoi[0]
+    assert ds[:2] == ("approve_gate.py", "--study") and {**dict(zip(ds[1::2], ds[2::2]))} == {
+        "--study": "de-tai", "--gate": "G4", "--artifact": "exports/de-tai/G4.md", "--reviewer-role": "PI", "--reviewer-ref": "PI-01",
+        "--decision": "REJECTED", "--scope": "Thu hồi phê duyệt G4 g4aa (19/11/2026 04:08) ghi khi chưa tới lượt; tới lượt thì ký lại"}
+    ra = capsys.readouterr().out
+    for x in ("Đóng hẳn 2 phê duyệt cũ đã hết hiệu lực", "G4, kế hoạch phân tích thống kê: phê duyệt lúc 04:08 ngày 19/11/2026, khi G2 chưa khoá (bản ghi g4aa)",
+              "khi G2, G5 và G9 chưa khoá", "không cổng nào mở ra"):
+        assert x in ra, x
+
+
+def test_chi_con_phe_duyet_cu_thi_van_trinh_nhung_khong_bay_buoc_khoa(tmp_path):
+    d = Gia(tmp_path, con=())
+    d.cu = [_cu()]
+    goi = K.gom(d)
+    assert [v.ma for v in goi.viec] == [K.THU_HOI] and goi.thong_qua, "phải qua điều phối tổng như mọi gói"
+    d.phieu = set()
+    assert not K.gom(d).viec and K.gom(d).cho_tham_dinh["viec"][0]["ten"].startswith("Đóng hẳn 1 ")
+    d.phieu = None
+    dau = goi.dau()
+    d.cu = [_cu(approval_id="khac")]
+    assert K.gom(d).dau() != dau, "phiếu thẩm định và lời đồng ý gắn vào đúng bản ghi"
+
+
+def test_lenh_thu_hoi_bi_tu_choi_thi_dung_ngay(tmp_path):
+    d = Gia(tmp_path, con=("G1",))
+    d.cu, d.tu_choi = [_cu(), _cu("G10")], "thu hồi G4"
+    assert K.ky(d, tra(K.DONG_Y)) == 1 and d.nhat_ky == ["G1", "thu hồi G4"] and len(d.cu) == 2
+
+
+def test_phe_duyet_cua_vai_khac_thi_chu_nhiem_khong_thu_hoi_thay(tmp_path):
+    d = Gia(tmp_path, con=())
+    d.cu = [_cu("G8"), _cu("G5")]
+    goi = K.gom(d)
+    assert goi.viec[0].ten.startswith("Đóng hẳn 1 ") and "G8" not in " ".join(goi.viec[0].noi_dung)
+    assert [(ai, x[:2]) for ai, x in goi.cho] == [("người đã phê duyệt", "G8")]
+
+
+def test_he_con_viec_thi_chua_do_phe_duyet_cu(tmp_path):
+    d = Gia(tmp_path, con=())
+    d.goi_bang = lambda: {"tep": "bang.md", "xong": None, "chan": "còn ô trống"}
+    d.phe_duyet_cu = lambda: pytest.fail("agent còn việc thì chưa tới lượt")
+    assert not K.gom(d).viec
+
+
+@pytest.mark.parametrize("ra,mong", [
+    ({"do_duoc": True, "ban_ghi": [_cu("G4"), _cu("G5", song_lai_neu_khoi_phuc=False), _cu("G9", song_lai_neu_khoi_phuc=None),
+                                   _cu("G10", ngoai_thu_tu=False)]}, ["G4"]),
+    ({"do_duoc": False, "ly_do_khong_do_duoc": ["máy này chưa có khoá xác minh"], "ban_ghi": []}, "chưa có khoá xác minh"), (None, "hỏng"),
+])
+def test_do_phe_duyet_cu_chi_lay_ban_con_ngu_va_ky_trai_thu_tu(tmp_path, ra, mong):
+    """Phê duyệt đúng lượt mà tài liệu đổi sau đó thì xác thực lại là đủ; chỉ bản ghi khi chưa tới lượt mới phải thu hồi."""
+    goi = []
+    d = SimpleNamespace(ra=tmp_path, study="x", goi=lambda *ds: goi.append(ds) or SimpleNamespace(stdout=json.dumps(ra) if ra else "hỏng", stderr=""))
+    assert K.BoDo.phe_duyet_cu(d) == [] and not goi, "chưa có sổ cái thì khỏi đo"
+    (tmp_path / "approval_ledger.json").write_text("[]", encoding="utf-8")
+    if isinstance(mong, list):
+        assert [b["gate_id"] for b in K.BoDo.phe_duyet_cu(d)] == mong and goi == [("giai_trinh_so_cai.py", "do", "--study", "x", "--json")]
+    else:
+        with pytest.raises(K.KhongDoDuoc, match=mong):
+            K.BoDo.phe_duyet_cu(d)
+
+
 def _cau(ma="XN-1", truoc="G1", de_tai="de-tai", **them):
     return {"ma": ma, "de_tai": de_tai, "cau_hoi": f"Khoa trả lời câu {ma} thế nào?", "tham_quyen": "TQ-01", "goi": f"audit/GOI-{ma}.md",
             "khuyen_nghi": "ĐỀ XUẤT: A: hỏi một lần", "lenh_ghi": "máy ghi rồi làm tiếp", "truoc_cong": truoc,
@@ -338,7 +421,7 @@ def test_con_cau_bac_si_phai_quyet_truoc_thi_chua_moi_va_neu_dung_cau(tmp_path, 
     K.in_goi("x", goi, nguoi=True)
     ra = capsys.readouterr().out
     for x in ("Điều phối tổng cần bác sĩ trả lời 1 câu:", "Khoa trả lời câu XN-1 thế nào?", "A: hỏi", "C: không hỏi", "Khuyến nghị A: hỏi một lần",
-              f"Cần trước {truoc}, hạn 30/12/2099 (còn ", "căn cứ: audit/GOI-XN-1.md", "Trả lời trong khung chat"):
+              f"Cần trước {truoc}, hạn 30/12/2099 (còn ", "căn cứ: audit/GOI-XN-1.md", "Trả lời ngay trên bản đồ 3D, hoặc trong khung chat"):
         assert x in ra, x
     assert "chưa phải làm gì" not in ra and "Chờ bác sĩ:" not in ra
     assert K.ky(d, lambda c: "" if "Gõ CO" in c else pytest.fail("còn câu phải quyết trước mà vẫn hỏi xác thực")) == 1 and not d.nhat_ky
@@ -800,4 +883,11 @@ def test_ma_nguoi_ky_lay_tu_ho_so(tmp_path):
     assert K.ma_nguoi_ky(tmp_path) is None
     (tmp_path / "_bien-phai-sinh.csv").write_text(
         "ten_bien,nguoi_duyet\na,PI:PI-X-01:2026-01-01:ab\nb,THONG_KE_VIEN:T:2026-01-01:ab\n", encoding="utf-8")
+    so = [{"reviewer_role": "STATISTICIAN", "reviewer_identity_reference": "TKV-01"}, {"reviewer_role": "PI", "reviewer_identity_reference": "PI-Y-01"},
+          *[{"reviewer_role": "PI", "reviewer_identity_reference": "Ho Ten That"}] * 2]
+    (tmp_path / "approval_ledger.json").write_text(json.dumps(so), encoding="utf-8")
     assert K.ma_nguoi_ky(tmp_path) == "PI-X-01"
+    (tmp_path / "_bien-phai-sinh.csv").unlink()
+    assert K.ma_nguoi_ky(tmp_path) == "PI-Y-01", "chưa có công thức nào được duyệt thì lấy ở sổ cái, không bắt chủ nhiệm gõ lại"
+    (tmp_path / "approval_ledger.json").write_text("{", encoding="utf-8")
+    assert K.ma_nguoi_ky(tmp_path) is None
