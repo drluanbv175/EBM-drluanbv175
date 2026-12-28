@@ -148,7 +148,7 @@ def test_khuon_that_nhung_du_ma_va_khong_goi_mang():
     for cho in (B.CHO_DU_LIEU, *B.CHO_MA):
         assert cho not in trang
     assert not re.search(r"<(?:script|link|img)[^>]+(?:src|href)=", trang)  # mở được ngoại tuyến
-    assert "mô phỏng theo bảng phân công thật" in trang  # nói rõ người đi lại không phải agent đang chạy
+    assert "Người chỉ đi lại khi có việc đang chạy thật, hoặc khi bác sĩ bấm «Mô phỏng»" in trang  # nói rõ khi nào hình là thật
 
 
 def test_agent_chuyen_mon_thuoc_cong_dung_no_truoc_nhat():

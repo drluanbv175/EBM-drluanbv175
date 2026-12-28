@@ -411,6 +411,11 @@ class GiaoViec:
         with self.khoa:
             return any(v["study"] == study and not v["xong"] for v in self.viec.values())
 
+    def theo_de_tai(self) -> Dict[str, str]:
+        """Đề tài → mã việc đang chạy: hai đề tài có thể cùng có việc, trang chỉ diễn việc của đúng đề tài đang xem."""
+        with self.khoa:
+            return {v["study"]: k for k, v in self.viec.items() if not v["xong"]}
+
     def dang_chay(self) -> List[str]:
         with self.khoa:
             return [k for k, v in self.viec.items() if not v["xong"]]
