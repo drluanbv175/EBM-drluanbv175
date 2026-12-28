@@ -13,8 +13,9 @@
 | Chạy thẳng `run_g0_auto.py` bỏ qua `query_en` trong `study_meta.json` | tra bằng câu máy dịch mà cổng coi là câu người viết | chỉ `run_pipeline.py` đọc trường đó |
 | Canary báo lỗi máy cho cả tám kịch bản mọi tháng | không phân biệt câu cổng đã bắt với câu lọt cổng | so chuỗi với câu tìm của kịch bản, luôn khác |
 
-Vá ở kho y khoa (PR cặp). Từ nay chưa dịch được thì G0 dừng TRƯỚC khi tra và nói «CHƯA TRA PubMed»; cả tám câu máy dịch đều bị giữ lại, cả tám câu người viết đều qua; canary chỉ báo
-lỗi khi cổng để lọt. Hai đề tài thật không đổi kết quả vì đã có câu tìm do người viết.
+Vá ở kho y khoa, chia hai PR. PR cặp của bản ghi này sửa bốn chỗ còn lại: chưa dịch được thì G0 dừng TRƯỚC khi tra và nói «CHƯA TRA PubMed» (hai trong tám chủ đề), chữ tiếng Việt không còn lọt
+vào câu tìm, chạy thẳng cũng dùng câu tìm đã khai, canary chỉ báo lỗi khi cổng để lọt. Chỗ thứ hai trong bảng là đổi CÁCH CHẤM của cổng G0 (G0-AUTO-08 không tính chữ mượn của quần thể hay can thiệp là
+phủ kết cục), mà phạm vi bác sĩ duyệt cho tác vụ này không cho tự gộp loại đó: để ở PR riêng, ghi vào sổ quyết định. Hai đề tài thật không đổi kết quả ở cả hai PR vì đã có câu tìm do người viết.
 
 **Rà chuẩn: lời dặn bảo mở trang bằng WebFetch.** Phiên lịch không có công cụ đó và lời dặn lại cấm agent con; PDF thì trình duyệt của ứng dụng không đọc được. Nặng hơn: 10 trong 121
 chuẩn ghi nguồn là tệp PDF của đúng một phiên bản, đọc lại lần nào cũng thấy phiên bản cũ nên lần nào cũng «còn hiệu lực». ICH E6(R3) đã lộ đúng lỗi này: đầu tháng 12 rà vẫn đạt, trong khi
