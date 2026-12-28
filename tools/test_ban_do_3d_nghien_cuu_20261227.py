@@ -65,7 +65,7 @@ def test_goi_chua_tham_dinh_thi_khong_noi_cho_nguoi_quyet(mo, cho, tay_ai, mong)
 ])
 def test_trang_thai_lay_theo_dung_nut_xac_thuc(monkeypatch, tmp_path, nut, mong):
     monkeypatch.setattr(B, "_chay_json", lambda _yk, ds: nut if "ky_mot_lan" in ds[0] else pytest.fail(str(ds)))
-    assert B.goi_o_tay_ai(tmp_path, "x") == mong
+    assert B.trang_thai_goi(B._xem_goi(tmp_path, "x")) == mong
 
 
 def _so_cau(goc, *ma, **them):

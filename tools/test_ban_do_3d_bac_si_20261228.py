@@ -1,0 +1,567 @@
+#!/usr/bin/env python3
+"""Hồi quy 28/12/2026 — `tools/ban_do_3d_bac_si.py` (bác sĩ: «Các tác vụ được thực hiện một cách đầy đủ trên bàn đồ 3D»).
+
+Hai điều phải giữ cùng lúc: bác sĩ làm trọn việc của mình trên bản đồ, và bản đồ không thành chỗ để agent đóng vai bác sĩ. Agent trên máy
+này gọi được máy chủ bản đồ, nên câu trả lời chỉ được ghi khi có người bấm hộp xác nhận của máy, còn xác thực chỉ là mở cửa sổ của nút.
+Dữ liệu tự đặt, không đọc sổ hay hồ sơ thật; không mở hộp, không mở cửa sổ nào khi chạy kiểm."""
+from __future__ import annotations
+
+import http.client
+import http.server
+import importlib.util
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import threading
+import unicodedata
+from pathlib import Path, PureWindowsPath
+
+import pytest
+
+_sp = importlib.util.spec_from_file_location("_t_ban_do_3d_bac_si", Path(__file__).resolve().parent / "ban_do_3d_nghien_cuu.py")
+B = importlib.util.module_from_spec(_sp)
+_sp.loader.exec_module(B)
+BS, QDC = B.BS, B.QDC
+S = "de-tai-mau"
+
+
+@pytest.fixture(autouse=True)
+def _khong_dung_may_that(monkeypatch):
+    """Bài kiểm nào lỡ gọi tới hộp xác nhận hay ứng dụng của máy thì hỏng ngay, không hiện gì lên màn hình bác sĩ."""
+    that = subprocess.run
+
+    def chay(lenh, *a, **k):
+        if Path(lenh[0]).name in ("osascript", "open", "xdg-open", "powershell"):
+            pytest.fail(f"gọi máy thật: {lenh}")
+        return that(lenh, *a, **k)
+    monkeypatch.setattr(BS.subprocess, "run", chay)
+
+
+@pytest.fixture()
+def goc(tmp_path):
+    hs = tmp_path / "medical-ebm-automation" / "exports" / S
+    hs.mkdir(parents=True)
+    (tmp_path / "audit").mkdir()
+    (hs / "study_meta.json").write_text('{"title": "Đề tài mẫu"}', encoding="utf-8")
+    (hs / f"G1_A2_PROTOCOL_DESIGN_{S}.md").write_text("# Thiết kế\n\nNội dung", encoding="utf-8")
+    (hs / f"G1_A2_PROTOCOL_DESIGN_{S}.docx").write_bytes(b"PK")
+    (tmp_path / "audit" / "GOI-A.md").write_text("gói A", encoding="utf-8")
+    (tmp_path / "audit" / "GOI-B.md").write_text("gói B", encoding="utf-8")
+    return tmp_path
+
+
+def _so(goc, *muc):
+    ds = [{"ma": "XN-1", "de_tai": S, "cau_hoi": "Đo bằng máy nào?", "tham_quyen": "TQ-01", "goi": "audit/GOI-A.md", "khuyen_nghi": "ĐỀ XUẤT: A: máy",
+           "lenh_ghi": "ghi cách đo", "lua_chon": ["A: máy", "B: hoãn", "C: không"], **({} if m.get("de_tai") == QDC.HE_THONG else {"truoc_cong": "G1"}), **m}
+          for m in muc]
+    (goc / "state").mkdir(exist_ok=True)
+    (goc / "state" / QDC.TEN_SO).write_text(json.dumps({"schema": "ebm.quyet_dinh_cho/1", "muc": ds}, ensure_ascii=False), encoding="utf-8")
+
+
+def _muc(goc, ma="XN-1"):
+    return next(m for m in QDC.doc(goc / "state" / QDC.TEN_SO)[0] if m["ma"] == ma)
+
+
+def _tl(goc, loi="A: máy", ma="XN-1", goi="audit/GOI-A.md"):
+    return {"ma": ma, "loi": loi, "bam": QDC.bam_goi(goi, goc)}
+
+
+# ── Đọc và mở hồ sơ ──
+@pytest.mark.parametrize("duong,study", [
+    (f"exports/{S}/G1_A2_PROTOCOL_DESIGN_{S}.md [84b5dfcbccef41cd]", ""), (f"G1_A2_PROTOCOL_DESIGN_{S}.md", S), ("audit/GOI-A.md", ""),
+])
+def test_doc_duoc_dung_ho_so_goi_neu(goc, duong, study):
+    assert BS.doc_tep(goc, duong, study)["noi_dung"]
+
+
+def test_doc_kem_ten_tieng_viet_va_ban_word(goc):
+    d = BS.doc_tep(goc, f"G1_A2_PROTOCOL_DESIGN_{S}.md", S)
+    assert d["ten"] == "Thiết kế, đề cương lõi" and d["word"] == f"exports/{S}/G1_A2_PROTOCOL_DESIGN_{S}.docx"
+    assert BS.doc_tep(goc, "audit/GOI-A.md")["word"] == ""
+
+
+def test_duong_dan_hien_luon_dung_gach_xuoi():
+    """28/12/2026, mục Windows của CI: đường dẫn ra «exports\\a.md», lệch với gói xác thực và sổ câu hỏi luôn ghi «exports/a.md»."""
+    class Win(PureWindowsPath):
+        def resolve(self):
+            return self
+    goc = Win("C:/kho")
+    assert [BS.duong_hien(goc, Win(x)) for x in ("C:/kho/medical-ebm-automation/exports/x/a.md", "C:/kho/audit/b.md", "D:/la/c.md")] == [
+        "exports/x/a.md", "audit/b.md", "c.md"]
+
+
+@pytest.mark.parametrize("duong", [
+    None, "", "  ", 5, ["a.md"], "/etc/hosts.md", "../GOI-A.md", "audit/../state/x.md", ".git/config.md", "audit/.an.md", "state/x.md", "CLAUDE.md",
+    f"exports/{S}/study_meta.json", "audit/chay.command", "audit/chay.sh", "audit/khong-co.md", "audit", "audit/ngoai.md",
+    "<gốc>/audit/GOI-A.md", "audit/../audit/GOI-A.md", "config/a.md", "medical-ebm-automation/config/a.md", "audit/doi-ten.md",
+])
+def test_khong_mo_duoc_gi_ngoai_ho_so(goc, tmp_path_factory, duong):
+    """Trang gửi đường dẫn nào lên cũng không đọc được sổ, tệp máy, tệp chạy hay tệp nằm ngoài kho qua liên kết."""
+    for t in ("state/x.md", "CLAUDE.md", "audit/chay.command", "audit/chay.sh", "audit/.an.md", "medical-ebm-automation/config/a.md"):
+        (goc / t).parent.mkdir(exist_ok=True)
+        (goc / t).write_text("x", encoding="utf-8")
+    ngoai = tmp_path_factory.mktemp("ngoai") / "bi-mat.md"
+    ngoai.write_text("x", encoding="utf-8")
+    try:
+        (goc / "audit" / "ngoai.md").symlink_to(ngoai)
+        (goc / "audit" / "doi-ten.md").symlink_to(goc / "audit" / "chay.command")  # tên là tài liệu, bấm vào lại chạy lệnh
+    except OSError:
+        pass  # Windows không cho tạo liên kết: bài «không có tệp» vẫn đúng
+    with pytest.raises(ValueError):
+        BS.tep_ho_so(goc, duong.replace("<gốc>", str(goc)) if isinstance(duong, str) else duong, S)
+
+
+def test_loi_mo_tep_noi_dung_ly_do(goc):
+    """Tệp có đó mà không được mở thì không được bảo là «không thấy»: bác sĩ sẽ đi tìm một tệp không mất."""
+    (goc / "audit" / "chay.command").write_text("x", encoding="utf-8")
+    with pytest.raises(ValueError, match="không mở được từ bản đồ"):
+        BS.tep_ho_so(goc, "audit/chay.command")
+    with pytest.raises(ValueError, match="Không thấy tệp"):
+        BS.tep_ho_so(goc, "audit/khong-co.md")
+
+
+def test_goi_can_cu_ngoai_audit_chi_doc_duoc_khi_cau_con_cho(goc):
+    (goc / "state" / "bao-tri").mkdir(parents=True)
+    (goc / "state" / "bao-tri" / "goi.md").write_text("căn cứ", encoding="utf-8")
+    _so(goc, {"goi": "state/bao-tri/goi.md"})
+    assert BS.doc_tep(goc, "state/bao-tri/goi.md")["noi_dung"] == "căn cứ"
+    _so(goc, {"goi": "state/bao-tri/goi.md", "trang_thai": "da_quyet", "quyet": {"loi": "A"}})
+    with pytest.raises(ValueError):
+        BS.tep_ho_so(goc, "state/bao-tri/goi.md")
+
+
+def test_tep_word_mo_bang_may_khong_doc_tren_trang(goc, monkeypatch):
+    with pytest.raises(ValueError, match="ứng dụng của máy"):
+        BS.doc_tep(goc, f"exports/{S}/G1_A2_PROTOCOL_DESIGN_{S}.docx")
+    monkeypatch.setattr(BS, "TRAN_DOC", 3)
+    with pytest.raises(ValueError):
+        BS.doc_tep(goc, "audit/GOI-A.md")
+
+
+def test_tai_lieu_cong_moi_thu_mot_dong_va_bo_ban_luu(goc):
+    hs = goc / "medical-ebm-automation" / "exports" / S
+    for t in (f"G2_A3_ETHICS_PACKAGE_{S}.docx", f"DE_CUONG_NOP_HOI_DONG_{S}.md", f"G1_A2_PROTOCOL_DESIGN_{S}.ban-luu.md", f"G2_A3_ETHICS_PACKAGE_{S}.md.bak"):
+        (hs / t).write_text("x", encoding="utf-8")
+    ra = BS.tai_lieu_cong(goc, S, "G1", ["G1_A2_PROTOCOL_DESIGN_<mã>.md hoặc G1_KINH_TE_Y_TE_<mã>.md", "so_lieu.json"])
+    assert [(x["ten"], bool(x["doc"]), bool(x["mo"])) for x in ra] == [("Thiết kế, đề cương lõi", True, True)]
+    g2 = BS.tai_lieu_cong(goc, S, "G2", ["G2_A3_ETHICS_PACKAGE_<mã>.md"])
+    assert [(x["ten"], x["doc"], bool(x["mo"])) for x in g2] == [
+        ("Hồ sơ đạo đức", "", True), ("Đề cương nộp Hội đồng", f"exports/{S}/DE_CUONG_NOP_HOI_DONG_{S}.md", False)]
+    for x in ra + g2:  # đường dẫn máy chủ đưa ra thì chính máy chủ phải nhận lại được
+        assert all(BS.tep_ho_so(goc, d, S) for d in (x["doc"], x["mo"]) if d)
+
+
+# ── Xác thực: chỉ mở cửa sổ ──
+@pytest.mark.skipif(os.name == "nt", reason="Windows mở thẳng tệp .bat")
+def test_mo_cua_so_xac_thuc_dung_de_tai_va_tu_don_tep_tam(goc, monkeypatch):
+    ra = goc / "ra.txt"
+    nut = goc / f"{BS.NUT}.command"
+    nut.write_text(f'#!/bin/bash\nprintf "%s|" "$@" > "{ra}"\n', encoding="utf-8")
+    mo = []
+    monkeypatch.setattr(BS.sys, "platform", "darwin")
+    monkeypatch.setattr(BS, "mo_bang_may", mo.append)
+    BS.mo_xac_thuc(goc, S)
+    tam, = mo
+    assert tam.suffix == ".command" and os.access(tam, os.X_OK) and not ra.exists(), "chỉ mở, chưa chạy gì"
+    monkeypatch.undo()
+    subprocess.run(["/bin/bash", str(tam)], check=True, timeout=30)
+    assert ra.read_text(encoding="utf-8") == f"--study|{S}|" and not tam.parent.exists()
+
+
+@pytest.mark.parametrize("study", ["", "--ky", "a b", "x;rm", "$(id)", "../x", "a\nb", "é"])
+def test_ma_de_tai_la_khong_vao_duoc_dong_lenh(goc, monkeypatch, study):
+    (goc / f"{BS.NUT}.command").write_text("", encoding="utf-8")
+    (goc / f"{BS.NUT}.bat").write_text("", encoding="utf-8")
+    monkeypatch.setattr(BS, "mo_bang_may", lambda p: pytest.fail("đã mở"))
+    with pytest.raises(ValueError, match="không hợp lệ"):
+        BS.mo_xac_thuc(goc, study)
+
+
+def test_khong_co_nut_thi_noi_ro(goc):
+    with pytest.raises(ValueError, match="Không thấy nút"):
+        BS.mo_xac_thuc(goc, S)
+
+
+def test_ban_do_khong_co_duong_nao_ky_thay():
+    """Mã máy chủ và phần việc của bác sĩ chỉ được gọi nút ở chế độ xem, hoặc mở cửa sổ của nút; không có dòng nào chạy lệnh ký."""
+    for t in ("ban_do_3d_bac_si.py", "ban_do_3d_nghien_cuu.py"):
+        ma = (Path(__file__).resolve().parent / t).read_text(encoding="utf-8")
+        dong = [x for x in ma.splitlines() if not x.lstrip().startswith("#")]
+        assert not [x for x in dong if re.search(r"""["']--ky["']|approve_gate|xac_nhan_lai_cong|["']DONG-Y["']""", x)], t
+
+
+# ── Trả lời câu hỏi ──
+def test_nguoi_bam_dong_y_thi_ghi_dung_nguyen_van(goc):
+    _so(goc, {}, {"ma": "XN-2", "cau_hoi": "Có ngoại kiểm không?", "goi": "audit/GOI-B.md"})
+    hop = []
+    ra = BS.ghi_tra_loi(goc, S, [_tl(goc, "  A: máy. Ghi thêm: máy cũ  "), _tl(goc, "không rõ", "XN-2", "audit/GOI-B.md")], lambda c: hop.append(c) or True)
+    assert len(hop) == 1, "một lần trả lời là một hộp"
+    for chu in ("Đo bằng máy nào?\nTrả lời: A: máy. Ghi thêm: máy cũ", "Có ngoại kiểm không?\nTrả lời: không rõ", BS.DONG_Y):
+        assert chu in hop[0]
+    m = _muc(goc)
+    assert m["trang_thai"] == "da_quyet" and m["quyet"]["loi"] == "A: máy. Ghi thêm: máy cũ" and m["quyet"]["nguon"] == BS.NGUON
+    assert m["quyet"]["bam_goi"] == QDC.bam_goi("audit/GOI-A.md", goc) and _muc(goc, "XN-2")["quyet"]["loi"] == "không rõ"
+    assert ra[0] == {"ma": "XN-1", "cau_hoi": "Đo bằng máy nào?", "goi": "audit/GOI-A.md", "lenh_ghi": "ghi cách đo", "loi": "A: máy. Ghi thêm: máy cũ"}
+
+
+def test_khong_ai_bam_thi_khong_ghi(goc):
+    _so(goc, {})
+    truoc = (goc / "state" / QDC.TEN_SO).read_bytes()
+    with pytest.raises(ValueError, match="Chưa ghi gì"):
+        BS.ghi_tra_loi(goc, S, [_tl(goc)], lambda _c: False)
+    assert (goc / "state" / QDC.TEN_SO).read_bytes() == truoc and not BS._MOT_HOP.locked()
+
+
+@pytest.mark.parametrize("tl,loi", [
+    (None, "Chưa có"), ([], "Chưa có"), ({}, "Chưa có"), ([{"ma": "KHAC-1", "loi": "A", "bam": ""}], "không còn chờ"), (["XN-1"], "không còn chờ"),
+    ([{"ma": "XN-1", "loi": " "}], "trống"), ([{"ma": "XN-1", "loi": "x" * (BS.TRAN_LOI + 1)}], "quá dài"), ([{"ma": "XN-1", "loi": 5}], "trống"),
+    ([{"ma": "XN-1", "loi": "A"}], "vừa đổi"), ([{"ma": "XN-1", "loi": "A", "bam": "0" * 64}], "vừa đổi"), ([{"ma": "HT-1", "loi": "A"}], "không còn chờ"),
+])
+def test_cau_tra_loi_sai_khuon_thi_khong_hien_hop(goc, tl, loi):
+    _so(goc, {}, {"ma": "XN-3", "trang_thai": "da_quyet", "quyet": {"loi": "A"}}, {"ma": "HT-1", "de_tai": QDC.HE_THONG})
+    with pytest.raises(ValueError, match=loi):
+        BS.ghi_tra_loi(goc, S, tl, lambda _c: pytest.fail("không được hỏi"))
+
+
+def test_mot_cau_hai_loi_thi_tu_choi_ca_hai(goc):
+    _so(goc, {})
+    with pytest.raises(ValueError, match="không còn chờ"):
+        BS.ghi_tra_loi(goc, S, [_tl(goc, "A: máy"), _tl(goc, "B: hoãn")], lambda _c: pytest.fail("không được hỏi"))
+    assert _muc(goc).get("trang_thai", "cho") == "cho"
+
+
+def test_goi_doi_trong_luc_doc_thi_phai_doc_lai(goc):
+    _so(goc, {})
+    cu = _tl(goc)
+    (goc / "audit" / "GOI-A.md").write_text("gói A, bản khác", encoding="utf-8")
+    with pytest.raises(ValueError, match="vừa đổi"):
+        BS.ghi_tra_loi(goc, S, [cu], lambda _c: True)
+    assert _muc(goc).get("trang_thai", "cho") == "cho"
+
+
+def test_hop_qua_dai_hay_dang_co_hop_khac_thi_tu_choi(goc):
+    _so(goc, {}, {"ma": "XN-2", "goi": "audit/GOI-B.md"})
+    dai = [_tl(goc, "x" * 900), _tl(goc, "y" * 900, "XN-2", "audit/GOI-B.md")]
+    with pytest.raises(ValueError, match="quá một hộp"):
+        BS.ghi_tra_loi(goc, S, dai, lambda _c: True)
+    with BS._MOT_HOP, pytest.raises(ValueError, match="Đang có một hộp"):
+        BS.ghi_tra_loi(goc, S, [_tl(goc)], lambda _c: True)
+
+
+def test_cau_cua_he_thong_tra_loi_duoc_khong_can_de_tai(goc):
+    _so(goc, {"ma": "HT-1", "de_tai": QDC.HE_THONG})
+    assert BS.ghi_tra_loi(goc, "", [_tl(goc, "B: hoãn", "HT-1")], lambda _c: True)[0]["loi"] == "B: hoãn"
+
+
+def test_so_hong_thi_noi_hong_khong_ghi_de(goc):
+    _so(goc, {})
+    (goc / "state" / QDC.TEN_SO).write_text("{", encoding="utf-8")
+    with pytest.raises(ValueError, match="không đọc được"):
+        BS.ghi_tra_loi(goc, S, [{"ma": "XN-1", "loi": "A"}], lambda _c: True)
+    assert (goc / "state" / QDC.TEN_SO).read_text(encoding="utf-8") == "{"
+
+
+def _kq(ma=0, ra=""):
+    return subprocess.CompletedProcess([], ma, ra, "")
+
+
+@pytest.mark.parametrize("kq,mong", [
+    (_kq(0, f"button returned:{BS.DONG_Y}, gave up:false\n"), True), (_kq(0, unicodedata.normalize("NFD", f"button returned:{BS.DONG_Y}, gave up:false\n")), True),
+    (_kq(1, ""), False), (_kq(0, "button returned:, gave up:true\n"), False), (_kq(0, f"button returned:{BS.DONG_Y}, gave up:true\n"), False),
+    (_kq(0, f"button returned:{BS.KHONG}, gave up:false\n"), False), (_kq(0, ""), False), (_kq(1, f"button returned:{BS.DONG_Y}, gave up:false\n"), False),
+    (OSError("không có"), False), (subprocess.TimeoutExpired("x", 1), False),
+])
+def test_hop_may_mac_chi_nhan_dung_nut_dong_y(monkeypatch, kq, mong):
+    goi = []
+
+    def chay(lenh, **k):
+        goi.append(lenh)
+        if isinstance(kq, Exception):
+            raise kq
+        return kq
+    monkeypatch.setattr(BS.sys, "platform", "darwin")
+    monkeypatch.setattr(BS.subprocess, "run", chay)
+    assert BS.hoi_nguoi('Ghi "lời" này? \\ & do shell script', 9) is mong
+    lenh, = goi
+    assert lenh[-5:] == ['Ghi "lời" này? \\ & do shell script', "Bản đồ hệ nghiên cứu", BS.KHONG, BS.DONG_Y, "9"], "lời bác sĩ đi bằng tham số, không ghép vào mã"
+    ma = " ".join(lenh[:-5])
+    assert "default button 1 cancel button 1" in ma and "giving up after" in ma, "Enter hay bỏ đi là không ghi"
+
+
+def test_may_khong_co_hop_xac_nhan_thi_khong_ghi(monkeypatch):
+    monkeypatch.setattr(BS.sys, "platform", "linux")
+    if os.name != "nt":
+        assert BS.hoi_nguoi("x") is False
+
+
+# ── Địa chỉ cố định ──
+class _Khac(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):  # noqa: N802
+        self.send_response(200)
+        self.end_headers()
+        self.wfile.write(b"trang khac")
+
+    def log_message(self, *_a):
+        pass
+
+
+def _phuc_vu(m):
+    threading.Thread(target=m.serve_forever, daemon=True).start()
+    return m
+
+
+def _tat(m):
+    m.shutdown()
+    m.server_close()
+
+
+@pytest.fixture()
+def may(goc, monkeypatch):
+    monkeypatch.setattr(B, "doc_cau_truc", lambda _yk: {"agent": [], "cong": [{"id": "G1", "dieu_phoi": "dieu-phoi-g1", "nhiem_vu": [
+        {"ma": "G1-T1", "dau_ra": ["G1_A2_PROTOCOL_DESIGN_<mã>.md"]}]}]})
+    m = _phuc_vu(B.tao_may_chu(goc))
+    m.goc_thu = goc
+    yield m
+    _tat(m)
+
+
+def test_mo_lan_hai_dung_lai_trang_dang_chay(may):
+    cong = may.server_address[1]
+    assert BS.mo_may_chu(lambda _c: pytest.fail("mở trùng"), cong, B.DAU_HIEU) == (None, f"http://127.0.0.1:{cong}/")
+
+
+def test_cong_mang_bi_chuong_trinh_khac_giu_thi_van_mo_duoc(goc, monkeypatch):
+    monkeypatch.setattr(B, "doc_cau_truc", lambda _yk: {"agent": [], "cong": []})
+    khac = _phuc_vu(http.server.ThreadingHTTPServer(("127.0.0.1", 0), _Khac))
+    try:
+        m, dia_chi = BS.mo_may_chu(lambda c: B.tao_may_chu(goc, c), khac.server_address[1], B.DAU_HIEU)
+        assert m.server_address[1] != khac.server_address[1] and dia_chi == f"http://127.0.0.1:{m.server_address[1]}/"
+        m.server_close()
+        trong = m.server_address[1]
+        m2, dc2 = BS.mo_may_chu(lambda c: B.tao_may_chu(goc, c), trong, B.DAU_HIEU)
+        assert dc2 == f"http://127.0.0.1:{trong}/", "cổng trống thì giữ đúng địa chỉ quen"
+        m2.server_close()
+    finally:
+        _tat(khac)
+
+
+def test_hai_ban_do_moi_ban_mot_dia_chi_co_dinh_va_dung_dau_hieu():
+    import ban_do_3d_chung_cu as C
+    assert BS.CONG_MANG == 8977 and C.CONG_MANG == 8978, "đổi số này là mọi tab bác sĩ đã ghim đều hỏng"
+    assert B.DAU_HIEU in B.MAU.read_text(encoding="utf-8")[:4000] and C.DAU_HIEU in C.MAU.read_text(encoding="utf-8")[:4000] and C.DAU_HIEU != B.DAU_HIEU
+
+
+# ── Máy chủ ──
+def _goi(m, kieu, duong, than=None, **dau):
+    cong = m.server_address[1]
+    k = http.client.HTTPConnection("127.0.0.1", cong, timeout=20)
+    k.request(kieu, duong, body=json.dumps(than) if than is not None else None, headers={"Host": f"127.0.0.1:{cong}", **dau})
+    r = k.getresponse()
+    chu = r.read().decode("utf-8")
+    return r.status, json.loads(chu) if chu.startswith("{") else chu, r
+
+
+def _ma(m):
+    return {"X-Ma-Phien": re.search(r'"may":\{"ma":"([^"]+)"', _goi(m, "GET", "/")[1]).group(1)}
+
+
+def test_go_localhost_thi_ve_dung_dia_chi_va_khong_lo_gi(may):
+    cong = may.server_address[1]
+    st, chu, r = _goi(may, "GET", "/", Host=f"localhost:{cong}")
+    assert (st, chu, r.getheader("Location")) == (302, "", f"http://127.0.0.1:{cong}/")
+    assert _goi(may, "GET", "/trang-thai", Host=f"localhost:{cong}")[0] == 403 and _goi(may, "GET", "/", Host="trang-la.example")[0] == 403
+
+
+def test_khong_co_ma_phien_thi_khong_doc_khong_mo_khong_ghi(may, monkeypatch):
+    for ten in ("mo_xac_thuc", "ghi_tra_loi", "mo_bang_may", "doc_tep"):
+        monkeypatch.setattr(BS, ten, lambda *a, **k: pytest.fail("đã chạy"))
+    for d in ("/doc?tep=audit/GOI-A.md", f"/tai-lieu?study={S}&cong=G1", f"/lich-su?study={S}"):
+        assert _goi(may, "GET", d)[0] == 404
+    for d in ("/xac-thuc", "/tra-loi", "/mo"):
+        assert _goi(may, "POST", d, {"study": S})[0] == 403
+
+
+def test_doc_ho_so_va_tai_lieu_cong_qua_trang(may):
+    ma = _ma(may)
+    assert _goi(may, "GET", f"/doc?tep=audit/GOI-A.md&study={S}", **ma)[1]["noi_dung"] == "gói A"
+    assert _goi(may, "GET", f"/tai-lieu?study={S}&cong=G1", **ma)[1]["tai_lieu"][0]["ten"] == "Thiết kế, đề cương lõi"
+    for d in ("/doc?tep=state/x.md", "/doc?tep=audit/GOI-A.md&study=la", f"/tai-lieu?study={S}&cong=G9", "/tai-lieu?study=&cong=G1", "/lich-su?study=la"):
+        assert _goi(may, "GET", d, **ma)[0] == 400, d
+
+
+def test_xac_thuc_tu_trang_chi_mo_cua_so_cho_de_tai_co_that(may, monkeypatch):
+    mo = []
+    monkeypatch.setattr(BS, "mo_xac_thuc", lambda g, s: mo.append((g, s)))
+    ma = _ma(may)
+    for s in ("", "la", None, [S]):
+        assert _goi(may, "POST", "/xac-thuc", {"study": s}, **ma)[0] == 400
+    assert not mo and not may.canh.sat
+    assert _goi(may, "POST", "/xac-thuc", {"study": S}, **ma)[:2] == (200, {"mo": True})
+    assert mo == [(may.goc_thu, S)] and S in may.canh.sat, "xác thực xong thì kết quả phải lên bản đồ sớm"
+
+
+def test_mo_thu_muc_va_tep_qua_trang(may, monkeypatch):
+    mo = []
+    monkeypatch.setattr(BS, "mo_bang_may", lambda p: mo.append(p.name))
+    ma = _ma(may)
+    assert _goi(may, "POST", "/mo", {"study": S}, **ma)[0] == 200
+    assert _goi(may, "POST", "/mo", {"study": S, "tep": f"G1_A2_PROTOCOL_DESIGN_{S}.docx"}, **ma)[0] == 200
+    assert _goi(may, "POST", "/mo", {"study": "", "tep": "audit/GOI-A.md"}, **ma)[0] == 200
+    for than in ({"study": ""}, {"study": S, "tep": "../x.md"}, {"study": S, "tep": f"exports/{S}/study_meta.json"}, [], None):
+        assert _goi(may, "POST", "/mo", than, **ma)[0] == 400
+    assert mo == [S, f"G1_A2_PROTOCOL_DESIGN_{S}.docx", "GOI-A.md"]
+
+
+def test_tra_loi_qua_trang_roi_trang_thai_theo_kip_ngay(may, monkeypatch):
+    goc, ma = may.goc_thu, _ma(may)
+    _so(goc, {})
+    (goc / "state" / B.TEN_SO_DO).write_text(json.dumps({S: {"ban": B.BAN_SO_DO, "do_luc": "2026-12-28T10:00+07:00", "dau": "cũ", "khau_dang_mo": "G1",
+                                                          "cong": {"G0": {"trang_thai": "da_khoa"}, "G1": {"trang_thai": "cho_quyet"}}}}), encoding="utf-8")
+    cau = _goi(may, "GET", "/trang-thai", **ma)[1]["cho_quyet"][S][0]
+    assert cau["moc_chu"] == "Cần trước G1" and cau["bam"] == QDC.bam_goi("audit/GOI-A.md", goc)
+    monkeypatch.setattr(BS, "hoi_nguoi", lambda *_a: False)
+    than = {"study": S, "tra_loi": [{"ma": "XN-1", "loi": "A: máy", "bam": cau["bam"]}]}
+    assert _goi(may, "POST", "/tra-loi", than, **ma)[0] == 400 and _muc(goc).get("trang_thai", "cho") == "cho" and not may.canh.sat
+    monkeypatch.setattr(BS, "hoi_nguoi", lambda *_a: True)
+    st, ra, _ = _goi(may, "POST", "/tra-loi", than, **ma)
+    assert st == 200 and ra["da_ghi"][0]["loi"] == "A: máy" and S in may.canh.sat
+    t = _goi(may, "GET", "/trang-thai", **ma)[1]
+    assert t["cho_quyet"][S] == [] and t["do"][S]["cong"]["G1"]["trang_thai"] == "cho_tham_dinh", "hết câu thì không còn bảo là chờ bác sĩ"
+    may.canh.can_do(S, 0)
+    assert _goi(may, "GET", "/trang-thai", **ma)[1]["doi"] == [S], "hồ sơ khác bản đã đo thì trang phải biết"
+
+
+def test_trang_thai_bao_ca_cau_cua_he_thong_va_viec_agent_dang_hoi(may):
+    """Việc chờ bác sĩ nằm ở ba nơi; trang chỉ hỏi máy chủ một lần nên thiếu nơi nào là bác sĩ không bao giờ thấy nơi đó."""
+    goc = may.goc_thu
+    _so(goc, {"ma": "HT-1", "de_tai": QDC.HE_THONG})
+    nk = B.GV.tep_nhat_ky(goc)
+    nk.parent.mkdir(parents=True, exist_ok=True)
+    nk.write_text(json.dumps({"id": "a" * 12, "study": S, "luc": B.datetime.now().astimezone().isoformat(timespec="minutes"),
+                              "ket": {"hong": False, "van_ban": f"Đã soạn xong.\n{B.GV.CAN_TRA_LOI} chọn mẫu nào?"}}) + "\n", encoding="utf-8")
+    t = _goi(may, "GET", "/trang-thai", **_ma(may))[1]
+    assert [c["ma"] for c in t["he_thong"]] == ["HT-1"] and t["viec_hoi"] == {S: "a" * 12} and t["cho_quyet"][S] == []
+
+
+def test_so_hong_thi_khong_coi_la_het_cau():
+    so = {"cong": {"G1": {"trang_thai": "cho_quyet"}}}
+    assert B.khop_cau(so, None) is so and B.khop_cau(so, [{}]) is so and B.khop_cau(None, []) is None
+
+
+def test_do_song_giu_noi_dung_goi_de_bac_si_doc(monkeypatch, tmp_path):
+    goi = {"viec": [{"ten": "Xác nhận G1", "noi_dung": ["a"], "doc": [f"exports/{S}/G1_A2_PROTOCOL_DESIGN_{S}.md [ab]"]}], "nhap_g2": False,
+           "thong_qua": "", "tham_dinh": [], "luu_y": [], "cho": []}
+
+    def chay(vi_tri, ket_luan):
+        def f(_yk, ds):
+            if "buoc_dang_mo" in ds[0]:
+                return {"khau_dang_mo": "G0", "cong": [{"gate": "G0", "da_khoa": False, "vi_tri": vi_tri}]}
+            return json.loads(json.dumps({"cho": [], "goi": goi})) if "ky_mot_lan" in ds[0] else {"ket_luan": ket_luan}
+        return f
+    for kl, tt in (("AGENT_XONG_CHO_NGUOI", "cho_nguoi"), ("DAT_TIEU_CHI", "dat_cho_khoa")):
+        monkeypatch.setattr(B, "_chay_json", chay("KHAU_CAN_HOAN_THIEN", kl))
+        kq = B.do_song(tmp_path, S, 2)
+        assert kq["cong"]["G0"]["trang_thai"] == tt and kq["goi"]["viec"][0]["doc"] == [
+            {"tep": f"exports/{S}/G1_A2_PROTOCOL_DESIGN_{S}.md [ab]", "ten": "Thiết kế, đề cương lõi"}]
+    monkeypatch.setattr(B, "_chay_json", chay("KHAU_CAN_HOAN_THIEN", "AGENT_CON_VIEC"))
+    assert B.do_song(tmp_path, S, 2)["goi"] is None, "còn việc của agent thì không có gói nào để mời"
+
+
+# ── Chữ trên trang ──
+def _node(js):
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("máy không có node")
+    dau = f"const D=require({json.dumps(str(B.THU_VIEN / 'doc.js'))}),P=require({json.dumps(str(B.THU_VIEN / 'phieu.js'))});"
+    r = subprocess.Popen([node, "-e", f"{dau}process.stdout.write(JSON.stringify((()=>{{{js}}})()))"], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    ra, loi = r.communicate(timeout=60)
+    assert r.returncode == 0, loi.decode("utf-8", "replace")
+    return json.loads(ra.decode("utf-8"))
+
+
+HO_SO = r"""---
+ma: x
+---
+# Tên hồ sơ
+
+<!-- ghi chú máy -->
+Câu một nối
+câu hai có **đậm**, *nghiêng*, `mã <b>`, m<sup>2</sup> và [liên kết](https://a.vn/x).
+
+| Biến | Ý nghĩa |
+|---|---|
+| a \| b | dòng 1<br>dòng 2 |
+| <img src=x onerror=1> | javascript |
+
+- mục một
+  - mục con
+    nối tiếp
+- mục hai
+1. thứ nhất
+2. thứ hai
+
+> trích
+
+```
+if a < b:
+```
+"""
+
+
+def test_ho_so_hien_dung_khuon_va_khong_chen_duoc_the_la():
+    h = _node(f"return D.html({json.dumps(HO_SO)})")
+    for x in ("<h2>Tên hồ sơ</h2>", "Câu một nối câu hai có <b>đậm</b>, <i>nghiêng</i>, <code>mã &lt;b&gt;</code>, m<sup>2</sup>",
+              '<a href="https://a.vn/x" target="_blank" rel="noopener noreferrer">liên kết</a>', "<th>Biến</th><th>Ý nghĩa</th>", "<td>a | b</td><td>dòng 1<br>dòng 2</td>",
+              "<li>mục một<ul><li>mục con nối tiếp</li></ul></li><li>mục hai</li></ul><ol><li>thứ nhất</li><li>thứ hai</li></ol>",
+              "<blockquote><p>trích</p></blockquote>", "<pre>if a &lt; b:</pre>", "&lt;img src=x onerror=1&gt;"):
+        assert x in h, x
+    assert "<img" not in h and "ghi chú máy" not in h and "ma: x" not in h
+    assert 'href="javascript' not in _node("return D.html('[x](javascript:alert(1)) <a href=\"javascript:1\">y</a>')")
+
+
+GOI = {"viec": [{"ten": "Duyệt <b> công thức", "noi_dung": ["egfr: eGFR gần nhất\n      = f(a, \"b\")", "    · điểm xem", "      ô a", "        cũ : 8,84", "        mới: 10"],
+                 "doc": [{"tep": "a.md", "ten": "Bộ biến"}]}], "nhap_g2": False, "thong_qua": "Đã thông qua.", "luu_y": ["Điều cần biết"],
+       "tham_dinh": ["Kết luận: Đủ (mức chắc chắn cao)", "Khuyến nghị: Xác thực. Lý do: rõ", "Vấn đề: Đủ chưa? Đạt khi: đạt", "Đã kiểm: một", "Đã kiểm: hai",
+                     "Kết luận sẽ sai nếu máy hỏng. Đã tìm: x", "Kiểm độc lập bởi thong-ke: có ý kiến. Đã kiểm sơ đồ", "Dòng lạ không có nhãn"]}
+
+
+def test_goi_doc_mot_mach_ket_luan_truoc_va_khong_bo_dong_nao():
+    h = _node(f"return D.goi({json.dumps(GOI)},x=>'[mở '+x.ten+']',x=>x==='thong-ke'?'Thống kê viên':x)")
+    thu_tu = ["Kết luận của điều phối tổng", "<b>Kết luận:</b> Đủ", "<b>Khuyến nghị:</b> Xác thực", "Đã thông qua.", "Điều cần biết trước khi xác thực",
+              "1 mục sẽ được xác thực", "1. Duyệt &lt;b&gt; công thức", "<pre>f(a, &quot;b&quot;)</pre>", "điểm xem", "<b>Cũ:</b> 8,84", "<b>Mới:</b> 10", "[mở Bộ biến]",
+              "Các bước thẩm định", "<h3>Vấn đề</h3><p>Đủ chưa?", "<h3>Đã kiểm</h3><ul><li>một</li><li>hai</li></ul>", "<h3>Kết luận sẽ sai nếu</h3><p>máy hỏng.",
+              "Phản biện độc lập</h3><ul><li>Thống kê viên: có ý kiến", "Dòng lạ không có nhãn"]
+    vi_tri = [h.find(x) for x in thu_tu]
+    assert -1 not in vi_tri, [x for x, v in zip(thu_tu, vi_tri) if v < 0]
+    assert vi_tri == sorted(vi_tri)
+
+
+def test_phieu_lam_tiep_sau_khi_bac_si_tra_loi():
+    p = _node("return P.sauTraLoi({tong:'tong',m:'x',ds:[{ma:'XN-1',cau_hoi:'Đo bằng máy nào?',goi:'audit/G.md',lenh_ghi:'ghi cách đo',loi:'B: hoãn. Ghi thêm: hỏi lại'}]})")
+    assert "Đo bằng máy nào? (mã XN-1, gói audit/G.md). Trả lời: «B: hoãn. Ghi thêm: hỏi lại». Việc của máy khi chủ nhiệm đồng ý: ghi cách đo" in p
+    assert "không ghi lại" in p and "không hoặc hoãn thì không làm phần ấy" in p and p.count("\nXONG KHI\n") == 1 and "GIỚI HẠN" in p and "đủ bảy bước" in p
+
+
+def test_phieu_de_tai_moi_chi_can_ten():
+    p = _node("return P.deTaiMoi({tong:'tong',ten:' Tỷ lệ tuân thủ ',biet:''})")
+    assert "ĐỀ TÀI MỚI: Tỷ lệ tuân thủ\n" in p and "CHỦ NHIỆM ĐÃ BIẾT" not in p and "study_meta.json" in p and "MỘT phiếu đề xuất" in p and "trùng" in p
+    assert "CHỦ NHIỆM ĐÃ BIẾT\nngoại trú\n" in _node("return P.deTaiMoi({tong:'tong',ten:'abc',biet:' ngoại trú '})")
+
+
+def test_ten_viec_doc_la_hieu():
+    ds = _node("""const t={tong:'tong',m:'x'};return[P.tenViec({loi:P.deTaiMoi({tong:'tong',ten:'Tỷ lệ A'})}),P.tenViec({loi:P.sauTraLoi({...t,ds:[{}]}),cong:''}),
+P.tenViec({loi:P.quaTong({...t,o:'G3',den:'g3',phieu:'P'}),cong:'G3'}),P.tenViec({loi:P.quaTong({...t,o:'nghề',viec:'Việc tôi muốn giao: soát lại cỡ mẫu'})}),
+P.tenViec({loi:'Vì sao G1 dừng?\\nThêm'}),P.tenViec({loi:P.quaTong({...t,o:'cả đề tài'}),cong:''}),P.tenViec({})]""")
+    assert ds == ["Mở đề tài mới: Tỷ lệ A", "Làm tiếp theo câu trả lời của bác sĩ", "Làm việc của cổng G3", "soát lại cỡ mẫu", "Vì sao G1 dừng?", "Làm tiếp cả đề tài", ""]
+
+
+def test_agent_tu_ban_do_khong_goi_duoc_may_chu_hay_hop_xac_nhan():
+    for x in ("Bash(*127.0.0.1:*)", "Bash(*localhost:*)", "Bash(*osascript*)", "Bash(*ghi_loi_bac_si*)", "Bash(*ghi_tra_loi*)", "Bash(*quyet_dinh_cho.py*xong*)"):
+        assert x in B.GV.CAM
+
+
+if __name__ == "__main__":
+    sys.exit(pytest.main([__file__, "-q"]))

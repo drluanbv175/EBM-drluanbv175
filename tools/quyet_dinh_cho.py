@@ -226,6 +226,12 @@ def moc(m: dict, hom_nay: dt.date | None = None) -> str:
     return ", ".join(ra)
 
 
+def moc_chu(m: dict, hom_nay: dt.date | None = None) -> str:
+    """Mốc thành một câu đọc được: «Cần trước G2», «Hạn 15/01/2027 (còn 18 ngày)»."""
+    s = moc(m, hom_nay)
+    return f"Cần {s}" if s.startswith("trước") else s[:1].upper() + s[1:]
+
+
 def uu_tien(m: dict, hom_nay: dt.date) -> int:
     han = _ngay(m.get("han"))
     if m.get("truoc_cong") or (han and (han - hom_nay).days <= NGAY_GAP):
@@ -432,15 +438,42 @@ def _in(m: dict, hom_nay: dt.date) -> None:
         print(f"  Kết quả     : {m['trang_thai']} {q.get('luc', '')} — «{q.get('loi') or q.get('ly_do') or ''}»")
 
 
+def bam_goi(goi: str, repo: Path = REPO) -> str | None:
+    """Mã băm của gói căn cứ; không thấy tệp ⇒ None. Quyết định gắn với đúng bản này (NTD-12)."""
+    p = _duong_goi(goi, repo)
+    return hashlib.sha256(p.read_bytes()).hexdigest() if p else None
+
+
+def _dong(m: dict, trang_thai: str, them: dict, repo: Path = REPO) -> None:
+    m["trang_thai"] = trang_thai
+    m["quyet"] = {**them, "luc": dt.datetime.now().astimezone().isoformat(timespec="seconds"), "bam_goi": bam_goi(m["goi"], repo)}
+
+
+def ghi_loi_bac_si(tra_loi: dict[str, str], nguon: str, tep: Path, repo: Path = REPO) -> list[dict]:
+    """Ghi lời bác sĩ trả lời nhiều câu trong MỘT lần, nguyên văn; một câu không ghi được thì không ghi câu nào (ValueError).
+
+    Nơi gọi phải chắc đây là lời của người thật: khung chat (lệnh `xong`), hoặc hộp xác nhận của máy khi trả lời trên bản đồ 3D."""
+    muc, loi = doc(tep)
+    if loi:
+        raise SoHong(loi)
+    cho = {m["ma"]: m for m in muc if m.get("trang_thai", "cho") == "cho"}
+    for ma, chu in tra_loi.items():
+        if ma not in cho:
+            raise ValueError(f"{ma}: câu này không còn chờ trả lời")
+        if not str(chu).strip():
+            raise ValueError(f"{ma}: chưa có câu trả lời")
+    for ma, chu in tra_loi.items():
+        _dong(cho[ma], "da_quyet", {"loi": str(chu).strip(), "nguon": nguon}, repo)
+    ghi(muc, tep)
+    return [cho[ma] for ma in tra_loi]
+
+
 def _dong_muc(muc: list[dict], ma: str, trang_thai: str, them: dict, tep: Path) -> int:
     m = next((x for x in muc if x["ma"] == ma), None)
     if m is None or m.get("trang_thai", "cho") != "cho":
         print(f"❌ {ma}: " + ("không có trong sổ" if m is None else f"đã {m['trang_thai']} — đổi ý thì ghi mục MỚI (NTD-12)"))
         return 1
-    goi = _duong_goi(m["goi"])
-    m["trang_thai"] = trang_thai
-    m["quyet"] = {**them, "luc": dt.datetime.now().astimezone().isoformat(timespec="seconds"),
-                  "bam_goi": hashlib.sha256(goi.read_bytes()).hexdigest() if goi else None}
+    _dong(m, trang_thai, them)
     ghi(muc, tep)
     print(f"✅ {ma}: {trang_thai}" + (f" — máy làm tiếp: {m['lenh_ghi']}" if trang_thai == "da_quyet" else ""))
     return 0

@@ -59,11 +59,40 @@ def phieu(td: Any, goi: K.Goi, study: str) -> Dict[str, Any]:
             "kiem_doc_lap": {"agent": "tham-dinh-dau-ra", "da_kiem": ["đọc lại hồ sơ"], "ket": "dong_y", "y_kien": []}}
 
 
+def ngoai_ho_so_gia(yk: Path, study: str) -> bool:
+    khoa = os.environ.get("EBM_GATE_KEY_PATH", "")
+    if os.environ.get("PYTEST_CURRENT_TEST") and khoa and "ebm-secrets" not in khoa and study.startswith("ZZCANARY") and not (yk / ".git").exists():
+        return False
+    print("Chỉ chạy trên đề tài giả lập ở thư mục tạm, với khoá giả của pytest.", file=sys.stderr)
+    return True
+
+
+def dong_phe_duyet_cu(yk: Path, study: str) -> int:
+    """Gửi lệnh thu hồi của nút qua công cụ ký thật. Ở đây phê duyệt đang có hiệu lực (kho tạm không có lịch sử git để đo bản «ngủ»):
+    cái được thử là lệnh có được nhận không, sổ cái có đúng thêm một dòng mỗi cổng không, cổng có đóng lại không."""
+    if ngoai_ho_so_gia(yk, study):
+        return 3
+    d, cong = K.BoDo(yk, study, K.ma_nguoi_ky(yk / "exports" / study) or "PI-01"), ("G4", "G10")
+    import gate_contract as GC
+    import giai_trinh_so_cai as GT
+    tep = {g: GT.artifact_ky(g, study, d.ra) for g in cong}
+
+    def so_cai() -> List[Dict[str, Any]]:
+        return json.loads((d.ra / "approval_ledger.json").read_text(encoding="utf-8"))
+
+    def con() -> List[str]:
+        return [g for g in cong if GC.ledger_approved(g, study, tep[g], repo_root=yk)]
+    cu, truoc = so_cai(), con()
+    ma_cuoi = {r["gate_id"]: r["approval_id"] for r in cu if r["decision"] == "APPROVED"}
+    ma = K._thu_hoi(d, [{"gate_id": g, "approval_id": ma_cuoi[g], "gio_vn": "01/01/2027 08:00", "tep_ky": tep[g].name} for g in cong])
+    them = so_cai()[len(cu):]
+    print("KQ_JSON " + json.dumps({"ma": ma, "truoc": truoc, "sau": con(), "them": [[r["gate_id"], r["decision"], r["reviewer_role"]] for r in them]}))
+    return 0
+
+
 def bam(yk: Path, study: str) -> int:
     """Một lần bấm nút như chủ nhiệm: điều phối tổng ghi phiếu, chủ nhiệm đọc rồi gõ đồng ý."""
-    khoa = os.environ.get("EBM_GATE_KEY_PATH", "")
-    if not os.environ.get("PYTEST_CURRENT_TEST") or not khoa or "ebm-secrets" in khoa or not study.startswith("ZZCANARY") or (yk / ".git").exists():
-        print("Chỉ chạy trên đề tài giả lập ở thư mục tạm, với khoá giả của pytest.", file=sys.stderr)
+    if ngoai_ho_so_gia(yk, study):
         return 3
     d = K.BoDo(yk, study, K.ma_nguoi_ky(yk / "exports" / study) or "PI-01")
     do_that, ly, da_khoa, hoi, thay = d.chua_khoa_duoc, [], [], [], []
@@ -110,12 +139,14 @@ def lop_nut(tv: Any, tam: Path) -> Any:
         """Đề tài giả lập như thường, nhưng chủ nhiệm không gõ lệnh ký nào: mọi lời đồng ý đi qua nút."""
         ghi: List[Dict[str, Any]] = []
 
-        def nut(self, g: str) -> None:
-            truoc = self.cham(g)
-            r = subprocess.run([sys.executable, "-B", str(Path(__file__).resolve()), "--bam", str(self.repo), self.study], cwd=self.repo,
+        def goi_nut(self, co: str, ten: str) -> Dict[str, Any]:
+            r = subprocess.run([sys.executable, "-B", str(Path(__file__).resolve()), co, str(self.repo), self.study], cwd=self.repo,
                                env=self.env, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=1800)
-            (tam / f"man_hinh_{g}.txt").write_text(r.stdout + "\n--- lỗi\n" + r.stderr[-6000:], encoding="utf-8")
-            kq = next((json.loads(x[8:]) for x in r.stdout.splitlines() if x.startswith("KQ_JSON ")), {"ma": r.returncode, "loi": r.stderr[-500:]})
+            (tam / f"man_hinh_{ten}.txt").write_text(r.stdout + "\n--- lỗi\n" + r.stderr[-6000:], encoding="utf-8")
+            return next((json.loads(x[8:]) for x in r.stdout.splitlines() if x.startswith("KQ_JSON ")), {"ma": r.returncode, "loi": r.stderr[-500:]})
+
+        def nut(self, g: str) -> None:
+            truoc, kq = self.cham(g), self.goi_nut("--bam", g)
             self.ghi.append({"cong": g, "truoc": truoc, "sau": self.cham(g), **kq})
             print(f"\n{g}: {truoc} → {self.ghi[-1]['sau']}; gõ đồng ý {len(kq.get('hoi') or [])} lần; mã {kq.get('ma')}", flush=True)
 
@@ -167,6 +198,8 @@ def test_nut_tron_vong(monkeypatch: Any) -> None:
             assert x["sau"].startswith("PASS") and len(x["hoi"]) == 1 and x["khoa"] == 1, x
         else:
             assert x["ma"] == 1 and not x["hoi"] and any(x["cong"] in t for t in x["thay"]), x
+    kq = tv.goi_nut("--thu-hoi", "thu_hoi")
+    assert kq == {"ma": 0, "truoc": ["G4", "G10"], "sau": [], "them": [["G4", "REJECTED", "PI"], ["G10", "REJECTED", "PI"]]}, kq
 
 
 def main(argv: Any = None) -> int:
@@ -175,7 +208,10 @@ def main(argv: Any = None) -> int:
     ap.add_argument("--kich-ban", default="cat_ngang_mo_ta", help="mã kịch bản của bộ giả lập trọn vòng (repo y khoa)")
     ap.add_argument("--giu", action="store_true", help="giữ thư mục tạm để đọc lại màn hình từng lần bấm")
     ap.add_argument("--bam", nargs=2, metavar=("REPO", "DE_TAI"), help=argparse.SUPPRESS)
+    ap.add_argument("--thu-hoi", nargs=2, metavar=("REPO", "DE_TAI"), help=argparse.SUPPRESS)
     a = ap.parse_args(argv)
+    if a.thu_hoi:
+        return dong_phe_duyet_cu(Path(a.thu_hoi[0]), a.thu_hoi[1])
     if a.bam:
         return bam(Path(a.bam[0]), a.bam[1])
     yk = (a.yk or K.tim_yk()).expanduser().resolve()
