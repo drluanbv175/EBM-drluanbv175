@@ -43,7 +43,7 @@ Các mục sau đã được đối chiếu trực tiếp với nguồn gốc ch
 - Anthropic Agent Skills overview: https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview
 - Anthropic Skill authoring best practices: https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices
 - WMA Declaration of Helsinki: https://www.wma.net/policies-post/wma-declaration-of-helsinki/
-- ICH E6(R3) Final Guideline: https://database.ich.org/sites/default/files/ICH_E6%28R3%29_Step4_FinalGuideline_2025_0106.pdf
+- ICH E6(R3) Final Guideline: https://ich.org/guidelines/e6/
 - EQUATOR reporting guidelines library: https://www.equator-network.org/reporting-guidelines/
 - CONSORT-SPIRIT: https://www.consort-spirit.org/
 - PRISMA: https://www.prisma-statement.org/

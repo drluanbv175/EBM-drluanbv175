@@ -82,7 +82,9 @@ CÁC BƯỚC
       lần liền cho cùng một lỗi ⇒ chuyển bản nháp, ghi bàn giao. GitHub chạy quá ba giờ ⇒ thôi đợi, lượt sau công cụ tự nêu lại PR này.
    j. Đã gộp thì dọn cây: `git worktree remove <cây>` hoặc `git -C medical-ebm-automation worktree remove <cây>`; không ép.
 4. THƯỜNG LỆ
-   a. Ba chuẩn `CHUAN-…`: mở đúng trang nguồn chính thức bằng WebFetch (không có thì trình duyệt của ứng dụng), so phiên bản và ngày với dòng «đang ghi», rồi
+   a. Ba chuẩn `CHUAN-…`, từng chuẩn một: `python3 tools/bao_tri_he_nghien_cuu.py doc-chuan --ma <MÃ>` in các dòng nói phiên bản và ngày của trang nguồn chính thức; so với
+      dòng «đang ghi». Nó báo «tệp của MỘT phiên bản» ⇒ tìm trang của nơi ban hành rồi chạy lại với `--url <trang>`: tệp cũ đọc lại vẫn cũ. Mã 2 ⇒ mở trang đó bằng trình
+      duyệt của ứng dụng. Đọc xong thì
       `python3 tools/bao_tri_he_nghien_cuu.py ghi-chuan --ma <MÃ> --ket <con-hieu-luc|co-ban-moi|khong-doc-duoc> --can-cu "<trang nào, thấy phiên bản và ngày nào>" --nguon <URL đã đọc>`.
       Trang đòi đăng nhập, chặn bot, CAPTCHA ⇒ `khong-doc-duoc`, không vượt. Chưa đọc trang thì không được ghi còn hiệu lực. Bản mới ⇒ bước 5, không tự đổi sổ.
    b. `CHUAN-DU-LO`, hoặc lượt này đằng nào cũng mở PR kho y khoa: `python3 tools/bao_tri_he_nghien_cuu.py ap-chuan --cay <cây>` trong cây của PR, đi tiếp từ bước d.

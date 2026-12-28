@@ -128,6 +128,7 @@
         "python3 tools/sync_safety_check.py",
         "python3 tools/bao_tri_he_nghien_cuu.py do",
         "python3 tools/bao_tri_he_nghien_cuu.py xet-gop --kho * --so *",
+        "python3 tools/bao_tri_he_nghien_cuu.py doc-chuan --ma *",
         "python3 tools/bao_tri_he_nghien_cuu.py ghi-chuan *",
         "python3 tools/quyet_dinh_cho.py ds",
         "~/.ebm-venv/bin/python medical-ebm-automation/tools/kiem_chung_he_thong.py chay --yeu-cau * --ghi"

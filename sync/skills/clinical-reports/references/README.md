@@ -210,7 +210,7 @@ The clinical-reports skill integrates seamlessly with:
 ### External Standards
 - CARE Guidelines: https://www.care-statement.org/
 - ICH-E3 Guideline: https://database.ich.org/sites/default/files/E3_Guideline.pdf
-- ICH E6(R3) GCP: https://database.ich.org/sites/default/files/ICH_E6%28R3%29_Step4_FinalGuideline_2025_0106.pdf
+- ICH E6(R3) GCP: https://ich.org/guidelines/e6/
 - CONSORT 2025 and SPIRIT 2025: https://www.consort-spirit.org/
 - HIPAA: https://www.hhs.gov/hipaa/
 - ACR Practice Parameters: https://www.acr.org/Clinical-Resources/Practice-Parameters-and-Technical-Standards
