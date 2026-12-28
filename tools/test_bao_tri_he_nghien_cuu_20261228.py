@@ -453,6 +453,41 @@ def test_chua_biet_thi_chua_gop():
         assert _xet(_pr(**doi))[0] == 2, doi
 
 
+def _o(*ds) -> list[dict]:
+    return [{"name": ten, "conclusion": ket} for ten, ket in ds]
+
+
+#: Ô kiểm thật của PR y khoa 807 lúc 20:46 ngày 28/12/2026: `ci-ok` xanh, GitHub cho gộp, mà giả lập và đột biến bị huỷ sau 14 giây.
+O_LUC_NHAP = (("ci-ok", "SUCCESS"), ("gia-lap-ok", "SKIPPED"), ("gia-lap (${{ matrix.kb }})", "SKIPPED"), ("dot-bien", "SKIPPED"))
+O_BI_HUY = (("gia-lap-ok", "FAILURE"), ("dot-bien", "FAILURE"), ("gia-lap (rct)", "CANCELLED"), ("dot-bien mảnh 1", "CANCELLED"))
+
+
+def test_luot_kiem_cua_luc_con_nhap_khong_duoc_tinh_la_xanh():
+    tt = T._trang_thai_ci_pr
+    assert tt(_o(*O_LUC_NHAP, *O_BI_HUY)) == "do"
+    assert tt(_o(*O_LUC_NHAP)) == "thieu", "lượt đầy đủ bị huỷ mà không để lại ô nào"
+    assert [tt(_o(("ci-ok", "SUCCESS"), (ten, "SKIPPED"))) for ten in T._O_KIEM_NANG] == ["thieu", "thieu"]
+    assert tt(_o(*O_LUC_NHAP, ("gia-lap-ok", "SUCCESS"))) == "thieu", "mới chạy lại một trong hai"
+    assert tt(_o(*O_LUC_NHAP, ("gia-lap-ok", "SUCCESS"), ("dot-bien", "SUCCESS"))) == "xanh", "đã chạy lại đủ thì ô cũ không giữ nhầm"
+    assert tt(_o(("ci-ok", "SUCCESS"), ("phát lại CI sau đổi base", "SKIPPED"))) == "xanh", "PR không cần lượt nặng, hoặc của kho gốc"
+    ma, ly_do = _xet(_pr(statusCheckRollup=_o(*O_LUC_NHAP)))
+    assert ma == 2 and "còn nháp" in "; ".join(ly_do)
+    pr = {"number": 7, "title": "t", "headRefName": "bao-tri/20270105-a", "isDraft": False, "statusCheckRollup": _o(*O_LUC_NHAP)}
+    (v,) = B.do_pr(YK, tt, lambda *_a: (0, json.dumps([pr]), ""))
+    assert v["nhom"] == "tin" and "chưa chạy trên bản này" in v["mo_ta"]
+
+
+def test_hai_o_kiem_nang_van_chi_bo_qua_vi_ban_nhap():
+    """Kho y khoa đổi tên ô hay thêm lý do bỏ qua thì luật trên đọc sai mà không ai biết."""
+    thu_muc = REPO / "medical-ebm-automation" / ".github" / "workflows"
+    if not thu_muc.is_dir():
+        return
+    van = "\n".join(p.read_text(encoding="utf-8") for p in sorted(thu_muc.glob("*.yml")))
+    for ten in T._O_KIEM_NANG:
+        khoi = re.search(rf"^    name: {ten}\n(?:    #.*\n)*    if: (.+)$", van, re.M)
+        assert khoi and khoi.group(1) == "${{ always() && (github.event_name != 'pull_request' || !github.event.pull_request.draft) }}", ten
+
+
 def test_so_quy_chuan_chi_duoc_doi_ngay_ra():
     cu = _so("2026-12-10", "2026-12-10")
     ngay, ban = json.loads(json.dumps(cu)), json.loads(json.dumps(cu))

@@ -2869,15 +2869,24 @@ def _commit_merge_nhanh_da_gop(duong: Path, ung_vien: set[str], cua_nhanh: dict[
     return ra
 
 
+#: Ô tổng của hai lượt kiểm nặng ở repo y khoa. Chúng chỉ bị bỏ qua vì đúng một lý do: PR còn là bản nháp (luật A4).
+_O_KIEM_NANG = ("gia-lap-ok", "dot-bien")
+
+
 def _trang_thai_ci_pr(rollup: list) -> str:
-    """xanh · do · chay · khong — từ `statusCheckRollup` của gh (CheckRun dùng conclusion/status, StatusContext dùng state)."""
+    """xanh · thieu · do · chay · khong — từ `statusCheckRollup` của gh (CheckRun dùng conclusion/status, StatusContext dùng state).
+
+    Chỉ hỏi cho PR đã sẵn sàng. `thieu` (28/12/2026): không ô nào đỏ, nhưng giả lập hay sổ đột biến chưa đạt lần nào trên bản này, ô «bỏ qua»
+    là của lúc còn nháp. Đẩy xong bỏ nháp ngay thì lượt của bản nháp tới sau huỷ lượt đầy đủ, `ci-ok` vẫn xanh và GitHub vẫn cho gộp."""
     if not rollup:
         return "khong"
-    ket = [str(c.get("conclusion") or c.get("state") or c.get("status") or "").upper() for c in rollup if isinstance(c, dict)]
+    o = [c for c in rollup if isinstance(c, dict)]
+    ket = [str(c.get("conclusion") or c.get("state") or c.get("status") or "").upper() for c in o]
     if any(k in ("FAILURE", "ERROR", "CANCELLED", "TIMED_OUT", "ACTION_REQUIRED", "STARTUP_FAILURE") for k in ket):
         return "do"
     if all(k in ("SUCCESS", "SKIPPED", "NEUTRAL") for k in ket):
-        return "xanh"
+        nang = [{k for c, k in zip(o, ket, strict=True) if c.get("name") == ten} for ten in _O_KIEM_NANG]
+        return "thieu" if any(k and "SUCCESS" not in k for k in nang) else "xanh"
     return "chay"
 
 
@@ -2963,7 +2972,7 @@ def giac_quan_pr_cho_gop(cac_repo: list[tuple[str, Path]], chay=None, bay_gio: d
         _SO_GIAC_QUAN["chay"] += 1
         _ghi_chet(["", "PR chờ gộp"], "phiên Cloud — gh không có xác thực ở đây")
         return []
-    nhom, do, chay_dang, xanh, cu_nhat, xep_chong, y_khoa = [], 0, 0, 0, 0.0, [], []
+    nhom, do, chay_dang, xanh, thieu, cu_nhat, xep_chong, y_khoa = [], 0, 0, 0, [], 0.0, [], []
     ct_yk: list[tuple[str, str, str, list[str]]] = []  # (số, CI, mergeable, tệp y khoa) — đánh giá khách quan NTD-00
     ds_td: list[tuple] = []  # (số PR, MỌI tệp đổi, bộ đọc study_meta hai phía) — tiêu chí tac_dong_khau (bước 3)
     goc_mea = next((d for t, d in cac_repo if t == "y khoa"), _GOC_MEA)
@@ -2999,6 +3008,7 @@ def giac_quan_pr_cho_gop(cac_repo: list[tuple[str, Path]], chay=None, bay_gio: d
             do += tt == "do"
             chay_dang += tt == "chay"
             xanh += tt == "xanh"
+            thieu += [f"#{x['number']}"] if tt == "thieu" else []
             so.append(f"#{x['number']}" + ("✗" if tt == "do" else ""))
             if pr_can_bac_si_duyet(x.get("files") or []):
                 y_khoa.append(f"#{x['number']}")
@@ -3015,12 +3025,13 @@ def giac_quan_pr_cho_gop(cac_repo: list[tuple[str, Path]], chay=None, bay_gio: d
             if mac_dinh and x.get("baseRefName") not in (mac_dinh, None, ""):
                 xep_chong.append(f"#{x['number']}→{x['baseRefName'][:40]}")
         nhom.append(f"{ten}: {' '.join(so)}")
-    tong = do + chay_dang + xanh
+    tong = do + chay_dang + xanh + len(thieu)
     if not tong:
         return []
     duoi = ((f" (CI xanh {xanh}/{tong}" + (f", ĐỎ {do}" if do else "") + (f", đang chạy {chay_dang}" if chay_dang else "")
-             + f"; cũ nhất {cu_nhat:.0f} giờ)") + (f"; XẾP CHỒNG (gộp PR nền trước): {', '.join(xep_chong)}" if xep_chong else ""))
-    uu = 1 if (do or cu_nhat > 48) else 2
+             + f"; cũ nhất {cu_nhat:.0f} giờ)") + (f"; XẾP CHỒNG (gộp PR nền trước): {', '.join(xep_chong)}" if xep_chong else "")
+            + (f"; CHƯA CHẠY giả lập, đột biến (đừng gộp; `gh pr ready <số> --undo` rồi `gh pr ready <số>`): {', '.join(thieu)}" if thieu else ""))
+    uu = 1 if (do or thieu or cu_nhat > 48) else 2
     ra: list[tuple] = []
     n_he = tong - len(y_khoa)
     if n_he:
