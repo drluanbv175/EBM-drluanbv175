@@ -93,6 +93,25 @@ def test_doc_kem_ten_tieng_viet_va_ban_word(goc):
     assert BS.doc_tep(goc, "audit/GOI-A.md")["word"] == ""
 
 
+def test_lien_ket_trong_ho_so_chi_ke_thu_bam_vao_la_mo_duoc(goc):
+    """29/12/2026: gói quyết định dẫn tới bản đặt cạnh câu cũ, câu mới, mà trên bản đồ chỗ ấy chỉ là chữ, muốn đọc phải rời bản đồ đi tìm tệp."""
+    for t in ("state/x.md", "audit/chay.command", "audit/bang.html"):
+        (goc / t).parent.mkdir(exist_ok=True)
+        (goc / t).write_text("x", encoding="utf-8")
+    (goc / "audit" / "GOI C.md").write_text("gói C", encoding="utf-8")
+    ho_so = f"../medical-ebm-automation/exports/{S}/G1_A2_PROTOCOL_DESIGN_{S}"
+    mo_duoc = {"GOI-B.md": "audit/GOI-B.md", "./GOI-B.md#muc-2": "audit/GOI-B.md", "GOI%20C.md": "audit/GOI C.md",
+               f"{ho_so}.md": f"exports/{S}/G1_A2_PROTOCOL_DESIGN_{S}.md", f"{ho_so}.docx": f"exports/{S}/G1_A2_PROTOCOL_DESIGN_{S}.docx"}
+    khong = ["khong-co.md", "../state/x.md", "chay.command", "bang.html", "../../ngoai.md", "/etc/hosts.md", "#muc", "https://a.vn/x.md", "../audit"]
+    trong_huyen = {"audit/GOI-B.md": "audit/GOI-B.md", f"exports/{S}/G1_A2_PROTOCOL_DESIGN_{S}.md": f"exports/{S}/G1_A2_PROTOCOL_DESIGN_{S}.md"}
+    (goc / "audit" / "GOI-A.md").write_text("".join(f"[chữ]({d}) " for d in [*mo_duoc, *khong]) + "".join(
+        f"`{d}` " for d in [*trong_huyen, "python3 a.py audit/GOI-B.md", "audit/*.md", "state/x.md", "eGFR"]), encoding="utf-8")
+    assert BS.doc_tep(goc, "audit/GOI-A.md")["lien"] == {**mo_duoc, **trong_huyen}
+    tu_ho_so = goc / "medical-ebm-automation" / "exports" / S / f"G1_A2_PROTOCOL_DESIGN_{S}.md"
+    tu_ho_so.write_text("[gói](../../../audit/GOI-B.md)", encoding="utf-8")
+    assert BS.doc_tep(goc, tu_ho_so.name, S)["lien"] == {"../../../audit/GOI-B.md": "audit/GOI-B.md"}, "liên kết tính từ thư mục chứa hồ sơ"
+
+
 def test_duong_dan_hien_luon_dung_gach_xuoi():
     """28/12/2026, mục Windows của CI: đường dẫn ra «exports\\a.md», lệch với gói xác thực và sổ câu hỏi luôn ghi «exports/a.md»."""
     class Win(PureWindowsPath):
@@ -745,6 +764,16 @@ def test_ho_so_hien_dung_khuon_va_khong_chen_duoc_the_la():
         assert x in h, x
     assert "<img" not in h and "ghi chú máy" not in h and "ma: x" not in h
     assert 'href="javascript' not in _node("return D.html('[x](javascript:alert(1)) <a href=\"javascript:1\">y</a>')")
+
+
+def test_lien_ket_sang_tai_lieu_khac_thanh_nut_con_lai_la_chu():
+    chu = "Xem [`mã` **đậm**](B.md), [bản Word](C.docx), [mất](D.md), `B.md`, `D.md`.\n\n> [trích](B.md)\n\n| a |\n|---|\n| [bảng](B.md) |\n\n- [mục](constructor)"
+    h, sau = _node(f"""return[D.html({json.dumps(chu)},{{'B.md':'audit/B "x".md','C.docx':'exports/C.docx'}}),D.nhan('[b](B.md)')]""")
+    mo = '<button class="nut" data-doc="audit/B &quot;x&quot;.md">'
+    for x in (f"Xem {mo}<code>mã</code> <b>đậm</b></button>, <button class=\"nut\" data-mo=\"exports/C.docx\">bản Word</button>, mất, {mo}<code>B.md</code></button>, <code>D.md</code>.",
+              f"<blockquote><p>{mo}trích</button></p></blockquote>", f"<td>{mo}bảng</button></td>", "<li>mục</li>"):
+        assert x in h, x
+    assert sau == "b", "bảng liên kết của hồ sơ vừa đọc không dính sang gói mở sau đó"
 
 
 GOI = {"viec": [{"ten": "Duyệt <b> công thức", "noi_dung": ["egfr: eGFR gần nhất\n      = f(a, \"b\")", "    · điểm xem", "      ô a", "        cũ : 8,84", "        mới: 10"],

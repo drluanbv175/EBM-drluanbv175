@@ -32,6 +32,7 @@ import time
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
+from urllib.parse import unquote
 
 if str(Path(__file__).resolve().parent) not in sys.path:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -99,9 +100,27 @@ def doc_tep(goc: Path, duong: Any, study: str = "") -> Dict[str, Any]:
     p = tep_ho_so(goc, duong, study)
     if p.suffix.lower() not in DOC_DUOC or p.stat().st_size > TRAN_DOC:
         raise ValueError("Tệp này mở bằng ứng dụng của máy, không đọc được trên trang.")
-    word = p.with_suffix(".docx")
-    return {"ten": ten_tai_lieu(p, study), "tep": p.name, "noi_dung": p.read_text(encoding="utf-8", errors="replace"),
+    word, chu = p.with_suffix(".docx"), p.read_text(encoding="utf-8", errors="replace")
+    return {"ten": ten_tai_lieu(p, study), "tep": p.name, "noi_dung": chu, "lien": lien_ho_so(goc, p, chu, study),
             "sua_luc": _gio(p), "word": duong_hien(goc, word) if word.is_file() else ""}
+
+
+def lien_ho_so(goc: Path, p: Path, chu: str, study: str = "") -> Dict[str, str]:
+    """Chỗ hồ sơ nhắc tới tài liệu khác, bằng liên kết hay bằng tên tệp đặt trong dấu huyền: chữ đã viết → đường dẫn trang gửi lại được.
+
+    Tính từ thư mục chứa hồ sơ trước, rồi từ gốc như `tep_ho_so`. Chỉ kê thứ mở được thật: trên trang không có liên kết bấm vào là báo lỗi."""
+    ra: Dict[str, str] = {}
+    for d in dict.fromkeys(a or b for a, b in re.findall(r"\]\(([^()\s]+)\)|`([^`\n]+)`", chu)):
+        ten = unquote(d.split("#")[0])
+        if "://" in d or Path(ten).suffix.lower() not in MO_DUOC:
+            continue
+        for nen in (p.parent, None):
+            try:
+                ra[d] = duong_hien(goc, tep_ho_so(goc, (nen / ten).resolve().relative_to(goc.resolve()).as_posix() if nen else ten, study))
+                break
+            except (ValueError, OSError):
+                continue
+    return ra
 
 
 def duong_hien(goc: Path, p: Path) -> str:

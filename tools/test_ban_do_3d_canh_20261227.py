@@ -619,6 +619,23 @@ def test_cau_chot_cho_thay_de_xuat_dang_ghi_gi_va_doc_thang_phieu(tmp_path):
 
 
 @can_node
+def test_khung_doc_quay_lai_dung_cho_dang_doc_do(tmp_path):
+    """Đọc gói, mở tài liệu, từ đó bấm sang tài liệu khác: lùi từng bước về đúng chỗ đang đọc dở. Đóng khung là bắt đầu lại."""
+    js = """const $=i=>cuaSo.document.getElementById(i),o=$('doc'),chu=$('doc-chu'),ra=[],kho={A:{ten:'A',noi_dung:'sang [B](b.md)',lien:{'b.md':'B.md'}},B:{ten:'B',noi_dung:'chữ B',lien:{}}};
+o.showModal=()=>{o.open=true};o.close=()=>{o.open=false};let giu=null;
+cuaSo.fetch=async d=>{const t=new URL('http://x'+d).searchParams.get('tep')?.[0];if(t==='A'&&giu)await giu;return{ok:t!=='C',json:async()=>t==='C'?{loi:'Không thấy tệp này.'}:{...kho[t],sua_luc:'2026-12-29T02:00+07:00',word:''}}};
+const bam=async(d,y=0)=>{chu.scrollTop=y;cuaSo.bam(d);for(let i=0;i<9;i++)await new Promise(r=>setTimeout(r,0));ra.push([$('doc-ten').textContent,chu.scrollTop,$('doc-lui').hidden?'':$('doc-lui').textContent])};
+await bam({docGoi:'1'});await bam({doc:'A.md'},300);const nut=chu.innerHTML;await bam({doc:'B.md'},420);await bam({doc:'C.md'},50);await bam({docLui:'1'});await bam({docLui:'1'});await bam({docLui:'1'});
+await bam({doc:'A.md'},10);o.close();await bam({doc:'B.md'});await bam({doc:'B.md'},90);
+let tha;giu=new Promise(r=>tha=r);cuaSo.bam({doc:'A.md'});await bam({docLui:'1'});tha();giu=null;await bam({});return[nut,ra]"""
+    nut, ra = _chay(tmp_path, f"return(async()=>{{{js}}})()", {**_do(1, "cho_nguoi"), "goi": GOI}, may=MAY)
+    assert 'data-doc="B.md">B</button>' in nut
+    goi = "Gói chờ bác sĩ xác thực"
+    assert ra == [[goi, 0, ""], ["A", 0, "← Về gói"], ["B", 0, "← Quay lại"], ["Không mở được tài liệu này", 50, "← Quay lại"], ["B", 50, "← Quay lại"], ["A", 420, "← Về gói"],
+                  [goi, 300, ""], ["A", 0, "← Về gói"], ["B", 0, ""], ["B", 0, ""], ["B", 0, ""], ["B", 0, ""]], ra
+
+
+@can_node
 def test_van_ban_hoi_dong_khac_ho_so_thi_giao_sua_ho_so(tmp_path):
     """Công cụ ký so phiên bản từng chữ: gõ «v1.0» khi hồ sơ ghi «1.0» là bị từ chối (tập dượt 28/12/2026). Nay chọn theo hồ sơ; khác thì có đường đi tiếp."""
     g = {**G2, "o_hoi": PB.o_g2("cross_sectional", {"de_cuong": "1.0", "icf_ban": "1.0"})}
