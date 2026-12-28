@@ -20,7 +20,7 @@ from test_ban_do_3d_chung_cu_20261227 import goc  # noqa: E402,F401
 
 B, ND = TB.B, TB.B.ND
 can_node = pytest.mark.skipif(not shutil.which("node"), reason="máy không có node")
-GIA = TC.GIA.replace("const g={console", "const g={addEventListener(){},fetch:()=>new Promise(()=>{}),console").replace("head:phan(),", "head:phan(),body:phan(),querySelectorAll:()=>[],")
+GIA = TC.GIA.replace("const g={console", "const g={addEventListener(){},fetch:()=>new Promise(()=>{}),console").replace("head:phan(),", "head:phan(),body:phan(),querySelectorAll:()=>[],").replace("k==='measureText'?", "k==='createLinearGradient'?()=>({addColorStop(){}}):k==='measureText'?").replace("({style:{},", "({style:{setProperty(k,v){this[k]=v}},")
 PHONG = ["quet", "thuoc", "toan_van", "tham_dinh", "rut_bai", "dung_bang", "dong_bo", "tra_kham"]
 UV = {"tieu_de": "Bài mới.", "loai": "Tổng quan", "nam": 2026, "tap_chi": "BMJ", "toan_van": "chua"}
 
@@ -173,3 +173,18 @@ def test_loi_giao_khong_vuot_tran_va_noi_con_bao_nhieu(tmp_path, goc):  # noqa: 
 def test_canh_chay_tron_vong_khong_ai_ra_ngoai_san(tmp_path, goc, mach):  # noqa: F811
     r = _chay(tmp_path, _day(goc), "B.chay();const ngoai=new Set();let k;for(let i=0;i<4000;i++){k=B.tua(.25);k.ngoai.forEach(x=>ngoai.add(x));if(k.xong)break}return {...k,ngoai:[...ngoai]}", mach)
     assert r["xong"] and not r["ngoai"] and not r["chuaVe"]
+
+
+@can_node
+@pytest.mark.parametrize("noi", ["bac-si", "tham_dinh", B.DIEU_PHOI, "gut"])
+def test_bam_vao_dau_tren_canh_cung_mo_duoc(tmp_path, goc, noi):  # noqa: F811
+    """28/12/2026: bấm bàn bác sĩ từng làm trang ngắt giữa chừng vì máy ảnh hỏi bề rộng của một phòng không có."""
+    assert _chay(tmp_path, _day(goc), f"cuaSo.di({json.dumps(noi)});return co.bang.innerHTML.length>200")
+
+
+def test_chat_lieu_va_thu_vien_khop_nhau():
+    """Chất liệu theo vật lý khai lại bằng tay: đổi bản three phải còn phần tô mà lớp ấy dùng."""
+    three = next((TOOLS / "ban_do_3d_thu_vien").glob("three-*.min.js")).read_text(encoding="utf-8")
+    for can in ('MeshStandardMaterial:"physical"', "isMeshStandardMaterial", "environmentIntensity", "fromEquirectangular", "isMeshLambertMaterial"):
+        assert can in three, can
+    assert "MeshLambertMaterial({" not in B.CANH.read_text(encoding="utf-8"), "vật dùng chất liệu cũ sẽ phẳng lì giữa đồ thật"
