@@ -8,8 +8,8 @@
 |---|---|---|
 | Nguy cơ tim mạch 10 năm | Pooled Cohort Equations, 5 / 7,5 / 20% | PREVENT, 3 / 5 / 10% (thẻ 5076, 5083, 5556) |
 | Chuyển khám thận (KDIGO) | mọi G3b đến G5 hoặc A3 | mức lọc dưới 30, albumin niệu từ 300 mg/g kèm đái máu, trên 700 mg/g… (thẻ 5513) |
-| FIB-4 đúng 2,0 ở người trên 65 tuổi | chưa cần bước hai | làm bước hai (thẻ 4045, 4764) |
-| APRI đúng 1,0 | vùng xám | gợi ý xơ gan (thẻ 5317) |
+| FIB-4 đúng 2,0 ở người trên 65 tuổi | nguy cơ thấp | làm bước hai (thẻ 4045, 4763, 4764) |
+| APRI đúng 1,0 | gợi ý xơ hoá đáng kể | gợi ý xơ gan (thẻ 5317) |
 
 **Nguyên nhân gốc.** Thẻ nằm ngoài git (OneDrive), bộ tính nằm trong git của repo y khoa. Không bài kiểm nào của CI thấy cả hai, và không bước nào của dây chuyền nạp thẻ hỏi «thang nào phải đổi theo». Tên nhóm cũng bị mượn làm ngưỡng cho việc khác: hai agent dùng «nhóm E» làm dấu hiệu chuyển sang chăm sóc giảm nhẹ, nên GOLD hạ ngưỡng nhóm E thì ngưỡng ấy tự trượt theo mà không ai định vậy.
 
