@@ -548,12 +548,15 @@ dien('so',' '+QD.so+' ');const con=co['loi-phieu'].textContent;cuaSo.bam({xac:'p
 def test_ghi_phieu_thi_thay_dung_thu_tu_va_ghi_xong_thi_het_nhap(tmp_path):
     js = DIEN + """cuaSo.bam({ban:'phieu'});for(const[k,v]of Object.entries(QD))dien(k,v);cuaSo.bam({xac:'phieu'});await nhip();
 await toi({b:'san_sang',phieu:'g2',muc:['Ghi quyết định','Khoá sổ']},{b:'kiem'});const a=xt(),da=dong();await toi({b:'hoi'},{b:'hop',chu:'Đúng thì gõ'});const b=xt(),db=dong(),canh=tua(8);
-await toi({b:'hop_xong'},{b:'ghi',i:1,n:2,ten:'Ghi quyết định'});const c=xt(),dc=dong();await toi({b:'ghi',i:2,n:2,ten:'Khoá sổ'});await het({b:'xong',n:2},0);const e=xt();cuaSo.bam({dongXt:'1'});cuaSo.bam({ban:'phieu'});return{a,da,b,db,canh:canh.noi,c,dc,e,de:dong(),lai:bang()}"""
+await toi({b:'hop_xong'},{b:'ghi',i:1,n:2,ten:'Ghi quyết định'});const c=xt(),dc=dong(),cc=tua(3);await toi({b:'ghi',i:2,n:2,ten:'Khoá sổ'});await het({b:'xong',n:2},0);const e=xt(),ce=tua(40);cuaSo.bam({dongXt:'1'});cuaSo.bam({ban:'phieu'});return{a,da,b,db,canh:canh.noi,c,dc,cc,e,ce,de:dong(),lai:bang()}"""
     r = _chay(tmp_path, f"return(async()=>{{{js}}})()", {**_do(2, "cho_nguoi"), "goi": G2}, may=MAY_HOP)
     assert r["da"] == ["dang", "", "", ""] and "Đang so lại hồ sơ" in r["a"]["chu"] and "Chừng một phút nữa một hộp hiện" in r["a"]["chu"], "máy so lại trước, rồi mới hỏi"
     assert r["db"] == ["xong", "dang", "", ""] and "đúng thì gõ KY THAT vào hộp" in r["b"]["chu"] and "DONG-Y" not in r["b"]["chu"] and any("chờ gõ KY THAT" in x for x in r["canh"])
     assert r["dc"] == ["xong", "xong", "dang", ""] and "Đang ghi quyết định của Hội đồng" in r["c"]["chu"]
     assert "Đã ghi quyết định của Hội đồng" in r["e"]["chu"] and r["de"] == ["xong"] * 4 and "Còn 9 ô chưa điền." in r["lai"], "ghi xong thì bỏ bản nháp"
+    assert any("Đang ghi quyết định của Hội đồng, mục 1 trên 2: Ghi quyết định" in x for x in r["cc"]["ke"]), "cảnh 3D gọi đúng tên thứ đang ghi"
+    assert r["ce"]["cau"].endswith("Quyết định của Hội đồng đã vào hồ sơ. Máy đang đo lại để hiện bước kế tiếp")
+    assert "xác thực" not in " ".join(r["cc"]["ke"] + r["ce"]["ke"]), "phiếu của Hội đồng không phải là lời xác thực"
 
 
 @can_node
@@ -678,6 +681,41 @@ def test_nhan_dang_noi_viec_khong_de_len_nhau(tmp_path, rong, cao):
         assert mep or rong < 800, "không lần nào có tên cổng sát mép thì bài này không thử được gì"
     finally:
         globals()["GIA"] = cu
+
+
+@can_node
+def test_phong_nam_giua_vung_trong_va_nhan_khong_roi_xuong_hang_nut(tmp_path):
+    """Nhìn tận mắt 28/12/2026 ở khung hẹp: hàng nút cao lên thì nhãn «Chủ nhiệm đề tài» đè đúng lên nút «Giao việc»."""
+    js = KHONG_MO + """cuaSo.document.hidden=false;cuaSo.document.hien.forEach(f=>f());let t=1e6;const xem=()=>{for(let i=0;i<80;i++)cuaSo.khung(t+=16);return B.nhan()},r=[xem()];
+co.dieu.offsetHeight=220;tt={do:{x:MOI}};cuaSo.nhip();await nhip();r.push(xem());cuaSo.bam({di:'nguoi:PI'});xem();const gan=xem();co.dieu.offsetHeight=30;tt={do:{x:CU}};cuaSo.nhip();await nhip();return[...r,gan,xem()]""".replace(
+        "MOI", json.dumps({**_do(2, "cho_nguoi"), "do_luc": "2026-12-28T20:00+07:00", "goi": G2}, ensure_ascii=False)).replace("CU}", json.dumps({**_do(2, "agent_con_viec"), "do_luc": "2026-12-28T20:09+07:00", "goi": None}, ensure_ascii=False) + "}")
+    thap, cao, gan, sau = _chay(tmp_path, f"return(async()=>{{{js}}})()", {**_do(2, "agent_con_viec"), "goi": None}, may=MAY_HOP)
+    for nhan, tren, duoi in ((thap, 48, 650), (cao, 48, 460)):  # khung 1000 × 700; hàng nút cao 30 rồi 220
+        cong = [x for x in nhan if re.fullmatch(r"G\d+", x[0])]
+        assert len(cong) == 11 and all(x[2] >= tren - 10 and x[2] + x[4] <= duoi + 12 for x in nhan), (nhan, "nhãn không được chồng câu kể hay hàng nút")
+        giua = (min(x[2] for x in cong) + max(x[2] + x[4] for x in cong)) / 2
+        assert abs(giua - (tren + duoi) / 2) < 60, ("phòng đứng đúng giữa vùng trống, không dồn xuống dưới", giua)
+    be_ngang = [max(x[1] for x in ds if x[0].startswith("G")) - min(x[1] for x in ds if x[0].startswith("G")) for ds in (thap, cao, gan, sau)]
+    assert be_ngang[1] < be_ngang[0] - 20, ("vùng trống thấp đi thì lùi ra cho cả phòng lọt vào, không để mép dưới nằm sau hàng nút", be_ngang)
+    assert be_ngang[2] == be_ngang[3], "bác sĩ đang nhìn gần một chỗ thì hàng nút đổi cũng không kéo về toàn cảnh"
+
+
+@can_node
+@pytest.mark.parametrize("rong,cao,ke,nut,nguoi,cong,xuong", [(351, 536, 62, 154, 190, 36, True), (830, 540, 40, 92, 230, 60, True), (351, 536, 62, 154, 190, 190, False)])
+def test_nhan_bi_de_thi_doi_xuong_het_cho_moi_doi_len_va_khong_cham_hang_nut(tmp_path, rong, cao, ke, nut, nguoi, cong, xuong):
+    """Hai ca đầu đúng cỡ thật (khung hẹp cỡ điện thoại, máy tính nhỏ): nhãn dời xuống, khỏi che người ngồi bàn. Ca sau tên cổng choán hết chỗ bên dưới."""
+    js = f"""cuaSo.document.hidden=false;cuaSo.document.hien.forEach(f=>f());co.ke.offsetHeight={ke};co.dieu.offsetHeight={nut};cuaSo.bam({{lam:'canh'}});let t=1e6;for(let i=0;i<80;i++)cuaSo.khung(t+=16);return B.nhan()"""
+    cu = GIA
+    try:
+        globals()["GIA"] = cu.replace("clientWidth:1000,clientHeight:700,offsetWidth:90,offsetHeight:30",
+                                      f"clientWidth:{rong},clientHeight:{cao},get offsetWidth(){{return this.className==='bc'?{cong}:{nguoi}}},offsetHeight:42")
+        assert GIA != cu
+        nhan = {x[0]: x for x in _chay(tmp_path, js, {**_do(2, "cho_nguoi"), "goi": G2}, may=MAY_HOP)}
+    finally:
+        globals()["GIA"] = cu
+    pi, irb = nhan["nguoi:PI"], nhan["nguoi:IRB"]
+    assert _roi(pi, irb) and all(x[2] + x[4] <= cao - nut - 8 for x in (pi, irb)), (pi, irb)
+    assert (pi[2] > irb[2]) == xuong, (pi, irb)
 
 
 @can_node
