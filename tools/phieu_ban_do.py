@@ -11,7 +11,7 @@ Công cụ gốc vẫn hỏi đủ từng câu và vẫn là nơi duy nhất ki�
   - câu không khớp ô nào, câu công cụ hỏi lại, mật khẩu khoá: hỏi ở hộp, không đoán và không lấy ô khác thế vào.
 
 Một ô: `khoa` · `nhan` (chữ trên trang) · `kieu` chu/ngay/chon · `chon` [[giá trị của công cụ, chữ hiện ra]] · `khi` [ô khác, giá trị] thì ô này mới hiện ·
-`tuy_chon` không bắt buộc · `den_nay` không ở tương lai · `tu_nay` không ở quá khứ · `khong_truoc` không trước ngày ở ô ấy · `hoi` đầu câu hỏi của công cụ
+`tuy_chon` không bắt buộc · `ghi` điều đề xuất đang ghi · `den_nay` không ở tương lai · `tu_nay` không ở quá khứ · `khong_truoc` không trước ngày ở ô ấy · `hoi` đầu câu hỏi của công cụ
 gốc, để biết ô nào trả lời câu nào."""
 from __future__ import annotations
 
@@ -34,6 +34,7 @@ TRONG = "để trống"
 CO_HAN, KHONG_HAN = "Có ngày hết hiệu lực", "Không ghi hạn (xác nhận)"
 CO_ICF, MIEN_ICF = "Có phiên bản ICF được duyệt", "Được MIỄN ICF"
 TUYEN_MOI = "PROSPECTIVE_NEW_PARTICIPANTS"
+KHAC = "sai"  # câu trả lời làm phiếu chưa ghi được: đề xuất sai thực tế, hoặc văn bản của Hội đồng khác hồ sơ đang có
 O_G2: Tuple[Dict[str, Any], ...] = (
     {"khoa": "nguoi_ky", "nhan": "Người ký quyết định", "goi_y": "Chức danh hoặc mã, không ghi họ tên. Ví dụ: Chủ tịch Hội đồng", "hoi": "Người ký"},
     {"khoa": "hoi_dong", "nhan": "Hội đồng Đạo đức", "goi_y": "Tên hoặc mã của Hội đồng", "hoi": "Tên/mã Hội đồng"},
@@ -41,13 +42,13 @@ O_G2: Tuple[Dict[str, Any], ...] = (
     {"khoa": "ngay", "nhan": "Ngày phê duyệt", "kieu": "ngay", "den_nay": True, "hoi": "NGÀY phê duyệt"},
     {"khoa": "loai", "nhan": "Loại quyết định", "kieu": "chon", "hoi": "Loại quyết định",
      "chon": [["APPROVED", "Chấp thuận"], ["EXEMPT", "Miễn xét duyệt (EXEMPT)"], ["WAIVER", "Miễn trừ yêu cầu (WAIVER)"]]},
-    {"khoa": "de_cuong", "nhan": "Phiên bản đề cương được duyệt", "goi_y": "Ví dụ: v1.1", "hoi": "Phiên bản đề cương"},
+    {"khoa": "de_cuong", "nhan": "Phiên bản đề cương được duyệt", "goi_y": "Ví dụ: 1.1", "hoi": "Phiên bản đề cương"},
     {"khoa": "han", "nhan": "Hiệu lực của quyết định", "kieu": "chon", "hoi": "Hiệu lực quyết định",
      "chon": [[CO_HAN, "Có ngày hết hiệu lực"], [KHONG_HAN, "Văn bản không ghi hạn"]]},
     {"khoa": "den", "nhan": "Hiệu lực đến ngày", "kieu": "ngay", "tu_nay": True, "khi": ["han", CO_HAN], "hoi": "Hiệu lực đến"},
     {"khoa": "icf", "nhan": "Phiếu đồng thuận tham gia nghiên cứu", "kieu": "chon", "hoi": "Phiếu đồng thuận (ICF)",
      "chon": [[CO_ICF, "Hội đồng duyệt một phiên bản"], [MIEN_ICF, "Được miễn phiếu đồng thuận"]]},
-    {"khoa": "icf_ban", "nhan": "Phiên bản phiếu đồng thuận", "goi_y": "Ví dụ: v1.0", "khi": ["icf", CO_ICF], "hoi": "Phiên bản ICF"},
+    {"khoa": "icf_ban", "nhan": "Phiên bản phiếu đồng thuận", "goi_y": "Ví dụ: 1.0", "khi": ["icf", CO_ICF], "hoi": "Phiên bản ICF"},
     {"khoa": "tuyen", "nhan": "Người tham gia", "kieu": "chon", "hoi": "Kiểu tuyển mẫu",
      "chon": [[TUYEN_MOI, "Tuyển người tham gia mới"], ["RETROSPECTIVE_SECONDARY_DATA", "Dùng dữ liệu có sẵn"], ["NOT_APPLICABLE", "Không có người tham gia"]]},
     {"khoa": "noi_dk", "nhan": "Nơi đã đăng ký nghiên cứu", "goi_y": "Ví dụ: OSF Registries", "khi": ["tuyen", TUYEN_MOI], "hoi": "Registry đã đăng ký"},
@@ -57,13 +58,27 @@ O_G2: Tuple[Dict[str, Any], ...] = (
     {"khoa": "pham_vi", "nhan": "Phạm vi phê duyệt", "goi_y": "Không bắt buộc", "tuy_chon": True, "hoi": "Phạm vi phê duyệt"},
 )
 TRANG_TRA = {"WHO ICTRP": "https://trialsearch.who.int/", "PROSPERO": "https://www.crd.york.ac.uk/prospero/", "COMET": "https://www.comet-initiative.org/Studies"}
+#: Tra để biết điều gì, và tra ra khác thì làm gì: ô ngày đứng một mình không nói được.
+_TRUNG = "Xem có đề tài trùng đang chạy không. Thấy trùng thì đừng ghi ngày: bấm «Giao việc», báo điều phối tổng."
+NHAC_TRA = {"WHO ICTRP": _TRUNG, "PROSPERO": _TRUNG,
+            "COMET": "Xem bệnh này đã có bộ kết cục cốt lõi chưa. Tra ra khác đề xuất thì đừng ghi ngày: bấm «Giao việc», báo điều phối tổng."}
+TRAN_GHI = 600  # chữ của đề xuất chép dưới câu hỏi; dài hơn thì đọc ở phiếu
 
 
-def o_g2(thiet_ke: str) -> List[Dict[str, Any]]:
+def o_g2(thiet_ke: str, ban: Optional[Mapping[str, str]] = None) -> List[Dict[str, Any]]:
     """Các ô của quyết định Hội đồng. Tổng quan hệ thống đăng ký đề cương chứ không đăng ký tuyển người, nên ba ô đăng ký luôn hiện; thử nghiệm ngẫu nhiên
-    thì chỉ có tuyển người mới. Cùng luật với công cụ ký, để bác sĩ biết ngay lúc điền."""
+    thì chỉ có tuyển người mới. Cùng luật với công cụ ký, để bác sĩ biết ngay lúc điền.
+    `ban`: `de_cuong`, `icf_ban` → phiên bản hồ sơ đang ghi; có `icf` là hồ sơ đang đề nghị miễn phiếu đồng thuận. Công cụ ký so từng chữ («v1.0» không khớp
+    «1.0»), nên đã biết hồ sơ ghi gì thì bác sĩ chọn chứ không gõ; văn bản ghi khác thì hồ sơ phải sửa trước."""
+    co = {k: str(v).strip() for k, v in (ban or {}).items() if str(v or "").strip()}
     ra = [dict(o) for o in O_G2 if thiet_ke == "sr_ma" or o["khoa"] != "ngay_tim"]
     for o in ra:
+        if o["khoa"] in co:
+            v = co[o["khoa"]]
+            o["chon"] = ([[MIEN_ICF, "Được miễn, đúng như hồ sơ đề nghị"], [KHAC, "Không được miễn"]] if o["khoa"] == "icf"
+                         else [[v, f"{v}, đúng bản trong hồ sơ nộp"], [KHAC, "Phiên bản khác"]])
+            o.update(kieu="chon", khac="Văn bản của Hội đồng khác với hồ sơ đang có nên chưa ghi được. Giao điều phối tổng sửa hồ sơ cho khớp trước.")
+            o.pop("goi_y", None)
         if thiet_ke == "sr_ma" and (o.get("khi") or [""])[0] == "tuyen":
             del o["khi"]
         if thiet_ke == "rct" and o["khoa"] == "tuyen":
@@ -71,12 +86,20 @@ def o_g2(thiet_ke: str) -> List[Dict[str, Any]]:
     return ra
 
 
-def o_chot(cau: Sequence[Tuple[str, str]], noi_tra: Sequence[str]) -> List[Dict[str, Any]]:
-    """Các ô chốt đề tài mới: mỗi dữ kiện chỉ bác sĩ biết là một câu đúng hay sai, rồi ngày bác sĩ tự tra từng nơi đăng ký."""
-    return [*({"khoa": f"cau_{i}", "nhan": c, "ngan": muc, "kieu": "chon", "chon": [["dung", "Đúng"], ["sai", "Sai"]], "hoi": f"{i}. [{muc}] {c}"}
-              for i, (muc, c) in enumerate(cau, 1)),
-            *({"khoa": f"tra_{i}", "nhan": f"Ngày bác sĩ tự tra {t}", "kieu": "ngay", "den_nay": True, "trang": TRANG_TRA.get(t, ""), "hoi": f"Ngày bác sĩ tự tra {t}"}
-              for i, t in enumerate(noi_tra, 1))]
+def chu_ghi(v: str) -> str:
+    """Chữ của đề xuất viết để đọc ngay dưới câu hỏi: xuống dòng thật thay cho `<br>` của ô bảng, dài quá thì cắt ở chỗ hết từ."""
+    v = re.sub(r"\s*<br\s*/?>\s*", "\n", v).strip()
+    return v if len(v) <= TRAN_GHI else v[:TRAN_GHI].rsplit(None, 1)[0] + "…"
+
+
+def o_chot(cau: Sequence[Tuple[str, str]], noi_tra: Sequence[str], ghi: Optional[Mapping[str, str]] = None) -> List[Dict[str, Any]]:
+    """Các ô chốt đề tài mới: mỗi dữ kiện chỉ bác sĩ biết là một câu đúng hay sai, rồi ngày bác sĩ tự tra từng nơi đăng ký.
+    `ghi`: câu hỏi (hoặc tên nơi tra) → điều đề xuất đang ghi, để bác sĩ thấy mình đang xác nhận đúng hay sai điều gì."""
+    dang_ghi = {k: chu_ghi(v) for k, v in (ghi or {}).items() if v and chu_ghi(v)}
+    return [*({"khoa": f"cau_{i}", "nhan": c, "ngan": muc, "kieu": "chon", "chon": [["dung", "Đúng"], [KHAC, "Sai"]], "hoi": f"{i}. [{muc}] {c}",
+               **({"ghi": dang_ghi[c]} if c in dang_ghi else {})} for i, (muc, c) in enumerate(cau, 1)),
+            *({"khoa": f"tra_{i}", "nhan": f"Ngày bác sĩ tự tra {t}", "kieu": "ngay", "den_nay": True, "trang": TRANG_TRA.get(t, ""), "goi_y": NHAC_TRA.get(t, ""),
+               "hoi": f"Ngày bác sĩ tự tra {t}", **({"ghi": dang_ghi[t]} if t in dang_ghi else {})} for i, t in enumerate(noi_tra, 1))]
 
 
 def can_phieu(goi: Optional[Mapping[str, Any]]) -> bool:
@@ -131,8 +154,8 @@ def loi_phieu(o_hoi: Sequence[Mapping[str, Any]], dien: Any, hom_nay: Optional[s
                 return f"Ô {ten} đã qua: quyết định hết hiệu lực thì chưa ghi được."
             if v < dien.get(o.get("khong_truoc", ""), ""):
                 return f"Ô {ten} đứng trước ô «{nhan[o['khong_truoc']]}»."
-        if v == "sai":
-            return "Còn câu bác sĩ trả lời là sai nên chưa chốt được. Gửi lại để điều phối tổng soạn lại."
+        if v == KHAC and o.get("kieu") == "chon":
+            return o.get("khac") or "Còn câu bác sĩ trả lời là sai nên chưa chốt được. Gửi lại để điều phối tổng soạn lại."
     if len(ke_lai({o["khoa"]: (ten_ngan(o), doc_o(o, dien[o["khoa"]])) for o in hien if dien.get(o["khoa"])}, [])) > TRAN_KE:
         return "Phiếu dài quá một hộp xác nhận. Viết gọn lại các ô chữ."
     return ""

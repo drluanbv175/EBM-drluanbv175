@@ -1081,6 +1081,26 @@ def test_hop_cuoi_khong_bao_gio_dai_qua_mot_hop(tmp_path, ten):
     assert tl("Gõ đúng chữ  KY THAT  để ký: ", False) is None and 900 < len(hoi[0]) <= HH.TRAN_CHU and "o39" not in hoi[0] and "Ô 39" in hoi[0]
 
 
+def test_phieu_hoi_dong_lay_phien_ban_tu_ho_so_va_van_ban_khac_thi_chua_ghi():
+    """Bộ chấm G2 so phiên bản từng chữ, nên phiếu cho chọn đúng chữ hồ sơ đang ghi; chọn «khác» thì không bao giờ tới được công cụ ký."""
+    o = PB.o_g2("cross_sectional", {"de_cuong": "1.0 ", "icf_ban": "1.0"})
+    d = {**QD, "de_cuong": "1.0", "icf_ban": "1.0"}
+    assert PB.loi_phieu(o, d, "2026-12-28") == "" and "chưa chọn đúng" in PB.loi_phieu(o, {**d, "de_cuong": "v1.0"}, "2026-12-28")
+    for k in ("de_cuong", "icf_ban"):
+        assert "sửa hồ sơ cho khớp" in PB.loi_phieu(o, {**d, k: PB.KHAC}, "2026-12-28")
+    tl = PB.TraLoi(o, d, lambda *_a: None, lambda *_a, **_k: None, "x", {"i": 1, "n": 1, "ten": "x"})
+    assert tl("Phiên bản đề cương được duyệt (vd v1.1): ", False) == "1.0" and tl.nhan["de_cuong"][1].startswith("1.0, ")
+    mien = {x["khoa"]: x for x in PB.o_g2("cross_sectional", {"de_cuong": "1.0", "icf": "miễn"})}
+    assert [c[0] for c in mien["icf"]["chon"]] == [PB.MIEN_ICF, PB.KHAC] and "goi_y" in mien["icf_ban"], "hồ sơ xin miễn mà Hội đồng không cho miễn cũng là văn bản khác hồ sơ"
+    assert PB.o_g2("rct") == PB.o_g2("rct", {"de_cuong": "", "icf_ban": None}), "chưa biết hồ sơ ghi gì thì vẫn là ô gõ"
+
+
+def test_chu_cua_de_xuat_chep_duoi_cau_hoi_gon_va_khong_mat_nghia():
+    assert PB.chu_ghi("a<br>b <br/> c") == "a\nb\nc" and len(PB.chu_ghi("từ " * 900)) <= PB.TRAN_GHI + 1 and PB.chu_ghi("từ " * 900).endswith("từ…")
+    o = PB.o_chot([("G0 · Khả thi", "A?"), ("G1 · Thời gian", "B?")], ["COMET", "Nơi khác"], {"A?": "đủ", "B?": " ", "COMET": "chưa có"})
+    assert [x.get("ghi") for x in o] == ["đủ", None, "chưa có", None] and "bộ kết cục cốt lõi" in o[2]["goi_y"] and o[3]["goi_y"] == ""
+
+
 def _yk():
     try:
         return K.tim_yk()

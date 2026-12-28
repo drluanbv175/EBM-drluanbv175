@@ -36,7 +36,7 @@ const chuVe=[],but=new Proxy({},{get:(t,k)=>k in t?t[k]:k==='fillText'?s=>{chuVe
 const phan=()=>({style:{},dataset:{},textContent:'',innerHTML:'',value:'',clientWidth:1000,clientHeight:700,offsetWidth:90,offsetHeight:30,scrollTop:0,
 classList:{ds:new Set(),add(x){this.ds.add(x)},remove(x){this.ds.delete(x)},toggle(x,co=!this.ds.has(x)){co?this.ds.add(x):this.ds.delete(x)},contains(x){return this.ds.has(x)}},append(){},prepend(){},setAttribute(){},getAttribute:()=>null,addEventListener(k,f){(this.nghe??={})[k]=f},removeEventListener(){},
 querySelector:()=>phan(),querySelectorAll:()=>[],contains:()=>false,focus(){},scrollIntoView(){},close(){},showModal(){},replaceChildren(){},options:[],get lastElementChild(){return phan()},getContext:()=>but,getRootNode:()=>tl,ownerDocument:tl});
-var co={},tl={hidden:true,hien:[],activeElement:null,getElementById:i=>co[i]=co[i]||phan(),createElement:phan,createElementNS:phan,querySelector:()=>null,querySelectorAll:()=>[],head:phan(),addEventListener(k,f){if(k==='click')tl.nhanBam=f;if(/^pointer/.test(k))tl[k]=f;if(k==='visibilitychange')tl.hien.push(f)},removeEventListener(){}};
+var co={},tl={hidden:true,hien:[],activeElement:null,getElementById:i=>co[i]=co[i]||phan(),createElement:phan,createElementNS:phan,querySelector:()=>null,querySelectorAll:()=>[],head:phan(),body:phan(),addEventListener(k,f){if(k==='click')tl.nhanBam=f;if(/^pointer/.test(k))tl[k]=f;if(k==='visibilitychange')tl.hien.push(f)},removeEventListener(){}};
 const kho={};
 class Ve{constructor(){this.domElement=phan();this.shadowMap={};this.capabilities={maxTextureSize:4096};this.info={render:{}}}setPixelRatio(v){g.net=v}setSize(){}render(){g.lanVe++}}
 const g={console,lanVe:0,net:0,chuVe,document:tl,performance,navigator:{},location:{hash:'',reload(){}},history:{replaceState(){}},CSS:{escape:String},sessionStorage:{getItem:k=>kho[k]??null,setItem:(k,v)=>{kho[k]=String(v)}},devicePixelRatio:1,matchMedia:()=>({matches:false}),requestAnimationFrame:f=>{g.khung=f;return 1},cancelAnimationFrame(){},setInterval(f){g.nhip=f},setTimeout(){},
@@ -599,6 +599,83 @@ cuaSo.Date=class extends Date{{static now(){{return gio}}}};cuaSo.nhip();await n
     assert (a, b) == (0, 1), "đang điền thì không cắt ngang; bỏ đó hơn mười phút thì vẫn nhận được bản mới"
     con = _chay(tmp_path, "return co.bang.innerHTML", do, may=MAY_HOP, kho={"ban-do-nhap": nhap})
     assert "<h2>Quyết định của Hội đồng Đạo đức</h2>" in con and 'value="12/QĐ-A"' in con and "Còn 8 ô chưa điền." in con
+
+
+@can_node
+def test_cau_chot_cho_thay_de_xuat_dang_ghi_gi_va_doc_thang_phieu(tmp_path):
+    """Nhìn tận mắt 28/12/2026: phiếu hỏi «đúng thực tế không» mà không cho thấy điều đang được hỏi, bác sĩ phải mở phiếu dài ra dò."""
+    ghi = {"Phòng khám có đủ 200 người mỗi tháng": "Đạt: <b>220</b> người<br>mỗi tháng", "COMET": "chưa có bộ kết cục cốt lõi"}
+    g = {**CHOT, "o_hoi": PB.o_chot([("G0 · Khả thi", "Phòng khám có đủ 200 người mỗi tháng"), ("G1 · Thời gian", "Thu xong trong 6 tháng")], ["WHO ICTRP", "COMET"], ghi)}
+    doi = {**g, "o_hoi": [{**o, **({"ghi": "Đạt: 90 người"} if o["khoa"] == "cau_1" else {})} for o in g["o_hoi"]]}
+    js = DIEN + "cuaSo.bam({ban:'cho'});const cho=bang();cuaSo.bam({xac:'1'});dien('cau_1','dung');const a=bang();tt={do:{x:" + json.dumps(
+        {**_do(0, "cho_nguoi"), "do_luc": "2026-12-28T20:00+07:00", "goi": doi}, ensure_ascii=False) + "}};cuaSo.nhip();await nhip();return[cho,a,bang()]"
+    cho, a, b = _chay(tmp_path, f"return(async()=>{{{js}}})()", {**_do(0, "cho_nguoi"), "goi": g}, may=MAY_HOP)
+    assert 'data-doc="p.md">Đọc phiếu</button>' in cho and "Đọc thẩm định" in cho and 'data-doc="p.md">Đọc phiếu</button> trước' in a, "nút «Đọc phiếu» mở đúng tệp phiếu"
+    assert a.count("Đề xuất đang ghi:") == 2 and "&#60;b&#62;220&#60;/b&#62; người\nmỗi tháng" in a and "chưa có bộ kết cục cốt lõi" in a and a.count("đừng ghi ngày") == 2
+    assert "checked" in a and "90 người" in b and "checked" not in b, "đề xuất đổi giá trị thì lời «đúng» cũ không còn nghĩa, dù câu hỏi giữ nguyên chữ"
+
+
+@can_node
+def test_van_ban_hoi_dong_khac_ho_so_thi_giao_sua_ho_so(tmp_path):
+    """Công cụ ký so phiên bản từng chữ: gõ «v1.0» khi hồ sơ ghi «1.0» là bị từ chối (tập dượt 28/12/2026). Nay chọn theo hồ sơ; khác thì có đường đi tiếp."""
+    g = {**G2, "o_hoi": PB.o_g2("cross_sectional", {"de_cuong": "1.0", "icf_ban": "1.0"})}
+    q = json.dumps({**QD, "de_cuong": "1.0", "icf_ban": "1.0"}, ensure_ascii=False)
+    js = DIEN + f"const Q={q};" + """cuaSo.bam({ban:'phieu'});for(const[k,v]of Object.entries(Q))dien(k,v);const a=bang();dien('de_cuong','sai');const s=bang();co.bang.nghe.input({target:{id:'ghi-sai',value:'Văn bản ghi 1.2.',closest:()=>null}});
+cuaSo.bam({soanLai:'1'});await nhip();const giao=di.splice(0);cuaSo.bam({ban:'phieu'});return[a,s,giao,bang()]"""
+    a, s, giao, lai = _chay(tmp_path, f"return(async()=>{{{js}}})()", {**_do(2, "cho_nguoi"), "goi": g}, may=MAY_HOP)
+    assert "Đã điền đủ." in a and a.count("1.0, đúng bản trong hồ sơ nộp") == 2 and a.count("Phiên bản khác") == 2
+    assert "Văn bản của Hội đồng khác với hồ sơ đang có" in s and 'data-xac="phieu"' not in s and "Giao điều phối tổng sửa hồ sơ" in s
+    assert "- Phiên bản đề cương được duyệt: hồ sơ đang ghi «1.0»" in giao[0][1]["loi"] and "Văn bản ghi 1.2." in giao[0][1]["loi"] and "soạn lại phiếu chốt" not in giao[0][1]["loi"]
+    assert "Còn 1 ô chưa điền." in lai and 'value="12/QĐ-A"' in lai, "hồ sơ sửa xong thì chỉ trả lời lại đúng chỗ khác"
+
+
+@can_node
+def test_phien_ban_da_chon_ma_ho_so_sang_ban_khac_thi_hoi_lai(tmp_path):
+    cu, moi = ({**G2, "o_hoi": PB.o_g2("cross_sectional", {"de_cuong": v})} for v in ("1.0", "1.1"))
+    js = DIEN + "cuaSo.bam({ban:'phieu'});for(const[k,v]of Object.entries(QD))dien(k,v);dien('de_cuong','1.0');const a=bang();tt={do:{x:" + json.dumps(
+        {**_do(2, "cho_nguoi"), "do_luc": "2026-12-28T20:00+07:00", "goi": moi}, ensure_ascii=False) + "}};cuaSo.nhip();await nhip();return[a,bang()]"
+    a, b = _chay(tmp_path, f"return(async()=>{{{js}}})()", {**_do(2, "cho_nguoi"), "goi": cu}, may=MAY_HOP)
+    assert "Đã điền đủ." in a and "1.1, đúng bản trong hồ sơ nộp" in b and "Còn 1 ô chưa điền." in b
+
+
+@can_node
+def test_dang_dien_hay_giao_viec_thi_khung_viec_chiem_tron_cot(tmp_path):
+    js = KHONG_MO + "const k=()=>cuaSo.document.body.dataset.khung,r=[k()];for(const b of['cho','phieu','giao','may']){cuaSo.bam({ban:b});r.push(k())}cuaSo.bam({di:''});r.push(k());return r"
+    assert _chay(tmp_path, f"return(async()=>{{{js}}})()", {**_do(2, "cho_nguoi"), "goi": G2}, may=MAY_HOP) == ["", "cho", "phieu", "giao", "may", ""]
+    mau = (Path(B.__file__).parent / "ban_do_3d_nghien_cuu.mau.html").read_text(encoding="utf-8")
+    assert "[data-khung=phieu] #vong,[data-khung=giao] #vong{display:none}" in mau and ".cau .o-nhap{display:block" in mau, "ô nhập nằm dưới nhãn, không ép nhãn thành cột hẹp"
+
+
+@can_node
+@pytest.mark.parametrize("rong,cao", [(590, 700), (1000, 700), (380, 560)])
+def test_nhan_dang_noi_viec_khong_de_len_nhau(tmp_path, rong, cao):
+    """Nhìn tận mắt 28/12/2026: «Hội đồng Đạo đức» đè lên nửa nhãn «Chủ nhiệm đề tài: chờ nộp hồ sơ, rồi nhập quyết định»."""
+    js = "cuaSo.document.hidden=false;cuaSo.document.hien.forEach(f=>f());let t=1e6;return[{},{di:'nguoi:PI'},{di:'G2'},{di:''}].map(d=>{if(d.di!==undefined)cuaSo.bam(d);for(let i=0;i<80;i++)cuaSo.khung(t+=16);return B.nhan()})"
+    cu = GIA
+    try:
+        globals()["GIA"] = cu.replace("clientWidth:1000,clientHeight:700,offsetWidth:90,offsetHeight:30", f"clientWidth:{rong},clientHeight:{cao},offsetWidth:150,offsetHeight:40")
+        assert GIA != cu
+        for do in ({**_do(2, "cho_nguoi"), "goi": G2}, {**_do(8, "cho_nguoi"), "goi": None}, {**_do(4, "cho_nguoi"), "goi": GOI}):
+            for lan in _chay(tmp_path, js, do, may=MAY_HOP):
+                nguoi = [x for x in lan if not re.fullmatch(r"G\d+", x[0])]
+                assert nguoi, lan
+                for i, a in enumerate(nguoi):
+                    assert a[1] >= 0 and a[1] + a[3] <= rong and a[2] >= 0 and a[2] + a[4] <= cao, (a, "nhãn ra ngoài khung")
+                    for b in nguoi[i + 1:]:
+                        assert a[1] + a[3] <= b[1] or b[1] + b[3] <= a[1] or a[2] + a[4] <= b[2] or b[2] + b[4] <= a[2], (a, b)
+    finally:
+        globals()["GIA"] = cu
+
+
+@can_node
+def test_cong_cu_tu_choi_thi_ly_do_o_ngay_tren_the_va_do_lai_xong_thi_noi_xong(tmp_path):
+    js = XT + """v={...v,ly_do:'TỪ CHỐI ký G2: chưa đủ\\n- thiếu <số>',het:1};await het({b:'tu_choi',ten:'Ghi'},1,'dài dòng');const a=xt();return a"""
+    a = _chay(tmp_path, f"return(async()=>{{{js}}})()", {**_do(1, "cho_nguoi"), "goi": GOI}, may=MAY_HOP)
+    assert "<b>Công cụ nói:</b> TỪ CHỐI ký G2: chưa đủ\n- thiếu &" in a["chu"] and a["chu"].index("Công cụ nói") < a["chu"].index("Lời của công cụ")
+    js = XT + """await toi({b:'hoi'},{b:'kiem'});v={...v,het:Date.parse('2026-12-28T20:00:30+07:00')/1000};await het({b:'xong',n:2},0);const a=xt().chu;tt={doi:['x']};cuaSo.nhip();await nhip();const b=xt().chu;
+tt={do:{x:%s}};cuaSo.nhip();await nhip();return[a,b,xt().chu]""" % json.dumps({**_do(4, "agent_con_viec"), "do_luc": "2026-12-28T20:03+07:00", "goi": None}, ensure_ascii=False)
+    a, b, c = _chay(tmp_path, f"return(async()=>{{{js}}})()", {**_do(1, "cho_nguoi"), "goi": GOI}, may=MAY_HOP)
+    assert "Máy đang đo lại" in a and "Máy đang đo lại" in b and "Máy đã đo lại đề tài" in c and "Máy đang đo lại" not in c
 
 
 @can_node

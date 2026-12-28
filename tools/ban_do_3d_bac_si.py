@@ -152,6 +152,25 @@ def mo_bang_may(p: Path) -> None:
 
 
 # ── Xác thực: máy chủ chỉ khởi động công cụ và thuật lại, không xác thực thay ────────────────────────────────────────
+_TU_CHOI = re.compile(r"^\s*(?:✗|⛔|🔴|❌)\s*(\S.*)$")
+
+
+def ly_do_dung(loi: str) -> str:
+    """Vì sao công cụ dừng, rút từ lời của nó: dòng từ chối cuối cùng và các dòng thụt vào ngay sau. Lời đầy đủ dài cả trang mà lý do nằm ở cuối;
+    không có dòng nào như thế thì trả rỗng, trang để bác sĩ đọc nguyên lời của công cụ chứ không đoán thay."""
+    dong = loi.splitlines()
+    i = max((k for k, x in enumerate(dong) if _TU_CHOI.match(x)), default=-1)
+    if i < 0:
+        return ""
+    ra = [_TU_CHOI.sub(r"\1", dong[i])]
+    for x in dong[i + 1:]:
+        if not x.strip() or not x[0].isspace():
+            break
+        ra.append(x.strip())
+    chu = "\n".join(ra)
+    return chu if len(chu) <= 900 else chu[:900].rsplit(None, 1)[0] + "…"
+
+
 class XacThuc:
     """Một lần xác thực bấm từ bản đồ. Công cụ xác thực chạy riêng, tự hỏi bác sĩ bằng hộp của máy; ở đây chỉ đưa cho nó ĐÚNG gói trang đang hiện và
     đọc lại từng bước. Lời của công cụ ghi ra tệp tạm chứ không qua ống dẫn: bản đồ có tắt giữa chừng thì phần đang ghi vẫn chạy trọn."""
@@ -236,8 +255,8 @@ class XacThuc:
                 except ValueError:
                     pass  # dòng đang ghi dở: lần hỏi sau sẽ đủ
         loi = re.sub(r"\n{3,}", "\n\n", "\n".join(x for x in dong if not x.startswith(DAU_BAO))).strip()
-        return {"id": v["id"], "study": v["study"], "giay": round(v.get("het", time.time()) - v["luc"]), "xong": "ma" in v, "ma": v.get("ma"),
-                "buoc": buoc, "loi": loi[-6000:]}
+        return {"id": v["id"], "study": v["study"], "giay": round(v.get("het", time.time()) - v["luc"]), "xong": "ma" in v, "ma": v.get("ma"), "het": v.get("het"),
+                "buoc": buoc, "loi": loi[-6000:], "ly_do": ly_do_dung(loi) if v.get("ma") else ""}
 
 
 def co_hop_go() -> bool:

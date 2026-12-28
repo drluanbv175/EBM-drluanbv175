@@ -403,11 +403,27 @@ class BoDo:
         dx, meta = DX._doc(self.ra / DX.TEP.format(study=self.study)), DX._doc(self.ra / "study_meta.json")
         can = DX.cong_can_chot(self.study, self.yk)
         tra = ["WHO ICTRP", *(["PROSPERO"] if DX.can_prospero(dx, meta) else []), *(["COMET"] if DX.can_comet(dx, meta) else [])] if "G0" in can else []
-        return PB.o_chot(DX.cau_hoi_bac_si(dx, can), tra)
+        ghi: Dict[str, str] = {}
+        for g in can:
+            for khoa, o in (dx.get(g) or {}).items():
+                cau = DX._chu(o.get("bac_si_kiem")) if isinstance(o, dict) else ""
+                if cau:  # một câu hỏi chung cho nhiều mục thì chép đủ các mục
+                    gt = o.get("gia_tri")
+                    if khoa == "design":  # hồ sơ ghi mã thiết kế; bác sĩ đọc tên
+                        from run_g1_auto import _DESIGN_LABEL
+                        gt = _DESIGN_LABEL.get(str(gt), gt)
+                    ghi[cau] = "\n".join(x for x in (ghi.get(cau), DX._chu(gt)) if x)
+        if "COMET" in tra:
+            ghi["COMET"] = DX._ket_qua_comet(dx)
+        return PB.o_chot(DX.cau_hoi_bac_si(dx, can), tra, ghi)
 
     def o_g2(self) -> List[Dict[str, Any]]:
+        """Các ô của quyết định Hội đồng, kèm phiên bản mà bộ chấm G2 sẽ đem so với văn bản."""
+        import g2_quality_gate as G2Q
         import trinh_ky_cong as TKC
-        return PB.o_g2(TKC.doc_design_code(self.ra))
+        g2 = G2Q._g2_meta(json.loads((self.ra / "study_meta.json").read_text(encoding="utf-8")))
+        ban = {"de_cuong": g2.get("protocol_version"), **({"icf": "miễn"} if g2.get("icf_waiver_requested") is True else {"icf_ban": g2.get("icf_version")})}
+        return PB.o_g2(TKC.doc_design_code(self.ra), ban)
 
     # ── 1. thiết kế
     def cong_thuc(self) -> Dict[str, Dict[str, str]]:

@@ -303,8 +303,18 @@ def test_cong_cu_tu_choi_thi_trang_co_du_ly_do(may, cong_cu, monkeypatch):
     i = _goi(may, "POST", "/xac-thuc", {"study": S, "dau": "d1"}, **ma)[1]["id"]
     v = _doi_xong(lambda: _goi(may, "GET", f"/xac-thuc/{i}", **ma)[1])
     assert v["ma"] == 1 and v["buoc"][-1]["b"] == "tu_choi" and "TỪ CHỐI: thiếu mục" in v["loi"] and "@@" not in v["loi"]
+    assert isinstance(v["het"], float) and v["ly_do"] == BS.ly_do_dung(v["loi"])
     j = _goi(may, "POST", "/xac-thuc", {"study": S, "dau": "d1"}, **ma)[1].get("id")
     assert j != i, "lần đã xong không giữ chỗ cho lần sau"
+
+
+@pytest.mark.parametrize("loi,ra", [
+    ("📋 Lớp chất lượng G2: ĐẠT\n✗ cũ\nhỏi\n✗ TỪ CHỐI ký G2 — chưa đủ:\n   - thiếu số\n   - thiếu ngày\n\n«Ghi» chưa được ghi.", "TỪ CHỐI ký G2 — chưa đủ:\n- thiếu số\n- thiếu ngày"),
+    ("⛔ hỏng\n⇒ ĐÃ HOÀN NGUYÊN", "hỏng"), ("Traceback (most recent call last):\nValueError: x", ""), ("", "")])
+def test_ly_do_rut_dung_dong_tu_choi_cuoi(loi, ra):
+    """Lời đầy đủ dài cả trang mà lý do nằm ở cuối (tập dượt 28/12/2026). Không có dòng từ chối thì không đoán."""
+    assert BS.ly_do_dung(loi) == ra
+    assert len(BS.ly_do_dung("✗ " + "chữ " * 900)) <= 901
 
 
 QD = {"nguoi_ky": "Chủ tịch Hội đồng", "hoi_dong": "Hội đồng A", "so": "12/QĐ-A", "ngay": "2026-12-01", "loai": "APPROVED", "de_cuong": "v1.1", "han": PB.KHONG_HAN,
