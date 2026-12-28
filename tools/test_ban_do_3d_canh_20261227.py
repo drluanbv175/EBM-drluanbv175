@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import math
 import re
 import shutil
 import subprocess
@@ -33,7 +34,7 @@ querySelector:()=>phan(),querySelectorAll:()=>[],contains:()=>false,focus(){},sc
 var co={},tl={hidden:true,hien:[],activeElement:null,getElementById:i=>co[i]=co[i]||phan(),createElement:phan,createElementNS:phan,querySelector:()=>null,head:phan(),addEventListener(k,f){if(k==='click')tl.nhanBam=f;if(/^pointer/.test(k))tl[k]=f;if(k==='visibilitychange')tl.hien.push(f)},removeEventListener(){}};
 const kho={};
 class Ve{constructor(){this.domElement=phan();this.shadowMap={};this.capabilities={maxTextureSize:4096};this.info={render:{}}}setPixelRatio(v){g.net=v}setSize(){}render(){g.lanVe++}}
-const g={lanVe:0,net:0,chuVe,console,document:tl,performance,navigator:{},location:{hash:'',reload(){}},history:{replaceState(){}},CSS:{escape:String},sessionStorage:{getItem:k=>kho[k]??null,setItem:(k,v)=>{kho[k]=String(v)}},devicePixelRatio:1,matchMedia:()=>({matches:false}),requestAnimationFrame:f=>{g.khung=f;return 1},cancelAnimationFrame(){},setInterval(f){g.nhip=f},setTimeout(){},
+const g={console,lanVe:0,net:0,chuVe,document:tl,performance,navigator:{},location:{hash:'',reload(){}},history:{replaceState(){}},CSS:{escape:String},sessionStorage:{getItem:k=>kho[k]??null,setItem:(k,v)=>{kho[k]=String(v)}},devicePixelRatio:1,matchMedia:()=>({matches:false}),requestAnimationFrame:f=>{g.khung=f;return 1},cancelAnimationFrame(){},setInterval(f){g.nhip=f},setTimeout(){},
 ResizeObserver:class{constructor(f){this.f=f}observe(){this.f()}}};
 g.nhanNut=x=>tl[x?'pointerdown':'pointerup']();g.bam=d=>{const b={dataset:d,id:''};tl.nhanBam({target:{closest:()=>b}})};g.globalThis=g;g.window=g;g.self=g;vm.createContext(g);
 const ma=[...fs.readFileSync(trang,'utf8').matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
@@ -155,8 +156,12 @@ def test_ca_chuoi_khep_ve_de_tai_sau_va_moi_duong_tra_ve_deu_thay(tmp_path):
                                    (_do(1, "cho_tham_dinh"), ["G1", 4, 4]), (_do(1, "cho_quyet"), ["G1", 4, 4]), (_do(9, "dat_cho_khoa"), ["G9", 6, 6]),
                                    (_do(None, ""), ["G10", 7, 7]), (_do(4, "khong_do"), ["G4", 0, None]), (None, ["G0", 0, None])])
 def test_ho_so_nam_dung_buoc_do_duoc_va_khong_do_thi_khong_doan(tmp_path, do, vg):
-    a, r = _chay(tmp_path, "const a={...B.tua(1),cau:co.ke.textContent,soDo:co['so-do'].innerHTML};B.dien('G3');return[a,tua()]", do)
+    a, r = _chay(tmp_path, "const a={...B.tua(1),cau:co.ke.textContent,soDo:co['so-do'].innerHTML,cho:Object.fromEntries(B.nguoi().map(x=>[x[0],x[5]]))};B.dien('G3');return[a,tua()]", do)
     _yen(r)
+    if vg[2] in range(1, 7):  # hồ sơ nằm trước mặt đúng người đang phải làm, không phải chỗ nào khác
+        x, _y, z = a["hoSo"]
+        nguoi = min((f"dieu-phoi-g{vg[0][1:]}", "nguoi:PI", "nguoi:IRB", B.DIEU_PHOI_TONG), key=lambda k: math.dist((x, z), a["cho"][k]))
+        assert nguoi == {3: f"dieu-phoi-g{vg[0][1:]}", 5: "nguoi:IRB" if vg[0] == "G2" else "nguoi:PI"}.get(vg[2], B.DIEU_PHOI_TONG)
     assert a["vg"] == r["vg"] == vg and a["hoSo"] == r["hoSo"] and a["cau"] == r["cau"], "mô phỏng xong thì cảnh trở lại đúng trạng thái thật"
     assert a["hien"] is r["hien"] is (vg[2] in range(1, 7)), "chưa đo được, hoặc đã khoá hết, thì không đặt hồ sơ lên bàn nào"
     if vg[2] is None:
@@ -568,6 +573,22 @@ def test_bang_tuong_chep_dung_so_do_ca_khi_dang_mo_phong(tmp_path):
     assert "?" in chua and "chưa đo được" in chua and "0/11" not in chua, "chưa đo thì không ghi 0"
     khong = _chay(tmp_path, "return cuaSo.chuVe", co_de_tai=False)
     assert "11" in khong and "Chọn một đề tài để xem tiến độ thật" in khong
+
+
+@can_node
+def test_dong_ho_va_troi_ngoai_cua_so_theo_gio_may(tmp_path):
+    js = """const giay=B.gio(),that=new Date();cuaSo.Date=class extends Date{constructor(...a){a.length?super(...a):super(2026,11,28,21,30)}};cuaSo.nhip();return[giay[2]===that.getHours(),B.gio()]"""
+    dung, (gio, phut, troi) = _chay(tmp_path, js)
+    assert dung and troi == 21 and abs(gio + 9.5 * math.pi / 6) < 1e-6 and abs(phut + math.pi) < 1e-6, "21 giờ 30: kim ngắn giữa 9 và 10, kim dài chỉ 6, trời đã tối"
+
+
+@can_node
+def test_ho_so_vua_doi_thi_canh_noi_dang_do_lai(tmp_path):
+    js = KHONG_MO + "tt={do:{x:DO},doi:['x']};cuaSo.nhip();await nhip();return{nhan:NHAN,cau:co.ke.textContent,chu:cuaSo.chuVe}".replace("NHAN", NHAN_NGUOI)
+    do = {**_do(1, "cho_nguoi"), "goi": GOI}
+    r = _chay(tmp_path, f"return(async()=>{{{js.replace('DO', json.dumps(do, ensure_ascii=False))}}})()", do, may=MAY_HOP)
+    assert r["nhan"] == {T_: ["hồ sơ vừa đổi, máy đang đo lại", "con"]}, "gói cũ không còn đúng nên không ghi là đang chờ bác sĩ xác thực"
+    assert r["cau"].startswith("Hồ sơ vừa đổi, máy đang đo lại") and any("hồ sơ vừa đổi, đang đo lại" in x for x in r["chu"])
 
 
 @can_node
