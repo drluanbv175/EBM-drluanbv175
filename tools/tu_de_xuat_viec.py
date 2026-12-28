@@ -1293,6 +1293,35 @@ def giac_quan_rao_cam(canh=None) -> list[tuple]:
     return [(1, "👤", f"Rào cấm agent trong cài đặt Claude không còn đủ — chạy lại {bat} ở Terminal. Đo được: {ke}", bat, {"tham_quyen": ["TQ-09"], "goi": goi})]
 
 
+def giac_quan_nang_luc_agent(goc_mea: Path | None = None, doc=None) -> list[tuple[int, str, str, str]]:
+    """Vai của hệ nghiên cứu (điều phối tổng, ba phản biện, mười một cổng) mà bản tệp ĐANG DÙNG chưa thi hoặc thi chưa đạt (28/12/2026).
+    Chỉ đọc điểm đã ghi ở repo y khoa, không mở agent. Sửa một chữ trong tệp agent là điểm cũ hết giá trị, nên dòng này tự hiện sau mỗi
+    lần sửa: ngày 18/11/2026 mọi vai đạt đủ phần khai báo mà vẫn cho qua một phép đổi đơn vị lệch gần chín lần. Máy không có repo y khoa
+    ⇒ im; đọc không được ⇒ giác quan chết (⚪), KHÔNG phải «đủ năng lực»."""
+    goc = goc_mea or _GOC_MEA
+    if not (goc / "tools").is_dir():
+        return []
+    lenh = [str(VENV_PY) if VENV_PY.is_file() else sys.executable, "tools/thi_nang_luc_agent.py", "trang-thai", "--json"]
+    ra = (doc or _chay)(lenh, 120, goc)
+    try:
+        tt = json.loads(ra[ra.index("{"):ra.rindex("}") + 1])
+        theo = {k: [t for t, x in tt.items() if x["ket"] == k] for k in ("dat", "chua_dat", "chua_thi")}
+        if not tt or sum(map(len, theo.values())) != len(tt):
+            raise ValueError("không có vai nào, hoặc kết quả lạ")
+    except (ValueError, KeyError, TypeError, AttributeError) as exc:
+        _ghi_chet(lenh, f"không đọc được điểm thi của agent ({type(exc).__name__}: {str(exc)[:60]})")
+        return []
+    xem = "python3 medical-ebm-automation/tools/thi_nang_luc_agent.py trang-thai"
+    viec = []
+    if theo["chua_dat"]:
+        viec.append((1, "🤖", f"{len(theo['chua_dat'])} vai của hệ nghiên cứu thi CHƯA ĐẠT ở bản đang dùng: {_ds_ngan(theo['chua_dat'])}. Tìm câu "
+                              "trượt, sửa tệp agent rồi thi lại", xem))
+    if theo["chua_thi"]:
+        viec.append((2, "🛎", f"{len(theo['chua_thi'])} trên {len(tt)} vai của hệ nghiên cứu chưa thi đúng bản đang dùng: {_ds_ngan(theo['chua_thi'])}. "
+                              "Mỗi lượt thi là một agent đơn, chừng năm phút", xem))
+    return viec
+
+
 def giac_quan_skill_theo_chuan(repo: Path = REPO) -> list[tuple[int, str, str, str]]:
     """Skill còn CÂU CHỮ trích phiên bản chuẩn đã bị thay (26/12/2026). Đo: 4 skill dạy CONSORT 2010, ICH E6(R2) hoặc TRIPOD 2015 mà
     không giác quan nào nhắc. Khối tự sinh do `tu_sua_chua` mở PR; câu chữ phải đọc rồi sửa cả đoạn ⇒ việc 🤖 của phiên. Không đọc
@@ -5175,6 +5204,8 @@ def main() -> int:
     de_xuat += giac_quan_skill_theo_chuan()
     de_xuat += giac_quan_chuan_moi()
     de_xuat += giac_quan_may_kia()
+    # ⑦l4 NĂNG LỰC AGENT (28/12/2026): tệp agent vừa sửa mà chưa thi lại, hoặc thi chưa đạt — xem docstring.
+    de_xuat += giac_quan_nang_luc_agent()
     # ⑦l3 RÀO CẤM AGENT (28/12/2026): bác sĩ đã bật mà cài đặt bị ghi đè thì phải có dòng báo — xem docstring.
     de_xuat += giac_quan_rao_cam()
 
