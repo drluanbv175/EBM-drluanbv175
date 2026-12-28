@@ -47,7 +47,7 @@ python medical-ebm-automation/tools/risk_score_calc.py meld --bilirubin <mg/dL> 
     --creatinine <mg/dL> [--dialysis-2x-past-week true]
 ```
 
-**CHỈ 8 thang trên có công cụ tính điểm THẬT** (điểm-cộng đơn giản/MELD công thức đơn — rủi ro sai công thức thấp). **ASCVD Pooled Cohort Equations · FRAX · SCORE2 · MELD-Na CHƯA có công cụ** (hệ số hồi quy đa biến/độc quyền phức tạp — nhớ nhầm 1 hệ số cho kết quả sai mà không tự phát hiện được) → dùng máy tính CHÍNH THỨC (MDCalc hoặc công cụ của hãng/guideline gốc) hoặc gắn nhãn `[CẦN CÔNG CỤ CHÍNH THỨC]`, KHÔNG tự nhẩm các thang này.
+**CHỈ 8 thang trên có công cụ tính điểm THẬT** (điểm-cộng đơn giản/MELD công thức đơn — rủi ro sai công thức thấp). **PREVENT · FRAX · SCORE2 · MELD-Na CHƯA có công cụ** (hệ số hồi quy đa biến/độc quyền phức tạp — nhớ nhầm 1 hệ số cho kết quả sai mà không tự phát hiện được) → dùng máy tính CHÍNH THỨC (MDCalc hoặc công cụ của hãng/guideline gốc) hoặc gắn nhãn `[CẦN CÔNG CỤ CHÍNH THỨC]`, KHÔNG tự nhẩm các thang này. **Nguy cơ tim mạch 10 năm dùng PREVENT, không dùng Pooled Cohort Equations nữa** (ACC/AHA 2026): đọc theo các mốc 3, 5 và 10%, không đem ngưỡng 7,5% của phương trình cũ áp vào con số PREVENT.
 
 Nếu không có sẵn môi trường chạy công cụ trên (`medical-ebm-automation/tools/risk_score_calc.py`), trình bày công thức/tiêu chí cộng điểm đúng theo nguồn kiểm định của thang và nêu rõ đã dùng nguồn nào — không tự bịa cách cộng.
 

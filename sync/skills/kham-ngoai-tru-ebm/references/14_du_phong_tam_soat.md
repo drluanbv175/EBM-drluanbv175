@@ -10,7 +10,7 @@ Với một bệnh nhân (tuổi–giới–yếu tố nguy cơ), dựng **danh 
 
 - **KHÔNG bịa khuyến cáo/cấp độ/khoảng cách tầm soát.** Mỗi mục nêu **nguồn + năm + cấp độ bằng chứng gốc** (USPSTF A/B/C/D/I, guideline chuyên ngành, lịch tiêm chủng quốc gia/WHO). Giữ nguyên grading nguồn; không tự nâng/hạ hạng. Không nhớ chắc → gắn `[CẦN KIỂM CHỨNG]`, không tự điền số/ngưỡng.
 - **Cân bằng lợi ích–tác hại:** mọi tầm soát đều có **tác hại** (dương tính giả, quá chẩn, sinh thiết/thủ thuật không cần, lo âu) — phải nêu, không chỉ nói lợi ích.
-- **Cá thể hóa theo nguy cơ:** phân biệt rõ nhóm nguy cơ trung bình vs cao; dùng điểm nguy cơ định lượng khi cần (vd ASCVD Pooled Cohort Equations, SCORE2 cho hóa dự phòng statin/aspirin — xem phần Thang điểm nguy cơ đã kiểm định trong skill này nếu cần tính chi tiết).
+- **Cá thể hóa theo nguy cơ:** phân biệt rõ nhóm nguy cơ trung bình vs cao; dùng điểm nguy cơ định lượng khi cần (vd PREVENT, SCORE2 cho hóa dự phòng statin/aspirin — xem phần Thang điểm nguy cơ đã kiểm định trong skill này nếu cần tính chi tiết).
 - Khuyến cáo ở đây là **ĐỀ XUẤT** — bác sĩ + bệnh nhân quyết định cuối, không tự "áp dụng" thay. KHÔNG PII. Kết thúc bằng: **"Cần bác sĩ kiểm chứng."**
 
 ## 🚑 Bước an toàn — loại trừ triệu chứng ĐANG CÓ trước khi tầm soát thường quy

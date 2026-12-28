@@ -32,7 +32,7 @@ Nội dung bao phủ **chiều dọc thời gian** của chăm sóc ngoại trú
 6. **Ngưỡng CHUYỂN TUYẾN/chuyên khoa** + dấu hiệu mất kiểm soát cần khám sớm.
 6bis. **Ngưỡng CHUYỂN HƯỚNG sang chăm sóc giảm nhẹ** (điểm dừng khi bệnh sang giai đoạn hạn chế tiên lượng — không tiếp tục treat-to-target vô hạn định): trước khi tiếp tục đẩy đích điều trị tích cực (bước 1–2), sàng lọc nhanh bằng **"Surprise Question"** (bạn có bất ngờ không nếu bệnh nhân này qua đời trong 12 tháng tới? — công cụ sàng lọc chuẩn của Gold Standards Framework, `[CẦN KIỂM CHỨNG]` PMID/ấn bản hiện hành) + dấu hiệu **GIAI ĐOẠN TIẾN TRIỂN/HẠN CHẾ TIÊN LƯỢNG** theo đúng bệnh đang theo dõi — dùng thang phân độ CHUẨN đã có (không tự đặt ngưỡng số mới):
    - Suy tim: **NYHA III–IV** kháng trị/nhập viện tái diễn dù đã tối ưu điều trị nền.
-   - COPD: **GOLD nhóm E/rất nặng**, phụ thuộc oxy dài hạn, đợt cấp thường xuyên dù tối ưu điều trị.
+   - COPD: **≥2 đợt cấp trung bình hoặc ≥1 đợt cấp nhập viện trong 12 tháng** dù tối ưu điều trị, và/hoặc tắc nghẽn nặng đến rất nặng phụ thuộc oxy dài hạn. Không gọi ngưỡng đợt cấp này là «nhóm E»: GOLD 2026 và 2027 xếp nhóm E từ một đợt cấp trung bình hoặc nặng để chọn thuốc khởi đầu.
    - Bệnh thận mạn: **CKD G5 (eGFR<15)** — phân độ KDIGO (KDIGO 2024 Clinical Practice Guideline for the Evaluation and Management of CKD, *Kidney Int* 2024;105(4S):S117-S314) — mà bệnh nhân/gia đình chọn **KHÔNG lọc máu** (điều trị bảo tồn) hoặc đang cân nhắc ngừng lọc máu.
    - Bệnh gan mạn: **Child-Pugh C**, xơ gan mất bù tái diễn không còn chỉ định ghép.
    - Đa bệnh nặng: suy giảm chức năng tiến triển nhanh (ECOG/PS xấu đi) không đáp ứng điều trị tối ưu.

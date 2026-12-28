@@ -4180,6 +4180,8 @@ _DAU_HIEU_LOI_TRONG_REPO = {"BH56": "MỒ CÔI"}
 # BH145 (01/10/2026) cũng soi mã ENGINE — thêm bằng DÒNG RIÊNG, không sửa dòng khai báo `_CAN_ENGINE_NEU_TEN` ở trên:
 # các PR mở song song cùng thêm mã vào dòng đó sẽ xung đột gộp (PR gốc #80 thêm BH144 đúng dòng ấy cùng ngày).
 _CAN_ENGINE_NEU_TEN = _CAN_ENGINE_NEU_TEN | {"BH145"}
+# BH218 (29/12/2026) so thẻ trong EBM_MASTER với bộ tính ở repo y khoa: cả hai nằm ngoài git của repo này. Dòng riêng, cùng lý do với BH145.
+_CAN_NGUYEN_LIEU_NGOAI_REPO = _CAN_NGUYEN_LIEU_NGOAI_REPO | {"BH218"}
 
 
 def ban_sao_git_tran() -> bool:
@@ -8557,6 +8559,45 @@ def bh208_obsidian_chu_hien_o_che_do_soan():
     if not re.search(r"^\s+'?\"?\.view-content:has\(.*\.cm-blockid \{ display: none !important; \}", ma, re.M):
         return False, "mã neo khối không còn được ẩn ở chế độ soạn, hoặc luật ẩn không còn giới hạn ở ghi chú do hệ sinh"
     return True, "thẻ màu dùng HTML, dấu câu sạch, mã neo ẩn mà vẫn còn trong tệp · YAML, ô lệnh, liên kết nguyên · luỹ đẳng · hai cửa ra còn nối"
+
+
+def bh218_the_doi_diem_cat_thi_bo_tinh_doi_theo():
+    """29/12 — thẻ COPD bác sĩ duyệt xếp nhóm E từ MỘT đợt cấp (GOLD 2027) mà bộ tính thang điểm, thứ agent bắt buộc gọi, vẫn xếp từ hai; rà 37 thang thấy thêm
+    bốn chỗ. Thẻ nằm ngoài git, bộ tính ở repo y khoa, nên không bài kiểm CI nào thấy cả hai. Kiểm trên THẺ THẬT: bộ tính, sổ thang điểm và thẻ «áp dụng» cùng
+    điểm cắt; thẻ giả ghi ngưỡng khác phải bị nêu đúng mã; không có thẻ để so thì không bao giờ là khớp."""
+    tep = _goc_mea() / "tools" / "doi_chieu_thang_diem_the.py"
+    if not tep.is_file():
+        return False, "medical-ebm-automation chưa có tools/doi_chieu_thang_diem_the.py: chưa so được bộ tính thang điểm với thẻ (cập nhật repo y khoa trước)"
+    cu = sys.modules.pop("risk_score_calc", None)
+    duong, truoc = list(sys.path), set(sys.modules)
+    try:   # công cụ nạp bộ tính cùng thư mục với nó: trả lại đường nạp và mô-đun để chốt sau không lấy nhầm bản trùng tên
+        d = _nap(tep, "_bh218_d")
+        gia = {"id": "EVID-GIA-0001", "decision": "apply", "recommendation": "COPD: xếp nhóm E từ 7 đợt cấp trung bình trở lên."}
+        if not any("EVID-GIA-0001" in x for x in d.doi_chieu([gia])["do"]):
+            return False, "thẻ «áp dụng» ghi điểm cắt khác bộ tính mà không bị nêu tên"
+        kq = d.doi_chieu(None)
+        if kq["ma"] == 0:
+            return False, "không có thẻ nào để so mà vẫn báo khớp"
+        goc = _nap(REPO / "tools" / "ban_sao_tran.py", "_bh218_bst").duong_goc("EBM_MASTER", REPO)
+        so_cai = (goc or REPO / "EBM_MASTER") / "EBM_MASTER.json"
+        if so_cai.is_file():
+            kq = d.doi_chieu(json.loads(so_cai.read_text(encoding="utf-8"))["evidence_cards"])
+        if kq["ma"] == 2:
+            return False, "không có EBM_MASTER/EBM_MASTER.json: chưa so được bộ tính thang điểm với thẻ đã duyệt"
+        if kq["ma"]:
+            con = f" (và {len(kq['do']) - 3} chỗ nữa)" if len(kq["do"]) > 3 else ""
+            return False, "; ".join(kq["do"][:3]) + con + " ⇒ trình bác sĩ rồi mới sửa bộ tính; xem đủ: python3 medical-ebm-automation/tools/doi_chieu_thang_diem_the.py"
+    finally:
+        sys.path[:] = duong
+        for ten in set(sys.modules) - truoc:
+            if str(getattr(sys.modules[ten], "__file__", None) or "").startswith(str(tep.resolve().parent)):
+                del sys.modules[ten]
+        if cu is not None:
+            sys.modules["risk_score_calc"] = cu
+    co = sum(1 for b in kq["bang"] if b["co_the_ghi"])
+    if not co:
+        return False, "không đọc được điểm cắt nào trong thẻ đã duyệt: phép so đang rỗng"
+    return True, f"{co} điểm cắt có thẻ «áp dụng» đều khớp bộ tính và sổ; {len(kq['bang']) - co} điểm cắt chưa có thẻ nào ghi"
 
 
 def bh217_he_nghien_cuu_tu_bao_tri_ma_khong_tu_noi_rao():
@@ -14540,6 +14581,8 @@ BAI_HOC = [
      "còn chỗ chưa đọc thì nghi thức sau cập nhật không ghi mốc (trước đó kho tự đổi bản mà không gì đọc lời dặn mới)", bh216_skill_moi_phai_duoc_doc),
     ("BH217", "28/12", "Hệ nghiên cứu tự bảo trì hằng tuần: lịch GitHub bị tắt hay lỡ kỳ lộ ra dù lượt cuối còn xanh; không đo được không thành sạch; tác vụ không tự gộp PR "
      "chạm cách chấm của cổng, bớt phép thử hay nới rào của chính nó", bh217_he_nghien_cuu_tu_bao_tri_ma_khong_tu_noi_rao),
+    ("BH218", "29/12", "Thẻ đã duyệt đổi điểm cắt của một thang mà bộ tính hay sổ thang điểm chưa đổi thì đỏ, nêu đúng mã thẻ (bộ tính COPD giữ nhóm E từ hai đợt cấp "
+     "trong khi thẻ theo GOLD 2027 ghi từ một đợt; thêm bốn chỗ lệch khác)", bh218_the_doi_diem_cat_thi_bo_tinh_doi_theo),
     ("BH212", "26/12", "Tính năng mới phải được dạy: chốt tự liệt kê từ mã công cụ, script của skill, cờ lệnh, trường dữ liệu và tiêu chí cổng mà không agent, "
      "luật hay skill nào nhắc (17 công cụ mồ côi ngày 26/12), không có danh sách viết tay để quên", bh212_tinh_nang_moi_phai_duoc_day),
     ("BH207", "25/12", "Con số của khuyến cáo phải có nguyên văn trong bài gốc mới được gọi là lợi ích, nguy cơ không gọi là lợi ích, không có số thì nêu cơ sở áp dụng "
