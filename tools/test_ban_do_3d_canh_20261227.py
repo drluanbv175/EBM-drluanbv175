@@ -873,13 +873,15 @@ const f0=cuaSo.fetch;cuaSo.fetch=async(d,o)=>{const m=d.match(/^\/giao\/(\w+)/);
 def test_dang_co_viec_chay_thi_nut_dan_toi_viec_do_va_the_xac_thuc_cu_tu_dong(tmp_path):
     js = VIEC + """await het({b:'xong',n:2},0);tua(40);const a=[co.xt.hidden,co.dieu.innerHTML.includes('Giao việc</button>')];
 ds.vvvvvvvvvvvv=viec('vvvvvvvvvvvv','x');tt={dang_lam:{x:'vvvvvvvvvvvv'}};cuaSo.nhip();await nhip();const b=[co.xt.hidden,co.song.hidden,co.dieu.innerHTML,co.ke.textContent];cuaSo.bam({ban:'giao'});cuaSo.bam({xemSong:'1'});const g=co.bang.innerHTML.includes('id="y-bs"');
-ds.vvvvvvvvvvvv={...ds.vvvvvvvvvvvv,xong:true,ket:{hong:false,van_ban:'Xong',bi_chan:[]}};tt={dang_lam:{}};await nhip();await nhip();return{a,b,g,c:co.dieu.innerHTML,song:co.song.innerHTML}"""
+ds.vvvvvvvvvvvv={...ds.vvvvvvvvvvvv,xong:true,ket:{hong:false,van_ban:'Xong:\\n- soạn `a/G.md`\\n- <b>chờ</b>\\n\\nDòng một\\ndòng hai',lien:{'a/G.md':'audit/G.md'},bi_chan:[]}};tt={dang_lam:{}};await nhip();await nhip();return{a,b,g,c:co.dieu.innerHTML,song:co.song.innerHTML}"""
     r = _xt(tmp_path, js)
     assert r["a"] == [False, True]
     xt_an, song_an, nut, ke = r["b"]
     assert xt_an is True and song_an is False, "thẻ của lần xác thực đã xong không đè lên việc đang chạy"
     assert "Đang làm, xem từng bước" in nut and ">Giao việc</button>" not in nut and ke.startswith("Việc thật.") and r["g"] is False
     assert "Đang làm, xem từng bước" not in r["c"] and "đã xong" in r["song"]
+    assert """<p>Xong:</p><ul><li>soạn <button class="nut" data-doc="audit/G.md"><code>a/G.md</code></button></li><li>&lt;b&gt;chờ&lt;/b&gt;</li></ul><p>Dòng một<br>dòng hai</p>""" in r["song"], \
+        "câu trả lời của agent hiện đủ danh sách, tài liệu bấm mở được, xuống dòng đúng chỗ, không chèn được thẻ lạ"
 
 
 @can_node

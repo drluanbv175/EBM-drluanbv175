@@ -26,7 +26,7 @@ function danhSach(ds){let i=0;const doc=thut=>{const so=/^\d/.test(ds[i].dau),th
 while(i<ds.length&&ds[i].thut>=thut&&(ds[i].thut>thut||/^\d/.test(ds[i].dau)===so)){if(ds[i].thut>thut){h=h.replace(/<\/li>$/,'')+doc(ds[i].thut)+'</li>';continue}const o=ds[i].chu.match(/^\[([ xX])\]\s+/);h+=`<li${o?' class="o-kiem"':''}>${o?(o[1]===' '?'☐ ':'☑ '):''}${trong(o?ds[i].chu.slice(o[0].length):ds[i].chu)}</li>`;i++}
 return h+`</${the}>`};let h='';while(i<ds.length)h+=doc(ds[i].thut);return h}
 function dung(md){const D=String(md??'').replace(/\r\n?/g,'\n').replace(/^\uFEFF/,'').replace(/^---\n[\s\S]*?\n---\n/,'').replace(/<!--[\s\S]*?-->/g,'').split('\n');let h='',doan=[],i=0;
-const xa=()=>{if(doan.length)h+=`<p>${trong(doan.join(' ')).replace(/\s*\u0003\s*/g,'<br>')}</p>`;doan=[]};
+const xa=()=>{if(doan.length)h+=`<p>${trong(doan.join(' ')).replace(/\s*\u0003\s*$/,'').replace(/\s*\u0003\s*/g,'<br>')}</p>`;doan=[]};
 while(i<D.length){const d=D[i];let m;
 if(m=d.match(/^\s*(```+|~~~+)/)){xa();const b=[];for(i++;i<D.length&&!D[i].trim().startsWith(m[1]);i++)b.push(D[i]);i++;h+=`<pre>${thoat(b.join('\n'))}</pre>`;continue}
 if(!d.trim()){xa();i++;continue}
@@ -35,7 +35,7 @@ if(/^\s*([-*_])(\s*\1){2,}\s*$/.test(d)){xa();h+='<hr>';i++;continue}
 if(d.includes('|')&&KE.test(D[i+1]||'')&&D[i+1].includes('-')){xa();const dau=oBang(d);let r='';for(i+=2;i<D.length&&D[i].includes('|')&&D[i].trim();i++){const o=oBang(D[i]);r+=`<tr>${dau.map((_,k)=>`<td>${trong(o[k]??'')}</td>`).join('')}</tr>`}
 h+=`<div class="bang"><table><thead><tr>${dau.map(x=>`<th>${trong(x)}</th>`).join('')}</tr></thead><tbody>${r}</tbody></table></div>`;continue}
 if(/^\s*>/.test(d)){xa();const b=[];for(;i<D.length&&/^\s*>/.test(D[i]);i++)b.push(D[i].replace(/^\s*>\s?/,''));h+=`<blockquote>${dung(b.join('\n'))}</blockquote>`;continue}
-if(MUC.test(d)){xa();const ds=[];for(;i<D.length;i++){const k=D[i].match(MUC);if(k)ds.push({thut:k[1].replace(/\t/g,'    ').length,dau:k[2],chu:k[3]});else if(/^\s+\S/.test(D[i]))ds[ds.length-1].chu+=' '+D[i].trim();else if(!D[i].trim()&&MUC.test(D[i+1]||''))continue;else break}h+=danhSach(ds);continue}
+if(MUC.test(d)){xa();const ds=[];for(;i<D.length;i++){const k=D[i].match(MUC);if(k)ds.push({thut:k[1].replace(/\t/g,'    ').length,dau:k[2],chu:k[3].trimEnd()});else if(/^\s+\S/.test(D[i]))ds[ds.length-1].chu+=' '+D[i].trim();else if(!D[i].trim()&&MUC.test(D[i+1]||''))continue;else break}h+=danhSach(ds);continue}
 doan.push(d.trim()+(/\S {2,}$/.test(d)&&(D[i+1]||'').trim()?'\u0003':''));i++}
 xa();return h}
 const html=(md,lien,anh)=>{LIEN=lien||{};ANH=anh||{};try{return dung(md)}finally{LIEN={};ANH={}}};

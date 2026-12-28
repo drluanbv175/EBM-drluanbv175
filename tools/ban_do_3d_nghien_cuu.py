@@ -635,6 +635,8 @@ def tao_may_chu(goc: Path, cong_mang: int = 0, so_luong: int = 4) -> ThreadingHT
             m = re.fullmatch(r"/giao/([0-9a-f]{12})(?:\?tu=(\d{1,9}))?", self.path)
             if m and self._co_ma():
                 v = giao.xem(m.group(1), int(m.group(2) or 0))
+                if v and v.get("ket"):  # agent nhắc tới tài liệu nào trong câu trả lời thì cũng bấm mở được
+                    v = {**v, "ket": {**v["ket"], "lien": BS.lien_ho_so(goc, goc / "_", str(v["ket"].get("van_ban") or ""), v.get("study") or "")["lien"]}}
                 return self._tra(200, v) if v else self._tra(404, {"loi": "Không có việc này."})
             m = re.fullmatch(r"/xac-thuc/([0-9a-f]{12})", self.path)
             if m and self._co_ma():

@@ -385,6 +385,17 @@ def test_chay_viec_va_nhan_ket_qua(may):
     assert v["ma"] == 1 and v["van_ban"] == "đã nhận de-tai-mau"  # mã 1 là «còn việc», không phải hỏng
 
 
+def test_tai_lieu_agent_nhac_toi_trong_cau_tra_loi_bam_mo_duoc(may, tmp_path, monkeypatch):
+    (tmp_path / "audit").mkdir()
+    (tmp_path / "audit" / "GOI.md").write_text("gói", encoding="utf-8")
+    v = {"id": "0" * 12, "agent": B.DIEU_PHOI_TONG, "study": "de-tai-mau", "xong": True, "su_kien": [], "ket": {"hong": False, "van_ban": "Đã soạn `audit/GOI.md`, còn `audit/mat.md`.", "bi_chan": []}}
+    monkeypatch.setattr(may.giao, "xem", lambda ma, tu=0: v)
+    ket = json.loads(_goi(may, "GET", "/giao/" + "0" * 12, **{"X-Ma-Phien": _ma(may)})[1])["ket"]
+    assert ket["lien"] == {"audit/GOI.md": "audit/GOI.md"} and ket["van_ban"] == v["ket"]["van_ban"] and "lien" not in v["ket"], "bản lưu của việc không bị đổi"
+    v["ket"] = None
+    assert json.loads(_goi(may, "GET", "/giao/" + "0" * 12, **{"X-Ma-Phien": _ma(may)})[1])["ket"] is None, "việc đang chạy chưa có câu trả lời"
+
+
 def test_thieu_ma_phien_hay_sai_nguon_deu_bi_chan(may):
     ma, yc = _ma(may), {"viec": "con_gi", "study": "de-tai-mau"}
     assert _goi(may, "POST", "/viec", yc)[0] == 403
