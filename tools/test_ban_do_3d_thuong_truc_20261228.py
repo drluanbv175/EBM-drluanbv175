@@ -255,11 +255,105 @@ def test_chay_thu_thi_khong_dung_gi_ap_dung_moi_cai_va_go(launchd_gia, tmp_path,
     assert T.cai_launchd("vn.x", [], ap_dung=True, go=True) == 0 and not tep.exists() and [x[1] for x in launchd_gia] == ["bootout"]
 
 
+# ── Công tắc trên bản đồ ──
+def _launchctl_gia(monkeypatch, **ma):
+    """launchctl giả: mỗi lệnh con trả một mã thoát, không khai thì 0."""
+    lenh = []
+    monkeypatch.setattr(T.subprocess, "run", lambda ds, **_k: lenh.append(ds[1:]) or subprocess.CompletedProcess(ds, ma.get(ds[1], 0), "", "từ chối"))
+    return lenh
+
+
+def test_bat_cong_tac_ghi_tep_roi_nap_va_khong_bao_gio_go_tac_vu_dang_chay(launchd_gia, monkeypatch, tmp_path):
+    """Tác vụ đang chạy có thể chính là máy chủ đang trả lời cú bấm: gỡ nó ra là bác sĩ bấm xong mất luôn bản đồ."""
+    tep = tmp_path / "Library" / "LaunchAgents" / "vn.x.plist"
+    lenh = _launchctl_gia(monkeypatch, print=113)
+    assert T.dang_tu_mo("vn.x") is False
+    T.dat_tu_mo("vn.x", ["py", "a.py"], True)
+    assert T.dang_tu_mo("vn.x") is True and plistlib.loads(tep.read_bytes())["ProgramArguments"] == ["py", "a.py"]
+    assert lenh == [["print", "gui/501/vn.x"], ["bootstrap", "gui/501", str(tep)]]
+    lenh = _launchctl_gia(monkeypatch)
+    T.dat_tu_mo("vn.x", ["py", "b.py"], True)
+    assert lenh == [["print", "gui/501/vn.x"]] and plistlib.loads(tep.read_bytes())["ProgramArguments"] == ["py", "b.py"], "đã nạp rồi thì chỉ ghi tệp mới"
+    lenh.clear()
+    T.dat_tu_mo("vn.x", [], False)
+    assert T.dang_tu_mo("vn.x") is False and lenh == [], "tắt chỉ bỏ lần đăng nhập sau, bản đang mở vẫn dùng được"
+    T.dat_tu_mo("vn.x", [], False)
+
+
+@pytest.mark.parametrize("cu", [None, b"ban cu"])
+def test_macos_khong_nhan_thi_cong_tac_ve_nhu_cu(launchd_gia, monkeypatch, tmp_path, cu):
+    tep = tmp_path / "Library" / "LaunchAgents" / "vn.x.plist"
+    if cu:
+        tep.parent.mkdir(parents=True)
+        tep.write_bytes(cu)
+    _launchctl_gia(monkeypatch, print=113, bootstrap=5)
+    with pytest.raises(ValueError, match="từ chối.*Chưa đổi gì"):
+        T.dat_tu_mo("vn.x", ["py"], True)
+    assert (tep.read_bytes() if tep.exists() else None) == cu
+
+
+def test_may_khong_co_launchd_thi_khong_co_cong_tac(monkeypatch):
+    monkeypatch.setattr(T.sys, "platform", "linux")
+    assert T.dang_tu_mo("vn.x") is None
+    with pytest.raises(ValueError, match="Ban Do 3D Nghien Cuu"):
+        T.dat_tu_mo("vn.x", ["py"], True)
+
+
+def test_doi_cong_tac_chi_khi_nguoi_bam_hop_cua_may(monkeypatch):
+    monkeypatch.delenv("CLAUDECODE", raising=False)
+    da, hoi = [], []
+
+    def chuan_bi(bat):
+        return lambda: da.append(bat)
+
+    def hop(tra):
+        return lambda *a: hoi.append(a) or tra
+    for bat, nut in ((True, "Bật tự mở"), (False, "Tắt tự mở")):
+        with pytest.raises(ValueError, match=f"Chưa đổi gì.*{nut}"):
+            B.BS.doi_tu_mo(bat, chuan_bi, hop(False))
+        assert not da and hoi[-1][1:3] == (nut, "Không đổi"), "mặc định của hộp là không đổi"
+        assert B.BS.doi_tu_mo(bat, chuan_bi, hop(True)) is bat and da.pop() is bat
+    hoi.clear()
+    for sai in (None, 1, "true", {}):
+        with pytest.raises(ValueError):
+            B.BS.doi_tu_mo(sai, chuan_bi, hop(True))
+    with B.BS._MOT_HOP, pytest.raises(ValueError, match="chờ bấm"):
+        B.BS.doi_tu_mo(True, chuan_bi, hop(True))
+
+    def chua_duoc(_b):
+        raise ValueError("chưa phải bản mới")
+    with pytest.raises(ValueError, match="chưa phải bản mới"):
+        B.BS.doi_tu_mo(True, chua_duoc, hop(True))
+    monkeypatch.setenv("CLAUDECODE", "1")
+    with pytest.raises(ValueError, match="phiên Claude"):
+        B.BS.doi_tu_mo(True, chuan_bi, hop(True))
+    assert not hoi and not da, "chưa đủ điều kiện thì không hỏi, và không làm"
+    monkeypatch.delenv("CLAUDECODE")
+    assert B.BS.doi_tu_mo(True, chuan_bi, hop(True)) is True, "lỗi ở trên không được giữ mất lượt hỏi"
+
+
+def test_may_chu_nhan_cong_tac_va_trang_biet_dang_bat_hay_tat(may, monkeypatch):
+    tt, dat, lenh = {"x": False}, [], ["py", "ban-do.py"]
+    monkeypatch.setattr(B.TT, "dang_tu_mo", lambda nhan: tt["x"] if nhan == B.NHAN_LAUNCHD else pytest.fail("sai nhãn"))
+    monkeypatch.setattr(B.TT, "dat_tu_mo", lambda nhan, ds, bat: dat.append((nhan, ds, bat)) or tt.update(x=bat))
+    monkeypatch.setattr(B, "lenh_tu_mo", lambda goc: lenh)
+    monkeypatch.setattr(B.BS, "doi_tu_mo", lambda bat, chuan_bi: chuan_bi(bat)() or bat)
+    cong = may.server_address[1]
+    m = _may_trong_trang(cong)
+    dau = {"X-Ma-Phien": m["ma"]}
+    hoi = lambda: json.loads(_goi(cong, "GET", "/trang-thai", **dau)[1])["tu_mo"]  # noqa: E731
+    assert m["tu_mo"] is False and hoi() is False
+    assert _goi(cong, "POST", "/tu-mo", {"bat": True})[0] == 403 and not dat, "không có mã phiên thì không nhận"
+    assert json.loads(_goi(cong, "POST", "/tu-mo", {"bat": True}, **dau)[1]) == {"tu_mo": True} and hoi() is True and _may_trong_trang(cong)["tu_mo"] is True
+    assert json.loads(_goi(cong, "POST", "/tu-mo", {"bat": False}, **dau)[1]) == {"tu_mo": False}
+    assert dat == [(B.NHAN_LAUNCHD, lenh, True), (B.NHAN_LAUNCHD, [], False)]
+
+
 def test_cai_luon_tro_vao_cay_chinh_va_tu_choi_khi_cay_chinh_chua_co_ban_nay(monkeypatch, tmp_path, capsys):
     goi = []
     monkeypatch.setattr(B.TT, "cai_launchd", lambda *a: goi.append(a) or 0)
     monkeypatch.setattr(B.TT, "chay_thu", lambda *_a: False)
-    assert B.main(["--cai-launchd", "--ap-dung", "--goc", str(tmp_path)]) == 2 and not goi and "Kéo cây chính" in capsys.readouterr().err
+    assert B.main(["--cai-launchd", "--ap-dung", "--goc", str(tmp_path)]) == 2 and not goi and "chưa phải bản mới" in capsys.readouterr().err
     monkeypatch.setattr(B.TT, "chay_thu", lambda *_a: True)
     assert B.main(["--cai-launchd", "--goc", str(tmp_path)]) == 0
     nhan, lenh, ap_dung, go = goi[0]
