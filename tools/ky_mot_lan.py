@@ -22,6 +22,9 @@ tiêu trên phiếu đề xuất G0–G1, công cụ `de_xuat_g0_g1.py chot` h�
 
 Giữ nguyên:
   - Chỉ người có thẩm quyền tự chạy `--ky` ở terminal; stdin/stdout không phải terminal, hoặc đang trong phiên Claude ⇒ mã 3.
+  - Từ bản đồ 3D (`--ky-tren-ban-do`, bác sĩ 28/12/2026: «Tất cả phải được thực hiện chi tiết trên bản đồ 3D»): bác sĩ đọc trọn gói trên bản đồ,
+    công cụ NÀY tự hỏi DONG-Y bằng hộp của hệ điều hành (`hop_hoi_may.py`). Trang và máy chủ bản đồ không chuyển được lời đồng ý nào, nên agent
+    có gọi cũng chỉ làm hiện một hộp trên màn hình bác sĩ. Gói đo lại ngay trước khi ghi phải trùng từng chữ với bản đã đọc.
   - Nội dung đổi giữa lúc xem và lúc gõ DONG-Y ⇒ không ghi gì. Việc MỚI lộ ra sau khi ghi ⇒ trình gói mới, hỏi lại.
   - Mọi từ chối của công cụ gốc giữ nguyên; bước nào từ chối thì dừng ở đó, chạy lại nút là đi tiếp từ chỗ dừng.
   - Lời khai của tác giả, quyết định của Hội đồng, nhận xét của phản biện: chỉ nêu là còn thiếu, không điền thay.
@@ -31,7 +34,7 @@ Giữ nguyên:
     python3 tools/ky_mot_lan.py --study <mã> --cho-tham-dinh   # JSON: gói chờ điều phối tổng thẩm định, kèm dấu; và gói đã trình, để bản đồ 3D hiện
     python3 tools/ky_mot_lan.py --study <mã> --ky  # người có thẩm quyền tự chạy
 Mã thoát: 0 xong hoặc không có gì phải ký · 1 còn việc, hoặc không gõ DONG-Y · 2 không đo được · 3 không có terminal/tham số
-sai · 10 (khi xem) đang có gói chờ ký. Sửa tệp này hoặc sửa bước ký của repo y khoa thì chạy thêm `tools/thu_nut_tron_vong.py`:
+sai · 4 máy không hiện được hộp hỏi (chỉ khi gọi từ bản đồ) · 10 (khi xem) đang có gói chờ ký. Sửa tệp này hoặc sửa bước ký của repo y khoa thì chạy thêm `tools/thu_nut_tron_vong.py`:
 bộ đo giả của phép thử nhanh không thấy lỗi ở chỗ nối với công cụ thật. Cần bác sĩ kiểm chứng."""
 from __future__ import annotations
 
@@ -46,6 +49,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import unicodedata
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
@@ -54,6 +58,7 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 
 if str(Path(__file__).resolve().parent) not in sys.path:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
+import hop_hoi_may as HH  # noqa: E402 — hỏi người bằng hộp của hệ điều hành
 import quyet_dinh_cho as QDC  # noqa: E402 — câu đang chờ bác sĩ, sổ chung với hòm việc
 
 for _s in (sys.stdout, sys.stderr):
@@ -76,6 +81,8 @@ TEN_CONG = {"G0": "câu hỏi nghiên cứu", "G1": "thiết kế và đề cư�
 TEN_HO_SO = {**TEN_CONG, "G2": "hồ sơ nộp Hội đồng Đạo đức"}
 CONG_CHU_NHIEM_KY = ("G4", "G5", "G9", "G10")  # cổng mà vai chủ nhiệm ghi được quyết định vào sổ cái
 THU_HOI = "thu-hoi"
+DAU_BAO = "@@"  # đầu dòng máy đọc: bản đồ 3D hiện từng bước đang làm
+MA_KHONG_HOP = 4
 CUA_NGUOI = {"nguoi": "chủ nhiệm", "chi_phi": "chủ nhiệm"}  # loại bước còn lại (soạn, chạy máy, gỡ lỗi) là việc của điều phối tổng
 LOI_G3 = (("effect_source_confirmed", "đã xem nguồn của tham số chính dùng để tính cỡ mẫu"),
           ("assumptions_confirmed", "đồng ý các giả định phụ ở bảng tham số (bỏ cuộc, tỷ lệ biến cố, độ lệch chuẩn, tỷ lệ hiện mắc)"),
@@ -723,8 +730,9 @@ def _gom(d: Any) -> Goi:
 
 
 def goi_cho_doc(goi: Goi) -> Dict[str, Any]:
-    """Đúng những gì `in_goi` in cho bác sĩ, dạng dữ liệu: bản đồ 3D hiện cùng một gói để đọc, còn xác thực vẫn ở nút này."""
-    return {"viec": [{"ten": v.ten, "noi_dung": v.noi_dung, "doc": v.doc} for v in goi.viec], "nhap_g2": goi.nhap_g2,
+    """Đúng những gì `in_goi` in cho bác sĩ, dạng dữ liệu, kèm dấu: bản đồ 3D hiện gói để đọc, lúc ghi so lại đúng bản đã đọc."""
+    return {"dau": goi.dau() if goi.viec else "", "nhap_g2": goi.nhap_g2,
+            "viec": [{"ma": v.ma, "ten": v.ten, "noi_dung": v.noi_dung, "doc": v.doc, **({"tu_hoi": True} if v.tu_hoi else {})} for v in goi.viec],
             "thong_qua": goi.thong_qua, "tham_dinh": goi.tham_dinh, "luu_y": goi.luu_y if goi.thong_qua else [],
             "cho": [[ai, x] for ai, x in goi.cho if ai not in ("agent", "hệ", BAC_SI)]}
 
@@ -766,6 +774,25 @@ def in_goi(study: str, goi: Goi, chi_tiet: bool = True, nguoi: bool = False) -> 
             print(f"  Chờ {ai}: {x}")
 
 
+def khong_bao(_buoc: str, **_k: Any) -> None:
+    """Ở terminal thì chữ in ra đã đủ cho người đọc."""
+
+
+def ghi_goi(goi: Goi, bao: Callable[..., None] = khong_bao) -> int:
+    """Làm lần lượt từng mục sau lời đồng ý. Bước nào bị từ chối thì dừng ở đó; chạy lại là đi tiếp."""
+    for i, v in enumerate(goi.viec, 1):
+        print(f"\n── {i}/{len(goi.viec)} {v.ten}")
+        bao("ghi", i=i, n=len(goi.viec), ten=v.ten)
+        ma = v.lam()
+        if ma:
+            print(f"\nDừng ở việc {i}: công cụ gốc từ chối (mã {ma}), lý do ở ngay trên. Đã ghi xong {i - 1} việc trước đó. "
+                  "Xử lý xong chạy lại nút này, nó đi tiếp từ đây." if i > 1 else
+                  f"\nDừng: công cụ gốc từ chối (mã {ma}), lý do ở ngay trên. Chưa việc nào được ghi.")
+            bao("tu_choi", i=i, n=len(goi.viec), ten=v.ten)
+            return 1
+    return 0
+
+
 def ky(d: Any, nhap: Callable[[str], str] = input, toi_da: int = 6) -> int:
     """Vòng ký: trình gói → một DONG-Y → làm lần lượt → gom lại. Việc mới lộ ra thì trình gói mới, không ký ngầm."""
     if not d.ref:
@@ -799,23 +826,123 @@ def ky(d: Any, nhap: Callable[[str], str] = input, toi_da: int = 6) -> int:
         if gom(d).dau() != goi.dau():
             print("Nội dung vừa đổi trong lúc đọc ⇒ KHÔNG ghi gì. Chạy lại để xem bản mới.")
             return 1
-        for i, v in enumerate(goi.viec, 1):
-            print(f"\n── {i}/{len(goi.viec)} {v.ten}")
-            ma = v.lam()
-            if ma:
-                print(f"\nDừng ở việc {i}: công cụ gốc từ chối (mã {ma}), lý do ở ngay trên. Đã ghi xong {i - 1} việc trước đó. "
-                      "Xử lý xong chạy lại nút này, nó đi tiếp từ đây." if i > 1 else
-                      f"\nDừng: công cụ gốc từ chối (mã {ma}), lý do ở ngay trên. Chưa việc nào được ghi.")
-                return 1
+        if ghi_goi(goi):
+            return 1
         print(f"\n✅ Đã thông qua cả {len(goi.viec)} mục. Máy xem còn gì cần bác sĩ nữa không, khoảng một hai phút…", flush=True)
     print("Đã qua nhiều vòng mà vẫn còn việc; chạy lại để xem.")
     return 1
+
+
+def dau_da_doc(viec: List[Dict[str, Any]]) -> str:
+    """Dấu của gói dựng lại từ đúng những chữ bản đồ đã hiện cho bác sĩ, cùng cách tính với `Goi.dau`."""
+    return Goi([Viec(str(v.get("ma") or ""), "", [str(x) for x in v.get("noi_dung") or []], lambda: 1, [str(x) for x in v.get("doc") or []])
+                for v in viec]).dau()
+
+
+def la_dong_y(chu: str) -> bool:
+    """Chữ gõ trong hộp có phải lời đồng ý không. Bộ gõ tiếng Việt hay chữ thường không làm lời ấy đổi nghĩa: «dong-y», «Đồng ý» đều là đồng ý."""
+    s = unicodedata.normalize("NFD", chu.strip().lower().replace("đ", "d"))
+    return re.sub(r"[\s\-–—]", "", "".join(c for c in s if not unicodedata.combining(c))) == "dongy"
+
+
+def ky_tren_ban_do(d: Any, da_doc: Dict[str, Any], hoi: Callable[[str, bool], Optional[str]], bao: Callable[..., None] = khong_bao) -> int:
+    """Bác sĩ đã đọc trọn gói trên bản đồ 3D rồi bấm xác thực ở đó. Khác `ky` hai điểm, không bớt chốt nào:
+      - chỉ xem nhanh có ghi khoá được không rồi hỏi DONG-Y ngay, vì nội dung đã đọc xong; máy đo lại SAU lời đồng ý và chỉ ghi khi gói trùng từng chữ
+        với bản đã đọc;
+      - mỗi lần đúng một gói: việc mới lộ ra sau khi ghi phải hiện trên bản đồ để đọc trước đã, không hỏi nối tiếp.
+    `hoi(câu, che chữ)` trả None khi người đóng hộp."""
+    viec = [v for v in da_doc.get("viec") or [] if isinstance(v, dict)]
+    ten, tu_hoi = " ".join(str(da_doc.get("ten") or d.study).split()), bool(viec and viec[0].get("tu_hoi"))
+    ten = ten if len(ten) <= 170 else ten[:170].rsplit(" ", 1)[0] + "…"
+
+    def dung(buoc: str, ly: str) -> int:
+        print("\n" + ly)
+        bao(buoc, chu=ly)
+        return 1
+
+    def khoa_duoc() -> bool:
+        chan = "" if tu_hoi else d.chan_khoa()
+        if chan:
+            print(chan)  # lý do của máy đi vào lời của công cụ, để điều phối tổng gỡ; bác sĩ chỉ cần biết là chưa ghi gì
+        return not chan
+    chua = "Máy chưa đủ điều kiện ghi khoá lúc này nên chưa ghi gì. Đây là việc của máy, không phải của bác sĩ."
+    if not viec and not da_doc.get("nhap_g2"):
+        return dung("khong_co", "Không có gói nào để xác thực.")
+    bao("san_sang")
+    if not khoa_duoc():
+        return dung("chua_khoa_duoc", chua)
+    bao("hoi")
+    if not d.ref:
+        d.ref = (hoi("Mã tham chiếu chủ nhiệm, ví dụ PI-01. Không ghi họ tên hay số điện thoại:", False) or "").strip()
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{1,40}", d.ref):
+            return dung("thoi", "Mã tham chiếu chưa hợp lệ nên chưa ghi gì.")
+    if viec and not tu_hoi:
+        cau = (f"Xác thực {len(viec)} mục của đề tài «{ten}»\n\n" + "\n".join(f"{i}. {v.get('ten')}" for i, v in enumerate(viec, 1))
+               + f"\n\nĐồng ý cả {len(viec)} mục thì gõ {DONG_Y} vào ô dưới.")
+        for lan in range(3):
+            tl = hoi(cau if not lan else f"Chữ vừa gõ chưa phải {DONG_Y}.\n\n{cau}", False)
+            if tl is None:
+                return dung("thoi", "Hộp xác thực đã đóng mà chưa có lời đồng ý, nên chưa ghi gì.")
+            if la_dong_y(tl):
+                break
+        else:
+            return dung("thoi", f"Ba lần gõ đều chưa phải {DONG_Y}, nên chưa ghi gì.")
+    bao("kiem")
+    if not viec:
+        bao("ghi", i=1, n=2, ten="Nhập quyết định của Hội đồng Đạo đức")
+        if d.lenh("trinh_ky_cong.py", "--study", d.study, "--gate", "G2"):
+            return dung("tu_choi", "Quyết định của Hội đồng chưa được ghi. Lý do ở lời của công cụ.")
+        khoa = _khoa_so(d)
+        bao("ghi", i=2, n=2, ten=khoa.ten)
+        if khoa.lam():
+            return dung("tu_choi", "Đã ghi quyết định của Hội đồng, còn bước khoá sổ bị từ chối. Lý do ở lời của công cụ.")
+        bao("xong", n=2)
+        return 0
+    goi = gom(d)
+    if goi.dau() != dau_da_doc(viec):
+        return dung("da_doi", "Hồ sơ đã khác bản bác sĩ đọc trên bản đồ, nên chưa ghi gì. Đọc lại bản mới rồi xác thực.")
+    if not khoa_duoc():
+        return dung("chua_khoa_duoc", chua)
+    if ghi_goi(goi, bao):
+        return 1
+    print(f"\n✅ Đã thông qua cả {len(goi.viec)} mục.")
+    bao("xong", n=len(goi.viec))
+    return 0
+
+
+def lenh_qua_hop(yk: Path, hoi: Callable[[str, bool], Optional[str]]) -> Callable[..., int]:
+    """Cách chạy công cụ gốc khi không có cửa sổ lệnh: công cụ nào tự hỏi (mật khẩu khoá, từng ô của quyết định) thì câu hỏi đi qua `hoi`."""
+    return lambda *ds: HH.chay_hoi_qua_hop([sys.executable, "-B", f"tools/{ds[0]}", *ds[1:]], yk, hoi, lambda x: print(x, end="", flush=True))
+
+
+def _tu_ban_do(yk: Path, study: str, tep: Path) -> int:
+    """Nối `ky_tren_ban_do` với hộp thật của máy."""
+    def bao(buoc: str, **k: Any) -> None:
+        print(f"\n{DAU_BAO}{json.dumps({'b': buoc, **k}, ensure_ascii=False)}", flush=True)
+
+    def hoi(cau: str, che: bool) -> Optional[str]:
+        """Báo cho trang biết đang có hộp chờ: bác sĩ nhìn bản đồ thì thấy vì sao máy dừng. Chữ gõ không báo lại."""
+        bao("hop", chu=(cau.strip().splitlines() or [""])[-1].strip()[:200])
+        tl = HH.go(cau, "Xác thực" if DONG_Y in cau else "Tiếp tục", che=che)
+        bao("hop_xong")
+        return tl
+    d = BoDo(yk, study, ma_nguoi_ky(yk / "exports" / study))
+    d.lenh = lenh_qua_hop(yk, hoi)  # type: ignore[method-assign]
+    try:
+        return ky_tren_ban_do(d, json.loads(tep.read_text(encoding="utf-8")), hoi, bao)
+    except HH.KhongCoHop as e:
+        bao("khong_hop", chu=f"Máy không hiện được hộp hỏi ({e}), nên mục đang chờ hỏi chưa được ghi.")
+        return MA_KHONG_HOP
+    except KhongDoDuoc as e:
+        bao("khong_do", chu=f"Máy không đo lại được hồ sơ ({e}), nên chưa ghi gì.")
+        raise
 
 
 def main(argv: Optional[List[str]] = None) -> int:
     ap = argparse.ArgumentParser(description="Một nút ký cho cả đề tài. " + CAN_KIEM)
     ap.add_argument("--study")
     ap.add_argument("--ky", action="store_true", help="người có thẩm quyền tự chạy ở terminal")
+    ap.add_argument("--ky-tren-ban-do", type=Path, metavar="TỆP", help="bản đồ 3D gọi: gói bác sĩ vừa đọc trên bản đồ (JSON), hỏi DONG-Y bằng hộp của máy")
     ap.add_argument("--gon", action="store_true", help="khi xem: chỉ in tên việc")
     ap.add_argument("--cho-tham-dinh", action="store_true", help="in gói đang chờ điều phối tổng thẩm định, kèm dấu (JSON)")
     ap.add_argument("--yk", type=Path, help="repo y khoa (mặc định tự tìm)")
@@ -823,8 +950,11 @@ def main(argv: Optional[List[str]] = None) -> int:
         a = ap.parse_args(argv)
     except SystemExit as e:
         return 3 if e.code else 0
-    if a.ky and (os.environ.get("CLAUDECODE") or not (sys.stdin.isatty() and sys.stdout.isatty())):
+    if (a.ky or a.ky_tren_ban_do) and os.environ.get("CLAUDECODE") or a.ky and not (sys.stdin.isatty() and sys.stdout.isatty()):
         print("Từ chối: chỉ người có thẩm quyền tự chạy --ky ở Terminal; agent không ký thay.", file=sys.stderr)
+        return 3
+    if a.ky_tren_ban_do and (a.ky or not a.study):
+        print("--ky-tren-ban-do đi với --study, không đi với --ky.", file=sys.stderr)
         return 3
     try:
         yk = (a.yk or tim_yk()).resolve()
@@ -832,6 +962,8 @@ def main(argv: Optional[List[str]] = None) -> int:
         if a.study and a.study not in ds:
             print(f"Không thấy đề tài {a.study}.", file=sys.stderr)
             return 3
+        if a.ky_tren_ban_do:
+            return _tu_ban_do(yk, a.study, a.ky_tren_ban_do)
         co, chon_duoc = False, []
         for s in [a.study] if a.study else ds:
             d = BoDo(yk, s, ma_nguoi_ky(yk / "exports" / s))

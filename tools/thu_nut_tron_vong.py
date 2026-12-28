@@ -32,6 +32,7 @@ sys.path.insert(0, str(GOC / "tools"))
 import ky_mot_lan as K  # noqa: E402
 
 KY = ("G4", "G5", "G7", "G9", "G10")  # cổng mà chủ nhiệm xác thực; G2 chờ Hội đồng, G8 chờ người phản biện
+TREN_BAN_DO = ("G4", "G7", "G10")  # các cổng thử đường xác thực từ bản đồ 3D; cổng còn lại thử đường gõ ở cửa sổ lệnh
 CO_NGUOI = {"G4": ("epv_vif_reviewed", "missing_data_mechanism_confirmed", "subgroup_multiplicity_predefined_confirmed",
                    "subgroup_multiplicity_predefined_at", "reviewed_by_role", "reviewed_at", "dau_van_tay_chot"),
             "G7": ("manuscript_reviewed_confirmed", "dau_van_tay_chot", "reviewed_by_role", "reviewed_at")}
@@ -90,8 +91,9 @@ def dong_phe_duyet_cu(yk: Path, study: str) -> int:
     return 0
 
 
-def bam(yk: Path, study: str) -> int:
-    """Một lần bấm nút như chủ nhiệm: điều phối tổng ghi phiếu, chủ nhiệm đọc rồi gõ đồng ý."""
+def bam(yk: Path, study: str, tren_ban_do: bool = False) -> int:
+    """Một lần bấm nút như chủ nhiệm: điều phối tổng ghi phiếu, chủ nhiệm đọc rồi gõ đồng ý. `tren_ban_do`: đọc gói trên bản đồ, gõ ở hộp của máy (hộp giả),
+    và mọi công cụ gốc chạy trong cửa sổ lệnh giả như khi bấm từ bản đồ thật."""
     if ngoai_ho_so_gia(yk, study):
         return 3
     d = K.BoDo(yk, study, K.ma_nguoi_ky(yk / "exports" / study) or "PI-01")
@@ -128,9 +130,16 @@ def bam(yk: Path, study: str) -> int:
             return ""
         hoi.append(cau.strip())
         return K.DONG_Y
-    ma = K.ky(d, nhap)
-    print("KQ_JSON " + json.dumps({"ma": ma, "hoi": hoi, "khoa": len(da_khoa), "chu_may": CHU_MAY.findall("\n".join(thay)), "thay": thay,
-                                   "chua_khoa_duoc": len(ly)}, ensure_ascii=False))
+    buoc: List[str] = []
+    if tren_ban_do:
+        da_doc = K.gom(d)
+        K.in_goi(study, da_doc, nguoi=True)
+        d.lenh = K.lenh_qua_hop(yk, lambda cau, _che: nhap(cau) or None)
+        ma = K.ky_tren_ban_do(d, json.loads(json.dumps(K.goi_cho_doc(da_doc))), lambda cau, _che: nhap(cau) or None, lambda b, **_k: buoc.append(b))
+    else:
+        ma = K.ky(d, nhap)
+    print("\nKQ_JSON " + json.dumps({"ma": ma, "hoi": hoi, "khoa": len(da_khoa), "chu_may": CHU_MAY.findall("\n".join(thay)), "thay": thay,
+                                     "chua_khoa_duoc": len(ly), "buoc": buoc}, ensure_ascii=False))
     return 0
 
 
@@ -146,7 +155,7 @@ def lop_nut(tv: Any, tam: Path) -> Any:
             return next((json.loads(x[8:]) for x in r.stdout.splitlines() if x.startswith("KQ_JSON ")), {"ma": r.returncode, "loi": r.stderr[-500:]})
 
         def nut(self, g: str) -> None:
-            truoc, kq = self.cham(g), self.goi_nut("--bam", g)
+            truoc, kq = self.cham(g), self.goi_nut("--bam-ban-do" if g in TREN_BAN_DO else "--bam", g)
             self.ghi.append({"cong": g, "truoc": truoc, "sau": self.cham(g), **kq})
             print(f"\n{g}: {truoc} → {self.ghi[-1]['sau']}; gõ đồng ý {len(kq.get('hoi') or [])} lần; mã {kq.get('ma')}", flush=True)
 
@@ -196,6 +205,7 @@ def test_nut_tron_vong(monkeypatch: Any) -> None:
         assert not x.get("chu_may"), (x["cong"], x["chu_may"])
         if x["cong"] in KY:
             assert x["sau"].startswith("PASS") and len(x["hoi"]) == 1 and x["khoa"] == 1, x
+            assert (x["buoc"][:3] == ["san_sang", "hoi", "kiem"] and x["buoc"][-1] == "xong") is (x["cong"] in TREN_BAN_DO), x["buoc"]
         else:
             assert x["ma"] == 1 and not x["hoi"] and any(x["cong"] in t for t in x["thay"]), x
     kq = tv.goi_nut("--thu-hoi", "thu_hoi")
@@ -208,12 +218,14 @@ def main(argv: Any = None) -> int:
     ap.add_argument("--kich-ban", default="cat_ngang_mo_ta", help="mã kịch bản của bộ giả lập trọn vòng (repo y khoa)")
     ap.add_argument("--giu", action="store_true", help="giữ thư mục tạm để đọc lại màn hình từng lần bấm")
     ap.add_argument("--bam", nargs=2, metavar=("REPO", "DE_TAI"), help=argparse.SUPPRESS)
+    ap.add_argument("--bam-ban-do", nargs=2, metavar=("REPO", "DE_TAI"), help=argparse.SUPPRESS)
     ap.add_argument("--thu-hoi", nargs=2, metavar=("REPO", "DE_TAI"), help=argparse.SUPPRESS)
     a = ap.parse_args(argv)
     if a.thu_hoi:
         return dong_phe_duyet_cu(Path(a.thu_hoi[0]), a.thu_hoi[1])
-    if a.bam:
-        return bam(Path(a.bam[0]), a.bam[1])
+    if a.bam or a.bam_ban_do:
+        yk_, study = a.bam or a.bam_ban_do
+        return bam(Path(yk_), study, bool(a.bam_ban_do))
     yk = (a.yk or K.tim_yk()).expanduser().resolve()
     tam, mau = Path(tempfile.mkdtemp(prefix="thu-nut-")), yk / "tests" / "fixtures"
     env = {**os.environ, "PYTHONUTF8": "1", "THU_NUT_TAM": str(tam), "THU_NUT_YK": str(yk), "THU_NUT_KICH_BAN": a.kich_ban,

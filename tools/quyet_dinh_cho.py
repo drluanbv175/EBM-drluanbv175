@@ -70,7 +70,7 @@ _RE_MOI_KY = (
 )
 CHUA_CO_GOI_NOP = "chưa có gói nộp — dựng: "
 _RE_HO_SO = re.compile(rf"(?:xem medical-ebm-automation/|{CHUA_CO_GOI_NOP}).*?(?= · đo lại|$)")
-NUT_XAC_THUC = "bác sĩ tự bấm «Xac Thuc Thong Qua.command» (Windows: tệp .bat cùng tên)"
+NUT_XAC_THUC = "bác sĩ bấm «Xác thực» trên bản đồ 3D, hoặc tự bấm «Xac Thuc Thong Qua.command» (Windows: tệp .bat cùng tên)"
 # Dòng mời CHI cho một lượt đọc lại đề cương: kiểm trích dẫn A12, phản biện máy, bình duyệt độc lập (Claude API), họp Hội đồng Khoa học
 # (token). Dòng governor chỉ nhận khi đó là việc DUY NHẤT của nhóm: «N việc … — đầu tiên: …» với N > 1 còn che việc khác của bác sĩ.
 _RE_MOI_CHI = (

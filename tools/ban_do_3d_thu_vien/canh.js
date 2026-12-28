@@ -183,8 +183,8 @@ for(const c of ds){const i=CT.cong.indexOf(c);DS.forEach(p=>p.xong=false);if(i)y
 const c=ds[ds.length-1],n=CT.cong[CT.cong.indexOf(c)+1];if(n){yield*noiTiep(c,n);datBuoc(2);ke(`Vòng khép lại: ${n.id} đã ở bước 2, không ai phải giao lại`);noi_(TONG,`bắt đầu ${n.id}`);yield*cho(2.4)}else yield*hetVong();
 DS.forEach(p=>{p.xong=false;noi_(p,'')});datYen()}
 /* cảnh yên: hồ sơ nằm đúng bước thật của đề tài */
-function datYen(){const s=S(),mo=CT.cong.find(c=>c.id===s?.khau_dang_mo),het=s&&!mo&&CT.cong.every(c=>tt(c.id)==='da_khoa');buongTay();khoTam.clear();datCong(mo||CT.cong[het?CT.cong.length-1:0]);const b=dt<0?1:s?VG.that:null,dang_=b>0&&b<=VONG.SO_BUOC;HS.g.visible=b!==VONG.DA_XONG;HS.g.position.copy(namO(dang_?b:2));
-if(dang_)datBuoc(b);else VG.b=b||0;loiKe=dt<0?'':s?VONG.loiThat(VG.c,K.v,b,K.tenQ.toLowerCase()):'Đề tài này chưa được đo nên chưa biết hồ sơ đang ở bước nào';phim=null;veBien();veKe()}
+function datYen(){laThat=false;const s=S(),mo=CT.cong.find(c=>c.id===s?.khau_dang_mo),het=s&&!mo&&CT.cong.every(c=>tt(c.id)==='da_khoa');buongTay();khoTam.clear();datCong(mo||CT.cong[het?CT.cong.length-1:0]);const b=dt<0?1:s?VG.that:null,dang_=b>0&&b<=VONG.SO_BUOC;HS.g.visible=b!==VONG.DA_XONG;HS.g.position.copy(namO(dang_?b:2));
+if(dang_)datBuoc(b);else VG.b=b||0;loiKe=dt<0?'':D.de_tai[dt].doi&&s?'Hồ sơ vừa đổi, máy đang đo lại; vài phút nữa cảnh hiện đúng bước mới':s?VONG.loiThat(VG.c,K.v,b,K.tenQ.toLowerCase()):'Đề tài này chưa được đo nên chưa biết hồ sơ đang ở bước nào';phim=null;veBien();veKe()}
 function datLai(){phim=null;laThat=false;buongTay();khoTam.clear();loiKe='';DS.forEach(p=>{p.viecThat='';veCho(p)});HS.g.visible=true}
 function batDau(id){if(songAi)return;datLai();nhatKy.length=gapNhau.length=0;const c=CT.cong.find(c=>c.id===id);phim=dien(c?[c]:CT.cong,!c);tamDung=false;veKe();veNut()}
 
@@ -209,6 +209,14 @@ function batDauSong(cong){datLai();hangSK.length=0;for(const k in luot)delete lu
 function suKienSong(e){if(e.loai==='lam'&&!/^Máy đo lại/.test(e.chu||''))K?lamThat(e.ai,e.chu):nhanLam(TONG,e.chu);else if(e.loai!=='noi'||VONG.laQuayLai(e))hangSK.push(e)}
 /* mở trang giữa một việc đang chạy: tua thẳng tới chỗ đang làm, không diễn bù từng bước đã qua */
 function kipViec(sk){choSK=false;for(let i=0;!choSK&&phim&&i<4e4;i++)tien(.05);const e=sk[sk.length-1];if(e?.loai==='lam')suKienSong(e)}
+
+/* ── Bác sĩ đang xác thực THẬT (28/12/2026: «Tất cả phải được thực hiện chi tiết trên bản đồ 3D»): hồ sơ nằm ở bước 5 trước mặt chủ nhiệm; máy bắt đầu ghi
+   thì sang bước 6, mục nào đang ghi hiện ngay trên đầu điều phối tổng. Trang đặt xtGhi, xtChu theo lời của công cụ. ── */
+let xtGhi=false,xtChu='';
+function*dienXT(cong){datCong(CT.cong.find(c=>c.id===cong)||CT.cong[0]);K.q=PI;hienKhach(PI);HS.g.position.copy(namO(5));datBuoc(5);
+for(let cu='';!songXong;){if(xtGhi&&VG.b===5){PI.viecThat='';PI.go=0;noi_(PI,'');yield*sangBuoc(6)}if(xtChu!==cu){cu=xtChu;nhanLam(xtGhi?TONG:PI,cu)}yield}
+DS.forEach(p=>{p.viecThat='';p.go=0;noi_(p,'')});if(songXong==='xong'){veCo(K.c.id+' ✓',true);noi_(TONG,'đã ghi, đang đo lại')}}
+function batDauXT(cong){datLai();songAi=PI.id;songXong='';laThat=true;xtGhi=false;xtChu='sắp được hỏi';phim=dienXT(cong);tamDung=false;veNut()}
 
 /* ── Nhãn ── */
 for(const p of DS){const e=document.createElement('button');e.className=p.duoi?'n duoi':'n';e.tabIndex=-1;e.innerHTML=`<i style="background:${PB[p.ph][0]}"></i><span><b></b><small></small></span>`;nhanEl.append(e);p.n={e,i:e.querySelector('i'),b:e.querySelector('b'),s:e.querySelector('small'),k:'',w:0,h:0}}
