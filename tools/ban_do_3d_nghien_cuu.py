@@ -53,6 +53,7 @@ if str(Path(__file__).resolve().parent) not in sys.path:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ban_do_3d_bac_si as BS  # noqa: E402 — phần việc của bác sĩ làm ngay trên bản đồ
 import ban_do_3d_giao_viec as GV  # noqa: E402 — chạy agent thật + canh hồ sơ đổi
+import ban_do_3d_thuong_truc as TT  # noqa: E402 — khởi động cùng máy, tự lấy bản mới
 import quyet_dinh_cho as QDC  # noqa: E402 — câu đang chờ bác sĩ, sổ chung với hòm việc và nút xác thực
 
 GOC_REPO = Path(__file__).resolve().parents[1]
@@ -100,6 +101,7 @@ VAI_CHUNG = {
 }
 DIEU_PHOI_TONG = "dieu-phoi-nghien-cuu"
 DAU_HIEU = "<title>Văn phòng nghiên cứu 3D</title>"  # nhận ra chính trang này khi nó đang chạy sẵn
+NHAN_LAUNCHD = "vn.drluan.ebm-ban-do-3d"
 # Danh mục ĐÓNG các việc bấm chạy được từ bản đồ. Mọi lệnh đều chỉ đọc hồ sơ đề tài; `do` chỉ ghi state/ và trang bản đồ.
 # {study}/{gate}/{agent} được thay bằng giá trị ĐÃ đối chiếu với danh sách thật, không bao giờ qua shell.
 VIEC_CHAY_NGAY: Dict[str, Dict[str, Any]] = {
@@ -438,6 +440,17 @@ def do_va_luu(goc: Path, study: str, so_luong: int, dau: Optional[str] = None) -
     return kq
 
 
+# ── Dấu của bản đang chạy ─────────────────────────────────────────────────────────────────────────────────────────────
+def dau_trang() -> str:
+    """Khuôn và mã của trang, đọc từ đĩa: đổi là trang đang mở tự tải lại, không cần mở lại máy chủ."""
+    return TT.bam_tep([MAU, *(THU_VIEN / t for t in CHO_MA.values())])
+
+
+def tep_may_giu(yk: Path) -> List[Path]:
+    """Thứ máy chủ chỉ đọc một lần lúc mở: mã của nó, mã repo y khoa đã nạp để lấy cấu trúc cổng, hai tệp cấu hình đi kèm."""
+    return [*TT.tep_dang_nap([GOC_REPO / "tools", yk]), yk / "config" / "nguyen_tac_cong.json", yk / "config" / "phan_cong_cong_cu.json"]
+
+
 # ── Máy chủ «Chạy ngay» ──────────────────────────────────────────────────────────────────────────────────────────────
 def lenh_cua_viec(yeu_cau: Any, study_co: set, agent_co: set) -> List[str]:
     """Đổi yêu cầu của trang thành đối số lệnh. Chỉ nhận mã việc trong danh mục và giá trị CÓ THẬT; sai ⇒ ValueError."""
@@ -460,7 +473,9 @@ def tao_may_chu(goc: Path, cong_mang: int = 0, so_luong: int = 4) -> ThreadingHT
     cau_truc = doc_cau_truc(yk)
     agent_co = {a["id"] for a in cau_truc["agent"]} | set(VAI_CHUNG) | {c["dieu_phoi"] for c in cau_truc["cong"]} | {DIEU_PHOI_TONG}
     cong_co = {f"G{i}" for i in range(11)}
-    ma_phien = secrets.token_urlsafe(24)
+    ma_phien = TT.ma_phien_truoc() or secrets.token_urlsafe(24)
+    tep_giu = tep_may_giu(yk)
+    dau_may = TT.bam_tep(tep_giu)
     viec: Dict[str, Dict[str, Any]] = {}
     khoa = threading.Lock()
     xt = BS.XacThuc(goc, GOC_REPO / "tools" / "ky_mot_lan.py", trinh_python(), lambda s: canh.vua_ghi_xong(s))
@@ -591,7 +606,7 @@ def tao_may_chu(goc: Path, cong_mang: int = 0, so_luong: int = 4) -> ThreadingHT
             if not self._dung_chu():
                 return self._tra(403, {"loi": "Sai địa chỉ."})
             if self.path == "/":
-                return self._tra(200, dung_trang(dung_du_lieu(goc, cau_truc, {"ma": ma_phien, "hop": BS.co_hop_go()})), "text/html")
+                return self._tra(200, dung_trang(dung_du_lieu(goc, cau_truc, {"ma": ma_phien, "hop": BS.co_hop_go(), "ban": f"{dau_may}.{dau_trang()}"})), "text/html")
             m = re.fullmatch(r"/viec/([0-9a-f]{12})", self.path)
             if m and self._co_ma():
                 with khoa:
@@ -609,16 +624,22 @@ def tao_may_chu(goc: Path, cong_mang: int = 0, so_luong: int = 4) -> ThreadingHT
                 so, cau = doc_so_do(goc), {d["study"]: cau_cho(goc, d["study"]) for d in de_tai_that(yk)}
                 return self._tra(200, {"do": {s: khop_cau(so.get(s), c) for s, c in cau.items() if s in so}, "cho_quyet": cau, "doi": [s for s in cau if canh.da_doi(s)],
                                        "dang_do": canh.dang_do, "dang_giao": giao.dang_chay(), "he_thong": cau_cho(goc, QDC.HE_THONG),
-                                       "viec_hoi": giao.cho_tra_loi(), "xac_thuc": xt.dang()})
+                                       "viec_hoi": giao.cho_tra_loi(), "xac_thuc": xt.dang(), "ban": f"{dau_may}.{dau_trang()}"})
             if self._doc_cho_bac_si():
                 return None
             return self._tra(404, {"loi": "Không có trang này."})
 
         def do_POST(self) -> None:
             self.da_tra = (0, "")
+            with khoa:
+                may.dang_nhan += 1
             try:
+                if may.dang_doi_ban:
+                    return self._tra(503, {"loi": "Bản đồ đang lấy bản mới. Đợi vài giây rồi bấm lại."})
                 self._nhan()
             finally:
+                with khoa:
+                    may.dang_nhan -= 1
                 BS.ghi_yeu_cau(goc, re.sub(r"[0-9a-f]{12}", "…", self.path)[:40], *self.da_tra)
 
         def _nhan(self) -> None:
@@ -660,8 +681,27 @@ def tao_may_chu(goc: Path, cong_mang: int = 0, so_luong: int = 4) -> ThreadingHT
             return self._tra(202, {"id": ma})
 
     may = ThreadingHTTPServer(("127.0.0.1", cong_mang), XuLy)
-    may.giao, may.canh, may.xac_thuc = giao, canh, xt
+    may.giao, may.canh, may.xac_thuc, may.ma_phien = giao, canh, xt, ma_phien
+    may.dang_nhan, may.dang_doi_ban, may.mo_lai = 0, False, False
+
+    def ranh() -> bool:
+        """Không có việc nào dở để bị cắt ngang. Lần xác thực vừa xong ít phút cũng tính là dở: trang còn đang hiện kết quả của nó."""
+        with khoa:
+            ban = may.dang_nhan or any(not v["xong"] for v in viec.values())
+        return not (ban or giao.dang_chay() or xt.dang() or canh.dang_do)
+    may.ranh, may.dau_ma = ranh, lambda: TT.bam_tep(tep_giu)
     return may
+
+
+def mo_ban_do(goc: Path, cong: int, so_luong: int, thuong_truc: bool) -> tuple:
+    """(máy chủ, địa chỉ). Bản thường trực giữ đúng một địa chỉ: có bản khác đang giữ thì đợi, không mở ở chỗ khác."""
+    while thuong_truc:
+        TT.doi_cong_trong(cong)
+        try:
+            return tao_may_chu(goc, cong, so_luong), f"http://127.0.0.1:{cong}/"
+        except OSError:  # vừa đợi xong thì có bản khác mở trước
+            continue
+    return BS.mo_may_chu(lambda c: tao_may_chu(goc, c, so_luong), cong, DAU_HIEU)
 
 
 def main(argv: Optional[List[str]] = None) -> int:
@@ -676,9 +716,24 @@ def main(argv: Optional[List[str]] = None) -> int:
     ap.add_argument("--khong-trinh-duyet", action="store_true", help="với --mo: không tự mở trình duyệt")
     ap.add_argument("--cong-mang", type=int, default=BS.CONG_MANG, help="với --mo: cổng mạng; giữ một số để tab đã ghim luôn mở lại được (0: tự chọn)")
     ap.add_argument("--goc", type=Path, help="thư mục chứa medical-ebm-automation/")
+    ap.add_argument("--thuong-truc", action="store_true", help="với --mo: bản khởi động cùng máy; địa chỉ đang bận thì đợi, không mở ở chỗ khác")
+    ap.add_argument("--cai-launchd", action="store_true", help="cho bản đồ khởi động cùng máy (macOS); chạy thử, thêm --ap-dung mới cài")
+    ap.add_argument("--go-launchd", action="store_true", help="gỡ phần khởi động cùng máy; chạy thử, thêm --ap-dung mới gỡ")
+    ap.add_argument("--ap-dung", action="store_true", help="với --cai-launchd, --go-launchd: làm thật")
+    ap.add_argument("--tu-kiem", action="store_true", help="dựng thử trang trong bộ nhớ rồi thoát, không ghi gì: máy chủ dùng để thử bản mới trước khi mở lại")
     a = ap.parse_args(argv)
     goc = a.goc or cay_chinh()
     yk = goc / "medical-ebm-automation"
+    if a.tu_kiem:
+        tao_may_chu(goc).server_close()
+        dung_trang(dung_du_lieu(goc))
+        return 0
+    if a.cai_launchd or a.go_launchd:
+        tep = goc / "tools" / Path(__file__).name  # luôn là mã ở cây chính: cây làm việc tạm sẽ bị gỡ
+        if a.cai_launchd and not TT.chay_thu(tep, "--tu-kiem", "--thuong-truc"):
+            print(f"✗ {tep} chưa có bản chạy thường trực. Kéo cây chính về bản mới rồi cài lại.", file=sys.stderr)
+            return 2
+        return TT.cai_launchd(NHAN_LAUNCHD, [trinh_python(), "-B", str(tep), "--mo", "--khong-trinh-duyet", "--thuong-truc"], a.ap_dung, a.go_launchd)
     de_tai = de_tai_that(yk)
     if a.study and a.study not in {d["study"] for d in de_tai}:
         print(f"Không có đề tài «{a.study}» trong exports/.", file=sys.stderr)
@@ -695,7 +750,7 @@ def main(argv: Optional[List[str]] = None) -> int:
                                      if d["do"] else "CHƯA ĐO (chạy lại với --do)"))
     print(f"Đã dựng {goc / TEN_TRANG}")
     if a.mo:
-        may, dia_chi = BS.mo_may_chu(lambda cong: tao_may_chu(goc, cong, max(1, a.luong)), a.cong_mang, DAU_HIEU)
+        may, dia_chi = mo_ban_do(goc, a.cong_mang, max(1, a.luong), a.thuong_truc)
         if not a.khong_trinh_duyet:
             webbrowser.open(dia_chi)
         if may is None:
@@ -706,6 +761,9 @@ def main(argv: Optional[List[str]] = None) -> int:
         print(f"Bản đồ đang mở ở {dia_chi} — đóng cửa sổ này (hoặc Ctrl+C) để tắt.", flush=True)
         dung = threading.Event()
         threading.Thread(target=may.canh.chay, args=(dung,), daemon=True).start()
+        if os.name != "nt":  # Windows không thay được chính tiến trình đang chạy: mở lại bằng nút
+            threading.Thread(target=TT.canh_ma, args=(may, dung, may.dau_ma, may.ranh, lambda: TT.chay_thu(Path(__file__).resolve(), "--tu-kiem", "--goc", str(goc))),
+                             daemon=True).start()
 
         def _tat(*_a: Any) -> None:  # đóng cửa sổ Terminal gửi SIGHUP: phải dừng agent đang chạy trước khi thoát
             raise KeyboardInterrupt
@@ -720,6 +778,8 @@ def main(argv: Optional[List[str]] = None) -> int:
             dung.set()
             may.giao.dung_het()
             may.server_close()
+        if may.mo_lai:
+            TT.mo_lai(Path(__file__).resolve(), sys.argv[1:] if argv is None else argv, may.ma_phien)
     return 0
 
 

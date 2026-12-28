@@ -49,6 +49,7 @@ paths:
   - *Máy kia:* mỗi máy tự ghi `state/may/<Mac|Windows>.json` sau khi tự sửa; `python3 tools/trang_thai_may.py` in bảng cả hai máy kèm giờ đo. Máy chưa ghi ⇒ ⚪ chưa đo được, không phải «khớp».
 - **Công cụ chạy tay của hạ tầng:**
   - `tools/nhip_tu_keo_nen.py`: launchd `vn.drluan.ebm-tu-keo-nen` gọi mỗi 15 phút để cây chính theo kịp GitHub; xem lượt cuối `--trang-thai`, cài/gỡ `--cai-launchd`/`--go-launchd` (chạy khô nếu thiếu `--ap-dung`).
+  - `tools/ban_do_3d_thuong_truc.py`: phần khởi động cùng máy và tự lấy bản mới của bản đồ 3D (launchd `vn.drluan.ebm-ban-do-3d`); cài, gỡ qua `ban_do_3d_nghien_cuu.py --cai-launchd` / `--go-launchd`, xem `nghien-cuu-chi-tiet.md` mục BẢN ĐỒ 3D.
   - `tools/check_plugin_health.py`: sau khi cài hoặc cập nhật plugin, hoặc khi skill hiện trong danh sách mà chạy thì gãy — soi đường dẫn mất, gốc ngoài nơi cài, công cụ ngoài còn thiếu, skill không có mô tả.
   - `tools/quet_an_toan_skill.py` (BH216): TRƯỚC KHI CÀI một skill hay plugin ngoài, chạy `--truoc-khi-cai <thư mục hoặc tệp .zip/.skill/.plugin>`; sau mỗi lần kho đổi, `sau_cap_nhat_plugin.py` tự gọi và không ghi mốc khi còn chỗ chưa ai đọc, bảng việc nhắc khi skill trên claude.ai đổi. Mở tệp gốc đọc từng chỗ rồi ghi `--da-xem <mã> --ly-do "…"`; chỗ 🔴 chỉ bỏ qua bằng lời bác sĩ (`--loi-bac-si`). «Không có chỗ mới» KHÔNG phải «skill an toàn».
   - `tools/luu_tru_kho.py [--kiem]`: đóng các kho git ngoài dự án thành tệp `.bundle` trong `luu-tru-kho/` để sang máy khác; không dời `.git` vào OneDrive.
