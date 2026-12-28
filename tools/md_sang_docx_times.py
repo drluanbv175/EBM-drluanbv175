@@ -94,6 +94,7 @@ GOC_REPO = Path(__file__).resolve().parents[1]
 # Inline: mã trước tiên để nội dung bên trong không bị parse tiếp.
 _INLINE = re.compile(
     r"(`[^`]+`)"
+    r"|(~~[^~\n]+~~)"
     r"|(\*\*[^*]+\*\*)"
     r"|(\*[^*\n]+\*)"
     r"|(\[[^\]]+\]\([^)]+\))"
@@ -123,17 +124,35 @@ def _dat_font(run, dam=False, nghieng=False, ma=False, co: float | None = None):
         rpr.append(shd)
 
 
+_XUONG_DONG = re.compile(r"<br\s*/?>", re.IGNORECASE)
+
+
+def _viet_chu(para, chu: str, **kieu):
+    """Ghi chữ thường; «<br>» (xuống dòng trong ô bảng) thành ngắt dòng thật, trước 28/12/2026 bị in nguyên chữ."""
+    for k, doan in enumerate(_XUONG_DONG.split(chu)):
+        if k:
+            para.add_run().add_break()
+        if doan:
+            _dat_font(para.add_run(doan), **kieu)
+
+
 def _viet_inline(para, text: str, co: float | None = None, dam_het=False):
     """Ghi một đoạn văn có định dạng nội tuyến vào paragraph."""
     vi_tri = 0
     for m in _INLINE.finditer(text):
         if m.start() > vi_tri:
-            _dat_font(para.add_run(text[vi_tri:m.start()]), dam=dam_het, co=co)
+            _viet_chu(para, text[vi_tri:m.start()], dam=dam_het, co=co)
         tho = m.group(0)
         if tho.startswith("`"):
             _dat_font(para.add_run(tho[1:-1]), ma=True, co=co)
+        elif tho.startswith("~~"):
+            # Chữ bỏ ở các bản đặt cạnh câu cũ và câu mới: gạch ngang thật; đậm, nghiêng, mã ở bên trong vẫn giữ.
+            truoc = len(para.runs)
+            _viet_inline(para, tho[2:-2], co=co, dam_het=dam_het)
+            for r in para.runs[truoc:]:
+                r.font.strike = True
         elif tho.startswith("**"):
-            _dat_font(para.add_run(tho[2:-2]), dam=True, co=co)
+            _viet_chu(para, tho[2:-2], dam=True, co=co)
         elif tho.startswith("["):
             chu = tho[1:tho.index("]")]
             lien_ket = tho[tho.index("(") + 1:-1]
@@ -143,10 +162,10 @@ def _viet_inline(para, text: str, co: float | None = None, dam_het=False):
                 _dat_font(para.add_run(f" ({lien_ket})"), ma=True,
                           co=(co - 1.5) if co else 9)
         else:
-            _dat_font(para.add_run(tho[1:-1]), nghieng=True, co=co)
+            _viet_chu(para, tho[1:-1], nghieng=True, co=co)
         vi_tri = m.end()
     if vi_tri < len(text):
-        _dat_font(para.add_run(text[vi_tri:]), dam=dam_het, co=co)
+        _viet_chu(para, text[vi_tri:], dam=dam_het, co=co)
 
 
 def _o_bang(row) -> list[str]:
