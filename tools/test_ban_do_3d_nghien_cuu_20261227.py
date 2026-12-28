@@ -147,7 +147,8 @@ def test_khuon_that_nhung_du_ma_va_khong_goi_mang():
     trang = B.dung_trang({"cau_truc": {}, "de_tai": []})
     for cho in (B.CHO_DU_LIEU, *B.CHO_MA):
         assert cho not in trang
-    assert not re.search(r"<(?:script|link|img)[^>]+(?:src|href)=", trang)  # mở được ngoại tuyến
+    goi = re.findall(r"<(?:script|link|img)[^>]+?(?:src|href)=\S*", trang)  # mở được ngoại tuyến
+    assert goi == ['<img src="${ANH[d]}"'], "chỗ duy nhất đặt hình là khung đọc, và ở đó chỉ nhận hình máy chủ gửi kèm (test_ho_so_hien_tron_…)"
     assert "Người chỉ đi lại khi có việc đang chạy thật, hoặc khi bác sĩ bấm «Mô phỏng»" in trang  # nói rõ khi nào hình là thật
 
 

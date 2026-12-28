@@ -621,7 +621,7 @@ def test_cau_chot_cho_thay_de_xuat_dang_ghi_gi_va_doc_thang_phieu(tmp_path):
 @can_node
 def test_khung_doc_quay_lai_dung_cho_dang_doc_do(tmp_path):
     """Đọc gói, mở tài liệu, từ đó bấm sang tài liệu khác: lùi từng bước về đúng chỗ đang đọc dở. Đóng khung là bắt đầu lại."""
-    js = """const $=i=>cuaSo.document.getElementById(i),o=$('doc'),chu=$('doc-chu'),ra=[],kho={A:{ten:'A',noi_dung:'sang [B](b.md)',lien:{'b.md':'B.md'}},B:{ten:'B',noi_dung:'chữ B',lien:{}}};
+    js = """const $=i=>cuaSo.document.getElementById(i),o=$('doc'),chu=$('doc-chu'),ra=[],kho={A:{ten:'A',noi_dung:'sang [B](b.md) ![h](h.png)',lien:{'b.md':'B.md'},anh:{'h.png':'data:image/png;base64,AA'}},B:{ten:'B',noi_dung:'chữ B',lien:{}}};
 o.showModal=()=>{o.open=true};o.close=()=>{o.open=false};let giu=null;
 cuaSo.fetch=async d=>{const t=new URL('http://x'+d).searchParams.get('tep')?.[0];if(t==='A'&&giu)await giu;return{ok:t!=='C',json:async()=>t==='C'?{loi:'Không thấy tệp này.'}:{...kho[t],sua_luc:'2026-12-29T02:00+07:00',word:''}}};
 const bam=async(d,y=0)=>{chu.scrollTop=y;cuaSo.bam(d);for(let i=0;i<9;i++)await new Promise(r=>setTimeout(r,0));ra.push([$('doc-ten').textContent,chu.scrollTop,$('doc-lui').hidden?'':$('doc-lui').textContent])};
@@ -629,7 +629,7 @@ await bam({docGoi:'1'});await bam({doc:'A.md'},300);const nut=chu.innerHTML;awai
 await bam({doc:'A.md'},10);o.close();await bam({doc:'B.md'});await bam({doc:'B.md'},90);
 let tha;giu=new Promise(r=>tha=r);cuaSo.bam({doc:'A.md'});await bam({docLui:'1'});tha();giu=null;await bam({});return[nut,ra]"""
     nut, ra = _chay(tmp_path, f"return(async()=>{{{js}}})()", {**_do(1, "cho_nguoi"), "goi": GOI}, may=MAY)
-    assert 'data-doc="B.md">B</button>' in nut
+    assert 'data-doc="B.md">B</button>' in nut and '<img src="data:image/png;base64,AA"' in nut
     goi = "Gói chờ bác sĩ xác thực"
     assert ra == [[goi, 0, ""], ["A", 0, "← Về gói"], ["B", 0, "← Quay lại"], ["Không mở được tài liệu này", 50, "← Quay lại"], ["B", 50, "← Quay lại"], ["A", 420, "← Về gói"],
                   [goi, 300, ""], ["A", 0, "← Về gói"], ["B", 0, ""], ["B", 0, ""], ["B", 0, ""], ["B", 0, ""]], ra

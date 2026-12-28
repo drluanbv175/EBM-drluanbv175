@@ -17,6 +17,7 @@ bác sĩ ở đó. Vì thế:
   - ĐỌC, MỞ TỆP: chỉ tài liệu trong audit/ và exports/<đề tài>/, chỉ các đuôi ở `MO_DUOC`; không mở được tệp chạy."""
 from __future__ import annotations
 
+import base64
 import http.client
 import json
 import os
@@ -44,6 +45,7 @@ NUT = "Xac Thuc Thong Qua"
 DOC_DUOC = {".md", ".txt"}
 MO_DUOC = DOC_DUOC | {".docx", ".pdf", ".xlsx", ".pptx", ".csv", ".png", ".jpg"}
 TRAN_DOC = 2_000_000
+ANH_DUOC, TRAN_ANH = {".png": "image/png", ".jpg": "image/jpeg"}, 8_000_000  # hình in ngay trong hồ sơ; TRAN_ANH là tổng của một hồ sơ
 NGUON = "ban-do-3d"
 DONG_Y, KHONG = "Đúng, ghi lại", "Không ghi"
 CHO_BAM = 180  # giây chờ người bấm hộp xác nhận; hết giờ là không ghi
@@ -101,26 +103,33 @@ def doc_tep(goc: Path, duong: Any, study: str = "") -> Dict[str, Any]:
     if p.suffix.lower() not in DOC_DUOC or p.stat().st_size > TRAN_DOC:
         raise ValueError("Tệp này mở bằng ứng dụng của máy, không đọc được trên trang.")
     word, chu = p.with_suffix(".docx"), p.read_text(encoding="utf-8", errors="replace")
-    return {"ten": ten_tai_lieu(p, study), "tep": p.name, "noi_dung": chu, "lien": lien_ho_so(goc, p, chu, study),
+    return {"ten": ten_tai_lieu(p, study), "tep": p.name, "noi_dung": chu, **lien_ho_so(goc, p, chu, study),
             "sua_luc": _gio(p), "word": duong_hien(goc, word) if word.is_file() else ""}
 
 
-def lien_ho_so(goc: Path, p: Path, chu: str, study: str = "") -> Dict[str, str]:
-    """Chỗ hồ sơ nhắc tới tài liệu khác, bằng liên kết hay bằng tên tệp đặt trong dấu huyền: chữ đã viết → đường dẫn trang gửi lại được.
+def lien_ho_so(goc: Path, p: Path, chu: str, study: str = "") -> Dict[str, Dict[str, str]]:
+    """Chỗ hồ sơ nhắc tới tài liệu khác, bằng liên kết hay bằng tên tệp đặt trong dấu huyền: chữ đã viết → đường dẫn trang gửi lại được (`lien`),
+    kèm chính các hình in trong hồ sơ (`anh`), vì trang không được tự lấy tệp nào của máy.
 
     Tính từ thư mục chứa hồ sơ trước, rồi từ gốc như `tep_ho_so`. Chỉ kê thứ mở được thật: trên trang không có liên kết bấm vào là báo lỗi."""
     ra: Dict[str, str] = {}
+    anh: Dict[str, str] = {}
+    hinh, con = set(re.findall(r"!\[[^\]]*\]\(([^()\s]+)\)", chu)), TRAN_ANH
     for d in dict.fromkeys(a or b for a, b in re.findall(r"\]\(([^()\s]+)\)|`([^`\n]+)`", chu)):
         ten = unquote(d.split("#")[0])
         if "://" in d or Path(ten).suffix.lower() not in MO_DUOC:
             continue
         for nen in (p.parent, None):
             try:
-                ra[d] = duong_hien(goc, tep_ho_so(goc, (nen / ten).resolve().relative_to(goc.resolve()).as_posix() if nen else ten, study))
+                that = tep_ho_so(goc, (nen / ten).resolve().relative_to(goc.resolve()).as_posix() if nen else ten, study)
+                ra[d] = duong_hien(goc, that)
+                if d in hinh and that.suffix.lower() in ANH_DUOC and that.stat().st_size <= con:
+                    con -= that.stat().st_size
+                    anh[d] = f"data:{ANH_DUOC[that.suffix.lower()]};base64,{base64.b64encode(that.read_bytes()).decode('ascii')}"
                 break
             except (ValueError, OSError):
                 continue
-    return ra
+    return {"lien": ra, "anh": anh}
 
 
 def duong_hien(goc: Path, p: Path) -> str:

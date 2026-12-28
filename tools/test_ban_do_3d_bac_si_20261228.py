@@ -7,6 +7,7 @@ lời DONG-Y do chính công cụ ấy hỏi bằng hộp của máy, trang và 
 Dữ liệu tự đặt, không đọc sổ hay hồ sơ thật; không mở hộp, không mở cửa sổ nào khi chạy kiểm."""
 from __future__ import annotations
 
+import base64
 import http.client
 import http.server
 import importlib.util
@@ -110,6 +111,21 @@ def test_lien_ket_trong_ho_so_chi_ke_thu_bam_vao_la_mo_duoc(goc):
     tu_ho_so = goc / "medical-ebm-automation" / "exports" / S / f"G1_A2_PROTOCOL_DESIGN_{S}.md"
     tu_ho_so.write_text("[gói](../../../audit/GOI-B.md)", encoding="utf-8")
     assert BS.doc_tep(goc, tu_ho_so.name, S)["lien"] == {"../../../audit/GOI-B.md": "audit/GOI-B.md"}, "liên kết tính từ thư mục chứa hồ sơ"
+
+
+def test_hinh_trong_ho_so_di_kem_ho_so(goc, monkeypatch):
+    """29/12/2026: đề cương nộp Hội đồng có năm hình, trên bản đồ không hiện hình nào. Hình cũng chỉ lấy từ hồ sơ, như mọi tệp khác."""
+    hs = goc / "medical-ebm-automation" / "exports" / S
+    for t, b in ((hs / "bieu-bang/h1.png", b"PNG-1"), (hs / "bieu-bang/h2.jpg", b"JPG-2"), (goc / "audit/h3.png", b"PNG-3"), (goc / "state/la.png", b"PNG-4")):
+        t.parent.mkdir(exist_ok=True)
+        t.write_bytes(b)
+    tep = hs / f"G1_A2_PROTOCOL_DESIGN_{S}.md"
+    tep.write_text("![a](bieu-bang/h1.png) ![b](bieu-bang/h2.jpg) [c](../../../audit/h3.png) ![d](../../../state/la.png) ![e](mat.png)", encoding="utf-8")
+    h1, h2 = (f"data:image/{k};base64,{base64.b64encode(b).decode()}" for k, b in (("png", b"PNG-1"), ("jpeg", b"JPG-2")))
+    assert BS.doc_tep(goc, tep.name, S)["anh"] == {"bieu-bang/h1.png": h1, "bieu-bang/h2.jpg": h2}
+    monkeypatch.setattr(BS, "TRAN_ANH", 9)
+    d = BS.doc_tep(goc, tep.name, S)
+    assert d["anh"] == {"bieu-bang/h1.png": h1} and "bieu-bang/h2.jpg" in d["lien"], "quá trần của một hồ sơ thì hình sau còn nút mở bằng ứng dụng của máy"
 
 
 def test_duong_dan_hien_luon_dung_gach_xuoi():
@@ -774,6 +790,40 @@ def test_lien_ket_sang_tai_lieu_khac_thanh_nut_con_lai_la_chu():
               f"<blockquote><p>{mo}trích</button></p></blockquote>", f"<td>{mo}bảng</button></td>", "<li>mục</li>"):
         assert x in h, x
     assert sau == "b", "bảng liên kết của hồ sơ vừa đọc không dính sang gói mở sau đó"
+
+
+def test_ho_so_hien_tron_hinh_gach_bo_o_danh_dau_dia_chi_web():
+    """29/12/2026: bản đặt cạnh ghi «chữ gạch ngang là chữ bỏ» mà trên bản đồ hiện «~~», không biết câu nào bị bỏ."""
+    chu = """Bỏ ~~câu cũ~~ thay **câu mới**.
+
+![Hình 1](a/h.png) ![Hình 2](to.png) ![Hình 3](mat.png)
+
+- [x] đã xong
+- [ ] còn thiếu
+- [khác] thường
+
+Xem https://doi.org/10.1016/S0140-6736(20)30183-5, (https://a.vn/x?b=1&c=2). [bài](https://a.vn/S1(2)3) [xem https://b.vn](https://b.vn)
+
+mã `dài
+cả hai dòng` và **đậm
+hai dòng**
+
+Đề tài: A\x20\x20
+Chủ nhiệm: B
+
+_(nguồn: mục 2)_ nhưng xn_eGFR_lan2 và ___ giữ nguyên"""
+    h = _node(f"return D.html({json.dumps(chu)},{{'to.png':'audit/to.png'}},{{'a/h.png':'data:image/png;base64,AA'}})")
+
+    def web(d, chu=None):
+        return f'<a href="{d}" target="_blank" rel="noopener noreferrer">{chu or d}</a>'
+    for x in ("<p>Bỏ <del>câu cũ</del> thay <b>câu mới</b>.</p>",
+              '<p><img src="data:image/png;base64,AA" alt="Hình 1"> <button class="nut" data-mo="audit/to.png">Hình 2</button> Hình 3</p>',
+              '<ul><li class="o-kiem">☑ đã xong</li><li class="o-kiem">☐ còn thiếu</li><li>[khác] thường</li></ul>',
+              f"Xem {web('https://doi.org/10.1016/S0140-6736(20)30183-5')}, ({web('https://a.vn/x?b=1&amp;c=2')}). {web('https://a.vn/S1(2)3', 'bài')} {web('https://b.vn', 'xem https://b.vn')}</p>",
+              "<p>mã <code>dài cả hai dòng</code> và <b>đậm hai dòng</b></p>", "<p>Đề tài: A<br>Chủ nhiệm: B</p>",
+              "<p><i>(nguồn: mục 2)</i> nhưng xn_eGFR_lan2 và ___ giữ nguyên</p>"):
+        assert x in h, x
+    assert _node("return D.html('![h](a.png)',{},{'a.png':'https://a.vn/a.png'})") == "<p>h</p>", "không tải hình từ một địa chỉ nào"
 
 
 GOI = {"viec": [{"ten": "Duyệt <b> công thức", "noi_dung": ["egfr: eGFR gần nhất\n      = f(a, \"b\")", "    · điểm xem", "      ô a", "        cũ : 8,84", "        mới: 10"],
