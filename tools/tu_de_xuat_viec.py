@@ -2531,25 +2531,80 @@ def _chay_ong(lenh_dau: list[str], lenh_sau: list[str], dau_vao: str = "", giay:
     return ra.decode("utf-8", errors="replace")
 
 
+TEN_NHO_GIT = "ebm-nho-bat-bien.json"
+_NHO_GIT: dict[str, dict] = {}   # đường dẫn repo → bộ nhớ đệm đã nạp trong lượt này
+_KHOA_NHO_GIT = threading.Lock()
+
+
+def _nho_git(duong: Path) -> dict:
+    """Bộ nhớ đệm kết quả BẤT BIẾN theo SHA của một repo (28/12/2026, YC-21): {"ma_ban_va": {sha: mã}, "merge_sach": {sha: 1|0}}.
+
+    Đo 28/12: một lượt hòm việc 60 giây thì 48 giây là đếm commit chưa đẩy, vì mỗi lượt tính lại mã bản vá của mọi commit từ mốc chung (4 giây
+    cho mỗi nghìn commit) và trộn thử lại từng commit merge (194 lệnh). Commit không bao giờ đổi nên hai kết quả ấy chỉ cần tính một lần.
+    Tệp nằm trong thư mục git chung của chính repo đó (ngoài OneDrive, dùng chung cho mọi worktree). Khoá gồm phiên bản git, cấu hình `diff.*` và
+    việc kho có bị cắt nông không (commit ở mép cắt không có cha nên mã bản vá khác): một thứ đổi thì bỏ hết, vì mã cũ và mới không so được với nhau.
+    Tệp hỏng hoặc lạ ⇒ coi như rỗng, tính lại từ đầu."""
+    k = str(duong)
+    with _KHOA_NHO_GIT:
+        if k not in _NHO_GIT:
+            tm, _, nong = _chay(["git", "-C", k, "rev-parse", "--path-format=absolute", "--git-common-dir", "--is-shallow-repository"], giay=10).strip().partition("\n")
+            khoa = " ".join((_chay(["git", "--version"], giay=10) + f"nông={nong} " + _chay(["git", "-C", k, "config", "--get-regexp", r"^diff\."], giay=10)).split())
+            tep = Path(tm) / TEN_NHO_GIT if nong in ("true", "false") and Path(tm).is_dir() else None
+            try:
+                d = json.loads(tep.read_text(encoding="utf-8")) if tep else {}
+                ok = (d.get("khoa") == khoa and all(_SHA_RE.fullmatch(a) and _SHA_RE.fullmatch(b) for a, b in d["ma_ban_va"].items())
+                      and all(_SHA_RE.fullmatch(a) and b in (0, 1) for a, b in d["merge_sach"].items()))
+            except (OSError, ValueError, AttributeError, KeyError, TypeError):
+                ok = False
+            _NHO_GIT[k] = {**({x: d[x] for x in ("ma_ban_va", "merge_sach")} if ok else {"ma_ban_va": {}, "merge_sach": {}}), "khoa": khoa, "tep": tep, "ban": False}
+        return _NHO_GIT[k]
+
+
+def _ghi_nho_git(duong: Path) -> None:
+    """Ghi bộ nhớ đệm khi có mục mới (nguyên tử). Lỗi ghi ⇒ bỏ qua, lượt sau tính lại."""
+    nho = _nho_git(duong)
+    with _KHOA_NHO_GIT:
+        if not nho["ban"] or nho["tep"] is None:
+            return
+        tam = nho["tep"].with_name(f"{TEN_NHO_GIT}.{os.getpid()}.tam")
+        try:
+            tam.write_text(json.dumps({x: nho[x] for x in ("khoa", "ma_ban_va", "merge_sach")}, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
+            os.replace(tam, nho["tep"])
+            nho["ban"] = False
+        except OSError:
+            tam.unlink(missing_ok=True)
+
+
 def _ma_ban_va(duong: Path, cac_rev: list[str], *, tung_commit: bool) -> dict[str, str] | None:
     """{sha: mã bản vá ổn định} của các commit KHÔNG phải merge — đúng phép so `git cherry` dùng (`git patch-id --stable`).
 
-    `tung_commit` = chỉ đúng các SHA đưa vào (`--no-walk`); ngược lại `cac_rev` là một khoảng («nen», «^mốc»…). Commit
-    không có thay đổi tệp thì patch-id không in gì ⇒ vắng trong kết quả (giống `git cherry`: không bao giờ «-»)."""
-    lenh = ["git", "-C", str(duong), "log", "-p", "--no-merges", "--no-color", "--no-ext-diff", "--no-textconv",
-            "--format=commit %H", "--stdin"]
-    if tung_commit:
-        lenh.insert(4, "--no-walk=unsorted")
-    ra = _chay_ong(lenh, ["git", "-C", str(duong), "patch-id", "--stable"], "".join(r + "\n" for r in cac_rev))
-    if ra is None:
-        return None
-    kq: dict[str, str] = {}
-    for d in ra.splitlines():
-        p = d.split()
-        if len(p) != 2 or not all(_SHA_RE.fullmatch(x) for x in p):
-            return None   # đầu ra lạ ⇒ không đoán
-        kq[p[1]] = p[0]
-    return kq
+    `tung_commit` = chỉ đúng các SHA đưa vào; ngược lại `cac_rev` là một khoảng («nen», «^mốc»…). Commit không có thay đổi tệp thì patch-id
+    không in gì ⇒ vắng trong kết quả (giống `git cherry`: không bao giờ «-»). Chỉ commit CHƯA có trong `_nho_git` mới phải tính."""
+    can = cac_rev
+    if not tung_commit:
+        ds = _chay_ong(["git", "-C", str(duong), "rev-list", "--no-merges", "--stdin"], ["git", "-C", str(duong), "cat-file", "--batch-check=%(objectname)"],
+                       "".join(r + "\n" for r in cac_rev))
+        if ds is None or not all(_SHA_RE.fullmatch(x) for x in ds.split()):
+            return None
+        can = ds.split()
+    ma = _nho_git(duong)["ma_ban_va"]
+    thieu = [x for x in can if x not in ma]
+    if thieu:
+        ra = _chay_ong(["git", "-C", str(duong), "log", "--no-walk=unsorted", "-p", "--no-merges", "--no-color", "--no-ext-diff", "--no-textconv",
+                        "--format=commit %H", "--stdin"], ["git", "-C", str(duong), "patch-id", "--stable"], "".join(r + "\n" for r in thieu))
+        if ra is None:
+            return None
+        moi: dict[str, str] = {}
+        for d in ra.splitlines():
+            p = d.split()
+            if len(p) != 2 or not all(_SHA_RE.fullmatch(x) for x in p):
+                return None   # đầu ra lạ ⇒ không đoán
+            moi[p[1]] = p[0]
+        if moi:
+            ma.update(moi)
+            _nho_git(duong)["ban"] = True
+            _ghi_nho_git(duong)
+    return {x: ma[x] for x in can if x in ma}
 
 
 _LO_DINH_MERGE_BASE = 150   # số đỉnh mỗi lệnh merge-base — giữ dòng lệnh dưới giới hạn Windows
@@ -2672,8 +2727,16 @@ def dem_commit_chua_co_tren_remote(duong: Path, chi_tiet: dict | None = None) ->
 def _merge_sach(duong: Path, sha: str) -> bool:
     """Commit merge KHÔNG mang sửa tay nào: `git show --remerge-diff` (so với kết quả git tự trộn hai cha) rỗng.
 
-    git cũ không có `--remerge-diff` / lỗi ⇒ đầu ra khác rỗng ⇒ False (giữ commit trong số đếm, BH08)."""
-    return not _chay(["git", "-C", str(duong), "show", "--remerge-diff", "--format=", sha], giay=60).strip()
+    Git chạy xong thì đầu ra mở bằng chính mã commit; sạch ⇔ không còn gì sau mã đó. Git cũ không có `--remerge-diff`, lỗi, hay quá giờ (đầu ra
+    rỗng, trước 28/12/2026 bị đọc thành «sạch») ⇒ False mà KHÔNG nhớ: giữ commit trong số đếm (BH08), lượt sau hỏi lại."""
+    nho = _nho_git(duong)
+    if sha not in nho["merge_sach"]:
+        ra = _chay(["git", "-C", str(duong), "show", "--remerge-diff", "--format=%H", sha], giay=60).split()
+        if ra[:1] != [sha]:
+            return False
+        nho["merge_sach"][sha] = int(len(ra) == 1)
+        nho["ban"] = True
+    return nho["merge_sach"][sha] == 1
 
 
 TEP_CACHE_PR_DA_GOP = REPO / "state" / "pr-da-gop-cache.json"
@@ -2802,6 +2865,7 @@ def _commit_merge_nhanh_da_gop(duong: Path, ung_vien: set[str], cua_nhanh: dict[
             if co:
                 ra.add(sha)
         _ghi_cache_pr()
+    _ghi_nho_git(duong)
     return ra
 
 
