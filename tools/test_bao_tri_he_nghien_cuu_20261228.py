@@ -14,6 +14,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+import pytest
+
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "tools"))
 
@@ -282,6 +284,40 @@ def test_doc_chuan_trang_tra_loi_hay_mat_mang_khong_thanh_da_doc():
             assert chu in _loi(B.tai, "https://x.org/")
     finally:
         B.urllib.request.urlopen = that
+
+
+def _pdf(*dong: str) -> bytes:
+    """PDF thật một trang, phông Helvetica; `^{…}` là chữ in nhỏ nhô lên, đúng cách nhà xuất bản in số mũ và số chú thích."""
+    lenh = "BT 72 760 Td 14 TL"
+    for d in dong:
+        for i, x in enumerate(re.split(r"\^\{(.*?)\}", d)):
+            lenh += f" /F1 {6.5 if i % 2 else 10} Tf {4 if i % 2 else 0} Ts ({x}) Tj" if x else ""
+        lenh += " 0 Ts T*"
+    vat = ["<</Type/Catalog/Pages 2 0 R>>", "<</Type/Pages/Kids[3 0 R]/Count 1>>",
+           "<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Resources<</Font<</F1 4 0 R>>>>/Contents 5 0 R>>",
+           "<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>", f"<</Length {len(lenh) + 3}>>stream\n{lenh} ET\nendstream"]
+    ra, vi_tri = "%PDF-1.4\n", []
+    for i, v in enumerate(vat, 1):
+        vi_tri.append(len(ra))
+        ra += f"{i} 0 obj\n{v}\nendobj\n"
+    bang = "".join(f"{v:010d} 00000 n \n" for v in vi_tri)
+    return f"{ra}xref\n0 6\n0000000000 65535 f \n{bang}trailer<</Size 6/Root 1 0 R>>\nstartxref\n{len(ra)}\n%%EOF".encode("latin-1")
+
+
+@pytest.mark.skipif(B.subprocess.run([B._venv(), "-c", "import pypdf"], capture_output=True).returncode != 0, reason="máy/lane này không có pypdf")
+def test_doc_chuan_tu_pdf_giu_so_mu_va_nam_co_so_chu_thich():
+    """Đi trọn đường thật: tiến trình con mở PDF bằng `so_mu`. Rút chữ thường ra «109/L», «20193» — năm dính số chú thích thì mẫu năm bỏ sót."""
+    than = _pdf(*[f"Line {i} of the front matter of the guideline" for i in range(12)],
+                "Platelets below 50 x 10^{9}/L in the trial", "ICH E9 2019^{3} the statistical principles")
+    ra = B.doc_chuan(C_ICH, None, lambda _u: (than, "application/pdf", ""))
+    assert "ICH E9 2019³ the statistical principles" in ra, ra
+    assert "Platelets below 50 x 10⁹/L in the trial" in B.chu_cua_trang(than, "application/pdf")
+
+
+def test_doc_chuan_tu_trang_web_giu_so_mu_va_nam_co_so_chu_thich():
+    trang = DAI + "".join(f"<li>Mục {i}</li>" for i in range(12)) + "<p>ICH E9 2019<sup>3</sup> principles</p><p>50 × 10<sup>9</sup>/L</p>"
+    ra = B.doc_chuan(C_ICH, None, lambda _u: (trang.encode(), "text/html", ""))
+    assert "ICH E9 2019³ principles" in ra and "50 × 10⁹/L" in B.chu_cua_trang(trang.encode(), "text/html"), ra
 
 
 def test_doc_chuan_noi_ro_pdf_chi_la_mot_phien_ban():
