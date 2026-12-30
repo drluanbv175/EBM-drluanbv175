@@ -1006,6 +1006,15 @@ def test_ban_tap_chi_noi_ro_dieu_chua_chac(tmp_path, monkeypatch):
     assert "Chưa đọc được sổ của DT-&#60;b&#62;HONG" in chu or "Chưa đọc được sổ của DT-&#60;b>HONG" in chu
 
 
+@can_node
+def test_bai_hoc_cua_chinh_de_tai_khong_goi_la_cua_de_tai_khac(tmp_path, monkeypatch):
+    chung = {**CHUNG_TC, "bai_hoc": {"tap_chi": [], "theo_cong": [{"cong": "G4", "nguon": n, "chu": c} for n, c in (("x", "cua minh"), ("KHAC", "cua nguoi"))]}}
+    js = "cuaSo.bam({di:'" + TC + "'});return co.bang.innerHTML"
+    chu = _chay_tc(tmp_path, js, chung=chung, monkeypatch=monkeypatch)
+    assert "Bài học từ các đề tài khác" in chu and "cua nguoi" in chu and "(KHAC)" in chu
+    assert "cua minh" not in chu
+
+
 def test_dau_do_co_ngay_du_chua_nop_lan_nao(tmp_path, monkeypatch):
     """Hạng tạp chí quá hạn theo ngày: đề tài chưa có sổ vẫn phải đo lại khi sang ngày."""
     monkeypatch.setattr(B, "cau_cho", lambda *_: [])
