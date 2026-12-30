@@ -1905,6 +1905,9 @@ def bh70_canary_cong_nghien_cuu_phai_chay_va_phai_bat_duoc():
                        timeout=300, cwd=str(tp.parent.parent), encoding="utf-8", errors="replace")
     if r.returncode != 0:
         dong = [d.strip() for d in (r.stdout or "").splitlines() if "LỌT" in d]
+        if "[✅ BẮT ĐƯỢC]" not in (r.stdout or "") and not dong:     # 29/12/2026: thiếu numpy, canary chết lúc nạp mà chốt nói «cổng không bắt lỗi»
+            loi = [d.strip() for d in (r.stderr or "").splitlines() if d.strip()] or [f"mã thoát {r.returncode}"]
+            return False, f"KHÔNG ĐO ĐƯỢC: canary cổng nghiên cứu chết trước khi thử cổng nào, chưa biết cổng có bắt lỗi không — {loi[-1][:150]}"
         return False, ("canary cổng nghiên cứu ĐỎ — lỗi gài KHÔNG bị cổng nào bắt: "
                        + (dong[0][:150] if dong else "xem thu_dau_cuoi_cong_nghien_cuu.py"))
     so = (r.stdout or "").count("[✅ BẮT ĐƯỢC]")

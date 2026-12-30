@@ -324,11 +324,14 @@ _NOI_PHIEN_BAN = re.compile(r"(?i)\b(version|revis|amend|consolidat|adopt|update
 _TRANG_CHAN = re.compile(r"(?i)captcha|verify (that )?you are (a )?human|just a moment|access denied|request rejected|enable javascript|đang tải (dữ liệu|nội dung)")
 _PUBMED_SUA = {"UpdateIn", "ErratumIn", "RetractionIn", "PartialRetractionIn", "ExpressionOfConcernIn", "RepublishedIn",
                "CorrectedandRepublishedIn", "RetractedandRepublishedIn"}
+# Tiến trình con chạy -I nên không tự thấy tools/: thư mục đưa qua tham số, thêm vào CUỐI sys.path để không tệp nào ở đó che mô-đun chuẩn.
 _DOC_PDF = """import io, sys, pypdf
+sys.path.append(sys.argv[1])
+from so_mu import chu_trang
 r = pypdf.PdfReader(io.BytesIO(sys.stdin.buffer.read()))
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 print(f"PDF {len(r.pages)} trang")
-for t in r.pages[:4]: print(t.extract_text() or "")"""
+for t in r.pages[:4]: print(chu_trang(t))"""
 
 
 def tai(url: str) -> tuple[bytes, str, str]:
@@ -343,9 +346,10 @@ def tai(url: str) -> tuple[bytes, str, str]:
 
 
 def chu_cua_trang(than: bytes, kieu: str) -> list[str]:
-    """Các dòng chữ của một trang HTML hay của bốn trang đầu một PDF. Trang gần như không có chữ (dựng bằng JavaScript, ảnh quét) ⇒ KhongDo."""
+    """Các dòng chữ của một trang HTML hay của bốn trang đầu một PDF, số mũ và số chú thích đúng dạng (`so_mu`). Trang gần như không có chữ
+    (dựng bằng JavaScript, ảnh quét) ⇒ KhongDo."""
     if than[:5] == b"%PDF-" or kieu == "application/pdf":
-        r = subprocess.run([_venv(), "-I", "-c", _DOC_PDF], input=than, capture_output=True, timeout=120)
+        r = subprocess.run([_venv(), "-I", "-c", _DOC_PDF, str(Path(__file__).resolve().parent)], input=than, capture_output=True, timeout=120)
         if r.returncode:
             raise KhongDo("không đọc được PDF: " + (r.stderr.decode("utf-8", "replace").strip().splitlines() or ["không rõ"])[-1][:120])
         van = r.stdout.decode("utf-8", "replace")
@@ -353,7 +357,7 @@ def chu_cua_trang(than: bytes, kieu: str) -> list[str]:
         van = json.dumps(json.loads(than), ensure_ascii=False, indent=0)
     else:
         van = re.sub(r"(?is)<(script|style|noscript|svg)\b.*?</\1\s*>|<!--.*?-->", " ", than.decode("utf-8", "replace"))
-        van = html.unescape(re.sub(r"(?i)</?(a|b|i|em|strong|span|sup|sub|small)\b[^>]*>", "", van))
+        van = html.unescape(re.sub(r"(?i)</?(a|b|i|em|strong|span|sup|sub|small)\b[^>]*>", "", _nap("so_mu").doi_sup_html(van)))
         van = re.sub(r"<[^>]+>", "\n", van)
     dong = list(dict.fromkeys(x for x in (" ".join(d.split()) for d in van.splitlines()) if x))
     if sum(map(len, dong)) < 300 or (len(dong) < 40 and any(_TRANG_CHAN.search(d) for d in dong)):
@@ -419,7 +423,8 @@ def doc_chuan(c: dict, url: str | None = None, tai_ve=tai) -> list[str]:
     if than[:5] == b"%PDF-":
         ra.append("⚠ đây là tệp của MỘT phiên bản, không cho biết đã có bản mới hơn: đọc thêm trang của nơi ban hành bằng --url")
     cau = [c for d in dong[12:] for c in (re.split(r"(?<=[.;])\s+", d) if len(d) > 220 else [d])]   # đoạn dài: chỉ lấy câu nói phiên bản
-    return ra + [d[:220] for d in dong[:12]] + ["…"] + [c[:320] for c in cau if _NOI_PHIEN_BAN.search(c)][:60]
+    khong_mu = _nap("so_mu").khong_mu                     # «2019³»: phải bỏ số chú thích thì mẫu năm mới nhận ra
+    return ra + [d[:220] for d in dong[:12]] + ["…"] + [c[:320] for c in cau if _NOI_PHIEN_BAN.search(khong_mu(c))][:60]
 
 
 def ghi_chuan(goc: Path, so: dict, ma: str, ket: str, can_cu: str, nguon: str, hom_nay: dt.date) -> str:
