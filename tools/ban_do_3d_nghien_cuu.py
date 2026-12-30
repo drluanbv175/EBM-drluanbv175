@@ -358,9 +358,8 @@ def dau_de_tai(goc: Path, study: str) -> str:
     """Dấu của mọi thứ quyết định trạng thái: hồ sơ, và các câu còn chờ bác sĩ. Bác sĩ vừa trả lời thì cũng phải đo lại."""
     cau = cau_cho(goc, study)
     hs = goc / "medical-ebm-automation" / "exports" / study
-    # bài đã nộp thì «đã N ngày», mốc hỏi thăm, hạn sửa đổi theo ngày dù không tệp nào đổi
-    ngay = [datetime.now().date().isoformat()] if (hs / f"VONG_TAP_CHI_{study}.json").is_file() else []
-    return "|".join([GV.dau_ho_so(hs), *ngay, *(["?"] if cau is None else [c["ma"] for c in cau])])
+    # số đo có phần theo ngày dù không tệp nào đổi: bài đã nộp bao lâu, hạn sửa, và hạng tạp chí quá hạn cả khi chưa nộp lần nào
+    return "|".join([GV.dau_ho_so(hs), datetime.now().date().isoformat(), *(["?"] if cau is None else [c["ma"] for c in cau])])
 
 
 def goi_con_thieu(yk: Path, study: str) -> Optional[List[str]]:

@@ -993,6 +993,27 @@ def test_them_dung_mot_ban_tap_chi_va_agent_ngoi_do_khong_di_lai(tmp_path, monke
 
 
 @can_node
+def test_ban_tap_chi_noi_ro_dieu_chua_chac(tmp_path, monkeypatch):
+    """Thẩm định 30/12/2026: số trung vị che những lần tạp chí im lặng, danh mục dự thảo hiện như đã duyệt."""
+    chung = {**CHUNG_TC, "danh_muc": {**CHUNG_TC["danh_muc"], "trang_thai": "DỰ THẢO, chờ bác sĩ duyệt", "the_le_con_moi": 17},
+             "bai_hoc": {"theo_cong": [], "khong_doc": ["DT-<b>HONG"], "tap_chi": [
+                 {"ten": "A", "nop": 5, "so_co_quyet_dinh": 2, "ngay_toi_quyet_dinh_dau": 30, "ngay_chua_tra_loi": 210},
+                 {"ten": "B", "nop": 1, "so_co_quyet_dinh": 1, "ngay_toi_quyet_dinh_dau": 12, "ngay_chua_tra_loi": None}]}}
+    chu = _chay_tc(tmp_path, "cuaSo.bam({di:'" + TC + "'});return co.bang.innerHTML", chung=chung, monkeypatch=monkeypatch)
+    assert "còn là bản dự thảo, chờ bác sĩ duyệt" in chu and "3 bản đọc đã quá hạn" in chu
+    assert "quyết định đầu sau 30 ngày (tính trên 2/5 lần nộp), có lần 210 ngày chưa trả lời" in chu
+    assert "B: nộp 1 lần, quyết định đầu sau 12 ngày<" in chu
+    assert "Chưa đọc được sổ của DT-&#60;b&#62;HONG" in chu or "Chưa đọc được sổ của DT-&#60;b>HONG" in chu
+
+
+def test_dau_do_co_ngay_du_chua_nop_lan_nao(tmp_path, monkeypatch):
+    """Hạng tạp chí quá hạn theo ngày: đề tài chưa có sổ vẫn phải đo lại khi sang ngày."""
+    monkeypatch.setattr(B, "cau_cho", lambda *_: [])
+    monkeypatch.setattr(B.GV, "dau_ho_so", lambda *_: "x")
+    assert B.dau_de_tai(tmp_path, "A") == "x|" + B.datetime.now().date().isoformat()
+
+
+@can_node
 def test_chua_do_vong_tap_chi_thi_noi_chua_do(tmp_path, monkeypatch):
     js = "cuaSo.bam({di:'" + TC + "'});return co.bang.innerHTML"
     chu = _chay_tc(tmp_path, js, vong=None, chung=None, monkeypatch=monkeypatch)
