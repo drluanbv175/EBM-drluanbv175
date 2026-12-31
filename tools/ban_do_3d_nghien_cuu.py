@@ -66,7 +66,7 @@ CHO_DU_LIEU = "/*DU_LIEU_BAN_DO*/null"
 CHO_MA = {"/*DOC_3D*/": "doc.js", "/*DIEN_3D*/": "dien.js", "/*PHIEU_3D*/": "phieu.js", "/*VONG_3D*/": "vong.js", "/*THU_VIEN_3D*/": "three-0.187.0.min.js",
          "/*PHONG_3D*/": "phong.js", "/*CANH_3D*/": "canh.js"}
 HET_GIO_MOI_PHEP_DO = 900  # giây — chấm sống một cổng trên OneDrive có lúc mất vài phút
-BAN_SO_DO = 4  # đổi nghĩa của một trạng thái thì tăng số này: số đo kiểu cũ coi như chưa đo, không hiển thị sai nghĩa
+BAN_SO_DO = 5  # 5 từ 30/12/2026: số đo có thêm vòng tạp chí; đổi nghĩa của một trạng thái thì tăng số này: số đo kiểu cũ coi như chưa đo, không hiển thị sai nghĩa
 
 VAI_NGUOI = {
     "PI": "Chủ nhiệm đề tài",
@@ -83,13 +83,16 @@ TEN_AGENT = {
     "huong-dan-lam-sang": "Hướng dẫn lâm sàng", "ke-hoach-trien-khai": "Kế hoạch triển khai",
     "khoang-trong-nghien-cuu": "Khoảng trống nghiên cứu", "kiem-chung-trich-dan": "Kiểm chứng trích dẫn",
     "kinh-te-y-te": "Kinh tế y tế", "meta-phan-tich": "Phân tích gộp", "mo-hinh-tien-luong": "Mô hình tiên lượng",
-    "nghien-cuu-dinh-tinh": "Nghiên cứu định tính", "nop-bai-phan-hoi": "Nộp bài, phản hồi",
+    "nghien-cuu-dinh-tinh": "Nghiên cứu định tính", "nop-bai-phan-hoi": "Tạp chí",
     "phan-bien-doc-lap": "Đọc như phản biện ngoài", "phan-tich-thong-ke": "Phân tích thống kê",
     "quan-ly-du-lieu": "Quản lý dữ liệu", "so-cai-ghi-nho": "Sổ cái, ghi nhớ",
     "tham-dinh-phe-binh": "Thẩm định phê bình", "thiet-ke-nghien-cuu": "Thiết kế nghiên cứu",
     "thong-ke-vien-phan-bien": "Rà thống kê", "thu-thu-tai-lieu": "Thủ thư tài liệu",
     "tong-quan-y-van": "Tổng quan y văn", "trich-xuat-y-van": "Trích xuất y văn", "viet-ban-thao": "Viết bản thảo",
 }
+# Bác sĩ 30/12/2026: «Hoàn thiện một Agent và một bàn về vấn đề tạp chí», «Phải đảm bảo một vòng khép kín». Một bàn duy nhất thêm vào phòng,
+# vì việc tạp chí đi tiếp sau G10 (nộp, chờ, phản biện, đăng, bài học) mà mười một bàn cổng không có chỗ. Khâu nào do công cụ này đo.
+AGENT_TAP_CHI, DO_TAP_CHI = "nop-bai-phan-hoi", "tools/vong_tap_chi.py"
 # Vai dùng chung cho mọi cổng — đứng ở tầng điều phối, không phải agent nhiệm vụ của một cổng.
 VAI_CHUNG = {
     # bác sĩ 27/12/2026: ba vai này đều là PHẢN BIỆN, độc lập, để nghiên cứu không còn sai sót (mã agent giữ nguyên)
@@ -200,7 +203,8 @@ def doc_cau_truc(yk: Path) -> Dict[str, Any]:
     return {"cho": cong_cua_agent(cong), "cong": cong, "agent": sorted(agent.values(), key=lambda a: a["id"]),
             "vai_nguoi": [{"id": k, "ten": VAI_NGUOI.get(k, k)} for k in HD.THAM_QUYEN],
             "vai_chung": [{"id": k, "ten": v[0], "mo_ta": v[1]} for k, v in VAI_CHUNG.items()],
-            "dieu_phoi_tong": DIEU_PHOI_TONG}
+            "dieu_phoi_tong": DIEU_PHOI_TONG,
+            "tap_chi": {"id": AGENT_TAP_CHI} if AGENT_TAP_CHI in agent and (yk / DO_TAP_CHI).is_file() else None}
 
 
 # ── Trạng thái ───────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -276,10 +280,12 @@ def do_song(yk: Path, study: str, so_luong: int) -> Dict[str, Any]:
     """Đo một đề tài: chuỗi khoá, bảng trách nhiệm 11 cổng, rồi gói xác thực đang ở tay ai kèm nội dung gói để bác sĩ đọc (chỉ đọc)."""
     with ThreadPoolExecutor(max_workers=so_luong) as nhom:
         b = nhom.submit(_chay_json, yk, ["tools/buoc_dang_mo.py", "--study", study, "--json"])
+        tc = nhom.submit(_chay_json, yk, [DO_TAP_CHI, "--study", study, "--json"]) if (yk / DO_TAP_CHI).is_file() else None
         t = {f"G{i}": nhom.submit(_chay_json, yk, ["tools/hoi_dong_cong.py", "trach-nhiem", "--study", study,
                                                     "--gate", f"G{i}", "--json"]) for i in range(11)}
         kq = gop_trang_thai(study, b.result(), {g: f.result() for g, f in t.items()},
                             datetime.now().astimezone().isoformat(timespec="minutes"))
+        kq["tap_chi"] = tc.result() if tc else None
     goi: Dict[str, Any] = {}
 
     def tay_ai() -> str:
@@ -351,7 +357,9 @@ def khop_cau(so: Optional[Dict[str, Any]], cau: Optional[List[Dict[str, Any]]]) 
 def dau_de_tai(goc: Path, study: str) -> str:
     """Dấu của mọi thứ quyết định trạng thái: hồ sơ, và các câu còn chờ bác sĩ. Bác sĩ vừa trả lời thì cũng phải đo lại."""
     cau = cau_cho(goc, study)
-    return "|".join([GV.dau_ho_so(goc / "medical-ebm-automation" / "exports" / study), *(["?"] if cau is None else [c["ma"] for c in cau])])
+    hs = goc / "medical-ebm-automation" / "exports" / study
+    # số đo có phần theo ngày dù không tệp nào đổi: bài đã nộp bao lâu, hạn sửa, và hạng tạp chí quá hạn cả khi chưa nộp lần nào
+    return "|".join([GV.dau_ho_so(hs), datetime.now().date().isoformat(), *(["?"] if cau is None else [c["ma"] for c in cau])])
 
 
 def goi_con_thieu(yk: Path, study: str) -> Optional[List[str]]:
@@ -416,6 +424,7 @@ def dung_du_lieu(goc: Path, cau_truc: Optional[Dict[str, Any]] = None, may: Opti
     cu = doc_so_do(goc)
     return {"dung_luc": datetime.now().astimezone().isoformat(timespec="minutes"), "thu_muc": str(goc),
             "cau_truc": cau_truc or doc_cau_truc(yk), "may": may, "he_thong": cau_cho(goc, QDC.HE_THONG),
+            "tap_chi": _chay_json(yk, [DO_TAP_CHI, "--chung", "--json"]) if (yk / DO_TAP_CHI).is_file() else None,
             "de_tai": [{**d, "do": khop_cau(cu.get(d["study"]), cau), "cho_quyet": cau} for d in de_tai_that(yk) for cau in [cau_cho(goc, d["study"])]]}
 
 

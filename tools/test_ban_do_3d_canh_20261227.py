@@ -957,3 +957,101 @@ def test_so_do_ve_duong_tra_ve_va_khong_do_thi_noi_ro():
     assert 'class="lui"' in r[0] and "G4, lượt 2" in r[0] and "Trả về bước 3" in r[0] and "hồ sơ thật đang ở đây" in r[0]
     assert 'class="lui"' not in r[1] and "Đã khoá, sang G5" in r[1]
     assert r[2] == "Chưa đo được G4, không hiểu là đã đạt."
+
+
+# ── Bàn tạp chí (bác sĩ 30/12/2026: «Hoàn thiện một Agent và một bàn về vấn đề tạp chí», «Phải đảm bảo một vòng khép kín») ──
+TC = B.AGENT_TAP_CHI
+VONG_TC = {"study": "x", "khau": 6, "ten_khau": "Trả lời phản biện", "ai": "agent", "viec": "trả lời đủ 5 nhận xét", "tap_chi": "Global Heart",
+           "chi_tiet": ["hạn 20/01/2027"], "lich_su": [{"ngay": "2026-09-01", "chu": "nộp «Global Heart»"}], "khep_kin": False, "da_qua": [1, 2, 3, 4, 5]}
+CHUNG_TC = {"khau": {str(i): f"Khâu số {i}" for i in range(1, 9)}, "danh_muc": {"theo_hang": {"Q1": 24}, "ngay_tra": "2026-12-29", "con_moi": True,
+                                                                                    "so_the_le": 44, "the_le_doc_duoc": 20},
+            "bai_hoc": {"theo_cong": [{"cong": "G4", "nguon": "y", "chu": "Định trước <b>phân tích</b> độ nhạy"}], "tap_chi": []}}
+
+
+def _chay_tc(tmp_path, js, vong=VONG_TC, chung=CHUNG_TC, monkeypatch=None):
+    ct = _cau_truc()
+    ct["agent"].append({"id": TC, "ten": "Tạp chí", "lam": ["G9-T1"], "cham": [], "cong_cu": 3})
+    ct["cho"][TC] = "G9"
+    ct["tap_chi"] = {"id": TC}
+    monkeypatch.setattr(sys.modules[__name__], "_cau_truc", lambda: ct)
+    goc = B.dung_trang
+    monkeypatch.setattr(B, "dung_trang", lambda dl: goc({**dl, "tap_chi": chung}))
+    return _chay(tmp_path, js, {**_do(None, "da_khoa"), "tap_chi": vong})
+
+
+@can_node
+def test_them_dung_mot_ban_tap_chi_va_agent_ngoi_do_khong_di_lai(tmp_path, monkeypatch):
+    js = "const n=Object.fromEntries(B.nguoi().map(x=>[x[0],x[5]]));cuaSo.bam({di:'" + TC + "'});return{ban:B.ban(),cho:n['" + TC + "'],chu:co.bang.innerHTML,san:cuaSo.chuVe}"
+    r = _chay_tc(tmp_path, js, monkeypatch=monkeypatch)
+    assert len(r["ban"]) == 13, "mười một bàn cổng, bàn giữa phòng và MỘT bàn tạp chí"
+    x, z = r["ban"][-1]
+    assert abs(x) > 7 and all(abs(x - a) + abs(z - b) > 5 for a, b in r["ban"][:-1]), "bàn tạp chí không chen vào bàn khác"
+    assert abs(r["cho"][0] - x) < .1 and r["cho"][1] < z
+    assert "Khâu 6/8: Trả lời phản biện" in r["chu"] and "Agent đang có việc:" in r["chu"] and "01/09/2026: nộp «Global Heart»" in r["chu"]
+    assert "Định trước &#60;b&#62;" in r["chu"] and "<b>phân tích</b>" not in r["chu"]
+    assert any("bàn tạp chí nộp bài, rồi bài học sang đề tài sau" in s for s in r["san"]), "sàn chỉ đường khép vòng về đề tài sau"
+
+
+@can_node
+def test_ban_tap_chi_noi_ro_dieu_chua_chac(tmp_path, monkeypatch):
+    """Thẩm định 30/12/2026: số trung vị che những lần tạp chí im lặng, danh mục dự thảo hiện như đã duyệt."""
+    chung = {**CHUNG_TC, "danh_muc": {**CHUNG_TC["danh_muc"], "trang_thai": "DỰ THẢO, chờ bác sĩ duyệt", "the_le_con_moi": 17},
+             "bai_hoc": {"theo_cong": [], "khong_doc": ["DT-<b>HONG"], "tap_chi": [
+                 {"ten": "A", "nop": 5, "so_co_quyet_dinh": 2, "ngay_toi_quyet_dinh_dau": 30, "ngay_chua_tra_loi": 210},
+                 {"ten": "B", "nop": 1, "so_co_quyet_dinh": 1, "ngay_toi_quyet_dinh_dau": 12, "ngay_chua_tra_loi": None}]}}
+    chu = _chay_tc(tmp_path, "cuaSo.bam({di:'" + TC + "'});return co.bang.innerHTML", chung=chung, monkeypatch=monkeypatch)
+    assert "còn là bản dự thảo, chờ bác sĩ duyệt" in chu and "3 bản đọc đã quá hạn" in chu
+    assert "quyết định đầu sau 30 ngày (tính trên 2/5 lần nộp), có lần 210 ngày chưa trả lời" in chu
+    assert "B: nộp 1 lần, quyết định đầu sau 12 ngày<" in chu
+    assert "Chưa đọc được sổ của DT-&#60;b&#62;HONG" in chu or "Chưa đọc được sổ của DT-&#60;b>HONG" in chu
+
+
+@can_node
+def test_bai_hoc_cua_chinh_de_tai_khong_goi_la_cua_de_tai_khac(tmp_path, monkeypatch):
+    chung = {**CHUNG_TC, "bai_hoc": {"tap_chi": [], "theo_cong": [{"cong": "G4", "nguon": n, "chu": c} for n, c in (("x", "cua minh"), ("KHAC", "cua nguoi"))]}}
+    js = "cuaSo.bam({di:'" + TC + "'});return co.bang.innerHTML"
+    chu = _chay_tc(tmp_path, js, chung=chung, monkeypatch=monkeypatch)
+    assert "Bài học từ các đề tài khác" in chu and "cua nguoi" in chu and "(KHAC)" in chu
+    assert "cua minh" not in chu
+
+
+def test_dau_do_co_ngay_du_chua_nop_lan_nao(tmp_path, monkeypatch):
+    """Hạng tạp chí quá hạn theo ngày: đề tài chưa có sổ vẫn phải đo lại khi sang ngày."""
+    monkeypatch.setattr(B, "cau_cho", lambda *_: [])
+    monkeypatch.setattr(B.GV, "dau_ho_so", lambda *_: "x")
+    assert B.dau_de_tai(tmp_path, "A") == "x|" + B.datetime.now().date().isoformat()
+
+
+@can_node
+def test_chua_do_vong_tap_chi_thi_noi_chua_do(tmp_path, monkeypatch):
+    js = "cuaSo.bam({di:'" + TC + "'});return co.bang.innerHTML"
+    chu = _chay_tc(tmp_path, js, vong=None, chung=None, monkeypatch=monkeypatch)
+    assert "Chưa đo được vòng tạp chí" in chu and "Khâu 1" not in chu
+
+
+@can_node
+def test_co_ban_tap_chi_thi_ca_chuoi_van_chi_dieu_phoi_tong_di_lai(tmp_path, monkeypatch):
+    r = _chay_tc(tmp_path, "B.dien('chuoi');return tua()", monkeypatch=monkeypatch)
+    _yen(r)
+
+
+@can_node
+def test_giao_viec_o_ban_tap_chi_qua_dieu_phoi_tong_va_cam_nop_thay(tmp_path, monkeypatch):
+    js = "cuaSo.bam({di:'" + TC + "'});cuaSo.bam({ban:'giao'});return co.bang.innerHTML+(co.loi?.value||'')"
+    chu = _chay_tc(tmp_path, js, monkeypatch=monkeypatch)
+    assert "điều phối tổng" in chu and "đang ở khâu 6/8" in chu and "giao thẳng cho " + TC in chu and "Không nộp bài, không chọn tạp chí" in chu
+
+
+@can_node
+def test_agent_tap_chi_do_cong_khac_giao_xong_thi_het_sang(tmp_path, monkeypatch):
+    """Phản biện 30/12/2026: điều phối G9 giao, agent xong rồi mà bàn tạp chí vẫn «đang làm» tới hết phiên."""
+    js = ("B.song('G9');const x=()=>B.nguoi().find(p=>p[0]==='" + TC + "');for(const e of[{loai:'giao',ai:'dieu-phoi-g9',den:'" + TC + "',chu:'viết bản khai'}])"
+          "B.suKien(e);const r=[];B.tua(20);r.push(x()[3]);B.suKien({loai:'xong',ai:'" + TC + "',den:'dieu-phoi-g9'});B.tua(20);r.push(x()[3]);r.push(x()[1]);return r")
+    assert _chay_tc(tmp_path, js, monkeypatch=monkeypatch) == ["viết bản khai", "", 0]
+
+
+@can_node
+def test_khau_chua_xay_ra_khong_co_dau_xong(tmp_path, monkeypatch):
+    js = "cuaSo.bam({di:'" + TC + "'});return co.bang.innerHTML"
+    chu = _chay_tc(tmp_path, js, vong={**VONG_TC, "khau": 8, "da_qua": [1], "khep_kin": True}, monkeypatch=monkeypatch)
+    assert chu.count('class="xong"') == 1

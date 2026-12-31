@@ -4,6 +4,8 @@
    mỗi cổng một agent. Chỉ điều phối tổng đi lại, mang MỘT tập hồ sơ: ra cổng theo làn này, về bàn theo làn kia, khoá xong thì sang cổng kế tiếp.
    Phản biện, thẩm định, trình, khoá đều làm tại bàn đó, KHÔNG dựng thêm bàn. Làn kẻ sàn, sơ đồ vòng và câu kể cùng đọc một biến VG;
    ai trao cho ai đọc từ VONG.TRAO, nhiệm vụ từng cổng đọc từ bảng phân công thật.
+   Bác sĩ 30/12/2026: «Hoàn thiện một Agent và một bàn về vấn đề tạp chí», «Phải đảm bảo một vòng khép kín». Thêm đúng MỘT bàn, ở đoạn đường từ G10 về G0:
+   xong G10 thì bài sang bàn này để nộp, trả lời phản biện, rồi bài học theo lối đi về đề tài sau. Agent ngồi tại bàn, vẫn chỉ điều phối tổng đi lại.
    Bác sĩ 28/12/2026: «thể hiện sự sắc nét và trung thực». Mở ra là trạng thái THẬT, đứng yên; người chỉ đi lại khi có việc thật hoặc khi bác sĩ bấm xem mô phỏng. */
 const MAU_TT={da_khoa:'#2f8a63',dat_cho_khoa:'#7fae3e',cho_tham_dinh:'#2f73c4',cho_quyet:'#e0a030',cho_nguoi:'#e0a030',agent_con_viec:'#2f73c4',cho_cong_truoc:'#8f98a6',chua_toi_luot:'#c5ccd6',khong_do:'#ffffff',loi_phan_cong:'#c8412c'};
 /* thảm nhạt hơn màu trạng thái cho dịu mắt; màn hình trên bàn thì tối khi cổng chưa có việc */
@@ -29,6 +31,10 @@ const ds=[];for(const s of[-1,1]){hop(ds,s*1.75,0,0,.12,.96,.9,'#5d4330','bong')
 hop(ds,-.64,1.046,-.34,.66,.022,.44,'#b9bfc9','kim',-.18,.008);{const g=boHop(.66,.44,.018,.008);g.rotateX(.28);g.translate(0,1.28,-.06);g.rotateY(-.18);g.translate(-.62,0,-.02);ds.push(to(g,'#aab1bd','kim'))}
 for(const[x,z,m]of[[-1.45,.42,'#2f6fb0'],[.02,.46,'#7d5bb8'],[1.45,.42,'#2f8a63']]){hop(ds,x-.1,1.046,z,.34,.03,.25,m,'bong',.12,.008);hop(ds,x-.1,1.07,z,.31,.012,.22,'#fffdf6','nham',.16,.004);tru(ds,x+.27,1.046,z+.02,.043,.036,.13,'#dcebf5','bong',18)}
 hop(ds,-2.02,1.046,-.02,.3,.012,.4,'#fffdf6','nham',.1,.004);hop(ds,2.02,1.046,.02,.3,.012,.4,'#fffdf6','nham',-.12,.004);tru(ds,-2.02,1.046,-.42,.06,.05,.13,'#c4473c','bong');ds.forEach(g=>g.scale(TL,TL,TL));bo_(ds,0,BAN.z);dsBan.push([0,BAN.z]);ban_(0,BAN.z,BAN.w-.1,BAN.d-.1)}
+/* bàn tạp chí: hệ có công cụ đo vòng tạp chí thì mới dựng, không thì phòng như cũ */
+const TC=CT.tap_chi&&M[CT.tap_chi.id]?CT.tap_chi.id:null,BTC=[8.6,6.72];
+if(TC){const[x,z]=BTC,m=banCong(x,z,0,12),k=cua[TC]={x,z,q:0,vl:m.vl,neo:[x,z+.98]};dsBan.push([x,z]);k.tham=thamTron(x,z-.22,1.95,1.3,chat({color:'#e3e6ea'},.95));nguoi(TC,[x,z-.98],'dp',0);
+k.o=new T.Mesh(new T.PlaneGeometry(3.9,2.7),new T.MeshBasicMaterial({visible:false}));k.o.rotation.x=-P2;k.o.position.set(x,.03,z-.1);k.o.userData.id=TC;canh.add(k.o)}
 const NGOI_X=3.12*TL,NGOI_Z=BAN.z-1.2*TL;ghe(0,NGOI_Z,0,TL);ghe(-NGOI_X,BAN.z,P2,TL);
 const TONG=nguoi(CT.dieu_phoi_tong,[0,NGOI_Z],'tong',0,TL),PI=nguoi('nguoi:PI',[-NGOI_X,BAN.z],'nguoi',P2,TL),khac=CT.vai_nguoi.filter(v=>v.id!=='PI');
 const KHACH=khac.length?nguoi('nguoi:'+khac[0].id,[NGOI_X,BAN.z],'nguoi',-P2,TL):PI;khac.forEach(v=>NG['nguoi:'+v.id]=KHACH);ban_(NGOI_X,BAN.z,.5,.5);PI.duoi=KHACH.duoi=true; /* nhãn đặt dưới chân để không đè nhãn điều phối tổng */
@@ -67,11 +73,13 @@ for(const[x,y,w,h,ng]of[[0,0,RX*2,1.5,0],[0,0,1.3,Z1-Z0,1],[RX*2-1.3,0,1.3,Z1-Z0
 function veSan(){gs.clearRect(0,0,san_.image.width,san_.image.height);bongChan();
 /* phần đã khoá tô xanh lá, nên nhìn là biết đề tài đi tới đâu */
 const khoa_=c=>tt(c.id)==='da_khoa',N1='rgba(250,250,247,.78)',M1='#8a7a63';vet([...doanLon.flat(),...LOI_VE.slice(1)],.52,N1);CT.cong.forEach((c,i)=>{if(khoa_(c))vet(doanLon[i],.52,'#5fae86')});
+if(TC){const[x,z]=BTC;for(const d of[[[x+2.35,LO.b-.2],[x+2.35,z-.1],[x+1.5,z-.1]],[[x-1.5,z-.1],[x-2.35,z-.1],[x-2.35,LO.b-.2]]]){const v=boGoc(d,.5);vet(v,.3,N1);muiTen(v,M1,1.1,.1)}}
 muiTen(LOI_VE,M1,2.4,.12);doanLon.forEach((d,i)=>muiTen(d,khoa_(CT.cong[i])?'#ffffff':M1,2.36,.12));
-gs.fillStyle='rgba(250,250,247,.96)';gs.beginPath();gs.roundRect(xp(-6.6),zp(LO.b-.34),13.2*PX,.68*PX,.34*PX);gs.fill();chuSan('Hết G10: bài học vào sổ tay nghề, đề tài sau bắt đầu lại từ bước 1',0,LO.b+.155,.43,'#4a3b28',{rong:12.4});
+gs.fillStyle='rgba(250,250,247,.96)';gs.beginPath();gs.roundRect(xp(-6.6),zp(LO.b-.34),13.2*PX,.68*PX,.34*PX);gs.fill();chuSan(TC?'Hết G10: bàn tạp chí nộp bài, rồi bài học sang đề tài sau':'Hết G10: bài học vào sổ tay nghề, đề tài sau bắt đầu lại từ bước 1',0,LO.b+.155,.43,'#4a3b28',{rong:12.4});
 /* vòng của cổng đang xem: bàn điều phối tổng nằm ngay trong vòng */
 if(VG.c){const R=tuyen(VG.c);for(const i in R)vet(R[i],.44,VG.qua.includes(i)?'#5c93d6':'rgba(196,216,242,.92)',VG.lo?null:VG.qua.includes(i)?'#ffffff':'#4f79b3');if(VG.lo)vet(VG.lo,.44,VG.lui?'#c8412c':'#1f5fb8','#ffffff',!!VG.lui)}
 for(const c of CT.cong){const k=cua[c.id],s=tt(c.id);k.tham.material.color.set(s?THAM_TT[s]:'#d9e2ee');k.vl.color.set('#161c28');k.vl.emissive.set(s&&SANG_TT[s]||'#0b0f17')}
+if(TC){const k=cua[TC],s=ttTC();k.tham.material.color.set(s?THAM_TT[s]:'#d9e2ee');k.vl.color.set('#161c28');k.vl.emissive.set(s&&SANG_TT[s]||'#0b0f17')}
 san_.needsUpdate=true}
 
 /* ── Màn hình tường, bảng dán giấy, tờ quy trình: chép đúng số đo đang có; chưa đo thì nói chưa đo ── */
@@ -186,12 +194,14 @@ const hangSK=[],luot={};let songAi=null,songXong='',choSK=false;
 const nhanLam=(p,chu)=>{if(!p)return;p.viecThat=chu;if(!p.di)noi_(p,chu);p.go=p.ngoi>.5?1:0};
 /* agent nhận việc ngồi ở đâu: soát và kiểm thì ở hàng ghế phản biện (ghế của mình, đang bận thì ghế rảnh), còn lại là nghề của cổng đang làm */
 const ghePB=id=>{const cu=PHB.find(p=>p.dung===id);if(cu)return cu;const p=PHB.find(p=>p.id===id&&!p.dung)||PHB.find(p=>!p.dung)||PHB[0];p.dung=id;p.ten=tenA(id);return p};
-const ngoiO=id=>{if(id===TONG.id)return TONG;if(VONG.SOAT.includes(id))return ghePB(id);const c=CT.cong.find(c=>c.dieu_phoi===id);if(c)return NG[id];if(!NG[id])return null;K.dp.ten=tenA(id);return K.dp};
+const ngoiO=id=>{if(id===TONG.id)return TONG;if(VONG.SOAT.includes(id))return ghePB(id);const c=CT.cong.find(c=>c.dieu_phoi===id);if(c)return NG[id];if(id===TC)return NG[TC];if(!NG[id])return null;K.dp.ten=tenA(id);return K.dp};
 const lamThat=(id,chu)=>nhanLam(ngoiO(id)||TONG,chu);
 function*sangBuoc(b,lui=false){if(b===VG.b)return;yield*chuyen(VG.b,b,lui);if(lui)VG.lan++;datBuoc(b)}
-function*chaySong(cong){datCong(CT.cong.find(c=>c.id===(cong||S()?.khau_dang_mo))||CT.cong[0]);HS.g.position.copy(namO(1));datBuoc(1);PI.go=1;yield*cho(.8);PI.go=0;yield*sangBuoc(2);nhanLam(TONG,TONG.viecThat||'đang đọc lời giao');
+function*chaySong(cong){datCong(CT.cong.find(c=>c.id===(cong||S()?.khau_dang_mo))||CT.cong[S()&&CT.cong.every(c=>tt(c.id)==='da_khoa')?SO-1:0]);HS.g.position.copy(namO(1));datBuoc(1);PI.go=1;yield*cho(.8);PI.go=0;yield*sangBuoc(2);nhanLam(TONG,TONG.viecThat||'đang đọc lời giao');
 for(;;){const e=hangSK.shift();choSK=!e;if(!e){if(songXong)break;yield;continue}const b=VONG.buocSuKien(e,VG.b,TONG.id);
 if(VONG.laQuayLai(e)){yield*sangBuoc(b,true);nhanLam(TONG,e.chu)}
+/* bàn tạp chí làm tại chỗ, ai giao cũng vậy: không kéo hồ sơ của cổng theo, và ai giao thì xong cũng phải tắt đèn */
+else if(TC&&(e.loai==='giao'?e.den:e.loai==='xong'?e.ai:null)===TC){const n=NG[TC];if(e.loai==='giao')nhanLam(n,e.chu||'làm việc tạp chí');else{n.viecThat='';n.go=0;noi_(n,'');n.xong=true}}
 else if(e.loai==='giao'){const g=CT.cong.find(c=>c.dieu_phoi===e.den),n=ngoiO(e.den);if(!n||n===TONG){nhanLam(ngoiO(e.ai)||TONG,'nhờ trợ lý: '+(e.chu||'việc phụ'));continue}
 if(g&&g!==K.c){if(VG.b===3)yield*sangBuoc(4);const cu=VG.b;datCong(g);Object.assign(VG,{b:cu,lan:luot[g.id]||1});veBien()}
 n.xong=false;TONG.viecThat='';/* cổng đã làm rồi mà nhận lại hồ sơ từ bàn: là trả về sửa, không phải đi tiếp */yield*sangBuoc(b,b===3&&VG.b>3&&K.c.id in luot);if(b===3)luot[K.c.id]=VG.lan;gapNhau.push(TONG.id+' > '+n.id);if(PHB.includes(n)){noi_(TONG,'');TONG.go=0;yield*datHS(truocPB(n))}lamThat(e.den,e.chu||'nhận việc')}
@@ -214,7 +224,10 @@ function batDauXT(cong){datLai();songAi=PI.id;songXong='';laThat=true;xtGhi=fals
 /* ── Nhãn ── chữ là HTML nên nét ở mọi cỡ: tên người trên đầu, tên cổng dưới chân bàn */
 for(const p of DS){const e=document.createElement('button');e.className=p.duoi?'n duoi':'n';e.tabIndex=-1;e.innerHTML=`<i style="background:${PB[p.ph][0]}"></i><span><b></b><small></small></span>`;nhanEl.append(e);p.n={e,i:e.querySelector('i'),b:e.querySelector('b'),s:e.querySelector('small'),k:'',w:0,h:0}}
 for(const c of CT.cong){const e=document.createElement('button'),k=cua[c.id];e.className='bc';e.tabIndex=-1;e.dataset.di=c.id;e.title=`${c.id}. ${c.ten}`;e.innerHTML=`<i>${c.id}</i><span><b>${NGAN[c.id]||X(c.ten)}</b><small></small></span>`;nhanEl.append(e);k.bc={e,i:e.querySelector('i'),s:e.querySelector('small'),k:'',w:0,h:0}}
-function veTenCong(){for(const c of CT.cong){const o=cua[c.id].bc,s=tt(c.id),k=[s,VG.c===c,S()?.khau_dang_mo===c.id].join('|');if(o.k===k)continue;o.k=k;o.w=0;o.i.style.background=s?s==='khong_do'?'#ffffff':MAU_TT[s]:'#33588f';o.i.style.color=['cho_nguoi','cho_quyet','chua_toi_luot','dat_cho_khoa','khong_do'].includes(s)?'#0a2148':'#ffffff';
+if(TC){const e=document.createElement('button');e.className='bc';e.tabIndex=-1;e.dataset.di=TC;e.title='Bàn tạp chí';e.innerHTML='<i>TC</i><span><b>Tạp chí</b><small></small></span>';nhanEl.append(e);cua[TC].bc={e,i:e.querySelector('i'),s:e.querySelector('small'),k:'',w:0,h:0}}
+function veTenTC(){if(!TC)return;const o=cua[TC].bc,s=ttTC(),v=S()?.tap_chi,k=[s,v?.khau,chon===TC].join('|');if(o.k===k)return;o.k=k;o.w=0;o.i.style.background=s?s==='khong_do'?'#ffffff':MAU_TT[s]:'#33588f';o.i.style.color=['cho_nguoi','chua_toi_luot','khong_do'].includes(s)?'#0a2148':'#ffffff';
+o.s.textContent=!s?'':v?.khau?`Khâu ${v.khau}/8: ${v.ten_khau}`:v?.ten_khau||'Chưa đo được';o.e.classList.toggle('chon',chon===TC)}
+function veTenCong(){veTenTC();for(const c of CT.cong){const o=cua[c.id].bc,s=tt(c.id),k=[s,VG.c===c,S()?.khau_dang_mo===c.id].join('|');if(o.k===k)continue;o.k=k;o.w=0;o.i.style.background=s?s==='khong_do'?'#ffffff':MAU_TT[s]:'#33588f';o.i.style.color=['cho_nguoi','cho_quyet','chua_toi_luot','dat_cho_khoa','khong_do'].includes(s)?'#0a2148':'#ffffff';
 o.s.textContent=s?ttTen(c.id,s):'';o.e.classList.toggle('chon',VG.c===c);o.e.classList.toggle('mo',S()?.khau_dang_mo===c.id)}veLai()}
 const V=new T.Vector3(),chieu=(x,y,z)=>{V.set(x,y,z).project(may);return[(V.x+1)/2*W,(1-V.y)/2*H,V.z]};let W=1,H=1,DINH=48,DAY=62,ro=null,coBC='';/* DINH, DAY: phần câu kể và hàng nút chiếm ở trên và ở dưới khung */
 const hienNhan=(n,x,y)=>{if(n.an!==0){n.e.style.visibility='visible';n.an=0}n.e.style.transform=`translate(${Math.round(x)}px,${Math.round(y)}px)`},anNhan=n=>{if(!n.an){n.e.style.visibility='hidden';n.an=1}},doCo=n=>{if(!n.w){n.w=n.e.offsetWidth;n.h=n.e.offsetHeight}};
